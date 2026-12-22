@@ -6,6 +6,8 @@ export interface CuentasDeLlave {
   soloRubros: readonly Rubro[] | null;
   /** Nunca una cuenta de ingresos, sea cual sea su rubro. */
   sinIngresos: boolean;
+  /** Solo una cuenta de resultados de naturaleza acreedora. */
+  soloIngresos?: boolean;
 }
 
 /** Cómo se usa un rol de sistema: quién lo necesita y qué lleva (`docs/modulos/diseno-contabilidad.md` §3.9). */

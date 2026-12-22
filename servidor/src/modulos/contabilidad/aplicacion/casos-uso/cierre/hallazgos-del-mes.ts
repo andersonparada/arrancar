@@ -59,6 +59,19 @@ export function hallazgoDeNotasAntiguas(cantidad: number): HallazgoDeCierre[] {
   ];
 }
 
+export function hallazgoDeSoportesAntiguos(cantidad: number): HallazgoDeCierre[] {
+  if (cantidad === 0) return [];
+  return [
+    {
+      codigo: 'soportes_de_ejercicio_anterior',
+      nivel: 'aviso',
+      mensaje:
+        `${plural(cantidad, 'faltante de un año anterior recibió', 'faltantes de un año anterior recibieron')} su ` +
+        'soporte: revise con su contador si rectifica la declaración de ese año.',
+    },
+  ];
+}
+
 export function hallazgoDeReversas(cantidad: number): HallazgoDeCierre[] {
   if (cantidad === 0) return [];
   return [

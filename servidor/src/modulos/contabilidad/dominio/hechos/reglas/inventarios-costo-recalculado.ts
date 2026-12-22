@@ -65,7 +65,7 @@ function lineasDelReparto(
   return [
     cargo(inventarioDe(tipo), r.diferenciaAbsorbidoCentavos),
     ...salidas,
-    cargo(ventasDe(tipo), r.sinSalidaCentavos ?? 0),
+    cargo(ventasDe(tipoDe(r.tipoDeLaEntrada ?? tipo, evento)), r.sinSalidaCentavos ?? 0),
   ];
 }
 
@@ -98,6 +98,17 @@ const clasesDe = ({ diferencias, repartos }: DatosDeRecalculo): string[] => [
   ...repartos.flatMap((r) => (r.porSalida ?? []).map((salida) => salida.clase)),
 ];
 
+const importesDe = ({ diferencias, repartos }: DatosDeRecalculo) => ({
+  inventario: repartos.reduce((suma, r) => suma + r.diferenciaAbsorbidoCentavos, 0),
+  salidas: [
+    ...propias(diferencias).map((d) => ({ activoFijoId: d.activoFijoId, monto: d.diferenciaCentavos })),
+    ...repartos.flatMap((r) =>
+      (r.porSalida ?? []).map(({ activoFijoId, montoCentavos }) => ({ activoFijoId, monto: montoCentavos })),
+    ),
+  ],
+  sinSalida: repartos.reduce((suma, r) => suma + (r.sinSalidaCentavos ?? 0), 0),
+});
+
 /** El recálculo corrige las partidas de las salidas y los repartos ya registrados, cada una en su documento. */
 export class ReglaDeCostoRecalculado extends ReglaDeInventarios<DatosDeRecalculo> {
   readonly nombres = ['inventarios.costo_recalculado'] as const;
@@ -113,6 +124,7 @@ export class ReglaDeCostoRecalculado extends ReglaDeInventarios<DatosDeRecalculo
       ...(datos.arrastres ?? []).map((arrastre) => partidaDelArrastre(datos.recalculoId, arrastre, evento)),
     ];
     const obrasEnUso = datos.obrasEnUso ?? [];
-    return planDeCambioDeCosto(partidas, { obrasEnUso, clases: clasesDe(datos), fecha: datos.fecha });
+    const cambio = { obrasEnUso, clases: clasesDe(datos), fecha: datos.fecha, importes: importesDe(datos) };
+    return planDeCambioDeCosto(partidas, cambio);
   }
 }

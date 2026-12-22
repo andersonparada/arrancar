@@ -1,5 +1,6 @@
 import type { TipoDeInventario } from '../tipos-de-inventario.js';
-import type { MovimientoDelKardex } from './movimientos-del-kardex.js';
+import { aMovimientoDeCosto, type MovimientoDelKardex } from './movimientos-del-kardex.js';
+import { compararEnKardex } from './orden.js';
 import type { ResultadoDeMovimiento } from './tipos.js';
 
 /** La existencia que cruzó de un tipo de inventario a otro y lo que cambió con esta operación. */
@@ -13,12 +14,13 @@ export interface ArrastreEntreTipos {
 
 type Frontera = Omit<ArrastreEntreTipos, 'diferenciaCentavos'>;
 
+/** El orden del motor de costeo: también para los quitados, que ya no están en la base. */
 const enOrdenDeKardex = (uno: MovimientoDelKardex, otro: MovimientoDelKardex): number =>
-  uno.fecha.localeCompare(otro.fecha) || uno.secuencia - otro.secuencia;
+  compararEnKardex(aMovimientoDeCosto(uno), aMovimientoDeCosto(otro));
 
 /**
- * El valor que cruza cada frontera: el saldo que había justo antes del primer movimiento con existencia de otro tipo.
- * Las fronteras del mismo par y la misma fecha se suman.
+ * El valor que cruza cada frontera: el saldo que había justo antes del primer movimiento de otro tipo, también si es de
+ * valor (su parte absorbida ya va a la cuenta de su propio tipo). Las fronteras del mismo par y la misma fecha se suman.
  */
 function fronteras(
   movimientos: readonly MovimientoDelKardex[],
@@ -28,7 +30,7 @@ function fronteras(
   let tipo: TipoDeInventario | undefined;
   let saldo = 0n;
   for (const movimiento of [...movimientos].sort(enOrdenDeKardex)) {
-    const nuevo = movimiento.cantidad === 0n ? undefined : movimiento.tipoDeInventario;
+    const nuevo = movimiento.tipoDeInventario;
     if (nuevo && tipo && nuevo !== tipo)
       sumar(halladas, { deTipo: tipo, aTipo: nuevo, fecha: movimiento.fecha }, saldo);
     tipo = nuevo ?? tipo;

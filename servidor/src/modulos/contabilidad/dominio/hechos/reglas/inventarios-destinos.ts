@@ -70,11 +70,15 @@ function cuentaDelOtroModulo(salida: DestinoDeSalidaEnEvento, evento: EventoPara
 const esDeOtroModulo = (salida: DestinoDeSalidaEnEvento): boolean =>
   salida.destino === 'otro_modulo' || salida.clase === 'salida_a_produccion';
 
-/** Lo que nunca cambia con la opción de la empresa: el retiro, el faltante sin soporte, la obra y el otro módulo. */
+/**
+ * Lo que nunca cambia con la opción de la empresa: el retiro, la donación, el faltante sin soporte, la obra y el otro
+ * módulo (ni son venta ni siempre se deducen).
+ */
 function cuentaFija(salida: DestinoDeSalidaEnEvento, evento: EventoParaRegla): Cuenta | null {
   if (salida.destino === 'obra_de_activo_fijo') return { rol: 'construcciones_en_curso' };
   if (esDeOtroModulo(salida)) return cuentaDelOtroModulo(salida, evento);
   if (salida.causa === 'retiro_del_dueno') return { rol: 'retiros_del_propietario' };
+  if (salida.causa === 'donacion') return cuentaDeLaSalidaEspecial(salida.causa);
   if (salida.clase === 'ajuste' && !salida.conSoporte) return cuentaDelFaltante(false);
   return null;
 }

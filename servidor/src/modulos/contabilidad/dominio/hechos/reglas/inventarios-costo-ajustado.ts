@@ -4,7 +4,13 @@ import type {
   RenglonDeEvento,
   RepartoAjustadoEnEvento,
 } from '../../../../core/contratos/inventarios.contratos.js';
-import type { ContextoDeReglas, EventoParaRegla, LineaPlanificada, PlanDeHecho } from '../plan-de-hecho.js';
+import type {
+  ContextoDeReglas,
+  EventoParaRegla,
+  LineaPlanificada,
+  PartidaPlanificada,
+  PlanDeHecho,
+} from '../plan-de-hecho.js';
 import { glosaDe } from './glosas.js';
 import { cargo, gastoDelConcepto, ORIGENES_DE_INVENTARIOS, ReglaDeInventarios, tipoDe } from './inventarios-comunes.js';
 import { cuentaDelDestino, MODULOS_QUE_ASIENTAN_SU_SALIDA } from './inventarios-destinos.js';
@@ -46,7 +52,10 @@ function lineasDelInventario(
   return [
     cargo({ rol: 'inventario', llave: tipo }, reparto.absorbidoCentavos),
     ...salidas,
-    cargo({ rol: 'costo_de_ventas', llave: tipo }, reparto.sinSalidaCentavos ?? 0),
+    cargo(
+      { rol: 'costo_de_ventas', llave: tipoDe(reparto.tipoDeLaEntrada ?? tipo, evento) },
+      reparto.sinSalidaCentavos ?? 0,
+    ),
   ];
 }
 
@@ -78,6 +87,29 @@ function segunElDocumento(datos: DatosDeCosto, partes: readonly Parte[], evento:
   return segunLaCompra({ documentoDeCompraId }, haber);
 }
 
+/** La partida del documento del reparto, que depende de dónde quedó su factura o su nota. */
+function partidaDelReparto(
+  datos: DatosDeCosto,
+  { partes, lineas, evento }: { partes: readonly Parte[]; lineas: LineaPlanificada[]; evento: EventoParaRegla },
+): PartidaPlanificada {
+  const nombre = datos.clase === 'rebaja_de_costo' ? 'Rebaja' : 'Costo adicional';
+  return {
+    fechaDelHecho: datos.fecha,
+    glosa: glosaDe(`${nombre} de inventario ${datos.numero}`),
+    origen: { modulo: ORIGENES_DE_INVENTARIOS.documentos, documentoId: datos.documentoId },
+    lineas: lineas.filter(({ debe, haber }) => debe || haber),
+    segunElOrigen: segunElDocumento(datos, partes, evento),
+  };
+}
+
+const importesDe = ({ repartos }: DatosDeCosto) => ({
+  inventario: repartos.reduce((suma, r) => suma + r.absorbidoCentavos, 0),
+  salidas: repartos.flatMap((r) =>
+    (r.porSalida ?? []).map(({ activoFijoId, montoCentavos }) => ({ activoFijoId, monto: montoCentavos })),
+  ),
+  sinSalida: repartos.reduce((suma, r) => suma + (r.sinSalidaCentavos ?? 0), 0),
+});
+
 /** Un costo adicional o una rebaja: lo absorbido al inventario y lo ya salido a donde fue. */
 export class ReglaDeCostoAjustado extends ReglaDeInventarios<DatosDeCosto> {
   readonly nombres = ['inventarios.costo_ajustado'] as const;
@@ -92,19 +124,11 @@ export class ReglaDeCostoAjustado extends ReglaDeInventarios<DatosDeCosto> {
       ...lineasDelInventario(parte, { evento, ajuste }),
       ...contrapartida(parte, evento),
     ]);
-    const partida = {
-      fechaDelHecho: datos.fecha,
-      glosa: glosaDe(
-        `${datos.clase === 'rebaja_de_costo' ? 'Rebaja' : 'Costo adicional'} de inventario ${datos.numero}`,
-      ),
-      origen: { modulo: ORIGENES_DE_INVENTARIOS.documentos, documentoId: datos.documentoId },
-      lineas: lineas.filter(({ debe, haber }) => debe || haber),
-      segunElOrigen: segunElDocumento(datos, partes, evento),
-    };
-    return planDeCambioDeCosto([partida], {
+    return planDeCambioDeCosto([partidaDelReparto(datos, { partes, lineas, evento })], {
       obrasEnUso: datos.obrasEnUso ?? [],
       clases: datos.repartos.flatMap((r) => (r.porSalida ?? []).map((salida) => salida.clase)),
       fecha: datos.fecha,
+      importes: importesDe(datos),
     });
   }
 }

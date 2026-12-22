@@ -14,6 +14,9 @@ export interface SolicitudDeSoportePosterior extends SolicitudDeSoporte {
   soporteNumero: string | null;
 }
 
+const AVISO_DE_EJERCICIO_ANTERIOR =
+  'El faltante es de un año anterior: revise con su contador si rectifica la declaración de ese año.';
+
 type ArchivoRevisado = Awaited<ReturnType<DependenciasDeAjustes['soportes']['revisar']>>;
 
 interface Completable {
@@ -60,8 +63,8 @@ export class CompletarSoporteDeAjuste {
       accion: 'corregir',
       anterior: antes.lineas.find(({ id }) => id === linea.id),
     });
-    await this.publicar(operador, { completable, hoy });
-    return ajusteSegunLaVista(await consultasDeAjustes.obtener(ajuste.id), datos.vista);
+    const avisos = await this.publicar(operador, { completable, hoy });
+    return { ...ajusteSegunLaVista(await consultasDeAjustes.obtener(ajuste.id), datos.vista), avisos };
   }
 
   private async cargar(pedido: SolicitudDeSoportePosterior, bloqueando: boolean): Promise<Completable> {
@@ -78,18 +81,21 @@ export class CompletarSoporteDeAjuste {
     return { ajuste, linea, soporteNumero };
   }
 
-  /** Sin costo por reclasificar (todo lo corrigieron errores de registro) no hay nada que contar. */
+  /**
+   * Sin costo por reclasificar (todo lo corrigieron errores de registro) no hay nada que contar.
+   * @returns lo que quien completa el soporte debe saber.
+   */
   private async publicar(
     operador: Operador,
     { completable, hoy }: { completable: Completable; hoy: string },
-  ): Promise<void> {
+  ): Promise<string[]> {
     const { almacen, ajustes, publicadorEventos } = this.dependencias;
     const { ajuste, linea } = completable;
     const documentoId = (await ajustes.documentoDelAjuste(ajuste.id))!;
     const delDocumento = await almacen.movimientosDelDocumento(documentoId);
     const movimiento = delDocumento.find(({ id }) => id === linea.movimientoId)!;
     const costoCentavos = Number(await this.costoPorCompletar(movimiento));
-    if (costoCentavos === 0) return;
+    if (costoCentavos === 0) return [];
     await publicadorEventos.publicar([
       new SoporteDeFaltanteCompletado({
         empresaId: operador.empresaId,
@@ -102,6 +108,7 @@ export class CompletarSoporteDeAjuste {
         costoCentavos,
       }),
     ]);
+    return movimiento.fecha.slice(0, 4) < hoy.slice(0, 4) ? [AVISO_DE_EJERCICIO_ANTERIOR] : [];
   }
 
   /** El costo actual del faltante menos lo que los errores de registro vigentes devolvieron. */

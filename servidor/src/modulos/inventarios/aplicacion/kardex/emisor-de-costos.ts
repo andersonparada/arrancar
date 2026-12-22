@@ -58,7 +58,8 @@ function repartoAjustado(
     movimientoDeEntradaId: m.movimientoDeOrigenId!,
     absorbidoCentavos: Number(m.costoTotal),
     aResultadosCentavos: Number(m.montoAResultados),
-    tipoDeInventario: destinos.get(m.movimientoDeOrigenId!)!.tipoDeInventario,
+    tipoDeInventario: destinos.get(m.id)!.tipoDeInventario,
+    tipoDeLaEntrada: destinos.get(m.movimientoDeOrigenId!)!.tipoDeInventario,
     porSalida: conDestino(porSalida, destinos),
     sinSalidaCentavos: Number(m.montoAResultados) - porSalida.reduce((suma, p) => suma + p.monto, 0),
   };
@@ -115,7 +116,7 @@ export class EmisorDeCostos {
     const filas = await almacen.repartosPorSalidaDelDocumento(datos.documentoId);
     const destinos = await this.destinos([
       ...filas.map((f) => f.movimientoDeSalidaId),
-      ...datos.movimientos.map((m) => m.movimientoDeOrigenId!),
+      ...datos.movimientos.flatMap((m) => [m.id, m.movimientoDeOrigenId!]),
     ]);
     const desglosados = datos.movimientos.map((m) => {
       const porSalida = filas
@@ -157,7 +158,8 @@ export class EmisorDeCostos {
       diferenciaAbsorbidoCentavos: r.diferenciaAbsorbidoCentavos,
       diferenciaAResultadosCentavos: r.diferenciaAResultadosCentavos,
       fecha: r.fecha,
-      tipoDeInventario: destinos.get(r.movimientoDeEntradaId)!.tipoDeInventario,
+      tipoDeInventario: destinos.get(r.movimientoId)!.tipoDeInventario,
+      tipoDeLaEntrada: destinos.get(r.movimientoDeEntradaId)!.tipoDeInventario,
       porSalida: conDestino(r.porSalida, destinos),
       sinSalidaCentavos: r.sinSalidaCentavos,
       moduloDeOrigen: destinos.get(r.movimientoId)!.moduloDeOrigen,

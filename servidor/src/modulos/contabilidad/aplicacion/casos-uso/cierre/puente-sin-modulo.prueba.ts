@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hallazgoDeNotasAntiguas } from './hallazgos-del-mes.js';
+import { hallazgoDeNotasAntiguas, hallazgoDeSoportesAntiguos } from './hallazgos-del-mes.js';
 import { hallazgoDePuenteSinModulo, PUENTES } from './puente-sin-modulo.js';
 
 const [inventario, activos] = PUENTES;
@@ -29,5 +29,19 @@ describe('el puente que ningún módulo informó', () => {
   it('las notas de años anteriores del mes se recuerdan como aviso', () => {
     expect(hallazgoDeNotasAntiguas(0)).toEqual([]);
     expect(hallazgoDeNotasAntiguas(2)).toMatchObject([{ codigo: 'notas_de_ejercicio_anterior', nivel: 'aviso' }]);
+  });
+});
+
+describe('los faltantes de un año anterior que recibieron su soporte', () => {
+  it('se recuerdan en el cierre como aviso aparte', () => {
+    expect(hallazgoDeSoportesAntiguos(0)).toEqual([]);
+    expect(hallazgoDeSoportesAntiguos(1)).toEqual([
+      {
+        codigo: 'soportes_de_ejercicio_anterior',
+        nivel: 'aviso',
+        mensaje:
+          '1 faltante de un año anterior recibió su soporte: revise con su contador si rectifica la declaración de ese año.',
+      },
+    ]);
   });
 });

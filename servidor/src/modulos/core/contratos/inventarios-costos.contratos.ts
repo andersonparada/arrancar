@@ -36,7 +36,10 @@ export interface RepartoAjustadoEnEvento {
   movimientoDeEntradaId: string;
   absorbidoCentavos: number;
   aResultadosCentavos: number;
+  /** El del movimiento de valor: a esa cuenta de inventario va lo absorbido. */
   tipoDeInventario?: TipoDeInventario;
+  /** El de la entrada original: el de lo que no tiene salida. */
+  tipoDeLaEntrada?: TipoDeInventario;
   porSalida?: PorSalida[];
   /** El exceso de una rebaja sobre lo que queda: va al costo de ventas del tipo de la entrada. */
   sinSalidaCentavos?: number;
@@ -58,7 +61,9 @@ export interface DiferenciaDeRepartoEnEvento {
   diferenciaAbsorbidoCentavos: number;
   diferenciaAResultadosCentavos: number;
   fecha?: string;
+  /** El del movimiento de valor. */
   tipoDeInventario?: TipoDeInventario;
+  tipoDeLaEntrada?: TipoDeInventario;
   porSalida?: PorSalida[];
   sinSalidaCentavos?: number;
   moduloDeOrigen?: string | null;

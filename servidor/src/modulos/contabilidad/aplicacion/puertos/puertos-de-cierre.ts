@@ -1,3 +1,4 @@
+import type { AvisoDelHecho } from '../../dominio/hechos/plan-de-hecho.js';
 import type { Partida } from '../../dominio/partida.js';
 import type { ClaveDePeriodo, EstadoDePeriodo, MotivoDePeriodoDefinitivo, Periodo } from '../../dominio/periodo.js';
 
@@ -100,7 +101,7 @@ export interface ConsultasDelCierre {
   /** Partidas automáticas del mes con el hecho en un ejercicio anterior al de su fecha. */
   registrosTardios(clave: ClaveDePeriodo): Promise<number>;
   /** Los hechos del mes (por la fecha de su partida o, sin ella, por la del hecho) con el aviso de una nota antigua. */
-  notasDeEjercicioAnterior(clave: ClaveDePeriodo): Promise<number>;
+  hechosConAviso(clave: ClaveDePeriodo, aviso: AvisoDelHecho): Promise<number>;
   /** Reversas contabilizadas del mes que mueven alguna de esas cuentas. */
   reversasEnCuentas(clave: ClaveDePeriodo, cuentaIds: readonly string[]): Promise<number>;
   /** Partidas manuales del mes que movieron cuentas de control (marca `es_conciliatoria`). */
