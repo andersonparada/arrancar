@@ -165,6 +165,11 @@ export class AjusteSobreElSaldo extends ReglaDeNegocioInfringida {
   readonly codigo = 'ajuste_sobre_el_saldo';
 }
 
+/** Cobrar más que la cuota del plan descuenta de una vez lo que la ley reparte en planillas (CT art. 99). */
+export class AjusteSobreElPlan extends ReglaDeNegocioInfringida {
+  readonly codigo = 'ajuste_sobre_el_plan';
+}
+
 /** La línea que se quiere ajustar no es de un recibo de esta planilla. */
 export class LineaNoEncontrada extends ReglaDeNegocioInfringida {
   readonly codigo = 'linea_no_encontrada';

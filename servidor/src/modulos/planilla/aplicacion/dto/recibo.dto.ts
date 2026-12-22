@@ -131,6 +131,8 @@ export interface SolicitudDeAjuste {
   /** El nuevo monto de la línea, en quetzales como texto con dos decimales. */
   monto: string;
   motivo: string;
+  /** Número o fecha del papel en que la persona pide pagar antes que su plan. */
+  peticionDePagoAnticipado?: string | undefined;
 }
 
 const DINERO_DEL_RECIBO = [

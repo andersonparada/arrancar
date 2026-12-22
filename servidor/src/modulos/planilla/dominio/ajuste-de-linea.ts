@@ -12,6 +12,7 @@ import {
 } from './errores-de-planilla.js';
 import { LARGO_DEL_MOTIVO, motivoValido } from './motivos-de-planilla.js';
 import { porQueNoSeAjusta } from './lineas-no-ajustables.js';
+import { motivoConPeticion } from './plan-del-ajuste.js';
 
 /** Una línea guardada de un recibo: la calculada con su identificador y, si se ajustó, el motivo. */
 export interface LineaGuardada extends LineaCalculada {
@@ -24,6 +25,8 @@ export interface AjusteDeLinea {
   lineaId: string;
   monto: number;
   motivo: string;
+  /** Solo para cobrar más que la cuota del plan de un anticipo o de una deuda por daños. */
+  peticionDePagoAnticipado?: string;
 }
 
 /** Un recibo guardado vuelto a calcular: sus líneas, bases y totales con lo que quedó. */
@@ -131,7 +134,10 @@ export function ajustarLinea(
   recalcular?: RecalculoDeDependientes,
 ): ReciboAjustado {
   const motivo = exigirAjusteValido(ajuste);
-  const ajustada = lineaAjustada(lineas, { ajuste, motivo });
+  const ajustada = lineaAjustada(lineas, {
+    ajuste,
+    motivo: motivoConPeticion(motivo, ajuste.peticionDePagoAnticipado),
+  });
   const cambiadas = lineas.map((linea) => (linea.id === ajustada.id ? ajustada : linea));
   const recalculo = recalcular?.(cambiadas);
   const nuevas = recalculo === undefined ? cambiadas : conIdentificadores(recalculo.lineas, lineas);
