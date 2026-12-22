@@ -2,7 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { avanceDelLote } from '../../../dominio/avance-de-peso.js';
 import { exigirListaCompleta, exigirPeriodo } from '../../../dominio/errores-de-reportes.js';
 import { gananciaPorAnimal, type GananciaDelAnimal } from '../../../dominio/ganancia-de-peso.js';
-import type { LoteEnListaDto } from '../../dto/lote.dto.js';
+import type { LoteConAvanceDto } from '../../dto/lote.dto.js';
 import type { DependenciasDeReportes, ReporteDeGanaderia } from './dependencias-de-reportes.js';
 
 export interface FiltroDeGananciaDePeso {
@@ -18,7 +18,7 @@ export interface GananciaDePesoDto {
   /** Cada animal con pesajes en el período: del primero al último. */
   animales: GananciaDelAnimal[];
   /** Los lotes abiertos con su avance contra el plan de levante (el último peso y su meta, a hoy). */
-  lotes: LoteEnListaDto[];
+  lotes: LoteConAvanceDto[];
   /** El operador no ve todas las fincas: el encabezado dice «Solo las fincas asignadas» (§13). */
   soloFincasAsignadas: boolean;
 }
@@ -46,7 +46,7 @@ export class GananciaDePesoReporte implements ReporteDeGanaderia<FiltroDeGananci
     });
   }
 
-  private async lotes({ loteId }: FiltroDeGananciaDePeso): Promise<LoteEnListaDto[]> {
+  private async lotes({ loteId }: FiltroDeGananciaDePeso): Promise<LoteConAvanceDto[]> {
     const { lotes, pesos } = this.dependencias;
     const abiertos = (await lotes.listar({ estado: 'abierto' })).filter((lote) => !loteId || lote.id === loteId);
     const recientes = await pesos.deLosLotes(abiertos.map((lote) => lote.id));

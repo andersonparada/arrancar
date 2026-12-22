@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { CambioSinEfecto } from '../../../dominio/errores-de-animales.js';
@@ -13,6 +13,7 @@ import {
 import { FechaFutura } from '../../../dominio/fecha-no-futura.js';
 import { EspecieNoHabilitada } from '../../../dominio/habilitacion-de-especies.js';
 import { dependenciasDeLotesEnMemoria } from '../../../pruebas/dobles-de-lotes.js';
+import { PermisosFijos } from '../../../pruebas/dobles-de-leche.js';
 import { PesosRecientesEnMemoria } from '../../../pruebas/dobles-de-pesos-recientes.js';
 import { ConfiguracionDeGanaderiaFija } from '../../../pruebas/dobles-de-ganaderia.js';
 import type { SolicitudDeLote } from '../../dto/lote.dto.js';
@@ -97,6 +98,18 @@ describe('crear y editar lotes', () => {
     });
     expect(segundo!.id).toBe(sinPesar.id);
     expect(segundo!.avance).toMatchObject({ pesoPromedioKg: null, gananciaDiariaKg: null, proyeccion: null });
+  });
+
+  it('sin `pesajes.ver` la lista no lee los pesajes y el avance va nulo', async () => {
+    const creado = await e.crear.ejecutar(operador, solicitud());
+    e.pesos.poner(creado.id, [{ fecha: '2026-10-01', pesoKg: 300 }]);
+    e.dependencias.permisos = new PermisosFijos(['ganaderia.lotes.ver']);
+    const lectura = vi.spyOn(e.pesos, 'deLosLotes');
+
+    const [lote] = await e.listar.ejecutar(operador);
+
+    expect(lectura).not.toHaveBeenCalled();
+    expect(lote).toMatchObject({ id: creado.id, avance: null });
   });
 
   it('exige una finca visible, una especie habilitada y una fecha de inicio no futura', async () => {

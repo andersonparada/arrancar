@@ -4,7 +4,7 @@ import type { AnimalEnRetiro, Aplicacion } from './aplicaciones.api';
 import type { Baja, FichaDeBaja } from './bajas.api';
 import type { Compra, LineaDeCompra } from './compras.api';
 import type { DocumentoDeRespaldo } from './documentos-de-respaldo.api';
-import type { LoteEnLista } from './lotes.api';
+import type { LoteConAvance } from './lotes.api';
 import type { Pesaje } from './pesajes.api';
 import type { Diagnostico, Lactancia, Parto, Servicio } from './reproduccion.api';
 import type { ConAlcance } from './reportes-de-cabezas.tipos';
@@ -65,7 +65,7 @@ export interface GananciaDePeso extends ConAlcance {
   desde: string;
   hasta: string;
   animales: GananciaDelAnimal[];
-  lotes: LoteEnLista[];
+  lotes: LoteConAvance[];
 }
 
 export interface IndicadoresDeUnaEspecie {

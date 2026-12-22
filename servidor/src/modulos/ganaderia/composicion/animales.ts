@@ -1,3 +1,4 @@
+import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { crearRevisorDelCierre } from './cierre.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
@@ -33,6 +34,7 @@ import { RepositorioLotesDrizzle } from '../infraestructura/persistencia/reposit
 import { RepositorioPartosDrizzle } from '../infraestructura/persistencia/repositorio-de-reproduccion.drizzle.js';
 import { RepositorioPesajesDrizzle } from '../infraestructura/persistencia/repositorio-pesajes.drizzle.js';
 import { PesosRecientesDrizzle } from '../infraestructura/persistencia/pesos-recientes.drizzle.js';
+import { PermisosDelOperadorEnAutorizacion } from '../infraestructura/permisos-del-operador-en-autorizacion.js';
 import { PotrerosVisiblesDrizzle } from '../infraestructura/persistencia/potreros-visibles.drizzle.js';
 import {
   LocalidadesVisiblesDrizzle,
@@ -61,6 +63,7 @@ export const dependenciasDeAnimales = () => ({
   pesajes: new RepositorioPesajesDrizzle(),
   partos: new RepositorioPartosDrizzle(),
   pesos: new PesosRecientesDrizzle(),
+  permisos: new PermisosDelOperadorEnAutorizacion(permisosDeUsuario),
 });
 
 type Dependencias = ReturnType<typeof dependenciasDeAnimales>;

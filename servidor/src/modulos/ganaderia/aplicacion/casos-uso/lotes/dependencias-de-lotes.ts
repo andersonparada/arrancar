@@ -8,6 +8,7 @@ import type { ConfiguracionDeGanaderia } from '../../puertos/configuracion-de-ga
 import type { ConsultasLotes } from '../../puertos/consultas-lotes.js';
 import type { PertenenciasALotes } from '../../puertos/pertenencias-a-lotes.js';
 import type { LocalidadesVisibles } from '../../puertos/referencias-de-establecimientos.js';
+import type { PermisosDelOperador } from '../../puertos/eventos-de-jornadas.js';
 import type { PesosRecientes } from '../../puertos/pesos-recientes.js';
 import type { RepositorioLotes } from '../../puertos/repositorio-lotes.js';
 
@@ -23,6 +24,8 @@ export interface DependenciasDeLotes {
   localidades: LocalidadesVisibles;
   /** Los últimos pesajes de cada lote, para su avance en la lista. */
   pesos: PesosRecientes;
+  /** Los pesos de la lista exigen `ganaderia.pesajes.ver`. */
+  permisos: PermisosDelOperador;
 }
 
 /** @throws RecursoNoEncontrado si no existe o es de una finca que el operador no ve. */

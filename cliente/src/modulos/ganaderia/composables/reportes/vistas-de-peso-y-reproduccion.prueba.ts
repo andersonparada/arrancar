@@ -5,7 +5,7 @@ import type {
   IndicadoresDeUnaEspecie,
   IndicadoresReproductivos,
 } from '../../servicios/reportes.api';
-import type { LoteEnLista } from '../../servicios/lotes.api';
+import type { LoteConAvance } from '../../servicios/lotes.api';
 import { UNIDADES_GUARDADAS, type UnidadesDeReporte } from './unidades-de-reporte';
 import { vistaDeGanadoAjeno } from './vista-de-ganado-ajeno';
 import { textoDeProyeccion, vistaDeGananciaDePeso } from './vista-de-ganancia-de-peso';
@@ -65,7 +65,7 @@ describe('ganado ajeno en la finca', () => {
   });
 });
 
-const lote = (avance: Partial<LoteEnLista['avance']> = {}): LoteEnLista => ({
+const lote = (avance: Partial<LoteConAvance['avance']> = {}): LoteConAvance => ({
   id: 'l1',
   codigo: 'L-1',
   nombre: 'Levante 1',

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearLocalidadDePrueba } from './soporte/escenario-de-parcelas.js';
-import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 
 const ANIMALES = '/api/ganaderia/animales';
 const LOTES = '/api/ganaderia/lotes';
@@ -11,7 +11,7 @@ let otraCuenta: CuentaDePrueba;
 let localidadId: string;
 let contador = 0;
 
-const nuevoAnimal = async (): Promise<string> => {
+const nuevoAnimal = async (finca: string = localidadId): Promise<string> => {
   const creado = await cuenta.propietario.post(ANIMALES, {
     arete: `UP${++contador}`,
     especie: 'bovino',
@@ -20,19 +20,19 @@ const nuevoAnimal = async (): Promise<string> => {
     categoria: 'vaca',
     fechaDeNacimiento: '2022-03-01',
     fechaDeAlta: '2026-09-01',
-    localidadId,
+    localidadId: finca,
     fierroAjeno: 'Fierro X',
   });
   expect(creado.estado).toBe(201);
   return creado.cuerpo.animal.id as string;
 };
 
-const nuevoLote = async (): Promise<string> => {
+const nuevoLote = async (finca: string = localidadId): Promise<string> => {
   const n = ++contador;
   const creado = await cuenta.propietario.post(LOTES, {
     codigo: `UP-${n}`,
     nombre: `Lote ${n}`,
-    localidadId,
+    localidadId: finca,
     especie: 'bovino',
     finalidad: 'levante',
     fechaDeInicio: '2026-09-01',
@@ -111,6 +111,36 @@ describe('último peso y avance en las listas', () => {
       proyeccion: { dias: 157, fecha: '2027-03-17' },
     });
     expect(buscar(lista, sinPesar)?.avance).toMatchObject({ pesoPromedioKg: null, proyeccion: null });
+  });
+
+  it('sin `pesajes.ver` las dos listas salen sin pesos ni avance', async () => {
+    const encargado = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Encargado',
+      apellidos: 'Sinpesos',
+      permisos: [
+        'ganaderia.animales.ver',
+        'ganaderia.lotes.ver',
+        'empresas.localidades.ver',
+        'empresas.localidades.crear',
+        'empresas.tipos-de-localidad.ver',
+      ],
+    });
+    const suya = await crearLocalidadDePrueba(encargado, 'UP-2');
+    const animalId = await nuevoAnimal(suya);
+    const loteId = await nuevoLote(suya);
+    expect((await pesar(animalId, '2026-10-01', '300')).estado).toBe(201);
+    expect((await pesarLote(loteId, '2026-10-01', '3000')).estado).toBe(201);
+
+    const animales = await encargado.get(ANIMALES);
+    const lotes = await encargado.get(LOTES);
+
+    expect(buscar(animales.cuerpo, animalId)).toMatchObject({
+      verPesos: false,
+      ultimoPesoKg: null,
+      fechaDelUltimoPeso: null,
+      gananciaDiariaKg: null,
+    });
+    expect(buscar(lotes.cuerpo, loteId)).toMatchObject({ avance: null });
   });
 
   it('otra cuenta no ve los pesos ni los lotes ajenos', async () => {

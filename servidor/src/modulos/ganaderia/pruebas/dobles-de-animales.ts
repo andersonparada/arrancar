@@ -1,3 +1,4 @@
+import { PermisosFijos } from './dobles-de-leche.js';
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import {
   AuditoriaEnMemoria,
@@ -180,6 +181,7 @@ const FIJOS_DE_PRUEBA = () => ({
   reloj: new RelojFijo(),
   configuracion: new ConfiguracionDeGanaderiaFija(),
   pesos: new PesosRecientesEnMemoria(),
+  permisos: new PermisosFijos(['ganaderia.pesajes.ver']),
 });
 
 /** Todo lo que usan los casos de uso de animales, en memoria; el que quiera cambiar algo lo pisa al armar. */
