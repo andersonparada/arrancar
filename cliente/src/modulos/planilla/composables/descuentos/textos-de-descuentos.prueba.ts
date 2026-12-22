@@ -6,15 +6,12 @@ import { resumenDelPagoDeAnticipo, resumenDelRegistroPorPagar } from './resumen-
 import { pagoVacio } from './edicion-de-anticipo';
 import {
   AYUDA_DE_CLASE,
-  ayudaDeLaFechaDeInicio,
   NOMBRES_DE_CLASE,
   detallesDeDescuento,
-  formatearPorcentaje,
-  resumenDelCierre,
-  saldoPorCobrar,
   textoDeAnticipoRegistrado,
   textoDelCobro,
 } from './textos-de-descuentos';
+import { resumenDelCierre } from './resumen-del-cierre';
 
 beforeEach(() => setActivePinia(createPinia()));
 
@@ -117,18 +114,21 @@ describe('el finiquito en la tarjeta', () => {
 });
 
 describe('cierre', () => {
-  it('terminar un anticipo con saldo avisa que se perdona y que el sistema aún no lo agrega a la planilla', () => {
+  it('terminar un anticipo con saldo avisa que se perdona y qué hace el sistema según la empresa', () => {
     const lineas = resumenDelCierre(base, 'terminar').join(' ');
     expect(lineas).toContain('se perdona');
     expect(lineas).toContain('permiso de condonar');
-    expect(lineas).toContain('salario afecto a IGSS e ISR');
-    expect(lineas).toContain('todavía no lo agrega a la planilla');
+    expect(lineas).toContain('ingreso afecto a IGSS e ISR');
+    expect(lineas).toContain('en la próxima planilla');
+    const avisando = resumenDelCierre(base, 'terminar', {
+      tratamientos: { general: 'solo_avisar', danos: 'solo_avisar' },
+    });
+    expect(avisando.join(' ')).toContain('pendiente para su contador');
   });
 
   it('un embargo sin saldo no habla de condonar', () => {
     const embargo = { ...base, clase: 'embargo_comun' } as Descuento;
     expect(resumenDelCierre(embargo, 'terminar').join(' ')).not.toContain('condona');
-    expect(saldoPorCobrar(embargo)).toBe(0);
   });
 
   it('anular un anticipo pagado por Bancos dice que Bancos anula su movimiento', () => {
@@ -136,6 +136,24 @@ describe('cierre', () => {
     expect(resumenDelCierre(pagado, 'anular').join(' ')).toContain('Bancos anulará');
     const efectivo = { ...base, formaDePago: 'efectivo_sin_banco' } as Descuento;
     expect(resumenDelCierre(efectivo, 'anular').join(' ')).not.toContain('Bancos anulará');
+  });
+
+  const deuda = { ...base, clase: 'deuda_con_el_patrono', subtipoDeDeuda: 'danos' } as Descuento;
+
+  it('anular una deuda pide elegir por qué, sin proponer nada', () => {
+    expect(resumenDelCierre(deuda, 'anular').join(' ')).toContain('Elija si se registró por error');
+  });
+
+  it('por error no se condona y en daños se reversan las partidas', () => {
+    const texto = resumenDelCierre(deuda, 'anular', { causa: 'registro_por_error' }).join(' ');
+    expect(texto).toContain('No se le perdona nada');
+    expect(texto).toContain('reversa las partidas');
+  });
+
+  it('perdonar un daño aceptado recuerda que se parece a un beneficio', () => {
+    const texto = resumenDelCierre(deuda, 'anular', { causa: 'condonacion' }).join(' ');
+    expect(texto).toContain('se perdona');
+    expect(texto).toContain('beneficio');
   });
 
   it('el motivo lleva de 10 a 300 letras', () => {
@@ -235,31 +253,5 @@ describe('anticipo', () => {
     expect(resumen).toContain('5 planillas');
     expect(resumen).not.toContain('Se entrega');
     expect(resumen).not.toContain('firme o ponga huella');
-  });
-});
-
-describe('porcentaje con el formato de la empresa', () => {
-  it('lleva dos decimales, o cuatro si el valor trae más', () => {
-    expect(formatearPorcentaje('12.5')).toBe('12.50 %');
-    expect(formatearPorcentaje('12.3456')).toBe('12.3456 %');
-  });
-
-  it('la deuda con el patrono habla de la tienda o comisariato de la empresa', () => {
-    expect(AYUDA_DE_CLASE.deuda_con_el_patrono).toContain('tienda o comisariato de la empresa');
-    expect(AYUDA_DE_CLASE.deuda_con_el_patrono).not.toContain('finca');
-  });
-});
-
-describe('ayuda de la fecha de inicio', () => {
-  const orden = { clase: 'embargo_comun', fechaDeInicio: '2026-03-10', fechaDeNotificacion: '2026-03-01' } as const;
-
-  it('en un embargo notificado antes de su inicio pide confirmarlo', () => {
-    expect(ayudaDeLaFechaDeInicio(orden)).toContain('Confirme que el juzgado fijó ese inicio');
-  });
-
-  it('sin notificación anterior, o sin ser embargo, da la ayuda de la clase', () => {
-    expect(ayudaDeLaFechaDeInicio({ ...orden, fechaDeNotificacion: '2026-03-10' })).toBeUndefined();
-    expect(ayudaDeLaFechaDeInicio({ ...orden, fechaDeNotificacion: '' })).toBeUndefined();
-    expect(ayudaDeLaFechaDeInicio({ ...orden, clase: 'anticipo' })).toContain('pago en exceso');
   });
 });

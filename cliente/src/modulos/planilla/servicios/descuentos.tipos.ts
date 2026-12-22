@@ -9,7 +9,7 @@ export const CLASES_DE_DESCUENTO = [
   'cuota_sindical',
   'otro_voluntario',
 ] as const;
-export const FORMAS_DE_DESCUENTO = ['cuota', 'porcentaje', 'monto_mensual'] as const;
+export const FORMAS_DE_DESCUENTO = ['cuota', 'porcentaje', 'monto_mensual', 'vale_del_periodo'] as const;
 export const ESTADOS_DE_DESCUENTO = ['vigente', 'por_pagar', 'terminado', 'anulado'] as const;
 export const SUBTIPOS_DE_DEUDA = ['prestamo', 'tienda_o_comisariato', 'danos'] as const;
 export const TIPOS_DE_CONSTANCIA = [
@@ -71,6 +71,8 @@ export interface Descuento {
   constanciaFecha: string | null;
   /** Lo que la persona devolvió en abonos vigentes; `null` sin ver montos. */
   abonado: string | null;
+  /** Lo devuelto a la persona por habérsele descontado de más; `null` sin ver montos. */
+  reintegrado: string | null;
   /** Los períodos mínimos con que se creó el anticipo; `null` en las demás clases. */
   periodosMinimosDelPlan: number | null;
   estado: EstadoDeDescuento;
@@ -132,6 +134,8 @@ export interface DatosDeAnticipo extends Omit<DatosDePagoDeAnticipo, 'forma'> {
   porcentaje: string | null;
   autorizacionEscrita: boolean;
   motivo: string | null;
+  /** Vale del período: se descuenta completo en la planilla de su fecha. */
+  valeDelPeriodo?: boolean;
 }
 
 /** Lo que responde registrar o pagar un anticipo: el descuento y lo que conviene avisar sin bloquear. */
@@ -153,8 +157,8 @@ export interface FiltroDeDescuentos {
 /** Lo que cuesta descontar un anticipo, calculado por el servidor con las reglas de la empresa. */
 export interface PlanDeAnticipo {
   monto: string;
-  forma: 'cuota' | 'porcentaje';
-  /** La cuota de cada planilla; `null` si se descuenta un porcentaje. */
+  forma: 'cuota' | 'porcentaje' | 'vale_del_periodo';
+  /** La cuota de cada planilla; `null` si se descuenta un porcentaje o es un vale. */
   cuota: string | null;
   porcentaje: string | null;
   /** En cuántas planillas se descuenta; `null` con porcentaje. */
@@ -164,6 +168,7 @@ export interface PlanDeAnticipo {
 }
 
 export interface DatosDePlanDeAnticipo {
+  valeDelPeriodo?: boolean;
   monto: string;
   cuota: string | null;
   porcentaje: string | null;
@@ -182,19 +187,38 @@ export interface Abono {
   monto: string;
   motivo: string;
   recibidoPor: string | null;
+  movimientoId: string | null;
   terminoElDescuento: boolean;
   estado: EstadoDeAbono;
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
   registradoPor: string | null;
+  /** Un reintegro que va con la planilla y todavía no se ha pagado. */
+  pendienteDePago?: boolean;
 }
 
 /** Lo que responde registrar o anular un abono: el abono y lo que conviene avisar sin bloquear. */
 export type AbonoConAdvertencias = Abono & { advertencias?: AvisoDePago[] };
 
+/** En efectivo (quien lo recibió) o, con Bancos activo, por depósito (la cuenta donde entró). */
 export interface DatosDeAbono {
   monto: string;
   fecha: string | null;
-  recibidoPor: string;
+  recibidoPor?: string;
+  cuentaBancariaId?: string;
+  referencia?: string | null;
   motivo: string;
+}
+
+/** Devolver lo descontado de más; el medio solo va cuando la empresa los paga por Bancos. */
+export interface DatosDeReintegro {
+  monto: string;
+  fecha: string | null;
+  motivo: string;
+  forma?: 'transferencia' | 'cheque';
+  /** Bancos pide aprobación: se devuelve con la próxima planilla. */
+  conLaPlanilla?: boolean;
+  cuentaBancariaId?: string | null;
+  chequeraId?: string | null;
+  referencia?: string | null;
 }

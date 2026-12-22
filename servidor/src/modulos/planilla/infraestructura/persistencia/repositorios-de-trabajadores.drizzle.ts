@@ -80,6 +80,19 @@ export class RepositorioDeRelacionesDrizzle implements RepositorioDeRelaciones {
       .where(eq(relacionesLaborales.id, relacion.id.valor));
   }
 
+  async ubicarNovedadesDe(trabajadorId: string, liquidaFuera: boolean): Promise<void> {
+    await transaccionEnCurso().execute(
+      sql`select planilla.ubicar_novedades_de_descuentos(${trabajadorId}::uuid, ${liquidaFuera}::boolean)`,
+    );
+  }
+
+  async hayNovedadesDeDescuentosPendientes(trabajadorId: string): Promise<boolean> {
+    const { rows } = await transaccionEnCurso().execute<{ hay: boolean }>(
+      sql`select planilla.hay_novedades_de_descuentos_pendientes(${trabajadorId}::uuid) as hay`,
+    );
+    return rows[0]?.hay === true;
+  }
+
   async ubicarTodasDe(trabajadorId: string, ubicacion: UbicacionDeRelacion): Promise<void> {
     await transaccionEnCurso()
       .update(relacionesLaborales)
@@ -162,6 +175,13 @@ export class RepositorioDeCondicionesDrizzle implements RepositorioDeCondiciones
       .delete(conceptosDeCondicion)
       .where(eq(conceptosDeCondicion.condicionId, condicion.id.valor));
     await this.escribirConceptos(condicion);
+  }
+
+  async guardarVigencia(condicion: Condicion): Promise<void> {
+    await transaccionEnCurso()
+      .update(condiciones)
+      .set({ vigenteHasta: condicion.instantanea().vigenteHasta })
+      .where(eq(condiciones.id, condicion.id.valor));
   }
 
   async guardarEnvioADgt(condicion: Condicion): Promise<void> {

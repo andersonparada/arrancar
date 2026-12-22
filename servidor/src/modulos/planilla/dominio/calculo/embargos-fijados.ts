@@ -1,4 +1,4 @@
-import { devengadoEnDineroDe } from './bases.js';
+import { disponibleDe } from './bases.js';
 import type { MargenDelRecibo } from './base-de-embargo.js';
 import type { ContextoDeCalculo } from './contexto.js';
 import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
@@ -57,7 +57,7 @@ export function margenDeLasLineas(
   );
   return {
     lineas,
-    disponible: devengadoEnDineroDe(lineas) - retenido,
+    disponible: disponibleDe(lineas) - retenido,
     retenido,
     noSuperaElMinimo: noSuperaElMinimo(contexto, dias, lineas),
   };

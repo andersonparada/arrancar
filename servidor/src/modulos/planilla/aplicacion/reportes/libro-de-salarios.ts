@@ -61,6 +61,7 @@ const COLUMNAS = [
   columna('anticiposYPrestamos', 'Anticipos y préstamos', 'dinero'),
   columna('otrosDescuentos', 'Otros descuentos', 'dinero'),
   columna('totalDescuentos', 'Total de descuentos', 'dinero'),
+  columna('reintegro', 'Reintegro de descuentos (no es salario)', 'dinero'),
   columna('liquido', 'Líquido a recibir', 'dinero'),
   columna('firma', 'Firma o huella'),
 ];
@@ -78,6 +79,12 @@ function horasOrdinarias(fila: FilaDeReporte): string | null {
   return deCentavos(Math.round((centavos(fila, 'diasLaborados') * horasDelDia) / 100));
 }
 
+/**
+ * Lo devengado como salario: el reintegro de un descuento se paga en el recibo, pero no es salario ni ingreso (decisión 8 de
+ * §37.15) y va en su propia columna.
+ */
+const salarial = (fila: FilaDeReporte): number => centavos(fila, 'devengado') - centavos(fila, 'reintegro');
+
 /** Lo que el formato agrupa: lo que el recibo devengó o descontó de más sobre lo nombrado va a «otras» y «otros». */
 function agrupados(fila: FilaDeReporte): FilaDeReporte {
   const nombrados = [
@@ -93,7 +100,7 @@ function agrupados(fila: FilaDeReporte): FilaDeReporte {
   const descontados = ['igssLaboral', 'isr', 'descuentosJudiciales', 'anticiposYPrestamos'];
   const suma = (claves: string[]) => claves.reduce((total, clave) => total + centavos(fila, clave), 0);
   return {
-    otrasBonificaciones: dinero(centavos(fila, 'devengado') - suma(nombrados)),
+    otrasBonificaciones: dinero(salarial(fila) - suma(nombrados)),
     otrosDescuentos: dinero(centavos(fila, 'descuentos') - suma(descontados)),
   };
 }
@@ -104,7 +111,7 @@ function filaDelLibro(fila: FilaDeReporte): FilaDeReporte {
     ...agrupados(fila),
     horasOrdinarias: horasOrdinarias(fila),
     horasExtraordinarias: fila['tipoDePago'] === 'destajo' ? null : dinero(centavos(fila, 'horasExtraordinarias')),
-    total: fila['devengado'] ?? null,
+    total: fila['devengado'] === null ? null : dinero(salarial(fila)),
     totalDescuentos: fila['descuentos'] ?? null,
     liquido: fila['neto'] ?? null,
     firma: '',
@@ -138,10 +145,11 @@ export const libroDeSalarios: DefinicionDeReporte = {
   conMontos: true,
   columnas: COLUMNAS,
   permisoParaExportar: 'planilla.trabajadores.ver',
-  sumar: [...DINERO_DE_INGRESOS, ...DINERO_DE_DESCUENTOS, 'liquido'],
+  sumar: [...DINERO_DE_INGRESOS, ...DINERO_DE_DESCUENTOS, 'reintegro', 'liquido'],
   notas: [
     NOTA_DE_ALCANCE,
     'Equivalente para control interno; no sustituye el libro autorizado por el MINTRAB cuando la empresa ocupa 10 o más trabajadores permanentes (CT art. 102).',
+    'El reintegro de descuentos devuelve lo descontado de más y no es salario: el líquido es el total de ingresos menos el total de descuentos más el reintegro.',
     'La bonificación incentivo va siempre aparte del salario. Los descuentos judiciales reúnen los embargos. «Días trabajados» son los días laborados y «Días pagados» los que el recibo pagó (con séptimos, asuetos y vacaciones). Las horas se calculan con los días trabajados y la jornada de la condición y no se llenan en el destajo.',
   ],
   leer: async (fuentes, _operador, filtro) => completarElLibro(await fuentes.consultas.libroDeSalarios(filtro)),

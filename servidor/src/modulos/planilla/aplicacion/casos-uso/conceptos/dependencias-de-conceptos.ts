@@ -39,7 +39,7 @@ async function idsDeLaFormula(repositorio: RepositorioConceptos, concepto: Conce
 /**
  * Los conceptos que usa uno (como base o en su fórmula) deben existir y no cerrar un círculo con los demás de la
  * empresa.
- * @throws ConceptoInvalido si alguna base no existe.
+ * @throws ConceptoInvalido si alguna base no existe o nombra el reintegro de un descuento.
  * @throws FormulaInvalida si la fórmula nombra un código que no existe.
  * @throws FormulaConCiclo si las referencias cierran un círculo.
  */
@@ -50,5 +50,10 @@ export async function exigirReferenciasValidas(repositorio: RepositorioConceptos
   }
   const usados = [...new Set([...conceptosBaseIds, ...(await idsDeLaFormula(repositorio, concepto))])];
   if (usados.length === 0) return;
+  if (await repositorio.algunoDevuelveDescuento(usados)) {
+    throw new ConceptoInvalido(
+      'El reintegro de un descuento no es salario: no puede entrar en la base ni en la fórmula de otro concepto.',
+    );
+  }
   exigirSinCiclo(await repositorio.referencias(), { conceptoId: id.valor, basesIds: usados });
 }

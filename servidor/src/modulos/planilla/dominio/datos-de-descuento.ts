@@ -9,7 +9,7 @@ export const CLASES_DE_DESCUENTO = [
   'cuota_sindical',
   'otro_voluntario',
 ] as const;
-export const FORMAS_DE_DESCUENTO = ['cuota', 'porcentaje', 'monto_mensual'] as const;
+export const FORMAS_DE_DESCUENTO = ['cuota', 'porcentaje', 'monto_mensual', 'vale_del_periodo'] as const;
 export const SUBTIPOS_DE_DEUDA = ['prestamo', 'tienda_o_comisariato', 'danos'] as const;
 export const TIPOS_DE_CONSTANCIA = [
   'documento_firmado',
@@ -22,7 +22,7 @@ export const ESTADOS_DE_DESCUENTO = ['vigente', 'por_pagar', 'terminado', 'anula
  * Por qué se cerró un descuento (§37.14). `abono` y `planilla` son los únicos cierres que se deshacen solos; `manual` es
  * un cierre a mano sin saldo que perdonar (un embargo que se levantó).
  */
-export const CAUSAS_DEL_CIERRE = ['abono', 'planilla', 'condonacion', 'anulacion', 'finiquito', 'manual'] as const;
+export const CAUSAS_DEL_CIERRE = ['abono', 'planilla', 'condonacion', 'anulacion', 'manual'] as const;
 export const FORMAS_DE_PAGO_DE_ANTICIPO = ['transferencia', 'cheque', 'efectivo_sin_banco'] as const;
 /** Cómo se mide una orden de embargo en el finiquito (PL-8f, §23.5): lo dice la orden, nunca se propone una. */
 export const MEDIDAS_EN_LA_LIQUIDACION = [
@@ -116,7 +116,8 @@ export interface DatosDeDescuento {
   /** Obligatoria en `deuda_con_el_patrono`; opcional en el anticipo (aumento de deuda); las demás clases no la llevan. */
   constancia: ConstanciaDeDescuento | null;
   /**
-   * La foto de `planilla.anticipos.periodos_minimos` al crear el anticipo (§37.5 d): `null` en las demás clases. La
+   * La foto de `planilla.anticipos.periodos_minimos` al crear el anticipo o la deuda por daños (§37.5 d y §37.19):
+   * `null` en lo demás. La
    * validación de la cuota y la cuota del excedente de un vale usan esta misma N.
    */
   periodosMinimosDelPlan: number | null;

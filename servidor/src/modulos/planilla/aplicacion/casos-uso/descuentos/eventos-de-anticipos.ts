@@ -75,15 +75,15 @@ export async function publicarAnticipoYaEntregado(
 }
 
 /**
- * Publica `planilla.anticipo_anulado`: la reversión de un anticipo pagado por Bancos o la condonación de uno entregado sin
- * Bancos o cerrado con saldo. Solo los anticipos informan; las deudas con el patrono no.
+ * Publica `planilla.anticipo_anulado`: solo la reversión de un anticipo pagado por Bancos. Toda condonación sale por
+ * `planilla.condonacion_registrada` (A1, `registrar-condonacion.ts`). Solo los anticipos informan; las deudas con el patrono no.
  */
 export async function publicarAnticipoAnulado(
   dependencias: DependenciasDeEventosDeAnticipos,
   datos: {
     operador: Operador;
     antes: DescuentoDto;
-    anulacion: { fechaDeAnulacion: string; tipo: 'reversion' | 'condonacion'; saldoCondonadoCentavos: number };
+    anulacion: { fechaDeAnulacion: string; tipo: 'reversion'; saldoCondonadoCentavos: number };
   },
 ): Promise<void> {
   const { operador, antes, anulacion } = datos;

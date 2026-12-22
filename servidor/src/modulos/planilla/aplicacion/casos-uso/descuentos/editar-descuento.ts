@@ -11,8 +11,15 @@ import {
   type SolicitudDeDescuento,
   type VistaDeDescuentos,
 } from '../../dto/descuento.dto.js';
-import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
-import { publicarAnticipoAnulado, type DependenciasDeEventosDeAnticipos } from './eventos-de-anticipos.js';
+import {
+  aumentoDeLaDeuda,
+  avisoDeInicioLejano,
+  exigirValesActivados,
+  revisarAumentoDeDeuda,
+} from './avisos-de-descuento.js';
+import { exigirCambioDeSubtipo } from './cambio-de-subtipo.js';
+import { informarDeudaPorDanos, type DependenciasDeDeudaPorDanos } from './deuda-por-danos.js';
+import { registrarCondonacion, type DependenciasDeCondonacion } from './registrar-condonacion.js';
 import { exigirCondonacionPermitida, anteriorConSaldoCondonado } from './condonacion.js';
 import {
   conceptoDelDescuento,
@@ -28,9 +35,10 @@ import { ubicacionDelDescuento, ubicacionDeLaFicha } from './ubicacion-del-descu
 import { avisosDelEmbargo, cambiaLaRetencion, type AvisosDelEmbargo } from './avisos-del-embargo.js';
 import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
 
-/** Lo que editar necesita además de lo común: la separación de funciones, por si la edición condona, y los eventos de la condonación. */
+/** Lo que editar necesita además de lo común: la separación de funciones y el registro de la condonación, por si condona. */
 export type DependenciasDeEdicionDeDescuentos = DependenciasDeDescuentos &
-  DependenciasDeEventosDeAnticipos & { politicas: PoliticasDeAnticipos; reloj: Reloj };
+  DependenciasDeCondonacion &
+  DependenciasDeDeudaPorDanos & { politicas: PoliticasDeAnticipos };
 
 /** Lo ya cobrado: lo descontado en planillas aprobadas más los abonos menos los reintegros vigentes (centavos). */
 const cobradoDe = (descuento: DescuentoDto): number =>
@@ -52,8 +60,7 @@ export class EditarDescuento {
    * Corrige lo escrito de un descuento vigente que ninguna planilla aprobada aplicó. La persona y la clase no cambian:
    * se anula y se crea otro. Queda en la auditoría como estaba. En un anticipo o una deuda con el patrono, bajar el monto
    * total es condonar la diferencia (§31.5 2): pide `planilla.anticipos.condonar`, el motivo y la separación de funciones,
-   * la entrada `corregir` lleva `saldoCondonadoCentavos` y, en un anticipo, se publica `planilla.anticipo_anulado` (tipo
-   * `condonacion`, por la diferencia), que Contabilidad deja como hecho pendiente (§34). Quitar el monto total no se
+   * la entrada `corregir` lleva `saldoCondonadoCentavos` y queda registrada la condonación de la diferencia (§37.15). Quitar el monto total no se
    * permite y subir el monto de un anticipo, tampoco: el dinero nuevo es otro anticipo (`anticipo_informado_no_sube`).
    * @throws MontosSinPermiso, EmbargosSinPermiso, EmbargoSinBeneficiario, DescuentoConAplicaciones, DescuentoInvalido, MontoTotalNoSeQuita,
    *   AnticipoInformadoNoSube,
@@ -71,18 +78,22 @@ export class EditarDescuento {
     const { descuentoId, solicitud, vista } = datos;
     const { descuentos, consultas } = this.dependencias;
     const descuento = await descuentoBloqueado(descuentos, descuentoId);
-    await this.exigirEditable(descuento, solicitud);
+    await this.exigirEditable(operador, { descuento, solicitud });
     const antes = await consultas.obtener(descuentoId);
+    const deSubtipo = exigirCambioDeSubtipo(antes, solicitud, datos.motivo);
     const condonado = descuento.corregir(
       datosDeDescuento(solicitud, await conceptoDelDescuento(consultas, solicitud)),
       cobradoDe(antes),
     );
-    const advertencias = await this.revisarCondonacion(operador, { ...datos, antes, condonado });
+    const advertencias = [...deSubtipo, ...(await this.revisar(operador, { ...datos, antes, condonado }))];
     descuento.ubicar(await this.ubicacion(solicitud, antes));
     await descuentos.guardar(descuento);
     const embargo = await this.avisosDeLaCorreccion(operador, antes);
-    if (condonado > 0 && antes.clase === 'anticipo') await this.informarLaCondonacion(operador, { antes, condonado });
-    await this.anotar(antes, { condonado, motivo: datos.motivo, delEmbargo: embargo.motivo });
+    await this.informarElAumento(operador, { antes, solicitud });
+    if (condonado > 0) await this.condonarLaDiferencia(operador, { antes, condonado, motivo: datos.motivo });
+    const conMotivo = condonado > 0 || deSubtipo.length > 0;
+    const motivo = conMotivo ? (motivoValido(datos.motivo ?? '') ?? '') : embargo.motivo;
+    await this.dejarRastro({ antes, condonado, motivo });
     return {
       ...proyectarDescuento(await consultas.obtener(descuentoId), vista),
       advertencias: [...advertencias, ...embargo.avisos],
@@ -97,22 +108,6 @@ export class EditarDescuento {
     return ubicacionDelDescuento(consultas, { trabajadorId, fecha: fechaDeInicio });
   }
 
-  /** La corrección en la auditoría, con el saldo condonado o la marca del embargo frente a un finiquito. */
-  private anotar(
-    antes: DescuentoDto,
-    cambio: { condonado: number; motivo: string | null | undefined; delEmbargo: string | null },
-  ): Promise<void> {
-    const { condonado, delEmbargo } = cambio;
-    const motivo = condonado > 0 ? (motivoValido(cambio.motivo ?? '') ?? '') : delEmbargo;
-    return this.dependencias.auditoria.registrar({
-      recurso: RECURSO_DE_DESCUENTOS,
-      registroId: antes.id,
-      accion: 'corregir',
-      anterior: anteriorConSaldoCondonado(antes, condonado),
-      ...(motivo === null ? {} : { motivo }),
-    });
-  }
-
   /** Los avisos del embargo ya corregido; los de finiquitos, solo si cambió lo que se retiene. */
   private async avisosDeLaCorreccion(operador: Operador, antes: DescuentoDto): Promise<AvisosDelEmbargo> {
     const { consultas, reloj } = this.dependencias;
@@ -121,14 +116,47 @@ export class EditarDescuento {
     return avisosDelEmbargo(consultas, { orden, hoy: await reloj.hoy(operador), revisarFiniquitos });
   }
 
-  /** Bajar el monto de un anticipo ya informado condona la diferencia: Contabilidad la recibe como hecho pendiente (§34). */
-  private async informarLaCondonacion(
+  /** La corrección en la auditoría, con el saldo condonado, el motivo o la marca del embargo frente a un finiquito. */
+  private dejarRastro(datos: { antes: DescuentoDto; condonado: number; motivo: string | null }): Promise<void> {
+    return this.dependencias.auditoria.registrar({
+      recurso: RECURSO_DE_DESCUENTOS,
+      registroId: datos.antes.id,
+      accion: 'corregir',
+      anterior: anteriorConSaldoCondonado(datos.antes, datos.condonado),
+      ...(datos.motivo === null ? {} : { motivo: datos.motivo }),
+    });
+  }
+
+  /** Lo que condona, lo que sube y cuándo empieza a cobrarse: los controles y sus avisos. */
+  private async revisar(
     operador: Operador,
-    datos: { antes: DescuentoDto; condonado: number },
+    datos: Datos & { antes: DescuentoDto; condonado: number },
+  ): Promise<AvisoDePago[]> {
+    const { antes, solicitud } = datos;
+    return [
+      ...(await this.revisarCondonacion(operador, datos)),
+      ...(await revisarAumentoDeDeuda(this.dependencias.politicas, { operador, antes, solicitud })),
+      ...(await avisoDeInicioLejano(this.dependencias, operador, solicitud.fechaDeInicio)),
+    ];
+  }
+
+  private informarElAumento(
+    operador: Operador,
+    datos: { antes: DescuentoDto; solicitud: SolicitudDeDescuento },
   ): Promise<void> {
-    const fechaDeAnulacion = await this.dependencias.reloj.hoy(operador);
-    const anulacion = { fechaDeAnulacion, tipo: 'condonacion' as const, saldoCondonadoCentavos: datos.condonado };
-    await publicarAnticipoAnulado(this.dependencias, { operador, antes: datos.antes, anulacion });
+    const { antes } = datos;
+    const montoCentavos = aumentoDeLaDeuda(antes, datos.solicitud);
+    const pedido = { operador, descuento: antes, montoCentavos };
+    return informarDeudaPorDanos(this.dependencias, pedido);
+  }
+
+  private condonarLaDiferencia(
+    operador: Operador,
+    datos: { antes: DescuentoDto; condonado: number; motivo?: string | null | undefined },
+  ): Promise<void> {
+    const motivo = motivoValido(datos.motivo ?? '') ?? '';
+    const { antes, condonado: montoCentavos } = datos;
+    return registrarCondonacion(this.dependencias, { operador, antes, motivo, montoCentavos, origen: 'corregir' });
   }
 
   /** Bajar el monto total condona la diferencia: motivo obligatorio y los controles de condonar. */
@@ -146,13 +174,18 @@ export class EditarDescuento {
       vista: datos.vista,
       usuarioId: operador.usuarioId,
       separacion: () => politicas.separacionDeFunciones(operador),
+      tratamiento: (porDanos) => politicas.tratamientoDeCondonacion(operador, porDanos),
       condonadoCentavos: datos.condonado,
     });
   }
 
   /** La persona y la clase no cambian, ninguna planilla aprobada lo aplicó y el beneficiario existe. */
-  private async exigirEditable(descuento: DescuentoProgramado, solicitud: SolicitudDeDescuento): Promise<void> {
-    const { consultas } = this.dependencias;
+  private async exigirEditable(
+    operador: Operador,
+    { descuento, solicitud }: { descuento: DescuentoProgramado; solicitud: SolicitudDeDescuento },
+  ): Promise<void> {
+    const { consultas, politicas } = this.dependencias;
+    await exigirValesActivados(politicas, operador, solicitud.forma === 'vale_del_periodo');
     const { id, trabajadorId, clase } = descuento.instantanea();
     if (trabajadorId !== solicitud.trabajadorId || clase !== solicitud.clase) {
       throw new DescuentoInvalido('No se cambia la persona ni la clase: anule el descuento y cree otro.');

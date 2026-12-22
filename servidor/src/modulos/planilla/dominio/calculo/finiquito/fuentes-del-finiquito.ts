@@ -17,6 +17,12 @@ const sumaDe = (lineas: readonly LineaCalculada[], naturaleza: string): number =
     .filter((linea) => linea.tipo === 'ingreso' && linea.naturaleza === naturaleza)
     .reduce((suma, linea) => suma + linea.monto, 0);
 
+/** La cuota laboral y el ISR, que ya vienen recortados a lo salarial (§37.19, 1). */
+const sumaDeCuotaEIsr = (lineas: readonly LineaCalculada[]): number =>
+  lineas
+    .filter((linea) => linea.naturaleza === 'igss_laboral' || linea.naturaleza === 'isr')
+    .reduce((suma, linea) => suma + linea.monto, 0);
+
 /**
  * Lo que queda por fuente en el finiquito (lo salarial, el aguinaldo y el Bono 14, y la indemnización) y lo que cada
  * embargo ha tomado de cada una. Cada orden toma solo de las fuentes que alcanza y, de lo anual, primero el aguinaldo
@@ -32,7 +38,9 @@ export class FuentesDelFiniquito {
   /** Las fuentes de las líneas del recibo, ya descontado lo que retuvieron el IGSS y el ISR. */
   static de(lineas: readonly LineaCalculada[], retenidoDeLey: number): FuentesDelFiniquito {
     const disponible = disponibleDe(lineas);
-    tomarDe(disponible, retenidoDeLey, TODAS_LAS_FUENTES);
+    const deCuotaEIsr = Math.min(retenidoDeLey, sumaDeCuotaEIsr(lineas));
+    tomarDe(disponible, deCuotaEIsr, ['salarial']);
+    tomarDe(disponible, retenidoDeLey - deCuotaEIsr, TODAS_LAS_FUENTES);
     const aguinaldo = Math.min(sumaDe(lineas, 'aguinaldo'), disponible.anual);
     return new FuentesDelFiniquito(disponible, { aguinaldo, bono14: disponible.anual - aguinaldo }, new Map());
   }

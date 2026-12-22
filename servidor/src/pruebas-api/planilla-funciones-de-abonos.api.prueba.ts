@@ -147,9 +147,9 @@ describe('los checks de la constancia y del plan en el descuento', () => {
     ['descuentos_constancia_segun_la_clase', 'anticipo', "constancia_tipo = 'sentencia', constancia_numero = 'X-1'"],
     ['descuentos_constancia_completa', 'deuda', 'constancia_numero = null, constancia_fecha = null'],
     ['descuentos_constancia_numero_largo', 'deuda', `constancia_numero = '${'x'.repeat(61)}'`],
-    ['descuentos_anticipo_con_periodos', 'anticipo', 'periodos_minimos_del_plan = null'],
-    ['descuentos_anticipo_con_periodos', 'anticipo', 'periodos_minimos_del_plan = 4'],
-    ['descuentos_anticipo_con_periodos', 'deuda', 'periodos_minimos_del_plan = 5'],
+    ['descuentos_periodos_del_plan', 'anticipo', 'periodos_minimos_del_plan = null'],
+    ['descuentos_periodos_del_plan', 'anticipo', 'periodos_minimos_del_plan = 4'],
+    ['descuentos_periodos_del_plan', 'deuda', 'periodos_minimos_del_plan = 5'],
   ])('rechaza el caso de %s (%s)', async (restriccion, cual, asignacion) => {
     const descuento = cual === 'deuda' ? deuda : anticipo;
     await expect(cambiar(descuento.id, asignacion)).rejects.toThrow(new RegExp(restriccion));

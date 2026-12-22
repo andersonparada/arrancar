@@ -1,4 +1,5 @@
-import { and, asc, count, eq, inArray } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
+import { cargasDeCosto, costoSalarialDe } from '../../dominio/reparto-de-costo.js';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
@@ -56,7 +57,18 @@ export class RepositorioDeRecibosDrizzle implements RepositorioDeRecibos {
         .update(novedades)
         .set({ planillaId: planilla.planillaId })
         .where(inArray(novedades.id, datos.novedadIds));
+      await this.soltarLasSinLinea(planilla.planillaId);
     }
+  }
+
+  /** Una novedad de un descuento solo queda tomada si produjo su línea: si no, se daría por pagada sin pagarse. */
+  private async soltarLasSinLinea(planillaId: string): Promise<void> {
+    await transaccionEnCurso().execute(sql`
+      update planilla.novedades n set planilla_id = null
+       where n.planilla_id = ${planillaId}::uuid and n.origen = 'descuentos'
+         and not exists (
+           select 1 from planilla.lineas_de_recibo l join planilla.recibos r on r.id = l.recibo_id
+            where r.planilla_id = ${planillaId}::uuid and l.novedad_id = n.id)`);
   }
 
   async conLineasDeLaPersona(planillaId: string, reciboId: string): Promise<ReciboConLineas[]> {
@@ -117,17 +129,17 @@ export class RepositorioDeRecibosDrizzle implements RepositorioDeRecibos {
   }
 
   /**
-   * El costo por destino sigue cuadrando con el recibo: `salarial + cargas = devengado + aportes + provisiones`. La
+   * El costo por destino sigue cuadrando con el recibo: `salarial + cargas = devengado - reintegros + aportes + provisiones - cuota asumida`. La
    * aplicación no puede actualizar el costo (se reescribe): se borra y se vuelve a insertar con los totales nuevos.
    */
-  private async actualizarCosto(reciboId: string, { totales }: ReciboRecalculado): Promise<void> {
+  private async actualizarCosto(reciboId: string, { totales, lineas }: ReciboRecalculado): Promise<void> {
     const transaccion = transaccionEnCurso();
     const previos = await transaccion.select().from(costosDeRecibo).where(eq(costosDeRecibo.reciboId, reciboId));
     await transaccion.delete(costosDeRecibo).where(eq(costosDeRecibo.reciboId, reciboId));
     const nuevos = previos.map(({ id: _id, ...fila }) => ({
       ...fila,
-      salarial: deCentavos(totales.devengado),
-      cargas: deCentavos(totales.aportes + totales.provisiones),
+      salarial: deCentavos(costoSalarialDe(totales.devengado, lineas)),
+      cargas: deCentavos(cargasDeCosto(totales, lineas)),
     }));
     if (nuevos.length > 0) await transaccion.insert(costosDeRecibo).values(nuevos);
   }

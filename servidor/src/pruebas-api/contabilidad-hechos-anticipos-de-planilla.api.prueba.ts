@@ -188,8 +188,16 @@ describe('un anticipo que ya estaba entregado (formulario o Excel)', () => {
     expect(await saldoDeLaCuenta(caja)).toBe(-30_000);
   });
 
+  /** Con `solo_avisar` la condonación queda pendiente; como ingreso afecto va en la planilla (prueba de los abonos). */
+  const avisarSolamente = () =>
+    fijarVariableDePlanilla(entorno, cuenta.empresaId, {
+      clave: 'planilla.anticipos.tratamiento_de_condonacion',
+      valor: 'solo_avisar',
+    });
+
   it('condonarlo (anularlo vigente) queda como hecho pendiente visible, sin mover la cuenta por cobrar ni mostrar el monto', async () => {
-    const anticipo = await alFormulario({ montoTotal: '300.00' });
+    await avisarSolamente();
+    const anticipo = await alFormulario();
     const porCobrar = await saldoDeLaCuenta(cuentas.porCobrar);
 
     const anulado = await cuenta.propietario.post(`/api/planilla/descuentos/${anticipo.id}/anular`, {
@@ -197,7 +205,7 @@ describe('un anticipo que ya estaba entregado (formulario o Excel)', () => {
     });
 
     expect(anulado.estado, JSON.stringify(anulado.cuerpo)).toBe(200);
-    const hecho = await hechoDe('planilla.anticipo_anulado', anticipo.id);
+    const hecho = await hechoDe('planilla.condonacion_registrada', anticipo.id);
     expect(hecho).toMatchObject({ estado: 'con_error', codigo: 'condonacion_de_anticipo_pendiente' });
     expect(hecho?.detalle).toContain('Condonación de anticipo pendiente de tratamiento');
     expect(hecho?.detalle).not.toContain('300');
@@ -212,7 +220,9 @@ describe('un anticipo que ya estaba entregado (formulario o Excel)', () => {
     });
 
     expect(cerrado.estado, JSON.stringify(cerrado.cuerpo)).toBe(200);
-    expect((await hechoDe('planilla.anticipo_anulado', anticipo.id))?.codigo).toBe('condonacion_de_anticipo_pendiente');
+    expect((await hechoDe('planilla.condonacion_registrada', anticipo.id))?.codigo).toBe(
+      'condonacion_de_anticipo_pendiente',
+    );
   });
 });
 

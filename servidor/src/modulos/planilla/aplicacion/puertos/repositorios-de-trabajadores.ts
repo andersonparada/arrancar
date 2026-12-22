@@ -23,6 +23,13 @@ export interface RepositorioDeRelaciones {
   /** Copia la localidad y el grupo a todas las relaciones y los descuentos de la persona (el alcance sigue a la condición vigente). */
   ubicarTodasDe(trabajadorId: string, ubicacion: UbicacionDeRelacion): Promise<void>;
   eliminarTodasDe(trabajadorId: string): Promise<void>;
+  /**
+   * Pone la fecha, el grupo y la localidad de sus condonaciones y reintegros sin tomar (§37.18). `liquidaFuera`: la empresa
+   * liquida fuera de Arrancar, así que lo de una relación anterior lo toma la planilla de la nueva.
+   */
+  ubicarNovedadesDe(trabajadorId: string, liquidaFuera: boolean): Promise<void>;
+  /** ¿Le queda una condonación o un reintegro por aplicar? También de grupos que quien pregunta no ve. */
+  hayNovedadesDeDescuentosPendientes(trabajadorId: string): Promise<boolean>;
 }
 
 export interface RepositorioDeCondiciones {
@@ -38,6 +45,11 @@ export interface RepositorioDeCondiciones {
   agregar(condicion: Condicion): Promise<void>;
   /** Guarda lo cambiado y reemplaza los conceptos por los de la condición. */
   guardar(condicion: Condicion): Promise<void>;
+  /**
+   * Guarda solo `vigente_hasta`: cerrar o reabrir una condición que ya tiene recibos no reescribe sus conceptos, que la
+   * base protege.
+   */
+  guardarVigencia(condicion: Condicion): Promise<void>;
   eliminar(condicion: Condicion): Promise<void>;
   /** Guarda solo `fecha_de_envio_a_dgt`: es lo único que cambia en una condición que ya tiene recibos. */
   guardarEnvioADgt(condicion: Condicion): Promise<void>;

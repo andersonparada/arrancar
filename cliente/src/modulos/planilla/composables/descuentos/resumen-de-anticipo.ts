@@ -67,6 +67,9 @@ export function resumenDelPagoDeAnticipo(datos: {
 
 /** El plan que calculó el servidor: la cuota y en cuántas planillas, o el porcentaje de la base. */
 export function textoDelPlanDelServidor(plan: PlanDeAnticipo): string {
+  if (plan.forma === 'vale_del_periodo') {
+    return `Es un vale del período: se descuenta completo en la planilla de su fecha. Lo que no quepa se cobra en las siguientes, en ${plan.periodosMinimos} períodos.`;
+  }
   if (plan.cuota === null || plan.planillas === null) {
     return `Se descuenta el ${formatearPorcentaje(plan.porcentaje ?? 0)} de la base de cada planilla hasta cubrir ${formatearMonto(plan.monto)}.`;
   }

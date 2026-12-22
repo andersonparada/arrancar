@@ -5,8 +5,10 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import {
+  AYUDAS_DE_BASE,
   OPCIONES_DE_BASE,
   camposQueAplican,
+  conceptosQueCalculan,
   etiquetaDelValor,
   type EdicionDeConcepto,
 } from '../../composables/conceptos/edicion-de-concepto';
@@ -21,7 +23,9 @@ const aplica = computed(() =>
   camposQueAplican(edicion.value.formaDeCalculo, edicion.value.naturaleza, edicion.value.baseDePorcentaje),
 );
 const bases = opcionesDeLista(OPCIONES_DE_BASE, false).sort((a, b) => a.texto.localeCompare(b.texto, 'es'));
-const posiblesBases = computed(() => [...props.otros].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')));
+const calculables = computed(() => conceptosQueCalculan(props.otros));
+const posiblesBases = computed(() => [...calculables.value].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')));
+const ayudaDeBase = computed(() => AYUDAS_DE_BASE[edicion.value.baseDePorcentaje ?? 'conceptos']);
 </script>
 
 <template>
@@ -57,6 +61,7 @@ const posiblesBases = computed(() => [...props.otros].sort((a, b) => a.nombre.lo
         requerido
         :opciones="bases"
         texto-vacio="Elija la base"
+        :ayuda="ayudaDeBase"
         :error="errores.baseDePorcentaje"
       />
       <fieldset v-if="aplica.conceptosBase" class="space-y-2">
@@ -80,7 +85,7 @@ const posiblesBases = computed(() => [...props.otros].sort((a, b) => a.nombre.lo
     <EditorDeFormula
       v-if="aplica.formula"
       v-model="edicion.formulaTexto"
-      :conceptos="otros"
+      :conceptos="calculables"
       :error="errores.formulaTexto"
     />
     <CampoTexto

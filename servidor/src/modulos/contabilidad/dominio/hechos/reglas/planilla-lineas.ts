@@ -2,6 +2,11 @@ import type { RolDeCuenta } from '../../../../core/contratos/contabilidad.contra
 import type { LineaDeEventoDePlanilla, LiberacionEnElEvento } from '../../../../core/contratos/planilla.contratos.js';
 import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
 import type { LineaPlanificada } from '../plan-de-hecho.js';
+import {
+  lineasDeLaCuotaAsumida,
+  lineasDelDescuentoDeOrigen,
+  NATURALEZAS_DEL_DESCUENTO_DE_ORIGEN,
+} from './planilla-lineas-de-descuentos.js';
 
 type Aprobada = EventosDominio['planilla.planilla_aprobada'];
 type Politicas = Aprobada['politicas'];
@@ -135,6 +140,8 @@ const ESPECIES = new Set(['especie_alimentos_campo', 'ventaja_economica']);
 
 /** Las líneas contables de una línea de la planilla, según su tipo y naturaleza (§9.3). */
 export function lineasDeUnaLinea(linea: LineaDeEventoDePlanilla, politicas: Politicas): LineaPlanificada[] {
+  if (NATURALEZAS_DEL_DESCUENTO_DE_ORIGEN.has(linea.naturaleza)) return lineasDelDescuentoDeOrigen(linea);
+  if (linea.naturaleza === 'igss_laboral_asumida') return lineasDeLaCuotaAsumida(linea);
   if (linea.tipo === 'descuento') return lineasDeDescuento(linea);
   if (linea.tipo === 'aporte_patronal') return lineasDeAporte(linea, politicas);
   if (linea.tipo === 'provision') return lineasDeProvision(linea, politicas);

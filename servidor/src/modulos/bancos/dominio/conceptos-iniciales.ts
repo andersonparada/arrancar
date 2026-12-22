@@ -127,6 +127,15 @@ export const CONCEPTOS_DE_SISTEMA: readonly ConceptoInicial[] = [
     aplicaA: 'debito',
     ...operacion('Anticipos de salario'),
   }),
+  // PL-8d: lo que el trabajador devuelve de un anticipo o una deuda (depósito) y lo que se le devuelve de un descuento de más.
+  concepto('cobro_a_trabajador', 'Cobros de anticipos y préstamos al personal', {
+    aplicaA: 'credito',
+    ...operacion('Cobros de anticipos y préstamos al personal'),
+  }),
+  concepto('reintegro_a_trabajador', 'Reintegros de descuentos al personal', {
+    aplicaA: 'debito',
+    ...operacion('Reintegros de descuentos al personal'),
+  }),
   // TC-1: tarjetas de crédito (las tarjetas no entran al flujo de efectivo; su pago sí, con la política que elija la empresa).
   concepto('pago_de_tarjeta_de_credito', 'Pago de tarjetas de crédito', {
     aplicaA: 'ambos',

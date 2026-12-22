@@ -26,6 +26,17 @@ export const ajusteCerrado = (): EdicionDeAjuste => ({
   saldoDesconocido: false,
 });
 
+/** Salen de una condonación, un reintegro o la cuota del IGSS: el servidor no deja cambiarlas a mano. */
+const NATURALEZAS_FIJAS = [
+  'condonacion_de_deuda',
+  'condonacion_aplicada',
+  'reintegro_de_descuento',
+  'igss_laboral_asumida',
+];
+
+export const sePuedeAjustar = (linea: Pick<LineaDeRecibo, 'monto' | 'naturaleza'>): boolean =>
+  linea.monto !== null && !NATURALEZAS_FIJAS.includes(linea.naturaleza);
+
 /** Abre el ajuste de una línea con su monto actual ya escrito. */
 export function ajusteDe(recibo: Recibo, linea: LineaDeRecibo, nombreDelConcepto: string): EdicionDeAjuste {
   return {

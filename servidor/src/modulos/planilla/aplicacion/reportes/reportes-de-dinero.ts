@@ -14,10 +14,12 @@ export const costoDeLaManoDeObra: DefinicionDeReporte = {
     columna('salarial', 'Costo salarial', 'dinero'),
     columna('cargas', 'Cargas y provisiones', 'dinero'),
     columna('total', 'Total', 'dinero'),
+    columna('cuotaAsumida', 'Cuota laboral asumida por la empresa', 'dinero'),
   ],
-  sumar: ['salarial', 'cargas', 'total'],
+  sumar: ['salarial', 'cargas', 'total', 'cuotaAsumida'],
   notas: [
     NOTA_DE_ALCANCE,
+    'La cuota laboral del IGSS que asume la empresa no es costo de la mano de obra: no entra en el total.',
     'Por ciclo y por labor llegará con los módulos de Cultivos y Ganadería, que aún no reparten el costo.',
   ],
   leer: (fuentes, _operador, filtro) => fuentes.consultas.costoDeLaManoDeObra(filtro),

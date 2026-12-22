@@ -37,6 +37,8 @@ export interface PlanillaDto {
   totalNeto: string | null;
   totalAportes: string | null;
   totalProvisiones: string | null;
+  /** Lo que va como reintegro de descuentos dentro de lo devengado: no es costo de la empresa. */
+  totalReintegros: string | null;
 }
 
 /** Lo que se escribe para crear una planilla ordinaria; la fecha de pago y el mes del IGSS salen del período si faltan. */
@@ -73,5 +75,6 @@ export function proyectarMontosDePlanilla<T extends PlanillaDto>(planilla: T, vi
     totalNeto: null,
     totalAportes: null,
     totalProvisiones: null,
+    totalReintegros: null,
   };
 }

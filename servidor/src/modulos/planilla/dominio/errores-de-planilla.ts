@@ -195,3 +195,8 @@ export class EmbargoSinOrden extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** El monto de la línea lo decide un documento o un cálculo: no se cambia a mano. */
+export class LineaNoAjustable extends ReglaDeNegocioInfringida {
+  readonly codigo = 'linea_no_ajustable';
+}

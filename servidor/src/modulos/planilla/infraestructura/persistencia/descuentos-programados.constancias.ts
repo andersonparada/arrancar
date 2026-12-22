@@ -38,7 +38,7 @@ function reglasDeLaConstancia(t: Columnas) {
   ];
 }
 
-/** La constancia viene completa («número o fecha»; el archivo solo con constancia) y el plan del anticipo. */
+/** La constancia viene completa («número o fecha»; el archivo solo con constancia) y el plan del anticipo y de los daños. */
 function reglasDelDocumentoYDelPlan(t: Columnas) {
   return [
     check(
@@ -51,8 +51,8 @@ function reglasDelDocumentoYDelPlan(t: Columnas) {
       sql`${t.constanciaNumero} is null or char_length(trim(${t.constanciaNumero})) between 1 and 60`,
     ),
     check(
-      'descuentos_anticipo_con_periodos',
-      sql`(${t.clase} = 'anticipo') = (${t.periodosMinimosDelPlan} is not null)
+      'descuentos_periodos_del_plan',
+      sql`(${t.clase} = 'anticipo' or ${t.subtipoDeDeuda} is not distinct from 'danos') = (${t.periodosMinimosDelPlan} is not null)
         and (${t.periodosMinimosDelPlan} is null or ${t.periodosMinimosDelPlan} >= 5)`,
     ),
   ];

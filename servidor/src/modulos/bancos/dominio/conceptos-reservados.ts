@@ -46,6 +46,8 @@ export const CONCEPTOS_RESERVADOS_POR_MODULO: Readonly<Record<string, string>> =
   pago_de_isr_retenido: MODULO_PLANILLA,
   pago_de_retencion_a_tercero: MODULO_PLANILLA,
   anticipo_de_salario: MODULO_PLANILLA,
+  cobro_a_trabajador: MODULO_PLANILLA,
+  reintegro_a_trabajador: MODULO_PLANILLA,
 };
 
 /** La clave del cargo de tarjeta que nadie ha documentado: a diferencia de los demás conceptos de sistema, se elige a mano. */

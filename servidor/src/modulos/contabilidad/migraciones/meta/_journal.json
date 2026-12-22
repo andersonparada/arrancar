@@ -148,6 +148,13 @@
       "when": 1797934265848,
       "tag": "0020_ct_ori_mes_de_la_apertura",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797959516931,
+      "tag": "0021_pl_8d_roles_de_asumida_y_danos",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,6 @@
 import type { Descuento } from '../../servicios/descuentos.tipos';
 import { verAbonosDe, type PermisosDeAbonos } from './abono-de-descuento';
+import { verReintegrosDe } from './reintegro-de-descuento';
 
 /** Los permisos de quien mira, ya resueltos (`sesion.puede`); el servidor valida igual. */
 export interface PermisosDeDescuentos {
@@ -7,6 +8,7 @@ export interface PermisosDeDescuentos {
   anular: boolean;
   crear: boolean;
   pagarAnticipos: boolean;
+  reintegrar: boolean;
 }
 
 /** Qué botones lleva la tarjeta de un descuento. */
@@ -19,6 +21,8 @@ export interface AccionesDeDescuento {
   otroIgual: boolean;
   /** Ver lo que la persona devolvió y, si procede, registrar otro abono. */
   abonos: boolean;
+  /** Devolver lo descontado de más, o ver lo ya devuelto. */
+  reintegros: boolean;
 }
 
 /**
@@ -41,5 +45,6 @@ export function accionesDeDescuento(
     pagar: porPagar && permisos.pagarAnticipos,
     otroIgual: cerrado && permisos.crear,
     abonos: verAbonosDe(descuento, abonos),
+    reintegros: verReintegrosDe(descuento, { verMontos: abonos.verMontos, reintegrar: permisos.reintegrar }),
   };
 }

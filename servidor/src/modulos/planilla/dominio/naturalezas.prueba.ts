@@ -28,6 +28,9 @@ const FILAS: Array<[string, string, Clave[]]> = [
   ['indemnizacion', 'ingreso', []],
   ['complemento_de_subsidio', 'ingreso', [ISR]],
   ['reembolso', 'ingreso', []],
+  ['condonacion_de_deuda', 'ingreso', [SS, ISR]], // PL-8d: sin gross-up; no entra en prestaciones, mínimo ni embargo
+  ['reintegro_de_descuento', 'ingreso', []], // PL-8d: no es salario (NIIF para las PYMES 2.42)
+  ['condonacion_aplicada', 'descuento', []],
   ['igss_laboral', 'descuento', []],
   ['isr', 'descuento', []],
   ['embargo_alimentos', 'descuento', []],
@@ -37,6 +40,7 @@ const FILAS: Array<[string, string, Clave[]]> = [
   ['cuota_sindical', 'descuento', []],
   ['otro_descuento_voluntario', 'descuento', []],
   ['ajuste_de_neto', 'descuento', []],
+  ['igss_laboral_asumida', 'aporte_patronal', []], // E4
   ['igss_patronal', 'aporte_patronal', []],
   ['irtra', 'aporte_patronal', []],
   ['intecap', 'aporte_patronal', []],

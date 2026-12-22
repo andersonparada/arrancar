@@ -1,10 +1,19 @@
 import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
-import { apiDescuentos, type Abono } from '../../servicios/descuentos.api';
-import { ordenarAbonos, type EdicionDeAbono } from './abono-de-descuento';
+import { apiDescuentos, type Abono, type Descuento } from '../../servicios/descuentos.api';
+import { ordenarAbonos } from './abono-de-descuento';
 
-/** Los abonos del descuento de la ventana y el descuento al día (el saldo cambia con cada abono). */
-export function usarListaDeAbonos(edicion: Ref<EdicionDeAbono>) {
+/** Lo que las ventanas de abonos y de reintegros tienen en común. */
+export interface VentanaConDescuento {
+  abierta: boolean;
+  descuento: Descuento | null;
+}
+
+/**
+ * Los abonos (o reintegros) del descuento de la ventana y el descuento al día: el saldo cambia con cada uno. El servidor
+ * los manda juntos; aquí cada ventana se queda con los suyos.
+ */
+export function usarListaDeAbonos<T extends VentanaConDescuento>(edicion: Ref<T>, tipo: Abono['tipo'] = 'abono') {
   const avisos = usarAvisos();
   const abonos = ref<Abono[]>([]);
   const cargando = ref(false);
@@ -13,7 +22,7 @@ export function usarListaDeAbonos(edicion: Ref<EdicionDeAbono>) {
     const [lista, actual] = await Promise.all([apiDescuentos.listarAbonos(id), apiDescuentos.obtener(id)]);
     // Si la ventana se cerró (o se abrió otra) mientras cargaba, no se escribe sobre ella.
     if (!edicion.value.abierta || edicion.value.descuento?.id !== id) return;
-    abonos.value = ordenarAbonos(lista);
+    abonos.value = ordenarAbonos(lista.filter((movimiento) => movimiento.tipo === tipo));
     edicion.value.descuento = actual;
   }
 
@@ -24,7 +33,7 @@ export function usarListaDeAbonos(edicion: Ref<EdicionDeAbono>) {
     try {
       await traer(descuento.id);
     } catch (error) {
-      avisos.error(error instanceof Error ? error.message : 'No se pudieron cargar los abonos.');
+      avisos.error(error instanceof Error ? error.message : 'No se pudieron cargar los movimientos.');
     } finally {
       cargando.value = false;
     }

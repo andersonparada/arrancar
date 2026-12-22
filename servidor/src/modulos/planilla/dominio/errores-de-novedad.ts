@@ -39,6 +39,15 @@ export class NovedadYaTomada extends ReglaDeNegocioInfringida {
   }
 }
 
+/** La puso Planilla al condonar o reintegrar: solo se deshace desde el descuento. */
+export class NovedadDeUnDescuento extends ReglaDeNegocioInfringida {
+  readonly codigo = 'novedad_de_un_descuento';
+
+  constructor() {
+    super('Esta novedad la generó un descuento (una condonación o un reintegro): se cambia desde el descuento.');
+  }
+}
+
 /** La novedad ya está anulada. */
 export class NovedadYaAnulada extends ReglaDeNegocioInfringida {
   readonly codigo = 'novedad_ya_anulada';

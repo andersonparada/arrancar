@@ -48,6 +48,13 @@ const terminacionDe = (solicitud: SolicitudDeTerminacionEnLote, trabajadorId: st
 const consta = (solicitud: SolicitudDeTerminacionEnLote, trabajadorId: string): boolean =>
   solicitud.constanciasPorEscrito?.includes(trabajadorId) === true;
 
+/** Las casillas confirmadas del lote que le tocan a una persona. */
+const casillasDe = (solicitud: SolicitudDeTerminacionEnLote, trabajadorId: string) => ({
+  confirmoSinInamovilidad: true,
+  confirmoRenunciaEscritaYVoluntaria: solicitud.confirmoRenunciaEscritaYVoluntaria,
+  constaPorEscrito: consta(solicitud, trabajadorId),
+});
+
 /** Quién se termina y con qué causa, para revisar su protección registrada. */
 const personasDe = (
   solicitud: SolicitudDeTerminacionEnLote,
@@ -119,11 +126,12 @@ export class TerminarRelacionesEnLote {
     });
     const avisos: ResultadoDeTerminacionEnLote['avisos'] = [];
     for (const { trabajadorId } of vigentes) {
-      const delTrabajador = await this.individual.terminar(trabajadorId, terminacionDe(solicitud, trabajadorId), {
-        confirmoSinInamovilidad: true,
-        confirmoRenunciaEscritaYVoluntaria: solicitud.confirmoRenunciaEscritaYVoluntaria,
-        constaPorEscrito: consta(solicitud, trabajadorId),
-      });
+      const persona = { operador, trabajadorId };
+      const delTrabajador = await this.individual.terminar(
+        persona,
+        terminacionDe(solicitud, trabajadorId),
+        casillasDe(solicitud, trabajadorId),
+      );
       avisos.push(...delTrabajador.map((codigo) => ({ trabajadorId, codigo })));
     }
     const decididas = await this.inamovilidad.decidir(operador, { personas, fechaDeFin: solicitud.fechaDeFin, reglas });

@@ -1,0 +1,104 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
+import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { maximoAReintegrar, type EdicionDeReintegro } from '../../composables/descuentos/reintegro-de-descuento';
+import { fechaDeHoy } from '../../composables/cifras/fecha-de-hoy';
+
+/** Los datos de un reintegro; el medio de pago solo se pide cuando la empresa los paga por Bancos. */
+const props = defineProps<{
+  errores: Record<string, string>;
+  cuentas: OpcionBuscable<string>[];
+  chequeras: OpcionBuscable<string>[];
+}>();
+const edicion = defineModel<EdicionDeReintegro>({ required: true });
+const hoy = fechaDeHoy();
+const maximo = computed(() => (edicion.value.descuento ? maximoAReintegrar(edicion.value.descuento) : 0));
+const formas = [
+  { valor: 'cheque' as const, texto: 'Cheque' },
+  { valor: 'transferencia' as const, texto: 'Transferencia' },
+];
+const sinMedios = computed(() =>
+  edicion.value.forma === 'cheque' ? props.chequeras.length === 0 : props.cuentas.length === 0,
+);
+</script>
+
+<template>
+  <div class="space-y-3">
+    <h3 class="text-sm font-semibold">Devolver lo descontado de más</h3>
+    <p class="rounded-xl bg-tierra-50 p-3 text-sm text-tierra-700 dark:bg-tierra-800/60 dark:text-tierra-200">
+      {{
+        edicion.porBancos
+          ? 'La empresa paga los reintegros por Bancos.'
+          : 'El reintegro se paga con la siguiente planilla, como un ingreso que no es salario.'
+      }}
+    </p>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <CampoTexto
+        v-model="edicion.monto"
+        etiqueta="Monto a devolver"
+        requerido
+        modo-de-entrada="decimal"
+        placeholder="0.00"
+        :ayuda="`Hasta ${formatearMonto(maximo)}.`"
+        :error="errores.monto"
+      />
+      <CampoTexto
+        v-model="edicion.fecha"
+        etiqueta="Fecha"
+        tipo="date"
+        :maximo="hoy"
+        ayuda="Vacía: hoy."
+        :error="errores.fecha"
+      />
+    </div>
+    <template v-if="edicion.porBancos">
+      <CampoSelector v-model="edicion.forma" etiqueta="Forma de pago" requerido :opciones="formas" />
+      <CampoSelector
+        v-if="edicion.forma === 'transferencia'"
+        v-model="edicion.cuentaBancariaId"
+        etiqueta="Cuenta de la empresa de donde sale"
+        requerido
+        :opciones="cuentas"
+        texto-vacio="Elija la cuenta"
+        :error="errores.cuentaBancariaId"
+      />
+      <CampoSelector
+        v-else
+        v-model="edicion.chequeraId"
+        etiqueta="Chequera"
+        requerido
+        :opciones="chequeras"
+        texto-vacio="Elija la chequera"
+        :error="errores.chequeraId"
+      />
+      <p v-if="sinMedios" class="text-sm text-amber-800 dark:text-amber-200" role="status">
+        No hay {{ edicion.forma === 'cheque' ? 'chequeras con cheques disponibles' : 'cuentas en quetzales' }} que usted
+        pueda usar. Pida acceso en Bancos o que otra persona registre el reintegro.
+      </p>
+      <CampoInterruptor
+        v-if="edicion.pideAprobacion"
+        v-model="edicion.conLaPlanilla"
+        etiqueta="Devolverlo con la próxima planilla"
+        descripcion="Bancos pide aprobación para este pago. Con la relación terminada, va en el finiquito o en una complementaria."
+      />
+      <CampoTexto
+        v-model="edicion.referencia"
+        etiqueta="Referencia (opcional)"
+        :longitud-maxima="60"
+        :error="errores.referencia"
+      />
+    </template>
+    <CampoTexto
+      v-model="edicion.motivo"
+      etiqueta="Motivo"
+      requerido
+      multilinea
+      :longitud-maxima="300"
+      :error="errores.motivo"
+    />
+  </div>
+</template>

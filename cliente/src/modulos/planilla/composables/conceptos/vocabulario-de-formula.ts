@@ -20,7 +20,7 @@ export const VARIABLES_DE_FORMULA: ElementoDeFormula[] = [
   { texto: 'unidades', descripcion: 'Unidades de la novedad (destajo)' },
   { texto: 'base_seguridad_social', descripcion: 'Base sobre la que se cotiza al IGSS' },
   { texto: 'base_ordinaria', descripcion: 'Base ordinaria' },
-  { texto: 'devengado', descripcion: 'Total devengado' },
+  { texto: 'devengado', descripcion: 'Lo devengado, sin reintegros de descuentos ni deudas condonadas' },
   { texto: 'antiguedad_en_dias', descripcion: 'Días de antigüedad' },
   { texto: 'afiliado_igss', descripcion: '1 si el trabajador está afiliado al IGSS, 0 si no' },
 ];

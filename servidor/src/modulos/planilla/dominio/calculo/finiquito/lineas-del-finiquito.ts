@@ -1,11 +1,13 @@
+import { esDelParDeCondonacion } from '../bases.js';
 import type { ContextoDeEmbargos } from '../contexto-de-embargos.js';
 import type { LineaCalculada } from '../salida.js';
 import { esEmbargo } from '../../datos-de-descuento.js';
 import { pisoDelFiniquito } from './piso-del-finiquito.js';
 import type { DatosDeDescuentosDelFiniquito } from './tipos-de-descuentos.js';
 
+/** El par de la condonación no es una novedad de descuento: ni se recorta ni entra en la prelación (E3). */
 export const esNovedadDeDescuento = (linea: LineaCalculada): boolean =>
-  linea.tipo === 'descuento' && linea.origen === 'novedad';
+  linea.tipo === 'descuento' && linea.origen === 'novedad' && !esDelParDeCondonacion(linea);
 
 /** Las líneas programadas que alguien ajustó a mano: se respetan y cuentan en los topes. */
 export const esAjustada = (linea: LineaCalculada): boolean =>
@@ -13,7 +15,10 @@ export const esAjustada = (linea: LineaCalculada): boolean =>
 
 /** Lo de ley (IGSS e ISR) y todo lo que no es un descuento programado calculado, que se vuelve a medir cada vez. */
 export const esDeLey = (linea: LineaCalculada): boolean =>
-  linea.tipo === 'descuento' && !esNovedadDeDescuento(linea) && linea.descuentoProgramadoId === null;
+  linea.tipo === 'descuento' &&
+  !esNovedadDeDescuento(linea) &&
+  !esDelParDeCondonacion(linea) &&
+  linea.descuentoProgramadoId === null;
 
 export const esEmbargoDe = (linea: LineaCalculada, datos: DatosDeDescuentosDelFiniquito): boolean =>
   datos.descuentos.some(({ id, clase }) => id === linea.descuentoProgramadoId && esEmbargo(clase));

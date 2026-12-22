@@ -1,3 +1,4 @@
+import { devuelveDescuento } from '../dominio/naturalezas.js';
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { ConceptoDto } from '../aplicacion/dto/concepto.dto.js';
 import type { ConsultasConceptos } from '../aplicacion/puertos/consultas-conceptos.js';
@@ -59,6 +60,10 @@ export class ConceptosEnMemoria implements RepositorioConceptos, ConsultasConcep
 
   async existenTodos(ids: readonly string[]): Promise<boolean> {
     return ids.every((id) => this.registros.has(id));
+  }
+
+  async algunoDevuelveDescuento(ids: readonly string[]): Promise<boolean> {
+    return ids.some((id) => devuelveDescuento(this.registros.get(id)?.instantanea().naturaleza ?? ''));
   }
 
   async idsPorCodigo(codigos: readonly string[]): Promise<Map<string, string>> {

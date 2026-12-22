@@ -6,10 +6,13 @@ import {
   esquemaAnulacionDeAbono,
   esquemaParamsDeAbono,
   esquemaParamsDeAbonos,
+  esquemaParamsDeReintegro,
+  esquemaReintegro,
 } from './abonos.esquemas-http.js';
 
 const tags = ['Planilla'];
 const RUTA = '/planilla/descuentos/:descuentoId/abonos';
+const RUTA_DE_REINTEGROS = '/planilla/descuentos/:descuentoId/reintegros';
 
 /** Los abonos de un anticipo o una deuda con el patrono: ver con el descuento; registrar y anular piden su permiso. */
 export function rutasDeAbonos(controlador: AbonosControlador): FastifyPluginAsyncZod {
@@ -28,6 +31,22 @@ export function rutasDeAbonos(controlador: AbonosControlador): FastifyPluginAsyn
       schema: { tags, params: esquemaParamsDeAbono, body: esquemaAnulacionDeAbono },
       preHandler: proteger({ permiso: 'planilla.anticipos.abonar' }),
       handler: controlador.anular,
+    });
+    await app.register(rutasDeReintegros(controlador));
+  };
+}
+
+function rutasDeReintegros(controlador: AbonosControlador): FastifyPluginAsyncZod {
+  return async (app) => {
+    app.post(RUTA_DE_REINTEGROS, {
+      schema: { tags, params: esquemaParamsDeAbonos, body: esquemaReintegro },
+      preHandler: proteger({ permiso: 'planilla.descuentos.reintegrar' }),
+      handler: controlador.registrarReintegro,
+    });
+    app.post(`${RUTA_DE_REINTEGROS}/:reintegroId/anular`, {
+      schema: { tags, params: esquemaParamsDeReintegro, body: esquemaAnulacionDeAbono },
+      preHandler: proteger({ permiso: 'planilla.descuentos.reintegrar' }),
+      handler: controlador.anularReintegro,
     });
   };
 }

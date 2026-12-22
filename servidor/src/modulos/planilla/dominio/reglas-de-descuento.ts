@@ -1,12 +1,8 @@
-import {
-  AnticipoInvalido,
-  DescuentoInvalido,
-  DescuentoSinAutorizacion,
-  MontoTotalObligatorio,
-} from './errores-de-descuento.js';
+import { DescuentoInvalido, DescuentoSinAutorizacion, MontoTotalObligatorio } from './errores-de-descuento.js';
 import { esCondonable, esEmbargo, esVoluntario, type DatosDeDescuento } from './datos-de-descuento.js';
 import { validarConstanciaYPlan } from './constancia-de-descuento.js';
 import { esFechaIso } from './fecha-iso.js';
+import { validarPlazoDelPlan } from './plazo-del-descuento.js';
 import { validarEnLaLiquidacion } from './reglas-de-la-liquidacion.js';
 
 const PORCENTAJE = /^\d{1,3}(\.\d{1,4})?$/;
@@ -24,9 +20,17 @@ function validarPorcentaje(datos: DatosDeDescuento): void {
   if (!(valor > 0 && valor <= 100)) throw new DescuentoInvalido('El porcentaje va de más de 0 a 100.');
 }
 
+/** El vale del período es solo de anticipos y no lleva cuota: la sacan las planillas (§37.5 c). */
+function validarVale(datos: DatosDeDescuento): void {
+  if (datos.clase !== 'anticipo' || datos.cuotaCentavos !== null || datos.porcentaje !== null) {
+    throw new DescuentoInvalido('El vale del período es solo de anticipos y no lleva cuota ni porcentaje.');
+  }
+}
+
 /** La forma de la cuota: fija o tope mensual con su monto, o un porcentaje de la base; nunca las dos cosas. */
 function validarForma(datos: DatosDeDescuento): void {
   if (datos.forma === 'porcentaje') return validarPorcentaje(datos);
+  if (datos.forma === 'vale_del_periodo') return validarVale(datos);
   if (datos.porcentaje !== null || datos.cuotaCentavos === null || datos.cuotaCentavos <= 0) {
     throw new DescuentoInvalido('Escriba solo el monto de la cuota, mayor que cero.');
   }
@@ -68,25 +72,6 @@ function validarAlimentosAtrasados(datos: DatosDeDescuento): void {
     throw new DescuentoInvalido('La fecha desde la que se deben alimentos atrasados no es válida.');
 }
 
-const plazoCorto = (periodos: number): AnticipoInvalido =>
-  new AnticipoInvalido(
-    `El anticipo se descuenta en ${periodos === 5 ? 'cinco' : periodos} períodos de pago o más. Para un plazo menor, el trabajador debe haberlo pedido y debe constar su autorización escrita.`,
-  );
-
-/**
- * Un anticipo se descuenta en los períodos mínimos de su plan (cinco o más según la empresa, CT art. 99), venga de donde venga (formulario, Excel o
- * edición). Un plazo menor solo con la constancia de que el trabajador lo pidió. Un porcentaje de la base no se puede
- * relacionar con el monto adelantado, así que también exige esa constancia.
- * @throws AnticipoInvalido
- */
-function validarPlazoDelAnticipo(datos: DatosDeDescuento): void {
-  if (datos.clase !== 'anticipo' || datos.autorizacionEscrita) return;
-  const periodos = datos.periodosMinimosDelPlan ?? 5;
-  if (datos.forma === 'porcentaje') throw plazoCorto(periodos);
-  const minima = Math.ceil((datos.montoTotalCentavos ?? 0) / periodos);
-  if ((datos.cuotaCentavos ?? 0) > minima) throw plazoCorto(periodos);
-}
-
 /**
  * Revisa lo escrito de un descuento programado: la forma de la cuota, el monto total, lo propio de los embargos y la
  * autorización de los voluntarios.
@@ -100,7 +85,7 @@ export function validarDescuento(datos: DatosDeDescuento): DatosDeDescuento {
   }
   if (esCondonable(datos.clase) && datos.montoTotalCentavos === null) throw new MontoTotalObligatorio();
   validarConstanciaYPlan(datos);
-  validarPlazoDelAnticipo(datos);
+  validarPlazoDelPlan(datos);
   validarEmbargo(datos);
   validarAlimentosAtrasados(datos);
   validarEnLaLiquidacion(datos);

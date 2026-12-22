@@ -12,6 +12,7 @@ const CLAVES_DE_CARGAS = new Set([
   'igss_patronal',
   'irtra',
   'intecap',
+  'igss_laboral_asumida',
   'provision_cuotas_omitidas',
   'provision_aguinaldo',
   'provision_bono_14',
