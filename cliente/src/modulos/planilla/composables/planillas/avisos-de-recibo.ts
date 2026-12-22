@@ -1,5 +1,6 @@
 import type { Recibo } from '../../servicios/planillas.api';
-import type { AvisoDeRecibo } from '../../servicios/planillas.tipos';
+import type { AvisoDeRecibo, LineaDeRecibo } from '../../servicios/planillas.tipos';
+import { textoDelAjusteReducido, textoDelSaldoAjustado } from './avisos-del-saldo-ajustado';
 import { TEXTOS_DE_AVISOS_DE_EMBARGOS, type Gravedad, type TextoDeAviso } from './avisos-de-embargos';
 import { TEXTOS_DE_FINIQUITO, textoDelSaldoSinCubrir } from './avisos-de-finiquito';
 
@@ -59,10 +60,32 @@ const TEXTOS: Record<string, TextoDeAviso> = {
   ...TEXTOS_DE_FINIQUITO,
 };
 
-/** El texto de un aviso; con `saldo_de_deuda_sin_cubrir` dice de qué clase de saldo se trata y por qué quedó. */
-export function textoDeAvisoDeRecibo(codigo: string, aviso?: Pick<AvisoDeRecibo, 'clase' | 'causa'>): string {
-  const delSaldo = codigo === 'saldo_de_deuda_sin_cubrir' && aviso !== undefined ? textoDelSaldoSinCubrir(aviso) : null;
-  return delSaldo ?? TEXTOS[codigo]?.texto ?? codigo.replaceAll('_', ' ');
+/** El texto de un aviso de saldo o de ajuste reducido: con la línea del descuento lleva las cifras; sin ella, el texto general. */
+function textoDeSaldo(
+  codigo: string,
+  aviso: Pick<AvisoDeRecibo, 'clase' | 'causa'>,
+  linea: LineaDeRecibo | undefined,
+): string | null {
+  if (codigo === 'ajuste_reducido_al_limite_legal') return textoDelAjusteReducido(aviso, linea);
+  if (codigo !== 'saldo_de_deuda_sin_cubrir') return null;
+  const delAjuste = aviso.causa === 'ajustado_por_la_empresa' ? textoDelSaldoAjustado(aviso, linea) : null;
+  return delAjuste ?? textoDelSaldoSinCubrir(aviso);
+}
+
+/**
+ * El texto de un aviso; con `saldo_de_deuda_sin_cubrir` o `ajuste_reducido_al_limite_legal` dice de qué clase de saldo se
+ * trata y por qué quedó, con las cifras de la línea del recibo cuando se pasan las líneas (`aviso.detalle` es el descuento).
+ */
+export function textoDeAvisoDeRecibo(
+  codigo: string,
+  aviso?: Pick<AvisoDeRecibo, 'clase' | 'causa'> & { detalle?: string | null },
+  lineas: readonly LineaDeRecibo[] = [],
+): string {
+  const linea = aviso?.detalle
+    ? lineas.find(({ descuentoProgramadoId }) => descuentoProgramadoId === aviso.detalle)
+    : undefined;
+  const propio = aviso === undefined ? null : textoDeSaldo(codigo, aviso, linea);
+  return propio ?? TEXTOS[codigo]?.texto ?? codigo.replaceAll('_', ' ');
 }
 
 export function gravedadDeAviso(codigo: string): Gravedad {

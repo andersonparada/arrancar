@@ -55,6 +55,7 @@ function lineaDto({ linea, codigo }: FilaDeLinea): LineaDeReciboDto {
     descuentoProgramadoId: linea.descuentoProgramadoId,
     motivoDeAjuste: linea.motivoDeAjuste,
     pendienteNoDescontado: linea.pendienteNoDescontado,
+    montoAjustado: linea.montoAjustado,
     semanaDesde: linea.semanaDesde,
     periodoDePrestacion: linea.periodoDePrestacion,
     repartoPorFuente: linea.repartoPorFuente,

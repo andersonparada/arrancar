@@ -29,6 +29,8 @@ export interface LineaCalculada {
   periodoDePrestacion?: string | null;
   /** Lo que no cupo en el neto y queda pendiente (descuentos). */
   pendienteNoDescontado: number;
+  /** Lo que alguien fijó a mano en la línea de un descuento programado; el finiquito pide eso aunque lo aplicado sea menos (PL-8f). */
+  montoAjustado?: number | null;
   /** Solo en los embargos del finiquito: de qué fuente salió lo retenido (PL-8f, §37.11). */
   repartoPorFuente?: RepartoPorFuente | null;
 }
@@ -50,7 +52,7 @@ export interface AvisoDeRecibo {
   detalle: string | null;
   /** Con `saldo_de_deuda_sin_cubrir`: la clase del descuento (anticipo, deuda con el patrono, préstamo de tercero…). */
   clase?: string;
-  /** Con `saldo_de_deuda_sin_cubrir`: por qué quedó el saldo (`limite_legal`, `sin_disponible`, `sin_autorizacion_aguinaldo_bono14`, `monto_desconocido` o `conservado_por_la_empresa`). */
+  /** Con `saldo_de_deuda_sin_cubrir`: por qué quedó el saldo (`limite_legal`, `sin_disponible`, `sin_autorizacion_aguinaldo_bono14`, `monto_desconocido`, `conservado_por_la_empresa` o `ajustado_por_la_empresa`). */
   causa?: string;
 }
 

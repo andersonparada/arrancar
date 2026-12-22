@@ -18,8 +18,10 @@ export interface PedidaDelFiniquito {
   delPatrono?: boolean;
   /** La línea ya dice todo (el saldo se conserva): no toma nada del recibo. */
   fija: boolean;
-  /** Lo que alguien fijó a mano en la línea: toma primero y, si pasa de lo que cabe, se reduce al límite (CT arts. 96 y 99). */
+  /** Lo que alguien fijó a mano en la línea: pide ese monto y, si pasa de lo que cabe, se reduce al límite (CT arts. 96 y 99). */
   ajustada?: boolean;
+  /** Solo en las ajustadas: el saldo del descuento al corte del cálculo; lo que no se aplicó de él sigue vigente (CT art. 99). */
+  saldo?: number | null;
 }
 
 /** Lo que va quedando mientras se aplican: lo disponible por fuente y la capacidad de los voluntarios. */
@@ -39,20 +41,29 @@ export const pedidaDeNovedad = (linea: LineaCalculada): PedidaDelFiniquito => ({
   fija: false,
 });
 
-/** Una línea de capacidad limitada ajustada a mano: pide exactamente su monto y gasta la capacidad antes que los calculados. */
-export const pedidaAjustada = (linea: LineaCalculada): PedidaDelFiniquito => ({
+/**
+ * Una línea de capacidad limitada ajustada a mano: pide exactamente lo que se ajustó y gasta la capacidad en el lugar de su
+ * paso de la prelación (§3.10): una deuda con el patrono antes que los préstamos de terceros y los voluntarios.
+ */
+export const pedidaAjustada = (linea: LineaCalculada, descuento?: DescuentoDeCalculo): PedidaDelFiniquito => ({
   linea,
   limitada: true,
+  delPatrono: descuento !== undefined && esCondonable(descuento.clase),
   fija: false,
   ajustada: true,
+  saldo: descuento?.saldo ?? null,
 });
 
-/** Un anticipo ajustado a mano: pide exactamente su monto y solo toma de las fuentes del anticipo, nunca de la indemnización. */
-export const pedidaAjustadaDeAnticipo = (linea: LineaCalculada): PedidaDelFiniquito => ({
+/** Un anticipo ajustado a mano: pide exactamente lo ajustado y solo toma de las fuentes del anticipo, nunca de la indemnización. */
+export const pedidaAjustadaDeAnticipo = (
+  linea: LineaCalculada,
+  descuento?: DescuentoDeCalculo,
+): PedidaDelFiniquito => ({
   linea,
   limitada: false,
   fija: false,
   ajustada: true,
+  saldo: descuento?.saldo ?? null,
 });
 
 /**
@@ -86,15 +97,18 @@ export function pedidasDeProgramados(
     .filter((pedida): pedida is PedidaDelFiniquito => pedida !== null);
 }
 
-/** Primero los anticipos, luego las deudas con el patrono y al final los préstamos y voluntarios; dentro, el orden del recibo. */
+/**
+ * Primero los anticipos, luego las deudas con el patrono y al final los préstamos y voluntarios (§3.10); dentro de cada
+ * paso, la ajustada a mano va primero y después el orden del recibo. Ajustar cambia cuánto se pide, no el lugar en la prelación.
+ */
 export function ordenar(
   pedidas: readonly PedidaDelFiniquito[],
   conceptos: ReadonlyMap<string, ConceptoDeCalculo>,
 ): PedidaDelFiniquito[] {
   const orden = ({ linea }: PedidaDelFiniquito) => conceptos.get(linea.conceptoId)?.ordenEnRecibo ?? 0;
-  const rango = ({ limitada, delPatrono, ajustada }: PedidaDelFiniquito) =>
-    ajustada ? -1 : limitada ? (delPatrono ? 1 : 2) : 0;
-  return [...pedidas].sort((a, b) => rango(a) - rango(b) || orden(a) - orden(b));
+  const rango = ({ limitada, delPatrono }: PedidaDelFiniquito) => (limitada ? (delPatrono ? 1 : 2) : 0);
+  const sinAjustar = ({ ajustada }: PedidaDelFiniquito) => (ajustada ? 0 : 1);
+  return [...pedidas].sort((a, b) => rango(a) - rango(b) || sinAjustar(a) - sinAjustar(b) || orden(a) - orden(b));
 }
 
 /** Por qué una línea quedó con saldo sin descontar. */
@@ -103,7 +117,9 @@ export type CausaDelSaldo =
   | 'sin_disponible'
   | 'sin_autorizacion_aguinaldo_bono14'
   | 'monto_desconocido'
-  | 'conservado_por_la_empresa';
+  | 'conservado_por_la_empresa'
+  /** Lo ajustado a mano cupo entero, pero queda saldo vigente del descuento: es informativo y no bloquea. */
+  | 'ajustado_por_la_empresa';
 
 /** La causa real de lo que no cupo: sin salario, el tope de ley o la regla del aguinaldo y el Bono 14 (CT arts. 96 y 99). */
 function causaDeLoPendiente(
@@ -123,14 +139,38 @@ export interface PedidasAplicadas {
   causas: Map<string, CausaDelSaldo>;
 }
 
-/** Lo que pide la línea: una ajustada a mano pide exactamente su monto; las demás, su monto y lo que les quedó pendiente. */
+/** Lo que pide la línea: una ajustada a mano pide lo que se ajustó (aunque ya se haya reducido); las demás, su monto y lo que les quedó pendiente. */
 const pedidoDe = ({ linea, ajustada }: PedidaDelFiniquito): number =>
-  ajustada ? linea.monto : linea.monto + linea.pendienteNoDescontado;
+  ajustada ? (linea.montoAjustado ?? linea.monto) : linea.monto + linea.pendienteNoDescontado;
+
+/** Lo que sigue vigente tras aplicar: en una ajustada, el saldo del descuento menos lo aplicado (sin saldo, lo pedido menos lo aplicado). */
+const pendienteDe = (pedida: PedidaDelFiniquito, resultado: { pedido: number; monto: number }): number => {
+  const { pedido, monto } = resultado;
+  return pedida.ajustada ? Math.max(0, (pedida.saldo ?? pedido) - monto) : pedido - monto;
+};
 
 /** El tope de una línea: lo disponible en sus fuentes y, si es limitada, también la capacidad común. */
 function topeDe(limitada: boolean, restante: RestanteDelFiniquito, fuentes: readonly Fuente[]): number {
   const disponible = topeEn(restante.disponible, fuentes);
   return limitada ? Math.min(disponible, restante.capacidad) : disponible;
+}
+
+/** Aplica una línea contra lo que queda y dice por qué quedó saldo, si quedó. */
+function aplicarUna(
+  pedida: PedidaDelFiniquito,
+  restante: RestanteDelFiniquito,
+): { linea: LineaCalculada; causa: CausaDelSaldo | null } {
+  const { linea, limitada, ajustada } = pedida;
+  const pedido = pedidoDe(pedida);
+  const fuentes: readonly Fuente[] = limitada ? ['salarial'] : restante.fuentesDelAnticipo;
+  const tope = topeDe(limitada, restante, fuentes);
+  const antes = { disponible: { ...restante.disponible }, capacidad: restante.capacidad, fuentes };
+  const monto = tomarDe(restante.disponible, Math.min(pedido, tope), fuentes);
+  if (limitada) restante.capacidad -= monto;
+  const pendienteNoDescontado = pendienteDe(pedida, { pedido, monto });
+  const resultado = { ...linea, monto, pendienteNoDescontado, ...(ajustada ? { montoAjustado: pedido } : {}) };
+  if (monto < pedido) return { linea: resultado, causa: causaDeLoPendiente(pedida, antes) };
+  return { linea: resultado, causa: ajustada && pendienteNoDescontado > 0 ? 'ajustado_por_la_empresa' : null };
 }
 
 /** Aplica cada línea contra lo que queda: lo que no cabe queda pendiente y no se fuerza. */
@@ -140,18 +180,10 @@ export function aplicarPedidas(
 ): PedidasAplicadas {
   const aplicadas = new Map<LineaCalculada, LineaCalculada>();
   const causas = new Map<string, CausaDelSaldo>();
-  for (const pedida of pedidas) {
-    const { linea, limitada, fija } = pedida;
-    if (fija) continue;
-    const pedido = pedidoDe(pedida);
-    const fuentes: readonly Fuente[] = limitada ? ['salarial'] : restante.fuentesDelAnticipo;
-    const tope = topeDe(limitada, restante, fuentes);
-    const antes = { disponible: { ...restante.disponible }, capacidad: restante.capacidad, fuentes };
-    const monto = tomarDe(restante.disponible, Math.min(pedido, tope), fuentes);
-    if (limitada) restante.capacidad -= monto;
-    aplicadas.set(linea, { ...linea, monto, pendienteNoDescontado: pedido - monto });
-    if (monto < pedido && linea.descuentoProgramadoId !== null)
-      causas.set(linea.descuentoProgramadoId, causaDeLoPendiente(pedida, antes));
+  for (const pedida of pedidas.filter(({ fija }) => !fija)) {
+    const { linea, causa } = aplicarUna(pedida, restante);
+    aplicadas.set(pedida.linea, linea);
+    if (causa !== null && linea.descuentoProgramadoId !== null) causas.set(linea.descuentoProgramadoId, causa);
   }
   return { aplicadas, causas };
 }

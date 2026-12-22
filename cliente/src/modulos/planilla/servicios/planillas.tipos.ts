@@ -73,7 +73,7 @@ export interface AvisoDeRecibo {
   detalle: string | null;
   /** Con `saldo_de_deuda_sin_cubrir`: la clase del descuento y por qué quedó el saldo. */
   clase?: string;
-  /** `limite_legal`, `sin_disponible`, `sin_autorizacion_aguinaldo_bono14`, `monto_desconocido` o `conservado_por_la_empresa`. */
+  /** `limite_legal`, `sin_disponible`, `sin_autorizacion_aguinaldo_bono14`, `monto_desconocido`, `conservado_por_la_empresa` o `ajustado_por_la_empresa` (la empresa descontó menos que el saldo). */
   causa?: string;
 }
 
@@ -97,8 +97,12 @@ export interface LineaDeRecibo {
   monto: string | null;
   origen: string;
   novedadId: string | null;
+  /** El descuento programado que la originó (embargo, anticipo, préstamo…). */
+  descuentoProgramadoId: string | null;
   motivoDeAjuste: string | null;
   pendienteNoDescontado: string | null;
+  /** Lo que se fijó a mano en la línea de un descuento del finiquito; si es más que `monto`, la ley obligó a reducirlo. */
+  montoAjustado: string | null;
   /** Solo en un embargo del finiquito: cuánto salió de cada fuente (la suma es el monto de la línea). */
   repartoPorFuente?: RepartoPorFuente | null;
   semanaDesde: string | null;

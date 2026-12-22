@@ -112,6 +112,7 @@ function lineaAjustada(
     ...actual,
     monto: ajuste.monto,
     pendienteNoDescontado: 0,
+    montoAjustado: actual.descuentoProgramadoId === null ? null : ajuste.monto,
     origen: 'ajuste_manual',
     motivoDeAjuste: motivo,
     repartoPorFuente: null,

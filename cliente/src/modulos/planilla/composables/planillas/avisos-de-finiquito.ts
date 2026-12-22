@@ -15,6 +15,8 @@ const CAUSA_DEL_SALDO: Record<string, string> = {
   limite_legal: 'No se descontó más porque la ley limita lo que se puede retener del salario (CT arts. 96 y 99).',
   sin_disponible: 'No había más disponible en esta liquidación para descontarlo.',
   sin_autorizacion_aguinaldo_bono14: 'No se descontó del aguinaldo ni del Bono 14.',
+  ajustado_por_la_empresa:
+    'La empresa decidió descontar menos que el saldo; lo que falta sigue vigente y no se condona.',
   conservado_por_la_empresa:
     'La empresa decidió conservar el saldo para descontarlo, en su caso, en una relación posterior (CT art. 99).',
 };
@@ -136,7 +138,7 @@ export const TEXTOS_DE_FINIQUITO: Record<string, TextoDeAviso> = {
   },
   ajuste_reducido_al_limite_legal: {
     texto:
-      'Un préstamo, deuda con el patrono o descuento voluntario ajustado a mano pasaba de lo que la ley permite retener y se redujo al límite. Lo que falta queda pendiente en la línea.',
+      'Un anticipo, deuda con el patrono, préstamo o descuento voluntario ajustado a mano pasaba de lo que la ley permite retener y se redujo al límite. Lo que falta sigue vigente como saldo (en un tercero, con ese tercero) y aparece en la constancia; no se condona.',
     gravedad: 'revisar',
   },
 };

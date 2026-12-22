@@ -59,6 +59,8 @@ export const lineasDeRecibo = esquemaPlanilla.table(
     parametroId: uuid().references(() => parametrosLegales.id),
     motivoDeAjuste: text(),
     pendienteNoDescontado: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
+    /** Lo que alguien fijó a mano en la línea de un descuento programado; el finiquito vuelve a pedir eso en cada recálculo (PL-8f, §3.10). */
+    montoAjustado: numeric({ precision: 14, scale: 2 }),
     /** Inicio de la semana de trabajo de una línea de séptimo día o de asueto (D22-5). */
     semanaDesde: date({ mode: 'string' }),
     /** Primer día del período de aguinaldo (1 de diciembre) o de Bono 14 (1 de julio) que paga la línea (§23.4.4). */

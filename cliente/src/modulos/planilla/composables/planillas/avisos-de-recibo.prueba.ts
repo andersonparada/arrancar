@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { Recibo } from '../../servicios/planillas.api';
+import type { LineaDeRecibo } from '../../servicios/planillas.tipos';
 import { esAvisoDeEmbargo } from './avisos-de-embargos';
 import { agruparAvisos, gravedadDeAviso, recibosPorRevisar, textoDeAvisoDeRecibo } from './avisos-de-recibo';
 
@@ -149,5 +151,67 @@ describe('aviso del saldo que el finiquito no descontó', () => {
     expect(textoDeAvisoDeRecibo('jornada_supuesta_en_el_piso')).toContain('8 horas');
     expect(textoDeAvisoDeRecibo('ajuste_reducido_al_limite_legal')).toContain('se redujo al límite');
     expect(gravedadDeAviso('ajuste_reducido_al_limite_legal')).toBe('revisar');
+  });
+});
+
+describe('avisos del saldo de una línea ajustada a mano (PL-8f)', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  const linea = (cambios: Partial<LineaDeRecibo> = {}): LineaDeRecibo =>
+    ({
+      id: 'l1',
+      descuentoProgramadoId: 'a1',
+      monto: '1000.00',
+      montoAjustado: '5000.00',
+      pendienteNoDescontado: '7000.00',
+      ...cambios,
+    }) as LineaDeRecibo;
+  const texto = (codigo: string, aviso: { clase: string; causa: string }, lineas: LineaDeRecibo[]) =>
+    textoDeAvisoDeRecibo(codigo, { ...aviso, detalle: 'a1' }, lineas).replace(/\s/g, ' ');
+
+  it('un anticipo reducido dice lo ajustado, lo aplicado, lo que la ley permite y el saldo vigente', () => {
+    const dicho = texto('ajuste_reducido_al_limite_legal', { clase: 'anticipo', causa: 'sin_disponible' }, [linea()]);
+
+    expect(dicho).toContain('El anticipo de salario ajustado a Q 5,000.00 se redujo a Q 1,000.00');
+    expect(dicho).toContain('nunca la indemnización');
+    expect(dicho).toContain('El saldo de Q 7,000.00 sigue vigente como cuenta por cobrar al trabajador');
+    expect(dicho).toContain('no se condona');
+  });
+
+  it('un préstamo de tercero reducido deja el saldo con el tercero, no con el patrono', () => {
+    const dicho = texto('ajuste_reducido_al_limite_legal', { clase: 'prestamo_de_tercero', causa: 'limite_legal' }, [
+      linea(),
+    ]);
+
+    expect(dicho).toContain('por el límite legal de los descuentos');
+    expect(dicho).toContain(
+      'El saldo de Q 7,000.00 queda con el tercero; es una obligación con ese tercero, no con el patrono.',
+    );
+  });
+
+  it('con «conservar» el saldo se conserva para una relación posterior', () => {
+    const dicho = texto('ajuste_reducido_al_limite_legal', { clase: 'anticipo', causa: 'conservado_por_la_empresa' }, [
+      linea(),
+    ]);
+
+    expect(dicho).toContain('se conserva para descontarse, en su caso, en una relación posterior');
+  });
+
+  it('lo ajustado por la empresa, aunque cupo entero, avisa del saldo vigente sin condonarlo', () => {
+    const dicho = texto('saldo_de_deuda_sin_cubrir', { clase: 'anticipo', causa: 'ajustado_por_la_empresa' }, [
+      linea({ monto: '600.00', montoAjustado: '600.00', pendienteNoDescontado: '7400.00' }),
+    ]);
+
+    expect(dicho).toBe(
+      'Se descontaron Q 600.00 del anticipo de salario por decisión de la empresa; el saldo de Q 7,400.00 sigue vigente y no se condona.',
+    );
+  });
+
+  it('sin la línea (sin permiso de montos) usa el texto general, que ya nombra al anticipo', () => {
+    const general = textoDeAvisoDeRecibo('ajuste_reducido_al_limite_legal');
+
+    expect(texto('ajuste_reducido_al_limite_legal', { clase: 'anticipo', causa: 'sin_disponible' }, [])).toBe(general);
+    expect(general).toContain('Un anticipo');
+    expect(general).toContain('no se condona');
   });
 });

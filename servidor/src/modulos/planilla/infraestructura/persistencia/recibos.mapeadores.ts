@@ -108,8 +108,9 @@ export function filaDeLinea(
 }
 
 /** El período de prestación de la línea y, si es un embargo del finiquito, lo que tomó de cada fuente. */
-const prestacionDe = (linea: Pick<LineaCalculada, 'periodoDePrestacion' | 'repartoPorFuente'>) => ({
+const prestacionDe = (linea: Pick<LineaCalculada, 'periodoDePrestacion' | 'repartoPorFuente' | 'montoAjustado'>) => ({
   periodoDePrestacion: linea.periodoDePrestacion ?? null,
+  montoAjustado: linea.montoAjustado === undefined || linea.montoAjustado === null ? null : dinero(linea.montoAjustado),
   repartoPorFuente: repartoAColumna(linea.repartoPorFuente),
 });
 
@@ -168,6 +169,7 @@ export function lineaGuardada(fila: {
     origen: linea.origen as LineaGuardada['origen'],
     ...pasaTalCual(linea),
     pendienteNoDescontado: aCentavos(linea.pendienteNoDescontado),
+    montoAjustado: linea.montoAjustado === null ? null : aCentavos(linea.montoAjustado),
   };
 }
 

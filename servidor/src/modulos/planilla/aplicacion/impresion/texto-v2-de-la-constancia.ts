@@ -37,11 +37,13 @@ const NOTA_DE_MONTO_DESCONOCIDO =
 
 const ACLARACION_DEL_TERCERO = ' Es una obligación con ese tercero, no con el patrono.';
 
-/** Por qué quedó el saldo: el límite de ley, que no había de dónde tomarlo, la regla del aguinaldo y el Bono 14 o que la empresa lo conserva (art. 99). */
+/** Por qué quedó el saldo: el límite de ley, que no había de dónde tomarlo, la regla del aguinaldo y el Bono 14 o que la empresa lo conserva (art. 99); si la empresa ajustó el descuento por debajo del saldo, el resto sigue vigente. */
 const CAUSA_DEL_SALDO: Record<string, string> = {
   limite_legal: ' No se descontó más porque la ley limita lo que se puede retener del salario.',
   sin_disponible: ' No había más disponible en esta liquidación para descontarlo.',
   sin_autorizacion_aguinaldo_bono14: ' No se descontó del aguinaldo ni del Bono 14.',
+  ajustado_por_la_empresa:
+    ' La empresa decidió descontar menos que el saldo; lo que falta sigue vigente y no se condona.',
   conservado_por_la_empresa:
     ' Se conserva para descontarse, en su caso, en una relación posterior conforme al art. 99 del Código de Trabajo.',
 };

@@ -30,6 +30,8 @@ export interface LineaDeReciboDto {
   descuentoProgramadoId: string | null;
   motivoDeAjuste: string | null;
   pendienteNoDescontado: string | null;
+  /** Lo que se fijó a mano en la línea de un descuento programado; con él se dice cuánto se redujo (`null` sin permiso de montos). */
+  montoAjustado?: string | null;
   semanaDesde: string | null;
   /** Primer día del período de aguinaldo o Bono 14 que paga la línea. */
   periodoDePrestacion: string | null;
@@ -139,7 +141,7 @@ const DINERO_DEL_RECIBO = [
   'provisiones',
 ] as const;
 
-const DINERO_DE_LA_LINEA = ['base', 'monto', 'pendienteNoDescontado', 'valor'] as const;
+const DINERO_DE_LA_LINEA = ['base', 'monto', 'pendienteNoDescontado', 'montoAjustado', 'valor'] as const;
 
 /** El único lugar donde se decide qué cifras de un recibo ve cada quien: sin `montos.ver`, el dinero sale en `null`. */
 export function proyectarMontosDeRecibo(recibo: ReciboDto, vista: VistaDeMontos): ReciboDto {

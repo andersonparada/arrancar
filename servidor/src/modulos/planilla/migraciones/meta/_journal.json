@@ -498,6 +498,13 @@
       "when": 1797894259111,
       "tag": "0070_casos_del_embargo_de_la_relacion_anterior",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797908367942,
+      "tag": "0071_monto_ajustado_de_la_linea",
+      "breakpoints": true
     }
   ]
 }

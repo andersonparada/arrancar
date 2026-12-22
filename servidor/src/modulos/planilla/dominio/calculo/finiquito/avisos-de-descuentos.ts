@@ -2,6 +2,7 @@ import type { ContextoDeEmbargos } from '../contexto-de-embargos.js';
 import { avisosDeLoPendiente } from '../avisos-de-embargos.js';
 import { embargosQueCorren, otrosQueCorren } from '../descuentos-programados.js';
 import type { ResultadoDeEmbargos } from '../embargos.js';
+import type { DescuentoDeCalculo } from '../entrada.js';
 import type { EmbargoFijado } from '../embargos-fijados.js';
 import type { AvisoDeRecibo, LineaCalculada } from '../salida.js';
 import type { CausaDelSaldo } from './deudas-del-finiquito.js';
@@ -15,11 +16,11 @@ const aviso = (codigo: string, detalle: string | null = null): AvisoDeRecibo => 
  * `conservar`, el saldo de anticipos y deudas con el patrono queda por decisión de la empresa.
  */
 function avisoDeSaldoSinCubrir(
-  { contexto, saldoDeAnticipos, causas }: ResumenDeAvisos,
+  { descuentos, saldoDeAnticipos, causas }: ResumenDeAvisos,
   linea: LineaCalculada,
 ): AvisoDeRecibo {
   const id = linea.descuentoProgramadoId ?? '';
-  const clase = contexto.entrada.descuentos.find((descuento) => descuento.id === id)?.clase;
+  const clase = descuentos.find((descuento) => descuento.id === id)?.clase;
   const deLaEmpresa = (clase === 'anticipo' || clase === 'deuda_con_el_patrono') && saldoDeAnticipos === 'conservar';
   const causa: CausaDelSaldo = deLaEmpresa ? 'conservado_por_la_empresa' : (causas.get(id) ?? 'limite_legal');
   return { ...aviso('saldo_de_deuda_sin_cubrir', id), clase, causa };
@@ -39,6 +40,8 @@ function avisosDeMontoDesconocido({ contexto }: ResumenDeAvisos): AvisoDeRecibo[
 export interface ResumenDeAvisos {
   /** El contexto sin los embargos fijados a mano, como lo recibió el cálculo. */
   contexto: ContextoDeEmbargos;
+  /** Todos los descuentos programados de la persona, también los que alguien ajustó a mano (el contexto ya no los trae). */
+  descuentos: readonly DescuentoDeCalculo[];
   embargos: ResultadoDeEmbargos;
   fijados: readonly EmbargoFijado[];
   /** Las líneas de anticipos, deudas, préstamos y voluntarios ya aplicadas. */
@@ -48,7 +51,7 @@ export interface ResumenDeAvisos {
   limiteSobreElTope: boolean;
   /** Se pudo comparar su salario con el mínimo; si no, con la lectura literal se avisa. */
   salarioComparable: boolean;
-  /** Las líneas ajustadas a mano de capacidad limitada, ya aplicadas: la que quedó con pendiente se redujo al límite legal. */
+  /** Las líneas ajustadas a mano de capacidad limitada, ya aplicadas: la que quedó con menos de lo ajustado se redujo al límite legal. */
   reducidas: readonly LineaCalculada[];
   /** El piso de `total_con_piso` y lo que no se pudo medir de él (§37.11). */
   piso: PisoDelFiniquito;
@@ -82,11 +85,17 @@ function avisosDelMinimo({ contexto, embargos, salarioComparable, piso }: Resume
   ];
 }
 
-/** Una línea ajustada a mano de un descuento limitado pasó de lo que la ley deja retener y se redujo (CT arts. 96 y 99). */
-const avisosDeAjustesReducidos = ({ reducidas }: ResumenDeAvisos): AvisoDeRecibo[] =>
-  reducidas
-    .filter((linea) => linea.pendienteNoDescontado > 0)
-    .map((linea) => aviso('ajuste_reducido_al_limite_legal', linea.descuentoProgramadoId));
+/**
+ * Una línea ajustada a mano pasó de lo que la ley deja retener y se redujo: se aplicó menos de lo ajustado (CT arts. 96 y
+ * 99). Lleva la clase y la causa del saldo para que la pantalla diga cuánto se redujo y qué pasa con lo que sigue vigente.
+ */
+const avisosDeAjustesReducidos = (resumen: ResumenDeAvisos): AvisoDeRecibo[] =>
+  resumen.reducidas
+    .filter((linea) => linea.monto < (linea.montoAjustado ?? linea.monto))
+    .map((linea) => {
+      const { clase, causa } = avisoDeSaldoSinCubrir(resumen, linea);
+      return { ...aviso('ajuste_reducido_al_limite_legal', linea.descuentoProgramadoId), clase, causa };
+    });
 
 /**
  * Los avisos de los descuentos del finiquito, sin cifras (§23.5): `embargo_sin_margen`, `embargo_excede_limite`,

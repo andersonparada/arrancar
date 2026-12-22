@@ -61,8 +61,11 @@ describe('finiquito: el anticipo ajustado a mano tiene tope por fuente (CT arts.
     const datos = datosDe([deuda('a1', 'anticipo', 800_000)], { politica: sinAutorizacion });
     const recibo = reciboCon([SALARIAL, ANUAL, INDEMNIZACION, anticipoAjustado(60_000)], datos);
 
-    expect(deId(recibo, 'a1')).toMatchObject({ monto: 60_000, pendienteNoDescontado: 0 });
+    expect(deId(recibo, 'a1')).toMatchObject({ monto: 60_000, pendienteNoDescontado: 740_000 });
     expect(codigos(recibo)).not.toContain('ajuste_reducido_al_limite_legal');
+    expect(recibo.avisos).toContainEqual(
+      expect.objectContaining({ codigo: 'saldo_de_deuda_sin_cubrir', detalle: 'a1', causa: 'ajustado_por_la_empresa' }),
+    );
     expect(codigos(recibo).some((codigo) => codigo.includes('condon'))).toBe(false);
   });
 

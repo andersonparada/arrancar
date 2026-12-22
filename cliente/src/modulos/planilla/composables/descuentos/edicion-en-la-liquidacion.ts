@@ -1,5 +1,5 @@
-import { textoONulo } from '@/modulos/core/utilidades/edicion';
-import type { MedidaEnLaLiquidacion } from '../../servicios/descuentos.tipos';
+import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
+import type { Descuento, MedidaEnLaLiquidacion } from '../../servicios/descuentos.tipos';
 
 /** Lo que pide la ventana de un embargo sobre cómo se retiene en el finiquito, como texto. */
 export interface EdicionEnLaLiquidacion {
@@ -7,6 +7,20 @@ export interface EdicionEnLaLiquidacion {
   montoEnLaLiquidacion: string;
   alcanzaIndemnizacion: boolean;
 }
+
+/** La medida sin elegir: la ventana de un embargo nuevo no propone ninguna. */
+export const enLaLiquidacionVacia = (): EdicionEnLaLiquidacion => ({
+  enLaLiquidacion: null,
+  montoEnLaLiquidacion: '',
+  alcanzaIndemnizacion: false,
+});
+
+/** La medida registrada en el descuento, como se escribe en la ventana. */
+export const enLaLiquidacionDe = (descuento: Descuento): EdicionEnLaLiquidacion => ({
+  enLaLiquidacion: descuento.enLaLiquidacion,
+  montoEnLaLiquidacion: textoDeEdicion(descuento.montoEnLaLiquidacion),
+  alcanzaIndemnizacion: descuento.alcanzaIndemnizacion,
+});
 
 export const NOMBRES_DE_MEDIDA: Record<MedidaEnLaLiquidacion, string> = {
   hasta_el_limite: 'Hasta el límite de la ley',
