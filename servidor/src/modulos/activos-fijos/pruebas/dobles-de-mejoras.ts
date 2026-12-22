@@ -7,6 +7,7 @@ import type {
   LectorDeHistorialDeDepreciacion,
 } from '../aplicacion/puertos/historial-de-depreciacion.js';
 import type { RepositorioMejoras } from '../aplicacion/puertos/repositorio-mejoras.js';
+import type { RepositorioTramos } from '../aplicacion/puertos/repositorio-tramos.js';
 import type { Mejora, MejoraId } from '../dominio/mejora.js';
 import type { CostosEnMemoria } from './dobles-de-costos.js';
 
@@ -14,7 +15,14 @@ import type { CostosEnMemoria } from './dobles-de-costos.js';
 export class MejorasEnMemoria implements RepositorioMejoras, ConsultasMejoras {
   readonly registros = new Map<string, Mejora>();
 
-  constructor(private readonly costos: CostosEnMemoria) {}
+  constructor(
+    private readonly costos: CostosEnMemoria,
+    private readonly tramos?: Pick<RepositorioTramos, 'excesosDeMejora'>,
+  ) {}
+
+  private async excesoDe(mejoraId: string): Promise<number> {
+    return (await this.tramos?.excesosDeMejora(mejoraId))?.contableCentavos ?? 0;
+  }
 
   async agregar(mejora: Mejora): Promise<void> {
     this.registros.set(mejora.id.valor, mejora);
@@ -49,6 +57,7 @@ export class MejorasEnMemoria implements RepositorioMejoras, ConsultasMejoras {
       anuladaEn: anuladaEn?.toISOString() ?? null,
       monto: deCentavos(monto),
       cantidadDeCostos: costos.length,
+      excesoContable: deCentavos(datos.estado === 'vigente' ? await this.excesoDe(id.valor) : 0),
     };
   }
 }

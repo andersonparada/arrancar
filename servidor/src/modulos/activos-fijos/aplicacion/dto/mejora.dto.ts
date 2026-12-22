@@ -18,6 +18,8 @@ export interface MejoraDto {
   motivoDeAnulacion: string | null;
   monto: string;
   cantidadDeCostos: number;
+  /** Lo que la nota bajó de la depreciación acumulada contable; `'0.00'` si no hubo exceso o está anulada. */
+  excesoContable: string;
 }
 
 /** Una parte de una línea del libro que se suma a la mejora, en centavos (negativa si es de una nota de crédito). */
