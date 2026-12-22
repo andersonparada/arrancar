@@ -7615,3 +7615,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cuenta sin importar el orden, el cierre compara las cuentas de Inventarios aun con el auxiliar en cero y quedó probado el todo o
   nada de varias partidas. La migración de roles de Contabilidad pasó a la `0021`. Detalle en
   `docs/modulos/diseno-contabilidad.md` («CT-INV-a: respuesta del representante a la segunda revisión»).
+- **2026-12-22, CT-INV-b: diseño de datos (Contabilidad e Inventarios; sin código).** Cuánto de un flete, una rebaja o un recálculo toca
+  a cada salida ya hecha (`inventarios.repartos_por_salida`), con su partida según el destino; soporte de un faltante que llega
+  después; anular tras cambiar el tipo del artículo, con un arrastre entre tipos; puentes con saldo y el módulo apagado visibles en
+  el cierre; `recuperacion_de_costos`. Se encontró que quien ve una sola bodega se salta el rechazo de recalcular una salida a obra:
+  se corrige en este paso. Preguntas B-P1 a B-P7 al contador y al representante. Detalle en `docs/modulos/diseno-contabilidad.md`
+  («CT-INV-b: diseño de datos»).

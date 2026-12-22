@@ -1298,7 +1298,8 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-ORI-b** | **Pendiente; obligatorio antes del primer cliente en producción.** Apertura de Activos fijos con el auxiliar completo: costo, construcciones en curso y depreciación acumulada al día anterior al inicio, con el mismo criterio que la cuadratura. No cuenta dos veces lo que ya tiene partida propia vigente (un cierre registrado tarde). La vista previa separa «carga inicial» de «movimientos posteriores». Pruebas: el mayor iguala al auxiliar el día del inicio con meses cerrados antes, activos comprados antes, un cierre tardío y apertura armada de nuevo, y un activo dado de baja antes. Al terminar se revisa si el mensaje de `mes_en_la_apertura` puede ser más preciso. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala` | backend; frontend si cambia la vista previa | CT-ORI | — |
 | **CT-INV-a** (**hecho** 2026-12-22, servidor; ver «CT-INV-a: hecho» al final) | Validado por `contador-guatemala` el 2026-12-22 (C-1 a C-8), con las correcciones de la revisión ya hechas. Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios (incluida la `0031`) y Contabilidad | backend | — | C-1 a C-7 |
 | CT-INV-ac | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño. De la segunda revisión: la ayuda de la carga inicial («Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales») y el motivo visible de la marca `sin_partida` («La compra ya está anulada») | frontend | CT-INV-a | — |
-| **CT-INV-b** | **Obligatorio, junto con CT-INV-a, antes del primer cliente con Inventarios y Contabilidad.** Reparto por salida, costos adicionales, rebajas y recálculos, clave `ajuste_de_lo_salido` y reclasificación por soporte posterior. Además: la rebaja usa la cuenta y el aviso de la nota sin marca; aviso del cierre por la nota de un ejercicio anterior; anular después de cambiar el tipo del artículo (con `arquitecto-de-datos`); llave `recuperacion_de_costos` de `otros_ingresos`. De la segunda revisión (decisión 5): que el puente con saldo salga en el cierre con Inventarios apagado después de usarlo, revisando también el puente de activos; lo confirma y propone `arquitecto-de-datos` | backend | CT-INV-a | — |
+| **CT-INV-b** (**diseñado** 2026-12-22, «CT-INV-b: diseño de datos» al final; preguntas B-P1 a B-P7 al contador y al representante) | **Obligatorio, junto con CT-INV-a, antes del primer cliente con Inventarios y Contabilidad.** Reparto por salida, costos adicionales, rebajas y recálculos, clave `ajuste_de_lo_salido` y reclasificación por soporte posterior. Además: la rebaja usa la cuenta y el aviso de la nota sin marca; aviso del cierre por la nota de un ejercicio anterior; anular después de cambiar el tipo del artículo (con `arquitecto-de-datos`); llave `recuperacion_de_costos` de `otros_ingresos`. De la segunda revisión (decisión 5): que el puente con saldo salga en el cierre con Inventarios apagado después de usarlo, revisando también el puente de activos; lo confirma y propone `arquitecto-de-datos` | backend | CT-INV-a | — |
+| CT-INV-bc | Pantallas de CT-INV-b: completar el soporte de un faltante aprobado, la clave `ajuste_de_lo_salido`, la llave `recuperacion_de_costos` y los hallazgos nuevos del cierre | frontend | CT-INV-b | — |
 | Regla de venta | Activar `salida_por_venta` y `devolucion_de_venta`, que esperan desde CT-INV-a | backend | CT-INV-a, junto con VCJ-12 | — |
 | CT-INV-c | Sistema `periodico` y reclasificación del tipo de un artículo; diseño propio | backend y frontend | CT-INV-b; antes del primer cliente que lo pida | — |
 | CT-14 | Fase 2: impuesto diferido | backend y frontend | CT-9 | Diseño propio |
@@ -2470,6 +2471,7 @@ Qué parte del «a resultados» de un costo adicional o rebaja corresponde a cad
 - Índices: `movimiento_de_entrada_id` y `movimiento_de_salida_id`.
 - `politicaPorEmpresa()`, sin alcance por bodega, igual que `movimientos`: el reparto es de toda la empresa y un alcance recortaría la
   suma.
+- *Precisado en §CT-INV-b.3 y .4: el invariante suma lo que no tiene salida y el redondeo es por acumulado.*
 - **Invariante:** Σ `monto` por `(documento_id, movimiento_de_entrada_id)` = `repartos_de_costo.a_resultados`. La asegura el dominio y la
   revisa una prueba; no va en un check porque cruza filas.
 - **Cálculo.** Promedio: con `f` = la fracción que queda antes de cada salida, a la salida le toca `monto × f × q/C`, y
@@ -2497,8 +2499,8 @@ Se quita y se vuelve a crear `enlaces_rol_valido` con los diez roles de §CT-INV
 | Inventarios | `0029_ct_inv_tipo_en_movimientos` (a mano) y `0030_ct_inv_soporte_del_faltante` | a |
 | Contabilidad | `0022_ct_inv_roles_de_inventario` | a |
 | Inventarios | `0031_ct_inv_historia_de_descartes` | a |
-| Inventarios | `0032_ct_inv_repartos_por_salida` | b |
-| Contabilidad | `ct_inv_configuracion_permanente` (el número que siga): agrega `contabilidad.configuracion` a `core.recursos_de_auditoria_permanente` | b |
+| Inventarios | `0032_ct_inv_repartos_por_salida`, `0033_ct_inv_movimiento_y_soporte_del_ajuste` y `0034_ct_inv_destinos_de_movimientos` | b |
+| Contabilidad | `0023_ct_inv_configuracion_permanente` y `0024_ct_inv_aviso_del_hecho` (detalle en §CT-INV-b.3) | b |
 
 Son los siguientes números libres en `06cc88c0`. CT-ORI va en paralelo: quien una después renumera.
 
@@ -2649,7 +2651,7 @@ tipo de inventario porque el artículo tiene existencias y su valor ya está en 
 | Apagado | Qué pasa |
 |---|---|
 | Inventarios | La línea marcada va al gasto de su concepto; P y I(t) no se usan ni se piden sus enlaces |
-| Inventarios, después de usarlo | Las líneas en el puente quedan ahí y el módulo no responde saldos: P con saldo sale en el cierre. Se corrige con partida manual o encendiendo el módulo |
+| Inventarios, después de usarlo | Las líneas en el puente quedan ahí y el módulo no responde saldos: P con saldo sale en el cierre (hoy no sale: lo agrega §CT-INV-b.10). Se corrige con partida manual o encendiendo el módulo |
 | Contabilidad | Los eventos se registran igual y se procesan al activarla (CT-P16); el tipo se puede cambiar |
 | Ventas | No hay `salida_por_venta`; lo demás funciona completo |
 | Cultivos o Ganadería | Solo desaparecen sus salidas |
@@ -2694,8 +2696,7 @@ apagada) va `null` y se usa el valor vigente al procesar.
 **CT-INV-ac (frontend):** roles nuevos en Enlaces con cuentas filtradas por rubro, error del tipo en la ficha del artículo, «con
 soporte» / «sin soporte» en el ajuste y la clave de días.
 
-**CT-INV-b:** (1) `repartos_por_salida` y su cálculo; (2) eventos `costo_*` v2 y `porSalida` en la orden de origen; (3) reglas y la clave
-`ajuste_de_lo_salido`, con la `0022`; (4) soporte posterior; (5) pruebas.
+**CT-INV-b:** los once pasos de §CT-INV-b.14.
 
 **CT-INV-c** se diseña aparte cuando un cliente lo pida.
 
@@ -3046,3 +3047,428 @@ a la `0022_ct_inv_roles_de_inventario` (la `0020` es de CT-ORI).
 **Pendiente:** CT-INV-ac (ayuda de la carga inicial y motivo visible de la marca `sin_partida`) y CT-INV-b (decisión 5, Inventarios
 apagado después de usarlo), anotados en la tabla de pasos.
 
+
+## CT-INV-b: diseño de datos (2026-12-22)
+
+Lo escribe `arquitecto-de-datos`, sobre el código de `main` en `df4f3404`. Precisa lo que §CT-INV.2 a .12 y las dos respuestas del
+representante dejaron para este paso; **donde difiere, vale esta sección**. Es un módulo general: nada supone rubro ni régimen. Lo que
+falta validar está en §CT-INV-b.15 y dice qué frena cada pregunta.
+
+Siglas: I(t) `inventario`, CV(t) `costo_de_ventas`, P `puente_compras_de_inventario`, CC `construcciones_en_curso`. **Reparto**: un
+costo adicional (flete) o una rebaja. El dinero va en centavos enteros en los eventos y en `numeric(14,2)` en la base.
+
+### CT-INV-b.1 Lo encontrado en el código
+
+1. **El alcance por bodega esconde salidas.** El recálculo recorre los movimientos de toda la empresa, pero la clase y el destino están en
+   `inventarios.documentos`, que lleva RLS por bodega. Quien solo ve una bodega recalcularía salidas cuyo destino no puede leer.
+   **Ya falla hoy:** `documentosDeObraDeActivo` lee esa tabla, así que ese usuario se salta el rechazo `RecalculoCambiaSalidaDeObra`.
+2. `diferenciasDeSalidas` solo mira `tipo = 'salida'` con `costo_del_metodo`: omite las devoluciones de venta, las devoluciones a
+   proveedor y su residuo. Sin ellas I(t) no cuadra.
+3. Una línea de ajuste **no sabe cuál es su movimiento**. `consultas-de-correcciones.drizzle.ts` lo busca por artículo, lote y cantidad con
+   `limit 1` sin orden: con dos líneas iguales puede tomar la otra.
+4. En los movimientos de valor, el evento calcula el IVA no acreditable sobre `costo_total`, que ahí es solo lo **absorbido**. Para abonar
+   el gasto del flete hace falta sobre toda la parte.
+5. `BuscadorDelOrigen` reconoce las accesorias solo por el documento que viaja en las llaves del evento. `costo_recalculado` toca muchos
+   documentos y no los lleva ahí.
+6. `BuscadorDeAnulacion` decide por el plan entero y hace una búsqueda en `jsonb` por cada origen. Un recálculo mezcla documentos.
+7. En `ProcesadorDeEvento`, `en_espera` se resuelve antes que la guarda de documentos anulados y lleva una sola partida.
+8. **Activos fijos admite un segundo costo por documento** (lo que §CT-INV.6 pedía confirmar): `costos_referencia_de_origen_idx` no es
+   único, `recibir_costo_de_inventario` acepta monto con signo (su `0015`) y `inventarios.salida_por_anular` anula **todos** los costos
+   vigentes de ese documento en ese activo. Exige que el activo siga en construcción.
+9. **Con el módulo apagado, su puente no se compara** (confirma la decisión 5 de la segunda revisión): `preguntarATodos` salta los módulos
+   apagados y una cuenta que nadie informa no entra en la cuadratura. `puente_compras_de_activos` no lo informa nadie, ni encendido.
+10. Cultivos lee `diferencias[].movimientoId` y `.diferenciaCentavos` de `costo_recalculado` sin mirar la versión. Son los dos nombres que
+    **no pueden cambiar**. Nadie más consume los eventos `costo_*`.
+
+### CT-INV-b.2 Decisiones de datos
+
+| N.º | Decisión | Alternativa descartada |
+|---|---|---|
+| B-1 | El reparto por salida sale del **mismo recorrido** del motor, por diferencia de acumulados redondeados | Un segundo algoritmo, o dar el redondeo a la última salida: puede dejar un centavo con el signo contrario |
+| B-2 | `repartos_por_salida` se **compara y escribe solo lo que cambió** | Borrar y crear todo en cada recálculo: ensucia y bloquea de más |
+| B-3 | Función `security definer` `inventarios.destinos_de_movimientos`, con lo mínimo | Copiar clase y destino en `movimientos`: seis columnas repetidas. Abrir el alcance: enseña documentos de otras bodegas |
+| B-4 | `lineas_de_ajuste.movimiento_id` | Seguir adivinando por cantidad; sin él no se sabe qué salida recibe el soporte |
+| B-5 | La diferencia por salida es una partida **accesoria** con origen en el documento de **esa** salida | Origen en el recálculo: anular la salida dejaría viva su diferencia |
+| B-6 | El cambio de tipo del artículo se resuelve con **arrastres** dentro de `costo_recalculado` (§CT-INV-b.7) | Rechazar siempre: bloquea a quien ya tiene existencia del tipo nuevo y deja ventas a medias |
+| B-7 | El aviso del cierre es una columna de `hechos` | Buscar en `jsonb` cada vez que se abre el cierre |
+| B-8 | La clave `ajuste_de_lo_salido` viaja congelada en el evento | Leerla al reprocesar: cambiaría lo ya pasado |
+
+### CT-INV-b.3 Tablas
+
+#### `inventarios.repartos_por_salida` (nueva)
+
+Las columnas, la PK, las llaves, los dos índices y la política son los de §CT-INV.3. Nombres exactos:
+
+| Objeto | Definición |
+|---|---|
+| `repartos_por_salida_pk` | PK `(documento_id, movimiento_de_entrada_id, movimiento_de_salida_id)` |
+| `repartos_por_salida_reparto_fk` | `(documento_id, movimiento_de_entrada_id)` → PK de `repartos_de_costo` |
+| `repartos_por_salida_documento_fk` | `(documento_id, empresa_id)` → `documentos (id, empresa_id)` |
+| `repartos_por_salida_entrada_fk`, `repartos_por_salida_salida_fk` | `(movimiento_de_…_id, empresa_id)` → `movimientos (id, empresa_id)` |
+| `repartos_por_salida_entrada_idx`, `repartos_por_salida_salida_idx` | btree, uno por columna |
+| `repartos_por_salida_monto` | check `monto <> 0` |
+| `repartos_por_salida_distintos` | check `movimiento_de_entrada_id <> movimiento_de_salida_id` |
+
+- **RLS:** `politicaPorEmpresa()`, sin alcance por bodega. No se expone cruda en ninguna ruta: solo la leen el recálculo y los eventos.
+- **Invariante corregido** (cambia el de §CT-INV.3): Σ `monto` **+ lo que no tiene salida** = `a_resultados`. Lo que no tiene salida es el exceso de una
+  rebaja mayor que el valor que queda (`absorberConFactor` la topa). No se guarda: es la resta, y va a CV(t) del tipo de la entrada, como
+  el residuo VC-1. Lo asegura el dominio y lo revisa una prueba.
+- **Al anular el reparto**, sus filas quedan como historia; las lecturas filtran `documentos.estado = 'vigente'`.
+- **Existentes:** ninguna fila se rellena en la migración. Al recalcular el artículo se crean. La primera diferencia de un reparto sin
+  desglose previo se informa sin salida (a CV(t)). Hoy la base de desarrollo no tiene repartos y no hay clientes.
+
+#### `inventarios.lineas_de_ajuste` (dos columnas)
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `movimiento_id` | uuid | sí | El movimiento que creó la línea al **aprobar**. Nulo antes |
+| `soporte_completado_el` | date | sí | El día en que se completó el soporte **después** de aprobar. Nulo si ya lo traía o nunca llegó |
+
+- `lineas_de_ajuste_movimiento_fk`: `(movimiento_id, empresa_id)` → `movimientos (id, empresa_id)`.
+- `lineas_de_ajuste_movimiento_unico`: índice único parcial en `movimiento_id where movimiento_id is not null`.
+- Check `lineas_de_ajuste_soporte_completado`: `soporte_completado_el is null or con_soporte is true`. Con `is true`, porque un nulo dejaría
+  pasar el check.
+- Disparador `lineas_de_ajuste_soporte_firme`, `before update for each row when (old.con_soporte is true)`, con
+  `core.proteger_columnas('con_soporte', 'soporte_numero', 'soporte_archivo_id', 'soporte_completado_el')`: un soporte dado no se quita ni se
+  cambia. Pasar de `false` a `true` sí se puede.
+- Disparador `lineas_de_ajuste_movimiento_fijo`, `when (old.movimiento_id is not null)`, con `core.proteger_columnas('movimiento_id')`.
+- **Existentes:** los movimientos de un ajuste se crean en el orden de sus líneas. La migración los empareja con
+  `row_number()` por `orden` y por `secuencia` dentro del documento del ajuste, y solo guarda la pareja si el artículo, el lote y la cantidad
+  coinciden **y** hay tantas líneas como movimientos. Lo que no calce queda nulo y la lectura usa la búsqueda anterior, ordenada por
+  `secuencia`. Va antes de crear los disparadores.
+
+#### `contabilidad.hechos` (una columna)
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `aviso_codigo` | text | sí | check `hechos_aviso_valido`: nulo, `nota_de_ejercicio_anterior` o `soporte_de_ejercicio_anterior` |
+
+- Índice parcial `hechos_con_aviso_idx` en `(empresa_id, aviso_codigo) where aviso_codigo is not null`.
+- Se escribe con el estado, en `agregar` y `resolver`; un reproceso lo recalcula. Existentes: nulo. Las políticas no cambian.
+
+#### Función `inventarios.destinos_de_movimientos(p_movimientos uuid[])`
+
+- `language sql stable security definer set search_path = pg_catalog, inventarios`; `revoke all … from public` y `grant execute … to
+  arrancar_app`, como `entradas_del_articulo` (`0013`). Filtra por `app.empresa_id` de la transacción, **nunca** por un parámetro.
+- Devuelve por movimiento: `movimiento_id`, `documento_id`, `clase`, `fecha`, `tipo_de_inventario`, `destino`, `causa`, `con_soporte`,
+  `concepto_de_gasto_id`, `localidad_id`, `departamento_id`, `activo_fijo_id`, `modulo_de_origen` y `vigente`. No devuelve bodega, lote,
+  cantidad, costo ni textos. `causa` es la del documento o, en un ajuste, la de su línea (unida por `movimiento_id`).
+- El resultado va al evento, no a la respuesta HTTP. `RecalculoCambiaSalidaDeObra` devuelve `documentoIds` en sus detalles: lleva solo los que el usuario
+  puede ver; si alguno es de otra bodega, el mensaje agrega «Hay una salida de otra bodega: pida ayuda a quien la ve».
+- Sustituye también a `documentosDeObraDeActivo` y corrige el punto 1 de §CT-INV-b.1.
+
+#### Lo que no cambia
+
+- `repartos_de_costo`, `movimientos`, `recalculos` y `partidas`: sin columnas nuevas.
+- **Privilegios:** ninguna restricción nueva (obligaría a clasificar todas las tablas del módulo). **Llaves entre módulos:** ninguna.
+- **Enlaces existentes:** no se tocan.
+
+#### Migraciones
+
+| Módulo | Migración | Contenido |
+|---|---|---|
+| Inventarios | `0032_ct_inv_repartos_por_salida` | La tabla nueva |
+| Inventarios | `0033_ct_inv_movimiento_y_soporte_del_ajuste` (con parte a mano) | Dos columnas, relleno, llave, índice, check y disparadores |
+| Inventarios | `0034_ct_inv_destinos_de_movimientos` (a mano) | La función; después de la `0033`, porque usa `movimiento_id` |
+| Contabilidad | `0023_ct_inv_configuracion_permanente` (a mano) | `insert into core.recursos_de_auditoria_permanente … ('contabilidad.configuracion') on conflict do nothing` |
+| Contabilidad | `0024_ct_inv_aviso_del_hecho` | `aviso_codigo`, su check y su índice |
+
+Todas son aditivas y no cambian partidas ni meses. CT-ORI-b va en paralelo: quien una después renumera las suyas.
+
+### CT-INV-b.4 Cálculo del reparto por salida
+
+`SeguimientoDeFactores` ya sigue, por entrada con reparto, la fracción `f` que queda. Suma la **trayectoria**: tras cada salida, el par
+`(movimientoDeSalidaId, f después)`. Al llegar el reparto de una parte `M`:
+
+```
+f₀ = 1;   montoₖ = redondear(M · fₖ₋₁) − redondear(M · fₖ)      (la misma `proporcion` de absorberConFactor)
+sin salida = a_resultados − Σ montoₖ                              (0, salvo rebaja topada)
+```
+
+- La suma es exacta por construcción (telescopio) y cada salida difiere a lo sumo un centavo de su parte. Un `montoₖ` de 0 no se guarda.
+- **PEPS:** `f` = restante / inicial de la capa de esa entrada; misma fórmula. **Cambio de método:** se multiplica por `factorPrevio` y las trayectorias
+  se encadenan.
+- Cuentan solo las salidas **anteriores al reparto en el orden del kardex** (en el mismo día, el valor va antes que las salidas). Los
+  traslados y las entradas no cuentan.
+- **Devolución de venta:** la salida conserva su parte y lo que volvió entra a su costo. El reparto no reparte otra vez a la devolución (así funciona
+  hoy `f`, que no sube al reingresar).
+- Sale en `ResultadoDeMovimiento.porSalida: readonly { salidaId: string; monto: bigint }[]`.
+
+Ejemplo: entran 10, salen 3 y luego 4, y llega un flete de Q100.00. `f`: 1 → 0.7 → 0.3. Salida 1: Q30.00; salida 2: Q40.00; absorbe Q30.00.
+
+### CT-INV-b.5 Eventos y contratos
+
+Tipo común, en `core/contratos/inventarios.contratos.ts`. **CU-CT-b usa este mismo contrato**, que queda fijo aquí:
+
+```ts
+export interface DestinoDeSalidaEnEvento {
+  movimientoId: string; documentoId: string; clase: string; fecha: string;
+  tipoDeInventario: TipoDeInventario;
+  destino: string | null; causa: string | null; conSoporte: boolean | null;
+  conceptoDeGastoId: string | null; localidadId: string | null; departamentoId: string | null;
+  activoFijoId: string | null; moduloDeOrigen: string | null;
+}
+/** Con el signo del reparto: positivo en un flete, negativo en una rebaja. */
+export type PorSalida = DestinoDeSalidaEnEvento & { montoCentavos: number };
+```
+
+| Evento | Versión | Campos |
+|---|---|---|
+| `costo_ajustado` | 2 | Los de hoy; cada `repartos[]` suma `tipoDeInventario`, `porSalida: PorSalida[]` y `sinSalidaCentavos`. Los `renglones` traen `lineaEnPuente`, `conceptoDeGastoId` e `ivaNoAcreditableCentavos` calculado sobre **toda** la parte (absorbido + a resultados). Suma `ajusteDeLoSalido` y `obrasEnUso: string[]` |
+| `costo_recalculado` | 2 | Suma `fecha` (la del documento que lo causa; en un cambio de método, `desde`), `recalculoId`, `ajusteDeLoSalido`, `obrasEnUso` y `arrastres[]` |
+| — `diferencias[]` | | `DestinoDeSalidaEnEvento` + `diferenciaCentavos` + `residuoCentavos` + `tipoOriginal` (solo en una devolución de venta: el de la salida). **Conserva** `movimientoId`, `documentoId` y `diferenciaCentavos` |
+| — `repartos[]` | | Los de hoy + `fecha`, `tipoDeInventario`, `porSalida[]` con la **diferencia** de cada salida, `sinSalidaCentavos` y `moduloDeOrigen` |
+| — `arrastres[]` | | `deTipo`, `aTipo`, `fecha`, `diferenciaCentavos` (§CT-INV-b.7) |
+| `soporte_de_faltante_completado` (nuevo) | 1 | `empresaId`, `ajusteId`, `documentoId`, `movimientoId`, `tipoDeInventario`, `fecha` (hoy), `fechaDelFaltante`, `costoCentavos` |
+
+- **Signo de `diferencias`:** el de hoy, positivo = la salida costó más. En una devolución de venta, positivo = entró a más costo.
+- `diferencias` incluye ahora devoluciones de venta y a proveedor. Las de obra siguen rechazadas. Cultivos las ignora: no son de sus documentos (cubrirlo con una prueba).
+- El evento sale si hay al menos una diferencia, un reparto **o un arrastre**. `agregarRecalculo` devuelve el `id` y guarda la fila también
+  cuando solo hay arrastres (con sus conteos en 0; los checks ya lo admiten).
+- **Mediador:** `inventarios.ajustar_costo_de_origen` responde en cada `repartos[]` además `tipoDeInventario`, `porSalida: PorSalida[]` y
+  `sinSalidaCentavos`. Es aditivo.
+- **Pregunta nueva** `contabilidad.politica_de_inventarios` (sin datos) → `{ ajusteDeLoSalido: 'segun_destino' | 'costo_de_ventas' }`, por puerto
+  en Inventarios. Con Contabilidad apagada va `null` y la regla usa el valor vigente al procesar.
+- Los eventos versión 1 quedan `sin_partida` (D-1). Una versión mayor que la conocida, `VersionNoSoportada`.
+
+### CT-INV-b.6 Partidas
+
+**Destino de cada salida** (un solo ayudante para los dos eventos, `inventarios-destinos.ts`):
+
+| Salida | Cuenta con `segun_destino` | Con `costo_de_ventas` |
+|---|---|---|
+| Venta | CV(t) | CV(t) |
+| Gasto, mantenimiento o consumo interno | Su concepto, o `consumo_sin_concepto` | CV(t) |
+| Donación o muestra; faltante con soporte | Su cuenta | CV(t) |
+| Faltante sin soporte; retiro del dueño | Su cuenta | **Su cuenta** (pregunta B-P1) |
+| Obra | CC | CC |
+| Otro módulo con concepto | Su gasto | Su gasto |
+| Otro módulo sin concepto | Cultivos: `variacion_de_produccion_agricola`. Los demás: `salida_sin_regla_del_modulo` | Igual |
+| Devolución a proveedor y lo que no tiene salida | CV(t) (C-8) | CV(t) |
+
+El módulo con cuenta propia va en un mapa por módulo de origen, no en un `if`. **Con Cultivos apagado** el rol de su cuenta puede faltar:
+`falta_enlace`, visible.
+
+**`costo_ajustado`.** Partida principal; origen, el propio documento (`inventarios.documentos`). Con `moduloDeOrigen` que asienta lo suyo, `sin_partida`: la hace ese módulo con la respuesta de la orden.
+
+| Caso | Debe | Haber |
+|---|---|---|
+| Flete con línea del libro a gasto | I(t) lo absorbido + destino de cada salida | Gasto del concepto e `iva_no_acreditable`, con `segunElOrigen` hacia la compra (A/B/C) |
+| Flete con línea en el puente, o sin documento del libro | Igual | P |
+| Rebaja con nota en el puente | P | I(t) lo absorbido + destino de cada salida |
+| Rebaja con nota sin la marca | Los cuatro casos de la decisión 1 de C-3 (el mismo ayudante de la devolución a proveedor) | Igual |
+
+La rebaja usa además el **mismo aviso** al registrarse: `inventarios.recepciones.avisar_nota_sin_marca`, con el mismo puerto y texto (cambia «devolución» por
+«rebaja»).
+
+**`costo_recalculado`.** Plan `partidas`, todas `accesoria` salvo el arrastre:
+
+| Parte | Una partida por | Origen | Debe / Haber (si es positiva; negativa, al revés) |
+|---|---|---|---|
+| `diferencias` de salida | Documento de salida | Ese documento, con su fecha | Cuenta de su destino original / I(t). **No** aplica la opción: es el costo propio de esa salida |
+| — devolución de venta | Su documento | Igual | I(t) / CV(`tipoOriginal`) |
+| — devolución a proveedor | Su documento | Igual | CV(t) / I(t), por costo y residuo |
+| `repartos` | Documento del reparto | Ese documento, con su fecha | I(t) por el cambio de lo absorbido y, con signo contrario, el destino de cada salida (con la opción). La contrapartida total no cambia: suma 0 |
+| `arrastres` | Recálculo y par de tipos | `inventarios.recalculos` con `recalculoId`; **no** accesoria | I(aTipo) / I(deTipo) |
+
+- Se saltan las `diferencias` cuyo `moduloDeOrigen` asienta lo suyo (Cultivos). Las de `repartos` **no** se saltan aunque el reparto lo ordenara
+  Cultivos: los dos lados son cuentas de Inventarios y `documento_anulado` las deshace.
+- `documento_anulado` cancela por el origen exacto, así que deshace la partida principal y las accesorias de ese documento.
+- **Comprobación (prueba obligatoria):** Σ de lo cargado a I(t) por tipo = cambio de `saldo_valor` del kardex por tipo.
+- **Fecha y ejercicio:** la fecha de la salida; con el mes cerrado, el primer día abierto. Si cambia de ejercicio, las cuentas de resultados
+  son las mismas, en el año en curso, y ya lo avisa `registros_tardios_del_ejercicio_anterior`. No hace falta otro hallazgo.
+- **Lo vendido con la regla de venta inactiva:** todo el evento queda `en_espera` con `regla_de_venta_pendiente`. La condición vive en
+  una sola constante, compartida con `salida_por_venta`: VCJ-12 la activa en un solo lugar.
+- **Obra:** ver §CT-INV-b.8.
+
+### CT-INV-b.7 Anular después de cambiar el tipo (decisión 9)
+
+**El problema.** Un artículo de tipo A sale por completo, pasa a tipo B y recibe existencia de B. Si se anula la salida vieja, su
+partida devuelve el costo a I(A), pero esa existencia ahora se vende como B: I(A) se queda con saldo para siempre. Pasa lo mismo si se
+**registra** con fecha anterior al cambio de tipo; no estaba en la decisión y se resuelve igual.
+
+**Solución para la existencia que cruza: arrastre.** En el recorrido, una *frontera* es el punto donde un movimiento vigente con existencia es de tipo distinto
+del vigente anterior. `diferenciaCentavos` = `saldo_valor` nuevo en la frontera menos el guardado (0 si antes no existía). Si no es 0, un arrastre
+de `deTipo` a `aTipo` con la fecha del primer movimiento del tipo nuevo. «Lo guardado» son los movimientos de antes de la operación: los vigentes menos los
+nuevos, **más los que se acaban de quitar** (`recalcular` los recibe en `movimientosQuitados`). Una frontera que desaparece cuenta como 0. Varias
+fronteras del mismo par y la misma fecha se suman.
+
+Si todavía no hay movimientos del tipo nuevo no hay frontera ni arrastre: el kardex informa esa existencia con el tipo de su último movimiento y I(t)
+ya coincide. El arrastre sale al registrar el primer movimiento del tipo nuevo, porque todo registro recalcula el artículo.
+
+Ejemplo: entran 10 a Q10 (A), salen las 10, el artículo pasa a B y entran 5 a Q12. Se anula la salida: I(A) recibe Q100 y I(B) tiene Q60, pero el
+kardex tiene Q160 de tipo B. Arrastre: Debe I(B) Q100, Haber I(A) Q100. Quedan I(A) 0 e I(B) Q160.
+
+- El arrastre es de **un** recálculo; si otro cambia de nuevo la frontera, sale otro con la diferencia nueva. Por eso no es accesorio ni lo deshace
+  `documento_anulado`.
+
+| Situación, con Contabilidad activa | Qué pasa |
+|---|---|
+| Anulación directa que devuelve existencia de otro tipo, artículo **en cero** | **409** `tipo_de_inventario_distinto`: «Este movimiento es de “{tipo viejo}” y el artículo ahora es “{tipo nuevo}”. Como no tiene existencias, regrese primero el tipo y vuelva a anular.» |
+| Igual, pero el artículo **ya tiene existencia** del tipo nuevo | Se permite, con el arrastre |
+| La ordena otro módulo (venta, Cultivos) | Se permite siempre, con el arrastre: la operación del otro módulo no queda a medias |
+| Registro con fecha anterior al cambio | Se permite, con el arrastre |
+| Contabilidad apagada | Como hoy. El arrastre viaja en el evento y se procesa si se activa |
+
+**Se aparta de la letra de la decisión 9**, que rechaza siempre; ella misma pedía resolver estos dos casos. Lo confirma B-P2. La revisión va
+después de `almacen.bloquear`. La reclasificación voluntaria del tipo con existencia sigue en CT-INV-c.
+
+### CT-INV-b.8 Parte de un ajuste que toca una obra
+
+Al registrar el reparto o al recalcular, Inventarios agrupa por activo lo que toca a salidas con `activo_fijo_id` y pregunta
+`activos-fijos.obtener_activo`:
+
+| Activo | Qué hace |
+|---|---|
+| En construcción | Manda `activos-fijos.recibir_costo_de_inventario` con el monto con signo y `documentoDeInventarioId` = el **documento del reparto**. La partida carga CC. Al recalcular, manda la diferencia con esa misma referencia |
+| En uso, dado de baja o Activos fijos apagado | No manda nada; el activo va en `obrasEnUso` y el plan es `en_espera` con el código `obra_en_uso` (decisión 6) |
+
+- Anular el reparto avisa `inventarios.salida_por_anular` con el documento del reparto por **cada** activo. Si alguno ya se puso en uso, Activos fijos rechaza
+  y no se anula nada, como hoy con la salida.
+- Anular la **salida** a obra con repartos encima cambia el reparto por recálculo: la diferencia va al activo con la referencia del reparto.
+  Hoy `AnularDocumento` avisa a Activos fijos **antes** de recalcular; hay que avisar **después** de enviar las diferencias. Si no, una obra de Q100
+  con una rebaja de Q10 quedaría un momento en −Q10 y Activos fijos rechazaría la anulación (`CostoDeActivoNegativo`).
+- Para esa diferencia hace falta el destino de una salida que ya no está vigente: por eso la función devuelve también las no vigentes, con `vigente`.
+- **Límite conocido:** como el evento trae la situación congelada, `obra_en_uso` no se resuelve reprocesando. El cierre lo muestra con `pide_motivo` y el
+  contador hace la partida manual. B-P3 pregunta si conviene otra cosa.
+
+### CT-INV-b.9 Soporte que llega después
+
+`CompletarSoporteDeAjuste` (`POST /inventarios/ajustes/:ajusteId/lineas/:lineaId/soporte-posterior`, con archivo y el mismo límite de subidas), con la misma forma en tres fases de `SubirSoporteDeAjuste`:
+revisar, guardar el archivo, confirmar con candado del ajuste.
+
+1. Ajuste `aprobado`, línea de faltante con `con_soporte = false`. Pide número **y** archivo, la misma condición de la aprobación. Si no: 409 `soporte_no_completable`.
+2. Se permite con el mes de Inventarios cerrado: no mueve kardex. La fecha es hoy.
+3. Guarda el soporte, `con_soporte = true` y `soporte_completado_el`; audita `corregir` en `inventarios.ajustes` con la línea como estaba.
+4. `costoCentavos` = costo **actual** del movimiento menos lo corregido por errores de registro vigentes. Si es 0, guarda sin publicar.
+
+**Regla:** Debe `faltantes_de_inventario` `con_soporte` / Haber `sin_soporte` (con su alternativa). `accesoria`, origen el documento del ajuste,
+`soloSiCambiaDeCuenta`, `soloConPartidaVigente`. Los recálculos siguientes ya leen `conSoporte = true` de la función.
+
+- **Faltante de un ejercicio anterior:** no hay partida (`sin_partida`) y el hecho lleva `aviso_codigo = soporte_de_ejercicio_anterior`. El
+  gasto ya cerró: el contador decide si rectifica (B-P4).
+- La parte de un reparto que fue a `sin_soporte` se queda ahí: es lo conservador con el ISR y es poco dinero (B-P4).
+- `requiere_factura` no cambia: el IVA se prueba aparte del ISR (B-P5).
+- El reporte de `lecturas-de-periodo` usa número **o** archivo; pasa a `coalesce(con_soporte, número y archivo)`, para decir lo mismo que la contabilidad.
+
+### CT-INV-b.10 Cierre, puentes y recuperaciones
+
+1. **Nota de un ejercicio anterior** (decisión 1 de C-3, devolución y rebaja): el resolutor, al elegir `ejercicioAnterior`, deja
+   `aviso_codigo = nota_de_ejercicio_anterior`. Hallazgo de nivel `aviso`: cuenta los hechos con aviso cuya partida (`partidas.hecho_evento_id`) cae
+   en el mes; sin partida, por `fecha_del_hecho`. Texto: «{n} devoluciones o rebajas corrigen notas de un año anterior: revise si el
+   gasto es de otro período».
+2. **Puente sin quien lo informe** (decisión 5). En `RevisorDeCuentas`, para los roles `puente_compras_de_inventario` y `puente_compras_de_activos`:
+   si ningún módulo activo informó el rol y su cuenta enlazada (que no se comparó ya por otro rol) tiene saldo, hallazgo
+   `puente_sin_modulo`. Se lee el enlace aunque el módulo esté apagado.
+
+   | Caso | Nivel |
+   |---|---|
+   | El módulo está apagado | `pide_motivo` |
+   | Activos fijos encendido, que todavía no informa su puente | `aviso` |
+
+   Texto: «La cuenta {código} tiene Q{saldo} de compras que nadie terminó de recibir y el módulo {nombre} está apagado. Enciéndalo para recibirlas o
+   reclasifique el saldo con una partida manual.» No bloquea el cierre.
+3. **`recuperacion_de_costos`** (decisión 10): llave opcional de `otros_ingresos`; sin enlace, la cuenta general. La usan **todas** las líneas que
+   recuperan un costo de otro ejercicio: recepción, error de registro, cambio de marca, nota de crédito del libro, flete, y las de Cultivos (costo asignado y
+   depreciación cargada). `siElOrigenAbono` suma `llave`, para comparar con la cuenta que de verdad se abonó.
+   - Donaciones y sobrantes siguen en la general.
+   - La ofrece **Contabilidad** en `contabilidad.llaves_de_enlace`, porque sirve a varios módulos y no depende de que uno esté activo. Una llave que dos
+     respuestas repitan se muestra una vez. También por Excel. No cambia enlaces ni partidas hechas.
+
+### CT-INV-b.11 Cambios al motor de hechos
+
+1. `en_espera` pasa a llevar `partidas: PartidaPlanificada[]`. Se ajustan `planDesdeElInicio`, `BuscadorDeAltaPendiente`, `ResolutorDelOrigen`
+   y las reglas de venta. No hay datos guardados con esa forma: el plan no se persiste.
+2. **Anulados por partida:** `BuscadorDeAnulacion` quita del plan las `accesoria` cuyo origen está anulado y deja las demás. Si no queda ninguna,
+   `sin_partida` con «El documento ya está anulado» (la compra conserva su texto actual). Corre **antes** de `en_espera`. Hace **una** consulta con todos los orígenes.
+3. **Accesorias para el origen:** `BuscadorDelOrigen` deja de reconocerlas solo por las llaves. Toma las partidas vigentes del origen, lee sus eventos por
+   `hecho_evento_id` y vuelve a planearlos para saber cuáles son `accesoria`. Sin columna nueva.
+4. `ContextoDeReglas` suma `ajusteDeLoSalido` (el valor vigente, para cuando el evento trae `null`).
+5. `sinIngresos` a nivel de rol en `DefinicionDeRol`, `Enlace.exigirCoherente` y `cuentasDe`.
+6. **Volumen.** Un recálculo de un artículo muy movido puede hacer cientos de partidas en la transacción de quien registra. Orígenes, estados de documentos y
+   enlaces se leen por lote. Prueba con 1,000 salidas afectadas; si pasa de 10 s, se avisa al coordinador antes de unir (B-P6). No se parte en segundo plano
+   sin decidirlo: rompería el todo o nada.
+
+### CT-INV-b.12 Lo menor de la revisión de CT-INV-a
+
+| Punto | Corrección |
+|---|---|
+| Faltantes, donaciones y muestras, consumo sin concepto y deterioro admiten una cuenta de ingresos | `sinIngresos: true` en los cuatro roles, también por Excel. Los enlaces guardados no se borran; se rechazan al volver a guardarlos |
+| Marca de una **nota de crédito** con el ejercicio cerrado | Lleva `segunElOrigen` del lado `debe` y compara con el último cambio de marca, no con la nota. Mismo ejercicio: `otros_ingresos` si fue lo abonado (`siElOrigenAbono`), si no el gasto. Ejercicio anterior: gasto, con el aviso de §CT-INV-b.10 |
+| Marca de una nota que recogió la apertura | `apertura_por_regularizar` |
+| «Más de N días» cuenta un día de más | `emitidasHasta` = fecha − (N + 1). Con 30, la de hace 30 días no sale y la de hace 31 sí |
+| Línea del faltante corregido, elegida sin orden | Por `movimiento_id` |
+| La regla de la marca no mira la versión | `VersionNoSoportada` si es mayor que 1 |
+
+La venta en espera con fecha anterior al inicio contable **no** entra: es de VCJ-12.
+
+### CT-INV-b.13 Módulos apagados, permisos, configuración, Excel y auditoría
+
+| Apagado | Qué pasa |
+|---|---|
+| Inventarios | No hay eventos. El puente con saldo sale en el cierre |
+| Contabilidad | `repartos_por_salida` se calcula igual; `ajusteDeLoSalido` va `null`; el tipo y las anulaciones, como hoy |
+| Ventas | Nada queda en espera por venta |
+| Activos fijos | La parte de obra: §CT-INV-b.8 |
+| Cultivos u otro módulo de rubro | Sus salidas ya hechas siguen su destino; si falta el enlace, `falta_enlace` |
+| Libro de compras | El flete sin documento va contra P |
+
+- **Permisos:** ninguno nuevo. Completar el soporte, `inventarios.ajustes.aprobar` (y ver la bodega del ajuste). Los montos por salida no salen a ninguna pantalla.
+- **Configuración:** `contabilidad.inventarios.ajuste_de_lo_salido` (`segun_destino` por omisión, `costo_de_ventas`), nivel empresa, `auditada` (pide motivo). Rige
+  desde el cambio. Sus nombres, en `etiquetas-de-configuracion.ts`: «Según el destino de cada salida» y «Todo a costo de ventas».
+- **Excel:** solo cambia la importación y exportación de enlaces (llave nueva y `sinIngresos`). `repartos_por_salida` no se importa ni exporta.
+- **Auditoría:** soporte completado, `corregir`; anulaciones, como hoy; la clave, `configurar` en `contabilidad.configuracion`, que la `0023` hace permanente. Lo derivado no se audita.
+  Nada borra auditoría.
+
+### CT-INV-b.14 Pasos y pruebas
+
+Un commit cada uno, con sus pruebas. Todo es de servidor; las pantallas (completar soporte, clave, llave nueva y textos de los hallazgos) van en un paso
+aparte de frontend, **CT-INV-bc**.
+
+1. **Inventarios:** trayectoria y `porSalida` en el motor, promedio, PEPS y cambio de método (solo dominio).
+2. **Inventarios:** `0032` y su escritura por diferencias.
+3. **Inventarios:** `0033`, `movimiento_id` al aprobar y la búsqueda de la corrección; `0034` y el rechazo de obra con la función.
+4. **Contabilidad:** motor (`en_espera` con varias, anulados por partida, accesorias por evento, lote).
+5. **Contabilidad:** `0023`, clave, pregunta `politica_de_inventarios` y `ContextoDeReglas`.
+6. **Contabilidad e Inventarios, en el mismo commit:** `costo_ajustado` v2, su regla, el aviso de la rebaja, `porSalida` en la orden de origen y la obra.
+7. **Igual:** `costo_recalculado` v2 y su regla.
+8. **Inventarios:** arrastres y `tipo_de_inventario_distinto`.
+9. **Soporte posterior:** caso de uso, ruta, evento y regla.
+10. **Contabilidad:** `0024` y los hallazgos; puentes sin módulo; `recuperacion_de_costos`; lo menor de §CT-INV-b.12.
+11. Pruebas de API con PostgreSQL y la de volumen.
+
+**CU-CT-b** puede avanzar con el contrato de §CT-INV-b.5; su cierre necesita el paso 6.
+
+Pruebas mínimas:
+
+1. Σ `monto` + sin salida = `a_resultados`, con montos al azar, en promedio, PEPS y cambio de método; flete, rebaja y rebaja topada.
+2. Flete de Q100 con la mitad consumida como gasto: Q50 a I, Q50 al concepto, gasto del flete en 0; con IVA no acreditable, cada cuenta en 0. Anularlo: todo en 0.
+3. Rebaja: nota en el puente y los cuatro casos de la nota sin marca, con el aviso encendido y apagado.
+4. Las dos opciones de la clave; cambiarla y reprocesar un evento anterior conserva la de entonces. Sin motivo, se rechaza.
+5. Registro con fecha anterior que cambia salidas de tres documentos: tres partidas; anular uno deshace solo lo suyo; reprocesar no duplica.
+6. **Usuario con una sola bodega** que recalcula salidas de otra: mismas partidas que el contador, y la obra se rechaza sin devolver el id del documento.
+7. Recálculo con devolución de venta y a proveedor con residuo: I(t) = kardex por tipo.
+8. Recálculo con salidas propias y de Cultivos: cada una, una sola vez.
+9. Flete con una parte vendida: todo en espera; anularlo antes de VCJ-12 no deja partidas al activar la regla.
+10. Obra en construcción: el costo llega al activo y se anula con el reparto; en uso, `obra_en_uso`; con Activos fijos apagado, igual. Anular la salida a obra con una rebaja encima no falla por costo negativo.
+11. Tipo cambiado: los cinco casos de §CT-INV-b.7, con I(A) e I(B) iguales al kardex; dos recálculos seguidos.
+12. Soporte posterior: mismo ejercicio, ejercicio anterior con aviso, mes de Inventarios cerrado, con un error de registro parcial, dos veces a la vez, y sin permiso.
+13. Dos faltantes iguales en un ajuste, uno con soporte: corregir cada uno va a su cuenta. La migración `0033` empareja un ajuste ya aprobado.
+14. Puente con saldo e Inventarios apagado: hallazgo; en cero, nada. Lo mismo con activos.
+15. `recuperacion_de_costos` con enlace y sin él, en cada regla que la usa; también por Excel.
+16. Cada fila de §CT-INV-b.12.
+17. RLS: `repartos_por_salida` y la función no dan nada de otra empresa.
+
+### CT-INV-b.15 Preguntas
+
+Van primero a `contador-guatemala` y luego a `representante-del-usuario`. El diseño ya usa la recomendación; si cambia, solo cambia lo que dice la última columna.
+
+| N.º | Pregunta | Opciones | Recomendación | Frena / qué cambia |
+|---|---|---|---|---|
+| B-P1 | Con `costo_de_ventas`, ¿el retiro del dueño y el faltante sin soporte siguen su destino? | (a) sí; (b) también a CV(t) | (a): un retiro nunca es gasto y un faltante sin soporte no se deduce; en CV(t) se deducirían los dos | Paso 6; una fila del ayudante |
+| B-P2 | Anular con el tipo cambiado: ¿se acepta el arrastre cuando hay existencia del tipo nuevo o lo ordena otro módulo? | (a) sí; (b) rechazar siempre | (a): con (b) una venta queda sin poder anularse | Paso 8 |
+| B-P3 | Parte de un flete para una obra que ya está en uso | (a) `obra_en_uso` y partida manual (decisión 6); (b) rechazar el registro del flete; (c) llevarla sola a gasto | (a) por ser lo decidido. Aviso: también detiene la parte absorbida de ese flete, no solo la de la obra | No frena |
+| B-P4 | Soporte que llega en otro ejercicio, y la parte de un flete que ya estaba en `sin_soporte` | (a) no mover y avisar; (b) reclasificar en el año en curso | (a): reclasificar bajaría el gasto no deducible de un año que no es el del faltante | Paso 9 |
+| B-P5 | ¿Completar el soporte cambia si el faltante exige factura? | (a) no, solo avisar; (b) recalcularlo | (a), hasta cotejar el art. 14 del AG 213-2013, que ya está pendiente | No frena |
+| B-P6 | Si un recálculo grande tarda demasiado | (a) aceptarlo; (b) contabilizarlo después, visible como pendiente | Medir primero (paso 11) | No frena |
+| B-P7 | ¿`variacion_de_produccion_agricola` recibe la parte de un flete de un insumo ya aplicado? | (a) sí; (b) al costo en proceso, si el ciclo sigue abierto | (a): es la decisión 3 de CU-CT y no toca el auxiliar de Cultivos | Paso 6; coordinar con CU-CT-b |
