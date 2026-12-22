@@ -1119,7 +1119,10 @@ inverso»), `periodo_definitivo`, `cuenta_no_es_de_detalle`, `cuenta_inactiva`, 
 (caso b), `revision_cambio` (huella); tras la validación 2026-11-19: `partida_sin_respaldo` (P-1),
 `puente_de_apertura_sin_cuadrar` (P-4), `folios_habilitados_insuficientes` (P-7), `marco_con_partidas_en_el_ejercicio`
 (P-6). Del procesamiento (quedan en el hecho, no llegan al usuario del otro módulo):
-`falta_enlace`, `version_no_soportada`, `comision_con_factura`.
+`falta_enlace`, `version_no_soportada`, `comision_con_factura`, `origen_con_costo_asignado` (CT-ORI).
+Del origen protegido (CT-ORI; los rechaza la base con `AR011` y sí llegan al usuario): `documento_con_asignaciones`,
+`linea_con_asignaciones`, `movimiento_con_asignaciones`, `mes_con_cargos_de_depreciacion_de_cultivos`,
+`mes_en_la_apertura` y, con un código desconocido, `origen_protegido`.
 
 ### 9.4 Configuración (solo `empresa` e `instalacion`)
 
@@ -1287,7 +1290,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | CT-11 (**hecho** 2026-12-02; decisiones y lo pendiente al final de este documento; sin migración) | Reglas de Caja chica (con V-2), Cuentas por liquidar, Activos fijos y Multimoneda; sus respuestas a `saldos_de_auxiliares` (con `documentos_por_asignar` y los de más de 30 días) y `llaves_de_enlace`; Activos fijos responde `bases_fiscales_y_contables` (aviso de CT-P18) | backend | CT-0a3, CT-4 (las reglas) y CT-7 (cuadraturas y avisos del cierre); los eventos que falten en esos módulos (revisar al empezar) | — |
 | CT-12 | Aviso al desactivar Contabilidad en Plataforma (CT-P16, texto de R-1): el módulo declara su aviso y la ventana de confirmación lo muestra | backend + frontend chico | CT-1 | — |
 | CT-QA | Punta a punta en el navegador: iniciar → enlazar → factura → pago → anulación → cierre con cuadraturas → reabrir → imprimir; saldos iniciales → cierre de la carga con la puente en cero | pruebas-qa | CT-10c, CT-11 | — |
-| **CT-ORI** | **Diseñado (2026-12-22, «CT-ORI: diseño de datos» al final), falta programarlo; obligatorio antes del primer cliente en producción.** Protección del origen contable: no se anula, elimina ni reabre un origen con costo asignado o cargo vigente aunque Cultivos esté apagado; segunda defensa con error propio en la bandeja y en el cierre; no se reabre un mes de depreciación que recogió la apertura; aviso al apagar Cultivos. Ver `diseno-cultivos.md`, «CU-CT: cuarta revisión», decisiones 5 y 6. Lo planifica `arquitecto-de-datos` y lo valida `contador-guatemala` | backend | CU-CT-a | — |
+| **CT-ORI** | **Hecho (servidor, 2026-12-22; «CT-ORI hecho» al final, con decisiones y pendientes; migraciones de Cultivos `0057` y `0058` y de Contabilidad `0020`).** Protección del origen contable: no se anula, elimina ni reabre un origen con costo asignado o cargo vigente aunque Cultivos esté apagado; segunda defensa con error propio en la bandeja y en el cierre; no se reabre un mes de depreciación que recogió la apertura; aviso al apagar Cultivos. Ver `diseno-cultivos.md`, «CU-CT: cuarta revisión», decisiones 5 y 6. Lo planifica `arquitecto-de-datos` y lo valida `contador-guatemala` | backend | CU-CT-a | — |
 | CT-14 | Fase 2: impuesto diferido | backend y frontend | CT-9 | Diseño propio |
 
 **Orden sugerido**: CT-0a primero (destraba todo lo que publica). En paralelo y sin bloqueos: CT-0e, CT-0f y la cadena
@@ -1714,6 +1717,8 @@ Solo servidor, sin migraciones ni tablas nuevas (los privilegios no cambian). La
 
 ## CT-ORI: diseño de datos (2026-12-22)
 
+**Programado el 2026-12-22** (ver «CT-ORI hecho», al final).
+
 Diseño de `arquitecto-de-datos` para el paso CT-ORI (§15). Cumple las decisiones 5 y 6 de «CU-CT: cuarta revisión» de
 `diseno-cultivos.md`. **Falta la validación de `contador-guatemala`** y dos confirmaciones del representante (al final).
 El SQL de esta sección se probó en una base temporal con el esquema del 2026-12-22 (PostgreSQL 16.15), ya borrada.
@@ -2058,3 +2063,27 @@ Con Cultivos apagado en la cuenta, salvo donde se indica:
 - **C-2.** La apertura automática de Activos fijos sale de los saldos iniciales (`saldosInicialesAl`) y no suma la depreciación de los meses que el
   sistema cerró antes del inicio: solo lo avisa. Si nadie la agregó, el mensaje «ya está en la apertura» no sería exacto. El camino (partida de
   ajuste) sigue siendo el mismo, pero conviene que lo confirme.
+
+### CT-ORI hecho (2026-12-22, servidor)
+
+Se programó el diseño tal cual, con las recomendaciones de «Por confirmar» (P-1 = sí, P-2 = sí).
+
+- **Core:** SQLSTATE `AR011` → `OrigenProtegido` (`core/compartido/infraestructura/errores-de-origen-protegido.ts`) y los
+  mensajes de las llaves `asignaciones_linea_fk` y `asignaciones_movimiento_fk`.
+- **Cultivos:** índices (`0057_ct_ori_indices`), los cuatro disparadores (`0058_ct_ori_proteccion_del_origen`) y
+  `avisoAlDesactivar`.
+- **Contabilidad:** `usaTablasDe: ['activos-fijos']`, el disparador del mes de la apertura
+  (`0020_ct_ori_mes_de_la_apertura`), `CostoDependiente` en las cancelaciones y `DefensaDelOrigen`.
+- **Decisiones del programador:**
+  - El `when` de `0057` y `0058` se fijó a mano (1797950302000 y 1797950303000): el generador puso la hora del reloj, menor
+    que la de `0056`, y el migrador no las habría aplicado sobre una base que ya la tenga.
+  - El dato que une alta y baja y la forma de buscar el alta quedaron en `dominio/hechos/costo-dependiente.ts`, y las reglas
+    solo eligen cuál usan.
+  - La prueba 7 (Cultivos activo) la cubre `cultivos-reapertura-de-activos-fijos.api.prueba.ts`, que no cambió.
+- **Pendiente:**
+  - `contador-guatemala` no ha validado el diseño (lo pide la fila CT-ORI), incluidos C-1 (mes en cero anterior al inicio) y
+    C-2 (el mensaje «ya está en la apertura» cuando nadie sumó esa depreciación a la apertura).
+  - El representante no ha confirmado P-1 ni P-2.
+  - Antes de instalar sobre una base con datos, correr la consulta de «Migración y datos existentes».
+  - Al volver a encender Cultivos, avisar de las asignaciones vigentes con el origen anulado (ya anotado en CU-CT-a; con
+    estos disparadores solo puede pasar con datos anteriores a CT-ORI).

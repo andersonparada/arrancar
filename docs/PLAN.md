@@ -7556,3 +7556,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   vigente en Cultivos no se anula, cambia ni reabre aunque Cultivos esté apagado: lo impiden disparadores en la base, sin tablas nuevas.
   Tampoco se reabre un mes de depreciación que recogió la apertura. Falta la validación de `contador-guatemala` y dos confirmaciones del
   representante. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI: diseño de datos (2026-12-22)».
+- **2026-12-22, CT-ORI programado (servidor).** Disparadores en la base (Cultivos `0057` y `0058`, Contabilidad `0020`), error
+  `AR011`, aviso al apagar Cultivos y la segunda defensa en Contabilidad (`origen_con_costo_asignado`). Siguen pendientes la
+  validación de `contador-guatemala` y las confirmaciones P-1 y P-2 del representante («CT-ORI hecho», mismo documento).
