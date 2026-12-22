@@ -101,7 +101,8 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
   configuración. Se lanza cuando PL-8d y PL-8g suelten Planilla; antes del primer cliente.
 - **Corte del 2026-12-22, 10:32 (Windows se reinició):** las tandas 22b y 22g se detuvieron. Estado: GAN-12d aprobado
   (`wf_08f985e4-f2b-3`); GAN-12e a medias (`…-24`, WIP confirmado); CT-INV en la ronda 3 (`wf_36759346-812-12`, WIP confirmado); PL-8d en
-  la ronda 2 (`wf_4030c791-353-20`); la suite s35 falló sin registro y se repite con GAN-12d. Sigue la tanda `arrancar-tanda-2026-12-22h.js`.
+  la ronda 2 (`wf_4030c791-353-20`); la suite s35 falló sin registro y se repite con GAN-12d. Sigue la tanda `arrancar-tanda-2026-12-22h.js`. Lleva PL-8d, PL-8g,
+  PL-10d, CT-INV, CU-CT-b y GAN-12e; su estado está en `herramientas/estado-2026-12-22h.json`.
 - **Pruebas en memoria:** PostgreSQL de pruebas en el 5434 (`npm run bd:levantar`) y WSL con 22 GB (`.wslconfig` de Windows).
 - **Antes del corte:** tanda `arrancar-tanda-2026-12-22b.js` (base `06cc88c0`, que es `main` con PL-8f): PL-8d (última corrección: la novedad
   pendiente al terminar la relación traba la planilla; renumerar detrás de PL-8f) y detrás PL-8g (fila nueva con lo que PL-8d dejó); CT-INV
