@@ -143,10 +143,10 @@ function columnas({ corte, fechasDeCostos = 'del_costo' }: CriteriosDeActivos) {
 type FilaLeida = Awaited<ReturnType<typeof leerFilas>>[number];
 type Acumuladas = Awaited<ReturnType<typeof acumuladasAntesDe>>;
 
-/** Las cuotas hasta el mes del corte y las divisiones hasta ese mismo mes (las posteriores no cuentan); sin corte, todo. */
+/** Las cuotas hasta `cuotasHasta` (o el mes del corte) y las divisiones hasta el mes del corte; sin corte, todo. */
 function acumuladasAlCorte(corte: CriteriosDeActivos['corte']): Promise<Acumuladas> {
   if (!corte) return acumuladasAntesDe('9999-12-01');
-  return acumuladasAntesDe(sumarMeses(corte.periodo, 1), { divisionesHasta: corte.periodo });
+  return acumuladasAntesDe(sumarMeses(corte.cuotasHasta ?? corte.periodo, 1), { divisionesHasta: corte.periodo });
 }
 
 function leerFilas(criterios: CriteriosDeActivos) {

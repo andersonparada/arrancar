@@ -1,0 +1,46 @@
+import type { LineaDeSaldoDeAuxiliar } from '../../../../core/contratos/contabilidad.contratos.js';
+import type { CargaInicialDeUnaClase } from '../../puertos/consultas-para-contabilidad.js';
+
+const claveDe = (rol: string, llave: string | null) => `${rol}|${llave ?? ''}`;
+
+/** Lo cargado por rol y clase, con el signo contable de cada cuenta. */
+function cargaPorCuenta(cargadas: readonly CargaInicialDeUnaClase[]): Map<string, number> {
+  const porCuenta = new Map<string, number>();
+  const sumar = (clave: string, centavos: number) => porCuenta.set(clave, (porCuenta.get(clave) ?? 0) + centavos);
+  for (const { claseId, enConstruccion, costoCentavos, acumuladaContableCentavos } of cargadas) {
+    const costo = enConstruccion ? claveDe('construcciones_en_curso', null) : claveDe('activo_fijo', claseId);
+    sumar(costo, costoCentavos);
+    sumar(claveDe('depreciacion_acumulada', claseId), -acumuladaContableCentavos);
+  }
+  return porCuenta;
+}
+
+/**
+ * Las líneas de la apertura: el auxiliar al corte (las mismas de la cuadratura) y cuánto de cada cuenta vino de la carga
+ * inicial. Se omite la cuenta sin saldo ni carga; la que se cargó y quedó en cero se envía para mostrarla.
+ */
+export function lineasDeApertura(
+  alCorte: readonly LineaDeSaldoDeAuxiliar[],
+  cargadas: readonly CargaInicialDeUnaClase[],
+): LineaDeSaldoDeAuxiliar[] {
+  const carga = cargaPorCuenta(cargadas);
+  return alCorte
+    .map((linea) => ({ ...linea, cargaInicialCentavos: carga.get(claveDe(linea.rol, linea.llave)) ?? 0 }))
+    .filter((linea) => linea.montoCentavos !== 0 || linea.cargaInicialCentavos !== 0);
+}
+
+/** `aaaa-mm-01` como `mm/aaaa`. */
+const comoMes = (periodo: string) => `${periodo.slice(5, 7)}/${periodo.slice(0, 4)}`;
+
+export const avisoDeDepreciacionSinCerrar = (periodo: string) =>
+  `La depreciación de ${comoMes(periodo)} no está cerrada. Si la cierra después de armar la apertura, quedará como gasto ` +
+  'con la fecha de inicio de la contabilidad.';
+
+export function avisoDeCostosPosteriores(cantidad: number): string {
+  const activos =
+    cantidad === 1 ? 'Hay 1 activo en uso o dado de baja' : `Hay ${cantidad} activos en uso o dados de baja`;
+  return (
+    `${activos} antes del inicio cuyo costo se capitalizó después. Ese costo no está en la apertura y su cuenta puede ` +
+    'quedar con diferencia: pida al contador que la revise.'
+  );
+}
