@@ -108,6 +108,12 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **En marcha (tanda `arrancar-tanda-2026-12-22j.js`, copia en `herramientas/`, base `bfd71d09`):** CT-ORI-c, CT-ORI-e y luego CT-ORI-d
   (obligatorios antes del primer cliente); Ventas y cobros VCJ-4i, CXC-3b, CXC-4 y luego CXC-6 y VCJ-8. Después: VCJ-7, CXC-5, CXC-8, VCJ-6.
 - **Avance al 2026-12-22, 15:00: unos 408 de 515 pasos (79 %).** Lo que más falta: Ventas y cobros (54 %).
+- **Corte del 2026-12-22, 15:50 (reinicio de WSL para activar los 22 GB, pedido por el dueño).** Las tandas 22h, 22i y 22j se detuvieron con
+  todo guardado en git. **Para retomar:** copiar `herramientas/arrancar-tanda-2026-12-22k.js` al scratchpad de la sesión y lanzarla con
+  Workflow; lleva PL-8g, PL-10d, CT-INV-b, CT-ORI-c, e y d, VCJ-4i, CXC-3b, CXC-4, CXC-6 y VCJ-8, y su estado está en
+  `herramientas/estado-2026-12-22k.json`. No hay nada aprobado sin unir.
+- La memoria es común con Ubuntu-24.04 (web-laravel), que se cerró a las 14:39 por falta de memoria: `suite.sh` usa 4 workers y exige 8 GB
+  disponibles; con 22 GB se puede subir con `TRABAJADORES`.
 - **En marcha (tanda 22h, `wf_23d9d4fa-5a6`):** PL-8g; PL-10d espera a PL-8g.
 - **Menor, sin paso todavía (revisiones de CU-CT-b y CT-INV-ac):**
   - Inventarios: el reporte «Ajustes y faltantes» da por soportado un faltante con número **o** archivo; la ficha y la partida exigen los dos
