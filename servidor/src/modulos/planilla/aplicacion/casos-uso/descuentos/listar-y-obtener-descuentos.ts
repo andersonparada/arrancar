@@ -1,3 +1,5 @@
+import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { maximoDe } from '../abonos/maximo-del-descuento.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import {
@@ -37,7 +39,7 @@ export class ObtenerDescuento {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const descuento = await consultas.obtener(datos.descuentoId);
       if (!esVisible(descuento, datos.vista)) throw new RecursoNoEncontrado('El descuento');
-      return proyectarDescuento(descuento, datos.vista);
+      return proyectarDescuento({ ...descuento, maximoAReintegrar: deCentavos(maximoDe(descuento)) }, datos.vista);
     });
   }
 }

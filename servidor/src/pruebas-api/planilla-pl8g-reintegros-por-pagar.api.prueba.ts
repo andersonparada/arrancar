@@ -80,6 +80,7 @@ describe('un reintegro por banco', () => {
     expect(registrado.estado, JSON.stringify(registrado.cuerpo)).toBe(201);
     expect(registrado.cuerpo).toMatchObject({ estado: 'por_pagar', movimientoId: null, pendienteDePago: true });
     expect(await ficha()).toMatchObject({ saldo: antes.saldo, reintegradoPorPagar: '100.00' });
+    expect(Number((await ficha()).maximoAReintegrar)).toBe(Number(antes.maximoAReintegrar) - 100);
     const excedido = await registrarPorBanco('350.00');
     expect(excedido.cuerpo.error.codigo).toBe('reintegro_excede_lo_descontado');
   });
