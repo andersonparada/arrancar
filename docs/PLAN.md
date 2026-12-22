@@ -7552,3 +7552,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, revisiones pesadas por turno.** Con varios agentes a la vez, el sistema mató tres veces a `tsc` por falta de memoria
   (la máquina tiene 15 GB y `tsc` del servidor sin caché ocupa casi 5). `herramientas/con-memoria.sh` corre ESLint y los tipos de uno
   en uno en toda la máquina y espera a que haya 5.5 GB libres; lo usan `revisar` y `revisar:rapido`.
+- **2026-12-22, CT-INV: diseño de datos (Contabilidad; sin código).** Respuesta del representante con el dictamen del `contador-guatemala`
+  y diseño en `docs/modulos/diseno-contabilidad.md` («CT-INV: diseño de datos»). La compra de inventario pasa por un puente y no por
+  gasto; el costo de ventas sale solo de Inventarios; las reglas rigen hacia adelante por versión del evento; la venta espera a VCJ-12.
+  Se parte en CT-INV-a, CT-INV-b (los dos antes del primer cliente con Inventarios y Contabilidad) y CT-INV-c. Falta que el
+  contador valide el diseño (preguntas C-1 a C-8).
