@@ -8,9 +8,10 @@ import type { Ciclo } from '../../../dominio/ciclo.js';
 import { CargoDeDepreciacionAnulado, DepreciacionCargada } from '../../../dominio/eventos.js';
 import { fechaDeAsignacion, type FechaDeAsignacion } from '../../../dominio/fecha-de-asignacion.js';
 import { ultimoDiaDelMes } from '../../../dominio/meses.js';
+import { AVISO_DEPRECIACION_ANTERIOR_AL_INICIO } from '../../../dominio/reglas-de-cargos.js';
 import { fechaContableDelReparto } from '../../../dominio/reglas-de-reparto.js';
 import type { AvisoDeCargo } from '../../dto/cargo-de-depreciacion.dto.js';
-import type { FechasAbiertas } from '../../puertos/asignaciones.js';
+import type { ConfiguracionDeAsignaciones, FechaDeInicioContable, FechasAbiertas } from '../../puertos/asignaciones.js';
 import type {
   ActivosDeCultivos,
   ConsultasDeCargos,
@@ -37,6 +38,8 @@ export interface DependenciasDeCargos {
   activos: ActivosDeCultivos;
   fechas: FechasAbiertas;
   referencias: ReferenciasDeCargos;
+  fechaDeInicioContable: FechaDeInicioContable;
+  configuracionDeAvisos: ConfiguracionDeAsignaciones;
 }
 
 /** El último día del mes (sin pasar de hoy), movido al primer día abierto si su período ya cerró. */
@@ -63,6 +66,21 @@ export function avisosDeFecha(fecha: FechaDeAsignacion): AvisoDeCargo[] {
   ];
 }
 
+/**
+ * No bloquea, no se guarda ni se audita: avisa si el mes cargado terminó antes del inicio de la contabilidad y la empresa
+ * no apagó el aviso. Sin Contabilidad activa, o sin inicio, no dice nada.
+ */
+export async function avisosDelInicioContable(
+  dependencias: Pick<DependenciasDeCargos, 'fechaDeInicioContable' | 'configuracionDeAvisos'>,
+  entrada: { operador: Operador; mes: string },
+): Promise<AvisoDeCargo[]> {
+  const { operador, mes } = entrada;
+  if (!(await dependencias.configuracionDeAvisos.avisarOrigenAnteriorAlInicio(operador))) return [];
+  const inicio = await dependencias.fechaDeInicioContable.obtener(operador);
+  if (inicio === null || ultimoDiaDelMes(mes) >= inicio) return [];
+  return [{ codigo: 'origen_anterior_al_inicio', mensaje: AVISO_DEPRECIACION_ANTERIOR_AL_INICIO }];
+}
+
 /** Lo que dicen los eventos de un cargo; el ciclo es nulo cuando va a la bolsa común. */
 export function datosDeEventoDeCargo(entrada: {
   empresaId: string;
@@ -80,6 +98,7 @@ export function datosDeEventoDeCargo(entrada: {
     cultivoId: propiedadesDelCiclo?.cultivoId ?? null,
     claseDeCiclo: propiedadesDelCiclo?.clase ?? null,
     fecha: p.fecha,
+    mes: p.mes,
     cargoId: p.id.valor,
     activoFijoId: p.activoFijoId,
     claseDeActivoId,

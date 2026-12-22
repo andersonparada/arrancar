@@ -14,6 +14,7 @@ import {
   DepreciacionFija,
   ReferenciasDeCargosEnMemoria,
 } from './dobles-de-cargos.js';
+import { ConfiguracionDeAsignacionesFija, FechaDeInicioContableFija } from './dobles-de-aviso-de-inicio.soporte.js';
 import { AuxiliarEnMemoria, CiclosEnMemoria } from './dobles-de-labores.js';
 import { BolsaFija } from './dobles-de-repartos.js';
 
@@ -67,6 +68,8 @@ export function armarCargos(ciclos: Ciclo[] = [cicloEnCurso()]) {
       Otros: { id: RUBRO_OTROS, nombre: 'Otros' },
       'Preparación de tierra': { id: RUBRO_PREPARACION, nombre: 'Preparación de tierra' },
     }),
+    fechaDeInicioContable: new FechaDeInicioContableFija(null),
+    configuracionDeAvisos: new ConfiguracionDeAsignacionesFija(true),
   };
   return { campana, cargos, auxiliar, auditoria, publicador, bolsa, fechas, depreciacion, activos, dependencias };
 }

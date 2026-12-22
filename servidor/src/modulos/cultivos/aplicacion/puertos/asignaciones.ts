@@ -54,6 +54,8 @@ export interface OrigenLeido {
   fecha: string;
   /** Lo que costó: `costoDeLinea` de la línea o el monto del egreso, en centavos. */
   costoCentavos: number;
+  /** La parte del costo de la línea que es IVA no acreditable (0 en un movimiento de Bancos). */
+  ivaNoAcreditableCentavos: number;
   /** Por qué no se puede asignar (inventario, activo fijo, anulado, no es un egreso…); nulo si se puede. */
   noAsignableMotivo: string | null;
   conceptoNoAsignable: boolean;
@@ -93,6 +95,17 @@ export interface ContadorDeAsignaciones {
 export interface FechasAbiertas {
   /** `null` si la fecha ya está abierta en ambos. */
   primerDiaAbierto(operador: Operador, fecha: string): Promise<string | null>;
+}
+
+/** Desde cuándo lleva la empresa su contabilidad (Contabilidad lo responde por el mediador); `null` si está apagada o sin inicio. */
+export interface FechaDeInicioContable {
+  obtener(operador: Operador): Promise<string | null>;
+}
+
+/** Lo que la empresa fijó para los avisos de sus asignaciones (`cultivos.asignaciones.*`). */
+export interface ConfiguracionDeAsignaciones {
+  /** Si se avisa al asignar un costo cuyo documento de origen es anterior al inicio de la contabilidad. */
+  avisarOrigenAnteriorAlInicio(operador: Operador): Promise<boolean>;
 }
 
 /** Lo que una asignación comprueba de otros registros de la empresa. */

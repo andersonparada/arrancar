@@ -393,6 +393,13 @@
       "when": 1797950300000,
       "tag": "0055_cu10_parcela_de_la_cosecha",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797950301000,
+      "tag": "0056_cu_ct_a_iva_arrendador_y_sin_cuenta",
+      "breakpoints": true
     }
   ]
 }

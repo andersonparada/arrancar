@@ -16,7 +16,12 @@ import {
   RevisorDeRentaFijo,
   productoDePrueba,
 } from './dobles-de-cosechas.js';
-import { AuxiliarEnMemoria, CiclosEnMemoria, FechaDeInicioFija } from './dobles-de-labores.js';
+import {
+  AuxiliarEnMemoria,
+  CiclosEnMemoria,
+  EnlacesDeOtrosIngresosFijos,
+  FechaDeInicioFija,
+} from './dobles-de-labores.js';
 import type { SolicitudDeCosecha, SolicitudDeProductoCosechado } from '../aplicacion/dto/cosecha.dto.js';
 import type { DependenciasDeCosechas } from '../aplicacion/casos-uso/cosechas/dependencias-de-cosechas.js';
 import { RegistrarCosecha } from '../aplicacion/casos-uso/cosechas/registrar-cosecha.js';
@@ -76,6 +81,7 @@ export let costos: CostosParaCostearFijos;
 export let configuracion: ConfiguracionDeCosechasFija;
 export let referencias: ReferenciasDeCosechasEnMemoria;
 export let renta: RevisorDeRentaFijo;
+export let enlaces: EnlacesDeOtrosIngresosFijos;
 export let dependencias: DependenciasDeCosechas;
 
 export function armar(productos = [productoDePrueba({ articuloId: MAIZ })], cicloDePrueba = cicloNuevo()): void {
@@ -102,6 +108,7 @@ export function armar(productos = [productoDePrueba({ articuloId: MAIZ })], cicl
     .map(({ articuloId }) => ({ articuloId, esperado: '20.0000', cosechado: '0.0000' }));
   configuracion = new ConfiguracionDeCosechasFija();
   renta = new RevisorDeRentaFijo();
+  enlaces = new EnlacesDeOtrosIngresosFijos();
   referencias = new ReferenciasDeCosechasEnMemoria(productos);
   dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
@@ -118,6 +125,7 @@ export function armar(productos = [productoDePrueba({ articuloId: MAIZ })], cicl
     configuracion,
     inventario,
     fechaDeInicio: new FechaDeInicioFija(),
+    enlaces,
     renta,
   };
 }

@@ -19,6 +19,10 @@ import {
   PorAsignarFijo,
   ReferenciasDeAsignacionesEnMemoria,
 } from '../../../pruebas/dobles-de-asignaciones.js';
+import {
+  ConfiguracionDeAsignacionesFija,
+  FechaDeInicioContableFija,
+} from '../../../pruebas/dobles-de-aviso-de-inicio.soporte.js';
 import { BolsaFija } from '../../../pruebas/dobles-de-repartos.js';
 import { AuxiliarEnMemoria, CiclosEnMemoria, FechaDeInicioFija } from '../../../pruebas/dobles-de-labores.js';
 import type { VistaDeAsignaciones } from '../../dto/asignacion.dto.js';
@@ -49,6 +53,8 @@ beforeEach(() => {
     contador: new ContadorFijo(),
     fechas: new FechasAbiertasFijas(),
     fechaDeInicio: new FechaDeInicioFija(),
+    fechaDeInicioContable: new FechaDeInicioContableFija(null),
+    configuracionDeAvisos: new ConfiguracionDeAsignacionesFija(),
     referencias: new ReferenciasDeAsignacionesEnMemoria([], []),
     bolsa: new BolsaFija(),
   };

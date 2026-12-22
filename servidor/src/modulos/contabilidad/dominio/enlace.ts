@@ -3,7 +3,7 @@ import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import type { RolDeCuenta } from '../../core/contratos/contabilidad.contratos.js';
 import type { Cuenta, CuentaId } from './cuenta.js';
 import { CuentaInactiva, CuentaNoEsDeDetalle, EnlaceInvalido } from './errores.js';
-import { DEFINICIONES_DE_ROLES } from './roles-de-enlace.js';
+import { DEFINICIONES_DE_ROLES, type DefinicionDeRol } from './roles-de-enlace.js';
 
 export type EnlaceId = Identificador<'Enlace'>;
 
@@ -70,5 +70,14 @@ export class Enlace extends Entidad<EnlaceId> {
     if (llave && !llave.id.trim()) throw new EnlaceInvalido('La llave del enlace no puede quedar vacía.');
     if (!cuenta.esDeDetalle) throw new CuentaNoEsDeDetalle('Solo una cuenta de detalle se enlaza a un rol.');
     if (!cuenta.activo) throw new CuentaInactiva();
+    Enlace.exigirIngresoSiAplica(definicion, cuenta);
+  }
+
+  /** Un rol que solo recibe ingresos no se enlaza a una cuenta de balance ni de naturaleza deudora. */
+  private static exigirIngresoSiAplica(definicion: DefinicionDeRol, cuenta: Cuenta): void {
+    if (definicion.soloIngresos && !cuenta.esDeIngreso)
+      throw new EnlaceInvalido(
+        `El rol «${definicion.nombre}» solo admite una cuenta de ingresos (de resultados y acreedora).`,
+      );
   }
 }

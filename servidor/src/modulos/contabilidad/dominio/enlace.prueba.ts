@@ -71,6 +71,22 @@ describe('Enlace', () => {
     );
   });
 
+  it('otros ingresos de subproductos solo admite una cuenta de resultados acreedora (de ingreso)', () => {
+    const ingreso = cuenta({
+      codigo: '4',
+      naturaleza: 'acreedora',
+      tipo: 'resultados',
+      rubro: 'otros_ingresos',
+      claseDeFlujo: null,
+    });
+    const gasto = cuenta({ codigo: '5', tipo: 'resultados', rubro: 'otros_gastos', claseDeFlujo: null });
+    const rol = 'otros_ingresos_de_subproductos';
+
+    expect(Enlace.crear(empresa, { rol, llave: null, cuenta: ingreso }).rol).toBe(rol);
+    expect(() => Enlace.crear(empresa, { rol, llave: null, cuenta: cuenta() })).toThrow(EnlaceInvalido);
+    expect(() => Enlace.crear(empresa, { rol, llave: null, cuenta: gasto })).toThrow(EnlaceInvalido);
+  });
+
   it('cambiar la cuenta conserva el rol y la llave y actualiza el nombre de la llave', () => {
     const enlace = Enlace.crear(empresa, {
       rol: 'cuenta_bancaria',
@@ -158,6 +174,7 @@ describe('catálogo de roles', () => {
       'cultivos_en_proceso',
       'plantaciones_en_formacion',
       'costos_agricolas_por_distribuir',
+      'perdidas_agricolas',
       'costos_agricolas_no_absorbidos',
       'planilla_administracion',
       'planilla_ventas',
@@ -176,6 +193,21 @@ describe('catálogo de roles', () => {
     expect(roles).not.toContain('cuenta_bancaria');
   });
 
+  it.each([
+    ['cultivos', ['otros_ingresos', 'apertura_por_regularizar']],
+    ['libro-de-compras', ['otros_ingresos']],
+    ['activos-fijos', ['otros_ingresos']],
+  ])('con %s se enseñan los roles que sus reglas usan sin alternativa', (modulo, esperados) => {
+    expect(rolesDeLosModulos(new Set(['contabilidad', modulo]))).toEqual(expect.arrayContaining(esperados));
+  });
+
+  it('solo con Contabilidad no se enseñan «Otros ingresos» ni «Apertura por regularizar»', () => {
+    const roles = rolesDeLosModulos(new Set(['contabilidad']));
+
+    expect(roles).not.toContain('otros_ingresos');
+    expect(roles).not.toContain('apertura_por_regularizar');
+  });
+
   it('los roles de Cultivos solo se enseñan con el módulo activo y llevan los nombres NIIF del contador', () => {
     const sin = rolesDeLosModulos(new Set(['contabilidad']));
     const con = rolesDeLosModulos(new Set(['contabilidad', 'cultivos']));
@@ -190,7 +222,10 @@ describe('catálogo de roles', () => {
         'perdidas_agricolas',
         'variacion_de_produccion_agricola',
         'costos_agricolas_no_absorbidos',
-        'cargas_laborales_por_pagar',
+        'prestaciones_por_pagar',
+        'cuotas_patronales_por_pagar',
+        'otros_ingresos_de_subproductos',
+        'deterioro_de_produccion_agricola',
         'ingresos_por_produccion_en_formacion',
         'renta_en_especie_por_pagar',
       ]),

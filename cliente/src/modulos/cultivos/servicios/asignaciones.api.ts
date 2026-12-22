@@ -4,7 +4,7 @@ export type OrigenDeAsignacion = 'linea_de_compra' | 'movimiento_bancario' | 're
 
 /** Una recomendación del servidor que no impide asignar. */
 export interface AvisoDeAsignacion {
-  codigo: 'fecha_movida_a_periodo_abierto' | 'costo_sin_factura';
+  codigo: 'fecha_movida_a_periodo_abierto' | 'costo_sin_factura' | 'origen_anterior_al_inicio';
   mensaje: string;
   fechaOriginal?: string;
 }

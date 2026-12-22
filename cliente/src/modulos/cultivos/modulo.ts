@@ -11,8 +11,6 @@ export const moduloCultivos: DefinicionModuloCliente = {
   editoresDeConfiguracion: {
     'cultivos.cosechas.subproducto_tras_cierre': () =>
       import('./componentes/configuracion/CampoDeSubproductoTrasCierre.vue'),
-    'cultivos.cosechas.cuenta_otros_ingresos_subproductos': () =>
-      import('./componentes/configuracion/CampoDeCuentaDeOtrosIngresos.vue'),
   },
   rutas: [
     {

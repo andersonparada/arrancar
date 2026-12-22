@@ -59,7 +59,10 @@ export const ROLES_DE_CUENTA = [
   'perdidas_agricolas',
   'variacion_de_produccion_agricola',
   'costos_agricolas_no_absorbidos',
-  'cargas_laborales_por_pagar',
+  'prestaciones_por_pagar',
+  'cuotas_patronales_por_pagar',
+  'otros_ingresos_de_subproductos',
+  'deterioro_de_produccion_agricola',
   'ingresos_por_produccion_en_formacion',
   'renta_en_especie_por_pagar',
   // Planilla (`docs/modulos/diseno-planilla.md` §9.3)
@@ -169,6 +172,22 @@ declare module './mediador.contratos.js' {
     'contabilidad.llaves_de_enlace': {
       datos: { rol: RolDeCuenta };
       respuesta: LlaveDeEnlace[] | null;
+    };
+    /**
+     * De los roles pedidos, cuáles tienen enlace general con una cuenta en la empresa. Cultivos la hace antes de recibir un
+     * subproducto como otros ingresos con el ciclo cerrado. Sin Contabilidad activa no hay respuesta (no hay partida).
+     */
+    'contabilidad.roles_con_enlace': {
+      datos: { roles: RolDeCuenta[] };
+      respuesta: { conEnlace: RolDeCuenta[] } | null;
+    };
+    /**
+     * La fecha desde la que la empresa lleva su contabilidad en el sistema (`contabilidad.inicios.fecha`). Cultivos la usa
+     * para avisar al asignar un costo anterior al inicio. `null` si Contabilidad está apagada o la empresa no tiene inicio.
+     */
+    'contabilidad.fecha_de_inicio': {
+      datos: Record<string, never>;
+      respuesta: { fecha: string } | null;
     };
     /** Fase 2: base contable y fiscal por activo a la fecha. */
     'contabilidad.bases_fiscales_y_contables': {

@@ -14,7 +14,7 @@ export interface OrigenAsignable {
   localidadId: string | null;
   /** El concepto de gasto o bancario está marcado como no asignable a producción. */
   conceptoNoAsignable: boolean;
-  /** El concepto bancario está ligado a `jornales_por_pagar` o `cargas_laborales_por_pagar`. */
+  /** El concepto bancario está ligado a `jornales_por_pagar`, `prestaciones_por_pagar` o `cuotas_patronales_por_pagar`. */
   pagaJornales: boolean;
 }
 

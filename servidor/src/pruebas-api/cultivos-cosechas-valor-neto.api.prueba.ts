@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { crearArticuloDe, crearReferencias } from './cultivos.soporte.js';
 import type { ReferenciasDeArticulo } from './inventarios.soporte.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
-import { crearCuentaDeDetalle, fijarElInicioDeLaEmpresa } from './soporte/contabilidad-de-modulos.js';
+import { enlazarOtrosIngresos, fijarElInicioDeLaEmpresa } from './soporte/contabilidad-de-modulos.js';
 import { consultar } from './soporte/escenario-de-documentos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import {
@@ -31,7 +31,6 @@ let propietario: ClienteApi;
 let bodegaId = '';
 let maizId = '';
 let rastrojoId = '';
-let cuentaDeIngresosId = '';
 let contador = 0;
 
 async function cicloNuevo(): Promise<string> {
@@ -101,24 +100,10 @@ beforeAll(async () => {
     mascara: '9.9.99.99',
   });
   expect(inicio.estado, JSON.stringify(inicio.cuerpo)).toBe(200);
-  const raiz = await propietario.post('/api/contabilidad/cuentas', {
-    codigo: '4',
-    nombre: 'Resultados',
-    esDeDetalle: false,
-    naturaleza: 'deudora',
-    tipo: 'resultados',
-  });
-  expect(raiz.estado, JSON.stringify(raiz.cuerpo)).toBe(201);
-  cuentaDeIngresosId = await crearCuentaDeDetalle(propietario, {
-    codigo: '4.9',
-    nombre: 'Otros ingresos',
-    resultados: true,
-    naturaleza: 'acreedora',
-  });
 });
 
 afterEach(async () => {
-  for (const clave of ['subproducto_tras_cierre', 'cuenta_otros_ingresos_subproductos']) {
+  for (const clave of ['subproducto_tras_cierre']) {
     await entorno.soporte.delete(`/api/configuracion/${CLAVE}.${clave}?nivel=empresa&motivo=Prueba`);
   }
 });
@@ -144,9 +129,23 @@ describe('el umbral de poca importancia se mide en valor neto, no en bruto', () 
     expect(rechazada.cuerpo.error.codigo).toBe('subproducto_importante_tras_cierre');
   });
 
-  it('con otros_ingresos entra por Q1,000 y sin el aviso, porque no depende del umbral', async () => {
+  it('con otros_ingresos y Contabilidad activa, sin enlace de ningún rol se rechaza sin hablar de cuentas', async () => {
     await configurar('subproducto_tras_cierre', 'otros_ingresos');
-    await configurar('cuenta_otros_ingresos_subproductos', cuentaDeIngresosId);
+    const cicloId = await cicloCerradoConMaiz();
+
+    const rechazada = await cosechar(cicloId, [rastrojoId, '2'], '2026-12-05');
+
+    expect(rechazada.estado).toBe(422);
+    expect(rechazada.cuerpo.error).toMatchObject({
+      codigo: 'otros_ingresos_sin_enlace',
+      detalles: { rolesPorEnlazar: ['otros_ingresos_de_subproductos', 'otros_ingresos'] },
+    });
+    expect(rechazada.cuerpo.error.mensaje).toContain('Avise al administrador');
+  });
+
+  it('con otros_ingresos y el enlace de «Otros ingresos» entra por Q1,000 y sin el aviso, porque no depende del umbral', async () => {
+    await configurar('subproducto_tras_cierre', 'otros_ingresos');
+    await enlazarOtrosIngresos(propietario);
     const cicloId = await cicloCerradoConMaiz();
 
     const cosecha = await cosechar(cicloId, [rastrojoId, '2'], '2026-12-05');

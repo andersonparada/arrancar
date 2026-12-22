@@ -1,7 +1,9 @@
+import { LLAVES_DEL_DOCUMENTO } from '../aplicacion/puertos/puertos-de-hechos.js';
 import type { RolDeCuenta } from '../../core/contratos/contabilidad.contratos.js';
 import type {
   CalendarioContable,
   DatosDeProveedor,
+  EventoConEstado,
   EventosPorProcesar,
   HechoGuardado,
   HechoPorAnotar,
@@ -128,6 +130,24 @@ export class EventosEnMemoria implements EventosPorProcesar {
 
   async pendientesDeDocumento(nombres: readonly string[], documentoId: string): Promise<EventoParaRegla[]> {
     return this.sinResolver(nombres).filter((evento) => JSON.stringify(evento.datos).includes(documentoId));
+  }
+
+  async deDocumento(nombres: readonly string[], documentoId: string): Promise<EventoConEstado[]> {
+    return this.conEstado(nombres, (datos) => LLAVES_DEL_DOCUMENTO.some((llave) => datos[llave] === documentoId));
+  }
+
+  async conDato(nombres: readonly string[], dato: { llave: string; valor: string }): Promise<EventoConEstado[]> {
+    return this.conEstado(nombres, (datos) => datos[dato.llave] === dato.valor);
+  }
+
+  private conEstado(
+    nombres: readonly string[],
+    cumple: (datos: Record<string, unknown>) => boolean,
+  ): EventoConEstado[] {
+    return this.eventos
+      .map((evento, indice) => ({ ...evento, numero: indice + 1 }))
+      .filter((evento) => nombres.includes(evento.nombre) && cumple(evento.datos as Record<string, unknown>))
+      .map((evento) => ({ evento, estado: this.hechos.de(evento.id)?.estado ?? null }));
   }
 
   private sinResolver(nombres: readonly string[]): EventoParaRegla[] {

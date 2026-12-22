@@ -1,0 +1,48 @@
+import '../../../../core/contratos/cultivos.contratos.js';
+import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
+import { datosDelEvento, type EventoParaRegla, type PlanDeHecho, type ReglaDeHecho } from '../plan-de-hecho.js';
+import { haber, lineaDelDestino, ORIGENES_DE_CULTIVOS, reversaDeCultivos } from './cultivos-comunes.js';
+import { glosaDe } from './glosas.js';
+
+type Renta = EventosDominio['cultivos.renta_en_especie_devengada'];
+
+/**
+ * Se devengó la renta en especie de un mes: el costo del ciclo (o de la bolsa) contra `renta_en_especie_por_pagar`, con el
+ * arrendador como tercero de la línea. Ventas y cobros cancela el pasivo cuando se entrega el producto facturado.
+ */
+export class ReglaDeRentaEnEspecieDevengada implements ReglaDeHecho {
+  readonly nombres = ['cultivos.renta_en_especie_devengada'] as const;
+
+  planear(evento: EventoParaRegla): PlanDeHecho {
+    const datos = datosDelEvento<Renta>(evento);
+    const monto = datos.montoCentavos;
+    if (monto <= 0) return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
+    return {
+      tipo: 'partida',
+      partida: {
+        fechaDelHecho: datos.fecha,
+        glosa: glosaDe(`Renta en especie de ${datos.mes.slice(0, 7)}`),
+        origen: { modulo: ORIGENES_DE_CULTIVOS.asignaciones, documentoId: datos.asignacionId },
+        lineas: [
+          lineaDelDestino(datos, { lado: 'debe', montoCentavos: monto, evento: evento.nombre }),
+          haber('renta_en_especie_por_pagar', monto, { terceroId: datos.arrendadorTerceroId }),
+        ],
+      },
+    };
+  }
+}
+
+/** Se anuló la renta devengada: la partida contraria con la fecha de la anulación. */
+export class ReglaDeRentaEnEspecieAnulada implements ReglaDeHecho {
+  readonly nombres = ['cultivos.renta_en_especie_anulada'] as const;
+
+  planear(evento: EventoParaRegla): PlanDeHecho {
+    const datos = datosDelEvento<Renta>(evento);
+    return reversaDeCultivos({
+      fecha: datos.fecha,
+      recurso: ORIGENES_DE_CULTIVOS.asignaciones,
+      documentoId: datos.asignacionId,
+      motivo: 'Renta en especie anulada',
+    });
+  }
+}

@@ -26,6 +26,7 @@ const deLinea = (cambios: Partial<DatosDeAsignacion> = {}): DatosDeAsignacion =>
   conceptoDeGastoId: 'concepto',
   conceptoBancarioId: null,
   montoCentavos: 12_500,
+  ivaNoAcreditableCentavos: 0,
   observaciones: null,
   renta: null,
   ...cambios,
@@ -34,6 +35,14 @@ const deLinea = (cambios: Partial<DatosDeAsignacion> = {}): DatosDeAsignacion =>
 const registrar = (datos: DatosDeAsignacion) => Asignacion.registrar({ empresaId, anio: 2026, numero: 1 }, datos);
 
 describe('Asignacion.registrar', () => {
+  it('el IVA no acreditable no puede ser negativo ni pasar del monto', () => {
+    expect(registrar(deLinea({ ivaNoAcreditableCentavos: 12_500 })).instantanea().ivaNoAcreditableCentavos).toBe(
+      12_500,
+    );
+    expect(() => registrar(deLinea({ ivaNoAcreditableCentavos: 12_501 }))).toThrow(AsignacionInvalida);
+    expect(() => registrar(deLinea({ ivaNoAcreditableCentavos: -1 }))).toThrow(AsignacionInvalida);
+  });
+
   it('registra una línea de compra vigente', () => {
     const asignacion = registrar(deLinea());
 

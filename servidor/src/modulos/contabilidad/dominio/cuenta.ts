@@ -65,6 +65,11 @@ export class Cuenta extends Entidad<CuentaId> {
     return this.propiedades.activo;
   }
 
+  /** Una cuenta de resultados de naturaleza acreedora: recibe ingresos. */
+  get esDeIngreso(): boolean {
+    return this.propiedades.tipo === 'resultados' && this.propiedades.naturaleza === 'acreedora';
+  }
+
   /** Las cuentas de los roles de auxiliar quedan de control; devuelve si hubo que marcarla. */
   marcarDeControl(): boolean {
     if (this.propiedades.esDeControl) return false;

@@ -32,3 +32,7 @@ export function montoACargar(entrada: {
   if (pedidoCentavos > falta) throw new CargoMayorQueLaDepreciacion();
   return pedidoCentavos;
 }
+
+/** El aviso de cargar una depreciación de antes del inicio de la contabilidad: ese costo pudo cargarse en la apertura. */
+export const AVISO_DEPRECIACION_ANTERIOR_AL_INICIO =
+  'Esta depreciación es de antes de que empezara la contabilidad. Si el costo de este ciclo ya se cargó en la apertura, no la cargue de nuevo';

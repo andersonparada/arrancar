@@ -16,11 +16,18 @@ export interface BaseDeEventoDeCultivos {
 
 /**
  * El costo de los jornales de una labor y su carga laboral. La carga se parte en prestaciones y cuotas patronales
- * porque Contabilidad las acredita a pasivos distintos (§22.1).
+ * porque Contabilidad las acredita a pasivos distintos (§22.1): `prestaciones_por_pagar` y `cuotas_patronales_por_pagar`,
+ * que no se comparten con las cuentas de Planilla (dictamen del 2026-12-21).
  */
 export interface DatosDeJornales extends BaseDeEventoDeCultivos {
   laborId: string;
+  /** Lo que se debe a los jornaleros (`jornales_por_pagar`); **no incluye** la carga laboral, que va aparte. */
   montoCentavos: number;
+  /**
+   * La parte de `montoCentavos` que corresponde a jornales de quien no cotiza al IGSS. Contabilidad no la usa para la
+   * partida: es el dato de la diferencia permanente para el ISR (LAT art. 22) que informa el reporte «Jornales sin IGSS».
+   */
+  jornalesSinIgssCentavos: number;
   prestacionesCentavos: number;
   cuotasPatronalesCentavos: number;
   cargaLaboralCentavos: number;
@@ -40,7 +47,16 @@ export interface RenglonDeInsumoAplicado {
   variacionCentavos: number;
 }
 
-/** Lo que dicen los eventos de una aplicación de insumos. */
+/**
+ * Lo que dicen los eventos de una aplicación de insumos.
+ *
+ * Partida de `cultivos.aplicacion_anulada` (dictamen del 2026-12-21; la regla se programa en CU-CT-b, con CT-INV): por
+ * renglón, Debe el inventario del `tipoDeInventario` por `costoCentavos + variacionCentavos`; Haber «en proceso» (o «en
+ * formación») por `costoCentavos`; Haber `variacion_de_produccion_agricola` por `variacionCentavos` (resultados del
+ * período en curso, NIIF para las Pymes 10.16). Ajustes: (a) con `variacionCentavos` negativo la variación va al Debe;
+ * (b) `ReabrirCiclo` (CU-8) también revierte los ajustes de división a variación, para que no quede variación huérfana;
+ * (c) con `tipoDeInventario` vacío el hecho queda con error: nunca se usa una cuenta general de inventario.
+ */
 export interface DatosDeInsumosDeAplicacion extends BaseDeEventoDeCultivos {
   aplicacionId: string;
   documentoDeInventarioId: string;
@@ -112,8 +128,15 @@ export interface DatosDeCostoAsignado extends Omit<BaseDeEventoDeCultivos, 'cicl
   origen: 'linea_de_compra' | 'movimiento_bancario';
   conceptoDeGastoId: string | null;
   conceptoBancarioId: string | null;
+  /** El documento del Libro de compras o el movimiento de Bancos de origen: Contabilidad busca su partida y decide el Haber según dónde quedó (en el mismo ejercicio, en uno anterior o recogida por la apertura). */
+  origenDocumentoId: string;
   aBolsa: boolean;
+  /** Todo lo asignado: `baseCentavos + ivaNoAcreditableCentavos`. */
   montoCentavos: number;
+  /** La parte sin IVA: Contabilidad la abona al gasto del concepto (`gasto_por_concepto` o `concepto_bancario`). */
+  baseCentavos: number;
+  /** La parte que es IVA no acreditable de la línea: Contabilidad la abona a `iva_no_acreditable` (o, sin enlace, al gasto). */
+  ivaNoAcreditableCentavos: number;
 }
 
 /** Lo que recibió un ciclo del reparto de la bolsa. */
@@ -152,6 +175,8 @@ export interface DatosDeRentaEnEspecie extends Omit<BaseDeEventoDeCultivos, 'cic
   asignacionId: string;
   contratoId: string;
   articuloId: string;
+  /** El tercero que recibe la renta (la contraparte del contrato): el auxiliar de `renta_en_especie_por_pagar`. Nulo en rentas viejas. */
+  arrendadorTerceroId: string | null;
   /** El mes devengado (primer día). */
   mes: string;
   cantidad: string;
@@ -172,6 +197,8 @@ export interface DatosDeDepreciacionCargada extends Omit<
   cultivoId: string | null;
   claseDeCiclo: string | null;
   cargoId: string;
+  /** El mes de la depreciación cargada (`aaaa-mm-01`): con él Contabilidad halla el cierre de Activos fijos. No es `fecha`, que puede venir movida. */
+  mes: string;
   activoFijoId: string;
   claseDeActivoId: string;
   aBolsa: boolean;

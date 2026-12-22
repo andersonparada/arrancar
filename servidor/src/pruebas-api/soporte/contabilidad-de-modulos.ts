@@ -61,3 +61,16 @@ export async function fijarElInicioDeLaEmpresa(cuenta: CuentaDePrueba, fecha: st
   });
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
 }
+
+/** Enlaza el rol «Otros ingresos» a una cuenta de ingreso nueva (con su cuenta de mayor 9): lo que pide recibir subproductos como otros ingresos. */
+export async function enlazarOtrosIngresos(cliente: ClienteApi): Promise<void> {
+  const mayor = await cliente.post('/api/contabilidad/cuentas', {
+    ...{ codigo: '9', nombre: 'Ingresos', esDeDetalle: false, naturaleza: 'acreedora', tipo: 'resultados' },
+  });
+  expect(mayor.estado, JSON.stringify(mayor.cuerpo)).toBe(201);
+  const cuentaId = await crearCuentaDeDetalle(cliente, {
+    ...{ codigo: '9.1', nombre: 'Otros ingresos', resultados: true, naturaleza: 'acreedora' },
+  });
+  const enlace = await cliente.put('/api/contabilidad/enlaces/otros_ingresos', { llave: null, cuentaId });
+  expect(enlace.estado, JSON.stringify(enlace.cuerpo)).toBe(200);
+}

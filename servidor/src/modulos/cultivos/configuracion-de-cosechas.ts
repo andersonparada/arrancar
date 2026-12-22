@@ -28,7 +28,7 @@ export const COSECHAS_APARTE: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'cultivos.cosechas.subproducto_tras_cierre',
     descripcion:
-      'Subproducto que llega con el ciclo ya cerrado: «rechazar» no lo recibe (véndalo directo en Ventas como otro ingreso); «costo_cero» lo recibe en la bodega a costo cero, solo si es de poca importancia; «otros_ingresos» lo recibe a su valor neto realizable contra la cuenta de otros ingresos configurada (la pantalla no deja elegirlo sin ella; si se guarda por otra vía, la cosecha se rechaza con «cuenta_de_otros_ingresos_invalida»). Con «costo_cero» y con el ciclo cerrado rige solo esta clave; «subproducto_aparte» rige con el ciclo abierto. Advertencia: en el régimen sobre las utilidades, «otros_ingresos» puede adelantar renta si hay un 31 de diciembre entre la cosecha y la venta; confírmelo con el contador de la empresa.',
+      'Subproducto que llega con el ciclo ya cerrado: «rechazar» no lo recibe (véndalo directo en Ventas como otro ingreso); «costo_cero» lo recibe en la bodega a costo cero, solo si es de poca importancia; «otros_ingresos» lo recibe a su valor neto realizable contra el rol «Otros ingresos: subproductos de ciclos cerrados» de Contabilidad (la empresa elige su cuenta con el enlace del rol; sin enlace va a «Otros ingresos»). Con Contabilidad activa, «otros_ingresos» exige que el rol «otros_ingresos_de_subproductos» o el rol «otros_ingresos» tenga enlace; sin ninguno de los dos, la cosecha se rechaza y se avisa al administrador. Con «costo_cero» y con el ciclo cerrado rige solo esta clave; «subproducto_aparte» rige con el ciclo abierto. Advertencia: en el régimen sobre las utilidades, «otros_ingresos» puede adelantar renta si hay un 31 de diciembre entre la cosecha y la venta; confírmelo con el contador de la empresa.',
     esquema: z.enum(['rechazar', 'costo_cero', 'otros_ingresos']),
     predeterminado: 'rechazar',
     niveles: ['cuenta', 'empresa'],
@@ -43,15 +43,6 @@ export const COSECHAS_APARTE: readonly DefinicionConfiguracion[] = [
     predeterminado: 90,
     niveles: ['cuenta', 'empresa'],
     publica: true,
-  }),
-  definirConfiguracion({
-    clave: 'cultivos.cosechas.cuenta_otros_ingresos_subproductos',
-    descripcion:
-      'Cuenta de resultados «Otros ingresos: subproductos de ciclos cerrados» (identificador de la cuenta de la empresa en Contabilidad) que se acredita cuando un subproducto entra con el ciclo cerrado y «subproducto_tras_cierre» es «otros_ingresos». Sin ella no se puede elegir ese valor.',
-    esquema: z.string().uuid().nullable(),
-    predeterminado: null,
-    niveles: ['empresa'],
-    auditada: true,
   }),
   definirConfiguracion({
     clave: 'cultivos.cosechas.umbral_subproducto_importante',

@@ -7539,3 +7539,13 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   como máximo 3 corridas a la vez en la máquina); PostgreSQL de desarrollo con `max_locks_per_transaction=256`,
   `shared_buffers=512MB` y `max_connections=200`; un prefijo de bases por paso; los revisores no corren pruebas y la suite
   completa la corre el coordinador una vez al integrar.
+- **2026-12-21 — CU-CT-a (Cultivos y Contabilidad, servidor).** CU-CT se parte en tres (respuesta del representante, dictamen
+  del `contador-guatemala`): CU-CT-a (hecho), CT-INV (paso nuevo de Contabilidad: roles `inventario` y `costo_de_ventas` con llave
+  por tipo, `salida_por_venta`, salida a gasto, faltantes y ajuste de costo) y CU-CT-b (después de CT-INV y CU-8). CU-CT-a trae
+  14 reglas de Contabilidad (jornales con prestaciones y cuotas patronales por pagar, depreciación, costo asignado con
+  partición del IVA no acreditable y regla del ejercicio cerrado, reparto de la bolsa, renta en especie con el arrendador,
+  pérdidas con llave `con_acta`/`sin_acta` y ajustes de división), cuatro roles nuevos (`prestaciones_por_pagar`,
+  `cuotas_patronales_por_pagar`, `otros_ingresos_de_subproductos`, `deterioro_de_produccion_agricola`; se quitó
+  `cargas_laborales_por_pagar`) y migraciones `contabilidad/0019` y `cultivos/0056`. Corrige CU-7f: la cuenta de otros ingresos
+  de los subproductos de un ciclo cerrado deja de guardarse en Cultivos y pasa al enlace de un rol. Detalle en
+  `docs/modulos/diseno-cultivos.md` («CU-CT: respuesta del representante» y «CU-CT-a hecho»).

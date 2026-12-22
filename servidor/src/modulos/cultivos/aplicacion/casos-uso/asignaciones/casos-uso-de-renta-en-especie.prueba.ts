@@ -61,6 +61,7 @@ describe('RegistrarRentaEnEspecie', () => {
       expect.objectContaining({ origen: 'renta_en_especie', montoCentavos: 250_500, esReversa: false }),
     ]);
     expect(publicador.nombres()).toEqual(['cultivos.renta_en_especie_devengada']);
+    expect(publicador.publicados[0]!.datos).toMatchObject({ arrendadorTerceroId: 'tercero-arrendador' });
     expect(ciclo.instantanea().estado).toBe('en_curso');
   });
 

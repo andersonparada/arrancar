@@ -11,9 +11,11 @@ import type { OrigenDeCompra } from '../../../dominio/asignacion.js';
 import { SinPermisoDeCostos, SinPermisoDelOrigen } from '../../errores-de-costos.js';
 import type { AccesoAlOrigen, VistaDeAsignaciones } from '../../dto/asignacion.dto.js';
 import type {
+  ConfiguracionDeAsignaciones,
   ConsultasDeAsignaciones,
   ConsultasPorAsignar,
   ContadorDeAsignaciones,
+  FechaDeInicioContable,
   FechasAbiertas,
   OrigenesDeCosto,
   ReferenciasDeAsignaciones,
@@ -39,6 +41,8 @@ export interface DependenciasDeAsignaciones {
   contador: ContadorDeAsignaciones;
   fechas: FechasAbiertas;
   fechaDeInicio: FechaDeInicioDeLaEmpresa;
+  fechaDeInicioContable: FechaDeInicioContable;
+  configuracionDeAvisos: ConfiguracionDeAsignaciones;
   referencias: ReferenciasDeAsignaciones;
   /** La bolsa común: anular lo asignado a ella no puede dejarla en negativo (ya se repartió). */
   bolsa: BolsaDeLaLocalidad;
@@ -83,12 +87,15 @@ export function datosDeEventoDeAsignacion(entrada: { empresaId: string; ciclo: C
     cultivoId: propiedadesDelCiclo?.cultivoId ?? null,
     claseDeCiclo: propiedadesDelCiclo?.clase ?? null,
     fecha: p.fecha,
+    origenDocumentoId: asignacion.origenDocumentoId,
     asignacionId: p.id.valor,
     origen: asignacion.origenDeCompra,
     conceptoDeGastoId: p.conceptoDeGastoId,
     conceptoBancarioId: p.conceptoBancarioId,
     aBolsa: asignacion.aBolsa,
     montoCentavos: p.montoCentavos,
+    baseCentavos: p.montoCentavos - p.ivaNoAcreditableCentavos,
+    ivaNoAcreditableCentavos: p.ivaNoAcreditableCentavos,
   };
 }
 

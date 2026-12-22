@@ -18,6 +18,7 @@ export const contrato = (cambios: Partial<ContratoDeRenta> = {}): ContratoDeRent
   numero: 1,
   localidadId: 'loc',
   lado: 'recibido',
+  contraparteTerceroId: 'tercero-arrendador',
   clase: 'arrendamiento',
   estado: 'vigente',
   formaDeRenta: 'especie_cantidad',

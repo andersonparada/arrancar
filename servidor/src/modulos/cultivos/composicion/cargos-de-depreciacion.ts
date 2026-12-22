@@ -14,6 +14,8 @@ import { rutasCargosDeDepreciacion } from '../http/cargos-de-depreciacion.rutas.
 import { ModoAlReabrirEnConfiguracion } from '../infraestructura/modo-al-reabrir-en-configuracion.js';
 import { PermisosDelOperadorEnAutorizacion } from '../infraestructura/permisos-del-operador-en-autorizacion.js';
 import { CargosVigentesDelMesDrizzle } from '../infraestructura/persistencia/cargos-vigentes-del-mes.drizzle.js';
+import { ConfiguracionDeAsignacionesEnConfiguracion } from '../infraestructura/configuracion-de-asignaciones-en-configuracion.js';
+import { FechaDeInicioContableEnMediador } from '../infraestructura/fecha-de-inicio-contable-en-mediador.js';
 import { DepreciacionEnMediador } from '../infraestructura/depreciacion-en-mediador.js';
 import { FechasAbiertasEnContabilidadEInventarios } from '../infraestructura/fechas-abiertas.js';
 import { ActivosDeCultivosDrizzle } from '../infraestructura/persistencia/activos-de-cultivos.drizzle.js';
@@ -40,6 +42,8 @@ function dependenciasDeCargos(): DependenciasDeCargos {
     activos: new ActivosDeCultivosDrizzle(),
     fechas: new FechasAbiertasEnContabilidadEInventarios(),
     referencias: new ReferenciasDeCargosDrizzle(),
+    fechaDeInicioContable: new FechaDeInicioContableEnMediador(),
+    configuracionDeAvisos: new ConfiguracionDeAsignacionesEnConfiguracion(),
   };
 }
 

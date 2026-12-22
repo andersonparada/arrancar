@@ -47,12 +47,29 @@ export interface ConsultasDeHechos {
   listar(filtro: FiltroDeHechos): Promise<PaginaDeHechosDto>;
 }
 
+/**
+ * Las llaves de los datos de un evento donde va el id del documento de origen: el documento del Libro de compras
+ * (`documentoId`), el movimiento de Bancos (`movimientoId`) y el costo asignado de Cultivos (`origenDocumentoId`).
+ * Se compara la llave exacta, nunca el texto de los datos (un id en otra llave no cuenta).
+ */
+export const LLAVES_DEL_DOCUMENTO = ['documentoId', 'movimientoId', 'origenDocumentoId'] as const;
+
 /** Los eventos del registro que Contabilidad aún no resolvió, en el orden en que llegaron. */
 export interface EventosPorProcesar {
   /** Sin hecho o con hecho `pendiente` o `con_error`, de los eventos de esos nombres, en orden de llegada. */
   pendientes(nombres: readonly string[], opciones: { limite: number; despuesDe?: number }): Promise<EventoParaRegla[]>;
   /** Los mismos eventos pendientes, sin límite, cuyos datos mencionan ese documento (la búsqueda es por su id). */
   pendientesDeDocumento(nombres: readonly string[], documentoId: string): Promise<EventoParaRegla[]>;
+  /** Todos los eventos de esos nombres que llevan el documento en una de `LLAVES_DEL_DOCUMENTO`, resueltos o no, con el estado de su hecho (`null` si aún no lo tiene). */
+  deDocumento(nombres: readonly string[], documentoId: string): Promise<EventoConEstado[]>;
+  /** Todos los eventos de esos nombres cuyo dato `llave` vale `valor`, resueltos o no, en orden de llegada. */
+  conDato(nombres: readonly string[], dato: { llave: string; valor: string }): Promise<EventoConEstado[]>;
+}
+
+/** Un evento del registro y el estado de su hecho. */
+export interface EventoConEstado {
+  evento: EventoParaRegla;
+  estado: EstadoDeHecho | null;
 }
 
 /** Busca la cuenta del enlace de un rol: el de su llave y, si no hay, el general del rol. */

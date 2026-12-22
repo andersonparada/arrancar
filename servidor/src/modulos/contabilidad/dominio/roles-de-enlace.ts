@@ -26,6 +26,8 @@ export interface DefinicionDeRol {
   generalObligatoria: boolean;
   /** Solo aplica a ciertas empresas (crédito fiscal, sociedades, NIIF…): sin dato fiscal para decidirlo, se exige al llegar el primer hecho. */
   segunOperacion: boolean;
+  /** Solo admite una cuenta de resultados de naturaleza acreedora (de ingreso). */
+  soloIngresos: boolean;
 }
 
 interface Opciones {
@@ -35,10 +37,18 @@ interface Opciones {
   siFalta?: string;
   generalObligatoria?: boolean;
   segunOperacion?: boolean;
+  soloIngresos?: boolean;
 }
 
 const rol = (nombre: string, modulos: readonly string[], opciones: Opciones = {}): DefinicionDeRol => {
-  const propias = { auxiliar: false, opcional: false, generalObligatoria: false, segunOperacion: false, ...opciones };
+  const propias = {
+    auxiliar: false,
+    opcional: false,
+    generalObligatoria: false,
+    segunOperacion: false,
+    soloIngresos: false,
+    ...opciones,
+  };
   return {
     nombre,
     modulos,
@@ -49,6 +59,7 @@ const rol = (nombre: string, modulos: readonly string[], opciones: Opciones = {}
     siFalta: propias.opcional ? (propias.siFalta ?? null) : null,
     generalObligatoria: propias.generalObligatoria,
     segunOperacion: propias.segunOperacion,
+    soloIngresos: propias.soloIngresos,
   };
 };
 
@@ -79,12 +90,19 @@ const ROLES_DE_CULTIVOS = {
     llave: 'Localidad',
     auxiliar: true,
   }),
-  perdidas_agricolas: rol('Pérdidas agrícolas', CULTIVOS),
+  perdidas_agricolas: rol('Pérdidas agrícolas', CULTIVOS, { llave: 'Soporte de la pérdida (con acta o sin acta)' }),
   variacion_de_produccion_agricola: rol('Variación de la producción agrícola', CULTIVOS),
   costos_agricolas_no_absorbidos: rol('Costos agrícolas no absorbidos (tierra sin sembrar)', CULTIVOS, {
     llave: 'Localidad',
   }),
-  cargas_laborales_por_pagar: rol('Cargas laborales por pagar (provisión)', CULTIVOS),
+  prestaciones_por_pagar: rol('Prestaciones por pagar de jornales (provisión)', CULTIVOS),
+  cuotas_patronales_por_pagar: rol('Cuotas patronales por pagar de jornales (provisión)', CULTIVOS),
+  otros_ingresos_de_subproductos: rol('Otros ingresos: subproductos de ciclos cerrados', CULTIVOS, {
+    opcional: true,
+    siFalta: 'el subproducto de un ciclo cerrado acredita la cuenta de «Otros ingresos»',
+    soloIngresos: true,
+  }),
+  deterioro_de_produccion_agricola: rol('Deterioro de la producción agrícola', CULTIVOS),
   ingresos_por_produccion_en_formacion: rol('Ingresos por producción en formación', CULTIVOS, {
     segunOperacion: true,
   }),
@@ -171,14 +189,14 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   concepto_bancario: rol('Concepto bancario', [BANCOS], { llave: 'Concepto bancario' }),
   isr_sobre_intereses: rol('ISR sobre intereses (gasto)', [BANCOS]),
   fondos_en_transito: rol('Fondos en tránsito', [BANCOS]),
-  apertura_por_regularizar: rol('Apertura por regularizar', [PAGAR]),
+  apertura_por_regularizar: rol('Apertura por regularizar', [PAGAR, ...CULTIVOS]),
   retenciones_de_apertura: rol('Retenciones de apertura', [PAGAR], { segunOperacion: true }),
   iva_por_rectificar: rol('IVA por rectificar', [COMPRAS]),
   caja_chica: rol('Caja chica', [CAJA], { llave: 'Fondo', auxiliar: true, generalObligatoria: true }),
   anticipos_por_liquidar: rol('Anticipos por liquidar', [LIQUIDAR, PAGAR, CAJA], { auxiliar: true }),
   cuentas_por_cobrar_a_empleados: rol('Cuentas por cobrar a empleados', [LIQUIDAR, PAGAR, CAJA, PLANILLA]),
   perdidas_no_deducibles: rol('Pérdidas no deducibles', [CAJA, LIQUIDAR, PAGAR, PLANILLA]),
-  otros_ingresos: rol('Otros ingresos', [CAJA, LIQUIDAR, PAGAR]),
+  otros_ingresos: rol('Otros ingresos', [CAJA, LIQUIDAR, PAGAR, COMPRAS, ACTIVOS, ...CULTIVOS]),
   puente_de_apertura: rol('Puente de apertura', PROPIOS),
   activo_fijo: rol('Activo fijo', [ACTIVOS], { llave: 'Clase de activo', auxiliar: true }),
   depreciacion_acumulada: rol('Depreciación acumulada', [ACTIVOS], { llave: 'Clase de activo', auxiliar: true }),

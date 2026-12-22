@@ -23,7 +23,8 @@ export interface PermisosDelOperador {
 
 /** Anula un cargo dentro de la transacción en curso (la del caso de uso que lo pide). */
 export interface AnuladorDeCargos {
-  anular(operador: Operador, entrada: { cargoId: string; motivo: string }): Promise<void>;
+  /** Con `porReapertura` la anulación lleva la fecha del cargo y no la de hoy (la reapertura anula el mes, no el día). */
+  anular(operador: Operador, entrada: { cargoId: string; motivo: string; porReapertura?: boolean }): Promise<void>;
   /** De esos cargos, los que el operador ve (la localidad del cargo está en su alcance). */
   visibles(cargoIds: string[]): Promise<Set<string>>;
 }

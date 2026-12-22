@@ -57,6 +57,22 @@ export class SubproductoDeCicloCerrado extends ReglaDeNegocioInfringida {
   }
 }
 
+/**
+ * La empresa recibe subproductos de ciclos cerrados como otros ingresos, pero Contabilidad no tiene cuenta para ellos:
+ * sin ella el hecho contable quedaría por resolver (respuesta del 2026-12-21, P2). El mensaje es para quien pesa: no habla
+ * de cuentas; el detalle dice qué rol falta enlazar al administrador.
+ */
+export class OtrosIngresosSinEnlace extends ReglaDeNegocioInfringida {
+  readonly codigo = 'otros_ingresos_sin_enlace';
+
+  constructor(rolesPorEnlazar: readonly string[]) {
+    super(
+      'La configuración para registrar subproductos de ciclos cerrados no está completa. Avise al administrador. Mientras tanto puede venderlo directo o darle entrada a costo cero.',
+      { rolesPorEnlazar },
+    );
+  }
+}
+
 /** La empresa configuró no aceptar la cosecha de un coproducto sin el principal. */
 export class CoproductoSinPrincipalRechazado extends ReglaDeNegocioInfringida {
   readonly codigo = 'coproducto_sin_principal_rechazado';
@@ -120,17 +136,6 @@ export class SubproductoImportanteTrasCierre extends ReglaDeNegocioInfringida {
   constructor(umbral: number) {
     super(
       `Este subproducto vale más del ${umbral} % de lo cosechado en el ciclo y no puede entrar a costo cero con el ciclo cerrado. Véndalo directo en Ventas como otro ingreso o, si el período lo permite, reabra el ciclo (o pida que lo reabran).`,
-    );
-  }
-}
-
-/** Con `otros_ingresos` tras el cierre hace falta la cuenta de resultados de la empresa. */
-export class CuentaDeOtrosIngresosInvalida extends ReglaDeNegocioInfringida {
-  readonly codigo = 'cuenta_de_otros_ingresos_invalida';
-
-  constructor() {
-    super(
-      'La empresa no tiene configurada una cuenta de resultados válida para «Otros ingresos: subproductos de ciclos cerrados» (Configuración de Cultivos).',
     );
   }
 }

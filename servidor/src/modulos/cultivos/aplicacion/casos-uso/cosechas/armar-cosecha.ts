@@ -58,7 +58,6 @@ export function datosDeCosecha(entrada: Origen & { ciclo: Ciclo; recibidaTrasCie
     bodegaId: solicitud.bodegaId,
     documentoDeInventarioId: entrada.entrada.documentoId,
     valuacion: costeada.valuacion,
-    cuentaDeOtrosIngresosId: costeada.cuentaDeOtrosIngresosId,
     recibidaTrasCierre,
     avisoDeCarencia: preparada.avisoDeCarencia,
     observaciones: solicitud.observaciones,
