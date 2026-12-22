@@ -7,6 +7,7 @@ import { apiPlanillas, type Planilla } from '../../servicios/planillas.api';
 import { usarNombresDePlanilla } from '../planillas/usar-nombres-de-planilla';
 import { accionesDelRetiro } from './acciones-de-pago';
 import { numeroDelRetiro } from './detalles-de-pago';
+import { usarAnticiposDelRetiro } from './usar-anticipos-del-retiro';
 import { usarAnulacionDePago } from './usar-anulacion-de-pago';
 import { usarLiquidacion } from './usar-liquidacion';
 import { usarMediosDePago } from './usar-medios-de-pago';
@@ -58,6 +59,7 @@ export function usarFichaDeRetiro(retiroId: string) {
     ...resumenDeDatos(datos),
     avisos,
     medios,
+    anticipos: usarAnticiposDelRetiro(retiroId, () => recargar()),
     numero: computed(() => (retiro.value ? numeroDelRetiro(retiro.value) : '')),
     acciones: computed(() => (retiro.value ? accionesDelRetiro(retiro.value, permisos) : null)),
     anulacion: usarAnulacionDePago({

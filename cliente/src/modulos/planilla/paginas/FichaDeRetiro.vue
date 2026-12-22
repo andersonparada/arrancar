@@ -13,6 +13,7 @@ import {
 } from '../composables/pagos/detalles-de-pago';
 import { NOMBRES_DE_ESTADO_DE_RETIRO, TONOS_DE_ESTADO_DE_RETIRO } from '../composables/pagos/textos-de-pagos';
 import { usarFichaDeRetiro } from '../composables/pagos/usar-ficha-de-retiro';
+import AnticiposDelRetiro from '../componentes/pagos/AnticiposDelRetiro.vue';
 import PlanillasParaRepartir from '../componentes/pagos/PlanillasParaRepartir.vue';
 import AvisosDelPago from '../componentes/pagos/AvisosDelPago.vue';
 import VentanaDeAnulacionDePago from '../componentes/pagos/VentanaDeAnulacionDePago.vue';
@@ -66,6 +67,7 @@ const CONSECUENCIAS = [
       :planillas="ficha.planillasPorPagar.value"
       :nombre-del-grupo="ficha.nombreDelGrupo"
     />
+    <AnticiposDelRetiro :pantalla="ficha.anticipos" :retiro="retiro" />
     <section v-if="ficha.pagos.value.length" class="space-y-2" aria-label="Pagos de este retiro">
       <h2 class="font-semibold">Repartido en estos pagos</h2>
       <ul class="grid gap-3 md:grid-cols-2">
