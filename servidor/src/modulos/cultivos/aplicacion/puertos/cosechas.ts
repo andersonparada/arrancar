@@ -102,6 +102,15 @@ export interface ParametrosDeCosecha {
   diasSubproductoTrasCierre: number;
 }
 
+/** Los roles de Contabilidad que reciben un subproducto de un ciclo cerrado como otros ingresos. */
+export const ROLES_DE_OTROS_INGRESOS_DE_SUBPRODUCTOS = ['otros_ingresos_de_subproductos', 'otros_ingresos'] as const;
+
+/** Si Contabilidad está activa, qué falta enlazar para recibir otros ingresos (el hecho contable no puede quedar por resolver). */
+export interface EnlacesDeOtrosIngresos {
+  /** Los roles que faltan; vacío si Contabilidad está apagada o alguno de los dos tiene enlace. */
+  rolesPorEnlazar(operador: Operador): Promise<string[]>;
+}
+
 export interface ConfiguracionDeCosechas {
   obtener(operador: { cuentaId: string; empresaId: string }): Promise<ParametrosDeCosecha>;
 }

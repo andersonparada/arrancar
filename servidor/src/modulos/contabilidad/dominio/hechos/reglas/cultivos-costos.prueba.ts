@@ -167,19 +167,60 @@ describe('costo asignado a un ciclo (§9.3)', () => {
     expect(lineasDe(plan)[1]).toMatchObject({ rol: 'concepto_bancario', llave: 'concepto-b', haber: 112_000 });
   });
 
-  it('si la compra es de un ejercicio cerrado el Haber va a otros ingresos, para no deducir dos veces', () => {
-    const plan = asignar({ fechaDelOrigen: '2025-12-20' }, { ejerciciosCerrados: new Set([2025]) });
+  const delBanco = {
+    origen: 'movimiento_bancario',
+    conceptoDeGastoId: null,
+    conceptoBancarioId: 'concepto-b',
+    baseCentavos: 112_000,
+    ivaNoAcreditableCentavos: 0,
+  };
+  const haberDe = (plan: ReturnType<typeof asignar>) => lineasDe(plan).filter((linea) => linea.haber > 0);
 
-    expect(lineasDe(plan)).toMatchObject([
-      { rol: 'cultivos_en_proceso', debe: 112_000 },
-      { rol: 'otros_ingresos', haber: 112_000 },
-    ]);
-  });
+  describe('ejercicio de la partida original', () => {
+    it('emitida antes del inicio y contabilizada en el inicio: al gasto y al IVA (abono comprado antes de empezar)', () => {
+      const plan = asignar({ fechaDelOrigen: '2025-12-20' });
 
-  it('una compra anterior al inicio de la contabilidad se trata igual que la de un ejercicio cerrado', () => {
-    const plan = asignar({ fechaDelOrigen: '2025-06-01' });
+      expect(haberDe(plan)).toMatchObject([
+        { rol: 'gasto_por_concepto', haber: 100_000 },
+        { rol: 'iva_no_acreditable', haber: 12_000 },
+      ]);
+    });
 
-    expect(lineasDe(plan)[1]).toMatchObject({ rol: 'otros_ingresos' });
+    it('partida del año anterior sin cerrar: todo a otros ingresos', () => {
+      const plan = asignar({ fechaDelOrigen: '2025-12-20' }, { fechaDeInicio: '2025-01-01' });
+
+      expect(haberDe(plan)).toMatchObject([{ rol: 'otros_ingresos', haber: 112_000 }]);
+    });
+
+    it('partida en un ejercicio cerrado: todo a otros ingresos', () => {
+      const plan = asignar(
+        { fechaDelOrigen: '2025-12-20' },
+        { fechaDeInicio: '2025-01-01', ejerciciosCerrados: new Set([2025]) },
+      );
+
+      expect(haberDe(plan)).toMatchObject([{ rol: 'otros_ingresos', haber: 112_000 }]);
+    });
+
+    it('un movimiento anterior al inicio no tiene partida: todo a otros ingresos', () => {
+      const plan = asignar({ ...delBanco, fechaDelOrigen: '2025-12-20' });
+
+      expect(haberDe(plan)).toMatchObject([{ rol: 'otros_ingresos', haber: 112_000 }]);
+    });
+
+    it('un movimiento del mismo año va al concepto bancario', () => {
+      const plan = asignar({ ...delBanco, fechaDelOrigen: '2026-02-01' });
+
+      expect(haberDe(plan)).toMatchObject([{ rol: 'concepto_bancario', llave: 'concepto-b', haber: 112_000 }]);
+    });
+
+    it('un movimiento de un año anterior con partida (sin cerrar o cerrado) va a otros ingresos', () => {
+      const anterior = { ...delBanco, fechaDelOrigen: '2025-12-20' };
+      const sinCerrar = asignar(anterior, { fechaDeInicio: '2025-01-01' });
+      const cerrado = asignar(anterior, { fechaDeInicio: '2025-01-01', ejerciciosCerrados: new Set([2025]) });
+
+      expect(haberDe(sinCerrar)).toMatchObject([{ rol: 'otros_ingresos', haber: 112_000 }]);
+      expect(haberDe(cerrado)).toMatchObject([{ rol: 'otros_ingresos', haber: 112_000 }]);
+    });
   });
 
   it('anular la asignación reversa su partida', () => {

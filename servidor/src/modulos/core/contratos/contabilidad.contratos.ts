@@ -173,6 +173,14 @@ declare module './mediador.contratos.js' {
       datos: { rol: RolDeCuenta };
       respuesta: LlaveDeEnlace[] | null;
     };
+    /**
+     * De los roles pedidos, cuáles tienen enlace general con una cuenta en la empresa. Cultivos la hace antes de recibir un
+     * subproducto como otros ingresos con el ciclo cerrado. Sin Contabilidad activa no hay respuesta (no hay partida).
+     */
+    'contabilidad.roles_con_enlace': {
+      datos: { roles: RolDeCuenta[] };
+      respuesta: { conEnlace: RolDeCuenta[] } | null;
+    };
     /** Fase 2: base contable y fiscal por activo a la fecha. */
     'contabilidad.bases_fiscales_y_contables': {
       datos: { fecha: string };

@@ -1,6 +1,8 @@
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import { exigirDentroDeLaVentana, type ModoTrasCierre } from '../../../dominio/subproducto-tras-cierre.js';
-import type { ParametrosDeCosecha } from '../../puertos/cosechas.js';
+import { OtrosIngresosSinEnlace } from '../../../dominio/errores-de-cosechas.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { EnlacesDeOtrosIngresos, ParametrosDeCosecha } from '../../puertos/cosechas.js';
 import { rechazarPorCicloCerrado } from './dependencias-de-cosechas.js';
 
 /** Cómo entra una cosecha de subproductos a un ciclo cerrado: a costo cero o como otros ingresos (la cuenta la pone el enlace del rol en Contabilidad). */
@@ -32,4 +34,19 @@ export function decidirTrasElCierre(entrada: Entrada): TrasElCierre | null {
   const fechaDeCierre = ciclo.instantanea().fechaDeCierre ?? hoy;
   exigirDentroDeLaVentana({ fechaDeCierre, fecha, hoy, dias: parametros.diasSubproductoTrasCierre });
   return { modo };
+}
+
+/**
+ * Con `otros_ingresos` y Contabilidad activa, alguno de los roles `otros_ingresos_de_subproductos` u `otros_ingresos` debe
+ * tener enlace: es un control contable y no se puede apagar. Con Contabilidad apagada no hay partida y la cosecha entra.
+ * @throws OtrosIngresosSinEnlace si no tiene ninguno de los dos enlaces.
+ */
+export async function exigirEnlaceDeOtrosIngresos(
+  enlaces: EnlacesDeOtrosIngresos,
+  operador: Operador,
+  trasCierre: TrasElCierre | null,
+): Promise<void> {
+  if (trasCierre?.modo !== 'otros_ingresos') return;
+  const faltan = await enlaces.rolesPorEnlazar(operador);
+  if (faltan.length > 0) throw new OtrosIngresosSinEnlace(faltan);
 }

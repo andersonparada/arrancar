@@ -5,7 +5,7 @@
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { crearArticuloDe, crearReferencias } from './cultivos.soporte.js';
-import { fijarElInicioDeLaEmpresa } from './soporte/contabilidad-de-modulos.js';
+import { enlazarOtrosIngresos, fijarElInicioDeLaEmpresa } from './soporte/contabilidad-de-modulos.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { consultar } from './soporte/escenario-de-documentos.js';
@@ -124,6 +124,7 @@ describe('un ciclo cerrado por siniestro total, sin cosechas', () => {
     const copia = await copiaDelCiclo(cicloId);
     await configurar('coproducto_aparte', 'valor_neto');
     await configurar('subproducto_tras_cierre', 'otros_ingresos');
+    await enlazarOtrosIngresos(propietario);
 
     const rastrojo = await rastrojoTrasElCierre(cicloId);
     const reabierto = await propietario.post(`${RUTA_DE_CICLOS}/${cicloId}/reabrir`, { motivo: 'Faltaba un costo' });

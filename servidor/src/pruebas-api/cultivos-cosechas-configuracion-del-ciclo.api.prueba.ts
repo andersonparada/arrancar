@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { crearArticuloDe, crearReferencias } from './cultivos.soporte.js';
 import type { ReferenciasDeArticulo } from './inventarios.soporte.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
-import { fijarElInicioDeLaEmpresa } from './soporte/contabilidad-de-modulos.js';
+import { enlazarOtrosIngresos, fijarElInicioDeLaEmpresa } from './soporte/contabilidad-de-modulos.js';
 import { consultar } from './soporte/escenario-de-documentos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import {
@@ -223,6 +223,7 @@ describe('subproducto con el ciclo cerrado', () => {
 
   it('con otros_ingresos entra a su valor neto, sin cuenta en Cultivos, y se puede anular sin reabrir', async () => {
     await configurar('subproducto_tras_cierre', 'otros_ingresos');
+    await enlazarOtrosIngresos(propietario);
     const cicloId = await cicloNuevo();
     await cerrarElCiclo(cicloId, '2026-12-01');
 

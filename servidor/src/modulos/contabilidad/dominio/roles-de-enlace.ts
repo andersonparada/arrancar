@@ -26,6 +26,8 @@ export interface DefinicionDeRol {
   generalObligatoria: boolean;
   /** Solo aplica a ciertas empresas (crédito fiscal, sociedades, NIIF…): sin dato fiscal para decidirlo, se exige al llegar el primer hecho. */
   segunOperacion: boolean;
+  /** Solo admite una cuenta de resultados de naturaleza acreedora (de ingreso). */
+  soloIngresos: boolean;
 }
 
 interface Opciones {
@@ -35,10 +37,18 @@ interface Opciones {
   siFalta?: string;
   generalObligatoria?: boolean;
   segunOperacion?: boolean;
+  soloIngresos?: boolean;
 }
 
 const rol = (nombre: string, modulos: readonly string[], opciones: Opciones = {}): DefinicionDeRol => {
-  const propias = { auxiliar: false, opcional: false, generalObligatoria: false, segunOperacion: false, ...opciones };
+  const propias = {
+    auxiliar: false,
+    opcional: false,
+    generalObligatoria: false,
+    segunOperacion: false,
+    soloIngresos: false,
+    ...opciones,
+  };
   return {
     nombre,
     modulos,
@@ -49,6 +59,7 @@ const rol = (nombre: string, modulos: readonly string[], opciones: Opciones = {}
     siFalta: propias.opcional ? (propias.siFalta ?? null) : null,
     generalObligatoria: propias.generalObligatoria,
     segunOperacion: propias.segunOperacion,
+    soloIngresos: propias.soloIngresos,
   };
 };
 
@@ -89,6 +100,7 @@ const ROLES_DE_CULTIVOS = {
   otros_ingresos_de_subproductos: rol('Otros ingresos: subproductos de ciclos cerrados', CULTIVOS, {
     opcional: true,
     siFalta: 'el subproducto de un ciclo cerrado acredita la cuenta de «Otros ingresos»',
+    soloIngresos: true,
   }),
   deterioro_de_produccion_agricola: rol('Deterioro de la producción agrícola', CULTIVOS),
   ingresos_por_produccion_en_formacion: rol('Ingresos por producción en formación', CULTIVOS, {

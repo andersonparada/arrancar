@@ -3,6 +3,7 @@ import { Ciclo } from '../../../dominio/ciclo.js';
 import {
   CosechaAnteriorAlCierre,
   CosechaDeCicloCerrado,
+  OtrosIngresosSinEnlace,
   PrecioDeReferenciaFaltante,
   SubproductoDeCicloCerrado,
   SubproductoFueraDeVentana,
@@ -20,6 +21,7 @@ import {
   configuracion,
   costos,
   dependencias,
+  enlaces,
   operador,
   producto,
   publicador,
@@ -120,6 +122,33 @@ describe('subproducto con el ciclo cerrado y otros_ingresos', () => {
     expect(auxiliar.filas).toEqual([]);
     expect(publicador.publicados[0]!.datos).toMatchObject({ valuacion: 'otros_ingresos' });
     expect(publicador.publicados[0]!.datos).not.toHaveProperty('cuentaDeOtrosIngresosId');
+  });
+
+  it('con Contabilidad activa y sin enlace de ninguno de los dos roles se rechaza, sin hablar de cuentas', async () => {
+    enlaces.faltan = ['otros_ingresos_de_subproductos', 'otros_ingresos'];
+
+    const error = await rastrojoCerrado().catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(OtrosIngresosSinEnlace);
+    expect((error as OtrosIngresosSinEnlace).message).toContain('Avise al administrador');
+    expect((error as OtrosIngresosSinEnlace).message).not.toContain('cuenta');
+    expect((error as OtrosIngresosSinEnlace).detalles).toEqual({
+      rolesPorEnlazar: ['otros_ingresos_de_subproductos', 'otros_ingresos'],
+    });
+    expect(publicador.publicados).toEqual([]);
+  });
+
+  it('con Contabilidad apagada, o con el enlace de alguno de los dos roles, entra', async () => {
+    enlaces.faltan = [];
+
+    await expect(rastrojoCerrado()).resolves.toMatchObject({ valuacion: 'otros_ingresos' });
+  });
+
+  it('con costo cero no se pregunta por el enlace', async () => {
+    parametros({ subproductoTrasCierre: 'costo_cero' });
+    enlaces.faltan = ['otros_ingresos'];
+
+    await expect(rastrojoCerrado()).resolves.toMatchObject({ valuacion: 'costo' });
   });
 
   it('un subproducto sin precio de referencia no tiene valor neto', async () => {

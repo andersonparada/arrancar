@@ -10,7 +10,7 @@ import { CosteadorDeCosecha, type CosechaCosteada } from './costear-cosecha.js';
 import { datosDeEventoDeCosecha, filaDeCosecha, tiposDeInventarioDe } from './datos-de-cosecha-para-otros.js';
 import { conLaConfiguracionDelCiclo } from './configuracion-fija-del-ciclo.js';
 import { cicloParaCosechar, type DependenciasDeCosechas } from './dependencias-de-cosechas.js';
-import { decidirTrasElCierre } from './tras-el-cierre.js';
+import { decidirTrasElCierre, exigirEnlaceDeOtrosIngresos } from './tras-el-cierre.js';
 import { PreparadorDeCosecha, type CosechaPreparada } from './preparar-cosecha.js';
 import type { ParametrosDeCosecha } from '../../puertos/cosechas.js';
 import { cosechaParaVer } from './recortar-cosecha.js';
@@ -93,6 +93,7 @@ export class RegistrarCosecha {
       ...{ ciclo, papeles, hoy, fecha },
       parametros: vigentes,
     });
+    await exigirEnlaceDeOtrosIngresos(this.dependencias.enlaces, operador, trasCierre);
     const { parametros, fijada } = conLaConfiguracionDelCiclo(ciclo, vigentes);
     const costeada = await this.costeador.costear({ operador, ciclo, fecha, preparada, parametros, trasCierre });
     return { costeada, fijada, recibidaTrasCierre: trasCierre !== null };
