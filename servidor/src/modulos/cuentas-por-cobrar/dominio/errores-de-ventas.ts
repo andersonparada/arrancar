@@ -25,7 +25,7 @@ export class PagoNoCuadra extends ReglaDeNegocioInfringida {
   readonly codigo = 'pago_no_cuadra';
 }
 
-/** El producto no se puede vender: está inactivo o descarga existencias (eso llega con la venta con descarga). */
+/** El producto no se puede vender: no existe o está inactivo. */
 export class ProductoNoVendible extends ReglaDeNegocioInfringida {
   readonly codigo: string = 'producto_no_vendible';
 }
@@ -33,11 +33,6 @@ export class ProductoNoVendible extends ReglaDeNegocioInfringida {
 /** Un bien sin existencia no se vende mientras la empresa controla existencias: hay que vincularlo a un artículo (§24.2). */
 export class ProductoPorVincular extends ProductoNoVendible {
   override readonly codigo: string = 'producto_por_vincular';
-}
-
-/** Un producto con descarga (artículo, platillo o combo con ellos) se vende con el paso de venta con descarga (VCJ-4i). */
-export class ProductoConDescarga extends ProductoNoVendible {
-  override readonly codigo: string = 'producto_con_descarga';
 }
 
 /** La forma no se ofrece a esta caja o a este usuario (§3.3). */

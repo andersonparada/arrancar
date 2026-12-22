@@ -58,9 +58,14 @@ export class Caja extends Entidad<CajaId> {
     return this.propiedades.activa;
   }
 
-  /** @throws CajaDirectaIntocable si es la caja directa. */
+  /**
+   * De la caja directa solo se cambian la bodega (de la que descarga, §24.2) y la localidad.
+   * @throws CajaDirectaIntocable si se cambia el nombre o se inactiva la caja directa.
+   */
   cambiarDatos(datos: DatosDeCaja): void {
-    this.exigirQueSeaEditable();
+    if (this.esDirecta && (datos.nombre.trim() !== this.propiedades.nombre || !datos.activa)) {
+      throw new CajaDirectaIntocable();
+    }
     this.propiedades = { ...this.propiedades, ...datos, nombre: nombreValido(datos.nombre) };
   }
 

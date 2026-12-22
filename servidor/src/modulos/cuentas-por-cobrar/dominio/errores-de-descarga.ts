@@ -1,0 +1,68 @@
+import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
+
+/** Lo que descarga existencias no se vende si la empresa no controla existencias o no tiene Inventarios (§24.2). */
+export class RequiereInventarios extends ReglaDeNegocioInfringida {
+  readonly codigo = 'requiere_inventarios';
+
+  constructor(producto?: string) {
+    super(
+      producto
+        ? `«${producto}» descarga existencias: se vende con Inventarios y el control de existencias encendidos.`
+        : 'Esto necesita Inventarios y el control de existencias encendidos.',
+    );
+  }
+}
+
+/** La venta con receta llega con el módulo de Producción (REC-5). */
+export class RequiereProduccion extends ReglaDeNegocioInfringida {
+  readonly codigo = 'requiere_produccion';
+
+  constructor(producto: string) {
+    super(`«${producto}» descarga por receta: todavía no se puede vender sin Producción.`);
+  }
+}
+
+/** La caja no tiene bodega de la que descargar (§24.2). */
+export class CajaSinBodega extends ReglaDeNegocioInfringida {
+  readonly codigo = 'caja_sin_bodega';
+
+  constructor() {
+    super('La caja no tiene una bodega: asígnele una en Cajas para vender lo que lleva existencia.');
+  }
+}
+
+/** La orden al kardex corre con los permisos de quien vende: necesita la bodega de la caja (§9.1). */
+export class UsuarioSinBodegaDeLaCaja extends ReglaDeNegocioInfringida {
+  readonly codigo = 'usuario_sin_bodega_de_la_caja';
+
+  constructor() {
+    super('No tiene acceso a la bodega de la que descarga esta caja: pida que se la asignen.');
+  }
+}
+
+/** No alcanza la existencia y la empresa pide bloquear la venta (`inventario.sin_existencia`). */
+export class SinExistencia extends ReglaDeNegocioInfringida {
+  readonly codigo = 'sin_existencia';
+
+  constructor(producto: string, articuloId: string | null) {
+    super(`No hay existencia suficiente de «${producto}» en la bodega de la caja.`, { articuloId });
+  }
+}
+
+/** Al anular una venta con mercadería siempre se pregunta si volvió y, si no, por qué (§11.2). */
+export class FaltaSaberSiVolvio extends DatoInvalido {
+  readonly codigo = 'falta_saber_si_volvio';
+
+  constructor() {
+    super('Indique si la mercadería volvió y, si no volvió, por qué.');
+  }
+}
+
+/** Pasar productos a «sin control de existencia» solo aplica con el control de existencias apagado. */
+export class ControlDeExistenciasEncendido extends ReglaDeNegocioInfringida {
+  readonly codigo = 'control_de_existencias_encendido';
+
+  constructor() {
+    super('Con el control de existencias encendido, lo que lleva existencia se sigue vendiendo desde su artículo.');
+  }
+}

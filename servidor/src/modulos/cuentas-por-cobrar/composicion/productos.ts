@@ -10,6 +10,9 @@ import { CrearProducto } from '../aplicacion/casos-uso/productos/crear-producto.
 import { EliminarProducto } from '../aplicacion/casos-uso/productos/eliminar-producto.js';
 import { ListarProductos } from '../aplicacion/casos-uso/productos/listar-productos.js';
 import { ObtenerProducto } from '../aplicacion/casos-uso/productos/obtener-producto.js';
+import { VenderSinControlDeExistencia } from '../aplicacion/casos-uso/productos/vender-sin-control.js';
+import { VincularArticulo } from '../aplicacion/casos-uso/productos/vincular-articulo.js';
+import { ControlDeExistenciasDrizzle } from '../infraestructura/persistencia/control-de-existencias.drizzle.js';
 import { ProductosControlador } from '../http/productos.controlador.js';
 import { rutasProductos } from '../http/productos.rutas.js';
 import { ConsultasProductosDrizzle } from '../infraestructura/persistencia/consultas-productos.drizzle.js';
@@ -37,6 +40,8 @@ const casosDeUso = (dependencias: Dependencias) => ({
   crear: new CrearProducto(dependencias),
   actualizar: new ActualizarProducto(dependencias),
   eliminar: new EliminarProducto(dependencias),
+  venderSinControl: new VenderSinControlDeExistencia({ ...dependencias, control: new ControlDeExistenciasDrizzle() }),
+  vincular: new VincularArticulo({ ...dependencias, control: new ControlDeExistenciasDrizzle() }),
 });
 
 /** Exportar e importar en Excel; cada fila importada pasa por las mismas reglas que el formulario. */

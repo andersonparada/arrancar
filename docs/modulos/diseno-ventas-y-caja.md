@@ -1910,7 +1910,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **VCJ-3** | Inventarios: clases de venta, órdenes, idempotencia, A-14, A-15, **origen por línea** (§24.2) | backend — **hecho** (2026-12-02; el origen por línea es un `documentoDeOrigenId` distinto con la misma clase y módulo, que VCJ-4i usa en la descarga posterior) | VCJ-0b | VCJ-3b, VCJ-4 | — |
 | **VCJ-3b** | Verificar credencial sin abrir sesión (A-13); autorizaciones | backend | VCJ-2 | VCJ-3 | — |
 | **VCJ-4** | `RegistrarVenta` de contado de control **sin descarga** (`servicio`, `bien_sin_existencia`), con turno o en caja directa; `AnularVenta` con §24.8-M; concurrencia. La regla de retenciones (§24.8-C) entra con la primera venta formal (VCJ-9) | backend | VCJ-1, VCJ-2, VCJ-3b | VCJ-3, CXC-2 | VU-P2, VU-P8 |
-| **VCJ-4i** (nuevo) | Venta con descarga: `articulo`, `platillo`, combo; «¿volvió la mercadería?» con kardex; acciones de §24.2 | backend | VCJ-3, VCJ-4 | VCJ-5 | VU-P3 |
+| **VCJ-4i** (nuevo) | Venta con descarga: `articulo`, `platillo`, combo; «¿volvió la mercadería?» con kardex; acciones de §24.2 | backend — **hecho** (2026-12-22; decisiones y pendientes en la nota «VCJ-4i» al final de §24.5) | VCJ-3, VCJ-4 | VCJ-5 | VU-P3 |
 | VCJ-4c | Mostrador, comprobante, autorización, bloqueo | frontend | VCJ-4 (lo de existencia, con VCJ-4i) | VCJ-5 | — |
 | **VCJ-5** | Movimientos, arqueos, cierre, reabrir; compra sin factura solo con `controla_existencias` | backend | VCJ-4 | VCJ-4i, CXC-3 | — |
 | VCJ-5c | Caja: movimientos, arqueo, cierre | frontend | VCJ-5 | — | — |
@@ -1954,6 +1954,46 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | Pantallas | Cada `c` detrás de su paso |
 
 **En fila:** VYC-E1 → VYC-E2 → VYC-E3 entre sí, y VCJ-3 con REC-2, porque tocan el mismo `check` de `inventarios.documentos`.
+
+#### VCJ-4i: decisiones y pendientes (2026-12-22, servidor)
+
+**Venta.** `RegistrarVenta` ordena **una sola** `inventarios.registrar_salida_por_venta` (origen = la venta) con las líneas de
+`descarga = 'existencia'` (artículo, platillo por existencia y componentes de combo), antes de tomar el número (§25.4), y guarda en la venta
+`documento_de_inventario_id` y `costo_al_registrar`, y en cada línea `estado_de_descarga` y su costo. La respuesta nunca lleva costos. Sin
+migraciones.
+
+1. **Sin existencia** (`inventario.sin_existencia`): la orden corre en un punto de guardado. Con `descarga_pendiente` se apartan las líneas del
+   artículo que no alcanzó (quedan `pendiente`) y se reintenta con las demás; con `bloquear`, error `sin_existencia` y no se guarda nada. Solo la
+   existencia deja pendiente: mes cerrado, bodega en conteo, fecha anterior al inicio o lote sin elegir rechazan la venta.
+2. **Sin control de existencias** (función apagada o sin Inventarios): `requiere_inventarios`. **Receta:** `requiere_produccion` hasta REC-5.
+3. **Bodega:** `caja_sin_bodega` y `usuario_sin_bodega_de_la_caja`. **A la caja directa ahora se le puede cambiar la bodega y la localidad**
+   (nombre y estado siguen fijos, `caja_directa_intocable`): sin eso, una empresa sin caja no podía vender mercadería. §24.3 solo prohíbe
+   cambiar su clase e inactivarla.
+4. **Lotes:** la línea pedida admite `loteId`. No se guarda en la venta (queda en el kardex). Un combo con un componente con lotes no se puede
+   vender (`lote_obligatorio`).
+5. **Mostrador:** `GET /cuentas-por-cobrar/mostrador/:cajaId/existencias` (`ventas.crear`): control, `sinExistencia`, `problema`, bodega y,
+   por artículo, disponible en la unidad base, si maneja lotes y sus lotes. Sin costos.
+
+**Anular (§11.2).** Si la venta lleva mercadería (líneas `hecha` o `pendiente`) la solicitud exige `mercaderia: { volvio, causa }`
+(`falta_saber_si_volvio`); `causa` es `error_de_registro`, `merma` o `salida_especial`. Volvió o nunca salió: se anula la salida desde su origen;
+con el mes cerrado, `devolucion_de_venta` con fecha de hoy. Las líneas quedan `revertida` (lo pendiente, `no_aplica`). Para devolver hay que ver
+la bodega; con Inventarios desactivado se rechaza (`requiere_inventarios`).
+
+- **Merma y salida especial: la salida de la venta se queda en el kardex** (con aviso, y el de IVA en la especial) en vez de revertirla y crear
+  otro documento. Así no queda existencia fantasma (S-01). La respuesta queda en la auditoría de la anulación.
+
+**Acciones de §24.2.** `POST …/productos/vender-sin-control` (`productos.vender-sin-control`; solo con el control apagado,
+`control_de_existencias_encendido`) y `POST …/productos/:id/vincular-articulo` (`productos.editar`; exige el control). Ambas auditan `corregir`
+y son las únicas que cambian el tipo de un producto con ventas.
+
+**Pendiente:**
+
+- **VCJ-6:** bandeja «Por descargar» y `inventarios.revisar_cierre_del_mes`: **hoy el mes del inventario se puede cerrar con descargas
+  pendientes**. La descarga posterior usa como origen la línea, así que `AnularVenta` deberá anular también esas salidas.
+- **Reclasificar** la salida de una venta anulada por merma o salida especial al documento de Inventarios que corresponda (pide una orden nueva en
+  Inventarios y que la mire `contador-guatemala`, también para VCJ-12).
+- **VCJ-14:** el movimiento de cada línea no se guarda; se lee del documento de la salida, en el orden de las líneas que descargan.
+- Aviso `usuario_sin_bodega_de_la_caja` al asignar una caja, y la ruta del mostrador para quien solo tiene `ventas.crear` (pendiente de VCJ-4c).
 
 ### 24.6 Cambios exactos a código ya programado
 

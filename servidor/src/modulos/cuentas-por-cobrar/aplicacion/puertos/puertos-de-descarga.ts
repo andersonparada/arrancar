@@ -1,0 +1,58 @@
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { ArticuloDelMostradorDto } from '../dto/existencias-del-mostrador.dto.js';
+
+/** Un renglón que sale de la bodega: la cantidad en la unidad base del artículo. */
+export interface RenglonPorDescargar {
+  articuloId: string;
+  loteId: string | null;
+  cantidad: string;
+}
+
+export interface PedidoDeSalida {
+  ventaId: string;
+  bodegaId: string;
+  fecha: string;
+  renglones: RenglonPorDescargar[];
+}
+
+/** La salida quedó, con el costo de cada renglón en el orden pedido; o no alcanzó la existencia y no quedó nada. */
+export type ResultadoDeSalida =
+  | { tipo: 'hecha'; documentoId: string; costoCentavos: number; costosPorRenglon: number[] }
+  | { tipo: 'sin_existencia'; articuloId: string | null };
+
+export interface AnulacionDeSalida {
+  ventaId: string;
+  motivo: string;
+}
+
+export interface DevolucionDeSalida {
+  ventaId: string;
+  fecha: string;
+  motivo: string;
+  renglones: { movimientoDeSalidaId: string; cantidad: string }[];
+}
+
+/** Las órdenes a Inventarios, dentro de la transacción de la venta. Nunca se escriben sus tablas. */
+export interface OrdenesDeInventarios {
+  /** Si no alcanza la existencia no queda nada de la orden y la transacción sigue sana. */
+  registrarSalida(operador: Operador, pedido: PedidoDeSalida): Promise<ResultadoDeSalida>;
+  /** @returns `false` si el mes de la salida ya está cerrado: hay que devolver con fecha de hoy. */
+  anularSalida(operador: Operador, anulacion: AnulacionDeSalida): Promise<boolean>;
+  devolverSalida(operador: Operador, devolucion: DevolucionDeSalida): Promise<void>;
+}
+
+/** Una salida guardada tal como se necesita para devolverla. */
+export interface SalidaGuardadaDeVenta {
+  renglones: { movimientoDeSalidaId: string; cantidad: string }[];
+}
+
+/** Lo que Ventas lee de Inventarios (tablas de `usaTablasDe`), con la seguridad por bodega de quien opera. */
+export interface LecturasDeInventarios {
+  veLaBodega(bodegaId: string): Promise<boolean>;
+  /** Nula si no existe o no se ve. */
+  bodega(bodegaId: string): Promise<{ id: string; nombre: string } | null>;
+  /** Lo que hay en la bodega de cada artículo de los productos activos que se venden. */
+  existenciasParaVender(bodegaId: string): Promise<ArticuloDelMostradorDto[]>;
+  /** Nulo si el documento no existe o su bodega no se ve. */
+  salida(documentoId: string): Promise<SalidaGuardadaDeVenta | null>;
+}

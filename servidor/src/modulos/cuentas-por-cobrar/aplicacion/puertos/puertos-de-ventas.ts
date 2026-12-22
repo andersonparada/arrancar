@@ -3,13 +3,16 @@ import type { LineaCalculada, ProductoParaVender } from '../../dominio/calculo-d
 import type { ClaseDeCaja } from '../../dominio/caja.js';
 import type { MotivoAdmitido } from '../../dominio/motivo-y-fecha-de-venta.js';
 import type { PropiedadesDeMedioDePago } from '../../dominio/medio-de-pago.js';
+import type { EstadoDeDescarga } from '../../dominio/descarga-de-venta.js';
 import type { PagoCalculado } from '../../dominio/pagos-de-venta.js';
 import type { VentaDto } from '../dto/venta.dto.js';
 
-export interface LineaParaGuardar extends LineaCalculada {
+export interface LineaParaGuardar extends Omit<LineaCalculada, 'loteId'> {
   id: string;
   lineaDeComboId: string | null;
   descuentoDadoPor: string | null;
+  estadoDeDescarga: EstadoDeDescarga;
+  costoAlRegistrar: string | null;
 }
 
 export interface PagoParaGuardar extends PagoCalculado {
@@ -44,6 +47,9 @@ export interface VentaParaGuardar {
   motivoDeControlTexto: string | null;
   fotoFiscal: Record<string, unknown>;
   vendidaPor: string;
+  /** La salida de Inventarios de la venta; nula si nada salió. */
+  documentoDeInventarioId: string | null;
+  costoAlRegistrar: string | null;
   lineas: LineaParaGuardar[];
   pagos: PagoParaGuardar[];
 }
@@ -74,6 +80,9 @@ export interface VentaParaAnular {
   fecha: string;
   total: string;
   vendidaPor: string;
+  documentoDeInventarioId: string | null;
+  /** Cuántas líneas salieron del kardex y cuántas están por descargar. */
+  descargas: { hechas: number; pendientes: number };
   /** El estado del turno de la venta; nulo en la caja directa. */
   estadoDelTurno: 'abierto' | 'cerrado' | null;
 }
@@ -98,6 +107,8 @@ export interface RepositorioDeVentas {
   bloquearParaAnular(ventaId: string): Promise<VentaParaAnular | null>;
   /** Anula la venta y deja sus pagos como no vigentes. */
   anular(ventaId: string, datos: DatosDeAnulacion): Promise<void>;
+  /** Cierra las descargas de una venta anulada: lo hecho queda `revertida` si volvió; lo pendiente, `no_aplica`. */
+  cerrarDescargas(ventaId: string, datos: { revertirLoHecho: boolean }): Promise<void>;
   /** Si la venta ya forma parte de una regularización vigente. */
   estaRegularizada(ventaId: string): Promise<boolean>;
 }

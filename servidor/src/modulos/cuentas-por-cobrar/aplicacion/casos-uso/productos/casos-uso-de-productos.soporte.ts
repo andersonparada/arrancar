@@ -1,12 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { AuditoriaEnMemoria, operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { ProductosEnMemoria, ReferenciasDeProductoEnMemoria } from '../../../pruebas/dobles-de-productos.js';
+import { ControlDeExistenciasEnMemoria } from '../../../pruebas/dobles-de-descarga.js';
 import type { SolicitudDeProducto } from '../../dto/producto.dto.js';
 import { ActualizarProducto } from './actualizar-producto.js';
 import { CrearProducto } from './crear-producto.js';
 import { EliminarProducto } from './eliminar-producto.js';
 import { ListarProductos } from './listar-productos.js';
 import { ObtenerProducto } from './obtener-producto.js';
+import { VenderSinControlDeExistencia } from './vender-sin-control.js';
+import { VincularArticulo } from './vincular-articulo.js';
 import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
 
 export const operador = operadorDePrueba();
@@ -35,6 +38,7 @@ export function casosDeUso() {
   referencias.articulos.set(ARTICULO, { id: ARTICULO, tipoDeInventario: 'mercaderia' });
   referencias.articulos.set(TERMINADO, { id: TERMINADO, tipoDeInventario: 'producto_terminado' });
   const auditoria = new AuditoriaEnMemoria();
+  const control = new ControlDeExistenciasEnMemoria();
   const dependencias = {
     guardia: guardiaDePrueba(),
     repositorio: registros,
@@ -50,5 +54,8 @@ export function casosDeUso() {
     crear: new CrearProducto(dependencias),
     actualizar: new ActualizarProducto(dependencias),
     eliminar: new EliminarProducto(dependencias),
+    control,
+    venderSinControl: new VenderSinControlDeExistencia({ ...dependencias, control }),
+    vincular: new VincularArticulo({ ...dependencias, control }),
   };
 }
