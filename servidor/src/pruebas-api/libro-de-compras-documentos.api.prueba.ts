@@ -122,7 +122,7 @@ describe('registrar un documento', () => {
     const otra = await escenario.cuenta.propietario.post('/api/empresas', {
       nombre: 'Otra empresa',
       nit: '22222227',
-      secciones: { 'libro-de-compras': { tipoDePersona: 'juridica' } },
+      secciones: { 'libro-de-compras': { tipoDePersona: 'juridica', regimenIva: 'general' } },
     });
     await escenario.cuenta.propietario.put('/api/sesion/empresa-activa', { empresaId: otra.cuerpo.id });
     const concepto = await escenario.cuenta.propietario.post('/api/libro-de-compras/conceptos-de-gasto', {

@@ -194,4 +194,62 @@ describe('juntar los pasos de la guía', () => {
     expect(nombresDeModulosActivos(modulos, (clave) => clave !== 'bancos')).toEqual(['Libro de compras']);
     expect(nombresDeModulosActivos(modulos, () => true)).toEqual(['Libro de compras', 'bancos']);
   });
+
+  describe('avisos fiscales (P3 y P6)', () => {
+    const aviso = paso('libro.vigente', 250, { tipo: 'aviso' });
+    const sinRegimen = paso('empresas.sin-regimen', 200, {
+      tipo: 'informativo',
+      fijo: true,
+      clavesDelServidor: undefined,
+      sinModulo: 'libro-de-compras',
+      conAlgunModulo: ['inventarios', 'ganaderia'],
+    });
+    const modulos = [
+      modulo('empresas', [MODULOS[0]!.primerosPasos![0]!, sinRegimen]),
+      modulo('libro-de-compras', [paso('libro.fiscal', 200), aviso]),
+      modulo('inventarios', []),
+    ];
+    const claves = (activos: string[], avance: [string, boolean | null][] = []) =>
+      juntarPasos(
+        modulos,
+        entorno({
+          moduloActivo: (c) => activos.includes(c),
+          avance: avanceComoMapa(avance.map(([clave, hecho]) => ({ clave, hecho }))),
+        }),
+      )[0]?.avisos.map((p) => `${p.clave}:${p.estado}`);
+
+    it('P3 sale sin Libro de compras y con otro módulo activo, sin casilla; no sale con Libro de compras', () => {
+      const base: [string, boolean][] = [
+        ['empresas.nit', false],
+        ['empresas.razon-social', false],
+      ];
+      expect(claves(['empresas', 'inventarios'], base)).toContain('empresas.sin-regimen:informativo');
+      expect(claves(['empresas'], base)).not.toContain('empresas.sin-regimen:informativo');
+      expect(claves(['empresas', 'inventarios', 'libro-de-compras'], base)).not.toContain(
+        'empresas.sin-regimen:informativo',
+      );
+    });
+
+    it('P6 sale solo con «hecho: false», sin casilla; con hecho, desconocido o ausente no sale', () => {
+      const base: [string, boolean][] = [
+        ['empresas.nit', false],
+        ['empresas.razon-social', false],
+      ];
+      const activos = ['empresas', 'libro-de-compras'];
+      expect(claves(activos, [...base, ['libro.vigente', false]])).toContain('libro.vigente:aviso');
+      expect(claves(activos, [...base, ['libro.vigente', true]])?.join()).not.toContain('libro.vigente');
+      expect(claves(activos, [...base, ['libro.vigente', null]])?.join()).not.toContain('libro.vigente');
+      expect(claves(activos, base)?.join()).not.toContain('libro.vigente');
+    });
+
+    it('un aviso no cuenta como pendiente ni abre la guía por sí solo', () => {
+      const e = entorno({
+        moduloActivo: (c) => c === 'libro-de-compras',
+        avance: avanceComoMapa([{ clave: 'libro.vigente', hecho: false }]),
+      });
+      const soloAviso = [modulo('libro-de-compras', [aviso])];
+      expect(juntarPasos(soloAviso, e)).toEqual([]);
+      expect(hayPasosPosibles(soloAviso, e)).toBe(false);
+    });
+  });
 });
