@@ -2,7 +2,7 @@ import type { Referencia } from '../ciclos-de-conceptos.js';
 import { aCentavosDelResultado } from '../formula/escala.js';
 import { evaluarFormula } from '../formula/evaluador.js';
 import { ordenDeCalculo, referenciasDeFormulas } from '../formula/referencias-de-formulas.js';
-import { basesDe, devengadoDe } from './bases.js';
+import { basesDe, devengadoParaCalculosDe } from './bases.js';
 import type { ContextoDeCalculo } from './contexto.js';
 import type { DiasDelTramo } from './dias.js';
 import { porcentajeDe } from './dinero.js';
@@ -45,7 +45,7 @@ function montoDePorcentaje(
     seguridad_social: bases.seguridadSocial,
     isr: bases.isr,
     ordinario: bases.ordinaria,
-    devengado: devengadoDe(lineas),
+    devengado: devengadoParaCalculosDe(lineas),
     conceptos: sumaDeLineas(lineas, (linea) => concepto.conceptosBaseIds.includes(linea.conceptoId)),
   }[concepto.baseDePorcentaje ?? 'devengado'];
   return { monto: porcentajeDe(base, valor), base };

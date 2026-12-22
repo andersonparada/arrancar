@@ -76,6 +76,25 @@ describe('libro de salarios (equivalente)', () => {
     expect(completarElLibro([filaDeRecibo()]).notas).toEqual([]);
   });
 
+  it('el reintegro va en su columna: no cambia los ingresos y el líquido sigue siendo el neto', () => {
+    const [sin] = completarElLibro([filaDeRecibo()]).filas;
+    const base = filaDeRecibo();
+    const con = completarElLibro([
+      filaDeRecibo({
+        reintegro: '300.00',
+        devengado: (Number(base.devengado) + 300).toFixed(2),
+        neto: (Number(base.neto) + 300).toFixed(2),
+      }),
+    ]).filas[0]!;
+
+    expect(con).toMatchObject({ total: sin!['total'], otrasBonificaciones: sin!['otrasBonificaciones'] });
+    expect(con['reintegro']).toBe('300.00');
+    expect(Number(con['liquido'])).toBeCloseTo(
+      Number(con['total']) - Number(con['totalDescuentos']) + Number(con['reintegro']),
+    );
+    expect(con['liquido']).toBe((Number(base.neto) + 300).toFixed(2));
+  });
+
   it('lleva la nota fija del MINTRAB y suma el líquido', () => {
     const reporte = armarReporte({
       definicion: libroDeSalarios,

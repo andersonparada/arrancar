@@ -64,6 +64,8 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
     sin: ['delete'],
     actualizarSolo: ['estado', 'fecha_de_anulacion', 'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],
   },
+  /** Lo condonado solo se agrega (§37.5 f). */
+  'planilla.condonaciones': { sin: ['update', 'delete'] },
   'planilla.recibos': null,
   'planilla.saldos_iniciales': null,
   /**

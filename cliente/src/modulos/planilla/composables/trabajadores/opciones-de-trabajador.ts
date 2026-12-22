@@ -78,6 +78,8 @@ export const TEXTOS_DE_AVISOS: Record<string, string> = {
     'La ficha figura como madre trabajadora: puede estar protegida contra la terminación (CT arts. 151 c y 153).',
   terminacion_con_proteccion_registrada:
     'La persona tiene una protección registrada contra el despido (CT arts. 151, 209, 223 y 380). Pida a quien tenga el permiso que la revise.',
+  descuentos_pendientes_al_terminar:
+    'Queda una condonación o un reintegro por aplicar. Irá en su última planilla o en el finiquito; si la liquidación no se hace aquí, en una planilla complementaria.',
   antiguedad_por_revisar:
     'Hubo otra relación antes y la antigüedad corre desde el reingreso. Revise si debe sumar el tiempo anterior.',
 };

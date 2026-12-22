@@ -1,7 +1,7 @@
 import { aEscalado, dividirRedondeando } from '../formula/escala.js';
 import { antiguedadEnDias, diasDelRango } from './calendario-de-calculo.js';
 import type { ContextoDeCalculo } from './contexto.js';
-import { basesDe, devengadoDe } from './bases.js';
+import { basesDe, devengadoParaCalculosDe } from './bases.js';
 import { numeroDeTexto } from './dinero.js';
 import type { DiasDelTramo } from './dias.js';
 import { fraccion, por, sumaDe, type Fraccion } from './fraccion.js';
@@ -66,7 +66,7 @@ export function variablesDeFormula(
   variables.set('unidades', deFraccion(cantidadDeNovedades(contexto, 'unidades', false)));
   variables.set('base_seguridad_social', deCentavos(bases.seguridadSocial));
   variables.set('base_ordinaria', deCentavos(bases.ordinaria));
-  variables.set('devengado', deCentavos(devengadoDe(lineas)));
+  variables.set('devengado', deCentavos(devengadoParaCalculosDe(lineas)));
   variables.set(
     'antiguedad_en_dias',
     BigInt(antiguedadEnDias(entrada.trabajador.inicioDeLaRelacion, entrada.periodo.hasta)) * 10_000n,

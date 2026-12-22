@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LineaDeRecibo, Recibo } from '../../servicios/planillas.api';
-import { ajusteDe, datosDeAjuste, lineasPorTipo, problemasDeAjuste } from './edicion-de-ajuste';
+import { ajusteDe, datosDeAjuste, lineasPorTipo, problemasDeAjuste, sePuedeAjustar } from './edicion-de-ajuste';
 
 const linea = (id: string, tipo: LineaDeRecibo['tipo'], monto: string | null = '100.00') =>
   ({ id, tipo, monto }) as LineaDeRecibo;
@@ -49,5 +49,17 @@ describe('ajuste de una línea', () => {
 describe('lineasPorTipo', () => {
   it('ordena ingresos antes que descuentos y omite lo que no hay', () => {
     expect(lineasPorTipo(recibo).map((g) => g.tipo)).toEqual(['ingreso', 'descuento']);
+  });
+});
+
+describe('qué líneas se ajustan a mano', () => {
+  it.each(['condonacion_de_deuda', 'condonacion_aplicada', 'reintegro_de_descuento', 'igss_laboral_asumida'] as const)(
+    '%s no',
+    (naturaleza) => expect(sePuedeAjustar({ monto: '10.00', naturaleza })).toBe(false),
+  );
+
+  it('las demás sí, salvo que no se vea el monto', () => {
+    expect(sePuedeAjustar({ monto: '10.00', naturaleza: 'salario_ordinario' })).toBe(true);
+    expect(sePuedeAjustar({ monto: null, naturaleza: 'salario_ordinario' })).toBe(false);
   });
 });

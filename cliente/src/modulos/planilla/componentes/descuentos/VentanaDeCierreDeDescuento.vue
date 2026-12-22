@@ -4,21 +4,34 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import {
+  CAUSAS_DE_ANULACION,
   TEXTOS_DE_CIERRE,
+  pideCausa,
   ayudaDelCierre,
   type EdicionDeCierre,
 } from '../../composables/descuentos/cierre-de-descuento';
-import { NOMBRES_DE_CLASE, resumenDelCierre } from '../../composables/descuentos/textos-de-descuentos';
+import type { TratamientosDeCondonacion } from '../../composables/descuentos/condonacion-de-descuento';
+import { resumenDelCierre } from '../../composables/descuentos/resumen-del-cierre';
+import { NOMBRES_DE_CLASE } from '../../composables/descuentos/textos-de-descuentos';
 
 /** Terminar o anular un descuento: dice qué va a pasar (también con el saldo) y pide el motivo. */
-defineProps<{ errores: Record<string, string>; enviando: boolean }>();
+const props = defineProps<{
+  errores: Record<string, string>;
+  enviando: boolean;
+  tratamientos: TratamientosDeCondonacion;
+}>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeCierre>({ required: true });
 
 const textos = computed(() => TEXTOS_DE_CIERRE[edicion.value.accion]);
 const ayuda = computed(() => ayudaDelCierre(edicion.value.accion, edicion.value.descuento?.clase ?? null));
 const resumen = computed(() =>
-  edicion.value.descuento ? resumenDelCierre(edicion.value.descuento, edicion.value.accion) : [],
+  edicion.value.descuento
+    ? resumenDelCierre(edicion.value.descuento, edicion.value.accion, {
+        tratamientos: props.tratamientos,
+        causa: edicion.value.causa,
+      })
+    : [],
 );
 </script>
 
@@ -28,6 +41,14 @@ const resumen = computed(() =>
       <p v-if="edicion.descuento" class="text-sm font-semibold">
         {{ NOMBRES_DE_CLASE[edicion.descuento.clase] }}<span v-if="edicion.persona"> de {{ edicion.persona }}</span>
       </p>
+      <fieldset v-if="pideCausa(edicion)" class="space-y-1">
+        <legend class="text-sm font-semibold">¿Por qué se anula?</legend>
+        <label v-for="causa in CAUSAS_DE_ANULACION" :key="causa.valor" class="flex min-h-11 items-center gap-2 text-sm">
+          <input v-model="edicion.causa" type="radio" name="causa-de-anulacion" :value="causa.valor" class="size-4" />
+          {{ causa.texto }}
+        </label>
+        <p v-if="errores.causa" class="text-sm text-red-600" role="alert">{{ errores.causa }}</p>
+      </fieldset>
       <ul class="list-disc space-y-1 pl-5 text-sm text-tierra-700 dark:text-tierra-200">
         <li v-for="linea in resumen" :key="linea">{{ linea }}</li>
       </ul>

@@ -61,7 +61,7 @@ describe('subtipo y constancia de la deuda con el patrono (regla fija, CT arts. 
   });
 
   it('los daños solo con la aceptación escrita o con una sentencia con su expediente', () => {
-    const danos = { subtipoDeDeuda: 'danos' as const };
+    const danos = { subtipoDeDeuda: 'danos' as const, periodosMinimosDelPlan: 5 };
     const con = (cambios: Partial<ConstanciaDeDescuento>) => deuda({ ...danos, constancia: constancia(cambios) });
     expect(() => validarConstanciaYPlan(con({ tipo: 'aceptacion_escrita' }))).not.toThrow();
     expect(() => validarConstanciaYPlan(con({ tipo: 'sentencia', numero: 'C-123-2026' }))).not.toThrow();
@@ -70,6 +70,7 @@ describe('subtipo y constancia de la deuda con el patrono (regla fija, CT arts. 
     );
     expect(() => validarConstanciaYPlan(con({ tipo: 'documento_firmado' }))).toThrow(DanosSinAceptacionNiSentencia);
     expect(() => validarConstanciaYPlan(deuda({ ...danos, constancia: null }))).toThrow(DanosSinAceptacionNiSentencia);
+    expect(() => validarConstanciaYPlan(deuda({ ...danos, periodosMinimosDelPlan: null }))).toThrow(DescuentoInvalido);
   });
 
   it('la constancia lleva el número o la fecha, y el número hasta 60 letras', () => {

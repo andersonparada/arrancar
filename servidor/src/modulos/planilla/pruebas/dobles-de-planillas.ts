@@ -28,6 +28,7 @@ function planillaADto(planilla: Planilla): PlanillaDto {
     calculadaEn: calculadaEn?.toISOString() ?? null,
     aprobadaEn: aprobadaEn?.toISOString() ?? null,
     anuladaEn: anuladaEn?.toISOString() ?? null,
+    totalReintegros: '0.00',
   };
 }
 

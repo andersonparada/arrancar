@@ -8,6 +8,7 @@ import type { PermisosDeAbonos } from './abono-de-descuento';
 import { usarAbonos } from './usar-abonos';
 import { usarCierreDeDescuento } from './usar-cierre-de-descuento';
 import { usarListaDeDescuentos } from './usar-lista-de-descuentos';
+import { usarReintegros } from './usar-reintegros';
 import { usarVentanaDeAnticipo, usarVentanaDePagoDeAnticipo } from './usar-ventana-de-anticipo';
 import { usarVentanaDeDescuento } from './usar-ventana-de-descuento';
 
@@ -23,6 +24,7 @@ function usarPermisos(): PermisosDeDescuentos & { verMontos: boolean; verEmbargo
     crear: verMontos && sesion.puede('planilla.descuentos.crear'),
     pagarAnticipos: verMontos && sesion.puede('planilla.anticipos.pagar'),
     abonar: verMontos && sesion.puede('planilla.anticipos.abonar'),
+    reintegrar: verMontos && sesion.puede('planilla.descuentos.reintegrar'),
   };
 }
 
@@ -52,8 +54,9 @@ export function usarDescuentos(fija: { id: string; nombre: string } | null = nul
     anticipo: usarVentanaDeAnticipo(contexto, medios),
     pago: usarVentanaDePagoDeAnticipo(contexto, medios),
     cierre: usarCierreDeDescuento(contexto),
-    abonos: usarAbonos(contexto),
+    abonos: usarAbonos(contexto, medios),
     permisosDeAbonos,
+    reintegros: usarReintegros(contexto, medios),
     intercambio: usarIntercambio(apiDescuentos.intercambio, lista.recargar),
     puedeExcel: computed(() => permisos.verMontos && permisos.verEmbargos),
   };

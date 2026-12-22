@@ -3,7 +3,7 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 
 const RUTA = '/api/bancos/conceptos';
-const CONCEPTOS_DE_SISTEMA = 36;
+const CONCEPTOS_DE_SISTEMA = 38;
 const CONCEPTOS_SUGERIDOS = 14;
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
@@ -50,6 +50,7 @@ describe('conceptos por API', () => {
       'cheque_rechazado',
       'cobro_a_cliente',
       'cobro_a_cliente_de_activo',
+      'cobro_a_trabajador',
       'consumo_por_documentar',
       'deposito_de_efectivo_cobrado',
       'devolucion_a_cliente',
@@ -71,6 +72,7 @@ describe('conceptos por API', () => {
       'pago_de_planilla',
       'pago_de_retencion_a_tercero',
       'pago_de_tarjeta_de_credito',
+      'reintegro_a_trabajador',
       'reintegro_de_caja_chica',
       'reintegro_de_caja_chica_de_activo',
       'reintegro_de_proveedor',

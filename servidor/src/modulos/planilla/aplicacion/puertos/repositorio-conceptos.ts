@@ -16,6 +16,8 @@ export interface RepositorioConceptos {
   contar(): Promise<number>;
   /** ¿Existen todos esos conceptos en la empresa? */
   existenTodos(ids: readonly string[]): Promise<boolean>;
+  /** ¿Alguno es de una naturaleza que devuelve un descuento (el reintegro)? */
+  algunoDevuelveDescuento(ids: readonly string[]): Promise<boolean>;
   /** El id de cada concepto de la empresa que tenga uno de esos códigos (los que no existen no aparecen). */
   idsPorCodigo(codigos: readonly string[]): Promise<Map<string, string>>;
   /** Todas las referencias entre conceptos de la empresa (bases y fórmulas), para revisar ciclos. */

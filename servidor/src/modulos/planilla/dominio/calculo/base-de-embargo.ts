@@ -1,5 +1,6 @@
 import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
 import type { DescuentoDeCalculo } from './entrada.js';
+import { quedaFueraDeLosDescuentos } from './bases.js';
 import { sumaDeLineas } from './lineas.js';
 import { tomaIndemnizacion, type DatosDeLaOrden } from './orden-de-embargos.js';
 import type { LineaCalculada } from './salida.js';
@@ -38,7 +39,7 @@ export const marcasDe = (orden: OrdenDeLaBase): MarcasDeLaBase => ({
 
 /** La base con esas marcas: lo salarial embargable más lo que alcanzan, menos el IGSS y el ISR retenidos. */
 export function baseConMarcas(marcas: MarcasDeLaBase, margen: Pick<MargenDelRecibo, 'lineas' | 'retenido'>): number {
-  const { lineas } = margen;
+  const lineas = margen.lineas.filter((linea) => !quedaFueraDeLosDescuentos(linea));
   let base = sumaDeLineas(lineas, (linea) => linea.tipo === 'ingreso' && linea.afectaciones.afectaBaseEmbargable);
   if (marcas.incluyeBonificacion) base += POR_NATURALEZA(lineas, 'bonificacion_incentivo');
   if (marcas.alcanzaAguinaldoYBono14) base += POR_NATURALEZA(lineas, 'aguinaldo', 'bono_14');

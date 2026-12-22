@@ -390,7 +390,8 @@ de programarlo.
   gastos, labores, cosecha y rentabilidad.
 - **Planilla**: informal por ahora (jornales), preparada para prestaciones de
   Guatemala (bono incentivo, aguinaldo, bono 14, IGSS). Pendientes de descuentos: PL-8d (servidor: subtipo y constancia de
-  `deuda_con_el_patrono`, abono y reintegro, vale del período, condonación) y PL-8dc (pantallas); ver `docs/modulos/diseno-planilla.md` §16 y §34.
+  `deuda_con_el_patrono`, abono y reintegro, vale del período, condonación; hecho al 2026-12-21 según §37.15, faltan
+  entregas de anticipos y reportes) y PL-8dc (pantallas); ver `docs/modulos/diseno-planilla.md` §16 y §34.
 - **Inventario**: consumibles con lote y vencimiento (alertas y gráficas; aviso
   por correo o WhatsApp) y **activos** que se **prestan** (motosierra, tractor) a
   empleados, amigos o clientes, y que también se pueden **vender**.
@@ -7552,6 +7553,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, revisiones pesadas por turno.** Con varios agentes a la vez, el sistema mató tres veces a `tsc` por falta de memoria
   (la máquina tiene 15 GB y `tsc` del servidor sin caché ocupa casi 5). `herramientas/con-memoria.sh` corre ESLint y los tipos de uno
   en uno en toda la máquina y espera a que haya 5.5 GB libres; lo usan `revisar` y `revisar:rapido`.
+- **2026-12-22, PL-8d: hallazgos de la revisión (`diseno-planilla.md` §37.18 y §37.19).** Las condonaciones y reintegros sin tomar
+  siguen a la persona al terminar; lo que cerró un finiquito solo se reabre anulándolo (no existe la causa `finiquito`);
+  la cuota laboral que no cabe en el finiquito la asume el patrono (y no rebaja el embargo); la deuda por daños lleva el plazo
+  mínimo del anticipo (CT art. 99). Lo que falta de PL-8d pasa a la fila **PL-8g**, cuya
+  parte A debe estar en `main` antes de que una empresa real use Planilla. Migraciones: Planilla 0077 a 0083, Contabilidad 0021.
 - **2026-12-22, CT-ORI (protección del origen contable): diseño de datos.** Un documento, un movimiento o un mes de depreciación con costo
   vigente en Cultivos no se anula, cambia ni reabre aunque Cultivos esté apagado: lo impiden disparadores en la base, sin tablas nuevas.
   Tampoco se reabre un mes de depreciación que recogió la apertura. Falta la validación de `contador-guatemala` y dos confirmaciones del

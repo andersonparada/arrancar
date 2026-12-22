@@ -11,4 +11,6 @@ export interface RepositorioDeAbonos {
   bloquear(abonoId: string): Promise<AbonoRegistrado | null>;
   anular(abonoId: string, anulacion: { fecha: string; motivo: string }): Promise<void>;
   listarDe(descuentoId: string): Promise<AbonoRegistrado[]>;
+  /** ¿El movimiento de Bancos respalda un abono o reintegro vigente? Sin importar lo que quien pregunta pueda ver. */
+  respaldaAlguno(movimientoId: string): Promise<boolean>;
 }

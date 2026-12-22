@@ -44,7 +44,7 @@ describe('reabrir según la causa del cierre (§37.14)', () => {
     expect(descuento.instantanea()).toMatchObject({ estado: 'vigente', cierre: null });
   });
 
-  it.each(['condonacion', 'finiquito', 'manual'] as const)('un cierre por %s nunca se reabre', (causa) => {
+  it.each(['condonacion', 'manual'] as const)('un cierre por %s nunca se reabre', (causa) => {
     const descuento = cerradoCon({ causa, abonoId: null });
 
     expect(() => descuento.reabrir()).toThrow(AbonoDeDescuentoCerrado);

@@ -7,6 +7,7 @@ import { PERMISO_VER_EMBARGOS, type DescuentosControlador } from './descuentos.c
 import { PERMISO_VER_MONTOS } from './puestos.controlador.js';
 import {
   esquemaAnticipo,
+  esquemaAnulacionDeDescuento,
   esquemaConsultaDeDescuentos,
   esquemaDescuento,
   esquemaEdicionDeDescuento,
@@ -92,7 +93,7 @@ function rutasDeCierre(app: Aplicacion, controlador: DescuentosControlador): voi
     handler: controlador.terminar,
   });
   app.post(`${RUTA}/:descuentoId/anular`, {
-    schema: { ...conId, body: esquemaMotivoDeDescuento },
+    schema: { ...conId, body: esquemaAnulacionDeDescuento },
     preHandler: proteger({ permiso: 'planilla.descuentos.anular' }),
     handler: controlador.anular,
   });

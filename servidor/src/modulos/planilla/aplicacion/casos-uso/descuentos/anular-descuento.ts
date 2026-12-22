@@ -1,16 +1,28 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
-import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
 import { ReglaDeNegocioInfringida } from '../../../../core/compartido/dominio/errores.js';
 import { RecursoEnUso } from '../../../../core/compartido/aplicacion/errores.js';
 import { DescuentoConAplicaciones, DescuentoInvalido } from '../../../dominio/errores-de-descuento.js';
+import {
+  AnticipoConAbonos,
+  AnticipoConCondonacion,
+  AnticipoConReintegros,
+} from '../../../dominio/errores-de-entrega.js';
+import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import { proyectarDescuento, type DescuentoDto, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
+import { registrarCondonacion, type DependenciasDeCondonacion } from './registrar-condonacion.js';
 import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
 import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
 import { exigirPeriodoAbierto } from '../pagos/dependencias-de-pagos.js';
-import { anteriorConSaldoCondonado, anularCondona, exigirCondonacionPermitida, saldoCondonado } from './condonacion.js';
+import { anteriorConSaldoCondonado, anularCondona, exigirCondonacionPermitida } from './condonacion.js';
+import {
+  anteriorPorError,
+  esPorErrorDeRegistro,
+  revisarAnulacionPorError,
+  type CausaDeAnulacion,
+} from './anulacion-por-error.js';
+import { informarAnulacionDeDeuda, type DependenciasDeDeudaPorDanos } from './deuda-por-danos.js';
 import { AnticipoSinReversaEnBancos } from './errores-de-anticipos.js';
 import { publicarAnticipoAnulado } from './eventos-de-anticipos.js';
 import {
@@ -20,13 +32,29 @@ import {
   type DependenciasDeDescuentos,
 } from './dependencias-de-descuentos.js';
 
-/** Lo que anular un anticipo pagado por Bancos necesita además de lo común. */
-export interface DependenciasDeAnulacion extends DependenciasDeDescuentos {
-  bancos: Pick<OrdenesABancos, 'anularMovimiento' | 'cuentaDelMovimiento'>;
-  reloj: Reloj;
-  periodos: PeriodosContables;
-  eventos: PublicadorEventos;
-  politicas: PoliticasDeAnticipos;
+/** Lo que anular necesita además de lo común: Bancos, los períodos y el registro de la condonación. */
+export type DependenciasDeAnulacion = DependenciasDeDescuentos &
+  DependenciasDeCondonacion &
+  DependenciasDeDeudaPorDanos & {
+    bancos: Pick<OrdenesABancos, 'anularMovimiento' | 'cuentaDelMovimiento'>;
+    periodos: PeriodosContables;
+    politicas: PoliticasDeAnticipos;
+  };
+
+type Datos = { descuentoId: string; motivo: string; vista: VistaDeDescuentos; causa?: CausaDeAnulacion | undefined };
+
+/**
+ * Un anticipo pagado por Bancos se reversa entero: no puede tener abonos, reintegros ni condonaciones, o el saldo del
+ * trabajador no quedaría en cero.
+ */
+async function exigirEntregaReversible(
+  condonaciones: Pick<DependenciasDeAnulacion['condonaciones'], 'hayDe'>,
+  antes: DescuentoDto,
+): Promise<void> {
+  if (antes.clase !== 'anticipo' || antes.movimientoId === null) return;
+  if (aCentavos(antes.abonado ?? '0') > 0) throw new AnticipoConAbonos();
+  if (aCentavos(antes.reintegrado ?? '0') > 0) throw new AnticipoConReintegros();
+  if (await condonaciones.hayDe(antes.id)) throw new AnticipoConCondonacion();
 }
 
 export class AnularDescuento {
@@ -37,60 +65,86 @@ export class AnularDescuento {
    * un anticipo por pagar se anula con solo `planilla.descuentos.anular`; uno pagado por Bancos ordena anular su
    * movimiento y, si Bancos no puede (conciliado, sin aprobación…), no se anula; uno entregado sin Bancos o una deuda con
    * el patrono con saldo equivale a condonar: aplica las reglas de `TerminarDescuento` (permiso `planilla.anticipos.condonar`,
-   * separación de funciones, entrada `cerrar` con el saldo condonado). Publica `planilla.anticipo_anulado` y queda en la
-   * auditoría como `anular`, con el descuento como estaba.
-   * @throws DescuentoInvalido si falta el motivo; MontosSinPermiso, AnticiposSinPermiso, CondonarSinPermiso,
-   *   QuienRegistroOPagoNoCondona, AnticipoSinReversaEnBancos, DescuentoConAplicaciones, DescuentoYaAnulado,
+   * separación de funciones, entrada `cerrar` con el saldo condonado y registro de la condonación). En una deuda con el
+   * patrono se elige si se registró por error (no condona, no crea novedades; una deuda por daños publica
+   * `planilla.deuda_anulada` para reversar sus partidas) o si se le perdona. Solo la reversión en Bancos publica
+   * `planilla.anticipo_anulado`; queda en la auditoría como `anular`, con el descuento como estaba.
+   * @throws DescuentoInvalido si falta el motivo; CausaDeAnulacionObligatoria, RegistroPorErrorConMovimientos,
+   *   MontosSinPermiso, AnticiposSinPermiso, CondonarSinPermiso,
+   *   QuienRegistroOPagoNoCondona, AnticipoSinReversaEnBancos, DescuentoConAplicaciones, AnticipoConAbonos,
+   *   AnticipoConReintegros, AnticipoConCondonacion, DescuentoYaAnulado,
    *   DescuentoYaTerminado (un descuento terminado no se anula), PeriodoContableCerrado y RecursoNoEncontrado.
    */
-  ejecutar(operador: Operador, datos: { descuentoId: string; motivo: string; vista: VistaDeDescuentos }) {
+  ejecutar(operador: Operador, datos: Datos) {
     const motivo = motivoValido(datos.motivo);
     if (motivo === null) throw new DescuentoInvalido('Escriba el motivo (de 10 a 300 caracteres).');
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, () => this.anular(operador, { ...datos, motivo }));
   }
 
-  private async anular(operador: Operador, datos: { descuentoId: string; motivo: string; vista: VistaDeDescuentos }) {
-    const { descuentos, consultas, auditoria, politicas } = this.dependencias;
+  private async anular(operador: Operador, datos: Datos) {
+    const { descuentos, consultas } = this.dependencias;
     const { descuentoId, motivo, vista } = datos;
     const descuento = await descuentoBloqueado(descuentos, descuentoId);
     const antes = await consultas.obtener(descuentoId);
     exigirPermisosDeCierre(vista, antes, true);
     descuento.anular(motivo);
     if (await consultas.tieneAplicaciones(descuentoId)) throw new DescuentoConAplicaciones();
-    const advertencias = anularCondona(antes)
-      ? await exigirCondonacionPermitida({
-          descuento: antes,
-          vista,
-          usuarioId: operador.usuarioId,
-          separacion: () => politicas.separacionDeFunciones(operador),
-        })
-      : [];
+    await exigirEntregaReversible(this.dependencias.condonaciones, antes);
+    const porError = esPorErrorDeRegistro(antes, datos.causa);
+    const advertencias = porError
+      ? await revisarAnulacionPorError(this.dependencias, { operador, antes, vista })
+      : await this.revisarCondonacion(operador, { antes, vista });
+    const condona = !porError && advertencias.length > 0;
     await this.anularElPago(operador, { antes, motivo });
+    if (condona) await registrarCondonacion(this.dependencias, { operador, antes, motivo, origen: 'anular' });
     await descuentos.guardar(descuento);
-    const entrada = { recurso: RECURSO_DE_DESCUENTOS, registroId: descuentoId, motivo };
-    if (advertencias.length > 0) {
-      await auditoria.registrar({ ...entrada, accion: 'cerrar', anterior: anteriorConSaldoCondonado(antes) });
-    }
-    await auditoria.registrar({ ...entrada, accion: 'anular', anterior: antes });
+    if (porError) await informarAnulacionDeDeuda(this.dependencias, { operador, descuento: antes });
+    await this.dejarRastro({ antes, motivo, condona, porError });
     return { ...proyectarDescuento(await consultas.obtener(descuentoId), vista), advertencias };
   }
 
+  /** `cerrar` con el saldo condonado si condona, y `anular` con el descuento como estaba (y la marca de error). */
+  private async dejarRastro(datos: { antes: DescuentoDto; motivo: string; condona: boolean; porError: boolean }) {
+    const { antes, motivo, condona, porError } = datos;
+    const { auditoria } = this.dependencias;
+    const entrada = { recurso: RECURSO_DE_DESCUENTOS, registroId: antes.id, motivo };
+    if (condona) {
+      await auditoria.registrar({ ...entrada, accion: 'cerrar', anterior: anteriorConSaldoCondonado(antes) });
+    }
+    const anterior = porError ? anteriorPorError(antes) : antes;
+    await auditoria.registrar({ ...entrada, accion: 'anular', anterior });
+  }
+
+  /** Anular lo que ya se entregó es condonar: pide el permiso y la separación de funciones. */
+  private async revisarCondonacion(operador: Operador, datos: { antes: DescuentoDto; vista: VistaDeDescuentos }) {
+    const { antes, vista } = datos;
+    if (!anularCondona(antes)) return [];
+    const separacion = () => this.dependencias.politicas.separacionDeFunciones(operador);
+    const { politicas } = this.dependencias;
+    const tratamiento = (porDanos: boolean) => politicas.tratamientoDeCondonacion(operador, porDanos);
+    const pedido = { descuento: antes, vista, usuarioId: operador.usuarioId, separacion, tratamiento };
+    return exigirCondonacionPermitida(pedido);
+  }
+
   /**
-   * Un anticipo pagado por Bancos anula su movimiento y se informa como reversión; el entregado sin Bancos (efectivo, formulario
-   * o Excel) y vigente se informa como condonación, que Contabilidad deja pendiente del tratamiento del contador.
+   * Un anticipo pagado exige el período abierto; si salió de Bancos, anula su movimiento y se informa como reversión. Lo
+   * entregado sin Bancos no tiene qué revertir: es una condonación.
    */
   private async anularElPago(operador: Operador, datos: { antes: DescuentoDto; motivo: string }): Promise<void> {
     const { antes, motivo } = datos;
+    if (antes.formaDePago === null) return;
     const { reloj, periodos } = this.dependencias;
     const fecha = await reloj.hoy(operador);
-    if (antes.formaDePago === null) {
-      if (anularCondona(antes)) await this.publicar(operador, { antes, fechaContable: fecha });
-      return;
-    }
     await exigirPeriodoAbierto(periodos, operador, fecha);
-    const orden = { documentoId: antes.id, movimientoId: antes.movimientoId ?? '', motivo, fecha };
-    const inverso = antes.movimientoId === null ? null : await this.anularEnBancos(operador, orden);
-    await this.publicar(operador, { antes, fechaContable: inverso?.fechaDelInverso ?? fecha });
+    if (antes.movimientoId === null) return;
+    const orden = { documentoId: antes.id, movimientoId: antes.movimientoId, motivo, fecha };
+    const inverso = await this.anularEnBancos(operador, orden);
+    const anulacion = {
+      fechaDeAnulacion: inverso.fechaDelInverso ?? fecha,
+      tipo: 'reversion' as const,
+      saldoCondonadoCentavos: 0,
+    };
+    await publicarAnticipoAnulado(this.dependencias, { operador, antes, anulacion });
   }
 
   /** Si Bancos rechaza revertir (movimiento conciliado, aprobación pendiente…), el anticipo no se anula. */
@@ -103,16 +157,5 @@ export class AnularDescuento {
       }
       throw error;
     }
-  }
-
-  private async publicar(operador: Operador, datos: { antes: DescuentoDto; fechaContable: string }): Promise<void> {
-    const { antes, fechaContable } = datos;
-    const condona = antes.movimientoId === null;
-    const anulacion = {
-      fechaDeAnulacion: fechaContable,
-      tipo: condona ? ('condonacion' as const) : ('reversion' as const),
-      saldoCondonadoCentavos: condona ? saldoCondonado(antes) : 0,
-    };
-    await publicarAnticipoAnulado(this.dependencias, { operador, antes, anulacion });
   }
 }

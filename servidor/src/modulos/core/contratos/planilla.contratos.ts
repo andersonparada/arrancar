@@ -6,6 +6,14 @@
  */
 
 import type { ReservaDeLecturaEnLinea } from './contabilidad.contratos.js';
+import type { ClaseDeDescuentoEnElEvento } from './planilla-descuentos.contratos.js';
+import type {
+  DatosDeLaCondonacionEnElEvento,
+  DatosDeLaDeudaAnuladaEnElEvento,
+  DatosDeLaDeudaPorDanosEnElEvento,
+  DatosDelAbonoEnElEvento,
+  DatosDelReintegroEnElEvento,
+} from './planilla-descuentos.contratos.js';
 
 /** Una línea agregada de la planilla por concepto, destino y localidad del costo. */
 export interface LineaDeEventoDePlanilla {
@@ -27,7 +35,12 @@ export interface LineaDeEventoDePlanilla {
   /** Solo en lo que cancela una provisión (C2): lo que carga la provisión y lo que va al gasto; suman `montoCentavos`. */
   contraProvisionCentavos: number;
   excesoCentavos: number;
-  /** Quien recibe lo retenido (embargo, préstamo, sindicato); nulo si no se conoce (A4). */
+  /**
+   * La clase del descuento de origen, solo en el reintegro y en la condonación aplicada: Contabilidad usa el mismo rol que
+   * cargó la deuda o acreditó el descuento (E1 y E2). Nula en las demás líneas.
+   */
+  claseDeDescuento: ClaseDeDescuentoEnElEvento | null;
+  /** Quien recibe lo retenido (embargo, préstamo, sindicato) o lo reintegrado de ello; nulo si no se conoce (A4). */
   beneficiarioTerceroId: string | null;
   /** Solo en las retenciones de un embargo: «Retención judicial». El número de expediente nunca sale de Planilla (P-14). */
   descripcion: string | null;
@@ -217,6 +230,19 @@ declare module '../eventos/bus-eventos.js' {
     /** Se liquidó el retiro: `sobranteCentavos` se depositó de vuelta y `faltanteCentavos` queda con su motivo. */
     'planilla.retiro_liquidado': DatosDelRetiroEnElEvento;
     'planilla.retiro_anulado': DatosDelRetiroEnElEvento & { fechaDeAnulacion: string };
+    /** El trabajador abonó a un anticipo o a una deuda con el patrono (PL-8d). */
+    'planilla.abono_registrado': DatosDelAbonoEnElEvento;
+    /** Se anuló un abono: `fechaDeAnulacion` es la fecha contable de la reversa. */
+    'planilla.abono_anulado': DatosDelAbonoEnElEvento & { fechaDeAnulacion: string };
+    /** Se registró un reintegro de lo descontado de más (PL-8d). */
+    'planilla.reintegro_registrado': DatosDelReintegroEnElEvento;
+    'planilla.reintegro_anulado': DatosDelReintegroEnElEvento & { fechaDeAnulacion: string };
+    /** Se condonó un anticipo o una deuda con el patrono (PL-8d, A1). */
+    'planilla.condonacion_registrada': DatosDeLaCondonacionEnElEvento;
+    /** Se le cargó al trabajador una deuda por daños o su aumento (PL-8d, A2). */
+    'planilla.deuda_registrada': DatosDeLaDeudaPorDanosEnElEvento;
+    /** Se anuló por error de registro una deuda por daños. */
+    'planilla.deuda_anulada': DatosDeLaDeudaAnuladaEnElEvento;
     /** Se pagó un anticipo de salario (PL-8). */
     'planilla.anticipo_pagado': DatosDelAnticipoEnElEvento;
     /**

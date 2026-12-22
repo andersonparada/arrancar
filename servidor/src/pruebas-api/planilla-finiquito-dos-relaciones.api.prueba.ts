@@ -1,3 +1,4 @@
+import type { ClienteApi } from './soporte/cliente-api.js';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
@@ -43,7 +44,7 @@ afterEach(async () => {
     if (anulada.estado !== 200) await propietario.delete(`${RUTA_DE_PLANILLAS}/${id}`);
   }
   for (const id of descuentos) {
-    await propietario.post(`${RUTA_DE_DESCUENTOS}/${id}/anular`, { motivo: 'Cierre de la prueba' });
+    await anularParaCerrar(propietario, id);
   }
   planillas = [];
   descuentos = [];
@@ -215,3 +216,20 @@ describe('finiquito con dos relaciones de la misma persona', () => {
     await fijarVariableDePlanilla(entorno, cuenta.empresaId, { clave, valor: null });
   });
 });
+
+/**
+ * Cierre de un caso: la deuda con el patrono pide la causa. La condonación que deja anular lo entregado se descarta,
+ * porque si no la pagaría el finiquito del caso siguiente (§37.18).
+ */
+async function anularParaCerrar(cliente: ClienteApi, id: string) {
+  const ruta = `${RUTA_DE_DESCUENTOS}/${id}/anular`;
+  let respuesta = await cliente.post(ruta, { motivo: 'Cierre de la prueba' });
+  if (respuesta.cuerpo.error?.codigo === 'causa_de_anulacion_obligatoria')
+    respuesta = await cliente.post(ruta, { motivo: 'Cierre de la prueba', causa: 'registro_por_error' });
+  await comoPropietario(
+    `update planilla.novedades set estado = 'anulada' where planilla_id is null and origen = 'descuentos'
+       and documento_de_origen_id in (select id from planilla.condonaciones where descuento_id = $1)`,
+    [id],
+  );
+  return respuesta;
+}

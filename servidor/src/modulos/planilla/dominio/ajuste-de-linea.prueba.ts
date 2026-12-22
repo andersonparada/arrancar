@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ajustarLinea, type LineaGuardada } from './ajuste-de-linea.js';
-import { AjusteDeLineaInvalido, LineaNoEncontrada } from './errores-de-planilla.js';
+import { AjusteDeLineaInvalido, LineaNoAjustable, LineaNoEncontrada } from './errores-de-planilla.js';
 import { NATURALEZAS } from './naturalezas.js';
 
 const MOTIVO = 'Corrección de la asistencia';
@@ -60,5 +60,54 @@ describe('ajustarLinea', () => {
 
   it('no deja el neto negativo', () => {
     expect(() => ajustarLinea(LINEAS, { lineaId: 'a', monto: 5_000, motivo: MOTIVO })).toThrow(AjusteDeLineaInvalido);
+  });
+});
+
+describe('los identificadores al recalcular', () => {
+  it('no le da a un descuento el identificador de otro del mismo concepto que se conserva', () => {
+    const deAnticipo = (id: string, descuento: string) =>
+      linea(id, { conceptoId: 'anticipo', monto: 1_000, descuentoProgramadoId: descuento });
+    const lineas = [linea('a', { monto: 55_000 }), deAnticipo('x', 'anticipo-1'), deAnticipo('y', 'vale-1')];
+
+    const ajuste = ajustarLinea(lineas, { lineaId: 'x', monto: 500, motivo: MOTIVO }, (cambiadas) => ({
+      // El ajustado se conserva; el otro sale calculado de nuevo, sin identificador.
+      lineas: cambiadas.map((una) => {
+        if (una.id !== 'y') return una;
+        const { id: _id, motivoDeAjuste: _motivo, ...nueva } = una;
+        return nueva;
+      }),
+      bajoElMinimo: false,
+      avisosDeEmbargos: [],
+      saldosDeDescuentos: new Map(),
+    }));
+
+    expect(ajuste.lineas.map(({ id }) => id)).toEqual(['a', 'x', 'y']);
+  });
+});
+
+describe('las líneas que salen de un documento o de un cálculo (§37.17, punto 6)', () => {
+  const fija = (naturaleza: LineaGuardada['naturaleza']) =>
+    linea('f', { naturaleza, tipo: NATURALEZAS[naturaleza].tipo, monto: 30_000 });
+
+  it.each([
+    ['reintegro_de_descuento', 'Anule el reintegro'],
+    ['condonacion_de_deuda', 'condonación registrada'],
+    ['condonacion_aplicada', 'condonación registrada'],
+    ['igss_laboral_asumida', 'Se calcula sola'],
+  ] as const)('%s no se ajusta', (naturaleza, mensaje) => {
+    const ajuste = () => ajustarLinea([...LINEAS, fija(naturaleza)], { lineaId: 'f', monto: 0, motivo: MOTIVO });
+
+    expect(ajuste).toThrow(LineaNoAjustable);
+    expect(ajuste).toThrow(mensaje);
+  });
+
+  it('las demás líneas del mismo recibo se siguen ajustando y la fija queda como estaba', () => {
+    const ajuste = ajustarLinea([...LINEAS, fija('condonacion_aplicada')], {
+      lineaId: 'a',
+      monto: 70_000,
+      motivo: MOTIVO,
+    });
+
+    expect(ajuste.lineas.find(({ id }) => id === 'f')?.monto).toBe(30_000);
   });
 });

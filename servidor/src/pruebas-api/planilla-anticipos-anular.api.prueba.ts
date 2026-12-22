@@ -63,7 +63,8 @@ async function efectivoDe(cliente: ClienteApi): Promise<string> {
   return registrado.cuerpo.descuento.id;
 }
 
-const anular = (cliente: ClienteApi, id: string) => cliente.post(`/api/planilla/descuentos/${id}/anular`, MOTIVO);
+const anular = (cliente: ClienteApi, id: string) =>
+  cliente.post(`/api/planilla/descuentos/${id}/anular`, { ...MOTIVO, causa: 'condonacion' });
 const codigos = (cuerpo: { advertencias: Array<{ codigo: string }> }) => cuerpo.advertencias.map((a) => a.codigo);
 const accionesDe = async (id: string) =>
   (await comoPropietario<{ accion: string }>(`select accion from core.auditoria where registro_id = $1`, [id])).map(

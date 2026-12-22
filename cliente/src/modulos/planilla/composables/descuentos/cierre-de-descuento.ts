@@ -2,6 +2,14 @@ import type { ClaseDeDescuento, Descuento } from '../../servicios/descuentos.tip
 
 export type AccionDeCierre = 'terminar' | 'anular';
 
+/** Por qué se anula una deuda con el patrono. No se propone ninguna: la elige la persona. */
+export type CausaDeAnulacion = 'registro_por_error' | 'condonacion';
+
+export const CAUSAS_DE_ANULACION: { valor: CausaDeAnulacion; texto: string }[] = [
+  { valor: 'registro_por_error', texto: 'Se registró por error' },
+  { valor: 'condonacion', texto: 'Se le perdona al trabajador' },
+];
+
 /** La ventana de terminar o anular un descuento: pide el motivo y muestra qué va a pasar. */
 export interface EdicionDeCierre {
   abierta: boolean;
@@ -10,6 +18,7 @@ export interface EdicionDeCierre {
   /** Nombre de la persona, para decir a quién le pasa. */
   persona: string;
   motivo: string;
+  causa: CausaDeAnulacion | null;
 }
 
 export const cierreCerrado = (): EdicionDeCierre => ({
@@ -18,6 +27,7 @@ export const cierreCerrado = (): EdicionDeCierre => ({
   descuento: null,
   persona: '',
   motivo: '',
+  causa: null,
 });
 
 export const cierreAbierto = (accion: AccionDeCierre, descuento: Descuento, persona: string): EdicionDeCierre => ({
@@ -26,7 +36,21 @@ export const cierreAbierto = (accion: AccionDeCierre, descuento: Descuento, pers
   descuento,
   persona,
   motivo: '',
+  causa: null,
 });
+
+/** Solo al anular una deuda con el patrono hay que decir si fue un error o un perdón. */
+export const pideCausa = ({ accion, descuento }: Pick<EdicionDeCierre, 'accion' | 'descuento'>): boolean =>
+  accion === 'anular' && descuento?.clase === 'deuda_con_el_patrono';
+
+/** Los problemas que se ven sin el servidor, por campo. */
+export function erroresDelCierre(edicion: EdicionDeCierre): Record<string, string> {
+  const problema = errorDelMotivo(edicion.motivo);
+  return {
+    ...(problema ? { motivo: problema } : {}),
+    ...(pideCausa(edicion) && !edicion.causa ? { causa: 'Elija por qué se anula.' } : {}),
+  };
+}
 
 export const LARGO_MINIMO_DEL_MOTIVO = 10;
 export const LARGO_MAXIMO_DEL_MOTIVO = 300;
@@ -55,12 +79,8 @@ export const TEXTOS_DE_CIERRE: Record<AccionDeCierre, { titulo: string; boton: s
     },
   };
 
-/**
- * Mientras PL-8d no esté en main (`planilla.anticipos.tratamiento_de_condonacion`) el sistema no agrega lo perdonado a la
- * planilla ni lo asienta: el texto no debe hacer creer lo contrario (§34.1, decisión 1).
- */
 const AYUDA_DE_TERMINAR_CUENTA_POR_COBRAR =
-  'Terminar con saldo es perdonar ese saldo al trabajador. Lo perdonado puede ser salario afecto a IGSS e ISR, y el sistema todavía no lo agrega a la planilla: pídale a su contador que lo incluya como ingreso afecto en la próxima planilla. Si la relación termina, primero descuente el saldo en la liquidación. Si el trabajador devolvió el dinero, no lo termine: regístrelo como abono (disponible próximamente). Su contador debe dar de baja la cuenta por cobrar a mano.';
+  'Terminar con saldo es perdonar ese saldo al trabajador. Si devolvió el dinero, no lo termine: regístrelo con «Abonos». Si la relación termina, primero descuente el saldo en la liquidación.';
 
 const ES_CUENTA_POR_COBRAR: ClaseDeDescuento[] = ['anticipo', 'deuda_con_el_patrono'];
 

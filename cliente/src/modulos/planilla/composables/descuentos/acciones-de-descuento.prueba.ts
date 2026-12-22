@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Descuento, EstadoDeDescuento } from '../../servicios/descuentos.tipos';
 import { accionesDeDescuento } from './acciones-de-descuento';
 
-const todos = { editar: true, anular: true, crear: true, pagarAnticipos: true };
+const todos = { editar: true, anular: true, crear: true, pagarAnticipos: true, reintegrar: true };
 const en = (estado: EstadoDeDescuento) => ({ estado }) as Descuento;
 const sinAbonos = { verMontos: true, abonar: true, bancosActivo: false };
 
@@ -15,6 +15,7 @@ describe('accionesDeDescuento', () => {
       pagar: false,
       otroIgual: false,
       abonos: false,
+      reintegros: false,
     });
   });
 
@@ -26,6 +27,7 @@ describe('accionesDeDescuento', () => {
       pagar: true,
       otroIgual: false,
       abonos: false,
+      reintegros: false,
     });
   });
 
@@ -38,19 +40,20 @@ describe('accionesDeDescuento', () => {
         pagar: false,
         otroIgual: true,
         abonos: false,
+        reintegros: false,
       });
     }
   });
 
   it('sin permisos no hay botones', () => {
-    const ninguno = { editar: false, anular: false, crear: false, pagarAnticipos: false };
+    const ninguno = { editar: false, anular: false, crear: false, pagarAnticipos: false, reintegrar: false };
     for (const estado of ['vigente', 'por_pagar', 'terminado', 'anulado'] as const) {
       expect(Object.values(accionesDeDescuento(en(estado), ninguno, sinAbonos)).some(Boolean)).toBe(false);
     }
   });
 
   it('pagar pide el permiso de pagar anticipos y no el de editar', () => {
-    const soloPagar = { editar: false, anular: false, crear: false, pagarAnticipos: true };
+    const soloPagar = { editar: false, anular: false, crear: false, pagarAnticipos: true, reintegrar: false };
     expect(accionesDeDescuento(en('por_pagar'), soloPagar, sinAbonos).pagar).toBe(true);
   });
 

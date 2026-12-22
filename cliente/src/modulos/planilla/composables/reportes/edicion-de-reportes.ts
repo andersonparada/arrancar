@@ -45,6 +45,7 @@ const AVISOS: Record<string, string> = {
   contrato_verbal_no_permitido: 'Contrato verbal no permitido',
   terminacion_con_posible_inamovilidad: 'Terminación con posible inamovilidad',
   saldo_de_deuda_sin_cubrir: 'Saldo de deuda sin cubrir',
+  isr_sin_descontar_en_la_liquidacion: 'ISR sin descontar en la liquidación',
   prestaciones_excluidas: 'Prestaciones excluidas del finiquito',
   periodo_anterior_sin_historial: 'Período anterior sin historial',
   relacion_vencida: 'Relación vencida',

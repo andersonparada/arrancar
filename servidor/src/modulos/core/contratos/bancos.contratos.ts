@@ -6,6 +6,8 @@
  * enteros.
  */
 
+import type { ClaveDeConceptoDePlanilla } from './bancos-conceptos-de-planilla.contratos.js';
+
 /** El documento de otro módulo que originó un movimiento (sin llave foránea: vive en otro esquema). */
 export interface OrigenDeMovimientoContrato {
   modulo: string;
@@ -35,14 +37,7 @@ export type ClaveDeConceptoDeSistema =
   | 'cobro_a_cliente'
   | 'cobro_a_cliente_de_activo'
   | 'deposito_de_efectivo_cobrado'
-  | 'pago_de_planilla'
-  | 'efectivo_para_planilla'
-  | 'devolucion_de_efectivo_para_planilla'
-  | 'faltante_de_efectivo_de_planilla'
-  | 'pago_de_cuotas_igss'
-  | 'pago_de_isr_retenido'
-  | 'pago_de_retencion_a_tercero'
-  | 'anticipo_de_salario';
+  | ClaveDeConceptoDePlanilla;
 
 /** Una parte del movimiento clasificada con un concepto de sistema; las partes suman el monto. */
 export interface LineaDeConcepto {

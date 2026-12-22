@@ -15,7 +15,9 @@ export function costoDeLaManoDeObra(filtro: FiltroDeReporte): Promise<FilaDeRepo
   return leerFilas(sql`
     select co.destino, lo.nombre as localidad, coalesce(de.nombre, 'Sin departamento') as departamento,
       count(distinct r.id)::int as recibos, sum(co.salarial) as salarial, sum(co.cargas) as cargas,
-      sum(co.salarial + co.cargas) as total
+      sum(co.salarial + co.cargas) as total,
+      sum((select coalesce(sum(a.monto), 0) from planilla.lineas_de_recibo a
+            where a.recibo_id = r.id and a.naturaleza = 'igss_laboral_asumida')) as cuota_asumida
     from ${RECIBOS_Y_PLANILLAS}
     join planilla.costos_de_recibo co on co.recibo_id = r.id
     join empresas.localidades lo on lo.id = co.localidad_de_destino_id

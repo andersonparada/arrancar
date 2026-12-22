@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioDeAbonos } from '../../aplicacion/puertos/puertos-de-abonos.js';
@@ -16,6 +16,8 @@ const aAbono = (fila: Fila): AbonoRegistrado => ({
   montoCentavos: aCentavos(fila.monto),
   motivo: fila.motivo,
   recibidoPor: fila.recibidoPor,
+  movimientoId: fila.movimientoId,
+  novedadId: fila.novedadId,
   terminoElDescuento: fila.terminoElDescuento,
   estado: fila.estado,
   fechaDeAnulacion: fila.fechaDeAnulacion,
@@ -41,6 +43,8 @@ export class RepositorioDeAbonosDrizzle implements RepositorioDeAbonos {
         monto: deCentavos(abono.montoCentavos),
         motivo: abono.motivo,
         recibidoPor: abono.recibidoPor,
+        movimientoId: abono.movimientoId,
+        novedadId: abono.novedadId,
         terminoElDescuento: abono.terminoElDescuento,
       });
   }
@@ -59,6 +63,13 @@ export class RepositorioDeAbonosDrizzle implements RepositorioDeAbonos {
       .update(abonosYReintegros)
       .set({ estado: 'anulado', fechaDeAnulacion: anulacion.fecha, motivoDeAnulacion: anulacion.motivo })
       .where(eq(abonosYReintegros.id, abonoId));
+  }
+
+  async respaldaAlguno(movimientoId: string): Promise<boolean> {
+    const { rows } = await transaccionEnCurso().execute<{ respalda: boolean }>(
+      sql`select planilla.respalda_abono_o_reintegro(${movimientoId}::uuid) as respalda`,
+    );
+    return rows[0]?.respalda === true;
   }
 
   async listarDe(descuentoId: string): Promise<AbonoRegistrado[]> {

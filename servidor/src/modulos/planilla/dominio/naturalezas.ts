@@ -34,6 +34,10 @@ export interface DefinicionDeNaturaleza {
   enEspecie?: true;
   /** Solo lo pone el motor: ninguna empresa crea conceptos propios con esta naturaleza. */
   soloDeSistema?: true;
+  /** Devuelve lo descontado de más: no es salario, va fuera de lo disponible y se paga completo (decisión 8 de §37.15). */
+  devuelveDescuento?: true;
+  /** Uno de los dos montos del par de la condonación: se excluye de lo disponible, de lo embargable y de la prelación (E3). */
+  parDeCondonacion?: true;
 }
 
 const SIN_AFECTACIONES: Afectaciones = {
@@ -128,6 +132,25 @@ export const NATURALEZAS = {
   indemnizacion: { ...ingreso('Indemnización', afecta({})), cancelaProvision: 'provision_indemnizacion' },
   complemento_de_subsidio: ingreso('Complemento del subsidio del IGSS', afecta({ afectaIsr: true })),
   reembolso: ingreso('Reembolso (viáticos liquidados con documentos)', afecta({})),
+  // PL-8d (§37.15): el ingreso que no se repite de condonar una deuda y su par que la cobra; el reintegro de lo descontado de más.
+  condonacion_de_deuda: {
+    ...ingreso(
+      'Condonación de una deuda con el patrono (ingreso que no se repite)',
+      afecta({ afectaSeguridadSocial: true, afectaIsr: true }),
+    ),
+    parDeCondonacion: true,
+    soloDeSistema: true,
+  },
+  reintegro_de_descuento: {
+    ...ingreso('Reintegro de un descuento', afecta({})),
+    devuelveDescuento: true,
+    soloDeSistema: true,
+  },
+  condonacion_aplicada: {
+    ...descuento('Condonación aplicada (cobra la deuda perdonada)'),
+    parDeCondonacion: true,
+    soloDeSistema: true,
+  },
   igss_laboral: { ...descuento('Cuota laboral del IGSS'), restaDeLaBaseDelIsr: true, soloDeSistema: true },
   isr: { ...descuento('ISR retenido'), soloDeSistema: true },
   embargo_alimentos: descuento('Embargo por alimentos'),
@@ -137,6 +160,8 @@ export const NATURALEZAS = {
   cuota_sindical: descuento('Cuota sindical'),
   otro_descuento_voluntario: descuento('Otro descuento voluntario'),
   ajuste_de_neto: descuento('Ajuste del neto'),
+  // E4 (Acuerdo 1421 del IGSS, arts. 3 y 6; por cotejar con el texto oficial): la cuota laboral que no cupo en el neto la asume el patrono; nunca se le cobra después.
+  igss_laboral_asumida: aporte('Cuota laboral del IGSS asumida por el patrono'),
   igss_patronal: aporte('Cuota patronal del IGSS'),
   irtra: aporte('Aporte al IRTRA'),
   intecap: aporte('Aporte al INTECAP'),
@@ -160,6 +185,10 @@ export function definicionDeNaturaleza(naturaleza: string): DefinicionDeNaturale
 
 export const AFECTACIONES_DE_SEGURIDAD_SOCIAL_QUITADA =
   'Según el Reglamento del IGSS (Acuerdo 1421, art. 4), es salario todo pago al trabajador sea cual fuere su nombre. Excluirlo puede generar cuotas atrasadas con recargos.';
+
+/** Si la naturaleza devuelve lo descontado de más (el reintegro): no es salario. */
+export const devuelveDescuento = (naturaleza: string): boolean =>
+  definicionDeNaturaleza(naturaleza)?.devuelveDescuento === true;
 
 const NATURALEZAS_DE_EMBARGO: readonly string[] = ['embargo_alimentos', 'embargo_judicial'];
 

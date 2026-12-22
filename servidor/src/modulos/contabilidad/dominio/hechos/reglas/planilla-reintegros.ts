@@ -1,0 +1,59 @@
+import '../../../../core/contratos/planilla.contratos.js';
+import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
+import { HechoIncompleto } from '../errores-de-hechos.js';
+import { datosDelEvento, type EventoParaRegla, type PlanDeHecho, type ReglaDeHecho } from '../plan-de-hecho.js';
+import { lineaDeBanco } from './ayudas-de-reglas.js';
+import { glosaDe } from './glosas.js';
+import { lineaDelRolDeOrigen } from './planilla-origen-de-descuentos.js';
+
+export const RECURSO_DE_REINTEGROS_DE_PLANILLA = 'planilla.reintegros';
+
+type Registrado = EventosDominio['planilla.reintegro_registrado'];
+
+/**
+ * Un reintegro: se le devuelve lo descontado de más. Con la planilla (`en_planilla`) no hay partida al registrarlo: sale en la
+ * planilla aprobada (Debe el rol de origen / Haber sueldos por pagar). Por Bancos, Debe el rol de origen, con el tercero o el
+ * beneficiario y la reserva / Haber el banco. Nunca va a gasto ni a costo: no es salario (NIIF para las PYMES 2.42; E2).
+ */
+export class ReglaDeReintegroDePlanillaRegistrado implements ReglaDeHecho {
+  readonly nombres = ['planilla.reintegro_registrado'] as const;
+
+  planear(evento: EventoParaRegla): PlanDeHecho {
+    const datos = datosDelEvento<Registrado>(evento);
+    if (datos.forma === 'en_planilla' || datos.montoCentavos <= 0) {
+      return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
+    }
+    if (!datos.cuentaBancariaId) throw new HechoIncompleto(evento.nombre, 'cuentaBancariaId');
+    return {
+      tipo: 'partida',
+      partida: {
+        fechaDelHecho: datos.fecha,
+        glosa: glosaDe(`Reintegro de un descuento al trabajador (${datos.forma})`),
+        origen: { modulo: RECURSO_DE_REINTEGROS_DE_PLANILLA, documentoId: datos.movimientoDeDescuentoId },
+        lineas: [
+          lineaDelRolDeOrigen(datos, { debe: datos.montoCentavos }),
+          lineaDeBanco(datos.cuentaBancariaId, { haber: datos.montoCentavos }),
+        ],
+      },
+    };
+  }
+}
+
+/** Anular un reintegro: reversa su partida, o, si iba con la planilla y no se había tomado, no hay nada que reversar. */
+export class ReglaDeReintegroDePlanillaAnulado implements ReglaDeHecho {
+  readonly nombres = ['planilla.reintegro_anulado'] as const;
+
+  planear(evento: EventoParaRegla): PlanDeHecho {
+    const datos = datosDelEvento<EventosDominio['planilla.reintegro_anulado']>(evento);
+    if (datos.forma === 'en_planilla') return { tipo: 'sin_partida', fechaDelHecho: datos.fechaDeAnulacion };
+    return {
+      tipo: 'cancelacion',
+      cancelacion: {
+        fechaDelHecho: datos.fechaDeAnulacion,
+        origen: { modulo: RECURSO_DE_REINTEGROS_DE_PLANILLA, documentoId: datos.movimientoDeDescuentoId },
+        cancelacion: { forma: 'reversar' },
+        motivo: 'Reintegro de un descuento anulado',
+      },
+    };
+  }
+}

@@ -9,8 +9,9 @@ const recibo = (id: string, nombre: string, codigos: string[]): Recibo =>
   ({
     id,
     nombreDelTrabajador: nombre,
+    lineas: [],
     avisos: codigos.map((codigo) => ({ codigo, detalle: null })),
-  }) as Recibo;
+  }) as unknown as Recibo;
 
 describe('avisos de los descuentos del finiquito', () => {
   it('cada código nuevo tiene texto propio y pide revisar', () => {
@@ -115,6 +116,26 @@ describe('avisos de la liquidación', () => {
 
   it('el aviso de que hay prestaciones fuera del documento solo informa', () => {
     expect(gravedadDeAviso('prestaciones_fuera_de_este_documento')).toBe('informativo');
+  });
+});
+
+describe('cuota laboral a cargo de la empresa', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  const codigo = 'cuota_laboral_a_cargo_de_la_empresa';
+
+  it('dice el monto que manda el servidor y, sin él, el texto general', () => {
+    expect(textoDeAvisoDeRecibo(codigo, { monto: '12.50' })).toMatch(
+      /^La empresa paga la diferencia de la cuota: Q\s12\.50$/,
+    );
+    expect(textoDeAvisoDeRecibo(codigo, {})).toContain('no se le cobra después');
+    expect(textoDeAvisoDeRecibo(codigo, {})).not.toContain('Acuerdo');
+  });
+
+  it('pide revisar en el resumen de la planilla', () => {
+    const con = recibo('9', 'Dora', [codigo]);
+    expect(agruparAvisos([con]).map((g) => g.codigo)).toEqual([codigo]);
+    expect(recibosPorRevisar([con])).toBe(1);
   });
 });
 

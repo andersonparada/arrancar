@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { Info } from 'lucide-vue-next';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
+import { aumentoDeLaDeuda, cambiaElSubtipo } from '../../composables/descuentos/cambios-del-monto';
+import { formasDeLaClase, textoDeLaAutorizacion } from '../../composables/descuentos/campos-de-la-clase';
+import { usarConfiguracionDeDescuentos } from '../../composables/descuentos/configuracion-de-descuentos';
 import { camposDeLaClase, type EdicionDeDescuento } from '../../composables/descuentos/edicion-de-descuento';
 import {
   AYUDA_DE_CLASE,
@@ -13,7 +16,7 @@ import {
   AYUDA_DE_FORMA,
   NOMBRES_DE_FORMA,
 } from '../../composables/descuentos/textos-de-descuentos';
-import type { ClaseDeDescuento, FormaDeDescuento } from '../../servicios/descuentos.tipos';
+import type { ClaseDeDescuento } from '../../servicios/descuentos.tipos';
 import CamposDeConstancia from './CamposDeConstancia.vue';
 import CamposDelEmbargo from './CamposDelEmbargo.vue';
 import SelectorDeBeneficiario from './SelectorDeBeneficiario.vue';
@@ -28,13 +31,34 @@ defineProps<{
 }>();
 const edicion = defineModel<EdicionDeDescuento>({ required: true });
 
-const campos = computed(() => camposDeLaClase(edicion.value.clase));
-const formas = (Object.entries(NOMBRES_DE_FORMA) as [FormaDeDescuento, string][]).map(([valor, texto]) => ({
-  valor,
-  texto,
-}));
+const campos = computed(() => camposDeLaClase(edicion.value.clase, edicion.value.subtipoDeDeuda));
+const esPorDanos = computed(() => edicion.value.subtipoDeDeuda === 'danos');
+// En un descuento nuevo, lo marcado para una clase o un subtipo no vale para otro.
+watch(
+  () => [edicion.value.clase, edicion.value.subtipoDeDeuda],
+  () => {
+    if (!edicion.value.id) edicion.value.autorizacionEscrita = false;
+  },
+);
+const { valesDelPeriodo, exigeConstanciaDelAumento } = usarConfiguracionDeDescuentos();
+const formas = computed(() =>
+  formasDeLaClase(edicion.value.clase, { vales: valesDelPeriodo, actual: edicion.value.forma }).map((valor) => ({
+    valor,
+    texto: NOMBRES_DE_FORMA[valor],
+  })),
+);
+// Al cambiar de clase, el vale deja de existir.
+watch(
+  () => edicion.value.clase,
+  (clase) => {
+    if (clase !== 'anticipo' && edicion.value.forma === 'vale_del_periodo') edicion.value.forma = 'cuota';
+  },
+);
+const textoDeAutorizacion = computed(() => textoDeLaAutorizacion(campos.value.autorizacion, esPorDanos.value));
+const sube = computed(() => aumentoDeLaDeuda(edicion.value) > 0);
 const puedeBuscarPersonas = usarSesion().puede('terceros.ver');
 const esDeCondonar = computed(() => campos.value.montoTotalObligatorio);
+const cambiaSubtipo = computed(() => cambiaElSubtipo(edicion.value));
 </script>
 
 <template>
@@ -82,7 +106,7 @@ const esDeCondonar = computed(() => campos.value.montoTotalObligatorio);
           :error="errores.porcentaje"
         />
         <CampoTexto
-          v-else
+          v-else-if="edicion.forma !== 'vale_del_periodo'"
           v-model="edicion.cuota"
           :etiqueta="edicion.forma === 'cuota' ? 'Cuota de cada planilla' : 'Tope por mes'"
           requerido
@@ -104,6 +128,14 @@ const esDeCondonar = computed(() => campos.value.montoTotalObligatorio);
           :error="errores.montoTotal"
         />
       </div>
+      <p v-if="sube" class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10" role="status">
+        Está subiendo la deuda.
+        {{
+          exigeConstanciaDelAumento
+            ? 'Anote abajo el número o la fecha del documento que respalda el aumento: reemplaza al anterior, que queda en la auditoría.'
+            : 'Guarde el documento que respalda el aumento.'
+        }}
+      </p>
       <CampoTexto
         v-model="edicion.fechaDeInicio"
         etiqueta="Se descuenta desde"
@@ -127,29 +159,21 @@ const esDeCondonar = computed(() => campos.value.montoTotalObligatorio);
         :error="errores.beneficiarioTerceroId"
       />
       <CampoInterruptor
-        v-if="campos.autorizacion !== 'no'"
+        v-if="campos.autorizacion !== 'no' && edicion.forma !== 'vale_del_periodo'"
         v-model="edicion.autorizacionEscrita"
-        :etiqueta="
-          campos.autorizacion === 'obligatoria'
-            ? 'Tengo la autorización escrita de la persona'
-            : 'La persona pidió por escrito descontarlo en menos períodos del mínimo'
-        "
-        :descripcion="
-          campos.autorizacion === 'obligatoria'
-            ? 'Obligatoria (Código de Trabajo, art. 61): guarde el documento firmado.'
-            : 'Solo si hace falta un plazo menor.'
-        "
+        :etiqueta="textoDeAutorizacion.etiqueta"
+        :descripcion="textoDeAutorizacion.descripcion"
       />
       <p v-if="errores.autorizacionEscrita" class="text-sm text-red-600" role="alert">
         {{ errores.autorizacionEscrita }}
       </p>
       <CampoTexto
-        v-if="edicion.id && esDeCondonar"
+        v-if="edicion.id && (esDeCondonar || cambiaSubtipo)"
         v-model="edicion.motivo"
         etiqueta="Motivo del cambio"
         multilinea
         :longitud-maxima="300"
-        ayuda="Obligatorio si baja el monto total: bajarlo deja de cobrar parte de la deuda (se condona)."
+        ayuda="Obligatorio si baja el monto total (se condona esa parte) o si cambia de qué es la deuda."
         :error="errores.motivo"
       />
     </template>

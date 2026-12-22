@@ -28,14 +28,24 @@ export const NOMBRES_DE_CONSTANCIA: Record<TipoDeConstancia, string> = {
   sentencia: 'Sentencia de un juez',
 };
 
+/**
+ * A qué puede cambiar la deuda al corregirla: desde o hacia daños no se cambia; entre préstamo y tienda sí. `original` es
+ * `null` en una deuda nueva.
+ */
+export function subtiposPosibles(original: SubtipoDeDeuda | null): SubtipoDeDeuda[] {
+  const todos = Object.keys(NOMBRES_DE_SUBTIPO) as SubtipoDeDeuda[];
+  if (original === null) return todos;
+  return todos.filter((subtipo) => (subtipo === 'danos') === (original === 'danos'));
+}
+
 /** Qué explica cada subtipo al elegirlo: qué documento hace falta y por qué. */
 export const AYUDA_DE_SUBTIPO: Record<SubtipoDeDeuda, string> = {
   prestamo:
-    'Un préstamo en dinero. Hace falta el documento firmado por la persona (pagaré, contrato o vale). El monto total es lo que prestó: no se cobran intereses por descontarlo del salario.',
+    'Un préstamo en dinero. Hace falta el documento firmado por la persona (pagaré, contrato o vale). El monto total es lo que prestó: no se cobran intereses por descontarlo del salario. Planilla no asienta la salida de ese dinero: regístrela en Bancos o en caja contra la cuenta de préstamos y deudas de empleados.',
   tienda_o_comisariato:
-    'Escriba el número del documento de venta: el DTE FEL si la tienda factura, o el número interno del vale si no. Guarde el vale o el documento firmado por el trabajador, que reconozca la compra y el monto. La compra en la tienda de la empresa debe ser voluntaria (CT art. 62 a) y el descuento se reparte en al menos cinco pagos (art. 99).',
+    'Escriba el número del documento de venta: el DTE FEL si la tienda factura, o el número interno del vale si no. Guarde el vale o el documento firmado por el trabajador, que reconozca la compra y el monto. La compra en la tienda de la empresa debe ser voluntaria. El descuento toma solo la parte del salario que la ley permite embargar.',
   danos:
-    'Un daño o faltante solo se descuenta con la aceptación escrita de la persona o con una sentencia (Código de Trabajo, art. 61). Sin una de las dos, no se puede registrar.',
+    'Un daño o faltante solo se descuenta con la aceptación escrita de la persona o con una sentencia (Código de Trabajo, art. 61). Sin una de las dos, no se puede registrar. Se descuenta en cinco planillas o más, según el mínimo de su empresa. Solo se descuenta en menos si la persona lo pidió por escrito; aceptar el daño no es pedirlo.',
 };
 
 const TIPOS_POR_SUBTIPO: Record<SubtipoDeDeuda, TipoDeConstancia[]> = {

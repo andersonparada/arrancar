@@ -1,3 +1,4 @@
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Recibo } from '../../servicios/planillas.api';
 import type { AvisoDeRecibo, LineaDeRecibo } from '../../servicios/planillas.tipos';
 import { textoDelAjusteReducido, textoDelSaldoAjustado } from './avisos-del-saldo-ajustado';
@@ -57,6 +58,15 @@ const TEXTOS: Record<string, TextoDeAviso> = {
       'Tiene un anticipo o una deuda con el patrono sin monto total: no se le descontó nada. Complete el monto adeudado en el descuento.',
     gravedad: 'revisar',
   },
+  vale_excede_devengado: {
+    texto:
+      'Su vale del período no cupo completo en esta planilla: lo que falta se cobra en las siguientes, en los períodos mínimos del plan. Avise a la persona.',
+    gravedad: 'revisar',
+  },
+  cuota_laboral_a_cargo_de_la_empresa: {
+    texto: 'La empresa paga la diferencia de la cuota laboral del IGSS y no se le cobra después a la persona.',
+    gravedad: 'revisar',
+  },
   jornalero_sin_dias: { texto: 'No devengó días: no tiene recibo.', gravedad: 'informativo' },
   ...TEXTOS_DE_FINIQUITO,
 };
@@ -73,13 +83,23 @@ function textoDeSaldo(
   return delAjuste ?? textoDelSaldoSinCubrir(aviso);
 }
 
-/** El texto que depende de los datos del aviso: el faltante de la cuota del mes o un saldo; `null` si rige el general. */
+/** Con la cifra, para quien ve montos; sin ella rige el texto general. */
+const textoDeLaCuotaACargo = (codigo: string, { monto }: Pick<AvisoDeRecibo, 'monto'>): string | null =>
+  codigo === 'cuota_laboral_a_cargo_de_la_empresa' && monto !== undefined
+    ? `La empresa paga la diferencia de la cuota: ${formatearMonto(monto)}`
+    : null;
+
+/** El texto que depende de los datos del aviso: la cuota que paga la empresa, el faltante de la cuota del mes o un saldo; `null` si rige el general. */
 function textoPropio(
   codigo: string,
   aviso: Pick<AvisoDeRecibo, 'clase' | 'causa' | 'monto'> & { detalle?: string | null },
   linea: LineaDeRecibo | undefined,
 ): string | null {
-  return textoDelFaltanteDeLaCuota(codigo, aviso) ?? textoDeSaldo(codigo, aviso, linea);
+  return (
+    textoDeLaCuotaACargo(codigo, aviso) ??
+    textoDelFaltanteDeLaCuota(codigo, aviso) ??
+    textoDeSaldo(codigo, aviso, linea)
+  );
 }
 
 /**

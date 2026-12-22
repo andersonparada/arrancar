@@ -1,3 +1,4 @@
+import { quedaFueraDeLosDescuentos } from '../bases.js';
 import { sumaDeLineas } from '../lineas.js';
 import type { LineaCalculada } from '../salida.js';
 
@@ -12,9 +13,9 @@ const fuenteDe = (linea: LineaCalculada): Fuente => {
   return linea.naturaleza === 'indemnizacion' ? 'indemnizacion' : 'salarial';
 };
 
-/** Lo devengado en cada fuente, antes de descontar nada. */
+/** Lo devengado en cada fuente, antes de descontar nada; sin el par de la condonación ni el reintegro. */
 export function disponibleDe(lineas: readonly LineaCalculada[]): Disponible {
-  const ingresos = lineas.filter(({ tipo }) => tipo === 'ingreso');
+  const ingresos = lineas.filter((linea) => linea.tipo === 'ingreso' && !quedaFueraDeLosDescuentos(linea));
   const de = (fuente: Fuente) => sumaDeLineas(ingresos, (linea) => fuenteDe(linea) === fuente);
   return { salarial: de('salarial'), anual: de('anual'), indemnizacion: de('indemnizacion') };
 }

@@ -25,7 +25,8 @@ const COLUMNAS_DE_DINERO = sql.raw(`
       ${suma(['aguinaldo'])} as aguinaldo, ${suma(['bono_14'])} as bono_14, ${suma(['indemnizacion'])} as indemnizacion,
       ${suma(['igss_laboral'])} as igss_laboral, ${suma(['isr'])} as isr,
       ${suma(['embargo_alimentos', 'embargo_judicial'])} as descuentos_judiciales,
-      ${suma(['anticipo', 'prestamo_de_tercero'])} as anticipos_y_prestamos,
+      ${suma(['reintegro_de_descuento'])} as reintegro,
+      ${suma(['anticipo', 'prestamo_de_tercero', 'condonacion_aplicada'])} as anticipos_y_prestamos,
       coalesce(sum(l.cantidad) filter (where co.clave_de_sistema = 'horas_extra'), 0)::text as horas_extraordinarias`);
 
 /**

@@ -113,6 +113,8 @@ export class UsoDePlanillaDrizzle implements UsoDePlanilla {
         and(
           inArray(novedades.trabajadorId, trabajadorIds),
           eq(novedades.estado, 'vigente'),
+          // Las de descuentos no traban: al terminar pasan a la fecha que les toca (§37.18).
+          ne(novedades.origen, 'descuentos'),
           gt(novedades.fecha, fecha),
         ),
       );

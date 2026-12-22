@@ -142,7 +142,10 @@ describe('anular un abono de un descuento cerrado por otro camino', () => {
   it('con el descuento anulado responde 422', async () => {
     const descuento = await deudaDe();
     const abono = await abonar(descuento.id, '30.00');
-    const anulado = await cuenta.propietario.post(`${RUTA}/${descuento.id}/anular`, { motivo: MOTIVO });
+    const anulado = await cuenta.propietario.post(`${RUTA}/${descuento.id}/anular`, {
+      motivo: MOTIVO,
+      causa: 'condonacion',
+    });
     expect(anulado.estado, JSON.stringify(anulado.cuerpo)).toBe(200);
 
     const intento = await anularAbono(descuento.id, abono.id);

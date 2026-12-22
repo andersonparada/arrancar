@@ -278,3 +278,15 @@ describe('conceptos', () => {
     });
   });
 });
+
+describe('el reintegro de un descuento no es salario', () => {
+  it('se rechaza en la base de conceptos de otro y en su fórmula', async () => {
+    const reintegro = await deLey('reintegro_de_descuento');
+    const porcentaje = { formaDeCalculo: 'porcentaje' as const, baseDePorcentaje: 'conceptos' as const, valor: '5' };
+    const enBase = datosDeEjemplo({ ...porcentaje, conceptosBaseIds: [reintegro.id] });
+    const texto = `${reintegro.codigo} * 2`;
+    const enFormula = datosDeEjemplo({ formaDeCalculo: 'formula', formulaTexto: texto, valor: null });
+    await expect(casos.crear.ejecutar(operador, enBase)).rejects.toThrow(ConceptoInvalido);
+    await expect(casos.crear.ejecutar(operador, enFormula)).rejects.toThrow(/no es salario/);
+  });
+});

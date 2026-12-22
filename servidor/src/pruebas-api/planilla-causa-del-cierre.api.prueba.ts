@@ -220,7 +220,8 @@ describe('el relleno de la causa en los descuentos ya cerrados', () => {
     await abonar(condonado.id, '10.00');
     await terminar(condonado.id);
     const anulado = await deudaDe();
-    expect((await cuenta.propietario.post(`${RUTA}/${anulado.id}/anular`, { motivo: MOTIVO })).estado).toBe(200);
+    const anulacion = { motivo: MOTIVO, causa: 'condonacion' };
+    expect((await cuenta.propietario.post(`${RUTA}/${anulado.id}/anular`, anulacion)).estado).toBe(200);
     const aMano = await crearDescuento(cuenta.propietario, prestamoDe(escenario, { cuota: '10.00' }));
     await terminar(aMano.id);
     const cubierto = await deudaDe({ montoTotal: '40.00' });

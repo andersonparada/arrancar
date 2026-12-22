@@ -10,6 +10,7 @@ import {
   pagoVacio,
   planillasDelAnticipo,
   registraSinMedioPorOmision,
+  datosDelPlan,
 } from './edicion-de-anticipo';
 
 const CLAVE = '11111111-1111-4111-8111-111111111111';
@@ -130,5 +131,26 @@ describe('registrar para que otra persona lo pague', () => {
     expect(registraSinMedioPorOmision({ bancosActivo: true, cuentas: 0, chequeras: 0 })).toBe(true);
     expect(registraSinMedioPorOmision({ bancosActivo: true, cuentas: 1, chequeras: 0 })).toBe(false);
     expect(registraSinMedioPorOmision({ bancosActivo: false, cuentas: 0, chequeras: 0 })).toBe(false);
+  });
+});
+
+describe('vale del período', () => {
+  const vale = () => ({
+    ...anticipoNuevo('t1', 'efectivo_sin_banco'),
+    monto: '100',
+    cuota: 'x',
+    autorizacionEscrita: true,
+    valeDelPeriodo: true,
+    pagador: 'Luis',
+  });
+
+  it('no pide ni manda cuota ni autorización', () => {
+    expect(erroresDeAnticipo(vale())).toEqual({});
+    expect(datosDelAnticipo(vale(), 'k')).toMatchObject({
+      cuota: null,
+      autorizacionEscrita: false,
+      valeDelPeriodo: true,
+    });
+    expect(datosDelPlan(vale())).toMatchObject({ cuota: null, valeDelPeriodo: true });
   });
 });
