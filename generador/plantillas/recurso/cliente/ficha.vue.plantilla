@@ -5,6 +5,7 @@ import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 {{importacionInsigniaEnFicha}}import { detallesDe{{Entidad}} } from '../composables/{{pluralClave}}/detalles-de-{{entidadClave}}';
 import { usarFichaDe{{Entidad}} } from '../composables/{{pluralClave}}/usar-ficha-de-{{entidadClave}}';
+import { AYUDA_{{MODULO}} } from '../ayuda';
 import { VENTANAS_{{MODULO}} } from '../textos';
 
 const props = defineProps<{ {{entidad}}Id: string }>();
@@ -16,7 +17,7 @@ const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: '{{rutaNombr
 
 <template>
   <div v-if="registro" class="space-y-4">
-    <EncabezadoPagina :titulo="String(registro.{{campoMostrar}})" descripcion="{{Singular}}" :volver="volver">
+    <EncabezadoPagina :titulo="String(registro.{{campoMostrar}})" descripcion="{{Singular}}" :volver="volver" :ayuda="AYUDA_{{MODULO}}.fichaDe{{Entidad}}">
 {{insigniaEnFicha}}      <BotonBase v-permiso="'{{permisoEditar}}'" variante="secundario" :icono="Pencil" @click="editar">
         Editar
       </BotonBase>
