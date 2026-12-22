@@ -59,6 +59,7 @@ function ajustesParaGuardar(entrada: Entrada): AjusteDeRentaNuevo[] {
     ...{ cantidad: ajuste.cantidad, cantidadPropuesta: ajuste.cantidadPropuesta, valorUnitario: ajuste.valorUnitario },
     montoCentavos: ajuste.montoCentavos,
     motivo: ajuste.motivo,
+    porcentaje: ajuste.porcentaje,
   }));
 }
 

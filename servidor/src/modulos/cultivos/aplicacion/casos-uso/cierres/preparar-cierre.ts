@@ -15,7 +15,7 @@ import type { RenglonDeCosechaParaCerrar, TotalesDelCiclo } from '../../puertos/
 import type { DependenciasDeCierres } from './dependencias-de-cierres.js';
 import { FechaDelCierre, mayorFecha } from './fecha-del-cierre.js';
 import { exigirMontosPermitidos } from './permisos-del-cierre.js';
-import { avisosDePrecios, preciosParaRepartir } from './precios-del-cierre.js';
+import { avisosDePrecios, conLaUnidad, preciosParaRepartir } from './precios-del-cierre.js';
 import { PreparadorDeRentaDelCierre } from './preparar-renta-del-cierre.js';
 
 /** Todo lo que el cierre decide antes de escribir nada. */
@@ -28,6 +28,8 @@ export interface CierrePreparado {
   liquidacion: LiquidacionDelCierre;
   /** Los devengos de ajuste de la renta en porcentaje que el cierre escribirá; los totales ya los incluyen. */
   ajustesDeRenta: AjusteDeRentaPropuesto[];
+  /** Los días desde el último devengo que lo hacen antiguo; la pantalla del cierre los usa para avisar. */
+  diasParaDevengoAntiguo: number;
   avisos: AvisoDeCierre[];
 }
 
@@ -70,7 +72,7 @@ export class PreparadorDelCierre {
     await this.exigirCerrable(ciclo);
     const { totales: delAuxiliar, renglones, ultima } = await this.leer(ciclo);
     const fecha = await this.fechas.elegir(operador, { ciclo, solicitud, ultima });
-    const renta = await this.renta.preparar(operador, { ciclo, fecha, solicitud, verCostos });
+    const renta = await this.renta.preparar(operador, { ciclo, fecha, solicitud, verCostos, cosechas: renglones });
     const totales = conLaRentaAjustada(delAuxiliar, renta.ajustes);
     const liquidacion = await this.liquidar({ ciclo, solicitud, totales, renglones, verCostos });
     const avisos = await this.avisos(operador, { ciclo, renglones, liquidacion, verCostos });
@@ -79,6 +81,7 @@ export class PreparadorDelCierre {
       ...{ fecha, ultima, totales },
       ...{ renglones, liquidacion },
       ajustesDeRenta: renta.ajustes,
+      diasParaDevengoAntiguo: renta.diasParaDevengoAntiguo,
       avisos: [...avisos, ...renta.avisos, ...delPrecio],
     };
   }
@@ -101,8 +104,9 @@ export class PreparadorDelCierre {
         precios,
       });
     } catch (error) {
-      if (verCostos || !(error instanceof PrecioParaRepartirFaltante)) throw error;
-      throw new PrecioDeReferenciaSinPermiso((error.detalles as { nombre: string }).nombre);
+      if (!(error instanceof PrecioParaRepartirFaltante)) throw error;
+      if (!verCostos) throw new PrecioDeReferenciaSinPermiso((error.detalles as { nombre: string }).nombre);
+      throw await conLaUnidad(this.dependencias.costos, error);
     }
   }
 
