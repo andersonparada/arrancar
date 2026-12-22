@@ -51,10 +51,21 @@ export class ContabilizadorDePartida {
   }
 
   /** Revisa lo que se puede revisar antes de gastar un número (cuentas de detalle y activas, cuadre y período). */
-  async revisar(partida: Partida): Promise<void> {
-    const cuentas = await this.cuentasDe(partida);
-    exigirCuentasDeMovimientos(partida.lineas, cuentas);
-    await this.exigirPeriodoAbierto(partida);
+  revisar(partida: Partida): Promise<void> {
+    return this.revisarVarias([partida]);
+  }
+
+  /** `revisar` de muchas partidas: las cuentas se leen una vez y cada período se bloquea una vez. */
+  async revisarVarias(lista: readonly Partida[]): Promise<void> {
+    if (lista.length === 0) return;
+    const cuentas = await this.cuentasDe(...lista);
+    const periodos = new Map<string, Partida>();
+    for (const partida of lista) {
+      exigirCuentasDeMovimientos(partida.lineas, cuentas);
+      const { ejercicio, mes } = partida.instantanea();
+      periodos.set(`${ejercicio}-${mes}`, partida);
+    }
+    for (const partida of periodos.values()) await this.exigirPeriodoAbierto(partida);
   }
 
   /**
@@ -94,9 +105,9 @@ export class ContabilizadorDePartida {
     }
   }
 
-  private async cuentasDe(partida: Partida): Promise<Map<string, Cuenta>> {
-    partida.exigirCuadrada();
-    const ids = [...new Set(partida.lineas.map(({ cuentaId }) => cuentaId))];
+  private async cuentasDe(...lista: Partida[]): Promise<Map<string, Cuenta>> {
+    for (const partida of lista) partida.exigirCuadrada();
+    const ids = [...new Set(lista.flatMap(({ lineas }) => lineas.map(({ cuentaId }) => cuentaId)))];
     const encontradas = await this.dependencias.cuentas.buscarVarias(ids);
     return new Map(encontradas.map((cuenta) => [cuenta.id.valor, cuenta]));
   }
@@ -113,6 +124,24 @@ export class ContabilizadorDePartida {
     const { correlativos, partidas } = this.dependencias;
     partida.contabilizar(await correlativos.siguiente(RECURSO_DE_PARTIDAS, partida.fecha));
     await partidas.guardar(partida);
+  }
+
+  /**
+   * `hacerEfectiva` de muchas partidas ya agregadas: los números de cada año se toman en bloque, sin huecos y en el
+   * orden en que van.
+   */
+  async hacerEfectivas(lista: readonly Partida[]): Promise<void> {
+    const porAnio = new Map<string, Partida[]>();
+    for (const partida of lista) {
+      const anio = partida.fecha.slice(0, 4);
+      porAnio.set(anio, [...(porAnio.get(anio) ?? []), partida]);
+    }
+    const { correlativos, partidas } = this.dependencias;
+    for (const grupo of porAnio.values()) {
+      const primero = await correlativos.reservar(RECURSO_DE_PARTIDAS, grupo[0]!.fecha, grupo.length);
+      grupo.forEach((partida, i) => partida.contabilizar({ numero: primero.numero + i, anio: primero.anio }));
+      await partidas.guardarContabilizadas(grupo);
+    }
   }
 
   /** @throws PartidaDescuadrada, PeriodoContableCerrado, PeriodoDefinitivo y errores de cuenta. */

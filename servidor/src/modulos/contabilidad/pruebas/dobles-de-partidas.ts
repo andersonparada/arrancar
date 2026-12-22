@@ -43,6 +43,12 @@ export class PartidasEnMemoria implements RepositorioPartidas, ConsultasPartidas
     this.registros.set(partida.id.valor, partida);
   }
 
+  async agregarVarias(partidas: readonly Partida[]): Promise<void> {
+    for (const partida of partidas) await this.agregar(partida);
+  }
+
+  async guardarContabilizadas(_partidas: readonly Partida[]): Promise<void> {}
+
   async guardar(_partida: Partida): Promise<void> {}
 
   async reemplazarLineas(_partida: Partida): Promise<void> {}

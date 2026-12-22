@@ -145,7 +145,7 @@ export class ProcesadorDeEvento {
 
   private async hacer(operador: Operador, datos: Contabilizacion): Promise<EstadoDeHecho> {
     const { evento, plan, contexto } = datos;
-    if (plan.tipo === 'partida') return this.generar(operador, { evento, plan: plan.partida, contexto });
+    if (plan.tipo === 'partida') return this.generarTodas(operador, { evento, partidas: [plan.partida], contexto });
     if (plan.tipo === 'partidas') return this.generarTodas(operador, { evento, partidas: plan.partidas, contexto });
     return deshaceAlgo(plan) ? this.deshacer(operador, { ...datos, plan }) : 'sin_partida';
   }
@@ -191,7 +191,7 @@ export class ProcesadorDeEvento {
     },
   ): Promise<EstadoDeHecho> {
     const { evento, plan, contexto, causa } = datos;
-    const estado = await this.generar(operador, { evento, plan: plan.partida, contexto });
+    const estado = await this.generarTodas(operador, { evento, partidas: [plan.partida], contexto });
     await this.replaneador.replanear(operador, { origen: plan.cancelacion.origen, causa, contexto });
     return estado;
   }
@@ -202,25 +202,21 @@ export class ProcesadorDeEvento {
     datos: { evento: EventoParaRegla; partidas: PartidaPlanificada[]; contexto: ContextoDeReglas },
   ): Promise<EstadoDeHecho> {
     const { evento, partidas, contexto } = datos;
-    let estado: EstadoDeHecho = 'sin_partida';
-    for (const plan of partidas) {
-      if ((await this.generar(operador, { evento, plan, contexto })) === 'contabilizado') estado = 'contabilizado';
-    }
-    return estado;
+    const planes: PartidaPlanificada[] = [];
+    for (const plan of partidas) planes.push(await this.resolutor.completar(plan, { evento, contexto }));
+    const hechas = await this.generador.generar(operador, { eventoId: evento.id, planes });
+    for (const [indice, plan] of planes.entries())
+      await this.despuesDeGenerar(plan, { ...datos, hecha: hechas[indice]! });
+    return hechas.includes(true) ? 'contabilizado' : 'sin_partida';
   }
 
-  private async generar(
-    operador: Operador,
-    datos: { evento: EventoParaRegla; plan: PartidaPlanificada; contexto: ContextoDeReglas },
-  ): Promise<EstadoDeHecho> {
-    const { evento, contexto } = datos;
-    const plan = await this.resolutor.completar(datos.plan, { evento, contexto });
-    if (await this.generador.generar(operador, { eventoId: evento.id, plan })) {
-      if (plan.aviso) await this.dependencias.hechos.ponerAviso(evento.id, plan.aviso);
-      return 'contabilizado';
-    }
-    if (plan.soloConPartidaVigente && (await this.altaPendiente.existe(plan.origen, contexto)))
+  /** El aviso de la partida hecha; sin ella, si esperaba la partida de su origen y aún está por contabilizarse, espera. */
+  private async despuesDeGenerar(
+    plan: PartidaPlanificada,
+    { evento, contexto, hecha }: { evento: EventoParaRegla; contexto: ContextoDeReglas; hecha: boolean },
+  ): Promise<void> {
+    if (hecha && plan.aviso) await this.dependencias.hechos.ponerAviso(evento.id, plan.aviso);
+    if (!hecha && plan.soloConPartidaVigente && (await this.altaPendiente.existe(plan.origen, contexto)))
       throw new AltaPorContabilizar(evento.nombre);
-    return 'sin_partida';
   }
 }
