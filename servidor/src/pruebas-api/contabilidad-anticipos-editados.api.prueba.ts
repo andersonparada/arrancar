@@ -39,6 +39,11 @@ beforeAll(async () => {
     clave: 'planilla.anticipos.separacion_de_funciones',
     valor: 'avisar',
   });
+  // Con `solo_avisar` la condonación queda pendiente; con el ingreso afecto saldría en la planilla (§37.15, A1).
+  await fijarVariableDePlanilla(entorno, cuenta.empresaId, {
+    clave: 'planilla.anticipos.tratamiento_de_condonacion',
+    valor: 'solo_avisar',
+  });
 });
 
 const anticipoDe = (cambios: Record<string, unknown> = {}) => ({
@@ -57,7 +62,7 @@ const hechoDe = async (descuentoId: string) =>
     await comoPropietario<{ estado: string; codigo: string | null; detalle: string | null }>(
       `select h.estado, h.error_codigo as codigo, h.error_detalle as detalle
          from contabilidad.hechos h join core.registro_de_eventos e on e.id = h.evento_id
-        where e.nombre = 'planilla.anticipo_anulado' and e.datos->>'descuentoId' = $1`,
+        where e.nombre = 'planilla.condonacion_registrada' and e.datos->>'descuentoId' = $1`,
       [descuentoId],
     )
   )[0];
