@@ -16,6 +16,7 @@ export interface AvisoDeCierre {
     | 'sin_precio_para_valor_neto'
     | 'cosecha_repartida_por_area'
     | 'repartos_sin_la_plantacion'
+    | 'variacion_devuelta_al_ciclo'
     | 'cosechas_tras_cierre_fuera_del_costo';
   mensaje: string;
 }

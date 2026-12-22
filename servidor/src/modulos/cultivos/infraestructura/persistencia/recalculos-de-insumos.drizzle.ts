@@ -13,7 +13,7 @@ type FilaAfectada = {
   clase_de_ciclo: string;
 };
 
-type FilaDeAjuste = {
+export type FilaDeAjuste = {
   ajuste_id: string;
   division_id: string;
   ciclo_de_origen_id: string;
@@ -29,7 +29,7 @@ type FilaDeAjuste = {
   destino_nuevo_id: string | null;
 };
 
-const aAjuste = (fila: FilaDeAjuste): AjusteAVariacion => ({
+export const aAjuste = (fila: FilaDeAjuste): AjusteAVariacion => ({
   ajusteId: fila.ajuste_id,
   divisionId: fila.division_id,
   tratamiento: fila.tratamiento,

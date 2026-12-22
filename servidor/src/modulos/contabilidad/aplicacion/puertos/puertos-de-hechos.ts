@@ -53,7 +53,23 @@ export interface ConsultasDeHechos {
  * deterioro de Inventarios (`deterioroId`).
  * Se compara la llave exacta, nunca el texto de los datos (un id en otra llave no cuenta).
  */
-export const LLAVES_DEL_DOCUMENTO = ['documentoId', 'movimientoId', 'origenDocumentoId', 'deterioroId'] as const;
+export const LLAVES_DEL_DOCUMENTO = [
+  'documentoId',
+  'movimientoId',
+  'origenDocumentoId',
+  'deterioroId',
+  // Los de Cultivos: sin ellos, una anulación que llega antes de contabilizar su alta se daría por resuelta.
+  'laborId',
+  'cargoId',
+  'asignacionId',
+  'repartoId',
+  'perdidaId',
+  'ajusteId',
+  'aplicacionId',
+  'cosechaId',
+  'cierreId',
+  'plantacionId',
+] as const;
 
 /** Los eventos del registro que Contabilidad aún no resolvió, en el orden en que llegaron. */
 export interface EventosPorProcesar {

@@ -95,13 +95,16 @@ describe('deterioro posible de un ciclo cerrado', () => {
 
     expect(fila).toMatchObject({ deterioroPosible: null, costoReal: '80000.00' });
     expect(notas).toMatch(NOTA);
-    expect(await deterioroDelCierre()).toHaveLength(1);
+    const [medido, ...demas] = await deterioroDelCierre();
+    expect(demas).toEqual([]);
+    expect(Number(fila.deterioroDelCierre)).toBe(-Number(medido!.monto));
   });
 
   it('leído un día antes del cierre da Q10,000 y sin la nota', async () => {
     const { fila, notas } = await produccionA('2026-09-29');
 
     expect(fila.deterioroPosible).toBe('10000.00');
+    expect(fila.deterioroDelCierre).toBeNull();
     expect(notas).not.toMatch(NOTA);
   });
 
@@ -112,7 +115,7 @@ describe('deterioro posible de un ciclo cerrado', () => {
     expect(notas).toMatch(NOTA);
   });
 
-  it('reabierto vuelve a calcularse', async () => {
+  it('reabierto vuelve a calcularse y deja de mostrar el deterioro del cierre', async () => {
     const reabierto = await propietario.post(`${RUTA_DE_CICLOS}/${cicloId}/reabrir`, { motivo: 'Faltaba un costo' });
     expect(reabierto.estado, JSON.stringify(reabierto.cuerpo)).toBe(200);
 
@@ -120,5 +123,6 @@ describe('deterioro posible de un ciclo cerrado', () => {
 
     expect(fila.deterioroPosible).toBe('10000.00');
     expect(notas).not.toMatch(NOTA);
+    expect(fila.deterioroDelCierre).toBeNull();
   });
 });

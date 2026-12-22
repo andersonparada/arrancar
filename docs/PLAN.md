@@ -7615,3 +7615,14 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cuenta sin importar el orden, el cierre compara las cuentas de Inventarios aun con el auxiliar en cero y quedó probado el todo o
   nada de varias partidas. La migración de roles de Contabilidad pasó a la `0021`. Detalle en
   `docs/modulos/diseno-contabilidad.md` («CT-INV-a: respuesta del representante a la segunda revisión»).
+- **2026-12-22, CU-CT-b (Cultivos y Contabilidad, servidor), en parte.** Se contabilizan los insumos aplicados y su anulación, la
+  cosecha en sus tres valuaciones, la plantación en producción y el ajuste de la renta al cerrar; el cierre y los recálculos
+  quedan visibles en espera hasta CT-INV-b (paso nuevo CU-CT-c). La hoja de costo suma «Deterioro del cierre»; «Otros ingresos»
+  solo admite cuentas de ingreso. Migración `cultivos/0059`. Detalle en `docs/modulos/diseno-cultivos.md` («CU-CT-b hecho»).
+- **2026-12-22, CU-CT-b, correcciones de la revisión.** Al reabrir un ciclo salido de una división vuelve lo que estaba en
+  variación; mientras CU-CT-c no resuelva el caso inverso, esa aplicación no se anula; un cierre con diferencia 0 y ajustes
+  queda en espera; la renta sin arrendador no se asienta. Migraciones `cultivos/0060` y `0061`.
+- **2026-12-22, CU-CT-b, segunda revisión.** Lo que un ciclo recibió desde variación ya no se descuenta de lo que su origen
+  le debe después; el aviso de la reapertura dice si el costo subió, bajó o no cambió; y la puesta en uso de un activo
+  entregado por otro módulo ya no lleva partida (la plantación en producción se asentaba dos veces).
+

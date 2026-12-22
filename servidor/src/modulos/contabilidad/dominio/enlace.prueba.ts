@@ -80,11 +80,11 @@ describe('Enlace', () => {
       claseDeFlujo: null,
     });
     const gasto = cuenta({ codigo: '5', tipo: 'resultados', rubro: 'otros_gastos', claseDeFlujo: null });
-    const rol = 'otros_ingresos_de_subproductos';
-
-    expect(Enlace.crear(empresa, { rol, llave: null, cuenta: ingreso }).rol).toBe(rol);
-    expect(() => Enlace.crear(empresa, { rol, llave: null, cuenta: cuenta() })).toThrow(EnlaceInvalido);
-    expect(() => Enlace.crear(empresa, { rol, llave: null, cuenta: gasto })).toThrow(EnlaceInvalido);
+    for (const rol of ['otros_ingresos_de_subproductos', 'otros_ingresos'] as const) {
+      expect(Enlace.crear(empresa, { rol, llave: null, cuenta: ingreso }).rol).toBe(rol);
+      expect(() => Enlace.crear(empresa, { rol, llave: null, cuenta: cuenta() })).toThrow(EnlaceInvalido);
+      expect(() => Enlace.crear(empresa, { rol, llave: null, cuenta: gasto })).toThrow(EnlaceInvalido);
+    }
   });
 
   it('cambiar la cuenta conserva el rol y la llave y actualiza el nombre de la llave', () => {

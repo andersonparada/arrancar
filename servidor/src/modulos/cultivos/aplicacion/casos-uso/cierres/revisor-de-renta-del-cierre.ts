@@ -69,6 +69,11 @@ export class RevisorDeRentaDelCierre {
     return resultado;
   }
 
+  /** El tercero que recibe la renta del contrato. */
+  async arrendadorDe(operador: Operador, contratoId: string): Promise<string> {
+    return (await this.dependencias.contratos.obtener(operador, contratoId)).contraparteTerceroId;
+  }
+
   /** De la siembra (real o planeada) a la última cosecha del producto principal; sin cosechas, hasta `fecha`. */
   private async vidaDelCiclo(ciclo: Ciclo, fecha: string): Promise<{ desde: string; hasta: string }> {
     const { rentas, cosechado } = this.dependencias;

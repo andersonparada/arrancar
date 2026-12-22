@@ -35,8 +35,26 @@ export interface DatosDePlantacionRetirada extends BaseDeEventoDeCultivos {
   causa: string;
 }
 
+/**
+ * El ajuste de la renta en especie en porcentaje al cerrar el ciclo (§5.11, regla 3). Con `montoCentavos` positivo se
+ * devenga lo que faltaba (Debe «en proceso», Haber `renta_en_especie_por_pagar`); negativo, se revierte lo de más.
+ */
+export interface DatosDeAjusteDeRenta extends BaseDeEventoDeCultivos {
+  ajusteId: string;
+  contratoId: string;
+  articuloId: string;
+  /** La contraparte del contrato; nulo en la anulación, que reversa la partida. */
+  arrendadorTerceroId: string | null;
+  cantidad: string;
+  montoCentavos: number;
+}
+
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
+    /** El cierre ajustó la renta en especie de un contrato (con signo); sale antes que `ciclo_cerrado`. */
+    'cultivos.renta_ajustada_al_cerrar': DatosDeAjusteDeRenta;
+    /** La reapertura revirtió ese ajuste: compensa a `renta_ajustada_al_cerrar`. */
+    'cultivos.ajuste_de_renta_anulado': DatosDeAjusteDeRenta;
     /** El ciclo se cerró: su diferencia se liquidó y fue a Inventarios. */
     'cultivos.ciclo_cerrado': DatosDeCierreDeCiclo;
     /** Se reabrió el ciclo: compensa a `ciclo_cerrado`. */

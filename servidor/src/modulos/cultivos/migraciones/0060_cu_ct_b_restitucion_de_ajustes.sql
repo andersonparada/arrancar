@@ -1,0 +1,8 @@
+ALTER TABLE "cultivos"."ajustes_de_division" DROP CONSTRAINT "ajustes_de_division_hecho_unico";--> statement-breakpoint
+ALTER TABLE "cultivos"."ajustes_de_division" DROP CONSTRAINT "ajustes_de_division_recalculo_unico";--> statement-breakpoint
+ALTER TABLE "cultivos"."ajustes_de_division" ADD COLUMN "restituye_a_id" uuid;--> statement-breakpoint
+ALTER TABLE "cultivos"."ajustes_de_division" ADD CONSTRAINT "ajustes_de_division_restituye_fk" FOREIGN KEY ("restituye_a_id","empresa_id","localidad_id") REFERENCES "cultivos"."ajustes_de_division"("id","empresa_id","localidad_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "ajustes_de_division_hecho_unico" ON "cultivos"."ajustes_de_division" USING btree ("division_id","fila_causante_id") WHERE "cultivos"."ajustes_de_division"."restituye_a_id" is null;--> statement-breakpoint
+CREATE UNIQUE INDEX "ajustes_de_division_recalculo_unico" ON "cultivos"."ajustes_de_division" USING btree ("division_id","recalculo_id") WHERE "cultivos"."ajustes_de_division"."restituye_a_id" is null;--> statement-breakpoint
+CREATE UNIQUE INDEX "ajustes_de_division_restituye_unico" ON "cultivos"."ajustes_de_division" USING btree ("restituye_a_id") WHERE "cultivos"."ajustes_de_division"."restituye_a_id" is not null;--> statement-breakpoint
+ALTER TABLE "cultivos"."ajustes_de_division" ADD CONSTRAINT "ajustes_de_division_restitucion_por_variacion" CHECK ("cultivos"."ajustes_de_division"."restituye_a_id" is null or "cultivos"."ajustes_de_division"."tratamiento" <> 'al_ciclo');

@@ -10,6 +10,7 @@ import { exigirOrigenAsignable } from '../../../dominio/reglas-de-asignacion.js'
 import type { AvisoDeAsignacion, SolicitudDeAsignacion, VistaDeAsignaciones } from '../../dto/asignacion.dto.js';
 import type { OrigenLeido } from '../../puertos/asignaciones.js';
 import { DestinoDeAsignacion } from './destino-de-asignacion.js';
+import { parteDelIva } from './parte-del-iva.js';
 import { exigirAccesoAlOrigen, exigirCostos, type DependenciasDeAsignaciones } from './dependencias-de-asignaciones.js';
 
 /** Lo que sale de revisar una solicitud: los datos de la asignación y lo que hay que avisar. */
@@ -51,12 +52,15 @@ export class PreparadorDeAsignacion {
     await this.destino.exigirRubro(solicitud.rubroId);
     const origen = await this.origenBloqueado(solicitud);
     const montoCentavos = aCentavos(solicitud.monto);
-    await this.exigirReglas(origen, { localidadId, montoCentavos });
+    const disponibleCentavos = await this.exigirReglas(origen, { localidadId, montoCentavos });
     ciclo?.exigirHechoAnteriorAlOcupanteNuevo(origen.fecha);
     const fecha = await this.destino.fecha(operador, { fechaDelOrigen: origen.fecha, ciclo });
     await this.destino.exigirDespuesDelInicio(operador, fecha.fecha);
     return {
-      datos: this.datos({ solicitud, origen, localidadId, fecha, montoCentavos }),
+      datos: this.datos({
+        ...{ solicitud, origen, localidadId, fecha, montoCentavos },
+        ivaNoAcreditableCentavos: await this.ivaDeLaParte(origen, { montoCentavos, disponibleCentavos }),
+      }),
       ciclo,
       avisos: [...avisosDe(origen, fecha), ...(await this.avisoDelInicioContable(operador, origen.fecha))],
     };
@@ -82,17 +86,34 @@ export class PreparadorDeAsignacion {
     return leido;
   }
 
+  /** El IVA de lo que se asigna; el ya asignado solo se consulta si la línea trae IVA no acreditable. */
+  private async ivaDeLaParte(
+    origen: OrigenLeido,
+    parte: { montoCentavos: number; disponibleCentavos: number },
+  ): Promise<number> {
+    if (origen.ivaNoAcreditableCentavos <= 0) return 0;
+    const yaAsignado = await this.piezas.origenes.ivaAsignadoVigente(origen.id);
+    const pendiente = Math.max(origen.ivaNoAcreditableCentavos - yaAsignado, 0);
+    return parteDelIva(origen, parte.montoCentavos, {
+      pendienteCentavos: pendiente,
+      completa: parte.montoCentavos === parte.disponibleCentavos,
+    });
+  }
+
+  /** @returns lo que quedaba por asignar del origen antes de esta asignación. */
   private async exigirReglas(origen: OrigenLeido, destino: { localidadId: string; montoCentavos: number }) {
     const asignado = await this.piezas.origenes.asignadoVigente(origen.origen, origen.id);
+    const disponibleCentavos = origen.costoCentavos - asignado;
     exigirOrigenAsignable(
       {
-        disponibleCentavos: origen.costoCentavos - asignado,
+        disponibleCentavos,
         localidadId: origen.localidadId,
         conceptoNoAsignable: origen.conceptoNoAsignable,
         pagaJornales: origen.pagaJornales,
       },
       destino,
     );
+    return disponibleCentavos;
   }
 
   private datos(entrada: {
@@ -101,8 +122,9 @@ export class PreparadorDeAsignacion {
     localidadId: string;
     fecha: FechaDeAsignacion;
     montoCentavos: number;
+    ivaNoAcreditableCentavos: number;
   }): DatosDeAsignacion {
-    const { solicitud, origen, localidadId, fecha, montoCentavos } = entrada;
+    const { solicitud, origen, localidadId, fecha, montoCentavos, ivaNoAcreditableCentavos } = entrada;
     const deLinea = origen.origen === 'linea_de_compra';
     const { cicloId, rubroId, observaciones } = solicitud;
     return {
@@ -113,7 +135,7 @@ export class PreparadorDeAsignacion {
       conceptoDeGastoId: deLinea ? origen.conceptoId : null,
       conceptoBancarioId: deLinea ? null : origen.conceptoId,
       ...{ montoCentavos, observaciones, renta: null },
-      ivaNoAcreditableCentavos: parteDelIva(origen, montoCentavos),
+      ivaNoAcreditableCentavos,
     };
   }
 }
@@ -131,15 +153,4 @@ function avisosDe(origen: OrigenLeido, fecha: FechaDeAsignacion): AvisoDeAsignac
   if (origen.origen === 'movimiento_bancario' || origen.sinFactura)
     avisos.push({ codigo: 'costo_sin_factura', mensaje: AVISO_SIN_FACTURA });
   return avisos;
-}
-
-/**
- * La parte del IVA no acreditable de la línea que le toca a lo que se asigna: proporcional al monto, redondeada al centavo
- * con enteros. Asignar toda la línea da exactamente su IVA; un movimiento de Bancos nunca lo lleva.
- */
-export function parteDelIva(origen: OrigenLeido, montoCentavos: number): number {
-  if (origen.ivaNoAcreditableCentavos <= 0 || origen.costoCentavos <= 0) return 0;
-  const costo = BigInt(origen.costoCentavos);
-  const parte = (2n * BigInt(montoCentavos) * BigInt(origen.ivaNoAcreditableCentavos) + costo) / (2n * costo);
-  return Math.min(Number(parte), montoCentavos);
 }

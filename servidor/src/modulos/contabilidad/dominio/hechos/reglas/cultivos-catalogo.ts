@@ -1,0 +1,60 @@
+import type { ReglaDeHecho } from '../plan-de-hecho.js';
+import {
+  ReglaDeAjusteDeDivisionAVariacion,
+  ReglaDeAjusteDeDivisionDesdeVariacion,
+} from './cultivos-ajustes-de-division.js';
+import { ReglaDeAsignacionAnulada, ReglaDeCostoAsignado } from './cultivos-asignaciones.js';
+import {
+  ReglaDeCicloCerrado,
+  ReglaDeCicloReabierto,
+  ReglaDeInicioDeProduccionAnulado,
+  ReglaDePlantacionEnProduccion,
+} from './cultivos-cierres.js';
+import { ReglaDeCosechaAnulada, ReglaDeCosechaRegistrada } from './cultivos-cosechas.js';
+import { ReglaDeCargoDeDepreciacionAnulado, ReglaDeDepreciacionCargada } from './cultivos-depreciacion.js';
+import { ReglaDeAplicacionAnulada, ReglaDeInsumosAplicados, ReglaDeInsumosRecalculados } from './cultivos-insumos.js';
+import { ReglaDeJornalesAnulados, ReglaDeJornalesDevengados } from './cultivos-jornales.js';
+import { ReglaDePerdidaAnulada, ReglaDePerdidaRegistrada } from './cultivos-perdidas.js';
+import {
+  ReglaDeAjusteDeRentaAnulado,
+  ReglaDeRentaAjustadaAlCerrar,
+  ReglaDeRentaEnEspecieAnulada,
+  ReglaDeRentaEnEspecieDevengada,
+} from './cultivos-renta-en-especie.js';
+import { ReglaDeRepartoAnulado, ReglaDeRepartoRegistrado } from './cultivos-repartos.js';
+
+/** Las reglas de Cultivos. La plantación retirada no lleva partida suya: la baja la contabiliza Activos fijos. */
+export const reglasDeCultivos = (): ReglaDeHecho[] => [...reglasDeCostos(), ...reglasDeProduccion()];
+
+/** Lo que entra al costo del ciclo sin pasar por la bodega. */
+const reglasDeCostos = (): ReglaDeHecho[] => [
+  new ReglaDeJornalesDevengados(),
+  new ReglaDeJornalesAnulados(),
+  new ReglaDeDepreciacionCargada(),
+  new ReglaDeCargoDeDepreciacionAnulado(),
+  new ReglaDeCostoAsignado(),
+  new ReglaDeAsignacionAnulada(),
+  new ReglaDeRepartoRegistrado(),
+  new ReglaDeRepartoAnulado(),
+  new ReglaDeRentaEnEspecieDevengada(),
+  new ReglaDeRentaEnEspecieAnulada(),
+  new ReglaDeRentaAjustadaAlCerrar(),
+  new ReglaDeAjusteDeRentaAnulado(),
+  new ReglaDePerdidaRegistrada(),
+  new ReglaDePerdidaAnulada(),
+  new ReglaDeAjusteDeDivisionAVariacion(),
+  new ReglaDeAjusteDeDivisionDesdeVariacion(),
+];
+
+/** Lo que pasa por Inventarios y Activos fijos, y el cierre del ciclo. */
+const reglasDeProduccion = (): ReglaDeHecho[] => [
+  new ReglaDeInsumosAplicados(),
+  new ReglaDeAplicacionAnulada(),
+  new ReglaDeInsumosRecalculados(),
+  new ReglaDeCosechaRegistrada(),
+  new ReglaDeCosechaAnulada(),
+  new ReglaDeCicloCerrado(),
+  new ReglaDeCicloReabierto(),
+  new ReglaDePlantacionEnProduccion(),
+  new ReglaDeInicioDeProduccionAnulado(),
+];
