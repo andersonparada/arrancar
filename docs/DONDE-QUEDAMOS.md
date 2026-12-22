@@ -75,11 +75,15 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Pendientes anotados por los agentes:** paso nuevo CT-INV (roles de inventario y costo de ventas; seis reglas de §9.3 dependen de
   él) y CU-CT-b; cliente de la carga inicial de CU-9 y «corregir saldo inicial»; la consulta `saldosInicialesAl` de Activos fijos
   falla en PostgreSQL (GROUP BY de `fecha_de_inicio_de_uso`) al pedir `saldos_de_auxiliares` con Activos fijos activo.
-- **Retomado tras el reinicio de la app:** flujo `wf_4030c791-353`, con 42 agentes ya terminados; el avance a medias de PL-8d quedó en la
-  rama `pl-8d-parcial` y el de PL-8f, en su worktree. Si se vuelve a cortar:
-  `Workflow({scriptPath: <sesión>/workflows/scripts/arrancar-tanda-2026-12-21c.js, resumeFromRunId: 'wf_4030c791-353'})` en la misma
-  sesión (en otra, relanzar el script: los worktrees conservan lo confirmado). Era el flujo de la tanda `arrancar-tanda-2026-12-21c.js` (base `d8ca5eb2`): correcciones de CU-8c, CU-10, CU-CT y PL-8f;
-  CU-10c y CU-7g; y lo pendiente de PL-8d con la validación P-8d-7 del contador (primero, que Contabilidad reciba el abono en efectivo).
+- **Tanda `arrancar-tanda-2026-12-21c.js` (flujo `wf_4030c791-353`), cortada al reiniciar la app.** Alcanzó a aprobar **CU-8c y CU-7g**
+  (`worktree-wf_4030c791-353-34` trae las dos); se están uniendo.
+- **En curso:** flujo `wf_a67473f7-93a` (script `arrancar-tanda-2026-12-21d.js`, base `d8ca5eb2`), que sigue cada paso donde quedó: CU-10
+  (decidir y corregir), CU-CT (revisar), PL-8f (corregir), PL-8d (terminar de programar en `wf_4030c791-353-20`; copia en la rama
+  `pl-8d-parcial`) y después CU-10c. Los dictámenes ya emitidos están en `herramientas/estado-2026-12-21c.json`.
+- **Ojo al retomar un flujo cortado:** `resumeFromRunId` repitió pasos terminados (los pasos corren a la vez y el orden de las llamadas
+  cambia). Es mejor un script de continuación con el estado de cada paso, como el `21d`.
+- **Al unir:** CU-8c, CU-10 y CU-CT traen cada una una `0054` de Cultivos; CU-CT y PL-8d, una `0019` de Contabilidad; PL-8f y PL-8d,
+  Planilla desde la `0067`. Queda la de CU-8c y se renumeran las demás.
 
 **2026-12-21 (tarde) — flujo `wf_a81afef1-b2e` terminó (159 agentes); siete pasos en `main`.** Resultado en
 `herramientas/tanda-2026-12-21.json` y hallazgos abiertos en `abiertos-2026-12-21.json` (carpeta de herramientas del proyecto en `~/.claude`).
