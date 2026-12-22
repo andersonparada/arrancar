@@ -12,6 +12,7 @@ import {
   esquemaDescuento,
   esquemaEdicionDeDescuento,
   esquemaMotivoDeDescuento,
+  esquemaParamsDeCondonacion,
   esquemaPagoDeAnticipo,
   esquemaParamsDescuento,
   esquemaPlanDeAnticipo,
@@ -96,6 +97,20 @@ function rutasDeCierre(app: Aplicacion, controlador: DescuentosControlador): voi
     schema: { ...conId, body: esquemaAnulacionDeDescuento },
     preHandler: proteger({ permiso: 'planilla.descuentos.anular' }),
     handler: controlador.anular,
+  });
+  rutasDeCondonaciones(app, controlador);
+}
+
+function rutasDeCondonaciones(app: Aplicacion, controlador: DescuentosControlador): void {
+  app.get(`${RUTA}/:descuentoId/condonaciones`, {
+    schema: conId,
+    preHandler: proteger({ permiso: 'planilla.descuentos.ver' }),
+    handler: controlador.condonaciones,
+  });
+  app.post(`${RUTA}/:descuentoId/condonaciones/:condonacionId/anular`, {
+    schema: { tags: etiquetas, params: esquemaParamsDeCondonacion, body: esquemaMotivoDeDescuento },
+    preHandler: proteger({ permiso: 'planilla.anticipos.condonar' }),
+    handler: controlador.anularCondonacion,
   });
 }
 

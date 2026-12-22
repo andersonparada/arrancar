@@ -26,6 +26,19 @@ const MENSAJES_DE_PROTECCION: Readonly<Record<string, string>> = {
   monto_total_menor_que_lo_cobrado:
     'Lo ya cobrado supera el monto nuevo; anule primero el abono que sobra o registre un reintegro.',
   abono_o_reintegro_anulado: 'El abono o el reintegro ya está anulado y no vuelve a valer.',
+  condonacion_tomada:
+    'Una planilla aprobada ya tomó lo condonado: anule primero esa planilla si procede; si no, consulte a su contador.',
+  condonacion_con_finiquito: 'La relación laboral ya tiene un finiquito aprobado: la condonación no se anula.',
+  condonacion_con_otra_posterior: 'Hay una condonación posterior de este descuento: anule primero la más reciente.',
+  condonacion_anulada_no_cambia: 'La condonación ya está anulada y no cambia.',
+  reintegro_por_pagar: 'Hay un reintegro por pagar de este descuento: páguelo o anúlelo primero.',
+  reintegro_pagado_no_vuelve: 'El reintegro ya se pagó y no vuelve a quedar por pagar.',
+  retiro_no_abierto: 'El retiro ya no está abierto.',
+  retiro_con_pagos: 'El retiro tiene entregas y no se puede anular.',
+  retiro_con_entregas_pendientes: 'Faltan entregas por marcar en este retiro.',
+  anticipo_sin_entrega: 'Falta la constancia de entrega del efectivo.',
+  entrega_no_cuadra_con_el_anticipo:
+    'El anticipo no cuadra con lo que se entregó o se asignó al retiro: quítelo del retiro o registre otro anticipo.',
 };
 
 /** Un disparador de la base rechazó un cambio que tocaba algo ya aprobado o ya usado. */

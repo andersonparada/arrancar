@@ -74,8 +74,18 @@ export interface CancelacionPlanificada {
 }
 
 /** Lo que una regla decide hacer con un evento. */
+/**
+ * El hecho pendiente que otro evento deja sin efecto sin partida de por medio: el evento de ese nombre cuyos datos llevan
+ * `valor` en `llave`. Si aún no se procesó, quien lo resuelve queda con error y se reprocesa.
+ */
+export interface PendienteQueResuelve {
+  nombre: string;
+  llave: string;
+  valor: string;
+}
+
 export type PlanDeHecho =
-  | { tipo: 'sin_partida'; fechaDelHecho: string }
+  | { tipo: 'sin_partida'; fechaDelHecho: string; resuelve?: PendienteQueResuelve }
   | { tipo: 'partida'; partida: PartidaPlanificada }
   | { tipo: 'cancelacion'; cancelacion: CancelacionPlanificada }
   /** Corregir un hecho: se deshace lo anterior (anulando o reversando, sin veto) y se contabiliza como quedó. */

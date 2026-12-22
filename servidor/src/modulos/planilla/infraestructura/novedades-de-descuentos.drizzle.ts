@@ -55,6 +55,21 @@ export class NovedadesDeDescuentosDrizzle implements NovedadesDeDescuentos {
     return rows[0]?.pagada === true;
   }
 
+  async retirarDelDocumento(documentoId: string): Promise<number> {
+    const anuladas = await transaccionEnCurso()
+      .update(novedades)
+      .set({ estado: 'anulada' })
+      .where(
+        and(
+          eq(novedades.documentoDeOrigenId, documentoId),
+          eq(novedades.origen, 'descuentos'),
+          eq(novedades.estado, 'vigente'),
+        ),
+      )
+      .returning({ id: novedades.id });
+    return anuladas.length;
+  }
+
   async retirar(novedadId: string): Promise<void> {
     await transaccionEnCurso().update(novedades).set({ estado: 'anulada' }).where(eq(novedades.id, novedadId));
   }

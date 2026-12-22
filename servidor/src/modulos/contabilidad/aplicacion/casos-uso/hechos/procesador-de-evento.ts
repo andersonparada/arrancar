@@ -18,6 +18,7 @@ import { CanceladorDePartidas } from './cancelador-de-partidas.js';
 import { DefensaDelOrigen } from './defensa-del-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { GeneradorDePartida } from './generador-de-partida.js';
+import { resolverElPendiente } from './resolutor-de-pendientes.js';
 import { ReplaneadorDeAsignaciones } from './replaneador-de-asignaciones.js';
 import { ResolutorDelOrigen } from './resolutor-del-origen.js';
 
@@ -117,13 +118,23 @@ export class ProcesadorDeEvento {
     return hecho.estado;
   }
 
+  private async sinPartida(evento: EventoParaRegla, plan: Extract<PlanDeHecho, { tipo: 'sin_partida' }>) {
+    const { fechaDelHecho: fecha, resuelve: pendiente } = plan;
+    try {
+      if (pendiente) await resolverElPendiente(this.dependencias, { pendiente, nombre: evento.nombre, fecha });
+    } catch (error) {
+      return this.anotar(conError(evento, fecha, error));
+    }
+    return this.anotar(hechoDe(evento, fecha, 'sin_partida'));
+  }
+
   private async aplicar(
     operador: Operador,
     datos: { evento: EventoParaRegla; plan: PlanDeHecho; opciones: OpcionesDeProceso },
   ): Promise<EstadoDeHecho> {
     const { evento, opciones } = datos;
     const fecha = fechaDelPlan(datos.plan);
-    if (datos.plan.tipo === 'sin_partida') return this.anotar(hechoDe(evento, fecha, 'sin_partida'));
+    if (datos.plan.tipo === 'sin_partida') return this.sinPartida(evento, datos.plan);
     const plan = planDesdeElInicio(datos.plan, opciones.contexto, evento);
     if (!plan) return this.anotar(hechoDe(evento, fecha, 'anterior_al_inicio'));
     if (plan.tipo === 'cancelacion' && !opciones.reproceso)

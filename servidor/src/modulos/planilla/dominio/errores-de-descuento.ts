@@ -272,3 +272,13 @@ export class CambioDeSubtipoConMonto extends ReglaDeNegocioInfringida {
     super('No cambie el monto total en la misma corrección que cambia de qué es la deuda.', { campo: 'montoTotal' });
   }
 }
+
+/** La condonación ya está anulada o una de sus novedades queda fuera del alcance de quien la anula (§37.20). */
+export class CondonacionNoAnulable extends ReglaDeNegocioInfringida {
+  constructor(
+    readonly codigo: 'condonacion_ya_anulada' | 'condonacion_fuera_de_alcance' | 'quien_condono_no_anula',
+    mensaje: string,
+  ) {
+    super(mensaje);
+  }
+}

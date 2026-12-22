@@ -17,6 +17,8 @@ import { EditarDescuento } from '../aplicacion/casos-uso/descuentos/editar-descu
 import { ListarDescuentos, ObtenerDescuento } from '../aplicacion/casos-uso/descuentos/listar-y-obtener-descuentos.js';
 import { RegistrarAnticipo } from '../aplicacion/casos-uso/descuentos/registrar-anticipo.js';
 import { PlanDelAnticipo } from '../aplicacion/casos-uso/descuentos/plan-del-anticipo.js';
+import { AnularCondonacion } from '../aplicacion/casos-uso/descuentos/anular-condonacion.js';
+import { ListarCondonaciones } from '../aplicacion/casos-uso/descuentos/listar-condonaciones.js';
 import { PagarAnticipo } from '../aplicacion/casos-uso/descuentos/pagar-anticipo.js';
 import { TerminarDescuento } from '../aplicacion/casos-uso/descuentos/terminar-descuento.js';
 import { intercambioDeDescuentos } from './descuentos-excel.js';
@@ -111,6 +113,8 @@ function controladorDeDescuentos(comunes: DependenciasDeDescuentos, conBancos: C
     editar: new EditarDescuento({ ...conBancos }),
     terminar: new TerminarDescuento({ ...conBancos }),
     anular: new AnularDescuento(conBancos),
+    anularCondonacion: new AnularCondonacion(conBancos),
+    condonaciones: new ListarCondonaciones(conBancos),
     plan: new PlanDelAnticipo(conBancos),
     anticipo: new RegistrarAnticipo({ ...conBancos, operaciones: new RegistroDeOperacionesDrizzle() }),
     pagarAnticipo: new PagarAnticipo({ ...conBancos, operaciones: new RegistroDeOperacionesDrizzle() }),

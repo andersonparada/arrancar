@@ -7,7 +7,10 @@ import {
 } from './reglas/planilla-declaraciones.js';
 import { ReglaDeAbonoDePlanillaAnulado, ReglaDeAbonoDePlanillaRegistrado } from './reglas/planilla-abonos.js';
 import { ReglaDeDeudaPorDanosAnulada, ReglaDeDeudaPorDanosRegistrada } from './reglas/planilla-deudas.js';
-import { ReglaDeCondonacionDePlanillaRegistrada } from './reglas/planilla-condonaciones.js';
+import {
+  ReglaDeCondonacionDePlanillaAnulada,
+  ReglaDeCondonacionDePlanillaRegistrada,
+} from './reglas/planilla-condonaciones.js';
 import {
   ReglaDeReintegroDePlanillaAnulado,
   ReglaDeReintegroDePlanillaRegistrado,
@@ -43,6 +46,7 @@ export function reglasDePlanilla(): ReglaDeHecho[] {
     new ReglaDeReintegroDePlanillaRegistrado(),
     new ReglaDeReintegroDePlanillaAnulado(),
     new ReglaDeCondonacionDePlanillaRegistrada(),
+    new ReglaDeCondonacionDePlanillaAnulada(),
     new ReglaDeDeudaPorDanosRegistrada(),
     new ReglaDeDeudaPorDanosAnulada(),
   ];

@@ -20,3 +20,21 @@ export class ReglaDeCondonacionDePlanillaRegistrada implements ReglaDeHecho {
     throw new CondonacionDeAnticipoPendiente({ terceroId: datos.terceroId, fecha: datos.fecha, porDanos });
   }
 }
+
+/**
+ * Anular una condonación que esperaba al contador: no hay partida que deshacer, así que se resuelven como `sin_partida`
+ * el pendiente que dejó el alta y este hecho.
+ */
+export class ReglaDeCondonacionDePlanillaAnulada implements ReglaDeHecho {
+  readonly nombres = ['planilla.condonacion_anulada'] as const;
+
+  planear(evento: EventoParaRegla): PlanDeHecho {
+    const datos = datosDelEvento<EventosDominio['planilla.condonacion_anulada']>(evento);
+    const resuelve = {
+      nombre: 'planilla.condonacion_registrada',
+      llave: 'condonacionId',
+      valor: datos.condonacionId,
+    };
+    return { tipo: 'sin_partida', fechaDelHecho: datos.fecha, resuelve };
+  }
+}

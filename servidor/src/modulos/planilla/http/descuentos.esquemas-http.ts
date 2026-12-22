@@ -120,3 +120,6 @@ export type MotivoDeDescuentoSolicitado = z.infer<typeof esquemaMotivoDeDescuent
 export type AnulacionDeDescuentoSolicitada = z.infer<typeof esquemaAnulacionDeDescuento>;
 export type ParamsDescuento = z.infer<typeof esquemaParamsDescuento>;
 export type ConsultaDeDescuentos = z.infer<typeof esquemaConsultaDeDescuentos>;
+
+export const esquemaParamsDeCondonacion = z.object({ descuentoId: z.uuid(), condonacionId: z.uuid() });
+export type ParamsDeCondonacion = z.infer<typeof esquemaParamsDeCondonacion>;

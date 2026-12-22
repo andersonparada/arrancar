@@ -8,6 +8,7 @@
 import type { ReservaDeLecturaEnLinea } from './contabilidad.contratos.js';
 import type { ClaseDeDescuentoEnElEvento } from './planilla-descuentos.contratos.js';
 import type {
+  DatosDeLaCondonacionAnuladaEnElEvento,
   DatosDeLaCondonacionEnElEvento,
   DatosDeLaDeudaAnuladaEnElEvento,
   DatosDeLaDeudaPorDanosEnElEvento,
@@ -239,6 +240,8 @@ declare module '../eventos/bus-eventos.js' {
     'planilla.reintegro_anulado': DatosDelReintegroEnElEvento & { fechaDeAnulacion: string };
     /** Se condonó un anticipo o una deuda con el patrono (PL-8d, A1). */
     'planilla.condonacion_registrada': DatosDeLaCondonacionEnElEvento;
+    /** Se anuló por error de registro una condonación que había quedado pendiente de su contador (PL-8g). */
+    'planilla.condonacion_anulada': DatosDeLaCondonacionAnuladaEnElEvento;
     /** Se le cargó al trabajador una deuda por daños o su aumento (PL-8d, A2). */
     'planilla.deuda_registrada': DatosDeLaDeudaPorDanosEnElEvento;
     /** Se anuló por error de registro una deuda por daños. */

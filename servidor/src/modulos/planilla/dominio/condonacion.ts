@@ -21,3 +21,9 @@ export interface CondonacionRegistrada {
   /** La novedad del ingreso afecto, si el tratamiento la genera. */
   novedadId: string | null;
 }
+
+/** Una condonación ya guardada: su estado y quién la registró (para la separación de funciones). */
+export interface CondonacionGuardada extends CondonacionRegistrada {
+  estado: EstadoDeCondonacion;
+  registradaPor: string | null;
+}

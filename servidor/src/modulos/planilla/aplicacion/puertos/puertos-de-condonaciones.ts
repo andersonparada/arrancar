@@ -1,5 +1,5 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
-import type { CondonacionRegistrada } from '../../dominio/condonacion.js';
+import type { CondonacionGuardada, CondonacionRegistrada } from '../../dominio/condonacion.js';
 
 /** La persona y el alcance de un descuento: donde caen las filas y las novedades que nacen de él. */
 export interface UbicacionDelDescuento {
@@ -11,7 +11,12 @@ export interface UbicacionDelDescuento {
 /** Guarda las condonaciones; solo se agregan. */
 export interface RepositorioDeCondonaciones {
   agregar(condonacion: CondonacionRegistrada, ubicacion: UbicacionDelDescuento & { empresaId: string }): Promise<void>;
-  /** ¿Hay alguna condonación registrada de este descuento? */
+  /** La condonación del descuento, con la fila bloqueada hasta el final de la transacción. */
+  bloquear(descuentoId: string, condonacionId: string): Promise<CondonacionGuardada | null>;
+  /** La marca anulada; quién y cuándo los escribe la base, que además revisa que se pueda (`AR010`). */
+  anular(condonacionId: string, anulacion: { fecha: string; motivo: string }): Promise<void>;
+  listarDe(descuentoId: string): Promise<CondonacionGuardada[]>;
+  /** ¿Hay alguna condonación vigente de este descuento? */
   hayDe(descuentoId: string): Promise<boolean>;
   /** ¿Se registró una condonación después que el abono o reintegro? Cuenta el momento guardado en la base, no la fecha. */
   hayPosteriorA(descuentoId: string, abonoId: string): Promise<boolean>;
@@ -34,6 +39,8 @@ export interface NovedadesDeDescuentos {
   agregar(operador: Operador, pedido: PedidoDeNovedades): Promise<string[]>;
   /** ¿Una planilla aprobada o pagada ya pagó esta novedad? */
   laPagoUnaPlanilla(novedadId: string): Promise<boolean>;
+  /** Anula las novedades vigentes que puso un documento. @returns cuántas anuló. */
+  retirarDelDocumento(documentoId: string): Promise<number>;
   /** Anula la novedad de un reintegro anulado; la base no deja si una planilla aprobada ya la tomó (`AR010`). */
   retirar(novedadId: string): Promise<void>;
 }

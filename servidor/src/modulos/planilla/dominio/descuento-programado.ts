@@ -20,6 +20,7 @@ import {
   MontoTotalMenorQueLoCobrado,
   MontoTotalNoSeQuita,
 } from './errores-de-descuento.js';
+import type { OrigenDeCondonacion } from './condonacion.js';
 import { validarDescuento } from './reglas-de-descuento.js';
 
 /** Lo que una corrección deja de cobrar de un anticipo o una deuda con el patrono; quitar el monto total no se permite. */
@@ -163,6 +164,25 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
       throw new AbonoDeDescuentoCerrado();
     }
     this.propiedades = { ...this.propiedades, estado: 'vigente', motivo: null, cierre: null };
+  }
+
+  /**
+   * Deshace el cierre o la rebaja que hizo una condonación registrada por error (§37.20): terminar o anular vuelven a
+   * vigente; bajar el monto lo devuelve al total y, si una planilla o un abono lo habían terminado, también vuelve a
+   * vigente. La cuota y los períodos del plan no cambian. La base comprueba que la condonación se anule en la misma
+   * transacción.
+   */
+  reabrirPorCondonacionAnulada(condonacion: { origen: OrigenDeCondonacion; montoCentavos: number | null }): void {
+    const { origen, montoCentavos } = condonacion;
+    const { estado, cierre, montoTotalCentavos } = this.propiedades;
+    const reducido = origen === 'corregir' ? (montoCentavos ?? 0) : 0;
+    const reabre =
+      origen !== 'corregir' || (estado === 'terminado' && cierre !== null && esCierreReversible(cierre.causa));
+    this.propiedades = {
+      ...this.propiedades,
+      ...(montoTotalCentavos === null ? {} : { montoTotalCentavos: montoTotalCentavos + reducido }),
+      ...(reabre ? { estado: 'vigente' as const, motivo: null, cierre: null } : {}),
+    };
   }
 
   /**

@@ -1,6 +1,8 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { AnularCondonacion } from '../aplicacion/casos-uso/descuentos/anular-condonacion.js';
+import type { ListarCondonaciones } from '../aplicacion/casos-uso/descuentos/listar-condonaciones.js';
 import type { AnularDescuento } from '../aplicacion/casos-uso/descuentos/anular-descuento.js';
 import type { CrearDescuento } from '../aplicacion/casos-uso/descuentos/crear-descuento.js';
 import type { EditarDescuento } from '../aplicacion/casos-uso/descuentos/editar-descuento.js';
@@ -21,6 +23,7 @@ import type {
   EdicionDeDescuentoSolicitada,
   MotivoDeDescuentoSolicitado,
   PagoDeAnticipoSolicitado,
+  ParamsDeCondonacion,
   ParamsDescuento,
   PlanDeAnticipoSolicitado,
 } from './descuentos.esquemas-http.js';
@@ -48,6 +51,8 @@ export interface CasosDeUsoDeDescuentos {
   editar: EditarDescuento;
   terminar: TerminarDescuento;
   anular: AnularDescuento;
+  anularCondonacion: AnularCondonacion;
+  condonaciones: ListarCondonaciones;
   anticipo: RegistrarAnticipo;
   plan: PlanDelAnticipo;
   pagarAnticipo: PagarAnticipo;
@@ -97,6 +102,19 @@ export class DescuentosControlador {
       descuentoId: solicitud.params.descuentoId,
       motivo: solicitud.body.motivo,
       causa: solicitud.body.causa,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
+
+  condonaciones = (solicitud: FastifyRequest<{ Params: ParamsDescuento }>) =>
+    this.casosDeUso.condonaciones.ejecutar(operadorDe(solicitud), {
+      descuentoId: solicitud.params.descuentoId,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
+
+  anularCondonacion = (solicitud: FastifyRequest<{ Params: ParamsDeCondonacion; Body: MotivoDeDescuentoSolicitado }>) =>
+    this.casosDeUso.anularCondonacion.ejecutar(operadorDe(solicitud), {
+      ...solicitud.params,
+      motivo: solicitud.body.motivo,
       vista: vistaDeDescuentosDe(solicitud),
     });
 
