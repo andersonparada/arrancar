@@ -1614,7 +1614,7 @@ asentados, y puesto en uso implica tener costos); se anulan primero y esa anulac
 | `anticipo_liquidado` | Devuelto: Debe `cuenta_bancaria` (la de la devolución); no liquidado: Debe `cuentas_por_cobrar_a_empleados` (cobrar) o `perdidas_no_deducibles` (pérdida); ambos Haber `anticipos_por_liquidar`. Reembolsado: Debe `anticipos_por_liquidar` / Haber `cuenta_bancaria`. Si todo se gastó, sin partida |
 | `anticipo_reabierto` | Reversar si Bancos hizo inverso; si no (sin inverso o sin movimiento), cancelar |
 | `activos-fijos.activo_capitalizado` | Debe `construcciones_en_curso` (en construcción) o `activo_fijo` (llave clase) / Haber `puente_compras_de_activos`. Solo costos de línea de compra y manuales; el saldo inicial y las divisiones no llevan partida |
-| `activo_puesto_en_uso` / `_devuelto_a_construccion` | Debe `activo_fijo` / Haber `construcciones_en_curso`; deshacer cancela sin vetar |
+| `activo_puesto_en_uso` / `_devuelto_a_construccion` | Debe `activo_fijo` / Haber `construcciones_en_curso`; deshacer cancela sin vetar. La puesta en uso de un activo con módulo de origen (`moduloDeOrigen`) no lleva partida: la hace ese módulo |
 | `costo_anulado` | Partida al revés del costo (no cancela: un evento puede traer varios costos) |
 | `mejora_capitalizada` | Debe `activo_fijo` / Haber `puente_compras_de_activos`; una nota de crédito con exceso contable (V-6) devuelve `depreciacion_acumulada` contra `otros_ingresos` |
 | `activo_dado_de_baja` | Haber `activo_fijo` por el costo, Debe `depreciacion_acumulada`, Debe `perdida_en_baja_de_activos` por el valor en libros; sin costo (bien de control o de terceros), sin partida |

@@ -1142,7 +1142,7 @@ fiscal (dictamen §5.3).
 | `activos-fijos.activo_dividido` (AFI) | Dividir (a mano o automática) | `divisionId`, `activoOrigenId`, `activoNuevoId`, `cantidadSeparada`, `costoCentavos`, `costoFiscalCentavos`, `acumuladaContableCentavos`, `acumuladaFiscalCentavos`, `causa`. Contabilidad: sin partida (misma clase y cuenta) |
 | `activos-fijos.division_anulada` (AFI) | Anular una división | `divisionId` |
 | `activos-fijos.costo_anulado` | Se anula un costo | `costoId`, `montoCentavos` |
-| `activos-fijos.activo_puesto_en_uso` | Poner en uso | Costo total; reclasifica «construcciones en curso» al activo |
+| `activos-fijos.activo_puesto_en_uso` | Poner en uso | Costo total; reclasifica «construcciones en curso» al activo. Con `moduloDeOrigen` (lo entregó otro módulo), sin partida |
 | `activos-fijos.depreciacion_cerrada` | Cerrar un mes | `cuotas: [{ activoId, libro, montoCentavos, localidadId, departamentoId, ocioso }]`, totales, `regimenIsr` |
 | `activos-fijos.depreciacion_reabierta` | Reabrir | `periodo` (Contabilidad revierte lo del mes) |
 | `activos-fijos.mejora_capitalizada` | Mejora o costo posterior | `mejoraId`, `clase`, `montoCentavos`, nueva vida, `excesoContableCentavos`, `excesoFiscalCentavos` (V-6) |
