@@ -1,6 +1,7 @@
 import type { TipoDeMovimientoGuardado } from '../movimiento.js';
 import type { MovimientoDeCantidad } from './cantidades-por-clave.js';
 import { CapaNoDisponible } from './errores.js';
+import type { TipoDeInventario } from '../tipos-de-inventario.js';
 import type { MovimientoDeCosto, TipoDeMovimiento } from './tipos.js';
 
 /**
@@ -16,6 +17,8 @@ export interface MovimientoDelKardex {
   readonly fecha: string;
   readonly secuencia: number;
   readonly tipo: TipoDeMovimientoGuardado;
+  /** El tipo de inventario del artículo cuando se registró. Sin dato en pruebas del motor. */
+  readonly tipoDeInventario?: TipoDeInventario;
   readonly cantidad: bigint;
   readonly costoTotal: bigint;
   readonly costoUnitario: bigint;

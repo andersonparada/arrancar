@@ -1,5 +1,6 @@
 import type { MovimientoDelKardex } from '../../dominio/costeo/movimientos-del-kardex.js';
 import { deDiezmilesimas } from '../../dominio/decimales.js';
+import { ivaNoAcreditableDelTramo } from '../../dominio/linea-de-compra.js';
 import {
   CostoRecalculado,
   DocumentoDeInventarioAnulado,
@@ -17,11 +18,52 @@ export interface DatosParaEventos {
   documento: DocumentoGuardado;
   movimientos: readonly MovimientoDelKardex[];
   articulos: ReadonlyMap<string, ArticuloParaMovimiento>;
+  /** Lo que cada línea del libro dice del puente; solo en recepciones y devoluciones a proveedor. */
+  lineasDeCompra?: ReadonlyMap<string, LineaEnElPuente>;
+}
+
+export interface LineaEnElPuente {
+  enPuente?: boolean;
+  conceptoId?: string;
+  costoCentavos?: bigint;
+  ivaNoAcreditableCentavos?: bigint;
+  /** Lo que la línea ya tenía aplicado antes de este documento. */
+  aplicadoCentavos?: bigint;
 }
 
 const magnitud = (valor: bigint): bigint => (valor < 0n ? -valor : valor);
 
-export function comunes({ empresaId, documento, movimientos, articulos }: DatosParaEventos) {
+/** Lo que un renglón sin línea del libro dice de ella. */
+const SIN_LINEA = { lineaEnPuente: null, conceptoDeGastoId: null, ivaNoAcreditableCentavos: 0 };
+
+/** El IVA no acreditable del renglón; lo que está en el puente no lo lleva aparte. */
+function ivaDelRenglon(linea: LineaEnElPuente, tramo: { desde: bigint; monto: bigint }): number {
+  const { enPuente, costoCentavos = 0n, ivaNoAcreditableCentavos } = linea;
+  if (enPuente) return 0;
+  return Number(ivaNoAcreditableDelTramo({ costoCentavos, ivaNoAcreditableCentavos }, tramo));
+}
+
+/** Lo que cada renglón dice de su línea del libro; el IVA no acreditable se acumula entre renglones de una línea. */
+function datosDeLasLineas({ movimientos, lineasDeCompra }: DatosParaEventos) {
+  const aplicado = new Map<string, bigint>();
+  return movimientos.map((movimiento) => {
+    const id = movimiento.lineaDeCompraId ?? '';
+    const linea = lineasDeCompra?.get(id);
+    if (!linea) return SIN_LINEA;
+    const desde = aplicado.get(id) ?? linea.aplicadoCentavos ?? 0n;
+    const monto = magnitud(movimiento.costoTotal);
+    aplicado.set(id, desde + monto);
+    return {
+      lineaEnPuente: linea.enPuente ?? null,
+      conceptoDeGastoId: linea.conceptoId ?? null,
+      ivaNoAcreditableCentavos: ivaDelRenglon(linea, { desde, monto }),
+    };
+  });
+}
+
+export function comunes(datos: DatosParaEventos) {
+  const { empresaId, documento, movimientos, articulos } = datos;
+  const deLasLineas = datosDeLasLineas(datos);
   return {
     empresaId,
     documentoId: documento.id,
@@ -29,13 +71,14 @@ export function comunes({ empresaId, documento, movimientos, articulos }: DatosP
     numero: documento.numero,
     fecha: documento.fecha,
     bodegaId: documento.bodegaId,
-    renglones: movimientos.map((m) => ({
+    renglones: movimientos.map((m, indice) => ({
       movimientoId: m.id,
       articuloId: m.articuloId,
-      tipoDeInventario: articulos.get(m.articuloId)?.tipoDeInventario ?? '',
+      tipoDeInventario: m.tipoDeInventario ?? articulos.get(m.articuloId)?.tipoDeInventario ?? '',
       cantidad: deDiezmilesimas(magnitud(m.cantidad)),
       costoCentavos: Number(magnitud(m.costoTotal)),
       lineaDeCompraId: m.lineaDeCompraId ?? null,
+      ...deLasLineas[indice]!,
     })),
   };
 }
@@ -103,8 +146,16 @@ export function eventoDeTraslado(
 }
 
 export function eventoDeAnulacion(empresaId: string, documento: DocumentoGuardado): DocumentoDeInventarioAnulado {
-  const { id, clase, numero } = documento;
-  return new DocumentoDeInventarioAnulado({ empresaId, documentoId: id, clase, numero });
+  const { id, clase, numero, fecha, moduloDeOrigen, destino } = documento;
+  return new DocumentoDeInventarioAnulado({
+    empresaId,
+    documentoId: id,
+    clase,
+    numero,
+    fecha,
+    moduloDeOrigen,
+    destino,
+  });
 }
 
 /** El evento de un recálculo, solo si alguna salida cambió de costo o algún reparto de absorbido. */

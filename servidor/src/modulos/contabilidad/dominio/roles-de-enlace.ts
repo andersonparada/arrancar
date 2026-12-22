@@ -1,5 +1,6 @@
 import { ROLES_DE_CUENTA, type RolDeCuenta } from '../../core/contratos/contabilidad.contratos.js';
 import { rol, type DefinicionDeRol } from './definicion-de-rol.js';
+import { ROLES_DE_INVENTARIOS } from './roles-de-inventarios.js';
 import { ROLES_DE_PLANILLA } from './roles-de-planilla.js';
 
 export type { DefinicionDeRol } from './definicion-de-rol.js';
@@ -11,6 +12,7 @@ const CAJA = 'caja-chica';
 const ACTIVOS = 'activos-fijos';
 const BANCOS = 'bancos';
 const PLANILLA = 'planilla';
+const INVENTARIOS = 'inventarios';
 const CULTIVOS = ['cultivos'];
 const PROPIOS = ['contabilidad'];
 
@@ -67,7 +69,7 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
     auxiliar: true,
     segunOperacion: true,
   }),
-  gasto_por_concepto: rol('Gasto por concepto del libro', [COMPRAS], { llave: 'Concepto de gasto' }),
+  gasto_por_concepto: rol('Gasto por concepto del libro', [COMPRAS, INVENTARIOS], { llave: 'Concepto de gasto' }),
   documentos_por_asignar: rol('Documentos por asignar', [COMPRAS, CAJA, LIQUIDAR], { auxiliar: true }),
   puente_compras_de_activos: rol('Puente de compras de activos', [COMPRAS, ACTIVOS]),
   pagos_por_aplicar: rol('Pagos por aplicar', [BANCOS, PAGAR], { auxiliar: true }),
@@ -80,19 +82,19 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   concepto_bancario: rol('Concepto bancario', [BANCOS], { llave: 'Concepto bancario' }),
   isr_sobre_intereses: rol('ISR sobre intereses (gasto)', [BANCOS]),
   fondos_en_transito: rol('Fondos en tránsito', [BANCOS]),
-  apertura_por_regularizar: rol('Apertura por regularizar', [PAGAR, ...CULTIVOS]),
+  apertura_por_regularizar: rol('Apertura por regularizar', [PAGAR, ...CULTIVOS, INVENTARIOS, COMPRAS]),
   retenciones_de_apertura: rol('Retenciones de apertura', [PAGAR], { segunOperacion: true }),
   iva_por_rectificar: rol('IVA por rectificar', [COMPRAS]),
   caja_chica: rol('Caja chica', [CAJA], { llave: 'Fondo', auxiliar: true, generalObligatoria: true }),
   anticipos_por_liquidar: rol('Anticipos por liquidar', [LIQUIDAR, PAGAR, CAJA], { auxiliar: true }),
   cuentas_por_cobrar_a_empleados: rol('Cuentas por cobrar a empleados', [LIQUIDAR, PAGAR, CAJA, PLANILLA]),
-  perdidas_no_deducibles: rol('Pérdidas no deducibles', [CAJA, LIQUIDAR, PAGAR, PLANILLA]),
-  otros_ingresos: rol('Otros ingresos', [CAJA, LIQUIDAR, PAGAR, PLANILLA, COMPRAS, ACTIVOS, ...CULTIVOS]),
+  perdidas_no_deducibles: rol('Pérdidas no deducibles', [CAJA, LIQUIDAR, PAGAR, PLANILLA, INVENTARIOS]),
+  otros_ingresos: rol('Otros ingresos', [CAJA, LIQUIDAR, PAGAR, PLANILLA, COMPRAS, ACTIVOS, INVENTARIOS, ...CULTIVOS]),
   puente_de_apertura: rol('Puente de apertura', PROPIOS),
   activo_fijo: rol('Activo fijo', [ACTIVOS], { llave: 'Clase de activo', auxiliar: true }),
   depreciacion_acumulada: rol('Depreciación acumulada', [ACTIVOS], { llave: 'Clase de activo', auxiliar: true }),
   gasto_de_depreciacion: rol('Gasto de depreciación', [ACTIVOS], { llave: 'Clase de activo' }),
-  construcciones_en_curso: rol('Construcciones en curso', [ACTIVOS], { auxiliar: true }),
+  construcciones_en_curso: rol('Construcciones en curso', [ACTIVOS, INVENTARIOS], { auxiliar: true }),
   resultado_en_venta_de_activos: rol('Resultado en venta de activos', [ACTIVOS]),
   perdida_en_baja_de_activos: rol('Pérdida en baja de activos', [ACTIVOS]),
   iva_debito_fiscal: rol('IVA débito fiscal', [ACTIVOS]),
@@ -112,6 +114,7 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   reserva_legal: rol('Reserva legal', PROPIOS, { segunOperacion: true }),
   ...ROLES_DE_CULTIVOS,
   ...ROLES_DE_PLANILLA,
+  ...ROLES_DE_INVENTARIOS,
 };
 
 /** Los roles que un conjunto de módulos activos necesita, en el orden del catálogo. */

@@ -99,15 +99,15 @@ describe('reparto de costo y descartes', () => {
     const otra = await registrarDocumento(e);
     const nuevo = (motivo: string) =>
       comoPropietario(
-        `insert into inventarios.descartes_de_lineas (empresa_id, documento_de_compra_id, linea_de_documento_id, motivo, quito_la_marca)
-         values ($1, $2, $3, $4, false)`,
+        `insert into inventarios.descartes_de_lineas (empresa_id, documento_de_compra_id, linea_de_documento_id, motivo, quito_la_marca, fecha)
+         values ($1, $2, $3, $4, false, current_date)`,
         [e.cuenta.empresaId, otra.documentoId, otra.lineaIds[0], motivo],
       );
     await nuevo('Primero');
 
     await rechaza(
-      `insert into inventarios.descartes_de_lineas (empresa_id, documento_de_compra_id, linea_de_documento_id, motivo, quito_la_marca)
-       values ($1, $2, $3, 'Segundo', false)`,
+      `insert into inventarios.descartes_de_lineas (empresa_id, documento_de_compra_id, linea_de_documento_id, motivo, quito_la_marca, fecha)
+       values ($1, $2, $3, 'Segundo', false, current_date)`,
       [e.cuenta.empresaId, otra.documentoId, otra.lineaIds[0]],
       'descartes_de_lineas_vigente_unico',
     );

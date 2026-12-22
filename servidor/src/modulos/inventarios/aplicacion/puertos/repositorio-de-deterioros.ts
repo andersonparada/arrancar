@@ -32,7 +32,9 @@ export interface RepositorioDeDeterioros {
   /** Toma el candado del artículo hasta el fin de la transacción: dos deterioros del mismo artículo no se cruzan. */
   bloquearElArticulo(articuloId: string): Promise<void>;
   /** Si el artículo existe en la empresa y está activo; nulo si no existe. */
-  articulo(articuloId: string): Promise<{ id: string; nombre: string; activo: boolean } | null>;
+  articulo(
+    articuloId: string,
+  ): Promise<{ id: string; nombre: string; activo: boolean; tipoDeInventario: string } | null>;
   /** Lo que dice el kardex del artículo (toda la empresa) al final del día `fecha`: valor en centavos y existencia en diezmilésimas. */
   saldoDelKardexAl(articuloId: string, fecha: string): Promise<SaldoDelKardex>;
   /** Σ deterioros − Σ reversiones vigentes del artículo con fecha hasta `fecha` (inclusive), en centavos. */

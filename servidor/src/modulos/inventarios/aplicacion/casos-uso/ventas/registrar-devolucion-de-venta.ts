@@ -7,8 +7,9 @@ import {
   type RenglonDeVentaDevuelto,
   type SalidaDevolvible,
 } from '../../../dominio/devolucion-de-venta.js';
-import { RegistradorDeDocumento } from '../../kardex/registrador-de-documento.js';
-import { ResolutorDeRenglones } from '../../kardex/resolutor-de-renglones.js';
+import { RegistradorDeDocumento, type ResultadoDeRegistro } from '../../kardex/registrador-de-documento.js';
+import { eventoDeDevolucionDeVenta } from '../../kardex/eventos-contables.js';
+import { ResolutorDeRenglones, type RenglonesResueltos } from '../../kardex/resolutor-de-renglones.js';
 import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
 import { respuestaDeOrden } from '../../kardex/respuesta-de-orden.js';
 
@@ -90,9 +91,23 @@ export class RegistrarDevolucionDeVenta {
       renglones: devueltos,
     });
     const registro = await this.registrador.registrar(operador, { plan, articulos: resueltos.articulos });
+    return this.resultado(operador, { registro, articulos: resueltos.articulos, salidas });
+  }
+
+  private resultado(
+    operador: Operador,
+    datos: {
+      registro: ResultadoDeRegistro;
+      articulos: RenglonesResueltos['articulos'];
+      salidas: readonly SalidaDevolvible[];
+    },
+  ): Resultado {
+    const { registro, articulos, salidas } = datos;
+    const { documento, movimientos } = registro;
+    const paraEventos = { empresaId: operador.empresaId, documento, movimientos, articulos };
     return {
-      respuesta: respuestaDeOrden(registro.documento, registro.movimientos),
-      eventos: registro.eventosDeRecalculo,
+      respuesta: respuestaDeOrden(documento, movimientos),
+      eventos: [eventoDeDevolucionDeVenta(paraEventos, salidas), ...registro.eventosDeRecalculo],
     };
   }
 

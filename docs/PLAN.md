@@ -7596,3 +7596,22 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   potrero en el formulario de compras (`diseno-ganaderia.md`, «GAN-12e hecho»).
 - **2026-12-22, Ganadería GAN-12e (cliente).** El potrero se marca como obligatorio en el alta y en «Mover», y la compra tiene
   ahora «Potrero que los recibe» (uno para todos los animales). Con esto el paso queda completo.
+- **2026-12-22, CT-INV: diseño de datos (Contabilidad; sin código).** Respuesta del representante con el dictamen del `contador-guatemala`
+  y diseño en `docs/modulos/diseno-contabilidad.md` («CT-INV: diseño de datos»). La compra de inventario pasa por un puente y no por
+  gasto; el costo de ventas sale solo de Inventarios; las reglas rigen hacia adelante por versión del evento; la venta espera a VCJ-12.
+  Se parte en CT-INV-a, CT-INV-b (los dos antes del primer cliente con Inventarios y Contabilidad) y CT-INV-c. Falta que el
+  contador valide el diseño (preguntas C-1 a C-8).
+- **2026-12-22, CT-INV-a (Inventarios y Contabilidad, servidor).** La compra marcada como inventario va al puente, la recepción la
+  pasa al inventario y las salidas, faltantes, sobrantes, deterioros y anulaciones se contabilizan solos; la venta y su devolución
+  quedan visibles en espera hasta VCJ-12. Se programó sin la validación de `contador-guatemala`, con las respuestas recomendadas de
+  C-1 a C-7: falta validarlo. CT-INV-b sigue pendiente y es obligatorio antes del primer cliente con Inventarios y Contabilidad.
+  Detalle en `docs/modulos/diseno-contabilidad.md` («CT-INV-a: hecho»).
+- **2026-12-22, CT-INV-a: correcciones de la revisión.** `contador-guatemala` validó el diseño (C-1 a C-8). Se abona lo que se
+  cargó (IVA no acreditable, cambio de marca y devolución con nota sin marca, que además avisa), la existencia inicial va por
+  omisión a `apertura_por_regularizar`, las entradas sin compra admiten rubros por causa, corregir un retiro del dueño ya no
+  crea un ingreso y el puente a una fecha usa la historia de descartes (Inventarios `0031`). Detalle en
+  `docs/modulos/diseno-contabilidad.md` («CT-INV-a: respuesta del representante a los hallazgos de la revisión»).
+- **2026-12-22, CT-INV-a: segunda revisión.** El puente se corta por la fecha de efecto, una compra anulada no deja saldo en ninguna
+  cuenta sin importar el orden, el cierre compara las cuentas de Inventarios aun con el auxiliar en cero y quedó probado el todo o
+  nada de varias partidas. La migración de roles de Contabilidad pasó a la `0021`. Detalle en
+  `docs/modulos/diseno-contabilidad.md` («CT-INV-a: respuesta del representante a la segunda revisión»).

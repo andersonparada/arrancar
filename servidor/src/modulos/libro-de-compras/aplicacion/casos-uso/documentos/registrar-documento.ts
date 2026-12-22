@@ -2,8 +2,9 @@ import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
-import { paraElDestino } from '../../../dominio/documento-de-compra.js';
-import { datosDelEventoDeRegistro } from '../../../dominio/datos-del-evento-de-registro.js';
+import type { ModulosActivosDeLaCuenta } from '../../../../core/mediador/aplicacion/puertos/modulos-activos-de-la-cuenta.js';
+import { paraElDestino, type DocumentoDeCompra } from '../../../dominio/documento-de-compra.js';
+import { datosDelEventoDeRegistro, type LineasGuardadas } from '../../../dominio/datos-del-evento-de-registro.js';
 import { DocumentoRegistrado } from '../../../dominio/eventos.js';
 import type { DocumentoConAvisosDto } from '../../dto/documento.dto.js';
 import type { SolicitudSinResolver } from '../../dto/solicitud-de-documento.js';
@@ -33,6 +34,7 @@ interface Dependencias extends DependenciasDelPreparador {
   bandeja: EnlaceConLaBandeja;
   auditoria: Auditoria;
   publicadorEventos: PublicadorEventos;
+  modulosActivos: ModulosActivosDeLaCuenta;
 }
 
 export interface PeticionDeRegistro {
@@ -73,8 +75,8 @@ export class RegistrarDocumento {
         exigirDestino: true,
         bloquearPeriodo: true,
       });
-      const avisosDelDestino = await this.guardar(operador, preparado, peticion.solicitud);
-      const datos = datosDelEventoDeRegistro(preparado.documento, preparado.contextoDelEvento);
+      const { avisosDelDestino, lineas } = await this.guardar(operador, preparado, peticion.solicitud);
+      const datos = datosDelEventoDeRegistro(preparado.documento, preparado.contextoDelEvento, lineas);
       await publicadorEventos.publicar([new DocumentoRegistrado(datos)]);
       return { ...preparado, avisos: [...preparado.avisos, ...avisosDelDestino] };
     });
@@ -86,7 +88,7 @@ export class RegistrarDocumento {
     operador: Operador,
     preparado: DocumentoPreparado,
     solicitud: SolicitudSinResolver,
-  ): Promise<string[]> {
+  ): Promise<{ avisosDelDestino: string[]; lineas: LineasGuardadas }> {
     const { repositorio, completadorDeNit, completadorDeDpi, destinos, auditoria } = this.dependencias;
     const { documento, nitParaCompletar, dpiParaCompletar, datosFiscalesPorGuardar } = preparado;
     const repetido = await repositorio.buscarRepetido(documento);
@@ -99,10 +101,18 @@ export class RegistrarDocumento {
     }
     await exigirQueNoSeaDelSistemaAnterior(this.dependencias, documento);
     await guardarLaFacturaAnterior(this.dependencias, documento, preparado.facturaAnterior);
-    await repositorio.agregar(documento);
+    const lineas = await repositorio.agregar(documento, await this.lineasEnElPuente(operador, documento));
     if (documento.autorizacionFel) await this.dependencias.bandeja.enlazar(documento.autorizacionFel, documento.id);
     await auditarRegistro(auditoria, documento, preparado);
     const referenciaDeDestino = solicitud.referenciaDeDestino ?? null;
-    return destinos.recibir(operador, documento.destino, { ...paraElDestino(documento), referenciaDeDestino });
+    const datos = { ...paraElDestino(documento), referenciaDeDestino };
+    return { avisosDelDestino: await destinos.recibir(operador, documento.destino, datos), lineas };
+  }
+
+  /** Las líneas marcadas como inventario van al puente solo si Inventarios está activo: si no, son gasto. */
+  private async lineasEnElPuente(operador: Operador, documento: DocumentoDeCompra): Promise<Set<number>> {
+    const activos = await this.dependencias.modulosActivos.activosPara(operador.cuentaId);
+    if (!activos.has('inventarios')) return new Set();
+    return new Set(documento.lineas.filter((linea) => linea.esInventario).map((linea) => linea.numero));
   }
 }

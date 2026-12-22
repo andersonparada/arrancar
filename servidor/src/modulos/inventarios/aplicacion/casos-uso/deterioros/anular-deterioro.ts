@@ -63,7 +63,8 @@ export class AnularDeterioro {
       motivo,
     });
     const dto = { ...(await consultas.obtener(deterioro.id)), estimacionVigente: deCentavosEnteros(estimacion) };
-    return { evento: eventoDeAnulacion(operador.empresaId, deterioro), dto };
+    const { tipoDeInventario } = (await deterioros.articulo(deterioro.articuloId))!;
+    return { evento: eventoDeAnulacion(operador.empresaId, deterioro, tipoDeInventario), dto };
   }
 
   /** Anular un deterioro resta de la estimación y anular una reversión suma: el resultado debe seguir siendo válido. */
@@ -78,7 +79,11 @@ export class AnularDeterioro {
   }
 }
 
-function eventoDeAnulacion(empresaId: string, deterioro: DeterioroGuardado): DeterioroAnulado {
+function eventoDeAnulacion(
+  empresaId: string,
+  deterioro: DeterioroGuardado,
+  tipoDeInventario: string,
+): DeterioroAnulado {
   return new DeterioroAnulado({
     empresaId,
     deterioroId: deterioro.id,
@@ -88,5 +93,6 @@ function eventoDeAnulacion(empresaId: string, deterioro: DeterioroGuardado): Det
     montoCentavos: Number(deterioro.montoCentavos),
     noDeducible: true,
     clase: deterioro.clase,
+    tipoDeInventario,
   });
 }

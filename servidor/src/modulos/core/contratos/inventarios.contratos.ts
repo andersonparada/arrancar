@@ -4,9 +4,11 @@
  * 4 decimales en la unidad base del artículo. Los de este paso: recepciones, devoluciones, rebajas, entradas manuales,
  * salidas por consumo, salidas especiales, ajustes aprobados, traslados, anulaciones, recálculos y cierres de mes.
  */
+import type { DatosDeDocumentoAnuladoDeInventario } from './inventarios-contabilidad.contratos.js';
+
 type TipoDeInventario = string;
 
-interface RenglonDeEvento {
+export interface RenglonDeEvento {
   movimientoId: string;
   articuloId: string;
   tipoDeInventario: TipoDeInventario;
@@ -14,9 +16,17 @@ interface RenglonDeEvento {
   costoCentavos: number;
   /** La línea del Libro de compras de donde viene (recepciones, devoluciones y rebajas). */
   lineaDeCompraId?: string | null;
+  /** Si el costo de esa línea está en el puente de compras de inventario; nulo si no viene del libro (CT-INV). */
+  lineaEnPuente?: boolean | null;
+  /** El concepto de gasto de la línea del libro, para lo que no está en el puente. */
+  conceptoDeGastoId?: string | null;
+  /** La parte de `costoCentavos` que es IVA no acreditable; 0 si la línea está en el puente o no viene del libro. */
+  ivaNoAcreditableCentavos?: number;
+  /** Devolución a proveedor: el valor sin existencia que sale además del costo (va a costo de ventas). */
+  residuoCentavos?: number;
 }
 
-interface DatosComunes {
+export interface DatosComunes {
   empresaId: string;
   documentoId: string;
   clase: string;
@@ -95,6 +105,8 @@ declare module '../eventos/bus-eventos.js' {
         destinoDelSobrante: string | null;
         movimientoDeOrigenId: string | null;
         destinoOriginal: DestinoOriginalDeLaSalida | null;
+        /** Solo en un faltante: si tiene acta o denuncia con su número y su archivo (no es `requiereFactura`). */
+        conSoporte?: boolean | null;
       })[];
     };
     /**
@@ -115,7 +127,7 @@ declare module '../eventos/bus-eventos.js' {
       renglones: { articuloId: string; tipoDeInventario: TipoDeInventario; cantidad: string }[];
     };
     /** Se anuló un documento (Contabilidad revierte lo suyo). */
-    'inventarios.documento_anulado': { empresaId: string; documentoId: string; clase: string; numero: number };
+    'inventarios.documento_anulado': DatosDeDocumentoAnuladoDeInventario;
     /** El costo de salidas anteriores cambió por un movimiento con fecha anterior o una anulación. */
     'inventarios.costo_recalculado': {
       empresaId: string;
@@ -174,6 +186,7 @@ interface DatosDeDeterioro {
   articuloId: string;
   montoCentavos: number;
   noDeducible: true;
+  tipoDeInventario?: TipoDeInventario;
 }
 
 /** A dónde había ido la salida que un error de registro corrige, para que quien contabilizó la salida la revierta (V-6). */
@@ -186,6 +199,9 @@ interface DestinoOriginalDeLaSalida {
   localidadId: string | null;
   departamentoId: string | null;
   activoFijoId: string | null;
+  /** La causa de la salida especial o del faltante corregido. */
+  causa?: string | null;
+  conSoporte?: boolean | null;
 }
 
 /** Un mes del inventario con su valor y el valor por tipo de inventario. */

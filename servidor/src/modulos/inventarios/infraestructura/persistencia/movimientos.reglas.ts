@@ -1,8 +1,10 @@
+import { TIPOS_DE_INVENTARIO } from '../../dominio/tipos-de-inventario.js';
 import { sql } from 'drizzle-orm';
 import { check, type AnyPgColumn } from 'drizzle-orm/pg-core';
 
 type Columnas = Record<
   | 'tipo'
+  | 'tipoDeInventario'
   | 'ordenDelDia'
   | 'cantidad'
   | 'cantidadEscrita'
@@ -19,10 +21,16 @@ type Columnas = Record<
   AnyPgColumn
 >;
 
+const tiposDeInventario = sql.raw(TIPOS_DE_INVENTARIO.map((tipo) => `'${tipo}'`).join(', '));
+
+const reglaDelTipo = (t: Columnas) =>
+  check('movimientos_tipo_de_inventario', sql`${t.tipoDeInventario} in (${tiposDeInventario})`);
+
 /** Los checks de §5.10: el signo de la cantidad y del costo según el tipo, y los saldos que nunca son negativos. */
 export function reglasDeMovimiento(t: Columnas) {
   return [
     check('movimientos_tipo', sql`${t.tipo} in ('entrada', 'salida', 'valor', 'traslado')`),
+    reglaDelTipo(t),
     check('movimientos_orden_del_dia', sql`${t.ordenDelDia} in (0, 1, 2)`),
     check(
       'movimientos_cantidad_por_tipo',

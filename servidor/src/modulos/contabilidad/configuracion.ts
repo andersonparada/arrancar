@@ -29,4 +29,12 @@ export const configuracionDeContabilidad: DefinicionConfiguracion[] = [
     predeterminado: 'por_libro_de_compras',
     niveles: ['empresa'],
   }),
+  definirConfiguracion({
+    clave: 'contabilidad.inventarios.dias_de_aviso_del_puente',
+    descripcion:
+      'Días que una compra de inventario puede llevar sin recibirse en bodega antes de que la contabilidad lo avise.',
+    esquema: z.number().int().min(1).max(365),
+    predeterminado: 30,
+    niveles: ['empresa'],
+  }),
 ];

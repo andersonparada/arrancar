@@ -29,7 +29,7 @@ describe('el evento de documento registrado, versión 2', () => {
     const { documento } = await registrar();
 
     const evento = eventoPublicado();
-    expect(evento.version).toBe(2);
+    expect(evento.version).toBe(3);
     expect(evento.datos).toMatchObject({
       documentoId: documento.id,
       empresaId: operador.empresaId,

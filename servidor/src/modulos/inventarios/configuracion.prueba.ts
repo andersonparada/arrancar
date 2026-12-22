@@ -14,22 +14,25 @@ const PREDETERMINADOS: Record<string, boolean | number | string> = {
   'inventarios.salidas.exigir_uso_de_la_obra': true,
   'inventarios.salidas.avisar_entradas_sin_documento': true,
   'inventarios.codigos.prefijo': 'ART-',
+  'inventarios.recepciones.avisar_nota_sin_marca': true,
 };
 
 const definicion = (clave: string) => configuracionDeInventarios.find((c) => c.clave === clave)!;
 
 describe('configuración de inventarios (§10.4)', () => {
-  it('declara las diez variables del diseño con sus valores por omisión', () => {
+  it('declara las once variables del diseño con sus valores por omisión', () => {
     const declaradas = Object.fromEntries(configuracionDeInventarios.map((c) => [c.clave, c.predeterminado]));
 
     expect(declaradas).toEqual(PREDETERMINADOS);
   });
 
-  it('solo va en los niveles empresa e instalación, nunca en cuenta', () => {
+  it('solo el aviso de la nota sin marca va en el nivel cuenta', () => {
+    expect(definicion('inventarios.recepciones.avisar_nota_sin_marca').niveles).toEqual(['cuenta', 'empresa']);
     expect(definicion('inventarios.costeo.metodo_inicial').niveles).toEqual(['empresa', 'instalacion']);
     expect(definicion('inventarios.vencimientos.dias_de_aviso').niveles).toEqual(['empresa', 'instalacion']);
     expect(definicion('inventarios.traslados.con_transito').niveles).toEqual(['empresa']);
-    for (const variable of configuracionDeInventarios) expect(variable.niveles).not.toContain('cuenta');
+    const deCuenta = configuracionDeInventarios.filter((variable) => variable.niveles.includes('cuenta'));
+    expect(deCuenta.map((variable) => variable.clave)).toEqual(['inventarios.recepciones.avisar_nota_sin_marca']);
   });
 
   it('solo el prefijo del código y la exigencia del uso de la obra llegan al formulario del cliente', () => {
@@ -58,7 +61,7 @@ describe('configuración de inventarios (§10.4)', () => {
 
     expect(moduloInventarios.dependeDe).toEqual([]);
     expect(moduloInventarios.usaTablasDe).toEqual(['libro-de-compras']);
-    expect(registro.configuracionesDe(['inventarios'])).toHaveLength(10);
+    expect(registro.configuracionesDe(['inventarios'])).toHaveLength(11);
     expect(registro.definicionConfiguracion('inventarios.codigos.prefijo')?.predeterminado).toBe('ART-');
   });
 });

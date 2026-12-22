@@ -11,14 +11,19 @@ const rolesDe = (migracion: string): string[] => {
 };
 
 describe('el check enlaces_rol_valido', () => {
-  const previos = rolesDe('0019_cu_ct_roles_de_cultivos');
-  const nuevos = rolesDe('0021_pl_8d_roles_de_asumida_y_danos');
+  const MIGRACIONES = [
+    '0019_cu_ct_roles_de_cultivos',
+    '0021_pl_8d_roles_de_asumida_y_danos',
+    '0022_ct_inv_roles_de_inventario',
+  ];
+  const listas = MIGRACIONES.map(rolesDe);
 
-  it('conserva todos los roles de la migración anterior', () => {
-    expect(previos.filter((rol) => !nuevos.includes(rol))).toEqual([]);
+  it('cada migración conserva todos los roles de la anterior', () => {
+    const perdidos = listas.slice(1).flatMap((lista, i) => listas[i]!.filter((rol) => !lista.includes(rol)));
+    expect(perdidos).toEqual([]);
   });
 
   it('admite exactamente los roles del contrato', () => {
-    expect([...nuevos].sort()).toEqual([...ROLES_DE_CUENTA].sort());
+    expect([...listas.at(-1)!].sort()).toEqual([...ROLES_DE_CUENTA].sort());
   });
 });

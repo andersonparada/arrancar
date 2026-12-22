@@ -18,8 +18,13 @@ export interface LineaDeCompra {
   numeroDeLinea: number;
   fechaEmision: string;
   esInventario: boolean;
+  /** Si su costo está en el puente de compras de inventario y con qué concepto se registró (para contabilizar). */
+  enPuente?: boolean;
+  conceptoId?: string;
   /** `total − iva + iva no acreditable`, siempre positivo. */
   costoCentavos: bigint;
+  /** La parte de `costoCentavos` que es IVA no acreditable. */
+  ivaNoAcreditableCentavos?: bigint;
   aplicadoCentavos: bigint;
   descartada: boolean;
 }
@@ -27,8 +32,39 @@ export interface LineaDeCompra {
 export const esNotaDeCredito = (linea: Pick<LineaDeCompra, 'tipoDeDocumento'>): boolean =>
   linea.tipoDeDocumento === 'nota_de_credito';
 
+export const AVISO_DE_NOTA_SIN_MARCA =
+  'Esta nota de crédito rebajó el gasto, no el inventario. Puede guardar la devolución; si es de mercadería, avise a su contador para que revise la cuenta';
+
+/**
+ * La nota se registró sin la marca (abonó el gasto) y la factura que corrige sí fue al puente, o no se conoce su línea:
+ * las cuentas no cuadran. Si las dos fueron a gasto, cuadran.
+ */
+export function notaSinMarcaDescuadra(
+  nota: Pick<LineaDeCompra, 'enPuente'>,
+  lineasDeLaFactura: readonly (Pick<LineaDeCompra, 'enPuente'> | undefined)[],
+): boolean {
+  return !nota.enPuente && lineasDeLaFactura.some((linea) => !linea || linea.enPuente);
+}
+
 /** Lo que falta por aplicar a la línea. */
 export const pendienteDeLinea = (linea: LineaDeCompra): bigint => linea.costoCentavos - linea.aplicadoCentavos;
+
+/** El IVA no acreditable que le toca a lo aplicado hasta `aplicado`, redondeado. */
+function ivaHasta({ costoCentavos, ivaNoAcreditableCentavos = 0n }: LineaConIva, aplicado: bigint): bigint {
+  if (costoCentavos <= 0n) return 0n;
+  const tope = aplicado < costoCentavos ? aplicado : costoCentavos;
+  return (ivaNoAcreditableCentavos * tope * 2n + costoCentavos) / (costoCentavos * 2n);
+}
+
+type LineaConIva = Pick<LineaDeCompra, 'costoCentavos' | 'ivaNoAcreditableCentavos'>;
+
+/**
+ * El IVA no acreditable que lleva un tramo de la línea (`monto` después de lo ya aplicado, `desde`), repartido por
+ * acumulado para que la suma de los tramos cierre al centavo.
+ */
+export function ivaNoAcreditableDelTramo(linea: LineaConIva, tramo: { desde: bigint; monto: bigint }): bigint {
+  return ivaHasta(linea, tramo.desde + tramo.monto) - ivaHasta(linea, tramo.desde);
+}
 
 /**
  * Una línea se recibe si es de un documento vigente que no es nota de crédito, está marcada como inventario y no se

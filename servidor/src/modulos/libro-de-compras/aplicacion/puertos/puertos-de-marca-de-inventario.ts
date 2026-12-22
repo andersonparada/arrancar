@@ -5,7 +5,7 @@ import type { LineaParaMarcar } from '../../dominio/marca-de-inventario.js';
 export interface MarcasDeInventario {
   /** La línea del documento, con el documento bloqueado para compartir (anular lo espera). Nula si no existe. */
   buscar(lineaId: string, documentoId: string): Promise<LineaParaMarcar | null>;
-  cambiar(lineaId: string, esInventario: boolean): Promise<void>;
+  cambiar(lineaId: string, marca: { esInventario: boolean; enPuenteDeInventario: boolean }): Promise<void>;
 }
 
 /** Avisa a los demás módulos antes de poner la marca de inventario a una línea (lo que se marque no puede estar ya costeado). */

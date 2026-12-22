@@ -122,6 +122,18 @@ export class OrigenPorContabilizar extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Salió mercadería por orden de un módulo, sin concepto de gasto y sin que ese módulo la asiente por su cuenta. */
+export class SalidaSinReglaDelModulo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'salida_sin_regla_del_modulo';
+
+  constructor(modulo: string) {
+    super(
+      `La salida que ordenó el módulo «${modulo}» no tiene concepto de gasto ni regla contable: asiéntela con una partida manual.`,
+      { modulo },
+    );
+  }
+}
+
 /**
  * Llegó la cancelación de un documento (o de un mes de depreciación) con un costo de Cultivos todavía vigente: deshacer su
  * partida dejaría el costo sin origen y un gasto negativo. Queda con error, sin deshacer nada (CT-ORI).

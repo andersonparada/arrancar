@@ -4,6 +4,8 @@ import { aCentavosEnteros, aDiezmilesimas } from '../../../dominio/decimales.js'
 import type { SaldoInicialDto, SolicitudDeSaldoInicial } from '../../dto/saldo-inicial.dto.js';
 import type { DependenciasDeSaldosIniciales } from './dependencias-de-saldos-iniciales.js';
 import { exigirCargaAbierta, exigirMetodoElegido } from './guardias-de-la-carga.js';
+import { SaldoInicialRegistrado } from '../../../dominio/eventos-contables.js';
+import { datosDelSaldoInicial } from '../../kardex/eventos-contables.js';
 import { RegistradorDeSaldos } from './registrador-de-saldos.js';
 
 export class RegistrarSaldoInicial {
@@ -29,7 +31,11 @@ export class RegistrarSaldoInicial {
       await exigirMetodoElegido(this.dependencias);
       const pedido = { solicitud, fechaDeInicio, causa: 'registro_con_fecha_anterior' } as const;
       const registro = await this.registrador.registrar(operador, pedido);
-      await publicadorEventos.publicar(registro.eventosDeRecalculo);
+      const nuevo = registro.movimientos.find((m) => m.id === registro.nuevos[0]!.id)!;
+      await publicadorEventos.publicar([
+        new SaldoInicialRegistrado(datosDelSaldoInicial(operador.empresaId, nuevo)),
+        ...registro.eventosDeRecalculo,
+      ]);
       const guardado = (await saldos.obtener(registro.nuevos[0]!.id))!;
       return { ...guardado, avisos: await this.avisos(operador, guardado) };
     });

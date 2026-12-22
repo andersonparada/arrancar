@@ -1,4 +1,5 @@
 import type { AlmacenDeLotes } from '../../puertos/almacen-de-lotes.js';
+import type { PoliticaDeNotaSinMarca } from '../../puertos/aviso-de-nota-sin-marca.js';
 import type { ConsultasDeRecepciones } from '../../puertos/consultas-de-recepciones.js';
 import type { ConsultasPorRecibir } from '../../puertos/consultas-por-recibir.js';
 import type { LineasDeCompra } from '../../puertos/lineas-de-compra.js';
@@ -14,4 +15,5 @@ export interface DependenciasDeRecepciones extends DependenciasDelKardex {
   descartes: RepositorioDeDescartes;
   marcas: MarcaDeInventarioEnElLibro;
   lotes: AlmacenDeLotes;
+  avisoDeNota: PoliticaDeNotaSinMarca;
 }

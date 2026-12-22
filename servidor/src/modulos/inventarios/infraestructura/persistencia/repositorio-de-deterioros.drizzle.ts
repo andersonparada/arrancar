@@ -42,7 +42,12 @@ export class RepositorioDeDeteriorosDrizzle implements RepositorioDeDeterioros {
 
   async articulo(articuloId: string) {
     const [fila] = await transaccionEnCurso()
-      .select({ id: articulos.id, nombre: articulos.nombre, activo: articulos.activo })
+      .select({
+        id: articulos.id,
+        nombre: articulos.nombre,
+        activo: articulos.activo,
+        tipoDeInventario: articulos.tipoDeInventario,
+      })
       .from(articulos)
       .where(eq(articulos.id, articuloId));
     return fila ?? null;
