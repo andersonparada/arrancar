@@ -16,12 +16,15 @@ const POR_RESOLVER = [null, 'pendiente', 'con_error'];
 /**
  * Completa el Haber de una partida que depende de otra (`segunElOrigen`) con lo que de verdad pasó con el documento de
  * origen, nunca deduciéndolo de las fechas (dictamen del 2026-12-21):
- * - A: el origen tiene partida vigente: se compara el ejercicio de su fecha del hecho con el de la partida;
+ * - A: el origen tiene partida vigente: se compara el ejercicio de su fecha de efecto (el menor entre las vigentes) con el
+ *   de la fecha en que de verdad queda la partida de la asignación (`primerDiaAbierto`);
  * - B: el origen quedó `anterior_al_inicio` (lo recogió la apertura), o no se sabe dónde quedó: a la transitoria;
  * - C: el hecho del origen está pendiente o con error: la partida espera.
  */
 export class ResolutorDelOrigen {
-  constructor(private readonly dependencias: Pick<DependenciasDeHechos, 'origenes' | 'pendientes' | 'catalogo'>) {}
+  constructor(
+    private readonly dependencias: Pick<DependenciasDeHechos, 'origenes' | 'pendientes' | 'catalogo' | 'calendario'>,
+  ) {}
 
   /** @throws OrigenPorContabilizar si el origen aún no se contabiliza (caso C). */
   async completar(
@@ -30,7 +33,7 @@ export class ResolutorDelOrigen {
   ): Promise<PartidaPlanificada> {
     const { segunElOrigen } = plan;
     if (!segunElOrigen) return plan;
-    const haber = await this.haberDe(segunElOrigen, datos);
+    const haber = await this.haberDe(segunElOrigen, { ...datos, fechaDelHecho: plan.fechaDelHecho });
     if (!haber) return plan;
     return { ...plan, lineas: [...plan.lineas.filter((linea) => linea.debe > 0), ...haber] };
   }
@@ -38,19 +41,28 @@ export class ResolutorDelOrigen {
   /** Las líneas de Haber de los casos B o de un ejercicio anterior; `null` si queda el del mismo ejercicio. */
   private async haberDe(
     segun: DependenciaDelOrigen,
-    datos: { evento: EventoParaRegla; contexto: ContextoDeReglas },
+    datos: { evento: EventoParaRegla; contexto: ContextoDeReglas; fechaDelHecho: string },
   ): Promise<LineaPlanificada[] | null> {
-    const fecha = await this.fechaDeLaPartidaDelOrigen(segun.origen);
-    if (fecha) return Number(fecha.slice(0, 4)) < segun.ejercicio ? segun.ejercicioAnterior : null;
+    const ejercicioDelOrigen = await this.ejercicioDelOrigen(segun.origen);
+    if (ejercicioDelOrigen !== null) {
+      const ejercicioDeLaAsignacion = await this.ejercicioDondeQueda(datos.fechaDelHecho);
+      return ejercicioDelOrigen < ejercicioDeLaAsignacion ? segun.ejercicioAnterior : null;
+    }
     const altas = await this.altasDelOrigen(segun.origen, datos.contexto);
     if (altas.some((alta) => alta.estado === 'anterior_al_inicio')) return segun.recogidoPorLaApertura;
     if (altas.some((alta) => POR_RESOLVER.includes(alta.estado))) throw new OrigenPorContabilizar(datos.evento.nombre);
     return segun.recogidoPorLaApertura;
   }
 
-  private async fechaDeLaPartidaDelOrigen(origen: OrigenDePartida): Promise<string | null> {
-    const fechas = (await this.dependencias.origenes.vigentesDe(origen)).map((p) => p.instantanea().fechaDelHecho);
-    return fechas.length === 0 ? null : fechas.sort()[0]!;
+  /** El menor ejercicio de efecto entre las partidas vigentes del origen; `null` si no tiene ninguna. */
+  private async ejercicioDelOrigen(origen: OrigenDePartida): Promise<number | null> {
+    const ejercicios = (await this.dependencias.origenes.vigentesDe(origen)).map((partida) => partida.ejercicio);
+    return ejercicios.length === 0 ? null : Math.min(...ejercicios);
+  }
+
+  /** El año de la fecha en que la partida de la asignación queda de verdad (el primer día abierto). */
+  private async ejercicioDondeQueda(fechaDelHecho: string): Promise<number> {
+    return Number((await this.dependencias.calendario.primerDiaAbierto(fechaDelHecho)).slice(0, 4));
   }
 
   /** Los eventos que contabilizarían la partida del origen, con el estado de su hecho. */

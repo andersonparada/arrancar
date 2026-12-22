@@ -80,6 +80,11 @@ function haberDelCosto(): Array<[string, number]> {
   return vigentes[vigentes.length - 1]!.lineas.filter((l) => l.haber > 0).map((l) => [l.cuentaId, l.haber]);
 }
 
+/** Cierra diciembre de 2026: lo que llegue con fecha de ese mes queda con fecha del 2027-01-01. */
+function cerrarDiciembreDe2026() {
+  e.periodos.poner(2026, 12, 'cerrado');
+}
+
 const facturaAnteriorAlInicio = { fechaEmision: '2025-12-20', fechaDeEfecto: '2025-12-20' };
 
 describe('costo asignado a un ciclo con un origen anterior al inicio', () => {
@@ -140,6 +145,44 @@ describe('costo asignado de un ejercicio anterior', () => {
 
   it('una compra del mismo año va al gasto del concepto', async () => {
     await e.avisar(factura(), asignado());
+
+    expect(haberDelCosto()[0]).toEqual([e.cuentasDeHechos.gasto.id, 100_000]);
+  });
+});
+
+describe('costo asignado: el ejercicio es el de la fecha de efecto, no el de la fecha del hecho', () => {
+  it('una factura de diciembre contabilizada en enero (diciembre cerrado), asignada en enero, va al gasto del concepto', async () => {
+    cerrarDiciembreDe2026();
+    await e.avisar(
+      factura({ fechaEmision: '2026-12-20', fechaDeEfecto: '2026-12-20' }),
+      asignado({ fecha: '2027-01-10' }),
+    );
+
+    expect(haberDelCosto()).toEqual([
+      [e.cuentasDeHechos.gasto.id, 100_000],
+      [cuentas.ivaNoAcreditable, 12_000],
+    ]);
+  });
+
+  it('una asignación de diciembre contabilizada tras cerrar diciembre, con origen de diciembre, va a otros ingresos', async () => {
+    await e.avisar(factura({ fechaEmision: '2026-12-10', fechaDeEfecto: '2026-12-10' }));
+    cerrarDiciembreDe2026();
+
+    await e.avisar(asignado({ fecha: '2026-12-20' }));
+
+    expect(haberDelCosto()).toEqual([[cuentas.otrosIngresos, 112_000]]);
+  });
+
+  it('una asignación que esperó (origen con error) y se contabiliza en otro ejercicio compara con el ejercicio donde de verdad queda (el del origen, también contabilizado tarde)', async () => {
+    e.enlaces.quitar('gasto_por_concepto', 'concepto-1');
+    await e.avisar(
+      factura({ fechaEmision: '2026-12-10', fechaDeEfecto: '2026-12-10' }),
+      asignado({ fecha: '2026-12-20' }),
+    );
+    cerrarDiciembreDe2026();
+    e.enlaces.enlazar('gasto_por_concepto', e.cuentasDeHechos.gasto.id, 'concepto-1');
+
+    await e.reprocesar();
 
     expect(haberDelCosto()[0]).toEqual([e.cuentasDeHechos.gasto.id, 100_000]);
   });

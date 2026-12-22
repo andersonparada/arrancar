@@ -52,7 +52,6 @@ function haberDelCosto(datos: Asignado): Pick<PartidaPlanificada, 'lineas' | 'se
     lineas: haberDelGasto(datos),
     segunElOrigen: {
       origen: origenDelCosto(datos),
-      ejercicio: Number(datos.fecha.slice(0, 4)),
       ejercicioAnterior: [haber('otros_ingresos', todo, { localidadId })],
       recogidoPorLaApertura: [haber('apertura_por_regularizar', todo, { localidadId })],
     },
