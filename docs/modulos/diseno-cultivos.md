@@ -5397,5 +5397,5 @@ Las demás:
 - La nota de «Deterioro posible» sin valor neto muestra el código `sin_precio_para_valor_neto`, que las pruebas del servidor exigen; conviene quitarlo del texto.
 - Los avisos se reconocen en el cliente por cómo empieza la nota; si se agregan muchas, es mejor que la API diga cuáles son avisos.
 - No se probó en el navegador (queda para `pruebas-qa`): ancho de las tablas al imprimir, tarjetas en el celular y modo oscuro.
-- `npm run revisar:rapido` contra `main` (102 archivos, con los de CU-10) se queda sin memoria en ESLint con la máquina cargada; se corrió sobre lo de este paso (`BASE_DE_REVISION`).
+- `npm run revisar:rapido` contra `main` (con los archivos de CU-10) necesita más memoria en ESLint que la predeterminada de Node: pasa con `NODE_OPTIONS=--max-old-space-size=8192`.
 
