@@ -4,7 +4,7 @@ import type {
   OrigenDePartida,
   PartidaPlanificada,
 } from '../../../dominio/hechos/plan-de-hecho.js';
-import { planDesdeElInicio } from '../../../dominio/hechos/plan-de-hecho.js';
+import { partidasDeAlta, planDesdeElInicio } from '../../../dominio/hechos/plan-de-hecho.js';
 import { ErrorEsperado } from '../../../../core/compartido/dominio/errores.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 
@@ -28,18 +28,14 @@ export class BuscadorDeAltaPendiente {
     try {
       const planeado = this.dependencias.catalogo.de(evento.nombre)?.planear(evento, contexto);
       const plan = planeado && planDesdeElInicio(planeado, contexto, evento);
-      return plan?.tipo === 'partida' && this.esAltaDelOrigen(plan.partida, origen);
+      return !!plan && partidasDeAlta(plan).some((partida) => this.esDelOrigen(partida, origen));
     } catch (error) {
       if (error instanceof ErrorEsperado) return false;
       throw error;
     }
   }
 
-  /** Una partida que solo se arma sobre una vigente (reclasificación) no es el alta: depende de ella. */
-  private esAltaDelOrigen(partida: PartidaPlanificada, origen: OrigenDePartida): boolean {
-    const { origen: propio } = partida;
-    return (
-      !partida.soloConPartidaVigente && propio.modulo === origen.modulo && propio.documentoId === origen.documentoId
-    );
+  private esDelOrigen({ origen: propio }: PartidaPlanificada, origen: OrigenDePartida): boolean {
+    return propio.modulo === origen.modulo && propio.documentoId === origen.documentoId;
   }
 }

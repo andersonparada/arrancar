@@ -49,10 +49,11 @@ export interface ConsultasDeHechos {
 
 /**
  * Las llaves de los datos de un evento donde va el id del documento de origen: el documento del Libro de compras
- * (`documentoId`), el movimiento de Bancos (`movimientoId`) y el costo asignado de Cultivos (`origenDocumentoId`).
+ * (`documentoId`), el movimiento de Bancos (`movimientoId`), el costo asignado de Cultivos (`origenDocumentoId`) y el
+ * deterioro de Inventarios (`deterioroId`).
  * Se compara la llave exacta, nunca el texto de los datos (un id en otra llave no cuenta).
  */
-export const LLAVES_DEL_DOCUMENTO = ['documentoId', 'movimientoId', 'origenDocumentoId'] as const;
+export const LLAVES_DEL_DOCUMENTO = ['documentoId', 'movimientoId', 'origenDocumentoId', 'deterioroId'] as const;
 
 /** Los eventos del registro que Contabilidad aún no resolvió, en el orden en que llegaron. */
 export interface EventosPorProcesar {

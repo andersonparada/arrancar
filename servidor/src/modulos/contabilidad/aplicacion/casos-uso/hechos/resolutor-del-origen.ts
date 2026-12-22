@@ -1,4 +1,5 @@
 import { ErrorEsperado } from '../../../../core/compartido/dominio/errores.js';
+import { partidasDeAlta } from '../../../dominio/hechos/plan-de-hecho.js';
 import { OrigenPorContabilizar } from '../../../dominio/hechos/errores-de-hechos.js';
 import type {
   ContextoDeReglas,
@@ -84,9 +85,12 @@ export class ResolutorDelOrigen {
   private esAltaDe(origen: OrigenDePartida, evento: EventoParaRegla, contexto: ContextoDeReglas): boolean {
     try {
       const plan = this.dependencias.catalogo.de(evento.nombre)?.planear(evento, contexto);
-      if (plan?.tipo !== 'partida' || plan.partida.soloConPartidaVigente) return false;
-      const propio = plan.partida.origen;
-      return propio.modulo === origen.modulo && propio.documentoId === origen.documentoId;
+      return (
+        !!plan &&
+        partidasDeAlta(plan).some(
+          ({ origen: propio }) => propio.modulo === origen.modulo && propio.documentoId === origen.documentoId,
+        )
+      );
     } catch (error) {
       if (error instanceof ErrorEsperado) return false;
       throw error;
