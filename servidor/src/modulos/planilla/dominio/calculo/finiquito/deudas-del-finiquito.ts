@@ -118,6 +118,8 @@ export type CausaDelSaldo =
   | 'sin_autorizacion_aguinaldo_bono14'
   | 'monto_desconocido'
   | 'conservado_por_la_empresa'
+  /** Lo ajustado a mano pasaba del saldo del descuento y se redujo a ese saldo: no se retiene más de lo que se debe (CT arts. 99 y 100). */
+  | 'saldo_del_descuento'
   /** Lo ajustado a mano cupo entero, pero queda saldo vigente del descuento: es informativo y no bloquea. */
   | 'ajustado_por_la_empresa';
 
@@ -139,9 +141,18 @@ export interface PedidasAplicadas {
   causas: Map<string, CausaDelSaldo>;
 }
 
-/** Lo que pide la línea: una ajustada a mano pide lo que se ajustó (aunque ya se haya reducido); las demás, su monto y lo que les quedó pendiente. */
-const pedidoDe = ({ linea, ajustada }: PedidaDelFiniquito): number =>
-  ajustada ? (linea.montoAjustado ?? linea.monto) : linea.monto + linea.pendienteNoDescontado;
+/** Lo que se escribió a mano en una ajustada (aunque ya se haya reducido). */
+const escritoDe = ({ linea }: PedidaDelFiniquito): number => linea.montoAjustado ?? linea.monto;
+
+/**
+ * Lo que pide la línea: una ajustada a mano pide lo que se ajustó sin pasar del saldo del descuento, que nunca se retiene de
+ * más (CT arts. 99 y 100); las demás, su monto y lo que les quedó pendiente.
+ */
+const pedidoDe = (pedida: PedidaDelFiniquito): number => {
+  if (!pedida.ajustada) return pedida.linea.monto + pedida.linea.pendienteNoDescontado;
+  const escrito = escritoDe(pedida);
+  return pedida.saldo == null ? escrito : Math.min(escrito, Math.max(0, pedida.saldo));
+};
 
 /** Lo que sigue vigente tras aplicar: en una ajustada, el saldo del descuento menos lo aplicado (sin saldo, lo pedido menos lo aplicado). */
 const pendienteDe = (pedida: PedidaDelFiniquito, resultado: { pedido: number; monto: number }): number => {
@@ -168,8 +179,10 @@ function aplicarUna(
   const monto = tomarDe(restante.disponible, Math.min(pedido, tope), fuentes);
   if (limitada) restante.capacidad -= monto;
   const pendienteNoDescontado = pendienteDe(pedida, { pedido, monto });
-  const resultado = { ...linea, monto, pendienteNoDescontado, ...(ajustada ? { montoAjustado: pedido } : {}) };
+  const escrito = ajustada ? escritoDe(pedida) : pedido;
+  const resultado = { ...linea, monto, pendienteNoDescontado, ...(ajustada ? { montoAjustado: escrito } : {}) };
   if (monto < pedido) return { linea: resultado, causa: causaDeLoPendiente(pedida, antes) };
+  if (pedido < escrito) return { linea: resultado, causa: 'saldo_del_descuento' };
   return { linea: resultado, causa: ajustada && pendienteNoDescontado > 0 ? 'ajustado_por_la_empresa' : null };
 }
 

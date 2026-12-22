@@ -158,6 +158,11 @@ export class AjusteDeLineaInvalido extends DatoInvalido {
   readonly codigo = 'ajuste_de_linea_invalido';
 }
 
+/** El ajuste de un descuento programado del finiquito pasa de su saldo: retener de más no tiene título (CT arts. 99 y 100). */
+export class AjusteSobreElSaldo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'ajuste_sobre_el_saldo';
+}
+
 /** La línea que se quiere ajustar no es de un recibo de esta planilla. */
 export class LineaNoEncontrada extends ReglaDeNegocioInfringida {
   readonly codigo = 'linea_no_encontrada';

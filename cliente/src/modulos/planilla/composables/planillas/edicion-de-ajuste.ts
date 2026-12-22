@@ -10,6 +10,8 @@ export interface EdicionDeAjuste {
   montoActual: string;
   monto: string;
   motivo: string;
+  /** El descuento no tiene monto total (voluntario por cuota): su saldo no se conoce y no hay tope que lo limite. */
+  saldoDesconocido: boolean;
 }
 
 export const ajusteCerrado = (): EdicionDeAjuste => ({
@@ -21,6 +23,7 @@ export const ajusteCerrado = (): EdicionDeAjuste => ({
   montoActual: '',
   monto: '',
   motivo: '',
+  saldoDesconocido: false,
 });
 
 /** Abre el ajuste de una línea con su monto actual ya escrito. */
@@ -34,6 +37,9 @@ export function ajusteDe(recibo: Recibo, linea: LineaDeRecibo, nombreDelConcepto
     montoActual: linea.monto ?? '',
     monto: linea.monto ?? '',
     motivo: '',
+    saldoDesconocido: recibo.avisos.some(
+      ({ causa, detalle }) => causa === 'monto_desconocido' && detalle === linea.descuentoProgramadoId,
+    ),
   };
 }
 

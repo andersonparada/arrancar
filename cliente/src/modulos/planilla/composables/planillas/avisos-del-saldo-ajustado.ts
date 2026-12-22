@@ -26,8 +26,16 @@ function destinoDelSaldo(aviso: DatosDelAviso, saldo: string): string {
   return `El saldo de ${saldo} sigue vigente como cuenta por cobrar al trabajador y aparece en la constancia; no se condona.`;
 }
 
+const AVISO_AL_ACREEDOR = 'Si tiene convenio de descuento con el tercero, comuníquele la baja y el saldo no retenido.';
+
+/** El tercero acreedor no recibe nada de Arrancar: se recuerda a la empresa que le comunique lo que no se retuvo. */
+const recordatorioAlTercero = (clase: string | undefined): string =>
+  esDelPatrono(clase) ? '' : ` ${AVISO_AL_ACREEDOR}`;
+
 /** Por qué se redujo: lo que la ley permite tomar de un finiquito al patrono, o el límite de los descuentos de un tercero. */
-function motivoDeLaReduccion(clase: string | undefined, aplicado: string): string {
+function motivoDeLaReduccion(aviso: DatosDelAviso, aplicado: string): string {
+  const { clase, causa } = aviso;
+  if (causa === 'saldo_del_descuento') return `se redujo a ${aplicado}, que es el saldo vigente del descuento.`;
   if (!esDelPatrono(clase)) return `se redujo a ${aplicado} por el límite legal de los descuentos.`;
   return `se redujo a ${aplicado}, que es lo que la ley permite tomar de este finiquito: lo salarial después del IGSS, el ISR y los embargos; el aguinaldo y el Bono 14 solo con autorización; nunca la indemnización.`;
 }
@@ -42,8 +50,10 @@ export function textoDelAjusteReducido(aviso: DatosDelAviso, linea: LineaAjustad
   const { monto, montoAjustado, pendienteNoDescontado } = linea;
   if (monto === null || montoAjustado === null || pendienteNoDescontado === null) return null;
   const inicio = `El ${objeto} ajustado a ${formatearMonto(montoAjustado)}`;
-  const reduccion = motivoDeLaReduccion(aviso.clase, formatearMonto(monto));
-  return `${inicio} ${reduccion} ${destinoDelSaldo(aviso, formatearMonto(pendienteNoDescontado))}`;
+  const reduccion = motivoDeLaReduccion(aviso, formatearMonto(monto));
+  if (aviso.causa === 'saldo_del_descuento') return `${inicio} ${reduccion}`;
+  const destino = destinoDelSaldo(aviso, formatearMonto(pendienteNoDescontado));
+  return `${inicio} ${reduccion} ${destino}${recordatorioAlTercero(aviso.clase)}`;
 }
 
 /** El texto del saldo que queda porque la empresa descontó menos que el saldo: informativo, no se condona. */
@@ -55,5 +65,5 @@ export function textoDelSaldoAjustado(aviso: DatosDelAviso, linea: LineaAjustada
   const final = esDelPatrono(aviso.clase)
     ? 'sigue vigente y no se condona.'
     : `queda con el tercero, no con el patrono, y no se condona.`;
-  return `Se descontaron ${formatearMonto(monto)} del ${objeto} por decisión de la empresa; el saldo de ${formatearMonto(pendienteNoDescontado)} ${final}`;
+  return `Se descontaron ${formatearMonto(monto)} del ${objeto} por decisión de la empresa; el saldo de ${formatearMonto(pendienteNoDescontado)} ${final}${recordatorioAlTercero(aviso.clase)}`;
 }

@@ -73,7 +73,7 @@ export interface AvisoDeRecibo {
   detalle: string | null;
   /** Con `saldo_de_deuda_sin_cubrir`: la clase del descuento y por qué quedó el saldo. */
   clase?: string;
-  /** `limite_legal`, `sin_disponible`, `sin_autorizacion_aguinaldo_bono14`, `monto_desconocido`, `conservado_por_la_empresa` o `ajustado_por_la_empresa` (la empresa descontó menos que el saldo). */
+  /** `limite_legal`, `sin_disponible`, `sin_autorizacion_aguinaldo_bono14`, `monto_desconocido`, `conservado_por_la_empresa`, `ajustado_por_la_empresa` (la empresa descontó menos que el saldo) o `saldo_del_descuento` (el ajuste pasaba del saldo y se redujo a él). */
   causa?: string;
 }
 

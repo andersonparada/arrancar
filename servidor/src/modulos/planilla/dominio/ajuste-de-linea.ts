@@ -3,7 +3,7 @@ import { basesDe } from './calculo/bases.js';
 import type { RecalculoDelRecibo } from './calculo/recalculo.js';
 import type { AvisoDeRecibo, BasesDelRecibo, LineaCalculada } from './calculo/salida.js';
 import { totalesDe, type TotalesDelRecibo } from './calculo/totales.js';
-import { AjusteDeLineaInvalido, LineaNoEncontrada } from './errores-de-planilla.js';
+import { AjusteDeLineaInvalido, AjusteSobreElSaldo, LineaNoEncontrada } from './errores-de-planilla.js';
 import { LARGO_DEL_MOTIVO, motivoValido } from './motivos-de-planilla.js';
 
 /** Una línea guardada de un recibo: la calculada con su identificador y, si se ajustó, el motivo. */
@@ -61,7 +61,27 @@ function exigirAjusteValido({ monto, motivo }: AjusteDeLinea): string {
   return limpio;
 }
 
-/** Los totales de las líneas; el neto no puede quedar negativo ni el descuento ajustado recortarse por falta de neto. */
+const enQuetzales = (centavos: number): string =>
+  `Q${(centavos / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+
+/**
+ * En el finiquito, un descuento programado no se retiene por encima de su saldo al corte (CT arts. 99 y 100): el ajuste
+ * mayor se rechaza. Sin saldo conocido (voluntario por cuota sin total) no hay tope.
+ */
+function exigirAjusteDentroDelSaldo(ajustada: LineaGuardada, saldos: ReadonlyMap<string, number> | undefined): void {
+  const saldo = ajustada.descuentoProgramadoId === null ? undefined : saldos?.get(ajustada.descuentoProgramadoId);
+  if (saldo === undefined || ajustada.monto <= saldo) return;
+  throw new AjusteSobreElSaldo(
+    `El ajuste (${enQuetzales(ajustada.monto)}) supera el saldo del descuento (${enQuetzales(saldo)}). ` +
+      'Si el trabajador debe más, registre esa deuda o ese anticipo antes de ajustar.',
+  );
+}
+
+/**
+ * Los totales de las líneas; el neto no puede quedar negativo ni el descuento ajustado recortarse por falta de neto. Con
+ * `reduceConAviso` (descuento programado de un finiquito) lo ajustado se reduce a lo disponible con aviso y solo el neto
+ * negativo rechaza.
+ */
 function exigirNetoNoNegativo(lineas: readonly LineaGuardada[], ajusteIntacto: boolean) {
   const totales = totalesDe(lineas);
   if (totales.neto < 0 || !ajusteIntacto) {
@@ -73,8 +93,10 @@ function exigirNetoNoNegativo(lineas: readonly LineaGuardada[], ajusteIntacto: b
 /**
  * Cambia el monto de una línea del recibo con un motivo (origen `ajuste_manual`), recalcula con `recalcular` lo que depende
  * de ella (IGSS, IRTRA, INTECAP, provisiones, ISR y demás porcentajes) y las bases y los totales con lo que queda (§24). Las
- * líneas ajustadas antes siguen fijas. Sin `recalcular` solo se cambia la línea. El neto no puede quedar negativo.
+ * líneas ajustadas antes siguen fijas. Sin `recalcular` solo se cambia la línea. El neto no puede quedar negativo; en el
+ * finiquito, un descuento programado ajustado por encima de lo disponible se reduce con aviso y por encima de su saldo se rechaza.
  * @throws AjusteDeLineaInvalido si falta el motivo, el monto no es válido, no cambia nada o el neto queda negativo.
+ * @throws AjusteSobreElSaldo si el ajuste de un descuento programado del finiquito pasa de su saldo.
  * @throws LineaNoEncontrada si la línea no es del recibo.
  */
 export function ajustarLinea(
@@ -88,7 +110,9 @@ export function ajustarLinea(
   const recalculo = recalcular?.(cambiadas);
   const nuevas = recalculo === undefined ? cambiadas : conIdentificadores(recalculo.lineas, lineas);
   const quedo = nuevas.find((linea) => linea.id === ajustada.id) ?? ajustada;
-  const totales = exigirNetoNoNegativo(nuevas, quedo.monto === ajustada.monto);
+  exigirAjusteDentroDelSaldo(ajustada, recalculo?.saldosDeDescuentos);
+  const reduceConAviso = ajustada.descuentoProgramadoId !== null && recalculo?.saldosDeDescuentos !== undefined;
+  const totales = exigirNetoNoNegativo(nuevas, reduceConAviso || quedo.monto === ajustada.monto);
   return {
     lineas: nuevas,
     totales,

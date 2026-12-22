@@ -69,5 +69,13 @@ export function recalcularCuotasDeFiniquito(
   const omitir = new Set(fijas.filter(({ origen }) => origen === 'ajuste_manual').map(({ conceptoId }) => conceptoId));
   const nuevas = cuotasDeFiniquito(datos, fijas).filter(({ conceptoId }) => !omitir.has(conceptoId));
   const aplicados = aplicarDescuentosDelFiniquito([...fijas, ...nuevas], datos.descuentos);
-  return { lineas: aplicados.lineas, bajoElMinimo: false, avisosDeEmbargos: aplicados.avisos };
+  const saldos = (datos.descuentos?.descuentos ?? []).flatMap(({ id, saldo }): Array<[string, number]> =>
+    saldo === null ? [] : [[id, saldo]],
+  );
+  return {
+    lineas: aplicados.lineas,
+    bajoElMinimo: false,
+    avisosDeEmbargos: aplicados.avisos,
+    saldosDeDescuentos: new Map(saldos),
+  };
 }

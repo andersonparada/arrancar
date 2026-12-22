@@ -177,3 +177,33 @@ describe('el anticipo ajustado a mano en el finiquito recuerda lo ajustado y dej
     await cuenta.propietario.post(`${RUTA_DE_DESCUENTOS}/${adeudo.id}/anular`, { motivo: 'Cierre de la prueba' });
   });
 });
+
+describe('el ajuste a mano de un anticipo del finiquito (séptima revisión)', () => {
+  it('por encima de lo disponible se acepta y se reduce con aviso; por encima del saldo se rechaza con 422', async () => {
+    const adeudo = await crearDescuento(cuenta.propietario, anticipo());
+    const id = await crearYCalcularFiniquito();
+    const inicial = await reciboDe(id);
+    const original = delAnticipo(inicial, adeudo.id);
+    const ruta = `${RUTA_DE_PLANILLAS}/${id}/recibos/${inicial.id}/lineas/${original.id}`;
+
+    const demasiado = await cuenta.propietario.patch(ruta, {
+      monto: '6000.00',
+      motivo: 'Prueba del ajuste por encima del saldo',
+    });
+    expect(demasiado.estado, JSON.stringify(demasiado.cuerpo)).toBe(422);
+    expect(demasiado.cuerpo.error.codigo).toBe('ajuste_sobre_el_saldo');
+    expect(demasiado.cuerpo.error.mensaje).toContain(
+      'El ajuste (Q6,000.00) supera el saldo del descuento (Q5,000.00).',
+    );
+
+    const reducido = await ajustar({ planillaId: id, lineaId: original.id, monto: '4000.00' });
+
+    expect(delAnticipo(reducido, adeudo.id)).toMatchObject({ monto: original.monto, montoAjustado: '4000.00' });
+    expect(Number(original.monto)).toBeLessThan(4000);
+    expect(avisosDe(reducido, 'ajuste_reducido_al_limite_legal')).toContainEqual(
+      expect.objectContaining({ clase: 'anticipo', causa: 'sin_autorizacion_aguinaldo_bono14' }),
+    );
+    await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${id}/anular`, { motivo: 'Cierre de la prueba del anticipo' });
+    await cuenta.propietario.post(`${RUTA_DE_DESCUENTOS}/${adeudo.id}/anular`, { motivo: 'Cierre de la prueba' });
+  });
+});
