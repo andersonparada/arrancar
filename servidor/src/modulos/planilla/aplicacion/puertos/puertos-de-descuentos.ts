@@ -21,6 +21,8 @@ export interface RepositorioDeDescuentos {
 export interface PoliticasDeAnticipos {
   /** `planilla.anticipos.separacion_de_funciones`: quien registra el anticipo, ¿puede pagarlo (`avisar`) o no (`bloquear`)? */
   separacionDeFunciones(operador: Operador): Promise<'bloquear' | 'avisar'>;
+  /** `planilla.anticipos.tratamiento_de_condonacion` (o `…_de_danos` si la deuda es por daños): qué hace Planilla al condonar. */
+  tratamientoDeCondonacion(operador: Operador, esPorDanos: boolean): Promise<'ingreso_afecto_en_planilla' | 'solo_avisar'>;
   /** `planilla.anticipos.periodos_minimos`: en cuántas planillas, como mínimo, se descuenta un anticipo (5 o más, CT art. 99). */
   periodosMinimos(operador: Operador): Promise<number>;
   /** `planilla.anticipos.anular_abono_de_descuento_cubierto`: ¿se reabre el descuento que una planilla cubrió o se rechaza? */

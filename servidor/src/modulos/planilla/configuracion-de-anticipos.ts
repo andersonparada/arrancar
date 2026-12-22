@@ -17,6 +17,26 @@ export const configuracionDeAnticipos: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'planilla.anticipos.tratamiento_de_condonacion',
+    descripcion:
+      'Qué hace Planilla al condonar un anticipo o una deuda con el patrono: ingreso_afecto_en_planilla (el saldo condonado entra como ingreso afecto a IGSS e ISR en la planilla, con su descuento par) o solo_avisar (queda un pendiente visible para el contador, sin partida).',
+    esquema: z.enum(['ingreso_afecto_en_planilla', 'solo_avisar']),
+    predeterminado: 'ingreso_afecto_en_planilla',
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.anticipos.tratamiento_de_condonacion_de_danos',
+    descripcion:
+      'Lo mismo para la deuda por daños o pérdidas que el patrono carga al trabajador (CT art. 62, c y d): la condonación de un daño puede no ser ingreso del trabajador; por omisión solo avisa, hasta que el abogado laboral confirme el tratamiento.',
+    esquema: z.enum(['ingreso_afecto_en_planilla', 'solo_avisar']),
+    predeterminado: 'solo_avisar',
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
     clave: 'planilla.anticipos.periodos_minimos',
     descripcion:
       'En cuántas planillas, como mínimo, se descuenta un anticipo (CT art. 99: cinco). La empresa solo puede subirlo; para descontar en menos planillas hace falta que conste la autorización escrita del trabajador.',

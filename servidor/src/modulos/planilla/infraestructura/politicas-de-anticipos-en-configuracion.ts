@@ -15,6 +15,16 @@ export class PoliticasDeAnticiposEnConfiguracion implements PoliticasDeAnticipos
     });
   }
 
+  tratamientoDeCondonacion(
+    { cuentaId, empresaId }: Operador,
+    esPorDanos: boolean,
+  ): Promise<'ingreso_afecto_en_planilla' | 'solo_avisar'> {
+    const clave = esPorDanos
+      ? 'planilla.anticipos.tratamiento_de_condonacion_de_danos'
+      : 'planilla.anticipos.tratamiento_de_condonacion';
+    return configuracion.lector.obtener(clave, { cuentaId, empresaId });
+  }
+
   periodosMinimos({ cuentaId, empresaId }: Operador): Promise<number> {
     return configuracion.lector.obtener('planilla.anticipos.periodos_minimos', { cuentaId, empresaId });
   }
