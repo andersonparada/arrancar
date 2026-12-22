@@ -20,6 +20,12 @@ export interface FiltroDeReporte {
   hasta: string;
 }
 
+/** Las filas de subtotal de una sección: cada una va después de la última fila con su mismo valor en la columna `por`. */
+export interface SubtotalesDeSeccion {
+  por: string;
+  filas: FilaDeReporte[];
+}
+
 /** Una parte del reporte con sus propias columnas, que **no se suma** a los totales del reporte. */
 export interface SeccionDeReporte {
   clave: string;
@@ -31,6 +37,8 @@ export interface SeccionDeReporte {
   totales: FilaDeReporte | null;
   /** Cómo se llama la fila de totales cuando no es «Totales». */
   rotuloDeTotales?: string;
+  /** Subtotales intermedios (por ciclo en la rentabilidad por parcela); ya están incluidos en `totales`. */
+  subtotales?: SubtotalesDeSeccion;
 }
 
 /** El nombre y el NIT que encabezan el reporte. */

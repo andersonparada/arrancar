@@ -4,7 +4,7 @@ import { FileSpreadsheet, FileText, Lock } from 'lucide-vue-next';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
-import TarjetaDeReporte from '../componentes/reportes/TarjetaDeReporte.vue';
+import TarjetaDeReporte from '@/modulos/core/componentes/reportes/TarjetaDeReporte.vue';
 import { TITULOS_DE_GRUPO, reportesVisibles, type GrupoDeReportes } from '../composables/reportes/catalogo-de-reportes';
 import { VENTANAS_PLANILLA } from '../textos';
 
