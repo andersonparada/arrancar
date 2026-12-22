@@ -28,6 +28,8 @@ import { ConsultasDeCobrosDrizzle } from '../infraestructura/persistencia/consul
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
 import { NotasDeBancosDrizzle } from '../infraestructura/persistencia/notas-de-bancos.drizzle.js';
 import { NumeradorDeRecibosDrizzle } from '../infraestructura/persistencia/numerador-de-recibos.drizzle.js';
+import { RepositorioDeAjustesDrizzle } from '../infraestructura/persistencia/repositorio-de-ajustes.drizzle.js';
+import { RepositorioDeDevolucionesDrizzle } from '../infraestructura/persistencia/repositorio-de-devoluciones.drizzle.js';
 import { RepositorioDeCobrosDrizzle } from '../infraestructura/persistencia/repositorio-de-cobros.drizzle.js';
 import { RepositorioDeDepositosDeEfectivoDrizzle } from '../infraestructura/persistencia/repositorio-de-depositos-de-efectivo.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
@@ -54,7 +56,23 @@ function dependenciasDeCobrar(lecturas: ConsultasDeCobrosDrizzle) {
     entorno: new EntornoDelCobroEnElSistema(),
     configuracion: new ConfiguracionDeCobrosEnElSistema(),
     autorizaciones: new AutorizacionesDeOperacionDrizzle(),
+    ajustes: new RepositorioDeAjustesDrizzle(),
+    tope: new ConfiguracionDeCobrosEnElSistema(),
   };
+}
+
+/** Bancos avisa antes de cambiar un movimiento: el de un cobro o una devolución se anula desde aquí. */
+function escucharCambiosDeBancos(guardia: ReturnType<typeof guardiaDeFunciones>): void {
+  const atender = new AtenderMovimientoPorCambiar({
+    guardia,
+    cobros: new RepositorioDeCobrosDrizzle(),
+    depositos: new RepositorioDeDepositosDeEfectivoDrizzle(),
+    depositosDeCaja: new NotasDeBancosParaCajaDrizzle(),
+    devoluciones: new RepositorioDeDevolucionesDrizzle(),
+  });
+  mediador.escuchar('cuentas-por-cobrar', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
+    atender.ejecutar(operador, aviso),
+  );
 }
 
 /**
@@ -67,15 +85,7 @@ export function rutasDeCobrosComponidas(): FastifyPluginAsync {
   const { reloj } = dependenciasCompartidas();
   const lecturas = new ConsultasDeCobrosDrizzle();
   const paraLeer = { guardia, cobros: lecturas, reloj };
-  const atender = new AtenderMovimientoPorCambiar({
-    guardia,
-    cobros: new RepositorioDeCobrosDrizzle(),
-    depositos: new RepositorioDeDepositosDeEfectivoDrizzle(),
-    depositosDeCaja: new NotasDeBancosParaCajaDrizzle(),
-  });
-  mediador.escuchar('cuentas-por-cobrar', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
-    atender.ejecutar(operador, aviso),
-  );
+  escucharCambiosDeBancos(guardia);
   return rutasDeCobros(
     new CobrosControlador({
       registrar: new RegistrarCobro(dependenciasDeCobrar(lecturas)),

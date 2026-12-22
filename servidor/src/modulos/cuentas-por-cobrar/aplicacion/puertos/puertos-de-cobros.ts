@@ -3,6 +3,7 @@ import type {
   ReglaDeRetencionRecibida,
   RetencionDelClienteParaDestino,
 } from '../../../core/contratos/libro-de-ventas.contratos.js';
+import type { AjusteDeSaldo } from '../../dominio/ajuste-de-saldo.js';
 import type { TratamientoDeAnticipos } from '../../dominio/cobros/anticipos.js';
 import type { Cobro, CobroNuevo } from '../../dominio/cobros/cobro.js';
 import type { RetencionPorAplicar } from '../../dominio/cobros/lineas-del-cobro.js';
@@ -70,9 +71,10 @@ export interface RetencionesDelLibro {
   /** Las retenciones vigentes y sin descontar del cliente, de todos sus documentos. */
   delCliente(operador: Operador, clienteId: string): Promise<RetencionDelClienteParaDestino[]>;
   informar(operador: Operador, retencion: RetencionPorInformar): Promise<{ retencionId: string; avisos: string[] }>;
+  /** Con `cobroId` y `fecha` nulos la retención vuelve a pendiente (al anular el cobro). */
   marcarDescontada(
     operador: Operador,
-    retencion: { retencionId: string; cobroId: string; fecha: string },
+    retencion: { retencionId: string; cobroId: string | null; fecha: string | null },
   ): Promise<void>;
 }
 
@@ -136,7 +138,9 @@ export interface FilaDeCobro {
   registradoPor: string | null;
   aplicadoCentavos: number;
   retenidoCentavos: number;
-  /** Lo cobrado que no se aplicó a ningún cargo. */
+  /** Lo devuelto al cliente de lo que quedaba a favor. */
+  devueltoCentavos: number;
+  /** Lo cobrado que no se aplicó a ningún cargo ni se devolvió. */
   saldoAFavorCentavos: number;
 }
 
@@ -184,6 +188,8 @@ export interface ConsultasDeCobros {
   nombreDelCliente(clienteId: string): Promise<string | null>;
   aplicacionesDe(cobroId: string): Promise<AplicacionLeida[]>;
   retencionesDe(cobroId: string): Promise<RetencionLeida[]>;
+  /** Las diferencias menores nacidas de ese cobro, también las anuladas. */
+  ajustesDe(cobroId: string): Promise<AjusteDeSaldo[]>;
   /** Los cobros directos vigentes del rango (§24.8-E, reporte «Cobrado sin caja ni banco»). */
   directosDelRango(rango: { desde: string; hasta: string }): Promise<FilaDeCobro[]>;
   /** El efectivo y los cheques directos vigentes hasta `hasta` (inclusive): el saldo de «Valores por depositar» a esa fecha, en centavos. */

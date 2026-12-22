@@ -15,7 +15,11 @@ import type {
   RetencionLeida,
 } from '../../aplicacion/puertos/puertos-de-cobros.js';
 import { documentos as documentosDeLibroDeVentas } from '../../../libro-de-ventas/infraestructura/persistencia/documentos.tablas.js';
+import type { AjusteDeSaldo } from '../../dominio/ajuste-de-saldo.js';
+import { ajustesDeSaldo } from './ajustes-de-saldo.tablas.js';
 import { aplicacionesDeCobros } from './aplicaciones.tablas.js';
+import { devoluciones, devolucionesDeSaldo } from './devoluciones.tablas.js';
+import { ajusteDeFila } from './repositorio-de-ajustes.drizzle.js';
 import { cobroDeFila } from './cobro.mapeador.js';
 import { aLineaLeida, columnasLeidas } from './lineas-de-cobro-leidas.js';
 import { cobros } from './cobros.tablas.js';
@@ -36,6 +40,15 @@ const columnasDelDocumento = {
 
 const aplicado = sql<string>`coalesce((select sum(a.monto) from ${aplicacionesDeCobros} a where a.cobro_id = ${cobros.id} and a.vigente), 0)::text`;
 const retenido = sql<string>`coalesce((select sum(r.monto) from ${retencionesAplicadas} r where r.cobro_id = ${cobros.id} and r.vigente), 0)::text`;
+
+const devuelto = sql<string>`coalesce((select sum(v.monto) from ${devolucionesDeSaldo} v where v.cobro_id = ${cobros.id} and v.vigente), 0)::text`;
+
+/** Lo que se devolvió en efectivo, fuera de Bancos, de un recibo directo hasta esa fecha: ya no está por depositar. */
+const devueltoSinBancos = (hasta: string) => sql`coalesce((
+  select sum(v.monto) from ${devolucionesDeSaldo} v
+  join ${devoluciones} d on d.id = v.devolucion_id
+  where v.cobro_id = ${cobros.id} and v.vigente and d.movimiento_id is null and d.fecha <= ${hasta}
+), 0)`;
 
 /**
  * A esa fecha el recibo todavía no estaba en el banco: ningún depósito suyo era de esa fecha o antes sin estar ya anulado
@@ -65,18 +78,22 @@ type FilaLeida = typeof cobros.$inferSelect & {
   registradoPor: string | null;
   aplicadoTexto: string;
   retenidoTexto: string;
+  devueltoTexto: string;
 };
 
-function aFila({ clienteNombre, registradoPor, aplicadoTexto, retenidoTexto, ...fila }: FilaLeida): FilaDeCobro {
+function aFila(leida: FilaLeida): FilaDeCobro {
+  const { clienteNombre, registradoPor, aplicadoTexto, retenidoTexto, devueltoTexto, ...fila } = leida;
   const cobro = cobroDeFila(fila);
   const aplicadoCentavos = aCentavos(aplicadoTexto);
-  const aFavor = cobro.estado === 'vigente' ? cobro.montoCentavos - aplicadoCentavos : 0;
+  const devueltoCentavos = aCentavos(devueltoTexto);
+  const aFavor = cobro.estado === 'vigente' ? cobro.montoCentavos - aplicadoCentavos - devueltoCentavos : 0;
   return {
     cobro,
     clienteNombre,
     registradoPor,
     aplicadoCentavos,
     retenidoCentavos: aCentavos(retenidoTexto),
+    devueltoCentavos,
     saldoAFavorCentavos: aFavor,
   };
 }
@@ -138,6 +155,15 @@ export class ConsultasDeCobrosDrizzle implements ConsultasDeCobros {
     return filas.map((fila) => ({ ...aLineaLeida(fila), retencionRecibidaId: fila.retencionRecibidaId }));
   }
 
+  async ajustesDe(cobroId: string): Promise<AjusteDeSaldo[]> {
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(ajustesDeSaldo)
+      .where(eq(ajustesDeSaldo.cobroId, cobroId))
+      .orderBy(asc(ajustesDeSaldo.creadoEn), asc(ajustesDeSaldo.id));
+    return filas.map(ajusteDeFila);
+  }
+
   async directosDelRango({ desde, hasta }: { desde: string; hasta: string }): Promise<FilaDeCobro[]> {
     const donde = and(
       eq(cobros.forma, 'directo'),
@@ -151,7 +177,7 @@ export class ConsultasDeCobrosDrizzle implements ConsultasDeCobros {
 
   async valoresPorDepositarAl(hasta: string): Promise<number> {
     const [fila] = await transaccionEnCurso()
-      .select({ total: sql<string>`coalesce(sum(${cobros.monto}), 0)::text` })
+      .select({ total: sql<string>`coalesce(sum(${cobros.monto} - ${devueltoSinBancos(hasta)}), 0)::text` })
       .from(cobros)
       .where(
         and(
@@ -189,6 +215,7 @@ export class ConsultasDeCobrosDrizzle implements ConsultasDeCobros {
         >`(select nullif(trim(u.nombres || ' ' || u.apellidos), '') from ${usuarios} u where u.id = ${cobros.creadoPor})`,
         aplicadoTexto: aplicado,
         retenidoTexto: retenido,
+        devueltoTexto: devuelto,
       })
       .from(cobros)
       .innerJoin(clientes, eq(clientes.id, cobros.clienteId))

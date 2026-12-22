@@ -32,10 +32,11 @@ export class CobrosControlador {
   constructor(private readonly casosDeUso: CasosDeUsoDeCobros) {}
 
   registrar = async (solicitud: FastifyRequest<{ Body: RegistrarCobroSolicitado }>, respuesta: FastifyReply) => {
-    const puedeCobrarDirecto = contextoDe(solicitud).permisos.has(PERMISO_DEL_DIRECTO);
+    const { permisos } = contextoDe(solicitud);
     const cobro = await this.casosDeUso.registrar.ejecutar(operadorDe(solicitud), {
       ...solicitud.body,
-      puedeCobrarDirecto,
+      puedeCobrarDirecto: permisos.has(PERMISO_DEL_DIRECTO),
+      puedeAjustar: permisos.has('cuentas-por-cobrar.ajustes.crear'),
     });
     return respuesta.code(201).send(cobro);
   };

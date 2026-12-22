@@ -71,6 +71,7 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
       registradoPor: null,
       aplicadoCentavos,
       retenidoCentavos,
+      devueltoCentavos: 0,
       saldoAFavorCentavos: cobro.montoCentavos - aplicadoCentavos,
     };
   }
@@ -99,6 +100,10 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
         montoCentavos: retencion.montoCentavos,
         retencionRecibidaId: retencion.retencionId,
       }));
+  }
+
+  async ajustesDe(): Promise<never[]> {
+    return [];
   }
 
   async directosDelRango({ desde, hasta }: { desde: string; hasta: string }): Promise<FilaDeCobro[]> {
@@ -159,7 +164,7 @@ export class RetencionesEnMemoria implements RetencionesDelLibro {
   disponibles: RetencionDelClienteParaDestino[] = [];
   informadas: RetencionPorInformar[] = [];
   avisosAlInformar: string[] = [];
-  descontadas: Array<{ retencionId: string; cobroId: string; fecha: string }> = [];
+  descontadas: Array<{ retencionId: string; cobroId: string | null; fecha: string | null }> = [];
 
   async delCliente(): Promise<RetencionDelClienteParaDestino[]> {
     return this.disponibles;
@@ -173,7 +178,10 @@ export class RetencionesEnMemoria implements RetencionesDelLibro {
     return { retencionId: crypto.randomUUID(), avisos: this.avisosAlInformar };
   }
 
-  async marcarDescontada(_operador: Operador, retencion: { retencionId: string; cobroId: string; fecha: string }) {
+  async marcarDescontada(
+    _operador: Operador,
+    retencion: { retencionId: string; cobroId: string | null; fecha: string | null },
+  ) {
     this.descontadas.push(retencion);
   }
 }
