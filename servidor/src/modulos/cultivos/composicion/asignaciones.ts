@@ -58,8 +58,8 @@ function dependenciasDeAsignaciones(): DependenciasDeAsignaciones {
 
 /**
  * Los avisos del Libro de compras y de Bancos: quien anula o elimina un documento, o cambia un movimiento, no puede
- * hacerlo mientras tenga costos asignados. Con el módulo de Cultivos apagado el mediador no los entrega, y las llaves
- * `no action` son la protección real.
+ * hacerlo mientras tenga costos asignados. Con el módulo de Cultivos apagado el mediador no los entrega: entonces lo
+ * impiden los disparadores de la migración `ct_ori` (anular o cambiar) y las llaves `no action` (eliminar).
  */
 export function escucharAvisosDeOrigenes(dependencias: DependenciasDeAsignaciones): void {
   const rechazar = new RechazarConAsignaciones(dependencias);

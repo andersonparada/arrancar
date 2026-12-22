@@ -1,0 +1,4 @@
+DROP INDEX "cultivos"."asignaciones_movimiento_idx";--> statement-breakpoint
+CREATE INDEX "asignaciones_documento_idx" ON "cultivos"."asignaciones" USING btree ("documento_de_compra_id","linea_de_documento_id") WHERE "cultivos"."asignaciones"."documento_de_compra_id" is not null;--> statement-breakpoint
+CREATE INDEX "cargos_por_depreciacion_mes_idx" ON "cultivos"."cargos_por_depreciacion" USING btree ("empresa_id","mes") WHERE "cultivos"."cargos_por_depreciacion"."estado" = 'vigente';--> statement-breakpoint
+CREATE INDEX "asignaciones_movimiento_idx" ON "cultivos"."asignaciones" USING btree ("movimiento_bancario_id") WHERE "cultivos"."asignaciones"."movimiento_bancario_id" is not null;

@@ -97,6 +97,10 @@ const indices = (t: Columnas) => [
     .on(t.localidadId, t.fecha)
     .where(sql`${t.cicloId} is null`),
   index('cargos_por_depreciacion_rubro_idx').on(t.rubroId),
+  // Para saber si un mes de Activos fijos tiene cargos vigentes antes de reabrirlo.
+  index('cargos_por_depreciacion_mes_idx')
+    .on(t.empresaId, t.mes)
+    .where(sql`${t.estado} = 'vigente'`),
 ];
 
 /**
