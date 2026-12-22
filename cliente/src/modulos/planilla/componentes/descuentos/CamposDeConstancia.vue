@@ -10,6 +10,7 @@ import {
   NOMBRES_DE_SUBTIPO,
   conTipoParaElSubtipo,
   etiquetaDelNumero,
+  subtiposPosibles,
   tiposDeConstanciaDe,
   type EdicionDeConstancia,
 } from '../../composables/descuentos/constancia-de-descuento';
@@ -17,15 +18,17 @@ import type { SubtipoDeDeuda } from '../../servicios/descuentos.tipos';
 
 /** De qué es una deuda con el patrono y el documento que la respalda; lo que pide cada subtipo lo explica el texto. */
 defineProps<{ errores: Record<string, string> }>();
-const edicion = defineModel<EdicionDeConstancia & { copiaDeAnulado?: boolean }>({ required: true });
+const edicion = defineModel<
+  EdicionDeConstancia & { copiaDeAnulado?: boolean; subtipoOriginal?: SubtipoDeDeuda | null }
+>({ required: true });
 
-const subtipos = [
+const subtipos = computed(() => [
   { valor: null, texto: 'Elija de qué es la deuda' },
-  ...(Object.keys(NOMBRES_DE_SUBTIPO) as SubtipoDeDeuda[]).map((valor) => ({
+  ...subtiposPosibles(edicion.value.subtipoOriginal ?? null).map((valor) => ({
     valor,
     texto: NOMBRES_DE_SUBTIPO[valor],
   })),
-];
+]);
 const tipos = computed(() =>
   tiposDeConstanciaDe(edicion.value.subtipoDeDeuda).map((valor) => ({ valor, texto: NOMBRES_DE_CONSTANCIA[valor] })),
 );

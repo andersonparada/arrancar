@@ -7,14 +7,6 @@ import type {
   FormaDeDescuento,
   FormaDePagoDeAnticipo,
 } from '../../servicios/descuentos.tipos';
-import {
-  NOTA_DE_LA_TIENDA,
-  QUE_PASA_CON_LO_PERDONADO,
-  TRATAMIENTOS_POR_OMISION,
-  perdonaElSaldo,
-  tratamientoDe,
-  type TratamientosDeCondonacion,
-} from './condonacion-de-descuento';
 import { NOMBRES_DE_CONSTANCIA, NOMBRES_DE_SUBTIPO } from './constancia-de-descuento';
 import { planillasDelAnticipo } from './edicion-de-anticipo';
 
@@ -142,40 +134,6 @@ function detallesDeSaldo(descuento: Descuento): DetalleDeRegistro[] {
     detalles.push({ etiqueta: 'Reintegrado', valor: formatearMonto(descuento.reintegrado) });
   if (descuento.saldo !== null) detalles.push({ etiqueta: 'Saldo', valor: formatearMonto(descuento.saldo) });
   return detalles;
-}
-
-/** Lo que pasa con el saldo al cerrar, o `null` si no se perdona nada. */
-function lineaDelPerdon(
-  descuento: Descuento,
-  accion: 'terminar' | 'anular',
-  tratamientos: TratamientosDeCondonacion,
-): string | null {
-  if (!perdonaElSaldo(descuento, accion)) return null;
-  const partes = [
-    `Queda un saldo de ${formatearMonto(descuento.saldo)} sin cobrar: al cerrarlo se perdona, es decir, se deja de cobrar a la persona. Hace falta el permiso de condonar.`,
-    QUE_PASA_CON_LO_PERDONADO[tratamientoDe(descuento, tratamientos)],
-  ];
-  if (descuento.subtipoDeDeuda === 'tienda_o_comisariato') partes.push(NOTA_DE_LA_TIENDA);
-  return partes.join(' ');
-}
-
-/** Lo que se le explica a quien va a terminar o anular: qué pasa con lo ya descontado y con el saldo. */
-export function resumenDelCierre(
-  descuento: Descuento,
-  accion: 'terminar' | 'anular',
-  tratamientos: TratamientosDeCondonacion = TRATAMIENTOS_POR_OMISION,
-): string[] {
-  const lineas = [
-    accion === 'terminar'
-      ? 'Deja de descontarse desde la próxima planilla. Lo ya descontado se queda como está.'
-      : 'Se anula como si no se hubiera registrado. Solo se puede si ninguna planilla aprobada lo descontó; si ya descontó, termínelo.',
-  ];
-  const perdon = lineaDelPerdon(descuento, accion, tratamientos);
-  if (perdon) lineas.push(perdon);
-  if (accion === 'anular' && descuento.formaDePago !== null && descuento.formaDePago !== 'efectivo_sin_banco') {
-    lineas.push('El anticipo salió de Bancos: Bancos anulará también su movimiento.');
-  }
-  return lineas;
 }
 
 /** El resultado de registrar un anticipo, en una frase para el aviso de éxito. */

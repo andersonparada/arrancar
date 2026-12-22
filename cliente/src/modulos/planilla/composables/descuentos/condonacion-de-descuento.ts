@@ -31,6 +31,21 @@ export const QUE_PASA_CON_LO_PERDONADO: Record<TratamientoDeCondonacion, string>
 /** Condonar una deuda de tienda es remuneración, no un descuento sobre la venta. */
 export const NOTA_DE_LA_TIENDA = 'No se emite nota de crédito ni se rebaja el IVA de la venta de la tienda.';
 
+/** Perdonar un daño ya aceptado por escrito o sentenciado se parece más a un beneficio (diseño §37.15). */
+export const NOTA_DE_DANOS =
+  'Si el daño ya estaba aceptado por escrito o en sentencia, perdonarlo se parece más a un beneficio: lo decide su contador.';
+
+/** Lo que se explica de lo perdonado según de qué es la deuda. */
+export function queSePerdona(
+  { subtipoDeDeuda }: Pick<Descuento, 'subtipoDeDeuda'>,
+  tratamiento: TratamientoDeCondonacion,
+): string[] {
+  const lineas = [QUE_PASA_CON_LO_PERDONADO[tratamiento]];
+  if (subtipoDeDeuda === 'tienda_o_comisariato') lineas.push(NOTA_DE_LA_TIENDA);
+  if (subtipoDeDeuda === 'danos') lineas.push(NOTA_DE_DANOS);
+  return lineas;
+}
+
 const ES_CUENTA_POR_COBRAR: Descuento['clase'][] = ['anticipo', 'deuda_con_el_patrono'];
 const SALIO_DE_BANCOS: Descuento['formaDePago'][] = ['transferencia', 'cheque'];
 

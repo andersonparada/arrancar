@@ -6,7 +6,7 @@ import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
-import { aumentoDeLaDeuda } from '../../composables/descuentos/cambios-del-monto';
+import { aumentoDeLaDeuda, cambiaElSubtipo } from '../../composables/descuentos/cambios-del-monto';
 import { formasDeLaClase } from '../../composables/descuentos/campos-de-la-clase';
 import { usarConfiguracionDeDescuentos } from '../../composables/descuentos/configuracion-de-descuentos';
 import { camposDeLaClase, type EdicionDeDescuento } from '../../composables/descuentos/edicion-de-descuento';
@@ -44,6 +44,7 @@ watch(
 const sube = computed(() => aumentoDeLaDeuda(edicion.value) > 0);
 const puedeBuscarPersonas = usarSesion().puede('terceros.ver');
 const esDeCondonar = computed(() => campos.value.montoTotalObligatorio);
+const cambiaSubtipo = computed(() => cambiaElSubtipo(edicion.value));
 </script>
 
 <template>
@@ -160,12 +161,12 @@ const esDeCondonar = computed(() => campos.value.montoTotalObligatorio);
         {{ errores.autorizacionEscrita }}
       </p>
       <CampoTexto
-        v-if="edicion.id && esDeCondonar"
+        v-if="edicion.id && (esDeCondonar || cambiaSubtipo)"
         v-model="edicion.motivo"
         etiqueta="Motivo del cambio"
         multilinea
         :longitud-maxima="300"
-        ayuda="Obligatorio si baja el monto total: bajarlo deja de cobrar parte de la deuda (se condona)."
+        ayuda="Obligatorio si baja el monto total (se condona esa parte) o si cambia de qué es la deuda."
         :error="errores.motivo"
       />
     </template>

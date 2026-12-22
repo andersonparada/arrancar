@@ -9,7 +9,8 @@ import {
   TEXTOS_DE_CIERRE,
   cierreAbierto,
   cierreCerrado,
-  errorDelMotivo,
+  erroresDelCierre,
+  pideCausa,
   type AccionDeCierre,
   type EdicionDeCierre,
 } from './cierre-de-descuento';
@@ -19,14 +20,11 @@ interface Contexto {
   recargar: () => Promise<void>;
 }
 
-const llamarAlServidor = (datos: {
-  accion: AccionDeCierre;
-  descuento: Descuento;
-  motivo: string;
-}): Promise<DescuentoConAdvertencias> =>
-  datos.accion === 'terminar'
-    ? apiDescuentos.terminar(datos.descuento.id, datos.motivo)
-    : apiDescuentos.anular(datos.descuento.id, datos.motivo);
+function llamarAlServidor(edicion: EdicionDeCierre, id: string): Promise<DescuentoConAdvertencias> {
+  const motivo = edicion.motivo.trim();
+  if (edicion.accion === 'terminar') return apiDescuentos.terminar(id, motivo);
+  return apiDescuentos.anular(id, motivo, pideCausa(edicion) ? edicion.causa! : undefined);
+}
 
 /** Terminar o anular un descuento con su motivo; el servidor decide si procede (permisos, condonación, planillas). */
 export function usarCierreDeDescuento({ nombreDe, recargar }: Contexto) {
@@ -41,12 +39,11 @@ export function usarCierreDeDescuento({ nombreDe, recargar }: Contexto) {
   }
 
   async function guardar(): Promise<void> {
-    const { descuento, accion, motivo } = edicion.value;
-    const problema = errorDelMotivo(motivo);
-    errores.value = problema ? { motivo: problema } : {};
-    if (problema || !descuento) return;
+    const { descuento, accion } = edicion.value;
+    errores.value = erroresDelCierre(edicion.value);
+    if (Object.keys(errores.value).length || !descuento) return;
     let respuesta: DescuentoConAdvertencias | undefined;
-    const llamada = async () => (respuesta = await llamarAlServidor({ accion, descuento, motivo: motivo.trim() }));
+    const llamada = async () => (respuesta = await llamarAlServidor(edicion.value, descuento.id));
     if (!(await enviar(llamada))) return;
     avisos.exito(TEXTOS_DE_CIERRE[accion].exito);
     const tratamiento = tratamientoDe(descuento, tratamientos);

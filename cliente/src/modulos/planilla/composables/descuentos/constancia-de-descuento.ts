@@ -28,6 +28,16 @@ export const NOMBRES_DE_CONSTANCIA: Record<TipoDeConstancia, string> = {
   sentencia: 'Sentencia de un juez',
 };
 
+/**
+ * A qué puede cambiar la deuda al corregirla: desde o hacia daños no se cambia; entre préstamo y tienda sí. `original` es
+ * `null` en una deuda nueva.
+ */
+export function subtiposPosibles(original: SubtipoDeDeuda | null): SubtipoDeDeuda[] {
+  const todos = Object.keys(NOMBRES_DE_SUBTIPO) as SubtipoDeDeuda[];
+  if (original === null) return todos;
+  return todos.filter((subtipo) => (subtipo === 'danos') === (original === 'danos'));
+}
+
 /** Qué explica cada subtipo al elegirlo: qué documento hace falta y por qué. */
 export const AYUDA_DE_SUBTIPO: Record<SubtipoDeDeuda, string> = {
   prestamo:

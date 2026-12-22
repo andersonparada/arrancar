@@ -74,6 +74,16 @@ describe('condonar un saldo', () => {
   });
 });
 
+describe('condonar una deuda por daños', () => {
+  it('el aviso agrega que aceptada o sentenciada se parece más a un beneficio', async () => {
+    const descuento = dto({ clase: 'deuda_con_el_patrono', subtipoDeDeuda: 'danos' });
+
+    const avisos = await exigir({ descuento, condona: true, usuario: 'otra', separacion: 'bloquear' });
+
+    expect(avisos[0]?.detalle).toContain('beneficio');
+  });
+});
+
 describe('saldo desconocido: se falla cerrado (§31.6 2)', () => {
   const sinTotal = dto({ clase: 'deuda_con_el_patrono', saldo: null });
   const base = { descuento: sinTotal, condona: true, usuario: 'otra', separacion: 'bloquear' as const };

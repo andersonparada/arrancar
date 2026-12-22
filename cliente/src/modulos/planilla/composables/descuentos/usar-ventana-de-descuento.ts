@@ -1,6 +1,6 @@
 import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
-import { aumentoDeLaDeuda, montoTotalBaja } from './cambios-del-monto';
+import { aumentoDeLaDeuda, cambiaElSubtipo, montoTotalBaja } from './cambios-del-monto';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { apiDescuentos, type Descuento } from '../../servicios/descuentos.api';
@@ -8,9 +8,8 @@ import type { AvisoDePago } from '../../servicios/pagos.tipos';
 import { fechaDeHoy } from '../cifras/fecha-de-hoy';
 import { mostrarAdvertencias } from './avisos-de-descuentos';
 import {
-  NOTA_DE_LA_TIENDA,
-  QUE_PASA_CON_LO_PERDONADO,
   advertenciasDeCondonacion,
+  queSePerdona,
   tratamientoDe,
   type TratamientosDeCondonacion,
 } from './condonacion-de-descuento';
@@ -41,12 +40,14 @@ export function mensajeDeCorregir(edicion: EdicionDeDescuento, tratamientos: Tra
   if (aumentoDeLaDeuda(edicion) > 0) {
     partes.push(`La deuda sube ${formatearMonto(aumentoDeLaDeuda(edicion))}: guarde el documento que lo respalda.`);
   }
+  if (cambiaElSubtipo(edicion)) {
+    partes.push('Cambia de qué es la deuda: no hace partida. Concilie la cuenta con su contador.');
+  }
   if (montoTotalBaja(edicion)) {
     partes.push(
       'Al bajar el monto total se perdona la diferencia.',
-      QUE_PASA_CON_LO_PERDONADO[tratamientoDe(edicion, tratamientos)],
+      ...queSePerdona(edicion, tratamientoDe(edicion, tratamientos)),
     );
-    if (edicion.subtipoDeDeuda === 'tienda_o_comisariato') partes.push(NOTA_DE_LA_TIENDA);
   }
   return partes.join(' ');
 }

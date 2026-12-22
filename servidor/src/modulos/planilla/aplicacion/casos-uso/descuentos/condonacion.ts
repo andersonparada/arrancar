@@ -30,6 +30,15 @@ export const AVISO_CONDONACION_PUEDE_SER_SALARIO: AvisoDePago = {
     'El saldo condonado puede considerarse salario afecto a IGSS e ISR. Consulte a su contador; si corresponde, inclúyalo como ingreso afecto en la próxima planilla',
 };
 
+/** En una deuda por daños ya aceptada o sentenciada, perdonar se parece más a un beneficio (§37.15). */
+const NOTA_DE_DANOS =
+  '. Si el daño ya estaba aceptado por escrito o en sentencia, perdonarlo se parece más a un beneficio: lo decide su contador';
+
+const avisoDeCondonacionDe = ({ subtipoDeDeuda }: Pick<DescuentoDto, 'subtipoDeDeuda'>): AvisoDePago =>
+  subtipoDeDeuda === 'danos'
+    ? { ...AVISO_CONDONACION_PUEDE_SER_SALARIO, detalle: AVISO_CONDONACION_PUEDE_SER_SALARIO.detalle + NOTA_DE_DANOS }
+    : AVISO_CONDONACION_PUEDE_SER_SALARIO;
+
 const AVISO_QUIEN_LO_HIZO: AvisoDePago = {
   codigo: 'condona_quien_registro',
   detalle: 'Usted registró o pagó este anticipo y también condona su saldo',
@@ -61,9 +70,10 @@ export async function exigirCondonacionPermitida(datos: {
   if (!condonaAlgo(datos)) return [];
   if (!vista.condonarAnticipos) throw new CondonarSinPermiso();
   const esQuienLoHizo = descuento.registradoPor === usuarioId || descuento.pagadoPor === usuarioId;
-  if (!esQuienLoHizo) return [AVISO_CONDONACION_PUEDE_SER_SALARIO];
+  const aviso = avisoDeCondonacionDe(descuento);
+  if (!esQuienLoHizo) return [aviso];
   if ((await datos.separacion()) === 'bloquear') throw new QuienRegistroOPagoNoCondona();
-  return [AVISO_QUIEN_LO_HIZO, AVISO_CONDONACION_PUEDE_SER_SALARIO];
+  return [AVISO_QUIEN_LO_HIZO, aviso];
 }
 
 /**

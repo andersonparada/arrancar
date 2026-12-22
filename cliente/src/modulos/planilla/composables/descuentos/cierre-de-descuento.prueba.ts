@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ayudaDelCierre } from './cierre-de-descuento';
+import type { Descuento } from '../../servicios/descuentos.tipos';
+import { ayudaDelCierre, cierreAbierto, erroresDelCierre, pideCausa } from './cierre-de-descuento';
 
 describe('ayudaDelCierre', () => {
   it('terminar un anticipo o una deuda con el patrono explica que es perdonar y manda al abono', () => {
@@ -25,5 +26,23 @@ describe('ayudaDelCierre', () => {
 
   it('anular conserva su ayuda', () => {
     expect(ayudaDelCierre('anular', 'anticipo')).toContain('por error');
+  });
+});
+
+describe('la causa al anular una deuda', () => {
+  const deuda = { clase: 'deuda_con_el_patrono' } as Descuento;
+  const motivo = 'Se anotó en otra persona';
+
+  it('solo se pide al anular una deuda con el patrono y no viene elegida', () => {
+    expect(pideCausa(cierreAbierto('anular', deuda, ''))).toBe(true);
+    expect(pideCausa(cierreAbierto('terminar', deuda, ''))).toBe(false);
+    expect(cierreAbierto('anular', deuda, '').causa).toBeNull();
+    expect(erroresDelCierre({ ...cierreAbierto('anular', deuda, ''), motivo })).toHaveProperty('causa');
+  });
+
+  it('con la causa elegida no hay errores', () => {
+    const edicion = { ...cierreAbierto('anular', deuda, ''), motivo, causa: 'registro_por_error' as const };
+
+    expect(erroresDelCierre(edicion)).toEqual({});
   });
 });

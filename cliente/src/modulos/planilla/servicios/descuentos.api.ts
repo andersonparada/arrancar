@@ -50,8 +50,9 @@ export class ApiDescuentos {
     return this.http.crear<DescuentoConAdvertencias>(`${RUTA}/${id}/terminar`, { motivo });
   }
 
-  anular(id: string, motivo: string) {
-    return this.http.crear<DescuentoConAdvertencias>(`${RUTA}/${id}/anular`, { motivo });
+  /** En una deuda con el patrono, `causa` dice si se registró por error o si se le perdona. */
+  anular(id: string, motivo: string, causa?: 'registro_por_error' | 'condonacion') {
+    return this.http.crear<DescuentoConAdvertencias>(`${RUTA}/${id}/anular`, { motivo, causa });
   }
 
   /** Registra el anticipo y lo paga en el mismo paso. */

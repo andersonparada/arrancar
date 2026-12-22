@@ -2,6 +2,7 @@ import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiDescuentos, type Descuento } from '../../servicios/descuentos.api';
+import { mostrarAdvertencias } from './avisos-de-descuentos';
 import { unicaOpcion } from '../pagos/opciones-de-medios';
 import type { usarMediosDePago } from '../pagos/usar-medios-de-pago';
 import { usarConfiguracionDeDescuentos } from './configuracion-de-descuentos';
@@ -59,12 +60,17 @@ function usarRegistro(edicion: Ref<EdicionDeReintegro>, medios: Medios, alTermin
   return { formulario, guardar };
 }
 
-const usarAnulacion = (edicion: Ref<EdicionDeReintegro>, alTerminar: (exito: string) => Promise<void>) =>
-  usarAnulacionDeAbono({
+function usarAnulacion(edicion: Ref<EdicionDeReintegro>, alTerminar: (exito: string) => Promise<void>) {
+  const avisos = usarAvisos();
+  return usarAnulacionDeAbono({
     edicion,
     anularEnElServidor: (descuentoId, id, motivo) => apiDescuentos.anularReintegro(descuentoId, id, motivo),
-    alTerminar: () => alTerminar('Reintegro anulado: el saldo del descuento volvió a bajar.'),
+    alTerminar: async (respuesta) => {
+      mostrarAdvertencias(avisos, respuesta?.advertencias);
+      await alTerminar('Reintegro anulado: el saldo del descuento volvió a bajar.');
+    },
   });
+}
 
 /** Abrir la ventana limpia, con el medio de la empresa ya elegido si hay uno solo. */
 function usarApertura(

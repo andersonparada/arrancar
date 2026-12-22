@@ -9,10 +9,10 @@ import {
   NOMBRES_DE_CLASE,
   detallesDeDescuento,
   formatearPorcentaje,
-  resumenDelCierre,
   textoDeAnticipoRegistrado,
   textoDelCobro,
 } from './textos-de-descuentos';
+import { resumenDelCierre } from './resumen-del-cierre';
 
 beforeEach(() => setActivePinia(createPinia()));
 
@@ -94,7 +94,9 @@ describe('cierre', () => {
     expect(lineas).toContain('permiso de condonar');
     expect(lineas).toContain('ingreso afecto a IGSS e ISR');
     expect(lineas).toContain('en la próxima planilla');
-    const avisando = resumenDelCierre(base, 'terminar', { general: 'solo_avisar', danos: 'solo_avisar' });
+    const avisando = resumenDelCierre(base, 'terminar', {
+      tratamientos: { general: 'solo_avisar', danos: 'solo_avisar' },
+    });
     expect(avisando.join(' ')).toContain('pendiente para su contador');
   });
 
@@ -108,6 +110,24 @@ describe('cierre', () => {
     expect(resumenDelCierre(pagado, 'anular').join(' ')).toContain('Bancos anulará');
     const efectivo = { ...base, formaDePago: 'efectivo_sin_banco' } as Descuento;
     expect(resumenDelCierre(efectivo, 'anular').join(' ')).not.toContain('Bancos anulará');
+  });
+
+  const deuda = { ...base, clase: 'deuda_con_el_patrono', subtipoDeDeuda: 'danos' } as Descuento;
+
+  it('anular una deuda pide elegir por qué, sin proponer nada', () => {
+    expect(resumenDelCierre(deuda, 'anular').join(' ')).toContain('Elija si se registró por error');
+  });
+
+  it('por error no se condona y en daños se reversan las partidas', () => {
+    const texto = resumenDelCierre(deuda, 'anular', { causa: 'registro_por_error' }).join(' ');
+    expect(texto).toContain('No se le perdona nada');
+    expect(texto).toContain('reversa las partidas');
+  });
+
+  it('perdonar un daño aceptado recuerda que se parece a un beneficio', () => {
+    const texto = resumenDelCierre(deuda, 'anular', { causa: 'condonacion' }).join(' ');
+    expect(texto).toContain('se perdona');
+    expect(texto).toContain('beneficio');
   });
 
   it('el motivo lleva de 10 a 300 letras', () => {
