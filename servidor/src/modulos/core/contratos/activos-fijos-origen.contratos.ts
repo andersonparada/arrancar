@@ -23,7 +23,7 @@ declare module './mediador.contratos.js' {
         fechaDisponible: string;
         costoCentavos: number;
       };
-      respuesta: { activoId: string };
+      respuesta: { activoId: string; claseDeActivoId: string };
     };
     /**
      * Deshace el alta: borra el activo, su costo y sus tramos, y deja la auditoría con cómo estaba. Solo si ningún cierre

@@ -14,7 +14,7 @@ export class ActivosDePlantacionesEnMediador implements ActivosDePlantaciones {
   recibir(
     operador: Operador,
     pedido: { plantacionId: string; descripcion: string; localidadId: string; fecha: string; costoCentavos: number },
-  ): Promise<{ activoId: string }> {
+  ): Promise<{ activoId: string; claseDeActivoId: string }> {
     const { plantacionId, descripcion, localidadId, fecha, costoCentavos } = pedido;
     return mediador.enviar(operador, 'activos-fijos.recibir_activo_de_origen', {
       modulo: MODULO,

@@ -1,0 +1,208 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ReglaDeCicloCerrado,
+  ReglaDeCicloReabierto,
+  ReglaDeInicioDeProduccionAnulado,
+  ReglaDePlantacionEnProduccion,
+} from './cultivos-cierres.js';
+import { ReglaDeCosechaAnulada, ReglaDeCosechaRegistrada } from './cultivos-cosechas.js';
+import { ReglaDeAplicacionAnulada, ReglaDeInsumosAplicados, ReglaDeInsumosRecalculados } from './cultivos-insumos.js';
+import { ReglaDeAjusteDeRentaAnulado, ReglaDeRentaAjustadaAlCerrar } from './cultivos-renta-en-especie.js';
+import { descuadre, evento, lineasDe } from './pruebas-de-reglas.soporte.js';
+
+const base = {
+  empresaId: 'e',
+  localidadId: 'loc-1',
+  cicloId: 'ciclo-1',
+  cultivoId: 'maiz',
+  claseDeCiclo: 'anual',
+  fecha: '2026-05-10',
+};
+
+const renglon = { movimientoId: 'm1', articuloId: 'a1', tipoDeInventario: 'materia_prima' };
+
+describe('insumos aplicados (§9.3)', () => {
+  const aplicacion = (costoCentavos: number, variacionCentavos: number) => ({
+    ...base,
+    aplicacionId: 'ap-1',
+    documentoDeInventarioId: 'doc-1',
+    renglones: [{ ...renglon, costoCentavos, variacionCentavos }],
+  });
+  const aplicar = (datos: object) => new ReglaDeInsumosAplicados().planear(evento('cultivos.insumos_aplicados', datos));
+  const anular = (datos: object) =>
+    new ReglaDeAplicacionAnulada().planear(evento('cultivos.aplicacion_anulada', datos));
+
+  it('carga en proceso contra el inventario del tipo de cada insumo', () => {
+    const plan = aplicar(aplicacion(5_000, 0));
+
+    expect(descuadre(plan)).toBe(0);
+    expect(lineasDe(plan).filter((l) => l.debe || l.haber)).toMatchObject([
+      { rol: 'cultivos_en_proceso', llave: 'maiz', debe: 5_000 },
+      { rol: 'inventario', llave: 'materia_prima', haber: 5_000 },
+    ]);
+  });
+
+  it('al anular devuelve el costo más la variación al inventario', () => {
+    const plan = anular(aplicacion(5_000, 700));
+
+    expect(descuadre(plan)).toBe(0);
+    expect(lineasDe(plan)).toMatchObject([
+      { rol: 'cultivos_en_proceso', haber: 5_000 },
+      { rol: 'variacion_de_produccion_agricola', haber: 700 },
+      { rol: 'inventario', llave: 'materia_prima', debe: 5_700 },
+    ]);
+    expect(plan).toMatchObject({ partida: { accesoria: true, origen: { modulo: 'cultivos.aplicaciones' } } });
+  });
+
+  it('con la variación negativa al anular, la variación va al Debe', () => {
+    const plan = anular(aplicacion(5_000, -700));
+
+    expect(descuadre(plan)).toBe(0);
+    expect(lineasDe(plan)[1]).toMatchObject({ rol: 'variacion_de_produccion_agricola', debe: 700 });
+    expect(lineasDe(plan)[2]).toMatchObject({ rol: 'inventario', debe: 4_300 });
+  });
+
+  it('sin el tipo de inventario falla: nunca usa la cuenta general', () => {
+    const datos = aplicacion(5_000, 0);
+    datos.renglones[0]!.tipoDeInventario = '';
+
+    expect(() => aplicar(datos)).toThrow('tipoDeInventario');
+  });
+
+  it('el recálculo espera, con su partida al ciclo o a variación', () => {
+    const recalcular = (tratamiento: string, diferenciaCentavos: number) =>
+      new ReglaDeInsumosRecalculados().planear(
+        evento('cultivos.insumos_recalculados', {
+          ...{ ...base, ...renglon, aplicacionId: 'ap-1' },
+          ...{ diferenciaCentavos, tratamiento },
+        }),
+      );
+
+    expect(recalcular('al_ciclo', 300)).toMatchObject({
+      tipo: 'en_espera',
+      codigo: 'recalculo_pendiente_de_inventarios',
+      partida: { accesoria: true, lineas: [{ rol: 'cultivos_en_proceso', debe: 300 }, { haber: 300 }] },
+    });
+    expect(recalcular('a_variacion', -300)).toMatchObject({
+      partida: {
+        lineas: [
+          { rol: 'variacion_de_produccion_agricola', haber: 300 },
+          { rol: 'inventario', debe: 300 },
+        ],
+      },
+    });
+    expect(recalcular('al_ciclo', 0).tipo).toBe('sin_partida');
+  });
+});
+
+describe('cosecha (§9.3)', () => {
+  const cosecha = (valuacion: string, cambios: object = {}) => ({
+    ...base,
+    cosechaId: 'co-1',
+    documentoDeInventarioId: 'doc-1',
+    valuacion,
+    renglones: [
+      { ...renglon, tipoDeInventario: 'producto_terminado', costoCentavos: 8_000 },
+      { ...renglon, movimientoId: 'm2', tipoDeInventario: 'producto_terminado', costoCentavos: 0 },
+    ],
+    ...cambios,
+  });
+  const registrar = (datos: object) =>
+    new ReglaDeCosechaRegistrada().planear(evento('cultivos.cosecha_registrada', datos));
+
+  it('al costo sale del ciclo y el renglón de costo cero no lleva línea', () => {
+    const plan = registrar(cosecha('costo'));
+
+    expect(descuadre(plan)).toBe(0);
+    expect(lineasDe(plan)).toMatchObject([
+      { rol: 'inventario', llave: 'producto_terminado', debe: 8_000 },
+      { rol: 'cultivos_en_proceso', llave: 'maiz', haber: 8_000 },
+    ]);
+  });
+
+  it('a valor de referencia acredita el ingreso por producción en formación', () => {
+    const plan = registrar(cosecha('valor_de_referencia', { claseDeCiclo: 'formacion' }));
+
+    expect(lineasDe(plan).at(-1)).toMatchObject({ rol: 'ingresos_por_produccion_en_formacion', haber: 8_000 });
+  });
+
+  it('el subproducto de un ciclo cerrado usa su rol y, sin enlace, otros ingresos', () => {
+    const plan = registrar(cosecha('otros_ingresos'));
+
+    expect(lineasDe(plan).at(-1)).toMatchObject({
+      rol: 'otros_ingresos_de_subproductos',
+      alternativa: { rol: 'otros_ingresos' },
+      haber: 8_000,
+    });
+  });
+
+  it('sin costo no hay partida, y anularla reversa la de la cosecha', () => {
+    expect(registrar(cosecha('costo', { renglones: [] })).tipo).toBe('sin_partida');
+    expect(new ReglaDeCosechaAnulada().planear(evento('cultivos.cosecha_anulada', cosecha('costo')))).toMatchObject({
+      tipo: 'cancelacion',
+      cancelacion: { origen: { modulo: 'cultivos.cosechas' } },
+    });
+  });
+});
+
+describe('cierre y plantación en producción (§9.3)', () => {
+  const cierre = { ...base, cierreId: 'ci-1', diferenciaCentavos: 900, deterioroCentavos: 200 };
+  const cerrar = (cambios: object = {}) =>
+    new ReglaDeCicloCerrado().planear(evento('cultivos.ciclo_cerrado', { ...cierre, ...cambios }));
+
+  it('el cierre con diferencia espera completo; sin ella no lleva partida', () => {
+    expect(cerrar()).toMatchObject({ tipo: 'en_espera', codigo: 'cierre_pendiente_de_inventarios' });
+    expect(cerrar({ diferenciaCentavos: 0, deterioroCentavos: 0 }).tipo).toBe('sin_partida');
+  });
+
+  it('reabrir reversa lo del cierre', () => {
+    expect(new ReglaDeCicloReabierto().planear(evento('cultivos.ciclo_reabierto', cierre))).toMatchObject({
+      tipo: 'cancelacion',
+      cancelacion: { origen: { modulo: 'cultivos.cierres', documentoId: 'ci-1' } },
+    });
+  });
+
+  const plantacion = {
+    ...{ ...base, claseDeCiclo: 'formacion', montoCentavos: 40_000 },
+    ...{ plantacionId: 'pl-1', activoFijoId: 'af-1', claseDeActivoId: 'clase-plantaciones' },
+  };
+
+  it('pasa de plantaciones en formación al activo de su clase, y anularlo lo reversa', () => {
+    const plan = new ReglaDePlantacionEnProduccion().planear(evento('cultivos.plantacion_en_produccion', plantacion));
+
+    expect(descuadre(plan)).toBe(0);
+    expect(lineasDe(plan)).toMatchObject([
+      { rol: 'activo_fijo', llave: 'clase-plantaciones', debe: 40_000 },
+      { rol: 'plantaciones_en_formacion', llave: 'maiz', haber: 40_000 },
+    ]);
+    expect(
+      new ReglaDeInicioDeProduccionAnulado().planear(evento('cultivos.inicio_de_produccion_anulado', plantacion)),
+    ).toMatchObject({ tipo: 'cancelacion', cancelacion: { origen: { documentoId: 'pl-1' } } });
+  });
+});
+
+describe('ajuste de la renta al cerrar (§5.11)', () => {
+  const ajuste = { ...base, ajusteId: 'aj-1', arrendadorTerceroId: 't-1', montoCentavos: 500 };
+  const ajustar = (montoCentavos: number) =>
+    new ReglaDeRentaAjustadaAlCerrar().planear(
+      evento('cultivos.renta_ajustada_al_cerrar', { ...ajuste, montoCentavos }),
+    );
+
+  it('lo que falta se devenga contra la renta por pagar y lo de más se revierte', () => {
+    expect(lineasDe(ajustar(500))).toMatchObject([
+      { rol: 'cultivos_en_proceso', debe: 500 },
+      { rol: 'renta_en_especie_por_pagar', haber: 500, terceroId: 't-1' },
+    ]);
+    expect(lineasDe(ajustar(-500))).toMatchObject([
+      { rol: 'cultivos_en_proceso', haber: 500 },
+      { rol: 'renta_en_especie_por_pagar', debe: 500 },
+    ]);
+    expect(ajustar(0).tipo).toBe('sin_partida');
+  });
+
+  it('reabrir reversa el ajuste', () => {
+    expect(new ReglaDeAjusteDeRentaAnulado().planear(evento('cultivos.ajuste_de_renta_anulado', ajuste))).toMatchObject(
+      { cancelacion: { origen: { modulo: 'cultivos.ajustes-de-renta', documentoId: 'aj-1' } } },
+    );
+  });
+});

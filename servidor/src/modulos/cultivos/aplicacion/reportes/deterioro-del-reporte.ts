@@ -47,7 +47,7 @@ const notasDe = ({ soloGastado, sinValorNeto, trasladados, cerrados, conPerdida 
   ...nota(
     cerrados,
     (l) =>
-      `Ya cerrados: su deterioro es el que midió el cierre, no una estimación. Véalo en la pestaña «Cierre» del ciclo: ${l}.`,
+      `Ya cerrados: su deterioro es el que midió el cierre, no una estimación. Véalo en la columna «Deterioro del cierre» de la hoja de costo o en la pestaña «Cierre» del ciclo: ${l}.`,
   ),
   ...nota(
     conPerdida,

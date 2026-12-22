@@ -77,6 +77,13 @@ export class OrigenesDeCostoDrizzle implements OrigenesDeCosto {
     return aCentavos(rows[0]?.total ?? '0');
   }
 
+  async ivaAsignadoVigente(lineaId: string): Promise<number> {
+    const { rows } = await transaccionEnCurso().execute<{ total: string }>(
+      sql`select cultivos.iva_asignado_vigente(${lineaId}::uuid) as total`,
+    );
+    return aCentavos(rows[0]?.total ?? '0');
+  }
+
   private async linea(id: string): Promise<OrigenLeido | null> {
     const [fila] = await transaccionEnCurso()
       .select(COLUMNAS_DE_LINEA)

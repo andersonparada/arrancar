@@ -22,6 +22,7 @@ const COLUMNAS_DE_PRODUCCION = [
   columna('costoPorSuperficie', 'Costo por unidad de superficie', 'dinero'),
   columna('costoPorUnidad', 'Costo por unidad cosechada', 'dinero'),
   columna('deterioroPosible', 'Deterioro posible', 'dinero'),
+  columna('deterioroDelCierre', 'Deterioro del cierre', 'dinero'),
 ];
 
 const produccion = (filas: FilaDeReporte[], unidad: UnidadDeReporte, notas: string[]): SeccionLeida => ({

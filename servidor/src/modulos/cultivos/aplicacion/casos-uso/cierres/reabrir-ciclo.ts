@@ -9,6 +9,7 @@ import type { CierreVigente } from '../../puertos/cierres.js';
 import { avisoDeCosechasTrasElCierre } from './aviso-de-cosechas-tras-el-cierre.js';
 import { avisoDeRepartosSinLaPlantacion } from './aviso-de-repartos-sin-la-plantacion.js';
 import { devolverAlCiclo } from './devolver-al-ciclo.js';
+import { ajustesDeRentaAnulados } from './eventos-de-ajuste-de-renta.js';
 import { devolverLaPlantacion } from './plantacion-del-cierre.js';
 import { cicloExistente } from '../ciclos/dependencias-de-ciclos.js';
 import { baseDeEventoDe, cierreParaVer, type DependenciasDeCierres } from './dependencias-de-cierres.js';
@@ -56,7 +57,11 @@ export class ReabrirCiclo {
     await this.deshacer(operador, { ciclo, vigente, cierre: anterior.cierre, motivo });
     await auditoria.registrar({ recurso: 'cultivos.ciclos', registroId: cicloId, accion: 'reabrir', anterior, motivo });
     const cierre = await consultas.obtener(vigente.id);
-    await publicadorDeEventos.publicar([new CicloReabierto(eventoDe(ciclo, cierre))]);
+    const anulados = ajustesDeRentaAnulados(await this.dependencias.repositorio.ajustesDe(vigente.id), {
+      ciclo,
+      fecha: vigente.fecha,
+    });
+    await publicadorDeEventos.publicar([...anulados, new CicloReabierto(eventoDe(ciclo, cierre))]);
     return { cierre: cierreParaVer(cierre, vista), avisos };
   }
 

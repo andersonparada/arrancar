@@ -138,7 +138,9 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   anticipos_por_liquidar: rol('Anticipos por liquidar', [LIQUIDAR, PAGAR, CAJA], { auxiliar: true }),
   cuentas_por_cobrar_a_empleados: rol('Cuentas por cobrar a empleados', [LIQUIDAR, PAGAR, CAJA, PLANILLA]),
   perdidas_no_deducibles: rol('Pérdidas no deducibles', [CAJA, LIQUIDAR, PAGAR, PLANILLA, INVENTARIOS]),
-  otros_ingresos: rol('Otros ingresos', [CAJA, LIQUIDAR, PAGAR, COMPRAS, ACTIVOS, INVENTARIOS, ...CULTIVOS]),
+  otros_ingresos: rol('Otros ingresos', [CAJA, LIQUIDAR, PAGAR, COMPRAS, ACTIVOS, INVENTARIOS, ...CULTIVOS], {
+    soloIngresos: true,
+  }),
   puente_de_apertura: rol('Puente de apertura', PROPIOS),
   activo_fijo: rol('Activo fijo', [ACTIVOS], { llave: 'Clase de activo', auxiliar: true }),
   depreciacion_acumulada: rol('Depreciación acumulada', [ACTIVOS], { llave: 'Clase de activo', auxiliar: true }),

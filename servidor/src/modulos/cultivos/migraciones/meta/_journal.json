@@ -414,6 +414,13 @@
       "when": 1797950303000,
       "tag": "0058_ct_ori_proteccion_del_origen",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797963340161,
+      "tag": "0059_cu_ct_b_iva_asignado",
+      "breakpoints": true
     }
   ]
 }

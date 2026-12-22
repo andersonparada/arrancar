@@ -70,7 +70,7 @@ export class IniciarProduccion {
     const anterior = await consultasDePlantaciones.obtener(plantacionId);
     const { ciclo, fecha, saldo } = await this.comprobar(operador, { anterior, fecha: entrada.solicitud.fecha });
     const descripcion = `Plantación ${anterior.codigo}: ${anterior.cultivoNombre}`;
-    const { activoId } = await activos.recibir(operador, {
+    const { activoId, claseDeActivoId } = await activos.recibir(operador, {
       ...{ plantacionId, descripcion, fecha },
       ...{ localidadId: anterior.localidadId, costoCentavos: saldo },
     });
@@ -79,7 +79,7 @@ export class IniciarProduccion {
     await plantaciones.guardar(plantacion);
     const accion = { recurso: 'cultivos.plantaciones', registroId: plantacionId, accion: 'cerrar' } as const;
     await auditoria.registrar({ ...accion, anterior });
-    await this.anunciar(ciclo, { plantacionId, activoId, fecha, saldo });
+    await this.anunciar(ciclo, { plantacionId, activoId, claseDeActivoId, fecha, saldo });
     const avisos = await this.avisos(anterior, fecha);
     return { plantacion: await consultasDePlantaciones.obtener(plantacionId), avisos };
   }
@@ -110,13 +110,13 @@ export class IniciarProduccion {
 
   private async anunciar(
     ciclo: Ciclo,
-    entrada: { plantacionId: string; activoId: string; fecha: string; saldo: number },
+    entrada: { plantacionId: string; activoId: string; claseDeActivoId: string; fecha: string; saldo: number },
   ): Promise<void> {
-    const { plantacionId, activoId, fecha, saldo } = entrada;
+    const { plantacionId, activoId, claseDeActivoId, fecha, saldo } = entrada;
     await this.dependencias.publicadorDeEventos.publicar([
       new PlantacionEnProduccion({
         ...baseDeEventoDeProduccion(ciclo, fecha),
-        ...{ plantacionId, claseDeActivoId: null, montoCentavos: saldo },
+        ...{ plantacionId, claseDeActivoId, montoCentavos: saldo },
         activoFijoId: activoId,
       }),
     ]);
