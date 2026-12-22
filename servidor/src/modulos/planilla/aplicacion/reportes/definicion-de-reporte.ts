@@ -9,6 +9,7 @@ import type {
 import type { LectorDeCifras } from '../lector-de-cifras.js';
 import type {
   ConsultasDeReportes,
+  LectorDePoliticaDeAnticipos,
   LectorDePoliticaDeContingencia,
   PoliticaDelMesDelIsr,
 } from '../puertos/puertos-de-reportes.js';
@@ -18,6 +19,7 @@ export interface FuentesDeReporte {
   consultas: ConsultasDeReportes;
   politicaDelIsr: PoliticaDelMesDelIsr;
   politicaDeContingencia: LectorDePoliticaDeContingencia;
+  politicaDeAnticipos: LectorDePoliticaDeAnticipos;
   cifras: Pick<LectorDeCifras, 'parametro'>;
 }
 

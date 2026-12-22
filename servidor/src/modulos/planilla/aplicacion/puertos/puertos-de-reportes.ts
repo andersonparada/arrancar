@@ -50,6 +50,18 @@ export interface ConsultasDeReportes {
   veLaEmpresaEntera(): Promise<boolean>;
   isrRetenidoPorMes(filtro: FiltroDeReporte, criterio: CriterioDelMesDelIsr): Promise<LecturaDelIsr>;
   finiquitosDelPeriodo(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
+  descuentosCondonados(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
+  /** Condonaciones anuladas y descuentos anulados por error: se muestran aparte y no suman. */
+  anuladosPorError(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
+  registradoYPagadoPorLaMisma(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
+  anticiposPorPagar(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
+  reintegrosPorPagar(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
+  novedadesDeDescuentosSinTomar(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
+}
+
+export interface LectorDePoliticaDeAnticipos {
+  /** `planilla.anticipos.dias_por_pagar_para_avisar`. */
+  diasPorPagarParaAvisar(operador: Operador): Promise<number>;
 }
 
 /** Lee de la configuración el criterio del mes del ISR. */

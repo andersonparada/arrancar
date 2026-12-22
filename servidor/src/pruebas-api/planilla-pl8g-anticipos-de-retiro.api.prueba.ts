@@ -141,4 +141,18 @@ describe('un anticipo asignado a un retiro', () => {
 
     expect(filas[0]!.puede).toBe(false);
   });
+
+  describe('el reporte de anticipos por pagar', () => {
+    it('lista el asignado con su retiro', async () => {
+      const retiroId = await abrirRetiro();
+      await asignar(retiroId, await anticipoPorPagar('12.00'));
+
+      const reporte = await cuenta.propietario.get('/api/planilla/reportes/anticipos-por-pagar');
+
+      expect(reporte.estado, JSON.stringify(reporte.cuerpo)).toBe(200);
+      expect(reporte.cuerpo.filas).toEqual(
+        expect.arrayContaining([expect.objectContaining({ monto: '12.00', retiro: expect.any(String) })]),
+      );
+    });
+  });
 });

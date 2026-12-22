@@ -4,6 +4,14 @@ import { personasParaContingencia } from './personas-de-contingencia.drizzle.js'
 import { libroDeSalarios } from './libro-de-salarios.drizzle.js';
 import { retirosAbiertos } from './retiros-abiertos.drizzle.js';
 import { veLaEmpresaEntera } from './reportes.sql.js';
+import {
+  anticiposPorPagar,
+  anuladosPorError,
+  descuentosCondonados,
+  novedadesDeDescuentosSinTomar,
+  registradoYPagadoPorLaMisma,
+  reintegrosPorPagar,
+} from './reportes-de-descuentos.drizzle.js';
 import { isrRetenidoPorMes } from './reporte-de-isr.drizzle.js';
 import {
   costoDeLaManoDeObra,
@@ -32,4 +40,10 @@ export class ConsultasDeReportesDrizzle implements ConsultasDeReportes {
   veLaEmpresaEntera = veLaEmpresaEntera;
   isrRetenidoPorMes = isrRetenidoPorMes;
   finiquitosDelPeriodo = finiquitosDelPeriodo;
+  descuentosCondonados = descuentosCondonados;
+  anuladosPorError = anuladosPorError;
+  registradoYPagadoPorLaMisma = registradoYPagadoPorLaMisma;
+  anticiposPorPagar = anticiposPorPagar;
+  reintegrosPorPagar = reintegrosPorPagar;
+  novedadesDeDescuentosSinTomar = novedadesDeDescuentosSinTomar;
 }

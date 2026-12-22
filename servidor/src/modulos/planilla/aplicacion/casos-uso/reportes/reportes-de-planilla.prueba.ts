@@ -44,6 +44,7 @@ const dependencias: DependenciasDeReportes = {
   auditoria: { registrar: async (entrada) => void auditadas.push(entrada) },
   consultas,
   politicaDelIsr: { criterio: async () => 'devengo' },
+  politicaDeAnticipos: { diasPorPagarParaAvisar: async () => 3 },
   politicaDeContingencia: {
     leer: async () => ({
       diasParaPagarElFiniquito: 0,

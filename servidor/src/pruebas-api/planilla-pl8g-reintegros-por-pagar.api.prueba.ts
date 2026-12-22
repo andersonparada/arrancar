@@ -112,4 +112,20 @@ describe('un reintegro por banco', () => {
     expect(anulado.estado, JSON.stringify(anulado.cuerpo)).toBe(200);
     expect(anulado.cuerpo.estado).toBe('anulado');
   });
+
+  it('los reportes muestran lo que falta pagar y lo que la misma persona registró y pagó', async () => {
+    await registrarPorBanco('15.00');
+    const reporte = async (clave: string) => {
+      const respuesta = await cuenta.propietario.get(`/api/planilla/reportes/${clave}`);
+      expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+      return respuesta.cuerpo;
+    };
+
+    expect((await reporte('reintegros-por-pagar')).filas).toEqual(
+      expect.arrayContaining([expect.objectContaining({ monto: '15.00' })]),
+    );
+    await reporte('registrado-y-pagado-por-la-misma-persona');
+    await reporte('descuentos-condonados');
+    await reporte('novedades-de-descuentos-sin-tomar');
+  });
 });
