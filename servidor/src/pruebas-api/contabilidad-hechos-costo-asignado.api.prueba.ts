@@ -12,6 +12,7 @@ import { RUTA_DE_HECHOS } from './soporte/escenario-de-hechos-api.js';
 import {
   armarEscenarioDeCostoAsignado,
   asignar,
+  asignarConAvisos,
   enlazarFrijol,
   enlazarSegundoConcepto,
   facturaDe,
@@ -31,6 +32,8 @@ import {
 const entorno = usarEntornoApi();
 let e: EscenarioDeCostoAsignado;
 let anteriorAlInicio: { factura: { lineaId: string }; nota: string };
+/** Otros dos orígenes anteriores al inicio, para las pruebas del aviso. */
+let paraAvisos: { factura: { lineaId: string }; nota: string };
 
 const propietario = () => propietarioDe(e.base);
 const deLinea = (lineaId: string, cicloId: string) =>
@@ -42,6 +45,7 @@ beforeAll(async () => {
   instalarDestinoFalso();
   e = await armarEscenarioDeCostoAsignado(entorno, 'costoasignado');
   anteriorAlInicio = { factura: await facturaDe(e, '2025-10-10'), nota: await notaDe(e, '2025-10-12') };
+  paraAvisos = { factura: await facturaDe(e, '2025-10-11'), nota: await notaDe(e, '2025-10-13') };
   await iniciarContabilidadDeCostoAsignado(e, { empresa: '2025-10-01', contabilidad: '2025-11-01' });
   const reproceso = await propietario().post(`${RUTA_DE_HECHOS}/reprocesar`, {});
   expect(reproceso.estado, JSON.stringify(reproceso.cuerpo)).toBe(200);
@@ -108,6 +112,42 @@ describe('el origen que recogió la apertura (B)', () => {
       ['1.1', '500.00', '0.00'],
       ['1.4', '0.00', '500.00'],
     ]);
+  });
+});
+
+describe('el aviso de un costo anterior al inicio de la contabilidad', () => {
+  const clave = '/api/configuracion/cultivos.asignaciones.avisar_origen_anterior_al_inicio';
+
+  it('sale al asignar un documento anterior al inicio, con el texto fijo, y no con uno posterior', async () => {
+    const anterior = await asignarConAvisos(e, {
+      ...{ origen: 'linea_de_compra', origenId: paraAvisos.factura.lineaId, monto: '1120' },
+      cicloId: await nuevoCicloDeCosto(e),
+    });
+    const { lineaId } = await facturaDe(e, '2025-11-20');
+    const posterior = await asignarConAvisos(e, {
+      ...{ origen: 'linea_de_compra', origenId: lineaId, monto: '1120' },
+      cicloId: await nuevoCicloDeCosto(e),
+    });
+
+    expect(anterior.avisos.map((aviso) => aviso.codigo)).toContain('origen_anterior_al_inicio');
+    expect(anterior.avisos.find((aviso) => aviso.codigo === 'origen_anterior_al_inicio')?.mensaje).toMatch(
+      /^Este gasto es de antes de que empezara la contabilidad\./,
+    );
+    expect(posterior.avisos.map((aviso) => aviso.codigo)).not.toContain('origen_anterior_al_inicio');
+  });
+
+  it('con la clave apagada para la empresa no sale', async () => {
+    await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.base.siembras.cuenta.empresaId });
+    const apagada = await entorno.soporte.put(clave, { nivel: 'empresa', valor: false });
+    expect(apagada.estado, JSON.stringify(apagada.cuerpo)).toBe(204);
+
+    const asignacion = await asignarConAvisos(e, {
+      ...{ origen: 'movimiento_bancario', origenId: paraAvisos.nota, monto: '500' },
+      cicloId: await nuevoCicloDeCosto(e),
+    });
+
+    expect(asignacion.avisos.map((aviso) => aviso.codigo)).not.toContain('origen_anterior_al_inicio');
+    await entorno.soporte.delete(`${clave}?nivel=empresa`);
   });
 });
 

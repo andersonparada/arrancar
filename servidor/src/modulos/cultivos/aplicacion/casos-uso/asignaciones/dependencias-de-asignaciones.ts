@@ -11,9 +11,11 @@ import type { OrigenDeCompra } from '../../../dominio/asignacion.js';
 import { SinPermisoDeCostos, SinPermisoDelOrigen } from '../../errores-de-costos.js';
 import type { AccesoAlOrigen, VistaDeAsignaciones } from '../../dto/asignacion.dto.js';
 import type {
+  ConfiguracionDeAsignaciones,
   ConsultasDeAsignaciones,
   ConsultasPorAsignar,
   ContadorDeAsignaciones,
+  FechaDeInicioContable,
   FechasAbiertas,
   OrigenesDeCosto,
   ReferenciasDeAsignaciones,
@@ -39,6 +41,8 @@ export interface DependenciasDeAsignaciones {
   contador: ContadorDeAsignaciones;
   fechas: FechasAbiertas;
   fechaDeInicio: FechaDeInicioDeLaEmpresa;
+  fechaDeInicioContable: FechaDeInicioContable;
+  configuracionDeAvisos: ConfiguracionDeAsignaciones;
   referencias: ReferenciasDeAsignaciones;
   /** La bolsa común: anular lo asignado a ella no puede dejarla en negativo (ya se repartió). */
   bolsa: BolsaDeLaLocalidad;

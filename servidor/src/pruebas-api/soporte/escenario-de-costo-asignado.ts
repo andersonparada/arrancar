@@ -196,14 +196,22 @@ export async function notaDe(e: EscenarioDeCostoAsignado, fecha: string): Promis
   return creada.cuerpo.id as string;
 }
 
+/** Asigna todo el origen a un ciclo y devuelve la asignación (con sus avisos). */
+export async function asignarConAvisos(
+  e: EscenarioDeCostoAsignado,
+  datos: { origen: 'linea_de_compra' | 'movimiento_bancario'; origenId: string; cicloId: string; monto: string },
+): Promise<{ id: string; avisos: Array<{ codigo: string; mensaje: string }> }> {
+  const creada = await propietarioDe(e.base).post(RUTA_DE_ASIGNACIONES, cuerpoDeAsignacion(e.base, datos));
+  expect(creada.estado, JSON.stringify(creada.cuerpo)).toBe(201);
+  return creada.cuerpo;
+}
+
 /** Asigna todo el origen a un ciclo y devuelve el id de la asignación. */
 export async function asignar(
   e: EscenarioDeCostoAsignado,
-  datos: { origen: 'linea_de_compra' | 'movimiento_bancario'; origenId: string; cicloId: string; monto: string },
+  datos: Parameters<typeof asignarConAvisos>[1],
 ): Promise<string> {
-  const creada = await propietarioDe(e.base).post(RUTA_DE_ASIGNACIONES, cuerpoDeAsignacion(e.base, datos));
-  expect(creada.estado, JSON.stringify(creada.cuerpo)).toBe(201);
-  return creada.cuerpo.id as string;
+  return (await asignarConAvisos(e, datos)).id;
 }
 
 /** Enlaza el segundo concepto de gasto (el que la prueba deja sin enlace para que una compra espere). */

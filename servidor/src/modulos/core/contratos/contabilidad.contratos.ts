@@ -181,6 +181,14 @@ declare module './mediador.contratos.js' {
       datos: { roles: RolDeCuenta[] };
       respuesta: { conEnlace: RolDeCuenta[] } | null;
     };
+    /**
+     * La fecha desde la que la empresa lleva su contabilidad en el sistema (`contabilidad.inicios.fecha`). Cultivos la usa
+     * para avisar al asignar un costo anterior al inicio. `null` si Contabilidad está apagada o la empresa no tiene inicio.
+     */
+    'contabilidad.fecha_de_inicio': {
+      datos: Record<string, never>;
+      respuesta: { fecha: string } | null;
+    };
     /** Fase 2: base contable y fiscal por activo a la fecha. */
     'contabilidad.bases_fiscales_y_contables': {
       datos: { fecha: string };

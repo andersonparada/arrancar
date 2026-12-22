@@ -17,6 +17,8 @@ import { rutasAsignaciones } from '../http/asignaciones.rutas.js';
 import { ConfiguracionDeRentaEnConfiguracion } from '../infraestructura/configuracion-de-renta-en-configuracion.js';
 import { CosechadoParaRentaDrizzle } from '../infraestructura/persistencia/cosechado-para-renta.drizzle.js';
 import { ContratosDeRentaEnMediador } from '../infraestructura/renta-en-especie-en-mediador.js';
+import { ConfiguracionDeAsignacionesEnConfiguracion } from '../infraestructura/configuracion-de-asignaciones-en-configuracion.js';
+import { FechaDeInicioContableEnMediador } from '../infraestructura/fecha-de-inicio-contable-en-mediador.js';
 import { FechaDeInicioEnMediador } from '../infraestructura/fecha-de-inicio-en-mediador.js';
 import { FechasAbiertasEnContabilidadEInventarios } from '../infraestructura/fechas-abiertas.js';
 import { AuxiliarDeCostosDrizzle } from '../infraestructura/persistencia/auxiliar-de-costos.drizzle.js';
@@ -47,6 +49,8 @@ function dependenciasDeAsignaciones(): DependenciasDeAsignaciones {
     contador: new ContadorDeAsignacionesDrizzle(),
     fechas: new FechasAbiertasEnContabilidadEInventarios(),
     fechaDeInicio: new FechaDeInicioEnMediador(),
+    fechaDeInicioContable: new FechaDeInicioContableEnMediador(),
+    configuracionDeAvisos: new ConfiguracionDeAsignacionesEnConfiguracion(),
     referencias: new ReferenciasDeAsignacionesDrizzle(),
     bolsa: new BolsaDeLaLocalidadDrizzle(),
   };

@@ -97,6 +97,17 @@ export interface FechasAbiertas {
   primerDiaAbierto(operador: Operador, fecha: string): Promise<string | null>;
 }
 
+/** Desde cuándo lleva la empresa su contabilidad (Contabilidad lo responde por el mediador); `null` si está apagada o sin inicio. */
+export interface FechaDeInicioContable {
+  obtener(operador: Operador): Promise<string | null>;
+}
+
+/** Lo que la empresa fijó para los avisos de sus asignaciones (`cultivos.asignaciones.*`). */
+export interface ConfiguracionDeAsignaciones {
+  /** Si se avisa al asignar un costo cuyo documento de origen es anterior al inicio de la contabilidad. */
+  avisarOrigenAnteriorAlInicio(operador: Operador): Promise<boolean>;
+}
+
 /** Lo que una asignación comprueba de otros registros de la empresa. */
 export interface ReferenciasDeAsignaciones {
   rubroActivo(rubroId: string): Promise<boolean>;

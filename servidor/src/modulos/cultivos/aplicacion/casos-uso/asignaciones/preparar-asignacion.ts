@@ -2,7 +2,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { DatosDeAsignacion } from '../../../dominio/asignacion.js';
-import { AVISO_SIN_FACTURA } from '../../../dominio/avisos-de-asignacion.js';
+import { AVISO_ORIGEN_ANTERIOR_AL_INICIO, AVISO_SIN_FACTURA } from '../../../dominio/avisos-de-asignacion.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import { LineaNoAsignable } from '../../../dominio/errores-de-asignaciones.js';
 import type { FechaDeAsignacion } from '../../../dominio/fecha-de-asignacion.js';
@@ -20,7 +20,10 @@ export interface AsignacionPreparada {
   avisos: AvisoDeAsignacion[];
 }
 
-type Piezas = Pick<DependenciasDeAsignaciones, 'ciclos' | 'origenes' | 'referencias' | 'fechas' | 'fechaDeInicio'>;
+type Piezas = Pick<
+  DependenciasDeAsignaciones,
+  'ciclos' | 'origenes' | 'referencias' | 'fechas' | 'fechaDeInicio' | 'fechaDeInicioContable' | 'configuracionDeAvisos'
+>;
 
 /** Revisa que se pueda asignar lo pedido y arma los datos: destino, origen bloqueado, reglas de §3.4 y fecha. */
 export class PreparadorDeAsignacion {
@@ -55,8 +58,19 @@ export class PreparadorDeAsignacion {
     return {
       datos: this.datos({ solicitud, origen, localidadId, fecha, montoCentavos }),
       ciclo,
-      avisos: avisosDe(origen, fecha),
+      avisos: [...avisosDe(origen, fecha), ...(await this.avisoDelInicioContable(operador, origen.fecha))],
     };
+  }
+
+  /** No bloquea ni se guarda: avisa si el documento de origen es anterior al inicio de la contabilidad y la empresa no lo apagó. */
+  private async avisoDelInicioContable(operador: Operador, fechaDelOrigen: string): Promise<AvisoDeAsignacion[]> {
+    const { configuracionDeAvisos, fechaDeInicioContable } = this.piezas;
+    if (!(await configuracionDeAvisos.avisarOrigenAnteriorAlInicio(operador))) return [];
+    const inicio = await fechaDeInicioContable.obtener(operador);
+    if (inicio === null || fechaDelOrigen >= inicio) return [];
+    return [
+      { codigo: 'origen_anterior_al_inicio', mensaje: AVISO_ORIGEN_ANTERIOR_AL_INICIO, fechaOriginal: fechaDelOrigen },
+    ];
   }
 
   /** Bloquea primero y lee después: lo que se lee ya no cambia hasta que termina la transacción. */

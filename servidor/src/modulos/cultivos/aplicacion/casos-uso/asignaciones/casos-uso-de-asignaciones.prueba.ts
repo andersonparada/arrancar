@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
-import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import {
   AuditoriaEnMemoria,
   CorrelativosEnMemoria,
@@ -8,7 +7,7 @@ import {
   UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
-import { Ciclo } from '../../../dominio/ciclo.js';
+import type { Ciclo } from '../../../dominio/ciclo.js';
 import {
   AsignacionInvalida,
   AsignacionMayorQueLaLinea,
@@ -29,6 +28,11 @@ import {
   lineaDePrueba,
   movimientoDePrueba,
 } from '../../../pruebas/dobles-de-asignaciones.js';
+import {
+  ConfiguracionDeAsignacionesFija,
+  FechaDeInicioContableFija,
+  cicloDeAsignaciones,
+} from '../../../pruebas/dobles-de-aviso-de-inicio.soporte.js';
 import { BolsaFija } from '../../../pruebas/dobles-de-repartos.js';
 import { AuxiliarEnMemoria, CiclosEnMemoria, FechaDeInicioFija } from '../../../pruebas/dobles-de-labores.js';
 import type { SolicitudDeAsignacion, VistaDeAsignaciones } from '../../dto/asignacion.dto.js';
@@ -42,34 +46,7 @@ const RUBRO = '00000000-0000-4000-8000-0000000000b1';
 const LOCALIDAD_VISIBLE = '00000000-0000-4000-8000-0000000000f1';
 const TODO: VistaDeAsignaciones = { verCostos: true, libro: 'permitido', bancos: 'permitido', contratos: 'permitido' };
 
-function cicloNuevo(): Ciclo {
-  return Ciclo.crear(Identificador.desde(operador.empresaId), {
-    codigo: 'C-1',
-    nombre: 'Maíz de primera',
-    localidadId: crypto.randomUUID(),
-    clase: 'anual',
-    cultivoId: crypto.randomUUID(),
-    variedadId: null,
-    destinoId: null,
-    plantacionId: null,
-    asociadoACicloId: null,
-    divididoDeCicloId: null,
-    fechaDeSiembraPlaneada: '2026-05-01',
-    fechaDeCosechaEsperada: null,
-    produccionEsperada: null,
-    observaciones: null,
-    parcelas: [
-      {
-        parcelaId: crypto.randomUUID(),
-        areaSembradaCentesimas: 10000,
-        cantidadOriginal: null,
-        unidadOriginal: null,
-        varasPorLadoDeCuerda: null,
-        factorDeOcupacion: '1',
-      },
-    ],
-  });
-}
+const cicloNuevo = () => cicloDeAsignaciones(operador.empresaId);
 
 const LINEA = lineaDePrueba();
 const MOVIMIENTO = movimientoDePrueba();
@@ -105,6 +82,8 @@ function armar(origenes = [LINEA, MOVIMIENTO]): void {
     contador: new ContadorFijo(),
     fechas,
     fechaDeInicio: new FechaDeInicioFija(),
+    fechaDeInicioContable: new FechaDeInicioContableFija(null),
+    configuracionDeAvisos: new ConfiguracionDeAsignacionesFija(),
     referencias: new ReferenciasDeAsignacionesEnMemoria([RUBRO], [LOCALIDAD_VISIBLE]),
     bolsa,
   };

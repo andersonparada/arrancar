@@ -17,6 +17,7 @@ import {
   PorAsignarFijo,
   ReferenciasDeAsignacionesEnMemoria,
 } from './dobles-de-asignaciones.js';
+import { ConfiguracionDeAsignacionesFija, FechaDeInicioContableFija } from './dobles-de-aviso-de-inicio.soporte.js';
 import { AuxiliarEnMemoria, CiclosEnMemoria, FechaDeInicioFija } from './dobles-de-labores.js';
 import { ConfiguracionDeRentaFija, CosechadoFijo } from './dobles-de-renta.soporte.js';
 import { BolsaFija } from './dobles-de-repartos.js';
@@ -124,6 +125,8 @@ export function armarEscenario() {
     contador: new ContadorFijo(),
     fechas: new FechasAbiertasFijas(),
     fechaDeInicio: new FechaDeInicioFija(),
+    fechaDeInicioContable: new FechaDeInicioContableFija(null),
+    configuracionDeAvisos: new ConfiguracionDeAsignacionesFija(),
     referencias: new ReferenciasDeAsignacionesEnMemoria([RUBRO], [LOCALIDAD], [ARTICULO]),
     contratos,
     cosechado: new CosechadoFijo(),
