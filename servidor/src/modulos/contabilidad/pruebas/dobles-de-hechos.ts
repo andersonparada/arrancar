@@ -2,6 +2,7 @@ import type { RolDeCuenta } from '../../core/contratos/contabilidad.contratos.js
 import type {
   CalendarioContable,
   DatosDeProveedor,
+  EventoConEstado,
   EventosPorProcesar,
   HechoGuardado,
   HechoPorAnotar,
@@ -128,6 +129,14 @@ export class EventosEnMemoria implements EventosPorProcesar {
 
   async pendientesDeDocumento(nombres: readonly string[], documentoId: string): Promise<EventoParaRegla[]> {
     return this.sinResolver(nombres).filter((evento) => JSON.stringify(evento.datos).includes(documentoId));
+  }
+
+  async deDocumento(nombres: readonly string[], documentoId: string): Promise<EventoConEstado[]> {
+    return this.eventos
+      .map((evento, indice) => ({ ...evento, numero: indice + 1 }))
+      .filter((evento) => nombres.includes(evento.nombre))
+      .filter((evento) => JSON.stringify(evento.datos).includes(documentoId))
+      .map((evento) => ({ evento, estado: this.hechos.de(evento.id)?.estado ?? null }));
   }
 
   private sinResolver(nombres: readonly string[]): EventoParaRegla[] {

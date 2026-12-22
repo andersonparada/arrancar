@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { ContextoDeReglas } from '../plan-de-hecho.js';
 import { ReglaDeAsignacionAnulada, ReglaDeCostoAsignado } from './cultivos-asignaciones.js';
 import { ReglaDeCargoDeDepreciacionAnulado, ReglaDeDepreciacionCargada } from './cultivos-depreciacion.js';
 import { ReglaDeJornalesAnulados, ReglaDeJornalesDevengados } from './cultivos-jornales.js';
@@ -13,14 +12,6 @@ const base = {
   claseDeCiclo: 'anual',
   fecha: '2026-05-10',
 };
-
-const contexto = (cambios: Partial<ContextoDeReglas> = {}): ContextoDeReglas => ({
-  fechaDeInicio: '2026-01-01',
-  aperturaArmadaEn: null,
-  ejerciciosCerrados: new Set<number>(),
-  comisionesConFactura: 'por_libro_de_compras',
-  ...cambios,
-});
 
 describe('jornales de Cultivos (§9.3)', () => {
   const labor = {
@@ -130,14 +121,14 @@ describe('costo asignado a un ciclo (§9.3)', () => {
     origen: 'linea_de_compra',
     conceptoDeGastoId: 'concepto-fert',
     conceptoBancarioId: null,
-    fechaDelOrigen: '2026-05-08',
+    origenDocumentoId: 'doc-1',
     aBolsa: false,
     montoCentavos: 112_000,
     baseCentavos: 100_000,
     ivaNoAcreditableCentavos: 12_000,
   };
-  const asignar = (cambios: object = {}, ctx: Partial<ContextoDeReglas> = {}) =>
-    new ReglaDeCostoAsignado().planear(evento('cultivos.costo_asignado', { ...asignacion, ...cambios }), contexto(ctx));
+  const asignar = (cambios: object = {}) =>
+    new ReglaDeCostoAsignado().planear(evento('cultivos.costo_asignado', { ...asignacion, ...cambios }));
 
   it('parte la base al gasto del concepto y el IVA no acreditable a su rol', () => {
     const plan = asignar();
@@ -173,53 +164,30 @@ describe('costo asignado a un ciclo (§9.3)', () => {
     conceptoBancarioId: 'concepto-b',
     baseCentavos: 112_000,
     ivaNoAcreditableCentavos: 0,
+    origenDocumentoId: 'mov-1',
   };
-  const haberDe = (plan: ReturnType<typeof asignar>) => lineasDe(plan).filter((linea) => linea.haber > 0);
+  const segunElOrigenDe = (plan: ReturnType<typeof asignar>) =>
+    plan.tipo === 'partida' ? plan.partida.segunElOrigen : undefined;
 
-  describe('ejercicio de la partida original', () => {
-    it('emitida antes del inicio y contabilizada en el inicio: al gasto y al IVA (abono comprado antes de empezar)', () => {
-      const plan = asignar({ fechaDelOrigen: '2025-12-20' });
+  describe('según dónde quedó el origen (lo decide Contabilidad con la partida real, no con las fechas)', () => {
+    it('lleva el Haber del mismo ejercicio y deja las otras dos opciones, con el ejercicio de la asignación', () => {
+      const segun = segunElOrigenDe(asignar());
 
-      expect(haberDe(plan)).toMatchObject([
-        { rol: 'gasto_por_concepto', haber: 100_000 },
-        { rol: 'iva_no_acreditable', haber: 12_000 },
+      expect(segun).toMatchObject({
+        origen: { modulo: 'libro-de-compras.documentos', documentoId: 'doc-1' },
+        ejercicio: 2026,
+      });
+      expect(segun?.ejercicioAnterior).toMatchObject([{ rol: 'otros_ingresos', haber: 112_000 }]);
+      expect(segun?.recogidoPorLaApertura).toMatchObject([{ rol: 'apertura_por_regularizar', haber: 112_000 }]);
+    });
+
+    it('el origen de un movimiento es el movimiento de Bancos y su Haber va al concepto bancario', () => {
+      const plan = asignar(delBanco);
+
+      expect(segunElOrigenDe(plan)?.origen).toEqual({ modulo: 'bancos.movimientos', documentoId: 'mov-1' });
+      expect(lineasDe(plan).filter((linea) => linea.haber > 0)).toMatchObject([
+        { rol: 'concepto_bancario', llave: 'concepto-b', haber: 112_000 },
       ]);
-    });
-
-    it('partida del año anterior sin cerrar: todo a otros ingresos', () => {
-      const plan = asignar({ fechaDelOrigen: '2025-12-20' }, { fechaDeInicio: '2025-01-01' });
-
-      expect(haberDe(plan)).toMatchObject([{ rol: 'otros_ingresos', haber: 112_000 }]);
-    });
-
-    it('partida en un ejercicio cerrado: todo a otros ingresos', () => {
-      const plan = asignar(
-        { fechaDelOrigen: '2025-12-20' },
-        { fechaDeInicio: '2025-01-01', ejerciciosCerrados: new Set([2025]) },
-      );
-
-      expect(haberDe(plan)).toMatchObject([{ rol: 'otros_ingresos', haber: 112_000 }]);
-    });
-
-    it('un movimiento anterior al inicio no tiene partida: todo a otros ingresos', () => {
-      const plan = asignar({ ...delBanco, fechaDelOrigen: '2025-12-20' });
-
-      expect(haberDe(plan)).toMatchObject([{ rol: 'otros_ingresos', haber: 112_000 }]);
-    });
-
-    it('un movimiento del mismo año va al concepto bancario', () => {
-      const plan = asignar({ ...delBanco, fechaDelOrigen: '2026-02-01' });
-
-      expect(haberDe(plan)).toMatchObject([{ rol: 'concepto_bancario', llave: 'concepto-b', haber: 112_000 }]);
-    });
-
-    it('un movimiento de un año anterior con partida (sin cerrar o cerrado) va a otros ingresos', () => {
-      const anterior = { ...delBanco, fechaDelOrigen: '2025-12-20' };
-      const sinCerrar = asignar(anterior, { fechaDeInicio: '2025-01-01' });
-      const cerrado = asignar(anterior, { fechaDeInicio: '2025-01-01', ejerciciosCerrados: new Set([2025]) });
-
-      expect(haberDe(sinCerrar)).toMatchObject([{ rol: 'otros_ingresos', haber: 112_000 }]);
-      expect(haberDe(cerrado)).toMatchObject([{ rol: 'otros_ingresos', haber: 112_000 }]);
     });
   });
 

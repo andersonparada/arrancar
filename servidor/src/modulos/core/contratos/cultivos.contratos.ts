@@ -128,8 +128,8 @@ export interface DatosDeCostoAsignado extends Omit<BaseDeEventoDeCultivos, 'cicl
   origen: 'linea_de_compra' | 'movimiento_bancario';
   conceptoDeGastoId: string | null;
   conceptoBancarioId: string | null;
-  /** La fecha de la compra o del movimiento: Contabilidad busca su partida original y, si quedó en un ejercicio anterior al de la asignación o no existe, acredita `otros_ingresos` y no el gasto. */
-  fechaDelOrigen: string;
+  /** El documento del Libro de compras o el movimiento de Bancos de origen: Contabilidad busca su partida y decide el Haber según dónde quedó (en el mismo ejercicio, en uno anterior o recogida por la apertura). */
+  origenDocumentoId: string;
   aBolsa: boolean;
   /** Todo lo asignado: `baseCentavos + ivaNoAcreditableCentavos`. */
   montoCentavos: number;

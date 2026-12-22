@@ -2,14 +2,17 @@ import '../../../../core/contratos/cultivos.contratos.js';
 import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
 import {
   datosDelEvento,
-  type ContextoDeReglas,
   type EventoParaRegla,
   type LineaPlanificada,
+  type OrigenDePartida,
+  type PartidaPlanificada,
   type PlanDeHecho,
   type ReglaDeHecho,
 } from '../plan-de-hecho.js';
 import { haber, lineaDelDestino, ORIGENES_DE_CULTIVOS, reversaDeCultivos } from './cultivos-comunes.js';
 import { glosaDe } from './glosas.js';
+import { RECURSO_DE_MOVIMIENTOS_DE_BANCOS } from './bancos-movimientos.js';
+import { RECURSO_DE_DOCUMENTOS_DE_COMPRA } from './libro-de-compras-registrado.js';
 
 type Asignado = EventosDominio['cultivos.costo_asignado'];
 
@@ -20,39 +23,40 @@ function gastoDeLaCompra(datos: Asignado): Pick<LineaPlanificada, 'rol' | 'llave
     : { rol: 'concepto_bancario', llave: datos.conceptoBancarioId };
 }
 
-/**
- * La fecha en que la compra o el movimiento quedó en los libros, o `null` si el sistema no tiene su partida. Una línea del
- * Libro de compras se contabiliza el día de su emisión o, si es anterior al inicio de la contabilidad, el día del inicio;
- * un movimiento de Bancos anterior al inicio no tiene partida.
- */
-function fechaDeEfectoDelOrigen(datos: Asignado, contexto: ContextoDeReglas): string | null {
-  const { fechaDelOrigen } = datos;
-  const { fechaDeInicio } = contexto;
-  if (datos.origen === 'linea_de_compra') return fechaDelOrigen < fechaDeInicio ? fechaDeInicio : fechaDelOrigen;
-  return fechaDelOrigen < fechaDeInicio ? null : fechaDelOrigen;
-}
+/** El recurso de la partida del documento de donde viene el costo: el del Libro de compras o el del movimiento de Bancos. */
+const origenDelCosto = (datos: Asignado): OrigenDePartida => ({
+  modulo: datos.origen === 'linea_de_compra' ? RECURSO_DE_DOCUMENTOS_DE_COMPRA : RECURSO_DE_MOVIMIENTOS_DE_BANCOS,
+  documentoId: datos.origenDocumentoId,
+});
 
-/**
- * El gasto de la compra quedó reconocido en un ejercicio anterior al de la asignación (esté cerrado o no), o el sistema no
- * tiene su partida: abonarlo al gasto lo deduciría dos veces o dejaría el gasto en negativo, así que el Haber va a
- * `otros_ingresos` (dictamen del 2026-12-21; fijo, no configurable). Se compara el ejercicio de la partida original, no el
- * de la emisión: la factura anterior al inicio que el libro contabilizó en la fecha de inicio sigue yendo al gasto.
- */
-function esDeEjercicioAnterior(datos: Asignado, contexto: ContextoDeReglas): boolean {
-  const efecto = fechaDeEfectoDelOrigen(datos, contexto);
-  if (efecto === null) return true;
-  return Number(efecto.slice(0, 4)) < Number(datos.fecha.slice(0, 4));
-}
-
-/** Lo que se abona: la base al gasto del concepto y el IVA no acreditable a su rol (sin enlace, al mismo gasto); o todo a otros ingresos. */
-function haberDelCosto(datos: Asignado, deOtroEjercicio: boolean): LineaPlanificada[] {
+/** El Haber en el mismo ejercicio: la base al gasto del concepto (o al bancario) y el IVA no acreditable a su rol. */
+function haberDelGasto(datos: Asignado): LineaPlanificada[] {
   const { baseCentavos, ivaNoAcreditableCentavos, localidadId } = datos;
-  if (deOtroEjercicio) return [haber('otros_ingresos', baseCentavos + ivaNoAcreditableCentavos, { localidadId })];
   const gasto = gastoDeLaCompra(datos);
   return [
     haber(gasto.rol, baseCentavos, { llave: gasto.llave, localidadId }),
     haber('iva_no_acreditable', ivaNoAcreditableCentavos, { localidadId, alternativa: gasto }),
   ];
+}
+
+/**
+ * De qué cuenta sale lo asignado según dónde quedó el documento de origen (dictamen del 2026-12-21; fijo, no configurable;
+ * lo decide el procesador con la partida real del origen, nunca con las fechas). Si su partida es del mismo ejercicio que
+ * la asignación, al gasto del concepto; si es de un ejercicio anterior (esté cerrado o no), todo a `otros_ingresos`; si la
+ * apertura lo recogió, todo a `apertura_por_regularizar` (el contador la reclasifica según dónde dejó el débito).
+ */
+function haberDelCosto(datos: Asignado): Pick<PartidaPlanificada, 'lineas' | 'segunElOrigen'> {
+  const { baseCentavos, ivaNoAcreditableCentavos, localidadId } = datos;
+  const todo = baseCentavos + ivaNoAcreditableCentavos;
+  return {
+    lineas: haberDelGasto(datos),
+    segunElOrigen: {
+      origen: origenDelCosto(datos),
+      ejercicio: Number(datos.fecha.slice(0, 4)),
+      ejercicioAnterior: [haber('otros_ingresos', todo, { localidadId })],
+      recogidoPorLaApertura: [haber('apertura_por_regularizar', todo, { localidadId })],
+    },
+  };
 }
 
 /**
@@ -62,10 +66,10 @@ function haberDelCosto(datos: Asignado, deOtroEjercicio: boolean): LineaPlanific
 export class ReglaDeCostoAsignado implements ReglaDeHecho {
   readonly nombres = ['cultivos.costo_asignado'] as const;
 
-  planear(evento: EventoParaRegla, contexto: ContextoDeReglas): PlanDeHecho {
+  planear(evento: EventoParaRegla): PlanDeHecho {
     const datos = datosDelEvento<Asignado>(evento);
     if (datos.montoCentavos <= 0) return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
-    const deOtroEjercicio = esDeEjercicioAnterior(datos, contexto);
+    const { lineas, segunElOrigen } = haberDelCosto(datos);
     return {
       tipo: 'partida',
       partida: {
@@ -74,8 +78,9 @@ export class ReglaDeCostoAsignado implements ReglaDeHecho {
         origen: { modulo: ORIGENES_DE_CULTIVOS.asignaciones, documentoId: datos.asignacionId },
         lineas: [
           lineaDelDestino(datos, { lado: 'debe', montoCentavos: datos.montoCentavos, evento: evento.nombre }),
-          ...haberDelCosto(datos, deOtroEjercicio),
+          ...lineas,
         ],
+        segunElOrigen,
       },
     };
   }

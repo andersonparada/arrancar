@@ -2,8 +2,18 @@ import { and, asc, eq, gt, inArray, isNull, or, sql, type SQL } from 'drizzle-or
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { registroDeEventos } from '../../../core/compartido/infraestructura/persistencia/registro-de-eventos.tablas.js';
 import type { EventoParaRegla } from '../../dominio/hechos/plan-de-hecho.js';
-import type { EventosPorProcesar } from '../../aplicacion/puertos/puertos-de-hechos.js';
+import type { EstadoDeHecho } from '../../dominio/hechos/estado-de-hecho.js';
+import type { EventoConEstado, EventosPorProcesar } from '../../aplicacion/puertos/puertos-de-hechos.js';
 import { hechos } from './hechos.tablas.js';
+
+const comoEvento = (fila: Omit<EventoParaRegla, 'datos'> & { datos: unknown }): EventoParaRegla => ({
+  id: fila.id,
+  numero: fila.numero,
+  nombre: fila.nombre,
+  version: fila.version,
+  datos: fila.datos as object,
+  ocurridoEn: fila.ocurridoEn,
+});
 
 /** El registro de eventos tiene seguridad por empresa (RLS): solo se ven los eventos de la empresa activa. */
 export class EventosPorProcesarDrizzle implements EventosPorProcesar {
@@ -18,15 +28,27 @@ export class EventosPorProcesarDrizzle implements EventosPorProcesar {
     return this.consultar(nombres, sql`strpos(${registroDeEventos.datos}::text, ${documentoId}) > 0`);
   }
 
+  /** Todos los que mencionan el documento, con el estado de su hecho. */
+  async deDocumento(nombres: readonly string[], documentoId: string): Promise<EventoConEstado[]> {
+    if (nombres.length === 0) return [];
+    const filtro = sql`strpos(${registroDeEventos.datos}::text, ${documentoId}) > 0`;
+    const filas = await this.seleccionar(nombres, filtro);
+    return filas.map((fila) => ({ evento: comoEvento(fila), estado: fila.estado as EstadoDeHecho | null }));
+  }
+
   private async consultar(nombres: readonly string[], filtro?: SQL, limite?: number): Promise<EventoParaRegla[]> {
     if (nombres.length === 0) return [];
     const consulta = this.sinResolver(nombres, filtro);
     const filas = await (limite === undefined ? consulta : consulta.limit(limite));
-    return filas.map((fila) => ({ ...fila, datos: fila.datos as object }));
+    return filas.map(comoEvento);
   }
 
   private sinResolver(nombres: readonly string[], filtro?: SQL) {
-    const resueltos = or(isNull(hechos.eventoId), inArray(hechos.estado, ['pendiente', 'con_error']));
+    const sinResolver = or(isNull(hechos.eventoId), inArray(hechos.estado, ['pendiente', 'con_error']));
+    return this.seleccionar(nombres, and(sinResolver, filtro));
+  }
+
+  private seleccionar(nombres: readonly string[], filtro?: SQL) {
     return transaccionEnCurso()
       .select({
         id: registroDeEventos.id,
@@ -35,13 +57,14 @@ export class EventosPorProcesarDrizzle implements EventosPorProcesar {
         version: registroDeEventos.version,
         datos: registroDeEventos.datos,
         ocurridoEn: registroDeEventos.ocurridoEn,
+        estado: hechos.estado,
       })
       .from(registroDeEventos)
       .leftJoin(
         hechos,
         and(eq(hechos.eventoId, registroDeEventos.id), eq(hechos.empresaId, registroDeEventos.empresaId)),
       )
-      .where(and(inArray(registroDeEventos.nombre, [...nombres]), resueltos, filtro))
+      .where(and(inArray(registroDeEventos.nombre, [...nombres]), filtro))
       .orderBy(asc(registroDeEventos.numero));
   }
 }

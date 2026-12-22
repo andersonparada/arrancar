@@ -83,7 +83,7 @@ export function datosDeEventoDeAsignacion(entrada: { empresaId: string; ciclo: C
     cultivoId: propiedadesDelCiclo?.cultivoId ?? null,
     claseDeCiclo: propiedadesDelCiclo?.clase ?? null,
     fecha: p.fecha,
-    fechaDelOrigen: p.fechaDelOrigen,
+    origenDocumentoId: asignacion.origenDocumentoId,
     asignacionId: p.id.valor,
     origen: asignacion.origenDeCompra,
     conceptoDeGastoId: p.conceptoDeGastoId,

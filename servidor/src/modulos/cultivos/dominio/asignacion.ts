@@ -138,6 +138,14 @@ export class Asignacion extends Entidad<AsignacionId> {
     return this.propiedades.origen;
   }
 
+  /** El documento del Libro de compras o el movimiento de Bancos de donde viene el costo (el origen de la partida que lo contabilizó). */
+  get origenDocumentoId(): string {
+    const { documentoDeCompraId, movimientoBancarioId } = this.propiedades;
+    const id = documentoDeCompraId ?? movimientoBancarioId;
+    if (!id) throw new AsignacionInvalida('Una renta en especie no viene de una compra ni de un movimiento.');
+    return id;
+  }
+
   get montoTexto(): string {
     return deCentavos(this.propiedades.montoCentavos);
   }

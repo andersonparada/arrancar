@@ -53,6 +53,14 @@ export interface EventosPorProcesar {
   pendientes(nombres: readonly string[], opciones: { limite: number; despuesDe?: number }): Promise<EventoParaRegla[]>;
   /** Los mismos eventos pendientes, sin límite, cuyos datos mencionan ese documento (la búsqueda es por su id). */
   pendientesDeDocumento(nombres: readonly string[], documentoId: string): Promise<EventoParaRegla[]>;
+  /** Todos los eventos de esos nombres que mencionan el documento, resueltos o no, con el estado de su hecho (`null` si aún no lo tiene). */
+  deDocumento(nombres: readonly string[], documentoId: string): Promise<EventoConEstado[]>;
+}
+
+/** Un evento del registro y el estado de su hecho. */
+export interface EventoConEstado {
+  evento: EventoParaRegla;
+  estado: EstadoDeHecho | null;
 }
 
 /** Busca la cuenta del enlace de un rol: el de su llave y, si no hay, el general del rol. */

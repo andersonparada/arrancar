@@ -15,6 +15,8 @@ import { BuscadorDeAltaPendiente } from './buscador-de-alta-pendiente.js';
 import { CanceladorDePartidas } from './cancelador-de-partidas.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { GeneradorDePartida } from './generador-de-partida.js';
+import { ReplaneadorDeAsignaciones } from './replaneador-de-asignaciones.js';
+import { ResolutorDelOrigen } from './resolutor-del-origen.js';
 
 export interface OpcionesDeProceso {
   /** Un reproceso no veta: una cancelación en un período cerrado se convierte en reversa. */
@@ -48,11 +50,15 @@ export class ProcesadorDeEvento {
   private readonly generador: GeneradorDePartida;
   private readonly canceladorDePartidas: CanceladorDePartidas;
   private readonly altaPendiente: BuscadorDeAltaPendiente;
+  private readonly resolutor: ResolutorDelOrigen;
+  private readonly replaneador: ReplaneadorDeAsignaciones;
 
   constructor(private readonly dependencias: DependenciasDeHechos) {
     this.altaPendiente = new BuscadorDeAltaPendiente(dependencias);
     this.generador = new GeneradorDePartida(dependencias);
     this.canceladorDePartidas = new CanceladorDePartidas(dependencias);
+    this.resolutor = new ResolutorDelOrigen(dependencias);
+    this.replaneador = new ReplaneadorDeAsignaciones(dependencias);
   }
 
   /** @returns el estado en que quedó el hecho, o `null` si Contabilidad no sabe contabilizar ese evento. */
@@ -131,15 +137,32 @@ export class ProcesadorDeEvento {
     const deshechas = await this.canceladorDePartidas.cancelar(operador, { plan: plan.cancelacion, causa });
     if (deshechas === 0 && (await this.altaPendiente.existe(plan.cancelacion.origen, contexto)))
       throw new AltaPorContabilizar(evento.nombre);
-    if (plan.tipo === 'correccion') return this.generar(operador, { evento, plan: plan.partida, contexto });
+    if (plan.tipo === 'correccion') return this.corregir(operador, { evento, plan, contexto, causa });
     return deshechas > 0 ? 'contabilizado' : 'sin_partida';
+  }
+
+  /** Contabiliza la partida nueva y vuelve a planear los costos que Cultivos ya había asignado desde ese origen. */
+  private async corregir(
+    operador: Operador,
+    datos: {
+      evento: EventoParaRegla;
+      plan: Extract<PlanDeHecho, { tipo: 'correccion' }>;
+      contexto: ContextoDeReglas;
+      causa: { eventoId: string; nombre: string };
+    },
+  ): Promise<EstadoDeHecho> {
+    const { evento, plan, contexto, causa } = datos;
+    const estado = await this.generar(operador, { evento, plan: plan.partida, contexto });
+    await this.replaneador.replanear(operador, { origen: plan.cancelacion.origen, causa, contexto });
+    return estado;
   }
 
   private async generar(
     operador: Operador,
     datos: { evento: EventoParaRegla; plan: PartidaPlanificada; contexto: ContextoDeReglas },
   ): Promise<EstadoDeHecho> {
-    const { evento, plan, contexto } = datos;
+    const { evento, contexto } = datos;
+    const plan = await this.resolutor.completar(datos.plan, { evento, contexto });
     if (await this.generador.generar(operador, { eventoId: evento.id, plan })) return 'contabilizado';
     if (plan.soloConPartidaVigente && (await this.altaPendiente.existe(plan.origen, contexto)))
       throw new AltaPorContabilizar(evento.nombre);

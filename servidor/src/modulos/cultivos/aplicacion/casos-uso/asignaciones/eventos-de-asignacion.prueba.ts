@@ -29,10 +29,10 @@ const eventoDe = (cambios: Partial<DatosDeAsignacion> = {}) => {
 };
 
 describe('el evento de una asignación', () => {
-  it('parte lo asignado en la base y el IVA no acreditable, y dice de cuándo era la compra', () => {
+  it('parte lo asignado en la base y el IVA no acreditable, y dice de qué documento viene', () => {
     expect(eventoDe()).toMatchObject({
       ...{ montoCentavos: 112_000, baseCentavos: 100_000, ivaNoAcreditableCentavos: 12_000 },
-      ...{ fechaDelOrigen: '2026-11-20', aBolsa: true },
+      ...{ origenDocumentoId: 'documento', aBolsa: true },
     });
   });
 
@@ -43,6 +43,6 @@ describe('el evento de una asignación', () => {
       ...{ ivaNoAcreditableCentavos: 0 },
     });
 
-    expect(evento).toMatchObject({ baseCentavos: 112_000, ivaNoAcreditableCentavos: 0 });
+    expect(evento).toMatchObject({ baseCentavos: 112_000, ivaNoAcreditableCentavos: 0, origenDocumentoId: 'mov' });
   });
 });

@@ -1,4 +1,5 @@
 import type { ReservaDeLecturaEnLinea, RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
+import type { DependenciaDelOrigen } from './dependencia-del-origen.js';
 
 /** De qué documento sale una partida: su recurso (`<modulo>.<plural>`) y su id. Con él se cancela o se reversa. */
 export interface OrigenDePartida {
@@ -44,6 +45,8 @@ export interface PartidaPlanificada {
    * contabilidad (nunca tuvo partida) no se reclasifica; el hecho queda `sin_partida`.
    */
   soloConPartidaVigente?: boolean;
+  /** El Haber depende de dónde quedó contabilizado el documento de origen (costo asignado a Cultivos): lo decide el procesador. */
+  segunElOrigen?: DependenciaDelOrigen;
 }
 
 /** Qué cuentas cambian en la reversa de un documento anulado cuando ya no se puede cancelar (V-5). */
