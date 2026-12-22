@@ -38,6 +38,7 @@ export function lineaDePrueba(cambios: Partial<LineaImprimible> = {}): LineaImpr
     pendienteNoDescontado: '0.00',
     semanaDesde: null,
     periodoDePrestacion: null,
+    repartoPorFuente: null,
     nombreDelConcepto: 'Jornal',
     imprimir: true,
     ordenEnRecibo: 10,

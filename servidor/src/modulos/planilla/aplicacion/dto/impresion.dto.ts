@@ -7,6 +7,10 @@ export interface LineaImprimible extends LineaDeReciboDto {
   nombreDelConcepto: string;
   imprimir: boolean;
   ordenEnRecibo: number;
+  /** En un embargo: el juzgado y el expediente de la orden, que solo ve quien tiene `planilla.embargos.ver` (la constancia). */
+  expedienteDelEmbargo?: string | null;
+  /** En un préstamo de tercero o un descuento voluntario: el nombre del tercero con quien se tiene (la constancia). */
+  nombreDelTercero?: string | null;
 }
 
 /** Un recibo con el código y el puesto del trabajador y sus líneas con nombre. */

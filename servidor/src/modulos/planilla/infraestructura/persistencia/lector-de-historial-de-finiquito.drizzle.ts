@@ -60,9 +60,26 @@ function pagoDeLaLinea(fila: Fila, naturaleza: 'aguinaldo' | 'bono_14') {
   };
 }
 
+/** Lo provisionado de una relación por prestación, sin la indemnización. */
+function provisionadoDe(relacionId: string, saldos: Awaited<ReturnType<RepositorioDeProvisionesDrizzle['saldos']>>) {
+  const provisionado = { aguinaldo: 0, bono_14: 0, vacaciones: 0 };
+  for (const saldo of saldos.filter((candidato) => candidato.relacionId === relacionId)) {
+    if (saldo.tipo === 'indemnizacion') continue;
+    provisionado[saldo.tipo] = provisionadoDelFiniquito({
+      saldoDeLaCadenaCentavos: saldo.saldoCentavos,
+      devengoPropioCentavos: 0,
+    });
+  }
+  return provisionado;
+}
+
 /** Lee lo que las otras planillas aprobadas dicen de cada persona, sin limitar por alcance de localidad y grupo (§23.4.3). */
 export class LectorDeHistorialDeFiniquitoDrizzle implements LectorDeHistorialDeFiniquito {
-  async historial(planillaId: string, trabajadorIds: string[]): Promise<Map<string, HistorialDeLaPersona>> {
+  async historial(
+    planillaId: string,
+    trabajadorIds: string[],
+    relacionIds?: string[],
+  ): Promise<Map<string, HistorialDeLaPersona>> {
     const resultado = new Map(trabajadorIds.map((id) => [id, historialVacio()]));
     if (trabajadorIds.length === 0) return resultado;
     const ids = lista(trabajadorIds, 'uuid');
@@ -77,7 +94,7 @@ export class LectorDeHistorialDeFiniquitoDrizzle implements LectorDeHistorialDeF
       porPersona.set(id, [...(porPersona.get(id) ?? []), fila]);
     }
     await this.anotarPorPersona(resultado, porPersona);
-    await this.anotarProvisionado(planillaId, resultado);
+    await this.anotarProvisionado(planillaId, { resultado, relacionIds });
     return resultado;
   }
 
@@ -87,27 +104,29 @@ export class LectorDeHistorialDeFiniquitoDrizzle implements LectorDeHistorialDeF
    * finiquito no devenga provisiones (la relación terminó; lo devengado hasta el fin ya está en la ordinaria aprobada), así
    * que el devengo de la propia planilla es cero; si un día lo tuviera, entraría aquí y en el cargo por la misma función.
    */
-  private async anotarProvisionado(planillaId: string, resultado: Map<string, HistorialDeLaPersona>): Promise<void> {
+  private async anotarProvisionado(
+    planillaId: string,
+    datos: { resultado: Map<string, HistorialDeLaPersona>; relacionIds: string[] | undefined },
+  ): Promise<void> {
+    const { resultado, relacionIds: pedidas } = datos;
     const filas = await transaccionEnCurso()
       .select({ trabajadorId: recibos.trabajadorId, relacionId: recibos.relacionId })
       .from(recibos)
-      .where(and(eq(recibos.planillaId, planillaId), inArray(recibos.trabajadorId, [...resultado.keys()])));
+      .where(
+        and(
+          eq(recibos.planillaId, planillaId),
+          inArray(recibos.trabajadorId, [...resultado.keys()]),
+          pedidas === undefined ? undefined : inArray(recibos.relacionId, pedidas),
+        ),
+      );
     const saldos = await new RepositorioDeProvisionesDrizzle().saldos({
       relacionIds: filas.map(({ relacionId }) => relacionId),
       al: '9999-12-31',
       cadena: true,
     });
     for (const { trabajadorId, relacionId } of filas) {
-      const provisionado = { aguinaldo: 0, bono_14: 0, vacaciones: 0 };
-      for (const saldo of saldos.filter((candidato) => candidato.relacionId === relacionId)) {
-        if (saldo.tipo === 'indemnizacion') continue;
-        provisionado[saldo.tipo] = provisionadoDelFiniquito({
-          saldoDeLaCadenaCentavos: saldo.saldoCentavos,
-          devengoPropioCentavos: 0,
-        });
-      }
       const destino = resultado.get(trabajadorId);
-      if (destino !== undefined) destino.provisionado = provisionado;
+      if (destino !== undefined) destino.provisionado = provisionadoDe(relacionId, saldos);
     }
   }
 

@@ -1,12 +1,25 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
-import { ajustarLinea } from '../../../dominio/ajuste-de-linea.js';
+import {
+  ajustarLinea,
+  recalcularRecibo,
+  type LineaGuardada,
+  type RecalculoDeDependientes,
+} from '../../../dominio/ajuste-de-linea.js';
 import { proyectarMontosDeRecibo, type ReciboDto, type SolicitudDeAjuste } from '../../dto/recibo.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
+import type { ReciboConLineas } from '../../puertos/puertos-de-recibos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { exigirAlcanceCompleto, exigirMontos, type DependenciasDeCalculo } from './dependencias-de-calculo.js';
 import { planillaParaModificar, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
+
+/** Los recibos de la persona en la planilla y cuál de ellos se mide. */
+interface RecibosDeLaPersona {
+  propiedades: Readonly<PropiedadesDePlanilla>;
+  suyos: ReciboConLineas[];
+  posicion: number;
+}
 
 /** Qué línea de qué recibo se ajusta. */
 export interface LineaPorAjustar {
@@ -47,30 +60,74 @@ export class AjustarLinea {
     });
   }
 
-  /** Cambia la línea, anota quién lo hizo y deja el rastro con el antes y el después. */
+  /**
+   * Cambia la línea, vuelve a medir los recibos posteriores de la persona, anota quién lo hizo y deja el rastro con el
+   * antes y el después.
+   */
   private async ajustar(
     operador: Operador,
     datos: { linea: LineaPorAjustar; solicitud: SolicitudDeAjuste; propiedades: Readonly<PropiedadesDePlanilla> },
   ): Promise<void> {
     const { linea, solicitud, propiedades } = datos;
-    const { recibos, intervinientes, auditoria, calculador } = this.dependencias;
-    const { lineas, trabajadorId } = await recibos.buscarConLineas(linea.planillaId, linea.reciboId);
-    const antes = lineas.find(({ id }) => id === linea.lineaId);
+    const { recibos, intervinientes } = this.dependencias;
+    const suyos = await recibos.conLineasDeLaPersona(linea.planillaId, linea.reciboId);
+    const posicion = suyos.findIndex(({ reciboId }) => reciboId === linea.reciboId);
+    const antes = suyos[posicion]!.lineas.find(({ id }) => id === linea.lineaId);
     const nuevo = { lineaId: linea.lineaId, monto: aCentavos(solicitud.monto), motivo: solicitud.motivo };
-    const recalculo = await calculador.recalculoDe(operador, { propiedades, trabajadorId });
-    const ajuste = ajustarLinea(lineas, nuevo, recalculo);
+    const recalculo = await this.recalculoDe(operador, { propiedades, suyos, posicion });
+    const ajuste = ajustarLinea(suyos[posicion]!.lineas, nuevo, recalculo);
     await recibos.guardarAjuste(linea.reciboId, ajuste);
-    const { planillaId, reciboId, lineaId } = linea;
+    suyos[posicion] = { ...suyos[posicion]!, lineas: ajuste.lineas };
+    await this.recalcularPosteriores(operador, { propiedades, suyos, posicion });
+    const { planillaId, reciboId } = linea;
     await intervinientes.anotar([
       { planillaId, usuarioId: operador.usuarioId, papel: 'ajuste', referenciaId: reciboId, localidadId: null },
     ]);
-    const anterior = { reciboId, lineaId, concepto: antes?.codigo };
-    await auditoria.registrar({
+    await this.dejarRastro({ linea, antes, ajustada: ajuste.ajustada });
+  }
+
+  private async dejarRastro(datos: {
+    linea: LineaPorAjustar;
+    antes: LineaGuardada | undefined;
+    ajustada: LineaGuardada;
+  }): Promise<void> {
+    const { linea, antes, ajustada } = datos;
+    const { planillaId, reciboId, lineaId } = linea;
+    await this.dependencias.auditoria.registrar({
       recurso: RECURSO_DE_PLANILLAS,
       registroId: planillaId,
       accion: 'corregir',
-      anterior: { ...anterior, antes: deCentavos(antes?.monto ?? 0), despues: deCentavos(ajuste.ajustada.monto) },
-      motivo: ajuste.ajustada.motivoDeAjuste,
+      anterior: {
+        reciboId,
+        lineaId,
+        concepto: antes?.codigo,
+        antes: deCentavos(antes?.monto ?? 0),
+        despues: deCentavos(ajustada.monto),
+      },
+      motivo: ajustada.motivoDeAjuste,
     });
+  }
+
+  /** Lo que recalcula el recibo de esa posición, con lo que tomaron los anteriores de la persona. */
+  private recalculoDe(operador: Operador, datos: RecibosDeLaPersona): Promise<RecalculoDeDependientes> {
+    const { propiedades, suyos, posicion } = datos;
+    const { trabajadorId, relacionId } = suyos[posicion]!;
+    const anteriores = suyos
+      .slice(0, posicion)
+      .map(({ periodoHasta, lineas }) => ({ fechaDeFin: periodoHasta, lineas }));
+    const posteriores = suyos.slice(posicion + 1).map((recibo) => recibo.relacionId);
+    const recibo = { trabajadorId, relacionId, anteriores, posteriores };
+    return this.dependencias.calculador.recalculoDe(operador, { propiedades, recibo });
+  }
+
+  /** Los recibos que van después se miden de nuevo, en la misma transacción: ven otro saldo. */
+  private async recalcularPosteriores(operador: Operador, datos: RecibosDeLaPersona): Promise<void> {
+    const { suyos } = datos;
+    for (let posicion = datos.posicion + 1; posicion < suyos.length; posicion++) {
+      const recalculo = await this.recalculoDe(operador, { ...datos, posicion });
+      const recalculado = recalcularRecibo(suyos[posicion]!.lineas, recalculo);
+      await this.dependencias.recibos.guardarAjuste(suyos[posicion]!.reciboId, recalculado);
+      suyos[posicion] = { ...suyos[posicion]!, lineas: recalculado.lineas };
+    }
   }
 }

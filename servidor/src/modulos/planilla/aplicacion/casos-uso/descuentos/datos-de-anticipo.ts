@@ -11,22 +11,24 @@ export function datosDeAnticipo(
   conceptoId: string,
   opciones: { autorizacionEscrita: boolean; periodosMinimos: number },
 ) {
-  const { autorizacionEscrita, periodosMinimos } = opciones;
   return {
     trabajadorId,
     conceptoId,
     clase: 'anticipo' as const,
     subtipoDeDeuda: null,
     constancia: null,
-    periodosMinimosDelPlan: periodosMinimos,
+    periodosMinimosDelPlan: opciones.periodosMinimos,
     juzgado: null,
     expediente: null,
     fechaDeNotificacion: null,
     beneficiarioTerceroId: null,
-    autorizacionEscrita,
+    autorizacionEscrita: opciones.autorizacionEscrita,
     alcanzaAguinaldoYBono14: false,
     incluyeBonificacion: false,
     alimentosAtrasadosDesde: null,
+    enLaLiquidacion: null,
+    montoEnLaLiquidacionCentavos: null,
+    alcanzaIndemnizacion: false,
   };
 }
 

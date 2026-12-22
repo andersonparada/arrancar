@@ -9,6 +9,7 @@ import type {
 } from '../../servicios/descuentos.tipos';
 import { NOMBRES_DE_CONSTANCIA, NOMBRES_DE_SUBTIPO } from './constancia-de-descuento';
 import { planillasDelAnticipo } from './edicion-de-anticipo';
+import { NOMBRES_DE_MEDIDA } from './edicion-en-la-liquidacion';
 
 type Tono = 'campo' | 'trigo' | 'tierra' | 'rojo';
 
@@ -66,6 +67,31 @@ export const AYUDA_DE_CLASE: Record<ClaseDeDescuento, string> = {
     'Cualquier otro descuento que la persona autorizó por escrito. Si lo retenido es para un tercero, anote a quién se entrega: hace falta para pagarlo.',
 };
 
+/** Lo que la fecha «Se descuenta desde» necesita explicar según la clase. */
+export const AYUDA_DE_LA_FECHA_DE_INICIO: Partial<Record<ClaseDeDescuento, string>> = {
+  anticipo: 'Un pago en exceso de una relación que ya terminó se registra con la fecha de ese pago, no con la de hoy.',
+};
+
+/** El mismo texto del aviso del servidor: manda la fecha de inicio de la orden, pero conviene confirmarla. */
+const AYUDA_DE_NOTIFICACION_ANTERIOR =
+  'La orden se notificó antes de la fecha de inicio. Confirme que el juzgado fijó ese inicio; si no, use la fecha de notificación.';
+
+export const AYUDA_DE_ALIMENTOS_ATRASADOS =
+  'Llénelo solo si todo este registro es deuda atrasada. Si la orden incluye la pensión del mes y atrasos de más de seis meses, regístrela en dos partes.';
+
+/** La ayuda de la fecha de inicio: en un embargo notificado antes de ella, pide confirmarla; si no, la de la clase. */
+export function ayudaDeLaFechaDeInicio(orden: {
+  clase: ClaseDeDescuento;
+  fechaDeInicio: string;
+  fechaDeNotificacion: string;
+}): string | undefined {
+  const { clase, fechaDeInicio, fechaDeNotificacion } = orden;
+  const esEmbargo = clase === 'embargo_alimentos' || clase === 'embargo_comun';
+  if (esEmbargo && fechaDeNotificacion !== '' && fechaDeNotificacion < fechaDeInicio)
+    return AYUDA_DE_NOTIFICACION_ANTERIOR;
+  return AYUDA_DE_LA_FECHA_DE_INICIO[clase];
+}
+
 export const AYUDA_DE_FORMA: Record<FormaDeDescuento, string> = {
   cuota: 'Se descuenta este monto en cada planilla, hasta cubrir el monto total.',
   porcentaje: 'Se descuenta este porcentaje de lo embargable de cada planilla.',
@@ -83,7 +109,34 @@ export function detallesDeDescuento(descuento: Descuento, nombreDePersona: strin
   detalles.push(...detallesDeLaDeuda(descuento));
   if (descuento.juzgado) detalles.push({ etiqueta: 'Juzgado', valor: descuento.juzgado });
   if (descuento.expediente) detalles.push({ etiqueta: 'Expediente', valor: descuento.expediente });
+  detalles.push(...detallesDelFiniquito(descuento));
   if (descuento.motivo) detalles.push({ etiqueta: 'Motivo', valor: descuento.motivo, largo: true });
+  return detalles;
+}
+
+/** Cómo se retiene un embargo en el finiquito, y si su planilla lo terminó al acabar la relación laboral. */
+function detallesDelFiniquito(descuento: Descuento): DetalleDeRegistro[] {
+  const detalles: DetalleDeRegistro[] = [];
+  if (descuento.enLaLiquidacion) {
+    const monto =
+      descuento.enLaLiquidacion === 'monto_ordenado' && descuento.montoEnLaLiquidacion !== null
+        ? `: ${formatearMonto(descuento.montoEnLaLiquidacion)}`
+        : '';
+    const indemnizacion = descuento.alcanzaIndemnizacion ? ' (alcanza la indemnización)' : '';
+    detalles.push({
+      etiqueta: 'En el finiquito',
+      valor: `${NOMBRES_DE_MEDIDA[descuento.enLaLiquidacion]}${monto}${indemnizacion}`,
+      largo: true,
+    });
+  }
+  if (descuento.terminadoPor === 'fin_de_la_relacion') {
+    detalles.push({
+      etiqueta: 'Cómo terminó',
+      valor:
+        'Se terminó al acabar la relación laboral. Confirme con el juzgado que levantó la orden: terminarlo aquí no libera al patrono.',
+      largo: true,
+    });
+  }
   return detalles;
 }
 

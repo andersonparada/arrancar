@@ -7,7 +7,11 @@ import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
 import type { CalculadorDeLaPlanilla } from '../../calculador-de-planilla.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { PoliticasDeLaPlanilla } from '../../puertos/puertos-de-calculo.js';
-import type { CierreDeDescuentos, ConsultasDeDescuentos } from '../../puertos/puertos-de-descuentos.js';
+import type { CierreDeDescuentos } from '../../puertos/puertos-de-descuentos.js';
+import type {
+  CierreDeEmbargosAlTerminar,
+  PoliticasDeDescuentosDelFiniquito,
+} from '../../puertos/puertos-de-descuentos-del-finiquito.js';
 import type { RegistroDeIntervinientes } from '../../puertos/puertos-de-planillas.js';
 import type { PoliticasContables, RepositorioDeProvisiones } from '../../puertos/puertos-de-provisiones.js';
 import type {
@@ -34,7 +38,9 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
   politicasContables: PoliticasContables;
   /** Terminar los descuentos cubiertos al aprobar y reabrirlos al anular. */
   descuentos: CierreDeDescuentos;
-  consultasDeDescuentos: Pick<ConsultasDeDescuentos, 'obtener'>;
+  /** Terminar los embargos al aprobar un finiquito, si la empresa lo pide (PL-8f). */
+  embargosAlTerminar: CierreDeEmbargosAlTerminar;
+  politicasDeEmbargos: Pick<PoliticasDeDescuentosDelFiniquito, 'alTerminarLaRelacion'>;
 }
 
 /** Calcular, aprobar y ajustar tocan dinero de las personas: exigen ver montos (§10.1). @throws MontosSinPermiso */

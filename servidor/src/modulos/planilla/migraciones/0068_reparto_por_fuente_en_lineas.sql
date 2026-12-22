@@ -1,0 +1,2 @@
+ALTER TABLE "planilla"."lineas_de_recibo" ADD COLUMN "reparto_por_fuente" jsonb;--> statement-breakpoint
+ALTER TABLE "planilla"."lineas_de_recibo" ADD CONSTRAINT "lineas_de_recibo_reparto_valido" CHECK ("planilla"."lineas_de_recibo"."reparto_por_fuente" is null or ("planilla"."lineas_de_recibo"."descuento_programado_id" is not null and jsonb_typeof("planilla"."lineas_de_recibo"."reparto_por_fuente") = 'object' and "planilla"."lineas_de_recibo"."reparto_por_fuente" ?& array['salarial', 'indemnizacion', 'aguinaldo', 'bono14']));

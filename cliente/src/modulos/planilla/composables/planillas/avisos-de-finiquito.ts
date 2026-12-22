@@ -4,6 +4,41 @@ import type { TextoDeAviso } from './avisos-de-embargos';
  * Lo que dicen los avisos de la liquidación (finiquito) y de la terminación, y qué hacer. Cada uno es un código que
  * manda el servidor; ninguno lleva cifras. Los que piden decisión de la empresa salen como «por revisar».
  */
+const OBJETO_DEL_SALDO: Record<string, string> = {
+  anticipo: 'un anticipo de salario',
+  deuda_con_el_patrono: 'una deuda con el patrono',
+  prestamo_de_tercero: 'un préstamo de un tercero (es una obligación con ese tercero, no con el patrono)',
+  otro_voluntario: 'un descuento voluntario (es una obligación con ese tercero, no con el patrono)',
+};
+
+const CAUSA_DEL_SALDO: Record<string, string> = {
+  limite_legal: 'No se descontó más porque la ley limita lo que se puede retener del salario (CT arts. 96 y 99).',
+  sin_disponible: 'No había más disponible en esta liquidación para descontarlo.',
+  sin_autorizacion_aguinaldo_bono14: 'No se descontó del aguinaldo ni del Bono 14.',
+  ajustado_por_la_empresa:
+    'La empresa decidió descontar menos que el saldo; lo que falta sigue vigente y no se condona.',
+  conservado_por_la_empresa:
+    'La empresa decidió conservar el saldo para descontarlo, en su caso, en una relación posterior (CT art. 99).',
+};
+
+const TEXTO_DE_MONTO_DESCONOCIDO =
+  'Tiene un préstamo o descuento voluntario sin monto total: no se sabe cuánto queda por cubrir. Complete el monto en el descuento; el saldo sigue vigente.';
+
+/**
+ * El texto del saldo que el finiquito no descontó, según la clase del descuento y la causa. El saldo sigue vigente y no se
+ * perdona solo; sin clase ni causa (avisos viejos) se usa el texto general.
+ */
+export function textoDelSaldoSinCubrir(aviso: { clase?: string; causa?: string }): string | null {
+  if (aviso.causa === 'monto_desconocido') return TEXTO_DE_MONTO_DESCONOCIDO;
+  const objeto = OBJETO_DEL_SALDO[aviso.clase ?? ''];
+  if (objeto === undefined) return null;
+  const causa = CAUSA_DEL_SALDO[aviso.causa ?? ''] ?? '';
+  return `Queda saldo de ${objeto} que esta liquidación no descontó. ${causa} El saldo sigue vigente y no se perdona solo: si decide no cobrarlo, termine el descuento con el permiso de condonar.`.replace(
+    '  ',
+    ' ',
+  );
+}
+
 export const TEXTOS_DE_FINIQUITO: Record<string, TextoDeAviso> = {
   prestacion_mensualizada_riesgo_salarial: {
     texto:
@@ -79,6 +114,36 @@ export const TEXTOS_DE_FINIQUITO: Record<string, TextoDeAviso> = {
   },
   pago_mayor_que_el_pendiente_del_saldo: {
     texto: 'Lo pagado después del corte del saldo inicial supera lo que estaba pendiente: el excedente no se descontó.',
+    gravedad: 'revisar',
+  },
+  embargo_activo_en_terminacion: {
+    texto:
+      'Tiene un embargo vigente al terminar la relación: informe al juzgado la terminación, aunque de este finiquito no se retenga nada. Lo retenido ya está en las líneas de descuento del recibo.',
+    gravedad: 'revisar',
+  },
+  indemnizacion_no_embargable: {
+    texto:
+      'La orden menciona la indemnización, pero cobra alimentos de más de seis meses antes de su notificación. La ley no permite tomarla para esa deuda (CT arts. 82 y 97) y no se retuvo. Consulte al juzgado antes de pagar.',
+    gravedad: 'revisar',
+  },
+  saldo_de_deuda_sin_cubrir: {
+    texto:
+      'Queda saldo de un anticipo o de una deuda que el finiquito no alcanzó a cubrir. El saldo sigue vigente y no se perdona solo: si decide no cobrarlo, termine el descuento con el permiso de condonar; si es un préstamo de un tercero, informe al tercero.',
+    gravedad: 'revisar',
+  },
+  limite_de_voluntarios_sobre_el_tope: {
+    texto:
+      'La empresa fijó para los préstamos y descuentos voluntarios un porcentaje mayor que el embargo común, y la ley no lo permite: se usó el del embargo común. Pida a soporte revisar la configuración.',
+    gravedad: 'revisar',
+  },
+  jornada_supuesta_en_el_piso: {
+    texto:
+      'El mínimo que protege el embargo se midió suponiendo una jornada de 8 horas, porque la condición de la persona no trae jornada. Complete la jornada y calcule otra vez.',
+    gravedad: 'revisar',
+  },
+  ajuste_reducido_al_limite_legal: {
+    texto:
+      'Un anticipo, deuda con el patrono, préstamo o descuento voluntario ajustado a mano pasaba de lo que la ley permite retener y se redujo al límite. Lo que falta sigue vigente como saldo (en un tercero, con ese tercero) y aparece en la constancia; no se condona.',
     gravedad: 'revisar',
   },
 };

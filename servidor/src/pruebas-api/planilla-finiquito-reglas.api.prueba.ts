@@ -231,7 +231,7 @@ describe('el finiquito de punta a punta', () => {
     const otra = await aprobador.get(`${RUTA_DE_PLANILLAS}/${finiquitoId}/constancias.pdf`);
 
     expect(otra.estado).toBe(200);
-    expect((await emisiones())[0]).toMatchObject({ impresiones: antes + 1, version_del_texto: 1 });
+    expect((await emisiones())[0]).toMatchObject({ impresiones: antes + 1, version_del_texto: 2 });
     expect(antes).toBeGreaterThanOrEqual(1);
     const actual = (await emisiones())[0]!;
     expect(actual.actualizado_en.getTime()).toBeGreaterThan(previa.actualizado_en.getTime());

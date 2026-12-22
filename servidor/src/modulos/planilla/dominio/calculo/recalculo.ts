@@ -26,6 +26,11 @@ export interface RecalculoDelRecibo {
   bajoElMinimo: boolean;
   /** Los avisos de los embargos con las líneas nuevas (incluye lo fijado a mano). */
   avisosDeEmbargos: AvisoDeRecibo[];
+  /**
+   * Solo en el finiquito: el saldo al corte (centavos) de cada descuento programado con saldo conocido, por su id. Con él
+   * un ajuste a mano no puede pasar del saldo y lo que no cabe en lo disponible se reduce con aviso en vez de rechazarse.
+   */
+  saldosDeDescuentos?: ReadonlyMap<string, number>;
 }
 
 /** ¿La línea sale de otras líneas? Las cuotas, los aportes y las provisiones, y los porcentajes y fórmulas de la condición. */

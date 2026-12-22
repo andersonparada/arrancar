@@ -68,8 +68,8 @@ function rutasDeLosDescuentos(
   comunes: DependenciasDeDescuentos,
   conBancos: Omit<DependenciasDeAnticipos, 'operaciones'>,
 ) {
-  const { eventos, bancos, politicas } = conBancos;
-  const crear = new CrearDescuento({ ...comunes, eventos, bancos, politicas });
+  const { eventos, bancos, politicas, reloj } = conBancos;
+  const crear = new CrearDescuento({ ...comunes, eventos, bancos, politicas, reloj });
   const listar = new ListarDescuentosParaExcel({
     ...comunes,
     personas: new ConsultasDeTrabajadoresParaExcel(),

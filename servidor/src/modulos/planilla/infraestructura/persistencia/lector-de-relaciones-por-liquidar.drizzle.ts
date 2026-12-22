@@ -56,6 +56,8 @@ const datosDeLaCondicion = (condicion: FilaDeCondicion, todas: CondicionDeSalari
   unidadDelSalario: condicion.unidadDelSalario,
   salarioBase: condicion.salarioBase === null ? null : aCentavos(condicion.salarioBase),
   actividad: condicion.actividad,
+  jornada: condicion.jornada,
+  horasSemanales: condicion.horasSemanales,
   condiciones: todas,
 });
 

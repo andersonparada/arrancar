@@ -117,3 +117,38 @@ describe('sin planilla.embargos.ver, en todas las salidas', () => {
     expect(texto).toContain('Embargo por alimentos');
   });
 });
+
+const AVISOS_QUE_DIRIAN_LA_CLASE = [
+  'indemnizacion_no_embargable',
+  'embargo_sin_minimo_conocido',
+  'jornada_supuesta_en_el_piso',
+];
+
+describe('los avisos del recibo que dirían la clase del embargo', () => {
+  beforeAll(async () => {
+    const avisos = AVISOS_QUE_DIRIAN_LA_CLASE.map((codigo) => ({ codigo, detalle: 'orden-secreta' }));
+    await comoPropietario('update planilla.recibos set avisos = $2::jsonb where planilla_id = $1', [
+      planillaId,
+      JSON.stringify(avisos),
+    ]);
+  });
+
+  const recibosComo = (cliente: ClienteApi) => cliente.get(`${RUTA_DE_PLANILLAS}/${planillaId}/recibos`);
+
+  it('sin el permiso sale un solo aviso neutro en la API, y el reporte y su Excel no dicen nada de ellos', async () => {
+    const recibos = await recibosComo(sinEmbargos);
+    const reporte = await sinEmbargos.get(`${REPORTES}/${planillaId}`);
+    const salidas = [JSON.stringify(recibos.cuerpo), JSON.stringify(reporte.cuerpo), await textoDelExcel(sinEmbargos)];
+
+    expect(recibos.cuerpo[0].avisos).toEqual([{ codigo: 'embargo_por_revisar', detalle: null }]);
+    for (const salida of salidas) {
+      expect(salida).not.toMatch(/alimentos|común|indemnizacion_no|sin_minimo|jornada_supuesta|orden-secreta/i);
+    }
+  });
+
+  it('con el permiso salen completos', async () => {
+    const recibos = await recibosComo(conEmbargos);
+
+    expect(recibos.cuerpo[0].avisos.map((a: { codigo: string }) => a.codigo)).toEqual(AVISOS_QUE_DIRIAN_LA_CLASE);
+  });
+});

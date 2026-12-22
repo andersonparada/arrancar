@@ -5,7 +5,6 @@ import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { FormaDePagoDeAnticipo } from '../../../dominio/datos-de-descuento.js';
 import { DescuentoProgramado } from '../../../dominio/descuento-programado.js';
-import { TrabajadorSinCondicionParaElDescuento } from '../../../dominio/errores-de-descuento.js';
 import { proyectarDescuento, type SolicitudDeAnticipo, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
 import type { RegistroDeOperaciones } from '../../puertos/registro-de-operaciones.js';
@@ -13,6 +12,7 @@ import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
 import { fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
 import { PagadorDeAnticipos } from './pagador-de-anticipos.js';
 import { ejecutarUnaVez } from '../../operacion-idempotente.js';
+import { ubicacionDelDescuento } from './ubicacion-del-descuento.js';
 import { datosDeAnticipo, laCuota, montoDelAnticipo } from './datos-de-anticipo.js';
 import { publicarAnticipoPagado } from './eventos-de-anticipos.js';
 import {
@@ -123,12 +123,11 @@ export class RegistrarAnticipo {
     };
   }
 
-  /** El descuento del anticipo, con la ubicación de la persona en la fecha y el concepto de anticipos. */
+  /** El descuento del anticipo, con la ubicación de la ficha y el concepto de anticipos. */
   private async armar(operador: Operador, datos: Caso & { porPagar: boolean }): Promise<DescuentoProgramado> {
     const { solicitud, montoCentavos: monto, fecha, porPagar } = datos;
     const { consultas } = this.dependencias;
-    const ubicacion = await consultas.ubicacionDelTrabajador(solicitud.trabajadorId, fecha);
-    if (ubicacion === null) throw new TrabajadorSinCondicionParaElDescuento();
+    const ubicacion = await ubicacionDelDescuento(consultas, { trabajadorId: solicitud.trabajadorId, fecha });
     const conceptoId = await conceptoDelDescuento(consultas, { clase: 'anticipo', conceptoId: solicitud.conceptoId });
     const periodosMinimos = await this.dependencias.politicas.periodosMinimos(operador);
     return DescuentoProgramado.crear(Identificador.desde(operador.empresaId), {
