@@ -95,7 +95,7 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Aprobados, en la rama `integracion` con la suite s35:** AY-7c, GAN-5d y GAN-7d. De la tanda 22g quedan GAN-12d y GAN-12e; de la 22b, PL-8d,
   PL-8g, CT-INV y CU-CT-b.
 - **Worktrees:** el 2026-12-22 se borraron 311 que ya estaban en `main` (pedido del dueño); los otros 22 ya se revisaron: son versiones
-  anteriores de pasos rehechos en `main` y archivos de prueba; se borran cuando el dueño lo confirme.
+  anteriores de pasos rehechos en `main` y archivos de prueba; también se borraron, con su permiso (sus ramas siguen).
 - **Por decidir (salió de esa revisión, sin paso todavía):** en Planilla, quien solo ve parte del personal pero tiene
   `planilla.declaraciones.ver` y ver montos, ve en las declaraciones del IGSS y del ISR los totales de toda la empresa. Un intento descartado
   de PL-10 (rama `worktree-wf_907cba8d-845-24`, `alcance-de-lectura.ts`) los dejaba en blanco. Pasa por el representante.
