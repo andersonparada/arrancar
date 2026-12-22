@@ -67,10 +67,13 @@ function validarConstanciaDeLaDeuda(datos: DatosDeDescuento): void {
 }
 
 /** Lo voluntario y lo sindical se descuenta solo con el papel que lo pide (CT arts. 99 y 100; §37.20, punto 11). */
-const PAPEL_POR_CLASE: Partial<Record<DatosDeDescuento['clase'], { tipo: TipoDeConstancia; nombre: string }>> = {
-  cuota_sindical: { tipo: 'solicitud_del_sindicato', nombre: 'la solicitud del sindicato' },
-  prestamo_de_tercero: { tipo: 'autorizacion_del_trabajador', nombre: 'la autorización del trabajador' },
-  otro_voluntario: { tipo: 'autorizacion_del_trabajador', nombre: 'la autorización del trabajador' },
+const PAPEL_POR_CLASE: Partial<Record<DatosDeDescuento['clase'], { tipos: TipoDeConstancia[]; nombre: string }>> = {
+  cuota_sindical: {
+    tipos: ['solicitud_del_sindicato', 'autorizacion_del_trabajador'],
+    nombre: 'la solicitud del sindicato o la cooperativa, o la autorización del trabajador',
+  },
+  prestamo_de_tercero: { tipos: ['autorizacion_del_trabajador'], nombre: 'la autorización del trabajador' },
+  otro_voluntario: { tipos: ['autorizacion_del_trabajador'], nombre: 'la autorización del trabajador' },
 };
 
 /** El embargo no lleva constancia; el anticipo, solo el documento firmado (aumento de deuda). */
@@ -78,7 +81,7 @@ function validarConstanciaDeLasDemas(datos: DatosDeDescuento): void {
   const { constancia } = datos;
   const papel = PAPEL_POR_CLASE[datos.clase];
   if (papel) {
-    if (constancia?.tipo === papel.tipo) return;
+    if (constancia && papel.tipos.includes(constancia.tipo)) return;
     throw new ConstanciaObligatoria(`Este descuento necesita como constancia ${papel.nombre}.`, 'constanciaTipo');
   }
   if (constancia === null) return;

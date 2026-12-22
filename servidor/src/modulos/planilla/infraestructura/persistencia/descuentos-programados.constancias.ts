@@ -35,7 +35,7 @@ function reglasDeLaConstancia(t: Columnas) {
       sql`coalesce(
         ${constanciaDeLaDeuda(t)}
         or (${t.clase} = 'anticipo' and (${t.constanciaTipo} is null or ${t.constanciaTipo} = 'documento_firmado'))
-        or (${t.clase} = 'cuota_sindical' and ${t.constanciaTipo} = 'solicitud_del_sindicato')
+        or (${t.clase} = 'cuota_sindical' and ${t.constanciaTipo} in ('solicitud_del_sindicato', 'autorizacion_del_trabajador'))
         or (${t.clase} in ('prestamo_de_tercero', 'otro_voluntario') and ${t.constanciaTipo} = 'autorizacion_del_trabajador')
         or (${t.clase} in ('embargo_alimentos', 'embargo_comun') and ${t.constanciaTipo} is null),
         false)`,

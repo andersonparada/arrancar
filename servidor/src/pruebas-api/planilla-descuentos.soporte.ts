@@ -1,3 +1,4 @@
+import { cargarAnticipo } from './planilla-anticipos-cargados.soporte.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import type { CuentaDePrueba } from './soporte/escenarios.js';
 import {
@@ -64,6 +65,7 @@ export const embargoDe = (escenario: EscenarioDePlanilla, cambios: Record<string
 });
 
 export async function crearDescuento(cliente: ClienteApi, cuerpo: Record<string, unknown>) {
+  if (cuerpo.clase === 'anticipo') return cargarAnticipo(cliente, cuerpo);
   const respuesta = await cliente.post(RUTA_DE_DESCUENTOS, cuerpo);
   if (respuesta.estado !== 201) throw new Error(`Descuento: ${respuesta.estado} ${JSON.stringify(respuesta.cuerpo)}`);
   return respuesta.cuerpo as { id: string; [campo: string]: unknown };

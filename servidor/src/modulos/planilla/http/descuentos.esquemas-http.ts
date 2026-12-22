@@ -55,7 +55,11 @@ export const esquemaDescuento = z.object({
 export const esquemaEdicionDeDescuento = esquemaDescuento.extend({ motivo: textoOpcional(300) });
 
 /** Lo que trae una fila del Excel: el concepto es el de sistema de la clase y el beneficiario se elige por su nombre. */
-export const esquemaDescuentoEnExcel = esquemaDescuento.omit({ conceptoId: true });
+export const esquemaDescuentoEnExcel = esquemaDescuento.omit({ conceptoId: true }).extend({
+  /** Solo los anticipos que se cargan como saldo inicial. */
+  fechaDeEntregaAnterior: fechaOpcional(),
+  valeDeEntregaAnterior: textoOpcional(60),
+});
 
 /** Cómo sale el dinero de un anticipo: Bancos pone el resto. */
 const camposDelPago = {

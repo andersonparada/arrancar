@@ -99,6 +99,13 @@ export const descuentosProgramados = esquemaPlanilla.table(
     alcanzaIndemnizacion: boolean().notNull().default(false),
     /** La foto de `planilla.anticipos.periodos_minimos` al crear el anticipo o la deuda por daños (§37.19). */
     periodosMinimosDelPlan: smallint(),
+    /**
+     * Solo en un anticipo ya entregado que se cargó por Excel como saldo inicial: cuándo se entregó de verdad. Marca que
+     * no publica salida de dinero (§37.23, punto 1).
+     */
+    fechaDeEntregaAnterior: date({ mode: 'string' }),
+    /** El número o la fecha del vale de esa entrega anterior, si se anotó. */
+    valeDeEntregaAnterior: text(),
     /** Se anuló porque se registró mal: no es condonación (§37.20). */
     anuladoPorError: boolean().notNull().default(false),
     /** En un anticipo anulado por error sin Bancos ni retiro, si el dinero salió de la caja. */

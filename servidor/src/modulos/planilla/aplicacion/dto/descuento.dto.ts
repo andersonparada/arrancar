@@ -86,6 +86,9 @@ export interface DescuentoDto {
   entregadoPor?: string | null;
   /** Anulado porque se registró mal; no es condonación (§37.20). */
   anuladoPorError?: boolean;
+  /** Solo en un anticipo cargado por Excel: cuándo se entregó de verdad y el vale. */
+  fechaDeEntregaAnterior?: string | null;
+  valeDeEntregaAnterior?: string | null;
   dineroDeLaCaja?: DineroDeLaCaja | null;
   corregidoEnDescuentoId?: string | null;
 }
@@ -115,6 +118,9 @@ export interface SolicitudDeDescuento {
   constanciaTipo?: TipoDeConstancia | null;
   constanciaNumero?: string | null;
   constanciaFecha?: string | null;
+  /** Solo por Excel, para un anticipo ya entregado (carga de saldos). */
+  fechaDeEntregaAnterior?: string | null;
+  valeDeEntregaAnterior?: string | null;
 }
 
 export interface FiltroDeDescuentos {

@@ -624,6 +624,13 @@
       "when": 1797968227752,
       "tag": "0088_pl_8g_constancias_voluntarias",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1797974809893,
+      "tag": "0089_pl_8g_carga_inicial_y_sindicales",
+      "breakpoints": true
     }
   ]
 }

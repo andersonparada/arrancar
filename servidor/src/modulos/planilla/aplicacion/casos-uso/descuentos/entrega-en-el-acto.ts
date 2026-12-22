@@ -4,12 +4,18 @@ import type { ConstanciaDeEntrega } from '../../../dominio/pagos/datos-de-pago.j
 import type { DescuentoDto } from '../../dto/descuento.dto.js';
 import type { RepositorioDeEntregas } from '../../puertos/puertos-de-entregas.js';
 
+interface EntregaEnElActo {
+  operador: Operador;
+  creado: DescuentoDto;
+  montoCentavos: number;
+  constancia: ConstanciaDeEntrega | null;
+  /** La fecha real, cuando se registra después (corrección); si falta, ahora. */
+  entregadoEn?: Date;
+}
+
 /** Sin Bancos el efectivo se entrega al pagar: la entrega nace ya marcada, con su constancia (§37.20). */
-export async function registrarEntregaEnElActo(
-  entregas: RepositorioDeEntregas,
-  datos: { operador: Operador; creado: DescuentoDto; montoCentavos: number; constancia: ConstanciaDeEntrega | null },
-): Promise<void> {
-  const { operador, creado, montoCentavos, constancia } = datos;
+export async function registrarEntregaEnElActo(entregas: RepositorioDeEntregas, datos: EntregaEnElActo): Promise<void> {
+  const { operador, creado, montoCentavos, constancia, entregadoEn = new Date() } = datos;
   if (constancia === null) return;
   const { localidadId, grupoDePagoId } = creado;
   await entregas.agregar(
@@ -19,7 +25,7 @@ export async function registrarEntregaEnElActo(
       forma: 'efectivo_sin_banco',
       retiroId: null,
       montoCentavos,
-      entregadoEn: new Date(),
+      entregadoEn,
       entregadoPor: operador.usuarioId,
       constancia,
       vigente: true,

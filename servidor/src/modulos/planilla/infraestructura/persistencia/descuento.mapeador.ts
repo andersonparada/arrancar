@@ -124,6 +124,16 @@ const columnasDelError = (porError: PropiedadesDeDescuento['porError']) =>
     ? { anuladoPorError: true, ...porError }
     : { anuladoPorError: false, dineroDeLaCaja: null, corregidoEnDescuentoId: null };
 
+const entregaAnteriorDe = (fila: Fila) =>
+  fila.fechaDeEntregaAnterior === null
+    ? null
+    : { fecha: fila.fechaDeEntregaAnterior, vale: fila.valeDeEntregaAnterior };
+
+const columnasDeLaEntregaAnterior = (entrega: PropiedadesDeDescuento['entregaAnterior']) => ({
+  fechaDeEntregaAnterior: entrega?.fecha ?? null,
+  valeDeEntregaAnterior: entrega?.vale ?? null,
+});
+
 /** Las columnas del pago del anticipo; vacías si no lo lleva. */
 const columnasDelPago = (pago: PagoDeAnticipo | null) =>
   pago === null
@@ -153,6 +163,8 @@ const usuariosYErrorDe = (fila: Fila) => ({
   anuladoPorError: fila.anuladoPorError,
   dineroDeLaCaja: fila.dineroDeLaCaja,
   corregidoEnDescuentoId: fila.corregidoEnDescuentoId,
+  fechaDeEntregaAnterior: fila.fechaDeEntregaAnterior,
+  valeDeEntregaAnterior: fila.valeDeEntregaAnterior,
 });
 
 /** Traduce entre la fila de la tabla, la entidad y lo que ve la pantalla. */
@@ -169,6 +181,7 @@ export const mapeadorDeDescuento = {
       pago: pagoDe(fila),
       cierre: cierreDe(fila),
       porError: porErrorDe(fila),
+      entregaAnterior: entregaAnteriorDe(fila),
     });
   },
 
@@ -185,6 +198,7 @@ export const mapeadorDeDescuento = {
       ...columnasDelPago(p.pago),
       ...columnasDelCierre(p.cierre),
       ...columnasDelError(p.porError),
+      ...columnasDeLaEntregaAnterior(p.entregaAnterior),
     };
   },
 

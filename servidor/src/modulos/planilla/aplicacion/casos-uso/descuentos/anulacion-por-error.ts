@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import {
   CausaDeAnulacionObligatoria,
+  MENSAJE_DE_ANTICIPO_YA_PAGADO,
   RegistroPorErrorConMovimientos,
   RegistroPorErrorSoloEnDeudas,
 } from '../../../dominio/errores-de-anulacion-por-error.js';
@@ -48,6 +49,16 @@ interface Dependencias {
 const tieneMovimientos = (antes: DescuentoDto): boolean =>
   aCentavos(antes.abonado ?? '0') > 0 || aCentavos(antes.reintegrado ?? '0') > 0;
 
+/** Un anticipo del que la persona ya devolvió algo, en abonos o en planillas. */
+const pagoAlgo = (antes: DescuentoDto): boolean =>
+  antes.clase === 'anticipo' && aCentavos(antes.abonado ?? '0') + aCentavos(antes.descontado ?? '0') > 0;
+
+/** @throws RegistroPorErrorConMovimientos, con la remisión si la persona ya pagó parte de un anticipo. */
+async function exigirSinMovimientos(condonaciones: Dependencias['condonaciones'], antes: DescuentoDto): Promise<void> {
+  if (pagoAlgo(antes)) throw new RegistroPorErrorConMovimientos(MENSAJE_DE_ANTICIPO_YA_PAGADO);
+  if (tieneMovimientos(antes) || (await condonaciones.hayDe(antes.id))) throw new RegistroPorErrorConMovimientos();
+}
+
 const AVISO_QUIEN_LO_HIZO: AvisoDePago = {
   codigo: 'anula_quien_registro',
   detalle: 'Usted registró, pagó o entregó esta deuda o anticipo y también lo anula por error de registro',
@@ -70,7 +81,7 @@ export async function revisarAnulacionPorError(
 ): Promise<AvisoDePago[]> {
   const { operador, antes, vista } = datos;
   if (!vista.condonarAnticipos) throw new CondonarSinPermiso();
-  if (tieneMovimientos(antes) || (await condonaciones.hayDe(antes.id))) throw new RegistroPorErrorConMovimientos();
+  await exigirSinMovimientos(condonaciones, antes);
   const sinRevisar = antes.clase === 'anticipo' || antes.subtipoDeDeuda === 'danos';
   const avisos: AvisoDePago[] = sinRevisar ? [] : [AVISO_REVISAR_SALIDA];
   if (!participoEnElDescuento(antes, operador.usuarioId)) return avisos;

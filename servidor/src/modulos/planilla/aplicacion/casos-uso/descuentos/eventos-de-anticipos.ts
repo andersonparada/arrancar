@@ -52,33 +52,21 @@ export async function publicarAnticipoPagado(
     montoCentavos: number;
     /** El retiro del que salió el efectivo. */
     retiroId?: string;
+    /** Solo al corregir el anticipo de otra persona: la partida puede llevar otra fecha que la de la entrega. */
+    fechaContable?: string;
   },
 ): Promise<void> {
-  const { operador, creado, pagado, montoCentavos, retiroId } = datos;
+  const { operador, creado, pagado, montoCentavos, retiroId, fechaContable } = datos;
   const { fecha, forma, movimientoId } = pagado.pago;
   const evento = await datosDelAnticipo(dependencias, {
     operador,
     descuento: creado,
     montoCentavos,
-    pago: { fecha, forma, movimientoId },
+    pago: { fecha: fechaContable ?? fecha, forma, movimientoId },
   });
-  await dependencias.eventos.publicar([new AnticipoPagado(retiroId ? { ...evento, retiroId } : evento)]);
-}
-
-/**
- * Un anticipo que entró por el formulario o por Excel ya estaba entregado, sin Bancos: se informa como entregado en efectivo
- * sin banco, con la fecha de inicio del descuento como fecha de la entrega. Sin monto total no hay partida que armar.
- */
-export async function publicarAnticipoYaEntregado(
-  dependencias: DependenciasDeEventosDeAnticipos,
-  datos: { operador: Operador; creado: DescuentoDto },
-): Promise<void> {
-  const { operador, creado } = datos;
-  const montoCentavos = aCentavos(creado.montoTotal ?? '0');
-  if (creado.clase !== 'anticipo' || montoCentavos <= 0) return;
-  const pago = { fecha: creado.fechaDeInicio, forma: 'efectivo_sin_banco' as const, movimientoId: null };
-  const evento = await datosDelAnticipo(dependencias, { operador, descuento: creado, montoCentavos, pago });
-  await dependencias.eventos.publicar([new AnticipoPagado(evento)]);
+  const correccion = fechaContable === undefined ? {} : { fechaDeEntrega: fecha };
+  const delRetiro = retiroId ? { retiroId } : {};
+  await dependencias.eventos.publicar([new AnticipoPagado({ ...evento, ...correccion, ...delRetiro })]);
 }
 
 /**

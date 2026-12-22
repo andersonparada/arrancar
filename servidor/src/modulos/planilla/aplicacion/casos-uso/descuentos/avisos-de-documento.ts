@@ -20,11 +20,9 @@ export async function avisoDeDocumentoRepetido(
 ): Promise<AvisoDePago[]> {
   const { clase, subtipoDeDeuda, constanciaNumero, id } = descuento;
   if (constanciaNumero === null || esEmbargo(clase)) return [];
-  const repetidos = await consultas.documentosRepetidos({
-    clase,
-    subtipo: subtipoDeDeuda,
-    numero: constanciaNumero,
-    excluido: id,
-  });
+  // Un oficio del sindicato o la cooperativa cubre a muchas personas: solo se avisa si se repite para la misma.
+  const trabajadorId = clase === 'cuota_sindical' ? descuento.trabajadorId : null;
+  const buscado = { clase, subtipo: subtipoDeDeuda, numero: constanciaNumero, excluido: id, trabajadorId };
+  const repetidos = await consultas.documentosRepetidos(buscado);
   return repetidos.total === 0 ? [] : [{ codigo: 'documento_repetido', detalle: textoDe(repetidos) }];
 }

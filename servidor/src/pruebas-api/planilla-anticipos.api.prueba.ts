@@ -1,3 +1,4 @@
+import { cargarAnticipo, importarAnticipo } from './planilla-anticipos-cargados.soporte.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
@@ -160,14 +161,13 @@ describe('anticipos de salario', () => {
       montoTotal: '500.00',
       fechaDeInicio: '2026-03-02',
     };
-    const corto = await cuenta.propietario.post(RUTA, anticipo);
-    const creado = await cuenta.propietario.post(RUTA, { ...anticipo, cuota: '100.00' });
-    const editado = await cuenta.propietario.put(`${RUTA}/${creado.cuerpo.id}`, anticipo);
+    const corto = await importarAnticipo(cuenta.propietario, anticipo);
+    const creado = await cargarAnticipo(cuenta.propietario, { ...anticipo, cuota: '100.00' });
+    const editado = await cuenta.propietario.put(`${RUTA}/${creado.id}`, anticipo);
 
-    expect(corto.cuerpo.error.codigo).toBe('anticipo_invalido');
-    expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
+    expect(corto.cuerpo.errores[0].mensaje).toContain('períodos');
     expect(editado.cuerpo.error.codigo).toBe('anticipo_invalido');
-    await anular(creado.cuerpo.id);
+    await anular(creado.id);
   });
 
   it('un anticipo ya pagado no se corrige: solo se termina o se anula', async () => {

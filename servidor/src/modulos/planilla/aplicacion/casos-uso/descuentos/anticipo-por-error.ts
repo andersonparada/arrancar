@@ -46,8 +46,12 @@ export type DependenciasDeAnticipoPorError = DependenciasDeEventosDeAnticipos & 
   ): Promise<{ descuento: { id: string }; advertencias: AvisoDePago[] }>;
 };
 
-/** Solo al anticipo se le pregunta por la caja; la deuda con el patrono no sacó efectivo. */
-export const preguntaPorLaCaja = (antes: DescuentoDto): boolean => antes.clase === 'anticipo';
+/**
+ * Solo al anticipo que sacó efectivo se le pregunta por la caja; la deuda con el patrono no sacó, y el cargado como saldo
+ * inicial no publicó salida, así que tampoco publica reversa.
+ */
+export const preguntaPorLaCaja = (antes: DescuentoDto): boolean =>
+  antes.clase === 'anticipo' && !antes.fechaDeEntregaAnterior;
 
 /** @throws DineroDeLaCajaObligatorio o NoEsErrorDeRegistro si el dinero sí se movió a la persona. */
 export function respuestaQueAnula({ dineroDeLaCaja }: RespuestaDeLaCaja): DineroDeLaCaja {

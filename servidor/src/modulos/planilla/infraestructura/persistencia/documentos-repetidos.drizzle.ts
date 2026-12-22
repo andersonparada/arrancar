@@ -3,7 +3,8 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type { DocumentoBuscado } from '../../aplicacion/puertos/puertos-de-descuentos.js';
 
 /** El total es de la empresa (`planilla.contar_documentos_repetidos`); los nombres, solo los que la RLS deja ver. */
-export async function documentosRepetidos({ clase, subtipo, numero, excluido }: DocumentoBuscado) {
+export async function documentosRepetidos(buscado: DocumentoBuscado) {
+  const { clase, subtipo, numero, excluido, trabajadorId } = buscado;
   const transaccion = transaccionEnCurso();
   const conteo = await transaccion.execute<{ total: number }>(
     sql`select planilla.contar_documentos_repetidos(${clase}, ${subtipo}, ${numero}, ${excluido}::uuid) as total`,
@@ -12,7 +13,8 @@ export async function documentosRepetidos({ clase, subtipo, numero, excluido }: 
     select te.nombre_mostrar as nombre from planilla.descuentos_programados d
       join planilla.trabajadores t on t.id = d.trabajador_id join terceros.terceros te on te.id = t.tercero_id
      where d.clase = ${clase} and d.subtipo_de_deuda is not distinct from ${subtipo} and d.estado <> 'anulado'
-       and d.id <> ${excluido}::uuid
+       and d.id <> ${excluido}::uuid and (${trabajadorId}::uuid is null or d.trabajador_id = ${trabajadorId}::uuid)
        and lower(regexp_replace(d.constancia_numero, '\\s+', '', 'g')) = lower(regexp_replace(${numero}, '\\s+', '', 'g'))`);
-  return { total: Number(conteo.rows[0]?.total ?? 0), visibles: visibles.rows.map(({ nombre }) => nombre) };
+  const total = trabajadorId === null ? Number(conteo.rows[0]?.total ?? 0) : visibles.rows.length;
+  return { total, visibles: visibles.rows.map(({ nombre }) => nombre) };
 }

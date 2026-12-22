@@ -5,7 +5,13 @@ import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { FormaDePagoDirecto } from '../../../dominio/datos-de-descuento.js';
 import { DescuentoProgramado } from '../../../dominio/descuento-programado.js';
-import { proyectarDescuento, type SolicitudDeAnticipo, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
+import {
+  proyectarDescuento,
+  type DescuentoDto,
+  type SolicitudDeAnticipo,
+  type VistaDeDescuentos,
+} from '../../dto/descuento.dto.js';
+import type { ConstanciaDeEntrega } from '../../../dominio/pagos/datos-de-pago.js';
 import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
 import type { RegistroDeOperaciones } from '../../puertos/registro-de-operaciones.js';
 import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
@@ -17,6 +23,7 @@ import { exigirValesActivados } from './avisos-de-descuento.js';
 import { ejecutarUnaVez } from '../../operacion-idempotente.js';
 import { ubicacionDelDescuento } from './ubicacion-del-descuento.js';
 import { datosDeAnticipo, laCuota, montoDelAnticipo } from './datos-de-anticipo.js';
+import { fechasDeLaCorreccion } from './fechas-de-la-correccion.js';
 import { publicarAnticipoPagado } from './eventos-de-anticipos.js';
 import {
   dejarRastroDeRegistroYPago,
@@ -42,7 +49,7 @@ export interface DependenciasDeAnticipos extends DependenciasDeDescuentos {
 }
 
 type Datos = { solicitud: SolicitudDeAnticipo; vista: VistaDeDescuentos };
-type Caso = Datos & { montoCentavos: number; fecha: string };
+type Caso = Datos & { montoCentavos: number; fecha: string; fechaContable?: string; entregadoEn?: Date };
 
 export class RegistrarAnticipo {
   constructor(private readonly dependencias: DependenciasDeAnticipos) {}
@@ -78,12 +85,14 @@ export class RegistrarAnticipo {
   /**
    * El anticipo correcto cuando el dinero de uno mal registrado salió a esta persona: se registra ya entregado, con su
    * constancia, dentro de la transacción en curso. La separación de funciones no lo deja «por pagar»: el dinero ya salió;
-   * queda el aviso y el rastro `autorizar`.
+   * queda el aviso y el rastro `autorizar`. Guarda la fecha real de la entrega aunque su mes esté cerrado; la partida la
+   * lleva solo si es del mismo mes que la corrección (§37.23, punto 6).
    */
   async entregarEnLaTransaccion(operador: Operador, { solicitud, vista }: Datos) {
     const montoCentavos = montoDelAnticipo(solicitud.monto);
-    const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
-    return this.registrarYPagar(operador, { solicitud, vista, montoCentavos, fecha }, 'efectivo_sin_banco');
+    const hoy = await this.dependencias.reloj.hoy(operador);
+    const fechas = fechasDeLaCorreccion(solicitud.fecha ?? hoy, hoy);
+    return this.registrarYPagar(operador, { solicitud, vista, montoCentavos, ...fechas }, 'efectivo_sin_banco');
   }
 
   private async registrar(operador: Operador, { solicitud, vista }: Datos) {
@@ -123,21 +132,32 @@ export class RegistrarAnticipo {
     );
     await descuentos.agregar(DescuentoProgramado.reconstruir({ ...nuevo.instantanea(), pago: pagado.pago }));
     const creado = await consultas.obtener(nuevo.id.valor);
-    const entrega = { operador, creado, montoCentavos: caso.montoCentavos, constancia: pagado.constancia };
-    await registrarEntregaEnElActo(this.dependencias.entregas, entrega);
-    await auditoria.registrar({
-      recurso: RECURSO_DE_DESCUENTOS,
-      registroId: creado.id,
-      accion: 'pagar',
-      anterior: creado,
-    });
+    await this.dejarLaEntrega(operador, { caso, creado, constancia: pagado.constancia });
     const aviso = await dejarRastroDeRegistroYPago(auditoria, { operador, creado, motivo: caso.solicitud.motivo });
-    await publicarAnticipoPagado(this.dependencias, { operador, creado, pagado, montoCentavos: caso.montoCentavos });
+    const { montoCentavos, fechaContable } = caso;
+    const informado = { operador, creado, pagado, montoCentavos, ...(fechaContable && { fechaContable }) };
+    await publicarAnticipoPagado(this.dependencias, informado);
     return {
       descuento: proyectarDescuento(creado, caso.vista),
       avisos: pagado.avisos,
       advertencias: [aviso, ...pagado.advertencias],
     };
+  }
+
+  /** La entrega del efectivo, si lo hubo, y el pago en la auditoría. */
+  private async dejarLaEntrega(
+    operador: Operador,
+    { caso, creado, constancia }: { caso: Caso; creado: DescuentoDto; constancia: ConstanciaDeEntrega | null },
+  ): Promise<void> {
+    const { montoCentavos, entregadoEn } = caso;
+    const entrega = { operador, creado, montoCentavos, constancia, ...(entregadoEn && { entregadoEn }) };
+    await registrarEntregaEnElActo(this.dependencias.entregas, entrega);
+    await this.dependencias.auditoria.registrar({
+      recurso: RECURSO_DE_DESCUENTOS,
+      registroId: creado.id,
+      accion: 'pagar',
+      anterior: creado,
+    });
   }
 
   /** El descuento del anticipo, con la ubicación de la ficha y el concepto de anticipos. */

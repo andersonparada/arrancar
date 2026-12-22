@@ -32,7 +32,7 @@ const CONSTANCIAS = {
   documento_de_venta: 'Documento de venta',
   aceptacion_escrita: 'Aceptación escrita',
   sentencia: 'Sentencia',
-  solicitud_del_sindicato: 'Solicitud del sindicato',
+  solicitud_del_sindicato: 'Solicitud del sindicato o la cooperativa',
   autorizacion_del_trabajador: 'Autorización del trabajador',
 };
 const ESTADOS = { vigente: 'Vigente', terminado: 'Terminado', anulado: 'Anulado' };
@@ -44,7 +44,8 @@ export const NOTAS_DE_DESCUENTOS = [
   'Embargos: «En la liquidación» es obligatoria y se lee de la orden del juzgado; el monto solo va con «Monto ordenado».',
   'Los descuentos voluntarios (préstamo, cuota sindical y otros) exigen marcar que consta la autorización escrita.',
   'Deuda con el patrono: el subtipo y su constancia son obligatorios. Préstamo: documento firmado (sin intereses); tienda o comisariato: documento de venta con su número; daños: aceptación escrita o sentencia con su número de expediente (CT art. 61).',
-  'Cuota sindical: constancia «Solicitud del sindicato». Préstamo de tercero y otro voluntario: «Autorización del trabajador».',
+  'Cuota sindical o de cooperativa: constancia «Solicitud del sindicato o la cooperativa» o «Autorización del trabajador». Préstamo de tercero y otro voluntario: «Autorización del trabajador».',
+  'Anticipos: el Excel solo carga saldos de anticipos ya entregados. «Monto total» es lo que falta cobrar y «Fecha de entrega» cuándo se entregó (con la contabilidad iniciada, antes de su inicio). La suma debe cuadrar con las cuentas por cobrar a empleados de la apertura.',
   'La constancia lleva el número o la fecha del documento; el archivo escaneado se sube desde la ficha, no por Excel.',
   'Deuda por daños: se descuenta en las planillas mínimas de la empresa (cinco o más). «Consta la autorización escrita» solo si la persona pidió por escrito pagar en menos; aceptar el daño no es pedirlo.',
 ];
@@ -93,6 +94,8 @@ const columnasDeLaConstancia: Columna[] = [
   { clave: 'constanciaTipo', titulo: 'Tipo de constancia', requerido: false, tipo: 'lista', opciones: CONSTANCIAS },
   { clave: 'constanciaNumero', titulo: 'Número de constancia', requerido: false, tipo: 'texto' },
   { clave: 'constanciaFecha', titulo: 'Fecha de constancia', requerido: false, tipo: 'fecha' },
+  { clave: 'fechaDeEntregaAnterior', titulo: 'Fecha de entrega', requerido: false, tipo: 'fecha' },
+  { clave: 'valeDeEntregaAnterior', titulo: 'Número o fecha del vale', requerido: false, tipo: 'texto' },
 ];
 
 /** Las columnas del Excel de los descuentos: los mismos datos del formulario, con la persona por su nombre o código. */

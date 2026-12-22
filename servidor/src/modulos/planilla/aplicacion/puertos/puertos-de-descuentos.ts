@@ -115,6 +115,8 @@ export interface DocumentoBuscado {
   subtipo: string | null;
   numero: string;
   excluido: string;
+  /** Si viene, solo cuentan los de esa persona (cuota sindical o de cooperativa). */
+  trabajadorId: string | null;
 }
 
 export interface ConsultasDeDescuentos {
@@ -144,4 +146,9 @@ export interface ConsultasDeDescuentos {
   tieneAplicaciones(descuentoId: string): Promise<boolean>;
   /** Los anticipos que respaldan ese movimiento de Bancos. */
   delMovimiento(movimientoId: string): Promise<{ id: string; estado: string }[]>;
+}
+
+/** Desde cuándo lleva la empresa su contabilidad en el sistema; `null` sin Contabilidad o sin inicio. */
+export interface InicioContable {
+  fecha(operador: Operador): Promise<string | null>;
 }

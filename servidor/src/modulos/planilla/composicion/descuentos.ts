@@ -12,6 +12,7 @@ import { AnularAbono } from '../aplicacion/casos-uso/abonos/anular-abono.js';
 import { ListarAbonos } from '../aplicacion/casos-uso/abonos/listar-abonos.js';
 import { RegistrarAbono } from '../aplicacion/casos-uso/abonos/registrar-abono.js';
 import { AnularDescuento } from '../aplicacion/casos-uso/descuentos/anular-descuento.js';
+import { InicioContableEnMediador } from '../infraestructura/inicio-contable-en-mediador.js';
 import { CrearDescuento } from '../aplicacion/casos-uso/descuentos/crear-descuento.js';
 import type { DependenciasDeDescuentos } from '../aplicacion/casos-uso/descuentos/dependencias-de-descuentos.js';
 import { ListarDescuentosParaExcel } from '../aplicacion/casos-uso/descuentos/listar-descuentos-para-excel.js';
@@ -89,8 +90,9 @@ export function rutasDeDescuentosComponidas(): FastifyPluginAsyncZod {
 }
 
 function rutasDeLosDescuentos(comunes: DependenciasDeDescuentos, conBancos: ConBancos) {
-  const { eventos, bancos, politicas, reloj } = conBancos;
-  const crear = new CrearDescuento({ ...comunes, eventos, bancos, politicas, reloj });
+  const { eventos, politicas, reloj } = conBancos;
+  const inicioContable = new InicioContableEnMediador();
+  const crear = new CrearDescuento({ ...comunes, eventos, politicas, reloj, inicioContable });
   const listar = new ListarDescuentosParaExcel({
     ...comunes,
     personas: new ConsultasDeTrabajadoresParaExcel(),

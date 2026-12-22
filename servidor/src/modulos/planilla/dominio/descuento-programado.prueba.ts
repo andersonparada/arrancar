@@ -66,7 +66,7 @@ describe('descuento programado: lo escrito', () => {
 
   it('un voluntario exige la autorización escrita del trabajador', () => {
     expect(() => crear(prestamo({ autorizacionEscrita: false }))).toThrow(DescuentoSinAutorizacion);
-    expect(() => crear(prestamo({ clase: 'cuota_sindical', autorizacionEscrita: false }))).toThrow(
+    expect(() => crear(prestamo({ clase: 'otro_voluntario', autorizacionEscrita: false }))).toThrow(
       DescuentoSinAutorizacion,
     );
   });

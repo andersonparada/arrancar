@@ -173,7 +173,8 @@ describe('el reintegro por Bancos y la aprobación', () => {
 
     expect(rechazado.cuerpo.error.codigo).toBe('reintegro_sin_aprobacion_pendiente');
     expect(pagado.estado, JSON.stringify(pagado.cuerpo)).toBe(201);
-    expect(pagado.cuerpo.advertencias).toEqual([]);
+    // Registrarlo y pagarlo en el acto lo hace la misma persona: con `avisar` queda el aviso (§37.23, punto 9).
+    expect(pagado.cuerpo.advertencias.map(({ codigo }: { codigo: string }) => codigo)).toEqual(['registra_y_paga']);
   });
 });
 

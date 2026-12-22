@@ -27,6 +27,11 @@ function haberDelAnticipo(datos: Pagado, nombre: string): LineaPlanificada {
   return lineaDeBanco(datos.cuentaBancariaId, { haber: datos.montoCentavos });
 }
 
+const glosaDelAnticipo = ({ forma, fechaDeEntrega }: Pagado): string =>
+  fechaDeEntrega === undefined
+    ? `Anticipo de salario entregado (${forma})`
+    : `Entregado el ${fechaDeEntrega.split('-').reverse().join('/')}, registrado al corregir el anticipo de otra persona`;
+
 /**
  * Entregar un anticipo: nace la cuenta por cobrar al trabajador (su auxiliar) contra el banco o la caja. No se retiene ISR
  * ni se calcula IGSS: eso pasa cuando se devenga en la planilla que lo descuenta. Los movimientos de Bancos que tienen
@@ -42,7 +47,7 @@ export class ReglaDeAnticipoDePlanillaPagado implements ReglaDeHecho {
       tipo: 'partida',
       partida: {
         fechaDelHecho: datos.fecha,
-        glosa: glosaDe(`Anticipo de salario entregado (${datos.forma})`),
+        glosa: glosaDe(glosaDelAnticipo(datos)),
         origen: { modulo: RECURSO_DE_ANTICIPOS_DE_PLANILLA, documentoId: datos.descuentoId },
         lineas: [
           { rol: 'cuentas_por_cobrar_a_empleados', terceroId: datos.terceroId, debe: datos.montoCentavos, haber: 0 },

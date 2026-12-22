@@ -179,7 +179,10 @@ export interface DatosDelAnticipoEnElEvento {
   trabajadorId: string;
   /** El tercero del trabajador: el auxiliar de `cuentas_por_cobrar_a_empleados` (A4). */
   terceroId: string;
+  /** La fecha de la partida. */
   fecha: string;
+  /** Solo al corregir el anticipo de otra persona: cuándo se entregó de verdad (puede ser de un mes ya cerrado). */
+  fechaDeEntrega?: string;
   forma: 'transferencia' | 'cheque' | 'efectivo_sin_banco' | 'efectivo_de_retiro';
   movimientoId: string | null;
   /** La cuenta del movimiento de Bancos; nula en efectivo (A1). */

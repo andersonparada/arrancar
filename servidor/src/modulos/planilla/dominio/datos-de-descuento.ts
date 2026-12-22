@@ -80,9 +80,12 @@ export const NATURALEZA_DE_CLASE: Readonly<Record<ClaseDeDescuento, Naturaleza>>
 export const esEmbargo = (clase: ClaseDeDescuento): boolean =>
   clase === 'embargo_alimentos' || clase === 'embargo_comun';
 
-/** Los descuentos voluntarios exigen la autorización escrita del trabajador (CT art. 61). */
-export const esVoluntario = (clase: ClaseDeDescuento): boolean =>
-  clase === 'prestamo_de_tercero' || clase === 'cuota_sindical' || clase === 'otro_voluntario';
+/**
+ * Los voluntarios exigen marcar la autorización escrita del trabajador (CT art. 61). La cuota sindical o de cooperativa no:
+ * le basta la solicitud de la organización o la del trabajador, que es su constancia (§37.23, punto 7).
+ */
+export const exigeAutorizacionEscrita = (clase: ClaseDeDescuento): boolean =>
+  clase === 'prestamo_de_tercero' || clase === 'otro_voluntario';
 
 /** El pago de un anticipo: cómo salió el dinero. Sin él (un anticipo entregado antes de usar Arrancar) el anticipo no lo registra. */
 export interface PagoDeAnticipo {

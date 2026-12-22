@@ -79,7 +79,7 @@ function reglasDeLaClase(t: Columnas) {
     ),
     check(
       'descuentos_voluntario_con_autorizacion',
-      sql`${t.clase} not in ('prestamo_de_tercero', 'cuota_sindical', 'otro_voluntario') or ${t.autorizacionEscrita}`,
+      sql`${t.clase} not in ('prestamo_de_tercero', 'otro_voluntario') or ${t.autorizacionEscrita}`,
     ),
   ];
 }

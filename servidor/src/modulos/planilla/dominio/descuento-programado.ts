@@ -58,6 +58,14 @@ export interface PropiedadesDeDescuento extends DatosDeDescuento, UbicacionDeDes
   cierre: CierreDelDescuento | null;
   /** Marca de un descuento anulado porque se registró mal (§37.20); `null` o ausente en los demás. */
   porError?: AnulacionPorError | null;
+  /** Solo en un anticipo cargado por Excel como saldo inicial: ya se había entregado y no publica salida de dinero. */
+  entregaAnterior?: EntregaAnterior | null;
+}
+
+/** La fecha real en que se entregó un anticipo cargado por Excel y, si se anotó, el número o la fecha del vale. */
+export interface EntregaAnterior {
+  fecha: string;
+  vale: string | null;
 }
 
 /** En un anticipo sin Bancos ni retiro dice si el dinero salió de la caja y, si fue a otra persona, cuál es el correcto. */
@@ -92,6 +100,7 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
       datos: DatosDeDescuento;
       ubicacion: UbicacionDeDescuento;
       pago?: PagoDeAnticipo | null;
+      entregaAnterior?: EntregaAnterior | null;
       /** Un anticipo que otra persona debe pagar: no se descuenta hasta que se pague. */
       porPagar?: boolean;
     },
@@ -105,6 +114,7 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
       motivo: null,
       pago: datos.pago ?? null,
       cierre: null,
+      entregaAnterior: datos.entregaAnterior ?? null,
     });
   }
 

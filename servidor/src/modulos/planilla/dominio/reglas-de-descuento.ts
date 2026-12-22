@@ -1,5 +1,5 @@
 import { DescuentoInvalido, DescuentoSinAutorizacion, MontoTotalObligatorio } from './errores-de-descuento.js';
-import { esCondonable, esEmbargo, esVoluntario, type DatosDeDescuento } from './datos-de-descuento.js';
+import { esCondonable, esEmbargo, exigeAutorizacionEscrita, type DatosDeDescuento } from './datos-de-descuento.js';
 import { validarConstanciaYPlan } from './constancia-de-descuento.js';
 import { esFechaIso } from './fecha-iso.js';
 import { validarPlazoDelPlan } from './plazo-del-descuento.js';
@@ -89,6 +89,6 @@ export function validarDescuento(datos: DatosDeDescuento): DatosDeDescuento {
   validarEmbargo(datos);
   validarAlimentosAtrasados(datos);
   validarEnLaLiquidacion(datos);
-  if (esVoluntario(datos.clase) && !datos.autorizacionEscrita) throw new DescuentoSinAutorizacion();
+  if (exigeAutorizacionEscrita(datos.clase) && !datos.autorizacionEscrita) throw new DescuentoSinAutorizacion();
   return datos;
 }
