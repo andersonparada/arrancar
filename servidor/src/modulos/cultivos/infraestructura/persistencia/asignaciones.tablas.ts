@@ -149,9 +149,14 @@ const indices = (t: Columnas) => [
   index('asignaciones_linea_idx')
     .on(t.lineaDeDocumentoId)
     .where(sql`${t.estado} = 'vigente' and ${t.lineaDeDocumentoId} is not null`),
+  // Sin filtro por estado: así la llave foránea lo usa al eliminar un movimiento.
   index('asignaciones_movimiento_idx')
     .on(t.movimientoBancarioId)
-    .where(sql`${t.estado} = 'vigente' and ${t.movimientoBancarioId} is not null`),
+    .where(sql`${t.movimientoBancarioId} is not null`),
+  // Para los disparadores que protegen el documento y la línea, y la llave de la línea al eliminar.
+  index('asignaciones_documento_idx')
+    .on(t.documentoDeCompraId, t.lineaDeDocumentoId)
+    .where(sql`${t.documentoDeCompraId} is not null`),
   index('asignaciones_ciclo_fecha_idx').on(t.cicloId, t.fecha),
   index('asignaciones_bolsa_idx')
     .on(t.localidadId, t.fecha)

@@ -1,6 +1,7 @@
 import '../../../../core/contratos/bancos-movimientos.contratos.js';
 import type { FormaDeAnulacion } from '../../../../core/contratos/bancos.contratos.js';
 import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
+import { COSTO_ASIGNADO_A_CULTIVOS } from '../costo-dependiente.js';
 import { VersionNoSoportada } from '../errores-de-hechos.js';
 import {
   datosDelEvento,
@@ -40,6 +41,7 @@ export class ReglaDeMovimientoAnulado implements ReglaDeHecho {
         origen: deMovimiento(datos.movimientoId),
         cancelacion: cancelacionDe(datos.forma),
         motivo: 'Movimiento anulado en Bancos',
+        costoDependiente: COSTO_ASIGNADO_A_CULTIVOS,
       },
     };
   }
@@ -85,6 +87,8 @@ export class ReglaDeMovimientoEliminado implements ReglaDeHecho {
         origen,
         cancelacion: { forma: 'cancelar', sinVeto: false },
         motivo: 'Movimiento eliminado en Bancos',
+        // A las notas de una transferencia no se les asigna costo (concepto de sistema).
+        costoDependiente: deTransferencia ? undefined : COSTO_ASIGNADO_A_CULTIVOS,
       },
     };
   }

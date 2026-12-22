@@ -205,7 +205,7 @@ describe('desmarcar una nota', () => {
     expect((await desmarcar(marcada, { conceptoId: deSistema.id })).cuerpo.error.codigo).toBe(
       'concepto_de_sistema_no_se_elige',
     );
-    expect(avisos).toEqual([]);
+    expect(avisos).toEqual(['reclasificar']);
   });
 
   it('sin Cuentas por pagar activo no se desmarca (nadie revisa si está ligada)', async () => {
@@ -258,7 +258,7 @@ describe('otras acciones sobre una nota marcada', () => {
     );
 
     expect(corregida.cuerpo).toMatchObject({ marcadaParaModulo: 'cuentas-por-pagar', referencia: 'Seguro' });
-    expect(avisos).toEqual(['corregir']);
+    expect(avisos).toEqual(['reclasificar', 'corregir']);
   });
 
   it('el reparto de una nota marcada toda en Inversión la deja marcada, con su concepto de siempre', async () => {

@@ -90,7 +90,7 @@ describe('desmarcar una nota desde la conciliación (CP4-B2b)', () => {
 
     expect(respuesta.estado).toBe(200);
     expect(respuesta.cuerpo).toMatchObject({ marcadaParaModulo: null, conceptoNombre: 'General de prueba' });
-    expect(avisos).toEqual(['desmarcar']);
+    expect(avisos).toEqual(['reclasificar', 'desmarcar']);
     expect(await auditoriaDe(id)).toContainEqual({
       accion: 'corregir',
       motivo: 'Sin factura que ligar al cierre',
@@ -136,6 +136,6 @@ describe('desmarcar una nota desde la conciliación (CP4-B2b)', () => {
 
     expect(fueraDelMes.cuerpo.error.codigo).toBe('movimiento_no_conciliable');
     expect(terminada.cuerpo.error.codigo).toBe('conciliacion_no_esta_en_proceso');
-    expect(avisos).toEqual([]);
+    expect(avisos).toEqual(['reclasificar', 'reclasificar']);
   });
 });
