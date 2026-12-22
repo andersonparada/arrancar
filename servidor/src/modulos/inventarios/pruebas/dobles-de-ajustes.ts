@@ -59,6 +59,12 @@ export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjuste
     Object.assign(linea, cambio);
   }
 
+  async lineaPorCompletar(): Promise<null> {
+    return null;
+  }
+
+  async completarSoporte(): Promise<void> {}
+
   async documentoDelAjuste(ajusteId: string): Promise<string | null> {
     const documento = [...this.kardex.documentosGuardados.values()].find((d) => d.ajusteId === ajusteId);
     return documento?.id ?? null;

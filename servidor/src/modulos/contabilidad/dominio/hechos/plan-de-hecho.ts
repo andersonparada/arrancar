@@ -77,9 +77,12 @@ export interface CancelacionPlanificada {
   costoDependiente?: CostoDependiente;
 }
 
+/** Lo que el contador debe revisar de un hecho y el cierre de mes recuerda. */
+export type AvisoDelHecho = 'nota_de_ejercicio_anterior' | 'soporte_de_ejercicio_anterior';
+
 /** Lo que una regla decide hacer con un evento. */
 export type PlanDeHecho =
-  | { tipo: 'sin_partida'; fechaDelHecho: string }
+  | { tipo: 'sin_partida'; fechaDelHecho: string; aviso?: AvisoDelHecho }
   | { tipo: 'partida'; partida: PartidaPlanificada }
   | { tipo: 'cancelacion'; cancelacion: CancelacionPlanificada }
   /** Corregir un hecho: se deshace lo anterior (anulando o reversando, sin veto) y se contabiliza como quedó. */

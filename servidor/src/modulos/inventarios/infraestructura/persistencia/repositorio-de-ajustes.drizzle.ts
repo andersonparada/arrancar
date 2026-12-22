@@ -7,11 +7,14 @@ import type {
   CorreccionDeLinea,
   CostoDeLinea,
   LineaDeAjusteGuardada,
+  LineaPorCompletar,
+  SoporteCompletado,
   RepositorioDeAjustes,
 } from '../../aplicacion/puertos/repositorio-de-ajustes.js';
 import { aCentavosEnteros, aDiezmilesimas, deCentavosEnteros, deDiezmilesimas } from '../../dominio/decimales.js';
 import { ajustes } from './ajustes.tablas.js';
 import { documentos } from './documentos.tablas.js';
+import { completarSoporte, lineaPorCompletar } from './soporte-posterior.consultas.js';
 import { lineasDeAjuste } from './lineas-de-ajuste.tablas.js';
 
 type FilaDeLinea = typeof lineasDeAjuste.$inferSelect;
@@ -113,6 +116,14 @@ export class RepositorioDeAjustesDrizzle implements RepositorioDeAjustes {
       .update(lineasDeAjuste)
       .set({ causa, soporteNumero, costoTotal: costoTotal === null ? null : deCentavosEnteros(costoTotal) })
       .where(eq(lineasDeAjuste.id, lineaId));
+  }
+
+  lineaPorCompletar(ajusteId: string, lineaId: string): Promise<LineaPorCompletar | null> {
+    return lineaPorCompletar(ajusteId, lineaId);
+  }
+
+  completarSoporte(lineaId: string, soporte: SoporteCompletado): Promise<void> {
+    return completarSoporte(lineaId, soporte);
   }
 
   async documentoDelAjuste(ajusteId: string): Promise<string | null> {

@@ -9,6 +9,7 @@ import {
   esquemaMotivoDeAjuste,
   esquemaParamsAjuste,
   esquemaParamsLineaDeAjuste,
+  esquemaSoportePosterior,
 } from './ajustes.esquemas-http.js';
 
 const tags = ['Inventarios'];
@@ -55,6 +56,17 @@ function rutasDeLosSoportes(app: Aplicacion, controlador: AjustesControlador) {
     schema: { tags, params: esquemaParamsLineaDeAjuste, consumes: ['multipart/form-data'] },
     preHandler: [proteger({ permiso: 'inventarios.ajustes.crear' }), limitarSubidas(app)],
     handler: controlador.subirSoporte,
+  });
+  // Lo que llega después de aprobar lo pone quien aprueba: cambia la contabilidad del faltante.
+  app.post(`${ruta}-posterior`, {
+    schema: {
+      tags,
+      params: esquemaParamsLineaDeAjuste,
+      querystring: esquemaSoportePosterior,
+      consumes: ['multipart/form-data'],
+    },
+    preHandler: [proteger({ permiso: 'inventarios.ajustes.aprobar' }), limitarSubidas(app)],
+    handler: controlador.completarSoporte,
   });
   app.get(ruta, {
     schema: { tags, params: esquemaParamsLineaDeAjuste },

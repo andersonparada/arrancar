@@ -2,6 +2,8 @@ import { EventoDominio } from '../../core/compartido/dominio/evento-dominio.js';
 import type { EventosDominio } from '../../core/eventos/bus-eventos.js';
 import '../../core/contratos/inventarios.contratos.js';
 
+type DatosDeSoporteCompletado = EventosDominio['inventarios.soporte_de_faltante_completado'];
+
 export type DatosDeEntradaRegistrada = EventosDominio['inventarios.entrada_registrada'];
 export type DatosDeSalidaRegistrada = EventosDominio['inventarios.salida_registrada'];
 export type DatosDeDevolucionAProveedor = EventosDominio['inventarios.devolucion_a_proveedor'];
@@ -158,6 +160,15 @@ export class DeterioroAnulado extends EventoDominio<DatosDeDeterioroAnulado> {
   override readonly version = 2;
 
   constructor(datos: DatosDeDeterioroAnulado) {
+    super(datos);
+  }
+}
+
+/** Un faltante ya aprobado recibió el soporte que le faltaba. Se publica tras confirmar. */
+export class SoporteDeFaltanteCompletado extends EventoDominio<DatosDeSoporteCompletado> {
+  readonly nombre = 'inventarios.soporte_de_faltante_completado';
+
+  constructor(datos: DatosDeSoporteCompletado) {
     super(datos);
   }
 }

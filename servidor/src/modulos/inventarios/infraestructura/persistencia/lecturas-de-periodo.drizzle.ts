@@ -164,7 +164,7 @@ type FilaDeAjuste = {
 
 const consultaDeAjustes = ({ desde, hasta, bodegaId }: FiltrosDePeriodo): SQL => sql`
   select a.numero, a.fecha::text, a.estado, b.nombre as bodega, ar.codigo, ar.nombre, l.causa, l.cantidad,
-    (l.soporte_numero is not null or l.soporte_archivo_id is not null) as con_soporte, l.requiere_factura,
+    coalesce(l.con_soporte, l.soporte_numero is not null and l.soporte_archivo_id is not null) as con_soporte, l.requiere_factura,
     exists (select 1 from inventarios.documentos d where d.ajuste_id = a.id and d.numero_fel is not null) as fel_anotada
   from inventarios.lineas_de_ajuste l
   join inventarios.ajustes a on a.id = l.ajuste_id
