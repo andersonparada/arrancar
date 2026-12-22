@@ -34,6 +34,13 @@ const COLUMNAS_DE_LA_LINEA_PARA_EL_EVENTO = {
   claseDeDescuento: descuentosProgramados.clase,
 };
 
+/** El descuento de la línea: el suyo o, si la puso una condonación o un reintegro (novedad), el que la originó. */
+const DESCUENTO_DE_LA_LINEA = sql`coalesce(${lineasDeRecibo.descuentoProgramadoId}, (
+  select coalesce(c.descuento_id, a.descuento_id) from planilla.novedades n
+    left join planilla.condonaciones c on c.id = n.documento_de_origen_id
+    left join planilla.abonos_y_reintegros a on a.id = n.documento_de_origen_id
+   where n.id = ${lineasDeRecibo.novedadId} and n.origen = 'descuentos'))`;
+
 type FilaDeLinea = { linea: typeof lineasDeRecibo.$inferSelect; codigo: string };
 
 function lineaDto({ linea, codigo }: FilaDeLinea): LineaDeReciboDto {
@@ -89,7 +96,7 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
       .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
       .innerJoin(trabajadores, eq(trabajadores.id, recibos.trabajadorId))
       .innerJoin(costosDeRecibo, eq(costosDeRecibo.reciboId, recibos.id))
-      .leftJoin(descuentosProgramados, eq(descuentosProgramados.id, lineasDeRecibo.descuentoProgramadoId))
+      .leftJoin(descuentosProgramados, eq(descuentosProgramados.id, DESCUENTO_DE_LA_LINEA))
       .where(eq(recibos.planillaId, planillaId))
       .orderBy(asc(recibos.numero), asc(lineasDeRecibo.id));
     return filas.map((fila) => ({ ...fila, monto: aCentavos(fila.monto) }));

@@ -9,7 +9,12 @@ const CLASES = {
   deuda_con_el_patrono: 'Deuda con el patrono',
   otro_voluntario: 'Otro descuento voluntario',
 };
-const FORMAS = { cuota: 'Cuota por planilla', porcentaje: 'Porcentaje de la base', monto_mensual: 'Tope por mes' };
+const FORMAS = {
+  cuota: 'Cuota por planilla',
+  porcentaje: 'Porcentaje de la base',
+  monto_mensual: 'Tope por mes',
+  vale_del_periodo: 'Vale del período (anticipo)',
+};
 const SUBTIPOS = {
   prestamo: 'Préstamo',
   tienda_o_comisariato: 'Tienda o comisariato',

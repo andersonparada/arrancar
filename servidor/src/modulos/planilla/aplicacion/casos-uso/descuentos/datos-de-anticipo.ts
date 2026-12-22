@@ -43,10 +43,12 @@ export function montoDelAnticipo(texto: string): number {
  * art. 99), o todo en la primera planilla si consta la autorización escrita. El dominio revisa el plazo mínimo.
  */
 export function laCuota(
-  solicitud: Pick<SolicitudDeAnticipo, 'cuota' | 'porcentaje' | 'autorizacionEscrita'>,
+  solicitud: Pick<SolicitudDeAnticipo, 'cuota' | 'porcentaje' | 'autorizacionEscrita' | 'valeDelPeriodo'>,
   monto: number,
   periodosMinimos: number,
 ) {
+  if (solicitud.valeDelPeriodo === true)
+    return { forma: 'vale_del_periodo' as const, cuotaCentavos: null, porcentaje: null };
   if (solicitud.porcentaje)
     return { forma: 'porcentaje' as const, cuotaCentavos: null, porcentaje: solicitud.porcentaje };
   const porOmision = solicitud.autorizacionEscrita === true ? monto : Math.ceil(monto / periodosMinimos);

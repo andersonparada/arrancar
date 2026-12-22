@@ -224,3 +224,23 @@ export class MontoTotalNoSeQuita extends ReglaDeNegocioInfringida {
     super('No se quita el monto total de un anticipo o de una deuda con el patrono: bájelo (es condonar) o termínelo.');
   }
 }
+
+/** Con `planilla.descuentos.aumento_de_deuda = exigir_constancia`, subir la deuda pide el documento del aumento. */
+export class AumentoDeDeudaSinConstancia extends DatoInvalido {
+  readonly codigo = 'constancia_del_aumento_obligatoria';
+
+  constructor() {
+    super('Para subir la deuda, anote el número o la fecha del documento que respalda el aumento.', {
+      campo: 'constanciaNumero',
+    });
+  }
+}
+
+/** El vale del período se acepta solo con `planilla.anticipos.vales_del_periodo` activada. */
+export class ValesDelPeriodoApagados extends ReglaDeNegocioInfringida {
+  readonly codigo = 'vales_del_periodo_apagados';
+
+  constructor() {
+    super('La empresa no tiene activados los vales del período.');
+  }
+}

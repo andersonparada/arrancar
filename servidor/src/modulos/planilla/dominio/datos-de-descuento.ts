@@ -9,7 +9,7 @@ export const CLASES_DE_DESCUENTO = [
   'cuota_sindical',
   'otro_voluntario',
 ] as const;
-export const FORMAS_DE_DESCUENTO = ['cuota', 'porcentaje', 'monto_mensual'] as const;
+export const FORMAS_DE_DESCUENTO = ['cuota', 'porcentaje', 'monto_mensual', 'vale_del_periodo'] as const;
 export const SUBTIPOS_DE_DEUDA = ['prestamo', 'tienda_o_comisariato', 'danos'] as const;
 export const TIPOS_DE_CONSTANCIA = [
   'documento_firmado',

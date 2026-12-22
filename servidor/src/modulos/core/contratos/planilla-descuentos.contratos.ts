@@ -65,3 +65,17 @@ export interface DatosDeLaCondonacionEnElEvento {
   tratamiento: 'ingreso_afecto_en_planilla' | 'solo_avisar';
   origen: 'terminar' | 'anular' | 'corregir';
 }
+
+/**
+ * El patrono le carga al trabajador un daño o una pérdida (CT art. 62, c y d): nace la cuenta por cobrar contra un ingreso.
+ * Los demás subtipos no se publican (el préstamo sale de Bancos y la tienda, de Ventas; §37.15, decisión 7).
+ */
+export interface DatosDeLaDeudaPorDanosEnElEvento {
+  empresaId: string;
+  descuentoId: string;
+  /** El documento de origen de la partida: el descuento o, al subir su monto, el aumento. */
+  documentoId: string;
+  terceroId: string;
+  fecha: string;
+  montoCentavos: number;
+}

@@ -72,6 +72,8 @@ export const esquemaAnticipo = z.object({
   monto: z.string().trim().min(1, 'Campo obligatorio.').max(15),
   cuota: decimalOpcional(2),
   porcentaje: decimalOpcional(4),
+  /** Se cobra en la planilla del período; solo con `planilla.anticipos.vales_del_periodo`. */
+  valeDelPeriodo: z.boolean().default(false),
   autorizacionEscrita: z.boolean().default(false),
   conceptoId: idOpcional(),
   claveDeIdempotencia: z.uuid().optional(),
@@ -83,6 +85,7 @@ export const esquemaPlanDeAnticipo = esquemaAnticipo.pick({
   monto: true,
   cuota: true,
   porcentaje: true,
+  valeDelPeriodo: true,
   autorizacionEscrita: true,
 });
 

@@ -67,3 +67,12 @@ export class CondonacionRegistradaEnPlanilla extends EventoDominio<EventosDomini
     super(datos);
   }
 }
+
+/** Se le cargó al trabajador una deuda por daños (PL-8d, A2). */
+export class DeudaPorDanosRegistradaEnPlanilla extends EventoDominio<EventosDominio['planilla.deuda_registrada']> {
+  readonly nombre = 'planilla.deuda_registrada';
+
+  constructor(datos: EventosDominio['planilla.deuda_registrada']) {
+    super(datos);
+  }
+}

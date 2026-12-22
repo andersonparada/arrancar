@@ -20,3 +20,19 @@ export type AbonoSolicitado = z.infer<typeof esquemaAbono>;
 export type AnulacionDeAbonoSolicitada = z.infer<typeof esquemaAnulacionDeAbono>;
 export type ParamsDeAbonos = z.infer<typeof esquemaParamsDeAbonos>;
 export type ParamsDeAbono = z.infer<typeof esquemaParamsDeAbono>;
+
+export const esquemaReintegro = z.object({
+  monto: z.string().trim().min(1, 'Campo obligatorio.').max(15),
+  fecha: fechaOpcional(),
+  motivo: textoObligatorio(300),
+  forma: z.enum(['transferencia', 'cheque']).optional(),
+  cuentaBancariaId: z.uuid().optional(),
+  chequeraId: z.uuid().optional(),
+  chequeId: z.uuid().optional(),
+  referencia: z.string().trim().max(100).optional(),
+});
+
+export const esquemaParamsDeReintegro = z.object({ descuentoId: z.uuid(), reintegroId: z.uuid() });
+
+export type ReintegroSolicitado = z.infer<typeof esquemaReintegro>;
+export type ParamsDeReintegro = z.infer<typeof esquemaParamsDeReintegro>;

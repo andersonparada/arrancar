@@ -37,6 +37,16 @@ export const configuracionDeAnticipos: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'planilla.anticipos.vales_del_periodo',
+    descripcion:
+      'Si se aceptan anticipos como vale del período: se descuentan completos en la planilla de su período y lo que no quepa, en los períodos mínimos del plan.',
+    esquema: z.boolean(),
+    predeterminado: false,
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
     clave: 'planilla.anticipos.periodos_minimos',
     descripcion:
       'En cuántas planillas, como mínimo, se descuenta un anticipo (CT art. 99: cinco). La empresa solo puede subirlo; para descontar en menos planillas hace falta que conste la autorización escrita del trabajador.',

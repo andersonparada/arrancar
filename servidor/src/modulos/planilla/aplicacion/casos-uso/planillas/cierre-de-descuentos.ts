@@ -1,4 +1,4 @@
-import { PlanillaConDescuentoCondonado } from '../../../dominio/abonos/errores-de-abono.js';
+import { PlanillaConDescuentoCondonado, PlanillaConReintegro } from '../../../dominio/abonos/errores-de-abono.js';
 import { DescuentosCambiadosDespuesDeCalcular } from '../../../dominio/errores-de-descuento.js';
 import { RECURSO_DE_DESCUENTOS } from '../descuentos/dependencias-de-descuentos.js';
 import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
@@ -27,10 +27,11 @@ export async function cerrarDescuentosCubiertos(dependencias: Dependencias, plan
 /**
  * Al anular, un descuento que otra causa cerró después (condonación, anulación o finiquito) no se reabre ni se pierde sin
  * registro: la anulación se rechaza (§37.14).
- * @throws PlanillaConDescuentoCondonado
+ * @throws PlanillaConDescuentoCondonado o PlanillaConReintegro
  */
 export async function reabrirDescuentosCubiertos(dependencias: Dependencias, planillaId: string): Promise<void> {
   if (await dependencias.descuentos.hayCerradosDespuesDe(planillaId)) throw new PlanillaConDescuentoCondonado();
+  if (await dependencias.descuentos.hayReintegrosSinRespaldo(planillaId)) throw new PlanillaConReintegro();
   const ids = await dependencias.descuentos.reabrirCubiertosPor(planillaId);
   await dejarRastro(dependencias, { ids, accion: 'reabrir', planillaId });
 }

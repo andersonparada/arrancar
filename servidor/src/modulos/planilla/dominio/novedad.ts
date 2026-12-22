@@ -1,7 +1,7 @@
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import type { DatosDeNovedad, EstadoDeNovedad, OrigenDeNovedad } from './datos-de-novedad.js';
-import { NovedadYaAnulada, NovedadYaTomada } from './errores-de-novedad.js';
+import { NovedadDeUnDescuento, NovedadYaAnulada, NovedadYaTomada } from './errores-de-novedad.js';
 import { validarNovedad, type LimitesDeNovedad } from './reglas-de-novedad.js';
 
 export type NovedadId = Identificador<'Novedad'>;
@@ -22,6 +22,15 @@ export interface PropiedadesDeNovedad extends DatosDeNovedad, UbicacionDeNovedad
   planillaId: string | null;
   estado: EstadoDeNovedad;
 }
+
+/** Lo que un monto puesto por un descuento no lleva. */
+const SIN_NADA_MAS = {
+  clase: 'monto',
+  motivoDeAusencia: null,
+  cantidad: null,
+  observaciones: null,
+  periodoDePrestacion: null,
+} as const;
 
 /** Una novedad de un trabajador en una fecha. Sus topes van en `reglas-de-novedad.ts`; aquí, su ciclo de vida. */
 export class Novedad extends Entidad<NovedadId> {
@@ -47,12 +56,41 @@ export class Novedad extends Entidad<NovedadId> {
     });
   }
 
+  /**
+   * El monto que Planilla misma pone al condonar una deuda o reintegrar un descuento (PL-8d): lleva el documento que la
+   * originó y no se edita ni se anula desde Novedades.
+   */
+  static deUnDescuento(
+    empresaId: Identificador<'Empresa'>,
+    datos: UbicacionDeNovedad & {
+      trabajadorId: string;
+      conceptoId: string;
+      fecha: string;
+      monto: string;
+      documentoId: string;
+    },
+  ): Novedad {
+    const { documentoId, ...resto } = datos;
+    return new Novedad({
+      ...resto,
+      ...SIN_NADA_MAS,
+      id: Identificador.nuevo(),
+      empresaId,
+      origen: 'descuentos',
+      moduloDeOrigen: 'planilla',
+      documentoDeOrigenId: documentoId,
+      planillaId: null,
+      estado: 'vigente',
+    });
+  }
+
   static reconstruir(propiedades: PropiedadesDeNovedad): Novedad {
     return new Novedad(propiedades);
   }
 
-  /** @throws NovedadYaAnulada si ya lo está; NovedadYaTomada si una planilla la usa. */
+  /** @throws NovedadDeUnDescuento, NovedadYaAnulada si ya lo está; NovedadYaTomada si una planilla la usa. */
   anular(): void {
+    if (this.propiedades.origen === 'descuentos') throw new NovedadDeUnDescuento();
     if (this.propiedades.estado === 'anulada') throw new NovedadYaAnulada();
     if (this.propiedades.planillaId !== null) throw new NovedadYaTomada();
     this.propiedades = { ...this.propiedades, estado: 'anulada' };

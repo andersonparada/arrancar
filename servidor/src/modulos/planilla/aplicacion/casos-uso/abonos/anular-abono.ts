@@ -48,7 +48,8 @@ export class AnularAbono {
     const { descuentoId, abonoId, motivo } = datos;
     const descuento = await descuentoBloqueado(descuentos, descuentoId);
     const abono = await abonos.bloquear(abonoId);
-    if (abono === null || abono.descuentoId !== descuentoId) throw new RecursoNoEncontrado('El abono');
+    if (abono === null || abono.descuentoId !== descuentoId || abono.tipo !== 'abono')
+      throw new RecursoNoEncontrado('El abono');
     if (abono.estado === 'anulado') throw new AbonoYaAnulado();
     const conflicto = conflictoAlAnular(abono, operador.usuarioId);
     const avisos = await aplicarSeparacionDelAbono(this.dependencias, { operador, descuentoId, conflicto, motivo });

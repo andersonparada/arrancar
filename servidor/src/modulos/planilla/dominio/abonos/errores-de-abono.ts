@@ -90,3 +90,32 @@ export class AbonoSinReversaEnBancos extends ReglaDeNegocioInfringida {
     super(`El depósito de este abono no se puede revertir en Bancos: ${motivo}`);
   }
 }
+
+export class ReintegroInvalido extends DatoInvalido {
+  readonly codigo = 'reintegro_invalido';
+}
+
+/** Solo se devuelve lo que de verdad se descontó (o lo cobrado de más, si el descuento ya terminó). */
+export class ReintegroExcedeLoDescontado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'reintegro_excede_lo_descontado';
+
+  constructor(maximo: string) {
+    super(`Solo se pueden reintegrar Q${maximo} de este descuento. Para más, anule la planilla que lo descontó.`);
+  }
+}
+
+/** La forma del reintegro no corresponde a la configuración o le faltan datos. */
+export class ReintegroSinMedio extends DatoInvalido {
+  readonly codigo = 'reintegro_sin_medio';
+}
+
+/** Lo que se reintegró salió de lo que esa planilla descontó: anularla lo devolvería dos veces. */
+export class PlanillaConReintegro extends ReglaDeNegocioInfringida {
+  readonly codigo = 'planilla_con_reintegro';
+
+  constructor() {
+    super(
+      'A un descuento de esta planilla ya se le hizo un reintegro. Anule primero el reintegro y luego la planilla.',
+    );
+  }
+}

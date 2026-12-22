@@ -22,11 +22,22 @@ export interface PoliticasDeAnticipos {
   /** `planilla.anticipos.separacion_de_funciones`: quien registra el anticipo, ¿puede pagarlo (`avisar`) o no (`bloquear`)? */
   separacionDeFunciones(operador: Operador): Promise<'bloquear' | 'avisar'>;
   /** `planilla.anticipos.tratamiento_de_condonacion` (o `…_de_danos` si la deuda es por daños): qué hace Planilla al condonar. */
-  tratamientoDeCondonacion(operador: Operador, esPorDanos: boolean): Promise<'ingreso_afecto_en_planilla' | 'solo_avisar'>;
+  tratamientoDeCondonacion(
+    operador: Operador,
+    esPorDanos: boolean,
+  ): Promise<'ingreso_afecto_en_planilla' | 'solo_avisar'>;
+  /** `planilla.anticipos.vales_del_periodo`: ¿se aceptan vales que se cobran en la planilla de su período? */
+  valesDelPeriodo(operador: Operador): Promise<boolean>;
   /** `planilla.anticipos.periodos_minimos`: en cuántas planillas, como mínimo, se descuenta un anticipo (5 o más, CT art. 99). */
   periodosMinimos(operador: Operador): Promise<number>;
   /** `planilla.anticipos.anular_abono_de_descuento_cubierto`: ¿se reabre el descuento que una planilla cubrió o se rechaza? */
   anularAbonoDeDescuentoCubierto(operador: Operador): Promise<'reabrir' | 'rechazar'>;
+  /** `planilla.descuentos.forma_de_reintegro`: con la siguiente planilla o por Bancos. */
+  formaDeReintegro(operador: Operador): Promise<'en_planilla' | 'por_bancos'>;
+  /** `planilla.descuentos.aumento_de_deuda`: subir el monto de una deuda, ¿solo avisa o pide su constancia? */
+  aumentoDeDeuda(operador: Operador): Promise<'avisar' | 'exigir_constancia'>;
+  /** `planilla.descuentos.dias_aviso_inicio_lejano`. */
+  diasDeInicioLejano(operador: Operador): Promise<number>;
 }
 
 /** Lo que Planilla hace con los descuentos al aprobar y al anular una planilla (§5.18). */
@@ -37,6 +48,8 @@ export interface CierreDeDescuentos {
   reabrirCubiertosPor(planillaId: string): Promise<string[]>;
   /** ¿Algún descuento con líneas de esa planilla se cerró después por condonación, anulación o finiquito (§37.14)? */
   hayCerradosDespuesDe(planillaId: string): Promise<boolean>;
+  /** ¿Anular la planilla dejaría reintegrado más de lo que las demás planillas descontaron? */
+  hayReintegrosSinRespaldo(planillaId: string): Promise<boolean>;
   /** Cuántos descuentos cambiaron después de calcular la planilla, entre los que tomó o los que le tocaban. */
   cambiadosTrasCalcular(planillaId: string): Promise<number>;
 }

@@ -1,5 +1,6 @@
 import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
+import type { NovedadesDeDescuentos } from '../../puertos/puertos-de-condonaciones.js';
 import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
 import type { DependenciasDeEventosDeAbonos } from './eventos-de-abonos.js';
 import type { RepositorioDeAbonos } from '../../puertos/puertos-de-abonos.js';
@@ -14,4 +15,11 @@ export interface DependenciasDeAbonos
   periodos: PeriodosContables;
   politicas: Pick<PoliticasDeAnticipos, 'anularAbonoDeDescuentoCubierto' | 'separacionDeFunciones'>;
   bancos: Pick<OrdenesABancos, 'estaActivo' | 'registrarNota' | 'anularMovimiento' | 'cuentaDelMovimiento'>;
+}
+
+/** Lo que usan los reintegros: lo de los abonos, las novedades, los cheques y la política de cómo se devuelve. */
+export interface DependenciasDeReintegros extends Omit<DependenciasDeAbonos, 'bancos' | 'politicas'> {
+  bancos: DependenciasDeAbonos['bancos'] & Pick<OrdenesABancos, 'emitirCheque'>;
+  novedadesDeDescuentos: NovedadesDeDescuentos;
+  politicas: Pick<PoliticasDeAnticipos, 'formaDeReintegro'>;
 }

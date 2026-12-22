@@ -23,9 +23,17 @@ function validarPorcentaje(datos: DatosDeDescuento): void {
   if (!(valor > 0 && valor <= 100)) throw new DescuentoInvalido('El porcentaje va de más de 0 a 100.');
 }
 
+/** El vale del período es solo de anticipos y no lleva cuota: la sacan las planillas (§37.5 c). */
+function validarVale(datos: DatosDeDescuento): void {
+  if (datos.clase !== 'anticipo' || datos.cuotaCentavos !== null || datos.porcentaje !== null) {
+    throw new DescuentoInvalido('El vale del período es solo de anticipos y no lleva cuota ni porcentaje.');
+  }
+}
+
 /** La forma de la cuota: fija o tope mensual con su monto, o un porcentaje de la base; nunca las dos cosas. */
 function validarForma(datos: DatosDeDescuento): void {
   if (datos.forma === 'porcentaje') return validarPorcentaje(datos);
+  if (datos.forma === 'vale_del_periodo') return validarVale(datos);
   if (datos.porcentaje !== null || datos.cuotaCentavos === null || datos.cuotaCentavos <= 0) {
     throw new DescuentoInvalido('Escriba solo el monto de la cuota, mayor que cero.');
   }
@@ -72,6 +80,10 @@ const plazoCorto = (periodos: number): AnticipoInvalido =>
     `El anticipo se descuenta en ${periodos === 5 ? 'cinco' : periodos} períodos de pago o más. Para un plazo menor, el trabajador debe haberlo pedido y debe constar su autorización escrita.`,
   );
 
+/** Solo el anticipo sin autorización tiene plazo mínimo; el vale del período lo cumple con su excedente. */
+const exentoDePlazo = (datos: DatosDeDescuento): boolean =>
+  datos.clase !== 'anticipo' || datos.autorizacionEscrita || datos.forma === 'vale_del_periodo';
+
 /**
  * Un anticipo se descuenta en los períodos mínimos de su plan (cinco o más según la empresa, CT art. 99), venga de donde venga (formulario, Excel o
  * edición). Un plazo menor solo con la constancia de que el trabajador lo pidió. Un porcentaje de la base no se puede
@@ -79,7 +91,7 @@ const plazoCorto = (periodos: number): AnticipoInvalido =>
  * @throws AnticipoInvalido
  */
 function validarPlazoDelAnticipo(datos: DatosDeDescuento): void {
-  if (datos.clase !== 'anticipo' || datos.autorizacionEscrita) return;
+  if (exentoDePlazo(datos)) return;
   const periodos = datos.periodosMinimosDelPlan ?? 5;
   if (datos.forma === 'porcentaje') throw plazoCorto(periodos);
   const minima = Math.ceil((datos.montoTotalCentavos ?? 0) / periodos);

@@ -25,6 +25,22 @@ export class PoliticasDeAnticiposEnConfiguracion implements PoliticasDeAnticipos
     return configuracion.lector.obtener(clave, { cuentaId, empresaId });
   }
 
+  formaDeReintegro({ cuentaId, empresaId }: Operador): Promise<'en_planilla' | 'por_bancos'> {
+    return configuracion.lector.obtener('planilla.descuentos.forma_de_reintegro', { cuentaId, empresaId });
+  }
+
+  aumentoDeDeuda({ cuentaId, empresaId }: Operador): Promise<'avisar' | 'exigir_constancia'> {
+    return configuracion.lector.obtener('planilla.descuentos.aumento_de_deuda', { cuentaId, empresaId });
+  }
+
+  diasDeInicioLejano({ cuentaId, empresaId }: Operador): Promise<number> {
+    return configuracion.lector.obtener('planilla.descuentos.dias_aviso_inicio_lejano', { cuentaId, empresaId });
+  }
+
+  valesDelPeriodo({ cuentaId, empresaId }: Operador): Promise<boolean> {
+    return configuracion.lector.obtener('planilla.anticipos.vales_del_periodo', { cuentaId, empresaId });
+  }
+
   periodosMinimos({ cuentaId, empresaId }: Operador): Promise<number> {
     return configuracion.lector.obtener('planilla.anticipos.periodos_minimos', { cuentaId, empresaId });
   }
