@@ -7649,3 +7649,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   fecha (no por el `periodo` de sus cuotas) y el costo de una división anulada no cuenta en ningún corte: antes el origen perdía
   costo que nadie recibía. Se agregaron las pruebas 6 y 8 por la API. Detalle en el mismo documento, «CT-ORI-b, divisiones en el
   corte y pruebas 6 y 8».
+- **2026-12-22, CT-ORI-e (exceso contable de una nota de crédito): diseño de datos.** El exceso se mide contra cero, rebaja la acumulada
+  contable mientras la nota esté vigente y se devuelve al anularla, con el evento nuevo `activos-fijos.mejora_anulada`. Sin tablas ni
+  columnas nuevas: índices y `check` en Activos fijos (`0016`). Falta la validación de `contador-guatemala` (C-1 a C-4) y dos respuestas del
+  representante (P-1 y P-2). Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-e: diseño de datos (2026-12-22)».
