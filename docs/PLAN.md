@@ -7549,3 +7549,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `cargas_laborales_por_pagar`) y migraciones `contabilidad/0019` y `cultivos/0056`. Corrige CU-7f: la cuenta de otros ingresos
   de los subproductos de un ciclo cerrado deja de guardarse en Cultivos y pasa al enlace de un rol. Detalle en
   `docs/modulos/diseno-cultivos.md` («CU-CT: respuesta del representante» y «CU-CT-a hecho»).
+- **2026-12-22, revisiones pesadas por turno.** Con varios agentes a la vez, el sistema mató tres veces a `tsc` por falta de memoria
+  (la máquina tiene 15 GB y `tsc` del servidor sin caché ocupa casi 5). `herramientas/con-memoria.sh` corre ESLint y los tipos de uno
+  en uno en toda la máquina y espera a que haya 5.5 GB libres; lo usan `revisar` y `revisar:rapido`.

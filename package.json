@@ -22,7 +22,7 @@
     "probar": "npm run probar -w servidor && npm run probar -w cliente && npm run probar -w generador",
     "lint": "eslint .",
     "formatear": "prettier --write . && eslint . --fix",
-    "revisar": "prettier --check . && eslint . && npm run verificar",
+    "revisar": "prettier --check . && bash herramientas/con-memoria.sh eslint . && bash herramientas/con-memoria.sh npm run verificar",
     "revisar:rapido": "bash herramientas/revisar-rapido.sh",
     "generar": "npm run generar -w generador --"
   },
