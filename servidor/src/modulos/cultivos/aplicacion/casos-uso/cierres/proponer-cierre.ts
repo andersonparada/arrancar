@@ -16,7 +16,7 @@ import type {
 } from '../../dto/cierre.dto.js';
 import { cicloParaLeer } from '../ciclos/dependencias-de-ciclos.js';
 import type { DependenciasDeCierres } from './dependencias-de-cierres.js';
-import { precioComoTexto } from './precios-del-cierre.js';
+import { preciosDeLaPropuesta } from './precios-de-la-propuesta.js';
 import { FechaDelCierre } from './fecha-del-cierre.js';
 import { PreparadorDelCierre, type CierrePreparado } from './preparar-cierre.js';
 
@@ -48,7 +48,8 @@ export class ProponerCierre {
       try {
         const preparado = await this.preparador.preparar(operador, { ciclo, solicitud: entrada.solicitud, verCostos });
         const fechaSugerida = await this.fechas.sugerida(operador, { ciclo, ultima: preparado.ultima });
-        return { ...propuestaDe(preparado, verCostos), fechaSugerida, rechazoDeFecha: null };
+        const preciosDeReferencia = await preciosDeLaPropuesta(this.dependencias.costos, { preparado, verCostos });
+        return { ...propuestaDe(preparado, verCostos), preciosDeReferencia, fechaSugerida, rechazoDeFecha: null };
       } catch (error) {
         if (!esRechazoDeFecha(error)) throw error;
         return this.conLaFechaRechazada(operador, { ciclo, solicitud: entrada.solicitud, error });
@@ -85,7 +86,7 @@ const esRechazoDeFecha = (error: unknown): error is ErrorEsperado =>
 function propuestaDe(
   preparado: CierrePreparado,
   verCostos: boolean,
-): Omit<PropuestaDeCierreDto, 'fechaSugerida' | 'rechazoDeFecha'> {
+): Omit<PropuestaDeCierreDto, 'fechaSugerida' | 'rechazoDeFecha' | 'preciosDeReferencia'> {
   const { liquidacion, ajustesDeRenta, fecha, avisos } = preparado;
   const monto = (centavos: number) => (verCostos ? deCentavos(centavos) : null);
   return {
@@ -94,11 +95,6 @@ function propuestaDe(
     ajustado: monto(liquidacion.ajustadoCentavos),
     deterioro: monto(liquidacion.deterioroCentavos),
     ajustesDeRenta: ajustesDeRenta.map((ajuste) => ajusteParaVer(ajuste, verCostos)),
-    preciosDeReferencia: liquidacion.preciosUsados.map((usado) => ({
-      articuloId: usado.articuloId,
-      origen: usado.origen,
-      precio: verCostos ? precioComoTexto(usado.precioEnMillonesimas) : null,
-    })),
     avisos,
   };
 }

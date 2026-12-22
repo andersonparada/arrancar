@@ -33,9 +33,31 @@ export interface AjusteDeRenta {
 /** El precio con que un producto entra al cálculo del cierre; el precio es nulo sin `costos.ver`. */
 export interface PrecioDeReferenciaDelCierre {
   articuloId: string;
-  /** `cosecha` es el precio que la cosecha copió; el servidor solo manda hoy `anotado` y `catalogo`. */
+  origen: 'anotado' | 'catalogo';
+  precio: string | null;
+}
+
+/** El resumen de lo que copiaron las cosechas de un artículo; los precios y el valor son nulos sin `costos.ver`. */
+export interface DetalleDelPrecioDeCosecha {
+  cantidad: string;
+  /** La suma de cantidad × precio copiado: lo que pesa en el reparto. */
+  valor: string | null;
+  cosechas: number;
+  /** Solo si los precios de sus renglones difieren. */
+  rango: null | { minimo: string | null; maximo: string | null; ultimoPrecio: string | null; ultimaFecha: string };
+}
+
+/**
+ * Un precio de la propuesta, con su unidad: `cosecha` es el que copiaron las cosechas (promedio ponderado; solo se lee);
+ * `anotado` y `catalogo` valúan los renglones sin precio copiado y se pueden cambiar al cerrar.
+ */
+export interface PrecioDeReferenciaPropuesto {
+  articuloId: string;
+  articuloNombre: string;
+  unidad: string;
   origen: 'cosecha' | 'anotado' | 'catalogo';
   precio: string | null;
+  cosecha: DetalleDelPrecioDeCosecha | null;
 }
 
 /** Por qué se rechazó la fecha pedida para cerrar. */
@@ -52,7 +74,7 @@ export interface PropuestaDeCierre {
   ajustado: string | null;
   deterioro: string | null;
   ajustesDeRenta: AjusteDeRenta[];
-  preciosDeReferencia: PrecioDeReferenciaDelCierre[];
+  preciosDeReferencia: PrecioDeReferenciaPropuesto[];
   avisos: AvisoDeCierre[];
   rechazoDeFecha: RechazoDeFecha | null;
 }

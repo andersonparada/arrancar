@@ -90,6 +90,10 @@ export class CostosParaCerrarFijos implements ConsultasParaCerrar {
   async movimientosDespuesDe(_cicloId: string, fecha: string) {
     return this.posteriores.filter((movimiento) => movimiento.fecha > fecha);
   }
+  unidades: Record<string, string> = {};
+  async unidadesDeArticulos(ids: readonly string[]) {
+    return Object.fromEntries(ids.map((id) => [id, this.unidades[id] ?? 'unidad']));
+  }
   async preciosDelCatalogo() {
     return this.catalogo;
   }

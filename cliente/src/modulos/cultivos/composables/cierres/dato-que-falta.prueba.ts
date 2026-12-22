@@ -14,10 +14,12 @@ describe('el dato que la ventana de cerrar debe pedir', () => {
   });
 
   it('el precio en finca sale del artículo que dice el error', () => {
-    const detalles = { articuloId: 'a1', nombre: 'Papaya' };
+    const detalles = { articuloId: 'a1', nombre: 'Papaya', unidad: 'Ciento' };
     expect(datoQueFalta(error('precio_de_referencia_faltante_al_cerrar', detalles))).toEqual({
-      ...{ tipo: 'precio', articuloId: 'a1', producto: 'Papaya' },
+      ...{ tipo: 'precio', articuloId: 'a1', producto: 'Papaya', unidad: 'Ciento' },
     });
+    const sinUnidad = datoQueFalta(error('precio_de_referencia_faltante_al_cerrar', { articuloId: 'a1' }));
+    expect(sinUnidad).toMatchObject({ unidad: null });
   });
 
   it('otros errores, o detalles sin identificador, no piden nada', () => {

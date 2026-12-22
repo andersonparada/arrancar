@@ -81,8 +81,14 @@ const sugerida = computed(() => propuesta.value?.fechaSugerida ?? null);
       <p v-if="cierre.falloDeLaPropuesta.value" class="text-sm text-red-700 dark:text-red-400" role="alert">
         {{ cierre.falloDeLaPropuesta.value }}
       </p>
-      <p v-if="cierre.calculando.value" class="text-sm text-tierra-500" role="status">Calculando el cierre…</p>
-      <ResumenDeLaPropuesta v-if="propuesta && conPropuesta" :propuesta="propuesta" />
+      <p v-if="cierre.calculando.value" class="text-sm text-tierra-500" role="status">Calculando…</p>
+      <div
+        v-if="propuesta && conPropuesta"
+        :aria-busy="cierre.calculando.value"
+        :class="{ 'opacity-60': cierre.calculando.value }"
+      >
+        <ResumenDeLaPropuesta :propuesta="propuesta" />
+      </div>
       <template v-if="conPropuesta || pedido">
         <PreciosEnFincaDelCierre v-if="verCostos" v-model="edicion.precios" :precios="precios" />
         <AjustesDeRentaDelCierre
@@ -103,8 +109,13 @@ const sugerida = computed(() => propuesta.value?.fechaSugerida ?? null);
       <BotonBase v-if="resultado" @click="cierre.cerrar">Listo</BotonBase>
       <template v-else>
         <BotonBase variante="secundario" @click="cierre.cerrar">No cerrar</BotonBase>
-        <BotonBase tipo="submit" form="form-cierre" :cargando="cierre.enviando.value" :deshabilitado="!propuesta">
-          Cerrar ciclo
+        <BotonBase
+          tipo="submit"
+          form="form-cierre"
+          :cargando="cierre.enviando.value"
+          :deshabilitado="!cierre.vigente.value"
+        >
+          {{ cierre.calculando.value ? 'Calculando…' : 'Cerrar ciclo' }}
         </BotonBase>
       </template>
     </template>

@@ -49,6 +49,8 @@ export interface ConsultasParaCerrar {
   /** Las labores y aplicaciones (con o sin costo), cargos, asignaciones, repartos, rentas en especie, traslados entre ciclos, saldo inicial y cosechas vigentes del ciclo con fecha del hecho posterior a `fecha`. */
   movimientosDespuesDe(cicloId: string, fecha: string): Promise<MovimientoDelCiclo[]>;
   /** Los precios de referencia vigentes del catálogo de productos del cultivo (los que tienen precio). */
+  /** El nombre de la unidad base de cada artículo, por su id; los precios del cierre son «por unidad». */
+  unidadesDeArticulos(articuloIds: readonly string[]): Promise<Record<string, string>>;
   preciosDelCatalogo(cultivoId: string): Promise<Array<{ articuloId: string; precioDeReferencia: string }>>;
 }
 

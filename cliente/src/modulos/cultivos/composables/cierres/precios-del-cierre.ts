@@ -1,4 +1,4 @@
-import type { PropuestaDeCierre } from '../../servicios/cierres.api';
+import type { DetalleDelPrecioDeCosecha, PropuestaDeCierre } from '../../servicios/cierres.api';
 import type { DatoQueFalta } from './dato-que-falta';
 
 export type OrigenDelPrecio = 'cosecha' | 'anotado' | 'catalogo';
@@ -10,14 +10,44 @@ export const TEXTO_DEL_ORIGEN: Record<OrigenDelPrecio, string> = {
   catalogo: 'del catálogo',
 };
 
-/** Un producto con el precio que usa el cierre. Solo se edita lo anotado y lo del catálogo; el de la cosecha se corrige en la cosecha. */
+/**
+ * Un producto con el precio que usa el cierre. El de la cosecha solo se lee (se corrige en la cosecha); el anotado y el
+ * del catálogo valúan los renglones sin precio copiado y se editan. Un producto con renglones de las dos clases sale dos veces.
+ */
 export interface PrecioDeLaVentana {
   articuloId: string;
   nombre: string;
   origen: OrigenDelPrecio;
-  /** El precio vigente que mandó el servidor; nulo sin `costos.ver` o si el catálogo no lo tiene. */
+  /** El precio vigente que mandó el servidor (en la cosecha, el promedio ponderado); nulo sin `costos.ver` o si el catálogo no lo tiene. */
   precio: string | null;
+  /** La unidad base del producto; nula solo mientras el servidor no la ha mandado. */
+  unidad: string | null;
+  cosecha: DetalleDelPrecioDeCosecha | null;
   editable: boolean;
+}
+
+const precioPedido = (pedido: Extract<DatoQueFalta, { tipo: 'precio' }>) => ({
+  ...{ articuloId: pedido.articuloId, origen: 'catalogo' as const },
+  nombre: pedido.producto,
+  unidad: pedido.unidad,
+});
+
+/** Cada fila es de un producto y de una clase: la de la cosecha (solo lectura) o la editable. */
+export const llaveDelPrecio = (precio: Pick<PrecioDeLaVentana, 'articuloId' | 'origen'>): string =>
+  `${precio.articuloId}|${precio.origen === 'cosecha' ? 'cosecha' : 'editable'}`;
+
+type FilaParcial = Partial<PrecioDeLaVentana> & Pick<PrecioDeLaVentana, 'articuloId' | 'origen'>;
+
+/** Arma las filas por llave: lo que falta de cada una se completa con el nombre y la unidad que se conocen del artículo. */
+function filasDeLaVentana(nombres: Record<string, string>, unidades: ReadonlyMap<string, string>) {
+  const filas = new Map<string, PrecioDeLaVentana>();
+  const poner = (precio: FilaParcial) =>
+    filas.set(llaveDelPrecio(precio), {
+      ...{ precio: null, unidad: unidades.get(precio.articuloId) ?? null, cosecha: null },
+      ...{ nombre: nombres[precio.articuloId] ?? 'Producto', editable: precio.origen !== 'cosecha' },
+      ...precio,
+    });
+  return { filas, poner };
 }
 
 /**
@@ -31,18 +61,37 @@ export function preciosDeLaVentana(entrada: {
   pedido: DatoQueFalta | null;
 }): PrecioDeLaVentana[] {
   const { propuesta, anotados, nombres, pedido } = entrada;
-  const porArticulo = new Map<string, PrecioDeLaVentana>();
-  const nombreDe = (id: string) => nombres[id] ?? porArticulo.get(id)?.nombre ?? 'Producto';
-  const poner = (precio: Omit<PrecioDeLaVentana, 'nombre' | 'editable'> & { nombre?: string }) =>
-    porArticulo.set(precio.articuloId, {
-      ...precio,
-      nombre: precio.nombre ?? nombreDe(precio.articuloId),
-      editable: precio.origen !== 'cosecha',
-    });
-  for (const id of Object.keys(anotados)) poner({ articuloId: id, origen: 'anotado', precio: null });
-  if (pedido?.tipo === 'precio')
-    poner({ articuloId: pedido.articuloId, origen: 'catalogo', precio: null, nombre: pedido.producto });
-  for (const { articuloId, origen, precio } of propuesta?.preciosDeReferencia ?? [])
-    poner({ articuloId, origen, precio });
-  return [...porArticulo.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  const delServidor = propuesta?.preciosDeReferencia ?? [];
+  const { filas, poner } = filasDeLaVentana(nombres, new Map(delServidor.map((p) => [p.articuloId, p.unidad])));
+  for (const id of Object.keys(anotados)) poner({ articuloId: id, origen: 'anotado' });
+  if (pedido?.tipo === 'precio') poner(precioPedido(pedido));
+  for (const { articuloNombre, ...resto } of delServidor) poner({ ...resto, nombre: articuloNombre });
+  return [...filas.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.origen.localeCompare(b.origen));
+}
+
+/** Las dos formas de escribir que el texto necesita; se pasan para que la regla no dependa del formato de la empresa. */
+export interface FormatosDelPrecio {
+  monto: (valor: string) => string;
+  fecha: (valor: string) => string;
+}
+
+/**
+ * Cómo se lee el precio de la cosecha: «De la cosecha: Q x por [unidad], promedio de n cosechas (de Q a a Q b; la
+ * última, Q c el [fecha])». Con una sola cosecha, o con todas al mismo precio, no hay rango que contar.
+ */
+export function textoDelPrecioDeCosecha(precio: PrecioDeLaVentana, formato: FormatosDelPrecio): string {
+  const { cosecha } = precio;
+  const unidad = precio.unidad ?? 'unidad';
+  const valor = precio.precio === null ? 'sin precio' : `${formato.monto(precio.precio)} por ${unidad}`;
+  if (!cosecha || cosecha.cosechas <= 1) return `De la cosecha: ${valor}`;
+  const rango = textoDelRango(cosecha.rango, formato);
+  if (rango === null) return `De la cosecha: ${valor}, en ${cosecha.cosechas} cosechas`;
+  return `De la cosecha: ${valor}, promedio de ${cosecha.cosechas} cosechas (${rango})`;
+}
+
+/** «de Q a a Q b; la última, Q c el [fecha]»; nulo si no hay rango o falta algún precio (sin `costos.ver`). */
+function textoDelRango(rango: DetalleDelPrecioDeCosecha['rango'], formato: FormatosDelPrecio): string | null {
+  if (!rango || rango.minimo === null || rango.maximo === null || rango.ultimoPrecio === null) return null;
+  const entre = `de ${formato.monto(rango.minimo)} a ${formato.monto(rango.maximo)}`;
+  return `${entre}; la última, ${formato.monto(rango.ultimoPrecio)} el ${formato.fecha(rango.ultimaFecha)}`;
 }

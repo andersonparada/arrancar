@@ -1,0 +1,84 @@
+import { computed, onScopeDispose, ref, watch, type Ref } from 'vue';
+import type { PropuestaDeCierre } from '../../servicios/cierres.api';
+import { apiCierres } from '../../servicios/cierres.api';
+import type { Ciclo } from '../../servicios/ciclos.api';
+import { propuestaVigente } from './confirmacion-del-cierre';
+import { datoQueFalta, type DatoQueFalta } from './dato-que-falta';
+import { solicitudDeCierre, type EdicionDeCierre } from './edicion-de-cierre';
+
+const ESPERA_DE_LA_PROPUESTA_MS = 500;
+
+/** Lo que sale mal al calcular la propuesta; si el error pide un dato de la ventana, se ofrece su campo. */
+function usarFalloDeLaPropuesta(propuesta: Ref<PropuestaDeCierre | null>) {
+  const falloDeLaPropuesta = ref('');
+  /** El dato que el último error pidió; se queda hasta que la propuesta se calcula, para que el campo no se vaya a media cifra. */
+  const pedido = ref<DatoQueFalta | null>(null);
+  const alCalcular = () => {
+    falloDeLaPropuesta.value = '';
+    pedido.value = null;
+  };
+  /** Sin propuesta no se puede cerrar: hay que corregir lo que el error dice. */
+  function alFallar(error: unknown): void {
+    propuesta.value = null;
+    falloDeLaPropuesta.value = error instanceof Error ? error.message : 'No se pudo calcular.';
+    pedido.value = datoQueFalta(error) ?? pedido.value;
+  }
+  return { falloDeLaPropuesta, pedido, alCalcular, alFallar };
+}
+
+/** Pide la propuesta del cierre al servidor, descarta las respuestas que llegan viejas y anota con qué se calculó. */
+function usarPedidoDeLaPropuesta(ciclo: Ref<Ciclo | null>, edicion: Ref<EdicionDeCierre>) {
+  const propuesta = ref<PropuestaDeCierre | null>(null);
+  const calculadaPara = ref<string | null>(null);
+  const enCurso = ref(false);
+  const { falloDeLaPropuesta, pedido, alCalcular, alFallar } = usarFalloDeLaPropuesta(propuesta);
+  let turno = 0;
+
+  async function pedir(): Promise<void> {
+    if (!ciclo.value || !edicion.value.abierta) return;
+    const mio = ++turno;
+    const solicitud = solicitudDeCierre(edicion.value);
+    enCurso.value = true;
+    try {
+      const respuesta = await apiCierres.proponer(ciclo.value.id, solicitud);
+      if (mio !== turno) return;
+      propuesta.value = respuesta;
+      calculadaPara.value = JSON.stringify(solicitud);
+      alCalcular();
+    } catch (error) {
+      if (mio === turno) alFallar(error);
+    } finally {
+      if (mio === turno) enCurso.value = false;
+    }
+  }
+  return { propuesta, calculadaPara, enCurso, falloDeLaPropuesta, pedido, pedir };
+}
+
+/**
+ * Recalcula la propuesta un momento después de cada cambio (sin saturar al servidor). Mientras hay un recálculo esperando
+ * o en curso, `calculando` es verdadero y `vigente` falso: no se puede confirmar una propuesta que ya no corresponde.
+ */
+export function usarPropuestaDeCierre(ciclo: Ref<Ciclo | null>, edicion: Ref<EdicionDeCierre>) {
+  const pedido = usarPedidoDeLaPropuesta(ciclo, edicion);
+  const esperando = ref(false);
+  let espera: ReturnType<typeof setTimeout> | undefined;
+  const programar = () => {
+    clearTimeout(espera);
+    esperando.value = edicion.value.abierta;
+    if (!esperando.value) return;
+    espera = setTimeout(() => {
+      esperando.value = false;
+      void pedido.pedir();
+    }, ESPERA_DE_LA_PROPUESTA_MS);
+  };
+  watch(() => edicion.value, programar, { deep: true });
+  onScopeDispose(() => clearTimeout(espera));
+  const calculando = computed(() => esperando.value || pedido.enCurso.value);
+  const vigente = computed(() =>
+    propuestaVigente({
+      ...{ edicion: edicion.value, propuesta: pedido.propuesta.value },
+      ...{ calculadaPara: pedido.calculadaPara.value, ocupado: calculando.value },
+    }),
+  );
+  return { ...pedido, calculando, vigente };
+}

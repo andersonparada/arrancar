@@ -15,7 +15,7 @@ import type { RenglonDeCosechaParaCerrar, TotalesDelCiclo } from '../../puertos/
 import type { DependenciasDeCierres } from './dependencias-de-cierres.js';
 import { FechaDelCierre, mayorFecha } from './fecha-del-cierre.js';
 import { exigirMontosPermitidos } from './permisos-del-cierre.js';
-import { avisosDePrecios, preciosParaRepartir } from './precios-del-cierre.js';
+import { avisosDePrecios, conLaUnidad, preciosParaRepartir } from './precios-del-cierre.js';
 import { PreparadorDeRentaDelCierre } from './preparar-renta-del-cierre.js';
 
 /** Todo lo que el cierre decide antes de escribir nada. */
@@ -101,8 +101,9 @@ export class PreparadorDelCierre {
         precios,
       });
     } catch (error) {
-      if (verCostos || !(error instanceof PrecioParaRepartirFaltante)) throw error;
-      throw new PrecioDeReferenciaSinPermiso((error.detalles as { nombre: string }).nombre);
+      if (!(error instanceof PrecioParaRepartirFaltante)) throw error;
+      if (!verCostos) throw new PrecioDeReferenciaSinPermiso((error.detalles as { nombre: string }).nombre);
+      throw await conLaUnidad(this.dependencias.costos, error);
     }
   }
 
