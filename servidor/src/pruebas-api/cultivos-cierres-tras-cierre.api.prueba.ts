@@ -87,6 +87,12 @@ describe('lo recibido tras el cierre no entra al costo conjunto', () => {
       renglones: [{ articuloId: rastrojoId, cantidad: '1', metodoDeMedicion: 'bascula' }],
     });
     expect(rastrojo.estado, JSON.stringify(rastrojo.cuerpo)).toBe(201);
+    expect(rastrojo.cuerpo.recibidaTrasCierre).toBe(true);
+    const lista = await propietario().get(`/api/cultivos/cosechas?cicloId=${cicloId}`);
+    expect(lista.cuerpo.map((c: { recibidaTrasCierre: boolean }) => c.recibidaTrasCierre).sort()).toEqual([
+      false,
+      true,
+    ]);
     const reabierto = await propietario().post(`${RUTA_DE_CICLOS}/${cicloId}/reabrir`, { motivo: 'Faltaba un costo' });
     expect(reabierto.estado, JSON.stringify(reabierto.cuerpo)).toBe(200);
     const otraVez = await propietario().post(`${RUTA_DE_CICLOS}/${cicloId}/cerrar`, { fecha: '2026-09-30' });

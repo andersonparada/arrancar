@@ -111,13 +111,36 @@ export class RevisorDeRentaDelCierre {
     const { cosechado, avisos } = await this.cosechadoDelContrato(operador, { ...entrada, articuloId });
     const cuenta = cuentaDeRentaEnPorcentaje(contrato, { devengado: cantidad, cosechado });
     if (cuenta === null) return null;
+    const paraAjustar = await this.paraAjustar({
+      cuenta,
+      contrato,
+      articuloId,
+      principal,
+      resumen: { ultimo, montoCentavos },
+    });
+    return { cuenta, paraAjustar, avisos, extra: { numeroDeContrato: contrato.numero, devengos } };
+  }
+
+  /** Lo que hace falta para ajustar la cuenta: el rubro, el artículo rotulado y los valores de referencia. */
+  private async paraAjustar(entrada: {
+    cuenta: CuentaConDiferencia;
+    contrato: ContratoDeRenta;
+    articuloId: string;
+    principal: { articuloId: string; precioDeReferencia: string | null } | null;
+    resumen: { ultimo: DevengoDeRenta | undefined; montoCentavos: number };
+  }): Promise<CuentaParaAjustar> {
+    const { rentas } = this.dependencias;
+    const { cuenta, contrato, articuloId, principal, resumen } = entrada;
+    const { ultimo, montoCentavos } = resumen;
     const rubroId = ultimo?.rubroId ?? (await rentas.rubroDeArrendamiento());
     const valores = valoresDe({ ultimo, principal, articuloId });
-    const paraAjustar: CuentaParaAjustar = {
-      ...{ cuenta, numeroDeContrato: contrato.numero, articuloId, rubroId, devengadoEnCentavos: montoCentavos },
+    const { nombre: articuloNombre, unidad } = await rentas.descripcionDeArticulo(articuloId);
+    return {
+      ...{ cuenta, numeroDeContrato: contrato.numero, arrendante: contrato.contraparte },
+      ...{ articuloId, articuloNombre, unidad, rubroId },
+      ...{ devengadoEnCentavos: montoCentavos, mesDelUltimoDevengo: ultimo?.mes ?? null },
       ...valores,
     };
-    return { cuenta, paraAjustar, avisos, extra: { numeroDeContrato: contrato.numero, devengos } };
   }
 
   /**

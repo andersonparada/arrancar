@@ -173,8 +173,9 @@ export class PlantacionRequiereActivosFijos extends ReglaDeNegocioInfringida {
 export class PrecioParaRepartirFaltante extends ReglaDeNegocioInfringida {
   readonly codigo = 'precio_de_referencia_faltante_al_cerrar';
 
-  constructor(detalles: { articuloId: string; nombre: string }) {
-    super(`Anote el precio de referencia de ${detalles.nombre} para repartir el costo.`, detalles);
+  constructor(detalles: { articuloId: string; nombre: string; unidad?: string }) {
+    const porUnidad = detalles.unidad ? ` (quetzales por ${detalles.unidad})` : '';
+    super(`Anote el precio de referencia de ${detalles.nombre}${porUnidad} para repartir el costo.`, detalles);
   }
 }
 

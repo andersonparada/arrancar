@@ -12,6 +12,7 @@ function aContratoDeRenta(contrato: ContratoDto): ContratoDeRenta {
     localidadId: contrato.localidadId,
     lado: contrato.lado,
     clase: contrato.clase,
+    contraparte: contrato.contraparte,
     estado: contrato.estado,
     formaDeRenta: contrato.formaDeRenta,
     periodicidad: contrato.periodicidad,

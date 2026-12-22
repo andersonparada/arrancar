@@ -12,6 +12,7 @@ defineProps<{ detalles: DetalleDeRegistro[] }>();
       <div v-for="detalle in detalles" :key="detalle.etiqueta" class="min-w-0">
         <dt class="text-xs text-tierra-500">{{ detalle.etiqueta }}</dt>
         <dd class="mt-0.5 break-words">{{ detalle.valor }}</dd>
+        <dd v-if="detalle.ayuda" class="mt-0.5 text-xs text-tierra-500">{{ detalle.ayuda }}</dd>
       </div>
     </dl>
   </TarjetaBase>

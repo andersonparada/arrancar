@@ -28,7 +28,7 @@ export const COSECHAS_APARTE: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'cultivos.cosechas.subproducto_tras_cierre',
     descripcion:
-      'Subproducto que llega con el ciclo ya cerrado: «rechazar» no lo recibe (véndalo directo en Ventas como otro ingreso); «costo_cero» lo recibe en la bodega a costo cero, solo si es de poca importancia; «otros_ingresos» lo recibe a su valor neto realizable contra la cuenta de otros ingresos configurada, y sin esa cuenta no se puede elegir. Advertencia: en el régimen sobre las utilidades, «otros_ingresos» puede adelantar renta si hay un 31 de diciembre entre la cosecha y la venta; confírmelo con el contador de la empresa.',
+      'Subproducto que llega con el ciclo ya cerrado: «rechazar» no lo recibe (véndalo directo en Ventas como otro ingreso); «costo_cero» lo recibe en la bodega a costo cero, solo si es de poca importancia; «otros_ingresos» lo recibe a su valor neto realizable contra la cuenta de otros ingresos configurada (la pantalla no deja elegirlo sin ella; si se guarda por otra vía, la cosecha se rechaza con «cuenta_de_otros_ingresos_invalida»). Con «costo_cero» y con el ciclo cerrado rige solo esta clave; «subproducto_aparte» rige con el ciclo abierto. Advertencia: en el régimen sobre las utilidades, «otros_ingresos» puede adelantar renta si hay un 31 de diciembre entre la cosecha y la venta; confírmelo con el contador de la empresa.',
     esquema: z.enum(['rechazar', 'costo_cero', 'otros_ingresos']),
     predeterminado: 'rechazar',
     niveles: ['cuenta', 'empresa'],
@@ -56,7 +56,7 @@ export const COSECHAS_APARTE: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'cultivos.cosechas.umbral_subproducto_importante',
     descripcion:
-      'Porcentaje del valor cosechado del ciclo (cantidad por precio de referencia copiado) desde el cual el subproducto deja de ser de poca importancia y se avisa para que pase a coproducto.',
+      'Porcentaje desde el cual un subproducto deja de ser de poca importancia: su valor neto (precio de referencia menos costos de venta estimados) dividido entre el valor neto de lo cosechado en el ciclo (cada renglón menos sus costos de venta). Al pasarlo se avisa para que pase a coproducto y, con «sin_valor» o con «costo_cero» tras el cierre, la cosecha se rechaza en vez de entrar a costo cero. Con «otros_ingresos» no interviene.',
     esquema: z.number().min(0).max(100).multipleOf(0.01),
     predeterminado: 10,
     niveles: ['cuenta', 'empresa'],

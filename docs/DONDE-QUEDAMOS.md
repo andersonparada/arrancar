@@ -60,6 +60,33 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**2026-12-21 (noche) — flujo `wf_215d1554-e1b` terminó (128 agentes); seis pasos en `main`.** Resultado en
+`herramientas/tanda-2026-12-21b.json` y hallazgos abiertos en `abiertos-2026-12-21b.json` (carpeta de herramientas del proyecto en `~/.claude`).
+- **Aprobados y en main** (suite s30 con 8 workers, 57 min: servidor 2221 archivos / 18953 pruebas, cliente 801 / 5784, generador 6 / 55):
+  CU-7f, CU-8 y CU-9 (servidor; Cultivos `0038`–`0041`, `0042`–`0051` y `0052`–`0053`, sin renumerar), PL-8dc, AY-6 (con la consulta
+  al contador) y AY-8.
+- **Ajustes al unir:** `libro-de-compras/ayuda.ts` (AY-6) lleva las marcas `// generador: ayuda` y `vacios` que exige AY-8; la prueba
+  de retiros abiertos fecha el retiro con el día de Guatemala (fallaba después de las 18:00, cuando la base ya está en el día UTC
+  siguiente). `planilla-novedades-excel-exceso` dio un 409 al crear un usuario en la corrida completa y pasó sola: vigilar.
+- **Por corregir** (siguiente tanda): CU-8c (rótulo «Sin absorber» invertido), CU-10 (reportes que cortan en silencio por alcance de
+  bodegas; rentabilidad por parcela resta todo el costo), CU-CT (decisión 5 sin servidor, regla A/B/C sin prueba con PostgreSQL,
+  ejercicio del origen por la fecha del hecho y no por el de la partida), PL-8f (orden y saldo de las líneas ajustadas a mano).
+- **Bloqueado:** CU-10c (espera CU-10 y CU-8c).
+- **Pendientes anotados por los agentes:** paso nuevo CT-INV (roles de inventario y costo de ventas; seis reglas de §9.3 dependen de
+  él) y CU-CT-b; cliente de la carga inicial de CU-9 y «corregir saldo inicial»; la consulta `saldosInicialesAl` de Activos fijos
+  falla en PostgreSQL (GROUP BY de `fecha_de_inicio_de_uso`) al pedir `saldos_de_auxiliares` con Activos fijos activo.
+- **Tanda `arrancar-tanda-2026-12-21c.js` (flujo `wf_4030c791-353`), cortada al reiniciar la app.** Alcanzó a aprobar **CU-8c y CU-7g**,
+  ya en `main` (Cultivos `0054`; suite s31: servidor 2224 archivos / 18974 pruebas, cliente 813 / 5851, generador 6 / 55). Dos archivos
+  pasaron del límite de 60 s al arrancar, con los agentes corriendo a la vez, y pasaron solos.
+- **Suite en dos carriles:** `suite.sh` corre el servidor a la vez que revisar, cliente y generador (69 min con los agentes trabajando).
+- **En curso:** flujo `wf_a67473f7-93a` (script `arrancar-tanda-2026-12-21d.js`, base `d8ca5eb2`), que sigue cada paso donde quedó: CU-10
+  (decidir y corregir), CU-CT (revisar), PL-8f (corregir), PL-8d (terminar de programar en `wf_4030c791-353-20`; copia en la rama
+  `pl-8d-parcial`) y después CU-10c. Los dictámenes ya emitidos están en `herramientas/estado-2026-12-21c.json`.
+- **Ojo al retomar un flujo cortado:** `resumeFromRunId` repitió pasos terminados (los pasos corren a la vez y el orden de las llamadas
+  cambia). Es mejor un script de continuación con el estado de cada paso, como el `21d`.
+- **Al unir:** CU-8c, CU-10 y CU-CT traen cada una una `0054` de Cultivos; CU-CT y PL-8d, una `0019` de Contabilidad; PL-8f y PL-8d,
+  Planilla desde la `0067`. Queda la de CU-8c y se renumeran las demás.
+
 **2026-12-21 (tarde) — flujo `wf_a81afef1-b2e` terminó (159 agentes); siete pasos en `main`.** Resultado en
 `herramientas/tanda-2026-12-21.json` y hallazgos abiertos en `abiertos-2026-12-21.json` (carpeta de herramientas del proyecto en `~/.claude`).
 - **Aprobados y en main** (suite s43: servidor 2162 archivos / 18593 pruebas, cliente 796 / 5730, generador 4 / 46): PL-CT (con la

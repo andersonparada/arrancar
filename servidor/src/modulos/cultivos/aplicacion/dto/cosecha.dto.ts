@@ -53,6 +53,8 @@ export interface CosechaDto {
   costoTotal: string | null;
   valuacion: ValuacionDeCosecha;
   avisoDeCarencia: boolean;
+  /** Se anotó con el ciclo ya cerrado (subproducto): queda fuera del costo del ciclo. */
+  recibidaTrasCierre: boolean;
   observaciones: string | null;
   estado: 'vigente' | 'anulada';
   fechaDeAnulacion: string | null;

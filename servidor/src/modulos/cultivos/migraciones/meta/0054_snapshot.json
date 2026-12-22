@@ -1,5 +1,5 @@
 {
-  "id": "7c4395f1-ede0-4b39-a0db-891035111f5f",
+  "id": "d26b6bfa-59e7-4fab-82d9-4c1714c4e541",
   "prevId": "38fa4b33-40cd-406b-bbac-f9a83a6517fe",
   "version": "7",
   "dialect": "postgresql",
@@ -493,6 +493,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "porcentaje": {
+          "name": "porcentaje",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "creado_en": {
           "name": "creado_en",
           "type": "timestamp with time zone",
@@ -651,6 +657,10 @@
         "ajustes_de_renta_al_cerrar_motivo_valido": {
           "name": "ajustes_de_renta_al_cerrar_motivo_valido",
           "value": "(\"cultivos\".\"ajustes_de_renta_al_cerrar\".\"motivo\" is null or (char_length(\"cultivos\".\"ajustes_de_renta_al_cerrar\".\"motivo\") between 1 and 300 and \"cultivos\".\"ajustes_de_renta_al_cerrar\".\"motivo\" = btrim(\"cultivos\".\"ajustes_de_renta_al_cerrar\".\"motivo\")))"
+        },
+        "ajustes_de_renta_al_cerrar_porcentaje_valido": {
+          "name": "ajustes_de_renta_al_cerrar_porcentaje_valido",
+          "value": "\"cultivos\".\"ajustes_de_renta_al_cerrar\".\"porcentaje\" is null or (\"cultivos\".\"ajustes_de_renta_al_cerrar\".\"porcentaje\" > 0 and \"cultivos\".\"ajustes_de_renta_al_cerrar\".\"porcentaje\" <= 100)"
         }
       },
       "isRLSEnabled": false
@@ -2956,12 +2966,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "parcela_id": {
-          "name": "parcela_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "fecha": {
           "name": "fecha",
           "type": "date",
@@ -3153,16 +3157,6 @@
           "columnsFrom": ["empresa_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "cosechas_parcela_del_ciclo_fk": {
-          "name": "cosechas_parcela_del_ciclo_fk",
-          "tableFrom": "cosechas",
-          "tableTo": "parcelas_de_ciclos",
-          "schemaTo": "cultivos",
-          "columnsFrom": ["ciclo_id", "parcela_id", "empresa_id"],
-          "columnsTo": ["ciclo_id", "parcela_id", "empresa_id"],
-          "onDelete": "no action",
           "onUpdate": "no action"
         },
         "cosechas_ciclo_fk": {

@@ -3,6 +3,7 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiCiclos, type Ciclo } from '../../servicios/ciclos.api';
 import { apiPlantaciones, type Plantacion } from '../../servicios/plantaciones.api';
+import { usarAccionesDePlantacion } from './usar-acciones-de-plantacion';
 
 interface FichaCargada {
   plantacion: Plantacion | null;
@@ -12,7 +13,7 @@ interface FichaCargada {
 /** La ficha de una plantación: sus datos y, si el usuario ve ciclos, los que cuelgan de ella (formación y campañas). */
 export function usarFichaDePlantacion(plantacionId: string) {
   const veCiclos = usarSesion().puede('cultivos.ciclos.ver');
-  const { datos, cargando, fallo } = usarCarga<FichaCargada>(
+  const { datos, cargando, fallo, cargar } = usarCarga<FichaCargada>(
     async () => {
       const plantacion = await apiPlantaciones.obtener(plantacionId);
       const { localidadId, cultivoId } = plantacion;
@@ -23,8 +24,10 @@ export function usarFichaDePlantacion(plantacionId: string) {
     'No se pudo cargar la plantación.',
   );
 
+  const plantacion = computed(() => datos.value.plantacion);
   return {
-    plantacion: computed(() => datos.value.plantacion),
+    plantacion,
+    acciones: usarAccionesDePlantacion(plantacion, cargar),
     ciclos: computed(() => datos.value.ciclos),
     veCiclos,
     cargando,
