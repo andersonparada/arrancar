@@ -91,6 +91,28 @@ describe('registrar una nota ya marcada', () => {
   });
 });
 
+describe('marcar o ligar como pago sustituto avisa que el movimiento se reclasifica', () => {
+  const ligar = (movimientoId: string) =>
+    casos.ligarSustituto.ejecutar(operador, { origen: ORIGEN, movimientoId, montoEsperadoCentavos: 10000 });
+
+  it.each([
+    ['marcar', (id: string) => casos.marcar.ejecutar(operador, id)],
+    ['ligar el pago sustituto', ligar],
+  ])('%s: si otro módulo lo rechaza, no cambia el movimiento ni deja auditoría ni evento', async (_accion, cambiar) => {
+    const id = (await casos.crear.ejecutar(operador, debito())).id;
+    const antes = await casos.obtener.ejecutar(operador, id);
+    const rastros = () => [casos.auditoria.entradas.length, casos.publicador.publicados.length];
+    const previos = rastros();
+    casos.avisos.rechazarCon = new Rechazo('Tiene un costo asignado');
+
+    await expect(cambiar(id)).rejects.toThrow(Rechazo);
+
+    expect(casos.avisos.recibidos).toEqual([expect.objectContaining({ movimientoId: id, cambio: 'reclasificar' })]);
+    expect(await casos.obtener.ejecutar(operador, id)).toEqual(antes);
+    expect(rastros()).toEqual(previos);
+  });
+});
+
 describe('marcar y desmarcar', () => {
   it('marcar pone el concepto de pago; una segunda vez, o una nota de crédito, se rechaza', async () => {
     const id = (await casos.crear.ejecutar(operador, debito())).id;
