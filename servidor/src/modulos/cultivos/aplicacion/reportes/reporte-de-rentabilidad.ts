@@ -4,6 +4,7 @@ import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion
 import type { SeccionLeida } from './lectura-de-reporte.js';
 import { seccionDeLineasSinAsignar } from './secciones-comunes.js';
 import { leyendaDeBodegas, sinAjustesParciales, sinRazonesParciales } from './cifras-por-bodega.js';
+import { subtotalesPorCiclo } from './subtotales-por-ciclo.js';
 import { columnasConUnidad } from './superficie-de-reporte.js';
 
 const COLUMNAS_POR_PARCELA = [
@@ -46,6 +47,7 @@ const NOTAS_POR_PARCELA = [
 /** La rentabilidad por parcela: el margen reparte el costo de lo vendido con los pesos del ingreso (opción C del contador). */
 function seccionPorParcela(porParcela: FilaDeReporte[], unidad: UnidadDeReporte, vista: VistaDeReporte): SeccionLeida {
   const { filas, vaciadas } = sinAjustesParciales(porParcela, ['ajusteVendido', 'margen'], vista);
+  const ciclosVaciados = new Set(porParcela.filter((fila) => fila.conAjuste === 'si').map((fila) => fila.ciclo));
   return {
     clave: 'por-parcela',
     titulo: 'Rentabilidad por parcela',
@@ -53,6 +55,7 @@ function seccionPorParcela(porParcela: FilaDeReporte[], unidad: UnidadDeReporte,
     filas: sinRazonesParciales(filas, ['costoPorUnidad'], vista),
     sumar: TOTALES_POR_PARCELA,
     sinTotal: vaciadas,
+    subtotales: subtotalesPorCiclo({ filas, sumar: TOTALES_POR_PARCELA, vaciadas, ciclosVaciados }),
     notas: NOTAS_POR_PARCELA,
   };
 }

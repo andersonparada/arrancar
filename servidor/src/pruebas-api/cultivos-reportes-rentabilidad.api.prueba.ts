@@ -133,6 +133,12 @@ describe('por parcela y por rendimiento', () => {
       }),
       expect.objectContaining({ parcela: 'Sin parcela', cosechado: '50.0000', margen: null, costoPorUnidad: null }),
     ]);
+    expect(porParcela.subtotales?.filas).toEqual([
+      expect.objectContaining({
+        ...{ ciclo: 'LOT-CIC', parcela: 'Subtotal del ciclo', ingresos: '50.00', costoVendido: '4.00' },
+        ...{ margen: reportado.filas[0]!.margen, costoAcumulado: '30.00', superficie: null, costoPorUnidad: null },
+      }),
+    ]);
     const margenes = porParcela.filas.reduce((suma, fila) => suma + Number(fila.margen ?? 0), 0);
     expect(margenes).toBeCloseTo(Number(reportado.filas[0]!.margen), 2);
     expect(porParcela.notas.join(' ')).toContain('Información de gestión: compara el costo de cada parcela');
