@@ -188,3 +188,44 @@ describe('error de registro en el ejercicio siguiente', () => {
     expect(e.saldo('otros_ingresos')).toBe(-100_000);
   });
 });
+
+describe('un ajuste que corrige dos documentos', () => {
+  const donacion = () =>
+    deInventarios('salida_especial', {
+      documentoId: 'salida-1',
+      fecha: '2026-03-05',
+      causa: 'donacion',
+      renglones: [renglon()],
+    });
+
+  const venta = () =>
+    deInventarios('salida_por_venta', { documentoId: 'venta-1', fecha: '2026-03-06', renglones: [renglon()] }, 1);
+
+  const correccionDe = (documentoId: string, clase: string, causa: string) =>
+    renglon({
+      causa: 'error_de_registro',
+      destinoDelSobrante: null,
+      destinoOriginal: { documentoId, clase, causa, destino: null, conceptoDeGastoId: null },
+    });
+
+  it('si uno de sus orígenes espera, no asienta ninguna de las partidas', async () => {
+    e.enlaces.enlazar('donaciones_y_muestras', e.cuentasDeHechos.gasto.id);
+    await e.avisar(donacion());
+    await e.avisar(venta());
+
+    await e.avisar(
+      deInventarios('ajuste_aprobado', {
+        documentoId: 'ajuste-1',
+        fecha: '2026-03-20',
+        numeroDeAjuste: 1,
+        renglones: [
+          correccionDe('salida-1', 'salida_especial', 'donacion'),
+          correccionDe('venta-1', 'salida_por_venta', 'venta'),
+        ],
+      }),
+    );
+
+    expect(e.saldo('inventario')).toBe(-100_000);
+    expect(e.saldo('gasto_por_concepto')).toBe(100_000);
+  });
+});
