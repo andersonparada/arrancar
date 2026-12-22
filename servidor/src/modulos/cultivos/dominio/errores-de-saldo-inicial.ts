@@ -112,7 +112,7 @@ export class PlantacionNoLigadaALaCarga extends ReglaDeNegocioInfringida {
 
   constructor() {
     super(
-      'La plantación no está ligada a un activo que ya existía al empezar: para deshacer su inicio de producción use «Deshacer inicio».',
+      'Esta plantación pasó a producción desde Cultivos. Si fue un error, use «anular inicio de producción»; si ya no se puede, la corrección es la baja o el ajuste en Activos fijos y una partida en Contabilidad.',
     );
   }
 }

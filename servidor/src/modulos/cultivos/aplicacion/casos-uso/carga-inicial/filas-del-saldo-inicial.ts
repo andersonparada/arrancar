@@ -15,6 +15,8 @@ import type { CargaInicialDeLaEmpresa, ReferenciasDeSaldoInicial } from '../../p
 import type { AuxiliarDeCostos } from '../../puertos/labores.js';
 import type { PermisosDelOperador } from '../../puertos/reapertura-de-activos-fijos.js';
 
+type FilaDelSaldo = Awaited<ReturnType<AuxiliarDeCostos['deCiclo']>>['filas'][number];
+
 const PERMISO_DE_COSTOS = 'cultivos.costos.ver';
 const PERMISO_DE_CARGA = 'cultivos.ciclos.cargar-saldo-inicial';
 
@@ -80,6 +82,23 @@ export function saldoVigenteDe(
   vigentes: readonly RenglonVigenteDeSaldoInicial[],
 ): SaldoInicialCargadoDto {
   return saldoCargado({ cicloId, fechaDeCorte: vigentes[0]?.fecha ?? '', renglones: vigentes });
+}
+
+/**
+ * Las filas del ciclo son solo de saldo inicial y cada una tiene su contraria (mismo `origenId`), con neto cero por rubro:
+ * un error de apertura corregido contra la misma apertura no es costo. Sin filas también cumple. Cualquier otro movimiento,
+ * aunque esté anulado, no.
+ */
+export function soloSaldoInicialQuitado(filas: ReadonlyArray<FilaDelSaldo>): boolean {
+  if (filas.some((fila) => fila.origen !== 'saldo_inicial')) return false;
+  const netos = new Map<string, number>();
+  const porOrigen = new Map<string, number>();
+  for (const fila of filas) {
+    const centavos = aCentavos(fila.monto);
+    netos.set(fila.rubroId ?? '', (netos.get(fila.rubroId ?? '') ?? 0) + centavos);
+    porOrigen.set(fila.origenId, (porOrigen.get(fila.origenId) ?? 0) + centavos);
+  }
+  return [...netos.values(), ...porOrigen.values()].every((neto) => neto === 0);
 }
 
 /** Lo que el auxiliar de costos guarda del saldo inicial de un ciclo: filas que se agregan y se contrarían, nunca se borran. */

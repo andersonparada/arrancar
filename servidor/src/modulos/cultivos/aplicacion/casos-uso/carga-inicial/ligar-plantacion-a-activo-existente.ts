@@ -16,6 +16,7 @@ import type { ActivosExistentes, CargaInicialDeLaEmpresa } from '../../puertos/c
 import type { AuxiliarDeCostos } from '../../puertos/labores.js';
 import type { RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
 import type { ConsultasPlantaciones, RepositorioPlantaciones } from '../../puertos/repositorio-plantaciones.js';
+import { soloSaldoInicialQuitado } from './filas-del-saldo-inicial.js';
 import { plantacionExistente } from '../plantaciones/dependencias-de-plantaciones.js';
 import { cicloDeFormacionDe } from '../plantaciones/dependencias-de-produccion.js';
 
@@ -77,11 +78,12 @@ export class LigarPlantacionAActivoExistente {
     return consultasDePlantaciones.obtener(plantacionId);
   }
 
-  /** El ciclo de formación, abierto y sin ningún costo en el sistema. */
+  /** El ciclo de formación, abierto y sin costo vigente: solo admite un saldo inicial ya quitado, con su fila contraria. */
   private async cicloSinCostos(plantacion: PlantacionDto): Promise<Ciclo> {
     const ciclo = await cicloDeFormacionDe(this.dependencias.ciclos, plantacion);
     if (!ciclo.estaAbierto()) throw new CicloNoAbierto();
-    if ((await this.dependencias.auxiliar.deCiclo(ciclo.id.valor)).filas.length > 0)
+    const { filas } = await this.dependencias.auxiliar.deCiclo(ciclo.id.valor);
+    if (ciclo.instantanea().saldoInicialEn !== null || !soloSaldoInicialQuitado(filas))
       throw new PlantacionConCostoDeFormacion();
     return ciclo;
   }
