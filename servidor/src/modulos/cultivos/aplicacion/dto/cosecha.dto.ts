@@ -45,6 +45,7 @@ export interface CosechaDto {
   cicloId: string;
   cicloCodigo: string;
   localidadId: string;
+  parcelaId: string | null;
   fecha: string;
   bodegaId: string;
   bodegaNombre: string;
@@ -79,6 +80,7 @@ export interface SolicitudDeProductoCosechado {
 /** Lo que se recibe para registrar una cosecha, ya validado en su forma. */
 export interface SolicitudDeCosecha {
   cicloId: string;
+  parcelaId: string | null;
   fecha: string;
   bodegaId: string;
   observaciones: string | null;

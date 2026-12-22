@@ -140,6 +140,7 @@ export const producto = (
 
 export const solicitud = (cambios: Partial<SolicitudDeCosecha> = {}): SolicitudDeCosecha => ({
   cicloId: ciclo.id.valor,
+  parcelaId: null,
   fecha: '2026-09-15',
   bodegaId: crypto.randomUUID(),
   observaciones: null,

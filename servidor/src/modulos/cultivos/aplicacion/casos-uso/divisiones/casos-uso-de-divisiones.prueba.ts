@@ -10,7 +10,7 @@ import {
   DivisionYaAnulada,
 } from '../../../dominio/errores-de-divisiones.js';
 import { CicloConAsociadosAbiertos } from '../../../dominio/errores-de-ciclos.js';
-import { ParcelaConLabores } from '../../../dominio/errores-de-labores.js';
+import { ParcelaConCosechas, ParcelaConLabores } from '../../../dominio/errores-de-labores.js';
 import {
   PARCELA_1,
   PARCELA_2,
@@ -140,6 +140,16 @@ describe('DividirCiclo', () => {
       { parcelaId: crypto.randomUUID(), cantidad: '1', unidad: 'm2' as const, varasPorLadoDeCuerda: null },
     ];
     await expect(dividir({ parcelas: ajena })).rejects.toBeInstanceOf(DivisionInvalida);
+  });
+
+  it('una parcela con cosechas, aunque estén anuladas, no sale del origen', async () => {
+    (
+      a.dependencias.referencias as unknown as { parcelasConCosechas: () => Promise<Array<string | null>> }
+    ).parcelasConCosechas = async () => ['PAR-2'];
+
+    await expect(
+      dividir({ parcelas: [{ parcelaId: PARCELA_2, cantidad: '1000', unidad: 'm2', varasPorLadoDeCuerda: null }] }),
+    ).rejects.toBeInstanceOf(ParcelaConCosechas);
   });
 
   it('una parcela con labores no sale del origen', async () => {
