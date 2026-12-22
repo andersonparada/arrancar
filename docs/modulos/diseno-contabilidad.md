@@ -848,7 +848,7 @@ Nunca se borra (políticas de agregar, leer y cambiar; sin borrar).
   `anterior_al_inicio` sin partida (la apertura lo recoge en los saldos al día anterior); si **ya están armadas**, una
   partida registrada tarde se contabiliza con fecha contable = fecha de inicio (`ContextoDeReglas.aperturaArmada`,
   `planDesdeElInicio`; el hecho conserva su fecha real). Así el mayor de Proveedores recibe lo que la apertura no tenía y
-  el saldo al corte del auxiliar cuadra. Las cancelaciones anteriores al inicio no se contabilizan.
+  el saldo al corte del auxiliar cuadra. Las cancelaciones anteriores al inicio solo deshacen la partida vigente del origen (la registrada tarde), nunca con fecha anterior al inicio; si no hay partida vigente, no se contabilizan (confirmado por `contador-guatemala`, 2026-12-21).
   Si el gasto es material y corresponde a un ejercicio anterior, el contador lo reclasifica a
   `ajustes_de_ejercicios_anteriores`. La fecha contable no lo hace deducible en el año del inicio; eso se revisa en la
   conciliación fiscal.
@@ -1287,6 +1287,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | CT-11 (**hecho** 2026-12-02; decisiones y lo pendiente al final de este documento; sin migración) | Reglas de Caja chica (con V-2), Cuentas por liquidar, Activos fijos y Multimoneda; sus respuestas a `saldos_de_auxiliares` (con `documentos_por_asignar` y los de más de 30 días) y `llaves_de_enlace`; Activos fijos responde `bases_fiscales_y_contables` (aviso de CT-P18) | backend | CT-0a3, CT-4 (las reglas) y CT-7 (cuadraturas y avisos del cierre); los eventos que falten en esos módulos (revisar al empezar) | — |
 | CT-12 | Aviso al desactivar Contabilidad en Plataforma (CT-P16, texto de R-1): el módulo declara su aviso y la ventana de confirmación lo muestra | backend + frontend chico | CT-1 | — |
 | CT-QA | Punta a punta en el navegador: iniciar → enlazar → factura → pago → anulación → cierre con cuadraturas → reabrir → imprimir; saldos iniciales → cierre de la carga con la puente en cero | pruebas-qa | CT-10c, CT-11 | — |
+| **CT-ORI** | **Pendiente; obligatorio antes del primer cliente en producción.** Protección del origen contable: no se anula, elimina ni reabre un origen con costo asignado o cargo vigente aunque Cultivos esté apagado; segunda defensa con error propio en la bandeja y en el cierre; no se reabre un mes de depreciación que recogió la apertura; aviso al apagar Cultivos. Ver `diseno-cultivos.md`, «CU-CT: cuarta revisión», decisiones 5 y 6. Lo planifica `arquitecto-de-datos` y lo valida `contador-guatemala` | backend | CU-CT-a | — |
 | CT-14 | Fase 2: impuesto diferido | backend y frontend | CT-9 | Diseño propio |
 
 **Orden sugerido**: CT-0a primero (destraba todo lo que publica). En paralelo y sin bloqueos: CT-0e, CT-0f y la cadena
