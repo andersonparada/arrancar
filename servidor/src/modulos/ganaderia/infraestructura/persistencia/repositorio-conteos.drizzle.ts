@@ -23,10 +23,10 @@ export class RepositorioConteosDrizzle implements RepositorioConteos {
   }
 
   async guardarEstado(conteo: Conteo): Promise<void> {
-    const { id, estado, cerradoEn, anuladoEn, anuladoPor, motivoDeAnulacion } = conteo.instantanea();
+    const { id, alcance, estado, cerradoEn, anuladoEn, anuladoPor, motivoDeAnulacion } = conteo.instantanea();
     await transaccionEnCurso()
       .update(conteos)
-      .set({ estado, cerradoEn, anuladoEn, anuladoPor, motivoDeAnulacion })
+      .set({ alcance, estado, cerradoEn, anuladoEn, anuladoPor, motivoDeAnulacion })
       .where(eq(conteos.id, id.valor));
   }
 

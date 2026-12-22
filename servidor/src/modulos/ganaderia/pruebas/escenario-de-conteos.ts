@@ -61,17 +61,23 @@ const bajasQueSeAnotan = (pedidas: SolicitudDeBaja[]) => ({
   },
 });
 
-/** Los dobles de la prueba, a la vista para que cada una pida lo que necesita (permisos, cierres, hato…). */
-function dobles(habilitadas: ('bovino' | 'bubalino')[]) {
-  const { dependencias: deAnimales, repositorio } = dependenciasDeAnimalesEnMemoria();
-  const conteos = new ConteosEnMemoria();
-  const [cierres, bajasPedidas] = [new CierresEnMemoria(), [] as SolicitudDeBaja[]];
-  const propios = {
+/** Los que una prueba toca directamente. */
+const dobladosAparte = (habilitadas: ('bovino' | 'bubalino')[]) => {
+  return {
+    configuracion: new ConfiguracionDeGanaderiaFija(habilitadas),
     hato: new CabezasDelHatoFijas(),
     jornadas: new JornadasEnMemoria(),
     permisos: new PermisosFijos(['ganaderia.bajas.crear']),
     auditoria: new AuditoriaEnMemoria(),
   };
+};
+
+/** Los dobles de la prueba, a la vista para que cada una pida lo que necesita (permisos, cierres, hato…). */
+function dobles(habilitadas: ('bovino' | 'bubalino')[]) {
+  const { dependencias: deAnimales, repositorio } = dependenciasDeAnimalesEnMemoria();
+  const conteos = new ConteosEnMemoria();
+  const [cierres, bajasPedidas] = [new CierresEnMemoria(), [] as SolicitudDeBaja[]];
+  const propios = dobladosAparte(habilitadas);
   const dependencias: DependenciasDeConteos = {
     ...propios,
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
@@ -80,7 +86,7 @@ function dobles(habilitadas: ('bovino' | 'bubalino')[]) {
     localidades: new LocalidadesDePrueba(),
     animales: repositorio,
     parcelas: new PotrerosDePrueba({ [POTRERO]: 'finca', [POTRERO_AJENO]: 'otra-finca' }),
-    configuracion: new ConfiguracionDeGanaderiaFija(habilitadas),
+    configuracion: propios.configuracion,
     cierre: new RevisorDelCierre(cierres),
     bajas: bajasQueSeAnotan(bajasPedidas),
     reloj: new RelojFijo('2026-12-14'),

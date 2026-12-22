@@ -1,4 +1,5 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { AlcanceDeConteo } from '../../dominio/conteo.js';
 import type { TopesDeIndicadores } from '../../dominio/indicadores-por-finca.js';
 import type { Especie, ParametrosDeEspecie } from '../../dominio/especies.js';
 import type { ValoresPorEspecie } from '../../dominio/parametros-de-especie.js';
@@ -9,6 +10,8 @@ export interface ConfiguracionDeGanaderia {
   especiesHabilitadas(operador: Operador): Promise<Especie[]>;
   /** Lo que la configuración dice de un parámetro por especie; lo que no dice lo pone el catálogo. */
   parametro(operador: Operador, clave: keyof ParametrosDeEspecie): Promise<ValoresPorEspecie>;
+  /** Si los conteos se abren por finca o por potrero. */
+  alcancePredeterminadoDeConteo(operador: Operador): Promise<AlcanceDeConteo>;
   /** Kilos que pesa una unidad animal (UA) para la carga de los potreros. */
   kgPorUnidadAnimal(operador: Operador): Promise<number>;
   /** Meses que se suman a `meses_hembra_de_reemplazo` para que una novilla cuente como vientre en los indicadores. */

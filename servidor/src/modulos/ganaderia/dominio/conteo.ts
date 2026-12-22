@@ -8,12 +8,20 @@ import { MotivoMuyCorto } from './errores-de-traslados.js';
 export const ESTADOS_DE_CONTEO = ['abierto', 'cerrado', 'anulado'] as const;
 export type EstadoDeConteo = (typeof ESTADOS_DE_CONTEO)[number];
 
+/** Por finca, las líneas no llevan potrero; por potrero, una línea sin potrero es el corte «Sin potrero». */
+export const ALCANCES_DE_CONTEO = ['finca', 'potrero'] as const;
+export type AlcanceDeConteo = (typeof ALCANCES_DE_CONTEO)[number];
+
+/** El nombre del corte del ganado sin potrero en un conteo por potrero (fijo, sin configuración). */
+export const NOMBRE_SIN_POTRERO = 'Sin potrero';
+
 export type ConteoId = Identificador<'Conteo'>;
 
 /** Lo que se escribe al abrir un conteo. */
 export interface DatosDeConteo {
   localidadId: string;
   fecha: string;
+  alcance: AlcanceDeConteo;
   responsable: string;
   /** La jornada de la Manga en que se cuenta, si la hay. */
   jornadaId: string | null;
@@ -78,6 +86,12 @@ export class Conteo extends Entidad<ConteoId> {
   /** @throws ConteoSinCerrar si todavía está abierto o ya se anuló. */
   exigirCerrado(): void {
     if (this.propiedades.estado !== 'cerrado') throw new ConteoSinCerrar('El conteo debe estar cerrado.');
+  }
+
+  /** Cambia cómo se cuenta (por finca o por potrero). @throws ConteoCerrado si ya no está abierto. */
+  contarPor(alcance: AlcanceDeConteo): void {
+    this.exigirAbierto();
+    this.propiedades = { ...this.propiedades, alcance };
   }
 
   /** @throws ConteoCerrado si ya no está abierto. */

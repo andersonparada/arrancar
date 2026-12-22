@@ -1,18 +1,24 @@
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
-import type { DatosDeConteo } from '../../servicios/conteos.api';
+import type { AlcanceDeConteo, DatosDeConteo } from '../../servicios/conteos.api';
 import { hoyEnIso } from '../animales/edicion-de-animal';
 
 /** Lo que se escribe para abrir un conteo. */
 export interface EdicionDeConteo {
   localidadId: string | null;
   fecha: string;
+  alcance: AlcanceDeConteo;
   responsable: string;
   observaciones: string;
 }
 
-export const conteoNuevo = (responsable = '', hoy: string = hoyEnIso()): EdicionDeConteo => ({
+export const conteoNuevo = (
+  responsable = '',
+  hoy: string = hoyEnIso(),
+  alcance: AlcanceDeConteo = 'finca',
+): EdicionDeConteo => ({
   localidadId: null,
   fecha: hoy,
+  alcance,
   responsable,
   observaciones: '',
 });
@@ -32,6 +38,7 @@ export function datosDeConteo(edicion: EdicionDeConteo, hoy: string = hoyEnIso()
   return {
     localidadId: edicion.localidadId,
     fecha: edicion.fecha,
+    alcance: edicion.alcance,
     responsable: edicion.responsable.trim(),
     jornadaId: null,
     observaciones: textoONulo(edicion.observaciones),

@@ -4,8 +4,6 @@ import {
   avisoDeAnotado,
   lineasDeLosVistos,
   potrerosSinVer,
-  rotuloDelVisto,
-  vistosSinPotrero,
   sePuedenArmarLasCuentas,
   type AnimalVisto,
 } from './manga-de-conteo';
@@ -55,22 +53,24 @@ describe('manga de conteo', () => {
     expect(lineas.map((l) => [l.parcelaId, l.cabezasContadas])).toEqual([
       ['p1', 1],
       ['p2', 0],
+      [null, 0],
     ]);
-    expect(potrerosSinVer(lineas)).toEqual(['p2']);
+    expect(potrerosSinVer(lineas)).toEqual(['p2', null]);
   });
 
-  it('por potrero no manda los vistos sin potrero y los señala', () => {
+  it('por potrero, los vistos sin potrero forman el corte «Sin potrero»', () => {
     const vistos = [animal('1', 'vaca', 'p1'), animal('2', 'vaca'), animal('3', 'novilla')];
     const lineas = lineasDeLosVistos(vistos, true);
-    expect(lineas.map((l) => [l.parcelaId, l.categoria, l.cabezasContadas])).toEqual([['p1', 'vaca', 1]]);
-    expect(lineas.some((l) => l.parcelaId === null)).toBe(false);
-    expect(vistosSinPotrero(vistos, true).map(rotuloDelVisto)).toEqual(['2', '3']);
-    expect(vistosSinPotrero(vistos, false)).toEqual([]);
-    expect(lineasDeLosVistos(vistos, false)).toHaveLength(2);
+    expect(lineas.map((l) => [l.parcelaId, l.categoria, l.cabezasContadas])).toEqual([
+      [null, 'novilla', 1],
+      ['p1', 'vaca', 1],
+      [null, 'vaca', 1],
+    ]);
   });
 
-  it('por potrero con todos los vistos sin potrero no queda ninguna línea', () => {
-    expect(lineasDeLosVistos([animal('1', 'vaca')], true)).toEqual([]);
+  it('si vio alguno sin potrero, no agrega un «Sin potrero» en 0', () => {
+    const corte = { parcelaId: null, especie: 'bovino' as const, categoria: 'toro', propiedad: 'propio' as const };
+    expect(potrerosSinVer(lineasDeLosVistos([animal('1', 'vaca')], true, [corte]))).toEqual([]);
   });
 
   it('en toda la finca no agrega potreros en 0', () => {

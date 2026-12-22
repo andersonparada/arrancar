@@ -6,6 +6,7 @@ import {
   erroresDeLineas,
   filaNueva,
   lineasVacias,
+  SIN_POTRERO,
   resumenDeLasLineas,
   totalDeCabezas,
 } from './edicion-de-lineas';
@@ -24,16 +25,23 @@ const linea = (parcelaId: string | null, categoria: string, cabezasContadas: num
 
 describe('edición de lo contado', () => {
   it('la fila nueva repite especie y potrero de la anterior y numera sin repetir', () => {
-    const edicion = edicionDeLineas([linea('p1', 'vaca', 3)]);
+    const edicion = edicionDeLineas([linea('p1', 'vaca', 3)], 'potrero');
     const nueva = filaNueva(edicion, 'bubalino');
     expect(nueva).toMatchObject({ clave: 2, parcelaId: 'p1', especie: 'bovino', categoria: null, cabezas: '' });
     expect(filaNueva(lineasVacias(), 'bubalino')).toMatchObject({ clave: 1, especie: 'bubalino' });
   });
 
-  it('detecta si lo contado fue por potrero', () => {
-    expect(edicionDeLineas([linea('p1', 'vaca', 1)]).porPotrero).toBe(true);
+  it('toma el alcance del conteo, no lo deduce de las líneas', () => {
+    expect(edicionDeLineas([], 'potrero').porPotrero).toBe(true);
+    expect(edicionDeLineas([linea(null, 'vaca', 1)], 'potrero').porPotrero).toBe(true);
     expect(edicionDeLineas([linea(null, 'vaca', 1)]).porPotrero).toBe(false);
-    expect(edicionDeLineas([]).porPotrero).toBe(false);
+  });
+
+  it('por potrero, «Sin potrero» es un corte más que viaja sin potrero', () => {
+    const edicion = edicionDeLineas([linea('p1', 'vaca', 2), linea(null, 'vaca', 3)], 'potrero');
+    expect(edicion.filas.map((f) => f.parcelaId)).toEqual(['p1', SIN_POTRERO]);
+    expect(erroresDeLineas(edicion)).toEqual({});
+    expect(datosDeLineas(edicion)?.map((l) => l.parcelaId)).toEqual(['p1', null]);
   });
 
   it('pide categoría, cabezas válidas y potrero cuando se cuenta por potrero', () => {
@@ -50,7 +58,7 @@ describe('edición de lo contado', () => {
   });
 
   it('en finca entera no manda el potrero', () => {
-    const edicion = edicionDeLineas([linea('p1', 'vaca', 3)]);
+    const edicion = edicionDeLineas([linea('p1', 'vaca', 3)], 'potrero');
     edicion.porPotrero = false;
     expect(datosDeLineas(edicion)?.[0]).toMatchObject({ parcelaId: null, cabezasContadas: 3 });
   });

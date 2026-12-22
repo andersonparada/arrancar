@@ -7563,3 +7563,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   validó el diseño. La referencia del banco ya no se veta; marcar una nota y ligar un pago sustituto de apertura con costo
   asignado se rechazan siempre; mensajes nuevos. Queda CT-ORI-b (apertura de Activos fijos con el auxiliar completo),
   obligatorio antes del primer cliente en producción. Detalle en `docs/modulos/diseno-contabilidad.md`.
+
+- **2026-12-22, Ganadería GAN-12d (servidor).** El conteo físico guarda su alcance (`finca` o `potrero`) y por potrero el ganado sin
+  potrero es el corte «Sin potrero» (foto, faltantes, cierre y reporte). Configuración `ganaderia.conteos.alcance_predeterminado`;
+  migraciones `ganaderia/0025` y `0026`. El cliente quedó hecho el mismo día (`diseno-ganaderia.md`, «GAN-12d hecho»).
+- **2026-12-22, Ganadería GAN-12d (prueba de la `0026`).** La migración que deduce el alcance de los conteos guardados tiene prueba
+  de API. El paso queda «programado; falta la revisión de migraciones» del `arquitecto-de-datos`, que se hace antes de unir a `main`
+  (`diseno-ganaderia.md`, «GAN-12d, respuesta del representante del usuario»).

@@ -7,7 +7,7 @@ import {
   textoObligatorio,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
-import { ESTADOS_DE_CONTEO } from '../dominio/conteo.js';
+import { ALCANCES_DE_CONTEO, ESTADOS_DE_CONTEO } from '../dominio/conteo.js';
 import { PROPIEDADES } from '../dominio/datos-del-animal.js';
 import { ESPECIES } from '../dominio/especies.js';
 
@@ -16,6 +16,7 @@ export const esquemaConteo = z
   .object({
     localidadId: idObligatorio(),
     fecha: fechaObligatoria(),
+    alcance: opcionObligatoria(ALCANCES_DE_CONTEO).optional(),
     responsable: textoObligatorio(120),
     jornadaId: idOpcional(),
     observaciones: textoOpcional(500),
@@ -32,7 +33,12 @@ const esquemaLineaDeConteo = z
   })
   .strict();
 
-export const esquemaLineasDeConteo = z.object({ lineas: z.array(esquemaLineaDeConteo).max(1000) }).strict();
+export const esquemaLineasDeConteo = z
+  .object({
+    alcance: opcionObligatoria(ALCANCES_DE_CONTEO).optional(),
+    lineas: z.array(esquemaLineaDeConteo).max(1000),
+  })
+  .strict();
 
 export const esquemaAnimalesContados = z.object({ animalIds: z.array(idObligatorio()).max(5000) }).strict();
 

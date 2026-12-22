@@ -4,6 +4,7 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
+import { OPCIONES_DE_ALCANCE } from '../../composables/conteos/alcance-de-conteo';
 import type { EdicionDeConteo } from '../../composables/conteos/edicion-de-conteo';
 
 /** Abrir un conteo: finca, fecha y quién cuenta. Lo contado se anota después, en la ficha o en la Manga. */
@@ -35,6 +36,14 @@ const edicion = defineModel<EdicionDeConteo>({ required: true });
         requerido
         :error="errores.fecha"
         ayuda="El conteo se compara con las cabezas que el sistema tenía al final de ese día."
+      />
+      <CampoSelector
+        v-model="edicion.alcance"
+        etiqueta="Cómo se cuenta"
+        :opciones="OPCIONES_DE_ALCANCE"
+        requerido
+        :error="errores.alcance"
+        ayuda="Por potrero, el ganado que no está en ninguno se cuenta como «Sin potrero». Se puede cambiar mientras esté abierto."
       />
       <CampoTexto v-model="edicion.responsable" etiqueta="Quién cuenta" requerido :error="errores.responsable" />
       <CampoTexto v-model="edicion.observaciones" etiqueta="Observaciones" multilinea :error="errores.observaciones" />

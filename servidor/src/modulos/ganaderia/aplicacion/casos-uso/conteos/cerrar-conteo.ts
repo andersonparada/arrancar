@@ -21,12 +21,12 @@ export class CerrarConteo {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const conteo = await conteoParaActualizar(repositorio, conteoId);
       conteo.exigirAbierto();
-      const { fecha, localidadId } = conteo.instantanea();
+      const { fecha, localidadId, alcance } = conteo.instantanea();
       exigirFechaNoFutura(fecha, await reloj.hoy(operador), 'Fecha del conteo');
       await cierre.exigirAbierto(fecha);
       const lineas = await repositorio.lineas(conteo.id);
       if (lineas.length === 0) throw new ConteoInvalido('Cuente al menos un corte antes de cerrar el conteo.');
-      const foto = conLaFotoDelSistema(lineas, await hato.deLaFinca(localidadId, fecha));
+      const foto = conLaFotoDelSistema(lineas, await hato.deLaFinca(localidadId, fecha), alcance);
       await repositorio.reemplazarLineas(conteo, foto);
       conteo.cerrar(new Date());
       await repositorio.guardarEstado(conteo);

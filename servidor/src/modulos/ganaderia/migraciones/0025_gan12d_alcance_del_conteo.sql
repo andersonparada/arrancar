@@ -1,0 +1,2 @@
+ALTER TABLE "ganaderia"."conteos" ADD COLUMN "alcance" text DEFAULT 'finca' NOT NULL;--> statement-breakpoint
+ALTER TABLE "ganaderia"."conteos" ADD CONSTRAINT "conteos_alcance_valido" CHECK ("ganaderia"."conteos"."alcance" in ('finca', 'potrero'));

@@ -12,6 +12,7 @@ describe('conteo contra el sistema', () => {
       localidadId: 'f1',
       localidadNombre: 'La Esperanza',
       fecha: '2026-06-30',
+      alcance: 'finca',
       responsable: 'Marta',
       jornadaId: null,
       estado: 'cerrado',
@@ -26,6 +27,8 @@ describe('conteo contra el sistema', () => {
     },
     cortes: [
       {
+        parcelaId: null,
+        potrero: null,
         especie: 'bovino',
         categoria: 'vaca',
         propiedad: 'propio',
@@ -35,6 +38,8 @@ describe('conteo contra el sistema', () => {
         clase: 'cuadra',
       },
       {
+        parcelaId: null,
+        potrero: null,
         especie: 'bovino',
         categoria: 'toro',
         propiedad: 'propio',
@@ -69,6 +74,18 @@ describe('conteo contra el sistema', () => {
     expect(vista.secciones[1]!.filas[0]!.celdas.animal).toBe('0234 · Lola');
     expect(vista.cifras.map((c) => c.valor)).toEqual(['30', '32', '-2']);
     expect(vista.encabezado?.[0]).toMatch(/La Esperanza/);
+  });
+
+  it('por potrero agrega la columna y el potrero de cada corte y faltante', () => {
+    const datos = conteo();
+    datos.conteo.alcance = 'potrero';
+    datos.cortes[0]!.potrero = 'La Loma';
+    datos.cortes[0]!.parcelaId = 'p1';
+    datos.cortes[1]!.potrero = 'Sin potrero';
+    const [cortes, faltantes] = vistaDelConteo(datos).secciones;
+    expect(cortes!.columnas[0]!.titulo).toBe('Potrero');
+    expect(cortes!.filas.map((f) => f.celdas.potrero)).toEqual(['La Loma', 'Sin potrero']);
+    expect(faltantes!.filas[0]!.celdas.potrero).toBe('Sin potrero');
   });
 
   it('sin faltantes no muestra esa sección', () => {

@@ -69,6 +69,7 @@ const volver = { texto: `Volver a ${VENTANAS_GANADERIA.conteos.titulo}`, ruta: {
     <FaltantesDelConteo
       v-if="ficha.estado === 'cerrado' && ficha.animalesContados > 0"
       :faltantes="faltantes.faltantes"
+      :ficha="ficha"
       @dar-de-baja="faltantes.abrir"
     />
 

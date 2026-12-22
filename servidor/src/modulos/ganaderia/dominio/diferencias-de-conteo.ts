@@ -1,7 +1,8 @@
+import type { AlcanceDeConteo } from './conteo.js';
 import type { Propiedad } from './datos-del-animal.js';
 import type { Especie } from './especies.js';
 
-/** Una línea de conteo: las cabezas que se contaron de un corte (finca o potrero, especie, categoría y propiedad). */
+/** Una línea de conteo: las cabezas que se contaron de un corte (finca, potrero o «Sin potrero», especie, categoría y propiedad). */
 export interface LineaDeConteo {
   parcelaId: string | null;
   especie: Especie;
@@ -34,52 +35,47 @@ export function claseDeDiferencia(diferencia: number): ClaseDeDiferencia {
   return diferencia < 0 ? 'faltante' : 'sobrante';
 }
 
-const mismoCorte = (linea: LineaDeConteo, fila: FilaDeCabezas): boolean =>
-  linea.especie === fila.especie &&
-  linea.categoria === fila.categoria &&
-  linea.propiedad === fila.propiedad &&
-  (linea.parcelaId === null || linea.parcelaId === fila.parcelaId) &&
-  linea.loteId === fila.loteId;
-
 const claveDelCorte = (corte: Omit<FilaDeCabezas, 'cabezas'>): string =>
   [corte.parcelaId, corte.especie, corte.loteId, corte.categoria, corte.propiedad].join('|');
 
-/** Los cortes del hato que entran en el conteo: toda la finca, o solo los potreros que se contaron. */
-function cortesDelConteo(lineas: readonly LineaDeConteo[], hato: readonly FilaDeCabezas[]): FilaDeCabezas[] {
-  const potreros = new Set(lineas.map((linea) => linea.parcelaId));
-  const porFinca = potreros.has(null);
-  const delConteo = hato.filter((fila) => porFinca || potreros.has(fila.parcelaId));
+/**
+ * Los cortes del hato que entran en el conteo, sumados: por finca, toda la finca sin separar potreros; por potrero, los
+ * potreros contados y «Sin potrero», que entra aunque nadie lo haya contado.
+ */
+function cortesDelConteo(
+  lineas: readonly LineaDeConteo[],
+  hato: readonly FilaDeCabezas[],
+  alcance: AlcanceDeConteo,
+): Map<string, FilaDeCabezas> {
+  const potreros = new Set([null, ...lineas.map((linea) => linea.parcelaId)]);
+  const porFinca = alcance === 'finca';
   const sumados = new Map<string, FilaDeCabezas>();
-  for (const fila of delConteo) {
+  for (const fila of hato.filter((f) => porFinca || potreros.has(f.parcelaId))) {
     const corte = porFinca ? { ...fila, parcelaId: null } : fila;
     const clave = claveDelCorte(corte);
     sumados.set(clave, { ...corte, cabezas: (sumados.get(clave)?.cabezas ?? 0) + fila.cabezas });
   }
-  return [...sumados.values()];
+  return sumados;
 }
 
 /**
- * Las líneas con la foto del sistema: las cabezas que el hato tenía en el mismo corte. Una línea sin potrero cuenta la
- * finca entera (el conteo es todo por finca o todo por potrero, así que nunca se mezclan). Los cortes que el hato tenía
- * y nadie contó entran como líneas con 0 contadas: el conteo cerrado muestra todo el hato de su alcance (la finca, o los
- * potreros contados), no solo lo que se contó, y así su diferencia total cuadra con el sistema.
+ * Las líneas con la foto del sistema: las cabezas que el hato tenía en el mismo corte. Los cortes que el hato tenía y
+ * nadie contó entran como líneas con 0 contadas: el conteo cerrado muestra todo el hato de su alcance, no solo lo que se
+ * contó, y así su diferencia total cuadra con el sistema.
  */
-export function conLaFotoDelSistema(lineas: readonly LineaDeConteo[], hato: readonly FilaDeCabezas[]): LineaDeConteo[] {
+export function conLaFotoDelSistema(
+  lineas: readonly LineaDeConteo[],
+  hato: readonly FilaDeCabezas[],
+  alcance: AlcanceDeConteo,
+): LineaDeConteo[] {
+  const cortes = cortesDelConteo(lineas, hato, alcance);
   const contadas = lineas.map((linea) => ({
     ...linea,
-    cabezasEnSistema: hato.filter((fila) => mismoCorte(linea, fila)).reduce((suma, fila) => suma + fila.cabezas, 0),
+    cabezasEnSistema: cortes.get(claveDelCorte(linea))?.cabezas ?? 0,
   }));
   const yaContados = new Set(lineas.map(claveDelCorte));
-  const sinContar = cortesDelConteo(lineas, hato)
-    .filter((corte) => !yaContados.has(claveDelCorte(corte)))
-    .map((corte): LineaDeConteo => ({
-      parcelaId: corte.parcelaId,
-      especie: corte.especie,
-      loteId: corte.loteId,
-      categoria: corte.categoria,
-      propiedad: corte.propiedad,
-      cabezasContadas: 0,
-      cabezasEnSistema: corte.cabezas,
-    }));
+  const sinContar = [...cortes.entries()]
+    .filter(([clave]) => !yaContados.has(clave))
+    .map(([, { cabezas, ...corte }]): LineaDeConteo => ({ ...corte, cabezasContadas: 0, cabezasEnSistema: cabezas }));
   return [...contadas, ...sinContar];
 }

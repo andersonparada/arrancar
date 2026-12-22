@@ -3,7 +3,8 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { Propiedad } from '../../../dominio/datos-del-animal.js';
 import { claseDeDiferencia, type ClaseDeDiferencia } from '../../../dominio/diferencias-de-conteo.js';
 import type { Especie } from '../../../dominio/especies.js';
-import type { FaltanteDelConteoDto, FichaDeConteoDto } from '../../dto/conteo.dto.js';
+import { NOMBRE_SIN_POTRERO } from '../../../dominio/conteo.js';
+import type { FaltanteDelConteoDto, FichaDeConteoDto, LineaDeConteoDto } from '../../dto/conteo.dto.js';
 import type { PermisosDelOperador } from '../../puertos/eventos-de-jornadas.js';
 import type { ReporteDeGanaderia } from './dependencias-de-reportes.js';
 
@@ -16,8 +17,14 @@ export interface FiltroDeConteoContraElSistema {
   especie?: Especie | undefined;
 }
 
-/** Por especie, categoría y propiedad (los potreros se suman): contadas, en el sistema y la diferencia. */
+/**
+ * Por especie, categoría y propiedad y, en un conteo por potrero, también por potrero (incluido «Sin potrero»):
+ * contadas, en el sistema y la diferencia.
+ */
 export interface CorteDelConteo {
+  /** Nulos en un conteo por finca; «Sin potrero» tiene nombre y no tiene parcela. */
+  parcelaId: string | null;
+  potrero: string | null;
   especie: Especie;
   categoria: string;
   propiedad: Propiedad;
@@ -46,23 +53,35 @@ export interface LecturasDeConteos {
   faltantes: { ejecutar(operador: Operador, conteoId: string): Promise<FaltanteDelConteoDto[]> };
 }
 
+function potreroDe({ alcance }: FichaDeConteoDto, { parcelaId, parcelaNombre }: LineaDeConteoDto) {
+  if (alcance === 'finca') return { parcelaId: null, potrero: null };
+  return { parcelaId, potrero: parcelaId === null ? NOMBRE_SIN_POTRERO : parcelaNombre };
+}
+
+/** «Sin potrero» va al final, después de los potreros por nombre. */
+const ordenDeCortes = (a: CorteDelConteo, b: CorteDelConteo): number =>
+  Number(a.parcelaId === null) - Number(b.parcelaId === null) ||
+  (a.potrero ?? '').localeCompare(b.potrero ?? '') ||
+  a.especie.localeCompare(b.especie) ||
+  a.categoria.localeCompare(b.categoria);
+
 function cortesDe(conteo: FichaDeConteoDto): CorteDelConteo[] {
   const sumas = new Map<string, CorteDelConteo>();
   for (const linea of conteo.lineas) {
-    const llave = [linea.especie, linea.categoria, linea.propiedad].join('|');
+    const corte = potreroDe(conteo, linea);
+    const llave = [corte.parcelaId, linea.especie, linea.categoria, linea.propiedad].join('|');
     const antes = sumas.get(llave);
     const contadas = (antes?.cabezasContadas ?? 0) + linea.cabezasContadas;
     const enSistema = (antes?.cabezasEnSistema ?? 0) + (linea.cabezasEnSistema ?? 0);
     const { especie, categoria, propiedad } = linea;
     sumas.set(llave, {
+      ...corte,
       ...{ especie, categoria, propiedad, cabezasContadas: contadas, cabezasEnSistema: enSistema },
       diferencia: contadas - enSistema,
       clase: claseDeDiferencia(contadas - enSistema),
     });
   }
-  return [...sumas.values()].sort(
-    (a, b) => a.especie.localeCompare(b.especie) || a.categoria.localeCompare(b.categoria),
-  );
+  return [...sumas.values()].sort(ordenDeCortes);
 }
 
 /** Deja de la ficha solo las líneas de la especie y vuelve a sumar sus totales. */
@@ -75,7 +94,7 @@ function fichaDeLaEspecie(conteo: FichaDeConteoDto, especie: Especie | undefined
 }
 
 /**
- * Reporte «Conteo contra el sistema» (§13): por categoría, contadas contra la foto del sistema fijada al cerrar. Entrega
+ * Reporte «Conteo contra el sistema» (§13): por categoría (y potrero, si se contó por potrero), contadas contra la foto del sistema fijada al cerrar. Entrega
  * la ficha del conteo y los aretes que faltaron, así que pide también `ganaderia.conteos.ver` (como el kárdex pide el `.ver`
  * de cada sección).
  */

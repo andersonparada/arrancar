@@ -8,6 +8,8 @@ import type {
   FichaDeConteo,
 } from '../../servicios/conteos.api';
 import { rotuloDeAnimalEnManga } from '../pesos/captura-de-manga';
+import { NOMBRES_DE_ALCANCE } from './alcance-de-conteo';
+import { resumenDeLasLineas } from './edicion-de-lineas';
 
 export const NOMBRES_DE_ESTADO_DE_CONTEO: Record<EstadoDeConteo, string> = {
   abierto: 'Abierto',
@@ -40,6 +42,7 @@ export function detallesDeConteo(conteo: Conteo | FichaDeConteo): DetalleDeRegis
   const base: DetalleDeRegistro[] = [
     { etiqueta: 'Finca', valor: conteo.localidadNombre },
     { etiqueta: 'Fecha', valor: formatearFecha(conteo.fecha) },
+    { etiqueta: 'Cómo se cuenta', valor: NOMBRES_DE_ALCANCE[conteo.alcance] },
     { etiqueta: 'Responsable', valor: conteo.responsable },
   ];
   if ('totalContadas' in conteo) base.push({ etiqueta: 'Cabezas contadas', valor: String(conteo.totalContadas) });
@@ -66,6 +69,19 @@ export function resumenDeDiferencia(totalContadas: number, totalEnSistema: numbe
 export function queFaltaParaCerrar(sinGuardar: boolean, lineasGuardadas: number): string {
   if (sinGuardar) return 'Guarde lo contado para poder cerrar el conteo.';
   return lineasGuardadas > 0 ? '' : 'Escriba lo contado por categoría para poder cerrar el conteo.';
+}
+
+/** Lo que va a pasar al cerrar, para confirmarlo. */
+export function mensajeDeCierre(ficha: FichaDeConteo): string {
+  const porPotrero =
+    ficha.alcance === 'potrero'
+      ? ' Se comparan los potreros contados y «Sin potrero» (con 0 si nadie lo contó); los demás potreros no.'
+      : '';
+  return (
+    `${tituloDeConteo(ficha)}: ${resumenDeLasLineas(ficha.lineas)}. Al cerrar se compara con las cabezas que el ` +
+    `sistema tenía en la finca ese día y ya no se podrá cambiar lo contado (solo anular el conteo).${porPotrero} ` +
+    'El conteo no da de alta ni de baja animales por sí solo.'
+  );
 }
 
 /** Cómo se nombra un animal que faltó: su arete y, si tiene, su nombre. */

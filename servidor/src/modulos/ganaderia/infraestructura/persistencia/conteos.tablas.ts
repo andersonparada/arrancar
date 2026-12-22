@@ -5,7 +5,7 @@ import { empresas } from '../../../core/cuentas/infraestructura/persistencia/emp
 import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/accesos-a-localidades.tablas.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import { parcelas } from '../../../parcelas/infraestructura/persistencia/parcelas.tablas.js';
-import type { EstadoDeConteo } from '../../dominio/conteo.js';
+import type { AlcanceDeConteo, EstadoDeConteo } from '../../dominio/conteo.js';
 import type { Propiedad } from '../../dominio/datos-del-animal.js';
 import type { Especie } from '../../dominio/especies.js';
 import { animales } from './animales.tablas.js';
@@ -29,6 +29,7 @@ export const conteos = esquemaGanaderia.table(
       .references(() => empresas.id, { onDelete: 'cascade' }),
     localidadId: uuid().notNull(),
     fecha: date().notNull(),
+    alcance: text().$type<AlcanceDeConteo>().default('finca').notNull(),
     responsable: text().notNull(),
     jornadaId: uuid(),
     estado: text().$type<EstadoDeConteo>().default('abierto').notNull(),
