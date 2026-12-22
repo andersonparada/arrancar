@@ -82,9 +82,15 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **En curso:** flujo `wf_a67473f7-93a` (script `arrancar-tanda-2026-12-21d.js`, base `d8ca5eb2`), que sigue cada paso donde quedó: CU-10
   (decidir y corregir), CU-CT (revisar), PL-8f (corregir), PL-8d (terminar de programar en `wf_4030c791-353-20`; copia en la rama
   `pl-8d-parcial`) y después CU-10c. Los dictámenes ya emitidos están en `herramientas/estado-2026-12-21c.json`.
-- **2026-12-22 (madrugada):** **CU-CT aprobado** (`worktree-wf_215d1554-e1b-63`), por unir. CU-10 y PL-8f agotaron sus tres vueltas con
-  hallazgos acotados; siguen en la tanda `arrancar-tanda-2026-12-22.js` (base `3b4addae`, estado en `herramientas/estado-2026-12-22.json`),
-  con CU-10c detrás de CU-10 y AF-SALDOS (la consulta `saldosInicialesAl` de Activos fijos). PL-8d sigue en el flujo `wf_a67473f7-93a`.
+- **2026-12-22 (madrugada): en `main` CU-10 (servidor), CU-CT-a y AF-SALDOS** (la consulta `saldosInicialesAl` de Activos fijos). Cultivos
+  llega a la `0056` (CU-10 `0055`; CU-CT-a pasó de `0055` a `0056`) y Contabilidad a la `0019`. Suite s32: servidor 2264 archivos, cliente
+  813 / 5851, generador 6 / 55. Cinco archivos del servidor fallaron y pasaron al repetirlos: dos por falta de memoria (OOM) y tres con
+  su prueba corregida (enlace de otros ingresos y llaves de pérdidas de CU-CT; tres usuarios creados a la vez que chocaban en el nombre).
+- **En curso:** tanda `arrancar-tanda-2026-12-22.js` (flujo `wf_6bcc9cd2-8fb`): CU-10c (`wf_6bcc9cd2-8fb-17`) y PL-8f. PL-8d sigue en el flujo
+  `wf_a67473f7-93a`. Al unir: PL-8f y PL-8d traen Planilla desde la `0067`; PL-8d, además, una `0019` de Contabilidad (pasa a `0020`).
+- **Siguiente que se destraba:** CT-INV (lo planifica `arquitecto-de-datos` y lo valida el contador) y detrás CU-CT-b.
+- **Memoria de la máquina:** ESLint y los tipos van por turno con `herramientas/con-memoria.sh`; el PostgreSQL de desarrollo usa
+  `synchronous_commit=off` y `max_wal_size=4GB` (ya aplicado en caliente y en `infra/docker-compose.dev.yml`).
 - **Ojo al retomar un flujo cortado:** `resumeFromRunId` repitió pasos terminados (los pasos corren a la vez y el orden de las llamadas
   cambia). Es mejor un script de continuación con el estado de cada paso, como el `21d`.
 - **Al unir:** CU-8c, CU-10 y CU-CT traen cada una una `0054` de Cultivos; CU-CT y PL-8d, una `0019` de Contabilidad; PL-8f y PL-8d,
