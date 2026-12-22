@@ -90,7 +90,7 @@ export type PlanDeHecho =
    * La regla sabe la partida pero todavía no se asienta (espera otro paso): el hecho queda `con_error` con su código,
    * visible y reprocesable, y cuenta como el alta de su origen.
    */
-  | { tipo: 'en_espera'; codigo: string; detalle: string; partida: PartidaPlanificada };
+  | { tipo: 'en_espera'; codigo: string; detalle: string; partidas: PartidaPlanificada[] };
 
 /** Lo que el sistema sabe de la empresa y las reglas necesitan para decidir. */
 export interface ContextoDeReglas {
@@ -105,7 +105,11 @@ export interface ContextoDeReglas {
   ejerciciosCerrados: ReadonlySet<number>;
   /** CT-P15: cómo se contabiliza la comisión del banco que trae factura FEL (variable de empresa). */
   comisionesConFactura: ComisionesConFactura;
+  /** A dónde va la parte ya salida de un costo adicional o rebaja, para el evento que no la trae congelada. */
+  ajusteDeLoSalido: AjusteDeLoSalido;
 }
+
+export type AjusteDeLoSalido = 'segun_destino' | 'costo_de_ventas';
 
 /** `por_libro_de_compras`: la nota se liga a la factura y esta hace la partida; `por_bancos`: la nota hace su partida sin crédito fiscal. */
 export type ComisionesConFactura = 'por_libro_de_compras' | 'por_bancos';
@@ -139,7 +143,7 @@ export function planDesdeElInicio(
   contexto: ContextoDeReglas,
   evento: EventoParaRegla,
 ): PlanDeHecho | null {
-  if (plan.tipo === 'partidas') return partidasDesdeElInicio(plan.partidas, contexto, evento);
+  if (plan.tipo === 'partidas' || plan.tipo === 'en_espera') return variasDesdeElInicio(plan, contexto, evento);
   if (fechaDelPlan(plan) >= contexto.fechaDeInicio || plan.tipo === 'cancelacion') return plan;
   if (plan.tipo === 'partida') return partidaDesdeElInicio(plan, contexto, evento);
   if (plan.tipo !== 'correccion') return null;
@@ -151,8 +155,8 @@ export function planDesdeElInicio(
 /** La fecha del hecho que el plan contabiliza. */
 export function fechaDelPlan(plan: PlanDeHecho): string {
   if (plan.tipo === 'partida' || plan.tipo === 'correccion') return plan.partida.fechaDelHecho;
-  if (plan.tipo === 'en_espera') return plan.partida.fechaDelHecho;
-  if (plan.tipo === 'partidas') return plan.partidas.map(({ fechaDelHecho }) => fechaDelHecho).sort()[0]!;
+  if (plan.tipo === 'partidas' || plan.tipo === 'en_espera')
+    return plan.partidas.map(({ fechaDelHecho }) => fechaDelHecho).sort()[0]!;
   if (plan.tipo === 'cancelacion') return plan.cancelacion.fechaDelHecho;
   return plan.fechaDelHecho;
 }
@@ -172,10 +176,10 @@ export function partidasDeAlta(plan: PlanDeHecho): PartidaPlanificada[] {
  * (Bancos) el alta sigue siendo la original.
  */
 export function partidasDelPlan(plan: PlanDeHecho): PartidaPlanificada[] {
-  if (plan.tipo === 'partidas') return plan.partidas;
+  if (plan.tipo === 'partidas' || plan.tipo === 'en_espera') return plan.partidas;
   if (plan.tipo === 'correccion')
     return mismoOrigen(plan.partida.origen, plan.cancelacion.origen) ? [] : [plan.partida];
-  return plan.tipo === 'partida' || plan.tipo === 'en_espera' ? [plan.partida] : [];
+  return plan.tipo === 'partida' ? [plan.partida] : [];
 }
 
 /** Si dos partidas salen del mismo documento. */
@@ -194,17 +198,27 @@ function partidaDesdeElInicio(
   return { tipo: 'partida', partida: { ...plan.partida, fechaDelHecho: contexto.fechaDeInicio } };
 }
 
-/** Cada partida por separado: las de antes del inicio se caen o pasan a la fecha de inicio; sin ninguna, `null`. */
+type PlanDeVarias = Extract<PlanDeHecho, { tipo: 'partidas' | 'en_espera' }>;
+
+function variasDesdeElInicio(
+  plan: PlanDeVarias,
+  contexto: ContextoDeReglas,
+  evento: EventoParaRegla,
+): PlanDeHecho | null {
+  const quedan = partidasDesdeElInicio(plan.partidas, contexto, evento);
+  return quedan.length > 0 ? { ...plan, partidas: quedan } : null;
+}
+
+/** Cada partida por separado: las de antes del inicio se caen o pasan a la fecha de inicio. */
 function partidasDesdeElInicio(
   partidas: readonly PartidaPlanificada[],
   contexto: ContextoDeReglas,
   evento: EventoParaRegla,
-): PlanDeHecho | null {
-  const quedan = partidas.flatMap((partida) => {
+): PartidaPlanificada[] {
+  return partidas.flatMap((partida) => {
     if (partida.fechaDelHecho >= contexto.fechaDeInicio) return [partida];
     return partidaDesdeElInicio({ tipo: 'partida', partida }, contexto, evento)?.partida ?? [];
   });
-  return quedan.length > 0 ? { tipo: 'partidas', partidas: quedan } : null;
 }
 
 /** La fecha del día en que ocurrió el evento (para lo que no trae fecha propia). */

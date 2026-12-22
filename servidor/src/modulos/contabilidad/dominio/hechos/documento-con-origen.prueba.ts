@@ -8,6 +8,7 @@ const contexto: ContextoDeReglas = {
   aperturaArmadaEn: null,
   ejerciciosCerrados: new Set(),
   comisionesConFactura: 'por_libro_de_compras',
+  ajusteDeLoSalido: 'segun_destino',
 };
 
 const PLAN: PlanDeHecho = {

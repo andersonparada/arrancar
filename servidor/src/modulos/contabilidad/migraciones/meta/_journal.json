@@ -162,6 +162,13 @@
       "when": 1797963641134,
       "tag": "0022_ct_inv_roles_de_inventario",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797967820356,
+      "tag": "0023_ct_inv_configuracion_permanente",
+      "breakpoints": true
     }
   ]
 }

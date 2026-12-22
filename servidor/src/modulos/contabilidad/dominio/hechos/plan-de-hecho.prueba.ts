@@ -7,6 +7,7 @@ const contexto = (aperturaArmada: boolean): ContextoDeReglas => ({
   aperturaArmadaEn: aperturaArmada ? ARMADA : null,
   ejerciciosCerrados: new Set(),
   comisionesConFactura: 'por_libro_de_compras',
+  ajusteDeLoSalido: 'segun_destino',
 });
 
 const partida = (fechaDelHecho: string): PlanDeHecho => ({

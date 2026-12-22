@@ -1,5 +1,5 @@
 import { ErrorEsperado } from '../../../../core/compartido/dominio/errores.js';
-import { partidasDeAlta, partidasDelPlan } from '../../../dominio/hechos/plan-de-hecho.js';
+import { mismoOrigen, partidasDeAlta, partidasDelPlan } from '../../../dominio/hechos/plan-de-hecho.js';
 import { OrigenPorContabilizar } from '../../../dominio/hechos/errores-de-hechos.js';
 import type {
   ContextoDeReglas,
@@ -69,19 +69,25 @@ export class BuscadorDelOrigen {
     return null;
   }
 
+  /** Sin las partidas cuyo evento las planea como accesorias de este origen (se vuelve a planear cada evento). */
   private async sinAccesorias(
     origen: OrigenDePartida,
     { vigentes, contexto }: { vigentes: readonly Partida[]; contexto: ContextoDeReglas },
   ): Promise<Partida[]> {
-    if (vigentes.length === 0) return [];
-    const { pendientes, catalogo } = this.dependencias;
-    const registros = await pendientes.deDocumento(catalogo.nombres, origen.documentoId);
-    const accesorias = new Set<string | null>(
-      registros
-        .filter(({ evento }) => this.planear(evento, contexto).some((partida) => partida.accesoria))
-        .map(({ evento }) => evento.id),
+    const ids = vigentes.flatMap((partida) => partida.instantanea().hechoEventoId ?? []);
+    const eventos = await this.dependencias.pendientes.porIds(ids);
+    const accesorios = new Set<string | null>(
+      eventos.filter((evento) => this.soloAccesorias(origen, { evento, contexto })).map(({ id }) => id),
     );
-    return vigentes.filter((partida) => !accesorias.has(partida.instantanea().hechoEventoId));
+    return vigentes.filter((partida) => !accesorios.has(partida.instantanea().hechoEventoId));
+  }
+
+  private soloAccesorias(
+    origen: OrigenDePartida,
+    { evento, contexto }: { evento: EventoParaRegla; contexto: ContextoDeReglas },
+  ): boolean {
+    const propias = this.planear(evento, contexto).filter((partida) => mismoOrigen(partida.origen, origen));
+    return propias.length > 0 && propias.every((partida) => partida.accesoria);
   }
 
   /** Los eventos que contabilizarían la partida del origen, con el estado de su hecho. */
@@ -92,8 +98,8 @@ export class BuscadorDelOrigen {
       ? await pendientes.conDato([altaPorDato.evento], altaPorDato)
       : await pendientes.deDocumento(catalogo.nombres, origen.documentoId);
     const altas = registros.filter(({ evento }) =>
-      partidasDeAlta({ tipo: 'partidas', partidas: this.planear(evento, contexto) }).some(
-        ({ origen: propio }) => propio.modulo === origen.modulo && propio.documentoId === origen.documentoId,
+      partidasDeAlta({ tipo: 'partidas', partidas: this.planear(evento, contexto) }).some(({ origen: propio }) =>
+        mismoOrigen(propio, origen),
       ),
     );
     return altaPorDato ? altas.slice(-1) : altas;

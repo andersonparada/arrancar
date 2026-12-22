@@ -25,7 +25,7 @@ type Hecho = { evento: EventoParaRegla };
  */
 function enEspera(partida: PartidaPlanificada): PlanDeHecho {
   if (!hayMonto(partida.lineas)) return { tipo: 'sin_partida', fechaDelHecho: partida.fechaDelHecho };
-  return { tipo: 'en_espera', codigo: CODIGO_DE_VENTA_EN_ESPERA, detalle: DETALLE, partida };
+  return { tipo: 'en_espera', codigo: CODIGO_DE_VENTA_EN_ESPERA, detalle: DETALLE, partidas: [partida] };
 }
 
 const origenDe = (documentoId: string) => ({ modulo: ORIGENES_DE_INVENTARIOS.documentos, documentoId });
