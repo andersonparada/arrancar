@@ -10,7 +10,21 @@ services:
     # Con varios agentes probando a la vez, los 64 candados por transacción de omisión se acaban («out of shared
     # memory»: cada prueba que siembra o limpia toca cientos de tablas). Más candados, búferes y conexiones.
     command:
-      ['postgres', '-c', 'max_locks_per_transaction=256', '-c', 'shared_buffers=512MB', '-c', 'max_connections=200']
+      [
+        'postgres',
+        '-c',
+        'max_locks_per_transaction=256',
+        '-c',
+        'shared_buffers=512MB',
+        '-c',
+        'max_connections=200',
+        # Solo en desarrollo: menos espera de disco en las pruebas. No arriesga corrupción; ante un corte se perderían
+        # las últimas transacciones confirmadas (menos de un segundo).
+        '-c',
+        'synchronous_commit=off',
+        '-c',
+        'max_wal_size=4GB',
+      ]
     environment:
       POSTGRES_DB: arrancar
       POSTGRES_USER: arrancar
