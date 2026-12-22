@@ -9,6 +9,11 @@ import { TEXTOS_DE_FINIQUITO, textoDelSaldoSinCubrir } from './avisos-de-finiqui
 /** Lo que dice cada aviso del cálculo y qué hacer; un código que no se conoce se muestra tal cual. */
 const TEXTOS: Record<string, TextoDeAviso> = {
   ...TEXTOS_DE_AVISOS_DE_EMBARGOS,
+  cuota_del_igss_recortada: {
+    texto:
+      'La cuota del IGSS que se había fijado a mano bajó a la de ley porque cambió el salario. Revise el neto antes de aprobar.',
+    gravedad: 'revisar',
+  },
   salario_bajo_el_minimo: {
     texto:
       'Gana menos del mínimo de ley. Corrija el salario de la persona; si es correcto, al aprobar se le pedirá el motivo solo si la empresa lo exige.',

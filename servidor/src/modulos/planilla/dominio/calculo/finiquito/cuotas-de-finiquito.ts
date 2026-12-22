@@ -1,5 +1,6 @@
 import { basesDe } from '../bases.js';
 import { calcularAportesPatronales, calcularIgssLaboral, cotizaAlIgss, type ContextoDeCuotas } from '../cuotas.js';
+import { recortarALaLegal } from '../recorte-de-la-cuota.js';
 import type { ConceptoDeCalculo, EmpresaDeCalculo, ParametrosDeCalculo } from '../entrada.js';
 import { ConceptoDeSistemaFaltante } from '../errores-de-calculo.js';
 import type { RecalculoDelRecibo } from '../recalculo.js';
@@ -69,7 +70,9 @@ export function recalcularCuotasDeFiniquito(
   datos: DatosDeCuotasDeFiniquito & { descuentos?: DatosDeDescuentosDelFiniquito },
   lineas: readonly LineaCalculada[],
 ): RecalculoDelRecibo {
-  const fijas = lineas.filter((linea) => !esCuota(linea) || linea.origen === 'ajuste_manual');
+  const sinCalcular = lineas.filter((linea) => !esCuota(linea) || linea.origen === 'ajuste_manual');
+  const recorte = recortarALaLegal(sinCalcular, cuotaLegal(datos, sinCalcular));
+  const fijas = recorte.lineas;
   const omitir = new Set(fijas.filter(({ origen }) => origen === 'ajuste_manual').map(({ conceptoId }) => conceptoId));
   const nuevas = cuotasDeFiniquito(datos, fijas).filter(({ conceptoId }) => !omitir.has(conceptoId));
   const deLey = retenerLoDeLeyDelFiniquito([...fijas, ...nuevas], contextoDeCuotas(datos));
@@ -83,5 +86,6 @@ export function recalcularCuotasDeFiniquito(
     avisosDeEmbargos: [...deLey.avisos, ...aplicados.avisos],
     saldosDeDescuentos: new Map(saldos),
     cuotaLaboralLegal: cuotaLegal(datos, aplicados.lineas),
+    ...(recorte.recortada && { cuotaRecortadaA: cuotaLegal(datos, sinCalcular) }),
   };
 }

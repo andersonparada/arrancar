@@ -38,6 +38,8 @@ export interface ReciboRecalculado {
   bajoElMinimo: boolean | null;
   /** Los avisos de los embargos con las líneas que quedaron: `null` si no se recalculó. */
   avisosDeEmbargos: AvisoDeRecibo[] | null;
+  /** La cuota del IGSS fijada a mano que bajó a la legal porque cambió el salario; `null` si no. */
+  cuotaRecortada: AvisoDeRecibo | null;
 }
 
 /** El recibo después de un ajuste, con la línea como quedó. */
@@ -163,6 +165,13 @@ function seAdmiteElMonto(datos: {
 const decisionesDe = (recalculo: RecalculoDelRecibo | undefined) => ({
   bajoElMinimo: recalculo?.bajoElMinimo ?? null,
   avisosDeEmbargos: recalculo?.avisosDeEmbargos ?? null,
+  cuotaRecortada:
+    recalculo?.cuotaRecortadaA === undefined
+      ? null
+      : {
+          codigo: 'cuota_del_igss_recortada',
+          detalle: `La cuota del IGSS bajó a ${enQuetzales(recalculo.cuotaRecortadaA)} porque cambió el salario.`,
+        },
 });
 
 /** La línea con su monto fijado a mano: lo que no cupo en el neto deja de ser pendiente (el monto es el que se escribió). */

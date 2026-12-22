@@ -60,6 +60,27 @@ describe('la cuota laboral bajada a mano', () => {
     expect(respuesta.cuerpo.error.codigo).toBe('cuota_laboral_sobre_la_legal');
   });
 
+  it('si después baja el salario, la cuota fijada a mano se recorta a la legal con aviso y conserva su motivo', async () => {
+    const [recibo] = (await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${planillaId}/recibos`)).cuerpo;
+    const sueldo = recibo.lineas.find((linea: { naturaleza: string }) => linea.naturaleza === 'sueldo' || linea.naturaleza === 'salario');
+    expect(sueldo, JSON.stringify(recibo.lineas)).toBeDefined();
+    const rutaDelSueldo = ruta.replace(/[^/]+$/, sueldo.id);
+    await ajustar('150.00');
+
+    const respuesta = await cuenta.propietario.patch(rutaDelSueldo, { monto: '1000.00', motivo: 'Trabajó menos' });
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+    const lineas = respuesta.cuerpo.lineas as { naturaleza: string; monto: string; motivoDelAjuste?: string }[];
+    const cuota = lineas.find(({ naturaleza }) => naturaleza === 'igss_laboral')!;
+    expect(cuota).toMatchObject({ monto: '48.30', motivoDelAjuste: 'Cuota acordada para la prueba' });
+    expect(lineas.find(({ naturaleza }) => naturaleza === 'igss_laboral_asumida')).toBeUndefined();
+    expect(respuesta.cuerpo.avisos).toContainEqual({
+      codigo: 'cuota_del_igss_recortada',
+      detalle: expect.stringContaining('porque cambió el salario'),
+    });
+    await cuenta.propietario.patch(rutaDelSueldo, { monto: sueldo.monto, motivo: 'Se deja como estaba' });
+  });
+
   it('deja la diferencia como cuota asumida y la declaración lleva la cuota completa', async () => {
     const respuesta = await ajustar('100.00');
 
