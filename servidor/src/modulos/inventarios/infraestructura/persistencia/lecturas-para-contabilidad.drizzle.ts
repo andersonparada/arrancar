@@ -1,9 +1,10 @@
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
 import type {
   ComprasSinRecibir,
+  CorteDelPuente,
   CortesDeComprasSinRecibir,
   LecturasParaContabilidad,
 } from '../../aplicacion/puertos/lecturas-para-contabilidad.js';
@@ -28,14 +29,23 @@ const estabaEnElPuenteSql = (corte: string) => sql`coalesce((
      where d.linea_de_documento_id = ${lineasDeDocumento.id} and d.fecha_de_devolucion > ${corte}::date
   ) cambio order by cambio.fecha, cambio.momento limit 1), ${lineasDeDocumento.enPuenteDeInventario})`;
 
-/** Las líneas en el puente al corte de documentos vigentes emitidos hasta `emitidasHasta`, con lo que les falta. */
-const lineasDelPuente = ({ alCorte, emitidasHasta }: CortesDeComprasSinRecibir) => sql`
+/** Las líneas en el puente al corte de los documentos vigentes que cumplen `filtro`, con lo que les falta. */
+const lineasDelPuente = (alCorte: string, filtro: SQL) => sql`
   select ${documentos.id} as documento_id, ${documentos.tipo} as tipo, ${documentos.fechaEmision} as fecha,
          ${costoDeLineaSql} - ${aplicadoAlCorteSql(alCorte)} as pendiente
     from ${lineasDeDocumento}
     join ${documentos} on ${documentos.id} = ${lineasDeDocumento.documentoId}
    where ${estabaEnElPuenteSql(alCorte)} and ${documentos.estado} = 'vigente'
-     and ${documentos.fechaEmision} <= ${emitidasHasta}::date`;
+     and ${filtro}`;
+
+/**
+ * La fecha de efecto del documento, la de su partida: la emisión o, si es anterior, el inicio de la empresa (como en
+ * Cuentas por pagar). `greatest` ignora el nulo de una empresa sin fecha de inicio.
+ */
+const conEfectoHasta = ({ alCorte, fechaDeInicio }: CorteDelPuente) =>
+  sql`greatest(${documentos.fechaEmision}, ${fechaDeInicio}::date) <= ${alCorte}::date`;
+
+const emitidosHasta = (fecha: string) => sql`${documentos.fechaEmision} <= ${fecha}::date`;
 
 /** Lee toda la empresa activa (la seguridad por empresa limita), sin el alcance por bodega de los documentos. */
 export class LecturasParaContabilidadDrizzle implements LecturasParaContabilidad {
@@ -50,10 +60,10 @@ export class LecturasParaContabilidadDrizzle implements LecturasParaContabilidad
     return filas.map(({ tipo, valor }) => ({ tipoDeInventario: tipo, centavos: aCentavosEnteros(valor) }));
   }
 
-  async pendienteEnElPuente(fecha: string): Promise<bigint> {
+  async pendienteEnElPuente(corte: CorteDelPuente): Promise<bigint> {
     const [fila] = await deLaConsulta<{ monto: string }>(sql`
       select coalesce(sum(case when tipo = 'nota_de_credito' then -pendiente else pendiente end), 0)::numeric(14,2)::text
-             as monto from (${lineasDelPuente({ alCorte: fecha, emitidasHasta: fecha })}) lineas`);
+             as monto from (${lineasDelPuente(corte.alCorte, conEfectoHasta(corte))}) lineas`);
     return aCentavosEnteros(fila!.monto);
   }
 
@@ -64,10 +74,11 @@ export class LecturasParaContabilidadDrizzle implements LecturasParaContabilidad
     return aCentavosEnteros(fila!.monto);
   }
 
-  async comprasSinRecibir(cortes: CortesDeComprasSinRecibir): Promise<ComprasSinRecibir | null> {
+  /** Mide cuánto lleva facturada la mercadería: va por la fecha de emisión, no por la de efecto. */
+  async comprasSinRecibir({ alCorte, emitidasHasta }: CortesDeComprasSinRecibir): Promise<ComprasSinRecibir | null> {
     const [fila] = await deLaConsulta<{ cantidad: number; desde: string | null }>(sql`
       select count(distinct documento_id)::int as cantidad, min(fecha)::text as desde
-        from (${lineasDelPuente(cortes)}) lineas
+        from (${lineasDelPuente(alCorte, emitidosHasta(emitidasHasta))}) lineas
        where tipo <> 'nota_de_credito' and pendiente > 0`);
     return fila?.desde ? { cantidad: fila.cantidad, desde: fila.desde } : null;
   }

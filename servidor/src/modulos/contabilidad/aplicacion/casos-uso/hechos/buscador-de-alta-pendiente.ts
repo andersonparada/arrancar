@@ -17,8 +17,29 @@ export class BuscadorDeAltaPendiente {
   constructor(private readonly dependencias: Pick<DependenciasDeHechos, 'pendientes' | 'catalogo'>) {}
 
   async existe(origen: OrigenDePartida, contexto: ContextoDeReglas): Promise<boolean> {
+    return this.algunaEsAlta(await this.delDocumento(origen), { origen, contexto });
+  }
+
+  /**
+   * Solo las altas que llegaron antes que ese evento: una posterior (volver a registrar lo que se deshizo) se
+   * contabiliza después de él y no debe detenerlo.
+   */
+  async existeAntesDe(origen: OrigenDePartida, contexto: ContextoDeReglas, eventoId: string): Promise<boolean> {
+    const eventos = await this.delDocumento(origen);
+    const posicion = eventos.findIndex(({ id }) => id === eventoId);
+    const anteriores = posicion === -1 ? eventos : eventos.slice(0, posicion);
+    return this.algunaEsAlta(anteriores, { origen, contexto });
+  }
+
+  private delDocumento({ documentoId }: OrigenDePartida): Promise<EventoParaRegla[]> {
     const { pendientes, catalogo } = this.dependencias;
-    const eventos = await pendientes.pendientesDeDocumento(catalogo.nombres, origen.documentoId);
+    return pendientes.pendientesDeDocumento(catalogo.nombres, documentoId);
+  }
+
+  private algunaEsAlta(
+    eventos: readonly EventoParaRegla[],
+    { origen, contexto }: { origen: OrigenDePartida; contexto: ContextoDeReglas },
+  ): boolean {
     return eventos.some((evento) => this.esAltaDe(origen, { evento, contexto }));
   }
 

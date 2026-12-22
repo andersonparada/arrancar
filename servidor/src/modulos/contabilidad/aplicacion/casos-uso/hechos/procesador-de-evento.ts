@@ -13,6 +13,7 @@ import type { HechoPorAnotar } from '../../puertos/puertos-de-hechos.js';
 import { AltaPorContabilizar } from '../../../dominio/hechos/errores-de-hechos.js';
 import { conError, enEspera, estadoDeLaCancelacion, hechoDe } from './anotaciones-de-hecho.js';
 import { BuscadorDeAltaPendiente } from './buscador-de-alta-pendiente.js';
+import { BuscadorDeAnulacion } from './buscador-de-anulacion.js';
 import { CanceladorDePartidas } from './cancelador-de-partidas.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { GeneradorDePartida } from './generador-de-partida.js';
@@ -34,6 +35,8 @@ interface Contabilizacion {
   origenCorregido: OrigenDePartida | null;
 }
 
+const COMPRA_ANULADA = 'La compra ya está anulada.';
+
 /** Las cancelaciones y las correcciones (los planes en espera ya se anotaron antes de llegar aquí). */
 const deshaceAlgo = (plan: PlanDeHecho): plan is Extract<PlanDeHecho, { tipo: 'cancelacion' | 'correccion' }> =>
   plan.tipo === 'cancelacion' || plan.tipo === 'correccion';
@@ -47,11 +50,13 @@ export class ProcesadorDeEvento {
   private readonly generador: GeneradorDePartida;
   private readonly canceladorDePartidas: CanceladorDePartidas;
   private readonly altaPendiente: BuscadorDeAltaPendiente;
+  private readonly anulaciones: BuscadorDeAnulacion;
   private readonly resolutor: ResolutorDelOrigen;
   private readonly replaneador: ReplaneadorDeAsignaciones;
 
   constructor(private readonly dependencias: DependenciasDeHechos) {
     this.altaPendiente = new BuscadorDeAltaPendiente(dependencias);
+    this.anulaciones = new BuscadorDeAnulacion(dependencias);
     this.generador = new GeneradorDePartida(dependencias);
     this.canceladorDePartidas = new CanceladorDePartidas(dependencias);
     this.resolutor = new ResolutorDelOrigen(dependencias);
@@ -100,6 +105,8 @@ export class ProcesadorDeEvento {
     const plan = planDesdeElInicio(datos.plan, opciones.contexto, evento);
     if (!plan) return this.anotar(hechoDe(evento, fecha, 'anterior_al_inicio'));
     if (plan.tipo === 'en_espera') return this.anotar(enEspera(evento, fecha, plan));
+    if (await this.anulaciones.sobra(plan, opciones.contexto))
+      return this.anotar({ ...hechoDe(evento, fecha, 'sin_partida'), errorDetalle: COMPRA_ANULADA });
     if (plan.tipo === 'cancelacion' && !opciones.reproceso)
       await this.canceladorDePartidas.exigirSinVeto(plan.cancelacion);
     await this.dependencias.hechos.anotar(hechoDe(evento, fecha, 'pendiente'));
@@ -125,6 +132,7 @@ export class ProcesadorDeEvento {
     if (plan.tipo === 'partida') return this.generar(operador, { evento, plan: plan.partida, contexto });
     if (plan.tipo === 'partidas') return this.generarTodas(operador, { evento, partidas: plan.partidas, contexto });
     if (!deshaceAlgo(plan)) return 'sin_partida';
+    if (plan.tipo === 'cancelacion' && !datos.origenCorregido) await this.exigirAltasContabilizadas(plan, datos);
     const causa = { eventoId: evento.id, nombre: evento.nombre };
     const deshechas = await this.canceladorDePartidas.cancelar(operador, { plan: plan.cancelacion, causa });
     if (deshechas === 0 && (await this.altaPendiente.existe(plan.cancelacion.origen, contexto)))
@@ -134,6 +142,18 @@ export class ProcesadorDeEvento {
     if (datos.origenCorregido)
       await this.replaneador.replanear(operador, { origen: datos.origenCorregido, causa, contexto });
     return estadoDeLaCancelacion(plan.cancelacion, deshechas, contexto.fechaDeInicio);
+  }
+
+  /**
+   * Una anulación no deshace a medias: si el alta de su origen aún no se contabiliza, espera aunque ya haya otras
+   * partidas de ese documento (un cambio de marca).
+   */
+  private async exigirAltasContabilizadas(
+    { cancelacion }: Extract<PlanDeHecho, { tipo: 'cancelacion' }>,
+    { evento, contexto }: Contabilizacion,
+  ): Promise<void> {
+    if (await this.altaPendiente.existeAntesDe(cancelacion.origen, contexto, evento.id))
+      throw new AltaPorContabilizar(evento.nombre);
   }
 
   /** Contabiliza la partida nueva y vuelve a planear los costos que Cultivos ya había asignado desde ese origen. */

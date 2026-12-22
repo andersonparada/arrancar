@@ -28,7 +28,7 @@ const entorno = usarEntornoApi();
 let h: EscenarioDeHechosDeInventarios;
 
 beforeAll(async () => {
-  h = await prepararHechosDeInventarios(entorno, 'hechosinvdocs', ['activos-fijos']);
+  h = await prepararHechosDeInventarios(entorno, 'hechosinvdocs', { modulosExtra: ['activos-fijos'] });
   expect((await h.propietario.post(METODO, { metodo: 'promedio_ponderado' })).estado).toBe(200);
 });
 

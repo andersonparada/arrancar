@@ -26,15 +26,31 @@ export async function armarEscenarioDeInventarios() {
     base.enlaces.enlazar(rol, id);
     cuentas.set(rol, id);
   }
-  /** Debe menos Haber de la cuenta del rol en las partidas contabilizadas. */
-  const saldo = (rol: RolDeCuenta): number =>
+  cuentas.set('proveedores', base.cuentasDeHechos.proveedores.id);
+  cuentas.set('iva_credito_fiscal', base.cuentasDeHechos.iva.id);
+  const lineasVigentes = () =>
     base.partidas
       .todas()
       .filter((partida) => partida.instantanea().estado === 'contabilizada')
-      .flatMap((partida) => partida.lineas)
+      .flatMap((partida) => partida.lineas);
+  /** Las cuentas con saldo, sean las que sean: vacío si todo suma cero. */
+  const conSaldo = (): Record<string, number> => {
+    const netos = new Map<string, number>();
+    for (const { cuentaId, debe, haber } of lineasVigentes())
+      netos.set(cuentaId, (netos.get(cuentaId) ?? 0) + debe - haber);
+    return Object.fromEntries([...netos].filter(([, neto]) => neto !== 0));
+  };
+  /** Deja un rol sin cuenta; devuelve cómo volver a enlazarlo. */
+  const desenlazar = (rol: RolDeCuenta, llave: string | null = null) => {
+    base.enlaces.quitar(rol, llave);
+    return () => base.enlaces.enlazar(rol, cuentas.get(rol)!, llave);
+  };
+  /** Debe menos Haber de la cuenta del rol en las partidas contabilizadas. */
+  const saldo = (rol: RolDeCuenta): number =>
+    lineasVigentes()
       .filter((linea) => linea.cuentaId === cuentas.get(rol))
       .reduce((suma, linea) => suma + linea.debe - linea.haber, 0);
-  return { ...base, saldo };
+  return { ...base, saldo, conSaldo, desenlazar };
 }
 
 export const COMPRA = 'compra-1';

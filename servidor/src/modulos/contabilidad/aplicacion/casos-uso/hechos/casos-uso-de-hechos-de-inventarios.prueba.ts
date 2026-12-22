@@ -189,43 +189,48 @@ describe('error de registro en el ejercicio siguiente', () => {
   });
 });
 
+/** Que un origen en espera no deje ninguna partida lo prueba la base real (el doble no deshace el punto de guardado). */
 describe('un ajuste que corrige dos documentos', () => {
-  const donacion = () =>
-    deInventarios('salida_especial', {
-      documentoId: 'salida-1',
-      fecha: '2026-03-05',
-      causa: 'donacion',
-      renglones: [renglon()],
-    });
+  const salidaDe = (documentoId: string) =>
+    deInventarios('salida_especial', { documentoId, fecha: '2026-03-05', causa: 'donacion', renglones: [renglon()] });
 
-  const venta = () =>
-    deInventarios('salida_por_venta', { documentoId: 'venta-1', fecha: '2026-03-06', renglones: [renglon()] }, 1);
-
-  const correccionDe = (documentoId: string, clase: string, causa: string) =>
+  const correccionDe = (documentoId: string) =>
     renglon({
       causa: 'error_de_registro',
       destinoDelSobrante: null,
-      destinoOriginal: { documentoId, clase, causa, destino: null, conceptoDeGastoId: null },
+      destinoOriginal: {
+        ...{ documentoId, clase: 'salida_especial', causa: 'donacion' },
+        ...{ destino: null, conceptoDeGastoId: null },
+      },
     });
 
-  it('si uno de sus orígenes espera, no asienta ninguna de las partidas', async () => {
+  const ajuste = () =>
+    deInventarios('ajuste_aprobado', {
+      documentoId: 'ajuste-1',
+      fecha: '2026-03-20',
+      numeroDeAjuste: 1,
+      renglones: [correccionDe('salida-1'), correccionDe('salida-2')],
+    });
+
+  beforeEach(async () => {
     e.enlaces.enlazar('donaciones_y_muestras', e.cuentasDeHechos.gasto.id);
-    await e.avisar(donacion());
-    await e.avisar(venta());
+    await e.avisar(salidaDe('salida-1'));
+  });
 
-    await e.avisar(
-      deInventarios('ajuste_aprobado', {
-        documentoId: 'ajuste-1',
-        fecha: '2026-03-20',
-        numeroDeAjuste: 1,
-        renglones: [
-          correccionDe('salida-1', 'salida_especial', 'donacion'),
-          correccionDe('venta-1', 'salida_por_venta', 'venta'),
-        ],
-      }),
-    );
+  it('con los dos orígenes contabilizados asienta las dos partidas', async () => {
+    await e.avisar(salidaDe('salida-2'));
+    await e.avisar(ajuste());
 
-    expect(e.saldo('inventario')).toBe(-100_000);
-    expect(e.saldo('gasto_por_concepto')).toBe(100_000);
+    expect(e.saldo('inventario')).toBe(0);
+    expect(e.saldo('gasto_por_concepto')).toBe(0);
+  });
+
+  it('con uno pendiente queda origen_por_contabilizar', async () => {
+    const evento = ajuste();
+    e.pendientesDelRegistro(salidaDe('salida-2'));
+
+    await e.avisar(evento);
+
+    expect(e.hechos.de(evento.id)).toMatchObject({ estado: 'con_error', errorCodigo: 'origen_por_contabilizar' });
   });
 });

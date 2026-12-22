@@ -4,6 +4,12 @@ export interface ComprasSinRecibir {
   desde: string;
 }
 
+/** A qué fecha se mide el puente y desde cuándo empezó a operar la empresa (`null`: sin fecha de inicio). */
+export interface CorteDelPuente {
+  alCorte: string;
+  fechaDeInicio: string | null;
+}
+
 /** A qué fecha se mide lo pendiente y hasta cuándo se emitió la compra. */
 export interface CortesDeComprasSinRecibir {
   alCorte: string;
@@ -17,8 +23,11 @@ export interface CortesDeComprasSinRecibir {
 export interface LecturasParaContabilidad {
   /** El valor del kardex al final de `fecha`, por tipo de inventario. */
   valorPorTipo(fecha: string): Promise<{ tipoDeInventario: string; centavos: bigint }[]>;
-  /** Lo que falta por recibir de las líneas en el puente hasta `fecha`; las notas de crédito restan. */
-  pendienteEnElPuente(fecha: string): Promise<bigint>;
+  /**
+   * Lo que falta por recibir de las líneas en el puente con fecha de efecto hasta el corte (la mayor entre la emisión y
+   * el inicio de la empresa, como su partida); las notas de crédito restan.
+   */
+  pendienteEnElPuente(corte: CorteDelPuente): Promise<bigint>;
   /** Deterioros menos reversiones vigentes hasta `fecha`. */
   estimacionDeDeterioro(fecha: string): Promise<bigint>;
   /** Las facturas emitidas hasta `emitidasHasta` que al corte tienen algo pendiente de recibir; `null` si no hay. */

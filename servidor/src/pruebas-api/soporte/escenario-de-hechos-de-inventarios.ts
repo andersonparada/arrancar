@@ -77,11 +77,20 @@ async function prepararInventario(e: EscenarioDeRecepciones): Promise<void> {
   e.articuloId = await crearArticulo(propietario, e.referencias);
 }
 
-async function iniciarContabilidad(entorno: EntornoApi, e: EscenarioDeRecepciones): Promise<void> {
-  await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.cuenta.empresaId });
-  await fijarElInicioDeLaEmpresa(e.cuenta, '2026-01-01');
+/** Cuándo y cómo empieza la contabilidad; la empresa opera siempre desde el 1 de enero de 2026. */
+export interface OpcionesDeHechosDeInventarios {
+  modulosExtra?: string[];
+  inicio?: { fecha: string; caso: 'desde_la_carga' | 'posterior' };
+  /** Lo que pasa con la empresa ya armada y la contabilidad todavía sin iniciar. */
+  antesDeIniciar?: (e: EscenarioDeRecepciones) => Promise<void>;
+}
+
+async function iniciarContabilidad(
+  e: EscenarioDeRecepciones,
+  inicioContable: NonNullable<OpcionesDeHechosDeInventarios['inicio']>,
+): Promise<void> {
   const inicio = await e.cuenta.propietario.put('/api/contabilidad/inicio', {
-    ...{ fecha: '2026-01-01', caso: 'desde_la_carga', mascara: '9.9.99.99' },
+    ...{ ...inicioContable, mascara: '9.9.99.99' },
   });
   expect(inicio.estado, JSON.stringify(inicio.cuerpo)).toBe(200);
 }
@@ -99,8 +108,9 @@ export interface EscenarioDeHechosDeInventarios {
 export async function prepararHechosDeInventarios(
   entorno: EntornoApi,
   nombre: string,
-  modulosExtra: string[] = [],
+  opciones: OpcionesDeHechosDeInventarios = {},
 ): Promise<EscenarioDeHechosDeInventarios> {
+  const { modulosExtra = [], inicio = { fecha: '2026-01-01', caso: 'desde_la_carga' }, antesDeIniciar } = opciones;
   instalarDestinoFalso();
   const modulos = ['terceros', 'libro-de-compras', 'inventarios', 'contabilidad', ...modulosExtra];
   const e = (await prepararEscenario(entorno, nombre, modulos)) as EscenarioDeRecepciones;
@@ -109,10 +119,13 @@ export async function prepararHechosDeInventarios(
     regimenIsr: 'utilidades',
     agenteDeRetencionIva: 'ninguno',
   });
-  await iniciarContabilidad(entorno, e);
+  await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.cuenta.empresaId });
+  await fijarElInicioDeLaEmpresa(e.cuenta, '2026-01-01');
+  await prepararInventario(e);
+  await antesDeIniciar?.(e);
+  await iniciarContabilidad(e, inicio);
   const { propietario } = e.cuenta;
   const cuentas = await prepararCuentas(propietario);
-  await prepararInventario(e);
   const saldo = (cuenta: NombreDeCuenta) => saldoDeLaCuenta(cuentas[cuenta]);
   return {
     e,
