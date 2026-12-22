@@ -29,6 +29,11 @@ function totalesDe(filas: FilaDeReporte[], claves: string[]): FilaDeReporte | nu
   return Object.fromEntries(sumas);
 }
 
+/** El total de una columna con celdas sin calcular sería parcial: sale vacío. */
+const sinLosIncompletos = (totales: FilaDeReporte | null, claves: string[]): FilaDeReporte | null =>
+  totales &&
+  Object.fromEntries(Object.entries(totales).map(([clave, total]) => [clave, claves.includes(clave) ? null : total]));
+
 function seccionVisible(seccion: SeccionDeReporte, verCostos: boolean): SeccionDeReporte {
   const columnas = sinDinero(seccion.columnas, verCostos);
   return { ...seccion, columnas, filas: seccion.filas.map((fila) => filaConColumnas(fila, columnas)) };
@@ -62,7 +67,7 @@ export function armarReporte({
     ...filtro,
     columnas,
     filas,
-    totales: totalesDe(filas, claves),
+    totales: sinLosIncompletos(totalesDe(filas, claves), lectura.sinTotal ?? []),
     secciones: (lectura.secciones ?? []).map((seccion) => seccionVisible(seccion, verCostos)),
     notas: [...definicion.notas, ...(lectura.notas ?? []), ...notas],
   };

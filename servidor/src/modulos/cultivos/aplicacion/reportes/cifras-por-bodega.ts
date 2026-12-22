@@ -17,3 +17,21 @@ export function sinRazonesParciales(filas: FilaDeReporte[], claves: string[], vi
 /** La leyenda de las cifras vacías, solo cuando el usuario no ve todas las bodegas. */
 export const leyendaDeBodegas = (vista: VistaDeReporte): string[] =>
   vista.veTodasLasBodegas ? [] : [LEYENDA_DE_BODEGAS_PARCIALES];
+
+export const LEYENDA_DE_AJUSTES_SIN_CALCULAR =
+  'No se calcula: usted no ve todas las bodegas donde se recibió la cosecha';
+
+/**
+ * Sin todas las bodegas, el divisor del reparto del ajuste del cierre sería parcial: en los ciclos con ajuste (`conAjuste`)
+ * las cifras que dependen de él salen vacías, y esas columnas no se totalizan.
+ */
+export function sinAjustesParciales(filas: FilaDeReporte[], claves: string[], vista: VistaDeReporte) {
+  const vacia = Object.fromEntries(claves.map((clave) => [clave, null]));
+  const afectada = (fila: FilaDeReporte) => !vista.veTodasLasBodegas && fila.conAjuste === 'si';
+  const hay = filas.some(afectada);
+  return {
+    filas: filas.map((fila) => (afectada(fila) ? { ...fila, ...vacia } : fila)),
+    vaciadas: hay ? claves : [],
+    leyenda: hay ? [LEYENDA_DE_AJUSTES_SIN_CALCULAR] : [],
+  };
+}

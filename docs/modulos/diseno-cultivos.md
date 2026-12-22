@@ -1301,9 +1301,9 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | CU-8c | Cierre en la ficha del ciclo; **pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8:** mostrar el aviso `cosechas_tras_cierre_fuera_del_costo` al reabrir y marcar «Recibida tras el cierre» en la pestaña Cosechas del ciclo (si el DTO no trae la marca, la suma);  iniciar producción y retirar en la plantación; **pendiente de CU-7c (segunda revisión, 2026-12-15):** el camino «reabrir el ciclo» de la guía del subproducto (`GuiaDeSubproductoTrasCierre`) pasa a llevar a la acción de reabrir, con su permiso | frontend | CU-8, CU-7c | — |
 | **CU-9** | **Hecho (servidor, 2026-12-21; «CU-9 hecho» al final, con decisiones y pendientes; migraciones `0052` y `0053`). Con la respuesta del 2026-12-21 a los hallazgos de la revisión: corregir y quitar el saldo inicial, desligar el activo, montos reservados en la revisión y en la apertura, avisos sin el recorte de localidad y pruebas de la bolsa común y del Excel sin permisos. **Pendiente de otros pasos:** el filtro de cifras de los cierres guardados (paso de Empresas, compartido con Planilla PL-13); el rol sugerido de contador con `cultivos.costos.ver` (cuando se definan los roles de fábrica); `seguridad` revisa las rutas nuevas y `arquitecto-de-datos` confirma el estado del ciclo al quitar el saldo y la regla de reabrir la carga con un período contable cerrado; el cliente de la carga inicial; la acción «revertir inicio de producción» (no entra en CU-9).** Carga inicial: saldo inicial en el Excel de ciclos y en `POST …/ciclos/:id/saldo-inicial`, plantaciones con activo existente (`POST …/plantaciones/:id/ligar-activo`), `revisar_cierre_de_carga`, `saldos_de_auxiliares`, `llaves_de_enlace`, `fecha_de_inicio_por_cambiar` | backend | CU-8 | — |
 | **CU-AR** | Acta de la pérdida con `AdjuntadorDeDocumento`, llave compuesta a `core.archivos`, `sha256`, sin borrar el anterior si CU-P25 = a | backend + frontend | CU-7 | CU-P25 |
-| **CU-10** | **Hecho (servidor, 2026-12-21; «CU-10 hecho» al final, con decisiones y pendientes; migración `0054`, la parcela de la cosecha). Hallazgos de la revisión de Opus corregidos el 2026-12-21 (tercera revisión: corte por bodegas y rentabilidad por parcela con el costo de lo vendido, ver «CU-10: hallazgos de la tercera revisión»; pendiente: CU-10c muestra leyendas y columnas de gestión; cuarta revisión, la pérdida restada del costo de cada parcela, en «CU-10: hallazgos de la cuarta revisión»; pendiente: CU-10c muestra «Pérdida registrada», «Costo neto» y «Pérdida total»; confirmado en «CU-10: confirmación del corte por bodegas y de la rentabilidad por parcela»); quinta revisión corregida (pérdidas y traslados fuera del deterioro, aviso tras pérdida, tope común de reportes, exportar pide ver y ventas de control pide `ventas.ver`; ver «CU-10: hallazgos de la quinta revisión»; pendiente de `seguridad`: el límite por reporte de Planilla y si exportar pide ver en los demás módulos): ver «CU-10: hallazgos de la revisión de Opus» y «CU-10: hallazgos de la segunda revisión de Opus» (deterioro con el principal del destino, parcelas con cosechas, conciliación por localidad y «Otras salidas de estos insumos»; pendiente: ajustes y conteos en esa sección): ingresos de la rentabilidad sin IVA y en quetzales, devoluciones, superficie en la unidad de la empresa, rendimientos y rentabilidad por parcela, ciclos abiertos con cosecha vendida, conciliación solo de Cultivos, deterioro posible y sus pruebas. Pendientes de este paso: la rentabilidad resta las notas de crédito sin devolución cuando llegue VCJ-14; la prueba con un tipo de cambio distinto de 1 cuando Ventas acepte otra moneda; la pantalla de la cosecha con su parcela (CU-7c/CU-8c).**  Reportes de §13 (rentabilidad lee `cuentas_por_cobrar.lineas_de_venta` por el lote), con las líneas sin asignar y el deterioro, más «Jornales sin IGSS», «Balance de producción» y «Salidas de cosecha sin documento» (§22.1, §22.7); prueba de cada reporte con un usuario de una sola localidad **Pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8:** el reporte da, solo con `cultivos.costos.ver`, el peso neto de cada cosecha recibida tras el cierre sobre lo cosechado del ciclo y señala las que pasan `cultivos.cosechas.umbral_subproducto_importante` (pueden ser en realidad un coproducto); sin configuración nueva. | backend | CU-9 | CU-P26, CU-P30 |
-| CU-10c | Pantallas de reportes; muestra lo recibido tras el cierre que pasa del umbral (pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8) y, en la rentabilidad por parcela, las columnas «Pérdida registrada» y «Costo neto» y la marca «Pérdida total»; además, los avisos de alcance, las leyendas de las cifras vacías, las columnas de gestión y la marca «Sin cosecha» (ver «CU-10: confirmación del corte por bodegas y de la rentabilidad por parcela»); de la quinta revisión: la nota de pérdidas y la leyenda nueva del deterioro, la ayuda del campo de producción esperada («Después de una pérdida, corríjala con lo que espera cosechar del área que quedó»), la sección de ventas de control sin permiso y ofrecer exportar solo con `.ver` y `.exportar` | frontend | CU-10 | — |
-| **CU-CT** | Reglas de Contabilidad de §9.3 (con el destino de lo salido en el cierre y el inventario del insumo en la variación) | backend | CU-0c, CU-8, CU-6f | — |
+| **CU-10** | **Hecho (servidor, 2026-12-21; «CU-10 hecho» al final, con decisiones y pendientes; migración `0054`, la parcela de la cosecha). Hallazgos de la revisión de Opus corregidos el 2026-12-21 (tercera revisión: corte por bodegas y rentabilidad por parcela con el costo de lo vendido, ver «CU-10: hallazgos de la tercera revisión»; pendiente: CU-10c muestra leyendas y columnas de gestión; cuarta revisión, la pérdida restada del costo de cada parcela, en «CU-10: hallazgos de la cuarta revisión»; pendiente: CU-10c muestra «Pérdida registrada», «Costo neto» y «Pérdida total»; confirmado en «CU-10: confirmación del corte por bodegas y de la rentabilidad por parcela»); quinta revisión corregida (pérdidas y traslados fuera del deterioro, aviso tras pérdida, tope común de reportes, exportar pide ver y ventas de control pide `ventas.ver`; ver «CU-10: hallazgos de la quinta revisión»; pendiente de `seguridad`: el límite por reporte de Planilla y si exportar pide ver en los demás módulos): ver «CU-10: hallazgos de la revisión de Opus» y «CU-10: hallazgos de la segunda revisión de Opus» (deterioro con el principal del destino, parcelas con cosechas, conciliación por localidad y «Otras salidas de estos insumos»; pendiente: ajustes y conteos en esa sección): ingresos de la rentabilidad sin IVA y en quetzales, devoluciones, superficie en la unidad de la empresa, rendimientos y rentabilidad por parcela, ciclos abiertos con cosecha vendida, conciliación solo de Cultivos, deterioro posible y sus pruebas. sexta revisión corregida (la diferencia del cierre sobre lo vendido entra al margen; ver «CU-10: hallazgos de la sexta revisión»; pendientes: CU-10c y CU-CT-b). Pendientes de este paso: la rentabilidad resta las notas de crédito sin devolución cuando llegue VCJ-14; la prueba con un tipo de cambio distinto de 1 cuando Ventas acepte otra moneda; la pantalla de la cosecha con su parcela (CU-7c/CU-8c).**  Reportes de §13 (rentabilidad lee `cuentas_por_cobrar.lineas_de_venta` por el lote), con las líneas sin asignar y el deterioro, más «Jornales sin IGSS», «Balance de producción» y «Salidas de cosecha sin documento» (§22.1, §22.7); prueba de cada reporte con un usuario de una sola localidad **Pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8:** el reporte da, solo con `cultivos.costos.ver`, el peso neto de cada cosecha recibida tras el cierre sobre lo cosechado del ciclo y señala las que pasan `cultivos.cosechas.umbral_subproducto_importante` (pueden ser en realidad un coproducto); sin configuración nueva. | backend | CU-9 | CU-P26, CU-P30 |
+| CU-10c | Pantallas de reportes; muestra lo recibido tras el cierre que pasa del umbral (pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8) y, en la rentabilidad por parcela, las columnas «Pérdida registrada» y «Costo neto» y la marca «Pérdida total»; además, los avisos de alcance, las leyendas de las cifras vacías, las columnas de gestión y la marca «Sin cosecha» (ver «CU-10: confirmación del corte por bodegas y de la rentabilidad por parcela»); de la quinta revisión: la nota de pérdidas y la leyenda nueva del deterioro, la ayuda del campo de producción esperada («Después de una pérdida, corríjala con lo que espera cosechar del área que quedó»), la sección de ventas de control sin permiso y ofrecer exportar solo con `.ver` y `.exportar`; de la sexta revisión: las dos columnas de ajuste del cierre, la marca «Costo provisional», las notas y las leyendas, y en la ayuda «Para ver el resultado completo de un ciclo, elija un período que incluya sus ventas y su cierre» | frontend | CU-10 | — |
+| **CU-CT** | Reglas de Contabilidad de §9.3 (con el destino de lo salido en el cierre y el inventario del insumo en la variación). Pendiente de CU-10 (sexta revisión), para **CU-CT-b**: el reparto exacto por salida del ajuste del cierre, que la rentabilidad pasa a usar, y separar el deterioro de lo ya vendido | backend | CU-0c, CU-8, CU-6f | — |
 | CU-QA | Punta a punta: catálogo → plantación de café en formación → papaya como ciclo productivo → milpa anual en dos parcelas con cuerdas dividida en silo y grano → tabaco con calidades → labores desde el celular con jornaleros con y sin IGSS → labores desde el celular → aplicación con carencia → asignar una factura de arrendamiento y repartir la bolsa → cosechas parciales → venta → cierre con ajuste → rentabilidad; usuario de una sola localidad sin `costos.ver` | pruebas-qa | todo | — |
 
 **Primer paso programable: CU-1** (no depende de nada ni de Inventarios con origen). Pueden ir en paralelo CU-0b y CU-0c.
@@ -4758,3 +4758,122 @@ Queda fijo lo que la norma no deja elegir (puntos 1 y 4: no contar dos veces un 
 - **Deterioro.** La base sale de `infraestructura/persistencia/base-del-deterioro.sql.ts`. Con un traslado neto a Activos fijos no hay monto y una nota nombra los ciclos.
 - **Pérdida total.** «Cultivos en proceso» solo lista ciclos con saldo, así que el ciclo perdido entero sale con 0 y el aviso solo en la hoja de costo.
 - **Parcelas con cosechas (punto 6).** La llave ciclo–parcela obliga a que ambos sean de la misma localidad, así que una parcela oculta con su ciclo a la vista no se puede armar por la API (se prueba en unidad). El caso real de «no la ve» son las cosechas en bodegas que el usuario no ve: la revisión no las encuentra, la llave `cosechas_parcela_del_ciclo_fk` frena el borrado y ahora sale `parcela_con_cosechas` (422) con su propio mensaje.
+
+### CU-10: hallazgos de la sexta revisión (2026-12-21)
+
+#### Respuesta del representante del usuario (2026-12-21), CU-10: la diferencia del cierre en el margen de lo vendido
+
+El dueño puede revisarla y cambiarla. Con estos dictámenes quedan cumplidas las confirmaciones que el diseño pide a los especialistas.
+
+**Resumen de los dictámenes**
+- **contador-guatemala (el hallazgo procede; la corrección es correcta con ajustes).**
+  - Dejar el margen en el costo provisional después de conocer el real es contablemente incorrecto (NIIF para las Pymes 13.16 y 13.20). No cambia ningún impuesto, pero el reporte debe coincidir con la partida del cierre.
+  - Al margen solo entra lo que toca a ventas. No se puede cargar todo `monto_a_resultados`: con costo promedio, Inventarios lo calcula con todas las salidas del artículo, también las de lotes de otros ciclos.
+  - Cuenta en la fecha del ajuste, como cambio de una estimación (10.16), sin reescribir períodos anteriores.
+  - Recomienda para CU-10 el reparto por cantidad, con leyenda y cuadre, y dejar la regla exacta por salida para CU-CT.
+  - Los números de párrafo de la NIIF y los artículos del Decreto 10-2012 no se cotejaron con el texto oficial: no se muestran en pantalla.
+- **agronomo-guatemala (correcto con ajustes).**
+  - Vender antes de cerrar es lo normal (tabaco por partidas, papaya cada semana, maíz al destuzar), y varias cuentas llegan después de la venta. Con el costo provisional el dueño ve una ganancia que no tuvo y decide con ella el año siguiente.
+  - Pide columna propia, la fecha del ajuste, que el ciclo salga aunque no tenga ventas en el período y la marca «Costo provisional» en los ciclos abiertos.
+  - Propone separar lo vendido con las cantidades del propio lote. Los traslados entre bodegas no son salidas.
+  - No se tocan «Costo acumulado», «Costo neto» ni «Costo por unidad cosechada»: ya parten del costo real.
+
+**Decisiones**
+
+1. **El ajuste del cierre entra al margen. Decidido; es regla fija e impide unir.**
+   - **Margen realizado** = ingresos − costo de lo vendido (al costo de su salida) − **ajuste del cierre sobre lo vendido**. Un costo adicional suma al ajuste y baja el margen; una rebaja va en negativo y lo sube.
+   - Precisa el punto 2 de la tercera revisión y de la confirmación («ingreso − costo de lo vendido»), sin cambiar su base de reparto.
+   - No entra al margen lo que toca a consumos, salidas a producción o a otro módulo, retiros, mermas, faltantes ni ventas de otros lotes.
+
+2. **Cómo se separa lo de ventas: reparto por cantidad. Decidido.**
+   - Se calcula por cada entrada ajustada del cierre vigente, con los valores actuales de Inventarios y no con una copia del cierre:
+     - **Costo promedio:** a resultados de la entrada × (ventas del lote, netas de devoluciones ÷ todas las salidas del artículo). Las dos cantidades se toman entre la entrada y el ajuste.
+     - **PEPS:** igual, pero el numerador y el divisor son solo lo consumido de la capa de esa entrada (`consumos_de_capas`).
+     - Si el método de costeo cambió entre la entrada y el ajuste, se usa el reparto por cantidad del artículo.
+   - Los traslados entre bodegas no cuentan como salidas.
+   - **Corte:** solo cuentan las salidas anteriores al ajuste en el orden del kardex (fecha, orden del día y secuencia), no solo por fecha. Las posteriores ya llevan el costo final.
+   - Sin salidas en el divisor no hay ajuste sobre lo vendido: lo que haya a resultados (por ejemplo, el exceso de una rebaja) va a otras salidas.
+   - El resto va en la columna informativa **«Ajuste del cierre en otras salidas»**, fuera del margen.
+   - **Cuadre obligatorio** (con el alcance total de bodegas y de cajas): ajuste sobre lo vendido + ajuste en otras salidas = total a resultados de los ajustes del cierre vigente.
+   - **Leyenda:** «El ajuste del cierre se reparte por cantidad entre lo vendido y las demás salidas».
+   - **No se toma el divisor del agrónomo** (solo las salidas del lote). Da lo mismo cuando el artículo tiene un solo lote, pero con dos lotes en promedio cargaría de más: si salen 10 de A y 90 de B y van Q250 a resultados, le pondría a A Q250 en vez de Q25. Sí se cumple lo que pide: un lote sin ventas propias no carga margen.
+   - **Regla exacta por salida:** queda en **CU-CT-b**. La decisión 4 de «CU-CT: respuesta del representante (2026-12-21)» ya pide que `inventarios.ajustar_costo_de_origen` devuelva el reparto por salida. Cuando exista, este reporte usa ese mismo cálculo, para que no haya dos cifras.
+
+3. **Fecha. Decidido; es regla fija.**
+   - El ajuste cuenta en la **fecha del ajuste del cierre**, no en la de cada venta.
+   - Un ciclo con ajuste en el período sale aunque no tenga ventas en él: ingresos 0, su ajuste y su margen, con la nota «Incluye la diferencia del cierre sobre ventas de períodos anteriores».
+   - Si el cierre es posterior a `hasta`, no se suma y la fila lleva la marca del punto 4.
+   - Quien quiera las ventas y su ajuste en el mismo ejercicio puede cerrar con la fecha de la última cosecha, si el período está abierto (§3.6). No hace falta otra opción.
+
+4. **Marca «Costo provisional». Decidido; entra en CU-10.**
+   - La lleva, por ciclo y por parcela, todo ciclo con ventas o devoluciones en el período y sin cierre vigente con fecha hasta `hasta`. Es el mismo criterio de «Cultivos en proceso».
+   - **Nota del reporte:** «Mientras el ciclo está abierto, el costo de lo vendido es provisional. Al cerrarlo, la diferencia con el costo real que toca a lo ya vendido sale en "Ajuste del cierre sobre lo vendido", en la fecha del ajuste. Lo que toca a consumos, retiros y otras salidas no entra en este margen».
+
+5. **Devoluciones, anulaciones y reapertura. Decidido.**
+
+   | Caso | Tratamiento |
+   |---|---|
+   | Devolución anterior al ajuste | Reduce la parte de ventas; esa porción pasa a «otras salidas» (el divisor no se rebaja) |
+   | Devolución posterior al ajuste | Vuelve al costo de su salida (CV-7); el ajuste no se revierte, igual que en Inventarios |
+   | Venta anulada | Deja de contar; se usa lo recalculado por Inventarios |
+   | Ciclo reabierto | El ajuste anulado deja de contar en todos los períodos y la fila vuelve a «Costo provisional» |
+   | Ciclo cerrado otra vez | Solo cuenta el cierre vigente |
+
+6. **Presentación. Decidido.**
+   - **Por ciclo:** Ingresos | Costo de lo vendido | **Ajuste del cierre sobre lo vendido** | **Margen realizado**. Aparte, «Ajuste del cierre en otras salidas» y «Deterioro del ciclo». El ajuste también se suma en el total.
+   - **Por parcela:** «Ajuste del cierre sobre lo vendido» con los **mismos pesos** que el ingreso.
+     - Ingreso, costo y ajuste se reparten con el resto mayor en centavos, y el margen sale por resta. Así la suma por parcela es el margen del ciclo al centavo.
+     - Una parcela con cosecha y sin ventas en el período también muestra su ajuste. Las de «Sin cosecha» y «Pérdida total» no lo llevan.
+     - Se corrige la fórmula de la nota por parcela para incluir la columna nueva.
+     - No cambian costo acumulado, pérdida registrada, costo neto ni costo por unidad cosechada.
+   - **Deterioro**, nota fija: «El margen no incluye el deterioro del ciclo; si la cosecha ya se vendió, parte de él corresponde a lo vendido». Separarlo sigue asignado a CU-CT.
+
+7. **Alcances y permisos. Decidido; aplica lo que ya estaba.**
+   - Costos, ajustes y margen, solo con `cultivos.costos.ver`.
+   - **Bodegas:** sin el alcance total de `inventarios.bodegas`, el divisor sería parcial. Los dos ajustes y el margen de los ciclos con ajuste de cierre salen **vacíos**, por ciclo y por parcela, y también el total de esas columnas. Leyenda: «No se calcula: usted no ve todas las bodegas donde se recibió la cosecha». Que el ciclo tiene ajuste se sabe por `cultivos.cierres_de_ciclo`, no por los documentos que el usuario no ve.
+   - **Cajas (CU-P26 = a):** la parte de una venta que el usuario no ve no se suma en ninguna columna, tampoco en «otras salidas». Sale el aviso de siempre.
+   - No se agrega ninguna función `security definer`.
+
+**Pruebas antes de unir** (el hallazgo medio queda decidido: son obligatorias)
+
+| Caso | Resultado esperado |
+|---|---|
+| Costo provisional 1,000; todo vendido en 2,000; costo real 1,500 (dentro del valor neto) | Ajuste +500, margen 500 |
+| Igual, con costo real 800 | Ajuste −200, margen 1,200 |
+| Se vende el 40 % en 800; diferencia +500 | Ajuste 200; 300 en existencia; margen 200 |
+| Maíz: de 100 qq, 60 vendidos, 20 al ganado y 20 en bodega; diferencia +500 | 300 al margen, 100 a otras salidas, 100 en existencia |
+| Dos lotes de 100 del mismo artículo, en promedio (salen 10 de A y 90 de B; ajuste de A +500) | 25 al margen de A, 225 a otras salidas |
+| Dos ciclos del mismo artículo, uno sin ventas propias | El lote sin ventas no carga margen y no hay división entre cero |
+| El mismo reparto con PEPS | Solo cuenta lo consumido de la capa ajustada |
+| Traslado entre bodegas antes del cierre | No cambia la parte de ventas |
+| Tabaco vendido en un año y cerrado en enero | El año de la venta queda provisional; enero sale con ingresos 0 y el ajuste; el período que cubre ambos da el margen real |
+| Venta con la misma fecha del cierre y venta posterior | El ajuste no se duplica |
+| Devolución parcial antes del cierre, y otra después | Según el punto 5 |
+| Venta anulada después del cierre | Deja de contar |
+| Reabrir, y volver a cerrar | Vuelve a la cifra provisional con su marca; luego cuenta solo el cierre vigente |
+| Milpa con dos productos | Cada lote lleva su propio ajuste |
+| Por parcela después del cierre | La suma es igual al margen del ciclo, al centavo |
+| Costo sobre el valor neto realizable | El exceso sale en deterioro, no en el ajuste, con su nota |
+| Cuadre del punto 2 | Las dos columnas suman lo que fue a resultados |
+| Usuario sin alcance total de bodegas | Ajustes y margen vacíos con su leyenda en los ciclos con ajuste |
+| Usuario que no ve una caja | Esa venta no suma en ninguna columna y sale el aviso |
+
+**Configuración:** nada nuevo. La correlación de ingresos y costos, la fecha y el reparto son exactitud de la cifra: apagarlos daría un margen falso. Vale igual para todo cultivo y todo régimen de IVA o ISR. Siguen configurables, como ya estaban, el método de costeo de Inventarios, `cultivos.cosecha.costo_provisional` y la fecha del cierre.
+
+**Por qué**
+- Los dos especialistas coinciden en incluir el ajuste, en la columna propia y en la fecha. Donde difieren (el divisor), se sigue al contador, porque es un asunto contable y su regla es la correcta con varios lotes.
+- Contar en la fecha del ajuste respeta el criterio del dueño: no cambiar reportes ya cerrados.
+- La aproximación deja terminar CU-10 sin adelantar el contrato por salida, que ya tiene su paso.
+- No se escala al dueño: no hay gasto, nada irreversible, ni cambio de una decisión suya o del PLAN.
+
+**Para unir CU-10:** los puntos 1 a 7 con sus pruebas. No se espera migración, porque los datos ya están en Inventarios (`movimientos`, `repartos_de_costo`, `consumos_de_capas`) y en `cultivos.cierres_de_ciclo`. Si al programar hiciera falta una, se consulta antes a `arquitecto-de-datos`.
+
+**Pendientes con dueño**
+- **CU-10c:** muestra las dos columnas de ajuste, la marca «Costo provisional», las notas y las leyendas. Agrega a la ayuda: «Para ver el resultado completo de un ciclo, elija un período que incluya sus ventas y su cierre».
+- **CU-CT-b:** reparto exacto por salida, que este reporte pasa a usar, y separar el deterioro de lo ya vendido.
+
+*Nota del programador (2026-12-21):*
+- El reparto está en `infraestructura/persistencia/ajuste-del-cierre.sql.ts` y la rentabilidad por parcela pasó a `rentabilidad-por-parcela.sql.ts`. Sin migraciones.
+- La columna «Observación» del reporte por ciclo lleva la marca «Costo provisional» y la nota de períodos anteriores. La nota sale cuando hay ajuste sobre lo vendido y ventas del lote anteriores a `desde`, tenga o no ventas en el período.
+- La marca «Costo provisional» por parcela no se pone en las filas «Sin cosecha» ni «Pérdida total», que no tienen costo de lo vendido.
+

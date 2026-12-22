@@ -44,7 +44,7 @@ export interface EscenarioDeLotes {
 }
 
 /** El escenario de siembras sobre la cuenta de ventas: una localidad, un tipo de parcela y los cultivos de siempre. */
-async function escenarioDeSiembras(ventas: EscenarioDeVentas): Promise<EscenarioDeSiembras> {
+export async function escenarioDeSiembras(ventas: EscenarioDeVentas): Promise<EscenarioDeSiembras> {
   const { cuenta } = ventas;
   const propietario = cuenta.propietario;
   const crear = async (cuerpo: Record<string, unknown>) =>

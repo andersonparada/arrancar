@@ -124,7 +124,7 @@ describe('por parcela y por rendimiento', () => {
         ...{ ciclo: 'LOT-CIC', parcela: 'PL-1', superficie: '0.5000', ingresos: '37.50' },
         ...{ costoVendido: '3.00', margen: '34.50', costoDirecto: '0.00', costoRepartido: '10.00' },
         ...{ costoAcumulado: '10.00', cosechado: '50.0000', costoPorUnidad: '0.20' },
-        marca: 'Ingreso repartido por superficie; Costo repartido por superficie',
+        marca: 'Costo provisional; Ingreso repartido por superficie; Costo repartido por superficie',
       }),
       expect.objectContaining({
         ...{ ciclo: 'LOT-CIC', parcela: 'PL-2', ingresos: '12.50', costoVendido: '1.00', margen: '11.50' },

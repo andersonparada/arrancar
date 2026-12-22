@@ -7,6 +7,8 @@ export interface LecturaDeReporte {
   columnas?: ColumnaDeReporte[];
   /** Secciones aparte, que no se suman a los totales del reporte. */
   secciones?: SeccionDeReporte[];
+  /** Columnas cuyo total sale vacío porque alguna de sus celdas no se pudo calcular. */
+  sinTotal?: string[];
   /** Notas que se suman a las del reporte. */
   notas?: string[];
 }
