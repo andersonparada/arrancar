@@ -79,6 +79,9 @@ export const cobros = esquemaCuentasPorCobrar.table(
     movimientoDeRechazoId: uuid(),
     /** Los recibos de un mismo pago de dos clases (uno por recibo). */
     grupoDePagoId: uuid(),
+    /** La deuda de la clase del recibo antes y después de él, como foto (se imprime en el recibo). */
+    saldoAnterior: numeric({ precision: 14, scale: 2 }),
+    saldoNuevo: numeric({ precision: 14, scale: 2 }),
     cajaId: uuid(),
     movimientoDeCajaId: uuid(),
     tipoDeMovimientoDeCaja: text(),

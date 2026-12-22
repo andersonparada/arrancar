@@ -87,3 +87,33 @@ export class ContrasenaDeVariosClientes extends ReglaDeNegocioInfringida {
 export class CondicionesDeCreditoInvalidas extends DatoInvalido {
   readonly codigo = 'condiciones_de_credito_invalidas';
 }
+
+/** Lo que se pide reemplazar con la factura no son comprobantes de control trasladables. */
+export class CargosNoTrasladables extends ReglaDeNegocioInfringida {
+  readonly codigo = 'cargos_no_trasladables';
+}
+
+export class TrasladoQueNoCuadra extends ReglaDeNegocioInfringida {
+  readonly codigo = 'regularizacion_no_cuadra';
+
+  constructor() {
+    super('La suma de los comprobantes debe ser exactamente el total de la factura.');
+  }
+}
+
+/** Un cargo castigado o ajustado no se traslada: primero se anula el castigo o el ajuste (§24.8-G). */
+export class RegularizacionConCastigo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'regularizacion_con_castigo';
+
+  constructor() {
+    super('Anule primero el castigo o el ajuste de saldo de esos comprobantes.');
+  }
+}
+
+export class CargoRegularizado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'cargo_regularizado';
+
+  constructor(documento: string) {
+    super(`La factura ${documento} reemplazó comprobantes de control: anule primero la regularización.`);
+  }
+}

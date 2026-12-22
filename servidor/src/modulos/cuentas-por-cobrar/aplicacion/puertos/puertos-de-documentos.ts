@@ -15,6 +15,8 @@ export interface DocumentoNuevo {
   /** `null` en un abono, que no vence. */
   vencimiento: string | null;
   totalCentavos: number;
+  /** El vencimiento es el de los comprobantes que sustituye y puede ser anterior a la emisión (§6.4). */
+  heredaVencimiento?: boolean;
 }
 
 /** La factura del sistema anterior que cita una nota. */
@@ -58,6 +60,16 @@ export interface MovimientosDeDocumentos {
   tieneMovimientosVigentes(documento: Pick<DocumentoPorCobrar, 'id' | 'clase'>): Promise<boolean>;
   /** Un abono que se anula suelta sus aplicaciones: los cargos vuelven a deber. Devuelve cuántas soltó. */
   soltarAplicacionesDelAbono(abonoId: string): Promise<number>;
+}
+
+/** Lo que mueve la deuda de unos comprobantes de control a la factura que los regulariza (§6.4). */
+export interface TrasladosDeDeuda {
+  /** Si alguno de los cargos tiene un castigo o un ajuste vigente. */
+  tienenCastigosOAjustes(cargoIds: readonly string[]): Promise<boolean>;
+  /** Las aplicaciones vigentes pasan al destino con su fecha y los cargos quedan `sustituido`. */
+  trasladar(traslado: { cargoIds: readonly string[]; destinoId: string; sustituidoEl: string }): Promise<void>;
+  /** Si el documento reemplazó a otros cargos. */
+  sustituyeCargos(documentoId: string): Promise<boolean>;
 }
 
 /** El interruptor de la cartera de la empresa activa (`funciones_de_empresa`). */

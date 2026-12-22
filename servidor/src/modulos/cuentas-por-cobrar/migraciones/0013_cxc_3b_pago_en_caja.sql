@@ -1,0 +1,10 @@
+ALTER TABLE "cuentas_por_cobrar"."documentos" DROP CONSTRAINT "documentos_vencimiento_posterior";--> statement-breakpoint
+DROP INDEX "cuentas_por_cobrar"."aplicaciones_de_abonos_vigente_unico";--> statement-breakpoint
+DROP INDEX "cuentas_por_cobrar"."aplicaciones_de_cobros_vigente_unico";--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."cobros" ADD COLUMN "saldo_anterior" numeric(14, 2);--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."cobros" ADD COLUMN "saldo_nuevo" numeric(14, 2);--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."documentos" ADD COLUMN "hereda_vencimiento" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "aplicaciones_de_abonos_vigente_unico" ON "cuentas_por_cobrar"."aplicaciones_de_abonos" USING btree ("abono_id","cargo_id") WHERE "cuentas_por_cobrar"."aplicaciones_de_abonos"."vigente" and "cuentas_por_cobrar"."aplicaciones_de_abonos"."trasladada_de_id" is null;--> statement-breakpoint
+CREATE UNIQUE INDEX "aplicaciones_de_cobros_vigente_unico" ON "cuentas_por_cobrar"."aplicaciones_de_cobros" USING btree ("cobro_id","cargo_id") WHERE "cuentas_por_cobrar"."aplicaciones_de_cobros"."vigente" and "cuentas_por_cobrar"."aplicaciones_de_cobros"."trasladada_de_id" is null;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."documentos" ADD CONSTRAINT "documentos_vencimiento_heredado" CHECK (not "cuentas_por_cobrar"."documentos"."hereda_vencimiento" or "cuentas_por_cobrar"."documentos"."origen" = 'libro_de_ventas');--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."documentos" ADD CONSTRAINT "documentos_vencimiento_posterior" CHECK ("cuentas_por_cobrar"."documentos"."vencimiento" is null or "cuentas_por_cobrar"."documentos"."hereda_vencimiento" or "cuentas_por_cobrar"."documentos"."vencimiento" >= "cuentas_por_cobrar"."documentos"."fecha_emision");

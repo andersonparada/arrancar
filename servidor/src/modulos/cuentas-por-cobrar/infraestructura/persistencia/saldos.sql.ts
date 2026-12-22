@@ -74,12 +74,17 @@ function movimientosDeUnCargo(corte: string | null): SQL {
   return sql`(${cobros} + ${notas} + ${retenciones} + ${ajustes} + ${castigos} - ${recuperaciones})`;
 }
 
+/** La aplicación que se trasladó a la factura ya cuenta allí: en el abono no se suma dos veces (§6.4). */
+const SIN_TRASLADAR = sql.raw(
+  'not exists (select 1 from cuentas_por_cobrar.aplicaciones_de_abonos n where n.trasladada_de_id = a.id)',
+);
+
 /** Lo que consume el saldo libre de un abono: lo aplicado a cargos y lo devuelto al cliente. */
 function usosDeUnAbono(corte: string | null): SQL {
   const aplicado = sumaDe({
     desde: DE('aplicaciones_de_abonos'),
     llave: 'a.abono_id',
-    cuenta: vigenteAlCorte({ alias: 'a', fecha: 'a.fecha' }, corte),
+    cuenta: sql`${vigenteAlCorte({ alias: 'a', fecha: 'a.fecha' }, corte)} and ${SIN_TRASLADAR}`,
   });
   const devuelto = sumaDe({
     desde: `${DE('devoluciones_de_saldo')} join cuentas_por_cobrar.devoluciones d on d.id = a.devolucion_id`,

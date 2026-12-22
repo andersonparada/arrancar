@@ -4,9 +4,10 @@ import type {
   RetencionDelClienteParaDestino,
 } from '../../../core/contratos/libro-de-ventas.contratos.js';
 import type { TratamientoDeAnticipos } from '../../dominio/cobros/anticipos.js';
-import type { Cobro, CobroNuevo } from '../../dominio/cobros/cobro.js';
+import type { ClaseDeRecibo } from '../../dominio/cobros/clases-de-recibo.js';
+import type { Cobro, CobroNuevo, FormaDeCobroNuevo } from '../../dominio/cobros/cobro.js';
 import type { RetencionPorAplicar } from '../../dominio/cobros/lineas-del-cobro.js';
-import type { FormaQueSeRegistra, MedioDeCobro } from '../../dominio/cobros/medios-del-cobro.js';
+import type { MedioDeCobro } from '../../dominio/cobros/medios-del-cobro.js';
 
 /** El número del recibo ya tomado de la numeración activa, con el número impreso armado. */
 export interface NumeroDeRecibo {
@@ -17,10 +18,22 @@ export interface NumeroDeRecibo {
   numeroImpreso: string;
 }
 
-/** Elige la numeración activa de los recibos de cobro y toma su siguiente número, sin huecos (§25.4). */
+/** Qué numeración de recibos se pide: la de la clase y, en un pago en caja, la propia de esa caja si la hay. */
+export interface ReciboPorNumerar {
+  fecha: string;
+  clase: ClaseDeRecibo;
+  cajaId: string | null;
+}
+
+/** Elige la numeración activa de los recibos de esa clase y toma su siguiente número, sin huecos (§25.4). */
 export interface NumeradorDeRecibos {
   /** @throws NumeracionNoDisponible, NumeracionCambiada */
-  siguiente(operador: Operador, fecha: string): Promise<NumeroDeRecibo>;
+  siguiente(operador: Operador, recibo: ReciboPorNumerar): Promise<NumeroDeRecibo>;
+}
+
+/** Lo que el cliente debe de los cargos de una clase (fiscales o de control), en centavos. Solo tablas de cartera (§24.8-N.3). */
+export interface DeudaPorClase {
+  de(clienteId: string, clase: ClaseDeRecibo): Promise<number>;
 }
 
 /** Una nota de Bancos tal como Ventas y cobros la necesita para ligarla a un cobro. */
@@ -164,7 +177,7 @@ export interface OrigenDeVentaDelCobro {
 
 export interface FiltroDeCobros {
   clienteId?: string | undefined;
-  forma?: FormaQueSeRegistra | undefined;
+  forma?: FormaDeCobroNuevo | undefined;
   medio?: MedioDeCobro | undefined;
   estado?: 'vigente' | 'anulado' | 'rechazado' | undefined;
   /** `AAAA-MM-DD`. */

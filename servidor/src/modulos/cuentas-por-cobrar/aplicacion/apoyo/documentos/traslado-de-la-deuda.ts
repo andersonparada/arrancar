@@ -1,0 +1,56 @@
+import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
+import type { DocumentoDeVentaParaDestino } from '../../../../core/contratos/libro-de-ventas.contratos.js';
+import type { DocumentoPorCobrar } from '../../../dominio/documento-por-cobrar.js';
+import { RegularizacionConCastigo } from '../../../dominio/errores.js';
+import { exigirCargosTrasladables, vencimientoMasAntiguo } from '../../../dominio/traslado-de-deuda.js';
+import { datosDeDocumentoDto } from '../../dto/documento-por-cobrar.dto.js';
+import type { RepositorioDeDocumentos, TrasladosDeDeuda } from '../../puertos/puertos-de-documentos.js';
+
+/** Los comprobantes de control ya revisados y bloqueados, con el vencimiento que la factura hereda. */
+export interface CargosPorTrasladar {
+  cargos: DocumentoPorCobrar[];
+  vencimiento: string;
+}
+
+/**
+ * Traslada la deuda de los comprobantes de control a la factura que los regulariza (§6.4): se revisa y bloquea antes
+ * de guardarla (para que nazca con el vencimiento más antiguo) y se mueve después. Cada comprobante queda
+ * `sustituido` desde la emisión de la factura, con su rastro en la auditoría, en la misma transacción.
+ */
+export class TrasladoDeLaDeuda {
+  constructor(
+    private readonly dependencias: {
+      documentos: RepositorioDeDocumentos;
+      traslados: TrasladosDeDeuda;
+      auditoria: Auditoria;
+    },
+  ) {}
+
+  /** `null` si la factura no regulariza nada. @throws CargosNoTrasladables, TrasladoQueNoCuadra, RegularizacionConCastigo */
+  async preparar(documento: DocumentoDeVentaParaDestino): Promise<CargosPorTrasladar | null> {
+    const pedidos = documento.sustituyeCargos ?? [];
+    if (pedidos.length === 0) return null;
+    const cargos = await this.dependencias.documentos.buscarVarios(pedidos);
+    exigirCargosTrasladables(documento, { pedidos, cargos });
+    if (await this.dependencias.traslados.tienenCastigosOAjustes(pedidos)) throw new RegularizacionConCastigo();
+    return { cargos, vencimiento: vencimientoMasAntiguo(cargos) };
+  }
+
+  async trasladar({ cargos }: CargosPorTrasladar, factura: DocumentoPorCobrar): Promise<void> {
+    const { traslados, auditoria } = this.dependencias;
+    for (const cargo of cargos) {
+      await auditoria.registrar({
+        recurso: 'cuentas-por-cobrar.documentos',
+        registroId: cargo.id,
+        accion: 'corregir',
+        anterior: datosDeDocumentoDto(cargo),
+        motivo: 'Regularizado con una factura',
+      });
+    }
+    await traslados.trasladar({
+      cargoIds: cargos.map(({ id }) => id),
+      destinoId: factura.id,
+      sustituidoEl: factura.fechaEmision,
+    });
+  }
+}

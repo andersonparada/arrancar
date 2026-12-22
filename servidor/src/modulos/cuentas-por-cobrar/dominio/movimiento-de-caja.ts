@@ -164,7 +164,7 @@ export class MovimientoDeCaja extends Entidad<MovimientoDeCajaId> {
   /**
    * Un movimiento se anula mientras su turno siga abierto (lo revisa el caso de uso). Un depósito o traslado no se
    * anula: se rechaza mientras está en tránsito. Lo que nació de otro movimiento (el reflejo de un traslado o su
-   * contramovimiento) tampoco se anula por separado.
+   * contramovimiento) tampoco se anula por separado, ni el pago de un cliente: se anula desde su recibo.
    * @throws MovimientoYaAnulado, MovimientoNoSeAnula
    */
   anular(): void {
@@ -174,6 +174,9 @@ export class MovimientoDeCaja extends Entidad<MovimientoDeCajaId> {
     }
     if (this.propiedades.tipo === 'compra_de_inventario') {
       throw new MovimientoNoSeAnula('La compra de inventario se corrige desde Inventarios.');
+    }
+    if (this.propiedades.tipo === 'abono_de_cartera') {
+      throw new MovimientoNoSeAnula('El pago de un cliente se anula desde su recibo, no desde la caja.');
     }
     if (this.propiedades.movimientoRelacionadoId) {
       throw new MovimientoNoSeAnula('Este movimiento nació de otro: no se anula por separado.');

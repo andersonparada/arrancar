@@ -92,6 +92,13 @@
       "when": 1796786567423,
       "tag": "0012_vcj_10_depositos_con_nota_sin_alcance",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797974348350,
+      "tag": "0013_cxc_3b_pago_en_caja",
+      "breakpoints": true
     }
   ]
 }

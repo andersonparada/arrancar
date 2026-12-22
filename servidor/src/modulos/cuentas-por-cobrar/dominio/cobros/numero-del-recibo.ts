@@ -1,5 +1,13 @@
-/** La leyenda que lleva todo recibo de cobro: no es un documento tributario. */
-export const LEYENDA_DEL_RECIBO = 'Este recibo no sustituye la factura.';
+import type { ClaseDeRecibo } from './clases-de-recibo.js';
+
+/** El título y la leyenda fija de cada recibo: ninguno es documento tributario (§4.6 y §6.3). */
+export const TEXTOS_DEL_RECIBO: Readonly<Record<ClaseDeRecibo, { titulo: string; leyenda: string }>> = {
+  cobro: { titulo: 'Recibo de cobro', leyenda: 'Este recibo no sustituye la factura.' },
+  pago_de_control: {
+    titulo: 'Recibo de pago',
+    leyenda: 'Documento de control interno. No es factura ni documento tributario. No genera crédito fiscal.',
+  },
+};
 
 /** Los dígitos mínimos del número impreso: `RC-000123`. */
 const DIGITOS_DEL_NUMERO = 6;

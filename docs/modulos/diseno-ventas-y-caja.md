@@ -1922,7 +1922,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-2** | Abonos, aplicaciones, saldos derivados con fechas de corte | backend | CXC-1 | VCJ-4 | — |
 | **CXC-3** | Cobros: depósito, nota ligada, solo retenciones y **`directo` con §24.8-E**; anticipos con §24.8-F **corregida en §24.10-F** (aviso de dos ramas, régimen, fecha pactada, reporte de vencidos; **tras cotejar S-a y S-b**); recibo, anular, escucha de Bancos unida | backend | CXC-2, LV-3, VC-0b | VCJ-5 | P-L4 (VU-P2 y VU-P6 respondidas) |
 | CXC-3c | Cobrar, cobros, recibo | frontend | CXC-3 | — | — |
-| **CXC-3b** | Cobro `caja`, recibo de pago, `grupo_de_pago_id`, `sustituido` | backend | CXC-3, VCJ-5 | CXC-4, CXC-5 | — |
+| **CXC-3b** | Cobro `caja`, recibo de pago, `grupo_de_pago_id`, `sustituido` | backend — **hecho** (2026-12-22, migración `0013_cxc_3b_pago_en_caja`; ver «CXC-3b, decisiones y pendientes») | CXC-3, VCJ-5 | CXC-4, CXC-5 | — |
 | **CXC-4** / CXC-4c | Saldo a favor, devolución, diferencia menor | backend / frontend | CXC-3 | CXC-5, CXC-6, CXC-8 | — |
 | **CXC-5** / CXC-5c | Cheque rechazado | backend / frontend | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
 | CXC-5t | Tarjeta (solo si VC-P27 dice que sí) | backend + frontend | CXC-5 | — | VC-P27 |
@@ -1954,6 +1954,25 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | Pantallas | Cada `c` detrás de su paso |
 
 **En fila:** VYC-E1 → VYC-E2 → VYC-E3 entre sí, y VCJ-3 con REC-2, porque tocan el mismo `check` de `inventarios.documentos`.
+
+#### CXC-3b, decisiones y pendientes (2026-12-22)
+
+**Pago en caja.** Rutas con `cuentas-por-cobrar.pagos.recibir`, bajo `/cuentas-por-cobrar/pagos`: `GET opciones` (turnos abiertos a la vista y medios), `GET clientes?buscar=` (S-17: mínimo 3 letras, 10 clientes activos, final del NIT), `GET clientes/:clienteId/cargos` (saldo y cargos, `formal` o `control`), `POST` (registrar), `GET ?turnoId=` y `GET :cobroId/recibos` (reimpresión; se resuelve por el movimiento, bajo la RLS de la caja). Registrar exige cartera y caja encendidas y un turno abierto. Las dos consultas de clientes admiten 60 por minuto por usuario.
+
+**Decisiones.**
+- Un pago que abona fiscal y control sale en **dos** cobros y dos movimientos `abono_de_cartera`, unidos por `grupo_de_pago_id`. Lo que sobra va a la única clase abonada; con dos clases o en un anticipo se exige `claseDelSaldoAFavor`.
+- El cobro de oficina (`POST /cobros`) ya acepta cargos de control y sale con recibo de pago; no mezcla las dos clases (`recibos_de_dos_clases`), porque un movimiento de Bancos no sirve a dos cobros. Su anticipo sigue saliendo con recibo de cobro.
+- Numeración por clase; la de la caja gana sobre la general. El recibo guarda la deuda de su clase antes y después (`cobros.saldo_anterior` y `saldo_nuevo`) y devuelve título, leyenda, monto en letras y quién recibió.
+- El movimiento `abono_de_cartera` ya no se anula desde Caja: se anulará desde su recibo.
+- **Traslado de deuda (`sustituido`):** la orden `recibir_documento` acepta `sustituyeCargos` (cargos de control vigentes del mismo cliente que suman exactamente el total). La factura hereda el vencimiento más antiguo (`documentos.hereda_vencimiento`), las aplicaciones pasan con su fecha (`trasladada_de_id`) y los comprobantes quedan `sustituido` con auditoría `corregir`. Con castigo o ajuste vigente se rechaza. Una factura que regularizó no se anula mientras no exista deshacer el traslado.
+
+**Pendientes.**
+- **VCJ-8:** anular recibos (uno o por grupo); crédito y abonos en Mostrador, reutilizando la búsqueda de clientes; aplicar a lo más viejo por omisión y el reporte de abonos fuera de antigüedad; poblar cargos de control desde la venta.
+- **VCJ-9:** enviar `sustituyeCargos` desde Libro de ventas; deshacer el traslado; retenciones en caja (`pagos.registrar-retencion`) con el reporte «Retenciones en caja sin constancia».
+- **CXC-4:** trasladar también los ajustes, si se decide no exigir anularlos antes.
+- Elegir la clase del anticipo en la oficina (§24.8-I).
+- Auditoría (hoy solo registro `warn`) al superar el límite de consultas (§24.8-N.2).
+- **Cliente de CXC-3b:** pantallas «Cobro en caja» y recibo; etiqueta de la forma `caja` en la lista de cobros.
 
 ### 24.6 Cambios exactos a código ya programado
 

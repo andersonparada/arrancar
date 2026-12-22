@@ -53,7 +53,7 @@ describe('cobro con depósito', () => {
     expect(e.cobros.cobros).toHaveLength(0);
   });
 
-  it('rechaza aplicar más que el saldo, más que lo cobrado, un cargo de otro cliente o uno de control', async () => {
+  it('rechaza aplicar más que el saldo, más que lo cobrado, un cargo de otro cliente o mezclar control y fiscal', async () => {
     const cargo = e.factura(5000);
     const aplicar = (cargoId: string, monto: string, cobrado = '112.00') =>
       e.caso().ejecutar(operador, e.pedido({ monto: cobrado, aplicaciones: [{ cargoId, monto }] }));
@@ -62,8 +62,9 @@ describe('cobro con depósito', () => {
     const ajeno = e.documentos.sembrar({ clienteId: crypto.randomUUID() });
     await expect(aplicar(ajeno.id, '1.00')).rejects.toMatchObject({ codigo: 'cargo_no_disponible' });
     const deControl = e.documentos.sembrar({ clienteId: e.cliente, origen: 'venta_de_control' });
-    await expect(aplicar(deControl.id, '1.00')).rejects.toMatchObject({
-      codigo: 'cargo_de_control_en_recibo_de_cobro',
+    const mezcla = [cargo, deControl].map(({ id }) => ({ cargoId: id, monto: '1.00' }));
+    await expect(e.caso().ejecutar(operador, e.pedido({ aplicaciones: mezcla }))).rejects.toMatchObject({
+      codigo: 'recibos_de_dos_clases',
     });
     expect(e.cobros.cobros).toHaveLength(0);
   });
@@ -76,6 +77,20 @@ describe('cobro con depósito', () => {
     await expect(con('2026-03-09')).rejects.toMatchObject({ codigo: 'fecha_de_cobro_invalida' });
     const ajeno = e.pedido({ clienteId: crypto.randomUUID() });
     await expect(e.caso().ejecutar(operador, ajeno)).rejects.toMatchObject({ codigo: 'no_encontrado' });
+  });
+});
+
+describe('cobro de un comprobante de control en la oficina', () => {
+  it('sale con recibo de pago, numerado aparte, y con la deuda de control antes y después', async () => {
+    const comprobante = { origen: 'venta_de_control', documentoId: null, totalCentavos: 5000 } as const;
+    const cargo = e.documentos.sembrar({ clienteId: e.cliente, ...comprobante });
+    e.deudas.deudas.set('pago_de_control', 8000);
+    const recibo = await e
+      .caso()
+      .ejecutar(operador, e.pedido({ monto: '50.00', aplicaciones: [{ cargoId: cargo.id, monto: '50.00' }] }));
+    expect(recibo).toMatchObject({ claseDeRecibo: 'pago_de_control', numeroImpreso: 'RP-000001' });
+    expect(e.cobros.cobros[0]).toMatchObject({ saldoAnteriorCentavos: 8000, saldoNuevoCentavos: 3000 });
+    expect(e.libro.ordenes).toEqual([]);
   });
 });
 

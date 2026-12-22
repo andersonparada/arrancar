@@ -7649,3 +7649,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   fecha (no por el `periodo` de sus cuotas) y el costo de una división anulada no cuenta en ningún corte: antes el origen perdía
   costo que nadie recibía. Se agregaron las pruebas 6 y 8 por la API. Detalle en el mismo documento, «CT-ORI-b, divisiones en el
   corte y pruebas 6 y 8».
+- **2026-12-22 — CXC-3b (Ventas y cobros, servidor): pago en caja, recibo de pago y traslado de deuda.** Rutas
+  `/cuentas-por-cobrar/pagos` (permiso `pagos.recibir`), recibos por clase agrupados por pago, y `sustituyeCargos` al
+  recibir un documento. Migración `0013_cxc_3b_pago_en_caja`. Decisiones y pendientes en `diseno-ventas-y-caja.md`,
+  «CXC-3b, decisiones y pendientes». Faltan las pantallas.

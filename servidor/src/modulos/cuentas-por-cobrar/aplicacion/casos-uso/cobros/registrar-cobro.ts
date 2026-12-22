@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Cobro, CobroNuevo } from '../../../dominio/cobros/cobro.js';
 import { CobroRegistrado, destinoDelDinero } from '../../../dominio/cobros/eventos-de-cobros.js';
+import { fotoDeSaldos } from '../../../dominio/cobros/clases-de-recibo.js';
 import { exigirLineasValidas } from '../../../dominio/aplicacion-de-abono.js';
 import { saldoAFavorDelCobro } from '../../../dominio/cobros/lineas-del-cobro.js';
 import { datosDeCobroDto, type CobroConDetalleDto } from '../../dto/cobro.dto.js';
@@ -55,8 +56,10 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
     const { cobros } = this.dependencias;
     const cobroId = crypto.randomUUID();
     const movimientoId = await this.movimientoDelCobro(operador, { pedido, revisado, cobroId });
-    const numero = await this.dependencias.numerador.siguiente(operador, revisado.fecha);
-    const cobro: CobroNuevo = armarElCobro({ pedido, revisado, cobroId, movimientoId, numero });
+    const { fecha, clase } = revisado;
+    const numero = await this.dependencias.numerador.siguiente(operador, { fecha, clase, cajaId: null });
+    const saldos = await this.saldosDelRecibo(pedido.clienteId, revisado);
+    const cobro: CobroNuevo = armarElCobro({ pedido, revisado, cobroId, movimientoId, numero, saldos });
     if (pedido.forma === 'directo') await this.controlarElDirecto(operador, cobro, pedido);
     await cobros.agregar(cobro);
     await cobros.agregarAplicaciones(
@@ -66,6 +69,12 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
     await cobros.agregarRetenciones(cobro, revisado.retenciones);
     await this.avisarALibroDeVentas(operador, cobro, revisado);
     return { cobro, evento: this.evento(operador, cobro, revisado) };
+  }
+
+  /** La deuda de la clase del recibo antes de aplicar nada y lo que quedará después. */
+  private async saldosDelRecibo(clienteId: string, { clase, lineas, retenciones }: CobroRevisado) {
+    const anterior = await this.dependencias.deudas.de(clienteId, clase);
+    return fotoDeSaldos(anterior, [...lineas, ...retenciones]);
   }
 
   /** El movimiento de Bancos: el que se crea para un depósito, la nota que se liga o ninguno. */

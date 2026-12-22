@@ -3,13 +3,12 @@ import { AplicacionMayorQueElSaldo, CargoNoDisponible } from '../errores-de-apli
 import type { AplicacionACargo } from '../reparto-de-abono.js';
 import {
   AplicacionesExcedenElCobro,
-  CargoDeControlEnReciboDeCobro,
   CobroSinNada,
   FechaDeCobroInvalida,
   MontoDeCobroInvalido,
   RetencionMayorQueElSaldo,
 } from './errores-de-cobros.js';
-import type { FormaQueSeRegistra } from './medios-del-cobro.js';
+import type { FormaDeCobroNuevo } from './cobro.js';
 
 /** Un cargo del cliente con lo que todavía se debe de él, en centavos. */
 export interface CargoParaCobrar {
@@ -25,14 +24,13 @@ export interface RetencionPorAplicar {
 }
 
 /**
- * El cargo es vigente, del cliente del cobro y fiscal: lo que se vendió con una forma de control se cobra con recibo
- * de pago (CXC-3b), no con recibo de cobro.
- * @throws CargoNoDisponible, CargoDeControlEnReciboDeCobro
+ * El cargo es vigente y del cliente del cobro. Sea fiscal o de control: la clase del recibo la decide
+ * `clases-de-recibo.ts`.
+ * @throws CargoNoDisponible
  */
 export function exigirCargoDelCobro(documento: DocumentoPorCobrar, clienteId: string, indice: number): void {
   const disponible = documento.clase === 'cargo' && documento.estado === 'vigente' && documento.clienteId === clienteId;
   if (!disponible) throw new CargoNoDisponible(etiquetaDe(documento), indice);
-  if (documento.origen === 'venta_de_control') throw new CargoDeControlEnReciboDeCobro(etiquetaDe(documento), indice);
 }
 
 /**
@@ -41,7 +39,7 @@ export function exigirCargoDelCobro(documento: DocumentoPorCobrar, clienteId: st
  * @throws CobroSinNada, MontoDeCobroInvalido, AplicacionesExcedenElCobro
  */
 export function exigirMontoDelCobro(
-  forma: FormaQueSeRegistra,
+  forma: FormaDeCobroNuevo,
   montoCentavos: number,
   { lineas, retenciones }: { lineas: readonly AplicacionACargo[]; retenciones: readonly RetencionPorAplicar[] },
 ): void {

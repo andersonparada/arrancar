@@ -25,6 +25,7 @@ import {
 } from '../infraestructura/ordenes-de-cobros-en-mediador.js';
 import { AutorizacionesDeOperacionDrizzle } from '../infraestructura/persistencia/autorizaciones-de-operacion.drizzle.js';
 import { ConsultasDeCobrosDrizzle } from '../infraestructura/persistencia/consultas-de-cobros.drizzle.js';
+import { DeudaPorClaseDrizzle } from '../infraestructura/persistencia/deuda-por-clase.drizzle.js';
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
 import { NotasDeBancosDrizzle } from '../infraestructura/persistencia/notas-de-bancos.drizzle.js';
 import { NumeradorDeRecibosDrizzle } from '../infraestructura/persistencia/numerador-de-recibos.drizzle.js';
@@ -47,6 +48,7 @@ function dependenciasDeCobrar(lecturas: ConsultasDeCobrosDrizzle) {
     cobros: new RepositorioDeCobrosDrizzle(),
     lecturas,
     numerador: new NumeradorDeRecibosDrizzle(correlativos),
+    deudas: new DeudaPorClaseDrizzle(),
     notas: new NotasDeBancosDrizzle(),
     banco: new OrdenesAlBancoEnMediador(),
     retenciones: new RetencionesDelLibroEnMediador(),
