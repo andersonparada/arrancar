@@ -6,6 +6,7 @@
  */
 
 import type { ReservaDeLecturaEnLinea } from './contabilidad.contratos.js';
+import type { ClaseDeDescuentoEnElEvento } from './planilla-descuentos.contratos.js';
 import type {
   DatosDeLaCondonacionEnElEvento,
   DatosDelAbonoEnElEvento,
@@ -32,7 +33,12 @@ export interface LineaDeEventoDePlanilla {
   /** Solo en lo que cancela una provisión (C2): lo que carga la provisión y lo que va al gasto; suman `montoCentavos`. */
   contraProvisionCentavos: number;
   excesoCentavos: number;
-  /** Quien recibe lo retenido (embargo, préstamo, sindicato); nulo si no se conoce (A4). */
+  /**
+   * La clase del descuento de origen, solo en el reintegro y en la condonación aplicada: Contabilidad usa el mismo rol que
+   * cargó la deuda o acreditó el descuento (E1 y E2). Nula en las demás líneas.
+   */
+  claseDeDescuento: ClaseDeDescuentoEnElEvento | null;
+  /** Quien recibe lo retenido (embargo, préstamo, sindicato) o lo reintegrado de ello; nulo si no se conoce (A4). */
   beneficiarioTerceroId: string | null;
   /** Solo en las retenciones de un embargo: «Retención judicial». El número de expediente nunca sale de Planilla (P-14). */
   descripcion: string | null;

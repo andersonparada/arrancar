@@ -14,6 +14,28 @@ export const devengadoDe = (lineas: readonly LineaCalculada[]): number => sumaDe
 export const devengadoEnDineroDe = (lineas: readonly LineaCalculada[]): number =>
   sumaDeLineas(lineas, (linea) => esIngreso(linea) && !('enEspecie' in NATURALEZAS[linea.naturaleza]));
 
+/** ¿Es uno de los dos montos del par de la condonación? Nunca entran en lo disponible ni en la prelación (E3). */
+export const esDelParDeCondonacion = (linea: LineaCalculada): boolean =>
+  'parDeCondonacion' in NATURALEZAS[linea.naturaleza];
+
+/** ¿Devuelve lo descontado de más? No es salario: va fuera de lo disponible y se paga completo (decisión 8 de §37.15). */
+const devuelveUnDescuento = (linea: LineaCalculada): boolean => 'devuelveDescuento' in NATURALEZAS[linea.naturaleza];
+
+/**
+ * Lo que los descuentos pueden tomar: lo devengado en dinero sin el par de la condonación ni el reintegro. El par se cancela
+ * solo (el trabajador ya recibió el dinero) y el reintegro se paga completo; el IGSS y el ISR del ingreso de la condonación
+ * se calculan sobre la base completa y se restan solo de este dinero (E3).
+ */
+export const disponibleDe = (lineas: readonly LineaCalculada[]): number =>
+  sumaDeLineas(
+    lineas,
+    (linea) =>
+      esIngreso(linea) &&
+      !('enEspecie' in NATURALEZAS[linea.naturaleza]) &&
+      !esDelParDeCondonacion(linea) &&
+      !devuelveUnDescuento(linea),
+  );
+
 type Afectacion = keyof Afectaciones;
 
 /** Lo que suman los ingresos que afectan una base, según la foto de las afectaciones de cada línea. */

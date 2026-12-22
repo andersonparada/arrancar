@@ -66,6 +66,17 @@ const esDeProvision = ({ tipo, naturaleza }: LineaParaElEvento): boolean =>
 /** Los anticipos descontados se cobran a la persona: su auxiliar es por trabajador (A4). */
 const esAnticipo = ({ naturaleza }: LineaParaElEvento): boolean => naturaleza === 'anticipo';
 
+const DEL_DESCUENTO_DE_ORIGEN: ReadonlySet<Naturaleza> = new Set(['reintegro_de_descuento', 'condonacion_aplicada']);
+
+/** El reintegro y la condonación aplicada llevan la clase del descuento de donde salen: el mismo rol que lo cargó (E1 y E2). */
+const esDelDescuentoDeOrigen = ({ naturaleza }: Pick<LineaParaElEvento, 'naturaleza'>): boolean =>
+  DEL_DESCUENTO_DE_ORIGEN.has(naturaleza);
+
+/** El anticipo o la deuda que se reintegra o se condona se cobra a la persona: su auxiliar es por trabajador. */
+const esDeLaPersona = (fila: LineaParaElEvento): boolean =>
+  esDelDescuentoDeOrigen(fila) &&
+  (fila.claseDeDescuento === 'anticipo' || fila.claseDeDescuento === 'deuda_con_el_patrono');
+
 const RETENCIONES_A_TERCEROS: ReadonlySet<Naturaleza> = new Set([
   'embargo_alimentos',
   'embargo_judicial',
@@ -86,11 +97,18 @@ const esDeudaConElPatrono = ({ naturaleza, claseDeDescuento }: LineaParaElEvento
 const naturalezaDeLaLinea = (fila: LineaParaElEvento): string =>
   esDeudaConElPatrono(fila) ? 'deuda_con_el_patrono' : naturalezaSinDetalleDeEmbargo(fila.naturaleza);
 
-const esEmbargo = ({ naturaleza }: LineaParaElEvento): boolean =>
-  naturaleza === 'embargo_alimentos' || naturaleza === 'embargo_judicial';
+const esEmbargo = ({ naturaleza, claseDeDescuento }: LineaParaElEvento): boolean =>
+  naturaleza === 'embargo_alimentos' ||
+  naturaleza === 'embargo_judicial' ||
+  (esDelDescuentoDeOrigen({ naturaleza }) &&
+    (claseDeDescuento === 'embargo_alimentos' || claseDeDescuento === 'embargo_comun'));
+
+/** Lo retenido para un tercero o lo que se le reintegra de ello: su auxiliar es por beneficiario (A4). */
+const llevaBeneficiario = (fila: LineaParaElEvento): boolean =>
+  esRetencionATercero(fila) || (esDelDescuentoDeOrigen(fila) && !esDeLaPersona(fila) && fila.claseDeDescuento !== null);
 
 const conPersona = (fila: LineaParaElEvento, { detalleDeProvisiones }: OpcionesDeLasLineas): boolean =>
-  esAnticipo(fila) || (esDeProvision(fila) && detalleDeProvisiones === 'por_trabajador');
+  esAnticipo(fila) || esDeLaPersona(fila) || (esDeProvision(fila) && detalleDeProvisiones === 'por_trabajador');
 
 /**
  * Las líneas del evento: agregadas por concepto, destino, localidad del costo y si la persona cotiza al IGSS; las de
@@ -127,19 +145,20 @@ const llaveDeAgregacion = (fila: LineaParaElEvento, conPersonaLaLinea: boolean):
     fila.cotizaIgss,
     conPersonaLaLinea ? fila.relacionId : '',
     esDeudaConElPatrono(fila) ? 'deuda' : '',
+    esDelDescuentoDeOrigen(fila) ? (fila.claseDeDescuento ?? '') : '',
     ...llaveDeRetencion(fila),
   ].join('|');
 
 const llaveDeRetencion = (fila: LineaParaElEvento): string[] =>
-  esRetencionATercero(fila) ? [fila.beneficiarioTerceroId ?? '', esEmbargo(fila) ? (fila.descuentoId ?? '') : ''] : [];
+  llevaBeneficiario(fila) ? [fila.beneficiarioTerceroId ?? '', esEmbargo(fila) ? (fila.descuentoId ?? '') : ''] : [];
 
 /** Lo que Contabilidad lee de un embargo: ni el expediente ni la naturaleza de alimentos salen de Planilla (P-14). */
 const descripcionDeLaRetencion = (fila: LineaParaElEvento): string | null =>
-  esRetencionATercero(fila) && esEmbargo(fila) ? 'Retención judicial' : null;
+  llevaBeneficiario(fila) && esEmbargo(fila) ? 'Retención judicial' : null;
 
 /** La reserva de la línea: el beneficiario de un embargo solo lo ve quien tiene `planilla.embargos.ver`. */
 const reservaDeLaRetencion = (fila: LineaParaElEvento): ReservaDeLecturaEnLinea | null =>
-  esRetencionATercero(fila) && esEmbargo(fila)
+  llevaBeneficiario(fila) && esEmbargo(fila)
     ? { permiso: PERMISO_PARA_VER_EMBARGOS, referencia: referenciaDeEmbargo(fila.descuentoId) }
     : null;
 
@@ -162,7 +181,8 @@ function sumarLinea(
     ...persona,
     cotizaIgss: fila.cotizaIgss,
     ...sumarCargos(actual, cargo),
-    beneficiarioTerceroId: esRetencionATercero(fila) ? fila.beneficiarioTerceroId : null,
+    claseDeDescuento: esDelDescuentoDeOrigen(fila) ? fila.claseDeDescuento : null,
+    beneficiarioTerceroId: llevaBeneficiario(fila) ? fila.beneficiarioTerceroId : null,
     descripcion: descripcionDeLaRetencion(fila),
     reserva: reservaDeLaRetencion(fila),
   };

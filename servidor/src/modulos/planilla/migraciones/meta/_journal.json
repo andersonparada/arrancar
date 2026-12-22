@@ -470,6 +470,20 @@
       "when": 1797884176743,
       "tag": "0066_causa_despido_indirecto",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797910242699,
+      "tag": "0067_pl_8d_naturalezas_de_condonacion",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797910252908,
+      "tag": "0068_pl_8d_declaracion_con_cuota_asumida",
+      "breakpoints": true
     }
   ]
 }

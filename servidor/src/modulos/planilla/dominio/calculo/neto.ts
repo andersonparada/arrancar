@@ -1,4 +1,4 @@
-import { devengadoEnDineroDe } from './bases.js';
+import { disponibleDe, esDelParDeCondonacion } from './bases.js';
 import type { ContextoDeCalculo } from './contexto.js';
 import { lineasDeOtrosDescuentos } from './descuentos-programados.js';
 import { baseSalarialDe, pisoDelPeriodo, type MargenDelRecibo } from './base-de-embargo.js';
@@ -92,7 +92,7 @@ function margenTrasElEstado(
   aplicadas: Aplicadas,
 ): MargenDelRecibo {
   const { lineas, contexto, dias } = datos;
-  const devengado = devengadoEnDineroDe(lineas);
+  const devengado = disponibleDe(lineas);
   const disponible = aplicar(delEstado, devengado, aplicadas);
   return {
     lineas,
@@ -137,7 +137,7 @@ function aplicarTrasLosEmbargos(
  * Aplica los descuentos al neto, que nunca queda negativo (§3.9, paso 10; §3.10): primero la cuota del IGSS y el ISR;
  * después los embargos programados con sus límites (`embargos.ts`), contando como ya retenido lo que alguien fijó a mano
  * en una línea de embargo (se respeta, no se recorta); luego, en el orden de la prelación, los descuentos de la condición
- * y los programados que no son embargos. Los préstamos de terceros, los voluntarios y las deudas con el patrono solo toman lo
+ * y los programados que no son embargos. El par de la condonación no entra en la prelación ni se recorta (E3). Los préstamos de terceros, los voluntarios y las deudas con el patrono solo toman lo
  * que deja la parte embargable del salario. Lo que no cupo queda pendiente en la línea, sin forzarse.
  */
 export function aplicarDescuentos(
@@ -148,7 +148,7 @@ export function aplicarDescuentos(
   const delRecibo = sinLosYaFijados(contexto, lineas);
   const fijados = embargosFijadosDe(contexto, lineas);
   const pedidas = ordenar(
-    lineas.filter((linea) => linea.tipo === 'descuento'),
+    lineas.filter((linea) => linea.tipo === 'descuento' && !esDelParDeCondonacion(linea)),
     delRecibo,
   );
   const aplicadas: Aplicadas = new Map();

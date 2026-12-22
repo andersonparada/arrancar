@@ -10,6 +10,7 @@ import type { EntradaDeCalculo, TramoDeCalculo } from './entrada.js';
 import { aTexto, sumaDe, sumar, CERO, type Fraccion } from './fraccion.js';
 import { lineasDeLaCondicion } from './lineas-de-condicion.js';
 import { lineasDeNovedades, novedadesPagables, valuarNovedades } from './lineas-de-novedades.js';
+import { asumirLaCuotaLaboral } from './cuota-asumida.js';
 import { aplicarDescuentos } from './neto.js';
 import { conPeriodoDePrestacion } from './periodo-de-prestacion.js';
 import { lineasDePermisosConGoce } from './permisos-con-goce.js';
@@ -85,7 +86,8 @@ export function lineasConDependientes(
   const nuevas = (lineas: LineaCalculada[]) => lineas.filter((linea) => !omitir.has(linea.conceptoId));
   const conDependientes = [...fijas, ...nuevas(lineasDependientes(contexto, dias, fijas))];
   const conCargas = [...conDependientes, ...nuevas(lineasDeCargas(contexto, conDependientes))];
-  return conPeriodoDePrestacion(aplicarDescuentos(conCargas, contexto, dias), contexto.entrada.periodo.hasta);
+  const conDescuentos = asumirLaCuotaLaboral(aplicarDescuentos(conCargas, contexto, dias), contexto);
+  return conPeriodoDePrestacion(conDescuentos, contexto.entrada.periodo.hasta);
 }
 
 /** Los días del recibo: pagados (con el séptimo y los asuetos) y laborados, ya sumados entre los tramos. */
