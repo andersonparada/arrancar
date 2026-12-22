@@ -37,6 +37,7 @@ export interface ReporteLeido {
     notas: string[];
     totales: Record<string, string | null> | null;
     rotuloDeTotales?: string;
+    subtotales?: { por: string; filas: Record<string, string | null>[] };
   }>;
   notas: string[];
 }

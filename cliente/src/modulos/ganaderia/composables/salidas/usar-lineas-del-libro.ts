@@ -9,6 +9,8 @@ export interface EdicionDeLineas {
   abierta: boolean;
   /** Solo las del vendedor de la compra, o las de todos los proveedores. */
   soloDelVendedor: boolean;
+  /** Parte del nombre del proveedor; se usa cuando no se limita al vendedor. */
+  texto: string;
   /** Fechas de emisión (`AAAA-MM-DD`); vacías no limitan. */
   desde: string;
   hasta: string;
@@ -25,31 +27,52 @@ export function textoDeLinea(linea: LineaDelLibro): string {
   return `${linea.proveedor} · ${documento} · línea ${linea.numeroDeLinea}${linea.descripcion ? ` · ${linea.descripcion}` : ''}`;
 }
 
+const ESPERA_DE_LA_BUSQUEDA_MS = 300;
+
+/**
+ * Se vuelve a buscar al cambiar el interruptor o las fechas; el nombre del proveedor, cuando se deja de escribir y no
+ * en cada tecla.
+ */
+function vigilarFiltros(edicion: Ref<EdicionDeLineas>, buscar: () => Promise<void>): void {
+  let espera: ReturnType<typeof setTimeout> | undefined;
+  const buscarSiEstaAbierta = () => (edicion.value.abierta ? buscar() : undefined);
+  watch(() => `${edicion.value.soloDelVendedor}|${edicion.value.desde}|${edicion.value.hasta}`, buscarSiEstaAbierta);
+  watch(
+    () => edicion.value.texto,
+    () => {
+      clearTimeout(espera);
+      espera = setTimeout(buscarSiEstaAbierta, ESPERA_DE_LA_BUSQUEDA_MS);
+    },
+  );
+}
+
 /** Busca las líneas libres del libro, del vendedor de la compra o de todos; se repite al cambiar el interruptor. */
 function usarBusquedaDeLineas(compra: () => Compra | null, edicion: Ref<EdicionDeLineas>) {
   const avisos = usarAvisos();
   const disponibles = ref<LineaDelLibro[]>([]);
   const cargando = ref(false);
+  let ultima = 0;
 
   async function buscar(): Promise<void> {
+    const turno = ++ultima;
     cargando.value = true;
-    const { soloDelVendedor, desde, hasta } = edicion.value;
+    const { soloDelVendedor, texto, desde, hasta } = edicion.value;
     const terceroId = soloDelVendedor ? compra()?.proveedorId : undefined;
     try {
-      disponibles.value = await apiCompras.lineasDelLibro(filtrosDeLineas(terceroId, { desde, hasta }));
+      const lineas = await apiCompras.lineasDelLibro(filtrosDeLineas(terceroId, { texto, desde, hasta }));
+      // Al escribir salen varias búsquedas: solo cuenta la última que se pidió.
+      if (turno !== ultima) return;
+      disponibles.value = lineas;
       const libres = disponibles.value.map((linea) => linea.lineaDeDocumentoId);
       edicion.value.elegidas = edicion.value.elegidas.filter((id) => libres.includes(id));
     } catch (error) {
       avisos.error(error instanceof Error ? error.message : 'No se pudieron cargar las facturas del Libro de compras.');
     } finally {
-      cargando.value = false;
+      if (turno === ultima) cargando.value = false;
     }
   }
 
-  watch(
-    () => `${edicion.value.soloDelVendedor}|${edicion.value.desde}|${edicion.value.hasta}`,
-    () => (edicion.value.abierta ? buscar() : undefined),
-  );
+  vigilarFiltros(edicion, buscar);
   return { disponibles, cargando, buscar };
 }
 
@@ -75,16 +98,28 @@ function usarLigadoDeLineas(
   return { enviando, errores, guardar };
 }
 
+/** La ventana como se abre: solo lo del vendedor si la compra lo tiene, y las fechas alrededor de la compra. */
+function ventanaInicial(compra: Compra | null): EdicionDeLineas {
+  const rango = rangoInicialDeLineas(compra?.fecha);
+  return { abierta: true, soloDelVendedor: Boolean(compra?.proveedorId), texto: '', ...rango, elegidas: [] };
+}
+
 /** Ligar líneas del Libro de compras: busca las que están libres y liga las que se marquen. */
 export function usarLineasDelLibro(compra: () => Compra | null, recargar: () => Promise<void>) {
-  const edicion = ref<EdicionDeLineas>({ abierta: false, soloDelVendedor: true, desde: '', hasta: '', elegidas: [] });
+  const edicion = ref<EdicionDeLineas>({
+    abierta: false,
+    soloDelVendedor: true,
+    texto: '',
+    desde: '',
+    hasta: '',
+    elegidas: [],
+  });
   const busqueda = usarBusquedaDeLineas(compra, edicion);
   const ligado = usarLigadoDeLineas(compra, { edicion, disponibles: busqueda.disponibles }, recargar);
   const puedeFiltrarPorVendedor = computed(() => Boolean(compra()?.proveedorId));
 
   async function abrir(): Promise<void> {
-    const rango = rangoInicialDeLineas(compra()?.fecha);
-    edicion.value = { abierta: true, soloDelVendedor: puedeFiltrarPorVendedor.value, ...rango, elegidas: [] };
+    edicion.value = ventanaInicial(compra());
     ligado.errores.value = {};
     await busqueda.buscar();
   }

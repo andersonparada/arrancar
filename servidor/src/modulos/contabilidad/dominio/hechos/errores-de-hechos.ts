@@ -121,3 +121,18 @@ export class OrigenPorContabilizar extends ReglaDeNegocioInfringida {
     });
   }
 }
+
+/**
+ * Llegó la cancelación de un documento (o de un mes de depreciación) con un costo de Cultivos todavía vigente: deshacer su
+ * partida dejaría el costo sin origen y un gasto negativo. Queda con error, sin deshacer nada (CT-ORI).
+ */
+export class OrigenConCostoAsignado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'origen_con_costo_asignado';
+
+  constructor(nombre: string) {
+    super(
+      `El evento ${nombre} cancela un documento con un costo asignado a un cultivo, o un mes con cargos por depreciación, todavía vigentes. Anule primero la asignación o el cargo en Cultivos y vuelva a procesar.`,
+      { nombre },
+    );
+  }
+}

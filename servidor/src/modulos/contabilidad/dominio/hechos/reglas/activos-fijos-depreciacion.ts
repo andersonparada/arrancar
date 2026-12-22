@@ -1,5 +1,6 @@
 import '../../../../core/contratos/activos-fijos.contratos.js';
 import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
+import { cargosDeDepreciacionDelMes } from '../costo-dependiente.js';
 import {
   datosDelEvento,
   type EventoParaRegla,
@@ -85,6 +86,7 @@ export class ReglaDeDepreciacionReabierta implements ReglaDeHecho {
         origen: origenDelCierre(datos.empresaId, datos.periodo),
         cancelacion: { forma: 'cancelar', sinVeto: false },
         motivo: `Depreciación de ${datos.periodo.slice(0, 7)} reabierta en Activos fijos`,
+        costoDependiente: cargosDeDepreciacionDelMes(datos.periodo),
       },
     };
   }

@@ -38,13 +38,24 @@ function hojaDeLosDatos(reporte: ReporteTabular): HojaSimple {
 const pieDe = (totales: FilaDeReporte | null, columnas: ColumnaDeReporte[], rotulo = 'Totales'): unknown[][] =>
   totales ? [[rotulo, ...filaDeExcel(totales, columnas).slice(1)]] : [];
 
-/** Una sección aparte va en su hoja, con su fila de totales y sus notas al pie. */
-function hojaDeUnaSeccion({ titulo, columnas, filas, notas, totales, rotuloDeTotales }: SeccionDeReporte): HojaSimple {
+/** Las filas de una sección con cada subtotal después de la última fila de su grupo. */
+function filasConSubtotales({ filas, subtotales }: SeccionDeReporte): FilaDeReporte[] {
+  if (!subtotales) return filas;
+  const { por } = subtotales;
+  return filas.flatMap((fila, i) => {
+    const cierraGrupo = filas[i + 1]?.[por] !== fila[por];
+    return cierraGrupo ? [fila, ...subtotales.filas.filter((subtotal) => subtotal[por] === fila[por])] : [fila];
+  });
+}
+
+/** Una sección aparte va en su hoja, con sus subtotales, su fila de totales y sus notas al pie. */
+function hojaDeUnaSeccion(seccion: SeccionDeReporte): HojaSimple {
+  const { titulo, columnas, notas, totales, rotuloDeTotales } = seccion;
   return {
     nombre: titulo.slice(0, 31),
     encabezados: columnas.map((columna) => columna.titulo),
     filas: [
-      ...filas.map((fila) => filaDeExcel(fila, columnas)),
+      ...filasConSubtotales(seccion).map((fila) => filaDeExcel(fila, columnas)),
       ...pieDe(totales, columnas, rotuloDeTotales),
       ...notas.map((nota) => [`Nota: ${nota}`]),
     ],

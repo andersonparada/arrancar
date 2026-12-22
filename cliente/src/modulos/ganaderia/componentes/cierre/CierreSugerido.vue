@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Lock } from 'lucide-vue-next';
+import { RouterLink } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
@@ -24,6 +25,12 @@ const sesion = usarSesion();
       Cerrado hasta: {{ c.cerradoHasta.value ? formatearFecha(c.cerradoHasta.value) : 'nunca se ha cerrado' }}. Después
       del 30-06 y del 31-12 se informan las existencias a la SAT; cerrar evita que se cambien por error.
     </p>
+    <RouterLink
+      :to="{ name: 'ganaderia.cierre' }"
+      class="mt-2 inline-block text-sm font-medium text-campo-800 underline dark:text-campo-300"
+    >
+      Ver el historial del cierre
+    </RouterLink>
     <div v-if="c.sugerido.value" class="mt-3 flex flex-wrap items-center justify-between gap-2" role="status">
       <p class="text-sm text-campo-800 dark:text-campo-300">
         Sugerido: cerrar hasta el {{ formatearFecha(c.sugerido.value) }}.

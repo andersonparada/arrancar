@@ -30,7 +30,7 @@ del 2026-10-05; nació para ranchos ganaderos y parcelas.
 | Frontend          | Vue 3 + Vite + Tailwind 4 + Pinia + vue-router, PWA con vite-plugin-pwa       |
 | Despliegue        | Docker Compose: Caddy (HTTPS automático) + app + PostgreSQL + respaldo diario |
 | Servidor objetivo | VPS de 4–6 USD/mes (1–2 GB de RAM)                                            |
-| Desarrollo        | WSL Ubuntu 22.04, PostgreSQL en Docker (puerto 5433)                          |
+| Desarrollo        | WSL Ubuntu 22.04, PostgreSQL en Docker (5433; el de pruebas, en memoria, 5434) |
 
 ## 3. Arquitectura
 
@@ -7556,4 +7556,18 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, PL-8d: hallazgos de la revisión (`diseno-planilla.md` §37.18).** Las condonaciones y reintegros sin tomar
   siguen a la persona al terminar; lo que cerró un finiquito solo se reabre anulándolo (no existe la causa `finiquito`);
   la cuota laboral que no cabe en el finiquito la asume el patrono. Lo que falta de PL-8d pasa a la fila **PL-8g**, cuya
-  parte A debe estar en `main` antes de que una empresa real use Planilla. Migraciones: Planilla 0077 a 0082, Contabilidad 0020.
+  parte A debe estar en `main` antes de que una empresa real use Planilla. Migraciones: Planilla 0077 a 0082, Contabilidad 0021.
+- **2026-12-22, CT-ORI (protección del origen contable): diseño de datos.** Un documento, un movimiento o un mes de depreciación con costo
+  vigente en Cultivos no se anula, cambia ni reabre aunque Cultivos esté apagado: lo impiden disparadores en la base, sin tablas nuevas.
+  Tampoco se reabre un mes de depreciación que recogió la apertura. Falta la validación de `contador-guatemala` y dos confirmaciones del
+  representante. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI: diseño de datos (2026-12-22)».
+- **2026-12-22, CT-ORI programado (servidor).** Disparadores en la base (Cultivos `0057` y `0058`, Contabilidad `0020`), error
+  `AR011`, aviso al apagar Cultivos y la segunda defensa en Contabilidad (`origen_con_costo_asignado`). Siguen pendientes la
+  validación de `contador-guatemala` y las confirmaciones P-1 y P-2 del representante («CT-ORI hecho», mismo documento).
+- **2026-12-22, CT-ORI: ajustes de la revisión (servidor).** El representante cerró P-1, P-2, C-1 y C-2 y `contador-guatemala`
+  validó el diseño. La referencia del banco ya no se veta; marcar una nota y ligar un pago sustituto de apertura con costo
+  asignado se rechazan siempre; mensajes nuevos. Queda CT-ORI-b (apertura de Activos fijos con el auxiliar completo),
+  obligatorio antes del primer cliente en producción. Detalle en `docs/modulos/diseno-contabilidad.md`.
+- **2026-12-22, pruebas más rápidas (decisión del dueño).** Las bases de pruebas pasan a un PostgreSQL propio en memoria
+  (`postgres-pruebas`, 5434). Medido con 24 archivos y la máquina libre: de 80 s (6 workers, disco) a 45 s (12 workers, memoria), y
+  borrar las bases, de 12 s a 1 s. Los agentes ya no limpian bases ni esperan durmiendo, y se integra en lotes de 4 a 6 pasos.

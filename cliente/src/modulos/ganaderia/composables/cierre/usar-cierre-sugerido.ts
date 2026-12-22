@@ -5,14 +5,16 @@ import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { apiCierre, type EstadoDelCierre } from '../../servicios/cierre.api';
 import { cierreSugerido, fechaDeHoy } from './cierre-sugerido';
+import { efectoDelCambio } from './edicion-de-cierre';
 
 const SIN_CIERRE: EstadoDelCierre = { cerradoHasta: null, historial: [] };
 
 /** Pregunta, con el efecto explicado, si se cierra Ganadería hasta esa fecha. */
-function confirmarCierre(texto: string): Promise<boolean> {
+function confirmarCierre(fecha: string): Promise<boolean> {
+  const texto = formatearFecha(fecha);
   return usarAvisos().confirmar({
     titulo: `Cerrar Ganadería al ${texto}`,
-    mensaje: `Desde ahora no se podrán registrar ni corregir altas, bajas ni cambios de categoría con fecha hasta el ${texto}, porque esas existencias ya se informaron. Reabrir pide un permiso especial y un motivo.`,
+    mensaje: efectoDelCambio({ modo: 'cerrar', fecha }),
     textoConfirmar: `Cerrar al ${texto}`,
   });
 }
@@ -33,7 +35,7 @@ export function usarCierreSugerido() {
   async function cerrar(): Promise<void> {
     const fecha = sugerido.value;
     const avisos = usarAvisos();
-    if (!fecha || !(await confirmarCierre(formatearFecha(fecha)))) return;
+    if (!fecha || !(await confirmarCierre(fecha))) return;
     try {
       carga.datos.value = await apiCierre.cerrar(fecha);
       avisos.exito(`Ganadería quedó cerrada al ${formatearFecha(fecha)}.`);

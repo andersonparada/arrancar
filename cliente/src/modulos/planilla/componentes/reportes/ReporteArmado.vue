@@ -7,7 +7,7 @@ import EncabezadoDeImpresion from '@/modulos/core/componentes/reportes/Encabezad
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { cuantasColumnasVacias } from '../../composables/reportes/edicion-de-reportes';
 import type { ReporteTabular } from '../../servicios/reportes-de-planilla.api';
-import NotasDelReporte from './NotasDelReporte.vue';
+import NotasDelReporte from '@/modulos/core/componentes/reportes/NotasDelReporte.vue';
 import SeccionDelReporte from './SeccionDelReporte.vue';
 import TablaDeReporteTabular from './TablaDeReporteTabular.vue';
 
