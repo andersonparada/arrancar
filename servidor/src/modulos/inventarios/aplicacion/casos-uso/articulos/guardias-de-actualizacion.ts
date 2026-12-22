@@ -1,5 +1,6 @@
 import { ArticuloEnConteoEnCurso } from '../../../dominio/errores-de-conteo.js';
-import { ArticuloConExistencias, TipoDeInventarioFijo, UnidadBaseFija } from '../../../dominio/errores.js';
+import { ArticuloConExistencias, UnidadBaseFija } from '../../../dominio/errores.js';
+import { TipoDeInventarioFijo } from '../../errores-de-articulos.js';
 import type { ArticuloDto, SolicitudDeArticulo } from '../../dto/articulo.dto.js';
 import type { ConsultasDeUsoDelKardex } from '../../puertos/consultas-de-uso-del-kardex.js';
 
