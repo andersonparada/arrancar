@@ -176,6 +176,13 @@
       "when": 1797966973762,
       "tag": "0024_ct_ori_b_mes_incluido_en_la_apertura",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797975751281,
+      "tag": "0025_ct_ori_c_hechos_de_la_apertura",
+      "breakpoints": true
     }
   ]
 }
