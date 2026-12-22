@@ -163,8 +163,9 @@ declare module '../eventos/bus-eventos.js' {
       resultadoFiscalCentavos: number;
     };
     /**
-     * Un activo en construcción se puso en uso («Disponible para uso»): `fecha` es la de uso y `costoCentavos` la suma de
-     * sus costos vigentes, que Contabilidad pasa de «construcciones en curso» a la cuenta de su clase.
+     * Un activo en construcción se puso en uso («Disponible para uso»): `fecha` es la de uso, `costoCentavos` la suma de
+     * sus costos vigentes, que Contabilidad pasa de «construcciones en curso» a la cuenta de su clase (con
+     * `moduloDeOrigen` no lleva partida: la del traslado la hace el módulo que entregó el activo).
      */
     'activos-fijos.activo_puesto_en_uso': {
       empresaId: string;
@@ -176,18 +177,13 @@ declare module '../eventos/bus-eventos.js' {
       fecha: string;
       periodo: string;
       costoCentavos: number;
+      moduloDeOrigen: string | null;
     };
     /** Se deshizo «poner en uso»: el activo volvió a construcción (Contabilidad deshace la reclasificación). */
-    'activos-fijos.activo_devuelto_a_construccion': {
-      empresaId: string;
-      activoId: string;
-      claseId: string;
-      incisoFiscal: string;
-      localidadId: string | null;
-      departamentoId: string | null;
-      fecha: string;
-      periodo: string;
-    };
+    'activos-fijos.activo_devuelto_a_construccion': Omit<
+      EventosDominio['activos-fijos.activo_puesto_en_uso'],
+      'costoCentavos' | 'moduloDeOrigen'
+    >;
     /** Se anuló una baja o venta: el activo volvió a estar en uso. */
     'activos-fijos.baja_anulada': {
       empresaId: string;

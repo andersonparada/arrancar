@@ -123,6 +123,14 @@ describe('capitalizar costos y ponerlos en uso', () => {
     ]);
   });
 
+  it('ponerlo en uso no lleva partida si el activo lo entregó otro módulo', () => {
+    const plan = new ReglaDeActivoPuestoEnUso().planear(
+      evento('activos-fijos.activo_puesto_en_uso', { ...activo, costoCentavos: 300_000, moduloDeOrigen: 'cultivos' }),
+    );
+
+    expect(plan.tipo).toBe('sin_partida');
+  });
+
   it('ponerlo en uso pasa el costo de «construcciones en curso» a su clase; deshacerlo lo cancela', () => {
     const plan = new ReglaDeActivoPuestoEnUso().planear(
       evento('activos-fijos.activo_puesto_en_uso', { ...activo, costoCentavos: 300_000 }),
