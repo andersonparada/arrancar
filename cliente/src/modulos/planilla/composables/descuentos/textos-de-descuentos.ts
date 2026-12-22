@@ -134,6 +134,8 @@ function detallesDeSaldo(descuento: Descuento): DetalleDeRegistro[] {
     detalles.push({ etiqueta: 'Descontado', valor: formatearMonto(descuento.descontado) });
   if (descuento.abonado !== null && Number(descuento.abonado) > 0)
     detalles.push({ etiqueta: 'Abonado', valor: formatearMonto(descuento.abonado) });
+  if (Number(descuento.reintegrado ?? 0) > 0)
+    detalles.push({ etiqueta: 'Reintegrado', valor: formatearMonto(descuento.reintegrado) });
   if (descuento.saldo !== null) detalles.push({ etiqueta: 'Saldo', valor: formatearMonto(descuento.saldo) });
   return detalles;
 }

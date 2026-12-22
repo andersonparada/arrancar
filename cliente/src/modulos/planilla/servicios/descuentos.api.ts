@@ -4,6 +4,7 @@ import type {
   Abono,
   AbonoConAdvertencias,
   DatosDeAbono,
+  DatosDeReintegro,
   DatosDeAnticipo,
   DatosDePlanDeAnticipo,
   PlanDeAnticipo,
@@ -74,6 +75,15 @@ export class ApiDescuentos {
 
   anularAbono(descuentoId: string, abonoId: string, motivo: string) {
     return this.http.crear<AbonoConAdvertencias>(`${RUTA}/${descuentoId}/abonos/${abonoId}/anular`, { motivo });
+  }
+
+  /** Devuelve a la persona lo que se le descontó de más (con la planilla o por Bancos). */
+  reintegrar(descuentoId: string, datos: DatosDeReintegro) {
+    return this.http.crear<AbonoConAdvertencias>(`${RUTA}/${descuentoId}/reintegros`, datos);
+  }
+
+  anularReintegro(descuentoId: string, reintegroId: string, motivo: string) {
+    return this.http.crear<AbonoConAdvertencias>(`${RUTA}/${descuentoId}/reintegros/${reintegroId}/anular`, { motivo });
   }
 
   /** Paga un anticipo que quedó «por pagar» (lo registró otra persona). */

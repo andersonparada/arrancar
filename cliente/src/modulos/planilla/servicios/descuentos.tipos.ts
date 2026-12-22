@@ -57,6 +57,8 @@ export interface Descuento {
   constanciaFecha: string | null;
   /** Lo que la persona devolvió en abonos vigentes; `null` sin ver montos. */
   abonado: string | null;
+  /** Lo devuelto a la persona por habérsele descontado de más; `null` sin ver montos. */
+  reintegrado: string | null;
   /** Los períodos mínimos con que se creó el anticipo; `null` en las demás clases. */
   periodosMinimosDelPlan: number | null;
   estado: EstadoDeDescuento;
@@ -182,4 +184,15 @@ export interface DatosDeAbono {
   cuentaBancariaId?: string;
   referencia?: string | null;
   motivo: string;
+}
+
+/** Devolver lo descontado de más; el medio solo va cuando la empresa los paga por Bancos. */
+export interface DatosDeReintegro {
+  monto: string;
+  fecha: string | null;
+  motivo: string;
+  forma?: 'transferencia' | 'cheque';
+  cuentaBancariaId?: string | null;
+  chequeraId?: string | null;
+  referencia?: string | null;
 }
