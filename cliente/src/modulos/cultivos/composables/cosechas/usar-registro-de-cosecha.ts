@@ -13,6 +13,7 @@ import {
   renglonNuevo,
   type EdicionDeCosecha,
 } from './edicion-de-cosecha';
+import { mensajeDeSubproductoTrasCierre } from './errores-de-subproducto';
 import { vistaDeMedicion } from './medicion-de-cosecha';
 import { bodegaPropuesta, principalUnico, proponerMermas } from './opciones-de-cosecha';
 import { usarReferenciasDeCosecha } from './usar-referencias-de-cosecha';
@@ -49,12 +50,22 @@ function usarVistasDeMedicion(edicion: Ref<EdicionDeCosecha>) {
 const esSubproductoDeCicloCerrado = (error: unknown): boolean =>
   error instanceof ErrorApi && error.codigo === 'subproducto_de_ciclo_cerrado';
 
-/** Manda la cosecha; si falla porque el ciclo cerró y es un subproducto, lo anota para ofrecer el camino por Inventarios. */
-async function mandar(edicion: EdicionDeCosecha, alCerrado: (cerrado: boolean) => void): Promise<Cosecha> {
+/** Lo que el guardado anota si falla: si el ciclo cerrado no recibe el subproducto y el texto del servidor que lo explica. */
+interface FalloDeSubproducto {
+  cerrado: (cerrado: boolean) => void;
+  mensaje: (mensaje: string | null) => void;
+}
+
+/**
+ * Manda la cosecha; si falla porque el ciclo cerró y es un subproducto, lo anota para ofrecer el camino por Ventas, y
+ * guarda el texto del servidor (fecha límite, umbral, cuenta) para dejarlo a la vista en la pantalla.
+ */
+async function mandar(edicion: EdicionDeCosecha, fallo: FalloDeSubproducto): Promise<Cosecha> {
   try {
     return await apiCosechas.registrar(datosDeCosecha(edicion));
   } catch (error) {
-    alCerrado(esSubproductoDeCicloCerrado(error));
+    fallo.cerrado(esSubproductoDeCicloCerrado(error));
+    fallo.mensaje(mensajeDeSubproductoTrasCierre(error));
     throw error;
   }
 }
@@ -67,11 +78,18 @@ function usarGuardado(edicion: Ref<EdicionDeCosecha>) {
 
   async function guardar(): Promise<void> {
     subproductoConCicloCerrado.value = false;
+    let rechazo: string | null = null;
     const falta = faltaParaGuardar(edicion.value);
     if (falta) return void (errores.value = { general: falta });
-    await enviar(async () => {
-      registrada.value = await mandar(edicion.value, (cerrado) => (subproductoConCicloCerrado.value = cerrado));
+    const fallo = {
+      cerrado: (cerrado: boolean) => (subproductoConCicloCerrado.value = cerrado),
+      mensaje: (mensaje: string | null) => (rechazo = mensaje),
+    };
+    const guardada = await enviar(async () => {
+      registrada.value = await mandar(edicion.value, fallo);
     });
+    // El texto del servidor queda en la pantalla (el aviso emergente desaparece solo).
+    if (!guardada && rechazo) errores.value = { general: rechazo };
   }
 
   const otraIgualQueLaAnterior = () => {
