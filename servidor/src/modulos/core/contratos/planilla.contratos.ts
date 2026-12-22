@@ -9,6 +9,7 @@ import type { ReservaDeLecturaEnLinea } from './contabilidad.contratos.js';
 import type { ClaseDeDescuentoEnElEvento } from './planilla-descuentos.contratos.js';
 import type {
   DatosDeLaCondonacionEnElEvento,
+  DatosDeLaDeudaAnuladaEnElEvento,
   DatosDeLaDeudaPorDanosEnElEvento,
   DatosDelAbonoEnElEvento,
   DatosDelReintegroEnElEvento,
@@ -240,6 +241,8 @@ declare module '../eventos/bus-eventos.js' {
     'planilla.condonacion_registrada': DatosDeLaCondonacionEnElEvento;
     /** Se le cargó al trabajador una deuda por daños o su aumento (PL-8d, A2). */
     'planilla.deuda_registrada': DatosDeLaDeudaPorDanosEnElEvento;
+    /** Se anuló por error de registro una deuda por daños. */
+    'planilla.deuda_anulada': DatosDeLaDeudaAnuladaEnElEvento;
     /** Se pagó un anticipo de salario (PL-8). */
     'planilla.anticipo_pagado': DatosDelAnticipoEnElEvento;
     /**

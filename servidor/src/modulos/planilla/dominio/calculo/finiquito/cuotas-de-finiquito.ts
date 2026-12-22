@@ -7,7 +7,7 @@ import { limitarDescuentosDelFiniquito } from './descuentos-de-finiquito.js';
 import type { LineaCalculada } from '../salida.js';
 
 /** Las claves de las cuotas y aportes que el finiquito calcula sobre lo que afecta la seguridad social. */
-const CLAVES_DE_CUOTAS = new Set(['igss_laboral', 'igss_patronal', 'irtra', 'intecap']);
+const CLAVES_DE_CUOTAS = new Set(['igss_laboral', 'igss_patronal', 'irtra', 'intecap', 'igss_laboral_asumida']);
 
 /** Lo que hace falta para calcular las cuotas del IGSS de un recibo de finiquito (§23.4.3). */
 export interface DatosDeCuotasDeFiniquito {
@@ -67,5 +67,6 @@ export function recalcularCuotasDeFiniquito(
   const omitir = new Set(fijas.filter(({ origen }) => origen === 'ajuste_manual').map(({ conceptoId }) => conceptoId));
   const nuevas = cuotasDeFiniquito(datos, fijas).filter(({ conceptoId }) => !omitir.has(conceptoId));
   // El finiquito limita sus descuentos por su cuenta y no pasa por los embargos del motor ordinario (PL-8): sin avisos.
-  return { lineas: limitarDescuentosDelFiniquito([...fijas, ...nuevas]), bajoElMinimo: false, avisosDeEmbargos: [] };
+  const limitadas = limitarDescuentosDelFiniquito([...fijas, ...nuevas], contextoDeCuotas(datos).conceptoDeSistema);
+  return { lineas: limitadas, bajoElMinimo: false, avisosDeEmbargos: [] };
 }

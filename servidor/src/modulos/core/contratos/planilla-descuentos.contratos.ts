@@ -73,9 +73,14 @@ export interface DatosDeLaCondonacionEnElEvento {
 export interface DatosDeLaDeudaPorDanosEnElEvento {
   empresaId: string;
   descuentoId: string;
-  /** El documento de origen de la partida: el descuento o, al subir su monto, el aumento. */
-  documentoId: string;
   terceroId: string;
   fecha: string;
   montoCentavos: number;
+}
+
+/** Se anuló por error de registro una deuda por daños: se reversan las partidas de su alta y de sus aumentos. */
+export interface DatosDeLaDeudaAnuladaEnElEvento {
+  empresaId: string;
+  descuentoId: string;
+  fecha: string;
 }

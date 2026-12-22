@@ -1,3 +1,4 @@
+import { costoSalarialDe } from '../../dominio/reparto-de-costo.js';
 import { and, count, eq, inArray } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
@@ -97,16 +98,16 @@ export class RepositorioDeRecibosDrizzle implements RepositorioDeRecibos {
   }
 
   /**
-   * El costo por destino sigue cuadrando con el recibo: `salarial + cargas = devengado + aportes + provisiones`. La
+   * El costo por destino sigue cuadrando con el recibo: `salarial + cargas = devengado - reintegros + aportes + provisiones`. La
    * aplicación no puede actualizar el costo (se reescribe): se borra y se vuelve a insertar con los totales nuevos.
    */
-  private async actualizarCosto(reciboId: string, { totales }: ReciboAjustado): Promise<void> {
+  private async actualizarCosto(reciboId: string, { totales, lineas }: ReciboAjustado): Promise<void> {
     const transaccion = transaccionEnCurso();
     const previos = await transaccion.select().from(costosDeRecibo).where(eq(costosDeRecibo.reciboId, reciboId));
     await transaccion.delete(costosDeRecibo).where(eq(costosDeRecibo.reciboId, reciboId));
     const nuevos = previos.map(({ id: _id, ...fila }) => ({
       ...fila,
-      salarial: deCentavos(totales.devengado),
+      salarial: deCentavos(costoSalarialDe(totales.devengado, lineas)),
       cargas: deCentavos(totales.aportes + totales.provisiones),
     }));
     if (nuevos.length > 0) await transaccion.insert(costosDeRecibo).values(nuevos);

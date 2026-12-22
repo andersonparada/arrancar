@@ -71,7 +71,6 @@ export class CrearDescuento {
       operador,
       descuento: creado,
       montoCentavos,
-      esAumento: false,
     });
     const advertencias = await avisoDeInicioLejano(this.dependencias, operador, creado.fechaDeInicio);
     return { ...proyectarDescuento(creado, datos.vista), advertencias };

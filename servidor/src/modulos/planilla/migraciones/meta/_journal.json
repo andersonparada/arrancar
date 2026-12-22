@@ -498,6 +498,13 @@
       "when": 1797911699977,
       "tag": "0070_pl_8d_funciones_de_descuentos",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797918342584,
+      "tag": "0071_pl_8d_anulacion_de_reintegros",
+      "breakpoints": true
     }
   ]
 }

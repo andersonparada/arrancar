@@ -11,6 +11,10 @@ export interface UbicacionDelDescuento {
 /** Guarda las condonaciones; solo se agregan. */
 export interface RepositorioDeCondonaciones {
   agregar(condonacion: CondonacionRegistrada, ubicacion: UbicacionDelDescuento & { empresaId: string }): Promise<void>;
+  /** ¿Hay alguna condonación registrada de este descuento? */
+  hayDe(descuentoId: string): Promise<boolean>;
+  /** ¿Se registró una condonación después que el abono o reintegro? Cuenta el momento guardado en la base, no la fecha. */
+  hayPosteriorA(descuentoId: string, abonoId: string): Promise<boolean>;
 }
 
 /** Los conceptos de sistema con los que un descuento pone una novedad en la planilla. */
@@ -28,6 +32,8 @@ export interface PedidoDeNovedades {
 export interface NovedadesDeDescuentos {
   /** Las crea en la fecha en que las tomará la próxima planilla. @returns sus ids, en el orden de los conceptos. */
   agregar(operador: Operador, pedido: PedidoDeNovedades): Promise<string[]>;
+  /** ¿Una planilla aprobada o pagada ya pagó esta novedad? */
+  laPagoUnaPlanilla(novedadId: string): Promise<boolean>;
   /** Anula la novedad de un reintegro anulado; la base no deja si una planilla aprobada ya la tomó (`AR010`). */
   retirar(novedadId: string): Promise<void>;
 }

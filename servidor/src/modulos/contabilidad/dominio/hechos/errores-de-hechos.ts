@@ -95,10 +95,14 @@ export class ComisionConFactura extends ReglaDeNegocioInfringida {
 export class CondonacionDeAnticipoPendiente extends ReglaDeNegocioInfringida {
   readonly codigo = 'condonacion_de_anticipo_pendiente';
 
-  constructor(datos: { terceroId: string; fecha: string }) {
+  constructor(datos: { terceroId: string; fecha: string; porDanos?: boolean }) {
+    const { terceroId, fecha, porDanos = false } = datos;
+    const sugerencia = porDanos
+      ? ' Daños: Debe recuperación de daños (mismo ejercicio) o gasto no deducible (ejercicio anterior) / Haber préstamos y deudas de empleados.'
+      : '';
     super(
-      `Condonación de anticipo pendiente de tratamiento: trabajador (tercero ${datos.terceroId}), fecha ${datos.fecha}.`,
-      datos,
+      `Condonación de anticipo pendiente de tratamiento: trabajador (tercero ${terceroId}), fecha ${fecha}.${sugerencia}`,
+      { terceroId, fecha },
     );
   }
 }

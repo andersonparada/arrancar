@@ -14,10 +14,12 @@ export function resumenDelIgss(filtro: FiltroDeReporte): Promise<FilaDeReporte[]
   return leerFilas(sql`
     select pl.mes_de_seguridad_social::text as mes, t.codigo, te.nombre_mostrar as trabajador,
       t.numero_de_afiliacion as afiliacion, sum(r.base_seguridad_social) as base,
-      sum(x.laboral) as laboral, sum(x.patronal) as patronal, sum(x.irtra) as irtra, sum(x.intecap) as intecap
+      sum(x.descontada) as laboral_descontada, sum(x.asumida) as laboral_asumida,
+      sum(x.descontada + x.asumida) as laboral, sum(x.patronal) as patronal, sum(x.irtra) as irtra, sum(x.intecap) as intecap
     from ${RECIBOS_Y_PLANILLAS} ${TRABAJADOR_Y_TERCERO}
     left join lateral (
-      select ${sumaDeLineas('igss_laboral')} as laboral, ${sumaDeLineas('igss_patronal')} as patronal,
+      select ${sumaDeLineas('igss_laboral')} as descontada, ${sumaDeLineas('igss_laboral_asumida')} as asumida,
+         ${sumaDeLineas('igss_patronal')} as patronal,
         ${sumaDeLineas('irtra')} as irtra, ${sumaDeLineas('intecap')} as intecap
       from planilla.lineas_de_recibo l where l.recibo_id = r.id
     ) x on true
@@ -44,13 +46,21 @@ export function datosIncompletos({ desde, hasta }: FiltroDeReporte): Promise<Fil
     order by t.incompleto_desde, te.nombre_mostrar`);
 }
 
-/** Por mes de seguridad social, lo devengado en recibos donde la empresa no cotizó al IGSS (LAT art. 23 f). */
+/**
+ * Por mes de seguridad social, lo devengado en recibos donde la empresa no cotizó al IGSS (LAT art. 23 f). El reintegro de un
+ * descuento no es sueldo: no suma y un recibo que solo lo trae no cuenta.
+ */
 export function sueldosNoDeducibles(filtro: FiltroDeReporte): Promise<FilaDeReporte[]> {
   return leerFilas(sql`
     select pl.mes_de_seguridad_social::text as mes, count(*)::int as recibos,
-      count(distinct r.trabajador_id)::int as personas, sum(r.devengado) as devengado
+      count(distinct r.trabajador_id)::int as personas, sum(r.devengado - x.reintegro) as devengado
     from ${RECIBOS_Y_PLANILLAS}
-    where not r.cotiza_igss and ${recibosVigentesEn('pl.mes_de_seguridad_social', filtro)}
+    left join lateral (
+      select ${sumaDeLineas('reintegro_de_descuento')} as reintegro
+      from planilla.lineas_de_recibo l where l.recibo_id = r.id
+    ) x on true
+    where not r.cotiza_igss and not (x.reintegro > 0 and r.devengado = x.reintegro)
+      and ${recibosVigentesEn('pl.mes_de_seguridad_social', filtro)}
     group by pl.mes_de_seguridad_social
     order by pl.mes_de_seguridad_social`);
 }

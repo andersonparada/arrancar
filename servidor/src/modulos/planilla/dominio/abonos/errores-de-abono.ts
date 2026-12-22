@@ -91,6 +91,44 @@ export class AbonoSinReversaEnBancos extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Lo condonado después del reintegro ya lo contó: anularlo cambiaría lo que se perdonó. */
+export class ReintegroYaCondonado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'reintegro_ya_condonado';
+
+  constructor() {
+    super('Este reintegro ya se contó en lo que se condonó; consulte a su contador.');
+  }
+}
+
+/** Un reintegro de un descuento anulado no se toca. */
+export class ReintegroDeDescuentoAnulado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'reintegro_de_descuento_anulado';
+
+  constructor() {
+    super('El descuento está anulado; su reintegro no se puede anular.');
+  }
+}
+
+/** Una planilla aprobada ya pagó el reintegro. */
+export class ReintegroYaPagado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'reintegro_ya_pagado';
+
+  constructor() {
+    super(
+      'Una planilla aprobada ya pagó este reintegro. Se corrige anulando esa planilla; si no procede, consulte a su contador.',
+    );
+  }
+}
+
+/** Bancos no puede revertir el pago del reintegro (conciliado, cheque cobrado, período cerrado…). */
+export class ReintegroSinReversaEnBancos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'reintegro_sin_reversa_en_bancos';
+
+  constructor(motivo: string) {
+    super(`El pago de este reintegro no se puede revertir en Bancos: ${motivo}`);
+  }
+}
+
 export class ReintegroInvalido extends DatoInvalido {
   readonly codigo = 'reintegro_invalido';
 }

@@ -76,3 +76,12 @@ export class DeudaPorDanosRegistradaEnPlanilla extends EventoDominio<EventosDomi
     super(datos);
   }
 }
+
+/** Se anuló por error de registro una deuda por daños: sus partidas se reversan. */
+export class DeudaPorDanosAnuladaEnPlanilla extends EventoDominio<EventosDominio['planilla.deuda_anulada']> {
+  readonly nombre = 'planilla.deuda_anulada';
+
+  constructor(datos: EventosDominio['planilla.deuda_anulada']) {
+    super(datos);
+  }
+}

@@ -15,6 +15,7 @@ import type { TerminarDescuento } from '../aplicacion/casos-uso/descuentos/termi
 import type { VistaDeDescuentos } from '../aplicacion/dto/descuento.dto.js';
 import type {
   AnticipoSolicitado,
+  AnulacionDeDescuentoSolicitada,
   ConsultaDeDescuentos,
   DescuentoSolicitado,
   EdicionDeDescuentoSolicitada,
@@ -91,10 +92,11 @@ export class DescuentosControlador {
       vista: vistaDeDescuentosDe(solicitud),
     });
 
-  anular = (solicitud: FastifyRequest<{ Params: ParamsDescuento; Body: MotivoDeDescuentoSolicitado }>) =>
+  anular = (solicitud: FastifyRequest<{ Params: ParamsDescuento; Body: AnulacionDeDescuentoSolicitada }>) =>
     this.casosDeUso.anular.ejecutar(operadorDe(solicitud), {
       descuentoId: solicitud.params.descuentoId,
       motivo: solicitud.body.motivo,
+      causa: solicitud.body.causa,
       vista: vistaDeDescuentosDe(solicitud),
     });
 

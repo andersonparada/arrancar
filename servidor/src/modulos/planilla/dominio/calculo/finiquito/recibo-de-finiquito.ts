@@ -6,7 +6,12 @@ import type { AvisoDeRecibo, LineaCalculada, ReciboCalculado } from '../salida.j
 import { totalesDe } from '../totales.js';
 import { centavosDeTexto } from '../dinero.js';
 import { aEntero } from '../fraccion.js';
-import { cotizaElFiniquito, cuotasDeFiniquito, type DatosDeCuotasDeFiniquito } from './cuotas-de-finiquito.js';
+import {
+  contextoDeCuotas,
+  cotizaElFiniquito,
+  cuotasDeFiniquito,
+  type DatosDeCuotasDeFiniquito,
+} from './cuotas-de-finiquito.js';
 import { limitarDescuentosDelFiniquito } from './descuentos-de-finiquito.js';
 import type { ComputoDeFiniquito } from './tipos.js';
 
@@ -54,7 +59,8 @@ export interface DatosDelReciboDeFiniquito {
  * líneas cancelan las provisiones.
  */
 export function reciboDeFiniquito({ cuotas, lineas, avisos }: DatosDelReciboDeFiniquito): ReciboCalculado {
-  const lista = limitarDescuentosDelFiniquito([...lineas, ...cuotasDeFiniquito(cuotas, lineas)]);
+  const conCuotas = [...lineas, ...cuotasDeFiniquito(cuotas, lineas)];
+  const lista = limitarDescuentosDelFiniquito(conCuotas, contextoDeCuotas(cuotas).conceptoDeSistema);
   return {
     diasPagados: '0.00',
     diasLaborados: '0.00',

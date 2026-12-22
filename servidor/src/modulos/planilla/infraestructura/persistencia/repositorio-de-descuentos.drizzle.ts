@@ -60,7 +60,8 @@ export class RepositorioDeDescuentosDrizzle implements RepositorioDeDescuentos, 
   async cambiadosTrasCalcular(planillaId: string): Promise<number> {
     const { rows } = await transaccionEnCurso().execute<{ cuantos: string }>(
       sql`select planilla.descuentos_cambiados_tras_calcular(${planillaId}::uuid)
-        + planilla.novedades_de_descuentos_sin_tomar(${planillaId}::uuid) as cuantos`,
+        + planilla.novedades_de_descuentos_sin_tomar(${planillaId}::uuid)
+        + planilla.lineas_de_novedades_de_descuentos_anuladas(${planillaId}::uuid) as cuantos`,
     );
     return Number(rows[0]?.cuantos ?? 0);
   }

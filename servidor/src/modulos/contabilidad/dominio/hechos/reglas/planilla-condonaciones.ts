@@ -16,6 +16,7 @@ export class ReglaDeCondonacionDePlanillaRegistrada implements ReglaDeHecho {
   planear(evento: EventoParaRegla): PlanDeHecho {
     const datos = datosDelEvento<EventosDominio['planilla.condonacion_registrada']>(evento);
     if (datos.tratamiento === 'ingreso_afecto_en_planilla') return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
-    throw new CondonacionDeAnticipoPendiente({ terceroId: datos.terceroId, fecha: datos.fecha });
+    const porDanos = datos.subtipo === 'danos';
+    throw new CondonacionDeAnticipoPendiente({ terceroId: datos.terceroId, fecha: datos.fecha, porDanos });
   }
 }

@@ -244,3 +244,49 @@ export class ValesDelPeriodoApagados extends ReglaDeNegocioInfringida {
     super('La empresa no tiene activados los vales del período.');
   }
 }
+
+/** Una deuda por daños no se vuelve otra cosa, ni al revés: la constancia prueba otra causa (CT art. 61). */
+export class CambioDeSubtipoConDanos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'subtipo_de_danos_no_se_cambia';
+
+  constructor() {
+    super(
+      'No se cambia una deuda por daños a otro tipo, ni al revés: anúlela por error de registro y cree la correcta',
+      { campo: 'subtipoDeDeuda' },
+    );
+  }
+}
+
+/** Cambiar de qué es la deuda y el monto a la vez no deja saber qué pasó con cada cosa. */
+export class CambioDeSubtipoConMonto extends ReglaDeNegocioInfringida {
+  readonly codigo = 'subtipo_con_cambio_de_monto';
+
+  constructor() {
+    super('No cambie el monto total en la misma corrección que cambia de qué es la deuda.', { campo: 'montoTotal' });
+  }
+}
+
+export class CausaDeAnulacionObligatoria extends DescuentoInvalido {
+  override readonly codigo = 'causa_de_anulacion_obligatoria';
+
+  constructor() {
+    super('Elija por qué se anula: se registró por error o se le perdona al trabajador.', { campo: 'causa' });
+  }
+}
+
+export class RegistroPorErrorSoloEnDeudas extends DescuentoInvalido {
+  override readonly codigo = 'registro_por_error_solo_en_deudas';
+
+  constructor() {
+    super('Anular por error de registro solo aplica a una deuda con el patrono.', { campo: 'causa' });
+  }
+}
+
+/** Con abonos, reintegros o condonaciones ya no se puede decir que se registró mal. */
+export class RegistroPorErrorConMovimientos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'registro_por_error_con_movimientos';
+
+  constructor() {
+    super('La deuda ya tiene abonos, reintegros o condonaciones: no se puede anular por error de registro.');
+  }
+}

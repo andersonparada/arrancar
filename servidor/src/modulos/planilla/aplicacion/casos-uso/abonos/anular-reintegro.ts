@@ -3,9 +3,9 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { ReglaDeNegocioInfringida } from '../../../../core/compartido/dominio/errores.js';
 import type { AbonoRegistrado } from '../../../dominio/abonos/abono.js';
 import {
-  AbonoSinReversaEnBancos,
   AbonoYaAnulado,
   ReintegroInvalido,
+  ReintegroSinReversaEnBancos,
 } from '../../../dominio/abonos/errores-de-abono.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import { aAbonoDto } from '../../dto/abono.dto.js';
@@ -17,6 +17,7 @@ import {
 } from '../descuentos/dependencias-de-descuentos.js';
 import { fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
 import type { DependenciasDeReintegros } from './dependencias-de-abonos.js';
+import { avisosDeLoDeMas, exigirReintegroAnulable } from './revisar-anulacion-de-reintegro.js';
 import { publicarReintegroAnulado } from './eventos-de-abonos.js';
 
 type Datos = { descuentoId: string; reintegroId: string; motivo: string; vista: VistaDeDescuentos };
@@ -25,11 +26,12 @@ export class AnularReintegro {
   constructor(private readonly dependencias: DependenciasDeReintegros) {}
 
   /**
-   * Anula un reintegro vigente, con su motivo: el saldo vuelve a bajar. El que iba con la planilla retira su novedad (la
-   * base no deja si una planilla aprobada ya la pagó) y el de Bancos anula su movimiento. Queda en la auditoría como
-   * `anular` y publica `planilla.reintegro_anulado`.
+   * Anula un reintegro vigente, con su motivo: el saldo vuelve a bajar, sin reabrir el descuento. El que iba con la
+   * planilla retira su novedad (una planilla ya calculada debe volver a calcularse) y el de Bancos anula su movimiento.
+   * Queda en la auditoría como `anular`, publica `planilla.reintegro_anulado` y avisa si queda dinero sin devolver.
    * @throws ReintegroInvalido si falta el motivo; MontosSinPermiso, RecursoNoEncontrado, AbonoYaAnulado,
-   *   AbonoSinReversaEnBancos, PeriodoContableCerrado y la novedad ya pagada.
+   *   ReintegroDeDescuentoAnulado, ReintegroYaCondonado, ReintegroYaPagado, ReintegroSinReversaEnBancos y
+   *   PeriodoContableCerrado.
    */
   ejecutar(operador: Operador, datos: Datos) {
     exigirPermisosDeEscritura(datos.vista, false);
@@ -46,6 +48,7 @@ export class AnularReintegro {
     const ajeno = reintegro?.descuentoId !== descuentoId || reintegro.tipo !== 'reintegro';
     if (reintegro === null || ajeno || !esVisible(antes, vista)) throw new RecursoNoEncontrado('El reintegro');
     if (reintegro.estado === 'anulado') throw new AbonoYaAnulado();
+    await exigirReintegroAnulable(this.dependencias, { descuento: antes, reintegro });
     const fecha = await fechaDeOperacion(this.dependencias, operador, null);
     const fechaDeAnulacion = await this.deshacerElPago(operador, { reintegro, motivo, fecha });
     await abonos.anular(reintegroId, { fecha, motivo });
@@ -54,7 +57,9 @@ export class AnularReintegro {
     await auditoria.registrar({ ...entrada, accion: 'anular', anterior: { reintegro: aAbonoDto(reintegro) } });
     const evento = { operador, descuento: antes, movimiento: reintegro, fechaDeAnulacion };
     await publicarReintegroAnulado(this.dependencias, evento);
-    return aAbonoDto({ ...reintegro, estado: 'anulado', fechaDeAnulacion: fecha, motivoDeAnulacion: motivo });
+    const advertencias = avisosDeLoDeMas(await consultas.obtener(descuentoId), reintegro);
+    const anulado = aAbonoDto({ ...reintegro, estado: 'anulado', fechaDeAnulacion: fecha, motivoDeAnulacion: motivo });
+    return { ...anulado, advertencias };
   }
 
   /** @returns la fecha contable de la reversa: la del inverso de Bancos o la de hoy. */
@@ -71,7 +76,7 @@ export class AnularReintegro {
       return (await bancos.anularMovimiento(operador, orden)).fechaDelInverso ?? fecha;
     } catch (error) {
       if (error instanceof ReglaDeNegocioInfringida || error instanceof RecursoEnUso) {
-        throw new AbonoSinReversaEnBancos(error.message);
+        throw new ReintegroSinReversaEnBancos(error.message);
       }
       throw error;
     }

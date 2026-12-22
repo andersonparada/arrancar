@@ -21,7 +21,7 @@ export class ReglaDeDeudaPorDanosRegistrada implements ReglaDeHecho {
       partida: {
         fechaDelHecho: datos.fecha,
         glosa: glosaDe('Daños cargados a un trabajador'),
-        origen: { modulo: RECURSO_DE_DEUDAS_DE_PLANILLA, documentoId: datos.documentoId },
+        origen: { modulo: RECURSO_DE_DEUDAS_DE_PLANILLA, documentoId: datos.descuentoId },
         lineas: [
           lineaDelRolDeOrigen(deudor, { debe: datos.montoCentavos }),
           {
@@ -31,6 +31,24 @@ export class ReglaDeDeudaPorDanosRegistrada implements ReglaDeHecho {
             haber: datos.montoCentavos,
           },
         ],
+      },
+    };
+  }
+}
+
+/** La deuda se registró por error: se reversan su alta y sus aumentos, sin tocar las partidas originales. */
+export class ReglaDeDeudaPorDanosAnulada implements ReglaDeHecho {
+  readonly nombres = ['planilla.deuda_anulada'] as const;
+
+  planear(evento: EventoParaRegla): PlanDeHecho {
+    const datos = datosDelEvento<EventosDominio['planilla.deuda_anulada']>(evento);
+    return {
+      tipo: 'cancelacion',
+      cancelacion: {
+        fechaDelHecho: datos.fecha,
+        origen: { modulo: RECURSO_DE_DEUDAS_DE_PLANILLA, documentoId: datos.descuentoId },
+        cancelacion: { forma: 'reversar' },
+        motivo: 'Deuda por daños registrada por error',
       },
     };
   }

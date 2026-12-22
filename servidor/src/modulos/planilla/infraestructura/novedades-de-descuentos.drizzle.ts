@@ -45,6 +45,14 @@ export class NovedadesDeDescuentosDrizzle implements NovedadesDeDescuentos {
     return lista.map((novedad) => novedad.id.valor);
   }
 
+  async laPagoUnaPlanilla(novedadId: string): Promise<boolean> {
+    const { rows } = await transaccionEnCurso().execute<{ pagada: boolean }>(sql`
+      select exists(
+        select 1 from planilla.novedades n join planilla.planillas p on p.id = n.planilla_id
+         where n.id = ${novedadId}::uuid and p.estado in ('aprobada', 'pagada')) as pagada`);
+    return rows[0]?.pagada === true;
+  }
+
   async retirar(novedadId: string): Promise<void> {
     await transaccionEnCurso().update(novedades).set({ estado: 'anulada' }).where(eq(novedades.id, novedadId));
   }

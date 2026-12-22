@@ -17,6 +17,7 @@ import {
   exigirValesActivados,
   revisarAumentoDeDeuda,
 } from './avisos-de-descuento.js';
+import { exigirCambioDeSubtipo } from './cambio-de-subtipo.js';
 import { informarDeudaPorDanos, type DependenciasDeDeudaPorDanos } from './deuda-por-danos.js';
 import { registrarCondonacion, type DependenciasDeCondonacion } from './registrar-condonacion.js';
 import { exigirCondonacionPermitida, anteriorConSaldoCondonado } from './condonacion.js';
@@ -73,26 +74,37 @@ export class EditarDescuento {
 
   private async corregir(operador: Operador, datos: Datos): Promise<DescuentoDto & { advertencias: AvisoDePago[] }> {
     const { descuentoId, solicitud, vista } = datos;
-    const { descuentos, consultas, auditoria } = this.dependencias;
+    const { descuentos, consultas } = this.dependencias;
     const descuento = await descuentoBloqueado(descuentos, descuentoId);
     await this.exigirEditable(operador, { descuento, solicitud });
     const antes = await consultas.obtener(descuentoId);
+    const deSubtipo = exigirCambioDeSubtipo(antes, solicitud, datos.motivo);
     const condonado = descuento.corregir(
       datosDeDescuento(solicitud, await conceptoDelDescuento(consultas, solicitud)),
       cobradoDe(antes),
     );
-    const advertencias = await this.revisar(operador, { ...datos, antes, condonado });
+    const advertencias = [...deSubtipo, ...(await this.revisar(operador, { ...datos, antes, condonado }))];
     await descuentos.guardar(descuento);
     await this.informarElAumento(operador, { antes, solicitud });
     if (condonado > 0) await this.condonarLaDiferencia(operador, { antes, condonado, motivo: datos.motivo });
-    await auditoria.registrar({
-      recurso: RECURSO_DE_DESCUENTOS,
-      registroId: descuentoId,
-      accion: 'corregir',
-      anterior: anteriorConSaldoCondonado(antes, condonado),
-      ...(condonado > 0 ? { motivo: motivoValido(datos.motivo ?? '') ?? '' } : {}),
-    });
+    const conMotivo = condonado > 0 || deSubtipo.length > 0;
+    await this.dejarRastro({ antes, condonado, motivo: datos.motivo, conMotivo });
     return { ...proyectarDescuento(await consultas.obtener(descuentoId), vista), advertencias };
+  }
+
+  private dejarRastro(datos: {
+    antes: DescuentoDto;
+    condonado: number;
+    motivo?: string | null | undefined;
+    conMotivo: boolean;
+  }): Promise<void> {
+    return this.dependencias.auditoria.registrar({
+      recurso: RECURSO_DE_DESCUENTOS,
+      registroId: datos.antes.id,
+      accion: 'corregir',
+      anterior: anteriorConSaldoCondonado(datos.antes, datos.condonado),
+      ...(datos.conMotivo ? { motivo: motivoValido(datos.motivo ?? '') ?? '' } : {}),
+    });
   }
 
   /** Lo que condona, lo que sube y cuándo empieza a cobrarse: los controles y sus avisos. */
@@ -114,7 +126,7 @@ export class EditarDescuento {
   ): Promise<void> {
     const { antes } = datos;
     const montoCentavos = aumentoDeLaDeuda(antes, datos.solicitud);
-    const pedido = { operador, descuento: antes, montoCentavos, esAumento: true };
+    const pedido = { operador, descuento: antes, montoCentavos };
     return informarDeudaPorDanos(this.dependencias, pedido);
   }
 
