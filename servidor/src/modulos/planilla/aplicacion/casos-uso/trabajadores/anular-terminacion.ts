@@ -10,6 +10,7 @@ import {
   trabajadorExistente,
   type DependenciasDeTrabajadores,
 } from './dependencias-de-trabajadores.js';
+import { ubicarNovedadesDeDescuentos } from './novedades-de-descuentos-de-la-persona.js';
 
 export class AnularTerminacion {
   constructor(private readonly dependencias: DependenciasDeTrabajadores) {}
@@ -30,6 +31,7 @@ export class AnularTerminacion {
       await this.exigirReabrible(trabajadorId, relacion);
       const anterior = (await consultas.relacionesDe(trabajadorId)).find(({ id }) => id === relacion.id.valor);
       await this.reabrir(trabajador, relacion);
+      await ubicarNovedadesDeDescuentos(this.dependencias, operador, trabajadorId);
       await auditoria.registrar({
         recurso: RECURSO_DE_TRABAJADORES,
         registroId: trabajadorId,

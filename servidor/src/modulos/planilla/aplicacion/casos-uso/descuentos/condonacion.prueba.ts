@@ -31,6 +31,7 @@ const exigir = (datos: {
     vista: vista(datos.condona),
     usuarioId: datos.usuario,
     separacion: async () => datos.separacion,
+    tratamiento: async () => 'solo_avisar',
   });
 
 describe('saldo condonado', () => {
@@ -113,6 +114,7 @@ describe('saldo desconocido: se falla cerrado (§31.6 2)', () => {
       vista: vista(false),
       usuarioId: 'otra',
       separacion: async () => 'bloquear',
+      tratamiento: async () => 'solo_avisar',
       condonadoCentavos: 0,
     });
 
@@ -138,7 +140,12 @@ describe('cuándo anular condona (se decide por el estado)', () => {
 });
 
 describe('condonar por una edición que baja el monto', () => {
-  const base = { descuento: dto({ saldo: null }), usuarioId: 'otra', separacion: async () => 'bloquear' as const };
+  const base = {
+    descuento: dto({ saldo: null }),
+    usuarioId: 'otra',
+    separacion: async () => 'bloquear' as const,
+    tratamiento: async () => 'solo_avisar' as const,
+  };
 
   it('se exige sobre lo que baja, aunque el saldo sea otro', async () => {
     const sinPermiso = { ...base, vista: vista(false), condonadoCentavos: 5_000 };
@@ -153,5 +160,25 @@ describe('condonar por una edición que baja el monto', () => {
     await expect(exigirCondonacionPermitida({ ...base, vista: vista(false), condonadoCentavos: 0 })).resolves.toEqual(
       [],
     );
+  });
+});
+
+describe('el aviso según el tratamiento aplicado (§37.18, decisión 5)', () => {
+  const pedido = {
+    descuento: dto(),
+    vista: vista(true),
+    usuarioId: 'otra',
+    separacion: async () => 'bloquear' as const,
+  };
+
+  it('con ingreso afecto pide no agregarlo a mano; con solo avisar, consultar al contador', async () => {
+    const automatico = await exigirCondonacionPermitida({
+      ...pedido,
+      tratamiento: async () => 'ingreso_afecto_en_planilla',
+    });
+    const manual = await exigirCondonacionPermitida({ ...pedido, tratamiento: async () => 'solo_avisar' });
+
+    expect(automatico[0]?.detalle).toContain('No lo agregue a mano');
+    expect(manual[0]?.detalle).toContain('Consulte a su contador');
   });
 });

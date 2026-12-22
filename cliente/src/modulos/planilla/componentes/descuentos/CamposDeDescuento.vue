@@ -16,7 +16,7 @@ import {
   AYUDA_DE_FORMA,
   NOMBRES_DE_FORMA,
 } from '../../composables/descuentos/textos-de-descuentos';
-import type { ClaseDeDescuento, FormaDeDescuento } from '../../servicios/descuentos.tipos';
+import type { ClaseDeDescuento } from '../../servicios/descuentos.tipos';
 import CamposDeConstancia from './CamposDeConstancia.vue';
 import CamposDelEmbargo from './CamposDelEmbargo.vue';
 import SelectorDeBeneficiario from './SelectorDeBeneficiario.vue';

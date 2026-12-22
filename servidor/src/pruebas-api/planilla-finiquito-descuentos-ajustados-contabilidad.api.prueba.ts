@@ -1,3 +1,4 @@
+import type { ClienteApi } from './soporte/cliente-api.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { crearCuentaDeDetalle } from './soporte/contabilidad-de-modulos.js';
@@ -144,7 +145,7 @@ async function aprobarYMedir(datos: {
 async function cerrar(datos: { planillaId: string; anticipoId: string }) {
   const { propietario } = contabilidad.cuenta;
   await propietario.post(`${RUTA_DE_PLANILLAS}/${datos.planillaId}/anular`, { motivo: 'Cierre de la prueba contable' });
-  await propietario.post(`${RUTA_DE_DESCUENTOS}/${datos.anticipoId}/anular`, { motivo: 'Cierre de la prueba' });
+  await anularParaCerrar(propietario, datos.anticipoId);
 }
 
 async function saldoDelDescuento(anticipoId: string): Promise<number> {
@@ -183,3 +184,20 @@ describe('el crédito a cuentas por cobrar a empleados al aprobar un finiquito c
     await cerrar({ planillaId, anticipoId: anticipo.id });
   });
 });
+
+/**
+ * Cierre de un caso: la deuda con el patrono pide la causa. La condonación que deja anular lo entregado se descarta,
+ * porque si no la pagaría el finiquito del caso siguiente (§37.18).
+ */
+async function anularParaCerrar(cliente: ClienteApi, id: string) {
+  const ruta = `${RUTA_DE_DESCUENTOS}/${id}/anular`;
+  let respuesta = await cliente.post(ruta, { motivo: 'Cierre de la prueba' });
+  if (respuesta.cuerpo.error?.codigo === 'causa_de_anulacion_obligatoria')
+    respuesta = await cliente.post(ruta, { motivo: 'Cierre de la prueba', causa: 'registro_por_error' });
+  await comoPropietario(
+    `update planilla.novedades set estado = 'anulada' where planilla_id is null and origen = 'descuentos'
+       and documento_de_origen_id in (select id from planilla.condonaciones where descuento_id = $1)`,
+    [id],
+  );
+  return respuesta;
+}

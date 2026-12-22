@@ -76,7 +76,7 @@ export async function publicarAnticipoYaEntregado(
 
 /**
  * Publica `planilla.anticipo_anulado`: solo la reversión de un anticipo pagado por Bancos. Toda condonación sale por
- * `planilla.condonacion_registrada` (A1, `eventos-de-condonacion.ts`). Solo los anticipos informan; las deudas con el patrono no.
+ * `planilla.condonacion_registrada` (A1, `registrar-condonacion.ts`). Solo los anticipos informan; las deudas con el patrono no.
  */
 export async function publicarAnticipoAnulado(
   dependencias: DependenciasDeEventosDeAnticipos,

@@ -22,12 +22,16 @@ import {
   trabajadorExistente,
   type DependenciasDeTrabajadores,
 } from './dependencias-de-trabajadores.js';
+import { ubicarNovedadesDeDescuentos } from './novedades-de-descuentos-de-la-persona.js';
 
 /** El aviso de una terminación de persona con `es_madre`: puede tener inamovilidad y la reinstalación es un riesgo (P-44). */
 export const AVISO_DE_POSIBLE_INAMOVILIDAD = 'terminacion_con_posible_inamovilidad';
 
 /** El aviso de una relación a plazo por fecha que terminó pasada la fecha pactada: se tiene por indefinida (CT art. 26). */
 export const AVISO_DE_POSIBLE_CONTRATO_INDEFINIDO = 'posible_contrato_indefinido';
+
+/** El aviso de que queda una condonación o un reintegro por aplicar: no bloquea ni dice montos (§37.18, decisión 1). */
+export const AVISO_DE_DESCUENTOS_PENDIENTES = 'descuentos_pendientes_al_terminar';
 
 /**
  * Las versiones de los textos de las casillas que la persona aceptó (el texto vive en el cliente): van en el detalle de la
@@ -116,7 +120,7 @@ export class TerminarRelacion {
       personas,
       confirmoRenunciaEscritaYVoluntaria: datos.confirmoRenunciaEscritaYVoluntaria,
     });
-    const avisos = await this.terminar(trabajadorId, terminacion, {
+    const avisos = await this.terminar({ operador, trabajadorId }, terminacion, {
       confirmoSinInamovilidad: true,
       confirmoRenunciaEscritaYVoluntaria: datos.confirmoRenunciaEscritaYVoluntaria,
       constaPorEscrito: datos.constaPorEscrito,
@@ -149,7 +153,7 @@ export class TerminarRelacion {
    * @throws CausaNoCorrespondeAlContrato, RelacionEnOtroEstado, TrabajadorInvalido
    */
   async terminar(
-    trabajadorId: string,
+    { operador, trabajadorId }: { operador: Operador; trabajadorId: string },
     terminacion: TerminacionDeRelacion,
     opciones: OpcionesDeTerminacion = {},
   ): Promise<string[]> {
@@ -165,10 +169,18 @@ export class TerminarRelacion {
     trabajador.marcarActivo(false);
     await trabajadores.guardar(trabajador);
     await this.auditar(trabajadorId, { ...anterior, ...confirmacionesDe(opciones) });
-    const avisos = trabajador.instantanea().esMadre ? [AVISO_DE_POSIBLE_INAMOVILIDAD] : [];
-    return terminoPasadoElPlazoPactado(relacion.instantanea(), terminacion.fechaDeFin)
-      ? [...avisos, AVISO_DE_POSIBLE_CONTRATO_INDEFINIDO]
-      : avisos;
+    await ubicarNovedadesDeDescuentos(this.dependencias, operador, trabajadorId);
+    const pasado = terminoPasadoElPlazoPactado(relacion.instantanea(), terminacion.fechaDeFin);
+    return this.avisosDe(trabajadorId, { esMadre: trabajador.instantanea().esMadre === true, pasado });
+  }
+
+  private async avisosDe(trabajadorId: string, datos: { esMadre: boolean; pasado: boolean }): Promise<string[]> {
+    const pendientes = await this.dependencias.relaciones.hayNovedadesDeDescuentosPendientes(trabajadorId);
+    return [
+      ...(datos.esMadre ? [AVISO_DE_POSIBLE_INAMOVILIDAD] : []),
+      ...(datos.pasado ? [AVISO_DE_POSIBLE_CONTRATO_INDEFINIDO] : []),
+      ...(pendientes ? [AVISO_DE_DESCUENTOS_PENDIENTES] : []),
+    ];
   }
 
   /**

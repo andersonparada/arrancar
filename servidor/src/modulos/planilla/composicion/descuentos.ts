@@ -1,4 +1,5 @@
 export { permisosDeDescuentos } from '../permisos-de-descuentos.js';
+import { PoliticaDeTrabajadoresEnConfiguracion } from '../infraestructura/politica-de-trabajadores-en-configuracion.js';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
@@ -51,8 +52,10 @@ function dependenciasDeDescuentos() {
   const conBancos = {
     ...comunes,
     condonaciones: new RepositorioDeCondonacionesDrizzle(),
-    novedadesDeDescuentos: new NovedadesDeDescuentosDrizzle(compartidas.reloj, (operador) =>
-      sembrar.ejecutar(operador),
+    novedadesDeDescuentos: new NovedadesDeDescuentosDrizzle(
+      compartidas.reloj,
+      (operador) => sembrar.ejecutar(operador),
+      (operador) => new PoliticaDeTrabajadoresEnConfiguracion().finiquitoHabilitado(operador),
     ),
     bancos: new OrdenesABancosEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
     reloj: compartidas.reloj,

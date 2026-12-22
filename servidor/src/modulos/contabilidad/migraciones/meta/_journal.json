@@ -141,6 +141,13 @@
       "when": 1797893885892,
       "tag": "0019_cu_ct_roles_de_cultivos",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797934012983,
+      "tag": "0020_pl_8d_roles_de_asumida_y_danos",
+      "breakpoints": true
     }
   ]
 }

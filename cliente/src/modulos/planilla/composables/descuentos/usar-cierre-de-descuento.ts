@@ -3,7 +3,6 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiDescuentos, type Descuento, type DescuentoConAdvertencias } from '../../servicios/descuentos.api';
 import { mostrarAdvertencias } from './avisos-de-descuentos';
-import { advertenciasDeCondonacion, tratamientoDe } from './condonacion-de-descuento';
 import { usarConfiguracionDeDescuentos } from './configuracion-de-descuentos';
 import {
   TEXTOS_DE_CIERRE,
@@ -46,8 +45,7 @@ export function usarCierreDeDescuento({ nombreDe, recargar }: Contexto) {
     const llamada = async () => (respuesta = await llamarAlServidor(edicion.value, descuento.id));
     if (!(await enviar(llamada))) return;
     avisos.exito(TEXTOS_DE_CIERRE[accion].exito);
-    const tratamiento = tratamientoDe(descuento, tratamientos);
-    mostrarAdvertencias(avisos, advertenciasDeCondonacion(respuesta?.advertencias, tratamiento));
+    mostrarAdvertencias(avisos, respuesta?.advertencias);
     edicion.value.abierta = false;
     await recargar();
   }

@@ -1,6 +1,10 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
-import { PlanillaConDescuentoCondonado, PlanillaConReintegro } from '../../../dominio/abonos/errores-de-abono.js';
+import {
+  PlanillaConDescuentoCondonado,
+  PlanillaConDescuentoEnFiniquito,
+  PlanillaConReintegro,
+} from '../../../dominio/abonos/errores-de-abono.js';
 import { DescuentosCambiadosDespuesDeCalcular, DescuentoSobreElSaldo } from '../../../dominio/errores-de-descuento.js';
 import { RECURSO_DE_DESCUENTOS } from '../descuentos/dependencias-de-descuentos.js';
 import type { DescuentoCambiado } from '../../puertos/puertos-de-descuentos.js';
@@ -51,11 +55,12 @@ export async function cerrarDescuentosCubiertos(dependencias: Dependencias, plan
 }
 
 /**
- * Al anular, un descuento que otra causa cerró después (condonación, anulación o finiquito) no se reabre ni se pierde sin
+ * Al anular, un descuento que otra causa cerró después (condonación, anulación o un finiquito) no se reabre ni se pierde sin
  * registro: la anulación se rechaza (§37.14).
- * @throws PlanillaConDescuentoCondonado o PlanillaConReintegro
+ * @throws PlanillaConDescuentoEnFiniquito, PlanillaConDescuentoCondonado o PlanillaConReintegro
  */
 export async function reabrirDescuentosCubiertos(dependencias: Dependencias, planillaId: string): Promise<void> {
+  if (await dependencias.descuentos.hayEnFiniquitoDe(planillaId)) throw new PlanillaConDescuentoEnFiniquito();
   if (await dependencias.descuentos.hayCerradosDespuesDe(planillaId)) throw new PlanillaConDescuentoCondonado();
   if (await dependencias.descuentos.hayReintegrosSinRespaldo(planillaId)) throw new PlanillaConReintegro();
   const cambiados = await dependencias.descuentos.reabrirCubiertosPor(planillaId);

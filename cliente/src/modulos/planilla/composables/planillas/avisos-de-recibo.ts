@@ -1,3 +1,4 @@
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Recibo } from '../../servicios/planillas.api';
 import type { AvisoDeRecibo, LineaDeRecibo } from '../../servicios/planillas.tipos';
 import { textoDelAjusteReducido, textoDelSaldoAjustado } from './avisos-del-saldo-ajustado';
@@ -62,9 +63,8 @@ const TEXTOS: Record<string, TextoDeAviso> = {
       'Su vale del período no cupo completo en esta planilla: lo que falta se cobra en las siguientes, en los períodos mínimos del plan. Avise a la persona.',
     gravedad: 'revisar',
   },
-  cuota_laboral_asumida: {
-    texto:
-      'Parte de la cuota laboral del IGSS no cupo en el recibo: la paga la empresa (Acuerdo 1421, art. 6) y no se le cobra después a la persona.',
+  cuota_laboral_a_cargo_de_la_empresa: {
+    texto: 'La empresa paga la diferencia de la cuota laboral del IGSS y no se le cobra después a la persona.',
     gravedad: 'revisar',
   },
   jornalero_sin_dias: { texto: 'No devengó días: no tiene recibo.', gravedad: 'informativo' },
@@ -83,13 +83,23 @@ function textoDeSaldo(
   return delAjuste ?? textoDelSaldoSinCubrir(aviso);
 }
 
-/** El texto que depende de los datos del aviso: el faltante de la cuota del mes o un saldo; `null` si rige el general. */
+/** Con la cifra, para quien ve montos; sin ella rige el texto general. */
+const textoDeLaCuotaACargo = (codigo: string, { monto }: Pick<AvisoDeRecibo, 'monto'>): string | null =>
+  codigo === 'cuota_laboral_a_cargo_de_la_empresa' && monto !== undefined
+    ? `La empresa paga la diferencia de la cuota: ${formatearMonto(monto)}`
+    : null;
+
+/** El texto que depende de los datos del aviso: la cuota que paga la empresa, el faltante de la cuota del mes o un saldo; `null` si rige el general. */
 function textoPropio(
   codigo: string,
   aviso: Pick<AvisoDeRecibo, 'clase' | 'causa' | 'monto'> & { detalle?: string | null },
   linea: LineaDeRecibo | undefined,
 ): string | null {
-  return textoDelFaltanteDeLaCuota(codigo, aviso) ?? textoDeSaldo(codigo, aviso, linea);
+  return (
+    textoDeLaCuotaACargo(codigo, aviso) ??
+    textoDelFaltanteDeLaCuota(codigo, aviso) ??
+    textoDeSaldo(codigo, aviso, linea)
+  );
 }
 
 /**
@@ -122,17 +132,11 @@ export interface AvisoAgrupado {
 
 const RANGO: Record<Gravedad, number> = { destacado: 0, revisar: 1, informativo: 2 };
 
-/** Los avisos del recibo y, si la empresa asumió parte de la cuota laboral, el que lo explica. */
-export function avisosDelRecibo(recibo: Recibo): { codigo: string }[] {
-  const asumida = recibo.lineas.some((linea) => linea.naturaleza === 'igss_laboral_asumida');
-  return asumida ? [...recibo.avisos, { codigo: 'cuota_laboral_asumida' }] : recibo.avisos;
-}
-
 /** Junta los avisos de todos los recibos por código: primero los que hay que revisar, luego los informativos. */
 export function agruparAvisos(recibos: Recibo[]): AvisoAgrupado[] {
   const porCodigo = new Map<string, AvisoAgrupado>();
   for (const recibo of recibos) {
-    for (const aviso of avisosDelRecibo(recibo)) {
+    for (const aviso of recibo.avisos) {
       const grupo = porCodigo.get(aviso.codigo) ?? {
         codigo: aviso.codigo,
         texto: textoDeAvisoDeRecibo(aviso.codigo),
@@ -153,5 +157,5 @@ export function agruparAvisos(recibos: Recibo[]): AvisoAgrupado[] {
 
 /** Cuántos recibos tienen algún aviso que hay que revisar. */
 export function recibosPorRevisar(recibos: Recibo[]): number {
-  return recibos.filter((r) => avisosDelRecibo(r).some((a) => gravedadDeAviso(a.codigo) !== 'informativo')).length;
+  return recibos.filter((r) => r.avisos.some((a) => gravedadDeAviso(a.codigo) !== 'informativo')).length;
 }

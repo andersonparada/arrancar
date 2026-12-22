@@ -7,12 +7,7 @@ import { apiDescuentos, type Descuento } from '../../servicios/descuentos.api';
 import type { AvisoDePago } from '../../servicios/pagos.tipos';
 import { fechaDeHoy } from '../cifras/fecha-de-hoy';
 import { mostrarAdvertencias } from './avisos-de-descuentos';
-import {
-  advertenciasDeCondonacion,
-  queSePerdona,
-  tratamientoDe,
-  type TratamientosDeCondonacion,
-} from './condonacion-de-descuento';
+import { queSePerdona, tratamientoDe, type TratamientosDeCondonacion } from './condonacion-de-descuento';
 import { usarConfiguracionDeDescuentos } from './configuracion-de-descuentos';
 import {
   datosDelDescuento,
@@ -78,7 +73,7 @@ function usarGuardado(edicion: Ref<EdicionDeDescuento>, recargar: () => Promise<
     let advertencias: AvisoDePago[] | undefined;
     if (!(await enviar(async () => (advertencias = await enviarAlServidor(edicion.value))))) return false;
     avisos.exito(id ? 'Descuento corregido.' : 'Descuento registrado.');
-    mostrarAdvertencias(avisos, advertenciasDeCondonacion(advertencias, tratamientoDe(edicion.value, tratamientos)));
+    mostrarAdvertencias(avisos, advertencias);
     await recargar();
     return true;
   }

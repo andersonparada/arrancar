@@ -4,6 +4,7 @@ import { Condicion } from '../../../dominio/condicion.js';
 import type { DatosDeCondicion } from '../../../dominio/datos-de-condicion.js';
 import type { RelacionLaboral } from '../../../dominio/relacion-laboral.js';
 import type { Trabajador } from '../../../dominio/trabajador.js';
+import { ubicarNovedadesDeDescuentos } from '../trabajadores/novedades-de-descuentos-de-la-persona.js';
 import type { DependenciasDeTrabajadores } from '../trabajadores/dependencias-de-trabajadores.js';
 
 /**
@@ -14,7 +15,7 @@ import type { DependenciasDeTrabajadores } from '../trabajadores/dependencias-de
  * @throws TrabajadorInvalido si la fecha cae fuera de la relación.
  */
 export async function agregarCondicion(
-  dependencias: Pick<DependenciasDeTrabajadores, 'condiciones' | 'relaciones' | 'trabajadores'>,
+  dependencias: Pick<DependenciasDeTrabajadores, 'condiciones' | 'relaciones' | 'trabajadores' | 'politica'>,
   entrada: { operador: Operador; trabajador: Trabajador; relacion: RelacionLaboral; datos: DatosDeCondicion },
 ): Promise<Condicion> {
   const { condiciones, relaciones, trabajadores } = dependencias;
@@ -35,5 +36,6 @@ export async function agregarCondicion(
   trabajador.ubicar(ubicacion);
   await trabajadores.guardar(trabajador);
   await relaciones.ubicarTodasDe(trabajador.id.valor, ubicacion);
+  await ubicarNovedadesDeDescuentos(dependencias, operador, trabajador.id.valor);
   return condicion;
 }

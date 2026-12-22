@@ -23,10 +23,13 @@ export const saldoDesconocido = (descuento: Pick<DescuentoDto, 'clase' | 'saldo'
 export const causaDelCierreManual = (descuento: Pick<DescuentoDto, 'clase' | 'saldo'>): CausaDelCierre =>
   saldoDesconocido(descuento) || saldoCondonado(descuento) > 0 ? 'condonacion' : 'manual';
 
-/** Aviso que acompaña a toda condonación mientras el contador no dicte el tratamiento (§31.4). */
-export const AVISO_CONDONACION_PUEDE_SER_SALARIO: AvisoDePago = {
-  codigo: 'condonacion_puede_ser_salario',
-  detalle:
+export type TratamientoDeCondonacion = 'ingreso_afecto_en_planilla' | 'solo_avisar';
+
+/** Aviso que acompaña a toda condonación: dice lo que Planilla hizo según el tratamiento aplicado (§37.18, decisión 5). */
+const DETALLE_DE_CONDONACION: Record<TratamientoDeCondonacion, string> = {
+  ingreso_afecto_en_planilla:
+    'Lo condonado se agregará solo como ingreso afecto en la próxima planilla o en el finiquito. No lo agregue a mano',
+  solo_avisar:
     'El saldo condonado puede considerarse salario afecto a IGSS e ISR. Consulte a su contador; si corresponde, inclúyalo como ingreso afecto en la próxima planilla',
 };
 
@@ -34,10 +37,12 @@ export const AVISO_CONDONACION_PUEDE_SER_SALARIO: AvisoDePago = {
 const NOTA_DE_DANOS =
   '. Si el daño ya estaba aceptado por escrito o en sentencia, perdonarlo se parece más a un beneficio: lo decide su contador';
 
-const avisoDeCondonacionDe = ({ subtipoDeDeuda }: Pick<DescuentoDto, 'subtipoDeDeuda'>): AvisoDePago =>
-  subtipoDeDeuda === 'danos'
-    ? { ...AVISO_CONDONACION_PUEDE_SER_SALARIO, detalle: AVISO_CONDONACION_PUEDE_SER_SALARIO.detalle + NOTA_DE_DANOS }
-    : AVISO_CONDONACION_PUEDE_SER_SALARIO;
+function avisoDeCondonacionDe(descuento: DescuentoDto, tratamiento: TratamientoDeCondonacion): AvisoDePago {
+  const nota = descuento.subtipoDeDeuda === 'danos' ? NOTA_DE_DANOS : '';
+  // Sin saldo conocido no hay monto que agregar: la planilla no pone nada y lo decide el contador.
+  const aplicado = saldoDesconocido(descuento) ? 'solo_avisar' : tratamiento;
+  return { codigo: 'condonacion_puede_ser_salario', detalle: DETALLE_DE_CONDONACION[aplicado] + nota };
+}
 
 const AVISO_QUIEN_LO_HIZO: AvisoDePago = {
   codigo: 'condona_quien_registro',
@@ -63,6 +68,7 @@ export async function exigirCondonacionPermitida(datos: {
   vista: VistaDeDescuentos;
   usuarioId: string;
   separacion: () => Promise<SeparacionDeAnticipos>;
+  tratamiento: (esPorDanos: boolean) => Promise<TratamientoDeCondonacion>;
   /** Lo que se deja de cobrar si no es el saldo (bajar el monto total al editar, §31.5 2). */
   condonadoCentavos?: number;
 }): Promise<AvisoDePago[]> {
@@ -70,7 +76,8 @@ export async function exigirCondonacionPermitida(datos: {
   if (!condonaAlgo(datos)) return [];
   if (!vista.condonarAnticipos) throw new CondonarSinPermiso();
   const esQuienLoHizo = descuento.registradoPor === usuarioId || descuento.pagadoPor === usuarioId;
-  const aviso = avisoDeCondonacionDe(descuento);
+  const tratamiento = await datos.tratamiento(descuento.subtipoDeDeuda === 'danos');
+  const aviso = avisoDeCondonacionDe(descuento, tratamiento);
   if (!esQuienLoHizo) return [aviso];
   if ((await datos.separacion()) === 'bloquear') throw new QuienRegistroOPagoNoCondona();
   return [AVISO_QUIEN_LO_HIZO, aviso];

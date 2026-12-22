@@ -23,6 +23,13 @@ export interface RepositorioDeRelaciones {
   /** Copia la localidad y el grupo a todas las relaciones y los descuentos de la persona (el alcance sigue a la condición vigente). */
   ubicarTodasDe(trabajadorId: string, ubicacion: UbicacionDeRelacion): Promise<void>;
   eliminarTodasDe(trabajadorId: string): Promise<void>;
+  /**
+   * Pone la fecha, el grupo y la localidad de sus condonaciones y reintegros sin tomar (§37.18). `liquidaFuera`: la empresa
+   * liquida fuera de Arrancar, así que lo de una relación anterior lo toma la planilla de la nueva.
+   */
+  ubicarNovedadesDe(trabajadorId: string, liquidaFuera: boolean): Promise<void>;
+  /** ¿Le queda una condonación o un reintegro por aplicar? También de grupos que quien pregunta no ve. */
+  hayNovedadesDeDescuentosPendientes(trabajadorId: string): Promise<boolean>;
 }
 
 export interface RepositorioDeCondiciones {

@@ -8,7 +8,6 @@ import type {
   ConceptoDeNovedadDeDescuento,
   NovedadesDeDescuentos,
   PedidoDeNovedades,
-  UbicacionDelDescuento,
 } from '../aplicacion/puertos/puertos-de-condonaciones.js';
 import { Novedad } from '../dominio/novedad.js';
 import { conceptos } from './persistencia/conceptos.tablas.js';
@@ -16,9 +15,8 @@ import { novedades } from './persistencia/novedades.tablas.js';
 import { RepositorioDeNovedadesDrizzle } from './persistencia/repositorio-de-novedades.drizzle.js';
 
 /**
- * Las novedades que Planilla pone al condonar o reintegrar. Toman la fecha mayor entre hoy y el día siguiente a la última
- * planilla ordinaria aprobada del grupo, para no caer en un período cerrado; con la relación terminada no pasan de su fin,
- * y así las toma el finiquito o una complementaria (§37.5 f).
+ * Las novedades que Planilla pone al condonar o reintegrar. Nacen con la fecha de hoy y enseguida
+ * `planilla.ubicar_novedades_de_descuentos` les pone la que les toca: es la única regla de esa fecha (§37.18).
  */
 export class NovedadesDeDescuentosDrizzle implements NovedadesDeDescuentos {
   private readonly repositorio = new RepositorioDeNovedadesDrizzle();
@@ -26,11 +24,12 @@ export class NovedadesDeDescuentosDrizzle implements NovedadesDeDescuentos {
   constructor(
     private readonly reloj: Reloj,
     private readonly sembrarConceptos: (operador: Operador) => Promise<void>,
+    private readonly finiquitoHabilitado: (operador: Operador) => Promise<boolean>,
   ) {}
 
   async agregar(operador: Operador, pedido: PedidoDeNovedades): Promise<string[]> {
     await this.sembrarConceptos(operador);
-    const fecha = await this.fechaPara(operador, pedido.descuento);
+    const fecha = await this.reloj.hoy(operador);
     const ids = await this.idsDeConceptos(pedido.conceptos);
     const lista = ids.map((conceptoId) =>
       Novedad.deUnDescuento(Identificador.desde(operador.empresaId), {
@@ -42,9 +41,9 @@ export class NovedadesDeDescuentosDrizzle implements NovedadesDeDescuentos {
       }),
     );
     await this.repositorio.agregarVarias(lista);
-    // Con un cambio de grupo ya registrado, la toma el grupo en el que está la persona en la fecha de la novedad.
+    const liquidaFuera = !(await this.finiquitoHabilitado(operador));
     await transaccionEnCurso().execute(
-      sql`select planilla.ubicar_novedades_de_descuentos(${pedido.descuento.trabajadorId}::uuid)`,
+      sql`select planilla.ubicar_novedades_de_descuentos(${pedido.descuento.trabajadorId}::uuid, ${liquidaFuera}::boolean)`,
     );
     return lista.map((novedad) => novedad.id.valor);
   }
@@ -66,22 +65,5 @@ export class NovedadesDeDescuentosDrizzle implements NovedadesDeDescuentos {
       .from(conceptos)
       .where(and(inArray(conceptos.claveDeSistema, [...claves])));
     return claves.map((clave) => filas.find((fila) => fila.clave === clave)!.id);
-  }
-
-  private async fechaPara(operador: Operador, descuento: UbicacionDelDescuento): Promise<string> {
-    const hoy = await this.reloj.hoy(operador);
-    const { rows } = await transaccionEnCurso().execute<{ fecha: string }>(sql`
-      select least(
-        greatest(${hoy}::date, (
-          select max(p.hasta) + 1 from planilla.planillas p
-           where p.grupo_de_pago_id = ${descuento.grupoDePagoId}::uuid and p.tipo = 'ordinaria'
-             and p.estado in ('aprobada', 'pagada'))),
-        (select max(r.fecha_de_fin) from planilla.relaciones_laborales r
-          where r.trabajador_id = ${descuento.trabajadorId}::uuid
-            and not exists (
-              select 1 from planilla.relaciones_laborales a
-               where a.trabajador_id = r.trabajador_id and a.fecha_de_fin is null))
-      )::text as fecha`);
-    return rows[0]!.fecha;
   }
 }

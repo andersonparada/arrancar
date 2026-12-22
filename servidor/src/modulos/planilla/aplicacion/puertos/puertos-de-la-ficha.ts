@@ -82,6 +82,8 @@ export interface PoliticaDeTrabajadores {
   modalidadTemporalPredeterminada(contexto: ContextoEmpresa): Promise<'hecho' | 'fecha'>;
   /** Los días después de la fecha de fin que la empresa se da para pagar el finiquito (`planilla.finiquito.dias_para_pagar`). */
   diasParaPagarElFiniquito(contexto: ContextoEmpresa): Promise<number>;
+  /** ¿La empresa liquida en Arrancar? (`planilla.finiquito.habilitado`). */
+  finiquitoHabilitado(contexto: ContextoEmpresa): Promise<boolean>;
   /** Lo que la empresa decidió para terminar a personas con protección registrada (`planilla.terminacion.*`). */
   reglasDeTerminacion(contexto: ContextoEmpresa): Promise<ReglasDeTerminacion>;
 }

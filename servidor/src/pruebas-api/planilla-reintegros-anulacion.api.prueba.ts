@@ -27,7 +27,7 @@ let aprobador: ClienteApi;
 let primeraPlanilla: string;
 const descuentos: Record<string, string> = {};
 
-const CAUSAS = ['planilla', 'manual', 'finiquito'];
+const CAUSAS = ['planilla', 'manual'];
 const PRESTAMOS = [...CAUSAS, 'abono', 'despues', 'antes', 'ordinaria', 'complementaria', 'pagado'];
 
 beforeAll(async () => {

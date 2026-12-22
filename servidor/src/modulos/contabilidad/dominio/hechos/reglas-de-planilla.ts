@@ -1,0 +1,49 @@
+import { ReglaDePlanillaAnulada, ReglaDePlanillaAprobada } from './reglas/planilla-aprobada.js';
+import {
+  ReglaDeDeclaracionPagada,
+  ReglaDeIsrRetenidoPagado,
+  ReglaDePagoDeDeclaracionAnulado,
+  ReglaDePagoDeIsrAnulado,
+} from './reglas/planilla-declaraciones.js';
+import { ReglaDeAbonoDePlanillaAnulado, ReglaDeAbonoDePlanillaRegistrado } from './reglas/planilla-abonos.js';
+import { ReglaDeDeudaPorDanosAnulada, ReglaDeDeudaPorDanosRegistrada } from './reglas/planilla-deudas.js';
+import { ReglaDeCondonacionDePlanillaRegistrada } from './reglas/planilla-condonaciones.js';
+import {
+  ReglaDeReintegroDePlanillaAnulado,
+  ReglaDeReintegroDePlanillaRegistrado,
+} from './reglas/planilla-reintegros.js';
+import { ReglaDeAnticipoDePlanillaAnulado, ReglaDeAnticipoDePlanillaPagado } from './reglas/planilla-anticipos.js';
+import {
+  ReglaDePagoDePlanillaAnulado,
+  ReglaDePagoDePlanillaRegistrado,
+  ReglaDeRetiroDePlanillaAbierto,
+  ReglaDeRetiroDePlanillaAnulado,
+  ReglaDeRetiroDePlanillaLiquidado,
+} from './reglas/planilla-pagos.js';
+import type { ReglaDeHecho } from './plan-de-hecho.js';
+
+/** Las reglas de los hechos de Planilla. */
+export function reglasDePlanilla(): ReglaDeHecho[] {
+  return [
+    new ReglaDePlanillaAprobada(),
+    new ReglaDePlanillaAnulada(),
+    new ReglaDePagoDePlanillaRegistrado(),
+    new ReglaDePagoDePlanillaAnulado(),
+    new ReglaDeRetiroDePlanillaAbierto(),
+    new ReglaDeRetiroDePlanillaLiquidado(),
+    new ReglaDeRetiroDePlanillaAnulado(),
+    new ReglaDeDeclaracionPagada(),
+    new ReglaDePagoDeDeclaracionAnulado(),
+    new ReglaDeIsrRetenidoPagado(),
+    new ReglaDePagoDeIsrAnulado(),
+    new ReglaDeAnticipoDePlanillaPagado(),
+    new ReglaDeAnticipoDePlanillaAnulado(),
+    new ReglaDeAbonoDePlanillaRegistrado(),
+    new ReglaDeAbonoDePlanillaAnulado(),
+    new ReglaDeReintegroDePlanillaRegistrado(),
+    new ReglaDeReintegroDePlanillaAnulado(),
+    new ReglaDeCondonacionDePlanillaRegistrada(),
+    new ReglaDeDeudaPorDanosRegistrada(),
+    new ReglaDeDeudaPorDanosAnulada(),
+  ];
+}

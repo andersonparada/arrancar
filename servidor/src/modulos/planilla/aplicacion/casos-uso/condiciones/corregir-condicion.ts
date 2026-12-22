@@ -12,11 +12,19 @@ import {
   trabajadorDeLaCondicion,
   type DependenciasDeTrabajadores,
 } from '../trabajadores/dependencias-de-trabajadores.js';
+import { ubicarNovedadesDeDescuentos } from '../trabajadores/novedades-de-descuentos-de-la-persona.js';
 
 interface CorreccionDeCondicion {
   condicionId: string;
   /** La fecha de vigencia no se cambia: otra fecha es otra condición. */
   solicitud: Omit<SolicitudDeCondicion, 'vigenteDesde'>;
+  vista: VistaDelTrabajador;
+}
+
+interface PedidoDeCorreccion {
+  operador: Operador;
+  trabajador: Trabajador;
+  solicitud: CorreccionDeCondicion['solicitud'];
   vista: VistaDelTrabajador;
 }
 
@@ -37,7 +45,7 @@ export class CorregirCondicion {
       if (await dependencias.uso.condicionConRecibos(condicionId)) throw new CondicionConRecibos();
       const antes = await dependencias.consultas.condicion(condicionId);
       const trabajador = await trabajadorDeLaCondicion(dependencias, condicion);
-      const datos = await this.corregir(condicion, { trabajador, solicitud, vista });
+      const datos = await this.corregir(condicion, { operador, trabajador, solicitud, vista });
       const despues = await dependencias.consultas.condicion(condicionId);
       await dependencias.auditoria.registrar({
         recurso: RECURSO_DE_CONDICIONES,
@@ -50,14 +58,8 @@ export class CorregirCondicion {
     });
   }
 
-  private async corregir(
-    condicion: Condicion,
-    {
-      trabajador,
-      solicitud,
-      vista,
-    }: { trabajador: Trabajador; solicitud: CorreccionDeCondicion['solicitud']; vista: VistaDelTrabajador },
-  ): Promise<DatosDeCondicion> {
+  private async corregir(condicion: Condicion, pedido: PedidoDeCorreccion): Promise<DatosDeCondicion> {
+    const { operador, trabajador, solicitud, vista } = pedido;
     const dependencias = this.dependencias;
     const propias = condicion.instantanea();
     const tercero = await dependencias.terceros.obtener(trabajador.instantanea().terceroId);
@@ -72,12 +74,13 @@ export class CorregirCondicion {
     );
     condicion.corregir(datos);
     await dependencias.condiciones.guardar(condicion);
-    if (propias.vigenteHasta === null) await this.reubicar(trabajador, datos);
+    if (propias.vigenteHasta === null) await this.reubicar(operador, trabajador, datos);
     return datos;
   }
 
   /** La condición vigente manda en el alcance de la ficha y de sus relaciones. */
   private async reubicar(
+    operador: Operador,
     trabajador: Trabajador,
     ubicacion: { localidadId: string; grupoDePagoId: string },
   ): Promise<void> {
@@ -85,5 +88,6 @@ export class CorregirCondicion {
     trabajador.ubicar({ localidadId, grupoDePagoId });
     await this.dependencias.trabajadores.guardar(trabajador);
     await this.dependencias.relaciones.ubicarTodasDe(trabajador.id.valor, { localidadId, grupoDePagoId });
+    await ubicarNovedadesDeDescuentos(this.dependencias, operador, trabajador.id.valor);
   }
 }

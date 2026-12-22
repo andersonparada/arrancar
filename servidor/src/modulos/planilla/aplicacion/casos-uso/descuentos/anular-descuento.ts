@@ -120,7 +120,10 @@ export class AnularDescuento {
     const { antes, vista } = datos;
     if (!anularCondona(antes)) return [];
     const separacion = () => this.dependencias.politicas.separacionDeFunciones(operador);
-    return exigirCondonacionPermitida({ descuento: antes, vista, usuarioId: operador.usuarioId, separacion });
+    const { politicas } = this.dependencias;
+    const tratamiento = (porDanos: boolean) => politicas.tratamientoDeCondonacion(operador, porDanos);
+    const pedido = { descuento: antes, vista, usuarioId: operador.usuarioId, separacion, tratamiento };
+    return exigirCondonacionPermitida(pedido);
   }
 
   /**

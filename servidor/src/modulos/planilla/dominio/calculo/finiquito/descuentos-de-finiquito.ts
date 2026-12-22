@@ -1,4 +1,4 @@
-import { disponibleDe, esDelParDeCondonacion } from '../bases.js';
+import { disponibleDe } from '../bases.js';
 import { type MargenDelRecibo } from '../base-de-embargo.js';
 import type { ContextoDeEmbargos } from '../contexto-de-embargos.js';
 import { calcularEmbargos, type ResultadoDeEmbargos } from '../embargos.js';

@@ -3,7 +3,12 @@ import { basesDe } from './calculo/bases.js';
 import type { RecalculoDelRecibo } from './calculo/recalculo.js';
 import type { AvisoDeRecibo, BasesDelRecibo, LineaCalculada } from './calculo/salida.js';
 import { totalesDe, type TotalesDelRecibo } from './calculo/totales.js';
-import { AjusteDeLineaInvalido, AjusteSobreElSaldo, LineaNoAjustable, LineaNoEncontrada } from './errores-de-planilla.js';
+import {
+  AjusteDeLineaInvalido,
+  AjusteSobreElSaldo,
+  LineaNoAjustable,
+  LineaNoEncontrada,
+} from './errores-de-planilla.js';
 import { LARGO_DEL_MOTIVO, motivoValido } from './motivos-de-planilla.js';
 import { porQueNoSeAjusta } from './lineas-no-ajustables.js';
 

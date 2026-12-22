@@ -73,16 +73,29 @@ export class RepositorioDeDescuentosDrizzle implements RepositorioDeDescuentos, 
 
   async conNovedadesSinAlDia(planillaId: string): Promise<string[]> {
     const { rows } = await transaccionEnCurso().execute<{ trabajador_id: string }>(sql`
-      select distinct n.trabajador_id
-        from planilla.planillas p
-        join planilla.recibos r on r.planilla_id = p.id and r.vigente
-        join planilla.novedades n on n.trabajador_id = r.trabajador_id and n.origen = 'descuentos'
-       where p.id = ${planillaId}::uuid
-         and ((n.estado = 'vigente' and n.planilla_id is null and n.grupo_de_pago_id = p.grupo_de_pago_id
-               and n.fecha between p.desde and p.hasta)
-           or (exists (select 1 from planilla.lineas_de_recibo l where l.recibo_id = r.id and l.novedad_id = n.id)
-               and (n.estado = 'anulada' or n.planilla_id is distinct from p.id)))`);
+      select trabajador_id from planilla.novedades_de_descuentos_por_tomar(${planillaId}::uuid)
+      union
+      select n.trabajador_id
+        from planilla.recibos r
+        join planilla.lineas_de_recibo l on l.recibo_id = r.id
+        join planilla.novedades n on n.id = l.novedad_id and n.origen = 'descuentos'
+       where r.planilla_id = ${planillaId}::uuid and r.vigente
+         and (n.estado = 'anulada' or n.planilla_id is distinct from r.planilla_id)`);
     return rows.map((fila) => fila.trabajador_id);
+  }
+
+  async cerradoPorFiniquito(descuentoId: string): Promise<boolean> {
+    const { rows } = await transaccionEnCurso().execute<{ hay: boolean }>(
+      sql`select planilla.cerrado_por_finiquito(${descuentoId}::uuid) as hay`,
+    );
+    return rows[0]?.hay === true;
+  }
+
+  async hayEnFiniquitoDe(planillaId: string): Promise<boolean> {
+    const { rows } = await transaccionEnCurso().execute<{ hay: boolean }>(
+      sql`select planilla.hay_descuentos_en_finiquito_de(${planillaId}::uuid) as hay`,
+    );
+    return rows[0]?.hay === true;
   }
 
   async hayReintegrosSinRespaldo(planillaId: string): Promise<boolean> {

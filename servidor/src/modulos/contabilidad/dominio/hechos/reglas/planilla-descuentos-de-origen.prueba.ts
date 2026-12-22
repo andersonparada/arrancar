@@ -96,3 +96,11 @@ describe('la cuota laboral asumida por el patrono (E4)', () => {
     ]);
   });
 });
+
+describe('una línea de descuento sin su clase (§37.18, decisión 5)', () => {
+  it('no adivina la cuenta: el hecho queda incompleto', () => {
+    const sinClase = linea({ tipo: 'descuento', naturaleza: 'condonacion_aplicada', claseDeDescuento: null });
+
+    expect(() => lineasDeUnaLinea(sinClase, politicas)).toThrow('claseDeDescuento');
+  });
+});

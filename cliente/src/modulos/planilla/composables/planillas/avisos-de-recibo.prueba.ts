@@ -119,10 +119,22 @@ describe('avisos de la liquidación', () => {
   });
 });
 
-describe('cuota laboral asumida', () => {
-  it('avisa en el recibo y en el resumen cuando la empresa pagó parte de la cuota', () => {
-    const con = { ...recibo('9', 'Dora', []), lineas: [{ naturaleza: 'igss_laboral_asumida' }] } as unknown as Recibo;
-    expect(agruparAvisos([con]).map((g) => g.codigo)).toEqual(['cuota_laboral_asumida']);
+describe('cuota laboral a cargo de la empresa', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  const codigo = 'cuota_laboral_a_cargo_de_la_empresa';
+
+  it('dice el monto que manda el servidor y, sin él, el texto general', () => {
+    expect(textoDeAvisoDeRecibo(codigo, { monto: '12.50' })).toMatch(
+      /^La empresa paga la diferencia de la cuota: Q\s12\.50$/,
+    );
+    expect(textoDeAvisoDeRecibo(codigo, {})).toContain('no se le cobra después');
+    expect(textoDeAvisoDeRecibo(codigo, {})).not.toContain('Acuerdo');
+  });
+
+  it('pide revisar en el resumen de la planilla', () => {
+    const con = recibo('9', 'Dora', [codigo]);
+    expect(agruparAvisos([con]).map((g) => g.codigo)).toEqual([codigo]);
     expect(recibosPorRevisar([con])).toBe(1);
   });
 });

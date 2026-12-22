@@ -22,7 +22,7 @@ export const ESTADOS_DE_DESCUENTO = ['vigente', 'por_pagar', 'terminado', 'anula
  * Por qué se cerró un descuento (§37.14). `abono` y `planilla` son los únicos cierres que se deshacen solos; `manual` es
  * un cierre a mano sin saldo que perdonar (un embargo que se levantó).
  */
-export const CAUSAS_DEL_CIERRE = ['abono', 'planilla', 'condonacion', 'anulacion', 'finiquito', 'manual'] as const;
+export const CAUSAS_DEL_CIERRE = ['abono', 'planilla', 'condonacion', 'anulacion', 'manual'] as const;
 export const FORMAS_DE_PAGO_DE_ANTICIPO = ['transferencia', 'cheque', 'efectivo_sin_banco'] as const;
 /** Cómo se mide una orden de embargo en el finiquito (PL-8f, §23.5): lo dice la orden, nunca se propone una. */
 export const MEDIDAS_EN_LA_LIQUIDACION = [

@@ -44,10 +44,7 @@ export const quedaFueraDeLosDescuentos = (linea: LineaCalculada): boolean =>
 export const disponibleDe = (lineas: readonly LineaCalculada[]): number =>
   sumaDeLineas(
     lineas,
-    (linea) =>
-      esIngreso(linea) &&
-      !('enEspecie' in NATURALEZAS[linea.naturaleza]) &&
-      !quedaFueraDeLosDescuentos(linea),
+    (linea) => esIngreso(linea) && !('enEspecie' in NATURALEZAS[linea.naturaleza]) && !quedaFueraDeLosDescuentos(linea),
   );
 
 type Afectacion = keyof Afectaciones;

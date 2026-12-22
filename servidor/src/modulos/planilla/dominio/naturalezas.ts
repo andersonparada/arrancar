@@ -160,7 +160,7 @@ export const NATURALEZAS = {
   cuota_sindical: descuento('Cuota sindical'),
   otro_descuento_voluntario: descuento('Otro descuento voluntario'),
   ajuste_de_neto: descuento('Ajuste del neto'),
-  // E4 (Acuerdo 1421 del IGSS, arts. 4 y 6): la cuota laboral que no cupo en el neto la asume el patrono; nunca se le cobra después.
+  // E4 (Acuerdo 1421 del IGSS, arts. 3 y 6; por cotejar con el texto oficial): la cuota laboral que no cupo en el neto la asume el patrono; nunca se le cobra después.
   igss_laboral_asumida: aporte('Cuota laboral del IGSS asumida por el patrono'),
   igss_patronal: aporte('Cuota patronal del IGSS'),
   irtra: aporte('Aporte al IRTRA'),

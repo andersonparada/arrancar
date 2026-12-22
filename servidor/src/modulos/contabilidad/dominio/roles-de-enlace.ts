@@ -1,67 +1,8 @@
 import { ROLES_DE_CUENTA, type RolDeCuenta } from '../../core/contratos/contabilidad.contratos.js';
+import { rol, type DefinicionDeRol } from './definicion-de-rol.js';
+import { ROLES_DE_PLANILLA } from './roles-de-planilla.js';
 
-/** Cómo se usa un rol de sistema: quién lo necesita y qué lleva (`docs/modulos/diseno-contabilidad.md` §3.9). */
-export interface DefinicionDeRol {
-  nombre: string;
-  /** Las claves de los módulos que lo usan; la pantalla de enlaces lo enseña si alguno está activo. */
-  modulos: readonly string[];
-  /** Si se puede enlazar por llave (cuenta bancaria, categoría, regla…); sin llave rige para todas. */
-  admiteLlave: boolean;
-  /** Qué elige la llave (para la pantalla): «Cuenta bancaria», «Categoría de proveedor»… */
-  nombreDeLlave: string | null;
-  /**
-   * Un auxiliar lleva el detalle de la cuenta: al enlazarla queda marcada como cuenta de control. Lo es solo si un módulo
-   * responde su saldo por rol y llave, ese módulo registra lo que lo aumenta y lo que lo extingue, y nadie necesita
-   * partida manual en la cuenta en la operación normal (dictamen del contador, §5.3).
-   */
-  esDeAuxiliar: boolean;
-  /** Sin enlace el hecho se contabiliza igual con otra regla (p. ej. el IVA no acreditable va al costo de la línea). */
-  opcional: boolean;
-  /** Solo en los opcionales: qué pasa sin enlace, dicho para el usuario («el IVA no acreditable se suma al costo…»). */
-  siFalta: string | null;
-  /**
-   * La llave del hecho puede venir vacía (proveedor sin categoría, caja chica sin fondo), así que la cuenta general es
-   * obligatoria aunque cada registro tenga la suya.
-   */
-  generalObligatoria: boolean;
-  /** Solo aplica a ciertas empresas (crédito fiscal, sociedades, NIIF…): sin dato fiscal para decidirlo, se exige al llegar el primer hecho. */
-  segunOperacion: boolean;
-  /** Solo admite una cuenta de resultados de naturaleza acreedora (de ingreso). */
-  soloIngresos: boolean;
-}
-
-interface Opciones {
-  llave?: string;
-  auxiliar?: boolean;
-  opcional?: boolean;
-  siFalta?: string;
-  generalObligatoria?: boolean;
-  segunOperacion?: boolean;
-  soloIngresos?: boolean;
-}
-
-const rol = (nombre: string, modulos: readonly string[], opciones: Opciones = {}): DefinicionDeRol => {
-  const propias = {
-    auxiliar: false,
-    opcional: false,
-    generalObligatoria: false,
-    segunOperacion: false,
-    soloIngresos: false,
-    ...opciones,
-  };
-  return {
-    nombre,
-    modulos,
-    admiteLlave: propias.llave !== undefined,
-    nombreDeLlave: propias.llave ?? null,
-    esDeAuxiliar: propias.auxiliar,
-    opcional: propias.opcional,
-    siFalta: propias.opcional ? (propias.siFalta ?? null) : null,
-    generalObligatoria: propias.generalObligatoria,
-    segunOperacion: propias.segunOperacion,
-    soloIngresos: propias.soloIngresos,
-  };
-};
+export type { DefinicionDeRol } from './definicion-de-rol.js';
 
 const COMPRAS = 'libro-de-compras';
 const PAGAR = 'cuentas-por-pagar';
@@ -107,65 +48,6 @@ const ROLES_DE_CULTIVOS = {
     segunOperacion: true,
   }),
   renta_en_especie_por_pagar: rol('Renta en especie por pagar', CULTIVOS, { segunOperacion: true }),
-} as const satisfies Partial<Record<RolDeCuenta, DefinicionDeRol>>;
-
-/**
- * Los roles de Planilla (`docs/modulos/diseno-planilla.md` §9.3; dictamen del contador del 2026-12-15). Los pasivos con
- * detalle por persona o por mes son de auxiliar: Planilla responde su saldo y registra lo que los aumenta y los extingue.
- */
-const ROLES_DE_PLANILLA = {
-  planilla_administracion: rol('Sueldos y cargas de administración', [PLANILLA], { llave: 'Concepto de planilla' }),
-  planilla_ventas: rol('Sueldos y cargas de ventas', [PLANILLA], { llave: 'Concepto de planilla' }),
-  mano_de_obra_de_produccion: rol('Mano de obra de producción (sin módulo de rubro)', [PLANILLA], {
-    llave: 'Concepto de planilla',
-  }),
-  mano_de_obra_por_asignar: rol('Mano de obra por asignar (transitoria, la absorbe el módulo de rubro)', [PLANILLA], {
-    llave: 'Localidad',
-    segunOperacion: true,
-  }),
-  sueldos_por_pagar: rol('Sueldos por pagar', [PLANILLA]),
-  cuotas_de_seguridad_social_por_pagar: rol('Cuotas de seguridad social por pagar', [PLANILLA], {
-    llave: 'Cuota',
-  }),
-  isr_de_asalariados_por_pagar: rol('ISR retenido a asalariados por pagar', [PLANILLA]),
-  retenciones_a_terceros_por_pagar: rol('Retenciones a terceros por pagar (embargos, préstamos, sindicato)', [
-    PLANILLA,
-  ]),
-  provision_aguinaldo: rol('Provisión de aguinaldo', [PLANILLA], { auxiliar: true }),
-  provision_bono_14: rol('Provisión de Bono 14', [PLANILLA], { auxiliar: true }),
-  provision_vacaciones: rol('Provisión de vacaciones', [PLANILLA], { auxiliar: true }),
-  provision_indemnizacion: rol('Provisión de indemnización', [PLANILLA], { auxiliar: true }),
-  provision_cuotas_omitidas: rol('Provisión de cuotas omitidas del IGSS', [PLANILLA], { segunOperacion: true }),
-  gasto_no_deducible_de_planilla: rol('Gasto no deducible de planilla', [PLANILLA], {
-    opcional: true,
-    siFalta: 'el gasto de las cuotas omitidas va a pérdidas no deducibles, nunca a una cuenta deducible',
-  }),
-  efectivo_para_planilla: rol('Efectivo para planilla (retiros)', [PLANILLA]),
-  caja_general_de_planilla: rol('Caja general de planilla (pagos sin banco)', [PLANILLA]),
-  especie_entregada_al_personal: rol('Especie entregada al personal', [PLANILLA], { segunOperacion: true }),
-  ajustes_de_neto_de_planilla: rol('Ajustes del neto de planilla', [PLANILLA], {
-    llave: 'Concepto de planilla',
-    segunOperacion: true,
-  }),
-  prestamos_y_deudas_de_empleados: rol('Préstamos y deudas de empleados con el patrono', [PLANILLA], {
-    opcional: true,
-    siFalta:
-      'usa la cuenta de «Cuentas por cobrar a empleados»; enlácelo para separar los préstamos y las deudas de los anticipos de salario',
-  }),
-  cuota_laboral_asumida_por_el_patrono: rol('Cuota laboral del IGSS asumida por el patrono', [PLANILLA], {
-    opcional: true,
-    siFalta:
-      'va a «Gasto no deducible de planilla» (la LAT deduce las cuotas patronales, no la laboral que asume el patrono)',
-  }),
-  recuperacion_de_danos: rol('Recuperación de daños cobrados al personal', [PLANILLA], {
-    opcional: true,
-    siFalta: 'va a «Otros ingresos»',
-  }),
-  recuperacion_de_provisiones_laborales: rol('Recuperación de provisiones laborales', [PLANILLA], {
-    opcional: true,
-    siFalta:
-      'lo que se libera de una provisión de producción baja el gasto de su naturaleza (cambio de estimación, sección 10.16 de la NIIF para las PYMES)',
-  }),
 } as const satisfies Partial<Record<RolDeCuenta, DefinicionDeRol>>;
 
 /** Todos los roles de sistema, con lo que la pantalla de enlaces necesita saber de cada uno. */

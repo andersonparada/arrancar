@@ -1,4 +1,3 @@
-import type { AvisoDePago } from '../../servicios/pagos.tipos';
 import type { Descuento } from '../../servicios/descuentos.tipos';
 
 /** Qué hace Planilla con lo perdonado (`planilla.anticipos.tratamiento_de_condonacion` y `…_de_danos`). */
@@ -57,22 +56,4 @@ export function perdonaElSaldo(descuento: Descuento, accion: 'terminar' | 'anula
   if (!ES_CUENTA_POR_COBRAR.includes(descuento.clase) || Number(descuento.saldo ?? 0) <= 0) return false;
   if (accion === 'terminar' || descuento.clase === 'deuda_con_el_patrono') return true;
   return descuento.estado === 'vigente' && !SALIO_DE_BANCOS.includes(descuento.formaDePago);
-}
-
-/**
- * Con el ingreso afecto automático sobra el aviso «inclúyalo en la planilla»: seguirlo lo pondría dos veces. Lo demás se
- * muestra igual.
- */
-export function advertenciasDeCondonacion(
-  avisos: AvisoDePago[] | undefined,
-  tratamiento: TratamientoDeCondonacion,
-): AvisoDePago[] {
-  return (avisos ?? []).map((aviso) =>
-    aviso.codigo === 'condonacion_puede_ser_salario' && tratamiento === 'ingreso_afecto_en_planilla'
-      ? {
-          ...aviso,
-          detalle: 'Lo perdonado se agrega como ingreso afecto en la próxima planilla. No lo agregue a mano.',
-        }
-      : aviso,
-  );
 }

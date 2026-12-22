@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { fechaOpcional, textoObligatorio } from '../../core/compartido/http/esquemas-comunes.js';
 
-/** Un abono en efectivo: el dominio revisa el monto, quién recibió y el motivo. */
+/** Un abono en efectivo o, con Bancos, por depósito: el dominio revisa el monto, quién recibió, la cuenta y el motivo. */
 export const esquemaAbono = z.object({
   monto: z.string().trim().min(1, 'Campo obligatorio.').max(15),
   fecha: fechaOpcional(),

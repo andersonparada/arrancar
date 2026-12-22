@@ -174,6 +174,7 @@ export class EditarDescuento {
       vista: datos.vista,
       usuarioId: operador.usuarioId,
       separacion: () => politicas.separacionDeFunciones(operador),
+      tratamiento: (porDanos) => politicas.tratamientoDeCondonacion(operador, porDanos),
       condonadoCentavos: datos.condonado,
     });
   }

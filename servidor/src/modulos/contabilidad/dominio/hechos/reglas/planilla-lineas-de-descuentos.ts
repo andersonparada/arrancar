@@ -1,5 +1,6 @@
 import type { RolDeCuenta } from '../../../../core/contratos/contabilidad.contratos.js';
 import type { LineaDeEventoDePlanilla } from '../../../../core/contratos/planilla.contratos.js';
+import { HechoIncompleto } from '../errores-de-hechos.js';
 import type { LineaPlanificada } from '../plan-de-hecho.js';
 import { lineaDelRolDeOrigen } from './planilla-origen-de-descuentos.js';
 
@@ -10,8 +11,10 @@ import { lineaDelRolDeOrigen } from './planilla-origen-de-descuentos.js';
  */
 export function lineasDelDescuentoDeOrigen(linea: LineaDeEventoDePlanilla): LineaPlanificada[] {
   const monto = linea.montoCentavos;
+  const clase = linea.claseDeDescuento;
+  if (!clase) throw new HechoIncompleto('planilla.planilla_aprobada', 'claseDeDescuento');
   const origen = {
-    clase: linea.claseDeDescuento ?? 'anticipo',
+    clase,
     terceroId: linea.terceroId ?? '',
     beneficiarioTerceroId: linea.beneficiarioTerceroId,
     reserva: linea.reserva,

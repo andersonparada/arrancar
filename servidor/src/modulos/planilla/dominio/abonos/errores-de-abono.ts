@@ -38,10 +38,23 @@ export class AbonoSinCuentaDeDeposito extends DatoInvalido {
 export class AbonoDeDescuentoCerrado extends ReglaDeNegocioInfringida {
   readonly codigo = 'abono_de_descuento_cerrado';
 
+  constructor(
+    mensaje = 'Este descuento ya se cerró; anular el abono aumentaría lo perdonado sin registrarlo. Corríjalo por su camino o consulte a su contador.',
+  ) {
+    super(mensaje);
+  }
+}
+
+/** Lo que dicen los dos rechazos de un descuento que cerró un finiquito (§37.18, decisión 3). */
+export const MENSAJE_DE_CIERRE_EN_FINIQUITO =
+  'Este descuento se cerró en el finiquito. Anule primero el finiquito o consulte a su contador';
+
+/** La planilla tiene líneas de un descuento que después cerró un finiquito: primero se anula el finiquito. */
+export class PlanillaConDescuentoEnFiniquito extends ReglaDeNegocioInfringida {
+  readonly codigo = 'planilla_con_descuento_en_finiquito';
+
   constructor() {
-    super(
-      'Este descuento ya se cerró; anular el abono aumentaría lo perdonado sin registrarlo. Corríjalo por su camino o consulte a su contador.',
-    );
+    super(MENSAJE_DE_CIERRE_EN_FINIQUITO);
   }
 }
 
@@ -71,14 +84,12 @@ export class AnulaQuienAbono extends ReglaDeNegocioInfringida {
   }
 }
 
-/** El descuento de una planilla se cerró después por otro camino (condonación, anulación o finiquito): no se reabre. */
+/** El descuento de una planilla se cerró después por otro camino (condonación o anulación): no se reabre. */
 export class PlanillaConDescuentoCondonado extends ReglaDeNegocioInfringida {
   readonly codigo = 'planilla_con_descuento_condonado';
 
   constructor() {
-    super(
-      'Un descuento de esta planilla se condonó después. Anule primero la condonación y luego la planilla, o consulte a su contador.',
-    );
+    super('Un descuento de esta planilla se condonó después, por eso no se puede anular. Consulte a su contador');
   }
 }
 

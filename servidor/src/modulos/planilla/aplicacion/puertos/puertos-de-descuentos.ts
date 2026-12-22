@@ -15,6 +15,8 @@ export interface RepositorioDeDescuentos {
   bloquear(id: DescuentoProgramadoId): Promise<DescuentoProgramado | null>;
   agregar(descuento: DescuentoProgramado): Promise<void>;
   guardar(descuento: DescuentoProgramado): Promise<void>;
+  /** ¿Lo cerró un finiquito aprobado o pagado? */
+  cerradoPorFiniquito(descuentoId: string): Promise<boolean>;
 }
 
 /** Lo que la configuración decide de los anticipos. */
@@ -54,6 +56,8 @@ export interface CierreDeDescuentos {
   reabrirCubiertosPor(planillaId: string): Promise<DescuentoCambiado[]>;
   /** ¿Algún descuento con líneas de esa planilla se cerró después por condonación, anulación o finiquito (§37.14)? */
   hayCerradosDespuesDe(planillaId: string): Promise<boolean>;
+  /** ¿Algún descuento con líneas de esa planilla lo cerró un finiquito que no es ella (§37.18, decisión 3)? */
+  hayEnFiniquitoDe(planillaId: string): Promise<boolean>;
   /** ¿Anular la planilla dejaría reintegrado más de lo que las demás planillas descontaron? */
   hayReintegrosSinRespaldo(planillaId: string): Promise<boolean>;
   /** Cuántos descuentos cambiaron después de calcular la planilla, entre los que tomó o los que le tocaban. */

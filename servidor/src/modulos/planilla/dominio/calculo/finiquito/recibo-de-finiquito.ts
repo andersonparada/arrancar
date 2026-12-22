@@ -6,7 +6,13 @@ import type { AvisoDeRecibo, LineaCalculada, ReciboCalculado } from '../salida.j
 import { totalesDe } from '../totales.js';
 import { centavosDeTexto } from '../dinero.js';
 import { aEntero } from '../fraccion.js';
-import { cotizaElFiniquito, cuotasDeFiniquito, type DatosDeCuotasDeFiniquito } from './cuotas-de-finiquito.js';
+import { asumirLaCuotaDelFiniquito } from './cuota-asumida-del-finiquito.js';
+import {
+  contextoDeCuotas,
+  cotizaElFiniquito,
+  cuotasDeFiniquito,
+  type DatosDeCuotasDeFiniquito,
+} from './cuotas-de-finiquito.js';
 import { aplicarDescuentosDelFiniquito } from './descuentos-de-finiquito.js';
 import type { DatosDeDescuentosDelFiniquito } from './tipos-de-descuentos.js';
 import type { ComputoDeFiniquito } from './tipos.js';
@@ -58,7 +64,7 @@ export interface DatosDelReciboDeFiniquito {
  */
 export function reciboDeFiniquito({ cuotas, lineas, avisos, descuentos }: DatosDelReciboDeFiniquito): ReciboCalculado {
   const aplicados = aplicarDescuentosDelFiniquito([...lineas, ...cuotasDeFiniquito(cuotas, lineas)], descuentos);
-  const lista = aplicados.lineas;
+  const lista = asumirLaCuotaDelFiniquito(aplicados.lineas, contextoDeCuotas(cuotas));
   return {
     diasPagados: '0.00',
     diasLaborados: '0.00',

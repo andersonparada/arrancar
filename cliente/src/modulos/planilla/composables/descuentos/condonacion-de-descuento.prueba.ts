@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Descuento } from '../../servicios/descuentos.tipos';
-import {
-  TRATAMIENTOS_POR_OMISION,
-  advertenciasDeCondonacion,
-  perdonaElSaldo,
-  tratamientoDe,
-} from './condonacion-de-descuento';
+import { TRATAMIENTOS_POR_OMISION, perdonaElSaldo, tratamientoDe } from './condonacion-de-descuento';
 
 const descuento = (cambios: Partial<Descuento> = {}): Descuento =>
   ({ clase: 'anticipo', estado: 'vigente', saldo: '100.00', formaDePago: null, ...cambios }) as Descuento;
@@ -24,14 +19,5 @@ describe('condonación de un descuento', () => {
     expect(perdonaElSaldo(descuento({ clase: 'deuda_con_el_patrono' }), 'anular')).toBe(true);
     expect(perdonaElSaldo(descuento({ clase: 'embargo_comun' }), 'terminar')).toBe(false);
     expect(perdonaElSaldo(descuento({ saldo: '0.00' }), 'terminar')).toBe(false);
-  });
-
-  it('no pide incluir a mano lo que el sistema ya agrega', () => {
-    const avisos = [{ codigo: 'condonacion_puede_ser_salario', detalle: 'inclúyalo' }];
-    expect(advertenciasDeCondonacion(avisos, 'ingreso_afecto_en_planilla')[0]!.detalle).toContain(
-      'No lo agregue a mano',
-    );
-    expect(advertenciasDeCondonacion(avisos, 'solo_avisar')).toEqual(avisos);
-    expect(advertenciasDeCondonacion(undefined, 'solo_avisar')).toEqual([]);
   });
 });

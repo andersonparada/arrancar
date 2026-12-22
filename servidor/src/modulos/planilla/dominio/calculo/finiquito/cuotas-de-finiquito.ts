@@ -3,6 +3,7 @@ import { calcularAportesPatronales, calcularIgssLaboral, cotizaAlIgss, type Cont
 import type { ConceptoDeCalculo, EmpresaDeCalculo, ParametrosDeCalculo } from '../entrada.js';
 import { ConceptoDeSistemaFaltante } from '../errores-de-calculo.js';
 import type { RecalculoDelRecibo } from '../recalculo.js';
+import { asumirLaCuotaDelFiniquito } from './cuota-asumida-del-finiquito.js';
 import { aplicarDescuentosDelFiniquito } from './descuentos-de-finiquito.js';
 import type { DatosDeDescuentosDelFiniquito } from './tipos-de-descuentos.js';
 import type { LineaCalculada } from '../salida.js';
@@ -73,7 +74,7 @@ export function recalcularCuotasDeFiniquito(
     saldo === null ? [] : [[id, saldo]],
   );
   return {
-    lineas: aplicados.lineas,
+    lineas: asumirLaCuotaDelFiniquito(aplicados.lineas, contextoDeCuotas(datos)),
     bajoElMinimo: false,
     avisosDeEmbargos: aplicados.avisos,
     saldosDeDescuentos: new Map(saldos),

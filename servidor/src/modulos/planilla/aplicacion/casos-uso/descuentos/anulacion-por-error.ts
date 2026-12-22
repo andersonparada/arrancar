@@ -2,10 +2,10 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import {
   CausaDeAnulacionObligatoria,
-  QuienRegistroOPagoNoCondona,
   RegistroPorErrorConMovimientos,
   RegistroPorErrorSoloEnDeudas,
-} from '../../../dominio/errores-de-descuento.js';
+} from '../../../dominio/errores-de-anulacion-por-error.js';
+import { QuienRegistroOPagoNoCondona } from '../../../dominio/errores-de-descuento.js';
 import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { DescuentoDto, VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import type { RepositorioDeCondonaciones } from '../../puertos/puertos-de-condonaciones.js';

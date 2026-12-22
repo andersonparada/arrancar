@@ -58,6 +58,7 @@ export class TerminarDescuento {
       vista: datos.vista,
       usuarioId: operador.usuarioId,
       separacion: () => politicas.separacionDeFunciones(operador),
+      tratamiento: (porDanos) => politicas.tratamientoDeCondonacion(operador, porDanos),
     });
   }
 }

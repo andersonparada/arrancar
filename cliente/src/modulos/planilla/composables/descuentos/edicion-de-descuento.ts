@@ -50,6 +50,8 @@ export interface EdicionDeDescuento extends EdicionDeConstancia, EdicionEnLaLiqu
   copiaDeAnulado: boolean;
 }
 
+const SIN_MOTIVO_NI_COPIA = { motivo: '', copiaDeAnulado: false } as const;
+
 /** La ventana abierta para un descuento nuevo; `fecha` es hoy y `trabajadorId` ya viene si se abre desde la ficha. */
 export const edicionNueva = (datos: { trabajadorId?: string | null; fecha: string }): EdicionDeDescuento => ({
   abierta: true,
@@ -72,10 +74,9 @@ export const edicionNueva = (datos: { trabajadorId?: string | null; fecha: strin
   alimentosAtrasadosDesde: '',
   ...enLaLiquidacionVacia(),
   ...constanciaVacia(),
-  motivo: '',
   montoTotalOriginal: '',
   subtipoOriginal: null,
-  copiaDeAnulado: false,
+  ...SIN_MOTIVO_NI_COPIA,
 });
 
 /** La ventana abierta con lo registrado, para corregirlo. */
@@ -100,10 +101,9 @@ export const edicionDe = (descuento: Descuento, nombre: string): EdicionDeDescue
   alimentosAtrasadosDesde: textoDeEdicion(descuento.alimentosAtrasadosDesde),
   ...enLaLiquidacionDe(descuento),
   ...constanciaDe(descuento),
-  motivo: '',
   montoTotalOriginal: textoDeEdicion(descuento.montoTotal),
   subtipoOriginal: descuento.subtipoDeDeuda,
-  copiaDeAnulado: false,
+  ...SIN_MOTIVO_NI_COPIA,
 });
 
 /**

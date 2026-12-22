@@ -1,6 +1,6 @@
 /**
  * Un descuento terminado es un estado de cierre (`docs/modulos/diseno-planilla.md` §31.1.1): no se anula, ni deja una
- * auditoría ni un evento nuevos. Y el evento `planilla.condonacion_registrada` dice si fue reversión o condonación.
+ * auditoría ni un evento nuevos. Y toda condonación sale por `planilla.condonacion_registrada`, con su tratamiento y su monto.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';

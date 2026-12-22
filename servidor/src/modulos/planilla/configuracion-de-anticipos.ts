@@ -29,7 +29,7 @@ export const configuracionDeAnticipos: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'planilla.anticipos.tratamiento_de_condonacion_de_danos',
     descripcion:
-      'Lo mismo para la deuda por daños o pérdidas que el patrono carga al trabajador (CT art. 62, c y d): la condonación de un daño puede no ser ingreso del trabajador; por omisión solo avisa, hasta que el abogado laboral confirme el tratamiento.',
+      'Lo mismo para la deuda por daños o pérdidas que el patrono carga al trabajador (CT art. 62, c y d). Solo avisar (recomendado): no se agrega nada a la planilla y su contador decide.',
     esquema: z.enum(['ingreso_afecto_en_planilla', 'solo_avisar']),
     predeterminado: 'solo_avisar',
     niveles: ['empresa', 'instalacion'],

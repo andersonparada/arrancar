@@ -6,6 +6,7 @@ import {
   AbonoInvalido,
   AbonoSinReversaEnBancos,
   AbonoYaAnulado,
+  MENSAJE_DE_CIERRE_EN_FINIQUITO,
 } from '../../../dominio/abonos/errores-de-abono.js';
 import { conflictoAlAnular } from '../../../dominio/abonos/separacion-de-funciones-del-abono.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
@@ -117,7 +118,7 @@ export class AnularAbono {
   /**
    * Anular un abono nunca deja saldo positivo en un descuento cerrado sin pasar por un camino registrado (§37.14): solo la
    * causa del cierre decide. Vigente, no se reabre; cerrado por un abono, se reabre; cerrado por una planilla, se reabre o se
-   * rechaza según la configuración; cerrado por condonación, anulación, finiquito o a mano, no se anula.
+   * rechaza según la configuración; cerrado por un finiquito, condonación, anulación o a mano, no se anula.
    */
   private async debeReabrir(operador: Operador, descuento: DescuentoProgramado): Promise<boolean> {
     const { estado, cierre } = descuento.instantanea();
@@ -125,9 +126,16 @@ export class AnularAbono {
     if (estado !== 'terminado' || cierre === null || !esCierreReversible(cierre.causa))
       throw new AbonoDeDescuentoCerrado();
     if (cierre.causa === 'abono') return true;
+    await this.exigirSinFiniquito(descuento.id.valor);
     const decision = await this.dependencias.politicas.anularAbonoDeDescuentoCubierto(operador);
     if (decision === 'rechazar') throw new AbonoDeDescuentoCerrado();
     return true;
+  }
+
+  /** Lo que cerró un finiquito no se reabre por un abono, diga lo que diga la configuración (§37.18, decisión 3). */
+  private async exigirSinFiniquito(descuentoId: string): Promise<void> {
+    if (await this.dependencias.descuentos.cerradoPorFiniquito(descuentoId))
+      throw new AbonoDeDescuentoCerrado(MENSAJE_DE_CIERRE_EN_FINIQUITO);
   }
 
   private async reabrir(descuento: DescuentoProgramado): Promise<void> {
