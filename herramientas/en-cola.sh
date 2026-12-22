@@ -7,6 +7,8 @@ set -uo pipefail
 puestos=${PUESTOS_DE_PRUEBAS:-3}
 carpeta=${CARPETA_DE_LA_COLA:-/tmp/arrancar-cola-de-pruebas}
 mkdir -p "$carpeta"
+# Pocos workers por corrida: hay hasta tres a la vez, además de la suite del coordinador.
+export VITEST_MAX_WORKERS=${VITEST_MAX_WORKERS:-3}
 
 avisado=0
 while :; do

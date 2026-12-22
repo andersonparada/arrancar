@@ -30,7 +30,7 @@ del 2026-10-05; nació para ranchos ganaderos y parcelas.
 | Frontend          | Vue 3 + Vite + Tailwind 4 + Pinia + vue-router, PWA con vite-plugin-pwa       |
 | Despliegue        | Docker Compose: Caddy (HTTPS automático) + app + PostgreSQL + respaldo diario |
 | Servidor objetivo | VPS de 4–6 USD/mes (1–2 GB de RAM)                                            |
-| Desarrollo        | WSL Ubuntu 22.04, PostgreSQL en Docker (puerto 5433)                          |
+| Desarrollo        | WSL Ubuntu 22.04, PostgreSQL en Docker (5433; el de pruebas, en memoria, 5434) |
 
 ## 3. Arquitectura
 
@@ -7563,3 +7563,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   validó el diseño. La referencia del banco ya no se veta; marcar una nota y ligar un pago sustituto de apertura con costo
   asignado se rechazan siempre; mensajes nuevos. Queda CT-ORI-b (apertura de Activos fijos con el auxiliar completo),
   obligatorio antes del primer cliente en producción. Detalle en `docs/modulos/diseno-contabilidad.md`.
+- **2026-12-22, pruebas más rápidas (decisión del dueño).** Las bases de pruebas pasan a un PostgreSQL propio en memoria
+  (`postgres-pruebas`, 5434). Medido con 24 archivos y la máquina libre: de 80 s (6 workers, disco) a 45 s (12 workers, memoria), y
+  borrar las bases, de 12 s a 1 s. Los agentes ya no limpian bases ni esperan durmiendo, y se integra en lotes de 4 a 6 pasos.
