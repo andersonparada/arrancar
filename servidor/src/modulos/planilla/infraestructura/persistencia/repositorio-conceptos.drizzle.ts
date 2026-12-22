@@ -5,6 +5,7 @@ import type { Referencia } from '../../dominio/ciclos-de-conceptos.js';
 import type { Concepto, ConceptoId } from '../../dominio/concepto.js';
 import { leerArbolDeFormula } from './arbol-de-formula.esquema.js';
 import { referenciasDeFormulas, type ConceptoConFormula } from '../../dominio/formula/referencias-de-formulas.js';
+import { devuelveDescuento } from '../../dominio/naturalezas.js';
 import { mapeadorDeConcepto } from './concepto.mapeador.js';
 import { conceptosBase } from './conceptos-base.tablas.js';
 import { conceptos } from './conceptos.tablas.js';
@@ -69,6 +70,14 @@ export class RepositorioConceptosDrizzle implements RepositorioConceptos {
       .from(conceptos)
       .where(inArray(conceptos.codigo, [...codigos]));
     return new Map(filas.map(({ id, codigo }) => [codigo, id]));
+  }
+
+  async algunoDevuelveDescuento(ids: readonly string[]): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ naturaleza: conceptos.naturaleza })
+      .from(conceptos)
+      .where(inArray(conceptos.id, [...ids]));
+    return filas.some(({ naturaleza }) => devuelveDescuento(naturaleza));
   }
 
   async referencias(): Promise<Referencia[]> {

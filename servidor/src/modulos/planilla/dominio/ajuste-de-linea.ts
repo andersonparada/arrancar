@@ -3,7 +3,7 @@ import { basesDe } from './calculo/bases.js';
 import type { RecalculoDelRecibo } from './calculo/recalculo.js';
 import type { AvisoDeRecibo, BasesDelRecibo, LineaCalculada } from './calculo/salida.js';
 import { totalesDe, type TotalesDelRecibo } from './calculo/totales.js';
-import { AjusteDeLineaInvalido, LineaNoEncontrada } from './errores-de-planilla.js';
+import { AjusteDeLineaInvalido, LineaNoAjustable, LineaNoEncontrada } from './errores-de-planilla.js';
 import { LARGO_DEL_MOTIVO, motivoValido } from './motivos-de-planilla.js';
 
 /** Una línea guardada de un recibo: la calculada con su identificador y, si se ajustó, el motivo. */
@@ -76,6 +76,7 @@ function exigirNetoNoNegativo(lineas: readonly LineaGuardada[], ajusteIntacto: b
  * líneas ajustadas antes siguen fijas. Sin `recalcular` solo se cambia la línea. El neto no puede quedar negativo.
  * @throws AjusteDeLineaInvalido si falta el motivo, el monto no es válido, no cambia nada o el neto queda negativo.
  * @throws LineaNoEncontrada si la línea no es del recibo.
+ * @throws LineaNoAjustable si la línea sale de una condonación, un reintegro o la cuota del IGSS que asume el patrono.
  */
 export function ajustarLinea(
   lineas: readonly LineaGuardada[],
@@ -99,6 +100,16 @@ export function ajustarLinea(
   };
 }
 
+/** Son reflejo de un documento o de un cálculo: a mano pagarían dos veces, cobrarían lo perdonado o descuadrarían el IGSS. */
+const POR_QUE_NO_SE_AJUSTA: Partial<Record<LineaGuardada['naturaleza'], string>> = {
+  reintegro_de_descuento: 'Anule el reintegro y regístrelo con el monto correcto',
+  condonacion_de_deuda:
+    'El monto sale de la condonación registrada y no se cambia en el recibo; si está mal, consulte a su contador',
+  condonacion_aplicada:
+    'El monto sale de la condonación registrada y no se cambia en el recibo; si está mal, consulte a su contador',
+  igss_laboral_asumida: 'Se calcula sola con la cuota del IGSS',
+};
+
 /** La línea con su monto fijado a mano: lo que no cupo en el neto deja de ser pendiente (el monto es el que se escribió). */
 function lineaAjustada(
   lineas: readonly LineaGuardada[],
@@ -107,6 +118,8 @@ function lineaAjustada(
   const { ajuste, motivo } = datos;
   const actual = lineas.find((linea) => linea.id === ajuste.lineaId);
   if (actual === undefined) throw new LineaNoEncontrada();
+  const porQueNo = POR_QUE_NO_SE_AJUSTA[actual.naturaleza];
+  if (porQueNo !== undefined) throw new LineaNoAjustable(porQueNo);
   if (actual.monto === ajuste.monto) throw new AjusteDeLineaInvalido('El monto es el mismo que ya tiene la línea.');
   return { ...actual, monto: ajuste.monto, pendienteNoDescontado: 0, origen: 'ajuste_manual', motivoDeAjuste: motivo };
 }

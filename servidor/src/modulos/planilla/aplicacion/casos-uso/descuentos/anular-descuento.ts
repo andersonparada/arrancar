@@ -3,6 +3,12 @@ import type { PeriodosContables } from '../../../../core/compartido/aplicacion/e
 import { ReglaDeNegocioInfringida } from '../../../../core/compartido/dominio/errores.js';
 import { RecursoEnUso } from '../../../../core/compartido/aplicacion/errores.js';
 import { DescuentoConAplicaciones, DescuentoInvalido } from '../../../dominio/errores-de-descuento.js';
+import {
+  AnticipoConAbonos,
+  AnticipoConCondonacion,
+  AnticipoConReintegros,
+} from '../../../dominio/errores-de-entrega.js';
+import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import { proyectarDescuento, type DescuentoDto, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import { registrarCondonacion, type DependenciasDeCondonacion } from './registrar-condonacion.js';
@@ -37,6 +43,20 @@ export type DependenciasDeAnulacion = DependenciasDeDescuentos &
 
 type Datos = { descuentoId: string; motivo: string; vista: VistaDeDescuentos; causa?: CausaDeAnulacion | undefined };
 
+/**
+ * Un anticipo pagado por Bancos se reversa entero: no puede tener abonos, reintegros ni condonaciones, o el saldo del
+ * trabajador no quedaría en cero.
+ */
+async function exigirEntregaReversible(
+  condonaciones: Pick<DependenciasDeAnulacion['condonaciones'], 'hayDe'>,
+  antes: DescuentoDto,
+): Promise<void> {
+  if (antes.clase !== 'anticipo' || antes.movimientoId === null) return;
+  if (aCentavos(antes.abonado ?? '0') > 0) throw new AnticipoConAbonos();
+  if (aCentavos(antes.reintegrado ?? '0') > 0) throw new AnticipoConReintegros();
+  if (await condonaciones.hayDe(antes.id)) throw new AnticipoConCondonacion();
+}
+
 export class AnularDescuento {
   constructor(private readonly dependencias: DependenciasDeAnulacion) {}
 
@@ -51,7 +71,8 @@ export class AnularDescuento {
    * `planilla.anticipo_anulado`; queda en la auditoría como `anular`, con el descuento como estaba.
    * @throws DescuentoInvalido si falta el motivo; CausaDeAnulacionObligatoria, RegistroPorErrorConMovimientos,
    *   MontosSinPermiso, AnticiposSinPermiso, CondonarSinPermiso,
-   *   QuienRegistroOPagoNoCondona, AnticipoSinReversaEnBancos, DescuentoConAplicaciones, DescuentoYaAnulado,
+   *   QuienRegistroOPagoNoCondona, AnticipoSinReversaEnBancos, DescuentoConAplicaciones, AnticipoConAbonos,
+   *   AnticipoConReintegros, AnticipoConCondonacion, DescuentoYaAnulado,
    *   DescuentoYaTerminado (un descuento terminado no se anula), PeriodoContableCerrado y RecursoNoEncontrado.
    */
   ejecutar(operador: Operador, datos: Datos) {
@@ -68,6 +89,7 @@ export class AnularDescuento {
     exigirPermisosDeCierre(vista, antes, true);
     descuento.anular(motivo);
     if (await consultas.tieneAplicaciones(descuentoId)) throw new DescuentoConAplicaciones();
+    await exigirEntregaReversible(this.dependencias.condonaciones, antes);
     const porError = esPorErrorDeRegistro(antes, datos.causa);
     const advertencias = porError
       ? await revisarAnulacionPorError(this.dependencias, { operador, antes, vista })

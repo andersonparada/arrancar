@@ -10,12 +10,14 @@ function atender(datos: {
   pagos?: Array<{ estado: string }>;
   retiros?: Array<{ estado: string }>;
   anticipos?: Array<{ estado: string }>;
+  abono?: boolean;
 }) {
   return new AtenderMovimientoPorCambiar({
     unidadDeTrabajo: { ejecutar: (_operador: Operador, trabajo: () => Promise<unknown>) => trabajo() } as never,
     pagos: { delMovimiento: async () => datos.pagos ?? [] } as never,
     retiros: { delMovimiento: async () => datos.retiros ?? [] } as never,
     descuentos: { delMovimiento: async () => datos.anticipos ?? [] } as never,
+    abonos: { respaldaAlguno: async () => datos.abono ?? false },
   }).ejecutar(operador, aviso);
 }
 
@@ -32,6 +34,12 @@ describe('atender el aviso de un movimiento de Bancos por cambiar', () => {
   it('rechaza si respalda el pago de un anticipo que no está anulado', async () => {
     await expect(atender({ anticipos: [{ estado: 'terminado' }] })).rejects.toThrow(/anticipo/);
     await expect(atender({ anticipos: [{ estado: 'anulado' }] })).resolves.toBeUndefined();
+  });
+
+  it('rechaza si respalda un abono o un reintegro vigente, sin nombre ni monto', async () => {
+    await expect(atender({ abono: true })).rejects.toThrow(
+      'Este movimiento es de un abono o reintegro de Planilla. Anúlelo desde Planilla, en el descuento del trabajador',
+    );
   });
 
   it('deja pasar lo que ya está anulado', async () => {

@@ -7,6 +7,7 @@ import {
   maximoAReintegrar,
   reintegroNuevo,
   resumenDelReintegro,
+  textoDelReintegro,
   verReintegrosDe,
 } from './reintegro-de-descuento';
 
@@ -54,5 +55,31 @@ describe('reintegros', () => {
     const cheque = { ...base, porBancos: true, forma: 'cheque' as const, chequeraId: 'h1', cuentaBancariaId: 'c1' };
     expect(datosDelReintegro(cheque)).toMatchObject({ forma: 'cheque', chequeraId: 'h1', cuentaBancariaId: null });
     expect(resumenDelReintegro(base)).toContain('siguiente planilla');
+  });
+});
+
+describe('cuando Bancos pide aprobación', () => {
+  const base = {
+    ...reintegroNuevo({ descuento: descuento(), persona: 'Ana', porBancos: true, cuentaBancariaId: 'c1' }),
+    monto: '10',
+    motivo: 'Se cobró dos veces',
+  };
+
+  it('solo manda «con la planilla» si se elige', () => {
+    expect(datosDelReintegro(base)).not.toHaveProperty('conLaPlanilla');
+    expect(datosDelReintegro({ ...base, conLaPlanilla: true })).toMatchObject({
+      forma: 'transferencia',
+      conLaPlanilla: true,
+    });
+  });
+
+  it('el resumen dice que se paga con la siguiente planilla', () => {
+    expect(resumenDelReintegro({ ...base, conLaPlanilla: true })).toContain('con la siguiente planilla');
+  });
+
+  it('lo que no se ha pagado se muestra pendiente', () => {
+    const reintegro = { fecha: '2026-03-09', monto: '10.00', forma: 'en_planilla' as const };
+    expect(textoDelReintegro({ ...reintegro, pendienteDePago: true } as never)).toContain('pendiente');
+    expect(textoDelReintegro({ ...reintegro, pendienteDePago: false } as never)).not.toContain('pendiente');
   });
 });

@@ -61,7 +61,8 @@ export class RegistrarReintegro {
    * nunca devuelve la cuota del IGSS ni el ISR. Queda en la auditoría como `pagar` del descuento y publica
    * `planilla.reintegro_registrado`.
    * @throws MontosSinPermiso, RecursoNoEncontrado (también un embargo sin ver embargos), ReintegroInvalido,
-   *   ReintegroExcedeLoDescontado, ReintegroSinMedio, FechaDePagoInvalida, PeriodoContableCerrado y lo que rechace Bancos.
+   *   ReintegroExcedeLoDescontado, ReintegroSinMedio,
+   *   ReintegroRequiereAprobacion, ReintegroSinAprobacionPendiente, FechaDePagoInvalida, PeriodoContableCerrado y lo que rechace Bancos.
    */
   ejecutar(operador: Operador, datos: Datos) {
     exigirPermisosDeEscritura(datos.vista, false);
@@ -73,28 +74,30 @@ export class RegistrarReintegro {
     const descuento = await descuentoBloqueado(descuentos, descuentoId);
     const antes = await consultas.obtener(descuentoId);
     if (!esVisible(antes, vista)) throw new RecursoNoEncontrado('El descuento');
-    const abono = await this.armar(operador, { antes, solicitud });
+    const { avisos, ...abono } = await this.armar(operador, { antes, solicitud });
     const { empresaId, localidadId, grupoDePagoId } = descuento.instantanea();
     await abonos.agregar(abono, { empresaId: empresaId.valor, localidadId, grupoDePagoId });
     await descuentos.guardar(descuento);
     await this.dejarRastro(abono, antes);
     await publicarReintegroRegistrado(this.dependencias, { operador, descuento: antes, movimiento: abono });
-    return { ...aAbonoDto(abono), advertencias: [] };
+    const advertencias = avisos.map((detalle) => ({ codigo: 'aviso_de_bancos', detalle }));
+    return { ...aAbonoDto(abono), pendienteDePago: abono.forma === 'en_planilla', advertencias };
   }
 
   /** El reintegro revisado y ya pagado (o puesto en la planilla). */
   private async armar(
     operador: Operador,
     datos: { antes: DescuentoDto; solicitud: SolicitudDeReintegro },
-  ): Promise<AbonoRegistrado> {
+  ): Promise<AbonoRegistrado & { avisos: string[] }> {
     const { antes, solicitud } = datos;
     const montoCentavos = montoDelReintegro(solicitud.monto);
     const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
     const motivo = validarReintegro({ montoCentavos, fecha, motivo: solicitud.motivo }, maximoDe(antes));
     const reintegroId = Identificador.nuevo().valor;
     const pedido = { antes, solicitud, reintegroId, montoCentavos, fecha };
-    const pago = await pagarElReintegro(this.dependencias, operador, pedido);
-    return reintegroNuevo(operador, { ...pago, id: reintegroId, descuentoId: antes.id, fecha, montoCentavos, motivo });
+    const { avisos, ...pago } = await pagarElReintegro(this.dependencias, operador, pedido);
+    const datosDelAbono = { ...pago, id: reintegroId, descuentoId: antes.id, fecha, montoCentavos, motivo };
+    return { ...reintegroNuevo(operador, datosDelAbono), avisos };
   }
 
   private async dejarRastro(abono: AbonoRegistrado, antes: DescuentoDto): Promise<void> {

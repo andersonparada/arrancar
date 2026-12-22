@@ -1,5 +1,5 @@
 import { costoSalarialDe } from '../../dominio/reparto-de-costo.js';
-import { and, count, eq, inArray } from 'drizzle-orm';
+import { and, count, eq, inArray, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
@@ -53,7 +53,18 @@ export class RepositorioDeRecibosDrizzle implements RepositorioDeRecibos {
         .update(novedades)
         .set({ planillaId: planilla.planillaId })
         .where(inArray(novedades.id, datos.novedadIds));
+      await this.soltarLasSinLinea(planilla.planillaId);
     }
+  }
+
+  /** Una novedad de un descuento solo queda tomada si produjo su línea: si no, se daría por pagada sin pagarse. */
+  private async soltarLasSinLinea(planillaId: string): Promise<void> {
+    await transaccionEnCurso().execute(sql`
+      update planilla.novedades n set planilla_id = null
+       where n.planilla_id = ${planillaId}::uuid and n.origen = 'descuentos'
+         and not exists (
+           select 1 from planilla.lineas_de_recibo l join planilla.recibos r on r.id = l.recibo_id
+            where r.planilla_id = ${planillaId}::uuid and l.novedad_id = n.id)`);
   }
 
   async buscarConLineas(planillaId: string, reciboId: string): Promise<ReciboConLineas> {

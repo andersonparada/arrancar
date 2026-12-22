@@ -59,7 +59,7 @@ export class AnularTerminacion {
     const ultima = await condiciones.ultimaDe(relacion.id.valor);
     if (ultima) {
       ultima.fijarVigenteHasta(null);
-      await condiciones.guardar(ultima);
+      await condiciones.guardarVigencia(ultima);
     }
     trabajador.marcarActivo(true);
     await trabajadores.guardar(trabajador);

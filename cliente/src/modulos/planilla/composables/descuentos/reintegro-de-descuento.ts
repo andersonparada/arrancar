@@ -19,7 +19,13 @@ export interface EdicionDeReintegro {
   cuentaBancariaId: string | null;
   chequeraId: string | null;
   referencia: string;
+  /** El servidor respondió que Bancos pide aprobación para este pago: se ofrece devolverlo con la planilla. */
+  pideAprobacion: boolean;
+  conLaPlanilla: boolean;
 }
+
+/** El código con el que el servidor responde que ese pago no sale al momento. */
+export const REINTEGRO_PIDE_APROBACION = 'reintegro_requiere_aprobacion_en_bancos';
 
 export interface PermisosDeReintegros {
   verMontos: boolean;
@@ -59,6 +65,8 @@ export const reintegroCerrado = (): EdicionDeReintegro => ({
   cuentaBancariaId: null,
   chequeraId: null,
   referencia: '',
+  pideAprobacion: false,
+  conLaPlanilla: false,
 });
 
 export const reintegroNuevo = (datos: {
@@ -117,6 +125,7 @@ function datosDelMedio(edicion: EdicionDeReintegro): Partial<DatosDeReintegro> {
     cuentaBancariaId: transferencia ? edicion.cuentaBancariaId : null,
     chequeraId: transferencia ? null : edicion.chequeraId,
     referencia: textoONulo(edicion.referencia),
+    ...(edicion.conLaPlanilla ? { conLaPlanilla: true } : {}),
   };
 }
 
@@ -130,11 +139,12 @@ export const datosDelReintegro = (edicion: EdicionDeReintegro): DatosDeReintegro
 /** Lo que se confirma antes de registrar; `medio` es la cuenta o la chequera elegida. */
 export function resumenDelReintegro(edicion: EdicionDeReintegro, medio = 'la cuenta de la empresa'): string {
   const monto = formatearMonto(montoDe(edicion.monto));
-  const como = !edicion.porBancos
-    ? 'Se pagará con la siguiente planilla, como un ingreso que no es salario.'
-    : edicion.forma === 'transferencia'
-      ? `Sale por transferencia desde ${medio}; queda registrado en Bancos.`
-      : `Sale con un cheque no negociable de ${medio}.`;
+  const como =
+    !edicion.porBancos || edicion.conLaPlanilla
+      ? 'Se pagará con la siguiente planilla, como un ingreso que no es salario.'
+      : edicion.forma === 'transferencia'
+        ? `Sale por transferencia desde ${medio}; queda registrado en Bancos.`
+        : `Sale con un cheque no negociable de ${medio}.`;
   return `Se devuelven ${monto} a ${edicion.persona} por lo que se le descontó de más. ${como} El saldo del descuento sube por ese monto y no se devuelven cuotas del IGSS ni ISR.`;
 }
 
@@ -146,5 +156,7 @@ const POR_DONDE: Record<Abono['forma'], string> = {
   deposito: 'por depósito',
 };
 
-export const textoDelReintegro = (reintegro: Abono): string =>
-  `${formatearFecha(reintegro.fecha)} · ${formatearMonto(reintegro.monto)} · ${POR_DONDE[reintegro.forma]}`;
+export const textoDelReintegro = (reintegro: Abono): string => {
+  const texto = `${formatearFecha(reintegro.fecha)} · ${formatearMonto(reintegro.monto)} · ${POR_DONDE[reintegro.forma]}`;
+  return reintegro.pendienteDePago ? `${texto} · pendiente: se paga con la próxima planilla` : texto;
+};

@@ -12,7 +12,17 @@ type Dependencias = Pick<DependenciasDeCalculo, 'descuentos' | 'consultasDeDescu
  */
 export async function exigirDescuentosAlDia(dependencias: Dependencias, planillaId: string): Promise<void> {
   if ((await dependencias.descuentos.cambiadosTrasCalcular(planillaId)) > 0)
-    throw new DescuentosCambiadosDespuesDeCalcular();
+    throw new DescuentosCambiadosDespuesDeCalcular(await personasPorResolver(dependencias, planillaId));
+}
+
+/** Los nombres de quienes traban la aprobación por una condonación o un reintegro, hasta donde llega el alcance. */
+async function personasPorResolver(dependencias: Dependencias, planillaId: string): Promise<string[]> {
+  const nombres: string[] = [];
+  for (const id of await dependencias.descuentos.conNovedadesSinAlDia(planillaId)) {
+    const nombre = await dependencias.consultasDeDescuentos.nombreDelTrabajador(id);
+    if (nombre !== null) nombres.push(nombre);
+  }
+  return nombres;
 }
 
 /**

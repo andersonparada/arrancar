@@ -66,7 +66,7 @@ export class EliminarCondicion {
     const relacionId = eliminada.instantanea().relacionId;
     const relacion = await relaciones.buscar(Identificador.desde(relacionId));
     anterior.fijarVigenteHasta(relacion?.instantanea().fechaDeFin ?? null);
-    await condiciones.guardar(anterior);
+    await condiciones.guardarVigencia(anterior);
     const ultima = await relaciones.ultimaDe(trabajador.id.valor);
     if (ultima?.id.valor !== relacionId) return;
     const { localidadId, grupoDePagoId } = anterior.instantanea();

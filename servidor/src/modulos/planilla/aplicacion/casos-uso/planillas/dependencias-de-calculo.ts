@@ -34,7 +34,7 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
   politicasContables: PoliticasContables;
   /** Terminar los descuentos cubiertos al aprobar y reabrirlos al anular. */
   descuentos: CierreDeDescuentos;
-  consultasDeDescuentos: Pick<ConsultasDeDescuentos, 'obtener'>;
+  consultasDeDescuentos: Pick<ConsultasDeDescuentos, 'obtener' | 'nombreDelTrabajador'>;
 }
 
 /** Calcular, aprobar y ajustar tocan dinero de las personas: exigen ver montos (§10.1). @throws MontosSinPermiso */

@@ -2,7 +2,7 @@ import type { ContextoDeCalculo } from './contexto.js';
 import type { DiasDelTramo } from './dias.js';
 import { calcularEmbargos } from './embargos.js';
 import { embargosFijadosDe, margenDeLasLineas, sinLosYaFijados } from './embargos-fijados.js';
-import { devengadoEnDineroDe } from './bases.js';
+import { devengadoEnDineroDe, reintegradoDe } from './bases.js';
 import { pisoDelPeriodo } from './base-de-embargo.js';
 import { sumaDeLineas } from './lineas.js';
 import type { AvisoDeRecibo, LineaCalculada } from './salida.js';
@@ -63,7 +63,9 @@ export function avisosDeEmbargos(contexto: ContextoDeCalculo, datos: DatosDeAvis
   if (contexto.entrada.configuracion.embargos.fueraDeLoPermitido)
     avisos.push(aviso('configuracion_de_embargos_no_permitida'));
   const piso = pisoDelPeriodo(contexto);
-  const neto = devengadoEnDineroDe(lineas) - sumaDeLineas(lineas, (linea) => linea.tipo === 'descuento');
+  // Sin el reintegro: es dinero que ya era suyo y escondería que el embargo lo deja bajo el mínimo.
+  const neto =
+    devengadoEnDineroDe(lineas) - reintegradoDe(lineas) - sumaDeLineas(lineas, (linea) => linea.tipo === 'descuento');
   if (piso > 0 && neto < piso && embargos.some((linea) => linea.monto > 0))
     avisos.push(aviso('neto_bajo_minimo_por_embargo'));
   return avisos;

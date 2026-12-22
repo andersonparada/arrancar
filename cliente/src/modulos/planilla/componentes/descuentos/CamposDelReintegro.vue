@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
@@ -78,6 +79,12 @@ const sinMedios = computed(() =>
         No hay {{ edicion.forma === 'cheque' ? 'chequeras con cheques disponibles' : 'cuentas en quetzales' }} que usted
         pueda usar. Pida acceso en Bancos o que otra persona registre el reintegro.
       </p>
+      <CampoInterruptor
+        v-if="edicion.pideAprobacion"
+        v-model="edicion.conLaPlanilla"
+        etiqueta="Devolverlo con la próxima planilla"
+        descripcion="Bancos pide aprobación para este pago. Con la relación terminada, va en el finiquito o en una complementaria."
+      />
       <CampoTexto
         v-model="edicion.referencia"
         etiqueta="Referencia (opcional)"

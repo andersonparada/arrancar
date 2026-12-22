@@ -19,7 +19,7 @@ export interface DependenciasDeAbonos
 
 /** Lo que usan los reintegros: lo de los abonos, las novedades, los cheques y la política de cómo se devuelve. */
 export interface DependenciasDeReintegros extends Omit<DependenciasDeAbonos, 'bancos' | 'politicas'> {
-  bancos: DependenciasDeAbonos['bancos'] & Pick<OrdenesABancos, 'emitirCheque'>;
+  bancos: DependenciasDeAbonos['bancos'] & Pick<OrdenesABancos, 'emitirCheque' | 'evaluarAprobacion'>;
   novedadesDeDescuentos: NovedadesDeDescuentos;
   condonaciones: Pick<RepositorioDeCondonaciones, 'hayPosteriorA'>;
   politicas: Pick<PoliticasDeAnticipos, 'formaDeReintegro'>;

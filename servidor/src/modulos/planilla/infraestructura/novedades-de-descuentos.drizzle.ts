@@ -42,14 +42,17 @@ export class NovedadesDeDescuentosDrizzle implements NovedadesDeDescuentos {
       }),
     );
     await this.repositorio.agregarVarias(lista);
+    // Con un cambio de grupo ya registrado, la toma el grupo en el que está la persona en la fecha de la novedad.
+    await transaccionEnCurso().execute(
+      sql`select planilla.ubicar_novedades_de_descuentos(${pedido.descuento.trabajadorId}::uuid)`,
+    );
     return lista.map((novedad) => novedad.id.valor);
   }
 
   async laPagoUnaPlanilla(novedadId: string): Promise<boolean> {
-    const { rows } = await transaccionEnCurso().execute<{ pagada: boolean }>(sql`
-      select exists(
-        select 1 from planilla.novedades n join planilla.planillas p on p.id = n.planilla_id
-         where n.id = ${novedadId}::uuid and p.estado in ('aprobada', 'pagada')) as pagada`);
+    const { rows } = await transaccionEnCurso().execute<{ pagada: boolean }>(
+      sql`select planilla.novedad_pagada(${novedadId}::uuid) as pagada`,
+    );
     return rows[0]?.pagada === true;
   }
 

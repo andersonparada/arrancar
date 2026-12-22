@@ -19,6 +19,8 @@ export interface AbonoDto {
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
   registradoPor: string | null;
+  /** Un reintegro que va con la planilla y ninguna aprobada ha pagado todavía. */
+  pendienteDePago?: boolean;
 }
 
 /** Lo que se pide para registrar un abono: en efectivo sin Bancos, o por depósito con Bancos activo. */

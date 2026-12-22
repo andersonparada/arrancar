@@ -23,7 +23,7 @@ export const mapeadorDePlanilla = {
   },
 
   /** Con los totales completos: quien los muestra decide si el usuario los puede ver (`proyectarMontosDePlanilla`). */
-  aDto(fila: Fila): PlanillaDto {
+  aDto(fila: Fila, totalReintegros = '0.00'): PlanillaDto {
     const {
       empresaId,
       calculadaPor,
@@ -37,6 +37,7 @@ export const mapeadorDePlanilla = {
     } = fila;
     return {
       ...resto,
+      totalReintegros,
       calculadaEn: enIso(fila.calculadaEn),
       aprobadaEn: enIso(fila.aprobadaEn),
       anuladaEn: enIso(fila.anuladaEn),

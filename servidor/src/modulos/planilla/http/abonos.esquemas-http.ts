@@ -26,6 +26,7 @@ export const esquemaReintegro = z.object({
   fecha: fechaOpcional(),
   motivo: textoObligatorio(300),
   forma: z.enum(['transferencia', 'cheque']).optional(),
+  conLaPlanilla: z.boolean().optional(),
   cuentaBancariaId: z.uuid().optional(),
   chequeraId: z.uuid().optional(),
   chequeId: z.uuid().optional(),

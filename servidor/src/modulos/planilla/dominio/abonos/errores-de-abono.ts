@@ -157,3 +157,21 @@ export class PlanillaConReintegro extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** La empresa pidió una segunda persona para ese pago: el reintegro no sale al momento. */
+export class ReintegroRequiereAprobacion extends ReglaDeNegocioInfringida {
+  readonly codigo = 'reintegro_requiere_aprobacion_en_bancos';
+
+  constructor() {
+    super('Bancos pide aprobación para este pago. Puede devolverlo con la próxima planilla');
+  }
+}
+
+/** Devolver con la planilla un reintegro que se paga por Bancos solo vale cuando Bancos pide aprobación. */
+export class ReintegroSinAprobacionPendiente extends ReglaDeNegocioInfringida {
+  readonly codigo = 'reintegro_sin_aprobacion_pendiente';
+
+  constructor() {
+    super('La empresa paga los reintegros por Bancos y este pago no pide aprobación: págelo por Bancos.');
+  }
+}

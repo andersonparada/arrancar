@@ -505,6 +505,13 @@
       "when": 1797918342584,
       "tag": "0071_pl_8d_anulacion_de_reintegros",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797924111831,
+      "tag": "0072_pl_8d_hallazgos",
+      "breakpoints": true
     }
   ]
 }

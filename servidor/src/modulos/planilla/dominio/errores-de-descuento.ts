@@ -137,8 +137,13 @@ export class AnticipoInformadoNoSube extends ReglaDeNegocioInfringida {
 export class DescuentosCambiadosDespuesDeCalcular extends ReglaDeNegocioInfringida {
   readonly codigo = 'descuentos_cambiados_despues_de_calcular';
 
-  constructor() {
-    super('Cambiaron los descuentos de la planilla después de calcularla. Vuelva a calcularla antes de aprobarla.');
+  /** @param personas quienes tienen una condonación o un reintegro sin tomar, entre los que ve quien aprueba. */
+  constructor(personas: readonly string[] = []) {
+    super(
+      personas.length === 0
+        ? 'Cambiaron los descuentos de la planilla después de calcularla. Vuelva a calcularla antes de aprobarla.'
+        : `La condonación o el reintegro de ${personas.join(', ')} no está al día en la planilla. Vuelva a calcularla antes de aprobarla.`,
+    );
   }
 }
 
@@ -148,15 +153,6 @@ export class AnticipoSinPagoRegistrado extends ReglaDeNegocioInfringida {
 
   constructor() {
     super('Ese descuento no es un anticipo con su pago registrado en Planilla.');
-  }
-}
-
-/** El movimiento de Bancos respalda el pago de un anticipo: se anula desde Planilla. */
-export class MovimientoDeAnticipo extends ReglaDeNegocioInfringida {
-  readonly codigo = 'movimiento_de_anticipo';
-
-  constructor() {
-    super('Ese movimiento respalda el pago de un anticipo de salario: anule el anticipo desde Planilla.');
   }
 }
 

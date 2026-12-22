@@ -88,6 +88,7 @@ export class RepositorioDeRelacionesDrizzle implements RepositorioDeRelaciones {
     await transaccionEnCurso().execute(
       sql`select planilla.ubicar_descuentos_de(${trabajadorId}::uuid, ${ubicacion.localidadId}::uuid, ${ubicacion.grupoDePagoId}::uuid)`,
     );
+    await transaccionEnCurso().execute(sql`select planilla.ubicar_novedades_de_descuentos(${trabajadorId}::uuid)`);
     await transaccionEnCurso().execute(
       sql`select planilla.ubicar_protecciones_de(${trabajadorId}::uuid, ${ubicacion.localidadId}::uuid, ${ubicacion.grupoDePagoId}::uuid)`,
     );
@@ -162,6 +163,13 @@ export class RepositorioDeCondicionesDrizzle implements RepositorioDeCondiciones
       .delete(conceptosDeCondicion)
       .where(eq(conceptosDeCondicion.condicionId, condicion.id.valor));
     await this.escribirConceptos(condicion);
+  }
+
+  async guardarVigencia(condicion: Condicion): Promise<void> {
+    await transaccionEnCurso()
+      .update(condiciones)
+      .set({ vigenteHasta: condicion.instantanea().vigenteHasta })
+      .where(eq(condiciones.id, condicion.id.valor));
   }
 
   async guardarEnvioADgt(condicion: Condicion): Promise<void> {

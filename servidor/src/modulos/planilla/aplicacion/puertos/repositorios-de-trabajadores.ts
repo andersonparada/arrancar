@@ -38,6 +38,11 @@ export interface RepositorioDeCondiciones {
   agregar(condicion: Condicion): Promise<void>;
   /** Guarda lo cambiado y reemplaza los conceptos por los de la condición. */
   guardar(condicion: Condicion): Promise<void>;
+  /**
+   * Guarda solo `vigente_hasta`: cerrar o reabrir una condición que ya tiene recibos no reescribe sus conceptos, que la
+   * base protege.
+   */
+  guardarVigencia(condicion: Condicion): Promise<void>;
   eliminar(condicion: Condicion): Promise<void>;
   /** Guarda solo `fecha_de_envio_a_dgt`: es lo único que cambia en una condición que ya tiene recibos. */
   guardarEnvioADgt(condicion: Condicion): Promise<void>;

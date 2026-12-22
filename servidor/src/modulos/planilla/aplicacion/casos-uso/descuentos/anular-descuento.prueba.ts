@@ -33,7 +33,10 @@ const dto = {
   estado: 'vigente',
 } as DescuentoDto;
 
-function armar(bancos: () => Promise<{ forma: 'con_inverso'; fechaDelInverso: string | null }>) {
+function armar(
+  bancos: () => Promise<{ forma: 'con_inverso'; fechaDelInverso: string | null }>,
+  estado: { descuento?: Partial<DescuentoDto>; condonado?: boolean } = {},
+) {
   const guardados: string[] = [];
   const dependencias = {
     unidadDeTrabajo: { ejecutar: (_: Operador, accion: () => Promise<unknown>) => accion() },
@@ -42,7 +45,8 @@ function armar(bancos: () => Promise<{ forma: 'con_inverso'; fechaDelInverso: st
       bloquear: async () => ({ anular: () => undefined }) as unknown as DescuentoProgramado,
       guardar: async () => undefined,
     },
-    consultas: { obtener: async () => dto, tieneAplicaciones: async () => false },
+    consultas: { obtener: async () => ({ ...dto, ...estado.descuento }), tieneAplicaciones: async () => false },
+    condonaciones: { hayDe: async () => estado.condonado ?? false },
     bancos: { anularMovimiento: bancos },
     reloj: { hoy: async () => '2026-12-15' },
     periodos: { estadoDe: async () => ({ abierta: true, primerDiaAbierto: null, definitiva: false }) },
@@ -71,5 +75,25 @@ describe('anular un anticipo pagado por Bancos', () => {
     });
 
     await expect(caso.ejecutar(operador, { descuentoId: ID, motivo: MOTIVO, vista })).rejects.toThrow('red caída');
+  });
+});
+
+describe('un anticipo pagado por Bancos con dinero ya devuelto o perdonado', () => {
+  const sinLlamarABancos = async (): Promise<never> => {
+    throw new Error('no debe tocar Bancos');
+  };
+
+  it.each([
+    [{ descuento: { abonado: '200.00' } }, 'anticipo_con_abonos', /registre un abono por lo que falta/],
+    [{ descuento: { reintegrado: '20.00' } }, 'anticipo_con_reintegros', /reintegros vigentes/],
+    [{ condonado: true }, 'anticipo_con_condonacion', /ya se condonó/],
+  ])('con %o no se anula', async (estado, codigo, mensaje) => {
+    const { caso, guardados } = armar(sinLlamarABancos, estado);
+
+    const intento = caso.ejecutar(operador, { descuentoId: ID, motivo: MOTIVO, vista });
+
+    await expect(intento).rejects.toMatchObject({ codigo });
+    await expect(intento).rejects.toThrow(mensaje);
+    expect(guardados).toEqual([]);
   });
 });

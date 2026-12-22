@@ -174,6 +174,8 @@ export interface Abono {
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
   registradoPor: string | null;
+  /** Un reintegro que va con la planilla y todavía no se ha pagado. */
+  pendienteDePago?: boolean;
 }
 
 /** Lo que responde registrar o anular un abono: el abono y lo que conviene avisar sin bloquear. */
@@ -195,6 +197,8 @@ export interface DatosDeReintegro {
   fecha: string | null;
   motivo: string;
   forma?: 'transferencia' | 'cheque';
+  /** Bancos pide aprobación: se devuelve con la próxima planilla. */
+  conLaPlanilla?: boolean;
   cuentaBancariaId?: string | null;
   chequeraId?: string | null;
   referencia?: string | null;

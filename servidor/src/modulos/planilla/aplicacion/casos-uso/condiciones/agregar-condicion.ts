@@ -22,7 +22,7 @@ export async function agregarCondicion(
   const vigente = await condiciones.vigenteDe(relacion.id.valor);
   if (vigente) {
     vigente.cerrarAntesDe(datos.vigenteDesde);
-    await condiciones.guardar(vigente);
+    await condiciones.guardarVigencia(vigente);
   }
   const { fechaDeInicio, fechaDeFin } = relacion.instantanea();
   const condicion = Condicion.crear(Identificador.desde(operador.empresaId), {

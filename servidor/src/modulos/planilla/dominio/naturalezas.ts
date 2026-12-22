@@ -186,6 +186,10 @@ export function definicionDeNaturaleza(naturaleza: string): DefinicionDeNaturale
 export const AFECTACIONES_DE_SEGURIDAD_SOCIAL_QUITADA =
   'Según el Reglamento del IGSS (Acuerdo 1421, art. 4), es salario todo pago al trabajador sea cual fuere su nombre. Excluirlo puede generar cuotas atrasadas con recargos.';
 
+/** Si la naturaleza devuelve lo descontado de más (el reintegro): no es salario. */
+export const devuelveDescuento = (naturaleza: string): boolean =>
+  definicionDeNaturaleza(naturaleza)?.devuelveDescuento === true;
+
 const NATURALEZAS_DE_EMBARGO: readonly string[] = ['embargo_alimentos', 'embargo_judicial'];
 
 /** Si la naturaleza es de un embargo (de alimentos o común). */

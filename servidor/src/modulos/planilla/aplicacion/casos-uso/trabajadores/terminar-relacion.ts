@@ -217,6 +217,6 @@ export class TerminarRelacion {
       throw new RelacionEnOtroEstado('La condición vigente empieza después de la fecha de fin.');
     }
     vigente.fijarVigenteHasta(fechaDeFin);
-    await this.dependencias.condiciones.guardar(vigente);
+    await this.dependencias.condiciones.guardarVigencia(vigente);
   }
 }

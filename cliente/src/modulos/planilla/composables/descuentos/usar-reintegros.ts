@@ -1,12 +1,14 @@
 import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiDescuentos, type Descuento } from '../../servicios/descuentos.api';
 import { mostrarAdvertencias } from './avisos-de-descuentos';
 import { unicaOpcion } from '../pagos/opciones-de-medios';
 import type { usarMediosDePago } from '../pagos/usar-medios-de-pago';
 import { usarConfiguracionDeDescuentos } from './configuracion-de-descuentos';
 import {
+  REINTEGRO_PIDE_APROBACION,
   datosDelReintegro,
   erroresDeReintegro,
   reintegroCerrado,
@@ -39,6 +41,16 @@ const nuevoPara = (medios: Medios, datos: { descuento: Descuento; persona: strin
     chequeraId: unicaOpcion(medios.opcionesDeChequeras.value),
   });
 
+/** Envía el reintegro; si Bancos pide aprobación, la ventana pasa a ofrecer devolverlo con la planilla. */
+async function registrar(edicion: Ref<EdicionDeReintegro>, descuentoId: string) {
+  try {
+    return await apiDescuentos.reintegrar(descuentoId, datosDelReintegro(edicion.value));
+  } catch (error) {
+    if (error instanceof ErrorApi && error.codigo === REINTEGRO_PIDE_APROBACION) edicion.value.pideAprobacion = true;
+    throw error;
+  }
+}
+
 /** Registrar un reintegro: se revisa, se confirma con lo que va a pasar y se envía. */
 function usarRegistro(edicion: Ref<EdicionDeReintegro>, medios: Medios, alTerminar: (exito: string) => Promise<void>) {
   const avisos = usarAvisos();
@@ -52,8 +64,10 @@ function usarRegistro(edicion: Ref<EdicionDeReintegro>, medios: Medios, alTermin
     const mensaje = resumenDelReintegro(actual, medioElegido(medios, actual));
     const opciones = { titulo: 'Confirmar el reintegro', mensaje, textoConfirmar: 'Registrar reintegro' };
     if (!(await avisos.confirmar(opciones))) return;
-    if (!(await formulario.enviar(() => apiDescuentos.reintegrar(id, datosDelReintegro(actual))))) return;
+    const enviar = async () => mostrarAdvertencias(avisos, (await registrar(edicion, id)).advertencias);
+    if (!(await formulario.enviar(enviar))) return;
     await alTerminar('Reintegro registrado.');
+    edicion.value.pideAprobacion = edicion.value.conLaPlanilla = false;
     edicion.value.monto = '';
     edicion.value.motivo = '';
   }

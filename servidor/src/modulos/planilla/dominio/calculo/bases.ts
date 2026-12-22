@@ -10,6 +10,17 @@ const restaDeLaBaseDelIsr = (linea: LineaCalculada): boolean => 'restaDeLaBaseDe
 /** Todo lo devengado (los ingresos). */
 export const devengadoDe = (lineas: readonly LineaCalculada[]): number => sumaDeLineas(lineas, esIngreso);
 
+/**
+ * Lo que los porcentajes y las fórmulas llaman `devengado`: sin el reintegro (no es salario) ni la condonación (ese dinero
+ * ya se había recibido). Quien quiera contar la condonación la marca en la base `conceptos` o la nombra en la fórmula.
+ */
+export const devengadoParaCalculosDe = (lineas: readonly LineaCalculada[]): number =>
+  sumaDeLineas(lineas, (linea) => esIngreso(linea) && !esDelParDeCondonacion(linea) && !devuelveUnDescuento(linea));
+
+/** Lo que se devuelve de descuentos hechos de más (un ingreso que no es salario ni costo). */
+export const reintegradoDe = (lineas: readonly LineaCalculada[]): number =>
+  sumaDeLineas(lineas, (linea) => devuelveUnDescuento(linea));
+
 /** Lo devengado en dinero: sin la especie, que el trabajador ya recibió y no se vuelve a pagar (B1). */
 export const devengadoEnDineroDe = (lineas: readonly LineaCalculada[]): number =>
   sumaDeLineas(lineas, (linea) => esIngreso(linea) && !('enEspecie' in NATURALEZAS[linea.naturaleza]));

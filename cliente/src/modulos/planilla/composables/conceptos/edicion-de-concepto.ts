@@ -21,6 +21,17 @@ export const OPCIONES_DE_BASE: Record<BaseDePorcentaje, string> = {
   conceptos: 'Suma de los conceptos que elija',
 };
 
+/** Qué suma cada base, para las que conviene decirlo. */
+export const AYUDAS_DE_BASE: Partial<Record<BaseDePorcentaje, string>> = {
+  devengado: 'Lo devengado, sin reintegros de descuentos ni deudas condonadas.',
+  seguridad_social: 'Sí incluye las deudas condonadas que cotizan al IGSS.',
+  isr: 'Sí incluye las deudas condonadas que pagan ISR.',
+};
+
+/** El reintegro de un descuento no es salario: no entra en la base ni en la fórmula de otro concepto. */
+export const conceptosQueCalculan = <T extends { naturaleza: string }>(conceptos: T[]): T[] =>
+  conceptos.filter((concepto) => concepto.naturaleza !== 'reintegro_de_descuento');
+
 /** Qué datos se piden según cómo se calcula el concepto y su naturaleza. */
 export interface CamposQueAplican {
   valor: boolean;
