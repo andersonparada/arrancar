@@ -178,6 +178,12 @@ export function violoLaUnicidadDe(error: unknown, restriccion: string): boolean 
   return errorDePostgres?.code === VIOLACION_DE_UNICIDAD && errorDePostgres.constraint === restriccion;
 }
 
+/** Si el error es de PostgreSQL porque esa llave foránea no deja borrar o escribir la fila. */
+export function violoLaLlaveDe(error: unknown, restriccion: string): boolean {
+  const errorDePostgres = buscarErrorDePostgres(error);
+  return errorDePostgres?.code === VIOLACION_DE_LLAVE_FORANEA && errorDePostgres.constraint === restriccion;
+}
+
 /**
  * El código 42501 lo usan la RLS y los privilegios. Solo la RLS (fila fuera del alcance) es esperada; un privilegio
  * negado (`permission denied for…`) es siempre un error de programación y debe salir como fallo inesperado.

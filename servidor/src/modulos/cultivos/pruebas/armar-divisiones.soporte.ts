@@ -102,6 +102,7 @@ export function armarDivisiones() {
     referencias: {
       destinoExiste: async () => true,
       parcelasConLabores: async () => [],
+      parcelasConCosechas: async () => [],
       asociadosAbiertosDe: async () => [],
     } as unknown as ReferenciasDeSiembras,
     conversor: new ConversorDeSuperficies({

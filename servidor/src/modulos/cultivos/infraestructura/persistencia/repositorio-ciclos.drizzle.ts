@@ -1,3 +1,5 @@
+import { violoLaLlaveDe } from '../../../core/compartido/infraestructura/errores-de-postgres.js';
+import { ParcelaConCosechasNoVistas } from '../../dominio/errores-de-labores.js';
 import { and, eq, inArray, isNull, ne, notInArray, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -5,6 +7,18 @@ import type { RepositorioCiclos, ResultadoDeEliminarSinHistoria } from '../../ap
 import type { Ciclo, CicloId } from '../../dominio/ciclo.js';
 import { mapeadorDeCiclo } from './ciclo.mapeador.js';
 import { ciclos, parcelasDeCiclos } from './ciclos.tablas.js';
+
+/** Borra las parcelas que salen del ciclo. @throws ParcelaConCosechasNoVistas si la llave de sus cosechas lo impide. */
+async function quitarParcelas(cicloId: string, quedan: string[]): Promise<void> {
+  try {
+    await transaccionEnCurso()
+      .delete(parcelasDeCiclos)
+      .where(and(eq(parcelasDeCiclos.cicloId, cicloId), notInArray(parcelasDeCiclos.parcelaId, quedan)));
+  } catch (error) {
+    if (violoLaLlaveDe(error, 'cosechas_parcela_del_ciclo_fk')) throw new ParcelaConCosechasNoVistas();
+    throw error;
+  }
+}
 
 /** Las tablas tienen seguridad por empresa y localidad (RLS): ninguna consulta necesita filtrar por ellas. */
 export class RepositorioCiclosDrizzle implements RepositorioCiclos {
@@ -67,9 +81,7 @@ export class RepositorioCiclosDrizzle implements RepositorioCiclos {
     const { id, parcelas } = ciclo.instantanea();
     const bd = transaccionEnCurso();
     const quedan = parcelas.map((parcela) => parcela.parcelaId);
-    await bd
-      .delete(parcelasDeCiclos)
-      .where(and(eq(parcelasDeCiclos.cicloId, id.valor), notInArray(parcelasDeCiclos.parcelaId, quedan)));
+    await quitarParcelas(id.valor, quedan);
     for (const parcela of parcelas) {
       const { cicloId, parcelaId, empresaId, localidadId, ...datos } = mapeadorDeCiclo.parcelaAFila(ciclo, parcela);
       await bd

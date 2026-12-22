@@ -43,6 +43,8 @@ export interface RenglonDeCosechaDatos {
 /** Lo que se sabe de una cosecha al registrarla: dónde, cuándo y qué productos entraron. */
 export interface DatosDeCosecha {
   cicloId: string;
+  /** La parcela del ciclo de donde salió la cosecha; nulo si no se sabe o salió de varias. */
+  parcelaId: string | null;
   localidadId: string;
   fecha: string;
   bodegaId: string;

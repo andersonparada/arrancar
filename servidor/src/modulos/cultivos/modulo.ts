@@ -24,6 +24,7 @@ import { rutasDeProduccionDePlantaciones } from './composicion/produccion-de-pla
 import { rutasDePerdidas } from './composicion/perdidas.js';
 import { rutasDeCargosDeDepreciacion } from './composicion/cargos-de-depreciacion.js';
 import { rutasDeCargaInicial } from './composicion/carga-inicial.js';
+import { rutasDeLosReportesDeCultivos } from './composicion/reportes.js';
 import { configuracionDeCultivos } from './configuracion.js';
 // generador: importaciones
 
@@ -147,6 +148,14 @@ export const moduloCultivos: DefinicionModulo = {
     },
     { clave: 'cultivos.cargos-por-depreciacion.anular', descripcion: 'Anular cargos por depreciación' },
     { clave: 'cultivos.costos.ver', descripcion: 'Ver el dinero de los ciclos: presupuesto y costos' },
+    {
+      clave: 'cultivos.reportes.ver',
+      descripcion: 'Ver los reportes de Cultivos (los de dinero también piden ver costos)',
+    },
+    {
+      clave: 'cultivos.reportes.exportar',
+      descripcion: 'Exportar los reportes de Cultivos a Excel (los de dinero también piden ver costos)',
+    },
     // generador: permisos
   ],
   configuracion: configuracionDeCultivos,
@@ -175,6 +184,7 @@ export const moduloCultivos: DefinicionModulo = {
     rutasDePerdidas(),
     rutasDeCargosDeDepreciacion(),
     rutasDeCargaInicial(),
+    rutasDeLosReportesDeCultivos(),
     // generador: rutas
   ]),
 };

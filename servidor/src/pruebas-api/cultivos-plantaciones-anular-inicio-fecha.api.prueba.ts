@@ -6,6 +6,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { crearArticuloDe, crearReferencias } from './cultivos.soporte.js';
 import type { ReferenciasDeArticulo } from './inventarios.soporte.js';
+import type { ReporteLeido } from './soporte/escenario-de-reportes-de-cultivos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { instalarDestinoFalso } from './soporte/escenario-de-documentos.js';
 import {
@@ -72,6 +73,10 @@ beforeAll(async () => {
 describe('anular el inicio de producción', () => {
   it('la reversa lleva la fecha del inicio: al último día de M el costo sigue en la formación y no hay traslado', async () => {
     const { plantacionId, cicloId } = await formacionEnProduccion();
+    const hoja = await propietario().get('/api/cultivos/reportes/hoja-de-costo?desde=2026-01-01&hasta=2026-12-31');
+    const produccion = (hoja.cuerpo as ReporteLeido).secciones.find((s) => s.clave === 'produccion')!;
+    expect(produccion.filas).toEqual([expect.objectContaining({ deterioroPosible: null })]);
+    expect(produccion.notas.join(' ')).toContain('Ya trasladados a Activos fijos');
 
     const deshecho = await propietario().post(`${RUTA_DE_PLANTACIONES}/${plantacionId}/anular-inicio`, {
       motivo: 'Fue un error',

@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import { exigirParcelaDelContrato } from '../../../dominio/reglas-de-renta-en-especie.js';
+import { exigirParcelasSinCosechas } from './exigir-parcelas-sin-cosechas.js';
 import { ParcelaConLabores } from '../../../dominio/errores-de-labores.js';
 import type { ParcelaDeCiclo } from '../../../dominio/parcelas-de-siembra.js';
 import type { CicloDto, SolicitudDeEdicionDeCiclo } from '../../dto/ciclo.dto.js';
@@ -62,6 +63,7 @@ export class EditarCiclo {
     const quitadas = antes.filter((parcelaId) => !quedan.has(parcelaId));
     const conLabores = await this.dependencias.referencias.parcelasConLabores(cicloId, quitadas);
     if (conLabores.length > 0) throw new ParcelaConLabores();
+    await exigirParcelasSinCosechas(this.dependencias.referencias, { cicloId, parcelaIds: quitadas });
     await this.comprobarRentasDelCiclo(operador, { cicloId, parcelas });
   }
 
