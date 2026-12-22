@@ -93,6 +93,8 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **En curso:** tanda `arrancar-tanda-2026-12-22b.js` (base `06cc88c0`, que es `main` con PL-8f): PL-8d (última corrección: la novedad
   pendiente al terminar la relación traba la planilla; renumerar detrás de PL-8f) y detrás PL-8g (fila nueva con lo que PL-8d dejó); CT-INV
   (roles de inventario y costo de ventas) y detrás CU-CT-b; y CT-ORI (protección del origen contable).
+- **En paralelo:** tanda `arrancar-tanda-2026-12-22g.js` (base `b0598fdb`, tres agentes a la vez): AY-7c (Configuración por módulo), GAN-9d
+  (pantalla del cierre), GAN-12d y GAN-12e (conteo y potrero obligatorio), GAN-5d y GAN-7d.
 - **Memoria de la máquina:** ESLint y los tipos van por turno con `herramientas/con-memoria.sh`; el PostgreSQL de desarrollo usa
   `synchronous_commit=off` y `max_wal_size=4GB` (ya aplicado en caliente y en `infra/docker-compose.dev.yml`).
 - **Ojo al retomar un flujo cortado:** `resumeFromRunId` repitió pasos terminados (los pasos corren a la vez y el orden de las llamadas
