@@ -54,13 +54,29 @@ function netoDelCiclo(ajustes: readonly AjusteDevuelto[], cicloId: string): numb
   }, 0);
 }
 
-/** El aviso de la reapertura; el monto solo lo lee quien ve costos. */
+/** El texto para quien ve costos: el neto que cambió en el ciclo, sin signo (el sentido lo dice el verbo). */
+function textoDelNeto(neto: number): string {
+  if (neto === 0)
+    return 'Se registraron ajustes de división con la variación de producción; el costo de este ciclo no cambió.';
+  const sentido = neto > 0 ? 'subió' : 'bajó';
+  return `El costo de este ciclo ${sentido} Q ${deCentavos(Math.abs(neto))}: volvió de variación de producción agrícola lo que le tocaba por una división.`;
+}
+
+/** Si también se le devolvió a un ciclo que salió de este (estaba abierto y no había recibido su parte). */
+function cambioOtroCiclo(ajustes: readonly AjusteDevuelto[], cicloId: string): boolean {
+  return ajustes.some((ajuste) => ajuste.tratamiento === 'desde_variacion' && ajuste.cicloNuevoId !== cicloId);
+}
+
+/** El aviso de la reapertura; el monto y lo del otro ciclo solo los lee quien ve costos. */
 export function avisoDeLoDevuelto(
   devuelta: VariacionDevuelta,
-  entrada: { cicloId: string; verCostos: boolean },
+  { cicloId, verCostos }: { cicloId: string; verCostos: boolean },
 ): AvisoDeCierre[] {
-  if (devuelta.ajustes.length === 0) return [];
-  const monto = entrada.verCostos ? ` (Q ${deCentavos(netoDelCiclo(devuelta.ajustes, entrada.cicloId))})` : '';
-  const mensaje = `Volvió a este ciclo costo que estaba en variación de producción agrícola por una división${monto}.`;
+  const { ajustes } = devuelta;
+  if (ajustes.length === 0) return [];
+  const otro = cambioOtroCiclo(ajustes, cicloId) ? ' También cambió el costo de otro ciclo que salió de este.' : '';
+  const mensaje = verCostos
+    ? `${textoDelNeto(netoDelCiclo(ajustes, cicloId))}${otro}`
+    : 'Se registraron en este ciclo ajustes de una división que estaban en variación de producción agrícola.';
   return [{ codigo: 'variacion_devuelta_al_ciclo', mensaje }];
 }

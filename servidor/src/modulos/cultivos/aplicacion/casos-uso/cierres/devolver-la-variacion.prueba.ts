@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { armarCierres, conCosecha, operadorDeCierres as operador } from '../../../pruebas/armar-cierres.soporte.js';
 import type { AjusteDevuelto } from '../../puertos/devoluciones-de-variacion.js';
 import { CerrarCiclo } from './cerrar-ciclo.js';
+import { avisoDeLoDevuelto } from './devolver-la-variacion.js';
 import { ReabrirCiclo } from './reabrir-ciclo.js';
 
 /** Lo que Inventarios y la base responderían al devolver un ajuste de Q2.50 al ciclo. */
@@ -47,12 +48,65 @@ describe('lo que vuelve de la variación al reabrir', () => {
     ]);
     expect(a.auditoria.entradas.at(-1)?.anterior).toMatchObject({ variacionDevuelta: [{ ajusteId: 'nuevo' }] });
     expect(respuesta.avisos).toMatchObject([{ codigo: 'variacion_devuelta_al_ciclo' }]);
-    expect(respuesta.avisos[0]?.mensaje).toContain('(Q 2.50)');
+    expect(respuesta.avisos[0]?.mensaje).toBe(
+      'El costo de este ciclo subió Q 2.50: volvió de variación de producción agrícola lo que le tocaba por una división.',
+    );
   });
 
   it('sin permiso de ver costos el aviso no dice el monto', async () => {
     const { respuesta } = await reabrirConDevolucion(false);
 
-    expect(respuesta.avisos[0]?.mensaje).not.toContain('Q ');
+    expect(respuesta.avisos[0]?.mensaje).toBe(
+      'Se registraron en este ciclo ajustes de una división que estaban en variación de producción agrícola.',
+    );
+  });
+});
+
+/** El aviso de unos ajustes devueltos al ciclo `ciclo`. */
+function textoDe(ajustes: AjusteDevuelto[], verCostos = true): string | undefined {
+  return avisoDeLoDevuelto({ ajustes, eventos: [] }, { cicloId: 'ciclo', verCostos })[0]?.mensaje;
+}
+
+const vuelve = (montoCentavos: number, cicloNuevoId = 'ciclo'): AjusteDevuelto => ({
+  ...devuelto(cicloNuevoId, '2026-12-01'),
+  montoCentavos,
+});
+
+/** Lo que el ciclo le pasa al que salió de él. */
+const pasa = (montoCentavos: number): AjusteDevuelto => ({
+  ...vuelve(montoCentavos, 'otro'),
+  ...{ tratamiento: 'a_variacion', cicloDeOrigenId: 'ciclo' },
+});
+
+describe('el texto del aviso', () => {
+  it('con neto negativo dice que bajó, sin signo', () => {
+    expect(textoDe([vuelve(-500)])).toBe(
+      'El costo de este ciclo bajó Q 5.00: volvió de variación de producción agrícola lo que le tocaba por una división.',
+    );
+  });
+
+  it('con neto cero y movimientos dice que el costo no cambió', () => {
+    expect(textoDe([vuelve(250), vuelve(-250)])).toBe(
+      'Se registraron ajustes de división con la variación de producción; el costo de este ciclo no cambió.',
+    );
+  });
+
+  it('si también se le devolvió a otro ciclo lo agrega, solo para quien ve costos', () => {
+    const ajustes = [vuelve(500), pasa(250), vuelve(250, 'otro')];
+
+    expect(textoDe(ajustes)).toBe(
+      'El costo de este ciclo subió Q 2.50: volvió de variación de producción agrícola lo que le tocaba por una división. También cambió el costo de otro ciclo que salió de este.',
+    );
+    expect(textoDe(ajustes, false)).toBe(
+      'Se registraron en este ciclo ajustes de una división que estaban en variación de producción agrícola.',
+    );
+  });
+
+  it('lo que solo compensa lo que el otro ciclo ya había recibido no lo anuncia', () => {
+    expect(textoDe([vuelve(500), pasa(250)])).not.toContain('otro ciclo');
+  });
+
+  it('sin nada devuelto no hay aviso', () => {
+    expect(textoDe([])).toBeUndefined();
   });
 });
