@@ -4,6 +4,7 @@ import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import type { ReciboParaGuardar } from '../../aplicacion/puertos/puertos-de-recibos.js';
 import type { LineaGuardada, ReciboRecalculado } from '../../dominio/ajuste-de-linea.js';
+import { TRATAMIENTO_DE_AVISOS_DE_DESCUENTOS } from '../../dominio/calculo/avisos-de-descuentos-por-rotulo.js';
 import type { BasesDelRecibo, LineaCalculada, RepartoPorFuente } from '../../dominio/calculo/salida.js';
 import type { TotalesDelRecibo } from '../../dominio/calculo/totales.js';
 import type { conceptos } from './conceptos.tablas.js';
@@ -194,21 +195,7 @@ function montosDelRecibo({ bases, totales }: { bases: BasesDelRecibo; totales: T
 /** Las columnas del recibo que cambian con un ajuste: bases y totales. */
 export const totalesDelRecibo = ({ bases, totales }: ReciboRecalculado) => montosDelRecibo({ bases, totales });
 
-const CODIGOS_DE_EMBARGOS = new Set([
-  'embargo_sin_margen',
-  'embargo_excede_limite',
-  'embargo_sin_minimo_conocido',
-  'configuracion_de_embargos_no_permitida',
-  'neto_bajo_minimo_por_embargo',
-  'embargo_fijado_excede_limite',
-  'embargo_fijado_desplaza_prelacion',
-  'embargo_activo_en_terminacion',
-  'saldo_de_deuda_sin_cubrir',
-  'limite_de_voluntarios_sobre_el_tope',
-  'indemnizacion_no_embargable',
-  'jornada_supuesta_en_el_piso',
-  'ajuste_reducido_al_limite_legal',
-]);
+const CODIGOS_DE_EMBARGOS = new Set(Object.keys(TRATAMIENTO_DE_AVISOS_DE_DESCUENTOS));
 
 /**
  * El aviso del salario mínimo y los de los embargos se vuelven a decidir con las líneas nuevas; los demás avisos del

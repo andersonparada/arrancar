@@ -2,10 +2,9 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { DescuentoProgramado, type UbicacionDeDescuento } from '../../../dominio/descuento-programado.js';
-import { TrabajadorSinCondicionParaElDescuento } from '../../../dominio/errores-de-descuento.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
-import { ubicacionDelEmbargo } from './ubicacion-del-embargo.js';
+import { ubicacionDelDescuento, ubicacionDelEmbargo } from './ubicacion-del-descuento.js';
 import { avisosDelEmbargo } from './avisos-del-embargo.js';
 import {
   proyectarDescuento,
@@ -40,7 +39,7 @@ export class CrearDescuento {
 
   /**
    * Registra un descuento programado (embargo, anticipo ya entregado, préstamo de tercero, cuota sindical u otro
-   * voluntario). La localidad y el grupo salen de la condición de la persona en la fecha de inicio. Queda en la auditoría.
+   * voluntario). La localidad y el grupo salen de la ficha de la persona. Queda en la auditoría.
    * @throws MontosSinPermiso, EmbargosSinPermiso, EmbargoSinBeneficiario (todo embargo nuevo lo exige), ConceptoNoSirveParaElDescuento, TrabajadorSinCondicionParaElDescuento,
    *   RecursoNoEncontrado (persona o beneficiario), DescuentoInvalido o DescuentoSinAutorizacion.
    */
@@ -95,7 +94,7 @@ export class CrearDescuento {
     });
   }
 
-  /** Un embargo se ubica según sus finiquitos; lo demás, solo con la condición vigente en la fecha de inicio. */
+  /** Un embargo revisa sus finiquitos; lo demás exige una relación que cubra la fecha de inicio. */
   private async ubicar(solicitud: SolicitudDeDescuento, hoy: string): Promise<UbicacionDeDescuento> {
     const { consultas } = this.dependencias;
     const { trabajadorId, fechaDeInicio, fechaDeNotificacion } = solicitud;
@@ -108,8 +107,6 @@ export class CrearDescuento {
         descuentoId: null,
       });
     }
-    const ubicacion = await consultas.ubicacionDelTrabajador(trabajadorId, fechaDeInicio);
-    if (ubicacion === null) throw new TrabajadorSinCondicionParaElDescuento();
-    return ubicacion;
+    return ubicacionDelDescuento(consultas, { trabajadorId, fecha: fechaDeInicio });
   }
 }

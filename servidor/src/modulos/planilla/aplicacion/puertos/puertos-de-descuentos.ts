@@ -86,10 +86,10 @@ export interface ConsultasDeDescuentos {
   listar(filtro: FiltroDeDescuentos): Promise<DescuentoDto[]>;
   /** @throws RecursoNoEncontrado si no existe o el usuario no lo ve. */
   obtener(descuentoId: string): Promise<DescuentoDto>;
-  /** La localidad y el grupo de la condición de la persona en la fecha; `null` si no tiene relación vigente o no la ve. */
-  ubicacionDelTrabajador(trabajadorId: string, fecha: string): Promise<UbicacionDeDescuento | null>;
-  /** La localidad y el grupo de la relación que no ha terminado hoy; `null` si no hay o no la ve. */
-  ubicacionDeLaRelacionVigente(trabajadorId: string, hoy: string): Promise<UbicacionDeDescuento | null>;
+  /** La localidad y el grupo de la ficha, sin que cambie hasta terminar; `null` si no la ve o no tiene grupo de pago. */
+  ubicacionDeLaFicha(trabajadorId: string): Promise<UbicacionDeDescuento | null>;
+  /** ¿Alguna relación laboral de la persona cubre la fecha? */
+  tieneRelacionEn(trabajadorId: string, fecha: string): Promise<boolean>;
   /**
    * Todas las relaciones de la persona ante el embargo, de la más reciente a la más antigua, también las de localidades o
    * grupos que quien pregunta no ve (solo el caso y la fecha de fin): preguntar solo por quien ya ve.

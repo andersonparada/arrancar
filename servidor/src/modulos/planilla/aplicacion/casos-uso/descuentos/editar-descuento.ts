@@ -1,7 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
-import type { DescuentoProgramado } from '../../../dominio/descuento-programado.js';
+import type { DescuentoProgramado, UbicacionDeDescuento } from '../../../dominio/descuento-programado.js';
 import { DescuentoConAplicaciones, DescuentoInvalido } from '../../../dominio/errores-de-descuento.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
@@ -24,6 +24,7 @@ import {
   RECURSO_DE_DESCUENTOS,
   type DependenciasDeDescuentos,
 } from './dependencias-de-descuentos.js';
+import { ubicacionDelDescuento, ubicacionDeLaFicha } from './ubicacion-del-descuento.js';
 import { avisosDelEmbargo, cambiaLaRetencion, type AvisosDelEmbargo } from './avisos-del-embargo.js';
 import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
 
@@ -77,6 +78,7 @@ export class EditarDescuento {
       cobradoDe(antes),
     );
     const advertencias = await this.revisarCondonacion(operador, { ...datos, antes, condonado });
+    descuento.ubicar(await this.ubicacion(solicitud, antes));
     await descuentos.guardar(descuento);
     const embargo = await this.avisosDeLaCorreccion(operador, antes);
     if (condonado > 0 && antes.clase === 'anticipo') await this.informarLaCondonacion(operador, { antes, condonado });
@@ -85,6 +87,14 @@ export class EditarDescuento {
       ...proyectarDescuento(await consultas.obtener(descuentoId), vista),
       advertencias: [...advertencias, ...embargo.avisos],
     };
+  }
+
+  /** La ubicación de la ficha; quien cambia la fecha de algo que no es embargo necesita una relación que la cubra. */
+  private ubicacion(solicitud: SolicitudDeDescuento, antes: DescuentoDto): Promise<UbicacionDeDescuento> {
+    const { consultas } = this.dependencias;
+    const { trabajadorId, clase, fechaDeInicio } = solicitud;
+    if (esEmbargo(clase) || fechaDeInicio === antes.fechaDeInicio) return ubicacionDeLaFicha(consultas, trabajadorId);
+    return ubicacionDelDescuento(consultas, { trabajadorId, fecha: fechaDeInicio });
   }
 
   /** La corrección en la auditoría, con el saldo condonado o la marca del embargo frente a un finiquito. */

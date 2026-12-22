@@ -15,7 +15,6 @@ import { NATURALEZA_DE_CLASE, type ClaseDeDescuento } from '../../dominio/datos-
 import type { UbicacionDeDescuento } from '../../dominio/descuento-programado.js';
 import { sumasDeAbonosPorDescuento } from './abonos-de-descuentos.drizzle.js';
 import { conceptos } from './conceptos.tablas.js';
-import { condiciones } from './condiciones.tablas.js';
 import { mapeadorDeDescuento } from './descuento.mapeador.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
@@ -72,39 +71,28 @@ export class ConsultasDeDescuentosDrizzle implements ConsultasDeDescuentos {
     return dto!;
   }
 
-  async ubicacionDelTrabajador(trabajadorId: string, fecha: string): Promise<UbicacionDeDescuento | null> {
+  async ubicacionDeLaFicha(trabajadorId: string): Promise<UbicacionDeDescuento | null> {
     const [fila] = await transaccionEnCurso()
-      .select({ localidadId: condiciones.localidadId, grupoDePagoId: condiciones.grupoDePagoId })
-      .from(condiciones)
-      .innerJoin(relacionesLaborales, eq(relacionesLaborales.id, condiciones.relacionId))
+      .select({ localidadId: trabajadores.localidadId, grupoDePagoId: trabajadores.grupoDePagoId })
+      .from(trabajadores)
+      .where(eq(trabajadores.id, trabajadorId))
+      .for('share');
+    return fila?.grupoDePagoId ? { localidadId: fila.localidadId, grupoDePagoId: fila.grupoDePagoId } : null;
+  }
+
+  async tieneRelacionEn(trabajadorId: string, fecha: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ id: relacionesLaborales.id })
+      .from(relacionesLaborales)
       .where(
         and(
           eq(relacionesLaborales.trabajadorId, trabajadorId),
           lte(relacionesLaborales.fechaDeInicio, fecha),
           or(isNull(relacionesLaborales.fechaDeFin), gte(relacionesLaborales.fechaDeFin, fecha)),
-          lte(condiciones.vigenteDesde, fecha),
-          or(isNull(condiciones.vigenteHasta), gte(condiciones.vigenteHasta, fecha)),
         ),
       )
       .limit(1);
-    return fila ?? null;
-  }
-
-  async ubicacionDeLaRelacionVigente(trabajadorId: string, hoy: string): Promise<UbicacionDeDescuento | null> {
-    const [fila] = await transaccionEnCurso()
-      .select({ localidadId: condiciones.localidadId, grupoDePagoId: condiciones.grupoDePagoId })
-      .from(condiciones)
-      .innerJoin(relacionesLaborales, eq(relacionesLaborales.id, condiciones.relacionId))
-      .where(
-        and(
-          eq(relacionesLaborales.trabajadorId, trabajadorId),
-          or(isNull(relacionesLaborales.fechaDeFin), gte(relacionesLaborales.fechaDeFin, hoy)),
-          or(isNull(condiciones.vigenteHasta), gte(condiciones.vigenteHasta, hoy)),
-        ),
-      )
-      .orderBy(asc(condiciones.vigenteDesde))
-      .limit(1);
-    return fila ?? null;
+    return fila !== undefined;
   }
 
   async finiquitosAnteElEmbargo(orden: OrdenAnteLosFiniquitos): Promise<RelacionAnteElEmbargo[]> {

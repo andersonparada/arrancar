@@ -68,8 +68,11 @@ function armar() {
       obtener: async () => dto,
       tieneAplicaciones: async () => false,
       conceptoDeLaClase: async () => 'c1',
+      ubicacionDeLaFicha: async () => ({ localidadId: 'l', grupoDePagoId: 'g' }),
+      tieneRelacionEn: async () => true,
     },
     politicas: { separacionDeFunciones: async () => 'avisar', periodosMinimos: async () => 5 },
+    reloj: { hoy: async () => '2026-05-01' },
   };
   return { dependencias, bloquear, buscar, auditadas };
 }

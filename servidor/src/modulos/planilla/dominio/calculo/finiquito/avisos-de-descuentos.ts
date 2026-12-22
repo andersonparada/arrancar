@@ -1,4 +1,5 @@
 import type { ContextoDeEmbargos } from '../contexto-de-embargos.js';
+import { avisoDeDescuentos } from '../avisos-de-descuentos-por-rotulo.js';
 import { avisosDeLoPendiente } from '../avisos-de-embargos.js';
 import { embargosQueCorren, otrosQueCorren } from '../descuentos-programados.js';
 import type { ResultadoDeEmbargos } from '../embargos.js';
@@ -8,8 +9,6 @@ import type { AvisoDeRecibo, LineaCalculada } from '../salida.js';
 import { esAlimentosVigentes } from '../orden-de-embargos.js';
 import type { CausaDelSaldo } from './deudas-del-finiquito.js';
 import type { PisoDelFiniquito } from './piso-del-finiquito.js';
-
-const aviso = (codigo: string, detalle: string | null = null): AvisoDeRecibo => ({ codigo, detalle });
 
 /**
  * El aviso de un saldo que la liquidación no descontó: lleva la clase del descuento y la causa real (sin cifras; el monto
@@ -27,7 +26,7 @@ function avisoDeSaldoSinCubrir(
   // Recortar al saldo no deja nada que conservar: se informa esa causa y no la política de la empresa.
   const conserva = deLaEmpresa && calculada !== 'saldo_del_descuento';
   const causa: CausaDelSaldo = conserva ? 'conservado_por_la_empresa' : calculada;
-  return { ...aviso('saldo_de_deuda_sin_cubrir', id), clase, causa };
+  return { ...avisoDeDescuentos('saldo_de_deuda_sin_cubrir', id), clase, causa };
 }
 
 /**
@@ -37,7 +36,11 @@ function avisoDeSaldoSinCubrir(
 function avisosDeMontoDesconocido({ contexto }: ResumenDeAvisos): AvisoDeRecibo[] {
   return otrosQueCorren(contexto)
     .filter(({ clase, saldo }) => saldo === null && (clase === 'prestamo_de_tercero' || clase === 'otro_voluntario'))
-    .map(({ id, clase }) => ({ ...aviso('saldo_de_deuda_sin_cubrir', id), clase, causa: 'monto_desconocido' }));
+    .map(({ id, clase }) => ({
+      ...avisoDeDescuentos('saldo_de_deuda_sin_cubrir', id),
+      clase,
+      causa: 'monto_desconocido',
+    }));
 }
 
 /** Lo que los avisos del finiquito necesitan de los descuentos ya aplicados. */
@@ -70,7 +73,7 @@ function avisosDeEmbargosActivos({ contexto, fijados }: ResumenDeAvisos): AvisoD
   const ids = new Set(
     [...embargosQueCorren(contexto), ...fijados.map(({ descuento }) => descuento)].map(({ id }) => id),
   );
-  return [...ids].map((id) => aviso('embargo_activo_en_terminacion', id));
+  return [...ids].map((id) => avisoDeDescuentos('embargo_activo_en_terminacion', id));
 }
 
 /**
@@ -82,7 +85,7 @@ function avisosDeIndemnizacionNoEmbargable({ contexto, fijados, lineas }: Resume
     return [];
   return [...embargosQueCorren(contexto), ...fijados.map(({ descuento }) => descuento)]
     .filter((orden) => orden.alcanzaIndemnizacion && !esAlimentosVigentes(orden))
-    .map(({ id }) => aviso('indemnizacion_no_embargable', id));
+    .map(({ id }) => avisoDeDescuentos('indemnizacion_no_embargable', id));
 }
 
 /**
@@ -94,12 +97,12 @@ function avisosDelMinimo({ contexto, embargos, salarioComparable, piso }: Resume
   const { configuracion, minimoDiario } = contexto.entrada;
   if (!embargos.lineas.some((linea) => linea.naturaleza === 'embargo_judicial')) return [];
   if (configuracion.embargos.base === 'literal') {
-    return minimoDiario === null || !salarioComparable ? [aviso('embargo_sin_minimo_conocido')] : [];
+    return minimoDiario === null || !salarioComparable ? [avisoDeDescuentos('embargo_sin_minimo_conocido')] : [];
   }
   if (configuracion.embargos.base !== 'total_con_piso') return [];
   return [
-    ...(piso.desconocido ? [aviso('embargo_sin_minimo_conocido')] : []),
-    ...(piso.jornadaSupuesta ? [aviso('jornada_supuesta_en_el_piso')] : []),
+    ...(piso.desconocido ? [avisoDeDescuentos('embargo_sin_minimo_conocido')] : []),
+    ...(piso.jornadaSupuesta ? [avisoDeDescuentos('jornada_supuesta_en_el_piso')] : []),
   ];
 }
 
@@ -112,7 +115,7 @@ const avisosDeAjustesReducidos = (resumen: ResumenDeAvisos): AvisoDeRecibo[] =>
     .filter((linea) => linea.monto < (linea.montoAjustado ?? linea.monto))
     .map((linea) => {
       const { clase, causa } = avisoDeSaldoSinCubrir(resumen, linea);
-      return { ...aviso('ajuste_reducido_al_limite_legal', linea.descuentoProgramadoId), clase, causa };
+      return { ...avisoDeDescuentos('ajuste_reducido_al_limite_legal', linea.descuentoProgramadoId), clase, causa };
     });
 
 /**
@@ -134,6 +137,6 @@ export function avisosDeLosDescuentosDelFiniquito(resumen: ResumenDeAvisos): Avi
     ...avisosDeAjustesReducidos(resumen),
     ...sinCubrir.map((linea) => avisoDeSaldoSinCubrir(resumen, linea)),
     ...avisosDeMontoDesconocido(resumen),
-    ...(resumen.limiteSobreElTope ? [aviso('limite_de_voluntarios_sobre_el_tope')] : []),
+    ...(resumen.limiteSobreElTope ? [avisoDeDescuentos('limite_de_voluntarios_sobre_el_tope')] : []),
   ];
 }

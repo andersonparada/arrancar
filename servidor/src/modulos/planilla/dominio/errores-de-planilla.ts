@@ -131,7 +131,9 @@ export class PlanillaFueraDeAlcance extends ReglaDeNegocioInfringida {
   readonly codigo = 'planilla_fuera_de_alcance';
 
   constructor() {
-    super('La planilla tiene recibos de localidades o grupos que usted no ve: pídale a quien los vea que lo haga.');
+    super(
+      'Esta planilla tiene personas, recibos o descuentos de localidades o grupos que usted no ve: pídale a quien los vea todos que lo haga.',
+    );
   }
 }
 

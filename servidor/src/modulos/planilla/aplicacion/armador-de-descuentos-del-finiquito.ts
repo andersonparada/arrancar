@@ -32,7 +32,7 @@ export interface DatosParaLosDescuentos {
   relaciones: readonly RelacionPorLiquidar[];
   politica: PoliticaDeDescuentosDelFiniquito;
   catalogo: readonly ConceptoDeCalculo[];
-  /** El día del cálculo: lo notificado hasta él se retiene aunque sea posterior a la fecha de fin. */
+  /** El día del cálculo: el embargo que empieza hasta él se retiene aunque sea posterior a la fecha de fin. */
   hoy: string;
 }
 

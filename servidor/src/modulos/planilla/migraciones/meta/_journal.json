@@ -519,6 +519,13 @@
       "when": 1797918535980,
       "tag": "0073_finiquitos_ante_el_embargo",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1797921270720,
+      "tag": "0074_ubicacion_de_la_ficha_y_candado_del_finiquito",
+      "breakpoints": true
     }
   ]
 }

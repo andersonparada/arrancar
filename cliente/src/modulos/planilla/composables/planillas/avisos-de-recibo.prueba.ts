@@ -216,3 +216,14 @@ describe('avisos del saldo de una línea ajustada a mano (PL-8f)', () => {
     expect(general).toContain('no se condona');
   });
 });
+
+describe('el aviso neutro del embargo', () => {
+  it('pide revisarlo sin decir de qué clase es y se destaca', () => {
+    const texto = textoDeAvisoDeRecibo('embargo_por_revisar');
+    expect(esAvisoDeEmbargo('embargo_por_revisar')).toBe(true);
+
+    expect(texto).toContain('Hay un embargo judicial por revisar');
+    expect(texto).not.toMatch(/alimentos|común/);
+    expect(gravedadDeAviso('embargo_por_revisar')).toBe('destacado');
+  });
+});

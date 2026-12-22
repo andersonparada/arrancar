@@ -84,7 +84,7 @@ export interface LectorDeAcumulados {
 }
 
 /** Los descuentos programados vigentes de cada persona, con lo que las otras planillas ya descontaron (§3.10). */
-/** En un finiquito: la fecha de fin de la relación que se liquida y hasta qué día cuenta lo notificado de un embargo. */
+/** En un finiquito: la fecha de fin de la relación que se liquida y el corte hasta el que un embargo empieza. */
 export interface CorteDelFiniquito {
   fechaDeFin: string;
   notificadosHasta: string;

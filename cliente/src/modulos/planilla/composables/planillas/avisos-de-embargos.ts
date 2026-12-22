@@ -8,6 +8,11 @@ export interface TextoDeAviso {
 
 /** Lo que dice cada aviso de los embargos del recibo y qué hacer (§31.1 y §31.3 del diseño de Planilla). */
 export const TEXTOS_DE_AVISOS_DE_EMBARGOS: Record<string, TextoDeAviso> = {
+  embargo_por_revisar: {
+    texto:
+      'Hay un embargo judicial por revisar en este recibo. Antes de aprobar o pagar, pida a quien tiene permiso para ver embargos que lo revise.',
+    gravedad: 'destacado',
+  },
   embargo_sin_minimo_conocido: {
     texto:
       'Tiene un embargo común y no se pudo saber si gana el mínimo o menos, así que se retuvo según la orden. Falta el salario mínimo de su localidad o, si cobra por hora o a destajo, recibos recientes para calcular su salario diario. Complete la localidad (con su departamento) o el salario mínimo de la persona y calcule otra vez antes de aprobar; si el embargo no procede, ajuste la línea y el cambio queda en la auditoría.',

@@ -9,6 +9,7 @@ import type {
   PlanillaParaLeer,
 } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import { saldoDelDescuento } from '../../dominio/abonos/saldo-del-descuento.js';
+import { PlanillaFueraDeAlcance } from '../../dominio/errores-de-planilla.js';
 import { primerDiaDelMes, ultimoDiaDelMes } from '../../dominio/periodos-de-planilla.js';
 import { sumasDeAbonosPorDescuento, type SumasDeAbonos } from './abonos-de-descuentos.drizzle.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
@@ -41,6 +42,23 @@ async function descontadoDe(planilla: PlanillaParaLeer, trabajadorIds: string[])
   return new Map(rows.map((fila) => [fila.descuento_id, descontadoDeLaFila(fila)]));
 }
 
+/** La función de la base cuenta los descuentos vigentes sin limitar por alcance: si aquí se ven menos, se rechaza. */
+async function exigirTodosALaVista(trabajadorIds: string[]): Promise<void> {
+  const ids = sql.join(
+    trabajadorIds.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  );
+  const transaccion = transaccionEnCurso();
+  const { rows } = await transaccion.execute<{ total: string }>(
+    sql`select planilla.descuentos_vigentes_de(array[${ids}]::uuid[]) as total`,
+  );
+  const visibles = await transaccion.$count(
+    descuentosProgramados,
+    and(inArray(descuentosProgramados.trabajadorId, trabajadorIds), eq(descuentosProgramados.estado, 'vigente')),
+  );
+  if (Number(rows[0]?.total) !== visibles) throw new PlanillaFueraDeAlcance();
+}
+
 /** El saldo del motor: el monto total menos lo tomado por las planillas y los abonos, más los reintegros. */
 function saldoDeCalculo(fila: Fila, tomado: number, abonos: SumasDeAbonos | undefined): number | null {
   return saldoDelDescuento({
@@ -50,6 +68,12 @@ function saldoDeCalculo(fila: Fila, tomado: number, abonos: SumasDeAbonos | unde
     reintegradoCentavos: abonos?.reintegrado ?? 0,
   });
 }
+
+/** Los descuentos que le tocan a la planilla: los que ya empezaron o, en un finiquito, los que entran en la relación. */
+const yaEmpezo = (planilla: PlanillaParaLeer, finiquito: CorteDelFiniquito | undefined) =>
+  finiquito === undefined
+    ? lte(descuentosProgramados.fechaDeInicio, planilla.hasta)
+    : sql`planilla.entra_al_finiquito(${descuentosProgramados.id}, ${finiquito.fechaDeFin}::date, ${finiquito.notificadosHasta}::date)`;
 
 /** El monto que la orden manda retener de la liquidación menos lo que ya tomó otro finiquito: es uno por persona. */
 function montoEnLaLiquidacionDe(fila: Fila, descontado: Descontado | undefined): number | null {
@@ -84,8 +108,9 @@ function aDescuentoDeCalculo(
 
 /**
  * Los descuentos programados vigentes de las personas de la planilla que ya empezaron, con su saldo y lo descontado en el
- * mes. Calcular exige ver todas las personas del período, así que se leen sin pensar en el alcance; lo ya descontado por
+ * mes. El descuento está en la ubicación de la ficha; si aun así la RLS oculta alguno, se rechaza. Lo ya descontado por
  * otras planillas viene de una función de la base que suma sin limitar por localidad ni grupo.
+ * @throws PlanillaFueraDeAlcance
  */
 export class LectorDeDescuentosDeCalculoDrizzle implements LectorDeDescuentosDeCalculo {
   async de(
@@ -95,6 +120,7 @@ export class LectorDeDescuentosDeCalculoDrizzle implements LectorDeDescuentosDeC
   ): Promise<Map<string, DescuentoDeCalculo[]>> {
     const resultado = new Map<string, DescuentoDeCalculo[]>(trabajadorIds.map((id) => [id, []]));
     if (trabajadorIds.length === 0) return resultado;
+    await exigirTodosALaVista(trabajadorIds);
     const filas = await transaccionEnCurso()
       .select()
       .from(descuentosProgramados)
@@ -102,9 +128,7 @@ export class LectorDeDescuentosDeCalculoDrizzle implements LectorDeDescuentosDeC
         and(
           inArray(descuentosProgramados.trabajadorId, trabajadorIds),
           eq(descuentosProgramados.estado, 'vigente'),
-          finiquito === undefined
-            ? lte(descuentosProgramados.fechaDeInicio, planilla.hasta)
-            : sql`planilla.entra_al_finiquito(${descuentosProgramados.id}, ${finiquito.fechaDeFin}::date, ${finiquito.notificadosHasta}::date)`,
+          yaEmpezo(planilla, finiquito),
         ),
       );
     const descontado = await descontadoDe(planilla, trabajadorIds);
