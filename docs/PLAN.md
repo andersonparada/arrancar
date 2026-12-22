@@ -7597,3 +7597,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cuenta sin importar el orden, el cierre compara las cuentas de Inventarios aun con el auxiliar en cero y quedó probado el todo o
   nada de varias partidas. La migración de roles de Contabilidad pasó a la `0021`. Detalle en
   `docs/modulos/diseno-contabilidad.md` («CT-INV-a: respuesta del representante a la segunda revisión»).
+- **2026-12-22, CU-CT-b (Cultivos y Contabilidad, servidor), en parte.** Se contabilizan los insumos aplicados y su anulación, la
+  cosecha en sus tres valuaciones, la plantación en producción y el ajuste de la renta al cerrar; el cierre y los recálculos
+  quedan visibles en espera hasta CT-INV-b (paso nuevo CU-CT-c). La hoja de costo suma «Deterioro del cierre»; «Otros ingresos»
+  solo admite cuentas de ingreso. Migración `cultivos/0059`. Detalle en `docs/modulos/diseno-cultivos.md` («CU-CT-b hecho»).
+
