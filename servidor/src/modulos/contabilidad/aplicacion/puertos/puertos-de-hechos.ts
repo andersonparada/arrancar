@@ -69,6 +69,8 @@ export const LLAVES_DEL_DOCUMENTO = [
   'cosechaId',
   'cierreId',
   'plantacionId',
+  // Activos fijos: sin ella no se halla el alta de una nota y la anulación de su exceso no la esperaría (CT-ORI-e).
+  'mejoraId',
 ] as const;
 
 /** Los eventos del registro que Contabilidad aún no resolvió, en el orden en que llegaron. */
