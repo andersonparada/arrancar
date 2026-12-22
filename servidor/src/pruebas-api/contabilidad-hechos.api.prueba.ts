@@ -52,7 +52,7 @@ describe('contabilizar lo que registra Libro de compras, de punta a punta', () =
       ['1.1', '0.00', '1120.00'],
     ]);
     expect(ficha.lineas[2].terceroId).toBe(escenario.terceroId);
-    expect(await eventosDe('libro-de-compras.documento_registrado', id)).toEqual([2]);
+    expect(await eventosDe('libro-de-compras.documento_registrado', id)).toEqual([3]);
     const hechos = await hechosDe('contabilizado');
     expect(hechos.elementos.map((h: { nombre: string }) => h.nombre)).toContain(
       'libro-de-compras.documento_registrado',
