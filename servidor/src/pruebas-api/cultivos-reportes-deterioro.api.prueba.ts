@@ -29,12 +29,16 @@ async function nuevoCiclo(
   codigo: string,
   datos: {
     cultivoId?: string;
+    destinoId?: string;
     produccionEsperada?: string;
     presupuesto?: Array<{ mes: string; costoUnitario: string }>;
   },
 ): Promise<void> {
   const parcelaId = await crearParcelaSembrable(e, { codigo: `P-${codigo}`, uso: 'cultivo_anual' });
-  const cambios = { codigo, cultivoId: datos.cultivoId ?? e.anualId, produccionEsperada: datos.produccionEsperada };
+  const cambios = {
+    ...{ codigo, cultivoId: datos.cultivoId ?? e.anualId, produccionEsperada: datos.produccionEsperada },
+    ...(datos.destinoId ? { destinoId: datos.destinoId } : {}),
+  };
   const creado = await propietario.post(RUTA_DE_CICLOS, cuerpoDeCiclo(e, parcelaId, cambios));
   expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
   const cicloId = creado.cuerpo.id as string;
@@ -69,6 +73,43 @@ async function cultivoConProducto(nombre: string, precioDeReferencia: string | n
   return cultivo.cuerpo.id as string;
 }
 
+/** Un cultivo con un principal por destino (silo y grano), cada uno con su artículo y su precio. */
+async function milpaConDosDestinos(
+  nombre: string,
+  precios: { silo: string | null; grano: string },
+): Promise<{ cultivoId: string; siloId: string; granoId: string }> {
+  const destinos = (await propietario.get('/api/cultivos/destinos')).cuerpo as Array<{ id: string; nombre: string }>;
+  const [siloId, granoId] = [destinos[0]!.id, destinos[1]!.id];
+  const cultivo = await propietario.post('/api/cultivos/cultivos', {
+    nombre,
+    clase: 'anual',
+    diasDeCiclo: 90,
+    activo: true,
+  });
+  const nuevo = () =>
+    crearArticuloDe(e.cuenta, referencias, { tipoDeInventario: 'producto_terminado', manejaLotes: true });
+  const guardados = await propietario.put(`/api/cultivos/cultivos/${cultivo.cuerpo.id}/productos`, {
+    productos: [
+      {
+        articuloId: await nuevo(),
+        papel: 'principal',
+        cuentaEnProduccion: true,
+        destinoId: siloId,
+        precioDeReferencia: precios.silo,
+      },
+      {
+        articuloId: await nuevo(),
+        papel: 'principal',
+        cuentaEnProduccion: true,
+        destinoId: granoId,
+        precioDeReferencia: precios.grano,
+      },
+    ],
+  });
+  expect(guardados.estado, JSON.stringify(guardados.cuerpo)).toBe(200);
+  return { cultivoId: cultivo.cuerpo.id as string, siloId, granoId };
+}
+
 beforeAll(async () => {
   e = await armarEscenarioDeSiembras(entorno, 'deteriororeportes');
   propietario = e.cuenta.propietario;
@@ -97,7 +138,16 @@ beforeAll(async () => {
   });
   expect(maiz.estado, JSON.stringify(maiz.cuerpo)).toBe(200);
   const frijolId = await cultivoConProducto('Frijol', null);
+  Object.assign(milpa, await milpaConDosDestinos('Milpa', { silo: '1.00', grano: '5.00' }));
+  Object.assign(milpaSinPrecioDeSilo, await milpaConDosDestinos('Milpa sin silo', { silo: null, grano: '5.00' }));
   const mayo = { mes: '2026-05-01', costoUnitario: '3.00' };
+  await nuevoCiclo('DET-S', { cultivoId: milpa.cultivoId, destinoId: milpa.siloId, produccionEsperada: '4' });
+  await nuevoCiclo('DET-G', { cultivoId: milpa.cultivoId, destinoId: milpa.granoId, produccionEsperada: '4' });
+  await nuevoCiclo('DET-N', {
+    cultivoId: milpaSinPrecioDeSilo.cultivoId,
+    destinoId: milpaSinPrecioDeSilo.siloId,
+    produccionEsperada: '4',
+  });
   await nuevoCiclo('DET-A', { produccionEsperada: '4' });
   await nuevoCiclo('DET-B', { produccionEsperada: '100', presupuesto: [mayo] });
   await nuevoCiclo('DET-C', {});
@@ -107,6 +157,9 @@ beforeAll(async () => {
     presupuesto: [mayo, { mes: '2026-09-01', costoUnitario: '4.00' }],
   });
 });
+
+const milpa = { cultivoId: '', siloId: '', granoId: '' };
+const milpaSinPrecioDeSilo = { cultivoId: '', siloId: '', granoId: '' };
 
 const deLaHoja = (reporte: Awaited<ReturnType<typeof leerReporte>>) =>
   reporte.secciones.find((s) => s.clave === 'produccion')!;
@@ -118,7 +171,7 @@ describe('deterioro posible en la hoja de costo', () => {
     const produccion = deLaHoja(await leerReporte('hoja-de-costo', propietario));
 
     expect(deterioros(produccion.filas)).toMatchObject({ 'DET-A': '10.00' });
-    expect(produccion.notas.join(' ')).toContain('Sin presupuesto: solo lo gastado (DET-A)');
+    expect(produccion.notas.join(' ')).toMatch(/Sin presupuesto: solo lo gastado \([^)]*DET-A/);
   });
 
   it('con presupuesto y producción de sobra no hay deterioro', async () => {
@@ -140,6 +193,22 @@ describe('deterioro posible en la hoja de costo', () => {
 
     // Gastado 20 + lo mayor de (70 - 20) y 40 = 70, contra 10 × 2.50 = 25: deterioro de 45.
     expect(deterioros(deLaHoja(pedido.cuerpo).filas)).toMatchObject({ 'DET-E': '45.00' });
+  });
+});
+
+describe('deterioro posible con un cultivo de dos destinos', () => {
+  it('cada ciclo usa el precio del principal de su destino, no el más alto', async () => {
+    const produccion = deLaHoja(await leerReporte('hoja-de-costo', propietario));
+
+    // Gastado 20: el silo vale 4 × 1.00 = 4 (deterioro 16) y el grano 4 × 5.00 = 20 (sin deterioro).
+    expect(deterioros(produccion.filas)).toMatchObject({ 'DET-S': '16.00', 'DET-G': '0.00' });
+  });
+
+  it('el ciclo de silo sin precio da el aviso aunque el grano sí tenga precio', async () => {
+    const produccion = deLaHoja(await leerReporte('hoja-de-costo', propietario));
+
+    expect(deterioros(produccion.filas)).toMatchObject({ 'DET-N': null });
+    expect(produccion.notas.join(' ')).toContain('DET-N');
   });
 });
 

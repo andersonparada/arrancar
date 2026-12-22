@@ -39,7 +39,7 @@ cosecha_p as (
 
 /**
  * Lo que «Deterioro posible» (§3.6) necesita de cada ciclo: lo gastado, el presupuesto (total y de los meses posteriores)
- * y el valor neto de lo que se espera cosechar (producción esperada × precio de referencia del principal × (1 − costos
+ * y el valor neto de lo que se espera cosechar (producción esperada × precio de referencia del principal del destino del ciclo, o el que no tiene destino × (1 − costos
  * de venta)); nulo sin producción esperada o sin precio. La fórmula está en el dominio (`deterioroPosible`).
  */
 const BASE_DEL_DETERIORO = sql`deterioro_p as (
@@ -56,7 +56,8 @@ const BASE_DEL_DETERIORO = sql`deterioro_p as (
     left join lateral (select x.precio_de_referencia as precio, x.costos_de_venta_estimados as costos
                          from cultivos.productos_de_cultivo x
                         where x.cultivo_id = ci.cultivo_id and x.papel = 'principal'
-                        order by x.precio_de_referencia desc nulls last limit 1) pp on true
+                          and (x.destino_id = ci.destino_id or x.destino_id is null)
+                        order by (x.destino_id is null) limit 1) pp on true
    where ci.estado <> 'anulado')`;
 
 const hojaPorRubro = (filtro: FiltroDeReporte) => sql`

@@ -28,7 +28,7 @@ export interface ConsultasDeReportes {
   lineasSinAsignar(filtro: FiltroDeReporte, ofrece: { libro: boolean; bancos: boolean }): Promise<FilaDeReporte[]>;
   bolsasDeLasLocalidades(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   conciliacionDeInsumos(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
-  salidasAProduccionSinOrigen(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
+  otrasSalidasDeInsumos(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   jornales(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   jornalesSinIgss(filtro: FiltroConParametro): Promise<FilaDeReporte[]>;
   perdidas(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;

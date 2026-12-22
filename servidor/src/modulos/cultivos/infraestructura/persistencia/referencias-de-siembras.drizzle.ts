@@ -1,6 +1,7 @@
 import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { parcelas } from '../../../parcelas/infraestructura/persistencia/parcelas.tablas.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import type {
   AsociadoAbierto,
@@ -13,6 +14,7 @@ import { textoACentesimas } from '../../dominio/superficie.js';
 import { asignaciones } from './asignaciones.tablas.js';
 import { aplicaciones } from './aplicaciones.tablas.js';
 import { ciclos, parcelasDeCiclos } from './ciclos.tablas.js';
+import { cosechas } from './cosechas.tablas.js';
 import { costosDelCiclo } from './costos-del-ciclo.tablas.js';
 import { divisionesDeCiclo } from './divisiones-de-ciclo.tablas.js';
 import { labores } from './labores.tablas.js';
@@ -160,6 +162,16 @@ export class ReferenciasDeSiembrasDrizzle implements ReferenciasDeSiembras {
       .where(and(eq(aplicaciones.cicloId, cicloId), inArray(aplicaciones.parcelaId, [...parcelaIds])));
     const ids = [...deLabores, ...deAplicaciones].flatMap((fila) => (fila.parcelaId ? [fila.parcelaId] : []));
     return [...new Set(ids)];
+  }
+
+  async parcelasConCosechas(cicloId: string, parcelaIds: readonly string[]): Promise<string[]> {
+    if (parcelaIds.length === 0) return [];
+    const filas = await transaccionEnCurso()
+      .selectDistinct({ codigo: parcelas.codigo })
+      .from(cosechas)
+      .innerJoin(parcelas, eq(parcelas.id, cosechas.parcelaId))
+      .where(and(eq(cosechas.cicloId, cicloId), inArray(cosechas.parcelaId, [...parcelaIds])));
+    return filas.map((fila) => fila.codigo);
   }
 
   async asociadosAbiertosDe(cicloId: string): Promise<AsociadoAbierto[]> {

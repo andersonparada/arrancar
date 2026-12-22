@@ -1,10 +1,10 @@
 import type { FilaDeReporte, SeccionDeReporte } from '../dto/reporte.dto.js';
 import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
 
-/** Lo que salió a producción desde Inventarios sin que lo hiciera Cultivos: fuera de la diferencia, pero a la vista. */
-const seccionSinOrigen = (filas: FilaDeReporte[]): SeccionDeReporte => ({
-  clave: 'salidas-sin-origen',
-  titulo: 'Salidas a producción sin origen en Cultivos',
+/** Otras salidas de los mismos insumos, hechas a mano en Inventarios: fuera de la diferencia, pero a la vista. */
+const seccionDeOtrasSalidas = (filas: FilaDeReporte[]): SeccionDeReporte => ({
+  clave: 'otras-salidas-de-insumos',
+  titulo: 'Otras salidas de estos insumos (no aplicadas en Cultivos)',
   columnas: [
     columna('mes', 'Mes', 'fecha'),
     columna('articulo', 'Artículo'),
@@ -14,7 +14,7 @@ const seccionSinOrigen = (filas: FilaDeReporte[]): SeccionDeReporte => ({
   ],
   filas,
   notas: [
-    'Salidas a producción hechas a mano en Inventarios, sin módulo de origen. No cuentan como diferencia, pero son las sospechosas de desvío: revíselas.',
+    'No es diferencia: revise si fueron al campo sin registrarse. Un artículo que no se aplicó en el período no aparece.',
   ],
 });
 
@@ -39,11 +39,11 @@ export const conciliacionDeInsumos: DefinicionDeReporte = {
     'Una diferencia distinta de cero es insumo que salió a producción desde Cultivos sin aplicarse a un ciclo, o al revés. Las salidas son las de clase «salida a producción» de las bodegas que usted ve cuyo documento nació en Cultivos; las de otros módulos (Ganadería, Maquinaria, Producción) no cuentan.',
   ],
   async leer({ consultas }, { filtro }) {
-    const [filas, sinOrigen] = await Promise.all([
+    const [filas, otras] = await Promise.all([
       consultas.conciliacionDeInsumos(filtro),
-      consultas.salidasAProduccionSinOrigen(filtro),
+      consultas.otrasSalidasDeInsumos(filtro),
     ]);
-    return { filas, secciones: [seccionSinOrigen(sinOrigen)] };
+    return { filas, secciones: [seccionDeOtrasSalidas(otras)] };
   },
 };
 

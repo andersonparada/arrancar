@@ -1,7 +1,7 @@
 /**
  * CU-10 (respuesta del 2026-12-21 a los hallazgos de la revisión): lo que los reportes dejan a la vista con filas reales:
  * las líneas del período sin asignar (Libro de compras y Bancos), las cosechas dentro de la carencia y, en la
- * conciliación de insumos, solo lo de Cultivos contra lo aplicado, con las salidas sin origen aparte.
+ * conciliación de insumos, solo lo de Cultivos contra lo aplicado y, aparte, las otras salidas de esos insumos, todo por localidad.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import '../modulos/core/contratos/inventarios.contratos.js';
@@ -20,9 +20,12 @@ import {
 } from './soporte/escenario-de-asignaciones.js';
 import { instalarDestinoFalso } from './soporte/escenario-de-documentos.js';
 import { RUTA_DE_CICLOS, crearParcelaSembrable, cuerpoDeCiclo } from './soporte/escenario-de-ciclos.js';
-import { crearBodega, entrada } from './soporte/escenario-de-kardex.js';
+import { crearBodega, entrada, salida } from './soporte/escenario-de-kardex.js';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import { crearLocalidadDePrueba } from './soporte/escenario-de-parcelas.js';
 import { leerReporte } from './soporte/escenario-de-reportes-de-cultivos.js';
 import { operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
+import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 
 vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-10T18:00:00Z') });
 afterAll(() => {
@@ -36,13 +39,14 @@ let propietario: ClienteApi;
 let bodegaId = '';
 let insumoId = '';
 let cicloId = '';
+let referencias: Awaited<ReturnType<typeof crearReferencias>>;
 
 const reporte = (clave: string) => leerReporte(clave, propietario);
 const seccion = async (clave: string, de: string) => (await reporte(clave)).secciones.find((s) => s.clave === de)!;
 
 /** Un insumo con carencia de 15 días, un ciclo con una aplicación el 10 de mayo y una cosecha el 15 (dentro de la carencia). */
 async function sembrarYAplicar(): Promise<void> {
-  const referencias = await crearReferencias(propietario);
+  referencias = await crearReferencias(propietario);
   bodegaId = await crearBodega(propietario);
   insumoId = await crearArticuloDe(e.siembras.cuenta, referencias, { tipoDeInventario: 'materia_prima' });
   await propietario.put(`/api/cultivos/datos-de-insumos/${insumoId}`, {
@@ -137,11 +141,58 @@ describe('conciliación de insumos', () => {
     expect(mayo).toEqual([expect.objectContaining({ aplicado: '10.0000', salido: '10.0000', diferencia: '0.0000' })]);
   });
 
-  it('la sección de salidas a producción sin origen existe y, como Inventarios exige origen a esa clase, sale vacía', async () => {
+  it('otras salidas de estos insumos: el consumo manual sale aparte y no es diferencia; el de otro módulo no sale', async () => {
+    await comoPropietario('update inventarios.bodegas set localidad_id = $2 where id = $1', [
+      bodegaId,
+      e.siembras.localidadId,
+    ]);
+    const manual = await salida(
+      propietario,
+      { referencias },
+      {
+        ...{ bodegaId, fecha: '2026-05-13' },
+        renglones: [{ articuloId: insumoId, cantidad: '2' }],
+      },
+    );
+    expect(manual.estado, JSON.stringify(manual.cuerpo)).toBe(201);
+    const deGanaderia = await operadorDeLaCuenta(e.siembras.cuenta).then((operador) =>
+      mediador.enviar(operador, 'inventarios.registrar_salida_para_otro_modulo', {
+        origen: { modulo: 'ganaderia', documentoId: crypto.randomUUID() },
+        ...{ bodegaId, fecha: '2026-05-14' },
+        renglones: [{ articuloId: insumoId, cantidad: '1' }],
+      }),
+    );
+    expect(deGanaderia.documentoId).toBeTruthy();
+
     const conciliacion = await reporte('conciliacion-de-insumos');
 
-    const sinOrigen = conciliacion.secciones.find((s) => s.clave === 'salidas-sin-origen')!;
-    expect(sinOrigen.filas).toEqual([]);
-    expect(conciliacion.notas.join(' ')).toContain('cuyo documento nació en Cultivos');
+    const otras = conciliacion.secciones.find((s) => s.clave === 'otras-salidas-de-insumos')!;
+    expect(otras.filas).toEqual([expect.objectContaining({ mes: '2026-05-01', cantidad: '2.0000' })]);
+    expect(otras.notas.join(' ')).toContain('No es diferencia');
+    expect(conciliacion.filas.filter((f) => f.mes === '2026-05-01')).toEqual([
+      expect.objectContaining({ aplicado: '10.0000', salido: '10.0000', diferencia: '0.0000' }),
+    ]);
+  });
+
+  it('quien ve las bodegas pero otra localidad no recibe ni las salidas ni las otras salidas de la finca', async () => {
+    const otro = await crearUsuarioConPermisos(entorno, e.siembras.cuenta, {
+      ...{ nombres: 'Otralocalidad', apellidos: 'Conciliacion' },
+      permisos: ['cultivos.reportes.ver'],
+    });
+    const usuarioId = (await otro.get('/api/sesion')).cuerpo.usuario.id as string;
+    const localidades = await propietario.put(`/api/empresas/localidades/accesos/${usuarioId}`, {
+      localidadIds: [await crearLocalidadDePrueba(propietario, 'CON-2')],
+    });
+    const bodegas = await propietario.put(`/api/inventarios/bodegas/accesos/${usuarioId}`, { bodegaIds: [bodegaId] });
+    expect([localidades.estado, bodegas.estado]).toEqual([200, 200]);
+
+    const visto = await leerReporte('conciliacion-de-insumos', otro);
+
+    expect(visto.filas).toEqual([]);
+    expect(visto.secciones.flatMap((s) => s.filas)).toEqual([]);
+    await propietario.put(`/api/empresas/localidades/accesos/${usuarioId}`, { localidadIds: [e.siembras.localidadId] });
+    const conLaLocalidad = await leerReporte('conciliacion-de-insumos', otro);
+    expect(conLaLocalidad.filas.length).toBeGreaterThan(0);
+    expect(conLaLocalidad.secciones.flatMap((s) => s.filas)).toHaveLength(1);
   });
 });

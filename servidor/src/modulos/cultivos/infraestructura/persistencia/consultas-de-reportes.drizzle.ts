@@ -55,7 +55,7 @@ export class ConsultasDeReportesDrizzle implements ConsultasDeReportes {
   perdidas = this.campo.perdidas;
   rendimientos = this.campo.rendimientos;
   rendimientosPorParcela = this.campo.rendimientosPorParcela;
-  salidasAProduccionSinOrigen = this.campo.salidasAProduccionSinOrigen;
+  otrasSalidasDeInsumos = this.campo.otrasSalidasDeInsumos;
   registroDeAplicaciones = this.campo.registroDeAplicaciones;
   cosechasEnCarencia = this.campo.cosechasEnCarencia;
 

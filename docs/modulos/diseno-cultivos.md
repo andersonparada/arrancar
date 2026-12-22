@@ -1301,7 +1301,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | CU-8c | Cierre en la ficha del ciclo; **pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8:** mostrar el aviso `cosechas_tras_cierre_fuera_del_costo` al reabrir y marcar «Recibida tras el cierre» en la pestaña Cosechas del ciclo (si el DTO no trae la marca, la suma);  iniciar producción y retirar en la plantación; **pendiente de CU-7c (segunda revisión, 2026-12-15):** el camino «reabrir el ciclo» de la guía del subproducto (`GuiaDeSubproductoTrasCierre`) pasa a llevar a la acción de reabrir, con su permiso | frontend | CU-8, CU-7c | — |
 | **CU-9** | **Hecho (servidor, 2026-12-21; «CU-9 hecho» al final, con decisiones y pendientes; migraciones `0052` y `0053`). Con la respuesta del 2026-12-21 a los hallazgos de la revisión: corregir y quitar el saldo inicial, desligar el activo, montos reservados en la revisión y en la apertura, avisos sin el recorte de localidad y pruebas de la bolsa común y del Excel sin permisos. **Pendiente de otros pasos:** el filtro de cifras de los cierres guardados (paso de Empresas, compartido con Planilla PL-13); el rol sugerido de contador con `cultivos.costos.ver` (cuando se definan los roles de fábrica); `seguridad` revisa las rutas nuevas y `arquitecto-de-datos` confirma el estado del ciclo al quitar el saldo y la regla de reabrir la carga con un período contable cerrado; el cliente de la carga inicial; la acción «revertir inicio de producción» (no entra en CU-9).** Carga inicial: saldo inicial en el Excel de ciclos y en `POST …/ciclos/:id/saldo-inicial`, plantaciones con activo existente (`POST …/plantaciones/:id/ligar-activo`), `revisar_cierre_de_carga`, `saldos_de_auxiliares`, `llaves_de_enlace`, `fecha_de_inicio_por_cambiar` | backend | CU-8 | — |
 | **CU-AR** | Acta de la pérdida con `AdjuntadorDeDocumento`, llave compuesta a `core.archivos`, `sha256`, sin borrar el anterior si CU-P25 = a | backend + frontend | CU-7 | CU-P25 |
-| **CU-10** | **Hecho (servidor, 2026-12-21; «CU-10 hecho» al final, con decisiones y pendientes; migración `0054`, la parcela de la cosecha). Hallazgos de la revisión de Opus corregidos el 2026-12-21: ver «CU-10: hallazgos de la revisión de Opus»: ingresos de la rentabilidad sin IVA y en quetzales, devoluciones, superficie en la unidad de la empresa, rendimientos y rentabilidad por parcela, ciclos abiertos con cosecha vendida, conciliación solo de Cultivos, deterioro posible y sus pruebas. Pendientes de este paso: la rentabilidad resta las notas de crédito sin devolución cuando llegue VCJ-14; la prueba con un tipo de cambio distinto de 1 cuando Ventas acepte otra moneda; la pantalla de la cosecha con su parcela (CU-7c/CU-8c).**  Reportes de §13 (rentabilidad lee `cuentas_por_cobrar.lineas_de_venta` por el lote), con las líneas sin asignar y el deterioro, más «Jornales sin IGSS», «Balance de producción» y «Salidas de cosecha sin documento» (§22.1, §22.7); prueba de cada reporte con un usuario de una sola localidad **Pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8:** el reporte da, solo con `cultivos.costos.ver`, el peso neto de cada cosecha recibida tras el cierre sobre lo cosechado del ciclo y señala las que pasan `cultivos.cosechas.umbral_subproducto_importante` (pueden ser en realidad un coproducto); sin configuración nueva. | backend | CU-9 | CU-P26, CU-P30 |
+| **CU-10** | **Hecho (servidor, 2026-12-21; «CU-10 hecho» al final, con decisiones y pendientes; migración `0054`, la parcela de la cosecha). Hallazgos de la revisión de Opus corregidos el 2026-12-21: ver «CU-10: hallazgos de la revisión de Opus» y «CU-10: hallazgos de la segunda revisión de Opus» (deterioro con el principal del destino, parcelas con cosechas, conciliación por localidad y «Otras salidas de estos insumos»; pendiente: ajustes y conteos en esa sección): ingresos de la rentabilidad sin IVA y en quetzales, devoluciones, superficie en la unidad de la empresa, rendimientos y rentabilidad por parcela, ciclos abiertos con cosecha vendida, conciliación solo de Cultivos, deterioro posible y sus pruebas. Pendientes de este paso: la rentabilidad resta las notas de crédito sin devolución cuando llegue VCJ-14; la prueba con un tipo de cambio distinto de 1 cuando Ventas acepte otra moneda; la pantalla de la cosecha con su parcela (CU-7c/CU-8c).**  Reportes de §13 (rentabilidad lee `cuentas_por_cobrar.lineas_de_venta` por el lote), con las líneas sin asignar y el deterioro, más «Jornales sin IGSS», «Balance de producción» y «Salidas de cosecha sin documento» (§22.1, §22.7); prueba de cada reporte con un usuario de una sola localidad **Pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8:** el reporte da, solo con `cultivos.costos.ver`, el peso neto de cada cosecha recibida tras el cierre sobre lo cosechado del ciclo y señala las que pasan `cultivos.cosechas.umbral_subproducto_importante` (pueden ser en realidad un coproducto); sin configuración nueva. | backend | CU-9 | CU-P26, CU-P30 |
 | CU-10c | Pantallas de reportes; muestra lo recibido tras el cierre que pasa del umbral (pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8) | frontend | CU-10 | — |
 | **CU-CT** | Reglas de Contabilidad de §9.3 (con el destino de lo salido en el cierre y el inventario del insumo en la variación) | backend | CU-0c, CU-8, CU-6f | — |
 | CU-QA | Punta a punta: catálogo → plantación de café en formación → papaya como ciclo productivo → milpa anual en dos parcelas con cuerdas dividida en silo y grano → tabaco con calidades → labores desde el celular con jornaleros con y sin IGSS → labores desde el celular → aplicación con carencia → asignar una factura de arrendamiento y repartir la bolsa → cosechas parciales → venta → cierre con ajuste → rentabilidad; usuario de una sola localidad sin `costos.ver` | pruebas-qa | todo | — |
@@ -4409,7 +4409,7 @@ Resume los dictámenes de `contador-guatemala` y `agronomo-guatemala` y los acep
 
 **5. Conciliación de insumos (medio). Decidido; se toma la forma del contador.**
 - Lo aplicado en Cultivos se compara solo contra las `salida_a_produccion` cuyo documento de Inventarios tiene `modulo_de_origen` = Cultivos.
-- Las salidas a producción **sin módulo de origen** (hechas a mano en Inventarios) van en una sección aparte, «Salidas a producción sin origen en Cultivos», por artículo, mes y bodega. No cuentan como diferencia, pero quedan a la vista: son las sospechosas de desvío.
+- (Reemplazado el 2026-12-21 por «Otras salidas de estos insumos», ver la segunda revisión.) Las salidas a producción **sin módulo de origen** (hechas a mano en Inventarios) van en una sección aparte, «Salidas a producción sin origen en Cultivos», por artículo, mes y bodega. No cuentan como diferencia, pero quedan a la vista: son las sospechosas de desvío.
 - Las salidas de otro módulo conocido (Ganadería, Maquinaria, Producción) quedan fuera.
 - No se toma, por ahora, la propuesta más amplia del agrónomo de mostrar también consumos y ajustes de esos artículos. Los ajustes ya tienen su control en Inventarios, y se puede sumar después sin cambiar lo cerrado.
 - No es configurable.
@@ -4446,3 +4446,63 @@ Resume los dictámenes de `contador-guatemala` y `agronomo-guatemala` y los acep
 - **Deterioro (punto 6).** La fórmula pasó al dominio (`deterioroPosible`, con los casos de finca) y las consultas solo traen sus insumos. Se compara el costo **bruto** gastado contra la producción esperada **completa** (nunca el saldo contra la producción total), así que la regla de la producción pendiente no hace falta; sin presupuesto compara solo lo gastado («Sin presupuesto: solo lo gastado»); sin producción esperada o sin precio sale vacío con `sin_precio_para_valor_neto`. Pruebas de API en la hoja de costo y en «Cultivos en proceso», incluido un ciclo con presupuesto de meses posteriores (Q45).
 - **Pruebas.** `cultivos-reportes-rentabilidad` (IVA por régimen, anulada, por parcela, rendimientos por parcela, usuario sin caja, aislamiento por localidad con bodegas y caja a la vista y su contraste, devoluciones), `cultivos-reportes-avisos` (líneas sin asignar de Libro de compras y Bancos, cosecha dentro de la carencia, conciliación), `cultivos-reportes-deterioro`, y el contraste con acceso a la localidad en `…-tras-el-cierre`. `cultivos-reportes-quien-los-ve` ahora arma la cuenta con Ventas y cobros: sin él la prueba de las cajas no podía pasar (ya fallaba antes de este paso). La etiqueta de la cosecha en «dentro de la carencia» y «recibido tras el cierre» ya no sale «0-1» cuando la numeración no lleva año.
 - **Pendientes.** Notas de crédito sin devolución (VCJ-14); prueba con tipo de cambio distinto de 1; la cosecha con su parcela en las pantallas (CU-7c/CU-8c) y las columnas dinámicas de superficie en CU-10c.
+
+### CU-10: hallazgos de la segunda revisión de Opus (2026-12-21)
+
+**Respuesta del representante del usuario (2026-12-21), CU-10: hallazgos de la revisión**
+
+Dictámenes que se tomaron en cuenta:
+- **Agrónomo.** El silo y el grano de una milpa son negocios distintos, con su propio precio y su propia unidad: unas 30 t/mz a Q350/t para el silo y unos 60 qq/mz a Q200/qq para el grano. El deterioro tiene que usar el principal del destino del ciclo. La sección «sin origen» se cambia por los consumos manuales de los insumos de Cultivos (su opción b), sin ajustes. Una parcela con cosechas, aunque estén anuladas, no se quita del ciclo.
+- **Contador.** El valor neto realizable es de la misma partida: el mismo producto, el mismo precio y la misma unidad (NIIF para las Pymes 13.19 y 27.2-27.3). Usar el precio más alto achica el deterioro y no es conservador. Una sección que nunca trae filas engaña al usuario. Recomienda la opción C, «Otras salidas de estos insumos», y dejar fuera los ajustes y los conteos (no a la opción D). En una conciliación, los dos lados tienen que salir de la misma localidad.
+- Con estos dictámenes quedan cumplidas las confirmaciones que el diseño pide al especialista.
+
+**1. Precio del «Deterioro posible». Decidido; es una regla fija.**
+- El precio sale del principal del destino del ciclo, con la misma regla de la cosecha (`principalDelDestino`).
+- Si el ciclo no tiene destino, o su destino no tiene principal, se usa el principal del cultivo sin destino.
+- El resultado sale vacío con el aviso `sin_precio_para_valor_neto` en cualquiera de estos casos:
+  - no hay principal;
+  - el principal que corresponde no tiene precio de referencia;
+  - la producción esperada no está en la unidad de ese principal y no hay un factor de conversión declarado.
+- Nunca se toma el principal de otro destino ni el precio más alto.
+- No es configurable, porque lo manda la norma. Cada empresa configura su catálogo de productos por destino y sus precios.
+- La leyenda no cambia.
+- Prueba: una milpa con dos destinos, silo y grano, con precios distintos.
+  - Cada ciclo usa el precio de su destino.
+  - El ciclo de silo sin precio da el aviso aunque el grano sí tenga precio.
+
+**2. Quitar parcelas de un ciclo que tienen cosechas. Decidido.**
+- La revisión que se hace antes de quitar parcelas al editar o al dividir un ciclo (`parcelasConLabores`) también mira las cosechas, vigentes y anuladas.
+- Si hay alguna, se bloquea con un error de negocio propio, en vez del 500 por la llave `cosechas_parcela_del_ciclo_fk`, con este mensaje: «La parcela X tiene cosechas registradas (también cuentan las anuladas); anule o mueva las vigentes. Las anuladas guardan la historia y no se pueden desligar».
+- La parcela de una cosecha anulada no se pone en nulo: no se cambian registros ya hechos.
+- No es configurable.
+- Falta su prueba.
+
+**3. Localidad en la conciliación de insumos. Decidido; confirma S-5 de §13.**
+- Los dos lados de la conciliación se limitan igual: por la localidad del usuario y por las bodegas que ve. Eso incluye lo aplicado, `salido_p` y la sección del punto 4.
+- Las salidas a producción de Cultivos se ligan a las aplicaciones visibles por `aplicaciones.documento_de_inventario_id`.
+- La prueba de aislamiento de rentabilidad tiene que incluir este reporte: un usuario de una sola localidad que ve las bodegas no recibe salidas de otras localidades.
+
+**4. La sección «Salidas a producción sin origen en Cultivos», que siempre sale vacía. Decidido; corrige el punto 5 de la respuesta anterior.**
+- Inventarios exige módulo de origen a toda salida a producción. Por eso esa sección nunca tiene filas y se quita.
+- En su lugar va **«Otras salidas de estos insumos (no aplicadas en Cultivos)»**:
+  - Son las salidas por **consumo sin módulo de origen**, hechas a mano en Inventarios.
+  - Solo de los artículos que tuvieron, en el período y en la localidad, aplicaciones de Cultivos o salidas a producción de Cultivos.
+  - Se muestran por artículo, mes y bodega, con cantidad y costo.
+  - No cuentan como diferencia.
+  - Llevan esta leyenda: «No es diferencia: revise si fueron al campo sin registrarse. Un artículo que no se aplicó en el período no aparece».
+- Quedan fuera los consumos con otro módulo de origen (Ganadería, Maquinaria, Producción, Ventas).
+- Quedan fuera, por ahora, los ajustes y los faltantes de conteo, que ya tienen su control en Inventarios. Se pueden sumar después sin cambiar lo cerrado.
+- Localidad:
+  - Sigue la misma regla del punto 3, con la localidad de la bodega o del documento.
+  - Si ni la bodega ni el documento tienen localidad, la fila solo la ve quien no tiene restricción de localidad. Es lo conservador.
+- No es configurable: el reporte solo muestra y no cambia ningún saldo.
+- Prueba:
+  - Una salida por consumo manual de 2 qq de urea en la bodega de la finca, sin aplicación: sale en la sección y no en la diferencia.
+  - Una salida del mismo artículo con origen en Ganadería: no sale.
+  - Un usuario de otra localidad: no la ve.
+
+*Nota del programador (2026-12-21):*
+- **Deterioro.** `BASE_DEL_DETERIORO` elige el principal con el `destino_id` del ciclo y, si no hay, el que no tiene destino (nunca el de otro destino ni el más alto). Pruebas en `cultivos-reportes-deterioro` con una milpa de silo y grano (Q16 y Q0) y un ciclo de silo sin precio con el grano con precio (aviso). La producción esperada siempre se guarda en la unidad base del principal y el modelo no tiene factores de conversión, así que el tercer caso de aviso (unidad distinta) no puede darse todavía; si algún día hay factores se suma a la misma consulta.
+- **Parcelas con cosechas.** Puerto nuevo `parcelasConCosechas` (devuelve los códigos), error `ParcelaConCosechas` (`parcela_con_cosechas`, 422) y `exigirParcelasSinCosechas`, usado por editar y por dividir. Pruebas: `cultivos-ciclos-parcelas-con-cosechas` (vigente, anulada y la parcela sin cosechas que sí sale) y el caso de uso de dividir.
+- **Conciliación.** Consultas movidas a `conciliacion-de-insumos.sql.ts`. `salido_p` exige una aplicación visible con el mismo documento. «Otras salidas de estos insumos» (`otras-salidas-de-insumos`) toma las `salida_por_consumo` sin módulo de origen de los artículos de `aplicado_p` o `salido_p`; la localidad (bodega, o documento si la bodega no tiene) se compara con `empresas.localidades` visibles por la RLS, y sin localidad solo con alcance total. Pruebas en `cultivos-reportes-avisos`: consumo manual de 2, consumo con origen en Ganadería fuera, y un usuario de otra localidad con las bodegas a la vista que no recibe nada (y sí al darle la localidad). El aislamiento de `cultivos-reportes-rentabilidad` no se tocó: el de este reporte quedó en `avisos`.
+- **Pendientes.** Ajustes y conteos en «Otras salidas» (quedan para cuando se pidan); la pantalla (CU-10c) debe mostrar la sección con su nueva clave.

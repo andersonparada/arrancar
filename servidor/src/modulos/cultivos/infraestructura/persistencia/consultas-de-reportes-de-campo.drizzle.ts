@@ -2,42 +2,8 @@ import { sql } from 'drizzle-orm';
 import type { FilaDeReporte, FiltroDeReporte } from '../../aplicacion/dto/reporte.dto.js';
 import type { FiltroConParametro, FiltroConSuperficie } from '../../aplicacion/puertos/reportes.js';
 import { filasDe, periodoDe } from './lectura-de-reportes.js';
+import { conciliacionDeInsumos, otrasSalidasDeInsumos } from './conciliacion-de-insumos.sql.js';
 import { unidadDeCosechaDe } from './unidad-de-cosecha.sql.js';
-
-const conciliacionDeInsumos = (filtro: FiltroDeReporte) => sql`
-  with ${periodoDe(filtro)},
-  aplicado_p as (
-    select date_trunc('month', ap.fecha)::date as mes, ra.articulo_id, sum(ra.cantidad) as cantidad, sum(ra.costo) as costo
-      from cultivos.aplicaciones ap join cultivos.renglones_de_aplicacion ra on ra.aplicacion_id = ap.id, p
-     where ap.estado = 'vigente' and ap.fecha between p.desde and p.hasta
-     group by 1, 2),
-  salido_p as (
-    select date_trunc('month', m.fecha)::date as mes, m.articulo_id, sum(-m.cantidad) as cantidad, sum(-m.costo_total) as costo
-      from inventarios.movimientos m join inventarios.documentos d on d.id = m.documento_id, p
-     where m.vigente and d.estado = 'vigente' and d.clase = 'salida_a_produccion' and d.modulo_de_origen = 'cultivos'
-       and m.fecha between p.desde and p.hasta
-     group by 1, 2)
-  select coalesce(a.mes, s.mes)::text as mes, ar.nombre as articulo,
-         coalesce(a.cantidad, 0)::numeric(16, 4)::text as aplicado, coalesce(s.cantidad, 0)::numeric(16, 4)::text as salido,
-         (coalesce(a.cantidad, 0) - coalesce(s.cantidad, 0))::numeric(16, 4)::text as diferencia,
-         coalesce(a.costo, 0)::numeric(14, 2)::text as costo_aplicado, coalesce(s.costo, 0)::numeric(14, 2)::text as costo_salido
-    from aplicado_p a full join salido_p s on s.mes = a.mes and s.articulo_id = a.articulo_id
-    join inventarios.articulos ar on ar.id = coalesce(a.articulo_id, s.articulo_id)
-   order by 1, ar.nombre`;
-
-/** Las salidas a producción hechas a mano en Inventarios (sin módulo de origen): no son diferencia, pero quedan a la vista. */
-const salidasAProduccionSinOrigen = (filtro: FiltroDeReporte) => sql`
-  with ${periodoDe(filtro)}
-  select date_trunc('month', m.fecha)::date::text as mes, ar.nombre as articulo, coalesce(b.nombre, '') as bodega,
-         sum(-m.cantidad)::numeric(16, 4)::text as cantidad, sum(-m.costo_total)::numeric(14, 2)::text as costo
-    from inventarios.movimientos m
-    join inventarios.documentos d on d.id = m.documento_id
-    join inventarios.articulos ar on ar.id = m.articulo_id
-    left join inventarios.bodegas b on b.id = m.bodega_id, p
-   where m.vigente and d.estado = 'vigente' and d.clase = 'salida_a_produccion' and d.modulo_de_origen is null
-     and m.fecha between p.desde and p.hasta
-   group by 1, ar.nombre, b.nombre
-   order by 1, ar.nombre, b.nombre`;
 
 const jornales = (filtro: FiltroDeReporte) => sql`
   with ${periodoDe(filtro)}
@@ -163,8 +129,7 @@ export class ConsultasDeReportesDeCampo {
   rendimientos = (filtro: FiltroConSuperficie): Promise<FilaDeReporte[]> => filasDe(rendimientos(filtro));
   rendimientosPorParcela = (filtro: FiltroConSuperficie): Promise<FilaDeReporte[]> =>
     filasDe(rendimientosPorParcela(filtro));
-  salidasAProduccionSinOrigen = (filtro: FiltroDeReporte): Promise<FilaDeReporte[]> =>
-    filasDe(salidasAProduccionSinOrigen(filtro));
+  otrasSalidasDeInsumos = (filtro: FiltroDeReporte): Promise<FilaDeReporte[]> => filasDe(otrasSalidasDeInsumos(filtro));
   registroDeAplicaciones = (filtro: FiltroDeReporte): Promise<FilaDeReporte[]> =>
     filasDe(registroDeAplicaciones(filtro));
   cosechasEnCarencia = (filtro: FiltroDeReporte): Promise<FilaDeReporte[]> => filasDe(cosechasEnCarencia(filtro));

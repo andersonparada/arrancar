@@ -100,6 +100,17 @@ export class ParcelaConLabores extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Una parcela con cosechas, aunque estén anuladas, no puede salir del ciclo (CU-10). */
+export class ParcelaConCosechas extends ReglaDeNegocioInfringida {
+  readonly codigo = 'parcela_con_cosechas';
+
+  constructor(codigoDeParcela: string) {
+    super(
+      `La parcela ${codigoDeParcela} tiene cosechas registradas (también cuentan las anuladas); anule o mueva las vigentes. Las anuladas guardan la historia y no se pueden desligar.`,
+    );
+  }
+}
+
 /** La plantación ya tiene historia: se retira, no se elimina. */
 export class PlantacionConMovimientos extends ReglaDeNegocioInfringida {
   readonly codigo = 'plantacion_con_movimientos';
