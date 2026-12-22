@@ -36,6 +36,10 @@ export class ConfiguracionDeGanaderiaEnConfiguracion implements ConfiguracionDeG
     });
   }
 
+  potreroObligatorio({ cuentaId, empresaId }: Operador): Promise<boolean> {
+    return configuracion.lector.obtener<boolean>('ganaderia.ubicacion.potrero_obligatorio', { cuentaId, empresaId });
+  }
+
   kgPorUnidadAnimal({ cuentaId, empresaId }: Operador): Promise<number> {
     return configuracion.lector.obtener<number>('ganaderia.carga.kg_por_unidad_animal', { cuentaId, empresaId });
   }

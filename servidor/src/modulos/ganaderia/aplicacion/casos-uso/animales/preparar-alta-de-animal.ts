@@ -5,6 +5,7 @@ import { CategoriaObligatoria, ParcelaDeOtraLocalidad, ParcelaInactiva } from '.
 import { exigirFechaNoFutura } from '../../../dominio/fecha-no-futura.js';
 import { fierroDelAnimalValido } from '../../../dominio/fierro-del-animal.js';
 import { exigirEspecieUsable } from '../../../dominio/habilitacion-de-especies.js';
+import { exigirPotrero } from '../../../dominio/potrero-obligatorio.js';
 import type { DatosDePropiedad } from '../../../dominio/propiedad.js';
 import type { AvisoDeAnimal } from '../../dto/animal.dto.js';
 import type { SolicitudDeAltaDeAnimal } from '../../dto/solicitudes-de-animal.dto.js';
@@ -43,9 +44,16 @@ export class PrepararAltaDeAnimal {
     return { nuevo: armarAnimal(solicitud, categoria, propiedad), propiedad, avisos };
   }
 
-  /** El potrero debe ser de la finca del animal y estar activo; si no es de pastoreo, solo se avisa. */
+  /**
+   * El potrero debe ser de la finca del animal y estar activo; si no es de pastoreo, solo se avisa. Sin potrero,
+   * solo pasa si la empresa no lo pide.
+   */
   private async avisosDelPotrero(operador: Operador, solicitud: SolicitudDeAltaDeAnimal): Promise<AvisoDeAnimal[]> {
-    if (solicitud.parcelaId === null) return [];
+    if (solicitud.parcelaId === null) {
+      const obligatorio = await this.dependencias.configuracion.potreroObligatorio(operador);
+      exigirPotrero(null, obligatorio, 'parcelaId');
+      return [];
+    }
     const potrero = await this.dependencias.parcelas.potreroEnFecha(
       operador,
       solicitud.parcelaId,

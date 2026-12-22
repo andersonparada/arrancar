@@ -9,6 +9,7 @@ import {
   UnidadDeTrabajoEnMemoria,
 } from '../../core/compartido/pruebas/dobles-compartidos.js';
 import { sumarDias } from '../../core/calendario/dominio/fecha-iso.js';
+import { ConfiguracionDeGanaderiaFija } from './dobles-de-ganaderia.js';
 import type { DependenciasDeTraslados } from '../aplicacion/casos-uso/traslados/dependencias-de-traslados.js';
 import type { FichaDeTrasladoDto, TrasladoDto } from '../aplicacion/dto/traslado.dto.js';
 import type { ConsultasTraslados } from '../aplicacion/puertos/consultas-traslados.js';
@@ -180,6 +181,7 @@ export function dependenciasDeTrasladosEnMemoria(cambios: Partial<DependenciasDe
     lotes,
     localidades: new LocalidadesDePrueba(),
     parcelas: PARCELAS_DE_PRUEBA,
+    configuracion: new ConfiguracionDeGanaderiaFija(),
     auditoria,
     reloj: new RelojFijo('2026-12-01'),
     correlativos: new CorrelativosEnMemoria(),

@@ -8,6 +8,7 @@ import { ObtenerTraslado } from '../aplicacion/casos-uso/traslados/obtener-trasl
 import { Trasladar } from '../aplicacion/casos-uso/traslados/trasladar.js';
 import { TrasladosControlador } from '../http/traslados.controlador.js';
 import { rutasTraslados } from '../http/traslados.rutas.js';
+import { ConfiguracionDeGanaderiaEnConfiguracion } from '../infraestructura/configuracion-de-ganaderia-en-configuracion.js';
 import { ParcelasDeGanaderiaEnMediador } from '../infraestructura/parcelas-de-ganaderia-en-mediador.js';
 import { ConsultasTrasladosDrizzle } from '../infraestructura/persistencia/consultas-traslados.drizzle.js';
 import { MovimientosDelHatoDrizzle } from '../infraestructura/persistencia/movimientos-del-hato.drizzle.js';
@@ -32,6 +33,7 @@ const dependenciasDeTraslados = () => {
     lotes: new RepositorioLotesDrizzle(),
     localidades: new LocalidadesVisiblesDrizzle(),
     parcelas: new ParcelasDeGanaderiaEnMediador(),
+    configuracion: new ConfiguracionDeGanaderiaEnConfiguracion(),
   };
 };
 
