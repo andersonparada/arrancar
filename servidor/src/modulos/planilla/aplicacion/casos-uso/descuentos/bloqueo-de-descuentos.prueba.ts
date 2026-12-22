@@ -82,6 +82,7 @@ function armar() {
     },
     reloj: { hoy: async () => '2026-05-01' },
     condonaciones: { agregar: async () => undefined },
+    entregas: { vigenteDe: async () => null },
     novedadesDeDescuentos: { agregar: async () => [] },
     eventos: { publicar: async () => undefined },
   };

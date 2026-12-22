@@ -172,6 +172,8 @@ export interface DatosDelRetiroEnElEvento {
  * fecha de inicio del descuento como fecha de la entrega.
  */
 export interface DatosDelAnticipoEnElEvento {
+  /** El retiro de efectivo del que salió, con la forma `efectivo_de_retiro`. */
+  retiroId?: string;
   empresaId: string;
   descuentoId: string;
   trabajadorId: string;

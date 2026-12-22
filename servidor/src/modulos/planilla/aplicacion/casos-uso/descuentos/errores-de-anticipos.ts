@@ -43,3 +43,30 @@ export class NoEsErrorDeRegistro extends RecursoEnUso {
     this.codigo = camino;
   }
 }
+
+/** Un anticipo asignado a un retiro no se edita, anula ni paga por otro lado: primero se quita (HTTP 409). */
+export class AnticipoAsignadoARetiro extends RecursoEnUso {
+  override readonly codigo = 'anticipo_asignado_a_un_retiro';
+
+  constructor() {
+    super('Ese anticipo está asignado a un retiro de efectivo: primero quítelo del retiro.');
+  }
+}
+
+/** El anticipo no está asignado a ese retiro, o ya se entregó (HTTP 409). */
+export class AnticipoSinEntregaPendiente extends RecursoEnUso {
+  override readonly codigo = 'anticipo_sin_entrega_pendiente';
+
+  constructor() {
+    super('Ese anticipo no está pendiente de entregar en este retiro.');
+  }
+}
+
+/** @throws AnticipoAsignadoARetiro si tiene una entrega de retiro sin marcar. */
+export async function exigirSinAsignar(
+  entregas: { vigenteDe(descuentoId: string): Promise<{ entregadoEn: Date | null } | null> },
+  descuentoId: string,
+): Promise<void> {
+  const entrega = await entregas.vigenteDe(descuentoId);
+  if (entrega !== null && entrega.entregadoEn === null) throw new AnticipoAsignadoARetiro();
+}

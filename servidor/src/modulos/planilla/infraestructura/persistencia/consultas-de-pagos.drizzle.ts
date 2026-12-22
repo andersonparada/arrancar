@@ -17,6 +17,26 @@ import { retirosDeEfectivo } from './retiros-de-efectivo.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
 
 /** Lee pagos, retiros y recibos con la seguridad por empresa, localidad y grupo (RLS) de la base. */
+/** Lo repartido de un retiro, de toda la empresa (`planilla.repartido_del_retiro`). */
+async function repartidoEnElRetiro(retiroId: string) {
+  const { rows } = await transaccionEnCurso().execute<{ a_recibos: string; a_anticipos: string }>(
+    sql`select a_recibos, a_anticipos from planilla.repartido_del_retiro(${retiroId}::uuid)`,
+  );
+  return { recibos: aCentavos(rows[0]?.a_recibos ?? '0'), anticipos: aCentavos(rows[0]?.a_anticipos ?? '0') };
+}
+
+/** Los anticipos por pagar que ningún retiro apartó todavía; el tope de los retiros también los respalda. */
+async function anticiposPorPagarSinAsignar(): Promise<number> {
+  const { rows } = await transaccionEnCurso().execute<{ total: string }>(sql`
+    select coalesce(sum(monto_total), 0)::numeric(14,2)::text as total from (
+      select d.monto_total from planilla.descuentos_programados d
+       where d.estado = 'por_pagar' and not exists (
+         select 1 from planilla.entregas_de_anticipos a where a.descuento_id = d.id and a.vigente)
+         for update of d
+    ) pendientes`);
+  return aCentavos(rows[0]?.total ?? '0');
+}
+
 export class ConsultasDePagosDrizzle implements ConsultasDePagos {
   /** Se bloquean primero los recibos: dos pagos a la vez del mismo recibo esperan uno al otro. */
   private async bloquear(ids: readonly string[]): Promise<void> {
@@ -162,26 +182,31 @@ export class ConsultasDePagosDrizzle implements ConsultasDePagos {
          where r.vigente and r.estado_de_pago = 'pendiente' and r.neto > 0 and p.estado = 'aprobada'
            for update of r
       ) pendientes`);
-    return aCentavos(respuesta.rows[0]?.total ?? '0');
+    return aCentavos(respuesta.rows[0]?.total ?? '0') + (await anticiposPorPagarSinAsignar());
   }
 
   async sinRepartirEnRetirosAbiertos(): Promise<number> {
     const respuesta = await transaccionEnCurso().execute<{ total: string }>(sql`
       select coalesce(sum(e.monto - coalesce((
-        select sum(pg.monto) from planilla.pagos pg where pg.retiro_id = e.id and pg.estado = 'vigente'), 0)), 0)
+        select sum(pg.monto) from planilla.pagos pg where pg.retiro_id = e.id and pg.estado = 'vigente'), 0)
+        - coalesce((select sum(a.monto) from planilla.entregas_de_anticipos a
+                     where a.retiro_id = e.id and a.vigente), 0)), 0)
         ::numeric(14,2)::text as total
       from planilla.retiros_de_efectivo e where e.estado = 'abierto'`);
     return aCentavos(respuesta.rows[0]?.total ?? '0');
   }
 
+  async anticiposDelRetiro(retiroId: string): Promise<number> {
+    return (await repartidoEnElRetiro(retiroId)).anticipos;
+  }
+
   async repartidoDe(retiroIds: readonly string[]): Promise<Map<string, number>> {
-    if (retiroIds.length === 0) return new Map();
-    const filas = await transaccionEnCurso()
-      .select({ retiroId: pagos.retiroId, total: sql<string>`sum(${pagos.monto})::numeric(14,2)::text` })
-      .from(pagos)
-      .where(and(inArray(pagos.retiroId, [...retiroIds]), eq(pagos.estado, 'vigente')))
-      .groupBy(pagos.retiroId);
-    return new Map(filas.map(({ retiroId, total }) => [retiroId ?? '', aCentavos(total)]));
+    const totales = new Map<string, number>();
+    for (const retiroId of retiroIds) {
+      const { recibos: aRecibos, anticipos } = await repartidoEnElRetiro(retiroId);
+      totales.set(retiroId, aRecibos + anticipos);
+    }
+    return totales;
   }
 
   /** Los trabajadores que comparten banco y cuenta con otro de la empresa (`planilla.trabajadores_con_cuenta_repetida`). */

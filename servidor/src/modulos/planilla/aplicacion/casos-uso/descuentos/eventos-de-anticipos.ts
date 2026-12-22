@@ -45,9 +45,16 @@ async function datosDelAnticipo(
 /** Publica `planilla.anticipo_pagado` dentro de la transacción del pago. */
 export async function publicarAnticipoPagado(
   dependencias: DependenciasDeEventosDeAnticipos,
-  datos: { operador: Operador; creado: DescuentoDto; pagado: AnticipoPagadoPor; montoCentavos: number },
+  datos: {
+    operador: Operador;
+    creado: DescuentoDto;
+    pagado: AnticipoPagadoPor;
+    montoCentavos: number;
+    /** El retiro del que salió el efectivo. */
+    retiroId?: string;
+  },
 ): Promise<void> {
-  const { operador, creado, pagado, montoCentavos } = datos;
+  const { operador, creado, pagado, montoCentavos, retiroId } = datos;
   const { fecha, forma, movimientoId } = pagado.pago;
   const evento = await datosDelAnticipo(dependencias, {
     operador,
@@ -55,7 +62,7 @@ export async function publicarAnticipoPagado(
     montoCentavos,
     pago: { fecha, forma, movimientoId },
   });
-  await dependencias.eventos.publicar([new AnticipoPagado(evento)]);
+  await dependencias.eventos.publicar([new AnticipoPagado(retiroId ? { ...evento, retiroId } : evento)]);
 }
 
 /**

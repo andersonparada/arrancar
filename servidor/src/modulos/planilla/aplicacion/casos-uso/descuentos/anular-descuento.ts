@@ -1,3 +1,5 @@
+import type { RepositorioDeEntregas } from '../../puertos/puertos-de-entregas.js';
+import { exigirSinAsignar } from './errores-de-anticipos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
 import { ReglaDeNegocioInfringida } from '../../../../core/compartido/dominio/errores.js';
@@ -47,6 +49,7 @@ export type DependenciasDeAnulacion = DependenciasDeDescuentos &
     periodos: PeriodosContables;
     politicas: PoliticasDeAnticipos;
     entregarAnticipo: DependenciasDeAnticipoPorError['entregarAnticipo'];
+    entregas: RepositorioDeEntregas;
   };
 
 type Datos = RespuestaDeLaCaja & {
@@ -105,6 +108,7 @@ export class AnularDescuento {
     const { descuentoId, motivo, vista } = datos;
     const descuento = await descuentoBloqueado(descuentos, descuentoId);
     const antes = await consultas.obtener(descuentoId);
+    await exigirSinAsignar(this.dependencias.entregas, descuentoId);
     exigirPermisosDeCierre(vista, antes, true);
     descuento.anular(motivo);
     if (await consultas.tieneAplicaciones(descuentoId)) throw new DescuentoConAplicaciones();

@@ -127,9 +127,7 @@ describe('un anticipo entregado sin Bancos y registrado por error', () => {
     const { respuesta } = await anularPorError({ dineroDeLaCaja: 'a_otra_persona', correcto });
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
-    const nuevo = await cuenta.propietario.get(
-      `/api/planilla/descuentos/${respuesta.cuerpo.corregidoEnDescuentoId}`,
-    );
+    const nuevo = await cuenta.propietario.get(`/api/planilla/descuentos/${respuesta.cuerpo.corregidoEnDescuentoId}`);
     expect(nuevo.cuerpo).toMatchObject({ trabajadorId: otro, estado: 'vigente', montoTotal: '300.00' });
   });
 

@@ -1,3 +1,5 @@
+import type { RepositorioDeEntregas } from '../../puertos/puertos-de-entregas.js';
+import { exigirSinAsignar } from './errores-de-anticipos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
@@ -38,7 +40,7 @@ import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.j
 /** Lo que editar necesita además de lo común: la separación de funciones y el registro de la condonación, por si condona. */
 export type DependenciasDeEdicionDeDescuentos = DependenciasDeDescuentos &
   DependenciasDeCondonacion &
-  DependenciasDeDeudaPorDanos & { politicas: PoliticasDeAnticipos };
+  DependenciasDeDeudaPorDanos & { politicas: PoliticasDeAnticipos; entregas: RepositorioDeEntregas };
 
 /** Lo ya cobrado: lo descontado en planillas aprobadas más los abonos menos los reintegros vigentes (centavos). */
 const cobradoDe = (descuento: DescuentoDto): number =>
@@ -191,6 +193,7 @@ export class EditarDescuento {
       throw new DescuentoInvalido('No se cambia la persona ni la clase: anule el descuento y cree otro.');
     }
     if (await consultas.tieneAplicaciones(id.valor)) throw new DescuentoConAplicaciones();
+    await exigirSinAsignar(this.dependencias.entregas, id.valor);
     if (solicitud.beneficiarioTerceroId && !(await consultas.terceroExiste(solicitud.beneficiarioTerceroId))) {
       throw new RecursoNoEncontrado('El beneficiario');
     }

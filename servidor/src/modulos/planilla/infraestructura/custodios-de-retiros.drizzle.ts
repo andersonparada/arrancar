@@ -11,9 +11,17 @@ import { ALCANCE_DE_LOCALIDADES } from '../../empresas/infraestructura/persisten
 import type { CustodiosDeRetiros } from '../aplicacion/puertos/puertos-de-pagos.js';
 import { accesosAGruposDePago } from './persistencia/accesos-a-grupos-de-pago.tablas.js';
 import { ALCANCE_DE_GRUPOS } from './persistencia/alcance-de-grupos.js';
+import { descuentosProgramados } from './persistencia/descuentos-programados.tablas.js';
 import { recibos } from './persistencia/recibos.tablas.js';
 
 const PERMISO_DE_PAGAR = 'planilla.pagos.pagar';
+
+/** Los permisos y el alcance del usuario, con el mismo cálculo que arma su sesión; `null` si no puede pagar. */
+async function accesoDe(usuarioId: string, empresaId: string) {
+  const sesion = { id: usuarioId, usuario: '', nombre: '', esSuperacceso: false };
+  const acceso = await resolutorDeAccesoDeUsuarios.resolver(sesion, empresaId);
+  return acceso?.permisos.has(PERMISO_DE_PAGAR) ? acceso : null;
+}
 
 /** Lee de `core`: el usuario debe estar activo y entrar a la empresa del contexto. */
 export class CustodiosDeRetirosDrizzle implements CustodiosDeRetiros {
@@ -28,20 +36,35 @@ export class CustodiosDeRetirosDrizzle implements CustodiosDeRetiros {
   }
 
   /** Los permisos y el alcance salen del mismo cálculo que arma su sesión; las asignaciones, de las tablas de accesos. */
-  async puedeEntregar(usuarioId: string, reciboIds: readonly string[]): Promise<boolean> {
+  async puedeEntregar(
+    usuarioId: string,
+    reciboIds: readonly string[],
+    descuentoIds: readonly string[] = [],
+  ): Promise<boolean> {
     const { empresaId } = contextoEnCurso();
-    const sesion = { id: usuarioId, usuario: '', nombre: '', esSuperacceso: false };
-    const acceso = await resolutorDeAccesoDeUsuarios.resolver(sesion, empresaId);
-    if (!acceso?.permisos.has(PERMISO_DE_PAGAR)) return false;
-    if (reciboIds.length === 0) return true;
+    const acceso = await accesoDe(usuarioId, empresaId);
+    if (!acceso) return false;
+    if (reciboIds.length + descuentoIds.length === 0) return true;
     const total = new Set(acceso.recursosAlcanceTotal);
-    const filas = await transaccionEnCurso()
-      .select({ localidadId: recibos.localidadId, grupoDePagoId: recibos.grupoDePagoId })
-      .from(recibos)
-      .where(inArray(recibos.id, [...reciboIds]));
+    const filas = await this.ubicaciones(reciboIds, descuentoIds);
     const localidades = total.has(ALCANCE_DE_LOCALIDADES.recurso) || (await this.cubreLocalidades(usuarioId, filas));
     const grupos = total.has(ALCANCE_DE_GRUPOS.recurso) || (await this.cubreGrupos(usuarioId, filas));
     return localidades && grupos;
+  }
+
+  private async ubicaciones(reciboIds: readonly string[], descuentoIds: readonly string[]) {
+    const deRecibos = await transaccionEnCurso()
+      .select({ localidadId: recibos.localidadId, grupoDePagoId: recibos.grupoDePagoId })
+      .from(recibos)
+      .where(inArray(recibos.id, [...reciboIds]));
+    const deAnticipos = await transaccionEnCurso()
+      .select({
+        localidadId: descuentosProgramados.localidadId,
+        grupoDePagoId: descuentosProgramados.grupoDePagoId,
+      })
+      .from(descuentosProgramados)
+      .where(inArray(descuentosProgramados.id, [...descuentoIds]));
+    return [...deRecibos, ...deAnticipos];
   }
 
   private async cubreLocalidades(usuarioId: string, filas: { localidadId: string }[]): Promise<boolean> {
