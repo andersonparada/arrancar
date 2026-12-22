@@ -11,6 +11,13 @@ export const RUTAS_DE_DESCUENTOS: RouteRecordRaw[] = [
     component: () => import('./paginas/ListaDeDescuentos.vue'),
     meta: { permiso: 'planilla.descuentos.ver', titulo: VENTANAS_PLANILLA.descuentos.titulo },
   },
+  {
+    path: '/planilla/descuentos/:descuentoId/abonos/:abonoId/constancia',
+    name: 'planilla.descuentos.constancia-de-abono',
+    component: () => import('./paginas/ConstanciaDeAbono.vue'),
+    props: true,
+    meta: { permiso: 'planilla.descuentos.ver', titulo: 'Constancia de abono' },
+  },
 ];
 
 export const ENTRADAS_DE_DESCUENTOS: EntradaMenu[] = [

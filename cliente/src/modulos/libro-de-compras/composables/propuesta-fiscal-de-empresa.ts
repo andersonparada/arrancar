@@ -22,18 +22,28 @@ const ISR_DE_PERSONA: Readonly<Record<TipoDePersona, readonly RegimenDeIsrDeEmpr
 };
 
 /** Solo estos regímenes de IVA tienen régimen de ISR; en los demás el ISR no aplica (campo bloqueado). */
-export const tieneRegimenDeIsr = (regimenIva: RegimenDeIva): boolean =>
+export const tieneRegimenDeIsr = (regimenIva: RegimenDeIva | null): boolean =>
   regimenIva === 'general' || regimenIva === 'no_afiliado';
 
 /** Solo el régimen general puede ser agente de retención del IVA; en los demás el campo queda en «ninguno». */
-export const puedeSerAgenteDeIva = (regimenIva: RegimenDeIva): boolean => regimenIva === 'general';
+export const puedeSerAgenteDeIva = (regimenIva: RegimenDeIva | null): boolean => regimenIva === 'general';
+
+/** Estos regímenes de IVA ya no existen (Decreto 31-2024): sirven solo para registrar períodos anteriores. */
+export const REGIMENES_DE_IVA_DEROGADOS: readonly RegimenDeIva[] = [
+  'contribuyente_agropecuario',
+  'pequeno_contribuyente_electronico',
+];
+
+/** Si el régimen de IVA ya no existe; sin régimen escogido no hay nada que avisar. */
+export const esRegimenDerogado = (regimenIva: RegimenDeIva | null): boolean =>
+  regimenIva !== null && REGIMENES_DE_IVA_DEROGADOS.includes(regimenIva);
 
 /** Los regímenes de ISR entre los que puede escoger esa persona. */
 export const regimenesDeIsrPosibles = (tipoDePersona: TipoDePersona | null): readonly RegimenDeIsrDeEmpresa[] =>
   ISR_DE_PERSONA[tipoDePersona ?? 'individual'];
 
 function isrPropuesto(
-  regimenIva: RegimenDeIva,
+  regimenIva: RegimenDeIva | null,
   tipoDePersona: TipoDePersona,
   escogido: RegimenDeIsrDeEmpresa | null,
 ): RegimenDeIsrDeEmpresa | null | undefined {
@@ -44,7 +54,7 @@ function isrPropuesto(
 }
 
 function agenteDeIsrPropuesto(
-  regimenIva: RegimenDeIva,
+  regimenIva: RegimenDeIva | null,
   tipoDePersona: TipoDePersona,
   regimenIsr: RegimenDeIsrDeEmpresa | null | undefined,
 ): boolean | undefined {
@@ -59,7 +69,7 @@ function agenteDeIsrPropuesto(
  * «R1-e resuelto» del diseño). Proponen y no imponen: lo que la ley exige lo rechaza el servidor.
  */
 export function datosPropuestos(
-  regimenIva: RegimenDeIva,
+  regimenIva: RegimenDeIva | null,
   tipoDePersona: TipoDePersona,
   regimenIsr: RegimenDeIsrDeEmpresa | null = null,
 ): PropuestaFiscalDeEmpresa {

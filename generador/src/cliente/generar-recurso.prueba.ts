@@ -63,6 +63,22 @@ describe('generar un recurso en el cliente', () => {
     expect(leer('composables/vacas/usar-vacas.ts')).toContain("'Vaca registrada.'");
   });
 
+  it('crea la ayuda del módulo con el borrador del recurso y la pasa al encabezado', async () => {
+    const { leer } = await generar();
+    const ayuda = leer('ayuda.ts');
+
+    expect(ayuda).toContain('export const AYUDA_GANADO = {');
+    expect(ayuda).toContain('vacas: {');
+    expect(ayuda).toContain("'Pulse «Nueva vaca».',");
+    expect(ayuda).not.toContain('fichaDeVaca');
+    expect(ayuda).toContain("descripcion: 'Cree una vaca para empezar.',");
+    expect(ayuda).toContain("accion: 'Crear la primera',");
+    expect(ayuda).not.toContain("accion: 'Nueva vaca'");
+    const pagina = leer('paginas/ListaDeVacas.vue');
+    expect(pagina).toContain(':ayuda="AYUDA_GANADO.vacas"');
+    expect(pagina).toContain('propsDeVacio(VACIOS_GANADO.vacas, sesion.puede(');
+  });
+
   it('agrega su ruta y su opción del menú sin repetir el ícono del módulo', async () => {
     const { leer } = await generar();
     const modulo = leer('modulo.ts');
@@ -172,6 +188,22 @@ describe('pantalla completa', () => {
     );
     expect(leer('paginas/FichaDeVaca.vue')).toContain('@click="eliminar(registro)"');
     expect(leer('composables/vacas/usar-ficha-de-vaca.ts')).toContain("await router.push({ name: 'ganado.vacas' });");
+  });
+
+  it('el botón del vacío concuerda con el género masculino', async () => {
+    const { leer } = await generar({ ...vaca, entidad: 'Toro', plural: 'Toros', genero: 'masculino' });
+
+    expect(leer('ayuda.ts')).toContain("accion: 'Crear el primero',");
+  });
+
+  it('la lista y la ficha reciben su ayuda, y el vacío ofrece crear', async () => {
+    const { leer } = await generar(completa);
+
+    expect(leer('ayuda.ts')).toContain('fichaDeVaca: {');
+    expect(leer('paginas/FichaDeVaca.vue')).toContain(':ayuda="AYUDA_GANADO.fichaDeVaca"');
+    const lista = leer('paginas/ListaDeVacas.vue');
+    expect(lista).toContain(':ayuda="AYUDA_GANADO.vacas"');
+    expect(lista).toContain('@accion="irANueva"');
   });
 
   it('con baja por inactivación la ficha muestra la insignia y no elimina', async () => {

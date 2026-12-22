@@ -1,5 +1,10 @@
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
-import type { DatosDeAnticipo, DatosDePagoDeAnticipo, FormaDePagoDeAnticipo } from '../../servicios/descuentos.tipos';
+import type {
+  DatosDeAnticipo,
+  DatosDePagoDeAnticipo,
+  DatosDePlanDeAnticipo,
+  FormaDePagoDeAnticipo,
+} from '../../servicios/descuentos.tipos';
 
 /** Cómo sale el dinero de un anticipo, tal como se escribe en la ventana. */
 export interface EdicionDelPago {
@@ -124,6 +129,14 @@ export const datosDelAnticipo = (edicion: EdicionDeAnticipo, clave: string): Dat
   porcentaje: null,
   autorizacionEscrita: edicion.autorizacionEscrita,
   motivo: textoONulo(edicion.motivo),
+});
+
+/** Lo que el servidor necesita para calcular el plan: monto, cuota y si la persona lo pidió por escrito. */
+export const datosDelPlan = (edicion: EdicionDeAnticipo): DatosDePlanDeAnticipo => ({
+  monto: edicion.monto.trim().replace(',', '.'),
+  cuota: textoONulo(edicion.cuota.replace(',', '.')),
+  porcentaje: null,
+  autorizacionEscrita: edicion.autorizacionEscrita,
 });
 
 const ES_DECIMAL = /^\d+(\.\d{1,2})?$/;
