@@ -7615,3 +7615,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cuenta sin importar el orden, el cierre compara las cuentas de Inventarios aun con el auxiliar en cero y quedó probado el todo o
   nada de varias partidas. La migración de roles de Contabilidad pasó a la `0021`. Detalle en
   `docs/modulos/diseno-contabilidad.md` («CT-INV-a: respuesta del representante a la segunda revisión»).
+- **2026-12-22, CT-ORI-b (apertura de Activos fijos con el auxiliar completo): diseño de datos.** La apertura usa la misma regla que la
+  cuadratura, y la depreciación de un mes cuenta desde su último día. Al cancelar la apertura se anulan todas las partidas registradas
+  tarde, también las que pasaron a otro mes. Sin tablas nuevas: un índice único y la función del disparador de CT-ORI (Contabilidad
+  `0023` y `0024`). Falta la validación de `contador-guatemala`. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-b: diseño de
+  datos (2026-12-22)».

@@ -1295,7 +1295,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | CT-12 | Aviso al desactivar Contabilidad en Plataforma (CT-P16, texto de R-1): el módulo declara su aviso y la ventana de confirmación lo muestra | backend + frontend chico | CT-1 | — |
 | CT-QA | Punta a punta en el navegador: iniciar → enlazar → factura → pago → anulación → cierre con cuadraturas → reabrir → imprimir; saldos iniciales → cierre de la carga con la puente en cero | pruebas-qa | CT-10c, CT-11 | — |
 | **CT-ORI** | **Hecho (servidor, 2026-12-22; «CT-ORI hecho» al final, con decisiones y pendientes; migraciones de Cultivos `0057` y `0058` y de Contabilidad `0020`; validado por `contador-guatemala`; pendientes: ayuda en pantalla de la partida de ajuste y cotejo del Decreto 10-2012, art. 25).** Protección del origen contable: no se anula, elimina ni reabre un origen con costo asignado o cargo vigente aunque Cultivos esté apagado; segunda defensa con error propio en la bandeja y en el cierre; no se reabre un mes de depreciación que recogió la apertura; aviso al apagar Cultivos. Ver `diseno-cultivos.md`, «CU-CT: cuarta revisión», decisiones 5 y 6. Lo planifica `arquitecto-de-datos` y lo valida `contador-guatemala` | backend | CU-CT-a | — |
-| **CT-ORI-b** | **Pendiente; obligatorio antes del primer cliente en producción.** Apertura de Activos fijos con el auxiliar completo: costo, construcciones en curso y depreciación acumulada al día anterior al inicio, con el mismo criterio que la cuadratura. No cuenta dos veces lo que ya tiene partida propia vigente (un cierre registrado tarde). La vista previa separa «carga inicial» de «movimientos posteriores». Pruebas: el mayor iguala al auxiliar el día del inicio con meses cerrados antes, activos comprados antes, un cierre tardío y apertura armada de nuevo, y un activo dado de baja antes. Al terminar se revisa si el mensaje de `mes_en_la_apertura` puede ser más preciso. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala` | backend; frontend si cambia la vista previa | CT-ORI | — |
+| **CT-ORI-b** | **Diseñado (datos, 2026-12-22; «CT-ORI-b: diseño de datos» en `diseno-contabilidad.md`; migraciones de Contabilidad `0023` y `0024`; falta validarlo con `contador-guatemala` y programarlo); obligatorio antes del primer cliente en producción.** Apertura de Activos fijos con el auxiliar completo: costo, construcciones en curso y depreciación acumulada al día anterior al inicio, con el mismo criterio que la cuadratura. No cuenta dos veces lo que ya tiene partida propia vigente (un cierre registrado tarde). La vista previa separa «carga inicial» de «movimientos posteriores». Pruebas: el mayor iguala al auxiliar el día del inicio con meses cerrados antes, activos comprados antes, un cierre tardío y apertura armada de nuevo, y un activo dado de baja antes. Al terminar se revisa si el mensaje de `mes_en_la_apertura` puede ser más preciso. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala` | backend + frontend chico | CT-ORI | — |
 | **CT-INV-a** (**hecho** 2026-12-22, servidor; ver «CT-INV-a: hecho» al final) | Validado por `contador-guatemala` el 2026-12-22 (C-1 a C-8), con las correcciones de la revisión ya hechas. Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios (incluida la `0031`) y Contabilidad | backend | — | C-1 a C-7 |
 | CT-INV-ac | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño. De la segunda revisión: la ayuda de la carga inicial («Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales») y el motivo visible de la marca `sin_partida` («La compra ya está anulada») | frontend | CT-INV-a | — |
 | **CT-INV-b** | **Obligatorio, junto con CT-INV-a, antes del primer cliente con Inventarios y Contabilidad.** Reparto por salida, costos adicionales, rebajas y recálculos, clave `ajuste_de_lo_salido` y reclasificación por soporte posterior. Además: la rebaja usa la cuenta y el aviso de la nota sin marca; aviso del cierre por la nota de un ejercicio anterior; anular después de cambiar el tipo del artículo (con `arquitecto-de-datos`); llave `recuperacion_de_costos` de `otros_ingresos`. De la segunda revisión (decisión 5): que el puente con saldo salga en el cierre con Inventarios apagado después de usarlo, revisando también el puente de activos; lo confirma y propone `arquitecto-de-datos` | backend | CT-INV-a | — |
@@ -3046,3 +3046,364 @@ a la `0022_ct_inv_roles_de_inventario` (la `0020` es de CT-ORI).
 **Pendiente:** CT-INV-ac (ayuda de la carga inicial y motivo visible de la marca `sin_partida`) y CT-INV-b (decisión 5, Inventarios
 apagado después de usarlo), anotados en la tabla de pasos.
 
+
+## CT-ORI-b: diseño de datos (2026-12-22)
+
+Diseño de `arquitecto-de-datos` para el paso CT-ORI-b (§15), que pidió la decisión 7 de la «Respuesta del representante del usuario
+(2026-12-22)» de CT-ORI. Falta que lo valide `contador-guatemala` (preguntas al final). El SQL de las dos migraciones y la selección de
+las partidas registradas tarde se probaron en una base temporal con el esquema del día (PostgreSQL 16), ya borrada.
+
+### En breve
+
+- **La apertura de Activos fijos deja de traer solo los saldos iniciales.** Trae el auxiliar completo al día anterior al inicio, con la
+  misma función que la cuadratura.
+- **No hay tablas ni columnas nuevas.** Tampoco cambian RLS, permisos, privilegios, configuración, Excel ni auditoría permanente.
+- **Base de datos, solo en Contabilidad:** un índice único (una sola apertura vigente por módulo) y la función del disparador de CT-ORI,
+  que ahora distingue si la apertura incluye Activos fijos. Activos fijos no lleva migración.
+- **Nada se cuenta dos veces:** al cancelar la apertura se anulan todas las partidas registradas tarde. Hoy se escapa la que pasó a otro
+  mes porque el del inicio ya estaba cerrado.
+- **La vista previa** separa «carga inicial» de «movimientos posteriores» con un dato opcional del contrato. No se guarda.
+
+### Lo encontrado en el código
+
+| # | Hallazgo | Consecuencia | Se resuelve en |
+|---|---|---|---|
+| 1 | `saldosInicialesAl` suma solo `activos_fijos.saldos_iniciales` | Faltan compras, mejoras, obras y depreciación de antes del inicio | Paso 2 |
+| 2 | La cuadratura cuenta la depreciación de **todo el mes** de la fecha, aunque su partida lleva el último día | A mitad de mes no cuadra. Copiar ese criterio a la apertura contaría dos veces el mes de un inicio que no es día 1: en la apertura y en su partida de fin de mes | Paso 1 |
+| 3 | `registradasTarde` busca partidas con fecha **igual** al inicio | Si el mes del inicio estaba cerrado, la partida tardía quedó en el mes siguiente. Al reabrir los meses y rearmar la apertura, sigue viva y se cuenta dos veces | Paso 3 |
+| 4 | Una partida tardía ya reversada se anula sin su reversa | La reversa queda sola en el mayor | Paso 3 |
+| 5 | Nada en la base impide dos aperturas vigentes del mismo módulo | Hoy solo lo evita el candado de la aplicación | Paso 4 |
+
+### Opciones y elección
+
+| Tema | Opción elegida | Descartadas |
+|---|---|---|
+| De dónde sale el saldo | La función de la cuadratura, con la fecha del corte | Una consulta propia: las dos reglas se separarían con el tiempo. Una tabla con la foto de la apertura: repite lo que ya guardan las líneas de la partida |
+| Cómo no contar dos veces | Anular **todas** las tardías al cancelar; la apertura nueva las recoge. Es el mecanismo de CT-6 | Que la apertura reste las partidas vigentes: tendría que entender las partidas de cada módulo, y el auxiliar ya no igualaría a la apertura |
+| La separación de la vista previa | Dato opcional por línea en el contrato | Dos preguntas al mediador: podrían dar cifras de momentos distintos. Guardarla: es informativa y se puede recalcular |
+
+### Regla del corte (un solo criterio)
+
+Para una fecha de corte `F`:
+
+| Dato | Cuenta si |
+|---|---|
+| Costo de compra o manual | El día en que se capitalizó (hora de Guatemala) es `<= F`, y no se anuló o se anuló después de `F` |
+| Costo de una mejora | La fecha de la mejora es `<= F`, con la misma regla de anulación |
+| Otros costos (saldo inicial, división, inventario) | `costos.fecha <= F` |
+| Cuota de depreciación contable | Está vigente y el **último día de su mes** es `<= F` |
+| Activo dado de baja | No cuenta si `fecha_de_baja <= F` |
+| Cuenta del costo | `activo_fijo` de su clase si `fecha_de_inicio_de_uso <= F`; si no, `construcciones_en_curso` |
+| Registro | Solo `tipo_de_registro = 'activo'`: ni bienes de control ni de terceros |
+
+Todo esto ya es así en la cuadratura, menos la fila de la cuota. Ese cambio la alinea también con el disparador de CT-ORI, que protege solo
+los meses que **terminaron** antes del inicio: lo que protege es lo que la apertura incluye.
+
+| Inicio | Corte | Última depreciación en la apertura | Depreciación de marzo |
+|---|---|---|---|
+| 2026-03-01 | 2026-02-28 | Febrero | Partida propia del 31 de marzo |
+| 2026-03-16 | 2026-03-15 | Febrero | Partida propia del 31 de marzo |
+
+### Activos fijos (sin migración)
+
+**Paso 1. El corte, para la cuadratura y la apertura.**
+
+- `CorteDeReporte` (`puertos/consultas-de-reportes.ts`) gana `cuotasHasta?: string` (`aaaa-mm-01`): el último mes cuya depreciación cuenta.
+  Sin él, vale `periodo`, y los demás reportes no cambian.
+- `acumuladasAlCorte` (`activos-de-reporte.drizzle.ts`) usa `sumarMeses(corte.cuotasHasta ?? corte.periodo, 1)`. `divisionesHasta` **sigue
+  siendo** `corte.periodo`: el costo de una división cuenta por su fecha, y con otro mes el origen perdería costo que nadie recibe.
+- Una función pura nueva, `corteContable(fecha)` (`casos-uso/contabilidad/corte-contable.ts`), con pruebas:
+  - `periodo` = el mes de la fecha;
+  - `ultimoDia` = la fecha;
+  - `cuotasHasta` = el mes anterior al mes de **(fecha + 1 día)**. Con 28 de febrero da febrero; con 15 de marzo, febrero.
+- `lineasAlCorte(fecha)` arma su corte con ella. El cierre mensual pregunta siempre el último día del mes, así que sus cifras no cambian.
+
+**Paso 2. La respuesta a la apertura** (`ResponderAContabilidadDeActivosFijos.saldos`).
+
+- Las líneas salen de `lineasAlCorte(fecha)`, igual que en la cuadratura.
+- Cada línea lleva además `cargaInicialCentavos`: lo que se cargó como saldo inicial en ese rol y clase, con el mismo signo. Los movimientos
+  posteriores son la resta; no se calculan aparte, así que siempre suman.
+- Se omite la línea con total **y** carga inicial en cero. La que tiene total cero y carga distinta de cero se envía (una obra cargada que
+  ya se terminó).
+- `saldosInicialesAl` pasa a `cargaInicialAl(fecha)`: suma lo **cargado**, sin descontar lo que pasó después. Así coincide con los totales
+  de la carga inicial.
+
+```sql
+-- una fila por activo en la subconsulta, como hoy (AF-SALDOS), y se agrupa afuera
+SELECT si.activo_id,
+       (a.fecha_de_inicio_de_uso IS NULL OR a.fecha_de_inicio_de_uso > si.fecha_de_corte) AS en_construccion,
+       si.costo, si.depreciacion_acumulada_contable
+  FROM activos_fijos.saldos_iniciales si JOIN activos_fijos.activos a ON a.id = si.activo_id
+ WHERE a.tipo_de_registro = 'activo' AND si.fecha_de_corte <= $1;
+```
+
+- Una baja, una venta o una obra terminada salen como movimiento posterior, en negativo si restan.
+- Se borran `hayMovimientosDespuesDeLaCarga` y `AVISO_DE_MOVIMIENTOS`: el aviso «solo trae los saldos iniciales» deja de ser cierto.
+
+**Avisos que quedan** (`pendientes`; salen en la vista previa y en la revisión del cierre de la carga; no bloquean):
+
+| Cuándo | Texto |
+|---|---|
+| `depreciacionPendienteDelMes(último día de cuotasHasta)`, y `mesDeLaCargaInicial()` es nulo o anterior a `cuotasHasta` | «La depreciación de mm/aaaa no está cerrada. Si la cierra después de armar la apertura, quedará como gasto con la fecha de inicio de la contabilidad.» |
+| Hay activos en uso o dados de baja hasta el corte cuyo costo se capitalizó después (consulta de abajo) | «Hay N activos en uso o dados de baja antes del inicio cuyo costo se capitalizó después. Ese costo no está en la apertura y su cuenta puede quedar con diferencia: pida al contador que la revise.» |
+
+La condición del mes de la carga evita un aviso falso en el caso a: ahí la depreciación de antes ya viene en el saldo inicial.
+
+El segundo aviso cubre lo que el criterio del corte no puede resolver. El costo se asienta el día en que se capitaliza y el uso o la baja, en
+la fecha que escribe el usuario. Si ambos se registran antes de armar la apertura, el uso queda `anterior_al_inicio`, sin partida, y el costo
+llega después a «construcciones en curso».
+
+```sql
+SELECT count(DISTINCT a.id)
+  FROM activos_fijos.activos a JOIN activos_fijos.costos k ON k.activo_id = a.id
+ WHERE a.tipo_de_registro = 'activo' AND k.estado = 'vigente'
+   AND k.origen IN ('linea_de_compra', 'manual') AND k.mejora_id IS NULL
+   AND (k.creado_en AT TIME ZONE 'America/Guatemala')::date > $1
+   AND (a.fecha_de_baja <= $1
+        OR (a.fecha_de_inicio_de_uso <= $1
+            AND (EXISTS (SELECT 1 FROM activos_fijos.tramos t
+                          WHERE t.activo_id = a.id AND t.libro = 'contable' AND t.causa = 'inicio_de_uso'
+                            AND t.creado_en > k.creado_en)
+                 OR NOT EXISTS (SELECT 1 FROM activos_fijos.tramos t WHERE t.activo_id = a.id))));
+```
+
+El `EXISTS` deja fuera el costo que se sumó a un activo ya en uso: ese va directo a su clase y cuadra. El `NOT EXISTS` cubre los terrenos,
+que no llevan tramos. Bastan los índices actuales (`costos_activo_estado_idx`, `tramos_activo_libro_idx`).
+
+### Contrato (`core/contratos/contabilidad.contratos.ts`)
+
+`LineaDeSaldoDeAuxiliar` gana un campo opcional. Los demás módulos no cambian.
+
+```ts
+/**
+ * De `montoCentavos`, lo que vino de la carga inicial (mismo signo); el resto son movimientos posteriores. Solo en la
+ * apertura y solo si el módulo lo separa: es para mostrar, nunca cambia la partida.
+ */
+cargaInicialCentavos?: number;
+```
+
+### Contabilidad: cancelar las registradas tarde (paso 3)
+
+`ConsultasDeAperturaDrizzle.registradasTarde(fechaDeInicio)` cambia de criterio. Una partida es **tardía** si:
+
+- es `automatica`, está `contabilizada` y no es reversa;
+- `partidas.fecha_del_hecho` = la fecha de inicio. El generador la guarda así aunque la fecha contable haya pasado a otro mes;
+- la fecha real de su hecho (`hechos.fecha_del_hecho`) es anterior al inicio, y el hecho está `contabilizado`.
+
+Se agregan las **reversas** de una tardía cuyo propio hecho también es anterior al inicio. Van primero, como en `RegenerarPeriodo`.
+
+```sql
+WITH tardias AS (
+  SELECT p.id FROM contabilidad.partidas p
+    JOIN contabilidad.hechos h ON h.empresa_id = p.empresa_id AND h.evento_id = p.hecho_evento_id
+   WHERE p.tipo = 'automatica' AND p.estado = 'contabilizada' AND p.reversa_de_id IS NULL
+     AND p.fecha_del_hecho = $1 AND h.fecha_del_hecho < $1 AND h.estado = 'contabilizado')
+SELECT p.id FROM contabilidad.partidas p
+  JOIN contabilidad.hechos h ON h.empresa_id = p.empresa_id AND h.evento_id = p.hecho_evento_id
+ WHERE p.estado = 'contabilizada' AND h.fecha_del_hecho < $1 AND h.estado = 'contabilizado'
+   AND (p.id IN (SELECT id FROM tardias) OR p.reversa_de_id IN (SELECT id FROM tardias))
+ ORDER BY (p.reversa_de_id IS NULL), p.numero;
+```
+
+| Caso | Qué pasa |
+|---|---|
+| Cierre de febrero registrado tarde, con partida en el inicio | Se anula; la apertura nueva lo incluye |
+| El mismo, con la partida movida a abril porque marzo estaba cerrado | Se anula (hoy no) |
+| Tardía con su reversa, las dos de hechos anteriores al inicio | Se anulan las dos (hoy, solo la original) |
+| Tardía con reversa de un hecho **posterior** al inicio | Como hoy: se anula la original y la reversa sigue, porque deshace algo que la apertura trae |
+| Partida con fecha propia posterior, de un hecho con varias partidas | No se toca |
+
+- `CancelarAperturas` no cambia: anula en el orden que recibe, deja `anular` en la auditoría con su motivo y marca el hecho
+  `anterior_al_inicio`. Un mes cerrado sigue vetando: hay que reabrir los meses, del último hacia atrás.
+- **Sin índice nuevo.** Solo corre al reabrir la carga o cambiar el inicio, sobre las partidas de una empresa.
+- `AperturasEnMemoria` (dobles) sigue la misma regla.
+- **No hace falta otra defensa al armar:** solo se arma sin apertura previa o después de cancelar, con el candado de contabilizar tomado.
+
+### Contabilidad: migraciones (paso 4)
+
+**`0023_ct_ori_b_apertura_unica`** (generada, desde `partidas.tablas.ts`):
+
+```ts
+uniqueIndex('partidas_apertura_de_modulo_unica')
+  .on(t.empresaId, t.origenModulo)
+  .where(sql`${t.tipo} = 'apertura' and ${t.origenModulo} is not null and ${t.estado} <> 'anulada'`),
+```
+
+Las aperturas del contador no llevan `origen_modulo` y quedan fuera. Cancelar y rearmar en una misma transacción funciona, porque la
+anulación se escribe antes.
+
+**`0024_ct_ori_b_mes_incluido_en_la_apertura`** (`--custom`): `CREATE OR REPLACE FUNCTION contabilidad.proteger_mes_de_la_apertura()`. Se copia
+completa de la `0020`, con tres cambios:
+
+```sql
+-- 1. En DECLARE:
+  codigo text := 'mes_en_la_apertura';
+
+-- 2. Después del bloque que busca la partida vigente del cierre, y antes del error:
+  IF EXISTS (
+    SELECT 1 FROM contabilidad.partidas a
+     WHERE a.empresa_id = NEW.empresa_id AND a.tipo = 'apertura' AND a.origen_modulo = 'activos-fijos'
+       AND a.estado = 'contabilizada'
+  ) THEN
+    codigo := 'mes_incluido_en_la_apertura';
+  END IF;
+
+-- 3. El error:
+  RAISE EXCEPTION '%', codigo
+    USING ERRCODE = 'AR011', DETAIL = pg_catalog.to_char(NEW.periodo, 'MM/YYYY');
+```
+
+- Lo que se bloquea no cambia; solo el mensaje. El disparador no se vuelve a crear, y `CREATE OR REPLACE` conserva el dueño y el `revoke`.
+- La `0020` no se edita: ya está en `main`.
+- Si otra rama entra antes (CT-INV-b va en paralelo), se renumeran con un `when` mayor que el último del `_journal.json`.
+
+**Mensajes** (`errores-de-origen-protegido.ts` y §9.3):
+
+| Código | Cuándo | Mensaje |
+|---|---|---|
+| `mes_incluido_en_la_apertura` (nuevo) | Hay apertura vigente de Activos fijos | «La apertura de la contabilidad ya incluye la depreciación de mm/aaaa, por eso el mes no se puede reabrir. Para corregirla, reabra la carga inicial, corrija el mes en Activos fijos y vuelva a cerrar la carga. Si el mes de la apertura ya está cerrado en Contabilidad, pida al contador una partida de ajuste en el período abierto.» |
+| `mes_en_la_apertura` | No la hay: Activos fijos estaba apagado al armarla, o no tenía saldos | El actual, sin cambios |
+
+### Contabilidad: vista previa (paso 5)
+
+`AperturaDeModuloDto` gana `desglose`. Lo demás no cambia: ni `lineas`, ni la puente, ni la partida.
+
+```ts
+/** Lo de la carga inicial y lo de después, por cuenta. `null` si el módulo no lo separa o no hubo movimientos posteriores. */
+desglose: Array<{
+  rol: string;
+  llave: string | null;
+  etiqueta: string;
+  /** Texto con signo: positivo = deudor. */
+  cargaInicial: string;
+  movimientosPosteriores: string;
+  total: string;
+}> | null;
+```
+
+- Se arma en el dominio (`dominio/apertura.ts`) con las líneas que traen `cargaInicialCentavos`, **antes** de descartar los totales en cero.
+- Sale también la fila con total cero y carga distinta de cero. No sale la que tiene las tres cifras en cero.
+- `movimientosPosteriores = total − cargaInicial`, en centavos enteros.
+- Un módulo cuyas líneas suman todas cero no arma partida, pero su desglose sí se ve: `aperturaDeModulo` no debe devolver `null` si hay
+  desglose. Armar y el resumen de la revisión ya filtran por `lineas.length > 0`.
+- La revisión del cierre de la carga no lo muestra.
+- Permiso: el mismo de hoy, `contabilidad.inicio.ver`.
+
+### Cliente (paso 6)
+
+Solo `PanelDeAperturas.vue`, un componente nuevo `DesgloseDeApertura.vue` y el tipo en `servicios/inicio.api.ts`.
+
+- Con `desglose`, el módulo muestra una tabla en lugar de la lista: **Cuenta**, **Carga inicial**, **Movimientos posteriores** y **Total a la
+  apertura**. En el teléfono, cada cuenta es un bloque con las tres cifras.
+- Cada cifra lleva «Debe» o «Haber» según el signo y el monto sin signo, con `formatearMonto`. En cero, solo el monto.
+- Texto bajo el nombre del módulo: «La apertura lleva el total: lo que cargó como saldo inicial más lo que registró después, hasta el
+  {fecha de corte}».
+- Sin `desglose`, la lista de hoy. `sinSaldos` debe contar como «con saldos» a un módulo con desglose. Los avisos llegan del servidor.
+- Los textos no mencionan rubro ni régimen.
+
+### Con módulos apagados
+
+| Módulo apagado | Qué pasa |
+|---|---|
+| Activos fijos | No responde y no hay apertura suya: el contador lleva sus activos en su partida. Los meses ya cerrados siguen protegidos, con el mensaje general |
+| Inventarios, Ventas o Cultivos | Sin efecto: el auxiliar sale solo de tablas de Activos fijos |
+| Contabilidad | No se pregunta nada. Los disparadores siguen protegiendo |
+
+Activos fijos depende de Libro de compras. Las consultas leen tablas, no preguntan por el mediador.
+
+### RLS, privilegios, permisos, Excel y auditoría
+
+- **RLS:** todas las tablas leídas llevan `politicaPorEmpresa()`. Las consultas corren en la unidad de trabajo de quien pregunta y ven solo la
+  empresa activa. No hay función `security definer` nueva.
+- **Privilegios:** no hay tablas nuevas que clasificar en `privilegios-restringidos.ts`.
+- **Permisos y configuración:** ninguno nuevo. El criterio del corte es fijo: si se pudiera elegir, mayor y auxiliar no cuadrarían.
+- **Excel:** no cambia. La partida del contador sigue en `/contabilidad/inicio/apertura`.
+- **Auditoría:** cada partida anulada deja `anular` en `contabilidad.partidas`, que ya es permanente.
+
+### Datos existentes
+
+- No hay clientes, y en la base de desarrollo no hay inicios ni aperturas (revisado el 2026-12-22).
+- Una apertura armada **antes** de este paso no se corrige sola: hay que reabrir la carga y cerrarla de nuevo. Mientras tanto, el mensaje
+  `mes_incluido_en_la_apertura` podría afirmar algo falso. Por eso el paso va antes del primer cliente.
+- Antes de instalar en una base con datos, esta consulta debe dar cero filas; si da alguna, la `0023` falla y la resuelve el contador:
+
+```sql
+SELECT empresa_id, origen_modulo, count(*) FROM contabilidad.partidas
+ WHERE tipo = 'apertura' AND origen_modulo IS NOT NULL AND estado <> 'anulada'
+ GROUP BY 1, 2 HAVING count(*) > 1;
+```
+
+### Pasos (un commit cada uno)
+
+1. **Activos fijos, corte:** `cuotasHasta`, `corteContable` y su uso en la cuadratura. Pruebas 1 y 2.
+2. **Activos fijos, apertura:** contrato, `cargaInicialAl`, la respuesta, los avisos y sus pruebas. Pruebas 3 a 10.
+3. **Contabilidad, tardías:** `registradasTarde` y su doble. Pruebas 11 a 14.
+4. **Contabilidad, base:** migraciones `0023` y `0024`, y los mensajes. Pruebas 15 a 17.
+5. **Contabilidad, vista previa:** `desglose`. Prueba 18.
+6. **Cliente** (`programador-frontend`). Prueba 19.
+7. **Documentos:** esta sección como hecha, §3.6, §9.3, la fila CT-ORI-b en los dos diseños, `diseno-activos-fijos.md` y la bitácora.
+
+### Pruebas (con PostgreSQL y por la API, salvo donde se indica)
+
+«Cuadra» quiere decir que `VerCuadraturas`, con corte en el **día del inicio**, no da diferencias en las cuentas de Activos fijos, y que se
+comprobaron también los montos esperados. Con «cero contra cero» no basta.
+
+Los costos cuentan por `creado_en`: la prueba lo mueve a una fecha anterior al inicio con `comoPropietario`.
+
+1. (Unitaria) `corteContable`: último día de febrero, año bisiesto, día 15, 31 de diciembre y 1 de enero.
+2. Cuadratura a mitad de un mes ya cerrado en Activos fijos: no cuenta su cuota; el último día, sí. Los reportes de Activos fijos no cambian.
+3. Meses cerrados antes del inicio: la apertura trae la depreciación acumulada, y cuadra.
+4. Activos comprados antes, uno en uso y otro en construcción, y una mejora: cuadra en `activo_fijo` y en `construcciones_en_curso`.
+5. Un activo dado de baja antes: no está en la apertura. Uno dado de baja después: sí está, y su partida lo saca. Cuadra en los dos.
+6. Un costo anulado después del corte: está en la apertura y su anulación lleva partida.
+7. Inicio a mitad de mes con ese mes cerrado antes de armar: la cuota va solo en su partida. Cuadra ese día y al fin de mes.
+8. Un activo dividido antes del corte, y otro dividido en el mes del corte después de esa fecha: el total de la clase no cambia.
+9. Un bien de control no entra. Otra empresa de la misma cuenta y una de otra cuenta no aportan nada.
+10. Caso a, sin movimientos posteriores: la apertura es idéntica a la de hoy, sin desglose y sin avisos.
+11. Cierre tardío, reabrir la carga y cerrarla de nuevo: la depreciación está una sola vez, y cuadra.
+12. Lo mismo con el mes del inicio cerrado al llegar el cierre tardío: con el mes cerrado, veto; con los meses reabiertos, la partida movida se
+    anula, y cuadra.
+13. Tardía con su reversa: se anulan las dos, cada una con su auditoría.
+14. (Unitaria) Un hecho con varias partidas y una de fecha propia posterior al inicio: esa no se anula.
+15. Una segunda apertura vigente del mismo módulo la rechaza la base. Dos aperturas del contador, no.
+16. Reabrir un mes que recogió la apertura: `mes_incluido_en_la_apertura` con `mm/aaaa`, con Contabilidad activa y apagada. Sin apertura de
+    Activos fijos: `mes_en_la_apertura`. Las pruebas de `contabilidad-origen-protegido.api.prueba.ts` siguen pasando.
+17. La función conserva `security definer` y sigue sin `execute` para `public` y `arrancar_app`.
+18. El desglose suma: obra cargada y terminada (total cero en construcciones), una baja (negativo) y un módulo que no lo separa (`null`).
+19. (Cliente) Signos, fila en cero, módulo sin desglose y módulo con desglose que suma cero.
+
+Los dos avisos llevan prueba de que salen y de que no salen (caso a, y costo sumado a un activo ya en uso).
+
+### Fuera de este paso
+
+Se encontró al revisar y no lo cambia este diseño. La cuadratura mensual muestra las diferencias.
+
+1. **Deshacer después de armar algo que la apertura ya recogió.** Anular una baja o quitar de uso un activo con fecha anterior al inicio y su
+   mes sin cerrar en Activos fijos: el hecho queda sin partida y el auxiliar cambia (P-1). También pasa si la puesta en uso se registró tarde y
+   se quitó después del inicio con el mes cerrado.
+2. **Puente de compras de activos.** Una factura de antes del inicio que se capitaliza después acredita la puente, que nunca recibió el débito.
+   Activos fijos no informa lo pendiente de capitalizar, aunque §3.7 lo preveía (P-2).
+3. **Costos que otro módulo cargó sobre un hecho tardío.** Si Cultivos cargó, con fecha posterior al inicio, la depreciación de un cierre tardío, al
+   rearmar la apertura esa partida sigue acreditando el gasto y no `apertura_por_regularizar`. Salida: «Regenerar» el mes del cargo.
+4. **Dos usuarios a la vez.** Si alguien registra un hecho anterior al inicio en el mismo instante en que otro arma la apertura, puede quedar
+   `anterior_al_inicio` sin que la apertura lo viera, porque se comparan horas (`ocurrido_en` contra `iniciada_en`). Afecta a todos los módulos.
+   Salida: rearmar la apertura.
+
+### Por confirmar
+
+**`contador-guatemala`** (su validación la pide la fila del paso; va antes de unirlo):
+
+- **C-1.** Con inicio a mitad de mes, la depreciación de ese mes entero va como gasto en su partida de fin de mes, y la apertura llega hasta
+  el mes anterior. Recomendado: sí. La cuota es mensual y partirla no igualaría al auxiliar.
+- **C-2.** ¿Son correctos los dos avisos, el mensaje nuevo y la salida que propone?
+- **C-3.** Una nota de crédito que rebaja un activo por debajo de su valor en libros carga `depreciacion_acumulada` en el mayor, pero el
+  auxiliar no baja su acumulada. La apertura hereda la cifra del auxiliar. Recomendado: que la apertura sea igual al auxiliar y corregir el
+  auxiliar en un paso de Activos fijos.
+
+**`representante-del-usuario`** (no frenan este paso):
+
+- **P-1.** ¿Se bloquea deshacer bajas y puestas en uso que recogió la apertura? **a)** Sí, con un disparador como el del mes y la misma salida.
+  **b)** Se deja pasar y lo muestra la cuadratura. Recomendada: **a**, en un paso propio antes del primer cliente. Es el criterio de P-2 de
+  CT-ORI.
+- **P-2.** ¿Activos fijos informa la puente de compras de activos, como ya hace Inventarios con la suya? **a)** Sí, en un paso propio. **b)** El
+  contador la escribe en su partida de apertura. Recomendada: **a**.
