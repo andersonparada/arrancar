@@ -13,7 +13,8 @@ import {
   NOMBRES_DE_PROPIEDAD,
 } from '../../composables/animales/textos-de-animales';
 import type { Propiedad } from '../../servicios/animales.api';
-import type { EdicionDeLineas } from '../../composables/conteos/edicion-de-lineas';
+import { NOMBRE_SIN_POTRERO } from '../../composables/conteos/alcance-de-conteo';
+import { SIN_POTRERO, type EdicionDeLineas } from '../../composables/conteos/edicion-de-lineas';
 import { NOMBRES_DE_ESPECIE, type Especie } from '../../composables/especies';
 
 /**
@@ -38,7 +39,10 @@ const opcionesDePropiedad = (Object.keys(NOMBRES_DE_PROPIEDAD) as Propiedad[]).m
 }));
 const categoriasDe = (especie: Especie) =>
   categoriasDeLasEspecies([especie]).map((valor) => ({ valor, texto: nombreDeCategoria(valor) }));
-const potrerosElegibles = computed(() => props.potreros.filter((potrero) => potrero.valor !== null));
+const potrerosElegibles = computed(() => [
+  ...props.potreros.filter((potrero) => potrero.valor !== null),
+  { valor: SIN_POTRERO, texto: NOMBRE_SIN_POTRERO },
+]);
 </script>
 
 <template>
@@ -50,7 +54,7 @@ const potrerosElegibles = computed(() => props.potreros.filter((potrero) => potr
     <p class="text-sm text-tierra-600 dark:text-tierra-300">
       {{
         edicion.porPotrero
-          ? 'Cada fila lleva su potrero. Se comparan con el sistema solo los potreros que cuente.'
+          ? 'Cada fila lleva su potrero. Se comparan los potreros que cuente y el ganado «Sin potrero», que si ese día había y no lo cuenta entra con 0.'
           : 'Cuente la finca entera por categoría. Si prefiere contar potrero por potrero, active «Contar por potrero».'
       }}
     </p>

@@ -3,9 +3,8 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiConteos, type FichaDeConteo } from '../../servicios/conteos.api';
 import { usarAnulacion } from '../salidas/usar-anulacion';
-import { resumenDeLasLineas } from './edicion-de-lineas';
 import { usarLlamada } from './usar-llamada';
-import { queFaltaParaCerrar, tituloDeConteo } from './textos-de-conteos';
+import { mensajeDeCierre, queFaltaParaCerrar, tituloDeConteo } from './textos-de-conteos';
 import { usarFaltantesDelConteo } from './usar-faltantes-del-conteo';
 import { usarLineasDelConteo } from './usar-lineas-del-conteo';
 
@@ -19,10 +18,7 @@ function usarCierre(ficha: Ref<FichaDeConteo | null>, alCerrar: (ficha: FichaDeC
     if (!actual) return;
     const confirmado = await avisos.confirmar({
       titulo: 'Cerrar el conteo',
-      mensaje:
-        `${tituloDeConteo(actual)}: ${resumenDeLasLineas(actual.lineas)}. Al cerrar se compara con las cabezas que el ` +
-        'sistema tenía en la finca ese día y ya no se podrá cambiar lo contado (solo anular el conteo). El conteo no ' +
-        'da de alta ni de baja animales por sí solo.',
+      mensaje: mensajeDeCierre(actual),
       textoConfirmar: 'Cerrar el conteo',
     });
     if (!confirmado) return;

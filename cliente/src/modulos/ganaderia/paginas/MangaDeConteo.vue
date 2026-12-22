@@ -70,7 +70,6 @@ const volver = {
         :anotados="m.ficha.value.animalesContados"
         :guardando="terminado.guardandoCuentas"
         :potreros="m.nombresDePotreros.value"
-        :sin-potrero="m.sinPotrero.value"
         @guardar="m.guardarCuentas"
         @seguir="m.irALaFicha"
       />

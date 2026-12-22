@@ -2,12 +2,19 @@ import { sql } from 'drizzle-orm';
 import { check, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { enSql, textoRecortado } from '../../../core/base-datos/restricciones.js';
 import { PARES_DE_ESPECIE_Y_CATEGORIA } from '../../dominio/categorias.js';
-import { ESTADOS_DE_CONTEO } from '../../dominio/conteo.js';
+import { ALCANCES_DE_CONTEO, ESTADOS_DE_CONTEO } from '../../dominio/conteo.js';
 import { PROPIEDADES } from '../../dominio/datos-del-animal.js';
 import { ESPECIES } from '../../dominio/especies.js';
 
 type ColumnasDelConteo = Record<
-  'estado' | 'responsable' | 'observaciones' | 'cerradoEn' | 'anuladoEn' | 'anuladoPor' | 'motivoDeAnulacion',
+  | 'alcance'
+  | 'estado'
+  | 'responsable'
+  | 'observaciones'
+  | 'cerradoEn'
+  | 'anuladoEn'
+  | 'anuladoPor'
+  | 'motivoDeAnulacion',
   AnyPgColumn
 >;
 
@@ -21,6 +28,7 @@ const paresDeCategoria = () =>
 
 /** Estado, textos, cierre y anulación completa de un conteo (§5.22). */
 export const reglasDelConteo = (t: ColumnasDelConteo) => [
+  check('conteos_alcance_valido', sql`${t.alcance} in (${enSql(ALCANCES_DE_CONTEO)})`),
   check('conteos_estado_valido', sql`${t.estado} in (${enSql(ESTADOS_DE_CONTEO)})`),
   check(
     'conteos_responsable_largo',

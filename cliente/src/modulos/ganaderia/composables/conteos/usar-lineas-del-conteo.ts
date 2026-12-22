@@ -2,6 +2,7 @@ import { computed, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { apiConteos, type FichaDeConteo } from '../../servicios/conteos.api';
 import { usarEspeciesHabilitadas } from '../usar-especies-habilitadas';
+import { alcanceDe } from './alcance-de-conteo';
 import { usarLlamada } from './usar-llamada';
 import { datosDeLineas, edicionDeLineas, erroresDeLineas, filaNueva, totalDeCabezas } from './edicion-de-lineas';
 
@@ -15,7 +16,7 @@ function usarFilas(ficha: Ref<FichaDeConteo | null>) {
   watch(
     ficha,
     (nueva) => {
-      edicion.value = edicionDeLineas(nueva?.lineas ?? []);
+      edicion.value = edicionDeLineas(nueva?.lineas ?? [], nueva?.alcance);
       guardado.value = JSON.stringify(edicion.value);
       intento.value = false;
     },
@@ -45,7 +46,8 @@ export function usarLineasDelConteo(ficha: Ref<FichaDeConteo | null>, alGuardar:
     const lineas = datosDeLineas(filas.edicion.value);
     if (!lineas || !ficha.value) return false;
     const id = ficha.value.id;
-    const guardada = await llamar(() => apiConteos.registrarLineas(id, lineas));
+    const alcance = alcanceDe(filas.edicion.value.porPotrero);
+    const guardada = await llamar(() => apiConteos.registrarLineas(id, alcance, lineas));
     if (!guardada) return false;
     usarAvisos().exito('Lo contado quedó guardado.');
     alGuardar(guardada);

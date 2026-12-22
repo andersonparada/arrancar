@@ -22,6 +22,7 @@ const columnas = {
   localidadId: conteos.localidadId,
   localidadNombre: localidades.nombre,
   fecha: conteos.fecha,
+  alcance: conteos.alcance,
   responsable: conteos.responsable,
   jornadaId: conteos.jornadaId,
   estado: conteos.estado,

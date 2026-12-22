@@ -1,4 +1,4 @@
-import type { EstadoDeConteo } from '../../dominio/conteo.js';
+import type { AlcanceDeConteo, EstadoDeConteo } from '../../dominio/conteo.js';
 import type { Propiedad } from '../../dominio/datos-del-animal.js';
 import type { ClaseDeDiferencia } from '../../dominio/diferencias-de-conteo.js';
 import type { Especie } from '../../dominio/especies.js';
@@ -9,6 +9,7 @@ export interface ConteoDto {
   localidadId: string;
   localidadNombre: string;
   fecha: string;
+  alcance: AlcanceDeConteo;
   responsable: string;
   jornadaId: string | null;
   estado: EstadoDeConteo;
@@ -72,6 +73,8 @@ export interface AnimalesVistosDelConteoDto {
 export interface SolicitudDeConteo {
   localidadId: string;
   fecha: string;
+  /** Sin él, el de la configuración de la empresa. */
+  alcance?: AlcanceDeConteo | undefined;
   responsable: string;
   jornadaId: string | null;
   observaciones: string | null;
@@ -86,6 +89,8 @@ export interface SolicitudDeLineaDeConteo {
 }
 
 export interface SolicitudDeLineasDeConteo {
+  /** Cambia cómo se cuenta; sin él, sigue el del conteo. */
+  alcance?: AlcanceDeConteo | undefined;
   lineas: SolicitudDeLineaDeConteo[];
 }
 

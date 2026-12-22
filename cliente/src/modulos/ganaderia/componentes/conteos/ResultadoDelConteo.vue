@@ -2,6 +2,7 @@
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { nombreDeCategoria, NOMBRES_DE_PROPIEDAD } from '../../composables/animales/textos-de-animales';
+import { potreroDelCorte } from '../../composables/conteos/alcance-de-conteo';
 import { NOMBRES_DE_CLASE, resumenDeDiferencia, textoDeDiferencia } from '../../composables/conteos/textos-de-conteos';
 import { NOMBRES_DE_ESPECIE } from '../../composables/especies';
 import type { FichaDeConteo, LineaDeConteo } from '../../servicios/conteos.api';
@@ -15,7 +16,7 @@ const props = defineProps<{ ficha: FichaDeConteo }>();
 const tonos = { cuadra: 'campo', faltante: 'rojo', sobrante: 'trigo' } as const;
 const rotulo = (linea: LineaDeConteo): string =>
   [
-    linea.parcelaNombre,
+    potreroDelCorte(props.ficha.alcance, linea),
     `${nombreDeCategoria(linea.categoria)} (${NOMBRES_DE_ESPECIE[linea.especie]})`,
     NOMBRES_DE_PROPIEDAD[linea.propiedad],
   ]

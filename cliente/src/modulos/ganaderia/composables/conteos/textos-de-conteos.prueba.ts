@@ -1,13 +1,20 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Conteo } from '../../servicios/conteos.api';
-import { detallesDeConteo, queFaltaParaCerrar, resumenDeDiferencia, textoDeDiferencia } from './textos-de-conteos';
+import {
+  detallesDeConteo,
+  mensajeDeCierre,
+  queFaltaParaCerrar,
+  resumenDeDiferencia,
+  textoDeDiferencia,
+} from './textos-de-conteos';
 
 const conteo: Conteo = {
   id: 'c1',
   localidadId: 'f1',
   localidadNombre: 'La Esperanza',
   fecha: '2026-06-30',
+  alcance: 'finca',
   responsable: 'Marta',
   jornadaId: null,
   estado: 'abierto',
@@ -45,6 +52,12 @@ describe('textos de conteos', () => {
     expect(detallesDeConteo({ ...ficha, animalesContados: 4 }).map((d) => d.etiqueta)).toContain(
       'Animales vistos por arete',
     );
+  });
+
+  it('avisa al cerrar qué se compara en un conteo por potrero', () => {
+    const ficha = { ...conteo, lineas: [], animalesContados: 0, totalContadas: 0, totalEnSistema: null };
+    expect(mensajeDeCierre(ficha)).not.toContain('Sin potrero');
+    expect(mensajeDeCierre({ ...ficha, alcance: 'potrero' })).toContain('Sin potrero');
   });
 
   it('dice qué falta para cerrar', () => {

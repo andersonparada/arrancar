@@ -5,7 +5,13 @@ const HOY = '2026-12-14';
 
 describe('edición de un conteo', () => {
   it('abre con la fecha de hoy y el responsable dado', () => {
-    expect(conteoNuevo('Marta', HOY)).toMatchObject({ fecha: HOY, responsable: 'Marta', localidadId: null });
+    expect(conteoNuevo('Marta', HOY)).toMatchObject({
+      fecha: HOY,
+      responsable: 'Marta',
+      localidadId: null,
+      alcance: 'finca',
+    });
+    expect(conteoNuevo('Marta', HOY, 'potrero').alcance).toBe('potrero');
   });
 
   it('dice qué falta, en orden', () => {
@@ -20,10 +26,14 @@ describe('edición de un conteo', () => {
 
   it('manda los datos limpios o nada', () => {
     expect(datosDeConteo(conteoNuevo('Ana', HOY), HOY)).toBeNull();
-    const datos = datosDeConteo({ localidadId: 'f1', fecha: HOY, responsable: ' Ana ', observaciones: ' ' }, HOY);
+    const datos = datosDeConteo(
+      { localidadId: 'f1', fecha: HOY, alcance: 'potrero', responsable: ' Ana ', observaciones: ' ' },
+      HOY,
+    );
     expect(datos).toEqual({
       localidadId: 'f1',
       fecha: HOY,
+      alcance: 'potrero',
       responsable: 'Ana',
       jornadaId: null,
       observaciones: null,

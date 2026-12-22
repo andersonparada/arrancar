@@ -19,6 +19,7 @@ const empresa = Identificador.desde<'Empresa'>(operadorDePrueba().empresaId);
 const datos = (cambios: Partial<DatosDeConteo> = {}): DatosDeConteo => ({
   localidadId: 'finca',
   fecha: '2026-12-10',
+  alcance: 'finca',
   responsable: ' Don Pedro ',
   jornadaId: null,
   observaciones: null,
@@ -80,7 +81,9 @@ describe('Conteo', () => {
 
 describe('las líneas de un conteo', () => {
   it('acepta cortes distintos y cabezas desde cero', () => {
-    expect(() => exigirLineasValidas([linea(), linea({ categoria: 'toro', cabezasContadas: 0 })])).not.toThrow();
+    expect(() =>
+      exigirLineasValidas([linea(), linea({ categoria: 'toro', cabezasContadas: 0 })], 'finca'),
+    ).not.toThrow();
   });
 
   it.each([
@@ -90,13 +93,20 @@ describe('las líneas de un conteo', () => {
     ['cabezas negativas', [linea({ cabezasContadas: -1 })]],
     ['cabezas con decimales', [linea({ cabezasContadas: 2.5 })]],
     ['un corte repetido', [linea(), linea({ cabezasContadas: 4 })]],
-    ['finca y potrero mezclados', [linea({ parcelaId: 'p1' }), linea({ categoria: 'toro' })]],
+    ['un potrero en un conteo por finca', [linea({ parcelaId: 'p1' })]],
   ])('rechaza %s', (_caso, lineas) => {
-    expect(() => exigirLineasValidas(lineas)).toThrow(ConteoInvalido);
+    expect(() => exigirLineasValidas(lineas, 'finca')).toThrow(ConteoInvalido);
   });
 
   it('el mismo corte en potreros distintos no es repetido', () => {
-    expect(() => exigirLineasValidas([linea({ parcelaId: 'p1' }), linea({ parcelaId: 'p2' })])).not.toThrow();
+    expect(() =>
+      exigirLineasValidas([linea({ parcelaId: 'p1' }), linea({ parcelaId: 'p2' })], 'potrero'),
+    ).not.toThrow();
+  });
+
+  it('por potrero, «Sin potrero» es un corte más junto a los potreros', () => {
+    expect(() => exigirLineasValidas([linea({ parcelaId: 'p1' }), linea()], 'potrero')).not.toThrow();
+    expect(() => exigirLineasValidas([linea(), linea()], 'potrero')).toThrow(ConteoInvalido);
   });
 });
 
@@ -123,7 +133,7 @@ describe('las diferencias contra el sistema', () => {
       fila({ propiedad: 'de_tercero', cabezas: 9 }),
     ];
 
-    const [foto] = conLaFotoDelSistema([linea()], hato);
+    const [foto] = conLaFotoDelSistema([linea()], hato, 'finca');
 
     expect(foto?.cabezasEnSistema).toBe(10);
   });
@@ -131,7 +141,7 @@ describe('las diferencias contra el sistema', () => {
   it('una línea de potrero solo cuenta ese potrero, y un corte sin animales da cero', () => {
     const hato = [fila({ parcelaId: 'p1', cabezas: 4 }), fila({ parcelaId: 'p2', cabezas: 5 })];
 
-    const fotos = conLaFotoDelSistema([linea({ parcelaId: 'p1' }), linea({ parcelaId: 'p3' })], hato);
+    const fotos = conLaFotoDelSistema([linea({ parcelaId: 'p1' }), linea({ parcelaId: 'p3' })], hato, 'potrero');
 
     expect(fotos.map((f) => f.cabezasEnSistema)).toEqual([4, 0]);
   });
@@ -143,7 +153,7 @@ describe('las diferencias contra el sistema', () => {
       fila({ cabezas: 6 }),
     ];
 
-    const fotos = conLaFotoDelSistema([linea({ cabezasContadas: 6 })], hato);
+    const fotos = conLaFotoDelSistema([linea({ cabezasContadas: 6 })], hato, 'finca');
 
     expect(fotos).toHaveLength(2);
     expect(fotos[1]).toMatchObject({ categoria: 'toro', parcelaId: null, cabezasContadas: 0, cabezasEnSistema: 5 });
@@ -151,7 +161,7 @@ describe('las diferencias contra el sistema', () => {
     expect(total).toBe(11);
   });
 
-  it('en un conteo por potrero, solo agrega los cortes de los potreros contados', () => {
+  it('por potrero, agrega con cero los cortes de los potreros contados y «Sin potrero», no los demás', () => {
     const hato = [
       fila({ parcelaId: 'p1', cabezas: 4, categoria: 'toro' }),
       fila({ parcelaId: 'p2', cabezas: 5, categoria: 'toro' }),
@@ -159,11 +169,20 @@ describe('las diferencias contra el sistema', () => {
       fila({ parcelaId: 'p1', cabezas: 2 }),
     ];
 
-    const fotos = conLaFotoDelSistema([linea({ parcelaId: 'p1', cabezasContadas: 1 })], hato);
+    const fotos = conLaFotoDelSistema([linea({ parcelaId: 'p1', cabezasContadas: 1 })], hato, 'potrero');
 
     expect(fotos.map((f) => [f.parcelaId, f.categoria, f.cabezasContadas, f.cabezasEnSistema])).toEqual([
       ['p1', 'vaca', 1, 2],
       ['p1', 'toro', 0, 4],
+      [null, 'toro', 0, 7],
     ]);
+  });
+
+  it('por potrero, la línea sin potrero solo se compara con el ganado sin potrero', () => {
+    const hato = [fila({ parcelaId: 'p1', cabezas: 4 }), fila({ cabezas: 7 })];
+
+    const fotos = conLaFotoDelSistema([linea({ cabezasContadas: 7 })], hato, 'potrero');
+
+    expect(fotos.map((f) => [f.parcelaId, f.cabezasEnSistema])).toEqual([[null, 7]]);
   });
 });

@@ -18,8 +18,9 @@ export class RegistrarLineasDeConteo {
   constructor(private readonly dependencias: DependenciasDeConteos) {}
 
   /**
-   * Reemplaza lo contado: cada línea es un corte (potrero, especie, categoría y propiedad) con sus cabezas. El conteo es
-   * todo por finca o todo por potrero. Solo se cambia mientras está abierto.
+   * Reemplaza lo contado: cada línea es un corte (potrero, especie, categoría y propiedad) con sus cabezas. Con
+   * `alcance` cambia además cómo se cuenta (por finca o por potrero); sin él, sigue el del conteo. Solo se cambia
+   * mientras está abierto.
    * @throws RecursoNoEncontrado si el conteo o un potrero no existen o no se ven.
    * @throws ConteoCerrado si el conteo ya no está abierto.
    * @throws ConteoInvalido si una línea no cumple las reglas o un potrero es de otra finca.
@@ -29,11 +30,12 @@ export class RegistrarLineasDeConteo {
     const { unidadDeTrabajo, repositorio, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const conteo = await conteoParaActualizar(repositorio, conteoId);
-      conteo.exigirAbierto();
+      conteo.contarPor(solicitud.alcance ?? conteo.instantanea().alcance);
       const lineas = solicitud.lineas.map(aLinea);
-      exigirLineasValidas(lineas);
+      exigirLineasValidas(lineas, conteo.instantanea().alcance);
       await this.exigirEspeciesYPotreros(operador, { conteo, lineas });
       await repositorio.reemplazarLineas(conteo, lineas);
+      await repositorio.guardarEstado(conteo);
       return consultas.obtener(conteoId);
     });
   }

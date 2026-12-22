@@ -7572,3 +7572,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, Ayuda AY-7c (cliente).** La pantalla Configuración edita cada variable según su `control` (selector,
   casillas, interruptor, número o texto) y las ocho variables de objetos o listas tienen editor propio en su módulo
   (`docs/modulos/diseno-ayuda.md`, «AY-7c (cliente), hecho»).
+- **2026-12-22, Ganadería GAN-12d (servidor).** El conteo físico guarda su alcance (`finca` o `potrero`) y por potrero el ganado sin
+  potrero es el corte «Sin potrero» (foto, faltantes, cierre y reporte). Configuración `ganaderia.conteos.alcance_predeterminado`;
+  migraciones `ganaderia/0025` y `0026`. El cliente quedó hecho el mismo día (`diseno-ganaderia.md`, «GAN-12d hecho»).
+- **2026-12-22, Ganadería GAN-12d (prueba de la `0026`).** La migración que deduce el alcance de los conteos guardados tiene prueba
+  de API. El paso queda «programado; falta la revisión de migraciones» del `arquitecto-de-datos`, que se hace antes de unir a `main`
+  (`diseno-ganaderia.md`, «GAN-12d, respuesta del representante del usuario»).

@@ -89,6 +89,7 @@ const conteo: ExcelDeReporte<ConteoContraElSistemaDto> = {
   nombre: 'Conteo contra el sistema',
   archivo: 'conteo-contra-el-sistema',
   columnas: [
+    texto('potrero', 'Potrero'),
     ...[texto('especie', 'Especie'), texto('categoria', 'Categoría'), texto('propiedad', 'Propiedad')],
     ...[entero('cabezasContadas', 'Contadas'), entero('cabezasEnSistema', 'En el sistema')],
     ...[entero('diferencia', 'Diferencia'), texto('clase', 'Resultado'), texto('arete', 'Arete del que faltó')],
@@ -100,13 +101,20 @@ const conteo: ExcelDeReporte<ConteoContraElSistemaDto> = {
       propiedad: legible(c.propiedad),
       clase: legible(c.clase),
     })),
-    ...datos.faltantes.map((f) => ({
-      ...{ especie: f.especie, categoria: legible(f.categoria), propiedad: legible(f.propiedad) },
-      clase: 'Faltó en el conteo',
-      arete: f.arete ?? f.diio ?? f.nombre ?? f.animalId,
-    })),
+    ...filasDeFaltantes(datos),
   ],
 };
+
+/** Los que faltaron, con su potrero si el conteo fue por potrero. */
+function filasDeFaltantes({ cortes, faltantes }: ConteoContraElSistemaDto) {
+  const potreros = new Map(cortes.map((c) => [c.parcelaId, c.potrero]));
+  return faltantes.map((f) => ({
+    potrero: potreros.get(f.parcelaId) ?? null,
+    ...{ especie: f.especie, categoria: legible(f.categoria), propiedad: legible(f.propiedad) },
+    clase: 'Faltó en el conteo',
+    arete: f.arete ?? f.diio ?? f.nombre ?? f.animalId,
+  }));
+}
 
 const carga: ExcelDeReporte<CargaAnimalDto> = {
   nombre: 'Carga animal',
