@@ -65,6 +65,12 @@ export function dependenciasDeFormas() {
   };
 }
 
+/** Letras y dígitos que no arman ni imitan una palabra fiscal prohibida (con los hexadecimales a veces salía «FAC» o «D7E»). */
+const SEGUROS = 'GHJKMQWXYZBOP269';
+
+const prefijoAlAzar = () =>
+  `P${[...randomUUID().slice(0, 4)].map((digito) => SEGUROS[Number.parseInt(digito, 16)]).join('')}`;
+
 /** Una forma de control con nombre y prefijo propios, para que dos no choquen. */
 export const nuevaForma = (cambios: Partial<SolicitudDeFormaNueva> = {}): SolicitudDeFormaNueva => ({
   nombre: `Forma ${randomUUID().slice(0, 6)}`,
@@ -76,10 +82,7 @@ export const nuevaForma = (cambios: Partial<SolicitudDeFormaNueva> = {}): Solici
   aplicaATodosLosUsuarios: true,
   cajas: [],
   usuarios: [],
-  prefijo: `P${randomUUID()
-    .slice(0, 4)
-    .toUpperCase()
-    .replaceAll(/[^A-Z0-9]/g, '0')}`,
+  prefijo: prefijoAlAzar(),
   ...cambios,
 });
 
