@@ -4,7 +4,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
-import { partidasDelOrigen, saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
+import { saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { aprobarAjuste, registrarAjuste, salidaEspecial } from './soporte/escenario-de-ajustes.js';
 import { cerrarMes } from './soporte/escenario-de-cierres.js';
@@ -21,7 +21,6 @@ import { primerDiaDelMes, sumarMeses } from '../modulos/inventarios/dominio/cier
 
 const entorno = usarEntornoApi();
 let h: EscenarioDeHechosDeInventarios;
-let ajusteId = '';
 
 /** Una salida a gasto (contabilizada) y una donación sin enlace (con error), las dos en un mes ya cerrado. */
 async function prepararSalidas(): Promise<string[]> {
@@ -55,8 +54,7 @@ beforeAll(async () => {
     ...{ bodegaId: h.e.bodegaId, fecha: HOY, lineas: [linea('4', delGasto!), linea('2', deLaDonacion!)] },
   });
   expect(ajuste.estado, JSON.stringify(ajuste.cuerpo)).toBe(201);
-  ajusteId = ajuste.cuerpo.id as string;
-  const aprobado = await aprobarAjuste(aprobador, ajusteId);
+  const aprobado = await aprobarAjuste(aprobador, ajuste.cuerpo.id as string);
   expect(aprobado.estado, JSON.stringify(aprobado.cuerpo)).toBe(200);
 });
 
@@ -67,10 +65,21 @@ const hechoDelAjuste = () =>
     [h.e.cuenta.empresaId],
   );
 
+/** Las partidas que dejó el hecho del ajuste; su origen es el documento del kardex, no el ajuste. */
+const partidasDelAjuste = async () => {
+  const filas = await comoPropietario<{ id: string }>(
+    `select p.id from contabilidad.partidas p
+       join contabilidad.hechos h on h.evento_id = p.hecho_evento_id and h.empresa_id = p.empresa_id
+      where h.empresa_id = $1 and h.nombre = 'inventarios.ajuste_aprobado' and p.estado = 'contabilizada'`,
+    [h.e.cuenta.empresaId],
+  );
+  return filas.length;
+};
+
 describe('un ajuste que corrige dos documentos', () => {
   it('si un origen espera, queda origen_por_contabilizar y sin ninguna partida', async () => {
     expect(await hechoDelAjuste()).toEqual([{ estado: 'con_error', error_codigo: 'origen_por_contabilizar' }]);
-    expect(await partidasDelOrigen('inventarios.documentos', ajusteId)).toBe(0);
+    expect(await partidasDelAjuste()).toBe(0);
   });
 
   it('con los dos orígenes contabilizados quedan las dos partidas', async () => {
@@ -80,7 +89,7 @@ describe('un ajuste que corrige dos documentos', () => {
     expect(reproceso.estado, JSON.stringify(reproceso.cuerpo)).toBeLessThan(300);
 
     expect(await hechoDelAjuste()).toEqual([{ estado: 'contabilizado', error_codigo: null }]);
-    expect(await partidasDelOrigen('inventarios.documentos', ajusteId)).toBe(2);
+    expect(await partidasDelAjuste()).toBe(2);
     expect(await saldoDeLaCuenta(h.cuentas.inventario)).toBe(100_000);
   });
 });

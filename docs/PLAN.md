@@ -7581,3 +7581,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   omisión a `apertura_por_regularizar`, las entradas sin compra admiten rubros por causa, corregir un retiro del dueño ya no
   crea un ingreso y el puente a una fecha usa la historia de descartes (Inventarios `0031`). Detalle en
   `docs/modulos/diseno-contabilidad.md` («CT-INV-a: respuesta del representante a los hallazgos de la revisión»).
+- **2026-12-22, CT-INV-a: segunda revisión.** El puente se corta por la fecha de efecto, una compra anulada no deja saldo en ninguna
+  cuenta sin importar el orden, el cierre compara las cuentas de Inventarios aun con el auxiliar en cero y quedó probado el todo o
+  nada de varias partidas. La migración de roles de Contabilidad pasó a la `0021`. Detalle en
+  `docs/modulos/diseno-contabilidad.md` («CT-INV-a: respuesta del representante a la segunda revisión»).

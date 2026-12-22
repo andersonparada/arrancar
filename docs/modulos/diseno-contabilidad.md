@@ -1297,8 +1297,8 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-ORI** | **Hecho (servidor, 2026-12-22; «CT-ORI hecho» al final, con decisiones y pendientes; migraciones de Cultivos `0057` y `0058` y de Contabilidad `0020`; validado por `contador-guatemala`; pendientes: ayuda en pantalla de la partida de ajuste y cotejo del Decreto 10-2012, art. 25).** Protección del origen contable: no se anula, elimina ni reabre un origen con costo asignado o cargo vigente aunque Cultivos esté apagado; segunda defensa con error propio en la bandeja y en el cierre; no se reabre un mes de depreciación que recogió la apertura; aviso al apagar Cultivos. Ver `diseno-cultivos.md`, «CU-CT: cuarta revisión», decisiones 5 y 6. Lo planifica `arquitecto-de-datos` y lo valida `contador-guatemala` | backend | CU-CT-a | — |
 | **CT-ORI-b** | **Pendiente; obligatorio antes del primer cliente en producción.** Apertura de Activos fijos con el auxiliar completo: costo, construcciones en curso y depreciación acumulada al día anterior al inicio, con el mismo criterio que la cuadratura. No cuenta dos veces lo que ya tiene partida propia vigente (un cierre registrado tarde). La vista previa separa «carga inicial» de «movimientos posteriores». Pruebas: el mayor iguala al auxiliar el día del inicio con meses cerrados antes, activos comprados antes, un cierre tardío y apertura armada de nuevo, y un activo dado de baja antes. Al terminar se revisa si el mensaje de `mes_en_la_apertura` puede ser más preciso. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala` | backend; frontend si cambia la vista previa | CT-ORI | — |
 | **CT-INV-a** (**hecho** 2026-12-22, servidor; ver «CT-INV-a: hecho» al final) | Validado por `contador-guatemala` el 2026-12-22 (C-1 a C-8), con las correcciones de la revisión ya hechas. Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios (incluida la `0031`) y Contabilidad | backend | — | C-1 a C-7 |
-| CT-INV-ac | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño | frontend | CT-INV-a | — |
-| **CT-INV-b** | **Obligatorio, junto con CT-INV-a, antes del primer cliente con Inventarios y Contabilidad.** Reparto por salida, costos adicionales, rebajas y recálculos, clave `ajuste_de_lo_salido` y reclasificación por soporte posterior. Además: la rebaja usa la cuenta y el aviso de la nota sin marca; aviso del cierre por la nota de un ejercicio anterior; anular después de cambiar el tipo del artículo (con `arquitecto-de-datos`); llave `recuperacion_de_costos` de `otros_ingresos` | backend | CT-INV-a | — |
+| CT-INV-ac | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño. De la segunda revisión: la ayuda de la carga inicial («Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales») y el motivo visible de la marca `sin_partida` («La compra ya está anulada») | frontend | CT-INV-a | — |
+| **CT-INV-b** | **Obligatorio, junto con CT-INV-a, antes del primer cliente con Inventarios y Contabilidad.** Reparto por salida, costos adicionales, rebajas y recálculos, clave `ajuste_de_lo_salido` y reclasificación por soporte posterior. Además: la rebaja usa la cuenta y el aviso de la nota sin marca; aviso del cierre por la nota de un ejercicio anterior; anular después de cambiar el tipo del artículo (con `arquitecto-de-datos`); llave `recuperacion_de_costos` de `otros_ingresos`. De la segunda revisión (decisión 5): que el puente con saldo salga en el cierre con Inventarios apagado después de usarlo, revisando también el puente de activos; lo confirma y propone `arquitecto-de-datos` | backend | CT-INV-a | — |
 | Regla de venta | Activar `salida_por_venta` y `devolucion_de_venta`, que esperan desde CT-INV-a | backend | CT-INV-a, junto con VCJ-12 | — |
 | CT-INV-c | Sistema `periodico` y reclasificación del tipo de un artículo; diseño propio | backend y frontend | CT-INV-b; antes del primer cliente que lo pida | — |
 | CT-14 | Fase 2: impuesto diferido | backend y frontend | CT-9 | Diseño propio |
@@ -2926,3 +2926,119 @@ Quedaron las decisiones 1 a 8 y sus pruebas (salvo el aviso del cierre de la dec
 
 **Anotado para CT-INV-b:** las partidas accesorias de `costo_recalculado` no llevan el documento en sus llaves, así que
 `BuscadorDelOrigen` no las aparta del ejercicio del origen.
+
+### CT-INV-a: respuesta del representante a la segunda revisión (2026-12-22)
+
+**Respuesta del representante del usuario (2026-12-22).** El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya: confirma §CT-INV.7 y precisa la prueba 4 de §CT-INV.12 y el punto 5 de «Cambios al motor de hechos» (§CT-INV.6).
+
+**La confirmación de `contador-guatemala` queda cumplida** con su dictamen del 2026-12-22.
+
+#### Resumen de los dictámenes
+
+- **`contador-guatemala`: correcto con ajustes.** El diseño contable no cambia; el código se aparta de él.
+  - Cada compra entra al puente una sola vez, por la apertura o por su partida.
+  - Una compra anulada no recibe partidas accesorias, y su anulación espera a que se contabilice el alta.
+  - Un auxiliar en cero dice «aquí no debe haber saldo»: también se compara.
+  - Si el control calla, el mismo costo puede deducirse dos veces.
+- **`representante-del-usuario` (dictamen previo): coincide.** Agrega que la guarda mira si el documento está anulado, no si le falta partida.
+
+#### Decisiones
+
+1. **Fecha del saldo del puente (hallazgos 1 y 5, que son el mismo).**
+   - Se corta por la **fecha de efecto**: la mayor entre la emisión y la fecha de inicio de la **empresa** (no la de la contabilidad). Vale para la apertura y la cuadratura, y para las notas de crédito, en negativo.
+   - Es el mismo criterio de la partida y de Cuentas por pagar.
+   - El aviso de compras sin recibir sigue por **fecha de emisión**, porque mide cuánto lleva facturada la mercadería.
+   - Ayuda de la carga inicial, en CT-INV-ac: «Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales».
+
+2. **Compra anulada con hechos sin contabilizar (hallazgo 2).** Principio fijo: la compra anulada y sus cambios de marca suman cero en **cada** cuenta, sin importar el orden en que se procesen.
+
+   | Situación al anular la compra | Qué pasa |
+   |---|---|
+   | Compra contabilizada, marca `con_error` | La anulación deshace la compra. Al reprocesar, la marca queda `sin_partida` |
+   | Compra `con_error`, marca contabilizada | La anulación queda `alta_por_contabilizar` y no deshace nada a medias. Cuando la compra se contabiliza, deshace la compra y la marca |
+   | Las dos `con_error` | Al resolver: se asienta la compra, la marca queda `sin_partida` y la anulación deshace la compra |
+   | Compra recogida por la apertura, marca `con_error` | La marca queda `sin_partida`. El saldo de la apertura sigue el tratamiento que ya existe para anular un documento anterior al inicio |
+   | Compra **viva** recogida por la apertura | No cambia: su marca hacia el puente va a `apertura_por_regularizar` |
+
+   - La guarda mira si el documento está **anulado** (su anulación existe, en cualquier estado del hecho), no si le falta partida vigente. Se aplica solo a partidas `accesoria`: el alta de la compra sí se asienta, para que la anulación la deshaga.
+   - El hecho `sin_partida` muestra el motivo «La compra ya está anulada». Puede ir en `error_detalle`, dejando `error_codigo` en nulo: la restricción de la tabla lo admite y no hace falta migración. No pide motivo en el cierre.
+   - Al buscar el alta pendiente se siguen descartando las accesorias: una marca `con_error` no debe detener la anulación.
+   - La espera con partidas ya deshechas se aplica a las **anulaciones**. Las correcciones de los demás módulos quedan como hoy; se corren las pruebas de hechos de Bancos, Cuentas por pagar, Activos fijos y Cultivos.
+
+3. **Todo o nada de varias partidas (hallazgo 3).** Se mantiene lo pedido y se prueba de verdad: si un ajuste corrige varios documentos y uno espera a su origen, no se asienta ninguna partida. No se usa una venta como ejemplo, porque no se corrige con `error_de_registro`.
+
+4. **Auxiliar en cero contra mayor con saldo (hallazgo 4).**
+   - En la **cuadratura**, Inventarios informa siempre el puente, la estimación de deterioro y los siete tipos de `inventario`, aun en cero, como ya hace Activos fijos. Si el mayor tiene saldo, sale el hallazgo con `pide_motivo`.
+   - En la **apertura** los ceros no generan líneas.
+   - Un rol sin cuenta enlazada y en cero no genera hallazgo: la empresa que no usa un tipo no recibe avisos por él.
+   - Varios tipos en una misma cuenta se suman antes de comparar.
+   - No detiene al bodeguero ni impide cerrar: el contador escribe el motivo.
+   - Es lo esperado, y no se oculta: las entradas `compra_sin_factura` muestran el puente acreedor hasta que VCJ-12 asiente la salida de caja, y los recálculos muestran diferencia hasta CT-INV-b.
+
+5. **Inventarios apagado después de usarlo (agregado del representante; va en CT-INV-b, antes del primer cliente).** §CT-INV.9 dice que el puente con saldo sale en el cierre. Según la lectura del código, con el módulo apagado nadie informa esa cuenta y no se compara. `arquitecto-de-datos` debe confirmarlo y proponer cómo cumplir lo que dice el diseño, revisando también el puente de activos. No frena CT-INV-a.
+
+#### Configurable y fijo
+
+| Configurable por empresa | Predeterminado |
+|---|---|
+| Cuentas del puente, de la estimación, de cada tipo de inventario y del gasto por concepto | Por enlace |
+| `contabilidad.inventarios.dias_de_aviso_del_puente` (1 a 365) | `30` |
+
+**Fijo, por control contable y no por elección de la empresa:** la fecha del corte, que una compra anulada no deje saldo, que se compare aun en cero y el nivel `pide_motivo`. No se crean claves, roles ni cuentas nuevas.
+
+#### Pruebas, condición para unir CT-INV-a
+
+- **Puente, con PostgreSQL:**
+  - factura anterior al inicio, sin recibir, con la apertura armada: el puente queda una sola vez y llega a cero al recibir;
+  - lo mismo con una nota de crédito;
+  - contabilidad que inicia meses después que la empresa;
+  - el aviso de compras sin recibir sigue contando desde la emisión.
+- **Compra anulada:**
+  - las situaciones de la tabla de la decisión 2, en los dos sentidos de la marca, con IVA no acreditable, en compra y en nota de crédito, revisando **cada** cuenta en cero;
+  - hacia el puente, una primera marca espera a la compra pendiente; por eso el caso «compra pendiente y marca contabilizada» se prueba en ese sentido quitando y devolviendo la marca;
+  - la compra viva recogida por la apertura sigue en `apertura_por_regularizar`.
+- **Varias partidas, de preferencia con PostgreSQL:**
+  - un ajuste con dos orígenes corregibles, uno contabilizado y otro pendiente: da `origen_por_contabilizar` y no queda ninguna partida;
+  - con los dos contabilizados, quedan ambas;
+  - la prueba actual, que usa una venta, se reemplaza.
+- **Cuadratura:**
+  - por API, entrada con causa `otra` sin compras pendientes: hallazgo en la cuenta del puente;
+  - kardex en cero con saldo en el mayor: hallazgo en su tipo;
+  - tipo sin enlace y en cero: sin hallazgo;
+  - la prueba unitaria «sin ceros» se separa en apertura (sin ceros) y cuadratura (con ceros).
+
+#### Qué frena
+
+| Antes de unir CT-INV-a | En CT-INV-ac | En CT-INV-b, antes del primer cliente |
+|---|---|---|
+| Decisiones 1 a 4 y sus pruebas | Ayuda de la carga inicial (decisión 1) y motivo visible de la marca `sin_partida` (decisión 2) | Decisión 5 |
+
+#### Por qué
+
+- Se sigue al especialista, y los dictámenes no se contradicen.
+- Evita duplicar activos y gastos, y no toca partidas hechas ni meses cerrados.
+- La decisión 3 de CT-INV mandó la causa `otra` al puente porque «el puente acreedor lo delata»: el cierre tiene que mostrarlo.
+- Pide motivo sin bloquear el trabajo diario.
+- No supone rubro ni régimen fiscal.
+- No se escala: no hay gasto, nada irreversible ni cambio de una decisión del dueño.
+
+#### Pendiente que no frena
+
+- `contador-guatemala`: cotejar con el texto oficial el art. 368 del Código de Comercio (Decreto 2-70, reformado por el Decreto 40-99), que leyó en un resumen. Mientras tanto no se cita en pantalla.
+
+### CT-INV-a: segunda ronda de correcciones, hechas (2026-12-22, servidor)
+
+Quedaron las decisiones 1 a 4 con sus pruebas. Sin migraciones nuevas. Al traer `main`, la migración de roles de Contabilidad pasó
+a la `0021_ct_inv_roles_de_inventario` (la `0020` es de CT-ORI).
+
+**Decisiones al programar:**
+
+1. La guarda de la compra anulada quedó en `BuscadorDeAnulacion`: mira las anulaciones del registro del documento y solo frena
+   planes cuyas partidas son todas accesorias.
+2. Para saber si la anulación debe esperar, solo cuentan las altas que llegaron antes que ella: volver a registrar lo deshecho no
+   la detiene.
+3. Que un origen en espera no deje ninguna de las partidas se prueba con PostgreSQL, porque lo que deshace es el punto de guardado.
+
+**Pendiente:** CT-INV-ac (ayuda de la carga inicial y motivo visible de la marca `sin_partida`) y CT-INV-b (decisión 5, Inventarios
+apagado después de usarlo), anotados en la tabla de pasos.
+

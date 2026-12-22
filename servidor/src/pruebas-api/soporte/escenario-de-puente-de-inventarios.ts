@@ -14,12 +14,15 @@ import { lineaDeInventario, registrarDocumento, type EscenarioDeRecepciones } fr
 /** Emitida antes del inicio de la empresa (1 de enero de 2026): su fecha de efecto es ese día. */
 export const ANTES_DEL_INICIO = '2025-12-20';
 
+/** Registradas en su momento: recibidas un año después, su IVA ya no daría crédito y sería costo. */
+const EN_SU_FECHA = { fechaEmision: ANTES_DEL_INICIO, fechaRecepcion: ANTES_DEL_INICIO };
+
 /** Una factura de Q1,000.00 más IVA anterior al inicio y, si se pide, su nota de crédito de Q200.00 en el puente. */
 export async function comprarAntesDelInicio(e: EscenarioDeRecepciones, { conNota = false } = {}) {
-  const factura = await registrarDocumento(e, { fechaEmision: ANTES_DEL_INICIO, lineas: [lineaDeInventario(e)] });
+  const factura = await registrarDocumento(e, { ...EN_SU_FECHA, lineas: [lineaDeInventario(e)] });
   if (!conNota) return { lineaId: factura.lineaIds[0]!, lineaDeLaNota: null };
   const nota = await registrarDocumento(e, {
-    ...{ tipo: 'nota_de_credito', serie: 'N', fechaEmision: ANTES_DEL_INICIO },
+    ...{ tipo: 'nota_de_credito', serie: 'N', ...EN_SU_FECHA },
     ...{ documentoAfectadoId: factura.documentoId, lineas: [lineaDeInventario(e, '224.00')] },
   });
   return { lineaId: factura.lineaIds[0]!, lineaDeLaNota: nota.lineaIds[0]! };
