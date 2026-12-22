@@ -8,6 +8,16 @@ import {
 } from './reglas/activos-fijos-costos.js';
 import { ReglaDeDepreciacionCerrada, ReglaDeDepreciacionReabierta } from './reglas/activos-fijos-depreciacion.js';
 import { ReglaDeActivosFijosSinPartida } from './reglas/activos-fijos-sin-partida.js';
+import { ReglaDeAsignacionAnulada, ReglaDeCostoAsignado } from './reglas/cultivos-asignaciones.js';
+import {
+  ReglaDeAjusteDeDivisionAVariacion,
+  ReglaDeAjusteDeDivisionDesdeVariacion,
+} from './reglas/cultivos-ajustes-de-division.js';
+import { ReglaDeCargoDeDepreciacionAnulado, ReglaDeDepreciacionCargada } from './reglas/cultivos-depreciacion.js';
+import { ReglaDeJornalesAnulados, ReglaDeJornalesDevengados } from './reglas/cultivos-jornales.js';
+import { ReglaDePerdidaAnulada, ReglaDePerdidaRegistrada } from './reglas/cultivos-perdidas.js';
+import { ReglaDeRentaEnEspecieAnulada, ReglaDeRentaEnEspecieDevengada } from './reglas/cultivos-renta-en-especie.js';
+import { ReglaDeRepartoAnulado, ReglaDeRepartoRegistrado } from './reglas/cultivos-repartos.js';
 import { ReglaDeComprobanteAsignado, ReglaDeComprobanteQuitado } from './reglas/caja-chica-comprobantes.js';
 import {
   ReglaDeCajaChicaSinPartida,
@@ -84,7 +94,7 @@ const reglasDeBancos = (): ReglaDeHecho[] => [
   new ReglaDeTransferenciaAnulada(),
 ];
 
-/** Todas las reglas que Contabilidad sabe aplicar hoy (Libro de compras, Cuentas por pagar, Bancos, Caja chica, Cuentas por liquidar, Activos fijos, Multimoneda y Planilla). */
+/** Todas las reglas que Contabilidad sabe aplicar hoy (Libro de compras, Cuentas por pagar, Bancos, Caja chica, Cuentas por liquidar, Activos fijos, Multimoneda, Planilla y Cultivos). */
 export function catalogoDeReglasDeContabilizacion(): CatalogoDeReglas {
   return new CatalogoDeReglas([
     new ReglaDeDocumentoRegistrado(),
@@ -106,7 +116,27 @@ export function catalogoDeReglasDeContabilizacion(): CatalogoDeReglas {
     new ReglaDeCierreCambiarioAnulado(),
     ...reglasDeBancos(),
     ...reglasDePlanilla(),
+    ...reglasDeCultivos(),
   ]);
+}
+
+function reglasDeCultivos(): ReglaDeHecho[] {
+  return [
+    new ReglaDeJornalesDevengados(),
+    new ReglaDeJornalesAnulados(),
+    new ReglaDeDepreciacionCargada(),
+    new ReglaDeCargoDeDepreciacionAnulado(),
+    new ReglaDeCostoAsignado(),
+    new ReglaDeAsignacionAnulada(),
+    new ReglaDeRepartoRegistrado(),
+    new ReglaDeRepartoAnulado(),
+    new ReglaDeRentaEnEspecieDevengada(),
+    new ReglaDeRentaEnEspecieAnulada(),
+    new ReglaDePerdidaRegistrada(),
+    new ReglaDePerdidaAnulada(),
+    new ReglaDeAjusteDeDivisionAVariacion(),
+    new ReglaDeAjusteDeDivisionDesdeVariacion(),
+  ];
 }
 
 function reglasDeRetiros(): ReglaDeHecho[] {

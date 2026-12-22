@@ -84,8 +84,15 @@ export class CalcularPlanilla {
     const previos = await recibos.numerosDeLaPlanilla(planilla.planillaId);
     const resultado: ReciboParaGuardar[] = [];
     for (const { persona, recibo, computos, periodo } of calculados.recibos) {
-      const numeracion: NumeracionDePlanilla =
-        previos.get(persona.trabajadorId) ?? (await correlativos.siguiente('planilla.recibos', planilla.hasta));
+      // En un finiquito una persona puede tener dos recibos: cada uno conserva el número de su relación.
+      const previo = previos.find((otro) =>
+        planilla.tipo === 'finiquito'
+          ? otro.relacionId === persona.relacionId
+          : otro.trabajadorId === persona.trabajadorId,
+      );
+      const numeracion: NumeracionDePlanilla = previo
+        ? { numero: previo.numero, anio: previo.anio }
+        : await correlativos.siguiente('planilla.recibos', planilla.hasta);
       const costo = costoDelRecibo(recibo, {
         destino: persona.destinoDelCosto,
         localidadId: persona.localidadId,

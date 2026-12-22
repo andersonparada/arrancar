@@ -49,7 +49,9 @@ Las pruebas de integración usan PostgreSQL real, así que la base de desarrollo
 levantada. **Los agentes corren sus pruebas con `probar:cola`** (`herramientas/en-cola.sh`: como máximo
 `PUESTOS_DE_PRUEBAS`, 3 por omisión, corridas a la vez en toda la máquina; las demás esperan turno) y solo las de lo que
 tocaron; los revisores no corren pruebas: la suite completa la corre el coordinador una vez al integrar (decisión del
-usuario, 2026-12-21, para quitar el cuello de botella de PostgreSQL y de los núcleos). Use un solo prefijo por paso. **Corren en paralelo**: cada worker de Vitest tiene su propia base
+usuario, 2026-12-21, para quitar el cuello de botella de PostgreSQL y de los núcleos). Las revisiones pesadas (ESLint y los tipos, que sin caché piden
+casi 5 GB) corren de una en una en toda la máquina con `herramientas/con-memoria.sh`, que además espera a que haya memoria libre; ya
+va dentro de `revisar` y `revisar:rapido`: no corra `tsc` suelto. Use un solo prefijo por paso. **Corren en paralelo**: cada worker de Vitest tiene su propia base
 `${BD_PRUEBAS}_${VITEST_POOL_ID}` (por omisión `arrancar_pruebas_1`, `_2`…), clonada de
 `${BD_PRUEBAS}_plantilla` por `globalSetup` y conservada entre corridas; también tiene su carpeta
 de archivos (`almacenamiento-pruebas/<base>`) y su `TMPDIR`

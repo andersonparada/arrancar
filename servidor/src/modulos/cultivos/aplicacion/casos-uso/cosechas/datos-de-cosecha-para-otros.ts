@@ -18,9 +18,9 @@ export function datosDeEventoDeCosecha(entrada: {
 }) {
   const { empresaId, ciclo, cosecha, fecha, tiposDeInventario } = entrada;
   const { localidadId, cultivoId, clase } = ciclo.instantanea();
-  const { id, documentoDeInventarioId, valuacion, cuentaDeOtrosIngresosId, renglones } = cosecha.instantanea();
+  const { id, documentoDeInventarioId, valuacion, renglones } = cosecha.instantanea();
   return {
-    ...{ empresaId, localidadId, cultivoId, fecha, documentoDeInventarioId, valuacion, cuentaDeOtrosIngresosId },
+    ...{ empresaId, localidadId, cultivoId, fecha, documentoDeInventarioId, valuacion },
     cicloId: ciclo.id.valor,
     claseDeCiclo: clase,
     cosechaId: id.valor,

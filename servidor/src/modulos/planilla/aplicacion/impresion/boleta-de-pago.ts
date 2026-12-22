@@ -26,6 +26,8 @@ export interface Boleta {
 
 export interface OpcionesDeBoleta {
   mostrarAportesPatronales: boolean;
+  /** Bajo un embargo que tomó de más de una fuente del finiquito, una fila «de ellos» con lo de cada fuente (versión 2). */
+  conReparto?: boolean;
 }
 
 const SIN_CUOTA_POR_NO_AFILIADO = 'Trabajador no afiliado al IGSS: no se descontó la cuota laboral.';
@@ -49,10 +51,28 @@ function filaDe(linea: LineaImprimible): FilaDeBoleta {
 }
 
 /** Las líneas de un tipo que se imprimen y valen algo; las provisiones nunca se muestran al trabajador. */
-function filasDe(recibo: ReciboImprimible, tipo: LineaImprimible['tipo']): FilaDeBoleta[] {
+function filasDe(recibo: ReciboImprimible, tipo: LineaImprimible['tipo'], conReparto = false): FilaDeBoleta[] {
   return recibo.lineas
     .filter((linea) => linea.tipo === tipo && linea.imprimir && aCentavos(linea.monto ?? '0') !== 0)
-    .map(filaDe);
+    .flatMap((linea) => [filaDe(linea), ...(conReparto ? filaDelReparto(linea) : [])]);
+}
+
+const FUENTES_DEL_REPARTO = [
+  ['salarial', 'del salario'],
+  ['indemnizacion', 'de la indemnización'],
+  ['aguinaldo', 'del aguinaldo'],
+  ['bono14', 'del Bono 14'],
+] as const;
+
+/** «de ellos: de la indemnización Q x; del salario Q y», solo si el embargo tomó de más de una fuente. */
+function filaDelReparto({ repartoPorFuente }: LineaImprimible): FilaDeBoleta[] {
+  if (repartoPorFuente === null || repartoPorFuente === undefined) return [];
+  const tomadas = FUENTES_DEL_REPARTO.filter(([fuente]) => aCentavos(repartoPorFuente[fuente]) > 0);
+  if (tomadas.length < 2) return [];
+  const partes = tomadas.map(
+    ([fuente, nombre]) => `${nombre} Q ${montoParaElPdf(aCentavos(repartoPorFuente[fuente]))}`,
+  );
+  return [{ descripcion: `de ellos: ${partes.join('; ')}`, detalle: '', monto: '' }];
 }
 
 function notasDelIgss(recibo: ReciboImprimible): string[] {
@@ -73,7 +93,7 @@ export function armarBoleta(recibo: ReciboImprimible, opciones: OpcionesDeBoleta
     },
     diasPagados: sinCerosDeSobra(recibo.diasPagados),
     ingresos: filasDe(recibo, 'ingreso'),
-    descuentos: filasDe(recibo, 'descuento'),
+    descuentos: filasDe(recibo, 'descuento', opciones.conReparto),
     aportes: opciones.mostrarAportesPatronales ? filasDe(recibo, 'aporte_patronal') : [],
     devengado: montoDe(recibo.devengado),
     totalDeDescuentos: montoDe(recibo.descuentos),

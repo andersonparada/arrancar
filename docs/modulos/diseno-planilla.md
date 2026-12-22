@@ -1498,7 +1498,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | PL-8c [**hecho en parte (2026-12-15):** lo pendiente de §34 pasa a PL-8d y PL-8dc; ver §34] | Descuentos en la ficha del trabajador. **Pendiente de §31.6:** el campo «Monto total» obligatorio para `anticipo` y `deuda_con_el_patrono` y la ayuda de la clase (cada préstamo, vale o daño es un descuento propio, con su monto y su documento). **Pendiente de §31.1.1:** subtipo (`prestamo`, `tienda_o_comisariato`, `danos`) y constancia obligatorios de `deuda_con_el_patrono` (en `danos`, solo aceptación escrita o sentencia, CT art. 61), con la ayuda de la clase; aviso `embargo_sin_minimo_conocido` destacado en la pantalla de cálculo y al aprobar; mostrar `recibosConEmbargoFijadoSobreElTope` y los avisos `embargo_fijado_excede_limite` y `embargo_fijado_desplaza_prelacion`; abono o descuento nuevo como movimiento contrario de un descuento terminado | frontend | PL-8, PL-3c | — | **Hecho en §34 y §34.2:** lista y ficha, registrar, corregir, terminar, anular, anticipo con su pago, pago del anticipo por pagar, monto total obligatorio, ayuda de la clase, avisos de embargos y bloqueo al aprobar; segunda vuelta (§34.2): ayuda de «Terminar» sin prometer lo que no se hace, anticipo sin medio de pago («Registrar para que otra persona lo pague»; servidor y cliente), beneficiario de `cuota_sindical` y `otro_voluntario` y confirmaciones según el caso. **Queda pendiente (§34):** subtipo y constancia de `deuda_con_el_patrono`, abono por devolución, `vale_del_periodo`, reportes de condonados: pasan a **PL-8d** y **PL-8dc**.
 | PL-8d | **2026-12-21, tercera pasada del servidor (§37.15): hechos el abono contabilizado (efectivo o depósito), el reintegro, c), e), f) y la deuda por daños; decisiones: validación P-8d-7 (E1 a E4, A1, A2, A5) y las cuatro de §37.15. Siguen pendientes h), g), j), k), «anular condonación», A4, el archivo de la constancia, `pruebas-qa` (las pantallas de este alcance están hechas, §37.15).** Historia anterior: **Hecho en parte (ver §37.12 y §37.13): a), d), la vista previa del plan, el abono con su saldo único, las correcciones de la revisión de Opus (anular un abono según el estado del descuento, monto total no menor que lo cobrado; respuesta del representante en §37.11) y las de la segunda revisión (causa del cierre guardada en el descuento, anular una planilla con un descuento condonado después y separación de funciones en los abonos en efectivo; §37.14). Pendiente (ya sin espera de especialistas): reintegro, abono con Bancos (`cobro_a_trabajador`, sin él no se cierra), c), e), f), g) (con los abonos en efectivo y «la misma persona»), h) (que cuenta como «entregó» en la separación de funciones), j), k), la causa `finiquito` con PL-8f, la subida del archivo (espera a `seguridad`) y la prueba de `pruebas-qa`.** Diseño de datos en §37. **Suma (§34.1):** el anticipo también se paga con el efectivo de un retiro cuando Bancos está activo (patrón de PL-9 y CP4: cheque o nota a nombre del custodio, reparto, firma o huella y aviso de bancarización C8 por anticipo). Antes, `arquitecto-de-datos` planifica el modelo (columnas de subtipo y constancia; tabla o forma del abono y del reintegro). Orden: a) subtipo (`prestamo`, `tienda_o_comisariato`, `danos`) y constancia obligatorios en `deuda_con_el_patrono`, regla fija del dominio y de la importación (`danos` solo con aceptación escrita o sentencia, CT art. 61; `tienda_o_comisariato` con el número del documento de venta; `prestamo` con constancia firmada y sin intereses); b) abono y reintegro (dos movimientos con nombre propio, motivo, auditoría y permiso asignable, p. ej. `planilla.anticipos.abonar` y `planilla.descuentos.reintegrar`; `planilla.descuentos.forma_de_reintegro`: `en_planilla` por omisión o `por_bancos`); c) `vale_del_periodo` con `planilla.anticipos.vales_del_periodo` (empresa, `false`, §31.2) y el aviso `vale_excede_devengado`; d) `planilla.anticipos.periodos_minimos` y la **vista previa del plan de descuento**; e) `planilla.descuentos.aumento_de_deuda` e `inicio_de_cobro_lejano` (§31.5); f) `planilla.anticipos.tratamiento_de_condonacion` (`ingreso_afecto_en_planilla` por omisión o `solo_avisar`; `auditada: true`; sin `no_afecto` hasta que el abogado descarte el IGSS); g) los tres reportes de condonados y de lo registrado y pagado por la misma persona; h) la constancia del efectivo del anticipo (firma o huella, misma configuración que PL-9, §22 y §27; el asiento futuro contra caja). **Suma (§34.2):** i) el texto de «Terminar» lee `planilla.anticipos.tratamiento_de_condonacion` (con `ingreso_afecto_en_planilla`: «se agregará como ingreso afecto en la próxima planilla»; con `solo_avisar`, el texto de §34.2); j) aviso y filtro «Anticipos por pagar con más de N días» en el reporte de anticipos, con `planilla.anticipos.dias_por_pagar_para_avisar` (empresa e instalación, 3 por omisión; solo avisa); k) pasan a esta fila elegir el concepto del descuento, mostrar el beneficiario por su nombre al corregir, las acciones que diga el servidor y el enlace del aviso `embargo_sin_minimo_conocido` a la ficha de la persona o a la localidad. **Condición:** debe estar en main antes de que una empresa real use Planilla con `deuda_con_el_patrono`; PL-8d no se cierra sin la prueba de punta a punta de `pruebas-qa` (registrar, pagar, terminar y anular, con avisos) **Revisión de Opus corregida (§37.16). Pendientes que deja:** E4 en todos los recibos ordinarios y «error de registro» para anticipos entregados sin Bancos (ambos antes del primer cliente; la reversa la define el contador); las deudas anuladas por error, aparte en el reporte g); «anular condonación»; cotejar las citas (Acuerdo 1421 del IGSS art. 3 o 4, Decretos 76-78 y 42-92, AM 124-2019); el ISR de las prestaciones del finiquito antes del paso 8. **Hallazgos de la segunda revisión corregidos (§37.17). Pendientes que deja:** «anular condonación» y el reintegro «por pagar» (antes del primer cliente, los planea `arquitecto-de-datos`; el segundo lo revisa `seguridad`); el anticipo que nunca llegó al trabajador y él sí abonó; cotejar Código de Trabajo (79, 92, 97 y 99), LAT 68 y Acuerdos 1421 (art. 3 y 6) y 1520 antes de citarlos. | backend | PL-8 | — |
 | PL-8dc | **Hecho en parte (2026-12-21), ver §38 y la respuesta del representante (correcciones de la revisión de Opus aplicadas); pendiente además `documento_repetido` (servidor):** subtipo y constancia de la deuda con el patrono, abonos en efectivo (lista, registrar, anular y constancia imprimible), vista previa del plan con el servidor y fuera la exigencia provisional de la autorización en la deuda; **pendiente** lo que el servidor de PL-8d aún no tiene (vale del período, reintegro, depósito de Bancos, condonaciones, entregas de anticipos, reportes). Las pantallas de PL-8d: subtipo y constancia, abono y reintegro, vale del período, vista previa del plan antes de confirmar el anticipo, reportes de condonados; quita la exigencia provisional de la autorización escrita en `deuda_con_el_patrono` | frontend | PL-8d, PL-8c | — |
-| **PL-8b** | **Pendiente de la respuesta del 2026-12-21 (§34, requisito de este paso y antes de que una empresa real registre embargos):** la línea manual con el beneficiario de un embargo hereda la reserva (decisión 1; rechazo genérico sin `planilla.embargos.ver`; el índice y la forma de elegir la orden, de `arquitecto-de-datos`); `FiltroDeAuditoriaSensible` oculta también el `motivo` («Motivo reservado») y los campos de motivo de anular un embargo y reversar una partida reservada llevan la ayuda «No escriba datos del proceso ni nombres» (decisión 2); ampliar `lectura-reservada.prueba.ts` (todo `servidor/src`, `tercero_id` en `sql`, `select()` sin columnas sobre `lineasDePartida`, ningún `PartidaDto` armado desde la entidad) y la comparación del total del auxiliar con y sin permiso (decisión 3); el pago exige `planilla.embargos.ver` además del permiso de pagar y su línea lleva la misma reserva; el pago bloquea una retención sin beneficiario (decisión 5). **Antes de la primera empresa real:** referencia EMB- única por empresa y su formato (HMAC con secreto de la instalación o número por empresa), de `arquitecto-de-datos` (decisión 4). **Regla fija (§34.2 punto 3): el pago de una retención a un tercero exige el beneficiario (servidor), en embargos, `prestamo_de_tercero`, `cuota_sindical` y `otro_voluntario`.** `PagarRetencionATercero` y pago del ISR retenido: tabla de pagos de retención (beneficiario, monto, movimiento de Bancos, estado y anulación), consulta de lo retenido en planillas aprobadas y aún sin pagar, orden a Bancos con el concepto `pago_de_retencion_a_tercero` (§31.1) | backend | PL-8, PL-9, modelo de `arquitecto-de-datos` | **modelo de datos de `arquitecto-de-datos` (sin él lo retenido por embargos y préstamos de terceros no tiene cómo pagarse al juzgado o al beneficiario)**; parte del ISR, con PL-10 |
+| **PL-8b** | **Requisito de la novena revisión de PL-8f (2026-12-21, punto 4), antes de que un cliente use el finiquito con embargos:** bloquear el pago del finiquito si hay un embargo que entra en él y el recibo vigente se calculó sin considerarlo, o con datos de la orden que después cambiaron lo que se retiene; se decide con los datos al día del pago (no con la marca de auditoría), no bloquean `no_alcanza`, una orden ya considerada que dio Q0 ni un cambio que no altera lo retenido, y se resuelve anulando la aprobación y recalculando, sin botón para saltarlo. El control cubre también la orden cuyo inicio llega después de aprobar y antes de pagar (décima revisión, 2026-12-22). **Pendiente de la respuesta del 2026-12-21 (§34, requisito de este paso y antes de que una empresa real registre embargos):** la línea manual con el beneficiario de un embargo hereda la reserva (decisión 1; rechazo genérico sin `planilla.embargos.ver`; el índice y la forma de elegir la orden, de `arquitecto-de-datos`); `FiltroDeAuditoriaSensible` oculta también el `motivo` («Motivo reservado») y los campos de motivo de anular un embargo y reversar una partida reservada llevan la ayuda «No escriba datos del proceso ni nombres» (decisión 2); ampliar `lectura-reservada.prueba.ts` (todo `servidor/src`, `tercero_id` en `sql`, `select()` sin columnas sobre `lineasDePartida`, ningún `PartidaDto` armado desde la entidad) y la comparación del total del auxiliar con y sin permiso (decisión 3); el pago exige `planilla.embargos.ver` además del permiso de pagar y su línea lleva la misma reserva; el pago bloquea una retención sin beneficiario (decisión 5). **Antes de la primera empresa real:** referencia EMB- única por empresa y su formato (HMAC con secreto de la instalación o número por empresa), de `arquitecto-de-datos` (decisión 4). **Regla fija (§34.2 punto 3): el pago de una retención a un tercero exige el beneficiario (servidor), en embargos, `prestamo_de_tercero`, `cuota_sindical` y `otro_voluntario`.** `PagarRetencionATercero` y pago del ISR retenido: tabla de pagos de retención (beneficiario, monto, movimiento de Bancos, estado y anulación), consulta de lo retenido en planillas aprobadas y aún sin pagar, orden a Bancos con el concepto `pago_de_retencion_a_tercero` (§31.1) | backend | PL-8, PL-9, modelo de `arquitecto-de-datos` | **modelo de datos de `arquitecto-de-datos` (sin él lo retenido por embargos y préstamos de terceros no tiene cómo pagarse al juzgado o al beneficiario)**; parte del ISR, con PL-10 |
 | **PL-10** **(hecho 2026-12-14, servidor: §32)** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9). Decisiones: las cifras las suma el servidor de toda la empresa con dos funciones `security definer`; presentar revisa que las planillas no hayan cambiado; el ISR tiene su propia tabla de pagos (`pagos_de_isr_retenido`, un pago vigente por mes) y comparte los permisos `planilla.declaraciones.*`; migraciones 0031 (tablas), 0032 (funciones), 0033 (mes de retención del ISR), 0034 (el ISR por la fecha real del pago) y 0035 (el ISR de los recibos con neto 0); la auditoría permanente de `planilla.configuracion` la trae la 0029 de PL-13. **Corregido tras la revisión de Opus (2026-12-15), ver §32:** el IGSS solo se prepara, presenta y paga con el mes cerrado (`mes_no_cerrado`; el mes en curso es una vista previa), el ISR por pago cuenta por la fecha del pago vigente del recibo y pagar un mes no cerrado se configura con `planilla.isr.pago_antes_del_cierre`. Pendiente: la constancia anual con el mismo criterio de los recibos `sin_pago` (§32), el caso d de pruebas (finiquito con neto 0 por anticipo, con PL-8) y el reparto del anticipo en mínimo 5 períodos sin autorización escrita (art. 99, PL-8, revisión del abogado), el aviso `isr_retenido_con_diferencia` al aprobar en vez de solo al consultar (PL-6), PL-10c (con la vista previa del mes en curso), el aviso de pago en otro mes que `mes_de_seguridad_social` al aprobar y al pagar (§32, nota 4; PL-6 y PL-9), la constancia anual del ISR por fecha real de pago, eventos para Contabilidad (PL-CT), plazo legal y artículo del ISR y número exacto del artículo y del plazo del ISR (§18.1), pago complementario del ISR | backend | PL-6, PL-9 | — |
 | PL-10c [hecho 2026-12-15, ver §33] | Declaración del IGSS y pago del ISR retenido | frontend | PL-10 | — |
 | **PL-CU** [§21.6, §22] | `cuadrillas` (con los datos del contratista y el aviso `posible_intermediario`), `jornadas_de_cuadrilla`, **`asistentes_de_jornada`**; `novedades` suma el origen `cuadrilla` y `asistente_id`: catálogo, jornadas (celular), **`RepartirJornada`** (asistentes con nombre, alta rápida en la misma transacción, novedades individuales, interviniente `reparto_de_cuadrilla`), bloqueo de aprobar con jornadas sin repartir, disparador hermano; cuadrilla de contratista solo con cantidades; reporte de cuadrillas y contingencia. Sin liquidación ni pago al encargado (P-18) | backend | PL-6, PL-3 | Revisión de `seguridad` del paso (reparto y alta en lote) |
@@ -2869,7 +2869,13 @@ contrato S6).
 | PL-FTd [§26.5] | **Servidor y cliente hechos (2026-12-21); P-FTd-1 a P-FTd-3 decididas el 2026-12-21 (§37.10).** Causa de fin `despido_indirecto` (CT arts. 79 y 82): check de `relaciones_laborales`, selector del cliente y `indemnizacion_fuera_del_sistema` con cualquier contrato (P-FTd-1 = a). **Diseño de datos hecho (2026-12-21, §37): solo cambia el check (migración `0066`), sin columnas, índices, RLS ni configuración nuevos; tres pasos en §37.9** | backend y frontend, con el arquitecto de datos | PL-FT | Pendiente sin bloquear: cotejar arts. 79, 80, 82, 84 y 87 con el Diario de Centro América (§26.6); inamovilidad en PL-EL (§37.5 nº 7) |
 | **PL-FTc** [§23] **(hecho 2026-12-15, cliente: §34; corregido el 2026-12-16 tras la revisión de Opus: condiciones (a) a (c), certificado de trabajo y causas del lote, migraciones `0047` y `0048`; tercera revisión: una impresión cuenta solo si el PDF se generó, texto v1 inmutable, ordinaria citada congelada y autoría en la reimpresión, §35)** | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada» (causa del lote solo fin de plazo u obra o despido injustificado; renuncia y mutuo acuerdo por persona con la casilla del escrito firmado), constancia con marca de proyecto y reimpresión, certificado de trabajo (art. 87). **Pendiente de §26.6:** textos de los avisos `prestacion_mensualizada_riesgo_salarial`, `prestacion_por_condicion_por_revisar` y `posible_contrato_indefinido`; en «Terminar temporada», la lista de quienes no calzan con `fin_de_plazo_u_obra` con una causa por persona (`causasPorTrabajador`) o quitarlas del lote; el campo `yaPagadoPorCondicion` de la constancia y, de §26.7, los campos del saldo inicial (`saldoInicialAl`, `yaPagadoPorSaldoInicial`, `pendienteDelSaldoInicial`, `diasDelSaldoInicial`, `cerradoAlCorte` con su leyenda de período saldado); la casilla de inamovilidad de «Terminar temporada» (una por lote; la de la terminación individual ya está en PL-FT); la ayuda que recomienda pactar los contratos de temporada «por hecho» («hasta concluir la cosecha de …») | frontend (con el servidor de las condiciones (a) a (c) y del certificado) | PL-FT, PL-6c y las condiciones (a) a (c) de §26.2 (marca de proyecto, reimpresión con auditoría y versión del texto, que pasaron de PL-FTa a este paso; el resto de PL-FTa sigue aparte) | Lo que queda pendiente está al final de §35. **PL-FTa debe sumar (b) y (c) al recibo de la planilla ordinaria (§34, decisión 2 del 2026-12-15)** |
 | PL-EL | Embarazo y lactancia (servidor y cliente; revisión de `seguridad`). Permiso propio `planilla.embarazo_y_lactancia.ver` (y su `.editar`). Datos: fecha del aviso a la empresa, fecha en que presentó la certificación médica (sin archivo ni diagnóstico), fecha probable y fecha real del parto, y fecha de fin de la lactancia (el sistema propone 10 meses según el art. 153 y la persona la puede cambiar). Auditoría permanente. Aviso o rechazo al terminar la relación según §26.7 nº 6 (el valor predeterminado `rechazar` lo puede cambiar el dueño a `avisar`; una casilla aparte para renuncia y mutuo acuerdo se decide al diseñarla). Reemplaza a la casilla de inamovilidad solo en lo que toca a embarazo y lactancia | backend y frontend, con revisión de `seguridad` | PL-FT | **Servidor hecho (2026-12-16, §34.13)**: tabla `protecciones_de_maternidad`, permisos `planilla.embarazo-y-lactancia.ver` y `.editar`, sección aparte de la ficha, regla genérica al terminar (`terminacion_con_proteccion_registrada`), casilla de renuncia para todas y las cuatro configuraciones, con los controles de la decisión de §34.12. **Cliente hecho (2026-12-16, §34.14)**. Revisión de `seguridad` y del abogado corregida el 2026-12-16 (§34.15 y §34.16: lactancia desde el regreso a labores, casilla general, ratificación de renuncias, autorización firme, terminación sin oráculo). Segunda revisión corregida el 2026-12-16 (§34.17: reingreso por relación, sección plegada, eliminar sin oráculo). Tercera revisión corregida el 2026-12-21 (§34.18: eliminar la ficha sin delatar ninguna causa, respuesta genérica de la fecha de la autorización, `proteccion_usada_en_una_terminacion`, autorización por registro de la relación, `try/finally` de `conDatosSensibles`, registro de errores sin parámetros; migración `0055`). **Pendiente, sin bloquear:** que Soporte, con el abogado, coteje en el DCA los arts. 26, 83, 151 a 153, 260 y 264, incluido el plazo de la certificación del 151 c; la pantalla de terminación en lote en el cliente; la prueba de punta a punta de `pruebas-qa`; los avisos de §34.6; la fuente de la suspensión por maternidad (art. 67); de §34.18: la copia del registro al reingreso con la fecha de aviso original marcada como copia (nº 7, la forma la decide `arquitecto-de-datos`; la búsqueda por persona cubre el hueco), la lactancia con la mayor de las cifras vigentes al parto y hoy (nº 8) y las avisos de la fecha de ratificación de la renuncia con sus dos configuraciones (nº 9; hoy solo se pide que exista) |
-| PL-8f | Embargos, anticipos y descuentos programados en el finiquito, con el dato `en_la_liquidacion` de cada orden, el saldo del anticipo y cuatro claves auditadas (ver «Respuesta del representante del usuario (2026-12-16): PL-8f» al final de este documento). Incluye pedir `en_la_liquidacion` en el formulario de embargos | backend y frontend; `arquitecto-de-datos` diseña columnas, disparador y migración | PL-8, PL-FT (en main); aguinaldo y Bono 14 con autorización, de PL-FTa | Pendiente (decidido por el representante, 2026-12-16) |
+| PL-8f | Embargos, anticipos y descuentos programados en el finiquito, con el dato `en_la_liquidacion` de cada orden, el saldo del anticipo y cinco claves auditadas (ver «Respuesta del representante del usuario (2026-12-16): PL-8f» al final de este documento). Incluye pedir `en_la_liquidacion` en el formulario de embargos | backend y frontend; `arquitecto-de-datos` diseña columnas, disparador y migración | PL-8, PL-FT (en main); aguinaldo y Bono 14 con autorización, de PL-FTa | **Servidor y pantallas hechos (2026-12-21; PL-8fc).** Diseño de datos (§37): tres columnas y relleno (0067), el reparto por fuente (0068) y las funciones (0069, antes 0051 y 0052), cuatro claves auditadas. Motor: `aplicarDescuentosDelFiniquito` (reparte lo disponible en tres bolsas: salarial, aguinaldo/Bono 14 e indemnización; embargos primero según `en_la_liquidacion`, luego anticipos y deudas, luego préstamos y voluntarios con el límite del art. 96); avisos `embargo_activo_en_terminacion`, `saldo_de_deuda_sin_cubrir` y `limite_de_voluntarios_sobre_el_tope`; al aprobar un finiquito con `planilla.embargos.al_terminar_la_relacion = terminar` se terminan los embargos con auditoría (`cerrar`, motivo «Fin de la relación laboral; finiquito N.º …») y anularlo los reabre; el DTO trae `terminadoPor` (`cubierto`, `fin_de_la_relacion`); constancia versión 2. **Decisiones al programar:** la cuota sindical no se descuenta en el finiquito; un préstamo o voluntario sin saldo conocido no genera línea; solo el `anticipo` toma hasta lo disponible: la deuda con el patrono queda en el paso 4 con la parte embargable del art. 96 (corregido el 2026-12-21, punto 1 de la respuesta de esa fecha); aguinaldo y Bono 14 para anticipos solo con autorización (puerto `LectorDeAutorizacionDeAnticipos`, hoy siempre falso hasta PL-FTa); «gana el mínimo» compara un salario diario equivalente (por unidad de pago; por hora, tarifa × horas de la jornada; a destajo, lo ordinario de la ventana de `planilla.embargos.dias_para_salario_equivalente`, con el criterio de `minimo.ts`, ÷ días trabajados) y la jornada parcial en proporción, y sin datos retiene y avisa `embargo_sin_minimo_conocido` (2026-12-21); las cifras legales se leen a la fecha `hasta` de la planilla y el mínimo a la fecha de fin de cada relación; los embargos se toman hasta la fecha del cálculo; la `advertencia` fija del embargo se quitó de la creación del finiquito en la tercera revisión. **Pantallas (PL-8fc):** el formulario del embargo pide «En la liquidación (finiquito)» sin valor propuesto y con la ayuda de cada medida, el monto solo con «monto ordenado» y la casilla «Alcanza la indemnización» solo en alimentos que alcanzan el finiquito (`edicion-en-la-liquidacion.ts`); la tarjeta del descuento dice cómo se retiene en el finiquito y, con `terminadoPor = fin_de_la_relacion`, que hay que confirmar con el juzgado; los avisos `embargo_activo_en_terminacion`, `saldo_de_deuda_sin_cubrir` y `limite_de_voluntarios_sobre_el_tope` tienen texto en el recibo y la lista de avisos de la planilla (una persona con dos embargos se nombra una vez); las cinco claves salen solas en Configuración. **Correcciones de la revisión (2026-12-21, «Respuesta del representante del usuario (2026-12-21): PL-8f, hallazgos de la revisión»):** deuda con el patrono limitada, embargos hasta la fecha del cálculo, salario diario equivalente (hora y destajo) con la clave `planilla.embargos.dias_para_salario_equivalente`, aviso `embargo_de_una_relacion_anterior` en la ficha y en la alta de la relación, constancia v2 con la cifra, el expediente, la clase y la causa del saldo (`clase` y `causa` en el aviso), y las pruebas del relleno de la 0050 y de la importación desde Excel. **Segunda revisión (2026-12-21, «Respuesta del representante del usuario (2026-12-21): PL-8f, segunda revisión»):** el candado de aprobación del finiquito usa el corte del cálculo (hoy en la 0069); cada embargo toma primero de lo que solo él alcanza y la capacidad de los voluntarios se mide con lo salarial; la auditoría de terminar y reabrir descuentos guarda el registro como estaba antes (hoy en la 0069); el salario del destajo se mide con el criterio de `minimo.ts` (no con `base_ordinaria`); y las pruebas de API y de dominio de todo eso. **Tercera revisión (2026-12-21, «Respuesta del representante del usuario (2026-12-21): PL-8f, hallazgos de la tercera revisión»; migraciones renumeradas detrás de la 0066 al unir con PL-8d):** reparto de cada embargo por fuente (`salarial`, `indemnizacion`, `aguinaldo`, `bono14`; la suma es la línea) en `reparto_por_fuente jsonb` (0068), en el detalle del recibo y en la constancia v2 (sub-línea «de ellos: …» solo con más de una fuente); aviso del embargo de una relación anterior por la función `security definer` `planilla.embargo_de_una_relacion_anterior` (0069; prueba con un usuario que solo ve la localidad nueva); embargo notificado después del fin de la relación (`CrearDescuento`, solo embargos, con el finiquito sin pagar: la ubicación sale de la condición a la fecha de fin; aprobado sin pagar, con aviso y marca en la auditoría para PL-8b; ya pagado, `embargo_activo_en_terminacion`); candado de aprobación al mayor entre `hasta` y el día de aprobar (0069) y `recalculoDeCuotas` con el corte del último cálculo; piso de `total_con_piso` medido contra las fuentes que cada descuento alcanza (nunca la indemnización) y en días de salario que paga el propio finiquito; préstamo o voluntario sin monto total (`monto_desconocido`), causas reales del saldo (`sin_autorizacion_aguinaldo_bono14`), nombre del tercero en la constancia, constancia v1 sin cambios, `advertencia` fija quitada del servidor, parámetros de embargo a la fecha de fin de cada persona, `foto_de_descuento` con el DTO completo y las descripciones de configuración; `evento` de Contabilidad con la clase y el beneficiario de los descuentos por función `security definer`. **Cuarta revisión (2026-12-21, «Respuesta del representante del usuario (2026-12-21): PL-8f, hallazgos de la cuarta revisión»):** el piso se mide en días según la unidad de cada línea (por hora ÷ horas de la jornada, destajo y monto fijo con los días que paga el finiquito), el aviso del embargo de una relación anterior en dos casos (0070), la línea ajustada de un descuento limitado gasta la capacidad común y se reduce al límite, y las pruebas del corte al día de aprobar. **Pendientes:** al registrar un embargo con el mismo expediente que otro vigente de la persona, avisar sin bloquear «ya hay un embargo vigente con este expediente» (fila corta después de PL-8f); alimentar `diasDeSalario` (los días que paga el finiquito) cuando el finiquito lleve líneas de destajo o monto fijo con días, hasta entonces el piso de esas líneas queda desconocido y avisa; la póliza por fuente (espera a Contabilidad); el marcador del embargo tardío lo lee PL-8b al pagar (bloquear o avisar) y repite el candado; una novedad manual de naturaleza `anticipo` que en el fondo es una deuda con el patrono (paso propio con la naturaleza `deuda_con_el_patrono`, que toca el catálogo y `neto.ts`; mientras tanto se registra como descuento programado de su clase); cotejo con el Diario de Centro América de los arts. 82, 96, 97 y 99 y del artículo del CPCyM sobre el embargo de créditos; inembargabilidad del aguinaldo (R5); compensación del Código Civil; dictamen final del IGSS y el ISR de lo condonado; almacén de la autorización de anticipos contra aguinaldo y Bono 14 (PL-FTa; mientras tanto rige `nunca`); controles al pagar de PL-8b; **quinta corrección (2026-12-21, «Respuesta del representante del usuario (2026-12-21): PL-8f, anticipo ajustado a mano en el finiquito»):** el anticipo ajustado a mano tiene tope por fuente (nunca la indemnización; lo anual solo con autorización) y se reduce con aviso; pendiente de baja prioridad: que en la planilla ordinaria el anticipo ajustado respete la amortización mínima de cinco períodos del art. 99; **sexta corrección (2026-12-21, «Respuesta del representante del usuario (2026-12-21): PL-8f, orden y saldo de las líneas ajustadas a mano en el finiquito»; migración 0071):** la prelación de §3.10 vale también para lo ajustado a mano (dentro de cada paso, la ajustada primero), el saldo vigente de una línea ajustada es el saldo del descuento menos lo aplicado (en la constancia y en los avisos, con la causa `ajustado_por_la_empresa`), lo ajustado se guarda en `monto_ajustado` y se vuelve a pedir en cada recálculo, y los avisos dicen cuánto se redujo y qué pasa con el saldo; **séptima revisión (2026-12-21, «Respuesta del representante del usuario (2026-12-21): PL-8f, séptima revisión»):** la API acepta y reduce con aviso el ajuste por encima de lo disponible, rechaza con 422 el que pasa del saldo del descuento (y lo recorta al saldo en los recálculos, causa `saldo_del_descuento`), los avisos de un tercero recuerdan comunicárselo, la ventana de ajuste pide confirmar el saldo del descuento sin monto total y la prueba de API cuadra el crédito de la partida con lo aplicado; pendientes: la revisión de la redacción de las causas nuevas por el abogado laboral dentro del cotejo de PL-CT y la fila PL-8f-T **Octava revisión (2026-12-21, «Respuesta del representante del usuario (2026-12-21): PL-8f, octava revisión»; migración 0072):** un solo saldo por persona entre los recibos de sus relaciones, tope propio y conjunto entre embargos, y la regla de qué descuentos entran al finiquito de cada relación. **Pendientes de la octava:** cotejo con el Diario de Centro América de la imputación por fuente, el tope conjunto y el 50 % del art. 97; revisar con el abogado laboral si la planilla ordinaria que paga aguinaldo o Bono 14 tiene el defecto de los topes entre embargos (antes de que un cliente la use con embargos de distinto alcance); `relacion_id` en `descuentos_programados` (lo evalúa `arquitecto-de-datos` en un paso aparte); revisión de `planilla.entra_al_finiquito` por `arquitecto-de-datos` **Novena revisión (2026-12-21) programada:** avisos A y B y marca del embargo frente a los finiquitos (0073), la indemnización solo con alimentos vigentes y los avisos de la orden. La revisión de las funciones por `arquitecto-de-datos` quedó cumplida en la décima; falta el cotejo de la ley con el texto oficial. **Décima revisión (2026-12-22, «Respuesta del representante del usuario (2026-12-22): PL-8f, décima revisión»; migración 0074):** todo descuento en la ubicación de la ficha, rechazo si la RLS oculta alguno, candado del embargo que empieza después de calcular y aviso neutro `embargo_por_revisar`. |
+| PL-8f-T | Aviso a los acreedores del saldo no retenido (respuesta del representante, séptima revisión de PL-8f, punto 3): (a) **constancia para el juzgado** de cada embargo vigente al terminar la relación (juzgado, expediente, fecha de terminación, lo retenido en el finiquito y el saldo no cubierto), PDF desde el finiquito aprobado, siempre disponible y sin opción para quitarla; (b) constancia descargable para el acreedor privado y listado de saldos no retenidos por tercero, sin configuración | backend y frontend, con revisión del abogado laboral | PL-8f | **Pendiente.** No frena PL-8f. (a) es prioritaria: debe estar antes de que un cliente use el finiquito con embargos; mientras tanto queda el aviso `embargo_activo_en_terminacion`. (b) aplazada hasta que un cliente la pida; el listado de (b) incluye también los préstamos y voluntarios que no entraron al finiquito por empezar después de la fecha de fin |
+| PL-8f-P | La ventana de los alimentos atrasados (hoy 6 meses, en `haceSeisMeses`) pasa a parámetro de Soporte con vigencia, predeterminado 6 (novena revisión de PL-8f, punto 8) | backend | PL-8f | Pendiente; fila corta, no frena la unión de PL-8f |
+| PL-8f-M | Partir sola una orden mixta (pensión corriente y atrasos de más de seis meses) por tramos; hoy se registra en dos descuentos con el mismo expediente (novena revisión de PL-8f, punto 6) | backend y frontend | PL-8f | Pendiente; mejora posterior |
+| PL-8f-B | Bloquear los descuentos (`for update`, en orden de id) antes del control del saldo, para que dos planillas aprobadas a la vez no descuenten dos veces el mismo saldo; **antes del primer cliente** (décima revisión de PL-8f) | backend | PL-8f | Pendiente |
+| PL-8f-L | Llave compuesta de los descuentos hacia `trabajadores` con `ON UPDATE CASCADE`, cuidando `actualizado_en`, junto con la evaluación de `relacion_id`; con las demás ramas de Planilla ya unidas (décima revisión de PL-8f) | `arquitecto-de-datos` y backend | PL-8f | Pendiente |
+| PL-8f-C | Cotejo con el texto oficial del CT (arts. 82, 96, 97 y 99) y del CPCyM (art. 307), incluidos el reingreso con el mismo patrono y la responsabilidad del patrono que no retiene; hasta entonces los textos no citan artículo (décima revisión de PL-8f). La undécima revisión suma cotejar que el tope del mes de la pensión no limita lo ordenado del finiquito (CT arts. 82, 96 y 97; CPCyM art. 307) | `abogado-laboral-guatemala` | PL-8f | Pendiente |
 | PL-NX **(servidor y cliente hechos y corregidos 2026-12-21, §26.8; segunda revisión del aviso de exceso hecha el 2026-12-21; pendientes: el cotejo de artículos con el DCA y, en una fase posterior, la prestación mayor que la de ley por pacto o contrato, §26.8 nº 4)** | Excel de novedades de monto de aguinaldo y Bono 14 con la columna «Período de la prestación» y su prueba de importación (§26.7 punto 2 b). Hoy **no existe** un Excel de novedades (ni ruta ni permiso de importar): se crea con el generador de recursos y el motor de `core/intercambio`, con el período propuesto por la regla de §26.7 cuando falte | backend y frontend | PL-FT | Hecho |
 | **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas`. **Corrección (§29):** `computos_de_finiquito.provisionado` debe incluir el saldo inicial (usa la función única de saldo de provisión de PL-CT) **[§31.4 3: si el trabajador termina con saldo de anticipo, proponer primero descontarlo de la liquidación (CT art. 99, dentro de los límites del art. 97) y solo después ofrecer condonar; pendiente]** | backend | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33) y del abogado (P-32) |
 | PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia | frontend | PL-FT, PL-6c | — |
@@ -8771,7 +8777,7 @@ Los porcentajes siguen siendo parámetros de Soporte.
 
 | Paso | Qué | Tipo | Depende de | Validación |
 |---|---|---|---|---|
-| PL-8f | Embargos y descuentos programados en el finiquito (esta respuesta) | backend, con el ajuste del formulario de embargos para pedir `en_la_liquidacion` (en PL-8c o en una PL-8fc) | PL-8 y PL-FT (en main). La parte de aguinaldo y Bono 14 con autorización, de PL-FTa; sin ella rige `nunca`. Pagar la retención al juzgado es de PL-8b y no lo bloquea | `arquitecto-de-datos` (columnas, disparador y migración); abogado (cotejo de los arts. 82, 96, 97, 99 y 100 con el DCA, ya pendiente, no bloquea) |
+| PL-8f | Embargos y descuentos programados en el finiquito (esta respuesta) | backend, con el ajuste del formulario de embargos para pedir `en_la_liquidacion` (en PL-8c o en una PL-8fc) | PL-8 y PL-FT (en main). La parte de aguinaldo y Bono 14 con autorización, de PL-FTa; sin ella rige `nunca`. Pagar la retención al juzgado es de PL-8b y no lo bloquea | `arquitecto-de-datos` (columnas, disparador y migración); abogado (cotejo de los arts. 82, 96, 97, 99 y 100 con el DCA, ya pendiente, no bloquea) **Octava revisión (2026-12-21, «Respuesta del representante del usuario (2026-12-21): PL-8f, octava revisión»; migración 0072):** un solo saldo por persona entre los recibos de sus relaciones, tope propio y conjunto entre embargos, y la regla de qué descuentos entran al finiquito de cada relación. **Pendientes de la octava:** cotejo con el Diario de Centro América de la imputación por fuente, el tope conjunto y el 50 % del art. 97; revisar con el abogado laboral si la planilla ordinaria que paga aguinaldo o Bono 14 tiene el defecto de los topes entre embargos (antes de que un cliente la use con embargos de distinto alcance); `relacion_id` en `descuentos_programados` (lo evalúa `arquitecto-de-datos` en un paso aparte); revisión de `planilla.entra_al_finiquito` por `arquitecto-de-datos` |
 
 Contenido de PL-8f:
 1. **Motor.** `limitarDescuentosDelFiniquito` se reemplaza por `calcularEmbargos` y los pasos 4 a 6 en modo finiquito. `avisosDeEmbargos` deja de ir vacío y lleva `embargo_sin_margen`, `embargo_excede_limite`, `embargo_fijado_excede_limite`, `embargo_activo_en_terminacion` y `saldo_de_deuda_sin_cubrir`.
@@ -9403,3 +9409,1329 @@ Se basa en el dictamen del abogado laboral (2026-12-21) y en el del contador (20
 - **Hecho (2026-12-21):** textos del servidor y del cliente corregidos, con prueba en `avisos-de-personas.prueba.ts`.
 
 *El dueño puede revisar y cambiar esta respuesta.*
+
+#### Respuesta del representante del usuario (2026-12-21): PL-8f, hallazgos de la revisión
+
+_Decidida con el criterio del dueño; él puede revisarla y cambiarla. Antecedentes que mandan: §22.13 PE-1 (manda la orden), §31.1 (sin mínimo conocido se retiene y se avisa), §31.2 y §31.3 (`deuda_con_el_patrono` solo toma la parte embargable, art. 99 último párrafo) y la respuesta del 2026-12-16 sobre PL-8f. Ninguna se escala: todo es ley o completa lo ya decidido. PL-8f no se une sin las correcciones 1 a 6._
+
+**Resumen de los dictámenes (2026-12-21).**
+- **abogado-laboral-guatemala.** Veredicto: correcto con ajustes.
+  - Retener de más la deuda con el patrono (art. 99) y embargar un salario mínimo pagado por hora o a destajo (art. 96 a) exponen a reclamos y a multa (art. 272). Se corrigen antes de unir.
+  - El aviso de un embargo de una relación anterior es obligatorio y debe incluir los embargos terminados por fin de la relación.
+  - El embargo notificado antes de pagar el finiquito se retiene: el finiquito es un crédito embargado.
+  - La constancia lleva la cifra y un texto según la clase y la causa.
+  - El cotejo con el DCA sigue pendiente; no bloquea las correcciones.
+- **contador-guatemala.** Veredicto: correcto con ajustes y coincide en los hallazgos 2, 3, 5 y 6.
+  - La cifra del saldo es el soporte de la cuenta por cobrar al ex trabajador.
+  - Juntar la deuda con el patrono y el anticipo en la decisión 2 fue un error de redacción, no un cambio de criterio.
+  - Para el destajo sin datos proponía no retener. Se resuelve con la regla ya decidida en §31.1 (punto 3).
+
+**1. Precisión de las decisiones 2 y 4 del 2026-12-16 (la deuda con el patrono vuelve a §31.3; ley, no configurable).**
+- Donde la tabla dice «Anticipo o deuda con el patrono: hasta lo disponible», eso vale solo para `anticipo` (incluye los pagos en exceso).
+- Toda otra clase tiene capacidad limitada (`limitada: clase !== 'anticipo'`).
+- `deuda_con_el_patrono` queda en el paso 4 de la prelación, toma solo de la fuente salarial y comparte la parte embargable del art. 96 con los embargos comunes y los préstamos de terceros.
+- Nunca toca el aguinaldo, el Bono 14 ni la indemnización. `anticipo_contra_aguinaldo_y_bono14` solo rige `anticipo`.
+- Lo que no alcance lleva `saldo_de_deuda_sin_cubrir` con causa `limite_legal`.
+- `saldo_de_anticipos = descontar` significa, para la deuda, «hasta la parte embargable».
+- Si la deuda es por daños, sigue pidiendo aceptación escrita o sentencia (art. 61).
+- Prueba de dominio: una deuda mayor que la parte embargable retiene solo esa parte y avisa del resto.
+
+**2. Pregunta 3 de §37.10: embargo notificado después de la fecha de fin (ley, no configurable).**
+- En el finiquito, el lector toma los embargos con `fecha_de_inicio` (la notificación) anterior o igual a la fecha del cálculo, ya no a `planilla.hasta`.
+- Si se registra uno después de calcular, `descuentos_cambiados_despues_de_calcular` sigue bloqueando la aprobación.
+- Si se notifica después de aprobar y antes de pagar, sale un aviso para retener a mano e informar al juzgado. El pago es de PL-8b.
+- Si ya se pagó, no hay qué retener: se informa la terminación al juzgado (`embargo_activo_en_terminacion`).
+- Reemplaza la recomendación «no cambiar el filtro». El artículo del CPCyM se coteja con lo ya pendiente.
+
+**3. Mínimo con salario por hora o a destajo (ley; solo la ventana es configurable).**
+- Se compara con el mínimo un **salario diario equivalente**:
+  - Por hora: tarifa × horas de la jornada ordinaria pactada (8 diurna, 7 mixta o 6 nocturna, como máximo).
+  - A destajo o por tarea: lo ordinario devengado en la ventana, sin horas extra, bonificación incentivo ni séptimos, ÷ días efectivamente trabajados.
+- El mínimo es el diario de la actividad vigente a la fecha, proporcional si la jornada es parcial. Si el equivalente no lo supera, no hay embargo común (`embargo_sin_margen`). Los alimentos sí corren.
+- Sin datos para calcularlo rige §31.1: se retiene según la orden y sale `embargo_sin_minimo_conocido` destacado. El operador puede ajustar la línea y el ajuste queda auditado.
+- Se corrige igual en el motor ordinario si tiene el mismo hueco.
+- Configuración: `planilla.embargos.dias_para_salario_equivalente`, niveles empresa e instalación, `auditada: true`, 30 días por omisión. Si el último período es más corto, se usa ese período.
+
+**4. Aviso `embargo_de_una_relacion_anterior` (completa la decisión 4; ley, no configurable).**
+- Se programa en PL-8f; no queda como pendiente.
+- Toma los embargos `vigente` y también los terminados por fin de la relación, de cualquier relación anterior de la misma persona.
+- Sale en la ficha del trabajador y al dar de alta la nueva relación.
+- Es un aviso, no un bloqueo, y no reactiva nada por sí solo: pide confirmar con el juzgado y registrar la orden otra vez. El registro anterior no se reabre.
+
+**5. Constancia v2 (el texto lo fija el contenido del documento; no configurable).**
+- a) La cifra: «Saldo de [concepto] no descontado en esta liquidación: Q x», tomado del `pendiente_no_descontado` congelado de la línea. Redacción neutra, sin reconocer deuda ni renunciar a nada. Nunca «nada se adeuda» ni «queda solvente» mientras haya un saldo.
+- b) El expediente: con `planilla.embargos.ver`, tribunal y número de expediente; sin ese permiso, «Embargo judicial» y el monto. La copia que se entrega sigue `rotulo_en_boleta` (§31.3, decisión 1).
+- c) El texto según la clase:
+  - `anticipo`: «anticipo de salario»;
+  - `deuda_con_el_patrono`: «deuda con el patrono (concepto)»;
+  - `prestamo_de_tercero` y `otro_voluntario`: «saldo con [tercero]; es una obligación con ese tercero, no con el patrono».
+- d) El texto según la causa: `limite_legal`, `sin_disponible` o `conservado_por_la_empresa`. Con `saldo_de_anticipos = conservar` dice «se conserva para descontarse, en su caso, en una relación posterior conforme al art. 99», nunca «no alcanzó».
+- `clase` y `causa` van en el aviso, dentro del jsonb de `recibos.avisos`, sin migración. Lo valida `arquitecto-de-datos`.
+
+**6. Pruebas que pide §37.9 paso 1 (obligatorias antes de unir).**
+- El relleno de la 0067 con datos: un embargo ya aplicado conserva su medida y la migración no falla con `AR010`.
+- La importación desde Excel con las tres columnas: si «En la liquidación» va vacía en un embargo, da error en esa fila y columna y nunca se rellena sola; la medida, el monto y la indemnización se importan.
+
+**Siguen pendientes (no bloquean):**
+- el cotejo con el DCA de los arts. 96, 97 y 99 y del artículo del CPCyM sobre el embargo de créditos;
+- R5;
+- el artículo del Código Civil sobre la compensación;
+- el dictamen sobre el IGSS y el ISR de lo condonado.
+
+**Cómo quedó programado (PL-8f, 2026-12-21).**
+- Deuda con el patrono: `limitada: clase !== 'anticipo'`; va después de los anticipos y antes de los préstamos, con la misma capacidad. Esa capacidad usa `limite_de_voluntarios_pct` (puede ser menor que el embargo común).
+- Fecha del cálculo: el lector del finiquito (`LectorDeDescuentosDeCalculo.de`, tercer parámetro) toma lo notificado hasta el día del cálculo o la fecha de fin, la que sea posterior; el reloj de la empresa da «hoy».
+- Salario diario equivalente: `compararConElMinimo` devuelve `no_supera`, `supera` o `desconocido`. El destajo lee los recibos ordinarios aprobados o pagados que tocan la ventana (las líneas que cuentan para el mínimo sin séptimos ni asuetos ÷ `dias_laborados`, `LectorDeOrdinarioDeLaVentanaDrizzle`; corregido en la segunda revisión: ya no usa `base_ordinaria`). El motor ordinario ya medía el destajo y la hora (`minimo.ts`: promedio por día laborado), así que no tenía el hueco.
+- La jornada parcial compara en proporción: el mínimo baja con las horas semanales sobre 44. Por hora, la tarifa se lleva a salario diario con las horas de la jornada (la parcial usa 8) y se compara con el mínimo completo.
+- Aviso de relación anterior: `UsoDePlanilla.embargoDeUnaRelacionAnterior`; cuenta el `vigente` y el terminado por un finiquito con saldo por cubrir (o sin monto total), con `fecha_de_inicio` anterior a la de la relación vigente. Lo ven quienes ven la ficha, como los demás avisos sin cifras.
+- Constancia v2: el expediente va junto al nombre del embargo (`recibosDeLaConstancia`); el recibo de la constancia pasa ahora por el rótulo de embargos, como la boleta.
+
+#### Respuesta del representante del usuario (2026-12-21): PL-8f, segunda revisión (corrección de las correcciones 2 y 3)
+
+_La decidí con el criterio del dueño, que puede revisarla y cambiarla. Mandan estos antecedentes: la respuesta de esta mañana (2026-12-21, puntos 2 y 3), §22.13 PE-1 (manda la orden), §31.1.1 punto 9, §31.3 y el dictamen del 2026-12-16 (el patrono no pierde sin saberlo lo que le permite el art. 99). No escalo nada: los hallazgos 1, 2 y 5 son ley y los otros dos son errores de código. PL-8f no se une sin las correcciones A a E._
+
+**Resumen de los dictámenes (2026-12-21, segunda revisión).**
+- **abogado-laboral-guatemala.** Veredicto: correcto con ajustes. Dice que los hallazgos 1, 2 y 5 son ley y no son configurables.
+  - El patrono responde ante el juzgado por toda orden que le notifiquen antes de pagar (CT arts. 96 y 97; CPCyM, el embargo se perfecciona al notificar). Lo que cuenta es la notificación frente al pago, no la fecha de fin.
+  - La indemnización solo la alcanza el embargo por alimentos, y solo si la orden lo dice (art. 82). El anticipo, la deuda con el patrono y los préstamos solo se cobran de lo salarial (art. 99). Por eso cada embargo toma primero de lo que solo él alcanza. La capacidad para los voluntarios se mide con lo salarial menos lo que los embargos tomaron de lo salarial.
+  - En el destajo, el séptimo y el asueto son descanso remunerado, no jornada (arts. 126 y 127). El criterio tiene que ser el de `minimo.ts`. Seis jornales al mínimo más su séptimo deben dar `no_supera`. Los alimentos sí proceden aunque el salario no supere el mínimo.
+  - Los hallazgos 3 y 4 son de código. Pide que las pruebas de los hallazgos 1, 2 y 5 sean obligatorias.
+- **contador-guatemala.** Veredicto: correcto con ajustes. Coincide en los hallazgos 1, 2 y 5, y ninguno es configurable.
+  - Un candado con un corte distinto al del cálculo no es un control.
+  - La ley no fija el orden de las fuentes, pero cada retención debe respetar su límite. Imputar primero a lo salarial hace perder sin necesidad el cobro del art. 99.
+  - El orden no cambia las bases de ISR ni de IGSS. El finiquito debe mostrar cuánto se retuvo de cada fuente.
+  - `base_ordinaria` responde a otra pregunta legal: la base del aguinaldo y del Bono 14. El numerador y el divisor deben ser coherentes.
+  - En la auditoría, `anterior` es el estado antes del cambio.
+- Las tres preguntas del contador al abogado quedan contestadas con el dictamen del abogado: arts. 96 y 97 con el CPCyM, fuentes según el texto de la orden, y séptimo y asueto fuera de la comparación. El artículo exacto del CPCyM se coteja con lo que ya estaba pendiente.
+
+**A. El candado del finiquito usa el mismo corte que el cálculo (hallazgo 1; ley, no configurable).**
+- `planilla.descuentos_cambiados_tras_calcular`, en una planilla de finiquito, considera los descuentos con `fecha_de_inicio` hasta la fecha del cálculo (`calculada_en::date`) o hasta `hasta`, la que sea posterior. Es el mismo corte del lector (`notificadosHasta`). En la planilla ordinaria queda como está.
+- Bloquean la aprobación hasta recalcular: un embargo registrado, corregido o anulado después de calcular. Anular también bloquea, porque liberar de más es un riesgo.
+- Se hace con una migración nueva que reemplaza la función (no se edita la 0045), coordinada con PL-8d según §37.1. Si se prefiere, puede ser una revisión equivalente en `cierre-de-descuentos.ts`, siempre con el mismo corte.
+- Sigue lo decidido esta mañana (punto 2). Lo que se notifica después de aprobar y antes de pagar se avisa en el pago (PL-8b) con este texto: «Si recibió una orden judicial después de aprobar, no pague: anule la aprobación y recalcule».
+
+**B. Cada embargo toma primero de lo que solo él alcanza (hallazgo 2; ley, no configurable).**
+- En el finiquito, cada embargo toma primero de las fuentes que solo él alcanza según su orden: la indemnización con `alcanza_indemnizacion`, y el aguinaldo o el Bono 14 cuando la orden los alcanza. De lo salarial solo toma lo que falte. Si la orden fija un monto por fuente, se aplica tal cual (PE-1).
+- `capacidadDeVoluntarios` se mide con la base salarial menos lo que los embargos tomaron de lo salarial. Lo que tomaron de la indemnización, del aguinaldo o del Bono 14 no la reduce.
+- Con esto, la causa `sin_disponible` solo sale cuando de verdad no quedó salario.
+- Cuánto retuvo cada embargo de cada fuente queda en el detalle de la línea, dentro del jsonb del recibo, sin migración (lo valida `arquitecto-de-datos`). La póliza por fuente se hará cuando exista la integración contable. No bloquea.
+- Prueba de dominio obligatoria: salarial Q1,000, indemnización Q10,000, alimentos que alcanzan la indemnización con Q5,500 y un anticipo de Q1,000. Los alimentos salen de la indemnización y el anticipo se cobra completo del salario. Otra con deuda con el patrono: toma solo la parte embargable de lo salarial (§31.3).
+
+**C. La auditoría de «terminar embargos» guarda el registro como estaba antes (hallazgo 3; código).**
+- `anterior` es el registro como estaba antes del UPDATE. Lo devuelve `terminar_embargos_al_fin_de_la_relacion`, o se lee por un camino que no dependa del RLS de quien aprueba. No se usa `consultasDeDescuentos.obtener(id)`.
+- Si `cerrarDescuentosCubiertos` tiene el mismo defecto (lee `anterior` después del cambio), se corrige igual en este paso.
+- Prueba de API: aprueba un finiquito un usuario que no ve la localidad ni el grupo del embargo, con `al_terminar_la_relacion = terminar`. La aprobación pasa y la auditoría trae el estado `vigente`.
+
+**D. Salario diario equivalente de quien cobra a destajo, con el criterio de `minimo.ts` (hallazgo 5; ley, no configurable).**
+- Corrige la descripción del punto 3 de esta mañana y la de «Cómo quedó programado». No se usa `recibos.base_ordinaria`.
+- El numerador suma las líneas de ingreso que cuentan para el mínimo (`cuentaParaMinimo`) y no son de origen `sistema` (quedan fuera el séptimo y los asuetos), sin ventaja económica, con la especie hasta el 30 % y solo si la actividad es agrícola o ganadera. Se leen de `lineas_de_recibo` de los recibos ordinarios aprobados o pagados de la ventana.
+- El divisor son los días efectivamente trabajados (`dias_laborados`), sin séptimos ni días de goce.
+- Conviene que el finiquito y la planilla ordinaria usen la misma función de dominio para decidir qué línea cuenta, así no se separan.
+- Solo es configurable lo que ya existe: `planilla.embargos.dias_para_salario_equivalente` (30 días). Sin datos rige §31.1. Los alimentos siguen corriendo aunque no supere el mínimo.
+- Pruebas obligatorias contra la base real:
+  - seis jornales al mínimo más su séptimo dan `no_supera`;
+  - la especie por encima del 30 % se topa;
+  - los límites de la ventana: recibos aprobados o pagados sí entran, los borradores no.
+
+**E. Pruebas que faltan (hallazgo 4; obligatorias antes de unir).**
+- API: se retiene el embargo notificado entre la fecha de fin y el día del cálculo (`fechaDelCalculo` o `notificadosHasta`).
+- API: `descuentos_cambiados_despues_de_calcular` bloquea un finiquito cuando se registra o se anula un embargo después de calcular (§37.9, paso 2).
+- Las pruebas de B, C y D.
+
+**Configuración:** no se crea ninguna clave nueva. Las precedencias de A, B y D las fija la ley (CT arts. 82, 96, 97, 99, 126 y 127) y no se dejan a elección de la empresa.
+
+**Cómo quedó programado (PL-8f, segunda revisión, 2026-12-21).**
+- A: la migración `0052_candado_de_descuentos_hasta_el_calculo` (hoy dentro de la `0069_funciones_de_descuentos_del_finiquito`, ver la tercera revisión) reemplaza `planilla.descuentos_cambiados_tras_calcular`: en un finiquito el corte es el mayor entre `hasta` y el día de `calculada_en` en la zona de Guatemala; en lo demás, `hasta`. Pruebas de API: el embargo tardío se retiene, y registrarlo o anularlo después de calcular bloquea la aprobación (`planilla-finiquito-descuentos-corte.api.prueba.ts`). La API no deja registrar un embargo con inicio posterior al fin de la relación; las pruebas corren el inicio a mano como dueño de la base.
+- B: `retencion-de-embargos.ts` (dominio del finiquito): cada embargo toma de `[indemnización si la alcanza, aguinaldo y Bono 14 si los alcanza, salarial]`, en ese orden; solo lo tomado de lo salarial reduce la capacidad de los voluntarios. El IGSS y el ISR siguen tomando primero de lo salarial. Pruebas de dominio: `descuentos-del-finiquito-por-fuente.prueba.ts`.
+- C: las funciones `terminar_descuentos_cubiertos`, `reabrir_descuentos_cubiertos` y `terminar_embargos_al_fin_de_la_relacion` (migración 0052, hoy dentro de la 0069) devuelven también `anterior` (el registro antes del cambio, con los nombres del DTO, vía `planilla.foto_de_descuento`); `dejarRastro` ya no lee con RLS. Prueba de API: `planilla-finiquito-terminar-embargos-alcance.api.prueba.ts`.
+- D: `salario-por-jornada.ts` (dominio) tiene el criterio único (`salarioYEspecie`, `totalParaElMinimo`) que usan `minimo.ts` y el finiquito; el lector suma `lineas_de_recibo` de los recibos de la ventana y devuelve `dinero`, `especie` y los días laborados; el tope del 30 % de la especie y la actividad agrícola los aplica el dominio. «Ganadera» no existe como actividad de salario mínimo (`agricola`, `no_agricola`, `exportadora_maquila`): rige lo que ya hace `minimo.ts`. Pruebas: `planilla-ordinario-de-la-ventana.api.prueba.ts` (seis jornales más séptimo, límites y borradores) y `minimo-del-finiquito.prueba.ts` (tope de la especie).
+- Pendiente de B: guardar cuánto retuvo cada embargo de cada fuente en el detalle de la línea (jsonb del recibo). El motor ya calcula el reparto (`retenerEmbargosPorFuente`), pero hace falta decidir dónde se guarda sin mezclar cifras en los avisos (§15) y mostrarlo en la pantalla; queda como pendiente de este paso. El aviso de PL-8b («Si recibió una orden judicial después de aprobar, no pague…») también es del pago.
+
+
+#### Respuesta del representante del usuario (2026-12-21): PL-8f, hallazgos de la tercera revisión
+
+_La decidí con el criterio del dueño, que puede revisarla y cambiarla. Mandan estos antecedentes: los puntos 2 y 4 del 2026-12-21, las correcciones A, B y E de la segunda revisión, §15, §23.4.1 a, §31.3, §37.6 y CLAUDE.md (auditoría con el DTO completo). No escalo nada al dueño: no hay ley dudosa en la que los especialistas discrepen ni se cambia una decisión suya. No se crea ninguna clave de configuración. Las que ya existen siguen como están: `planilla.embargos.base`, `planilla.embargos.bases_permitidas`, `planilla.embargos.dias_para_salario_equivalente`, `planilla.finiquito.saldo_de_anticipos` y `limite_de_voluntarios_pct`. Lo decidido aquí es ley o control interno y no se configura por empresa. Las confirmaciones que el diseño pedía al abogado y al contador quedan cumplidas con sus dictámenes de hoy._
+
+**Resumen de los dictámenes**
+- **abogado-laboral-guatemala.** Veredicto: correcto con ajustes.
+  - Los hallazgos medios 1 a 5 deben corregirse antes de unir. Si no, el patrono queda expuesto a responder ante el juzgado por lo no retenido, a pagar dos veces, a un reclamo por retención indebida (Código de Trabajo, arts. 96, 97, 99 y 100) y a multa en una inspección (art. 272).
+  - Lo que manda es la notificación frente al pago, no la fecha de fin. El embargo se puede registrar aunque todavía no exista el finiquito.
+  - El candado corta al día de aprobar, y PL-8b repite el control al pagar.
+  - La advertencia fija del servidor y la reimpresión de la constancia v1 conviene corregirlas ya.
+  - Planteó una duda propia: si el piso incluye los días de salario pendientes.
+- **contador-guatemala.** Veredicto: correcto con ajustes.
+  - El reparto se guarda con cuatro fuentes separadas: `salarial`, `indemnizacion`, `aguinaldo` y `bono14`. El aguinaldo y el Bono 14 van aparte porque cada uno tiene su propia exención de ISR (Decreto 10-2012, art. 70). La suma de las fuentes es igual al monto de la línea, con su prueba.
+  - Pide un solo corte para calcular, ajustar, recalcular y aprobar.
+  - Pide guardar el DTO completo en `foto_de_descuento`, causas exactas en la constancia y la reimpresión idéntica de la v1.
+  - Su dictamen preliminar sobre el IGSS y el ISR de lo condonado respalda el predeterminado `ingreso_afecto_en_planilla`, todavía sin cotejar con el texto oficial. No bloquea.
+- **Representante (mañana).** Mismas decisiones que abajo. Ningún especialista se opone.
+
+**1. Reparto de cada embargo por fuente (cierra la corrección B; ley, no configurable).**
+- Se programa en PL-8f, antes de unir.
+- Al calcular, la línea del embargo guarda cuánto tomó de cada fuente:
+  - lo salarial;
+  - la indemnización;
+  - el aguinaldo;
+  - el Bono 14.
+- La suma de las fuentes es igual al monto de la línea, con una prueba que lo verifique.
+- El reparto no va en `recibos.avisos` (§15). Si hace falta, se agrega una columna nullable `reparto_por_fuente jsonb` en `lineas_de_recibo`, solo para las líneas de embargo. La forma exacta la fija `arquitecto-de-datos`.
+- Las líneas ya aprobadas no se reescriben.
+- El servidor devuelve el reparto en el detalle del recibo del finiquito. PL-8fc lo muestra debajo de la línea: «De la indemnización Q x · Del salario Q y».
+- En la constancia v2 solo aparece la sub-línea «de ellos: …» cuando el embargo tomó de más de una fuente.
+- La póliza por fuente espera a Contabilidad.
+
+**2. Aviso de embargo de una relación anterior cuando quien mira tiene alcance limitado.**
+- El aviso sale de una función `security definer`, como `terminar_embargos_al_fin_de_la_relacion`:
+  - devuelve solo el booleano, sin cifras, sin juzgado y sin expediente;
+  - solo se consulta para un trabajador que quien mira ya ve, dentro de la empresa activa;
+  - sin `execute` para `public`.
+- Prueba de API obligatoria: un usuario que solo ve la localidad o el grupo nuevo recibe el aviso.
+- Texto del aviso: «Tiene un embargo de una relación anterior (vigente o con saldo sin cubrir). Confirme con el juzgado y, si sigue, regístrelo otra vez».
+
+**3. Embargo notificado después de la fecha de fin (ley, no configurable).**
+- `CrearDescuento` acepta una `fecha_de_inicio` posterior al fin de la relación si se cumple todo esto:
+  - es un embargo, común o de alimentos. No vale para anticipos, deudas con el patrono, préstamos ni voluntarios, porque nacen dentro de la relación;
+  - la relación terminó y el pago final no se ha hecho: todavía no hay finiquito, o está en borrador, calculado o aprobado sin pagar;
+  - la fecha es la de la notificación y no es posterior a hoy en la zona de Guatemala.
+- La localidad y el grupo de pago se toman de la condición vigente a la fecha de fin.
+- Si el finiquito ya se pagó, se rechaza con el código `embargo_activo_en_terminacion` y el mensaje «El finiquito ya se pagó; no hay qué retener. Informe al juzgado la terminación de la relación».
+- Si el finiquito está aprobado sin pagar, se registra con el aviso «Si recibió una orden judicial después de aprobar, no pague: anule la aprobación y recalcule». Ese caso queda marcado para que PL-8b bloquee o avise al pagar.
+- La prueba registra el embargo por la API con un usuario normal, no como dueño de la base.
+
+**4. Candado de la 0052 al día de aprobar (control, no configurable).**
+- En el finiquito, `descuentos_cambiados_tras_calcular` corta en el mayor entre `hasta` y el día en que se aprueba, en la zona de Guatemala. Es el mismo corte que usaría un recálculo.
+- En la planilla ordinaria el candado queda igual.
+- Va en una migración nueva que reemplaza a la 0052. Las migraciones de PL-8f se renumeran detrás de la 0066, porque las de PL-8d ya están en main.
+- El ajuste de una línea (`recalculoDeCuotas`) usa el corte del último cálculo. Lo que llegue después lo atrapa el candado y obliga a recalcular.
+- PL-8b repite el control al pagar.
+
+**5. Piso de `total_con_piso` en el finiquito.**
+- La base sigue siendo una elección de la empresa. Si la elige, el piso se cumple siempre.
+- Cada descuento se mide contra lo que queda en las fuentes que puede alcanzar. Para el embargo común sin `alcanzaAguinaldoYBono14`, los voluntarios y la deuda con el patrono, eso es lo salarial después del IGSS, del ISR y de lo que los embargos ya tomaron de lo salarial. Nunca se mide contra la indemnización.
+- Prueba de dominio obligatoria: vacaciones compensadas por Q1,500 con piso de Q1,500 e indemnización de Q10,000 dejan el embargo común en Q0 (Código de Trabajo, arts. 96, 99 y 100).
+- **Duda del abogado sobre los días de salario pendientes.** El piso es el salario mínimo diario por todos los días de salario que paga el propio finiquito: las vacaciones compensadas y las novedades salariales que se embargan (art. 96 a). Los días del último período que se pagan en la planilla ordinaria (§23.4.1 a) llevan allí su propio piso, y no se cuentan dos veces. Si un recibo de finiquito incluye días de salario, entran al piso.
+
+**6. Ajustes menores (se hacen en este paso).**
+- **Préstamo de tercero o voluntario sin `monto_total`:** lleva el aviso `saldo_de_deuda_sin_cubrir` sin cifra y con causa `monto_desconocido`: «Informe al tercero que la relación terminó». La constancia no imprime una cifra que no se conoce. Lo mismo vale para un embargo de alimentos periódico: siempre se informa la terminación al juzgado.
+- **Causa del saldo sin cubrir:** sale del motivo real, no de la clase.
+  - `sin_disponible`: solo cuando de verdad no quedó salario.
+  - `limite_legal`: cuando lo frenó el tope.
+  - `sin_autorizacion_aguinaldo_bono14` (causa nueva, en el jsonb, sin migración): cuando lo frenó la regla del aguinaldo y el Bono 14. En la constancia: «No se descontó del aguinaldo ni del Bono 14».
+- **Préstamo de un tercero en la constancia:** dice el nombre del tercero (`beneficiarioTerceroId`), no el del concepto.
+- **Constancia v1:** se reimprime exactamente como se emitió. Las reglas nuevas de `recibosDeLaConstancia` rigen solo para la v2.
+- **Advertencia fija de retener a mano:** se quita ya del servidor, con el ajuste de sus pruebas. No se espera a PL-8fc.
+- **Parámetros de embargo:** se leen vigentes a la fecha de fin de cada persona (§37.6).
+- **`foto_de_descuento`:** guarda el DTO completo, incluidos `localidadId`, `grupoDePagoId`, `descontado`, `saldo`, `beneficiarioTerceroId`, `motivo`, `enLaLiquidacion`, `montoEnLaLiquidacion` y `alcanzaIndemnizacion`.
+- **Descripciones de configuración:** la de `saldo_de_anticipos` dice que la deuda con el patrono se descuenta «hasta la parte embargable». La de `limite_de_voluntarios_pct` dice que el límite también rige la deuda con el patrono.
+
+**7. Pendientes que no bloquean (anotados en la tabla de pasos).**
+- **Novedad manual de naturaleza `anticipo` que en el fondo es una deuda con el patrono.** Se resolverá en un paso propio con una naturaleza nueva, `deuda_con_el_patrono`, que toca el catálogo y `neto.ts`. Mientras tanto, esa deuda se registra como descuento programado de su clase, y la ayuda del concepto lo dice.
+- Siguen pendientes:
+  - el cotejo con el Diario de Centro América de los arts. 82, 96, 97 y 99 y del artículo del CPCyM sobre el embargo de créditos;
+  - R5;
+  - la compensación del Código Civil;
+  - el dictamen final del IGSS y el ISR de lo condonado;
+  - el almacén de la autorización de anticipos contra aguinaldo y Bono 14 (PL-FTa; mientras tanto rige `nunca`);
+  - los controles al pagar de PL-8b.
+
+**Cómo quedó programado (PL-8f, tercera revisión, 2026-12-21).**
+- 1: `fuentes-del-finiquito.ts` (dominio) lleva lo que queda de cada fuente; el embargo guarda su `repartoPorFuente` (el aguinaldo y el Bono 14 se parten en ese orden; lo que no cupo va a lo salarial para que la suma sea la línea). Columna `reparto_por_fuente` (migración 0068) con un check de forma (cuatro llaves, solo en líneas de un descuento); la suma igual al monto se prueba en el dominio, no en la base. Una línea ajustada a mano queda con reparto nulo.
+- 2: `planilla.embargo_de_una_relacion_anterior(trabajador, fecha)` (0069, booleano, sin `execute` para `public`); la prueba de API usa un usuario con acceso solo a la localidad nueva.
+- 3: `ubicacion-del-embargo.ts` decide la ubicación; los errores son `EmbargoActivoEnTerminacion` (422) y `EmbargoConFechaFutura` (400). El marcador para PL-8b es el motivo de la entrada `crear` de la auditoría («Embargo notificado con el finiquito aprobado y sin pagar») más la advertencia de la respuesta. La prueba registra por la API con el propietario de la cuenta (usuario normal).
+- 4: la 0069 reemplaza `descuentos_cambiados_tras_calcular` (corte = mayor entre `hasta` y el día de aprobar, zona de Guatemala) y `foto_de_descuento` (DTO completo); `recalculoDeCuotas` usa la fecha de `calculada_en`.
+- 5: `pisoDelFiniquito` cuenta los días de `vacaciones_compensadas`, `vacaciones_gozadas` y `salario_ordinario`; cada descuento mide su piso contra lo que alcanza (`FuentesDelFiniquito.alcanzable`).
+- 6: `causaDeLoPendiente` da la causa real; la constancia v2 usa `recibosDeLaConstancia` solo para lo no emitido en v1; la función `planilla.descuentos_de_la_planilla` (0069) da al evento de aprobación la clase y el beneficiario sin depender del alcance de quien aprueba.
+- Cliente: aviso de relación anterior con el texto nuevo, textos de las causas nuevas, el reparto bajo la línea del embargo y la advertencia al registrar un embargo tardío.
+
+
+#### Respuesta del representante del usuario (2026-12-21): PL-8f, hallazgos de la cuarta revisión
+
+_La decidí con el criterio del dueño, que puede revisarla y cambiarla. Mandan estos antecedentes:_
+- _los puntos 1, 3 y 4 del 2026-12-21;_
+- _el punto 5 de la tercera revisión (el piso es el mínimo diario por los días de salario que paga el finiquito);_
+- _la decisión 1 del 2026-12-16 (el embargo fijado a mano por encima del tope bloquea);_
+- _la decisión 5 del 2026-12-16 (`al_terminar_la_relacion = conservar`)._
+
+_No escalo nada. No se crea ninguna clave de configuración: todo es ley (CT arts. 96 a, 97, 99, 100, 116 y 272) o completa lo ya decidido. PL-8f no se une sin los puntos 1, 2 y 4 ni sin las pruebas del punto 3._
+
+**Resumen de los dictámenes**
+- **Abogado laboral** (correcto con ajustes):
+  - Hallazgo 1: el piso se mide en días según la forma de cálculo de cada línea. Advierte que el destajo tiene el mismo defecto y es peor (40 quintales dan 40 días). Lo mismo pasa con el monto fijo sin cantidad.
+  - Hallazgo 2: dos textos, uno para el embargo vigente («no lo registre otra vez») y otro para el terminado con saldo. Agrega una advertencia por expediente repetido.
+  - Hallazgo 4: la línea ajustada se resta de la capacidad. Recomienda rechazar el ajuste que pase el tope (opción a).
+  - Hallazgo 3: no es de su materia.
+- **Contador**:
+  - Hallazgo 1: pasar las horas a días-equivalente con la jornada, igual que `porHora`, para que los dos motores coincidan. Si falta la jornada, usar 8 horas con un aviso.
+  - Hallazgo 4: un monto fijado a mano consume el mismo tope que los calculados.
+  - Los hallazgos 2 y 3 no son de su materia.
+
+**1. Piso de `total_con_piso` en días, según la unidad de cada línea (ley, no configurable).**
+- En `pisoDelFiniquito`, cada línea de `salario_ordinario` aporta días según la forma de cálculo de su concepto:
+  - `por_dia`: la cantidad.
+  - `por_hora`: horas ÷ horas de la jornada ordinaria pactada (8 diurna, 7 mixta, 6 nocturna; la parcial usa 8, para que el mínimo quede en proporción, art. 116). Es una sola constante, compartida con `porHora`.
+  - `por_unidad` (destajo o tarea): los días trabajados que paga el finiquito (`dias_laborados`, como en §31 punto D). Nunca las unidades.
+  - `monto_fijo`: los días del período que cubre la línea.
+- `vacaciones_compensadas` y `vacaciones_gozadas` van siempre en días.
+- Los séptimos y asuetos pagados entran como días. Es opinión del abogado, con certeza media; se coteja junto con los arts. 96 a 100 en el DCA.
+- La unidad sale de la forma de cálculo del concepto o de la unidad del salario de la última condición. No se adivina por el número.
+- Si no se conoce la unidad, o faltan los días del destajo o del monto fijo, la línea no suma al piso y sale el aviso de §31.1 (`embargo_sin_minimo_conocido`).
+- Si la condición no trae jornada, se usan 8 horas con un aviso.
+- Los días no se redondean. Solo el monto del piso se redondea al centavo.
+- Se verifica que `pisoDelPeriodo`, en el motor ordinario, use la misma conversión.
+- No se prohíbe pagar por hora en un finiquito: Arrancar es para cualquier rubro.
+- Pruebas de dominio:
+  - 16 horas diurnas dan 2 días.
+  - 12 horas nocturnas dan 2 días.
+  - 14 horas nocturnas dan 14/6 días.
+  - 40 quintales en 5 días trabajados dan 5 días.
+  - Un destajo sin días da piso desconocido y el aviso.
+- Se quita de los pendientes de la fila PL-8f.
+
+**2. Aviso de un embargo de una relación anterior, en dos casos (ley, no configurable).**
+- `planilla.embargo_de_una_relacion_anterior` devuelve el caso: `vigente`, `terminado_con_saldo`, los dos o ninguno. Sigue sin cifras, sin juzgado y sin expediente, y sin `execute` para `public`. En el cliente hay dos códigos; si aplican los dos, salen los dos.
+- Texto del caso vigente: «Tiene un embargo de una relación anterior que sigue vigente y se retiene también en esta relación. No lo registre otra vez. Si el juzgado lo levantó al informarle la terminación, termínelo con la orden de levantamiento.»
+- Texto del caso terminado con saldo: «Tuvo un embargo que se terminó al finalizar una relación anterior, con saldo sin cubrir. Confirme con el juzgado si sigue y, si sigue, regístrelo otra vez.»
+- Reemplaza el texto del punto 2 de la tercera revisión, que llevaba a registrar dos veces la orden vigente y a retener el doble (arts. 99, 100 y 272).
+- Prueba de API con los dos casos, cada uno con su código.
+- Pendiente que no bloquea, como fila corta después de PL-8f: al registrar un embargo con el mismo expediente que otro vigente de la persona, avisar sin bloquear «ya hay un embargo vigente con este expediente».
+
+**3. Pruebas del corte al día de aprobar (obligatorias antes de unir).**
+- Con `calculada_en` movido a un día anterior, un embargo registrado hoy, después de calcular, bloquea con `descuentos_cambiados_despues_de_calcular`.
+- `recalculoDeCuotas` lee los descuentos con el corte de `calculadaEn`.
+
+**4. Línea ajustada a mano de un descuento limitado (ley, no configurable; igual que el motor ordinario).**
+- En el finiquito, la línea ajustada de una clase limitada gasta la capacidad común de esos descuentos. Son limitadas todas las clases salvo `anticipo` y embargo.
+- La línea ajustada toma primero. Los limitados calculados se reparten lo que quede, como en `aplicarDeLosPasos4a6`.
+- Si la ajustada sola pasa de lo que queda, se reduce a la capacidad, con `saldo_de_deuda_sin_cubrir` (causa `limite_legal`) y un aviso de que el ajuste se redujo al límite legal.
+- No se rechaza. Me aparto de la opción a) del abogado por tres razones:
+  - la reducción nunca retiene por encima del límite, que era su preocupación;
+  - la planilla ordinaria hace lo mismo, y los dos motores deben aplicar el límite igual;
+  - el dueño prefiere avisos a bloqueos cuando ya no hay pérdida ni ilegalidad.
+- Solo el embargo fijado a mano por encima del tope bloquea.
+- El `anticipo` ajustado sigue tomando hasta lo disponible.
+- Pruebas de dominio:
+  - Con parte embargable de Q500, el préstamo A ajustado a Q300 deja Q200 al préstamo B, que avisa del resto.
+  - A ajustado a Q700 se reduce a Q500, con su aviso.
+
+**Cómo quedó programado (PL-8f, cuarta revisión, 2026-12-21).**
+- 1: `piso-del-finiquito.ts` (dominio) devuelve `{ monto, desconocido, jornadaSupuesta }`; la jornada y sus horas salen de una sola función, `horasDeLaJornada`, que también usa `porHora`. El destajo y el monto fijo cuentan los días de `diasDeSalario` (campo opcional de los datos del finiquito) y sin ellos el piso queda desconocido: la línea no suma y sale `embargo_sin_minimo_conocido` (con `total_con_piso` y un embargo común). Sin jornada se usan 8 horas y sale el aviso nuevo `jornada_supuesta_en_el_piso`. `pisoDelPeriodo` (motor ordinario) es el mínimo por los días del período, sin horas ni unidades: no necesita conversión. Un `salario_ordinario` cuyo concepto no dice cómo se calcula y cuya unidad de salario es mes, quincena o semana no se adivina: queda desconocido.
+- 2: la migración `0070_casos_del_embargo_de_la_relacion_anterior` reemplaza la función (ahora devuelve `text[]` con `vigente` y `terminado_con_saldo`; sin `execute` para `public`); la ficha manda `embargo_vigente_de_una_relacion_anterior` y `embargo_terminado_con_saldo_de_una_relacion_anterior`; el cliente tiene los dos textos de arriba. La 0069 no se tocó.
+- 3: pruebas de API en `planilla-finiquito-descuentos-corte.api.prueba.ts` (cálculo movido a un día anterior, embargo de hoy; ajuste de una línea sin que entre el embargo posterior).
+- 4: `lineas-del-finiquito.ts` y `restante-del-finiquito.ts` (separados de `descuentos-de-finiquito.ts` por el tope de líneas); la ajustada limitada entra a `aplicarPedidas` como `PedidaDelFiniquito` con `ajustada: true` (primera en el orden, pide exactamente su monto), así que se reduce a la capacidad con la causa `limite_legal`; aviso nuevo `ajuste_reducido_al_limite_legal`.
+
+
+#### Respuesta del representante del usuario (2026-12-21): PL-8f, anticipo ajustado a mano en el finiquito
+
+_La decidí con el criterio del dueño, que puede revisarla y cambiarla. Me baso en tres decisiones anteriores:_
+- _la decisión 2 del 2026-12-16: la indemnización nunca responde por el anticipo, ni con autorización;_
+- _P-32: el aguinaldo y el Bono 14 solo responden con la autorización guardada;_
+- _el punto 4 de la cuarta revisión del 2026-12-21: el anticipo ajustado toma hasta lo disponible, y la línea ajustada que pasa el tope se reduce, no se rechaza._
+
+_No escalo nada. No se crea ninguna clave de configuración porque es ley (CT arts. 12, 82, 99, 100 y 272; Constitución art. 106). PL-8f no se une sin esta corrección ni sin sus pruebas._
+
+**Resumen de los dictámenes**
+- **abogado-laboral-guatemala.** El hallazgo es correcto: el diseño estaba bien y el fallo es del código. Compensar la indemnización, o compensar el aguinaldo y el Bono 14 sin autorización, es nulo, y el trabajador puede reclamarlo (art. 100) y la inspección puede multar (art. 272). Al terminar el contrato se puede cobrar el saldo entero de lo salarial (art. 99). Recomienda reducir con aviso y no rechazar. Que el ajuste sea manual no cambia la regla. Deja pendiente, con baja prioridad, revisar que en la planilla ordinaria el anticipo ajustado respete la amortización mínima de cinco períodos del art. 99.
+- **contador-guatemala.** Confirma la regla y la prelación: primero el IGSS y el ISR, luego los embargos y al final el anticipo. Recomienda reducir con aviso. Lo que no se cobra sigue en el activo «Anticipos al personal», no se pasa a gasto ni se condona solo, y el crédito de la partida solo puede ser lo que de verdad se descontó. El ISR del finiquito no cambia.
+
+**Anticipo ajustado a mano: tope por fuente (ley, no configurable)**
+- **De dónde toma.** La línea `anticipo` ajustada en el finiquito solo toma de `fuentesDelAnticipo`:
+  - lo salarial;
+  - el aguinaldo y el Bono 14 proporcionales, solo con la autorización guardada (PL-FTa) y `anticipo_contra_aguinaldo_y_bono14 = con_autorizacion`.
+  Siempre toma después del IGSS, el ISR y los embargos. Nunca toma de la indemnización.
+- **Si el ajuste pasa lo disponible.** Se reduce a lo disponible, con `saldo_de_deuda_sin_cubrir` y el aviso `ajuste_reducido_al_limite_legal`. El aviso dice cuánto se redujo y que el resto sigue como saldo vigente. No se rechaza: es el mismo trato que tiene la línea ajustada limitada. El único bloqueo sigue siendo el del embargo fijado a mano por encima del tope (decisión 1 del 2026-12-16).
+- **Lo que no se descontó.** Queda como saldo vigente del anticipo, según `planilla.finiquito.saldo_de_anticipos` (`descontar` por omisión). Esto vale también cuando el ajuste queda por debajo de lo disponible. Nunca se condona solo: condonar sigue pidiendo `planilla.anticipos.condonar`, un motivo y el aviso `condonacion_puede_ser_salario` (decisión 4 del 2026-12-16).
+- **A qué más se aplica.** La misma regla vale para `deuda_con_el_patrono` y para los pagos en exceso.
+- **El neto no sirve como tope.** Que el neto total del recibo no quede negativo no basta, porque ese neto incluye la indemnización. El tope se mide por fuente.
+- **Configuración.** Solo mandan las claves que ya existen: `planilla.finiquito.anticipo_contra_aguinaldo_y_bono14` (por omisión, sin autorización: no se toca lo anual) y `planilla.finiquito.saldo_de_anticipos`. Que la indemnización no responda queda fijo porque la ley no deja elegir. Reducir en vez de rechazar es una regla única del producto, sin opción.
+
+**Pruebas de dominio obligatorias antes de unir**
+
+Datos comunes: salario Q1,000, aguinaldo y Bono 14 por Q3,000, indemnización por Q10,000.
+1. **Sin autorización, anticipo ajustado a Q8,000.** Se reduce a lo salarial disponible después del IGSS, el ISR y los embargos. Lo anual y la indemnización quedan intactos. Sale el aviso y el resto queda como saldo vigente.
+2. **Mismos datos, con autorización y `con_autorizacion`.** Toma de lo salarial y de lo anual. La indemnización queda intacta.
+3. **Anticipo ajustado por debajo de lo disponible.** Se descuenta ese monto, el resto queda vigente y no se crea ninguna condonación.
+4. **Un embargo de alimentos con `alcanza_indemnizacion` y un anticipo ajustado en el mismo finiquito.** La indemnización solo la toca el embargo de alimentos.
+
+**Pendiente (no frena PL-8f)**
+- Revisar en la planilla ordinaria que el anticipo ajustado respete la amortización mínima de cinco períodos del CT art. 99, salvo que el trabajador pague antes voluntariamente.
+- Cotejar los artículos citados con el texto oficial, como ya está pendiente en PL-CT.
+
+**Cómo quedó programado (PL-8f, quinta corrección, 2026-12-21).** El anticipo ajustado entra a `aplicarPedidas` como `PedidaDelFiniquito` (`pedidaAjustadaDeAnticipo`, `esAnticipoAjustado`), igual que la ajustada limitada, pero con `fuentesDelAnticipo`; `restanteTras` ya no le resta su monto sin tope. Pruebas en `descuentos-del-finiquito-anticipo-ajustado.prueba.ts`. El texto del aviso `ajuste_reducido_al_limite_legal` no nombraba al anticipo ni decía que el resto sigue vigente (nota corregida en la sexta corrección, abajo).
+
+
+#### Respuesta del representante del usuario (2026-12-21): PL-8f, orden y saldo de las líneas ajustadas a mano en el finiquito
+
+_La decidí con el criterio del dueño, que puede revisarla y cambiarla. Me baso en:_
+- _§3.10 (orden fijo);_
+- _el punto 4 de la cuarta revisión (los dos motores aplican el límite igual);_
+- _el punto 5 a de la constancia v2 del 2026-12-21 (la constancia lleva el saldo no descontado);_
+- _mi respuesta sobre el anticipo ajustado (lo no descontado queda como saldo vigente, también cuando el ajuste queda por debajo de lo disponible);_
+- _el principio del 2026-12-16 (el patrono no pierde sin saberlo lo que le permite el CT art. 99)._
+
+_No escalo nada._
+
+_**Configuración.** No se crea ninguna clave. Siguen mandando:_
+- _`planilla.finiquito.saldo_de_anticipos` (`descontar` por omisión, o `conservar`);_
+- _`planilla.finiquito.anticipo_contra_aguinaldo_y_bono14` (sin autorización por omisión)._
+
+_La prelación y el cálculo del saldo vigente no se eligen: son ley (CT arts. 97, 99 y 100) o protección del patrono como prueba, y valen igual para cualquier rubro y régimen._
+
+_PL-8f no se une sin estas cuatro correcciones y sus pruebas._
+
+**Resumen de los dictámenes**
+- **abogado-laboral-guatemala: correcto con ajustes.**
+  - Los pasos 1 a 4 (IGSS, ISR, alimentos y otros embargos) van primero por ley (art. 97). Que el paso 5 (patrono) vaya antes que el 6 (terceros y voluntarios) se apoya en el art. 99.
+  - Un ajuste a mano cambia cuánto se pide, no el lugar en la prelación.
+  - Si la constancia declara una deuda menor que la real, el trabajador puede oponerla como prueba.
+  - Hay que guardar por separado lo ajustado, el saldo al corte y lo aplicado.
+  - Propone textos por clase.
+- **contador-guatemala: correcto con ajustes.**
+  - El anticipo es una cuenta por cobrar (NIIF para las PYMES, sección 11). Solo se da de baja por cobro, por condonación expresa o por castigo aprobado.
+  - La partida del finiquito acredita solo lo descontado.
+  - La cifra de la constancia debe cuadrar con el saldo de `descuentos_programados`. Si no cuadra, parece una condonación tácita (`condonacion_puede_ser_salario`). Gravedad alta.
+  - El arreglo `monto + pendiente` anula el ajuste si se aplica H4.
+- **representante-del-usuario (dictamen previo):** las mismas cuatro decisiones, sin configuración nueva.
+
+1. **Orden (H2; ley, no configurable).**
+   - Las líneas del finiquito se ordenan por el paso de §3.10: (1) IGSS, (2) ISR, (3) alimentos, (4) otros embargos por fecha de la orden, (5) anticipos y deudas con el patrono, (6) préstamos de terceros y voluntarios.
+   - Dentro de cada paso, la ajustada va primero.
+   - Una línea ajustada de un paso posterior nunca toma antes que un anticipo o una deuda con el patrono calculados. Es lo mismo que hace `aplicarDeLosPasos4a6` en el motor ordinario.
+   - Si la empresa quiere que el tercero cobre más, baja a mano el anticipo. Esa decisión queda visible y auditada.
+   - Prueba: un préstamo de tercero o un voluntario ajustado junto con un anticipo calculado. El anticipo toma primero.
+
+2. **Saldo vigente de la línea ajustada (H4; ley y técnica contable, no configurable).**
+   - **Líneas con saldo** (`anticipo`, `deuda_con_el_patrono`, pago en exceso y préstamo de tercero con `monto_total`): el `pendiente_no_descontado` que se congela es el saldo del descuento al corte de `calculadaEn` menos lo aplicado. El tope por fuente se mide contra lo ajustado.
+   - **Voluntario por cuota sin total:** el pendiente es lo pedido menos lo aplicado.
+   - **Aviso.** Siempre que quede saldo sale `saldo_de_deuda_sin_cubrir`, con su causa:
+     - `limite_legal` o `sin_disponible`, si el ajuste se redujo;
+     - `ajustado_por_la_empresa` (nueva, en el jsonb, sin migración), si el ajuste quedó por debajo de lo disponible; es informativo y no bloquea;
+     - `conservado_por_la_empresa`, como hasta ahora, cuando `saldo_de_anticipos = conservar`.
+   - **Constancia** (redacción neutra del punto 5 a): «Saldo de [concepto] no descontado en esta liquidación: Q z.»
+     - Nunca dice «nada se adeuda» ni «queda solvente».
+     - Con `conservar`, lleva el texto del punto 5 d.
+     - En un tercero dice «saldo con [tercero]; es una obligación con ese tercero, no con el patrono» (punto 5 c).
+   - Nada se condona solo. Condonar sigue pidiendo `planilla.anticipos.condonar`, un motivo y el aviso `condonacion_puede_ser_salario`.
+   - **Cuadre:**
+     - la cifra de la constancia es igual al saldo de `descuentos_programados` después de aprobar;
+     - el crédito de la partida a «Anticipos al personal» es igual a lo aplicado.
+   - **Pruebas:**
+     - la prueba 3 de `descuentos-del-finiquito-anticipo-ajustado.prueba.ts` pasa a esperar Q7,400 y el aviso con `ajustado_por_la_empresa` (saldo Q8,000, ajuste Q600, disponible de sobra);
+     - caso nuevo: saldo Q8,000, ajuste a Q5,000, reducido a Q1,000; la constancia dice Q7,000 y el aviso de reducción dice «se redujo en Q4,000»;
+     - prueba del cuadre con `descuentos_programados` y la partida.
+
+3. **Recálculo antes de aprobar (H1).**
+   - El monto que ajustó el usuario se guarda aparte de lo aplicado y del pendiente. `monto + pendiente` ya no sirve con el punto 2, porque pediría el saldo entero y anularía el ajuste.
+   - Cada recálculo vuelve a pedir lo ajustado. Si hay más disponible, la línea recupera hasta ese monto y nunca más. Si hay menos, se reduce otra vez.
+   - Los avisos se recalculan y no desaparecen mientras la causa siga. Nada de lo aprobado cambia: esto ocurre antes de aprobar.
+   - Dónde se guarda lo ajustado (jsonb de la línea, registro del ajuste o columna) lo decide `arquitecto-de-datos`, sin migración si se puede.
+   - Prueba: dos ajustes en el mismo recibo, y después el ajuste de otra línea, con una línea limitada ajustada y un anticipo ajustado. Siguen lo ajustado, el pendiente (saldo menos aplicado) y los avisos. Si se libera disponible, se aplica hasta lo ajustado.
+
+4. **Texto de los avisos (H3).**
+   - El texto cambia según la `clase` y la `causa` que ya viajan en el aviso. Q z es siempre el saldo vigente del punto 2, la misma cifra de la constancia.
+   - **Anticipo o deuda con el patrono, reducido:** «El [anticipo de salario / deuda con el patrono (concepto)] ajustado a Q x se redujo a Q y, que es lo que la ley permite tomar de este finiquito: lo salarial después del IGSS, el ISR y los embargos; el aguinaldo y el Bono 14 solo con autorización; nunca la indemnización. El saldo de Q z sigue vigente como cuenta por cobrar al trabajador y aparece en la constancia; no se condona.»
+   - **Préstamo de tercero u otro voluntario, reducido:** «… ajustado a Q x se redujo a Q y por el límite legal de los descuentos. El saldo de Q z queda con [tercero]; es una obligación con ese tercero, no con el patrono.»
+   - **Causa `ajustado_por_la_empresa`:** «Se descontaron Q y del [concepto] por decisión de la empresa; el saldo de Q z sigue vigente y no se condona.»
+   - **Con `saldo_de_anticipos = conservar`:** el final dice «se conserva para descontarse, en su caso, en una relación posterior».
+   - Se corrige la nota de la quinta corrección que decía que «el aviso ya tiene su texto en el cliente».
+
+**Pendiente, sin frenar la unión:**
+- el abogado laboral revisa la redacción final de la causa nueva dentro del cotejo de PL-CT (arts. 97, 99 y 100 con el Diario de Centro América);
+- si conviene avisar al tercero acreedor del saldo no retenido; baja prioridad.
+
+**Cómo quedó programado (PL-8f, sexta corrección, 2026-12-21).**
+- **Dónde se guarda lo ajustado (decisión al programar, sin `arquitecto-de-datos` a mano):** columna nueva `planilla.lineas_de_recibo.monto_ajustado` (`numeric(14,2)`, nula; migración `0071_monto_ajustado_de_la_linea`). Ni el jsonb del reparto (es de los embargos y tiene su check) ni `base` (es lo sobre lo que se calculó) servían sin confundir su sentido. `ajustarLinea` la llena con el monto escrito en toda línea de un descuento programado; el DTO la trae como `montoAjustado` (en `null` sin `planilla.montos.ver`).
+- **1:** `ordenar` (`deudas-del-finiquito.ts`) ordena por paso (anticipo, deuda con el patrono, préstamos y voluntarios) y, dentro, la ajustada primero; `pedidaAjustada` y `pedidaAjustadaDeAnticipo` reciben el descuento para saber su clase y su saldo.
+- **2 y 3:** una ajustada pide `montoAjustado` (con la línea sin él, su monto) y su pendiente es `max(0, saldo - aplicado)` (sin saldo, lo pedido menos lo aplicado); la línea aplicada conserva `montoAjustado` para el recálculo siguiente. Causa nueva `ajustado_por_la_empresa` si cupo entero pero queda saldo. Los avisos buscan la clase en todos los descuentos de la persona (`ResumenDeAvisos.descuentos`), no en el contexto, que ya no trae las ajustadas; `ajuste_reducido_al_limite_legal` ahora se da solo si se aplicó menos de lo ajustado y lleva `clase` y `causa`.
+- **4:** `avisos-del-saldo-ajustado.ts` (cliente) compone los textos con las cifras de la línea (`aviso.detalle` es el descuento); sin la línea usa el texto general, corregido para nombrar al anticipo. La constancia v2 agrega la frase de `ajustado_por_la_empresa`; su cifra es `pendienteNoDescontado`, que ahora es el saldo vigente.
+- **Pruebas:** `descuentos-del-finiquito-saldo-ajustado.prueba.ts` (reducción Q8,000 a Q5,000, recálculo, recuperación), ajustes de `descuentos-del-finiquito-ajustados.prueba.ts` (préstamo ajustado tras un anticipo y tras la deuda con el patrono) y de `descuentos-del-finiquito-anticipo-ajustado.prueba.ts` (prueba 3: Q7,400), `planilla-finiquito-descuentos-ajustados.api.prueba.ts` (ajustes seguidos y saldo en `descuentos_programados` al aprobar) y `avisos-de-recibo.prueba.ts` (textos).
+- **Pendiente (no frena):** la prueba del crédito de la partida a «Anticipos al personal» contra lo aplicado necesita Contabilidad activa; se cubre con la prueba de la constancia y el saldo mientras tanto. Corregido en la séptima revisión: la API rechazaba con «neto negativo» el ajuste por encima de lo que cabe; era un fallo y ahora reduce con aviso (abajo). La prueba de la partida también quedó hecha.
+
+#### Respuesta del representante del usuario (2026-12-21): PL-8f, séptima revisión
+
+_La decidí con el criterio del dueño, que puede revisarla y cambiarla. Me baso en:_
+- _la cuarta revisión (punto 4) y la quinta y la sexta respuestas (reducir con aviso, no rechazar);_
+- _la decisión 1 del 2026-12-16 (el único bloqueo es el embargo fijado a mano por encima del tope);_
+- _el CT, arts. 97, 99, 100 y 272;_
+- _el principio de avisar cuando el riesgo es bajo y bloquear cuando se rompe un control;_
+- _los dictámenes del contador y del abogado laboral de hoy._
+
+_No escalo nada. No se crea ninguna clave de configuración: estos puntos son ley o textos informativos._
+
+**Resumen de los dictámenes**
+- **Contador:**
+  - Confirma la reducción con aviso cuando falta disponible.
+  - Pide limitar la línea ajustada al saldo, y rechazar en la captura.
+  - Exige el cuadre: el crédito a «Anticipos al personal» es igual a lo aplicado, y el auxiliar del tercero es igual al saldo de `descuentos_programados`.
+  - Del aviso al acreedor: sin envío automático, con un informe por acreedor en una fila aparte.
+- **Abogado laboral:**
+  - Confirma la reducción con aviso por capacidad de pago.
+  - Pide rechazar el exceso sobre el saldo en la API y recortarlo con aviso en el recálculo.
+  - Distingue el embargo judicial, donde la constancia al juzgado es obligatoria y no se puede apagar, del préstamo de tercero, donde es una constancia descargable.
+  - Pide una fila propia antes de liberar el finiquito a clientes con embargos.
+- Lo que el diseño pedía confirmar a los especialistas queda cumplido con estos dictámenes.
+
+1. **Ajustar a mano por encima de lo disponible (ya estaba decidido).**
+   - `ajustarLinea` acepta el ajuste de una línea de descuento programado del finiquito y la reduce a lo disponible por fuente.
+   - Responde 200, con `montoAjustado` igual a lo escrito, `monto` igual a lo aplicado y el aviso `ajuste_reducido_al_limite_legal` (con su `clase` y su `causa`).
+   - En estas líneas no se usa «neto negativo» como tope, porque el neto incluye la indemnización.
+   - La nota de la sexta corrección que dejaba esto como pregunta abierta se cambia: era un fallo.
+   - Prueba de API: un anticipo con saldo de Q8,000 se ajusta por primera vez a Q5,000 con Q1,000 salariales disponibles. Debe responder 200, con `monto` de Q1,000 y el aviso.
+2. **Cuadre con la partida (ya estaba decidido; requisito para unir).**
+   - Prueba de API con Contabilidad activa, siguiendo el ejemplo de `contabilidad-hechos-anticipos-de-planilla.api.prueba.ts`. Tiene dos casos: un anticipo ajustado por debajo del saldo y un anticipo reducido por falta de disponible.
+   - Al aprobar, el crédito a «Anticipos al personal» es igual a la línea aplicada, no al saldo ni a lo ajustado.
+   - El saldo del auxiliar contable del tercero queda igual al saldo de `descuentos_programados`.
+   - No se aplaza.
+3. **Aviso al tercero acreedor del saldo no retenido.**
+   - Arrancar no envía nada a terceros. Enviar datos fuera del sistema queda para el dueño.
+   - El aviso de un préstamo de tercero o de un voluntario reducido (o con causa `ajustado_por_la_empresa`) termina con: «Si tiene convenio de descuento con [tercero], comuníquele la baja y el saldo no retenido.» La constancia del finiquito ya dice que el saldo queda con ese tercero.
+   - Se abre la fila **PL-8f-T** (backend y frontend, con revisión del abogado laboral). No frena PL-8f. Tiene dos partes:
+     - (a) **Constancia para el juzgado** de cada embargo vigente al terminar la relación: juzgado, expediente, fecha de terminación, lo retenido en el finiquito y el saldo no cubierto.
+       - Es un PDF descargable desde el finiquito aprobado, siempre disponible, sin opción para quitarla.
+       - Tiene prioridad: debe estar hecha antes de que un cliente use el finiquito con embargos.
+       - Mientras no esté, se queda el aviso `embargo_activo_en_terminacion` («informe al juzgado la terminación»).
+     - (b) **Constancia descargable para el acreedor privado** y el **listado de saldos no retenidos por tercero en finiquitos**.
+       - Quedan aplazadas hasta que un cliente las pida.
+       - No llevan configuración, porque se generan solo cuando alguien las pide.
+4. **Ajuste por encima del saldo de la deuda (ley, no configurable).**
+   - En `ajustarLinea`, en una línea con saldo conocido (anticipo, deuda con el patrono, pago en exceso, préstamo de tercero con `monto_total`), se rechaza con 422 un ajuste mayor que el saldo al corte. Mensaje: «El ajuste (Q x) supera el saldo del descuento (Q s). Si el trabajador debe más, registre esa deuda o ese anticipo antes de ajustar.»
+   - En los recálculos siguientes, lo pedido es `min(montoAjustado, saldo)` (`pedidoDe` en `deudas-del-finiquito.ts`), con el aviso `ajuste_reducido_al_limite_legal` y la causa nueva `saldo_del_descuento` (en el jsonb, sin migración). El texto del aviso: «se redujo a Q y, que es el saldo vigente del descuento».
+   - El voluntario por cuota sin total no tiene este tope. Para él, la ventana de ajuste muestra: «Confirme el saldo con el acreedor antes de ajustar.»
+   - Pruebas:
+     - De dominio: un anticipo con saldo de Q8,000 y ajuste de Q9,000, en un recálculo. Descuenta Q8,000, deja Q0 pendiente y saca el aviso. El saldo final nunca queda negativo.
+     - De API: ajustar a Q9,000 responde 422 con el mensaje.
+   - Por qué: retener más de lo que se debe no tiene título (arts. 99 y 100), es sancionable (art. 272) y deja una constancia inexacta. Lo disponible se reduce con aviso porque cambia en cada recálculo. El saldo, en cambio, lo conoce quien ajusta.
+
+_PL-8f no se une sin los puntos 1, 2 y 4 y sus pruebas. La pregunta del aviso al tercero sale de los pendientes de PL-8f y pasa a PL-8f-T._
+
+**Cómo quedó programado (PL-8f, séptima revisión, 2026-12-21).**
+- **1:** en el finiquito, `ajustarLinea` admite que la línea de un descuento programado quede reducida por el recálculo (`seAdmiteElMonto`); el neto negativo sigue rechazando.
+- **2:** `planilla-finiquito-descuentos-ajustados-contabilidad.api.prueba.ts` (anticipo ajustado por debajo del saldo y reducido por falta de disponible).
+- **3:** los textos del cliente (`avisos-del-saldo-ajustado.ts`) dicen «el tercero»: la línea del recibo no trae su nombre.
+- **4:** el recálculo del finiquito devuelve `saldosDeDescuentos`; `ajustarLinea` rechaza con `ajuste_sobre_el_saldo` (422) y `pedidoDe` recorta al saldo. La causa `saldo_del_descuento` se informa aunque rija `conservar`, porque al recortar no queda saldo que conservar.
+- **Saldo sin conocer (decisión al programar):** en el finiquito, un voluntario sin monto total no genera línea, así que la nota «Confirme el saldo con el acreedor antes de ajustar.» sale en la ventana de ajuste de cualquier planilla donde la línea exista; el recibo marca esa línea con `sinSaldoConocido` (préstamo de tercero u otro voluntario sin monto total).
+
+#### Respuesta del representante del usuario (2026-12-21): PL-8f, octava revisión
+
+_La decidí con el criterio del dueño, que puede revisarla y cambiarla. Me baso en:_
+- _la decisión 4 del 2026-12-16 (saldo de anticipos);_
+- _la corrección B de la segunda revisión (reparto por fuente);_
+- _el punto 3 de la tercera revisión (lo que no es embargo nace dentro de la relación);_
+- _el punto 4 de la séptima (nunca se retiene más de lo que se debe);_
+- _§3.10 (prelación), §22.13 PE-1 (manda la orden) y §31.5, punto 4 (la liquidación ve el saldo pendiente);_
+- _los dictámenes de hoy del abogado laboral y del contador, que cumplen las confirmaciones que pedía el diseño._
+
+_No escalo nada. No se crea ninguna clave de configuración: es ley (CT arts. 82, 96, 97, 99 y 100) o integridad del dinero. PL-8f no se une sin los tres puntos y sus pruebas._
+
+**Resumen de los dictámenes**
+- **abogado-laboral-guatemala: correcto con ajustes.**
+  - Los tres hallazgos son ciertos.
+  - Pide un recibo por relación y un solo saldo por persona, repartido por fecha de fin.
+  - Pide un tope conjunto entre órdenes, además del propio. Que el límite se mida por fuente es criterio suyo, con certeza media: la ley no lo fija.
+  - Advierte que cortar solo por `fecha_de_inicio` deja fuera anticipos que sí son de la relación liquidada.
+- **contador-guatemala: correcto con ajustes.**
+  - El anticipo es una cuenta por cobrar. Cobrado dos veces, deja «Anticipos al personal» con saldo acreedor.
+  - Pide el mismo tope conjunto y guardar el reparto por fuente del embargo fijado a mano.
+  - Advierte que las novedades y el historial también se leen por `trabajadorId`.
+- **representante-del-usuario (dictamen previo de esta ronda):** las mismas decisiones. Este texto lo reemplaza y agrega el tope conjunto, la fecha en que nació la deuda y el reparto de las novedades.
+
+**1. Varias relaciones de la misma persona en un finiquito (no configurable).**
+- Se liquidan juntas, con un recibo por relación. Los datos de descuentos van por `relacionId`, no por `trabajadorId`, también al ajustar una línea (`recalculoDeCuotas`). Cada recibo usa su fecha de fin, sus topes, su mínimo, su jornada, la unidad de su salario y su ventana del destajo.
+- Los recibos se calculan en orden de fecha de fin. Cada uno ve lo que tomaron los anteriores de la misma planilla.
+
+| Dato | Cómo se reparte |
+|---|---|
+| Saldo (anticipo, deuda, préstamo, embargo con `monto_total`) | Uno solo para todos los recibos |
+| `monto_mensual` | Se comparte si las fechas de fin caen en el mismo mes; en meses distintos, cada recibo tiene el suyo |
+| `monto_ordenado` | Una sola vez por persona, hasta agotarlo. Da lo mismo en una planilla que en dos: también se resta lo que esa orden ya tomó en otro finiquito vigente. Si la orden dice que es por cada contrato, el operador ajusta la línea |
+| Porcentajes, límites legales y piso | En cada recibo, sobre su propia base |
+
+- **Novedades de monto:** cada novedad va a un solo recibo, el de la primera relación cuya fecha de fin sea igual o posterior a la fecha de la novedad. Hoy una novedad de enero entra en los dos recibos.
+- **Historial y prestaciones:** el segundo recibo da el mismo resultado que si el primero se hubiera aprobado en una planilla anterior. Importa cuando la segunda relación conserva la antigüedad: el aguinaldo, el Bono 14, las vacaciones y la indemnización no se pagan dos veces. Si ese caso no cabe en este paso, la segunda relación queda sin recibo, con un aviso visible: «Liquide primero la relación que terminó el [fecha]».
+- **Numeración:** comprobar que dos recibos de la misma persona en la planilla se numeran bien.
+- **Ajuste a mano:**
+  - Ajustar una línea recalcula, en la misma transacción, los recibos posteriores de esa persona.
+  - El tope del ajuste (422 `ajuste_sobre_el_saldo`) es el saldo menos lo tomado por los recibos anteriores.
+  - Si una línea ajustada de un recibo posterior ya no cabe, se reduce con su aviso (`saldo_del_descuento`).
+  - Un embargo fijado a mano no se recorta en silencio: bloquea la aprobación.
+- **Control al aprobar:** si la suma de las líneas de un descuento en la planilla pasa de su saldo, se bloquea.
+- **Cuadre:** el saldo de `descuentos_programados` es igual al pendiente del **último** recibo de la persona. El crédito de la partida es igual a la suma de las líneas.
+- **Avisos:** `saldo_de_deuda_sin_cubrir` sale una sola vez, en el último recibo.
+- **Constancia:** si un recibo posterior cobró parte del saldo que declara el primero, la del primero agrega: «De ese saldo, Q x se descontó en la liquidación de la relación terminada el [fecha], del mismo finiquito.»
+- **`al_terminar_la_relacion = terminar`:** el embargo no se termina si la persona tiene otra relación vigente **u otra terminada por liquidar**. Hoy `terminar_embargos_al_fin_de_la_relacion` no ve una relación anterior que quedó pendiente.
+- **Pruebas** (relaciones que terminan el 31/01 y el 28/02):
+  - Un anticipo de Q500 que cabe en el primer recibo da Q500 y Q0. Si en el primero solo caben Q300, da Q300 y Q200.
+  - Un embargo con saldo; otro con `monto_ordenado`, en una planilla y en dos; otro con `monto_mensual`, en el mismo mes y en meses distintos.
+  - Una novedad de enero se paga una sola vez.
+  - Dos relaciones con antigüedad conservada no pagan dos veces las prestaciones.
+  - Ajuste a mano en cada recibo: el del primero cambia el segundo.
+  - De API, con Contabilidad activa: al aprobar, el saldo no queda negativo y la partida acredita la suma de las dos líneas.
+
+**2. Tope de los embargos con distinto alcance (no configurable).**
+- Cada porcentaje legal se comprueba dos veces, y la orden toma el **menor** de los dos límites:
+  - **Propio:** el porcentaje sobre la base de la orden, menos lo que las órdenes anteriores tomaron de las fuentes que ella también alcanza (`repartoPorFuente`).
+  - **Conjunto:** el porcentaje sobre la unión de las fuentes que alcanzan ella y las órdenes que ya retuvieron, menos todo lo que esas órdenes retuvieron.
+- Qué porcentaje rige:
+  - Alimentos: `embargo_alimentos_max_pct`, contando los alimentos.
+  - Comunes sin alimentos: `embargo_comun_max_pct`, contando los comunes.
+  - Comunes con alimentos: `embargo_adicional_con_alimentos_pct`, contando **solo los comunes entre sí**, y `embargo_total_max_con_alimentos_pct`, contando alimentos y comunes.
+- La misma función sirve a `retenerAlimentos`, `retenerComunes`, `capacidadDelComun` y `fijadasSobreElTope`. Lo que el sistema calcula no puede bloquearse al fijarlo a mano.
+- Si hay una orden de alimentos, el embargo común sigue en el porcentaje adicional aunque los alimentos hayan salido solo de la indemnización. Es la lectura prudente del art. 97. Con `combinacion = excluyentes`, el común queda en Q0.
+- La línea de embargo fijada a mano guarda también su `reparto_por_fuente`. Reemplaza lo anotado en la tercera revisión («queda con reparto nulo») solo para los embargos.
+- La orden que no cupo queda pendiente y visible, con causa `limite_legal`, y se informa al juzgado.
+- **Pruebas** (salario Q1,000 sobre el mínimo, indemnización Q10,000, base `literal`, `combinacion = adicional`, sin IGSS ni ISR; A alcanza todo y B solo el salario):
+
+| Caso | Embargos | Después, del salario |
+|---|---|---|
+| A 30 % y B 20 % | A Q3,300 y B Q200 | Un anticipo hasta Q800, o una deuda con el patrono hasta Q150 |
+| A 30 % y un embargo común | A Q3,300 y común Q100 | Un anticipo hasta Q900, o una deuda hasta Q250 |
+| A toma Q5,500 y B pide Q200 | B Q0, con aviso | El total no pasa del 50 % |
+| B se notificó antes y A pide Q5,500 | B Q200 y A Q5,300 | El mismo total |
+| Indemnización de Q1,000: A toma Q1,000 y B pide Q500 | B Q0 | No se llega al 75 % |
+
+  - Con alimentos B (Q200 del salario), salario de Q1,000 y aguinaldo de Q1,000: un común que alcanza ambos toma Q200 del aguinaldo, y otro común que solo alcanza el salario queda en Q0. Entre los dos no pasan del 10 %.
+  - Dos comunes sin alimentos, uno que alcanza el aguinaldo y otro que no.
+  - B fijada a mano en Q200 junto con A en Q3,300 no bloquea. B en Q501 sí bloquea.
+  - La planilla ordinaria no cambia en este paso.
+
+**3. Qué descuentos entran al finiquito de cada relación (no configurable).**
+
+| Clase | Entra si… |
+|---|---|
+| `embargo_alimentos`, `embargo_comun` | Se notificó hasta el día del cálculo; en el candado, hasta el día de aprobar. Sin cambio |
+| `anticipo` (incluye pagos en exceso), `deuda_con_el_patrono` | La deuda nació en la relación que se liquida o antes, según la regla de abajo |
+| `prestamo_de_tercero`, `otro_voluntario` | `fecha_de_inicio` hasta la fecha de fin. La autorización empieza ese día y no es dinero del patrono |
+
+- `fecha_de_inicio` es cuándo **empieza el cobro**, no cuándo nació la deuda. Por eso el anticipo o la deuda con el patrono entra si cumple una de estas condiciones, en este orden:
+  1. `fecha_de_inicio` es igual o anterior a la fecha de fin.
+  2. `fecha_de_pago` es igual o anterior a la fecha de fin o, si falta, lo es `constancia_fecha`.
+  3. No existe otra relación posterior a la que se liquida que haya empezado en `fecha_de_inicio` o antes. Es una deuda de la relación terminada con el cobro pospuesto.
+- Si no cumple ninguna, es de la relación nueva: no entra y sigue con su cuota en la planilla ordinaria (art. 99).
+- El saldo que se conservó de una relación anterior sí entra, como dice la decisión 4 del 2026-12-16.
+- El lector, el recálculo al ajustar y el candado usan **la misma regla**, por clase y por la fecha de fin de cada recibo. `arquitecto-de-datos` valida la expresión, de preferencia una sola en la base.
+- Un descuento que ya tiene línea en el finiquito y cambia después de calcular bloquea siempre, sea cual sea su fecha.
+- Si el trabajador quiere pagar con la liquidación anterior un anticipo de la relación nueva, se registra como abono voluntario con su constancia (PL-8d).
+- Texto de ayuda: «Un pago en exceso de una relación que ya terminó se registra con la fecha de ese pago, no con la de hoy.»
+- **Pruebas de API:**
+  - Fin el 30/11, reingreso el 05/12, anticipo de Q1,000 el 10/12 y cálculo el 15/12: no entra, no bloquea la aprobación y sigue con su cuota ordinaria. Lo mismo con una deuda con el patrono y con un préstamo de tercero.
+  - Con los mismos datos, un embargo notificado el 10/12 sí entra.
+  - Un anticipo entregado el 28/11 que empieza a cobrarse el 15/12 entra, con reingreso y sin él.
+  - Una deuda registrada en noviembre con cobro desde enero y sin reingreso entra hasta la parte embargable. Cambiarla después de calcular bloquea.
+
+**Configuración.** Siguen mandando las claves que ya existen, con su predeterminado:
+
+| Clave | Predeterminado |
+|---|---|
+| `planilla.finiquito.saldo_de_anticipos` | `descontar` |
+| `planilla.finiquito.anticipo_contra_aguinaldo_y_bono14` | `con_autorizacion` |
+| `planilla.finiquito.limite_de_voluntarios_pct` | nulo (usa `embargo_comun_max_pct`) |
+| `planilla.embargos.base` | `literal` |
+| `planilla.embargos.combinacion` | `adicional` |
+| `planilla.embargos.al_terminar_la_relacion` | `conservar` |
+
+Los porcentajes son parámetros de Soporte con vigencia. Lo demás queda fijo porque es ley o evita cobrar dos veces, y vale igual para cualquier rubro y régimen fiscal.
+
+**Pendientes, sin frenar la unión**
+- El cotejo de los arts. 82, 96, 97, 99 y 100 con el Diario de Centro América incluye ahora la imputación por fuente, el tope conjunto y el 50 % del art. 97 (una copia no oficial dice 40 %).
+- Revisar con el abogado laboral si la planilla ordinaria que paga aguinaldo o Bono 14 tiene el mismo defecto del punto 2, porque allí no se lleva el reparto por fuente. Se resuelve antes de que un cliente la use con embargos de distinto alcance.
+- Guardar la relación de origen (`relacion_id`) en `descuentos_programados` sería lo más limpio a futuro. Lo evalúa `arquitecto-de-datos` en un paso aparte.
+- El listado de saldos no retenidos por tercero (PL-8f-T, parte b) incluye también los préstamos y voluntarios que no entraron al finiquito por empezar después de la fecha de fin.
+
+**Cómo quedó programado (PL-8f, octava revisión, 2026-12-21).**
+- **1:** `ArmadorDeDescuentosDelFiniquito` entrega los datos por `relacionId`; `liquidarEnOrden` calcula por fecha de fin y cada recibo descuenta lo tomado por los anteriores (`descontandoLoAnterior`); el ajuste vuelve a medir los recibos posteriores (`recalcularRecibo`). La relación que conserva la antigüedad de otra del mismo finiquito queda sin recibo (`finiquito_relacion_anterior_primero`, con la fecha): es la salida que permite la decisión. La numeración del finiquito se conserva por relación. Migración 0072: `entra_al_finiquito`, `descuentos_sobre_el_saldo` (422 `descuento_sobre_el_saldo`; resta lo aprobado o pagado en otras planillas, no lo solo calculado, para que dos calculadas no se bloqueen entre sí), `en_finiquitos` en `descontado_de_los_descuentos`, el candado y `terminar_embargos_al_fin_de_la_relacion`.
+- **2:** `limites-de-embargo.ts` (`restoDeAlimentos` y `restoDelComun`) mide cada porcentaje sobre la base propia y sobre la unión; lo usan el cálculo y lo fijado a mano.
+- **3:** la regla vive en la función `planilla.entra_al_finiquito`, que usan el lector y el candado. La revisión de la expresión por `arquitecto-de-datos` queda pendiente.
+
+#### Respuesta del representante del usuario (2026-12-21): PL-8f, novena revisión
+
+_La decidí con el criterio del dueño, que puede revisarla y cambiarla. Mandan estos antecedentes:_
+- _la decisión 2 del 2026-12-16 (la indemnización «Nunca» responde por un embargo común);_
+- _los puntos 2 y 3 de la tercera revisión (función con alcance limitado; embargo notificado después del fin);_
+- _el punto 3 de la octava (qué descuentos entran al finiquito);_
+- _§22.13 PE-1 (manda la orden) y la regla de PL-8 sobre alimentos atrasados._
+
+_No escalo nada. No se crea ninguna clave de configuración: es ley o control interno, y vale igual para cualquier rubro y régimen fiscal. PL-8f no se une sin los puntos 1, 2, 3 y 5 y sus pruebas._
+
+**Resumen de los dictámenes**
+- **abogado-laboral-guatemala: correcto con ajustes.**
+  - Los dos hallazgos son ciertos. Lo que manda es la notificación frente al pago; aprobar no es pagar.
+  - Agrega cuatro huecos: el finiquito ya pagado con una orden anterior al pago, la notificación anterior al inicio, que quien registra no es quien paga, y la orden mixta.
+  - Pide que PL-8b bloquee el pago con los datos, no con la auditoría.
+  - No pudo leer el texto oficial de la ley; citó una fuente secundaria.
+- **contador-guatemala: correcto con ajustes.**
+  - Al anular y recalcular, el gasto no cambia: solo se reparte el pasivo entre el trabajador y el juzgado. La aprobación anterior se reversa, no se edita.
+  - El embargo no cambia la base del ISR ni la del IGSS.
+  - Lo que no se retiene de la indemnización sigue por pagar al trabajador.
+  - Recomienda registrar con aviso la orden anterior al pago, y dos descuentos para la orden mixta.
+- **representante-del-usuario (dictamen previo de esta ronda):** las mismas decisiones de fondo. Este texto lo reemplaza. Cambia una cosa: el caso «ya pagado con orden anterior al pago» pasa de PL-8b a PL-8f.
+- Lo que el diseño pedía confirmar a los especialistas queda cumplido con estos dictámenes.
+
+**1. Embargo registrado con un finiquito aprobado sin pagar (ley y control, no configurable).**
+- El aviso y la marca no dependen de cómo se resolvió la ubicación del descuento. En todo embargo se revisan **todas** las relaciones terminadas de la persona, no solo la última:
+
+| Finiquito de la relación terminada | Qué se hace |
+|---|---|
+| No existe, o está en borrador o calculado | Se registra. El candado de aprobación obliga a recalcular |
+| Aprobado sin pagar y la orden entra | Se registra con el aviso A y la marca, haya o no otra relación vigente |
+| Pagado; orden notificada antes del pago o el mismo día | Se registra con el aviso B (punto 2) |
+| Pagado; orden notificada después del pago | Se registra sin aviso si hay otra relación vigente, porque corre en ella |
+
+- Se rechaza con `embargo_activo_en_terminacion` solo si se cumple todo esto: la orden se notificó después del pago, no hay relación vigente y ninguna otra relación terminada tiene un finiquito por pagar.
+- «La orden entra» se decide con el criterio de `planilla.entra_al_finiquito` (`fecha_de_inicio` hasta hoy, en la zona de Guatemala). No se escribe una segunda regla.
+- **Relación vigente:** la que no ha terminado hoy, aunque haya empezado después de la `fecha_de_inicio` del embargo.
+- **Ubicación del descuento,** en este orden:
+  1. la condición vigente en la `fecha_de_inicio`;
+  2. la de la relación terminada con finiquito por pagar;
+  3. la de la relación vigente;
+  4. en el caso del aviso B, la de la relación terminada.
+- **Aviso A:** «Hay un finiquito aprobado sin pagar de la relación que terminó el [fecha]. No lo pague: anule la aprobación y recalcule para retener lo que ordena el juzgado.»
+- **`en_la_liquidacion = no_alcanza`:** no salen el aviso A, el aviso B ni la marca, porque recalcular no retendría nada. Se mantiene el recordatorio de informar al juzgado la terminación.
+- **Corregir una orden:** el aviso y la marca también salen al corregir un embargo, si el cambio hace que alcance ese finiquito o altera lo que se retiene en él. También salen al importar desde Excel, en la fila que corresponda.
+- **Alcance limitado:** el aviso no se calla porque quien registra no vea la localidad o el grupo del finiquito.
+  - Sale de una función `security definer` que devuelve solo el caso y la fecha de fin: sin cifras, sin juzgado y sin expediente.
+  - Solo se consulta para un trabajador que ese usuario ya ve, dentro de la empresa activa, y sin `execute` para `public`.
+  - La forma la revisa `arquitecto-de-datos`.
+
+**2. Finiquito ya pagado y orden notificada antes del pago o el mismo día (se hace en PL-8f, no configurable).**
+- Se registra, haya o no otra relación vigente. No se rechaza: el mensaje «no hay qué retener» sería falso y la empresa necesita dejar rastro.
+- Se compara la `fecha_de_notificacion` con la fecha del pago vigente (`planilla.pagos`). Si el recibo quedó `sin_pago`, se usa la fecha de aprobación.
+- El aviso sale solo si la `fecha_de_inicio` tampoco es posterior a esa fecha. Si el juzgado fijó un inicio posterior al pago, no había nada que retener en el finiquito.
+- El aviso no sale si el recibo pagado ya tiene la línea de esa orden.
+- **Aviso B:** «La orden se notificó antes del pago del finiquito de la relación que terminó el [fecha], o el mismo día, y no se retuvo. La empresa puede tener que responder ante el juzgado. Consulte a su abogado e informe al juzgado la terminación.»
+- La entrada de auditoría lleva un motivo propio, distinto del de la marca del punto 1.
+- Precisa el punto 3 de la tercera revisión, que rechazaba todo embargo con el finiquito pagado.
+
+**3. Orden notificada antes de su fecha de inicio (no configurable).**
+- La retención sigue la `fecha_de_inicio`, porque manda la orden (PE-1). `entra_al_finiquito` no cambia.
+- Si la notificación es anterior al inicio, se registra con el aviso: «La orden se notificó antes de la fecha de inicio. Confirme que el juzgado fijó ese inicio; si no, use la fecha de notificación.»
+- El mismo texto va como ayuda del campo «Fecha de inicio» en los embargos.
+
+**4. Control al pagar (requisito para PL-8b, no configurable).**
+- PL-8b **bloquea** el pago del finiquito si hay un embargo que entra en él y el recibo vigente se calculó sin considerarlo, o con datos de la orden que después cambiaron lo que se retiene.
+- Lo decide con los datos, al día del pago. La marca de auditoría queda solo como rastro.
+- No bloquean:
+  - una orden con `no_alcanza`;
+  - una orden que el cálculo ya consideró y dio Q0;
+  - un cambio que no altera lo que se retiene.
+- Se resuelve anulando la aprobación y recalculando. No hay botón para saltarlo, tampoco con superacceso.
+- No frena la unión de PL-8f, pero debe estar hecho **antes de que un cliente use el finiquito con embargos**, igual que la constancia para el juzgado (PL-8f-T, parte a).
+- Reemplaza el «bloquee o avise al pagar» de la tercera revisión.
+
+**5. Alimentos atrasados de más de seis meses y la indemnización (ley, no configurable).**
+- La indemnización es fuente y base de un embargo solo si `alcanzaIndemnizacion && esAlimentosVigentes(descuento)` (CT arts. 82 a y 97). Es un solo predicado para `fuentesDelEmbargo`, `baseDelEmbargo`, `unionDe` y `tomadoDeLoQueAlcanza`.
+- Rige en `porcentaje_de_la_orden`, `hasta_el_limite`, `monto_ordenado` y lo fijado a mano, y también en la planilla ordinaria.
+- Los seis meses se cuentan hacia atrás desde la notificación, y el día exacto cuenta como vigente, como ya hace `esAlimentosVigentes`.
+- **La orden que menciona la indemnización se registra sin bloqueo.** La marca se conserva, porque copia lo que dice el juzgado, y el check de la base no cambia.
+- **Aviso en el finiquito** (código propio, `indemnizacion_no_embargable`): «La orden menciona la indemnización, pero cobra alimentos de más de seis meses antes de su notificación. La ley no permite tomarla para esa deuda (CT arts. 82 y 97) y no se retuvo. Consulte al juzgado antes de pagar.»
+  - Sale siempre que la orden tenga la marca, sus alimentos no sean vigentes y el recibo tenga indemnización, aunque no quede un monto pendiente (en una orden por porcentaje no lo hay).
+  - No bloquea la aprobación.
+- Si queda un monto pendiente, sigue visible con causa `limite_legal`. En `reparto_por_fuente`, `indemnizacion` va en 0.
+- **Si el juzgado aclara por escrito** que la deuda alcanza la indemnización, se corrige la orden según la resolución, con su constancia, y se recalcula. No hay botón para saltarse la regla.
+
+**6. Orden mixta: pensión corriente y atrasos de más de seis meses.**
+- Se registra en **dos descuentos con el mismo expediente**:
+  - uno con la pensión corriente y lo debido dentro de los seis meses, que puede alcanzar la indemnización;
+  - otro con lo más antiguo, que es embargo común y no la alcanza.
+- Hoy ninguna validación impide repetir el expediente. El aviso futuro de «ya hay un embargo vigente con este expediente» (cuarta revisión, punto 2) tampoco debe bloquear.
+- **Ayuda del campo «Alimentos atrasados desde»:** «Llénelo solo si todo este registro es deuda atrasada. Si la orden incluye la pensión del mes y atrasos de más de seis meses, regístrela en dos partes.»
+- **Aviso al guardar o corregir con una fecha de más de seis meses,** sin bloquear: «Esta parte se trata como embargo común: tiene un límite menor y no toca la indemnización. ¿La orden incluye también la pensión corriente o atrasos de los últimos seis meses? Regístrelos aparte.»
+- Partir sola una orden por tramos queda como mejora posterior.
+
+**7. Pruebas obligatorias antes de unir**
+- De API:
+  - Notificada el 28/11, fin el 30/11, finiquito aprobado el 05/12 y registro el 06/12: aviso A y marca.
+  - Fin el 30/11, reingreso el 05/12, finiquito sin pagar y orden del 10/12: aviso A y marca, y corre en la relación nueva.
+  - Pagado, con orden anterior al pago y del mismo día, con reingreso y sin él: registra con el aviso B.
+  - Pagado, con orden posterior al pago: con reingreso registra sin aviso; sin él, se rechaza.
+  - Reingreso posterior a la `fecha_de_inicio` de la orden: registra.
+  - Última relación pagada y una anterior sin pagar: registra con el aviso A.
+  - `no_alcanza`: registra sin los avisos A y B.
+  - Corregir una orden de `no_alcanza` a `hasta_el_limite` con el finiquito aprobado sin pagar: aviso A y marca.
+  - Usuario que solo ve la localidad nueva: recibe el aviso.
+  - Notificación anterior al inicio: aviso del punto 3.
+- De dominio (notificación del 10/01/2026, indemnización de Q10,000, `hasta_el_limite`, indemnización marcada):
+
+| Atrasados desde | De la indemnización |
+|---|---|
+| Vacío, 10/08/2025 (cinco meses) y 10/07/2025 (seis exactos) | Hasta el tope de alimentos |
+| 09/07/2025 y 10/06/2025 (siete meses) | Q0, con el aviso; lo salarial sigue el tope común |
+| 10/06/2025 junto con otra orden vigente que la alcanza | Solo toma la vigente; la antigua no suma la indemnización a su base ni al tope conjunto |
+| 10/06/2025, con salario mínimo y base `literal` | Q0 en todo, con el aviso |
+| 10/06/2025 con `monto_ordenado` y con monto fijado a mano | Q0, con el aviso |
+| Orden mixta en dos descuentos | La vigente la alcanza; la antigua no |
+
+**8. Configuración**
+
+| Tema | Valor | Quién lo cambia |
+|---|---|---|
+| Avisos A y B, marca y bloqueo del pago | Siempre | Nadie: sin ellos la empresa puede pagar dos veces |
+| Indemnización solo con alimentos vigentes | Siempre | Nadie: es ley |
+| Ventana de los alimentos atrasados | 6 meses | Soporte, con vigencia |
+| Porcentajes de embargo | Los actuales | Soporte, con vigencia |
+| `planilla.embargos.base`, `combinacion` y `al_terminar_la_relacion` | `literal`, `adicional` y `conservar` | Como ya están |
+
+- Los seis meses están escritos en `haceSeisMeses`. Pasan a parámetro de Soporte con vigencia, con predeterminado 6, en una **fila corta aparte** que no frena la unión. Me aparto del contador, que los dejaba fijos: es una cifra de ley y no va en el código.
+
+**Pendientes, sin frenar la unión**
+- Cotejar con el Diario de Centro América los arts. 82, 96, 97 y 100 del CT, el art. 307 del CPCyM y el artículo sobre el embargo de créditos. Incluye si «anteriores al embargo» se cuenta desde el auto o desde la notificación. Si el texto oficial difiere, lo vuelve a ver `abogado-laboral-guatemala`.
+- El bloqueo del pago (PL-8b) y la constancia para el juzgado (PL-8f-T, parte a), antes de que un cliente use el finiquito con embargos.
+- Partir sola una orden mixta por tramos.
+
+**Cómo quedó programado (PL-8f, novena revisión, 2026-12-21).**
+- 1 y 2: la migración `0073` crea `planilla.finiquitos_ante_el_embargo` (`security definer`, sin `execute` para `public`, solo el caso y la fecha de fin de la empresa activa; usa `planilla.entra_al_finiquito`). `ubicacion-del-embargo.ts` decide la ubicación y el rechazo; `avisos-del-embargo.ts`, los avisos y el motivo de auditoría, al crear (también desde Excel, en la columna «Empieza el») y al corregir si cambia algo de lo que se retiene. El motivo del aviso A pasa a «Embargo registrado con un finiquito aprobado y sin pagar».
+- Corregir a `no_alcanza` no avisa, como dice el punto 1; el control al pagar de PL-8b cubre ese cambio.
+- 3: la ayuda de «Se descuenta desde» muestra ese texto cuando la notificación escrita es anterior al inicio.
+- 5 y 6: un solo predicado, `tomaIndemnizacion`; aviso `indemnizacion_no_embargable` en el finiquito y `alimentos_de_mas_de_seis_meses` al guardar o corregir.
+- La forma de la función queda por revisar por `arquitecto-de-datos`.
+
+#### Respuesta del representante del usuario (2026-12-22): PL-8f, décima revisión
+
+_La decidí con el criterio del dueño, que puede revisarla y cambiarla. Mandan estos antecedentes:_
+- _P-14 d y la decisión 1 de §31.3 (una sola regla del rótulo, avisos del recibo incluidos);_
+- _el punto 3 de la octava revisión (qué descuentos entran al finiquito y el candado «hasta el día de aprobar»);_
+- _la novena revisión, de la que solo cambia el orden de ubicación del punto 1;_
+- _el principio de bloquear cuando se pierde dinero o se rompe un control._
+
+_No escalo nada. No se crea ninguna clave de configuración. PL-8f no se une sin los puntos 1 a 5 y sus pruebas._
+
+**Resumen de los dictámenes**
+- **abogado-laboral-guatemala: correcto con ajustes.**
+  - Dejar de retener porque quien calcula no ve el embargo es incorrecto: ante el juzgado el patrono es uno solo, y la localidad y el grupo son datos internos.
+  - La orden sigue sobre el sueldo del puesto nuevo (CPCyM art. 307, certeza media).
+  - Pide no omitir nunca en silencio y propuso otro orden de ubicación, que empieza por la relación vigente.
+  - `indemnizacion_no_embargable` revela los alimentos. `embargo_sin_minimo_conocido` y `jornada_supuesta_en_el_piso` revelan un embargo común.
+  - El criterio legal de `finiquitos_ante_el_embargo` es correcto en los tres casos sin prueba.
+  - No pudo leer el texto oficial de la ley. Pide no citar el CT art. 97 como fuente de la responsabilidad del patrono que no retiene hasta cotejarlo.
+- **arquitecto-de-datos: aprobado con correcciones.**
+  - El descuento va donde está la ficha, y el lector cuenta y rechaza si la RLS le oculta alguno.
+  - Aprueba las funciones de la 0072 y la 0073, salvo un hueco en `descuentos_cambiados_tras_calcular`.
+  - Los snapshots 0043 a 0066 tienen el mismo contenido que en `main`; solo cambió el formato.
+- **representante-del-usuario (dictamen previo de esta ronda):** las mismas decisiones de fondo. Este texto lo reemplaza y cambia tres cosas:
+  - los dos avisos del embargo común también se cambian por el neutro;
+  - la lista de códigos es una sola clasificación;
+  - ya no se cita el CT art. 97 como fuente de la responsabilidad.
+- La revisión de la 0072 y la 0073 que pedía el punto 1 de la novena revisión **queda cumplida** con el dictamen de `arquitecto-de-datos`.
+
+**1. Ubicación de los descuentos (no configurable: integridad del dato).**
+- Todo descuento programado, de cualquier clase, se guarda en la localidad y el grupo de la **ficha** de la persona (`planilla.trabajadores`, leída con `for share`). Es lo que ya mantiene `ubicarTodasDe`. Vale al crear, al corregir, al registrar un anticipo y al importar desde Excel.
+- **Reemplaza el orden de cuatro pasos del punto 1 de la novena revisión.** Se eliminan `POR_PAGAR`, `alFinDe`, `ubicacionFueraDeLaFecha` y `ubicacionDeLaRelacionVigente`. Con esto también queda resuelto el hallazgo de `sin_aprobar`.
+- La fecha de inicio solo valida y decide desde cuándo se retiene; no decide dónde se guarda.
+  - Lo que no es embargo sigue exigiendo una relación que cubra la fecha, revisada contra `relaciones_laborales`.
+  - Una ficha sin grupo da `TrabajadorSinCondicionParaElDescuento`.
+- No cambian `embargo_activo_en_terminacion`, `EmbargoConFechaFutura`, los avisos A y B, la marca de auditoría ni `entra_al_finiquito`.
+- **Por qué no el orden del abogado:** tras un reingreso en B, quien solo ve A ya no ve la ficha ni las relaciones. Dejar el embargo en A no le sirve y lo esconde a quien calcula B. Lo que el abogado exige de fondo se cumple con el punto 2.
+- Caso real: el jornalero termina el corte de tabaco en una finca y a la semana entra a la milpa, en otra localidad y con otro encargado. La orden sigue a la persona.
+
+**2. Nada se omite en silencio (no configurable: control de dinero).**
+- Función nueva `planilla.descuentos_vigentes_de(trabajadores uuid[]) returns bigint`: `stable`, `security definer`, empresa de `app.empresa_id`, sin `execute` para `public`. Devuelve solo el conteo.
+- `LectorDeDescuentosDeCalculoDrizzle` compara ese conteo con los descuentos vigentes que sí ve, sin filtrar por fecha. Si difieren, lanza `PlanillaFueraDeAlcance`. Rige en la ordinaria, en el finiquito y al recalcular por un ajuste.
+- El mensaje de ese error pasa a: «Esta planilla tiene personas, recibos o descuentos de localidades o grupos que usted no ve: pídale a quien los vea todos que lo haga.» No nombra a la persona ni dice que es un embargo.
+- Se rechaza en vez de leer las filas ocultas, porque con el punto 1 esto no debería ocurrir. Si ocurre, hay un dato mal ubicado que conviene ver, y así no se expone el juzgado ni el expediente.
+- El comentario del lector pasa a: «El descuento está en la ubicación de la ficha; si aun así la RLS oculta alguno, se rechaza».
+- Quien calcula sin `planilla.embargos.ver` ve la línea «Embargo judicial» y, si puede ver montos, su monto.
+
+**3. Candado de aprobación del finiquito (no configurable).**
+- `descuentos_cambiados_tras_calcular` cuenta también el embargo vigente que cumple las dos condiciones, aunque nadie lo haya tocado después de calcular:
+  - su `fecha_de_inicio` es posterior al mayor entre el día del cálculo (hora de Guatemala) y `periodo_hasta` del recibo;
+  - `entra_al_finiquito` es verdadero al día de aprobar.
+- Recalcular ese día lo libera. Un embargo ya considerado que dio Q0 no bloquea.
+
+**4. Avisos sin `planilla.embargos.ver` (P-14 d, no configurable).**
+- **Una sola clasificación en el dominio,** `Record<código, tratamiento>`, que usan `conEmbargosGenericos` y el recálculo de avisos de `recibos.mapeadores.ts`. No se decide por una parte del texto:
+
+| Tratamiento | Códigos |
+|---|---|
+| Se cambia por `embargo_por_revisar`, sin `detalle`, `clase` ni `causa`, y una sola vez por recibo | `indemnizacion_no_embargable`, `embargo_sin_minimo_conocido`, `jornada_supuesta_en_el_piso` |
+| Mismo código, sin `detalle`, `clase` ni `causa` | `embargo_sin_margen`, `embargo_excede_limite`, `embargo_fijado_excede_limite`, `embargo_fijado_desplaza_prelacion`, `embargo_activo_en_terminacion`, `neto_bajo_minimo_por_embargo`, `configuracion_de_embargos_no_permitida` |
+| Sale igual, con su clase y su causa (no es de embargos) | `saldo_de_deuda_sin_cubrir`, `limite_de_voluntarios_sobre_el_tope`, `ajuste_reducido_al_limite_legal` |
+
+- **Texto neutro:** «Hay un embargo judicial por revisar en este recibo. Antes de aprobar o pagar, pida a quien tiene permiso para ver embargos que lo revise.» Gravedad `destacado`. No bloquea la aprobación.
+- **Un solo código, un solo texto y una sola gravedad para los tres.** El abogado propuso otro código para los datos que faltan. No se adopta: dos avisos distintos volverían a decir si el embargo es común o de alimentos. Quien tiene el permiso ve qué dato falta y lo completa.
+- **Se cambia, no se quita:** quien aprueba o paga debe saber que falta una revisión.
+- Los códigos de los avisos de descuentos son un tipo cerrado. Uno nuevo sin clasificar no compila, o lo hace fallar una prueba. Los demás avisos del recibo no cambian.
+- El cambio se hace en el servidor y cubre la API, el PDF y el Excel. Con el permiso todo sale como hoy. No cambia el recibo guardado, y `embargo_por_revisar` no se imprime como nota en la constancia que recibe el trabajador.
+
+**5. Migración y archivos.**
+- Migración `--custom` de Planilla con el siguiente número libre (hoy `0074`):
+  - reubica los descuentos que difieran de su ficha, si la ficha tiene grupo, sin tocar montos, recibos ni planillas aprobadas;
+  - crea `descuentos_vigentes_de`, con su `revoke` y su `grant`;
+  - corrige el candado del punto 3.
+- Dictamen de las funciones:
+
+| Función | Dictamen |
+|---|---|
+| `entra_al_finiquito` | Aprobada. Corregir el comentario: usa `fecha_de_inicio`, no la notificación |
+| `descuentos_cambiados_tras_calcular` | Se corrige (punto 3) |
+| `terminar_embargos_al_fin_de_la_relacion`, `descontado_de_los_descuentos`, `finiquitos_ante_el_embargo` | Aprobadas |
+| `descuentos_sobre_el_saldo` | Aprobada; las aprobaciones simultáneas van en fila aparte |
+
+- Los `meta/0043_snapshot.json` a `0066_snapshot.json` se devuelven a como están en la base: `git checkout d8ca5eb2 -- servidor/src/modulos/planilla/migraciones/meta/00{43..66}_snapshot.json`. Los 0067 a 0073 no se tocan. `_journal.json` recupera su salto de línea final. Esa carpeta no se formatea.
+
+**6. Pruebas obligatorias antes de unir**
+- De API:
+  - Fin el 30/11 en A con el finiquito sin pagar, reingreso el 05/12 en B y órdenes con inicio 28/11 y 02/12. Quien solo ve B calcula la ordinaria: salen las líneas, los embargos están en B y se mantiene el aviso A.
+  - Lo mismo con el finiquito de la relación vieja: quien ve todo lo calcula con el embargo que entra; quien solo ve A recibe `planilla_fuera_de_alcance`.
+  - Relación vieja `sin_aprobar` y otra vigente: el embargo queda en la ficha, con la vigente.
+  - Traslado de A a B sin terminar la relación, con un embargo y un anticipo de fecha anterior: los dos salen en la planilla de B.
+  - Descuento mal ubicado a propósito con `bdPropietario`: quien no lo ve recibe el rechazo; quien ve todo calcula con la línea.
+  - Orden registrada el 01/12 con inicio 22/12, fin 10/12, cálculo 15/12 y aprobación 23/12: no deja aprobar, y recalcular lo libera.
+  - `pagado_sin_retencion_por_hacer` (sin aviso B), recibo `sin_pago` (cuenta la fecha de aprobación) y `por_pagar_sin_la_orden` (sin aviso A).
+- Del rótulo:
+  - Un recibo con cada uno de los tres códigos que se cambian, con `montos.ver` y sin `embargos.ver`: en la API, el PDF y el Excel no aparecen «alimentos», «común», el código original ni el id del descuento. Con dos de esos avisos, el neutro sale una vez.
+  - El mismo recibo con el permiso: sale el aviso completo.
+  - `saldo_de_deuda_sin_cubrir` conserva su detalle, su clase y su causa sin el permiso.
+  - La que obliga a clasificar cada código nuevo.
+
+**7. Configuración**
+
+| Tema | Valor | Quién lo cambia |
+|---|---|---|
+| Ubicación del descuento en la ficha | Siempre | Nadie: integridad del dato |
+| Rechazar el cálculo si hay descuentos que no se ven, y candado al aprobar | Siempre | Nadie: sin ellos se deja de retener una orden judicial |
+| Ocultar la clase del embargo sin el permiso | Siempre | Nadie en el código; cada empresa decide a quién da `planilla.embargos.ver` |
+| `planilla.embargos.rotulo_en_boleta` | `generico` | Empresa e instalación, como hoy |
+| `planilla.embargos.base`, `combinacion` y `al_terminar_la_relacion` | `literal`, `adicional` y `conservar` | Como ya están |
+
+**Pendientes, sin frenar la unión**
+- Fila corta, **antes del primer cliente**: bloquear los descuentos (`for update`, en orden de id) antes del control del saldo, para que dos planillas aprobadas a la vez no descuenten dos veces el mismo saldo.
+- Fila aparte, con las demás ramas de Planilla ya unidas: llave compuesta de los descuentos hacia `trabajadores` con `ON UPDATE CASCADE`, cuidando `actualizado_en`, junto con la evaluación de `relacion_id`.
+- Cotejo con el texto oficial del CT (arts. 82, 96, 97 y 99) y del CPCyM (art. 307), incluidos el reingreso con el mismo patrono y la norma de la responsabilidad del patrono que no retiene. Mientras tanto, los textos dicen «puede tener que responder ante el juzgado», sin citar artículo. Si el texto oficial difiere, lo vuelve a ver `abogado-laboral-guatemala`.
+- El bloqueo del pago (PL-8b) y la constancia para el juzgado (PL-8f-T, parte a), antes de que un cliente use el finiquito con embargos. El control de PL-8b cubre también la orden cuyo inicio llega después de aprobar y antes de pagar.
+
+**Cómo quedó programado (PL-8f, décima revisión, 2026-12-22).**
+- 1: `ubicacion-del-descuento.ts` reemplaza a `ubicacion-del-embargo.ts` (`ubicacionDeLaFicha`, `ubicacionDelDescuento`, `ubicacionDelEmbargo`); al corregir, el descuento vuelve a la ubicación de la ficha, y la relación que cubra la fecha se exige otra vez solo si cambia la fecha de algo que no es embargo.
+- 2, 3 y 5: migración `0074` (`planilla.descuentos_vigentes_de`, el candado corregido, la reubicación y el comentario de `entra_al_finiquito` como `COMMENT ON FUNCTION`, porque la 0072 no se edita).
+- 4: `dominio/calculo/avisos-de-descuentos-por-rotulo.ts`; el cliente tiene el texto de `embargo_por_revisar`.
+- Las pruebas usan fechas propias de sus escenarios (el candado se simula moviendo `calculada_en` y `actualizado_en` con el dueño de la base).
+
+#### Respuesta del representante del usuario (2026-12-22): PL-8f, undécima revisión (el tope del mes en el finiquito)
+
+_La decidí con el criterio del dueño, que puede revisarla y cambiarla. Mandan estos antecedentes:_
+- _§22.13 PE-1 (manda la orden; no retener menos de lo ordenado);_
+- _la decisión 3 del 2026-12-16 (cada orden dice cómo se mide en el finiquito);_
+- _la octava revisión (`monto_ordenado` se retiene una sola vez por persona) y el punto 4 de la décima (clasificación de los avisos);_
+- _el principio de soportar los dos casos cuando ambos existen._
+
+_No escalo nada. No se crea ninguna clave de configuración. PL-8f no se une sin los puntos 1 a 5 y las pruebas del punto 6._
+
+**Qué reemplaza**
+- La línea de la decisión 1 del 2026-12-16 «`monto_mensual` solo toma lo que falta para el tope del mes»: ahora vale solo para la medida `lo_que_falta_del_mes`.
+- La fila `monto_mensual` de la tabla del punto 1 de la octava revisión: igual.
+- En §37, la lista de medidas (columna, constante y check) y la frase «No se cambia la función» del tope mensual.
+
+**Resumen de los dictámenes**
+- **abogado-laboral-guatemala: correcto con ajustes.**
+  - El hallazgo es cierto. El tope del mes no rige `monto_ordenado` (certeza alta) ni `hasta_el_limite` (certeza media-alta). La cuota mensual es la forma de cobrar la pensión del salario, no un límite legal.
+  - La ayuda de `hasta_el_limite` llevaría a retener de más: una orden de «Q1,500 mensuales sobre salario y prestaciones» no manda retener el 50 % de la liquidación.
+  - Lo retenido en el finiquito no debe dar por cubierta la pensión del mes en la ordinaria.
+  - Pide avisar si falta parte de la cuota del mes, y no sumarla sola al finiquito.
+  - No creía necesaria una quinta medida. No pudo leer el texto oficial de la ley.
+- **arquitecto-de-datos: hallazgo correcto.**
+  - `forma` y `cuota` miden la ordinaria; `en_la_liquidacion` y su monto miden el finiquito.
+  - Encontró el mismo cruce al revés en `descontado_de_los_descuentos` (0072).
+  - Recomienda la medida `lo_que_falta_del_mes`, con su check, y un aviso cuando la cuota ya esté cubierta.
+- **representante-del-usuario (dictamen previo de esta ronda):** las mismas decisiones de fondo. Este texto lo reemplaza y cambia tres cosas:
+  - la medida nueva se llama `lo_que_falta_del_mes`, no `cuota_del_mes`;
+  - se agregan los dos avisos informativos;
+  - la orden que manda un monto fijo y lo que falte del mes va en un solo descuento, no en dos (punto 4).
+
+**1. Qué se pide del finiquito con cada medida (no configurable: es cumplir la orden)**
+
+| `en_la_liquidacion` | Lo que se pide | ¿Rige el tope del mes? |
+|---|---|---|
+| `no_alcanza` | Nada; sale `embargo_activo_en_terminacion` | No aplica |
+| `porcentaje_de_la_orden` | El porcentaje de la orden (solo con forma `porcentaje`) | No aplica |
+| `lo_que_falta_del_mes` (nueva, solo con forma `monto_mensual`) | La cuota mensual menos lo ya retenido en el mes | Sí |
+| `monto_ordenado` | El monto ordenado menos lo que esa orden ya tomó en otros finiquitos | No |
+| `hasta_el_limite` | Toda la base que la orden alcanza | No |
+
+- En todas rigen además el saldo de la orden, los porcentajes de ley, el tope conjunto, la prelación y las fuentes que alcanza.
+- **Por qué la medida nueva:** al quitar el tope en las otras dos, se perdería la orden que solo manda completar la pensión del mes. Registrarla como `monto_ordenado` por la diferencia no alcanza: ese resto cambia con cada planilla, y la orden ya no se puede editar desde la primera planilla aprobada.
+
+**2. La cuenta del mes (no configurable)**
+- Lo retenido por un embargo en un finiquito suma a la cuota del mes **solo** si su medida es `lo_que_falta_del_mes`. Con las demás, la ordinaria del mismo mes retiene su cuota completa, también tras un reingreso.
+- El saldo de la orden cuenta siempre todo lo retenido. `tomado`, `aprobado` y `en_finiquitos` no cambian. Los descuentos que no son embargo siguen como están.
+- En `descontado_de_los_descuentos`, el filtro de `en_el_mes` agrega: `p.tipo <> 'finiquito' or d.en_la_liquidacion is null or d.en_la_liquidacion = 'lo_que_falta_del_mes'`.
+- `descontandoLoAnterior` aplica la misma regla entre recibos de un mismo finiquito.
+
+**3. Datos**
+- `lo_que_falta_del_mes` se agrega a `descuentos_en_la_liquidacion_valida`, `MEDIDAS_EN_LA_LIQUIDACION`, el DTO, el Excel y el formulario.
+- Check nuevo `descuentos_lo_que_falta_del_mes`: `en_la_liquidacion is distinct from 'lo_que_falta_del_mes' or forma = 'monto_mensual'`. El dominio valida lo mismo con un error propio de `DatoInvalido`, que sale en el campo.
+- Migraciones nuevas, con los siguientes números libres: los checks en una generada y la función en una `--custom`, con `create or replace` y la misma firma. No se editan de la 0067 a la 0074.
+- No se convierte ningún dato. La combinación `monto_mensual` con `monto_ordenado` sigue siendo válida.
+
+**4. Textos del formulario**
+
+| Medida | Nombre | Ayuda |
+|---|---|---|
+| `lo_que_falta_del_mes` | Solo lo que falte de la cuota del mes | «La orden solo manda cubrir la cuota de cada mes: del finiquito se retiene lo que la planilla del mes no alcanzó a cubrir. Solo sirve cuando la orden se descuenta con tope por mes.» |
+| `hasta_el_limite` | Sin cambio | «Elíjala solo si la orden manda retener del finiquito todo lo que la ley permita, o el porcentaje máximo. Si la orden solo fija una cuota por mes, no la use. La cuota del mes no limita esta retención.» |
+| `monto_ordenado` | Sin cambio | «La orden fija cuánto retener del finiquito: escriba ese monto. Se retiene aparte de la cuota del mes.» |
+| `no_alcanza` | Sin cambio | Se conserva y se agrega: «Si la orden no es clara, consulte al juzgado antes de pagar.» |
+
+- Se quita «Es lo más común en alimentos cuando dice "salario y prestaciones"».
+- **Orden que manda un monto fijo del finiquito y además lo que falte de la cuota del mes:** se registra en **un solo descuento** con `monto_ordenado`, y el operador ajusta la línea del finiquito con su motivo para sumar el faltante. No se parte en dos descuentos, porque la cuota mensual se cobraría dos veces en la ordinaria. La orden mixta de la novena revisión (pensión corriente y atrasos) no cambia.
+
+**5. Avisos (siempre; no bloquean)**
+- Si la ley no deja retener todo lo pedido, la línea queda visible con `embargo_sin_margen` o `embargo_excede_limite`, según las reglas que ya existen, y con su pendiente. En `hasta_el_limite`, `pendienteDel` no cambia.
+- `cuota_del_mes_ya_cubierta`, con `lo_que_falta_del_mes` y la cuota completa: «La cuota de este mes ya estaba cubierta: de esta orden no se retuvo nada en el finiquito.» No queda pendiente.
+- `cuota_del_mes_con_faltante`, con `monto_mensual` y `monto_ordenado`, si lo retenido en el mes no llega a la cuota: «Falta Q x de la cuota de este mes. Calcule primero la planilla ordinaria y confirme en la orden si el monto del finiquito incluye ese faltante.» El faltante nunca se suma solo.
+- Los dos códigos entran en la clasificación del punto 4 de la décima revisión como «mismo código, sin `detalle`, `clase` ni `causa`». Sin `planilla.embargos.ver`, el segundo se muestra sin la cifra: «Falta una parte de la cuota de este mes.»
+- Ninguna orden que alcance el finiquito queda en Q0 sin explicación, salvo que su saldo o su monto ordenado ya esté agotado.
+
+**6. Pruebas obligatorias antes de unir**
+
+De dominio, sin IGSS, ISR ni otros embargos. En alimentos (vigentes), la cuota es de Q1,500 al mes, ya cubierta, y la única base es la indemnización alcanzada:
+
+| Caso | Resultado |
+|---|---|
+| `monto_ordenado` de Q10,000, base de Q40,000 | Q10,000 |
+| Lo mismo, base de Q12,000 | Q6,000 (50 %), pendiente de Q4,000 y `embargo_excede_limite` |
+| Lo mismo, base de Q40,000 y Q4,000 ya tomados en otro finiquito | Q6,000 |
+| `hasta_el_limite`, base de Q12,000 | Q6,000 |
+| Lo mismo, con saldo de Q2,000 | Q2,000 |
+| `monto_ordenado` de Q10,000 con saldo de Q2,000 | Q2,000 |
+| `lo_que_falta_del_mes` | Q0, sin pendiente y con `cuota_del_mes_ya_cubierta` |
+| Embargo común, cuota de Q300 con Q250 retenidos, vacaciones de Q1,000, salario sobre el mínimo, `lo_que_falta_del_mes` | Q50 (es la prueba actual «el tope por mes solo toma lo que falta del mes», con la medida nueva) |
+| Lo mismo con `hasta_el_limite` | Q350 (35 %) |
+| `monto_ordenado` con parte de la cuota del mes sin cubrir | Solo el monto ordenado, con `cuota_del_mes_con_faltante` |
+
+- Dos relaciones en un finiquito: `lo_que_falta_del_mes` se comparte si terminan en el mismo mes, y no entre meses distintos. Con `monto_ordenado` y `hasta_el_limite` el mes no influye.
+- De API:
+  - Un finiquito aprobado que retuvo Q10,000 con `monto_ordenado` y una ordinaria del mismo mes calculada después, con salario suficiente: la ordinaria retiene Q1,500. Lo mismo con `hasta_el_limite`.
+  - Con `lo_que_falta_del_mes`, lo que retuvo el finiquito sí baja la cuota de la ordinaria.
+  - `lo_que_falta_del_mes` con otra forma: se rechaza por formulario y por Excel.
+  - Los dos avisos nuevos sin `planilla.embargos.ver`: sin cifra, clase ni causa.
+
+**7. Configuración**
+
+| Tema | Valor | Quién lo cambia |
+|---|---|---|
+| Medida de cada orden en el finiquito | Sin valor propuesto; se elige leyendo la orden | Quien registra el embargo, en cada orden |
+| El tope del mes solo rige en `lo_que_falta_del_mes` | Siempre | Nadie: recortar lo ordenado expone a la empresa ante el juzgado |
+| Porcentajes de embargo | Los actuales | Soporte, con vigencia |
+| `planilla.embargos.base`, `combinacion` y `al_terminar_la_relacion` | `literal`, `adicional` y `conservar` | Como ya están |
+| Avisos | Siempre | Nadie |
+
+Lo que varía es cada orden, no la empresa: por eso no hay clave por empresa. Vale igual para cualquier rubro, régimen fiscal y período de pago.
+
+**Pendientes, sin frenar la unión**
+- Cotejar con el Diario de Centro América los arts. 82, 96 y 97 del CT, y el texto completo del art. 307 del CPCyM con la consecuencia para quien no retiene. Ya estaba pendiente. Si el texto oficial difiere, lo vuelve a ver `abogado-laboral-guatemala`.
+- La forma final de la función y del check la comprueba `arquitecto-de-datos` al revisar el código.
+
+**Cómo quedó programado (PL-8f, undécima revisión, 2026-12-22).**
+- 1 y 2: `pedido-en-la-liquidacion.ts` (sin el tope del mes salvo en `lo_que_falta_del_mes`) y `descontandoLoAnterior`.
+- 3: migración `0075` (checks) y `0076` (`--custom`, `descontado_de_los_descuentos`); error `descuento_lo_que_falta_del_mes_sin_tope_por_mes`.
+- 4 y 5: nombres y ayudas en el cliente; `avisos-de-la-cuota-del-mes.ts` en el servidor y en el cliente. La cifra del faltante viaja en `monto` del aviso, que no sale sin `planilla.embargos.ver` ni sin `planilla.montos.ver`. El resumen de avisos de la planilla usa el texto corto.
+- El faltante nunca pasa del saldo de la orden, y también sale con la línea ajustada a mano. Con el saldo agotado no sale ninguno de los dos avisos.
+
+## 37. PL-8f: diseño de datos (2026-12-21)
+
+Diseño de `arquitecto-de-datos` para la fila PL-8f (§23.5), según la «Respuesta del representante del usuario
+(2026-12-16): PL-8f» (arriba). Se revisaron la tabla `planilla.descuentos_programados` (0043), su protección (0044 a
+0046), el finiquito (0036 a 0042), las constancias (0047) y `restricciones-de-planilla.ts`, en `main` hasta la 0049.
+
+**En una frase:** tres columnas nuevas en `planilla.descuentos_programados` (con cuatro checks y el relleno de lo
+existente), una función `security definer` para terminar los embargos al aprobar el finiquito y cuatro claves de
+configuración. No hay tablas nuevas, ni índices nuevos, ni cambios de RLS ni de privilegios. Tampoco se toca ninguna
+función ni ningún disparador que ya exista.
+
+### 37.1 Convivencia con PL-8d (se programa en paralelo sobre la misma tabla)
+
+Las reglas que siguen dejan la unión en conflictos de texto triviales, sin conflictos de lógica:
+
+1. **No se reescribe nada común de la base.** PL-8f no hace `CREATE OR REPLACE` de `proteger_descuento_aplicado`,
+   `descontado_de_los_descuentos`, `terminar_descuentos_cubiertos`, `reabrir_descuentos_cubiertos`,
+   `ubicar_descuentos_de` ni `descuentos_cambiados_tras_calcular`. PL-8d probablemente reemplace alguna, por ejemplo para
+   restar los abonos del saldo. Si las dos ramas reemplazaran la misma función, la última migración borraría en silencio
+   el cambio de la otra. Por eso PL-8f no toca ninguna.
+2. **El disparador ya protege las columnas nuevas.** `proteger_descuento_aplicado` compara `to_jsonb(NEW) - libres`, así
+   que toda columna fuera de la lista `libres` queda protegida sola. Esto cumple la decisión 3 («las tres columnas entran
+   en el disparador») sin cambiar la función. Si PL-8d agrega columnas a `libres`, no afecta a estas.
+3. **Las reglas nuevas van en un archivo propio:** `infraestructura/persistencia/descuentos-en-la-liquidacion.restricciones.ts`,
+   con su propio tipo `Columnas`. En `descuentos-programados.tablas.ts` solo cambian dos cosas: las tres columnas se
+   agregan **al final de la lista de columnas**, justo antes de `...marcasDeTiempo`, y se agrega una línea
+   `...reglasDeLaLiquidacion(t)` después de `...reglasDeDescuento(t)`. No se edita
+   `descuentos-programados.restricciones.ts`.
+4. **El saldo no se calcula dos veces.** El finiquito lee los descuentos con el mismo `LectorDeDescuentosDeCalculoDrizzle`
+   de la ordinaria. No se escribe otra consulta de saldo. Así, cuando PL-8d reste los abonos del saldo, el finiquito lo
+   hereda sin cambios.
+5. **La configuración va en un archivo propio:** `configuracion-de-descuentos-del-finiquito.ts`, con una línea en
+   `configuracion.ts`. Se hace así porque PL-8d agrega sus claves `planilla.anticipos.*` y `planilla.descuentos.*` en
+   `configuracion-de-anticipos.ts`.
+6. **Campos nuevos en el dominio, el DTO, el esquema HTTP y las columnas del Excel:** van siempre **al final** de cada
+   lista u objeto, después de `alimentosAtrasadosDesde` o `autorizacionEscrita`. Si PL-8d también agrega campos al final,
+   el conflicto se resuelve conservando los dos bloques.
+7. **Numeración.** Las migraciones eran `0050` y `0051` de Planilla de forma provisional; al unir con PL-8d quedaron renumeradas detrás de la 0066: `0067_descuentos_en_la_liquidacion`, `0068_reparto_por_fuente_en_lineas` y `0069_funciones_de_descuentos_del_finiquito` (las funciones de la 0051 y de la 0052 juntas). En este documento «0050», «0051» y «0052» son esos nombres de antes. No dependen de nada de PL-8d. Si
+   PL-8d llega antes a `main` con su `0050`, quien una segundo renumera las suyas detrás, con el mismo SQL. Es el mismo
+   procedimiento que se usó con la 0049 de PL-12.
+
+### 37.2 Columnas nuevas de `planilla.descuentos_programados`
+
+| Columna (base) | Drizzle | Tipo | Nulable | Predeterminado | Qué es |
+|---|---|---|---|---|---|
+| `en_la_liquidacion` | `enLaLiquidacion: text().$type<MedidaEnLaLiquidacion>()` | `text` | sí | **ninguno** | Cómo se mide la orden en el finiquito: `no_alcanza`, `porcentaje_de_la_orden`, `hasta_el_limite` o `monto_ordenado`. Es obligatoria en los embargos y nula en las demás clases. No tiene predeterminado ni en la base ni en el formulario: el operador la elige leyendo la orden (decisión 3) |
+| `monto_en_la_liquidacion` | `montoEnLaLiquidacion: numeric({ precision: 14, scale: 2 })` | `numeric(14,2)` | sí | — | Lo que la orden manda retener de la liquidación. Solo existe con `monto_ordenado` y es mayor que 0 |
+| `alcanza_indemnizacion` | `alcanzaIndemnizacion: boolean().notNull().default(false)` | `boolean` | no | `false` | La orden de alimentos alcanza la indemnización (CT art. 82 en relación con el 97). Reemplaza la suma automática de la indemnización a la base de alimentos (`base-de-embargo.ts`), **también en la ordinaria** |
+
+En el dominio (`dominio/datos-de-descuento.ts`):
+`export const MEDIDAS_EN_LA_LIQUIDACION = ['no_alcanza', 'porcentaje_de_la_orden', 'hasta_el_limite', 'monto_ordenado'] as const;`
+y su tipo `MedidaEnLaLiquidacion`. En `DatosDeDescuento` se agregan `enLaLiquidacion: MedidaEnLaLiquidacion | null`,
+`montoEnLaLiquidacionCentavos: number | null` y `alcanzaIndemnizacion: boolean`. `DescuentoDeCalculo`
+(`dominio/calculo/entrada.ts`) recibe los mismos tres campos, con el monto en centavos.
+
+Por qué se usa `text` con `check` y no un `enum` de PostgreSQL: así están `clase`, `forma` y `estado` en la misma tabla,
+y agregar un valor más adelante es solo cambiar un check.
+
+### 37.3 Restricciones (`reglasDeLaLiquidacion`, archivo nuevo)
+
+Las cuatro van en `descuentos-en-la-liquidacion.restricciones.ts`. Los nombres son definitivos, porque el traductor de
+errores y las pruebas los usan.
+
+| Nombre | Expresión | Por qué |
+|---|---|---|
+| `descuentos_en_la_liquidacion_valida` | `en_la_liquidacion is null or en_la_liquidacion in ('no_alcanza', 'porcentaje_de_la_orden', 'hasta_el_limite', 'monto_ordenado')` | Lista cerrada |
+| `descuentos_en_la_liquidacion_de_embargos` | `(clase in ('embargo_alimentos', 'embargo_comun')) = (en_la_liquidacion is not null)` | Obligatoria en los embargos y nula en lo demás (decisión 3) |
+| `descuentos_monto_en_la_liquidacion` | `(en_la_liquidacion is not distinct from 'monto_ordenado') = (monto_en_la_liquidacion is not null) and (monto_en_la_liquidacion is null or (monto_en_la_liquidacion > 0 and (monto_total is null or monto_en_la_liquidacion <= monto_total))) and (en_la_liquidacion is distinct from 'porcentaje_de_la_orden' or forma = 'porcentaje')` | El monto solo existe con `monto_ordenado`, es positivo y no pasa del total de la orden. `porcentaje_de_la_orden` exige que la orden sea un porcentaje: sin porcentaje no hay qué aplicar |
+| `descuentos_indemnizacion_solo_de_alimentos` | `not alcanza_indemnizacion or (clase = 'embargo_alimentos' and en_la_liquidacion <> 'no_alcanza')` | Solo la orden de alimentos alcanza la indemnización (decisión 2), y no tiene sentido si la orden no alcanza la liquidación |
+
+El check `descuentos_embargo_con_su_orden` (0043) **no se toca**. La regla de la indemnización va aparte para no editar
+la expresión común.
+
+El dominio valida lo mismo antes de guardar, con errores propios de la familia `DatoInvalido`. Los checks son la red de
+seguridad. Errores nuevos en `dominio/errores-de-descuento.ts`:
+- `descuento_en_la_liquidacion_requerido`: un embargo sin medida;
+- `descuento_en_la_liquidacion_solo_de_embargos`;
+- `descuento_monto_en_la_liquidacion_invalido`: falta, sobra, vale 0 o pasa del total;
+- `descuento_porcentaje_de_la_orden_sin_porcentaje`;
+- `descuento_indemnizacion_solo_de_alimentos`.
+
+Cada error lleva el campo en `detalles` para que el formulario lo muestre junto al campo.
+
+**Índices:** no hay nuevos. Las consultas nuevas filtran por `trabajador_id` y `clase` (`descuentos_trabajador_idx`),
+por `recibos.planilla_id` (`recibos_planilla_idx`) y por `relaciones_laborales.trabajador_id`
+(`relaciones_laborales_trabajador_idx`). No hay llaves foráneas nuevas.
+
+**RLS:** no cambia. Las columnas son de una tabla que ya tiene `politicaPorEmpresa` y las dos de alcance, por localidad y
+por grupo de pago.
+
+**Privilegios:** no cambian. `planilla.descuentos_programados` sigue `{ sin: ['delete'] }` en
+`restricciones-de-planilla.ts`, sin lista de columnas: la aplicación escribe las tres columnas al crear y al corregir. Lo
+que no puede cambiar después de aplicarse lo impide el disparador, no el `GRANT`.
+
+### 37.4 Migración `0050_descuentos_en_la_liquidacion` (hoy `0067`) (generada y completada a mano antes de aplicarla)
+
+Se genera con `npm run bd:generar -w servidor -- planilla descuentos_en_la_liquidacion`. drizzle-kit escribe primero los
+tres `ADD COLUMN` y después los cuatro `ADD CONSTRAINT … CHECK`. **Entre los dos bloques** se insertan a mano estas
+líneas, con su `--> statement-breakpoint`. La migración nunca se aplicó en ningún lado, así que se puede completar.
+
+```sql
+-- PL-8f (§37): lo existente se rellena según su forma (decisión 3 del representante). El disparador que protege un
+-- descuento ya aplicado se apaga solo durante el relleno: el relleno es del dueño de la base, no un cambio de la orden.
+ALTER TABLE "planilla"."descuentos_programados" DISABLE TRIGGER "proteger_descuento_aplicado";--> statement-breakpoint
+UPDATE "planilla"."descuentos_programados"
+   SET "en_la_liquidacion" = CASE WHEN "forma" = 'porcentaje' THEN 'porcentaje_de_la_orden' ELSE 'no_alcanza' END
+ WHERE "clase" IN ('embargo_alimentos', 'embargo_comun');--> statement-breakpoint
+ALTER TABLE "planilla"."descuentos_programados" ENABLE TRIGGER "proteger_descuento_aplicado";--> statement-breakpoint
+```
+
+Puntos que el programador cuida:
+- **Sin el `DISABLE TRIGGER`, la migración falla** con `AR010` en cuanto un embargo ya tenga una línea aprobada, porque
+  la columna nueva cambia el `to_jsonb`. Se apaga solo ese disparador, por su nombre; nunca con `ALL`, que exige
+  superusuario. Todo corre en la transacción del migrador, así que si algo falla el disparador no queda apagado.
+- **El relleno no toca `actualizado_en`.** Si lo tocara, `descuentos_cambiados_tras_calcular` bloquearía la aprobación
+  de las planillas que ya están calculadas.
+- **RLS no estorba:** el dueño de la base no está sujeto a RLS, porque las tablas de Planilla no usan
+  `FORCE ROW LEVEL SECURITY`. El `UPDATE` alcanza a todas las empresas.
+- **`alcanza_indemnizacion` queda en `false` para todo lo existente**, por el `default`. Hoy ninguna línea es de
+  indemnización (lo dice el representante), así que ningún recibo ni reporte cerrado cambia.
+- **Datos existentes:** no hay clientes. En desarrollo, el relleno deja cada embargo en un estado válido para los cuatro
+  checks.
+
+Después del relleno vienen los `ADD CONSTRAINT` que generó drizzle-kit. No hace falta `NOT VALID`: la tabla es pequeña.
+
+### 37.5 Migración `0051_embargos_al_fin_de_la_relacion` (hoy parte de la `0069`) (`--custom`, como dueño de la base)
+
+Una función nueva. Sigue el patrón de `terminar_descuentos_cubiertos`: `security definer`, la empresa sale de
+`app.empresa_id`, devuelve solo ids y se le quita `execute` a `public`.
+
+```sql
+-- PL-8f (§37): con `planilla.embargos.al_terminar_la_relacion = terminar`, al aprobar un finiquito se terminan los embargos
+-- vigentes de quien se liquida, salvo que la persona siga con otra relación abierta. Guardan qué finiquito los terminó
+-- (`cubierto_en_planilla_id`): anular el finiquito los vuelve a vigente con `reabrir_descuentos_cubiertos`, sin otra función.
+CREATE FUNCTION planilla.terminar_embargos_al_fin_de_la_relacion(planilla uuid)
+RETURNS TABLE (descuento_id uuid)
+LANGUAGE sql
+VOLATILE
+SECURITY DEFINER
+SET search_path = pg_catalog, planilla
+AS $$
+  UPDATE planilla.descuentos_programados d
+     SET estado = 'terminado', cubierto_en_planilla_id = planilla, actualizado_en = now()
+    FROM planilla.recibos rc
+    JOIN planilla.planillas p ON p.id = rc.planilla_id
+   WHERE d.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid
+     AND p.id = planilla
+     AND p.empresa_id = d.empresa_id
+     AND p.tipo = 'finiquito'
+     AND p.estado = 'aprobada'
+     AND rc.vigente
+     AND rc.trabajador_id = d.trabajador_id
+     AND d.clase IN ('embargo_alimentos', 'embargo_comun')
+     AND d.estado = 'vigente'
+     AND NOT EXISTS (
+       SELECT 1 FROM planilla.relaciones_laborales r
+        WHERE r.empresa_id = d.empresa_id
+          AND r.trabajador_id = d.trabajador_id
+          AND r.id <> rc.relacion_id
+          AND (r.fecha_de_fin IS NULL OR r.fecha_de_fin > rc.periodo_hasta))
+  RETURNING d.id;
+$$;--> statement-breakpoint
+REVOKE EXECUTE ON FUNCTION planilla.terminar_embargos_al_fin_de_la_relacion(uuid) FROM PUBLIC;--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION planilla.terminar_embargos_al_fin_de_la_relacion(uuid) TO arrancar_app;
+```
+
+- **Por qué `security definer`:** quien aprueba el finiquito puede no ver la localidad o el grupo del descuento. Por
+  RLS, el embargo quedaría sin terminar sin que nadie lo note. Es la misma razón de `terminar_descuentos_cubiertos`.
+- **Se reutiliza `cubierto_en_planilla_id`, sin columna nueva** (pregunta 1 de §37.10). Su TSDoc pasa a decir «la planilla
+  aprobada que lo terminó: al cubrir su monto total o, en un embargo, al aprobarse el finiquito con
+  `al_terminar_la_relacion = terminar`». El check `descuentos_cubierto_solo_terminado` se cumple. El check
+  `descuentos_anulado_con_motivo` permite que `motivo` quede nulo, y así se deja: el motivo («Fin de la relación
+  laboral; finiquito N.º …») va en la entrada de la auditoría. Si se escribiera en la columna, quedaría colgado cuando
+  `reabrir_descuentos_cubiertos` devuelva el embargo a vigente, y esa función no se toca (§37.1).
+- **Cómo la ficha distingue «cubierto» de «terminado al fin de la relación»:** con `cubierto_en_planilla_id` de una
+  planilla de tipo `finiquito` y saldo mayor que 0, o sin `monto_total`, el embargo terminó por el fin de la relación.
+  El DTO expone `terminadoPor: 'cubierto' | 'fin_de_la_relacion' | null`, calculado en
+  `consultas-de-descuentos.drizzle.ts`. No se guarda.
+- **Anular el finiquito:** `reabrirDescuentosCubiertos` (`cierre-de-descuentos.ts`) ya devuelve a vigente todo lo que
+  tiene `cubierto_en_planilla_id = planilla` y deja la entrada `reabrir` en la auditoría. No hace falta nada más.
+
+### 37.6 Configuración (`configuracion-de-descuentos-del-finiquito.ts`, archivo nuevo)
+
+Las cuatro claves van con `niveles: ['empresa', 'instalacion']`, `publica: false` y `auditada: true`. Al ser auditadas,
+cada cambio deja su entrada `configurar` en `planilla.configuracion`, que ya es un recurso permanente desde la 0029 y la
+0037: no hace falta migración.
+
+| Clave | Esquema Zod | Predeterminado | Cómo se lee |
+|---|---|---|---|
+| `planilla.finiquito.saldo_de_anticipos` | `z.enum(['descontar', 'conservar'])` | `'descontar'` | `descontar`: el motor pide el saldo completo de `anticipo` y `deuda_con_el_patrono` después de los embargos, hasta lo disponible. `conservar`: la línea sale con monto 0 y todo el saldo en `pendiente_no_descontado`, con el aviso `saldo_de_deuda_sin_cubrir`; el operador puede subirla con el ajuste de línea |
+| `planilla.finiquito.anticipo_contra_aguinaldo_y_bono14` | `z.enum(['con_autorizacion', 'nunca'])` | `'con_autorizacion'` | Mientras no esté PL-FTa, el puerto de la autorización responde siempre «no hay», así que el resultado es `nunca`. La descripción lo dice |
+| `planilla.finiquito.limite_de_voluntarios_pct` | `z.number().gt(0).max(100).multipleOf(0.0001).nullable()` | `null` | `null` usa `embargo_comun_max_pct` vigente a la fecha de fin. Un valor se usa como `min(valor, embargo_comun_max_pct)`. Si el valor guardado es mayor que el parámetro, el recibo lleva un aviso y rige el parámetro. El tope de ley no puede ir en el esquema porque es un parámetro con vigencia |
+| `planilla.embargos.al_terminar_la_relacion` | `z.enum(['conservar', 'terminar'])` | `'conservar'` | `terminar`: el caso de uso de aprobar llama a la función de §37.5 y deja una entrada `terminar` por embargo |
+
+Las descripciones explican, en el texto del representante, el efecto y el riesgo de cada opción. Por ejemplo:
+«`terminar` no libera al patrono si el juzgado no levantó la orden».
+
+### 37.7 Lo que no cambia de esquema, pero el programador debe saber
+
+- **Las líneas del finiquito usan las mismas tablas.** Cada descuento sale como una línea de `planilla.lineas_de_recibo`
+  con `descuento_programado_id` y `origen` igual que en la ordinaria. Por eso `descontado_de_los_descuentos`,
+  `terminar_descuentos_cubiertos`, `reabrir_descuentos_cubiertos` y `descuentos_cambiados_tras_calcular` ya sirven para el
+  finiquito sin tocarlas. Esta última excluye solo `complementaria`.
+- **Saldo informativo de la constancia (v2):** es el `pendiente_no_descontado` de la línea del anticipo en ese recibo.
+  Queda congelado con la planilla aprobada, así que reimprimir da siempre la misma cifra, aunque el saldo se cobre después
+  en otra temporada. Para eso **el motor emite una línea, aunque sea de monto 0, por cada `anticipo` o
+  `deuda_con_el_patrono` vigente con saldo mayor que 0**. El check `lineas_de_recibo_monto_no_negativo` acepta 0.
+- **Tope mensual de `monto_mensual` en el finiquito:** el recibo de finiquito tiene `periodo_desde = periodo_hasta =`
+  fecha de fin, y una planilla de finiquito puede abarcar más de un mes. El lector agrupa a las personas por el mes de su
+  fecha de fin y llama a `descontado_de_los_descuentos` una vez por mes, con ese `desde` y ese `hasta`. No se cambia la
+  función.
+- **Avisos:** `embargo_activo_en_terminacion`, `saldo_de_deuda_sin_cubrir` y los demás van en `recibos.avisos` (`jsonb`),
+  igual que los de la ordinaria. Solo se suman códigos a `AvisoDeRecibo`.
+- **Constancia v2:** es solo código: `VERSION_ACTUAL_DEL_TEXTO = 2` y un archivo `texto-v2-de-la-constancia.ts`.
+  `emisiones_de_constancia.version_del_texto` ya guarda la versión de cada emisión, y la v1 queda congelada.
+- **Embargo de una relación anterior:** el aviso de la ficha al recontratar es una consulta. Embargos `vigente` de la
+  persona con `fecha_de_inicio` anterior al `fecha_de_inicio` de la relación vigente. No se guarda.
+- **Autorización para aguinaldo y Bono 14:** es de PL-FTa. PL-8f define el puerto (`LectorDeAutorizacionDeAnticipos`),
+  con una implementación que responde `false` hasta que PL-FTa la reemplace.
+
+### 37.8 API, Excel y auditoría
+
+- **API y DTO:** el DTO del descuento suma `enLaLiquidacion`, `montoEnLaLiquidacion` (texto, como todo el dinero),
+  `alcanzaIndemnizacion` y `terminadoPor`. El esquema del formulario suma los tres primeros. `enLaLiquidacion` va **sin
+  `.default()`**, y un `superRefine` lo exige en los embargos. Los permisos no cambian: crear y corregir siguen con
+  `planilla.descuentos.crear` y `planilla.descuentos.editar`. Mostrar el expediente en la constancia exige
+  `planilla.embargos.ver`, como hoy.
+- **Excel** (`http/descuentos.columnas.ts`; importar y exportar, como ya tiene el recurso). Hay tres columnas nuevas al
+  final:
+  - «En la liquidación» (`lista` con los cuatro valores, `requerido: false` en la plantilla). Vacía en un embargo da un
+    error en esa fila y esa columna: **nunca se rellena sola**;
+  - «Monto en la liquidación» (`decimal`);
+  - «Alcanza la indemnización» (`siNo`; vacía = no).
+
+  La importación pasa por el mismo caso de uso, así que valida lo mismo.
+- **Auditoría** (recurso `planilla.descuentos`, permanente desde la 0044):
+  - terminar los embargos al aprobar deja una entrada `terminar` por embargo, con el DTO de antes y el motivo «Fin de la
+    relación laboral; finiquito N.º …»;
+  - cerrar y reabrir lo cubierto sigue como hoy;
+  - el cambio de las cuatro claves va en `planilla.configuracion`.
+
+  Nada se borra.
+
+### 37.9 Orden de implementación (un commit cada paso)
+
+Las dos migraciones (0050 y 0051) van **en el primer paso**. Así la base plantilla de las pruebas se rehace una sola vez
+en toda la serie, y no una vez por paso. En cada paso se corren solo los archivos de prueba que tocó, con el prefijo
+propio (`BD_PRUEBAS=<prefijo>`), y al terminar se corre `bd:limpiar-pruebas` en segundo plano. La suite completa la corre
+el coordinador al integrar. Esto evita el cuello de botella de que cada agente rehaga y llene bases en cada commit.
+
+1. **Datos (backend):**
+   - la tabla Drizzle (tres columnas) y `descuentos-en-la-liquidacion.restricciones.ts`;
+   - la 0050 con el relleno y la 0051 con la función;
+   - `MEDIDAS_EN_LA_LIQUIDACION`, `DatosDeDescuento`, validación y errores del dominio, mapeador, DTO, esquema HTTP y
+     columnas del Excel;
+   - `baseDelEmbargo` usa `alcanzaIndemnizacion` en vez de `clase === 'embargo_alimentos'`.
+
+   Pruebas:
+   - dominio de la validación;
+   - API de crear, corregir e importar, con cada check, incluido «sin valor propuesto»;
+   - el relleno (un embargo aplicado queda con su medida, y la migración no falla);
+   - el disparador: corregir `en_la_liquidacion` de un embargo aplicado da `AR010`.
+2. **Configuración (backend):** `configuracion-de-descuentos-del-finiquito.ts` y su prueba en `configuracion.prueba.ts`.
+3. **Motor del finiquito (backend, dominio puro):**
+   - `limitarDescuentosDelFiniquito` se reemplaza por `calcularEmbargos` y los pasos 4 a 6 en modo finiquito;
+   - la tabla de la decisión 2 por rubro;
+   - el saldo de los anticipos según la clave;
+   - el límite del art. 96 con `limite_de_voluntarios_pct`;
+   - los avisos;
+   - el lector agrupado por mes de fin.
+
+   Pruebas: las 12 de la §5 del dictamen.
+4. **Aprobación y anulación (backend):**
+   - `exigirDescuentosAlDia` y `cerrarDescuentosCubiertos` en el finiquito;
+   - `terminar_embargos_al_fin_de_la_relacion` según la clave, con su auditoría;
+   - el bloqueo del embargo fijado sobre el tope;
+   - anular el finiquito vuelve todo a vigente;
+   - `terminadoPor` en el DTO;
+   - el aviso de embargo de una relación anterior en la ficha.
+
+   Pruebas de API de aprobar y de anular.
+5. **Constancia v2 (backend):** el texto nuevo, el expediente según el permiso, el saldo informativo y sin la línea fija
+   de retener a mano. Prueba de que la v1 emitida antes se reimprime igual.
+6. **PL-8fc (frontend):**
+   - en el formulario de embargos, el selector «En la liquidación» sin valor propuesto, con su ayuda; el monto solo con
+     `monto_ordenado` y la casilla de la indemnización solo en alimentos;
+   - en la ficha, `terminadoPor` y el aviso de una relación anterior;
+   - los avisos nuevos en la pantalla del finiquito;
+   - las cuatro claves en Configuración.
+
+### 37.10 Preguntas (con recomendación; ninguna bloquea el paso 1)
+
+1. **¿Una columna propia para «terminado al fin de la relación»?** Opciones:
+   - a) reutilizar `cubierto_en_planilla_id` y deducir la causa (lo diseñado);
+   - b) una columna nueva `terminado_en_finiquito_id`.
+
+   **Recomiendo a):** anular el finiquito la revierte con la función que ya existe, no toca nada común (§37.1) y la causa
+   se deduce sin ambigüedad. b) agrega una columna, una llave, otra función para revertir y un check más, en la tabla que
+   PL-8d está cambiando.
+2. **Las tres columnas se congelan desde la primera planilla aprobada, aunque sea ordinaria** (decisión 3, y así lo
+   hace el disparador). La consecuencia es que, si el operador eligió mal la medida en un embargo que ya retuvo en la
+   ordinaria, solo puede terminarlo y registrar otro. La alternativa sería congelarlas solo al aplicarse en un finiquito,
+   pero exigiría reescribir el disparador común. **Recomiendo mantener lo decidido**, porque la medida sale de la orden
+   escrita y no cambia. Va para el representante solo si el abogado ve un caso real de corrección.
+3. **Embargo notificado después de la fecha de fin, pero antes de aprobar el finiquito.** _Decidida el 2026-12-21 (ver
+   «Respuesta del representante del usuario (2026-12-21): PL-8f, hallazgos de la revisión», punto 2):_ el lector toma
+   los descuentos con `fecha_de_inicio <=` la fecha del cálculo (o la de fin, si es posterior), no `planilla.hasta`. Lo
+   que se notifique después de aprobar y antes de pagar es de PL-8b. No cambia el esquema.
+4. **Con `saldo_de_anticipos = conservar`, ¿la línea sale en 0 o con la cuota ordinaria?** Diseñé 0, con todo el saldo
+   como pendiente y ajustable: es lo que dice «queda vigente para la próxima temporada». Lo confirma el representante si
+   el programador encuentra un caso en contra.

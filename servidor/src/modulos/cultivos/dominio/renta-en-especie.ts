@@ -11,6 +11,8 @@ export interface RentaEnEspecie {
   articuloId: string;
   /** Valor de mercado de una unidad, en quetzales con hasta 6 decimales. */
   valorUnitario: string;
+  /** El tercero (de la cuenta) que recibe la renta: la contraparte del contrato; nulo en rentas anteriores a este dato. */
+  arrendadorTerceroId: string | null;
 }
 
 /** Lo que cabe en `numeric(14,4)` y en `numeric(15,6)`: dígitos enteros y decimales. */

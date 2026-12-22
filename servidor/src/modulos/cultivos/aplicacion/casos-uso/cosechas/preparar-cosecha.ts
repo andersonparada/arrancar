@@ -57,6 +57,13 @@ function coproductosDelDestino(ciclo: Ciclo, delCultivo: readonly ProductoParaCo
   );
 }
 
+/** La parcela de la cosecha, si se escribe, es una de las del ciclo. */
+function exigirParcelaDelCiclo(ciclo: Ciclo, parcelaId: string | null): void {
+  if (parcelaId === null) return;
+  if (!ciclo.instantanea().parcelas.some((parcela) => parcela.parcelaId === parcelaId))
+    throw new CosechaInvalida('La parcela de la cosecha no es de este ciclo.');
+}
+
 /** Comprueba lo que una cosecha pide de otros registros antes de meter nada a la bodega (§6.4 y §6.5). */
 export class PreparadorDeCosecha {
   constructor(
@@ -66,7 +73,7 @@ export class PreparadorDeCosecha {
   /**
    * @throws FechaDeCosechaInvalida si la fecha es futura, inexistente o anterior al inicio de la empresa.
    * @throws ProductoNoEsDelCultivo o ProductoDeOtroDestino si un artículo no es de los que da el ciclo.
-   * @throws CosechaInvalida si la forma de lo medido no cumple las reglas.
+   * @throws CosechaInvalida si la forma de lo medido no cumple las reglas o la parcela no es del ciclo.
    * @throws CosechaAntesDeLaCarencia si la empresa pidió bloquear la cosecha antes de la carencia.
    */
   async preparar({ operador, ciclo, solicitud, hoy, bloquearPorCarencia }: Entrada): Promise<CosechaPreparada> {
@@ -74,6 +81,7 @@ export class PreparadorDeCosecha {
     if (solicitud.renglones.length === 0) throw new CosechaInvalida('Escriba al menos un producto.');
     if (solicitud.renglones.length > MAXIMO_DE_RENGLONES_DE_COSECHA)
       throw new CosechaInvalida(`Una cosecha lleva hasta ${MAXIMO_DE_RENGLONES_DE_COSECHA} productos.`);
+    exigirParcelaDelCiclo(ciclo, solicitud.parcelaId);
     const delCultivo = await this.puertos.referencias.productosDelCultivo(ciclo.instantanea().cultivoId);
     const productos = this.productosDe({ ciclo, solicitud, delCultivo });
     const principal = principalDelDestino(ciclo, delCultivo);

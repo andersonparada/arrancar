@@ -1,7 +1,6 @@
 import { aumentoDeLaDeuda, montoTotalBaja } from './cambios-del-monto';
 import { formasDeLaClase } from './campos-de-la-clase';
 import { describe, expect, it } from 'vitest';
-import type { Descuento } from '../../servicios/descuentos.tipos';
 import {
   camposDeLaClase,
   datosDelDescuento,
@@ -10,50 +9,8 @@ import {
   edicionDe,
   edicionNueva,
   erroresDeDescuento,
-  type EdicionDeDescuento,
 } from './edicion-de-descuento';
-
-const nueva = (cambios: Partial<EdicionDeDescuento> = {}): EdicionDeDescuento => ({
-  ...edicionNueva({ trabajadorId: 'ana', fecha: '2026-12-15' }),
-  ...cambios,
-});
-
-const registrado = (cambios: Partial<Descuento> = {}): Descuento => ({
-  id: 'd1',
-  trabajadorId: 'ana',
-  conceptoId: 'c1',
-  clase: 'anticipo',
-  forma: 'cuota',
-  cuota: '100.00',
-  porcentaje: null,
-  montoTotal: '500.00',
-  descontado: '100.00',
-  saldo: '400.00',
-  fechaDeInicio: '2026-11-01',
-  juzgado: null,
-  expediente: null,
-  fechaDeNotificacion: null,
-  beneficiarioTerceroId: null,
-  autorizacionEscrita: false,
-  alcanzaAguinaldoYBono14: false,
-  incluyeBonificacion: false,
-  alimentosAtrasadosDesde: null,
-  subtipoDeDeuda: null,
-  constanciaTipo: null,
-  constanciaNumero: null,
-  constanciaFecha: null,
-  abonado: '0.00',
-  reintegrado: null,
-  periodosMinimosDelPlan: 5,
-  estado: 'vigente',
-  motivo: null,
-  formaDePago: null,
-  fechaDePago: null,
-  pagador: null,
-  registradoPor: null,
-  pagadoPor: null,
-  ...cambios,
-});
+import { nueva, registrado } from './edicion-de-descuento.soporte';
 
 describe('camposDeLaClase', () => {
   it('los embargos piden la orden del juzgado y los voluntarios, la autorización', () => {
@@ -89,9 +46,12 @@ describe('erroresDeDescuento', () => {
     expect(erroresDeDescuento(nueva({ clase: 'deuda_con_el_patrono', cuota: '50' })).montoTotal).toBeDefined();
   });
 
-  it('un embargo pide juzgado, expediente y fecha de notificación', () => {
-    const errores = erroresDeDescuento(nueva({ clase: 'embargo_comun', cuota: '100' }));
-    expect(Object.keys(errores).sort()).toEqual(['expediente', 'fechaDeNotificacion', 'juzgado']);
+  it('un embargo pide juzgado, expediente, fecha de notificación y la medida en el finiquito, sin proponer ninguna', () => {
+    const embargo = nueva({ clase: 'embargo_comun', cuota: '100' });
+    expect(embargo.enLaLiquidacion).toBeNull();
+    const errores = erroresDeDescuento(embargo);
+    expect(Object.keys(errores).sort()).toEqual(['enLaLiquidacion', 'expediente', 'fechaDeNotificacion', 'juzgado']);
+    expect(errores.enLaLiquidacion).toContain('según lo que dice la orden');
   });
 
   it('un voluntario sin autorización escrita no pasa', () => {

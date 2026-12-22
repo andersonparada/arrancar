@@ -114,6 +114,13 @@ describe('RegistrarPerdida', () => {
       expect.objectContaining({ origen: 'perdida', montoCentavos: -25_000, esReversa: false, rubroId: null }),
     ]);
     expect(publicador.nombres()).toEqual(['cultivos.perdida_registrada']);
+    expect(publicador.publicados[0]!.datos).toMatchObject({ soporte: 'acta_notarial', conActa: true });
+  });
+
+  it('sin acta (informe técnico o ningún soporte), el evento lo dice para que Contabilidad use su llave', async () => {
+    await registrar({ soporte: 'informe_tecnico' });
+
+    expect(publicador.publicados[0]!.datos).toMatchObject({ conActa: false });
   });
 
   it('con monto escrito, lo usa tal cual', async () => {

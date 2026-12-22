@@ -40,12 +40,18 @@ export interface PoliticasDeAnticipos {
   diasDeInicioLejano(operador: Operador): Promise<number>;
 }
 
+/** Un descuento que cambió de estado y cómo estaba antes del cambio (lo que va a la auditoría). */
+export interface DescuentoCambiado {
+  id: string;
+  anterior: unknown;
+}
+
 /** Lo que Planilla hace con los descuentos al aprobar y al anular una planilla (§5.18). */
 export interface CierreDeDescuentos {
-  /** Termina los descuentos con monto total que la planilla aprobada acaba de cubrir; devuelve sus ids. */
-  terminarCubiertosPor(planillaId: string): Promise<string[]>;
-  /** Devuelve a vigente los que esa planilla había cubierto, al anularla; devuelve sus ids. */
-  reabrirCubiertosPor(planillaId: string): Promise<string[]>;
+  /** Termina los descuentos con monto total que la planilla aprobada acaba de cubrir; devuelve cada uno con cómo estaba antes. */
+  terminarCubiertosPor(planillaId: string): Promise<DescuentoCambiado[]>;
+  /** Devuelve a vigente los que esa planilla había cubierto, al anularla; devuelve cada uno con cómo estaba antes. */
+  reabrirCubiertosPor(planillaId: string): Promise<DescuentoCambiado[]>;
   /** ¿Algún descuento con líneas de esa planilla se cerró después por condonación, anulación o finiquito (§37.14)? */
   hayCerradosDespuesDe(planillaId: string): Promise<boolean>;
   /** ¿Anular la planilla dejaría reintegrado más de lo que las demás planillas descontaron? */
@@ -54,6 +60,8 @@ export interface CierreDeDescuentos {
   cambiadosTrasCalcular(planillaId: string): Promise<number>;
   /** De quién es la condonación o el reintegro que la planilla calculada no tiene al día, hasta donde llega el alcance. */
   conNovedadesSinAlDia(planillaId: string): Promise<string[]>;
+  /** Cuántos descuentos tienen en la planilla líneas que, sumadas, pasan de su saldo. */
+  sobreElSaldo(planillaId: string): Promise<number>;
 }
 
 /** El concepto elegido para un descuento. */
@@ -63,12 +71,47 @@ export interface ConceptoDelDescuento {
   activo: boolean;
 }
 
+/**
+ * Cómo está una relación de la persona frente a un embargo (función `planilla.finiquitos_ante_el_embargo`): `vigente` es
+ * la que no ha terminado hoy; los demás casos son de las terminadas y dicen cómo va su finiquito.
+ */
+export type CasoDelFiniquito =
+  | 'vigente'
+  | 'sin_aprobar'
+  | 'por_pagar'
+  | 'por_pagar_sin_la_orden'
+  | 'pagado_con_orden_anterior'
+  | 'pagado_sin_retencion_por_hacer'
+  | 'pagado_con_orden_posterior';
+
+export interface RelacionAnteElEmbargo {
+  /** Nula en la relación sin fin. */
+  fechaDeFin: string | null;
+  caso: CasoDelFiniquito;
+}
+
+/** Lo que de una orden decide cómo la alcanzan los finiquitos; `descuentoId` es nulo antes de registrarla. */
+export interface OrdenAnteLosFiniquitos {
+  trabajadorId: string;
+  fechaDeNotificacion: string;
+  fechaDeInicio: string;
+  hoy: string;
+  descuentoId: string | null;
+}
+
 export interface ConsultasDeDescuentos {
   listar(filtro: FiltroDeDescuentos): Promise<DescuentoDto[]>;
   /** @throws RecursoNoEncontrado si no existe o el usuario no lo ve. */
   obtener(descuentoId: string): Promise<DescuentoDto>;
-  /** La localidad y el grupo de la condición de la persona en la fecha; `null` si no tiene relación vigente o no la ve. */
-  ubicacionDelTrabajador(trabajadorId: string, fecha: string): Promise<UbicacionDeDescuento | null>;
+  /** La localidad y el grupo de la ficha, sin que cambie hasta terminar; `null` si no la ve o no tiene grupo de pago. */
+  ubicacionDeLaFicha(trabajadorId: string): Promise<UbicacionDeDescuento | null>;
+  /** ¿Alguna relación laboral de la persona cubre la fecha? */
+  tieneRelacionEn(trabajadorId: string, fecha: string): Promise<boolean>;
+  /**
+   * Todas las relaciones de la persona ante el embargo, de la más reciente a la más antigua, también las de localidades o
+   * grupos que quien pregunta no ve (solo el caso y la fecha de fin): preguntar solo por quien ya ve.
+   */
+  finiquitosAnteElEmbargo(orden: OrdenAnteLosFiniquitos): Promise<RelacionAnteElEmbargo[]>;
   /** El nombre de la persona, para el beneficiario de un cheque o una nota; `null` si no existe o no la ve. */
   nombreDelTrabajador(trabajadorId: string): Promise<string | null>;
   /** El tercero (Terceros) de la persona, el auxiliar de lo que debe al patrono; `null` si no existe o no la ve. */

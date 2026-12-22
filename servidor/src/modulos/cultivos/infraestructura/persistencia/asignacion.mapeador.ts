@@ -15,11 +15,19 @@ function rentaDe(fila: FilaDeAsignacion): RentaEnEspecie | null {
     cantidad: fila.cantidad as string,
     articuloId: fila.articuloId as string,
     valorUnitario: fila.valorUnitario as string,
+    arrendadorTerceroId: fila.arrendadorTerceroId,
   };
 }
 
 /** Las columnas propias de la renta en especie; nulas en una compra o un movimiento. */
-const SIN_RENTA = { contratoId: null, mes: null, cantidad: null, articuloId: null, valorUnitario: null };
+const SIN_RENTA = {
+  contratoId: null,
+  mes: null,
+  cantidad: null,
+  articuloId: null,
+  valorUnitario: null,
+  arrendadorTerceroId: null,
+};
 
 function columnasDeRenta(renta: RentaEnEspecie | null) {
   return renta ? { ...renta } : SIN_RENTA;
@@ -40,6 +48,7 @@ function datosDe(fila: FilaDeAsignacion): DatosDeAsignacion {
     conceptoDeGastoId: fila.conceptoDeGastoId,
     conceptoBancarioId: fila.conceptoBancarioId,
     montoCentavos: aCentavos(fila.monto),
+    ivaNoAcreditableCentavos: aCentavos(fila.ivaNoAcreditable),
     observaciones: fila.observaciones,
     renta: rentaDe(fila),
   };
@@ -81,6 +90,7 @@ export const mapeadorDeAsignacion = {
       conceptoDeGastoId: p.conceptoDeGastoId,
       conceptoBancarioId: p.conceptoBancarioId,
       monto: deCentavos(p.montoCentavos),
+      ivaNoAcreditable: deCentavos(p.ivaNoAcreditableCentavos),
       observaciones: p.observaciones,
       ...columnasDeRenta(p.renta),
     };

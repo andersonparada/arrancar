@@ -1,0 +1,2 @@
+ALTER TABLE "cultivos"."cosechas" ADD COLUMN "parcela_id" uuid;--> statement-breakpoint
+ALTER TABLE "cultivos"."cosechas" ADD CONSTRAINT "cosechas_parcela_del_ciclo_fk" FOREIGN KEY ("ciclo_id","parcela_id","empresa_id") REFERENCES "cultivos"."parcelas_de_ciclos"("ciclo_id","parcela_id","empresa_id") ON DELETE no action ON UPDATE no action;

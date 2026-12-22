@@ -23,28 +23,48 @@ const aSaldo = (fila: FilaDeSaldo): SaldoInicialDeUnaClase => ({
 
 const primerDiaDelMes = (fecha: string) => `${fecha.slice(0, 7)}-01`;
 
+/**
+ * Cada activo de saldo inicial vivo a la fecha, con si seguía en construcción. La condición lleva la fecha como parámetro:
+ * se calcula aquí una sola vez para poder agrupar fuera por su columna (repetida en el `group by`, PostgreSQL no la
+ * reconoce como la del `select`).
+ */
+const saldosPorActivo = (fecha: string) =>
+  transaccionEnCurso()
+    .select({
+      claseId: activos.claseId,
+      nombre: clases.nombre,
+      enConstruccion:
+        sql<boolean>`(${activos.fechaDeInicioDeUso} is null or ${activos.fechaDeInicioDeUso} > ${fecha})`.as(
+          'en_construccion',
+        ),
+      costo: saldosIniciales.costo,
+      acumulada: saldosIniciales.depreciacionAcumuladaContable,
+    })
+    .from(saldosIniciales)
+    .innerJoin(activos, eq(activos.id, saldosIniciales.activoId))
+    .innerJoin(clases, eq(clases.id, activos.claseId))
+    .where(
+      and(
+        lte(saldosIniciales.fechaDeCorte, fecha),
+        or(ne(activos.estado, 'dado_de_baja'), gt(activos.fechaDeBaja, fecha)),
+      ),
+    )
+    .as('saldos_por_activo');
+
 /** Las lecturas que Contabilidad pide a Activos fijos; la seguridad por empresa (RLS) limita lo que se ve. */
 export class ConsultasParaContabilidadDrizzle implements ConsultasParaContabilidad {
   async saldosInicialesAl(fecha: string): Promise<SaldoInicialDeUnaClase[]> {
-    const enConstruccion = sql<boolean>`(${activos.fechaDeInicioDeUso} is null or ${activos.fechaDeInicioDeUso} > ${fecha})`;
+    const porActivo = saldosPorActivo(fecha);
     const filas = await transaccionEnCurso()
       .select({
-        claseId: activos.claseId,
-        nombre: clases.nombre,
-        enConstruccion,
-        costo: sql<string>`sum(${saldosIniciales.costo})::text`,
-        acumulada: sql<string>`sum(${saldosIniciales.depreciacionAcumuladaContable})::text`,
+        claseId: porActivo.claseId,
+        nombre: porActivo.nombre,
+        enConstruccion: porActivo.enConstruccion,
+        costo: sql<string>`sum(${porActivo.costo})::text`,
+        acumulada: sql<string>`sum(${porActivo.acumulada})::text`,
       })
-      .from(saldosIniciales)
-      .innerJoin(activos, eq(activos.id, saldosIniciales.activoId))
-      .innerJoin(clases, eq(clases.id, activos.claseId))
-      .where(
-        and(
-          lte(saldosIniciales.fechaDeCorte, fecha),
-          or(ne(activos.estado, 'dado_de_baja'), gt(activos.fechaDeBaja, fecha)),
-        ),
-      )
-      .groupBy(activos.claseId, clases.nombre, enConstruccion);
+      .from(porActivo)
+      .groupBy(porActivo.claseId, porActivo.nombre, porActivo.enConstruccion);
     return filas.map(aSaldo);
   }
 

@@ -43,13 +43,13 @@ export interface RenglonDeCosechaDatos {
 /** Lo que se sabe de una cosecha al registrarla: dónde, cuándo y qué productos entraron. */
 export interface DatosDeCosecha {
   cicloId: string;
+  /** La parcela del ciclo de donde salió la cosecha; nulo si no se sabe o salió de varias. */
+  parcelaId: string | null;
   localidadId: string;
   fecha: string;
   bodegaId: string;
   documentoDeInventarioId: string;
   valuacion: ValuacionDeCosecha;
-  /** La cuenta de resultados que Contabilidad acredita; solo con la valuación `otros_ingresos`. */
-  cuentaDeOtrosIngresosId: string | null;
   /** Entró como subproducto con el ciclo ya cerrado (CU-7f): no forma parte del cierre y se anula sin reabrir el ciclo. */
   recibidaTrasCierre: boolean;
   /** Se cosechó antes de la carencia de algún insumo aplicado y vigente. */
@@ -116,6 +116,4 @@ export function exigirCosechaValida(datos: DatosDeCosecha): void {
     throw new CosechaInvalida(`Una cosecha lleva hasta ${MAXIMO_DE_RENGLONES_DE_COSECHA} productos.`);
   renglones.forEach(exigirRenglon);
   exigirTexto(datos.observaciones, 'Observaciones', 300);
-  if ((datos.valuacion === 'otros_ingresos') !== (datos.cuentaDeOtrosIngresosId !== null))
-    throw new CosechaInvalida('La cuenta de otros ingresos va solo cuando la cosecha entra como otros ingresos.');
 }

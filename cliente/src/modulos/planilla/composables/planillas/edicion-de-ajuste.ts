@@ -10,6 +10,8 @@ export interface EdicionDeAjuste {
   montoActual: string;
   monto: string;
   motivo: string;
+  /** El descuento no tiene monto total (voluntario por cuota): su saldo no se conoce y no hay tope que lo limite. */
+  saldoDesconocido: boolean;
 }
 
 export const ajusteCerrado = (): EdicionDeAjuste => ({
@@ -21,6 +23,7 @@ export const ajusteCerrado = (): EdicionDeAjuste => ({
   montoActual: '',
   monto: '',
   motivo: '',
+  saldoDesconocido: false,
 });
 
 /** Salen de una condonación, un reintegro o la cuota del IGSS: el servidor no deja cambiarlas a mano. */
@@ -45,6 +48,7 @@ export function ajusteDe(recibo: Recibo, linea: LineaDeRecibo, nombreDelConcepto
     montoActual: linea.monto ?? '',
     monto: linea.monto ?? '',
     motivo: '',
+    saldoDesconocido: linea.sinSaldoConocido === true,
   };
 }
 

@@ -32,6 +32,7 @@ import { ConsultasDeCambiosDrizzle } from '../infraestructura/persistencia/consu
 import { ConsultasDePlanillasDrizzle } from '../infraestructura/persistencia/consultas-de-planillas.drizzle.js';
 import { ConsultasDeRecibosDrizzle } from '../infraestructura/persistencia/consultas-de-recibos.drizzle.js';
 import { LectorDeAcumuladosDrizzle } from '../infraestructura/persistencia/lector-de-acumulados.drizzle.js';
+import { LectorDeOrdinarioDeLaVentanaDrizzle } from '../infraestructura/persistencia/lector-de-ordinario-de-la-ventana.drizzle.js';
 import { LectorDeDescuentosDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-descuentos-de-calculo.drizzle.js';
 import { LectorDeConceptosDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-conceptos-de-calculo.drizzle.js';
 import { LectorDeHistorialDeFiniquitoDrizzle } from '../infraestructura/persistencia/lector-de-historial-de-finiquito.drizzle.js';
@@ -49,6 +50,11 @@ import { PoliticasContablesEnConfiguracion } from '../infraestructura/politicas-
 import { PoliticasDeFiniquitoEnConfiguracion } from '../infraestructura/politicas-de-finiquito-en-configuracion.js';
 import { PoliticasDeLaPlanillaEnConfiguracion } from '../infraestructura/politicas-de-la-planilla-en-configuracion.js';
 import { calendarioLaboralDePlanilla, lectorDeCifras } from './cifras.js';
+import { ArmadorDeDescuentosDelFiniquito } from '../aplicacion/armador-de-descuentos-del-finiquito.js';
+import { DepartamentosDeLocalidadesDrizzle } from '../infraestructura/persistencia/departamentos-de-localidades.drizzle.js';
+import { PoliticasDeDescuentosDelFiniquitoEnConfiguracion } from '../infraestructura/politicas-de-descuentos-del-finiquito-en-configuracion.js';
+import { CierreDeEmbargosDrizzle } from '../infraestructura/persistencia/cierre-de-embargos.drizzle.js';
+import { SinAutorizacionDeAnticipos } from '../infraestructura/sin-autorizacion-de-anticipos.js';
 import { controladorDeNovedades } from './novedades.js';
 import { rutasDeNovedadesEnExcelComponidas } from './novedades-excel.js';
 
@@ -74,6 +80,15 @@ const calculadorDeFiniquito = (conceptos: LectorDeConceptosDeCalculoDrizzle) =>
     cifras: lectorDeCifras,
     politicas: new PoliticasDeFiniquitoEnConfiguracion(),
     datosPatronales: new RepositorioDeDatosPatronalesDrizzle(),
+    descuentos: new ArmadorDeDescuentosDelFiniquito({
+      descuentos: new LectorDeDescuentosDeCalculoDrizzle(),
+      cifras: lectorDeCifras,
+      localidades: new DepartamentosDeLocalidadesDrizzle(),
+      autorizaciones: new SinAutorizacionDeAnticipos(),
+      ventanas: new LectorDeOrdinarioDeLaVentanaDrizzle(),
+    }),
+    politicasDeDescuentos: new PoliticasDeDescuentosDelFiniquitoEnConfiguracion(),
+    reloj: dependenciasCompartidas().reloj,
   });
 
 /** El cálculo: lee personas, conceptos y la ley y corre el motor puro. */
@@ -124,6 +139,8 @@ function cierreDeDescuentos() {
   return {
     descuentos: new RepositorioDeDescuentosDrizzle(),
     consultasDeDescuentos: new ConsultasDeDescuentosDrizzle(),
+    embargosAlTerminar: new CierreDeEmbargosDrizzle(),
+    politicasDeEmbargos: new PoliticasDeDescuentosDelFiniquitoEnConfiguracion(),
   };
 }
 

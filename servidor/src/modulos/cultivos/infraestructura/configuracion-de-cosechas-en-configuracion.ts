@@ -33,11 +33,10 @@ export class ConfiguracionDeCosechasEnConfiguracion implements ConfiguracionDeCo
 
   /** Lo que la empresa fijó para los subproductos que llegan con el ciclo cerrado. */
   private async trasElCierre(leer: <T>(clave: string) => Promise<T>) {
-    const [subproductoTrasCierre, diasSubproductoTrasCierre, cuentaDeOtrosIngresosId] = await Promise.all([
+    const [subproductoTrasCierre, diasSubproductoTrasCierre] = await Promise.all([
       leer<ParametrosDeCosecha['subproductoTrasCierre']>('cultivos.cosechas.subproducto_tras_cierre'),
       leer<number>('cultivos.cosechas.dias_subproducto_tras_cierre'),
-      leer<string | null>('cultivos.cosechas.cuenta_otros_ingresos_subproductos'),
     ]);
-    return { subproductoTrasCierre, diasSubproductoTrasCierre, cuentaDeOtrosIngresosId };
+    return { subproductoTrasCierre, diasSubproductoTrasCierre };
   }
 }

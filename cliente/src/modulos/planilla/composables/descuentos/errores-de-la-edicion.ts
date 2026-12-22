@@ -2,6 +2,7 @@ import { camposDeLaClase } from './campos-de-la-clase';
 import { erroresDelCambioDeSubtipo } from './cambios-del-monto';
 import { erroresDeConstancia } from './constancia-de-descuento';
 import { decimal, type EdicionDeDescuento } from './edicion-de-descuento';
+import { erroresEnLaLiquidacion } from './edicion-en-la-liquidacion';
 
 const ES_DECIMAL = /^\d+(\.\d{1,2})?$/;
 const ES_PORCENTAJE = /^\d{1,3}(\.\d{1,4})?$/;
@@ -39,7 +40,7 @@ function erroresDelEmbargo(edicion: EdicionDeDescuento): Record<string, string> 
   if (!edicion.juzgado.trim()) errores.juzgado = 'Escriba el juzgado que ordenó el embargo.';
   if (!edicion.expediente.trim()) errores.expediente = 'Escriba el número de expediente de la orden.';
   if (!edicion.fechaDeNotificacion) errores.fechaDeNotificacion = 'Escriba la fecha en que se notificó la orden.';
-  return errores;
+  return { ...errores, ...erroresEnLaLiquidacion(edicion) };
 }
 
 const SIN_AUTORIZACION = 'Un descuento voluntario necesita la autorización escrita de la persona.';

@@ -3,6 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { Ciclo, type DatosDeCiclo } from '../../../dominio/ciclo.js';
 import { DivisionDeCiclo } from '../../../dominio/division-de-ciclo.js';
+import { exigirParcelasSinCosechas } from '../ciclos/exigir-parcelas-sin-cosechas.js';
 import { ParcelaConLabores } from '../../../dominio/errores-de-labores.js';
 import { repartirPresupuesto } from '../../../dominio/presupuesto-proporcional.js';
 import type { RenglonDePresupuesto } from '../../../dominio/renglon-de-presupuesto.js';
@@ -159,6 +160,7 @@ export class DividirCiclo {
     const antes = origen.instantanea().parcelas.map((parcela) => parcela.parcelaId);
     const quitadas = antes.filter((id) => !quedan.some((parcela) => parcela.parcelaId === id));
     if ((await referencias.parcelasConLabores(cicloId, quitadas)).length > 0) throw new ParcelaConLabores();
+    await exigirParcelasSinCosechas(referencias, { cicloId, parcelaIds: quitadas });
     if (origen.instantanea().asociadoACicloId === null) {
       const areas = quedan.map(({ parcelaId, areaSembradaCentesimas: areaCentesimas }) => ({
         parcelaId,

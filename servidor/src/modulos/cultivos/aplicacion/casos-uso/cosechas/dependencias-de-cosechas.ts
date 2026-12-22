@@ -11,6 +11,7 @@ import type {
   ConfiguracionDeCosechas,
   ConsultasDeCosechas,
   ConsultasParaCostear,
+  EnlacesDeOtrosIngresos,
   InventarioParaCosechar,
   ReferenciasDeCosechas,
   RepositorioDeCosechas,
@@ -35,6 +36,8 @@ export interface DependenciasDeCosechas {
   configuracion: ConfiguracionDeCosechas;
   inventario: InventarioParaCosechar;
   fechaDeInicio: FechaDeInicioDeLaEmpresa;
+  /** Si Contabilidad tiene a dónde acreditar un subproducto recibido como otros ingresos. */
+  enlaces: EnlacesDeOtrosIngresos;
   /** Cuida que anular una cosecha no deje la renta en porcentaje por encima de lo cosechado. */
   renta: Pick<RevisorDeRentaDelCierre, 'revisar'>;
 }

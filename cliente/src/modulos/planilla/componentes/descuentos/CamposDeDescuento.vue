@@ -10,8 +10,13 @@ import { aumentoDeLaDeuda, cambiaElSubtipo } from '../../composables/descuentos/
 import { formasDeLaClase } from '../../composables/descuentos/campos-de-la-clase';
 import { usarConfiguracionDeDescuentos } from '../../composables/descuentos/configuracion-de-descuentos';
 import { camposDeLaClase, type EdicionDeDescuento } from '../../composables/descuentos/edicion-de-descuento';
-import { AYUDA_DE_CLASE, AYUDA_DE_FORMA, NOMBRES_DE_FORMA } from '../../composables/descuentos/textos-de-descuentos';
-import type { ClaseDeDescuento } from '../../servicios/descuentos.tipos';
+import {
+  AYUDA_DE_CLASE,
+  ayudaDeLaFechaDeInicio,
+  AYUDA_DE_FORMA,
+  NOMBRES_DE_FORMA,
+} from '../../composables/descuentos/textos-de-descuentos';
+import type { ClaseDeDescuento, FormaDeDescuento } from '../../servicios/descuentos.tipos';
 import CamposDeConstancia from './CamposDeConstancia.vue';
 import CamposDelEmbargo from './CamposDelEmbargo.vue';
 import SelectorDeBeneficiario from './SelectorDeBeneficiario.vue';
@@ -127,6 +132,7 @@ const cambiaSubtipo = computed(() => cambiaElSubtipo(edicion.value));
         etiqueta="Se descuenta desde"
         tipo="date"
         requerido
+        :ayuda="ayudaDeLaFechaDeInicio({ ...edicion, clase: edicion.clase })"
         :error="errores.fechaDeInicio"
       />
       <CamposDelEmbargo

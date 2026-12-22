@@ -150,15 +150,19 @@ describe('lo que Cultivos responde a Contabilidad', () => {
   });
 
   it('llaves de enlace: sus cultivos y sus localidades según el rol', async () => {
-    const porRol = (rol: 'cultivos_en_proceso' | 'costos_agricolas_por_distribuir' | 'perdidas_agricolas') =>
+    const porRol = (
+      rol: 'cultivos_en_proceso' | 'costos_agricolas_por_distribuir' | 'perdidas_agricolas' | 'proveedores',
+    ) =>
       preguntarACultivos(e, (operador) => mediador.preguntarATodos(operador, 'contabilidad.llaves_de_enlace', { rol }));
 
     const cultivos = await porRol('cultivos_en_proceso');
     const localidades = await porRol('costos_agricolas_por_distribuir');
-    const otro = await porRol('perdidas_agricolas');
+    const perdidas = await porRol('perdidas_agricolas');
+    const otro = await porRol('proveedores');
 
     expect(cultivos!.map((l) => l.llave)).toContain(e.anualId);
     expect(localidades!.map((l) => l.llave)).toEqual([e.localidadId]);
+    expect(perdidas!.map((l) => l.llave)).toEqual(['con_acta', 'sin_acta']);
     expect(otro).toBeNull();
   });
 });

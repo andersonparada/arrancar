@@ -1,7 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
-import type { DescuentoProgramado } from '../../../dominio/descuento-programado.js';
+import type { DescuentoProgramado, UbicacionDeDescuento } from '../../../dominio/descuento-programado.js';
 import { DescuentoConAplicaciones, DescuentoInvalido } from '../../../dominio/errores-de-descuento.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
@@ -31,6 +31,8 @@ import {
   RECURSO_DE_DESCUENTOS,
   type DependenciasDeDescuentos,
 } from './dependencias-de-descuentos.js';
+import { ubicacionDelDescuento, ubicacionDeLaFicha } from './ubicacion-del-descuento.js';
+import { avisosDelEmbargo, cambiaLaRetencion, type AvisosDelEmbargo } from './avisos-del-embargo.js';
 import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
 
 /** Lo que editar necesita además de lo común: la separación de funciones y el registro de la condonación, por si condona. */
@@ -84,26 +86,44 @@ export class EditarDescuento {
       cobradoDe(antes),
     );
     const advertencias = [...deSubtipo, ...(await this.revisar(operador, { ...datos, antes, condonado }))];
+    descuento.ubicar(await this.ubicacion(solicitud, antes));
     await descuentos.guardar(descuento);
+    const embargo = await this.avisosDeLaCorreccion(operador, antes);
     await this.informarElAumento(operador, { antes, solicitud });
     if (condonado > 0) await this.condonarLaDiferencia(operador, { antes, condonado, motivo: datos.motivo });
     const conMotivo = condonado > 0 || deSubtipo.length > 0;
-    await this.dejarRastro({ antes, condonado, motivo: datos.motivo, conMotivo });
-    return { ...proyectarDescuento(await consultas.obtener(descuentoId), vista), advertencias };
+    const motivo = conMotivo ? (motivoValido(datos.motivo ?? '') ?? '') : embargo.motivo;
+    await this.dejarRastro({ antes, condonado, motivo });
+    return {
+      ...proyectarDescuento(await consultas.obtener(descuentoId), vista),
+      advertencias: [...advertencias, ...embargo.avisos],
+    };
   }
 
-  private dejarRastro(datos: {
-    antes: DescuentoDto;
-    condonado: number;
-    motivo?: string | null | undefined;
-    conMotivo: boolean;
-  }): Promise<void> {
+  /** La ubicación de la ficha; quien cambia la fecha de algo que no es embargo necesita una relación que la cubra. */
+  private ubicacion(solicitud: SolicitudDeDescuento, antes: DescuentoDto): Promise<UbicacionDeDescuento> {
+    const { consultas } = this.dependencias;
+    const { trabajadorId, clase, fechaDeInicio } = solicitud;
+    if (esEmbargo(clase) || fechaDeInicio === antes.fechaDeInicio) return ubicacionDeLaFicha(consultas, trabajadorId);
+    return ubicacionDelDescuento(consultas, { trabajadorId, fecha: fechaDeInicio });
+  }
+
+  /** Los avisos del embargo ya corregido; los de finiquitos, solo si cambió lo que se retiene. */
+  private async avisosDeLaCorreccion(operador: Operador, antes: DescuentoDto): Promise<AvisosDelEmbargo> {
+    const { consultas, reloj } = this.dependencias;
+    const orden = await consultas.obtener(antes.id);
+    const revisarFiniquitos = cambiaLaRetencion(antes, orden);
+    return avisosDelEmbargo(consultas, { orden, hoy: await reloj.hoy(operador), revisarFiniquitos });
+  }
+
+  /** La corrección en la auditoría, con el saldo condonado, el motivo o la marca del embargo frente a un finiquito. */
+  private dejarRastro(datos: { antes: DescuentoDto; condonado: number; motivo: string | null }): Promise<void> {
     return this.dependencias.auditoria.registrar({
       recurso: RECURSO_DE_DESCUENTOS,
       registroId: datos.antes.id,
       accion: 'corregir',
       anterior: anteriorConSaldoCondonado(datos.antes, datos.condonado),
-      ...(datos.conMotivo ? { motivo: motivoValido(datos.motivo ?? '') ?? '' } : {}),
+      ...(datos.motivo === null ? {} : { motivo: datos.motivo }),
     });
   }
 

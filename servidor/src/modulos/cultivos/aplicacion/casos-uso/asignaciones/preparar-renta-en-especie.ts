@@ -60,7 +60,9 @@ export class PreparadorDeRentaEnEspecie {
     const fecha = await this.destino.fecha(operador, { fechaDelOrigen: fechaContable, ciclo });
     await this.destino.exigirDespuesDelInicio(operador, fecha.fecha);
     const avisos = [...avisosDe(fecha), ...avisosDeRenta];
-    return { datos: this.datos({ solicitud, mes, localidadId, fecha, montoCentavos }), ciclo, avisos };
+    const { contraparteTerceroId } = await this.dependencias.contratos.obtener(operador, solicitud.contratoId);
+    const arrendador = { arrendadorTerceroId: contraparteTerceroId };
+    return { datos: this.datos({ solicitud, mes, localidadId, fecha, montoCentavos, arrendador }), ciclo, avisos };
   }
 
   private datos(entrada: {
@@ -69,14 +71,16 @@ export class PreparadorDeRentaEnEspecie {
     localidadId: string;
     fecha: FechaDeAsignacion;
     montoCentavos: number;
+    arrendador: { arrendadorTerceroId: string };
   }): DatosDeAsignacion {
-    const { solicitud, mes, localidadId, fecha, montoCentavos } = entrada;
+    const { solicitud, mes, localidadId, fecha, montoCentavos, arrendador } = entrada;
     const { cicloId, rubroId, observaciones } = solicitud;
     return {
       ...{ fecha: fecha.fecha, fechaDelOrigen: mes, localidadId, cicloId, rubroId, origen: 'renta_en_especie' },
       ...{ lineaDeDocumentoId: null, documentoDeCompraId: null, movimientoBancarioId: null },
       ...{ conceptoDeGastoId: null, conceptoBancarioId: null, montoCentavos, observaciones },
-      renta: { ...rentaDe(solicitud), mes },
+      ivaNoAcreditableCentavos: 0,
+      renta: { ...rentaDe(solicitud), ...arrendador, mes },
     };
   }
 }

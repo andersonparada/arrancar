@@ -32,6 +32,10 @@ export const esDelParDeCondonacion = (linea: LineaCalculada): boolean =>
 /** ¿Devuelve lo descontado de más? No es salario: va fuera de lo disponible y se paga completo (decisión 8 de §37.15). */
 const devuelveUnDescuento = (linea: LineaCalculada): boolean => 'devuelveDescuento' in NATURALEZAS[linea.naturaleza];
 
+/** ¿Queda fuera de lo que responde por descuentos? El par de la condonación y el reintegro (ni base embargable ni reparto). */
+export const quedaFueraDeLosDescuentos = (linea: LineaCalculada): boolean =>
+  esDelParDeCondonacion(linea) || devuelveUnDescuento(linea);
+
 /**
  * Lo que los descuentos pueden tomar: lo devengado en dinero sin el par de la condonación ni el reintegro. El par se cancela
  * solo (el trabajador ya recibió el dinero) y el reintegro se paga completo; el IGSS y el ISR del ingreso de la condonación
@@ -43,8 +47,7 @@ export const disponibleDe = (lineas: readonly LineaCalculada[]): number =>
     (linea) =>
       esIngreso(linea) &&
       !('enEspecie' in NATURALEZAS[linea.naturaleza]) &&
-      !esDelParDeCondonacion(linea) &&
-      !devuelveUnDescuento(linea),
+      !quedaFueraDeLosDescuentos(linea),
   );
 
 type Afectacion = keyof Afectaciones;

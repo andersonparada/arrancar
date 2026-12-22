@@ -1,13 +1,13 @@
 import type { Ciclo } from '../../../dominio/ciclo.js';
-import { CuentaDeOtrosIngresosInvalida } from '../../../dominio/errores-de-cosechas.js';
 import { exigirDentroDeLaVentana, type ModoTrasCierre } from '../../../dominio/subproducto-tras-cierre.js';
-import type { ParametrosDeCosecha, ReferenciasDeCosechas } from '../../puertos/cosechas.js';
+import { OtrosIngresosSinEnlace } from '../../../dominio/errores-de-cosechas.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { EnlacesDeOtrosIngresos, ParametrosDeCosecha } from '../../puertos/cosechas.js';
 import { rechazarPorCicloCerrado } from './dependencias-de-cosechas.js';
 
-/** Cómo entra una cosecha de subproductos a un ciclo cerrado, y contra qué cuenta si es `otros_ingresos`. */
+/** Cómo entra una cosecha de subproductos a un ciclo cerrado: a costo cero o como otros ingresos (la cuenta la pone el enlace del rol en Contabilidad). */
 export interface TrasElCierre {
   modo: ModoTrasCierre;
-  cuentaDeOtrosIngresosId: string | null;
 }
 
 interface Entrada {
@@ -21,14 +21,11 @@ interface Entrada {
 /**
  * Qué hace una cosecha con el ciclo en el estado que tiene: con el ciclo abierto devuelve nulo (se costea normal). Con el
  * ciclo cerrado solo entran subproductos, y solo si la empresa eligió `costo_cero` u `otros_ingresos`, dentro de la
- * ventana de días y, con `otros_ingresos`, con una cuenta de resultados válida.
+ * ventana de días.
  * @throws SubproductoDeCicloCerrado si la empresa eligió `rechazar`; CosechaDeCicloCerrado si no son solo subproductos.
- * @throws CosechaAnteriorAlCierre, SubproductoFueraDeVentana o CuentaDeOtrosIngresosInvalida si no cumple.
+ * @throws CosechaAnteriorAlCierre o SubproductoFueraDeVentana si no cumple.
  */
-export async function decidirTrasElCierre(
-  referencias: Pick<ReferenciasDeCosechas, 'esCuentaDeResultados'>,
-  entrada: Entrada,
-): Promise<TrasElCierre | null> {
+export function decidirTrasElCierre(entrada: Entrada): TrasElCierre | null {
   const { ciclo, papeles, fecha, hoy, parametros } = entrada;
   if (ciclo.estaAbierto()) return null;
   const modo = parametros.subproductoTrasCierre;
@@ -36,15 +33,20 @@ export async function decidirTrasElCierre(
   if (modo === 'rechazar' || !ciclo.estaCerrado() || !soloSubproductos) rechazarPorCicloCerrado(ciclo, papeles);
   const fechaDeCierre = ciclo.instantanea().fechaDeCierre ?? hoy;
   exigirDentroDeLaVentana({ fechaDeCierre, fecha, hoy, dias: parametros.diasSubproductoTrasCierre });
-  return { modo, cuentaDeOtrosIngresosId: await cuentaSiHaceFalta(referencias, entrada) };
+  return { modo };
 }
 
-async function cuentaSiHaceFalta(
-  referencias: Pick<ReferenciasDeCosechas, 'esCuentaDeResultados'>,
-  { parametros }: Entrada,
-): Promise<string | null> {
-  if (parametros.subproductoTrasCierre !== 'otros_ingresos') return null;
-  const cuenta = parametros.cuentaDeOtrosIngresosId;
-  if (cuenta === null || !(await referencias.esCuentaDeResultados(cuenta))) throw new CuentaDeOtrosIngresosInvalida();
-  return cuenta;
+/**
+ * Con `otros_ingresos` y Contabilidad activa, alguno de los roles `otros_ingresos_de_subproductos` u `otros_ingresos` debe
+ * tener enlace: es un control contable y no se puede apagar. Con Contabilidad apagada no hay partida y la cosecha entra.
+ * @throws OtrosIngresosSinEnlace si no tiene ninguno de los dos enlaces.
+ */
+export async function exigirEnlaceDeOtrosIngresos(
+  enlaces: EnlacesDeOtrosIngresos,
+  operador: Operador,
+  trasCierre: TrasElCierre | null,
+): Promise<void> {
+  if (trasCierre?.modo !== 'otros_ingresos') return;
+  const faltan = await enlaces.rolesPorEnlazar(operador);
+  if (faltan.length > 0) throw new OtrosIngresosSinEnlace(faltan);
 }

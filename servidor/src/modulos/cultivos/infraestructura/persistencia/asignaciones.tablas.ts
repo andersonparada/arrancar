@@ -26,6 +26,7 @@ import { movimientos } from '../../../bancos/infraestructura/persistencia/movimi
 import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/accesos-a-localidades.tablas.js';
 import { conceptosDeGasto } from '../../../libro-de-compras/infraestructura/persistencia/conceptos-de-gasto.tablas.js';
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
+import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type { OrigenDeAsignacion } from '../../dominio/asignacion.js';
 import { ciclos } from './ciclos.tablas.js';
 import { restriccionesDeRentaEnEspecie } from './renta-de-asignaciones.restricciones.js';
@@ -53,12 +54,16 @@ const columnas = {
   conceptoDeGastoId: uuid(),
   conceptoBancarioId: uuid(),
   monto: numeric({ precision: 14, scale: 2 }).notNull(),
+  /** La parte de `monto` que es IVA no acreditable de la línea (se reclasifica a su cuenta, no a la del gasto). */
+  ivaNoAcreditable: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
   /** Solo en la renta en especie: el contrato de Parcelas, el mes devengado (día 1), la cantidad y el valor de mercado. */
   contratoId: uuid(),
   mes: date(),
   cantidad: numeric({ precision: 14, scale: 4 }),
   articuloId: uuid(),
   valorUnitario: numeric({ precision: 15, scale: 6 }),
+  /** El tercero que recibe la renta (la contraparte del contrato); es de Terceros, compartido por la cuenta. */
+  arrendadorTerceroId: uuid(),
   observaciones: text(),
   estado: text().$type<'vigente' | 'anulada'>().notNull().default('vigente'),
   fechaDeAnulacion: date(),
@@ -81,6 +86,11 @@ const llavesPropias = (t: Columnas) => [
     name: 'asignaciones_rubro_fk',
     columns: [t.rubroId, t.empresaId],
     foreignColumns: [rubros.id, rubros.empresaId],
+  }),
+  foreignKey({
+    name: 'asignaciones_arrendador_fk',
+    columns: [t.arrendadorTerceroId],
+    foreignColumns: [terceros.id],
   }),
 ];
 
@@ -113,6 +123,10 @@ const reglas = (t: Columnas) => [
   check('asignaciones_numero_valido', sql`${t.numero} > 0`),
   check('asignaciones_monto_positivo', sql`${t.monto} > 0`),
   check(
+    'asignaciones_iva_no_acreditable_valido',
+    sql`${t.ivaNoAcreditable} >= 0 and ${t.ivaNoAcreditable} <= ${t.monto}`,
+  ),
+  check(
     'asignaciones_origen_valido',
     sql`${t.origen} in ('linea_de_compra', 'movimiento_bancario', 'renta_en_especie')`,
   ),
@@ -143,6 +157,9 @@ const indices = (t: Columnas) => [
     .on(t.localidadId, t.fecha)
     .where(sql`${t.cicloId} is null`),
   index('asignaciones_rubro_idx').on(t.rubroId),
+  index('asignaciones_arrendador_idx')
+    .on(t.arrendadorTerceroId)
+    .where(sql`${t.arrendadorTerceroId} is not null`),
 ];
 
 /**

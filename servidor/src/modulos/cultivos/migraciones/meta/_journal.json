@@ -379,6 +379,27 @@
       "when": 1797950100000,
       "tag": "0053_cu9_resumen_de_carga",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797950200000,
+      "tag": "0054_cu8c_porcentaje_del_cierre",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797950300000,
+      "tag": "0055_cu10_parcela_de_la_cosecha",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797950301000,
+      "tag": "0056_cu_ct_a_iva_arrendador_y_sin_cuenta",
+      "breakpoints": true
     }
   ]
 }

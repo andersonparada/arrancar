@@ -20,12 +20,22 @@ export const TIPOS_DE_CONSTANCIA = [
 ] as const;
 export const FORMAS_DE_PAGO_DE_ANTICIPO = ['transferencia', 'cheque', 'efectivo_sin_banco'] as const;
 
+/** Cómo la orden manda retener un embargo del finiquito (PL-8f); se lee de la orden, no se propone. */
+export const MEDIDAS_EN_LA_LIQUIDACION = [
+  'no_alcanza',
+  'porcentaje_de_la_orden',
+  'hasta_el_limite',
+  'monto_ordenado',
+  'lo_que_falta_del_mes',
+] as const;
+
 export type ClaseDeDescuento = (typeof CLASES_DE_DESCUENTO)[number];
 export type FormaDeDescuento = (typeof FORMAS_DE_DESCUENTO)[number];
 export type SubtipoDeDeuda = (typeof SUBTIPOS_DE_DEUDA)[number];
 export type TipoDeConstancia = (typeof TIPOS_DE_CONSTANCIA)[number];
 export type EstadoDeDescuento = (typeof ESTADOS_DE_DESCUENTO)[number];
 export type FormaDePagoDeAnticipo = (typeof FORMAS_DE_PAGO_DE_ANTICIPO)[number];
+export type MedidaEnLaLiquidacion = (typeof MEDIDAS_EN_LA_LIQUIDACION)[number];
 
 /** Un descuento programado como lo manda el servidor; sin ver montos, el dinero llega en `null`. */
 export interface Descuento {
@@ -50,6 +60,10 @@ export interface Descuento {
   alcanzaAguinaldoYBono14: boolean;
   incluyeBonificacion: boolean;
   alimentosAtrasadosDesde: string | null;
+  /** Solo los embargos: cómo se retiene en el finiquito. */
+  enLaLiquidacion: MedidaEnLaLiquidacion | null;
+  montoEnLaLiquidacion: string | null;
+  alcanzaIndemnizacion: boolean;
   /** Solo en la deuda con el patrono: de qué es la deuda. */
   subtipoDeDeuda: SubtipoDeDeuda | null;
   constanciaTipo: TipoDeConstancia | null;
@@ -62,6 +76,8 @@ export interface Descuento {
   /** Los períodos mínimos con que se creó el anticipo; `null` en las demás clases. */
   periodosMinimosDelPlan: number | null;
   estado: EstadoDeDescuento;
+  /** Por qué terminó una planilla aprobada: cubrió su monto total o acabó la relación laboral (embargos). */
+  terminadoPor: 'cubierto' | 'fin_de_la_relacion' | null;
   motivo: string | null;
   formaDePago: FormaDePagoDeAnticipo | null;
   fechaDePago: string | null;
@@ -87,6 +103,9 @@ export interface DatosDeDescuento {
   alcanzaAguinaldoYBono14: boolean;
   incluyeBonificacion: boolean;
   alimentosAtrasadosDesde: string | null;
+  enLaLiquidacion: MedidaEnLaLiquidacion | null;
+  montoEnLaLiquidacion: string | null;
+  alcanzaIndemnizacion: boolean;
   subtipoDeDeuda: SubtipoDeDeuda | null;
   constanciaTipo: TipoDeConstancia | null;
   constanciaNumero: string | null;

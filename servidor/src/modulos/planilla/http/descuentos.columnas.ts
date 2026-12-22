@@ -15,6 +15,13 @@ const FORMAS = {
   monto_mensual: 'Tope por mes',
   vale_del_periodo: 'Vale del período (anticipo)',
 };
+const MEDIDAS = {
+  no_alcanza: 'No alcanza la liquidación',
+  porcentaje_de_la_orden: 'Porcentaje de la orden',
+  hasta_el_limite: 'Hasta el límite de ley',
+  monto_ordenado: 'Monto ordenado',
+  lo_que_falta_del_mes: 'Solo lo que falte de la cuota del mes',
+};
 const SUBTIPOS = {
   prestamo: 'Préstamo',
   tienda_o_comisariato: 'Tienda o comisariato',
@@ -32,6 +39,7 @@ const ESTADOS = { vigente: 'Vigente', terminado: 'Terminado', anulado: 'Anulado'
 export const NOTAS_DE_DESCUENTOS = [
   'Embargos: el juzgado, el expediente, la fecha de notificación y el beneficiario (quien recibe lo retenido) son obligatorios; los demás descuentos no los llevan.',
   'Cuota: el monto de cada planilla (o el tope del mes); Porcentaje: solo con la forma «Porcentaje de la base». Se escribe uno u otro.',
+  'Embargos: «En la liquidación» es obligatoria y se lee de la orden del juzgado; el monto solo va con «Monto ordenado».',
   'Los descuentos voluntarios (préstamo, cuota sindical y otros) exigen marcar que consta la autorización escrita.',
   'Deuda con el patrono: el subtipo y su constancia son obligatorios. Préstamo: documento firmado (sin intereses); tienda o comisariato: documento de venta con su número; daños: aceptación escrita o sentencia con su número de expediente (CT art. 61).',
   'La constancia lleva el número o la fecha del documento; el archivo escaneado se sube desde la ficha, no por Excel.',
@@ -71,6 +79,9 @@ const columnasDeLaOrden = (terceros: () => Promise<OpcionDeReferencia[]>): Colum
   { clave: 'incluyeBonificacion', titulo: 'Incluye la bonificación', requerido: false, tipo: 'siNo' },
   { clave: 'alimentosAtrasadosDesde', titulo: 'Alimentos atrasados desde', requerido: false, tipo: 'fecha' },
   { clave: 'autorizacionEscrita', titulo: 'Consta la autorización escrita', requerido: false, tipo: 'siNo' },
+  { clave: 'enLaLiquidacion', titulo: 'En la liquidación', requerido: false, tipo: 'lista', opciones: MEDIDAS },
+  { clave: 'montoEnLaLiquidacion', titulo: 'Monto en la liquidación', requerido: false, tipo: 'decimal' },
+  { clave: 'alcanzaIndemnizacion', titulo: 'Alcanza la indemnización', requerido: false, tipo: 'siNo' },
 ];
 
 const columnasDeLaConstancia: Columna[] = [

@@ -5,20 +5,22 @@ import { embargosFijadosDe, margenDeLasLineas, sinLosYaFijados } from './embargo
 import { devengadoEnDineroDe, reintegradoDe } from './bases.js';
 import { pisoDelPeriodo } from './base-de-embargo.js';
 import { sumaDeLineas } from './lineas.js';
+import { avisoDeDescuentos } from './avisos-de-descuentos-por-rotulo.js';
 import type { AvisoDeRecibo, LineaCalculada } from './salida.js';
-
-const aviso = (codigo: string, detalle: string | null = null): AvisoDeRecibo => ({ codigo, detalle });
 
 const esLineaDeEmbargo = (linea: LineaCalculada): boolean =>
   linea.descuentoProgramadoId !== null &&
   (linea.naturaleza === 'embargo_alimentos' || linea.naturaleza === 'embargo_judicial');
 
 /** Los avisos de lo retenido a menos de lo ordenado: sin margen (nada) o con exceso del límite (algo). */
-const avisosDeLoPendiente = (embargos: readonly LineaCalculada[]): AvisoDeRecibo[] =>
+export const avisosDeLoPendiente = (embargos: readonly LineaCalculada[]): AvisoDeRecibo[] =>
   embargos
     .filter((linea) => linea.origen !== 'ajuste_manual' && linea.pendienteNoDescontado > 0)
     .map((linea) =>
-      aviso(linea.monto === 0 ? 'embargo_sin_margen' : 'embargo_excede_limite', linea.descuentoProgramadoId),
+      avisoDeDescuentos(
+        linea.monto === 0 ? 'embargo_sin_margen' : 'embargo_excede_limite',
+        linea.descuentoProgramadoId,
+      ),
     );
 
 /** Con la lectura literal sin salario mínimo conocido no se puede saber si el embargo común procede: se avisa. */
@@ -26,7 +28,7 @@ function avisoDeMinimoDesconocido(contexto: ContextoDeCalculo, embargos: readonl
   const { configuracion, minimoDiario } = contexto.entrada;
   const hayComunes = embargos.some((linea) => linea.naturaleza === 'embargo_judicial');
   return configuracion.embargos.base === 'literal' && minimoDiario === null && hayComunes
-    ? [aviso('embargo_sin_minimo_conocido')]
+    ? [avisoDeDescuentos('embargo_sin_minimo_conocido')]
     : [];
 }
 
@@ -61,12 +63,12 @@ export function avisosDeEmbargos(contexto: ContextoDeCalculo, datos: DatosDeAvis
     ...avisosDeLoFijado(contexto, datos),
   ];
   if (contexto.entrada.configuracion.embargos.fueraDeLoPermitido)
-    avisos.push(aviso('configuracion_de_embargos_no_permitida'));
+    avisos.push(avisoDeDescuentos('configuracion_de_embargos_no_permitida'));
   const piso = pisoDelPeriodo(contexto);
   // Sin el reintegro: es dinero que ya era suyo y escondería que el embargo lo deja bajo el mínimo.
   const neto =
     devengadoEnDineroDe(lineas) - reintegradoDe(lineas) - sumaDeLineas(lineas, (linea) => linea.tipo === 'descuento');
   if (piso > 0 && neto < piso && embargos.some((linea) => linea.monto > 0))
-    avisos.push(aviso('neto_bajo_minimo_por_embargo'));
+    avisos.push(avisoDeDescuentos('neto_bajo_minimo_por_embargo'));
   return avisos;
 }

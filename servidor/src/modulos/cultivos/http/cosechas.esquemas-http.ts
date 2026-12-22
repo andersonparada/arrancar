@@ -3,6 +3,7 @@ import {
   decimalOpcional,
   fechaObligatoria,
   idObligatorio,
+  idOpcional,
   textoObligatorio,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
@@ -23,6 +24,7 @@ const esquemaProducto = z.object({
 /** Forma de una cosecha: la bodega en la que entra y un renglón por producto (o calidad) con lo medido. */
 export const esquemaCosecha = z.object({
   cicloId: idObligatorio(),
+  parcelaId: idOpcional(),
   fecha: fechaObligatoria(),
   bodegaId: idObligatorio(),
   observaciones: textoOpcional(300),

@@ -40,8 +40,6 @@ export interface CosechaCosteada {
   sinProduccionEsperada: boolean;
   /** El cultivo tiene coproductos y el ciclo no anotó la producción esperada de alguno. */
   coproductoSinProduccionEsperada: boolean;
-  /** La cuenta de resultados que se acredita; solo con la valuación `otros_ingresos`. */
-  cuentaDeOtrosIngresosId: string | null;
 }
 
 interface Entrada {
@@ -109,7 +107,6 @@ export class CosteadorDeCosecha {
       subproductoImportante: importante,
       subproductoSinSaldo: reparto.subproductoRecortado,
       costoSinAbsorber: parametros.avisarCostoSinAbsorber && reparto.sinAbsorberCentavos > 0,
-      cuentaDeOtrosIngresosId: null,
       ...faltas,
     };
   }
@@ -160,7 +157,6 @@ export class CosteadorDeCosecha {
       costoSinAbsorber: false,
       sinProduccionEsperada: false,
       coproductoSinProduccionEsperada: false,
-      cuentaDeOtrosIngresosId: null,
     };
   }
 

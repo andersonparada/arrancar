@@ -6,6 +6,12 @@ import type {
   FormaDeDescuento,
   SubtipoDeDeuda,
 } from '../../servicios/descuentos.tipos';
+import {
+  datosEnLaLiquidacion,
+  enLaLiquidacionDe,
+  enLaLiquidacionVacia,
+  type EdicionEnLaLiquidacion,
+} from './edicion-en-la-liquidacion';
 import { camposDeLaClase } from './campos-de-la-clase';
 import { constanciaDe, constanciaVacia, datosDeConstancia, type EdicionDeConstancia } from './constancia-de-descuento';
 
@@ -13,7 +19,7 @@ export { camposDeLaClase, type CamposDeLaClase } from './campos-de-la-clase';
 export { erroresDeDescuento } from './errores-de-la-edicion';
 
 /** Lo que muestra cada campo de la ventana de un descuento, como texto. */
-export interface EdicionDeDescuento extends EdicionDeConstancia {
+export interface EdicionDeDescuento extends EdicionDeConstancia, EdicionEnLaLiquidacion {
   abierta: boolean;
   /** El descuento que se corrige; `null` al crear uno nuevo. */
   id: string | null;
@@ -64,6 +70,7 @@ export const edicionNueva = (datos: { trabajadorId?: string | null; fecha: strin
   alcanzaAguinaldoYBono14: false,
   incluyeBonificacion: false,
   alimentosAtrasadosDesde: '',
+  ...enLaLiquidacionVacia(),
   ...constanciaVacia(),
   motivo: '',
   montoTotalOriginal: '',
@@ -91,6 +98,7 @@ export const edicionDe = (descuento: Descuento, nombre: string): EdicionDeDescue
   alcanzaAguinaldoYBono14: descuento.alcanzaAguinaldoYBono14,
   incluyeBonificacion: descuento.incluyeBonificacion,
   alimentosAtrasadosDesde: textoDeEdicion(descuento.alimentosAtrasadosDesde),
+  ...enLaLiquidacionDe(descuento),
   ...constanciaDe(descuento),
   motivo: '',
   montoTotalOriginal: textoDeEdicion(descuento.montoTotal),
@@ -99,10 +107,8 @@ export const edicionDe = (descuento: Descuento, nombre: string): EdicionDeDescue
 });
 
 /**
- * Una copia para registrar «otro igual» de un descuento que ya terminó: mismos datos, fecha de hoy y sin lo cobrado. Es un
- * descuento nuevo, así que el documento que lo respalda no se hereda (CT arts. 61, 62 y 99): se conserva de qué es la deuda
- * y el tipo de documento, y quedan vacíos el número, la fecha y la referencia de la autorización escrita. En un embargo
- * la orden es la misma y se queda con su juzgado y su expediente.
+ * Una copia para registrar «otro igual» de un descuento que ya terminó: mismos datos, fecha de hoy y sin lo cobrado. El
+ * documento no se hereda (CT arts. 61, 62 y 99): se conserva el tipo y quedan vacíos el número, la fecha y la autorización.
  */
 export const edicionComoOtroIgual = (
   descuento: Descuento,
@@ -133,10 +139,7 @@ type DatosPropiosDeLaClase = Omit<
   | 'porcentaje'
   | 'montoTotal'
   | 'fechaDeInicio'
-  | 'subtipoDeDeuda'
-  | 'constanciaTipo'
-  | 'constanciaNumero'
-  | 'constanciaFecha'
+  | keyof ReturnType<typeof datosDeConstancia>
 >;
 
 /** Lo propio del embargo y de la clase, o `null` y apagado cuando la clase no lo usa. */
@@ -152,6 +155,7 @@ function datosDeLaClase(edicion: EdicionDeDescuento): DatosPropiosDeLaClase {
     alcanzaAguinaldoYBono14: campos.esEmbargo && edicion.alcanzaAguinaldoYBono14,
     incluyeBonificacion: campos.esEmbargo && edicion.incluyeBonificacion,
     alimentosAtrasadosDesde: campos.esAlimentos ? textoONulo(edicion.alimentosAtrasadosDesde) : null,
+    ...datosEnLaLiquidacion(edicion, campos.esEmbargo, campos.esAlimentos),
   };
 }
 

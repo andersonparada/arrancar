@@ -43,7 +43,7 @@ interface Escenario {
 
 function armar({ cargos, modo = 'bloquear', permisos = [], invisibles = [] }: Escenario) {
   const bloqueados: string[] = [];
-  const anulados: Array<{ cargoId: string; motivo: string }> = [];
+  const anulados: Array<{ cargoId: string; motivo: string; porReapertura?: boolean }> = [];
   const caso = new VetarReaperturaConCargos({
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     cargos: {
@@ -100,6 +100,7 @@ describe('reabrir un mes de Activos fijos con cargos de Cultivos', () => {
     await caso.ejecutar(operador, [reapertura]);
 
     expect(anulados.map((a) => a.cargoId)).toEqual(['c1', 'c2']);
+    expect(anulados.every((a) => a.porReapertura === true)).toBe(true);
     expect(anulados[0]!.motivo).toBe('Depreciación de 10/2026 reabierta en Activos fijos: Falta el flete');
   });
 

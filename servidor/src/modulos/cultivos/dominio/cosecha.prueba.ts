@@ -35,12 +35,12 @@ const renglon = (cambios: Partial<RenglonDeCosechaDatos> = {}): RenglonDeCosecha
 
 const datos = (cambios: Partial<DatosDeCosecha> = {}): DatosDeCosecha => ({
   cicloId: crypto.randomUUID(),
+  parcelaId: null,
   localidadId: crypto.randomUUID(),
   fecha: '2026-06-01',
   bodegaId: crypto.randomUUID(),
   documentoDeInventarioId: crypto.randomUUID(),
   valuacion: 'costo',
-  cuentaDeOtrosIngresosId: null,
   recibidaTrasCierre: false,
   avisoDeCarencia: false,
   observaciones: null,

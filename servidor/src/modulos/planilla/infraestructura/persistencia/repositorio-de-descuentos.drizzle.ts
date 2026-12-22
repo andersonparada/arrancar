@@ -1,8 +1,13 @@
 import { eq, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { CierreDeDescuentos, RepositorioDeDescuentos } from '../../aplicacion/puertos/puertos-de-descuentos.js';
+import type {
+  CierreDeDescuentos,
+  DescuentoCambiado,
+  RepositorioDeDescuentos,
+} from '../../aplicacion/puertos/puertos-de-descuentos.js';
 import type { DescuentoProgramado, DescuentoProgramadoId } from '../../dominio/descuento-programado.js';
 import { mapeadorDeDescuento } from './descuento.mapeador.js';
+import { descuentoCambiadoDe, type FilaDeCambio } from './fila-de-cambio-de-descuento.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
 
 /** La tabla tiene seguridad por empresa, localidad y grupo (RLS): ninguna consulta filtra por ellas. */
@@ -50,11 +55,11 @@ export class RepositorioDeDescuentosDrizzle implements RepositorioDeDescuentos, 
     void empresaId;
   }
 
-  async terminarCubiertosPor(planillaId: string): Promise<string[]> {
-    const { rows } = await transaccionEnCurso().execute<{ descuento_id: string }>(
+  async terminarCubiertosPor(planillaId: string): Promise<DescuentoCambiado[]> {
+    const { rows } = await transaccionEnCurso().execute<FilaDeCambio>(
       sql`select * from planilla.terminar_descuentos_cubiertos(${planillaId}::uuid)`,
     );
-    return rows.map((fila) => fila.descuento_id);
+    return rows.map(descuentoCambiadoDe);
   }
 
   async cambiadosTrasCalcular(planillaId: string): Promise<number> {
@@ -87,11 +92,18 @@ export class RepositorioDeDescuentosDrizzle implements RepositorioDeDescuentos, 
     return rows[0]?.hay === true;
   }
 
-  async reabrirCubiertosPor(planillaId: string): Promise<string[]> {
-    const { rows } = await transaccionEnCurso().execute<{ descuento_id: string }>(
+  async sobreElSaldo(planillaId: string): Promise<number> {
+    const { rows } = await transaccionEnCurso().execute<{ cuantos: string }>(
+      sql`select planilla.descuentos_sobre_el_saldo(${planillaId}::uuid) as cuantos`,
+    );
+    return Number(rows[0]?.cuantos ?? 0);
+  }
+
+  async reabrirCubiertosPor(planillaId: string): Promise<DescuentoCambiado[]> {
+    const { rows } = await transaccionEnCurso().execute<FilaDeCambio>(
       sql`select * from planilla.reabrir_descuentos_cubiertos(${planillaId}::uuid)`,
     );
-    return rows.map((fila) => fila.descuento_id);
+    return rows.map(descuentoCambiadoDe);
   }
 
   async hayCerradosDespuesDe(planillaId: string): Promise<boolean> {

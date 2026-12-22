@@ -52,12 +52,12 @@ export function datosDeCosecha(entrada: Origen & { ciclo: Ciclo; recibidaTrasCie
   const { ciclo, solicitud, preparada, costeada, recibidaTrasCierre } = entrada;
   return {
     cicloId: ciclo.id.valor,
+    parcelaId: solicitud.parcelaId,
     localidadId: ciclo.instantanea().localidadId,
     fecha: solicitud.fecha,
     bodegaId: solicitud.bodegaId,
     documentoDeInventarioId: entrada.entrada.documentoId,
     valuacion: costeada.valuacion,
-    cuentaDeOtrosIngresosId: costeada.cuentaDeOtrosIngresosId,
     recibidaTrasCierre,
     avisoDeCarencia: preparada.avisoDeCarencia,
     observaciones: solicitud.observaciones,

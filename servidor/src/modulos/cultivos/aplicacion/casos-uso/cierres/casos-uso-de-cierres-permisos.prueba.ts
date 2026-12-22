@@ -67,7 +67,10 @@ describe('el dinero del cierre sin cultivos.costos.ver', () => {
     const { cierre, avisos } = await cerrar();
 
     expect(propuesta.ajustesDeRenta[0]).toMatchObject({ cantidad: '5.0000', valorUnitario: null, monto: null });
-    expect(propuesta.preciosDeReferencia).toEqual([{ articuloId: FRIJOL, origen: 'catalogo', precio: null }]);
+    expect(propuesta.preciosDeReferencia.every((precio) => precio.precio === null)).toBe(true);
+    expect(propuesta.preciosDeReferencia).toContainEqual(
+      expect.objectContaining({ articuloId: FRIJOL, origen: 'catalogo', precio: null }),
+    );
     expect(cierre.preciosDeReferencia).toEqual([{ articuloId: FRIJOL, origen: 'catalogo', precio: null }]);
     const delCatalogo = avisos.find((aviso) => aviso.codigo === 'precio_de_referencia_del_catalogo');
     expect(delCatalogo?.mensaje).not.toMatch(/Q \d/);

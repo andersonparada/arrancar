@@ -14,6 +14,7 @@ import type {
 import { exigirCostos } from '../asignaciones/dependencias-de-asignaciones.js';
 import {
   avisosDeFecha,
+  avisosDelInicioContable,
   datosDeEventoDeCargo,
   fechaContableDelCargo,
   publicarCargo,
@@ -63,7 +64,8 @@ export class RegistrarCargosDeDepreciacion {
       const fecha = await fechaContableDelCargo(this.dependencias, { operador, mes: solicitud.mes });
       const contexto = await this.contexto(operador, { solicitud, fecha: fecha.fecha });
       const ids = await this.registrar(operador, { contexto, cargos: enOrdenDeCandados(solicitud.cargos) });
-      const avisos = avisosDeFecha(fecha);
+      const delInicio = await avisosDelInicioContable(this.dependencias, { operador, mes: solicitud.mes });
+      const avisos = [...avisosDeFecha(fecha), ...delInicio];
       return Promise.all(ids.map(async (id) => ({ ...(await consultas.obtener(id)), avisos })));
     });
   }

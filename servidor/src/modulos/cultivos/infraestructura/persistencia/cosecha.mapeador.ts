@@ -25,13 +25,13 @@ function renglonAEntidad(fila: FilaDeRenglon): RenglonDeCosechaDatos {
 export const mapeadorDeCosecha = {
   aEntidad(fila: FilaDeCosecha, renglones: readonly FilaDeRenglon[]): Cosecha {
     const { anio, numero, cicloId, localidadId, fecha, bodegaId, valuacion, avisoDeCarencia, observaciones } = fila;
-    const { cuentaDeOtrosIngresosId, recibidaTrasCierre } = fila;
+    const { recibidaTrasCierre, parcelaId } = fila;
     return Cosecha.reconstruir({
       id: Identificador.desde(fila.id),
       empresaId: Identificador.desde(fila.empresaId),
       ...{ anio, numero, cicloId, localidadId, fecha, bodegaId, valuacion, avisoDeCarencia, observaciones },
-      cuentaDeOtrosIngresosId,
       recibidaTrasCierre,
+      parcelaId,
       documentoDeInventarioId: fila.documentoDeInventarioId,
       costoTotalCentavos: aCentavos(fila.costoTotal),
       renglones: renglones.map(renglonAEntidad),
@@ -46,13 +46,13 @@ export const mapeadorDeCosecha = {
   aFila(cosecha: Cosecha): typeof cosechas.$inferInsert {
     const p = cosecha.instantanea();
     const { anio, numero, cicloId, localidadId, fecha, bodegaId, valuacion, avisoDeCarencia, observaciones } = p;
-    const { cuentaDeOtrosIngresosId, recibidaTrasCierre } = p;
+    const { recibidaTrasCierre, parcelaId } = p;
     return {
       id: p.id.valor,
       empresaId: p.empresaId.valor,
       ...{ anio, numero, cicloId, localidadId, fecha, bodegaId, valuacion, avisoDeCarencia, observaciones },
-      cuentaDeOtrosIngresosId,
       recibidaTrasCierre,
+      parcelaId,
       documentoDeInventarioId: p.documentoDeInventarioId,
       costoTotal: deCentavos(p.costoTotalCentavos),
       estado: p.estado,

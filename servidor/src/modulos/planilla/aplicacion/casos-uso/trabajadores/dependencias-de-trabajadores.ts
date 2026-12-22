@@ -5,7 +5,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import { avisosDeTrabajador } from '../../../dominio/avisos-de-trabajador.js';
+import { avisosDeTrabajador, type AvisoDeTrabajador } from '../../../dominio/avisos-de-trabajador.js';
 import { avisosDeContratoDeLaFicha } from './avisos-de-la-ficha.js';
 import type { Condicion } from '../../../dominio/condicion.js';
 import type { RelacionLaboral } from '../../../dominio/relacion-laboral.js';
@@ -93,7 +93,7 @@ export async function relacionExistente(
  * permiso, y con sus avisos.
  */
 export async function fichaDe(
-  dependencias: Pick<DependenciasDeTrabajadores, 'consultas' | 'reloj' | 'cifras' | 'politica'>,
+  dependencias: Pick<DependenciasDeTrabajadores, 'consultas' | 'reloj' | 'cifras' | 'politica' | 'uso'>,
   operador: Operador,
   { trabajadorId, vista }: { trabajadorId: string; vista: VistaDelTrabajador },
 ): Promise<FichaDeTrabajador> {
@@ -108,12 +108,28 @@ export async function fichaDe(
     condiciones: condiciones.map((condicion) => proyectarMontosDeCondicion(condicion, vista)),
     avisos: [
       ...avisosDeTrabajador(trabajador, relaciones, hoy),
+      ...(await avisoDeEmbargoAnterior(dependencias.uso, { trabajadorId, relaciones })),
       ...(await avisosDeContratoDeLaFicha(
         { relaciones, condiciones, hoy, diasParaPagarElFiniquito: await diasParaPagar(dependencias, operador) },
         dependencias.cifras,
       )),
     ],
   };
+}
+
+/** La persona con una relación vigente y un embargo de una anterior: qué hacer según el caso (PL-8f, decisión 4 y cuarta revisión). */
+async function avisoDeEmbargoAnterior(
+  uso: Pick<DependenciasDeTrabajadores['uso'], 'embargoDeUnaRelacionAnterior'>,
+  datos: { trabajadorId: string; relaciones: readonly { fechaDeInicio: string; fechaDeFin: string | null }[] },
+): Promise<AvisoDeTrabajador[]> {
+  const vigente = datos.relaciones.find(({ fechaDeFin }) => fechaDeFin === null);
+  if (vigente === undefined) return [];
+  const casos = await uso.embargoDeUnaRelacionAnterior(datos.trabajadorId, vigente.fechaDeInicio);
+  return casos.map((caso) =>
+    caso === 'vigente'
+      ? 'embargo_vigente_de_una_relacion_anterior'
+      : 'embargo_terminado_con_saldo_de_una_relacion_anterior',
+  );
 }
 
 const diasParaPagar = (dependencias: Pick<DependenciasDeTrabajadores, 'politica'>, operador: Operador) =>

@@ -106,3 +106,18 @@ export class CondonacionDeAnticipoPendiente extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/**
+ * Una partida cuyo Haber depende de la partida de otro documento (el costo asignado a un ciclo, de la compra o del
+ * movimiento que lo originó) y ese documento aún no se contabiliza, está pendiente o falló. Queda con error y se
+ * reprocesa cuando el origen quede contabilizado o recogido por la apertura.
+ */
+export class OrigenPorContabilizar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'origen_por_contabilizar';
+
+  constructor(nombre: string) {
+    super(`El evento ${nombre} espera a que su documento de origen se contabilice; se vuelve a procesar después.`, {
+      nombre,
+    });
+  }
+}

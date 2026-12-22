@@ -2,6 +2,8 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { DevengoDeRenta, RentasDelCiclo } from '../../aplicacion/puertos/renta-en-especie.js';
+import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
+import { unidades } from '../../../inventarios/infraestructura/persistencia/unidades.tablas.js';
 import { asignaciones } from './asignaciones.tablas.js';
 import { productosDeCultivo } from './productos-de-cultivo.tablas.js';
 import { rubros } from './rubros.tablas.js';
@@ -55,6 +57,15 @@ export class RentasDelCicloDrizzle implements RentasDelCiclo {
       .where(and(sql`lower(${rubros.nombre}) = 'arrendamiento'`, eq(rubros.activo, true)))
       .limit(1);
     return fila?.id ?? null;
+  }
+
+  async descripcionDeArticulo(articuloId: string): Promise<{ nombre: string; unidad: string }> {
+    const [fila] = await transaccionEnCurso()
+      .select({ nombre: articulos.nombre, unidad: unidades.nombre })
+      .from(articulos)
+      .innerJoin(unidades, eq(articulos.unidadBaseId, unidades.id))
+      .where(eq(articulos.id, articuloId));
+    return fila ?? { nombre: 'el producto', unidad: 'unidades' };
   }
 
   private devengosVigentes(cicloId: string) {

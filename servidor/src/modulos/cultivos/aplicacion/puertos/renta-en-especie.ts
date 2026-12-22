@@ -68,4 +68,6 @@ export interface RentasDelCiclo {
   principalDelCultivo(cultivoId: string): Promise<{ articuloId: string; precioDeReferencia: string | null } | null>;
   /** El rubro «Arrendamiento» activo de la empresa; nulo si no existe. */
   rubroDeArrendamiento(): Promise<string | null>;
+  /** El nombre y la unidad base de un artículo, para rotular lo que se revierte o se devenga. */
+  descripcionDeArticulo(articuloId: string): Promise<{ nombre: string; unidad: string }>;
 }

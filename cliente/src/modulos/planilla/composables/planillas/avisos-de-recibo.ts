@@ -1,6 +1,9 @@
 import type { Recibo } from '../../servicios/planillas.api';
+import type { AvisoDeRecibo, LineaDeRecibo } from '../../servicios/planillas.tipos';
+import { textoDelAjusteReducido, textoDelSaldoAjustado } from './avisos-del-saldo-ajustado';
 import { TEXTOS_DE_AVISOS_DE_EMBARGOS, type Gravedad, type TextoDeAviso } from './avisos-de-embargos';
-import { TEXTOS_DE_FINIQUITO } from './avisos-de-finiquito';
+import { textoDelFaltanteDeLaCuota } from './avisos-de-la-cuota-del-mes';
+import { TEXTOS_DE_FINIQUITO, textoDelSaldoSinCubrir } from './avisos-de-finiquito';
 
 /** Lo que dice cada aviso del cálculo y qué hacer; un código que no se conoce se muestra tal cual. */
 const TEXTOS: Record<string, TextoDeAviso> = {
@@ -68,8 +71,41 @@ const TEXTOS: Record<string, TextoDeAviso> = {
   ...TEXTOS_DE_FINIQUITO,
 };
 
-export function textoDeAvisoDeRecibo(codigo: string): string {
-  return TEXTOS[codigo]?.texto ?? codigo.replaceAll('_', ' ');
+/** El texto de un aviso de saldo o de ajuste reducido: con la línea del descuento lleva las cifras; sin ella, el texto general. */
+function textoDeSaldo(
+  codigo: string,
+  aviso: Pick<AvisoDeRecibo, 'clase' | 'causa'>,
+  linea: LineaDeRecibo | undefined,
+): string | null {
+  if (codigo === 'ajuste_reducido_al_limite_legal') return textoDelAjusteReducido(aviso, linea);
+  if (codigo !== 'saldo_de_deuda_sin_cubrir') return null;
+  const delAjuste = aviso.causa === 'ajustado_por_la_empresa' ? textoDelSaldoAjustado(aviso, linea) : null;
+  return delAjuste ?? textoDelSaldoSinCubrir(aviso);
+}
+
+/** El texto que depende de los datos del aviso: el faltante de la cuota del mes o un saldo; `null` si rige el general. */
+function textoPropio(
+  codigo: string,
+  aviso: Pick<AvisoDeRecibo, 'clase' | 'causa' | 'monto'> & { detalle?: string | null },
+  linea: LineaDeRecibo | undefined,
+): string | null {
+  return textoDelFaltanteDeLaCuota(codigo, aviso) ?? textoDeSaldo(codigo, aviso, linea);
+}
+
+/**
+ * El texto de un aviso; con `saldo_de_deuda_sin_cubrir` o `ajuste_reducido_al_limite_legal` dice de qué clase de saldo se
+ * trata y por qué quedó, con las cifras de la línea del recibo cuando se pasan las líneas (`aviso.detalle` es el descuento).
+ */
+export function textoDeAvisoDeRecibo(
+  codigo: string,
+  aviso?: Pick<AvisoDeRecibo, 'clase' | 'causa' | 'monto'> & { detalle?: string | null },
+  lineas: readonly LineaDeRecibo[] = [],
+): string {
+  const linea = aviso?.detalle
+    ? lineas.find(({ descuentoProgramadoId }) => descuentoProgramadoId === aviso.detalle)
+    : undefined;
+  const propio = aviso === undefined ? null : textoPropio(codigo, aviso, linea);
+  return propio ?? TEXTOS[codigo]?.texto ?? codigo.replaceAll('_', ' ');
 }
 
 export function gravedadDeAviso(codigo: string): Gravedad {
@@ -103,7 +139,10 @@ export function agruparAvisos(recibos: Recibo[]): AvisoAgrupado[] {
         gravedad: gravedadDeAviso(aviso.codigo),
         personas: [],
       };
-      grupo.personas.push({ reciboId: recibo.id, nombre: recibo.nombreDelTrabajador });
+      // Un aviso por cada embargo o deuda repite el código en un mismo recibo: la persona se nombra una sola vez.
+      if (!grupo.personas.some((p) => p.reciboId === recibo.id)) {
+        grupo.personas.push({ reciboId: recibo.id, nombre: recibo.nombreDelTrabajador });
+      }
       porCodigo.set(aviso.codigo, grupo);
     }
   }

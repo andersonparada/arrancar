@@ -1,0 +1,55 @@
+import { sql } from 'drizzle-orm';
+import type { FilaDeReporte } from '../../aplicacion/dto/reporte.dto.js';
+import type { FiltroDeRentabilidad } from '../../aplicacion/puertos/reportes.js';
+import { filasDe, periodoDe } from './lectura-de-reportes.js';
+import { CON_LOTES } from './lotes-del-ciclo.sql.js';
+import { AJUSTE_DEL_CIERRE, conAjusteEnElPeriodo, esCostoProvisional } from './ajuste-del-cierre.sql.js';
+import { rentabilidadPorParcela } from './rentabilidad-por-parcela.sql.js';
+import { ciclosDeRentabilidad } from './ciclos-de-rentabilidad.sql.js';
+import { ventasDeLosLotes } from './ventas-de-los-lotes.sql.js';
+
+/** Lo que sigue en bodega (y, con el alcance total de bodegas, en camino entre ellas) al precio de referencia. */
+const existenciaEstimada = (incluyeTransito: boolean) => sql`estimado_p as (
+  select lp.ciclo_id, sum((coalesce(e.en_bodegas, 0) + ${incluyeTransito ? sql`coalesce(e.en_transito, 0)` : sql`0`})
+           * lp.valor_de_referencia / nullif(lp.cosechado, 0)) as estimado
+    from lotes_p lp left join existencia_p e on e.lote_id = lp.lote_id
+   group by 1)`;
+
+const MARCA_DEL_CICLO = sql`concat_ws('; ',
+  case when ${esCostoProvisional(sql`c.id`)} then 'Costo provisional' end,
+  case when coalesce(j.vendido, 0) <> 0
+        and exists (select 1 from salida_p s, p where s.ciclo_id = c.id and s.fecha_de_venta < p.desde)
+       then 'Incluye la diferencia del cierre sobre ventas de períodos anteriores' end)`;
+
+const INGRESOS = sql`coalesce(v.ingresos, 0)`;
+const MARGEN = sql`(${INGRESOS} - round(coalesce(v.costo, 0), 2) - coalesce(j.vendido, 0))`;
+
+const rentabilidad = (filtro: FiltroDeRentabilidad) => sql`
+  with ${periodoDe(filtro)}, ${CON_LOTES}, ${ventasDeLosLotes(filtro.tasaDeIva)}, ${AJUSTE_DEL_CIERRE},
+  ${existenciaEstimada(filtro.incluyeTransito)}, ${ciclosDeRentabilidad(filtro.incluyeTransito)}
+  select c.codigo as ciclo, cu.nombre as cultivo, lo.nombre as localidad,
+         ${INGRESOS}::numeric(14, 2)::text as ingresos, coalesce(v.costo, 0)::numeric(14, 2)::text as costo_vendido,
+         coalesce(j.vendido, 0)::numeric(14, 2)::text as ajuste_vendido, ${MARGEN}::numeric(14, 2)::text as margen,
+         round(coalesce(e.estimado, 0), 2)::text as existencia_estimada,
+         coalesce(j.otras, 0)::numeric(14, 2)::text as ajuste_otras,
+         coalesce(d.monto, 0)::numeric(14, 2)::text as deterioro, ${MARCA_DEL_CICLO} as marca,
+         case when ${conAjusteEnElPeriodo(sql`c.id`)} then 'si' end as con_ajuste
+    from ciclos_r x
+    join cultivos.ciclos c on c.id = x.ciclo_id
+    join cultivos.cultivos cu on cu.id = c.cultivo_id
+    join empresas.localidades lo on lo.id = c.localidad_id
+    left join (select ciclo_id, round(sum(ingreso), 2) as ingresos, sum(costo) as costo from venta_p group by 1) v
+      on v.ciclo_id = c.id
+    left join (select ciclo_id, sum(vendido) as vendido, sum(otras) as otras from ajuste_del_lote_p group by 1) j
+      on j.ciclo_id = c.id
+    left join estimado_p e on e.ciclo_id = c.id
+    left join (select k.ciclo_id, -sum(k.monto) as monto from cultivos.costos_del_ciclo k, p
+                where k.origen = 'deterioro_del_ciclo' and k.fecha between p.desde and p.hasta group by 1) d on d.ciclo_id = c.id
+   order by c.codigo`;
+
+/** La rentabilidad de lo vendido de los lotes del ciclo, por ciclo y por parcela, con la seguridad de bodegas y cajas. */
+export class ConsultasDeRentabilidad {
+  rentabilidad = (filtro: FiltroDeRentabilidad): Promise<FilaDeReporte[]> => filasDe(rentabilidad(filtro));
+  rentabilidadPorParcela = (filtro: FiltroDeRentabilidad): Promise<FilaDeReporte[]> =>
+    filasDe(rentabilidadPorParcela(filtro));
+}

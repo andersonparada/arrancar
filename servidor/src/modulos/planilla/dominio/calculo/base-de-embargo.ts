@@ -1,6 +1,8 @@
-import type { ContextoDeCalculo } from './contexto.js';
+import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
 import type { DescuentoDeCalculo } from './entrada.js';
+import { quedaFueraDeLosDescuentos } from './bases.js';
 import { sumaDeLineas } from './lineas.js';
+import { tomaIndemnizacion, type DatosDeLaOrden } from './orden-de-embargos.js';
 import type { LineaCalculada } from './salida.js';
 import { diasDelPeriodo } from '../periodos-de-planilla.js';
 
@@ -18,27 +20,45 @@ export interface MargenDelRecibo {
 const POR_NATURALEZA = (lineas: readonly LineaCalculada[], ...naturalezas: string[]) =>
   sumaDeLineas(lineas, (linea) => linea.tipo === 'ingreso' && naturalezas.includes(linea.naturaleza));
 
-/**
- * La base de un embargo (PE-3): lo salarial que el concepto marca como embargable, más la bonificación incentivo si la
- * orden la incluye, más aguinaldo y Bono 14 si la orden los alcanza y la indemnización solo con alimentos; menos el IGSS y
- * el ISR retenidos. Manda la orden: sin esas marcas, solo el salario.
- */
-export function baseDelEmbargo(
-  descuento: Pick<DescuentoDeCalculo, 'clase' | 'incluyeBonificacion' | 'alcanzaAguinaldoYBono14'>,
-  margen: Pick<MargenDelRecibo, 'lineas' | 'retenido'>,
-): number {
-  const { lineas } = margen;
+/** Lo que una orden (o la unión de varias) suma a lo salarial para formar su base. */
+export interface MarcasDeLaBase {
+  incluyeBonificacion: boolean;
+  alcanzaAguinaldoYBono14: boolean;
+  tomaIndemnizacion: boolean;
+}
+
+/** La orden vista por su base: qué suma a lo salarial. */
+export type OrdenDeLaBase = DatosDeLaOrden &
+  Pick<DescuentoDeCalculo, 'incluyeBonificacion' | 'alcanzaAguinaldoYBono14' | 'alcanzaIndemnizacion'>;
+
+export const marcasDe = (orden: OrdenDeLaBase): MarcasDeLaBase => ({
+  incluyeBonificacion: orden.incluyeBonificacion,
+  alcanzaAguinaldoYBono14: orden.alcanzaAguinaldoYBono14,
+  tomaIndemnizacion: tomaIndemnizacion(orden),
+});
+
+/** La base con esas marcas: lo salarial embargable más lo que alcanzan, menos el IGSS y el ISR retenidos. */
+export function baseConMarcas(marcas: MarcasDeLaBase, margen: Pick<MargenDelRecibo, 'lineas' | 'retenido'>): number {
+  const lineas = margen.lineas.filter((linea) => !quedaFueraDeLosDescuentos(linea));
   let base = sumaDeLineas(lineas, (linea) => linea.tipo === 'ingreso' && linea.afectaciones.afectaBaseEmbargable);
-  if (descuento.incluyeBonificacion) base += POR_NATURALEZA(lineas, 'bonificacion_incentivo');
-  if (descuento.alcanzaAguinaldoYBono14) base += POR_NATURALEZA(lineas, 'aguinaldo', 'bono_14');
-  if (descuento.clase === 'embargo_alimentos') base += POR_NATURALEZA(lineas, 'indemnizacion');
+  if (marcas.incluyeBonificacion) base += POR_NATURALEZA(lineas, 'bonificacion_incentivo');
+  if (marcas.alcanzaAguinaldoYBono14) base += POR_NATURALEZA(lineas, 'aguinaldo', 'bono_14');
+  if (marcas.tomaIndemnizacion) base += POR_NATURALEZA(lineas, 'indemnizacion');
   return Math.max(0, base - margen.retenido);
 }
 
+/**
+ * La base de un embargo (PE-3): lo salarial que el concepto marca como embargable, más la bonificación incentivo si la
+ * orden la incluye, más aguinaldo y Bono 14 y la indemnización si la orden los alcanza (la indemnización, solo con
+ * alimentos vigentes, PL-8f); menos el IGSS y el ISR retenidos. Manda la orden: sin esas marcas, solo el salario.
+ */
+export const baseDelEmbargo = (orden: OrdenDeLaBase, margen: Pick<MargenDelRecibo, 'lineas' | 'retenido'>): number =>
+  baseConMarcas(marcasDe(orden), margen);
+
 /** La base de lo que no es embargo pero se pide como porcentaje: solo lo salarial, sin lo que alcanza una orden. */
 export const baseSalarialDe = (margen: Pick<MargenDelRecibo, 'lineas' | 'retenido'>): number =>
-  baseDelEmbargo({ clase: 'anticipo', incluyeBonificacion: false, alcanzaAguinaldoYBono14: false }, margen);
+  baseConMarcas({ incluyeBonificacion: false, alcanzaAguinaldoYBono14: false, tomaIndemnizacion: false }, margen);
 
 /** El mínimo del período (centavos): el salario mínimo diario por los días del período; 0 si no se conoce (no se adivina). */
-export const pisoDelPeriodo = (contexto: ContextoDeCalculo): number =>
-  (contexto.entrada.minimoDiario ?? 0) * diasDelPeriodo(contexto.entrada.periodo);
+export const pisoDelPeriodo = (contexto: ContextoDeEmbargos): number =>
+  contexto.pisoFijo ?? (contexto.entrada.minimoDiario ?? 0) * diasDelPeriodo(contexto.entrada.periodo);

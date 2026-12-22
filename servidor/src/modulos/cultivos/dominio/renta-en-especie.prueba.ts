@@ -39,7 +39,14 @@ describe('montoDeRentaEnCentavos', () => {
 });
 
 describe('exigirRentaValida y primerDiaDelMes', () => {
-  const renta = { contratoId: 'c', mes: '2026-05-01', cantidad: '10', articuloId: 'a', valorUnitario: '250' };
+  const renta = {
+    contratoId: 'c',
+    mes: '2026-05-01',
+    cantidad: '10',
+    articuloId: 'a',
+    valorUnitario: '250',
+    arrendadorTerceroId: null,
+  };
 
   it('el mes es el día uno de un mes real', () => {
     expect(primerDiaDelMes('2026-05-17')).toBe('2026-05-01');
@@ -54,6 +61,7 @@ const contrato = (cambios: Partial<ContratoDeRenta> = {}): ContratoDeRenta => ({
   numero: 3,
   localidadId: 'loc',
   lado: 'recibido',
+  contraparteTerceroId: 'tercero-arrendador',
   clase: 'arrendamiento',
   estado: 'vigente',
   formaDeRenta: 'especie_cantidad',
@@ -66,6 +74,7 @@ const contrato = (cambios: Partial<ContratoDeRenta> = {}): ContratoDeRenta => ({
   fechaDeFin: '2026-12-31',
   prorrogaAutomatica: false,
   fechaDeTerminacion: null,
+  contraparte: 'Juan Pérez',
   parcelaIds: ['p1'],
   ...cambios,
 });

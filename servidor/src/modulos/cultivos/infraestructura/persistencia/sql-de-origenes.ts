@@ -45,10 +45,10 @@ export const egresoAsignableSql = sql<boolean>`(${movimientosBancarios.tipo} in 
   and (${conceptos.claveDeSistema} is null or ${conceptos.claveDeSistema} = 'sin_clasificar'))`;
 
 /**
- * El concepto bancario cobra jornales o cargas laborales: su cuenta contable es la misma que la de
- * `jornales_por_pagar` o `cargas_laborales_por_pagar` (corrección 1: pagar el pasivo no vuelve a costear el jornal).
+ * El concepto bancario cobra jornales o su carga laboral: su cuenta contable es la misma que la de `jornales_por_pagar`,
+ * `prestaciones_por_pagar` o `cuotas_patronales_por_pagar` (corrección 1: pagar el pasivo no vuelve a costear el jornal).
  */
 export const pagaJornalesSql = sql<boolean>`exists (select 1 from ${enlaces} as del_concepto
   join ${enlaces} as del_pasivo on del_pasivo.cuenta_id = del_concepto.cuenta_id
   where del_concepto.rol = 'concepto_bancario' and del_concepto.llave = ${conceptos.id}::text
-    and del_pasivo.rol in ('jornales_por_pagar', 'cargas_laborales_por_pagar'))`;
+    and del_pasivo.rol in ('jornales_por_pagar', 'prestaciones_por_pagar', 'cuotas_patronales_por_pagar'))`;

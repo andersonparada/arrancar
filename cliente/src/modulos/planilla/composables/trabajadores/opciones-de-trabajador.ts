@@ -70,6 +70,10 @@ export const TEXTOS_DE_AVISOS: Record<string, string> = {
   contrato_verbal_sin_constancia: 'Falta anotar cuándo se entregó la constancia del contrato verbal (CT art. 27).',
   contrato_verbal_no_permitido:
     'El contrato verbal solo vale para labor agrícola, ganadera o doméstica y obra de poco valor (CT art. 27): hágalo por escrito.',
+  embargo_vigente_de_una_relacion_anterior:
+    'Tiene un embargo de una relación anterior que sigue vigente y se retiene también en esta relación. No lo registre otra vez. Si el juzgado lo levantó al informarle la terminación, termínelo con la orden de levantamiento.',
+  embargo_terminado_con_saldo_de_una_relacion_anterior:
+    'Tuvo un embargo que se terminó al finalizar una relación anterior, con saldo sin cubrir. Confirme con el juzgado si sigue y, si sigue, regístrelo otra vez.',
   terminacion_con_posible_inamovilidad:
     'La ficha figura como madre trabajadora: puede estar protegida contra la terminación (CT arts. 151 c y 153).',
   terminacion_con_proteccion_registrada:

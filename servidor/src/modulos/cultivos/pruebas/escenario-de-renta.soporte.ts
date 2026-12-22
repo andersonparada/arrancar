@@ -17,6 +17,7 @@ import {
   PorAsignarFijo,
   ReferenciasDeAsignacionesEnMemoria,
 } from './dobles-de-asignaciones.js';
+import { ConfiguracionDeAsignacionesFija, FechaDeInicioContableFija } from './dobles-de-aviso-de-inicio.soporte.js';
 import { AuxiliarEnMemoria, CiclosEnMemoria, FechaDeInicioFija } from './dobles-de-labores.js';
 import { ConfiguracionDeRentaFija, CosechadoFijo } from './dobles-de-renta.soporte.js';
 import { BolsaFija } from './dobles-de-repartos.js';
@@ -55,6 +56,7 @@ export const contratoEnEspecie = (): ContratoDeRenta => ({
   numero: 1,
   localidadId: LOCALIDAD,
   lado: 'recibido',
+  contraparteTerceroId: 'tercero-arrendador',
   clase: 'arrendamiento',
   estado: 'vigente',
   formaDeRenta: 'especie_cantidad',
@@ -67,6 +69,7 @@ export const contratoEnEspecie = (): ContratoDeRenta => ({
   fechaDeFin: '2026-12-31',
   prorrogaAutomatica: false,
   fechaDeTerminacion: null,
+  contraparte: 'Juan Pérez',
   parcelaIds: [PARCELA],
 });
 
@@ -123,6 +126,8 @@ export function armarEscenario() {
     contador: new ContadorFijo(),
     fechas: new FechasAbiertasFijas(),
     fechaDeInicio: new FechaDeInicioFija(),
+    fechaDeInicioContable: new FechaDeInicioContableFija(null),
+    configuracionDeAvisos: new ConfiguracionDeAsignacionesFija(),
     referencias: new ReferenciasDeAsignacionesEnMemoria([RUBRO], [LOCALIDAD], [ARTICULO]),
     contratos,
     cosechado: new CosechadoFijo(),

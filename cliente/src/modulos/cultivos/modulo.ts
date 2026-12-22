@@ -8,6 +8,10 @@ import { NOMBRE_CULTIVOS, VENTANAS_CULTIVOS } from './textos';
 /** Rutas y menú del módulo Cultivos. Un grupo sin opciones no se muestra. */
 export const moduloCultivos: DefinicionModuloCliente = {
   clave: 'cultivos',
+  editoresDeConfiguracion: {
+    'cultivos.cosechas.subproducto_tras_cierre': () =>
+      import('./componentes/configuracion/CampoDeSubproductoTrasCierre.vue'),
+  },
   rutas: [
     {
       path: '/cultivos/cultivos',

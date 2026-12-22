@@ -100,6 +100,33 @@ export class ParcelaConLabores extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Una parcela con cosechas, aunque estén anuladas, no puede salir del ciclo (CU-10). */
+export class ParcelaConCosechas extends ReglaDeNegocioInfringida {
+  readonly codigo = 'parcela_con_cosechas';
+
+  /** Sin código, el usuario no ve la parcela. */
+  constructor(codigoDeParcela: string | null) {
+    const cual = codigoDeParcela === null ? 'Una parcela que usted no ve' : `La parcela ${codigoDeParcela}`;
+    super(
+      `${cual} tiene cosechas registradas (también cuentan las anuladas); anule o mueva las vigentes. Las anuladas guardan la historia y no se pueden desligar.`,
+    );
+  }
+}
+
+/**
+ * El mismo rechazo cuando las cosechas están en bodegas que el usuario no ve: la revisión no las encuentra y lo dice la
+ * llave de la cosecha a la parcela del ciclo.
+ */
+export class ParcelaConCosechasNoVistas extends ReglaDeNegocioInfringida {
+  readonly codigo = 'parcela_con_cosechas';
+
+  constructor() {
+    super(
+      'Una parcela que quita del ciclo tiene cosechas registradas que usted no ve (también cuentan las anuladas); pida a quien las vea que las revise.',
+    );
+  }
+}
+
 /** La plantación ya tiene historia: se retira, no se elimina. */
 export class PlantacionConMovimientos extends ReglaDeNegocioInfringida {
   readonly codigo = 'plantacion_con_movimientos';

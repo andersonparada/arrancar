@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
-import type { LineaDeReciboDto, ReciboDto } from '../../aplicacion/dto/recibo.dto.js';
+import type { ReciboDto } from '../../aplicacion/dto/recibo.dto.js';
 import type { ConsultasDeRecibos } from '../../aplicacion/puertos/puertos-de-recibos.js';
 import type { TotalesDePlanilla } from '../../dominio/planilla.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
@@ -11,8 +11,9 @@ import type { ComputoDeFiniquitoDto } from '../../aplicacion/dto/computo-de-fini
 import { computoDto } from './computos-de-finiquito.mapeador.js';
 import { computosDeFiniquito } from './computos-de-finiquito.tablas.js';
 import { conceptos } from './conceptos.tablas.js';
-import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { costosDeRecibo } from './costos-de-recibo.tablas.js';
+import { descuentosProgramados } from './descuentos-programados.tablas.js';
+import { lineaDto, type FilaDeLinea } from './lineas-de-recibo.dto.mapeador.js';
 import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
 import { recibos } from './recibos.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
@@ -29,39 +30,14 @@ const COLUMNAS_DE_LA_LINEA_PARA_EL_EVENTO = {
   monto: lineasDeRecibo.monto,
   destino: costosDeRecibo.destino,
   localidadId: costosDeRecibo.localidadDeDestinoId,
-  beneficiarioTerceroId: descuentosProgramados.beneficiarioTerceroId,
-  descuentoId: descuentosProgramados.id,
-  claseDeDescuento: descuentosProgramados.clase,
+  lineaId: lineasDeRecibo.id,
 };
 
-/** El descuento de la línea: el suyo o, si la puso una condonación o un reintegro (novedad), el que la originó. */
-const DESCUENTO_DE_LA_LINEA = sql`coalesce(${lineasDeRecibo.descuentoProgramadoId}, (
-  select coalesce(c.descuento_id, a.descuento_id) from planilla.novedades n
-    left join planilla.condonaciones c on c.id = n.documento_de_origen_id
-    left join planilla.abonos_y_reintegros a on a.id = n.documento_de_origen_id
-   where n.id = ${lineasDeRecibo.novedadId} and n.origen = 'descuentos'))`;
-
-type FilaDeLinea = { linea: typeof lineasDeRecibo.$inferSelect; codigo: string };
-
-function lineaDto({ linea, codigo }: FilaDeLinea): LineaDeReciboDto {
-  return {
-    id: linea.id,
-    conceptoId: linea.conceptoId,
-    codigo,
-    tipo: linea.tipo,
-    naturaleza: linea.naturaleza,
-    cantidad: linea.cantidad,
-    valor: linea.valor,
-    base: linea.base,
-    monto: linea.monto,
-    origen: linea.origen,
-    novedadId: linea.novedadId,
-    descuentoProgramadoId: linea.descuentoProgramadoId,
-    motivoDeAjuste: linea.motivoDeAjuste,
-    pendienteNoDescontado: linea.pendienteNoDescontado,
-    semanaDesde: linea.semanaDesde,
-    periodoDePrestacion: linea.periodoDePrestacion,
-  };
+/** El descuento de una línea, sin depender de lo que vea quien aprueba (RLS). */
+interface DelDescuento {
+  descuentoId: string;
+  clase: string;
+  beneficiario: string | null;
 }
 
 /** Lee los recibos con la seguridad por empresa, localidad y grupo (RLS): quien no ve un recibo no lo recibe. */
@@ -75,18 +51,24 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
       .innerJoin(terceros, eq(terceros.id, trabajadores.terceroId))
       .where(eq(recibos.planillaId, planillaId))
       .orderBy(asc(terceros.nombreMostrar), asc(recibos.numero));
-    const lineas = await transaccion
-      .select({ linea: lineasDeRecibo, codigo: conceptos.codigo })
-      .from(lineasDeRecibo)
-      .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
-      .innerJoin(conceptos, eq(conceptos.id, lineasDeRecibo.conceptoId))
-      .where(eq(recibos.planillaId, planillaId))
-      .orderBy(asc(conceptos.ordenEnRecibo), asc(lineasDeRecibo.creadoEn));
+    const lineas = await this.lineasDeLaPlanilla(planillaId);
     return filas.map(({ recibo, nombre }) => ({
       ...datosDelRecibo(recibo),
       nombreDelTrabajador: nombre,
       lineas: lineas.filter(({ linea }) => linea.reciboId === recibo.id).map(lineaDto),
     }));
+  }
+
+  private lineasDeLaPlanilla(planillaId: string): Promise<FilaDeLinea[]> {
+    const { clase, montoTotal } = descuentosProgramados;
+    return transaccionEnCurso()
+      .select({ linea: lineasDeRecibo, codigo: conceptos.codigo, clase, montoTotal })
+      .from(lineasDeRecibo)
+      .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
+      .innerJoin(conceptos, eq(conceptos.id, lineasDeRecibo.conceptoId))
+      .leftJoin(descuentosProgramados, eq(descuentosProgramados.id, lineasDeRecibo.descuentoProgramadoId))
+      .where(eq(recibos.planillaId, planillaId))
+      .orderBy(asc(conceptos.ordenEnRecibo), asc(lineasDeRecibo.creadoEn));
   }
 
   async lineasParaElEvento(planillaId: string): Promise<LineaParaElEvento[]> {
@@ -96,10 +78,35 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
       .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
       .innerJoin(trabajadores, eq(trabajadores.id, recibos.trabajadorId))
       .innerJoin(costosDeRecibo, eq(costosDeRecibo.reciboId, recibos.id))
-      .leftJoin(descuentosProgramados, eq(descuentosProgramados.id, DESCUENTO_DE_LA_LINEA))
       .where(eq(recibos.planillaId, planillaId))
       .orderBy(asc(recibos.numero), asc(lineasDeRecibo.id));
-    return filas.map((fila) => ({ ...fila, monto: aCentavos(fila.monto) }));
+    const descuentos = await this.descuentosDeLasLineas(planillaId);
+    return filas.map(({ lineaId, ...fila }) => {
+      const delDescuento = descuentos.get(lineaId);
+      return {
+        ...fila,
+        monto: aCentavos(fila.monto),
+        descuentoId: delDescuento?.descuentoId ?? null,
+        beneficiarioTerceroId: delDescuento?.beneficiario ?? null,
+        claseDeDescuento: (delDescuento?.clase ?? null) as LineaParaElEvento['claseDeDescuento'],
+      };
+    });
+  }
+
+  /** Cada línea con su descuento: el suyo o, si la puso una condonación o un reintegro (novedad), el que la originó. */
+  private async descuentosDeLasLineas(planillaId: string): Promise<Map<string, DelDescuento>> {
+    const { rows } = await transaccionEnCurso().execute<{
+      linea_id: string;
+      descuento_id: string;
+      clase: string;
+      beneficiario_tercero_id: string | null;
+    }>(sql`select * from planilla.descuentos_de_las_lineas(${planillaId}::uuid)`);
+    return new Map(
+      rows.map((fila) => [
+        fila.linea_id,
+        { descuentoId: fila.descuento_id, clase: fila.clase, beneficiario: fila.beneficiario_tercero_id },
+      ]),
+    );
   }
 
   async embargosSinOrden(planillaId: string): Promise<{ trabajador: string; concepto: string }[]> {

@@ -4,7 +4,8 @@ import { ChevronDown, FileText, Pencil, TriangleAlert } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { formatearCantidad, formatearMonto } from '@/modulos/core/utilidades/formato';
-import { avisosDelRecibo, gravedadDeAviso, textoDeAvisoDeRecibo } from '../../composables/planillas/avisos-de-recibo';
+import { gravedadDeAviso, textoDeAvisoDeRecibo } from '../../composables/planillas/avisos-de-recibo';
+import { textoDelReparto } from '../../composables/planillas/reparto-por-fuente';
 import { lineasPorTipo, sePuedeAjustar } from '../../composables/planillas/edicion-de-ajuste';
 import type { LineaDeRecibo, Recibo } from '../../servicios/planillas.api';
 
@@ -25,8 +26,7 @@ const emit = defineEmits<{ ajustar: [linea: LineaDeRecibo]; constancia: [] }>();
 const abierto = ref(false);
 const idDelDetalle = useId();
 const grupos = computed(() => lineasPorTipo(props.recibo));
-const avisos = computed(() => avisosDelRecibo(props.recibo));
-const porRevisar = computed(() => avisos.value.filter((a) => gravedadDeAviso(a.codigo) !== 'informativo').length);
+const porRevisar = computed(() => props.recibo.avisos.filter((a) => gravedadDeAviso(a.codigo) !== 'informativo').length);
 </script>
 
 <template>
@@ -54,10 +54,10 @@ const porRevisar = computed(() => avisos.value.filter((a) => gravedadDeAviso(a.c
     </button>
 
     <div v-show="abierto" :id="idDelDetalle" class="space-y-4 border-t border-tierra-100 p-4 dark:border-tierra-700">
-      <ul v-if="avisos.length" class="space-y-1 text-sm">
-        <li v-for="aviso in avisos" :key="aviso.codigo" class="flex gap-2">
+      <ul v-if="recibo.avisos.length" class="space-y-1 text-sm">
+        <li v-for="aviso in recibo.avisos" :key="`${aviso.codigo}-${aviso.detalle ?? ''}`" class="flex gap-2">
           <TriangleAlert class="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
-          <span>{{ textoDeAvisoDeRecibo(aviso.codigo) }}</span>
+          <span>{{ textoDeAvisoDeRecibo(aviso.codigo, aviso, recibo.lineas) }}</span>
         </li>
       </ul>
       <section v-for="grupo in grupos" :key="grupo.tipo" :aria-label="grupo.titulo">
@@ -68,6 +68,12 @@ const porRevisar = computed(() => avisos.value.filter((a) => gravedadDeAviso(a.c
               <span class="block">{{ nombreDelConcepto(linea.conceptoId, linea.codigo) }}</span>
               <span v-if="linea.motivoDeAjuste" class="block text-xs text-amber-700 dark:text-amber-300">
                 Ajustada a mano: {{ linea.motivoDeAjuste }}
+              </span>
+              <span
+                v-if="textoDelReparto(linea, formatearMonto)"
+                class="block text-xs text-tierra-500 dark:text-tierra-300"
+              >
+                {{ textoDelReparto(linea, formatearMonto) }}
               </span>
             </span>
             <span class="tabular-nums">{{ formatearMonto(linea.monto) }}</span>

@@ -1,5 +1,6 @@
 import { disponibleDe, esDelParDeCondonacion } from './bases.js';
 import type { ContextoDeCalculo } from './contexto.js';
+import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
 import { lineasDeOtrosDescuentos } from './descuentos-programados.js';
 import { baseSalarialDe, pisoDelPeriodo, type MargenDelRecibo } from './base-de-embargo.js';
 import { porcentajeDe } from './dinero.js';
@@ -60,7 +61,11 @@ function esDeCapacidadLimitada(linea: LineaCalculada, contexto: ContextoDeCalcul
  * embargable de la base salarial menos lo que ya retuvieron los embargos, nada si el salario no supera el mínimo (lectura
  * literal) y sin bajar del piso con `total_con_piso`. Los pasos 4 a 6 no bajan el neto del inembargable.
  */
-function capacidadDeVoluntarios(contexto: ContextoDeCalculo, margen: MargenDelRecibo, embargado: number): number {
+export function capacidadDeVoluntarios(
+  contexto: ContextoDeEmbargos,
+  margen: MargenDelRecibo,
+  embargado: number,
+): number {
   const { configuracion, parametros } = contexto.entrada;
   if (configuracion.embargos.base === 'literal' && margen.noSuperaElMinimo) return 0;
   const embargable = porcentajeDe(baseSalarialDe(margen), parametros.embargoComunMaxPct);

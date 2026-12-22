@@ -6,6 +6,8 @@ import type { PersonaParaCalcular } from './puertos/puertos-de-calculo.js';
 export interface PersonaSinRecibo {
   trabajadorId: string;
   codigo: string;
+  /** La fecha que explica el motivo: la de fin de la relación que hay que liquidar primero. */
+  fecha?: string;
 }
 
 /** Un recibo calculado con la persona a quien pertenece y, si es un finiquito, el detalle de cada prestación. */

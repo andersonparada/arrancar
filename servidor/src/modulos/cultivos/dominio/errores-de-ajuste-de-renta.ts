@@ -10,7 +10,13 @@ export class AjusteDeRentaInvalido extends DatoInvalido {
 export class RentaSinValorParaAjustar extends ReglaDeNegocioInfringida {
   readonly codigo = 'renta_sin_valor_para_ajustar';
 
-  constructor(detalles: { contratoId: string; numero: number }) {
+  constructor(detalles: {
+    contratoId: string;
+    numero: number;
+    articuloId?: string;
+    articuloNombre?: string;
+    unidad?: string;
+  }) {
     super(
       `Anote el valor de mercado de la renta del contrato ${detalles.numero} para ajustarla a la cosecha al cerrar.`,
       detalles,

@@ -1,6 +1,6 @@
 {
-  "id": "16b8b6dc-1dd4-4627-98d6-61879dfa312a",
-  "prevId": "da5c4489-8b1c-4295-8f32-40cdbc8f2744",
+  "id": "79a33382-3cc2-4b02-bbbc-3b264a543910",
+  "prevId": "f2bb1d16-1f84-46f9-8a14-321b232805d2",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2145,7 +2145,7 @@
         },
         "conceptos_de_planilla_tipo_y_naturaleza": {
           "name": "conceptos_de_planilla_tipo_y_naturaleza",
-          "value": "(\"planilla\".\"conceptos\".\"tipo\" = 'ingreso' and \"planilla\".\"conceptos\".\"naturaleza\" in ('salario_ordinario', 'salario_extraordinario', 'comision', 'especie_alimentos_campo', 'ventaja_economica', 'bonificacion_voluntaria', 'bonificacion_incentivo', 'bonificacion_productividad_documentada', 'vacaciones_gozadas', 'vacaciones_compensadas', 'aguinaldo', 'bono_14', 'indemnizacion', 'complemento_de_subsidio', 'reembolso', 'condonacion_de_deuda', 'reintegro_de_descuento')) or (\"planilla\".\"conceptos\".\"tipo\" = 'descuento' and \"planilla\".\"conceptos\".\"naturaleza\" in ('condonacion_aplicada', 'igss_laboral', 'isr', 'embargo_alimentos', 'embargo_judicial', 'anticipo', 'prestamo_de_tercero', 'cuota_sindical', 'otro_descuento_voluntario', 'ajuste_de_neto')) or (\"planilla\".\"conceptos\".\"tipo\" = 'aporte_patronal' and \"planilla\".\"conceptos\".\"naturaleza\" in ('igss_laboral_asumida', 'igss_patronal', 'irtra', 'intecap')) or (\"planilla\".\"conceptos\".\"tipo\" = 'provision' and \"planilla\".\"conceptos\".\"naturaleza\" in ('provision_aguinaldo', 'provision_bono_14', 'provision_vacaciones', 'provision_indemnizacion', 'provision_cuotas_omitidas'))"
+          "value": "(\"planilla\".\"conceptos\".\"tipo\" = 'ingreso' and \"planilla\".\"conceptos\".\"naturaleza\" in ('salario_ordinario', 'salario_extraordinario', 'comision', 'especie_alimentos_campo', 'ventaja_economica', 'bonificacion_voluntaria', 'bonificacion_incentivo', 'bonificacion_productividad_documentada', 'vacaciones_gozadas', 'vacaciones_compensadas', 'aguinaldo', 'bono_14', 'indemnizacion', 'complemento_de_subsidio', 'reembolso')) or (\"planilla\".\"conceptos\".\"tipo\" = 'descuento' and \"planilla\".\"conceptos\".\"naturaleza\" in ('igss_laboral', 'isr', 'embargo_alimentos', 'embargo_judicial', 'anticipo', 'prestamo_de_tercero', 'cuota_sindical', 'otro_descuento_voluntario', 'ajuste_de_neto')) or (\"planilla\".\"conceptos\".\"tipo\" = 'aporte_patronal' and \"planilla\".\"conceptos\".\"naturaleza\" in ('igss_patronal', 'irtra', 'intecap')) or (\"planilla\".\"conceptos\".\"tipo\" = 'provision' and \"planilla\".\"conceptos\".\"naturaleza\" in ('provision_aguinaldo', 'provision_bono_14', 'provision_vacaciones', 'provision_indemnizacion', 'provision_cuotas_omitidas'))"
         },
         "conceptos_de_planilla_forma_valida": {
           "name": "conceptos_de_planilla_forma_valida",
@@ -2645,277 +2645,6 @@
         "condiciones_salario_obligatorio": {
           "name": "condiciones_salario_obligatorio",
           "value": "\"planilla\".\"condiciones\".\"tipo_de_pago\" = 'destajo' or \"planilla\".\"condiciones\".\"salario_base\" is not null"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "planilla.condonaciones": {
-      "name": "condonaciones",
-      "schema": "planilla",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "descuento_id": {
-          "name": "descuento_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "localidad_id": {
-          "name": "localidad_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "grupo_de_pago_id": {
-          "name": "grupo_de_pago_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "origen": {
-          "name": "origen",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fecha": {
-          "name": "fecha",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "monto": {
-          "name": "monto",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "saldo_desconocido": {
-          "name": "saldo_desconocido",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "motivo": {
-          "name": "motivo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tratamiento": {
-          "name": "tratamiento",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "novedad_id": {
-          "name": "novedad_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "creado_en": {
-          "name": "creado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "actualizado_en": {
-          "name": "actualizado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "creado_por": {
-          "name": "creado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        },
-        "actualizado_por": {
-          "name": "actualizado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        }
-      },
-      "indexes": {
-        "condonaciones_descuento_idx": {
-          "name": "condonaciones_descuento_idx",
-          "columns": [
-            {
-              "expression": "descuento_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "with": {},
-          "method": "btree",
-          "concurrently": false
-        },
-        "condonaciones_fecha_idx": {
-          "name": "condonaciones_fecha_idx",
-          "columns": [
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "fecha",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "with": {},
-          "method": "btree",
-          "concurrently": false
-        },
-        "condonaciones_novedad_unico": {
-          "name": "condonaciones_novedad_unico",
-          "columns": [
-            {
-              "expression": "novedad_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "with": {},
-          "method": "btree",
-          "where": "\"planilla\".\"condonaciones\".\"novedad_id\" is not null",
-          "concurrently": false
-        }
-      },
-      "foreignKeys": {
-        "condonaciones_empresa_id_empresas_id_fk": {
-          "name": "condonaciones_empresa_id_empresas_id_fk",
-          "tableFrom": "condonaciones",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        },
-        "condonaciones_descuento_fk": {
-          "name": "condonaciones_descuento_fk",
-          "tableFrom": "condonaciones",
-          "columnsFrom": [
-            "descuento_id",
-            "localidad_id",
-            "grupo_de_pago_id",
-            "empresa_id"
-          ],
-          "tableTo": "descuentos_programados",
-          "schemaTo": "planilla",
-          "columnsTo": [
-            "id",
-            "localidad_id",
-            "grupo_de_pago_id",
-            "empresa_id"
-          ],
-          "onUpdate": "cascade",
-          "onDelete": "no action"
-        },
-        "condonaciones_novedad_fk": {
-          "name": "condonaciones_novedad_fk",
-          "tableFrom": "condonaciones",
-          "columnsFrom": [
-            "novedad_id",
-            "empresa_id"
-          ],
-          "tableTo": "novedades",
-          "schemaTo": "planilla",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "aislamiento_por_empresa": {
-          "name": "aislamiento_por_empresa",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
-          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
-        },
-        "alcance_empresas_localidades": {
-          "name": "alcance_empresas_localidades",
-          "as": "RESTRICTIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
-          "withCheck": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
-        },
-        "alcance_planilla_grupos_de_pago": {
-          "name": "alcance_planilla_grupos_de_pago",
-          "as": "RESTRICTIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
-          "withCheck": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
-        }
-      },
-      "checkConstraints": {
-        "condonaciones_origen_valido": {
-          "name": "condonaciones_origen_valido",
-          "value": "\"planilla\".\"condonaciones\".\"origen\" in ('terminar', 'anular', 'corregir')"
-        },
-        "condonaciones_tratamiento_valido": {
-          "name": "condonaciones_tratamiento_valido",
-          "value": "\"planilla\".\"condonaciones\".\"tratamiento\" in ('ingreso_afecto_en_planilla', 'solo_avisar')"
-        },
-        "condonaciones_monto_o_desconocido": {
-          "name": "condonaciones_monto_o_desconocido",
-          "value": "(\"planilla\".\"condonaciones\".\"monto\" is null) = \"planilla\".\"condonaciones\".\"saldo_desconocido\" and (\"planilla\".\"condonaciones\".\"monto\" is null or \"planilla\".\"condonaciones\".\"monto\" > 0)"
-        },
-        "condonaciones_motivo_largo": {
-          "name": "condonaciones_motivo_largo",
-          "value": "char_length(trim(\"planilla\".\"condonaciones\".\"motivo\")) between 10 and 300"
-        },
-        "condonaciones_ingreso_segun_tratamiento": {
-          "name": "condonaciones_ingreso_segun_tratamiento",
-          "value": "(\"planilla\".\"condonaciones\".\"tratamiento\" = 'ingreso_afecto_en_planilla' and \"planilla\".\"condonaciones\".\"monto\" is not null) = (\"planilla\".\"condonaciones\".\"novedad_id\" is not null)"
         }
       },
       "isRLSEnabled": false
@@ -3898,6 +3627,25 @@
           "primaryKey": false,
           "notNull": false
         },
+        "en_la_liquidacion": {
+          "name": "en_la_liquidacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "monto_en_la_liquidacion": {
+          "name": "monto_en_la_liquidacion",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "alcanza_indemnizacion": {
+          "name": "alcanza_indemnizacion",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "periodos_minimos_del_plan": {
           "name": "periodos_minimos_del_plan",
           "type": "smallint",
@@ -4233,15 +3981,11 @@
         },
         "descuentos_forma_valida": {
           "name": "descuentos_forma_valida",
-          "value": "\"planilla\".\"descuentos_programados\".\"forma\" in ('cuota', 'porcentaje', 'monto_mensual', 'vale_del_periodo')"
+          "value": "\"planilla\".\"descuentos_programados\".\"forma\" in ('cuota', 'porcentaje', 'monto_mensual')"
         },
         "descuentos_forma_con_su_cuota": {
           "name": "descuentos_forma_con_su_cuota",
-          "value": "(\"planilla\".\"descuentos_programados\".\"forma\" = 'porcentaje' and \"planilla\".\"descuentos_programados\".\"porcentaje\" > 0 and \"planilla\".\"descuentos_programados\".\"porcentaje\" <= 100 and \"planilla\".\"descuentos_programados\".\"cuota\" is null)\n        or (\"planilla\".\"descuentos_programados\".\"forma\" in ('cuota', 'monto_mensual') and \"planilla\".\"descuentos_programados\".\"cuota\" > 0 and \"planilla\".\"descuentos_programados\".\"porcentaje\" is null)\n        or (\"planilla\".\"descuentos_programados\".\"forma\" = 'vale_del_periodo' and \"planilla\".\"descuentos_programados\".\"cuota\" is null and \"planilla\".\"descuentos_programados\".\"porcentaje\" is null)"
-        },
-        "descuentos_vale_solo_de_anticipo": {
-          "name": "descuentos_vale_solo_de_anticipo",
-          "value": "\"planilla\".\"descuentos_programados\".\"forma\" <> 'vale_del_periodo' or \"planilla\".\"descuentos_programados\".\"clase\" = 'anticipo'"
+          "value": "(\"planilla\".\"descuentos_programados\".\"forma\" = 'porcentaje' and \"planilla\".\"descuentos_programados\".\"porcentaje\" > 0 and \"planilla\".\"descuentos_programados\".\"porcentaje\" <= 100 and \"planilla\".\"descuentos_programados\".\"cuota\" is null)\n        or (\"planilla\".\"descuentos_programados\".\"forma\" in ('cuota', 'monto_mensual') and \"planilla\".\"descuentos_programados\".\"cuota\" > 0 and \"planilla\".\"descuentos_programados\".\"porcentaje\" is null)"
         },
         "descuentos_monto_total_positivo": {
           "name": "descuentos_monto_total_positivo",
@@ -4282,6 +4026,22 @@
         "descuentos_pago_de_anticipo": {
           "name": "descuentos_pago_de_anticipo",
           "value": "(\"planilla\".\"descuentos_programados\".\"forma_de_pago\" is null and \"planilla\".\"descuentos_programados\".\"movimiento_id\" is null and \"planilla\".\"descuentos_programados\".\"pagador\" is null and \"planilla\".\"descuentos_programados\".\"fecha_de_pago\" is null\n          and \"planilla\".\"descuentos_programados\".\"pagado_por\" is null)\n        or (\"planilla\".\"descuentos_programados\".\"clase\" = 'anticipo' and \"planilla\".\"descuentos_programados\".\"fecha_de_pago\" is not null\n          and ((\"planilla\".\"descuentos_programados\".\"forma_de_pago\" in ('transferencia', 'cheque') and \"planilla\".\"descuentos_programados\".\"movimiento_id\" is not null and \"planilla\".\"descuentos_programados\".\"pagador\" is null)\n            or (\"planilla\".\"descuentos_programados\".\"forma_de_pago\" = 'efectivo_sin_banco' and \"planilla\".\"descuentos_programados\".\"movimiento_id\" is null and char_length(trim(\"planilla\".\"descuentos_programados\".\"pagador\")) between 3 and 150)))"
+        },
+        "descuentos_en_la_liquidacion_valida": {
+          "name": "descuentos_en_la_liquidacion_valida",
+          "value": "\"planilla\".\"descuentos_programados\".\"en_la_liquidacion\" is null or \"planilla\".\"descuentos_programados\".\"en_la_liquidacion\" in ('no_alcanza', 'porcentaje_de_la_orden', 'hasta_el_limite', 'monto_ordenado')"
+        },
+        "descuentos_en_la_liquidacion_de_embargos": {
+          "name": "descuentos_en_la_liquidacion_de_embargos",
+          "value": "(\"planilla\".\"descuentos_programados\".\"clase\" in ('embargo_alimentos', 'embargo_comun')) = (\"planilla\".\"descuentos_programados\".\"en_la_liquidacion\" is not null)"
+        },
+        "descuentos_monto_en_la_liquidacion": {
+          "name": "descuentos_monto_en_la_liquidacion",
+          "value": "(\"planilla\".\"descuentos_programados\".\"en_la_liquidacion\" is not distinct from 'monto_ordenado') = (\"planilla\".\"descuentos_programados\".\"monto_en_la_liquidacion\" is not null)\n      and (\"planilla\".\"descuentos_programados\".\"monto_en_la_liquidacion\" is null or (\"planilla\".\"descuentos_programados\".\"monto_en_la_liquidacion\" > 0\n        and (\"planilla\".\"descuentos_programados\".\"monto_total\" is null or \"planilla\".\"descuentos_programados\".\"monto_en_la_liquidacion\" <= \"planilla\".\"descuentos_programados\".\"monto_total\")))\n      and (\"planilla\".\"descuentos_programados\".\"en_la_liquidacion\" is distinct from 'porcentaje_de_la_orden' or \"planilla\".\"descuentos_programados\".\"forma\" = 'porcentaje')"
+        },
+        "descuentos_indemnizacion_solo_de_alimentos": {
+          "name": "descuentos_indemnizacion_solo_de_alimentos",
+          "value": "not \"planilla\".\"descuentos_programados\".\"alcanza_indemnizacion\"\n      or (\"planilla\".\"descuentos_programados\".\"clase\" = 'embargo_alimentos' and \"planilla\".\"descuentos_programados\".\"en_la_liquidacion\" <> 'no_alcanza')"
         },
         "descuentos_deuda_con_subtipo": {
           "name": "descuentos_deuda_con_subtipo",
@@ -5409,6 +5169,12 @@
           "notNull": true,
           "default": "'0'"
         },
+        "monto_ajustado": {
+          "name": "monto_ajustado",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "semana_desde": {
           "name": "semana_desde",
           "type": "date",
@@ -5418,6 +5184,12 @@
         "periodo_de_prestacion": {
           "name": "periodo_de_prestacion",
           "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reparto_por_fuente": {
+          "name": "reparto_por_fuente",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },
@@ -5686,6 +5458,10 @@
         "lineas_de_recibo_periodo_de_prestacion_valido": {
           "name": "lineas_de_recibo_periodo_de_prestacion_valido",
           "value": "\"planilla\".\"lineas_de_recibo\".\"periodo_de_prestacion\" is null or (\"planilla\".\"lineas_de_recibo\".\"naturaleza\" in ('aguinaldo', 'bono_14') and extract(day from \"planilla\".\"lineas_de_recibo\".\"periodo_de_prestacion\") = 1 and extract(month from \"planilla\".\"lineas_de_recibo\".\"periodo_de_prestacion\") = case \"planilla\".\"lineas_de_recibo\".\"naturaleza\" when 'aguinaldo' then 12 else 7 end)"
+        },
+        "lineas_de_recibo_reparto_valido": {
+          "name": "lineas_de_recibo_reparto_valido",
+          "value": "\"planilla\".\"lineas_de_recibo\".\"reparto_por_fuente\" is null or (\"planilla\".\"lineas_de_recibo\".\"descuento_programado_id\" is not null and jsonb_typeof(\"planilla\".\"lineas_de_recibo\".\"reparto_por_fuente\") = 'object' and \"planilla\".\"lineas_de_recibo\".\"reparto_por_fuente\" ?& array['salarial', 'indemnizacion', 'aguinaldo', 'bono14'])"
         }
       },
       "isRLSEnabled": false
@@ -6304,7 +6080,7 @@
         },
         "novedades_origen_valido": {
           "name": "novedades_origen_valido",
-          "value": "\"planilla\".\"novedades\".\"origen\" in ('manual', 'cultivos', 'ganaderia', 'descuentos')"
+          "value": "\"planilla\".\"novedades\".\"origen\" in ('manual', 'cultivos', 'ganaderia')"
         },
         "novedades_estado_valido": {
           "name": "novedades_estado_valido",

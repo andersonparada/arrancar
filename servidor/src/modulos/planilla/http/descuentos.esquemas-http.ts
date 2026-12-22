@@ -16,6 +16,7 @@ import {
   ESTADOS_DE_DESCUENTO,
   FORMAS_DE_DESCUENTO,
   FORMAS_DE_PAGO_DE_ANTICIPO,
+  MEDIDAS_EN_LA_LIQUIDACION,
   SUBTIPOS_DE_DEUDA,
   TIPOS_DE_CONSTANCIA,
 } from '../dominio/datos-de-descuento.js';
@@ -38,6 +39,10 @@ export const esquemaDescuento = z.object({
   alcanzaAguinaldoYBono14: z.boolean().default(false),
   incluyeBonificacion: z.boolean().default(false),
   alimentosAtrasadosDesde: fechaOpcional(),
+  /** Sin valor propuesto: quien registra el embargo lo lee de la orden (el dominio lo exige en los embargos). */
+  enLaLiquidacion: opcionOpcional(MEDIDAS_EN_LA_LIQUIDACION),
+  montoEnLaLiquidacion: decimalOpcional(2),
+  alcanzaIndemnizacion: z.boolean().default(false),
   subtipoDeDeuda: opcionOpcional(SUBTIPOS_DE_DEUDA),
   constanciaTipo: opcionOpcional(TIPOS_DE_CONSTANCIA),
   constanciaNumero: textoOpcional(60),

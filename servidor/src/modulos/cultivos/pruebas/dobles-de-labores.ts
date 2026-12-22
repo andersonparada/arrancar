@@ -17,6 +17,7 @@ import type {
   TipoDeLaborParaLabor,
 } from '../aplicacion/puertos/labores.js';
 import type { RepositorioCiclos, ResultadoDeEliminarSinHistoria } from '../aplicacion/puertos/repositorio-ciclos.js';
+import type { EnlacesDeOtrosIngresos } from '../aplicacion/puertos/cosechas.js';
 
 /** Ciclos en memoria: solo lo que usan los casos de uso de las labores y de eliminar ciclos. */
 export class CiclosEnMemoria implements RepositorioCiclos {
@@ -187,5 +188,14 @@ export class FechaDeInicioFija implements FechaDeInicioDeLaEmpresa {
 
   async obtener(): Promise<string | null> {
     return this.fecha;
+  }
+}
+
+/** Los enlaces de otros ingresos de los subproductos: por omisión Contabilidad está apagada y no falta nada. */
+export class EnlacesDeOtrosIngresosFijos implements EnlacesDeOtrosIngresos {
+  constructor(public faltan: string[] = []) {}
+
+  async rolesPorEnlazar(): Promise<string[]> {
+    return this.faltan;
   }
 }

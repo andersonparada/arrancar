@@ -84,8 +84,22 @@ export interface LectorDeAcumulados {
 }
 
 /** Los descuentos programados vigentes de cada persona, con lo que las otras planillas ya descontaron (§3.10). */
+/** En un finiquito: la fecha de fin de la relación que se liquida y el corte hasta el que un embargo empieza. */
+export interface CorteDelFiniquito {
+  fechaDeFin: string;
+  notificadosHasta: string;
+}
+
 export interface LectorDeDescuentosDeCalculo {
-  de(planilla: PlanillaParaLeer, trabajadorIds: string[]): Promise<Map<string, DescuentoDeCalculo[]>>;
+  /**
+   * Sin `finiquito`, los descuentos que empezaron hasta el fin de la planilla; con él, los que entran a la liquidación de
+   * una relación según su clase y cuándo nació la deuda (PL-8f).
+   */
+  de(
+    planilla: PlanillaParaLeer,
+    trabajadorIds: string[],
+    finiquito?: CorteDelFiniquito,
+  ): Promise<Map<string, DescuentoDeCalculo[]>>;
 }
 
 /** Una fiesta local activa que paga la planilla como asueto, con su localidad. */

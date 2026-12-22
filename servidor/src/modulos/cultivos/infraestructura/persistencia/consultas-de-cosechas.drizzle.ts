@@ -48,11 +48,11 @@ function renglonADto({ renglon, articuloCodigo, articuloNombre }: FilaDeRenglon)
 }
 
 function aDto({ cosecha, ...nombres }: FilaDeCosecha, renglones: FilaDeRenglon[]): CosechaDto {
-  const { id, anio, numero, cicloId, localidadId, fecha, bodegaId, documentoDeInventarioId } = cosecha;
-  const { costoTotal, valuacion, avisoDeCarencia, observaciones, estado } = cosecha;
+  const { id, anio, numero, cicloId, localidadId, parcelaId, fecha, bodegaId, documentoDeInventarioId } = cosecha;
+  const { costoTotal, valuacion, avisoDeCarencia, observaciones, estado, recibidaTrasCierre } = cosecha;
   return {
-    ...{ id, anio, numero, cicloId, localidadId, fecha, bodegaId, documentoDeInventarioId },
-    ...{ costoTotal, valuacion, avisoDeCarencia, observaciones, estado },
+    ...{ id, anio, numero, cicloId, localidadId, parcelaId, fecha, bodegaId, documentoDeInventarioId },
+    ...{ costoTotal, valuacion, avisoDeCarencia, observaciones, estado, recibidaTrasCierre },
     ...nombres,
     fechaDeAnulacion: cosecha.fechaDeAnulacion,
     motivoDeAnulacion: cosecha.motivoDeAnulacion,

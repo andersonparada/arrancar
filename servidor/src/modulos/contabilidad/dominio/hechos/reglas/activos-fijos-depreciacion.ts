@@ -16,7 +16,7 @@ export const RECURSO_DE_CIERRES_DE_DEPRECIACION = 'activos-fijos.cierres';
 type CuotaDelCierre = EventosDominio['activos-fijos.depreciacion_cerrada']['cuotas'][number];
 
 /** El cierre de un mes no tiene id propio: su origen es un uuid calculado de la empresa y el mes. */
-function origenDelCierre(empresaId: string, periodo: string): OrigenDePartida {
+export function origenDelCierre(empresaId: string, periodo: string): OrigenDePartida {
   return {
     modulo: RECURSO_DE_CIERRES_DE_DEPRECIACION,
     documentoId: uuidDeterminista(`${RECURSO_DE_CIERRES_DE_DEPRECIACION}:${empresaId}:${periodo}`),

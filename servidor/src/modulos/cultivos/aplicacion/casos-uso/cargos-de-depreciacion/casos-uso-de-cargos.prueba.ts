@@ -21,6 +21,11 @@ import {
 } from '../../../pruebas/armar-cargos.soporte.js';
 import type { CargoSolicitado, SolicitudDeCargos, VistaDeCargos } from '../../dto/cargo-de-depreciacion.dto.js';
 import { SinPermisoDeCostos } from '../../errores-de-costos.js';
+import {
+  ConfiguracionDeAsignacionesFija,
+  FechaDeInicioContableFija,
+} from '../../../pruebas/dobles-de-aviso-de-inicio.soporte.js';
+import { AVISO_DEPRECIACION_ANTERIOR_AL_INICIO } from '../../../dominio/reglas-de-cargos.js';
 import { AnularCargoDeDepreciacion } from './anular-cargo.js';
 import { RegistrarCargosDeDepreciacion } from './registrar-cargos.js';
 
@@ -205,6 +210,19 @@ describe('AnularCargoDeDepreciacion', () => {
     expect(a.publicador.nombres()).toEqual(['cultivos.depreciacion_cargada', 'cultivos.cargo_de_depreciacion_anulado']);
   });
 
+  it('la anulación por reapertura lleva la fecha del cargo y la manual, la de hoy', async () => {
+    const [primero] = await registrar([pedido(CAFETAL)]);
+    const [segundo] = await registrar([pedido(TRACTOR)]);
+
+    await new AnularCargoDeDepreciacion(a.dependencias).anular(operador, {
+      ...{ cargoId: primero!.id, motivo: 'Reapertura', porReapertura: true },
+    });
+    await anular(segundo!.id);
+
+    const anulaciones = a.publicador.publicados.filter((p) => p.nombre === 'cultivos.cargo_de_depreciacion_anulado');
+    expect(anulaciones.map((p) => (p.datos as { fecha: string }).fecha)).toEqual(['2026-04-30', '2026-06-10']);
+  });
+
   it('un cargo a la bolsa ya repartido no se anula hasta anular el reparto', async () => {
     const [cargo] = await registrar([pedido(TRACTOR)]);
     a.bolsa.hayRepartos = true;
@@ -221,5 +239,35 @@ describe('AnularCargoDeDepreciacion', () => {
     await anular(cargo!.id);
     await expect(anular(cargo!.id)).rejects.toBeInstanceOf(CargoYaAnulado);
     await expect(anular(crypto.randomUUID())).rejects.toBeInstanceOf(RecursoNoEncontrado);
+  });
+});
+
+describe('aviso de una depreciación anterior al inicio de la contabilidad', () => {
+  const avisosAlCargar = async (inicio: string | null, encendido = true) => {
+    a.dependencias.fechaDeInicioContable = new FechaDeInicioContableFija(inicio);
+    a.dependencias.configuracionDeAvisos = new ConfiguracionDeAsignacionesFija(encendido);
+    const [cargo] = await registrar([pedido(TRACTOR)]);
+    return cargo!.avisos;
+  };
+
+  it('con la clave encendida avisa con el texto fijo, sin bloquear', async () => {
+    expect(await avisosAlCargar('2026-05-01')).toEqual([
+      { codigo: 'origen_anterior_al_inicio', mensaje: AVISO_DEPRECIACION_ANTERIOR_AL_INICIO },
+    ]);
+    expect(AVISO_DEPRECIACION_ANTERIOR_AL_INICIO).toBe(
+      'Esta depreciación es de antes de que empezara la contabilidad. Si el costo de este ciclo ya se cargó en la apertura, no la cargue de nuevo',
+    );
+  });
+
+  it('con la clave apagada no avisa', async () => {
+    expect(await avisosAlCargar('2026-05-01', false)).toEqual([]);
+  });
+
+  it('con Contabilidad apagada o la empresa sin inicio no avisa', async () => {
+    expect(await avisosAlCargar(null)).toEqual([]);
+  });
+
+  it('si el último día del mes es el del inicio o posterior no avisa', async () => {
+    expect(await avisosAlCargar('2026-04-30')).toEqual([]);
   });
 });
