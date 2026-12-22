@@ -21,12 +21,12 @@ export const cuantasColumnasVacias = (columnas: ColumnaDeReporte[], filas: FilaD
   columnas.length - columnasConDatos(columnas, filas).length;
 
 /** Lo que dice el servidor con códigos, en palabras de quien lee el reporte. */
-const NATURALEZAS: Record<string, string> = {
+export const NATURALEZAS: Record<string, string> = {
   obligacion: 'Obligación (se provisiona)',
   posible: 'Posible (solo se revela)',
 };
 
-const AVISOS: Record<string, string> = {
+export const AVISOS: Record<string, string> = {
   empresa_no_inscrita: 'Empresa sin inscribir en el IGSS',
   trabajador_sin_igss: 'Trabajador sin IGSS',
   provision_de_cuotas_omitidas: 'Provisión de cuotas omitidas',

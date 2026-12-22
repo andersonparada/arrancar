@@ -1,3 +1,5 @@
+import { conEtiquetas } from '../core/modulos-sistema/etiquetas-de-configuracion.js';
+import { ETIQUETAS_DE_INVENTARIOS } from './etiquetas-de-configuracion.js';
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { configuracionDeInventarios } from './configuracion.js';
@@ -173,7 +175,7 @@ export const moduloInventarios: DefinicionModulo = {
       alcance: ALCANCE_DE_BODEGAS,
     },
   ],
-  configuracion: configuracionDeInventarios,
+  configuracion: conEtiquetas(configuracionDeInventarios, ETIQUETAS_DE_INVENTARIOS),
   rutas: rutasDelModulo([
     rutasDeUnidades(),
     rutasDeCategorias(),

@@ -1,5 +1,6 @@
 import { FileClock, ShoppingCart, Wallet } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
+import { CONFIGURACION_DE_VENTAS } from './configuracion-del-modulo';
 import { entradasDeAplicaciones, rutasDeAplicaciones } from './aplicaciones-del-modulo';
 import { entradasDeCobros, rutasDeCobros } from './cobros-del-modulo';
 import { ENTRADAS_DE_CAJAS, RUTAS_DE_CAJAS } from './rutas-de-cajas';
@@ -11,6 +12,7 @@ import { NOMBRE_CUENTAS_POR_COBRAR, TITULO_SECCION_DE_CREDITO, VENTANAS_CUENTAS_
 /** Rutas y menú del módulo Ventas y cobros. Un grupo sin opciones no se muestra. */
 export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
   clave: 'cuentas-por-cobrar',
+  ...CONFIGURACION_DE_VENTAS,
   rutas: [
     {
       path: '/cuentas-por-cobrar/caja',

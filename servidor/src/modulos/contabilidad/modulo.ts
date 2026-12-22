@@ -1,3 +1,5 @@
+import { conEtiquetas } from '../core/modulos-sistema/etiquetas-de-configuracion.js';
+import { ETIQUETAS_DE_CONTABILIDAD } from './etiquetas-de-configuracion.js';
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeCuentas } from './composicion/cuentas.js';
@@ -115,7 +117,7 @@ export const moduloContabilidad: DefinicionModulo = {
     },
     // generador: permisos
   ],
-  configuracion: configuracionDeContabilidad,
+  configuracion: conEtiquetas(configuracionDeContabilidad, ETIQUETAS_DE_CONTABILIDAD),
   rutas: rutasDelModulo([
     rutasDeInicio(),
     rutasDeMarcos(),

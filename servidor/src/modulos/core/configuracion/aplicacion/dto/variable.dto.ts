@@ -2,12 +2,25 @@ import type { NivelConfiguracion } from '../../../modulos-sistema/definicion-mod
 import type { DestinoConfiguracion } from '../../dominio/destino.js';
 import type { OrigenValor, ValoresPorNivel } from '../resolucion.js';
 
+export type ValorDeOpcion = string | number;
+
+export interface OpcionDeVariable {
+  /** Lo que se guarda, con su tipo (`30` es número y `'reales'` texto). */
+  valor: ValorDeOpcion;
+  etiqueta: string;
+}
+
+/** Con qué se edita la variable. `opcion` es elegir una de la lista; `opciones`, marcar varias. */
+export type ControlDeVariable =
+  { tipo: 'si_no' | 'numero' | 'texto' | 'otro' } | { tipo: 'opcion' | 'opciones'; opciones: OpcionDeVariable[] };
+
 /** Una variable con su valor en cada nivel y el que se aplica. */
 export interface VariableDto {
   clave: string;
   descripcion: string;
   niveles: NivelConfiguracion[];
   predeterminado: unknown;
+  control: ControlDeVariable;
   valores: ValoresPorNivel;
   efectivo: unknown;
   origen: OrigenValor;

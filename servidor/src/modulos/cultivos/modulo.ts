@@ -1,3 +1,5 @@
+import { conEtiquetas } from '../core/modulos-sistema/etiquetas-de-configuracion.js';
+import { ETIQUETAS_DE_CULTIVOS } from './etiquetas-de-configuracion.js';
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeRubros } from './composicion/rubros.js';
@@ -161,7 +163,7 @@ export const moduloCultivos: DefinicionModulo = {
     },
     // generador: permisos
   ],
-  configuracion: configuracionDeCultivos,
+  configuracion: conEtiquetas(configuracionDeCultivos, ETIQUETAS_DE_CULTIVOS),
   rutas: rutasDelModulo([
     rutasDeRubros(),
     rutasDeTiposDeLabor(),

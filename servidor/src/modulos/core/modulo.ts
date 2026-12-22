@@ -1,3 +1,5 @@
+import { conEtiquetas } from './modulos-sistema/etiquetas-de-configuracion.js';
+import { ETIQUETAS_DE_CORE } from './configuracion/etiquetas-de-configuracion.js';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionModulo } from './modulos-sistema/definicion-modulo.js';
@@ -139,7 +141,7 @@ export const moduloCore: DefinicionModulo = {
       predeterminado: false,
       niveles: ['instalacion', 'empresa'],
     }),
-    ...variablesRegionales,
+    ...conEtiquetas(variablesRegionales, ETIQUETAS_DE_CORE),
     ...variablesDeCorreo,
     ...variablesDeAyuda,
   ],

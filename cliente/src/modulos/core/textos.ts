@@ -22,8 +22,6 @@ export const GRUPOS_DE_CONFIGURACION: Record<string, string> = {
   apariencia: 'Apariencia',
   interfaz: 'Nombre de la aplicación',
   regional: 'Formato regional',
-  servidor: 'Servidor de correo',
-  usuarios: 'Usuarios',
   cuentas: 'Cuentas',
   renta_en_especie: 'Renta en especie',
   tipos_de_cambio: 'Tipos de cambio',
@@ -44,6 +42,7 @@ export const TEXTOS_CONFIGURACION = {
   sinResultados: 'Ninguna variable coincide con la búsqueda',
   sinResultadosAyuda: 'Revise la escritura o busque en todos los módulos.',
   verTodos: 'Ver todos los módulos',
+  soloLectura: 'Esta variable todavía no se puede cambiar desde esta pantalla.',
 } as const;
 
 export const VENTANAS_CORE = {

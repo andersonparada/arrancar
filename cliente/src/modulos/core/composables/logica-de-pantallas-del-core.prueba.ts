@@ -45,6 +45,7 @@ describe('configuración', () => {
     descripcion: 'Decimales',
     niveles: ['instalacion', 'cuenta', 'empresa'],
     predeterminado: 2,
+    control: { tipo: 'numero' },
     valores: { cuenta: 3 },
     efectivo: 3,
     origen: 'cuenta',
@@ -65,6 +66,12 @@ describe('configuración', () => {
   it('una variable numérica se guarda como número aunque el campo dé texto', () => {
     expect(valorParaGuardar(decimales, '4')).toBe(4);
   });
+
+  it('decide por el control: una numérica sin predeterminado va como número y una opción no se convierte', () => {
+    expect(valorParaGuardar({ ...decimales, predeterminado: null }, '45')).toBe(45);
+    const dias = { ...decimales, control: { tipo: 'opcion' as const, opciones: [] } };
+    expect(valorParaGuardar(dias, 'reales')).toBe('reales');
+  });
 });
 
 describe('motivo de las variables auditadas', () => {
@@ -73,6 +80,7 @@ describe('motivo de las variables auditadas', () => {
     descripcion: 'Tarifa',
     niveles: ['cuenta'],
     predeterminado: 0,
+    control: { tipo: 'numero' },
     valores: {},
     efectivo: 0,
     origen: 'predeterminado',

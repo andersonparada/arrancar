@@ -1,3 +1,5 @@
+import { conEtiquetas } from '../core/modulos-sistema/etiquetas-de-configuracion.js';
+import { ETIQUETAS_DE_CAJA_CHICA } from './etiquetas-de-configuracion.js';
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { ALCANCE_DE_FONDOS } from './infraestructura/persistencia/accesos-a-fondos.tablas.js';
@@ -25,7 +27,7 @@ export const moduloCajaChica: DefinicionModulo = {
   descripcion: 'Fondos fijos de efectivo a cargo de un custodio para gastos menores, con reposición, arqueo y cierre',
   dependeDe: ['libro-de-compras', 'bancos'],
   permisos: PERMISOS_DE_CAJA_CHICA,
-  configuracion: configuracionDeCajaChica,
+  configuracion: conEtiquetas(configuracionDeCajaChica, ETIQUETAS_DE_CAJA_CHICA),
   recursosConAlcance: [
     {
       clave: 'caja-chica.fondos',

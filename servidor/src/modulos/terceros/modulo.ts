@@ -1,3 +1,5 @@
+import { conEtiquetas } from '../core/modulos-sistema/etiquetas-de-configuracion.js';
+import { ETIQUETAS_DE_TERCEROS } from './etiquetas-de-configuracion.js';
 import { z } from 'zod';
 import type { DependenciasCompartidas } from '../core/compartido/aplicacion/dependencias-compartidas.js';
 import { dependenciasCompartidas } from '../core/compartido/infraestructura/dependencias-compartidas.js';
@@ -185,23 +187,26 @@ export const moduloTerceros: DefinicionModulo = {
     { clave: 'terceros.categorias-de-proveedor.importar', descripcion: 'Importar categorías de proveedor desde Excel' },
     { clave: 'terceros.categorias-de-proveedor.exportar', descripcion: 'Exportar categorías de proveedor a Excel' },
   ],
-  configuracion: [
-    definirConfiguracion({
-      clave: 'terceros.papeles.habilitados',
-      descripcion: 'Papeles disponibles (cliente, proveedor) en esta instalación, cuenta o empresa.',
-      esquema: z.array(z.enum(['cliente', 'proveedor'])),
-      predeterminado: ['cliente', 'proveedor'],
-      niveles: ['instalacion', 'cuenta', 'empresa'],
-      publica: true,
-    }),
-    definirConfiguracion({
-      clave: 'terceros.clientes.permitir_consumidor_final',
-      descripcion: 'Permite registrar clientes como consumidor final (NIT "CF").',
-      esquema: z.boolean(),
-      predeterminado: true,
-      niveles: ['instalacion', 'cuenta', 'empresa'],
-      publica: true,
-    }),
-  ],
+  configuracion: conEtiquetas(
+    [
+      definirConfiguracion({
+        clave: 'terceros.papeles.habilitados',
+        descripcion: 'Papeles disponibles (cliente, proveedor) en esta instalación, cuenta o empresa.',
+        esquema: z.array(z.enum(['cliente', 'proveedor'])),
+        predeterminado: ['cliente', 'proveedor'],
+        niveles: ['instalacion', 'cuenta', 'empresa'],
+        publica: true,
+      }),
+      definirConfiguracion({
+        clave: 'terceros.clientes.permitir_consumidor_final',
+        descripcion: 'Permite registrar clientes como consumidor final (NIT "CF").',
+        esquema: z.boolean(),
+        predeterminado: true,
+        niveles: ['instalacion', 'cuenta', 'empresa'],
+        publica: true,
+      }),
+    ],
+    ETIQUETAS_DE_TERCEROS,
+  ),
   rutas: rutasTerceros(componerControladores(dependenciasCompartidas())),
 };

@@ -22,9 +22,12 @@ export const borradoresDe = (variables: VariableConfiguracion[]): Record<string,
     ),
   );
 
-/** Los campos de texto devuelven texto: una variable numérica se guarda como número. */
+/**
+ * Los campos de texto devuelven texto: una variable numérica se guarda como número. Se decide por el control y no por
+ * el tipo del predeterminado, que puede ser `null` (numérica) o número en una de opciones que admite texto.
+ */
 export const valorParaGuardar = (variable: VariableConfiguracion, valor: unknown) =>
-  typeof variable.predeterminado === 'number' ? Number(valor) : valor;
+  variable.control.tipo === 'numero' ? Number(valor) : valor;
 
 /** El motivo del cambio de una variable auditada: uno por variable, en el mismo borrador. */
 export const llaveDelMotivo = (variable: VariableConfiguracion) => `${variable.clave}:motivo`;

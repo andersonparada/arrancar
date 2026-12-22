@@ -1,3 +1,6 @@
+import { conEtiquetas } from '../core/modulos-sistema/etiquetas-de-configuracion.js';
+import { ETIQUETAS_DE_PLANILLA } from './etiquetas-de-configuracion.js';
+import { ETIQUETAS_DE_FINIQUITO_EMBARGOS_Y_CONTABILIDAD } from './etiquetas-de-finiquito-embargos-y-contabilidad.js';
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { configuracionDePlanilla } from './configuracion.js';
@@ -173,7 +176,10 @@ export const moduloPlanilla: DefinicionModulo = {
     },
   ],
   recursosSensibles: RECURSOS_SENSIBLES_DE_PLANILLA,
-  configuracion: configuracionDePlanilla,
+  configuracion: conEtiquetas(configuracionDePlanilla, {
+    ...ETIQUETAS_DE_PLANILLA,
+    ...ETIQUETAS_DE_FINIQUITO_EMBARGOS_Y_CONTABILIDAD,
+  }),
   estadoDeLaInstalacion: estadoDeLasCifrasDeLey,
   rutas: rutasDelModulo([
     rutasDeCifrasDeLaLey(),

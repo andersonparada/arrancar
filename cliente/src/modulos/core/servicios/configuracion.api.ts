@@ -3,11 +3,22 @@ import { clienteHttp, type ClienteHttp } from './cliente-http';
 export type NivelConfiguracion = 'instalacion' | 'cuenta' | 'empresa';
 export type NivelEditable = Exclude<NivelConfiguracion, 'instalacion'>;
 
+export interface OpcionDeVariable {
+  /** Lo que se guarda, con su tipo (`30` es número y `'reales'` texto). */
+  valor: string | number;
+  etiqueta: string;
+}
+
+/** Con qué se edita la variable (lo deduce el servidor de su esquema). */
+export type ControlDeVariable =
+  { tipo: 'si_no' | 'numero' | 'texto' | 'otro' } | { tipo: 'opcion' | 'opciones'; opciones: OpcionDeVariable[] };
+
 export interface VariableConfiguracion {
   clave: string;
   descripcion: string;
   niveles: NivelConfiguracion[];
   predeterminado: unknown;
+  control: ControlDeVariable;
   valores: Partial<Record<NivelConfiguracion, unknown>>;
   efectivo: unknown;
   origen: NivelConfiguracion | 'predeterminado';

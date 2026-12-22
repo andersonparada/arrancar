@@ -32,7 +32,12 @@ const clasesDeOpcion = (activa: boolean) =>
       @change="alElegir"
     >
       <option value="">{{ TEXTOS_CONFIGURACION.todos }} ({{ total }})</option>
-      <option v-for="modulo in modulos" :key="modulo.clave" :value="modulo.clave">
+      <option
+        v-for="modulo in modulos"
+        :key="modulo.clave"
+        :value="modulo.clave"
+        :disabled="!coincidencias[modulo.clave] && actual !== modulo.clave"
+      >
         {{ modulo.nombre }} ({{ coincidencias[modulo.clave] ?? 0 }})
       </option>
     </select>

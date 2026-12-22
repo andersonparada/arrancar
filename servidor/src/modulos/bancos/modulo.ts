@@ -1,3 +1,5 @@
+import { conEtiquetas } from '../core/modulos-sistema/etiquetas-de-configuracion.js';
+import { ETIQUETAS_DE_BANCOS } from './etiquetas-de-configuracion.js';
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
@@ -109,7 +111,7 @@ export const moduloBancos: DefinicionModulo = {
   ],
   configuracion: [
     ...configuracionDeImpresionDeCheques,
-    ...configuracionDeAprobaciones,
+    ...conEtiquetas(configuracionDeAprobaciones, ETIQUETAS_DE_BANCOS),
     definirConfiguracion({
       clave: 'bancos.cuentas.permitir_sobregiro',
       descripcion: 'Permite que el saldo de una cuenta bancaria quede negativo.',

@@ -12,3 +12,7 @@ export function editorDeConfiguracion(
   }
   return null;
 }
+
+/** Cómo se lee el valor de una variable cuyo módulo aporta un formato propio; `undefined` si no. */
+export const formatoDeConfiguracion = (modulos: readonly DefinicionModuloCliente[], clave: string) =>
+  modulos.find((modulo) => modulo.formatosDeConfiguracion?.[clave])?.formatosDeConfiguracion?.[clave];

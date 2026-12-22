@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import {
+  heredadoDe,
+  opcionesPorNombre,
+  textoDelValor,
+} from '@/modulos/core/composables/configuracion/control-de-variable';
 import type { NivelEditable, VariableConfiguracion } from '@/modulos/core/servicios/configuracion.api';
 import {
   avisoDeSubproductosContradictorios,
   ayudaDeSubproductoTrasCierre,
-  opcionesDeSubproductoTrasCierre,
-  textoDeLaOpcionHeredada,
 } from '../../composables/configuracion/reglas-de-subproducto-tras-cierre';
 import { usarContextoDeSubproductos } from '../../composables/configuracion/usar-contexto-de-subproductos';
 
@@ -17,10 +20,15 @@ import { usarContextoDeSubproductos } from '../../composables/configuracion/usar
 const props = defineProps<{ variable: VariableConfiguracion; nivel: NivelEditable }>();
 const valor = defineModel<unknown>({ required: true });
 const contexto = usarContextoDeSubproductos();
-const opciones = computed(() => [
-  { valor: null, texto: textoDeLaOpcionHeredada(props.variable.efectivo) },
-  ...opcionesDeSubproductoTrasCierre(),
-]);
+const opciones = computed(() => {
+  const { control } = props.variable;
+  const heredado = heredadoDe(props.variable, props.nivel);
+  const fijas = control.tipo === 'opcion' ? opcionesPorNombre(control.opciones) : [];
+  return [
+    { valor: null, texto: `Heredado: ${textoDelValor(props.variable, heredado)}` },
+    ...fijas.map((o) => ({ valor: String(o.valor), texto: o.etiqueta })),
+  ];
+});
 const aviso = computed(() =>
   avisoDeSubproductosContradictorios(contexto.subproductoAparte.value, valor.value ?? props.variable.efectivo),
 );

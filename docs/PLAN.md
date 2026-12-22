@@ -7566,3 +7566,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, pruebas más rápidas (decisión del dueño).** Las bases de pruebas pasan a un PostgreSQL propio en memoria
   (`postgres-pruebas`, 5434). Medido con 24 archivos y la máquina libre: de 80 s (6 workers, disco) a 45 s (12 workers, memoria), y
   borrar las bases, de 12 s a 1 s. Los agentes ya no limpian bases ni esperan durmiendo, y se integra en lotes de 4 a 6 pasos.
+- **2026-12-22, Ayuda AY-7c (servidor).** La Configuración recibe de cada variable su `control` y sus opciones, deducidos del
+  esquema Zod; cada módulo nombra las opciones en `etiquetas-de-configuracion.ts`. Falta el cliente
+  (`docs/modulos/diseno-ayuda.md`, «AY-7c (servidor), hecho»).
+- **2026-12-22, Ayuda AY-7c (cliente).** La pantalla Configuración edita cada variable según su `control` (selector,
+  casillas, interruptor, número o texto) y las ocho variables de objetos o listas tienen editor propio en su módulo
+  (`docs/modulos/diseno-ayuda.md`, «AY-7c (cliente), hecho»).

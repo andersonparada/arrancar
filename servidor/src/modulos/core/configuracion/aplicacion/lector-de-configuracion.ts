@@ -1,6 +1,7 @@
 import type { DefinicionConfiguracion } from '../../modulos-sistema/definicion-modulo.js';
 import type { DestinoConfiguracion } from '../dominio/destino.js';
 import type { Alcance, VariableDto } from './dto/variable.dto.js';
+import { controlDeLaVariable } from './control-de-la-variable.js';
 import type { CatalogoDeVariables, ValoresDeInstalacion } from './puertos/catalogo-de-variables.js';
 import type { RepositorioConfiguraciones, ValorGuardado } from './puertos/repositorio-configuraciones.js';
 import { resolverValor, type ValoresPorNivel } from './resolucion.js';
@@ -73,6 +74,7 @@ export class LectorDeConfiguracion {
       descripcion: definicion.descripcion,
       niveles: [...definicion.niveles],
       predeterminado: definicion.predeterminado,
+      control: controlDeLaVariable(definicion),
       valores,
       efectivo: valor,
       origen,
