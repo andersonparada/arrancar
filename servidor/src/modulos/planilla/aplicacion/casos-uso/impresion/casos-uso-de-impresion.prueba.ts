@@ -148,15 +148,15 @@ describe('constancia de liquidación en PDF', () => {
     await pedir();
 
     const [original, segunda, tercera] = generador.pedidos.map((pedido) => pedido.constancia?.emisiones['recibo-1']);
-    expect(original).toEqual({ version: 1, reimpresionDe: null, ordinaria: null });
-    expect(segunda).toEqual({ version: 1, reimpresionDe: '2026-12-10', ordinaria: null });
-    expect(tercera).toEqual({ version: 1, reimpresionDe: '2026-12-10', ordinaria: null });
+    expect(original).toEqual({ version: 2, reimpresionDe: null, ordinaria: null });
+    expect(segunda).toEqual({ version: 2, reimpresionDe: '2026-12-10', ordinaria: null });
+    expect(tercera).toEqual({ version: 2, reimpresionDe: '2026-12-10', ordinaria: null });
     expect(auditoria.entradas).toHaveLength(3);
     expect(auditoria.entradas[0]).toMatchObject({
       recurso: 'planilla.constancias',
       registroId: 'recibo-1',
       accion: 'imprimir',
-      anterior: { impresion: 1, version: 1 },
+      anterior: { impresion: 1, version: 2 },
     });
     expect(auditoria.entradas[2]?.anterior).toMatchObject({ impresion: 3 });
   });

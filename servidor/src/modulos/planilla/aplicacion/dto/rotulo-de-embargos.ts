@@ -1,3 +1,8 @@
+import {
+  AVISO_DE_EMBARGO_POR_REVISAR,
+  TRATAMIENTO_DE_AVISOS_DE_DESCUENTOS,
+  type TratamientoDelAviso,
+} from '../../dominio/calculo/avisos-de-descuentos-por-rotulo.js';
 import { esNaturalezaDeEmbargo } from '../../dominio/naturalezas.js';
 import type { AvisoDeReciboDto, LineaDeReciboDto, ReciboDto } from './recibo.dto.js';
 import type { VistaDeMontos } from './planilla.dto.js';
@@ -22,21 +27,36 @@ function lineaGenerica<L extends LineaDeReciboDto>(linea: L): L {
     codigo: CODIGO_GENERICO_DE_EMBARGO,
     naturaleza: 'embargo_judicial',
     descuentoProgramadoId: null,
+    repartoPorFuente: null,
   };
 }
 
-const avisoGenerico = (aviso: AvisoDeReciboDto): AvisoDeReciboDto =>
-  aviso.codigo.includes('embargo') ? { ...aviso, detalle: null } : aviso;
+/** Lo que no es un aviso de descuentos sale como está. */
+const tratamientoDe = (codigo: string): TratamientoDelAviso =>
+  (TRATAMIENTO_DE_AVISOS_DE_DESCUENTOS as Partial<Record<string, TratamientoDelAviso>>)[codigo] ?? 'igual';
+
+function avisoGenerico(aviso: AvisoDeReciboDto): AvisoDeReciboDto {
+  const tratamiento = tratamientoDe(aviso.codigo);
+  if (tratamiento === 'por_revisar') return { codigo: AVISO_DE_EMBARGO_POR_REVISAR, detalle: null };
+  return tratamiento === 'sin_detalle' ? { codigo: aviso.codigo, detalle: null } : aviso;
+}
+
+/** El aviso neutro sale una sola vez por recibo. */
+function avisosGenericos(avisos: readonly AvisoDeReciboDto[]): AvisoDeReciboDto[] {
+  const genericos = avisos.map(avisoGenerico);
+  const primerNeutro = genericos.findIndex(({ codigo }) => codigo === AVISO_DE_EMBARGO_POR_REVISAR);
+  return genericos.filter(({ codigo }, i) => codigo !== AVISO_DE_EMBARGO_POR_REVISAR || i === primerNeutro);
+}
 
 /**
  * La regla única del rótulo del embargo (P-14 d, §31.3): todo embargo, de alimentos o común, sale como «Embargo judicial»,
- * sin su concepto, su descuento ni el detalle de sus avisos. La usan el recibo de la API, el PDF, el Excel del reporte y
+ * sin su concepto, su descuento, ni el detalle o el código de los avisos que dirían su clase. La usan el recibo de la API, el PDF, el Excel del reporte y
  * las demás salidas de quien no ve embargos. No cambia el recibo guardado: solo cómo se muestra.
  */
 export function conEmbargosGenericos<R extends { lineas: LineaDeReciboDto[]; avisos: AvisoDeReciboDto[] }>(
   recibo: R,
 ): R {
-  return { ...recibo, lineas: recibo.lineas.map(lineaGenerica), avisos: recibo.avisos.map(avisoGenerico) };
+  return { ...recibo, lineas: recibo.lineas.map(lineaGenerica), avisos: avisosGenericos(recibo.avisos) };
 }
 
 /** Los recibos como los ve quien los pide: con el detalle de los embargos solo si tiene `planilla.embargos.ver`. */

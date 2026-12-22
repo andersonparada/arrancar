@@ -1,0 +1,1 @@
+ALTER TABLE "planilla"."lineas_de_recibo" ADD COLUMN "monto_ajustado" numeric(14, 2);

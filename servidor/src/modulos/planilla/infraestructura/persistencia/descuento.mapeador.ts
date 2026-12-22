@@ -2,7 +2,12 @@ import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos
 import { Identificador } from '../../../core/compartido/dominio/identificador.js';
 import type { DescuentoDto } from '../../aplicacion/dto/descuento.dto.js';
 import { saldoDelDescuento } from '../../dominio/abonos/saldo-del-descuento.js';
-import type { CierreDelDescuento, ConstanciaDeDescuento, PagoDeAnticipo } from '../../dominio/datos-de-descuento.js';
+import {
+  esEmbargo,
+  type CierreDelDescuento,
+  type ConstanciaDeDescuento,
+  type PagoDeAnticipo,
+} from '../../dominio/datos-de-descuento.js';
 import { DescuentoProgramado } from '../../dominio/descuento-programado.js';
 import type { SumasDeAbonos } from './abonos-de-descuentos.drizzle.js';
 import type { descuentosProgramados } from './descuentos-programados.tablas.js';
@@ -65,6 +70,8 @@ type Comunes = Pick<
   | 'alcanzaAguinaldoYBono14'
   | 'incluyeBonificacion'
   | 'alimentosAtrasadosDesde'
+  | 'enLaLiquidacion'
+  | 'alcanzaIndemnizacion'
   | 'subtipoDeDeuda'
   | 'periodosMinimosDelPlan'
   | 'estado'
@@ -88,6 +95,8 @@ const comunes = (f: Comunes): Comunes => ({
   alcanzaAguinaldoYBono14: f.alcanzaAguinaldoYBono14,
   incluyeBonificacion: f.incluyeBonificacion,
   alimentosAtrasadosDesde: f.alimentosAtrasadosDesde,
+  enLaLiquidacion: f.enLaLiquidacion,
+  alcanzaIndemnizacion: f.alcanzaIndemnizacion,
   subtipoDeDeuda: f.subtipoDeDeuda,
   periodosMinimosDelPlan: f.periodosMinimosDelPlan,
   estado: f.estado,
@@ -116,6 +125,16 @@ const columnasDelPago = (pago: PagoDeAnticipo | null) =>
         pagadoPor: pago.pagadoPor,
       };
 
+/**
+ * Por qué terminó el descuento una planilla aprobada: un embargo que la planilla terminó con saldo (o sin monto total) acabó
+ * con la relación laboral; todo lo demás se terminó porque cubrió su monto total.
+ */
+function terminadoPorDe(fila: Fila, saldoCentavos: number | null): DescuentoDto['terminadoPor'] {
+  if (fila.cubiertoEnPlanillaId === null) return null;
+  const conSaldo = saldoCentavos === null || saldoCentavos > 0;
+  return esEmbargo(fila.clase) && conSaldo ? 'fin_de_la_relacion' : 'cubierto';
+}
+
 /** Traduce entre la fila de la tabla, la entidad y lo que ve la pantalla. */
 export const mapeadorDeDescuento = {
   aEntidad(fila: Fila): DescuentoProgramado {
@@ -125,6 +144,7 @@ export const mapeadorDeDescuento = {
       empresaId: Identificador.desde(fila.empresaId),
       cuotaCentavos: centavosONulo(fila.cuota),
       montoTotalCentavos: centavosONulo(fila.montoTotal),
+      montoEnLaLiquidacionCentavos: centavosONulo(fila.montoEnLaLiquidacion),
       constancia: constanciaDe(fila),
       pago: pagoDe(fila),
       cierre: cierreDe(fila),
@@ -139,6 +159,7 @@ export const mapeadorDeDescuento = {
       empresaId: p.empresaId.valor,
       cuota: textoONulo(p.cuotaCentavos),
       montoTotal: textoONulo(p.montoTotalCentavos),
+      montoEnLaLiquidacion: textoONulo(p.montoEnLaLiquidacionCentavos),
       ...columnasDeLaConstancia(p.constancia),
       ...columnasDelPago(p.pago),
       ...columnasDelCierre(p.cierre),
@@ -159,10 +180,12 @@ export const mapeadorDeDescuento = {
       id: fila.id,
       cuota: fila.cuota,
       montoTotal: fila.montoTotal,
+      montoEnLaLiquidacion: fila.montoEnLaLiquidacion,
       descontado: deCentavos(descontado),
       abonado: deCentavos(abonado),
       reintegrado: deCentavos(reintegrado),
       saldo: saldo === null ? null : deCentavos(saldo),
+      terminadoPor: terminadoPorDe(fila, saldo),
       ...columnasDeLaConstancia(constanciaDe(fila)),
       ...columnasDelPago(pagoDe(fila)),
       registradoPor: fila.creadoPor,

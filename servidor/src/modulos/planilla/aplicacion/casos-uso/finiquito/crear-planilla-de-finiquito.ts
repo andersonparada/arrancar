@@ -1,7 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { DatosDePlanilla } from '../../../dominio/datos-de-planilla.js';
-import { LINEA_DE_EMBARGO_EN_LA_TERMINACION } from '../../../dominio/embargo-en-la-terminacion.js';
 import { FiniquitoDeshabilitado } from '../../../dominio/errores-de-finiquito.js';
 import { GrupoDePagoInactivo } from '../../../dominio/errores-de-planilla.js';
 import { primerDiaDelMes } from '../../../dominio/periodos-de-planilla.js';
@@ -15,8 +14,8 @@ import {
 import type { PoliticasDeFiniquito } from '../../puertos/puertos-de-finiquito.js';
 import { grupoExistente, type DependenciasDePlanillas } from '../planillas/dependencias-de-planillas.js';
 
-/** La planilla creada y lo que la empresa debe tener presente al liquidar (el embargo judicial). */
-export type PlanillaDeFiniquitoCreada = PlanillaDto & { advertencia: string };
+/** La planilla de finiquito creada: los embargos y anticipos ya los retiene el cálculo (PL-8f). */
+export type PlanillaDeFiniquitoCreada = PlanillaDto;
 
 export interface DependenciasDeCrearFiniquito extends DependenciasDePlanillas {
   politicasDeFiniquito: PoliticasDeFiniquito;
@@ -65,7 +64,7 @@ export class CrearPlanillaDeFiniquito {
       });
       await planillas.agregar(planilla);
       const creada = proyectarMontosDePlanilla(await consultas.obtener(planilla.id.valor), vista);
-      return { ...creada, advertencia: LINEA_DE_EMBARGO_EN_LA_TERMINACION };
+      return creada;
     });
   }
 }

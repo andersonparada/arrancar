@@ -49,7 +49,10 @@ function hojaDe(recibo: ReciboImprimible, datos: DatosDelPdfDeRecibos) {
   const { version, reimpresionDe } = emitida ?? { version: VERSION_ACTUAL_DEL_TEXTO, reimpresionDe: null };
   // Con emisión, la ordinaria citada es la congelada en el original; en proyecto se calcula al momento.
   const ordinaria = emitida === undefined ? ordinariaQueCubre(constancia.ordinarias, fechaDeFin) : emitida.ordinaria;
-  const boleta = armarConstancia(recibo, { computos: propios, fechaDeFin, ordinaria, version });
+  const posteriores = datos.recibos.filter(
+    (otro) => otro.trabajadorId === recibo.trabajadorId && otro.periodoDesde > fechaDeFin,
+  );
+  const boleta = armarConstancia(recibo, { computos: propios, fechaDeFin, ordinaria, version, posteriores });
   const rotulos = reimpresionDe === null ? undefined : [rotuloDeReimpresion(reimpresionDe)];
   return { boleta, leyenda: leyendaDeLaVersion(version), titulo: 'CONSTANCIA DE LIQUIDACIÓN', rotulos };
 }

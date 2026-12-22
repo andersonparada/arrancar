@@ -125,6 +125,11 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
     return reducido;
   }
 
+  /** Lo deja en la localidad y el grupo donde está hoy la ficha de la persona. */
+  ubicar(ubicacion: UbicacionDeDescuento): void {
+    this.propiedades = { ...this.propiedades, ...ubicacion };
+  }
+
   /**
    * Registra el pago de un anticipo «por pagar» y desde ahora se descuenta. El plan de descuento (CT art. 99) empieza con
    * la fecha del pago, no con la del registro: nada se descuenta de lo que aún no se entregó (CT arts. 62 y 100).

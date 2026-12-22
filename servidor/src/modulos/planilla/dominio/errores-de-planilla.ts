@@ -131,7 +131,9 @@ export class PlanillaFueraDeAlcance extends ReglaDeNegocioInfringida {
   readonly codigo = 'planilla_fuera_de_alcance';
 
   constructor() {
-    super('La planilla tiene recibos de localidades o grupos que usted no ve: pídale a quien los vea que lo haga.');
+    super(
+      'Esta planilla tiene personas, recibos o descuentos de localidades o grupos que usted no ve: pídale a quien los vea todos que lo haga.',
+    );
   }
 }
 
@@ -156,6 +158,11 @@ export class PlanillaConPagos extends ReglaDeNegocioInfringida {
 /** El ajuste de una línea no cumple: sin motivo, con un monto no válido o dejando el neto negativo. */
 export class AjusteDeLineaInvalido extends DatoInvalido {
   readonly codigo = 'ajuste_de_linea_invalido';
+}
+
+/** El ajuste de un descuento programado del finiquito pasa de su saldo: retener de más no tiene título (CT arts. 99 y 100). */
+export class AjusteSobreElSaldo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'ajuste_sobre_el_saldo';
 }
 
 /** La línea que se quiere ajustar no es de un recibo de esta planilla. */

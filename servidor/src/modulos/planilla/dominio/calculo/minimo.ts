@@ -2,27 +2,16 @@ import type { ContextoDeCalculo } from './contexto.js';
 import type { DiasDelTramo } from './dias.js';
 import { deCentavosEnteros } from './dinero.js';
 import { entre, esMenor, fraccion, menor, por, sumaDe } from './fraccion.js';
+import { salarioYEspecie, totalParaElMinimo, type LineaParaElMinimo } from './salario-por-jornada.js';
 import type { LineaCalculada } from './salida.js';
 
 /** Horas semanales de la jornada diurna: contra ellas se prorratea la jornada parcial. */
 const HORAS_SEMANALES_DE_REFERENCIA = 44;
-/** La especie de alimentos cuenta para el mínimo hasta el 30 % del salario (Constitución art. 102 d; C1). */
-const PORCENTAJE_TOPE_DE_LA_ESPECIE = 30;
 
-/** Lo que se paga por jornada: lo de la condición y las novedades, sin el séptimo ni los asuetos, que se derivan de ello. */
-const esSalarioPorJornada = ({ afectaciones, origen, tipo }: LineaCalculada): boolean =>
-  tipo === 'ingreso' && afectaciones.cuentaParaMinimo && origen !== 'sistema';
-
-/** La especie solo cuenta con actividad agrícola y hasta el 30 % del salario (C1); `ventaja_economica` nunca (§3.11). */
-function especieQueCuenta(lineas: readonly LineaCalculada[], dias: readonly DiasDelTramo[], salario: number): number {
-  const agricola = dias.some(({ tramo }) => tramo.condicion.actividad === 'agricola');
-  const especie = lineas
-    .filter((linea) => linea.naturaleza === 'especie_alimentos_campo')
-    .reduce((suma, linea) => suma + linea.monto, 0);
-  if (!agricola) return 0;
-  return Math.min(especie, Math.floor((salario * PORCENTAJE_TOPE_DE_LA_ESPECIE) / 100));
-}
-
+const paraElMinimo = (linea: LineaCalculada): LineaParaElMinimo => ({
+  ...linea,
+  cuentaParaMinimo: linea.afectaciones.cuentaParaMinimo,
+});
 /**
  * El mínimo por día del último tramo. El mínimo mensual publicado es el diario × 365/12: quien cobra por mes o quincena
  * se compara con esa equivalencia repartida entre los días del mes (30 o los reales), no con el diario a secas.
@@ -54,9 +43,8 @@ function contraElMinimo(
   const { minimoDiario } = contexto.entrada;
   const trabajados = sumaDe(dias.map((tramo) => (tramo.esJornalero ? tramo.laborados : tramo.pagados)));
   if (minimoDiario === null || trabajados.num === 0n) return null;
-  const salario = lineas.filter(esSalarioPorJornada).filter((l) => l.naturaleza !== 'especie_alimentos_campo');
-  const dinero = salario.reduce((suma, linea) => suma + linea.monto, 0);
-  const total = dinero + especieQueCuenta(lineas, dias, dinero);
+  const agricola = dias.some(({ tramo }) => tramo.condicion.actividad === 'agricola');
+  const total = totalParaElMinimo(salarioYEspecie(lineas.map(paraElMinimo)), agricola);
   const promedio = entre(fraccion(total), trabajados);
   const minimo = minimoDeLaJornada(minimoDiario, dias, contexto);
   if (esMenor(promedio, minimo)) return 'menor';

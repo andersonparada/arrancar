@@ -23,14 +23,19 @@ const ENCABEZADOS = [
   'Incluye la bonificación',
   'Alimentos atrasados desde',
   'Consta la autorización escrita',
+  'En la liquidación',
+  'Monto en la liquidación',
+  'Alcanza la indemnización',
   'Subtipo de deuda',
   'Tipo de constancia',
   'Número de constancia',
   'Fecha de constancia',
+  'Beneficiario',
 ];
 let cuenta: CuentaDePrueba;
 let escenario: EscenarioDePlanilla;
 let codigo: string;
+let beneficiario: string;
 
 /** Un `.xlsx` con los encabezados de la plantilla y las filas dadas. */
 async function archivo(filas: unknown[][]): Promise<Buffer> {
@@ -57,10 +62,31 @@ const fila = (cambios: Record<number, unknown> = {}) => {
     'No',
     null,
     'Sí',
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
   ];
   Object.entries(cambios).forEach(([indice, valor]) => (base[Number(indice)] = valor));
   return base;
 };
+
+/** Una fila de embargo por alimentos con juzgado, expediente y lo que la orden manda retener de la liquidación. */
+const deEmbargo = (cambios: Record<number, unknown> = {}) =>
+  fila({
+    1: 'Embargo por alimentos',
+    5: 2000,
+    7: 'Juzgado Primero de Familia',
+    8: '01234-2026-00077',
+    9: new Date(Date.UTC(2026, 1, 20)),
+    13: 'No',
+    21: beneficiario,
+    ...cambios,
+  });
 
 const subir = (usuario: ClienteApi, contenido: Buffer, ensayo: boolean) =>
   usuario.subirImagen('POST', `${RUTA}/importar?ensayo=${ensayo}`, {
@@ -69,7 +95,14 @@ const subir = (usuario: ClienteApi, contenido: Buffer, ensayo: boolean) =>
     contenido,
   });
 
-const descuentosDe = async () => (await cuenta.propietario.get(RUTA)).cuerpo as Array<{ cuota: string; clase: string }>;
+const descuentosDe = async () =>
+  (await cuenta.propietario.get(RUTA)).cuerpo as Array<{
+    cuota: string;
+    clase: string;
+    enLaLiquidacion: string | null;
+    montoEnLaLiquidacion: string | null;
+    alcanzaIndemnizacion: boolean;
+  }>;
 
 beforeAll(async () => {
   cuenta = await darDeAltaCuenta(entorno, {
@@ -80,6 +113,8 @@ beforeAll(async () => {
   escenario = await prepararPlanilla(cuenta);
   codigo = (await cuenta.propietario.get(`/api/planilla/trabajadores/${escenario.trabajadorId}`)).cuerpo.trabajador
     .codigo;
+  const tercero = await cuenta.propietario.get(`/api/terceros/${escenario.terceroId}`);
+  beneficiario = tercero.cuerpo.nombreMostrar;
 });
 
 describe('Excel de descuentos', () => {
@@ -135,9 +170,56 @@ describe('Excel de descuentos', () => {
     expect(await descuentosDe()).toHaveLength(antes);
   });
 
+  it('un embargo con «En la liquidación» vacía, o que no va con su forma, da error en su fila y columna (PL-8f)', async () => {
+    const antes = (await descuentosDe()).length;
+    const sinTopePorMes = deEmbargo({ 14: 'Solo lo que falte de la cuota del mes' });
+
+    const respuesta = await subir(cuenta.propietario, await archivo([deEmbargo(), sinTopePorMes]), false);
+
+    expect(respuesta.cuerpo.guardado).toBe(false);
+    expect(respuesta.cuerpo.errores).toEqual([
+      expect.objectContaining({ fila: 2, columna: 'En la liquidación' }),
+      expect.objectContaining({ fila: 3, columna: 'En la liquidación' }),
+    ]);
+    expect(await descuentosDe()).toHaveLength(antes);
+  });
+
+  it('importa la medida, el monto ordenado y la indemnización de un embargo de alimentos (PL-8f)', async () => {
+    const orden = deEmbargo({ 14: 'Monto ordenado', 15: 500, 16: 'Sí' });
+
+    const ensayo = await subir(cuenta.propietario, await archivo([orden]), true);
+    const real = await subir(cuenta.propietario, await archivo([orden]), false);
+
+    expect(ensayo.cuerpo, JSON.stringify(ensayo.cuerpo)).toMatchObject({ guardado: false, errores: [] });
+    expect(real.cuerpo, JSON.stringify(real.cuerpo)).toMatchObject({ guardado: true, filas: 1 });
+    const importado = (await descuentosDe()).find((d) => d.clase === 'embargo_alimentos');
+    expect(importado).toMatchObject({
+      enLaLiquidacion: 'monto_ordenado',
+      montoEnLaLiquidacion: '500.00',
+      alcanzaIndemnizacion: true,
+    });
+  });
+
+  it('avisa en su fila de la orden notificada antes de su fecha de inicio, sin impedir importar', async () => {
+    const respuesta = await subir(
+      cuenta.propietario,
+      await archivo([fila(), deEmbargo({ 14: 'No alcanza la liquidación' })]),
+      true,
+    );
+
+    expect(respuesta.cuerpo.errores, JSON.stringify(respuesta.cuerpo)).toEqual([]);
+    expect(respuesta.cuerpo.avisos).toEqual([
+      expect.objectContaining({
+        fila: 3,
+        columna: 'Empieza el',
+        mensaje: expect.stringContaining('antes de la fecha'),
+      }),
+    ]);
+  });
+
   it('una deuda con el patrono entra con su subtipo y su constancia, y sin ellos se rechaza la fila', async () => {
     const antes = (await descuentosDe()).length;
-    const completa = fila({ 1: 'Deuda con el patrono', 14: 'Préstamo', 15: 'Documento firmado', 16: 'P-77' });
+    const completa = fila({ 1: 'Deuda con el patrono', 17: 'Préstamo', 18: 'Documento firmado', 19: 'P-77' });
     const sinConstancia = fila({ 1: 'Deuda con el patrono' });
 
     const rechazada = await subir(cuenta.propietario, await archivo([sinConstancia]), false);

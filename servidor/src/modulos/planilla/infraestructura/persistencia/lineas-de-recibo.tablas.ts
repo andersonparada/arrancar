@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, date, index, numeric, text, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, date, index, jsonb, numeric, text, uuid } from 'drizzle-orm/pg-core';
 import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
@@ -8,7 +8,16 @@ import type { Naturaleza, TipoDeConcepto } from '../../dominio/naturalezas.js';
 import { ALCANCE_DE_GRUPOS } from './alcance-de-grupos.js';
 import { esquemaPlanilla } from './esquema-planilla.tablas.js';
 import { llavesDeLineaDeRecibo } from './lineas-de-recibo.llaves.js';
+import { reglasDeLaPrestacion } from './lineas-de-recibo.restricciones.js';
 import { parametrosLegales } from './parametros-legales.tablas.js';
+
+/** De qué fuente salió lo que retuvo un embargo del finiquito, en dinero como texto con dos decimales. */
+export interface RepartoPorFuenteGuardado {
+  salarial: string;
+  indemnizacion: string;
+  aguinaldo: string;
+  bono14: string;
+}
 
 const ORIGENES_DE_LINEA = ['condicion', 'novedad', 'descuento_programado', 'sistema', 'ajuste_manual'] as const;
 type OrigenDeLinea = (typeof ORIGENES_DE_LINEA)[number];
@@ -50,10 +59,14 @@ export const lineasDeRecibo = esquemaPlanilla.table(
     parametroId: uuid().references(() => parametrosLegales.id),
     motivoDeAjuste: text(),
     pendienteNoDescontado: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
+    /** Lo que alguien fijó a mano en la línea de un descuento programado; el finiquito vuelve a pedir eso en cada recálculo (PL-8f, §3.10). */
+    montoAjustado: numeric({ precision: 14, scale: 2 }),
     /** Inicio de la semana de trabajo de una línea de séptimo día o de asueto (D22-5). */
     semanaDesde: date({ mode: 'string' }),
     /** Primer día del período de aguinaldo (1 de diciembre) o de Bono 14 (1 de julio) que paga la línea (§23.4.4). */
     periodoDePrestacion: date({ mode: 'string' }),
+    /** Solo en los embargos del finiquito: lo que tomaron de cada fuente (texto con dos decimales; PL-8f, §37.11). */
+    repartoPorFuente: jsonb().$type<RepartoPorFuenteGuardado>(),
     localidadId: uuid().notNull(),
     grupoDePagoId: uuid().notNull(),
     ...marcasDeTiempo,
@@ -75,10 +88,7 @@ export const lineasDeRecibo = esquemaPlanilla.table(
       'lineas_de_recibo_ajuste_con_motivo',
       sql`(${t.origen} = 'ajuste_manual') = (${t.motivoDeAjuste} is not null)`,
     ),
-    check(
-      'lineas_de_recibo_periodo_de_prestacion_valido',
-      sql`${t.periodoDePrestacion} is null or (${t.naturaleza} in ('aguinaldo', 'bono_14') and extract(day from ${t.periodoDePrestacion}) = 1 and extract(month from ${t.periodoDePrestacion}) = case ${t.naturaleza} when 'aguinaldo' then 12 else 7 end)`,
-    ),
+    ...reglasDeLaPrestacion(t),
     politicaPorEmpresa(),
     politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id'),
     politicaPorAlcance(ALCANCE_DE_GRUPOS, 'grupo_de_pago_id'),

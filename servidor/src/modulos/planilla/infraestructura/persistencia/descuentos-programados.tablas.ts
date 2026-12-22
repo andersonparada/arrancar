@@ -16,11 +16,13 @@ import type {
   EstadoDeDescuento,
   FormaDeDescuento,
   FormaDePagoDeAnticipo,
+  MedidaEnLaLiquidacion,
   SubtipoDeDeuda,
   TipoDeConstancia,
 } from '../../dominio/datos-de-descuento.js';
 import { ALCANCE_DE_GRUPOS } from './alcance-de-grupos.js';
 import { reglasDeConstanciaYPlan } from './descuentos-programados.constancias.js';
+import { reglasDeLaLiquidacion } from './descuentos-en-la-liquidacion.restricciones.js';
 import { indicesDeDescuento, reglasDeDescuento } from './descuentos-programados.restricciones.js';
 import { llavesDeDescuento } from './descuentos-programados.llaves.js';
 import { esquemaPlanilla } from './esquema-planilla.tablas.js';
@@ -72,7 +74,7 @@ export const descuentosProgramados = esquemaPlanilla.table(
     alimentosAtrasadosDesde: date({ mode: 'string' }),
     estado: text().$type<EstadoDeDescuento>().notNull().default('vigente'),
     motivo: text(),
-    /** La planilla aprobada que lo terminó al cubrir su monto total; al anularla vuelve a vigente. */
+    /** La planilla aprobada que lo terminó al cubrir su monto total o, en un embargo, al aprobarse el finiquito con `al_terminar_la_relacion = terminar`; al anularla vuelve a vigente. */
     cubiertoEnPlanillaId: uuid(),
     /**
      * Por qué se cerró (terminado o anulado): llena si y solo si está cerrado, y solo la fijan las transiciones de estado
@@ -87,6 +89,12 @@ export const descuentosProgramados = esquemaPlanilla.table(
     /** El usuario que pagó el anticipo (separación de funciones, §31.3). */
     pagadoPor: uuid(),
     fechaDePago: date({ mode: 'string' }),
+    /** Cómo se mide la orden en el finiquito (PL-8f); obligatoria en los embargos y sin valor propuesto. */
+    enLaLiquidacion: text().$type<MedidaEnLaLiquidacion>(),
+    /** Lo que la orden manda retener de la liquidación; solo con `monto_ordenado`. */
+    montoEnLaLiquidacion: numeric({ precision: 14, scale: 2 }),
+    /** La orden de alimentos alcanza la indemnización (CT art. 82 en relación con el 97). */
+    alcanzaIndemnizacion: boolean().notNull().default(false),
     /** La foto de `planilla.anticipos.periodos_minimos` al crear el anticipo (§37.5 d); solo en el anticipo. */
     periodosMinimosDelPlan: smallint(),
     ...marcasDeTiempo,
@@ -99,6 +107,7 @@ export const descuentosProgramados = esquemaPlanilla.table(
     ...llavesDeDescuento(t),
     ...indicesDeDescuento(t),
     ...reglasDeDescuento(t),
+    ...reglasDeLaLiquidacion(t),
     ...reglasDeConstanciaYPlan(t),
     politicaPorEmpresa(),
     politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id'),
