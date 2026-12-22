@@ -92,6 +92,12 @@ const llaves = (t: Columnas) => [
   }),
 ];
 
+/** Una sola apertura vigente por módulo (las del contador no llevan módulo). */
+const aperturaDeModuloUnica = (t: Columnas) =>
+  uniqueIndex('partidas_apertura_de_modulo_unica')
+    .on(t.empresaId, t.origenModulo)
+    .where(sql`${t.tipo} = 'apertura' and ${t.origenModulo} is not null and ${t.estado} <> 'anulada'`);
+
 /** Índices del Diario, de los borradores, de «la partida de un documento» y de las reversas. */
 const indices = (t: Columnas) => [
   uniqueIndex('partidas_numero_unico')
@@ -166,6 +172,7 @@ const contenido = (t: Columnas) => [
 export const partidas = esquemaContabilidad.table('partidas', columnasDePartidas, (t) => [
   ...llaves(t),
   ...indices(t),
+  aperturaDeModuloUnica(t),
   ...estadosYFechas(t),
   ...contenido(t),
   politicaPorEmpresa(),

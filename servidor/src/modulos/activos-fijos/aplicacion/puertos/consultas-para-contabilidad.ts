@@ -1,19 +1,31 @@
-/** Lo que los activos de saldo inicial de una clase traían al corte, para la apertura de Contabilidad. */
-export interface SaldoInicialDeUnaClase {
+/** Lo que se cargó como saldo inicial de una clase, sin descontar lo que pasó después. */
+export interface CargaInicialDeUnaClase {
   claseId: string;
-  nombre: string;
-  /** Los que al corte seguían en construcción van a «construcciones en curso», no a la cuenta de su clase. */
+  /** Los que al corte de la carga seguían en construcción van a «construcciones en curso», no a la cuenta de su clase. */
   enConstruccion: boolean;
   costoCentavos: number;
   acumuladaContableCentavos: number;
 }
 
+/** Los activos dados de baja en unos días y la depreciación contable del mes que sus bajas congelaron. */
+export interface BajasConDepreciacion {
+  cantidad: number;
+  cuotaCentavos: number;
+}
+
 /** Las lecturas que Contabilidad pide a Activos fijos. Las tablas tienen seguridad por empresa (RLS). */
 export interface ConsultasParaContabilidad {
   /** Los saldos iniciales de los activos cuyo corte es igual o anterior a la fecha, por clase. */
-  saldosInicialesAl(fecha: string): Promise<SaldoInicialDeUnaClase[]>;
-  /** Si hay costos o depreciación cerrada posteriores a la carga inicial hasta esa fecha: la apertura no los trae. */
-  hayMovimientosDespuesDeLaCarga(fecha: string): Promise<boolean>;
+  cargaInicialAl(fecha: string): Promise<CargaInicialDeUnaClase[]>;
+  /**
+   * Cuántos activos en uso o dados de baja hasta la fecha tienen un costo capitalizado después: ese costo no está en el
+   * auxiliar a la fecha y su cuenta puede quedar con diferencia.
+   */
+  activosConCostoPosterior(fecha: string): Promise<number>;
   /** Si hay activos en uso con libros a esa fecha y el mes de la fecha no tiene su depreciación cerrada. */
   depreciacionPendienteDelMes(fecha: string): Promise<boolean>;
+  /** Si algún activo tiene depreciación contable en el mes `aaaa-mm-01`, esté cerrado o no. */
+  hayDepreciacionDelMes(periodo: string): Promise<boolean>;
+  /** Las bajas vigentes (no de bienes de control) entre las dos fechas cuya cuota contable del mes es mayor que cero. */
+  bajasConDepreciacion(rango: { desde: string; hasta: string }): Promise<BajasConDepreciacion>;
 }

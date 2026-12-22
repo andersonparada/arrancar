@@ -1,9 +1,25 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import { cuadreDeLaPuente, diaAnterior, type AperturaDeModulo } from '../../../dominio/apertura.js';
+import {
+  cuadreDeLaPuente,
+  diaAnterior,
+  type AperturaDeModulo,
+  type CuentaDelDesglose,
+} from '../../../dominio/apertura.js';
 import type { AperturaDeModuloDto, VistaPreviaDeAperturasDto } from '../../dto/apertura.dto.js';
 import { ArmadorDeLineasDeApertura } from './armador-de-lineas-de-apertura.js';
 import { aperturasDeLosModulos, type DependenciasDeApertura } from './dependencias-de-apertura.js';
+
+function desgloseADto({ rol, llave, etiqueta, cargaInicialCentavos, totalCentavos }: CuentaDelDesglose) {
+  return {
+    rol,
+    llave,
+    etiqueta,
+    cargaInicial: deCentavos(cargaInicialCentavos),
+    movimientosPosteriores: deCentavos(totalCentavos - cargaInicialCentavos),
+    total: deCentavos(totalCentavos),
+  };
+}
 
 function aDto(apertura: AperturaDeModulo): AperturaDeModuloDto {
   return {
@@ -18,6 +34,7 @@ function aDto(apertura: AperturaDeModulo): AperturaDeModuloDto {
       haber: deCentavos(haber),
     })),
     pendientes: apertura.pendientes,
+    desglose: apertura.desglose?.map(desgloseADto) ?? null,
   };
 }
 

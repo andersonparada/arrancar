@@ -5,6 +5,8 @@ import type { EstadoDeActivo, TipoDeRegistro } from '../../dominio/tipos-de-acti
 export interface CorteDeReporte {
   periodo: string;
   ultimoDia: string;
+  /** El último mes (`aaaa-mm-01`) cuya depreciación cuenta; sin él, `periodo`. */
+  cuotasHasta?: string;
 }
 
 /** Con qué fecha cuenta cada costo al corte: la suya (reportes) o la de su partida contable (cuadratura con Contabilidad). */

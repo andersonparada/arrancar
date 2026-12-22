@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull, isNull, lt, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { Identificador } from '../../../core/compartido/dominio/identificador.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -20,6 +20,31 @@ import type { RepositorioPartidasDrizzle } from './repositorio-partidas.drizzle.
 
 /** Las que escribe el contador: tipo apertura sin módulo de origen y todavía vigentes (no anuladas). */
 const delContador = and(eq(partidas.tipo, 'apertura'), isNull(partidas.origenModulo), ne(partidas.estado, 'anulada'));
+
+/** La partida y su hecho: vigente, de un hecho contabilizado cuya fecha real es anterior al inicio. */
+const deUnHechoAnterior = (fechaDeInicio: string) =>
+  and(
+    eq(partidas.estado, 'contabilizada'),
+    lt(hechos.fechaDelHecho, fechaDeInicio),
+    eq(hechos.estado, 'contabilizado'),
+  );
+
+const conSuHecho = and(eq(hechos.empresaId, partidas.empresaId), eq(hechos.eventoId, partidas.hechoEventoId));
+
+/** Las automáticas que se contabilizaron en el inicio (aunque su fecha contable pasara a otro mes), sin las reversas. */
+const idsDeLasTardias = (fechaDeInicio: string) =>
+  transaccionEnCurso()
+    .select({ id: partidas.id })
+    .from(partidas)
+    .innerJoin(hechos, conSuHecho)
+    .where(
+      and(
+        deUnHechoAnterior(fechaDeInicio),
+        eq(partidas.tipo, 'automatica'),
+        isNull(partidas.reversaDeId),
+        eq(partidas.fechaDelHecho, fechaDeInicio),
+      ),
+    );
 
 /** Las tablas tienen seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
 export class ConsultasDeAperturaDrizzle implements ConsultasDeApertura {
@@ -71,20 +96,19 @@ export class ConsultasDeAperturaDrizzle implements ConsultasDeApertura {
   }
 
   async registradasTarde(fechaDeInicio: string): Promise<RegistradaTarde[]> {
+    const tardias = idsDeLasTardias(fechaDeInicio);
     const filas = await transaccionEnCurso()
       .select({ id: partidas.id, hecho: hechos })
       .from(partidas)
-      .innerJoin(hechos, and(eq(hechos.empresaId, partidas.empresaId), eq(hechos.eventoId, partidas.hechoEventoId)))
+      .innerJoin(hechos, conSuHecho)
       .where(
         and(
-          eq(partidas.tipo, 'automatica'),
-          eq(partidas.estado, 'contabilizada'),
-          eq(partidas.fecha, fechaDeInicio),
-          lt(hechos.fechaDelHecho, fechaDeInicio),
-          eq(hechos.estado, 'contabilizado'),
+          deUnHechoAnterior(fechaDeInicio),
+          or(inArray(partidas.id, tardias), inArray(partidas.reversaDeId, tardias)),
         ),
       )
-      .orderBy(asc(partidas.numero));
+      // Las reversas primero, como al regenerar un período.
+      .orderBy(desc(sql`${partidas.reversaDeId} is not null`), asc(partidas.numero));
     const encontradas: RegistradaTarde[] = [];
     for (const { id, hecho } of filas) {
       const partida = await this.repositorio.buscarParaCambiar(Identificador.desde(id) as PartidaId);

@@ -161,6 +161,56 @@ describe('cancelar las aperturas de los módulos', () => {
     expect(e.auditoria.acciones()).toHaveLength(3);
   });
 
+  const facturaTardia = () => ({
+    ...eventoRegistrado('libro-de-compras.documento_registrado', datosDeFactura({ fechaDeEfecto: '2025-12-20' }), 2),
+    ocurridoEn: new Date(),
+  });
+  const anulacionDe = (fecha: string) => ({
+    ...eventoRegistrado(
+      'libro-de-compras.documento_anulado',
+      {
+        documentoId: 'doc-1',
+        empresaId: 'e',
+        destino: 'cuentas-por-pagar',
+        fecha,
+        // Anulada por el emisor: se reversa aunque el período siga abierto.
+        causa: 'fel_anulada_por_el_emisor',
+        periodoDeclarado: false,
+      },
+      2,
+    ),
+    ocurridoEn: new Date(),
+  });
+
+  it('con una reversa también anterior al inicio anula las dos, la reversa primero', async () => {
+    const inicio = await e.inicio();
+    await e.armar.ejecutar(operador, inicio);
+    await e.avisar(facturaTardia());
+    await e.avisar(anulacionDe('2025-12-28'));
+    expect(e.partidasAutomaticas()).toHaveLength(2);
+
+    await e.cancelar.ejecutar(operador, { inicio, motivo: 'x' });
+
+    expect(e.partidasAutomaticas().map((p) => p.instantanea().estado)).toEqual(['anulada', 'anulada']);
+    // La de la reversa al anular el documento, las dos aperturas y las dos tardías.
+    expect(e.auditoria.acciones()).toHaveLength(5);
+  });
+
+  it('con una reversa de un hecho posterior al inicio anula la original y deja la reversa', async () => {
+    const inicio = await e.inicio();
+    await e.armar.ejecutar(operador, inicio);
+    await e.avisar(facturaTardia());
+    await e.avisar(anulacionDe('2026-02-10'));
+
+    await e.cancelar.ejecutar(operador, { inicio, motivo: 'x' });
+
+    const estados = e.partidasAutomaticas().map((p) => [p.instantanea().reversaDeId !== null, p.instantanea().estado]);
+    expect(estados).toEqual([
+      [false, 'anulada'],
+      [true, 'contabilizada'],
+    ]);
+  });
+
   it('no toca lo registrado a tiempo, con fecha del inicio o posterior', async () => {
     const inicio = await e.inicio();
     await e.armar.ejecutar(operador, inicio);

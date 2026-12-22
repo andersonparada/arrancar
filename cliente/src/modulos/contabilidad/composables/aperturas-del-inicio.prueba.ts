@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AperturaDeModulo, InicioContable, VistaPreviaDeAperturas } from '../servicios/inicio.api';
 import {
   avisosDeLaVistaPrevia,
+  cifraConLado,
   esCero,
   esFechaValida,
   naturalezaDelSaldo,
@@ -10,6 +11,7 @@ import {
   puedeArmarAperturas,
   resumenParaConfirmar,
   sinSaldos,
+  tieneSaldos,
 } from './aperturas-del-inicio';
 
 const linea = { rol: 'banco', llave: 'x', etiqueta: 'Banco', debe: '10.00', haber: '0.00' };
@@ -19,6 +21,7 @@ const modulo = (cambios: Partial<AperturaDeModulo> = {}): AperturaDeModulo => ({
   saldoNeto: '0.00',
   lineas: [],
   pendientes: [],
+  desglose: null,
   ...cambios,
 });
 const vacia = (): VistaPreviaDeAperturas => ({
@@ -82,6 +85,29 @@ describe('aperturas del inicio', () => {
     expect(aperturasEsperanLaCarga(inicio, false)).toBe(true);
     expect(aperturasEsperanLaCarga(inicio, true)).toBe(false);
     expect(aperturasEsperanLaCarga({ iniciadaEn: '2026-02-01T00:00:00Z' } as InicioContable, false)).toBe(false);
+  });
+
+  it('escribe cada cifra del desglose con su lado y el cero sin él', () => {
+    const formatear = (monto: string) => `Q ${monto}`;
+    expect(cifraConLado('125.50', formatear)).toBe('Debe Q 125.50');
+    expect(cifraConLado('-125.50', formatear)).toBe('Haber Q 125.50');
+    expect(cifraConLado('0.00', formatear)).toBe('Q 0.00');
+  });
+
+  it('un módulo con desglose que suma cero cuenta como con saldos; sin él, no', () => {
+    const cuenta = {
+      rol: 'construcciones_en_curso',
+      llave: 'x',
+      etiqueta: 'Obras',
+      cargaInicial: '50.00',
+      movimientosPosteriores: '-50.00',
+      total: '0.00',
+    };
+    const conDesglose = modulo({ desglose: [cuenta] });
+    expect(tieneSaldos(conDesglose)).toBe(true);
+    expect(sinSaldos({ ...vacia(), modulos: [conDesglose] })).toBe(false);
+    expect(tieneSaldos(modulo())).toBe(false);
+    expect(resumenParaConfirmar({ ...vacia(), modulos: [conDesglose] }, '2026-02-01')).toContain('Ningún módulo');
   });
 
   it('resume lo que se armará', () => {

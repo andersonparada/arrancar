@@ -50,8 +50,9 @@ export interface ConsultasDeApertura {
   /** Las aperturas de los módulos contabilizadas, bloqueadas hasta el fin de la transacción. */
   aperturasDeModulos(): Promise<Partida[]>;
   /**
-   * Las partidas automáticas contabilizadas con la fecha del inicio de hechos cuya fecha real es anterior (registrados
-   * tarde, ya con la apertura armada), con su hecho; bloqueadas hasta el fin de la transacción.
+   * Las partidas vigentes de hechos anteriores al inicio registrados tarde (ya con la apertura armada): las automáticas
+   * cuyo hecho se anotó en la fecha del inicio, aunque la partida quedara en un mes posterior, y las reversas de ellas
+   * cuyo hecho también es anterior. Las reversas van primero. Con su hecho; bloqueadas hasta el fin de la transacción.
    */
   registradasTarde(fechaDeInicio: string): Promise<RegistradaTarde[]>;
 }

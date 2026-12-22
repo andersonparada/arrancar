@@ -7630,3 +7630,22 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   el artículo marca el tipo que no se puede cambiar, la carga inicial de Inventarios trae sus ayudas y el reporte de hechos sin
   partida muestra la marca de una compra anulada con su motivo. Detalle en `docs/modulos/diseno-contabilidad.md`
   («CT-INV-ac: hecho»).
+- **2026-12-22, CT-ORI-b (apertura de Activos fijos con el auxiliar completo): diseño de datos.** La apertura usa la misma regla que la
+  cuadratura, y la depreciación de un mes cuenta desde su último día. Al cancelar la apertura se anulan todas las partidas registradas
+  tarde, también las que pasaron a otro mes. Sin tablas nuevas: un índice único y la función del disparador de CT-ORI (Contabilidad
+  `0023` y `0024`). Falta la validación de `contador-guatemala`. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-b: diseño de
+  datos (2026-12-22)».
+- **2026-12-22, CT-ORI-b programado (servidor).** La apertura de Activos fijos trae el auxiliar completo, al cancelarla se anulan
+  todas las partidas tardías, la vista previa separa la carga inicial y el mes que la apertura incluye tiene su propio mensaje.
+  Faltan la pantalla de la vista previa y la validación de `contador-guatemala` («CT-ORI-b hecho», mismo documento).
+- **2026-12-22, CT-ORI-b programado (pantalla).** La vista previa del inicio muestra, por cuenta, carga inicial, movimientos
+  posteriores y total a la apertura (tabla, o bloques en el teléfono). Falta la validación de `contador-guatemala`.
+- **2026-12-22, CT-ORI-b: hallazgos de la revisión.** `contador-guatemala` validó el paso (correcto con ajustes): tres textos
+  nuevos, dos avisos si el inicio es a mitad de mes, la prueba 7 y la fecha de inicio propuesta. Pasos nuevos, obligatorios antes
+  del primer cliente: **CT-ORI-c** (no se deshace lo que recogió la apertura), **CT-ORI-d** (la apertura informa las compras de
+  activos por capitalizar) y **CT-ORI-e** (el exceso de una nota de crédito se mide contra cero y rebaja la acumulada). Detalle en
+  `docs/modulos/diseno-contabilidad.md`, «Respuesta del representante del usuario (2026-12-22): CT-ORI-b».
+- **2026-12-22, CT-ORI-b: divisiones en el corte.** La apertura, la cuadratura y los reportes al corte cuentan una división por su
+  fecha (no por el `periodo` de sus cuotas) y el costo de una división anulada no cuenta en ningún corte: antes el origen perdía
+  costo que nadie recibía. Se agregaron las pruebas 6 y 8 por la API. Detalle en el mismo documento, «CT-ORI-b, divisiones en el
+  corte y pruebas 6 y 8».
