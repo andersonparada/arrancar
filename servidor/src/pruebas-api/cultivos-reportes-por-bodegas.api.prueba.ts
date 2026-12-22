@@ -148,6 +148,15 @@ describe('quien no ve todas las bodegas', () => {
     }
   });
 
+  it('con las dos bodegas asignadas una por una sigue sin el alcance total: recibe el aviso y las razones vacías', async () => {
+    const lasDos = await usuarioConBodegas('Lasdosbodegas', [x.bodegaId, segundaBodega]);
+
+    const reportado = await reporte('rendimientos', lasDos);
+
+    expect(reportado.notas).toContain('Solo incluye las bodegas que usted ve.');
+    expect(reportado.filas[0]).toMatchObject({ cosechado: '100.0000', rendimiento: null });
+  });
+
   it('lo recibido tras el cierre pierde su porcentaje y su marca del umbral; con todas las bodegas, los conserva', async () => {
     await comoPropietario(
       'update cultivos.cosechas set recibida_tras_cierre = true where ciclo_id = $1 and bodega_id = $2',
