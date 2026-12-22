@@ -1,4 +1,5 @@
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
+import { aFechaIso } from '@/modulos/core/utilidades/periodos-de-reporte';
 import type { CasoDeInicio, InicioContable } from '../servicios/inicio.api';
 import { anchosDeMascara } from './edicion-de-cuenta';
 
@@ -38,6 +39,20 @@ export function inicioVacio(): FormularioDeInicio {
     firmaContador: '',
     registroDelContador: '',
   };
+}
+
+const dia1 = (anio: number, mes: number) => aFechaIso(new Date(anio, mes, 1));
+
+/**
+ * La fecha que se propone a una empresa que todavía no inicia su contabilidad. «Desde la carga» solo vale la de la carga
+ * inicial; en los demás casos, el día 1: el de este mes o, si no es posterior a la carga, el del mes siguiente a ella.
+ */
+export function fechaPropuesta(caso: CasoDeInicio, fechaDeLaCarga: string | null, hoy: Date): string {
+  const esteMes = dia1(hoy.getFullYear(), hoy.getMonth());
+  if (!fechaDeLaCarga) return esteMes;
+  if (caso === 'desde_la_carga') return fechaDeLaCarga;
+  if (esteMes > fechaDeLaCarga) return esteMes;
+  return dia1(Number(fechaDeLaCarga.slice(0, 4)), Number(fechaDeLaCarga.slice(5, 7)));
 }
 
 /** El formulario con lo guardado. */

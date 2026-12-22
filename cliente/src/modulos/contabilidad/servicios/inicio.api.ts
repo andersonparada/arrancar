@@ -68,6 +68,12 @@ export class ApiInicio {
     return carga.cerrada;
   }
 
+  /** La fecha de inicio de la empresa en su carga inicial, o `null` si todavía no la define. */
+  async fechaDeLaCarga(empresaId: string): Promise<string | null> {
+    const carga = await this.http.obtener<{ fechaDeInicio: string | null }>(`/empresas/${empresaId}/carga-inicial`);
+    return carga.fechaDeInicio;
+  }
+
   async obtener(): Promise<InicioContable | null> {
     try {
       return await this.http.obtener<InicioContable>('/contabilidad/inicio');
