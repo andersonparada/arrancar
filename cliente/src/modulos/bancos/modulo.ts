@@ -10,6 +10,7 @@ import {
   WalletCards,
 } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
+import { CONFIGURACION_DE_BANCOS } from './configuracion-del-modulo';
 import { ENTRADAS_DE_APROBACIONES, RUTAS_DE_APROBACIONES } from './aprobaciones-del-modulo';
 import { ENTRADAS_DE_ADMINISTRACION, RUTAS_DE_ADMINISTRACION } from './administracion-del-modulo';
 import { RUTAS_DE_SOPORTE } from './soporte-del-modulo';
@@ -20,6 +21,7 @@ import { NOMBRE_BANCOS, VENTANAS_BANCOS } from './textos';
 /** Rutas y menú del módulo Bancos. Un grupo sin opciones no se muestra. */
 export const moduloBancos: DefinicionModuloCliente = {
   clave: 'bancos',
+  ...CONFIGURACION_DE_BANCOS,
   rutas: [
     {
       path: '/bancos/bancos',
@@ -108,18 +110,6 @@ export const moduloBancos: DefinicionModuloCliente = {
       component: () => import('./paginas/ConciliarCuenta.vue'),
       props: true,
       meta: { permiso: 'bancos.conciliaciones.ver', titulo: 'Conciliar' },
-    },
-    {
-      path: '/bancos/correlativos',
-      name: 'bancos.correlativos',
-      component: () => import('./paginas/ReporteDeCorrelativos.vue'),
-      meta: { permiso: 'bancos.movimientos.ver', titulo: VENTANAS_BANCOS.correlativos.titulo },
-    },
-    {
-      path: '/bancos/cheques-caducos',
-      name: 'bancos.cheques-caducos',
-      component: () => import('./paginas/ReporteDeChequesCaducos.vue'),
-      meta: { permiso: 'bancos.cheques-caducos.ver', titulo: VENTANAS_BANCOS.chequesCaducos.titulo },
     },
     {
       path: '/bancos/sin-clasificar',

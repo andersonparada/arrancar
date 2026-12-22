@@ -1,5 +1,6 @@
 import { Beef, Beef as IconoDeAnimales, ClipboardList, Dna, Stamp, Syringe, Warehouse } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
+import { CONFIGURACION_DE_GANADERIA } from './configuracion-del-modulo';
 import { ENTRADAS_DE_MANGA, RUTAS_DE_MANGA } from './manga';
 import { ENTRADAS_DE_SANIDAD, RUTAS_DE_SANIDAD } from './sanidad';
 import { ENTRADAS_DE_LECHE, RUTAS_DE_LECHE } from './leche';
@@ -14,6 +15,7 @@ import { NOMBRE_GANADERIA, VENTANAS_GANADERIA } from './textos';
 /** Rutas y menú del módulo Ganadería. Un grupo sin opciones no se muestra. */
 export const moduloGanaderia: DefinicionModuloCliente = {
   clave: 'ganaderia',
+  ...CONFIGURACION_DE_GANADERIA,
   rutas: [
     {
       path: '/ganaderia/fierros',

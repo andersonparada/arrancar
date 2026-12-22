@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import type { ControlDeVariable, VariableConfiguracion } from '../../servicios/configuracion.api';
+import { alternarOpcion, hayAlgoQueGuardar, heredadoDe, opcionesPorNombre, textoDelValor } from './control-de-variable';
+
+const opciones = [
+  { valor: 100, etiqueta: '100 días' },
+  { valor: 30, etiqueta: '30 días' },
+  { valor: 'reales', etiqueta: 'Los días reales' },
+];
+
+const variable = (control: ControlDeVariable, valores: VariableConfiguracion['valores'] = {}) =>
+  ({
+    clave: 'x.y.z',
+    descripcion: '',
+    niveles: ['cuenta', 'empresa'],
+    predeterminado: 'base',
+    control,
+    valores,
+    efectivo: 'base',
+    origen: 'predeterminado',
+    auditada: false,
+  }) satisfies VariableConfiguracion;
+
+describe('control de una variable de configuración', () => {
+  it('ordena las opciones por nombre, con los números en orden natural', () => {
+    expect(opcionesPorNombre(opciones).map((o) => o.valor)).toEqual([30, 100, 'reales']);
+  });
+
+  it('la empresa hereda de la cuenta y luego del servidor; la cuenta, solo del servidor', () => {
+    const conValores = variable({ tipo: 'texto' }, { cuenta: 'c', instalacion: 's', empresa: 'e' });
+    expect(heredadoDe(conValores, 'empresa')).toBe('c');
+    expect(heredadoDe(conValores, 'cuenta')).toBe('s');
+    expect(heredadoDe(variable({ tipo: 'texto' }, { instalacion: false }), 'empresa')).toBe(false);
+    expect(heredadoDe(variable({ tipo: 'texto' }), 'empresa')).toBe('base');
+  });
+
+  it('lee sí o no, el nombre de la opción y las marcadas', () => {
+    expect(textoDelValor(variable({ tipo: 'si_no' }), false)).toBe('No');
+    expect(textoDelValor(variable({ tipo: 'opcion', opciones }), 'reales')).toBe('Los días reales');
+    expect(textoDelValor(variable({ tipo: 'opciones', opciones }), [30, 100])).toBe('30 días, 100 días');
+    expect(textoDelValor(variable({ tipo: 'opciones', opciones }), [])).toBe('Ninguna');
+  });
+
+  it('un valor vacío se lee «Sin definir» y un objeto usa el formato del módulo', () => {
+    expect(textoDelValor(variable({ tipo: 'numero' }), null)).toBe('Sin definir');
+    expect(textoDelValor(variable({ tipo: 'texto' }), '')).toBe('Sin definir');
+    expect(textoDelValor(variable({ tipo: 'otro' }), { a: 1 }, () => 'leído')).toBe('leído');
+  });
+
+  it('no guarda lo heredado ni un número vacío', () => {
+    expect(hayAlgoQueGuardar(variable({ tipo: 'si_no' }), null)).toBe(false);
+    expect(hayAlgoQueGuardar(variable({ tipo: 'si_no' }), false)).toBe(true);
+    expect(hayAlgoQueGuardar(variable({ tipo: 'numero' }), '')).toBe(false);
+    expect(hayAlgoQueGuardar(variable({ tipo: 'numero' }), 0)).toBe(true);
+    expect(hayAlgoQueGuardar(variable({ tipo: 'texto' }), '')).toBe(true);
+  });
+
+  it('marca y desmarca conservando el orden del servidor', () => {
+    expect(alternarOpcion(opciones, [30], { valor: 100, marcada: true })).toEqual([100, 30]);
+    expect(alternarOpcion(opciones, [100, 30], { valor: 100, marcada: false })).toEqual([30]);
+    expect(alternarOpcion(opciones, null, { valor: 'reales', marcada: true })).toEqual(['reales']);
+  });
+});

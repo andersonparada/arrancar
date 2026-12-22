@@ -3,7 +3,7 @@ import { GRUPOS_DE_CONFIGURACION, NOMBRE_CONFIGURACION_GENERAL } from '../../tex
 
 /** Clave con la que se agrupan las variables del core y de otras piezas que no son un módulo. */
 export const MODULO_GENERAL = 'general';
-const PREFIJOS_GENERALES = new Set(['core', 'correo']);
+const PREFIJOS_GENERALES = new Set(['core']);
 
 export interface GrupoDeConfiguracion {
   clave: string;
@@ -97,3 +97,22 @@ export function agruparPorModulo(
 /** El módulo elegido en el enlace, si existe entre los que tienen variables; si no, ninguno (se ven todos). */
 export const moduloValido = (modulos: ModuloDeConfiguracion[], elegido: string | null) =>
   elegido && modulos.some((m) => m.clave === elegido) ? elegido : null;
+
+/** El módulo que pide `?modulo=` (lo que venga en la dirección), si es uno con variables. */
+export const moduloDelEnlace = (modulos: ModuloDeConfiguracion[], valor: unknown) =>
+  moduloValido(modulos, typeof valor === 'string' ? valor : null);
+
+interface ModuloConMenu {
+  clave: string;
+  menu: readonly { clave: string; titulo?: string }[];
+}
+
+/** El nombre de cada módulo es el de su grupo del menú: no se inventan nombres. */
+export function nombresDeModulos(modulos: readonly ModuloConMenu[]): Record<string, string> {
+  return Object.fromEntries(
+    modulos.flatMap(({ clave, menu }) => {
+      const titulo = menu.find((grupo) => grupo.clave === clave)?.titulo ?? menu[0]?.titulo;
+      return titulo ? [[clave, titulo]] : [];
+    }),
+  );
+}

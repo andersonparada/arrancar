@@ -1,5 +1,3 @@
-import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
-
 export const CLAVE_SUBPRODUCTO_TRAS_CIERRE = 'cultivos.cosechas.subproducto_tras_cierre';
 export const CLAVE_SUBPRODUCTO_APARTE = 'cultivos.cosechas.subproducto_aparte';
 
@@ -25,15 +23,6 @@ export function ayudaDeSubproductoTrasCierre(valor: unknown): string {
   return valor === 'otros_ingresos' ? `${queHace} ${ADVERTENCIA_DEL_31_DE_DICIEMBRE}` : queHace;
 }
 
-/** Las opciones del campo; todas se pueden elegir: si falta el enlace contable, lo dice el servidor al cosechar. */
-export function opcionesDeSubproductoTrasCierre(): OpcionDeRegistro[] {
-  return [
-    { valor: 'rechazar', texto: 'Rechazar (vender directo en Ventas)' },
-    { valor: 'costo_cero', texto: 'Recibir a costo cero' },
-    { valor: 'otros_ingresos', texto: 'Recibir como otros ingresos' },
-  ];
-}
-
 /**
  * El aviso, sin bloquear, cuando los subproductos sueltos se rechazan pero con el ciclo cerrado se aceptan: lo
  * normal es lo contrario. Vacío si no hay contradicción.
@@ -42,10 +31,4 @@ export function avisoDeSubproductosContradictorios(aparte: unknown, trasElCierre
   return aparte === 'rechazar' && trasElCierre !== 'rechazar' && trasElCierre !== undefined && trasElCierre !== null
     ? 'Los subproductos sueltos están en «rechazar» y con el ciclo cerrado se aceptan: lo habitual es aceptarlos igual antes y después del cierre. Revise si es lo que quiere.'
     : '';
-}
-
-/** El texto de la opción que se hereda («Heredado: Recibir a costo cero»), no la clave interna. */
-export function textoDeLaOpcionHeredada(efectivo: unknown): string {
-  const opcion = opcionesDeSubproductoTrasCierre().find((o) => o.valor === efectivo);
-  return `Heredado: ${opcion?.texto ?? String(efectivo ?? 'sin valor')}`;
 }

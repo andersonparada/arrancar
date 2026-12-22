@@ -4,6 +4,8 @@ import {
   agruparPorModulo,
   filtrarVariables,
   moduloDe,
+  moduloDelEnlace,
+  nombresDeModulos,
   moduloValido,
   tituloDeGrupo,
 } from './agrupacion-de-configuracion';
@@ -14,6 +16,7 @@ const variable = (clave: string, descripcion = 'Una variable'): VariableConfigur
   niveles: ['cuenta'],
   auditada: false,
   predeterminado: 1,
+  control: { tipo: 'numero' },
   valores: {},
   efectivo: 1,
   origen: 'predeterminado',
@@ -26,7 +29,7 @@ describe('agrupación de la configuración', () => {
     variable('bancos.cheques.imprimir', 'Imprimir cheques'),
     variable('bancos.aprobaciones.niveles'),
     variable('core.regional.zona_horaria', 'Zona horaria'),
-    variable('correo.servidor.puerto'),
+    variable('core.correo.puerto'),
     variable('inventarios.costeo.metodo'),
   ];
 
@@ -53,6 +56,24 @@ describe('agrupación de la configuración', () => {
     expect(filtrarVariables(todas, 'cheques bancos').length).toBe(1);
     expect(filtrarVariables(todas, '  ')).toBe(todas);
     expect(filtrarVariables(todas, 'nada')).toEqual([]);
+  });
+
+  it('el nombre de cada módulo es el de su grupo del menú', () => {
+    const menu = (clave: string, titulo: string) => ({ clave, titulo });
+    expect(
+      nombresDeModulos([
+        { clave: 'bancos', menu: [menu('otro', 'Otro'), menu('bancos', 'Bancos')] },
+        { clave: 'core', menu: [menu('admin', 'Administración')] },
+        { clave: 'vacio', menu: [] },
+      ]),
+    ).toEqual({ bancos: 'Bancos', core: 'Administración' });
+  });
+
+  it('toma de `?modulo=` solo un texto que sea un módulo con variables', () => {
+    const modulos = agruparPorModulo(todas, nombres);
+    expect(moduloDelEnlace(modulos, 'bancos')).toBe('bancos');
+    expect(moduloDelEnlace(modulos, ['bancos', 'cultivos'])).toBeNull();
+    expect(moduloDelEnlace(modulos, undefined)).toBeNull();
   });
 
   it('un módulo elegido que no existe se ignora', () => {

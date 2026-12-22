@@ -3,16 +3,9 @@ import {
   AVISO_DEL_ENLACE_DE_OTROS_INGRESOS,
   avisoDeSubproductosContradictorios,
   ayudaDeSubproductoTrasCierre,
-  opcionesDeSubproductoTrasCierre,
-  textoDeLaOpcionHeredada,
 } from './reglas-de-subproducto-tras-cierre';
 
 describe('configuración del subproducto con el ciclo cerrado', () => {
-  it('«otros ingresos» siempre se puede elegir', () => {
-    const opcion = opcionesDeSubproductoTrasCierre().find((o) => o.valor === 'otros_ingresos');
-    expect(opcion).toEqual({ valor: 'otros_ingresos', texto: 'Recibir como otros ingresos' });
-  });
-
   it('la ayuda de «otros ingresos» pide el enlace en Contabilidad antes de cosechar', () => {
     const ayuda = ayudaDeSubproductoTrasCierre('otros_ingresos');
     expect(ayuda).toContain(AVISO_DEL_ENLACE_DE_OTROS_INGRESOS);
@@ -31,12 +24,5 @@ describe('configuración del subproducto con el ciclo cerrado', () => {
     expect(avisoDeSubproductosContradictorios('rechazar', 'costo_cero')).toMatch(/Revise/);
     expect(avisoDeSubproductosContradictorios('rechazar', 'rechazar')).toBe('');
     expect(avisoDeSubproductosContradictorios('valor_neto_con_tope', 'otros_ingresos')).toBe('');
-  });
-});
-
-describe('la opción heredada', () => {
-  it('muestra el texto de la opción y no su clave interna', () => {
-    expect(textoDeLaOpcionHeredada('costo_cero')).toBe('Heredado: Recibir a costo cero');
-    expect(textoDeLaOpcionHeredada('otros_ingresos')).toBe('Heredado: Recibir como otros ingresos');
   });
 });

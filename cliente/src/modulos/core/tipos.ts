@@ -68,6 +68,8 @@ export interface DefinicionModuloCliente {
    * bastan (por ejemplo, elegir una cuenta contable). El componente recibe `variable` y `nivel` y lleva el valor en `v-model`.
    */
   editoresDeConfiguracion?: Record<string, () => Promise<{ default: Component }>>;
+  /** Cómo se lee («Valor actual», «Heredado») el valor de una variable con editor propio que es objeto o lista. */
+  formatosDeConfiguracion?: Record<string, (valor: unknown) => string>;
   /** Pasos que el módulo suma a la guía «Primeros pasos» de Inicio. */
   primerosPasos?: PasoDeGuia[];
 }

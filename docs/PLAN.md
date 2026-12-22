@@ -7555,3 +7555,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, Ayuda AY-7c (servidor).** La Configuración recibe de cada variable su `control` y sus opciones, deducidos del
   esquema Zod; cada módulo nombra las opciones en `etiquetas-de-configuracion.ts`. Falta el cliente
   (`docs/modulos/diseno-ayuda.md`, «AY-7c (servidor), hecho»).
+- **2026-12-22, Ayuda AY-7c (cliente).** La pantalla Configuración edita cada variable según su `control` (selector,
+  casillas, interruptor, número o texto) y las ocho variables de objetos o listas tienen editor propio en su módulo
+  (`docs/modulos/diseno-ayuda.md`, «AY-7c (cliente), hecho»).

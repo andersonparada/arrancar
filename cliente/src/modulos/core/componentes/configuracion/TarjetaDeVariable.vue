@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { modulosCliente } from '@/modulos/indice';
+import { textoDelValor } from '../../composables/configuracion/control-de-variable';
+import { formatoDeConfiguracion } from '../../composables/configuracion/editores-de-configuracion';
 import {
   llaveDelBorrador,
   llaveDelMotivo,
@@ -11,21 +14,25 @@ import TarjetaBase from '../TarjetaBase.vue';
 import CampoTexto from '../CampoTexto.vue';
 import CampoDeNivel from './CampoDeNivel.vue';
 
-defineProps<{ variable: VariableConfiguracion; puedeGestionar: boolean }>();
+const props = defineProps<{ variable: VariableConfiguracion; puedeGestionar: boolean }>();
 const emit = defineEmits<{ guardar: [nivel: NivelEditable]; restablecer: [nivel: NivelEditable] }>();
 const borradores = defineModel<Record<string, unknown>>({ required: true });
+
+const formato = formatoDeConfiguracion(modulosCliente, props.variable.clave);
+/** Las listas y los editores propios necesitan todo el ancho de la tarjeta. */
+const anchoCompleto = ['opciones', 'otro'].includes(props.variable.control.tipo);
 </script>
 
 <template>
   <TarjetaBase class="space-y-4">
     <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-      <div>
+      <div class="min-w-0">
         <p class="font-medium">{{ variable.descripcion }}</p>
-        <p class="font-mono text-xs text-tierra-400">{{ variable.clave }}</p>
+        <p class="break-all font-mono text-xs text-tierra-400">{{ variable.clave }}</p>
       </div>
-      <div class="flex items-center gap-2 text-sm">
+      <div class="flex min-w-0 flex-wrap items-center gap-2 text-sm sm:max-w-[45%] sm:justify-end">
         <span class="text-tierra-500">Valor actual:</span>
-        <strong>{{ variable.efectivo }}</strong>
+        <strong class="min-w-0 break-words">{{ textoDelValor(variable, variable.efectivo, formato) }}</strong>
         <InsigniaBase :tono="variable.origen === 'predeterminado' ? 'tierra' : 'campo'">{{
           NOMBRES_DEL_ORIGEN[variable.origen]
         }}</InsigniaBase>
@@ -38,7 +45,7 @@ const borradores = defineModel<Record<string, unknown>>({ required: true });
       etiqueta="Motivo del cambio (obligatorio al guardar o quitar)"
     />
 
-    <div v-if="puedeGestionar" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div v-if="puedeGestionar" class="grid grid-cols-1 gap-3" :class="{ 'sm:grid-cols-2': !anchoCompleto }">
       <CampoDeNivel
         v-for="nivel in nivelesEditables(variable)"
         :key="nivel"

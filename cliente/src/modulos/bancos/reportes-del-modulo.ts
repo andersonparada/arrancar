@@ -83,6 +83,18 @@ export const ENTRADAS_DE_REPORTES: EntradaMenu[] = [
 /** Las rutas de los reportes que se abren en su propia página. */
 export const RUTAS_DE_REPORTES: RouteRecordRaw[] = [
   {
+    path: '/bancos/correlativos',
+    name: 'bancos.correlativos',
+    component: () => import('./paginas/ReporteDeCorrelativos.vue'),
+    meta: { permiso: 'bancos.movimientos.ver', titulo: VENTANAS_BANCOS.correlativos.titulo },
+  },
+  {
+    path: '/bancos/cheques-caducos',
+    name: 'bancos.cheques-caducos',
+    component: () => import('./paginas/ReporteDeChequesCaducos.vue'),
+    meta: { permiso: 'bancos.cheques-caducos.ver', titulo: VENTANAS_BANCOS.chequesCaducos.titulo },
+  },
+  {
     path: '/bancos/correlativos-de-cheques',
     name: 'bancos.correlativos-de-cheques',
     component: () => import('./paginas/ReporteDeCorrelativosDeCheques.vue'),
