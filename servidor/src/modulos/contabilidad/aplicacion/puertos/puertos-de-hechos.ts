@@ -72,9 +72,9 @@ export interface EventoConEstado {
   estado: EstadoDeHecho | null;
 }
 
-/** Busca la cuenta del enlace de un rol: el de su llave y, si no hay, el general del rol. */
+/** Busca la cuenta del enlace de un rol: el de su llave y, si no hay (y se permite), el general del rol. */
 export interface ResolutorDeEnlaces {
-  cuentaDe(rol: RolDeCuenta, llave: string | null): Promise<string | null>;
+  cuentaDe(rol: RolDeCuenta, llave: string | null, soloLlavePropia?: boolean): Promise<string | null>;
 }
 
 /** Del proveedor de Terceros: su tercero (el auxiliar de la línea) y su categoría (la llave del enlace de Proveedores). */

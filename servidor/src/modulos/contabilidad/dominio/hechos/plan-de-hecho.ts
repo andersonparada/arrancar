@@ -26,6 +26,8 @@ export interface LineaPlanificada {
   departamentoId?: string | null;
   /** Una lectura reservada: sin el permiso, el tercero de la línea se oculta y se muestra la referencia (P-14). */
   reserva?: ReservaDeLecturaEnLinea | null;
+  /** La cuenta general del rol no sirve para esta llave: sin enlace propio se usa la alternativa o falta el enlace. */
+  soloLlavePropia?: boolean;
   /** Si el enlace del rol no existe (ni el general), la línea usa este rol: así `iva_no_acreditable` va al costo. */
   alternativa?: { rol: RolDeCuenta; llave?: string | null };
 }

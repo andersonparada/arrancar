@@ -25,6 +25,8 @@ export interface RolDeEnlaceDto {
   siFalta: string | null;
   generalObligatoria: boolean;
   segunOperacion: boolean;
+  soloRubros: readonly string[] | null;
+  llaveObligatoria: boolean;
   enlaces: EnlaceDto[];
 }
 

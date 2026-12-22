@@ -4,6 +4,7 @@ import type { RolDeCuenta } from '../../core/contratos/contabilidad.contratos.js
 import type { Cuenta, CuentaId } from './cuenta.js';
 import { CuentaInactiva, CuentaNoEsDeDetalle, EnlaceInvalido } from './errores.js';
 import { DEFINICIONES_DE_ROLES, type DefinicionDeRol } from './roles-de-enlace.js';
+import { NOMBRES_DE_RUBRO } from './rubros.js';
 
 export type EnlaceId = Identificador<'Enlace'>;
 
@@ -66,11 +67,18 @@ export class Enlace extends Entidad<EnlaceId> {
 
   private static exigirCoherente({ rol, llave, cuenta }: DatosDeEnlace): void {
     const definicion = DEFINICIONES_DE_ROLES[rol];
-    if (llave && !definicion.admiteLlave) throw new EnlaceInvalido(`El rol «${definicion.nombre}» no lleva llave.`);
-    if (llave && !llave.id.trim()) throw new EnlaceInvalido('La llave del enlace no puede quedar vacía.');
+    Enlace.exigirLlaveCoherente(definicion, llave);
     if (!cuenta.esDeDetalle) throw new CuentaNoEsDeDetalle('Solo una cuenta de detalle se enlaza a un rol.');
     if (!cuenta.activo) throw new CuentaInactiva();
     Enlace.exigirIngresoSiAplica(definicion, cuenta);
+    Enlace.exigirRubroSiAplica(definicion, cuenta);
+  }
+
+  private static exigirLlaveCoherente(definicion: DefinicionDeRol, llave: DatosDeEnlace['llave']): void {
+    if (llave && !definicion.admiteLlave) throw new EnlaceInvalido(`El rol «${definicion.nombre}» no lleva llave.`);
+    if (llave && !llave.id.trim()) throw new EnlaceInvalido('La llave del enlace no puede quedar vacía.');
+    if (!llave && definicion.llaveObligatoria)
+      throw new EnlaceInvalido(`El rol «${definicion.nombre}» se enlaza por llave, sin cuenta general.`);
   }
 
   /** Un rol que solo recibe ingresos no se enlaza a una cuenta de balance ni de naturaleza deudora. */
@@ -79,5 +87,11 @@ export class Enlace extends Entidad<EnlaceId> {
       throw new EnlaceInvalido(
         `El rol «${definicion.nombre}» solo admite una cuenta de ingresos (de resultados y acreedora).`,
       );
+  }
+
+  private static exigirRubroSiAplica({ nombre, soloRubros }: DefinicionDeRol, cuenta: Cuenta): void {
+    if (!soloRubros || (cuenta.rubro && soloRubros.includes(cuenta.rubro))) return;
+    const admitidos = soloRubros.map((rubro) => NOMBRES_DE_RUBRO[rubro]).join(', ');
+    throw new EnlaceInvalido(`El rol «${nombre}» solo admite cuentas de estos rubros: ${admitidos}.`);
   }
 }

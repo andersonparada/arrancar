@@ -55,18 +55,21 @@ export class ArmadorDeLineas {
 
   /** Busca el enlace de la línea y, si no existe, el de su alternativa (el rol opcional que cae al costo). */
   private async cuentaDe(linea: LineaPlanificada, llave: string | null): Promise<string> {
-    const propia = await this.buscar(linea.rol, llave);
+    const propia = await this.buscar(linea, llave);
     if (propia) return propia;
     const { alternativa } = linea;
     if (!alternativa) throw new FaltaEnlace(linea.rol, llave);
-    const respaldo = await this.buscar(alternativa.rol, alternativa.llave ?? null);
+    const respaldo = await this.buscar(alternativa, alternativa.llave ?? null);
     if (respaldo) return respaldo;
     throw new FaltaEnlace(alternativa.rol, alternativa.llave ?? null);
   }
 
-  private async buscar(rol: LineaPlanificada['rol'], llave: string | null): Promise<string | null> {
-    const clave = `${rol}|${llave ?? ''}`;
-    if (!this.cuentas.has(clave)) this.cuentas.set(clave, await this.enlaces.cuentaDe(rol, llave));
+  private async buscar(
+    { rol, soloLlavePropia = false }: Pick<LineaPlanificada, 'rol' | 'soloLlavePropia'>,
+    llave: string | null,
+  ): Promise<string | null> {
+    const clave = `${rol}|${llave ?? ''}|${soloLlavePropia}`;
+    if (!this.cuentas.has(clave)) this.cuentas.set(clave, await this.enlaces.cuentaDe(rol, llave, soloLlavePropia));
     return this.cuentas.get(clave) ?? null;
   }
 }

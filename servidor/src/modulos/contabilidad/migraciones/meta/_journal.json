@@ -141,6 +141,13 @@
       "when": 1797893885892,
       "tag": "0019_cu_ct_roles_de_cultivos",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797933181339,
+      "tag": "0020_ct_inv_roles_de_inventario",
+      "breakpoints": true
     }
   ]
 }
