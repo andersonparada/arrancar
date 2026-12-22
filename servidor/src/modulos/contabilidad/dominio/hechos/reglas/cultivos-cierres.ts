@@ -17,15 +17,16 @@ type Plantacion = EventosDominio['cultivos.plantacion_en_produccion'];
 /**
  * El cierre de un ciclo manda su diferencia a las entradas, a lo ya salido de cada una y al deterioro. Falta que
  * Inventarios reparta el ajuste por salida (CT-INV-b), y no se asienta a medias: el hecho espera completo, visible en la
- * bandeja. Sin diferencia ni deterioro no hay nada que asentar.
+ * bandeja. La diferencia es un neto: con cero todavía puede haber entradas que suben y otras que bajan, así que solo no
+ * lleva partida si además todos los montos son cero y Inventarios no recibió documentos (`sin_partida` es final).
  */
 export class ReglaDeCicloCerrado implements ReglaDeHecho {
   readonly nombres = ['cultivos.ciclo_cerrado'] as const;
 
   planear(evento: EventoParaRegla): PlanDeHecho {
     const datos = datosDelEvento<Cierre>(evento);
-    const { diferenciaCentavos, deterioroCentavos, cierreId, fecha, localidadId } = datos;
-    if (diferenciaCentavos === 0 && deterioroCentavos === 0) return { tipo: 'sin_partida', fechaDelHecho: fecha };
+    const { deterioroCentavos, cierreId, fecha, localidadId } = datos;
+    if (sinNadaQueAsentar(datos)) return { tipo: 'sin_partida', fechaDelHecho: fecha };
     return {
       tipo: 'en_espera',
       codigo: 'cierre_pendiente_de_inventarios',
@@ -44,6 +45,12 @@ export class ReglaDeCicloCerrado implements ReglaDeHecho {
       },
     };
   }
+}
+
+function sinNadaQueAsentar(cierre: Cierre): boolean {
+  const { diferenciaCentavos, ajustadoCentavos, absorbidoCentavos, aResultadosCentavos, deterioroCentavos } = cierre;
+  const montos = [diferenciaCentavos, ajustadoCentavos, absorbidoCentavos, aResultadosCentavos, deterioroCentavos];
+  return montos.every((monto) => monto === 0) && cierre.documentosDeInventarioIds.length === 0;
 }
 
 /** Se reabrió el ciclo: la partida contraria de lo que el cierre haya asentado, con la fecha del cierre. */

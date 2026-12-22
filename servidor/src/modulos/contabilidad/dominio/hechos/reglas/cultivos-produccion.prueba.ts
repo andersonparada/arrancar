@@ -146,13 +146,28 @@ describe('cosecha (§9.3)', () => {
 });
 
 describe('cierre y plantación en producción (§9.3)', () => {
-  const cierre = { ...base, cierreId: 'ci-1', diferenciaCentavos: 900, deterioroCentavos: 200 };
+  const sinMontos = {
+    ...{ diferenciaCentavos: 0, ajustadoCentavos: 0, absorbidoCentavos: 0, aResultadosCentavos: 0 },
+    ...{ deterioroCentavos: 0, documentosDeInventarioIds: [] as string[] },
+  };
+  const cierre = { ...base, ...sinMontos, cierreId: 'ci-1', diferenciaCentavos: 900, deterioroCentavos: 200 };
+  const dosDocumentos = { documentosDeInventarioIds: ['adicional', 'rebaja'] };
   const cerrar = (cambios: object = {}) =>
     new ReglaDeCicloCerrado().planear(evento('cultivos.ciclo_cerrado', { ...cierre, ...cambios }));
 
-  it('el cierre con diferencia espera completo; sin ella no lleva partida', () => {
+  it('el cierre con diferencia espera completo; sin montos ni documentos no lleva partida', () => {
     expect(cerrar()).toMatchObject({ tipo: 'en_espera', codigo: 'cierre_pendiente_de_inventarios' });
-    expect(cerrar({ diferenciaCentavos: 0, deterioroCentavos: 0 }).tipo).toBe('sin_partida');
+    expect(cerrar(sinMontos).tipo).toBe('sin_partida');
+  });
+
+  it('con diferencia 0 y ajustes compensados en dos documentos, espera', () => {
+    const compensados = { ...sinMontos, ...dosDocumentos, absorbidoCentavos: -25_000, aResultadosCentavos: 25_000 };
+
+    expect(cerrar(compensados)).toMatchObject({ tipo: 'en_espera', codigo: 'cierre_pendiente_de_inventarios' });
+  });
+
+  it('con dos documentos aunque todos los montos netos sean 0, espera', () => {
+    expect(cerrar({ ...sinMontos, ...dosDocumentos }).tipo).toBe('en_espera');
   });
 
   it('reabrir reversa lo del cierre', () => {
@@ -198,6 +213,17 @@ describe('ajuste de la renta al cerrar (§5.11)', () => {
       { rol: 'renta_en_especie_por_pagar', debe: 500 },
     ]);
     expect(ajustar(0).tipo).toBe('sin_partida');
+  });
+
+  it('sin arrendador el ajuste queda con error y no se asienta; la anulación no lo necesita', () => {
+    const sinArrendador = { ...ajuste, arrendadorTerceroId: null };
+    const ajustarSinTercero = () =>
+      new ReglaDeRentaAjustadaAlCerrar().planear(evento('cultivos.renta_ajustada_al_cerrar', sinArrendador));
+
+    expect(ajustarSinTercero).toThrow(expect.objectContaining({ codigo: 'renta_sin_arrendador' }) as Error);
+    expect(
+      new ReglaDeAjusteDeRentaAnulado().planear(evento('cultivos.ajuste_de_renta_anulado', sinArrendador)).tipo,
+    ).toBe('cancelacion');
   });
 
   it('reabrir reversa el ajuste', () => {
