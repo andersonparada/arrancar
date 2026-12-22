@@ -15,12 +15,10 @@ import {
 import { PERMISOS_DE_PAGOS, fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
 
 const entorno = usarEntornoApi();
-const MOTIVO = 'Se registró por equivocación';
 let cuenta: CuentaDePrueba;
 let escenario: EscenarioDePlanilla;
 let pagador: ClienteApi;
 let cuentaBancariaId: string;
-let chequeraId: string;
 let prestamo: string;
 
 const configurar = (clave: string, valor: unknown) =>
@@ -36,7 +34,7 @@ beforeAll(async () => {
   await configurar('planilla.anticipos.separacion_de_funciones', 'avisar');
   await configurar('planilla.provisiones.indemnizacion', 'ninguna');
   await configurar('planilla.descuentos.forma_de_reintegro', 'por_bancos');
-  ({ cuentaBancariaId, chequeraId } = await cuentaConChequera(cuenta.propietario, 'Reintegros', '50000.00'));
+  ({ cuentaBancariaId } = await cuentaConChequera(cuenta.propietario, 'Reintegros', '50000.00'));
   const aprobador = await crearUsuarioConPermisos(entorno, cuenta, {
     nombres: 'Aprobador',
     apellidos: 'Hallazgos',
