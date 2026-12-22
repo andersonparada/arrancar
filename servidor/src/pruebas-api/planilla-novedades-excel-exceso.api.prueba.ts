@@ -38,7 +38,7 @@ let sinSaldo: string;
 let planillaDeEnsayos: string;
 let planillaDeMayo: string;
 let terminado: string;
-let importadores: ClienteApi[];
+const importadores: ClienteApi[] = [];
 let turno = 0;
 
 type Problema = { fila: number; columna: string | null; mensaje: string };
@@ -161,10 +161,11 @@ beforeAll(async () => {
       'empresas.localidades.ver-todas',
     ],
   });
-  importadores = await Promise.all(
-    [1, 2, 3].map((n) =>
-      crearUsuarioConPermisos(entorno, cuenta, {
-        nombres: `Importador${'abc'[n - 1]}`,
+  // Uno por uno: los tres dan el mismo nombre de usuario base y, creados a la vez, pueden chocar (409).
+  for (const letra of ['a', 'b', 'c']) {
+    importadores.push(
+      await crearUsuarioConPermisos(entorno, cuenta, {
+        nombres: `Importador${letra}`,
         apellidos: 'De exceso',
         permisos: [
           'planilla.planillas.ver',
@@ -176,8 +177,8 @@ beforeAll(async () => {
           'empresas.localidades.ver-todas',
         ],
       }),
-    ),
-  );
+    );
+  }
   planillaDeMayo = (await crearPlanillaDeLaSemana(cuenta, escenario, SEMANA.mayo)).id;
   planillaDeEnsayos = (await crearPlanillaDeLaSemana(cuenta, escenario, SEMANA.ensayos)).id;
 });

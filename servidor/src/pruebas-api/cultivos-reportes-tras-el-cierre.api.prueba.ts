@@ -4,7 +4,7 @@
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { crearArticuloDe, crearReferencias } from './cultivos.soporte.js';
-import { crearCuentaDeDetalle, fijarElInicioDeLaEmpresa } from './soporte/contabilidad-de-modulos.js';
+import { enlazarOtrosIngresos, fijarElInicioDeLaEmpresa } from './soporte/contabilidad-de-modulos.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import {
@@ -89,14 +89,8 @@ async function configurarTrasElCierre(): Promise<void> {
     caso: 'desde_la_carga',
     mascara: '9.9.99.99',
   });
-  await propietario.post('/api/contabilidad/cuentas', {
-    ...{ codigo: '4', nombre: 'Resultados', esDeDetalle: false, naturaleza: 'deudora', tipo: 'resultados' },
-  });
-  const cuentaDeIngresosId = await crearCuentaDeDetalle(propietario, {
-    ...{ codigo: '4.9', nombre: 'Otros ingresos', resultados: true, naturaleza: 'acreedora' },
-  });
+  await enlazarOtrosIngresos(propietario);
   await configurar('subproducto_tras_cierre', 'otros_ingresos');
-  await configurar('cuenta_otros_ingresos_subproductos', cuentaDeIngresosId);
 }
 
 beforeAll(async () => {
