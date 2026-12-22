@@ -1298,7 +1298,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-ORI-b** | **Pendiente; obligatorio antes del primer cliente en producción.** Apertura de Activos fijos con el auxiliar completo: costo, construcciones en curso y depreciación acumulada al día anterior al inicio, con el mismo criterio que la cuadratura. No cuenta dos veces lo que ya tiene partida propia vigente (un cierre registrado tarde). La vista previa separa «carga inicial» de «movimientos posteriores». Pruebas: el mayor iguala al auxiliar el día del inicio con meses cerrados antes, activos comprados antes, un cierre tardío y apertura armada de nuevo, y un activo dado de baja antes. Al terminar se revisa si el mensaje de `mes_en_la_apertura` puede ser más preciso. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala` | backend; frontend si cambia la vista previa | CT-ORI | — |
 | **CT-INV-a** (**hecho** 2026-12-22, servidor; ver «CT-INV-a: hecho» al final) | Validado por `contador-guatemala` el 2026-12-22 (C-1 a C-8), con las correcciones de la revisión ya hechas. Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios (incluida la `0031`) y Contabilidad | backend | — | C-1 a C-7 |
 | CT-INV-ac | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño. De la segunda revisión: la ayuda de la carga inicial («Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales») y el motivo visible de la marca `sin_partida` («La compra ya está anulada») | frontend | CT-INV-a | — |
-| **CT-INV-b** (**diseñado** 2026-12-22, «CT-INV-b: diseño de datos» al final; preguntas B-P1 a B-P7 al contador y al representante) | **Obligatorio, junto con CT-INV-a, antes del primer cliente con Inventarios y Contabilidad.** Reparto por salida, costos adicionales, rebajas y recálculos, clave `ajuste_de_lo_salido` y reclasificación por soporte posterior. Además: la rebaja usa la cuenta y el aviso de la nota sin marca; aviso del cierre por la nota de un ejercicio anterior; anular después de cambiar el tipo del artículo (con `arquitecto-de-datos`); llave `recuperacion_de_costos` de `otros_ingresos`. De la segunda revisión (decisión 5): que el puente con saldo salga en el cierre con Inventarios apagado después de usarlo, revisando también el puente de activos; lo confirma y propone `arquitecto-de-datos` | backend | CT-INV-a | — |
+| **CT-INV-b** (**hecho** 2026-12-22, servidor; ver «CT-INV-b: hecho» al final, con decisiones y pendientes. Preguntas B-P1 a B-P7 todavía sin pasar al contador y al representante) | **Obligatorio, junto con CT-INV-a, antes del primer cliente con Inventarios y Contabilidad.** Reparto por salida, costos adicionales, rebajas y recálculos, clave `ajuste_de_lo_salido` y reclasificación por soporte posterior. Además: la rebaja usa la cuenta y el aviso de la nota sin marca; aviso del cierre por la nota de un ejercicio anterior; anular después de cambiar el tipo del artículo (con `arquitecto-de-datos`); llave `recuperacion_de_costos` de `otros_ingresos`. De la segunda revisión (decisión 5): que el puente con saldo salga en el cierre con Inventarios apagado después de usarlo, revisando también el puente de activos; lo confirma y propone `arquitecto-de-datos` | backend | CT-INV-a | — |
 | CT-INV-bc | Pantallas de CT-INV-b: completar el soporte de un faltante aprobado, la clave `ajuste_de_lo_salido`, la llave `recuperacion_de_costos` y los hallazgos nuevos del cierre | frontend | CT-INV-b | — |
 | Regla de venta | Activar `salida_por_venta` y `devolucion_de_venta`, que esperan desde CT-INV-a | backend | CT-INV-a, junto con VCJ-12 | — |
 | CT-INV-c | Sistema `periodico` y reclasificación del tipo de un artículo; diseño propio | backend y frontend | CT-INV-b; antes del primer cliente que lo pida | — |
@@ -3472,3 +3472,38 @@ Van primero a `contador-guatemala` y luego a `representante-del-usuario`. El dis
 | B-P5 | ¿Completar el soporte cambia si el faltante exige factura? | (a) no, solo avisar; (b) recalcularlo | (a), hasta cotejar el art. 14 del AG 213-2013, que ya está pendiente | No frena |
 | B-P6 | Si un recálculo grande tarda demasiado | (a) aceptarlo; (b) contabilizarlo después, visible como pendiente | Medir primero (paso 11) | No frena |
 | B-P7 | ¿`variacion_de_produccion_agricola` recibe la parte de un flete de un insumo ya aplicado? | (a) sí; (b) al costo en proceso, si el ciclo sigue abierto | (a): es la decisión 3 de CU-CT y no toca el auxiliar de Cultivos | Paso 6; coordinar con CU-CT-b |
+
+## CT-INV-b: hecho (2026-12-22, servidor)
+
+Migraciones: Inventarios `0032_ct_inv_repartos_por_salida`, `0033_ct_inv_movimiento_y_soporte_del_ajuste` y
+`0034_ct_inv_destinos_de_movimientos`; Contabilidad `0023_ct_inv_configuracion_permanente` y `0024_ct_inv_aviso_del_hecho`.
+Si CT-ORI-b se une antes, se renumeran las de Contabilidad.
+
+**Decisiones tomadas al programar**
+
+- La función `inventarios.destinos_de_movimientos` devuelve además `uso_de_la_obra`: define la clase del costo que recibe el
+  activo. No viaja en los eventos.
+- `soporte_no_completable` y `tipo_de_inventario_distinto` son 409 (familia `RecursoEnUso`), como pide el diseño.
+- El número del soporte posterior va en `?soporteNumero=`; sin él se usa el de la línea. El cuerpo lleva solo el archivo.
+- «Contabilidad activa», para rechazar una anulación con el tipo cambiado, se sabe por la respuesta de
+  `contabilidad.politica_de_inventarios`.
+- Un traslado no cambia de cuenta: sus diferencias no hacen partida y, en un reparto, su parte sigue en el inventario del tipo.
+- Lo vendido espera a la regla de venta también en `costo_ajustado`, con la misma constante (`REGLA_DE_VENTA_ACTIVA`).
+- La marca puesta a una nota de crédito carga el gasto y lo resuelve según dónde quedó la nota (§CT-INV-b.12).
+- El aviso `soporte_de_ejercicio_anterior` queda en el hecho; el cierre solo cuenta los de notas, como dice §CT-INV-b.10.
+
+**Volumen (B-P6):** un registro con fecha anterior que cambia 1,000 salidas, cada una en su documento, tardó **13 s** con la
+máquina cargada (por encima de los 10 s del diseño). Se midió con una prueba temporal que no se dejó en la suite. El
+coordinador lo decide antes de unir o antes del primer cliente.
+
+**Pendiente**
+
+- B-P1 a B-P7: pasarlas a `contador-guatemala` y luego a `representante-del-usuario`. Se programó la recomendación.
+- CT-INV-bc (pantallas).
+- Pruebas de §CT-INV-b.14 que faltan de punta a punta: usuario con una sola bodega que recalcula salidas de otra (6),
+  recálculo con devoluciones y con salidas de Cultivos (7 y 8), flete vendido y anulado antes de VCJ-12 (9), anular una
+  salida a obra con una rebaja encima y Activos fijos apagado (parte de 10), soporte posterior de un ejercicio anterior y con
+  un error de registro parcial (parte de 12), emparejamiento de la `0033` sobre un ajuste ya aprobado (13), puente con saldo
+  por la API (14) y `recuperacion_de_costos` por Excel (15).
+- CU-CT-b usa `porSalida` de §CT-INV-b.5 (ya está en `core/contratos/inventarios-costos.contratos.ts`).
+
