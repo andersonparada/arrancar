@@ -135,9 +135,10 @@ describe('pasos de la guía «Primeros pasos»', () => {
     }
   });
 
-  it('un paso con casilla lleva a una pantalla y uno informativo no tiene claves del servidor', () => {
+  it('un paso con casilla lleva a una pantalla, uno informativo no tiene claves y un aviso tiene una del servidor', () => {
     for (const paso of pasos) {
       if (paso.tipo === 'informativo') expect(paso.clavesDelServidor).toBeUndefined();
+      else if (paso.tipo === 'aviso') expect(paso.clavesDelServidor).toHaveLength(1);
       else expect(paso.ruta, paso.clave).toBeDefined();
     }
   });
@@ -146,7 +147,9 @@ describe('pasos de la guía «Primeros pasos»', () => {
     const ordenadas = [...pasos].sort((a, b) => a.orden - b.orden).map((paso) => paso.clave);
     expect(ordenadas).toEqual([
       'empresas.datos',
+      'empresas.sin-regimen-fiscal', // nunca sale junto con los datos fiscales (uno exige Libro de compras apagado)
       'libro-de-compras.datos-fiscales',
+      'libro-de-compras.regimen-vigente',
       'empresas.fecha-de-inicio',
       'core.roles',
       'empresas.localidades',

@@ -5,6 +5,7 @@ type Opciones = () => Promise<OpcionDeReferencia[]>;
 
 /** Las referencias que se eligen por nombre (o código) en el Excel de ciclos. */
 export interface OpcionesDeCiclos {
+  rubros: Opciones;
   localidades: Opciones;
   cultivos: Opciones;
   destinos: Opciones;
@@ -32,11 +33,13 @@ const clase = {
 
 /**
  * Las columnas del Excel de ciclos: una fila por parcela del ciclo. Las filas de un mismo código van juntas: la primera
- * crea el ciclo y las siguientes le suman su parcela. El costo acumulado al corte (carga inicial) llega con CU-9.
+ * crea el ciclo y las siguientes le suman su parcela. Para la carga inicial, cada fila puede traer un rubro con su costo
+ * acumulado al corte; una fila de un ciclo ya creado con una parcela que el ciclo ya tiene solo suma ese costo.
  */
 export const columnasDeCiclos = (opciones: OpcionesDeCiclos): Columna[] => [
   ...columnasDelCiclo(opciones),
   ...columnasDeLaParcela(opciones),
+  ...columnasDeLaCargaInicial(opciones),
 ];
 
 const columnasDelCiclo = (opciones: OpcionesDeCiclos): Columna[] => [
@@ -67,4 +70,15 @@ const columnasDeLaParcela = (opciones: OpcionesDeCiclos): Columna[] => [
   { clave: 'unidad', titulo: 'Unidad del área', requerido: true, tipo: 'lista', opciones: UNIDADES_EN_EXCEL },
   { clave: 'varasPorLadoDeCuerda', titulo: 'Varas por lado de la cuerda', requerido: false, tipo: 'entero' },
   { clave: 'factorDeOcupacion', titulo: 'Factor de ocupación', requerido: false, tipo: 'decimal' },
+];
+
+const columnasDeLaCargaInicial = (opciones: OpcionesDeCiclos): Columna[] => [
+  { clave: 'fechaDeSiembra', titulo: 'Siembra real (carga inicial)', requerido: false, tipo: 'fecha' },
+  { clave: 'fechaDeCorte', titulo: 'Fecha de corte del costo', requerido: false, tipo: 'fecha' },
+  referencia('rubroDelSaldoId', 'Rubro del costo acumulado', {
+    requerido: false,
+    campoDeNombre: 'rubroDelSaldoNombre',
+    opciones: opciones.rubros,
+  }),
+  { clave: 'costoAcumulado', titulo: 'Costo acumulado al corte', requerido: false, tipo: 'decimal' },
 ];

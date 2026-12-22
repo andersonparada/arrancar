@@ -186,6 +186,68 @@ describe('paso fiscal de Libro de compras', () => {
     expect((await avanceDe(fiscal.propietario))['libro-de-compras.datos-fiscales']).toBe(true);
   });
 
+  it('avisa si la vigencia de hoy tiene un régimen derogado, sin tocar el paso de datos fiscales', async () => {
+    const seccion = { tipoDePersona: 'individual', regimenIva: 'contribuyente_agropecuario', vigenteDesde: null };
+    const guardar = (secciones: Record<string, unknown>) =>
+      fiscal.propietario.put(`/api/empresas/${fiscal.empresaId}`, { nombre: 'Fiscal pasos', secciones });
+
+    expect((await guardar({ 'libro-de-compras': seccion })).estado).toBe(200);
+    const derogado = await avanceDe(fiscal.propietario);
+    expect(derogado['libro-de-compras.regimen-vigente']).toBe(false);
+    expect(derogado['libro-de-compras.datos-fiscales']).toBe(true);
+
+    const vigente = { ...seccion, regimenIva: 'pequeno_contribuyente' };
+    expect((await guardar({ 'libro-de-compras': vigente })).estado).toBe(200);
+    expect((await avanceDe(fiscal.propietario))['libro-de-compras.regimen-vigente']).toBe(true);
+  });
+
+  describe('aviso del régimen vigente: solo mira la vigencia de hoy', () => {
+    const PASO = 'libro-de-compras.regimen-vigente';
+    const primerDiaDelMes = "date_trunc('month', current_date)::date";
+
+    /** Reemplaza el historial de la empresa por las vigencias dadas (la API rechaza algunas combinaciones a propósito). */
+    async function ponerHistorial(vigencias: { desde: string | null; regimen: string }[]) {
+      await comoPropietario('delete from libro_de_compras.datos_fiscales_de_empresa where empresa_id = $1', [
+        fiscal.empresaId,
+      ]);
+      for (const { desde, regimen } of vigencias) {
+        const isr = regimen === 'general' ? 'utilidades' : null;
+        await comoPropietario(
+          `insert into libro_de_compras.datos_fiscales_de_empresa
+             (empresa_id, vigente_desde, tipo_de_persona, regimen_iva, regimen_isr)
+           values ($1, ${desde ?? 'null'}, 'individual', $2, $3)`,
+          [fiscal.empresaId, regimen, isr],
+        );
+      }
+    }
+
+    it('base derogada con una vigencia posterior ya vigente en el régimen general: no avisa', async () => {
+      await ponerHistorial([
+        { desde: null, regimen: 'contribuyente_agropecuario' },
+        { desde: `(${primerDiaDelMes} - interval '1 month')::date`, regimen: 'general' },
+      ]);
+      expect((await avanceDe(fiscal.propietario))[PASO]).toBe(true);
+    });
+
+    it('vigencia futura en un régimen derogado: no avisa hoy', async () => {
+      await ponerHistorial([
+        { desde: null, regimen: 'general' },
+        { desde: `(${primerDiaDelMes} + interval '2 months')::date`, regimen: 'contribuyente_agropecuario' },
+      ]);
+      expect((await avanceDe(fiscal.propietario))[PASO]).toBe(true);
+    });
+
+    it('vigencia de hoy en un régimen derogado: avisa y el paso de datos fiscales sigue hecho', async () => {
+      await ponerHistorial([
+        { desde: null, regimen: 'general' },
+        { desde: primerDiaDelMes, regimen: 'contribuyente_agropecuario' },
+      ]);
+      const avance = await avanceDe(fiscal.propietario);
+      expect(avance[PASO]).toBe(false);
+      expect(avance['libro-de-compras.datos-fiscales']).toBe(true);
+    });
+  });
+
   it('exige empresas.ver y empresas.editar: con solo «ver» no hay paso', async () => {
     const soloVer = await crearUsuarioConPermisos(entorno, fiscal, {
       nombres: 'Solover',

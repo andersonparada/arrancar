@@ -98,7 +98,10 @@ function rutasDeCierre(app: Aplicacion, controlador: DescuentosControlador): voi
   });
 }
 
-/** Registrar, ver el plan y pagar un anticipo; quien registra ve montos (lo revisa el caso de uso). */
+/**
+ * Registrar, ver el plan y pagar un anticipo. El plan previsualiza el registro, que exige `planilla.anticipos.pagar`; ver
+ * montos lo revisa el caso de uso.
+ */
 function rutasDeAnticipos(app: Aplicacion, controlador: DescuentosControlador): void {
   app.post('/planilla/anticipos', {
     schema: { tags: etiquetas, body: esquemaAnticipo },
@@ -107,7 +110,7 @@ function rutasDeAnticipos(app: Aplicacion, controlador: DescuentosControlador): 
   });
   app.post('/planilla/anticipos/plan', {
     schema: { tags: etiquetas, body: esquemaPlanDeAnticipo },
-    preHandler: proteger({ modulo: 'planilla' }),
+    preHandler: proteger({ permiso: 'planilla.anticipos.pagar' }),
     handler: controlador.plan,
   });
   app.post('/planilla/anticipos/:descuentoId/pagar', {

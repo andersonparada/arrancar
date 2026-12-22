@@ -1,13 +1,19 @@
 import { ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
-import { apiDescuentos, type Descuento, type ResultadoDeAnticipo } from '../../servicios/descuentos.api';
+import {
+  apiDescuentos,
+  type Descuento,
+  type PlanDeAnticipo,
+  type ResultadoDeAnticipo,
+} from '../../servicios/descuentos.api';
 import { usarClaveDeIntento } from '../pagos/clave-de-intento';
 import type { usarMediosDePago } from '../pagos/usar-medios-de-pago';
 import { mostrarAdvertencias } from './avisos-de-descuentos';
 import {
   anticipoNuevo,
   datosDelAnticipo,
+  datosDelPlan,
   datosDelPago,
   erroresDeAnticipo,
   erroresDelPago,
@@ -75,21 +81,26 @@ function usarEnvio(recargar: () => Promise<void>) {
     await recargar();
     return true;
   }
-  return { enviando, errores, pagar };
+  return { enviando, errores, pagar, enviar };
 }
 
-const resumenDelRegistro = (actual: EdicionDeAnticipo, persona: string, medios: Medios): string =>
-  actual.paraQueOtroPague
+const resumenDelRegistro = (
+  datos: { actual: EdicionDeAnticipo; persona: string; plan: PlanDeAnticipo },
+  medios: Medios,
+) => {
+  const { actual, persona, plan } = datos;
+  return actual.paraQueOtroPague
     ? resumenDelRegistroPorPagar({
-        ...{ persona, monto: actual.monto, cuota: actual.cuota },
+        ...{ persona, monto: actual.monto, cuota: actual.cuota, plan },
         autorizacionEscrita: actual.autorizacionEscrita,
       })
     : resumenDelPagoDeAnticipo({
-        ...{ persona, monto: actual.monto, pago: actual, cuota: actual.cuota },
+        ...{ persona, monto: actual.monto, pago: actual, cuota: actual.cuota, plan },
         autorizacionEscrita: actual.autorizacionEscrita,
         alRegistrar: true,
         medios: mediosDe(medios),
       });
+};
 
 const resumenDelPago = (actual: EdicionDePagoDeAnticipo, medios: Medios): string =>
   resumenDelPagoDeAnticipo({
@@ -97,17 +108,29 @@ const resumenDelPago = (actual: EdicionDePagoDeAnticipo, medios: Medios): string
     medios: mediosDe(medios),
   });
 
+/** El plan lo calcula el servidor con las reglas de la empresa; si algo no cumple (plazo, permisos), el error sale en el campo. */
+async function verElPlan(
+  actual: EdicionDeAnticipo,
+  enviar: (llamada: () => Promise<unknown>) => Promise<boolean>,
+): Promise<PlanDeAnticipo | null> {
+  let plan: PlanDeAnticipo | undefined;
+  const llamada = async () => (plan = await apiDescuentos.planDeAnticipo(datosDelPlan(actual)));
+  return (await enviar(llamada)) && plan ? plan : null;
+}
+
 /** Registrar un anticipo nuevo y pagarlo en el mismo paso (con Bancos o en efectivo). */
 export function usarVentanaDeAnticipo(contexto: Contexto, medios: Medios) {
   const edicion = ref<EdicionDeAnticipo>({ ...anticipoNuevo(), abierta: false });
-  const { enviando, errores, pagar } = usarEnvio(contexto.recargar);
+  const { enviando, errores, pagar, enviar } = usarEnvio(contexto.recargar);
 
   async function guardar(): Promise<void> {
     const actual = edicion.value;
     errores.value = erroresDeAnticipo(actual);
     if (Object.keys(errores.value).length) return;
+    const plan = await verElPlan(actual, enviar);
+    if (!plan) return;
     const persona = contexto.nombreDe(actual.trabajadorId ?? '') || 'la persona';
-    const resumen = resumenDelRegistro(actual, persona, medios);
+    const resumen = resumenDelRegistro({ actual, persona, plan }, medios);
     const enviarCon = (clave: string) => apiDescuentos.registrarAnticipo(datosDelAnticipo(actual, clave));
     const soloRegistra = actual.paraQueOtroPague;
     if (await pagar({ contenido: actual, resumen, soloRegistra, enviarCon })) edicion.value.abierta = false;

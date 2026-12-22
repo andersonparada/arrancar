@@ -11,10 +11,19 @@ export const CLASES_DE_DESCUENTO = [
 ] as const;
 export const FORMAS_DE_DESCUENTO = ['cuota', 'porcentaje', 'monto_mensual'] as const;
 export const ESTADOS_DE_DESCUENTO = ['vigente', 'por_pagar', 'terminado', 'anulado'] as const;
+export const SUBTIPOS_DE_DEUDA = ['prestamo', 'tienda_o_comisariato', 'danos'] as const;
+export const TIPOS_DE_CONSTANCIA = [
+  'documento_firmado',
+  'documento_de_venta',
+  'aceptacion_escrita',
+  'sentencia',
+] as const;
 export const FORMAS_DE_PAGO_DE_ANTICIPO = ['transferencia', 'cheque', 'efectivo_sin_banco'] as const;
 
 export type ClaseDeDescuento = (typeof CLASES_DE_DESCUENTO)[number];
 export type FormaDeDescuento = (typeof FORMAS_DE_DESCUENTO)[number];
+export type SubtipoDeDeuda = (typeof SUBTIPOS_DE_DEUDA)[number];
+export type TipoDeConstancia = (typeof TIPOS_DE_CONSTANCIA)[number];
 export type EstadoDeDescuento = (typeof ESTADOS_DE_DESCUENTO)[number];
 export type FormaDePagoDeAnticipo = (typeof FORMAS_DE_PAGO_DE_ANTICIPO)[number];
 
@@ -41,6 +50,15 @@ export interface Descuento {
   alcanzaAguinaldoYBono14: boolean;
   incluyeBonificacion: boolean;
   alimentosAtrasadosDesde: string | null;
+  /** Solo en la deuda con el patrono: de qué es la deuda. */
+  subtipoDeDeuda: SubtipoDeDeuda | null;
+  constanciaTipo: TipoDeConstancia | null;
+  constanciaNumero: string | null;
+  constanciaFecha: string | null;
+  /** Lo que la persona devolvió en abonos vigentes; `null` sin ver montos. */
+  abonado: string | null;
+  /** Los períodos mínimos con que se creó el anticipo; `null` en las demás clases. */
+  periodosMinimosDelPlan: number | null;
   estado: EstadoDeDescuento;
   motivo: string | null;
   formaDePago: FormaDePagoDeAnticipo | null;
@@ -67,6 +85,10 @@ export interface DatosDeDescuento {
   alcanzaAguinaldoYBono14: boolean;
   incluyeBonificacion: boolean;
   alimentosAtrasadosDesde: string | null;
+  subtipoDeDeuda: SubtipoDeDeuda | null;
+  constanciaTipo: TipoDeConstancia | null;
+  constanciaNumero: string | null;
+  constanciaFecha: string | null;
 }
 
 /** Cómo sale el dinero de un anticipo; Bancos pone el resto. */
@@ -107,4 +129,53 @@ export interface FiltroDeDescuentos {
   trabajadorId?: string;
   clase?: ClaseDeDescuento;
   estado?: EstadoDeDescuento;
+}
+
+/** Lo que cuesta descontar un anticipo, calculado por el servidor con las reglas de la empresa. */
+export interface PlanDeAnticipo {
+  monto: string;
+  forma: 'cuota' | 'porcentaje';
+  /** La cuota de cada planilla; `null` si se descuenta un porcentaje. */
+  cuota: string | null;
+  porcentaje: string | null;
+  /** En cuántas planillas se descuenta; `null` con porcentaje. */
+  planillas: number | null;
+  /** Los períodos mínimos que la empresa tiene configurados hoy. */
+  periodosMinimos: number;
+}
+
+export interface DatosDePlanDeAnticipo {
+  monto: string;
+  cuota: string | null;
+  porcentaje: string | null;
+  autorizacionEscrita: boolean;
+}
+
+export type EstadoDeAbono = 'vigente' | 'anulado';
+
+/** Un abono en efectivo: lo que la persona devolvió de un anticipo o una deuda. */
+export interface Abono {
+  id: string;
+  descuentoId: string;
+  tipo: 'abono' | 'reintegro';
+  forma: 'efectivo' | 'deposito' | 'en_planilla' | 'transferencia' | 'cheque';
+  fecha: string;
+  monto: string;
+  motivo: string;
+  recibidoPor: string | null;
+  terminoElDescuento: boolean;
+  estado: EstadoDeAbono;
+  fechaDeAnulacion: string | null;
+  motivoDeAnulacion: string | null;
+  registradoPor: string | null;
+}
+
+/** Lo que responde registrar o anular un abono: el abono y lo que conviene avisar sin bloquear. */
+export type AbonoConAdvertencias = Abono & { advertencias?: AvisoDePago[] };
+
+export interface DatosDeAbono {
+  monto: string;
+  fecha: string | null;
+  recibidoPor: string;
+  motivo: string;
 }

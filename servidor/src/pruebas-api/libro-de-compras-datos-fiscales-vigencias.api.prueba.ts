@@ -43,7 +43,7 @@ function guardar(escenario: EscenarioDeDocumentos, seccion: Record<string, unkno
   return cuenta.propietario.put(`/api/empresas/${cuenta.empresaId}`, {
     nombre: 'Rancho fiscal',
     nit: NIT_DE_LA_EMPRESA,
-    secciones: { [CLAVE]: { tipoDePersona: 'juridica', ...seccion } },
+    secciones: { [CLAVE]: { tipoDePersona: 'juridica', regimenIva: 'general', ...seccion } },
   });
 }
 

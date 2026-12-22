@@ -14,6 +14,7 @@ import { plantacionExistente } from './dependencias-de-plantaciones.js';
 import {
   baseDeEventoDeProduccion,
   cicloDeFormacionDe,
+  exigirActivoDeCultivos,
   filaDeTraslado,
   type DependenciasDeProduccion,
 } from './dependencias-de-produccion.js';
@@ -37,6 +38,7 @@ export class AnularInicioDeProduccion {
    * @throws CicloInvalido si falta el motivo.
    * @throws PlantacionFueraDeEstado si no está en producción.
    * @throws PlantacionConCampanas si ya tiene campañas sin anular.
+   * @throws PlantacionDeLaCargaInicial si su activo ya existía en Activos fijos al empezar (carga inicial).
    * @throws ReaperturaConFechaCerrada si el período del paso ya está cerrado.
    * @throws ErrorEsperado de Activos fijos (`activo_con_libros_usados`…); nada queda a medias.
    */
@@ -109,6 +111,7 @@ export class AnularInicioDeProduccion {
   private async exigirDeshacible(operador: Operador, plantacion: PlantacionDto): Promise<void> {
     if (plantacion.estado !== 'en_produccion')
       throw new PlantacionFueraDeEstado('La plantación no está en producción.');
+    await exigirActivoDeCultivos(this.dependencias, { plantacion, accion: 'deshacer el inicio de la producción' });
     if ((await this.dependencias.costos.campanasDeLaPlantacion(plantacion.id, false)) > 0)
       throw new PlantacionConCampanas('deshacer el inicio de la producción');
     const inicio = plantacion.fechaDeInicioDeProduccion ?? '';

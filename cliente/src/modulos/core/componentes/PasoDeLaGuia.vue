@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
-import { Circle, CircleCheck, CircleDashed, CircleMinus, Info } from 'lucide-vue-next';
+import { Circle, CircleCheck, CircleDashed, CircleMinus, Info, TriangleAlert } from 'lucide-vue-next';
 import { textoDelEnlace } from '../ayuda/ayuda-de-pantalla';
 import type { PasoVisible } from '../ayuda/juntar-pasos';
 
@@ -14,6 +14,7 @@ const ESTADOS = {
   pendiente: { icono: Circle, texto: 'Pendiente', color: 'text-tierra-500 dark:text-tierra-300' },
   omitido: { icono: CircleMinus, texto: 'No lo necesito', color: 'text-tierra-500 dark:text-tierra-300' },
   desconocido: { icono: CircleDashed, texto: 'No se pudo comprobar', color: 'text-tierra-500 dark:text-tierra-300' },
+  aviso: { icono: TriangleAlert, texto: 'Aviso', color: 'text-trigo-700 dark:text-trigo-300' },
   informativo: { icono: Info, texto: '', color: 'text-tierra-500 dark:text-tierra-300' },
 } as const;
 
@@ -42,7 +43,10 @@ const botonSuave =
         <summary class="w-fit cursor-pointer rounded font-medium text-campo-800 dark:text-campo-300">¿Por qué?</summary>
         <p class="mt-1">{{ paso.porQue }}</p>
       </details>
-      <p v-else-if="paso.estado === 'informativo'" class="mt-1 text-sm text-tierra-700 dark:text-tierra-300">
+      <p
+        v-else-if="paso.estado === 'informativo' || paso.estado === 'aviso'"
+        class="mt-1 text-sm text-tierra-700 dark:text-tierra-300"
+      >
         {{ paso.porQue }} {{ paso.detalle }}
       </p>
       <div v-if="paso.ruta && paso.estado !== 'hecho' && paso.estado !== 'omitido'" class="mt-2 flex flex-wrap gap-2">

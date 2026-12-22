@@ -24,12 +24,12 @@ beforeAll(async () => {
   quienCrea = await crearUsuarioConPermisos(entorno, cuenta, {
     nombres: 'Quien',
     apellidos: 'Planea',
-    permisos: [...PERMISOS_BASE_DE_DESCUENTOS, 'planilla.descuentos.crear', 'planilla.montos.ver'],
+    permisos: [...PERMISOS_BASE_DE_DESCUENTOS, 'planilla.anticipos.pagar', 'planilla.montos.ver'],
   });
   sinPermiso = await crearUsuarioConPermisos(entorno, cuenta, {
     nombres: 'Sin',
     apellidos: 'Plan',
-    permisos: [...PERMISOS_BASE_DE_DESCUENTOS, 'planilla.descuentos.ver', 'planilla.montos.ver'],
+    permisos: [...PERMISOS_BASE_DE_DESCUENTOS, 'planilla.descuentos.crear', 'planilla.montos.ver'],
   });
 });
 
@@ -78,9 +78,20 @@ describe('vista previa del plan de un anticipo', () => {
     expect(respuesta.cuerpo).toMatchObject({ forma: 'porcentaje', cuota: null, porcentaje: '10', planillas: null });
   });
 
-  it('pide poder registrar anticipos o descuentos', async () => {
+  it('pide el permiso de registrar y pagar anticipos: crear descuentos no basta', async () => {
     const respuesta = await sinPermiso.post(RUTA, { monto: '500.00' });
 
     expect(respuesta.estado).toBe(403);
+  });
+
+  it('el testigo de la constancia llega apagado y la empresa puede encenderlo (§38)', async () => {
+    const CLAVE = 'planilla.anticipos.testigo_en_constancia';
+    const antes = (await cuenta.propietario.get('/api/sesion')).cuerpo.configuracion[CLAVE];
+    await fijarVariableDePlanilla(entorno, cuenta.empresaId, { clave: CLAVE, valor: true });
+    const despues = (await cuenta.propietario.get('/api/sesion')).cuerpo.configuracion[CLAVE];
+    await fijarVariableDePlanilla(entorno, cuenta.empresaId, { clave: CLAVE, valor: null });
+
+    expect(antes).toBe(false);
+    expect(despues).toBe(true);
   });
 });

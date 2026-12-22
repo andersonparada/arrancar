@@ -370,7 +370,14 @@
       "idx": 52,
       "version": "7",
       "when": 1797950000000,
-      "tag": "0052_cu_ct_a_iva_arrendador_y_sin_cuenta",
+      "tag": "0052_cu9_carga_inicial",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1797950100000,
+      "tag": "0053_cu9_resumen_de_carga",
       "breakpoints": true
     }
   ]

@@ -36,7 +36,7 @@ beforeAll(async () => {
   });
 });
 
-const PERSONA = { tipoDePersona: 'juridica' };
+const PERSONA = { tipoDePersona: 'juridica', regimenIva: 'general' };
 
 describe('datos fiscales con el formulario de Empresas', () => {
   it('una empresa sin sección tiene el formulario vacío: sin tipo de persona y sin historial', async () => {
@@ -97,6 +97,17 @@ describe('datos fiscales con el formulario de Empresas', () => {
     expect(respuesta.cuerpo.error.detalles[0].campo).toBe('secciones.libro-de-compras.tipoDePersona');
   });
 
+  it('el régimen de IVA es obligatorio: no se supone el general y se marca su campo', async () => {
+    const respuesta = await cuenta.propietario.post('/api/empresas', {
+      nombre: 'Sin régimen de IVA',
+      secciones: { [CLAVE]: { tipoDePersona: 'juridica' } },
+    });
+
+    expect(respuesta.estado).toBe(400);
+    expect(respuesta.cuerpo.error.detalles[0].campo).toBe('secciones.libro-de-compras.regimenIva');
+    expect(respuesta.cuerpo.error.detalles[0].mensaje).toBe('Escoja el régimen de IVA.');
+  });
+
   it('lo que falta se propone según el régimen y la persona, y si no hay propuesta se pregunta', async () => {
     const individual = await cuenta.propietario.post('/api/empresas', {
       nombre: 'Finquero',
@@ -104,7 +115,9 @@ describe('datos fiscales con el formulario de Empresas', () => {
     });
     const sinPropuesta = await cuenta.propietario.post('/api/empresas', {
       nombre: 'Finquero simplificado',
-      secciones: { [CLAVE]: { tipoDePersona: 'individual', regimenIsr: 'opcional_simplificado' } },
+      secciones: {
+        [CLAVE]: { tipoDePersona: 'individual', regimenIva: 'general', regimenIsr: 'opcional_simplificado' },
+      },
     });
 
     const datos = await cuenta.propietario.get(rutaDeEmpresa(individual.cuerpo.id));
