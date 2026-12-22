@@ -90,6 +90,11 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
   reportes de Cultivos). Suite s33: servidor 2300 archivos / 19491 pruebas, cliente 818 / 5896, generador 6 / 55; un fallo por un prefijo al
   azar que formaba una palabra prohibida, corregido. De CU-10c queda: `pruebas-qa` en el navegador (impresión ancha, celular, modo oscuro),
   nombres en vez de códigos en el Excel y quitar `sin_precio_para_valor_neto` del texto; van con CU-QA.
+- **También en `main`: CT-ORI** (protección del origen contable; Contabilidad `0020`, Cultivos `0057` y `0058`) **y GAN-9d** (pantalla del cierre
+  de Ganadería). Suite s34 en verde: servidor 2304 archivos / 19532 pruebas, cliente 819 / 5901, generador 6 / 55.
+- **Aprobados, en la rama `integracion` con la suite s35:** AY-7c, GAN-5d y GAN-7d. De la tanda 22g quedan GAN-12d y GAN-12e; de la 22b, PL-8d,
+  PL-8g, CT-INV y CU-CT-b.
+- **Worktrees:** el 2026-12-22 se borraron 311 que ya estaban en `main` (pedido del dueño); quedan 22 apartados por revisar con él.
 - **En curso:** tanda `arrancar-tanda-2026-12-22b.js` (base `06cc88c0`, que es `main` con PL-8f): PL-8d (última corrección: la novedad
   pendiente al terminar la relación traba la planilla; renumerar detrás de PL-8f) y detrás PL-8g (fila nueva con lo que PL-8d dejó); CT-INV
   (roles de inventario y costo de ventas) y detrás CU-CT-b; y CT-ORI (protección del origen contable).
