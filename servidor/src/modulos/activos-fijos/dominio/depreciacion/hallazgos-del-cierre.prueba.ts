@@ -23,6 +23,7 @@ const sinNada: DatosParaHallazgos = {
 const calculado = (cambios: Partial<CierreCalculado> = {}): CierreCalculado => ({
   cuotas: [],
   excesos: [],
+  residualPorRevisar: [],
   ...cambios,
 });
 const codigos = (datos: DatosParaHallazgos, cierre = calculado()) =>
@@ -93,6 +94,17 @@ describe('hallazgos del cierre', () => {
       cantidad: 2,
       detalle: ['AF-0001 contable: Q150.00', 'AF-0001 fiscal: Q200.50'],
     });
+  });
+
+  it.each([
+    [['AF-0001'], '1 activo quedó', 'ya no se deprecia.'],
+    [['AF-0001', 'AF-0002'], '2 activos quedaron', 'ya no se deprecian.'],
+  ])('el residual por revisar es un aviso: %j', (residualPorRevisar, sujeto, final) => {
+    const [aviso] = hallazgosDelCierre(sinNada, calculado({ residualPorRevisar }));
+
+    expect(aviso).toMatchObject({ nivel: 'aviso', codigo: 'residual_por_revisar', detalle: residualPorRevisar });
+    expect(aviso!.mensaje).toContain(sujeto);
+    expect(aviso!.mensaje).toContain(final);
   });
 
   it('el ocioso con cuota fiscal sale con el total del mes y su riesgo de deducibilidad', () => {
