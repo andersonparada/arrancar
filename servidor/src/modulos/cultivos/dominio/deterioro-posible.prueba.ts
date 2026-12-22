@@ -5,6 +5,7 @@ const base = (cambios: Partial<BaseDelDeterioro>): BaseDelDeterioro => ({
   gastado: '0.00',
   perdidas: '0.00',
   trasladado: '0.00',
+  cerrado: false,
   presupuestoTotal: '0.00',
   presupuestoPosterior: '0.00',
   valorNeto: '0.00',
@@ -25,6 +26,7 @@ describe('deterioro posible (casos de finca)', () => {
       soloGastado: false,
       sinValorNeto: false,
       trasladado: false,
+      cerrado: false,
     });
   });
 
@@ -71,6 +73,7 @@ describe('deterioro posible (casos de finca)', () => {
       soloGastado: true,
       sinValorNeto: false,
       trasladado: false,
+      cerrado: false,
     });
   });
 
@@ -81,7 +84,7 @@ describe('deterioro posible (casos de finca)', () => {
   it('sin producción esperada o sin precio sale vacío y lo avisa', () => {
     const sinNeto = deterioroPosible(base({ gastado: '30000.00', presupuestoTotal: '40000.00', valorNeto: null }));
 
-    expect(sinNeto).toEqual({ monto: null, soloGastado: false, sinValorNeto: true, trasladado: false });
+    expect(sinNeto).toEqual({ monto: null, soloGastado: false, sinValorNeto: true, trasladado: false, cerrado: false });
   });
 
   it('calcula en centavos enteros, sin errores de coma flotante', () => {
@@ -116,5 +119,27 @@ describe('deterioro posible con pérdidas y traslados', () => {
     const formacion = base({ gastado: '60000.00', trasladado: '60000.00', valorNeto: '1000.00' });
 
     expect(deterioroPosible(formacion)).toMatchObject({ monto: null, trasladado: true, sinValorNeto: false });
+  });
+});
+
+describe('deterioro posible de un ciclo cerrado', () => {
+  const cerrado = { gastado: '80000.00', presupuestoTotal: '100000.00', valorNeto: '90000.00' };
+  const soloCerrado = { monto: null, soloGastado: false, sinValorNeto: false, trasladado: false, cerrado: true };
+
+  it('sale vacío, no 0.00: ya no queda nada por gastar', () => {
+    expect(deterioroPosible(base(cerrado)).monto).toBe('10000.00');
+    expect(deterioroPosible(base({ ...cerrado, cerrado: true }))).toEqual(soloCerrado);
+  });
+
+  it('sin presupuesto, sin precio o con pérdidas solo dice que está cerrado', () => {
+    const sinNada = base({ gastado: '80000.00', perdidas: '80000.00', valorNeto: null, cerrado: true });
+
+    expect(deterioroPosible(sinNada)).toEqual(soloCerrado);
+  });
+
+  it('trasladado y cerrado solo dice que está trasladado', () => {
+    const formacion = base({ gastado: '60000.00', trasladado: '60000.00', cerrado: true });
+
+    expect(deterioroPosible(formacion)).toMatchObject({ trasladado: true, cerrado: false, monto: null });
   });
 });

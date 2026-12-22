@@ -8,6 +8,8 @@ export interface BaseDelDeterioro {
   perdidas: string;
   /** Lo trasladado a Activos fijos (neto de reversas) a la fecha del reporte. */
   trasladado: string;
+  /** El ciclo tiene un cierre vigente hasta la fecha del reporte. */
+  cerrado: boolean;
   /** Todo el presupuesto del ciclo; `"0.00"` si no tiene. */
   presupuestoTotal: string;
   /** Lo presupuestado para meses posteriores a la fecha del reporte. */
@@ -25,19 +27,23 @@ export interface DeterioroPosible {
   sinValorNeto: boolean;
   /** La plantación ya se trasladó a Activos fijos: su deterioro se revisa allí. */
   trasladado: boolean;
+  /** Ya cerrado: no queda nada que estimar; el deterioro es el que midió el cierre. */
+  cerrado: boolean;
 }
 
-const SIN_MONTO = { monto: null, soloGastado: false, sinValorNeto: false, trasladado: false };
+const SIN_MONTO = { monto: null, soloGastado: false, sinValorNeto: false, trasladado: false, cerrado: false };
 
 /**
  * Deterioro posible: lo gastado menos las pérdidas (ya reconocidas como gasto, NIIF Pymes 13.13 (a)), más lo que falta
  * por gastar del presupuesto (lo mayor entre el presupuesto total menos lo gastado bruto y el de los meses posteriores),
  * contra el valor neto de lo que se espera cosechar. Sin presupuesto no hay pendiente. No resta las cosechas: compara con
- * la producción esperada completa. Un ciclo ya trasladado a Activos fijos no muestra monto. Es un aviso, no una partida
- * (LAT art. 21: no es deducible hasta que la pérdida se realiza).
+ * la producción esperada completa. No muestra monto un ciclo ya trasladado a Activos fijos ni, después de eso, uno
+ * cerrado (el cierre ya midió su deterioro). Es un aviso, no una partida (LAT art. 21: no es deducible hasta que la
+ * pérdida se realiza).
  */
 export function deterioroPosible(base: BaseDelDeterioro): DeterioroPosible {
   if (aCentavos(base.trasladado) > 0) return { ...SIN_MONTO, trasladado: true };
+  if (base.cerrado) return { ...SIN_MONTO, cerrado: true };
   if (base.valorNeto === null) return { ...SIN_MONTO, sinValorNeto: true };
   const gastado = aCentavos(base.gastado);
   const total = aCentavos(base.presupuestoTotal);

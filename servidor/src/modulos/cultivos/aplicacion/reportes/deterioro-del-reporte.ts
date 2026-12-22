@@ -1,4 +1,4 @@
-import { deterioroPosible, type BaseDelDeterioro } from '../../dominio/deterioro-posible.js';
+import { deterioroPosible, type BaseDelDeterioro, type DeterioroPosible } from '../../dominio/deterioro-posible.js';
 import type { FilaDeReporte } from '../dto/reporte.dto.js';
 
 /** Lo que el reporte aclara siempre sobre el deterioro posible. */
@@ -16,6 +16,7 @@ function baseDe(fila: FilaDeReporte): BaseDelDeterioro {
     gastado: monto('gastado'),
     perdidas: monto('perdidas'),
     trasladado: monto('trasladado'),
+    cerrado: texto(fila.sinCerrar) === 'no',
     presupuestoTotal: monto('presupuestoTotal'),
     presupuestoPosterior: monto('presupuestoPosterior'),
     valorNeto: valorNeto === '' ? null : valorNeto,
@@ -27,6 +28,7 @@ interface CiclosConNota {
   soloGastado: string[];
   sinValorNeto: string[];
   trasladados: string[];
+  cerrados: string[];
   conPerdida: string[];
 }
 
@@ -34,7 +36,7 @@ interface CiclosConNota {
 const nota = (ciclos: string[], redactar: (lista: string) => string): string[] =>
   ciclos.length > 0 ? [redactar(ciclos.join(', '))] : [];
 
-const notasDe = ({ soloGastado, sinValorNeto, trasladados, conPerdida }: CiclosConNota): string[] => [
+const notasDe = ({ soloGastado, sinValorNeto, trasladados, cerrados, conPerdida }: CiclosConNota): string[] => [
   LEYENDA_DEL_DETERIORO,
   ...nota(soloGastado, (l) => `Sin presupuesto: solo lo gastado (${l}).`),
   ...nota(
@@ -42,6 +44,11 @@ const notasDe = ({ soloGastado, sinValorNeto, trasladados, conPerdida }: CiclosC
     (l) => `Sin precio para revisar el valor neto (sin_precio_para_valor_neto), o sin producción esperada: ${l}.`,
   ),
   ...nota(trasladados, (l) => `Ya trasladados a Activos fijos, su deterioro se revisa allí: ${l}.`),
+  ...nota(
+    cerrados,
+    (l) =>
+      `Ya cerrados: su deterioro es el que midió el cierre, no una estimación. Véalo en la pestaña «Cierre» del ciclo: ${l}.`,
+  ),
   ...nota(
     conPerdida,
     (l) =>
@@ -53,21 +60,27 @@ const notasDe = ({ soloGastado, sinValorNeto, trasladados, conPerdida }: CiclosC
 const perdidaPorRevisar = (fila: FilaDeReporte): boolean =>
   texto(fila.sinCerrar) === 'si' && texto(fila.conPerdidas) === 'si' && texto(fila.valorNeto) !== '';
 
+/** Anota el código del ciclo en las listas de las notas que le tocan. */
+function anotar(ciclos: CiclosConNota, codigo: string, resultado: DeterioroPosible): void {
+  if (resultado.soloGastado) ciclos.soloGastado.push(codigo);
+  if (resultado.sinValorNeto) ciclos.sinValorNeto.push(codigo);
+  if (resultado.trasladado) ciclos.trasladados.push(codigo);
+  if (resultado.cerrado) ciclos.cerrados.push(codigo);
+}
+
 /**
  * Calcula «Deterioro posible» de cada fila con lo que la consulta trajo y arma las notas: la leyenda, los ciclos sin
- * presupuesto, sin valor neto (`sin_precio_para_valor_neto`), trasladados y, si se pide, los que tienen pérdidas.
+ * presupuesto, sin valor neto (`sin_precio_para_valor_neto`), trasladados, cerrados y, si se pide, los que tienen pérdidas.
  */
 export function conDeterioro(
   filas: FilaDeReporte[],
   avisarTrasPerdida: boolean,
 ): { filas: FilaDeReporte[]; notas: string[] } {
-  const ciclos: CiclosConNota = { soloGastado: [], sinValorNeto: [], trasladados: [], conPerdida: [] };
+  const ciclos: CiclosConNota = { soloGastado: [], sinValorNeto: [], trasladados: [], cerrados: [], conPerdida: [] };
   const conMonto = filas.map((fila) => {
     const resultado = deterioroPosible(baseDe(fila));
     const codigo = texto(fila.ciclo);
-    if (resultado.soloGastado) ciclos.soloGastado.push(codigo);
-    if (resultado.sinValorNeto) ciclos.sinValorNeto.push(codigo);
-    if (resultado.trasladado) ciclos.trasladados.push(codigo);
+    anotar(ciclos, codigo, resultado);
     if (avisarTrasPerdida && perdidaPorRevisar(fila)) ciclos.conPerdida.push(codigo);
     return { ...fila, deterioroPosible: resultado.monto };
   });

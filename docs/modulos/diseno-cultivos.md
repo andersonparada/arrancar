@@ -1302,9 +1302,9 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-9** | **Hecho (servidor, 2026-12-21; «CU-9 hecho» al final, con decisiones y pendientes; migraciones `0052` y `0053`). Con la respuesta del 2026-12-21 a los hallazgos de la revisión: corregir y quitar el saldo inicial, desligar el activo, montos reservados en la revisión y en la apertura, avisos sin el recorte de localidad y pruebas de la bolsa común y del Excel sin permisos. **Pendiente de otros pasos:** el filtro de cifras de los cierres guardados (paso de Empresas, compartido con Planilla PL-13); el rol sugerido de contador con `cultivos.costos.ver` (cuando se definan los roles de fábrica); `seguridad` revisa las rutas nuevas y `arquitecto-de-datos` confirma el estado del ciclo al quitar el saldo y la regla de reabrir la carga con un período contable cerrado; el cliente de la carga inicial; la acción «revertir inicio de producción» (no entra en CU-9).** Carga inicial: saldo inicial en el Excel de ciclos y en `POST …/ciclos/:id/saldo-inicial`, plantaciones con activo existente (`POST …/plantaciones/:id/ligar-activo`), `revisar_cierre_de_carga`, `saldos_de_auxiliares`, `llaves_de_enlace`, `fecha_de_inicio_por_cambiar` | backend | CU-8 | — |
 | **CU-9c** | Cliente de la carga inicial (respuesta del 2026-12-21 a los hallazgos de CU-8c, decisión 9): saldo inicial del ciclo con fecha de corte, renglones por rubro y total (los montos solo con `costos.ver`); corregir el saldo con motivo y quitarlo; ligar y desligar el activo en la plantación, con la advertencia de que el costo queda en Activos fijos y no se duplica en Cultivos; las columnas nuevas del Excel de ciclos. **Pendiente:** sale después del filtro de cifras de los cierres guardados (Empresas, compartido con PL-13) y de las revisiones pendientes de `seguridad` y `arquitecto-de-datos` de CU-9 | frontend | CU-9 | — |
 | **CU-AR** | Acta de la pérdida con `AdjuntadorDeDocumento`, llave compuesta a `core.archivos`, `sha256`, sin borrar el anterior si CU-P25 = a | backend + frontend | CU-7 | CU-P25 |
-| **CU-10** | **Hecho (servidor, 2026-12-21; «CU-10 hecho» al final, con decisiones y pendientes; migración `0055`, la parcela de la cosecha). Hallazgos de la revisión de Opus corregidos el 2026-12-21 (tercera revisión: corte por bodegas y rentabilidad por parcela con el costo de lo vendido, ver «CU-10: hallazgos de la tercera revisión»; pendiente: CU-10c muestra leyendas y columnas de gestión; cuarta revisión, la pérdida restada del costo de cada parcela, en «CU-10: hallazgos de la cuarta revisión»; pendiente: CU-10c muestra «Pérdida registrada», «Costo neto» y «Pérdida total»; confirmado en «CU-10: confirmación del corte por bodegas y de la rentabilidad por parcela»); quinta revisión corregida (pérdidas y traslados fuera del deterioro, aviso tras pérdida, tope común de reportes, exportar pide ver y ventas de control pide `ventas.ver`; ver «CU-10: hallazgos de la quinta revisión»; pendiente de `seguridad`: el límite por reporte de Planilla y si exportar pide ver en los demás módulos): ver «CU-10: hallazgos de la revisión de Opus» y «CU-10: hallazgos de la segunda revisión de Opus» (deterioro con el principal del destino, parcelas con cosechas, conciliación por localidad y «Otras salidas de estos insumos»; pendiente: ajustes y conteos en esa sección): ingresos de la rentabilidad sin IVA y en quetzales, devoluciones, superficie en la unidad de la empresa, rendimientos y rentabilidad por parcela, ciclos abiertos con cosecha vendida, conciliación solo de Cultivos, deterioro posible y sus pruebas. sexta revisión corregida (la diferencia del cierre sobre lo vendido entra al margen; ver «CU-10: hallazgos de la sexta revisión»; pendientes: CU-10c y CU-CT-b). Pendientes de este paso: la rentabilidad resta las notas de crédito sin devolución cuando llegue VCJ-14; la prueba con un tipo de cambio distinto de 1 cuando Ventas acepte otra moneda; la pantalla de la cosecha con su parcela (CU-7c/CU-8c).**  Reportes de §13 (rentabilidad lee `cuentas_por_cobrar.lineas_de_venta` por el lote), con las líneas sin asignar y el deterioro, más «Jornales sin IGSS», «Balance de producción» y «Salidas de cosecha sin documento» (§22.1, §22.7); prueba de cada reporte con un usuario de una sola localidad **Pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8:** el reporte da, solo con `cultivos.costos.ver`, el peso neto de cada cosecha recibida tras el cierre sobre lo cosechado del ciclo y señala las que pasan `cultivos.cosechas.umbral_subproducto_importante` (pueden ser en realidad un coproducto); sin configuración nueva. | backend | CU-9 | CU-P26, CU-P30 |
-| CU-10c | Pantallas de reportes; muestra lo recibido tras el cierre que pasa del umbral (pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8) y, en la rentabilidad por parcela, las columnas «Pérdida registrada» y «Costo neto» y la marca «Pérdida total»; además, los avisos de alcance, las leyendas de las cifras vacías, las columnas de gestión y la marca «Sin cosecha» (ver «CU-10: confirmación del corte por bodegas y de la rentabilidad por parcela»); de la quinta revisión: la nota de pérdidas y la leyenda nueva del deterioro, la ayuda del campo de producción esperada («Después de una pérdida, corríjala con lo que espera cosechar del área que quedó»), la sección de ventas de control sin permiso y ofrecer exportar solo con `.ver` y `.exportar`; de la sexta revisión: las dos columnas de ajuste del cierre, la marca «Costo provisional», las notas y las leyendas, y en la ayuda «Para ver el resultado completo de un ciclo, elija un período que incluya sus ventas y su cierre» | frontend | CU-10 | — |
-| **CU-CT** | Reglas de Contabilidad de §9.3 (con el destino de lo salido en el cierre y el inventario del insumo en la variación). Pendiente de CU-10 (sexta revisión), para **CU-CT-b**: el reparto exacto por salida del ajuste del cierre, que la rentabilidad pasa a usar, y separar el deterioro de lo ya vendido | backend | CU-0c, CU-8, CU-6f | — |
+| **CU-10** | **Hecho (servidor, 2026-12-21; «CU-10 hecho» al final, con decisiones y pendientes; migración `0055`, la parcela de la cosecha). Hallazgos de la revisión de Opus corregidos el 2026-12-21 (tercera revisión: corte por bodegas y rentabilidad por parcela con el costo de lo vendido, ver «CU-10: hallazgos de la tercera revisión»; pendiente: CU-10c muestra leyendas y columnas de gestión; cuarta revisión, la pérdida restada del costo de cada parcela, en «CU-10: hallazgos de la cuarta revisión»; pendiente: CU-10c muestra «Pérdida registrada», «Costo neto» y «Pérdida total»; confirmado en «CU-10: confirmación del corte por bodegas y de la rentabilidad por parcela»); quinta revisión corregida (pérdidas y traslados fuera del deterioro, aviso tras pérdida, tope común de reportes, exportar pide ver y ventas de control pide `ventas.ver`; ver «CU-10: hallazgos de la quinta revisión»; pendiente de `seguridad`: el límite por reporte de Planilla y si exportar pide ver en los demás módulos): ver «CU-10: hallazgos de la revisión de Opus» y «CU-10: hallazgos de la segunda revisión de Opus» (deterioro con el principal del destino, parcelas con cosechas, conciliación por localidad y «Otras salidas de estos insumos»; pendiente: ajustes y conteos en esa sección): ingresos de la rentabilidad sin IVA y en quetzales, devoluciones, superficie en la unidad de la empresa, rendimientos y rentabilidad por parcela, ciclos abiertos con cosecha vendida, conciliación solo de Cultivos, deterioro posible y sus pruebas. sexta revisión corregida (la diferencia del cierre sobre lo vendido entra al margen; ver «CU-10: hallazgos de la sexta revisión»; pendientes: CU-10c y CU-CT-b). Pendientes de este paso: la rentabilidad resta las notas de crédito sin devolución cuando llegue VCJ-14; la prueba con un tipo de cambio distinto de 1 cuando Ventas acepte otra moneda; la pantalla de la cosecha con su parcela (CU-7c/CU-8c).**  Reportes de §13 (rentabilidad lee `cuentas_por_cobrar.lineas_de_venta` por el lote), con las líneas sin asignar y el deterioro, más «Jornales sin IGSS», «Balance de producción» y «Salidas de cosecha sin documento» (§22.1, §22.7); prueba de cada reporte con un usuario de una sola localidad **Pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8:** el reporte da, solo con `cultivos.costos.ver`, el peso neto de cada cosecha recibida tras el cierre sobre lo cosechado del ciclo y señala las que pasan `cultivos.cosechas.umbral_subproducto_importante` (pueden ser en realidad un coproducto); sin configuración nueva. Séptima revisión corregida (sin «Deterioro posible» en ciclos cerrados a `hasta`, migración `0055`; ver «CU-10: hallazgos de la séptima revisión»; pendientes: CU-10c y la columna «Deterioro del cierre» en CU-CT-b). | backend | CU-9 | CU-P26, CU-P30 |
+| CU-10c | Pantallas de reportes; muestra lo recibido tras el cierre que pasa del umbral (pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8) y, en la rentabilidad por parcela, las columnas «Pérdida registrada» y «Costo neto» y la marca «Pérdida total»; además, los avisos de alcance, las leyendas de las cifras vacías, las columnas de gestión y la marca «Sin cosecha» (ver «CU-10: confirmación del corte por bodegas y de la rentabilidad por parcela»); de la quinta revisión: la nota de pérdidas y la leyenda nueva del deterioro, la ayuda del campo de producción esperada («Después de una pérdida, corríjala con lo que espera cosechar del área que quedó»), la sección de ventas de control sin permiso y ofrecer exportar solo con `.ver` y `.exportar`; de la sexta revisión: las dos columnas de ajuste del cierre, la marca «Costo provisional», las notas y las leyendas, y en la ayuda «Para ver el resultado completo de un ciclo, elija un período que incluya sus ventas y su cierre»; de la séptima revisión: la celda vacía y la nota de cerrados, y en la ayuda de «Deterioro posible» «Si ya no va a gastar más, cierre el ciclo o corrija el presupuesto» | frontend | CU-10 | — |
+| **CU-CT** | Reglas de Contabilidad de §9.3 (con el destino de lo salido en el cierre y el inventario del insumo en la variación). Pendiente de CU-10 (sexta revisión), para **CU-CT-b**: el reparto exacto por salida del ajuste del cierre, que la rentabilidad pasa a usar, y separar el deterioro de lo ya vendido. Pendiente de CU-10 (séptima revisión), para **CU-CT-b**: columna «Deterioro del cierre» en la hoja de costo (servidor y pantalla; de `deterioro_del_ciclo` neto de reversas hasta `hasta`, en positivo; `0.00` si cerró sin deterioro y vacío sin cierre a esa fecha; solo con `cultivos.costos.ver`) y que la nota de ciclos cerrados remita a ella | backend | CU-0c, CU-8, CU-6f | — |
 | CU-QA | Punta a punta: catálogo → plantación de café en formación → papaya como ciclo productivo → milpa anual en dos parcelas con cuerdas dividida en silo y grano → tabaco con calidades → labores desde el celular con jornaleros con y sin IGSS → labores desde el celular → aplicación con carencia → asignar una factura de arrendamiento y repartir la bolsa → cosechas parciales → venta → cierre con ajuste → rentabilidad; usuario de una sola localidad sin `costos.ver` | pruebas-qa | todo | — |
 
 **Primer paso programable: CU-1** (no depende de nada ni de Inventarios con origen). Pueden ir en paralelo CU-0b y CU-0c.
@@ -5091,6 +5091,90 @@ El dueño puede revisarla y cambiarla. Con estos dictámenes quedan cumplidas la
 - El reparto está en `infraestructura/persistencia/ajuste-del-cierre.sql.ts` y la rentabilidad por parcela pasó a `rentabilidad-por-parcela.sql.ts`. Sin migraciones.
 - La columna «Observación» del reporte por ciclo lleva la marca «Costo provisional» y la nota de períodos anteriores. La nota sale cuando hay ajuste sobre lo vendido y ventas del lote anteriores a `desde`, tenga o no ventas en el período.
 - La marca «Costo provisional» por parcela no se pone en las filas «Sin cosecha» ni «Pérdida total», que no tienen costo de lo vendido.
+
+### CU-10: hallazgos de la séptima revisión (2026-12-21)
+
+#### Respuesta del representante del usuario (2026-12-21), CU-10: «Deterioro posible» en ciclos cerrados y número de la migración
+
+El dueño puede revisarla y cambiarla. Con estos dictámenes quedan cumplidas las confirmaciones que el diseño pide a los especialistas.
+
+**Resumen de los dictámenes**
+- **contador-guatemala (el cálculo actual es incorrecto para ciclos cerrados; queda correcto con la regla del punto 1).**
+  - Al cerrar termina la estimación: no queda nada por gastar, el costo ya salió del ciclo y el exceso quedó medido en `deterioro_del_ciclo`.
+  - No basta con dejar el pendiente en 0: se seguiría comparando con la producción esperada y el precio actual del catálogo, y habría dos cifras distintas para el mismo ciclo.
+  - Después del cierre, una baja de precio es deterioro del inventario, no del ciclo. No hay efecto en ISR ni en IVA.
+  - No cotejó los números de párrafo de la NIIF ni del Decreto 10-2012 con el texto oficial: no se muestran en pantalla.
+  - Sugiere una columna «Deterioro del cierre», sin frenar la unión.
+- **agronomo-guatemala (correcto con ajustes).**
+  - Coincide en dejarlo vacío con nota. Gastar menos de lo presupuestado es corriente, y la hoja de costo se usa sobre todo con el ciclo terminado, para decidir la siembra siguiente.
+  - Un 0 se leería como «no hubo deterioro».
+  - Límite aceptado: un ciclo cosechado y sin cerrar puede dar un aviso alto. No se adivina que terminó, porque todavía llegan flete, desgrane, curado o planilla.
+- **Migración repetida:** no es materia de ninguno de los dos.
+
+**Decisiones**
+
+1. **Ciclo cerrado a `hasta`: «Deterioro posible» sin monto y con nota. Decidido; es regla fija e impide unir.**
+   - Si `fecha_de_cierre <= hasta`, la celda sale **vacía, no `0.00`**.
+   - Si `hasta` es anterior al cierre, se calcula como ciclo abierto, con la fórmula vigente. Un ciclo reabierto vuelve a calcularse. Es el criterio «sin cierre vigente hasta `hasta`» de «Costo provisional».
+   - Vale igual en la hoja de costo y en «Cultivos en proceso», que comparten la base.
+   - **Orden de los casos:** primero trasladado a Activos fijos (con su nota actual), luego cerrado, luego sin valor neto. Cada ciclo sin monto sale en una sola de esas notas.
+   - Un ciclo cerrado no sale en «Sin presupuesto: solo lo gastado», «Sin precio…» ni «Hay pérdidas registradas…».
+   - **Nota:** «Ya cerrados: su deterioro es el que midió el cierre, no una estimación. Véalo en la pestaña «Cierre» del ciclo: {ciclos}». No remite a «Rentabilidad», porque un ciclo con pérdida total y sin cosecha no aparece ahí.
+   - No cambian presupuesto, costo real, diferencia, costo por superficie, costo por unidad ni lo que guardó el cierre. Para ciclos abiertos, la fórmula queda igual.
+   - Precisa §3.6 y la decisión 4 de la quinta revisión. El caso «Pérdida total… 0 y sale el aviso» de esa revisión vale para el ciclo **sin cerrar**.
+
+2. **Columna «Deterioro del cierre» en la hoja de costo. Decidido: sí, en CU-CT-b; no frena CU-10.**
+   - Sale de `deterioro_del_ciclo`, neto de sus reversas y con fecha hasta `hasta`, en positivo. Un ciclo cerrado sin deterioro muestra `0.00`; uno sin cierre a esa fecha, vacío.
+   - Va aparte de «Deterioro posible»: uno es estimado y el otro, medido.
+   - Solo con `cultivos.costos.ver`. CU-CT-b incluye el servidor y la columna en pantalla, y ajusta la nota del punto 1 para que remita a ella.
+   - Va en ese paso porque ahí ya se trabaja el deterioro (separar lo que toca a lo vendido). Mientras tanto, el dato se ve en la pestaña «Cierre» del ciclo (CU-8c).
+
+3. **Migración repetida. Decidido; es técnico e impide unir.**
+   - Se une `main` en la rama de CU-10. La `0054_cu8c_porcentaje_del_cierre` no se toca, porque ya está en `main`.
+   - La de CU-10 pasa a `0055_cu10_parcela_de_la_cosecha`, con `idx` 55 y `when` mayor que 1797950200000. Si otro paso ya tomó ese número en `main`, usa el siguiente libre.
+   - El snapshot se regenera encadenado al de CU-8c y debe incluir `ajustes_de_renta_al_cerrar.porcentaje`. Generar otra migración después no debe proponer cambios.
+   - Al resolver `cosecha.dto.ts`, `consultas-de-cosechas.drizzle.ts` y este documento se conserva lo de los dos lados. Se corrige aquí el número de la migración de CU-10.
+
+**Pruebas antes de unir**
+
+| Caso | Resultado |
+|---|---|
+| Presupuesto Q100,000, real Q80,000, valor neto Q90,000, cerrado a `hasta` | Vacío, con la nota de cerrados |
+| El mismo ciclo, con `hasta` un día antes del cierre y los Q80,000 ya gastados | Q10,000, sin la nota |
+| `hasta` igual a la fecha del cierre | Vacío, con la nota |
+| Cerrado y luego reabierto | Vuelve el monto |
+| Cerrado con cosecha menor a la esperada y deterioro real | Vacío; `deterioro_del_ciclo` no cambia |
+| Cerrado sin presupuesto, sin precio o con pérdidas | Solo la nota de cerrados |
+| Formación trasladada y cerrada | Solo la nota de Activos fijos |
+| Formación cerrada por pérdida total, sin traslado | Vacío, solo con la nota de cerrados |
+| Migraciones desde una base vacía y desde una con la `0054` de CU-8c | Se aplican en orden, y quedan `porcentaje` y la parcela de la cosecha |
+
+Las del deterioro van en el dominio o la aplicación; la primera y la segunda, además, por API.
+
+**Configuración:** nada nuevo. El punto 1 queda fijo porque es exactitud de la cifra: otra opción mostraría un deterioro que no existe u ocultaría uno medido. Vale para todo cultivo y todo régimen de IVA o ISR. Siguen configurables, como ya estaban:
+
+| Clave | Predeterminado |
+|---|---|
+| `cultivos.reportes.avisar_produccion_tras_perdida` | `true` |
+| `cultivos.ciclos.dias_para_cerrar` | 60 días |
+
+La cuenta y el tratamiento fiscal del deterioro siguen en CU-CT.
+
+**Por qué**
+- Los dos especialistas coinciden, y es la misma razón por la que ya se quitó el monto del ciclo trasladado.
+- El aviso no debe contradecir un cierre ya hecho ni cambiar después porque cambió un precio del catálogo.
+- No se escala al dueño: no hay gasto, nada irreversible, riesgo legal, ni cambio de una decisión suya o del PLAN.
+
+**Para unir CU-10:** los puntos 1 y 3 con sus pruebas.
+
+**Pendientes con dueño**
+- **CU-10c:** muestra la celda vacía y la nota de cerrados. Agrega a la ayuda de «Deterioro posible»: «Si ya no va a gastar más, cierre el ciclo o corrija el presupuesto».
+- **CU-CT-b:** la columna «Deterioro del cierre» (punto 2); se anota en la tabla de pasos de §16.
+
+*Nota del programador (2026-12-21):*
+- El dominio recibe `cerrado` (`deterioro-posible.ts`), que sale de `sin_cerrar` de la consulta; sin cambios de SQL.
+- Las pruebas de API están en `cultivos-reportes-deterioro-cerrados.api.prueba.ts`; las de las notas, en `deterioro-del-reporte.prueba.ts`.
+- La `0055` se probó sobre una base migrada con `main` (con la `0054` de CU-8c) y sobre bases vacías (las de las pruebas). Su `when` es 1797950300000.
 
 ## CU-7g hecho (2026-12-21)
 
