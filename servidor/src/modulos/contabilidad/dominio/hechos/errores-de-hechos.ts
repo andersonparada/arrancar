@@ -117,3 +117,15 @@ export class OrigenPorContabilizar extends ReglaDeNegocioInfringida {
     });
   }
 }
+
+/** Salió mercadería por orden de un módulo, sin concepto de gasto y sin que ese módulo la asiente por su cuenta. */
+export class SalidaSinReglaDelModulo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'salida_sin_regla_del_modulo';
+
+  constructor(modulo: string) {
+    super(
+      `La salida que ordenó el módulo «${modulo}» no tiene concepto de gasto ni regla contable: asiéntela con una partida manual.`,
+      { modulo },
+    );
+  }
+}

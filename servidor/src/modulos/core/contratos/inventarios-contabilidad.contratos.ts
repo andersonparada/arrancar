@@ -4,6 +4,17 @@
  */
 import type { DatosComunes, RenglonDeEvento } from './inventarios.contratos.js';
 
+/** Los tipos de inventario del reporte semestral de la SAT: también son llave de las cuentas en Contabilidad. */
+export const TIPOS_DE_INVENTARIO = [
+  'mercaderia',
+  'materia_prima',
+  'suministros',
+  'producto_en_proceso',
+  'producto_terminado',
+  'repuestos',
+  'empaques',
+] as const;
+
 export interface DatosDeDocumentoAnuladoDeInventario {
   empresaId: string;
   documentoId: string;

@@ -9,8 +9,20 @@ import {
 /** Los módulos cuyos documentos pueden nacer de otro módulo (`modulo_de_origen`): Inventarios y Activos fijos. */
 const MODULOS_CON_DOCUMENTOS_DE_ORIGEN = ['inventarios', 'activos-fijos'] as const;
 
+/**
+ * Lo que Inventarios asienta aunque lo haya ordenado otro módulo: el costo de una venta y su devolución, la anulación
+ * (que solo deshace lo que Inventarios hubiera asentado) y los recálculos, que se filtran renglón por renglón.
+ */
+const ASIENTOS_PROPIOS_DE_INVENTARIOS = [
+  'inventarios.salida_por_venta',
+  'inventarios.devolucion_de_venta',
+  'inventarios.documento_anulado',
+  'inventarios.costo_recalculado',
+];
+
 /** Si el evento es de un módulo que puede tener documentos con origen en otro. */
 export function esDeUnModuloConOrigen(nombreDelEvento: string): boolean {
+  if (ASIENTOS_PROPIOS_DE_INVENTARIOS.includes(nombreDelEvento)) return false;
   return MODULOS_CON_DOCUMENTOS_DE_ORIGEN.some((modulo) => nombreDelEvento.startsWith(`${modulo}.`));
 }
 

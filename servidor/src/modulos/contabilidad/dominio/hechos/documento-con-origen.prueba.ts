@@ -27,12 +27,13 @@ const evento = (nombre: string, datos: object): EventoParaRegla => ({
 
 describe('el documento con origen lo contabiliza su origen', () => {
   const catalogo = new CatalogoDeReglas([
-    reglaDe('inventarios.entrada_registrada', 'inventarios.costo_recalculado'),
+    reglaDe('inventarios.entrada_registrada', 'inventarios.costo_ajustado'),
+    reglaDe('inventarios.costo_recalculado', 'inventarios.salida_por_venta'),
     reglaDe('activos-fijos.activo_capitalizado'),
     reglaDe('libro-de-compras.documento_registrado'),
   ]);
 
-  it.each(['inventarios.entrada_registrada', 'inventarios.costo_recalculado', 'activos-fijos.activo_capitalizado'])(
+  it.each(['inventarios.entrada_registrada', 'inventarios.costo_ajustado', 'activos-fijos.activo_capitalizado'])(
     '%s con moduloDeOrigen queda sin partida',
     (nombre) => {
       const plan = catalogo.de(nombre)!.planear(evento(nombre, { moduloDeOrigen: 'cultivos' }), contexto);
@@ -50,6 +51,13 @@ describe('el documento con origen lo contabiliza su origen', () => {
     },
   );
 
+  it.each(['inventarios.costo_recalculado', 'inventarios.salida_por_venta'])(
+    '%s lo asienta Inventarios aunque lo haya ordenado otro módulo',
+    (nombre) => {
+      expect(catalogo.de(nombre)!.planear(evento(nombre, { moduloDeOrigen: 'ventas' }), contexto)).toBe(PLAN);
+    },
+  );
+
   it('los eventos de otros módulos no cambian aunque traigan moduloDeOrigen', () => {
     const nombre = 'libro-de-compras.documento_registrado';
 
@@ -57,7 +65,7 @@ describe('el documento con origen lo contabiliza su origen', () => {
   });
 
   it('el catálogo sigue listando los mismos nombres y rechazando repetidos', () => {
-    expect(catalogo.nombres).toHaveLength(4);
+    expect(catalogo.nombres).toHaveLength(6);
     expect(() => new CatalogoDeReglas([reglaDe('inventarios.a'), reglaDe('inventarios.a')])).toThrow(/Dos reglas/);
   });
 
