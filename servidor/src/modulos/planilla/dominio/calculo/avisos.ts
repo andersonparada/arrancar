@@ -51,13 +51,26 @@ function haySeptimoEntrePeriodos(contexto: ContextoDeCalculo, dias: readonly Dia
   return delMes && dias.some((tramo) => tramo.esJornalero) && haySemanaEntrePeriodos(contexto);
 }
 
+/** Un vale del período que no cupo en la planilla de su período: el excedente se cobra en las siguientes (§37.5 c). */
+function avisosDeVales({ entrada }: ContextoDeCalculo, lineas: readonly LineaCalculada[]): AvisoDeRecibo[] {
+  const { desde, hasta } = entrada.periodo;
+  const vales = entrada.descuentos.filter(
+    ({ forma, fechaDeInicio }) => forma === 'vale_del_periodo' && fechaDeInicio >= desde && fechaDeInicio <= hasta,
+  );
+  const excede = lineas.some(
+    ({ descuentoProgramadoId, pendienteNoDescontado }) =>
+      pendienteNoDescontado > 0 && vales.some(({ id }) => id === descuentoProgramadoId),
+  );
+  return excede ? [aviso('vale_excede_devengado')] : [];
+}
+
 /** Los avisos de los descuentos programados: los de embargos y la deuda sin monto total que no se descontó (§31.6 2). */
 function avisosDeDescuentos(
   contexto: ContextoDeCalculo,
   datos: { dias: readonly DiasDelTramo[]; lineas: readonly LineaCalculada[] },
 ): AvisoDeRecibo[] {
   const sinMonto = sinMontoTotal(contexto).length > 0 ? [aviso('deuda_sin_monto_total')] : [];
-  return [...sinMonto, ...avisosDeEmbargos(contexto, datos)];
+  return [...sinMonto, ...avisosDeVales(contexto, datos.lineas), ...avisosDeEmbargos(contexto, datos)];
 }
 
 /**

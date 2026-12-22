@@ -140,6 +140,6 @@ describe('los casos del finiquito sin prueba anterior', () => {
       orden(escena.personas.porPagarConReingreso.id, '2099-01-01', { fechaDeNotificacion: '2026-04-10' }),
     );
 
-    expect(embargo.codigos).toEqual(['embargo_notificado_antes_de_su_inicio']);
+    expect(embargo.codigos).toEqual(['embargo_notificado_antes_de_su_inicio', 'inicio_de_cobro_lejano']);
   });
 });

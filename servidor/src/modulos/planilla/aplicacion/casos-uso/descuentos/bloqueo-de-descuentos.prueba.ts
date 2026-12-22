@@ -68,11 +68,22 @@ function armar() {
       obtener: async () => dto,
       tieneAplicaciones: async () => false,
       conceptoDeLaClase: async () => 'c1',
+      terceroDelTrabajador: async () => 'tercero',
       ubicacionDeLaFicha: async () => ({ localidadId: 'l', grupoDePagoId: 'g' }),
       tieneRelacionEn: async () => true,
     },
-    politicas: { separacionDeFunciones: async () => 'avisar', periodosMinimos: async () => 5 },
+    politicas: {
+      separacionDeFunciones: async () => 'avisar',
+      periodosMinimos: async () => 5,
+      tratamientoDeCondonacion: async () => 'solo_avisar',
+      aumentoDeDeuda: async () => 'avisar',
+      diasDeInicioLejano: async () => 90,
+      valesDelPeriodo: async () => false,
+    },
     reloj: { hoy: async () => '2026-05-01' },
+    condonaciones: { agregar: async () => undefined },
+    novedadesDeDescuentos: { agregar: async () => [] },
+    eventos: { publicar: async () => undefined },
   };
   return { dependencias, bloquear, buscar, auditadas };
 }

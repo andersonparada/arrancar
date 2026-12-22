@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codigosDeAviso, montoDe, reciboDe, entradaDeEjemplo } from './entrada-de-ejemplo.soporte.js';
+import { codigosDeAviso, montoDe, novedadDe, reciboDe, entradaDeEjemplo } from './entrada-de-ejemplo.soporte.js';
 import { alimentos, conEmbargos, configuracionDe, descuento, lineaDe } from './embargos.soporte.js';
 import { haceSeisMeses } from './orden-de-embargos.js';
 
@@ -104,6 +104,23 @@ describe('embargos: base y piso (§22.13)', () => {
     const recibo = conEmbargos([alimentos({ id: 'a1', cuota: 300_000 })], { minimoDiario: 10_000 });
 
     expect(lineaDe(recibo, 'a1').monto).toBe(190_340);
+    expect(codigosDeAviso(recibo)).toContain('neto_bajo_minimo_por_embargo');
+  });
+
+  it('un reintegro no esconde el aviso del neto bajo el mínimo (§37.17)', () => {
+    const reintegro = novedadDe({
+      id: 'r1',
+      fecha: '2026-03-10',
+      clase: 'monto',
+      conceptoId: 'reintegro_de_descuento',
+      cantidad: null,
+      monto: '5000.00',
+    });
+    const recibo = conEmbargos([alimentos({ id: 'a1', cuota: 300_000 })], {
+      minimoDiario: 10_000,
+      novedades: [...entradaDeEjemplo().novedades, reintegro],
+    });
+
     expect(codigosDeAviso(recibo)).toContain('neto_bajo_minimo_por_embargo');
   });
 

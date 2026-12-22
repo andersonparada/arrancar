@@ -9,7 +9,12 @@ const CLASES = {
   deuda_con_el_patrono: 'Deuda con el patrono',
   otro_voluntario: 'Otro descuento voluntario',
 };
-const FORMAS = { cuota: 'Cuota por planilla', porcentaje: 'Porcentaje de la base', monto_mensual: 'Tope por mes' };
+const FORMAS = {
+  cuota: 'Cuota por planilla',
+  porcentaje: 'Porcentaje de la base',
+  monto_mensual: 'Tope por mes',
+  vale_del_periodo: 'Vale del período (anticipo)',
+};
 const MEDIDAS = {
   no_alcanza: 'No alcanza la liquidación',
   porcentaje_de_la_orden: 'Porcentaje de la orden',
@@ -38,6 +43,7 @@ export const NOTAS_DE_DESCUENTOS = [
   'Los descuentos voluntarios (préstamo, cuota sindical y otros) exigen marcar que consta la autorización escrita.',
   'Deuda con el patrono: el subtipo y su constancia son obligatorios. Préstamo: documento firmado (sin intereses); tienda o comisariato: documento de venta con su número; daños: aceptación escrita o sentencia con su número de expediente (CT art. 61).',
   'La constancia lleva el número o la fecha del documento; el archivo escaneado se sube desde la ficha, no por Excel.',
+  'Deuda por daños: se descuenta en las planillas mínimas de la empresa (cinco o más). «Consta la autorización escrita» solo si la persona pidió por escrito pagar en menos; aceptar el daño no es pedirlo.',
 ];
 
 const columnasDelDescuento = (personas: () => Promise<OpcionDeReferencia[]>): Columna[] => [

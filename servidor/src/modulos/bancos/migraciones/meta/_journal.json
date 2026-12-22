@@ -358,6 +358,13 @@
       "when": 1797275823076,
       "tag": "0050_aprobaciones_en_quetzales",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1797908568457,
+      "tag": "0051_conceptos_de_cobro_y_reintegro_al_personal",
+      "breakpoints": true
     }
   ]
 }

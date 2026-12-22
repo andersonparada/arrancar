@@ -3,8 +3,14 @@ import { basesDe } from './calculo/bases.js';
 import type { RecalculoDelRecibo } from './calculo/recalculo.js';
 import type { AvisoDeRecibo, BasesDelRecibo, LineaCalculada } from './calculo/salida.js';
 import { totalesDe, type TotalesDelRecibo } from './calculo/totales.js';
-import { AjusteDeLineaInvalido, AjusteSobreElSaldo, LineaNoEncontrada } from './errores-de-planilla.js';
+import {
+  AjusteDeLineaInvalido,
+  AjusteSobreElSaldo,
+  LineaNoAjustable,
+  LineaNoEncontrada,
+} from './errores-de-planilla.js';
 import { LARGO_DEL_MOTIVO, motivoValido } from './motivos-de-planilla.js';
+import { porQueNoSeAjusta } from './lineas-no-ajustables.js';
 
 /** Una línea guardada de un recibo: la calculada con su identificador y, si se ajustó, el motivo. */
 export interface LineaGuardada extends LineaCalculada {
@@ -40,17 +46,24 @@ export type RecalculoDeDependientes = (lineas: readonly LineaGuardada[]) => Reca
 
 /**
  * Las líneas recalculadas con su identificador: las que ya existían lo conservan (y su motivo); las que aparecen o
- * cambian de concepto reciben uno nuevo. Las que no vuelven a salir desaparecen (p. ej. la cuota con base cero).
+ * cambian de concepto reciben uno nuevo. Las que no vuelven a salir desaparecen (p. ej. la cuota con base cero). Un
+ * identificador que una línea conserva no se le da a otra, y dos descuentos del mismo concepto no se intercambian.
  */
 function conIdentificadores(nuevas: readonly LineaCalculada[], antes: readonly LineaGuardada[]): LineaGuardada[] {
-  const libres = [...antes];
+  const conservados = new Set(nuevas.flatMap((linea) => ('id' in linea ? [linea.id] : [])));
+  const libres = antes.filter(({ id }) => !conservados.has(id));
   return nuevas.map((linea) => {
     if ('id' in linea) return linea as LineaGuardada;
-    const i = libres.findIndex((previa) => previa.conceptoId === linea.conceptoId && previa.origen === linea.origen);
+    const i = libres.findIndex((previa) => esLaMisma(previa, linea));
     const previa = i >= 0 ? libres.splice(i, 1)[0] : undefined;
     return { ...linea, id: previa?.id ?? randomUUID(), motivoDeAjuste: null };
   });
 }
+
+const esLaMisma = (previa: LineaGuardada, linea: LineaCalculada): boolean =>
+  previa.conceptoId === linea.conceptoId &&
+  previa.origen === linea.origen &&
+  previa.descuentoProgramadoId === linea.descuentoProgramadoId;
 
 function exigirAjusteValido({ monto, motivo }: AjusteDeLinea): string {
   const limpio = motivoValido(motivo);
@@ -101,6 +114,7 @@ function exigirNetoNoNegativo(lineas: readonly LineaGuardada[], ajusteIntacto: b
  * @throws AjusteDeLineaInvalido si falta el motivo, el monto no es válido, no cambia nada o el neto queda negativo.
  * @throws AjusteSobreElSaldo si el ajuste de un descuento programado del finiquito pasa de su saldo.
  * @throws LineaNoEncontrada si la línea no es del recibo.
+ * @throws LineaNoAjustable si la línea sale de una condonación, un reintegro o la cuota del IGSS que asume el patrono.
  */
 export function ajustarLinea(
   lineas: readonly LineaGuardada[],
@@ -143,6 +157,8 @@ function lineaAjustada(
   const { ajuste, motivo } = datos;
   const actual = lineas.find((linea) => linea.id === ajuste.lineaId);
   if (actual === undefined) throw new LineaNoEncontrada();
+  const porQueNo = porQueNoSeAjusta(actual.naturaleza);
+  if (porQueNo !== undefined) throw new LineaNoAjustable(porQueNo);
   if (actual.monto === ajuste.monto) throw new AjusteDeLineaInvalido('El monto es el mismo que ya tiene la línea.');
   return {
     ...actual,

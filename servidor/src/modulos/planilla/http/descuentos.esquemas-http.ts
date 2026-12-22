@@ -1,3 +1,4 @@
+import { CAUSAS_DE_ANULACION } from '../aplicacion/casos-uso/descuentos/anulacion-por-error.js';
 import { z } from 'zod';
 import {
   decimalOpcional,
@@ -77,6 +78,8 @@ export const esquemaAnticipo = z.object({
   monto: z.string().trim().min(1, 'Campo obligatorio.').max(15),
   cuota: decimalOpcional(2),
   porcentaje: decimalOpcional(4),
+  /** Se cobra en la planilla del período; solo con `planilla.anticipos.vales_del_periodo`. */
+  valeDelPeriodo: z.boolean().default(false),
   autorizacionEscrita: z.boolean().default(false),
   conceptoId: idOpcional(),
   claveDeIdempotencia: z.uuid().optional(),
@@ -88,11 +91,17 @@ export const esquemaPlanDeAnticipo = esquemaAnticipo.pick({
   monto: true,
   cuota: true,
   porcentaje: true,
+  valeDelPeriodo: true,
   autorizacionEscrita: true,
 });
 
 /** Terminar o anular lleva su motivo; el dominio revisa el largo. */
 export const esquemaMotivoDeDescuento = z.object({ motivo: textoObligatorio(300) });
+
+/** Anular una deuda con el patrono además dice por qué: se registró por error o se perdona (sin valor propuesto). */
+export const esquemaAnulacionDeDescuento = esquemaMotivoDeDescuento.extend({
+  causa: z.enum(CAUSAS_DE_ANULACION).optional(),
+});
 
 export const esquemaParamsDescuento = z.object({ descuentoId: z.uuid() });
 
@@ -108,5 +117,6 @@ export type PagoDeAnticipoSolicitado = z.infer<typeof esquemaPagoDeAnticipo>;
 export type AnticipoSolicitado = z.infer<typeof esquemaAnticipo>;
 export type PlanDeAnticipoSolicitado = z.infer<typeof esquemaPlanDeAnticipo>;
 export type MotivoDeDescuentoSolicitado = z.infer<typeof esquemaMotivoDeDescuento>;
+export type AnulacionDeDescuentoSolicitada = z.infer<typeof esquemaAnulacionDeDescuento>;
 export type ParamsDescuento = z.infer<typeof esquemaParamsDescuento>;
 export type ConsultaDeDescuentos = z.infer<typeof esquemaConsultaDeDescuentos>;

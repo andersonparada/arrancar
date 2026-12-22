@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Concepto } from '../../servicios/conceptos.api';
-import { camposQueAplican, datosDeConcepto, edicionDe, edicionNueva } from './edicion-de-concepto';
+import {
+  camposQueAplican,
+  datosDeConcepto,
+  edicionDe,
+  edicionNueva,
+  AYUDAS_DE_BASE,
+  conceptosQueCalculan,
+} from './edicion-de-concepto';
 import { nombreDeNaturaleza, opcionesDeNaturaleza, tipoDeNaturaleza } from './naturalezas';
 
 const concepto: Concepto = {
@@ -150,5 +157,16 @@ describe('naturalezas', () => {
     expect(tipoDeNaturaleza('inventada')).toBeNull();
     expect(nombreDeNaturaleza('aguinaldo')).toBe('Aguinaldo');
     expect(nombreDeNaturaleza('inventada')).toBe('inventada');
+  });
+});
+
+describe('la base y la fórmula', () => {
+  it('no ofrecen el reintegro de un descuento', () => {
+    const conceptos = [{ naturaleza: 'salario_ordinario' }, { naturaleza: 'reintegro_de_descuento' }];
+    expect(conceptosQueCalculan(conceptos)).toEqual([{ naturaleza: 'salario_ordinario' }]);
+  });
+
+  it('la ayuda de lo devengado dice qué no suma', () => {
+    expect(AYUDAS_DE_BASE.devengado).toBe('Lo devengado, sin reintegros de descuentos ni deudas condonadas.');
   });
 });

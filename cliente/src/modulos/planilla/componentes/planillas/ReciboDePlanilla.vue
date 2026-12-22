@@ -6,7 +6,7 @@ import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { formatearCantidad, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { gravedadDeAviso, textoDeAvisoDeRecibo } from '../../composables/planillas/avisos-de-recibo';
 import { textoDelReparto } from '../../composables/planillas/reparto-por-fuente';
-import { lineasPorTipo } from '../../composables/planillas/edicion-de-ajuste';
+import { lineasPorTipo, sePuedeAjustar } from '../../composables/planillas/edicion-de-ajuste';
 import type { LineaDeRecibo, Recibo } from '../../servicios/planillas.api';
 
 /**
@@ -80,7 +80,7 @@ const porRevisar = computed(
             </span>
             <span class="tabular-nums">{{ formatearMonto(linea.monto) }}</span>
             <BotonBase
-              v-if="puedeAjustar && linea.monto !== null"
+              v-if="puedeAjustar && sePuedeAjustar(linea)"
               variante="fantasma"
               pequeno
               :icono="Pencil"

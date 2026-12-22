@@ -35,6 +35,8 @@ const MODULO_DE_CONCEPTO_RESERVADO: Readonly<Record<string, string>> = {
   pago_de_isr_retenido: 'planilla',
   pago_de_retencion_a_tercero: 'planilla',
   anticipo_de_salario: 'planilla',
+  cobro_a_trabajador: 'planilla',
+  reintegro_a_trabajador: 'planilla',
 };
 
 /**

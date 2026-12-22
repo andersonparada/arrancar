@@ -36,6 +36,7 @@ export const registrado = (cambios: Partial<Descuento> = {}): Descuento => ({
   constanciaNumero: null,
   constanciaFecha: null,
   abonado: '0.00',
+  reintegrado: null,
   periodosMinimosDelPlan: 5,
   estado: 'vigente',
   terminadoPor: null,

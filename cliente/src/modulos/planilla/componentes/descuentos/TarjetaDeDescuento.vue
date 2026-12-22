@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Ban, CircleCheck, Coins, Copy, HandCoins, Pencil } from 'lucide-vue-next';
+import { Ban, CircleCheck, Coins, Copy, HandCoins, Pencil, Undo2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
@@ -14,7 +14,15 @@ import type { Descuento } from '../../servicios/descuentos.tipos';
 
 /** Un descuento con su estado, lo cobrado y las acciones que el estado y los permisos dejan hacer. */
 defineProps<{ descuento: Descuento; persona: string | null; acciones: AccionesDeDescuento }>();
-const emit = defineEmits<{ corregir: []; terminar: []; anular: []; pagar: []; otroIgual: []; abonos: [] }>();
+const emit = defineEmits<{
+  corregir: [];
+  terminar: [];
+  anular: [];
+  pagar: [];
+  otroIgual: [];
+  abonos: [];
+  reintegros: [];
+}>();
 </script>
 
 <template>
@@ -43,6 +51,9 @@ const emit = defineEmits<{ corregir: []; terminar: []; anular: []; pagar: []; ot
       >
       <BotonBase v-if="acciones.abonos" variante="secundario" pequeno :icono="Coins" @click="emit('abonos')"
         >Abonos</BotonBase
+      >
+      <BotonBase v-if="acciones.reintegros" variante="secundario" pequeno :icono="Undo2" @click="emit('reintegros')"
+        >Reintegros</BotonBase
       >
       <BotonBase v-if="acciones.corregir" variante="fantasma" pequeno :icono="Pencil" @click="emit('corregir')"
         >Corregir</BotonBase

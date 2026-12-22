@@ -20,6 +20,8 @@ defineProps<{
   bancosActivo: boolean;
   personaFija: boolean;
   nombreDeLaPersona: string;
+  /** La empresa tiene activados los vales del período. */
+  conVales: boolean;
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeAnticipo>({ required: true });
@@ -54,6 +56,7 @@ const planillas = computed(() => planillasDelAnticipo(edicion.value.monto, edici
           :error="errores.monto"
         />
         <CampoTexto
+          v-if="!edicion.valeDelPeriodo"
           v-model="edicion.cuota"
           etiqueta="Cuota de cada planilla"
           modo-de-entrada="decimal"
@@ -67,6 +70,13 @@ const planillas = computed(() => planillasDelAnticipo(edicion.value.monto, edici
         />
       </div>
       <CampoInterruptor
+        v-if="conVales"
+        v-model="edicion.valeDelPeriodo"
+        etiqueta="Vale del período"
+        descripcion="Se descuenta completo en la planilla de su fecha, sin cuota."
+      />
+      <CampoInterruptor
+        v-if="!edicion.valeDelPeriodo"
         v-model="edicion.autorizacionEscrita"
         etiqueta="La persona pidió por escrito descontarlo en menos períodos del mínimo"
         descripcion="Solo si la cuota es mayor que la que da el plazo mínimo de la empresa; guarde el documento firmado."

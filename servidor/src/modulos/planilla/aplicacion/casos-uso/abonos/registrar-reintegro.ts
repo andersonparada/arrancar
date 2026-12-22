@@ -1,0 +1,111 @@
+import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import type { AbonoRegistrado } from '../../../dominio/abonos/abono.js';
+import { ReintegroInvalido } from '../../../dominio/abonos/errores-de-abono.js';
+import { maximoAReintegrar, validarReintegro } from '../../../dominio/abonos/reintegro.js';
+import { aAbonoDto } from '../../dto/abono.dto.js';
+import { esVisible, type DescuentoDto, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
+import type { SolicitudDeReintegro } from '../../dto/reintegro.dto.js';
+import {
+  descuentoBloqueado,
+  exigirPermisosDeEscritura,
+  RECURSO_DE_DESCUENTOS,
+} from '../descuentos/dependencias-de-descuentos.js';
+import { fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
+import type { DependenciasDeReintegros } from './dependencias-de-abonos.js';
+import { publicarReintegroRegistrado } from './eventos-de-abonos.js';
+import { pagarElReintegro } from './pago-del-reintegro.js';
+
+type Datos = { descuentoId: string; solicitud: SolicitudDeReintegro; vista: VistaDeDescuentos };
+
+/** El monto: un número positivo con hasta dos decimales. @throws ReintegroInvalido */
+function montoDelReintegro(texto: string): number {
+  if (!/^\d{1,12}(\.\d{1,2})?$/.test(texto.trim()) || aCentavos(texto) <= 0) {
+    throw new ReintegroInvalido('Escriba el reintegro como un número mayor que cero, con hasta dos decimales.');
+  }
+  return aCentavos(texto);
+}
+
+const maximoDe = (antes: DescuentoDto): number =>
+  maximoAReintegrar({
+    estado: antes.estado,
+    descontadoCentavos: aCentavos(antes.descontado ?? '0'),
+    reintegradoCentavos: aCentavos(antes.reintegrado ?? '0'),
+    saldoCentavos: antes.saldo === null ? null : aCentavos(antes.saldo),
+  });
+
+type DatosDelReintegro = Pick<
+  AbonoRegistrado,
+  'id' | 'descuentoId' | 'fecha' | 'montoCentavos' | 'motivo' | 'forma' | 'movimientoId' | 'novedadId'
+>;
+
+const reintegroNuevo = (operador: Operador, datos: DatosDelReintegro): AbonoRegistrado => ({
+  ...datos,
+  tipo: 'reintegro',
+  recibidoPor: null,
+  terminoElDescuento: false,
+  estado: 'vigente',
+  fechaDeAnulacion: null,
+  motivoDeAnulacion: null,
+  registradoPor: operador.usuarioId,
+});
+
+export class RegistrarReintegro {
+  constructor(private readonly dependencias: DependenciasDeReintegros) {}
+
+  /**
+   * Devuelve al trabajador lo que se le descontó de más de cualquier descuento (§37.4; en un embargo lo devuelve el patrono y
+   * no el juzgado). No es un descuento negativo ni salario: sube el saldo, se paga con la siguiente planilla o por Bancos y
+   * nunca devuelve la cuota del IGSS ni el ISR. Queda en la auditoría como `pagar` del descuento y publica
+   * `planilla.reintegro_registrado`.
+   * @throws MontosSinPermiso, RecursoNoEncontrado (también un embargo sin ver embargos), ReintegroInvalido,
+   *   ReintegroExcedeLoDescontado, ReintegroSinMedio,
+   *   ReintegroRequiereAprobacion, ReintegroSinAprobacionPendiente, FechaDePagoInvalida, PeriodoContableCerrado y lo que rechace Bancos.
+   */
+  ejecutar(operador: Operador, datos: Datos) {
+    exigirPermisosDeEscritura(datos.vista, false);
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () => this.registrar(operador, datos));
+  }
+
+  private async registrar(operador: Operador, { descuentoId, solicitud, vista }: Datos) {
+    const { descuentos, consultas, abonos } = this.dependencias;
+    const descuento = await descuentoBloqueado(descuentos, descuentoId);
+    const antes = await consultas.obtener(descuentoId);
+    if (!esVisible(antes, vista)) throw new RecursoNoEncontrado('El descuento');
+    const { avisos, ...abono } = await this.armar(operador, { antes, solicitud });
+    const { empresaId, localidadId, grupoDePagoId } = descuento.instantanea();
+    await abonos.agregar(abono, { empresaId: empresaId.valor, localidadId, grupoDePagoId });
+    await descuentos.guardar(descuento);
+    await this.dejarRastro(abono, antes);
+    await publicarReintegroRegistrado(this.dependencias, { operador, descuento: antes, movimiento: abono });
+    const advertencias = avisos.map((detalle) => ({ codigo: 'aviso_de_bancos', detalle }));
+    return { ...aAbonoDto(abono), pendienteDePago: abono.forma === 'en_planilla', advertencias };
+  }
+
+  /** El reintegro revisado y ya pagado (o puesto en la planilla). */
+  private async armar(
+    operador: Operador,
+    datos: { antes: DescuentoDto; solicitud: SolicitudDeReintegro },
+  ): Promise<AbonoRegistrado & { avisos: string[] }> {
+    const { antes, solicitud } = datos;
+    const montoCentavos = montoDelReintegro(solicitud.monto);
+    const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
+    const motivo = validarReintegro({ montoCentavos, fecha, motivo: solicitud.motivo }, maximoDe(antes));
+    const reintegroId = Identificador.nuevo().valor;
+    const pedido = { antes, solicitud, reintegroId, montoCentavos, fecha };
+    const { avisos, ...pago } = await pagarElReintegro(this.dependencias, operador, pedido);
+    const datosDelAbono = { ...pago, id: reintegroId, descuentoId: antes.id, fecha, montoCentavos, motivo };
+    return { ...reintegroNuevo(operador, datosDelAbono), avisos };
+  }
+
+  private async dejarRastro(abono: AbonoRegistrado, antes: DescuentoDto): Promise<void> {
+    await this.dependencias.auditoria.registrar({
+      recurso: RECURSO_DE_DESCUENTOS,
+      registroId: abono.descuentoId,
+      accion: 'pagar',
+      anterior: { reintegro: aAbonoDto(abono), saldoAntes: antes.saldo },
+    });
+  }
+}

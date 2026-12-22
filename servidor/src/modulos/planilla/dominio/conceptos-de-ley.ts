@@ -39,6 +39,22 @@ const DEFINICIONES: Record<string, Definicion> = {
   indemnizacion: ['INDEMNIZACION', 'Indemnización', 'indemnizacion', 'monto_fijo', SIN_PRORRATEO],
   // C11: lo que paga el patrono por la suspensión de quien no está afiliado (CT art. 67); lo calcula el motor.
   pago_por_suspension_sin_igss: ['SUSP_SIN_IGSS', 'Pago por suspensión sin IGSS', 'complemento_de_subsidio', 'sistema'],
+  // PL-8d: los pone el sistema al condonar una deuda (par) y al reintegrar lo descontado de más; no los crea la empresa.
+  condonacion_de_deuda: ['CONDONACION', 'Condonación de deuda', 'condonacion_de_deuda', 'monto_fijo', SIN_PRORRATEO],
+  condonacion_aplicada: [
+    'CONDON_APLICADA',
+    'Condonación aplicada',
+    'condonacion_aplicada',
+    'monto_fijo',
+    SIN_PRORRATEO,
+  ],
+  reintegro_de_descuento: [
+    'REINTEGRO',
+    'Reintegro de descuento',
+    'reintegro_de_descuento',
+    'monto_fijo',
+    SIN_PRORRATEO,
+  ],
   igss_laboral: ['IGSS_LABORAL', 'Cuota laboral del IGSS', 'igss_laboral', 'sistema'],
   // Fase 1: el ISR se registra como un monto por mes calendario (C10); la proyección llega en la fase 2.
   isr: ['ISR', 'ISR retenido', 'isr', 'monto_mensual', SIN_PRORRATEO],
@@ -47,6 +63,7 @@ const DEFINICIONES: Record<string, Definicion> = {
   anticipo: ['ANTICIPO', 'Anticipo de salario', 'anticipo', 'monto_fijo', SIN_PRORRATEO],
   prestamo_de_tercero: ['PREST_TERCERO', 'Préstamo de tercero', 'prestamo_de_tercero', 'monto_fijo', SIN_PRORRATEO],
   cuota_sindical: ['CUOTA_SINDICAL', 'Cuota sindical', 'cuota_sindical', 'monto_fijo', SIN_PRORRATEO],
+  igss_laboral_asumida: ['IGSS_LAB_ASUMIDA', 'Cuota laboral del IGSS asumida', 'igss_laboral_asumida', 'sistema'],
   igss_patronal: ['IGSS_PATRONAL', 'Cuota patronal del IGSS', 'igss_patronal', 'sistema'],
   irtra: ['IRTRA', 'Aporte al IRTRA', 'irtra', 'sistema'],
   intecap: ['INTECAP', 'Aporte al INTECAP', 'intecap', 'sistema'],

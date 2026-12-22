@@ -105,7 +105,13 @@ describe('constancia de la deuda con el patrono', () => {
     const ayuda = AYUDA_DE_SUBTIPO.tienda_o_comisariato;
     expect(ayuda).toContain('DTE FEL');
     expect(ayuda).toContain('documento firmado por el trabajador');
-    expect(ayuda).toContain('art. 62 a');
-    expect(ayuda).toContain('art. 99');
+    expect(ayuda).toContain('voluntaria');
+    expect(ayuda).toContain('la parte del salario que la ley permite embargar');
+    expect(ayuda).not.toMatch(/art\.|cinco/);
+  });
+
+  it('la ayuda de los daños dice el plazo y que aceptar el daño no es pedir pagar en menos', () => {
+    expect(AYUDA_DE_SUBTIPO.danos).toContain('cinco planillas o más, según el mínimo de su empresa');
+    expect(AYUDA_DE_SUBTIPO.danos).toContain('aceptar el daño no es pedirlo');
   });
 });

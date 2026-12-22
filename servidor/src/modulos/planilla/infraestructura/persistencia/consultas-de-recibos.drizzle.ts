@@ -30,11 +30,12 @@ const COLUMNAS_DE_LA_LINEA_PARA_EL_EVENTO = {
   monto: lineasDeRecibo.monto,
   destino: costosDeRecibo.destino,
   localidadId: costosDeRecibo.localidadDeDestinoId,
-  descuentoId: lineasDeRecibo.descuentoProgramadoId,
+  lineaId: lineasDeRecibo.id,
 };
 
-/** La clase y el beneficiario de los descuentos de una planilla, sin depender de lo que vea quien aprueba (RLS). */
+/** El descuento de una línea, sin depender de lo que vea quien aprueba (RLS). */
 interface DelDescuento {
+  descuentoId: string;
   clase: string;
   beneficiario: string | null;
 }
@@ -79,26 +80,32 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
       .innerJoin(costosDeRecibo, eq(costosDeRecibo.reciboId, recibos.id))
       .where(eq(recibos.planillaId, planillaId))
       .orderBy(asc(recibos.numero), asc(lineasDeRecibo.id));
-    const descuentos = await this.descuentosDeLaPlanilla(planillaId);
-    return filas.map((fila) => {
-      const delDescuento = fila.descuentoId === null ? undefined : descuentos.get(fila.descuentoId);
+    const descuentos = await this.descuentosDeLasLineas(planillaId);
+    return filas.map(({ lineaId, ...fila }) => {
+      const delDescuento = descuentos.get(lineaId);
       return {
         ...fila,
         monto: aCentavos(fila.monto),
+        descuentoId: delDescuento?.descuentoId ?? null,
         beneficiarioTerceroId: delDescuento?.beneficiario ?? null,
         claseDeDescuento: (delDescuento?.clase ?? null) as LineaParaElEvento['claseDeDescuento'],
       };
     });
   }
 
-  private async descuentosDeLaPlanilla(planillaId: string): Promise<Map<string, DelDescuento>> {
+  /** Cada línea con su descuento: el suyo o, si la puso una condonación o un reintegro (novedad), el que la originó. */
+  private async descuentosDeLasLineas(planillaId: string): Promise<Map<string, DelDescuento>> {
     const { rows } = await transaccionEnCurso().execute<{
+      linea_id: string;
       descuento_id: string;
       clase: string;
       beneficiario_tercero_id: string | null;
-    }>(sql`select * from planilla.descuentos_de_la_planilla(${planillaId}::uuid)`);
+    }>(sql`select * from planilla.descuentos_de_las_lineas(${planillaId}::uuid)`);
     return new Map(
-      rows.map((fila) => [fila.descuento_id, { clase: fila.clase, beneficiario: fila.beneficiario_tercero_id }]),
+      rows.map((fila) => [
+        fila.linea_id,
+        { descuentoId: fila.descuento_id, clase: fila.clase, beneficiario: fila.beneficiario_tercero_id },
+      ]),
     );
   }
 

@@ -20,6 +20,10 @@ export class PoliticaDeTrabajadoresEnConfiguracion implements PoliticaDeTrabajad
     return configuracion.lector.obtener<number>('planilla.finiquito.dias_para_pagar', { cuentaId, empresaId });
   }
 
+  finiquitoHabilitado({ cuentaId, empresaId }: ContextoEmpresa): Promise<boolean> {
+    return configuracion.lector.obtener<boolean>('planilla.finiquito.habilitado', { cuentaId, empresaId });
+  }
+
   async reglasDeTerminacion({ cuentaId, empresaId }: ContextoEmpresa): Promise<ReglasDeTerminacion> {
     const lector = configuracion.lector;
     const destino = { cuentaId, empresaId };

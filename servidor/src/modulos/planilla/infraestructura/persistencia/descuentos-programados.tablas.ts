@@ -95,7 +95,7 @@ export const descuentosProgramados = esquemaPlanilla.table(
     montoEnLaLiquidacion: numeric({ precision: 14, scale: 2 }),
     /** La orden de alimentos alcanza la indemnización (CT art. 82 en relación con el 97). */
     alcanzaIndemnizacion: boolean().notNull().default(false),
-    /** La foto de `planilla.anticipos.periodos_minimos` al crear el anticipo (§37.5 d); solo en el anticipo. */
+    /** La foto de `planilla.anticipos.periodos_minimos` al crear el anticipo o la deuda por daños (§37.19). */
     periodosMinimosDelPlan: smallint(),
     ...marcasDeTiempo,
     ...autoria,

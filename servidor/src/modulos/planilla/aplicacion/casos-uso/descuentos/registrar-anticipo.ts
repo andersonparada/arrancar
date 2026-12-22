@@ -11,6 +11,7 @@ import type { RegistroDeOperaciones } from '../../puertos/registro-de-operacione
 import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
 import { fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
 import { PagadorDeAnticipos } from './pagador-de-anticipos.js';
+import { exigirValesActivados } from './avisos-de-descuento.js';
 import { ejecutarUnaVez } from '../../operacion-idempotente.js';
 import { ubicacionDelDescuento } from './ubicacion-del-descuento.js';
 import { datosDeAnticipo, laCuota, montoDelAnticipo } from './datos-de-anticipo.js';
@@ -129,6 +130,7 @@ export class RegistrarAnticipo {
     const { consultas } = this.dependencias;
     const ubicacion = await ubicacionDelDescuento(consultas, { trabajadorId: solicitud.trabajadorId, fecha });
     const conceptoId = await conceptoDelDescuento(consultas, { clase: 'anticipo', conceptoId: solicitud.conceptoId });
+    await exigirValesActivados(this.dependencias.politicas, operador, solicitud.valeDelPeriodo === true);
     const periodosMinimos = await this.dependencias.politicas.periodosMinimos(operador);
     return DescuentoProgramado.crear(Identificador.desde(operador.empresaId), {
       datos: {

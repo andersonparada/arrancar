@@ -133,6 +133,8 @@ export interface SolicitudDeAnticipo extends Omit<DatosDePagoDeAnticipo, 'forma'
   /** Cómo se descuenta: la cuota de cada planilla (por omisión, todo en la primera) o un porcentaje. */
   cuota?: string | null;
   porcentaje?: string | null;
+  /** Vale del período: se cobra en la planilla de su período, sin cuota (`planilla.anticipos.vales_del_periodo`). */
+  valeDelPeriodo?: boolean;
   /** Consta por escrito que el trabajador pidió descontarlo en menos de cinco períodos (CT art. 99). */
   autorizacionEscrita?: boolean;
   conceptoId?: string | null;
@@ -164,7 +166,7 @@ export const esVisible = (descuento: Pick<DescuentoDto, 'clase'>, vista: VistaDe
 /** Lo que se pide para ver el plan de descuento de un anticipo antes de registrarlo. */
 export type SolicitudDePlanDeAnticipo = Pick<
   SolicitudDeAnticipo,
-  'monto' | 'cuota' | 'porcentaje' | 'autorizacionEscrita'
+  'monto' | 'cuota' | 'porcentaje' | 'autorizacionEscrita' | 'valeDelPeriodo'
 >;
 
 /**
@@ -173,7 +175,7 @@ export type SolicitudDePlanDeAnticipo = Pick<
  */
 export interface PlanDeAnticipoDto {
   monto: string;
-  forma: 'cuota' | 'porcentaje';
+  forma: 'cuota' | 'porcentaje' | 'vale_del_periodo';
   /** La cuota de cada planilla; `null` si se descuenta un porcentaje de la base. */
   cuota: string | null;
   porcentaje: string | null;

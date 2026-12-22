@@ -1,6 +1,7 @@
 import type { DatosDeDescuento, SubtipoDeDeuda } from './datos-de-descuento.js';
 import { SUBTIPOS_DE_DEUDA } from './datos-de-descuento.js';
 import { ConstanciaObligatoria, DanosSinAceptacionNiSentencia } from './errores-de-constancia.js';
+import { llevaPlazoMinimo, MINIMO_LEGAL_DE_PERIODOS } from './plazo-del-descuento.js';
 import { DescuentoInvalido } from './errores-de-descuento.js';
 import { esFechaIso } from './fecha-iso.js';
 
@@ -10,8 +11,6 @@ const TIPO_POR_SUBTIPO = {
   tienda_o_comisariato: 'documento_de_venta',
   danos: 'aceptacion_escrita',
 } as const satisfies Record<SubtipoDeDeuda, string>;
-
-const MINIMO_LEGAL_DE_PERIODOS = 5;
 
 const largoValido = (texto: string): boolean => texto.trim().length >= 1 && texto.trim().length <= 60;
 
@@ -75,15 +74,17 @@ function validarConstanciaDeLasDemas(datos: DatosDeDescuento): void {
   if (!admite) throw new DescuentoInvalido('Esta clase de descuento no lleva constancia.');
 }
 
-/** Los períodos mínimos del plan: solo el anticipo los lleva, de 5 en adelante (§37.5 d). */
+/** Los períodos mínimos del plan: solo el anticipo y la deuda por daños los llevan, de 5 en adelante (§37.19). */
 function validarPeriodosDelPlan(datos: DatosDeDescuento): void {
   const periodos = datos.periodosMinimosDelPlan;
-  if (datos.clase !== 'anticipo') {
-    if (periodos !== null) throw new DescuentoInvalido('Los períodos mínimos del plan son solo del anticipo.');
+  if (!llevaPlazoMinimo(datos)) {
+    if (periodos !== null) {
+      throw new DescuentoInvalido('Los períodos mínimos del plan son solo del anticipo y de la deuda por daños.');
+    }
     return;
   }
   if (periodos === null || !Number.isInteger(periodos) || periodos < MINIMO_LEGAL_DE_PERIODOS) {
-    throw new DescuentoInvalido('El plan del anticipo lleva al menos cinco períodos (CT art. 99).');
+    throw new DescuentoInvalido('El plan lleva al menos cinco períodos (CT art. 99).');
   }
 }
 

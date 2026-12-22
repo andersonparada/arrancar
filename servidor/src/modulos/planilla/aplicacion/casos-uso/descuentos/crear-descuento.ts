@@ -1,7 +1,9 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { DescuentoProgramado, type UbicacionDeDescuento } from '../../../dominio/descuento-programado.js';
+import { llevaPlazoMinimo } from '../../../dominio/plazo-del-descuento.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import { ubicacionDelDescuento, ubicacionDelEmbargo } from './ubicacion-del-descuento.js';
@@ -12,6 +14,8 @@ import {
   type SolicitudDeDescuento,
   type VistaDeDescuentos,
 } from '../../dto/descuento.dto.js';
+import { avisoDeInicioLejano, exigirValesActivados } from './avisos-de-descuento.js';
+import { informarDeudaPorDanos, type DependenciasDeDeudaPorDanos } from './deuda-por-danos.js';
 import { publicarAnticipoYaEntregado, type DependenciasDeEventosDeAnticipos } from './eventos-de-anticipos.js';
 import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
 import {
@@ -29,10 +33,14 @@ import {
  * la política de los anticipos (períodos mínimos del plan).
  */
 export type DependenciasDeCreacionDeDescuentos = DependenciasDeDescuentos &
-  DependenciasDeEventosDeAnticipos & { politicas: Pick<PoliticasDeAnticipos, 'periodosMinimos'>; reloj: Reloj };
+  DependenciasDeEventosDeAnticipos &
+  DependenciasDeDeudaPorDanos & {
+    politicas: Pick<PoliticasDeAnticipos, 'periodosMinimos' | 'diasDeInicioLejano' | 'valesDelPeriodo'>;
+    reloj: Reloj;
+  };
 
 /** El descuento creado y, si hace falta, lo que quien lo registra debe tener presente. */
-export type DescuentoCreado = DescuentoDto & { advertencias?: AvisoDePago[] };
+export type DescuentoCreado = DescuentoDto & { advertencias: AvisoDePago[] };
 
 export class CrearDescuento {
   constructor(private readonly dependencias: DependenciasDeCreacionDeDescuentos) {}
@@ -70,9 +78,16 @@ export class CrearDescuento {
       anterior: creado,
       ...(motivo ? { motivo } : {}),
     });
+    await this.informar(operador, creado);
+    const lejano = await avisoDeInicioLejano(this.dependencias, operador, creado.fechaDeInicio);
+    return { ...proyectarDescuento(creado, vista), advertencias: [...avisos, ...lejano] };
+  }
+
+  /** Lo que Contabilidad debe saber: el anticipo ya entregado y la deuda por daños. */
+  private async informar(operador: Operador, creado: DescuentoDto): Promise<void> {
     await publicarAnticipoYaEntregado(this.dependencias, { operador, creado });
-    const proyectado = proyectarDescuento(creado, vista);
-    return avisos.length === 0 ? proyectado : { ...proyectado, advertencias: avisos };
+    const montoCentavos = aCentavos(creado.montoTotal ?? '0');
+    await informarDeudaPorDanos(this.dependencias, { operador, descuento: creado, montoCentavos });
   }
 
   /** El descuento por crear: concepto elegido, ubicación de la persona y beneficiario existente. */
@@ -80,14 +95,15 @@ export class CrearDescuento {
     operador: Operador,
     { solicitud, hoy }: { solicitud: SolicitudDeDescuento; hoy: string },
   ): Promise<DescuentoProgramado> {
-    const { consultas } = this.dependencias;
+    const { consultas, politicas } = this.dependencias;
+    await exigirValesActivados(politicas, operador, solicitud.forma === 'vale_del_periodo');
     const conceptoId = await conceptoDelDescuento(consultas, solicitud);
     const ubicacion = await this.ubicar(solicitud, hoy);
     if (solicitud.beneficiarioTerceroId && !(await consultas.terceroExiste(solicitud.beneficiarioTerceroId))) {
       throw new RecursoNoEncontrado('El beneficiario');
     }
-    const periodos =
-      solicitud.clase === 'anticipo' ? await this.dependencias.politicas.periodosMinimos(operador) : null;
+    const conPlazo = llevaPlazoMinimo({ clase: solicitud.clase, subtipoDeDeuda: solicitud.subtipoDeDeuda ?? null });
+    const periodos = conPlazo ? await politicas.periodosMinimos(operador) : null;
     return DescuentoProgramado.crear(Identificador.desde(operador.empresaId), {
       datos: datosDeDescuento(solicitud, conceptoId, periodos),
       ubicacion,

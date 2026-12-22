@@ -64,9 +64,45 @@ export class RepositorioDeDescuentosDrizzle implements RepositorioDeDescuentos, 
 
   async cambiadosTrasCalcular(planillaId: string): Promise<number> {
     const { rows } = await transaccionEnCurso().execute<{ cuantos: string }>(
-      sql`select planilla.descuentos_cambiados_tras_calcular(${planillaId}::uuid) as cuantos`,
+      sql`select planilla.descuentos_cambiados_tras_calcular(${planillaId}::uuid)
+        + planilla.novedades_de_descuentos_sin_tomar(${planillaId}::uuid)
+        + planilla.lineas_de_novedades_de_descuentos_anuladas(${planillaId}::uuid) as cuantos`,
     );
     return Number(rows[0]?.cuantos ?? 0);
+  }
+
+  async conNovedadesSinAlDia(planillaId: string): Promise<string[]> {
+    const { rows } = await transaccionEnCurso().execute<{ trabajador_id: string }>(sql`
+      select trabajador_id from planilla.novedades_de_descuentos_por_tomar(${planillaId}::uuid)
+      union
+      select n.trabajador_id
+        from planilla.recibos r
+        join planilla.lineas_de_recibo l on l.recibo_id = r.id
+        join planilla.novedades n on n.id = l.novedad_id and n.origen = 'descuentos'
+       where r.planilla_id = ${planillaId}::uuid and r.vigente
+         and (n.estado = 'anulada' or n.planilla_id is distinct from r.planilla_id)`);
+    return rows.map((fila) => fila.trabajador_id);
+  }
+
+  async cerradoPorFiniquito(descuentoId: string): Promise<boolean> {
+    const { rows } = await transaccionEnCurso().execute<{ hay: boolean }>(
+      sql`select planilla.cerrado_por_finiquito(${descuentoId}::uuid) as hay`,
+    );
+    return rows[0]?.hay === true;
+  }
+
+  async hayEnFiniquitoDe(planillaId: string): Promise<boolean> {
+    const { rows } = await transaccionEnCurso().execute<{ hay: boolean }>(
+      sql`select planilla.hay_descuentos_en_finiquito_de(${planillaId}::uuid) as hay`,
+    );
+    return rows[0]?.hay === true;
+  }
+
+  async hayReintegrosSinRespaldo(planillaId: string): Promise<boolean> {
+    const { rows } = await transaccionEnCurso().execute<{ hay: boolean }>(
+      sql`select planilla.hay_reintegros_sin_respaldo(${planillaId}::uuid) as hay`,
+    );
+    return rows[0]?.hay === true;
   }
 
   async sobreElSaldo(planillaId: string): Promise<number> {

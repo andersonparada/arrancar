@@ -27,6 +27,7 @@ export interface ConceptoDeNovedad {
 }
 
 const CENTESIMAS_DE_DIA = 100;
+const DE_SOLO_EL_SISTEMA: ReadonlySet<string> = new Set(['condonacion_de_deuda', 'reintegro_de_descuento']);
 const MEDIO_DIA = 50;
 const FORMA_DE_NUMERO = /^\d{1,8}(\.\d{1,2})?$/;
 const FORMA_DE_MONTO = /^\d{1,12}(\.\d{1,2})?$/;
@@ -121,6 +122,9 @@ export function validarNovedad(datos: DatosDeNovedad, limites: LimitesDeNovedad)
  */
 export function exigirConceptoDeLaClase(clase: ClaseDeNovedad, concepto: ConceptoDeNovedad): void {
   if (clase === 'ausencia') return;
+  if (concepto.naturaleza !== undefined && DE_SOLO_EL_SISTEMA.has(concepto.naturaleza)) {
+    throw new ConceptoNoSirveParaLaNovedad('Ese concepto lo pone Arrancar al condonar o reintegrar un descuento.');
+  }
   const forma = FORMA_DE_CALCULO_POR_CLASE[clase];
   if (concepto.formaDeCalculo !== forma || concepto.tipo !== 'ingreso') {
     throw new ConceptoNoSirveParaLaNovedad(

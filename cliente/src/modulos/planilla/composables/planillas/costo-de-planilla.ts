@@ -1,7 +1,7 @@
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { Planilla } from '../../servicios/planillas.api';
 
-/** Lo que cuesta la planilla a la empresa: lo devengado más lo que paga la empresa por aportes y provisiones. */
+/** Lo que cuesta la planilla a la empresa: lo devengado (sin reintegros de descuentos) más lo que paga la empresa por aportes y provisiones. */
 export interface CostoDeLaPlanilla {
   devengado: string;
   aportes: string;
@@ -20,11 +20,13 @@ export function costoDeLaPlanilla(planilla: Planilla): CostoDeLaPlanilla | null 
   const aportes = centavosDe(planilla.totalAportes);
   const provisiones = centavosDe(planilla.totalProvisiones);
   if (devengado === null || aportes === null || provisiones === null) return null;
+  // Devolver un descuento hecho de más no es un gasto: ese dinero ya se había descontado.
+  const salarial = devengado - (centavosDe(planilla.totalReintegros ?? null) ?? 0);
   return {
-    devengado: centavosATexto(devengado),
+    devengado: centavosATexto(salarial),
     aportes: centavosATexto(aportes),
     provisiones: centavosATexto(provisiones),
-    total: centavosATexto(devengado + aportes + provisiones),
+    total: centavosATexto(salarial + aportes + provisiones),
   };
 }
 

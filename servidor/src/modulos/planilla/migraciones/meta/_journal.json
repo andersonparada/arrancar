@@ -540,6 +540,55 @@
       "when": 1797924717796,
       "tag": "0076_cuota_del_mes_solo_de_lo_que_falta",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1797933997535,
+      "tag": "0077_pl_8d_condonaciones_y_vales",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1797934000375,
+      "tag": "0078_pl_8d_declaracion_con_cuota_asumida",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1797934003777,
+      "tag": "0079_pl_8d_funciones_de_descuentos",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1797934006645,
+      "tag": "0080_pl_8d_anulacion_de_reintegros",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1797934009056,
+      "tag": "0081_pl_8d_hallazgos",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1797934011327,
+      "tag": "0082_pl_8d_cierre_por_finiquito",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1797941555901,
+      "tag": "0083_pl_8d_periodos_de_los_danos",
+      "breakpoints": true
     }
   ]
 }

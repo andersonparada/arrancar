@@ -1,7 +1,7 @@
 /**
  * PL-8d (`docs/modulos/diseno-planilla.md` §37.10 prueba 2): un usuario de la misma empresa sin la localidad del descuento
- * no ve el descuento ni sus abonos y recibe 404 al abonar o anular; y con Bancos activo el abono responde
- * `abono_con_bancos_activo` mientras el depósito de Bancos no exista (§37.13 decisión 4).
+ * no ve el descuento ni sus abonos y recibe 404 al abonar o anular; y con Bancos activo el abono pide la
+ * cuenta del depósito (`abono_sin_cuenta_de_deposito`, §37.4).
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
@@ -135,7 +135,7 @@ describe('el alcance por grupo de pago de los abonos', () => {
 });
 
 describe('abonar con Bancos activo', () => {
-  it('responde abono_con_bancos_activo y no guarda nada', async () => {
+  it('pide la cuenta del depósito (abono_sin_cuenta_de_deposito) y no guarda nada', async () => {
     const escenario = await prepararPlanilla(conBancos);
     const deuda = await crearDescuento(
       conBancos.propietario,
@@ -144,8 +144,8 @@ describe('abonar con Bancos activo', () => {
 
     const abono = await conBancos.propietario.post(`${RUTA}/${deuda.id}/abonos`, CUERPO_DE_ABONO);
 
-    expect(abono.estado).toBe(422);
-    expect(abono.cuerpo.error.codigo).toBe('abono_con_bancos_activo');
+    expect(abono.estado).toBe(400);
+    expect(abono.cuerpo.error.codigo).toBe('abono_sin_cuenta_de_deposito');
     const lista = await conBancos.propietario.get(`${RUTA}/${deuda.id}/abonos`);
     expect(lista.cuerpo).toEqual([]);
   });

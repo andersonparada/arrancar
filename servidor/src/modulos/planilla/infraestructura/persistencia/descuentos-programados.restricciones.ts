@@ -44,12 +44,14 @@ const CLASES = sql.raw(
 function reglasDeLaCuota(t: Columnas) {
   return [
     check('descuentos_clase_valida', sql`${t.clase} in (${CLASES})`),
-    check('descuentos_forma_valida', sql`${t.forma} in ('cuota', 'porcentaje', 'monto_mensual')`),
+    check('descuentos_forma_valida', sql`${t.forma} in ('cuota', 'porcentaje', 'monto_mensual', 'vale_del_periodo')`),
     check(
       'descuentos_forma_con_su_cuota',
       sql`(${t.forma} = 'porcentaje' and ${t.porcentaje} > 0 and ${t.porcentaje} <= 100 and ${t.cuota} is null)
-        or (${t.forma} in ('cuota', 'monto_mensual') and ${t.cuota} > 0 and ${t.porcentaje} is null)`,
+        or (${t.forma} in ('cuota', 'monto_mensual') and ${t.cuota} > 0 and ${t.porcentaje} is null)
+        or (${t.forma} = 'vale_del_periodo' and ${t.cuota} is null and ${t.porcentaje} is null)`,
     ),
+    check('descuentos_vale_solo_de_anticipo', sql`${t.forma} <> 'vale_del_periodo' or ${t.clase} = 'anticipo'`),
     check('descuentos_monto_total_positivo', sql`${t.montoTotal} is null or ${t.montoTotal} > 0`),
     check(
       'descuentos_condonable_con_total',

@@ -1,15 +1,19 @@
 <script setup lang="ts">
+import { usarConfiguracionDeDescuentos } from '../../composables/descuentos/configuracion-de-descuentos';
 import type { usarDescuentos } from '../../composables/descuentos/usar-descuentos';
 import VentanaDeAbonos from './VentanaDeAbonos.vue';
 import VentanaDeAnticipo from './VentanaDeAnticipo.vue';
 import VentanaDeCierreDeDescuento from './VentanaDeCierreDeDescuento.vue';
 import VentanaDeDescuento from './VentanaDeDescuento.vue';
 import VentanaDePagoDeAnticipo from './VentanaDePagoDeAnticipo.vue';
+import VentanaDeReintegros from './VentanaDeReintegros.vue';
 
 /** Las ventanas de los descuentos: registrar o corregir, anticipo, pago del anticipo, cierre y abonos. */
 const props = defineProps<{ pantalla: ReturnType<typeof usarDescuentos>; nombreFijo: string | null }>();
-const { descuento, anticipo, pago, cierre, abonos, permisosDeAbonos, medios, personas, permisos } = props.pantalla;
+const { descuento, anticipo, pago, cierre, abonos, reintegros, permisosDeAbonos, medios, personas, permisos } =
+  props.pantalla;
 const personaFija = props.nombreFijo !== null;
+const configuracion = usarConfiguracionDeDescuentos();
 </script>
 
 <template>
@@ -33,6 +37,7 @@ const personaFija = props.nombreFijo !== null;
     :bancos-activo="medios.bancosActivo"
     :persona-fija="personaFija"
     :nombre-de-la-persona="nombreFijo ?? ''"
+    :con-vales="configuracion.valesDelPeriodo"
     @cerrar="anticipo.cerrar"
     @guardar="anticipo.guardar"
   />
@@ -50,8 +55,20 @@ const personaFija = props.nombreFijo !== null;
     v-model="cierre.edicion.value"
     :errores="cierre.errores.value"
     :enviando="cierre.enviando.value"
+    :tratamientos="cierre.tratamientos"
     @cerrar="cierre.cerrar"
     @guardar="cierre.guardar"
   />
-  <VentanaDeAbonos :pantalla="abonos" :permisos="permisosDeAbonos" />
+  <VentanaDeAbonos
+    :pantalla="abonos"
+    :permisos="permisosDeAbonos"
+    :cuentas="medios.opcionesDeCuentas.value"
+    :puede-ver-cuentas="medios.puedeVerCuentas"
+  />
+  <VentanaDeReintegros
+    :pantalla="reintegros"
+    :permisos="permisos"
+    :cuentas="medios.opcionesDeCuentas.value"
+    :chequeras="medios.opcionesDeChequeras.value"
+  />
 </template>

@@ -105,8 +105,7 @@ async function calcularFiniquito() {
   return { id: creada.cuerpo.id as string, recibo: recibo! };
 }
 
-const anularDescuento = (id: string) =>
-  cuenta.propietario.post(`${RUTA_DE_DESCUENTOS}/${id}/anular`, { motivo: 'Cierre de la prueba' });
+const anularDescuento = (id: string) => anularParaCerrar(cuenta.propietario, id);
 const anularFiniquito = (id: string) =>
   cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${id}/anular`, { motivo: 'Cierre de la prueba de descuentos' });
 const descartarFiniquito = (id: string) => cuenta.propietario.delete(`${RUTA_DE_PLANILLAS}/${id}`);
@@ -259,3 +258,20 @@ describe('finiquito con descuentos programados (PL-8f)', () => {
     });
   });
 });
+
+/**
+ * Cierre de un caso: la deuda con el patrono pide la causa. La condonación que deja anular lo entregado se descarta,
+ * porque si no la pagaría el finiquito del caso siguiente (§37.18).
+ */
+async function anularParaCerrar(cliente: ClienteApi, id: string) {
+  const ruta = `${RUTA_DE_DESCUENTOS}/${id}/anular`;
+  let respuesta = await cliente.post(ruta, { motivo: 'Cierre de la prueba' });
+  if (respuesta.cuerpo.error?.codigo === 'causa_de_anulacion_obligatoria')
+    respuesta = await cliente.post(ruta, { motivo: 'Cierre de la prueba', causa: 'registro_por_error' });
+  await comoPropietario(
+    `update planilla.novedades set estado = 'anulada' where planilla_id is null and origen = 'descuentos'
+       and documento_de_origen_id in (select id from planilla.condonaciones where descuento_id = $1)`,
+    [id],
+  );
+  return respuesta;
+}

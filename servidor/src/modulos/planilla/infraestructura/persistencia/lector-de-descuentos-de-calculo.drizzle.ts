@@ -9,10 +9,12 @@ import type {
   PlanillaParaLeer,
 } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import { saldoDelDescuento } from '../../dominio/abonos/saldo-del-descuento.js';
+import { cuotaDelVale } from '../../dominio/vale-del-periodo.js';
 import { PlanillaFueraDeAlcance } from '../../dominio/errores-de-planilla.js';
 import { primerDiaDelMes, ultimoDiaDelMes } from '../../dominio/periodos-de-planilla.js';
 import { sumasDeAbonosPorDescuento, type SumasDeAbonos } from './abonos-de-descuentos.drizzle.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
+import { tomadoEnElPeriodoDeLosVales } from './vales-de-calculo.drizzle.js';
 
 type Fila = typeof descuentosProgramados.$inferSelect;
 
@@ -81,30 +83,67 @@ function montoEnLaLiquidacionDe(fila: Fila, descontado: Descontado | undefined):
   return Math.max(0, aCentavos(fila.montoEnLaLiquidacion) - (descontado?.enFiniquitos ?? 0));
 }
 
+/** La cuota de la planilla: la escrita o, en un vale del período, la que sale de lo que su planilla ya tomó (§37.5 c). */
+function cuotaDe(
+  fila: Fila,
+  planilla: PlanillaParaLeer,
+  { saldo, delVale }: { saldo: number | null; delVale: number },
+): number | null {
+  if (fila.forma !== 'vale_del_periodo') return fila.cuota === null ? null : aCentavos(fila.cuota);
+  return cuotaDelVale({
+    esDeSuPeriodo: fila.fechaDeInicio >= planilla.desde && fila.fechaDeInicio <= planilla.hasta,
+    montoTotalCentavos: aCentavos(fila.montoTotal ?? '0'),
+    saldoCentavos: saldo ?? 0,
+    tomadoEnSuPeriodoCentavos: delVale,
+    periodosMinimos: fila.periodosMinimosDelPlan ?? 5,
+  });
+}
+
 function aDescuentoDeCalculo(
   fila: Fila,
-  descontado: Descontado | undefined,
-  abonos: SumasDeAbonos | undefined,
+  planilla: PlanillaParaLeer,
+  sumas: { descontado: Descontado | undefined; abonos: SumasDeAbonos | undefined; delVale: number | undefined },
 ): DescuentoDeCalculo {
+  const { descontado, abonos, delVale } = sumas;
+  const saldo = saldoDeCalculo(fila, descontado?.tomado ?? 0, abonos);
+  const cuota = cuotaDe(fila, planilla, { saldo, delVale: delVale ?? 0 });
   return {
-    id: fila.id,
-    conceptoId: fila.conceptoId,
-    clase: fila.clase,
-    forma: fila.forma,
-    cuota: fila.cuota === null ? null : aCentavos(fila.cuota),
-    porcentaje: fila.porcentaje,
-    saldo: saldoDeCalculo(fila, descontado?.tomado ?? 0, abonos),
+    ...ordenDe(fila),
+    cuota,
+    saldo,
     descontadoEnElMes: descontado?.delMes ?? 0,
-    fechaDeInicio: fila.fechaDeInicio,
-    fechaDeNotificacion: fila.fechaDeNotificacion,
-    alcanzaAguinaldoYBono14: fila.alcanzaAguinaldoYBono14,
-    incluyeBonificacion: fila.incluyeBonificacion,
-    alimentosAtrasadosDesde: fila.alimentosAtrasadosDesde,
-    enLaLiquidacion: fila.enLaLiquidacion,
     montoEnLaLiquidacion: montoEnLaLiquidacionDe(fila, descontado),
-    alcanzaIndemnizacion: fila.alcanzaIndemnizacion,
   };
 }
+
+/** Lo que el cálculo toma tal cual de lo registrado. */
+const ordenDe = (fila: Fila) => ({
+  id: fila.id,
+  conceptoId: fila.conceptoId,
+  clase: fila.clase,
+  forma: fila.forma,
+  porcentaje: fila.porcentaje,
+  fechaDeInicio: fila.fechaDeInicio,
+  fechaDeNotificacion: fila.fechaDeNotificacion,
+  alcanzaAguinaldoYBono14: fila.alcanzaAguinaldoYBono14,
+  incluyeBonificacion: fila.incluyeBonificacion,
+  alimentosAtrasadosDesde: fila.alimentosAtrasadosDesde,
+  enLaLiquidacion: fila.enLaLiquidacion,
+  alcanzaIndemnizacion: fila.alcanzaIndemnizacion,
+});
+
+/** Los descuentos vigentes de esas personas que ya empezaron. */
+const vigentesDe = (planilla: PlanillaParaLeer, trabajadorIds: string[], finiquito?: CorteDelFiniquito) =>
+  transaccionEnCurso()
+    .select()
+    .from(descuentosProgramados)
+    .where(
+      and(
+        inArray(descuentosProgramados.trabajadorId, trabajadorIds),
+        eq(descuentosProgramados.estado, 'vigente'),
+        yaEmpezo(planilla, finiquito),
+      ),
+    );
 
 /**
  * Los descuentos programados vigentes de las personas de la planilla que ya empezaron, con su saldo y lo descontado en el
@@ -121,20 +160,14 @@ export class LectorDeDescuentosDeCalculoDrizzle implements LectorDeDescuentosDeC
     const resultado = new Map<string, DescuentoDeCalculo[]>(trabajadorIds.map((id) => [id, []]));
     if (trabajadorIds.length === 0) return resultado;
     await exigirTodosALaVista(trabajadorIds);
-    const filas = await transaccionEnCurso()
-      .select()
-      .from(descuentosProgramados)
-      .where(
-        and(
-          inArray(descuentosProgramados.trabajadorId, trabajadorIds),
-          eq(descuentosProgramados.estado, 'vigente'),
-          yaEmpezo(planilla, finiquito),
-        ),
-      );
+    const filas = await vigentesDe(planilla, trabajadorIds, finiquito);
     const descontado = await descontadoDe(planilla, trabajadorIds);
     const abonos = await sumasDeAbonosPorDescuento(filas.map((fila) => fila.id));
-    for (const fila of filas)
-      resultado.get(fila.trabajadorId)?.push(aDescuentoDeCalculo(fila, descontado.get(fila.id), abonos.get(fila.id)));
+    const vales = await tomadoEnElPeriodoDeLosVales(planilla.planillaId, trabajadorIds);
+    for (const fila of filas) {
+      const sumas = { descontado: descontado.get(fila.id), abonos: abonos.get(fila.id), delVale: vales.get(fila.id) };
+      resultado.get(fila.trabajadorId)?.push(aDescuentoDeCalculo(fila, planilla, sumas));
+    }
     return resultado;
   }
 }

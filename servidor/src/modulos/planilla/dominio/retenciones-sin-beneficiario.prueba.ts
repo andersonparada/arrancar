@@ -16,6 +16,7 @@ const linea = (cambios: Partial<LineaDeEventoDePlanilla>): LineaDeEventoDePlanil
   cotizaIgss: true,
   contraProvisionCentavos: 0,
   excesoCentavos: 0,
+  claseDeDescuento: null,
   beneficiarioTerceroId: null,
   descripcion: null,
   reserva: null,

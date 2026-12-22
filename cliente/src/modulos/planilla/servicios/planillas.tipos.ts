@@ -38,6 +38,8 @@ export interface Planilla {
   aprobadaPorLaMismaPersona: boolean;
   localidadId: string | null;
   totalDevengado: string | null;
+  /** Reintegros de descuentos incluidos en lo devengado: no son costo de la empresa. */
+  totalReintegros?: string | null;
   totalDescuentos: string | null;
   totalNeto: string | null;
   totalAportes: string | null;

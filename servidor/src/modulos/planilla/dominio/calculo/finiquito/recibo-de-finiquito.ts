@@ -6,7 +6,13 @@ import type { AvisoDeRecibo, LineaCalculada, ReciboCalculado } from '../salida.j
 import { totalesDe } from '../totales.js';
 import { centavosDeTexto } from '../dinero.js';
 import { aEntero } from '../fraccion.js';
-import { cotizaElFiniquito, cuotasDeFiniquito, type DatosDeCuotasDeFiniquito } from './cuotas-de-finiquito.js';
+import { retenerLoDeLeyDelFiniquito } from './cuota-asumida-del-finiquito.js';
+import {
+  contextoDeCuotas,
+  cotizaElFiniquito,
+  cuotasDeFiniquito,
+  type DatosDeCuotasDeFiniquito,
+} from './cuotas-de-finiquito.js';
 import { aplicarDescuentosDelFiniquito } from './descuentos-de-finiquito.js';
 import type { DatosDeDescuentosDelFiniquito } from './tipos-de-descuentos.js';
 import type { ComputoDeFiniquito } from './tipos.js';
@@ -57,7 +63,9 @@ export interface DatosDelReciboDeFiniquito {
  * líneas cancelan las provisiones.
  */
 export function reciboDeFiniquito({ cuotas, lineas, avisos, descuentos }: DatosDelReciboDeFiniquito): ReciboCalculado {
-  const aplicados = aplicarDescuentosDelFiniquito([...lineas, ...cuotasDeFiniquito(cuotas, lineas)], descuentos);
+  const conCuotas = [...lineas, ...cuotasDeFiniquito(cuotas, lineas)];
+  const deLey = retenerLoDeLeyDelFiniquito(conCuotas, contextoDeCuotas(cuotas));
+  const aplicados = aplicarDescuentosDelFiniquito(deLey.lineas, descuentos);
   const lista = aplicados.lineas;
   return {
     diasPagados: '0.00',
@@ -68,6 +76,6 @@ export function reciboDeFiniquito({ cuotas, lineas, avisos, descuentos }: DatosD
     bases: basesDe(lista),
     ...totalesDe(lista),
     lineas: lista,
-    avisos: [...avisos, ...aplicados.avisos],
+    avisos: [...avisos, ...deLey.avisos, ...aplicados.avisos],
   };
 }

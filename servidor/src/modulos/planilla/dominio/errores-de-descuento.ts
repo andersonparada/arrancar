@@ -137,8 +137,13 @@ export class AnticipoInformadoNoSube extends ReglaDeNegocioInfringida {
 export class DescuentosCambiadosDespuesDeCalcular extends ReglaDeNegocioInfringida {
   readonly codigo = 'descuentos_cambiados_despues_de_calcular';
 
-  constructor() {
-    super('Cambiaron los descuentos de la planilla después de calcularla. Vuelva a calcularla antes de aprobarla.');
+  /** @param personas quienes tienen una condonación o un reintegro sin tomar, entre los que ve quien aprueba. */
+  constructor(personas: readonly string[] = []) {
+    super(
+      personas.length === 0
+        ? 'Cambiaron los descuentos de la planilla después de calcularla. Vuelva a calcularla antes de aprobarla.'
+        : `La condonación o el reintegro de ${personas.join(', ')} no está al día en la planilla. Vuelva a calcularla antes de aprobarla.`,
+    );
   }
 }
 
@@ -159,15 +164,6 @@ export class AnticipoSinPagoRegistrado extends ReglaDeNegocioInfringida {
 
   constructor() {
     super('Ese descuento no es un anticipo con su pago registrado en Planilla.');
-  }
-}
-
-/** El movimiento de Bancos respalda el pago de un anticipo: se anula desde Planilla. */
-export class MovimientoDeAnticipo extends ReglaDeNegocioInfringida {
-  readonly codigo = 'movimiento_de_anticipo';
-
-  constructor() {
-    super('Ese movimiento respalda el pago de un anticipo de salario: anule el anticipo desde Planilla.');
   }
 }
 
@@ -233,5 +229,46 @@ export class MontoTotalNoSeQuita extends ReglaDeNegocioInfringida {
 
   constructor() {
     super('No se quita el monto total de un anticipo o de una deuda con el patrono: bájelo (es condonar) o termínelo.');
+  }
+}
+
+/** Con `planilla.descuentos.aumento_de_deuda = exigir_constancia`, subir la deuda pide el documento del aumento. */
+export class AumentoDeDeudaSinConstancia extends DatoInvalido {
+  readonly codigo = 'constancia_del_aumento_obligatoria';
+
+  constructor() {
+    super('Para subir la deuda, anote el número o la fecha del documento que respalda el aumento.', {
+      campo: 'constanciaNumero',
+    });
+  }
+}
+
+/** El vale del período se acepta solo con `planilla.anticipos.vales_del_periodo` activada. */
+export class ValesDelPeriodoApagados extends ReglaDeNegocioInfringida {
+  readonly codigo = 'vales_del_periodo_apagados';
+
+  constructor() {
+    super('La empresa no tiene activados los vales del período.');
+  }
+}
+
+/** Una deuda por daños no se vuelve otra cosa, ni al revés: la constancia prueba otra causa (CT art. 61). */
+export class CambioDeSubtipoConDanos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'subtipo_de_danos_no_se_cambia';
+
+  constructor() {
+    super(
+      'No se cambia una deuda por daños a otro tipo, ni al revés: anúlela por error de registro y cree la correcta',
+      { campo: 'subtipoDeDeuda' },
+    );
+  }
+}
+
+/** Cambiar de qué es la deuda y el monto a la vez no deja saber qué pasó con cada cosa. */
+export class CambioDeSubtipoConMonto extends ReglaDeNegocioInfringida {
+  readonly codigo = 'subtipo_con_cambio_de_monto';
+
+  constructor() {
+    super('No cambie el monto total en la misma corrección que cambia de qué es la deuda.', { campo: 'montoTotal' });
   }
 }

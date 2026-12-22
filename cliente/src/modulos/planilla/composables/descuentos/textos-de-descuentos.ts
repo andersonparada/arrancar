@@ -27,6 +27,7 @@ export const NOMBRES_DE_FORMA: Record<FormaDeDescuento, string> = {
   cuota: 'Cuota fija en cada planilla',
   porcentaje: 'Porcentaje de la base embargable',
   monto_mensual: 'Tope por mes calendario',
+  vale_del_periodo: 'Vale del período',
 };
 
 export const NOMBRES_DE_ESTADO: Record<EstadoDeDescuento, string> = {
@@ -96,6 +97,8 @@ export const AYUDA_DE_FORMA: Record<FormaDeDescuento, string> = {
   cuota: 'Se descuenta este monto en cada planilla, hasta cubrir el monto total.',
   porcentaje: 'Se descuenta este porcentaje de lo embargable de cada planilla.',
   monto_mensual: 'Se descuenta hasta este monto por mes calendario, repartido entre las planillas del mes.',
+  vale_del_periodo:
+    'Se descuenta completo en la planilla de la fecha «Se descuenta desde»; lo que no quepa, en las siguientes.',
 };
 
 /** Qué dice la tarjeta de un descuento; el dinero sale solo para quien ve montos (llega en `null` si no). */
@@ -151,6 +154,7 @@ export function textoDelCobro(descuento: Pick<Descuento, 'forma' | 'cuota' | 'po
   if (descuento.forma === 'porcentaje') {
     return descuento.porcentaje === null ? '' : `${formatearPorcentaje(descuento.porcentaje)} de lo embargable`;
   }
+  if (descuento.forma === 'vale_del_periodo') return 'Completo en la planilla de su período';
   if (descuento.cuota === null) return '';
   const monto = formatearMonto(descuento.cuota);
   return descuento.forma === 'cuota' ? `${monto} por planilla` : `Hasta ${monto} por mes`;
@@ -179,33 +183,10 @@ function detallesDeSaldo(descuento: Descuento): DetalleDeRegistro[] {
     detalles.push({ etiqueta: 'Descontado', valor: formatearMonto(descuento.descontado) });
   if (descuento.abonado !== null && Number(descuento.abonado) > 0)
     detalles.push({ etiqueta: 'Abonado', valor: formatearMonto(descuento.abonado) });
+  if (Number(descuento.reintegrado ?? 0) > 0)
+    detalles.push({ etiqueta: 'Reintegrado', valor: formatearMonto(descuento.reintegrado) });
   if (descuento.saldo !== null) detalles.push({ etiqueta: 'Saldo', valor: formatearMonto(descuento.saldo) });
   return detalles;
-}
-
-/** Hay saldo por cobrar: es lo que se condona si se termina o se anula (solo anticipos y deudas con el patrono). */
-export function saldoPorCobrar(descuento: Pick<Descuento, 'clase' | 'saldo'>): number {
-  if (descuento.clase !== 'anticipo' && descuento.clase !== 'deuda_con_el_patrono') return 0;
-  return Math.max(0, Number(descuento.saldo ?? 0));
-}
-
-/** Lo que se le explica a quien va a terminar o anular: qué pasa con lo ya descontado y con el saldo. */
-export function resumenDelCierre(descuento: Descuento, accion: 'terminar' | 'anular'): string[] {
-  const lineas = [
-    accion === 'terminar'
-      ? 'Deja de descontarse desde la próxima planilla. Lo ya descontado se queda como está.'
-      : 'Se anula como si no se hubiera registrado. Solo se puede si ninguna planilla aprobada lo descontó; si ya descontó, termínelo.',
-  ];
-  const saldo = saldoPorCobrar(descuento);
-  if (saldo > 0) {
-    lineas.push(
-      `Queda un saldo de ${formatearMonto(saldo)} sin cobrar: al cerrarlo se perdona, es decir, se deja de cobrar a la persona. Hace falta el permiso de condonar. Lo perdonado puede ser salario afecto a IGSS e ISR y el sistema todavía no lo agrega a la planilla: avise a su contador.`,
-    );
-  }
-  if (accion === 'anular' && descuento.formaDePago !== null && descuento.formaDePago !== 'efectivo_sin_banco') {
-    lineas.push('El anticipo salió de Bancos: Bancos anulará también su movimiento.');
-  }
-  return lineas;
 }
 
 /** El resultado de registrar un anticipo, en una frase para el aviso de éxito. */

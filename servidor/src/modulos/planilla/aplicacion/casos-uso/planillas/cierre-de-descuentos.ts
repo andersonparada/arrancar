@@ -1,12 +1,16 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
-import { PlanillaConDescuentoCondonado } from '../../../dominio/abonos/errores-de-abono.js';
+import {
+  PlanillaConDescuentoCondonado,
+  PlanillaConDescuentoEnFiniquito,
+  PlanillaConReintegro,
+} from '../../../dominio/abonos/errores-de-abono.js';
 import { DescuentosCambiadosDespuesDeCalcular, DescuentoSobreElSaldo } from '../../../dominio/errores-de-descuento.js';
 import { RECURSO_DE_DESCUENTOS } from '../descuentos/dependencias-de-descuentos.js';
 import type { DescuentoCambiado } from '../../puertos/puertos-de-descuentos.js';
 import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
 
-type Dependencias = Pick<DependenciasDeCalculo, 'descuentos' | 'auditoria'>;
+type Dependencias = Pick<DependenciasDeCalculo, 'descuentos' | 'consultasDeDescuentos' | 'auditoria'>;
 type DependenciasDeEmbargos = Dependencias & Pick<DependenciasDeCalculo, 'embargosAlTerminar' | 'politicasDeEmbargos'>;
 
 /**
@@ -16,7 +20,17 @@ type DependenciasDeEmbargos = Dependencias & Pick<DependenciasDeCalculo, 'embarg
  */
 export async function exigirDescuentosAlDia(dependencias: Dependencias, planillaId: string): Promise<void> {
   if ((await dependencias.descuentos.cambiadosTrasCalcular(planillaId)) > 0)
-    throw new DescuentosCambiadosDespuesDeCalcular();
+    throw new DescuentosCambiadosDespuesDeCalcular(await personasPorResolver(dependencias, planillaId));
+}
+
+/** Los nombres de quienes traban la aprobación por una condonación o un reintegro, hasta donde llega el alcance. */
+async function personasPorResolver(dependencias: Dependencias, planillaId: string): Promise<string[]> {
+  const nombres: string[] = [];
+  for (const id of await dependencias.descuentos.conNovedadesSinAlDia(planillaId)) {
+    const nombre = await dependencias.consultasDeDescuentos.nombreDelTrabajador(id);
+    if (nombre !== null) nombres.push(nombre);
+  }
+  return nombres;
 }
 
 /**
@@ -41,12 +55,14 @@ export async function cerrarDescuentosCubiertos(dependencias: Dependencias, plan
 }
 
 /**
- * Al anular, un descuento que otra causa cerró después (condonación, anulación o finiquito) no se reabre ni se pierde sin
+ * Al anular, un descuento que otra causa cerró después (condonación, anulación o un finiquito) no se reabre ni se pierde sin
  * registro: la anulación se rechaza (§37.14).
- * @throws PlanillaConDescuentoCondonado
+ * @throws PlanillaConDescuentoEnFiniquito, PlanillaConDescuentoCondonado o PlanillaConReintegro
  */
 export async function reabrirDescuentosCubiertos(dependencias: Dependencias, planillaId: string): Promise<void> {
+  if (await dependencias.descuentos.hayEnFiniquitoDe(planillaId)) throw new PlanillaConDescuentoEnFiniquito();
   if (await dependencias.descuentos.hayCerradosDespuesDe(planillaId)) throw new PlanillaConDescuentoCondonado();
+  if (await dependencias.descuentos.hayReintegrosSinRespaldo(planillaId)) throw new PlanillaConReintegro();
   const cambiados = await dependencias.descuentos.reabrirCubiertosPor(planillaId);
   await dejarRastro(dependencias, { cambiados, accion: 'reabrir', planillaId });
 }

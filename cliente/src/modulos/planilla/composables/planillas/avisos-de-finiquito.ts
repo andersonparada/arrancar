@@ -141,6 +141,11 @@ export const TEXTOS_DE_FINIQUITO: Record<string, TextoDeAviso> = {
       'El mínimo que protege el embargo se midió suponiendo una jornada de 8 horas, porque la condición de la persona no trae jornada. Complete la jornada y calcule otra vez.',
     gravedad: 'revisar',
   },
+  isr_sin_descontar_en_la_liquidacion: {
+    texto:
+      'El ISR no cupo en lo que queda del salario después de la cuota del IGSS: no se descontó completo ni se toma de las prestaciones. Consulte a su contador, porque la empresa responde ante la SAT.',
+    gravedad: 'revisar',
+  },
   ajuste_reducido_al_limite_legal: {
     texto:
       'Un anticipo, deuda con el patrono, préstamo o descuento voluntario ajustado a mano pasaba de lo que la ley permite retener y se redujo al límite. Lo que falta sigue vigente como saldo (en un tercero, con ese tercero) y aparece en la constancia; no se condona.',
