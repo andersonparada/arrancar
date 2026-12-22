@@ -155,6 +155,16 @@ export interface BaseDeActivo {
   baseFiscalCentavos: number;
 }
 
+/** Algo pendiente en otro módulo que conviene ver antes de cerrar el mes. */
+export interface AvisoDeCierreDeModulo {
+  codigo: string;
+  /** Lo que se cuenta, en palabras: el texto del hallazgo es «etiqueta: cantidad». */
+  etiqueta: string;
+  cantidad: number;
+  /** `null` si quien pregunta no debe ver el monto. */
+  montoCentavos: number | null;
+}
+
 declare module './mediador.contratos.js' {
   interface PreguntasEntreModulos {
     /**
@@ -190,6 +200,14 @@ declare module './mediador.contratos.js' {
     'contabilidad.fecha_de_inicio': {
       datos: Record<string, never>;
       respuesta: { fecha: string } | null;
+    };
+    /**
+     * Lo que cada módulo quiere que vea quien revisa o cierra un mes (hoy, Planilla: las condonaciones sin planilla
+     * aprobada). Solo avisa: no pide motivo.
+     */
+    'contabilidad.revisar_cierre': {
+      datos: { desde: string; hasta: string };
+      respuesta: AvisoDeCierreDeModulo[] | null;
     };
     /** Fase 2: base contable y fiscal por activo a la fecha. */
     'contabilidad.bases_fiscales_y_contables': {

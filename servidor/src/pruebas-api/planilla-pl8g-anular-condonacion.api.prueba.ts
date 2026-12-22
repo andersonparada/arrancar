@@ -154,3 +154,26 @@ describe('anular una condonación', () => {
     expect(respuesta.cuerpo).toMatchObject({ estado: 'vigente', montoTotal: '200.00', saldo: '200.00' });
   });
 });
+
+describe('el cierre del mes con condonaciones sin planilla (A4)', () => {
+  const avisoDelMes = async () => {
+    const hoy = new Date();
+    const revision = await cuenta.propietario.get(
+      `/api/contabilidad/periodos/${hoy.getUTCFullYear()}/${hoy.getUTCMonth() + 1}/revision`,
+    );
+    expect(revision.estado, JSON.stringify(revision.cuerpo)).toBe(200);
+    const hallazgos = revision.cuerpo.hallazgos as { codigo: string; nivel: string; mensaje: string }[];
+    return hallazgos.find(({ codigo }) => codigo === 'condonaciones_sin_planilla');
+  };
+
+  it('avisa con el conteo, sin montos, y deja de avisar al anularlas', async () => {
+    await fijar('tratamiento_de_condonacion', 'ingreso_afecto_en_planilla');
+    const deuda = await deudaCondonada();
+
+    const aviso = await avisoDelMes();
+    await anular(anula, deuda);
+
+    expect(aviso).toMatchObject({ nivel: 'aviso', mensaje: 'Condonaciones del mes sin planilla aprobada: 1' });
+    expect(await avisoDelMes()).toBeUndefined();
+  });
+});
