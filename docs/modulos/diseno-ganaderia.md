@@ -1130,6 +1130,7 @@ para lo que RLS oculta.
 | `ganaderia.ventas.dias_para_ligar_documento` | empresa, instalación | `15` | Solo marca **en rojo** la venta sin documento; aparece en «Ventas sin documento» desde el día siguiente (la ley exige el documento al entregar, §3.9) |
 | `ganaderia.leche.control_por_vaca` | empresa, instalación | `false` | GP-6; `publica: true` |
 | `ganaderia.conteos.alcance_predeterminado` | empresa, instalación | `finca` | `finca` o `potrero`: cómo se abre un conteo (GAN-12d); `publica: true` |
+| `ganaderia.ubicacion.potrero_obligatorio` | empresa, instalación | `false` | El alta (formulario, Excel y compra) y el traslado exigen el potrero (GAN-12e); `publica: true` |
 
 ## 12. Cliente (`cliente/src/modulos/ganaderia/`)
 
@@ -1280,7 +1281,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-12** (HECHO 2026-12-14) | Conteo físico: `conteos`, `lineas_de_conteo`, `animales_contados`, actividad `conteo` en la jornada, cerrar con la foto del sistema, faltante a baja **+ §22.4**. Migraciones `ganaderia/0019_gan12_conteos` y `0020_gan12_foto_del_hato`; decisiones y pendientes al final («GAN-12 hecho») | backend | GAN-9 | — |
 | **GAN-12c** (HECHO 2026-12-14) | Pantalla Conteo y Manga de conteo (por arete). Ver «GAN-12c hecho» | frontend | GAN-12, GAN-9c | — |
 | **GAN-12d** (HECHO 2026-12-22, servidor y cliente) | Alcance del conteo (`finca` o `potrero`) y corte «Sin potrero» en el servidor: `exigirLineasValidas`, la foto, `faltantesDelConteo`, el corte en 0 del cierre y el reporte de GAN-11; configuración `ganaderia.conteos.alcance_predeterminado`. Migraciones `ganaderia/0025_gan12d_alcance_del_conteo` y `0026_gan12d_alcance_de_los_conteos_guardados`. Decisiones y pendientes al final («GAN-12d hecho») | backend + frontend | GAN-12c | — |
-| **GAN-12e** (pendiente) | `ganaderia.ubicacion.potrero_obligatorio` (sí/no, por empresa, `no` por omisión) en el alta y en los traslados; con GAN-E1 dice «potrero o instalación obligatorio». Los corrales y galpones no son parcelas de uso «corral» (GP-19 = a) | backend + frontend | GAN-12c | — |
+| **GAN-12e** (servidor HECHO 2026-12-22; faltan las pantallas) | `ganaderia.ubicacion.potrero_obligatorio` (sí/no, por empresa, `no` por omisión) en el alta y en los traslados; con GAN-E1 dice «potrero o instalación obligatorio». Los corrales y galpones no son parcelas de uso «corral» (GP-19 = a). Sin migración. Decisiones y pendientes al final («GAN-12e hecho») | backend + frontend | GAN-12c | — |
 | **GAN-11** (HECHO 2026-12-14; Excel de operación con notas de alcance y atípicos, 2026-12-15) | Reportes de §13 (consultas y exportar; precios quitados por el servidor; límite de solicitudes); respuesta a `empresas.revisar_cierre_de_carga` **+ §22.4**. Migraciones `ganaderia/0021_gan11_reportes`, `0022_gan11_revision_de_cierre`, `0023_gan11_correcciones_de_reportes` y `0024_gan11_indicadores_del_periodo`; decisiones y pendientes al final («GAN-11 hecho») | backend | GAN-9, GAN-8, GAN-6, GAN-12 | — |
 | **GAN-11v** (HECHO 2026-12-15) | Validación con `experto-ganadero` y `representante-del-usuario` de los indicadores, la categoría contra la edad, las existencias y las cabezas-día; ajustes en `existencias-del-hato.ts`, `indicadores-del-hato.ts`, `categoria-contra-la-edad.ts`, `ganado-ajeno.ts` y la migración `0023` (aún sin unir); tres claves de configuración nuevas; pruebas de aislamiento y de contenido; ver «GAN-11v hecho» | backend | GAN-11 | — |
 | **GAN-11c** (HECHO 2026-12-15; segunda revisión corregida 2026-12-16) | Pantallas de reportes (§13): los trece reportes en la sección Reportes y el kárdex desde la ficha del animal, con todo lo pendiente de GAN-11v y de las revisiones. Ver «GAN-11c hecho». Pendiente: `litros_por_botella` configurable por empresa | frontend | GAN-11 | — |
@@ -2847,7 +2848,7 @@ Alcance del conteo y corte «Sin potrero», servidor (respuesta del representant
   5. La configuración es `publica: true` para que la ventana de abrir el conteo muestre el valor elegido.
 - **Pendiente.**
   1. Cliente: hecho (abajo, «GAN-12d, cliente»).
-  2. GAN-E1 podrá abrir «Sin potrero» por instalación. GAN-12e (`potrero_obligatorio`) sigue pendiente.
+  2. GAN-E1 podrá abrir «Sin potrero» por instalación. GAN-12e (`potrero_obligatorio`): ver «GAN-12e hecho».
 
 ### GAN-12d, cliente (2026-12-22)
 
@@ -2892,3 +2893,24 @@ Alcance del conteo y corte «Sin potrero», servidor (respuesta del representant
 **Por qué.** Se mantiene lo decidido el 2026-12-15 (el arquitecto revisa la migración; no se recalcula nada cerrado) y el criterio del dueño de no cambiar registros ya hechos. Se sigue la recomendación del especialista. En los conteos abiertos el riesgo es bajo, así que basta el aviso, y todavía no hay clientes. No se escala nada al dueño: no hay dinero, riesgo legal ni cambio de una decisión suya.
 
 **Para cerrar el paso.** Al cumplirse las decisiones 1 y 2, se quitan los pendientes 2 y 3 de «GAN-12d hecho» y la fila vuelve a HECHO.
+
+## GAN-12e hecho (2026-12-22, servidor; sin migración)
+
+`ganaderia.ubicacion.potrero_obligatorio` (respuesta del representante del usuario del 2026-12-15, decisión 3).
+
+- **Configuración.** Sí/no, niveles empresa e instalación, `false` por omisión, `publica: true`.
+- **Regla** (`dominio/potrero-obligatorio.ts`). Con la opción encendida, sin potrero se rechaza con `potrero_obligatorio`
+  (400) y `detalles.campo`: `parcelaId` en el alta (formulario, Excel y compra) y `parcelaDeDestinoId` en el traslado, de
+  animales sueltos o de un lote. En el Excel sale como error de la columna «Potrero».
+- **Decisiones** (tomadas por quien programó, para lo que el diseño no dice).
+  1. *El parto no se bloquea:* la cría hereda el potrero de la madre, aunque la madre no tenga. El nacimiento es un hecho que
+     no se puede rechazar y el registro del parto no pide potrero.
+  2. *No se toca lo ya registrado:* los animales que no tienen potrero siguen igual, y anular un traslado los devuelve a su
+     ubicación anterior aunque fuera sin potrero.
+- **Pendiente.**
+  1. Pantallas: marcar el potrero como obligatorio con `sesion.config('ganaderia.ubicacion.potrero_obligatorio', false)` en
+     el alta del animal y en el traslado, y validarlo antes de enviar.
+  2. **La pantalla de compras no tiene campo de potrero** (ni la compra ni sus filas): con la opción encendida, hoy no se
+     puede registrar una compra desde la pantalla. El servidor ya recibe `parcelaId` en cada animal de la compra; el error
+     llega con `campo: 'parcelaId'`, sin número de fila.
+  3. Con GAN-E1 la opción dirá «potrero o instalación obligatorio».

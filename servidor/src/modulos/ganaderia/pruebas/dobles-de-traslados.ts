@@ -169,8 +169,7 @@ export function dependenciasDeTrasladosEnMemoria(cambios: Partial<DependenciasDe
   const hato = new HatoEnMemoria();
   const traslados = new TrasladosEnMemoria();
   const lotes = new LotesEnMemoria(new PertenenciasEnMemoria());
-  const auditoria = new AuditoriaEnMemoria();
-  const publicador = new PublicadorEventosEnMemoria();
+  const [auditoria, publicador] = [new AuditoriaEnMemoria(), new PublicadorEventosEnMemoria()];
   const cierres = new CierresEnMemoria();
   const dependencias: DependenciasDeTraslados = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),

@@ -54,7 +54,7 @@ async function excelSinPotrero(): Promise<Buffer> {
   const libro = new ExcelJS.Workbook();
   await libro.xlsx.load(plantilla.cuerpo as unknown as ArrayBuffer);
   const hoja = libro.worksheets[0]!;
-  const titulos = (hoja.getRow(1).values as string[]).map(String);
+  const titulos = Array.from(hoja.getRow(1).values as string[], (titulo) => String(titulo ?? ''));
   const valores = {
     Arete: 'OBX1',
     Especie: 'Bovino',
@@ -78,6 +78,7 @@ beforeAll(async () => {
   const modulos = ['terceros', 'parcelas', 'ganaderia'];
   cuenta = await darDeAltaCuenta(entorno, { nombre: 'Obligatorio', usuario: 'propietarioobligatorio', modulos });
   propietario = cuenta.propietario;
+  await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: cuenta.empresaId });
   finca = await crearLocalidadDePrueba(propietario, 'OBL-1');
   otraFinca = await crearLocalidadDePrueba(propietario, 'OBL-2');
   const tipoId = await tipoDeParcelaDePrueba(propietario);

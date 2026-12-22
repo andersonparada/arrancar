@@ -7573,3 +7573,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, pruebas más rápidas (decisión del dueño).** Las bases de pruebas pasan a un PostgreSQL propio en memoria
   (`postgres-pruebas`, 5434). Medido con 24 archivos y la máquina libre: de 80 s (6 workers, disco) a 45 s (12 workers, memoria), y
   borrar las bases, de 12 s a 1 s. Los agentes ya no limpian bases ni esperan durmiendo, y se integra en lotes de 4 a 6 pasos.
+- **2026-12-22, Ganadería GAN-12e (servidor).** Configuración `ganaderia.ubicacion.potrero_obligatorio` (apagada por omisión): el
+  alta, la compra, el Excel y el traslado sin potrero se rechazan. El parto no se bloquea. Faltan las pantallas, en especial el
+  potrero en el formulario de compras (`diseno-ganaderia.md`, «GAN-12e hecho»).
