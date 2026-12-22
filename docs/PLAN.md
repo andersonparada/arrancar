@@ -7562,3 +7562,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   quedan visibles en espera hasta VCJ-12. Se programó sin la validación de `contador-guatemala`, con las respuestas recomendadas de
   C-1 a C-7: falta validarlo. CT-INV-b sigue pendiente y es obligatorio antes del primer cliente con Inventarios y Contabilidad.
   Detalle en `docs/modulos/diseno-contabilidad.md` («CT-INV-a: hecho»).
+- **2026-12-22, CT-INV-a: correcciones de la revisión.** `contador-guatemala` validó el diseño (C-1 a C-8). Se abona lo que se
+  cargó (IVA no acreditable, cambio de marca y devolución con nota sin marca, que además avisa), la existencia inicial va por
+  omisión a `apertura_por_regularizar`, las entradas sin compra admiten rubros por causa, corregir un retiro del dueño ya no
+  crea un ingreso y el puente a una fecha usa la historia de descartes (Inventarios `0031`). Detalle en
+  `docs/modulos/diseno-contabilidad.md` («CT-INV-a: respuesta del representante a los hallazgos de la revisión»).
