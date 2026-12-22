@@ -18,10 +18,13 @@ export function rangoInicialDeLineas(fechaDeCompra: string | undefined): { desde
 /** Los filtros que se mandan al servidor: lo vacío no se manda. */
 export function filtrosDeLineas(
   terceroId: string | null | undefined,
-  rango: { desde: string; hasta: string },
+  rango: { desde: string; hasta: string; texto?: string },
 ): FiltrosDeLineasDelLibro {
   const filtros: FiltrosDeLineasDelLibro = {};
   if (terceroId) filtros.terceroId = terceroId;
+  const texto = rango.texto?.trim();
+  // Con el vendedor ya puesto, buscar otro nombre no tendría sentido.
+  if (texto && !terceroId) filtros.texto = texto;
   if (rango.desde) filtros.desde = rango.desde;
   if (rango.hasta) filtros.hasta = rango.hasta;
   return filtros;

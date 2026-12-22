@@ -36,6 +36,43 @@ services:
       - datos-postgres:/var/lib/postgresql/data
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
 
+  # PostgreSQL solo para las pruebas: sus datos viven en memoria y se pierden al detenerlo. Sin esperas de disco
+  # (`fsync=off`), crear y borrar las bases de cada corrida pasa de decenas de segundos a uno. Nunca guarda datos de
+  # desarrollo: esos están en `postgres`.
+  postgres-pruebas:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    shm_size: 1gb
+    tmpfs:
+      - /var/lib/postgresql/data:rw,size=6g
+    command:
+      [
+        'postgres',
+        '-c',
+        'max_locks_per_transaction=256',
+        '-c',
+        'shared_buffers=512MB',
+        '-c',
+        'max_connections=300',
+        '-c',
+        'fsync=off',
+        '-c',
+        'full_page_writes=off',
+        '-c',
+        'synchronous_commit=off',
+        '-c',
+        'max_wal_size=1GB',
+      ]
+    environment:
+      POSTGRES_DB: arrancar
+      POSTGRES_USER: arrancar
+      POSTGRES_PASSWORD: arrancar
+      ARRANCAR_APP_PASSWORD: arrancar_app
+    ports:
+      - '127.0.0.1:5434:5432'
+    volumes:
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+
   # Servidor de correo de mentira para desarrollo: recibe todo y no manda nada afuera.
   # SMTP en el 1025 (sin cifrado) y bandeja en http://localhost:8025, solo para este equipo (la bandeja
   # no tiene contraseña). Versión sin avisos de seguridad conocidos: no bajar de la 1.28.2.

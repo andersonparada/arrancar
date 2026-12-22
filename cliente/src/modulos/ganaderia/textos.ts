@@ -115,5 +115,9 @@ export const VENTANAS_GANADERIA = {
     titulo: 'Manga de conteo',
     descripcion: 'Escriba el arete de cada animal y pulse Intro: así también sabremos cuáles faltaron.',
   },
+  cierre: {
+    titulo: 'Cierre de Ganadería',
+    descripcion: 'Proteja las existencias ya informadas: hasta la fecha de cierre no se registran ni corrigen.',
+  },
   // generador: ventanas
 } as const;

@@ -26,6 +26,10 @@ export class ApiCierre {
   cerrar(fecha: string) {
     return this.http.crear<EstadoDelCierre>(`${RUTA}/cerrar`, { fecha });
   }
+
+  reabrir(fecha: string, motivo: string) {
+    return this.http.crear<EstadoDelCierre>(`${RUTA}/reabrir`, { fecha, motivo });
+  }
 }
 
 export const apiCierre = new ApiCierre(clienteHttp);

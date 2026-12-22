@@ -86,11 +86,28 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
   llega a la `0056` (CU-10 `0055`; CU-CT-a pasó de `0055` a `0056`) y Contabilidad a la `0019`. Suite s32: servidor 2264 archivos, cliente
   813 / 5851, generador 6 / 55. Cinco archivos del servidor fallaron y pasaron al repetirlos: dos por falta de memoria (OOM) y tres con
   su prueba corregida (enlace de otros ingresos y llaves de pérdidas de CU-CT; tres usuarios creados a la vez que chocaban en el nombre).
-- **Aprobado y por unir: PL-8f** (Planilla `0067`–`0076`), ya en la rama `integracion`; espera a CU-10c (`wf_6bcc9cd2-8fb-17`, en corrección,
-  flujo `wf_6bcc9cd2-8fb`) para correr una sola suite.
-- **En curso:** tanda `arrancar-tanda-2026-12-22b.js` (base `06cc88c0`, que es `main` con PL-8f): PL-8d (última corrección: la novedad
+- **También en `main`: PL-8f** (embargos, anticipos y descuentos en el finiquito; Planilla `0067`–`0076`) **y CU-10c** (pantallas de los trece
+  reportes de Cultivos). Suite s33: servidor 2300 archivos / 19491 pruebas, cliente 818 / 5896, generador 6 / 55; un fallo por un prefijo al
+  azar que formaba una palabra prohibida, corregido. De CU-10c queda: `pruebas-qa` en el navegador (impresión ancha, celular, modo oscuro),
+  nombres en vez de códigos en el Excel y quitar `sin_precio_para_valor_neto` del texto; van con CU-QA.
+- **También en `main`: CT-ORI** (protección del origen contable; Contabilidad `0020`, Cultivos `0057` y `0058`) **y GAN-9d** (pantalla del cierre
+  de Ganadería). Suite s34 en verde: servidor 2304 archivos / 19532 pruebas, cliente 819 / 5901, generador 6 / 55.
+- **Aprobados, en la rama `integracion` con la suite s35:** AY-7c, GAN-5d y GAN-7d. De la tanda 22g quedan GAN-12d y GAN-12e; de la 22b, PL-8d,
+  PL-8g, CT-INV y CU-CT-b.
+- **Worktrees:** el 2026-12-22 se borraron 311 que ya estaban en `main` (pedido del dueño); los otros 22 ya se revisaron: son versiones
+  anteriores de pasos rehechos en `main` y archivos de prueba; también se borraron, con su permiso (sus ramas siguen).
+- **Paso nuevo PL-10d** (decidido por el representante el 2026-12-22, `diseno-planilla.md` §32): quien ve solo parte del personal no ve los
+  totales de toda la empresa en las declaraciones del IGSS y del ISR ni las prepara, presenta o paga, salvo que la empresa lo permita en su
+  configuración. Se lanza cuando PL-8d y PL-8g suelten Planilla; antes del primer cliente.
+- **Corte del 2026-12-22, 10:32 (Windows se reinició):** las tandas 22b y 22g se detuvieron. Estado: GAN-12d aprobado
+  (`wf_08f985e4-f2b-3`); GAN-12e a medias (`…-24`, WIP confirmado); CT-INV en la ronda 3 (`wf_36759346-812-12`, WIP confirmado); PL-8d en
+  la ronda 2 (`wf_4030c791-353-20`); la suite s35 falló sin registro y se repite con GAN-12d. Sigue la tanda `arrancar-tanda-2026-12-22h.js`.
+- **Pruebas en memoria:** PostgreSQL de pruebas en el 5434 (`npm run bd:levantar`) y WSL con 22 GB (`.wslconfig` de Windows).
+- **Antes del corte:** tanda `arrancar-tanda-2026-12-22b.js` (base `06cc88c0`, que es `main` con PL-8f): PL-8d (última corrección: la novedad
   pendiente al terminar la relación traba la planilla; renumerar detrás de PL-8f) y detrás PL-8g (fila nueva con lo que PL-8d dejó); CT-INV
   (roles de inventario y costo de ventas) y detrás CU-CT-b; y CT-ORI (protección del origen contable).
+- **En paralelo:** tanda `arrancar-tanda-2026-12-22g.js` (base `b0598fdb`, tres agentes a la vez): AY-7c (Configuración por módulo), GAN-9d
+  (pantalla del cierre), GAN-12d y GAN-12e (conteo y potrero obligatorio), GAN-5d y GAN-7d.
 - **Memoria de la máquina:** ESLint y los tipos van por turno con `herramientas/con-memoria.sh`; el PostgreSQL de desarrollo usa
   `synchronous_commit=off` y `max_wal_size=4GB` (ya aplicado en caliente y en `infra/docker-compose.dev.yml`).
 - **Ojo al retomar un flujo cortado:** `resumeFromRunId` repitió pasos terminados (los pasos corren a la vez y el orden de las llamadas

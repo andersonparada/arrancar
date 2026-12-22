@@ -15,6 +15,7 @@ import { conError, enEspera, estadoDeLaCancelacion, hechoDe } from './anotacione
 import { BuscadorDeAltaPendiente } from './buscador-de-alta-pendiente.js';
 import { BuscadorDeAnulacion } from './buscador-de-anulacion.js';
 import { CanceladorDePartidas } from './cancelador-de-partidas.js';
+import { DefensaDelOrigen } from './defensa-del-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { GeneradorDePartida } from './generador-de-partida.js';
 import { ReplaneadorDeAsignaciones } from './replaneador-de-asignaciones.js';
@@ -31,6 +32,7 @@ interface Contabilizacion {
   evento: EventoParaRegla;
   plan: PlanDeHecho;
   contexto: ContextoDeReglas;
+  reproceso: boolean;
   /** El origen que este evento corrige, aunque el ajuste al inicio haya dejado el plan en cancelación. */
   origenCorregido: OrigenDePartida | null;
 }
@@ -53,6 +55,7 @@ export class ProcesadorDeEvento {
   private readonly anulaciones: BuscadorDeAnulacion;
   private readonly resolutor: ResolutorDelOrigen;
   private readonly replaneador: ReplaneadorDeAsignaciones;
+  private readonly defensa: DefensaDelOrigen;
 
   constructor(private readonly dependencias: DependenciasDeHechos) {
     this.altaPendiente = new BuscadorDeAltaPendiente(dependencias);
@@ -61,6 +64,7 @@ export class ProcesadorDeEvento {
     this.canceladorDePartidas = new CanceladorDePartidas(dependencias);
     this.resolutor = new ResolutorDelOrigen(dependencias);
     this.replaneador = new ReplaneadorDeAsignaciones(dependencias);
+    this.defensa = new DefensaDelOrigen(dependencias.pendientes);
   }
 
   /** @returns el estado en que quedó el hecho, o `null` si Contabilidad no sabe contabilizar ese evento. */
@@ -111,7 +115,7 @@ export class ProcesadorDeEvento {
       await this.canceladorDePartidas.exigirSinVeto(plan.cancelacion);
     await this.dependencias.hechos.anotar(hechoDe(evento, fecha, 'pendiente'));
     const origenCorregido = datos.plan.tipo === 'correccion' ? datos.plan.cancelacion.origen : null;
-    return this.contabilizar(operador, { evento, plan, origenCorregido, fecha, contexto: opciones.contexto });
+    return this.contabilizar(operador, { evento, plan, origenCorregido, fecha, ...opciones });
   }
 
   private async contabilizar(operador: Operador, datos: Contabilizacion & { fecha: string }): Promise<EstadoDeHecho> {
@@ -131,9 +135,17 @@ export class ProcesadorDeEvento {
     const { evento, plan, contexto } = datos;
     if (plan.tipo === 'partida') return this.generar(operador, { evento, plan: plan.partida, contexto });
     if (plan.tipo === 'partidas') return this.generarTodas(operador, { evento, partidas: plan.partidas, contexto });
-    if (!deshaceAlgo(plan)) return 'sin_partida';
+    return deshaceAlgo(plan) ? this.deshacer(operador, { ...datos, plan }) : 'sin_partida';
+  }
+
+  private async deshacer(
+    operador: Operador,
+    datos: Contabilizacion & { plan: Extract<PlanDeHecho, { tipo: 'cancelacion' | 'correccion' }> },
+  ): Promise<EstadoDeHecho> {
+    const { evento, plan, contexto } = datos;
     if (plan.tipo === 'cancelacion' && !datos.origenCorregido) await this.exigirAltasContabilizadas(plan, datos);
     const causa = { eventoId: evento.id, nombre: evento.nombre };
+    if (plan.tipo === 'cancelacion') await this.defensa.exigirSinCosto(plan.cancelacion, datos);
     const deshechas = await this.canceladorDePartidas.cancelar(operador, { plan: plan.cancelacion, causa });
     if (deshechas === 0 && (await this.altaPendiente.existe(plan.cancelacion.origen, contexto)))
       throw new AltaPorContabilizar(evento.nombre);

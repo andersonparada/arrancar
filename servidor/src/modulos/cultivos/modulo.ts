@@ -35,6 +35,9 @@ export const moduloCultivos: DefinicionModulo = {
   descripcion: 'Siembras, ciclos, labores, cosechas y costos por cultivo',
   dependeDe: ['parcelas', 'inventarios'],
   usaTablasDe: ['terceros', 'libro-de-compras', 'bancos', 'activos-fijos', 'cuentas-por-cobrar', 'contabilidad'],
+  avisoAlDesactivar:
+    'Si hay costos asignados o cargos por depreciación vigentes, sus documentos de origen no se podrán anular hasta ' +
+    'volver a activar Cultivos y anular esas asignaciones o cargos.',
   permisos: [
     { clave: 'cultivos.rubros.ver', descripcion: 'Ver rubros' },
     { clave: 'cultivos.rubros.crear', descripcion: 'Registrar rubros' },

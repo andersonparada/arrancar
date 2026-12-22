@@ -1,15 +1,15 @@
-import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type {
-  CeldaDeReporte,
   ColumnaDeReporte,
   EmpresaDelReporte,
   FilaDeReporte,
   FiltroDeReporte,
   ReporteTabular,
   SeccionDeReporte,
+  SubtotalesDeSeccion,
 } from '../dto/reporte.dto.js';
 import type { DefinicionDeReporte } from './definicion-de-reporte.js';
 import type { LecturaDeReporte, SeccionLeida } from './lectura-de-reporte.js';
+import { sinLosIncompletos, totalesDe } from './totales-de-filas.js';
 
 /** Sin ver costos, un reporte que no es todo dinero sale sin sus columnas de dinero. */
 const sinDinero = (columnas: ColumnaDeReporte[], verCostos: boolean): ColumnaDeReporte[] =>
@@ -19,29 +19,20 @@ const sinDinero = (columnas: ColumnaDeReporte[], verCostos: boolean): ColumnaDeR
 const filaConColumnas = (fila: FilaDeReporte, columnas: ColumnaDeReporte[]): FilaDeReporte =>
   Object.fromEntries(columnas.map(({ clave }) => [clave, fila[clave] ?? null]));
 
-/** Suma en centavos enteros (nunca decimales) las columnas de dinero que el reporte totaliza. */
-function totalesDe(filas: FilaDeReporte[], claves: string[]): FilaDeReporte | null {
-  if (claves.length === 0) return null;
-  const sumas = claves.map((clave): [string, CeldaDeReporte] => [
-    clave,
-    deCentavos(filas.reduce((suma, fila) => suma + aCentavos(String(fila[clave] ?? '0')), 0)),
-  ]);
-  return Object.fromEntries(sumas);
-}
-
-/** El total de una columna con celdas sin calcular sería parcial: sale vacío. */
-const sinLosIncompletos = (totales: FilaDeReporte | null, claves: string[]): FilaDeReporte | null =>
-  totales &&
-  Object.fromEntries(Object.entries(totales).map(([clave, total]) => [clave, claves.includes(clave) ? null : total]));
-
 function seccionVisible(seccion: SeccionLeida, verCostos: boolean): SeccionDeReporte {
-  const { sumar = [], sinTotal = [], ...resto } = seccion;
+  const { sumar = [], sinTotal = [], subtotales, ...resto } = seccion;
   const columnas = sinDinero(resto.columnas, verCostos);
   const filas = resto.filas.map((fila) => filaConColumnas(fila, columnas));
   const claves = sumar.filter((clave) => columnas.some((c) => c.clave === clave));
   const totales = filas.length > 0 ? sinLosIncompletos(totalesDe(filas, claves), sinTotal) : null;
-  return { ...resto, columnas, filas, totales };
+  return { ...resto, columnas, filas, totales, ...conSubtotales(subtotales, columnas) };
 }
+
+/** Los subtotales llevan las mismas columnas que las filas. */
+const conSubtotales = (subtotales: SubtotalesDeSeccion | undefined, columnas: ColumnaDeReporte[]) =>
+  subtotales
+    ? { subtotales: { ...subtotales, filas: subtotales.filas.map((fila) => filaConColumnas(fila, columnas)) } }
+    : {};
 
 export interface EntradaDelReporte {
   definicion: DefinicionDeReporte;

@@ -2,6 +2,7 @@ import type {
   DatosDeBajaDeDocumentoDeCompra,
   DatosDeDocumentoAnulado,
 } from '../../../../core/contratos/libro-de-compras.contratos.js';
+import { COSTO_ASIGNADO_A_CULTIVOS } from '../costo-dependiente.js';
 import { VersionNoSoportada } from '../errores-de-hechos.js';
 import { datosDelEvento, type EventoParaRegla, type PlanDeHecho, type ReglaDeHecho } from '../plan-de-hecho.js';
 import { RECURSO_DE_DOCUMENTOS_DE_COMPRA } from './libro-de-compras-registrado.js';
@@ -28,6 +29,7 @@ export class ReglaDeDocumentoAnulado implements ReglaDeHecho {
         origen: origenDe(datos.documentoId),
         cancelacion: porElEmisor ? { forma: 'reversar', ajustes } : { forma: 'cancelar', sinVeto: true, ajustes },
         motivo: `Documento anulado en el libro de compras (${datos.causa})`,
+        costoDependiente: COSTO_ASIGNADO_A_CULTIVOS,
       },
     };
   }
@@ -47,6 +49,7 @@ export class ReglaDeDocumentoEliminado implements ReglaDeHecho {
         origen: origenDe(datos.documentoId),
         cancelacion: { forma: 'cancelar', sinVeto: false },
         motivo: 'Documento eliminado del libro de compras',
+        costoDependiente: COSTO_ASIGNADO_A_CULTIVOS,
       },
     };
   }

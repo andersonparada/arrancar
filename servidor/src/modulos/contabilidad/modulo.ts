@@ -25,6 +25,8 @@ export const moduloContabilidad: DefinicionModulo = {
   nombre: 'Contabilidad',
   descripcion: 'Nomenclatura, partidas, períodos y libros contables por empresa',
   dependeDe: ['terceros'],
+  // Solo para el disparador que impide reabrir un mes de depreciación que recogió la apertura (CT-ORI).
+  usaTablasDe: ['activos-fijos'],
   avisoAlDesactivar:
     'Mientras esté apagada no habrá partidas ni veto, y los libros dejarán de estar al día: el Código Tributario ' +
     '(art. 94 num. 4) multa si las operaciones no se asientan en libros habilitados dentro de los 2 meses ' +

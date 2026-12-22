@@ -30,12 +30,13 @@ import { CrearMovimiento } from './crear-movimiento.js';
 import { DesmarcarNota } from './desmarcar-nota.js';
 import { EliminarMovimiento } from './eliminar-movimiento.js';
 import { ListarMovimientos } from './listar-movimientos.js';
+import { LigarPagoSustitutoDeApertura } from '../ordenes/ligar-pago-sustituto-de-apertura.js';
 import { MarcarNota } from './marcar-nota.js';
 import { ObtenerMovimiento } from './obtener-movimiento.js';
 import { ReclasificarVarios } from './reclasificar-varios.js';
 import { ReclasificarMovimientos } from './reclasificar-movimientos.js';
 import { ReporteDeMovimientos } from './reporte-de-movimientos.js';
-import { CARGA_SIN_FECHA_DE_INICIO } from '../../../pruebas/dobles-de-carga-inicial.js';
+import { CARGA_SIN_FECHA_DE_INICIO, cargaConFechaDeInicio } from '../../../pruebas/dobles-de-carga-inicial.js';
 
 export const operador = operadorDePrueba();
 export const CUENTA = '00000000-0000-4000-8000-000000000001';
@@ -98,6 +99,10 @@ function casosDe(dependencias: Dependencias) {
   return {
     marcar: new MarcarNota(dependencias),
     desmarcar: new DesmarcarNota(dependencias),
+    ligarSustituto: new LigarPagoSustitutoDeApertura({
+      ...dependencias,
+      cargaInicial: cargaConFechaDeInicio('2026-01-01'),
+    }),
     listar: new ListarMovimientos(dependencias),
     obtener: new ObtenerMovimiento(dependencias),
     crear: new CrearMovimiento(dependencias),

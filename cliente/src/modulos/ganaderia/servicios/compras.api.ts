@@ -104,6 +104,7 @@ export interface FiltrosDeCompras {
 
 export interface FiltrosDeLineasDelLibro {
   terceroId?: string;
+  texto?: string;
   desde?: string;
   hasta?: string;
 }

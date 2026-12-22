@@ -145,8 +145,15 @@
     {
       "idx": 20,
       "version": "7",
-      "when": 1797933181339,
-      "tag": "0020_ct_inv_roles_de_inventario",
+      "when": 1797934265848,
+      "tag": "0020_ct_ori_mes_de_la_apertura",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797959531099,
+      "tag": "0021_ct_inv_roles_de_inventario",
       "breakpoints": true
     }
   ]

@@ -1122,7 +1122,10 @@ inverso»), `periodo_definitivo`, `cuenta_no_es_de_detalle`, `cuenta_inactiva`, 
 (caso b), `revision_cambio` (huella); tras la validación 2026-11-19: `partida_sin_respaldo` (P-1),
 `puente_de_apertura_sin_cuadrar` (P-4), `folios_habilitados_insuficientes` (P-7), `marco_con_partidas_en_el_ejercicio`
 (P-6). Del procesamiento (quedan en el hecho, no llegan al usuario del otro módulo):
-`falta_enlace`, `version_no_soportada`, `comision_con_factura`.
+`falta_enlace`, `version_no_soportada`, `comision_con_factura`, `origen_con_costo_asignado` (CT-ORI).
+Del origen protegido (CT-ORI; los rechaza la base con `AR011` y sí llegan al usuario): `documento_con_asignaciones`,
+`linea_con_asignaciones`, `movimiento_con_asignaciones`, `mes_con_cargos_de_depreciacion_de_cultivos`,
+`mes_en_la_apertura` y, con un código desconocido, `origen_protegido`.
 
 ### 9.4 Configuración (solo `empresa` e `instalacion`)
 
@@ -1291,7 +1294,8 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | CT-11 (**hecho** 2026-12-02; decisiones y lo pendiente al final de este documento; sin migración) | Reglas de Caja chica (con V-2), Cuentas por liquidar, Activos fijos y Multimoneda; sus respuestas a `saldos_de_auxiliares` (con `documentos_por_asignar` y los de más de 30 días) y `llaves_de_enlace`; Activos fijos responde `bases_fiscales_y_contables` (aviso de CT-P18) | backend | CT-0a3, CT-4 (las reglas) y CT-7 (cuadraturas y avisos del cierre); los eventos que falten en esos módulos (revisar al empezar) | — |
 | CT-12 | Aviso al desactivar Contabilidad en Plataforma (CT-P16, texto de R-1): el módulo declara su aviso y la ventana de confirmación lo muestra | backend + frontend chico | CT-1 | — |
 | CT-QA | Punta a punta en el navegador: iniciar → enlazar → factura → pago → anulación → cierre con cuadraturas → reabrir → imprimir; saldos iniciales → cierre de la carga con la puente en cero | pruebas-qa | CT-10c, CT-11 | — |
-| **CT-ORI** | **Pendiente; obligatorio antes del primer cliente en producción.** Protección del origen contable: no se anula, elimina ni reabre un origen con costo asignado o cargo vigente aunque Cultivos esté apagado; segunda defensa con error propio en la bandeja y en el cierre; no se reabre un mes de depreciación que recogió la apertura; aviso al apagar Cultivos. Ver `diseno-cultivos.md`, «CU-CT: cuarta revisión», decisiones 5 y 6. Lo planifica `arquitecto-de-datos` y lo valida `contador-guatemala` | backend | CU-CT-a | — |
+| **CT-ORI** | **Hecho (servidor, 2026-12-22; «CT-ORI hecho» al final, con decisiones y pendientes; migraciones de Cultivos `0057` y `0058` y de Contabilidad `0020`; validado por `contador-guatemala`; pendientes: ayuda en pantalla de la partida de ajuste y cotejo del Decreto 10-2012, art. 25).** Protección del origen contable: no se anula, elimina ni reabre un origen con costo asignado o cargo vigente aunque Cultivos esté apagado; segunda defensa con error propio en la bandeja y en el cierre; no se reabre un mes de depreciación que recogió la apertura; aviso al apagar Cultivos. Ver `diseno-cultivos.md`, «CU-CT: cuarta revisión», decisiones 5 y 6. Lo planifica `arquitecto-de-datos` y lo valida `contador-guatemala` | backend | CU-CT-a | — |
+| **CT-ORI-b** | **Pendiente; obligatorio antes del primer cliente en producción.** Apertura de Activos fijos con el auxiliar completo: costo, construcciones en curso y depreciación acumulada al día anterior al inicio, con el mismo criterio que la cuadratura. No cuenta dos veces lo que ya tiene partida propia vigente (un cierre registrado tarde). La vista previa separa «carga inicial» de «movimientos posteriores». Pruebas: el mayor iguala al auxiliar el día del inicio con meses cerrados antes, activos comprados antes, un cierre tardío y apertura armada de nuevo, y un activo dado de baja antes. Al terminar se revisa si el mensaje de `mes_en_la_apertura` puede ser más preciso. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala` | backend; frontend si cambia la vista previa | CT-ORI | — |
 | **CT-INV-a** (**hecho** 2026-12-22, servidor; ver «CT-INV-a: hecho» al final) | Validado por `contador-guatemala` el 2026-12-22 (C-1 a C-8), con las correcciones de la revisión ya hechas. Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios (incluida la `0031`) y Contabilidad | backend | — | C-1 a C-7 |
 | CT-INV-ac | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño | frontend | CT-INV-a | — |
 | **CT-INV-b** | **Obligatorio, junto con CT-INV-a, antes del primer cliente con Inventarios y Contabilidad.** Reparto por salida, costos adicionales, rebajas y recálculos, clave `ajuste_de_lo_salido` y reclasificación por soporte posterior. Además: la rebaja usa la cuenta y el aviso de la nota sin marca; aviso del cierre por la nota de un ejercicio anterior; anular después de cambiar el tipo del artículo (con `arquitecto-de-datos`); llave `recuperacion_de_costos` de `otros_ingresos` | backend | CT-INV-a | — |
@@ -1721,6 +1725,476 @@ Solo servidor, sin migraciones ni tablas nuevas (los privilegios no cambian). La
 - **Pendientes de CT-5**: (1) hecho arriba; (2) llevar al contador que eliminar una transferencia publique un evento por nota; (3) las pantallas de «Ver partida»
   (CT-5c); (4) CT-11 (Caja chica, Cuentas por liquidar y Activos fijos) sigue sin reglas.
 
+## CT-ORI: diseño de datos (2026-12-22)
+
+**Programado el 2026-12-22** (ver «CT-ORI hecho», al final).
+
+Diseño de `arquitecto-de-datos` para el paso CT-ORI (§15). Cumple las decisiones 5 y 6 de «CU-CT: cuarta revisión» de
+`diseno-cultivos.md`. `contador-guatemala` lo validó con ajustes y el representante cerró P-1, P-2, C-1 y C-2 («Respuesta del
+representante del usuario (2026-12-22)», al final): el texto de esta sección ya los incluye.
+El SQL de esta sección se probó en una base temporal con el esquema del 2026-12-22 (PostgreSQL 16.15), ya borrada.
+
+### En breve
+
+- **No hay tablas ni columnas nuevas**, ni cambios de RLS, permisos, configuración, Excel o auditoría permanente.
+- **La protección va en la base:** disparadores que crea la migración de Cultivos sobre las tablas del Libro de compras,
+  Bancos y Activos fijos. Toda instalación crea las tablas de todos los módulos, así que valen con Cultivos apagado y con
+  Contabilidad apagada. Los módulos generales no conocen a Cultivos y el core no avisa a módulos inactivos.
+- **Eliminar** ya lo impiden las llaves foráneas; solo falta el mensaje.
+- **Mes que recogió la apertura:** un disparador de la migración de Contabilidad.
+- **Segunda defensa:** Contabilidad mira su registro de eventos, no las tablas de Cultivos.
+
+### Por qué disparadores
+
+| Opción | Resultado |
+|---|---|
+| **A. Disparadores en las tablas de origen (elegida)** | Cubren toda vía de escritura, no tienen datos que sincronizar y no cambian el código de los módulos generales. Hay precedente: `cuentas_por_cobrar_preparar_empresa` está sobre `core.empresas`, y `planilla.verificar_totales_del_pago` es diferido. Costo: Drizzle no los modela, así que van en migración `--custom` y los cuidan las pruebas |
+| B. Que el mediador avise también a módulos apagados | Descartada por la decisión 5 |
+| C. Tabla de vínculos en `core` que cada módulo llena | Duplica un dato que ya está en `cultivos.asignaciones`, pide carga inicial y se puede desincronizar |
+| D. Que cada módulo de origen consulte a Cultivos | Los módulos generales conocerían a Cultivos |
+| E. Que solo Contabilidad lo impida | No protege con Contabilidad apagada |
+
+### Qué protege cada disparador
+
+| Tabla | Cuándo se dispara | Momento | Código del error |
+|---|---|---|---|
+| `libro_de_compras.documentos` | `estado` deja de ser `vigente` | Inmediato | `documento_con_asignaciones` |
+| `libro_de_compras.lineas_de_documento` | `es_inventario` pasa de falso a verdadero (P-1) | Inmediato | `linea_con_asignaciones` |
+| `bancos.movimientos` | Cambia cualquier columna, salvo `referencia`, `conciliacion_id`, `actualizado_en` y `actualizado_por` | Inmediato | `movimiento_con_asignaciones` |
+| `activos_fijos.cierres` | De `cerrado` a `reabierto`, con cargos vigentes de Cultivos | **Diferido, al confirmar** | `mes_con_cargos_de_depreciacion_de_cultivos` |
+| `activos_fijos.cierres` | De `cerrado` a `reabierto`, en un mes que recogió la apertura | **Inmediato** | `mes_en_la_apertura` |
+
+Tres detalles que no se deben cambiar:
+
+1. **El de los cargos es diferido.** `ReabrirMes` cambia el cierre antes de publicar el evento, y con `anular_cargos` Cultivos
+   anula los cargos después, en la misma transacción. Al confirmar ya no hay cargos vigentes y pasa. Uno inmediato rompería
+   `anular_cargos`.
+2. **El de la apertura es inmediato.** Mira si el cierre tiene partida vigente, y al confirmar Contabilidad ya la habría deshecho:
+   uno diferido leería un dato falso.
+3. **Ninguno se dispara con `DELETE`.** Eliminar una empresa borra en cascada y un disparador podría impedirlo a medio camino.
+   Las llaves `no action` se revisan al final de la sentencia y no estorban.
+
+En Bancos se excluyen columnas en vez de listar las protegidas: una columna nueva queda protegida sin hacer nada. La
+referencia del banco se excluye porque se registra después (nota aprobada, cheque pasado a otro formulario), en casos de uso
+que no avisan, y no toca dinero, fecha ni costo. `desmarcar` no se ve afectado, porque una nota marcada lleva un concepto de
+sistema y no se puede asignar.
+
+**El mediador veta primero** en los casos de uso que avisan, con su mensaje de siempre. El disparador es el respaldo y no se
+activa por la referencia ni por la conciliación. Marcar una nota y ligar un pago sustituto con costo asignado se rechazan
+siempre (avisan `bancos.movimiento_por_cambiar` con `reclasificar`). Un guardado que no cambia nada tampoco dispara nada.
+
+### Cultivos: índices (migración generada `0057_ct_ori_indices`)
+
+Se cambian en `asignaciones.tablas.ts` y `cargos-por-depreciacion.tablas.ts`:
+
+| Índice | Definición | Para qué |
+|---|---|---|
+| `asignaciones_documento_idx` (nuevo) | `(documento_de_compra_id, linea_de_documento_id) where documento_de_compra_id is not null` | El disparador del documento y de la línea, y la llave `asignaciones_linea_fk` al eliminar. Hoy no hay índice por documento |
+| `asignaciones_movimiento_idx` (cambia) | `(movimiento_bancario_id) where movimiento_bancario_id is not null` | Hoy lleva `estado = 'vigente'`, y con eso la llave foránea no lo puede usar al eliminar un movimiento |
+| `cargos_por_depreciacion_mes_idx` (nuevo) | `(empresa_id, mes) where estado = 'vigente'` | El disparador del mes y `cultivos.cargos_vigentes_del_mes` |
+
+`asignaciones_linea_idx` queda como está. Se comprobó con `explain` que las llaves usan los dos primeros.
+
+### Cultivos: disparadores (migración `--custom` `0058_ct_ori_proteccion_del_origen`)
+
+Agregue `--> statement-breakpoint` entre sentencias y el comentario de cabecera, como en `0023`.
+
+```sql
+CREATE FUNCTION cultivos.proteger_documento_con_asignaciones() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM cultivos.asignaciones a
+              WHERE a.documento_de_compra_id = NEW.id AND a.empresa_id = NEW.empresa_id AND a.estado = 'vigente') THEN
+    RAISE EXCEPTION 'documento_con_asignaciones' USING ERRCODE = 'AR011';
+  END IF;
+  RETURN NULL;
+END $$;
+REVOKE ALL ON FUNCTION cultivos.proteger_documento_con_asignaciones() FROM PUBLIC;
+CREATE TRIGGER cultivos_proteger_documento AFTER UPDATE OF estado ON libro_de_compras.documentos
+  FOR EACH ROW WHEN (OLD.estado = 'vigente' AND NEW.estado <> 'vigente')
+  EXECUTE FUNCTION cultivos.proteger_documento_con_asignaciones();
+
+CREATE FUNCTION cultivos.proteger_linea_con_asignaciones() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('cultivos.asignaciones:linea_de_compra:' || NEW.id::text, 0));
+  IF EXISTS (SELECT 1 FROM cultivos.asignaciones a
+              WHERE a.documento_de_compra_id = NEW.documento_id AND a.linea_de_documento_id = NEW.id
+                AND a.empresa_id = NEW.empresa_id AND a.estado = 'vigente') THEN
+    RAISE EXCEPTION 'linea_con_asignaciones' USING ERRCODE = 'AR011';
+  END IF;
+  RETURN NULL;
+END $$;
+REVOKE ALL ON FUNCTION cultivos.proteger_linea_con_asignaciones() FROM PUBLIC;
+CREATE TRIGGER cultivos_proteger_linea AFTER UPDATE OF es_inventario ON libro_de_compras.lineas_de_documento
+  FOR EACH ROW WHEN (NEW.es_inventario AND NOT OLD.es_inventario)
+  EXECUTE FUNCTION cultivos.proteger_linea_con_asignaciones();
+
+CREATE FUNCTION cultivos.proteger_movimiento_con_asignaciones() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM cultivos.asignaciones a
+              WHERE a.movimiento_bancario_id = NEW.id AND a.empresa_id = NEW.empresa_id AND a.estado = 'vigente') THEN
+    RAISE EXCEPTION 'movimiento_con_asignaciones' USING ERRCODE = 'AR011';
+  END IF;
+  RETURN NULL;
+END $$;
+REVOKE ALL ON FUNCTION cultivos.proteger_movimiento_con_asignaciones() FROM PUBLIC;
+CREATE TRIGGER cultivos_proteger_movimiento AFTER UPDATE ON bancos.movimientos
+  FOR EACH ROW
+  WHEN ((to_jsonb(OLD.*) - '{referencia,conciliacion_id,actualizado_en,actualizado_por}'::text[])
+        IS DISTINCT FROM (to_jsonb(NEW.*) - '{referencia,conciliacion_id,actualizado_en,actualizado_por}'::text[]))
+  EXECUTE FUNCTION cultivos.proteger_movimiento_con_asignaciones();
+
+CREATE FUNCTION cultivos.proteger_mes_con_cargos() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(
+    'cultivos.cargos-del-mes:' || NEW.empresa_id::text || ':' || pg_catalog.to_char(NEW.periodo, 'YYYY-MM-DD'), 0));
+  IF EXISTS (SELECT 1 FROM cultivos.cargos_por_depreciacion c
+              WHERE c.empresa_id = NEW.empresa_id AND c.mes = NEW.periodo AND c.estado = 'vigente') THEN
+    RAISE EXCEPTION 'mes_con_cargos_de_depreciacion_de_cultivos'
+      USING ERRCODE = 'AR011', DETAIL = pg_catalog.to_char(NEW.periodo, 'MM/YYYY');
+  END IF;
+  RETURN NULL;
+END $$;
+REVOKE ALL ON FUNCTION cultivos.proteger_mes_con_cargos() FROM PUBLIC;
+CREATE CONSTRAINT TRIGGER cultivos_proteger_mes_con_cargos AFTER UPDATE OF estado ON activos_fijos.cierres
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW WHEN (OLD.estado = 'cerrado' AND NEW.estado = 'reabierto')
+  EXECUTE FUNCTION cultivos.proteger_mes_con_cargos();
+```
+
+### Contabilidad: mes que recogió la apertura (migración `--custom` `0020_ct_ori_mes_de_la_apertura`)
+
+`contabilidad/modulo.ts` declara `usaTablasDe: ['activos-fijos']`. Hoy el migrador crea Activos fijos antes solo por el orden
+de la lista; con esto queda garantizado. No hay ciclo ni cambia la activación de módulos.
+
+```sql
+CREATE FUNCTION contabilidad.proteger_mes_de_la_apertura() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  el_inicio contabilidad.inicios%ROWTYPE;
+BEGIN
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('contabilidad.contabilizar:' || NEW.empresa_id::text, 0));
+  SELECT i.* INTO el_inicio FROM contabilidad.inicios i WHERE i.empresa_id = NEW.empresa_id;
+  IF NOT FOUND OR el_inicio.iniciada_en IS NULL
+     OR (NEW.periodo + interval '1 month')::date > el_inicio.fecha
+     OR OLD.cerrado_en >= el_inicio.iniciada_en THEN
+    RETURN NULL;
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM core.registro_de_eventos e
+      JOIN contabilidad.partidas p ON p.hecho_evento_id = e.id AND p.empresa_id = e.empresa_id
+     WHERE e.empresa_id = NEW.empresa_id AND e.nombre = 'activos-fijos.depreciacion_cerrada'
+       AND e.datos ->> 'periodo' = pg_catalog.to_char(NEW.periodo, 'YYYY-MM-DD')
+       AND p.estado = 'contabilizada' AND p.reversa_de_id IS NULL
+       AND NOT EXISTS (SELECT 1 FROM contabilidad.partidas r WHERE r.reversa_de_id = p.id AND r.estado <> 'anulada')
+  ) THEN
+    RETURN NULL;
+  END IF;
+  RAISE EXCEPTION 'mes_en_la_apertura'
+    USING ERRCODE = 'AR011', DETAIL = pg_catalog.to_char(NEW.periodo, 'MM/YYYY');
+END $$;
+REVOKE ALL ON FUNCTION contabilidad.proteger_mes_de_la_apertura() FROM PUBLIC;
+CREATE TRIGGER contabilidad_proteger_mes_de_la_apertura AFTER UPDATE OF estado ON activos_fijos.cierres
+  FOR EACH ROW WHEN (OLD.estado = 'cerrado' AND NEW.estado = 'reabierto')
+  EXECUTE FUNCTION contabilidad.proteger_mes_de_la_apertura();
+```
+
+Un mes se rechaza si se cumplen las cuatro condiciones:
+
+- la apertura está armada (`iniciada_en` con valor);
+- el mes terminó antes de `inicios.fecha`;
+- se cerró antes de armar la apertura (es la misma regla de `planDesdeElInicio`);
+- su cierre no tiene partida vigente.
+
+Con la apertura cancelada (se reabrió la carga inicial) `iniciada_en` es nulo y el mes se puede reabrir: al armarla de nuevo se
+recalcula. El candado es el de `tomarCandadoDeContabilizar`: evita reabrir mientras otra transacción arma la apertura.
+
+### Seguridad y privilegios
+
+- Las cinco funciones son `security definer`, con `search_path` vacío y sin `execute` para `public`. Quien anula puede no ver la
+  localidad del ciclo, y con su RLS no vería la asignación (S-1). `arrancar_app` tampoco recibe `execute`: un disparador no lo pide.
+- La empresa sale de la fila que cambia (`NEW.empresa_id`), que ya pasó por la RLS, nunca de un parámetro.
+- El error lleva solo el código y, en los meses, `mm/aaaa`. No nombra ciclo, localidad ni monto.
+- `RESTRICCIONES_DE_PRIVILEGIOS` y las políticas no cambian.
+
+### Concurrencia
+
+| Caso | Cómo se resuelve |
+|---|---|
+| Anular un documento, o cambiar un movimiento, mientras alguien asigna | `AsignarCosto` toma `for share` de la fila; el `update` espera y el disparador ya ve la asignación |
+| Marcar la línea como inventario mientras alguien asigna | Los dos toman `for share` del documento, que no se excluyen. Por eso el disparador toma el candado `cultivos.asignaciones:linea_de_compra:<id>` |
+| Reabrir un mes mientras alguien carga | El disparador toma exclusivo el candado `cultivos.cargos-del-mes:<empresa>:<mes>`; la carga lo toma compartido |
+
+Las claves de esos candados deben ser idénticas a las del código. Reabrir y cargar el mismo mes a la vez puede terminar en un
+bloqueo en cruz; ya puede pasar hoy, y PostgreSQL lo corta con `40P01`, que la API responde como «operación ocupada».
+
+### Mensajes (core)
+
+SQLSTATE nuevo **`AR011`**: `MESSAGE` es el código del error y `DETAIL`, si viene, el mes. Se traduce en un archivo nuevo,
+`core/compartido/infraestructura/errores-de-origen-protegido.ts`, con la clase `OrigenProtegido` (`ReglaDeNegocioInfringida`), que
+se suma a `INTERPRETES_POR_CODIGO`. Los cuatro primeros códigos son los mismos que ya usa Cultivos. Un código desconocido da
+`origen_protegido` con un mensaje general.
+
+| Código | Mensaje |
+|---|---|
+| `documento_con_asignaciones` | «Este documento tiene un costo asignado a un cultivo. Anule primero la asignación en Cultivos (si el módulo está apagado, pida activarlo al administrador de su cuenta).» |
+| `movimiento_con_asignaciones` | Igual, con «Este movimiento» |
+| `linea_con_asignaciones` | Igual, con «Esta línea» |
+| `mes_con_cargos_de_depreciacion_de_cultivos` | «La depreciación de mm/aaaa tiene cargos vigentes en cultivos. Anule primero esos cargos en Cultivos (si el módulo está apagado, pida activarlo al administrador de su cuenta).» |
+| `mes_en_la_apertura` | «La depreciación de mm/aaaa es anterior al inicio de la contabilidad y la apertura ya se armó, por eso el mes no se puede reabrir. Pida al contador que revise si la apertura la incluye. Si falta o hay una diferencia, la corrige con una partida de ajuste en el período abierto.» |
+
+El error diferido sale al confirmar (`COMMIT`): Drizzle lo relanza y el manejador lo traduce igual que `AR010`.
+
+**Al eliminar (`23503`).** Hoy sale el mensaje genérico. Se agregan `asignaciones_linea_fk` y `asignaciones_movimiento_fk` a
+`MENSAJES_DE_LLAVE`. La llave no distingue si la asignación está vigente, así que el texto cubre los dos casos: «El documento tiene
+costos asignados a cultivos, aunque estén anulados, y no se puede eliminar. Si la asignación sigue vigente, anúlela primero en
+Cultivos (si el módulo está apagado, pida activarlo al administrador de su cuenta). Después, anule el documento en lugar de
+eliminarlo.» (y «El movimiento…»).
+
+### Segunda defensa en Contabilidad
+
+Si aun así llega la cancelación de un origen con costo vigente, el hecho queda `con_error` con el código
+**`origen_con_costo_asignado`** (`OrigenConCostoAsignado`, en `errores-de-hechos.ts`), sin deshacer nada.
+
+- **Mensaje:** «El evento … cancela un documento con un costo asignado a un cultivo, o un mes con cargos por depreciación, todavía
+  vigentes. Anule primero la asignación o el cargo en Cultivos y vuelva a procesar.»
+- **Cómo sabe que sigue vigente:** por `core.registro_de_eventos`. Un costo está vigente si hay un evento de alta sin su evento de baja.
+  No lee tablas de Cultivos ni depende del estado de los hechos.
+- **Quién lo declara:** cada regla, con un dato opcional nuevo en `CancelacionPlanificada`:
+
+```ts
+costoDependiente?: {
+  alta: string;   // evento que asigna el costo
+  baja: string;   // evento que lo anula
+  llave: string;  // dato que une alta y baja
+  porDato?: { llave: string; valor: string }; // sin él se busca por origen.documentoId
+  soloEnReproceso?: boolean;
+};
+```
+
+| Reglas | Alta y baja | Unión | Búsqueda |
+|---|---|---|---|
+| `documento_anulado`, `documento_eliminado`, `movimiento_anulado`, `movimiento_eliminado` (salvo el de transferencia) | `cultivos.costo_asignado` y `cultivos.asignacion_anulada` | `asignacionId` | `pendientes.deDocumento` |
+| `activos-fijos.depreciacion_reabierta` | `cultivos.depreciacion_cargada` y `cultivos.cargo_de_depreciacion_anulado` | `cargoId` | `pendientes.conDato` con `mes` = `periodo`; `soloEnReproceso: true` |
+
+- **Dónde:** una clase nueva, `DefensaDelOrigen` (`casos-uso/hechos/defensa-del-origen.ts`), que `ProcesadorDeEvento.hacer` llama justo antes
+  de `canceladorDePartidas.cancelar`, solo con `plan.tipo === 'cancelacion'`. Corre dentro de `aislar`: el error queda en el hecho.
+  `reproceso` debe llegar hasta `hacer` (hoy se queda en `aplicar`).
+- **`soloEnReproceso`:** en línea, Contabilidad procesa la reapertura antes de que Cultivos anule los cargos. Ahí protege el disparador.
+- **Solo cuentan las altas anteriores a la cancelación** (`alta.numero < evento.numero`, si el evento trae `numero`). Sin eso, al
+  reprocesar una reapertura vieja se contaría el cargo hecho después del nuevo cierre. La baja cuenta con cualquier número.
+- Las correcciones de Bancos (`tipo: 'correccion'`) no la usan: ya las atiende `ReplaneadorDeAsignaciones`.
+- **Bandeja y cierre mensual:** no cambian. `hallazgoDeHechos` ya cuenta todo hecho con error hasta el último día del mes y pide motivo.
+- **Salida:** activar Cultivos, anular la asignación o el cargo y reprocesar.
+
+### Con módulos apagados
+
+| Cultivos | Contabilidad | Qué pasa |
+|---|---|---|
+| Activo | Activa | Como hoy: vetan los avisos, y `anular_cargos` funciona |
+| Apagado | Activa | Rechazan los disparadores |
+| Apagado | Apagada | Rechazan igual: el costo del cultivo no puede quedar sin su documento, haya o no libros |
+| Activo o apagado | Apagada, con apertura armada | El mes de la apertura tampoco se reabre (P-2). Salida: activar Contabilidad, reabrir la carga inicial, corregir el mes y cerrarla de nuevo |
+
+### Aviso al apagar Cultivos
+
+`avisoAlDesactivar` en `cultivos/modulo.ts`: «Si hay costos asignados o cargos por depreciación vigentes, sus documentos de origen no se
+podrán anular hasta volver a activar Cultivos y anular esas asignaciones o cargos». La ventana de Plataforma ya lo muestra; no hay
+trabajo de cliente. También se corrige el comentario de `escucharAvisosDeOrigenes`, que dice que las llaves son la protección real.
+
+### Migración y datos existentes
+
+- No hay clientes. En la base de desarrollo no hay asignaciones, cargos, cierres ni inicios.
+- Los disparadores no revisan lo que ya existe. Antes de instalar en una base con datos, esta consulta (solo lectura, como dueño) debe
+  dar cero filas; si da alguna, la resuelve el contador:
+
+```sql
+SELECT a.empresa_id, a.id FROM cultivos.asignaciones a
+  LEFT JOIN libro_de_compras.documentos d ON d.id = a.documento_de_compra_id
+  LEFT JOIN bancos.movimientos m ON m.id = a.movimiento_bancario_id
+ WHERE a.estado = 'vigente'
+   AND (d.estado = 'anulado' OR m.anulado_en IS NOT NULL OR m.revertido_en IS NOT NULL)
+UNION ALL
+SELECT c.empresa_id, c.id FROM cultivos.cargos_por_depreciacion c
+  JOIN activos_fijos.cierres x ON x.empresa_id = c.empresa_id AND x.periodo = c.mes
+ WHERE c.estado = 'vigente' AND x.estado = 'reabierto';
+```
+
+- Los números de migración son los siguientes a los de hoy (Cultivos `0056`, Contabilidad `0019`). Si otra rama entra antes, se renumeran
+  con un `when` mayor que el último.
+- `CREATE TRIGGER` bloquea la escritura de esas tablas un instante.
+
+### Pasos (un commit cada uno, `programador-backend`)
+
+1. **Core:** `AR011`, `OrigenProtegido` y los dos mensajes de llave, con pruebas de `interpretarErrorDePostgres`.
+2. **Cultivos, índices:** tablas y migración `0057`.
+3. **Cultivos, disparadores:** migración `0058`, `avisoAlDesactivar`, el comentario y las pruebas 1 a 9.
+4. **Contabilidad, apertura:** `usaTablasDe`, migración `0020` y las pruebas 10 a 13.
+5. **Contabilidad, segunda defensa:** `costoDependiente`, `DefensaDelOrigen`, el error, y las pruebas 14 a 17.
+6. **Documentos:** §9.3 (errores), esta sección como «hecha», las filas CT-ORI y la bitácora de `docs/PLAN.md`.
+
+### Pruebas (con PostgreSQL, por la API cuando exista la ruta)
+
+Con Cultivos apagado en la cuenta, salvo donde se indica:
+
+1. Anular un documento con asignación vigente: 422, y el documento sigue vigente.
+2. Con la asignación anulada: pasa.
+3. Eliminar un documento o un movimiento con asignación, vigente o anulada: mensaje propio, no el genérico.
+4. Corregir monto, fecha o concepto, reclasificar, marcar, ligar como pago sustituto y anular un movimiento con asignación
+   vigente: 422. Conciliarlo, quitarlo de la conciliación, registrar su referencia, pasar su cheque a otro formulario y
+   corregir solo la referencia: pasa. Con Cultivos activo, ver la tabla de la respuesta del representante.
+5. Marcar como inventario una línea asignada: 422.
+6. Reabrir un mes con cargos vigentes: 422 al confirmar; el mes sigue cerrado y no queda evento ni auditoría.
+7. **Cultivos activo** con `anular_cargos`: reabre y anula. Con `bloquear`: el mensaje de Cultivos.
+8. Un usuario que no ve la localidad del ciclo recibe el mismo rechazo, sin ciclo, localidad ni monto. Otra empresa no se ve afectada.
+9. Privilegios: `public` no ejecuta las cinco funciones, y los cinco disparadores existen (`pg_trigger`), con el de los cargos diferido.
+10. Reabrir un mes que recogió la apertura: 422 con `mm/aaaa`, con Contabilidad activa y apagada.
+11. Un cierre registrado tarde, con partida: se reabre.
+12. Con la apertura cancelada: se reabre. Un mes posterior al inicio: se reabre.
+13. Sin contabilidad iniciada: se reabre.
+14. Una cancelación que llega por reproceso con costo vigente: `con_error`, la partida del origen sigue vigente y no hay gasto negativo.
+15. Tras anular la asignación, el reproceso la contabiliza.
+16. Cierre, cargo, reapertura con `anular_cargos`, nuevo cierre y nuevo cargo, todo con Contabilidad apagada, y luego reproceso: un solo cierre y un
+    solo cargo vigentes, sin `origen_con_costo_asignado`.
+17. La misma reapertura en línea, con los dos módulos activos: sin error.
+
+### Por confirmar
+
+Nada. P-1, P-2, C-1 y C-2 quedaron cerradas con la «Respuesta del representante del usuario (2026-12-22)», al final.
+
+### CT-ORI hecho (2026-12-22, servidor)
+
+Se programó el diseño con P-1 = sí y P-2 = sí, y luego los ajustes de la revisión (respuesta del representante, abajo).
+
+- **Core:** SQLSTATE `AR011` → `OrigenProtegido` (`core/compartido/infraestructura/errores-de-origen-protegido.ts`) y los
+  mensajes de las llaves `asignaciones_linea_fk` y `asignaciones_movimiento_fk`.
+- **Cultivos:** índices (`0057_ct_ori_indices`), los cuatro disparadores (`0058_ct_ori_proteccion_del_origen`) y
+  `avisoAlDesactivar`.
+- **Bancos:** `MarcarNota` y `LigarPagoSustitutoDeApertura` avisan `bancos.movimiento_por_cambiar` (`reclasificar`) antes
+  de guardar.
+- **Contabilidad:** `usaTablasDe: ['activos-fijos']`, el disparador del mes de la apertura
+  (`0020_ct_ori_mes_de_la_apertura`), `CostoDependiente` en las cancelaciones y `DefensaDelOrigen`.
+- **Decisiones del programador:**
+  - El `when` de `0057` y `0058` se fijó a mano (1797950302000 y 1797950303000): el generador puso la hora del reloj, menor
+    que la de `0056`, y el migrador no las habría aplicado sobre una base que ya la tenga.
+  - El dato que une alta y baja y la forma de buscar el alta quedaron en `dominio/hechos/costo-dependiente.ts`, y las reglas
+    solo eligen cuál usan.
+  - La prueba 7 (Cultivos activo) la cubre `cultivos-reapertura-de-activos-fijos.api.prueba.ts`, que no cambió.
+  - La `0058` no estaba en `main`: se corrigió en el mismo archivo.
+  - El aviso de las dos reclasificaciones va después de las validaciones propias (en el pago sustituto, tras `ligarPagoSustituto`
+    en memoria y antes de guardar), para que cada error de Bancos se siga viendo. Los demás que escuchan solo rechazan sus
+    movimientos, que llevan origen o marca y no llegan a esos dos casos.
+  - La tabla de la respuesta está en `cultivos-origen-protegido-de-bancos.api.prueba.ts`.
+  - No se documenta «cambiar el inicio» como salida: no se comprobó que sirva.
+- **Pendiente:**
+  - CT-ORI-b (tabla de pasos): apertura de Activos fijos con el auxiliar completo.
+  - Ayuda en pantalla de la partida de ajuste y de la salida del mes de la apertura (Activos fijos no tiene ayuda todavía).
+  - Cotejar el Decreto 10-2012, art. 25, con el texto oficial y sus reformas antes de mostrarlo.
+  - Antes de instalar sobre una base con datos, correr la consulta de «Migración y datos existentes».
+  - Al volver a encender Cultivos, avisar de las asignaciones vigentes con el origen anulado (ya anotado en CU-CT-a; con
+    estos disparadores solo puede pasar con datos anteriores a CT-ORI).
+
+### Respuesta del representante del usuario (2026-12-22): CT-ORI, hallazgos de la revisión, P-1, P-2, C-1 y C-2
+
+**Dictámenes**
+- **`contador-guatemala`: correcto con ajustes.** Los bloqueos son correctos. La referencia de Bancos no se veta; marcar una nota con costo asignado sí. P-1 y P-2: sí. C-1: se bloquea. C-2: la regla es correcta, pero el mensaje afirma algo que el sistema no sabe y la apertura de Activos fijos omite los meses ya cerrados en el sistema. Con este dictamen queda cumplida la validación que pedía la fila CT-ORI.
+- **`arquitecto-de-datos`: proceden los hallazgos.** La frase «su veto llega antes» era falsa: hay casos de uso que guardan el movimiento sin avisar. Se excluye `referencia` del disparador. `LigarPagoSustitutoDeApertura` tiene el mismo hueco que `MarcarNota`. P-1 y P-2: sí. La apertura debe traer los saldos al corte, en un paso propio.
+- No hay desacuerdo entre los dos.
+
+**Decisiones**
+
+1. **P-1 = a. Se protege marcar como inventario una línea con costo asignado**, con Cultivos activo o apagado. Queda como está programado.
+
+2. **P-2 = a. El mes de la apertura no se reabre aunque Contabilidad esté apagada.** Amplía la decisión 6 de «CU-CT: cuarta revisión», que decía «con Contabilidad activa».
+   - Apagar el módulo no borra la apertura ni las partidas. Si el mes se reabre y se vuelve a cerrar, los libros y el auxiliar quedan distintos sin que nadie lo note.
+   - **Salida:** activar Contabilidad, reabrir la carga inicial (cancela la apertura), corregir el mes en Activos fijos y cerrar la carga de nuevo. Después se puede volver a apagar el módulo.
+   - Si el mes de la apertura ya está cerrado en Contabilidad, no se puede cancelar: corresponde una partida de ajuste en el período abierto.
+   - Antes de documentar «cambiar el inicio» como otra salida, se comprueba que sirva: con la carga cerrada, la apertura se arma otra vez en ese momento.
+
+3. **La referencia de un movimiento con costo asignado no se veta en la base.** Precisa la decisión 5 de «CU-CT: cuarta revisión».
+   - El disparador `cultivos_proteger_movimiento` excluye `referencia`, `conciliacion_id`, `actualizado_en` y `actualizado_por`.
+   - Registrar la referencia del banco en una nota aprobada y pasar un cheque a otro formulario funcionan con Cultivos activo o apagado.
+   - Con Cultivos activo, «Corregir movimiento» sigue vetado por el aviso, como hoy. Con Cultivos apagado se puede corregir solo la referencia, y queda en la auditoría.
+
+4. **Marcar una nota para Cuentas por pagar y ligar un pago sustituto de apertura se rechazan siempre si el movimiento tiene costo asignado**, también con Cultivos activo. Hoy pasan, y eso era un hueco: el costo quedaría duplicado o el gasto en negativo. Es la única excepción a «con Cultivos activo todo sigue igual».
+   - `MarcarNota` llama a `revisor.revisar` con `cambio: 'reclasificar'` después de sus propias validaciones y antes de guardar.
+   - `LigarPagoSustitutoDeApertura` llama a `revisor.revisar` sin `pedidoPor`, antes de ligar. Se comprueba que los demás módulos que escuchan el aviso no lo rechacen.
+   - Con Cultivos apagado rechaza el disparador.
+   - **Salida para la nota:** anular la asignación, marcar la nota, ligarla a la factura y asignar el costo desde la factura. **Para el pago sustituto:** anular la asignación y luego ligarlo; el costo va en la factura que se pagó.
+
+5. **C-1: un mes anterior al inicio cerrado en cero también se bloquea.** Al reabrirlo podría recoger un activo registrado tarde, con depreciación de antes del inicio.
+
+6. **C-2: la regla se mantiene y el mensaje cambia.** El código `mes_en_la_apertura` es el mismo. El texto reemplaza el de la decisión 6 y sirve con Contabilidad activa o apagada, y también para C-1.
+
+7. **Paso nuevo CT-ORI-b: apertura de Activos fijos con el auxiliar completo.** No frena CT-ORI, pero es obligatorio antes del primer cliente en producción. Mientras no exista, se mantiene el aviso actual en la vista previa y en la revisión del cierre de la carga.
+
+**Mensajes de la base (`AR011`)**
+
+| Código | Mensaje |
+|---|---|
+| `documento_con_asignaciones` | «Este documento tiene un costo asignado a un cultivo. Anule primero la asignación en Cultivos (si el módulo está apagado, pida activarlo al administrador de su cuenta).» |
+| `movimiento_con_asignaciones` | Igual, con «Este movimiento» |
+| `linea_con_asignaciones` | Igual, con «Esta línea» |
+| `mes_con_cargos_de_depreciacion_de_cultivos` | «La depreciación de mm/aaaa tiene cargos vigentes en cultivos. Anule primero esos cargos en Cultivos (si el módulo está apagado, pida activarlo al administrador de su cuenta).» |
+| `mes_en_la_apertura` | «La depreciación de mm/aaaa es anterior al inicio de la contabilidad y la apertura ya se armó, por eso el mes no se puede reabrir. Pida al contador que revise si la apertura la incluye. Si falta o hay una diferencia, la corrige con una partida de ajuste en el período abierto.» |
+
+Los mensajes propios de Cultivos activo no cambian.
+
+**Partida de ajuste (documentación y ayuda, no el mensaje).** El Haber es `depreciacion_acumulada` de la clase. Si sobró depreciación, la partida va al revés.
+
+| Situación | Debe |
+|---|---|
+| La apertura la omitió y la cuenta puente quedó con esa diferencia | Cuenta puente de apertura |
+| Es del mismo ejercicio abierto | `gasto_de_depreciacion` |
+| Es de un ejercicio anterior | `ajustes_de_ejercicios_anteriores` |
+
+- Mientras se pueda, es preferible cancelar la apertura, corregir el mes y armarla de nuevo. Si el error está en Activos fijos, la partida corrige solo el mayor y la cuadratura sigue mostrando la diferencia.
+- Según el contador, la cuota que no se dedujo en su período no se deduce después (Decreto 10-2012, art. 25). Falta cotejarlo con el texto oficial y sus reformas; hasta entonces no se muestra en pantalla.
+
+**Texto del diseño por corregir.** «Con Cultivos activo todo sigue igual: su veto por el mediador llega antes…» pasa a: «El mediador veta primero en los casos de uso que avisan. El disparador es el respaldo y no se activa por la referencia ni por la conciliación. Marcar una nota y ligar un pago sustituto con costo asignado se rechazan siempre». También se corrigen la tabla de disparadores, el SQL de `cultivos_proteger_movimiento`, la tabla de mensajes, la prueba 4, la fila P-2 de «Con módulos apagados», «Por confirmar» y los pendientes de «CT-ORI hecho».
+
+**Pruebas que se agregan** (movimiento con asignación vigente)
+
+| Caso | Cultivos activo | Cultivos apagado |
+|---|---|---|
+| Registrar la referencia de una nota aprobada, y cambiarla después | Pasa | Pasa |
+| Pasar un cheque impreso a otro formulario | Pasa | Pasa |
+| Conciliar y quitar de la conciliación | Pasa | Pasa |
+| Marcar la nota para Cuentas por pagar | 422, mensaje de Cultivos | 422, mensaje de la base |
+| Ligarlo como pago sustituto de apertura | 422, mensaje de Cultivos | 422, mensaje de la base |
+| Corregir solo la referencia desde el formulario | 422, como hoy | Pasa |
+| Corregir monto, fecha o concepto; anular | 422, como hoy | 422 |
+
+En cada rechazo se comprueba que el movimiento no cambió y que no quedó auditoría ni evento. Además: el mensaje nuevo de `mes_en_la_apertura`, y un mes cerrado en cero anterior al inicio que no se puede reabrir.
+
+**Orden de trabajo (un commit cada uno)**
+1. Disparador sin `referencia` y mensajes nuevos. Si la `0058` no está en `main`, se corrige ahí mismo; si ya se unió, va una migración nueva que lo borra y lo vuelve a crear.
+2. Aviso a Cultivos en `MarcarNota` y `LigarPagoSustitutoDeApertura`.
+3. Pruebas de la tabla.
+4. Diseño: esta respuesta, los textos corregidos, la nota en las decisiones 5 y 6 de «CU-CT: cuarta revisión» (`diseno-cultivos.md`), las filas CT-ORI y CT-ORI-b, y la bitácora de `docs/PLAN.md`.
+
+**Fila nueva de la tabla de pasos (y en `diseno-cultivos.md`):**
+
+| **CT-ORI-b** | **Pendiente; obligatorio antes del primer cliente en producción.** Apertura de Activos fijos con el auxiliar completo: costo, construcciones en curso y depreciación acumulada al día anterior al inicio, con el mismo criterio que la cuadratura. No cuenta dos veces lo que ya tiene partida propia vigente (un cierre registrado tarde). La vista previa separa «carga inicial» de «movimientos posteriores». Pruebas: el mayor iguala al auxiliar el día del inicio con meses cerrados antes, activos comprados antes, un cierre tardío y apertura armada de nuevo, y un activo dado de baja antes. Al terminar se revisa si el mensaje de `mes_en_la_apertura` puede ser más preciso. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala` | backend; frontend si cambia la vista previa | CT-ORI | — |
+
+**Configurable:** no se crean claves nuevas. Las cuentas de los ajustes ya se eligen por empresa en los enlaces (gasto de depreciación y depreciación acumulada por clase, `ajustes_de_ejercicios_anteriores`, `apertura_por_regularizar`).
+
+**Fijo:** los bloqueos y la excepción de la referencia. La ley no los impone: son control interno. No se dejan elegir porque la alternativa es un costo duplicado, un gasto negativo o libros que no cuadran, en cualquier rubro o régimen.
+
+**Por qué**
+- P-1, P-2 y el rechazo de `MarcarNota` siguen el criterio de AF-P15 = a del dueño: el origen no se cambia mientras otro módulo dependa de él, con un mensaje que guía. P-2 precisa AF-P17 = a (solo se reabre el último mes cerrado) sin contradecirla.
+- La referencia se deja pasar porque es trabajo diario del operador y no toca dinero, fecha ni costo.
+- En lo contable se sigue al contador y en lo técnico al arquitecto.
+- CT-ORI-b va aparte porque cambia la apertura, no la protección del origen. No hay clientes todavía y queda como condición antes del primero.
+- No se escala al dueño: no hay gasto, nada es irreversible, no se cambia una decisión suya (las decisiones 5 y 6 son del representante) y los especialistas coinciden.
+
+**CT-ORI se da por hecho** cuando estén los cuatro commits y sus pruebas en verde. P-1, P-2, C-1 y C-2 quedan cerradas con esta respuesta.
+
 ## CT-INV: diseño de datos (2026-12-22)
 
 Lo escribe `arquitecto-de-datos`; `contador-guatemala` lo validó el 2026-12-22 (preguntas en §CT-INV.13, respuestas al final). Se revisó
@@ -2021,7 +2495,7 @@ Se quita y se vuelve a crear `enlaces_rol_valido` con los diez roles de §CT-INV
 |---|---|---|
 | Libro de compras | `0045_ct_inv_puente_de_inventario` | a |
 | Inventarios | `0029_ct_inv_tipo_en_movimientos` (a mano) y `0030_ct_inv_soporte_del_faltante` | a |
-| Contabilidad | `0020_ct_inv_roles_de_inventario` | a |
+| Contabilidad | `0021_ct_inv_roles_de_inventario` | a |
 | Inventarios | `0031_ct_inv_historia_de_descartes` | a |
 | Inventarios | `0032_ct_inv_repartos_por_salida` | b |
 | Contabilidad | `0021_ct_inv_configuracion_permanente`: agrega `contabilidad.configuracion` a `core.recursos_de_auditoria_permanente` | b |
@@ -2205,7 +2679,7 @@ apagada) va `null` y se usa el valor vigente al procesar.
 
 **CT-INV-a**
 
-1. Contabilidad: roles, `soloRubros`, `llaveObligatoria`, `soloLlavePropia` y migración `0020`.
+1. Contabilidad: roles, `soloRubros`, `llaveObligatoria`, `soloLlavePropia` y migración `0021`.
 2. Contabilidad: planes `partidas` y `en_espera`, marca `accesoria`, `deterioroId` en las llaves.
 3. Libro de compras: `en_puente_de_inventario` (`0045`), evento v3 y `marca_de_inventario_cambiada`; en el mismo commit, su regla en
    Contabilidad (v2 y v3), porque la regla actual rechaza la 3.
@@ -2268,7 +2742,7 @@ Van a `contador-guatemala`; lo que sea de producto pasa luego al `representante-
 (Libro `0045`, evento 3 y cambio de marca); tipo de inventario en el movimiento y fijo con existencias (Inventarios `0029`); soporte
 del faltante (Inventarios `0030`); eventos versión 2 y nuevos; reglas de recepción, devoluciones, entradas, saldos iniciales,
 salidas, obra, ajustes, deterioro, anulaciones y venta en espera; llaves y saldos para la apertura y la cuadratura; clave
-`contabilidad.inventarios.dias_de_aviso_del_puente` (Contabilidad `0020` es la de los roles).
+`contabilidad.inventarios.dias_de_aviso_del_puente` (Contabilidad `0021` es la de los roles).
 
 **Decisiones al programar** (cambian o precisan el diseño):
 

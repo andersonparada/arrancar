@@ -2,6 +2,7 @@ import { CalendarRange, FlaskConical, Hammer, HardHat, ListTree, Split, Sprout, 
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { ENTRADAS_DE_CAMPO, RUTAS_DE_CAMPO } from './modulo-de-campo';
 import { ENTRADAS_DE_COSECHA, RUTAS_DE_COSECHA } from './modulo-de-cosecha';
+import { ENTRADAS_DE_REPORTES, RUTAS_DE_REPORTES } from './modulo-de-reportes';
 import { NOMBRE_CULTIVOS, VENTANAS_CULTIVOS } from './textos';
 // generador: importaciones
 
@@ -110,6 +111,7 @@ export const moduloCultivos: DefinicionModuloCliente = {
     },
     ...RUTAS_DE_CAMPO,
     ...RUTAS_DE_COSECHA,
+    ...RUTAS_DE_REPORTES,
     // generador: rutas
   ],
   menu: [
@@ -176,6 +178,7 @@ export const moduloCultivos: DefinicionModuloCliente = {
           seccion: 'administracion',
           permiso: 'cultivos.plantaciones.ver',
         },
+        ...ENTRADAS_DE_REPORTES,
         // generador: menu
       ],
     },

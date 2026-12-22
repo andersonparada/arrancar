@@ -1,4 +1,5 @@
 import type { ReservaDeLecturaEnLinea, RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
+import type { CostoDependiente } from './costo-dependiente.js';
 import type { DependenciaDelOrigen } from './dependencia-del-origen.js';
 
 /** De qué documento sale una partida: su recurso (`<modulo>.<plural>`) y su id. Con él se cancela o se reversa. */
@@ -72,6 +73,8 @@ export interface CancelacionPlanificada {
   cancelacion: FormaDeCancelacion;
   /** Por qué: el motivo que queda en la partida y en la auditoría. */
   motivo: string;
+  /** Lo que, si sigue vigente, impide deshacer (CT-ORI). */
+  costoDependiente?: CostoDependiente;
 }
 
 /** Lo que una regla decide hacer con un evento. */

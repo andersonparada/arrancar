@@ -1,6 +1,6 @@
 import type { ColumnaDeReporte, FilaDeReporte, SeccionDeReporte } from '../dto/reporte.dto.js';
 
-/** Una sección como la define el reporte: qué columnas suma; el armado calcula los totales. */
+/** Una sección como la define el reporte: qué columnas suma (el armado calcula los totales) y sus subtotales. */
 export interface SeccionLeida extends Omit<SeccionDeReporte, 'totales'> {
   sumar?: string[];
   /** Columnas cuyo total sale vacío porque alguna de sus celdas no se pudo calcular por alcance. */
