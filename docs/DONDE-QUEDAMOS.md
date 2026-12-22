@@ -86,9 +86,11 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
   llega a la `0056` (CU-10 `0055`; CU-CT-a pasó de `0055` a `0056`) y Contabilidad a la `0019`. Suite s32: servidor 2264 archivos, cliente
   813 / 5851, generador 6 / 55. Cinco archivos del servidor fallaron y pasaron al repetirlos: dos por falta de memoria (OOM) y tres con
   su prueba corregida (enlace de otros ingresos y llaves de pérdidas de CU-CT; tres usuarios creados a la vez que chocaban en el nombre).
-- **En curso:** tanda `arrancar-tanda-2026-12-22.js` (flujo `wf_6bcc9cd2-8fb`): CU-10c (`wf_6bcc9cd2-8fb-17`) y PL-8f. PL-8d sigue en el flujo
-  `wf_a67473f7-93a`. Al unir: PL-8f y PL-8d traen Planilla desde la `0067`; PL-8d, además, una `0019` de Contabilidad (pasa a `0020`).
-- **Siguiente que se destraba:** CT-INV (lo planifica `arquitecto-de-datos` y lo valida el contador) y detrás CU-CT-b.
+- **Aprobado y por unir: PL-8f** (Planilla `0067`–`0076`), ya en la rama `integracion`; espera a CU-10c (`wf_6bcc9cd2-8fb-17`, en corrección,
+  flujo `wf_6bcc9cd2-8fb`) para correr una sola suite.
+- **En curso:** tanda `arrancar-tanda-2026-12-22b.js` (base `06cc88c0`, que es `main` con PL-8f): PL-8d (última corrección: la novedad
+  pendiente al terminar la relación traba la planilla; renumerar detrás de PL-8f) y detrás PL-8g (fila nueva con lo que PL-8d dejó); CT-INV
+  (roles de inventario y costo de ventas) y detrás CU-CT-b; y CT-ORI (protección del origen contable).
 - **Memoria de la máquina:** ESLint y los tipos van por turno con `herramientas/con-memoria.sh`; el PostgreSQL de desarrollo usa
   `synchronous_commit=off` y `max_wal_size=4GB` (ya aplicado en caliente y en `infra/docker-compose.dev.yml`).
 - **Ojo al retomar un flujo cortado:** `resumeFromRunId` repitió pasos terminados (los pasos corren a la vez y el orden de las llamadas
