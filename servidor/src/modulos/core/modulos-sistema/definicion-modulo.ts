@@ -53,6 +53,8 @@ export interface DefinicionConfiguracion<T = unknown> {
   esquema: ZodType<T>;
   predeterminado: T;
   niveles: readonly NivelConfiguracion[];
+  /** Nombre en pantalla de cada opción del esquema (por valor); lo llena `conEtiquetas` en el `modulo.ts`. */
+  etiquetas?: Readonly<Record<string, string>>;
   /** Se envía al navegador con la sesión (no usar para secretos). */
   publica?: boolean;
   /**

@@ -1,3 +1,5 @@
+import { conEtiquetas } from '../core/modulos-sistema/etiquetas-de-configuracion.js';
+import { ETIQUETAS_DE_GANADERIA } from './etiquetas-de-configuracion.js';
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { configuracionDeGanaderia } from './configuracion.js';
@@ -161,7 +163,7 @@ export const moduloGanaderia: DefinicionModulo = {
     ...permisosDeReportes,
     // generador: permisos
   ],
-  configuracion: configuracionDeGanaderia,
+  configuracion: conEtiquetas(configuracionDeGanaderia, ETIQUETAS_DE_GANADERIA),
   rutas: rutasDelModulo([
     rutasDeFierros(),
     rutasDeRazas(),

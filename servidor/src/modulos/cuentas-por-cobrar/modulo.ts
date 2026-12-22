@@ -1,3 +1,5 @@
+import { conEtiquetas } from '../core/modulos-sistema/etiquetas-de-configuracion.js';
+import { ETIQUETAS_DE_CUENTAS_POR_COBRAR } from './etiquetas-de-configuracion.js';
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeAplicacionesComponidas } from './composicion/aplicaciones.js';
@@ -47,7 +49,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
       alcance: ALCANCE_DE_CAJAS,
     },
   ],
-  configuracion: configuracionDeCuentasPorCobrar,
+  configuracion: conEtiquetas(configuracionDeCuentasPorCobrar, ETIQUETAS_DE_CUENTAS_POR_COBRAR),
   valoresDeSesion: valoresDeSesionDeFunciones,
   rutas: rutasDelModulo([
     rutasDeFuncionesComponidas(),

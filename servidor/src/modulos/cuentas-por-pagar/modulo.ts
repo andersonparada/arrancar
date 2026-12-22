@@ -1,3 +1,5 @@
+import { conEtiquetas } from '../core/modulos-sistema/etiquetas-de-configuracion.js';
+import { ETIQUETAS_DE_CUENTAS_POR_PAGAR } from './etiquetas-de-configuracion.js';
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeAccionesComponidas } from './composicion/acciones.js';
@@ -41,7 +43,7 @@ export const moduloCuentasPorPagar: DefinicionModulo = {
     'Lo que cada empresa debe a sus proveedores: documentos, vencimientos, autorización, contraseñas y pagos',
   dependeDe: ['libro-de-compras', 'bancos'],
   permisos: PERMISOS_DE_CUENTAS_POR_PAGAR,
-  configuracion: configuracionDeCuentasPorPagar,
+  configuracion: conEtiquetas(configuracionDeCuentasPorPagar, ETIQUETAS_DE_CUENTAS_POR_PAGAR),
   rutas: rutasDelModulo([
     rutasDeDocumentosComponidas(),
     rutasDeCondicionesComponidas(),

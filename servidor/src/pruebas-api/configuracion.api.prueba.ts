@@ -150,3 +150,20 @@ describe('variables auditadas', () => {
     expect(con.estado).toBe(204);
   });
 });
+
+describe('catálogo de opciones', () => {
+  it('cada variable dice con qué control se edita, con las opciones de su esquema y sus nombres', async () => {
+    const zona = await variable(ZONA_HORARIA);
+    const formato = await variable('core.regional.formato_fecha');
+
+    expect(zona.control).toEqual({ tipo: 'texto' });
+    expect(formato.control).toEqual({
+      tipo: 'opcion',
+      opciones: [
+        { valor: 'dd/mm/aaaa', etiqueta: 'Día/mes/año' },
+        { valor: 'aaaa-mm-dd', etiqueta: 'Año-mes-día' },
+        { valor: 'mm/dd/aaaa', etiqueta: 'Mes/día/año' },
+      ],
+    });
+  });
+});

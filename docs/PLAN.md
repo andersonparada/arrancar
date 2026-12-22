@@ -7552,3 +7552,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, revisiones pesadas por turno.** Con varios agentes a la vez, el sistema mató tres veces a `tsc` por falta de memoria
   (la máquina tiene 15 GB y `tsc` del servidor sin caché ocupa casi 5). `herramientas/con-memoria.sh` corre ESLint y los tipos de uno
   en uno en toda la máquina y espera a que haya 5.5 GB libres; lo usan `revisar` y `revisar:rapido`.
+- **2026-12-22, Ayuda AY-7c (servidor).** La Configuración recibe de cada variable su `control` y sus opciones, deducidos del
+  esquema Zod; cada módulo nombra las opciones en `etiquetas-de-configuracion.ts`. Falta el cliente
+  (`docs/modulos/diseno-ayuda.md`, «AY-7c (servidor), hecho»).

@@ -1,3 +1,5 @@
+import { conEtiquetas } from '../core/modulos-sistema/etiquetas-de-configuracion.js';
+import { ETIQUETAS_DE_MULTIMONEDA } from './etiquetas-de-configuracion.js';
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeDiferencial } from './composicion/diferencial.js';
@@ -19,7 +21,7 @@ export const moduloMultimoneda: DefinicionModulo = {
     { clave: 'multimoneda.diferencial.exportar', descripcion: 'Exportar el diferencial cambiario a Excel' },
     // generador: permisos
   ],
-  configuracion: configuracionDeMultimoneda,
+  configuracion: conEtiquetas(configuracionDeMultimoneda, ETIQUETAS_DE_MULTIMONEDA),
   rutas: rutasDelModulo([
     ordenesDeMultimoneda(),
     rutasDeTiposDeCambio(),

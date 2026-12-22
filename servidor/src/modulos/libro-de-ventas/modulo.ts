@@ -1,3 +1,5 @@
+import { conEtiquetas } from '../core/modulos-sistema/etiquetas-de-configuracion.js';
+import { ETIQUETAS_DE_LIBRO_DE_VENTAS } from './etiquetas-de-configuracion.js';
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeConceptosDeIngreso } from './composicion/conceptos-de-ingreso.js';
@@ -84,7 +86,7 @@ export const moduloLibroDeVentas: DefinicionModulo = {
     },
     // generador: permisos
   ],
-  configuracion: configuracionDeLibroDeVentas,
+  configuracion: conEtiquetas(configuracionDeLibroDeVentas, ETIQUETAS_DE_LIBRO_DE_VENTAS),
   rutas: rutasDelModulo([
     rutasDeConceptosDeIngreso(),
     rutasDeDatosFiscalesDeClienteComponidas(),

@@ -1,0 +1,13 @@
+import type { EtiquetasDeConfiguracion } from '../core/modulos-sistema/etiquetas-de-configuracion.js';
+
+/** Cómo se lee en pantalla cada opción de las variables de opciones fijas. */
+export const ETIQUETAS_DE_INVENTARIOS: EtiquetasDeConfiguracion = {
+  'inventarios.costeo.metodo_inicial': {
+    promedio_ponderado: 'Promedio ponderado',
+    peps: 'PEPS (primero en entrar, primero en salir)',
+  },
+  'inventarios.ajustes.destino_del_sobrante': {
+    otros_ingresos: 'Otros ingresos',
+    menor_costo_de_ventas: 'Menor costo de ventas',
+  },
+};

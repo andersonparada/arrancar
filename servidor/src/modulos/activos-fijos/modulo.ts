@@ -1,3 +1,5 @@
+import { conEtiquetas } from '../core/modulos-sistema/etiquetas-de-configuracion.js';
+import { ETIQUETAS_DE_ACTIVOS_FIJOS } from './etiquetas-de-configuracion.js';
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { configuracionDeActivosFijos } from './configuracion.js';
@@ -124,7 +126,7 @@ export const moduloActivosFijos: DefinicionModulo = {
     { clave: 'activos-fijos.inventarios.anular', descripcion: 'Anular inventarios físicos en curso' },
     // generador: permisos
   ],
-  configuracion: configuracionDeActivosFijos,
+  configuracion: conEtiquetas(configuracionDeActivosFijos, ETIQUETAS_DE_ACTIVOS_FIJOS),
   rutas: rutasDelModulo([
     rutasDeClases(),
     rutasDeActivos(),

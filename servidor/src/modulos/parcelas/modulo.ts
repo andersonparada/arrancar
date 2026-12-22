@@ -1,3 +1,5 @@
+import { conEtiquetas } from '../core/modulos-sistema/etiquetas-de-configuracion.js';
+import { ETIQUETAS_DE_PARCELAS } from './etiquetas-de-configuracion.js';
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeParcelas } from './composicion/parcelas.js';
@@ -50,7 +52,7 @@ export const moduloParcelas: DefinicionModulo = {
     { clave: 'parcelas.reportes.exportar', descripcion: 'Exportar los reportes de Parcelas a Excel' },
     // generador: permisos
   ],
-  configuracion: configuracionDeParcelas,
+  configuracion: conEtiquetas(configuracionDeParcelas, ETIQUETAS_DE_PARCELAS),
   rutas: rutasDelModulo([
     rutasDeTiposDeParcela(),
     rutasDeParcelas(),
