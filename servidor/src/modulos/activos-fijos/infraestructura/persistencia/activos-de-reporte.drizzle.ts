@@ -23,9 +23,8 @@ import type {
   FechasDeCostos,
   FilaDeActivoParaReporte,
 } from '../../aplicacion/puertos/consultas-de-reportes.js';
-import { sumarMeses } from '../../dominio/depreciacion/meses.js';
 import type { EstadoDeActivo } from '../../dominio/tipos-de-activo.js';
-import { acumuladasAntesDe } from './acumulada-al.js';
+import { acumuladasAlCorte } from './acumulada-al.js';
 import { activos } from './activos.tablas.js';
 import { clases } from './clases.tablas.js';
 import { costos } from './costos.tablas.js';
@@ -141,13 +140,7 @@ function columnas({ corte, fechasDeCostos = 'del_costo' }: CriteriosDeActivos) {
 }
 
 type FilaLeida = Awaited<ReturnType<typeof leerFilas>>[number];
-type Acumuladas = Awaited<ReturnType<typeof acumuladasAntesDe>>;
-
-/** Las cuotas hasta `cuotasHasta` (o el mes del corte) y las divisiones hasta el mes del corte; sin corte, todo. */
-function acumuladasAlCorte(corte: CriteriosDeActivos['corte']): Promise<Acumuladas> {
-  if (!corte) return acumuladasAntesDe('9999-12-01');
-  return acumuladasAntesDe(sumarMeses(corte.cuotasHasta ?? corte.periodo, 1), { divisionesHasta: corte.periodo });
-}
+type Acumuladas = Awaited<ReturnType<typeof acumuladasAlCorte>>;
 
 function leerFilas(criterios: CriteriosDeActivos) {
   return transaccionEnCurso()

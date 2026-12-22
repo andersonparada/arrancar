@@ -179,5 +179,8 @@ describe('la partida de apertura al cerrar la carga', () => {
     expect(partidas.cuerpo.elementos).toEqual([
       expect.objectContaining({ origenModulo: 'activos-fijos', estado: 'contabilizada' }),
     ]);
+    // Sin movimientos posteriores a la carga no hay nada que separar ni que avisar.
+    const vista = await cliente.get(`/api/contabilidad/inicio/vista-previa-de-aperturas?fecha=${INICIO}`);
+    expect(vista.cuerpo.modulos).toEqual([expect.objectContaining({ desglose: null, pendientes: [] })]);
   });
 });

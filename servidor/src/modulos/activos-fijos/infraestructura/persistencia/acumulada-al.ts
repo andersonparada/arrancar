@@ -1,6 +1,8 @@
 import { and, eq, lt, lte, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { CorteDeReporte } from '../../aplicacion/puertos/consultas-de-reportes.js';
+import { sumarMeses } from '../../dominio/depreciacion/meses.js';
 import type { LibroDeDepreciacion } from '../../dominio/depreciacion/tramo.js';
 import { cuotas } from './cuotas.tablas.js';
 import { divisiones } from './divisiones.tablas.js';
@@ -17,14 +19,15 @@ function sumar(porActivo: PorActivo, donde: { activoId: string; libro: LibroDeDe
 }
 
 /** Lo que cada activo traía depreciado en sus dos libros al día de corte (saldos iniciales). */
-async function sumarSaldosIniciales(porActivo: PorActivo): Promise<void> {
+async function sumarSaldosIniciales(porActivo: PorActivo, hasta?: string): Promise<void> {
   const filas = await transaccionEnCurso()
     .select({
       activoId: saldosIniciales.activoId,
       contable: saldosIniciales.depreciacionAcumuladaContable,
       fiscal: saldosIniciales.depreciacionAcumuladaFiscal,
     })
-    .from(saldosIniciales);
+    .from(saldosIniciales)
+    .where(hasta ? lte(saldosIniciales.fechaDeCorte, hasta) : undefined);
   for (const { activoId, contable, fiscal } of filas) {
     sumar(porActivo, { activoId, libro: 'contable' }, aCentavos(contable));
     sumar(porActivo, { activoId, libro: 'fiscal' }, aCentavos(fiscal));
@@ -67,15 +70,29 @@ async function sumarDivisiones(porActivo: PorActivo, periodo: string): Promise<v
 /**
  * `acumuladaAl` (§7.6) de todos los activos al cierre del mes anterior al período: la depreciación acumulada de su saldo
  * inicial (AF-6) más la suma de sus cuotas vigentes anteriores, más las acumuladas que recibió en divisiones y menos las
- * que cedió (las divisiones, hasta `divisionesHasta`: un reporte al corte no cuenta las hechas después). El cierre lee de aquí; las bajas y la ficha, de `HistorialDeDepreciacionDrizzle`, con la misma regla.
+ * que cedió (las divisiones, hasta `divisionesHasta`: un reporte al corte no cuenta las hechas después; con
+ * `saldosHasta`, solo los saldos iniciales cuyo corte no es posterior a esa fecha). El cierre lee de aquí; las bajas y la ficha, de `HistorialDeDepreciacionDrizzle`, con la misma regla.
  */
 export async function acumuladasAntesDe(
   periodo: string,
-  { divisionesHasta = periodo }: { divisionesHasta?: string } = {},
+  { divisionesHasta = periodo, saldosHasta }: { divisionesHasta?: string; saldosHasta?: string } = {},
 ): Promise<Map<string, AcumuladaPorLibro>> {
   const porActivo: PorActivo = new Map();
-  await sumarSaldosIniciales(porActivo);
+  await sumarSaldosIniciales(porActivo, saldosHasta);
   await sumarCuotas(porActivo, periodo);
   await sumarDivisiones(porActivo, divisionesHasta);
   return porActivo;
+}
+
+/**
+ * Las cuotas hasta el mes del corte y las divisiones hasta ese mismo mes; sin corte, todo. El corte contable (con
+ * `cuotasHasta`) además no cuenta lo depreciado de una carga inicial posterior a su fecha: el mayor no la tiene.
+ */
+export function acumuladasAlCorte(corte: CorteDeReporte | null): Promise<Map<string, AcumuladaPorLibro>> {
+  if (!corte) return acumuladasAntesDe('9999-12-01');
+  const { periodo, cuotasHasta, ultimoDia } = corte;
+  return acumuladasAntesDe(sumarMeses(cuotasHasta ?? periodo, 1), {
+    divisionesHasta: periodo,
+    saldosHasta: cuotasHasta && ultimoDia,
+  });
 }
