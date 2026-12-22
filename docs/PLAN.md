@@ -7630,3 +7630,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   del primer cliente: **CT-ORI-c** (no se deshace lo que recogió la apertura), **CT-ORI-d** (la apertura informa las compras de
   activos por capitalizar) y **CT-ORI-e** (el exceso de una nota de crédito se mide contra cero y rebaja la acumulada). Detalle en
   `docs/modulos/diseno-contabilidad.md`, «Respuesta del representante del usuario (2026-12-22): CT-ORI-b».
+- **2026-12-22, CT-ORI-b: divisiones en el corte.** La apertura, la cuadratura y los reportes al corte cuentan una división por su
+  fecha (no por el `periodo` de sus cuotas) y el costo de una división anulada no cuenta en ningún corte: antes el origen perdía
+  costo que nadie recibía. Se agregaron las pruebas 6 y 8 por la API. Detalle en el mismo documento, «CT-ORI-b, divisiones en el
+  corte y pruebas 6 y 8».

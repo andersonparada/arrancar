@@ -3099,13 +3099,14 @@ Para una fecha de corte `F`:
 |---|---|
 | Costo de compra o manual | El día en que se capitalizó (hora de Guatemala) es `<= F`, y no se anuló o se anuló después de `F` |
 | Costo de una mejora | La fecha de la mejora es `<= F`, con la misma regla de anulación |
-| Otros costos (saldo inicial, división, inventario) | `costos.fecha <= F` |
+| Otros costos (saldo inicial, inventario) | `costos.fecha <= F` |
+| División: existencia del activo nuevo, costo y acumulada, cedidos y recibidos | Está **vigente** y `divisiones.fecha <= F`. El `periodo` no interviene |
 | Cuota de depreciación contable | Está vigente y el **último día de su mes** es `<= F` |
 | Activo dado de baja | No cuenta si `fecha_de_baja <= F` |
 | Cuenta del costo | `activo_fijo` de su clase si `fecha_de_inicio_de_uso <= F`; si no, `construcciones_en_curso` |
 | Registro | Solo `tipo_de_registro = 'activo'`: ni bienes de control ni de terceros |
 
-Todo esto ya es así en la cuadratura, menos la fila de la cuota. Ese cambio la alinea también con el disparador de CT-ORI, que protege solo
+Todo esto ya es así en la cuadratura, menos la fila de la cuota y la de la división. Ese cambio la alinea también con el disparador de CT-ORI, que protege solo
 los meses que **terminaron** antes del inicio: lo que protege es lo que la apertura incluye.
 
 | Inicio | Corte | Última depreciación en la apertura | Depreciación de marzo |
@@ -3118,9 +3119,10 @@ los meses que **terminaron** antes del inicio: lo que protege es lo que la apert
 **Paso 1. El corte, para la cuadratura y la apertura.**
 
 - `CorteDeReporte` (`puertos/consultas-de-reportes.ts`) gana `cuotasHasta?: string` (`aaaa-mm-01`): el último mes cuya depreciación cuenta.
-  Sin él, vale `periodo`, y los demás reportes no cambian.
-- `acumuladasAlCorte` (`activos-de-reporte.drizzle.ts`) usa `sumarMeses(corte.cuotasHasta ?? corte.periodo, 1)`. `divisionesHasta` **sigue
-  siendo** `corte.periodo`: el costo de una división cuenta por su fecha, y con otro mes el origen perdería costo que nadie recibe.
+  Sin él, vale `periodo`, y los demás reportes no cambian, salvo en las divisiones (abajo).
+- `acumuladasAlCorte` (`activos-de-reporte.drizzle.ts`) usa `sumarMeses(corte.cuotasHasta ?? corte.periodo, 1)`. Las divisiones cuentan por su `fecha` hasta
+  `corte.ultimoDia`, igual que su costo; con el `periodo`, el origen perdería costo que nadie recibe. Vale para la apertura, la
+  cuadratura y los reportes al corte, que sí cambian en las divisiones. El cierre mensual sigue por `periodo`.
 - Una función pura nueva, `corteContable(fecha)` (`casos-uso/contabilidad/corte-contable.ts`), con pruebas:
   - `periodo` = el mes de la fecha;
   - `ultimoDia` = la fecha;
@@ -3366,9 +3368,11 @@ Los costos cuentan por `creado_en`: la prueba lo mueve a una fecha anterior al i
 3. Meses cerrados antes del inicio: la apertura trae la depreciación acumulada, y cuadra.
 4. Activos comprados antes, uno en uso y otro en construcción, y una mejora: cuadra en `activo_fijo` y en `construcciones_en_curso`.
 5. Un activo dado de baja antes: no está en la apertura. Uno dado de baja después: sí está, y su partida lo saca. Cuadra en los dos.
-6. Un costo anulado después del corte: está en la apertura y su anulación lleva partida.
+6. Un costo anulado después del corte: está en la apertura y su anulación lleva partida. Caso F de la «Respuesta del representante del
+   usuario (2026-12-22): CT-ORI-b, divisiones en el corte y pruebas 6 y 8».
 7. Inicio a mitad de mes con ese mes cerrado antes de armar: la cuota va solo en su partida. Cuadra ese día y al fin de mes.
-8. Un activo dividido antes del corte, y otro dividido en el mes del corte después de esa fecha: el total de la clase no cambia.
+8. Un activo dividido antes del corte, y otro dividido en el mes del corte después de esa fecha: el total de la clase no cambia. Casos A a E
+   de la misma respuesta.
 9. Un bien de control no entra. Otra empresa de la misma cuenta y una de otra cuenta no aportan nada.
 10. Caso a, sin movimientos posteriores: la apertura es idéntica a la de hoy, sin desglose y sin avisos.
 11. Cierre tardío, reabrir la carga y cerrarla de nuevo: la depreciación está una sola vez, y cuadra.
@@ -3461,8 +3465,17 @@ venir un módulo con `lineas` vacías (todo quedó en cero): cuenta como «con s
   cargo) y el hecho anterior al inicio registrado mientras se arma la apertura (salida: rearmarla).
 - Una apertura armada antes de este paso no se corrige sola: hay que reabrir la carga y cerrarla de nuevo (no hay ninguna en la
   base de desarrollo).
-- Sin prueba propia por la API: un costo anulado después del corte, un activo dividido alrededor del corte y el bien de control en
-  la apertura (los cubren la cuadratura y sus pruebas, que usan la misma función).
+- Sin prueba propia por la API: el bien de control en la apertura (lo cubren la cuadratura y sus pruebas, que usan la misma
+  función).
+
+**Divisiones en el corte y pruebas 6 y 8 (2026-12-22, hecho)**
+
+- Una división cuenta en un corte por su `fecha` y solo si está vigente; el costo de una división anulada no cuenta en ninguno.
+  Ver la última respuesta del representante, abajo.
+- Casos A a D, el de cuadratura y su reporte: `contabilidad-apertura-de-divisiones.api.prueba.ts`; caso E:
+  `contabilidad-apertura-de-divisiones-anuladas.api.prueba.ts`; caso F: `contabilidad-apertura-con-costo-anulado.api.prueba.ts`.
+- En los casos E y F la anulación se hace con el reloj del servidor de la prueba (`vi.useFakeTimers` solo en esa solicitud), no
+  con `comoPropietario`: así la fecha llega también al hecho y a su partida.
 
 ### Respuesta del representante del usuario (2026-12-22): CT-ORI-b, hallazgos de la revisión
 
@@ -3603,3 +3616,89 @@ El dueño puede revisar esta respuesta y cambiarla. No cambia ninguna decisión 
 - Donde basta con avisar, se avisa; se bloquea solo donde los libros dejarían de cuadrar.
 - V-6, incorporada por el dueño, se conserva: siguen siendo dos montos. Solo se corrige contra qué se mide el contable, como pide el contador.
 - No se escala al dueño: no hay gasto, nada es irreversible, no cambia una decisión suya y no hay desacuerdo legal entre los especialistas.
+
+### Respuesta del representante del usuario (2026-12-22): CT-ORI-b, divisiones en el corte y pruebas 6 y 8
+
+El dueño puede revisar esta respuesta y cambiarla. No cambia ninguna decisión suya. Corrige una frase del diseño de datos (Paso 1, `divisionesHasta`) y agrega condiciones para unir a la respuesta anterior de CT-ORI-b.
+
+**Resumen**
+
+| Asunto | Decisión | Dónde se hace |
+|---|---|---|
+| Hallazgo 1 (alto). División con `periodo` posterior al mes de su `fecha` | La división cuenta por su **fecha**, completa | CT-ORI-b |
+| Defecto adicional (alto). División anulada después del corte | El costo de una división cuenta **solo si está vigente** | CT-ORI-b |
+| Hallazgo 2 (medio). Pruebas 6 y 8 | Obligatorias, por la API, con PostgreSQL y con montos | CT-ORI-b |
+
+**CT-ORI-b se une** cuando, además de lo que pedía la respuesta anterior, estén las dos correcciones y estas pruebas. No lleva migración, permisos, configuración, Excel ni auditoría nuevos.
+
+**Dictámenes**
+
+- **`contador-guatemala`: la regla del corte es correcta con ajustes.** Dividir un grupo es una reclasificación dentro del auxiliar: no puede cambiar el costo ni la acumulada de la clase. Como no lleva partida, un error en la apertura no se corrige solo. Encontró el caso de la división anulada y dio las cifras de prueba. No dejó preguntas. Consultó el art. 368 del Código de Comercio y el párr. 17.27 de la NIIF para las Pymes en reproducciones, no en texto oficial; su dictamen no depende de la redacción exacta. Con él queda cumplida su validación de estos hallazgos.
+- **`arquitecto-de-datos`: confirma los dos hallazgos y encontró el mismo defecto adicional.** La columna `divisiones.fecha` ya existe y no hace falta índice. Pide aplicar la regla a todos los cortes y no tocar el cierre mensual.
+- Coinciden en todo lo que cambia el código. Los dictámenes salen de leer el código y el diseño; no se ejecutó nada.
+
+**Decisiones**
+
+**1. Una división cuenta en un corte si está vigente y su `fecha` es `<=` el último día del corte.**
+
+- Vale a la vez para la existencia del activo nuevo (`noNacioDespuesDelCorte`), el costo cedido y el recibido, y la acumulada cedida y la recibida (`sumarDivisiones` al corte). Cambiar solo uno de los tres deja otro error.
+- El `periodo` solo dice desde qué mes rigen las cuotas nuevas.
+- **Alcance:** la apertura, la cuadratura y los reportes al corte de Activos fijos, en los libros contable y fiscal. El registro auxiliar no puede dar otra cifra que la apertura.
+- **No cambia:** el cierre mensual (`acumuladasAntesDe(periodo)`), que sigue por `periodo`, ni las cifras de hoy (sin corte).
+- **Descartado:** incluir siempre el activo nuevo. Si se dio de baja antes del corte, el origen conservaría la acumulada que cedió.
+- **Desviación aceptada:** a mitad de mes, la acumulada separada puede incluir la cuota de ese mes, que aún no tiene partida. El total de la clase no cambia; si el activo separado ya se dio de baja, la diferencia desaparece con la cuota de fin de mes. No se trata aparte.
+
+**2. El costo de una división anulada no cuenta en ningún corte.**
+
+- «Se anuló después de `F`» existe para igualar al mayor cuando la anulación lleva partida. La división y su anulación no llevan ninguna, y al anular se borra el activo nuevo: hoy el origen queda sin un costo que nadie tiene.
+- La excepción es solo para `costos.origen = 'division'`. Los demás costos siguen como están.
+
+**3. Pruebas 6 y 8, obligatorias.** Sin residual; las cifras son saldos de la clase. En los casos A a F, el mayor y el auxiliar coinciden en la apertura y al fin de ese mes.
+
+| Caso | Datos | Costo en la apertura | Acumulada en la apertura | Después |
+|---|---|---|---|---|
+| **A.** `mes_siguiente` | 4 piezas por Q1,200.00, 12 meses, en uso el 5-oct, 2 separadas el 20-oct, inicio 1-nov | Q1,200.00 | Q0.00 | 30-nov: acumulada Q100.00 (Q50.00 cada activo) |
+| **B.** División antes del corte, a mitad de mes | 4 piezas por Q1,200.00, 12 meses, `mes_de_inicio`, en uso desde enero, 2 separadas el 10-mar, inicio 16-mar | Q1,200.00 | Q200.00 | 31-mar: Q300.00 |
+| **C.** División después del corte, mismo mes | Igual que B, separadas el 20-mar | Q1,200.00 | Q200.00 | 31-mar: Q300.00 |
+| **D.** Separado y dado de baja antes del corte | 4 piezas por Q1,200.00, 24 meses, `mes_siguiente`, primera cuota en ene-2026; mejora de Q280.00 el 10-oct; 2 separadas el 20-oct y dadas de baja el 25-oct; inicio 1-nov-2026 | Q740.00 | Q250.00 | 30-nov: Q285.00 |
+| **E.** División anulada después del corte | Igual que A, anulada el 5-nov y octubre cerrado después | Q1,200.00 | Q0.00 | 30-nov: Q100.00, en un solo activo |
+| **F.** Prueba 6 | Costo manual de Q1,000.00 capitalizado el 10-oct en una obra en construcción, anulado el 8-nov, inicio 1-nov | Q1,000.00 en `construcciones_en_curso` | Q0.00 | 8-nov: la partida de anulación lo abona y la cuenta queda en Q0.00 |
+
+- **F** se prueba en los dos órdenes: anular antes y después de armar la apertura. El resultado es el mismo, y la contrapartida de la anulación es la cuenta que usó la capitalización.
+- **D en la cuadratura:** con la contabilidad iniciada antes de esos hechos, costo y acumulada cuadran al 31 de octubre.
+- **Reporte al corte de Activos fijos** con los datos de A, al 31 de octubre: aparecen los dos activos y suman Q1,200.00 en cada libro. Con la división anulada en noviembre, aparece uno solo por Q1,200.00.
+- Las fechas de creación y de anulación que pone el reloj se mueven con `comoPropietario`, como en las demás pruebas del paso.
+- Si alguna cifra no sale, no se ajusta la prueba: se consulta a `contador-guatemala`.
+
+**Predeterminado y configurable**
+
+- **Predeterminado:** la división cuenta por su fecha, completa y solo si está vigente.
+- **Configurable por empresa:** nada nuevo. Siguen `activos-fijos.depreciacion.primer_mes`, la fecha de inicio, la vida útil, el residual y las cuentas enlazadas. La regla da el total correcto con cualquier valor.
+- **Fijo:** el criterio. La ley no lo detalla; es integridad de los libros, igual para todo rubro y régimen. Si se pudiera elegir, el mayor no igualaría al auxiliar.
+
+**Textos por corregir**
+
+- «Regla del corte»: la fila «Otros costos» queda como «Otros costos (saldo inicial, inventario)», con su regla de hoy, y se agrega esta:
+
+| Dato | Cuenta si |
+|---|---|
+| División: existencia del activo nuevo, costo y acumulada, cedidos y recibidos | Está **vigente** y `divisiones.fecha <= F`. El `periodo` no interviene |
+
+- La frase «Todo esto ya es así en la cuadratura, menos la fila de la cuota» agrega la fila de la división.
+- Paso 1: se reemplaza «`divisionesHasta` sigue siendo `corte.periodo`…» por «las divisiones cuentan por su `fecha` hasta `corte.ultimoDia`, igual que su costo; con el `periodo`, el origen perdería costo que nadie recibe». Donde dice que los demás reportes no cambian, se aclara que sí cambian en las divisiones.
+- Prueba 8 de «Pruebas»: remite a los casos A a E. Prueba 6: al caso F.
+- «CT-ORI-b hecho», último punto de «Pendiente»: se quita que la cuadratura cubre el costo anulado y el activo dividido, y se citan las pruebas nuevas cuando existan. El bien de control sí puede quedar como cubierto por la cuadratura.
+- `diseno-activos-fijos.md`, nota de `acumuladaAl`: el cierre usa `periodo <= mes`; los reportes al corte, la cuadratura y la apertura usan `fecha <= último día`.
+- Comentarios de `costoSql`, `noNacioDespuesDelCorte`, `sumarDivisiones` y `acumuladasAlCorte`, con la regla nueva.
+- Bitácora de `docs/PLAN.md`.
+
+**Orden (un commit cada uno):** 1) división por fecha, con los casos A a D, el de cuadratura y el del reporte; 2) costo de la división anulada, con el caso E y su reporte; 3) caso F; 4) documentos.
+
+**Por qué**
+
+- Coinciden los dos especialistas, y el diseño ya pedía «un solo criterio» del corte y que no fuera configurable.
+- La apertura fija saldos que después nadie recalcula: se prueba con montos, no solo con que cuadre.
+- El dueño prefiere no cambiar reportes ya cerrados. Aquí se corrige una cifra equivocada, no se cambia de criterio de negocio, y no hay clientes con reportes emitidos.
+- Es un caso común en cualquier empresa: compra un lote de sillas, equipos o herramientas, entrega una parte a otra sede el mismo mes e inicia la contabilidad al mes siguiente.
+
+**Decidida; no se escala.**

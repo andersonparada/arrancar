@@ -1084,6 +1084,8 @@ sobrante queda en el origen).
 - **Acumulada**: `acumuladaAl(activo, libro, mes)` = saldo inicial + Σ cuotas vigentes hasta el mes + Σ acumuladas
   recibidas en divisiones vigentes − Σ cedidas. La usan el cierre, las bajas, la ficha, los reportes y el registro
   auxiliar. Las cuotas de meses anteriores **se quedan en el origen**: lo informado no se reescribe.
+  **Qué divisiones cuentan (CT-ORI-b):** el cierre toma las de `periodo <= mes`; los reportes al corte, la cuadratura y la
+  apertura, las vigentes con `fecha <= último día` del corte (igual que su costo y la existencia del activo nuevo).
 - Muchas divisiones pequeñas acumulan centavos: la última cuota de cada tramo absorbe el pendiente (§7.2), y una prueba
   hace 50 divisiones de 1 (R-13).
 
@@ -1559,7 +1561,8 @@ dos decimales.
   sobrante en el origen; prueba con el ejemplo de §7.6 y con 50 divisiones de 1 (no se pierde un centavo y cada pieza agota su
   pendiente). El `periodo` de la división es el primer mes de sus tramos, `max(mes de la fecha, desde del último tramo)`, y a él
   se refiere `acumuladaAl`: `acumuladasAntesDe(periodo)` (cierre) y el historial de cada activo (bajas, mejoras, ficha) suman las
-  acumuladas recibidas y restan las cedidas de las divisiones vigentes con `periodo <= mes`.
+  acumuladas recibidas y restan las cedidas de las divisiones vigentes con `periodo <= mes`. Los reportes al corte, la cuadratura y
+  la apertura usan en cambio `fecha <= último día` del corte (CT-ORI-b).
 - `POST …/activos/:id/dividir` y `…/:id/separar-en-unidades` (`divisiones.crear`, 201) y `POST …/divisiones/:id/anular`
   (`divisiones.anular`). `DivisorDeActivos` es el servicio que AFI-6 y AFI-8 reutilizarán con las causas `traslado`, `baja` e
   `inventario`. Separar en unidades acepta códigos escritos (sin repetirse ni usarse) y propone el resto en un bloque.
