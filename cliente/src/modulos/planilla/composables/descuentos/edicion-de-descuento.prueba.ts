@@ -1,3 +1,5 @@
+import { aumentoDeLaDeuda, montoTotalBaja } from './cambios-del-monto';
+import { formasDeLaClase } from './campos-de-la-clase';
 import { describe, expect, it } from 'vitest';
 import type { Descuento } from '../../servicios/descuentos.tipos';
 import {
@@ -244,5 +246,27 @@ describe('beneficiario del embargo común', () => {
     expect(datosDelDescuento(edicion).beneficiarioTerceroId).toBe('juzgado-1');
     const corregido = edicionDe(registrado({ clase: 'embargo_comun', beneficiarioTerceroId: 'acreedor' }), 'Ana');
     expect(datosParaCorregir(corregido).beneficiarioTerceroId).toBe('acreedor');
+  });
+});
+
+describe('vale y aumento de deuda', () => {
+  const nuevo = () => edicionNueva({ fecha: '2026-12-01' });
+
+  it('el vale no lleva cuota y solo se ofrece en anticipos con los vales activados', () => {
+    const vale = { ...nuevo(), trabajadorId: 't', clase: 'anticipo' as const, montoTotal: '50' };
+    const edicion = { ...vale, forma: 'vale_del_periodo' as const };
+    expect(erroresDeDescuento(edicion)).toEqual({});
+    expect(datosDelDescuento(edicion).cuota).toBeNull();
+    expect(formasDeLaClase('anticipo', { vales: true, actual: 'cuota' })).toContain('vale_del_periodo');
+    expect(formasDeLaClase('anticipo', { vales: false, actual: 'cuota' })).not.toContain('vale_del_periodo');
+    expect(formasDeLaClase('embargo_comun', { vales: true, actual: 'cuota' })).not.toContain('vale_del_periodo');
+  });
+
+  it('nota si la deuda sube o si el monto total baja', () => {
+    const base = { ...nuevo(), id: 'd', clase: 'deuda_con_el_patrono' as const, montoTotalOriginal: '100.00' };
+    expect(aumentoDeLaDeuda({ ...base, montoTotal: '150.50' })).toBe(50.5);
+    expect(aumentoDeLaDeuda({ ...base, montoTotal: '80' })).toBe(0);
+    expect(montoTotalBaja({ ...base, montoTotal: '80' })).toBe(true);
+    expect(aumentoDeLaDeuda({ ...base, id: null, montoTotal: '150' })).toBe(0);
   });
 });

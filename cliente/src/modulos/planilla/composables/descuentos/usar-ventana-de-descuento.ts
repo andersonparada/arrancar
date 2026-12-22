@@ -1,10 +1,20 @@
 import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { aumentoDeLaDeuda, montoTotalBaja } from './cambios-del-monto';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { apiDescuentos, type Descuento } from '../../servicios/descuentos.api';
 import type { AvisoDePago } from '../../servicios/pagos.tipos';
 import { fechaDeHoy } from '../cifras/fecha-de-hoy';
 import { mostrarAdvertencias } from './avisos-de-descuentos';
+import {
+  NOTA_DE_LA_TIENDA,
+  QUE_PASA_CON_LO_PERDONADO,
+  advertenciasDeCondonacion,
+  tratamientoDe,
+  type TratamientosDeCondonacion,
+} from './condonacion-de-descuento';
+import { usarConfiguracionDeDescuentos } from './configuracion-de-descuentos';
 import {
   datosDelDescuento,
   datosParaCorregir,
@@ -25,10 +35,36 @@ interface Contexto {
 const MENSAJE_DE_CORREGIR =
   'Se corrigen los datos del descuento desde la próxima planilla. Lo que ya se descontó se queda como está y el cambio queda en la auditoría con lo que había antes.';
 
+/** Lo que además pasa si al corregir sube o baja lo que la persona debe. */
+export function mensajeDeCorregir(edicion: EdicionDeDescuento, tratamientos: TratamientosDeCondonacion): string {
+  const partes = [MENSAJE_DE_CORREGIR];
+  if (aumentoDeLaDeuda(edicion) > 0) {
+    partes.push(`La deuda sube ${formatearMonto(aumentoDeLaDeuda(edicion))}: guarde el documento que lo respalda.`);
+  }
+  if (montoTotalBaja(edicion)) {
+    partes.push(
+      'Al bajar el monto total se perdona la diferencia.',
+      QUE_PASA_CON_LO_PERDONADO[tratamientoDe(edicion, tratamientos)],
+    );
+    if (edicion.subtipoDeDeuda === 'tienda_o_comisariato') partes.push(NOTA_DE_LA_TIENDA);
+  }
+  return partes.join(' ');
+}
+
+/** Guarda o corrige, y devuelve lo que el servidor avisa (inicio lejano, aumento de deuda, condonación). */
+async function enviarAlServidor(edicion: EdicionDeDescuento): Promise<AvisoDePago[] | undefined> {
+  if (edicion.id) return (await apiDescuentos.corregir(edicion.id, datosParaCorregir(edicion))).advertencias;
+  return (await apiDescuentos.crear(datosDelDescuento(edicion))).advertencias;
+}
+
 /** Validar, confirmar si se corrige, enviar y avisar; devuelve si se guardó. */
 function usarGuardado(edicion: Ref<EdicionDeDescuento>, recargar: () => Promise<void>) {
   const avisos = usarAvisos();
   const { enviando, errores, enviar } = usarFormulario();
+  const { tratamientos } = usarConfiguracionDeDescuentos();
+
+  const confirmarCorreccion = (): Promise<boolean> =>
+    avisos.confirmar({ titulo: 'Corregir descuento', mensaje: mensajeDeCorregir(edicion.value, tratamientos) });
 
   async function guardar(): Promise<boolean> {
     errores.value = erroresDeDescuento(edicion.value);
@@ -37,15 +73,11 @@ function usarGuardado(edicion: Ref<EdicionDeDescuento>, recargar: () => Promise<
       return false;
     }
     const id = edicion.value.id;
-    if (id && !(await avisos.confirmar({ titulo: 'Corregir descuento', mensaje: MENSAJE_DE_CORREGIR }))) return false;
+    if (id && !(await confirmarCorreccion())) return false;
     let advertencias: AvisoDePago[] | undefined;
-    const enviado = await enviar(async () => {
-      if (id) advertencias = (await apiDescuentos.corregir(id, datosParaCorregir(edicion.value))).advertencias;
-      else await apiDescuentos.crear(datosDelDescuento(edicion.value));
-    });
-    if (!enviado) return false;
+    if (!(await enviar(async () => (advertencias = await enviarAlServidor(edicion.value))))) return false;
     avisos.exito(id ? 'Descuento corregido.' : 'Descuento registrado.');
-    mostrarAdvertencias(avisos, advertencias);
+    mostrarAdvertencias(avisos, advertenciasDeCondonacion(advertencias, tratamientoDe(edicion.value, tratamientos)));
     await recargar();
     return true;
   }

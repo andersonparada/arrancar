@@ -35,6 +35,8 @@ export interface EdicionDeDescuento extends EdicionDeConstancia {
   alimentosAtrasadosDesde: string;
   /** Por qué se corrige (obligatorio si baja el monto total; lo revisa el servidor). */
   motivo: string;
+  /** El monto total al abrir para corregir, para notar si la deuda sube. */
+  montoTotalOriginal: string;
   /** «Registrar otro igual» de un descuento anulado: la ventana recuerda que el documento puede ser el mismo. */
   copiaDeAnulado: boolean;
 }
@@ -61,6 +63,7 @@ export const edicionNueva = (datos: { trabajadorId?: string | null; fecha: strin
   alimentosAtrasadosDesde: '',
   ...constanciaVacia(),
   motivo: '',
+  montoTotalOriginal: '',
   copiaDeAnulado: false,
 });
 
@@ -86,6 +89,7 @@ export const edicionDe = (descuento: Descuento, nombre: string): EdicionDeDescue
   alimentosAtrasadosDesde: textoDeEdicion(descuento.alimentosAtrasadosDesde),
   ...constanciaDe(descuento),
   motivo: '',
+  montoTotalOriginal: textoDeEdicion(descuento.montoTotal),
   copiaDeAnulado: false,
 });
 
@@ -103,6 +107,7 @@ export const edicionComoOtroIgual = (
   return {
     ...copia,
     id: null,
+    montoTotalOriginal: '',
     fechaDeInicio: datos.fecha,
     constanciaNumero: '',
     constanciaFecha: '',
@@ -147,11 +152,12 @@ function datosDeLaClase(edicion: EdicionDeDescuento): DatosPropiosDeLaClase {
 /** Lo que se manda al servidor: solo lo que la clase usa; lo demás va en `null` o apagado. */
 export function datosDelDescuento(edicion: EdicionDeDescuento): DatosDeDescuento {
   const porcentaje = edicion.forma === 'porcentaje';
+  const sinCuota = porcentaje || edicion.forma === 'vale_del_periodo';
   return {
     trabajadorId: edicion.trabajadorId ?? '',
     clase: edicion.clase ?? 'otro_voluntario',
     forma: edicion.forma,
-    cuota: porcentaje ? null : decimal(edicion.cuota),
+    cuota: sinCuota ? null : decimal(edicion.cuota),
     porcentaje: porcentaje ? decimal(edicion.porcentaje) : null,
     montoTotal: decimal(edicion.montoTotal),
     fechaDeInicio: edicion.fechaDeInicio,
@@ -174,6 +180,7 @@ function errorDelPorcentaje(edicion: EdicionDeDescuento): Record<string, string>
 
 function erroresDeLaCuota(edicion: EdicionDeDescuento): Record<string, string> {
   if (edicion.forma === 'porcentaje') return errorDelPorcentaje(edicion);
+  if (edicion.forma === 'vale_del_periodo') return {};
   const cuota = decimal(edicion.cuota);
   if (cuota === null) return { cuota: FALTA };
   return ES_DECIMAL.test(cuota) && Number(cuota) > 0 ? {} : { cuota: MONTO };

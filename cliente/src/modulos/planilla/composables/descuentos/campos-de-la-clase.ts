@@ -1,4 +1,4 @@
-import type { ClaseDeDescuento } from '../../servicios/descuentos.tipos';
+import { FORMAS_DE_DESCUENTO, type ClaseDeDescuento, type FormaDeDescuento } from '../../servicios/descuentos.tipos';
 
 /** Qué campos lleva y exige cada clase de descuento. */
 export interface CamposDeLaClase {
@@ -33,3 +33,15 @@ export function camposDeLaClase(clase: ClaseDeDescuento | null): CamposDeLaClase
     tieneBeneficiario: esEmbargo || (clase !== null && CON_BENEFICIARIO.includes(clase)),
   };
 }
+
+/**
+ * Las formas que se ofrecen: el vale del período solo en un anticipo y con los vales activados (o si el descuento ya lo es,
+ * para poder verlo al corregirlo).
+ */
+export const formasDeLaClase = (
+  clase: ClaseDeDescuento | null,
+  datos: { vales: boolean; actual: FormaDeDescuento },
+): FormaDeDescuento[] =>
+  FORMAS_DE_DESCUENTO.filter(
+    (forma) => forma !== 'vale_del_periodo' || (clase === 'anticipo' && (datos.vales || datos.actual === forma)),
+  );

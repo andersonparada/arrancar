@@ -28,6 +28,8 @@ export interface EdicionDeAnticipo extends EdicionDelPago {
    */
   cuota: string;
   autorizacionEscrita: boolean;
+  /** Vale del período (solo si la empresa los tiene activados): sin cuota. */
+  valeDelPeriodo: boolean;
   /** Por qué lo registra y lo paga la misma persona (opcional). */
   motivo: string;
   /** Registrarlo sin medio de pago: queda por pagar y lo entrega otra persona con acceso a Bancos o a la caja. */
@@ -84,6 +86,7 @@ export const anticipoNuevo = (
   monto: '',
   cuota: '',
   autorizacionEscrita: false,
+  valeDelPeriodo: false,
   motivo: '',
   paraQueOtroPague,
 });
@@ -121,22 +124,26 @@ const datosSinMedio = (clave: string): Omit<DatosDePagoDeAnticipo, 'forma'> => (
   claveDeIdempotencia: clave,
 });
 
+/** Cómo se descuenta: un vale no lleva cuota ni autorización, porque se cobra en la planilla de su período. */
+const planElegido = (edicion: EdicionDeAnticipo) => ({
+  cuota: edicion.valeDelPeriodo ? null : textoONulo(edicion.cuota.replace(',', '.')),
+  porcentaje: null,
+  autorizacionEscrita: !edicion.valeDelPeriodo && edicion.autorizacionEscrita,
+  ...(edicion.valeDelPeriodo ? { valeDelPeriodo: true } : {}),
+});
+
 export const datosDelAnticipo = (edicion: EdicionDeAnticipo, clave: string): DatosDeAnticipo => ({
   ...(edicion.paraQueOtroPague ? datosSinMedio(clave) : datosDelPago(edicion, clave)),
   trabajadorId: edicion.trabajadorId ?? '',
   monto: edicion.monto.trim().replace(',', '.'),
-  cuota: textoONulo(edicion.cuota.replace(',', '.')),
-  porcentaje: null,
-  autorizacionEscrita: edicion.autorizacionEscrita,
+  ...planElegido(edicion),
   motivo: textoONulo(edicion.motivo),
 });
 
 /** Lo que el servidor necesita para calcular el plan: monto, cuota y si la persona lo pidió por escrito. */
 export const datosDelPlan = (edicion: EdicionDeAnticipo): DatosDePlanDeAnticipo => ({
   monto: edicion.monto.trim().replace(',', '.'),
-  cuota: textoONulo(edicion.cuota.replace(',', '.')),
-  porcentaje: null,
-  autorizacionEscrita: edicion.autorizacionEscrita,
+  ...planElegido(edicion),
 });
 
 const ES_DECIMAL = /^\d+(\.\d{1,2})?$/;
@@ -154,14 +161,19 @@ export function erroresDelPago(pago: EdicionDelPago): Record<string, string> {
   return {};
 }
 
+/** Un vale no lleva cuota; en los demás, si se escribe, debe ser un monto. */
+function errorDeLaCuota(edicion: EdicionDeAnticipo): Record<string, string> {
+  const cuota = edicion.valeDelPeriodo ? '' : edicion.cuota.trim().replace(',', '.');
+  return cuota && (!ES_DECIMAL.test(cuota) || Number(cuota) <= 0) ? { cuota: MONTO } : {};
+}
+
 /** Errores por campo del anticipo; el servidor revisa lo de fondo (plazo, permisos, separación de funciones). */
 export function erroresDeAnticipo(edicion: EdicionDeAnticipo): Record<string, string> {
   const errores: Record<string, string> = {};
   if (!edicion.trabajadorId) errores.trabajadorId = 'Elija la persona.';
   const monto = edicion.monto.trim().replace(',', '.');
   if (!ES_DECIMAL.test(monto) || Number(monto) <= 0) errores.monto = MONTO;
-  const cuota = edicion.cuota.trim().replace(',', '.');
-  if (cuota && (!ES_DECIMAL.test(cuota) || Number(cuota) <= 0)) errores.cuota = MONTO;
+  Object.assign(errores, errorDeLaCuota(edicion));
   return { ...errores, ...(edicion.paraQueOtroPague ? {} : erroresDelPago(edicion)) };
 }
 

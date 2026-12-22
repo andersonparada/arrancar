@@ -34,6 +34,7 @@ export const NOMBRES_DE_FORMA: Record<FormaDeDescuento, string> = {
   cuota: 'Cuota fija en cada planilla',
   porcentaje: 'Porcentaje de la base embargable',
   monto_mensual: 'Tope por mes calendario',
+  vale_del_periodo: 'Vale del período',
 };
 
 export const NOMBRES_DE_ESTADO: Record<EstadoDeDescuento, string> = {
@@ -78,6 +79,8 @@ export const AYUDA_DE_FORMA: Record<FormaDeDescuento, string> = {
   cuota: 'Se descuenta este monto en cada planilla, hasta cubrir el monto total.',
   porcentaje: 'Se descuenta este porcentaje de lo embargable de cada planilla.',
   monto_mensual: 'Se descuenta hasta este monto por mes calendario, repartido entre las planillas del mes.',
+  vale_del_periodo:
+    'Se descuenta completo en la planilla de la fecha «Se descuenta desde»; lo que no quepa, en las siguientes.',
 };
 
 /** Qué dice la tarjeta de un descuento; el dinero sale solo para quien ve montos (llega en `null` si no). */
@@ -106,6 +109,7 @@ export function textoDelCobro(descuento: Pick<Descuento, 'forma' | 'cuota' | 'po
   if (descuento.forma === 'porcentaje') {
     return descuento.porcentaje === null ? '' : `${formatearPorcentaje(descuento.porcentaje)} de lo embargable`;
   }
+  if (descuento.forma === 'vale_del_periodo') return 'Completo en la planilla de su período';
   if (descuento.cuota === null) return '';
   const monto = formatearMonto(descuento.cuota);
   return descuento.forma === 'cuota' ? `${monto} por planilla` : `Hasta ${monto} por mes`;

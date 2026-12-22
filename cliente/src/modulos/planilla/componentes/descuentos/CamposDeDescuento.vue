@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { Info } from 'lucide-vue-next';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
+import { aumentoDeLaDeuda } from '../../composables/descuentos/cambios-del-monto';
+import { formasDeLaClase } from '../../composables/descuentos/campos-de-la-clase';
+import { usarConfiguracionDeDescuentos } from '../../composables/descuentos/configuracion-de-descuentos';
 import { camposDeLaClase, type EdicionDeDescuento } from '../../composables/descuentos/edicion-de-descuento';
 import { AYUDA_DE_CLASE, AYUDA_DE_FORMA, NOMBRES_DE_FORMA } from '../../composables/descuentos/textos-de-descuentos';
-import type { ClaseDeDescuento, FormaDeDescuento } from '../../servicios/descuentos.tipos';
+import type { ClaseDeDescuento } from '../../servicios/descuentos.tipos';
 import CamposDeConstancia from './CamposDeConstancia.vue';
 import CamposDelEmbargo from './CamposDelEmbargo.vue';
 import SelectorDeBeneficiario from './SelectorDeBeneficiario.vue';
@@ -24,10 +27,21 @@ defineProps<{
 const edicion = defineModel<EdicionDeDescuento>({ required: true });
 
 const campos = computed(() => camposDeLaClase(edicion.value.clase));
-const formas = (Object.entries(NOMBRES_DE_FORMA) as [FormaDeDescuento, string][]).map(([valor, texto]) => ({
-  valor,
-  texto,
-}));
+const { valesDelPeriodo, exigeConstanciaDelAumento } = usarConfiguracionDeDescuentos();
+const formas = computed(() =>
+  formasDeLaClase(edicion.value.clase, { vales: valesDelPeriodo, actual: edicion.value.forma }).map((valor) => ({
+    valor,
+    texto: NOMBRES_DE_FORMA[valor],
+  })),
+);
+// Al cambiar de clase, el vale deja de existir.
+watch(
+  () => edicion.value.clase,
+  (clase) => {
+    if (clase !== 'anticipo' && edicion.value.forma === 'vale_del_periodo') edicion.value.forma = 'cuota';
+  },
+);
+const sube = computed(() => aumentoDeLaDeuda(edicion.value) > 0);
 const puedeBuscarPersonas = usarSesion().puede('terceros.ver');
 const esDeCondonar = computed(() => campos.value.montoTotalObligatorio);
 </script>
@@ -77,7 +91,7 @@ const esDeCondonar = computed(() => campos.value.montoTotalObligatorio);
           :error="errores.porcentaje"
         />
         <CampoTexto
-          v-else
+          v-else-if="edicion.forma !== 'vale_del_periodo'"
           v-model="edicion.cuota"
           :etiqueta="edicion.forma === 'cuota' ? 'Cuota de cada planilla' : 'Tope por mes'"
           requerido
@@ -99,6 +113,14 @@ const esDeCondonar = computed(() => campos.value.montoTotalObligatorio);
           :error="errores.montoTotal"
         />
       </div>
+      <p v-if="sube" class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10" role="status">
+        Está subiendo la deuda.
+        {{
+          exigeConstanciaDelAumento
+            ? 'Anote abajo el número o la fecha del documento que respalda el aumento: reemplaza al anterior, que queda en la auditoría.'
+            : 'Guarde el documento que respalda el aumento.'
+        }}
+      </p>
       <CampoTexto
         v-model="edicion.fechaDeInicio"
         etiqueta="Se descuenta desde"
@@ -121,7 +143,7 @@ const esDeCondonar = computed(() => campos.value.montoTotalObligatorio);
         :error="errores.beneficiarioTerceroId"
       />
       <CampoInterruptor
-        v-if="campos.autorizacion !== 'no'"
+        v-if="campos.autorizacion !== 'no' && edicion.forma !== 'vale_del_periodo'"
         v-model="edicion.autorizacionEscrita"
         :etiqueta="
           campos.autorizacion === 'obligatoria'

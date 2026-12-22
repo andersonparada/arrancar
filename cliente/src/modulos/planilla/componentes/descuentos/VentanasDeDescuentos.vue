@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usarConfiguracionDeDescuentos } from '../../composables/descuentos/configuracion-de-descuentos';
 import type { usarDescuentos } from '../../composables/descuentos/usar-descuentos';
 import VentanaDeAbonos from './VentanaDeAbonos.vue';
 import VentanaDeAnticipo from './VentanaDeAnticipo.vue';
@@ -12,6 +13,7 @@ const props = defineProps<{ pantalla: ReturnType<typeof usarDescuentos>; nombreF
 const { descuento, anticipo, pago, cierre, abonos, reintegros, permisosDeAbonos, medios, personas, permisos } =
   props.pantalla;
 const personaFija = props.nombreFijo !== null;
+const configuracion = usarConfiguracionDeDescuentos();
 </script>
 
 <template>
@@ -35,6 +37,7 @@ const personaFija = props.nombreFijo !== null;
     :bancos-activo="medios.bancosActivo"
     :persona-fija="personaFija"
     :nombre-de-la-persona="nombreFijo ?? ''"
+    :con-vales="configuracion.valesDelPeriodo"
     @cerrar="anticipo.cerrar"
     @guardar="anticipo.guardar"
   />

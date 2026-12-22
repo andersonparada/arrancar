@@ -9,7 +9,7 @@ export const CLASES_DE_DESCUENTO = [
   'cuota_sindical',
   'otro_voluntario',
 ] as const;
-export const FORMAS_DE_DESCUENTO = ['cuota', 'porcentaje', 'monto_mensual'] as const;
+export const FORMAS_DE_DESCUENTO = ['cuota', 'porcentaje', 'monto_mensual', 'vale_del_periodo'] as const;
 export const ESTADOS_DE_DESCUENTO = ['vigente', 'por_pagar', 'terminado', 'anulado'] as const;
 export const SUBTIPOS_DE_DEUDA = ['prestamo', 'tienda_o_comisariato', 'danos'] as const;
 export const TIPOS_DE_CONSTANCIA = [
@@ -115,6 +115,8 @@ export interface DatosDeAnticipo extends Omit<DatosDePagoDeAnticipo, 'forma'> {
   porcentaje: string | null;
   autorizacionEscrita: boolean;
   motivo: string | null;
+  /** Vale del período: se descuenta completo en la planilla de su fecha. */
+  valeDelPeriodo?: boolean;
 }
 
 /** Lo que responde registrar o pagar un anticipo: el descuento y lo que conviene avisar sin bloquear. */
@@ -136,8 +138,8 @@ export interface FiltroDeDescuentos {
 /** Lo que cuesta descontar un anticipo, calculado por el servidor con las reglas de la empresa. */
 export interface PlanDeAnticipo {
   monto: string;
-  forma: 'cuota' | 'porcentaje';
-  /** La cuota de cada planilla; `null` si se descuenta un porcentaje. */
+  forma: 'cuota' | 'porcentaje' | 'vale_del_periodo';
+  /** La cuota de cada planilla; `null` si se descuenta un porcentaje o es un vale. */
   cuota: string | null;
   porcentaje: string | null;
   /** En cuántas planillas se descuenta; `null` con porcentaje. */
@@ -147,6 +149,7 @@ export interface PlanDeAnticipo {
 }
 
 export interface DatosDePlanDeAnticipo {
+  valeDelPeriodo?: boolean;
   monto: string;
   cuota: string | null;
   porcentaje: string | null;
