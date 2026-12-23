@@ -185,7 +185,7 @@ export default tseslint.config(
         'error',
         { selector: 'ExportDefaultDeclaration', message: 'Use exportaciones con nombre: se buscan y renombran mejor.' },
         ...['Literal[value', 'TemplateElement[value.raw'].map((nodo) => ({
-          selector: `${nodo}=/truncate core\\.(cuentas|usuarios)/i]`,
+          selector: `${nodo}=/\\btruncate\\s/i]`,
           message: 'Vaciar así tarda unos segundos: use `vaciarTablas` (`core/base-datos/vaciar-tablas.soporte.ts`).',
         })),
       ],
