@@ -8,6 +8,7 @@ import type { PrecioConAvisos, SolicitudDePrecio } from '../../dto/labor.dto.js'
 import { laborExistente } from '../labores/dependencias-de-labores.js';
 import { avisosDelPrecioNuevo } from './avisos-del-precio-nuevo.js';
 import { RECURSO_DE_PRECIOS, type DependenciasDePrecios } from './dependencias-de-precios.js';
+import { exigirLocalidadVisible } from './exigir-localidad-visible.js';
 import { precioDeReferencia } from './precio-de-referencia.js';
 
 export class AgregarPrecioDeLabor {
@@ -23,7 +24,7 @@ export class AgregarPrecioDeLabor {
     const { unidadDeTrabajo, precios } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const forma = await this.formaConPrecio(solicitud.formaDeLaborId);
-      await this.exigirLocalidad(solicitud.localidadId);
+      await exigirLocalidadVisible(this.dependencias, solicitud.localidadId, 'La localidad');
       const labor = await laborExistente(this.dependencias, forma.instantanea().laborId.valor);
       const { esRebaja, referencia } = await this.revisar(operador, forma, solicitud);
       const id = Identificador.nuevo().valor;
@@ -49,19 +50,14 @@ export class AgregarPrecioDeLabor {
     return forma;
   }
 
-  private async exigirLocalidad(localidadId: string | null): Promise<void> {
-    if (localidadId === null) return;
-    const visibles = await this.dependencias.localidades.visibles();
-    if (!visibles.some((l) => l.id === localidadId)) throw new RecursoNoEncontrado('La localidad');
-  }
-
   private async revisar(operador: Operador, forma: FormaDeLabor, solicitud: SolicitudDePrecio) {
     const { precios, uso, reloj } = this.dependencias;
     const { formaDeLaborId, localidadId, vigenteDesde } = solicitud;
     const destino = { formaDeLaborId, localidadId, fecha: vigenteDesde };
-    const referencia = await precioDeReferencia(this.dependencias, forma, destino);
+    const hoy = await reloj.hoy(operador);
+    const referencia = await precioDeReferencia(this.dependencias, forma, { destino, hoy });
     const { esRebaja } = revisarPrecioNuevo(solicitud, {
-      hoy: await reloj.hoy(operador),
+      hoy,
       referencia,
       ultimoDiaConPrecio: await uso.ultimoDiaConPrecio(formaDeLaborId, localidadId),
       mismos: (await precios.vigentes([formaDeLaborId])).filter((p) => p.localidadId === localidadId),

@@ -75,6 +75,8 @@ export interface EscenarioDeLabores {
   usadas: Set<string>;
   ultimoDia: string | null;
   minimos: { hoy: string; futuro?: { desde: string; diario: string } };
+  /** Las que el usuario ve. */
+  localidades: puertos.LocalidadDeLabores[];
 }
 
 const CONCEPTOS: Record<string, string> = { jornal: 'por_dia', hora_ordinaria: 'por_hora', destajo: 'por_unidad' };
@@ -92,7 +94,9 @@ function conceptosDeLey(): puertos.ConceptosDeFormas {
 
 function minimosDe(escenario: EscenarioDeLabores): puertos.MinimosDeLabores {
   return {
-    diario: async ({ fecha }) => {
+    diario: async ({ fecha, departamentos }) => {
+      // Como el de la ley: sin una finca donde mirar, no se sabe.
+      if (departamentos.length === 0) return null;
       const { hoy, futuro } = escenario.minimos;
       return futuro && fecha >= futuro.desde ? futuro.diario : hoy;
     },
@@ -108,14 +112,24 @@ function usoDe(escenario: EscenarioDeLabores): puertos.UsoDeLabores {
   };
 }
 
-const LOCALIDADES: puertos.LocalidadesDeLabores = {
-  visibles: async () => [{ id: 'finca', nombre: 'La finca', departamentoCodigo: '05', activo: true }],
-};
+export const finca = (id: string, nombre = 'La finca'): puertos.LocalidadDeLabores => ({
+  id,
+  nombre,
+  departamentoCodigo: '05',
+  activo: true,
+});
+
+const escenarioInicial = (): EscenarioDeLabores => ({
+  modulos: new Set(['planilla']),
+  usadas: new Set(),
+  ultimoDia: null,
+  minimos: { hoy: '119.21' },
+  localidades: [finca('finca')],
+});
 
 /** Las dependencias de las labores, en memoria; `escenario` se cambia durante la prueba. */
 export function escenarioDeLabores() {
-  const minimos = { hoy: '119.21' };
-  const escenario: EscenarioDeLabores = { modulos: new Set(['planilla']), usadas: new Set(), ultimoDia: null, minimos };
+  const escenario = escenarioInicial();
   const labores = new LaboresEnMemoria();
   const precios = new PreciosEnMemoria();
   const auditoria = new AuditoriaEnMemoria();
@@ -129,7 +143,7 @@ export function escenarioDeLabores() {
     precios,
     uso: usoDe(escenario),
     conceptos: conceptosDeLey(),
-    localidades: LOCALIDADES,
+    localidades: { visibles: async () => escenario.localidades },
     sembrar: { ejecutar: async () => {} },
     minimos: minimosDe(escenario),
   };

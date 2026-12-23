@@ -3,6 +3,7 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import { PrecioDeLaborEnUso, PrecioDeLaborYaAnulado } from '../../../dominio/errores-de-labor.js';
 import type { PrecioDeLaborDto } from '../../dto/labor.dto.js';
 import { RECURSO_DE_PRECIOS, type DependenciasDePrecios } from './dependencias-de-precios.js';
+import { exigirLocalidadVisible } from './exigir-localidad-visible.js';
 
 export class AnularPrecioDeLabor {
   constructor(private readonly dependencias: DependenciasDePrecios) {}
@@ -14,7 +15,8 @@ export class AnularPrecioDeLabor {
   ejecutar(operador: Operador, precioId: string, motivo: string): Promise<PrecioDeLaborDto> {
     const { unidadDeTrabajo, labores, precios, uso, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const { formaDeLaborId } = await precios.obtener(precioId);
+      const { formaDeLaborId, localidadId } = await precios.obtener(precioId);
+      await exigirLocalidadVisible(this.dependencias, localidadId, 'El precio');
       await labores.bloquearForma(Identificador.desde(formaDeLaborId));
       const anterior = await precios.obtener(precioId);
       if (anterior.estado === 'anulado') throw new PrecioDeLaborYaAnulado();

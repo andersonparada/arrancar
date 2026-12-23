@@ -8,21 +8,26 @@ import type { DependenciasDePrecios } from './dependencias-de-precios.js';
 interface Revision {
   precios: readonly PrecioVigente[];
   localidades: readonly LocalidadDeLabores[];
-  /** Hoy y los días en que cambia el mínimo ya cargado. */
+  /** Hoy y los días en que cambia el mínimo ya cargado o empieza a regir un precio. */
   fechas: readonly string[];
 }
 
 interface Caso {
   labor: LaborDto;
   forma: FormaDeLaborDto;
-  /** Nula: el precio general, que vale en las fincas sin precio propio. */
+  /** Nula: el precio general, que vale en las fincas sin un precio propio que rija ese día. */
   localidadId: string | null;
 }
 
-/** Dónde vale ese precio: la finca, o para el general las que no tienen el suyo. */
-function dondeVale({ forma, localidadId }: Caso, { precios, localidades }: Revision): LocalidadDeLabores[] {
+/** Dónde vale ese precio ese día: la finca, o para el general las que aún no tienen el suyo. */
+function dondeVale(
+  { forma, localidadId }: Caso,
+  { precios, localidades }: Revision,
+  fecha: string,
+): LocalidadDeLabores[] {
   if (localidadId !== null) return localidades.filter((l) => l.id === localidadId);
-  const conPropio = new Set(precios.filter((p) => p.formaDeLaborId === forma.id).map((p) => p.localidadId));
+  const propios = precios.filter((p) => p.formaDeLaborId === forma.id && p.vigenteDesde <= fecha);
+  const conPropio = new Set(propios.map((p) => p.localidadId));
   return localidades.filter((l) => l.activo && !conPropio.has(l.id));
 }
 
@@ -36,8 +41,7 @@ export class ListarPreciosQueNoAlcanzan {
       const revision = await this.revisionDe(operador, labores);
       const resultado: PrecioQueNoAlcanzaDto[] = [];
       for (const caso of casosDe(labores, revision.precios)) {
-        const fila = await this.primeraVezQueNoAlcanza(caso, revision);
-        if (fila) resultado.push(fila);
+        resultado.push(...(await this.losQueNoAlcanzan(caso, revision)));
       }
       return resultado;
     });
@@ -46,29 +50,33 @@ export class ListarPreciosQueNoAlcanzan {
   private async revisionDe(operador: Operador, labores: LaborDto[]): Promise<Revision> {
     const { precios, localidades, reloj, minimos } = this.dependencias;
     const hoy = await reloj.hoy(operador);
+    const vigentes = await precios.vigentes(labores.flatMap((labor) => labor.formas.map((forma) => forma.id)));
+    const inicios = vigentes.map((p) => p.vigenteDesde).filter((desde) => desde > hoy);
     return {
-      precios: await precios.vigentes(labores.flatMap((labor) => labor.formas.map((forma) => forma.id))),
+      precios: vigentes,
       localidades: await localidades.visibles(),
-      fechas: [hoy, ...(await minimos.cambiosDespuesDe(hoy))],
+      fechas: [...new Set([hoy, ...inicios, ...(await minimos.cambiosDespuesDe(hoy))])].sort(),
     };
   }
 
-  private async primeraVezQueNoAlcanza(caso: Caso, revision: Revision): Promise<PrecioQueNoAlcanzaDto | null> {
-    const donde = dondeVale(caso, revision);
+  /** Cada precio del caso que se queda corto, con el primer día en que pasa. */
+  private async losQueNoAlcanzan(caso: Caso, revision: Revision): Promise<PrecioQueNoAlcanzaDto[]> {
+    const filas = new Map<string, PrecioQueNoAlcanzaDto>();
     for (const fecha of revision.fechas) {
       const destino = { formaDeLaborId: caso.forma.id, localidadId: caso.localidadId, fecha };
       const rige = precioQueRige(revision.precios, destino);
-      if (!rige || rige.localidadId !== caso.localidadId) continue;
+      if (!rige || rige.localidadId !== caso.localidadId || filas.has(rige.id)) continue;
+      const donde = dondeVale(caso, revision, fecha);
       const minimoDiario = await this.dependencias.minimos.diario({
         actividad: caso.labor.actividad,
         departamentos: donde.map((l) => l.departamentoCodigo),
         fecha,
       });
       if (minimoDiario !== null && noAlcanzaElMinimo({ ...caso.forma, precio: rige.precio, minimoDiario })) {
-        return filaDe(caso, { precio: rige.precio, minimoDiario, desde: fecha, donde });
+        filas.set(rige.id, filaDe(caso, { precio: rige.precio, minimoDiario, desde: fecha, donde }));
       }
     }
-    return null;
+    return [...filas.values()];
   }
 }
 
