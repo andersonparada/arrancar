@@ -10,8 +10,6 @@ import type {
   EntornoDelCobro,
   FilaDeCobro,
   NuevaAplicacionDeCobro,
-  NumeradorDeRecibos,
-  NumeroDeRecibo,
   OrigenDeVentaDelCobro,
   RepositorioDeCobros,
   RetencionLeida,
@@ -21,9 +19,9 @@ import type {
 import type { TratamientoDeAnticipos } from '../dominio/cobros/anticipos.js';
 import type { Cobro, CobroNuevo } from '../dominio/cobros/cobro.js';
 import type { RetencionPorAplicar } from '../dominio/cobros/lineas-del-cobro.js';
-import { numeroImpresoDelRecibo } from '../dominio/cobros/numero-del-recibo.js';
 import { etiquetaDe } from '../dominio/documento-por-cobrar.js';
 export { BancoEnMemoria, NotasEnMemoria } from './dobles-de-bancos-del-cobro.js';
+export { DeudaEnMemoria, NumeradorEnMemoria } from './dobles-de-recibos.js';
 import type { DocumentosEnMemoria } from './dobles-de-cartera.js';
 
 /** Guarda los cobros, sus aplicaciones y sus retenciones en listas, y los lee como la base los leería. */
@@ -36,7 +34,8 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
   constructor(private readonly documentos: DocumentosEnMemoria) {}
 
   async agregar(cobro: CobroNuevo): Promise<void> {
-    this.cobros.push({ ...cobro, estado: 'vigente', depositoDeEfectivoId: null });
+    const { caja: _caja, ...datos } = cobro;
+    this.cobros.push({ ...datos, estado: 'vigente', depositoDeEfectivoId: null });
   }
 
   async agregarAplicaciones(cobro: Pick<Cobro, 'id'>, lineas: readonly NuevaAplicacionDeCobro[]): Promise<void> {
@@ -141,17 +140,6 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
       autorizacionFel: null,
       vigente: true,
     };
-  }
-}
-
-export class NumeradorEnMemoria implements NumeradorDeRecibos {
-  private ultimo = 0;
-  readonly numeracionId = crypto.randomUUID();
-
-  async siguiente(): Promise<NumeroDeRecibo> {
-    this.ultimo += 1;
-    const numeroImpreso = numeroImpresoDelRecibo({ prefijo: 'RC', numero: this.ultimo, anio: 0 });
-    return { numeracionId: this.numeracionId, numero: this.ultimo, anio: 0, numeroImpreso };
   }
 }
 

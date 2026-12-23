@@ -16,6 +16,7 @@ import {
   EntornoEnMemoria,
   NotasEnMemoria,
   NumeradorEnMemoria,
+  DeudaEnMemoria,
   RetencionesEnMemoria,
 } from './dobles-de-cobros.js';
 import { guardiaDePrueba } from '../aplicacion/funciones/dobles-de-funciones.soporte.js';
@@ -35,6 +36,8 @@ export class EscenarioDeCobros {
   readonly entorno = new EntornoEnMemoria();
   readonly configuracion = new ConfiguracionEnMemoria();
   readonly autorizaciones = new AutorizacionesEnMemoria();
+  readonly numerador = new NumeradorEnMemoria();
+  readonly deudas = new DeudaEnMemoria();
   readonly auditoria = new AuditoriaEnMemoria();
   readonly publicador = new PublicadorEventosEnMemoria();
 
@@ -53,7 +56,8 @@ export class EscenarioDeCobros {
       consultas: this.consultas,
       cobros: this.cobros,
       lecturas: this.cobros,
-      numerador: new NumeradorEnMemoria(),
+      numerador: this.numerador,
+      deudas: this.deudas,
       notas: this.notas,
       banco: this.banco,
       retenciones: this.retenciones,
@@ -80,6 +84,7 @@ export class EscenarioDeCobros {
       aplicaciones: [],
       retenciones: [],
       retencionesNuevas: [],
+      claseDelSaldoAFavor: 'cobro',
       puedeCobrarDirecto: true,
       ...cambios,
     };

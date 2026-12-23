@@ -1,6 +1,7 @@
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { ReglaDeRetencionRecibida } from '../../../../core/contratos/libro-de-ventas.contratos.js';
 import type { AnticipoPedido } from '../../../dominio/cobros/anticipos.js';
+import type { ClaseDeRecibo } from '../../../dominio/cobros/clases-de-recibo.js';
 import type { FormaQueSeRegistra, MedioDeCobro } from '../../../dominio/cobros/medios-del-cobro.js';
 import type { AplicacionACargo } from '../../../dominio/reparto-de-abono.js';
 
@@ -34,6 +35,8 @@ export interface PeticionDeCobro {
   retenciones: Array<{ retencionId: string }>;
   retencionesNuevas: RetencionNuevaPedida[];
   anticipo?: AnticipoPedido | undefined;
+  /** En qué recibo queda un anticipo: obligatoria si no abona ningún cargo. */
+  claseDelSaldoAFavor?: ClaseDeRecibo | undefined;
   /** Solo en un cobro directo sobre el tope: la autorización de la segunda persona. */
   autorizacionId?: string | undefined;
   /** Si quien cobra tiene `cuentas-por-cobrar.cobros.directo`. */

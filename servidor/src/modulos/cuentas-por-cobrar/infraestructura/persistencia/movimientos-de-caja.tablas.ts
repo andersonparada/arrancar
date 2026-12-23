@@ -138,6 +138,8 @@ export const movimientosDeCaja = esquemaCuentasPorCobrar.table(
     documentoDeInventarioId: uuid(),
     movimientoRelacionadoId: uuid(),
     claveDeIdempotencia: uuid(),
+    /** El sha-256 de lo pedido con esa clave: un reintento con otro contenido se rechaza (§4.7). */
+    hashDelContenido: text(),
     estado: text().$type<'vigente' | 'anulada'>().notNull().default('vigente'),
     ...columnasDeAnulacion(),
     ...marcasDeTiempo,

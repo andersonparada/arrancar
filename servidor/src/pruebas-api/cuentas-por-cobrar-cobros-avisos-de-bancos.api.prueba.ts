@@ -92,6 +92,7 @@ describe('reporte de anticipos de servicio vencidos', () => {
       monto: '250.00',
       cuentaBancariaId: e.cuentaBancariaId,
       anticipo: { naturaleza, fechaPactadaDePrestacion: fechaPactada },
+      claseDelSaldoAFavor: 'cobro',
     });
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
     return respuesta.cuerpo.id as string;

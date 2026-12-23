@@ -22,7 +22,13 @@ beforeEach(() => {
   documentos = new DocumentosEnMemoria();
   movimientos = new MovimientosEnMemoria();
   auditoria = new AuditoriaEnMemoria();
-  anular = new AnularPorAviso({ guardia: guardiaDePrueba(unidadDeTrabajo), documentos, movimientos, auditoria });
+  anular = new AnularPorAviso({
+    guardia: guardiaDePrueba(unidadDeTrabajo),
+    documentos,
+    movimientos,
+    traslados: { sustituyeCargos: async () => false },
+    auditoria,
+  });
   eliminar = new EliminarPorAviso({ guardia: guardiaDePrueba(unidadDeTrabajo), documentos });
 });
 

@@ -5,6 +5,7 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import AnticipoDelCobro from '../componentes/cobros/AnticipoDelCobro.vue';
+import ClaseDelSobrante from '../componentes/compartido/ClaseDelSobrante.vue';
 import BarraDelCobro from '../componentes/cobros/BarraDelCobro.vue';
 import CargosDelCobro from '../componentes/cobros/CargosDelCobro.vue';
 import DineroDelCobro from '../componentes/cobros/DineroDelCobro.vue';
@@ -83,6 +84,13 @@ const mensajesDeError = computed(() => Object.values(errores.value));
             :aplicado-centavos="resumen.aplicadoCentavos"
             :errores="errores"
             :aviso-de-cuentas="cobro.cuentas.motivoDeFalla.value"
+          />
+        </TarjetaBase>
+        <TarjetaBase v-if="cobro.pideClase.value">
+          <ClaseDelSobrante
+            v-model="cobro.edicion.claseDelSaldo"
+            :sugerida="cobro.claseSugerida.value"
+            :error="errores.claseDelSaldoAFavor"
           />
         </TarjetaBase>
         <AnticipoDelCobro v-if="resumen.esAnticipo" v-model="cobro.edicion" :errores="errores" />

@@ -66,7 +66,7 @@ const indicesAplicacionesDeCobros = (t: TAplicacionesDeCobros) => [
   unique('aplicaciones_de_cobros_id_empresa_unico').on(t.id, t.empresaId),
   uniqueIndex('aplicaciones_de_cobros_vigente_unico')
     .on(t.cobroId, t.cargoId)
-    .where(sql`${t.vigente}`),
+    .where(sql`${t.vigente} and ${t.trasladadaDeId} is null`),
   index('aplicaciones_de_cobros_cargo_idx')
     .on(t.cargoId)
     .where(sql`${t.vigente}`),
@@ -87,7 +87,8 @@ const restriccionesAplicacionesDeCobros = (t: TAplicacionesDeCobros) => [
  * Lo que un cobro paga de un cargo (§6.4 de cartera). La base garantiza que el cargo es del cliente del cobro; que el
  * monto no pase del saldo ni la suma del cobro lo cuida el dominio con las filas bloqueadas. `vigente` pasa a falso al
  * anular o rechazar el cobro o al quitar la aplicación. `trasladada_de_id` dice de qué aplicación viene (al trasladar
- * la deuda a una factura, §6.4); `cruce_id` es el cruce que autorizó pagar un cargo de otra clase (§24.8-I); la llave lo ata al mismo cobro y cargo.
+ * la deuda a una factura, §6.4; dos comprobantes pagados con el mismo cobro dejan dos filas en la factura, por eso
+ * el único vigente no cuenta las trasladadas); `cruce_id` es el cruce que autorizó pagar un cargo de otra clase (§24.8-I); la llave lo ata al mismo cobro y cargo.
  */
 export const aplicacionesDeCobros = esquemaCuentasPorCobrar.table(
   'aplicaciones_de_cobros',
@@ -139,7 +140,7 @@ const indicesAplicacionesDeAbonos = (t: TAplicacionesDeAbonos) => [
   unique('aplicaciones_de_abonos_id_empresa_unico').on(t.id, t.empresaId),
   uniqueIndex('aplicaciones_de_abonos_vigente_unico')
     .on(t.abonoId, t.cargoId)
-    .where(sql`${t.vigente}`),
+    .where(sql`${t.vigente} and ${t.trasladadaDeId} is null`),
   index('aplicaciones_de_abonos_cargo_idx')
     .on(t.cargoId)
     .where(sql`${t.vigente}`),

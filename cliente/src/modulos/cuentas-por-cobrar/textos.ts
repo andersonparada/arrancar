@@ -111,6 +111,7 @@ export const NOMBRES_DE_TIPO: Record<string, string> = {
   nota_de_abono: 'Nota de abono',
   recibo: 'Recibo',
   saldo_inicial: 'Saldo inicial',
+  comprobante_interno: 'Comprobante de venta',
 };
 
 export const NOMBRES_DE_ORIGEN: Record<string, string> = {

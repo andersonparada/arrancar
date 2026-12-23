@@ -18,7 +18,7 @@ export const ESTADOS_DE_COBRO = ['vigente', 'anulado', 'rechazado'] as const;
 export const NATURALEZAS_DE_ANTICIPO = ['bien', 'servicio'] as const;
 export type FormaDeCobro = (typeof FORMAS_DE_COBRO)[number];
 export type MedioDeCobro = (typeof MEDIOS_DE_COBRO)[number];
-export type ClaseDeRecibo = (typeof CLASES_DE_RECIBO)[number];
+export type { ClaseDeRecibo } from '../../dominio/cobros/clases-de-recibo.js';
 export type EstadoDeCobro = (typeof ESTADOS_DE_COBRO)[number];
 export type NaturalezaDeAnticipo = (typeof NATURALEZAS_DE_ANTICIPO)[number];
 

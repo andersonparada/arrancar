@@ -6,6 +6,7 @@ import type {
   AutorizacionesDeOperacion,
   ConfiguracionDeCobros,
   ConsultasDeCobros,
+  DeudaPorClase,
   EntornoDelCobro,
   NotasDeBancos,
   NumeradorDeRecibos,
@@ -31,6 +32,7 @@ export interface DependenciasDeCobrar {
   cobros: RepositorioDeCobros;
   lecturas: ConsultasDeCobros;
   numerador: NumeradorDeRecibos;
+  deudas: DeudaPorClase;
   notas: NotasDeBancos;
   banco: OrdenesAlBanco;
   retenciones: RetencionesDelLibro;

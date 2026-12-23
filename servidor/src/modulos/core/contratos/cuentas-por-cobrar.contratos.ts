@@ -6,7 +6,8 @@ import type { DocumentoDeVentaParaDestino } from './libro-de-ventas.contratos.js
  * (`docs/modulos/diseno-cuentas-por-cobrar-y-ventas.md` §10.1).
  */
 /** Dónde quedó el dinero de un cobro hasta que otro hecho lo lleve al banco (§24.10-L4). */
-export type DestinoDelDineroDeUnCobro = 'banco' | 'valores_por_depositar' | 'tarjeta_por_liquidar' | 'sin_dinero';
+export type DestinoDelDineroDeUnCobro =
+  'banco' | 'caja' | 'valores_por_depositar' | 'tarjeta_por_liquidar' | 'sin_dinero';
 
 /** Lo que un cobro rebaja de un cargo, en centavos. */
 export interface AplicacionDeCobroRegistrada {

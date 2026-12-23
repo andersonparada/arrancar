@@ -91,16 +91,6 @@ export class RetencionMayorQueElSaldo extends ReglaDeNegocioInfringida {
   }
 }
 
-export class CargoDeControlEnReciboDeCobro extends ReglaDeNegocioInfringida {
-  readonly codigo = 'cargo_de_control_en_recibo_de_cobro';
-
-  constructor(etiqueta: string, indice: number) {
-    super(`El documento ${etiqueta} es de una venta de control: se cobra con recibo de pago, no con recibo de cobro.`, {
-      campo: `aplicaciones.${indice}.cargoId`,
-    });
-  }
-}
-
 export class NotaNoLigable extends ReglaDeNegocioInfringida {
   readonly codigo = 'nota_no_ligable';
 
