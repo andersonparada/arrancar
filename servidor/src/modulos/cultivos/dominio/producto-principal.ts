@@ -18,18 +18,3 @@ export function principalDelDestino<Producto extends ProductoDeUnDestino>(
     null
   );
 }
-
-/**
- * El producto con que se calcula la renta en porcentaje sin devengos: el artículo del contrato, si es un producto del
- * cultivo que sale en el destino del ciclo; si no, el principal de ese destino.
- */
-export function productoDeLaRenta<Producto extends ProductoDeUnDestino>(
-  delCultivo: readonly Producto[],
-  { destinoId, articuloId }: { destinoId: string | null; articuloId: string | null },
-): Producto | null {
-  const delContrato = delCultivo.find(
-    (producto) =>
-      producto.articuloId === articuloId && (producto.destinoId === null || producto.destinoId === destinoId),
-  );
-  return delContrato ?? principalDelDestino(delCultivo, destinoId);
-}

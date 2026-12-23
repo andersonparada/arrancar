@@ -50,6 +50,7 @@ describe('exigirRentaValida y primerDiaDelMes', () => {
     periodicidad: 'mensual',
     porcentajeDeCosecha: null,
     unidad: 'quintal',
+    unidadId: null,
     unaVezPorCiclo: false,
   };
 

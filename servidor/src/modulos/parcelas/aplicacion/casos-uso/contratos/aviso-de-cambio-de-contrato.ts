@@ -1,7 +1,8 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { ContratoQueQuedara } from '../../../../core/contratos/parcelas.contratos.js';
 import type { Contrato } from '../../../dominio/contrato.js';
 import { ultimoDiaDelContrato } from '../../../dominio/vigencia-de-contrato.js';
-import type { SolicitudDeTerminacion } from '../../dto/contrato.dto.js';
+import type { ContratoDto, SolicitudDeTerminacion } from '../../dto/contrato.dto.js';
 import type { DependenciasDeContratos } from './dependencias-de-contratos.js';
 
 interface CambioAvisado {
@@ -9,8 +10,7 @@ interface CambioAvisado {
   cambio: 'terminar' | 'editar';
   /** Las parcelas con que quedará el contrato. */
   parcelaIds: string[];
-  /** Pasa de una unidad de Inventarios a otra. */
-  cambiaLaUnidad?: boolean;
+  nuevaUnidad?: ContratoQueQuedara['nuevaUnidad'];
 }
 
 /**
@@ -48,23 +48,41 @@ export function terminarYAvisar(
 interface EdicionAvisada {
   contrato: Contrato;
   parcelas: Array<{ parcelaId: string }>;
-  /** La unidad de Inventarios que tenía antes de la edición. */
-  unidadAnterior: string | null;
+  /** El contrato como estaba antes de la edición. */
+  anterior: ContratoDto;
+  confirmarMismaUnidad: boolean;
 }
 
-/** Avisa que el contrato, ya corregido en memoria y sin guardar, se va a editar con esas parcelas. */
-export function avisarEdicionDeContrato(
+/** La unidad con que quedará, solo si la edición cambia la unidad (de Inventarios o escrita) o la forma de la renta. */
+function unidadPorComparar({ contrato, anterior, confirmarMismaUnidad }: EdicionAvisada) {
+  const { formaDeRenta, unidadDeEspecie, unidadDeEspecieId } = contrato.instantanea();
+  const igual =
+    formaDeRenta === anterior.formaDeRenta &&
+    unidadDeEspecie === anterior.unidadDeEspecie &&
+    unidadDeEspecieId === anterior.unidadDeEspecieId;
+  return igual ? null : { texto: unidadDeEspecie, id: unidadDeEspecieId, confirmada: confirmarMismaUnidad };
+}
+
+/**
+ * Avisa que el contrato, ya corregido en memoria y sin guardar, se va a editar con esas parcelas.
+ * @returns el motivo que queda en la auditoría cuando quien edita confirmó que la unidad es la misma; si no, nulo.
+ */
+export async function avisarEdicionDeContrato(
   dependencias: Pick<DependenciasDeContratos, 'avisos'>,
   operador: Operador,
-  { contrato, parcelas, unidadAnterior }: EdicionAvisada,
-): Promise<void> {
-  const { unidadDeEspecieId } = contrato.instantanea();
-  return avisarCambioDeContrato(dependencias, operador, {
+  edicion: EdicionAvisada,
+): Promise<string | null> {
+  const { contrato, parcelas } = edicion;
+  const nuevaUnidad = unidadPorComparar(edicion);
+  await avisarCambioDeContrato(dependencias, operador, {
     contrato,
     cambio: 'editar',
     parcelaIds: parcelas.map(({ parcelaId }) => parcelaId),
-    cambiaLaUnidad: unidadAnterior !== null && unidadDeEspecieId !== null && unidadDeEspecieId !== unidadAnterior,
+    nuevaUnidad,
   });
+  if (!nuevaUnidad?.confirmada) return null;
+  const texto = nuevaUnidad.texto === null ? '' : ` («${nuevaUnidad.texto}»)`;
+  return `Se confirmó que la unidad de la renta${texto} es la misma de lo ya devengado.`;
 }
 
 /**
@@ -74,7 +92,7 @@ export function avisarEdicionDeContrato(
 function avisarCambioDeContrato(
   { avisos }: Pick<DependenciasDeContratos, 'avisos'>,
   operador: Operador,
-  { contrato, cambio, parcelaIds, cambiaLaUnidad = false }: CambioAvisado,
+  { contrato, cambio, parcelaIds, nuevaUnidad = null }: CambioAvisado,
 ): Promise<void> {
   const c = contrato.instantanea();
   return avisos.contratoPorCambiar(operador, {
@@ -87,7 +105,7 @@ function avisarCambioDeContrato(
       cantidadPorPeriodo: c.cantidadPorPeriodo,
       fechaDeInicio: c.fechaDeInicio,
       ultimoDia: ultimoDiaDelContrato(c),
-      cambiaLaUnidad,
+      nuevaUnidad,
       parcelaIds,
     },
   });

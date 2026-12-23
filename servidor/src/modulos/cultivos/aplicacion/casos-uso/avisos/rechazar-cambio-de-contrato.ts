@@ -14,7 +14,13 @@ export class RechazarCambioDeContrato {
   /** @throws ContratoConRentaDevengada si el contrato tiene renta vigente que el cambio dejaría sin sustento. */
   ejecutar(operador: Operador, aviso: { contratoId: string; quedara: ContratoQueQuedara | null }): Promise<void> {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      exigirRentaSinAfectar(await this.dependencias.rentas.vigentesDe(aviso.contratoId), aviso.quedara);
+      const { rentas } = this.dependencias;
+      const vigentes = await rentas.vigentesDe(aviso.contratoId);
+      const ids = vigentes.flatMap(({ unidadId, unidadBaseId }) => [unidadId, unidadBaseId]);
+      const unidades = await rentas.nombresDeUnidades(
+        [...ids, aviso.quedara?.nuevaUnidad?.id].filter((id): id is string => !!id),
+      );
+      exigirRentaSinAfectar(vigentes, aviso.quedara, unidades);
     });
   }
 }

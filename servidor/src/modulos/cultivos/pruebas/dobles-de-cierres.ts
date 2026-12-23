@@ -15,7 +15,12 @@ import type {
   RepositorioDeCierres,
   TotalesDelCiclo,
 } from '../aplicacion/puertos/cierres.js';
-import type { ContratosDeRenta, DevengoDeRenta, RentasDelCiclo } from '../aplicacion/puertos/renta-en-especie.js';
+import type {
+  ContratosDeRenta,
+  DevengoDeRenta,
+  ProductoDelCultivo,
+  RentasDelCiclo,
+} from '../aplicacion/puertos/renta-en-especie.js';
 import type { Plantacion, PlantacionId } from '../dominio/plantacion.js';
 import type { RepositorioPlantaciones } from '../aplicacion/puertos/repositorio-plantaciones.js';
 import type { AuxiliarEnMemoria } from './dobles-de-labores.js';
@@ -24,10 +29,17 @@ import type { AuxiliarEnMemoria } from './dobles-de-labores.js';
 const ajusteComoDto = (a: AjusteDeRentaNuevo): AjusteDeRentaDto => ({
   ...{ contratoId: a.contratoId, sentido: a.montoCentavos < 0 ? 'revertir' : 'devengar' },
   ...{ cantidad: a.cantidad, cantidadPropuesta: a.cantidadPropuesta, valorUnitario: a.valorUnitario },
-  ...{ numeroDeContrato: 1, arrendante: 'Juan Pérez', articuloId: 'maiz', articuloNombre: 'Maíz', unidad: 'quintal' },
+  ...{
+    numeroDeContrato: 1,
+    arrendante: 'Juan Pérez',
+    articuloId: a.articuloId,
+    articuloNombre: 'Maíz',
+    unidad: 'quintal',
+  },
   ...{ mesDelUltimoDevengo: null, precioPropuesto: null, porcentaje: a.porcentaje },
   monto: deCentavos(a.montoCentavos),
   motivo: a.motivo,
+  articuloDistinto: null,
 });
 
 export class PlantacionesEnMemoria implements RepositorioPlantaciones {
@@ -166,23 +178,34 @@ export class InventarioParaCerrarEnMemoria implements InventarioParaCerrar {
 /** Las rentas de un ciclo que cada prueba ponga: los devengos por contrato y lo que el cultivo ofrece. */
 export class RentasDelCicloEnMemoria implements RentasDelCiclo {
   devengos = new Map<string, DevengoDeRenta[]>();
-  principal: { articuloId: string; precioDeReferencia: string | null } | null = null;
+  /** Los productos de cada cultivo; `''` vale para cualquiera. */
+  productos = new Map<string, ProductoDelCultivo[]>();
+  /** El artículo de la última renta de cada contrato. */
+  ultimos = new Map<string, string>();
   arrendamiento: string | null = null;
+  articulos = new Map<string, { nombre: string; unidad: string }>();
 
+  /** El único producto, principal y sin destino, para cualquier cultivo. */
+  principal(articuloId: string, precioDeReferencia: string | null) {
+    this.productos.set('', [{ articuloId, papel: 'principal', destinoId: null, precioDeReferencia }]);
+  }
   async contratosConDevengos() {
     return [...this.devengos.keys()];
   }
   async devengosDelContrato(entrada: { contratoId: string }) {
     return this.devengos.get(entrada.contratoId) ?? [];
   }
-  async productoDeLaRenta() {
-    return this.principal;
+  async productosDelCultivo(cultivoId: string) {
+    return this.productos.get(cultivoId) ?? this.productos.get('') ?? [];
+  }
+  async ultimoArticuloDelContrato(contratoId: string) {
+    return this.ultimos.get(contratoId) ?? null;
   }
   async rubroDeArrendamiento() {
     return this.arrendamiento;
   }
-  async descripcionDeArticulo() {
-    return { nombre: 'Maíz', unidad: 'quintal' };
+  async descripcionDeArticulo(articuloId: string) {
+    return this.articulos.get(articuloId) ?? { nombre: 'Maíz', unidad: 'quintal' };
   }
 }
 

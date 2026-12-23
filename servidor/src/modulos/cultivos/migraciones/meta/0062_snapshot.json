@@ -1,5 +1,5 @@
 {
-  "id": "a3399918-6ac9-4ae6-8a56-1b0e4332e113",
+  "id": "dfab4e56-6886-46c9-8310-7cb8ff4376c7",
   "prevId": "95c271c4-f7a5-475f-af9c-31fafd9dd13d",
   "version": "7",
   "dialect": "postgresql",
@@ -1503,6 +1503,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "unidad_id": {
+          "name": "unidad_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "una_vez_por_ciclo": {
           "name": "una_vez_por_ciclo",
           "type": "boolean",
@@ -1661,6 +1667,22 @@
           ],
           "isUnique": false,
           "where": "\"cultivos\".\"asignaciones\".\"articulo_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "asignaciones_unidad_idx": {
+          "name": "asignaciones_unidad_idx",
+          "columns": [
+            {
+              "expression": "unidad_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"cultivos\".\"asignaciones\".\"unidad_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -1956,6 +1978,22 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "asignaciones_unidad_fk": {
+          "name": "asignaciones_unidad_fk",
+          "tableFrom": "asignaciones",
+          "tableTo": "unidades",
+          "schemaTo": "inventarios",
+          "columnsFrom": [
+            "unidad_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1995,7 +2033,7 @@
       "checkConstraints": {
         "asignaciones_datos_de_renta": {
           "name": "asignaciones_datos_de_renta",
-          "value": "coalesce(\"cultivos\".\"asignaciones\".\"origen\" = 'renta_en_especie' and \"cultivos\".\"asignaciones\".\"contrato_id\" is not null and \"cultivos\".\"asignaciones\".\"mes\" is not null\n        and extract(day from \"cultivos\".\"asignaciones\".\"mes\") = 1 and \"cultivos\".\"asignaciones\".\"cantidad\" > 0 and \"cultivos\".\"asignaciones\".\"articulo_id\" is not null and \"cultivos\".\"asignaciones\".\"valor_unitario\" > 0\n        and (\"cultivos\".\"asignaciones\".\"estado\" = 'anulada' or (\"cultivos\".\"asignaciones\".\"forma_de_renta\" is not null and \"cultivos\".\"asignaciones\".\"periodicidad\" is not null and \"cultivos\".\"asignaciones\".\"unidad\" is not null)), false)\n      or (\"cultivos\".\"asignaciones\".\"origen\" <> 'renta_en_especie' and \"cultivos\".\"asignaciones\".\"contrato_id\" is null and \"cultivos\".\"asignaciones\".\"mes\" is null and \"cultivos\".\"asignaciones\".\"cantidad\" is null\n        and \"cultivos\".\"asignaciones\".\"articulo_id\" is null and \"cultivos\".\"asignaciones\".\"valor_unitario\" is null and \"cultivos\".\"asignaciones\".\"forma_de_renta\" is null\n        and \"cultivos\".\"asignaciones\".\"periodicidad\" is null and \"cultivos\".\"asignaciones\".\"unidad\" is null)"
+          "value": "coalesce(\"cultivos\".\"asignaciones\".\"origen\" = 'renta_en_especie' and \"cultivos\".\"asignaciones\".\"contrato_id\" is not null and \"cultivos\".\"asignaciones\".\"mes\" is not null\n        and extract(day from \"cultivos\".\"asignaciones\".\"mes\") = 1 and \"cultivos\".\"asignaciones\".\"cantidad\" > 0 and \"cultivos\".\"asignaciones\".\"articulo_id\" is not null and \"cultivos\".\"asignaciones\".\"valor_unitario\" > 0\n        and (\"cultivos\".\"asignaciones\".\"estado\" = 'anulada' or (\"cultivos\".\"asignaciones\".\"forma_de_renta\" is not null and \"cultivos\".\"asignaciones\".\"periodicidad\" is not null and \"cultivos\".\"asignaciones\".\"unidad\" is not null)), false)\n      or (\"cultivos\".\"asignaciones\".\"origen\" <> 'renta_en_especie' and \"cultivos\".\"asignaciones\".\"contrato_id\" is null and \"cultivos\".\"asignaciones\".\"mes\" is null and \"cultivos\".\"asignaciones\".\"cantidad\" is null\n        and \"cultivos\".\"asignaciones\".\"articulo_id\" is null and \"cultivos\".\"asignaciones\".\"valor_unitario\" is null and \"cultivos\".\"asignaciones\".\"forma_de_renta\" is null\n        and \"cultivos\".\"asignaciones\".\"periodicidad\" is null and \"cultivos\".\"asignaciones\".\"unidad\" is null and \"cultivos\".\"asignaciones\".\"unidad_id\" is null)"
         },
         "asignaciones_forma_de_renta_valida": {
           "name": "asignaciones_forma_de_renta_valida",

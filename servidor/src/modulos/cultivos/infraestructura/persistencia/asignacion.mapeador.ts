@@ -20,6 +20,7 @@ function rentaDe(fila: FilaDeAsignacion): RentaEnEspecie | null {
     periodicidad: fila.periodicidad,
     porcentajeDeCosecha: fila.porcentajeDeCosecha,
     unidad: fila.unidad,
+    unidadId: fila.unidadId,
     unaVezPorCiclo: fila.unaVezPorCiclo,
   };
 }
@@ -36,6 +37,7 @@ const SIN_RENTA = {
   periodicidad: null,
   porcentajeDeCosecha: null,
   unidad: null,
+  unidadId: null,
   unaVezPorCiclo: false,
 };
 

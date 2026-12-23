@@ -111,10 +111,10 @@ describe('lo pactado queda fijo', () => {
     const filas = await comoPropietario<{ puede: boolean }>(
       `select has_column_privilege('arrancar_app', 'cultivos.asignaciones', columna, 'UPDATE') as puede
          from unnest($1::text[]) as columna`,
-      [['forma_de_renta', 'periodicidad', 'porcentaje_de_cosecha', 'unidad', 'una_vez_por_ciclo']],
+      [['forma_de_renta', 'periodicidad', 'porcentaje_de_cosecha', 'unidad', 'unidad_id', 'una_vez_por_ciclo']],
     );
 
-    expect(filas.map(({ puede }) => puede)).toEqual([false, false, false, false, false]);
+    expect(filas.map(({ puede }) => puede)).toEqual([false, false, false, false, false, false]);
   });
 });
 
@@ -165,32 +165,5 @@ describe('relleno y guardia de la migración 0062', () => {
     await enUnaTransaccion([borrar, `${relleno};`, comprobar, `${guardia};`]);
     const enLaBolsa = `update cultivos.asignaciones set ciclo_id = null, una_vez_por_ciclo = false where id = '${cuerpo.id}';`;
     await expect(enUnaTransaccion([enLaBolsa, `${guardia};`])).rejects.toThrow('No se puede aplicar la migración');
-  });
-});
-
-describe('cambiar la unidad de un contrato con renta devengada', () => {
-  const unidad = async (nombre: string, simbolo: string): Promise<string> => {
-    const creada = await propietario().post('/api/inventarios/unidades', { nombre, simbolo, magnitud: 'empaque' });
-    expect(creada.estado, JSON.stringify(creada.cuerpo)).toBe(201);
-    return creada.cuerpo.id as string;
-  };
-
-  it('pasar del texto a una unidad se permite; pasar a otra unidad de Inventarios, no', async () => {
-    const [primera, segunda] = [await unidad('Quintal pactado', 'qp'), await unidad('Libra pactada', 'lp')];
-    const { cicloId, contratoId, parcelaIds } = await cicloConContratoDe(e, contraparteId);
-    expect((await devengar(contratoId, cicloId)).estado).toBe(201);
-    const ficha = (await propietario().get(`${RUTA_DE_CONTRATOS}/${contratoId}`)).cuerpo;
-    const conUnidad = (unidadDeEspecieId: string) =>
-      propietario().put(`${RUTA_DE_CONTRATOS}/${contratoId}`, {
-        ...ficha,
-        unidadDeEspecieId,
-        parcelas: parcelaIds.map((parcelaId: string) => ({ parcelaId })),
-      });
-
-    const delTexto = await conUnidad(primera);
-    const aOtra = await conUnidad(segunda);
-
-    expect(delTexto.estado, JSON.stringify(delTexto.cuerpo)).toBe(200);
-    expect(aOtra.cuerpo.error?.codigo).toBe('contrato_con_renta_devengada');
   });
 });

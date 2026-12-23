@@ -111,6 +111,7 @@ const MENSAJES_DE_LLAVE: Readonly<Record<string, string>> = {
     'Algún contrato de tenencia de Parcelas usa este artículo en su renta: quítelo del contrato antes de eliminarlo, o inactívelo.',
   contratos_unidad_de_especie_fk:
     'Algún contrato de tenencia de Parcelas usa esta unidad en su renta: cámbiela en el contrato antes de eliminarla, o inactívela.',
+  asignaciones_unidad_fk: 'Alguna renta en especie de Cultivos usa esta unidad: inactívela en lugar de eliminarla.',
   cuentas_padre_fk: 'La cuenta tiene cuentas inferiores: elimínelas antes o déjela como está.',
   componentes_de_combo_producto_fk: 'El producto forma parte de un combo: quítelo del combo antes de eliminarlo.',
   lineas_de_venta_producto_fk: 'El producto ya tiene ventas y no se puede eliminar: inactívelo.',

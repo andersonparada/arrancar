@@ -111,5 +111,6 @@ function ajusteParaVer(ajuste: AjusteDeRentaPropuesto, verCostos: boolean): Ajus
     ...{ cantidadPropuesta: ajuste.cantidadPropuesta, valorUnitario: verCostos ? ajuste.valorUnitario : null },
     monto: verCostos ? deCentavos(ajuste.montoCentavos) : null,
     motivo: ajuste.motivo,
+    articuloDistinto: ajuste.articuloDistinto,
   };
 }

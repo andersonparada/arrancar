@@ -7,6 +7,7 @@ import {
   PrecioDeReferenciaSinPermiso,
   PrecioParaRepartirFaltante,
 } from '../../../dominio/errores-de-cierres.js';
+import type { RentaPorResolver } from '../../../dominio/errores-de-ajuste-de-renta.js';
 import { CicloNoAbierto } from '../../../dominio/errores-de-ciclos.js';
 import type { AjusteDeRentaPropuesto } from '../../../dominio/ajuste-de-renta-al-cerrar.js';
 import { liquidarCierre, type LiquidacionDelCierre } from '../../../dominio/liquidacion-del-cierre.js';
@@ -28,6 +29,8 @@ export interface CierrePreparado {
   liquidacion: LiquidacionDelCierre;
   /** Los devengos de ajuste de la renta en porcentaje que el cierre escribirá; los totales ya los incluyen. */
   ajustesDeRenta: AjusteDeRentaPropuesto[];
+  /** La renta de un producto distinto del pactado que hay que resolver antes de cerrar. */
+  rentasPorResolver: RentaPorResolver[];
   /** Los días desde el último devengo que lo hacen antiguo; la pantalla del cierre los usa para avisar. */
   diasParaDevengoAntiguo: number;
   avisos: AvisoDeCierre[];
@@ -81,6 +84,7 @@ export class PreparadorDelCierre {
       ...{ fecha, ultima, totales },
       ...{ renglones, liquidacion },
       ajustesDeRenta: renta.ajustes,
+      rentasPorResolver: renta.porResolver,
       diasParaDevengoAntiguo: renta.diasParaDevengoAntiguo,
       avisos: [...avisos, ...renta.avisos, ...delPrecio],
     };

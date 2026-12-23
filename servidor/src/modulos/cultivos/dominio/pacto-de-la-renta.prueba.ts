@@ -15,6 +15,7 @@ const renta = (cambios: Partial<RentaEnEspecie> = {}): RentaEnEspecie => ({
   periodicidad: 'anual',
   porcentajeDeCosecha: null,
   unidad: 'quintal',
+  unidadId: null,
   unaVezPorCiclo: false,
   ...cambios,
 });

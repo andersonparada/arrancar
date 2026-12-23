@@ -70,6 +70,7 @@ const columnas = {
   periodicidad: text(),
   porcentajeDeCosecha: numeric({ precision: 5, scale: 2 }),
   unidad: text(),
+  unidadId: uuid(),
   unaVezPorCiclo: boolean().notNull().default(false),
   observaciones: text(),
   estado: text().$type<'vigente' | 'anulada'>().notNull().default('vigente'),

@@ -55,9 +55,23 @@ export class RentaYaDevengada extends ReglaDeNegocioInfringida {
 export class ContratoConRentaDevengada extends ReglaDeNegocioInfringida {
   readonly codigo = 'contrato_con_renta_devengada';
 
-  constructor() {
+  /** Con la unidad en que está devengada cuando lo que cambia es la unidad. */
+  constructor(unidad?: string) {
     super(
-      'El contrato tiene renta en especie devengada en Cultivos que este cambio dejaría sin sustento; anule primero esa renta.',
+      unidad === undefined
+        ? 'El contrato tiene renta en especie devengada en Cultivos que este cambio dejaría sin sustento; anule primero esa renta.'
+        : `El contrato ya tiene renta devengada en ${unidad}. Si la unidad se anotó mal, anule esa renta, corrija el contrato y devénguela de nuevo. Si el trato cambió, termine este contrato y registre otro.`,
+    );
+  }
+}
+
+/** La unidad del contrato cambia de texto y no se puede saber si es la misma en que está devengada la renta. */
+export class UnidadDeRentaPorConfirmar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'unidad_de_renta_por_confirmar';
+
+  constructor({ devengada, pactada }: { devengada: string; pactada: string }) {
+    super(
+      `El contrato tiene renta devengada en «${devengada}» y quedaría en «${pactada}». Confirme que es la misma unidad.`,
     );
   }
 }

@@ -5,6 +5,7 @@ import { exigirFecha } from '../../../dominio/datos-de-ciclo.js';
 import type { FechaDeAsignacion } from '../../../dominio/fecha-de-asignacion.js';
 import { exigirMesYaEmpezado, montoDeRentaEnCentavos, primerDiaDelMes } from '../../../dominio/renta-en-especie.js';
 import { ultimoDiaDelMes } from '../../../dominio/meses.js';
+import type { UnidadDeArticulo } from '../../../dominio/reglas-de-articulo-de-renta.js';
 import type { PoliticaDeRenta } from '../../../dominio/politica-de-renta.js';
 import { fechaContableDelReparto } from '../../../dominio/reglas-de-reparto.js';
 import type { AvisoDeAsignacion, SolicitudDeRentaEnEspecie } from '../../dto/asignacion.dto.js';
@@ -61,7 +62,7 @@ export class PreparadorDeRentaEnEspecie {
     const fecha = await this.destino.fecha(operador, { fechaDelOrigen: fechaContable, ciclo });
     await this.destino.exigirDespuesDelInicio(operador, fecha.fecha);
     const avisos = [...avisosDe(fecha), ...revisada.avisos];
-    const pacto = pactoDe(revisada, unidad.nombre);
+    const pacto = pactoDe(revisada, unidad);
     return { datos: this.datos({ solicitud, mes, localidadId, fecha, montoCentavos, pacto }), ciclo, avisos };
   }
 
@@ -94,15 +95,16 @@ function rentaDe(solicitud: SolicitudDeRentaEnEspecie) {
  * Lo pactado que la renta copia: en cantidad, la unidad es la del contrato; en porcentaje, la unidad base del artículo,
  * en la que va la cantidad.
  */
-function pactoDe({ contrato, unaVezPorCiclo }: RentaRevisada, unidadBase: string) {
-  const { contraparteTerceroId, formaDeRenta, periodicidad, porcentajeDeCosecha, unidadDeEspecie } = contrato;
+function pactoDe({ contrato, unaVezPorCiclo }: RentaRevisada, unidadBase: UnidadDeArticulo) {
+  const { contraparteTerceroId, formaDeRenta, periodicidad, porcentajeDeCosecha } = contrato;
   const enCantidad = formaDeRenta === 'especie_cantidad';
   return {
     arrendadorTerceroId: contraparteTerceroId,
     formaDeRenta,
     periodicidad,
     porcentajeDeCosecha: enCantidad ? null : porcentajeDeCosecha,
-    unidad: enCantidad ? unidadDeEspecie : unidadBase.trim(),
+    unidad: enCantidad ? contrato.unidadDeEspecie : unidadBase.nombre.trim(),
+    unidadId: enCantidad ? contrato.unidadDeEspecieId : unidadBase.id,
     unaVezPorCiclo,
   };
 }

@@ -33,7 +33,7 @@ export class EditarContrato {
    */
   ejecutar(operador: Operador, { contratoId, solicitud }: EdicionDeContrato): Promise<FichaDeContratoDto> {
     const { unidadDeTrabajo, contratos, auditoria } = this.dependencias;
-    const { parcelas, ...datos } = solicitud;
+    const { parcelas, confirmarMismaUnidad = false, ...datos } = solicitud;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const contrato = await contratoExistente(contratos, contratoId);
       const anterior = await contratoParaAuditar(this.dependencias, contratoId);
@@ -41,17 +41,13 @@ export class EditarContrato {
       await exigirParcelasDelContrato(this.dependencias, { localidadId: datos.localidadId, parcelas });
       await exigirUsosCedidosSinCambio(this.dependencias, { contratoId, fechaDeInicio: datos.fechaDeInicio, parcelas });
       contrato.corregir({ ...datos, ...especie }, contraparte);
-      const { unidadDeEspecieId: unidadAnterior } = anterior;
-      await avisarEdicionDeContrato(this.dependencias, operador, { contrato, parcelas, unidadAnterior });
+      const edicion = { contrato, parcelas, anterior, confirmarMismaUnidad };
+      const motivo = await avisarEdicionDeContrato(this.dependencias, operador, edicion);
       await contratos.guardar(contrato);
       await contratos.reemplazarParcelas(contrato, parcelas);
       const cuotas = await regenerarElCalendario(this.dependencias, operador, contrato);
-      await auditoria.registrar({
-        recurso: RECURSO_DE_CONTRATOS,
-        registroId: contratoId,
-        accion: 'corregir',
-        anterior,
-      });
+      const entrada = { recurso: RECURSO_DE_CONTRATOS, registroId: contratoId, accion: 'corregir' } as const;
+      await auditoria.registrar({ ...entrada, anterior, motivo });
       await publicarContratoRegistrado(this.dependencias, contrato, { parcelas, cuotas });
       return fichaDelContrato(this.dependencias, operador, contratoId);
     });

@@ -1,12 +1,13 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { DevengoDeRenta, RentasDelCiclo } from '../../aplicacion/puertos/renta-en-especie.js';
-import { productoDeLaRenta } from '../../dominio/producto-principal.js';
+import type { DevengoDeRenta, ProductoDelCultivo, RentasDelCiclo } from '../../aplicacion/puertos/renta-en-especie.js';
+import { articuloDeLaUltima } from '../../dominio/reglas-de-articulo-de-renta.js';
 import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
 import { unidades } from '../../../inventarios/infraestructura/persistencia/unidades.tablas.js';
 import { asignaciones } from './asignaciones.tablas.js';
 import { productosDeCultivo } from './productos-de-cultivo.tablas.js';
+import { rentasVigentesDelContrato } from './rentas-del-contrato.drizzle.js';
 import { rubros } from './rubros.tablas.js';
 
 /** La renta en especie vigente de un ciclo, por contrato, con la seguridad por localidad de quien consulta. */
@@ -42,15 +43,8 @@ export class RentasDelCicloDrizzle implements RentasDelCiclo {
     );
   }
 
-  async productoDeLaRenta({
-    cultivoId,
-    ...destino
-  }: {
-    cultivoId: string;
-    destinoId: string | null;
-    articuloId: string | null;
-  }) {
-    const delCultivo = await transaccionEnCurso()
+  productosDelCultivo(cultivoId: string): Promise<ProductoDelCultivo[]> {
+    return transaccionEnCurso()
       .select({
         articuloId: productosDeCultivo.articuloId,
         papel: productosDeCultivo.papel,
@@ -59,8 +53,10 @@ export class RentasDelCicloDrizzle implements RentasDelCiclo {
       })
       .from(productosDeCultivo)
       .where(eq(productosDeCultivo.cultivoId, cultivoId));
-    const producto = productoDeLaRenta(delCultivo, destino);
-    return producto && { articuloId: producto.articuloId, precioDeReferencia: producto.precioDeReferencia };
+  }
+
+  async ultimoArticuloDelContrato(contratoId: string): Promise<string | null> {
+    return articuloDeLaUltima(await rentasVigentesDelContrato(contratoId));
   }
 
   async rubroDeArrendamiento(): Promise<string | null> {

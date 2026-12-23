@@ -64,8 +64,11 @@ export class CosechadoFijo implements CosechadoParaRenta {
 
   /** Por omisión todo lo cosechado cae el 15 de septiembre de 2026; una prueba puede fijar los días. */
   dias: CosechaDelDia[] | null = null;
+  /** Los días de cada artículo; con esto, lo que no esté no se cosechó. */
+  porArticulo: Map<string, CosechaDelDia[]> | null = null;
 
-  async porFecha(): Promise<CosechaDelDia[]> {
+  async porFecha(entrada?: { articuloId: string }): Promise<CosechaDelDia[]> {
+    if (this.porArticulo) return this.porArticulo.get(entrada?.articuloId ?? '') ?? [];
     if (this.dias) return this.dias;
     return this.cosechado === null ? [] : [{ fecha: '2026-09-15', cantidad: this.cosechado }];
   }

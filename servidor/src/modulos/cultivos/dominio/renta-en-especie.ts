@@ -20,6 +20,8 @@ export interface RentaEnEspecie {
   porcentajeDeCosecha: string | null;
   /** La unidad en que está escrita `cantidad`: la del contrato en cantidad, la base del artículo en porcentaje. */
   unidad: string | null;
+  /** La unidad de Inventarios de `cantidad`: la del contrato en cantidad (nula si solo tiene texto), la base en porcentaje. */
+  unidadId: string | null;
   /** Se devengó como la única renta en porcentaje del ciclo: la base no admite otra igual. */
   unaVezPorCiclo: boolean;
 }

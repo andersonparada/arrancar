@@ -23,6 +23,7 @@ export const esquemaCierre = z.object({
         cantidad: decimalObligatorio(4).optional(),
         valorUnitario: decimalObligatorio(6).optional(),
         motivo: textoOpcional(300),
+        confirmarArticuloDistinto: z.boolean().optional(),
       }),
     )
     .max(50)

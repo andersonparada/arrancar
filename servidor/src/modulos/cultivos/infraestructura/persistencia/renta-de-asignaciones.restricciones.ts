@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { check, foreignKey, index, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { textoRecortado } from '../../../core/base-datos/restricciones.js';
 import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
+import { unidades } from '../../../inventarios/infraestructura/persistencia/unidades.tablas.js';
 import { contratos } from '../../../parcelas/infraestructura/persistencia/contratos.tablas.js';
 
 type ColumnasDeRenta = Record<
@@ -19,11 +20,12 @@ type ColumnasDeRenta = Record<
   | 'periodicidad'
   | 'porcentajeDeCosecha'
   | 'unidad'
+  | 'unidadId'
   | 'unaVezPorCiclo',
   AnyPgColumn
 >;
 
-/** Las llaves: el contrato es de Parcelas y el artículo de Inventarios (`usaTablasDe`, `no action`). */
+/** Las llaves: el contrato es de Parcelas y el artículo y la unidad de Inventarios (`usaTablasDe`, `no action`). */
 const llavesDeRenta = (t: ColumnasDeRenta) => [
   foreignKey({
     name: 'asignaciones_contrato_fk',
@@ -34,6 +36,11 @@ const llavesDeRenta = (t: ColumnasDeRenta) => [
     name: 'asignaciones_articulo_fk',
     columns: [t.articuloId, t.empresaId],
     foreignColumns: [articulos.id, articulos.empresaId],
+  }),
+  foreignKey({
+    name: 'asignaciones_unidad_fk',
+    columns: [t.unidadId, t.empresaId],
+    foreignColumns: [unidades.id, unidades.empresaId],
   }),
 ];
 
@@ -46,7 +53,7 @@ const datosDeRenta = (t: ColumnasDeRenta) =>
         and (${t.estado} = 'anulada' or (${t.formaDeRenta} is not null and ${t.periodicidad} is not null and ${t.unidad} is not null)), false)
       or (${t.origen} <> 'renta_en_especie' and ${t.contratoId} is null and ${t.mes} is null and ${t.cantidad} is null
         and ${t.articuloId} is null and ${t.valorUnitario} is null and ${t.formaDeRenta} is null
-        and ${t.periodicidad} is null and ${t.unidad} is null)`,
+        and ${t.periodicidad} is null and ${t.unidad} is null and ${t.unidadId} is null)`,
   );
 
 /** Las reglas sobre lo pactado que la renta copia del contrato. */
@@ -90,6 +97,9 @@ const indicesDeRenta = (t: ColumnasDeRenta) => [
   index('asignaciones_articulo_idx')
     .on(t.articuloId)
     .where(sql`${t.articuloId} is not null`),
+  index('asignaciones_unidad_idx')
+    .on(t.unidadId)
+    .where(sql`${t.unidadId} is not null`),
 ];
 
 /**
