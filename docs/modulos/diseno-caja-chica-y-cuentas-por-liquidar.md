@@ -893,6 +893,8 @@ van en el paso de cada uno (en español, con el número y el monto).
 
 ### 9.5 Configuración (solo `instalacion` y `empresa`, en el `configuracion.ts` de cada módulo)
 
+_AUD-1 (2026-12-23): `comprobantes.tope_por_omision`, `vales_de_gasto.permitidos`, `vales_de_gasto.tope` y `control.separacion_de_funciones` de Caja chica son `auditada` y solo del nivel `empresa`._
+
 | Clave | Esquema | Por omisión | Para |
 |---|---|---|---|
 | `caja-chica.comprobantes.tope_por_omision` | número `>= 0` (0 = sin tope) | 2,000 | Tope por comprobante si el fondo no tiene el suyo (dictamen §5: bajo Q2,500) |
