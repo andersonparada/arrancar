@@ -3,8 +3,8 @@ import type { DestinoConfiguracion } from '../dominio/destino.js';
 import type { Alcance, VariableDto } from './dto/variable.dto.js';
 import { controlDeLaVariable } from './control-de-la-variable.js';
 import type { CatalogoDeVariables, ValoresDeInstalacion } from './puertos/catalogo-de-variables.js';
-import type { RepositorioConfiguraciones, ValorGuardado } from './puertos/repositorio-configuraciones.js';
-import { resolverValor, type ValoresPorNivel } from './resolucion.js';
+import type { RepositorioConfiguraciones } from './puertos/repositorio-configuraciones.js';
+import { resolverValor, valoresPorNivel, type ValoresPorNivel } from './resolucion.js';
 
 interface Dependencias {
   repositorio: RepositorioConfiguraciones;
@@ -32,7 +32,10 @@ export class LectorDeConfiguracion {
       claves.map((clave) => {
         const definicion = definiciones.find((d) => d.clave === clave);
         if (!definicion) throw new Error(`La configuración "${clave}" no está declarada.`);
-        return [clave, resolverValor(definicion, this.valoresPorNivel(clave, guardados)).valor as Valor];
+        return [
+          clave,
+          resolverValor(definicion, valoresPorNivel(clave, guardados, this.dependencias.instalacion)).valor as Valor,
+        ];
       }),
     );
   }
@@ -41,7 +44,9 @@ export class LectorDeConfiguracion {
     const guardados = await this.dependencias.repositorio.listar(destino);
     return this.dependencias.catalogo
       .definiciones(modulosActivos)
-      .map((definicion) => this.aVariable(definicion, this.valoresPorNivel(definicion.clave, guardados)));
+      .map((definicion) =>
+        this.aVariable(definicion, valoresPorNivel(definicion.clave, guardados, this.dependencias.instalacion)),
+      );
   }
 
   /** Solo las variables públicas; viajan al navegador con la sesión. */
@@ -54,17 +59,6 @@ export class LectorDeConfiguracion {
     );
     const variables = await this.listar(alcance);
     return Object.fromEntries(variables.filter((v) => publicas.has(v.clave)).map((v) => [v.clave, v.efectivo]));
-  }
-
-  /** En la instalación, lo guardado desde el panel de soporte gana al archivo del servidor. */
-  private valoresPorNivel(clave: string, guardados: ValorGuardado[]): ValoresPorNivel {
-    const guardado = (nivel: ValorGuardado['nivel']) =>
-      guardados.find((g) => g.nivel === nivel && g.clave === clave)?.valor;
-    return {
-      empresa: guardado('empresa'),
-      cuenta: guardado('cuenta'),
-      instalacion: guardado('instalacion') ?? this.dependencias.instalacion.valor(clave),
-    };
   }
 
   private aVariable(definicion: DefinicionConfiguracion, valores: ValoresPorNivel): VariableDto {

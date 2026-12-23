@@ -28,7 +28,8 @@ const subir = (usuario: ClienteApi, id: string, archivo: Imagen) =>
   usuario.subirImagen('POST', `${rutaDe(id)}/estado-de-cuenta`, archivo);
 async function exigirArchivo(valor: boolean): Promise<void> {
   await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: cuenta.empresaId });
-  const cambio = await entorno.soporte.put(`/api/configuracion/${VARIABLE}`, { nivel: 'empresa', valor });
+  const cuerpo = { nivel: 'empresa', valor, motivo: 'Prueba' };
+  const cambio = await entorno.soporte.put(`/api/configuracion/${VARIABLE}`, cuerpo);
   expect(cambio.estado).toBe(204);
 }
 

@@ -7755,6 +7755,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, Ventas y cobros y Bancos: visto bueno del contador y de seguridad a las devoluciones de saldos.** Pasos nuevos **CXC-4d** (constancia
   firmada y conteo mensual) y **AB-8** (motivo al cambiar las aprobaciones de Bancos), antes del primer cliente. Queda una pregunta para el
   dueño. Detalle al final de `docs/modulos/diseno-ventas-y-caja.md`.
+- **2026-12-23, Bancos AB-8 (servidor).** Las variables de aprobación de Bancos, el sobregiro, el estado de cuenta obligatorio y la fecha de las
+  anulaciones son solo de la empresa, se cambian con motivo y su rastro es permanente. En el núcleo, el rastro de toda variable auditada guarda ahora el
+  valor que regía (también el de omisión o el de otro nivel). Falta la pantalla. Detalle en `docs/modulos/diseno-bancos-aprobaciones-tarjeta-y-cp-ap.md`.
 - **2026-12-23, Libro de ventas: en qué mes se resta la retención de IVA que le hacen al vendedor (dos dictámenes de `contador-guatemala` y respuesta del
   representante).** Con clientes privados la ley pide el mes de la factura (Decreto 20-2006, art. 8, leído en el Diario Oficial), no el de la constancia,
   como decía VC-P8; el Estado y el 5 % siguen en el de la constancia. El paso **LV-9** deja elegirlo por empresa y se programa sin esperar al dueño, a quien

@@ -20,7 +20,7 @@ import { definirConfiguracion } from '../../../modulos-sistema/definicion-modulo
 import { definicionesModulos } from '../../../../indice.js';
 import { EstablecerValor } from '../../aplicacion/casos-uso/establecer-valor.js';
 import { RastroDeConfiguracion } from '../../aplicacion/rastro-de-configuracion.js';
-import { CatalogoFijo } from '../../pruebas/dobles-de-configuracion.js';
+import { CatalogoFijo, InstalacionFija } from '../../pruebas/dobles-de-configuracion.js';
 import { configuraciones } from './configuraciones.tablas.js';
 import { RepositorioConfiguracionesDrizzle } from './repositorio-configuraciones.drizzle.js';
 import { vaciarTablas } from '../../../base-datos/vaciar-tablas.soporte.js';
@@ -51,6 +51,7 @@ const establecerCon = (auditar: Auditoria) =>
       repositorio: new RepositorioConfiguracionesDrizzle(bd),
       auditoria: auditar,
       unidadDeTrabajo: new UnidadDeTrabajoPostgres(bd),
+      instalacion: new InstalacionFija(),
     }),
   });
 
@@ -97,7 +98,14 @@ describe('configuración auditada en PostgreSQL', () => {
       motivo: 'Empresa de una persona',
       usuarioId,
       empresaId: alcance.destino.empresaId,
-      anterior: { nivel: 'empresa', valorAnterior: null, valorNuevo: true },
+      anterior: {
+        nivel: 'empresa',
+        valorAnterior: false,
+        origenAnterior: 'predeterminado',
+        guardadoEnElNivel: null,
+        valorNuevo: true,
+        valorQueQueda: true,
+      },
     });
     expect((await guardados()).map((g) => g.valor)).toEqual([true]);
   });

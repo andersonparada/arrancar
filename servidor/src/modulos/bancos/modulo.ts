@@ -33,7 +33,7 @@ import { rutasDeCorrelativosDeCheques } from './composicion/correlativos-de-cheq
 import { rutasDeImpresionDeCheques } from './composicion/impresion-de-cheques.js';
 import { rutasDeFormatosDeCheque } from './composicion/formatos-de-cheque.js';
 import { rutasDePlantillasDeCheque } from './composicion/plantillas-de-cheque.js';
-import { configuracionDeAprobaciones } from './aprobaciones.modulo.js';
+import { CONTROL_DE_LA_EMPRESA, configuracionDeAprobaciones } from './aprobaciones.modulo.js';
 import { permisosDeLasPartes } from './permisos-de-partes.js';
 import { rutasDeSolicitudes } from './composicion/solicitudes.js';
 import { configuracionDeImpresionDeCheques } from './impresion-de-cheques.modulo.js';
@@ -117,7 +117,7 @@ export const moduloBancos: DefinicionModulo = {
       descripcion: 'Permite que el saldo de una cuenta bancaria quede negativo.',
       esquema: z.boolean(),
       predeterminado: false,
-      niveles: ['instalacion', 'empresa'],
+      ...CONTROL_DE_LA_EMPRESA,
       publica: true,
     }),
     definirConfiguracion({
@@ -134,7 +134,7 @@ export const moduloBancos: DefinicionModulo = {
         'El movimiento inverso de una anulación usa la fecha del original en vez de la fecha que escriba el usuario, mientras el mes del original no esté conciliado.',
       esquema: z.boolean(),
       predeterminado: false,
-      niveles: ['instalacion', 'empresa'],
+      ...CONTROL_DE_LA_EMPRESA,
       publica: true,
     }),
     definirConfiguracion({
@@ -142,7 +142,7 @@ export const moduloBancos: DefinicionModulo = {
       descripcion: 'Pide adjuntar el estado de cuenta (PDF o foto) para terminar una conciliación.',
       esquema: z.boolean(),
       predeterminado: true,
-      niveles: ['instalacion', 'empresa'],
+      ...CONTROL_DE_LA_EMPRESA,
       publica: true,
     }),
     definirConfiguracion({

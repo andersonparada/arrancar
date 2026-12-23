@@ -520,7 +520,10 @@ No crea nada.
 No se agrega variable propia por módulo: la regla se enciende sola con la aprobación de Bancos (la alternativa del
 dictamen, `…exigir_autorizador_distinto` por módulo, queda en Q-A3).
 
-### 3.9 Configuración (declarada en `bancos/modulo.ts`; niveles empresa e instalación)
+### 3.9 Configuración (declarada en `bancos/modulo.ts`)
+
+**[AB-8, 2026-12-23]** `cheques`, `notas_de_debito`, `transferencias`, `niveles` y `acumular_por` son solo del nivel
+empresa y `auditada`; `dias_sin_referencia` sigue en empresa e instalación. Ver «AB-8: lo que se programó», abajo.
 
 | Clave | Tipo | Omisión | Pública |
 |---|---|---|---|
@@ -544,6 +547,29 @@ V-7]**: además de «La aprobación en Arrancar no sustituye las firmas registra
 
 Si la pantalla de configuración del core no tiene un gancho «al guardar», el aviso de A-9 sale en la bandeja de
 Solicitudes y en la respuesta de solicitar (§3.5), no al encender la variable.
+
+### AB-8: lo que se programó en el servidor (2026-12-23)
+
+- **Ocho variables** pasan a `auditada: true` y solo del nivel empresa: las cinco de §3.9 y, de la tabla «Variables de
+  control que hoy se cambian sin motivo», `bancos.cuentas.permitir_sobregiro`,
+  `bancos.conciliaciones.exigir_estado_de_cuenta` y `bancos.anulaciones.misma_fecha` (ya no van en AUD-1). A estas tres
+  se les quitó también el nivel instalación, por la misma razón: el archivo cambiaba el control de todas las empresas.
+- `bancos.configuracion` es auditoría permanente (migración de Bancos `0052_ab8_configuracion_permanente`).
+- **Rastro (núcleo, para todos los módulos):** `anterior` lleva `valorAnterior` (el que **regía** para la empresa activa,
+  también el de omisión o el heredado), `origenAnterior`, `guardadoEnElNivel` (`null` si no había nada), `valorNuevo`
+  (`null` al restablecer) y `valorQueQueda`. `alCambiar` recibe lo que regía y lo que queda.
+- **Último cambio:** `GET /api/bancos/solicitudes/cambios-de-controles`, con `bancos.solicitudes.aprobar`, devuelve el
+  último cambio de **cada** variable de aprobación (no las otras tres), del más reciente al más antiguo:
+  `clave`, `valorAnterior`, `valorVigente`, `motivo`, `usuarioNombre`, `cambiadoEn`. Uno por variable, para que un cambio
+  posterior de otra no esconda que se apagó una.
+- **Archivo de instalación:** si trae alguna de las ocho, el servidor no arranca y el mensaje nombra todas las que hay
+  que quitar. En el repositorio ningún archivo ni ejemplo las trae (`infra/config/instalacion.ejemplo.json`).
+- **Escritores sin motivo:** ni el alta de empresas, ni la preparación, ni otra pantalla o servicio cambian estas
+  variables; solo la pantalla de Configuración, que ya pide el motivo en las auditadas.
+
+**Pendiente (cliente de AB-8):** mostrar el último cambio en la pantalla de Solicitudes a quien tenga
+`bancos.solicitudes.aprobar`; comprobar que la pantalla de Configuración pide y envía el motivo también con el editor
+propio de `niveles` (`CampoDeNivelesDeAprobacion`), también al restablecer.
 
 ## 4. Parte TC: tarjeta de crédito
 
@@ -965,7 +991,7 @@ La columna «Espera» dice qué respuesta del usuario (§19) necesita el paso; �
 | **AB-5** (cliente, Bancos) **[hecho 2026-11-24 y 2026-12-02]** | Bandeja de solicitudes, flujo del 409 en las tres ventanas, referencia, avisos y ayuda de §3.9; reporte «Solicitudes de pago» (Reportes, imprime y exporta) | Lógica pura | AB-3 | — |
 | **AB-6** (servidor y cliente) **[HECHO 2026-12-02]** | Firmas del comprobante (A-6): ajusta el comprobante de IC-5, que ya está en `main` | Con uno y dos aprobadores, sin solicitud | AB-3 | — |
 | **AB-7** (QA) | Dos niveles, fraccionamiento, rechazo, referencia vencida, CP con autorizador, Caja chica, celular; textos cotejados | — | AB-4, AB-5, AB-6 | — |
-| **AB-8** (servidor y cliente) **[pendiente; antes del primer cliente, 2026-12-22]** | `cheques`, `notas_de_debito`, `transferencias`, `niveles` y `acumular_por` de `bancos.aprobaciones` pasan a `auditada: true` y solo del nivel empresa, con `bancos.configuracion` en `core.recursos_de_auditoria_permanente`. El rastro guarda el valor que regía, también el de omisión (hoy guarda vacío). Quien tenga `bancos.solicitudes.aprobar` ve el último cambio. `dias_sin_referencia` queda igual | Cambiar sin motivo se rechaza; el rastro con el valor de omisión; una instalación con esas claves en su archivo (el servidor no arrancaría: revisarlo antes); las pruebas que cambian estas variables pasan a dar un motivo | AB-2 | — |
+| **AB-8** (servidor y cliente) **[servidor HECHO 2026-12-23; falta el cliente; antes del primer cliente]** | `cheques`, `notas_de_debito`, `transferencias`, `niveles` y `acumular_por` de `bancos.aprobaciones` pasan a `auditada: true` y solo del nivel empresa, con `bancos.configuracion` en `core.recursos_de_auditoria_permanente`. El rastro guarda el valor que regía, también el de omisión (hoy guarda vacío). Quien tenga `bancos.solicitudes.aprobar` ve el último cambio. `dias_sin_referencia` queda igual | Cambiar sin motivo se rechaza; el rastro con el valor de omisión; una instalación con esas claves en su archivo (el servidor no arrancaría: revisarlo antes); las pruebas que cambian estas variables pasan a dar un motivo | AB-2 | — |
 | **TC-1** (servidor, datos Bancos) | Migración de §4.2 | Checks, relleno de `hasta` (conciliaciones iguales), cuotas en cascada, Luhn no va en la base (dominio), RLS | MM-B1 y MM-B2 (Multimoneda en Bancos; **no** están en `main`); no a la vez que AB-1 | — |
 | **TC-2** (servidor) | Cuenta tarjeta (Luhn, tipo con movimientos, principal), reglas de movimientos (§4.3), transferencias con concepto y su ayuda (§4.5), flujo sin tarjetas, Saldos por cuenta y estado de cuenta, medios de pago | Cheque en tarjeta (rechazo), límite (aviso), sin sobregiro, pago de tarjeta en el flujo como Operación y adelanto como Financiamiento, compra con tarjeta fuera del flujo, grupos de saldos sin compensar, Excel de cuentas | TC-1 | P-1 (solo el texto) |
 | **TC-3** (servidor) | Cortes, conciliación por corte, cuotas (interés aparte, §4.2), consumos por documentar | Período del corte, corte que cae en fin de semana, dos cortes en un mes (rechazo), cuotas marcadas en tres cortes y cargo conciliado al final, foto, período conciliado con `hasta`, regresión de cuentas comunes | TC-2 (BS-4 en `main`) | — |

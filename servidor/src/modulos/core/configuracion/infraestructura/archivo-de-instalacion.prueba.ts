@@ -10,8 +10,10 @@ const CLAVE_VIGENTE = 'planilla.finiquito.divisor_anual';
 const CLAVE_RETIRADA = 'planilla.finiquito.vacaciones_con_minimo_de_dias';
 
 const registro = {
-  definicionConfiguracion: (clave: string) =>
-    clave === CLAVE_VIGENTE ? { niveles: ['instalacion'], esquema: z.number() } : undefined,
+  definicionConfiguracion: (clave: string) => {
+    if (clave.startsWith('bancos.')) return { niveles: ['empresa'], esquema: z.boolean() };
+    return clave === CLAVE_VIGENTE ? { niveles: ['instalacion'], esquema: z.number() } : undefined;
+  },
 } as unknown as RegistroModulos;
 
 describe('ArchivoDeInstalacion', () => {
@@ -33,6 +35,14 @@ describe('ArchivoDeInstalacion', () => {
     archivo.cargar(archivoCon({ [CLAVE_RETIRADA]: true, [CLAVE_VIGENTE]: 360 }), registro);
     expect(archivo.valor(CLAVE_RETIRADA)).toBeUndefined();
     expect(archivo.valor(CLAVE_VIGENTE)).toBe(360);
+  });
+
+  it('nombra todas las claves que ya no se fijan en el archivo', () => {
+    const archivo = new ArchivoDeInstalacion();
+    const contenido = { 'bancos.aprobaciones.cheques': true, 'bancos.anulaciones.misma_fecha': false };
+    expect(() => archivo.cargar(archivoCon(contenido), registro)).toThrow(
+      /quite del archivo "bancos.aprobaciones.cheques", "bancos.anulaciones.misma_fecha"/,
+    );
   });
 
   it('sigue rechazando una clave que nunca existió', () => {

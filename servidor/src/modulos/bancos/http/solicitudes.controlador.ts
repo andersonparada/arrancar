@@ -10,6 +10,7 @@ import type { RechazarSolicitud } from '../aplicacion/casos-uso/solicitudes/rech
 import type { RegistrarReferenciaDeEjecucion } from '../aplicacion/casos-uso/solicitudes/registrar-referencia-de-ejecucion.js';
 import type { ReporteDeSolicitudes } from '../aplicacion/casos-uso/solicitudes/reporte-de-solicitudes.js';
 import type { SolicitarMovimiento } from '../aplicacion/casos-uso/solicitudes/solicitar-movimiento.js';
+import type { UltimosCambiosDeControles } from '../aplicacion/casos-uso/solicitudes/ultimos-cambios-de-controles.js';
 import type { SolicitudSolicitada } from './solicitudes.esquemas-http.js';
 import type {
   CriteriosDelReporteDeSolicitudes,
@@ -25,6 +26,7 @@ export interface CasosDeUsoDeSolicitudes {
   cancelar: CancelarSolicitud;
   referencia: RegistrarReferenciaDeEjecucion;
   reporte: ReporteDeSolicitudes;
+  cambiosDeControles: UltimosCambiosDeControles;
 }
 
 type ConId<Extra = object> = FastifyRequest<{ Params: { id: string }; Body: Extra }>;
@@ -73,6 +75,9 @@ export class SolicitudesControlador {
       solicitudId: solicitud.params.id,
       referencia: solicitud.body.referencia,
     });
+
+  cambiosDeControles = (solicitud: FastifyRequest) =>
+    this.casosDeUso.cambiosDeControles.ejecutar(operadorDe(solicitud));
 
   reporte = (solicitud: FastifyRequest<{ Querystring: CriteriosDelReporteDeSolicitudes }>) =>
     this.casosDeUso.reporte.ejecutar(operadorDe(solicitud), solicitud.query);

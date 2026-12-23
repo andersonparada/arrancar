@@ -27,6 +27,12 @@ export const permisosDeAprobaciones: readonly DefinicionPermiso[] = [
 
 const montoDelNivel = z.string().regex(/^\d{1,12}\.\d{2}$/, 'Escriba el monto con dos decimales, por ejemplo 5000.00.');
 
+/**
+ * Los controles de Bancos (AB-8): se cambian con motivo, dejan rastro permanente en `bancos.configuracion` y son de
+ * cada empresa; el archivo de la instalación no los fija para todas a la vez.
+ */
+export const CONTROL_DE_LA_EMPRESA = { niveles: ['empresa'], auditada: true } as const;
+
 /** Uno o dos niveles: «desde» crece y los aprobadores no bajan. */
 const esquemaDeNiveles = z
   .array(z.object({ desde: montoDelNivel, aprobadores: z.union([z.literal(1), z.literal(2)]) }))
@@ -44,7 +50,7 @@ const delTipo = (clave: string, descripcion: string): DefinicionConfiguracion =>
     descripcion: `${descripcion} ${AYUDA_DE_LOS_TIPOS} ${AYUDA_DE_LAS_FIRMAS}`,
     esquema: z.boolean(),
     predeterminado: false,
-    niveles: ['instalacion', 'empresa'],
+    ...CONTROL_DE_LA_EMPRESA,
     publica: true,
   });
 
@@ -58,7 +64,7 @@ export const configuracionDeAprobaciones: readonly DefinicionConfiguracion[] = [
     descripcion: `Uno o dos niveles: desde qué monto (en quetzales, sumando lo del mismo beneficiario) piden uno o dos aprobadores. Lo que no llega al primer nivel no pide aprobación. ${AYUDA_DE_NIVELES} ${AYUDA_DE_LAS_FIRMAS}`,
     esquema: esquemaDeNiveles,
     predeterminado: [{ desde: '0.00', aprobadores: 1 }],
-    niveles: ['instalacion', 'empresa'],
+    ...CONTROL_DE_LA_EMPRESA,
     publica: true,
   }),
   definirConfiguracion({
@@ -67,7 +73,7 @@ export const configuracionDeAprobaciones: readonly DefinicionConfiguracion[] = [
       'Cómo se suman los pagos al mismo beneficiario para elegir el nivel: por día, por semana (ISO, de lunes a domingo) o sin sumar.',
     esquema: z.enum(['dia', 'semana', 'no']),
     predeterminado: 'dia',
-    niveles: ['instalacion', 'empresa'],
+    ...CONTROL_DE_LA_EMPRESA,
     publica: false,
   }),
   definirConfiguracion({
