@@ -45,6 +45,18 @@ export class DineroDeLaCajaObligatorio extends DescuentoInvalido {
   }
 }
 
+/** La respuesta sobre la caja o el anticipo correcto en un descuento al que no se le pregunta (§37.27, 1). */
+export class DatosDeLaCajaNoAplican extends DescuentoInvalido {
+  override readonly codigo = 'datos_de_la_caja_no_aplican';
+
+  constructor() {
+    super(
+      'A este descuento no se le pregunta por la caja: no envíe si salió el dinero ni otro anticipo. No se anuló nada.',
+      { campo: 'dineroDeLaCaja' },
+    );
+  }
+}
+
 /** Faltan o no sirven los datos del anticipo correcto, cuando el dinero salió a otra persona. */
 export class AnticipoCorrectoInvalido extends DescuentoInvalido {
   override readonly codigo = 'anticipo_correcto_invalido';

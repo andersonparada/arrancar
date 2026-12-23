@@ -38,7 +38,7 @@ export function usarDescuentos(fija: { id: string; nombre: string } | null = nul
     descuento: usarVentanaDeDescuento(contexto),
     anticipo: usarVentanaDeAnticipo(contexto, medios),
     pago: usarVentanaDePagoDeAnticipo(contexto, medios),
-    cierre: usarCierreDeDescuento(contexto),
+    cierre: usarCierreDeDescuento({ ...contexto, bancosActivo: medios.bancosActivo }),
     abonos: usarAbonos(contexto, medios),
     permisosDeAbonos,
     condonaciones: usarCondonaciones(contexto),

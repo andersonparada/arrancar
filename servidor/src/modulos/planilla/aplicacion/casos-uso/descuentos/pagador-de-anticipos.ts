@@ -24,6 +24,8 @@ export interface OrdenDeAnticipo {
   monto: number;
   fecha: string;
   documentoId: string;
+  /** El efectivo ya salió (corrección de un anticipo sin banco): no es una salida nueva. */
+  dineroYaSalio?: boolean;
 }
 
 /** Saca el dinero del anticipo por donde dice la forma: Bancos (nota de débito o cheque no negociable) o efectivo sin banco. */
@@ -57,7 +59,7 @@ export class PagadorDeAnticipos {
   }
 
   private async enEfectivo(operador: Operador, orden: OrdenDeAnticipo): Promise<AnticipoPagadoPor> {
-    if (await this.bancos.estaActivo(operador)) throw new PagoSinBancoConBancosActivo();
+    if (!orden.dineroYaSalio && (await this.bancos.estaActivo(operador))) throw new PagoSinBancoConBancosActivo();
     const pagador = (orden.solicitud.pagador ?? '').trim();
     if (pagador.length < 3 || pagador.length > 150) throw new AnticipoInvalido('Escriba quién entrega el efectivo.');
     const { constancia } = orden.solicitud;

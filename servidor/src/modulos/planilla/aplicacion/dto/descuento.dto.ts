@@ -97,6 +97,8 @@ export interface DescuentoDto {
   fechaDeEntregaAnterior?: string | null;
   valeDeEntregaAnterior?: string | null;
   dineroDeLaCaja?: DineroDeLaCaja | null;
+  /** Solo en un anticipo que se puede corregir: el día en que se registró su entrega, tope de la corrección. */
+  diaDeRegistroDeLaEntrega?: string | null;
   corregidoEnDescuentoId?: string | null;
 }
 

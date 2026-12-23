@@ -16,6 +16,7 @@ import type {
 import { NATURALEZA_DE_CLASE, type ClaseDeDescuento } from '../../dominio/datos-de-descuento.js';
 import type { UbicacionDeDescuento } from '../../dominio/descuento-programado.js';
 import { sumasDeAbonosPorDescuento } from './abonos-de-descuentos.drizzle.js';
+import { diasDeRegistroDeLaEntrega, publicoSuSalida } from './correccion-de-anticipos.drizzle.js';
 import { conceptos } from './conceptos.tablas.js';
 import { mapeadorDeDescuento } from './descuento.mapeador.js';
 import { entregasDeAnticipos } from './entregas-de-anticipos.tablas.js';
@@ -50,6 +51,12 @@ async function entregasVigentes(ids: string[]): Promise<Map<string, { entregadoP
   return new Map(filas.map(({ id, entregadoPor }) => [id, { entregadoPor }]));
 }
 
+/** El beneficiario por su nombre; `null` sin él o si no se encontró. */
+function beneficiarioDe({ beneficiarioTerceroId: id }: Fila, nombres: ReadonlyMap<string, string>) {
+  const nombre = id ? nombres.get(id) : undefined;
+  return id && nombre ? { id, nombre } : null;
+}
+
 /** El nombre de cada beneficiario, de Terceros. */
 async function nombresDeBeneficiarios(filas: readonly Fila[]): Promise<Map<string, string>> {
   const ids = filas.flatMap((fila) => (fila.beneficiarioTerceroId ? [fila.beneficiarioTerceroId] : []));
@@ -67,21 +74,22 @@ async function aDtos(filas: readonly Fila[]): Promise<DescuentoDto[]> {
   const abonos = await sumasDeAbonosPorDescuento(ids);
   const entregas = await entregasVigentes(ids);
   const nombres = await nombresDeBeneficiarios(filas);
+  const dias = await diasDeRegistroDeLaEntrega(filas);
   return filas.map((fila) => {
     const entrega = entregas.get(fila.id);
-    const id = fila.beneficiarioTerceroId;
-    const nombre = id ? nombres.get(id) : undefined;
     return {
       ...mapeadorDeDescuento.aDto(fila, { descontado: descontado.get(fila.id) ?? 0, ...abonos.get(fila.id) }),
       entregadoPor: entrega?.entregadoPor ?? null,
       entregaPendiente: entrega !== undefined && entrega.entregadoPor === null,
-      beneficiario: id && nombre ? { id, nombre } : null,
+      beneficiario: beneficiarioDe(fila, nombres),
+      diaDeRegistroDeLaEntrega: dias.get(fila.id) ?? null,
     };
   });
 }
 
 export class ConsultasDeDescuentosDrizzle implements ConsultasDeDescuentos {
   documentosRepetidos = documentosRepetidos;
+  publicoSuSalida = publicoSuSalida;
 
   async listar(filtro: FiltroDeDescuentos): Promise<DescuentoDto[]> {
     const filas = await transaccionEnCurso()

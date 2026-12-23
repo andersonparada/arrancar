@@ -5,14 +5,22 @@ import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { DineroDeLaCaja } from '../../../dominio/datos-de-descuento.js';
 import {
   AnticipoCorrectoInvalido,
+  DatosDeLaCajaNoAplican,
   DineroDeLaCajaObligatorio,
 } from '../../../dominio/errores-de-anulacion-por-error.js';
 import { AnticiposSinPermiso } from '../../../dominio/errores-de-descuento.js';
 import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { ConstanciaDeEntrega } from '../../../dominio/pagos/datos-de-pago.js';
 import type { DescuentoDto, SolicitudDeAnticipo, VistaDeDescuentos } from '../../dto/descuento.dto.js';
-import type { InicioContable } from '../../puertos/puertos-de-descuentos.js';
-import { avisosDelDinero, diferenciaEnCaja, fechaDeLaEntrega } from './correccion-del-anticipo.js';
+import type { ConsultasDeDescuentos, InicioContable } from '../../puertos/puertos-de-descuentos.js';
+import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
+import {
+  AVISO_DE_EFECTIVO_EN_CAJA,
+  avisosDelDinero,
+  diferenciaEnCaja,
+  exigirEntregaNoPosteriorAlRegistro,
+  fechaDeLaEntrega,
+} from './correccion-del-anticipo.js';
 import { exigirPeriodoAbierto } from '../pagos/dependencias-de-pagos.js';
 import { NoEsErrorDeRegistro } from './errores-de-anticipos.js';
 import { publicarAnticipoAnulado, type DependenciasDeEventosDeAnticipos } from './eventos-de-anticipos.js';
@@ -39,13 +47,15 @@ export interface RespuestaDeLaCaja {
 }
 
 export type DependenciasDeAnticipoPorError = DependenciasDeEventosDeAnticipos & {
+  consultas: Pick<ConsultasDeDescuentos, 'publicoSuSalida'>;
+  bancos: Pick<OrdenesABancos, 'estaActivo'>;
   reloj: Reloj;
   periodos: PeriodosContables;
   inicioContable: InicioContable;
   /** Registra y entrega el anticipo correcto dentro de la transacción en curso. */
   entregarAnticipo(
     operador: Operador,
-    datos: { solicitud: SolicitudDeAnticipo; vista: VistaDeDescuentos },
+    datos: { solicitud: SolicitudDeAnticipo; vista: VistaDeDescuentos; salioDeLaCajaGeneral: boolean },
   ): Promise<{ descuento: { id: string }; advertencias: AvisoDePago[] }>;
 };
 
@@ -55,6 +65,11 @@ export type DependenciasDeAnticipoPorError = DependenciasDeEventosDeAnticipos & 
  */
 export const preguntaPorLaCaja = (antes: DescuentoDto): boolean =>
   antes.clase === 'anticipo' && !antes.fechaDeEntregaAnterior;
+
+/** En lo que no se pregunta por la caja, lo que se haya escrito no se descarta en silencio. @throws DatosDeLaCajaNoAplican */
+export function exigirSinRespuestaDeLaCaja({ dineroDeLaCaja, correcto }: RespuestaDeLaCaja): void {
+  if (dineroDeLaCaja !== undefined || correcto !== undefined) throw new DatosDeLaCajaNoAplican();
+}
 
 /** @throws DineroDeLaCajaObligatorio o NoEsErrorDeRegistro si el dinero sí se movió a la persona. */
 export function respuestaQueAnula({ dineroDeLaCaja }: RespuestaDeLaCaja): DineroDeLaCaja {
@@ -71,10 +86,28 @@ interface Anulacion {
   respuesta: RespuestaDeLaCaja;
 }
 
+const SIN_CORRECTO = { id: null, advertencias: [] as AvisoDePago[], diferencia: 0 };
+
+/**
+ * ¿La salida del original fue de la caja general de planilla? Efectivo sin banco, o un registro antiguo sin forma de pago
+ * que sí publicó su salida.
+ */
+const salioDeLaCajaGeneral = async (
+  { consultas }: DependenciasDeAnticipoPorError,
+  { id, formaDePago }: DescuentoDto,
+): Promise<boolean> =>
+  formaDePago === 'efectivo_sin_banco' || (formaDePago === null && (await consultas.publicoSuSalida(id)));
+
 /** El anticipo correcto y lo que vuelve a la caja; sin anticipo correcto (no salió), nada. */
-async function anticipoCorrecto(dependencias: DependenciasDeAnticipoPorError, datos: Anulacion) {
-  const { operador, antes, vista, respuesta } = datos;
-  if (respuesta.dineroDeLaCaja !== 'a_otra_persona') return { id: null, advertencias: [], diferencia: 0 };
+async function anticipoCorrecto(
+  dependencias: DependenciasDeAnticipoPorError,
+  datos: Anulacion & { deLaCaja: boolean },
+) {
+  const { operador, antes, vista, respuesta, deLaCaja } = datos;
+  if (respuesta.dineroDeLaCaja !== 'a_otra_persona') {
+    if (respuesta.correcto === undefined) return SIN_CORRECTO;
+    throw new AnticipoCorrectoInvalido('Solo se registra otro anticipo cuando el dinero salió a otra persona.');
+  }
   if (!vista.pagarAnticipos) throw new AnticiposSinPermiso();
   const { correcto } = respuesta;
   if (!correcto) throw new AnticipoCorrectoInvalido('Escriba los datos del anticipo que sí se entregó.');
@@ -83,8 +116,10 @@ async function anticipoCorrecto(dependencias: DependenciasDeAnticipoPorError, da
   }
   const diferencia = diferenciaEnCaja(antes, correcto.monto, vista);
   const fecha = correcto.fecha ?? fechaDeLaEntrega(antes);
+  exigirEntregaNoPosteriorAlRegistro(antes, fecha);
   const solicitud = { ...correcto, fecha, forma: 'efectivo_sin_banco' as const };
-  const { descuento, advertencias } = await dependencias.entregarAnticipo(operador, { solicitud, vista });
+  const pedido = { solicitud, vista, salioDeLaCajaGeneral: deLaCaja };
+  const { descuento, advertencias } = await dependencias.entregarAnticipo(operador, pedido);
   return { id: descuento.id, advertencias, diferencia };
 }
 
@@ -104,6 +139,16 @@ async function avisosDeLaAnulacion(
   return avisosDelDinero({ antes, vista, diferencia, nombre, inicio });
 }
 
+/** Con Bancos activo y efectivo de la caja que vuelve (no salió, o el correcto es menor), qué hacer con él. */
+async function avisoDeEfectivo(
+  dependencias: DependenciasDeAnticipoPorError,
+  { operador, respuesta, diferencia, deLaCaja }: Anulacion & { diferencia: number; deLaCaja: boolean },
+): Promise<AvisoDePago[]> {
+  const vuelve = respuesta.dineroDeLaCaja === 'no_salio' || diferencia > 0;
+  if (!deLaCaja || !vuelve || !(await dependencias.bancos.estaActivo(operador))) return [];
+  return [AVISO_DE_EFECTIVO_EN_CAJA];
+}
+
 /**
  * Anula la entrega de un anticipo registrado por error: crea primero el correcto (si salió a otra persona) e informa la
  * reversa (`planilla.anticipo_anulado`) con la fecha de hoy, en período abierto. Devuelve la marca que va en el anulado,
@@ -114,7 +159,8 @@ export async function reversarAnticipoPorError(dependencias: DependenciasDeAntic
   const dineroDeLaCaja = respuestaQueAnula(respuesta);
   const hoy = await dependencias.reloj.hoy(operador);
   await exigirPeriodoAbierto(dependencias.periodos, operador, hoy);
-  const correcto = await anticipoCorrecto(dependencias, datos);
+  const deLaCaja = await salioDeLaCajaGeneral(dependencias, antes);
+  const correcto = await anticipoCorrecto(dependencias, { ...datos, deLaCaja });
   if (aCentavos(antes.montoTotal ?? '0') > 0) {
     const anulacion = { fechaDeAnulacion: hoy, tipo: 'reversion' as const, saldoCondonadoCentavos: 0, dineroDeLaCaja };
     await publicarAnticipoAnulado(dependencias, { operador, antes, anulacion });
@@ -123,6 +169,7 @@ export async function reversarAnticipoPorError(dependencias: DependenciasDeAntic
   const advertencias = [
     ...correcto.advertencias,
     ...(await avisosDeLaAnulacion(dependencias, { ...datos, diferencia })),
+    ...(await avisoDeEfectivo(dependencias, { ...datos, diferencia, deLaCaja })),
     ...(await avisoDeEjercicioCerrado(dependencias, datos)),
   ];
   const marca = { dineroDeLaCaja, corregidoEnDescuentoId };

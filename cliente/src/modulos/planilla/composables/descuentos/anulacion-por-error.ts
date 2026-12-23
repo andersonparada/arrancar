@@ -1,5 +1,5 @@
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
-import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { DatosDeAnticipoCorrecto, Descuento, DineroDeLaCaja } from '../../servicios/descuentos.tipos';
 import type { ConstanciaDeEntrega } from '../../servicios/pagos.tipos';
 
@@ -25,12 +25,12 @@ export interface EdicionDeAnulacionPorError {
   constancia: ConstanciaDeEntrega | '';
 }
 
-/** Se propone el monto del anticipo que se anula: es lo que casi siempre salió. */
-export const anulacionPorErrorVacia = (monto = ''): EdicionDeAnulacionPorError => ({
+/** Se proponen el monto y la fecha del anticipo que se anula: es lo que casi siempre salió. */
+export const anulacionPorErrorVacia = (monto = '', fecha = ''): EdicionDeAnulacionPorError => ({
   dinero: null,
   trabajadorId: null,
   monto,
-  fecha: '',
+  fecha,
   cuota: '',
   autorizacionEscrita: false,
   pagador: '',
@@ -43,6 +43,18 @@ export const anticipoQuePuedeSerError = (descuento: Descuento): boolean =>
   descuento.estado !== 'por_pagar' &&
   !descuento.movimientoId &&
   (descuento.formaDePago === null || descuento.formaDePago === 'efectivo_sin_banco');
+
+/** El que entró por Excel como saldo inicial: anularlo no mueve dinero y no se pregunta por la caja (§37.27, 1). */
+export const anticipoCargado = ({ clase, fechaDeEntregaAnterior }: Descuento): boolean =>
+  clase === 'anticipo' && !!fechaDeEntregaAnterior;
+
+/** Qué se le explica a quien anula por error un anticipo cargado. */
+export const lineasDelAnticipoCargado = (persona: string): string[] => [
+  `Este anticipo se cargó como saldo inicial: anularlo no mueve dinero de la caja ni hace partida. A ${persona || 'la persona'} ya no se le descontará. Si antes se le descontó algo por este anticipo, devuélvaselo. Si este saldo está en la apertura, su contador debe corregirla.`,
+  'Si el dinero lo recibió otra persona, cargue su anticipo con el Excel de descuentos, con la fecha real de entrega y lo que esa persona todavía debe, y pídale su firma o huella. Si el Excel no acepta la fecha, consulte a su contador.',
+  'Si la persona ya lo pagó, registre un abono.',
+  'Si no se le va a cobrar, elija «Se le perdona al trabajador».',
+];
 
 /** Por qué no se puede anular con esa respuesta, y qué hacer en su lugar; `null` si sí se anula. */
 export function caminoEnLugarDeAnular(dinero: RespuestaDeLaCaja | null): string | null {
@@ -63,7 +75,14 @@ function erroresDeLaEntrega(edicion: EdicionDeAnulacionPorError): Record<string,
   return errores;
 }
 
-type Original = Pick<Descuento, 'trabajadorId' | 'montoTotal'>;
+type Original = Pick<Descuento, 'trabajadorId' | 'montoTotal' | 'diaDeRegistroDeLaEntrega'>;
+
+/** La entrega a la otra persona no pasa del día en que se registró la original (§37.27, 4). */
+function errorDeLaFecha({ fecha }: EdicionDeAnulacionPorError, original: Original): string | null {
+  const tope = original.diaDeRegistroDeLaEntrega;
+  if (!tope || !fecha || fecha <= tope) return null;
+  return `La entrega no puede ser posterior al ${formatearFecha(tope)}, el día en que se registró este anticipo. Si el dinero se entregó después, regístrelo como un anticipo nuevo.`;
+}
 
 const centavos = (monto: string): number => Math.round(Number(monto) * 100);
 
@@ -96,6 +115,8 @@ function erroresDelCorrecto(edicion: EdicionDeAnulacionPorError, original: Origi
     errores.trabajadorId = 'El anticipo correcto es de otra persona.';
   const delMonto = errorDelMonto(edicion, original);
   if (delMonto) errores.monto = delMonto;
+  const deLaFecha = errorDeLaFecha(edicion, original);
+  if (deLaFecha) errores.fecha = deLaFecha;
   if (decimal(edicion.cuota) && !esMonto(decimal(edicion.cuota))) errores.cuota = MONTO;
   return errores;
 }
@@ -127,6 +148,16 @@ const REVERSA = [
   'No se le cobra nada: el anticipo queda como si no se hubiera registrado y Contabilidad reversa la entrega con la fecha de hoy. Hacen falta los permisos de anular y de condonar.',
   'Si hay un papel firmado o con huella, consérvelo: queda marcado en el reporte.',
 ];
+
+const EFECTIVO_QUE_VUELVE =
+  'Cuente el efectivo. Si está, deposítelo y clasifique el depósito contra la caja general de planilla, no como ingreso. Si no está, investigue el faltante.';
+
+/** Con Bancos activo, qué hacer con el efectivo que vuelve a la caja en libros (§37.27, 3). */
+export function lineasDelEfectivo(edicion: EdicionDeAnulacionPorError, original: Original): string[] {
+  if (edicion.dinero === 'no_salio') return [EFECTIVO_QUE_VUELVE, 'Si el dinero no está, no use esta respuesta.'];
+  const menor = edicion.dinero === 'a_otra_persona' && diferenciaEnCentavos(edicion, original) > 0;
+  return menor ? [EFECTIVO_QUE_VUELVE] : [];
+}
 
 /** Qué va a pasar según la respuesta sobre la caja. */
 export function lineasDelAnticipoPorError(edicion: EdicionDeAnulacionPorError | undefined): string[] {

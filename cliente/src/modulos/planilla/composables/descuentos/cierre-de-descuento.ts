@@ -1,10 +1,12 @@
 import type { ClaseDeDescuento, DatosDeAnulacion, Descuento } from '../../servicios/descuentos.tipos';
 import {
+  anticipoCargado,
   anticipoQuePuedeSerError,
   anulacionPorErrorVacia,
   confirmacionDeMontoMenor,
   datosPorError,
   erroresPorError,
+  lineasDelEfectivo,
   type EdicionDeAnulacionPorError,
 } from './anulacion-por-error';
 
@@ -29,6 +31,8 @@ export interface EdicionDeCierre {
   causa: CausaDeAnulacion | null;
   /** Solo al anular por error un anticipo entregado sin Bancos. */
   porError: EdicionDeAnulacionPorError;
+  /** Con Bancos activo se dice qué hacer con el efectivo que vuelve a la caja. */
+  bancosActivo: boolean;
 }
 
 export const cierreCerrado = (): EdicionDeCierre => ({
@@ -39,16 +43,22 @@ export const cierreCerrado = (): EdicionDeCierre => ({
   motivo: '',
   causa: null,
   porError: anulacionPorErrorVacia(),
+  bancosActivo: false,
 });
 
-export const cierreAbierto = (accion: AccionDeCierre, descuento: Descuento, persona: string): EdicionDeCierre => ({
+export const cierreAbierto = (
+  accion: AccionDeCierre,
+  descuento: Descuento,
+  { persona, bancosActivo = false }: { persona: string; bancosActivo?: boolean },
+): EdicionDeCierre => ({
+  bancosActivo,
   abierta: true,
   accion,
   descuento,
   persona,
   motivo: '',
   causa: null,
-  porError: anulacionPorErrorVacia(descuento.montoTotal ?? ''),
+  porError: anulacionPorErrorVacia(descuento.montoTotal ?? '', descuento.fechaDePago ?? descuento.fechaDeInicio),
 });
 
 /** Al anular una deuda con el patrono o un anticipo entregado hay que decir si fue un error o un perdón. */
@@ -57,9 +67,12 @@ export const pideCausa = ({ accion, descuento }: Pick<EdicionDeCierre, 'accion' 
   !!descuento &&
   (descuento.clase === 'deuda_con_el_patrono' || anticipoQuePuedeSerError(descuento));
 
-/** Un anticipo registrado por error además responde qué pasó con el dinero. */
+/** Un anticipo registrado por error además responde qué pasó con el dinero, salvo el cargado como saldo. */
 export const preguntaPorLaCaja = (edicion: EdicionDeCierre): boolean =>
-  pideCausa(edicion) && edicion.descuento?.clase === 'anticipo' && edicion.causa === 'registro_por_error';
+  pideCausa(edicion) &&
+  edicion.descuento?.clase === 'anticipo' &&
+  !anticipoCargado(edicion.descuento) &&
+  edicion.causa === 'registro_por_error';
 
 /** Los problemas que se ven sin el servidor, por campo. */
 export function erroresDelCierre(edicion: EdicionDeCierre): Record<string, string> {
@@ -72,8 +85,13 @@ export function erroresDelCierre(edicion: EdicionDeCierre): Record<string, strin
 }
 
 /** El mensaje que hay que confirmar antes de enviar, o `null`. */
-export const confirmacionDelCierre = (edicion: EdicionDeCierre): string | null =>
-  preguntaPorLaCaja(edicion) ? confirmacionDeMontoMenor(edicion.porError, edicion.descuento!) : null;
+export function confirmacionDelCierre(edicion: EdicionDeCierre): string | null {
+  if (!preguntaPorLaCaja(edicion)) return null;
+  const { porError, descuento, bancosActivo } = edicion;
+  const menor = confirmacionDeMontoMenor(porError, descuento!);
+  if (!menor || !bancosActivo) return menor;
+  return [menor, ...lineasDelEfectivo(porError, descuento!)].join(' ');
+}
 
 /** Lo que se envía al anular. */
 export const datosDeAnulacion = (edicion: EdicionDeCierre): DatosDeAnulacion => ({

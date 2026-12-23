@@ -153,6 +153,8 @@ export interface ConsultasDeDescuentos {
   terceroExiste(terceroId: string): Promise<boolean>;
   /** ¿Alguna planilla aprobada o pagada ya descontó este descuento? */
   tieneAplicaciones(descuentoId: string): Promise<boolean>;
+  /** ¿El anticipo publicó la salida de su dinero (`planilla.anticipo_pagado`)? */
+  publicoSuSalida(descuentoId: string): Promise<boolean>;
   /** Los anticipos que respaldan ese movimiento de Bancos. */
   delMovimiento(movimientoId: string): Promise<{ id: string; estado: string }[]>;
 }

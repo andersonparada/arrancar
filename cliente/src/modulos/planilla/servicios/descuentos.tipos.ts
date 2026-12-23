@@ -1,4 +1,4 @@
-import type { AccionPosible } from './descuentos-del-servidor.tipos';
+import type { AccionPosible, DatosParaCorregir } from './descuentos-del-servidor.tipos';
 import type { AvisoDePago, ConstanciaDeEntrega } from './pagos.tipos';
 
 export const CLASES_DE_DESCUENTO = [
@@ -41,7 +41,7 @@ export type FormaDePagoDeAnticipo = (typeof FORMAS_DE_PAGO_DE_ANTICIPO)[number];
 export type MedidaEnLaLiquidacion = (typeof MEDIDAS_EN_LA_LIQUIDACION)[number];
 
 /** Un descuento programado como lo manda el servidor; sin ver montos, el dinero llega en `null`. */
-export interface Descuento {
+export interface Descuento extends DatosParaCorregir {
   id: string;
   trabajadorId: string;
   conceptoId: string;

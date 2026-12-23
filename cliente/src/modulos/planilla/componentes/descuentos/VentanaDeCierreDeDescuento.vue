@@ -37,6 +37,8 @@ const resumen = computed(() =>
         tratamientos: props.tratamientos,
         causa: edicion.value.causa,
         porError: edicion.value.porError,
+        persona: edicion.value.persona,
+        bancosActivo: edicion.value.bancosActivo,
       })
     : [],
 );
@@ -60,6 +62,7 @@ const resumen = computed(() =>
         v-if="preguntaPorLaCaja(edicion)"
         v-model="edicion.porError"
         :errores="errores"
+        :tope-de-la-fecha="edicion.descuento?.diaDeRegistroDeLaEntrega ?? null"
         :opciones-de-personas="opcionesDePersonas.filter((p) => p.valor !== edicion.descuento?.trabajadorId)"
         :puede-entregar="puedeEntregar"
       />

@@ -7,6 +7,30 @@ import { montoDelAnticipo } from './datos-de-anticipo.js';
 /** La entrega real del anticipo que se anula. */
 export const fechaDeLaEntrega = (antes: DescuentoDto): string => antes.fechaDePago ?? antes.fechaDeInicio;
 
+const enDiaMesAnio = (iso: string): string => iso.split('-').reverse().join('/');
+
+/**
+ * La entrega a la otra persona no puede ser posterior al día en que se registró la original: ese dinero ya constaba como
+ * salido, y una fecha posterior sería una entrega nueva (§37.27, 4).
+ * @throws AnticipoCorrectoInvalido
+ */
+export function exigirEntregaNoPosteriorAlRegistro(antes: DescuentoDto, fecha: string): void {
+  const tope = antes.diaDeRegistroDeLaEntrega;
+  if (!tope || fecha <= tope) return;
+  throw new AnticipoCorrectoInvalido(
+    `La entrega no puede ser posterior al ${enDiaMesAnio(tope)}, el día en que se registró este anticipo. ` +
+      'Si el dinero se entregó después, regístrelo como un anticipo nuevo.',
+  );
+}
+
+/** Con Bancos activo, el efectivo que vuelve a la caja en libros hay que contarlo y depositarlo (§37.27, 3). */
+export const AVISO_DE_EFECTIVO_EN_CAJA: AvisoDePago = {
+  codigo: 'efectivo_vuelve_a_la_caja',
+  detalle:
+    'Cuente el efectivo. Si está, deposítelo y clasifique el depósito contra la caja general de planilla, no como ' +
+    'ingreso. Si no está, investigue el faltante.',
+};
+
 /**
  * El anticipo correcto no pasa de lo que se había registrado: un monto mayor sacaría dinero nuevo sin la segunda persona
  * (§37.25, 6). Devuelve los centavos que vuelven a la caja en libros (cero si es igual).
@@ -53,6 +77,12 @@ export function avisosDelDinero(
 /** El anticipo cargado por Excel no publica reversa: si su saldo está en la apertura, hay que corregirlo allí. */
 export function avisosDelAnticipoCargado(antes: DescuentoDto): AvisoDePago[] {
   if (antes.clase !== 'anticipo' || !antes.fechaDeEntregaAnterior) return [];
-  const detalle = 'Si este saldo está en la apertura, su contador debe corregirla.';
-  return [{ codigo: 'saldo_en_la_apertura', detalle }];
+  const apertura = 'Si este saldo está en la apertura, su contador debe corregirla.';
+  const otra =
+    'Si el dinero lo recibió otra persona, cargue su anticipo con el Excel de descuentos, con la fecha real de ' +
+    'entrega y lo que todavía debe, y pídale su firma o huella.';
+  return [
+    { codigo: 'saldo_en_la_apertura', detalle: apertura },
+    { codigo: 'cargar_anticipo_de_otra_persona', detalle: otra },
+  ];
 }

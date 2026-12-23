@@ -162,7 +162,7 @@ describe('anular por error un anticipo', () => {
   });
 
   it('el cierre lleva la causa y la respuesta solo cuando aplica', () => {
-    const edicion = { ...cierreAbierto('anular', descuento(), 'Juan'), motivo };
+    const edicion = { ...cierreAbierto('anular', descuento(), { persona: 'Juan' }), motivo };
     expect(erroresDelCierre(edicion)).toHaveProperty('causa');
     expect(datosDeAnulacion({ ...edicion, causa: 'condonacion' })).toEqual({ motivo, causa: 'condonacion' });
     const porError = {

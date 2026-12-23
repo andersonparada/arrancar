@@ -26,6 +26,7 @@ import {
   type CausaDeAnulacion,
 } from './anulacion-por-error.js';
 import {
+  exigirSinRespuestaDeLaCaja,
   preguntaPorLaCaja,
   reversarAnticipoPorError,
   type DependenciasDeAnticipoPorError,
@@ -48,7 +49,7 @@ import {
 export type DependenciasDeAnulacion = DependenciasDeDescuentos &
   DependenciasDeCondonacion &
   DependenciasDeDeudaPorDanos & {
-    bancos: Pick<OrdenesABancos, 'anularMovimiento' | 'cuentaDelMovimiento'>;
+    bancos: Pick<OrdenesABancos, 'anularMovimiento' | 'cuentaDelMovimiento' | 'estaActivo'>;
     periodos: PeriodosContables;
     politicas: PoliticasDeAnticipos;
     entregarAnticipo: DependenciasDeAnticipoPorError['entregarAnticipo'];
@@ -108,7 +109,8 @@ export class AnularDescuento {
    *   MontosSinPermiso, AnticiposSinPermiso, CondonarSinPermiso,
    *   QuienRegistroOPagoNoCondona, AnticipoSinReversaEnBancos, DescuentoConAplicaciones, AnticipoConAbonos,
    *   AnticipoConReintegros, AnticipoConCondonacion, DescuentoYaAnulado,
-   *   DescuentoYaTerminado (un descuento terminado no se anula), PeriodoContableCerrado y RecursoNoEncontrado.
+   *   DescuentoYaTerminado (un descuento terminado no se anula), DatosDeLaCajaNoAplican, AnticipoCorrectoInvalido,
+   *   PeriodoContableCerrado y RecursoNoEncontrado.
    */
   ejecutar(operador: Operador, datos: Datos) {
     const motivo = motivoValido(datos.motivo);
@@ -150,6 +152,7 @@ export class AnularDescuento {
     if (porError && preguntaPorLaCaja(antes)) {
       return this.reversarLaEntrega(operador, { datos, antes, descuento });
     }
+    exigirSinRespuestaDeLaCaja(datos);
     await this.anularElPago(operador, { antes, motivo: datos.motivo });
     if (porError) marcarSiNoLoEsta(descuento);
     return { advertencias: porError ? avisosDelAnticipoCargado(antes) : [], diferenciaEnCajaCentavos: 0 };

@@ -18,6 +18,7 @@ import {
 interface Contexto {
   nombreDe: (trabajadorId: string) => string;
   recargar: () => Promise<void>;
+  bancosActivo: boolean;
 }
 
 function llamarAlServidor(edicion: EdicionDeCierre, id: string): Promise<DescuentoConAdvertencias> {
@@ -26,7 +27,7 @@ function llamarAlServidor(edicion: EdicionDeCierre, id: string): Promise<Descuen
 }
 
 /** Terminar o anular un descuento con su motivo; el servidor decide si procede (permisos, condonación, planillas). */
-export function usarCierreDeDescuento({ nombreDe, recargar }: Contexto) {
+export function usarCierreDeDescuento({ nombreDe, recargar, bancosActivo }: Contexto) {
   const avisos = usarAvisos();
   const { enviando, errores, enviar } = usarFormulario();
   const edicion = ref<EdicionDeCierre>(cierreCerrado());
@@ -34,7 +35,7 @@ export function usarCierreDeDescuento({ nombreDe, recargar }: Contexto) {
 
   function abrir(accion: AccionDeCierre, descuento: Descuento): void {
     errores.value = {};
-    edicion.value = cierreAbierto(accion, descuento, nombreDe(descuento.trabajadorId));
+    edicion.value = cierreAbierto(accion, descuento, { persona: nombreDe(descuento.trabajadorId), bancosActivo });
   }
 
   async function guardar(): Promise<void> {

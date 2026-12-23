@@ -16,6 +16,8 @@ defineProps<{
   errores: Record<string, string>;
   opcionesDePersonas: OpcionDeRegistro[];
   puedeEntregar: boolean;
+  /** El día en que se registró la entrega del anticipo que se anula. */
+  topeDeLaFecha: string | null;
 }>();
 const edicion = defineModel<EdicionDeAnulacionPorError>({ required: true });
 const nombre = useId();
@@ -69,8 +71,8 @@ const hoy = fechaDeHoy();
           v-model="edicion.fecha"
           etiqueta="Fecha de entrega"
           tipo="date"
-          :maximo="hoy"
-          ayuda="Vacía: la del anticipo que se anula."
+          :maximo="topeDeLaFecha ?? hoy"
+          ayuda="No puede pasar del día en que se registró el anticipo que se anula."
           :error="errores.fecha"
         />
         <CampoTexto

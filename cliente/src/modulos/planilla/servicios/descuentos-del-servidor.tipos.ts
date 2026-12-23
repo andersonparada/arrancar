@@ -13,3 +13,11 @@ export interface ConceptoElegible {
   nombre: string;
   clase: ClaseDeDescuento;
 }
+
+/** Lo que hace falta saber para anular por error un anticipo (§37.27). */
+export interface DatosParaCorregir {
+  /** Solo en un anticipo cargado por Excel como saldo inicial: cuándo se entregó de verdad. */
+  fechaDeEntregaAnterior?: string | null;
+  /** Solo en un anticipo que se puede corregir: el día en que se registró su entrega, tope de la corrección. */
+  diaDeRegistroDeLaEntrega?: string | null;
+}
