@@ -2,6 +2,7 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { DevengoDeRenta, RentasDelCiclo } from '../../aplicacion/puertos/renta-en-especie.js';
+import { productoDeLaRenta } from '../../dominio/producto-principal.js';
 import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
 import { unidades } from '../../../inventarios/infraestructura/persistencia/unidades.tablas.js';
 import { asignaciones } from './asignaciones.tablas.js';
@@ -41,13 +42,25 @@ export class RentasDelCicloDrizzle implements RentasDelCiclo {
     );
   }
 
-  async principalDelCultivo(cultivoId: string) {
-    const [fila] = await transaccionEnCurso()
-      .select({ articuloId: productosDeCultivo.articuloId, precioDeReferencia: productosDeCultivo.precioDeReferencia })
+  async productoDeLaRenta({
+    cultivoId,
+    ...destino
+  }: {
+    cultivoId: string;
+    destinoId: string | null;
+    articuloId: string | null;
+  }) {
+    const delCultivo = await transaccionEnCurso()
+      .select({
+        articuloId: productosDeCultivo.articuloId,
+        papel: productosDeCultivo.papel,
+        destinoId: productosDeCultivo.destinoId,
+        precioDeReferencia: productosDeCultivo.precioDeReferencia,
+      })
       .from(productosDeCultivo)
-      .where(and(eq(productosDeCultivo.cultivoId, cultivoId), eq(productosDeCultivo.papel, 'principal')))
-      .limit(1);
-    return fila ?? null;
+      .where(eq(productosDeCultivo.cultivoId, cultivoId));
+    const producto = productoDeLaRenta(delCultivo, destino);
+    return producto && { articuloId: producto.articuloId, precioDeReferencia: producto.precioDeReferencia };
   }
 
   async rubroDeArrendamiento(): Promise<string | null> {

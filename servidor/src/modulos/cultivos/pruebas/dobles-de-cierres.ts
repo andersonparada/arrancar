@@ -175,7 +175,7 @@ export class RentasDelCicloEnMemoria implements RentasDelCiclo {
   async devengosDelContrato(entrada: { contratoId: string }) {
     return this.devengos.get(entrada.contratoId) ?? [];
   }
-  async principalDelCultivo() {
+  async productoDeLaRenta() {
     return this.principal;
   }
   async rubroDeArrendamiento() {

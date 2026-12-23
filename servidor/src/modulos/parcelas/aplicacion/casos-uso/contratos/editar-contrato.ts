@@ -41,7 +41,8 @@ export class EditarContrato {
       await exigirParcelasDelContrato(this.dependencias, { localidadId: datos.localidadId, parcelas });
       await exigirUsosCedidosSinCambio(this.dependencias, { contratoId, fechaDeInicio: datos.fechaDeInicio, parcelas });
       contrato.corregir({ ...datos, ...especie }, contraparte);
-      await avisarEdicionDeContrato(this.dependencias, operador, { contrato, parcelas });
+      const { unidadDeEspecieId: unidadAnterior } = anterior;
+      await avisarEdicionDeContrato(this.dependencias, operador, { contrato, parcelas, unidadAnterior });
       await contratos.guardar(contrato);
       await contratos.reemplazarParcelas(contrato, parcelas);
       const cuotas = await regenerarElCalendario(this.dependencias, operador, contrato);

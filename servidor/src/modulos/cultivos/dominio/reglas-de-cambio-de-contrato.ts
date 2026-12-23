@@ -42,7 +42,7 @@ function pasaDeLoPactado(rentas: readonly RentaVigenteDeContrato[], quedara: Con
 
 /**
  * Anular, terminar o editar un contrato no puede dejar renta en especie vigente sin sustento: sigue siendo en especie y
- * no es aparcería, cada mes cae dentro de su vigencia, no pasa de lo pactado por período de su periodicidad y cada ciclo conserva una parcela del contrato.
+ * no es aparcería, no cambia de unidad de Inventarios, cada mes cae dentro de su vigencia, no pasa de lo pactado por período de su periodicidad y cada ciclo conserva una parcela del contrato.
  * `quedara` nulo (anulación) rechaza cualquier renta vigente.
  * @throws ContratoConRentaDevengada si alguna renta vigente quedaría afectada.
  */
@@ -53,6 +53,7 @@ export function exigirRentaSinAfectar(
   if (rentas.length === 0) return;
   const afectada =
     quedara === null ||
+    quedara.cambiaLaUnidad ||
     !contratoSiguePagandoEnEspecie(quedara) ||
     rentas.some((renta) => mesFueraDelContrato(renta, quedara) || cicloSinParcelasDelContrato(renta, quedara)) ||
     pasaDeLoPactado(rentas, quedara);

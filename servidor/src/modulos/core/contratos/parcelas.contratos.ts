@@ -44,6 +44,8 @@ export interface ContratoQueQuedara {
   fechaDeInicio: string;
   /** El último día en que regirá: el menor entre su fin pactado y su terminación; nulo si es indefinido. */
   ultimoDia: string | null;
+  /** La cantidad pasa de una unidad de Inventarios a otra: lo ya devengado está en la anterior. */
+  cambiaLaUnidad: boolean;
   parcelaIds: string[];
 }
 

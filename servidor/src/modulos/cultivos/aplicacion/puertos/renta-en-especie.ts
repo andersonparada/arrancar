@@ -64,8 +64,15 @@ export interface RentasDelCiclo {
   contratosConDevengos(cicloId: string): Promise<string[]>;
   /** Los devengos vigentes del contrato en el ciclo, del más antiguo al más reciente. */
   devengosDelContrato(entrada: { cicloId: string; contratoId: string }): Promise<DevengoDeRenta[]>;
-  /** El artículo y el precio de referencia del producto principal del cultivo; nulo si no tiene principal. */
-  principalDelCultivo(cultivoId: string): Promise<{ articuloId: string; precioDeReferencia: string | null } | null>;
+  /**
+   * El artículo y el precio de referencia del producto de la renta: el artículo del contrato si es un producto del
+   * cultivo en ese destino; si no, el principal del destino. Nulo si no hay principal.
+   */
+  productoDeLaRenta(entrada: {
+    cultivoId: string;
+    destinoId: string | null;
+    articuloId: string | null;
+  }): Promise<{ articuloId: string; precioDeReferencia: string | null } | null>;
   /** El rubro «Arrendamiento» activo de la empresa; nulo si no existe. */
   rubroDeArrendamiento(): Promise<string | null>;
   /** El nombre y la unidad base de un artículo, para rotular lo que se revierte o se devenga. */

@@ -77,9 +77,9 @@ export class RevisorDeRentaDelCierre {
   /** De la siembra (real o planeada) a la última cosecha del producto principal; sin cosechas, hasta `fecha`. */
   private async vidaDelCiclo(ciclo: Ciclo, fecha: string): Promise<{ desde: string; hasta: string }> {
     const { rentas, cosechado } = this.dependencias;
-    const { id, cultivoId, fechaDeSiembra, fechaDeSiembraPlaneada } = ciclo.instantanea();
+    const { id, cultivoId, destinoId, fechaDeSiembra, fechaDeSiembraPlaneada } = ciclo.instantanea();
     const desde = fechaDeSiembra ?? fechaDeSiembraPlaneada;
-    const principal = await rentas.principalDelCultivo(cultivoId);
+    const principal = await rentas.productoDeLaRenta({ cultivoId, destinoId, articuloId: null });
     const dias = principal ? await cosechado.porFecha({ cicloId: id.valor, articuloId: principal.articuloId }) : [];
     const ultima = dias.at(-1)?.fecha ?? fecha;
     return { desde, hasta: ultima < desde ? desde : ultima };
@@ -109,7 +109,8 @@ export class RevisorDeRentaDelCierre {
     const { rentas } = this.dependencias;
     const { ciclo, contrato } = entrada;
     const devengos = await rentas.devengosDelContrato({ cicloId: ciclo.id.valor, contratoId: contrato.contratoId });
-    const principal = await rentas.principalDelCultivo(ciclo.instantanea().cultivoId);
+    const { cultivoId, destinoId } = ciclo.instantanea();
+    const principal = await rentas.productoDeLaRenta({ cultivoId, destinoId, articuloId: contrato.articuloId });
     const { cantidad, montoCentavos, ultimo } = resumenDe(devengos);
     const articuloId = ultimo?.articuloId ?? principal?.articuloId;
     if (!articuloId) return null;

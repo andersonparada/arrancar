@@ -9,6 +9,8 @@ interface CambioAvisado {
   cambio: 'terminar' | 'editar';
   /** Las parcelas con que quedará el contrato. */
   parcelaIds: string[];
+  /** Pasa de una unidad de Inventarios a otra. */
+  cambiaLaUnidad?: boolean;
 }
 
 /**
@@ -43,16 +45,25 @@ export function terminarYAvisar(
   });
 }
 
+interface EdicionAvisada {
+  contrato: Contrato;
+  parcelas: Array<{ parcelaId: string }>;
+  /** La unidad de Inventarios que tenía antes de la edición. */
+  unidadAnterior: string | null;
+}
+
 /** Avisa que el contrato, ya corregido en memoria y sin guardar, se va a editar con esas parcelas. */
 export function avisarEdicionDeContrato(
   dependencias: Pick<DependenciasDeContratos, 'avisos'>,
   operador: Operador,
-  { contrato, parcelas }: { contrato: Contrato; parcelas: Array<{ parcelaId: string }> },
+  { contrato, parcelas, unidadAnterior }: EdicionAvisada,
 ): Promise<void> {
+  const { unidadDeEspecieId } = contrato.instantanea();
   return avisarCambioDeContrato(dependencias, operador, {
     contrato,
     cambio: 'editar',
     parcelaIds: parcelas.map(({ parcelaId }) => parcelaId),
+    cambiaLaUnidad: unidadAnterior !== null && unidadDeEspecieId !== null && unidadDeEspecieId !== unidadAnterior,
   });
 }
 
@@ -63,7 +74,7 @@ export function avisarEdicionDeContrato(
 function avisarCambioDeContrato(
   { avisos }: Pick<DependenciasDeContratos, 'avisos'>,
   operador: Operador,
-  { contrato, cambio, parcelaIds }: CambioAvisado,
+  { contrato, cambio, parcelaIds, cambiaLaUnidad = false }: CambioAvisado,
 ): Promise<void> {
   const c = contrato.instantanea();
   return avisos.contratoPorCambiar(operador, {
@@ -76,6 +87,7 @@ function avisarCambioDeContrato(
       cantidadPorPeriodo: c.cantidadPorPeriodo,
       fechaDeInicio: c.fechaDeInicio,
       ultimoDia: ultimoDiaDelContrato(c),
+      cambiaLaUnidad,
       parcelaIds,
     },
   });

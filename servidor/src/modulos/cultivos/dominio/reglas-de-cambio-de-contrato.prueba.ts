@@ -18,6 +18,7 @@ const quedara = (cambios: Partial<ContratoQueQuedara> = {}): ContratoQueQuedara 
   cantidadPorPeriodo: '10',
   fechaDeInicio: '2026-01-01',
   ultimoDia: '2026-12-31',
+  cambiaLaUnidad: false,
   parcelaIds: ['p1', 'p2'],
   ...cambios,
 });

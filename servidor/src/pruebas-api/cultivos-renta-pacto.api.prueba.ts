@@ -167,3 +167,30 @@ describe('relleno y guardia de la migración 0062', () => {
     await expect(enUnaTransaccion([enLaBolsa, `${guardia};`])).rejects.toThrow('No se puede aplicar la migración');
   });
 });
+
+describe('cambiar la unidad de un contrato con renta devengada', () => {
+  const unidad = async (nombre: string, simbolo: string): Promise<string> => {
+    const creada = await propietario().post('/api/inventarios/unidades', { nombre, simbolo, magnitud: 'empaque' });
+    expect(creada.estado, JSON.stringify(creada.cuerpo)).toBe(201);
+    return creada.cuerpo.id as string;
+  };
+
+  it('pasar del texto a una unidad se permite; pasar a otra unidad de Inventarios, no', async () => {
+    const [primera, segunda] = [await unidad('Quintal pactado', 'qp'), await unidad('Libra pactada', 'lp')];
+    const { cicloId, contratoId, parcelaIds } = await cicloConContratoDe(e, contraparteId);
+    expect((await devengar(contratoId, cicloId)).estado).toBe(201);
+    const ficha = (await propietario().get(`${RUTA_DE_CONTRATOS}/${contratoId}`)).cuerpo;
+    const conUnidad = (unidadDeEspecieId: string) =>
+      propietario().put(`${RUTA_DE_CONTRATOS}/${contratoId}`, {
+        ...ficha,
+        unidadDeEspecieId,
+        parcelas: parcelaIds.map((parcelaId: string) => ({ parcelaId })),
+      });
+
+    const delTexto = await conUnidad(primera);
+    const aOtra = await conUnidad(segunda);
+
+    expect(delTexto.estado, JSON.stringify(delTexto.cuerpo)).toBe(200);
+    expect(aOtra.cuerpo.error?.codigo).toBe('contrato_con_renta_devengada');
+  });
+});
