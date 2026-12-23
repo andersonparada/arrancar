@@ -666,6 +666,13 @@
       "when": 1798014323084,
       "tag": "0094_pl_8g_devolver_con_el_finiquito",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1798046926442,
+      "tag": "0095_funciones_de_disparador_con_ruta",
+      "breakpoints": true
     }
   ]
 }
