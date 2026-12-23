@@ -13,6 +13,7 @@ import { comprar, costoAdicional, nota, rebajar } from './soporte/escenario-de-n
 import {
   prepararRecepciones,
   RUTA_COSTOS_ADICIONALES,
+  RUTA_REBAJAS,
   type EscenarioDeRecepciones,
 } from './soporte/escenario-de-recepciones.js';
 import { crearImagenPng } from './soporte/imagenes.js';
@@ -99,6 +100,7 @@ let conFlete: Faltante;
 let conRebaja: Faltante;
 let conFleteAnulado: Faltante;
 let sinCosto: Faltante;
+let conRebajaTotal: Faltante;
 
 beforeAll(async () => {
   instalarDestinoFalso();
@@ -108,6 +110,7 @@ beforeAll(async () => {
   conRebaja = await faltanteDe({ soporte: true });
   conFleteAnulado = await faltanteDe({ soporte: true });
   sinCosto = await faltanteDe({ soporte: false, sinCosto: true });
+  conRebajaTotal = await faltanteDe({ soporte: false });
   for (let mes = `${haceDias(70).slice(0, 7)}-01`; mes <= MES_DEL_FALTANTE; mes = sumarMeses(mes, 1)) {
     ok(await cerrarMes(e.cuenta.propietario, mes));
   }
@@ -147,9 +150,9 @@ describe('el costo por facturar de un faltante corregido en parte, y el aviso de
 });
 
 /** Lo que dicen de la línea la ficha, el filtro, el cierre y el reporte. */
-async function segunCadaLector() {
+async function segunCadaLector(faltante: Faltante) {
   const { propietario } = e.cuenta;
-  const ajuste = (await propietario.get(`${AJUSTES}/${sinCosto.ajusteId}`)).cuerpo;
+  const ajuste = (await propietario.get(`${AJUSTES}/${faltante.ajusteId}`)).cuerpo;
   const filtrados = (await propietario.get(`${AJUSTES}?factura=pendiente`)).cuerpo as { id: string }[];
   const revision = await revisarMes(propietario, sumarMeses(MES_DEL_FALTANTE, 1));
   ok(revision);
@@ -159,10 +162,22 @@ async function segunCadaLector() {
   const fila = reporte.cuerpo.filas.find((f: any) => !f.esTotal && f.celdas.ajuste === ajuste.numero);
   return {
     ficha: ajuste.lineas[0].factura.estado as string,
-    filtro: filtrados.some(({ id }) => id === sinCosto.ajusteId),
+    filtro: filtrados.some(({ id }) => id === faltante.ajusteId),
     cierre: new RegExp(`Ajuste n\\.º ${ajuste.numero}(?!\\d)`).test(hallazgo?.detalle ?? ''),
     reporte: fila.celdas.fel as string,
   };
+}
+
+async function indicarSinFactura({ ajusteId, lineaId }: Faltante) {
+  const ruta = `${AJUSTES}/${ajusteId}/sin-factura`;
+  ok(await e.cuenta.propietario.put(ruta, { lineas: [lineaId], motivo: 'No costó nada' }));
+}
+
+async function rebajarLinea(lineaId: string, monto: string) {
+  const rebaja = await rebajar(e, { lineaId, monto });
+  ok(rebaja, 201);
+  return async () =>
+    ok(await e.cuenta.propietario.post(`${RUTA_REBAJAS}/${rebaja.cuerpo.id}/anular`, { motivo: 'Mal' }));
 }
 
 const PENDIENTE = { ficha: 'pendiente', filtro: true, cierre: true, reporte: 'Pendiente' };
@@ -170,18 +185,37 @@ const SIN_FACTURA = { ficha: 'no_se_factura', filtro: false, cierre: false, repo
 
 describe('«No se factura» por no tener costo', () => {
   it('dice lo mismo en los cuatro lectores al llegar un flete, anularlo y corregir todo', async () => {
-    expect(await segunCadaLector()).toEqual(PENDIENTE);
-    const ruta = `${AJUSTES}/${sinCosto.ajusteId}/sin-factura`;
-    ok(await e.cuenta.propietario.put(ruta, { lineas: [sinCosto.lineaId], motivo: 'No costó nada' }));
-    expect(await segunCadaLector()).toEqual(SIN_FACTURA);
+    expect(await segunCadaLector(sinCosto)).toEqual(PENDIENTE);
+    await indicarSinFactura(sinCosto);
+    expect(await segunCadaLector(sinCosto)).toEqual(SIN_FACTURA);
 
     const anular = await flete(sinCosto);
-    expect(await segunCadaLector()).toEqual(PENDIENTE);
+    expect(await segunCadaLector(sinCosto)).toEqual(PENDIENTE);
     expect((await lineaDe(sinCosto)).costoPorFacturar).toBe('30.00');
     await anular();
-    expect(await segunCadaLector()).toEqual(SIN_FACTURA);
+    expect(await segunCadaLector(sinCosto)).toEqual(SIN_FACTURA);
 
     await corregir(sinCosto, '10');
-    expect(await segunCadaLector()).toMatchObject({ ficha: 'no_aplica', filtro: false, cierre: false });
+    expect(await segunCadaLector(sinCosto)).toMatchObject({ ficha: 'no_aplica', filtro: false, cierre: false });
+  });
+});
+
+describe('«No se factura» de un faltante corregido en parte', () => {
+  it('toma la rebaja y el flete en proporción en los cuatro lectores', async () => {
+    const credito = await nota(e, conRebajaTotal.documentoDeCompraId, 200);
+    const anularRebaja = await rebajarLinea(credito.lineaIds[0]!, '200.00');
+    await indicarSinFactura(conRebajaTotal);
+    await corregir(conRebajaTotal, '4');
+    expect(await segunCadaLector(conRebajaTotal)).toEqual(SIN_FACTURA);
+
+    const anularFlete = await flete(conRebajaTotal);
+    expect(await segunCadaLector(conRebajaTotal)).toEqual(PENDIENTE);
+    expect((await lineaDe(conRebajaTotal)).costoPorFacturar).toBe('18.00');
+    await anularFlete();
+
+    await anularRebaja();
+    await rebajarLinea(credito.lineaIds[0]!, '120.00');
+    expect(await segunCadaLector(conRebajaTotal)).toEqual(PENDIENTE);
+    expect((await lineaDe(conRebajaTotal)).costoPorFacturar).toBe('48.00');
   });
 });

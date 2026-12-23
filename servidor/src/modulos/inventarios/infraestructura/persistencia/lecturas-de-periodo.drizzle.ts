@@ -5,7 +5,7 @@ import {
   type RazonSinFactura,
   type ResolucionDeFactura,
 } from '../../dominio/factura-del-faltante.js';
-import { COSTO_QUE_FALTA, CORREGIDO_POR_COMPLETO, REPARTOS_VIGENTES } from './factura-pendiente.sql.js';
+import { CORREGIDO_POR_COMPLETO, COSTO_POR_FACTURAR } from './factura-pendiente.sql.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   ConsumoPorDestino,
@@ -179,7 +179,7 @@ const consultaDeAjustes = ({ desde, hasta, bodegaId }: FiltrosDePeriodo): SQL =>
     coalesce(l.con_soporte, l.soporte_numero is not null and l.soporte_archivo_id is not null) as con_soporte, l.requiere_factura,
     l.factura_resolucion as resolucion, l.sin_factura_por,
     coalesce(${CORREGIDO_POR_COMPLETO}, false) as corregido,
-    coalesce(${COSTO_QUE_FALTA} + ${REPARTOS_VIGENTES} = 0, false) as sin_costo,
+    coalesce(${COSTO_POR_FACTURAR} = 0, false) as sin_costo,
     concat_ws('-', l.serie_fel, l.numero_fel) as factura_numero
   from inventarios.lineas_de_ajuste l
   join inventarios.ajustes a on a.id = l.ajuste_id
