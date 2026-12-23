@@ -1,4 +1,5 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { ajusteDto } from '../../dto/ajuste.dto.js';
 import { cobroDto, lineaDeCobroDto, retencionDeCobroDto, type CobroConDetalleDto } from '../../dto/cobro.dto.js';
 import type { ConsultasDeCobros, FilaDeCobro } from '../../puertos/puertos-de-cobros.js';
 
@@ -16,11 +17,16 @@ export async function detalleDelCobro(
   avisos: string[] = [],
 ): Promise<CobroConDetalleDto> {
   const fila = await filaDelCobro(consultas, id);
-  const [aplicaciones, retenciones] = await Promise.all([consultas.aplicacionesDe(id), consultas.retencionesDe(id)]);
+  const [aplicaciones, retenciones, ajustes] = await Promise.all([
+    consultas.aplicacionesDe(id),
+    consultas.retencionesDe(id),
+    consultas.ajustesDe(id),
+  ]);
   return {
     ...cobroDto(fila),
     aplicaciones: aplicaciones.map(lineaDeCobroDto),
     retenciones: retenciones.map(retencionDeCobroDto),
+    ajustes: ajustes.map(ajusteDto),
     avisos,
   };
 }
