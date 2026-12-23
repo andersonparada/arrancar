@@ -144,7 +144,7 @@ export class PreparadorDeDocumento {
     { contexto, opciones, conversion }: EntornoDeResolucion,
   ): Promise<DocumentoResuelto> {
     const encabezado = resolverEncabezado(solicitud, contexto);
-    const lineas = convertirLineas(await this.lineas.resolver(solicitud.lineas, solicitud.fechaEmision), conversion);
+    const lineas = convertirLineas(await this.resolverLineas(solicitud), conversion);
     exigirOtraCausaCoherente(solicitud);
     const { factura, anterior } = await this.facturas.resolver(
       { ...solicitud, moneda: conversion.moneda, muestraEnReportesSat: encabezado.muestraEnReportesSat },
@@ -162,6 +162,15 @@ export class PreparadorDeDocumento {
     });
     exigirPermisoDeAjuste(retenciones, opciones.puedeAjustarRetenciones);
     return { encabezado, lineas, factura, anterior, calculado, retenciones, practicada, conversion };
+  }
+
+  /** Solo una nota de crédito toma la marca de activo fijo de su factura del libro. */
+  private async resolverLineas({ tipo, documentoAfectadoId, lineas, fechaEmision }: SolicitudDeDocumento) {
+    const deLaFactura =
+      tipo === 'nota_de_credito' && documentoAfectadoId !== null
+        ? await this.dependencias.consultas.marcasDeLaFactura(documentoAfectadoId)
+        : [];
+    return this.lineas.resolver(lineas, fechaEmision, deLaFactura);
   }
 
   /** El documento anulado con la misma FEL (o NIT, tipo, serie y número) que ya retuvo algo; las notas no retienen. */

@@ -8,6 +8,7 @@ import {
   LineaConDosDestinosDelCosto,
   LineaDeDocumentoInvalida,
 } from '../../../dominio/errores-de-documento.js';
+import { marcaQueProponeLaFactura, type MarcaDeLineaDeFactura } from '../../../dominio/marca-de-la-nota.js';
 import type { DatosDeLineaParaRetencion } from '../../../dominio/retencion-propuesta.js';
 import type { SolicitudDeLinea } from '../../dto/solicitud-de-documento.js';
 import type {
@@ -61,9 +62,14 @@ export class ResolutorDeLineas {
    * @throws CombustibleSinTasaVigente si el IDP se calcula y el combustible no tiene tasa en la fecha de emisión.
    * @throws LineaDeDocumentoInvalida si la línea se contradice (combustible que no es bien, galones sin combustible...).
    */
-  async resolver(lineas: readonly SolicitudDeLinea[], fechaDeEmision: string): Promise<LineasResueltas> {
+  async resolver(
+    lineas: readonly SolicitudDeLinea[],
+    fechaDeEmision: string,
+    deLaFactura: readonly MarcaDeLineaDeFactura[] = [],
+  ): Promise<LineasResueltas> {
     const catalogos = await this.cargar(lineas, fechaDeEmision);
-    const resueltas = lineas.map((linea, indice) => describir(linea, indice + 1, { catalogos, fechaDeEmision }));
+    const entorno = { catalogos, fechaDeEmision, deLaFactura };
+    const resueltas = lineas.map((linea, indice) => describir(linea, indice + 1, entorno));
     const descripciones = resueltas.map((resuelta) => resuelta.descripcion);
     const escritas = lineas.map((linea, indice) => escribir(linea, descripciones[indice]));
     return {
@@ -104,28 +110,48 @@ class LineaNoEsBien extends LineaDeDocumentoInvalida {
   }
 }
 
-/** La línea propone el destino del costo con el del concepto; no puede ser activo fijo e inventario, ni un servicio. */
+/** Lo que proponen las marcas de la línea: las de la factura (nota de crédito) o las del concepto. */
+function marcasPropuestas(
+  linea: SolicitudDeLinea,
+  concepto: ConceptoParaLinea,
+  deLaFactura: readonly MarcaDeLineaDeFactura[],
+): { esActivoFijo: boolean; esInventario: boolean } {
+  const propuesta = marcaQueProponeLaFactura(deLaFactura, concepto.id);
+  // Una línea tiene un solo destino: la marca tomada de la factura quita la de inventario que proponía el concepto.
+  const tomada = (linea.esActivoFijo ?? null) === null && propuesta === true;
+  return {
+    esActivoFijo: linea.esActivoFijo ?? propuesta ?? concepto.esActivoFijo,
+    esInventario: linea.esInventario ?? (!tomada && concepto.esInventario),
+  };
+}
+
+/** El destino del costo no puede ser activo fijo e inventario a la vez, ni un servicio inventario. */
 function destinoDelCosto(
   linea: SolicitudDeLinea,
   concepto: ConceptoParaLinea,
-  { numero, tipo }: { numero: number; tipo: string },
+  { numero, tipo, deLaFactura }: { numero: number; tipo: string; deLaFactura: readonly MarcaDeLineaDeFactura[] },
 ): { esActivoFijo: boolean; esInventario: boolean } {
-  const esActivoFijo = linea.esActivoFijo ?? concepto.esActivoFijo;
-  const esInventario = linea.esInventario ?? concepto.esInventario;
+  const { esActivoFijo, esInventario } = marcasPropuestas(linea, concepto, deLaFactura);
   if (esActivoFijo && esInventario) throw new LineaConDosDestinosDelCosto(numero);
   if (esInventario && tipo !== 'bien') throw new InventarioNoEsBien(numero);
   return { esActivoFijo, esInventario };
 }
 
+interface EntornoDeLineas {
+  catalogos: Catalogos;
+  fechaDeEmision: string;
+  deLaFactura: readonly MarcaDeLineaDeFactura[];
+}
+
 function describir(
   linea: SolicitudDeLinea,
   numero: number,
-  { catalogos, fechaDeEmision }: { catalogos: Catalogos; fechaDeEmision: string },
+  { catalogos, fechaDeEmision, deLaFactura }: EntornoDeLineas,
 ): { descripcion: DescripcionDeLinea; avisos: string[] } {
   const concepto = conceptoDe(linea, catalogos);
   const conIdp = idpEscritoDe(linea) !== null;
   const tipo = linea.tipo ?? (conIdp ? 'bien' : concepto.tipoPorOmision);
-  const destino = destinoDelCosto(linea, concepto, { numero, tipo });
+  const destino = destinoDelCosto(linea, concepto, { numero, tipo, deLaFactura });
   const { combustible, exento, avisos } = resolverCombustible(linea, {
     combustibles: catalogos.combustibles,
     fechaDeEmision,
