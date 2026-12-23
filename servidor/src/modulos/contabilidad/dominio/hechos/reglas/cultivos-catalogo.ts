@@ -4,8 +4,8 @@ import {
   ReglaDeAjusteDeDivisionDesdeVariacion,
 } from './cultivos-ajustes-de-division.js';
 import { ReglaDeAsignacionAnulada, ReglaDeCostoAsignado } from './cultivos-asignaciones.js';
+import { ReglaDeCicloCerrado } from './cultivos-ciclo-cerrado.js';
 import {
-  ReglaDeCicloCerrado,
   ReglaDeCicloReabierto,
   ReglaDeInicioDeProduccionAnulado,
   ReglaDePlantacionEnProduccion,

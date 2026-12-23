@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { ReglaDeCicloCerrado } from './cultivos-ciclo-cerrado.js';
 import {
-  ReglaDeCicloCerrado,
   ReglaDeCicloReabierto,
   ReglaDeInicioDeProduccionAnulado,
   ReglaDePlantacionEnProduccion,
@@ -8,6 +8,7 @@ import {
 import { ReglaDeCosechaAnulada, ReglaDeCosechaRegistrada } from './cultivos-cosechas.js';
 import { ReglaDeAplicacionAnulada, ReglaDeInsumosAplicados, ReglaDeInsumosRecalculados } from './cultivos-insumos.js';
 import { ReglaDeAjusteDeRentaAnulado, ReglaDeRentaAjustadaAlCerrar } from './cultivos-renta-en-especie.js';
+import { contexto } from './pruebas-de-costos.soporte.js';
 import { descuadre, evento, lineasDe } from './pruebas-de-reglas.soporte.js';
 
 const base = {
@@ -152,24 +153,26 @@ describe('cierre y plantación en producción (§9.3)', () => {
     ...{ diferenciaCentavos: 0, ajustadoCentavos: 0, absorbidoCentavos: 0, aResultadosCentavos: 0 },
     ...{ deterioroCentavos: 0, documentosDeInventarioIds: [] as string[] },
   };
-  const cierre = { ...base, ...sinMontos, cierreId: 'ci-1', diferenciaCentavos: 900, deterioroCentavos: 200 };
+  const cierre = { ...base, ...sinMontos, cierreId: 'ci-1', diferenciaCentavos: 200, deterioroCentavos: 200 };
   const dosDocumentos = { documentosDeInventarioIds: ['adicional', 'rebaja'] };
   const cerrar = (cambios: object = {}) =>
-    new ReglaDeCicloCerrado().planear(evento('cultivos.ciclo_cerrado', { ...cierre, ...cambios }));
+    new ReglaDeCicloCerrado().planear(evento('cultivos.ciclo_cerrado', { ...cierre, ...cambios }), contexto);
 
-  it('el cierre con diferencia espera completo; sin montos ni documentos no lleva partida', () => {
-    expect(cerrar()).toMatchObject({ tipo: 'en_espera', codigo: 'cierre_pendiente_de_inventarios' });
+  it('el cierre anterior sin documentos lleva el deterioro; sin montos ni documentos no lleva partida', () => {
+    const plan = cerrar();
+
+    expect(lineasDe(plan)).toMatchObject([
+      { rol: 'deterioro_de_produccion_agricola', debe: 200 },
+      { rol: 'cultivos_en_proceso', haber: 200 },
+    ]);
     expect(cerrar(sinMontos).tipo).toBe('sin_partida');
   });
 
-  it('con diferencia 0 y ajustes compensados en dos documentos, espera', () => {
+  it('el cierre anterior con documentos espera y su partida es accesoria', () => {
     const compensados = { ...sinMontos, ...dosDocumentos, absorbidoCentavos: -25_000, aResultadosCentavos: 25_000 };
 
     expect(cerrar(compensados)).toMatchObject({ tipo: 'en_espera', codigo: 'cierre_pendiente_de_inventarios' });
-  });
-
-  it('con dos documentos aunque todos los montos netos sean 0, espera', () => {
-    expect(cerrar({ ...sinMontos, ...dosDocumentos }).tipo).toBe('en_espera');
+    expect(cerrar({ ...sinMontos, ...dosDocumentos })).toMatchObject({ partidas: [{ accesoria: true }] });
   });
 
   it('reabrir reversa lo del cierre', () => {

@@ -57,14 +57,19 @@ interface OpcionesDelDestino {
   evento: EventoParaRegla;
   /** `costo_de_ventas` manda al costo de ventas lo que un flete o rebaja encuentra ya salido. */
   ajuste: 'segun_destino' | 'costo_de_ventas';
+  /** El módulo que produjo lo que cambia de costo (el cierre de un ciclo, p. ej.); un flete del usuario no lo lleva. */
+  moduloQueAjusta?: string;
 }
 
-/** La salida que ordenó otro módulo: su concepto o, sin él, la cuenta de ese módulo. */
-function cuentaDelOtroModulo(salida: DestinoDeSalidaEnEvento, evento: EventoParaRegla): Cuenta {
+/**
+ * La salida que ordenó otro módulo. La de un módulo con cuenta propia va siempre a ella (la toma de ahí al asentar lo suyo);
+ * lo que un módulo productor ajusta va a la cuenta de quien produjo; si no, el concepto de la salida.
+ */
+function cuentaDelOtroModulo(salida: DestinoDeSalidaEnEvento, { evento, moduloQueAjusta }: OpcionesDelDestino): Cuenta {
+  const propia = CUENTA_POR_MODULO[salida.moduloDeOrigen ?? ''] ?? CUENTA_POR_MODULO[moduloQueAjusta ?? ''];
+  if (propia) return { rol: propia };
   if (salida.conceptoDeGastoId) return gastoDelConcepto(salida.conceptoDeGastoId, evento);
-  const rol = CUENTA_POR_MODULO[salida.moduloDeOrigen ?? ''];
-  if (!rol) throw new SalidaSinReglaDelModulo(salida.moduloDeOrigen ?? 'otro');
-  return { rol };
+  throw new SalidaSinReglaDelModulo(salida.moduloDeOrigen ?? 'otro');
 }
 
 const esDeOtroModulo = (salida: DestinoDeSalidaEnEvento): boolean =>
@@ -74,9 +79,9 @@ const esDeOtroModulo = (salida: DestinoDeSalidaEnEvento): boolean =>
  * Lo que nunca cambia con la opción de la empresa: el retiro, la donación, el faltante sin soporte, la obra y el otro
  * módulo (ni son venta ni siempre se deducen).
  */
-function cuentaFija(salida: DestinoDeSalidaEnEvento, evento: EventoParaRegla): Cuenta | null {
+function cuentaFija(salida: DestinoDeSalidaEnEvento, opciones: OpcionesDelDestino): Cuenta | null {
   if (salida.destino === 'obra_de_activo_fijo') return { rol: 'construcciones_en_curso' };
-  if (esDeOtroModulo(salida)) return cuentaDelOtroModulo(salida, evento);
+  if (esDeOtroModulo(salida)) return cuentaDelOtroModulo(salida, opciones);
   if (salida.causa === 'retiro_del_dueno') return { rol: 'retiros_del_propietario' };
   if (salida.causa === 'donacion') return cuentaDeLaSalidaEspecial(salida.causa);
   if (salida.clase === 'ajuste' && !salida.conSoporte) return cuentaDelFaltante(false);
@@ -96,10 +101,11 @@ const sinSalidaPropia = (salida: DestinoDeSalidaEnEvento): boolean =>
  * La cuenta donde queda lo que cambia del costo de una salida ya registrada (§CT-INV-b.6), con su centro de costo. El
  * traslado no cambia de cuenta: sigue en el inventario de su tipo.
  */
-export function cuentaDelDestino(salida: DestinoDeSalidaEnEvento, { evento, ajuste }: OpcionesDelDestino): Cuenta {
+export function cuentaDelDestino(salida: DestinoDeSalidaEnEvento, opciones: OpcionesDelDestino): Cuenta {
+  const { evento, ajuste } = opciones;
   const tipo = salida.tipoDeInventario;
   if (salida.clase === 'salida_de_traslado') return { rol: 'inventario', llave: tipo };
-  const fija = cuentaFija(salida, evento);
+  const fija = cuentaFija(salida, opciones);
   const { localidadId, departamentoId } = salida;
   if (fija) return { ...fija, localidadId, departamentoId };
   if (sinSalidaPropia(salida) || ajuste === 'costo_de_ventas') return { rol: 'costo_de_ventas', llave: tipo };
