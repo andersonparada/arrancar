@@ -38,6 +38,17 @@ const rentabilidad = async () => {
   return { ingresos: fila.ingresos, costo: fila.costoVendido, aviso: reporte.notas.find((n) => n.startsWith('Falta')) };
 };
 
+/** El costo que Inventarios le puso a la salida del artículo que descargó la línea. */
+const costoEnElKardex = async (lineaId: string, articuloId: string) => {
+  const [fila] = await comoPropietario<{ costo: string }>(
+    `select coalesce(sum(abs(m.costo_total)), 0)::text as costo from cuentas_por_cobrar.lineas_de_venta l
+       join inventarios.movimientos m on m.documento_id = l.documento_de_inventario_id and m.vigente
+      where l.id = $1 and m.articulo_id = $2`,
+    [lineaId, articuloId],
+  );
+  return Number(fila!.costo);
+};
+
 describe('maíz vendido sin existencia y descargado después', () => {
   it('avisa lo que falta y, al descargarlo, entra una sola vez en la rentabilidad y en lo por facturar', async () => {
     const otro = await articuloALaVenta(e, 0);
@@ -64,7 +75,9 @@ describe('maíz vendido sin existencia y descargado después', () => {
     expect(pendiente.aviso).toContain('Falta 1 venta por Q1,000.00');
     expect(hecha, JSON.stringify(hecha)).toMatchObject([{ descargada: true }]);
     expect(Number(despues.ingresos) - Number(antes.ingresos)).toBeCloseTo(1000, 2);
-    expect(Number(despues.costo)).toBeGreaterThan(Number(antes.costo));
+    const costoDeLaSalida = await costoEnElKardex(lineaId, x.maizId);
+    expect(costoDeLaSalida).toBeGreaterThan(0);
+    expect(Number(despues.costo) - Number(antes.costo)).toBeCloseTo(costoDeLaSalida, 2);
     expect(despues.aviso).toBeUndefined();
     expect(porFacturar.filas.filter((f) => f.total === '1010.00')).toHaveLength(1);
   });
