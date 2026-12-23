@@ -15,11 +15,19 @@ export interface CargaInicialParaModulos {
 export class AtenderOrdenesDeDatosDeEmpresa {
   constructor(private readonly dependencias: Dependencias) {}
 
-  /** Toma un bloqueo compartido sobre la carga inicial: quien intente cerrarla espera a que termine el que pregunta. */
-  obtenerCargaInicial(operador: Operador, empresaId: string): Promise<CargaInicialParaModulos> {
+  /**
+   * Toma un bloqueo compartido sobre la carga inicial: quien intente cerrarla espera a que termine el que pregunta.
+   * Con `sinBloqueo` solo lee, para las consultas de solo lectura.
+   */
+  obtenerCargaInicial(
+    operador: Operador,
+    { empresaId, sinBloqueo = false }: { empresaId: string; sinBloqueo?: boolean | undefined },
+  ): Promise<CargaInicialParaModulos> {
     const { unidadDeTrabajo, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar({ ...operador, empresaId }, async () => {
-      const { fechaDeInicio, cerrada } = await consultas.cargaInicialBloqueandoElCierre(empresaId);
+      const { fechaDeInicio, cerrada } = sinBloqueo
+        ? await consultas.cargaInicial(empresaId)
+        : await consultas.cargaInicialBloqueandoElCierre(empresaId);
       return { fechaDeInicio, cerrada };
     });
   }

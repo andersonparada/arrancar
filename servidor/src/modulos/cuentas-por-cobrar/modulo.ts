@@ -3,6 +3,7 @@ import { ETIQUETAS_DE_CUENTAS_POR_COBRAR } from './etiquetas-de-configuracion.js
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeAplicacionesComponidas } from './composicion/aplicaciones.js';
+import { rutasDeCastigosComponidas } from './composicion/castigos.js';
 import { rutasDeCobrosComponidas } from './composicion/cobros.js';
 import { rutasDeDepositosDeEfectivoComponidas } from './composicion/depositos-de-efectivo.js';
 import { rutasDePagosEnCajaComponidas } from './composicion/pagos-en-caja.js';
@@ -92,6 +93,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     rutasDeDepositosDeEfectivoComponidas(),
     ...rutasDeSaldosComponidas(),
     rutasDeDevolucionesComponidas(),
+    rutasDeCastigosComponidas(),
     rutasDeReportesDeCarteraComponidas(),
     rutasDeSaldosInicialesComponidas(),
     // generador: rutas

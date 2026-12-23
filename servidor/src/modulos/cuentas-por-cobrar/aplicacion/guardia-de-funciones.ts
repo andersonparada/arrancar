@@ -61,6 +61,11 @@ export class GuardiaDeFunciones {
     });
   }
 
+  /** Para una consulta exenta: de solo lectura y con los tiempos máximos cortos (`UnidadDeTrabajo.consultar`). */
+  consultar<Resultado>(contexto: ContextoEmpresa, trabajo: () => Promise<Resultado>): Promise<Resultado> {
+    return this.dependencias.unidadDeTrabajo.consultar(contexto, trabajo);
+  }
+
   private async exigir(funcion: NombreDeFuncion): Promise<void> {
     await this.dependencias.candado.tomarCompartido();
     const funciones = await this.dependencias.funciones.leer();
@@ -87,7 +92,12 @@ export abstract class CasoDeUsoConFuncion<Entrada, Salida, Previo = void> {
   async ejecutar(operador: Operador, entrada: Entrada): Promise<Salida> {
     const previo = await this.antesDeAbrir(operador, entrada);
     const contexto = this.contextoDe(operador, previo);
-    return this.guardia.ejecutar(contexto, this.requisito, () => this.correr(operador, entrada, previo));
+    return this.abrir(contexto, () => this.correr(operador, entrada, previo));
+  }
+
+  /** Cómo se abre la transacción del caso de uso. */
+  protected abrir(contexto: Operador, trabajo: () => Promise<Salida>): Promise<Salida> {
+    return this.guardia.ejecutar(contexto, this.requisito, trabajo);
   }
 
   protected contextoDe(operador: Operador, _previo: Previo): Operador {

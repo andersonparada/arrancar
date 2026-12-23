@@ -624,7 +624,9 @@ ajuste lo dice en su ayuda.
 `fecha`; `monto > 0` (≤ saldo: dominio); `causa in ('gestion_agotada', 'cobro_judicial', 'prescripcion', 'insolvencia',
 'otra')`; `motivo` 1–500; `respaldo` text 1–200 (número de demanda, gestiones); `archivo_id` (FK `core.archivos`,
 `recurso_dueno = 'cuentas-por-cobrar.castigos'`); `regimen_isr_de_la_empresa` (copiado: dice si puede tener efecto fiscal);
-anulación completa. Índice `(empresa_id, fecha)`, `(cargo_id)`.
+anulación completa. Índice `(empresa_id, fecha)`, `(cargo_id)`. El régimen copiado es `utilidades`,
+`opcional_simplificado`, `exento`, `no_aplica` o `sin_datos`; la fecha mínima y los avisos, en `diseno-ventas-y-caja.md`,
+«revisión de CXC-8 y CXC-8c».
 
 `recuperaciones`: `castigo_id`, `fecha`, `monto > 0` (Σ ≤ castigo), `motivo`, anulación completa. Una recuperación
 **reabre** saldo por su monto para que el cobro se aplique como cualquier otro. **[validación 2026-11-19, V-12]**: es renta
@@ -861,13 +863,14 @@ con «Quitar», en la ficha del recibo (CXC-5; auditoría `quitar`). Estado `rec
 ### 8.7 Castigo y recuperación (`castigos.crear`, `.anular`, `.recuperar`)
 
 Castigo sobre el saldo de un cargo con causa, motivo, respaldo y archivo (aviso si falta el respaldo, no bloqueo). Muestra
-el aviso del dictamen: «El IVA de esta factura no se recupera; el castigo no toca el Libro de ventas» y, según el régimen
-de ISR copiado, «Puede ser deducible (ISR art. 21) si: es del giro habitual, hubo gestión de cobro o un procedimiento
-judicial iniciado **antes de la prescripción** (dos años para el comerciante) y el método no cambió sin autorización de la
-SAT» o «No tiene efecto fiscal en su régimen» **[validación 2026-11-19, V-12]**. Recuperar reabre saldo, con el aviso
-«Lo recuperado es renta gravada de este período (ISR art. 21 num. 20)» solo si el castigo es de régimen `utilidades`, y
-«No tiene efecto fiscal en su régimen» en los demás; en ninguno genera débito de IVA. Auditoría `anular` del castigo con el
-DTO.
+los avisos aprobados en `diseno-ventas-y-caja.md`, «revisión de CXC-8 y CXC-8c», punto 3. En todo régimen:
+«El castigo no cambia el Libro de ventas ni devuelve el impuesto ya declarado por esta factura»; con `utilidades`,
+«Puede ser deducible del ISR (art. 21) si es del giro habitual y guarda los requerimientos de cobro o el proceso
+judicial, hechos antes de que la deuda prescriba. Consulte a su contador»; con `opcional_simplificado`, `exento` o
+`no_aplica`, «No tiene efecto en el ISR en su régimen»; con `sin_datos`, que no se conoce el régimen y dónde registrarlo.
+Recuperar reabre saldo, con «Si este castigo se dedujo del ISR, lo recuperado es renta gravada del período en que se
+recupera (art. 21)» (`utilidades`), su texto propio sin datos o el de sin efecto; en ninguno genera débito de IVA.
+Auditoría `anular` del castigo con el DTO.
 
 ### 8.8 Avisos de otros módulos
 
@@ -1189,7 +1192,7 @@ siguiente al programar.
 | CXC-6c | Saldos iniciales de clientes. **Hecho** (2026-12-22; ver «CXC-6c: pantallas» en `diseno-ventas-y-caja.md`) | frontend | CXC-6 | — |
 | **CXC-7** | Reportes de §14.2 | backend | CXC-4 | — |
 | CXC-7c | Pantallas de reportes | frontend | CXC-7 | — |
-| **CXC-8** | Castigos y recuperaciones con archivo y los avisos de V-12; revisión de `seguridad` del archivo antes de unir | backend | CXC-3 | — |
+| **CXC-8** | Castigos y recuperaciones con archivo y los avisos de V-12; revisión de `seguridad` del archivo antes de unir. **Hecha (2026-12-23): favorable con las condiciones C-1, C-2 y C-3, ya programadas** | backend | CXC-3 | — |
 | CXC-8c | Castigos | frontend | CXC-8 | — |
 | VC-QA | Punta a punta: importar DTE emitidos → registrar → retención esperada → nota de crédito con ajuste proporcional → cobrar con depósito y retención → constancia → libro y declaración con remanente → ISR mensual → cheque rechazado → saldo inicial y cierre de la carga; con la cartera apagada | pruebas-qa | Todo lo anterior | — |
 | CXC-9 | (Después, VC-P14 a) Estimación de incobrables | backend y frontend | CXC-8 | — |

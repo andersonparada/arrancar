@@ -12,9 +12,11 @@ export const NOMBRES_DE_CAUSA: Record<string, string> = {
 };
 
 export const NOMBRES_DE_REGIMEN: Record<string, string> = {
-  utilidades: 'Sobre utilidades',
+  utilidades: 'Sobre las utilidades',
   opcional_simplificado: 'Opcional simplificado',
   exento: 'Exento',
+  no_aplica: 'No aplica',
+  sin_datos: 'Sin registrar',
 };
 
 const COLUMNAS_DE_CASTIGOS = [

@@ -8047,3 +8047,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   servidor tal cual («hacen falta 11 cajas»). La forma de pago lleva ahora el siguiente precio ya cargado. Detalle y pendientes en §19.5
   de `docs/modulos/diseno-dia-de-la-cuadrilla.md`.
 - **2026-12-23 — VCJ-6:** menú del día, bandeja «Por descargar» con reparto por lotes, lote vencido con autorización de otra persona, mes abierto, módulos que no se desactivan con ventas por descargar y Cultivos por el documento de cada línea (`diseno-ventas-y-caja.md`, «VCJ-6»). Vender de varios lotes en el mostrador queda en VCJ-6b.
+- **2026-12-23, CXC-8 (Ventas y cobros), servidor.** Castigos y recuperaciones de cartera, con el archivo del respaldo y los avisos según la
+  clase del cargo y el régimen de ISR. Sin migración. Un castigo con recuperaciones vigentes no se anula. Falta CXC-8c (pantallas) y que
+  Contabilidad escuche sus eventos. Detalle en `docs/modulos/diseno-ventas-y-caja.md`, «CXC-8: decisiones».
+- **2026-12-23, CXC-8c (Ventas y cobros), pantallas.** Lista y ficha de castigos, castigar desde el estado de cuenta y la ficha del
+  documento, recuperación, anulación y archivo del respaldo. Detalle en `docs/modulos/diseno-ventas-y-caja.md`, «CXC-8c: pantallas».
+- **2026-12-23, CXC-8 y CXC-8c: correcciones de la revisión.** La fecha de un castigo o una recuperación cuenta desde que
+  el monto cabe en todos los cortes; el régimen de ISR distingue «no aplica» de «sin registrar»; montos parciales en
+  pantalla. Sin migración. Nace ARC-1 (core) y CXC-3b-R se termina antes de la demo. Detalle en
+  `docs/modulos/diseno-ventas-y-caja.md`, «revisión de CXC-8 y CXC-8c».

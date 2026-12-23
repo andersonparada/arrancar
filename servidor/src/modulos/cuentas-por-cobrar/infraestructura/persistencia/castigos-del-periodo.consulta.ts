@@ -3,6 +3,7 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { CastigoDelPeriodo } from '../../dominio/reportes-de-cartera/castigos.js';
 import type { Rango } from '../../dominio/reportes-de-cartera/rango.js';
+import { regimenQueRige } from '../empresa-del-castigo.js';
 import { diaDeGuatemala } from './saldos.sql.js';
 
 /** Los hechos de una tabla (`h`) junto a su castigo (`k`), con fecha en el rango o anulados dentro de él. */
@@ -11,7 +12,7 @@ function hechos(tipo: 'castigo' | 'recuperacion', { desde, hasta, clienteId }: F
   const union = tipo === 'castigo' ? 'k.id = h.id' : 'k.id = h.castigo_id';
   const baja = sql.raw(diaDeGuatemala('h.anulado_en'));
   return sql`
-    select h.id, ${tipo} as tipo, k.numero || '/' || k.anio_de_numero as numero, h.fecha::text as fecha,
+    select h.id, ${tipo} as tipo, k.numero || '/' || k.anio_de_numero as numero, h.fecha::text as fecha, k.fecha::text as fecha_del_castigo,
       case when d.origen = 'venta_de_control' then 'control' else 'formal' end as clase,
       concat_ws('-', d.serie, d.numero) as documento, k.causa, k.regimen_isr_de_la_empresa as regimen,
       h.monto::text as monto, h.motivo, case when h.id = k.id then k.respaldo end as respaldo,
@@ -34,6 +35,7 @@ interface Fila extends Record<string, unknown> {
   tipo: CastigoDelPeriodo['tipo'];
   numero: string;
   fecha: string;
+  fecha_del_castigo: string;
   clase: CastigoDelPeriodo['clase'];
   documento: string;
   causa: string;
@@ -47,12 +49,13 @@ interface Fila extends Record<string, unknown> {
   nit: string | null;
 }
 
-function aCastigo({ monto, regimen, baja, cliente_id, cliente_nombre, ...fila }: Fila): CastigoDelPeriodo {
+async function aCastigo(leida: Fila): Promise<CastigoDelPeriodo> {
+  const { monto, regimen, baja, cliente_id, cliente_nombre, fecha_del_castigo, ...fila } = leida;
   return {
     ...fila,
     clienteId: cliente_id,
     clienteNombre: cliente_nombre,
-    regimenIsr: regimen,
+    regimenIsr: await regimenQueRige(regimen, fecha_del_castigo),
     montoCentavos: aCentavos(monto),
     fechaDeAnulacion: baja,
   };
@@ -61,5 +64,7 @@ function aCastigo({ monto, regimen, baja, cliente_id, cliente_nombre, ...fila }:
 export async function castigosDelPeriodo(filtro: Filtro): Promise<CastigoDelPeriodo[]> {
   const { rows } = await transaccionEnCurso().execute<Fila>(sql`
     ${hechos('castigo', filtro)} union all ${hechos('recuperacion', filtro)} order by fecha, numero, tipo`);
-  return rows.map(aCastigo);
+  const castigos: CastigoDelPeriodo[] = [];
+  for (const fila of rows) castigos.push(await aCastigo(fila));
+  return castigos;
 }
