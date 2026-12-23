@@ -1,4 +1,6 @@
+import type { ClaseDeNovedad } from '../../dominio/datos-de-novedad.js';
 import type { EstadoDePlanilla, TipoDePlanilla } from '../../dominio/datos-de-planilla.js';
+import type { CausaDelDiaIncompleto } from '../../dominio/dias-de-cuadrilla/datos-del-dia.js';
 import type { ComputoDeFiniquitoDto } from './computo-de-finiquito.dto.js';
 import type { LineaDeReciboDto, ReciboDto } from './recibo.dto.js';
 
@@ -18,6 +20,22 @@ export interface ReciboImprimible extends Omit<ReciboDto, 'lineas'> {
   codigoDelTrabajador: string;
   nombreDelPuesto: string;
   lineas: LineaImprimible[];
+}
+
+/** Lo que el recibo no guarda de una novedad pagada: su fecha, sus labores y si el día quedó cortado (PL-DIA §12.1). */
+export interface DetalleDeNovedad {
+  novedadId: string;
+  fecha: string;
+  clase: ClaseDeNovedad;
+  /** La descripción de cada tarjeta que la novedad paga («Corte · por caja»); vacía fuera de El día de la cuadrilla. */
+  labores: string[];
+  /** La unidad del destajo, si nació de una labor. */
+  unidad: string | null;
+  causa: CausaDelDiaIncompleto | null;
+  /** La parte del día que la persona trabajó, según la asistencia. */
+  parte: string | null;
+  /** La puso la oficina al atender el día («Se pagó aparte»): no es de ninguna labor. */
+  pagadaAparte: boolean;
 }
 
 /** Las reglas con que la empresa imprime los recibos (configuración de `planilla.recibos_pdf.*`). */
@@ -75,6 +93,8 @@ export interface DatosDelPdfDeRecibos {
   planilla: PlanillaParaImprimir;
   recibos: ReciboImprimible[];
   politica: PoliticaDeImpresion;
+  /** El detalle por fecha y labor de lo trabajado; solo lo lleva el recibo de pago, no la constancia. */
+  detalle?: DetalleDeNovedad[];
   /** Con esto el PDF es la constancia de liquidación de un finiquito, no el recibo de pago. */
   constancia?: {
     computos: ComputoDeFiniquitoDto[];

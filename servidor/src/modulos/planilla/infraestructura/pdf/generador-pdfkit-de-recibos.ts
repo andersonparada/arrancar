@@ -40,7 +40,8 @@ function documentoNuevo(datos: DatosDelPdfDeRecibos): PDFKit.PDFDocument {
 function hojaDe(recibo: ReciboImprimible, datos: DatosDelPdfDeRecibos) {
   const { politica, constancia } = datos;
   if (constancia === undefined) {
-    const boleta = armarBoleta(recibo, { mostrarAportesPatronales: politica.mostrarAportesPatronales });
+    const { mostrarAportesPatronales } = politica;
+    const boleta = armarBoleta(recibo, { mostrarAportesPatronales, detalle: datos.detalle });
     return { boleta, leyenda: politica.leyendaDeConformidad, titulo: undefined, rotulos: undefined };
   }
   const propios = constancia.computos.filter(({ reciboId }) => reciboId === recibo.id);

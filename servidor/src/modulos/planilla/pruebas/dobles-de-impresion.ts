@@ -2,6 +2,7 @@ import type {
   DatosDelPdfDeRecibos,
   LineaImprimible,
   PoliticaDeImpresion,
+  DetalleDeNovedad,
   ReciboImprimible,
 } from '../aplicacion/dto/impresion.dto.js';
 import type {
@@ -119,6 +120,11 @@ export function reciboDePrueba(cambios: Partial<ReciboImprimible> = {}): ReciboI
 /** Los recibos de la planilla y quién los consulta: todos o ninguno, a la manera de la base. */
 export class RecibosParaImprimirEnMemoria implements ConsultasParaImprimir {
   constructor(public recibosGuardados: ReciboImprimible[] = []) {}
+  detalle: DetalleDeNovedad[] = [];
+
+  async detalleDeNovedades(ids: string[]): Promise<DetalleDeNovedad[]> {
+    return this.detalle.filter(({ novedadId }) => ids.includes(novedadId));
+  }
 
   async recibos(): Promise<ReciboImprimible[]> {
     return this.recibosGuardados;

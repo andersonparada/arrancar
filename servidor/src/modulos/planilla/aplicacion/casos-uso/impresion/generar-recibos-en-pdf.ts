@@ -52,6 +52,12 @@ const nombreDelArchivo = (planilla: PlanillaParaImprimir, recibos: ReciboImprimi
   return recibos.length === 1 && unico ? `recibo-${base}-${unico.numero}.pdf` : `recibos-${base}.pdf`;
 };
 
+/** Las novedades que pagan los ingresos de esos recibos. */
+const novedadesDe = (recibos: ReciboImprimible[]): string[] =>
+  recibos.flatMap(({ lineas }) =>
+    lineas.flatMap(({ tipo, novedadId }) => (tipo === 'ingreso' && novedadId !== null ? [novedadId] : [])),
+  );
+
 export class GenerarRecibosEnPdf {
   constructor(private readonly dependencias: DependenciasDeImpresion) {}
 
@@ -78,11 +84,13 @@ export class GenerarRecibosEnPdf {
       maximo: politica.maximoPorSolicitud,
     });
     const conDetalle = politica.rotuloDeEmbargos === 'concepto' && puedeVerEmbargos(solicitud.vista);
+    const paraQuienMira = recibosParaQuienMira(recibos, conDetalle);
     return {
       empresa: await empresa.datos(operador),
       planilla,
-      recibos: recibosParaQuienMira(recibos, conDetalle),
+      recibos: paraQuienMira,
       politica,
+      detalle: await impresion.detalleDeNovedades(novedadesDe(paraQuienMira)),
     };
   }
 }

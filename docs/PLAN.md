@@ -8141,3 +8141,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23 — MOD-VIS-3 (Planilla).** Sin Bancos la pantalla se llama «Pagos», los retiros solo salen si quedan guardados
   y no se ofrecen los permisos ni las variables de pagar por el banco; lo contable (textos y variables) solo con Contabilidad.
   Sin migraciones. Decisiones y pendientes en `docs/modulos/estudio-modulos-apagados.md`.
+- **2026-12-23 — Planilla PL-DIA-11 (recibo y libro de salarios).** El recibo de pago agrupa lo trabajado por concepto y lo detalla por
+  fecha, labor, forma, cantidad, precio e importe; los complementos dicen sus fechas y los días cortados por la lluvia o la empresa
+  se anotan. El libro de salarios lleva los días de verdad trabajados y, a destajo, las horas cuando se conocen. Por confirmar: «Se
+  pagó aparte» va en su renglón, sin labor. Migración Planilla `0113`. Decisiones y pendientes en
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.8.

@@ -1,13 +1,10 @@
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { montoParaElPdf } from '../../../core/impresion/pdf/monto-del-pdf.js';
-import type { LineaImprimible, ReciboImprimible } from '../dto/impresion.dto.js';
+import type { DetalleDeNovedad, LineaImprimible, ReciboImprimible } from '../dto/impresion.dto.js';
+import { ingresosAgrupados, loTrabajado, type LoTrabajado } from './detalle-de-lo-trabajado.js';
+import { filaDe, sinCerosDeSobra, type FilaDeBoleta } from './fila-de-boleta.js';
 
-/** Una fila de la boleta: qué es, de dónde sale la cifra y cuánto es. */
-export interface FilaDeBoleta {
-  descripcion: string;
-  detalle: string;
-  monto: string;
-}
+export type { FilaDeBoleta };
 
 /** Lo que dice un recibo al trabajador, ya con el texto y los montos como se imprimen. */
 export interface Boleta {
@@ -22,39 +19,34 @@ export interface Boleta {
   totalDeDescuentos: string;
   neto: string;
   notas: string[];
+  /** El detalle por fecha y labor que va bajo los ingresos; sin él, no se dibuja. */
+  trabajado?: LoTrabajado;
 }
 
 export interface OpcionesDeBoleta {
   mostrarAportesPatronales: boolean;
   /** Bajo un embargo que tomó de más de una fuente del finiquito, una fila «de ellos» con lo de cada fuente (versión 2). */
   conReparto?: boolean;
+  /** Con él, las líneas de un mismo concepto se agrupan y sale «Detalle de lo trabajado» (solo el recibo de pago). */
+  detalle?: DetalleDeNovedad[];
 }
 
 const SIN_CUOTA_POR_NO_AFILIADO = 'Trabajador no afiliado al IGSS: no se descontó la cuota laboral.';
 const SIN_CUOTA_POR_EMPRESA = 'La empresa no cotizó al IGSS en este período: no se descontó la cuota laboral.';
 
-/** `110.0000` se lee `110.00`; los demás decimales se conservan. */
-const sinCerosDeSobra = (cifra: string): string => cifra.replace(/(\.\d\d)00$/, '$1');
-
-function detalleDe(linea: LineaImprimible): string {
-  if (linea.cantidad === null) return '';
-  const cantidad = sinCerosDeSobra(linea.cantidad);
-  return linea.valor === null ? cantidad : `${cantidad} × ${sinCerosDeSobra(linea.valor)}`;
-}
-
-function filaDe(linea: LineaImprimible): FilaDeBoleta {
-  return {
-    descripcion: linea.nombreDelConcepto,
-    detalle: detalleDe(linea),
-    monto: montoParaElPdf(aCentavos(linea.monto ?? '0')),
-  };
-}
-
 /** Las líneas de un tipo que se imprimen y valen algo; las provisiones nunca se muestran al trabajador. */
+const lineasDe = (recibo: ReciboImprimible, tipo: LineaImprimible['tipo']): LineaImprimible[] =>
+  recibo.lineas.filter((linea) => linea.tipo === tipo && linea.imprimir && aCentavos(linea.monto ?? '0') !== 0);
+
 function filasDe(recibo: ReciboImprimible, tipo: LineaImprimible['tipo'], conReparto = false): FilaDeBoleta[] {
-  return recibo.lineas
-    .filter((linea) => linea.tipo === tipo && linea.imprimir && aCentavos(linea.monto ?? '0') !== 0)
-    .flatMap((linea) => [filaDe(linea), ...(conReparto ? filaDelReparto(linea) : [])]);
+  return lineasDe(recibo, tipo).flatMap((linea) => [filaDe(linea), ...(conReparto ? filaDelReparto(linea) : [])]);
+}
+
+/** Los ingresos de la boleta: con el detalle a mano, agrupados por concepto y con lo trabajado aparte. */
+function ingresosDe(recibo: ReciboImprimible, detalle?: DetalleDeNovedad[]): Pick<Boleta, 'ingresos' | 'trabajado'> {
+  if (detalle === undefined) return { ingresos: filasDe(recibo, 'ingreso') };
+  const lineas = lineasDe(recibo, 'ingreso');
+  return { ingresos: ingresosAgrupados(lineas, detalle), trabajado: loTrabajado(lineas, detalle) };
 }
 
 const FUENTES_DEL_REPARTO = [
@@ -92,7 +84,7 @@ export function armarBoleta(recibo: ReciboImprimible, opciones: OpcionesDeBoleta
       puesto: recibo.nombreDelPuesto,
     },
     diasPagados: sinCerosDeSobra(recibo.diasPagados),
-    ingresos: filasDe(recibo, 'ingreso'),
+    ...ingresosDe(recibo, opciones.detalle),
     descuentos: filasDe(recibo, 'descuento', opciones.conReparto),
     aportes: opciones.mostrarAportesPatronales ? filasDe(recibo, 'aporte_patronal') : [],
     devengado: montoDe(recibo.devengado),

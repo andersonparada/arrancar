@@ -44,7 +44,8 @@ export function libroDeSalarios(filtro: FiltroDeReporte): Promise<FilaDeReporte[
       c.nombre_del_puesto as puesto, rl.antiguedad_desde::text as fecha_de_ingreso, rl.fecha_de_fin::text as fecha_de_retiro,
       r.periodo_desde::text as periodo_desde, r.periodo_hasta::text as periodo_hasta, r.dias_pagados::text as dias_pagados,
       r.dias_laborados::text as dias_laborados, c.tipo_de_pago, c.jornada, c.horas_semanales::text as horas_semanales,
-      x.*, r.devengado, r.descuentos, r.neto
+      td.contados::text as dias_contados, td.trabajados::text as dias_de_las_partes,
+      (not td.unidades_sin_horas)::int as horas_conocidas, x.*, r.devengado, r.descuentos, r.neto
     from ${RECIBOS_Y_PLANILLAS} ${TRABAJADOR_Y_TERCERO}
     join planilla.condiciones c on c.id = r.condicion_id
     join planilla.relaciones_laborales rl on rl.id = r.relacion_id
@@ -52,6 +53,7 @@ export function libroDeSalarios(filtro: FiltroDeReporte): Promise<FilaDeReporte[
       select ${COLUMNAS_DE_DINERO}
       from planilla.lineas_de_recibo l join planilla.conceptos co on co.id = l.concepto_id where l.recibo_id = r.id
     ) x on true
+    left join lateral planilla.tiempo_trabajado_del_recibo(r.id) td on true
     where ${recibosVigentesEn('r.periodo_hasta', filtro)}
     order by pl.hasta, te.nombre_mostrar, r.periodo_desde`);
 }

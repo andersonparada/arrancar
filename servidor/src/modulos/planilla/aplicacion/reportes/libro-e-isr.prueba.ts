@@ -38,6 +38,33 @@ const filaDeRecibo = (cambios: Record<string, string | number | null> = {}) => (
 });
 
 describe('libro de salarios (equivalente)', () => {
+  it('los días de cuadrilla cuentan por lo trabajado, no por lo que la lluvia obligó a pagar', () => {
+    const { filas } = completarElLibro([
+      filaDeRecibo({ tipoDePago: 'jornal', diasLaborados: '2.00', diasContados: '2', diasDeLasPartes: '1.5' }),
+      filaDeRecibo({ tipoDePago: 'jornal', diasLaborados: '0.63', diasContados: '0.625', diasDeLasPartes: '0.625' }),
+      filaDeRecibo({ tipoDePago: 'jornal', diasLaborados: '3.00', diasContados: '1', diasDeLasPartes: '0.5' }),
+    ]);
+
+    expect(filas.map((fila) => [fila['diasLaborados'], fila['horasOrdinarias']])).toEqual([
+      ['1.50', '12.00'],
+      ['0.63', '5.00'],
+      ['2.50', '20.00'],
+    ]);
+  });
+
+  it('a destajo las horas salen solo si todos sus días traen su parte', () => {
+    const destajo = { tipoDePago: 'destajo', diasLaborados: '1.00', diasContados: '1', diasDeLasPartes: '1' };
+    const { filas } = completarElLibro([
+      filaDeRecibo({ ...destajo, horasConocidas: 1 }),
+      filaDeRecibo({ ...destajo, horasConocidas: 0 }),
+    ]);
+
+    expect(filas.map((fila) => [fila['horasOrdinarias'], fila['horasExtraordinarias']])).toEqual([
+      ['8.00', '3.50'],
+      [null, null],
+    ]);
+  });
+
   it('la bonificación incentivo, el aguinaldo, el Bono 14 y el IGSS van en columnas separadas, y lo agrupado cuadra', () => {
     const { filas } = completarElLibro([filaDeRecibo()]);
 
