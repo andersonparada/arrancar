@@ -37,10 +37,17 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   'cuentas_por_cobrar.autorizadora_de_operacion(uuid)',
   'cuentas_por_cobrar.continuidad_de_numeracion(uuid,integer)',
   'cuentas_por_cobrar.depositos_de_caja_con_nota(uuid)',
+  // VCJ-6: ven las ventas de todas las cajas y devuelven un número o un sí o no. Las dos «empresas_con_…» cuentan entre
+  // empresas de la cuenta de la transacción, para no desactivar un módulo con ventas por salir en otra de ellas.
+  'cuentas_por_cobrar.descargas_pendientes_hasta(date)',
   'cuentas_por_cobrar.empresas_con_caja_encendida(uuid)',
+  'cuentas_por_cobrar.empresas_con_mercaderia_sin_salir(uuid)',
+  'cuentas_por_cobrar.empresas_con_ventas_por_descargar(uuid)',
+  'cuentas_por_cobrar.menu_con_ventas(uuid)',
   'cuentas_por_cobrar.numeracion_en_uso(uuid)',
   'cuentas_por_cobrar.turno_con_el_cheque(uuid[])',
   'cuentas_por_cobrar.turnos_abiertos_antes_de(date)',
+  'cuentas_por_cobrar.vendido_del_menu(uuid)',
   'empresas.nombres_de_departamentos(uuid[])',
   'empresas.nombres_de_localidades(uuid[])',
   'ganaderia.animales_del_corte(date)',

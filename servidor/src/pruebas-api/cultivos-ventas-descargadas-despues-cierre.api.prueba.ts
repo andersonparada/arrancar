@@ -94,4 +94,19 @@ describe('cierre con diferencia después de descargar lo vendido', () => {
     });
     expect(Number(fila.ajusteVendido) + Number(fila.ajusteOtras)).toBe(await aResultadosDelCierre(caso));
   });
+
+  it('la parte vendida del deterioro cuenta aunque la venta se haya descargado después', async () => {
+    vi.setSystemTime(new Date('2026-11-19T18:00:00Z'));
+    const caso = await nuevoCaso(x, [{ papel: 'principal', precio: '2.00' }]);
+    await gastar(x, caso, { monto: '1000' });
+    const [loteId] = await cosechar(x, caso);
+    await venderYDescargarDespues({ articuloId: caso.articulos[0]!, loteId: loteId! });
+
+    vi.setSystemTime(new Date('2026-11-20T18:00:00Z'));
+    const { deterioro } = await cerrar(x, caso, '2026-11-20');
+
+    expect(Number(deterioro)).toBe(800);
+    const fila = await filaDe(x, caso);
+    expect(fila).toMatchObject({ deterioroVendido: '480.00', deterioroOtros: '320.00' });
+  });
 });
