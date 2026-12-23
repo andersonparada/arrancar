@@ -18,6 +18,8 @@ export interface VentasDelPeriodo {
   rango: Rango;
   /** Las entregadas en el período y las anuladas dentro de él. */
   ventas: VentaLeida[];
+  /** Las mismas sin filtrar por caja, forma ni vendedor, si se filtró: para decir cuánto quedó fuera. */
+  sinFiltrar?: VentaLeida[] | undefined;
   clase: 'todas' | 'formal' | 'control';
   /** Sin el permiso, el detalle no lista las ventas de control (los totales sí las suman). */
   verControl: boolean;
@@ -116,14 +118,22 @@ function totalesDe(filas: readonly Movimiento[]) {
   ];
 }
 
+function notaDeLoFiltrado({ sinFiltrar, rango }: VentasDelPeriodo, filtradas: readonly Movimiento[]): string[] {
+  if (!sinFiltrar) return [];
+  const fuera = neto(movimientos(sinFiltrar, rango)) - neto(filtradas);
+  return [`Fuera del filtro de caja, forma o vendedor: Q ${deCentavos(fuera)} netos.`];
+}
+
 /** «Ventas del período»: por día, forma, clase, caja y vendedor, con lo anulado restado en su fecha (§15.1). */
-export function armarVentasDelPeriodo({ rango, ventas, clase, verControl }: VentasDelPeriodo): CuerpoDeReporte {
+export function armarVentasDelPeriodo(datos: VentasDelPeriodo): CuerpoDeReporte {
+  const { rango, ventas, clase, verControl } = datos;
   const todas = movimientos(ventas, rango);
   const filas = todas.filter(({ venta }) => clase === 'todas' || venta.clase === clase);
   const deLaOtraClase = todas.filter((m) => !filas.includes(m));
   const enDetalle = [...new Set(filas.map(({ venta }) => venta))].filter((v) => verControl || v.clase !== 'control');
   const notas = [
     ...(clase === 'todas' ? [] : [`Fuera del filtro de clase: Q ${deCentavos(neto(deLaOtraClase))} netos.`]),
+    ...notaDeLoFiltrado(datos, todas),
     ...(verControl ? [] : ['El detalle no lista las ventas de control; los totales sí las suman.']),
   ];
   return { totales: totalesDe(filas), secciones: [...resumenes(filas), detalle(enDetalle)], notas };

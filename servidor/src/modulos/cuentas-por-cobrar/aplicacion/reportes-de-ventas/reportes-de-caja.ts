@@ -1,11 +1,12 @@
 import {
-  armarContinuidad,
   armarEfectivoEnTransito,
   armarMovimientos,
   armarRecibosAnulados,
 } from '../../dominio/reportes-de-ventas/caja.js';
+import { armarContinuidad } from '../../dominio/reportes-de-ventas/continuidad.js';
 import { armarCierres, armarFaltantesYSobrantes } from '../../dominio/reportes-de-ventas/cierres.js';
 import type { ConsultasDeCajaParaReportes } from '../puertos/puertos-de-reportes-de-ventas.js';
+import { RECURSO_DE_CAJAS } from '../ve-todas-las-cajas.js';
 import type { DefinicionDeReporte, PedidoDeReporte } from './definicion-de-reporte.js';
 
 const VER_POR_PERSONA = 'reportes-de-ventas.ver-faltantes-por-persona';
@@ -28,7 +29,7 @@ const deTurnos = (caja: ConsultasDeCajaParaReportes): DefinicionDeReporte[] => [
   },
 ];
 
-const deDinero = (caja: ConsultasDeCajaParaReportes): DefinicionDeReporte[] => [
+const deMovimientos = (caja: ConsultasDeCajaParaReportes): DefinicionDeReporte[] => [
   {
     ruta: 'movimientos-de-caja',
     titulo: 'Movimientos de caja',
@@ -43,6 +44,9 @@ const deDinero = (caja: ConsultasDeCajaParaReportes): DefinicionDeReporte[] => [
     armar: async ({ solicitud, hoy }) =>
       armarEfectivoEnTransito(await caja.movimientosEnTransito(solicitud.cajaId), hoy),
   },
+];
+
+const deNumeros = (caja: ConsultasDeCajaParaReportes): DefinicionDeReporte[] => [
   {
     ruta: 'recibos-anulados',
     titulo: 'Recibos anulados y abonos fuera de antigüedad',
@@ -55,13 +59,20 @@ const deDinero = (caja: ConsultasDeCajaParaReportes): DefinicionDeReporte[] => [
     titulo: 'Continuidad de la numeración de control',
     periodo: 'al-dia',
     siempreCompleto: true,
-    armar: async ({ solicitud, hoy }) =>
-      armarContinuidad(await caja.continuidad(solicitud.anio ?? Number(hoy.slice(0, 4)))),
+    armar: async ({ operador, solicitud, hoy }) => {
+      const anio = solicitud.anio ?? Number(hoy.slice(0, 4));
+      return armarContinuidad({
+        numeraciones: await caja.continuidad(anio),
+        documentos: await caja.documentosPorRevisar(anio),
+        soloLoVisible: !(operador.recursosAlcanceTotal ?? []).includes(RECURSO_DE_CAJAS),
+      });
+    },
   },
 ];
 
 /** Los reportes de caja y de dinero (§15.1, §25.10). */
 export const reportesDeCaja = (caja: ConsultasDeCajaParaReportes): DefinicionDeReporte[] => [
   ...deTurnos(caja),
-  ...deDinero(caja),
+  ...deMovimientos(caja),
+  ...deNumeros(caja),
 ];

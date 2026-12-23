@@ -40,6 +40,8 @@ export interface DefinicionDeReporte {
   periodo: 'rango' | 'al-dia';
   /** Permiso que además pide el reporte entero. */
   permiso?: string;
+  /** El permiso de la ruta, si no es el de ver los reportes de ventas (la auditoría tiene el suyo, §15.5). */
+  permisoDeLaRuta?: string;
   /** Si el resultado no depende de las cajas que ve quien pide, nunca sale PARCIAL. */
   siempreCompleto?: boolean;
   armar(pedido: PedidoDeReporte): Promise<CuerpoDeReporte>;

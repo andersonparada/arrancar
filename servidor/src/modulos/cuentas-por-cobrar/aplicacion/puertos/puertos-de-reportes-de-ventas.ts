@@ -34,4 +34,5 @@ export interface ConsultasDeCajaParaReportes {
   cobrosAnulados(rango: Rango): Promise<Filas.CobroAnuladoLeido[]>;
   abonosFueraDeOrden(rango: Rango): Promise<Filas.AbonoFueraDeOrdenLeido[]>;
   continuidad(anio: number): Promise<Filas.ContinuidadLeida[]>;
+  documentosPorRevisar(anio: number): Promise<Filas.DocumentoPorRevisarLeido[]>;
 }

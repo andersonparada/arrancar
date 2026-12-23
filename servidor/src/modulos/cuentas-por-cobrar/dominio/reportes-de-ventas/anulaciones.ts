@@ -52,22 +52,24 @@ const bajoElCosto = (lineas: readonly LineaLeida[]): SeccionDeReporte => ({
   })),
 });
 
+const COLUMNAS_DE_ANULADA = [
+  fecha('fechaDeAnulacion', 'Anulada'),
+  fecha('fecha', 'Fecha de la venta'),
+  texto('numero', 'Número'),
+  texto('caja', 'Caja'),
+  texto('cliente', 'Cliente'),
+  texto('motivo', 'Motivo'),
+  texto('anuladaPor', 'Anuló'),
+  texto('autorizadaPor', 'Autorizó'),
+  siNo('autoaprobada', 'Autoaprobada'),
+  texto('destino', 'Mercadería'),
+  dinero('total', 'Total'),
+];
+
 const anuladas = (ventas: readonly VentaAnuladaLeida[]): SeccionDeReporte => ({
   clave: 'anuladas',
   titulo: 'Ventas anuladas',
-  columnas: [
-    fecha('fechaDeAnulacion', 'Anulada'),
-    fecha('fecha', 'Fecha de la venta'),
-    texto('numero', 'Número'),
-    texto('caja', 'Caja'),
-    texto('cliente', 'Cliente'),
-    texto('motivo', 'Motivo'),
-    texto('anuladaPor', 'Anuló'),
-    texto('autorizadaPor', 'Autorizó'),
-    siNo('autoaprobada', 'Autoaprobada'),
-    texto('destino', 'Mercadería'),
-    dinero('total', 'Total'),
-  ],
+  columnas: COLUMNAS_DE_ANULADA,
   filas: ventas.map((v) => ({
     fechaDeAnulacion: v.fechaDeAnulacion,
     fecha: v.fecha,
@@ -113,6 +115,29 @@ export function armarDescuentosYAnulaciones(datos: DescuentosYAnulaciones): Cuer
   };
 }
 
+const COLUMNAS_DE_PEDIDO = [
+  fecha('fecha', 'Fecha'),
+  texto('numero', 'Número'),
+  texto('cliente', 'Cliente'),
+  texto('caja', 'Caja'),
+  texto('vendedor', 'Vendedor'),
+  entero('dias', 'Antigüedad (días)'),
+  dinero('total', 'Total'),
+  dinero('pagado', 'Pagado'),
+];
+
+const seccionDePedidos = (pedidos: readonly PedidoLeido[], hoy: string): SeccionDeReporte => ({
+  clave: 'pedidos',
+  titulo: 'Pedidos sin entregar',
+  columnas: COLUMNAS_DE_PEDIDO,
+  filas: pedidos.map(({ totalCentavos, pagadoCentavos, ...p }) => ({
+    ...p,
+    dias: diasEntre(p.fecha, hoy),
+    total: deCentavos(totalCentavos),
+    pagado: deCentavos(pagadoCentavos),
+  })),
+});
+
 /** «Pedidos sin entregar», con lo pagado por adelantado y su antigüedad (§15.1, S-13). */
 export function armarPedidosSinEntregar(pedidos: readonly PedidoLeido[], hoy: string): CuerpoDeReporte {
   return {
@@ -129,28 +154,7 @@ export function armarPedidosSinEntregar(pedidos: readonly PedidoLeido[], hoy: st
         suma(pedidos, (p) => p.pagadoCentavos),
       ),
     ],
-    secciones: [
-      {
-        clave: 'pedidos',
-        titulo: 'Pedidos sin entregar',
-        columnas: [
-          fecha('fecha', 'Fecha'),
-          texto('numero', 'Número'),
-          texto('cliente', 'Cliente'),
-          texto('caja', 'Caja'),
-          texto('vendedor', 'Vendedor'),
-          entero('dias', 'Antigüedad (días)'),
-          dinero('total', 'Total'),
-          dinero('pagado', 'Pagado'),
-        ],
-        filas: pedidos.map(({ totalCentavos, pagadoCentavos, ...p }) => ({
-          ...p,
-          dias: diasEntre(p.fecha, hoy),
-          total: deCentavos(totalCentavos),
-          pagado: deCentavos(pagadoCentavos),
-        })),
-      },
-    ],
+    secciones: [seccionDePedidos(pedidos, hoy)],
   };
 }
 

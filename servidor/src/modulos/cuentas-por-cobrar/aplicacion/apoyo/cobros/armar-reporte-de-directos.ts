@@ -5,9 +5,22 @@ import type { OrigenDeVentaDelCobro } from '../../puertos/puertos-de-cobros.js';
 import type {
   AnulacionLeida,
   CobroDirectoDelRango,
+  ContadoSinCaja,
+  DiferenciasAlDepositar,
   LineaDeDevolucionDelReporte,
+  MovimientosDelEfectivoDirecto,
   SaldosDelEfectivoDirecto,
 } from '../../puertos/puertos-del-efectivo-directo.js';
+import {
+  contadoDe,
+  controlDe,
+  cuadreDe,
+  type ContadoSinCajaDto,
+  type ControlDeDirectosDto,
+  type CuadreDeValoresDto,
+} from './armar-control-de-directos.js';
+
+export type { CuadreDeValoresDto };
 
 export interface CobroDirectoDelReporteDto extends CobroDto {
   /** Quién vendió lo que este cobro abonó. */
@@ -23,20 +36,6 @@ export interface DevolucionDelReporteDto extends Omit<LineaDeDevolucionDelReport
   anulada: boolean;
   /** Solo lo devuelto en efectivo baja «Valores por depositar». */
   bajaElEfectivo: boolean;
-}
-
-/**
- * Saldo anterior + cobrado − anulado de recibos anteriores − devuelto en efectivo − depositado = «Valores por depositar»
- * a la fecha.
- */
-export interface CuadreDeValoresDto {
-  saldoAnterior: string;
-  cobrado: string;
-  /** Efectivo y cheques de recibos anteriores al período anulados dentro de él. */
-  anuladoDeRecibosAnteriores: string;
-  devueltoEnEfectivo: string;
-  depositado: string;
-  valoresPorDepositar: string;
 }
 
 export interface ReporteDeCobrosDirectosDto {
@@ -60,6 +59,9 @@ export interface ReporteDeCobrosDirectosDto {
   cuadre: CuadreDeValoresDto;
   /** Saldo de «Valores por depositar» al `hasta` (se pide un conteo al cierre del mes). */
   valoresPorDepositar: string;
+  /** Las ventas de contado de la caja directa, que no tienen recibo ni se pueden depositar todavía (VCJ-8b). */
+  contadoSinCaja: ContadoSinCajaDto;
+  control: ControlDeDirectosDto;
   avisos: string[];
 }
 
@@ -71,9 +73,16 @@ export interface DatosDelReporte {
   /** Al día anterior a `desde`. */
   antes: SaldosDelEfectivoDirecto;
   alFinal: SaldosDelEfectivoDirecto;
+  movimientos: MovimientosDelEfectivoDirecto;
+  contado: ContadoSinCaja[];
+  diferencias: DiferenciasAlDepositar;
+  /** Quien pide no ve las ventas directas de los demás. */
+  parcial: boolean;
 }
 
 const AVISO_DE_SALDO_NEGATIVO = 'Se ha devuelto más efectivo del que queda por depositar: cuente el dinero guardado.';
+const AVISO_DE_DIFERENCIA = 'El cuadre no cierra: revise la diferencia.';
+const AVISO_PARCIAL = 'PARCIAL: las ventas de contado sin caja solo incluyen las suyas.';
 
 const bajaValores = ({ cobro }: CobroDirectoDelRango) => cobro.medio === 'efectivo' || cobro.medio === 'cheque';
 
@@ -87,22 +96,6 @@ function totalesDe(filas: CobroDirectoDelRango[]) {
     MEDIOS_DE_COBRO.map((medio) => [medio, deCentavos(porMedio.get(medio) ?? 0)]),
   ) as Record<MedioDeCobro, string>;
   return { totalesPorMedio, delPeriodo: sumaDe(filas.filter(bajaValores)) };
-}
-
-function cuadreDe(
-  { antes, alFinal }: DatosDelReporte,
-  { cobrado, anulado }: { cobrado: number; anulado: number },
-): CuadreDeValoresDto {
-  const devuelto = alFinal.devueltoEnEfectivoCentavos - antes.devueltoEnEfectivoCentavos;
-  const depositado = antes.porDepositarCentavos + cobrado - anulado - devuelto - alFinal.porDepositarCentavos;
-  return {
-    saldoAnterior: deCentavos(antes.porDepositarCentavos),
-    cobrado: deCentavos(cobrado),
-    anuladoDeRecibosAnteriores: deCentavos(anulado),
-    devueltoEnEfectivo: deCentavos(devuelto),
-    depositado: deCentavos(depositado),
-    valoresPorDepositar: deCentavos(alFinal.porDepositarCentavos),
-  };
 }
 
 const cobroDelReporte = (fila: CobroDirectoDelRango, origenes: DatosDelReporte['origenes']) => ({
@@ -132,28 +125,43 @@ function devueltoPor(lineas: readonly LineaDeDevolucionDelReporte[], hasta: stri
   return deCentavos(total);
 }
 
+function avisosDe({ alFinal, parcial }: DatosDelReporte, cuadre: CuadreDeValoresDto): string[] {
+  return [
+    ...(alFinal.porDepositarCentavos < 0 ? [AVISO_DE_SALDO_NEGATIVO] : []),
+    ...(cuadre.diferenciaPorRevisar === '0.00' ? [] : [AVISO_DE_DIFERENCIA]),
+    ...(parcial ? [AVISO_PARCIAL] : []),
+  ];
+}
+
+const devueltasDe = ({ devoluciones, origenes }: DatosDelReporte, hasta: string) => ({
+  devoluciones: devoluciones.map((linea) => lineaDto(linea, origenes)),
+  totalDevueltoEnEfectivo: devueltoPor(devoluciones, hasta, true),
+  totalDevueltoPorOtrosMedios: devueltoPor(devoluciones, hasta, false),
+});
+
 /** El reporte «Cobrado sin caja ni banco» a partir de lo leído. */
 export function armarReporteDeDirectos(
   rango: { desde: string; hasta: string },
   datos: DatosDelReporte,
 ): ReporteDeCobrosDirectosDto {
-  const { filas, devoluciones, origenes, alFinal } = datos;
+  const { filas, devoluciones, origenes, alFinal, diferencias } = datos;
   const delRango = filas.filter(({ cobro }) => cobro.fecha >= rango.desde);
   const anteriores = filas.filter(({ cobro }) => cobro.fecha < rango.desde);
   const { totalesPorMedio, delPeriodo } = totalesDe(delRango.filter(({ contabaAlHasta }) => contabaAlHasta));
-  const anulado = sumaDe(anteriores.filter(bajaValores));
+  const anuladoCentavos = sumaDe(anteriores.filter(bajaValores));
+  const cuadre = cuadreDe({ ...datos, cobradoCentavos: delPeriodo, anuladoCentavos });
   return {
     ...rango,
     cobros: delRango.map((fila) => cobroDelReporte(fila, origenes)),
     anuladosDePeriodosAnteriores: anteriores.map((fila) => cobroDelReporte(fila, origenes)),
     totalesPorMedio,
     efectivoYChequesDelPeriodo: deCentavos(delPeriodo),
-    devoluciones: devoluciones.map((linea) => lineaDto(linea, origenes)),
-    totalDevueltoEnEfectivo: devueltoPor(devoluciones, rango.hasta, true),
-    totalDevueltoPorOtrosMedios: devueltoPor(devoluciones, rango.hasta, false),
+    ...devueltasDe(datos, rango.hasta),
     devueltoSinReciboPorDepositar: deCentavos(alFinal.sinReciboCentavos),
-    cuadre: cuadreDe(datos, { cobrado: delPeriodo, anulado }),
+    cuadre,
     valoresPorDepositar: deCentavos(alFinal.porDepositarCentavos),
-    avisos: alFinal.porDepositarCentavos < 0 ? [AVISO_DE_SALDO_NEGATIVO] : [],
+    contadoSinCaja: contadoDe(datos.contado, rango, datos.parcial),
+    control: controlDe({ devoluciones, cobros: filas, diferencias, rango }),
+    avisos: avisosDe(datos, cuadre),
   };
 }

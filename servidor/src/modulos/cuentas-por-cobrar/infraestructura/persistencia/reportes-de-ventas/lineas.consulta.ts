@@ -57,7 +57,7 @@ export const lineasVendidas = (filtro: FiltroDeVentas) =>
       ${FILTROS_DE_VENTA(filtro)}`,
   });
 
-/** Un bien (no un servicio ni el combo que lo agrupa) que no ha salido de Inventarios o nunca saldrá. */
+/** Un bien (también el que va dentro de un combo; no el combo ni un servicio) que no ha salido de Inventarios. */
 export const lineasSinDescarga = (filtro: FiltroDeVentas) =>
   lineasDonde({
     condicion: sql`v.estado = 'vigente' and l.tipo in ('articulo', 'platillo', 'bien_sin_existencia')

@@ -27,6 +27,8 @@ const columnasDeLaBaja = (corte: string) => ({
   motivo: cobros.motivoDeAnulacion,
   anuladoPor: nombreDe(cobros.anuladoPor),
   autorizadoPor: nombreDe(sql`cuentas_por_cobrar.autorizadora_de_operacion(${cobros.autorizacionDeAnulacionId})`),
+  sinOtraPersona: sql<boolean>`coalesce(cuentas_por_cobrar.autorizadora_de_operacion(${cobros.autorizacionDeAnulacionId})
+    = ${cobros.anuladoPor}, true)`,
 });
 
 /** A cada cobro le suma si contaba al corte y, si está anulado, los datos de su anulación. */
@@ -42,8 +44,8 @@ export async function conSuBaja(filas: FilaDeCobro[], corte: string): Promise<Co
     );
   const porId = new Map(bajas.map((baja) => [baja.id, baja]));
   return filas.map((fila) => {
-    const { contabaAlHasta, fecha, motivo, anuladoPor, autorizadoPor } = porId.get(fila.cobro.id)!;
-    const anulacion = fecha ? { fecha, motivo: motivo!, anuladoPor, autorizadoPor } : null;
+    const { contabaAlHasta, fecha, motivo, anuladoPor, autorizadoPor, sinOtraPersona } = porId.get(fila.cobro.id)!;
+    const anulacion = fecha ? { fecha, motivo: motivo!, anuladoPor, autorizadoPor, sinOtraPersona } : null;
     return { ...fila, contabaAlHasta, anulacion };
   });
 }

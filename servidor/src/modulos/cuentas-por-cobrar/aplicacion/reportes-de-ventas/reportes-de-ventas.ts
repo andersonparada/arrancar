@@ -16,31 +16,49 @@ const filtroDe = ({ solicitud: { cajaId, formaId, vendedorId }, rango }: PedidoD
   vendedorId,
 });
 
-const delPeriodo = (ventas: ConsultasDeVentasParaReportes): DefinicionDeReporte[] => [
-  {
-    ruta: 'ventas-del-periodo',
-    titulo: 'Ventas del período',
-    periodo: 'rango',
-    armar: async (pedido) =>
-      armarVentasDelPeriodo({
-        rango: pedido.rango,
-        ventas: await ventas.ventasDelPeriodo(filtroDe(pedido)),
-        clase: pedido.solicitud.clase ?? 'todas',
-        verControl: pedido.puede('reportes-de-ventas.ver-control'),
-      }),
-  },
-  {
-    ruta: 'ventas-de-control',
-    titulo: 'Ventas de control',
-    periodo: 'rango',
-    permiso: 'reportes-de-ventas.ver-control',
-    armar: async (pedido) =>
-      armarVentasDeControl(await ventas.ventasDeControl(filtroDe(pedido)), {
-        hoy: pedido.hoy,
-        estado: pedido.solicitud.estado,
-      }),
-  },
-];
+/** El total excluido se calcula contra lo mismo sin filtros de caja, forma ni vendedor. */
+const sinFiltrar = (ventas: ConsultasDeVentasParaReportes, pedido: PedidoDeReporte) => {
+  const { cajaId, formaId, vendedorId } = pedido.solicitud;
+  return cajaId || formaId || vendedorId ? ventas.ventasDelPeriodo(pedido.rango) : undefined;
+};
+
+const ventasDelPeriodo = (ventas: ConsultasDeVentasParaReportes): DefinicionDeReporte => ({
+  ruta: 'ventas-del-periodo',
+  titulo: 'Ventas del período',
+  periodo: 'rango',
+  armar: async (pedido) =>
+    armarVentasDelPeriodo({
+      rango: pedido.rango,
+      ventas: await ventas.ventasDelPeriodo(filtroDe(pedido)),
+      sinFiltrar: await sinFiltrar(ventas, pedido),
+      clase: pedido.solicitud.clase ?? 'todas',
+      verControl: pedido.puede('reportes-de-ventas.ver-control'),
+    }),
+});
+
+const deControl = (ventas: ConsultasDeVentasParaReportes): DefinicionDeReporte => ({
+  ruta: 'ventas-de-control',
+  titulo: 'Ventas de control',
+  periodo: 'rango',
+  permiso: 'reportes-de-ventas.ver-control',
+  armar: async (pedido) =>
+    armarVentasDeControl(await ventas.ventasDeControl(filtroDe(pedido)), {
+      hoy: pedido.hoy,
+      estado: pedido.solicitud.estado,
+    }),
+});
+
+const descuentosYAnulaciones = (ventas: ConsultasDeVentasParaReportes): DefinicionDeReporte => ({
+  ruta: 'descuentos-y-anulaciones',
+  titulo: 'Descuentos y anulaciones',
+  periodo: 'rango',
+  armar: async (pedido) =>
+    armarDescuentosYAnulaciones({
+      lineas: await ventas.lineasVendidas(filtroDe(pedido)),
+      ventasAnuladas: await ventas.ventasAnuladas(filtroDe(pedido)),
+      verCostos: pedido.puede('costos.ver'),
+    }),
+});
 
 const porLineas = (ventas: ConsultasDeVentasParaReportes): DefinicionDeReporte[] => [
   {
@@ -56,17 +74,7 @@ const porLineas = (ventas: ConsultasDeVentasParaReportes): DefinicionDeReporte[]
     periodo: 'rango',
     armar: async (pedido) => armarVentasSinDescarga(await ventas.lineasSinDescarga(filtroDe(pedido))),
   },
-  {
-    ruta: 'descuentos-y-anulaciones',
-    titulo: 'Descuentos y anulaciones',
-    periodo: 'rango',
-    armar: async (pedido) =>
-      armarDescuentosYAnulaciones({
-        lineas: await ventas.lineasVendidas(filtroDe(pedido)),
-        ventasAnuladas: await ventas.ventasAnuladas(filtroDe(pedido)),
-        verCostos: pedido.puede('costos.ver'),
-      }),
-  },
+  descuentosYAnulaciones(ventas),
 ];
 
 const pendientes = (ventas: ConsultasDeVentasParaReportes): DefinicionDeReporte[] => [
@@ -86,7 +94,8 @@ const pendientes = (ventas: ConsultasDeVentasParaReportes): DefinicionDeReporte[
 
 /** Los reportes de ventas (§15.1). */
 export const reportesDeVentas = (ventas: ConsultasDeVentasParaReportes): DefinicionDeReporte[] => [
-  ...delPeriodo(ventas),
+  ventasDelPeriodo(ventas),
+  deControl(ventas),
   ...porLineas(ventas),
   ...pendientes(ventas),
 ];

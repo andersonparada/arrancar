@@ -15,6 +15,7 @@ export const reportesDeAuditoria = (auditoria: ConsultasDeAuditoriaDeVentas): De
     titulo: 'Auditoría de Ventas',
     periodo: 'rango',
     permiso: VER_AUDITORIA,
+    permisoDeLaRuta: VER_AUDITORIA,
     armar: async (pedido) => {
       const { usuarioId, cajaId, accion, recurso } = pedido.solicitud;
       const filtro = { ...pedido.rango, usuarioId, cajaId, accion, recurso, soloDe: soloDe(pedido) };
@@ -26,6 +27,7 @@ export const reportesDeAuditoria = (auditoria: ConsultasDeAuditoriaDeVentas): De
     titulo: 'Historial de funciones apagadas',
     periodo: 'rango',
     permiso: VER_AUDITORIA,
+    permisoDeLaRuta: VER_AUDITORIA,
     siempreCompleto: true,
     armar: async ({ rango }) => armarVentanas(await auditoria.ventanas(rango)),
   },

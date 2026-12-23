@@ -74,32 +74,28 @@ const COLUMNAS_SIN_DESCARGA = [
   dinero('total', 'Total'),
 ];
 
+const filaSinDescarga = (l: LineaLeida): FilaDeReporte => ({
+  fecha: l.fecha,
+  numero: l.numero,
+  caja: l.caja,
+  vendedor: l.vendedor,
+  producto: l.producto,
+  cantidad: l.cantidad,
+  descarga: DESCARGAS[l.estadoDeDescarga] ?? l.estadoDeDescarga,
+  total: deCentavos(l.totalCentavos),
+});
+
 /** «Ventas de bienes sin descarga»: lo vendido que no salió de Inventarios (§24.2). No se puede apagar. */
 export function armarVentasSinDescarga(lineas: readonly LineaLeida[]): CuerpoDeReporte {
+  const total = suma(lineas, (l) => l.totalCentavos);
   return {
-    totales: [
-      totalEntero('lineas', 'Líneas', lineas.length),
-      totalDinero(
-        'total',
-        'Total',
-        suma(lineas, (l) => l.totalCentavos),
-      ),
-    ],
+    totales: [totalEntero('lineas', 'Líneas', lineas.length), totalDinero('total', 'Total', total)],
     secciones: [
       {
         clave: 'lineas',
         titulo: 'Bienes vendidos sin descarga',
         columnas: COLUMNAS_SIN_DESCARGA,
-        filas: lineas.map((l) => ({
-          fecha: l.fecha,
-          numero: l.numero,
-          caja: l.caja,
-          vendedor: l.vendedor,
-          producto: l.producto,
-          cantidad: l.cantidad,
-          descarga: DESCARGAS[l.estadoDeDescarga] ?? l.estadoDeDescarga,
-          total: deCentavos(l.totalCentavos),
-        })),
+        filas: lineas.map(filaSinDescarga),
       },
     ],
   };

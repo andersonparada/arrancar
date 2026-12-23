@@ -24,6 +24,7 @@ function reporte(definicion: DefinicionDeReporte, dependencias: DependenciasDeRe
   return {
     ruta: definicion.ruta,
     titulo: definicion.titulo,
+    permiso: definicion.permisoDeLaRuta ?? 'reportes-de-ventas.ver',
     ejecutar: (operador, solicitud) => caso.ejecutar(operador, solicitud),
   };
 }

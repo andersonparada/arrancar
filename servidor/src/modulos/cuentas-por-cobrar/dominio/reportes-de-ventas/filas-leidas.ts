@@ -136,6 +136,19 @@ export interface ContinuidadLeida {
   anulados: number;
   faltantes: number;
   numerosFaltantes: number[];
-  /** El número con que empezó la numeración ese año, y si no fue el 1. */
+  /** El número que se fijó para empezar ese año, si se fijó uno. */
   numeroInicial: number | null;
+  /** El prefijo de la numeración a la que sustituyó y el de la que la sustituyó. */
+  reemplazaA: string | null;
+  reemplazadaPor: string | null;
+}
+
+/** Un documento de control que el auditor va a preguntar: por su fecha o por cuándo se registró. */
+export interface DocumentoPorRevisarLeido {
+  numeracion: string;
+  numero: string;
+  fecha: string;
+  registradoEl: string;
+  fechaAnteriorAlPrevio: boolean;
+  despuesDelCierre: boolean;
 }

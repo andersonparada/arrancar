@@ -1,0 +1,140 @@
+import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import type {
+  CobroDirectoDelRango,
+  ContadoSinCaja,
+  DiferenciasAlDepositar,
+  LineaDeDevolucionDelReporte,
+  MovimientosDelEfectivoDirecto,
+  SaldosDelEfectivoDirecto,
+} from '../../puertos/puertos-del-efectivo-directo.js';
+
+/**
+ * Saldo anterior + cobrado − anulado de recibos anteriores − devuelto en efectivo + devoluciones anteriores anuladas
+ * − depositado + depósitos anteriores anulados = «Valores por depositar» a la fecha. Si no cierra, la diferencia se ve.
+ */
+export interface CuadreDeValoresDto {
+  saldoAnterior: string;
+  cobrado: string;
+  /** Efectivo y cheques de recibos anteriores al período anulados dentro de él. */
+  anuladoDeRecibosAnteriores: string;
+  devueltoEnEfectivo: string;
+  devolucionesAnterioresAnuladas: string;
+  /** Desde los depósitos, por el monto de los recibos ligados. */
+  depositado: string;
+  depositosAnterioresAnulados: string;
+  diferenciaPorRevisar: string;
+  valoresPorDepositar: string;
+}
+
+export interface DatosDelCuadre {
+  antes: SaldosDelEfectivoDirecto;
+  alFinal: SaldosDelEfectivoDirecto;
+  movimientos: MovimientosDelEfectivoDirecto;
+  cobradoCentavos: number;
+  anuladoCentavos: number;
+}
+
+export function cuadreDe({ antes, alFinal, movimientos, cobradoCentavos, anuladoCentavos }: DatosDelCuadre) {
+  const { depositadoCentavos, depositosAnterioresAnuladosCentavos } = movimientos;
+  const { devueltoCentavos, devolucionesAnterioresAnuladasCentavos } = movimientos;
+  const esperado =
+    antes.porDepositarCentavos +
+    cobradoCentavos -
+    anuladoCentavos -
+    devueltoCentavos +
+    devolucionesAnterioresAnuladasCentavos -
+    depositadoCentavos +
+    depositosAnterioresAnuladosCentavos;
+  return {
+    saldoAnterior: deCentavos(antes.porDepositarCentavos),
+    cobrado: deCentavos(cobradoCentavos),
+    anuladoDeRecibosAnteriores: deCentavos(anuladoCentavos),
+    devueltoEnEfectivo: deCentavos(devueltoCentavos),
+    devolucionesAnterioresAnuladas: deCentavos(devolucionesAnterioresAnuladasCentavos),
+    depositado: deCentavos(depositadoCentavos),
+    depositosAnterioresAnulados: deCentavos(depositosAnterioresAnuladosCentavos),
+    diferenciaPorRevisar: deCentavos(alFinal.porDepositarCentavos - esperado),
+    valoresPorDepositar: deCentavos(alFinal.porDepositarCentavos),
+  } satisfies CuadreDeValoresDto;
+}
+
+export interface VentaSinCajaDto extends Omit<ContadoSinCaja, 'montoCentavos'> {
+  monto: string;
+}
+
+/** Las ventas de contado cobradas sin caja: cuentan el día del dinero y lo anulado resta en su fecha. */
+export interface ContadoSinCajaDto {
+  ventas: VentaSinCajaDto[];
+  total: string;
+  anulado: string;
+  neto: string;
+  /** Quien lo pide no ve las ventas directas de los demás. */
+  parcial: boolean;
+}
+
+export function contadoDe(
+  filas: readonly ContadoSinCaja[],
+  { desde, hasta }: { desde: string; hasta: string },
+  parcial: boolean,
+): ContadoSinCajaDto {
+  const suma = (lista: readonly ContadoSinCaja[]) => lista.reduce((s, f) => s + f.montoCentavos, 0);
+  const total = suma(filas.filter((f) => f.fecha >= desde));
+  const anulado = suma(filas.filter(({ fechaDeAnulacion: f }) => f !== null && f >= desde && f <= hasta));
+  return {
+    ventas: filas.map(({ montoCentavos, ...fila }) => ({ ...fila, monto: deCentavos(montoCentavos) })),
+    total: deCentavos(total),
+    anulado: deCentavos(anulado),
+    neto: deCentavos(total - anulado),
+    parcial,
+  };
+}
+
+export interface CantidadYTotalDto {
+  cantidad: number;
+  total: string;
+}
+
+/** Lo que el dueño revisa aparte, con cantidad y total (§24.10, punto 18). No se apaga. */
+export interface ControlDeDirectosDto {
+  devolucionesAutoaprobadas: CantidadYTotalDto;
+  devolucionesAnuladas: CantidadYTotalDto;
+  recibosAnuladosSinOtraPersona: CantidadYTotalDto;
+  faltantesAlDepositar: CantidadYTotalDto;
+  sobrantesAlDepositar: CantidadYTotalDto;
+}
+
+/** Una devolución tiene una línea por saldo del que sale: se cuenta una vez y se suman todas. */
+function deDevoluciones(lineas: readonly LineaDeDevolucionDelReporte[]): CantidadYTotalDto {
+  return {
+    cantidad: new Set(lineas.map(({ devolucionId }) => devolucionId)).size,
+    total: deCentavos(lineas.reduce((s, l) => s + l.montoCentavos, 0)),
+  };
+}
+
+const conDiferencia = ({ cantidad, centavos }: { cantidad: number; centavos: number }) => ({
+  cantidad,
+  total: deCentavos(centavos),
+});
+
+export interface DatosDelControl {
+  devoluciones: readonly LineaDeDevolucionDelReporte[];
+  cobros: readonly CobroDirectoDelRango[];
+  diferencias: DiferenciasAlDepositar;
+  rango: { desde: string; hasta: string };
+}
+
+export function controlDe({ devoluciones, cobros, diferencias, rango }: DatosDelControl): ControlDeDirectosDto {
+  const { desde, hasta } = rango;
+  const enElRango = (fecha: string | null | undefined) => !!fecha && fecha >= desde && fecha <= hasta;
+  const solos = cobros.filter(({ anulacion: a }) => a?.sinOtraPersona && enElRango(a.fecha));
+  return {
+    devolucionesAutoaprobadas: deDevoluciones(devoluciones.filter((l) => l.autoaprobada && enElRango(l.fecha))),
+    devolucionesAnuladas: deDevoluciones(devoluciones.filter((l) => enElRango(l.fechaDeAnulacion))),
+    recibosAnuladosSinOtraPersona: {
+      cantidad: solos.length,
+      total: deCentavos(solos.reduce((s, { cobro }) => s + cobro.montoCentavos, 0)),
+    },
+    faltantesAlDepositar: conDiferencia(diferencias.faltantes),
+    sobrantesAlDepositar: conDiferencia(diferencias.sobrantes),
+  };
+}

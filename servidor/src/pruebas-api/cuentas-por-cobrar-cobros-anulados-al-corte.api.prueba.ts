@@ -122,6 +122,7 @@ describe('un cobro anulado no cambia los saldos de fechas anteriores', () => {
           motivo: 'Error',
           anuladoPor: expect.any(String),
           autorizadoPor: 'Encargada De anular',
+          sinOtraPersona: false,
         },
       }),
     ]);

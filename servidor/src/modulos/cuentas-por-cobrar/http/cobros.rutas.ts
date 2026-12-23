@@ -1,20 +1,32 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import type { CobrosControlador } from './cobros.controlador.js';
+import { hojaDeDirectos } from './excel-de-efectivo.js';
+import { rutasDeReporteDeEfectivo, type ReporteDeEfectivo } from './reporte-de-efectivo.rutas.js';
 import {
   esquemaListarCobros,
   esquemaParamsDeCobro,
   esquemaRangoDelReporte,
   esquemaRegistrarCobro,
+  type RangoDelReporteSolicitado,
 } from './cobros.esquemas-http.js';
 
 const tags = ['Ventas y cobros'];
+
+/** El reporte de cobros directos: un control que no se puede apagar. */
+const reporteDeDirectos = (controlador: CobrosControlador): ReporteDeEfectivo<RangoDelReporteSolicitado> => ({
+  nombre: 'cobrado-sin-caja-ni-banco',
+  titulo: 'Cobrado sin caja ni banco',
+  filtro: esquemaRangoDelReporte,
+  ver: (operador, rango) => controlador.verDirectos(operador, rango),
+  hoja: async (operador, rango) => hojaDeDirectos(await controlador.verDirectos(operador, rango)),
+});
 
 /** Registrar y ver cobros, su recibo y el reporte de lo cobrado sin caja ni banco. */
 export function rutasDeCobros(controlador: CobrosControlador): FastifyPluginAsyncZod {
   return async (app) => {
     await app.register(lecturas(controlador));
-    await app.register(reportes(controlador));
+    await app.register(rutasDeReporteDeEfectivo(reporteDeDirectos(controlador)));
     await app.register(acciones(controlador));
   };
 }
@@ -36,17 +48,6 @@ function lecturas(controlador: CobrosControlador): FastifyPluginAsyncZod {
       schema: { tags, params: esquemaParamsDeCobro },
       preHandler: ver,
       handler: controlador.recibo,
-    });
-  };
-}
-
-/** El reporte de cobros directos: un control que no se puede apagar. */
-function reportes(controlador: CobrosControlador): FastifyPluginAsyncZod {
-  return async (app) => {
-    app.get('/cuentas-por-cobrar/reportes/cobrado-sin-caja-ni-banco', {
-      schema: { tags, querystring: esquemaRangoDelReporte },
-      preHandler: proteger({ permiso: 'cuentas-por-cobrar.reportes-de-cartera.ver' }),
-      handler: controlador.reporteDeDirectos,
     });
   };
 }

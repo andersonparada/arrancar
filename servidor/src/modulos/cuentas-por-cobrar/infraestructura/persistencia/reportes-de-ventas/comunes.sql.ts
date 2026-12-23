@@ -5,7 +5,7 @@ import { transaccionEnCurso } from '../../../../core/compartido/infraestructura/
 /** Las filas de una consulta escrita en SQL, con la transacción (y la seguridad) en curso. */
 export async function filasDe<Fila extends Record<string, unknown>>(consulta: SQL): Promise<Fila[]> {
   const { rows } = await transaccionEnCurso().execute<Fila>(consulta);
-  return rows;
+  return rows as Fila[];
 }
 
 /** El nombre completo de un usuario; nulo si no lo hay. */

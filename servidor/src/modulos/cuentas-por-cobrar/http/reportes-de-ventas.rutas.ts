@@ -19,6 +19,8 @@ const tags = ['Ventas y cobros'];
 export interface ReporteDeVentas {
   ruta: string;
   titulo: string;
+  /** Sin el prefijo del módulo. */
+  permiso: string;
   ejecutar: (operador: Operador, solicitud: SolicitudDeReporte) => Promise<ReporteDeVentasDto>;
 }
 
@@ -28,7 +30,7 @@ function rutasDeUnReporte(app: Aplicacion, reporte: ReporteDeVentas, limites: Li
   const ruta = `${PREFIJO}/${reporte.ruta}`;
   app.get(ruta, {
     schema: { tags, querystring: esquemaDeReporteDeVentas },
-    preHandler: [proteger({ permiso: `${PERMISOS}.ver` }), limites.consultas],
+    preHandler: [proteger({ permiso: `cuentas-por-cobrar.${reporte.permiso}` }), limites.consultas],
     handler: (solicitud) => reporte.ejecutar(operadorDe(solicitud), solicitud.query as SolicitudDeReporte),
   });
   rutasDeIntercambio(app, {

@@ -1,5 +1,5 @@
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
-import type { AbonoFueraDeOrdenLeido, CobroAnuladoLeido, ContinuidadLeida, MovimientoLeido } from './filas-leidas.js';
+import type { AbonoFueraDeOrdenLeido, CobroAnuladoLeido, MovimientoLeido } from './filas-leidas.js';
 import {
   agrupar,
   dinero,
@@ -130,40 +130,5 @@ export function armarRecibosAnulados(
     ],
     notas: ['Fuera de antigüedad: se aplicó a un documento habiendo otro más viejo que aún se debe.'],
     secciones: [anulados(cobros), fueraDeOrden(abonos)],
-  };
-}
-
-const COLUMNAS_DE_CONTINUIDAD = [
-  texto('numeracion', 'Numeración'),
-  texto('prefijo', 'Prefijo'),
-  entero('anio', 'Año'),
-  entero('numeroInicial', 'Número inicial fijado'),
-  entero('primero', 'Primero'),
-  entero('ultimo', 'Último'),
-  entero('emitidos', 'Emitidos'),
-  entero('vigentes', 'Vigentes'),
-  entero('anulados', 'Anulados'),
-  entero('faltantes', 'Faltan'),
-  texto('numerosFaltantes', 'Números que faltan'),
-];
-
-/** Continuidad de cada numeración de control: siempre completa, sin montos ni clientes (§25.10, SEG-NC4). */
-export function armarContinuidad(numeraciones: readonly ContinuidadLeida[]): CuerpoDeReporte {
-  return {
-    totales: [
-      totalEntero(
-        'faltantes',
-        'Números que faltan',
-        suma(numeraciones, (n) => n.faltantes),
-      ),
-    ],
-    secciones: [
-      {
-        clave: 'numeraciones',
-        titulo: 'Numeraciones',
-        columnas: COLUMNAS_DE_CONTINUIDAD,
-        filas: numeraciones.map((n) => ({ ...n, numerosFaltantes: n.numerosFaltantes.join(', ') || null })),
-      },
-    ],
   };
 }
