@@ -36,7 +36,12 @@ export const funciones = (empresaId: string, cambios: Record<string, boolean>) =
     [empresaId, ...Object.values(cambios)],
   );
 
-export async function crearPersona(entorno: EntornoApi, e: EscenarioDeVentas, nombres: string, permisos: string[]) {
+export interface PersonaNueva {
+  nombres: string;
+  permisos: string[];
+}
+
+export async function crearPersona(entorno: EntornoApi, e: EscenarioDeVentas, { nombres, permisos }: PersonaNueva) {
   const cliente = await crearUsuarioConPermisos(entorno, e.cuenta, {
     nombres,
     apellidos: 'Ventas',
@@ -46,15 +51,16 @@ export async function crearPersona(entorno: EntornoApi, e: EscenarioDeVentas, no
   return { cliente, id: id as string, usuario: usuario as string };
 }
 
-export async function darCaja(entorno: EntornoApi, e: EscenarioDeVentas, usuarioId: string, cajaIds: string[]) {
-  const asignador = await crearPersona(
-    entorno,
-    e,
-    `Asigna${randomUUID()
-      .replace(/[^a-z]/g, '')
-      .slice(0, 6)}`,
-    ['cajas.asignar'],
-  );
+export interface CajasDeUnUsuario {
+  usuarioId: string;
+  cajaIds: string[];
+}
+
+export async function darCaja(entorno: EntornoApi, e: EscenarioDeVentas, { usuarioId, cajaIds }: CajasDeUnUsuario) {
+  const letras = randomUUID()
+    .replace(/[^a-z]/g, '')
+    .slice(0, 6);
+  const asignador = await crearPersona(entorno, e, { nombres: `Asigna${letras}`, permisos: ['cajas.asignar'] });
   await asignador.cliente.put(`${CAJAS}/accesos/${usuarioId}`, { cajaIds });
 }
 
@@ -64,16 +70,19 @@ export async function prepararVcj8(entorno: EntornoApi, nombre: string, modulos?
   await comoPropietario('update cuentas_por_cobrar.formas_de_venta set admite_credito = true where id = $1', [
     e.formaId,
   ]);
-  const autoriza = await crearPersona(entorno, e, 'Ramona', [
-    'ventas.anular',
-    'ventas.anular-turno-cerrado',
-    'ventas.exceder-limite',
-    'pagos.anular',
-    'pagos.anular-turno-cerrado',
-    'cobros.directo',
-    'cajas.ver',
-  ]);
-  await darCaja(entorno, e, autoriza.id, [e.cajaId]);
+  const autoriza = await crearPersona(entorno, e, {
+    nombres: 'Ramona',
+    permisos: [
+      'ventas.anular',
+      'ventas.anular-turno-cerrado',
+      'ventas.exceder-limite',
+      'pagos.anular',
+      'pagos.anular-turno-cerrado',
+      'cobros.directo',
+      'cajas.ver',
+    ],
+  });
+  await darCaja(entorno, e, { usuarioId: autoriza.id, cajaIds: [e.cajaId] });
   const dueno = e.cuenta.propietario;
   const usuarioDelDueno = (await dueno.get('/api/sesion')).cuerpo.usuario.usuario as string;
   return { ...e, dueno, usuarioDelDueno, vendedor: dueno, usuarioDelEncargado: autoriza.usuario };
@@ -106,8 +115,7 @@ export const pedidoCon = (clienteId: string, extra: Record<string, unknown> = {}
 export async function anular(
   e: EscenarioDeVentas,
   venta: { id: string; total: string },
-  cambios: Record<string, unknown> = {},
-  solicita: ClienteApi = e.vendedor,
+  { cambios = {}, solicita = e.vendedor }: { cambios?: Record<string, unknown>; solicita?: ClienteApi } = {},
 ) {
   const autorizacionId = await autorizarVenta(e, {
     accion: 'anular_venta' satisfies AccionDeVenta,

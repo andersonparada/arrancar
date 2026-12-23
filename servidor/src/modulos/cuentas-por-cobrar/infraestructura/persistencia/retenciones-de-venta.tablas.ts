@@ -6,6 +6,7 @@ import { empresas } from '../../../core/cuentas/infraestructura/persistencia/emp
 import { ALCANCE_DE_CAJAS } from './alcance-de-cajas.js';
 import { cajas, type ClaseDeCaja } from './cajas.tablas.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
+import { firmaPropia } from './firma-propia.js';
 import { seVeSiSeVeSuVenta, ventas } from './ventas.tablas.js';
 
 /**
@@ -48,5 +49,6 @@ export const retencionesDeVenta = esquemaCuentasPorCobrar.table(
     check('retenciones_de_venta_monto_positivo', sql`${t.monto} > 0`),
     politicaPorEmpresa(),
     politicaPorAlcanceOSi(ALCANCE_DE_CAJAS, 'caja_id', seVeSiSeVeSuVenta('retenciones_de_venta')),
+    firmaPropia(),
   ],
 );

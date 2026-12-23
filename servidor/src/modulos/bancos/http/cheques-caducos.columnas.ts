@@ -3,6 +3,7 @@ import type {
   ChequeEnCirculacionDto,
   ReporteDeChequesCaducosDto,
 } from '../aplicacion/dto/cheque-en-circulacion.dto.js';
+import { nombreDelModulo } from '../dominio/conceptos-reservados.js';
 
 /** Una fila del Excel de cheques caducos, con lo booleano y el origen ya en texto. */
 export interface FilaExportadaDeChequeCaduco {
@@ -19,11 +20,10 @@ export interface FilaExportadaDeChequeCaduco {
   origen: string;
 }
 
-const TEXTO_DEL_ORIGEN: Record<ChequeEnCirculacionDto['origen'], string> = {
-  cuentas_por_pagar: 'Cuentas por pagar',
-  apertura: 'Carga inicial',
-  suelto: 'Suelto',
-};
+function textoDelOrigen({ origen, moduloDeOrigen }: ChequeEnCirculacionDto): string {
+  if (origen === 'apertura') return 'Carga inicial';
+  return moduloDeOrigen ? nombreDelModulo(moduloDeOrigen) : 'Suelto';
+}
 
 const aFilaExportada = (cheque: ChequeEnCirculacionDto): FilaExportadaDeChequeCaduco => ({
   cuentaBancariaNombre: cheque.cuentaBancariaNombre,
@@ -36,7 +36,7 @@ const aFilaExportada = (cheque: ChequeEnCirculacionDto): FilaExportadaDeChequeCa
   monto: cheque.monto,
   equivalenteEnQuetzales: cheque.montoEnQuetzales,
   mesConciliado: cheque.mesConciliado ? 'Sí' : 'No',
-  origen: TEXTO_DEL_ORIGEN[cheque.origen],
+  origen: textoDelOrigen(cheque),
 });
 
 /** El reporte en filas planas para Excel: una por cheque. */

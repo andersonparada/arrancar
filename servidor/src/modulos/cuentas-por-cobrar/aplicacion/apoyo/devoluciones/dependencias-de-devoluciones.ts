@@ -13,6 +13,7 @@ import type {
 import type { SaldosDeCobros } from '../../puertos/puertos-de-saldo-a-favor.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import type { EntornoDelCobro } from '../../puertos/puertos-de-cobros.js';
+import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
 
 /** El recurso con que se auditan las devoluciones. */
 export const RECURSO_DE_DEVOLUCIONES = 'cuentas-por-cobrar.devoluciones';
@@ -32,4 +33,5 @@ export interface DependenciasDeDevolver {
   publicadorEventos: PublicadorEventos;
   auditoria: Auditoria;
   reloj: Reloj;
+  cargaInicial: CargaInicial;
 }

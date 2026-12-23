@@ -124,8 +124,22 @@
     {
       "idx": 17,
       "version": "7",
-      "when": 1798014580163,
-      "tag": "0017_vcj_8_venta_del_recibo_y_entrega",
+      "when": 1798013607289,
+      "tag": "0017_cxc_6_saldos_iniciales",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798013608289,
+      "tag": "0018_cxc_6_turnos_abiertos",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798035203031,
+      "tag": "0019_vcj_8_venta_del_recibo_y_entrega",
       "breakpoints": true
     }
   ]

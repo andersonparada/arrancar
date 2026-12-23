@@ -1,5 +1,5 @@
 import { Identificador } from '../../../core/compartido/dominio/identificador.js';
-import { accionesDeMovimiento, moduloMarcado } from '../../aplicacion/acciones-posibles.js';
+import { accionesDeMovimiento, moduloMarcado, type HechosDeUnMovimiento } from '../../aplicacion/acciones-posibles.js';
 import type { CuotaDeMovimientoDto, LineaDeDesgloseDto, MovimientoDto } from '../../aplicacion/dto/movimiento.dto.js';
 import { Movimiento } from '../../dominio/movimiento.js';
 import { hechosDeLaFila } from './hechos-de-movimiento.js';
@@ -17,12 +17,21 @@ interface DatosDeLaConsulta extends Pick<
   claveDelConcepto: string | null;
   desglose: LineaDeDesgloseDto[];
   cuotas: CuotaDeMovimientoDto[];
+  /** Los cambios que otros módulos le impiden (`LigasDeMovimientos`). */
+  impedidos?: HechosDeUnMovimiento['impedidos'];
+  ligas?: MovimientoDto['ligas'];
 }
 
 /** La parte de apertura viaja en el DTO; la cabecera de la que cuelga, no. */
 function sinLaCabecera<T extends { saldoInicialId: unknown }>({ saldoInicialId: _saldoInicialId, ...resto }: T) {
   return resto;
 }
+
+const marcaYAcciones = (hechos: HechosDeUnMovimiento, ligas: MovimientoDto['ligas'] = []) => ({
+  ligas,
+  marcadaParaModulo: moduloMarcado(hechos),
+  ...accionesDeMovimiento(hechos),
+});
 
 /** Traduce entre la fila de la tabla, la entidad y lo que ve la pantalla. */
 export const mapeadorDeMovimiento = {
@@ -63,15 +72,15 @@ export const mapeadorDeMovimiento = {
       esRetiroDeEfectivo: _esRetiroDeEfectivo,
       anuladoEn,
       revertidoEn,
+      impedidos,
+      ligas,
       ...dto
     } = sinLaCabecera(fila);
-    const hechos = hechosDeLaFila(fila);
     return {
       ...dto,
       anuladoEn: anuladoEn ? anuladoEn.toISOString() : null,
       revertidoEn: revertidoEn ? revertidoEn.toISOString() : null,
-      marcadaParaModulo: moduloMarcado(hechos),
-      ...accionesDeMovimiento(hechos),
+      ...marcaYAcciones({ ...hechosDeLaFila(fila), impedidos }, ligas),
     };
   },
 };

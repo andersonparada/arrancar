@@ -71,7 +71,11 @@ beforeAll(async () => {
   });
   cuentas.construcciones = await crearCuentaDeDetalle(cliente, { codigo: '1.1', nombre: 'Construcciones en curso' });
   cuentas.activo = await crearCuentaDeDetalle(cliente, { codigo: '1.2', nombre: 'Herramientas' });
-  cuentas.puente = await crearCuentaDeDetalle(cliente, { codigo: '1.3', nombre: 'Puente de compras de activos' });
+  cuentas.puente = await crearCuentaDeDetalle(cliente, {
+    codigo: '1.3',
+    nombre: 'Puente de compras de activos',
+    rubro: 'otros_activos',
+  });
   herramientasId = await claseDe(cuenta, 'Herramientas');
   await enlazar('construcciones_en_curso', null, cuentas.construcciones);
   await enlazar('activo_fijo', herramientasId, cuentas.activo);

@@ -20,6 +20,7 @@ import { clientes } from '../../../terceros/infraestructura/persistencia/cliente
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import { conceptosDeIngreso } from './conceptos-de-ingreso.tablas.js';
 import { datosFiscalesDeCliente } from './datos-fiscales-de-cliente.tablas.js';
+import { vaciarTablas } from '../../../core/base-datos/vaciar-tablas.soporte.js';
 
 let usuarioId: string;
 let cuentaA: string;
@@ -70,7 +71,7 @@ async function crearClienteEn(cuentaId: string, empresaId: string): Promise<stri
 
 beforeAll(async () => {
   await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
-  await comoPropietario('truncate core.cuentas, core.usuarios cascade');
+  await vaciarTablas(bdPropietario.$client, ['core.cuentas', 'core.usuarios']);
   const [a, b] = await bd
     .insert(cuentas)
     .values([{ nombre: 'Cuenta A' }, { nombre: 'Cuenta B' }])

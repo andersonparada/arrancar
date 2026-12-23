@@ -762,6 +762,11 @@ activo propuesto en las notas. Filtros: período, proveedor, concepto, con o sin
 emisión anterior a la fecha de inicio lleva el aviso «Anterior a la fecha de inicio: si el bien ya estaba en el balance
 de apertura, cárguelo como saldo inicial y descarte la línea».
 
+**Puente en la apertura (CT-ORI-d).** Lo que al día anterior al inicio contable seguía sin capitalizar se informa a
+Contabilidad como «Compras de activos por capitalizar» (ver `diseno-contabilidad.md`). Devolver una línea responde
+`{ lineaId, avisos }`: avisa si estaba descartada al armar la apertura y su documento es anterior al inicio, porque su
+costo no está en la puente. La lista de lo descartado llega en AF-3d.
+
 `CapitalizarLineas` (`costos.crear`) recibe `{ asignaciones: [{ lineaId, activoId | activoNuevo, montoCentavos }] }`: en
 una transacción crea los activos nuevos (`en_construccion` o directo `en_uso` si trae fecha de uso, §6.4), los costos y,
 si el activo ya está en uso, la mejora o el costo posterior (§6.6). Revisa la regla de la línea con su candado. Un
@@ -1363,6 +1368,7 @@ dos decimales.
 | **AF-3** | `costos` (V-8 con motivo, `no_es_edificacion`, nunca negativos por activo) y `descartes`, bandeja, capitalizar, costos manuales, avisos del libro (R-1), mensaje del error de llave en el libro; prueba de concurrencia de la línea y del total del activo | backend | **Programado, en revisión** (2026-11-19; no se cierra un mes posterior al en curso, `mes_por_llegar`; notas abajo; revisión: capitalizar toma FOR SHARE del documento y la prueba «capitalizar y anular a la vez» lo cubre) |
 | **AFI-2** (con AF-3) | Capitalizar en N unidades, cuadrícula de unidades (códigos, series, placas), destino alta conjunta; pruebas del reparto y del sobrante, de códigos repetidos, del tope de 200 y de la regla de la línea | backend | **Programado, en revisión** (2026-11-19) |
 | AF-3c | Bandeja «Por capitalizar» (aviso de software y suscripciones, V-2) y pestaña Costos | frontend | **Programado** (2026-11-19; notas abajo) |
+| AF-3d | Lista de líneas descartadas en «Por capitalizar», con «Devolver a la bandeja», sus avisos y el texto corregido; índice parcial. Además, capitalizar una compra emitida antes del inicio de la empresa en un activo nuevo o bien de control: fecha de la factura, uso y mejoras desde el inicio, cambio de la fecha de inicio y textos. Pruebas: descartada otro día y por otro usuario, devuelta con y sin aviso, sin permiso, documento anulado, paginación, otra empresa; compra anterior capitalizada antes de la fecha de inicio, con la carga abierta y con la carga cerrada, con la puente en cero; varias unidades y nota de crédito; bien de control nuevo; sin crédito fiscal; uso o mejora anterior al inicio, rechazados; alta manual con fecha anterior, todavía rechazada; cambio de la fecha de inicio, permitido y rechazado; Contabilidad apagada | backend + frontend | **Pendiente; antes del primer cliente que use Activos fijos.** Después de CT-ORI-d. Ver `diseno-contabilidad.md`, las dos respuestas de CT-ORI-d |
 | AFI-2c (con AF-3c) | Ventana «Capitalizar» con unidades, costo por unidad y cuadrícula | frontend | **Programado** (2026-11-19) |
 | **AF-4** | Dominio de depreciación (§7, pruebas puras con los ejemplos: tope del inmueble con el mayor y el 70 %, reproductores, ocioso, exceso de nota de crédito por libro), `tramos`, poner en uso y quitar de uso | backend | **Programado, en revisión** (2026-11-19; migración `0004_af4_tramos`) |
 | **AFI-3** (con AF-4) | `PonerEnUsoVarios`, ubicación y «En bodega de activos» al ponerlo disponible, textos de «Disponible para uso» | backend | **Programado** (2026-11-23; sin migración; `POST …/activos/poner-en-uso`; la ficha única también acepta `ubicacion`) |
@@ -1673,7 +1679,8 @@ dos decimales.
 
 - «Devolver a la bandeja» solo se ofrece sobre las líneas descartadas en la sesión: el servidor no tiene un listado de
   descartadas. Si hace falta verlas todas (por ejemplo, otro usuario las descartó), habría que agregar un filtro
-  `descartadas` a `GET /activos-fijos/bandeja` (pendiente de decisión).
+  `descartadas` a `GET /activos-fijos/bandeja`. **Decidido el 2026-12-22:** va en AF-3d, con ruta propia
+  (`diseno-contabilidad.md`, respuesta de CT-ORI-d, decisión 4).
 - La cuadrícula de unidades muestra código, serie y placa; la marca y el modelo son los de la asignación para todas
   (el servidor los copia a cada unidad).
 - Un costo manual se ofrece con `costos.crear` en cualquier activo; si el activo no lo admite (de terceros, en uso antes

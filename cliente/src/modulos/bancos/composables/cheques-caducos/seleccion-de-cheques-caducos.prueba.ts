@@ -3,6 +3,7 @@ import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import type { ChequeCaduco } from '../../servicios/cheques-caducos.api';
 import {
   avisoDeAnulacion,
+  avisosDeModulosDelLote,
   cantidadDeApertura,
   conCheque,
   motivoSugerido,
@@ -28,6 +29,7 @@ const cheque = (chequeId: string, monto: string, numero = 1): ChequeCaduco => ({
   montoEnQuetzales: monto,
   mesConciliado: false,
   origen: 'suelto',
+  moduloDeOrigen: null,
   parteDeApertura: null,
 });
 
@@ -102,5 +104,25 @@ describe('selección de cheques caducos', () => {
     expect(problemasDelError(new Error('x'))).toEqual([]);
     expect(textoDeProblemas(cheques, problemas)).toEqual(['Cheque 2 (Monetaria): Ya no es caduco.']);
     expect(textoDeProblemas(cheques, [{ ...problemas[0]!, chequeId: 'z' }])).toEqual(['Un cheque: Ya no es caduco.']);
+  });
+});
+
+describe('lo que la anulación en lote hace con los cheques de otros módulos', () => {
+  const de = (chequeId: string, moduloDeOrigen: string | null) => ({ ...cheque(chequeId, '1.00'), moduloDeOrigen });
+  const lista = [de('a', 'planilla'), de('b', 'cuentas-por-pagar'), de('c', 'cuentas-por-pagar'), de('d', null)];
+
+  it('avisa que con los de Cuentas por pagar se anula también su pago, y que los demás los revisa su módulo', () => {
+    expect(avisosDeModulosDelLote(lista, ['a', 'b', 'c', 'd'])).toEqual([
+      '2 de estos cheques son de Cuentas por pagar: al anularlos también se anula su pago o su retiro, y las facturas que cubrían vuelven a quedar con saldo pendiente.',
+      '1 es de Planilla: ese módulo revisa si se puede anular.',
+      'Si alguno no se puede, no se anula ninguno y aquí se dice cuál.',
+    ]);
+  });
+
+  it('cuenta solo los marcados; sin cheques de otros módulos no dice nada', () => {
+    expect(avisosDeModulosDelLote(lista, ['b'])).toEqual([
+      '1 de estos cheques es de Cuentas por pagar: al anularlo también se anula su pago o su retiro, y las facturas que cubría vuelven a quedar con saldo pendiente.',
+    ]);
+    expect(avisosDeModulosDelLote(lista, ['d'])).toEqual([]);
   });
 });

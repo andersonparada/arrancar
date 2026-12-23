@@ -84,7 +84,9 @@ export class AnularRecibo extends CasoDeUsoConFuncion<SolicitudDeAnulacionDeReci
     const { autorizacionId } = solicitud;
     const { deshacer, publicadorEventos } = this.dependencias;
     for (const { cobroId } of recibos) {
-      await publicadorEventos.publicar(await anularUnRecibo(deshacer, operador, { cobroId, motivo, fecha, autorizacionId }));
+      await publicadorEventos.publicar(
+        await anularUnRecibo(deshacer, operador, { cobroId, motivo, fecha, autorizacionId }),
+      );
     }
   }
 

@@ -44,6 +44,8 @@ const nota: Movimiento = {
   puedeEliminar: true,
   conceptoNombre: 'Concepto de prueba',
   puedeReclasificar: true,
+  puedeCorregir: true,
+  ligas: [],
   marcadaParaModulo: null,
   desglose: [],
   puedeMarcar: false,

@@ -9,14 +9,15 @@ import { AuditoriaPostgres } from '../../../core/compartido/infraestructura/audi
 import { enTransaccionSegura } from '../../../core/compartido/pruebas/en-transaccion-segura.js';
 import type { DocumentoDeVentaParaDestino } from '../../../core/contratos/libro-de-ventas.contratos.js';
 import { TrasladoDeLaDeuda } from '../../aplicacion/apoyo/documentos/traslado-de-la-deuda.js';
-import { reciboDeCobroDto } from '../../aplicacion/dto/cobro.dto.js';
+import { reciboDelCobro } from '../../aplicacion/apoyo/cobros/detalle-del-cobro.js';
 import { MOTIVO_DEL_TRASLADO_DE_AJUSTE } from '../../dominio/traslado-de-deuda.js';
 import { ajustesDeSaldo } from './ajustes-de-saldo.tablas.js';
 import { aplicacionesDeAbonos, aplicacionesDeCobros } from './aplicaciones.tablas.js';
 import { castigos } from './castigos.tablas.js';
 import { ConsultasDeCobrosDrizzle } from './consultas-de-cobros.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from './repositorio-de-documentos.drizzle.js';
-import { cobroDeCartera, documentoDeCartera, insertarCobro, insertarDocumento } from './cartera.soporte.js';
+import { cobroDeCartera, documentoDeCartera, insertarDocumento } from './cartera.soporte.js';
+import { cobros } from './cobros.tablas.js';
 import {
   armarEscenario,
   comoPropietario,
@@ -57,22 +58,17 @@ async function comprobante(numero: number): Promise<string> {
   });
 }
 
-/** Un cobro de la fecha con sus aplicaciones: el mismo monto a cada comprobante. */
-async function cobrar(cargoIds: string[], monto: string, total: string): Promise<string> {
-  const [cobro] = await insertarCobro(e, cobroDeCartera(e, { fecha: '2026-02-01', monto: total }));
+/** Un cobro de la fecha con sus aplicaciones, en una sola transacción como en la app: el mismo monto a cada comprobante. */
+function cobrar(cargoIds: string[], monto: string, total: string): Promise<string> {
   const comun = { empresaId: e.empresaId, clienteId: e.clienteId, fecha: '2026-02-01' };
-  await enTransaccionSegura(contextoDe(e, e.usuarioA), async (tx) => {
+  return enTransaccionSegura(contextoDe(e, e.usuarioA), async (tx) => {
+    const valores = cobroDeCartera(e, { fecha: '2026-02-01', monto: total });
+    const [cobro] = await tx.insert(cobros).values(valores).returning();
     for (const cargoId of cargoIds) {
       await tx.insert(aplicacionesDeCobros).values({ ...comun, cobroId: cobro!.id, cargoId, monto });
     }
+    return cobro!.id;
   });
-  // El recibo imprime lo que nació con él: en la aplicación, cobro y aplicaciones van en la misma transacción.
-  await comoPropietario(
-    `update cuentas_por_cobrar.aplicaciones_de_cobros a set creado_en = c.creado_en
-     from cuentas_por_cobrar.cobros c where c.id = a.cobro_id and c.id = $1`,
-    [cobro!.id],
-  );
-  return cobro!.id;
 }
 
 /** Cada comprobante de 100 recibe 30 de un cobro; el segundo, además, 5 de otro; el primero, 10 de una nota de abono. */
@@ -139,12 +135,7 @@ afterAll(async () => {
 });
 
 const reciboDe = (cobroId: string) =>
-  enTransaccionSegura(contextoDe(e, e.usuarioA), async () => {
-    const lecturas = new ConsultasDeCobrosDrizzle();
-    const fila = (await lecturas.buscar(cobroId))!;
-    const aplicaciones = await lecturas.aplicacionesDe(cobroId);
-    return reciboDeCobroDto(fila, { aplicaciones, retenciones: await lecturas.retencionesDe(cobroId) });
-  });
+  enTransaccionSegura(contextoDe(e, e.usuarioA), () => reciboDelCobro(new ConsultasDeCobrosDrizzle(), cobroId));
 
 const estadoAl = (corte: string | null) =>
   enTransaccionSegura(contextoDe(e, e.usuarioA), async () => {
@@ -197,8 +188,9 @@ describe('traslado de la deuda a la factura', () => {
 
     expect(await netos()).toEqual(netosAntes);
     expect([await reciboDe(cobroDeDosId), await reciboDe(cobroDeUnoId)]).toEqual(recibosAntes);
-    const { aplicaciones } = await reciboDe(cobroDeDosId);
+    const { aplicaciones, diferencias } = await reciboDe(cobroDeDosId);
     expect(aplicaciones.map(({ documento }) => documento).sort()).toEqual(['CV-000001', 'CV-000002']);
+    expect(diferencias).toEqual([expect.objectContaining({ documento: 'CV-000001', monto: '0.75', vigente: true })]);
   });
 
   it('la factura debe lo que debían los comprobantes, sin cambiar su total, y el abono no se usa dos veces', async () => {

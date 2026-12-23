@@ -1,14 +1,16 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
-import type { RetencionDelClienteParaDestino } from '../../core/contratos/libro-de-ventas.contratos.js';
+import type {
+  ReglaDeRetencionRecibida,
+  RetencionDelClienteParaDestino,
+} from '../../core/contratos/libro-de-ventas.contratos.js';
 import type {
   AplicacionLeida,
-  AutorizacionesDeOperacion,
-  AutorizacionPorConsumir,
   CobroDeUnMovimiento,
   ConfiguracionDeCobros,
   ConsultasDeCobros,
   EntornoDelCobro,
   FilaDeCobro,
+  LineaLeida,
   NuevaAplicacionDeCobro,
   OrigenDeVentaDelCobro,
   RepositorioDeCobros,
@@ -20,6 +22,7 @@ import type { TratamientoDeAnticipos } from '../dominio/cobros/anticipos.js';
 import type { Cobro, CobroNuevo } from '../dominio/cobros/cobro.js';
 import type { RetencionPorAplicar } from '../dominio/cobros/lineas-del-cobro.js';
 import { etiquetaDe } from '../dominio/documento-por-cobrar.js';
+export { AutorizacionesEnMemoria } from './dobles-de-operacion.js';
 export { BancoEnMemoria, NotasEnMemoria } from './dobles-de-bancos-del-cobro.js';
 export { DeudaEnMemoria, NumeradorEnMemoria } from './dobles-de-recibos.js';
 import type { DocumentosEnMemoria } from './dobles-de-cartera.js';
@@ -88,7 +91,12 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
   async aplicacionesDe(cobroId: string): Promise<AplicacionLeida[]> {
     return this.aplicaciones
       .filter((linea) => linea.cobroId === cobroId)
-      .map((linea) => ({ ...this.leida(linea.cargoId), id: linea.id, montoCentavos: linea.montoCentavos }));
+      .map((linea) => ({
+        ...this.leida(linea.cargoId),
+        id: linea.id,
+        montoCentavos: linea.montoCentavos,
+        nacioConElCobro: true,
+      }));
   }
 
   async retencionesDe(cobroId: string): Promise<RetencionLeida[]> {
@@ -106,6 +114,10 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
     return [];
   }
 
+  async diferenciasDe(): Promise<never[]> {
+    return [];
+  }
+
   async directosDelRango({ desde, hasta }: { desde: string; hasta: string }): Promise<CobroDirectoDelRango[]> {
     const filas = (await this.listar()).filas;
     return filas
@@ -114,6 +126,10 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
   }
 
   origenDeVentaDe = async (): Promise<Map<string, OrigenDeVentaDelCobro>> => new Map();
+
+  async retencionesDelCargo(cargoId: string): Promise<string[]> {
+    return this.retenciones.filter((r) => r.cargoId === cargoId).map(({ retencionId }) => retencionId);
+  }
 
   async delMovimiento(movimientoId: string): Promise<CobroDeUnMovimiento[]> {
     return this.cobros
@@ -132,7 +148,7 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
     );
   }
 
-  private leida(cargoId: string): Omit<AplicacionLeida, 'id' | 'montoCentavos'> {
+  private leida(cargoId: string): Omit<LineaLeida, 'id' | 'montoCentavos'> {
     const documento = this.documentos.lista.find(({ id }) => id === cargoId);
     return {
       cargoId,
@@ -160,6 +176,12 @@ export class RetencionesEnMemoria implements RetencionesDelLibro {
   ): Promise<{ retencionId: string; avisos: string[] }> {
     this.informadas.push(retencion);
     return { retencionId: crypto.randomUUID(), avisos: this.avisosAlInformar };
+  }
+
+  reglas = new Map<string, ReglaDeRetencionRecibida>();
+
+  async reglasDe(_operador: Operador, retencionIds: readonly string[]) {
+    return new Map([...this.reglas].filter(([id]) => retencionIds.includes(id)));
   }
 
   async marcarDescontada(
@@ -203,17 +225,5 @@ export class ConfiguracionEnMemoria implements ConfiguracionDeCobros {
 
   async tratamientoDeAnticipos(): Promise<TratamientoDeAnticipos> {
     return this.tratamiento;
-  }
-}
-
-/** Autorizaciones de un solo uso: se siembran con su acción y su hash y se consumen una vez. */
-export class AutorizacionesEnMemoria implements AutorizacionesDeOperacion {
-  vigentes = new Map<string, { accion: string; hash: string }>();
-
-  async consumir(_operador: Operador, { autorizacionId, accion, hash }: AutorizacionPorConsumir): Promise<boolean> {
-    const autorizacion = this.vigentes.get(autorizacionId);
-    if (autorizacion?.accion !== accion || autorizacion.hash !== hash) return false;
-    this.vigentes.delete(autorizacionId);
-    return true;
   }
 }

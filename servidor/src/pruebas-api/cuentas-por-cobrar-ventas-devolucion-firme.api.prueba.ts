@@ -30,13 +30,11 @@ let anulador: Awaited<ReturnType<typeof crearPersona>>;
 
 beforeAll(async () => {
   e = await prepararVcj8(entorno, 'DevolucionFirme');
-  anulador = await crearPersona(entorno, e, 'Anacleta', [
-    'ventas.anular',
-    'ventas.anular-turno-cerrado',
-    'ventas.ver',
-    'cajas.ver',
-  ]);
-  await darCaja(entorno, e, anulador.id, [e.cajaId]);
+  anulador = await crearPersona(entorno, e, {
+    nombres: 'Anacleta',
+    permisos: ['ventas.anular', 'ventas.anular-turno-cerrado', 'ventas.ver', 'cajas.ver'],
+  });
+  await darCaja(entorno, e, { usuarioId: anulador.id, cajaIds: [e.cajaId] });
 });
 
 const resumen = async (turnoId: string) => (await e.dueno.get(`${TURNOS}/${turnoId}/resumen`)).cuerpo;
@@ -63,7 +61,7 @@ describe('anular una venta en efectivo de un turno cerrado', () => {
       ...{ centavos: 10_000, usuario: e.usuarioDelDueno },
     });
 
-    const anulada = await anular(e, venta, { autorizacionDeDevolucionId }, anulador.cliente);
+    const anulada = await anular(e, venta, { cambios: { autorizacionDeDevolucionId }, solicita: anulador.cliente });
 
     expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
     expect((await resumen(turnoB)).efectivoEsperado).toBe('100.00');
@@ -138,7 +136,7 @@ describe('quién autorizó la anulación', () => {
       }),
     );
 
-    const anulada = await anular(e, venta, { devolucion: { referencia: 'R-9' } });
+    const anulada = await anular(e, venta, { cambios: { devolucion: { referencia: 'R-9' } } });
 
     expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
     const filas = await autorizacionesDe(venta.id);

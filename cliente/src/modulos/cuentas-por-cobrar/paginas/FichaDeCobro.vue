@@ -14,7 +14,7 @@ import VentanasDelCobro from '../componentes/saldos/VentanasDelCobro.vue';
 import { hayMonto, motivoDeNoAnular, sePuedeAnular } from '../composables/saldos/reglas-de-saldos';
 import { usarAccionesDelCobro } from '../composables/saldos/usar-acciones-del-cobro';
 import { detallesDeLaFicha } from '../composables/cobros/ficha-de-cobro';
-import { tituloDelCobro } from '../composables/cobros/lista-de-cobros';
+import { tieneRecibo, tituloDelCobro } from '../composables/cobros/lista-de-cobros';
 import { usarFichaDeCobro } from '../composables/cobros/usar-ficha-de-cobro';
 import { NOMBRES_DE_ESTADO, VENTANAS_DE_COBROS } from '../textos-de-cobros';
 
@@ -35,7 +35,7 @@ const verRecibo = () => router.push({ name: 'cuentas-por-cobrar.cobros.recibo', 
         {{ NOMBRES_DE_ESTADO[cobro.estado] }}
       </InsigniaBase>
       <InsigniaBase v-else-if="cobro.anticipo" class="self-center" tono="trigo">Anticipo</InsigniaBase>
-      <BotonBase :icono="Printer" @click="verRecibo">Imprimir el recibo</BotonBase>
+      <BotonBase v-if="tieneRecibo(cobro)" :icono="Printer" @click="verRecibo">Imprimir el recibo</BotonBase>
       <BotonBase
         v-if="!cobro.ventaId && permisos.anularCobro.value && sePuedeAnular(cobro)"
         variante="peligro"
@@ -72,7 +72,7 @@ const verRecibo = () => router.push({ name: 'cuentas-por-cobrar.cobros.recibo', 
         titulo="Facturas que cubrió con dinero"
         :lineas="cobro.aplicaciones"
         vacio="Este cobro no cubrió ninguna factura."
-        :quitable="permisos.aplicar.value && cobro.estado === 'vigente'"
+        :quitable="permisos.aplicar.value && cobro.estado === 'vigente' && cobro.forma !== 'cuenta_de_apertura'"
         @quitar="acciones.quitar.pedir"
       />
       <LineasDelCobro

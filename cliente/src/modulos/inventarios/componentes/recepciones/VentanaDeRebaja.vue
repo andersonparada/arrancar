@@ -4,6 +4,8 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { TEXTOS_DE_BASE, type EdicionDeRebaja } from '../../composables/recepciones/edicion-de-nota';
+import AvisoDeTrabajando from '../compartido/AvisoDeTrabajando.vue';
+import AyudaDeObraEnUso from '../compartido/AyudaDeObraEnUso.vue';
 
 /** Rebajar el costo con una nota de crédito sin devolución física: el monto se reparte entre lo recibido. */
 defineProps<{ errores: Record<string, string>; enviando: boolean }>();
@@ -48,6 +50,8 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
         </label>
       </fieldset>
       <CampoTexto v-model="edicion.observaciones" etiqueta="Observaciones" multilinea :error="errores.observaciones" />
+      <AyudaDeObraEnUso />
+      <AvisoDeTrabajando :activo="enviando" />
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>

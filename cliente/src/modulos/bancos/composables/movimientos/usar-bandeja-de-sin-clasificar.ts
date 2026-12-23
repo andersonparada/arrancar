@@ -18,6 +18,7 @@ import { usarSugerenciasDeBandeja } from './usar-sugerencias-de-bandeja';
 import {
   conAlternado,
   conTodosAlternados,
+  marcables,
   marcasVigentes,
   ordenadosPorBeneficiario,
   pendientesDeClasificar,
@@ -92,7 +93,9 @@ async function clasificarMarcados(estado: Seleccion): Promise<boolean> {
 /** Las filas que se ven: los pendientes con sus sugerencias y, si se pide, solo los que tienen sugerido. */
 function usarFilasVisibles(todas: Ref<FilaDelReporte[]>, sugerencias: ReturnType<typeof usarSugerenciasDeBandeja>) {
   return computed(() =>
-    sugerencias.soloConSugerencia.value ? conSugerido(todas.value, sugerencias.porMovimiento.value) : todas.value,
+    sugerencias.soloConSugerencia.value
+      ? conSugerido(marcables(todas.value), sugerencias.porMovimiento.value)
+      : todas.value,
   );
 }
 

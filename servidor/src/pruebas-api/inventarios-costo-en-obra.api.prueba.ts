@@ -1,5 +1,6 @@
 /** La parte de un costo adicional que toca una obra llega al activo en construcción y se anula con él (CT-INV-b §8). */
 import { beforeAll, describe, expect, it } from 'vitest';
+import { AVISO_DE_OBRA_EN_USO } from '../modulos/inventarios/dominio/aviso-de-obra-en-uso.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { claseDe, datosDeActivo } from './soporte/escenario-de-activos.js';
@@ -78,7 +79,9 @@ describe('un costo adicional sobre lo puesto en una obra', () => {
     ok(await h.propietario.post(`${ACTIVOS}/${activoId}/poner-en-uso`, { fechaDeInicioDeUso: haceDias(4) }), 200);
 
     const cambios = await h.cambios(['inventario', 'gasto', 'puente', 'construcciones'], async () => {
-      ok(await costoAdicional(h.e, { entradaIds: [compra.entradaId], monto: '100.00' }));
+      const flete = await costoAdicional(h.e, { entradaIds: [compra.entradaId], monto: '100.00' });
+      ok(flete);
+      expect(flete.cuerpo.avisos).toEqual([AVISO_DE_OBRA_EN_USO]);
       ok(await h.propietario.post('/api/contabilidad/hechos/reprocesar', {}), 200);
     });
 

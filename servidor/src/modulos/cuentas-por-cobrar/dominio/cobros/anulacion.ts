@@ -9,12 +9,13 @@ import {
 } from '../errores-de-saldos.js';
 import type { CobroConSaldo } from '../saldo-a-favor.js';
 
-/** Las formas que se anulan desde Cobros (las de caja, desde su recibo). */
+/** Las formas que se anulan desde Cobros; anular las de la caja, con su grupo de recibos, es de VCJ-8. */
 const FORMAS_QUE_SE_ANULAN: readonly CobroConSaldo['forma'][] = [
   'deposito',
   'nota_ligada',
   'solo_retenciones',
   'directo',
+  'cuenta_de_apertura',
 ];
 
 export interface SituacionDelCobro {
@@ -24,7 +25,7 @@ export interface SituacionDelCobro {
   puedeAnularDelPasado: boolean;
 }
 
-/** Vigente y de los que nacen en Cobros: los de la caja se anulan desde su recibo. */
+/** Vigente y de los que nacen en Cobros, no en la caja. */
 function exigirCobroDeAqui(cobro: CobroConSaldo): void {
   if (cobro.estado !== 'vigente') throw new CobroNoVigente();
   if (cobro.forma === 'caja') throw new CobroDeCaja();

@@ -27,7 +27,7 @@ let facturaId: string;
 const propietario = () => escenario.cuenta.propietario;
 const auditoriaDe = (accion: string) =>
   consultar<{ motivo: string | null; anterior: any }>(
-    "select motivo, anterior from core.auditoria where recurso = 'libro-de-compras.periodos' and accion = $1",
+    "select motivo, anterior from core.auditoria where recurso = 'libro-de-compras.periodos' and accion = $1 order by creado_en",
     [accion],
   );
 

@@ -251,14 +251,15 @@ describe('las funciones de las numeraciones', () => {
   });
 });
 
-describe('auditoría permanente de la cartera (migración 0004)', () => {
-  it('los recursos de cobros, castigos, documentos, devoluciones, ajustes y cruces están en el catálogo', async () => {
+describe('auditoría permanente de la cartera (migraciones 0004 y 0017)', () => {
+  it('los recursos de cobros, castigos, documentos, saldos iniciales, devoluciones, ajustes y cruces están en el catálogo', async () => {
     const filas = await comoPropietario<{ recurso: string }>(
       `select recurso from core.recursos_de_auditoria_permanente
         where recurso in ('cuentas-por-cobrar.cobros', 'cuentas-por-cobrar.castigos', 'cuentas-por-cobrar.documentos',
-                          'cuentas-por-cobrar.devoluciones', 'cuentas-por-cobrar.ajustes', 'cuentas-por-cobrar.cruces')`,
+                          'cuentas-por-cobrar.devoluciones', 'cuentas-por-cobrar.ajustes', 'cuentas-por-cobrar.cruces',
+                          'cuentas-por-cobrar.saldos-iniciales')`,
     );
 
-    expect(filas).toHaveLength(6);
+    expect(filas).toHaveLength(7);
   });
 });

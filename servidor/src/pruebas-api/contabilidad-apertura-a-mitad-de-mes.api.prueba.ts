@@ -68,7 +68,11 @@ async function crearCuentasYEnlaces({ cuenta }: Escenario, vehiculosId: string) 
     ['construcciones_en_curso', null, await balance('1.3', 'Construcciones en curso')],
     ['depreciacion_acumulada', vehiculosId, acumulada],
     ['puente_de_apertura', null, await balance('1.4', 'Puente de apertura')],
-    ['puente_compras_de_activos', null, await balance('1.5', 'Puente de compras')],
+    [
+      'puente_compras_de_activos',
+      null,
+      await crearCuentaDeDetalle(propietario, { codigo: '1.5', nombre: 'Puente de compras', rubro: 'otros_activos' }),
+    ],
     ['gasto_de_depreciacion', null, gasto],
     ['perdida_en_baja_de_activos', null, await deGasto('2.2', 'Pérdida en bajas')],
   ];

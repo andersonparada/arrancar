@@ -13,6 +13,7 @@ import {
   prepararBandeja,
   type EscenarioDeBandeja,
 } from '../../pruebas/bandeja.soporte.js';
+import { vaciarTablas } from '../../../base-datos/vaciar-tablas.soporte.js';
 
 interface OpcionesDeResolucion {
   codigo?: string | null;
@@ -30,7 +31,7 @@ beforeAll(() => {
 });
 
 beforeEach(async () => {
-  await propietario.query('truncate core.correos_salientes cascade');
+  await vaciarTablas(propietario, ['core.correos_salientes']);
   await guardarServidor(propietario, true);
 });
 

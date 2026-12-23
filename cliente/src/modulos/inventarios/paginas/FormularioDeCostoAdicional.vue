@@ -6,6 +6,8 @@ import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import CamposDeCostoAdicional from '../componentes/costos-adicionales/CamposDeCostoAdicional.vue';
 import ElegirBaseDelReparto from '../componentes/costos-adicionales/ElegirBaseDelReparto.vue';
 import EntradasARepartir from '../componentes/costos-adicionales/EntradasARepartir.vue';
+import AvisoDeTrabajando from '../componentes/compartido/AvisoDeTrabajando.vue';
+import AyudaDeObraEnUso from '../componentes/compartido/AyudaDeObraEnUso.vue';
 import { usarFormularioDeCostoAdicional } from '../composables/costos-adicionales/usar-formulario-de-costo-adicional';
 import { VENTANAS_INVENTARIOS } from '../textos';
 
@@ -58,6 +60,8 @@ const volver = {
         @quitar-todas="desmarcarVisibles"
       />
     </TarjetaBase>
+    <AyudaDeObraEnUso />
+    <AvisoDeTrabajando :activo="enviando" />
     <div class="flex justify-end gap-2">
       <BotonBase variante="secundario" @click="router.push(volver.ruta)">Cancelar</BotonBase>
       <BotonBase tipo="submit" :cargando="enviando">Registrar costo adicional</BotonBase>

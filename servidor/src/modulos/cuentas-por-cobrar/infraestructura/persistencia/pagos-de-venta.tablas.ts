@@ -9,6 +9,7 @@ import { mediosDePago } from './catalogos-de-caja.tablas.js';
 import { largoOpcional, type Cols } from './compartido.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
 import { turnos } from './turnos.tablas.js';
+import { firmaPropia } from './firma-propia.js';
 import { seVeSiSeVeSuVenta, ventas } from './ventas.tablas.js';
 
 type T = Cols<
@@ -111,5 +112,6 @@ export const pagosDeVenta = esquemaCuentasPorCobrar.table(
     ...checks(t),
     politicaPorEmpresa(),
     politicaPorAlcanceOSi(ALCANCE_DE_CAJAS, 'caja_id', seVeSiSeVeSuVenta('pagos_de_venta')),
+    firmaPropia(),
   ],
 );

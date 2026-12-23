@@ -34,22 +34,30 @@ interface Estado {
 type AutorizacionDeEntrega = 'exceder_limite' | 'cobro_directo_sobre_tope';
 type Autorizaciones = Partial<Record<AutorizacionDeEntrega, string>>;
 
+const esDeLaEntrega = (accion: string | null): accion is AutorizacionDeEntrega =>
+  accion === 'exceder_limite' || accion === 'cobro_directo_sobre_tope';
+
+interface EnvioEnCurso {
+  entorno: EnvioDeEntrega;
+  estado: Estado;
+  concedidas: Autorizaciones;
+}
+
 /** Descarta la autorización que ya no sirve y vuelve a abrir la ventana, sin perder lo escrito. */
-function volverAPedir(estado: Estado, concedidas: Autorizaciones, accion: AutorizacionDeEntrega, error: unknown): void {
+function volverAPedir({ estado, concedidas }: EnvioEnCurso, accion: AutorizacionDeEntrega, error: unknown): void {
   delete concedidas[accion];
   estado.autorizacionPedida.value = accion;
   usarAvisos().error(error instanceof Error ? error.message : 'Pida la autorización de nuevo.');
 }
 
 /** Lo que el servidor respondió: pide la autorización, pide el motivo, o es un error para mostrar tal cual. */
-function reaccionar(entorno: EnvioDeEntrega, estado: Estado, concedidas: Autorizaciones, error: unknown): void {
+function reaccionar(envio: EnvioEnCurso, error: unknown): void {
+  const { entorno, estado } = envio;
   const { codigo, detalles } = delError(error);
   const vencida = autorizacionQueYaNoSirve(codigo, detalles);
-  if (vencida && vencida !== 'descuento') return volverAPedir(estado, concedidas, vencida, error);
+  if (vencida && vencida !== 'descuento') return volverAPedir(envio, vencida, error);
   const accion = autorizacionQuePide(codigo, entorno.venta()?.turnoId === null, detalles);
-  if (accion === 'exceder_limite' || accion === 'cobro_directo_sobre_tope') {
-    return void (estado.autorizacionPedida.value = accion);
-  }
+  if (esDeLaEntrega(accion)) return void (estado.autorizacionPedida.value = accion);
   if (esMotivoDeControlPedido(codigo)) estado.motivoPedido.value = true;
   usarAvisos().error(error instanceof Error ? error.message : 'No se pudo entregar el pedido.');
   if (codigo === 'pedido_no_entregable') entorno.alYaNoEstar();
@@ -69,7 +77,7 @@ function crearEntrega(entorno: EnvioDeEntrega, estado: Estado, concedidas: Autor
       };
       entorno.alEntregar(await apiVentas.entregar(venta.id, pedida));
     } catch (error) {
-      reaccionar(entorno, estado, concedidas, error);
+      reaccionar({ entorno, estado, concedidas }, error);
     } finally {
       estado.entregando.value = false;
     }

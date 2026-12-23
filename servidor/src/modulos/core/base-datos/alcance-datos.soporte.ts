@@ -22,6 +22,7 @@ import {
 import { bd, grupoConexiones } from './conexion.js';
 import { migrarModulos } from './migrador.js';
 import { bdPropietario } from './sembrado-de-prueba.soporte.js';
+import { vaciarTablas } from './vaciar-tablas.soporte.js';
 
 export const ALCANCE: AlcanceDeRegistros = {
   recurso: 'prueba.registros',
@@ -104,11 +105,11 @@ async function crearEsquemaDePrueba(): Promise<void> {
       execute function core.asignar_registro_al_creador('prueba.accesos_a_registros', 'registro_id');
     grant usage on schema prueba to arrancar_app;
     grant select, insert, update, delete on all tables in schema prueba to arrancar_app;
-    truncate core.cuentas, core.usuarios cascade;
   `);
 }
 
 async function sembrarDatos(): Promise<void> {
+  await vaciarTablas(bdPropietario.$client, ['core.cuentas', 'core.usuarios']);
   const [cuenta] = await bd.insert(cuentas).values({ nombre: 'Cuenta' }).returning();
   const [e1, e2] = await bdPropietario
     .insert(empresas)

@@ -53,7 +53,7 @@ const pagoDto = (fila: Fila): PagoDeVentaDto => ({
   referencia: fila.pago.referencia,
   bancoDelCheque: fila.pago.bancoDelCheque,
   vigente: fila.pago.vigente,
-  turno: fila.turno?.numero == null ? null : fila.turno,
+  turno: fila.turno?.numero ? fila.turno : null,
   devuelto: devueltoDe(fila),
   referenciaDeDevolucion: fila.pago.referenciaDeDevolucion,
   recibioLaDevolucion: fila.pago.recibioLaDevolucion,

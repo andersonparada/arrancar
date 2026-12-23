@@ -85,6 +85,9 @@ describe('cruzar un recibo con un documento de control', () => {
       claseDelSaldoAFavor: 'cobro',
     });
     expect(cobro.estado, JSON.stringify(cobro.cuerpo)).toBe(201);
+    const recibo = async () => (await propietario().get(`${RUTA}/cobros/${cobro.cuerpo.id}/recibo`)).cuerpo;
+    const entregado = await recibo();
+    expect(entregado).toMatchObject({ claseDeRecibo: 'cobro', aplicaciones: [], esAnticipo: true });
     const cruzar = () =>
       propietario().post(`${RUTA}/cobros/${cobro.cuerpo.id}/cruzar`, {
         cargoId,
@@ -94,6 +97,7 @@ describe('cruzar un recibo con un documento de control', () => {
     const cruce = await cruzar();
     expect(cruce.estado, JSON.stringify(cruce.cuerpo)).toBe(200);
     expect(await saldo()).toBe('0.00');
+    expect(await recibo(), 'el recibo de cobro entregado no pasa a citar la venta de control').toEqual(entregado);
 
     const [cruzada] = await aplicacionesVigentes();
     expect(cruzada).toMatchObject({ estado: 'vigente' });
@@ -108,6 +112,7 @@ describe('cruzar un recibo con un documento de control', () => {
     });
     expect(anulado.estado, JSON.stringify(anulado.cuerpo)).toBe(200);
     expect(await saldo()).toBe('50.00');
+    expect(await recibo()).toEqual({ ...entregado, estado: 'anulado' });
     const cruces = await comoPropietario<{ estado: string }>(
       'select estado from cuentas_por_cobrar.cruces_de_saldo where empresa_id = $1',
       [e.cuenta.empresaId],
