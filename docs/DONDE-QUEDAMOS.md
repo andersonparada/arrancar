@@ -151,9 +151,10 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - Candados: `AnularDevolucion` no bloquea los recibos de origen antes de ver si ya se depositaron, y `saleDeSuRecibo` compara `creado_en` (inicio de la
     transacción); `AnularAjuste` y `AnularCobro` bloquean en distinto orden: conviene bloquear los cargos por id antes de leer los ajustes.
   - Anular un cobro directo de un día anterior pide `pagos.anular-turno-cerrado` a quien anula, pero no a quien autoriza; en ventas, a los dos.
-  - **Para decidir (representante):** con las aprobaciones de Bancos encendidas, una sola persona puede devolver con cheque o nota de débito un saldo que no
-    nació de un cobro directo. El contador recomienda pedir otra persona cuando la aprobación aplica, como en Cuentas por pagar.
-  - Pantallas: el recibo impreso no dice lo devuelto ni la diferencia perdonada; «Perdonar» al cobrar no resta lo ya perdonado en la factura; si no se
+  - **Decidido (representante, 2026-12-22):** con las aprobaciones de Bancos encendidas, otra persona autoriza la devolución con cheque o nota de débito.
+    Puntos 11 a 16 al final de `diseno-ventas-y-caja.md`; lo programa CXC-3b-R. **Queda una pregunta para el dueño:** si en un negocio de una sola
+    persona se puede devolver un saldo nacido de un cobro directo sin que otra lo autorice (hoy no se puede).
+  - Pantallas: «Perdonar» al cobrar no resta lo ya perdonado en la factura; si no se
     pueden leer los ajustes, la lista sale vacía sin decirlo; la ventana de autorización no aclara que la única persona con el permiso puede escribir sus
     credenciales; la ficha de la devolución no dice quién la registró, quién la autorizó ni cuándo se anuló, y repite la llave de dos notas «sin número»;
     la ayuda de «Perdonar» no aclara que no rebaja la venta ni el IVA; falta el aviso «Se factura» al retener un anticipo (§24.10-F6).
@@ -163,7 +164,10 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     en una empresa sin Bancos; pedir la autorización por la ruta con un usuario sin cajas; `autorizadora_de_operacion` con otra empresa; dos usos a la vez.
   - **CXC-7:** la devolución acepta una fecha anterior al día en que el saldo quedó libre, y un corte intermedio muestra un saldo a favor negativo.
   - **VCJ-7:** «Cobrado sin caja ni banco» deja vacía la clase en devoluciones y cobros anulados: usar `cobros.clase_de_recibo` de respaldo, con prueba.
-  - **VCJ-9:** al trasladar una aplicación que vino de un cruce, el cruce queda vigente sin aplicación: cerrarlo en el mismo traslado.
+  - **VCJ-9** (detalle en su fila de §24.5): el cruce que queda vigente al trasladar su aplicación; quitar una aplicación trasladada anula de más las
+    diferencias perdonadas; y el traslado debe bloquear los cobros antes que los cargos.
+  - **Al unir VCJ-8:** cambiar el aviso «todavía no se puede anular» de los cobros que entraron por la caja, en el servidor y en el cliente, y conservar
+    `reciboDelCobro`: VCJ-8 corrige por su lado el recibo del anticipo que se aplica al entregar.
   - **VCJ-12:** `saldo_a_favor_desaplicado` lleva la fecha de la aplicación y no la del día en que se quitó, y `cobro_anulado` no dice lo que revierte.
 - **Menor de CT-ORI-ec:** la ayuda de C-6 habla de «balance» también sin Contabilidad, y ninguna prueba fija su texto; el mensaje de
   `mejora_anterior_a_una_nota` no dice con qué fecha volver a aplicar la nota; la tarjeta de la nota no muestra el exceso solo fiscal; la ventana se titula

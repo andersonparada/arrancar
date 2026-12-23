@@ -514,6 +514,7 @@ No crea nada.
 |---|---|---|
 | **Cuentas por pagar** (cheque, nota de débito y, con TC, tarjeta) | Quien registra el pago **no** puede ser `autorizado_por` de ninguno de los cargos del pago. Aplica también a la nota ligada si la nota la registró quien paga **[arquitecto]**. Con `aprobadores = 2` la regla es la misma (segregación de dos personas: una autoriza, otra paga) | `AutorizadorNoPaga` (403): «Usted autorizó la factura S-N: el pago lo registra otra persona (la aprobación de Bancos está encendida).» |
 | **Caja chica** (reposición) | CC-k se vuelve **bloqueo** sin importar `caja-chica.control.separacion_de_funciones`: el custodio vigente no repone su propio fondo. Caja chica no tiene «aprobar la liquidación» (§1.9); el equivalente de «quien autoriza» es el custodio, que es el beneficiario **[arquitecto: corrige la redacción del dictamen]** | `SeparacionDeFunciones` (el de CC-k) |
+| **Ventas y cobros** (devolver un saldo a favor con cheque o nota de débito) **[2026-12-22, lo programa CXC-3b-R]** | Otra persona la autoriza al momento, con `cuentas-por-cobrar.devoluciones.crear` o `bancos.solicitudes.aprobar`. Con `aprobadores = 2` basta una autorización. El efectivo de la caja lleva su propio control | `devolucion_requiere_otra_persona` (422, nombre propuesto) |
 | **Cuentas por liquidar** (entregar anticipo) | **Hueco aceptado por ahora** (Q-A6 c, §17): un usuario entrega un anticipo (cheque o nota) sin que nadie lo autorice; la ayuda lo dice textualmente (§3.9, V-7). El mecanismo general «solicitud de origen» queda para una fase posterior si un cliente lo pide | — |
 
 No se agrega variable propia por módulo: la regla se enciende sola con la aprobación de Bancos (la alternativa del
@@ -537,6 +538,9 @@ V-7]**: además de «La aprobación en Arrancar no sustituye las firmas registra
   Cuentas por pagar llevan dos personas: una autoriza la factura y otra registra el pago.»
 - En las tres de tipo (`cheques`, `notas_de_debito`, `transferencias`): «Los anticipos de Cuentas por liquidar no pasan por
   aprobación.»
+- **[2026-12-22, con CXC-3b-R]** En `cheques` y `notas_de_debito`: «Las devoluciones a clientes no crean una solicitud: otra persona las
+  autoriza al momento en Ventas y cobros. El efectivo de la caja lleva su propio control.» En `niveles`: «Las devoluciones a clientes también
+  llevan dos personas: una la registra y otra la autoriza.»
 
 Si la pantalla de configuración del core no tiene un gancho «al guardar», el aviso de A-9 sale en la bandeja de
 Solicitudes y en la respuesta de solicitar (§3.5), no al encender la variable.
