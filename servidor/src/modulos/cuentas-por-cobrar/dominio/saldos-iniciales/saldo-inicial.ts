@@ -1,5 +1,6 @@
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { ClaseDeRecibo } from '../cobros/clases-de-recibo.js';
+import { ClaseDelSaldoObligatoria } from '../cobros/errores-de-pagos-en-caja.js';
 import type { ContrasenaDelCliente } from '../contrasena-del-cliente.js';
 import { validarContrasena } from '../contrasena-del-cliente.js';
 import type { ClaseDeDocumento } from '../documento-por-cobrar.js';
@@ -40,7 +41,7 @@ export interface SolicitudDeSaldoInicial {
   contrasenaDelCliente?: string | null | undefined;
   fechaDeContrasena?: string | null | undefined;
   fechaProbableDePago?: string | null | undefined;
-  /** Solo el saldo a favor: en qué clase de recibo queda; por omisión, de cobro. */
+  /** Solo el saldo a favor, y obligatoria: a qué ventas se podrá aplicar (factura o comprobante de control). */
   claseDelSaldoAFavor?: ClaseDeRecibo | null | undefined;
 }
 
@@ -120,6 +121,9 @@ function vencimientoDe(solicitud: SolicitudDeSaldoInicial, clase: ClaseDeDocumen
 }
 
 function documento(solicitud: SolicitudDeSaldoInicial, tipo: TipoDeDocumentoInicial): DocumentoInicial {
+  if ((solicitud.claseDelSaldoAFavor ?? null) !== null) {
+    throw new DatoDeSaldoInicialInvalido('claseDelSaldoAFavor', 'Solo un saldo a favor lleva esa elección.');
+  }
   const numero = texto(solicitud.numero);
   const serie = texto(solicitud.serie);
   if (numero === null) throw new DatoDeSaldoInicialInvalido('numero', 'Escriba el número del documento.');
@@ -155,20 +159,22 @@ function saldoAFavor(solicitud: SolicitudDeSaldoInicial): SaldoAFavorInicial {
   if (solicitud.total && aCentavos(solicitud.total) !== montoCentavos) {
     throw new DatoDeSaldoInicialInvalido('total', 'En un saldo a favor, el total es el mismo saldo (o déjelo vacío).');
   }
+  const claseDeRecibo = solicitud.claseDelSaldoAFavor;
+  if (!claseDeRecibo) throw new ClaseDelSaldoObligatoria();
   return {
     clienteId: solicitud.clienteId,
     tipo: SALDO_A_FAVOR,
     fechaEmision: solicitud.fechaEmision,
     montoCentavos,
     referencia: texto(solicitud.referencia),
-    claseDeRecibo: solicitud.claseDelSaldoAFavor ?? 'cobro',
+    claseDeRecibo,
   };
 }
 
 /**
  * Valida un saldo inicial (§6.2 y §8.9 de cartera): anterior a la fecha de inicio, con lo que faltaba cobrar y sin pasar
  * del total; un saldo a favor es solo el dinero que el cliente dejó.
- * @throws EmisionNoAnteriorAlInicio, DatoDeSaldoInicialInvalido, VencimientoInvalido, ContrasenaInvalida
+ * @throws EmisionNoAnteriorAlInicio, DatoDeSaldoInicialInvalido, ClaseDelSaldoObligatoria, VencimientoInvalido, ContrasenaInvalida
  */
 export function prepararSaldoInicial(solicitud: SolicitudDeSaldoInicial, fechaDeInicio: string): SaldoInicialPreparado {
   if (solicitud.fechaEmision >= fechaDeInicio) throw new EmisionNoAnteriorAlInicio(fechaDeInicio);

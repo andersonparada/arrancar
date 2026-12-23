@@ -11,6 +11,7 @@ import CargosDelCobro from '../componentes/cobros/CargosDelCobro.vue';
 import DineroDelCobro from '../componentes/cobros/DineroDelCobro.vue';
 import PestanasDeFormaDeCobro from '../componentes/cobros/PestanasDeFormaDeCobro.vue';
 import ResultadoDelCobro from '../componentes/cobros/ResultadoDelCobro.vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import RetencionesDelCobro from '../componentes/cobros/RetencionesDelCobro.vue';
 import { usarNuevoCobro } from '../composables/cobros/usar-nuevo-cobro';
 import { VENTANAS_DE_COBROS } from '../textos-de-cobros';
@@ -22,6 +23,8 @@ const desdeLaRuta = typeof route.query.clienteId === 'string' ? route.query.clie
 const cobro = usarNuevoCobro(desdeLaRuta);
 const { edicion, cuenta, resumen, errores } = cobro;
 const sinDinero = computed(() => edicion.forma === 'solo_retenciones');
+// Las retenciones se guardan en Libro de ventas: sin él no se ofrecen.
+const conRetenciones = usarSesion().moduloActivo('libro-de-ventas');
 const volver = { texto: VENTANAS_DE_COBROS.titulo, ruta: { name: 'cuentas-por-cobrar.cobros' } };
 const mensajesDeError = computed(() => Object.values(errores.value));
 </script>
@@ -68,11 +71,12 @@ const mensajesDeError = computed(() => Object.values(errores.value));
             @reintentar="cuenta.reintentar"
           />
         </TarjetaBase>
-        <TarjetaBase>
+        <TarjetaBase v-if="conRetenciones">
           <RetencionesDelCobro
             v-model="cobro.edicion"
             :cargos="cuenta.cargos.value"
             :disponibles="cuenta.retenciones.value"
+            :error="errores.retenciones"
             @agregar="cobro.agregarRetencion()"
             @quitar="cobro.quitarRetencion"
           />

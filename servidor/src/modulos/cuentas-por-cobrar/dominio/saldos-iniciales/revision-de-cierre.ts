@@ -14,6 +14,12 @@ export interface SumasDelCliente {
   aFavorCentavos: number;
 }
 
+/** Los turnos abiertos antes de la fecha de inicio, de todas las cajas, y cuántos son de cajas que quien pregunta no ve. */
+export interface TurnosAbiertos {
+  total: number;
+  sinAsignar: number;
+}
+
 export interface DatosDeLaRevision {
   fechaDeInicio: string;
   /** `null` con la cartera apagada: no se dice nada de saldos iniciales. */
@@ -23,7 +29,7 @@ export interface DatosDeLaRevision {
     vencidos: { cantidad: number; montoCentavos: number };
   } | null;
   /** `null` con la caja apagada. */
-  turnosAbiertos: number | null;
+  turnosAbiertos: TurnosAbiertos | null;
 }
 
 const suma = (valores: number[]) => valores.reduce((total, valor) => total + valor, 0);
@@ -63,10 +69,19 @@ function hallazgosDeSaldos({ fechaDeInicio, saldos }: DatosDeLaRevision): Hallaz
   return hallazgos;
 }
 
-function hallazgosDeTurnos({ turnosAbiertos }: DatosDeLaRevision): HallazgoDeCierre[] {
-  if (!turnosAbiertos) return [];
-  const mensaje = `${plural(turnosAbiertos, 'turno de caja sigue abierto', 'turnos de caja siguen abiertos')}: ciérrelo antes de cerrar la carga.`;
+function hallazgosDeTurnos({ fechaDeInicio, turnosAbiertos }: DatosDeLaRevision): HallazgoDeCierre[] {
+  if (!turnosAbiertos || turnosAbiertos.total === 0) return [];
+  const { total, sinAsignar } = turnosAbiertos;
+  const uno = total === 1;
+  const ajenos = sinAsignar > 0 ? ` (${detalleDeAjenos(total, sinAsignar)})` : '';
+  const mensaje = `${total} ${uno ? 'turno de caja anterior' : 'turnos de caja anteriores'} al ${legible(fechaDeInicio)} ${uno ? 'sigue abierto' : 'siguen abiertos'}${ajenos}. ${uno ? 'Ciérrelo' : 'Ciérrelos'} antes de cerrar la carga.`;
   return [aviso('turnos_abiertos', mensaje)];
+}
+
+/** De los que no se ven solo se dice cuántos son: ni caja, ni persona, ni monto. */
+function detalleDeAjenos(total: number, sinAsignar: number): string {
+  const donde = sinAsignar === 1 ? 'en una caja que usted no tiene asignada' : 'en cajas que usted no tiene asignadas';
+  return total === 1 ? donde : `${sinAsignar} ${donde}`;
 }
 
 const cifra = (clave: string, etiqueta: string, centavos: number): CifraDelCuadre => ({

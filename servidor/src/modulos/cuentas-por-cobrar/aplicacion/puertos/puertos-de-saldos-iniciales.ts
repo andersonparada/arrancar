@@ -5,7 +5,7 @@ import type {
   SaldoAFavorInicial,
   TipoDeSaldoInicial,
 } from '../../dominio/saldos-iniciales/saldo-inicial.js';
-import type { SumasDelCliente } from '../../dominio/saldos-iniciales/revision-de-cierre.js';
+import type { SumasDelCliente, TurnosAbiertos } from '../../dominio/saldos-iniciales/revision-de-cierre.js';
 import type { ClaseDeRecibo } from '../../dominio/cobros/clases-de-recibo.js';
 
 export interface EstadoDeLaCarga {
@@ -69,7 +69,9 @@ export interface ConsultasDeLaCarga {
   sumasPorCliente(): Promise<SumasDelCliente[]>;
   /** Cargos de saldo inicial con vencimiento anterior a la fecha y todavía con saldo. */
   vencidosAntesDe(fecha: string): Promise<{ cantidad: number; montoCentavos: number }>;
-  turnosAbiertos(): Promise<number>;
+  turnosAbiertos(antesDe: string): Promise<TurnosAbiertos>;
+  /** La del primer movimiento que impide poner esa fecha de inicio (`null` si ninguno). */
+  primerMovimientoAntesDe(fechaDeInicio: string): Promise<string | null>;
   /** Cuántos saldos iniciales vigentes tienen fecha igual o posterior. */
   saldosDesde(fecha: string): Promise<number>;
 }

@@ -9,6 +9,8 @@ export interface OrigenesRevisados {
   cobros: CobroConSaldo[];
   /** Las fechas de los hechos de donde sale el dinero: la devolución no puede ser anterior. */
   fechas: string[];
+  /** Alguno de los recibos o notas vino como saldo inicial. */
+  hayInicial: boolean;
 }
 
 /**
@@ -23,15 +25,19 @@ export class OrigenesDeDevolucion {
     const conIndice = origenes.map((origen, indice) => ({ ...origen, indice }));
     const cobros: CobroConSaldo[] = [];
     const fechas: string[] = [];
+    let hayInicial = false;
     for (const origen of ordenados(conIndice.filter(({ cobroId }) => cobroId !== null))) {
       const cobro = await this.recibo(clienteId, origen);
       cobros.push(cobro);
       fechas.push(cobro.fecha);
+      hayInicial ||= cobro.forma === 'saldo_inicial';
     }
     for (const origen of ordenados(conIndice.filter(({ abonoId }) => abonoId !== null))) {
-      fechas.push(await this.nota(clienteId, origen));
+      const nota = await this.nota(clienteId, origen);
+      fechas.push(nota.fechaEmision);
+      hayInicial ||= nota.origen === 'saldo_inicial';
     }
-    return { cobros, fechas };
+    return { cobros, fechas, hayInicial };
   }
 
   private async recibo(clienteId: string, origen: OrigenConIndice): Promise<CobroConSaldo> {
@@ -44,14 +50,13 @@ export class OrigenesDeDevolucion {
     return cobro;
   }
 
-  /** @returns la fecha de la nota. */
-  private async nota(clienteId: string, origen: OrigenConIndice): Promise<string> {
+  private async nota(clienteId: string, origen: OrigenConIndice): Promise<DocumentoPorCobrar> {
     const { documentos, consultas } = this.dependencias;
     const documento = await documentos.buscarPorId(origen.abonoId!, true);
     if (!documento || !esNotaDelCliente(documento, clienteId)) throw new OrigenDeDevolucionInvalido(origen.indice);
     const libre = (await consultas.buscar(documento.id))?.saldoCentavos ?? 0;
     if (origen.montoCentavos > libre) throw new SaldoAFavorInsuficiente(etiquetaDe(documento), libre);
-    return documento.fechaEmision;
+    return documento;
   }
 }
 

@@ -63,3 +63,13 @@ export class SaldoInicialPosteriorAlInicio extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+export class MovimientoAnteriorAlNuevoInicio extends ReglaDeNegocioInfringida {
+  readonly codigo = 'movimiento_anterior_al_nuevo_inicio';
+
+  constructor(primera: string) {
+    super(
+      `Ventas y cobros tiene movimientos de saldos iniciales, o dinero a favor de clientes, desde el ${legible(primera)}: elija esa fecha o una anterior como fecha de inicio.`,
+    );
+  }
+}

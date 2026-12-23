@@ -1,5 +1,5 @@
 {
-  "id": "f1345585-23bc-4560-853d-90ecd747ef23",
+  "id": "daf292fc-ff50-4594-8db7-01416e413164",
   "prevId": "a61f0617-b9c0-421a-89dc-e624d3ac108b",
   "version": "7",
   "dialect": "postgresql",
@@ -3297,8 +3297,7 @@
           "name": "clase_de_recibo",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
-          "default": "'cobro'"
+          "notNull": true
         },
         "numeracion_id": {
           "name": "numeracion_id",

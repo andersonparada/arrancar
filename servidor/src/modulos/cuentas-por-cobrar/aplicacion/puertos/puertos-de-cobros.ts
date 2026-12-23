@@ -72,7 +72,10 @@ export interface OrdenesAlBanco {
 }
 
 export interface RetencionPorInformar {
-  documentoId: string;
+  /** Sin documento del libro, la retención es de un saldo inicial y lleva su referencia y fecha. */
+  documentoId?: string | undefined;
+  referenciaDeSaldoInicial?: string | undefined;
+  fecha?: string | undefined;
   clienteId: string;
   regla: ReglaDeRetencionRecibida;
   baseCentavos: number;
@@ -85,6 +88,8 @@ export interface RetencionesDelLibro {
   /** Las retenciones vigentes y sin descontar del cliente, de todos sus documentos. */
   delCliente(operador: Operador, clienteId: string): Promise<RetencionDelClienteParaDestino[]>;
   informar(operador: Operador, retencion: RetencionPorInformar): Promise<{ retencionId: string; avisos: string[] }>;
+  /** La regla de las que siguen vigentes, descontadas o no; las anuladas no vienen. */
+  reglasDe(operador: Operador, retencionIds: readonly string[]): Promise<Map<string, ReglaDeRetencionRecibida>>;
   /** Con `cobroId` y `fecha` nulos la retención vuelve a pendiente (al anular el cobro). */
   marcarDescontada(
     operador: Operador,
@@ -131,6 +136,8 @@ export interface RepositorioDeCobros {
     cobro: Pick<Cobro, 'id' | 'clienteId'>,
     retenciones: readonly RetencionPorAplicar[],
   ): Promise<void>;
+  /** Las retenciones cuya última aplicación (vigente o no) fue en este cargo. */
+  retencionesDelCargo(cargoId: string): Promise<string[]>;
   /** Hay otro cobro vigente que ya ligó esa nota de Bancos. */
   notaLigada(movimientoId: string): Promise<boolean>;
   /** Hay otro cobro con ese recibo de anticipo. */

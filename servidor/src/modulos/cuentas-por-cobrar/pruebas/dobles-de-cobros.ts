@@ -1,5 +1,8 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
-import type { RetencionDelClienteParaDestino } from '../../core/contratos/libro-de-ventas.contratos.js';
+import type {
+  ReglaDeRetencionRecibida,
+  RetencionDelClienteParaDestino,
+} from '../../core/contratos/libro-de-ventas.contratos.js';
 import type {
   AplicacionLeida,
   AutorizacionesDeOperacion,
@@ -115,6 +118,10 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
 
   origenDeVentaDe = async (): Promise<Map<string, OrigenDeVentaDelCobro>> => new Map();
 
+  async retencionesDelCargo(cargoId: string): Promise<string[]> {
+    return this.retenciones.filter((r) => r.cargoId === cargoId).map(({ retencionId }) => retencionId);
+  }
+
   async delMovimiento(movimientoId: string): Promise<CobroDeUnMovimiento[]> {
     return this.cobros
       .filter((cobro) => cobro.movimientoId === movimientoId)
@@ -160,6 +167,12 @@ export class RetencionesEnMemoria implements RetencionesDelLibro {
   ): Promise<{ retencionId: string; avisos: string[] }> {
     this.informadas.push(retencion);
     return { retencionId: crypto.randomUUID(), avisos: this.avisosAlInformar };
+  }
+
+  reglas = new Map<string, ReglaDeRetencionRecibida>();
+
+  async reglasDe(_operador: Operador, retencionIds: readonly string[]) {
+    return new Map([...this.reglas].filter(([id]) => retencionIds.includes(id)));
   }
 
   async marcarDescontada(

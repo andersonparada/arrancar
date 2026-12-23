@@ -91,6 +91,7 @@ const aApertura = (clienteId?: string | null) =>
       :errores="ventana.errores.value"
       :enviando="ventana.enviando.value"
       :clientes="pantalla.clientes.opciones.value"
+      :clase-sugerida="datos?.claseSugerida"
       @guardar="ventana.guardar"
       @cerrar="ventana.cerrar"
     />

@@ -2,8 +2,9 @@ import { sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ConsultasDeLaCarga } from '../../aplicacion/puertos/puertos-de-saldos-iniciales.js';
-import type { SumasDelCliente } from '../../dominio/saldos-iniciales/revision-de-cierre.js';
+import type { SumasDelCliente, TurnosAbiertos } from '../../dominio/saldos-iniciales/revision-de-cierre.js';
 import { documentosDeCartera as documentos } from './documentos-de-cartera.tablas.js';
+import { primerMovimientoAntesDe } from './movimientos-antes-del-inicio.sql.js';
 import { saldoSql } from './saldos.sql.js';
 
 /** Los saldos iniciales como se cargaron, sin descontar lo cobrado después. */
@@ -48,11 +49,20 @@ export class ConsultasDeLaCargaDrizzle implements ConsultasDeLaCarga {
     return { cantidad: fila?.cantidad ?? 0, montoCentavos: aCentavos(fila?.monto ?? '0') };
   }
 
-  async turnosAbiertos(): Promise<number> {
-    const [fila] = await filas<{ total: number }>(
-      sql`select count(*)::int as total from cuentas_por_cobrar.turnos where estado = 'abierto'`,
+  /** Todos los de la empresa (función `security definer`) y, de ellos, cuántos no ve el operador (RLS por caja). */
+  async turnosAbiertos(antesDe: string): Promise<TurnosAbiertos> {
+    const [fila] = await filas<{ total: number; visibles: number }>(
+      sql`select cuentas_por_cobrar.turnos_abiertos_antes_de(${antesDe}::date) as total,
+            (select count(*)::int from cuentas_por_cobrar.turnos
+             where estado = 'abierto' and fecha_de_operacion < ${antesDe}::date) as visibles`,
     );
-    return fila?.total ?? 0;
+    const total = fila?.total ?? 0;
+    return { total, sinAsignar: total - (fila?.visibles ?? 0) };
+  }
+
+  async primerMovimientoAntesDe(fechaDeInicio: string): Promise<string | null> {
+    const [fila] = await filas<{ fecha: string | null }>(primerMovimientoAntesDe(fechaDeInicio));
+    return fila?.fecha ?? null;
   }
 
   async saldosDesde(fecha: string): Promise<number> {

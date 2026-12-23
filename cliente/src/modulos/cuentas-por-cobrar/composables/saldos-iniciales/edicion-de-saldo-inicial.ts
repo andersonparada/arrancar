@@ -21,10 +21,11 @@ export const OPCIONES_DE_TIPO_INICIAL = (Object.keys(NOMBRES_DE_TIPO_INICIAL) as
   .map((valor) => ({ valor, texto: NOMBRES_DE_TIPO_INICIAL[valor] }))
   .sort((a, b) => a.texto.localeCompare(b.texto, 'es'));
 
-export const OPCIONES_DE_RECIBO_INICIAL: { valor: ClaseDeRecibo; texto: string }[] = [
-  { valor: 'cobro', texto: 'Recibo de cobro' },
-  { valor: 'pago_de_control', texto: 'Recibo de pago' },
-];
+export const AYUDA_DE_CLASE_DEL_SALDO =
+  'Dice a qué ventas se podrá aplicar este dinero. No se imprime recibo: el cliente ya tiene el del sistema anterior.';
+
+export const AYUDA_DE_SALDO_PENDIENTE =
+  'Lo que faltaba cobrar (o aplicar) al corte. No reste la retención que el cliente todavía no le ha descontado: se registra al cobrar. En Cuentas por pagar es al revés.';
 
 /** Qué es cada tipo en la cartera, para mostrar solo los campos que lleva. */
 export const esSaldoAFavorInicial = (tipo: TipoDeSaldoInicial): boolean => tipo === 'saldo_a_favor';
@@ -45,7 +46,7 @@ export interface EdicionDeSaldoInicial {
   contrasenaDelCliente: string;
   fechaDeContrasena: string;
   fechaProbableDePago: string;
-  claseDelSaldoAFavor: ClaseDeRecibo;
+  claseDelSaldoAFavor: ClaseDeRecibo | null;
 }
 
 export const saldoInicialVacio = (clienteId: string | null = null): EdicionDeSaldoInicial => ({
@@ -62,7 +63,7 @@ export const saldoInicialVacio = (clienteId: string | null = null): EdicionDeSal
   contrasenaDelCliente: '',
   fechaDeContrasena: '',
   fechaProbableDePago: '',
-  claseDelSaldoAFavor: 'cobro',
+  claseDelSaldoAFavor: null,
 });
 
 const CAMPOS_OPCIONALES = [
@@ -82,7 +83,7 @@ export function edicionDeSaldoInicial(saldo: SaldoInicial): EdicionDeSaldoInicia
     ...saldoInicialVacio(),
     ...escritos,
     ...{ id, clienteId, tipo, fechaEmision, total, saldoPendiente },
-    claseDelSaldoAFavor: saldo.claseDelSaldoAFavor ?? 'cobro',
+    claseDelSaldoAFavor: saldo.claseDelSaldoAFavor,
   };
 }
 
@@ -113,7 +114,7 @@ export function datosDeSaldoInicial(edicion: EdicionDeSaldoInicial): SolicitudDe
     ...opcional('referencia', edicion.referencia),
   };
   return esSaldoAFavorInicial(edicion.tipo)
-    ? { ...comunes, claseDelSaldoAFavor: edicion.claseDelSaldoAFavor }
+    ? { ...comunes, ...(edicion.claseDelSaldoAFavor ? { claseDelSaldoAFavor: edicion.claseDelSaldoAFavor } : {}) }
     : { ...comunes, ...datosDelDocumento(edicion) };
 }
 
@@ -145,6 +146,9 @@ export function erroresDeSaldoInicial(edicion: EdicionDeSaldoInicial, fechaDeIni
   if (!esSaldoAFavorInicial(edicion.tipo) && !edicion.numero.trim()) errores.numero = 'Escriba el número.';
   const fecha = errorDeFecha(edicion.fechaEmision, fechaDeInicio);
   if (fecha) errores.fechaEmision = fecha;
+  if (esSaldoAFavorInicial(edicion.tipo) && !edicion.claseDelSaldoAFavor) {
+    errores.claseDelSaldoAFavor = 'Diga qué documento entregará por la venta.';
+  }
   return errores;
 }
 

@@ -45,10 +45,10 @@ const COLUMNAS_DEL_SALDO: Columna[] = [
   fecha('fechaProbableDePago', 'Fecha probable de pago'),
   {
     clave: 'claseDelSaldoAFavor',
-    titulo: 'Recibo del saldo a favor',
+    titulo: 'Documento que entregará por la venta',
     requerido: false,
     tipo: 'lista',
-    opciones: { cobro: 'Recibo de cobro', pago_de_control: 'Recibo de pago' },
+    opciones: { cobro: 'Factura (recibo de cobro)', pago_de_control: 'Comprobante de control (recibo de pago)' },
   },
 ];
 
@@ -65,5 +65,6 @@ export const NOTAS_DE_SALDOS_INICIALES = [
   'Cliente: escríbalo como está en Clientes o con su NIT.',
   'Fechas: día/mes/año con el año de cuatro cifras. Si deja vacío el vencimiento de un cargo, se usa el plazo del cliente.',
   'Total: el del documento. Saldo pendiente: lo que faltaba cobrar de él.',
-  'Saldo a favor (anticipo o pago de más): solo cliente, fecha en que se recibió, saldo pendiente y, si quiere, la referencia y en qué recibo queda.',
+  'No reste la retención que el cliente todavía no le ha descontado: se registra al cobrar. En Cuentas por pagar es al revés.',
+  'Saldo a favor (anticipo o pago de más): solo cliente, fecha en que se recibió, saldo pendiente, «Documento que entregará por la venta» (obligatorio: dice a qué ventas se podrá aplicar ese dinero; no se imprime recibo) y, si quiere, la referencia.',
 ];

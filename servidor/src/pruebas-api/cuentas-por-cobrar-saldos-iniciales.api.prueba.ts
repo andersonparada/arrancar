@@ -88,7 +88,14 @@ describe('carga de saldos iniciales', () => {
   });
 
   it('un saldo a favor queda como recibo interno, se ve en el cuadre y se puede eliminar', async () => {
-    const saldo = await crear({ tipo: 'saldo_a_favor', serie: null, numero: null, total: null, saldoPendiente: '75' });
+    const saldo = await crear({
+      tipo: 'saldo_a_favor',
+      serie: null,
+      numero: null,
+      total: null,
+      saldoPendiente: '75',
+      claseDelSaldoAFavor: 'cobro',
+    });
     expect(saldo.estado, JSON.stringify(saldo.cuerpo)).toBe(201);
     expect(saldo.cuerpo).toMatchObject({ claseDelSaldoAFavor: 'cobro', saldoActual: '75.00' });
     const cuadre = await e.propietario.get(`${RUTA}/cuadre`);

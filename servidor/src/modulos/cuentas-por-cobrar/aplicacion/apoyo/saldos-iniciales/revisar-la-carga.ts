@@ -12,7 +12,7 @@ export interface DependenciasDeRevisarLaCarga {
 }
 
 /**
- * Los turnos abiertos (con la caja encendida) y los saldos iniciales de clientes (con la cartera encendida); `null` si
+ * Los turnos abiertos antes de la fecha de inicio (con la caja encendida) y los saldos iniciales de clientes (con la cartera encendida); `null` si
  * ninguna de las dos está encendida.
  */
 export async function revisarLaCarga(
@@ -27,6 +27,6 @@ export async function revisarLaCarga(
         vencidos: await consultas.vencidosAntesDe(limiteDeVencidos(fechaDeInicio)),
       }
     : null;
-  const turnosAbiertos = activas.caja ? await consultas.turnosAbiertos() : null;
+  const turnosAbiertos = activas.caja ? await consultas.turnosAbiertos(fechaDeInicio) : null;
   return revisionDeCierreDeVentasYCobros({ fechaDeInicio, saldos, turnosAbiertos });
 }

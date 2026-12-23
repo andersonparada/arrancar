@@ -17,6 +17,7 @@ import { ValidarFechaDeInicio } from '../aplicacion/manejadores/validar-fecha-de
 import { SaldosInicialesControlador } from '../http/saldos-iniciales.controlador.js';
 import { rutasDeSaldosIniciales } from '../http/saldos-iniciales.rutas.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
+import { ClasesDeFormasDrizzle } from '../infraestructura/persistencia/clases-de-formas.drizzle.js';
 import { CondicionesDeClientesDrizzle } from '../infraestructura/persistencia/condiciones-de-clientes.drizzle.js';
 import { ConsultasDeCobrosDrizzle } from '../infraestructura/persistencia/consultas-de-cobros.drizzle.js';
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
@@ -68,7 +69,7 @@ function casosDeUso(comunes: ReturnType<typeof dependencias>) {
     crear: new CrearSaldoInicial(comunes),
     corregir: new CorregirSaldoInicial(comunes),
     eliminar: new EliminarSaldoInicial(comunes),
-    listar: new ListarSaldosIniciales(comunes),
+    listar: new ListarSaldosIniciales({ ...comunes, formas: new ClasesDeFormasDrizzle() }),
     obtener: new ObtenerSaldoInicial(comunes),
     cuadre: new ObtenerCuadreDeSaldosIniciales({ ...comunes, consultas }),
     apertura: new AplicarACuentaDeApertura(comunes),

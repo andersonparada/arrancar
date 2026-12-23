@@ -173,6 +173,7 @@ describe('diferencia menor', () => {
   const cargo: CargoParaCobrar = {
     id: 'f',
     documentoId: 'd',
+    origen: 'libro_de_ventas',
     tipo: 'FACT',
     serie: null,
     numero: '1',

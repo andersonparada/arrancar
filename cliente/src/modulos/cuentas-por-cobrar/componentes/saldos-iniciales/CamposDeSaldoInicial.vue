@@ -3,16 +3,23 @@ import { computed } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
+import type { ClaseDeRecibo } from '../../servicios/tipos-de-pagos-en-caja';
+import ClaseDelSobrante from '../compartido/ClaseDelSobrante.vue';
 import {
+  AYUDA_DE_CLASE_DEL_SALDO,
+  AYUDA_DE_SALDO_PENDIENTE,
   esCargoInicial,
   esSaldoAFavorInicial,
-  OPCIONES_DE_RECIBO_INICIAL,
   OPCIONES_DE_TIPO_INICIAL,
   type EdicionDeSaldoInicial,
 } from '../../composables/saldos-iniciales/edicion-de-saldo-inicial';
 
 /** Los campos de un saldo inicial; se muestran solo los que lleva el tipo elegido. */
-const props = defineProps<{ errores: Record<string, string>; clientes: OpcionBuscable<string | null>[] }>();
+const props = defineProps<{
+  errores: Record<string, string>;
+  clientes: OpcionBuscable<string | null>[];
+  claseSugerida?: ClaseDeRecibo | null;
+}>();
 const edicion = defineModel<EdicionDeSaldoInicial>({ required: true });
 const favor = computed(() => esSaldoAFavorInicial(edicion.value.tipo));
 const cargo = computed(() => esCargoInicial(edicion.value.tipo));
@@ -74,14 +81,16 @@ const errores = computed(() => props.errores);
       :etiqueta="favor ? 'Monto a favor (Q)' : 'Saldo pendiente (Q)'"
       modo-de-entrada="decimal"
       requerido
-      :ayuda="favor ? undefined : 'Lo que faltaba cobrar (o aplicar) al corte.'"
+      :ayuda="favor ? undefined : AYUDA_DE_SALDO_PENDIENTE"
       :error="errores.saldoPendiente"
     />
-    <CampoSelector
+    <ClaseDelSobrante
       v-if="favor"
       v-model="edicion.claseDelSaldoAFavor"
-      etiqueta="Recibo del saldo a favor"
-      :opciones="OPCIONES_DE_RECIBO_INICIAL"
+      class="sm:col-span-2"
+      :sugerida="claseSugerida"
+      :ayuda="AYUDA_DE_CLASE_DEL_SALDO"
+      :error="errores.claseDelSaldoAFavor"
     />
     <CampoTexto
       v-model="edicion.referencia"

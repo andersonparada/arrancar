@@ -18,13 +18,21 @@ import {
   usarCuentaDelCliente,
   usarCuentasParaDepositar,
 } from './usar-datos-del-cobro';
+import { cargosPropuestos } from './retenciones-iniciales';
 import { usarRegistroDeCobro } from './usar-registro-de-cobro';
 
 /** Lo que cambia solo al cambiar de cliente o de forma: lo de un cliente no sirve para otro, y cada forma tiene sus medios. */
 function usarReinicios(edicion: EdicionDeCobro): void {
   watch(
     () => edicion.clienteId,
-    () => Object.assign(edicion, { aplicado: {}, retencionesElegidas: [], retencionesNuevas: [], perdonadas: [] }),
+    () =>
+      Object.assign(edicion, {
+        aplicado: {},
+        retencionesElegidas: [],
+        cargosDeRetencion: {},
+        retencionesNuevas: [],
+        perdonadas: [],
+      }),
   );
   watch(
     () => edicion.forma,
@@ -50,6 +58,10 @@ function usarEdicionDelCobro(clienteInicial: string | null) {
   const cuenta = usarCuentaDelCliente(computed(() => edicion.clienteId));
   const resumen = computed(() => resumenDelCobro(edicion, cuenta.retenciones.value));
   usarReinicios(edicion);
+  // La retención de un saldo inicial que coincide con un solo documento viene con él ya propuesto.
+  watch([cuenta.retenciones, cuenta.cargos], ([retenciones, cargos]) => {
+    edicion.cargosDeRetencion = { ...cargosPropuestos(retenciones, cargos), ...edicion.cargosDeRetencion };
+  });
   return { edicion, entorno, clientes, cuentas, cuenta, resumen };
 }
 
@@ -102,7 +114,7 @@ export function usarNuevoCobro(clienteInicial: string | null) {
     clientes: datos.clientes.clientes,
     cuentas: datos.cuentas.cuentas,
     cargos,
-    fallo: cuenta.fallo,
+    ...{ fallo: cuenta.fallo, retenciones: cuenta.retenciones },
     resumen,
     diferencias,
   });

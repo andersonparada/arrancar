@@ -92,6 +92,7 @@ function caso(funciones = TODO_ENCENDIDO, caja = true): RegistrarPagoEnCaja {
     libro: e.libro,
     entorno: e.entorno,
     configuracion: e.configuracion,
+    cargaInicial: e.cargaInicial,
   });
 }
 

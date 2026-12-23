@@ -36,7 +36,8 @@ describe('la edición de un saldo inicial', () => {
   });
 
   it('un saldo a favor no lleva número, total ni vencimiento; una nota no vence', () => {
-    const favor = datosDeSaldoInicial({ ...factura, tipo: 'saldo_a_favor', vencimiento: '2025-12-30' });
+    const elegido = { ...factura, tipo: 'saldo_a_favor' as const, claseDelSaldoAFavor: 'cobro' as const };
+    const favor = datosDeSaldoInicial({ ...elegido, vencimiento: '2025-12-30' });
     expect(favor).toEqual({
       clienteId: 'c1',
       tipo: 'saldo_a_favor',
@@ -63,6 +64,12 @@ describe('la edición de un saldo inicial', () => {
       'saldoPendiente',
       'total',
     ]);
+  });
+
+  it('un saldo a favor exige decir qué documento se entregará', () => {
+    const favor = { ...factura, tipo: 'saldo_a_favor' as const };
+    expect(erroresDeSaldoInicial(favor, INICIO)).toHaveProperty('claseDelSaldoAFavor');
+    expect(erroresDeSaldoInicial({ ...favor, claseDelSaldoAFavor: 'pago_de_control' }, INICIO)).toEqual({});
   });
 
   it('abre una corrección con lo guardado y la titula por su documento', () => {

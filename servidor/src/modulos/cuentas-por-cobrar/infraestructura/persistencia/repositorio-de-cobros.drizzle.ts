@@ -1,4 +1,4 @@
-import { and, eq, inArray, or } from 'drizzle-orm';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import {
   contextoEnCurso,
@@ -104,6 +104,21 @@ export class RepositorioDeCobrosDrizzle implements RepositorioDeCobros {
           monto: deCentavos(montoCentavos),
         })),
       );
+  }
+
+  async retencionesDelCargo(cargoId: string): Promise<string[]> {
+    const filas = await transaccionEnCurso()
+      .selectDistinct({ id: retencionesAplicadas.retencionRecibidaId })
+      .from(retencionesAplicadas)
+      .where(
+        and(
+          eq(retencionesAplicadas.cargoId, cargoId),
+          sql`not exists (select 1 from cuentas_por_cobrar.retenciones_aplicadas n
+              where n.retencion_recibida_id = ${retencionesAplicadas.retencionRecibidaId}
+                and n.cargo_id <> ${retencionesAplicadas.cargoId} and n.creado_en > ${retencionesAplicadas.creadoEn})`,
+        ),
+      );
+    return filas.map(({ id }) => id);
   }
 
   async notaLigada(movimientoId: string): Promise<boolean> {

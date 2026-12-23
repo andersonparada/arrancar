@@ -86,8 +86,8 @@ describe('bajas desde Libro de ventas', () => {
       (fila: { numero: string }) => fila.numero === '3',
     );
     await comoPropietario(
-      `insert into cuentas_por_cobrar.cobros (empresa_id, cuenta_id, cliente_id, numero, anio_de_numero, forma, fecha, monto)
-       values ($1, $2, $3, 9001, 0, 'saldo_inicial', current_date, 10)`,
+      `insert into cuentas_por_cobrar.cobros (empresa_id, cuenta_id, cliente_id, numero, anio_de_numero, clase_de_recibo, forma, fecha, monto)
+       values ($1, $2, $3, 9001, 0, 'cobro', 'saldo_inicial', current_date, 10)`,
       [escenario.cuenta.empresaId, escenario.cuenta.cuentaId, escenario.clienteId],
     );
     const [cobro] = await comoPropietario<{ id: string }>(

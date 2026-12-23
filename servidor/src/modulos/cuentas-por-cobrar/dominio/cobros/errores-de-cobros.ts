@@ -77,9 +77,12 @@ export class CargoSinDocumentoDeLibro extends DatoInvalido {
   readonly codigo = 'cargo_sin_documento_de_libro';
 
   constructor(indice: number) {
-    super('Solo un documento del Libro de ventas admite que se informe una retención sobre él.', {
-      campo: `retencionesNuevas.${indice}.cargoId`,
-    });
+    super(
+      'Solo se informa una retención sobre un documento del Libro de ventas o una factura o nota de débito de saldo inicial.',
+      {
+        campo: `retencionesNuevas.${indice}.cargoId`,
+      },
+    );
   }
 }
 
@@ -155,5 +158,13 @@ export class MovimientoDeUnCobro extends ReglaDeNegocioInfringida {
     super(
       `La nota de Bancos respalda el cobro ${numeroImpreso ?? 'sin número'} de Ventas y cobros: no se puede ${cambio} mientras ese cobro siga vigente.`,
     );
+  }
+}
+
+export class LibroDeVentasNecesarioParaRetener extends ReglaDeNegocioInfringida {
+  readonly codigo = 'libro_de_ventas_necesario';
+
+  constructor() {
+    super('Para informar o descontar una retención hace falta el módulo Libro de ventas.');
   }
 }

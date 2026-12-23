@@ -37,9 +37,17 @@ describe('saldo inicial de clientes', () => {
     expect(() => preparar(cambios)).toThrow(expect.objectContaining({ codigo }));
   });
 
-  it('un saldo a favor es solo el dinero, en recibo de cobro si no se dice otro', () => {
-    const saldo = preparar({ tipo: 'saldo_a_favor', serie: null, numero: null, total: null });
-    expect(saldo).toMatchObject({ montoCentavos: 6000, claseDeRecibo: 'cobro' });
+  const favor = { tipo: 'saldo_a_favor', serie: null, numero: null, total: null } as const;
+
+  it('un saldo a favor es solo el dinero, con la clase de recibo que se elija: nunca se supone', () => {
+    expect(preparar({ ...favor, claseDelSaldoAFavor: 'pago_de_control' })).toMatchObject({
+      montoCentavos: 6000,
+      claseDeRecibo: 'pago_de_control',
+    });
+    expect(() => preparar(favor)).toThrow(expect.objectContaining({ codigo: 'clase_del_saldo_obligatoria' }));
+    expect(() => preparar({ claseDelSaldoAFavor: 'cobro' })).toThrow(
+      expect.objectContaining({ codigo: 'dato_de_saldo_inicial_invalido' }),
+    );
   });
 });
 
@@ -67,10 +75,17 @@ describe('revisión del cierre de la carga', () => {
     const conCartera = revisionDeCierreDeVentasYCobros({
       fechaDeInicio: INICIO,
       saldos: { clientes: [], vencidos },
-      turnosAbiertos: 2,
+      turnosAbiertos: { total: 2, sinAsignar: 1 },
     });
+    expect(conCartera.hallazgos[0]!.mensaje).toBe(
+      '2 turnos de caja anteriores al 01/01/2026 siguen abiertos (1 en una caja que usted no tiene asignada). Ciérrelos antes de cerrar la carga.',
+    );
     expect(conCartera.hallazgos.map(({ codigo }) => codigo)).toEqual(['turnos_abiertos', 'sin_saldos_iniciales']);
-    const sinCartera = revisionDeCierreDeVentasYCobros({ fechaDeInicio: INICIO, saldos: null, turnosAbiertos: 0 });
+    const sinCartera = revisionDeCierreDeVentasYCobros({
+      fechaDeInicio: INICIO,
+      saldos: null,
+      turnosAbiertos: { total: 0, sinAsignar: 0 },
+    });
     expect(sinCartera).toMatchObject({ ruta: null, hallazgos: [], cifras: [] });
   });
 

@@ -39,6 +39,8 @@ export interface SaldoInicial {
 
 export interface PaginaDeSaldosIniciales {
   carga: EstadoDeLaCarga;
+  /** La clase que se propone para un saldo a favor (`null` si las formas de venta son de las dos). */
+  claseSugerida: ClaseDeRecibo | null;
   elementos: SaldoInicial[];
   total: number;
   pagina: number;
