@@ -1,13 +1,14 @@
+import type { MinimoDeLey } from '../../salario-minimo.js';
 import { deCentavosEnteros, numeroDeTexto } from '../dinero.js';
 import { entre, esMenor, fraccion, menor, por, type Fraccion } from '../fraccion.js';
 import { totalParaElMinimo } from '../salario-por-jornada.js';
 
-/** Cuántos días del mes de referencia entran en cada unidad de pago: el mínimo mensual publicado es el diario × 365/12. */
-const DIAS_DE_LA_UNIDAD: Readonly<Record<string, Fraccion>> = {
-  dia: fraccion(1),
-  mes: fraccion(365, 12),
-  quincena: fraccion(365, 24),
-  semana: fraccion(365, 52),
+/** El mínimo en la unidad de pago: el mensual publicado para el mes y la quincena; del diario salen el día y la semana. */
+const MINIMO_DE_LA_UNIDAD: Readonly<Record<string, (minimo: MinimoDeLey) => Fraccion>> = {
+  dia: ({ diario }) => deCentavosEnteros(diario),
+  mes: ({ mensual }) => deCentavosEnteros(mensual),
+  quincena: ({ mensual }) => fraccion(mensual, 2),
+  semana: ({ diario }) => fraccion(diario * 365, 52),
 };
 
 /** Lo de la última condición que decide si la persona gana el mínimo o menos. */
@@ -59,50 +60,51 @@ function proporcionDeLaJornada({ jornada, horasSemanales }: SalarioDeLaCondicion
 }
 
 /** Por hora: la tarifa por las horas de la jornada ordinaria pactada es el salario diario equivalente. */
-function porHora(condicion: SalarioDeLaCondicion, minimoDiario: number): ParaComparar {
+function porHora(condicion: SalarioDeLaCondicion, { diario }: MinimoDeLey): ParaComparar {
   const horas = horasDeLaJornada(condicion.jornada);
   return {
     salario: por(deCentavosEnteros(condicion.salarioBase ?? 0), fraccion(horas)),
-    minimo: deCentavosEnteros(minimoDiario),
+    minimo: deCentavosEnteros(diario),
   };
 }
 
 /** Por día, semana, quincena o mes: el salario y el mínimo en la unidad de pago, con el mínimo en proporción si la jornada es parcial. */
-function porUnidad(condicion: SalarioDeLaCondicion, minimoDiario: number, dias: Fraccion): ParaComparar {
-  const minimo = por(por(deCentavosEnteros(minimoDiario), dias), proporcionDeLaJornada(condicion));
+function porUnidad(condicion: SalarioDeLaCondicion, minimoDeLaUnidad: Fraccion): ParaComparar {
+  const minimo = por(minimoDeLaUnidad, proporcionDeLaJornada(condicion));
   return { salario: deCentavosEnteros(condicion.salarioBase ?? 0), minimo };
 }
 
 /** A destajo o por tarea: lo ordinario de la ventana entre los días efectivamente trabajados. */
 function aDestajo(
   condicion: SalarioDeLaCondicion,
-  minimoDiario: number,
+  { diario }: MinimoDeLey,
   ventana: OrdinarioDeLaVentanaDelSalario | null,
 ): ParaComparar | null {
   const dias = ventana === null ? null : numeroDeTexto(ventana.diasTrabajados);
   if (ventana === null || dias === null || dias.num <= 0n) return null;
   return {
     salario: entre(deCentavosEnteros(totalParaElMinimo(ventana, condicion.actividad === 'agricola')), dias),
-    minimo: por(deCentavosEnteros(minimoDiario), proporcionDeLaJornada(condicion)),
+    minimo: por(deCentavosEnteros(diario), proporcionDeLaJornada(condicion)),
   };
 }
 
 function paraComparar(
   condicion: SalarioDeLaCondicion,
-  minimoDiario: number,
+  minimo: MinimoDeLey,
   ventana: OrdinarioDeLaVentanaDelSalario | null,
 ): ParaComparar | null {
   const { unidadDelSalario, salarioBase } = condicion;
-  if (salarioBase === null) return aDestajo(condicion, minimoDiario, ventana);
-  if (unidadDelSalario === 'hora') return porHora(condicion, minimoDiario);
-  const dias = unidadDelSalario === null ? undefined : DIAS_DE_LA_UNIDAD[unidadDelSalario];
-  return dias === undefined ? null : porUnidad(condicion, minimoDiario, dias);
+  if (salarioBase === null) return aDestajo(condicion, minimo, ventana);
+  if (unidadDelSalario === 'hora') return porHora(condicion, minimo);
+  const deLaUnidad = unidadDelSalario === null ? undefined : MINIMO_DE_LA_UNIDAD[unidadDelSalario];
+  return deLaUnidad === undefined ? null : porUnidad(condicion, deLaUnidad(minimo));
 }
 
 /**
- * ¿La persona gana el mínimo o menos («salario ordinario que no supera el mínimo», CT art. 96 a)? Se compara un salario
- * diario equivalente con el mínimo diario de su actividad y circunscripción, a la fecha de fin:
- * - por día, semana, quincena o mes: el salario de la última condición contra el mínimo en esa unidad;
+ * ¿La persona gana el mínimo o menos («salario ordinario que no supera el mínimo», CT art. 96 a)? Se compara con el
+ * mínimo de su actividad y circunscripción, a la fecha de fin:
+ * - por día o semana: el salario de la última condición contra el diario llevado a esa unidad;
+ * - por mes o quincena: contra el mensual publicado (o su mitad);
  * - por hora: la tarifa por las horas de la jornada ordinaria pactada (8 diurna, 7 mixta, 6 nocturna);
  * - a destajo o por tarea: lo ordinario de la ventana (con el criterio de `minimo.ts`: sin séptimos, asuetos ni
  *   ventaja económica, y la especie hasta el 30 % solo con actividad agrícola) entre los días efectivamente trabajados.
@@ -111,11 +113,11 @@ function paraComparar(
  */
 export function compararConElMinimo(
   condicion: SalarioDeLaCondicion,
-  minimoDiario: number | null,
+  minimo: MinimoDeLey | null,
   ventana: OrdinarioDeLaVentanaDelSalario | null = null,
 ): ComparacionConElMinimo {
-  if (minimoDiario === null) return 'desconocido';
-  const pareja = paraComparar(condicion, minimoDiario, ventana);
+  if (minimo === null) return 'desconocido';
+  const pareja = paraComparar(condicion, minimo, ventana);
   if (pareja === null) return 'desconocido';
   return esMenor(pareja.minimo, pareja.salario) ? 'supera' : 'no_supera';
 }

@@ -1,6 +1,7 @@
 import { aCentavos } from '../../core/compartido/dominio/centavos.js';
 import type { DatosDeDescuentosDelFiniquito } from '../dominio/calculo/finiquito/tipos-de-descuentos.js';
 import { ParametroSinVigencia } from '../dominio/errores.js';
+import type { MinimoDeLey } from '../dominio/salario-minimo.js';
 import type { LectorDeCifras } from './lector-de-cifras.js';
 import type { LectorDeDepartamentosDeLocalidades } from './puertos/puertos-de-descuentos-del-finiquito.js';
 import type { RelacionPorLiquidar } from './puertos/puertos-de-finiquito.js';
@@ -31,7 +32,11 @@ export async function parametrosDeLasRelaciones(
   return resultado;
 }
 
-async function minimoDe(cifras: Cifras, relacion: RelacionPorLiquidar, departamento: string): Promise<number | null> {
+async function minimoDe(
+  cifras: Cifras,
+  relacion: RelacionPorLiquidar,
+  departamento: string,
+): Promise<MinimoDeLey | null> {
   const circunscripcion = await cifras.circunscripcionDe(departamento, relacion.fechaDeFin);
   if (circunscripcion === null) return null;
   try {
@@ -40,21 +45,21 @@ async function minimoDe(cifras: Cifras, relacion: RelacionPorLiquidar, departame
       circunscripcion.circunscripcion,
       relacion.fechaDeFin,
     );
-    return aCentavos(salario.diario);
+    return { diario: aCentavos(salario.diario), mensual: aCentavos(salario.mensual) };
   } catch (error) {
     if (error instanceof ParametroSinVigencia) return null;
     throw error;
   }
 }
 
-/** El mínimo diario (centavos) de la actividad de cada relación y la circunscripción de su localidad; nulo si no se sabe. */
+/** El mínimo (diario y mensual, en centavos) de la actividad de cada relación y la circunscripción de su localidad; nulo si no se sabe. */
 export async function minimosDeLasRelaciones(
   dependencias: { cifras: Cifras; localidades: LectorDeDepartamentosDeLocalidades },
   relaciones: readonly RelacionPorLiquidar[],
-): Promise<Map<string, number | null>> {
+): Promise<Map<string, MinimoDeLey | null>> {
   const { cifras, localidades } = dependencias;
   const codigos = await localidades.codigos([...new Set(relaciones.map((r) => r.localidadId))]);
-  const resultado = new Map<string, number | null>();
+  const resultado = new Map<string, MinimoDeLey | null>();
   for (const relacion of relaciones) {
     const departamento = codigos.get(relacion.localidadId) ?? null;
     const minimo = departamento === null ? null : await minimoDe(cifras, relacion, departamento);

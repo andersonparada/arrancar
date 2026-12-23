@@ -109,8 +109,9 @@ describe('lector del ordinario de la ventana del destajo', () => {
 
     expect(delTrabajador).toEqual({ dinero: Math.round(jornalEnCentavos * 6), especie: 0, diasTrabajados: '6.00' });
     const condicion = { unidadDelSalario: null, salarioBase: null };
-    expect(compararConElMinimo(condicion, Math.round(jornalEnCentavos), delTrabajador!)).toBe('no_supera');
-    expect(compararConElMinimo(condicion, Math.round(jornalEnCentavos) - 1, delTrabajador!)).toBe('supera');
+    const minimo = (diario: number) => ({ diario, mensual: diario * 30 });
+    expect(compararConElMinimo(condicion, minimo(Math.round(jornalEnCentavos)), delTrabajador!)).toBe('no_supera');
+    expect(compararConElMinimo(condicion, minimo(Math.round(jornalEnCentavos) - 1), delTrabajador!)).toBe('supera');
   });
 
   it('un recibo en borrador no entra aunque caiga en la ventana', async () => {

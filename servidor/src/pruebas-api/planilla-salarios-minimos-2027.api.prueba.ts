@@ -12,6 +12,7 @@ import {
   prepararPlanilla,
   type EscenarioDePlanilla,
 } from './planilla-planillas.soporte.js';
+import { altaDeTrabajador, datosDePuesto, nuevaPersona } from './planilla-trabajadores.soporte.js';
 
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
@@ -131,5 +132,60 @@ describe('el mínimo de un período que cruza el año', () => {
     const avisos = await avisosDeLaSemana(43, ['2026-12-28', '2026-12-29', '2026-12-30']);
 
     expect(avisos).toContain('salario_bajo_el_minimo');
+  });
+});
+
+/** Calcula enero de 2027 de un sueldo mensual no agrícola en Guatemala (circunscripción 1) y devuelve sus avisos. */
+async function avisosDelSueldoDeEnero(n: number, salarioBase: string): Promise<string[]> {
+  const crear = async (ruta: string, cuerpo: object) => {
+    const respuesta = await cuenta.propietario.post(ruta, cuerpo);
+    if (respuesta.estado !== 201) throw new Error(`${ruta}: ${respuesta.estado} ${JSON.stringify(respuesta.cuerpo)}`);
+    return respuesta.cuerpo;
+  };
+  const grupo = await crear('/api/planilla/grupos-de-pago', {
+    codigo: `MEN-${n}`,
+    nombre: `Mensual ${n}`,
+    periodicidad: 'mensual',
+    fechaAncla: '2027-01-01',
+    localidadId: null,
+    activo: true,
+  });
+  const puesto = await crear(
+    '/api/planilla/puestos',
+    datosDePuesto(950 + n, {
+      actividad: 'no_agricola',
+      tipoDePago: 'sueldo',
+      periodicidad: 'mensual',
+      salarioBase,
+      unidadDelSalario: 'mes',
+      claseDeTrabajo: 'intelectual',
+    }),
+  );
+  const terceroId = await nuevaPersona(cuenta);
+  await crear(
+    '/api/planilla/trabajadores',
+    altaDeTrabajador(
+      { ...escenario, terceroId, puestoId: puesto.id, grupoDePagoId: grupo.id },
+      { relacion: { fechaDeInicio: '2026-12-01', fechaDeFinEstimada: '2027-06-30' } },
+    ),
+  );
+  const planilla = await crear(RUTA_DE_PLANILLAS, {
+    grupoDePagoId: grupo.id,
+    desde: '2027-01-01',
+    hasta: '2027-01-31',
+  });
+  const calculo = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/calcular`, {});
+  if (calculo.estado !== 200) throw new Error(`Cálculo: ${calculo.estado} ${JSON.stringify(calculo.cuerpo)}`);
+  const recibos = await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${planilla.id}/recibos`);
+  return recibos.cuerpo[0].avisos.map((aviso: { codigo: string }) => aviso.codigo);
+}
+
+describe('el sueldo mensual contra el mensual publicado de 2027', () => {
+  it('quien gana justo el mínimo publicado no queda bajo el mínimo (el diario × 365/12 daría Q4,322.51)', async () => {
+    expect(await avisosDelSueldoDeEnero(1, '4322.46')).not.toContain('salario_bajo_el_minimo');
+  });
+
+  it('con un centavo menos sí avisa', async () => {
+    expect(await avisosDelSueldoDeEnero(2, '4322.45')).toContain('salario_bajo_el_minimo');
   });
 });

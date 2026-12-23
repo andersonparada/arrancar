@@ -3339,7 +3339,7 @@ Decisiones del paso:
   (`permisos-con-goce.ts`: línea de sistema con la tarifa por día; sin tarifa, aviso `permiso_con_goce_sin_tarifa`).
 - **Correcciones de la revisión de PL-5**: el monto mensual (ISR, C10) se reparte con los días reales del mes cuando no hay mes
   comercial y la última planilla del mes retiene lo que falte (la suma del mes da el monto exacto); el sueldo de mes o quincena
-  se compara con el mínimo diario × 365/12; el asueto del sueldo semanal no suma días pagados; una incapacidad del IGSS en
+  se compara con el mínimo diario × 365/12 (desde PL-MIN27, §39, con el mensual publicado); el asueto del sueldo semanal no suma días pagados; una incapacidad del IGSS en
   varias novedades seguidas cuenta un solo inicio (se mira si otra novedad cubre el día anterior).
 
 ## 24. PL-6 programado (2026-12-09)
@@ -12688,6 +12688,13 @@ filas de 2026 y las circunscripciones no cambian.
 | Exportadora y maquila | 118.83 | 3,614.31 | 112.25 | 3,414.37 |
 
 El mensual es el publicado, sin la bonificación incentivo (no se recalcula desde el diario).
+
+**Con qué cifra se compara.** A quien cobra por mes o quincena, el recibo y el finiquito lo comparan con el **mensual
+publicado** (la quincena, con su mitad), no con el diario × 365/12: en no agrícola CE1 y CE2, exportadora y maquila CE1 y
+agrícola CE2 de 2027 (y en las tres filas de CE2 de 2026) esa equivalencia da centavos de más y avisaba a quien gana justo
+el mínimo. El mínimo del período se redondea al centavo como las líneas del recibo, para que un mes incompleto no avise por
+el redondeo. Jornal, destajo y mixto se siguen comparando con el diario; la semana y la hora, con el diario llevado a la
+unidad. Pruebas: `minimo-mensual-publicado.prueba.ts` (las seis filas) y `planilla-salarios-minimos-2027.api.prueba.ts`.
 
 **Pendientes:**
 
