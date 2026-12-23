@@ -7662,3 +7662,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, CT-ORI-e: C-6 respondida y programada.** Una mejora que suma no se fecha antes de una nota de crédito vigente con exceso
   contable o fiscal (`mejora_anterior_a_una_nota`); sin exceso, con la misma fecha o con la nota anulada, se acepta. Sin migración ni
   configuración. Pendiente, antes del primer cliente en producción: el paso 6 (pantalla, con la nota de ayuda de C-6).
+- **2026-12-22, CT-ORI-d (compras de activos por capitalizar en la apertura): diseño de datos.** Activos fijos informa en la apertura el saldo de
+  `puente_compras_de_activos`, contando cada costo y cada capitalización por la fecha de su partida, y la compra y su nota cargan la puente por el costo
+  completo. Sin tablas nuevas: un índice en Libro de compras (`0046`). Quedan C-1 a C-3 para `contador-guatemala` y P-1 y P-2 para el representante.
+  Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-d: diseño de datos (2026-12-22)».
