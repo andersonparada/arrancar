@@ -7666,3 +7666,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `puente_compras_de_activos`, contando cada costo y cada capitalización por la fecha de su partida, y la compra y su nota cargan la puente por el costo
   completo. Sin tablas nuevas: un índice en Libro de compras (`0046`). Quedan C-1 a C-3 para `contador-guatemala` y P-1 y P-2 para el representante.
   Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-d: diseño de datos (2026-12-22)».
+- **2026-12-22, CT-ORI-d: programado.** La apertura de Activos fijos informa las compras de activos por capitalizar, la compra y su nota
+  cargan la puente por el costo completo y devolver una línea descartada antes del inicio avisa que quedó fuera de la puente (también en la
+  bandeja). Migración `0046` de Libro de compras. Falta `contador-guatemala` (C-1 a C-3); quedan C-2, P-1 y P-2 como pasos propios.

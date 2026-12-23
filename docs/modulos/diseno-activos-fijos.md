@@ -762,6 +762,11 @@ activo propuesto en las notas. Filtros: período, proveedor, concepto, con o sin
 emisión anterior a la fecha de inicio lleva el aviso «Anterior a la fecha de inicio: si el bien ya estaba en el balance
 de apertura, cárguelo como saldo inicial y descarte la línea».
 
+**Puente en la apertura (CT-ORI-d).** Lo que al día anterior al inicio contable seguía sin capitalizar se informa a
+Contabilidad como «Compras de activos por capitalizar» (ver `diseno-contabilidad.md`). Devolver una línea responde
+`{ lineaId, avisos }`: avisa si se descartó antes del inicio y su documento es anterior, porque su costo no está en la
+puente.
+
 `CapitalizarLineas` (`costos.crear`) recibe `{ asignaciones: [{ lineaId, activoId | activoNuevo, montoCentavos }] }`: en
 una transacción crea los activos nuevos (`en_construccion` o directo `en_uso` si trae fecha de uso, §6.4), los costos y,
 si el activo ya está en uso, la mejora o el costo posterior (§6.6). Revisa la regla de la línea con su candado. Un
