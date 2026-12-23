@@ -1,4 +1,5 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import type { DiasDeCuadrillaControlador } from './dias-de-cuadrilla.controlador.js';
 import * as esquemas from './dias-de-cuadrilla.esquemas-http.js';
@@ -45,6 +46,26 @@ function rutasDelBorrador(app: Aplicacion, controlador: DiasDeCuadrillaControlad
   });
 }
 
+/** Abrir, corregir y anular un día ya guardado. */
+function rutasDeUnDia(app: Aplicacion, controlador: DiasDeCuadrillaControlador) {
+  const params = z.object({ id: z.uuid() });
+  app.get(`${RUTA}/:id`, {
+    schema: { tags: etiquetas, params },
+    preHandler: proteger({ permiso: 'planilla.dias-de-cuadrilla.ver' }),
+    handler: controlador.obtener,
+  });
+  app.put(`${RUTA}/:id`, {
+    schema: { tags: etiquetas, params, body: esquemas.esquemaCorreccion },
+    preHandler: proteger({ permiso: 'planilla.dias-de-cuadrilla.editar' }),
+    handler: controlador.corregir,
+  });
+  app.post(`${RUTA}/:id/anular`, {
+    schema: { tags: etiquetas, params, body: esquemas.esquemaAnulacion },
+    preHandler: proteger({ permiso: 'planilla.dias-de-cuadrilla.anular' }),
+    handler: controlador.anular,
+  });
+}
+
 export function rutasDiasDeCuadrilla(controlador: DiasDeCuadrillaControlador): FastifyPluginAsyncZod {
   return async (app) => {
     app.get(`${RUTA}/pantalla`, {
@@ -57,6 +78,7 @@ export function rutasDiasDeCuadrilla(controlador: DiasDeCuadrillaControlador): F
       preHandler: anotar(),
       handler: controlador.guardar,
     });
+    rutasDeUnDia(app, controlador);
     rutasDelBorrador(app, controlador);
     rutasDeLasAltas(app, controlador);
   };

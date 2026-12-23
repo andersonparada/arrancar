@@ -23,3 +23,21 @@ export async function ocultarRepartosAjenos(
     };
   });
 }
+
+/**
+ * De un día que no ve, la ficha tampoco dice cuál es: quién anotó, cuándo y cuántas personas. La intervención se anota
+ * antes y aparte, con su identificador.
+ */
+const ocultarDiasAjenos = (cambios: CambioDeLaFicha[]): CambioDeLaFicha[] =>
+  cambios.map((cambio) =>
+    cambio.dia?.cuadrilla === CUADRILLA_FUERA_DE_ALCANCE ? { ...cambio, referenciaId: null } : cambio,
+  );
+
+/** Los cambios de la ficha según quién la lee: las jornadas ajenas solo las ve quien aprueba; los días ajenos, nadie. */
+export async function loQueSeMuestra(
+  jornadas: Pick<JornadasAlAprobar, 'visibles'>,
+  cambios: CambioDeLaFicha[],
+  puedeAprobar: boolean,
+): Promise<CambioDeLaFicha[]> {
+  return ocultarDiasAjenos(puedeAprobar ? cambios : await ocultarRepartosAjenos(jornadas, cambios));
+}

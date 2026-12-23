@@ -4,7 +4,7 @@ import { proyectarMontosDeComputo, type ComputoDeFiniquitoVisible } from '../../
 import { proyectarMontosDeRecibo, type FichaDeAprobacion, type ReciboDto } from '../../dto/recibo.dto.js';
 import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
 import { planillaExistente } from './dependencias-de-planillas.js';
-import { ocultarRepartosAjenos } from './repartos-fuera-de-alcance.js';
+import { loQueSeMuestra } from './repartos-fuera-de-alcance.js';
 
 export class ListarRecibos {
   constructor(
@@ -76,7 +76,7 @@ export class CambiosDesdeLaUltimaAprobada {
       return {
         planillaId,
         desde,
-        cambios: datos.puedeAprobar ? lista : await ocultarRepartosAjenos(this.dependencias.jornadas, lista),
+        cambios: await loQueSeMuestra(this.dependencias.jornadas, lista, datos.puedeAprobar),
         ...(await aprobacion.hallazgos(planillaId)),
         exigeMotivoBajoMinimo: politica.exigirMotivoBajoMinimo,
         exigeMotivoSinDocumento: politica.exigirMotivoSinDocumento,

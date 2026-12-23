@@ -60,6 +60,15 @@ export const esquemaDia = z.strictObject({
   tarjetas: z.array(esquemaTarjeta).max(30).default([]),
 });
 
+const motivo = z.string().trim().min(10, 'Escriba el motivo (al menos 10 letras).').max(300);
+
+/** El día completo, con la versión que se abrió; la cuadrilla, la finca y la fecha no se cambian. */
+export const esquemaCorreccion = esquemaDia
+  .omit({ cuadrillaId: true, localidadId: true, fecha: true })
+  .extend({ version: z.number().int().min(1), motivo: motivo.nullable().default(null) });
+
+export const esquemaAnulacion = z.strictObject({ motivo });
+
 export const esquemaConsultaDeLaPantalla = z.object({
   cuadrillaId: z.uuid(),
   localidadId: z.uuid(),
@@ -109,3 +118,5 @@ export type ConsultaDeFueraDelDia = z.infer<typeof esquemaConsultaDeFueraDelDia>
 export type DuplicadosDelDia = z.infer<typeof esquemaDuplicadosDelDia>;
 export type DiaSolicitado = z.infer<typeof esquemaDia>;
 export type PantallaSolicitada = z.infer<typeof esquemaConsultaDeLaPantalla>;
+export type CorreccionSolicitada = z.infer<typeof esquemaCorreccion>;
+export type AnulacionSolicitada = z.infer<typeof esquemaAnulacion>;

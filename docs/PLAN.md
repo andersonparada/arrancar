@@ -8120,3 +8120,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   señalan el sueldo de un mixto y la comisión con sueldo mensual, que todavía no traen el descanso. Variable
   `planilla.septimo.permiso_con_goce_acredita`. Sin migraciones. Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §25.
   En el cierre de la revisión: armar la apertura contable exige ver todos los fondos de Caja chica (las cifras saldrían de menos).
+- **2026-12-23 — Planilla PL-DIA-6a (corregir y anular el día de la cuadrilla; servidor).** El día se abre, se corrige reemplazando solo lo
+  distinto y se anula, con rastro. Lo que ya está en una planilla no cambia; quien no ve a alguien del día no lo toca; el motivo se pide solo a
+  quien corrige lo de otro o con la planilla ya calculada; con el finiquito aprobado se guarda y se avisa. Decisiones y pendientes en
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.8.

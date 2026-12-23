@@ -3,7 +3,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type * as puertos from '../../aplicacion/puertos/puertos-de-dias.js';
-import { asuetosDeLaEmpresa, conAusencia, diasTrabajados } from './semana-del-dia.drizzle.js';
+import { asuetosDeLaEmpresa, conAusencia, conFiniquitoAprobado, diasTrabajados } from './semana-del-dia.drizzle.js';
 import { conceptos } from './conceptos.tablas.js';
 import { condicionesDelDia } from './condiciones-del-dia.drizzle.js';
 import { diasDeCuadrilla } from './dias-de-cuadrilla.tablas.js';
@@ -87,14 +87,22 @@ export class ConsultasDeDiasDrizzle implements puertos.ConsultasDeDias {
     return { jornal: de('jornal'), horasExtra: de('horas_extra') };
   }
 
-  async registrado(trabajadorIds: string[], fecha: string): Promise<Map<string, puertos.RegistradoEnElDia>> {
+  async registrado(
+    trabajadorIds: string[],
+    fecha: string,
+    sinDia?: string,
+  ): Promise<Map<string, puertos.RegistradoEnElDia>> {
     if (trabajadorIds.length === 0) return new Map();
     const resultado = await transaccionEnCurso().execute<FilaRegistrada>(sql`
       select trabajador_id, (dias * 10000)::int::text as dias, (horas_extra * 100)::int::text as horas_extra
-        from planilla.registrado_en_la_fecha(${sql.param(trabajadorIds)}::uuid[], ${fecha}::date, null, null)`);
+        from planilla.registrado_en_la_fecha(${sql.param(trabajadorIds)}::uuid[], ${fecha}::date, null, ${sinDia ?? null}::uuid)`);
     return new Map(
       resultado.rows.map((f) => [f.trabajador_id, { dias: Number(f.dias), horasExtra: Number(f.horas_extra) }]),
     );
+  }
+
+  conFiniquitoAprobado(trabajadorIds: string[], fecha: string): Promise<Set<string>> {
+    return conFiniquitoAprobado(trabajadorIds, fecha);
   }
 
   conAusencia(trabajadorIds: string[], fecha: string): Promise<Set<string>> {

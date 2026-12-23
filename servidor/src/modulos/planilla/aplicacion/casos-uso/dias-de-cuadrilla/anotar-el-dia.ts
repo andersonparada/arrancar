@@ -8,6 +8,7 @@ import { fichasDelDia, type DiaConFichas } from './altas-del-dia.js';
 import { avisosDelDia } from './avisos-del-dia.js';
 import type { DependenciasDeDias } from './dependencias-de-dias.js';
 import { escribirElDia } from './escribir-el-dia.js';
+import { filasDeLaPersona, filasDeTarjetas, type DatosDeLasFilas } from './filas-del-dia.js';
 import { armarPersonas, leerPersonas, type FormasDelDia } from './leer-para-guardar.js';
 import type { CuadrillaDelDia } from './revisar-el-dia.js';
 
@@ -17,6 +18,8 @@ export interface DiaAbierto {
   cuadrilla: CuadrillaDelDia;
   formas: FormasDelDia;
   diaId: string;
+  /** Al corregir, quienes ya estaban: el grupo de pago no se les vuelve a exigir. */
+  yaEstaban?: ReadonlySet<string>;
 }
 
 type Leido = Awaited<ReturnType<typeof leerPersonas>>;
@@ -36,10 +39,12 @@ function exigirTopeDeUnDia(planes: PlanDeLaPersona[], { registrado }: Leido): vo
 async function exigirElGrupo(
   { politicas }: DependenciasDeDias,
   operador: Operador,
-  { leido, grupo }: { leido: Leido; grupo: string },
+  { leido, grupo, yaEstaban }: { leido: Leido; grupo: string; yaEstaban: ReadonlySet<string> },
 ): Promise<void> {
   if ((await politicas.personasDeOtroGrupo(operador)) !== 'rechazar') return;
-  const otra = [...leido.condiciones].find(([, condicion]) => condicion.grupoDePagoId !== grupo);
+  const otra = [...leido.condiciones].find(
+    ([id, condicion]) => condicion.grupoDePagoId !== grupo && !yaEstaban.has(id),
+  );
   if (otra) throw diaInvalido(`${leido.nombres.get(otra[0])?.nombre ?? 'Una persona'} cobra con otro grupo de pago.`);
 }
 
@@ -61,41 +66,65 @@ async function planear(
 }
 
 /** Las planillas de la fecha se toman antes que las personas, como en PL-CU; las nuevas cobran con el grupo del día. */
-async function tomarPlanillas({ consultas, jornadas }: DependenciasDeDias, { solicitud, cuadrilla }: DiaAbierto) {
-  const ids = solicitud.personas.flatMap(({ trabajadorId }) => trabajadorId ?? []);
-  const antes = await consultas.condiciones(ids, solicitud.fecha);
+export async function tomarPlanillas(
+  { consultas, jornadas }: DependenciasDeDias,
+  { ids, fecha, grupoDelDia }: { ids: string[]; fecha: string; grupoDelDia: string | null },
+) {
+  const antes = await consultas.condiciones(ids, fecha);
   const grupos = new Set([...antes.values()].map(({ grupoDePagoId }) => grupoDePagoId));
-  if (ids.length < solicitud.personas.length) grupos.add(cuadrilla.grupoDePagoId);
-  return jornadas.planillasDeLaFecha([...grupos], solicitud.fecha);
+  if (grupoDelDia !== null) grupos.add(grupoDelDia);
+  return jornadas.planillasDeLaFecha([...grupos], fecha);
 }
 
-async function leerElDia(dependencias: DependenciasDeDias, operador: Operador, dia: DiaAbierto) {
-  const planillas = await tomarPlanillas(dependencias, dia);
+function deLasPlanillas({ solicitud, cuadrilla }: DiaAbierto) {
+  const ids = solicitud.personas.flatMap(({ trabajadorId }) => trabajadorId ?? []);
+  const grupoDelDia = ids.length < solicitud.personas.length ? cuadrilla.grupoDePagoId : null;
+  return { ids, fecha: solicitud.fecha, grupoDelDia };
+}
+
+/** Toma las planillas, da de alta a las personas nuevas, toma a todas y reparte su día, sin escribir nada todavía. */
+export async function planearElDia(dependencias: DependenciasDeDias, operador: Operador, dia: DiaAbierto) {
+  const planillas = await tomarPlanillas(dependencias, deLasPlanillas(dia));
   const fichas: DiaConFichas = await fichasDelDia(dependencias, operador, dia);
-  const leido = await leerPersonas(dependencias, operador, fichas.escrito);
-  await exigirElGrupo(dependencias, operador, { leido, grupo: dia.cuadrilla.grupoDePagoId });
+  const escrito = { ...fichas.escrito, sinDia: dia.diaId };
+  const leido = await leerPersonas(dependencias, operador, escrito);
+  const yaEstaban = dia.yaEstaban ?? new Set<string>();
+  await exigirElGrupo(dependencias, operador, { leido, grupo: dia.cuadrilla.grupoDePagoId, yaEstaban });
   const personas = armarPersonas(fichas.escrito, dia.formas, leido);
   const planes = await planear(dependencias, operador, { ...dia, personas, leido });
   exigirTopeDeUnDia(planes, leido);
   return { planillas, fichas, leido, planes };
 }
 
-/** Toma las planillas, da de alta a las personas nuevas, toma a todas, reparte y escribe cada tabla de una vez. */
+/** Los datos de los que salen las filas del día. */
+export function datosDeLasFilas(
+  operador: Operador,
+  { solicitud, cuadrilla, formas, diaId }: DiaAbierto,
+  { fichas, leido }: Awaited<ReturnType<typeof planearElDia>>,
+): DatosDeLasFilas {
+  const { localidadId } = solicitud;
+  const dia = { empresaId: operador.empresaId, diaId, localidadId, grupoDePagoId: cuadrilla.grupoDePagoId };
+  return { escrito: fichas.escrito, dia, formas, condiciones: leido.condiciones, altas: fichas.altas };
+}
+
+/** Anota el día entero: cada tabla se escribe de una vez. */
 export async function anotarElDia(
   dependencias: DependenciasDeDias,
   operador: Operador,
   dia: DiaAbierto,
 ): Promise<RespuestaDeDia> {
-  const { solicitud, cuadrilla, formas, diaId } = dia;
-  const { planillas, fichas, leido, planes } = await leerElDia(dependencias, operador, dia);
-  const { localidadId, fecha } = solicitud;
-  const { grupoDePagoId } = cuadrilla;
-  const deLasFilas = { empresaId: operador.empresaId, diaId, localidadId, grupoDePagoId };
-  const { condiciones } = leido;
-  const datos = { escrito: fichas.escrito, dia: deLasFilas, formas, condiciones, altas: fichas.altas };
-  await escribirElDia(dependencias, planes, datos);
-  const paraAvisar = { planes, condiciones, planillas, fecha, grupoDelDia: grupoDePagoId };
-  const { posiblesDuplicados } = fichas;
-  const avisos = await avisosDelDia(dependencias, operador, { ...paraAvisar, posiblesDuplicados });
-  return { diaId, version: 1, avisos, labores: [] };
+  const plan = await planearElDia(dependencias, operador, dia);
+  const datos = datosDeLasFilas(operador, dia, plan);
+  const tarjetas = filasDeTarjetas(datos);
+  const filas = plan.planes.map((p) => filasDeLaPersona(p, tarjetas, datos));
+  await escribirElDia(dependencias, { tarjetas, filas });
+  const avisos = await avisosDelDia(dependencias, operador, {
+    planes: plan.planes,
+    condiciones: plan.leido.condiciones,
+    planillas: plan.planillas,
+    fecha: dia.solicitud.fecha,
+    grupoDelDia: dia.cuadrilla.grupoDePagoId,
+    posiblesDuplicados: plan.fichas.posiblesDuplicados,
+  });
+  return { diaId: dia.diaId, version: 1, avisos, labores: [] };
 }

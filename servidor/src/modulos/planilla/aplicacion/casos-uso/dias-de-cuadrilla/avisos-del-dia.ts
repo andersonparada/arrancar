@@ -89,6 +89,24 @@ async function deTareas(
   });
 }
 
+/** El finiquito ya aprobado no toma este día: se guarda igual, porque el trabajo se hizo, y se avisa (§1.2). */
+async function deFiniquitos(
+  { consultas }: DependenciasDeDias,
+  { planes, fecha }: DatosDeLosAvisos,
+): Promise<AvisoDelDia[]> {
+  const presentes = presentesDe(planes);
+  const liquidados = await consultas.conFiniquitoAprobado(
+    presentes.map(({ trabajadorId }) => trabajadorId),
+    fecha,
+  );
+  return presentes
+    .filter(({ trabajadorId }) => liquidados.has(trabajadorId))
+    .map(({ nombre }) => ({
+      codigo: 'finiquito_aprobado',
+      mensaje: `${nombre} ya tiene aprobado su finiquito: lo que se anote de ese día no entra en él. Avise a la oficina.`,
+    }));
+}
+
 /** Lo que conviene saber y no detiene el guardado (§9.3). */
 export async function avisosDelDia(
   dependencias: DependenciasDeDias,
@@ -101,6 +119,7 @@ export async function avisosDelDia(
     .map(({ nombre }) => ({ codigo: 'de_otro_grupo', mensaje: `${nombre} cobra con otro grupo de pago.` }));
   return [
     ...avisosDePendientes(datos.planes),
+    ...(await deFiniquitos(dependencias, datos)),
     ...(await deAusencias(dependencias, datos)),
     ...deDuplicados(datos),
     ...deOtroGrupo,
