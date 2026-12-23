@@ -68,6 +68,8 @@ const contrato = (cambios: Partial<ContratoDeRenta> = {}): ContratoDeRenta => ({
   periodicidad: 'mensual',
   producto: 'maíz',
   unidadDeEspecie: 'quintal',
+  articuloId: null,
+  unidadDeEspecieId: null,
   cantidadPorPeriodo: '10',
   porcentajeDeCosecha: null,
   fechaDeInicio: '2026-01-01',

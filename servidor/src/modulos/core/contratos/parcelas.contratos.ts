@@ -19,6 +19,9 @@ export interface ContratoDeRenta {
   periodicidad: string | null;
   producto: string | null;
   unidadDeEspecie: string | null;
+  /** El artículo y la unidad de Inventarios del contrato; nulos si no se eligieron. */
+  articuloId: string | null;
+  unidadDeEspecieId: string | null;
   cantidadPorPeriodo: string | null;
   /** El porcentaje de la cosecha que se paga como renta (con `especie_porcentaje`), hasta 2 decimales. */
   porcentajeDeCosecha: string | null;

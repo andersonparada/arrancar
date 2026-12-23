@@ -54,16 +54,46 @@ const columnasDeLaTenencia = (localidades: () => Promise<OpcionDeReferencia[]>):
   { clave: 'prorrogaAutomatica', titulo: 'Prórroga automática', requerido: false, tipo: 'siNo' },
 ];
 
-const columnasDeLaRenta: Columna[] = [
+/** Las opciones de las referencias de una fila: la localidad y lo de Inventarios. */
+export interface OpcionesDeContratos {
+  localidadId: () => Promise<OpcionDeReferencia[]>;
+  articuloId: () => Promise<OpcionDeReferencia[]>;
+  unidadDeEspecieId: () => Promise<OpcionDeReferencia[]>;
+}
+
+/** El producto y la unidad como se escriben en el papel, con su artículo y su unidad de Inventarios, si los hay. */
+const columnasDeLaEspecie = ({ articuloId, unidadDeEspecieId }: OpcionesDeContratos): Columna[] => [
+  { clave: 'unidadDeEspecie', titulo: 'Unidad de la especie', requerido: false, tipo: 'texto' },
+  {
+    clave: 'unidadDeEspecieId',
+    titulo: 'Unidad de Inventarios (nombre o símbolo)',
+    requerido: false,
+    tipo: 'referencia',
+    campoDeNombre: 'unidadDeEspecieNombre',
+    opciones: unidadDeEspecieId,
+    tambienPorCodigo: true,
+  },
+  { clave: 'porcentajeDeCosecha', titulo: 'Porcentaje de la cosecha', requerido: false, tipo: 'decimal' },
+  { clave: 'producto', titulo: 'Producto', requerido: false, tipo: 'texto' },
+  {
+    clave: 'articuloId',
+    titulo: 'Artículo de Inventarios',
+    requerido: false,
+    tipo: 'referencia',
+    campoDeNombre: 'articuloNombre',
+    opciones: articuloId,
+    tambienPorCodigo: true,
+  },
+];
+
+const columnasDeLaRenta = (opciones: OpcionesDeContratos): Columna[] => [
   { clave: 'formaDeRenta', titulo: 'Forma de renta', requerido: false, tipo: 'lista', opciones: FORMAS_DE_RENTA },
   { clave: 'periodicidad', titulo: 'Periodicidad', requerido: false, tipo: 'lista', opciones: PERIODICIDADES },
   { clave: 'montoPorPeriodo', titulo: 'Monto por período', requerido: false, tipo: 'decimal' },
   { clave: 'moneda', titulo: 'Moneda', requerido: false, tipo: 'texto' },
   { clave: 'montoIncluyeIva', titulo: 'El monto incluye IVA', requerido: false, tipo: 'siNo' },
   { clave: 'cantidadPorPeriodo', titulo: 'Cantidad por período', requerido: false, tipo: 'decimal' },
-  { clave: 'unidadDeEspecie', titulo: 'Unidad de la especie', requerido: false, tipo: 'texto' },
-  { clave: 'porcentajeDeCosecha', titulo: 'Porcentaje de la cosecha', requerido: false, tipo: 'decimal' },
-  { clave: 'producto', titulo: 'Producto', requerido: false, tipo: 'texto' },
+  ...columnasDeLaEspecie(opciones),
   { clave: 'diaDeVencimiento', titulo: 'Día de vencimiento', requerido: false, tipo: 'entero' },
   { clave: 'mesesDeRentaAnticipada', titulo: 'Meses de renta anticipada', requerido: false, tipo: 'entero' },
 ];
@@ -88,8 +118,8 @@ const columnasDelDocumento: Columna[] = [
  * Las columnas del Excel de contratos de tenencia: una fila por contrato, con la contraparte por NIT o nombre y las
  * parcelas por código. Al importar, cada fila pasa por el mismo caso de uso que el formulario (sin abrir el uso cedido).
  */
-export const columnasDeContratos = (localidades: () => Promise<OpcionDeReferencia[]>): Columna[] => [
-  ...columnasDeLaTenencia(localidades),
-  ...columnasDeLaRenta,
+export const columnasDeContratos = (opciones: OpcionesDeContratos): Columna[] => [
+  ...columnasDeLaTenencia(opciones.localidadId),
+  ...columnasDeLaRenta(opciones),
   ...columnasDelDocumento,
 ];

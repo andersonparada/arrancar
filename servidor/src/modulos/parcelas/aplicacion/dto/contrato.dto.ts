@@ -43,6 +43,10 @@ export interface ContratoDto {
   unidadDeEspecie: string | null;
   porcentajeDeCosecha: string | null;
   producto: string | null;
+  articuloId: string | null;
+  articuloNombre: string | null;
+  unidadDeEspecieId: string | null;
+  unidadDeEspecieNombre: string | null;
   diaDeVencimiento: number | null;
   mesesDeRentaAnticipada: number;
   iusiACargoDe: QuienPagaElIusi;

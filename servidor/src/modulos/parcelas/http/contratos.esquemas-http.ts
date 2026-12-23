@@ -5,6 +5,7 @@ import {
   fechaObligatoria,
   fechaOpcional,
   idObligatorio,
+  idOpcional,
   opcionObligatoria,
   opcionOpcional,
   textoObligatorio,
@@ -37,6 +38,8 @@ const renta = {
   unidadDeEspecie: textoOpcional(30),
   porcentajeDeCosecha: decimalOpcional(2),
   producto: textoOpcional(80),
+  articuloId: idOpcional(),
+  unidadDeEspecieId: idOpcional(),
   diaDeVencimiento: enteroOpcional(),
   mesesDeRentaAnticipada: enteroOpcional().transform((valor) => valor ?? 0),
 };

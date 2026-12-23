@@ -107,6 +107,10 @@ const MENSAJES_DE_LLAVE: Readonly<Record<string, string>> = {
   transferencias_destino_y_moneda_fk: MENSAJE_DE_MONEDA_CON_MOVIMIENTOS,
   contrasena_documentos_documento_fk: MENSAJE_DE_CONTRASENA_Y_DOCUMENTO,
   contrasena_documentos_contrasena_fk: MENSAJE_DE_CONTRASENA_Y_DOCUMENTO,
+  contratos_articulo_fk:
+    'Algún contrato de tenencia de Parcelas usa este artículo en su renta: quítelo del contrato antes de eliminarlo, o inactívelo.',
+  contratos_unidad_de_especie_fk:
+    'Algún contrato de tenencia de Parcelas usa esta unidad en su renta: cámbiela en el contrato antes de eliminarla, o inactívela.',
   cuentas_padre_fk: 'La cuenta tiene cuentas inferiores: elimínelas antes o déjela como está.',
   componentes_de_combo_producto_fk: 'El producto forma parte de un combo: quítelo del combo antes de eliminarlo.',
   lineas_de_venta_producto_fk: 'El producto ya tiene ventas y no se puede eliminar: inactívelo.',

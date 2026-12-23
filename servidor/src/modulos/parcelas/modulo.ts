@@ -14,6 +14,8 @@ export const moduloParcelas: DefinicionModulo = {
   nombre: 'Parcelas',
   descripcion: 'Fincas, potreros y lotes: superficie, uso y tenencia',
   dependeDe: ['terceros'],
+  // Solo por las llaves del artículo y la unidad del contrato: Parcelas funciona igual con Inventarios apagado.
+  usaTablasDe: ['inventarios'],
   permisos: [
     { clave: 'parcelas.tipos-de-parcela.ver', descripcion: 'Ver tipos de parcela' },
     { clave: 'parcelas.tipos-de-parcela.crear', descripcion: 'Registrar tipos de parcela' },
