@@ -9,11 +9,13 @@ import {
   lineasSinNumeroDeSoporte,
   avisoDeSoporteSinNumero,
   avisosDeLaFicha,
+  avisoDeSoporteSinArchivo,
+  mensajeDeAprobacion,
   resumenDeLineas,
   sePuedeAnularElAjuste,
   tituloDeAjuste,
 } from './detalles-de-ajuste';
-import { resumenDeAjuste } from './textos-de-ajuste';
+import { RESUMEN_DE_APROBACION, resumenDeAjuste } from './textos-de-ajuste';
 import { ajusteNuevo, lineaDeAjusteNueva } from './edicion-de-ajuste';
 
 const linea = (datos: Partial<LineaDeAjuste> = {}): LineaDeAjuste => ({
@@ -130,6 +132,30 @@ describe('detalles de un ajuste', () => {
     expect(avisoDeSoporteSinNumero(ajuste({ lineas: [conNumero] }))).toBeNull();
     expect(avisosDeLaFicha(a)).toHaveLength(1);
     expect(avisosDeLaFicha({ ...a, estado: 'aprobado' })).toHaveLength(0);
+  });
+
+  it('al confirmar la aprobación advierte de los exceptuados sin número o sin archivo', () => {
+    const sinArchivo = linea({ soporteNumero: 'Acta 1' });
+    const sinNumero = linea({ causa: 'caso_fortuito', tieneArchivo: true });
+    const mensaje = mensajeDeAprobacion(ajuste({ lineas: [sinArchivo, sinNumero] }));
+
+    expect(mensaje).toContain('2 línea(s) por vencimiento, caso fortuito o robo se aprobarán sin soporte');
+    expect(mensaje).toContain('completar el soporte después no quita la marca');
+  });
+
+  it('al confirmar la aprobación no advierte si no faltan soportes', () => {
+    const completa = linea({ soporteNumero: 'Acta 1', tieneArchivo: true });
+    const otraCausa = linea({ causa: 'sin_causa_exceptuada' });
+    const sobrante = linea({ cantidad: '1.0000', causa: 'sobrante' });
+
+    expect(mensajeDeAprobacion(ajuste({ lineas: [completa, otraCausa, sobrante] }))).toBe(RESUMEN_DE_APROBACION);
+  });
+
+  it('el aviso del archivo pendiente solo sale mientras espera aprobación', () => {
+    const lineas = [linea({ soporteNumero: 'Acta 4' })];
+
+    expect(avisoDeSoporteSinArchivo(ajuste({ lineas }))).toContain('quedan «sin soporte»');
+    expect(avisoDeSoporteSinArchivo(ajuste({ lineas, estado: 'aprobado' }))).toBeNull();
   });
 
   it('el resumen de confirmación dice cuántas líneas y que espera aprobación', () => {

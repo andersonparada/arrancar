@@ -4,7 +4,6 @@ import type { HechoQueReclasifica } from '../../../../../core/contratos/inventar
 import { revisarLineasDeAjuste } from '../../../../dominio/ajuste.js';
 import { SoporteSinNumero } from '../../../../dominio/errores-de-reclasificacion.js';
 import { textoOpcional } from '../../../../dominio/plan-de-documento.js';
-import { AVISO_FALTANTE_SIN_SOPORTE } from '../../../../dominio/regla-de-iva.js';
 import type { AjusteGuardado, LineaDeAjusteGuardada } from '../../../puertos/repositorio-de-ajustes.js';
 import { AprobadorDeAjuste } from '../../ajustes/aprobador-de-ajuste.js';
 import { CORRELATIVO_DE_AJUSTES } from '../../ajustes/dependencias-de-ajustes.js';
@@ -16,10 +15,6 @@ import type {
 } from './dependencias.js';
 
 type Merma = Extract<HechoQueReclasifica, { tipo: 'merma' }>;
-
-/** Completar el soporte después no le quita el IVA a un faltante de venta anulada: el ajuste ya nació aprobado (J-P2). */
-export const AVISO_DE_MERMA_SIN_SOPORTE =
-  'Sin el acta o la certificación de la denuncia, este faltante genera IVA. Completarla después en Inventarios no lo cambia: consulte a su contador.';
 
 /** Una línea por cada movimiento de la salida, sin juntar: artículo, lote y cantidad que se acaba de quitar. */
 function lineasDe(salida: SalidaPorReemplazar, hecho: Merma): LineaDeAjusteGuardada[] {
@@ -91,7 +86,7 @@ export class AjustePorVentaAnulada {
     const reemplazo: Reemplazo = {
       documento: (await this.dependencias.documentos.buscar(documentoId))!,
       ajuste: { id: ajuste.id, numero },
-      avisos: avisos.map((aviso) => (aviso === AVISO_FALTANTE_SIN_SOPORTE ? AVISO_DE_MERMA_SIN_SOPORTE : aviso)),
+      avisos,
     };
     return { reemplazo, eventos };
   }

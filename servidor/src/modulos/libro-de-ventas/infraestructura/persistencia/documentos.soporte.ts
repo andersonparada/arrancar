@@ -2,7 +2,6 @@
  * Piezas comunes de las pruebas de integración de documentos y líneas de venta: dos cuentas, tres empresas, un cliente
  * y un concepto por cuenta (en variables que se llenan en `prepararBase`) y valores válidos que cada prueba cambia.
  */
-import { sql } from 'drizzle-orm';
 import { DatabaseError } from 'pg';
 import { configuracion } from '../../../../configuracion.js';
 import { bd, grupoConexiones } from '../../../core/base-datos/conexion.js';
@@ -19,6 +18,7 @@ import { terceros } from '../../../terceros/infraestructura/persistencia/tercero
 import { conceptosDeIngreso } from './conceptos-de-ingreso.tablas.js';
 import { documentos } from './documentos.tablas.js';
 import type { lineasDeDocumento } from './lineas-de-documento.tablas.js';
+import { vaciarTablas } from '../../../core/base-datos/vaciar-tablas.soporte.js';
 
 export let usuarioId: string;
 export let cuentaA: string;
@@ -70,7 +70,7 @@ async function crearConcepto(empresaId: string, cuentaId: string): Promise<strin
 /** Migra la base de pruebas y la deja con dos cuentas, tres empresas, un cliente y un concepto por cuenta. */
 export async function prepararBase(): Promise<void> {
   await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
-  await bdPropietario.execute(sql`truncate core.cuentas, core.usuarios cascade`);
+  await vaciarTablas(bdPropietario.$client, ['core.cuentas', 'core.usuarios']);
   const [a, b] = await bd
     .insert(cuentas)
     .values([{ nombre: 'Cuenta A' }, { nombre: 'Cuenta B' }])

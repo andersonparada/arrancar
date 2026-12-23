@@ -8,16 +8,19 @@ import {
   exigirMontoDelCobro,
   exigirQueCabenEnCadaCargo,
   fechaMinimaDelCobro,
+  sumaDe,
   type CargoParaCobrar,
 } from '../../../dominio/cobros/lineas-del-cobro.js';
 import { datosDelMedioDeCaja } from '../../../dominio/cobros/medios-de-caja.js';
 import type { DatosDelMedio, MedioDeCobro } from '../../../dominio/cobros/medios-del-cobro.js';
+import { hayDeSaldoInicial } from '../../../dominio/fecha-de-inicio.js';
 import { FuncionNoDisponible } from '../../../dominio/errores-de-funciones.js';
 import type { AplicacionACargo } from '../../../dominio/reparto-de-abono.js';
 import type { Turno } from '../../../dominio/turno.js';
 import type { PeticionDePagoEnCaja } from '../../dto/pago-en-caja.dto.js';
 import { revisarElAnticipo } from '../cobros/anticipo-del-cobro.js';
 import { CargosDelCobro } from '../cobros/cargos-del-cobro.js';
+import { exigirDesdeElInicio } from '../fecha-desde-el-inicio.js';
 import type { DependenciasDePagoEnCaja } from './dependencias-de-pagos-en-caja.js';
 
 /** Todo lo que se comprobó de un pago antes de guardarlo. */
@@ -62,8 +65,7 @@ export class RevisorDelPago {
     exigirMontoDelCobro('caja', montoCentavos, { lineas, retenciones: [] });
     exigirQueCabenEnCadaCargo(cargos, { lineas, retenciones: [] });
     const fecha = await this.dependencias.reloj.hoy(operador);
-    const emisiones = [...cargos.values()].map(({ documento }) => documento.fechaEmision);
-    exigirFechaDelCobro(fecha, { hoy: fecha, minima: fechaMinimaDelCobro(emisiones) });
+    await this.exigirFecha(operador, { fecha, montoCentavos, deCargos });
     const { anticipo, avisos } = await revisarElAnticipo(this.dependencias, operador, {
       forma: 'caja',
       anticipo: pedido.anticipo,
@@ -74,6 +76,21 @@ export class RevisorDelPago {
     const claseDelSaldo = pedido.claseDelSaldoAFavor;
     const partes = repartirPorClase({ montoCentavos, lineas, cargos, claseDelSaldo });
     return { turno, fecha, clienteNombre, medio, partes, cargos, anticipo, avisos };
+  }
+
+  /** Hoy: ni antes de lo que abona, ni (con saldos iniciales o dinero suelto) antes del inicio. */
+  private async exigirFecha(
+    operador: Operador,
+    { fecha, montoCentavos, deCargos }: { fecha: string; montoCentavos: number; deCargos: CargosDelPago },
+  ): Promise<void> {
+    const documentos = [...deCargos.cargos.values()].map(({ documento }) => documento);
+    const emisiones = documentos.map(({ fechaEmision }) => fechaEmision);
+    exigirFechaDelCobro(fecha, { hoy: fecha, minima: fechaMinimaDelCobro(emisiones) });
+    await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, {
+      fecha,
+      deudaInicial: hayDeSaldoInicial(documentos),
+      dineroSinDocumento: montoCentavos > sumaDe(deCargos.lineas),
+    });
   }
 
   private async turnoAbierto(turnoId: string): Promise<Turno> {

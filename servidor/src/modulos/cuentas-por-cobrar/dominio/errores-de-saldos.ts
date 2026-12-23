@@ -49,7 +49,9 @@ export class CobroDeCaja extends ReglaDeNegocioInfringida {
   readonly codigo = 'cobro_de_caja';
 
   constructor() {
-    super('Ese cobro entró por la caja: se anula desde su recibo.');
+    super(
+      'Ese cobro entró por la caja y todavía no se puede anular. Puede quitar lo que pagó o devolver lo que sobró.',
+    );
   }
 }
 

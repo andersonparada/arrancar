@@ -14,6 +14,7 @@ import {
   prepararBandeja,
   type EscenarioDeBandeja,
 } from '../../pruebas/bandeja.soporte.js';
+import { vaciarTablas } from '../../../base-datos/vaciar-tablas.soporte.js';
 
 const bandeja = prepararBandeja();
 const { unCorreo, tomar, fila } = ayudantesDeBandeja(bandeja);
@@ -26,7 +27,7 @@ beforeAll(() => {
 });
 
 beforeEach(async () => {
-  await propietario.query('truncate core.correos_salientes cascade');
+  await vaciarTablas(propietario, ['core.correos_salientes']);
   await guardarServidor(propietario, true);
 });
 

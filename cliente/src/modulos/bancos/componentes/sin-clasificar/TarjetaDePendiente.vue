@@ -1,16 +1,19 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { formatearFecha, formatearMonto, formatearTexto } from '@/modulos/core/utilidades/formato';
 import { marcaDeReversion } from '../../composables/movimientos/estado-de-reversion';
 import { documentoDeFila } from '../../composables/movimientos/fila-del-reporte';
 import { CLASE_DE_TIPO, SIGNO_DE_TIPO } from '../../composables/movimientos/estilo-de-tipo';
 import type { FilaDelReporte } from '../../servicios/movimientos.api';
 import type { OpcionSugerida, SugerenciaDeMovimiento } from '../../servicios/sugerencias.api';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { costosAsignados, textoDePendienteConCostos } from '../../composables/movimientos/ligas-de-movimiento';
 import SugerenciaDelPendiente from './SugerenciaDelPendiente.vue';
 
 /**
  * Un movimiento sin clasificar. Quien puede clasificar (`bancos.notas.editar`) lo marca con la casilla; el área de
  * los datos es toda para tocar, cómoda en el celular. Debajo va lo que propone el servidor (fuera de la etiqueta,
- * para que sus botones no marquen la casilla).
+ * para que sus botones no marquen la casilla). Con costos asignados no hay casilla ni sugerencia: se explica por qué.
  */
 const props = defineProps<{
   fila: FilaDelReporte;
@@ -21,14 +24,20 @@ const props = defineProps<{
 const emit = defineEmits<{ alternar: []; usar: [opcion: OpcionSugerida] }>();
 
 const documento = () => documentoDeFila(props.fila);
+const sesion = usarSesion();
+const porQueNo = computed(() => {
+  const costos = costosAsignados(props.fila.ligas);
+  return costos ? textoDePendienteConCostos(costos, sesion.moduloActivo) : null;
+});
 </script>
 
 <template>
   <div
     class="rounded-2xl bg-white p-4 ring-1 ring-tierra-200/70 has-[:checked]:ring-2 has-[:checked]:ring-campo-500 dark:bg-tierra-800/60 dark:ring-tierra-700"
   >
-    <label class="flex cursor-pointer items-start gap-3">
+    <component :is="porQueNo ? 'div' : 'label'" class="flex items-start gap-3" :class="{ 'cursor-pointer': !porQueNo }">
       <input
+        v-if="!porQueNo"
         v-permiso="'bancos.notas.editar'"
         type="checkbox"
         class="mt-1 size-5 rounded border-tierra-300 text-campo-600 focus:ring-campo-500"
@@ -53,8 +62,14 @@ const documento = () => documentoDeFila(props.fila);
         <p v-if="marcaDeReversion(fila)" class="text-xs text-amber-600 dark:text-amber-400">
           {{ marcaDeReversion(fila) }}: su inverso seguirá el concepto que elija.
         </p>
+        <p v-if="porQueNo" class="mt-1 text-sm text-amber-700 dark:text-amber-400">{{ porQueNo }}</p>
       </div>
-    </label>
-    <SugerenciaDelPendiente :sugerencia="sugerencia" :enviando="enviando" @usar="emit('usar', $event)" />
+    </component>
+    <SugerenciaDelPendiente
+      v-if="!porQueNo"
+      :sugerencia="sugerencia"
+      :enviando="enviando"
+      @usar="emit('usar', $event)"
+    />
   </div>
 </template>

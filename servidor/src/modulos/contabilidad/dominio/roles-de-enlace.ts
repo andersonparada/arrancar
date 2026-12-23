@@ -72,7 +72,9 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   }),
   gasto_por_concepto: rol('Gasto por concepto del libro', [COMPRAS, INVENTARIOS], { llave: 'Concepto de gasto' }),
   documentos_por_asignar: rol('Documentos por asignar', [COMPRAS, CAJA, LIQUIDAR], { auxiliar: true }),
-  puente_compras_de_activos: rol('Puente de compras de activos', [COMPRAS, ACTIVOS]),
+  puente_compras_de_activos: rol('Puente de compras de activos', [COMPRAS, ACTIVOS], {
+    soloRubros: ['propiedad_planta_y_equipo', 'otros_activos'],
+  }),
   pagos_por_aplicar: rol('Pagos por aplicar', [BANCOS, PAGAR], { auxiliar: true }),
   saldos_por_regularizar: rol('Saldos por regularizar', [BANCOS, PAGAR]),
   efectivo_para_pagos: rol('Efectivo para pagos', [BANCOS, PAGAR], { auxiliar: true }),
@@ -95,7 +97,12 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
     // Llave opcional: sin enlace propio, lo recuperado de años anteriores usa la cuenta general (decisión 10).
     llave: 'Recuperación de costos',
     cuentasPorLlave: {
-      [LLAVE_DE_RECUPERACION]: { soloRubros: null, sinIngresos: false, soloIngresos: true },
+      [LLAVE_DE_RECUPERACION]: {
+        soloRubros: null,
+        sinIngresos: false,
+        soloIngresos: true,
+        siFalta: 'usa la cuenta general de «Otros ingresos»',
+      },
     },
   }),
   puente_de_apertura: rol('Puente de apertura', PROPIOS),

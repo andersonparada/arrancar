@@ -1,7 +1,7 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearFechaHora, formatearSiNo, formatearTexto } from '@/modulos/core/utilidades/formato';
 import type { Ajuste, LineaDeAjuste } from '../../servicios/ajustes.api';
-import { ETIQUETAS_DE_ESTADO_DE_AJUSTE } from './textos-de-ajuste';
+import { esCausaExceptuada, ETIQUETAS_DE_ESTADO_DE_AJUSTE, RESUMEN_DE_APROBACION } from './textos-de-ajuste';
 
 export const tituloDeAjuste = (ajuste: Pick<Ajuste, 'numero'>): string => `Ajuste n.º ${ajuste.numero}`;
 
@@ -71,11 +71,9 @@ export const admiteSoportes = (ajuste: Pick<Ajuste, 'estado'>): boolean => ajust
 export const lineasSinArchivo = (ajuste: Ajuste): LineaDeAjuste[] =>
   ajuste.lineas.filter((linea) => linea.soporteNumero && !linea.tieneArchivo);
 
-const CAUSAS_EXENTAS = ['perecedero_o_vencimiento', 'caso_fortuito', 'robo_o_hurto'];
-
 /** Un faltante de causa exceptuada: solo con número y archivo de soporte queda exento de IVA (lo decide el servidor). */
 const esFaltanteExceptuado = (linea: LineaDeAjuste): boolean =>
-  linea.cantidad.startsWith('-') && CAUSAS_EXENTAS.includes(linea.causa);
+  linea.cantidad.startsWith('-') && esCausaExceptuada(linea.causa);
 
 /** Faltantes exceptuados sin número de acta o denuncia: el número no se agrega después, hay que rechazar y registrar de nuevo. */
 export const lineasSinNumeroDeSoporte = (ajuste: Ajuste): LineaDeAjuste[] =>
@@ -85,7 +83,23 @@ export const lineasSinNumeroDeSoporte = (ajuste: Ajuste): LineaDeAjuste[] =>
 export function avisoDeSoporteSinNumero(ajuste: Ajuste): string | null {
   const cuantas = lineasSinNumeroDeSoporte(ajuste).length;
   if (!cuantas) return null;
-  return `Falta el número del acta en ${cuantas} línea(s): rechace y registre de nuevo para que quede exento. Sin el número, el faltante lleva IVA aunque se adjunte el archivo.`;
+  return `Falta el número del acta o de la denuncia en ${cuantas} línea(s). Para aprobarlas con soporte, rechace el ajuste y regístrelo de nuevo con el número. En el régimen general del IVA, sin él quedan marcadas «Requiere factura» aunque se adjunte el archivo.`;
+}
+
+/** Aviso de las líneas con número de soporte pero sin su archivo, mientras el ajuste espera, o `null`. */
+export function avisoDeSoporteSinArchivo(ajuste: Ajuste): string | null {
+  const cuantas = admiteSoportes(ajuste) ? lineasSinArchivo(ajuste).length : 0;
+  if (!cuantas) return null;
+  return `Hay ${cuantas} línea(s) con número de soporte pero sin su archivo. Adjúntelo antes de aprobar; si no, quedan «sin soporte».`;
+}
+
+/** Lo que se confirma al aprobar: el resumen y, si hay faltantes exceptuados sin soporte, que quedarán marcados. */
+export function mensajeDeAprobacion(ajuste: Ajuste): string {
+  const cuantas = ajuste.lineas.filter(
+    (linea) => esFaltanteExceptuado(linea) && !(linea.soporteNumero && linea.tieneArchivo),
+  ).length;
+  if (!cuantas) return RESUMEN_DE_APROBACION;
+  return `${RESUMEN_DE_APROBACION} ${cuantas} línea(s) por vencimiento, caso fortuito o robo se aprobarán sin soporte. En el régimen general del IVA quedarán marcadas «Requiere factura», y completar el soporte después no quita la marca.`;
 }
 
 /** Los avisos del servidor y, mientras espera aprobación, el de los faltantes sin número de soporte. */

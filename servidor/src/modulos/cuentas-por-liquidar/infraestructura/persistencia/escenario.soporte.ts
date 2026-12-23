@@ -24,6 +24,7 @@ import { documentos } from '../../../libro-de-compras/infraestructura/persistenc
 import { proveedores } from '../../../terceros/infraestructura/persistencia/proveedores.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import { bdPropietario } from '../../../core/base-datos/sembrado-de-prueba.soporte.js';
+import { vaciarTablas } from '../../../core/base-datos/vaciar-tablas.soporte.js';
 
 export interface Escenario {
   usuarioId: string;
@@ -156,7 +157,7 @@ async function crearCuentaBancaria(contexto: ContextoEmpresa): Promise<string> {
 /** Migra, vacía la base de pruebas y arma las cuentas, empresas, usuario y lo que las llaves necesitan. */
 export async function prepararEscenario(): Promise<Escenario> {
   await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
-  await comoPropietario('truncate core.cuentas, core.usuarios cascade');
+  await vaciarTablas(bdPropietario.$client, ['core.cuentas', 'core.usuarios']);
   const [usuario] = await bd
     .insert(usuarios)
     .values({ usuario: 'ccliquidar', nombres: 'Liquidar', hashContrasena: 'x' })

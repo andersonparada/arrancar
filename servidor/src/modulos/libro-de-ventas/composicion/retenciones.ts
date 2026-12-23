@@ -17,6 +17,7 @@ import type { DependenciasDeRetenciones } from '../aplicacion/casos-uso/retencio
 import {
   MarcarRetencionDescontada,
   RegistrarRetencionRecibidaPorOrden,
+  ReglasDeRetenciones,
   RetencionesDelCliente,
 } from '../aplicacion/casos-uso/retenciones/ordenes-de-retenciones.js';
 import { RegistrarConstancia } from '../aplicacion/casos-uso/retenciones/registrar-constancia.js';
@@ -27,7 +28,7 @@ import { dependenciasDeRetenciones } from './dependencias-de-retenciones.js';
 
 const MODULO = 'libro-de-ventas';
 
-/** Las tres órdenes de §10.1 que atiende Libro de ventas para la cartera; corren en la transacción de quien las manda. */
+/** Las órdenes de §10.1 que atiende Libro de ventas para la cartera; corren en la transacción de quien las manda. */
 function atenderLasOrdenes(dependencias: DependenciasDeRetenciones, informar: RegistrarRetencionInformada): void {
   const registrar = new RegistrarRetencionRecibidaPorOrden(informar);
   const descontar = new MarcarRetencionDescontada(dependencias);
@@ -37,6 +38,10 @@ function atenderLasOrdenes(dependencias: DependenciasDeRetenciones, informar: Re
   );
   mediador.atender(MODULO, 'libro-de-ventas.marcar_retencion_descontada', (datos, operador) =>
     descontar.ejecutar(operador, datos),
+  );
+  const reglas = new ReglasDeRetenciones(dependencias);
+  mediador.atender(MODULO, 'libro-de-ventas.reglas_de_retenciones', (datos, operador) =>
+    reglas.ejecutar(operador, datos),
   );
   mediador.atender(MODULO, 'libro-de-ventas.retenciones_del_cliente', (datos, operador) =>
     delCliente.ejecutar(operador, datos),

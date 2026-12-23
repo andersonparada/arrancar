@@ -124,8 +124,22 @@
     {
       "idx": 17,
       "version": "7",
-      "when": 1798003744424,
-      "tag": "0017_vcj_4j_destino_de_la_mercaderia",
+      "when": 1798013607289,
+      "tag": "0017_cxc_6_saldos_iniciales",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798013608289,
+      "tag": "0018_cxc_6_turnos_abiertos",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798036559097,
+      "tag": "0019_vcj_4j_destino_de_la_mercaderia",
       "breakpoints": true
     }
   ]

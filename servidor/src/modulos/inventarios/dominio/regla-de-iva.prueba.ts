@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  AVISO_FALTANTE_SIN_SOPORTE,
+  AVISO_APROBADO_CON_IVA_POR_SU_CAUSA,
+  AVISO_APROBADO_SIN_SOPORTE,
+  AVISO_DE_SOPORTE_ANTES_DE_APROBAR,
   AVISO_SIN_DATOS_FISCALES,
   REGIMENES_DE_IVA_CON_DEBITO,
+  avisosAlAprobar,
+  avisosAlRegistrar,
   reglaDeIva,
   type HechoDeIva,
 } from './regla-de-iva.js';
@@ -30,10 +34,7 @@ describe('reglaDeIva', () => {
   it('exceptúa los faltantes de perecederos, caso fortuito y robo solo con su soporte completo', () => {
     for (const causa of ['perecedero_o_vencimiento', 'caso_fortuito', 'robo_o_hurto']) {
       expect(reglaDeIva('general', faltante(causa, true))).toEqual({ requiereFactura: false, avisos: [] });
-      expect(reglaDeIva('general', faltante(causa, false))).toEqual({
-        requiereFactura: true,
-        avisos: [AVISO_FALTANTE_SIN_SOPORTE],
-      });
+      expect(reglaDeIva('general', faltante(causa, false))).toEqual({ requiereFactura: true, avisos: [] });
     }
   });
 
@@ -50,7 +51,8 @@ describe('reglaDeIva', () => {
   it.each(SIN_DEBITO)('con %s no exige factura en ningún caso', (regimen) => {
     expect(reglaDeIva(regimen, faltante('sin_causa_exceptuada', false)).requiereFactura).toBe(false);
     expect(reglaDeIva(regimen, { tipo: 'salida_especial', causa: 'donacion' }).requiereFactura).toBe(false);
-    expect(reglaDeIva(regimen, faltante('robo_o_hurto', false)).avisos).toEqual([]);
+    expect(avisosAlRegistrar(regimen, ['robo_o_hurto'])).toEqual([]);
+    expect(avisosAlAprobar(regimen, [{ causa: 'sin_causa_exceptuada', conSoporte: false }])).toEqual([]);
   });
 
   it('un régimen que nadie conoce nace sin débito', () => {
@@ -63,5 +65,49 @@ describe('reglaDeIva', () => {
     const resultado = reglaDeIva(null, { tipo: 'salida_especial', causa: 'muestra' });
 
     expect(resultado).toEqual({ requiereFactura: true, avisos: [AVISO_SIN_DATOS_FISCALES] });
+  });
+});
+
+describe('avisos del IVA de un ajuste', () => {
+  const EXCEPTUADAS = ['perecedero_o_vencimiento', 'caso_fortuito', 'robo_o_hurto'];
+
+  it.each(EXCEPTUADAS)('al aprobar %s sin soporte manda a facturar y no ofrece completar en su lugar', (causa) => {
+    const avisos = avisosAlAprobar('general', [{ causa, conSoporte: false }]);
+
+    expect(avisos).toEqual([AVISO_APROBADO_SIN_SOPORTE]);
+    expect(avisos[0]).toContain('completar el soporte después no quita la marca');
+    expect(avisos[0]).not.toContain('o complete el soporte');
+  });
+
+  it('al aprobar sin causa que lo exceptúe lo dice, tenga o no soporte', () => {
+    for (const conSoporte of [true, false]) {
+      expect(avisosAlAprobar('general', [{ causa: 'sin_causa_exceptuada', conSoporte }])).toEqual([
+        AVISO_APROBADO_CON_IVA_POR_SU_CAUSA,
+      ]);
+    }
+  });
+
+  it('al aprobar un faltante exceptuado con soporte no avisa nada', () => {
+    expect(avisosAlAprobar('general', [{ causa: 'caso_fortuito', conSoporte: true }])).toEqual([]);
+  });
+
+  it('cada texto sale una sola vez aunque haya varias líneas, también sin datos fiscales', () => {
+    const faltantes = ['robo_o_hurto', 'caso_fortuito', 'sin_causa_exceptuada', 'sin_causa_exceptuada'].map(
+      (causa) => ({ causa, conSoporte: false }),
+    );
+
+    expect(avisosAlAprobar(null, faltantes)).toEqual([
+      AVISO_SIN_DATOS_FISCALES,
+      AVISO_APROBADO_SIN_SOPORTE,
+      AVISO_APROBADO_CON_IVA_POR_SU_CAUSA,
+    ]);
+    expect(avisosAlRegistrar(null, ['robo_o_hurto', 'caso_fortuito'])).toEqual([
+      AVISO_SIN_DATOS_FISCALES,
+      AVISO_DE_SOPORTE_ANTES_DE_APROBAR,
+    ]);
+  });
+
+  it('al registrar no avisa de lo que no puede completarse con un soporte', () => {
+    expect(avisosAlRegistrar('general', ['sin_causa_exceptuada'])).toEqual([]);
   });
 });

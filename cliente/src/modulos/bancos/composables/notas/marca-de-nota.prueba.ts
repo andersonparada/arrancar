@@ -9,7 +9,7 @@ import {
   ofreceCasillaDeMarca,
   ofreceMarcar,
   resumenDeMarcado,
-  sePuedeCorregir,
+  textoDeDesmarcado,
 } from './marca-de-nota';
 
 beforeEach(() => setActivePinia(createPinia()));
@@ -42,10 +42,23 @@ describe('marca de la nota', () => {
     expect(ofreceMarcar({ puedeMarcar: false }, true)).toBe(false);
   });
 
-  it('lo de otro módulo no se corrige y se explica', () => {
-    expect(sePuedeCorregir(base)).toBe(true);
-    expect(sePuedeCorregir({ ...base, moduloDeOrigen: 'cuentas-por-pagar' })).toBe(false);
-    expect(sePuedeCorregir({ ...base, parteDeApertura: 'deposito_en_transito' })).toBe(false);
+  it('la ventana de quitar la marca nombra el módulo que corresponde', () => {
+    expect(textoDeDesmarcado('cuentas-por-cobrar')).toBe(
+      'La nota deja de estar disponible para Ventas y cobros y pasa al concepto que elija.',
+    );
+    expect(textoDeDesmarcado('cuentas-por-pagar')).toContain('para Cuentas por pagar y');
+  });
+
+  it('lo aplicado manda sobre la marca, y lo anulado o revertido sobre ambas', () => {
+    const ligas = [
+      { modulo: 'cuentas-por-pagar', clase: 'pagos' as const, situacion: 'vigente' as const, documentos: [] },
+    ];
+    const marcada = { ...base, marcadaParaModulo: 'cuentas-por-pagar', ligas };
+    expect(insigniaDeNota(marcada)).toBe('Aplicada');
+    expect(insigniaDeNota({ ...marcada, revertidoEn: '2026-01-01' })).toBe('Revertido');
+  });
+
+  it('lo de otro módulo se explica', () => {
     expect(explicacionDeOrigen({ moduloDeOrigen: 'cuentas-por-pagar' })).toContain('Cuentas por pagar');
     expect(explicacionDeOrigen({ moduloDeOrigen: null })).toBeNull();
   });

@@ -1,5 +1,5 @@
 {
-  "id": "54986ff3-d59e-4382-8d81-d9e07f913735",
+  "id": "e3cf009c-d84b-4d1c-89a0-4b00b7a831ef",
   "prevId": "01051a0b-2518-44b4-94ad-87472c8af9b3",
   "version": "7",
   "dialect": "postgresql",
@@ -12246,18 +12246,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "destino_de_la_mercaderia": {
-          "name": "destino_de_la_mercaderia",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "causa_del_destino": {
-          "name": "causa_del_destino",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "anulado_en": {
           "name": "anulado_en",
           "type": "timestamp with time zone",
@@ -13083,22 +13071,6 @@
         "ventas_motivo_de_anulacion_largo": {
           "name": "ventas_motivo_de_anulacion_largo",
           "value": "\"cuentas_por_cobrar\".\"ventas\".\"motivo_de_anulacion\" is null or char_length(btrim(\"cuentas_por_cobrar\".\"ventas\".\"motivo_de_anulacion\")) between 1 and 300"
-        },
-        "ventas_destino_de_la_mercaderia_valido": {
-          "name": "ventas_destino_de_la_mercaderia_valido",
-          "value": "\"cuentas_por_cobrar\".\"ventas\".\"destino_de_la_mercaderia\" is null or \"cuentas_por_cobrar\".\"ventas\".\"destino_de_la_mercaderia\" in ('volvio', 'error_de_registro', 'merma', 'salida_especial')"
-        },
-        "ventas_destino_solo_en_anulada": {
-          "name": "ventas_destino_solo_en_anulada",
-          "value": "\"cuentas_por_cobrar\".\"ventas\".\"destino_de_la_mercaderia\" is null or \"cuentas_por_cobrar\".\"ventas\".\"estado\" = 'anulada'"
-        },
-        "ventas_causa_segun_el_destino": {
-          "name": "ventas_causa_segun_el_destino",
-          "value": "coalesce(\"cuentas_por_cobrar\".\"ventas\".\"destino_de_la_mercaderia\" in ('merma', 'salida_especial'), false) = (\"cuentas_por_cobrar\".\"ventas\".\"causa_del_destino\" is not null)"
-        },
-        "ventas_causa_valida_para_el_destino": {
-          "name": "ventas_causa_valida_para_el_destino",
-          "value": "\"cuentas_por_cobrar\".\"ventas\".\"causa_del_destino\" is null or (\"cuentas_por_cobrar\".\"ventas\".\"destino_de_la_mercaderia\" = 'merma' and \"cuentas_por_cobrar\".\"ventas\".\"causa_del_destino\" in ('perecedero_o_vencimiento', 'caso_fortuito', 'robo_o_hurto', 'sin_causa_exceptuada')) or (\"cuentas_por_cobrar\".\"ventas\".\"destino_de_la_mercaderia\" = 'salida_especial' and \"cuentas_por_cobrar\".\"ventas\".\"causa_del_destino\" in ('retiro_del_dueno', 'donacion', 'muestra'))"
         }
       },
       "isRLSEnabled": false

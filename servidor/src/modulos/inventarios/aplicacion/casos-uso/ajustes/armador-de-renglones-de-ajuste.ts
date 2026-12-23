@@ -14,7 +14,6 @@ export interface RenglonArmado {
   linea: LineaDeAjusteGuardada;
   renglon: RenglonDePlan;
   requiereFactura: boolean;
-  avisos: string[];
   salidaCorregida: SalidaCorregible | null;
 }
 
@@ -80,14 +79,14 @@ export class ArmadorDeRenglonesDeAjuste {
     if (linea.causa === 'error_de_registro') return this.deUnaCorreccion(linea);
     const costoTotal = await this.costoDeUnSobrante(linea, contexto);
     const renglon: RenglonDePlan = { ...baseDe(linea), costoTotal, sentido: 'entrada' };
-    return { linea, renglon, requiereFactura: false, avisos: [], salidaCorregida: null };
+    return { linea, renglon, requiereFactura: false, salidaCorregida: null };
   }
 
   private deUnFaltante(linea: LineaDeAjusteGuardada, regimenDeIva: string | null): RenglonArmado {
     const conSoporte = Boolean(linea.soporteNumero && linea.soporteArchivoId);
     const iva = reglaDeIva(regimenDeIva, { tipo: 'faltante', causa: linea.causa, conSoporte });
     const renglon: RenglonDePlan = { ...baseDe(linea), costoTotal: 0n, sentido: 'salida' };
-    return { linea, renglon, ...iva, salidaCorregida: null };
+    return { linea, renglon, requiereFactura: iva.requiereFactura, salidaCorregida: null };
   }
 
   private async deUnaCorreccion(linea: LineaDeAjusteGuardada): Promise<RenglonArmado> {
@@ -101,7 +100,7 @@ export class ArmadorDeRenglonesDeAjuste {
       sentido: 'entrada',
       movimientoDeOrigenId: salida.movimientoId,
     };
-    return { linea, renglon, requiereFactura: false, avisos: [], salidaCorregida: salida };
+    return { linea, renglon, requiereFactura: false, salidaCorregida: salida };
   }
 
   private async costoDeUnSobrante(linea: LineaDeAjusteGuardada, { pedido, movimientos }: Contexto): Promise<bigint> {

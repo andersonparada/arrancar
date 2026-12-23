@@ -179,6 +179,16 @@ describe('Mediador', () => {
       expect(respuestas.map((r) => r.modulo)).toEqual(['dos']);
     });
 
+    it('a los instalados les pregunta aunque estén apagados', async () => {
+      const mediador = mediadorCon(['uno']);
+      mediador.responder('uno', 'prueba.opinar', async () => 'uno');
+      mediador.responder('dos', 'prueba.opinar', async () => 'dos');
+
+      const respuestas = await mediador.preguntarATodosLosInstalados(operador, 'prueba.opinar', { tema: 'x' });
+
+      expect(respuestas.map((r) => r.modulo)).toEqual(['uno', 'dos']);
+    });
+
     it('un módulo no puede responder dos veces la misma pregunta', () => {
       const mediador = mediadorCon(['uno']);
       mediador.responder('uno', 'prueba.opinar', async () => 'a');

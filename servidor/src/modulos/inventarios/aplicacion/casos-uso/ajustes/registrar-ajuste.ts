@@ -4,7 +4,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { esSobrante, pideSoporte, type LineaDeAjusteEscrita } from '../../../dominio/ajuste.js';
 import { DocumentoInvalido, ElementoInactivo, FechaAnteriorAlInicio } from '../../../dominio/errores-de-kardex.js';
 import { textoOpcional } from '../../../dominio/plan-de-documento.js';
-import { reglaDeIva } from '../../../dominio/regla-de-iva.js';
+import { avisosAlRegistrar } from '../../../dominio/regla-de-iva.js';
 import {
   ajusteSegunLaVista,
   type AjusteDto,
@@ -18,14 +18,6 @@ import { ResolutorDeLineasDeAjuste } from './resolutor-de-lineas-de-ajuste.js';
 
 const SIN_PERMISO_DE_APROBAR =
   'La empresa no pide aprobación: para registrar un ajuste necesita también el permiso de aprobar.';
-
-/** Los avisos de un faltante sin soporte: genera IVA hasta que se complete el acta o la denuncia (§6.8). */
-function avisosDeLosFaltantes(regimenDeIva: string | null, lineas: readonly LineaDeAjusteEscrita[]): string[] {
-  const avisos = lineas
-    .filter((linea) => !esSobrante(linea))
-    .flatMap((linea) => reglaDeIva(regimenDeIva, { tipo: 'faltante', causa: linea.causa, conSoporte: false }).avisos);
-  return [...new Set(avisos)];
-}
 
 /** El ajuste manual tal como se guarda: por aprobar, con las líneas ya en la unidad base y numeradas desde 1. */
 function ajusteNuevo(datos: {
@@ -84,7 +76,7 @@ export class RegistrarAjuste {
       const aprobado = await this.aprobarSiCorresponde(operador, ajuste, requiereAprobacion);
       const dto = await consultasDeAjustes.obtener(ajuste.id);
       await publicadorEventos.publicar(aprobado?.eventos ?? []);
-      return { ...dto, avisos: [...avisos, ...(aprobado?.avisos ?? [])] };
+      return { ...dto, avisos: [...new Set([...avisos, ...(aprobado?.avisos ?? [])])] };
     });
     return ajusteSegunLaVista(dto, vista);
   }
@@ -105,7 +97,8 @@ export class RegistrarAjuste {
     const { numero } = await correlativos.siguiente(CORRELATIVO_DE_AJUSTES, solicitud.fecha);
     const ajuste = ajusteNuevo({ numero, solicitud, lineas, creadoPor: operador.usuarioId });
     await ajustes.agregar(ajuste);
-    return { ajuste, avisos: avisosDeLosFaltantes(await fiscal.regimenDeIvaEn(solicitud.fecha), lineas) };
+    const causas = lineas.filter((linea) => !esSobrante(linea)).map((linea) => linea.causa);
+    return { ajuste, avisos: avisosAlRegistrar(await fiscal.regimenDeIvaEn(solicitud.fecha), causas) };
   }
 
   private async revisarBodegaYFecha(operador: Operador, { bodegaId, fecha }: SolicitudDeAjuste): Promise<void> {

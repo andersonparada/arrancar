@@ -1,5 +1,5 @@
 {
-  "id": "38eadc7d-8532-459b-a80d-aac5b40821e3",
+  "id": "26f8d82d-dcb9-4930-809a-df9a0ce9df3f",
   "prevId": "54b6cc58-1346-4db7-9f12-9be7e50b3ebb",
   "version": "7",
   "dialect": "postgresql",
@@ -476,13 +476,13 @@
           "name": "ajustes_origen",
           "value": "\"inventarios\".\"ajustes\".\"origen\" in ('manual', 'conteo', 'venta_anulada')"
         },
-        "ajustes_venta_anulada_aprobado": {
-          "name": "ajustes_venta_anulada_aprobado",
-          "value": "\"inventarios\".\"ajustes\".\"origen\" <> 'venta_anulada' or \"inventarios\".\"ajustes\".\"estado\" in ('aprobado', 'anulado')"
-        },
         "ajustes_conteo_segun_origen": {
           "name": "ajustes_conteo_segun_origen",
           "value": "(\"inventarios\".\"ajustes\".\"origen\" = 'conteo') = (\"inventarios\".\"ajustes\".\"conteo_id\" is not null)"
+        },
+        "ajustes_venta_anulada_aprobado": {
+          "name": "ajustes_venta_anulada_aprobado",
+          "value": "\"inventarios\".\"ajustes\".\"origen\" <> 'venta_anulada' or \"inventarios\".\"ajustes\".\"estado\" in ('aprobado', 'anulado')"
         },
         "ajustes_estado": {
           "name": "ajustes_estado",

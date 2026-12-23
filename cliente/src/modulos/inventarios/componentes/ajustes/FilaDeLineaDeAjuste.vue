@@ -10,7 +10,11 @@ import {
   type EdicionDeLineaDeAjuste,
   type TipoDeLinea,
 } from '../../composables/ajustes/edicion-de-ajuste';
-import { AYUDA_DE_CAUSA, ETIQUETAS_DE_CAUSA_DE_AJUSTE } from '../../composables/ajustes/textos-de-ajuste';
+import {
+  AYUDA_DE_CAUSA,
+  AYUDA_DEL_NUMERO_DE_SOPORTE,
+  ETIQUETAS_DE_CAUSA_DE_AJUSTE,
+} from '../../composables/ajustes/textos-de-ajuste';
 
 /**
  * Una línea del ajuste: el artículo, si le falta o le sobra, cuánto y por qué. Según la causa pide lo que le toca: el
@@ -125,7 +129,7 @@ function elegirTipo(valor: string | null | undefined): void {
         v-if="esFaltante"
         v-model="linea.soporteNumero"
         etiqueta="Número del acta o de la denuncia"
-        ayuda="Con el número y el archivo el faltante queda «con soporte»; si falta uno, «sin soporte». Con soporte, un faltante por vencimiento, caso fortuito o robo queda exento de IVA. El número no se puede agregar después; el archivo sí."
+        :ayuda="AYUDA_DEL_NUMERO_DE_SOPORTE"
         :error="campo('soporteNumero')"
       />
       <CampoSelector

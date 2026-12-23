@@ -19,6 +19,8 @@ import { DesligarChequeDeApertura } from '../aplicacion/casos-uso/pagos/desligar
 import { RegistrarPagoConChequeDeApertura } from '../aplicacion/casos-uso/pagos/registrar-pago-con-cheque-de-apertura.js';
 import { ReaplicarPago } from '../aplicacion/casos-uso/pagos/reaplicar-pago.js';
 import { SaldarDiferenciaDelPago } from '../aplicacion/casos-uso/pagos/saldar-diferencia-del-pago.js';
+import { movimientosLigadosAPagos } from '../dominio/pagos-que-ligan.js';
+import { pagosDeLosMovimientos } from '../infraestructura/persistencia/movimientos-ligados.consulta.js';
 import { REGLAS_PARA_ANULAR_PAGO, REGLAS_PARA_REAPLICAR_PAGO } from '../dominio/reglas-de-anulacion-de-pagos.js';
 import { PagosControlador, type CasosDeUsoDePagos } from '../http/pagos.controlador.js';
 import { rutasDePagos } from '../http/pagos.rutas.js';
@@ -54,16 +56,24 @@ export function rutasDePagosComponidas(): FastifyPluginAsync {
   return rutasDePagos(new PagosControlador(casosDeUso()));
 }
 
+/** El aviso de Bancos antes de cambiar un movimiento y su pregunta por los que tienen pagos. */
+function atenderABancos(paraCambiar: DependenciasDeCambiarPagos): void {
+  const atender = new AtenderMovimientoPorCambiar(paraCambiar);
+  mediador.escuchar('cuentas-por-pagar', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
+    atender.ejecutar(operador, aviso),
+  );
+  mediador.responder('cuentas-por-pagar', 'bancos.movimientos_ligados', async ({ movimientoIds }) =>
+    movimientosLigadosAPagos(await pagosDeLosMovimientos(movimientoIds)),
+  );
+}
+
 function casosDeUso(): CasosDeUsoDePagos {
   const { unidadDeTrabajo, reloj } = dependenciasCompartidas();
   const movimientos = new MovimientosDePagosDrizzle();
   const bancos = new PagosEnBancosEnMediador(movimientos);
   const paraConsultar = piezasParaConsultar();
   const paraCambiar = piezasParaCambiar(piezasParaRegistrar(paraConsultar, bancos), movimientos);
-  const atender = new AtenderMovimientoPorCambiar(paraCambiar);
-  mediador.escuchar('cuentas-por-pagar', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
-    atender.ejecutar(operador, aviso),
-  );
+  atenderABancos(paraCambiar);
   return {
     anular: new AnularPago(paraCambiar),
     reaplicar: new ReaplicarPago(paraCambiar),

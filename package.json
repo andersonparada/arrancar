@@ -23,7 +23,7 @@
     "lint": "eslint .",
     "formatear": "prettier --write . && eslint . --fix",
     "revisar": "prettier --check . && bash herramientas/con-memoria.sh eslint . && bash herramientas/con-memoria.sh npm run verificar",
-    "revisar:rapido": "bash herramientas/revisar-rapido.sh",
+    "revisar:rapido": "bash herramientas/seguir-solo.sh \"revisar$PWD\" bash herramientas/revisar-rapido.sh",
     "generar": "npm run generar -w generador --"
   },
   "devDependencies": {

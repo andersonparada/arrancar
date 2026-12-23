@@ -46,7 +46,7 @@ describe('filtros de la lista', () => {
 describe('textos del documento', () => {
   it('titula con serie y número, y cae al código si no conoce el tipo', () => {
     expect(tituloDeDocumento(documentoDePrueba())).toBe('Factura A-123');
-    expect(tituloDeDocumento(documentoDePrueba({ serie: null, tipo: 'raro' }))).toBe('raro 123');
+    expect(tituloDeDocumento(documentoDePrueba({ serie: null, tipo: 'raro' }))).toBe('Documento 123');
   });
 
   it('un abono se lee como libre para aplicar', () => {

@@ -29,9 +29,9 @@ import { clases } from './clases.tablas.js';
 import { costos } from './costos.tablas.js';
 import { divisiones } from './divisiones.tablas.js';
 import { enBodegaDesdeSql, ultimoTrasladoSql } from './en-bodega-desde.sql.js';
-import { diaDeGuatemala as dia } from './excesos-contables.js';
 import { mejoras } from './mejoras.tablas.js';
 import { nombresDeUbicaciones, type NombresDeUbicaciones } from './nombres-de-ubicaciones.js';
+import { diaDeGuatemala as dia } from './sql-de-lineas.js';
 import { UbicacionesEnEmpresas } from './ubicaciones-en-empresas.drizzle.js';
 
 const COMODINES = /[\\%_]/g;
