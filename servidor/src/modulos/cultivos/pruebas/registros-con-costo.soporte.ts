@@ -82,6 +82,9 @@ export const asignacion = (
       cantidad: 1,
       articulo_id: randomUUID(),
       valor_unitario: 100,
+      forma_de_renta: 'especie_cantidad',
+      periodicidad: 'mensual',
+      unidad: 'quintal',
     },
   }[origen];
   return insertar('cultivos.asignaciones', {

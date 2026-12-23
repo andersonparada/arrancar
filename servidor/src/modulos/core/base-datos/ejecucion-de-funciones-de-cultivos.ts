@@ -21,7 +21,6 @@ export const DE_LA_APLICACION_DE_CULTIVOS: readonly string[] = [
   'cultivos.devolver_ajuste_de_variacion(uuid,date)',
   'cultivos.eliminar_ciclo(uuid)',
   'cultivos.eliminar_plantacion(uuid)',
-  'cultivos.fecha_para_saldos(date,date,date)',
   'cultivos.iva_asignado_vigente(uuid)',
   'cultivos.jornalero_en_uso(uuid)',
   'cultivos.registrar_recalculo_de_insumo(uuid,uuid,uuid,date,numeric)',
