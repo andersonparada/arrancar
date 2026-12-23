@@ -98,5 +98,7 @@ export interface PrecioQueNoAlcanza {
   localidadNombre: string | null;
   precio: string;
   minimoDiario: string;
+  /** Solo en los precios por hora: lo que dan en el día y el precio por hora que alcanzaría. */
+  porHora: { horas: number; enElDia: string; haceFalta: string } | null;
   desde: string;
 }

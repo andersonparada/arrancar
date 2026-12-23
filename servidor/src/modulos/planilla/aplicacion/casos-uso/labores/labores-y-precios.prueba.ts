@@ -181,6 +181,15 @@ describe('precios', () => {
     await agregar(precio(formaId, { precio: '120', vigenteDesde: '2026-12-01' }));
 
     const cortos = await new ListarPreciosQueNoAlcanzan(mundo.dependencias).ejecutar(operador);
-    expect(cortos).toMatchObject([{ precio: '120', minimoDiario: '126.36', desde: '2027-01-01' }]);
+    expect(cortos).toMatchObject([{ precio: '120', minimoDiario: '126.36', porHora: null, desde: '2027-01-01' }]);
+  });
+
+  it('un precio por hora corto trae lo que da en el día y el que haría falta', async () => {
+    mundo.escenario.minimos = { hoy: '126.36' };
+    const { formaId } = await conForma({ forma: 'hora', unidad: null, usaJornalDeLaPersona: false });
+    await agregar(precio(formaId, { precio: '15', vigenteDesde: '2026-12-01' }));
+
+    const cortos = await new ListarPreciosQueNoAlcanzan(mundo.dependencias).ejecutar(operador);
+    expect(cortos).toMatchObject([{ porHora: { horas: 8, enElDia: '120.0000', haceFalta: '15.8000' } }]);
   });
 });

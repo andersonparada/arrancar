@@ -39,12 +39,21 @@ export function edicionDePrecio({ labor, forma, localidadId, hoy }: PrecioAPoner
   };
 }
 
+/** Grupos de miles bien formados: «1,200», «1,200,000.50». Un cero delante no agrupa: «0,125» es un decimal. */
+const CON_MILES = /^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/;
+
+/** El precio escrito como lo entiende el servidor: la coma de miles sobra y cualquier otra es el decimal. */
+export function precioEscrito(valor: string): string {
+  const texto = textoDeEdicion(valor).trim();
+  return CON_MILES.test(texto) ? texto.replaceAll(',', '') : texto.replace(',', '.');
+}
+
 /** El motivo y la fecha del acuerdo solo viajan cuando el servidor ya los pidió. */
 export function datosDePrecio(edicion: EdicionDePrecio, conMotivo: boolean): DatosDePrecio {
   return {
     formaDeLaborId: edicion.formaDeLaborId,
     localidadId: edicion.localidadId,
-    precio: textoDeEdicion(edicion.precio).trim().replace(',', '.'),
+    precio: precioEscrito(edicion.precio),
     vigenteDesde: edicion.vigenteDesde,
     motivo: conMotivo ? textoONulo(edicion.motivo) : null,
     acuerdoFirmadoEn: conMotivo ? textoONulo(edicion.acuerdoFirmadoEn) : null,
@@ -57,7 +66,7 @@ export function resumenDelPrecio(
   localidadNombre: string | null,
   formatos: Formatos,
 ): string | null {
-  const precio = textoDeEdicion(edicion.precio).trim().replace(',', '.');
+  const precio = precioEscrito(edicion.precio);
   if (!(Number(precio) > 0) || !edicion.vigenteDesde) return null;
   const lugar = lugarDelPrecio(edicion.localidadId, localidadNombre);
   return `${lugar}: ${formatos.precio(precio)} ${edicion.unidad} desde el ${formatos.fecha(edicion.vigenteDesde)}.`;

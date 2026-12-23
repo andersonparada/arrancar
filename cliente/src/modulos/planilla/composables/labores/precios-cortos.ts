@@ -11,8 +11,11 @@ export interface PrecioCorto {
 function explicacionDe(fila: PrecioQueNoAlcanza, hoy: string, formatos: Formatos): string {
   const lugar = lugarDelPrecio(fila.localidadId, fila.localidadNombre);
   const cuando = fila.desde <= hoy ? 'hoy' : `desde el ${formatos.fecha(fila.desde)}`;
-  const unidad = fila.forma === 'hora' ? 'por hora' : 'por día';
-  return `${lugar}: ${formatos.precio(fila.precio)} ${unidad}. El mínimo del día ${cuando} es ${formatos.precio(fila.minimoDiario)}.`;
+  const minimo = `${cuando} es ${formatos.precio(fila.minimoDiario)}`;
+  if (!fila.porHora) return `${lugar}: ${formatos.precio(fila.precio)} por día. El mínimo del día ${minimo}.`;
+  const { horas, enElDia, haceFalta } = fila.porHora;
+  const cuenta = `${formatos.precio(fila.precio)} por hora son ${formatos.precio(enElDia)} en ${horas} horas`;
+  return `${lugar}: ${cuenta}; el mínimo del día ${minimo}: hacen falta ${formatos.precio(haceFalta)} por hora.`;
 }
 
 /** Los precios que ya no alcanzan, primero los de hoy y luego por labor. */

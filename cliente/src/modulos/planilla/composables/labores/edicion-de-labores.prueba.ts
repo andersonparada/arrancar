@@ -33,6 +33,21 @@ describe('lo que viaja al servidor', () => {
     expect(datos.usaJornalDeLaPersona).toBe(true);
   });
 
+  it('la coma seguida de tres cifras es de miles; si no, es el decimal', () => {
+    const base = edicionDePrecio({ labor: 'Chapeo', forma: porCaja, localidadId: null, hoy: '2026-12-23' });
+    const casos = [
+      ['1,200', '1200'],
+      ['1,200.50', '1200.50'],
+      ['12,50', '12.50'],
+      ['0,125', '0.125'],
+    ];
+    for (const [escrito, leido] of casos) {
+      const edicion = { ...base, precio: escrito! };
+      expect(datosDePrecio(edicion, false).precio).toBe(leido);
+      expect(resumenDelPrecio(edicion, null, formatos)).toContain(`Q${leido} por caja`);
+    }
+  });
+
   it('el motivo solo viaja cuando el servidor lo pidió, y la coma es decimal', () => {
     const edicion = {
       ...edicionDePrecio({ labor: 'Corte', forma: porCaja, localidadId: null, hoy: '2026-12-23' }),
@@ -76,6 +91,7 @@ describe('precios que ya no alcanzan e historial', () => {
     localidadNombre: null,
     precio: '100',
     minimoDiario: '126.36',
+    porHora: null,
     desde: '2026-12-23',
     ...cambios,
   });
@@ -89,6 +105,14 @@ describe('precios que ya no alcanzan e historial', () => {
     expect(filas.map((f) => f.titulo)).toEqual(['Corte · por día', 'Abono · por día']);
     expect(filas[0]!.explicacion).toBe('Todas las localidades: Q100 por día. El mínimo del día hoy es Q126.36.');
     expect(filas[1]!.explicacion).toContain('desde el 2027-01-01');
+  });
+
+  it('por hora dice la cuenta de las horas y el precio que hace falta', () => {
+    const porHora = { horas: 8, enElDia: '120.00', haceFalta: '15.80' };
+    const [fila] = preciosCortos([corto({ forma: 'hora', precio: '15.00', porHora })], '2026-12-23', formatos);
+    expect(fila!.explicacion).toBe(
+      'Todas las localidades: Q15.00 por hora son Q120.00 en 8 horas; el mínimo del día hoy es Q126.36: hacen falta Q15.80 por hora.',
+    );
   });
 
   it('el historial va del más reciente al más viejo, con sus notas', () => {
