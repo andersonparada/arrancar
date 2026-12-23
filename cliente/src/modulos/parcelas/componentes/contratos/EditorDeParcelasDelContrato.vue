@@ -18,6 +18,8 @@ const props = defineProps<{
   hayLocalidad: boolean;
   error?: string;
   errores?: Record<string, string>;
+  /** Qué entra al marcar un terreno; solo donde hay terrenos divididos. */
+  ayuda?: string | undefined;
 }>();
 const elegidas = defineModel<ParcelaElegida[]>({ required: true });
 const busqueda = ref('');
@@ -38,6 +40,7 @@ const errorDe = (id: string): string | undefined => {
     <legend class="text-sm font-medium text-tierra-700 dark:text-tierra-200">
       Parcelas que cubre <span class="text-red-600" aria-hidden="true">*</span>
     </legend>
+    <p v-if="ayuda" class="text-sm text-tierra-600 dark:text-tierra-300">{{ ayuda }}</p>
     <p v-if="!hayLocalidad" class="text-sm text-tierra-500">Elija primero la localidad para ver sus parcelas.</p>
     <p v-else-if="cargando" class="text-sm text-tierra-500" role="status">Cargando parcelas…</p>
     <p v-else-if="!parcelas.length" class="text-sm text-tierra-500">

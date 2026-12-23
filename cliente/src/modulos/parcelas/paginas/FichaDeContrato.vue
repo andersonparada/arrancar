@@ -58,6 +58,7 @@ const volver = { texto: `Volver a ${VENTANAS_PARCELAS.contratos.titulo}`, ruta: 
     <DatosDelRegistro :detalles="detallesDeLaFichaDeContrato(registro)" />
     <ParcelasDelContrato
       :parcelas="registro.parcelas"
+      :divisiones="registro.divisiones"
       :mostrar="mostrar"
       :puede-ver-parcelas="ficha.puedeVerParcelas"
     />

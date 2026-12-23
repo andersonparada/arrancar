@@ -9,6 +9,7 @@ import {
   AbrirDocumentoDeContrato,
   SubirDocumentoDeContrato,
 } from '../aplicacion/casos-uso/contratos/documento-del-contrato.js';
+import { ContratosQueCubren } from '../aplicacion/casos-uso/contratos/contratos-que-cubren.js';
 import { EditarContrato } from '../aplicacion/casos-uso/contratos/editar-contrato.js';
 import { EliminarContrato } from '../aplicacion/casos-uso/contratos/eliminar-contrato.js';
 import { ListarContratos } from '../aplicacion/casos-uso/contratos/listar-contratos.js';
@@ -72,6 +73,7 @@ export function rutasDeContratos(base: DependenciasDeParcelas) {
   const controlador = new ContratosControlador({
     listar: new ListarContratos(dependencias),
     obtener: new ObtenerContrato(dependencias),
+    queCubren: new ContratosQueCubren(dependencias),
     registrar,
     editar: new EditarContrato(dependencias),
     terminar: new TerminarContrato(dependencias),

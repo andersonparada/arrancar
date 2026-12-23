@@ -2,6 +2,7 @@ import { computed } from 'vue';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiLabores, type CostosDelCiclo } from '../../servicios/labores.api';
 import { totalesPorOrigen } from './costos-del-ciclo';
+import { usarAvisosOcultos } from './usar-avisos-ocultos';
 
 const SIN_COSTOS = (cicloId: string): CostosDelCiclo => ({ cicloId, costoReal: '0.00', filas: [] });
 
@@ -13,5 +14,9 @@ export function usarCostosDelCiclo(cicloId: string) {
     fallo,
     cargar,
   } = usarCarga(() => apiLabores.costosDelCiclo(cicloId), SIN_COSTOS(cicloId), 'No se pudieron cargar los costos.');
-  return { costos, cargando, fallo, cargar, totales: computed(() => totalesPorOrigen(costos.value.filas)) };
+  const avisos = usarAvisosOcultos(
+    cicloId,
+    computed(() => costos.value.avisos ?? []),
+  );
+  return { costos, cargando, fallo, cargar, avisos, totales: computed(() => totalesPorOrigen(costos.value.filas)) };
 }

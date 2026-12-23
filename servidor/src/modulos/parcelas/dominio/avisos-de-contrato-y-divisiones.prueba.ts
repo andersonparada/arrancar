@@ -29,6 +29,19 @@ describe('los avisos de un contrato sobre divisiones', () => {
     expect(avisosDeDivisionesDelContrato({ contrato: delLote, otros: [delTerreno], arbol })).toEqual([PROPIO]);
   });
 
+  it('junta en un solo aviso los lotes del mismo contrato', () => {
+    const enDos = contrato(15, 'l4', {
+      parcelas: [
+        { parcelaId: 'l4', superficieM2: null },
+        { parcelaId: 'l3', superficieM2: null },
+      ],
+    });
+
+    expect(avisosDeDivisionesDelContrato({ contrato: contrato(12, 't'), otros: [enDos], arbol })).toEqual([
+      'Lote 3 y 1 más tienen su propio contrato 15: para esos lotes manda el 15.',
+    ]);
+  });
+
   it('no avisa si las fechas no se cruzan, si el otro ya no está vigente o si ambos listan el lote', () => {
     const despues = contrato(15, 'l3', { fechaDeInicio: '2027-01-01', fechaDeFin: '2027-06-30' });
     const terminado = contrato(16, 'l3', { estado: 'terminado', fechaDeTerminacion: '2026-03-01' });

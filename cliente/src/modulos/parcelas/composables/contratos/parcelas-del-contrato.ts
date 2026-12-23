@@ -53,3 +53,10 @@ export function contrapartesParaElegir(
   const todas = actual && !activas.some(({ id }) => id === actual.id) ? [...activas, actual] : activas;
   return [...todas].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }));
 }
+
+/** Si alguna de las parcelas de la localidad es división de otra: solo entonces se explica qué entra con un terreno. */
+export const hayDivisiones = (parcelas: ParcelaDeCatalogo[]): boolean =>
+  parcelas.some(({ parcelaMadreId }) => parcelaMadreId !== null);
+
+export const AYUDA_DE_DIVISIONES =
+  'Si marca el terreno completo, entran también sus lotes. Para dejar alguno afuera, marque solo los que sí entran.';

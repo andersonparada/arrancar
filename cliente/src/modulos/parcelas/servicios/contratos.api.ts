@@ -101,10 +101,30 @@ export interface Contrato extends RentaDeContrato {
   debeInscribirse: boolean;
 }
 
+/** Una división que el contrato cubre por incluir completo a su terreno. */
+export interface DivisionCubierta {
+  parcelaId: string;
+  madreId: string;
+  codigo: string;
+  nombre: string;
+  /** El contrato que hoy manda en ella en vez de este; nulo si manda este. */
+  mandaOtro: { contratoId: string; numero: number; hasta: string | null } | null;
+}
+
 /** La ficha: el contrato con los avisos que no bloquean y las notas fijas que redacta el servidor. */
 export interface FichaDeContrato extends Contrato {
   avisos: string[];
+  divisiones: DivisionCubierta[];
   notas: string[];
+}
+
+/** Un contrato de un terreno de arriba que cubre a la división de la ficha. */
+export interface ContratoQueCubre {
+  contrato: Contrato;
+  terrenoNombre: string;
+  situacion: 'rige' | 'por_empezar' | 'vencido';
+  /** El contrato que hoy manda en la división en vez de este; nulo si manda este. */
+  mandaOtro: DivisionCubierta['mandaOtro'];
 }
 
 export interface TerminacionDeContrato {
@@ -135,6 +155,8 @@ export interface CatalogosDeContratos {
 export interface ParcelaDeCatalogo {
   id: string;
   localidadId: string;
+  /** El terreno del que es división; nulo si no lo es. */
+  parcelaMadreId: string | null;
   codigo: string;
   nombre: string;
 }
@@ -164,6 +186,11 @@ export class ApiContratos {
 
   obtener(id: string) {
     return this.http.obtener<FichaDeContrato>(`${RUTA}/${id}`);
+  }
+
+  /** Los contratos de los terrenos de arriba que cubren la división. */
+  queCubren(parcelaId: string) {
+    return this.http.obtener<ContratoQueCubre[]>(`${RUTA}/que-cubren/${parcelaId}`);
   }
 
   catalogos() {

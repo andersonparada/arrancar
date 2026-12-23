@@ -8079,3 +8079,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   resultados, ajustes contra ajustes) y, antes del inicio contable, el Debe de un año anterior va a ajustes; pruebas de la partida, de su
   anulación y de los rubros por procedencia. El activo del balance queda en CT-ORI-l. Sin claves ni migraciones nuevas. Detalle en
   `docs/modulos/diseno-contabilidad.md`, respuesta del representante sobre los costos manuales de un bien de control.
+- **2026-12-23, Parcelas PA-DIVb: pantallas de las divisiones en los contratos.** La ficha muestra los lotes que cubre y cuál tiene contrato
+  propio; «Renta en especie» ofrece las siembras de las divisiones y avisa si en algún lote manda otro contrato; los avisos van uno por
+  contrato y el de la siembra en el terreno se puede ocultar. Sin migraciones ni permisos. Detalle en
+  `docs/modulos/diseno-centros-de-costo.md`, «PA-DIVb, decisiones al programarlo».

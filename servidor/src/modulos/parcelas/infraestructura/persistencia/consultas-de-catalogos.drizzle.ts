@@ -64,7 +64,13 @@ export class ConsultasDeCatalogosDrizzle implements ConsultasDeCatalogos {
 
   parcelasActivas(): Promise<ParcelaParaElegirDto[]> {
     return transaccionEnCurso()
-      .select({ id: parcelas.id, localidadId: parcelas.localidadId, codigo: parcelas.codigo, nombre: parcelas.nombre })
+      .select({
+        id: parcelas.id,
+        localidadId: parcelas.localidadId,
+        parcelaMadreId: parcelas.parcelaMadreId,
+        codigo: parcelas.codigo,
+        nombre: parcelas.nombre,
+      })
       .from(parcelas)
       .where(eq(parcelas.activo, true))
       .orderBy(asc(parcelas.localidadId), asc(parcelas.codigo));

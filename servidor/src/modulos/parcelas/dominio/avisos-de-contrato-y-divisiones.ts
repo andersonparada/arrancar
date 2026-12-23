@@ -1,3 +1,4 @@
+import { nombrarConResto } from '../../core/compartido/dominio/nombrar-con-resto.js';
 import { divisionesDe, type ParcelaDeLaRama } from './divisiones-de-la-rama.js';
 import { ultimoDiaDelContrato, type ContratoParaVigencia } from './vigencia-de-contrato.js';
 
@@ -44,7 +45,8 @@ function divisionesConSuPropio(arriba: ContratoConParcelas, abajo: ContratoConPa
   );
 }
 
-function avisosDeContratoPropio({ contrato, otros, arbol }: Entrada): string[] {
+/** Cada lote con contrato propio, desde la ficha de cualquiera de los dos, con el número del que manda en él. */
+function lotesConContratoPropio({ contrato, otros, arbol }: Entrada): Array<{ numero: number; nombre: string }> {
   const vigentes = otros.filter((otro) => otro.estado === 'vigente' && seCruzan(contrato, otro));
   return vigentes.flatMap((otro) => {
     const pares = [
@@ -52,10 +54,22 @@ function avisosDeContratoPropio({ contrato, otros, arbol }: Entrada): string[] {
       [otro, contrato],
     ] as const;
     return pares.flatMap(([arriba, abajo]) =>
-      divisionesConSuPropio(arriba, abajo, arbol).map(
-        ({ nombre }) => `${nombre} tiene su propio contrato ${abajo.numero}: para ese lote manda el ${abajo.numero}.`,
-      ),
+      divisionesConSuPropio(arriba, abajo, arbol).map(({ nombre }) => ({ numero: abajo.numero, nombre })),
     );
+  });
+}
+
+const porNombre = (a: string, b: string): number => a.localeCompare(b, 'es', { numeric: true });
+
+/** Un solo aviso por contrato, aunque mande en muchos lotes. */
+function avisosDeContratoPropio(entrada: Entrada): string[] {
+  const lotes = lotesConContratoPropio(entrada);
+  return [...new Set(lotes.map(({ numero }) => numero))].map((numero) => {
+    const suyos = [...new Set(lotes.filter((lote) => lote.numero === numero).map(({ nombre }) => nombre))];
+    const nombres = nombrarConResto(suyos.sort(porNombre));
+    return suyos.length === 1
+      ? `${nombres} tiene su propio contrato ${numero}: para ese lote manda el ${numero}.`
+      : `${nombres} tienen su propio contrato ${numero}: para esos lotes manda el ${numero}.`;
   });
 }
 

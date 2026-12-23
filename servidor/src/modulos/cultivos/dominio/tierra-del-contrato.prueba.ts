@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { mandaEnElRango, mandaEl, ocupaTodoElContrato, tieneTierraDe } from './tierra-del-contrato.js';
+import {
+  avisosDeLotesConOtroContrato,
+  mandaEnElRango,
+  mandaEl,
+  ocupaTodoElContrato,
+  tieneTierraDe,
+} from './tierra-del-contrato.js';
 
 const division = (parcelaId: string, superficieUtilM2: string | null, activa = true) => ({
-  ...{ parcelaId, madreId: 't', superficieUtilM2, activa },
+  ...{ parcelaId, nombre: `Lote ${parcelaId}`, madreId: 't', superficieUtilM2, activa },
   madreSuperficieUtilM2: '100.00',
 });
 const terreno = { parcelaIds: ['t'], divisiones: [division('l1', '60.00'), division('l2', '40.00')] };
@@ -35,5 +41,22 @@ describe('la tierra de una siembra que es de un contrato', () => {
 
     expect(ocupaTodoElContrato(conResto, new Set(['l1']))).toBe(false);
     expect(ocupaTodoElContrato(conInactiva, new Set(['l1']))).toBe(true);
+  });
+});
+
+describe('anotar renta donde rige otro contrato', () => {
+  const contrato = { ...terreno, numero: 12, cubiertas };
+
+  it('avisa de los lotes en que este contrato no manda ningún día del mes', () => {
+    expect(avisosDeLotesConOtroContrato(contrato, ['l1', 'l2', 'otra'], '2026-04-01')).toEqual([
+      {
+        codigo: 'lote_con_otro_contrato',
+        mensaje: 'En Lote l2 ese mes manda otro contrato: revise que esta renta sea del contrato 12.',
+      },
+    ]);
+  });
+
+  it('no avisa si manda algún día del mes', () => {
+    expect(avisosDeLotesConOtroContrato(contrato, ['l1'], '2026-06-01')).toEqual([]);
   });
 });

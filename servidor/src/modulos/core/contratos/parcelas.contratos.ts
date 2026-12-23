@@ -51,6 +51,7 @@ export interface CubiertaDeParcela {
 
 export interface DivisionDeContrato {
   parcelaId: string;
+  nombre: string;
   madreId: string;
   activa: boolean;
   superficieUtilM2: string | null;
@@ -152,7 +153,7 @@ declare module './mediador.contratos.js' {
      */
     'parcelas.contratos_de_divisiones': {
       datos: { parcelaIds: string[]; fecha: string };
-      respuesta: Array<{ contratoId: string; numero: number; parcelaId: string; parcelaNombre: string }>;
+      respuesta: Array<{ contratoId: string; numero: number; parcelaNombres: string[] }>;
     };
   }
   interface AvisosEntreModulos {

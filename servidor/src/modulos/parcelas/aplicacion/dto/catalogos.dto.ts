@@ -43,6 +43,8 @@ export interface UnidadParaElegirDto {
 export interface ParcelaParaElegirDto {
   id: string;
   localidadId: string;
+  /** El terreno del que es división; nulo si no lo es. */
+  parcelaMadreId: string | null;
   codigo: string;
   nombre: string;
 }

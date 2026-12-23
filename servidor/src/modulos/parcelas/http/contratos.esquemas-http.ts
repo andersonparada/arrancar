@@ -113,6 +113,7 @@ export const esquemaFiltrosDeContratos = z.object({
 });
 
 export const esquemaParamsContrato = z.object({ contratoId: z.uuid() });
+export const esquemaParamsParcelaCubierta = z.object({ parcelaId: z.uuid() });
 
 export type ContratoSolicitado = z.infer<typeof esquemaContrato>;
 export type CambioDeContratoSolicitado = z.infer<typeof esquemaCambioDeContrato>;
@@ -120,3 +121,4 @@ export type TerminacionDeContratoSolicitada = z.infer<typeof esquemaTerminacionD
 export type AnulacionDeContratoSolicitada = z.infer<typeof esquemaAnulacionDeContrato>;
 export type FiltrosDeContratosSolicitados = z.infer<typeof esquemaFiltrosDeContratos>;
 export type ParamsContrato = z.infer<typeof esquemaParamsContrato>;
+export type ParamsParcelaCubierta = z.infer<typeof esquemaParamsParcelaCubierta>;

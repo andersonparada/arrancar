@@ -24,6 +24,7 @@ import {
   type CicloDeRenta,
   type RentaDelContrato,
 } from '../../../dominio/vida-de-renta.js';
+import { avisosDeLotesConOtroContrato } from '../../../dominio/tierra-del-contrato.js';
 import type { SolicitudDeRentaEnEspecie } from '../../dto/asignacion.dto.js';
 import type { DependenciasDeRentaEnEspecie } from './preparar-renta-en-especie.js';
 
@@ -71,6 +72,7 @@ export class RevisorDeRentaEnEspecie {
     exigirCicloYUnaVezPorCiclo(contrato, { politica, rentas, cicloId: solicitud.cicloId, conCosecha });
     const avisos = [
       ...this.avisosDeVida(destino, renta),
+      ...avisosDeLotesConOtroContrato(contrato, parcelasDelCiclo ?? [], mes),
       ...this.avisosDeTopes({ contrato, rentas, destino, renta }),
       ...revisarMezclaDeDestinos(contrato, { rentas, mes, cicloDestino: destino }),
       ...(await this.avisosDeArticulo({ contrato, renta })),

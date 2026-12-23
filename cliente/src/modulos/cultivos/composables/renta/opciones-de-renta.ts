@@ -1,7 +1,7 @@
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import type { ArticuloParaProducto } from '../../servicios/articulos-para-productos.api';
 import type { CicloParaLabor } from '../../servicios/catalogos-de-cultivos.api';
-import type { ContratoParaRenta } from '../../servicios/contratos-en-especie.api';
+import type { ContratoParaRenta, LoteDeContrato } from '../../servicios/contratos-en-especie.api';
 import { mesesDelContrato, nombreDelMes } from './meses-de-renta';
 
 /** Los artículos activos por nombre; pide elegir uno. */
@@ -17,14 +17,15 @@ export const opcionesDeArticulos = (articulos: ArticuloParaProducto[]): OpcionDe
 ];
 
 /**
- * Los ciclos abiertos de la localidad del contrato que ocupan alguna de sus parcelas, por nombre. Es solo para no
- * ofrecer lo que no sirve: el servidor valida igual.
+ * Los ciclos abiertos de la localidad del contrato que ocupan alguna de sus parcelas o de las divisiones de ellas, por
+ * nombre. Es solo para no ofrecer lo que no sirve: el servidor valida igual.
  */
 export function opcionesDeCiclosDelContrato(
   ciclos: CicloParaLabor[],
   contrato: ContratoParaRenta | null,
+  lotes: LoteDeContrato[] = [],
 ): OpcionDeRegistro[] {
-  const parcelas = new Set(contrato?.parcelas.map((p) => p.parcelaId));
+  const parcelas = new Set([...(contrato?.parcelas ?? []), ...lotes].map((p) => p.parcelaId));
   return [
     { valor: null, texto: 'Elija el ciclo' },
     ...ciclos
@@ -32,6 +33,25 @@ export function opcionesDeCiclosDelContrato(
       .map(({ id, codigo, nombre }) => ({ valor: id, texto: `${codigo} · ${nombre}` }))
       .sort((a, b) => a.texto.localeCompare(b.texto, 'es')),
   ];
+}
+
+/**
+ * El ciclo elegido solo si de verdad se está ofreciendo: el de la renta anterior puede ya no estar abierto, o ser de un
+ * lote que aún no se ha traído, y entonces el selector se ve vacío.
+ */
+export const cicloOfrecido = (cicloId: string | null, opciones: OpcionDeRegistro[]): string | null =>
+  opciones.some((opcion) => opcion.valor === cicloId) ? cicloId : null;
+
+/** Antes de guardar: en qué lotes de la siembra elegida manda hoy otro contrato. */
+export function avisoDeLotesDeOtroContrato(ciclo: CicloParaLabor | undefined, lotes: LoteDeContrato[]): string | null {
+  const sembradas = new Set(ciclo?.parcelas.map((p) => p.parcelaId));
+  const ajenos = lotes
+    .filter((lote) => lote.mandaOtro && sembradas.has(lote.parcelaId))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { numeric: true }));
+  const [primero, ...resto] = ajenos;
+  if (!primero?.mandaOtro) return null;
+  const nombres = resto.length ? `${primero.nombre} y ${resto.length} más` : primero.nombre;
+  return `En ${nombres} hoy manda otro contrato (el ${primero.mandaOtro.numero}): revise que esta renta sea de este.`;
 }
 
 /** Los meses que el contrato puede devengar, del más reciente al más antiguo. */

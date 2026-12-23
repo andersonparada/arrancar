@@ -828,7 +828,7 @@ Cada paso es un commit con sus pruebas. Caja chica ya usó `CC-1` a `CC-13`: en 
 | CC-1 | **Hecho (2026-12-23).** Superficie cultivable sin doble conteo: orden de Parcelas, función pura, aviso de divisiones de más y cambio en Cultivos (§4.1) | Servidor | Ninguno | Demo, bloque 1 |
 | CC-2 | **Hecho (2026-12-23).** El terreno y sus divisiones comparten la superficie sembrada; candados de la rama y avisos de Parcelas (§4.2) | Servidor | CC-1, CU-5de | Demo, bloque 1 |
 | PA-DIVa | **Hecho (2026-12-23).** Contratos sobre divisiones: regla, órdenes y lecturas de Cultivos (§5.1 a §5.3) | Servidor | CC-2, CU-5de | Demo, bloque 1 |
-| PA-DIVb | Ficha del contrato con los lotes que cubre, ayudas y avisos (§5.4) | Cliente | PA-DIVa | Demo, bloque 1 |
+| PA-DIVb | **Hecho (2026-12-23).** Ficha del contrato con los lotes que cubre, ayudas y avisos (§5.4) | Cliente | PA-DIVa | Demo, bloque 1 |
 | CC-3 | **Hecho (2026-12-23); las listas de banano y plátano pasan a CC-6.** Semillas: Sección, Pante, Banano; botones de labores de banano, tabaco, milpa y papaya con su unidad propuesta (§12). Ocultar `cultivos.jornales.origen` ya lo hizo CU-JOR | Servidor y cliente | Ninguno | Demo, bloque 1 |
 | CC-4 | Tipos de zona y zonas: tablas, permisos, interruptor, crear en serie, «se recorre por vueltas», privilegios de Parcelas; **sin Excel** (§6) | Servidor | CU-5de | Demo, bloque 2 |
 | CC-5 | Pantallas de zonas (§10.3) | Cliente | CC-4 | Demo, bloque 2 |
@@ -913,6 +913,27 @@ sembraría solo por fuera de estas reglas o bajando antes una medida).
   aviso dice que se revise; se anota sembrando por lotes o asignando el costo a mano.
 - El devengo a mano mira si el ciclo tiene tierra del contrato (parcelas o divisiones), no si ese mes manda en ella: se puede registrar la
   renta del terreno en un lote con contrato propio. El cierre en porcentaje sí lo cuenta por día.
+
+**PA-DIVb, decisiones al programarlo:**
+
+- La ficha titula «Lotes que cubre» solo si el contrato tiene divisiones; sin ellas sigue «Parcelas que cubre». La división con contrato
+  propio muestra «Manda el contrato {n} hasta el {fecha}» con enlace a ese contrato; las demás, «Incluido».
+- La ayuda del formulario sale solo en un contrato recibido y si la localidad tiene alguna parcela dividida. Para eso el catálogo de
+  contratos trae `parcelaMadreId`.
+- «Renta en especie» pide la ficha del contrato elegido y ofrece también las siembras de sus divisiones. Antes de guardar dice en qué lotes de la
+  siembra manda hoy otro contrato; al guardar, el servidor avisa por el mes anotado (`lote_con_otro_contrato`). Ninguno bloquea.
+- Un aviso por contrato: «Pante 3 y 2 más». `parcelas.contratos_de_divisiones` devuelve `parcelaNombres`, y cada división de un contrato trae
+  `nombre`.
+- «Ocultar» del aviso `contrato_en_una_division` (que ahora trae `contratoId`) se recuerda en el navegador, por usuario, siembra y contrato, y se
+  puede volver a mostrar. No pide tabla ni migración.
+- Sin permisos ni migraciones.
+
+- Corrección de la revisión: la pestaña «Contratos» de una división muestra también los contratos de sus terrenos de arriba que la cubren
+  (`GET /parcelas/contratos/que-cubren/:parcelaId`, con cuál manda hoy); «Renta en especie» vuelve a pedir los lotes en cada apertura y, si
+  no llegan, lo dice con «Reintentar» en vez de «No hay ciclos».
+
+**PA-DIVb, pendiente:** revisar las pantallas en el navegador y con `agronomo-guatemala`; el aviso oculto no pasa de un dispositivo a otro;
+con siembra en el terreno entero sigue sin poder anotarse ahí la renta del contrato de una división (PA-DIVa).
 
 **Si hay que recortar:** primero el recibo con detalle (del otro documento), luego el costo por caja y, solo si el dueño lo acepta, el bloque 2 completo. «Vuelta de labores» no se recorta suelta: cuesta poco y es lo que más convence a un bananero.
 CC-10c sin CC-10 no tiene sentido: si el bloque 2 pasa a una segunda vuelta, se mueve con él.

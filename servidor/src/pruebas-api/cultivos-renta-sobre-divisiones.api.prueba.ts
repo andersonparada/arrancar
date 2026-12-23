@@ -158,6 +158,17 @@ describe('el contrato del terreno llega a la siembra de sus lotes', () => {
   });
 });
 
+describe('el formulario del contrato', () => {
+  it('sabe de qué terreno es división cada parcela', async () => {
+    const { lote1, terrenoId } = await terrenoConLotes();
+
+    const { cuerpo } = await r.propietario.get(`${RUTA_DE_CONTRATOS}/catalogos`);
+
+    expect(cuerpo.parcelas).toContainEqual(expect.objectContaining({ id: lote1, parcelaMadreId: terrenoId }));
+    expect(cuerpo.parcelas).toContainEqual(expect.objectContaining({ id: terrenoId, parcelaMadreId: null }));
+  });
+});
+
 describe('el lote con contrato propio', () => {
   it('en dinero tapa al del terreno en ese lote, y las fichas y la siembra del terreno lo dicen', async () => {
     const { lote1, lote2, terrenoId } = await terrenoConLotes();
@@ -185,7 +196,29 @@ describe('el lote con contrato propio', () => {
       numero: delLote.numero,
       hasta: '2026-12-31',
     });
-    expect(avisos).toContainEqual(expect.objectContaining({ codigo: 'contrato_en_una_division' }));
+    expect(avisos).toContainEqual(
+      expect.objectContaining({ codigo: 'contrato_en_una_division', contratoId: delLote.contratoId }),
+    );
+  });
+
+  it('avisa al anotar la renta del terreno en una siembra que toma el lote de otro contrato', async () => {
+    const { lote1, lote2, terrenoId } = await terrenoConLotes();
+    const { contratoId, numero } = await contrato([terrenoId], CONDICIONES_EN_ESPECIE);
+    await contrato([lote1]);
+    const cicloId = await siembra([
+      [lote1, '1'],
+      [lote2, '1'],
+    ]);
+
+    const devengada = await devengar({ cicloId, contratoId });
+
+    expect(devengada.estado, JSON.stringify(devengada.cuerpo)).toBe(201);
+    expect(devengada.cuerpo.avisos).toContainEqual(
+      expect.objectContaining({
+        codigo: 'lote_con_otro_contrato',
+        mensaje: expect.stringContaining(`del contrato ${numero}.`),
+      }),
+    );
   });
 
   it('cuando vence a mitad de la siembra, lo que sigue vuelve a ser del terreno', async () => {
