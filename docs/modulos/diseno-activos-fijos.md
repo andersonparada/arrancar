@@ -798,6 +798,9 @@ cuadrícula o ya usados: error por renglón) y el correlativo se pide de una vez
   marca pide fecha. Los dos auditan `corregir`.
 - Eliminar (`activos.eliminar`) solo si no tiene cuotas, ni bajas, ni costos vigentes de líneas (anularlos primero),
   ni componentes; audita `eliminar` con el DTO.
+  Tampoco si un costo suyo se anuló en un día distinto del que empezó a contar en el auxiliar
+  (`activo_con_costos_anulados`, CT-ORI-f): borrarlo cambiaría meses pasados. Vale con Contabilidad activa, apagada o sin
+  iniciar. Eliminar un saldo inicial y anular una división aún no lo revisan (P-5 de `diseno-contabilidad.md`).
 
 ### 6.4 Poner en uso (`PonerEnUso`, `activos.poner-en-uso`)
 
@@ -1217,8 +1220,8 @@ Permanentes (§4.2, cita Código Tributario arts. 112 «A» y 47): `activos-fijo
 
 ### 10.3 Errores nuevos (código propio, familias del core)
 
-`clase_con_porcentaje_sobre_el_maximo` (`DatoInvalido`), `clase_en_uso` y `activo_con_movimientos`
-(`ReglaDeNegocioInfringida`), `linea_sobrecapitalizada`, `linea_descartada`, `linea_no_capitalizable` (documento anulado,
+`clase_con_porcentaje_sobre_el_maximo` (`DatoInvalido`), `clase_en_uso`, `activo_con_movimientos` y
+`activo_con_costos_anulados` (`ReglaDeNegocioInfringida`), `linea_sobrecapitalizada`, `linea_descartada`, `linea_no_capitalizable` (documento anulado,
 otra empresa), `activo_no_en_uso`, `activo_dado_de_baja`, `mes_cerrado` (con el mes), `mes_anterior_sin_cerrar`,
 `cierre_con_bloqueos` (con los hallazgos), `solo_se_reabre_el_ultimo`,
 `porcentaje_fiscal_adoptado`, `fecha_anterior_al_inicio` («cárguelo como saldo inicial»), `carga_inicial_cerrada`,

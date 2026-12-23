@@ -7711,3 +7711,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   suyo se anuló en otra fecha; y la apertura no se cancela con un módulo apagado que tiene saldos en ella. Además, avisos cuando falta armarla.
   Sin tablas nuevas ni pantallas. Quedan P-5 a P-8 para el representante (P-5 a P-7 las ve antes `contador-guatemala`); ninguna frena el paso.
   Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-f: diseño de datos (2026-12-22)».
+- **2026-12-22, CT-ORI-f hecho (servidor).** Pasos 1 a 4 y 6 a 8 del diseño (migración `0028` de Contabilidad). El paso 5
+  (P-5: la regla de los costos anulados al eliminar un saldo inicial y al anular una división) queda sin programar hasta
+  que se responda; P-6 a P-8 se programaron como recomienda el diseño. Detalle en `docs/modulos/diseno-contabilidad.md`,
+  «CT-ORI-f hecho».
+

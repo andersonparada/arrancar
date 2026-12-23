@@ -1127,7 +1127,8 @@ inverso»), `periodo_definitivo`, `cuenta_no_es_de_detalle`, `cuenta_inactiva`, 
 `falta_enlace`, `version_no_soportada`, `comision_con_factura`, `origen_con_costo_asignado` (CT-ORI).
 Del origen protegido (CT-ORI; los rechaza la base con `AR011` y sí llegan al usuario): `documento_con_asignaciones`,
 `linea_con_asignaciones`, `movimiento_con_asignaciones`, `mes_con_cargos_de_depreciacion_de_cultivos`,
-`mes_en_la_apertura`, `mes_incluido_en_la_apertura` (CT-ORI-b) y, con un código desconocido, `origen_protegido`.
+`mes_en_la_apertura`, `mes_incluido_en_la_apertura` (CT-ORI-b), `carga_con_apertura_armada` (CT-ORI-f) y, con un código
+desconocido, `origen_protegido`.
 Texto de `mes_incluido_en_la_apertura`: «La apertura de la contabilidad ya incluye la depreciación de mm/aaaa, por eso el mes
 no se puede reabrir. Para corregirla, con el módulo Contabilidad activo, reabra la carga inicial, corrija el mes en Activos fijos
 y vuelva a cerrar la carga. Si el mes de la apertura ya está cerrado en Contabilidad, pida al contador una partida de ajuste en el
@@ -1136,6 +1137,10 @@ período abierto.»
 De Activos fijos (CT-ORI-e): `nota_anterior_a_una_mejora`, «El activo tiene una mejora del dd/mm/aaaa. Escriba para la nota de
 crédito esa fecha o una posterior.», `mejora_anterior_a_una_nota` (una mejora que suma con fecha anterior a una nota que pasó del valor en
 libros; «CT-ORI-e, C-6») y el aviso del cierre `residual_por_revisar`.
+
+De CT-ORI-f: `apertura_de_modulo_apagado` (`ReglaDeNegocioInfringida`; también es el código del aviso del cierre de la
+carga), `activo_con_costos_anulados` (Activos fijos) y el aviso mensual `apertura_sin_armar`. Los textos, en «CT-ORI-f:
+diseño de datos», «Mensajes».
 
 ### 9.4 Configuración (solo `empresa` e `instalacion`)
 
@@ -1310,7 +1315,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-ORI-d** | **Pendiente; obligatorio antes del primer cliente en producción.** Activos fijos informa en la apertura las compras por capitalizar (`puente_compras_de_activos`), y la línea de activo fijo carga la puente por el costo completo en la compra y en la nota. La cuadratura mensual de la puente sigue diferida. Pruebas: factura anterior capitalizada después (la puente termina en cero), capitalizada en parte, nota de crédito pendiente, línea descartada, bien de control, pequeño contribuyente sin crédito fiscal, IVA no acreditable con y sin cuenta propia, factura registrada tarde con la apertura rearmada, y carga sin movimientos posteriores (cero). Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 5 | backend | CT-ORI-b | — |
 | **CT-ORI-e** | **Hecho (2026-12-22), sin pantallas; obligatorio antes del primer cliente en producción.** Migración de Activos fijos `0016`; Contabilidad sin migración. Decisiones en «CT-ORI-e: diseño de datos (2026-12-22)», «Cómo quedó»; validado por `contador-guatemala`; C-6 respondida (la mejora que suma con fecha anterior a una nota con exceso se rechaza); pendiente, antes del primer cliente en producción: el paso 6 (pantalla: línea del exceso, aviso al anular una nota y ayuda de C-1 a C-4 y C-6). Exceso contable de una nota de crédito (Activos fijos y Contabilidad): se mide contra cero, rebaja la acumulada contable del auxiliar y se devuelve al anular la nota. Pruebas: el valor en libros nunca es negativo; nota y luego baja (la partida cuadra); nota y luego anulación; nota antes y después del inicio contable; valor en libros entre cero y el residual, sin ingreso. Se corrige la prueba de `tramos-de-cambio.prueba.ts` que espera un exceso contra el residual. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 3 | backend | CT-ORI-b | — |
 | **CT-ORI-ec** | **Pendiente; obligatorio antes del primer cliente en producción.** Pantallas de CT-ORI-e, en Activos fijos («Cliente (paso 6)» de «CT-ORI-e: diseño de datos (2026-12-22)» y las dos respuestas del representante que siguen): la línea «Exceso sobre el valor en libros» en las mejoras, el aviso de P-2 al anular una nota de crédito (no sale al anular una mejora que suma) y las notas de ayuda de C-1 a C-4 y C-6. Además, la prueba del texto del exceso en el reporte de movimientos del servidor | frontend | CT-ORI-e | — |
-| **CT-ORI-f** | **Diseñado (2026-12-22; «CT-ORI-f: diseño de datos (2026-12-22)», al final); falta programarlo; P-5 a P-8 por responder, sin frenar el paso; obligatorio antes del primer cliente en producción.** Migración de Contabilidad `0028`; Activos fijos y Empresas sin migración; sin pantallas. No se reabre la carga inicial con la apertura armada y Contabilidad apagada (P-2); no se elimina un activo con un costo anulado en un día distinto del que contó (P-3); no se cancela ni se rearma la apertura si un módulo que la tiene vigente está apagado (P-4). Pruebas. P-2: rechazada con su mensaje sin que cambien la carga, la auditoría ni los eventos; permitida sin contabilidad iniciada, con la apertura cancelada y con Contabilidad activa; la salida completa cuadra; Contabilidad apagada con la carga ya reabierta y vuelta a activar. P-3: anulado el mismo día se elimina; anulado otro día se rechaza con la apertura armada, con la carga reabierta, sin contabilidad iniciada y con Contabilidad apagada; al rearmar, construcciones en curso queda en cero. P-4: rechazo que nombra el módulo al reabrir la carga y al cambiar la fecha o el caso del inicio; permitido con el módulo activo; aviso en el cierre si se apagó con la carga reabierta. Además, el borrado completo de una empresa sigue funcionando. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-c, P-1 a P-4, C-1 y C-2» | backend | CT-ORI-c | — |
+| **CT-ORI-f** | **Hecho (servidor, 2026-12-22; «CT-ORI-f hecho» en `diseno-contabilidad.md`, con decisiones y pendientes; migración de Contabilidad `0028`); el paso 5 (P-5) quedó sin programar, a la espera de respuesta; obligatorio antes del primer cliente en producción.** Sin pantallas. Sin cambios en Cultivos. No se reabre la carga inicial con la apertura armada y Contabilidad apagada (P-2); no se elimina un activo con un costo anulado en un día distinto del que contó (P-3); no se cancela ni se rearma la apertura si un módulo que la tiene vigente está apagado (P-4). Pruebas. P-2: rechazada con su mensaje sin que cambien la carga, la auditoría ni los eventos; permitida sin contabilidad iniciada, con la apertura cancelada y con Contabilidad activa; la salida completa cuadra; Contabilidad apagada con la carga ya reabierta y vuelta a activar. P-3: anulado el mismo día se elimina; anulado otro día se rechaza con la apertura armada, con la carga reabierta, sin contabilidad iniciada y con Contabilidad apagada; al rearmar, construcciones en curso queda en cero. P-4: rechazo que nombra el módulo al reabrir la carga y al cambiar la fecha o el caso del inicio; permitido con el módulo activo; aviso en el cierre si se apagó con la carga reabierta. Además, el borrado completo de una empresa sigue funcionando. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-c, P-1 a P-4, C-1 y C-2» | backend | CT-ORI-c | — |
 | **CT-INV-a** (**hecho** 2026-12-22, servidor; ver «CT-INV-a: hecho» al final) | Validado por `contador-guatemala` el 2026-12-22 (C-1 a C-8), con las correcciones de la revisión ya hechas. Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios (incluida la `0031`) y Contabilidad | backend | — | C-1 a C-7 |
 | **CT-INV-ac** (**hecho** 2026-12-22; ver «CT-INV-ac: hecho» al final) | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño. De la segunda revisión: la ayuda de la carga inicial («Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales») y el motivo visible de la marca `sin_partida` («La compra ya está anulada») | frontend | CT-INV-a | — |
 | **CT-INV-b** (**hecho** 2026-12-22, servidor; ver «CT-INV-b: hecho» y «CT-INV-b: respuesta del representante» al final) | **Obligatorio, junto con CT-INV-a, antes del primer cliente con Inventarios y Contabilidad.** Reparto por salida, costos adicionales, rebajas y recálculos, clave `ajuste_de_lo_salido` y reclasificación por soporte posterior. Además: la rebaja usa la cuenta y el aviso de la nota sin marca; aviso del cierre por la nota de un ejercicio anterior; anular después de cambiar el tipo del artículo (con `arquitecto-de-datos`); llave `recuperacion_de_costos` de `otros_ingresos`. De la segunda revisión (decisión 5): que el puente con saldo salga en el cierre con Inventarios apagado después de usarlo, revisando también el puente de activos; lo confirma y propone `arquitecto-de-datos` | backend | CT-INV-a | — |
@@ -4984,7 +4989,7 @@ registro de activos solo admite meses cerrados).
 
 **Pendiente:**
 
-1. CT-ORI-f: P-2, P-3 y P-4 (fila de la tabla de pasos).
+1. ~~CT-ORI-f: P-2, P-3 y P-4~~ (hecho el 2026-12-22; ver «CT-ORI-f hecho»).
 2. Para la ayuda en pantalla (con el paso de ayudas de Contabilidad): los tres puntos de «Para la ayuda» de C-1.
 3. Ocultar de la lista de activos el que quede sin costo por P-3: mejora posterior.
 4. Quien una después de CT-INV-b, CT-ORI-d o CT-ORI-e renumera la migración `0027` (con un `when` mayor que el último del
@@ -5587,3 +5592,37 @@ P-5 a P-7 las ve antes `contador-guatemala`.
 - **P-8. Lo que se agregó sin que lo dijera la respuesta:** el aviso mensual `apertura_sin_armar`; el aviso de P-4 también en la vista previa; el rechazo por fecha
   al armar a mano y al cerrar con un inicio «posterior»; el código `apertura_de_modulo_apagado`; y los textos sin (R). Se recomienda aprobarlos. Sin
   respuesta, se programan.
+
+## CT-ORI-f hecho (2026-12-22)
+
+Programado en el servidor según «CT-ORI-f: diseño de datos», pasos 1 a 4 y 6 a 8. No lleva pantallas: los rechazos y
+los avisos ya se muestran con su mensaje.
+
+- **Migración** `contabilidad/0028_ct_ori_f_carga_con_apertura` (`--custom`), con el SQL del diseño.
+- **P-2:** código `carga_con_apertura_armada` de `AR011`.
+- **Al volver a activar Contabilidad:** aviso mensual `apertura_sin_armar`; `inicio-segun-la-carga.ts`, que exigen el
+  cierre de la carga y «Armar las aperturas».
+- **P-3:** `tieneCostosAnuladosOtroDia` y `ActivoConCostosAnulados` en `EliminarActivo`.
+- **P-4:** `ModulosApagados`, `modulos-apagados.ts`, `AperturaDeModuloApagado`, `moduloQueInforma` y los dos avisos.
+- **Pruebas por la API:** `contabilidad-carga-con-apertura-apagada`, `-concurrencia`,
+  `activos-fijos-eliminar-con-costos-anulados` y `contabilidad-apertura-de-modulo-apagado`.
+
+Decisiones:
+
+- **P-5 no se programó** (paso 5 y pruebas 14 y 15): el diseño pide respuesta y no la hay. `EliminarSaldoInicial` y
+  `AnularDivision` conservan el descuadre descrito.
+- **P-6, P-7 y P-8** se programaron como recomienda el diseño, a falta de respuesta.
+- Las pruebas de la apertura usan el mismo reloj que el resto: para «anulado otro día» antes del inicio se mueve
+  `costos.anulado_en`; si el costo se anula hoy, la apertura lo cuenta al corte y su anulación lo saca después, así que
+  construcciones en curso se comprueba en cero a fin de año.
+- La prueba 18 (módulo que solo tiene un registro tardío) es unitaria.
+- De la prueba 12 quedó sin caso propio la línea de compra (la regla la trata igual que el costo manual).
+
+**Pendiente:**
+
+1. Responder P-5 (con `contador-guatemala` antes) y, si se aprueba, programar el paso 5 y las pruebas 14 y 15.
+2. Responder P-6, P-7 y P-8; lo programado es la opción recomendada.
+3. Lo de «Fuera de este paso» del diseño: ocultar de la lista el activo sin costo, el fragmento común del día en que contó
+   un costo (después de unir CT-ORI-d), los límites de P-4 y el aviso al apagar Contabilidad.
+4. Quien una después de PL-8g: la migración `0028` de Contabilidad se vuelve a generar detrás de la otra.
+
