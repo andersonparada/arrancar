@@ -71,6 +71,7 @@ export class VentasEnMemoria implements RepositorioDeVentas, ConsultasDeVentas {
       clase: 'control',
       estado: this.anuladas.has(ventaId) ? 'anulada' : 'vigente',
       condicion: 'contado',
+      clienteId: venta.clienteId,
       cargoId: null,
       cajaId: venta.cajaId,
       claseDeCaja: venta.claseDeCaja,

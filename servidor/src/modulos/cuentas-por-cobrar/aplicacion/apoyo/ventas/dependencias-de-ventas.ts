@@ -14,6 +14,7 @@ import type {
   NumeracionesParaVender,
   RepositorioDeVentas,
 } from '../../puertos/puertos-de-ventas.js';
+import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
 import type { LecturasDeInventarios, OrdenesDeInventarios } from '../../puertos/puertos-de-descarga.js';
 import type { DependenciasDeCarteraDeVenta } from './dependencias-de-cartera-de-venta.js';
 import type { ConsultasDeTurnos } from '../../puertos/puertos-de-turnos.js';
@@ -33,6 +34,8 @@ export interface DependenciasDeVentas {
   auditoria: Auditoria;
   publicadorDeEventos: PublicadorEventos;
   reloj: Reloj;
+  /** Nada se vende ni se entrega antes de la fecha de inicio. */
+  cargaInicial: CargaInicial;
   /** La hora exacta de la venta: la pone el servidor (S-24). */
   ahora: () => Date;
   correlativos: Correlativos;

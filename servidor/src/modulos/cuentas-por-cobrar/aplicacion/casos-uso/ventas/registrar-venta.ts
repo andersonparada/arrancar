@@ -199,6 +199,7 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
     await publicadorDeEventos.publicar([
       eventoDeVentaRegistrada(guardada, {
         fiscal: { regimenIva: venta.regimenIva, regimenIsr: venta.regimenIsr },
+        cargoId: cartera.cargoId,
         pagos,
       }),
     ]);

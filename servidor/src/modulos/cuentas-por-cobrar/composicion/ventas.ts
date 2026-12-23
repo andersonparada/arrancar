@@ -12,6 +12,7 @@ import { rutasVentas } from '../http/ventas.rutas.js';
 import { AvisosDeVentaEnMediador } from '../infraestructura/avisos-de-venta-en-mediador.js';
 import { OrdenesDeVentaEnMediador } from '../infraestructura/ordenes-de-venta-en-mediador.js';
 import { LecturasDeInventariosDrizzle } from '../infraestructura/persistencia/lecturas-de-inventarios.drizzle.js';
+import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { ControlesEnConfiguracion } from '../infraestructura/controles-en-configuracion.js';
 import { AutorizacionesDeCajaDrizzle } from '../infraestructura/persistencia/autorizaciones-de-caja.drizzle.js';
 import { ConsultasDeVentasDrizzle } from '../infraestructura/persistencia/consultas-de-ventas.drizzle.js';
@@ -71,6 +72,7 @@ const dependenciasHaciaOtrosModulos = (correlativos: ReturnType<typeof dependenc
   avisos: new AvisosDeVentaEnMediador(),
   ordenes: new OrdenesDeVentaEnMediador(dependenciasCompartidas().unidadDeTrabajo),
   inventarios: new LecturasDeInventariosDrizzle(),
+  cargaInicial: new CargaInicialEnMediador(),
 });
 
 function dependenciasDeVentas(): DependenciasDeVentas {

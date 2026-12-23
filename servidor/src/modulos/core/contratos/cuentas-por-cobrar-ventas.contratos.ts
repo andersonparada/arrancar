@@ -8,7 +8,10 @@ export interface PagoDeVentaEnEvento {
   medioId: string;
   montoCentavos: number;
   destinoDelDinero: DestinoDelDineroDeUnCobro;
-  /** El recibo que dejó el pago; nulo si la venta no pasa por la cartera. */
+  /**
+   * El recibo que dejó el pago; nulo si la venta no pasa por la cartera. Con recibo, el dinero se cuenta solo en su
+   * `cobro_registrado`, no otra vez en `venta_registrada` ni en `venta_entregada`.
+   */
   cobroId: string | null;
 }
 
@@ -32,6 +35,8 @@ declare module '../eventos/bus-eventos.js' {
       condicion: 'contado' | 'credito' | 'mixto';
       entrega: 'entregada' | 'pendiente';
       clienteId: string | null;
+      /** El cargo que dejó en la cartera; nulo de contado y en un pedido. */
+      cargoId: string | null;
       totalCentavos: number;
       descuentoCentavos: number;
       inscrita: boolean;
@@ -74,6 +79,9 @@ declare module '../eventos/bus-eventos.js' {
       ventaId: string;
       fechaDeLaVenta: string;
       clase: 'formal' | 'control';
+      /** Nulos en la venta de mostrador y sin cargo en la cartera. */
+      clienteId: string | null;
+      cargoId: string | null;
       totalCentavos: number;
       /** Si ya se había entregado, con el régimen con que quedó. */
       entregada: boolean;
@@ -81,7 +89,11 @@ declare module '../eventos/bus-eventos.js' {
       regimenIsr: string | null;
       /** Los recibos anulados con la venta (cada uno publica además su `cobro_anulado`). */
       recibosAnulados: string[];
-      /** Los pagos que no tenían recibo. */
+      /**
+       * Los pagos que no tenían recibo; un pago sale aquí o en `recibosAnulados`, nunca en los dos. Lo que se revierte de
+       * un recibo sale de `aplicaciones` y `saldoAFavorCentavos` de su `cobro_anulado`, nunca de `esAnticipo`, que solo
+       * dice cómo nació.
+       */
       pagosSinRecibo: { medioId: string; montoCentavos: number; destinoDelDinero: DestinoDelDineroDeUnCobro }[];
     };
   }

@@ -2,12 +2,14 @@
  * Prueba de integración (§24.8-M, `seguridad` 2026-12-23): los pagos y las líneas de la venta directa siguen a su venta,
  * con dos vendedores, y nadie firma un renglón de dinero por otro.
  */
+import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { grupoConexiones } from '../../../core/base-datos/conexion.js';
 import { enTransaccionSegura } from '../../../core/compartido/pruebas/en-transaccion-segura.js';
 import { lineasDeVenta } from './lineas-de-venta.tablas.js';
 import { pagosDeVenta } from './pagos-de-venta.tablas.js';
+import { retencionesDeVenta } from './retenciones-de-venta.tablas.js';
 import { productos } from './productos.tablas.js';
 import type { ventas } from './ventas.tablas.js';
 import {
@@ -124,5 +126,75 @@ describe('firma propia de los renglones de dinero', () => {
     const ajeno = cobrarEn(venta!.id, contextoDe(e, e.usuarioA), { creadoPor: e.usuarioB });
 
     expect((await errorDePostgres(ajeno))?.code).toBe('42501');
+  });
+});
+
+const laOtraEmpresa = () => ({
+  ...contextoDe(e, e.usuarioA, TODAS_LAS_CAJAS),
+  empresaId: e.otraEmpresaId,
+});
+
+describe('retenciones de la venta directa de A, registrada por B', () => {
+  let ventaId: string;
+  const retencion = () => ({
+    empresaId: e.empresaId,
+    ventaId,
+    cajaId: e.cajaDirectaId,
+    claseDeCaja: 'directa' as const,
+    retencionRecibidaId: randomUUID(),
+    monto: '12.00',
+  });
+  const agregar = (contexto: ReturnType<typeof contextoDe>, cambios: Record<string, unknown> = {}) =>
+    enTransaccionSegura(contexto, (tx) => tx.insert(retencionesDeVenta).values({ ...retencion(), ...cambios }));
+  const ver = async (contexto: ReturnType<typeof contextoDe>) =>
+    (
+      await enTransaccionSegura(contexto, (tx) =>
+        tx.select().from(retencionesDeVenta).where(eq(retencionesDeVenta.ventaId, ventaId)),
+      )
+    ).length;
+  const cambiar = async (contexto: ReturnType<typeof contextoDe>, vigente: boolean) =>
+    (
+      await enTransaccionSegura(contexto, (tx) =>
+        tx.update(retencionesDeVenta).set({ vigente }).where(eq(retencionesDeVenta.ventaId, ventaId)).returning(),
+      )
+    ).length;
+
+  beforeAll(async () => {
+    const [venta] = await insertarVenta(e, enLaDirecta({ numero: 58, numeroImpreso: 'CV-000058' }));
+    ventaId = venta!.id;
+    // B la registró mientras veía todas las cajas.
+    await agregar(contextoDe(e, e.usuarioB, TODAS_LAS_CAJAS));
+  });
+
+  it('A, que vendió, la ve, la cambia y agrega a su nombre', async () => {
+    const deA = contextoDe(e, e.usuarioA);
+
+    expect(await ver(deA)).toBe(1);
+    expect(await cambiar(deA, false)).toBe(1);
+    expect(await errorDePostgres(agregar(deA))).toBeUndefined();
+    expect((await errorDePostgres(agregar(deA, { creadoPor: e.usuarioB })))?.code).toBe('42501');
+  });
+
+  it.each([
+    ['B, ya sin la caja directa', () => contextoDe(e, e.usuarioB)],
+    ['un tercer vendedor', () => contextoDe(e, randomUUID())],
+    ['otra empresa, aunque vea todas sus cajas', laOtraEmpresa],
+  ])('%s no la ve, ni la cambia, ni agrega', async (_quien, contexto) => {
+    expect(await ver(contexto())).toBe(0);
+    expect(await cambiar(contexto(), false)).toBe(0);
+    expect((await errorDePostgres(agregar(contexto())))?.code).toBe('42501');
+  });
+
+  it('otra empresa tampoco ve, anula ni agrega pagos', async () => {
+    await cobrarEn(ventaId, contextoDe(e, e.usuarioA));
+    const vistos = await enTransaccionSegura(laOtraEmpresa(), (tx) =>
+      tx.select().from(pagosDeVenta).where(eq(pagosDeVenta.ventaId, ventaId)),
+    );
+    const anulados = await enTransaccionSegura(laOtraEmpresa(), (tx) =>
+      tx.update(pagosDeVenta).set({ vigente: false }).where(eq(pagosDeVenta.ventaId, ventaId)).returning(),
+    );
+
+    expect([vistos, anulados]).toEqual([[], []]);
+    expect((await errorDePostgres(cobrarEn(ventaId, laOtraEmpresa())))?.code).toBe('42501');
   });
 });

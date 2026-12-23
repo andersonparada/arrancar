@@ -13,6 +13,7 @@ import type { SolicitudDeEntrega } from '../../dto/venta.dto.js';
 import type { PedidoPorEntregar, RepositorioDePedidos } from '../../puertos/puertos-de-pedidos.js';
 import type { FuncionesDeLaEmpresa } from '../../puertos/puertos-de-ventas.js';
 import { tienePermiso } from '../../tiene-permiso.js';
+import { exigirDesdeElInicio } from '../fecha-desde-el-inicio.js';
 import { cajaParaVender, PERMISO_VENDER_SIN_TURNO } from './caja-de-la-venta.js';
 import { PERMISO_DE_CREDITO } from './condiciones-de-la-venta.js';
 import type { CreditoDeVenta, CreditoRevisado } from './credito-de-venta.js';
@@ -73,6 +74,7 @@ export class RevisorDeEntrega {
 
   async revisar(entrada: EntregaPorRevisar): Promise<EntregaRevisada> {
     const pedido = await this.pedidoPendiente(entrada.solicitud.ventaId);
+    await this.exigirElInicio(entrada);
     // Los recibos del anticipo antes que el turno: nadie los usa ni los anula mientras se entrega.
     await this.dependencias.cartera.ventas.bloquearCobros(pedido.id);
     const caja = await cajaParaVender(this.dependencias.cajas, pedido.cajaId);
@@ -90,6 +92,12 @@ export class RevisorDeEntrega {
       ...{ pedido, caja, turnoId, pagos, fiscal, credito, cobroDirecto, controlaExistencias, avisos },
       porCobrarEnCentavos: porCobrar,
     };
+  }
+
+  /** La entrega es de hoy: con la fecha de inicio en el futuro, todavía no se entrega nada. */
+  private exigirElInicio({ operador, fecha }: EntregaPorRevisar): Promise<void> {
+    const venta = { clase: 'entrega', hoy: fecha } as const;
+    return exigirDesdeElInicio(this.dependencias.cargaInicial, operador, { fecha, venta });
   }
 
   private async pedidoPendiente(ventaId: string): Promise<PedidoPorEntregar> {
