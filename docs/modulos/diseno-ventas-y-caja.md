@@ -1598,6 +1598,7 @@ quedan incorporados así. Ninguna revisión ejecutó el módulo, porque aún no 
 | P-3 | Valor por omisión del umbral de materialidad de producción (§8.5) | REC-4 |
 | P-4 | Partida de una venta de control de **servicios** a crédito: cómo nace el IVA pendiente al cobrar (§17) | VCJ-12 |
 | P-5 | Confirmar el techo de Q500,285 y los topes de Q50 y Q2,500 contra texto oficial: el contador los citó de copias o de firmas que los mencionan | VCJ-4 |
+| P-6 | **Anulación de una FEL a consumidor final** (de CT-ORI-g, 2026-12-23): confirmar si solo se puede anular el mismo día o el siguiente. Hoy solo lo dicen dos fuentes de terceros que no se pudieron abrir. Si se confirma, el plazo va como parámetro con vigencia | Programar la anulación de una venta con FEL |
 
 ## 23. Pendientes que este diseño deja anotados
 

@@ -1321,12 +1321,13 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-ORI-e** | **Hecho (2026-12-22), sin pantallas; obligatorio antes del primer cliente en producción.** Migración de Activos fijos `0016`; Contabilidad sin migración. Decisiones en «CT-ORI-e: diseño de datos (2026-12-22)», «Cómo quedó»; validado por `contador-guatemala`; C-6 respondida (la mejora que suma con fecha anterior a una nota con exceso se rechaza); pendiente, antes del primer cliente en producción: el paso 6 (pantalla: línea del exceso, aviso al anular una nota y ayuda de C-1 a C-4 y C-6). Exceso contable de una nota de crédito (Activos fijos y Contabilidad): se mide contra cero, rebaja la acumulada contable del auxiliar y se devuelve al anular la nota. Pruebas: el valor en libros nunca es negativo; nota y luego baja (la partida cuadra); nota y luego anulación; nota antes y después del inicio contable; valor en libros entre cero y el residual, sin ingreso. Se corrige la prueba de `tramos-de-cambio.prueba.ts` que espera un exceso contra el residual. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 3 | backend | CT-ORI-b | — |
 | **CT-ORI-ec** | **Pendiente; obligatorio antes del primer cliente en producción.** Pantallas de CT-ORI-e, en Activos fijos («Cliente (paso 6)» de «CT-ORI-e: diseño de datos (2026-12-22)» y las dos respuestas del representante que siguen): la línea «Exceso sobre el valor en libros» en las mejoras, el aviso de P-2 al anular una nota de crédito (no sale al anular una mejora que suma) y las notas de ayuda de C-1 a C-4 y C-6. Además, la prueba del texto del exceso en el reporte de movimientos del servidor | frontend | CT-ORI-e | — |
 | **CT-ORI-f** | **Pendiente; obligatorio antes del primer cliente en producción.** No se reabre la carga inicial con la apertura armada y Contabilidad apagada (P-2); no se elimina un activo con un costo anulado en un día distinto del que contó (P-3); no se cancela ni se rearma la apertura si un módulo que la tiene vigente está apagado (P-4). Pruebas. P-2: rechazada con su mensaje sin que cambien la carga, la auditoría ni los eventos; permitida sin contabilidad iniciada, con la apertura cancelada y con Contabilidad activa; la salida completa cuadra; Contabilidad apagada con la carga ya reabierta y vuelta a activar. P-3: anulado el mismo día se elimina; anulado otro día se rechaza con la apertura armada, con la carga reabierta, sin contabilidad iniciada y con Contabilidad apagada; al rearmar, construcciones en curso queda en cero. P-4: rechazo que nombra el módulo al reabrir la carga y al cambiar la fecha o el caso del inicio; permitido con el módulo activo; aviso en el cierre si se apagó con la carga reabierta. Además, el borrado completo de una empresa sigue funcionando. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-c, P-1 a P-4, C-1 y C-2» | backend | CT-ORI-c | — |
-| **CT-ORI-g** | **Pendiente; obligatorio antes del primer cliente en producción.** La puente de compras de activos se salda sola: aplicar a un activo una nota de crédito sin marca, descartar una línea, devolverla, llevarla a bien de control y deshacerlo llevan su partida (regla A/B/C); lo hecho antes de armar la apertura no, si ella recogió la compra; si la compra tiene partida propia, sí. Los eventos de capitalización, mejora y costo anulado dicen de qué documento y línea viene cada costo. Concepto de gasto en las ventanas de descarte y de bien de control; causa al descartar una compra emitida antes del inicio de la empresa, con su clave (`activos-fijos.bandeja.causa_al_descartar_compra_anterior`); aviso de la nota sin marca con su clave; el Libro de compras propone en la nota la marca de su factura; se retira el aviso al devolver. Definidos los costos manuales, la puente entra en la cuadratura mensual. Pruebas: nota sin marca del mismo ejercicio, de otro, recogida por la apertura y pendiente; aplicar y anular la nota; descartar y devolver antes y después de armar, y con la apertura rearmada; bien de control que se deshace; ida y vuelta con cada cuenta en cero; sin crédito fiscal; IVA no acreditable con cuenta propia; aviso encendido y apagado; cuadratura sin diferencia con compras por capitalizar y con una diferencia real; Activos fijos apagado; Contabilidad apagada y reproceso. Además: con la contabilidad desde el inicio de la empresa, descartar antes de armar con cada causa (la puente queda en cero y, con «Ya está en los saldos iniciales», el gasto no cambia) y devolver (la cuenta que cargó el descarte vuelve a cero); nota de crédito con cada causa; los tres valores de la clave. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-d, P-1, P-2, C-1 a C-3 y desviaciones», decisión 2. Ver también la respuesta sobre compras anteriores al inicio de la empresa, decisiones 3 y 4 («Respuesta del representante del usuario (2026-12-22): CT-ORI-d, prueba de la fecha de efecto y compras anteriores al inicio de la empresa») | backend + frontend chico | CT-ORI-d | — |
-| **CT-ORI-h** | **Pendiente; obligatorio antes del primer cliente en producción.** Anular lo que recogió la apertura lleva su partida con la fecha de la anulación: compras y notas de crédito, lo que se anula antes o junto con ellas, y Bancos. Eliminar la compra se rechaza. Las dos puentes cuentan el documento por la fecha de su anulación. Detalle visible en los demás módulos y tabla de lo que falta. Pruebas con PostgreSQL: las tres causas; gasto, activo sin capitalizar, activo con el costo anulado después del inicio, mercadería sin recibir y nota de crédito; línea descartada o llevada a control antes y después de armar; marca de inventario cambiada; con pago, recepción, comprobante de Caja chica o gasto de Cuentas por liquidar de antes del corte; cheque de antes del inicio anulado después; período declarado o no; con y sin crédito fiscal; con y sin retenciones; mes cerrado; anulada antes y después de armar; apertura rearmada sin contar dos veces; registrada tarde, anulada y luego rearmada; enlace faltante visible; Contabilidad apagada y reproceso; eliminar rechazado con Contabilidad activa y apagada, y permitido sin apertura armada; el borrado completo de una empresa sigue funcionando. En cada anulación el mayor coincide con el auxiliar. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 3 | backend | CT-ORI-f, CT-ORI-g | — |
+| **CT-ORI-g** | **Diseño validado por `contador-guatemala` (2026-12-23), correcto con ajustes; ver la respuesta del representante a C-1 a C-7 y P-1 a P-3. Pendiente de programar; obligatorio antes del primer cliente en producción.** La puente de compras de activos se salda sola: aplicar a un activo una nota de crédito sin marca, descartar una línea, devolverla, llevarla a bien de control y deshacerlo llevan su partida (regla A/B/C); lo hecho antes de armar la apertura no, si ella recogió la compra; si la compra tiene partida propia, sí. Los eventos de capitalización, mejora y costo anulado dicen de qué documento y línea viene cada costo. Concepto de gasto en las ventanas de descarte y de bien de control; causa al descartar una compra emitida antes del inicio de la empresa, con su clave (`activos-fijos.bandeja.causa_al_descartar_compra_anterior`); aviso de la nota sin marca con su clave; procedencia obligatoria de los costos manuales; la mejora no va antes que su nota de crédito; el Libro de compras propone en la nota la marca de su factura; se retira el aviso al devolver. Definidos los costos manuales, la puente entra en la cuadratura mensual. Pruebas: nota sin marca del mismo ejercicio, de otro, recogida por la apertura y pendiente; aplicar y anular la nota; descartar y devolver antes y después de armar, y con la apertura rearmada; bien de control que se deshace; ida y vuelta con cada cuenta en cero; sin crédito fiscal; IVA no acreditable con cuenta propia; aviso encendido y apagado; cuadratura sin diferencia con compras por capitalizar y con una diferencia real; Activos fijos apagado; Contabilidad apagada y reproceso. Además: con la contabilidad desde el inicio de la empresa, descartar antes de armar con cada causa (la puente queda en cero y, con «Ya está en los saldos iniciales», el gasto no cambia) y devolver (la cuenta que cargó el descarte vuelve a cero); nota de crédito con cada causa; los tres valores de la clave. Y las de la sección «Pruebas» del diseño: descartar, devolver y descartar dentro del año siguiente; fecha del sistema anterior al inicio contable; bien de control con dos compras. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-d, P-1, P-2, C-1 a C-3 y desviaciones», decisión 2. Ver también la respuesta sobre compras anteriores al inicio de la empresa, decisiones 3 y 4 («Respuesta del representante del usuario (2026-12-22): CT-ORI-d, prueba de la fecha de efecto y compras anteriores al inicio de la empresa»). Diseño: «CT-ORI-g: diseño de datos (2026-12-23)» | backend + frontend chico | CT-ORI-d | — |
+| **CT-ORI-h** | **Pendiente; obligatorio antes del primer cliente en producción.** Anular lo que recogió la apertura lleva su partida con la fecha de la anulación: compras y notas de crédito, lo que se anula antes o junto con ellas, y Bancos. Eliminar la compra se rechaza. Las dos puentes cuentan el documento por la fecha de su anulación. Detalle visible en los demás módulos y tabla de lo que falta. Pruebas con PostgreSQL: las tres causas; gasto, activo sin capitalizar, activo con el costo anulado después del inicio, mercadería sin recibir y nota de crédito; línea descartada o llevada a control antes y después de armar; marca de inventario cambiada; con pago, recepción, comprobante de Caja chica o gasto de Cuentas por liquidar de antes del corte; cheque de antes del inicio anulado después; período declarado o no; con y sin crédito fiscal; con y sin retenciones; mes cerrado; anulada antes y después de armar; apertura rearmada sin contar dos veces; registrada tarde, anulada y luego rearmada; enlace faltante visible; Contabilidad apagada y reproceso; eliminar rechazado con Contabilidad activa y apagada, y permitido sin apertura armada; el borrado completo de una empresa sigue funcionando. En cada anulación el mayor coincide con el auxiliar. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 3. En una compra recogida por la apertura, anularla no deshace sus partidas de clasificación, de las dos puentes. En un solo commit con la partida: (1) `CanceladorDePartidas.cancelar` deja las accesorias de clasificación si el alta quedó `anterior_al_inicio`; (2) `BuscadorDeAnulacion.sinAnulados` no las descarta en ese caso; (3) la regla cubre también la marca de inventario; (4) una compra con partida propia no cambia; (5) devolver una línea de una compra anulada se rechaza (hoy `DevolverLinea` no lo comprueba de forma explícita). Pruebas, revisando cada cuenta: los tres casos de la tabla; nota de crédito; descarte `con_error` al anular, reprocesado antes y después; rearmar después de anular; marca de inventario. Ver la respuesta de CT-ORI-g, decisión 9. | backend | CT-ORI-f, CT-ORI-g | — |
 | **CT-INV-a** (**hecho** 2026-12-22, servidor; ver «CT-INV-a: hecho» al final) | Validado por `contador-guatemala` el 2026-12-22 (C-1 a C-8), con las correcciones de la revisión ya hechas. Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios (incluida la `0031`) y Contabilidad | backend | — | C-1 a C-7 |
 | **CT-INV-ac** (**hecho** 2026-12-22; ver «CT-INV-ac: hecho» al final) | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño. De la segunda revisión: la ayuda de la carga inicial («Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales») y el motivo visible de la marca `sin_partida` («La compra ya está anulada») | frontend | CT-INV-a | — |
 | **CT-INV-b** (**hecho** 2026-12-22, servidor; ver «CT-INV-b: hecho» y «CT-INV-b: respuesta del representante» al final) | **Obligatorio, junto con CT-INV-a, antes del primer cliente con Inventarios y Contabilidad.** Reparto por salida, costos adicionales, rebajas y recálculos, clave `ajuste_de_lo_salido` y reclasificación por soporte posterior. Además: la rebaja usa la cuenta y el aviso de la nota sin marca; aviso del cierre por la nota de un ejercicio anterior; anular después de cambiar el tipo del artículo (con `arquitecto-de-datos`); llave `recuperacion_de_costos` de `otros_ingresos`. De la segunda revisión (decisión 5): que el puente con saldo salga en el cierre con Inventarios apagado después de usarlo, revisando también el puente de activos; lo confirma y propone `arquitecto-de-datos` | backend | CT-INV-a | — |
 | **CT-INV-bc** (**hecho** 2026-12-22; ver «CT-INV-bc: hecho» al final) | Pantallas de CT-INV-b: completar el soporte de un faltante aprobado, la clave `ajuste_de_lo_salido`, la llave `recuperacion_de_costos` y los hallazgos nuevos del cierre. De la respuesta del representante: ayuda de la clave (B-P1: «Si tiene rentas exentas o gastos no deducibles, use “Según el destino de cada salida”»); aviso y ayuda del flete de una obra en uso (B-P3, decisión 5); ayuda del soporte tardío («Un acta hecha después puede no servir para el ISR. Consulte a su contador»; «con soporte» nunca se muestra como «deducible»); aviso de la factura del faltante si la empresa genera débito fiscal y `requiere_factura` (B-P5, decisión 7); la pantalla muestra que sigue trabajando y no deja enviar dos veces (B-P6); la fila de recuperación solo ofrece cuentas de ingresos. Mejora posterior, no frena: guardar la fecha del soporte | frontend | CT-INV-b | — |
+| **CT-INV-d** | **Pendiente; antes del primer cliente en producción con Inventarios.** La nota de crédito sin marca de un ejercicio anterior va a `ajustes_de_ejercicios_anteriores` y no al gasto del concepto, en la devolución y en la rebaja de costo. Solo hechos nuevos. El aviso del cierre se conserva y dice que no corrige la declaración de ISR. Pruebas: mismo ejercicio (sin cambio), otro ejercicio, su anulación, con y sin crédito fiscal, y lo ya contabilizado sin reprocesar. Validado por `contador-guatemala` (C-3 de CT-ORI-g) | backend | CT-INV-b | — |
 | **INV-SF** (pendiente; ver «CT-INV-bc: respuesta del representante») | Soporte y factura del faltante: resolver la marca «Requiere factura», corregir o quitar el soporte y lo demás de su decisión 5. **Antes de la primera empresa en producción que use Inventarios** | backend | CT-INV-b | — |
 | **INV-SFc** (pendiente) | Pantallas de INV-SF, incluida la causa y el soporte de un faltante de conteo | frontend | INV-SF | — |
 | Regla de venta | Activar `salida_por_venta` y `devolucion_de_venta`, que esperan desde CT-INV-a | backend | CT-INV-a, junto con VCJ-12 | — |
@@ -1677,10 +1678,10 @@ asentados, y puesto en uso implica tener costos); se anulan primero y esa anulac
 
 **Lo pendiente de este paso (decidir con el contador o en el paso que lo toque):**
 
-1. **Va en CT-ORI-g.** **Cuadratura de la puente de compras de activos**: Activos fijos ya cuadra `activo_fijo`, `depreciacion_acumulada` y `construcciones_en_curso`, pero
+1. **Va en CT-ORI-g** (diseñado el 2026-12-23). **Cuadratura de la puente de compras de activos**: Activos fijos ya cuadra `activo_fijo`, `depreciacion_acumulada` y `construcciones_en_curso`, pero
    **la puente sigue sin respuesta** (diferida, lo más conservador): su saldo depende de lo pendiente de la bandeja más los costos manuales, cuya
    contrapartida decide el contador (pendiente 2); informarla antes daría diferencias falsas. Descartar una línea de la bandeja de Activos fijos no publica evento: la línea queda en la puente hasta que el contador la reclasifique.
-2. **Va en CT-ORI-g.** **Costos manuales** (DUCA, planilla de obra, aporte, donación) se asientan contra la puente; el contador decide su contrapartida real.
+2. **Va en CT-ORI-g** (diseñado el 2026-12-23). **Costos manuales** (DUCA, planilla de obra, aporte, donación) se asientan contra la puente; el contador decide su contrapartida real.
 3. **Contabilidad no pregunta todavía `bases_fiscales_y_contables`**: la pregunta vive en la lista de control del cierre anual (§3.8), que no está
    programado. Activos fijos ya responde.
 4. **Lo no liquidado con destino «renta del trabajo»** deja el hecho `con_error: destino_de_lo_no_liquidado_sin_regla` (no hay rol de cuenta para el
@@ -1697,7 +1698,7 @@ asentados, y puesto en uso implica tener costos); se anulan primero y esa anulac
 9. **Multimoneda**: cuando MM-E publique el cierre, revisar que el rol y la llave de cada línea sean los de §3.9 y que el realizado se asiente en el
    cierre (V-6).
 10. Las reglas de Bancos (CT-5) siguen pendientes: la caja chica y los anticipos ya contabilizan su lado, y el del banco llega con sus eventos.
-11. **Va en CT-ORI-g.** **Bien de control (corrección de la revisión de Opus, CT-11):** `activo_capitalizado` y `costo_anulado` traen `tipoDeRegistro`; en un bien
+11. **Va en CT-ORI-g** (diseñado el 2026-12-23). **Bien de control (corrección de la revisión de Opus, CT-11):** `activo_capitalizado` y `costo_anulado` traen `tipoDeRegistro`; en un bien
     de control las reglas no llevan partida (se fue a gasto, no va al balance), igual que lo excluye la cuadratura. Lo más conservador: la puente de
     compras de activos conserva ese costo hasta que el contador decida la cuenta de gasto contra la que se salda; confirmarlo con el contador.
 12. **Fechas de la cuadratura de Activos fijos:** las partidas de `activo_capitalizado` y `costo_anulado` llevan la fecha de hoy (la del evento); la
@@ -2838,7 +2839,7 @@ salidas, obra, ajustes, deterioro, anulaciones y venta en espera; llaves y saldo
    | Situación de la nota | Debe de la devolución |
    |---|---|
    | Mismo ejercicio que la devolución | Las cuentas que abonó: gasto del concepto (u `otros_ingresos`, si fue ahí) y, aparte, `iva_no_acreditable` |
-   | De un ejercicio anterior | Gasto del concepto. El cierre avisa que puede ser de otro período |
+   | De un ejercicio anterior | Gasto del concepto. El cierre avisa que puede ser de otro período. *Cambia a `ajustes_de_ejercicios_anteriores` con CT-INV-d (2026-12-23)* |
    | Recogida por la apertura o `sin_partida` | `apertura_por_regularizar` |
    | Pendiente o con error | Espera a la nota |
 
@@ -5625,7 +5626,7 @@ La validación de `contador-guatemala` que pide la fila CT-ORI-d queda cumplida 
 
 | Dónde quedó el origen | Cuenta que reemplaza al gasto |
 |---|---|
-| Otro ejercicio | `ajustes_de_ejercicios_anteriores` en las dos primeras filas; `otros_ingresos` en la tercera |
+| Otro ejercicio | `ajustes_de_ejercicios_anteriores` en las dos primeras filas; `otros_ingresos` en la tercera. *Reemplazada por una regla por lado (2026-12-23): ver «Respuesta del representante del usuario (2026-12-23): CT-ORI-g…», decisión 4* |
 | Recogido por la apertura | La transitoria |
 | Pendiente o con error | Ninguna: la partida espera |
 
@@ -5636,7 +5637,7 @@ La validación de `contador-guatemala` que pide la fila CT-ORI-d queda cumplida 
 - **Aviso** al aplicar la nota, sin bloquear, igual que en Inventarios: «Esta nota de crédito rebajó el gasto, no el activo. Puede aplicarla; avise a su contador para que revise la cuenta». Clave `activos-fijos.bandeja.avisar_nota_sin_marca`: booleana, niveles cuenta y empresa, `true` por omisión.
 - **Prevención:** al registrar una nota de una factura con líneas de activo fijo, el Libro de compras propone la marca de la factura; el usuario puede quitarla.
 - **Costos manuales** (importación, planilla de obra, aporte, donación): `contador-guatemala` define su contrapartida al diseñar el paso. Con eso la puente entra en la cuadratura mensual y reemplaza el aviso `puente_sin_modulo` cuando Activos fijos está encendido; mientras tanto, ese aviso muestra el saldo.
-- En Inventarios, la nota sin marca de un ejercicio anterior sigue yendo al gasto del concepto con aviso en el cierre (CT-INV-a). Al validar CT-ORI-g, el contador dice si conviene igualarlas.
+- En Inventarios, la nota sin marca de un ejercicio anterior sigue yendo al gasto del concepto con aviso en el cierre (CT-INV-a). Al validar CT-ORI-g, el contador dice si conviene igualarlas. **Respondido (2026-12-23):** sí, a ajustes, en CT-INV-d.
 - **Predeterminado:** partida automática y aviso encendido. **Configurable:** las cuentas, el concepto y el aviso. **Fijo:** la regla según dónde quedó el origen, como en CU-CT y CT-INV-a.
 
 **3. P-1 = a. Anular lo que recogió la apertura lleva su partida; eliminarlo se rechaza.** En CT-ORI-h.
@@ -5717,7 +5718,7 @@ La validación de `contador-guatemala` que pide la fila CT-ORI-d queda cumplida 
 
 **Pendientes que no frenan**
 - `contador-guatemala`: cotejar con el texto oficial la Ley del IVA (arts. 16 a 18), la LAT (arts. 21 num. 15 y 26), el Código de Comercio (art. 373) y la resolución SAT-DSI-1793-2026. Mientras tanto no se citan en pantalla.
-- Libro de compras: `textos-de-documentos.ts` del cliente dice que el emisor anula «solo hasta el vencimiento de la declaración del IVA»; según el contador, falta la vía extemporánea. Se corrige después de ese cotejo.
+- Libro de compras: `textos-de-documentos.ts` del cliente dice que el emisor anula «solo hasta el vencimiento de la declaración del IVA»; según el contador, falta la vía extemporánea. ~~Se corrige después de ese cotejo.~~ **Respondido (2026-12-23):** el texto nuevo va en CT-ORI-g, sin citar artículos.
 
 **Configuración:** una sola clave nueva, `activos-fijos.bandeja.avisar_nota_sin_marca`, en CT-ORI-g. Nada depende del rubro, del régimen de IVA o ISR ni de ser agente de retención. Las respuestas CU-CT y §9.3 de Cultivos no cambian.
 
@@ -5809,7 +5810,7 @@ El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada s
 - En una nota de crédito, al revés. Devolver la línea abona lo que cargó el descarte. Si la partida de la compra está pendiente o con error, la del descarte espera, como ya se decidió.
 - **Por qué se propone la primera:** un costo de más en la transitoria se ve en cada cierre; en el gasto no se ve y se deduce dos veces.
 - **Por qué no va contra `puente_de_apertura`:** si la partida del contador ya traía el bien, esa cuenta quedaría con saldo y no se podrían imprimir en definitivo el Libro de Inventarios ni los Estados Financieros (P-4 = sí del dueño, 2026-11-29).
-- **Cómo la salda el contador (va en la ayuda):** según su balance. Lo usual es contra Proveedores, porque la deuda también suele quedar dos veces. Si el bien se cargó como saldo inicial y su balance no lo traía, contra `puente_de_apertura`; `contador-guatemala` confirma esto último al validar CT-ORI-g.
+- **Cómo la salda el contador (va en la ayuda):** según su balance. Lo usual es contra Proveedores, porque la deuda también suele quedar dos veces. Si el bien se cargó como saldo inicial y su balance no lo traía, contra `puente_de_apertura`; `contador-guatemala` confirma esto último al validar CT-ORI-g. **Confirmado (2026-12-23)**, hasta el valor neto cargado.
 - Se pregunta con Contabilidad activa o apagada: ya viene marcada, y así el dato no falta si la empresa la activa después. La ventana de bien de control no la pide: si el bien ya está en los saldos iniciales, la línea se descarta.
 - La causa se guarda con el descarte (columna nueva en `activos_fijos.descartes_de_lineas`), queda en la auditoría, va en el evento y se ve en la lista de descartadas. Los descartes ya hechos no la tienen; `arquitecto-de-datos` define cómo se completan.
 - **Clave nueva en cada módulo:** `activos-fijos.bandeja.causa_al_descartar_compra_anterior` e `inventarios.recepciones.causa_al_descartar_compra_anterior`. Valores: `saldos_iniciales` (predeterminado), `gasto` o `ninguna` (obliga a elegir). Niveles: cuenta y empresa. Los especialistas dejaban configurables solo las cuentas y el concepto; se agrega porque el dueño pide que se pueda cambiar lo que el sistema propone.
@@ -5859,6 +5860,834 @@ El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada s
 **Pendientes que no frenan**
 - `contador-guatemala`: cotejar con el texto oficial la Ley del IVA (art. 20) y el Decreto 10-2012 (arts. 23 e, 25 y 26). Mientras tanto no se citan en pantalla.
 - ~~Cultivos: el gasto de una compra anterior (por ejemplo, un flete de diciembre) se rechaza al cargarlo a un ciclo, por su fecha; después de cerrar el primer mes de Inventarios se acepta. Lo vio el representante en el código. `contador-guatemala` y `arquitecto-de-datos` dicen si debe usar la fecha de efecto, antes del primer cliente que use Cultivos.~~ **Respondido (2026-12-22):** usa la fecha de efecto, y se pregunta si el gasto ya está en el saldo inicial del ciclo. Pasos CU-5f, CU-5g y CU-9d de `diseno-cultivos.md`, «Respuesta del representante del usuario (2026-12-22): CU-5f, fecha del gasto de una compra anterior al inicio de la empresa».
+
+**No se escala al dueño:** no hay gasto, nada es irreversible, no cambia una decisión suya y no hay desacuerdo legal entre los especialistas.
+
+## CT-ORI-g: diseño de datos (2026-12-23)
+
+Diseño de `arquitecto-de-datos` para el paso CT-ORI-g (§15). Sigue la decisión 2 de «Respuesta del representante del usuario
+(2026-12-22): CT-ORI-d, P-1, P-2, C-1 a C-3 y desviaciones» (aquí, **D-2**) y las decisiones 3 y 4 de la respuesta sobre compras anteriores
+al inicio de la empresa (**D-3** y **D-4**). **Validado por `contador-guatemala`, correcto con ajustes**, que ya están aquí junto con la
+«Respuesta del representante del usuario (2026-12-23): CT-ORI-g, C-1 a C-7, P-1 a P-3 y aviso para CT-ORI-h» (al final de esta sección;
+aquí, **D-5**). Se hizo leyendo el código y la base de desarrollo; la consulta de la cuadratura **no se probó** en una base: es la primera
+prueba del paso 7.
+
+**Corregido el 2026-12-23** con cuatro hallazgos de `contador-guatemala`: un segundo descarte en el año siguiente, las fechas anteriores al
+inicio contable, decidir por costo y no por hecho, y la mejora con fecha anterior a su nota.
+
+Tres nombres cortos: la **puente** es `puente_compras_de_activos`; la **transitoria**, `apertura_por_regularizar`; una **salida** es un
+descarte o llevar una línea a un bien de control.
+
+### En breve
+
+- **La puente se salda sola.** Cada salida, su vuelta y cada nota de crédito sin marca aplicada llevan su partida. La cuenta depende de
+  dónde quedó la compra (regla A/B/C), que se decide **antes** de mirar la fecha y **costo por costo**.
+- **Volver copia al revés la partida de la salida**, cuenta por cuenta. No se calcula de nuevo, así que la ida y vuelta queda en cero
+  aunque hayan cambiado los enlaces.
+- **Costos manuales:** dejan de tocar la puente. Dicen de dónde salen y usan un rol nuevo, `costos_manuales_de_activos`.
+- **La puente entra en la cuadratura mensual**, siempre, aun en cero.
+- **Base de datos:** Activos fijos `0017` (columnas en `descartes_de_lineas` y `costos`) y una de Contabilidad (el rol nuevo). Sin tablas
+  ni políticas RLS nuevas.
+- **Datos existentes:** la base de desarrollo tiene 0 descartes, 0 costos manuales y 0 costos de bienes de control (consulta del
+  2026-12-23), y no hay clientes en producción.
+
+### Lo encontrado en el código
+
+| # | Hallazgo | Consecuencia | Qué se hace |
+|---|---|---|---|
+| 1 | Descartar y devolver no publican evento; el descarte no guarda causa ni concepto | Contabilidad no se entera | Dos eventos y dos columnas |
+| 2 | `mejora_capitalizada` solo trae el total; `costo_anulado` no dice de qué línea viene | No se sabe si una nota abonó el gasto o la puente | Versión 2 de los tres eventos |
+| 3 | `CanceladorDePartidas` anula o reversa y, con el ejercicio cerrado, usa `ajustes_de_ejercicios_anteriores` | D-2 pide `otros_ingresos` al devolver algo de otro ejercicio | La vuelta es una partida propia, no una cancelación |
+| 4 | `ResolutorDelOrigen` en el mismo ejercicio deja las cuentas de la regla | Si la salida cargó la transitoria o ajustes, la vuelta abonaría el gasto | Forma nueva: copiar la partida de la salida |
+| 5 | `cambioPrevio` compara siempre con el último cambio | Recogida, devuelta y descartada otra vez iría al gasto y no a la transitoria; y un costo de otro año que volvió de ajustes, al gasto de este | No se usa: se mira la historia de la línea, solo si la compra tiene partida propia («Otro ejercicio») |
+| 6 | `ReclasificarCosto` anula el costo y crea otro en la otra obra | En otro año, una nota sin marca daría un ingreso y un ajuste falsos | El costo nuevo recuerda su raíz y pasarlo no mueve la clasificación |
+| 7 | `CancelarAperturas` solo anula lo registrado tarde, por su fecha | Un descarte posterior al inicio quedaría dos veces al rearmar | Se amplía (ver «Rearme») |
+| 8 | Anular un documento con una línea descartada se permite; con costos vigentes, no | La partida del descarte debe deshacerse con la compra | El descarte es partida accesoria **del documento**, como la marca de inventario |
+| 9 | `apertura_por_regularizar` no declara Activos fijos entre sus módulos | La pantalla de Enlaces no la pediría a quien solo usa Activos fijos | Se suma `activos-fijos` |
+| 10 | `planDesdeElInicio` quita la partida de todo hecho anterior al inicio y ocurrido antes de armar, **antes** de buscar el origen | Una compra con partida del 1 de enero y descartada el 20 de diciembre deja su costo en la puente | Estas partidas se saltan ese filtro: el resolutor decide primero dónde quedó la compra |
+| 11 | El hecho tiene un solo estado, pero un `activo_capitalizado` puede traer costos de compras con destinos distintos | Una vuelta decidida por el estado del hecho deja sin asentar los demás costos o copia una partida que no existe | Una partida por costo, y la vuelta se decide por costo |
+
+### Opciones y elección
+
+| Tema | Elegida | Descartadas |
+|---|---|---|
+| Cómo se vuelve | Partida nueva con las líneas de la salida al revés; las de resultados cambian de cuenta si la salida fue de otro ejercicio | Cancelar la partida: no llega a `otros_ingresos` y cambia meses abiertos ya revisados. Volver a aplicar la regla: falla si cambió un enlace |
+| De quién es la partida | Descarte: del documento de compra, `accesoria`. Costo: recurso nuevo `activos-fijos.clasificacion-de-costos` con el id del costo raíz | Todo del documento: no distingue dos costos de la misma nota. Todo del descarte: al anular la compra quedaría huérfana |
+| Falta de concepto | El hecho queda `con_error` y se completa en Activos fijos; el dato viaja en un evento aparte | Pedirlo en la bandeja de Contabilidad: quien sabe qué era es quien descartó. Corregir el evento: el registro no se cambia |
+| Cuándo se exige el concepto | Solo si la partida lo va a usar (compra con partida, mismo ejercicio) | Siempre: detendría hechos que van a la transitoria o a ajustes |
+| Contrapartida del costo manual | Rol con llave obligatoria, como `entradas_sin_compra` | Un rol por causa: seis roles y seis revisiones. Una cuenta general: esconde una causa en otra |
+| Costo que recuerda su raíz | Columna `costo_raiz_id` | Buscar la cadena en la auditoría: no es una fuente de datos |
+
+### Tablas
+
+#### `activos_fijos.descartes_de_lineas` (cambia)
+
+| Columna nueva | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `causa` | text | sí | `saldos_iniciales` o `gasto`. Solo en una compra emitida antes del inicio de la empresa; en las demás, nula y vale como gasto |
+| `concepto_de_gasto_id` | uuid | sí | A qué gasto va. Nulo si falta por completar o si la causa es `saldos_iniciales` |
+| `evento_publicado` | boolean | no, `false` | `true` en todo descarte nuevo. `false` marca los anteriores a este paso |
+
+- `descartes_de_lineas_causa`: `causa is null or causa in ('saldos_iniciales', 'gasto')`.
+- `descartes_de_lineas_concepto_segun_causa`: `concepto_de_gasto_id is null or causa is distinct from 'saldos_iniciales'`.
+- `descartes_de_lineas_concepto_fk`: `(concepto_de_gasto_id, empresa_id)` → `libro_de_compras.conceptos_de_gasto (id, empresa_id)`, sin
+  borrado en cascada.
+- Índices `descartes_de_lineas_concepto_idx (concepto_de_gasto_id) where concepto_de_gasto_id is not null` y
+  `descartes_de_lineas_linea_idx (linea_de_documento_id)`, para la historia de la cuadratura.
+
+#### `activos_fijos.costos` (cambia)
+
+| Columna nueva | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `concepto_de_gasto_id` | uuid | sí | El gasto de un costo de bien de control |
+| `contrapartida` | text | sí | De dónde sale un costo manual (lista en «Costos manuales») |
+| `costo_raiz_id` | uuid | sí | El primer costo de la cadena, si nació de una reclasificación entre obras |
+
+- `costos_concepto_segun_origen`: `concepto_de_gasto_id is null or origen in ('linea_de_compra', 'manual')`.
+- `costos_contrapartida`: `contrapartida is null or (origen = 'manual' and contrapartida in ('importacion', 'planilla_de_obra',
+  'compra_sin_factura', 'aporte', 'donacion_recibida', 'desmantelamiento', 'otra'))`. Admite nulo solo por los costos anteriores a este paso:
+  el dominio la exige en todo costo manual nuevo.
+- `costos_raiz_no_es_el_mismo`: `costo_raiz_id is null or costo_raiz_id <> id`.
+- `costos_concepto_fk`, igual que la anterior. `costos_raiz_fk`: `(costo_raiz_id, empresa_id)` → `costos (id, empresa_id)`.
+- Índices parciales `costos_concepto_idx (concepto_de_gasto_id)` y `costos_raiz_idx (costo_raiz_id)`, cada uno `where … is not null`.
+
+Que el concepto sea de un bien de control lo comprueba el dominio: `tipo_de_registro` está en `activos` y no cambia después del alta.
+`costoReclasificado` copia `contrapartida` y pone `costo_raiz_id = original.costo_raiz_id ?? original.id`.
+
+#### Lo demás
+
+- **RLS:** las dos tablas ya tienen `politicaPorEmpresa()`; las columnas quedan cubiertas.
+- **Privilegios:** sin cambios. Activos fijos no clasifica sus tablas en `privilegios-restringidos.ts`.
+- **Dependencias:** la llave va a Libro de compras, que ya está en `dependeDe`.
+- **Auditoría permanente:** la migración agrega `activos-fijos.bandeja` a `core.recursos_de_auditoria_permanente`, porque desde ahora un
+  descarte decide si un costo es gasto. `activos-fijos.costos` ya está.
+
+#### Migraciones
+
+| Módulo | Archivo | Qué hace |
+|---|---|---|
+| Activos fijos | `0017_ct_ori_g_salidas_de_la_puente` | Lo anterior. Aditiva, sin llenar datos |
+| Contabilidad | `<siguiente>_ct_ori_g_costos_manuales` (al 2026-12-23, `0029`: la `0028` es de CT-ORI-f) | Rehace `enlaces_rol_valido` con el rol nuevo |
+
+- **La de Contabilidad:** antes del paso 5 se trae `integracion-b` a la rama y se genera ahí con `bd:generar`. Si después entra otra, se borran
+  su SQL, su snapshot y su entrada del `_journal.json`, y se genera de nuevo; no se renombra a mano.
+- La migración nueva se suma a la lista `MIGRACIONES` de `contabilidad/dominio/enlaces-rol-valido.prueba.ts`.
+- **Antes de aplicar `0017` en una base que ya tenga datos** se repite la consulta de «En breve», con el usuario propietario (con
+  `arrancar_app`, RLS daría 0 siempre). Qué hacer si hay filas: D-5, decisión 8.
+
+### Eventos (`core/contratos/activos-fijos.contratos.ts` y `activos-fijos-mejoras.contratos.ts`)
+
+```ts
+/** De qué compra viene un costo y dónde lo dejó el Libro de compras. Montos en centavos, siempre positivos. */
+interface CompraDelCosto {
+  documentoId: string;
+  lineaId: string;
+  /** Concepto con que se registró la compra o la nota. */
+  conceptoDeCompraId: string;
+  esNotaDeCredito: boolean;
+  /** La línea lleva la marca de activo fijo: su costo está en la puente. `false`: una nota sin marca, que abonó el gasto. */
+  enPuente: boolean;
+  costoCentavos: number;
+  ivaNoAcreditableCentavos: number;
+  /** En una nota de crédito, la emisión de la factura que corrige; si no, `null`. */
+  emisionDeLaFacturaAfectada: string | null;
+}
+
+'activos-fijos.linea_descartada': CompraDelCosto & {
+  empresaId: string; descarteId: string; fecha: string;
+  causa: 'saldos_iniciales' | 'gasto' | null;
+  conceptoDeGastoId: string | null;
+  /** Solo en un descarte anterior a CT-ORI-g que se completa: cuándo se descartó de verdad. */
+  descartadaEn: string | null;
+};
+'activos-fijos.linea_devuelta': CompraDelCosto & { empresaId: string; descarteId: string; fecha: string };
+'activos-fijos.concepto_de_gasto_completado': {
+  empresaId: string; fecha: string; conceptoDeGastoId: string;
+  /** `descarteId`, o el id del costo del bien de control. */
+  salidaId: string;
+  tipo: 'descarte' | 'costo';
+  /** Con qué evento se halla la salida (ver `HallazgoDeSalida`). */
+  salida: HallazgoDeSalida;
+};
+
+/** El evento que registró el costo raíz y el dato con que se busca. */
+interface HallazgoDeSalida {
+  evento: string;
+  llave: 'descarteId' | 'activoId' | 'mejoraId';
+  valor: string;
+}
+```
+
+**Versión 2** de los tres que ya existen (`override readonly version = 2`):
+
+| Evento | Se agrega |
+|---|---|
+| `activo_capitalizado` | En cada costo: `compra: CompraDelCosto \| null`, `conceptoDeGastoId`, `contrapartida` y `clasificacionId` (`costo_raiz_id ?? id`). En el evento, `esReclasificacion: boolean` |
+| `mejora_capitalizada` | `costos[]`, con la misma forma |
+| `costo_anulado` | Los mismos datos del costo, `esReclasificacion` y `salida: HallazgoDeSalida` (con el activo y la mejora del costo **raíz**) |
+
+- `ivaNoAcreditableCentavos` de un costo parcial va **por acumulado**: el IVA hasta lo capitalizado con esta parte, menos el IVA hasta lo
+  capitalizado antes. Así la suma cierra al centavo. Es la misma fórmula de `ivaHasta` de Inventarios; se escribe en el dominio de
+  Activos fijos, porque los módulos no se importan entre sí.
+- `mejora_capitalizada` sigue con la fecha de la mejora y `costo_anulado`, con la del día.
+- **La versión 1 conserva la regla de hoy.** Una versión mayor que 2 da `VersionNoSoportada`.
+- Se publican siempre, con Contabilidad activa o apagada: el registro los guarda y el reproceso los contabiliza después.
+- Con `moduloDeOrigen` siguen sin partida (`ReglaQueDejaAlOrigen`).
+
+### Partidas
+
+#### Orden para decidir
+
+Vale para descartes, devoluciones, bienes de control y su anulación. Se decide **por cada costo**, no por el hecho:
+
+1. **Dónde quedó la compra** (regla A/B/C), antes de mirar la fecha.
+2. **Si lleva partida.** Solo se omite en **B** cuando se hizo **antes de armar** la apertura.
+3. **Con qué fecha:** la mayor entre el día del hecho y el inicio contable; si ese mes ya cerró, el primer día abierto.
+4. **Con qué cuentas:** «La salida», «Otro ejercicio» o «La vuelta».
+
+«Antes de armar» quiere decir que `aperturaArmadaEn` es nula, o que el hecho ocurrió antes. Se usa `ocurridoEn` del evento, o `descartadaEn` si
+viene.
+
+Ejemplo del punto 3: empresa y contabilidad empiezan el 1 de enero de 2027. Una factura del 10 de diciembre de 2026 por Q10,000.00 más
+Q1,200.00 de IVA se registra y se descarta el 20 de diciembre.
+
+| Hecho | Partida |
+|---|---|
+| Compra | 1 de enero: Debe puente 10,000.00 e IVA crédito 1,200.00 / Haber Proveedores 11,200.00 |
+| Descarte, «Es un gasto» | 1 de enero: Debe gasto 10,000.00 / Haber puente 10,000.00 |
+| Descarte, «Ya está en los saldos iniciales» | 1 de enero: Debe transitoria 10,000.00 / Haber puente 10,000.00 |
+| Devolverla el 28 de diciembre | 1 de enero: la del descarte, al revés |
+
+#### La salida
+
+El monto es el costo de la línea o de la parte llevada a control. Un hecho con varios costos lleva **una partida por cada costo**. En una
+**nota de crédito marcada**, los lados van al revés. Se aplica la primera fila que corresponda:
+
+| Orden | Situación | Debe (en una nota marcada, Haber) | Haber (en una nota marcada, Debe) |
+|---|---|---|---|
+| — | Nota sin marca (`enPuente = false`) descartada o llevada a control | Sin partida: nunca estuvo en la puente y ya rebajó el gasto | — |
+| — | **C.** La compra está pendiente o con error | Espera: `origen_por_contabilizar` | — |
+| — | **B.** La recogió la apertura y la salida ocurrió antes de armarla | Sin partida | — |
+| 1 | **B** en lo demás, o causa `saldos_iniciales` en A, en cualquier ejercicio | La transitoria, en una línea | Puente |
+| 2 | **A**, de otro ejercicio | Compra: `ajustes_de_ejercicios_anteriores`. Nota marcada: `otros_ingresos` (`recuperacion_de_costos`). En una línea, salvo lo que diga la historia de la línea | Puente |
+| 3 | **A**, del mismo ejercicio | Gasto del concepto elegido, sin el IVA no acreditable, e `iva_no_acreditable` aparte (sin enlace, al mismo gasto) | Puente |
+
+#### Otro ejercicio
+
+- **Compra:** el ejercicio de su partida es anterior al del día en que queda la salida (`primerDiaAbierto`).
+- **Nota marcada:** lo es si lo es **su partida o la emisión de la factura que corrige** (`emisionDeLaFacturaAfectada`).
+- Si la compra está en B no se mira nada más: siempre es la transitoria.
+
+**La historia de la línea (hallazgo del contador).** Un costo de otro año solo va al gasto de este año para compensar lo que la misma línea ya
+abonó a resultados **este** año. Si volvió desde ajustes, regresa a ajustes. Con la línea entera:
+
+| La última vuelta con partida (sin contar las de la transitoria) | Compra: Debe del nuevo descarte | Nota marcada: Haber del nuevo descarte |
+|---|---|---|
+| No hay, o movió resultados en un ejercicio **anterior** | Ajustes | `otros_ingresos` |
+| Movió resultados en **este** ejercicio (gasto u `otros_ingresos`) | Gasto del concepto | `otros_ingresos` |
+| Movió ajustes, en cualquier ejercicio | Ajustes | Ajustes |
+
+Compra de noviembre de 2026 por Q10,000.00:
+
+| Historia | Partidas | Al final |
+|---|---|---|
+| Descartada en enero de 2027, devuelta en febrero y descartada en marzo | Debe ajustes / Haber puente; al revés; Debe **ajustes** / Haber puente | Ajustes 10,000.00; resultados de 2027 en cero |
+| La misma, devuelta y descartada en 2028 | La vuelta abona ajustes y el descarte carga **ajustes** | Ajustes 10,000.00; resultados de 2028 en cero |
+| Descartada en 2026, devuelta en 2027 y descartada en 2027 | Debe gasto 2026; Haber `otros_ingresos` 2027; Debe **gasto** 2027 | El costo queda en 2026; resultados de 2027 suman cero |
+
+**Con partes.** A control puede ir solo una parte de la línea, así que la regla se aplica por montos. Para una salida de monto `M`, de otro ejercicio:
+
+- compra: `gasto = min(M, R)` y `ajustes = M − gasto`, donde `R` es lo que las vueltas de la línea abonaron a resultados en este ejercicio
+  menos lo que sus salidas les cargaron en este ejercicio;
+- nota marcada: `ajustes = min(M, J)` y `otros_ingresos = M − ajustes`, donde `J` es el saldo deudor que la línea tiene en ajustes, de cualquier año;
+- el IVA no acreditable se separa solo de la parte que va al gasto, en proporción y por acumulado.
+
+Ejemplo: de una compra de 2026 por Q10,000.00 se llevaron Q4,000.00 a control en 2026 y se deshizo en 2027 (`otros_ingresos` 4,000.00). Al
+descartar la línea entera en 2027: gasto 4,000.00 y ajustes 6,000.00.
+
+- **No se reconoce por la cuenta.** Las líneas de una partida no guardan su rol, y el enlace pudo cambiar o ser una cuenta de resultados. Una
+  función pura del dominio, `historiaDeLaLinea`, recorre los eventos de la línea en orden (descartes, vueltas, bienes de control y su anulación)
+  con el ejercicio **real** de cada partida vigente y devuelve cuánto hay de cada clase. Lo que no tiene partida no cuenta. No pide columnas
+  nuevas.
+- **Fijo:** nada de esto es configurable; la ida y la vuelta deben sumar cero.
+
+#### La vuelta (devolver la línea o anular un costo de un bien de control)
+
+Se busca la partida **de ese costo** (`clasificacionId`; en un descarte, `descarteId`). Se aplica la primera fila que corresponda:
+
+| Orden | Cómo está ese costo | Partida de la vuelta |
+|---|---|---|
+| 1 | Tiene partida, del mismo ejercicio | Sus líneas al revés, con las mismas cuentas, terceros y montos |
+| 2 | Tiene partida, de un ejercicio anterior | Igual, pero las cuentas de **resultados** pasan a `otros_ingresos` (`recuperacion_de_costos`) si quedan al Haber, y a `ajustes_de_ejercicios_anteriores` si quedan al Debe. Se conservan las de balance, la transitoria y **lo que ya estaba en ajustes**, aunque ese rol esté enlazado a una cuenta de resultados |
+| 3 | Sin partida, compra en B y salida **antes** de armar; la vuelta, también antes | Sin partida |
+| 4 | Lo mismo, y la vuelta es **después** de armar | Debe puente / Haber transitoria |
+| 5 | Sin partida y su hecho está `con_error: concepto_de_gasto_pendiente` | **Solo ese costo se cierra sin partida** y la vuelta queda igual. Suman cero y no se pide un dato inútil. Los demás costos del hecho siguen pendientes y se asientan al completar su concepto |
+| 6 | Sin partida, y la compra o el hecho están pendientes o con otro error | Espera: `alta_por_contabilizar` |
+| 7 | Sin partida en lo demás: nota sin marca, evento de la versión 1 o costo ya cerrado | Sin partida |
+
+- Las filas 3 y 4 miran la compra y la hora de la salida, **no el estado del hecho**: puede decir `contabilizado` por otro de sus costos.
+- **Costo cerrado:** al planear o reprocesar la salida se omite el costo cuya vuelta ya está en el registro **sin partida
+  vigente** si le falta un concepto que su partida necesita, o si esa vuelta quedó `sin_partida`. No hace falta guardar nada más.
+- **Estado del hecho de la salida:** `contabilizado` si algún costo tiene partida; si no, `con_error` si alguno espera; `anterior_al_inicio` si a
+  todos los trajo la apertura; `sin_partida` en lo demás. Las partidas se asientan todas o ninguna, como hoy.
+- En un **costo manual** de bien de control no hay compra: valen las filas 1, 2 y 5 a 7. Si quedó antes del inicio, su vuelta posterior es Debe
+  la contrapartida / Haber transitoria.
+
+Tres casos con un bien de control de dos compras, X e Y, de Q10,000.00 cada una:
+
+| Caso | Resultado |
+|---|---|
+| A Y le falta el concepto (hecho `con_error`) y se anula X | X se cierra sin partida. Al completar Y: Debe gasto 10,000.00 / Haber puente 10,000.00. En la puente queda X, otra vez por capitalizar |
+| X tiene partida propia, Y la recogió la apertura, la salida fue antes de armar y se devuelve Y después | Debe puente 10,000.00 / Haber transitoria 10,000.00; la partida de X no cambia |
+| Se rearma y la apertura pasa a traer solo Y | Se anula la partida de Y; X conserva la suya, sin repetirse |
+
+#### Nota de crédito sin marca aplicada a un activo
+
+El plan es `partidas` (todas o ninguna): la de siempre, que carga la puente y abona el activo, y **una por cada costo de la nota**, con la
+misma fecha:
+
+| Dónde quedó la nota | Debe | Haber |
+|---|---|---|
+| Mismo ejercicio | Lo que abonó: gasto del concepto **de la nota** y, aparte, `iva_no_acreditable`; si abonó `otros_ingresos`, esa cuenta (`siElOrigenAbono`) | Puente |
+| Otro ejercicio | `ajustes_de_ejercicios_anteriores` | Puente |
+| La recogió la apertura | La transitoria | Puente |
+| Pendiente o con error | Esperan las dos partidas | — |
+
+- La puente queda en cero en esa misma fecha.
+- **La mejora no puede tener fecha anterior a su nota** (ver «Reglas»). Si no, el gasto se cargaría en un año y la nota lo abonaría en el
+  siguiente, sin que ninguna cuadratura lo muestre.
+- **La regla de «antes de armar» no se aplica aquí:** la apertura no incluye notas sin marca, y el lado del activo se contabiliza por su
+  fecha desde CT-ORI-d. Con fecha anterior al inicio, las dos siguen la regla de hoy (`planDesdeElInicio`).
+- Anular el costo o la mejora deshace la partida de siempre y, con la tabla de «La vuelta», la de la nota.
+- **Pasar el costo a otra obra** (`esReclasificacion`) mueve solo el activo: no toca la partida de la nota. Si después se anula, se busca
+  por su raíz.
+
+#### Montos de ejemplo
+
+Compra de Q10,000.00 más Q1,200.00 de IVA, del 10 de febrero. «Sin crédito» es una empresa sin crédito fiscal, con cuenta propia de IVA no
+acreditable.
+
+| Caso | Con crédito | Sin crédito |
+|---|---|---|
+| Se descarta en marzo como «Reparaciones» | Debe Reparaciones 10,000 / Haber puente 10,000 | Debe Reparaciones 10,000 e IVA no acreditable 1,200 / Haber puente 11,200 |
+| Se devuelve en abril | Debe puente 10,000 / Haber Reparaciones 10,000 | Debe puente 11,200 / Haber Reparaciones 10,000 e IVA no acreditable 1,200 |
+| Se devuelve en enero siguiente | Debe puente 10,000 / Haber otros ingresos 10,000 | Debe puente 11,200 / Haber otros ingresos 11,200 |
+| Se descarta en enero siguiente, por primera vez o después de volver desde ajustes | Debe ajustes 10,000 / Haber puente 10,000 | Debe ajustes 11,200 / Haber puente 11,200 |
+| Recogida por la apertura, descartada antes de armar y devuelta después | Debe puente 10,000 / Haber transitoria 10,000 | Lo mismo, por 11,200 |
+| La anterior, descartada otra vez | Debe transitoria 10,000 / Haber puente 10,000 | Lo mismo, por 11,200 |
+| Nota sin marca de Q1,000 más Q120, aplicada al activo | Debe puente 1,000 / Haber activo 1,000, y Debe gasto 1,000 / Haber puente 1,000 | Debe puente 1,120 / Haber activo 1,120, y Debe gasto 1,000 e IVA no acreditable 120 / Haber puente 1,120 |
+
+La prueba 23 de CT-ORI-d cambia: con B descartada la puente baja a 8,000.00, y vuelve a 18,000.00 al devolverla.
+
+### Costos manuales
+
+Validado por `contador-guatemala` (C-1; D-5, decisión 1). Rol `costos_manuales_de_activos` («Costos de activos sin factura en el
+libro»), del módulo `activos-fijos`, llave «De dónde sale el costo», **obligatoria**, sin auxiliar.
+
+| Llave | Qué es | Cuenta que se espera | Rubros admitidos | Sin enlace propio |
+|---|---|---|---|---|
+| `importacion` | Bien o gastos de una DUCA | Proveedor del exterior o anticipo, que cancela el pago en Bancos | `proveedores`, `otras_cuentas_por_pagar`, `anticipos_a_proveedores`, `cuentas_por_pagar_partes_relacionadas`, `impuestos_por_pagar`, `otros_activos` | `falta_enlace` |
+| `planilla_de_obra` | Sueldos propios de una construcción | La cuenta donde la planilla ya cargó esos sueldos (gasto, costo o la de `mano_de_obra_por_asignar`): se abona para no contarlos dos veces | `gastos_de_administracion`, `gastos_de_venta`, `costo_de_ventas`, `costo_de_produccion`, `otros_gastos`, `beneficios_a_empleados`, `otros_activos`. Nunca ingresos | `falta_enlace` |
+| `compra_sin_factura` | «Compra o servicio sin factura», por ejemplo un albañil pagado en efectivo | La deuda o el anticipo, que cancela el pago | `proveedores`, `otras_cuentas_por_pagar`, `cuentas_por_pagar_partes_relacionadas`, `anticipos_a_proveedores`, `otros_activos`. Nunca ingresos | `falta_enlace` |
+| `aporte` | Lo aportó el dueño o un socio | Capital o aportes | `capital`, `aportes_para_futuras_capitalizaciones`, `cuentas_por_pagar_partes_relacionadas`. Nunca ingresos | `falta_enlace` |
+| `donacion_recibida` | Lo donó un tercero (lo de un socio es `aporte`) | Otros ingresos, o ingresos diferidos si tiene condiciones por cumplir | Cuentas de ingreso y el rubro `ingresos_diferidos` | `otros_ingresos` |
+| `desmantelamiento` | Costo estimado de retirar el bien | Provisión | `provisiones`. Nunca ingresos | `falta_enlace` |
+| `otra` | «Otra (la revisa el contador)» | La que diga el contador | Cualquiera | `falta_enlace` |
+
+- **Cuentas que se rechazan en todas las llaves**, en pantalla y por Excel: la enlazada a la puente y la de un rol cuyo saldo informa otro módulo
+  para la cuadratura (`proveedores` de Cuentas por pagar, las provisiones de Planilla). Se comprueba también al revés, al enlazar uno de esos
+  roles a una cuenta que ya usa un costo manual. `mano_de_obra_por_asignar` sí se admite. Mensaje: «Esta cuenta la cuadra otro módulo. Use una
+  cuenta aparte, por ejemplo «Proveedores del exterior por importaciones».»
+- **El pago** se registra contra la misma cuenta. Por eso `efectivo` no se admite en las llaves con rubros limitados.
+- `aporte` y `donacion_recibida` copian a `entradas_sin_compra` de Inventarios. `desmantelamiento` se suma porque la clase de costo ya existe.
+- **`otra` no va a la puente**, al contrario que en Inventarios: la descuadraría sin una compra detrás.
+- **Partida:** Debe activo (o construcciones en curso) / Haber la contrapartida. En un **bien de control**, Debe gasto del concepto / Haber
+  la contrapartida; no depende de ningún origen. Un evento con costos de varias procedencias lleva una línea por cada una.
+- **Anularlo** pone las mismas líneas al revés. En un bien de control cada costo manual lleva su propia partida y sigue la tabla de «La vuelta». La versión 1 (sin contrapartida) sigue contra la puente, al anotarla y al deshacerla.
+- **En pantalla**, «De dónde sale este costo» es obligatorio, con Contabilidad activa o apagada. Se propone por la clase de costo:
+  importación → `importacion`; construcción → `planilla_de_obra`; desmantelamiento → `desmantelamiento`; en las demás hay que elegir. La clave
+  `activos-fijos.costos.procedencia_propuesta` puede quitar la propuesta, no la pregunta. Si se eligió mal, se anula el costo y se registra otra vez.
+- **Libro fiscal:** en `compra_sin_factura` y `desmantelamiento` se propone «no aplica al libro fiscal», con el motivo escrito («Sin factura» y «Es
+  una estimación»). Se puede cambiar en cada costo.
+- La planilla automática hacia una obra no es de este paso: aquí solo se registra a mano.
+
+### Motor de Contabilidad
+
+1. **`DependenciaDelOrigen`** suma dos campos opcionales. Los llevan los descartes y los costos **de compra** de un bien de control; la nota sin marca y
+   la marca de inventario, no, y no cambian:
+   - `decideLaFecha?: true`: `planDesdeElInicio` deja pasar la partida aunque sea anterior al inicio, sin cambiarle la fecha, y `ResolutorDelOrigen` la
+     resuelve con «Orden para decidir»: en C lanza `OrigenPorContabilizar`; en B y antes de armar la omite; en lo demás le pone la mayor entre su fecha y
+     `contexto.fechaDeInicio`. El ejercicio se compara con esa fecha ya puesta.
+   - `historia?: { lineaId }`: con la compra en A, el resolutor lee la historia y reparte entre gasto, ajustes y `otros_ingresos`. Los eventos
+     salen de una consulta nueva del puerto de pendientes, `clasificacionesDeLaLinea(lineaId)`: filtra por los cuatro nombres y por `lineaId`, que en
+     `activo_capitalizado` va dentro de `costos[]` (`datos -> 'costos' @> …`). La parte de ajustes va siempre en la última línea de su lado.
+2. **`PartidaPlanificada`** suma `inversaDe?: { origen, salida: HallazgoDeSalida, compra: { documentoId } | null }`. También se salta `planDesdeElInicio`
+   cuando trae `compra`. La completa una clase nueva, `InversorDeSalida`, en `aplicacion/casos-uso/hechos/`:
+   - busca el evento de la salida con `conDato` y, entre las partidas vigentes de `origen` (el costo o el documento), la de ese `hecho_evento_id`;
+   - si no hay partida, decide con las filas 3 a 7 de «La vuelta», para ese costo;
+   - con una partida de otro ejercicio, cambia las cuentas de resultados según el lado. Qué parte ya estaba en ajustes lo dice `historiaDeLaLinea`;
+   - al cerrar un costo por la fila 5, el procesador reprocesa la salida: los demás costos pueden estar listos.
+   - **Varias partidas por hecho:** el plan de `activo_capitalizado` de un bien de control es `partidas`, una por costo, con origen
+     `activos-fijos.clasificacion-de-costos` y su `clasificacionId`. Al reprocesar se omite el costo que **ya tiene** su partida vigente de ese mismo
+     evento, para no repetirla; si con eso no queda nada nuevo, el hecho sigue `contabilizado`.
+3. **`ConceptoDeGastoPendiente`** (código `concepto_de_gasto_pendiente`): lo lanza el resolutor **después** de decidir el caso, y solo si la
+   partida iba a usar el concepto. Mensaje: «Falta decir a qué gasto va. Complételo en Activos fijos, «Por capitalizar».»
+   - Antes de lanzarlo busca el último `concepto_de_gasto_completado` con ese `salidaId` y usa su concepto.
+4. **`ReglaDeConceptoCompletado`**: su hecho queda `sin_partida`. Después el procesador reprocesa la salida si estaba `con_error`. La
+   partida queda ligada al evento original, con su fecha o el primer día abierto. Volver a contabilizar el mes da lo mismo.
+5. **`LLAVES_DEL_DOCUMENTO`** no cambia: los eventos nuevos llevan `documentoId`. Las partidas de descarte son `accesoria`, así que ni son
+   el alta de la compra ni detienen su anulación. Las de costos son el alta de su propio recurso y no son accesorias.
+6. **`rolesDeLosModulos`**: `apertura_por_regularizar` suma `activos-fijos`.
+7. **Si la compra se anula y tiene partida propia**, su cancelación deshace también las partidas del descarte y de sus vueltas. **Si la recogió la
+   apertura, no** (D-5, decisión 9): esas partidas se quedan, y la de la anulación mira dónde está cada línea al anular. Se programa en
+   **CT-ORI-h**; entre los dos pasos, anular una compra así deja una diferencia visible en la cuadratura.
+
+### Rearme de la apertura
+
+La apertura nueva trae cada línea como esté al armar (CT-ORI-d). Para que nada se cuente dos veces, `CancelarAperturas`, después de anular
+lo registrado tarde:
+
+1. Toma los hechos de `linea_descartada`, `linea_devuelta`, `activo_capitalizado`, `mejora_capitalizada` y `costo_anulado`, con sus partidas
+   vigentes. Es una consulta nueva de `ConsultasDeApertura`: `clasificacionesDeCompras()`.
+2. **Decide por partida.** Anula, con auditoría, la de clasificación de una compra o nota cuya alta está, o acaba de quedar, `anterior_al_inicio`,
+   **sea cual sea su fecha**. Las demás se conservan, aunque sean del mismo hecho.
+3. **`registradasTarde` no toca las partidas de clasificación** (accesorias de un descarte o su vuelta, y las de origen
+   `activos-fijos.clasificacion-de-costos` que vienen de una compra): las decide el punto 2. Así no se anula el descarte del 20 de diciembre de una compra
+   que conserva su partida del 1 de enero. Las otras partidas de esos hechos (el lado del activo y los costos manuales) siguen como hoy.
+4. Todo hecho de esa lista que perdió alguna partida queda `pendiente`, no `anterior_al_inicio`: puede tener otros costos con partida. `ArmarAperturas` los
+   reprocesa al final, en la misma transacción y con la hora nueva de armado. Lo que la apertura ya trae sale sin partida, lo que conserva la suya no
+   se repite y la nota sin marca pasa a la transitoria.
+5. De una nota sin marca se anulan las partidas de todo el hecho y se vuelven a asentar, porque el lado del activo sí lleva partida.
+6. Con el mes de una partida por anular cerrado, rechaza, como hoy (`periodo.exigirAbierto()`).
+
+Una compra con partida propia no se toca. Si la apertura se cancela y no se vuelve a armar, esos hechos quedan `pendiente`; reprocesarlos antes
+de armar da el mismo resultado.
+
+| Caso, con una compra recogida | Después de rearmar |
+|---|---|
+| Descartada después de armar | La apertura ya no la trae en la puente. Partida anulada, transitoria en cero |
+| Descartada antes de armar y devuelta después | La apertura la trae. Partida anulada, puente una sola vez |
+| Registrada tarde y luego descartada | Se anulan la compra y el descarte; la apertura no la trae |
+| Compra con partida propia, descartada, aunque el descarte sea de antes del inicio | Sin cambios |
+| Bien de control con X (partida propia) e Y (recogida) | Solo se anula la de Y; el hecho sigue `contabilizado` por X |
+
+### Cuadratura mensual
+
+- `ResponderAContabilidadDeActivosFijos.saldos` con `proposito = 'cuadratura'` agrega **siempre** la línea de la puente, aun en cero. Un rol
+  sin cuenta y en cero no da hallazgo (CT-INV-a). El nivel sigue siendo `pide_motivo`.
+- **La apertura no cambia:** descartes y bienes de control cuentan como estén al armar. En la cuadratura cuentan **por fecha**.
+
+| Parte | Cuenta al corte `F` si |
+|---|---|
+| Costo de la línea | Documento vigente y fecha de efecto `<= F` (sin cambio) |
+| Capitalizado en activos | Vivo en `F` (sin cambio) |
+| Descartada | `dia_de_salida <= F` y no se ha devuelto, o `dia_de_vuelta > F` |
+| Bien de control | `dia_de_salida <= F` y vigente, o `dia_de_vuelta > F` |
+
+- `dia_de_salida` es el día en Guatemala de `creado_en`; `dia_de_vuelta`, el de `devuelto_en` o `anulado_en`.
+- **Excepción, para que los meses anteriores al armado cuadren:** si la apertura recogió la compra (fecha de efecto anterior al inicio
+  contable y documento registrado antes de armar), una salida o una vuelta hechas antes de armar cuentan desde siempre (`'-infinity'`),
+  porque la apertura ya las trae.
+- `CorteDeLaPuente` suma `proposito` e `inicioContable: { fecha, aperturaArmadaEn } | null`, del mediador (`contabilidad.fecha_de_inicio`), que
+  ya usa la bandeja.
+- **Las notas sin marca no entran:** sus dos partidas tienen la misma fecha y la puente queda en cero.
+- **Diferencias esperadas, que explica el motivo:** un hecho por completar o en espera, una partida que pasó al primer día abierto y una
+  compra anulada después del corte (como hoy; CT-ORI-h). Hasta CT-ORI-h, también una compra recogida, descartada después de armar y anulada.
+- **Se retira `puente_sin_modulo` con Activos fijos encendido:** `PUENTES` pierde `avisaEncendido`. Con el módulo apagado sigue saliendo,
+  con `pide_motivo`, y el texto pide primero el camino normal: «el módulo Activos fijos está apagado. Enciéndalo y, en «Por
+  capitalizar», capitalice o descarte cada compra; si no lo usará, reclasifique el saldo con una partida manual.»
+- **Rendimiento:** sirven `lineas_de_documento_activo_fijo_idx`, `costos_linea_idx` y `descartes_de_lineas_vigente_unico`. La
+  historia de descartes usa el índice nuevo `descartes_de_lineas_linea_idx`.
+
+### Activos fijos: servidor
+
+**Rutas**
+
+| Ruta | Permiso | Cambio |
+|---|---|---|
+| `GET /activos-fijos/bandeja/:lineaId/propuesta-de-gasto` | `activos-fijos.bandeja.ver` | Nueva. Devuelve `pideCausa`, `causaPropuesta`, `pideConcepto`, `conceptoPropuestoId` y `conceptos` (id y nombre) |
+| `POST /activos-fijos/bandeja/:lineaId/descartar` | `activos-fijos.bandeja.descartar` | Suma `causa` y `conceptoDeGastoId`, opcionales en el esquema |
+| `GET /activos-fijos/bandeja/por-completar` | `activos-fijos.bandeja.ver` | Nueva. Salidas vigentes sin concepto o causa; vacía sin Contabilidad activa |
+| `POST /activos-fijos/bandeja/descartes/:descarteId/completar` | `activos-fijos.bandeja.descartar` | Nueva. `{ causa?, conceptoDeGastoId? }` |
+| `POST /activos-fijos/costos/:costoId/concepto-de-gasto` | `activos-fijos.costos.crear` | Nueva. Solo un costo vigente de bien de control sin concepto |
+| Capitalizar líneas y registrar un costo manual | Los de hoy | Suman `conceptoDeGastoId` (en capitalizar, por asignación); el manual, `contrapartida` |
+
+No hay permisos nuevos: la propuesta trae los conceptos, para no exigir los del Libro de compras.
+
+**Reglas**
+
+- `pideCausa`: la emisión es anterior al inicio de la **empresa** (`cargaInicial.fechaDeInicio`), con Contabilidad activa o apagada. Sin
+  causa, `causa_de_descarte_requerida`; con causa en otra línea, `causa_de_descarte_no_aplica`.
+- `pideConcepto`: Contabilidad activa, línea en la puente y causa distinta de `saldos_iniciales`. Si falta,
+  `concepto_de_gasto_requerido`. Con Contabilidad apagada es opcional y se guarda si viene.
+- **Conceptos ofrecidos:** activos, sin marca de activo fijo ni de inventario. Vale para el descarte, el bien de control, su costo manual y
+  «Completar». El servidor valida lo mismo: `concepto_de_gasto_no_valido`. Si no hay ninguno: «No hay conceptos de gasto disponibles. Cree uno en
+  Conceptos de gasto o pídalo a quien administra el Libro de compras.», con el enlace solo para quien tiene el permiso.
+- **Concepto propuesto:** el del último descarte o bien de control de la empresa cuya línea tenía el mismo concepto de compra, si aún se
+  ofrece. Si no hay, vacío. En un costo manual de bien de control, el último con la misma clase de costo.
+- **Procedencia:** todo costo manual nuevo exige `contrapartida`, con Contabilidad activa o apagada.
+- **Fecha de una mejora o rebaja con notas de crédito** (C-7), con marca o sin ella: no puede ser anterior a la fecha de efecto de la nota, la mayor
+  entre su emisión y el inicio de la empresa. Con varias notas rige la más reciente. Se comprueba en `RegistrarMejora`, junto a `exigirFechaValida`,
+  con Contabilidad activa o apagada: `fecha_anterior_a_la_nota`, «La fecha no puede ser anterior a la de la nota de crédito (dd/mm/aaaa).» Se suma
+  al orden entre mejoras y notas de CT-ORI-e. Capitalizar desde la bandeja no la lleva: su evento usa la fecha del día (ver C-8).
+- Capitalizar a un activo que no es de control no admite `conceptoDeGastoId`; una nota sin marca llevada a control no lo pide.
+- **Completar** toma el candado de la línea, no cambia un concepto ya puesto (para eso, devolver y descartar de nuevo) y publica
+  `concepto_de_gasto_completado`.
+- **Descartes anteriores a este paso** (`evento_publicado = false`): salen en «por completar» también si les falta la causa. Al completarlos se
+  publica `linea_descartada` con su `descartadaEn`, y la columna pasa a `true`. Devolver uno sin completar no publica nada: su salida
+  nunca llegó a Contabilidad.
+- **Bienes de control y costos manuales anteriores:** su evento es de la versión 1 y no hay de dónde deshacer. Se anulan y se registran otra vez. Si alguno
+  es de un ejercicio cerrado, o ya tiene baja, venta o división, se detiene y vuelve al arquitecto y al contador (D-5, decisión 8).
+- Se retiran `AVISO_DE_DEVOLUCION_FUERA_DE_LA_PUENTE`, `quedoFueraDeLaPuente` y sus pruebas.
+
+**Aviso de la nota sin marca.** Al capitalizar o mejorar con una línea `enPuente = false`, con Contabilidad activa y la clave encendida, la
+respuesta trae en `avisos`: «Esta nota de crédito rebajó el gasto, no el activo. Puede aplicarla; avise a su contador para que revise la
+cuenta». Sale una vez por operación y no bloquea.
+
+**Aviso de la factura ya capitalizada.** Al descartar una nota marcada cuya factura ya tiene costos vigentes en un activo, con la clave encendida,
+`avisos` trae: «La factura de esta nota ya está en un activo. Si la nota rebaja su precio, aplíquela al activo en lugar de descartarla.» No bloquea.
+
+**Configuración** (`configuracion.ts`, con nombres en `etiquetas-de-configuracion.ts`)
+
+| Clave | Valores | Predeterminado | Niveles |
+|---|---|---|---|
+| `activos-fijos.bandeja.avisar_nota_sin_marca` | Sí / No | Sí | Cuenta y empresa |
+| `activos-fijos.bandeja.causa_al_descartar_compra_anterior` | `saldos_iniciales` «Ya está en los saldos iniciales»; `gasto` «Es un gasto»; `ninguna` «Obligar a elegir» | `saldos_iniciales` | Cuenta y empresa |
+| `activos-fijos.costos.procedencia_propuesta` | `segun_clase` «Según la clase de costo»; `ninguna` «Obligar a elegir» | `segun_clase` | Cuenta y empresa |
+| `activos-fijos.bandeja.avisar_nota_de_factura_capitalizada` | Sí / No | Sí | Cuenta y empresa |
+
+Los niveles son los que fijó el representante, iguales a la clave gemela de Inventarios. Ninguna es `publica`: llegan en las respuestas.
+
+**Auditoría.** `descartar` y `devolver` suman causa y concepto (por nombre). Completar deja `corregir` en `activos-fijos.bandeja` o
+`activos-fijos.costos`, con el registro como estaba. Las partidas anuladas al rearmar se auditan como hoy.
+
+**Excel.** Sin cambios: «Por capitalizar» no importa ni exporta, y los costos manuales no se importan. La hoja de Enlaces admite el rol
+nuevo y sus llaves con las mismas reglas por causa, incluidas las cuentas que se rechazan.
+
+### Libro de compras: la nota propone la marca de su factura
+
+- En `ResolutorDeLineas`, solo si la línea de una **nota de crédito** llega con `esActivoFijo = null`:
+  1. si la factura del libro tiene líneas con el mismo concepto, propone la marca cuando **todas** esas la llevan;
+  2. si no tiene ese concepto, la propone cuando **todas** las líneas de la factura la llevan;
+  3. en lo demás, o con una factura del sistema anterior, usa la del concepto, como hoy.
+- Si así queda como activo fijo y `esInventario` llegó nulo, no se marca inventario (una línea tiene un solo destino). Un valor explícito se respeta.
+- La bandeja de DTE ya manda `null`, así que lo recibe sin cambios. El formulario aplica la misma propuesta al elegir la factura, y la
+  marca queda a la vista para quitarla. No vuelve a proponer si el usuario ya la tocó.
+- No toca notas ya registradas ni pide migración.
+
+### Cliente
+
+- **Ventana de descarte:**
+  - causa (solo si `pideCausa`), concepto (solo si `pideConcepto`; se oculta con «Ya está en los saldos iniciales») y motivo;
+  - con causa pedida deja de decir «se toma como gasto». Ayuda: «Si el bien ya está en los saldos iniciales, el costo no va al gasto: queda en
+    Apertura por regularizar para que su contador lo salde. Lo usual es contra Proveedores, si la deuda quedó dos veces; corríjala también en
+    Cuentas por pagar. Si el bien se cargó como saldo inicial y su balance no lo traía, es contra Puente de apertura, hasta el valor neto
+    cargado.» La ayuda larga agrega lo de D-5, decisión 2;
+  - se quita el aviso temporal «Si la compra ya está en la contabilidad, avise a su contador…», si AF-3d ya lo puso.
+- **Capitalizar a un bien de control:** el concepto, en cada parte. **Costo manual:** «De dónde sale este costo», con las ayudas
+  de D-5, decisión 1, y, en un bien de control, el concepto.
+- **Mejora:** si junta compras y notas, la ayuda de la fecha dice que las compras pueden ir en otra mejora.
+- **Libro de compras:** `AYUDA_DE_ANULAR` toma el texto de D-5, decisión 5.
+- **«Por capitalizar»:** tarjeta «Falta el concepto de gasto» con las salidas por completar y un botón «Completar». No aparece vacía.
+- **Contabilidad:** un hecho con `concepto_de_gasto_pendiente` enlaza a «Por capitalizar». Los nombres de los eventos y del rol se suman
+  a sus textos.
+
+### Con otros módulos y módulos apagados
+
+| Situación | Qué pasa |
+|---|---|
+| Contabilidad apagada | Los eventos se guardan; no se pide concepto y la causa sí. Al encenderla y reprocesar, solo quedan por completar los que usan el gasto |
+| Activos fijos apagado | Nadie informa la puente: `puente_sin_modulo` con su texto nuevo. Los hechos ya registrados se contabilizan igual |
+| Cultivos | Una línea marcada como activo fijo no se asigna a un ciclo, ni descartada (`lineaAsignableSql`): su costo no se cuenta dos veces. Sin cambios |
+| Inventarios | Su puente y su causa al descartar no cambian; la causa va en INV-5d. Un costo con origen `inventario` sigue sin partida aquí |
+| Otra empresa de la misma cuenta | RLS por empresa y llaves compuestas: no ve ni completa salidas ajenas |
+
+### Lo menor de CT-ORI-d
+
+1. **`avisoDeCostosPosteriores`:** `activosConCostoPosterior` separa los activos por su costo. Si viene de una línea marcada con fecha de
+   efecto anterior al inicio, el texto es: «… cuyo costo se capitalizó después. Ese costo ya está en «Compras de activos por capitalizar»: no
+   lo sume otra vez.» Los demás conservan el actual. Un activo con las dos clases sale en los dos.
+2. **Aviso al devolver:** desaparece.
+3. **`puente-sin-modulo.ts`:** resuelto en «Cuadratura mensual».
+4. **Caso 18** (otra empresa de la misma cuenta): gana su prueba. El texto de la anulación FEL (`textos-de-documentos.ts`) ya tiene respuesta (D-5,
+   decisión 5) y va en el paso 10. Ningún artículo se cita en pantalla hasta cotejarlo con el texto oficial.
+
+### Pasos (un commit cada uno)
+
+1. **Base de datos y dominio de Activos fijos:** migración `0017`, `causa`, `concepto`, `contrapartida` y raíz en el dominio y el repositorio.
+2. **Contratos y eventos:** los tres nuevos, la versión 2 y el IVA no acreditable por acumulado. Se revisan las pruebas que listan eventos.
+3. **Motor:** `decideLaFecha` y su paso por `planDesdeElInicio`, `historiaDeLaLinea` (pura, con sus ejemplos), `InversorDeSalida` por costo, el reproceso
+   que no repite partidas y `ConceptoDeGastoPendiente`, con dobles.
+4. **Reglas:** descarte, vuelta, bien de control, nota sin marca y concepto completado. `contador-guatemala` revisa aquí, con el código, «Otro
+   ejercicio»; no frena.
+5. **Costos manuales:** traer `integracion-b`, rol, migración de Contabilidad, contrapartida, cuentas que se rechazan y pruebas que cuentan los roles.
+6. **Rearme:** `CancelarAperturas` y `ArmarAperturas`.
+7. **Cuadratura:** la consulta por fecha (primero, probada contra PostgreSQL), `PUENTES` y lo menor 1 y 3.
+8. **Activos fijos, rutas:** propuesta, descartar, completar, fecha de la mejora con notas, las cuatro claves, avisos y auditoría;
+   se retira el aviso al devolver.
+9. **Libro de compras:** la marca propuesta en la nota.
+10. **Cliente:** ventanas, tarjeta por completar, textos y ayudas.
+11. **Documentos:** `diseno-activos-fijos.md` §5.4, §5.5, §6 y §9; la prueba 23; filas y bitácora.
+
+Ningún paso espera una validación.
+
+### Pruebas
+
+Salvo que se diga otra cosa, con PostgreSQL y revisando **cada** cuenta, no solo la puente.
+
+1. **Nota sin marca:** mismo ejercicio, otro, recogida, pendiente, con error y sobre factura de un ejercicio cerrado (abonó `otros_ingresos`).
+   Aplicarla y anularla, en un activo y en una mejora con exceso.
+2. **Nota con dos costos**, uno anulado: solo se deshace el suyo. **Pasada a otra obra** en otro ejercicio: sin ingreso ni ajuste; al
+   anularla después, queda en cero.
+3. **Descartar y devolver:** antes y después de armar; compra recogida, con partida propia y registrada tarde. Tres idas y vueltas seguidas,
+   también **todas dentro del año siguiente** al de la compra: resultados en cero y ajustes con el costo solo mientras esté descartada.
+4. **Descartar, devolver y descartar** una compra recogida: siempre la transitoria.
+5. **En otro ejercicio,** revisando gasto, `otros_ingresos` y ajustes:
+   - a) descartada en 2026 (gasto), devuelta en 2027 (`otros_ingresos`) y descartada en 2027 (gasto de 2027);
+   - b) compra de 2026 descartada, devuelta y descartada en 2027: las tres con ajustes, y el gasto de 2027 en cero;
+   - c) la b, devuelta y descartada otra vez en 2028: ajustes, y los resultados de 2028 en cero;
+   - d) b y c con `ajustes_de_ejercicios_anteriores` enlazada a una cuenta de balance y a una de resultados;
+   - e) nota marcada de diciembre descartada en enero: abona `otros_ingresos`; devuelta el mismo año, sale de ahí; devuelta en otro, Debe ajustes; y
+     descartada otra vez, Haber ajustes;
+   - f) en partes: el ejemplo de Q4,000.00 y Q6,000.00, con IVA no acreditable;
+   - g) descartada con «Ya está en los saldos iniciales» entre dos descartes como gasto: no cambia la historia.
+6. **Rearme:** los cinco casos de su tabla (en el de X e Y, la partida de X no se anula ni se repite), una nota sin marca que pasa a recogida y un mes cerrado que rechaza.
+7. **Bien de control:** entero, en parte (tres partes con un IVA que no divide exacto), nota marcada, nota sin marca y deshecho.
+   Con X e Y: los tres casos de la tabla de «La vuelta».
+8. **IVA:** sin crédito fiscal, con y sin cuenta propia de IVA no acreditable. Entre la salida y la vuelta se cambia el enlace del gasto: todo en cero.
+9. **Causas:** la contabilidad desde el inicio de la empresa, cada causa antes de armar (con «Ya está en los saldos iniciales», el gasto no cambia) y
+   su devolución; nota de crédito con cada causa. **Con la fecha del sistema anterior al inicio contable** (el ejemplo del 20 de
+   diciembre): cada causa, bien de control y su devolución, con todas las partidas en la fecha de inicio y la puente sin diferencia; después se
+   rearma y nada cambia. Lo mismo con la compra recogida (sin partida) y con la compra pendiente (espera); los tres valores de la clave; línea que no pide causa.
+10. **Concepto:** falta y lo pide; se completa y la partida toma la fecha original; con el mes cerrado, el primer día abierto; se devuelve sin
+    completar (los dos `sin_partida`), en línea y al reprocesar; no se pide para la transitoria ni para ajustes; inactivo, de activo fijo o
+    de otra empresa, rechazado.
+11. **Descarte viejo** (`evento_publicado = false`): se completa y respeta si fue antes o después de armar; devuelto sin completar, no publica.
+12. **Compra anulada** con una línea descartada, y descartada y devuelta: cada cuenta en cero.
+13. **Costos manuales:** cada llave, con y sin enlace; rubro no admitido, también por Excel; bien de control; varias procedencias en una
+    mejora; anular uno de la versión 1 y uno de la 2. `compra_sin_factura` con y sin enlace; donación a un gasto, rechazada, y a ingresos
+    diferidos, aceptada. Cuenta de la puente o de un rol que cuadra otro módulo, rechazada en los dos sentidos y por Excel; `mano_de_obra_por_asignar`,
+    aceptada. Procedencia pedida con Contabilidad activa y apagada; los dos valores de `procedencia_propuesta`.
+14. **Cuadratura:** sin diferencia con compras por capitalizar, descartadas y en control; con una diferencia real; en cero con saldo en el
+    mayor; corte de un mes anterior al armado; descarte del mes siguiente al corte; Activos fijos apagado.
+15. **Avisos:** nota sin marca con la clave encendida, apagada y sin Contabilidad; una sola vez con dos notas; los dos textos de costos posteriores;
+    la factura ya capitalizada, con su clave encendida y apagada; catálogo sin conceptos que ofrecer.
+16. **Libro de compras:** las tres reglas de la propuesta, valor explícito, concepto de inventario, factura del sistema anterior y bandeja de DTE.
+17. **Contabilidad apagada** con descarte, vuelta, control y nota; después se enciende y se reprocesa dos veces, con el mismo resultado.
+18. **Volver a contabilizar el mes** de una salida, y el de su vuelta.
+19. **Acceso:** sin permiso, en cada ruta nueva; otra empresa de la misma cuenta (caso 18).
+20. **Cliente:** qué campos muestra cada ventana, la tarjeta por completar y los textos.
+21. **Fecha de la mejora:** mejora de diciembre con nota de enero, rechazada con marca y sin ella; con varias notas rige la más reciente; nota emitida
+    antes del inicio de la empresa (rige el inicio); el mismo día, aceptada; con Contabilidad apagada, igual.
+
+### Fuera de alcance
+
+- AF-3d: lista de descartadas y compra anterior en un activo nuevo. Cuando exista, muestra la `causa`.
+- CT-ORI-h: anular una compra recogida (punto 7 del motor). CT-INV-d: igualar la nota sin marca de otro ejercicio en Inventarios. INV-5d: la causa en Inventarios.
+- Cambiar la marca de una línea ya registrada, y ligar la planilla o la DUCA con el activo sin escribirlas a mano.
+
+### Por confirmar
+
+**C-1 a C-7 y P-1 a P-3: respondidas** en la respuesta que sigue. Queda una pregunta nueva, que no frena ningún paso:
+
+| # | Para | Pregunta | Recomendación | Mientras tanto |
+|---|---|---|---|---|
+| C-8 | `representante-del-usuario`, con `contador-guatemala` | Capitalizar desde la bandeja una nota de crédito **sin marca** cuando la empresa aún no llega a su fecha de inicio: el evento lleva la fecha del día, que es anterior a la fecha de efecto de la nota. El lado del activo entra a la apertura y el de la nota se asienta el día de inicio. ¿Se rechaza hasta esa fecha, con el mensaje de C-7? | Sí: es la misma regla de C-7 y solo alcanza a quien carga datos antes de empezar. Se decide con AF-3d, que abre ese camino | No se programa un caso especial; la diferencia se vería en la cuadratura |
+
+### Respuesta del representante del usuario (2026-12-23): CT-ORI-g, C-1 a C-7, P-1 a P-3 y aviso para CT-ORI-h
+
+El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada se le escala. Sale de los tres dictámenes y de leer el diseño y parte del código, sin ejecutar pruebas; los montos están calculados a mano. «La puente» es `puente_compras_de_activos` y «la transitoria», `apertura_por_regularizar`. **D-2** es la decisión 2 de la respuesta de CT-ORI-d del 2026-12-22.
+
+La validación de `contador-guatemala` que pedía el diseño queda cumplida con su dictamen. **El paso 5 ya no espera a nadie.**
+
+| Asunto | Decisión | Predeterminado | Configurable por empresa | Dónde |
+|---|---|---|---|---|
+| C-1. Costos manuales | Aceptada con los ajustes del contador y la llave nueva `compra_sin_factura` | Cuenta por procedencia; sin enlace, `falta_enlace` (la donación, `otros_ingresos`) | La cuenta de cada llave, dentro de sus rubros | Pasos 1, 5 y 10 |
+| C-2. Bien cargado como saldo inicial que no estaba en el balance | Confirmada: contra `puente_de_apertura`, hasta el valor neto cargado | Solo ayuda | Nada | Paso 10 |
+| C-3. Nota sin marca de otro ejercicio, en Inventarios | Se iguala: a ajustes | `ajustes_de_ejercicios_anteriores` | La cuenta | Paso nuevo CT-INV-d |
+| C-4. IVA no acreditable | Aparte del gasto | Aparte si hay enlace; si no, al mismo gasto | El enlace | Paso 4 |
+| C-5 y C-6. Otro ejercicio | Regla por lado: Debe a ajustes, Haber a `otros_ingresos` | La regla | Las cuentas | Pasos 3 y 4 |
+| C-7. Mejora con fecha anterior a su nota | **Se rechaza** | Rechazo | Nada | Paso 8 |
+| C-7. Texto de la anulación FEL | Se corrige | Texto nuevo | Nada | Paso 10 |
+| P-1. Procedencia con Contabilidad apagada | **a:** se pide siempre | Se propone según la clase de costo | La propuesta, con clave nueva | Pasos 5, 8 y 10 |
+| P-2. Conceptos al descartar | **a:** activos, sin marca de activo fijo ni de inventario | El último usado | El catálogo de conceptos | Pasos 8 y 10 |
+| P-3. Registros anteriores al paso | **a:** anular y registrar otra vez | — | Nada | Antes de aplicar `0017` |
+| CT-ORI-h y la puente | Anular una compra recogida no deshace sus partidas de clasificación | La regla | Solo las cuentas | CT-ORI-h |
+| Descartar una nota cuya factura ya está capitalizada | Avisa, no bloquea | Aviso encendido | El aviso, con clave nueva | Pasos 8 y 10 |
+
+**Por qué**
+- En lo contable se sigue al contador y en los datos, al arquitecto. No hay desacuerdo entre ellos: sobre CT-ORI-h llegaron por separado a la misma salida.
+- Es lo conservador con el impuesto: un costo de otro año o sin factura no entra callado al gasto deducible de este año.
+- D-2 y la regla de CT-INV-a para la nota de otro ejercicio las fijaron el representante y el contador, no el dueño.
+- Nada depende del rubro, del régimen de IVA o ISR ni de ser agente de retención. Sin crédito fiscal cambia el monto, no la regla.
+
+**Resumen de los dictámenes**
+- **`contador-guatemala`: correcto con ajustes.** Valida C-1 a C-6 y rechaza C-7 como estaba propuesta: con una nota de enero en una mejora de diciembre, los dos ejercicios quedan mal y ninguna cuadratura lo muestra. Pide `compra_sin_factura`, la regla por lado y el texto nuevo de la FEL. Usó copias no oficiales de la ley y extractos de buscador. **Ningún artículo se cita en pantalla hasta cotejarlo con el texto oficial.**
+- **`arquitecto-de-datos`: nada de los datos frena el paso.** Elige excluir de la cancelación las partidas de clasificación y descarta usar el estado al armar: en un bien de control deshecho después de armar, la puente quedaría con Q10,000.00 de más. Corrige el momento de la consulta de datos y apoya P-1 = a y P-3 = a.
+- **`representante-del-usuario` (dictamen previo): P-1, P-2 y P-3 = a.** Se conserva, con dos cambios: la opción «Compra o servicio sin factura» queda aprobada y la consulta de datos cambia de momento.
+
+#### 1. C-1. Costos manuales
+
+- **Llave nueva `compra_sin_factura`,** «Compra o servicio sin factura»; por ejemplo, un albañil pagado en efectivo.
+  - Rubros: `proveedores`, `otras_cuentas_por_pagar`, `cuentas_por_pagar_partes_relacionadas`, `anticipos_a_proveedores` y `otros_activos`. Nunca ingresos. Sin enlace, `falta_enlace`.
+  - Se suma al `check` `costos_contrapartida` de la migración `0017`.
+- **`donacion_recibida`:** solo cuentas de ingreso (`soloIngresos`) y el rubro `ingresos_diferidos`, para donaciones con condiciones por cumplir. Lo que da un socio es `aporte`.
+- **Cuenta que se rechaza en todas las llaves,** en pantalla y por Excel:
+  - la enlazada a la puente;
+  - la de un rol cuyo saldo informa otro módulo para la cuadratura, como `proveedores` de Cuentas por pagar o las provisiones de Planilla.
+  - Se comprueba también al revés: al enlazar uno de esos roles a una cuenta que ya usa un costo manual.
+  - `mano_de_obra_por_asignar` **sí se admite** en `planilla_de_obra`: según el código, Planilla no informa su saldo.
+  - Mensaje: «Esta cuenta la cuadra otro módulo. Use una cuenta aparte, por ejemplo «Proveedores del exterior por importaciones».»
+- **El pago** se registra contra la misma cuenta. Por eso `efectivo` no se admite en las llaves con rubros limitados: el banco se abonaría dos veces.
+- **Libro fiscal:** en `compra_sin_factura` y `desmantelamiento` se propone «no aplica al libro fiscal», con el motivo ya escrito («Sin factura» y «Es una estimación»). Se puede cambiar en cada costo, así que no lleva clave.
+- **Ayudas** (sin nombres de cuentas):
+
+| Opción | Texto |
+|---|---|
+| Importación | «No incluya el IVA si le da crédito fiscal. El flete, el agente de aduana y lo demás que tenga factura entra por el Libro de compras, no aquí.» |
+| Planilla de obra | «Sueldos de quienes trabajaron en la obra, con su cuota patronal y prestaciones, que ya registró en su planilla. No incluya gastos de administración. Si son de un año anterior, avise a su contador.» |
+| Compra o servicio sin factura | «Si el vendedor no factura, consulte a su contador si corresponde una factura especial.» |
+| Otra | Se lee «Otra (la revisa el contador)» |
+
+- **Fijo:** que ningún costo manual vaya a la puente. No hay una compra del libro que la salde.
+
+#### 2. C-2. Ayuda para saldar la transitoria
+
+Reemplaza a «Lo usual es contra Proveedores» en la ventana de descarte: «Lo usual es contra Proveedores, si la deuda quedó dos veces; corríjala también en Cuentas por pagar. Si el bien se cargó como saldo inicial y su balance no lo traía, es contra Puente de apertura, hasta el valor neto cargado.»
+
+En la ayuda larga se agrega:
+- con un bien de Q10,000.00 y Q1,000.00 de depreciación, la partida es por Q9,000.00 y el contador clasifica los Q1,000.00 restantes;
+- si el bien nunca estuvo en el balance, es preferible quitar el saldo inicial y capitalizar la factura.
+
+#### 3. C-3. Inventarios se iguala, en CT-INV-d
+
+- La nota sin marca de un ejercicio anterior va a `ajustes_de_ejercicios_anteriores` y no al gasto del concepto. Alcanza a la devolución y a la rebaja de costo que usan esa tabla.
+- Solo para hechos nuevos: lo ya contabilizado no se reprocesa.
+- El aviso del cierre se conserva y agrega: «No corrige la declaración de ISR del año anterior; su contador decide si se rectifica.»
+- No frena CT-ORI-g.
+
+#### 4. C-4, C-5 y C-6. Una regla por lado
+
+Reemplaza la fila «Otro ejercicio» de D-2 y vale para las salidas y las vueltas de Activos fijos. Se aplica la primera fila que corresponda:
+
+| Orden | Situación | Línea al Debe | Línea al Haber |
+|---|---|---|---|
+| 1 | La recogió la apertura, o la causa es «Ya está en los saldos iniciales» | Transitoria | Transitoria |
+| 2 | De otro ejercicio | `ajustes_de_ejercicios_anteriores` | `otros_ingresos` (`recuperacion_de_costos`) |
+| 3 | Del mismo ejercicio | Gasto del concepto y, aparte, `iva_no_acreditable` | Lo mismo |
+
+- No cambia lo ya decidido: lo hecho antes de armar, sobre una compra recogida, no lleva partida; y si el origen está pendiente o con error, espera.
+- **Vuelta:** copia al revés las cuentas de la salida. Solo cambian las de resultados, con la fila 2, cuando la salida es de un ejercicio anterior.
+- **Nota marcada:** «otro ejercicio» se cumple si lo es **la factura o la partida de la nota**. Descartar en enero una nota de diciembre abona `otros_ingresos`, no ajustes.
+- **Una línea que ya está en ajustes conserva esa cuenta al volver,** aunque el rol esté enlazado a una cuenta de resultados.
+- **Precisión del representante, que sale de esa regla.** El diseño mira el ejercicio de la última vuelta, y eso falla si la vuelta abonó ajustes. Compra de 2026 por Q10,000.00:
+
+| Historia | Última vuelta | Al descartar otra vez en 2027 |
+|---|---|---|
+| Descartada en 2026 (gasto) y devuelta en 2027 | Haber `otros_ingresos` | Gasto de 2027: se compensa con ese ingreso |
+| Descartada en 2027 (ajustes) y devuelta en 2027 | Haber ajustes | **Ajustes,** no gasto: el costo sigue siendo de 2026 |
+
+  `contador-guatemala` la revisa junto con el código del paso 4; no frena.
+- **Predeterminado:** la regla. **Configurable:** las cuentas, por enlace, y el concepto. **Fijo:** la precedencia; si se pudiera elegir, la ida y la vuelta no sumarían cero.
+
+#### 5. C-7. La mejora no va antes que su nota
+
+- La fecha de una mejora o rebaja que incluya una nota de crédito, con marca o sin ella, no puede ser anterior a la fecha de efecto de la nota: la mayor entre su emisión y el inicio de la empresa. Con varias notas rige la más reciente.
+- Se comprueba con Contabilidad activa o apagada, y se suma al orden entre mejoras y notas de CT-ORI-e.
+- Mensaje: «La fecha no puede ser anterior a la de la nota de crédito (dd/mm/aaaa).» Si junta compras y notas, la ayuda dice que las compras pueden ir en otra mejora.
+- Capitalizar desde la bandeja no necesita la regla: según el código, su evento lleva la fecha del día.
+- **Por qué se bloquea y no solo se avisa:** el error no se ve en ninguna revisión y siempre hay una fecha correcta. Por lo mismo es **fijo**.
+
+**Texto de la anulación FEL** (`AYUDA_DE_ANULAR`, en `textos-de-documentos.ts` del Libro de compras): «Esto anula únicamente el registro en Arrancar, no la factura en la SAT. Allá solo puede anularla su emisor, por lo general hasta el vencimiento de la declaración del IVA del mes de la factura; después, solo si la SAT le aprueba una anulación extemporánea. Si hubo una devolución o un descuento, lo que corresponde es una nota de crédito.»
+
+#### 6. P-1 = a. La procedencia del costo manual se pide siempre
+
+- **Por qué:** la conoce quien registra el costo, no el contador meses después. Es el criterio ya usado con la causa del descarte. Además, no hay pantalla para completarla luego y el costo quedaría `con_error` al encender Contabilidad.
+- El dominio la exige en todo costo manual nuevo. La columna admite nulo solo por los anteriores.
+- Si se eligió mal, se anula el costo y se registra otra vez, como hoy.
+- **Clave nueva `activos-fijos.costos.procedencia_propuesta`:** `segun_clase` (predeterminado) o `ninguna` (obliga a elegir). Niveles: cuenta y empresa.
+- **Fijo:** que se pida. No lo impone una ley; sin el dato no hay contrapartida.
+
+#### 7. P-2 = a. Solo conceptos de gasto
+
+- Se ofrecen los conceptos activos, sin marca de activo fijo ni de inventario. Vale para el descarte, el bien de control, su costo manual y «Completar»; el servidor valida lo mismo.
+- **Por qué:** elegir uno marcado repite el error que se corrige. Inventarios ya aplica esa regla.
+- Si no hay ninguno: «No hay conceptos de gasto disponibles. Cree uno en Conceptos de gasto o pídalo a quien administra el Libro de compras.» El enlace sale solo a quien tiene el permiso.
+- **Predeterminado:** el último usado, como en el diseño, o vacío. **Configurable:** el catálogo y sus marcas; sin clave nueva. **Fijo:** excluir los marcados.
+
+#### 8. P-3 = a. Registros anteriores al paso
+
+- No se programa una pantalla para datos que no existen: la consulta dio 0 descartes, 0 costos manuales y 0 costos de bienes de control en desarrollo, y no hay clientes.
+- **Cuándo se repite:** antes de aplicar `0017` en cualquier base que ya tenga datos (desarrollo, demostración o copia de un cliente). Reemplaza «antes de la primera instalación en producción», que empieza vacía. Se corre con el usuario propietario, porque con `arrancar_app` RLS daría 0 siempre.
+- **Si hay filas:**
+  - descartes: «Por completar», ya diseñado;
+  - bienes de control **y costos manuales**: anular y registrar otra vez;
+  - si alguno es de un ejercicio cerrado, o ya tiene baja, venta o división, se detiene y vuelve al arquitecto y al contador: rehacerlo cambiaría el año del gasto o perdería su historia.
+- La migración no llena datos ni inventa una procedencia.
+
+#### 9. CT-ORI-h. La puente no se abona dos veces
+
+Reemplaza el aviso del punto 7 del «Motor de Contabilidad». **Si la compra la recogió la apertura, anularla no deshace las partidas de descarte, devolución o cambio de marca de inventario ya contabilizadas.** La partida de la anulación mira dónde está cada línea al anular, como ya dice la tabla de P-1 de CT-ORI-d, que no cambia. Si la compra tiene partida propia, anularla deshace todo.
+
+Compra recogida de Q10,000.00 sin IVA, con Debe a Proveedores por 10,000.00 al anularla (+ deudor, − acreedor):
+
+| Caso | Puente al final | Transitoria al final |
+|---|---|---|
+| Descartada después de armar | 0 | 0 |
+| Descartada antes de armar y devuelta después | 0 | −10,000.00 |
+| Llevada a bien de control antes de armar y deshecha después | 0 | −10,000.00 |
+
+El saldo de la transitoria lo clasifica el contador, como ya manda P-1 de CT-ORI-d. Entre CT-ORI-g y CT-ORI-h, anular una compra así deja una diferencia visible en la cuadratura. No frena, porque los dos pasos son obligatorios antes del primer cliente. **Fijo:** qué se deshace; si se pudiera elegir, la puente no llegaría a cero.
+
+#### 10. Aviso al descartar una nota cuya factura ya está capitalizada
+
+- Texto: «La factura de esta nota ya está en un activo. Si la nota rebaja su precio, aplíquela al activo en lugar de descartarla.» No bloquea.
+- **Clave nueva `activos-fijos.bandeja.avisar_nota_de_factura_capitalizada`:** Sí / No, `Sí` por omisión, niveles cuenta y empresa. El contador no pedía clave; se agrega porque el dueño quiere que se pueda cambiar lo que el sistema avisa.
+
+#### Migración de Contabilidad
+
+`0028` ya es de CT-ORI-f. Antes del paso 5 se trae `integracion-b` a la rama y se genera ahí con `bd:generar`. Si después entra otra, como la de PL-8g, se borran el SQL, su snapshot y su entrada del `_journal.json`, y se genera de nuevo; no se renombra a mano. La migración nueva se suma a la lista `MIGRACIONES` de `contabilidad/dominio/enlaces-rol-valido.prueba.ts`.
+
+#### Pruebas que se agregan a CT-ORI-g
+
+1. `compra_sin_factura` con y sin enlace; donación a un gasto, rechazada, y a ingresos diferidos, aceptada.
+2. Cuenta de la puente o de un rol que cuadra otro módulo, rechazada en los dos sentidos y por Excel; `mano_de_obra_por_asignar`, aceptada.
+3. Nota de diciembre descartada en enero: abona `otros_ingresos`. Devuelta en otro ejercicio: Debe ajustes.
+4. **La prueba 5 se separa** en las dos historias de la decisión 4, y revisa que ajustes se conserve al volver.
+5. Mejora de diciembre con nota de enero, rechazada con marca y sin ella; con varias notas rige la más reciente; con Contabilidad apagada, igual.
+6. Procedencia pedida con Contabilidad activa y apagada; los dos valores de `procedencia_propuesta`.
+7. Catálogo sin conceptos que ofrecer; aviso de la factura capitalizada, encendido y apagado.
+
+#### Filas de las tablas de pasos (también en `diseno-cultivos.md`)
+
+**CT-ORI-g:** «Diseño de datos listo (2026-12-23), falta validarlo» pasa a «Diseño validado por `contador-guatemala` (2026-12-23), correcto con ajustes; ver la respuesta del representante a C-1 a C-7 y P-1 a P-3». Sigue pendiente de programar.
+
+**CT-ORI-h, se agrega al final:** «En una compra recogida por la apertura, anularla no deshace sus partidas de clasificación, de las dos puentes. En un solo commit con la partida: (1) `CanceladorDePartidas.cancelar` deja las accesorias de clasificación si el alta quedó `anterior_al_inicio`; (2) `BuscadorDeAnulacion.sinAnulados` no las descarta en ese caso; (3) la regla cubre también la marca de inventario; (4) una compra con partida propia no cambia; (5) devolver una línea de una compra anulada se rechaza (hoy `DevolverLinea` no lo comprueba de forma explícita). Pruebas, revisando cada cuenta: los tres casos de la tabla; nota de crédito; descarte `con_error` al anular, reprocesado antes y después; rearmar después de anular; marca de inventario. Ver la respuesta de CT-ORI-g, decisión 9.»
+
+**Fila nueva, después de CT-INV-bc:**
+
+| **CT-INV-d** | **Pendiente; antes del primer cliente en producción con Inventarios.** La nota de crédito sin marca de un ejercicio anterior va a `ajustes_de_ejercicios_anteriores` y no al gasto del concepto, en la devolución y en la rebaja de costo. Solo hechos nuevos. El aviso del cierre se conserva y dice que no corrige la declaración de ISR. Pruebas: mismo ejercicio (sin cambio), otro ejercicio, su anulación, con y sin crédito fiscal, y lo ya contabilizado sin reprocesar. Validado por `contador-guatemala` (C-3 de CT-ORI-g) | backend | CT-INV-b | — |
+
+#### Otros textos por corregir
+
+- **«CT-ORI-g: diseño de datos»:**
+  - `check` `costos_contrapartida`, tabla de «Costos manuales» y «Datos existentes»;
+  - tablas de «La salida» y «La vuelta», y la definición de «Otro ejercicio»;
+  - punto 7 del motor y «Migraciones»;
+  - tabla de «Configuración», con las dos claves nuevas;
+  - paso 5, sin «Espera C-1», y prueba 5;
+  - «Lo menor de CT-ORI-d», punto 4: el texto de la FEL ya tiene respuesta;
+  - «Por confirmar»: C-1 a C-7 y P-1 a P-3 respondidas, con enlace aquí.
+- **D-2:** la fila «Otro ejercicio» remite a la decisión 4 de esta respuesta.
+- **CT-INV-a:** la nota sin marca de otro ejercicio remite a CT-INV-d.
+- **`diseno-activos-fijos.md`:** la regla de fecha de las mejoras con notas de crédito.
+- **`docs/PLAN.md`:** bitácora con esta respuesta. **`docs/DONDE-QUEDAMOS.md`:** CT-INV-d en lo obligatorio antes del primer cliente con Inventarios.
+- Las respuestas CU-CT y §9.3 de Cultivos no cambian.
+
+#### Pendientes que no frenan
+
+- `contador-guatemala`: cotejar con el texto oficial la LAT (arts. 21 y 23, literales d y e), la Res. SAT-DSI-1793-2026 y la NIIF para las PYMES (10.21, 17.10 y 17.11).
+- `contador-guatemala`, **antes de programar la anulación en Ventas:** confirmar si las facturas a consumidor final solo se pueden anular el mismo día o el siguiente. Hoy solo lo dicen dos fuentes de terceros que no pudo abrir. Se anota en `diseno-ventas-y-caja.md`; si se confirma, el plazo va como parámetro con vigencia.
 
 **No se escala al dueño:** no hay gasto, nada es irreversible, no cambia una decisión suya y no hay desacuerdo legal entre los especialistas.
 

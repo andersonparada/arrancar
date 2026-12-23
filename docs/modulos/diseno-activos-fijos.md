@@ -841,6 +841,10 @@ sobre la fecha de la mejora), con la base de §7.3 y §7.4 (V-3). Si lo agregado
 pantalla sugiere darlo de alta como **componente** en vez de mejora. Anular: solo si ningún cierre usó sus tramos; anula
 los costos y deja los tramos `vigente = false`; audita `anular`.
 
+**Con notas de crédito (CT-ORI-g, decidido el 2026-12-23, por programar):** la fecha de una mejora o rebaja que incluya una nota, con marca de activo
+fijo o sin ella, no puede ser anterior a la fecha de efecto de la nota (la mayor entre su emisión y el inicio de la empresa); con varias rige la más
+reciente. Vale con Contabilidad activa o apagada. Ver `diseno-contabilidad.md`, respuesta del representante a CT-ORI-g, decisión 5.
+
 ### 6.7 Traslados (`TrasladarActivos`, `AnularTraslado`; `traslados.crear`, `traslados.anular`)
 
 Uno o varios activos (una boleta por traslado, con todos sus activos: `traslados` lleva un `grupo_id` uuid común para
