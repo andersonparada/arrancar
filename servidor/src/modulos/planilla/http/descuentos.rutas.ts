@@ -71,6 +71,11 @@ function rutasDeLectura(app: Aplicacion, controlador: DescuentosControlador): vo
     preHandler: ver,
     handler: controlador.listar,
   });
+  app.get(`${RUTA}/conceptos-elegibles`, {
+    schema: { tags: etiquetas },
+    preHandler: ver,
+    handler: controlador.conceptosElegibles,
+  });
   app.get(`${RUTA}/:descuentoId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
 }
 

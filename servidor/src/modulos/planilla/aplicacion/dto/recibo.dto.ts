@@ -2,6 +2,7 @@ import type { PapelDeInterviniente } from '../../dominio/datos-de-planilla.js';
 import type { Naturaleza, TipoDeConcepto } from '../../dominio/naturalezas.js';
 import type { VistaDeMontos } from './planilla.dto.js';
 import { conAvisoDeCuotaAsumida } from './aviso-de-cuota-asumida.js';
+import { conEnlacesDeAvisos } from './enlaces-de-avisos.js';
 import { conEmbargosGenericos, puedeVerEmbargos } from './rotulo-de-embargos.js';
 
 /** Un aviso del cálculo: su código y, si hace falta, un dato corto. Su única cifra es `monto`. */
@@ -14,6 +15,8 @@ export interface AvisoDeReciboDto {
   causa?: string;
   /** Con `cuota_del_mes_con_faltante` o `cuota_laboral_a_cargo_de_la_empresa`: la cifra; sin `planilla.montos.ver` no sale. */
   monto?: string;
+  /** A qué ficha ir para corregir lo que dice el aviso. */
+  enlace?: { trabajadorId: string };
 }
 
 /** Una línea del recibo; el dinero viaja como texto con dos decimales, o `null` sin permiso de ver montos. */
@@ -152,7 +155,7 @@ const DINERO_DE_LA_LINEA = ['base', 'monto', 'pendienteNoDescontado', 'montoAjus
 
 /** El único lugar donde se decide qué cifras de un recibo ve cada quien: sin `montos.ver`, el dinero sale en `null`. */
 export function proyectarMontosDeRecibo(recibo: ReciboDto, vista: VistaDeMontos): ReciboDto {
-  const conAviso = conAvisoDeCuotaAsumida(recibo);
+  const conAviso = conEnlacesDeAvisos(conAvisoDeCuotaAsumida(recibo));
   const visible = puedeVerEmbargos(vista) ? conAviso : conEmbargosGenericos(conAviso);
   if (vista.verMontos) return visible;
   const sinDinero: Partial<Record<(typeof DINERO_DEL_RECIBO)[number], null>> = {};

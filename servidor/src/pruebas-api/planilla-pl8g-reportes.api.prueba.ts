@@ -201,3 +201,16 @@ describe('la revisión del cierre', () => {
     );
   });
 });
+
+describe('los datos que manda el servidor de un descuento', () => {
+  it('trae las acciones con su motivo, el beneficiario por nombre y los conceptos elegibles', async () => {
+    const lista = await cuenta.propietario.get(`${RUTA}?clase=embargo_alimentos`);
+    const conceptos = await cuenta.propietario.get(`${RUTA}/conceptos-elegibles`);
+    ok(lista);
+    ok(conceptos);
+
+    expect(lista.cuerpo[0].beneficiario).toMatchObject({ nombre: expect.any(String) });
+    expect(lista.cuerpo[0].acciones).toContainEqual({ accion: 'anular', bloqueo: expect.stringContaining('planilla') });
+    expect(conceptos.cuerpo).toContainEqual(expect.objectContaining({ clase: 'anticipo' }));
+  });
+});

@@ -7,6 +7,7 @@ import type { AnularDescuento } from '../aplicacion/casos-uso/descuentos/anular-
 import type { CrearDescuento } from '../aplicacion/casos-uso/descuentos/crear-descuento.js';
 import type { EditarDescuento } from '../aplicacion/casos-uso/descuentos/editar-descuento.js';
 import type {
+  ListarConceptosElegibles,
   ListarDescuentos,
   ObtenerDescuento,
 } from '../aplicacion/casos-uso/descuentos/listar-y-obtener-descuentos.js';
@@ -47,6 +48,7 @@ export const vistaDeDescuentosDe = (solicitud: FastifyRequest): VistaDeDescuento
 export interface CasosDeUsoDeDescuentos {
   listar: ListarDescuentos;
   obtener: ObtenerDescuento;
+  conceptosElegibles: ListarConceptosElegibles;
   crear: CrearDescuento;
   editar: EditarDescuento;
   terminar: TerminarDescuento;
@@ -73,6 +75,9 @@ export class DescuentosControlador {
       descuentoId: solicitud.params.descuentoId,
       vista: vistaDeDescuentosDe(solicitud),
     });
+
+  conceptosElegibles = (solicitud: FastifyRequest) =>
+    this.casosDeUso.conceptosElegibles.ejecutar(operadorDe(solicitud));
 
   crear = async (solicitud: FastifyRequest<{ Body: DescuentoSolicitado }>, respuesta: FastifyReply) => {
     const creado = await this.casosDeUso.crear.ejecutar(operadorDe(solicitud), {

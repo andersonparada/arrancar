@@ -119,6 +119,13 @@ export interface DocumentoBuscado {
   trabajadorId: string | null;
 }
 
+/** Un concepto que se puede elegir al registrar o corregir un descuento de esa clase. */
+export interface ConceptoElegible {
+  id: string;
+  nombre: string;
+  clase: ClaseDeDescuento;
+}
+
 export interface ConsultasDeDescuentos {
   /** Cuántos descuentos no anulados repiten el documento y los nombres de las personas que el usuario alcanza a ver. */
   documentosRepetidos(documento: DocumentoBuscado): Promise<{ total: number; visibles: string[] }>;
@@ -139,6 +146,8 @@ export interface ConsultasDeDescuentos {
   /** El tercero (Terceros) de la persona, el auxiliar de lo que debe al patrono; `null` si no existe o no la ve. */
   terceroDelTrabajador(trabajadorId: string): Promise<string | null>;
   concepto(conceptoId: string): Promise<ConceptoDelDescuento | null>;
+  /** Los conceptos activos que se pueden elegir en cada clase de descuento. */
+  conceptosElegibles(): Promise<ConceptoElegible[]>;
   /** El concepto activo de esa naturaleza (el de sistema primero); `null` si la empresa no tiene ninguno. */
   conceptoDeLaClase(clase: ClaseDeDescuento): Promise<string | null>;
   terceroExiste(terceroId: string): Promise<boolean>;

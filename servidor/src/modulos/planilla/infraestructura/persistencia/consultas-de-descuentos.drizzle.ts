@@ -8,6 +8,7 @@ import type { DescuentoDto, FiltroDeDescuentos } from '../../aplicacion/dto/desc
 import type {
   CasoDelFiniquito,
   ConceptoDelDescuento,
+  ConceptoElegible,
   ConsultasDeDescuentos,
   OrdenAnteLosFiniquitos,
   RelacionAnteElEmbargo,
@@ -39,25 +40,44 @@ async function descontadoPorDescuento(filas: readonly Fila[]): Promise<Map<strin
   return new Map(rows.map((fila) => [fila.descuento_id, aCentavos(fila.aprobado)]));
 }
 
-/** Quién marcó la entrega vigente del efectivo de cada anticipo. */
-async function quienesEntregaron(ids: string[]): Promise<Map<string, string | null>> {
+/** La entrega vigente del efectivo de cada anticipo: quién la marcó o, sin marcar, que sigue pendiente. */
+async function entregasVigentes(ids: string[]): Promise<Map<string, { entregadoPor: string | null }>> {
   if (ids.length === 0) return new Map();
   const filas = await transaccionEnCurso()
-    .select({ id: entregasDeAnticipos.descuentoId, usuarioId: entregasDeAnticipos.entregadoPor })
+    .select({ id: entregasDeAnticipos.descuentoId, entregadoPor: entregasDeAnticipos.entregadoPor })
     .from(entregasDeAnticipos)
     .where(and(inArray(entregasDeAnticipos.descuentoId, ids), entregasDeAnticipos.vigente));
-  return new Map(filas.map(({ id, usuarioId }) => [id, usuarioId]));
+  return new Map(filas.map(({ id, entregadoPor }) => [id, { entregadoPor }]));
+}
+
+/** El nombre de cada beneficiario, de Terceros. */
+async function nombresDeBeneficiarios(filas: readonly Fila[]): Promise<Map<string, string>> {
+  const ids = filas.flatMap((fila) => (fila.beneficiarioTerceroId ? [fila.beneficiarioTerceroId] : []));
+  if (ids.length === 0) return new Map();
+  const encontrados = await transaccionEnCurso()
+    .select({ id: terceros.id, nombre: terceros.nombreMostrar })
+    .from(terceros)
+    .where(inArray(terceros.id, [...new Set(ids)]));
+  return new Map(encontrados.map(({ id, nombre }) => [id, nombre]));
 }
 
 async function aDtos(filas: readonly Fila[]): Promise<DescuentoDto[]> {
   const descontado = await descontadoPorDescuento(filas);
   const ids = filas.map((fila) => fila.id);
   const abonos = await sumasDeAbonosPorDescuento(ids);
-  const entregadores = await quienesEntregaron(ids);
-  return filas.map((fila) => ({
-    ...mapeadorDeDescuento.aDto(fila, { descontado: descontado.get(fila.id) ?? 0, ...abonos.get(fila.id) }),
-    entregadoPor: entregadores.get(fila.id) ?? null,
-  }));
+  const entregas = await entregasVigentes(ids);
+  const nombres = await nombresDeBeneficiarios(filas);
+  return filas.map((fila) => {
+    const entrega = entregas.get(fila.id);
+    const id = fila.beneficiarioTerceroId;
+    const nombre = id ? nombres.get(id) : undefined;
+    return {
+      ...mapeadorDeDescuento.aDto(fila, { descontado: descontado.get(fila.id) ?? 0, ...abonos.get(fila.id) }),
+      entregadoPor: entrega?.entregadoPor ?? null,
+      entregaPendiente: entrega !== undefined && entrega.entregadoPor === null,
+      beneficiario: id && nombre ? { id, nombre } : null,
+    };
+  });
 }
 
 export class ConsultasDeDescuentosDrizzle implements ConsultasDeDescuentos {
@@ -136,6 +156,18 @@ export class ConsultasDeDescuentosDrizzle implements ConsultasDeDescuentos {
       .from(trabajadores)
       .where(eq(trabajadores.id, trabajadorId));
     return fila?.terceroId ?? null;
+  }
+
+  async conceptosElegibles(): Promise<ConceptoElegible[]> {
+    const naturalezas = Object.entries(NATURALEZA_DE_CLASE) as [ClaseDeDescuento, string][];
+    const filas = await transaccionEnCurso()
+      .select({ id: conceptos.id, nombre: conceptos.nombre, naturaleza: conceptos.naturaleza })
+      .from(conceptos)
+      .where(and(eq(conceptos.tipo, 'descuento'), eq(conceptos.activo, true)))
+      .orderBy(asc(conceptos.ordenEnRecibo), asc(conceptos.nombre));
+    return filas.flatMap(({ id, nombre, naturaleza }) =>
+      naturalezas.filter(([, deLaClase]) => deLaClase === naturaleza).map(([clase]) => ({ id, nombre, clase })),
+    );
   }
 
   async concepto(conceptoId: string): Promise<ConceptoDelDescuento | null> {

@@ -11,6 +11,7 @@ import {
   type SubtipoDeDeuda,
   type TipoDeConstancia,
 } from '../../dominio/datos-de-descuento.js';
+import type { AccionPosible } from './acciones-de-descuento.js';
 
 /**
  * Quién mira: si ve los montos, si ve los embargos y si paga anticipos (`planilla.montos.ver`, `planilla.embargos.ver`
@@ -48,6 +49,12 @@ export interface DescuentoDto {
   expediente: string | null;
   fechaDeNotificacion: string | null;
   beneficiarioTerceroId: string | null;
+  /** El beneficiario por su nombre; el de un embargo solo llega a quien lo ve, porque el embargo entero se oculta. */
+  beneficiario?: { id: string; nombre: string } | null;
+  /** Lo que hoy se puede hacer, con el motivo de cada bloqueo. Solo en la lista y la ficha. */
+  acciones?: AccionPosible[];
+  /** Un anticipo asignado a un retiro que el custodio aún no entrega. */
+  entregaPendiente?: boolean;
   autorizacionEscrita: boolean;
   alcanzaAguinaldoYBono14: boolean;
   incluyeBonificacion: boolean;

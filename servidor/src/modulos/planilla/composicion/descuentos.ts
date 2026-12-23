@@ -17,7 +17,11 @@ import { CrearDescuento } from '../aplicacion/casos-uso/descuentos/crear-descuen
 import type { DependenciasDeDescuentos } from '../aplicacion/casos-uso/descuentos/dependencias-de-descuentos.js';
 import { ListarDescuentosParaExcel } from '../aplicacion/casos-uso/descuentos/listar-descuentos-para-excel.js';
 import { EditarDescuento } from '../aplicacion/casos-uso/descuentos/editar-descuento.js';
-import { ListarDescuentos, ObtenerDescuento } from '../aplicacion/casos-uso/descuentos/listar-y-obtener-descuentos.js';
+import {
+  ListarConceptosElegibles,
+  ListarDescuentos,
+  ObtenerDescuento,
+} from '../aplicacion/casos-uso/descuentos/listar-y-obtener-descuentos.js';
 import { RegistrarAnticipo } from '../aplicacion/casos-uso/descuentos/registrar-anticipo.js';
 import { PlanDelAnticipo } from '../aplicacion/casos-uso/descuentos/plan-del-anticipo.js';
 import { AnularCondonacion } from '../aplicacion/casos-uso/descuentos/anular-condonacion.js';
@@ -122,6 +126,7 @@ function controladorDeDescuentos(comunes: DependenciasDeDescuentos, conBancos: C
   return new DescuentosControlador({
     listar: new ListarDescuentos(comunes),
     obtener: new ObtenerDescuento(comunes),
+    conceptosElegibles: new ListarConceptosElegibles(comunes),
     crear,
     editar: new EditarDescuento({ ...conBancos }),
     terminar: new TerminarDescuento({ ...conBancos }),
