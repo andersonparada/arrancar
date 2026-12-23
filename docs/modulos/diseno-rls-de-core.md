@@ -468,8 +468,9 @@ select p.oid::regprocedure::text as funcion, has_function_privilege('arrancar_ap
 from public` al crearlas (salvo la que prueba ese caso); sin él, `blindarFunciones` se detiene por ese motivo.
 
 1. `rutaBlindada`: cada fila de la tabla de §3, y aplicarla dos veces da lo mismo.
-2. Como `arrancar_app`, `create temp table` y `create domain pg_temp.uuid as pg_catalog.uuid` → `42501`; también después de
-   migrar dos veces.
+2. Con `temporary` devuelto a `public` y a `arrancar_app`, y comprobado que la aplicación puede crear objetos temporales,
+   `migrarModulos` lo quita: `create temp table` y `create domain pg_temp.uuid` → `42501`, también al migrar otra vez, y
+   `public` queda sin el privilegio.
 3. En un clon: crear con `crearBase` la base `<base del worker>_clon` y, **sin migrarla**, comprobar que `public` no tiene
    `temporary` y que `arrancar_app` conserva `connect`; se borra en `finally`. Se crea sin plantilla: lo que se prueba es
    el privilegio, y clonar la del worker fallaría por tener conexiones abiertas.
@@ -591,7 +592,7 @@ Con estos dictámenes queda cumplida la consulta a los especialistas sobre el di
 
 ### Lo que `seguridad` comprueba antes de unir R-6
 
-1. `create temp table` y `create domain pg_temp.uuid` dan `42501` como `arrancar_app`: en una base migrada, tras migrar dos veces y en un clon sin migrar.
+1. `create temp table` y `create domain pg_temp.uuid` dan `42501` como `arrancar_app`: en una base migrada, tras migrar dos veces y en un clon sin migrar, partiendo de una base que sí tenía el privilegio.
 2. Cada defensa detiene el ataque por separado: sin `temporary`, y con `temporary` devuelto pero con la ruta blindada (las tres variantes).
 3. El migrador termina con error, y la app no arranca, si no pudo quitar `temporary` o si queda una función que no puede proteger.
 4. `alter routine` no cambia `row_security`, el dueño ni los permisos.
@@ -639,6 +640,10 @@ Decisiones al programar:
 - La prueba del clon borra `<base del worker>_clon` **antes** de crearla (`drop database if exists … with (force)`):
   `bd:limpiar-pruebas` no reconoce ese nombre y una corrida cortada lo dejaría.
 - La prueba del ataque comprueba además que el migrador se detiene si no puede quitar `temporary` o cambiar una función ajena.
+- La prueba de que el migrador quita `temporary` parte de una base que sí lo tiene (lo devuelve a `public` y a
+  `arrancar_app`): antes partía de un clon que ya nacía sin él y no fallaba aunque `migrarModulos` dejara de llamar a
+  `quitarTablasTemporales`. Comprobado al corregirla: con esa llamada quitada por un momento, la prueba falla
+  (`create temp table` no da `42501`); restaurada, pasa.
 - Tablas temporales: no hubo que cambiar ninguna prueba; los tres lugares del soporte y de ISR ya corren como el dueño.
 - `infra/postgres/init/01-roles.sh`: sin cambios (§7 del diseño de datos). El dueño sin `SUPERUSER` queda en R-7.
 
@@ -651,3 +656,57 @@ Pendiente:
   no sea de disparador se declara en `core/base-datos/ejecucion-de-funciones*.ts` y hace `revoke execute … from public`».
 - Al unir ramas con funciones `security definer` nuevas, quien une agrega su firma en el mismo commit (el inventario la nombra).
 - R-7 y el arreglo de «el plan de R1» de Cuentas por pagar (aquí pasó, en bases recién creadas).
+
+## Respuesta del representante del usuario (2026-12-23): R-6, prueba de que el migrador quita `temporary`
+
+Decidido en nombre del dueño, que puede cambiarlo después. **Nada se escala.** Complementa la respuesta anterior de R-6 y no cambia ninguna de sus decisiones.
+
+### Hallazgo
+
+Ninguna prueba falla si `migrarModulos` deja de llamar a `quitarTablasTemporales` (`core/base-datos/migrador.ts`). La prueba «arrancar_app no crea tablas ni tipos temporales, tampoco tras migrar dos veces» parte de una base que ya nació sin el privilegio, porque `paralelo/crear-base.ts` lo quita al crearla. En producción solo lo quita el migrador.
+
+### Dictamen
+
+- **`seguridad`:** confirma el hallazgo, con gravedad **media**. Falta una prueba; no es una vulnerabilidad actual. El código es correcto: quita el privilegio a `public` y a `arrancar_app`, comprueba el resultado y se detiene si no pudo. No es alta porque la segunda defensa (`pg_temp` al final de `search_path`) sigue activa y tiene pruebas propias. Acepta el arreglo propuesto, con las precisiones de abajo, y no tiene preguntas para el usuario.
+
+Con este dictamen queda cumplida la consulta a `seguridad` **sobre este hallazgo**. **No es el visto bueno para unir R-6:** siguen pendientes su revisión completa del código (los cinco puntos de «Lo que `seguridad` comprueba antes de unir R-6») y la suite completa del coordinador.
+
+### Decisiones
+
+| # | Punto | Decisión | Por qué |
+|---|---|---|---|
+| 1 | Cuándo se corrige | **En R-6, antes de unir.** No se abre otro paso | El punto (1) de R-6 es justamente quitar `temporary`, y ya se había decidido comprobar cada defensa por separado |
+| 2 | Cómo se corrige | La prueba devuelve el privilegio, comprueba que el ataque es posible y exige que **el migrador** lo quite (abajo) | Sin ese control previo, la prueba puede pasar sin demostrar nada |
+| 3 | Cómo se da por cerrado | Quien programa quita por un momento la llamada de `migrarModulos`, confirma que la prueba falla, la restaura y lo anota en «R-6: lo programado» | Es la única forma de saber que la prueba vigila lo que dice |
+| 4 | `infra/postgres/init/01-roles.sh` | **Sin cambios** | Solo corre al crear el servidor; no cubre una base restaurada (D-5) |
+
+### Lo que debe hacer la prueba
+
+En `blindaje-de-funciones.prueba.ts`, grupo «objetos temporales»:
+
+1. Como dueño, `grant temporary on database <base> to public, arrancar_app`: son dos permisos distintos y el `revoke` debe quitar los dos.
+2. Comprobar que `arrancar_app` **sí** puede crear la tabla y el dominio temporales.
+3. Correr `migrarModulos`, sin llamar antes a `quitarTablasTemporales` por separado, y exigir `42501` en los dos intentos.
+4. Migrar otra vez **sin** devolver el privilegio y exigir lo mismo.
+5. Comprobar que `public` quedó sin `temporary`, para que ningún otro rol lo herede.
+6. En un `finally`, quitar el privilegio pase lo que pase, para no dejarlo en la base del worker. Aquí sí se puede llamar a `quitarTablasTemporales`, porque ya se comprobó el resultado.
+7. Usar una conexión nueva de `arrancar_app` por intento (`comoAplicacion`).
+
+Se conservan las demás pruebas del grupo: la del clon sin migrar y la de detenerse si no se puede quitar el privilegio.
+
+### Predeterminado y configurable
+
+- **Predeterminado:** `public` y `arrancar_app` sin `temporary` en toda base. El migrador lo revisa en cada corrida y, si no puede quitarlo, se detiene y la app no arranca.
+- **Configurable:** nada por empresa, cuenta ni instalación, y ninguna variable para apagarlo. Es el aislamiento entre clientes, no una elección de negocio, y es igual para todo rubro y régimen.
+
+### Cambios al diseño de R-6
+
+1. **§6, prueba 2:** queda así: «Con `temporary` devuelto a `public` y a `arrancar_app`, y comprobado que la aplicación puede crear objetos temporales, `migrarModulos` lo quita: `create temp table` y `create domain pg_temp.uuid` → `42501`, también al migrar otra vez, y `public` queda sin el privilegio».
+2. **«Lo que `seguridad` comprueba antes de unir R-6», punto 1:** agregar «partiendo de una base que sí tenía el privilegio».
+3. **«R-6: lo programado»:** anotar el arreglo y el resultado de quitar la llamada por un momento.
+
+### Orden
+
+1. Corregir la prueba y cerrarla como dice la decisión 3.
+2. Revisión completa del código por `seguridad`.
+3. Suite completa del coordinador y unir.

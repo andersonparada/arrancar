@@ -114,11 +114,25 @@ describe('rutaBlindada', () => {
 describe('objetos temporales', () => {
   const intentos = ['create temp table sonda (x int)', 'create domain pg_temp.uuid as pg_catalog.uuid'];
 
-  it('arrancar_app no crea tablas ni tipos temporales, tampoco tras migrar dos veces', async () => {
-    for (const intento of intentos) expect(await codigoDe(intento), intento).toBe('42501');
-    await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
-    await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
-    for (const intento of intentos) expect(await codigoDe(intento), intento).toBe('42501');
+  async function exigirEnCadaIntento(codigo: string | undefined): Promise<void> {
+    for (const intento of intentos) expect(await codigoDe(intento), intento).toBe(codigo);
+  }
+
+  it('el migrador quita temporary a una base que lo tenía, también al migrar otra vez', async () => {
+    await propietario.query(`grant temporary on database ${pg.escapeIdentifier(base)} to public, arrancar_app`);
+    try {
+      await exigirEnCadaIntento(undefined);
+      await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
+      await exigirEnCadaIntento('42501');
+      await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
+      await exigirEnCadaIntento('42501');
+      const { rows } = await propietario.query(`select has_database_privilege('public', $1, 'temporary') as temporal`, [
+        base,
+      ]);
+      expect(rows[0]).toEqual({ temporal: false });
+    } finally {
+      await quitarTablasTemporales(propietario);
+    }
   });
 
   it('una base recién creada para las pruebas nace sin el privilegio y deja conectarse a la aplicación', async () => {
