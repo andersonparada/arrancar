@@ -1,3 +1,4 @@
+import type { LigaDeMovimiento } from '../../../core/contratos/bancos-movimientos-ligados.contratos.js';
 import type { ParteDeApertura } from '../../dominio/partes-de-apertura.js';
 
 /**
@@ -29,6 +30,10 @@ export interface ChequeEnCirculacionDto {
   moduloDeOrigen: string | null;
   /** La parte de la carga inicial que es (cheque en circulación al corte); `null` si se emitió en Arrancar. */
   parteDeApertura: ParteDeApertura | null;
+  /** `false` si otro módulo rechazaría anularlo: no entra en la anulación en lote. */
+  puedeAnular: boolean;
+  /** Con qué lo tiene ligado otro módulo: la pantalla explica con ello por qué no se anula aquí. */
+  ligas: readonly LigaDeMovimiento[];
 }
 
 export interface TotalDeChequesDeUnaMonedaDto {

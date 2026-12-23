@@ -1982,10 +1982,10 @@ se suma a `INTERPRETES_POR_CODIGO`. Los cuatro primeros códigos son los mismos 
 
 | Código | Mensaje |
 |---|---|
-| `documento_con_asignaciones` | «Este documento tiene un costo asignado a un cultivo. Anule primero la asignación en Cultivos (si el módulo está apagado, pida activarlo al administrador de su cuenta).» |
+| `documento_con_asignaciones` | «Este documento tiene un costo asignado a un cultivo. Anule primero la asignación en Cultivos (si el módulo está apagado, pida a soporte que lo active).» |
 | `movimiento_con_asignaciones` | Igual, con «Este movimiento» |
 | `linea_con_asignaciones` | Igual, con «Esta línea» |
-| `mes_con_cargos_de_depreciacion_de_cultivos` | «La depreciación de mm/aaaa tiene cargos vigentes en cultivos. Anule primero esos cargos en Cultivos (si el módulo está apagado, pida activarlo al administrador de su cuenta).» |
+| `mes_con_cargos_de_depreciacion_de_cultivos` | «La depreciación de mm/aaaa tiene cargos vigentes en cultivos. Anule primero esos cargos en Cultivos (si el módulo está apagado, pida a soporte que lo active).» |
 | `mes_en_la_apertura` | «La depreciación de mm/aaaa es anterior al inicio de la contabilidad y la apertura ya se armó, por eso el mes no se puede reabrir. Pida al contador que revise si la apertura la incluye. Si falta o hay una diferencia, la corrige con una partida de ajuste en el período abierto.» |
 
 El error diferido sale al confirmar (`COMMIT`): Drizzle lo relanza y el manejador lo traduce igual que `AR010`.
@@ -1993,7 +1993,7 @@ El error diferido sale al confirmar (`COMMIT`): Drizzle lo relanza y el manejado
 **Al eliminar (`23503`).** Hoy sale el mensaje genérico. Se agregan `asignaciones_linea_fk` y `asignaciones_movimiento_fk` a
 `MENSAJES_DE_LLAVE`. La llave no distingue si la asignación está vigente, así que el texto cubre los dos casos: «El documento tiene
 costos asignados a cultivos, aunque estén anulados, y no se puede eliminar. Si la asignación sigue vigente, anúlela primero en
-Cultivos (si el módulo está apagado, pida activarlo al administrador de su cuenta). Después, anule el documento en lugar de
+Cultivos (si el módulo está apagado, pida a soporte que lo active). Después, anule el documento en lugar de
 eliminarlo.» (y «El movimiento…»).
 
 ### Segunda defensa en Contabilidad
@@ -2177,10 +2177,10 @@ Se programó el diseño con P-1 = sí y P-2 = sí, y luego los ajustes de la rev
 
 | Código | Mensaje |
 |---|---|
-| `documento_con_asignaciones` | «Este documento tiene un costo asignado a un cultivo. Anule primero la asignación en Cultivos (si el módulo está apagado, pida activarlo al administrador de su cuenta).» |
+| `documento_con_asignaciones` | «Este documento tiene un costo asignado a un cultivo. Anule primero la asignación en Cultivos (si el módulo está apagado, pida a soporte que lo active).» |
 | `movimiento_con_asignaciones` | Igual, con «Este movimiento» |
 | `linea_con_asignaciones` | Igual, con «Esta línea» |
-| `mes_con_cargos_de_depreciacion_de_cultivos` | «La depreciación de mm/aaaa tiene cargos vigentes en cultivos. Anule primero esos cargos en Cultivos (si el módulo está apagado, pida activarlo al administrador de su cuenta).» |
+| `mes_con_cargos_de_depreciacion_de_cultivos` | «La depreciación de mm/aaaa tiene cargos vigentes en cultivos. Anule primero esos cargos en Cultivos (si el módulo está apagado, pida a soporte que lo active).» |
 | `mes_en_la_apertura` | «La depreciación de mm/aaaa es anterior al inicio de la contabilidad y la apertura ya se armó, por eso el mes no se puede reabrir. Pida al contador que revise si la apertura la incluye. Si falta o hay una diferencia, la corrige con una partida de ajuste en el período abierto.» |
 
 Los mensajes propios de Cultivos activo no cambian.
@@ -4445,7 +4445,7 @@ revisar, guardar el archivo, confirmar con candado del ajuste.
    |---|---|
    | El módulo está apagado | `pide_motivo` |
    | Activos fijos encendido, que todavía no informa su puente | `aviso` |
-   Texto: «La cuenta {código} tiene Q{saldo} de compras que nadie terminó de recibir y el módulo {nombre} está apagado. Enciéndalo para recibirlas o
+   Texto: «La cuenta {código} tiene Q{saldo} de compras que nadie terminó de recibir y el módulo {nombre} está apagado. Pida a soporte que lo active para recibirlas, o
    reclasifique el saldo con una partida manual.» No bloquea el cierre.
 3. **`recuperacion_de_costos`** (decisión 10): llave opcional de `otros_ingresos`; sin enlace, la cuenta general. La usan **todas** las líneas que
    recuperan un costo de otro ejercicio: recepción, error de registro, cambio de marca, nota de crédito del libro, flete, y las de Cultivos (costo asignado y

@@ -15,7 +15,8 @@ export class ModuloDeOrigenInactivo extends ReglaDeNegocioInfringida {
   readonly codigo = 'modulo_de_origen_inactivo';
 
   constructor(modulo: string) {
-    super(`Active ${nombreDelModulo(modulo)} para cambiar este movimiento: lo generó o lo marcó ese módulo.`);
+    const nombre = nombreDelModulo(modulo);
+    super(`Para cambiar este movimiento, pida a soporte que active ${nombre}: lo generó o lo marcó ese módulo.`);
   }
 }
 
@@ -24,7 +25,9 @@ export class CuentasPorPagarInactivo extends ReglaDeNegocioInfringida {
   readonly codigo = 'cuentas_por_pagar_inactivo';
 
   constructor() {
-    super('Active Cuentas por pagar para marcar notas: es el módulo que las aplica a las facturas.');
+    super(
+      'Para marcar notas, pida a soporte que active Cuentas por pagar: es el módulo que las aplica a las facturas.',
+    );
   }
 }
 

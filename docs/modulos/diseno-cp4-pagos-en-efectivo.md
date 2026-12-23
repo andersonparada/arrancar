@@ -368,7 +368,9 @@ estado de hoy; la versión imprimible y exportable es de CP5 (R10, P-CPE-3).
 
 **Desde Cuentas por pagar**, con motivo y fecha del inverso: el retiro está **abierto** y **sin pagos vigentes**
 (`RetiroConPagos`: «El retiro N tiene los pagos …: anúlelos primero»); `noEstarCobrado` sí aplica (cheque conciliado →
-`RetiroCobrado`: «El banco ya pagó el cheque del retiro N: deposite el efectivo y liquide el retiro»). Orden
+`RetiroCobrado`: «El banco ya pagó el cheque del retiro N: no se anula. Deposite el efectivo que sobre y liquide el retiro»; si ya
+está liquidado, «… y ya está liquidado: no se anula. Si la liquidación tiene un error, reabra el retiro». «Cobrado» manda sobre
+liquidado y con pagos: QA-R2, 2026-12-23). Orden
 `anular_movimiento_de_origen`; `estado = 'anulado'` con **`fecha_de_anulacion`** (CP5-a = B, columna de la `0011`):
 `sin_inverso` → `retiros_de_efectivo.fecha` («nunca existió»); `con_inverso` → la `fecha` del inverso leída de
 `bancos.movimientos` por el `inversoId` de la respuesta; auditoría `anular`, recurso `cuentas-por-pagar.retiros`; evento
@@ -523,7 +525,7 @@ migración de permisos. `pagos.anular` y `pagos.reaplicar` sirven también para 
 | `MotivoSinBancarizarObligatorio` | `DatoInvalido` (`pagos.<i>.motivoSinBancarizar`) | `motivo_sin_bancarizar_obligatorio` | «Escriba por qué se paga en efectivo sobre el umbral.» |
 | `RetiroConPagos` | `ReglaDeNegocioInfringida` | `retiro_con_pagos` | «El retiro N tiene los pagos …: anúlelos primero.» |
 | `RetiroLiquidado` | `ReglaDeNegocioInfringida` | `retiro_liquidado` | «El retiro N ya se liquidó: reábralo primero.» |
-| `RetiroCobrado` | `ReglaDeNegocioInfringida` | `retiro_cobrado` | «El banco ya pagó el cheque del retiro N: deposite el efectivo y liquide el retiro.» |
+| `RetiroCobrado` | `ReglaDeNegocioInfringida` | `retiro_cobrado` | «El banco ya pagó el cheque del retiro N: no se anula. Deposite el efectivo que sobre y liquide el retiro.» / liquidado: «… y ya está liquidado: no se anula. Si la liquidación tiene un error, reabra el retiro.» |
 | `RetiroYaAnulado` / `RetiroNoLiquidado` | `ReglaDeNegocioInfringida` | `retiro_ya_anulado` / `retiro_no_liquidado` | «El retiro N ya está anulado.» / «El retiro N no está liquidado.» |
 | `LiquidacionNoCuadra` | `DatoInvalido` (`devuelto`) | `liquidacion_no_cuadra` | «Lo devuelto más lo que falta debe ser Q… (lo que no se pagó).» |
 | `MotivoDeFaltanteObligatorio` | `DatoInvalido` (`motivoDeFaltante`) | `motivo_de_faltante_obligatorio` | «Escriba por qué falta efectivo.» |

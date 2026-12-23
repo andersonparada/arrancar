@@ -179,4 +179,23 @@ describe('detalles de una nota ligada', () => {
     expect(avisos({ ...marcada, anuladoEn: '2026-02-01T00:00:00Z' }, false)).toEqual([]);
     expect(avisos({ ...marcada, revertidoEn: '2026-02-01T00:00:00Z' }, false)).toEqual([]);
   });
+
+  it.each([true, false])(
+    'de lo que se anula desde Planilla (módulo activo: %s) no repite «solo se anula»',
+    (activo) => {
+      const origen = { modulo: 'planilla', clase: 'origen' as const, situacion: 'vigente' as const, documentos: [] };
+      const detalles = detallesDeNota(
+        { ...base, moduloDeOrigen: 'planilla', ligas: [origen] },
+        { moduloActivo: () => activo, puede: () => true },
+      );
+      expect(detalles.map(({ etiqueta }) => etiqueta)).not.toContain('Nota');
+      expect(detalles.filter(({ etiqueta }) => etiqueta === 'Aviso')).toHaveLength(1);
+    },
+  );
+
+  it('lo generado por un módulo apagado, sin liga, pide el módulo a soporte', () => {
+    const textos = avisos({ ...base, moduloDeOrigen: 'cuentas-por-liquidar' }, false);
+    expect(textos).toHaveLength(1);
+    expect(textos[0]?.valor).toContain('pida a soporte que active Cuentas por liquidar');
+  });
 });

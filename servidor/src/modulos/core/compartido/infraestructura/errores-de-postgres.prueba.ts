@@ -216,7 +216,7 @@ describe('errores de PostgreSQL que en realidad son esperados', () => {
       const traducido = interpretarErrorDePostgres(errorDePostgres('AR011', undefined, codigo));
 
       expect(traducido).toMatchObject({ codigo });
-      expect(traducido?.message).toContain('pida activarlo al administrador de su cuenta');
+      expect(traducido?.message).toContain('pida a soporte que lo active');
       expect(traducido?.message).toContain('tiene un costo asignado a un cultivo');
     },
   );

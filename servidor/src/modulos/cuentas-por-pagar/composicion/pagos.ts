@@ -1,5 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import '../../core/contratos/bancos.contratos.js';
+import { ligadosPorSuOrigen } from '../../core/contratos/bancos-movimientos-ligados.contratos.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import {
   ListarChequesDeApertura,
@@ -20,7 +21,13 @@ import { RegistrarPagoConChequeDeApertura } from '../aplicacion/casos-uso/pagos/
 import { ReaplicarPago } from '../aplicacion/casos-uso/pagos/reaplicar-pago.js';
 import { SaldarDiferenciaDelPago } from '../aplicacion/casos-uso/pagos/saldar-diferencia-del-pago.js';
 import { movimientosLigadosAPagos } from '../dominio/pagos-que-ligan.js';
-import { pagosDeLosMovimientos } from '../infraestructura/persistencia/movimientos-ligados.consulta.js';
+import { movimientosLigadosARetiros } from '../dominio/retiros-que-ligan.js';
+import {
+  decisionesQueCitan,
+  movimientosDePagarQueNoSeAnulan,
+  pagosDeLosMovimientos,
+  retirosDeLosMovimientos,
+} from '../infraestructura/persistencia/movimientos-ligados.consulta.js';
 import { REGLAS_PARA_ANULAR_PAGO, REGLAS_PARA_REAPLICAR_PAGO } from '../dominio/reglas-de-anulacion-de-pagos.js';
 import { PagosControlador, type CasosDeUsoDePagos } from '../http/pagos.controlador.js';
 import { rutasDePagos } from '../http/pagos.rutas.js';
@@ -62,9 +69,21 @@ function atenderABancos(paraCambiar: DependenciasDeCambiarPagos): void {
   mediador.escuchar('cuentas-por-pagar', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
     atender.ejecutar(operador, aviso),
   );
-  mediador.responder('cuentas-por-pagar', 'bancos.movimientos_ligados', async ({ movimientoIds }) =>
-    movimientosLigadosAPagos(await pagosDeLosMovimientos(movimientoIds)),
-  );
+  responderMovimientosLigados();
+}
+
+function responderMovimientosLigados(): void {
+  mediador.responder('cuentas-por-pagar', 'bancos.movimientos_ligados', async ({ movimientoIds, generadosPor }) => {
+    const suyos = generadosPor['cuentas-por-pagar'] ?? [];
+    const { cobrados, sustitutos } = await movimientosDePagarQueNoSeAnulan(suyos);
+    const pagos = await pagosDeLosMovimientos(movimientoIds);
+    return [
+      ...movimientosLigadosAPagos(pagos, await decisionesQueCitan(movimientoIds)),
+      ...ligadosPorSuOrigen('cuentas-por-pagar', sustitutos, 'pago_sustituto'),
+      ...ligadosPorSuOrigen('cuentas-por-pagar', cobrados, 'pago_cobrado'),
+      ...movimientosLigadosARetiros(await retirosDeLosMovimientos(suyos)),
+    ];
+  });
 }
 
 function casosDeUso(): CasosDeUsoDePagos {

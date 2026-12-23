@@ -1,5 +1,6 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import { intercambioDe } from '@/modulos/core/servicios/intercambio';
+import type { LigaDeMovimiento } from './movimientos.api';
 import type { ParteDeApertura } from './tipos-de-saldos-iniciales';
 
 /** Un cheque emitido que el banco no ha cobrado y ya pasó el plazo de vencimiento. */
@@ -25,6 +26,10 @@ export interface ChequeCaduco {
   moduloDeOrigen: string | null;
   /** La parte de la carga inicial que es; `null` si se emitió en Arrancar. */
   parteDeApertura: ParteDeApertura | null;
+  /** Lo calcula el servidor: si otro módulo lo dejaría anular; sin él va sin casilla. */
+  puedeAnular: boolean;
+  /** Con qué lo tiene ligado otro módulo. */
+  ligas: LigaDeMovimiento[];
 }
 
 /** Cuántos cheques caducos tiene una moneda y cuánto suman, en esa moneda. */

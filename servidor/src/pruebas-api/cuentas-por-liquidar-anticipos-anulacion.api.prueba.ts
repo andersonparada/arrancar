@@ -16,6 +16,7 @@ import {
   ponerFechasAlAnticipo,
   RUTA_DE_ANTICIPOS,
 } from './soporte/cuentas-por-liquidar-anticipos.js';
+import { conciliarElMovimiento } from './soporte/caja-chica-reposiciones.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { consultar, haceDias, HOY } from './soporte/escenario-de-documentos.js';
 import { saldoDe } from './soporte/escenarios-de-bancos.js';
@@ -193,5 +194,62 @@ describe('desde Bancos', () => {
     expect(eliminar.estado, JSON.stringify(eliminar.cuerpo)).toBe(422);
     expect(eliminar.cuerpo.error.codigo).toBe('movimiento_de_cuentas_por_liquidar');
     expect((await anticipoEnBase(anticipo.id)).estado).toBe('abierto');
+  });
+});
+
+describe('lo que Bancos ofrece de la entrega, según el anticipo (QA-R2)', () => {
+  const entregado = async (que: { gasto?: boolean; liquidado?: boolean; cobrado?: boolean }) => {
+    const anticipo = await e.entregar(e.conCheque(ana, '100.00'));
+    if (que.gasto) await e.sembrarGasto(anticipo.id, '10.00');
+    if (que.liquidado) {
+      const cuerpo = { devuelto: que.gasto ? '90.00' : '100.00', noLiquidado: '0.00' };
+      const respuesta = await e.propietario().post(`${RUTA_DE_ANTICIPOS}/${anticipo.id}/liquidar`, cuerpo);
+      expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+    }
+    if (que.cobrado) await conciliarElMovimiento(anticipo.movimiento.id);
+    return anticipo;
+  };
+
+  const enLaLista = async (anticipoId: string) => {
+    const chequeId = await chequeDelAnticipo(anticipoId);
+    const { cuerpo } = await e.propietario().get('/api/bancos/cheques');
+    return (cuerpo as Array<{ id: string }>).find((cheque) => cheque.id === chequeId);
+  };
+
+  it.each([
+    { nombre: 'cobrado', que: { cobrado: true }, caso: 'anticipo_cobrado', codigo: 'anticipo_cobrado' },
+    {
+      nombre: 'cobrado con gastos',
+      que: { cobrado: true, gasto: true },
+      caso: 'anticipo_cobrado',
+      codigo: 'anticipo_cobrado',
+    },
+    {
+      nombre: 'cobrado y liquidado',
+      que: { cobrado: true, liquidado: true },
+      caso: 'anticipo_cobrado_liquidado',
+      codigo: 'anticipo_cobrado',
+    },
+    { nombre: 'con gastos', que: { gasto: true }, caso: 'anticipo_con_gastos', codigo: 'anticipo_con_gastos' },
+    { nombre: 'liquidado', que: { liquidado: true }, caso: 'anticipo_liquidado', codigo: 'anticipo_liquidado' },
+  ])('$nombre: la liga y el rechazo coinciden', async ({ que, caso, codigo }) => {
+    const anticipo = await entregado(que);
+    const situacion = caso.includes('cobrado') ? 'cobrado' : 'vigente';
+
+    expect(await enLaLista(anticipo.id)).toMatchObject({
+      puedeAnular: false,
+      ligas: [{ modulo: 'cuentas-por-liquidar', clase: 'origen', situacion, caso, documentos: [] }],
+    });
+    for (const respuesta of [await anular(anticipo.id), await anularElCheque(anticipo.id)]) {
+      expect(respuesta.cuerpo.error.codigo, JSON.stringify(respuesta.cuerpo)).toBe(codigo);
+    }
+  });
+
+  it('abierto, sin cobrar y sin gastos: se ofrece y se anula', async () => {
+    const anticipo = await entregado({});
+
+    expect(await enLaLista(anticipo.id)).toMatchObject({ puedeAnular: true, ligas: [] });
+    expect((await anularElCheque(anticipo.id)).estado).toBe(200);
+    expect((await anticipoEnBase(anticipo.id)).estado).toBe('anulado');
   });
 });

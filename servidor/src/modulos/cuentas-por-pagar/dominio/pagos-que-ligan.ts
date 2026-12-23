@@ -38,12 +38,40 @@ function ligadoDe(movimientoId: string, suyos: readonly PagoDeUnMovimiento[]): M
   return [{ movimientoId, impide: ['eliminar'], liga: liga('anulada', []) }];
 }
 
+/** Las decisiones de la bandeja de cheques anulados que citan un movimiento como pago sustituto. */
+export interface DecisionQueCita {
+  movimientoId: string;
+  vigente: boolean;
+}
+
 /**
- * Lo que `AtenderMovimientoPorCambiar` rechazaría: con una nota ligada vigente, todo; con solo pagos anulados,
- * eliminar (la llave del pago lo sigue citando). Los pagos llegan en el orden en que se quieren mostrar.
+ * Deshecha, la decisión sigue citando su pago sustituto (salvo que ya lo diga un pago): no se elimina ni, si es un
+ * cheque, se blanquea, que borra su movimiento.
  */
-export function movimientosLigadosAPagos(pagos: readonly PagoDeUnMovimiento[]): MovimientoLigado[] {
-  return [...agruparPor(pagos, (pago) => pago.movimientoId)].flatMap(([movimientoId, suyos]) =>
+function citadosPorDecisionesDeshechas(
+  decisiones: readonly DecisionQueCita[],
+  yaLigados: readonly MovimientoLigado[],
+): MovimientoLigado[] {
+  const vistos = new Set(yaLigados.map(({ movimientoId }) => movimientoId));
+  const citados = decisiones.filter(({ movimientoId, vigente }) => !vigente && !vistos.has(movimientoId));
+  return [...new Set(citados.map(({ movimientoId }) => movimientoId))].map((movimientoId) => ({
+    movimientoId,
+    impide: ['blanquear', 'eliminar'],
+    liga: liga('anulada', []),
+  }));
+}
+
+/**
+ * Lo que `AtenderMovimientoPorCambiar` rechazaría: con una nota ligada vigente, todo; con solo pagos anulados o una
+ * decisión deshecha, lo que borra el movimiento (la llave lo sigue citando). Los pagos llegan en el orden en que se
+ * quieren mostrar.
+ */
+export function movimientosLigadosAPagos(
+  pagos: readonly PagoDeUnMovimiento[],
+  decisiones: readonly DecisionQueCita[] = [],
+): MovimientoLigado[] {
+  const dePagos = [...agruparPor(pagos, (pago) => pago.movimientoId)].flatMap(([movimientoId, suyos]) =>
     ligadoDe(movimientoId, suyos),
   );
+  return [...dePagos, ...citadosPorDecisionesDeshechas(decisiones, dePagos)];
 }

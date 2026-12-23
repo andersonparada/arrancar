@@ -7,7 +7,7 @@ import { ReglaDeNegocioInfringida } from '../dominio/errores.js';
  */
 export const PROTECCION_DEL_ORIGEN = 'AR011';
 
-const SI_ESTA_APAGADO = '(si el módulo está apagado, pida activarlo al administrador de su cuenta).';
+const SI_ESTA_APAGADO = '(si el módulo está apagado, pida a soporte que lo active).';
 const SALIDA = `Anule primero la asignación en Cultivos ${SI_ESTA_APAGADO}`;
 
 const MENSAJES: Readonly<Record<string, (detalle: string) => string>> = {

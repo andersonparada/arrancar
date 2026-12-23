@@ -1393,8 +1393,8 @@ aplicarPropuestas }`, `documentos.importar`, todo o nada, hasta 500 filas) respo
   borra su fila antes de que Libro de compras borre la suya. El evento `cuentas-por-pagar.documento_anulado` (con
   `estabaAutorizado`) se publica **tras confirmar la transacción de Libro de compras**: `despuesDeConfirmar` en la unidad de
   trabajo y `PublicadorEventosTrasConfirmar` (si la transacción se deshace, el evento se descarta). U6: Libro de compras rechaza
-  anular y eliminar si el destino no está activo (`destino_inactivo`: «Active Cuentas por pagar para dar de baja este
-  documento.»), salvo que el destino mismo pida la baja. Pruebas de API de las bajas a través de Libro de compras
+  anular y eliminar si el destino no está activo (`destino_inactivo`: «Para dar de baja este documento, pida a soporte que
+  active Cuentas por pagar.»), salvo que el destino mismo pida la baja. Pruebas de API de las bajas a través de Libro de compras
   (`cuentas-por-pagar-bajas.api.prueba.ts`).
 - **2026-10-20 — Libro de compras L4-10 (servidor, conciliación por período).** `GET /libro-de-compras/dte-recibidos/conciliacion`
   (`periodo` como `AAAA-MM` o `AAAA-MM-01`, permiso `documentos.importar`) cruza en el momento los documentos vigentes del período
@@ -7977,3 +7977,15 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   empresa y horas ordinarias; el séptimo, la bonificación, el asueto y el mínimo usan los días que cuentan. Conceptos nuevos HORA_ORD y los dos complementos (estos aún
   sin cálculo), sembrados también al calcular. Lo que se calculaba sin labores no cambia. Decisiones y pendientes en
   `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.2.
+- **2026-12-23, Bancos QA-R2: hecho el servidor.** Los cheques y notas no ofrecen lo que otro módulo rechazaría (costos de Cultivos,
+  lo que generaron Planilla, Ventas y cobros y Cuentas por pagar, lo ya cobrado y los módulos no activos) y los textos piden a soporte
+  activar el módulo. Migración `cultivos/0069`. Faltan las pantallas. Detalle en `docs/modulos/bancos.md`, «QA-R2: servidor hecho».
+- **2026-12-23, Bancos QA-R2: hechas las pantallas.** Los cheques y las notas dicen qué módulo los tiene ligados y cómo salir, y
+  Cheques caducos va sin casilla donde no se puede anular. Falta verlo en el navegador. Detalle en `docs/modulos/bancos.md`,
+  «QA-R2: pantallas hechas».
+- **2026-12-23, Bancos QA-R2: Caja chica, Cuentas por liquidar y documentos ya cobrados.** Caja chica y Cuentas por liquidar
+  también dicen qué cheques y notas no se anulan y por qué; el retiro y el anticipo ya pagados por el banco tienen su propio
+  texto. Queda **CC-COB** (apertura o aumento ya pagado), antes del primer cliente. Detalle en `docs/modulos/bancos.md`.
+- **2026-12-23, Bancos QA-R2: textos que prometían una salida que no existe.** Cuatro casos nuevos (depósito de caja, pago
+  sustituto, retiro de Planilla liquidado y revisar en Planilla) y con el módulo apagado ningún caso manda a anular desde él.
+  Pasos nuevos antes del primer cliente: PL-COB, VCJ-DEP y PL-REAB. Detalle en `docs/modulos/bancos.md`.

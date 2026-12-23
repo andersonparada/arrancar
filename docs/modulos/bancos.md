@@ -144,7 +144,13 @@ ya existen (por ejemplo, las de Clientes) conservan también el de cuenta.
 | **B4 Chequeras y cheques** | Chequeras por rango, emisión y anulación de cheques. |
 | **B5 Conciliación** | Conciliación mensual, bloqueo de movimientos y bitácora. |
 | **QA-R Listas y movimientos ligados** | Hecho (2026-12-22): ver «QA-R» al final. |
-| **QA-R2 Cheques ligados y documentos de otros módulos** | Pendiente, antes del primer cliente: cheques con costos asignados, «se anula desde Planilla» (o el módulo que sea), Cultivos con la asignación ya anulada, cheques y notas de un módulo no activo (también en Cheques caducos) y los textos que mandan a activar un módulo («pida a soporte»). También lo de «Menor de QA-R» en `docs/DONDE-QUEDAMOS.md`. |
+| **QA-R2 Cheques ligados y documentos de otros módulos** | Hecho (2026-12-23): ver «QA-R2: servidor hecho» y «QA-R2: pantallas hechas» al final. Alcance: cheques con costos asignados, «se anula desde Planilla» (o el módulo que sea), Cultivos con la asignación ya anulada, cheques y notas de un módulo no activo (también en Cheques caducos) y los textos que mandan a activar un módulo («pida a soporte»). También lo de «Menor de QA-R» en `docs/DONDE-QUEDAMOS.md`. |
+| **CC-COB Apertura o aumento ya pagado por el banco** (Caja chica) | Pendiente, antes del primer cliente: ver «QA-R2: movimientos de Caja chica y Cuentas por liquidar…» al final. |
+| **PL-COB Pago o retiro de Planilla que el banco ya pagó** (Planilla) | Pendiente, antes del primer cliente: ver «QA-R2: textos que prometían una salida que no existe». |
+| **VCJ-DEP Deshacer la confirmación de un depósito de caja** (Ventas y cobros) | Pendiente, antes del primer cliente (tras PL-COB): ver la misma sección. Cambia el texto del caso `deposito_de_caja`. |
+| **PL-REAB Reabrir un retiro de Planilla liquidado** | Pendiente, antes del primer cliente (tras VCJ-DEP): ver la misma sección. Cambia el texto del caso `retiro_de_planilla_liquidado`. |
+| **CXC-5 Cobro con cheque rechazado: su caso y su texto** | Pendiente, con CXC-5: tampoco se anula y hoy su liga dice «se anula desde Ventas y cobros». |
+| **Ayuda del depósito en la cuenta equivocada** | Pendiente, mientras no exista VCJ-DEP, cuando Bancos o Ventas y cobros tengan ayuda de pantalla: se corrige con una transferencia entre las cuentas propias que diga el error en la descripción. |
 | **QA-R3 Referencia de una nota aplicada** | Pendiente: corregir solo referencia y observaciones (`bancos.notas.corregir_referencia_de_aplicadas`). |
 
 **B1 hecho (2026-09-27).** Recursos Banco (catálogo) y CuentaBancaria (ficha
@@ -1919,3 +1925,258 @@ Completa la fila «Solo con pagos o cobros ya anulados» y corrige la regla «M�
   - «Active…», «actívelo» y «pida activarlo al administrador de su cuenta» pasan a pedirlo a soporte en Bancos, Libro de compras (también en el registro de facturas), Inventarios y la protección del origen contable (CT-ORI).
   - Cambia solo el texto: los códigos, los rechazos y las reglas CP4-i y U6 siguen iguales. Donde `PLAN.md` o un diseño citan la frase, se actualiza la cita.
   - CT-ORI-f, si todavía no se une, puede salir ya con el texto nuevo.
+
+### QA-R2: servidor hecho (2026-12-23)
+
+Migración nueva: `cultivos/0069` (función `cultivos.asignaciones_de_movimientos`). Sin permisos ni
+variables nuevas: los bloqueos son iguales para toda empresa, rubro y régimen.
+
+**Lo que ya responde la API**
+
+- Los cheques (lista de la empresa, chequera y ficha) traen `ligas` y `puedeCorregirCondiciones`; `puedeAnular`,
+  `puedeBlanquear` y `puedeDeclararExtraviado` ya descuentan lo que se rechazaría. Imprimir, reimprimir y pasar a otro
+  formulario no cambian.
+- El reporte de cheques caducos trae `puedeAnular` y `ligas` por cheque.
+- Liga nueva `clase: 'origen'` (sin documentos): el movimiento se anula desde `liga.modulo` o, con `caso` (códigos cerrados
+  del contrato), no se anula y la pantalla dice por qué. La responden Planilla, Ventas y cobros, Cuentas por pagar (retiro
+  liquidado, con pagos o cobrado, y pago sustituto de una decisión vigente), Cuentas por liquidar (la entrega de un anticipo
+  con gastos, liquidado o cobrado) y Caja chica (fondo no asignado o cerrado, disminución, fondo usado, aumento que dejaría el
+  fondo sin monto o sin efectivo, y reposición cobrada o que el efectivo no alcanza a cubrir), solo de lo que generaron.
+- Costos ya anulados: liga `costos` con `situacion: 'anulada'`; no se elimina ni se blanquea.
+- Ya cobrado (marcado en una conciliación): el cheque o la nota de un pago vigente de Cuentas por pagar, de un retiro o de un
+  anticipo (abiertos o liquidados) o de una reposición responde `situacion: 'cobrado'` y no ofrece anular (`PagoCobrado`,
+  `RetiroCobrado`, `AnticipoCobrado`, `ReposicionCobrada`). Manda sobre la liga «se anula desde».
+- La respuesta usa las mismas reglas de dominio con las que cada módulo rechaza.
+- Decisión de cheque anulado ya deshecha: liga `pagos` con `situacion: 'anulada'`; no se elimina.
+- Lo generado por un módulo no activo no ofrece anular, blanquear, corregir, desmarcar, eliminar ni reclasificar (antes
+  solo las notas marcadas).
+- `puedeCorregir` es `false` en un mes ya conciliado.
+- Textos que mandaban a activar un módulo: ahora dicen «pida a soporte que lo active» (Bancos, Libro de compras,
+  Inventarios, Contabilidad y protección del origen).
+
+**Decisiones**
+
+- El contrato `bancos.movimientos_ligados` suma `generadosPor` (ids por módulo de origen), para que cada módulo mire solo
+  lo suyo sin leer las tablas de Bancos.
+- `puedeCorregirCondiciones` es `false` en todo cheque que generó otro módulo: todos lo rechazan.
+- El aviso de desactivar Cultivos («volver a activar Cultivos…») se deja: lo lee soporte al desactivar.
+
+**Pendiente (servidor)**
+
+- El depósito del sobrante de un retiro sigue la regla de antes: anularlo reabre el retiro. No se encontró un caso en que
+  Cuentas por pagar lo rechace.
+- Medir el reporte grande de movimientos con las preguntas de Planilla, Ventas y cobros y Cuentas por pagar (la prueba de
+  volumen existente pasa).
+
+### QA-R2: pantallas hechas (2026-12-23)
+
+- **Tarjetas de cheques** (lista y chequera): un «Aviso» por cada liga, con su salida; no se ofrece lo que el servidor
+  manda en `false`. Con costos asignados: «Para anularlo, anule primero la asignación.» Con costos ya anulados: «se puede
+  anular, pero no blanquear» (un cheque nunca se elimina). Un cheque anulado no lleva avisos.
+- **Se anula desde su módulo** (notas y cheques): «Lo generó Planilla: aquí no se cambia; se anula desde Planilla.» Sustituye
+  a «solo se anula, y Planilla revisa si se puede». Ya cobrado: el texto de la conciliación, sin «se anula desde».
+- **Módulo no activo:** vale para cualquier módulo que generó el movimiento, no solo Cuentas por pagar y las notas marcadas.
+- **Cheques caducos:** sin casilla con `puedeAnular: false`, con el motivo en la columna Origen; «Seleccionar todos» los
+  salta. El aviso del lote dice siempre que, si alguno no se puede, no se anula ninguno.
+- **Sin clasificar:** con «Solo con sugerencia» y sin filas ya no dice que no queda nada ni esconde el interruptor.
+- **Reporte de Movimientos:** de un cobro rechazado dice «cuyo cheque fue rechazado»; lo que se anula desde su módulo no
+  repite frase junto a «Origen: …».
+- Falta verlo en el navegador, a 390 px y en modo oscuro.
+
+### QA-R2: movimientos de Caja chica y Cuentas por liquidar, y documentos ya cobrados (2026-12-23)
+
+**Respuesta del representante del usuario (2026-12-23).** _El dueño puede revisarla y cambiarla._
+
+Completa «QA-R2: servidor hecho» y «QA-R2: pantallas hechas». Donde digan otra cosa sobre retiros cobrados, manda esta respuesta.
+
+**Dictámenes**
+
+- **Revisión de código (dos hallazgos medios).**
+  - Caja chica y Cuentas por liquidar rechazan anular lo que generaron, pero no responden `bancos.movimientos_ligados`. Bancos sigue ofreciendo «Anular» y la casilla de Cheques caducos.
+  - El retiro de efectivo ya cobrado sale con el texto de un pago y manda a «Reaplicar».
+- **Contador (correcto con ajustes).**
+  - Lo que el banco ya pagó no se anula: se registra el hecho siguiente (depósito, liquidación o corrección).
+  - «Cobrado» manda sobre «con pagos», «con gastos» y «liquidado».
+  - Se dice «el efectivo que sobre», porque parte puede estar gastada.
+  - El lote de caducos sigue siendo todo o nada.
+  - Nada configurable. Sin efecto en IVA ni ISR.
+  - Aparte: Caja chica no revisa si el banco ya pagó la apertura o el aumento.
+- **Representante (dictamen previo).** Se corrige dentro de QA-R2, solo se quita lo que el servidor rechazaría y ningún texto promete una salida que no existe. Se cambia su orden para el retiro con pagos y ya cobrado: vale el del contador.
+
+**Decisiones**
+
+1. **Alcance.** Caja chica y Cuentas por liquidar responden `bancos.movimientos_ligados` dentro de QA-R2, con las mismas condiciones por las que hoy rechazan anular. En esos casos no se ofrece «Anular» ni «extraviado», y en Cheques caducos el cheque va sin casilla y con el motivo.
+
+2. **Se sigue ofreciendo «Anular»** en lo que el servidor sí permite:
+   - la apertura de un fondo sin uso;
+   - el aumento de un fondo sin uso que quede con monto y efectivo;
+   - la reposición sin cobrar que el efectivo alcanza a cubrir;
+   - el anticipo y el retiro abiertos, sin cobrar y sin gastos ni pagos;
+   - el depósito o el reembolso de una liquidación, que al anularse reabre el anticipo o el retiro.
+
+3. **Manda «cobrado» en retiros y anticipos**, abiertos o liquidados, con pagos o gastos o sin ellos. No se pide anular pagos ni quitar gastos, porque al final tampoco se podría anular.
+   - `exigirRetiroAnulable` y `exigirAnticipoAnulable` revisan en este orden: anulado, cobrado, liquidado, con pagos o gastos. La conciliación se consulta también en lo ya liquidado.
+   - Cambian el mensaje y el código de error que salen primero, no lo que se permite.
+   - `RetiroCobrado`, abierto: «El banco ya pagó el cheque del retiro N: no se anula. Deposite el efectivo que sobre y liquide el retiro.»
+   - `RetiroCobrado`, liquidado: «El banco ya pagó el cheque del retiro N y ya está liquidado: no se anula. Si la liquidación tiene un error, reabra el retiro.»
+   - `AnticipoCobrado`, abierto: sigue como está. Liquidado: igual que el retiro liquidado, con «anticipo».
+   - Se actualiza la cita en `diseno-cp4-pagos-en-efectivo.md` §4.6 y en su tabla de errores.
+
+4. **Textos con el módulo activo** (tarjeta, y motivo en Cheques caducos):
+
+| Caso | Texto |
+|---|---|
+| Retiro cobrado, abierto (con pagos o sin ellos) | «Ya está marcado en una conciliación: su retiro de efectivo no se anula. Deposite el efectivo que sobre y liquide el retiro en Cuentas por pagar. Si la marca es un error, desmárquelo en la conciliación.» |
+| Retiro cobrado, liquidado | «Ya está marcado en una conciliación y su retiro de efectivo ya está liquidado: no se anula. Si la liquidación tiene un error, reabra el retiro en Cuentas por pagar. Si la marca es un error, desmárquelo en la conciliación.» |
+| Retiro sin cobrar, con pagos vigentes o liquidado | Queda como está: «Lo generó Cuentas por pagar: aquí no se cambia; se anula desde Cuentas por pagar.» |
+| Anticipo cobrado, abierto (con gastos o sin ellos) | «Ya está marcado en una conciliación: su anticipo no se anula; se liquida en Cuentas por liquidar. Si la marca es un error, desmárquelo en la conciliación.» |
+| Anticipo cobrado, liquidado | «Ya está marcado en una conciliación y su anticipo ya está liquidado: no se anula. Si la liquidación tiene un error, reabra el anticipo en Cuentas por liquidar. Si la marca es un error, desmárquelo en la conciliación.» |
+| Anticipo sin cobrar, con gastos | «Es la entrega de un anticipo con gastos. Para anularlo, quite primero los gastos en Cuentas por liquidar.» |
+| Anticipo sin cobrar, liquidado | «Es la entrega de un anticipo ya liquidado. Para anularlo, reábralo primero en Cuentas por liquidar.» |
+| Fondo que el usuario no tiene asignado | «Lo generó Caja chica, en un fondo que usted no tiene asignado. Pida a quien lo lleva que lo revise en Caja chica.» |
+| Cualquier movimiento de un fondo cerrado | «Es de un fondo de Caja chica ya cerrado: no se anula.» |
+| Disminución, con el fondo abierto | «Es una disminución de un fondo de Caja chica: no se anula. Se corrige desde Caja chica.» |
+| Apertura o aumento, con el fondo ya usado | «Es dinero entregado a un fondo de Caja chica que ya tiene movimientos: no se anula. Para devolverlo, disminuya o cierre el fondo en Caja chica.» |
+| Aumento que dejaría el fondo sin monto o sin efectivo | «Es un aumento de un fondo de Caja chica: no se anula, porque el fondo quedaría sin monto o sin efectivo suficiente.» |
+| Reposición cobrada | «Ya está marcado en una conciliación: su reposición de Caja chica no se anula. Si sobra dinero en el fondo, disminúyalo en Caja chica. Si la marca es un error, desmárquelo en la conciliación.» |
+| Reposición que el efectivo no alcanza a cubrir | «Es una reposición de Caja chica: no se anula, porque el efectivo del fondo no alcanza para cubrir sus comprobantes. Revíselo en Caja chica.» |
+
+5. **Un solo aviso por movimiento.**
+   - Orden en Caja chica: fondo no asignado, fondo cerrado, cobrada, y luego los demás casos.
+   - Lo ya anulado, lo revertido y las reversiones no llevan aviso, como ya se acordó.
+
+6. **Módulo no activo.** Lo no cobrado, y todo lo de Caja chica, lleva solo el aviso ya acordado («pida a soporte que lo active»). El retiro o el anticipo cobrado conserva su texto y agrega: «Para liquidarlo, pida a soporte que active Cuentas por pagar.» (o «Cuentas por liquidar»). Si ya está liquidado dice «Para reabrirlo…».
+
+7. **«Reaplicar» queda solo para los pagos** de Cuentas por pagar. No sale en retiros, anticipos ni reposiciones.
+
+8. **Fondo no asignado.** El movimiento va bloqueado aunque el usuario no vea el fondo. Basta con saber que lo generó Caja chica y que su fondo no es visible para él; no se le abre la lectura. La respuesta no dice si el fondo está cerrado, usado o cobrado. Ningún texto de la tabla nombra el fondo, el custodio, el beneficiario ni montos.
+
+9. **Cheques caducos.** El lote sigue siendo todo o nada. No se anulan los demás en silencio si uno falla.
+
+10. **Predeterminado y configurable.** Bloqueos y avisos siempre activos e iguales para toda empresa, rubro y régimen. No hay opción para apagarlos: son integridad de los registros, y anular lo ya cobrado dejaría efectivo entregado sin respaldo en el banco (mismo criterio de QA-R, B.10). Sin permisos nuevos ni cifras de ley.
+
+**Para quien programa**
+
+- La liga `origen` debe decir qué documento es y en qué caso está, con códigos cerrados del contrato; el texto lo arma la pantalla. Sigue sin ids ni números.
+- Una sola consulta por módulo para toda la lista, mirando solo lo suyo (`generadosPor`).
+- La respuesta y el rechazo deben usar las mismas condiciones, para que no se separen después.
+- Se corrige en «QA-R2: servidor hecho» lo que dice del retiro cobrado (hoy solo el abierto) y se agregan los dos módulos.
+
+**Pruebas**
+
+- API: cada fila de la tabla, comparando la liga con el rechazo real, y cada caso del punto 2 (se ofrece y se anula).
+- API: retiro cobrado sin pagos, con pagos y liquidado; anticipo cobrado sin gastos, con gastos y liquidado.
+- API: usuario sin el fondo asignado, sin que la respuesta revele el estado del fondo.
+- API: Cheques caducos con cheques de los dos módulos: los bloqueados llegan con `puedeAnular: false` y el lote con los demás se anula.
+- Cliente: el texto de cada fila, con el módulo activo y sin él. Los de retiro, anticipo y reposición no mencionan «Reaplicar».
+
+**Paso nuevo: CC-COB, apertura o aumento de un fondo que el banco ya pagó** (Caja chica; antes del primer cliente; no frena QA-R2)
+
+- Hoy, con el fondo sin usar, `AnuladorDeCambios.revisar` no mira la conciliación y Bancos solo hace el inverso. Se puede anular una entrega que el banco ya pagó, y el efectivo del custodio desaparece de los libros.
+- Se rechaza siempre, desde Caja chica y desde Bancos, igual que ya se hace con la reposición, el anticipo y el retiro. No es configurable.
+- Apertura: «El banco ya pagó la apertura de este fondo: no se anula. Cierre el fondo y deposite el efectivo.»
+- Aumento: «El banco ya pagó este aumento: no se anula. Disminuya el fondo y deposite el efectivo.»
+- En el mismo paso la liga responde «cobrado» para esos dos casos, con su texto y sus pruebas. Mientras tanto Bancos sigue ofreciendo «Anular», porque el servidor lo permite.
+
+### QA-R2: textos que prometían una salida que no existe (2026-12-23)
+
+**Respuesta del representante del usuario (2026-12-23).** _El dueño puede revisarla y cambiarla._
+
+Completa «QA-R2: movimientos de Caja chica y Cuentas por liquidar, y documentos ya cobrados». Sustituye su punto 6 (módulo no activo) y ajusta el punto 11 de QA-R (B) en el depósito de caja y el pago sustituto.
+
+**Dictámenes**
+
+- **Revisión de código (dos hallazgos medios).**
+  - Con el módulo apagado, nueve casos que no se anulan decían «Después anúlelo desde Caja chica» (o Cuentas por liquidar).
+  - Con el módulo activo, tres movimientos decían «se anula desde X» y X no los anula: el depósito de caja confirmado, el pago sustituto de un cheque de apertura y el retiro de Planilla liquidado.
+- **Contador (correcto con ajustes).**
+  - Los dos hallazgos tienen razón. Lo que el banco ya recibió o pagó no se anula: se registra el hecho siguiente.
+  - Fondo cerrado, disminución y reposición cobrada deben decir siempre el hecho, con el módulo activo o apagado.
+  - El depósito de caja y el retiro liquidado no piden activar el módulo, porque no serviría.
+  - Nada configurable. Sin efecto en IVA ni ISR.
+  - Aparte: faltan tres correcciones de fondo (ver «Pasos nuevos»).
+  - Citó el art. 373 del Código de Comercio, pero solo leyó fragmentos: no se cita en pantalla sin cotejarlo.
+- **Representante (dictamen previo).** Coincide en corregir los dos dentro de QA-R2. Se cambian dos cosas de ese dictamen:
+  - Se quita «pida a quien lleva la contabilidad que registre la corrección», porque esa corrección todavía no existe en el sistema.
+  - Los textos que dicen «no se anula» se conservan todos con el módulo apagado, no solo el del fondo cerrado.
+- Con el dictamen del contador queda cumplida la confirmación contable.
+
+**Decisiones**
+
+1. **Regla general.** «Se anula desde X» solo se escribe si X tiene cómo anularlo, aunque pida un paso antes. Si no, la liga lleva su `caso`. Una liga con `caso` nunca dice «Después anúlelo desde…».
+
+2. **Módulo no activo.**
+
+| Casos | Texto con el módulo apagado |
+|---|---|
+| `pago_cobrado`, `retiro_cobrado`, `retiro_cobrado_liquidado`, `anticipo_cobrado`, `anticipo_cobrado_liquidado` | Como hoy: su texto más «Para «Reaplicar»…», «Para liquidarlo…» o «Para reabrirlo…» |
+| `fondo_cerrado`, `deposito_de_caja`, `retiro_de_planilla_liquidado` | Solo su texto, sin mandar a soporte |
+| `fondo_disminucion` | Su texto más «Para corregirla, pida a soporte que active Caja chica.» |
+| `fondo_usado` | Su texto más «Para disminuirlo o cerrarlo, pida a soporte que active Caja chica.» |
+| `reposicion_cobrada` | Su texto más «Para disminuir el fondo, pida a soporte que active Caja chica.» |
+| `fondo_aumento_sin_saldo`, `reposicion_sin_efectivo` | Su texto más «Para revisarlo, pida a soporte que active Caja chica.» |
+| `pago_sustituto` | Su texto más «Para deshacerla, pida a soporte que active Cuentas por pagar.» |
+| `revisar_en_planilla` | Su texto más «Para revisarlo, pida a soporte que active Planilla.» |
+| `fondo_no_asignado`, `anticipo_con_gastos`, `anticipo_liquidado` | Solo el aviso general: «Para cambiar este movimiento, pida a soporte que active X: lo generó o lo marcó ese módulo.» |
+| Liga sin `caso` | Como hoy, con «Después anúlelo desde X», porque ahí la salida existe |
+
+   `fondo_no_asignado` sigue sin revelar el estado del fondo.
+
+3. **Casos nuevos del contrato, con el módulo activo.**
+
+| Caso | Cuándo | Texto |
+|---|---|---|
+| `deposito_de_caja` | La nota confirmó el depósito de una caja | «Confirmó el depósito de una caja de Ventas y cobros: no se anula. Si el depósito está dos veces en Bancos, anule la nota que no confirmó ninguna caja.» |
+| `pago_sustituto` | Es el pago de una decisión vigente | «Es el pago que sustituyó a un cheque de apertura anulado. Para cambiarlo, deshaga primero la decisión en «Cheques de apertura anulados», de Cuentas por pagar.» |
+| `retiro_de_planilla_liquidado` | El cheque o la nota de un retiro liquidado, y el depósito del sobrante | «Es de un retiro de efectivo de Planilla ya liquidado: no se anula.» |
+| `revisar_en_planilla` | El pago de un anticipo no anulado, o un abono o reintegro vigente | «Lo generó Planilla: aquí no se cambia. Si hay un error, pida a quien lleva la planilla que lo revise en Planilla.» |
+
+   - **Pago sustituto:** no se agrega «y después anúlelo». Si el banco ya lo pagó, basta deshacer la decisión y escoger el pago correcto.
+   - **`revisar_en_planilla`:** Planilla no anula un anticipo ya descontado, terminado, con reintegros o condonado, ni algunos abonos. El texto es el mismo se pueda anular o no: no promete nada, no revela en Bancos la situación de un trabajador y no necesita migración.
+   - Ningún texto lleva números, caja, custodio, beneficiario ni montos.
+
+4. **Siguen sin `caso`**, porque su salida existe: el pago vigente de Planilla, el retiro de Planilla abierto (con pagos o sin ellos), el pago del IGSS y del ISR retenido, el retiro de Cuentas por pagar liquidado y sin cobrar (se reabre) y el depósito de efectivo de cobros sin caja.
+
+5. **Cobro con cheque rechazado.** Tampoco se anula. Su caso y su texto entran con CXC-5.
+
+6. **Predeterminado y configurable.** Bloqueos y avisos siempre activos e iguales para toda empresa, rubro y régimen. No hay opción para apagarlos: son integridad de los registros, no una elección de negocio (mismo criterio de QA-R, B.10). Sin permisos nuevos ni cifras de ley. Los rechazos del servidor no cambian.
+
+**Para quien programa**
+
+- La respuesta y el rechazo usan las mismas condiciones, con una sola consulta por módulo.
+- `PARA_QUE_ACTIVAR` suma los casos nuevos de la tabla 2. Los que no piden nada a soporte se marcan aparte, para no confundirlos con los del aviso general.
+
+**Pruebas**
+
+- Cliente: cada caso con el módulo activo y sin él, en la nota, las dos tarjetas de cheque y Cheques caducos. Se corrige `textos-de-origen.prueba.ts`.
+- API: los casos nuevos comparados con el rechazo real. Cada liga sin `caso` del punto 4, con una prueba de que su módulo sí la anula.
+- API: el pago sustituto deja de llevar la liga al deshacer la decisión. Se corrige `cuentas-por-pagar-cheques-anulados-descartar.api.prueba.ts`.
+- API: la respuesta de `revisar_en_planilla` es la misma con el anticipo vigente, descontado o terminado.
+
+**Pasos nuevos** (antes del primer cliente; no frenan QA-R2 ni la demo; en este orden)
+
+1. **PL-COB, pago o retiro de Planilla que el banco ya pagó.**
+   - Hoy `AnularRetiro` y `AnularPago` no miran la conciliación y Bancos solo hace el inverso. Se puede anular un cheque ya pagado, y el dinero entregado queda sin respaldo.
+   - Se rechaza siempre, desde Planilla y desde Bancos, igual que en Cuentas por pagar. No es configurable. Su liga responde «cobrado» en el mismo paso.
+   - Se revisa lo mismo en anticipos, abonos, reintegros, IGSS e ISR retenido: `AnularDescuento` da por hecho que Bancos rechaza lo conciliado, y con un cheque no lo rechaza.
+   - Antes de programar, `contador-guatemala` y `abogado-laboral-guatemala` definen la salida cuando el banco devuelve una transferencia: el trabajador no cobró y su recibo debe poder quedar pendiente otra vez.
+2. **VCJ-DEP, deshacer la confirmación de un depósito de caja** (Ventas y cobros).
+   - Con motivo, permiso propio, auditoría y otra persona, salvo en un negocio de una sola (la regla que ya usa confirmar).
+   - El depósito vuelve a quedar en tránsito. La nota que creó el sistema se revierte; la que ya existía solo se desliga.
+   - Se rechaza si la nota está marcada en una conciliación: primero se desmarca. El contador define qué se hace si esa conciliación ya está autorizada.
+3. **PL-REAB, reabrir un retiro de Planilla liquidado.**
+   - Con motivo y auditoría. Revierte el depósito del sobrante y el faltante.
+   - Quién puede hacerlo sigue `planilla.retiros.separacion_de_funciones`, que ya existe (predeterminado: `bloquear`).
+   - Cambia lo que hoy dice la pantalla de liquidar: «un faltante no se deshace».
+   - Predeterminado: no se reabre si el faltante ya se le cobró o descontó al custodio. Antes de programar lo valida `abogado-laboral-guatemala`.
+
+VCJ-DEP y PL-REAB los validan antes el contador (mes cerrado o conciliado) y `seguridad`. Al hacerse cada uno, cambia el texto de su caso.
+
+**Ayuda.** Mientras no exista VCJ-DEP, la ayuda explica, y la tarjeta no, que un depósito confirmado en la cuenta propia equivocada se corrige con una transferencia entre esas cuentas que diga el error en la descripción.
+
+### QA-R2: textos sin salida, hechos (2026-12-23)
+
+Hechos los puntos 1 a 4 y 6, sin migraciones ni permisos nuevos. El cheque que fue pago sustituto de una decisión ya
+deshecha tampoco ofrece «Blanquear» (la decisión lo sigue citando): se puede anular. El aviso general de estos casos usa el texto citado
+(«este movimiento») también en las tarjetas de cheque. Quedan en la tabla de pasos CXC-5 (punto 5), PL-COB, VCJ-DEP,
+PL-REAB y la nota de ayuda: Bancos y Ventas y cobros todavía no tienen ayuda de pantalla donde ponerla.

@@ -138,8 +138,10 @@ export function usarBandejaDeSinClasificar() {
   const { seleccion } = estado;
   const abrirLote = () => aceptacion.abrirLote(filas.value, seleccion.value, sugerencias.porMovimiento.value);
 
+  const hayPendientes = computed(() => todas.value.length > 0);
+
   return {
-    ...{ filtros, filas, cargando, sugerencias, aceptacion, ...estado },
+    ...{ filtros, filas, hayPendientes, cargando, sugerencias, aceptacion, ...estado },
     ...usarMarcas(filas, estado, sugerencias.porMovimiento),
     clasificar: async () => (await clasificarMarcados(estado)) && (await recargar()),
     usar: aceptacion.usar,

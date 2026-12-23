@@ -2,7 +2,7 @@ import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-
 import type { AvisoDeBancos } from '../composables/movimientos/avisos-de-bancos';
 import type { DatosDeBaja } from './datos-de-baja';
 import type { ParteDeApertura } from './tipos-de-saldos-iniciales';
-import type { Movimiento } from './movimientos.api';
+import type { LigaDeMovimiento, Movimiento } from './movimientos.api';
 import type { DatosDeReclasificacion, ResultadoDeReclasificacion } from './notas.api';
 
 /** Por qué se anuló un cheque (nulo si no está anulado). */
@@ -43,6 +43,10 @@ export interface Cheque {
   puedePasarAOtroFormulario: boolean;
   /** Lo calcula el servidor: si se puede anular como extraviado (impreso, aunque su mes ya esté conciliado). */
   puedeDeclararExtraviado: boolean;
+  /** Lo calcula el servidor: si se pueden corregir «No negociable» y «Para abono en cuenta». */
+  puedeCorregirCondiciones: boolean;
+  /** Con qué lo tiene ligado otro módulo: explica lo que no se ofrece y cómo salir. */
+  ligas: LigaDeMovimiento[];
 }
 
 export interface DatosDeEmisionDeCheque {
@@ -97,6 +101,10 @@ export interface ChequeListado {
   puedePasarAOtroFormulario: boolean;
   /** Lo calcula el servidor: si se puede anular como extraviado (impreso, aunque su mes ya esté conciliado). */
   puedeDeclararExtraviado: boolean;
+  /** Lo calcula el servidor: si se pueden corregir «No negociable» y «Para abono en cuenta». */
+  puedeCorregirCondiciones: boolean;
+  /** Con qué lo tiene ligado otro módulo: explica lo que no se ofrece y cómo salir. */
+  ligas: LigaDeMovimiento[];
 }
 
 export interface FiltroDeChequesDeLaEmpresa {

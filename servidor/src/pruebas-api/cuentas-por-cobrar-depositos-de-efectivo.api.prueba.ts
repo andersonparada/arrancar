@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { hashDelCobroDirecto } from '../modulos/cuentas-por-cobrar/dominio/cobros/controles-del-directo.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { esperarLigaDeOrigen } from './soporte/ligas-de-bancos.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 import { EscenarioDeCobrosApi, RUTA_DE_CARTERA as RUTA } from './soporte/escenario-de-cobros.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
@@ -162,6 +163,7 @@ describe('anular un depósito de efectivo', () => {
     const deposito = (await depositar({ cobroIds: [a], montoDepositado: '33.00' })).cuerpo;
     const saldoConDeposito = await saldoDe(e.propietario, e.cuentaBancariaId);
 
+    await esperarLigaDeOrigen(e.propietario, deposito.movimientoId, { modulo: 'cuentas-por-cobrar' });
     const desdeBancos = await e.propietario.post(`/api/bancos/notas/${deposito.movimientoId}/anular`, {
       motivo: 'Por error',
     });
