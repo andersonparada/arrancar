@@ -2,7 +2,6 @@
  * CXC-6: lo que protege a los saldos iniciales (otra empresa, cartera apagada, cada permiso, Excel), la clase del saldo a
  * favor, la cuenta de apertura con la carga cerrada, los saldos a un corte y apagar la cartera con una nota usada en parte.
  */
-import ExcelJS from 'exceljs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { busEventos } from '../modulos/core/eventos/bus-eventos.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
@@ -19,12 +18,16 @@ import {
   solicitudDeFavor,
   solicitudDeSaldo,
 } from './soporte/escenario-de-saldos-de-clientes.js';
+import {
+  importarSaldos as importar,
+  plantillaDeSaldosLlena,
+  type FilaDeExcel,
+} from './soporte/excel-de-saldos-de-clientes.js';
 import { registrarCliente } from './soporte/escenario-de-ventas.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 
 /** Como queda guardado: sin guion. */
 const NIT = '576937K';
-const TIPO_EXCEL = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const APERTURA = `${RUTA_DE_CARTERA}/cobros/apertura`;
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
@@ -37,30 +40,8 @@ const cargar = (cambios: Record<string, unknown> = {}) =>
   cargarSaldo(cuenta.propietario, solicitudDeSaldo(clienteId, cambios));
 const apertura = (quien: ClienteApi, cargoId: string, monto = '10.00') =>
   quien.post(APERTURA, { clienteId, aplicaciones: [{ cargoId, monto }], motivo: 'Cobrado antes' });
-const saldos = async (corte: string) =>
-  (await cuenta.propietario.get(`${RUTA_DE_CARTERA}/clientes/${clienteId}/saldos?corte=${corte}`)).cuerpo;
 
-/** La plantilla llena con esas filas (por título de columna). */
-async function libroCon(filas: Array<Record<string, string | number>>): Promise<Buffer> {
-  const libro = new ExcelJS.Workbook();
-  const plantilla = (await cuenta.propietario.get(`${RUTA}/plantilla`)).cuerpo as Buffer;
-  await libro.xlsx.load(plantilla as unknown as ExcelJS.Buffer);
-  const hoja = libro.worksheets[0]!;
-  hoja.getRow(1).eachCell((celda, columna) => {
-    const titulo = String(celda.value).replace(' *', '');
-    filas.forEach((fila, indice) => {
-      if (fila[titulo] !== undefined) hoja.getRow(indice + 2).getCell(columna).value = fila[titulo];
-    });
-  });
-  return Buffer.from(await libro.xlsx.writeBuffer());
-}
-
-const importar = (quien: ClienteApi, contenido: Buffer, ensayo = false) =>
-  quien.subirImagen('POST', `${RUTA}/importar?ensayo=${ensayo}`, {
-    nombreArchivo: 'saldos.xlsx',
-    tipoMime: TIPO_EXCEL,
-    contenido,
-  });
+const libroCon = (filas: FilaDeExcel[]) => plantillaDeSaldosLlena(cuenta.propietario, filas);
 
 const FILA = { Tipo: 'Factura', 'Fecha de emisión': '01/12/2025', Total: 90, 'Saldo pendiente': 90 };
 const FAVOR = {
@@ -227,17 +208,35 @@ describe('saldos a un corte y vencidos', () => {
 
 describe('cuenta de apertura con la carga cerrada', () => {
   it('cobra desde el inicio, con auditoría «ajustar», su evento y su anulación', async () => {
-    const id = await cargar({ numero: 'K-1' });
+    // Un cliente con ese único cargo: su deuda a un corte es el saldo del cargo.
+    const { clienteId: suyo } = await registrarCliente(cuenta, 'Hacienda La Apertura');
+    const id = await cargarSaldo(cuenta.propietario, solicitudDeSaldo(suyo, { numero: 'K-1' }));
+    const saldoDelCargo = async () => (await cuenta.propietario.get(`${RUTA}/${id}`)).cuerpo.saldoActual;
+    const alCorte = async (corte: string) =>
+      (await cuenta.propietario.get(`${RUTA_DE_CARTERA}/clientes/${suyo}/saldos?corte=${corte}`)).cuerpo.deuda;
     const cerrada = await cuenta.propietario.post(`${cargaDe(cuenta)}/cerrar`, { motivo: 'Listo' });
     expect(cerrada.estado, JSON.stringify(cerrada.cuerpo)).toBeLessThan(300);
     const eventos: unknown[] = [];
     const dejar = busEventos.suscribir('cuentas-por-cobrar.cobro_registrado', (datos) => void eventos.push(datos));
 
-    const cobro = await apertura(cuenta.propietario, id, '200.00');
+    expect(await saldoDelCargo()).toBe('11200.00');
+    const cobro = await cuenta.propietario.post(APERTURA, {
+      clienteId: suyo,
+      aplicaciones: [{ cargoId: id, monto: '200.00' }],
+      motivo: 'Cobrado antes',
+      fecha: INICIO,
+    });
     dejar();
     expect(cobro.estado, JSON.stringify(cobro.cuerpo)).toBe(201);
-    expect(cobro.cuerpo.fecha >= INICIO).toBe(true);
-    expect(eventos).toEqual([expect.objectContaining({ cobroId: cobro.cuerpo.id })]);
+    expect(cobro.cuerpo.fecha).toBe(INICIO);
+    expect(await saldoDelCargo()).toBe('11000.00');
+    expect(eventos).toEqual([
+      expect.objectContaining({
+        cobroId: cobro.cuerpo.id,
+        forma: 'cuenta_de_apertura',
+        destinoDelDinero: 'sin_dinero',
+      }),
+    ]);
     const auditoria = await auditoriaDe('cuentas-por-cobrar.cobros', cuenta.empresaId);
     expect(auditoria.filter(({ registro_id }) => registro_id === cobro.cuerpo.id)).toEqual([
       expect.objectContaining({ accion: 'ajustar', motivo: 'Cobrado antes' }),
@@ -246,7 +245,10 @@ describe('cuenta de apertura con la carga cerrada', () => {
       motivo: 'No era',
     });
     expect(anulado.estado, JSON.stringify(anulado.cuerpo)).toBeLessThan(300);
-    expect((await saldos(new Date().toISOString().slice(0, 10))).saldo ?? null).not.toBeUndefined();
+    expect(await saldoDelCargo()).toBe('11200.00');
+    // Entre el cobro y su anulación sigue rebajado; antes del inicio nunca lo estuvo.
+    expect(await alCorte('2026-06-30')).toBe('11000.00');
+    expect(await alCorte('2025-12-31')).toBe('11200.00');
   });
 });
 

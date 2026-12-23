@@ -168,3 +168,12 @@ export class LibroDeVentasNecesarioParaRetener extends ReglaDeNegocioInfringida 
     super('Para informar o descontar una retención hace falta el módulo Libro de ventas.');
   }
 }
+
+/** Anular dejaría la retención como descontada sin su cobro: lo que depende de un módulo apagado no se hace a medias. */
+export class LibroDeVentasNecesarioParaAnular extends ReglaDeNegocioInfringida {
+  readonly codigo = 'libro_de_ventas_necesario';
+
+  constructor() {
+    super('Este cobro lleva retenciones. Para anularlo hace falta el módulo Libro de ventas.');
+  }
+}

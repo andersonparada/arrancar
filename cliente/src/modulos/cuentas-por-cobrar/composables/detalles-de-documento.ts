@@ -1,11 +1,9 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { DocumentoPorCobrar, EstadoDeDocumento } from '../servicios/tipos';
-import { NOMBRES_DE_ORIGEN, NOMBRES_DE_TIPO } from '../textos';
+import { nombreDelTipo, NOMBRES_DE_ORIGEN } from '../textos';
 
 type Tono = 'campo' | 'trigo' | 'tierra' | 'rojo';
-
-export const nombreDelTipo = (tipo: string): string => NOMBRES_DE_TIPO[tipo] ?? tipo;
 
 /** «Factura A-123» o «Nota de crédito 45». */
 export function tituloDeDocumento({ tipo, serie, numero }: Pick<DocumentoPorCobrar, 'tipo' | 'serie' | 'numero'>) {

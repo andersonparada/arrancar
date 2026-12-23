@@ -4,7 +4,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { alternarCargo, marcarTodos } from '../../composables/saldos-iniciales/edicion-de-apertura';
-import { nombreDelTipo } from '../../textos-de-cobros';
+import { nombreDelTipo } from '../../textos';
 import type { CargoConOrigen } from '../../servicios/saldos-iniciales.api';
 
 /** Los documentos de saldo inicial del cliente: se marcan y se escribe cuánto se da por cobrado de cada uno. */

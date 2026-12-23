@@ -6,14 +6,15 @@ import type {
   SolicitudDeSaldoInicial,
   TipoDeSaldoInicial,
 } from '../../servicios/tipos-de-saldos-iniciales';
+import { nombreDelTipo } from '../../textos';
 
 export const NOMBRES_DE_TIPO_INICIAL: Record<TipoDeSaldoInicial, string> = {
-  factura: 'Factura',
-  factura_cambiaria: 'Factura cambiaria',
-  nota_de_abono: 'Nota de abono',
-  nota_de_credito: 'Nota de crédito',
-  nota_de_debito: 'Nota de débito',
-  otro_cargo: 'Otro cargo',
+  factura: nombreDelTipo('factura'),
+  factura_cambiaria: nombreDelTipo('factura_cambiaria'),
+  nota_de_abono: nombreDelTipo('nota_de_abono'),
+  nota_de_credito: nombreDelTipo('nota_de_credito'),
+  nota_de_debito: nombreDelTipo('nota_de_debito'),
+  otro_cargo: nombreDelTipo('otro_cargo'),
   saldo_a_favor: 'Saldo a favor (anticipo o pago de más)',
 };
 

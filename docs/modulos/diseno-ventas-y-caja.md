@@ -1923,13 +1923,14 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-2** | Abonos, aplicaciones, saldos derivados con fechas de corte | backend | CXC-1 | VCJ-4 | — |
 | **CXC-3** | Cobros: depósito, nota ligada, solo retenciones y **`directo` con §24.8-E**; anticipos con §24.8-F **corregida en §24.10-F** (aviso de dos ramas, régimen, fecha pactada, reporte de vencidos; **tras cotejar S-a y S-b**); recibo, anular, escucha de Bancos unida | backend | CXC-2, LV-3, VC-0b | VCJ-5 | P-L4 (VU-P2 y VU-P6 respondidas) |
 | CXC-3c | Cobrar, cobros, recibo | frontend | CXC-3 | — | — |
+| **CXC-3f** (nuevo, 2026-12-23) | Cobro directo en «Cobrar»: el servidor dice qué formas y medios admite la empresa (§24.8-E), y la pantalla pide ahí mismo a la otra persona cuando el cobro pasa del tope («CXC-6», segunda revisión, punto 11). **Pendiente; antes de la primera empresa en producción** | backend + frontend | CXC-6, CXC-3b-R | — | — |
 | **CXC-3b** | Cobro `caja`, recibo de pago, `grupo_de_pago_id`, `sustituido` | backend y cliente — **hecho** (2026-12-22, migración `0013_cxc_3b_pago_en_caja`; ver «CXC-3b, decisiones y pendientes»); **pendiente de CXC-4:** devolución en efectivo desde un turno abierto | CXC-3, VCJ-5 | CXC-4, CXC-5 | — |
 | CXC-3b-R | **Pendiente.** Lo menor de la revisión de CXC-3b (lista en `docs/DONDE-QUEDAMOS.md`, «Menor de CXC-3b»): primero, que un 401 o 403 en el reintento de un pago sin respuesta no desbloquee la pantalla; después, la marca «Reimpresión», el anticipo con recibo FEL en un recibo de control, la clase del sobrante por la API, la lista de pagos del turno y el orden de los candados | backend + frontend | VCJ-8 (toca los mismos archivos) | — | — |
 | **CXC-4** / CXC-4c | Saldo a favor, devolución, diferencia menor, anular cobro; los reportes de ajustes anulados excluyen los trasladados (pendiente de CXC-3b). **CXC-4 hecho** (servidor, 2026-12-22; ver «CXC-4: decisiones» al final); **CXC-4c hecho** (pantallas, 2026-12-22; ver «CXC-4c: pantallas») | backend / frontend | CXC-3 | CXC-5, CXC-6, CXC-8 | — |
 | **CXC-5** / CXC-5c | Cheque rechazado; **pendiente de CXC-4:** cheque directo rechazado, depositado y sin depositar, en el cuadre de «Cobrado sin caja ni banco»; usa la función de fecha mínima de CXC-6 (se comprueba al unir) | backend / frontend | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
 | CXC-5t | Tarjeta (solo si VC-P27 dice que sí) | backend + frontend | CXC-5 | — | VC-P27 |
 | **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos**. **CXC-6 hecho** (servidor, 2026-12-22; ver «CXC-6: decisiones» al final); **CXC-6c hecho** (pantallas, 2026-12-22; ver «CXC-6c: pantallas») | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
-| CXC-6d | «Otro cargo» es una deuda sin factura (recibo de control, sin retención) y, en el saldo a favor inicial, si es anticipo de un servicio y su fecha pactada («CXC-6», respuesta del representante, puntos 5 y 8). **Pendiente; antes de la primera empresa en producción** | backend + frontend | CXC-6, VCJ-8 | — | — |
+| CXC-6d | «Otro cargo» es una deuda sin factura (recibo de control, sin retención) y, en el saldo a favor inicial, si es anticipo de un servicio y su fecha pactada («CXC-6», respuesta del representante, puntos 5, 8 y 12). **Pendiente; antes de la primera empresa en producción** | backend + frontend | CXC-6, VCJ-8 | — | — |
 | **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b) | backend / frontend | CXC-4 | VCJ-7 | — |
 | **CXC-8** / CXC-8c | Castigos y recuperaciones; usan la función de fecha mínima de CXC-6 (se comprueba al unir) | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
 | **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento` | backend + frontend | CXC-3b, VCJ-5 | CXC-7 | — |
@@ -4928,7 +4929,7 @@ En los dos últimos, con la carga cerrada se agrega: «Para cargarlo hay que rea
 
 **5. «Otro cargo» es una deuda sin factura: paso nuevo CXC-6d.**
 
-- Lleva recibo de pago (de control), no admite retención y se llama «Otro cargo (sin factura)» en pantalla, Excel y estado de cuenta. Ayuda: «Lo que el cliente debe y no tiene factura, como una venta fiada del cuaderno. Si hay factura, elija Factura».
+- Lleva recibo de pago (de control), no admite retención y se llama «Otro cargo (sin factura)» en pantalla, Excel y estado de cuenta. En el recibo y en lo que se imprima o se envíe al cliente se lee «Otro cargo 5» (punto 12). Ayuda: «Lo que el cliente debe y no tiene factura, como una venta fiada del cuaderno. Si hay factura, elija Factura».
 - Se deduce del tipo, sin pregunta extra ni migración. Una sola función dice si un cargo es de control, y la usa todo lo que hoy mira `origen = 'venta_de_control'` para eso: recibos, cruces, deuda por clase, pago en caja, cuenta de apertura y la columna «Clase» de CXC-7.
 - **No cambia:** la conciliación (§24.10-L7) lo sigue contando en «saldos iniciales», y la regularización (`sustituyeCargos`) solo acepta ventas de control. Cómo se factura después una deuda inicial sin factura lo dictamina `contador-guatemala` antes de VCJ-9.
 - **Predeterminado y configurable:** nada que configurar; el usuario elige el tipo de cada documento.
@@ -4991,6 +4992,112 @@ En `docs/DONDE-QUEDAMOS.md`: CXC-6d, LV-9 y CP-FI entran en «Obligatorio antes 
 | Cartera §3.5 y fila V-2 de «Validación del contador» | Nota: «En revisión desde el 2026-12-22: ver la pregunta VC-P8 en la respuesta de CXC-6» |
 
 **Cómo quedó programado (2026-12-22, corrección de la revisión):** la fecha mínima es `dominio/fecha-de-inicio.ts`; la retención sobre un saldo inicial, `retenciones-de-saldos-iniciales.ts` (con la orden `libro-de-ventas.reglas_de_retenciones`); los turnos, la función `turnos_abiertos_antes_de` de `0017_cxc_6_turnos_abiertos`; `0016_cxc_6_saldos_iniciales` se regeneró y además quita el valor por omisión de la clase. Cambiar la fecha de inicio responde `movimiento_anterior_al_nuevo_inicio`. Con la carga abierta, una cuenta de apertura fechada en el inicio anterior también impide mover la fecha hacia adelante (regla literal del punto 3).
+
+### Respuesta del representante del usuario (2026-12-22): segunda revisión de CXC-6
+
+_Escrita el 2026-12-23. Completa los puntos 1, 5 y 7 de la respuesta anterior y sigue su numeración. Nada se escala: ninguna respuesta cambia una decisión del dueño, gasta dinero ni toca datos reales. El dueño puede revisarlas y cambiarlas. Los puntos 10, 12 y 13 se corrigen en CXC-6; el 11 es un paso nuevo. Lo que la revisión pedía confirmar a los especialistas queda cumplido con estos dictámenes._
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `contador-guatemala` | Correcto con ajustes. La cuenta de apertura y la retención sin Libro de ventas ya se comportan bien; faltan sus pruebas. Sin Libro de ventas, «Solo retenciones» no se ofrece en ningún régimen: lo retenido es un impuesto pagado por cuenta de la empresa y necesita su registro. No se debe sugerir la cuenta de apertura ni perdonar esa parte como diferencia. Las facturas de regímenes especiales llevan su nombre completo, porque la de pequeño contribuyente no da crédito fiscal. En papel va «Otro cargo 5», sin «(sin factura)», que puede ser falso y no hace falta. Leyó las leyes en copias no oficiales |
+| `arquitecto-de-datos` | Nada cambia en tablas, migraciones, RLS, permisos ni auditoría. Dio la lista de tipos que puede guardar `documentos.tipo`. Halló que anular un cobro con retenciones responde con la clave interna del módulo si Libro de ventas ya no está activo. El cobro directo pide un paso corto propio, antes del primer cliente. Falta una prueba que pida la autorización por la API y cobre con ella |
+| `representante-del-usuario` | Conforme con los dos. El cobro directo queda como CXC-3f, porque CXC-3e ya está tomado, y todo el módulo usa una sola tabla de nombres de documentos |
+
+**10. Qué ofrece «Cobrar» sin Bancos o sin Libro de ventas (CXC-6).**
+
+- «Solo retenciones» se ofrece solo con Libro de ventas activo. El servidor la sigue rechazando si falta. Los cobros ya hechos con esa forma se siguen viendo y filtrando igual.
+- Si no queda ninguna forma, «Cobrar» sigue en el menú, pero muestra un aviso en lugar del formulario, sin campos ni botón.
+
+| Bancos | Libro de ventas | Formas en CXC-6 | Desde CXC-3f, con el permiso del directo y la caja apagada |
+|---|---|---|---|
+| Sí | Sí | Depósito y Solo retenciones | Se suma Directo, solo en efectivo |
+| Sí | No | Depósito | Se suma Directo, solo en efectivo |
+| No | Sí | Solo retenciones, con aviso | Directo y Solo retenciones, sin aviso |
+| No | No | Ninguna: sale el aviso | Directo |
+
+| Cuándo | Texto |
+|---|---|
+| Sin Bancos ni Libro de ventas, en lugar del formulario | «Todavía no se pueden anotar cobros aquí. Para anotar el dinero que paga un cliente hace falta el módulo Bancos; para descontar una retención, Libro de ventas» |
+| Sin Bancos y con Libro de ventas, arriba del formulario | «Aquí solo puede anotar retenciones. Para anotar el dinero que paga un cliente hace falta el módulo Bancos» |
+| Con Bancos y sin Libro de ventas, donde irían las retenciones | «¿El cliente le descontó una retención? Para anotarla hace falta el módulo Libro de ventas. Mientras tanto, esa parte sigue como deuda: no la perdone como diferencia» |
+
+- Los tres terminan con la frase común de soporte y su contacto (`FraseDeQuien`). Los dos primeros usan `AvisoDeRequisito`.
+- El tercero es una línea de ayuda, no un recuadro, y sale solo si el cliente debe un documento que admite retención (`admiteRetencion`). Así no estorba a quien fía sin factura.
+- Con la caja encendida y sin Bancos (puede pasar si Bancos se desactivó después), la frase sobre Bancos se cambia por «El dinero que paga un cliente se anota en Cobro en caja, con un turno abierto».
+- **Predeterminado:** abre en la primera forma que haya: con Bancos, «Depósito en el banco»; sin Bancos y desde CXC-3f, «Directo (sin caja ni banco)». Si no hay ninguna, no se marca nada.
+- **Configurable:** sin variable nueva. Depende de los módulos activos y, desde CXC-3f, de la función caja, del permiso `cuentas-por-cobrar.cobros.directo` y de `cuentas-por-cobrar.cobros.tope_directo`.
+- **Fijo:** que «Solo retenciones» pida Libro de ventas, porque ahí se guarda la retención.
+- **Por qué:** es el punto 1 del 2026-12-22. Rebajar la deuda sin registrar la retención deja a la empresa sin respaldo para restarla de sus impuestos.
+
+**11. Cobro directo en «Cobrar»: paso nuevo CXC-3f.** Es corto, de backend y frontend, y va antes de la primera empresa en producción. Sigue a CXC-6, porque toca la misma pantalla, y a CXC-3b-R, porque reutiliza su forma de pedir la autorización. No lleva migración, permisos ni variables nuevas.
+
+- El servidor dice qué formas y medios admite la empresa según §24.8-E, y la pantalla ofrece solo esos.
+- Si el cobro pasa del tope, la pantalla pide ahí mismo a la otra persona y reenvía sin perder lo escrito. El servidor calcula el monto y la huella, igual que CXC-3b-R en las devoluciones.
+- En un negocio de una sola persona rige §24.8-M.3: escribe sus credenciales y el cobro queda marcado como autoaprobado, salvo en los 30 días de bloqueo de VU-P8.
+- Sin Bancos y sin el permiso, el aviso ya no manda a Bancos. Dice «Su usuario no puede anotar cobros sin caja ni banco» y termina con «Pídalo a quien administra la cuenta».
+- Con la caja encendida y Bancos no se ofrece: el dinero entra por la caja o por un depósito.
+- VU-P2 pone como condición el reporte «Cobrado sin caja ni banco» (su pantalla es VCJ-7) y el conteo mensual (CXC-4e). Los dos también son obligatorios antes del primer cliente, así que CXC-3f no los espera para programarse.
+- **Predeterminado:** el que ya tiene el diseño, un tope de Q0.00: siempre se pide a otra persona. **Configurable:** el tope, por empresa, y el permiso, por rol. **Fijo:** el cuadro de medios de §24.8-E, porque con Bancos un cheque o una transferencia se anotan en su cuenta.
+- **Por qué:** el dueño ya aceptó recibir efectivo sin caja (VU-P2 a) y fiar sin Bancos (§24.10-Z.5). Hoy esa empresa no tiene dónde anotar que le pagaron. Les pasa a dos negocios que §24.3 ya prevé: «Servicios: factura y cobra» y «Solo cobra facturas del Libro».
+
+**12. Cómo se nombran los documentos (CXC-6).**
+
+- Una sola tabla para todo el módulo: `NOMBRES_DE_TIPO`, de `cliente/src/modulos/cuentas-por-cobrar/textos.ts`, a la que se suma `otro_cargo`. Se quita la de `textos-de-cobros.ts`, que usa códigos de la SAT que el servidor no envía. Saldos iniciales toma de ella los nombres y solo agrega «Saldo a favor».
+- La usan Cobrar, retenciones, ficha y recibo del cobro, Por cobrar, estado de cuenta, Saldos iniciales y Cuenta de apertura.
+
+| Documento | En el recibo |
+|---|---|
+| Factura | «Factura A-123», con su autorización si la tiene |
+| Factura de un régimen especial | Su nombre completo, nunca solo «Factura»: «Factura de pequeño contribuyente A-5» |
+| Nota de débito | «Nota de débito 3» |
+| Otro cargo | «Otro cargo 5» |
+| Venta de control | «No. CV-000123» (§25.6) |
+| Un tipo que la tabla no conozca | «Documento A-123», nunca el código |
+
+- «(sin factura)» llega con CXC-6d, solo en pantalla y Excel, donde le sirve a quien lleva la cartera. En el recibo y en el estado de cuenta que se imprima o se envíe al cliente queda «Otro cargo 5».
+- **Predeterminado y configurable:** nada que configurar. El nombre sale del tipo de documento y es igual para todo rubro y régimen; cambiarlo haría que el recibo diga algo falso.
+- **Por qué:** el recibo es el papel que se lleva el cliente, y hoy dice «nota_de_debito 3».
+
+**13. Anular un cobro con retenciones cuando Libro de ventas ya no está activo (CXC-6).** Se sigue rechazando completo, porque lo que depende de un módulo desactivado no se hace a medias (R-12). Cambia la respuesta: código `libro_de_ventas_necesario` y «Este cobro lleva retenciones. Para anularlo hace falta el módulo Libro de ventas». Hoy responde `modulo_no_disponible` con la clave interna, porque `marcarDescontada` no traduce el error como las demás órdenes. **Configurable:** nada; evita que la retención siga descontada sin su cobro.
+
+**14. Pruebas que se agregan**
+
+1. **Cuenta de apertura con la carga cerrada.** Reemplaza la última aserción de `cuentas-por-cobrar-saldos-iniciales-controles.api.prueba.ts`, que nunca falla.
+   - Un cargo inicial de Q11,200.00 con Q200.00 a la cuenta de apertura, en la fecha de inicio, queda en Q11,000.00. El evento lleva `forma: 'cuenta_de_apertura'` y `destinoDelDinero: 'sin_dinero'`.
+   - Al anular vuelve a Q11,200.00. Un corte entre las dos fechas sigue en Q11,000.00, y el del día anterior al inicio, en Q11,200.00.
+   - Se compara el saldo de ese cargo, no el del cliente.
+2. **Empresa sin Libro de ventas.** Un cobro con una retención nueva sobre un saldo inicial responde `libro_de_ventas_necesario` con su mensaje, y no quedan ni el cobro ni la rebaja. Igual en «Solo retenciones».
+3. **Formas de «Cobrar».** Las cuatro combinaciones del punto 10, con sus formas, su forma inicial y su aviso, y la caja encendida sin Bancos. Cambia `formas-del-cobro.prueba.ts`, que hoy espera «Solo retenciones» siempre.
+4. **Nombres.**
+   - La tabla cubre `factura`, `factura_cambiaria`, `factura_pequeno_contribuyente`, `factura_pequeno_contribuyente_electronico`, `factura_contribuyente_agropecuario`, `factura_primario_pecuario`, `nota_de_debito`, `nota_de_credito`, `nota_de_abono`, `otro_cargo` y `comprobante_interno`. Un tipo desconocido sale como «Documento».
+   - Recibo con factura, factura de pequeño contribuyente, nota de débito, «Otro cargo» y venta de control.
+   - Las pruebas de este módulo que usan `FACT` pasan a `factura`, que es lo que envía el servidor.
+5. **Anular sin Libro de ventas.** Un cobro con retenciones se rechaza con el mensaje del punto 13 y nada cambia. Al reactivar el módulo, se anula.
+6. **En CXC-3f.**
+   - Pedir la autorización por la API y cobrar con ella, sin perder lo escrito.
+   - Con tope de Q500.00, un cobro de Q500.00 pasa y uno de Q500.01 pide a otra persona. Con Q0.00, la piden todos.
+   - Con Bancos solo se admite efectivo. Sin Bancos y sin el permiso sale el aviso.
+   - Con una sola persona queda autoaprobado, salvo en el bloqueo de 30 días.
+
+**Cambios en otros textos**
+
+| Dónde | Cambio |
+|---|---|
+| §24.5, después de CXC-3c | Agregar la fila de CXC-3f (abajo) |
+| §24.5, CXC-6d | «puntos 5 y 8» pasa a «puntos 5, 8 y 12» |
+| Respuesta anterior, punto 5 | Agregar: «En el recibo y en lo que se imprima o se envíe al cliente se lee «Otro cargo 5» (punto 12)» |
+| `docs/DONDE-QUEDAMOS.md`, «Obligatorio antes del primer cliente» | Sumar CXC-3f. Al unir con `integracion-b`, conservar también CXC-6d y CP-FI, que hoy solo están en esta rama |
+| `docs/PLAN.md`, bitácora | Entrada nueva, sin editar las anteriores: «2026-12-23 — CXC-6, segunda revisión: nace CXC-3f (cobro directo en «Cobrar»), que recoge el pendiente del «Cobro directo» de CXC-3c» |
+| `docs/modulos/pendientes-ventas-y-cobros-2026-11-30.md` | En «Medios y formas que admite cada empresa» y «Segunda persona en el cobro directo»: «Lo recoge CXC-3f» |
+| Respuesta anterior, puntos 8 (fila LV-9) y 9 (VC-P8), al unir con `integracion-b` | Rige la respuesta del 2026-12-23 sobre LV-9, en `diseno-cuentas-por-cobrar-y-ventas.md`. Su pregunta al dueño sigue abierta allí y no frena CXC-6 |
+
+Fila para §24.5:
+
+| Paso | Qué | Dónde | Depende de | En paralelo con | Espera |
+|---|---|---|---|---|---|
+| **CXC-3f** (nuevo, 2026-12-23) | Cobro directo en «Cobrar»: el servidor dice qué formas y medios admite la empresa (§24.8-E), y la pantalla pide ahí mismo a la otra persona cuando el cobro pasa del tope («CXC-6», segunda revisión, punto 11). **Pendiente; antes de la primera empresa en producción** | backend + frontend | CXC-6, CXC-3b-R | — | — |
 
 ## CXC-6c: pantallas (2026-12-22)
 

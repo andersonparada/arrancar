@@ -9,7 +9,7 @@ import {
   retencionesCobrables,
 } from '../../composables/cobros/retenciones-iniciales';
 import type { CargoParaCobrar, RetencionPorDescontar } from '../../servicios/tipos-de-cobros';
-import { nombreDelTipo } from '../../textos-de-cobros';
+import { nombreDelTipo } from '../../textos';
 import FilaDeRetencionNueva from './FilaDeRetencionNueva.vue';
 import RetencionInformada from './RetencionInformada.vue';
 

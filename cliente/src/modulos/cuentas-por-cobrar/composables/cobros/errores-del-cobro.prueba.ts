@@ -7,7 +7,7 @@ const cargo = (id: string, saldo: string): CargoParaCobrar => ({
   id,
   documentoId: null,
   origen: 'libro_de_ventas',
-  tipo: 'FACT',
+  tipo: 'factura',
   serie: 'A',
   numero: id,
   fechaEmision: '2026-01-01',

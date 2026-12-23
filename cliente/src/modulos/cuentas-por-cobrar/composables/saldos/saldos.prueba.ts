@@ -137,7 +137,7 @@ describe('huellas para autorizar (las mismas que calcula el servidor)', () => {
 describe('cruce', () => {
   const factura = {
     id: 'f',
-    tipo: 'FACT',
+    tipo: 'factura',
     serie: null,
     numero: '1',
     fechaEmision: '2026-01-01',
@@ -174,7 +174,7 @@ describe('diferencia menor', () => {
     id: 'f',
     documentoId: 'd',
     origen: 'libro_de_ventas',
-    tipo: 'FACT',
+    tipo: 'factura',
     serie: null,
     numero: '1',
     fechaEmision: '2026-01-01',

@@ -10,7 +10,11 @@ import type {
   RetencionPorInformar,
 } from '../aplicacion/puertos/puertos-de-cobros.js';
 import type { ReglaDeRetencionRecibida } from '../../core/contratos/libro-de-ventas.contratos.js';
-import { BancosNoDisponible, LibroDeVentasNecesarioParaRetener } from '../dominio/cobros/errores-de-cobros.js';
+import {
+  BancosNoDisponible,
+  LibroDeVentasNecesarioParaAnular,
+  LibroDeVentasNecesarioParaRetener,
+} from '../dominio/cobros/errores-de-cobros.js';
 
 const MODULO_DE_ORIGEN = 'cuentas-por-cobrar';
 
@@ -37,11 +41,14 @@ export class OrdenesAlBancoEnMediador implements OrdenesAlBanco {
 }
 
 /** Sin el módulo Libro de ventas no hay retenciones: se dice así, no como un fallo del mediador. */
-async function conLibroDeVentas<Respuesta>(orden: () => Promise<Respuesta>): Promise<Respuesta> {
+async function conLibroDeVentas<Respuesta>(
+  orden: () => Promise<Respuesta>,
+  Rechazo: new () => Error = LibroDeVentasNecesarioParaRetener,
+): Promise<Respuesta> {
   try {
     return await orden();
   } catch (error) {
-    if (error instanceof ModuloNoDisponible) throw new LibroDeVentasNecesarioParaRetener();
+    if (error instanceof ModuloNoDisponible) throw new Rechazo();
     throw error;
   }
 }
@@ -85,6 +92,10 @@ export class RetencionesDelLibroEnMediador implements RetencionesDelLibro {
     operador: Operador,
     { retencionId, cobroId, fecha }: { retencionId: string; cobroId: string | null; fecha: string | null },
   ) {
-    return mediador.enviar(operador, 'libro-de-ventas.marcar_retencion_descontada', { retencionId, cobroId, fecha });
+    // Sin cobro es la anulación la que devuelve la retención.
+    return conLibroDeVentas(
+      () => mediador.enviar(operador, 'libro-de-ventas.marcar_retencion_descontada', { retencionId, cobroId, fecha }),
+      cobroId === null ? LibroDeVentasNecesarioParaAnular : LibroDeVentasNecesarioParaRetener,
+    );
   }
 }

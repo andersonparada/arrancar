@@ -41,6 +41,24 @@ const retencionesDe = async (referencia: string) =>
 const anular = (cobroId: string) =>
   e.propietario.post(`${RUTA_DE_CARTERA}/cobros/${cobroId}/anular`, { motivo: 'Mal digitado' });
 
+const cuantosCobros = async () => {
+  const [fila] = await comoPropietario<{ total: string }>(
+    'select count(*) as total from cuentas_por_cobrar.cobros where empresa_id = $1',
+    [e.escenario.cuenta.empresaId],
+  );
+  return Number(fila!.total);
+};
+
+async function conLibroDeVentasApagado(accion: () => Promise<void>): Promise<void> {
+  const ruta = `/api/plataforma/cuentas/${e.escenario.cuenta.cuentaId}/modulos/libro-de-ventas`;
+  expect((await entorno.soporte.delete(ruta)).estado).toBeLessThan(300);
+  try {
+    await accion();
+  } finally {
+    expect((await entorno.soporte.put(ruta)).estado).toBeLessThan(300);
+  }
+}
+
 describe('retención sobre un saldo inicial', () => {
   it('cobra Q10,520 con ISR e IVA y queda en cero; al anular vuelven a servir una sola vez', async () => {
     const id = await cargar();
@@ -118,6 +136,43 @@ describe('retención sobre un saldo inicial', () => {
     expect(avisos).toContain('menor que el total del documento en Q680.00');
     expect(avisos).toContain('no entra en ningún ISR mensual');
     expect(await retencionesDe(largo)).toHaveLength(1);
+  });
+
+  it('sin Libro de ventas no se informa, y no quedan ni el cobro ni la rebaja', async () => {
+    const id = await cargar();
+    const cobrosAntes = await cuantosCobros();
+    await conLibroDeVentasApagado(async () => {
+      for (const intento of [
+        () => deposito(id, '10700.00', { retencionesNuevas: [isr(id)] }),
+        () => soloRetenciones({ retencionesNuevas: [isr(id)] }),
+      ]) {
+        const respuesta = await intento();
+        expect(respuesta.cuerpo.error, JSON.stringify(respuesta.cuerpo)).toMatchObject({
+          codigo: 'libro_de_ventas_necesario',
+          mensaje: 'Para informar o descontar una retención hace falta el módulo Libro de ventas.',
+        });
+      }
+    });
+    expect(await cuantosCobros()).toBe(cobrosAntes);
+    expect((await e.documento(id)).saldo).toBe('11200.00');
+  });
+
+  it('sin Libro de ventas no se anula un cobro con retenciones; al reactivarlo, sí', async () => {
+    const id = await cargar();
+    const cobro = await soloRetenciones({ retencionesNuevas: [isr(id)] });
+    expect(cobro.estado, JSON.stringify(cobro.cuerpo)).toBe(201);
+    await conLibroDeVentasApagado(async () => {
+      const rechazo = await anular(cobro.cuerpo.id);
+      expect(rechazo.cuerpo.error, JSON.stringify(rechazo.cuerpo)).toMatchObject({
+        codigo: 'libro_de_ventas_necesario',
+        mensaje: 'Este cobro lleva retenciones. Para anularlo hace falta el módulo Libro de ventas.',
+      });
+    });
+    expect((await e.documento(id)).saldo).toBe('10700.00');
+    expect((await retencionesDe(`V-${numero}`))[0]!.cobroId).toBe(cobro.cuerpo.id);
+
+    expect((await anular(cobro.cuerpo.id)).estado).toBeLessThan(300);
+    expect((await e.documento(id)).saldo).toBe('11200.00');
   });
 
   it('sin datos fiscales del mes dice cuál falta', async () => {
