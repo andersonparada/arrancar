@@ -1136,8 +1136,8 @@ los meses; reemplaza a `cambio_de_metodo_con_movimientos`, V-1), `error_de_regis
 `aprobar_lo_propio`, `ajuste_no_por_aprobar`, `deterioro_mayor_que_el_valor`, `reversion_mayor_que_la_estimacion`,
 `fecha_anterior_al_inicio`, `carga_inicial_cerrada`, `saldos_con_cierres`, `inventario_con_fecha_fuera_de_la_carga`,
 `documento_con_recepciones` (el que recibe Libro de compras al anular o eliminar), `activo_fijo_no_disponible`,
-`linea_con_dos_destinos_del_costo` (en Libro de compras). Con **INV-SF** se suman los de su apartado M.
-`causa_de_descarte_no_aplica` (INV-5d, 400 con `campo: causa`).
+`linea_con_dos_destinos_del_costo` (en Libro de compras), `causa_de_descarte_obligatoria` y
+`causa_de_descarte_no_aplica` (INV-5d, 400 con `campo: causa`). Con **INV-SF** se suman los de su apartado M.
 
 ### 10.4 Configuración (`configuracion.ts`; solo niveles `instalacion` y `empresa`)
 
@@ -1672,7 +1672,7 @@ Quitar el `delete` a las demás tablas de Inventarios sigue siendo un paso apart
 
 ### E. Migraciones y datos existentes
 
-**`inventarios/0035_inv_sf_soporte_y_factura_del_faltante`.** Se genera con `bd:generar` y se completa a mano, en este orden:
+**`inventarios/0038_inv_sf_soporte_y_factura_del_faltante`.** Se genera con `bd:generar` y se completa a mano, en este orden:
 
 1. Quitar los disparadores `…soporte_firme` y `…movimiento_fijo`.
 2. Crear `archivos_desligados` y agregar las diez columnas.

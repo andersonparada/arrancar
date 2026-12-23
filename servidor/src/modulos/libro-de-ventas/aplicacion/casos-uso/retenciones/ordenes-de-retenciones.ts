@@ -75,12 +75,13 @@ export class MarcarRetencionDescontada {
       if (descuento && retencion.estado === 'anulada') throw new RetencionAnulada();
       if (descuento && retencion.descontadaEn !== null) throw new RetencionAplicada();
       await retenciones.marcarDescontada(retencion.id, descuento);
-      return { mesDeclarado: descuento === null && (await this.mesDeclarado(retencion)) };
+      return { mesDeclarado: descuento === null && (await this.mesDeclarado(operador, retencion)) };
     });
   }
 
-  private async mesDeclarado(retencion: RetencionRecibida): Promise<boolean> {
-    const periodo = periodoQueBloquea(retencion);
+  private async mesDeclarado(operador: Operador, retencion: RetencionRecibida): Promise<boolean> {
+    const fechaDeInicio = await this.dependencias.datosDeLaEmpresa.fechaDeInicio(operador);
+    const periodo = periodoQueBloquea(retencion, fechaDeInicio);
     return periodo !== null && (await this.dependencias.control.estadoDe(periodo, false)).bloquea;
   }
 }
