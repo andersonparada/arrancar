@@ -35,13 +35,20 @@ const volver = { texto: textos.titulo, ruta: { name: 'cuentas-por-cobrar.pedidos
         :lineas="entrega.carga.datos.lineas"
         :medios="entrega.carga.datos.medios"
         :se-cobra="entrega.seCobra"
+        :aviso-de-cobro="entrega.cobro?.aviso ?? null"
         :falta="entrega.falta"
         :cobrado="entrega.cobrado"
         :motivo-pedido="entrega.motivoPedido"
         :credito="entrega.credito"
         @agregar="entrega.filas.agregar"
       />
-      <p v-if="entrega.problema" role="alert" class="text-sm text-red-700 dark:text-red-400">{{ entrega.problema }}</p>
+      <p
+        v-if="entrega.problema && entrega.problema !== entrega.cobro?.aviso"
+        role="alert"
+        class="text-sm text-red-700 dark:text-red-400"
+      >
+        {{ entrega.problema }}
+      </p>
       <BotonBase
         tipo="submit"
         class="w-full"

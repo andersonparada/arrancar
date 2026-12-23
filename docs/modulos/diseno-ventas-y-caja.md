@@ -1799,6 +1799,8 @@ quita permisos, así que al encenderla de nuevo no hay que reasignar nada.
 | Apagada | Contado (según VU-P2), crédito y mixto |
 | Encendida | **Solo crédito sin pago** (también un pedido sin anticipo), con `ventas.vender-sin-turno`. Excepción (VCJ-8, punto 4): los pedidos de contado o mixtos que ya estaban en la directa se terminan allí. Si no, sería una salida para que el efectivo no pase por el arqueo. **El cobro `directo` en efectivo también se rechaza** (§24.8-E) |
 
+Con la caja encendida o apagada, vender en la directa y cobrar al entregar uno de sus pedidos piden `ventas.vender-sin-turno`; entregar sin recibir dinero, no (VCJ-8, punto 26).
+
 Anular una venta o un cobro `directo` sigue exigiendo segunda persona (§4.8), con las reglas de §24.8-M; `autorizaciones_de_caja` usa el id de la caja directa. El reporte **«Cobrado sin caja ni banco»** no se puede apagar.
 
 **Apagar y encender:**
@@ -1935,7 +1937,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | CXC-6d | «Otro cargo» es una deuda sin factura (recibo de control, sin retención) y, en el saldo a favor inicial, si es anticipo de un servicio y su fecha pactada («CXC-6», respuesta del representante, puntos 5, 8 y 12). **Pendiente; antes de la primera empresa en producción** | backend + frontend | CXC-6, VCJ-8 | — | — |
 | **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b) | backend / frontend | CXC-4 | VCJ-7 | — |
 | **CXC-8** / CXC-8c | Castigos y recuperaciones; usan la función de fecha mínima de CXC-6 (se comprueba al unir) | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
-| **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento` | backend + frontend — **hecho, salvo VCJ-8a y VCJ-8b** (2026-12-23, con la segunda revisión aplicada y el visto bueno de `seguridad`; ver «VCJ-8: Respuesta del representante del usuario») | CXC-3b, VCJ-5 | CXC-7 | — |
+| **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento` | backend + frontend — **hecho, salvo VCJ-8a y VCJ-8b** (2026-12-23, con la segunda revisión aplicada, el visto bueno de `seguridad` y el punto 26 con sus pruebas; ver «VCJ-8: Respuesta del representante del usuario») | CXC-3b, VCJ-5 | CXC-7 | — |
 | **VCJ-8a** | Alta rápida de cliente en el mostrador (`cuentas-por-cobrar.clientes.alta-rapida`) y límite de crédito de cliente nuevo (`credito.limite_de_cliente_nuevo`, Q0.00) | backend + frontend; revisa `seguridad` | VCJ-8 | — | Antes del primer cliente |
 | **VCJ-8b** | Depositar el efectivo de las ventas directas de contado (hoy solo queda en `pagos_de_venta`); lo diseña `arquitecto-de-datos`; lo que se lee de `pagos_de_venta` siempre pide un período y, sin `cajas.ver-todas` ni la directa asignada, el total se marca PARCIAL | backend + frontend | VCJ-8 | — | Antes del primer cliente |
 | **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado; **pendiente de CXC-4:** (a) quitar una aplicación trasladada anula solo la diferencia perdonada de su mismo comprobante, no todas las de ese cobro en la factura (`quitar-aplicacion-de-cobro.ts`: CV-1 de Q600 y CV-2 de Q400 pagados con Q0.50 perdonados en cada uno; al quitar la de Q599.50 la factura debe quedar debiendo Q600.00, no Q600.50); (b) el traslado bloquea por id los cobros con aplicaciones vigentes antes que los cargos, y vuelve a leerlas, para no cruzarse con aplicar, quitar o anular; (c) al trasladar una aplicación que vino de un cruce, cerrar o trasladar también el cruce; **pendiente de CXC-6 (punto 8):** llave compuesta hacia `libro_de_ventas.retenciones_recibidas` en `retenciones_aplicadas` y `retenciones_de_venta`, y dictamen del contador sobre cómo se factura una deuda inicial sin factura; **de VCJ-8 (seguridad, 2026-12-23), obligatorio:** quien vendió en la directa ve la regularización de su venta (leer con la venta; crear y cambiar solo con la caja: políticas `_ver`, `_crear` y `_cambiar` en `regularizaciones`); hoy `estaRegularizada` le respondería «no» y se podría anular una venta que ya tiene factura (afecta también el reporte de lotes de Cultivos) | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
@@ -2328,14 +2330,14 @@ _Respondida con los dictámenes de `contador-guatemala` y `arquitecto-de-datos` 
 - **Cómo se guarda:** el recibo nace con `forma = 'directo'` y `cobros.venta_id`. Así sale en «Cobrado sin caja ni banco» y en «Efectivo sin depositar», y se puede depositar. No se anula por separado (`recibo_de_una_venta`).
 - **Tarjeta o transferencia, con Bancos:** se vende o se toma el pedido al crédito, y el dinero se registra en Cobrar. La pantalla lo explica.
 - **Quién lo ve:** un pago o una retención de la directa se ve si se ve su venta, aunque lo haya cobrado otra persona. `seguridad` revisa antes de unir esta política y la regla de `aceptar_devolucion`.
-- **Predeterminado:** caja apagada y tope de Q0.00, es decir, siempre con segunda persona. **Configurable:** la función, el tope y los permisos, que ya existen. **Fijo:** con la caja encendida, el efectivo de una venta nueva pasa por el arqueo; si no, el arqueo no controlaría nada.
+- **Predeterminado:** caja apagada y tope de Q0.00, es decir, siempre con segunda persona. **Configurable:** la función, el tope y los permisos, que ya existen. **Fijo:** con la caja encendida, el efectivo de una venta nueva pasa por el arqueo; si no, el arqueo no controlaría nada. Quien cobra al entregar necesita `ventas.vender-sin-turno` (punto 26).
 
 **4. Encender o apagar la caja con pedidos pendientes.** Aquí los especialistas no coincidían.
 - **Al encender** (opción del contador): los pedidos de contado o mixtos que ya estaban en la venta directa se terminan ahí, con las condiciones del punto 3. Es una excepción a §24.3 solo para ellos; con la caja encendida no se pueden tomar más.
 - **Por qué:** encender una función cambia lo que viene, no lo ya tomado, igual que al apagar el crédito (§24.3). Bloquear el cambio dejaría sin caja a un negocio que siempre tiene pedidos. Convertir lo que falta en deuda, como proponía el arquitecto, exige cliente y cartera para alguien que paga en el momento.
 - **El reparo del arquitecto** es que ese efectivo no pasa por el arqueo. Se cubre con la segunda persona sobre el tope y con el reporte que no se apaga. La pantalla avisa: «Guarde este efectivo aparte: no es del turno».
 - **Al apagar:** se avisa cuántos pedidos por cobrar hay en cajas con turno. No se bloquea, pero para cobrarlos habrá que encender la caja y abrir un turno.
-- **Configurable:** nada; es un caso de transición.
+- **Configurable:** nada; es un caso de transición. Quien cobra al entregar necesita `ventas.vender-sin-turno` (punto 26).
 
 **5. Pedido desde el inicio (hallazgo 5).**
 - «Es un pedido» se marca sobre el carrito o en la ventana de cobro. Al tocar un producto sin existencia se ofrece «Tomarlo como pedido».
@@ -2472,7 +2474,7 @@ Cambian las pruebas que hoy fijan lo contrario: la que espera `anulacion_de_turn
 **Pendientes anotados (no son de VCJ-8)**
 - **Cheques que quedan en la caja al cerrar:** la ecuación de §5.2 no los pasa al turno siguiente, así que el próximo arqueo daría un sobrante de cheques que no existe. Se vio leyendo el código, sin probarlo. Lo revisan `contador-guatemala` y `arquitecto-de-datos` antes de CXC-3b-R.
 - El cotejo del Reglamento del IVA sobre el anticipo de un bien quedó cumplido (punto 23 de la segunda revisión).
-- **Para el representante (nota 9 de `seguridad`, 2026-12-23):** si terminar y cobrar un pedido en la venta directa debe pedir `ventas.vender-sin-turno`; hoy pide `ventas.crear`.
+- **Nota 9 de `seguridad` (2026-12-23):** Respondida: punto 26 de VCJ-8.
 
 #### VCJ-8: Respuesta del representante del usuario (2026-12-22): segunda revisión
 
@@ -2616,6 +2618,59 @@ Se agregan:
 Al unirla se cumplieron las condiciones: la migración es la `0019_vcj_8_venta_del_recibo_y_entrega` (posterior a la `0018` de CXC-6), la prueba de dos vendedores está en
 `ventas.prueba.ts` y `lineas_de_venta` sigue también a su venta. Se agregó además la política restrictiva `firma_propia` en `pagos_de_venta` y `retenciones_de_venta`: al crear
 un renglón, `creado_por` es el usuario de la transacción.
+
+#### VCJ-8: Respuesta del representante del usuario (2026-12-23): cobrar un pedido en la venta directa
+
+_Responde la nota 9 de `seguridad`. Se comprobó leyendo el código, sin correr pruebas. No se escala: aplica §24.3 y no cambia una decisión del dueño, que puede revisarla y cambiarla. Sigue la numeración de VCJ-8 y se hace en este paso._
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `contador-guatemala` | El código actual es incorrecto como control interno: quien no puede vender sin turno sí puede cobrar al entregar. Recomienda pedir el permiso solo si se recibe dinero. No encontró norma que lo regule; no cambia el IVA, el ISR ni el día en que se reconoce el ingreso. La autorización de la segunda persona no sustituye el permiso de quien recibe el dinero |
+| `arquitecto-de-datos` | Misma recomendación. En la directa, el permiso ocupa el lugar del turno abierto. La RLS no cubre este caso y su política no cambia. Sin tablas ni migración, porque el permiso ya existe. Se revisa en el revisor de la entrega, no en la ruta |
+| `representante-del-usuario` | Conforme con los dos |
+
+**26. Permiso para cobrar al entregar en la venta directa (precisa los puntos 3 y 4).**
+
+| Entrega de un pedido de la venta directa | Qué permisos pide |
+|---|---|
+| Se recibe dinero, por cualquier medio | `ventas.crear` y `ventas.vender-sin-turno` |
+| No se recibe dinero y ya estaba pagado | `ventas.crear` |
+| No se recibe dinero y queda algo fiado | `ventas.crear` y `ventas.credito`, como hoy |
+
+- Vale con la caja encendida o apagada, también para los pedidos ya tomados del punto 4. Se conserva el aviso «Guarde este efectivo aparte: no es del turno». Un pedido de una caja con turno no cambia.
+- El permiso se suma a las condiciones del punto 3 y no reemplaza ninguna: tope o segunda persona, medios admitidos, referencia y auditoría.
+- **Servidor:** `RevisorDeEntrega` responde `AccesoDenegado` (403) si la caja es directa, hay pagos y falta el permiso. Lo revisa después de comprobar que el pedido se ve (si no, sigue el 404) y antes de resolver el crédito y el cobro directo. No cambian el pedido, los pagos, los recibos ni la existencia, y no se gasta ninguna autorización, ni la del tope ni la del límite.
+- **Mensaje:** «Cobrar este pedido en la venta directa, sin turno, exige un permiso especial. Pida a alguien con ese permiso que lo entregue y lo cobre».
+- **Pantalla:** lo dice al abrir la entrega, antes de pedir montos o a la segunda persona. En un pedido mixto deja «Entregar sin cobrar», si el crédito lo permite. En uno de contado con saldo no deja confirmar. Reconoce el pedido directo porque su `turnoId` es nulo (`ventas_turno_segun_la_caja`).
+- **Código:** `PERMISO_VENDER_SIN_TURNO` pasa de `registrar-venta.ts` a `aplicacion/apoyo/ventas/`, para que el apoyo no importe un caso de uso. El permiso se describe como «Vender y cobrar pedidos en la caja directa, sin turno».
+- **Por qué:** §24.3 pone la venta directa bajo ese permiso, y el dueño aceptó recibir efectivo sin caja solo con condiciones (VU-P2 a). Es el criterio de la caja con turno, que exige turno abierto solo si se cobra. Quien solo despacha no necesita un permiso para manejar dinero. La segunda persona autoriza un monto y, con un tope mayor que cero, puede no intervenir.
+- **Predeterminado:** se exige; nadie recibe el permiso de forma automática. **Configurable:** quién lo tiene (roles y permisos directos de la cuenta), quién tiene asignada la caja directa y, por empresa, la función caja y `cuentas-por-cobrar.cobros.tope_directo`. Sin variable nueva: un interruptor duplicaría el permiso. Vale para todo rubro y régimen.
+
+**Pruebas de API para cerrarlo.** El usuario tiene `ventas.crear` y la caja directa asignada; los casos 1 y 2 difieren solo en el permiso.
+
+| # | Caso | Sin el permiso | Con el permiso |
+|---|---|---|---|
+| 1 | Pedido de contado de Q100.00 con anticipo de Q40.00; se cobran Q60.00 con una autorización válida | 403. Sigue pendiente, sin pago ni recibo nuevo, y la autorización sigue sin usarse | 200, con recibo directo de Q60.00 |
+| 2 | El mismo, con el tope en Q500.00 y sin autorización | 403 | 200 |
+| 3 | Pedido ya pagado con el anticipo | 200 | 200 |
+| 4 | Mixto entregado sin cobrar, con `ventas.credito` | 200, y nace la deuda | 200, y nace la deuda |
+| 5 | El mismo mixto, cobrando una parte | 403 | 200 |
+| 6 | Pedido ya tomado en la directa, con la caja encendida, cobrando | 403 | 200, con el aviso |
+| 7 | Pedido de una caja con turno abierto y asignada al usuario, cobrando | 200 | 200 |
+
+En el cliente se prueba, sin el permiso, un pedido de contado con saldo (no deja confirmar) y uno mixto (deja «Entregar sin cobrar»).
+
+**Cambios en los documentos**
+
+| Dónde | Cambio |
+|---|---|
+| «Pendientes anotados (no son de VCJ-8)», viñeta de la nota 9 de `seguridad` | «Respondida: punto 26 de VCJ-8» |
+| §24.3, tabla de uso de la caja directa | Agregar debajo: «Con la caja encendida o apagada, vender en la directa y cobrar al entregar uno de sus pedidos piden `ventas.vender-sin-turno`; entregar sin recibir dinero, no (VCJ-8, punto 26)» |
+| VCJ-8, puntos 3 y 4 | Agregar «Quien cobra al entregar necesita `ventas.vender-sin-turno` (punto 26)» |
+| §24.5, VCJ-8 | El «hecho» incluye el punto 26 y sus pruebas |
+| `docs/PLAN.md`, bitácora | «2026-12-23 — VCJ-8: cobrar un pedido en la venta directa pide `ventas.vender-sin-turno`; entregarlo sin recibir dinero, no» |
 
 ### 24.6 Cambios exactos a código ya programado
 

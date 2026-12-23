@@ -11,13 +11,14 @@ import {
   lotesPedidos,
   lotesPorOmision,
   problemaDeLaEntrega,
+  cobroAlEntregar,
   propuestaDeCobro,
-  seCobraAlEntregar,
   textoDeEntregar,
   type LineaConLote,
 } from './edicion-de-entrega';
 import { usarEnvioDeLaEntrega } from './usar-envio-de-la-entrega';
 import { usarPagosDeLaVenta } from './usar-pagos-de-la-venta';
+import { usarPermisosDeEntrega } from './usar-permisos-de-venta';
 
 export interface DatosDeLaEntregaEnPantalla {
   venta: Venta | null;
@@ -77,17 +78,19 @@ type Eleccion = ReturnType<typeof usarEleccionDeEntrega>;
 /** Lo que falta, lo que se cobra hoy y qué corregir. */
 function usarCuentaDeLaEntrega({ carga, filas, elegidos }: Eleccion) {
   const venta = computed(() => carga.datos.value.venta);
-  const seCobra = computed(() => !!venta.value && seCobraAlEntregar(venta.value));
+  const permisos = usarPermisosDeEntrega();
+  const cobro = computed(() => (venta.value ? cobroAlEntregar(venta.value, permisos.value) : undefined));
+  const seCobra = computed(() => !!cobro.value?.seCobra);
   const falta = computed(() => (venta.value ? faltaPorCubrir(venta.value) : 0));
   const cobrado = computed(() => (seCobra.value ? filas.pagado.value : 0));
   const problema = computed(() => {
     if (!venta.value) return null;
     const { lineas } = carga.datos.value;
-    const cuenta = { cobrado: cobrado.value, lineas, elegidos: elegidos.value };
+    const cuenta = { cobrado: cobrado.value, lineas, elegidos: elegidos.value, cobro: cobro.value };
     return problemaDeLaEntrega(venta.value, cuenta) ?? (cobrado.value > 0 ? filas.problema() : null);
   });
   const textoDelBoton = computed(() => (venta.value ? textoDeEntregar(venta.value, cobrado.value) : ''));
-  return { venta, seCobra, falta, cobrado, problema, textoDelBoton };
+  return { venta, cobro, seCobra, falta, cobrado, problema, textoDelBoton };
 }
 
 /** Lo que se manda al entregar. */

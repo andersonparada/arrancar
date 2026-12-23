@@ -13,7 +13,7 @@ import type { SolicitudDeEntrega } from '../../dto/venta.dto.js';
 import type { PedidoPorEntregar, RepositorioDePedidos } from '../../puertos/puertos-de-pedidos.js';
 import type { FuncionesDeLaEmpresa } from '../../puertos/puertos-de-ventas.js';
 import { tienePermiso } from '../../tiene-permiso.js';
-import { cajaParaVender } from './caja-de-la-venta.js';
+import { cajaParaVender, PERMISO_VENDER_SIN_TURNO } from './caja-de-la-venta.js';
 import { PERMISO_DE_CREDITO } from './condiciones-de-la-venta.js';
 import type { CreditoDeVenta, CreditoRevisado } from './credito-de-venta.js';
 import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
@@ -55,6 +55,15 @@ interface Cobro {
   pagos: PagoCalculado[];
 }
 
+/** En la venta directa el permiso ocupa el lugar del turno abierto: se pide solo si se recibe dinero. */
+function exigirPermisoDeCobroSinTurno(asignaciones: AsignacionesDelUsuario, { caja, pagos }: Cobro): void {
+  if (!caja.esDirecta || pagos.length === 0 || tienePermiso(asignaciones, PERMISO_VENDER_SIN_TURNO)) return;
+  throw new AccesoDenegado(
+    'Cobrar este pedido en la venta directa, sin turno, exige un permiso especial. Pida a alguien con ese permiso ' +
+      'que lo entregue y lo cobre',
+  );
+}
+
 /** Comprueba que un pedido se pueda entregar: estado, caja, funciones, permisos, pagos, motivo y límite. */
 export class RevisorDeEntrega {
   constructor(
@@ -68,6 +77,7 @@ export class RevisorDeEntrega {
     await this.dependencias.cartera.ventas.bloquearCobros(pedido.id);
     const caja = await cajaParaVender(this.dependencias.cajas, pedido.cajaId);
     const pagos = await this.pagosDe(entrada, pedido);
+    exigirPermisoDeCobroSinTurno(entrada.asignaciones, { pedido, caja, pagos });
     const porCobrar = porCobrarDe(pedido, sumaDePagos(pagos));
     const funciones = await this.funciones(entrada, { pedido, porCobrar });
     const turnoId = await this.turnoDe({ pedido, caja, pagos }, funciones);
