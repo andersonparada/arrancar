@@ -7752,3 +7752,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, Ventas y cobros y Bancos: visto bueno del contador y de seguridad a las devoluciones de saldos.** Pasos nuevos **CXC-4d** (constancia
   firmada y conteo mensual) y **AB-8** (motivo al cambiar las aprobaciones de Bancos), antes del primer cliente. Queda una pregunta para el
   dueño. Detalle al final de `docs/modulos/diseno-ventas-y-caja.md`.
+- **2026-12-23, CU-9d (saldo inicial de un ciclo con cargos y fecha de inicio de la empresa): diseño de datos.** El saldo se carga, corrige y
+  quita aunque el ciclo ya tenga cargos, si todavía no ha salido costo. Cultivos rechaza la fecha de inicio que deje costos antes de ella, y lo
+  anulado de antes del inicio deja de contar en la apertura, los reportes y el costeo de cosechas. La revisión del cierre avisa de las compras
+  anteriores cargadas aparte y de los cortes distintos. Una migración solo de funciones, ya comprobada en una base temporal; cuatro commits y
+  siete preguntas con recomendación. Encontró que una compra puede quedar fuera de la contabilidad si cambia la fecha de inicio: pasos
+  propuestos, aún sin fila. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-9d: diseño de datos (2026-12-23)».
