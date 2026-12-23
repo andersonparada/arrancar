@@ -49,6 +49,18 @@ export class SinExistencia extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Vender producto vencido está prohibido (Decreto 006-2003): ni se vende ni queda por descargar. */
+export class LoteVencido extends ReglaDeNegocioInfringida {
+  readonly codigo = 'lote_vencido';
+
+  constructor(producto: string, lote: { codigo: string; fechaDeVencimiento: string }) {
+    const vencimiento = lote.fechaDeVencimiento.split('-').reverse().join('/');
+    super(
+      `El lote ${lote.codigo} de «${producto}» venció el ${vencimiento} y no se puede vender. En Inventarios devuélvalo al proveedor, delo de baja con un ajuste por perecedero o vencimiento con su acta, o corrija la fecha si se digitó mal.`,
+    );
+  }
+}
+
 /** Al anular una venta con mercadería siempre se pregunta si volvió y, si no, por qué (§11.2). */
 export class FaltaSaberSiVolvio extends DatoInvalido {
   readonly codigo = 'falta_saber_si_volvio';

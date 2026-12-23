@@ -2,8 +2,13 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { LineaCalculada } from '../../../dominio/calculo-de-lineas.js';
 import type { Caja } from '../../../dominio/caja.js';
-import { lineasConDescarga } from '../../../dominio/descarga-de-venta.js';
-import { CajaSinBodega, SinExistencia, UsuarioSinBodegaDeLaCaja } from '../../../dominio/errores-de-descarga.js';
+import { estaVencido, lineasConDescarga } from '../../../dominio/descarga-de-venta.js';
+import {
+  CajaSinBodega,
+  LoteVencido,
+  SinExistencia,
+  UsuarioSinBodegaDeLaCaja,
+} from '../../../dominio/errores-de-descarga.js';
 import type {
   LecturasDeInventarios,
   OrdenesDeInventarios,
@@ -55,12 +60,14 @@ export class DescargaDeVenta {
 
   /**
    * @throws CajaSinBodega o UsuarioSinBodegaDeLaCaja si no hay de dónde descargar.
+   * @throws LoteVencido si algún lote elegido venció antes de la fecha de la venta.
    * @throws SinExistencia si no alcanza y la empresa pide bloquear.
    */
   async descargar(pedido: PedidoDeDescarga): Promise<DescargaHecha> {
     const lineas = lineasConDescarga(pedido.lineas);
     if (lineas.length === 0) return { documentoId: null, costo: null, lineas: new Map() };
     const bodegaId = await this.bodegaDe(pedido.caja);
+    await this.exigirLotesVigentes(lineas, pedido.fecha);
     let porSalir = lineas;
     while (porSalir.length > 0) {
       const salida = await this.ordenar(pedido, bodegaId, porSalir);
@@ -75,6 +82,17 @@ export class DescargaDeVenta {
     if (!bodegaId) throw new CajaSinBodega();
     if (!(await this.dependencias.inventarios.veLaBodega(bodegaId))) throw new UsuarioSinBodegaDeLaCaja();
     return bodegaId;
+  }
+
+  /** Se revisa antes de ordenar: un lote vencido nunca queda por descargar. */
+  private async exigirLotesVigentes(lineas: readonly LineaCalculada[], fecha: string): Promise<void> {
+    const ids = lineas.flatMap((linea) => (linea.loteId ? [linea.loteId] : []));
+    if (ids.length === 0) return;
+    for (const lote of await this.dependencias.inventarios.lotes(ids)) {
+      if (!estaVencido(lote.fechaDeVencimiento, fecha)) continue;
+      const linea = lineas.find((candidata) => candidata.loteId === lote.id)!;
+      throw new LoteVencido(linea.descripcion, { ...lote, fechaDeVencimiento: lote.fechaDeVencimiento! });
+    }
   }
 
   private ordenar({ operador, ventaId, fecha }: PedidoDeDescarga, bodegaId: string, lineas: LineaCalculada[]) {

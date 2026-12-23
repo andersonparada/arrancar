@@ -1,5 +1,6 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { ControlDeExistencias } from '../../puertos/control-de-existencias.js';
 import type { ExistenciasDelMostradorDto } from '../../dto/existencias-del-mostrador.dto.js';
@@ -14,6 +15,7 @@ interface Dependencias {
   control: ControlDeExistencias;
   controles: ConfiguracionDeControles;
   inventarios: LecturasDeInventarios;
+  reloj: Reloj;
 }
 
 type Descarga = Pick<ExistenciasDelMostradorDto, 'problema' | 'bodega' | 'articulos'>;
@@ -39,7 +41,9 @@ export class ObtenerExistenciasDelMostrador extends CasoDeUsoConFuncion<string, 
     const controlaExistencias = await control.activo(operador.cuentaId);
     const { sinExistencia } = await controles.de(operador);
     const descarga = controlaExistencias ? await this.descargaDe(caja.instantanea().bodegaId) : NADA;
-    return { cajaId, controlaExistencias, sinExistencia, ...descarga };
+    const hoy = await this.dependencias.reloj.hoy(operador);
+    const diasDeAviso = await this.dependencias.inventarios.diasDeAvisoDeVencimiento(operador);
+    return { cajaId, controlaExistencias, sinExistencia, hoy, diasDeAviso, ...descarga };
   }
 
   private async descargaDe(bodegaId: string | null): Promise<Descarga> {

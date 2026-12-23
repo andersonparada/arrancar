@@ -46,6 +46,13 @@ export interface SalidaGuardadaDeVenta {
   renglones: { movimientoDeSalidaId: string; cantidad: string }[];
 }
 
+/** Un lote tal como se necesita para saber si se puede vender. */
+export interface LoteDeVenta {
+  id: string;
+  codigo: string;
+  fechaDeVencimiento: string | null;
+}
+
 /** Lo que Ventas lee de Inventarios (tablas de `usaTablasDe`), con la seguridad por bodega de quien opera. */
 export interface LecturasDeInventarios {
   veLaBodega(bodegaId: string): Promise<boolean>;
@@ -53,6 +60,9 @@ export interface LecturasDeInventarios {
   bodega(bodegaId: string): Promise<{ id: string; nombre: string } | null>;
   /** Lo que hay en la bodega de cada artículo de los productos activos que se venden. */
   existenciasParaVender(bodegaId: string): Promise<ArticuloDelMostradorDto[]>;
+  lotes(ids: readonly string[]): Promise<LoteDeVenta[]>;
+  /** `inventarios.vencimientos.dias_de_aviso` de la empresa. */
+  diasDeAvisoDeVencimiento(operador: Operador): Promise<number>;
   /** Nulo si el documento no existe o su bodega no se ve. */
   salida(documentoId: string): Promise<SalidaGuardadaDeVenta | null>;
 }

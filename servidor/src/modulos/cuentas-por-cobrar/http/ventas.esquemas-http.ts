@@ -8,7 +8,7 @@ import {
   textoObligatorio,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
-import { CAUSAS_SIN_DEVOLUCION } from '../dominio/descarga-de-venta.js';
+import { CAUSAS_CONCRETAS, CAUSAS_SIN_DEVOLUCION } from '../dominio/descarga-de-venta.js';
 import { MOTIVOS_ADMITIDOS } from '../dominio/motivo-y-fecha-de-venta.js';
 
 /** Hasta cuántas líneas lleva una venta: acota el trabajo que se hace con el número ya tomado (NC-P12, §25.4). */
@@ -62,6 +62,10 @@ export const esquemaAnularVenta = z.object({
       volvio: z.boolean(),
       causa: z
         .enum(CAUSAS_SIN_DEVOLUCION)
+        .nullish()
+        .transform((causa) => causa ?? null),
+      causaConcreta: z
+        .enum(CAUSAS_CONCRETAS)
         .nullish()
         .transform((causa) => causa ?? null),
     })

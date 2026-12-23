@@ -5,6 +5,7 @@ import type {
   AnulacionDeSalida,
   DevolucionDeSalida,
   LecturasDeInventarios,
+  LoteDeVenta,
   OrdenesDeInventarios,
   PedidoDeSalida,
   ResultadoDeSalida,
@@ -18,6 +19,7 @@ export class InventariosEnMemoria implements OrdenesDeInventarios, LecturasDeInv
   readonly devoluciones: DevolucionDeSalida[] = [];
   readonly sinExistencia = new Set<string>();
   readonly bodegas = new Map<string, string>();
+  readonly lotesGuardados: LoteDeVenta[] = [];
   mesCerrado = false;
   articulos: ArticuloDelMostradorDto[] = [];
 
@@ -54,6 +56,14 @@ export class InventariosEnMemoria implements OrdenesDeInventarios, LecturasDeInv
 
   async existenciasParaVender(): Promise<ArticuloDelMostradorDto[]> {
     return this.articulos;
+  }
+
+  async lotes(ids: readonly string[]): Promise<LoteDeVenta[]> {
+    return this.lotesGuardados.filter((lote) => ids.includes(lote.id));
+  }
+
+  async diasDeAvisoDeVencimiento(): Promise<number> {
+    return 30;
   }
 
   async salida(): Promise<SalidaGuardadaDeVenta> {

@@ -10,6 +10,7 @@ import {
 import { Caja } from '../../../dominio/caja.js';
 import { EscenarioDeVentasEnMemoria } from '../../../pruebas/escenario-de-ventas.js';
 import { hashDeAutorizacionDeVenta } from '../../apoyo/ventas/hashes-de-venta.js';
+import type { DestinoDeLaMercaderia } from '../../../dominio/descarga-de-venta.js';
 import type { SolicitudDeVenta } from '../../dto/venta.dto.js';
 
 const BODEGA = randomUUID();
@@ -119,7 +120,7 @@ describe('RegistrarVenta con descarga', () => {
   });
 });
 
-async function anular(ventaId: string, mercaderia?: { volvio: boolean; causa: 'merma' | null }) {
+async function anular(ventaId: string, mercaderia?: DestinoDeLaMercaderia) {
   const { id: autorizacionId } = await e.autorizaciones.emitir({
     empresaId: e.operador.empresaId,
     accion: 'anular_venta',
@@ -173,6 +174,33 @@ describe('AnularVenta con mercadería', () => {
 
     expect(e.inventarios.anulaciones).toHaveLength(0);
     expect(estados(anulada)).toEqual(['hecha']);
-    expect(anulada.avisos).toHaveLength(1);
+    expect(anulada.avisos).toEqual([
+      expect.stringContaining('todavía figura en Inventarios'),
+      expect.stringContaining('num. 7'),
+    ]);
+    expect(e.auditoria.entradas.at(-1)).toMatchObject({
+      anterior: { mercaderia: { volvio: false, causa: 'merma', causaConcreta: 'sin_causa_exceptuada' } },
+    });
+  });
+
+  it.each([
+    ['retiro_del_dueno', 'num. 6'],
+    ['donacion', 'num. 9'],
+    ['muestra', 'num. 9'],
+  ] as const)('la salida especial «%s» cita su numeral', async (causaConcreta, numeral) => {
+    const venta = await vender([refresco]);
+
+    const anulada = await anular(venta.id, { volvio: false, causa: 'salida_especial', causaConcreta });
+
+    expect(anulada.avisos![1]).toContain(numeral);
+  });
+
+  it('pide la causa concreta de la salida especial y no admite la de otra causa', async () => {
+    const venta = await vender([refresco]);
+
+    await expect(anular(venta.id, { volvio: false, causa: 'salida_especial' })).rejects.toThrow(FaltaSaberSiVolvio);
+    await expect(anular(venta.id, { volvio: false, causa: 'merma', causaConcreta: 'muestra' })).rejects.toThrow(
+      FaltaSaberSiVolvio,
+    );
   });
 });

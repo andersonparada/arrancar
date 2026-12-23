@@ -23,6 +23,10 @@ export interface ExistenciasDelMostradorDto {
   cajaId: string;
   /** Con `false` lo que descarga existencias no se ofrece y no hay nada más que mostrar. */
   controlaExistencias: boolean;
+  /** La fecha de hoy de la empresa: contra ella se ve qué lote está vencido. */
+  hoy: string;
+  /** Con cuántos días de anticipación un lote está «por vencer». */
+  diasDeAviso: number;
   sinExistencia: 'bloquear' | 'descarga_pendiente';
   problema: ProblemaDeDescarga | null;
   bodega: { id: string; nombre: string } | null;

@@ -18,7 +18,7 @@ import type { SolicitudDeAnulacion, VentaDto } from '../../dto/venta.dto.js';
 import type { VentaParaAnular } from '../../puertos/puertos-de-ventas.js';
 import { tienePermiso } from '../../tiene-permiso.js';
 import { AutorizacionesDeVenta } from '../../apoyo/ventas/autorizaciones-de-venta.js';
-import { ReversionDeDescarga, tieneMercaderia } from '../../apoyo/ventas/reversion-de-descarga.js';
+import { ReversionDeDescarga, type PedidoDeReversion } from '../../apoyo/ventas/reversion-de-descarga.js';
 import { RECURSO_DE_VENTAS, type DependenciasDeVentas } from '../../apoyo/ventas/dependencias-de-ventas.js';
 import { CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
 
@@ -88,13 +88,19 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
     const delPasado = this.exigirPermisoDelMomento({ venta, hoy, asignaciones });
     const anterior = await consultas.obtener(venta.id);
     await this.autorizar({ operador, venta, solicitud, delPasado });
-    const mercaderia = solicitud.mercaderia ?? null;
-    const avisos = await this.reversion.revertir({ operador, venta, mercaderia, motivo, hoy });
+    const { avisos, mercaderia } = await this.revertir({ operador, venta, solicitud, motivo, hoy });
     await this.anular(
-      { operador, venta, anterior: tieneMercaderia(venta) ? { ...anterior, mercaderia } : anterior },
+      { operador, venta, anterior: mercaderia ? { ...anterior, mercaderia } : anterior },
       { motivo, hoy, autorizacionId: solicitud.autorizacionId },
     );
     return { ...(await consultas.obtener(venta.id)), avisos };
+  }
+
+  private revertir({
+    solicitud,
+    ...pedido
+  }: Omit<PedidoDeReversion, 'mercaderia'> & { solicitud: SolicitudDeAnulacion }) {
+    return this.reversion.revertir({ ...pedido, mercaderia: solicitud.mercaderia ?? null });
   }
 
   private motivoValido(texto: string): string {
