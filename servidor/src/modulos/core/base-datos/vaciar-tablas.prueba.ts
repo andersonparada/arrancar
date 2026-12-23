@@ -3,13 +3,15 @@
  * `truncate … cascade`, también a las de solo agregar, sin tocar los catálogos ni dejar apagadas las llaves foráneas.
  */
 import pg from 'pg';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { configuracion } from '../../../configuracion.js';
 import { definicionesModulos } from '../../indice.js';
 import { migrarModulos } from './migrador.js';
 import { tablasAlcanzadas, tablasConFilas, vaciarTablas } from './vaciar-tablas.soporte.js';
 
 const RAICES = ['core.cuentas', 'core.usuarios'];
+const ESPERAN_UN_CANDADO =
+  "select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'";
 let propietario: pg.Client;
 
 const contar = async (tabla: string): Promise<number> =>
@@ -35,10 +37,11 @@ beforeEach(() => vaciarTablas(propietario, RAICES));
 afterAll(() => propietario.end());
 
 describe('vaciarTablas', () => {
-  it('llega a las mismas tablas que PostgreSQL dice alcanzar con truncate … cascade', async () => {
+  it('llega a las mismas tablas que alcanza PostgreSQL al truncar en cascada', async () => {
     const avisadas: string[] = [];
     const anotar = ({ message }: { message?: string }) => avisadas.push(/table "(.+)"/.exec(message ?? '')?.[1] ?? '');
     propietario.on('notice', anotar);
+    // eslint-disable-next-line no-restricted-syntax -- es la referencia con la que se compara
     await propietario.query(`begin; truncate ${RAICES.join(', ')} cascade; rollback`);
     propietario.off('notice', anotar);
 
@@ -58,6 +61,32 @@ describe('vaciarTablas', () => {
     expect(await tablasConFilas(propietario, await tablasAlcanzadas(propietario, RAICES))).toEqual([]);
     expect(catalogo).toBeGreaterThan(0);
     expect(await contar('core.recursos_de_auditoria_permanente')).toBe(catalogo);
+  });
+
+  it('espera a lo que otra conexión está escribiendo: no deja filas sueltas para la prueba siguiente', async () => {
+    await sembrar();
+    const otra = new pg.Client({ connectionString: configuracion.DATABASE_URL_PROPIETARIO });
+    await otra.connect();
+    await otra.query('begin');
+    await otra.query(`insert into core.auditoria (cuenta_id, empresa_id, recurso, registro_id, accion)
+      select cuenta_id, id, 'empresas.empresas', id::text, 'eliminar' from core.empresas`);
+
+    const vaciado = vaciarTablas(propietario, RAICES);
+    await vi.waitUntil(async () => (await otra.query(ESPERAN_UN_CANDADO)).rowCount);
+    await otra.query('commit');
+    await vaciado;
+    await otra.end();
+
+    expect(await contar('core.auditoria')).toBe(0);
+  });
+
+  it('no vacía una base que no es de pruebas', async () => {
+    const url = new URL(configuracion.DATABASE_URL_PROPIETARIO!);
+    url.pathname = '/postgres';
+    const ajena = new pg.Client({ connectionString: url.toString() });
+    await ajena.connect();
+    await expect(vaciarTablas(ajena, ['pg_catalog.pg_class'])).rejects.toThrow('solo para las bases de pruebas');
+    await ajena.end();
   });
 
   it('deja encendidas las llaves foráneas en la misma conexión', async () => {
