@@ -73,10 +73,16 @@ export interface DatosParaAnularRecibo {
   monto: string;
   turnoCerrado: boolean;
   turnoAbiertoId: string | null;
+  /** Quien debe aceptar la salida de su turno, si no es quien anula. */
+  responsable: { id: string; nombre: string } | null;
+  /** Lo que sale de cada medio si el turno del pago ya se cerró. */
+  salidas: { medioId: string; esEfectivo: boolean; monto: string }[];
   impedimento: 'de_una_venta' | 'ya_anulado' | 'sin_caja' | null;
 }
 
 export interface AnulacionDeRecibo {
+  referencia?: string | null;
+  autorizacionDeDevolucionId?: string | null;
   motivo: string;
   autorizacionId: string;
   /** El turno abierto de donde sale el dinero; solo si el del pago ya se cerró. */

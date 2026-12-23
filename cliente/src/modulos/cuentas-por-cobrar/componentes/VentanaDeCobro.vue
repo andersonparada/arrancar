@@ -7,6 +7,7 @@ import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { MedioParaCobrar } from '../composables/edicion-de-cobro';
 import type { DatosDelCobro } from '../composables/usar-cobro';
 import {
+  condicionesDisponibles,
   exigeElTotal,
   llevaPagos,
   necesitaCliente,
@@ -32,7 +33,9 @@ const props = defineProps<{
   motivoPedido: boolean;
   cobrando: boolean;
   permisos: PermisosDeVenta;
+  problemaSinPedido: string | null;
 }>();
+const esPedido = defineModel<boolean>('esPedido', { required: true });
 const emit = defineEmits<{ cobrar: [datos: DatosDelCobro]; cerrar: [] }>();
 
 const formulario = usarFormularioDeCobro({
@@ -40,6 +43,9 @@ const formulario = usarFormularioDeCobro({
   total: () => props.totalEnCentavos,
   medios: () => props.medios,
   motivoPedido: () => props.motivoPedido,
+  esPedido,
+  condicionInicial: () => condicionesDisponibles(props.permisos)[0]!,
+  problemaSinPedido: () => props.problemaSinPedido,
 });
 const { eleccion, anticipo, cliente, filas, motivo, motivoTexto, cuenta, pideAnticipo, problema } = formulario;
 const enMonto = (centavos: number) => formatearMonto(centavosATexto(Math.abs(centavos)));

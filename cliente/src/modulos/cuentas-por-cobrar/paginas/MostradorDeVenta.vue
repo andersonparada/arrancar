@@ -13,7 +13,7 @@ import { VENTANAS_CUENTAS_POR_COBRAR as textos } from '../textos';
 
 const mostrador = usarMostrador();
 const { sesion, catalogo, puesto, carrito, busqueda, cobro, bloqueo, existencia } = mostrador;
-const { cobroAbierto, productoConDescuento, nuevaVenta } = mostrador;
+const { cobroAbierto, productoConDescuento, nuevaVenta, esPedido } = mostrador;
 const cajas = computed(() => catalogo.datos.value.cajas);
 const listo = computed(() => puesto.puedeVender.value && !catalogo.cargando.value);
 </script>
@@ -90,7 +90,9 @@ const listo = computed(() => puesto.puedeVender.value && !catalogo.cargando.valu
   </div>
   <VentanasDelMostrador
     v-model:cobro-abierto="cobroAbierto"
+    v-model:es-pedido="esPedido"
     v-model:producto-con-descuento="productoConDescuento"
+    :problema-sin-pedido="existencia.problemaSinPedido.value"
     :lineas="carrito.lineas.value"
     :total-en-centavos="carrito.totales.value.total"
     :medios="mostrador.medios.value"

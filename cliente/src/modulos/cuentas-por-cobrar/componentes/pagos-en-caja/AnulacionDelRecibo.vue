@@ -25,6 +25,8 @@ const efecto = computed(() =>
     <VentanaDeAnulacionDeRecibo
       :abierta="anulacion.abierta"
       :efecto="efecto"
+      :pide-referencia="anulacion.datos.turnoCerrado && anulacion.datos.salidas.some((s) => !s.esEfectivo)"
+      :responsable="anulacion.datos.responsable?.nombre ?? null"
       :enviando="anulacion.anulando"
       :errores="anulacion.errores"
       @anular="anulacion.anular"

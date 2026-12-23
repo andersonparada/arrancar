@@ -5,6 +5,7 @@ import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiAutorizaciones } from '../../servicios/autorizaciones.api';
 import { apiPagosEnCaja } from '../../servicios/pagos-en-caja.api';
 import type { DatosParaAnularRecibo } from '../../servicios/tipos-de-pagos-en-caja';
+import { solicitarAceptacion } from '../aceptacion-de-devolucion';
 import { hashDeLaOperacion } from '../hash-de-autorizacion';
 import type { Credenciales } from '../usar-cobro';
 import { razonParaNoAnular } from './anulacion-de-recibo';
@@ -12,12 +13,23 @@ import { razonParaNoAnular } from './anulacion-de-recibo';
 const PERMISO = 'cuentas-por-cobrar.pagos.anular';
 const PERMISO_DEL_PASADO = 'cuentas-por-cobrar.pagos.anular-turno-cerrado';
 
+export interface AnulacionEscrita extends Credenciales {
+  motivo: string;
+  referencia: string;
+  /** Quien responde por el turno de donde sale el dinero. */
+  aceptacion: Credenciales;
+}
+
+/** La aceptación de quien responde por el turno abierto, si el dinero sale de él. */
+function aceptar(cobroId: string, datos: DatosParaAnularRecibo, quien: Credenciales): Promise<string | null> {
+  const { cajaId, turnoAbiertoId, turnoCerrado, responsable, salidas } = datos;
+  if (!turnoCerrado || !turnoAbiertoId || !responsable) return Promise.resolve(null);
+  return solicitarAceptacion({ cajaId, turnoId: turnoAbiertoId, documentoId: cobroId, salidas }, quien);
+}
+
 /** Pide la autorización ligada al recibo y con ella anula. */
-async function anularConAutorizacion(
-  cobroId: string,
-  datos: DatosParaAnularRecibo,
-  { motivo, ...credenciales }: Credenciales & { motivo: string },
-): Promise<void> {
+async function anularConAutorizacion(cobroId: string, datos: DatosParaAnularRecibo, escrito: AnulacionEscrita) {
+  const { motivo, referencia, aceptacion, ...credenciales } = escrito;
   const operacion = { accion: 'anular_recibo' as const, cajaId: datos.cajaId, referencia: cobroId, monto: datos.monto };
   const { autorizacionId } = await apiAutorizaciones.solicitar({
     ...operacion,
@@ -25,8 +37,11 @@ async function anularConAutorizacion(
     hashDeOperacion: await hashDeLaOperacion(operacion),
     delPasado: datos.turnoCerrado,
   });
-  const turnoId = datos.turnoCerrado ? datos.turnoAbiertoId : null;
-  await apiPagosEnCaja.anular(cobroId, { motivo: motivo.trim(), autorizacionId, turnoId });
+  await apiPagosEnCaja.anular(cobroId, {
+    ...{ motivo: motivo.trim(), autorizacionId, turnoId: datos.turnoCerrado ? datos.turnoAbiertoId : null },
+    referencia: referencia.trim() || null,
+    autorizacionDeDevolucionId: await aceptar(cobroId, datos, aceptacion),
+  });
 }
 
 /** Lo que el servidor dice del recibo; nada si el usuario no puede anular o la cartera está apagada. */
@@ -51,7 +66,7 @@ export function usarAnulacionDeRecibo(cobroId: string, alAnular: () => void) {
   const { datos, razon, consultar } = usarDatosParaAnular(cobroId);
   const abierta = ref(false);
 
-  async function anular(escrito: Credenciales & { motivo: string }): Promise<void> {
+  async function anular(escrito: AnulacionEscrita): Promise<void> {
     const actuales = datos.value;
     if (!actuales) return;
     const anulado = await formulario.enviar(async () => {

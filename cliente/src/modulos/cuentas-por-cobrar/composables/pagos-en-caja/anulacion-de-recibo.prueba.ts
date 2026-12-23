@@ -7,6 +7,8 @@ const datos = (cambios: Partial<DatosParaAnularRecibo> = {}): DatosParaAnularRec
   monto: '10.00',
   turnoCerrado: false,
   turnoAbiertoId: null,
+  responsable: null,
+  salidas: [],
   impedimento: null,
   ...cambios,
 });

@@ -88,6 +88,7 @@ export interface CreditoDelCliente {
   limite: string | null;
   disponible: string | null;
   diasDeCredito: number | null;
+  saldoAFavor: string;
 }
 
 const RUTA = '/cuentas-por-cobrar';

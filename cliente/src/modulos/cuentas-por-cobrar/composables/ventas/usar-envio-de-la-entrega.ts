@@ -13,7 +13,9 @@ export interface EnvioDeEntrega {
   venta: () => Venta | null;
   /** Lo que quedará fiado: es el monto que se autoriza al pasar el límite. */
   porFinanciar: () => number;
-  pedido: () => Omit<EntregaPedida, 'autorizacionDeLimiteId'>;
+  /** Lo que se cobra al entregar: es el monto que se autoriza en la venta directa sobre el tope. */
+  cobrado: () => number;
+  pedido: () => Omit<EntregaPedida, 'autorizacionDeLimiteId' | 'autorizacionDeCobroDirectoId'>;
   alEntregar: (venta: Venta) => void;
   /** El pedido ya se entregó o se anuló: hay que volver a leerlo. */
   alYaNoEstar: () => void;
@@ -26,25 +28,37 @@ const delError = (error: unknown) =>
 interface Estado {
   entregando: Ref<boolean>;
   motivoPedido: Ref<boolean>;
-  pideAutorizacion: Ref<boolean>;
+  autorizacionPedida: Ref<AutorizacionDeEntrega | null>;
 }
+
+type AutorizacionDeEntrega = 'exceder_limite' | 'cobro_directo_sobre_tope';
+type Autorizaciones = Partial<Record<AutorizacionDeEntrega, string>>;
 
 /** Lo que el servidor respondió: pide la autorización, pide el motivo, o es un error para mostrar tal cual. */
 function reaccionar(entorno: EnvioDeEntrega, estado: Estado, error: unknown): void {
   const { codigo, detalles } = delError(error);
-  if (autorizacionQuePide(codigo, false, detalles)) return void (estado.pideAutorizacion.value = true);
+  const accion = autorizacionQuePide(codigo, entorno.venta()?.turnoId === null, detalles);
+  if (accion === 'exceder_limite' || accion === 'cobro_directo_sobre_tope') {
+    return void (estado.autorizacionPedida.value = accion);
+  }
   if (esMotivoDeControlPedido(codigo)) estado.motivoPedido.value = true;
   usarAvisos().error(error instanceof Error ? error.message : 'No se pudo entregar el pedido.');
   if (codigo === 'pedido_no_entregable') entorno.alYaNoEstar();
 }
 
-function crearEntrega(entorno: EnvioDeEntrega, estado: Estado) {
-  return async function entregar(autorizacionDeLimiteId: string | null = null): Promise<void> {
+/** La entrega no lleva clave de idempotencia: repetirla responde `pedido_no_entregable` y se vuelve a leer. */
+function crearEntrega(entorno: EnvioDeEntrega, estado: Estado, concedidas: Autorizaciones) {
+  return async function entregar(): Promise<void> {
     const venta = entorno.venta();
     if (!venta || estado.entregando.value) return;
     estado.entregando.value = true;
     try {
-      entorno.alEntregar(await apiVentas.entregar(venta.id, { ...entorno.pedido(), autorizacionDeLimiteId }));
+      const pedida = {
+        ...entorno.pedido(),
+        autorizacionDeLimiteId: concedidas.exceder_limite ?? null,
+        autorizacionDeCobroDirectoId: concedidas.cobro_directo_sobre_tope ?? null,
+      };
+      entorno.alEntregar(await apiVentas.entregar(venta.id, pedida));
     } catch (error) {
       reaccionar(entorno, estado, error);
     } finally {
@@ -53,38 +67,55 @@ function crearEntrega(entorno: EnvioDeEntrega, estado: Estado) {
   };
 }
 
-/** La autorización del límite, ligada a este pedido y a lo que quedará fiado; `null` si no se concedió. */
-async function pedirAutorizacion(entorno: EnvioDeEntrega, venta: Venta, credenciales: Credenciales): Promise<string> {
-  const monto = centavosATexto(entorno.porFinanciar());
-  const operacion = { accion: 'exceder_limite' as const, cajaId: venta.cajaId, referencia: venta.id, monto };
+/** La autorización, ligada a este pedido y a su monto. */
+async function pedirAutorizacion(
+  accion: AutorizacionDeEntrega,
+  { venta, centavos, credenciales }: { venta: Venta; centavos: number; credenciales: Credenciales },
+): Promise<string> {
+  const operacion = { accion, cajaId: venta.cajaId, referencia: venta.id, monto: centavosATexto(centavos) };
   const hashDeOperacion = await hashDeLaOperacion(operacion);
   return (await apiAutorizaciones.solicitar({ ...operacion, hashDeOperacion, ...credenciales })).autorizacionId;
 }
 
-/** Envía la entrega y, si el servidor pide algo (motivo o autorización del límite), lo pide y la repite. */
+interface PasosDeAutorizacion {
+  entorno: EnvioDeEntrega;
+  estado: Estado;
+  concedidas: Autorizaciones;
+  montoDe: () => number;
+  formulario: ReturnType<typeof usarFormulario>;
+  entregar: () => Promise<void>;
+}
+
+/** Pide la autorización que el servidor exigió y, concedida, repite la entrega. */
+function crearAutorizacion({ entorno, estado, concedidas, montoDe, formulario, entregar }: PasosDeAutorizacion) {
+  return async function autorizar(credenciales: Credenciales): Promise<void> {
+    const venta = entorno.venta();
+    const accion = estado.autorizacionPedida.value;
+    if (!venta || !accion) return;
+    const concedida = await formulario.enviar(async () => {
+      concedidas[accion] = await pedirAutorizacion(accion, { venta, centavos: montoDe(), credenciales });
+    });
+    if (!concedida) return;
+    estado.autorizacionPedida.value = null;
+    await entregar();
+  };
+}
+
+/** Envía la entrega y, si el servidor pide algo (motivo o una autorización), lo pide y la repite. */
 export function usarEnvioDeLaEntrega(entorno: EnvioDeEntrega) {
   const formulario = usarFormulario();
-  const estado: Estado = { entregando: ref(false), motivoPedido: ref(false), pideAutorizacion: ref(false) };
-  const entregar = crearEntrega(entorno, estado);
-
-  async function autorizar(credenciales: Credenciales): Promise<void> {
-    const venta = entorno.venta();
-    if (!venta) return;
-    let autorizacionId = '';
-    await formulario.enviar(async () => {
-      autorizacionId = await pedirAutorizacion(entorno, venta, credenciales);
-    });
-    if (!autorizacionId) return;
-    estado.pideAutorizacion.value = false;
-    await entregar(autorizacionId);
-  }
+  const estado: Estado = { entregando: ref(false), motivoPedido: ref(false), autorizacionPedida: ref(null) };
+  const concedidas: Autorizaciones = {};
+  const entregar = crearEntrega(entorno, estado, concedidas);
+  const montoDe = () =>
+    estado.autorizacionPedida.value === 'exceder_limite' ? entorno.porFinanciar() : entorno.cobrado();
 
   return {
     ...estado,
-    autorizar,
-    entregar: () => entregar(),
+    autorizar: crearAutorizacion({ entorno, estado, concedidas, montoDe, formulario, entregar }),
+    entregar,
     autorizando: formulario.enviando,
     erroresDeAutorizacion: formulario.errores,
-    montoAutorizado: computed(() => centavosATexto(entorno.porFinanciar())),
+    montoAutorizado: computed(() => centavosATexto(montoDe())),
   };
 }

@@ -9,8 +9,11 @@ export interface PermisosDeVenta {
   /** Crédito y cartera encendidos, permiso de fiar y una forma que lo admite. */
   puedeFiar: boolean;
   cartera: boolean;
-  /** La venta directa no tiene turno donde guardar un pago parcial ni un anticipo. */
   esDirecta: boolean;
+  /** Con la caja encendida, la venta directa solo fía sin recibir dinero: no tiene turno donde arquearlo (§24.3). */
+  cajaEncendida: boolean;
+  /** La empresa toma pedidos (`pedidos.habilitados`). */
+  pedidos: boolean;
 }
 
 export interface EleccionDeCondicion {
@@ -28,17 +31,20 @@ export const NOMBRES_DE_CONDICION: Record<CondicionDeVenta, string> = {
   mixto: 'Mixto (paga una parte)',
 };
 
-export function condicionesDisponibles({ puedeFiar, esDirecta }: PermisosDeVenta): CondicionDeVenta[] {
-  if (!puedeFiar) return ['contado'];
-  return esDirecta ? ['contado', 'credito'] : ['contado', 'credito', 'mixto'];
+/** En la venta directa con la caja encendida no se recibe dinero. */
+const sinDinero = ({ esDirecta, cajaEncendida }: PermisosDeVenta): boolean => esDirecta && cajaEncendida;
+
+export function condicionesDisponibles(permisos: PermisosDeVenta): CondicionDeVenta[] {
+  if (!permisos.puedeFiar) return ['contado'];
+  return sinDinero(permisos) ? ['credito'] : ['contado', 'credito', 'mixto'];
 }
 
 /** Si un pedido de contado puede dejar anticipo. */
-export const admiteAnticipo = ({ cartera, esDirecta }: PermisosDeVenta): boolean => cartera && !esDirecta;
+export const admiteAnticipo = (permisos: PermisosDeVenta): boolean => permisos.cartera && !sinDinero(permisos);
 
-/** En la venta directa un pedido es solo al crédito: al entregarlo no habría dónde cobrarlo. */
-export const admitePedido = ({ esDirecta }: PermisosDeVenta, condicion: CondicionDeVenta): boolean =>
-  !esDirecta || condicion === 'credito';
+/** Si se puede tomar como pedido: donde no se recibe dinero, solo al crédito (sin anticipo). */
+export const admitePedido = (permisos: PermisosDeVenta, condicion: CondicionDeVenta): boolean =>
+  permisos.pedidos && (!sinDinero(permisos) || condicion === 'credito');
 
 /** Si la ventana pide filas de pago. */
 export function llevaPagos({ condicion, esPedido, dejaAnticipo }: EleccionDeCondicion): boolean {

@@ -9,6 +9,7 @@ import { usarCarrito } from './usar-carrito';
 import { usarCatalogoDelMostrador } from './usar-catalogo-del-mostrador';
 import { usarCobro } from './usar-cobro';
 import { usarExistenciasDelMostrador } from './usar-existencias-del-mostrador';
+import { admitePedido } from './ventas/condicion-de-venta';
 import { usarPermisosDeVenta } from './ventas/usar-permisos-de-venta';
 import { usarPuestoDeVenta } from './usar-puesto-de-venta';
 
@@ -63,6 +64,21 @@ function seguirLaExistencia(
   });
 }
 
+/** La existencia del puesto y «Es un pedido», que la vuelve solo información. */
+function existenciaDelPuesto(
+  puesto: ReturnType<typeof usarPuestoDeVenta>,
+  productos: Parameters<typeof usarExistenciasDelMostrador>[1],
+  { carrito, cobro }: { carrito: ReturnType<typeof usarCarrito>; cobro: ReturnType<typeof usarCobro> },
+) {
+  const esPedido = ref(false);
+  const permisos = usarPermisosDeVenta(puesto);
+  const puedePedir = () => admitePedido(permisos.value, 'credito') || admitePedido(permisos.value, 'contado');
+  const existencia = usarExistenciasDelMostrador(puesto.cajaId, productos, { carrito, esPedido, puedePedir });
+  watch(cobro.venta, (venta) => venta && (esPedido.value = false));
+  seguirLaExistencia(cobro, existencia);
+  return { existencia, esPedido, permisos };
+}
+
 /** Arma el mostrador: catálogo, puesto de venta (caja, turno, forma), carrito, cobro y bloqueo por inactividad. */
 export function usarMostrador() {
   const catalogo = usarCatalogoDelMostrador();
@@ -72,8 +88,7 @@ export function usarMostrador() {
   const cobro = cobroDelPuesto(puesto, carrito);
   const nuevaVenta = nuevaVentaDe(cobro, carrito);
   const alCambiarDeUsuario = () => (nuevaVenta(), void catalogo.cargar(), void existencia.recargar());
-  const existencia = usarExistenciasDelMostrador(puesto.cajaId, productos, carrito);
-  seguirLaExistencia(cobro, existencia);
+  const { existencia, esPedido, permisos } = existenciaDelPuesto(puesto, productos, { carrito, cobro });
 
   return {
     sesion: usarSesion(),
@@ -85,7 +100,8 @@ export function usarMostrador() {
     busqueda: usarBusquedaDeProductos(existencia.ofrecidos, existencia.elegir),
     bloqueo: bloqueoDelPuesto(cobro, alCambiarDeUsuario),
     ...estadoDeVentanas(catalogo, cobro),
-    permisos: usarPermisosDeVenta(puesto),
+    permisos,
+    esPedido,
     nuevaVenta,
   };
 }

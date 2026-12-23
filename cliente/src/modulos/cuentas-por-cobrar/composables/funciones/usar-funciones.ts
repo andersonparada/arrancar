@@ -33,7 +33,8 @@ async function enviarCambio(estado: EstadoDelCambio, actuales: Funciones): Promi
   const vigentes = await apiFunciones.obtener();
   if (!mismasFunciones(vigentes, actuales)) throw new FuncionesCambiaron();
   try {
-    await apiFunciones.cambiar(armarCambio(aplicarCambios(vigentes, cambios.value), datos));
+    const guardadas = await apiFunciones.cambiar(armarCambio(aplicarCambios(vigentes, cambios.value), datos));
+    guardadas?.avisos?.forEach((aviso) => usarAvisos().info(aviso));
   } catch (error) {
     if (error instanceof ErrorApi) Object.assign(datos, pedidoPorElError(error.codigo));
     throw error;

@@ -52,6 +52,8 @@ export interface EntregaPedida {
   motivoDeControlTexto: string | null;
   lotes: { lineaId: string; loteId: string }[];
   autorizacionDeLimiteId: string | null;
+  /** Solo en la venta directa: lo que se cobra al entregar sobre el tope. */
+  autorizacionDeCobroDirectoId?: string | null;
 }
 
 /** Un pedido que todavía no se entrega. */
@@ -103,6 +105,8 @@ export interface PagoDeVenta {
   vuelto: string | null;
   referencia: string | null;
   vigente: boolean;
+  /** Devuelto desde otro turno al anular la venta. */
+  devuelto?: { fecha: string; turnoId: string } | null;
 }
 
 export interface Venta {
@@ -137,6 +141,33 @@ export interface Venta {
   recibos?: ReciboDeCobro[];
 }
 
+export interface AnulacionPedida {
+  motivo: string;
+  autorizacionId: string;
+  mercaderia: DestinoDeLaMercaderia | null;
+  devolucion?: { referencia: string | null; recibio: string | null } | null;
+  autorizacionDeDevolucionId?: string | null;
+}
+
+export interface DatosParaAnularVenta {
+  delPasado: boolean;
+  faltaPermiso: boolean;
+  necesitaTurno: boolean;
+  cajaEncendida: boolean;
+  turnoId: string | null;
+  responsable: { id: string; nombre: string } | null;
+  esDirecta: boolean;
+  pideReferencia: boolean;
+  devuelveCheque: boolean;
+  pagos: {
+    medioId: string;
+    medio: string;
+    esEfectivo: boolean;
+    monto: string;
+    destino: 'deja_de_contar' | 'se_devuelve' | 'se_entrega';
+  }[];
+}
+
 const RUTA = '/cuentas-por-cobrar/ventas';
 
 export class ApiVentas {
@@ -162,8 +193,13 @@ export class ApiVentas {
     return this.http.obtener<Venta>(`${RUTA}/${ventaId}`);
   }
 
-  anular(ventaId: string, datos: { motivo: string; autorizacionId: string; mercaderia: DestinoDeLaMercaderia | null }) {
+  anular(ventaId: string, datos: AnulacionPedida) {
     return this.http.crear<Venta>(`${RUTA}/${ventaId}/anular`, datos);
+  }
+
+  /** Lo que hay que saber antes de anular: permiso, turno, aceptación y qué pasa con cada pago. */
+  datosParaAnular(ventaId: string) {
+    return this.http.obtener<DatosParaAnularVenta>(`${RUTA}/${ventaId}/anulacion`);
   }
 }
 

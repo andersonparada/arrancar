@@ -38,6 +38,7 @@ const volver = { texto: textos.titulo, ruta: { name: 'cuentas-por-cobrar.pedidos
         :falta="entrega.falta"
         :cobrado="entrega.cobrado"
         :motivo-pedido="entrega.motivoPedido"
+        :credito="entrega.credito"
         @agregar="entrega.filas.agregar"
       />
       <p v-if="entrega.problema" role="alert" class="text-sm text-red-700 dark:text-red-400">{{ entrega.problema }}</p>
@@ -52,12 +53,12 @@ const volver = { texto: textos.titulo, ruta: { name: 'cuentas-por-cobrar.pedidos
       </BotonBase>
     </form>
     <VentanaDeAutorizacion
-      :accion="entrega.pideAutorizacion ? 'exceder_limite' : null"
+      :accion="entrega.autorizacionPedida"
       :monto="entrega.montoAutorizado"
       :enviando="entrega.autorizando"
       :errores="entrega.erroresDeAutorizacion"
       @autorizar="entrega.autorizar"
-      @cerrar="entrega.pideAutorizacion = false"
+      @cerrar="entrega.autorizacionPedida = null"
     />
   </div>
 </template>
