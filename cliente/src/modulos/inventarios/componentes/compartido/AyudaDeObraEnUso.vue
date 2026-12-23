@@ -1,19 +1,23 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import {
+  ayudasDeObraEnUso,
+  TITULO_DE_OBRA_EN_USO,
+  type RegistroSobreObra,
+} from '../../composables/compartido/textos-de-obra-en-uso';
 
-/** Qué hacer cuando el costo toca mercadería puesta en una obra que ya está en uso (solo con esos dos módulos). */
+/** Qué hacer cuando el costo toca una obra que ya está en uso; solo con Activos fijos, con o sin Contabilidad. */
+const props = defineProps<{ registro: RegistroSobreObra }>();
 const sesion = usarSesion();
-const aplica = computed(() => sesion.moduloActivo('contabilidad') && sesion.moduloActivo('activos-fijos'));
+const ayudas = computed(() => ayudasDeObraEnUso(props.registro, sesion.moduloActivo('contabilidad')));
 </script>
 
 <template>
-  <details v-if="aplica" class="text-sm text-tierra-700 dark:text-tierra-200">
-    <summary class="cursor-pointer font-medium">¿Y si parte fue a una obra que ya está en uso?</summary>
+  <details v-if="sesion.moduloActivo('activos-fijos')" class="text-sm text-tierra-700 dark:text-tierra-200">
+    <summary class="cursor-pointer font-medium">{{ TITULO_DE_OBRA_EN_USO }}</summary>
     <ul class="mt-2 list-disc space-y-1 pl-5">
-      <li>El costo se guarda, pero su contador debe hacer la partida a mano. Esa partida cubre todo el documento.</li>
-      <li>Si la parte de la obra es importante, regístrela también en Activos fijos.</li>
-      <li>Si después anula este costo, hay que reversar esa partida manual.</li>
+      <li v-for="ayuda in ayudas" :key="ayuda">{{ ayuda }}</li>
     </ul>
   </details>
 </template>

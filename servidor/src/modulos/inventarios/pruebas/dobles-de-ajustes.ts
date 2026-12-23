@@ -77,8 +77,8 @@ export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjuste
     [...this.guardados.values()].flatMap((a) => a.lineas).find((l) => l.id === lineaId)!.soporteArchivoId = archivoId;
   }
 
-  async corregirLinea(lineaId: string, cambio: CorreccionDeLinea): Promise<void> {
-    const linea = [...this.guardados.values()].flatMap((a) => a.lineas).find((l) => l.id === lineaId)!;
+  async corregirLinea(destino: { lineaId: string }, cambio: CorreccionDeLinea): Promise<void> {
+    const linea = [...this.guardados.values()].flatMap((a) => a.lineas).find((l) => l.id === destino.lineaId)!;
     Object.assign(linea, cambio);
   }
 
@@ -145,7 +145,17 @@ export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjuste
 
 /** Lo que el kardex en memoria sabe de las salidas que se corrigen y de las entradas que dan el costo a un sobrante. */
 export class CorreccionesEnMemoria implements ConsultasDeCorrecciones {
-  constructor(private readonly kardex: KardexEnMemoria) {}
+  constructor(
+    private readonly kardex: KardexEnMemoria,
+    private readonly ajustes?: AjustesEnMemoria,
+  ) {}
+
+  /** La causa y el soporte del faltante que creó esa salida, si fue un ajuste. */
+  private faltanteDe(movimientoId: string) {
+    const lineas = [...(this.ajustes?.guardados.values() ?? [])].flatMap((a) => a.lineas);
+    const linea = lineas.find((l) => this.ajustes!.extras.get(l.id)?.movimientoId === movimientoId);
+    return linea ? { causa: linea.causa, conSoporte: this.ajustes!.extras.get(linea.id)!.conSoporte } : {};
+  }
 
   async salida(movimientoId: string): Promise<SalidaCorregible | null> {
     const m = this.kardex.movimientos.find((candidato) => candidato.id === movimientoId);
@@ -169,6 +179,7 @@ export class CorreccionesEnMemoria implements ConsultasDeCorrecciones {
       localidadId: d.localidadId,
       departamentoId: d.departamentoId,
       activoFijoId: d.activoFijoId,
+      ...this.faltanteDe(m.id),
     };
   }
 

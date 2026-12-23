@@ -4563,10 +4563,10 @@ Van primero a `contador-guatemala` y luego a `representante-del-usuario`. El dis
 5. **B-P3. Flete de una obra ya en uso.**
    - No se rechaza, porque la factura existe. Tampoco se lleva solo a gasto, porque puede ser algo que se deprecia.
    - El detalle del hecho dice cuánto es de la obra, cuánto del inventario y cuánto de lo ya salido, porque se detiene todo el documento.
-   - Aviso al registrar (CT-INV-bc): «Parte de este costo es de una obra que ya está en uso. Se guarda, pero su contador debe hacer la partida».
+   - Aviso al registrar (CT-INV-bc; textos cambiados el 2026-12-23): con Contabilidad, «Parte de este costo es de una obra que ya está en uso o se dio de baja. Se guarda, pero su contador debe hacer la partida»; el de la rebaja y el de solo Activos fijos, en `diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-SF, revisión del código», punto 4.
    - La ayuda dice tres cosas:
      - la partida manual cubre **todo** el documento;
-     - si la parte de la obra es importante, se registra también en Activos fijos;
+     - la parte de la obra se reconoce una sola vez: si se suma al activo, se registra como costo posterior y la partida manual la lleva al puente de compras de activos;
      - si después se anula el flete, hay que reversar esa partida manual.
    - Una prueba asegura que reprocesar el hecho no lo contabiliza por segunda vez.
 6. **B-P4. Soporte que llega en otro ejercicio.**

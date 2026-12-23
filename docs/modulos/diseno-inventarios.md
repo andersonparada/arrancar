@@ -1288,6 +1288,7 @@ texto.
 | INV-9c | Ajustes y salida especial | frontend |
 | **INV-SF** | Soporte y factura del faltante: resolver la marca «Requiere factura», corregir o quitar el soporte, número mientras espera, fecha del acta, aviso del cierre y reporte (`diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante»). **Diseñado y corregido (2026-12-23), con los dictámenes de los especialistas y la respuesta del representante: se puede programar.** Incluye la tabla `archivos_desligados`, el permiso `ajustes.facturar` y la partida al anular un error de registro. Diseño, pruebas y orden de los commits: «INV-SF: diseño de datos (2026-12-23)», al final. **Antes de la primera empresa en producción que use Inventarios** | backend — **hecho** (2026-12-23; migraciones de Inventarios `0035` y de Contabilidad `0028`; decisiones y pendientes en «Hecho al programar», al final de INV-SF) |
 | INV-SFc | Pantallas de INV-SF, con el costo por facturar y el recordatorio de las causas antes de aprobar un inventario físico, incluida la causa y el soporte de un faltante de conteo, y los textos de IVA solo con débito fiscal. Lista completa: «INV-SF: diseño de datos», apartado S | frontend — **hecho** (2026-12-23; ver «Pantallas hechas») |
+| **INV-OBR** | Costo de una obra en uso: restar en Activos fijos la rebaja, deshacer un costo posterior ya depreciado, el «nota de crédito» de «Costo posterior», el monto de la obra en el aviso y evaluar proponer el costo posterior («Respuesta del representante del usuario (2026-12-23): INV-SF, revisión del código», punto 9). **Antes de la primera empresa en producción con Inventarios y Activos fijos** | diseño (`contador-guatemala`, `arquitecto-de-datos`), después backend y frontend — pendiente |
 | **INV-10** | Inventario físico (bloqueo de bodega, cierre con ajuste) | backend — **hecho** (2026-11-24, migraciones `0014_inv10_conteos` y `0015_inv10_bodega_en_conteo`; con la corrección de líneas del ajuste de conteo y los avisos del cierre: ver la bitácora de `PLAN.md`) |
 | INV-10c | Conteo desde el teléfono con lector (dependencia compartida con AF-12c) | frontend |
 | **INV-11** | Costos adicionales con reparto y absorción (factor exacto de V-2) y su recálculo cuando cambia una salida anterior | backend — **hecho** (2026-11-24, migración `0017_inv11_costos_adicionales`; ver la bitácora de `PLAN.md`) |
@@ -1701,7 +1702,7 @@ Se mira en este orden:
 - Es una función pura en `dominio/factura-del-faltante.ts`: recibe el estado del ajuste, la marca, la respuesta con su razón, si el faltante se corrigió por completo y si el costo por facturar es cero. Ahí van también los valores de las columnas y la regla de «No se factura» (apartado H).
 - La línea `sin_costo` a la que le llega un costo (un recálculo o un flete) vuelve a leerse «Pendiente» **sin borrar su respuesta**. Si el costo vuelve a Q0.00, se lee otra vez «No se factura».
 
-**Costo por facturar** = costo vigente del movimiento del faltante − costo de los errores de registro vigentes que lo corrigen + sus repartos vigentes (fletes y rebajas, con su signo).
+**Costo por facturar** = costo vigente del movimiento del faltante − costo de los errores de registro vigentes que lo corrigen + sus repartos vigentes (fletes y rebajas, con su signo) × (cantidad que sigue faltando ÷ cantidad del faltante), con los repartos redondeados a centavos (corregido en la revisión del código: «Respuesta del representante del usuario (2026-12-23): INV-SF, revisión del código», punto 3).
 
 - No sirve `lineas_de_ajuste.costo_total`: queda como estaba al aprobar.
 - Un reparto está vigente si lo está su movimiento de valor. `repartos_por_salida` conserva como historia los anulados: sumar solo por `movimiento_de_salida_id` los contaría. Se mira en `movimientos` y no en `documentos`, que tiene alcance por bodega y podría esconder un flete.
@@ -1767,7 +1768,7 @@ El archivo desligado conserva su fila en `core.archivos`. La depuración de hué
 
 1. Después de `anularEnLaTransaccion`, que ya toma el candado del artículo, lee el faltante de cada línea `error_de_registro` (por `movimiento_de_origen_id` = `movimiento_id`). No bloquea el ajuste del faltante, para no invertir el orden de los candados.
 2. Publica un evento por línea si se cumple todo:
-   - se encuentra el faltante. El de un ajuste antiguo sin `movimiento_id` no se encuentra, pero su soporte tampoco se puede cambiar (409 `linea_sin_movimiento`);
+   - se encuentra el faltante. El de un ajuste antiguo sin `movimiento_id` no se encuentra, pero su `con_soporte` tampoco puede cambiar (409 `linea_sin_movimiento`);
    - `origen_con_soporte` no es nulo y es distinto del `con_soporte` actual del faltante;
    - el error y el faltante son del **mismo año**. Si el error es de un año posterior, su abono fue a la recuperación de costos, y mover el monto crearía otro descuadre;
    - el costo del movimiento del error es mayor que cero.
@@ -1931,7 +1932,7 @@ Todas las que cambian un ajuste devuelven el `AjusteDto` completo con sus `aviso
 | `soporte_sin_cambios` | 400 | «No cambió nada: escriba otro número, otra fecha o elija otro archivo.» |
 | `soporte_no_valido` | 400 | «El archivo del soporte no sirve: súbalo de nuevo.» Es el mismo código y texto de VCJ-4j |
 | `fecha_de_soporte_no_valida` | 400 | «La fecha del documento no puede ser futura.» o «Para anotar la fecha, escriba también el número del documento.» |
-| `linea_sin_movimiento` | 409 | «Esta línea es de un ajuste antiguo y no se sabe cuál es su salida. Pida ayuda a soporte.» |
+| `linea_sin_movimiento` | 409 | «Esta línea es de un ajuste antiguo y no se sabe cuál es su salida. Pida a su contador que revise la cuenta del faltante, o ayuda a soporte.» |
 | `factura_no_aplica` | 409 | «Solo se responde por la factura de los faltantes aprobados que quedaron marcados «Requiere factura».» |
 | `sin_factura_no_admitida` | 422 | «Solo se puede indicar que no se factura un faltante por vencimiento, caso fortuito o fuerza mayor, robo o hurto con su soporte completo; el de una empresa que no generaba débito fiscal en esa fecha; o el que tiene costo Q0.00, si responde quien puede ver los costos.» Trae en `detalles` las líneas |
 | `sin_factura_de_lo_propio` | 422 | «Otra persona debe indicar que no se factura: quien registró el ajuste no puede hacerlo.» |
@@ -2144,7 +2145,7 @@ No queda nada por decidir. Lo resuelto ya está en los apartados anteriores; el 
 | P-2 | ¿Una factura para varios ajustes a la vez? | Se anota en cada ajuste y se puede repetir |
 | P-3 | ¿Columna «Factura n.º»? | Sí, también en el Excel |
 
-**Pendiente, sin frenar:** al revisar el código, `contador-guatemala` confirma que el costo por facturar incluya los repartos vigentes y el texto de T-3; y falta cotejar los artículos de ley con el texto oficial antes de citarlos en pantalla.
+**Pendiente, sin frenar:** falta cotejar los artículos de ley con el texto oficial antes de citarlos en pantalla.
 
 ### Respuesta del representante del usuario (2026-12-23): INV-SF
 
@@ -2276,15 +2277,14 @@ El servidor quedó hecho: apartado R, pasos 1 a 9, y la constante `AYUDA_DE_CAUS
 
 **Pendiente**
 
-- **Cobertura parcial de las pruebas del apartado R:** los rellenos de la migración sobre datos anteriores y el cambio de régimen con ajustes de antes y de después no
-  tienen todos sus casos.
 - **Al unir con VCJ-4j:** una sola pieza para reclamar el archivo y una sola clase `soporte_no_valido`; antes de `soportes.eliminar` en una línea que espera, comprobar que
-  ninguna otra use el archivo, con su prueba; y volver a generar la migración que quede detrás.
-- **Choques de numeración:** quien se una después de AUD-1 (otra `0035` de Inventarios) o de CT-ORI-f y PL-8g (otra `0028` de Contabilidad) vuelve a generar la suya y
-  copia lo escrito a mano.
+  ninguna otra use el archivo, con su prueba; la prueba de `tambienLasQueLoComparten` con la base real (dos filas en `archivos_desligados`) y la de que la merma por
+  venta anulada pide número cuando lleva archivo; y volver a generar la migración que quede detrás.
+- **Choques de numeración:** le toca a INV-SF, que se une después de AUD-1 y VCJ-4j (Inventarios `0035` y `0036`) y de CT-ORI-f y PL-8g (Contabilidad `0028` y `0029`):
+  al unir vuelve a generar sus dos migraciones con el número que siga y copia lo escrito a mano (rellenos, permisos y disparadores).
 - **Pasos sin número, antes del primer cliente:** borrar los documentos nunca ligados (M-1, core) y que aprobar reciba la versión que se vio (B-1).
 - **Después:** abrir solo para leer los documentos anteriores (P-1).
-- El contador tiene pendiente cotejar con el texto oficial de la ley, y confirmar T-3 y el costo por facturar.
+- El contador tiene pendiente cotejar con el texto oficial de la ley, antes del primer cliente.
 - Toda tabla nueva de Inventarios que traigan otros pasos se clasifica en `core/base-datos/restricciones-de-inventarios.ts`.
 
 ### Pantallas hechas (INV-SFc, 2026-12-23)
@@ -2293,4 +2293,139 @@ El servidor quedó hecho: apartado R, pasos 1 a 9, y la constante `AYUDA_DE_CAUS
 - **Avisos:** causas antes de aprobar un inventario físico, faltantes con y sin soporte al aprobar, factura anotada antes de anular, procedimiento de causa equivocada y textos de IVA solo con débito fiscal (con aviso cuando no hay datos fiscales).
 - **Lista:** filtro «Con factura pendiente». El enlace desde el movimiento al ajuste ya existía.
 - **De lo menor de CT-INV-bc:** «Sigue trabajando» en el formulario del ajuste, la recepción de un traslado, la devolución de obra y los saldos iniciales; los grupos de ingresos ya no se nombran cuando el rol no los admite; completar el soporte no se cierra mientras envía.
-- **Quedan:** «No se detiene nada» de `edicion-de-enlaces.ts`, la descripción de `ajuste_de_lo_salido` (servidor) y `AyudaDeObraEnUso.vue` (su texto es una decisión de producto).
+- Lo que quedaba de CT-INV-bc se resolvió en la revisión del código (respuesta de abajo); el costo de una obra en uso sigue en **INV-OBR**.
+
+### Respuesta del representante del usuario (2026-12-23): INV-SF, revisión del código
+
+_El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya. Precisa la decisión 5 (B-P3) de «CT-INV-b: respuesta del representante» y la fórmula del costo por facturar (apartado F). Reemplaza la viñeta «Quedan» de «Pantallas hechas (INV-SFc)»._
+
+**Dictámenes**
+
+| Especialista | Resultado | Resumen |
+|---|---|---|
+| `contador-guatemala` | Correcto con ajustes | El texto de `AyudaDeObraEnUso.vue` puede duplicar el activo. El 409 de la línea sin movimiento es correcto. Confirma T-3 y que el costo por facturar incluya los repartos vigentes, prorrateados si el faltante se corrigió en parte. El cotejo con el texto oficial de la ley sigue pendiente |
+| `arquitecto-de-datos` | Correcto con ajustes | La restricción de la fecha está bien: se escribe todo en un solo `update`. 409 antes de escribir. Pruebas obligatorias de `sin_costo`, permisos y rellenos. INV-SF vuelve a generar sus migraciones al unir |
+| `representante-del-usuario` | Decidido | Textos de la obra en uso, de los enlaces y de `ajuste_de_lo_salido`; paso nuevo INV-OBR |
+
+Con esto quedan cumplidas las confirmaciones del contador sobre T-3 y el costo por facturar. El cotejo de ley no (punto 7).
+
+**1. Vaciar el número del soporte mientras el ajuste espera**
+
+- Causa, costo, número, fecha y archivo se guardan en **un solo `update`**, que filtra por `id` y `ajuste_id`. La restricción `lineas_de_ajuste_soporte_fecha` no cambia.
+- Al vaciar el número se borra la fecha y **se conserva el archivo**. Si se aprueba así, la línea queda «sin soporte».
+- Prueba de API con la base real: línea con número y fecha, se vacían los dos y responde bien.
+
+**2. Dejar sin soporte una línea sin `movimiento_id`**
+
+- Responde 409 `linea_sin_movimiento`. Se revisan **todas** las líneas afectadas antes de escribir: si a una le falta el movimiento, no cambia ninguna.
+- Se quita el `?? 0n`: un costo desconocido no es Q0.00. Después de esa revisión, que falte un costo es un error interno.
+- «Corregir soporte» sí se permite en esas líneas, porque no cambia `con_soporte` ni hace partida.
+- En G.5, «su soporte tampoco se puede cambiar» pasa a «su `con_soporte` tampoco puede cambiar».
+- Mensaje nuevo (reemplaza el del apartado M): «Esta línea es de un ajuste antiguo y no se sabe cuál es su salida. Pida a su contador que revise la cuenta del faltante, o ayuda a soporte.»
+
+**3. Costo por facturar (corrige el apartado F)**
+
+Costo por facturar = costo vigente del movimiento del faltante − costo de los errores de registro vigentes que lo corrigen + sus repartos vigentes × (cantidad que sigue faltando ÷ cantidad del faltante), con los repartos redondeados a centavos.
+
+- Por qué: el reparto de una salida no baja cuando se corrige parte del faltante. Sin el prorrateo se facturaría IVA de más con un flete y de menos con una rebaja.
+- Ejemplo: faltan 10 unidades a Q20.00, se corrigen 4 y llega un flete que le reparte Q30.00. El costo por facturar es Q120.00 + Q18.00 = **Q138.00**, no Q150.00. Con una rebaja de Q30.00 es Q102.00.
+- La misma regla se usa en la ficha, «No se factura», el filtro, el cierre y el reporte.
+- **T-3 no se prorratea:** dice lo que quedó en la cuenta del faltante, que es el reparto completo.
+
+**4. Obra que ya está en uso o se dio de baja**
+
+La parte de la obra **se reconoce una sola vez**: se suma al activo o va a gasto. Un costo posterior ya hace su propia partida (Debe activo, Haber puente de compras de activos). Por eso, en la partida a mano esa parte va al **puente**, no a la cuenta del activo.
+
+Ejemplo con un flete de Q30.00, Q12.00 de lo que sigue en bodega y Q18.00 de la obra:
+
+| Registro | Debe | Haber |
+|---|---|---|
+| Partida a mano, por todo el documento | Inventario Q12.00; Puente de compras de activos Q18.00 | Puente de compras de inventario Q30.00 (o la cuenta donde quedó la factura) |
+| Costo posterior en Activos fijos (automática) | Activo fijo Q18.00 | Puente de compras de activos Q18.00 |
+
+**Ayuda (`AyudaDeObraEnUso.vue`).** Sale si Activos fijos está activo, con o sin Contabilidad. Recibe si es costo o rebaja. Título: «¿Y si parte fue a una obra que ya está en uso o se dio de baja?»
+
+Costo adicional:
+
+| | Con Contabilidad | Sin Contabilidad |
+|---|---|---|
+| 1 | «El costo se guarda, pero no entra solo al activo ni a la contabilidad. Su contador debe hacer una partida a mano por todo el documento.» | «El costo se guarda, pero no entra solo al activo.» |
+| 2 | «La parte de la obra se cuenta una sola vez. Si se suma al activo, regístrela en Activos fijos como «Costo posterior» del activo que ya existe, sin crear otro. En la partida a mano, esa parte va a «Puente de compras de activos», no a la cuenta del activo: si no, quedaría dos veces.» | «Si corresponde sumarlo, regístrelo en Activos fijos como «Costo posterior» del activo que ya existe, sin crear otro.» |
+| 3 | «Si su contador la lleva a gasto, o el activo ya se dio de baja, no la registre en Activos fijos.» | «Si el activo ya se dio de baja, no lo registre en Activos fijos.» |
+| 4 | «Si después anula este costo, hay que reversar esa partida y anular también el costo posterior, si lo registró.» | «Si después anula este costo, anule también el costo posterior, si lo registró.» |
+
+Rebaja:
+
+| | Con Contabilidad | Sin Contabilidad |
+|---|---|---|
+| 1 | «La rebaja se guarda, pero no baja sola el costo del activo ni entra a la contabilidad. Su contador debe hacer una partida a mano por todo el documento.» | «La rebaja se guarda, pero no baja sola el costo del activo.» |
+| 2 | «No la registre en Activos fijos como un costo: ahí se sumaría en vez de restarse. Consulte a su contador.» | Igual |
+| 3 | «Si después anula la rebaja, hay que reversar esa partida.» | No sale |
+
+El contador propuso registrar la rebaja como costo posterior negativo. Hoy no se puede: `Costo.manual` solo admite montos mayores que cero. Queda para INV-OBR.
+
+**Aviso al guardar (`avisosDeObraEnUso`):**
+
+| Módulos activos | Costo adicional | Rebaja |
+|---|---|---|
+| Contabilidad, con o sin Activos fijos | «Parte de este costo es de una obra que ya está en uso o se dio de baja. Se guarda, pero su contador debe hacer la partida.» | «Parte de esta rebaja es de una obra que ya está en uso o se dio de baja. Se guarda, pero su contador debe hacer la partida.» |
+| Solo Activos fijos | «Parte de este costo es de una obra que ya está en uso o se dio de baja. Se guarda, pero no se sumó al activo: revise si debe registrarlo en Activos fijos.» | «Parte de esta rebaja es de una obra que ya está en uso o se dio de baja. Se guarda, pero el costo del activo no bajó: consulte a su contador.» |
+| Ninguno de los dos | No sale | No sale |
+
+- `obrasEnUso` también trae las obras con Activos fijos apagado. El aviso mira qué módulos están activos y **no** cambia el contenido del evento, que Contabilidad necesita.
+- Solo con Contabilidad no sale la ayuda. Basta el aviso, y el cierre contable vuelve a mostrar el documento con el monto de la obra. Así no se habla de obras a una empresa que no usa Activos fijos.
+- En `diseno-contabilidad.md`, B-P3, decisión 5:
+  - «si la parte de la obra es importante, se registra también en Activos fijos» pasa a «la parte de la obra se reconoce una sola vez: si se suma al activo, se registra como costo posterior y la partida manual la lleva al puente de compras de activos».
+  - El texto del aviso se cambia por el de la tabla.
+
+**5. Los otros dos textos de CT-INV-bc**
+
+- **`edicion-de-enlaces.ts`:** en los dos lugares, «No se detiene nada.» pasa a «Si la cuenta que se usa en su lugar tampoco está enlazada, lo que llegue quedará por contabilizar hasta que la enlace.» Se actualiza su prueba.
+- **`contabilidad.inventarios.ajuste_de_lo_salido`:** la segunda frase de la descripción pasa a «El retiro del dueño, las donaciones, el faltante sin soporte, las obras y lo que va a otro módulo siguen siempre su cuenta.» No cambia ningún cálculo.
+
+**6. Pruebas obligatorias antes de unir**
+
+1. «No se factura» por `causa_exceptuada` vuelve a «Pendiente» al dejar sin soporte; `sin_debito_fiscal`, `sin_costo` y «Facturado» se conservan.
+2. T-3: flete, rebaja, flete anulado, año anterior y sin `costos.ver`.
+3. T-2 al anular un error de registro de un año anterior; T-6 no sale con costo Q0.00.
+4. `tambienLasQueLoComparten`: ahora con los dobles y, al unir con VCJ-4j, con la base real (dos líneas con el mismo archivo dejan dos filas en `archivos_desligados`).
+5. G.5: aprobado sin soporte y después completado; soporte que no cambió (sin evento); error de otro año.
+6. `FACTURA_PENDIENTE` comparada con `estadoDeLaFactura`: `sin_costo` en Q0.00, con un flete posterior, con ese flete anulado y corregido por completo. Se revisa en el filtro, el cierre y el reporte.
+7. La migración da `ajustes.facturar` a quien tenía `ajustes.aprobar`, en roles y en permisos directos; no lo da a los demás ni duplica al repetirse.
+8. Relleno de `origen_con_soporte`: error aprobado antes, el mismo día y después de completar el soporte. Esperado: no, sí y sí.
+9. Cambio de régimen con ajustes de antes y de después.
+10. Lo de esta respuesta:
+    - línea sin movimiento, sola y junto a otra que sí lo tiene;
+    - prorrateo con flete y con rebaja;
+    - ayuda y aviso, en costo y en rebaja, según los módulos activos.
+
+Con esto se quita la nota «Cobertura parcial de las pruebas del apartado R».
+
+**7. Cotejo con la ley.** Sigue pendiente y no frena, mientras ninguna pantalla cite artículos. `contador-guatemala` lo hace con el texto oficial **antes del primer cliente**. Empieza por el acta de un auditor de la SAT en un vencimiento, que T-7 menciona y no se pudo verificar esta vez. Si no coincide, se corrigen T-7 y T-8.
+
+**8. Al unir**
+
+- **INV-SF vuelve a generar sus migraciones** de Inventarios y de Contabilidad con el número que siga. Copia lo escrito a mano: rellenos, permisos y disparadores.
+- `lineas_de_ajuste_soporte_unico` conserva la forma de VCJ-4j.
+- Queda una sola pieza para reclamar el archivo, con la regla estricta: mismo usuario, sin usar y nunca desligado.
+- `tambienLasQueLoComparten` sigue limitado al mismo ajuste, y la pantalla dice «en este ajuste».
+- Se agrega una prueba de que la merma por venta anulada pide número cuando lleva archivo.
+
+**9. Paso nuevo INV-OBR, «Costo de una obra en uso»**
+
+Va antes de la primera empresa en producción con Inventarios y Activos fijos. No frena INV-SF. Lo diseñan `contador-guatemala` y `arquitecto-de-datos`:
+
+- cómo restar en Activos fijos la rebaja de una obra en uso y con qué cuentas;
+- cómo deshacer un costo posterior que un cierre ya depreció, sin tener que reabrir el mes. El contador propone otro costo por el mismo monto y signo contrario, que hoy no se admite;
+- la pantalla de mejoras ofrece «nota de crédito» en «Costo posterior», pero un monto negativo escrito a mano se rechaza: corregir uno de los dos;
+- decir en el aviso cuánto es de la obra, solo con `inventarios.costos.ver`;
+- evaluar que el sistema proponga el costo posterior, para no escribirlo dos veces.
+
+**10. Configurable y fijo**
+
+- **Ninguna clave nueva.** Ya dependen de cada empresa: los módulos activos, el régimen de IVA por fecha, los enlaces contables, `ajuste_de_lo_salido`, `activos-fijos.capitalizacion.umbral`, la segunda persona y los permisos.
+- **Fijo:**
+  - que la parte de la obra se reconozca una sola vez y que un costo desconocido no se tome como Q0.00: lo contrario descuadra la contabilidad;
+  - que el sistema no cree otro activo ni lleve la parte de la obra sola a gasto: lo decide el contador.
+
+**Por qué.** Se sigue a los especialistas, se es conservador con los impuestos, se avisa sin bloquear cuando el riesgo es bajo y se bloquea cuando se descuadra la contabilidad. No se tocan registros ya hechos.

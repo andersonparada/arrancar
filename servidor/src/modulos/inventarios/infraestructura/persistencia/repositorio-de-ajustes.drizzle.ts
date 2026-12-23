@@ -1,4 +1,5 @@
-import { asc, eq } from 'drizzle-orm';
+import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
+import { and, asc, eq } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -109,11 +110,16 @@ export class RepositorioDeAjustesDrizzle implements RepositorioDeAjustes {
       .where(eq(lineasDeAjuste.id, lineaId));
   }
 
-  async corregirLinea(lineaId: string, { causa, soporteNumero, costoTotal }: CorreccionDeLinea): Promise<void> {
-    await transaccionEnCurso()
+  async corregirLinea(
+    { ajusteId, lineaId }: { ajusteId: string; lineaId: string },
+    { costoTotal, ...cambio }: CorreccionDeLinea,
+  ): Promise<void> {
+    const cambiadas = await transaccionEnCurso()
       .update(lineasDeAjuste)
-      .set({ causa, soporteNumero, costoTotal: costoTotal === null ? null : deCentavosEnteros(costoTotal) })
-      .where(eq(lineasDeAjuste.id, lineaId));
+      .set({ ...cambio, costoTotal: costoTotal === null ? null : deCentavosEnteros(costoTotal) })
+      .where(and(eq(lineasDeAjuste.ajusteId, ajusteId), eq(lineasDeAjuste.id, lineaId)))
+      .returning({ id: lineasDeAjuste.id });
+    if (cambiadas.length === 0) throw new RecursoNoEncontrado('La línea del ajuste');
   }
 
   async documentoDelAjuste(ajusteId: string): Promise<string | null> {

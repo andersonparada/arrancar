@@ -61,14 +61,17 @@ export async function respuestaDelAjuste(
   return { ...ajusteSegunLaVista(ajuste, datos.vista), avisos: datos.avisos ?? [] };
 }
 
-/** Las líneas que tocan un cambio de soporte: esa sola o, si se pide, todas las del ajuste que usan su mismo archivo. */
+/**
+ * Las líneas que tocan un cambio de soporte: esa sola o, si se pide, todas las del ajuste que usan su mismo archivo y
+ * tienen soporte (una sin él no tiene nada que corregir ni que retirar).
+ */
 export function lineasDelMismoArchivo(
   lineas: readonly LineaConFactura[],
   linea: LineaConFactura,
   tambienLasQueLoComparten: boolean,
 ): LineaConFactura[] {
   if (!tambienLasQueLoComparten || !linea.soporteArchivoId) return [linea];
-  return lineas.filter((otra) => otra.soporteArchivoId === linea.soporteArchivoId);
+  return lineas.filter((otra) => otra.conSoporte === true && otra.soporteArchivoId === linea.soporteArchivoId);
 }
 
 /**

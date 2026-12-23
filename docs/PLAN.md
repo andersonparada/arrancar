@@ -7782,3 +7782,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   el soporte con su partida, número y fecha mientras el ajuste espera, aviso del cierre mensual, factura por línea en el reporte y textos de los avisos. Falta
   **INV-SFc** (pantallas). Pendientes en `docs/modulos/diseno-inventarios.md`, «Hecho al programar».
 - **2026-12-23, Inventarios INV-SFc: pantallas hechas.** Factura y soporte del faltante en la ficha del ajuste (varias líneas a la vez), causa y acta de un inventario físico antes de aprobar y filtro de facturas pendientes. Detalle en `docs/modulos/diseno-inventarios.md`, «Pantallas hechas».
+- **2026-12-23, Inventarios INV-SF: correcciones de la revisión del código.** Vaciar el número del soporte mientras el ajuste espera ya no da error; dejar sin soporte una línea sin salida
+  conocida responde 409; el costo por facturar toma los repartos en proporción a lo que sigue faltando; y la ayuda y el aviso de la obra en uso dependen de los módulos activos.
+  Paso nuevo **INV-OBR** («Costo de una obra en uso»), antes de la primera empresa en producción con Inventarios y Activos fijos. Detalle en `docs/modulos/diseno-inventarios.md`.

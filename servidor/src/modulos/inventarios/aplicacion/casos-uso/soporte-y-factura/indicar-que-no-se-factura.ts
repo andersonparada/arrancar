@@ -1,18 +1,17 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { exigirOtraPersona } from '../../../dominio/ajuste.js';
-import { razonParaNoFacturar, type RazonSinFactura } from '../../../dominio/factura-del-faltante.js';
+import {
+  costoPorFacturarDe,
+  razonParaNoFacturar,
+  type RazonSinFactura,
+} from '../../../dominio/factura-del-faltante.js';
 import { textoObligatorio } from '../../../dominio/plan-de-documento.js';
 import type { AjusteDto } from '../../dto/ajuste.dto.js';
 import type { VistaDelKardex } from '../../dto/documento.dto.js';
 import type { SolicitudDeSinFactura } from '../../dto/soporte-y-factura.dto.js';
 import { FacturaNoAplica, SinFacturaDeLoPropio, SinFacturaNoAdmitida } from '../../errores-de-soporte-y-factura.js';
 import type { AjusteGuardado } from '../../puertos/repositorio-de-ajustes.js';
-import {
-  costoPorFacturarDe,
-  SIN_RESPUESTA,
-  type CostoDeFaltante,
-  type LineaConFactura,
-} from '../../puertos/soporte-y-factura.js';
+import { SIN_RESPUESTA, type CostoDeFaltante, type LineaConFactura } from '../../puertos/soporte-y-factura.js';
 import { auditarLineas, respuestaDelAjuste, tomarMarcadas } from './apoyo.js';
 import type { DependenciasDeSoporteYFactura } from './dependencias.js';
 

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { estadoDeLaFactura, razonParaNoFacturar, type SituacionDeFactura } from './factura-del-faltante.js';
+import {
+  costoPorFacturarDe,
+  estadoDeLaFactura,
+  razonParaNoFacturar,
+  type SituacionDeFactura,
+} from './factura-del-faltante.js';
 
 const marcada: SituacionDeFactura = {
   estadoDelAjuste: 'aprobado',
@@ -51,5 +56,22 @@ describe('en qué se apoya «No se factura»', () => {
     const sinDatos = { ...datos, regimenDeIva: null, causa: 'sin_causa_exceptuada', sinCostoComprobado: false };
 
     expect(razonParaNoFacturar(sinDatos)).toBeNull();
+  });
+});
+
+describe('el costo por facturar con repartos', () => {
+  /** Faltan 10 unidades a Q20.00, se corrigen 4 y quedan 6 (Q120.00). */
+  const corregido = { costoQueFalta: 12_000n, cantidadDelFaltante: 100_000n, cantidadQueFalta: 60_000n };
+
+  it('toma el flete y la rebaja en la proporción de lo que sigue faltando', () => {
+    expect(costoPorFacturarDe({ ...corregido, repartosVigentes: 3_000n })).toBe(13_800n);
+    expect(costoPorFacturarDe({ ...corregido, repartosVigentes: -3_000n })).toBe(10_200n);
+  });
+
+  it('redondea a centavos, con la mitad lejos del cero', () => {
+    const mitad = { costoQueFalta: 0n, cantidadDelFaltante: 20_000n, cantidadQueFalta: 10_000n };
+
+    expect(costoPorFacturarDe({ ...mitad, repartosVigentes: 5n })).toBe(3n);
+    expect(costoPorFacturarDe({ ...mitad, repartosVigentes: -5n })).toBe(-3n);
   });
 });

@@ -94,3 +94,33 @@ describe('costo por facturar con un flete repartido a la salida', () => {
     expect([antes, conFlete, await porFacturar()]).toEqual(['80.00', '92.00', '80.00']);
   });
 });
+
+describe('cambio de régimen con ajustes de antes y de después', () => {
+  it('cada faltante responde al régimen de su fecha', async () => {
+    const a = await prepararAjustes(entorno, 'cambioderegimen');
+    const { propietario, empresaId } = a.e.cuenta;
+    const faltante = async (fecha: string) => {
+      const lineas = [{ articuloId: a.e.articuloId, cantidad: '-1' }];
+      const registrado = await registrarAjuste(propietario, { bodegaId: a.e.bodegaId, fecha, lineas });
+      expect((await aprobarAjuste(a.aprobador, registrado.cuerpo.id)).estado).toBe(200);
+      return registrado.cuerpo.id as string;
+    };
+    await fijarRegimenDeIva(a.e, 'general');
+    const antes = await faltante('2026-03-05');
+    const cambio = await propietario.put(`/api/empresas/${empresaId}`, {
+      nombre: 'Empresa de ajustes',
+      secciones: {
+        'libro-de-compras': {
+          tipoDePersona: 'juridica',
+          regimenIva: 'pequeno_contribuyente',
+          vigenteDesde: '2026-04-01',
+        },
+      },
+    });
+    expect(cambio.estado, JSON.stringify(cambio.cuerpo)).toBe(200);
+    const despues = await faltante('2026-04-06');
+
+    expect(await obtener(propietario, antes)).toMatchObject({ generaDebitoFiscal: true, facturasPendientes: 1 });
+    expect(await obtener(propietario, despues)).toMatchObject({ generaDebitoFiscal: false, facturasPendientes: 0 });
+  });
+});

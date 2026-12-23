@@ -85,6 +85,14 @@ describe('mientras el ajuste espera', () => {
       costoTotal: null,
     });
     ok(corregido);
+    // Vaciar el número y la fecha en una línea que ya tenía los dos: se borran en el mismo cambio y queda el archivo.
+    const ruta = `${AJUSTES}/${ajusteId}/lineas/${lineaId}`;
+    const linea = { causa: 'robo_o_hurto', costoTotal: null };
+    ok(await a.aprobador.put(ruta, { ...linea, soporteNumero: 'D-7', soporteFecha: '2026-03-04' }));
+    const vaciado = await a.aprobador.put(ruta, { ...linea, soporteNumero: null, soporteFecha: null });
+    ok(vaciado);
+    expect(vaciado.cuerpo.lineas[0]).toMatchObject({ soporteNumero: null, soporteFecha: null, tieneArchivo: true });
+    ok(await a.aprobador.put(ruta, { ...linea, soporteNumero: 'D-7' }));
     const aprobado = await aprobarAjuste(a.aprobador, ajusteId);
 
     ok(aprobado);

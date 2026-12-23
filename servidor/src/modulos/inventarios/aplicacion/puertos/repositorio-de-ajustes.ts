@@ -48,6 +48,8 @@ export interface CorreccionDeLinea {
   soporteNumero: string | null;
   /** Centavos; solo en un sobrante. */
   costoTotal: bigint | null;
+  soporteFecha: string | null;
+  soporteArchivoId: string | null;
 }
 
 export interface CostoDeLinea {
@@ -74,8 +76,12 @@ export interface RepositorioDeAjustes {
   completarLinea(lineaId: string, costo: CostoDeLinea): Promise<void>;
   /** Pone (o quita, con `null`) el archivo del soporte de una línea. */
   ponerSoporte(lineaId: string, archivoId: string | null): Promise<void>;
-  /** Cambia la causa, el número del soporte y el costo escrito de una línea que todavía espera aprobación. */
-  corregirLinea(lineaId: string, cambio: CorreccionDeLinea): Promise<void>;
+  /**
+   * Cambia de una vez la causa, el soporte y el costo escrito de una línea que todavía espera aprobación: la base revisa
+   * sus restricciones en cada sentencia, así que el número y la fecha no pueden cambiar por separado.
+   * @throws RecursoNoEncontrado si la línea no es del ajuste.
+   */
+  corregirLinea(destino: { ajusteId: string; lineaId: string }, cambio: CorreccionDeLinea): Promise<void>;
   /** El documento del kardex que generó el ajuste al aprobarse. */
   documentoDelAjuste(ajusteId: string): Promise<string | null>;
 }

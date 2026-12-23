@@ -2,13 +2,14 @@ import { conSoporteDeLaLinea } from '../../dominio/soporte-de-faltante.js';
 import { deCentavosEnteros } from '../../dominio/decimales.js';
 import type { EstadoDeAjuste } from '../../dominio/ajuste.js';
 import {
+  costoPorFacturarDe,
   estadoDeLaFactura,
   razonParaNoFacturar,
   sinDebitoFiscal,
   type EstadoDeFactura,
   type RazonSinFactura,
 } from '../../dominio/factura-del-faltante.js';
-import { costoPorFacturarDe, type CostoDeFaltante, type LineaConFactura } from '../puertos/soporte-y-factura.js';
+import type { CostoDeFaltante, LineaConFactura } from '../puertos/soporte-y-factura.js';
 
 export interface FacturaDeLineaDto {
   estado: EstadoDeFactura;

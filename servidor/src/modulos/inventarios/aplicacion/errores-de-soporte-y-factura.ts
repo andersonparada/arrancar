@@ -13,7 +13,10 @@ export class LineaSinMovimiento extends RecursoEnUso {
   override readonly codigo = 'linea_sin_movimiento';
 
   constructor() {
-    super('Esta línea es de un ajuste antiguo y no se sabe cuál es su salida. Pida ayuda a soporte.');
+    super(
+      'Esta línea es de un ajuste antiguo y no se sabe cuál es su salida. Pida a su contador que revise la cuenta del ' +
+        'faltante, o ayuda a soporte.',
+    );
   }
 }
 

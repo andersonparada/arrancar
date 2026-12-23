@@ -36,6 +36,27 @@ export function estadoDeLaFactura(situacion: SituacionDeFactura): EstadoDeFactur
   return resolucion === 'no_se_factura' && !volvioACostar ? 'no_se_factura' : 'pendiente';
 }
 
+export interface CostoDeLoQueFalta {
+  /** El costo del movimiento menos los errores de registro vigentes, sin los repartos (centavos). */
+  costoQueFalta: bigint;
+  /** Fletes y rebajas vigentes repartidos a la salida, con su signo (centavos). */
+  repartosVigentes: bigint;
+  /** Diezmilésimas, en positivo. */
+  cantidadDelFaltante: bigint;
+  cantidadQueFalta: bigint;
+}
+
+/**
+ * El costo por facturar. El reparto de una salida no baja cuando se corrige parte del faltante, así que se toma en la
+ * proporción de lo que sigue faltando, redondeado a centavos (la mitad se aleja del cero, como en la base).
+ */
+export function costoPorFacturarDe(costo: CostoDeLoQueFalta): bigint {
+  const { costoQueFalta, repartosVigentes, cantidadDelFaltante: total, cantidadQueFalta: falta } = costo;
+  const signo = repartosVigentes < 0n ? -1n : 1n;
+  const repartos = (2n * signo * repartosVigentes * falta + total) / (2n * total);
+  return costoQueFalta + signo * repartos;
+}
+
 export interface DatosParaNoFacturar {
   /** El régimen de IVA a la fecha del ajuste; nulo si la empresa no tiene datos fiscales. */
   regimenDeIva: string | null;

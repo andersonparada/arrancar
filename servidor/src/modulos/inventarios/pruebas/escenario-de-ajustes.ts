@@ -23,7 +23,7 @@ export const OTRO_USUARIO = 'usuario-aprobador';
 export class EscenarioDeAjustes extends EscenarioDelKardex {
   readonly fiscal = new FiscalFijo();
   readonly ajustes = new AjustesEnMemoria(this.kardex, this.fiscal);
-  readonly correcciones = new CorreccionesEnMemoria(this.kardex);
+  readonly correcciones = new CorreccionesEnMemoria(this.kardex, this.ajustes);
   readonly politica = new PoliticaFija();
   readonly soportes = new SoportesEnMemoria();
   readonly vistaDelAjuste: VistaDelAjuste = { ...this.vista, puedeAprobar: true };

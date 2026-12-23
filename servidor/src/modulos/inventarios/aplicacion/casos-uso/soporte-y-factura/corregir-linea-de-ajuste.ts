@@ -5,7 +5,7 @@ import { AjusteInvalido } from '../../../dominio/errores-de-ajuste.js';
 import { revisarFechaDeSoporte } from '../../../dominio/soporte-de-faltante.js';
 import type { AjusteDto, SolicitudDeCorreccionDeLinea } from '../../dto/ajuste.dto.js';
 import type { VistaDelKardex } from '../../dto/documento.dto.js';
-import type { CambioDeSoporte, LineaConFactura } from '../../puertos/soporte-y-factura.js';
+import type { LineaConFactura } from '../../puertos/soporte-y-factura.js';
 import { RECURSO_DE_AJUSTES } from '../ajustes/dependencias-de-ajustes.js';
 import { auditarLineas, lineaDe, respuestaDelAjuste, tomarAjuste, type AjusteTomado } from './apoyo.js';
 import type { DependenciasDeSoporteYFactura } from './dependencias.js';
@@ -53,8 +53,8 @@ export class CorregirLineaDeAjuste {
       });
       const soporte = await this.soporteDe(operador, { solicitud, linea, numero: cambio.soporteNumero });
       const antes = await consultasDeAjustes.obtener(tomado.ajuste.id);
-      await ajustes.corregirLinea(linea.id, cambio);
-      await this.guardarSoporte(tomado.ajuste.id, linea, soporte);
+      await ajustes.corregirLinea({ ajusteId: tomado.ajuste.id, lineaId: linea.id }, { ...cambio, ...soporte });
+      await this.borrarElReemplazado(linea, soporte.soporteArchivoId);
       const auditado = { ajusteId: tomado.ajuste.id, antes, lineaIds: [linea.id] };
       await auditarLineas(this.dependencias, { ...auditado, accion: 'corregir', operacion: 'linea_de_conteo' });
       return respuestaDelAjuste(this.dependencias, { ajusteId: tomado.ajuste.id, vista });
@@ -73,14 +73,13 @@ export class CorregirLineaDeAjuste {
   private async soporteDe(
     operador: Operador,
     datos: { solicitud: SolicitudDeCorreccionDeLinea; linea: LineaConFactura; numero: string | null },
-  ): Promise<CambioDeSoporte> {
+  ): Promise<{ soporteFecha: string | null; soporteArchivoId: string | null }> {
     const { solicitud, linea, numero } = datos;
     exigirSinSoporteEnSobrante(solicitud, linea);
     const soporteFecha = fechaQueQueda(solicitud, linea, numero);
     const hoy = await this.dependencias.reloj.hoy(operador);
     revisarFechaDeSoporte({ numero, fecha: solicitud.soporteFecha ?? soporteFecha }, hoy);
     return {
-      soporteNumero: numero,
       soporteFecha,
       soporteArchivoId: await this.archivoQueQueda(operador, solicitud, linea),
     };
@@ -97,11 +96,9 @@ export class CorregirLineaDeAjuste {
   }
 
   /** El archivo que se reemplaza mientras espera se borra: todavía no respaldaba nada aprobado. */
-  private async guardarSoporte(ajusteId: string, linea: LineaConFactura, soporte: CambioDeSoporte): Promise<void> {
-    const { soporteYFactura, soportes } = this.dependencias;
-    await soporteYFactura.cambiarSoporte({ ajusteId, lineaId: linea.id }, soporte);
-    if (linea.soporteArchivoId && linea.soporteArchivoId !== soporte.soporteArchivoId) {
-      await soportes.eliminar(linea.soporteArchivoId, RECURSO_DE_AJUSTES);
+  private async borrarElReemplazado(linea: LineaConFactura, archivoQueQueda: string | null): Promise<void> {
+    if (linea.soporteArchivoId && linea.soporteArchivoId !== archivoQueQueda) {
+      await this.dependencias.soportes.eliminar(linea.soporteArchivoId, RECURSO_DE_AJUSTES);
     }
   }
 }

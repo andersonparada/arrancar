@@ -138,10 +138,15 @@ describe('rellenos de la migración', () => {
       return fila!.origen_con_soporte;
     };
 
-    const completadoDespues = await origen();
+    // Aprobado el error antes, el mismo día y después de completar el soporte.
+    const errorAntes = await origen();
+    const aprobacion = `(select (aprobado_en at time zone 'America/Guatemala')::date
+                          from inventarios.ajustes a where a.id = lineas_de_ajuste.ajuste_id)`;
+    await cambiarLinea(`soporte_completado_el = ${aprobacion}`, faltante);
+    const mismoDia = await origen();
     await cambiarLinea(`soporte_completado_el = current_date - 1`, faltante);
-    const completadoAntes = await origen();
+    const errorDespues = await origen();
 
-    expect([completadoDespues, completadoAntes]).toEqual([false, true]);
+    expect([errorAntes, mismoDia, errorDespues]).toEqual([false, true, true]);
   });
 });

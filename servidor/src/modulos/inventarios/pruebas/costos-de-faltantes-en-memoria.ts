@@ -27,8 +27,11 @@ export async function costosEnMemoria(
     const devueltos = kardex.movimientos.filter(
       (m) => m.vigente && m.tipo === 'entrada' && m.movimientoDeOrigenId === faltante.id,
     );
+    const devuelta = devueltos.reduce((suma, m) => suma + m.cantidad, 0n);
     costos.set(linea.id, {
-      corregidoPorCompleto: devueltos.reduce((suma, m) => suma + m.cantidad, 0n) >= -linea.cantidad,
+      corregidoPorCompleto: devuelta >= -linea.cantidad,
+      cantidadDelFaltante: -linea.cantidad,
+      cantidadQueFalta: devuelta >= -linea.cantidad ? 0n : -linea.cantidad - devuelta,
       costoQueFalta: devueltos.reduce((resta, m) => resta - m.costoTotal, -faltante.costoTotal),
       repartosVigentes: repartos.get(faltante.id) ?? 0n,
     });

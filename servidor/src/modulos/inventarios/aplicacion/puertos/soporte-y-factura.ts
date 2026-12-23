@@ -1,5 +1,5 @@
 import type { CausaDeAjuste } from '../../dominio/ajuste.js';
-import type { RazonSinFactura, ResolucionDeFactura } from '../../dominio/factura-del-faltante.js';
+import type { CostoDeLoQueFalta, RazonSinFactura, ResolucionDeFactura } from '../../dominio/factura-del-faltante.js';
 
 /** Una línea de ajuste con lo que se necesita para su soporte y su factura (INV-SF). */
 export interface LineaConFactura {
@@ -32,17 +32,11 @@ export interface FaltanteDeUnMovimiento {
   linea: LineaConFactura;
 }
 
-/** Lo que cuesta hoy lo que sigue faltando de una línea (centavos). */
-export interface CostoDeFaltante {
+/** Lo que cuesta hoy lo que sigue faltando de una línea. */
+export interface CostoDeFaltante extends CostoDeLoQueFalta {
   /** Los errores de registro vigentes devolvieron toda la cantidad. */
   corregidoPorCompleto: boolean;
-  /** El costo del movimiento menos lo corregido, sin los repartos. */
-  costoQueFalta: bigint;
-  /** Fletes y rebajas vigentes repartidos a la salida, con su signo. */
-  repartosVigentes: bigint;
 }
-
-export const costoPorFacturarDe = (costo: CostoDeFaltante): bigint => costo.costoQueFalta + costo.repartosVigentes;
 
 /** Lo que cambia del soporte de una línea ya aprobada o por aprobar. */
 export interface CambioDeSoporte extends Partial<RespuestaDeFactura> {

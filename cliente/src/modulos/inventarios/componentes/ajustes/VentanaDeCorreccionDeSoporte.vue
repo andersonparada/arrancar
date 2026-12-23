@@ -70,7 +70,7 @@ const efecto = computed(() => {
       <CampoInterruptor
         v-if="comparten"
         v-model="edicion.tambienLasQueLoComparten"
-        etiqueta="Cambiar también en las líneas que usan este archivo"
+        etiqueta="Cambiar también en las líneas de este ajuste que usan este archivo"
         :descripcion="comparten"
       />
       <CampoTexto

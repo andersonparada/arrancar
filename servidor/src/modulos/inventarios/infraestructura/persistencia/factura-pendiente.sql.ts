@@ -21,8 +21,15 @@ export const REPARTOS_VIGENTES = sql`coalesce((select sum(r.monto) from inventar
                  where v.documento_id = r.documento_id and v.movimiento_de_origen_id = r.movimiento_de_entrada_id
                    and v.tipo = 'valor' and v.vigente)), 0)`;
 
+/**
+ * Los repartos en la proporción de lo que sigue faltando, como `costoPorFacturarDe`: el de la salida no baja cuando se
+ * corrige parte del faltante.
+ */
+const REPARTOS_POR_FACTURAR = sql`round(${REPARTOS_VIGENTES} * greatest(-l.cantidad - ${CANTIDAD_DEVUELTA}, 0)
+  / nullif(-l.cantidad, 0), 2)`;
+
 /** «Pendiente»: sin respuesta, o «No se factura» por no tener costo a la que después le llegó uno. */
 export const FACTURA_PENDIENTE = sql`(l.requiere_factura and a.estado = 'aprobado'
   and (l.factura_resolucion is null or l.sin_factura_por = 'sin_costo')
   and not coalesce(${CORREGIDO_POR_COMPLETO}, false)
-  and (l.factura_resolucion is null or ${COSTO_QUE_FALTA} + ${REPARTOS_VIGENTES} <> 0))`;
+  and (l.factura_resolucion is null or ${COSTO_QUE_FALTA} + ${REPARTOS_POR_FACTURAR} <> 0))`;

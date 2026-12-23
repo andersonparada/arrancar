@@ -9,6 +9,7 @@ import { AVISO_SIN_DATOS_FISCALES, reglaDeIva } from '../../../dominio/regla-de-
 import type { AjusteDto } from '../../dto/ajuste.dto.js';
 import type { VistaDelKardex } from '../../dto/documento.dto.js';
 import type { SolicitudDeDejarSinSoporte } from '../../dto/soporte-y-factura.dto.js';
+import { LineaSinMovimiento } from '../../errores-de-soporte-y-factura.js';
 import {
   SIN_RESPUESTA,
   type CostoDeFaltante,
@@ -36,12 +37,14 @@ interface Retirado {
 export class DejarFaltanteSinSoporte {
   constructor(private readonly dependencias: DependenciasDeSoporteYFactura) {}
 
-  /** @throws RecursoNoEncontrado, SoporteNoCorregible, DocumentoInvalido (falta el motivo). */
+  /** @throws RecursoNoEncontrado, SoporteNoCorregible, LineaSinMovimiento, DocumentoInvalido (falta el motivo). */
   async ejecutar(operador: Operador, pedido: SolicitudDeDejarSinSoporte, vista: VistaDelKardex): Promise<AjusteDto> {
     const motivo = textoObligatorio(pedido.motivo, 'Motivo', 300);
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const tomado = await tomarConSoporte(this.dependencias, pedido);
       const { ajuste, afectadas } = tomado;
+      // Se revisan todas antes de escribir: sin su salida no se sabe cuánto cambia de cuenta.
+      if (afectadas.some((linea) => !linea.movimientoId)) throw new LineaSinMovimiento();
       const retirado = await this.preparar(operador, tomado, vista);
       const antes = await this.dependencias.consultasDeAjustes.obtener(ajuste.id);
       const archivoAnterior = await this.retirar(retirado);
@@ -98,7 +101,7 @@ export class DejarFaltanteSinSoporte {
   }
 
   private async publicar(operador: Operador, { tomado, costos, hoy }: Retirado): Promise<void> {
-    const lineas = tomado.afectadas.map((linea) => ({ linea, costo: costos.get(linea.id)?.costoQueFalta ?? 0n }));
+    const lineas = tomado.afectadas.map((linea) => ({ linea, costo: costos.get(linea.id)!.costoQueFalta }));
     const cambio = { ajusteId: tomado.ajuste.id, lineas, hoy, conSoporte: false };
     await this.dependencias.publicadorEventos.publicar(await eventosDeSoporte(this.dependencias, operador, cambio));
   }

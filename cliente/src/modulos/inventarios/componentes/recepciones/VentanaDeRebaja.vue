@@ -50,7 +50,7 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
         </label>
       </fieldset>
       <CampoTexto v-model="edicion.observaciones" etiqueta="Observaciones" multilinea :error="errores.observaciones" />
-      <AyudaDeObraEnUso />
+      <AyudaDeObraEnUso registro="rebaja" />
       <AvisoDeTrabajando :activo="enviando" />
     </form>
     <template #pie>
