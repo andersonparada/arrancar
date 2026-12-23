@@ -22,6 +22,8 @@ export interface RetencionRecibidaDto {
   impuesto: ImpuestoRetenido;
   origen: OrigenDeRetencion;
   referenciaDeSaldoInicial: string | null;
+  /** La fecha de la factura o del documento de saldo inicial. */
+  fechaDelDocumento: string | null;
   base: string;
   /** En porcentaje (`15.00`); nulo en el ISR por escalones. */
   porcentaje: string | null;
@@ -73,6 +75,7 @@ export function retencionADto(retencion: RetencionRecibida): RetencionRecibidaDt
     impuesto: retencion.impuesto,
     origen: retencion.origen,
     referenciaDeSaldoInicial: retencion.referenciaDeSaldoInicial,
+    fechaDelDocumento: retencion.fechaDelDocumento,
     base: deCentavos(retencion.base),
     porcentaje: porcentajeEnTexto(retencion.porcentaje),
     montoPropuesto: deCentavos(retencion.montoPropuesto),

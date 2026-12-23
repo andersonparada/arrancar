@@ -18,6 +18,7 @@ import {
   llavesDeRetencion,
   restriccionesDeAnulacion,
   restriccionesDeMontos,
+  restriccionesDeSaldoInicial,
   restriccionesDeValores,
 } from './retenciones-recibidas.restricciones.js';
 import { esquemaLibroDeVentas } from './esquema.tablas.js';
@@ -47,6 +48,8 @@ export const retencionesRecibidas = esquemaLibroDeVentas.table(
     impuesto: text().$type<ImpuestoRetenido>().notNull(),
     origen: text().$type<OrigenDeRetencion>().notNull(),
     referenciaDeSaldoInicial: text(),
+    /** Solo en las de saldo inicial; las demás la leen de su documento, que no cambia. */
+    fechaDeSaldoInicial: date(),
     base: numeric({ precision: 14, scale: 2 }).notNull(),
     /** En porcentaje (15.00); nulo en el ISR por escalones. */
     porcentaje: numeric({ precision: 5, scale: 2 }),
@@ -70,6 +73,7 @@ export const retencionesRecibidas = esquemaLibroDeVentas.table(
     unique('retenciones_recibidas_id_empresa_unico').on(t.id, t.empresaId),
     ...restriccionesDeValores(t),
     ...restriccionesDeMontos(t),
+    ...restriccionesDeSaldoInicial(t),
     ...restriccionesDeAnulacion(t),
     ...llavesDeRetencion(t),
     ...indicesDeRetencion(t),

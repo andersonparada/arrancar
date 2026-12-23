@@ -110,6 +110,7 @@ export class RegistrarRetencionInformada {
       { regla: solicitud.regla, base: montos.base, porcentaje: montos.porcentaje, monto: montos.monto },
       {
         ...destino,
+        fechaDelDocumento: destino.fecha,
         empresaId: operador.empresaId,
         origen: destino.documentoId ? 'informada' : 'saldo_inicial',
         periodoDeAplicacion: periodo,
