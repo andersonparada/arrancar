@@ -857,6 +857,11 @@ los costos y deja los tramos `vigente = false`; audita `anular`.
 fijo o sin ella, no puede ser anterior a la fecha de efecto de la nota (la mayor entre su emisión y el inicio de la empresa); con varias rige la más
 reciente. Vale con Contabilidad activa o apagada. Ver `diseno-contabilidad.md`, respuesta del representante a CT-ORI-g, decisión 5.
 
+**Nota de crédito sin marca antes de su fecha (C-8):** capitalizar desde la bandeja, a un activo que no es de control, una nota sin
+marca cuya fecha de efecto aún no llega se rechaza entero con `nota_antes_de_su_fecha`. **Inicio de la empresa:** no se puede poner ni
+posponer más allá de la fecha de asiento (la de la mejora o, sin ella, la de registro; del costo raíz si pasó a otra obra) de una nota sin
+marca aplicada a un activo; primero se anula su aplicación.
+
 ### 6.7 Traslados (`TrasladarActivos`, `AnularTraslado`; `traslados.crear`, `traslados.anular`)
 
 Uno o varios activos (una boleta por traslado, con todos sus activos: `traslados` lleva un `grupo_id` uuid común para
@@ -1245,7 +1250,7 @@ Permanentes (§4.2, cita Código Tributario arts. 112 «A» y 47): `activos-fijo
 (`ReglaDeNegocioInfringida`), `linea_sobrecapitalizada`, `linea_descartada`, `linea_no_capitalizable` (documento anulado,
 otra empresa), `activo_no_en_uso`, `activo_dado_de_baja`, `mes_cerrado` (con el mes), `mes_anterior_sin_cerrar`,
 `cierre_con_bloqueos` (con los hallazgos), `solo_se_reabre_el_ultimo`,
-`porcentaje_fiscal_adoptado`, `fecha_anterior_al_inicio` («cárguelo como saldo inicial»), `carga_inicial_cerrada`,
+`porcentaje_fiscal_adoptado`, `fecha_anterior_al_inicio` («cárguelo como saldo inicial»), `nota_antes_de_su_fecha` (C-8), `carga_inicial_cerrada`,
 `saldos_con_cierres`, `departamento_de_otra_localidad`, `costo_de_activo_negativo` (V-6), `motivo_de_ocio_requerido`,
 `valor_fiscal_solo_en_edificios`, `componente_de_un_componente`,
 `documento_con_costos_capitalizados` (el que recibe Libro de compras al anular o eliminar, con los códigos de los
@@ -1387,7 +1392,7 @@ dos decimales.
 | **AF-3** | `costos` (V-8 con motivo, `no_es_edificacion`, nunca negativos por activo) y `descartes`, bandeja, capitalizar, costos manuales, avisos del libro (R-1), mensaje del error de llave en el libro; prueba de concurrencia de la línea y del total del activo | backend | **Programado, en revisión** (2026-11-19; no se cierra un mes posterior al en curso, `mes_por_llegar`; notas abajo; revisión: capitalizar toma FOR SHARE del documento y la prueba «capitalizar y anular a la vez» lo cubre) |
 | **AFI-2** (con AF-3) | Capitalizar en N unidades, cuadrícula de unidades (códigos, series, placas), destino alta conjunta; pruebas del reparto y del sobrante, de códigos repetidos, del tope de 200 y de la regla de la línea | backend | **Programado, en revisión** (2026-11-19) |
 | AF-3c | Bandeja «Por capitalizar» (aviso de software y suscripciones, V-2) y pestaña Costos | frontend | **Programado** (2026-11-19; notas abajo) |
-| AF-3d | Lista de líneas descartadas en «Por capitalizar», con «Devolver a la bandeja», sus avisos y el texto corregido; índice parcial. Además, capitalizar una compra emitida antes del inicio de la empresa en un activo nuevo o bien de control: fecha de la factura, uso y mejoras desde el inicio, cambio de la fecha de inicio y textos. Pruebas: descartada otro día y por otro usuario, devuelta con y sin aviso, sin permiso, documento anulado, paginación, otra empresa; compra anterior capitalizada antes de la fecha de inicio, con la carga abierta y con la carga cerrada, con la puente en cero; varias unidades y nota de crédito; bien de control nuevo; sin crédito fiscal; uso o mejora anterior al inicio, rechazados; alta manual con fecha anterior, todavía rechazada; cambio de la fecha de inicio, permitido y rechazado; Contabilidad apagada | backend + frontend | **Pendiente; antes del primer cliente que use Activos fijos.** Después de CT-ORI-d. Ver `diseno-contabilidad.md`, las dos respuestas de CT-ORI-d |
+| AF-3d | Lista de líneas descartadas en «Por capitalizar», con «Devolver a la bandeja», sus avisos y el texto corregido; índice parcial. Además, capitalizar una compra emitida antes del inicio de la empresa en un activo nuevo o bien de control: fecha de la factura, uso y mejoras desde el inicio, cambio de la fecha de inicio y textos. Pruebas: descartada otro día y por otro usuario, devuelta con y sin aviso, sin permiso, documento anulado, paginación, otra empresa; compra anterior capitalizada antes de la fecha de inicio, con la carga abierta y con la carga cerrada, con la puente en cero; varias unidades y nota de crédito; bien de control nuevo; sin crédito fiscal; uso o mejora anterior al inicio, rechazados; alta manual con fecha anterior, todavía rechazada; cambio de la fecha de inicio, permitido y rechazado; Contabilidad apagada Hereda de CT-ORI-g el rechazo `nota_antes_de_su_fecha` y el conflicto al cambiar el inicio de la empresa: su prueba de capitalizar antes del inicio usa una nota **con marca**; suma en la bandeja el aviso «Se puede aplicar a un activo desde el dd/mm/aaaa». | backend + frontend | **Pendiente; antes del primer cliente que use Activos fijos.** Después de CT-ORI-d. Ver `diseno-contabilidad.md`, las dos respuestas de CT-ORI-d |
 | AFI-2c (con AF-3c) | Ventana «Capitalizar» con unidades, costo por unidad y cuadrícula | frontend | **Programado** (2026-11-19) |
 | **AF-4** | Dominio de depreciación (§7, pruebas puras con los ejemplos: tope del inmueble con el mayor y el 70 %, reproductores, ocioso, exceso de nota de crédito por libro), `tramos`, poner en uso y quitar de uso | backend | **Programado, en revisión** (2026-11-19; migración `0004_af4_tramos`) |
 | **AFI-3** (con AF-4) | `PonerEnUsoVarios`, ubicación y «En bodega de activos» al ponerlo disponible, textos de «Disponible para uso» | backend | **Programado** (2026-11-23; sin migración; `POST …/activos/poner-en-uso`; la ficha única también acepta `ubicacion`) |

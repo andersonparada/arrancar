@@ -230,7 +230,8 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     (`textosDelReporte`): agregar «cuyo cheque fue rechazado», con su prueba de API.
   - Navegador: tarjeta de la nota, «Sin clasificar», lote de cheques caducos, ficha del pago con nota conciliada y quitar la marca, a 390 px y en modo oscuro.
 - **CT-ORI-g hecho (2026-12-23), servidor y pantallas.** Ver «CT-ORI-g: servidor programado» y «CT-ORI-g: pantallas programadas» en
-  `diseno-contabilidad.md`. Falta probarlo en el navegador (390 px y modo oscuro). C-8 sigue abierta.
+  `diseno-contabilidad.md`. Falta probarlo en el navegador (390 px y modo oscuro). Corregidos los hallazgos de la revisión con C-8 (se rechaza), A-1 y A-2; el aviso
+  «Se puede aplicar a un activo desde…» queda para AF-3d.
 - **Menor de CT-INV-b, CT-ORI-c y CT-ORI-e:**
   - Inventarios: completar el soporte de una línea antigua sin `movimientoId` daría un 500 (`soporte-posterior.consultas.ts`; solo datos previos).
   - Contabilidad: un flete en espera por `obra_en_uso` que se anula deja dos hechos en error (anotarlo en §CT-INV-b.8); `contarHechosConAviso` cuenta

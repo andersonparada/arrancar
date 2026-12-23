@@ -6,7 +6,7 @@ import {
   muestraConcepto,
   type PedidoDeSalida,
 } from './edicion-de-salida';
-import { opcionesDeConceptos } from './textos-de-salidas';
+import { AYUDA_LARGA_DE_SALDOS_INICIALES, opcionesDeConceptos } from './textos-de-salidas';
 
 const pedido = (cambios: Partial<PedidoDeSalida> = {}): PedidoDeSalida => ({
   pideCausa: false,
@@ -51,5 +51,14 @@ describe('la salida de la puente', () => {
       { id: '1', nombre: 'Aseo' },
     ]);
     expect(opciones.map(({ texto }) => texto)).toEqual(['Aseo', 'Útiles']);
+  });
+});
+
+describe('la ayuda larga de la apertura por regularizar', () => {
+  it('dice cómo saldar la nota de crédito anulada que se aplicó antes del inicio contable', () => {
+    const ayuda = AYUDA_LARGA_DE_SALDOS_INICIALES.join(' ');
+
+    expect(ayuda).toContain('nota de crédito que había aplicado antes del inicio contable');
+    expect(ayuda).toContain('contra ajustes de ejercicios anteriores.');
   });
 });

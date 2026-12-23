@@ -15,6 +15,9 @@ export const AYUDA_LARGA_DE_SALDOS_INICIALES = [
   'Por ejemplo, con un bien de Q10,000.00 y Q1,000.00 de depreciación, la partida es por Q9,000.00 y el contador ' +
     'clasifica los Q1,000.00 restantes.',
   'Si el bien nunca estuvo en el balance, es preferible quitar el saldo inicial y capitalizar la factura.',
+  'Si anuló una nota de crédito que había aplicado antes del inicio contable, salde este importe contra el gasto ' +
+    'que la nota rebajó, si es del mismo ejercicio y su apertura trae resultados. Si es de un ejercicio anterior, ' +
+    'contra ajustes de ejercicios anteriores.',
 ];
 
 export const SIN_CONCEPTOS =

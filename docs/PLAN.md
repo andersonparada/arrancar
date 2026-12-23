@@ -7784,3 +7784,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, CT-ORI-g: pantallas programadas.** Causa y concepto al descartar, concepto en bienes de control, procedencia de los costos
   manuales, lo que falta por completar y la marca de activo fijo propuesta en la nota de crédito. Falta probarlo en el navegador.
   Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-g: pantallas programadas (2026-12-23)».
+- **2026-12-23, CT-ORI-g: hallazgos de la revisión.** Anular una nota sin marca aplicada antes del inicio contable salda la puente contra la
+  transitoria; la nota sin marca usa la historia de la línea (A-1) y separa su IVA no acreditable (A-2); no se aplica a un activo antes de su
+  fecha de efecto (C-8) ni se pospone el inicio de la empresa con ella aplicada; pruebas que faltaban. Sin claves ni migraciones nuevas.
+  Detalle en `docs/modulos/diseno-contabilidad.md`, respuesta del representante sobre C-8, A-1 y A-2.
