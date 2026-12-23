@@ -221,7 +221,7 @@ describe('recálculo con el origen cerrado', () => {
     expect(await centavosDe(x, y)).toEqual([2250, 750]);
     expect(reabierto.avisos).toContainEqual({
       codigo: 'variacion_devuelta_al_ciclo',
-      mensaje: expect.stringContaining('Q 7.50: volvió de variación de producción agrícola lo que llegó') as string,
+      mensaje: expect.stringContaining('Q 7.50 por cambios en el costo de sus insumos') as string,
     });
     expect((await saldos())[1]).toBe(antes[1]);
     expect((await anular(aplicacionId)).estado).toBe(200);

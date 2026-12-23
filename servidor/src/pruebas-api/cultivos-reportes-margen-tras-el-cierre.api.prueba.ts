@@ -293,5 +293,11 @@ describe('por parcela y valor neto', () => {
     const seccion = (await rentabilidad(x)).secciones!.find((s) => s.clave === 'por-parcela')!;
     const parcela = seccion.filas.find((f) => f.ciclo === caso.codigo);
     expect(parcela).toMatchObject({ deterioroVendido: '150.00', margen: '250.00' });
+    const reporte = await rentabilidad(x);
+    for (const notas of [reporte.notas, seccion.notas])
+      expect(notas).toContain(
+        'Deterioro es el costo que el precio de venta no alcanza a cubrir. No es producto dañado ni merma.',
+      );
+    expect(reporte.columnas).toContainEqual(expect.objectContaining({ titulo: 'Deterioro de lo no vendido' }));
   });
 });

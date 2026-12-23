@@ -49,7 +49,7 @@ export const configuracionDeContabilidad: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'contabilidad.inventarios.ajuste_de_lo_producido',
     descripcion:
-      'A dónde va la diferencia de costo de lo producido que otro módulo ya sacó de la bodega: a la cuenta de variación de quien lo produjo o a la cuenta con que el otro módulo lo sacó. Nunca va a costo de ventas.',
+      'A dónde va la diferencia de costo de lo producido que otro módulo ya sacó de la bodega: a la cuenta de variación de quien lo produjo o a la cuenta con que el otro módulo lo sacó. Nunca va a costo de ventas. Si quiere ver el costo completo de lo que consumió el otro módulo, elija la cuenta con que lo sacó.',
     esquema: z.enum(['variacion', 'cuenta_del_destino']),
     predeterminado: 'variacion',
     niveles: ['empresa'],

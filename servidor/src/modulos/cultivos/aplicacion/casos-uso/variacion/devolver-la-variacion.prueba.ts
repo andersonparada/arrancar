@@ -109,25 +109,25 @@ describe('el texto del aviso', () => {
     expect(textoDe([vuelve(500), pasa(250)])).not.toContain('otro ciclo');
   });
 
-  it('dice si volvió lo que llegó con el ciclo cerrado, solo o junto con lo de una división', () => {
-    const inicio = 'volvió de variación de producción agrícola lo que llegó mientras estaba cerrado';
+  it('dice si el cambio vino de sus insumos, solo o junto con lo de una división', () => {
+    const porInsumos =
+      'por cambios en el costo de sus insumos (como fletes, rebajas o compras anotadas tarde) que llegaron mientras estaba cerrado';
 
-    expect(textoDe([], true, [750])).toBe(`El costo de este ciclo subió Q 7.50: ${inicio}.`);
+    expect(textoDe([], true, [750])).toBe(`El costo de este ciclo subió Q 7.50 ${porInsumos}.`);
     expect(textoDe([vuelve(250)], true, [750])).toBe(
-      `El costo de este ciclo subió Q 10.00: ${inicio} y lo que le tocaba por una división.`,
+      `El costo de este ciclo subió Q 10.00 ${porInsumos}, y por lo que le tocaba de una división.`,
     );
     expect(textoDe([], true, [750, -750])).toBe(
-      'Se registraron movimientos con la variación de producción; el costo de este ciclo no cambió.',
+      'Llegaron cambios de costo mientras el ciclo estaba cerrado, pero se compensan: su costo no cambió.',
     );
   });
 
-  it('sin ver costos nombra los recálculos y los ajustes', () => {
-    expect(textoDe([], false, [750])).toBe(
-      'Se registraron en este ciclo recálculos de insumos que estaban en variación de producción agrícola.',
-    );
-    expect(textoDe([vuelve(250)], false, [750])).toBe(
-      'Se registraron en este ciclo recálculos de insumos y ajustes de una división que estaban en variación de producción agrícola.',
-    );
+  it('sin ver costos nombra los cambios de los insumos y los ajustes', () => {
+    const agregados =
+      'Se agregaron a este ciclo cambios en el costo de sus insumos que llegaron mientras estaba cerrado';
+
+    expect(textoDe([], false, [750])).toBe(`${agregados}.`);
+    expect(textoDe([vuelve(250)], false, [750])).toBe(`${agregados} y ajustes de una división.`);
   });
 
   it('sin nada devuelto no hay aviso', () => {

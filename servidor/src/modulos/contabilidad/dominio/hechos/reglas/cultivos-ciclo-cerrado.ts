@@ -22,6 +22,7 @@ import { planDeCambioDeCosto } from './inventarios-en-espera.js';
 
 const VERSION = 2;
 const DETERIORO = 'deterioro_de_produccion_agricola';
+const GLOSA_DE_LO_VENDIDO = 'Deterioro del cierre de lo ya vendido';
 
 /** Un cierre de la versión 2: el desglose viene completo. */
 type CierreDesglosado = DatosDeCicloCerrado & { entradas: EntradaDelCierre[]; salidas: SalidaDelCierre[] };
@@ -89,7 +90,8 @@ function lineasDeLaSalida(salida: SalidaDelCierre, datos: CierreDesglosado, hech
   const delAjuste = cargo(cuentaDelDestino(salida, opciones), salida.montoCentavos);
   if (!esDeVenta(salida)) return [delAjuste];
   const llave = tipoDe(salida.tipoDeInventario, evento);
-  return [delAjuste, cargo({ rol: 'costo_de_ventas', llave }, salida.deterioroCentavos)];
+  const deDeterioro = { rol: 'costo_de_ventas' as const, llave, descripcion: GLOSA_DE_LO_VENDIDO };
+  return [delAjuste, cargo(deDeterioro, salida.deterioroCentavos)];
 }
 
 /** El resto del deterioro: el de la bodega y las demás salidas (todo, si no hubo entradas). */

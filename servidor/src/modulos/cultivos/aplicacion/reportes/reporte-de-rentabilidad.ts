@@ -40,10 +40,17 @@ const TOTALES_POR_PARCELA = [
   'costoNeto',
 ];
 
+/** Qué es el deterioro y por qué puede no coincidir con la partida: va en las dos secciones. */
+const NOTAS_DEL_DETERIORO = [
+  'Deterioro es el costo que el precio de venta no alcanza a cubrir. No es producto dañado ni merma.',
+  'Las devoluciones y las ventas de otro lote pueden hacer que estos montos no coincidan con la partida del cierre.',
+];
+
 const NOTAS_POR_PARCELA = [
   'Es información de gestión, no contable. El margen realizado de cada parcela es su ingreso del período menos el costo de lo vendido del período, menos el ajuste del cierre sobre lo vendido y menos el deterioro de lo vendido, repartidos con los mismos pesos: la parcela de la cosecha del lote y, si no se sabe, la superficie sembrada (marca «repartido por superficie»). La suma por parcela es el margen del ciclo de este reporte.',
   'Información de gestión: compara el costo de cada parcela con lo que cosechó; no es margen del período. El costo acumulado llega hasta «hasta»: lo directo es lo que el origen (labores, jornales, aplicaciones) ligó a la parcela y el resto del ciclo se reparte por superficie. Una parcela con costo y sin cosecha (granizo, plantación perdida) sale marcada «Sin cosecha», sin margen del período: la que perdió toda su superficie sale marcada «Pérdida total». El costo neto de cada parcela, es decir su costo menos lo registrado como pérdida (repartida por la superficie de cada parcela en la pérdida), va dentro del costo de los lotes del ciclo. Lo perdido se reconoció como gasto al registrar la pérdida. El costo por unidad cosechada se calcula sobre el costo neto. Lo cosechado sin parcela sale en «Sin parcela».',
   '«Cosecha sin parcela»: el ciclo tiene cosecha anotada sin decir de qué parcela salió.',
+  ...NOTAS_DEL_DETERIORO,
 ];
 
 /** La rentabilidad por parcela: el margen reparte el costo de lo vendido con los pesos del ingreso (opción C del contador). */
@@ -86,7 +93,7 @@ export const rentabilidad: DefinicionDeReporte = {
     columna('margen', 'Margen realizado', 'dinero'),
     columna('existenciaEstimada', 'Existencia al precio de referencia, sin IVA (estimado)', 'dinero'),
     columna('ajusteOtras', 'Ajuste del cierre en otras salidas', 'dinero'),
-    columna('deterioroOtros', 'Deterioro de lo demás', 'dinero'),
+    columna('deterioroOtros', 'Deterioro de lo no vendido', 'dinero'),
     columna('marca', 'Observación'),
   ],
   sumar: ['ingresos', 'costoVendido', 'ajusteVendido', 'deterioroVendido', 'margen', 'ajusteOtras', 'deterioroOtros'],
@@ -99,6 +106,7 @@ export const rentabilidad: DefinicionDeReporte = {
     'Mientras el ciclo está abierto, el costo de lo vendido es provisional. Al cerrarlo, la diferencia con el costo real que toca a lo ya vendido sale en "Ajuste del cierre sobre lo vendido", en la fecha del ajuste. Lo que toca a consumos, retiros y otras salidas no entra en este margen.',
     'El ajuste del cierre se reparte salida por salida, con el mismo cálculo de Inventarios.',
     'El margen resta el deterioro de lo ya vendido. El de lo que sigue en bodega o salió por otra causa va aparte.',
+    ...NOTAS_DEL_DETERIORO,
   ],
   async leer({ consultas, parametros }, { operador, filtro, vista }) {
     const unidad = await parametros.unidadDeSuperficie(operador);

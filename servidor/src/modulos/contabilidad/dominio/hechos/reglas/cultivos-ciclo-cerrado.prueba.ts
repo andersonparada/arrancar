@@ -79,7 +79,7 @@ describe('el cierre de un ciclo, versión 2 (§9.2)', () => {
     expect(lineas(plan)).toMatchObject([
       { rol: 'inventario', debe: 8_000 },
       { rol: 'costo_de_ventas', debe: 12_000 },
-      { rol: 'costo_de_ventas', debe: 18_000 },
+      { rol: 'costo_de_ventas', debe: 18_000, descripcion: 'Deterioro del cierre de lo ya vendido' },
       { rol: 'deterioro_de_produccion_agricola', debe: 12_000 },
       { rol: 'cultivos_en_proceso', haber: 50_000 },
     ]);
