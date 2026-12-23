@@ -109,6 +109,11 @@ export interface DefinicionRecursoSensible {
    * (H2 de la revisión de `seguridad` de PL-EL: la sola existencia de la entrada revela el dato).
    */
   ocultarExistencia?: boolean;
+  /**
+   * Si es `true`, el permiso no basta: el contenido lleva cifras de toda la empresa y el lector solo lo muestra si
+   * incluye el recurso en lo que el usuario ve por entero (PL-10d). Un lector que no lo diga, lo oculta.
+   */
+  exigeVerTodo?: boolean;
 }
 
 /**

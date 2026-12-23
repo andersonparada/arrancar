@@ -15,7 +15,9 @@ export interface DeclaracionDto {
   id: string;
   mes: string;
   estado: EstadoDeDeclaracion;
-  trabajadores: number;
+  /** Sin cifras por alcance parcial (PL-10d): dinero, conteos y textos libres salen en `null`. */
+  cifrasOcultas: boolean;
+  trabajadores: number | null;
   base: string | null;
   laboral: string | null;
   patronal: string | null;
@@ -61,7 +63,8 @@ export interface PagoDeIsrDto {
   mes: string;
   monto: string | null;
   fecha: string;
-  movimientoId: string;
+  movimientoId: string | null;
+  cifrasOcultas: boolean;
   estado: EstadoDelPagoDeIsr;
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
@@ -72,6 +75,7 @@ export interface PagoDeIsrDto {
 export interface IsrDelMesDto {
   mes: string;
   retenido: string | null;
+  cifrasOcultas: boolean;
   pago: PagoDeIsrDto | null;
   /** `isr_retenido_con_diferencia` si lo pagado ya no es lo retenido. */
   avisos: AvisoDeDeclaracion[];
@@ -93,6 +97,7 @@ export function proyectarDeclaracion(
     declaracion;
   return {
     ...resto,
+    cifrasOcultas: false,
     base: texto(baseCentavos, vista),
     laboral: texto(laboralCentavos, vista),
     patronal: texto(patronalCentavos, vista),
@@ -132,5 +137,6 @@ export function proyectarPagoDeIsr(
   datos: { vista: VistaDeMontos; avisos?: AvisoDeDeclaracion[] },
 ): PagoDeIsrDto {
   const { montoCentavos, ...resto } = pago;
-  return { ...resto, monto: texto(montoCentavos, datos.vista), avisos: datos.avisos ?? [] };
+  const monto = texto(montoCentavos, datos.vista);
+  return { ...resto, monto, cifrasOcultas: false, avisos: datos.avisos ?? [] };
 }

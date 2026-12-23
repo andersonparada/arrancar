@@ -16,13 +16,23 @@ export interface EntradaFiltrable {
 export class FiltroDeAuditoriaSensible {
   constructor(private readonly recursos: RecursosSensibles) {}
 
-  /** Devuelve las entradas sin contenido (`anterior` y `motivo` en `null`) donde `permisos` no alcance, y sin las ocultas. */
-  filtrar<T extends EntradaFiltrable>(entradas: readonly T[], permisos: ReadonlySet<string>): T[] {
+  /**
+   * Devuelve las entradas sin contenido (`anterior` y `motivo` en `null`) donde `permisos` no alcance, y sin las ocultas.
+   * `vistosPorEntero` son los recursos de `exigeVerTodo` que este usuario puede leer; sin él salen sin contenido.
+   */
+  filtrar<T extends EntradaFiltrable>(
+    entradas: readonly T[],
+    permisos: ReadonlySet<string>,
+    vistosPorEntero: ReadonlySet<string> = new Set(),
+  ): T[] {
+    const visible = (recurso: string) =>
+      this.puedeVer(recurso, permisos) && (!this.recursos.exigeVerTodo(recurso) || vistosPorEntero.has(recurso));
     return entradas
       .filter((entrada) => this.puedeVer(entrada.recurso, permisos) || !this.recursos.ocultaExistencia(entrada.recurso))
-      .map((entrada) => (this.puedeVer(entrada.recurso, permisos) ? entrada : sinContenido(entrada)));
+      .map((entrada) => (visible(entrada.recurso) ? entrada : sinContenido(entrada)));
   }
 
+  /** Solo el permiso; para `exigeVerTodo` use `filtrar`. */
   puedeVer(recurso: string, permisos: ReadonlySet<string>): boolean {
     const exigido = this.recursos.permisoDe(recurso);
     return exigido === undefined || permisos.has(exigido);

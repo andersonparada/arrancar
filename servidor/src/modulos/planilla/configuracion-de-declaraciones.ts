@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
 
 /**
- * Los avisos de la declaración del IGSS y del ISR retenido (`docs/modulos/diseno-planilla.md` §10.4, PL-10); solo en los
+ * La declaración del IGSS y el ISR retenido (`docs/modulos/diseno-planilla.md` §10.4 y §32, PL-10 y PL-10d); solo en los
  * niveles empresa e instalación.
  */
 export const configuracionDeDeclaraciones: DefinicionConfiguracion[] = [
@@ -40,6 +40,16 @@ export const configuracionDeDeclaraciones: DefinicionConfiguracion[] = [
       'Qué hace la planilla si se paga el ISR retenido de un mes que todavía no termina: `bloquear` (por omisión: con el criterio de pago, en el mes todavía se pagan recibos con ISR y el pago quedaría corto) o `avisar` (la ley no prohíbe enterar antes; se acepta con un aviso).',
     esquema: z.enum(['bloquear', 'avisar']),
     predeterminado: 'bloquear',
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.declaraciones.con_alcance_parcial',
+    descripcion:
+      'Qué ve y hace en la declaración del IGSS y en el ISR retenido quien no ve la empresa entera (todas las localidades y todos los grupos de pago): `ocultar` (por omisión: no ve cifras ni actúa) o `permitir` (según sus permisos). Con `permitir`, quien ve parte del personal puede deducir por diferencia los salarios del resto.',
+    esquema: z.enum(['ocultar', 'permitir']),
+    predeterminado: 'ocultar',
     niveles: ['empresa', 'instalacion'],
     publica: false,
     auditada: true,

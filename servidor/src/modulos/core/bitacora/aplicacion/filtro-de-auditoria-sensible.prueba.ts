@@ -4,10 +4,11 @@ import type { RecursosSensibles } from './puertos/recursos-sensibles.js';
 
 const recursos: RecursosSensibles = {
   permisoDe: (recurso) => {
-    if (recurso === 'planilla.trabajadores') return 'planilla.montos.ver';
+    if (recurso.startsWith('planilla.trabajadores')) return 'planilla.montos.ver';
     return recurso === 'planilla.oculto' ? 'planilla.oculto.ver' : undefined;
   },
   ocultaExistencia: (recurso) => recurso === 'planilla.oculto',
+  exigeVerTodo: (recurso) => recurso === 'planilla.trabajadores.todo',
 };
 const filtro = new FiltroDeAuditoriaSensible(recursos);
 const cuenta = { recurso: 'planilla.trabajadores', anterior: { numeroDeCuenta: '****1234' } };
@@ -43,5 +44,14 @@ describe('filtro de auditoría sensible', () => {
 
     expect(filtro.filtrar([oculta, abierta], new Set())).toEqual([abierta]);
     expect(filtro.filtrar([oculta, abierta], new Set(['planilla.oculto.ver']))).toEqual([oculta, abierta]);
+  });
+
+  it('un recurso que exige ver todo sale sin contenido salvo que el lector diga que el usuario lo ve entero', () => {
+    const entrada = { ...cuenta, recurso: 'planilla.trabajadores.todo' };
+    const permisos = new Set(['planilla.montos.ver']);
+
+    expect(filtro.filtrar([entrada], permisos)).toEqual([{ ...entrada, anterior: null }]);
+    expect(filtro.filtrar([entrada], permisos, new Set([entrada.recurso]))).toEqual([entrada]);
+    expect(filtro.filtrar([entrada], new Set(), new Set([entrada.recurso]))[0]?.anterior).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import {
+  avisoDeAlcanceParcial,
   avisoDeIgssPendiente,
   avisoDeIsrConDiferencia,
   avisoDeIsrPendiente,
@@ -9,10 +10,11 @@ import {
 import type { EstadoDeDeclaracion } from '../../../dominio/declaraciones/datos-de-declaracion.js';
 import type { DeclaracionDto } from '../../dto/declaracion.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
+import { alcanceRestringido } from './alcance-de-declaraciones.js';
 import type { DependenciasDeDeclaraciones } from './dependencias-de-declaraciones.js';
 import { fichaDeLaDeclaracion, fichaDeLaDeclaracionPorId } from './ficha-de-la-declaracion.js';
 
-type Lectura = Pick<DependenciasDeDeclaraciones, 'unidadDeTrabajo' | 'declaraciones' | 'consultas'>;
+type Lectura = Pick<DependenciasDeDeclaraciones, 'unidadDeTrabajo' | 'declaraciones' | 'consultas' | 'politicas'>;
 
 /** Las declaraciones de la empresa (las más recientes primero). */
 export class ListarDeclaraciones {
@@ -25,7 +27,8 @@ export class ListarDeclaraciones {
     const { unidadDeTrabajo, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const lista = await consultas.listar(datos.estado ? { estado: datos.estado } : {});
-      return Promise.all(lista.map((declaracion) => fichaDeLaDeclaracion(this.dependencias, declaracion, datos)));
+      const opciones = { ...datos, sinCifras: await alcanceRestringido(this.dependencias, operador) };
+      return Promise.all(lista.map((declaracion) => fichaDeLaDeclaracion(this.dependencias, declaracion, opciones)));
     });
   }
 }
@@ -35,9 +38,10 @@ export class ObtenerDeclaracion {
   constructor(private readonly dependencias: Lectura) {}
 
   ejecutar(operador: Operador, datos: { declaracionId: string; vista: VistaDeMontos }): Promise<DeclaracionDto> {
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () =>
-      fichaDeLaDeclaracionPorId(this.dependencias, datos.declaracionId, datos),
-    );
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      const sinCifras = await alcanceRestringido(this.dependencias, operador);
+      return fichaDeLaDeclaracionPorId(this.dependencias, datos.declaracionId, { ...datos, sinCifras });
+    });
   }
 }
 
@@ -59,7 +63,8 @@ export class ConsultarAvisosDeDeclaraciones {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const mes = mesAnteriorA(await reloj.hoy(operador));
       const avisos = [await this.avisoDelIgss(operador, mes), await this.avisoDelIsr(operador, mes)];
-      return [...avisos, ...(await this.avisosDeDiferencia(operador))].filter(
+      const nota = (await alcanceRestringido(this.dependencias, operador)) ? avisoDeAlcanceParcial() : null;
+      return [...avisos, ...(await this.avisosDeDiferencia(operador)), nota].filter(
         (aviso): aviso is AvisoDeDeclaracion => aviso !== null,
       );
     });

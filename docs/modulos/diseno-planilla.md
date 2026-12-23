@@ -1336,6 +1336,7 @@ Avisos: `inscripcion_en_tramite`, `septimo_entre_periodos`, `relacion_sin_activi
 | `planilla.recibos.texto_al_pie` | empresa | vacío | Texto del recibo (p. ej. «Recibí conforme») |
 | `planilla.igss.dia_de_aviso` | empresa | `15` | Desde qué día avisa la declaración pendiente |
 | `planilla.isr.pago_antes_del_cierre` | empresa | `bloquear` | PL-10: qué hace pagar el ISR retenido de un mes que todavía no termina: `bloquear` (`mes_no_cerrado`) o `avisar`. **Auditada** (§32) |
+| `planilla.declaraciones.con_alcance_parcial` | empresa | `ocultar` | PL-10d: quien no ve todas las localidades y todos los grupos de pago no ve las cifras de la declaración ni del ISR ni actúa sobre ellas; `permitir` lo deja según sus permisos. **Auditada** (§32) |
 | `planilla.isr.mes_de_retencion` | empresa | `pago` | PL-10: mes al que pertenece el ISR retenido de una planilla, el de su fecha de pago (por omisión: la retención se hace al pagar o acreditar, LAT) o el de su fecha de devengo. **Auditada** (su rastro es permanente: `planilla.configuracion` ya está en el catálogo desde la migración 0029 de PL-13). Ver «Respuesta del contador» en §32 |
 | `planilla.isr.dia_de_aviso` | empresa | `5` | C9: desde qué día del mes avisa el ISR retenido del mes anterior sin pago (plazo: 10 días hábiles) |
 | `planilla.pagos.dias_de_cuenta_reciente` | empresa | `30` | S1: avisa al pagar a una cuenta cambiada hace menos de esos días |
@@ -5186,6 +5187,43 @@ La declaración y el ISR del mes se siguen calculando sobre toda la empresa, per
 No necesita migración para la configuración: `planilla.configuracion` ya es de auditoría permanente. Va en la próxima tanda de Planilla y antes del primer cliente.
 
 **Por qué:** el dueño eligió que cada usuario vea solo sus grupos de pago (P-7 = b), y un total de toda la empresa permite deducir por resta lo que no debe ver. Es el criterio ya aplicado a los reportes (§34.1) y a los saldos iniciales (§31). Se bloquea donde se mueve dinero o se cierra un mes, se avisa donde solo hay un vencimiento, y la empresa que trabaje de otra forma lo cambia. Precisa la primera decisión de §32: sigue vigente para el cálculo, pero ya no da por sí sola derecho a ver el total.
+
+### PL-10d programado (servidor, 2026-12-23)
+
+**Hecho (servidor, sin migración):** variable `planilla.declaraciones.con_alcance_parcial` (`ocultar` | `permitir`, empresa e
+instalación, auditada); `alcance-de-declaraciones.ts` decide con `veLaEmpresaEntera` (la marca `app.alcance_total` de §34,
+nunca comparando cifras). Lista, ficha, ISR del mes y pagos salen sin cifras; preview, preparar, presentar, pagar y anular
+(IGSS e ISR) responden **403 `declaracion_fuera_de_alcance`**, y pagar revisa el alcance antes de la clave de idempotencia.
+
+**Lo que recibe el cliente:**
+
+- `cifrasOcultas` (booleano) en la declaración, el pago de ISR y el ISR del mes.
+- Con `cifrasOcultas`, en `null`: dinero, `trabajadores`, `altas`, `bajas`, `pagoMovimientoId` (`movimientoId` en el pago),
+  `observaciones` y `motivoDeAnulacion`.
+- La nota llega como aviso `declaraciones_con_alcance_parcial` (su `detalle` es la frase) en la ficha, el ISR del mes y
+  `GET /planilla/declaraciones/avisos`; este último sirve para no mostrar los botones aunque la lista esté vacía.
+- `afiliacion_sin_numero` y `planillas_sin_aprobar` llegan con `detalle` vacío. Los avisos cuyo detalle es un mes o una frase
+  no cambian.
+
+**Decisiones:**
+
+- **Textos libres e identificador del movimiento ocultos.** La respuesta lista lo que se ve (mes, estado, número, fechas y si
+  está pagada); observaciones y motivos pueden repetir cifras, así que se ocultan también.
+- **Auditoría.** `planilla.declaraciones` y `planilla.isr-retenido` se marcan `exigeVerTodo` en `recursos-sensibles.ts`:
+  `filtroDeAuditoria.filtrar` los entrega sin `anterior` ni `motivo` salvo que el lector incluya el recurso en
+  `vistosPorEntero` (para Planilla, `auditoriaDeDeclaracionesVisible`, que respeta `permitir`). **Falla cerrado:** un lector
+  que no lo diga los oculta. Hoy ningún lector entrega esos recursos.
+- **Los montos se piden igual.** Sin `planilla.montos.ver`, una acción sigue respondiendo `montos_sin_permiso` antes de mirar
+  el alcance.
+- Las pruebas de PL-10 con usuarios sin alcance total pasaron a tenerlo, y «quien ve una sola localidad» corre con `permitir`.
+
+**Pendiente:**
+
+- **Cliente de PL-10d:** no mostrar preparar, vista previa, presentar, pagar ni anular (IGSS e ISR) cuando llega el aviso
+  `declaraciones_con_alcance_parcial`; no decir «Sin retención» si `retenido` es `null`; textos de `afiliacion_sin_numero` y
+  `planillas_sin_aprobar` sin número; `trabajadores` puede ser `null` y `movimientoId` también.
+- **Revisión de `seguridad`:** la regla de auditoría (`exigeVerTodo`), y que la nota de débito de Bancos de una declaración o
+  del ISR sigue mostrando el total a quien ve esa cuenta bancaria (permisos de Bancos, fuera de este paso).
 
 ## 33. PL-10c programado (2026-12-15)
 
@@ -10360,7 +10398,7 @@ _No se escala al dueño: se aplican decisiones ya tomadas y los dictámenes de l
 
 ### 37.26 PL-8g: cómo quedó programado §37.25 (2026-12-22)
 
-**Hecho:** los puntos 2 a 7 con sus pruebas, incluida la partida automática del punto 5. Migración Contabilidad 0028.
+**Hecho:** los puntos 2 a 7 con sus pruebas, incluida la partida automática del punto 5. Migración Contabilidad 0029 (nació como 0028; se renumeró en PL-10d al unir la base).
 
 **Decisiones del programador (revisables):**
 
