@@ -61,7 +61,7 @@ export const columnasDeSaldosIniciales = (clientes: () => Promise<OpcionDeRefere
 export const esquemaDeSaldoInicialEnExcel: z.ZodType<z.output<typeof esquemaSaldoInicial>> = esquemaSaldoInicial;
 
 export const NOTAS_DE_SALDOS_INICIALES = [
-  'Cargue solo lo que los clientes seguían debiendo (o tenían a favor) al cierre del día anterior a la fecha de inicio. Lo emitido antes pero no registrado en el sistema anterior va al Libro de ventas.',
+  'Cargue solo lo que los clientes seguían debiendo (o tenían a favor) al cierre del día anterior a la fecha de inicio. Lo emitido antes de esa fecha también se carga aquí, aunque no estuviera en el sistema anterior: el Libro de ventas no recibe documentos anteriores a la fecha de inicio. Si esa factura no se declaró, vea con su contador la rectificación de ese mes.',
   'Cliente: escríbalo como está en Clientes o con su NIT.',
   'Fechas: día/mes/año con el año de cuatro cifras. Si deja vacío el vencimiento de un cargo, se usa el plazo del cliente.',
   'Total: el del documento. Saldo pendiente: lo que faltaba cobrar de él.',
