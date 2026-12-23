@@ -12,6 +12,8 @@ export interface ReciboConSaldo {
   deControl: boolean;
   /** Devolverlo pide la autorización de otra persona (cobro directo). */
   pideSegundaPersona: boolean;
+  /** Recibo directo en efectivo sin depositar. */
+  efectivoPorDepositar: boolean;
   libre: string;
 }
 
@@ -62,6 +64,9 @@ export interface Devolucion {
   anioDeNumero: number;
   fecha: string;
   monto: string;
+  medio: MedioDeDevolucion;
+  referencia: string | null;
+  recibidoPor: string | null;
   movimientoId: string | null;
   motivo: string;
   estado: 'vigente' | 'anulado';
@@ -88,18 +93,20 @@ export interface MedioDeBancos {
 
 export interface MediosParaDevolver {
   bancosActivo: boolean;
+  cajaEncendida: boolean;
   cuentas: MedioDeBancos[];
   chequeras: MedioDeBancos[];
 }
 
-export type MedioDeDevolucion = 'cheque' | 'nota_de_debito';
+export type MedioDeDevolucion = 'efectivo' | 'cheque' | 'nota_de_debito' | 'transferencia' | 'tarjeta';
 
 export interface SolicitudDeDevolucion {
   clienteId: string;
   fecha: string;
   motivo: string;
   origenes: { cobroId?: string; abonoId?: string; monto: string }[];
-  medio?: MedioDeDevolucion;
+  medio: MedioDeDevolucion;
+  recibidoPor: string;
   cuentaBancariaId?: string;
   chequeraId?: string;
   beneficiario?: string;

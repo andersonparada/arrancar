@@ -1,6 +1,7 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { ConsultaDeDevoluciones, Devolucion } from '../../servicios/tipos-de-saldos';
+import { NOMBRES_DE_MEDIOS } from './medios-de-devolucion';
 
 export const DEVOLUCIONES_POR_PAGINA = 50;
 
@@ -30,6 +31,9 @@ export function detallesDeLaDevolucion(devolucion: Devolucion): DetalleDeRegistr
     ...detallesDeDevolucion(devolucion),
     { etiqueta: 'Estado', valor: devolucion.estado === 'vigente' ? 'Vigente' : 'Anulada' },
     { etiqueta: 'Motivo', valor: devolucion.motivo },
+    { etiqueta: 'Cómo se devolvió', valor: NOMBRES_DE_MEDIOS[devolucion.medio] },
+    { etiqueta: 'Referencia', valor: devolucion.referencia ?? 'Sin referencia' },
+    { etiqueta: 'Recibió', valor: devolucion.recibidoPor ?? 'No se anotó' },
     {
       etiqueta: 'En Bancos',
       valor: devolucion.movimientoId ? 'Con movimiento en Bancos' : 'Sin movimiento (entregado aparte)',

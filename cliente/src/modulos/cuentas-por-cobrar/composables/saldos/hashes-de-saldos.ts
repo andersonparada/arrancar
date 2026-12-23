@@ -7,14 +7,15 @@ export const hashDeAnulacionDeCobro = (cobroId: string): Promise<string> =>
 export interface OperacionDeDevolucion {
   clienteId: string;
   fecha: string;
+  medio: string;
   origenes: { id: string; centavos: number }[];
 }
 
-/** `devolver_saldo_directo|clienteId|fecha|total|id:centavos…` con los orígenes ordenados, como el servidor. */
-export function textoDeDevolucion({ clienteId, fecha, origenes }: OperacionDeDevolucion): string {
+/** `devolver_saldo_directo|clienteId|fecha|total|medio|id:centavos…` con los orígenes ordenados, como el servidor. */
+export function textoDeDevolucion({ clienteId, fecha, medio, origenes }: OperacionDeDevolucion): string {
   const total = origenes.reduce((suma, { centavos }) => suma + centavos, 0);
   const partes = origenes.map(({ id, centavos }) => `${id}:${centavos}`).sort();
-  return ['devolver_saldo_directo', clienteId, fecha, total, ...partes].join('|');
+  return ['devolver_saldo_directo', clienteId, fecha, total, medio, ...partes].join('|');
 }
 
 export const hashDeDevolucion = (operacion: OperacionDeDevolucion): Promise<string> =>

@@ -6,13 +6,22 @@ import { usarVentanaDeAccion } from '../usar-ventana-de-accion';
 import { hashDeAnulacionDeCobro } from './hashes-de-saldos';
 import { usarSegundaPersona, type SegundaPersona } from './usar-segunda-persona';
 
+/** El depósito creó su movimiento y se anula con él; la nota ligada no la creó el cobro y sigue en Bancos. */
+function lineaDeBancos({ forma, movimientoId }: CobroConDetalle): string | null {
+  if (forma === 'nota_ligada') {
+    return 'La nota de crédito sigue en Bancos y el saldo del banco no cambia. Queda libre para ligarla a otro cobro.';
+  }
+  return forma === 'deposito' && movimientoId ? 'El movimiento que este cobro creó en Bancos también se anula.' : null;
+}
+
 /** Lo que va a pasar al anular, para leerlo antes de confirmar. */
 export function resumenDeAnulacion(cobro: CobroConDetalle): string {
   const lineas = [
     `Se anula el recibo ${cobro.numeroImpreso ?? cobro.numero} de ${cobro.clienteNombre} por ${formatearMonto(cobro.monto)}.`,
     'Las facturas que cubrió vuelven a deber, las retenciones quedan sin descontar y las diferencias perdonadas se anulan.',
   ];
-  if (cobro.movimientoId) lineas.push('El movimiento que creó en Bancos también se anula.');
+  const deBancos = lineaDeBancos(cobro);
+  if (deBancos) lineas.push(deBancos);
   if (cobro.forma === 'directo') lineas.push('Por ser un cobro directo, otra persona debe autorizarlo.');
   return lineas.join(' ');
 }

@@ -19,12 +19,13 @@ import {
   type Origen,
 } from './edicion-de-devolucion';
 import { hashDeDevolucion } from './hashes-de-saldos';
+import { usarSugerencias } from './usar-sugerencias-de-devolucion';
 import { usarSaldoDelCliente } from './usar-saldo-del-cliente';
 import { usarSegundaPersona, type SegundaPersona } from './usar-segunda-persona';
 
-/** Con qué se puede devolver (cheque, nota de débito o nada si la cuenta no tiene Bancos). */
+/** Las cuentas y chequeras de Bancos, y si la empresa tiene Bancos y caja. */
 function usarMedios() {
-  const medios = ref<MediosParaDevolver>({ bancosActivo: false, cuentas: [], chequeras: [] });
+  const medios = ref<MediosParaDevolver>({ bancosActivo: false, cajaEncendida: false, cuentas: [], chequeras: [] });
   const falloDeMedios = ref<string | null>(null);
   const cargando = ref(true);
   onMounted(async () => {
@@ -61,6 +62,7 @@ interface Envio {
   solicitud: SolicitudDeDevolucion;
   elegidos: Origen[];
   cliente: string;
+  bancosActivo: boolean;
 }
 
 /** La autorización de otra persona si el dinero salió de un cobro directo; `null` si se cerró sin autorizar. */
@@ -85,7 +87,8 @@ function armar(datos: Datos, { bancosActivo, cliente }: QuienDevuelve): Envio {
   const origenes = datos.origenes.value;
   const opciones = { origenes, bancosActivo: bancosActivo() };
   const solicitud = solicitudDeDevolucion(datos.clienteId.value!, datos.edicion.value, opciones);
-  return { solicitud, elegidos: origenesElegidos(datos.edicion.value, origenes), cliente: cliente() };
+  const elegidos = origenesElegidos(datos.edicion.value, origenes);
+  return { solicitud, elegidos, cliente: cliente(), bancosActivo: opciones.bancosActivo };
 }
 
 /** La solicitud ya confirmada (y autorizada si toca), o `null` si el usuario se arrepintió. */
@@ -93,7 +96,8 @@ function usarConfirmacion(segunda: SegundaPersona) {
   const avisos = usarAvisos();
   return async function confirmar(envio: Envio): Promise<SolicitudDeDevolucion | null> {
     const pideSegundaPersona = envio.elegidos.some((origen) => origen.pideSegundaPersona);
-    const mensaje = resumenDeDevolucion(envio.cliente, envio.solicitud, { pideSegundaPersona });
+    const opciones = { pideSegundaPersona, bancosActivo: envio.bancosActivo };
+    const mensaje = resumenDeDevolucion(envio.cliente, envio.solicitud, opciones);
     const aceptado = await avisos.confirmar({ titulo: 'Confirmar la devolución', mensaje, textoConfirmar: 'Devolver' });
     if (!aceptado) return null;
     if (!pideSegundaPersona) return envio.solicitud;
@@ -130,5 +134,6 @@ export function usarNuevaDevolucion(clienteInicial: string | null, origenInicial
   const medios = usarMedios();
   const cliente = () => clientes.clientes.value.find(({ id }) => id === datos.clienteId.value)?.nombre ?? '';
   const envio = usarEnvio(datos, { bancosActivo: () => medios.medios.value.bancosActivo, cliente });
-  return { ...datos, ...medios, ...envio, clientes };
+  const sugerencias = usarSugerencias({ ...datos, medios: medios.medios, cliente });
+  return { ...datos, ...medios, ...envio, ...sugerencias, clientes };
 }

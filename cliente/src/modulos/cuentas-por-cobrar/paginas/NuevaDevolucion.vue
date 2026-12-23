@@ -54,7 +54,13 @@ async function registrar(): Promise<void> {
         <p v-if="pantalla.falloDeMedios.value" class="text-sm text-red-700 dark:text-red-400" role="alert">
           {{ pantalla.falloDeMedios.value }}
         </p>
-        <DineroDeDevolucion v-model="edicion" :medios="pantalla.medios.value" :errores="errores" />
+        <DineroDeDevolucion
+          v-model="edicion"
+          :medios="pantalla.medios.value"
+          :disponibles="pantalla.disponibles.value"
+          :avisos="pantalla.avisos.value"
+          :errores="errores"
+        />
         <CampoTexto
           v-model="edicion.motivo"
           etiqueta="Motivo"

@@ -34,43 +34,59 @@ const SALDO: SaldoAFavor = {
       medio: 'efectivo',
       deControl: false,
       pideSegundaPersona: true,
+      efectivoPorDepositar: true,
       libre: '50.00',
     },
   ],
   notas: [{ abonoId: 'n1', documento: 'Nota de crédito 3', fecha: '2026-03-02', libre: '30.00' }],
 };
 const origenes = origenesDe(SALDO);
-const edicion = (cambios = {}) => ({ ...edicionDeDevolucionVacia('2026-03-10'), motivo: 'Sobró', ...cambios });
+const edicion = (cambios = {}) => ({
+  ...edicionDeDevolucionVacia('2026-03-10'),
+  motivo: 'Sobró',
+  recibidoPor: 'Ana',
+  medio: 'efectivo' as const,
+  ...cambios,
+});
 
 describe('devolución de saldo a favor', () => {
   it('pide marcar un saldo, no pasar lo libre y decir el motivo', () => {
     expect(erroresDeDevolucion(edicion(), origenes, false).origenes).toBeDefined();
-    const errores = erroresDeDevolucion(edicion({ montos: { 'r:r1': '51' }, motivo: ' ' }), origenes, false);
-    expect(Object.keys(errores).sort()).toEqual(['motivo', 'r:r1']);
+    const vacios = { montos: { 'r:r1': '51' }, motivo: ' ', recibidoPor: ' ' };
+    const errores = erroresDeDevolucion(edicion(vacios), origenes, false);
+    expect(Object.keys(errores).sort()).toEqual(['motivo', 'r:r1', 'recibidoPor']);
   });
 
-  it('con Bancos pide cheque o nota y su chequera o cuenta', () => {
+  it('pide el medio y, según Bancos, la chequera, la cuenta o la referencia', () => {
     const montos = { 'n:n1': '10' };
-    expect(erroresDeDevolucion(edicion({ montos }), origenes, true).medio).toBeDefined();
-    expect(erroresDeDevolucion(edicion({ montos, medio: 'cheque' }), origenes, true).chequeraId).toBeDefined();
-    expect(
-      erroresDeDevolucion(edicion({ montos, medio: 'nota_de_debito' }), origenes, true).cuentaBancariaId,
-    ).toBeDefined();
+    const con = (cambios: object, bancos = true) =>
+      erroresDeDevolucion(edicion({ montos, ...cambios }), origenes, bancos);
+    expect(con({ medio: null }).medio).toBeDefined();
+    expect(con({ medio: 'cheque' }).chequeraId).toBeDefined();
+    expect(con({ medio: 'nota_de_debito' }).cuentaBancariaId).toBeDefined();
+    expect(con({ medio: 'transferencia' }, false).referencia).toBeDefined();
+    expect(con({ medio: 'efectivo' }, false)).toEqual({});
   });
 
-  it('sin Bancos no manda medio; con cheque manda chequera y no negociable', () => {
-    const escrita = edicion({ montos: { 'r:r1': '20', 'n:n1': '' }, medio: 'cheque', chequeraId: 'q' });
+  it('manda solo lo que el medio usa: con Bancos el cheque lleva chequera; sin Bancos, referencia', () => {
+    const escrita = edicion({
+      montos: { 'r:r1': '20', 'n:n1': '' },
+      medio: 'cheque',
+      chequeraId: 'q',
+      referencia: '9',
+    });
     expect(solicitudDeDevolucion('c1', escrita, { origenes, bancosActivo: false })).toEqual({
       clienteId: 'c1',
       fecha: '2026-03-10',
       motivo: 'Sobró',
+      recibidoPor: 'Ana',
+      medio: 'cheque',
+      referencia: '9',
       origenes: [{ cobroId: 'r1', monto: '20.00' }],
     });
-    expect(solicitudDeDevolucion('c1', escrita, { origenes, bancosActivo: true })).toMatchObject({
-      medio: 'cheque',
-      chequeraId: 'q',
-      noNegociable: true,
-    });
+    const conBancos = solicitudDeDevolucion('c1', escrita, { origenes, bancosActivo: true });
+    expect(conBancos).toMatchObject({ medio: 'cheque', chequeraId: 'q', noNegociable: true });
+    expect(conBancos.referencia).toBeUndefined();
   });
 
   it('los errores del servidor vuelven a la fila de su origen', () => {
@@ -83,7 +99,7 @@ describe('devolución de saldo a favor', () => {
       origenes,
       bancosActivo: false,
     });
-    const texto = resumenDeDevolucion('Ana', solicitud, { pideSegundaPersona: true });
+    const texto = resumenDeDevolucion('Ana', solicitud, { pideSegundaPersona: true, bancosActivo: false });
     expect(texto).toContain('otra persona');
     expect(texto).toContain('ningún movimiento');
   });
@@ -93,6 +109,7 @@ describe('huellas para autorizar (las mismas que calcula el servidor)', () => {
   const operacion = {
     clienteId: 'c1',
     fecha: '2026-03-10',
+    medio: 'efectivo',
     origenes: [
       { id: 'b', centavos: 500 },
       { id: 'a', centavos: 2000 },
@@ -100,7 +117,7 @@ describe('huellas para autorizar (las mismas que calcula el servidor)', () => {
   };
 
   it('une las partes con los orígenes ordenados y el total en centavos', () => {
-    expect(textoDeDevolucion(operacion)).toBe('devolver_saldo_directo|c1|2026-03-10|2500|a:2000|b:500');
+    expect(textoDeDevolucion(operacion)).toBe('devolver_saldo_directo|c1|2026-03-10|2500|efectivo|a:2000|b:500');
   });
 
   it('son sha-256 en hexadecimal', async () => {
