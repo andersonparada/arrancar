@@ -7,13 +7,14 @@ import type { Ciclo } from '../../../dominio/ciclo.js';
 import {
   CicloSinSaldoInicial,
   CorreccionConCargaCerrada,
-  SaldoInicialConMovimientos,
   SaldoInicialInvalido,
   SaldoInicialSinFechaDeInicio,
 } from '../../../dominio/errores-de-saldo-inicial.js';
 import { cicloPorDividir, operadorDeDivisiones } from '../../../pruebas/armar-divisiones.soporte.js';
 import { AuxiliarConFilas } from '../../../pruebas/auxiliar-con-filas.js';
 import { CiclosEnMemoria } from '../../../pruebas/dobles-de-labores.js';
+import { ReferenciasDeSaldoEnMemoria } from '../../../pruebas/dobles-de-saldo-inicial.js';
+import { SaldoInicialConCostoSalido } from '../../../dominio/costo-salido-del-ciclo.js';
 import { SinPermisoDeCostos, SinPermisoParaCargarSaldoInicial } from '../../errores-de-costos.js';
 import { CargarSaldoInicialDelCiclo, type DependenciasDeSaldoInicial } from './cargar-saldo-inicial-del-ciclo.js';
 import { CorregirSaldoInicialDelCiclo } from './corregir-saldo-inicial-del-ciclo.js';
@@ -28,6 +29,7 @@ let carga: { fechaDeInicio: string | null; cerrada: boolean };
 let ciclo: Ciclo;
 let auxiliar: AuxiliarConFilas;
 let auditoria: AuditoriaEnMemoria;
+let referencias: ReferenciasDeSaldoEnMemoria;
 let dependencias: DependenciasDeSaldoInicial;
 
 const solicitud = (renglones = [{ rubroId: SIEMBRA, monto: '1500.50' }]) => ({ fechaDeCorte: '2026-12-31', renglones });
@@ -40,12 +42,13 @@ beforeEach(async () => {
   ciclo = cicloPorDividir();
   auxiliar = new AuxiliarConFilas();
   auditoria = new AuditoriaEnMemoria();
+  referencias = new ReferenciasDeSaldoEnMemoria();
   dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     auditoria,
     ciclos: new CiclosEnMemoria([ciclo]),
     auxiliar,
-    referencias: { rubroActivo: async () => true },
+    referencias,
     cargaInicial: { obtener: async () => carga },
     permisos: { tiene: async (_operador, permiso) => permisos.has(permiso) },
   };
@@ -101,13 +104,14 @@ describe('CorregirSaldoInicialDelCiclo', () => {
     expect(auxiliar.filas).toHaveLength(1);
   });
 
-  it('con otros movimientos del ciclo no corrige', async () => {
+  it('con costo ya salido no corrige', async () => {
     await auxiliar.agregar({
-      ...{ empresaId: 'e', cicloId: ciclo.id.valor, localidadId: 'l', fecha: '2027-01-05', rubroId: ABONO },
-      ...{ origen: 'jornales', origenId: 'o', montoCentavos: 100, esReversa: false, parcelaId: null },
+      ...{ empresaId: 'e', cicloId: ciclo.id.valor, localidadId: 'l', fecha: '2027-01-05', rubroId: null },
+      ...{ origen: 'perdida', origenId: 'o', montoCentavos: -100, esReversa: true, parcelaId: null },
     });
 
-    await expect(corregir()).rejects.toThrow(SaldoInicialConMovimientos);
+    await expect(corregir()).rejects.toThrow(SaldoInicialConCostoSalido);
+    expect(auxiliar.filas).toHaveLength(2);
   });
 });
 
@@ -128,6 +132,17 @@ describe('QuitarSaldoInicialDelCiclo', () => {
     expect(quitado.total).toBe('1500.50');
     expect(ciclo.instantanea()).toMatchObject({ saldoInicialEn: null, estado: 'en_curso' });
     expect(auditoria.acciones()).toEqual(['cultivos.ciclos:anular']);
+  });
+
+  it('con registros propios sigue «en curso», y en una división no quita', async () => {
+    referencias.enDivision = true;
+    await expect(quitar()).rejects.toThrow(SaldoInicialConCostoSalido);
+    referencias.enDivision = false;
+    referencias.registrosPropios = true;
+
+    await quitar();
+
+    expect(ciclo.instantanea()).toMatchObject({ saldoInicialEn: null, estado: 'en_curso' });
   });
 
   it('después de quitarlo ya no hay saldo que quitar y se puede cargar de nuevo', async () => {

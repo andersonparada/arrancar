@@ -7,7 +7,6 @@ import {
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import {
   SaldoInicialConCargaCerrada,
-  SaldoInicialConMovimientos,
   SaldoInicialDelRubroRepetido,
   SaldoInicialInvalido,
   SaldoInicialSinFechaDeInicio,
@@ -15,6 +14,8 @@ import {
 import { cicloPorDividir, operadorDeDivisiones } from '../../../pruebas/armar-divisiones.soporte.js';
 import { AuxiliarConFilas } from '../../../pruebas/auxiliar-con-filas.js';
 import { CiclosEnMemoria } from '../../../pruebas/dobles-de-labores.js';
+import { ReferenciasDeSaldoEnMemoria } from '../../../pruebas/dobles-de-saldo-inicial.js';
+import { SaldoInicialConCostoSalido } from '../../../dominio/costo-salido-del-ciclo.js';
 import { SinPermisoDeCostos, SinPermisoParaCargarSaldoInicial } from '../../errores-de-costos.js';
 import { CargarSaldoInicialDelCiclo, type DependenciasDeSaldoInicial } from './cargar-saldo-inicial-del-ciclo.js';
 
@@ -32,7 +33,7 @@ interface Armado {
 
 let permisos: Set<string>;
 let carga: { fechaDeInicio: string | null; cerrada: boolean };
-let rubrosActivos: boolean;
+let referencias: ReferenciasDeSaldoEnMemoria;
 
 function armar(): Armado {
   const ciclo = cicloPorDividir();
@@ -48,7 +49,7 @@ function armar(): Armado {
     auditoria,
     ciclos,
     auxiliar,
-    referencias: { rubroActivo: async () => rubrosActivos },
+    referencias,
     cargaInicial: { obtener: async () => carga },
     permisos: { tiene: async (_operador, permiso) => permisos.has(permiso) },
   };
@@ -67,7 +68,7 @@ const solicitud = (
 beforeEach(() => {
   permisos = new Set(['cultivos.costos.ver', 'cultivos.ciclos.cargar-saldo-inicial']);
   carga = { fechaDeInicio: '2027-01-01', cerrada: false };
-  rubrosActivos = true;
+  referencias = new ReferenciasDeSaldoEnMemoria();
 });
 
 describe('CargarSaldoInicialDelCiclo', () => {
@@ -126,7 +127,7 @@ describe('CargarSaldoInicialDelCiclo', () => {
 
   it('rechaza un rubro inexistente o inactivo sin dejar filas', async () => {
     const { caso, ciclo, auxiliar } = armar();
-    rubrosActivos = false;
+    referencias.rubrosActivos = false;
 
     await expect(caso.ejecutar(operador, { cicloId: ciclo.id.valor, solicitud: solicitud() })).rejects.toThrow(
       RecursoNoEncontrado,
@@ -134,16 +135,53 @@ describe('CargarSaldoInicialDelCiclo', () => {
     expect(auxiliar.filas).toEqual([]);
   });
 
-  it('con otros movimientos del ciclo no admite saldo inicial', async () => {
+  const movimiento = (cicloId: string, origen: 'jornales' | 'cosecha', montoCentavos: number) => ({
+    ...{ empresaId: 'e', cicloId, localidadId: 'l', fecha: '2027-01-05', rubroId: origen === 'cosecha' ? null : ABONO },
+    ...{ origen, origenId: 'o', montoCentavos, esReversa: origen === 'cosecha' && montoCentavos < 0, parcelaId: null },
+  });
+
+  it('con cargos del ciclo admite el saldo, y con un costo ya salido no', async () => {
+    const { caso, ciclo, auxiliar, auditoria } = armar();
+    const pedido = { cicloId: ciclo.id.valor, solicitud: solicitud() };
+    await auxiliar.agregar(movimiento(ciclo.id.valor, 'jornales', 100));
+    await auxiliar.agregar(movimiento(ciclo.id.valor, 'cosecha', -50));
+
+    await expect(caso.ejecutar(operador, pedido)).rejects.toThrow(SaldoInicialConCostoSalido);
+    expect(auxiliar.filas).toHaveLength(2);
+    expect(auditoria.entradas).toEqual([]);
+
+    await auxiliar.agregar(movimiento(ciclo.id.valor, 'cosecha', 50));
+    await expect(caso.ejecutar(operador, pedido)).resolves.toMatchObject({ total: '1500.50', avisos: [] });
+  });
+
+  it('en una división vigente no admite saldo', async () => {
     const { caso, ciclo, auxiliar } = armar();
-    await auxiliar.agregar({
-      ...{ empresaId: 'e', cicloId: ciclo.id.valor, localidadId: 'l', fecha: '2027-01-05', rubroId: ABONO },
-      ...{ origen: 'jornales', origenId: 'o', montoCentavos: 100, esReversa: false, parcelaId: null },
-    });
+    referencias.enDivision = true;
 
     await expect(caso.ejecutar(operador, { cicloId: ciclo.id.valor, solicitud: solicitud() })).rejects.toThrow(
-      SaldoInicialConMovimientos,
+      SaldoInicialConCostoSalido,
     );
+    expect(auxiliar.filas).toEqual([]);
+  });
+
+  it('la respuesta lista las compras anteriores y avisa de lo que hay que revisar', async () => {
+    const { caso, ciclo, auditoria } = armar();
+    referencias.cosechasEnCero = 1;
+    referencias.compras = [
+      {
+        ...{ asignacionId: 'a', anio: 2027, numero: 1, destino: 'ciclo', fechaDelOrigen: '2026-12-20' },
+        ...{ fecha: '2027-01-01', rubroId: ABONO, rubroNombre: 'Fletes', monto: '800.00' },
+      },
+    ];
+
+    const cargado = await caso.ejecutar(operador, { cicloId: ciclo.id.valor, solicitud: solicitud() });
+
+    expect(cargado.comprasAnteriores).toHaveLength(1);
+    expect(cargado.avisos.map(({ codigo }) => codigo)).toEqual([
+      'compras_anteriores_en_ciclo_con_saldo',
+      'cosechas_sin_costo',
+    ]);
+    expect(JSON.stringify(auditoria.entradas[0])).not.toContain('comprasAnteriores');
   });
 
   it('un rubro ya cargado no se repite, pero otro rubro con la misma fecha sí se suma', async () => {

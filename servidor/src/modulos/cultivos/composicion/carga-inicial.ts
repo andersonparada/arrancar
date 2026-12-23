@@ -10,6 +10,7 @@ import {
 import { CorregirSaldoInicialDelCiclo } from '../aplicacion/casos-uso/carga-inicial/corregir-saldo-inicial-del-ciclo.js';
 import { DesligarActivoDePlantacion } from '../aplicacion/casos-uso/carga-inicial/desligar-activo-de-plantacion.js';
 import { LigarPlantacionAActivoExistente } from '../aplicacion/casos-uso/carga-inicial/ligar-plantacion-a-activo-existente.js';
+import { ObtenerSaldoInicialDelCiclo } from '../aplicacion/casos-uso/carga-inicial/obtener-saldo-inicial-del-ciclo.js';
 import { QuitarSaldoInicialDelCiclo } from '../aplicacion/casos-uso/carga-inicial/quitar-saldo-inicial-del-ciclo.js';
 import { ResponderLlavesDeEnlaceDeCultivos } from '../aplicacion/casos-uso/carga-inicial/responder-llaves-de-enlace.js';
 import { ResponderSaldosDeAuxiliaresDeCultivos } from '../aplicacion/casos-uso/carga-inicial/responder-saldos-de-auxiliares.js';
@@ -25,7 +26,7 @@ import { ConsultasDeCargaInicialDrizzle } from '../infraestructura/persistencia/
 import { ConsultasParaCerrarDrizzle } from '../infraestructura/persistencia/consultas-para-cerrar.drizzle.js';
 import { ConsultasPlantacionesDrizzle } from '../infraestructura/persistencia/consultas-plantaciones.drizzle.js';
 import { LlavesDeCultivosDrizzle } from '../infraestructura/persistencia/llaves-de-cultivos.drizzle.js';
-import { ReferenciasDeLaboresDrizzle } from '../infraestructura/persistencia/referencias-de-labores.drizzle.js';
+import { ReferenciasDeSaldoInicialDrizzle } from '../infraestructura/persistencia/referencias-de-saldo-inicial.drizzle.js';
 import { RepositorioCiclosDrizzle } from '../infraestructura/persistencia/repositorio-ciclos.drizzle.js';
 import { RepositorioPlantacionesDrizzle } from '../infraestructura/persistencia/repositorio-plantaciones.drizzle.js';
 import { SaldosDeCultivosDrizzle } from '../infraestructura/persistencia/saldos-de-cultivos.drizzle.js';
@@ -37,7 +38,7 @@ function dependenciasDeSaldoInicial(): DependenciasDeSaldoInicial {
     auditoria,
     ciclos: new RepositorioCiclosDrizzle(),
     auxiliar: new AuxiliarDeCostosDrizzle(),
-    referencias: new ReferenciasDeLaboresDrizzle(),
+    referencias: new ReferenciasDeSaldoInicialDrizzle(),
     cargaInicial: new CargaInicialEnMediador(),
     permisos: new PermisosDelOperadorEnAutorizacion(),
   };
@@ -109,6 +110,7 @@ export function rutasDeCargaInicial(): FastifyPluginAsync {
   return rutasCargaInicial(
     new CargaInicialControlador({
       cargarSaldo: casoDeCargaDeSaldoInicial(),
+      obtenerSaldo: new ObtenerSaldoInicialDelCiclo(dependenciasDeSaldoInicial()),
       ligarActivo: ligadura(),
       ...correcciones(),
     }),

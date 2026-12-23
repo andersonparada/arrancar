@@ -23,17 +23,6 @@ export class SaldoInicialConCargaCerrada extends ReglaDeNegocioInfringida {
   }
 }
 
-/** El ciclo ya tiene movimientos que no son de su saldo inicial: el saldo de antes se carga primero. */
-export class SaldoInicialConMovimientos extends ReglaDeNegocioInfringida {
-  readonly codigo = 'saldo_inicial_con_movimientos';
-
-  constructor() {
-    super(
-      'El ciclo ya tiene movimientos propios del sistema: el saldo inicial se carga antes que cualquier otro costo.',
-    );
-  }
-}
-
 /** Ya hay saldo del rubro en el ciclo: un rubro se carga una sola vez. */
 export class SaldoInicialDelRubroRepetido extends ReglaDeNegocioInfringida {
   readonly codigo = 'saldo_inicial_del_rubro_repetido';

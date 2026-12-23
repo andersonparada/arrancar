@@ -1,4 +1,5 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { CompraAnteriorDto } from '../dto/saldo-inicial.dto.js';
 
 /** La fecha de inicio de la empresa y si su carga inicial ya se cerró (vive en Empresas; se pregunta por el mediador). */
 export interface CargaInicialDeLaEmpresa {
@@ -8,6 +9,20 @@ export interface CargaInicialDeLaEmpresa {
 /** Lo que el saldo inicial comprueba de otros registros de la empresa (siempre por su RLS). */
 export interface ReferenciasDeSaldoInicial {
   rubroActivo(rubroId: string): Promise<boolean>;
+  nombreDeRubro(rubroId: string): Promise<string>;
+  estaEnDivisionVigente(cicloId: string): Promise<boolean>;
+  /** Si el ciclo tuvo algo más que su saldo inicial (vigente o anulado), aunque el operador no vea la bodega. */
+  conRegistrosPropios(cicloId: string): Promise<boolean>;
+  /** Las compras anteriores al inicio cargadas vigentes al ciclo o a la bolsa común de su localidad. */
+  comprasAnteriores(pedido: PedidoDeComprasAnteriores): Promise<CompraAnteriorDto[]>;
+  /** Las cosechas vigentes del ciclo que entraron a la bodega en Q0.00. */
+  cosechasSinCosto(cicloId: string): Promise<number>;
+}
+
+export interface PedidoDeComprasAnteriores {
+  cicloId: string;
+  localidadId: string;
+  antesDe: string;
 }
 
 /** Lo que Cultivos sabe de un activo de Activos fijos para ligarlo a una plantación que ya existía al empezar. */

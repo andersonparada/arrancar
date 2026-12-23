@@ -230,12 +230,21 @@ describe('Ciclo', () => {
     sembrado.registrarSiembra('2026-05-10');
     sembrado.registrarSaldoInicial('2026-12-31');
 
-    sinSiembra.quitarSaldoInicial();
-    sembrado.quitarSaldoInicial();
+    sinSiembra.quitarSaldoInicial({ conRegistrosPropios: false });
+    sembrado.quitarSaldoInicial({ conRegistrosPropios: false });
 
     expect(sinSiembra.instantanea()).toMatchObject({ saldoInicialEn: null, estado: 'planificado' });
     expect(sembrado.instantanea()).toMatchObject({ saldoInicialEn: null, estado: 'en_curso' });
-    expect(() => sembrado.quitarSaldoInicial()).toThrow(CicloInvalido);
+    expect(() => sembrado.quitarSaldoInicial({ conRegistrosPropios: false })).toThrow(CicloInvalido);
+  });
+
+  it('sin siembra real pero con algún registro propio sigue en curso al quitar el saldo', () => {
+    const ciclo = Ciclo.crear(empresaId, datosDeCicloDePrueba());
+    ciclo.registrarSaldoInicial('2026-12-31');
+
+    ciclo.quitarSaldoInicial({ conRegistrosPropios: true });
+
+    expect(ciclo.instantanea()).toMatchObject({ saldoInicialEn: null, estado: 'en_curso' });
   });
 
   it('no quita el saldo inicial de un ciclo cerrado', () => {
@@ -243,6 +252,6 @@ describe('Ciclo', () => {
     ciclo.registrarSaldoInicial('2026-12-31');
     const cerrado = Ciclo.reconstruir({ ...ciclo.instantanea(), estado: 'cerrado', fechaDeCierre: '2026-12-01' });
 
-    expect(() => cerrado.quitarSaldoInicial()).toThrow(CicloNoAbierto);
+    expect(() => cerrado.quitarSaldoInicial({ conRegistrosPropios: false })).toThrow(CicloNoAbierto);
   });
 });
