@@ -19,6 +19,9 @@ import { CargaInicialControlador } from '../http/carga-inicial.controlador.js';
 import { rutasCargaInicial } from '../http/carga-inicial.rutas.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { PermisosDelOperadorEnAutorizacion } from '../infraestructura/permisos-del-operador-en-autorizacion.js';
+import { FechasAbiertasEnContabilidadEInventarios } from '../infraestructura/fechas-abiertas.js';
+import { DevolucionesDeVariacionDrizzle } from '../infraestructura/persistencia/devoluciones-de-variacion.drizzle.js';
+import { ReferenciasDeAplicacionesDrizzle } from '../infraestructura/persistencia/referencias-de-aplicaciones.drizzle.js';
 import { ActivosExistentesDrizzle } from '../infraestructura/persistencia/activos-existentes.drizzle.js';
 import { AuxiliarDeCostosDrizzle } from '../infraestructura/persistencia/auxiliar-de-costos.drizzle.js';
 import { ConsultasDeCargaInicialDrizzle } from '../infraestructura/persistencia/consultas-de-carga-inicial.drizzle.js';
@@ -48,6 +51,16 @@ export function casoDeCargaDeSaldoInicial(): CargarSaldoInicialDelCiclo {
   return new CargarSaldoInicialDelCiclo(dependenciasDeSaldoInicial());
 }
 
+/** Lo que hace falta para que al reabrir un ciclo vuelva lo que estaba en variación. */
+function paraDevolverLaVariacion() {
+  return {
+    publicadorDeEventos: dependenciasCompartidas().publicadorDeEventos,
+    devoluciones: new DevolucionesDeVariacionDrizzle(),
+    fechas: new FechasAbiertasEnContabilidadEInventarios(),
+    referencias: new ReferenciasDeAplicacionesDrizzle(),
+  };
+}
+
 /** Los casos de uso que corrigen la carga: corregir y quitar el saldo inicial, y desligar el activo de una plantación. */
 function correcciones() {
   const { unidadDeTrabajo, auditoria } = dependenciasCompartidas();
@@ -63,6 +76,7 @@ function correcciones() {
       costos: new ConsultasParaCerrarDrizzle(),
       activosExistentes: new ActivosExistentesDrizzle(),
       cargaInicial: new CargaInicialEnMediador(),
+      ...paraDevolverLaVariacion(),
     }),
   };
 }

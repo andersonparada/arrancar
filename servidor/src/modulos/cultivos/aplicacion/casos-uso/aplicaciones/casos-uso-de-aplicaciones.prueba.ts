@@ -243,16 +243,6 @@ describe('AnularAplicacion', () => {
     expect(avisoDeAnulacion().renglones[0]?.variacionCentavos).toBe(120);
   });
 
-  it('con un recálculo ya repartido a otro ciclo se rechaza antes de tocar Inventarios', async () => {
-    const aplicacion = await registrar();
-    aplicaciones.recalculoRepartido = true;
-
-    await expect(anular(aplicacion.id)).rejects.toMatchObject({ codigo: 'aplicacion_con_recalculo_repartido' });
-
-    expect(inventario.anuladas).toHaveLength(0);
-    expect(auxiliar.filas).toHaveLength(1);
-  });
-
   it('no anula dos veces ni una aplicación que no existe', async () => {
     const aplicacion = await registrar();
     await anular(aplicacion.id);

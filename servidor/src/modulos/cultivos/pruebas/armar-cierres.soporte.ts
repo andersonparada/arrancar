@@ -105,7 +105,7 @@ export function armarCierres() {
     configuracion: configuracion as ConfiguracionDeCierre & typeof configuracion,
     renta: new RevisorDeRentaDelCierre({ rentas, contratos, cosechado, politica }),
     repartos: { mesesSinElCiclo: async () => [] },
-    devoluciones: { pendientesDe: async () => [], devolver: async () => [] },
+    devoluciones: { pendientesDe: async () => [], devolver: async () => ({ recalculo: null, ajustes: [] }) },
     referencias: { insumos: async () => new Map() },
     reapertura: new ComprobadorDeReapertura({
       validador: parcelasOcupadas,

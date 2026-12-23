@@ -75,12 +75,12 @@ describe('reabrir un ciclo que salió de una división', () => {
       'cultivos.ciclo_reabierto',
     ]);
     expect(eventos[0]).toMatchObject({ cicloId: x, cicloNuevoId: y, montoCentavos: 250 });
-    const [auditoria] = await comoPropietario<{ devuelta: unknown[] }>(
+    const [auditoria] = await comoPropietario<{ devuelta: unknown }>(
       `select anterior->'variacionDevuelta' as devuelta from core.auditoria
         where recurso = 'cultivos.ciclos' and registro_id = $1 and accion = 'reabrir'`,
       [y],
     );
-    expect(auditoria?.devuelta).toMatchObject([{ montoCentavos: 250, ajusteId: eventos[0]!.ajusteId }]);
+    expect(auditoria?.devuelta).toMatchObject({ ajustes: [{ montoCentavos: 250, ajusteId: eventos[0]!.ajusteId }] });
     const cosecha = await e.propietario.post(`/api/cultivos/cosechas/${cosechaId}/anular`, { motivo: 'Corregir' });
     expect(cosecha.estado, JSON.stringify(cosecha.cuerpo)).toBe(200);
 
@@ -205,21 +205,24 @@ describe('en cadena X → Y → Z', () => {
   });
 });
 
-describe('recálculo con el origen cerrado (hasta CU-CT-c)', () => {
-  it('reabierto el origen, la aplicación ya repartida a otro ciclo no se anula y nada cambia', async () => {
+describe('recálculo con el origen cerrado', () => {
+  it('reabierto el origen, vuelve a él sin dárselo otra vez al ciclo nuevo, y la aplicación se anula', async () => {
+    const antes = await saldos();
     const { cicloId: x, y, articuloId, aplicacionId } = await dividido();
     await e.cerrar(x);
     await recalcular(articuloId);
-    await e.reabrir(x);
 
-    const rechazada = await anular(aplicacionId);
+    const reabierto = await e.reabrir(x);
 
-    expect(rechazada.cuerpo.error).toMatchObject({
-      codigo: 'aplicacion_con_recalculo_repartido',
-      mensaje: 'Un recálculo de esta aplicación ya se repartió a otro ciclo. Todavía no se puede anular.',
+    expect(await centavosDe(x, y)).toEqual([2250, 750]);
+    expect(reabierto.avisos).toContainEqual({
+      codigo: 'variacion_devuelta_al_ciclo',
+      mensaje: expect.stringContaining('Q 7.50: volvió de variación de producción agrícola lo que llegó') as string,
     });
-    expect((await e.propietario.get(`${RUTA_DE_APLICACIONES}/${aplicacionId}`)).cuerpo.estado).toBe('vigente');
-    expect(await e.centavos(y)).toBe(750);
+    expect((await saldos())[1]).toBe(antes[1]);
+    expect((await anular(aplicacionId)).estado).toBe(200);
+    expect(await centavosDe(x, y)).toEqual([0, 0]);
+    expect(await saldos()).toEqual(antes);
   });
 });
 

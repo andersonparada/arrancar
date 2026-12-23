@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { armarCierres, conCosecha, operadorDeCierres as operador } from '../../../pruebas/armar-cierres.soporte.js';
-import type { AjusteDevuelto } from '../../puertos/devoluciones-de-variacion.js';
-import { CerrarCiclo } from './cerrar-ciclo.js';
-import { avisoDeLoDevuelto } from './devolver-la-variacion.js';
-import { ReabrirCiclo } from './reabrir-ciclo.js';
+import type { AjusteDevuelto, RecalculoDevuelto } from '../../puertos/devoluciones-de-variacion.js';
+import { CerrarCiclo } from '../cierres/cerrar-ciclo.js';
+import { avisoDeLoDevuelto } from './aviso-de-lo-devuelto.js';
+import { ReabrirCiclo } from '../cierres/reabrir-ciclo.js';
 
 /** Lo que Inventarios y la base responderían al devolver un ajuste de Q2.50 al ciclo. */
 function devuelto(cicloId: string, fecha: string): AjusteDevuelto {
@@ -22,10 +22,10 @@ async function reabrirConDevolucion(verCostos: boolean) {
   const pedidas: string[] = [];
   await new CerrarCiclo(a.dependencias).ejecutar(operador, { cicloId, solicitud: {}, vista: { verCostos: true } });
   a.dependencias.devoluciones = {
-    pendientesDe: async () => [{ ajusteId: 'viejo', fecha: '2026-11-03' }],
-    devolver: async (_ajusteId, fecha) => {
+    pendientesDe: async () => [{ clase: 'ajuste_de_division', ajusteId: 'viejo', fecha: '2026-11-03' }],
+    devolver: async (_pendiente, fecha) => {
       pedidas.push(fecha);
-      return [devuelto(cicloId, fecha)];
+      return { recalculo: null, ajustes: [devuelto(cicloId, fecha)] };
     },
   };
   // Noviembre ya cerró; el mes del cierre sigue abierto.
@@ -46,7 +46,9 @@ describe('lo que vuelve de la variación al reabrir', () => {
       'cultivos.ajuste_de_division_desde_variacion',
       'cultivos.ciclo_reabierto',
     ]);
-    expect(a.auditoria.entradas.at(-1)?.anterior).toMatchObject({ variacionDevuelta: [{ ajusteId: 'nuevo' }] });
+    expect(a.auditoria.entradas.at(-1)?.anterior).toMatchObject({
+      variacionDevuelta: { ajustes: [{ ajusteId: 'nuevo' }] },
+    });
     expect(respuesta.avisos).toMatchObject([{ codigo: 'variacion_devuelta_al_ciclo' }]);
     expect(respuesta.avisos[0]?.mensaje).toBe(
       'El costo de este ciclo subió Q 2.50: volvió de variación de producción agrícola lo que le tocaba por una división.',
@@ -63,8 +65,9 @@ describe('lo que vuelve de la variación al reabrir', () => {
 });
 
 /** El aviso de unos ajustes devueltos al ciclo `ciclo`. */
-function textoDe(ajustes: AjusteDevuelto[], verCostos = true): string | undefined {
-  return avisoDeLoDevuelto({ ajustes, eventos: [] }, { cicloId: 'ciclo', verCostos })[0]?.mensaje;
+function textoDe(ajustes: AjusteDevuelto[], verCostos = true, propios: number[] = []): string | undefined {
+  const recalculos = propios.map((montoCentavos) => ({ montoCentavos }) as RecalculoDevuelto);
+  return avisoDeLoDevuelto({ recalculos, ajustes }, { cicloId: 'ciclo', verCostos })[0]?.mensaje;
 }
 
 const vuelve = (montoCentavos: number, cicloNuevoId = 'ciclo'): AjusteDevuelto => ({
@@ -104,6 +107,27 @@ describe('el texto del aviso', () => {
 
   it('lo que solo compensa lo que el otro ciclo ya había recibido no lo anuncia', () => {
     expect(textoDe([vuelve(500), pasa(250)])).not.toContain('otro ciclo');
+  });
+
+  it('dice si volvió lo que llegó con el ciclo cerrado, solo o junto con lo de una división', () => {
+    const inicio = 'volvió de variación de producción agrícola lo que llegó mientras estaba cerrado';
+
+    expect(textoDe([], true, [750])).toBe(`El costo de este ciclo subió Q 7.50: ${inicio}.`);
+    expect(textoDe([vuelve(250)], true, [750])).toBe(
+      `El costo de este ciclo subió Q 10.00: ${inicio} y lo que le tocaba por una división.`,
+    );
+    expect(textoDe([], true, [750, -750])).toBe(
+      'Se registraron movimientos con la variación de producción; el costo de este ciclo no cambió.',
+    );
+  });
+
+  it('sin ver costos nombra los recálculos y los ajustes', () => {
+    expect(textoDe([], false, [750])).toBe(
+      'Se registraron en este ciclo recálculos de insumos que estaban en variación de producción agrícola.',
+    );
+    expect(textoDe([vuelve(250)], false, [750])).toBe(
+      'Se registraron en este ciclo recálculos de insumos y ajustes de una división que estaban en variación de producción agrícola.',
+    );
   });
 
   it('sin nada devuelto no hay aviso', () => {

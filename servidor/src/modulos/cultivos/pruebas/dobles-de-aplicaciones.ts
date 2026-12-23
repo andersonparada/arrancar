@@ -65,15 +65,9 @@ export class AplicacionesEnMemoria implements RepositorioDeAplicaciones, Consult
     this.registros.set(aplicacion.id.valor, aplicacion);
   }
 
-  recalculoRepartido = false;
-
   async variacionesDe(aplicacionId: string): Promise<Map<string, number>> {
     const primero = this.registros.get(aplicacionId)?.instantanea().renglones[0];
     return new Map(primero && this.variaciones ? [[primero.movimientoId, this.variaciones]] : []);
-  }
-
-  async tieneRecalculoRepartido(): Promise<boolean> {
-    return this.recalculoRepartido;
   }
 
   async listar(): Promise<AplicacionDto[]> {

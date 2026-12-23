@@ -1,0 +1,95 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
+import type { Ciclo } from '../../../dominio/ciclo.js';
+import { InsumosRecalculados } from '../../../dominio/eventos.js';
+import type { ReferenciasDeAplicaciones } from '../../puertos/aplicaciones.js';
+import type { FechasAbiertas } from '../../puertos/asignaciones.js';
+import type {
+  AjusteDevuelto,
+  Devolucion,
+  DevolucionesDeVariacion,
+  RecalculoDevuelto,
+} from '../../puertos/devoluciones-de-variacion.js';
+import { tiposDeInventarioDe } from '../aplicaciones/datos-de-aplicacion-para-otros.js';
+import { eventoDeAjuste } from '../aplicaciones/eventos-de-ajuste-de-division.js';
+
+export interface DependenciasDeDevolucion {
+  devoluciones: DevolucionesDeVariacion;
+  fechas: FechasAbiertas;
+  referencias: Pick<ReferenciasDeAplicaciones, 'insumos'>;
+}
+
+export interface VariacionDevuelta {
+  recalculos: RecalculoDevuelto[];
+  ajustes: AjusteDevuelto[];
+  eventos: EventoDominio[];
+}
+
+/** Lo que entra a la auditoría de quien reabre. */
+export const paraAuditar = ({ recalculos, ajustes }: VariacionDevuelta) => ({ recalculos, ajustes });
+
+/** Uno por uno; cada uno con su fecha o, con ese mes cerrado, el primer día abierto. */
+async function devolverPendientes(
+  { devoluciones, fechas }: DependenciasDeDevolucion,
+  operador: Operador,
+  cicloId: string,
+): Promise<Devolucion[]> {
+  const devueltas: Devolucion[] = [];
+  for (const pendiente of await devoluciones.pendientesDe(cicloId)) {
+    const abierta = (await fechas.primerDiaAbierto(operador, pendiente.fecha)) ?? pendiente.fecha;
+    devueltas.push(await devoluciones.devolver(pendiente, abierta));
+  }
+  return devueltas;
+}
+
+function eventoDeDevolucion(
+  { empresaId }: Operador,
+  { recalculo, tipoDeInventario }: { recalculo: RecalculoDevuelto; tipoDeInventario: string },
+): InsumosRecalculados {
+  const { montoCentavos, ...datos } = recalculo;
+  return new InsumosRecalculados({
+    ...datos,
+    ...{ empresaId, tipoDeInventario, diferenciaCentavos: montoCentavos },
+    tratamiento: 'desde_variacion',
+    contrapartida: 'variacion',
+  });
+}
+
+/** Cada recálculo devuelto va seguido de sus ajustes. */
+async function eventosDe(
+  dependencias: DependenciasDeDevolucion,
+  operador: Operador,
+  devueltas: readonly Devolucion[],
+): Promise<EventoDominio[]> {
+  const articulos = devueltas.flatMap(({ recalculo, ajustes }) => [
+    ...(recalculo ? [recalculo.articuloId] : []),
+    ...ajustes.map((a) => a.articuloId),
+  ]);
+  if (articulos.length === 0) return [];
+  const tipos = tiposDeInventarioDe(await dependencias.referencias.insumos([...new Set(articulos)]));
+  const tipoDe = (articuloId: string) => tipos.get(articuloId) ?? '';
+  return devueltas.flatMap(({ recalculo, ajustes }) => [
+    ...(recalculo ? [eventoDeDevolucion(operador, { recalculo, tipoDeInventario: tipoDe(recalculo.articuloId) })] : []),
+    ...ajustes.map((ajuste) =>
+      eventoDeAjuste({ empresaId: operador.empresaId, tipoDeInventario: tipoDe(ajuste.articuloId), ajuste }),
+    ),
+  ]);
+}
+
+/**
+ * Al reabrir un ciclo, lo que estaba en variación de producción vuelve a él: sus recálculos propios que llegaron cerrado
+ * y lo que se le llevó por una división (con la parte que toca, en cadena, a los ciclos que salieron de él), aunque
+ * después no se anule nada. El ciclo ya debe estar abierto y guardado.
+ */
+export async function devolverLaVariacion(
+  dependencias: DependenciasDeDevolucion,
+  operador: Operador,
+  ciclo: Ciclo,
+): Promise<VariacionDevuelta> {
+  const devueltas = await devolverPendientes(dependencias, operador, ciclo.id.valor);
+  return {
+    recalculos: devueltas.flatMap(({ recalculo }) => recalculo ?? []),
+    ajustes: devueltas.flatMap(({ ajustes }) => ajustes),
+    eventos: await eventosDe(dependencias, operador, devueltas),
+  };
+}

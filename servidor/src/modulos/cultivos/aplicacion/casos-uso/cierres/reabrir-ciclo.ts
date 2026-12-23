@@ -9,9 +9,10 @@ import type { CierreVigente } from '../../puertos/cierres.js';
 import { avisoDeCosechasTrasElCierre } from './aviso-de-cosechas-tras-el-cierre.js';
 import { avisoDeRepartosSinLaPlantacion } from './aviso-de-repartos-sin-la-plantacion.js';
 import { devolverAlCiclo } from './devolver-al-ciclo.js';
-import { avisoDeLoDevuelto, devolverLaVariacion, type VariacionDevuelta } from './devolver-la-variacion.js';
 import { ajustesDeRentaAnulados } from './eventos-de-ajuste-de-renta.js';
 import { devolverLaPlantacion } from './plantacion-del-cierre.js';
+import { avisoDeLoDevuelto } from '../variacion/aviso-de-lo-devuelto.js';
+import { devolverLaVariacion, paraAuditar, type VariacionDevuelta } from '../variacion/devolver-la-variacion.js';
 import { cicloExistente } from '../ciclos/dependencias-de-ciclos.js';
 import { baseDeEventoDe, cierreParaVer, type DependenciasDeCierres } from './dependencias-de-cierres.js';
 
@@ -24,7 +25,7 @@ export class ReabrirCiclo {
    * marca el cierre como revertido (y devuelve a `en_formacion` la plantación que se perdió) y deja la auditoría con el
    * ciclo y el cierre como estaban. Antes comprueba que la parcela siga libre de la siembra a la fecha del cierre (con
    * `cultivos.cierre.reabrir_con_parcela_ocupada`); un traslape permitido sale como aviso. Si el ciclo salió de una
-   * división, lo que se le había llevado a variación de producción vuelve a él (CU-CT-b, ajuste (b)).
+   * división, o tiene recálculos que llegaron cerrado, lo que estaba en variación de producción vuelve a él.
    * @throws RecursoNoEncontrado si el ciclo no existe o el operador no lo ve.
    * @throws CicloInvalido si falta el motivo.
    * @throws CicloNoCerrado si el ciclo no está cerrado.
@@ -59,7 +60,7 @@ export class ReabrirCiclo {
     await this.deshacer(operador, { ciclo, vigente, cierre: anterior.cierre, motivo });
     const devuelta = await devolverLaVariacion(this.dependencias, operador, ciclo);
     avisos.push(...avisoDeLoDevuelto(devuelta, { cicloId, verCostos: vista.verCostos }));
-    await this.auditar({ cicloId, motivo, anterior: { ...anterior, variacionDevuelta: devuelta.ajustes } });
+    await this.auditar({ cicloId, motivo, anterior: { ...anterior, variacionDevuelta: paraAuditar(devuelta) } });
     const cierre = await consultas.obtener(vigente.id);
     await this.anunciar({ ciclo, cierre, vigente, devuelta });
     return { cierre: cierreParaVer(cierre, vista), avisos };
