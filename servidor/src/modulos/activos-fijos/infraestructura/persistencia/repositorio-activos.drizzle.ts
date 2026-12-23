@@ -11,7 +11,7 @@ import { mejoras } from './mejoras.tablas.js';
 import { cuotas } from './cuotas.tablas.js';
 import { divisiones } from './divisiones.tablas.js';
 import { enTandas } from './en-tandas.js';
-import { diaDeGuatemala } from './excesos-contables.js';
+import { diaDeGuatemala } from './sql-de-lineas.js';
 import { tramos } from './tramos.tablas.js';
 import { traslados } from './traslados.tablas.js';
 

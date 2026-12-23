@@ -6,6 +6,7 @@ import { ModuloNoDisponible } from '../../core/mediador/aplicacion/errores.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
 import type { ConfiguracionDeCobros, EntornoDelCobro } from '../aplicacion/puertos/puertos-de-cobros.js';
+import type { TopeDeAjustes } from '../aplicacion/puertos/puertos-de-ajustes.js';
 import type { TratamientoDeAnticipos } from '../dominio/cobros/anticipos.js';
 import { funcionesDeEmpresa } from './persistencia/funciones-de-empresa.tablas.js';
 
@@ -37,7 +38,15 @@ export class EntornoDelCobroEnElSistema implements EntornoDelCobro {
 }
 
 /** El tope del cobro directo y el tratamiento de anticipos, de la configuración (empresa, instalación, predeterminado). */
-export class ConfiguracionDeCobrosEnElSistema implements ConfiguracionDeCobros {
+export class ConfiguracionDeCobrosEnElSistema implements ConfiguracionDeCobros, TopeDeAjustes {
+  async topeDeDiferenciaMenorCentavos({ cuentaId, empresaId }: { cuentaId: string; empresaId: string }) {
+    const tope = await configuracion.lector.obtener<number>('cuentas-por-cobrar.ajustes.tope_diferencia_menor', {
+      cuentaId,
+      empresaId,
+    });
+    return Math.round(tope * 100);
+  }
+
   async topeDelDirectoCentavos({ cuentaId, empresaId }: Operador): Promise<number> {
     const tope = await configuracion.lector.obtener<number>('cuentas-por-cobrar.cobros.tope_directo', {
       cuentaId,

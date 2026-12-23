@@ -2,6 +2,7 @@ import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import type { ChequeCaduco } from '../../servicios/cheques-caducos.api';
 import { aCentavos, deCentavos } from '../comunes/centavos';
+import { nombreDeModuloDeOrigen } from '../movimientos/origen-y-causa';
 import { numeroDeChequeConSerie } from './antiguedad-de-cheques';
 
 /** Lo que el servidor dice de un cheque que no se pudo anular. */
@@ -42,6 +43,36 @@ export function totalDeLaSeleccion(
 /** Cuántos de los seleccionados son de la carga inicial: su anulación siempre crea la nota inversa, después del corte. */
 export const cantidadDeApertura = (cheques: ChequeCaduco[], seleccion: string[]): number =>
   cheques.filter((cheque) => cheque.origen === 'apertura' && seleccion.includes(cheque.chequeId)).length;
+
+/**
+ * Lo que la anulación en lote hace además con los cheques que emitieron otros módulos, una frase por módulo, Cuentas
+ * por pagar primero: ahí se anula también su pago; los demás revisan si se puede.
+ */
+export function avisosDeModulosDelLote(cheques: ChequeCaduco[], seleccion: string[]): string[] {
+  const cantidades = new Map<string, number>();
+  for (const { chequeId, moduloDeOrigen } of cheques) {
+    if (moduloDeOrigen && seleccion.includes(chequeId)) {
+      cantidades.set(moduloDeOrigen, (cantidades.get(moduloDeOrigen) ?? 0) + 1);
+    }
+  }
+  const primeroPagos = [...cantidades].sort(
+    ([a], [b]) => Number(b === 'cuentas-por-pagar') - Number(a === 'cuentas-por-pagar'),
+  );
+  const frases = primeroPagos.map(([modulo, cantidad], indice) => {
+    const cuantos = `${cantidad}${indice === 0 ? ' de estos cheques' : ''} ${cantidad === 1 ? 'es' : 'son'} de ${nombreDeModuloDeOrigen(modulo)}`;
+    return modulo === 'cuentas-por-pagar' ? fraseDePagos(cuantos, cantidad) : fraseDeOtro(cuantos, cantidad);
+  });
+  const hayOtro = [...cantidades.keys()].some((modulo) => modulo !== 'cuentas-por-pagar');
+  return hayOtro ? [...frases, 'Si alguno no se puede, no se anula ninguno y aquí se dice cuál.'] : frases;
+}
+
+const fraseDePagos = (cuantos: string, cantidad: number): string =>
+  cantidad === 1
+    ? `${cuantos}: al anularlo también se anula su pago o su retiro, y las facturas que cubría vuelven a quedar con saldo pendiente.`
+    : `${cuantos}: al anularlos también se anula su pago o su retiro, y las facturas que cubrían vuelven a quedar con saldo pendiente.`;
+
+const fraseDeOtro = (cuantos: string, cantidad: number): string =>
+  `${cuantos}: ese módulo revisa si se ${cantidad === 1 ? 'puede' : 'pueden'} anular.`;
 
 /** Deja solo lo seleccionado que sigue en la lista: al filtrar o recargar, no se anula lo que ya no se ve. */
 export const seleccionVigente = (cheques: ChequeCaduco[], seleccion: string[]): string[] =>

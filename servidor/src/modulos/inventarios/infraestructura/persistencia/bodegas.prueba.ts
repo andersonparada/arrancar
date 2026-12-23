@@ -5,7 +5,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
-import pg, { DatabaseError } from 'pg';
+import { DatabaseError } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { configuracion } from '../../../../configuracion.js';
 import { bd, grupoConexiones } from '../../../core/base-datos/conexion.js';
@@ -21,6 +21,7 @@ import { tiposDeLocalidad } from '../../../empresas/infraestructura/persistencia
 import { definicionesModulos } from '../../../indice.js';
 import { accesosABodegas } from './accesos-a-bodegas.tablas.js';
 import { bodegas } from './bodegas.tablas.js';
+import { vaciarTablas } from '../../../core/base-datos/vaciar-tablas.soporte.js';
 
 const RECURSO = 'inventarios.bodegas';
 let cuentaId: string;
@@ -68,16 +69,6 @@ async function restriccion(operacion: Promise<unknown>): Promise<string | undefi
   return undefined;
 }
 
-async function comoPropietario(consulta: string): Promise<void> {
-  const conexion = new pg.Client({ connectionString: configuracion.DATABASE_URL_PROPIETARIO });
-  await conexion.connect();
-  try {
-    await conexion.query(consulta);
-  } finally {
-    await conexion.end();
-  }
-}
-
 const accesosDe = (bodegaId: string) =>
   enTransaccionSegura(ctx(uno), (tx) =>
     tx
@@ -101,7 +92,7 @@ async function crearLocalidadDeA2(): Promise<string> {
 
 beforeAll(async () => {
   await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
-  await comoPropietario('truncate core.cuentas, core.usuarios cascade');
+  await vaciarTablas(bdPropietario.$client, ['core.cuentas', 'core.usuarios']);
   const [cuenta] = await bd.insert(cuentas).values({ nombre: 'Cuenta A' }).returning();
   const personas = await bd
     .insert(usuarios)

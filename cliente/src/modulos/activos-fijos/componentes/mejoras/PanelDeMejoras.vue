@@ -3,27 +3,14 @@ import { Hammer, Plus } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
-import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
-import type { DetalleDeRegistro } from '@/modulos/core/tipos';
-import { NOMBRES_DE_CLASE_DE_MEJORA } from '../../composables/mejoras/edicion-de-mejora';
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { detallesDeMejora } from '../../composables/mejoras/detalles-de-mejora';
 import type { Mejora } from '../../servicios/mejoras.api';
+import AyudaDeNotasDeCredito from './AyudaDeNotasDeCredito.vue';
 
 /** La pestaña Mejoras de la ficha: lo que se le agregó al activo después de ponerlo en uso, y cómo deshacerlo. */
 defineProps<{ mejoras: Mejora[]; cargando: boolean }>();
 const emit = defineEmits<{ registrar: []; anular: [mejora: Mejora] }>();
-
-function detalles(mejora: Mejora): DetalleDeRegistro[] {
-  const filas: DetalleDeRegistro[] = [
-    { etiqueta: 'Clase', valor: NOMBRES_DE_CLASE_DE_MEJORA[mejora.clase] },
-    { etiqueta: 'Fecha', valor: formatearFecha(mejora.fecha) },
-    { etiqueta: 'Descripción', valor: mejora.descripcion, largo: true },
-  ];
-  if (mejora.vidaUtilRestanteContableMeses !== null)
-    filas.push({ etiqueta: 'Vida restante', valor: `${mejora.vidaUtilRestanteContableMeses} meses` });
-  if (mejora.estado === 'anulada')
-    filas.push({ etiqueta: 'Anulada', valor: mejora.motivoDeAnulacion ?? '', largo: true });
-  return filas;
-}
 </script>
 
 <template>
@@ -37,6 +24,8 @@ function detalles(mejora: Mejora): DetalleDeRegistro[] {
       </BotonBase>
     </div>
 
+    <AyudaDeNotasDeCredito />
+
     <p v-if="cargando && !mejoras.length" class="text-sm text-tierra-500">Cargando…</p>
     <EstadoVacio
       v-else-if="!mejoras.length"
@@ -48,7 +37,7 @@ function detalles(mejora: Mejora): DetalleDeRegistro[] {
       <li v-for="mejora in mejoras" :key="mejora.id">
         <TarjetaDeRegistro
           :titulo="`${formatearMonto(mejora.monto)} · ${mejora.anioDeNumero}-${String(mejora.numero).padStart(4, '0')}`"
-          :detalles="detalles(mejora)"
+          :detalles="detallesDeMejora(mejora)"
           permiso="activos-fijos.mejoras.anular"
           :insignia="mejora.estado === 'anulada' ? 'Anulada' : undefined"
           :class="{ 'opacity-60': mejora.estado === 'anulada' }"

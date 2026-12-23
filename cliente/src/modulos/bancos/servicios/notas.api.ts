@@ -22,6 +22,8 @@ export type DatosNota = Omit<
   | 'motivoDeReversion'
   | 'revierteAId'
   | 'parteDeApertura'
+  | 'ligas'
+  | 'puedeCorregir'
   | 'puedeAnular'
   | 'puedeEliminar'
   | 'puedeReclasificar'

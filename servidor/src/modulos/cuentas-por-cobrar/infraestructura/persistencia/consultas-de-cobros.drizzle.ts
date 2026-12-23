@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, getTableColumns, gte, inArray, lt, lte, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, getTableColumns, gte, isNull, lt, lte, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -10,17 +10,22 @@ import type {
   ConsultasDeCobros,
   FilaDeCobro,
   FiltroDeCobros,
+  LineaLeida,
   OrigenDeVentaDelCobro,
   PaginacionDeCobros,
   RetencionLeida,
 } from '../../aplicacion/puertos/puertos-de-cobros.js';
+import type { CobroDirectoDelRango } from '../../aplicacion/puertos/puertos-del-efectivo-directo.js';
 import { documentos as documentosDeLibroDeVentas } from '../../../libro-de-ventas/infraestructura/persistencia/documentos.tablas.js';
+import type { AjusteDeSaldo } from '../../dominio/ajuste-de-saldo.js';
+import { ajustesDeSaldo } from './ajustes-de-saldo.tablas.js';
 import { aplicacionesDeCobros } from './aplicaciones.tablas.js';
+import { devolucionesDeSaldo } from './devoluciones.tablas.js';
+import { ajusteDeFila } from './repositorio-de-ajustes.drizzle.js';
 import { cobroDeFila } from './cobro.mapeador.js';
 import { aLineaLeida, columnasLeidas } from './lineas-de-cobro-leidas.js';
 import { cobros } from './cobros.tablas.js';
-import { depositosDeEfectivo } from './depositos-de-efectivo.tablas.js';
-import { depositosDeEfectivoRecibos } from './depositos-de-efectivo-recibos.tablas.js';
+import { conSuBaja, directosDelPeriodo } from './directos-del-rango.consulta.js';
 import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
 import { origenDeVentaDeLosCobros } from './origen-de-venta-de-cobros.drizzle.js';
 import { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
@@ -34,19 +39,17 @@ const columnasDelDocumento = {
   autorizacionFel: documentosDelLibro.autorizacionFel,
 };
 
+/**
+ * La aplicación se registró en la misma transacción que su cobro (las dos filas guardan la hora de la transacción): es la
+ * que salió en el recibo. Lo trasladado a una factura y lo cruzado con otra clase siempre vienen después.
+ */
+const nacioConElCobro = sql<boolean>`(${aplicacionesDeCobros.creadoEn} = ${cobros.creadoEn}
+  and ${aplicacionesDeCobros.trasladadaDeId} is null and ${aplicacionesDeCobros.cruceId} is null)`;
+
 const aplicado = sql<string>`coalesce((select sum(a.monto) from ${aplicacionesDeCobros} a where a.cobro_id = ${cobros.id} and a.vigente), 0)::text`;
 const retenido = sql<string>`coalesce((select sum(r.monto) from ${retencionesAplicadas} r where r.cobro_id = ${cobros.id} and r.vigente), 0)::text`;
 
-/**
- * A esa fecha el recibo todavía no estaba en el banco: ningún depósito suyo era de esa fecha o antes sin estar ya anulado
- * (la liga histórica sobrevive a la anulación: entre el depósito y su anulación el efectivo sí estaba depositado).
- */
-const sinDepositarAl = (hasta: string) => sql`not exists (
-  select 1 from ${depositosDeEfectivoRecibos} r
-  join ${depositosDeEfectivo} d on d.id = r.deposito_id
-  where r.cobro_id = ${cobros.id} and d.fecha <= ${hasta}
-    and (d.estado = 'vigente' or d.fecha_de_anulacion > ${hasta})
-)`;
+const devuelto = sql<string>`coalesce((select sum(v.monto) from ${devolucionesDeSaldo} v where v.cobro_id = ${cobros.id} and v.vigente), 0)::text`;
 
 /** Las condiciones de la lista; lo que no viene en el filtro no limita. */
 function condicionesDe(filtro: FiltroDeCobros): (SQL | undefined)[] {
@@ -65,18 +68,22 @@ type FilaLeida = typeof cobros.$inferSelect & {
   registradoPor: string | null;
   aplicadoTexto: string;
   retenidoTexto: string;
+  devueltoTexto: string;
 };
 
-function aFila({ clienteNombre, registradoPor, aplicadoTexto, retenidoTexto, ...fila }: FilaLeida): FilaDeCobro {
+function aFila(leida: FilaLeida): FilaDeCobro {
+  const { clienteNombre, registradoPor, aplicadoTexto, retenidoTexto, devueltoTexto, ...fila } = leida;
   const cobro = cobroDeFila(fila);
   const aplicadoCentavos = aCentavos(aplicadoTexto);
-  const aFavor = cobro.estado === 'vigente' ? cobro.montoCentavos - aplicadoCentavos : 0;
+  const devueltoCentavos = aCentavos(devueltoTexto);
+  const aFavor = cobro.estado === 'vigente' ? cobro.montoCentavos - aplicadoCentavos - devueltoCentavos : 0;
   return {
     cobro,
     clienteNombre,
     registradoPor,
     aplicadoCentavos,
     retenidoCentavos: aCentavos(retenidoTexto),
+    devueltoCentavos,
     saldoAFavorCentavos: aFavor,
   };
 }
@@ -111,17 +118,14 @@ export class ConsultasDeCobrosDrizzle implements ConsultasDeCobros {
 
   async aplicacionesDe(cobroId: string): Promise<AplicacionLeida[]> {
     const filas = await transaccionEnCurso()
-      .select({
-        ...columnasLeidas(aplicacionesDeCobros),
-        trasladadaDeId: aplicacionesDeCobros.trasladadaDeId,
-        ...columnasDelDocumento,
-      })
+      .select({ ...columnasLeidas(aplicacionesDeCobros), nacioConElCobro, ...columnasDelDocumento })
       .from(aplicacionesDeCobros)
+      .innerJoin(cobros, eq(cobros.id, aplicacionesDeCobros.cobroId))
       .innerJoin(documentosDeCartera, eq(documentosDeCartera.id, aplicacionesDeCobros.cargoId))
       .leftJoin(documentosDelLibro, eq(documentosDelLibro.id, documentosDeCartera.documentoId))
       .where(eq(aplicacionesDeCobros.cobroId, cobroId))
       .orderBy(asc(aplicacionesDeCobros.creadoEn), asc(aplicacionesDeCobros.id));
-    return filas.map(aLineaLeida);
+    return filas.map((fila) => ({ ...aLineaLeida(fila), nacioConElCobro: fila.nacioConElCobro }));
   }
 
   async retencionesDe(cobroId: string): Promise<RetencionLeida[]> {
@@ -139,31 +143,35 @@ export class ConsultasDeCobrosDrizzle implements ConsultasDeCobros {
     return filas.map((fila) => ({ ...aLineaLeida(fila), retencionRecibidaId: fila.retencionRecibidaId }));
   }
 
-  async directosDelRango({ desde, hasta }: { desde: string; hasta: string }): Promise<FilaDeCobro[]> {
-    const donde = and(
-      eq(cobros.forma, 'directo'),
-      eq(cobros.estado, 'vigente'),
-      gte(cobros.fecha, desde),
-      lte(cobros.fecha, hasta),
-    );
-    const filas = await this.seleccionar(donde).orderBy(asc(cobros.fecha), asc(cobros.numero));
-    return filas.map(aFila);
+  async ajustesDe(cobroId: string): Promise<AjusteDeSaldo[]> {
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(ajustesDeSaldo)
+      .where(eq(ajustesDeSaldo.cobroId, cobroId))
+      .orderBy(asc(ajustesDeSaldo.creadoEn), asc(ajustesDeSaldo.id));
+    return filas.map(ajusteDeFila);
   }
 
-  async valoresPorDepositarAl(hasta: string): Promise<number> {
-    const [fila] = await transaccionEnCurso()
-      .select({ total: sql<string>`coalesce(sum(${cobros.monto}), 0)::text` })
-      .from(cobros)
-      .where(
-        and(
-          eq(cobros.forma, 'directo'),
-          eq(cobros.estado, 'vigente'),
-          inArray(cobros.medio, ['efectivo', 'cheque']),
-          lte(cobros.fecha, hasta),
-          sinDepositarAl(hasta),
-        ),
-      );
-    return aCentavos(fila?.total ?? '0');
+  async diferenciasDe(cobroId: string): Promise<LineaLeida[]> {
+    const filas = await transaccionEnCurso()
+      .select({
+        id: ajustesDeSaldo.id,
+        cargoId: ajustesDeSaldo.documentoId,
+        monto: ajustesDeSaldo.monto,
+        vigente: sql<boolean>`${ajustesDeSaldo.estado} = 'vigente'`,
+        ...columnasDelDocumento,
+      })
+      .from(ajustesDeSaldo)
+      .innerJoin(documentosDeCartera, eq(documentosDeCartera.id, ajustesDeSaldo.documentoId))
+      .leftJoin(documentosDelLibro, eq(documentosDelLibro.id, documentosDeCartera.documentoId))
+      .where(and(eq(ajustesDeSaldo.cobroId, cobroId), isNull(ajustesDeSaldo.trasladadoDeId)))
+      .orderBy(asc(ajustesDeSaldo.creadoEn), asc(ajustesDeSaldo.id));
+    return filas.map(aLineaLeida);
+  }
+
+  async directosDelRango(rango: { desde: string; hasta: string }): Promise<CobroDirectoDelRango[]> {
+    const filas = await this.seleccionar(directosDelPeriodo(rango)).orderBy(asc(cobros.fecha), asc(cobros.numero));
+    return conSuBaja(filas.map(aFila), rango.hasta);
   }
 
   origenDeVentaDe(cobroIds: readonly string[]): Promise<Map<string, OrigenDeVentaDelCobro>> {
@@ -190,6 +198,7 @@ export class ConsultasDeCobrosDrizzle implements ConsultasDeCobros {
         >`(select nullif(trim(u.nombres || ' ' || u.apellidos), '') from ${usuarios} u where u.id = ${cobros.creadoPor})`,
         aplicadoTexto: aplicado,
         retenidoTexto: retenido,
+        devueltoTexto: devuelto,
       })
       .from(cobros)
       .innerJoin(clientes, eq(clientes.id, cobros.clienteId))

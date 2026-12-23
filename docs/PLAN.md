@@ -4529,7 +4529,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   para el activo que ya existe de clase Edificios; errores de validación del servidor traducidos a su campo y
   decimales validados en el cliente; costo manual exige monto mayor que cero; el texto del descarte aclara que
   devolver solo vale en la sesión. **Pendiente de decisión del usuario:** listar las descartadas en el servidor
-  (filtro `descartadas` de la bandeja) para poder devolverlas tras recargar.
+  (filtro `descartadas` de la bandeja) para poder devolverlas tras recargar. **Respondido el 2026-12-22:** AF-3d e INV-5d.
 - **2026-11-19 (AF-5c y AF-6c, cliente de Activos fijos):** pantalla **Cierre de depreciación** (Operación,
   `depreciacion.ver`): mes por cerrar con «Revisar y cerrar» (ventana con totales, hallazgos que bloquean y avisos, y el
   resumen de lo que va a pasar; cerrar solo si el servidor dice `puedeCerrar`, con su huella; si el cierre falla se
@@ -7689,7 +7689,17 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, CT-ORI-e: C-6 respondida y programada.** Una mejora que suma no se fecha antes de una nota de crédito vigente con exceso
   contable o fiscal (`mejora_anterior_a_una_nota`); sin exceso, con la misma fecha o con la nota anulada, se acepta. Sin migración ni
   configuración. Pendiente, antes del primer cliente en producción: el paso 6 (pantalla, con la nota de ayuda de C-6).
+- **2026-12-22, CT-ORI-d (compras de activos por capitalizar en la apertura): diseño de datos.** Activos fijos informa en la apertura el saldo de
+  `puente_compras_de_activos`, contando cada costo y cada capitalización por la fecha de su partida, y la compra y su nota cargan la puente por el costo
+  completo. Sin tablas nuevas: un índice en Libro de compras (`0046`). Quedan C-1 a C-3 para `contador-guatemala` y P-1 y P-2 para el representante.
+  Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-d: diseño de datos (2026-12-22)».
+- **2026-12-22, CT-ORI-d: programado.** La apertura de Activos fijos informa las compras de activos por capitalizar, la compra y su nota
+  cargan la puente por el costo completo y devolver una línea descartada antes del inicio avisa que quedó fuera de la puente (también en la
+  bandeja). Migración `0046` de Libro de compras. Falta `contador-guatemala` (C-1 a C-3); quedan C-2, P-1 y P-2 como pasos propios.
 
+- **2026-12-22, CT-INV-bc (pantallas de CT-INV-b).** Completar el soporte de un faltante aprobado, aviso y ayuda del costo de una
+  obra en uso, cuentas que admiten «Otros ingresos» y la recuperación de costos, ayuda de `ajuste_de_lo_salido` y aviso de
+  «sigue trabajando». Sin migraciones. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-INV-bc: hecho».
 - **2026-12-22, CT-INV-b (Contabilidad e Inventarios, servidor).** Reparto por salida de fletes, rebajas y recálculos, soporte
   posterior de un faltante, arrastre al cambiar el tipo del artículo, llave `recuperacion_de_costos` y puentes con el módulo
   apagado. El representante respondió B-P1 a B-P7. Quedan CT-INV-bc (pantallas) y CU-CT-c, que va **antes del primer
@@ -7706,6 +7716,59 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y los activos de Activos fijos (migración `0027`), sin tablas nuevas, que valen con Contabilidad apagada. Además, al rearmar la
   apertura se anula la reversa de una puesta en uso registrada tarde, que hoy descuadra. Falta la validación de
   `contador-guatemala`. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-c: diseño de datos (2026-12-22)».
+- **2026-12-22, CXC-4 y CXC-4c (Ventas y cobros, servidor y pantallas).** Saldo a favor (aplicar, quitar y cruzar entre clases), devolución
+  con su medio y quién recibe, diferencia menor al cobrar o desde la factura, y anular un cobro de oficina. Un cobro directo se anula o se
+  devuelve con la autorización de otra persona; anular nunca cambia los saldos de fechas anteriores. Migraciones `0014` a `0016`. Al unir con
+  CXC-3b, el saldo nuevo del recibo descuenta también lo perdonado. La devolución en efectivo desde un turno abierto pasa a **CXC-3b-R**.
+  Detalle en `diseno-ventas-y-caja.md`, «CXC-4: decisiones» y «CXC-4c: pantallas».
+- **2026-12-22, CT-ORI-ec hecho (cliente).** La pestaña Mejoras de Activos fijos muestra el exceso sobre el valor en libros, avisa al
+  anular una nota de crédito y trae la ayuda de C-1 a C-4 y C-6; se agregó la prueba del texto del exceso en el reporte de movimientos.
+  Falta probarlo en el navegador. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-ec hecho».
+- **2026-12-22, CT-ORI-d: respuesta del representante (P-1, P-2, C-1 a C-3 y desviaciones) y ajustes programados.** Los descartes y
+  bienes de control cuentan como estén al armar la apertura, el aviso al devolver depende de cuándo se armó, la vista previa gana dos
+  textos y la puente solo admite dos rubros. `contador-guatemala`: correcto con ajustes. Pasos nuevos: **CT-ORI-g** (la puente se salda
+  sola) y **CT-ORI-h** (anular lo que recogió la apertura lleva partida), obligatorios antes del primer cliente; **AF-3d** e **INV-5d**
+  (lista de lo descartado). Detalle en `docs/modulos/diseno-contabilidad.md`, «Respuesta del representante del usuario (2026-12-22):
+  CT-ORI-d, P-1, P-2, C-1 a C-3 y desviaciones».
+- **2026-12-22, CT-ORI-d: prueba de la fecha de efecto y compras anteriores al inicio de la empresa (respuesta del representante).** Se agrega la
+  prueba con la empresa y la contabilidad desde el mismo día. La compra anterior se capitalizará desde la bandeja (**AF-3d**) y al descartarla se
+  preguntará la causa («Ya está en los saldos iniciales», propuesta, a la transitoria; o «Es un gasto»: **CT-ORI-g** e **INV-5d**). Lo hecho
+  antes de armar la apertura no lleva partida solo si ella recogió la compra. Detalle en `docs/modulos/diseno-contabilidad.md`, «Respuesta del
+  representante del usuario (2026-12-22): CT-ORI-d, prueba de la fecha de efecto y compras anteriores al inicio de la empresa».
+- **2026-12-22, QA-R (tres errores viejos de las QA de Bancos, Cuentas por pagar y Multimoneda).** Bancos no ofrece en una nota
+  ligada lo que otro módulo rechazaría (pregunta `bancos.movimientos_ligados` del mediador, que con
+  `preguntarATodosLosInstalados` alcanza también a los módulos apagados); el tipo de cambio manual no acepta una compra mayor que la
+  venta; y cheques caducos dice qué módulo emitió cada cheque. Sin migraciones.
+- **2026-12-22, QA-R: correcciones de la revisión y respuesta del representante.** La pantalla tampoco ofrece «Editar» ni «Anular»
+  en lo ligado y dice qué módulo lo tiene ligado y cómo salir; las listas aguantan más de 65,535 movimientos; la ficha del pago con
+  nota ligada ya no dice «Cobrado» y el lote de caducos avisa lo que anula en otros módulos. Quedan **QA-R2** (antes del primer
+  cliente) y **QA-R3**. Detalle en `docs/modulos/bancos.md`, «QA-R».
+- **2026-12-22, QA-R: la nota que sigue marcada con todo anulado.** Con el módulo apagado la tarjeta ya no dice «se puede
+  anular»: avisa una sola vez que sigue marcada y que se pida a soporte activarlo; las notas anuladas o revertidas no
+  llevan esos avisos. Se suman a **QA-R2** los cheques y notas de un módulo no activo y los textos que mandan a activar un
+  módulo. Detalle en `docs/modulos/bancos.md`, «Nota que sigue marcada».
+- **2026-12-23, Cultivos: gasto de una compra emitida antes del inicio de la empresa (respuesta del representante, con `contador-guatemala` y
+  `arquitecto-de-datos`).** Entra al ciclo con la fecha de efecto del Libro de compras y, si el ciclo trae saldo inicial, se pregunta si ya está
+  contado ahí. Los pagos, labores y rentas de antes del inicio se rechazan por su fecha real. Pasos nuevos **CU-5f**, **CU-5g** (la partida del
+  «Sí, ya está contado») y **CU-9d** (corregir el saldo inicial de un ciclo con cargos), antes del primer cliente que use Cultivos. Detalle al
+  final de `docs/modulos/diseno-cultivos.md`.
+- **2026-12-23, Ventas y cobros y Bancos: visto bueno del contador y de seguridad a las devoluciones de saldos.** Pasos nuevos **CXC-4d** (constancia
+  firmada y conteo mensual) y **AB-8** (motivo al cambiar las aprobaciones de Bancos), antes del primer cliente. Queda una pregunta para el
+  dueño. Detalle al final de `docs/modulos/diseno-ventas-y-caja.md`.
+- **2026-12-23, Libro de ventas: en qué mes se resta la retención de IVA que le hacen al vendedor (dos dictámenes de `contador-guatemala` y respuesta del
+  representante).** Con clientes privados la ley pide el mes de la factura (Decreto 20-2006, art. 8, leído en el Diario Oficial), no el de la constancia,
+  como decía VC-P8; el Estado y el 5 % siguen en el de la constancia. El paso **LV-9** deja elegirlo por empresa y se programa sin esperar al dueño, a quien
+  solo le queda el valor por omisión. Detalle al final de `docs/modulos/diseno-cuentas-por-cobrar-y-ventas.md`.
+- **2026-12-23, pruebas y revisiones más rápidas.** (1) Las 1,136 pruebas que cargan la aplicación entera la toman ya empaquetada en un solo archivo
+  (`pruebas-api/empaquetado/`): cargarla baja de decenas de segundos a unos 3. (2) Las demás no preparan bases de datos. (3) `vaciarTablas` reemplaza al `truncate`
+  en cascada. (4) `probar:cola` y `revisar:rapido` siguen solos si pasan de 9 minutos y se retoman con el mismo comando. (5) La revisión rápida usa
+  TypeScript 7 (`herramientas/tipos`) en el servidor: 12 segundos en lugar de hasta 3 minutos; al construir y en la revisión completa sigue mandando el 5.9.
+- **2026-12-22, CT-INV-bc: correcciones de la revisión y respuesta del representante.** Los avisos del IVA del faltante tienen un
+  texto para cada momento y hablan de la marca «Requiere factura»; la ventana del soporte avisa que no se puede corregir.
+  Paso nuevo **INV-SF / INV-SFc** («Soporte y factura del faltante»), antes de la primera empresa en producción con
+  Inventarios: recoge la factura del faltante emitida afuera, pendiente desde INV-9 e INV-9c. Detalle en
+  `docs/modulos/diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante (2026-12-22)».
+
 - **2026-12-22, CT-ORI-f (la carga inicial, los costos anulados y los módulos apagados frente a la apertura): diseño de datos.** Un disparador
   diferido de Contabilidad (`0028`) impide reabrir la carga inicial con la apertura armada y el módulo apagado; no se elimina un activo si un costo
   suyo se anuló en otra fecha; y la apertura no se cancela con un módulo apagado que tiene saldos en ella. Además, avisos cuando falta armarla.
@@ -7715,4 +7778,3 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (P-5: la regla de los costos anulados al eliminar un saldo inicial y al anular una división) queda sin programar hasta
   que se responda; P-6 a P-8 se programaron como recomienda el diseño. Detalle en `docs/modulos/diseno-contabilidad.md`,
   «CT-ORI-f hecho».
-

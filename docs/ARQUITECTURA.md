@@ -388,7 +388,9 @@ juntar lo que todos los módulos activos tienen que decir de algo (hoy, Empresas
 `empresas.revisar_cierre_de_carga`) hace la pregunta y recibe las respuestas **no nulas** en el orden de registro; el
 módulo que no tiene nada que decir responde `null`. Corre en la transacción de quien pregunta, se salta los módulos
 inactivos y, si un manejador lanza, el error se propaga y se deshace todo. Un módulo no puede responder dos veces la misma
-pregunta (`ManejadorDuplicadoParaLaPregunta`). `retirarManejadoresDe` también quita las respuestas.
+pregunta (`ManejadorDuplicadoParaLaPregunta`). `retirarManejadoresDe` también quita las respuestas. La excepción es
+`preguntarATodosLosInstalados`, que no se salta a los apagados: solo para leer lo ya guardado que sigue restringiendo a otro
+módulo (hoy, `bancos.movimientos_ligados`).
 
 ## 5. Cliente (Vue)
 

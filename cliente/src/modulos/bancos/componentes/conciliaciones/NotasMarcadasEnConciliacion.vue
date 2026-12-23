@@ -11,7 +11,7 @@ import VentanaDeDesmarcar from '../notas/VentanaDeDesmarcar.vue';
 
 /**
  * Las notas marcadas para Cuentas por pagar que aún no se aplican, a la vista de quien concilia: si una fue un error,
- * se desmarca aquí mismo (concepto y motivo). Si ya está ligada a un pago, el servidor lo rechaza y lo explica.
+ * se desmarca aquí mismo (concepto y motivo). Las ligadas a un pago no aparecen.
  */
 const props = defineProps<{ conciliacion: Conciliacion }>();
 const { notas, disponible, desmarcado } = usarNotasMarcadas(toRef(() => props.conciliacion));
@@ -36,6 +36,7 @@ const moneda = usarMonedaDeLaCuenta();
       v-model:motivo="desmarcado.motivo"
       v-model:concepto-id="desmarcado.conceptoId"
       :abierta="!!desmarcado.registro"
+      :modulo="desmarcado.registro?.marcadaParaModulo ?? 'cuentas-por-pagar'"
       :opciones="desmarcado.opciones"
       :errores="desmarcado.errores"
       :enviando="desmarcado.enviando"

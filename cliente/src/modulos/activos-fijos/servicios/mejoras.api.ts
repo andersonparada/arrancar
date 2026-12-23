@@ -18,6 +18,8 @@ export interface Mejora {
   anuladaEn: string | null;
   motivoDeAnulacion: string | null;
   monto: string;
+  /** Lo que una nota de crédito rebajó de más del valor en libros (V-6); `'0.00'` si no hay o está anulada. */
+  excesoContable: string;
   cantidadDeCostos: number;
 }
 

@@ -13,6 +13,7 @@ import { cierres } from './cierres.tablas.js';
 import { ConsultasDeCierreDrizzle } from './consultas-de-cierre.drizzle.js';
 import { costos } from './costos.tablas.js';
 import { saldosIniciales } from './saldos-iniciales.tablas.js';
+import { diaDeGuatemala } from './sql-de-lineas.js';
 import { tramos } from './tramos.tablas.js';
 
 type FilaDeCarga = { claseId: string; enConstruccion: boolean; costo: string; acumulada: string };
@@ -46,8 +47,6 @@ const cargaPorActivo = (fecha: string) =>
     .where(and(eq(activos.tipoDeRegistro, 'activo'), lte(saldosIniciales.fechaDeCorte, fecha)))
     .as('carga_por_activo');
 
-const delDiaEnGuatemala = sql`(${costos.creadoEn} at time zone 'America/Guatemala')::date`;
-
 /**
  * El activo ya estaba dado de baja o en uso a la fecha y el costo (de compra o manual) se capitalizó después, antes de su
  * puesta en uso registrada: el que se suma a un activo que ya estaba en uso va directo a su clase y cuadra. Un terreno no
@@ -58,7 +57,7 @@ const costoQueLlegaTarde = (fecha: string) =>
     eq(activos.tipoDeRegistro, 'activo'),
     eq(costos.estado, 'vigente'),
     sql`${costos.origen} in ('linea_de_compra', 'manual') and ${costos.mejoraId} is null`,
-    sql`${delDiaEnGuatemala} > ${fecha}`,
+    sql`${diaDeGuatemala(costos.creadoEn)} > ${fecha}`,
     or(
       lte(activos.fechaDeBaja, fecha),
       and(

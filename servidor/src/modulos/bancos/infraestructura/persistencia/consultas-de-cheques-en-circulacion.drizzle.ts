@@ -54,6 +54,7 @@ export class ConsultasDeChequesEnCirculacionDrizzle implements ConsultasDeCheque
         montoEnQuetzales: movimientos.montoEnQuetzales,
         mesConciliado: mesConciliadoDe(movimientos.cuentaBancariaId, movimientos.fecha),
         parteDeApertura: movimientos.parteDeApertura,
+        moduloDeOrigen: movimientos.moduloDeOrigen,
       })
       .from(cheques)
       .innerJoin(movimientos, eq(movimientos.id, cheques.movimientoId))

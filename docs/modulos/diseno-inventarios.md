@@ -755,13 +755,17 @@ la tabla. **Régimen con débito (V-3)**: la regla pregunta por la lista de reg�
 | Caso | Requiere factura |
 |---|---|
 | Faltante `sin_causa_exceptuada` | Sí |
-| Faltante `perecedero_o_vencimiento`, `caso_fortuito`, `robo_o_hurto` **sin** soporte (número y archivo) | Sí, con el aviso «sin el acta (o la certificación de la denuncia ratificada) el faltante genera IVA» |
-| Los mismos **con** soporte | No |
+| Faltante `perecedero_o_vencimiento`, `caso_fortuito`, `robo_o_hurto` **sin** soporte (número y archivo) | Sí, con su aviso (ver «Avisos», abajo) |
+| Los mismos **con** soporte | No. Completarlo después de aprobar no quita la marca (la resolverá una persona, INV-SF) |
 | `error_de_registro` | No (no hubo pérdida física: corrige un registro, V-6). Solo es sobrante y siempre referido a la salida que corrige (§6.9) |
 | Salida especial (retiro, donación) | Sí; muestra: V-7 |
 
 El sistema **no decide la exención** (dictamen §3): guarda causa, soporte y la marca, y avisa. Libro de compras siempre
 está activo (es la dependencia); si la empresa no tiene datos fiscales, se asume régimen general y el aviso lo dice.
+
+**Avisos (CT-INV-bc):** uno para cada momento, solo con débito fiscal y cada uno una sola vez por ajuste: al registrar, qué
+soporte necesita un faltante exceptuado antes de aprobarlo; al aprobar, que quedó marcado (sin soporte, o por su causa) y que
+debe emitir la factura. Textos en `diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante», decisión 1.
 
 ### 6.9 Ajustes (`RegistrarAjuste`, `AprobarAjuste`, `RechazarAjuste`, `AnularAjuste`)
 
@@ -769,6 +773,8 @@ está activo (es la dependencia); si la empresa no tiene datos fiscales, se asum
 - Aprobar (`ajustes.aprobar`): mes abierto; exige soporte en causas exceptuadas solo como aviso; crea el documento
   `ajuste` (faltantes al costo del método, sobrantes según §7.4), copia costos y `requiere_factura` a las líneas, y
   publica `inventarios.ajuste_aprobado`. Con `aprobar_lo_propio = false`, quien registró no aprueba.
+  Lo que quede marcado «Requiere factura» se resolverá con **INV-SF** (factura anotada o «No se factura»), que también
+  permitirá corregir o quitar el soporte.
 - Rechazar con motivo. Anular uno aprobado: mes abierto, anula su documento, audita `anular`.
 - Si la empresa apaga la aprobación (`inventarios.ajustes.requiere_aprobacion = false`), registrar aprueba en el mismo
   paso con el permiso `ajustes.aprobar` (las dos cosas quedan con el mismo usuario).
@@ -797,7 +803,8 @@ está activo (es la dependencia); si la empresa no tiene datos fiscales, se asum
   teórica 0. Se puede volver a contar (gana el último, con su hora).
 - Cerrar (`conteos.cerrar`): los no contados se confirman como 0 (con confirmación); las diferencias crean un **ajuste
   `por_aprobar`** con `origen = 'conteo'`, con causa `sin_causa_exceptuada` por omisión en los faltantes (quien aprueba
-  la cambia y adjunta el soporte) y `sobrante` en los sobrantes. Acta imprimible con participantes y firmas.
+  la cambia y adjunta el soporte) y `sobrante` en los sobrantes. Acta imprimible con participantes y firmas. *La pantalla
+  para cambiar la causa todavía no existe (el servidor sí lo permite): llega con **INV-SFc**.*
 - Anular un conteo en curso audita `anular`.
 
 ### 6.11 Cierre mensual (`RevisarCierre`, `CerrarMes`, `ReabrirMes`)
@@ -807,7 +814,8 @@ está activo (es la dependencia); si la empresa no tiene datos fiscales, se asum
 - **Revisar** — `bloquea`: el mes anterior sin cerrar; carga inicial abierta con saldos iniciales; recepciones vigentes
   de documentos del libro **anulados** (R-1). `aviso`: líneas en la bandeja con emisión del mes o anterior; ajustes por
   aprobar; conteos en curso; traslados en tránsito (quedan como «En tránsito interno» en la foto); lotes vencidos con existencia; en diciembre, ningún conteo cerrado
-  en el año («art. 42 num. 3: levante el inventario al 31 de diciembre») y deterioros sin revisar.
+  en el año («art. 42 num. 3: levante el inventario al 31 de diciembre») y deterioros sin revisar. Con **INV-SF**, además:
+  faltantes del mes o anteriores «Pendiente» de factura.
 - **Cerrar**: candado exclusivo; guarda `existencias_al_cierre` (por artículo y bodega, valor repartido como en §3.2,
   con un renglón `en_transito_interno` por bodega de origen para lo que viaja), el método y el régimen; publica
   `inventarios.mes_cerrado`.
@@ -1169,6 +1177,8 @@ dependencia que elija Activos fijos (AF-12c), revisada por `seguridad`.
 | **Cuadre del kardex** | Existencias de la caché contra la suma de movimientos; valor de `saldos_de_articulos` contra el último saldo; capas contra saldo. Debe salir vacío (control técnico para soporte y auditoría) | — |
 | Documentos | Boleta de traslado, comprobante de entrada y de salida, acta de ajuste, acta de inventario físico | Desde su pantalla |
 
+*Con **INV-SF**, el reporte «Ajustes y faltantes» dice de la factura: «Anotada», «Pendiente», «No se factura» o «No aplica».*
+
 Los reportes respetan el alcance por bodega: quien no ve todas lo dice el encabezado («Solo las bodegas asignadas»). El
 reporte semestral y el Libro de inventarios exigen alcance total (si no, saldrían incompletos).
 
@@ -1256,7 +1266,8 @@ texto.
 | **INV-4** | `0004_inv4_kardex`: métodos de costeo (elegir, con el `check` de `desde` de V-1), documentos, movimientos (con `tipo = 'traslado'` y `movimientos_bodega_idx`), existencias, saldos, capas, recálculos (con las columnas de repartos); entradas manuales (donación con valor razonable, V-10), salidas por consumo (destino `gasto`), anular; candados; kardex por bodega con su propio saldo y sin los saldos de la empresa para quien no ve todas; pruebas de concurrencia, de recálculo, de RLS con dos bodegueros (R-3) y de cuadre | backend — **hecho** (2026-11-19, migración `0004_inv4_kardex`, con las guardias de unidad base fija, inactivar con existencias y el candado del método; queda `CambiarMetodoDeCosteo`, los cierres reales y los repartos con INV-5, INV-8 y el cambio de método: ver la bitácora de `PLAN.md`) |
 | INV-4c | Existencias, ficha con kardex, Movimientos (entrada y salida), Política de costeo | frontend — **hecho** (2026-11-23; el kardex es una pantalla propia por artículo, no una pestaña de la ficha; salidas a obra de activos fijos y salidas especiales quedan para sus pasos) |
 | **INV-5** | Bandeja por recibir, recepciones, devoluciones (PEPS sobre su capa), rebajas, descartes **con la orden `libro-de-compras.cambiar_marca_de_inventario`** (V-8; la orden la programa el libro en este mismo paso, con su auditoría y su prueba), avisos del libro (R-1) y mensaje del error de llave en el libro | backend — **hecho** (2026-11-19, migración `0005_inv5_recepciones`, con la columna `quito_la_marca` en los descartes; la devolución valida su costo contra la línea de la nota y su fecha contra las entradas; quedan los costos adicionales, el aviso del umbral de Activos fijos y el bloqueo del cierre: ver la bitácora de `PLAN.md`) |
-| INV-5c | Por recibir | frontend — **hecho** (2026-11-23, con recepción en lote, descartar, devolución y rebaja; falta filtrar por proveedor y listar lo descartado, ver la bitácora de `PLAN.md`; correcciones de la revisión aplicadas el mismo día) |
+| INV-5c | Por recibir | frontend — **hecho** (2026-11-23, con recepción en lote, descartar, devolución y rebaja; falta filtrar por proveedor y listar lo descartado, que va en INV-5d; correcciones de la revisión aplicadas el mismo día) |
+| INV-5d | Lista de lo descartado en «Por recibir», con «Devolver a la bandeja»; índice parcial. Además, causa del descarte en una compra emitida antes del inicio de la empresa: «Ya está en los saldos iniciales» va a `apertura_por_regularizar` y no al gasto, y Cultivos no ofrece ni acepta esa línea para un ciclo. Lo diseña `arquitecto-de-datos` (si no cabe en un paso, lo parte en otra fila con el mismo plazo) y lo valida `contador-guatemala`. Pruebas: las dos causas, en compra y en nota de crédito, con la puente en cero y el gasto sin cambio en la primera; ida y vuelta con cada cuenta en cero; IVA no acreditable; los tres valores de la clave; la línea rechazada en Cultivos antes y después de cerrar un mes de Inventarios; Contabilidad apagada y reproceso; en la lista, otro día y otro usuario, sin permiso, documento anulado, paginación y otra empresa | backend + frontend — **pendiente**; antes del primer cliente que use Inventarios o Cultivos. Reemplaza la pregunta que CU-5f hace en toda línea apartada: con «Ya está en los saldos iniciales» no se ofrece ni se acepta, con «Es un gasto» sigue la regla de CU-5f, y en los descartes sin causa la pregunta sigue. Ver `diseno-contabilidad.md`, las dos respuestas de CT-ORI-d, y `diseno-cultivos.md`, «Respuesta del representante del usuario (2026-12-22): CU-5f» |
 | **INV-6** | Traslados con y sin tránsito, neutros para el costeo (§7.2), boleta; prueba de que un traslado con PEPS no cambia el orden de consumo y de que lo que viaja sigue en el valor | backend — **hecho** (2026-11-23, migración `0006_inv6_traslados`; la bitácora de `PLAN.md` dice cómo se resolvió la visibilidad del destino; correcciones de la revisión con la migración `0007_inv6_recepcion_de_traslado`: destinos elegibles, «Por recibir» por bodega de destino, boleta completa para el remitente y guarda de bodegas con traslados en tránsito) |
 | INV-6c | Traslados | frontend — **hecho** (2026-11-24, con recibir desde la lista y la boleta como ficha; ver la bitácora de `PLAN.md`) |
 | **INV-7** | Saldos iniciales, pregunta de EM-2, aviso de fecha de inicio, Excel | backend — **hecho** (2026-11-23, migraciones `0008_inv7_saldos_iniciales` y `0009_inv7_reubicar_saldos_iniciales`; queda el aviso del umbral de Activos fijos con AFI-9; correcciones de la revisión en `0010_inv7_saldo_inicial_sin_repetir`; ver la bitácora de `PLAN.md`) |
@@ -1268,6 +1279,8 @@ texto.
 | INV-8c | Cierre de inventario | frontend — **hecho** (2026-11-24; ver la bitácora de `PLAN.md`) |
 | **INV-9** | Ajustes con aprobación, soportes (archivos), regla de IVA (§6.8, **régimen con débito = solo `general`**, V-3), `error_de_registro` referido a la salida que corrige (V-6), sobrante (V-5), salidas especiales (avisos de V-7) | backend |
 | INV-9c | Ajustes y salida especial | frontend |
+| **INV-SF** | Soporte y factura del faltante: resolver la marca «Requiere factura», corregir o quitar el soporte, número mientras espera, fecha del acta, aviso del cierre y reporte (`diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante»). Lo planifica `arquitecto-de-datos`; revisan `seguridad` y `contador-guatemala`. **Antes de la primera empresa en producción que use Inventarios** | backend — pendiente |
+| INV-SFc | Pantallas de INV-SF, incluida la causa y el soporte de un faltante de conteo, y los textos de IVA solo con débito fiscal | frontend — pendiente |
 | **INV-10** | Inventario físico (bloqueo de bodega, cierre con ajuste) | backend — **hecho** (2026-11-24, migraciones `0014_inv10_conteos` y `0015_inv10_bodega_en_conteo`; con la corrección de líneas del ajuste de conteo y los avisos del cierre: ver la bitácora de `PLAN.md`) |
 | INV-10c | Conteo desde el teléfono con lector (dependencia compartida con AF-12c) | frontend |
 | **INV-11** | Costos adicionales con reparto y absorción (factor exacto de V-2) y su recálculo cuando cambia una salida anterior | backend — **hecho** (2026-11-24, migración `0017_inv11_costos_adicionales`; ver la bitácora de `PLAN.md`) |

@@ -6,6 +6,7 @@ import { fechaDeHoy } from '../comunes/baja-de-registro';
 import { usarCorteDeApertura } from '../comunes/usar-corte-de-apertura';
 import {
   avisoDeAnulacion,
+  avisosDeModulosDelLote,
   cantidadDeApertura,
   conCheque,
   motivoSugerido,
@@ -23,13 +24,14 @@ function usarSeleccion(reporte: Ref<ReporteDeChequesCaducos>) {
 
   const deApertura = computed(() => cantidadDeApertura(reporte.value.cheques, seleccion.value));
   const total = computed(() => totalDeLaSeleccion(reporte.value.cheques, seleccion.value));
+  const avisosDeModulos = computed(() => avisosDeModulosDelLote(reporte.value.cheques, seleccion.value));
   const todosMarcados = computed(
     () => reporte.value.cheques.length > 0 && seleccion.value.length === reporte.value.cheques.length,
   );
   const marcar = (chequeId: string, marcado: boolean) =>
     (seleccion.value = conCheque(seleccion.value, chequeId, marcado));
   const marcarTodos = (marcado: boolean) => (seleccion.value = seleccionDeTodos(reporte.value.cheques, marcado));
-  return { seleccion, total, deApertura, todosMarcados, marcar, marcarTodos };
+  return { seleccion, total, deApertura, avisosDeModulos, todosMarcados, marcar, marcarTodos };
 }
 
 /** Lo que se escribe en la ventana: fecha común, motivo sugerido con el plazo de la empresa y la casilla de confirmar. */

@@ -1,5 +1,13 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
-import { cobroDto, lineaDeCobroDto, retencionDeCobroDto, type CobroConDetalleDto } from '../../dto/cobro.dto.js';
+import { ajusteDto } from '../../dto/ajuste.dto.js';
+import {
+  cobroDto,
+  lineaDeCobroDto,
+  reciboDeCobroDto,
+  retencionDeCobroDto,
+  type CobroConDetalleDto,
+  type ReciboDeCobroDto,
+} from '../../dto/cobro.dto.js';
 import type { ConsultasDeCobros, FilaDeCobro } from '../../puertos/puertos-de-cobros.js';
 
 /** La fila del cobro. @throws RecursoNoEncontrado si no existe o es de otra empresa. */
@@ -16,11 +24,25 @@ export async function detalleDelCobro(
   avisos: string[] = [],
 ): Promise<CobroConDetalleDto> {
   const fila = await filaDelCobro(consultas, id);
-  const [aplicaciones, retenciones] = await Promise.all([consultas.aplicacionesDe(id), consultas.retencionesDe(id)]);
+  const [aplicaciones, retenciones, ajustes] = await Promise.all([
+    consultas.aplicacionesDe(id),
+    consultas.retencionesDe(id),
+    consultas.ajustesDe(id),
+  ]);
   return {
     ...cobroDto(fila),
     aplicaciones: aplicaciones.map(lineaDeCobroDto),
     retenciones: retenciones.map(retencionDeCobroDto),
+    ajustes: ajustes.map(ajusteDto),
     avisos,
   };
+}
+
+/** El recibo del cobro para imprimirlo o reimprimirlo, como se entregó. @throws RecursoNoEncontrado */
+export async function reciboDelCobro(consultas: ConsultasDeCobros, id: string): Promise<ReciboDeCobroDto> {
+  const fila = await filaDelCobro(consultas, id);
+  const aplicaciones = await consultas.aplicacionesDe(id);
+  const retenciones = await consultas.retencionesDe(id);
+  const diferencias = await consultas.diferenciasDe(id);
+  return reciboDeCobroDto(fila, { aplicaciones, retenciones, diferencias });
 }

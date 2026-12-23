@@ -49,9 +49,13 @@ Las pruebas de integración usan PostgreSQL real, pero no el de desarrollo: `pos
 `fsync=off`; otro con `SERVIDOR_BD_PRUEBAS`), que levanta `bd:levantar`. **Los agentes corren sus pruebas con `probar:cola`** (`herramientas/en-cola.sh`: como máximo
 `PUESTOS_DE_PRUEBAS`, 3 por omisión, corridas a la vez en toda la máquina; las demás esperan turno) y solo las de lo que
 tocaron; los revisores no corren pruebas: la suite completa la corre el coordinador una vez al integrar (decisión del
-usuario, 2026-12-21, para quitar el cuello de botella de PostgreSQL y de los núcleos). Las revisiones pesadas (ESLint y los tipos, que sin caché piden
-casi 5 GB) corren de una en una en toda la máquina con `herramientas/con-memoria.sh`, que además espera a que haya memoria libre; ya
-va dentro de `revisar` y `revisar:rapido`: no corra `tsc` suelto. Use un solo prefijo por paso. **Corren en paralelo**: cada worker de Vitest tiene su propia base
+usuario, 2026-12-21, para quitar el cuello de botella de PostgreSQL y de los núcleos). Los tipos (sin caché, casi 5 GB) pasan por
+`herramientas/con-memoria.sh`, que espera a que haya memoria libre en la máquina; ya va dentro de `revisar` y `revisar:rapido`, que además
+se salta los proyectos que la rama no tocó o que no cambiaron desde su última revisión en verde y revisa los tipos del servidor con
+TypeScript 7 (`herramientas/tipos`, se instala con `npm ci --prefix herramientas/tipos`; sin él usa el 5.9, que manda al construir): no corra
+`tsc` ni `vue-tsc` sueltos.
+**Si `probar:cola` o `revisar:rapido` responden «SIGUE CORRIENDO»** (a los 9 minutos, contando la fila), no es un fallo: repita el mismo comando
+sin cambiar el código y verá el resultado; la corrida no se pierde (`herramientas/seguir-solo.sh`). Use un solo prefijo por paso. **Corren en paralelo**: cada worker de Vitest tiene su propia base
 `${BD_PRUEBAS}_${VITEST_POOL_ID}` (por omisión `arrancar_pruebas_1`, `_2`…), clonada de
 `${BD_PRUEBAS}_plantilla` por `globalSetup` y conservada entre corridas; también tiene su carpeta
 de archivos (`almacenamiento-pruebas/<base>`) y su `TMPDIR`
@@ -61,7 +65,15 @@ Si el historial de migraciones de las bases no concuerda con el código, `global
 núcleos, máximo 8); se crean tantas bases como workers. **Las bases de cada prefijo las borra el
 coordinador** cuando termina el paso (`BD_PRUEBAS=<prefijo> npm run bd:limpiar-pruebas -w servidor`, un segundo); los agentes no
 limpian ni se quedan durmiendo a la espera: corren `probar:cola` una vez, en primer plano, y siguen con el resultado. Una prueba nueva no debe depender de
-datos de otro archivo ni de recursos globales (puertos, carpetas fijas).
+datos de otro archivo ni de recursos globales (puertos, carpetas fijas), y para empezar sin datos usa `vaciarTablas`
+(`core/base-datos/vaciar-tablas.soporte.ts`), nunca `truncate … cascade`, que tarda unos segundos por archivo. No corra `npx vitest` suelto en el
+servidor: se salta la cola y crea bases sin prefijo.
+
+**Cómo corren las pruebas del servidor** (`vitest.config.ts` las reparte solo, por lo que cada archivo importa): las que cargan la aplicación
+entera o usan PostgreSQL toman la aplicación **ya empaquetada en un solo archivo** (`pruebas-api/empaquetado/`; se arma en unos segundos y se
+reutiliza mientras el código no cambie); las que sustituyen un módulo con `vi.mock`, los fuentes, y por eso tardan alrededor de un minuto: prefiera
+pasar el doble por el constructor; y las demás, los fuentes y ninguna base. No cambie el código del servidor mientras corren: si cambia al
+empezar, la corrida se detiene y lo dice. `vitest` sin `run` (modo de espera) no ve los cambios del código.
 
 ## Arquitectura
 

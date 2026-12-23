@@ -95,6 +95,12 @@ describe('erroresDelTipo', () => {
     expect(erroresDelTipo({ ...lleno, compra: '8.85', venta: '8.95' })).toEqual({});
     expect(erroresDelTipo({ ...lleno, compra: 'abc' })).toHaveProperty('compra');
   });
+
+  it('avisa en la compra si es mayor que la venta; iguales o sin una de las dos, no', () => {
+    expect(erroresDelTipo({ ...lleno, compra: '9', venta: '5' }).compra).toMatch(/mayor que la venta/);
+    expect(erroresDelTipo({ ...lleno, compra: '8.9', venta: '8.90' })).toEqual({});
+    expect(erroresDelTipo({ ...lleno, compra: '9' })).toEqual({});
+  });
 });
 
 describe('datosDelTipo', () => {

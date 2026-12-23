@@ -74,11 +74,40 @@ describe('la nota de un cobro vigente no cambia en Bancos', () => {
 
     expect(eliminada.estado).toBe(422);
     expect(eliminada.cuerpo.error.codigo).toBe('movimiento_de_un_cobro');
+    const nota = (await e.propietario.get(`/api/bancos/notas/${movimientoId}`)).cuerpo;
+    expect(nota).toMatchObject({
+      puedeAnular: false,
+      puedeCorregir: false,
+      puedeDesmarcar: false,
+      puedeEliminar: false,
+      puedeReclasificar: false,
+      ligas: [
+        {
+          modulo: 'cuentas-por-cobrar',
+          clase: 'cobros',
+          situacion: 'vigente',
+          documentos: [{ id: cobro.cuerpo.id, numero: cobro.cuerpo.numeroImpreso }],
+        },
+      ],
+    });
+    const lista = (await e.propietario.get('/api/bancos/notas')).cuerpo as Array<{ id: string }>;
+    expect(lista.find((n) => n.id === movimientoId)).toMatchObject({ puedeEliminar: false, puedeReclasificar: false });
     const [fila] = await comoPropietario<{ estado: string }>(
       'select estado from cuentas_por_cobrar.cobros where id = $1',
       [cobro.cuerpo.id],
     );
     expect(fila?.estado).toBe('vigente');
+
+    const anulacion = await e.propietario.post(`${RUTA}/cobros/${cobro.cuerpo.id as string}/anular`, {
+      motivo: 'Mal registrado',
+    });
+    expect(anulacion.estado, JSON.stringify(anulacion.cuerpo)).toBe(200);
+    expect((await e.propietario.get(`/api/bancos/notas/${movimientoId}`)).cuerpo).toMatchObject({
+      puedeAnular: true,
+      puedeCorregir: true,
+      puedeEliminar: false,
+      ligas: [{ modulo: 'cuentas-por-cobrar', situacion: 'anulada', documentos: [] }],
+    });
   });
 });
 

@@ -15,6 +15,7 @@ import { rutasBandeja } from '../http/bandeja.rutas.js';
 import { CostosControlador } from '../http/costos.controlador.js';
 import { rutasCostos } from '../http/costos.rutas.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
+import { FechaDeInicioContableEnMediador } from '../infraestructura/fecha-de-inicio-contable-en-mediador.js';
 import { PrefijoEnConfiguracion } from '../infraestructura/prefijo-en-configuracion.js';
 import { UmbralEnConfiguracion } from '../infraestructura/umbral-en-configuracion.js';
 import { ConsultasBandejaDrizzle } from '../infraestructura/persistencia/consultas-bandeja.drizzle.js';
@@ -77,6 +78,7 @@ export function rutasDeBandeja() {
     bandeja: new ConsultasBandejaDrizzle(),
     umbral: new UmbralEnConfiguracion(),
     descartes: new RepositorioDescartesDrizzle(),
+    inicioContable: new FechaDeInicioContableEnMediador(),
   };
   return rutasBandeja(
     new BandejaControlador({

@@ -19,6 +19,7 @@ import { establecerRegistroModulos } from '../modulos-sistema/registro-global.js
 import { RegistroModulos } from '../modulos-sistema/registro-modulos.js';
 import { Mediador } from './aplicacion/mediador.js';
 import { ModulosActivosDeLaCuentaEnRegistro } from './infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
+import { vaciarTablas } from '../base-datos/vaciar-tablas.soporte.js';
 
 declare module '../contratos/mediador.contratos.js' {
   interface OrdenesEntreModulos {
@@ -51,7 +52,7 @@ function enMuchasTransacciones(trabajo: () => Promise<unknown>): Promise<unknown
 beforeAll(async () => {
   establecerRegistroModulos(new RegistroModulos(definicionesModulos));
   await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
-  await bdPropietario.execute(sql`truncate core.cuentas, core.usuarios cascade`);
+  await vaciarTablas(bdPropietario.$client, ['core.cuentas', 'core.usuarios']);
   const [cuenta] = await bd.insert(cuentas).values({ nombre: 'Cuenta concurrente' }).returning();
   const [usuario] = await bd
     .insert(usuarios)

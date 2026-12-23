@@ -23,8 +23,18 @@ import {
 } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { clientes } from '../../../terceros/infraestructura/persistencia/clientes.tablas.js';
+import { MEDIOS_DE_DEVOLUCION, type MedioDeDevolucion } from '../../dominio/medios-de-devolucion.js';
+import { autorizacionesDeCaja } from './autorizaciones-de-caja.tablas.js';
 import { cobros } from './cobros.tablas.js';
-import { columnasDeAnulacion, columnasDeMoneda, largo, restriccionesDeAnulacion, soloQuetzales } from './compartido.js';
+import {
+  columnasDeAnulacion,
+  columnasDeMoneda,
+  largo,
+  largoOpcional,
+  lista,
+  restriccionesDeAnulacion,
+  soloQuetzales,
+} from './compartido.js';
 import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
 
@@ -39,6 +49,10 @@ const columnasDevoluciones = {
   clienteId: uuid().notNull(),
   fecha: date().notNull(),
   monto: numeric({ precision: 14, scale: 2 }).notNull(),
+  medio: text().$type<MedioDeDevolucion>().notNull(),
+  referencia: text(),
+  recibidoPor: text(),
+  autorizacionId: uuid(),
   movimientoId: uuid(),
   motivo: text().notNull(),
   ...columnasDeMoneda(),
@@ -65,12 +79,18 @@ const llavesDevoluciones = (t: TDevoluciones): ForeignKeyBuilder[] => [
     columns: [t.movimientoId, t.empresaId],
     foreignColumns: [movimientosDeBancos.id, movimientosDeBancos.empresaId],
   }),
+  foreignKey({
+    name: 'devoluciones_autorizacion_fk',
+    columns: [t.autorizacionId, t.empresaId],
+    foreignColumns: [autorizacionesDeCaja.id, autorizacionesDeCaja.empresaId],
+  }),
 ];
 const indicesDevoluciones = (t: TDevoluciones) => [
   unique('devoluciones_id_empresa_unico').on(t.id, t.empresaId),
   unique('devoluciones_id_cliente_unico').on(t.id, t.empresaId, t.clienteId),
   unique('devoluciones_numero_unico').on(t.empresaId, t.anioDeNumero, t.numero),
   index('devoluciones_cliente_idx').on(t.empresaId, t.clienteId, t.fecha),
+  index('devoluciones_fecha_idx').on(t.empresaId, t.fecha),
   index('devoluciones_movimiento_idx')
     .on(t.movimientoId)
     .where(sql`${t.movimientoId} is not null`),
@@ -80,13 +100,26 @@ const restriccionesDevoluciones = (t: TDevoluciones) => [
   check('devoluciones_numero_positivo', sql`${t.numero} > 0 and ${t.anioDeNumero} >= 0`),
   check('devoluciones_estado_valido', sql`${t.estado} in ('vigente', 'anulado')`),
   largo('devoluciones_motivo_largo', t.motivo, 300),
+  check('devoluciones_medio_valido', sql`${t.medio} in (${lista(MEDIOS_DE_DEVOLUCION)})`),
+  check(
+    'devoluciones_movimiento_del_medio',
+    sql`${t.movimientoId} is null or ${t.medio} in ('cheque', 'nota_de_debito')`,
+  ),
+  check('devoluciones_nota_con_movimiento', sql`${t.medio} <> 'nota_de_debito' or ${t.movimientoId} is not null`),
+  check(
+    'devoluciones_referencia_sin_movimiento',
+    sql`${t.movimientoId} is not null or ${t.medio} = 'efectivo' or ${t.referencia} is not null`,
+  ),
+  largoOpcional('devoluciones_referencia_larga', t.referencia, 100),
+  largoOpcional('devoluciones_recibido_por_largo', t.recibidoPor, 150),
   soloQuetzales('devoluciones_solo_quetzales', t),
   ...restriccionesDeAnulacion('devoluciones', t, 'anulado'),
 ];
 
 /**
- * Devolución de un saldo a favor al cliente (§6.7 de cartera): el dinero sale por un cheque o una nota de débito de
- * Bancos, creados por orden con el concepto `devolucion_a_cliente`. Correlativo `cuentas-por-cobrar.devoluciones`.
+ * Devolución de un saldo a favor al cliente (§6.7 de cartera): cada una lleva su medio, quién recibió el dinero y, si
+ * salió de un cobro directo, la autorización usada. El cheque y la nota de débito de Bancos se crean por orden con el
+ * concepto `devolucion_a_cliente`. Correlativo `cuentas-por-cobrar.devoluciones`.
  * De qué saldo sale cada parte va en `devoluciones_de_saldo`. Nunca se borra: se anula con motivo.
  */
 export const devoluciones = esquemaCuentasPorCobrar.table('devoluciones', columnasDevoluciones, (t) => [

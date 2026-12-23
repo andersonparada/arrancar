@@ -133,6 +133,7 @@ describe('mejora', () => {
       anuladaEn: null,
       motivoDeAnulacion: null,
       monto: '50.00',
+      excesoContable: '0.00',
       cantidadDeCostos: 1,
     });
     expect(texto).toContain('el costo posterior «Flete»');

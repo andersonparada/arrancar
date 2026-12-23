@@ -19,6 +19,7 @@ import { proveedores } from '../../../terceros/infraestructura/persistencia/prov
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import { datosFiscalesDeProveedor } from './datos-fiscales.tablas.js';
 import { bdPropietario } from '../../../core/base-datos/sembrado-de-prueba.soporte.js';
+import { vaciarTablas } from '../../../core/base-datos/vaciar-tablas.soporte.js';
 
 let usuarioId: string;
 let cuentaA: string;
@@ -45,7 +46,7 @@ async function restriccionQueViola(operacion: Promise<unknown>): Promise<string 
 async function vaciarComoPropietario(): Promise<void> {
   const conexion = new pg.Client({ connectionString: configuracion.DATABASE_URL_PROPIETARIO });
   await conexion.connect();
-  await conexion.query('truncate core.cuentas, core.usuarios cascade');
+  await vaciarTablas(conexion, ['core.cuentas', 'core.usuarios']);
   await conexion.end();
 }
 

@@ -22,17 +22,25 @@ export interface ResultadoDeIva {
 export const AVISO_SIN_DATOS_FISCALES =
   'La empresa no tiene datos fiscales: se asumió el régimen general del IVA para calcular si requiere factura.';
 
-export const AVISO_FALTANTE_SIN_SOPORTE =
-  'Sin el acta (o la certificación de la denuncia ratificada) el faltante genera IVA: emita la factura o complete el soporte.';
+/** Sale al registrar: el ajuste todavía espera su aprobación y el soporte se puede completar. */
+export const AVISO_DE_SOPORTE_ANTES_DE_APROBAR =
+  'Antes de aprobar, un faltante por vencimiento, caso fortuito o robo necesita el número y el archivo del acta o, en un robo, de la certificación de la denuncia ratificada. Si falta uno, quedará marcado «Requiere factura».';
 
-const esFaltanteExceptuado = (hecho: HechoDeIva): hecho is Extract<HechoDeIva, { tipo: 'faltante' }> =>
-  hecho.tipo === 'faltante' && (CAUSAS_EXCEPTUADAS as readonly string[]).includes(hecho.causa);
+/** Sale al aprobar un faltante exceptuado sin soporte: completarlo después ya no quita la marca. */
+export const AVISO_APROBADO_SIN_SOPORTE =
+  'Hay faltantes por vencimiento, caso fortuito o robo aprobados sin soporte: quedaron marcados «Requiere factura». Emita su factura; completar el soporte después no quita la marca. Si el acta o la denuncia ratificada está en trámite, consulte a su contador antes de facturar y de declarar el IVA de ese mes.';
+
+/** Sale al aprobar un faltante sin causa que lo exceptúe. */
+export const AVISO_APROBADO_CON_IVA_POR_SU_CAUSA =
+  'Hay faltantes que llevan IVA por su causa: quedaron marcados «Requiere factura». Emita la factura, con base no menor que su costo.';
+
+const esCausaExceptuada = (causa: string): boolean => (CAUSAS_EXCEPTUADAS as readonly string[]).includes(causa);
 
 /** Si el hecho exige factura en un régimen con débito: el faltante sin causa exceptuada o sin soporte, y toda salida especial. */
 function exigeFactura(hecho: HechoDeIva): boolean {
   if (hecho.tipo === 'salida_especial') return true;
   if (hecho.tipo === 'sin_iva') return false;
-  return !esFaltanteExceptuado(hecho) || !hecho.conSoporte;
+  return !esCausaExceptuada(hecho.causa) || !hecho.conSoporte;
 }
 
 /**
@@ -43,6 +51,36 @@ function exigeFactura(hecho: HechoDeIva): boolean {
 export function reglaDeIva(regimenDeIva: string | null, hecho: HechoDeIva): ResultadoDeIva {
   const avisos = regimenDeIva === null ? [AVISO_SIN_DATOS_FISCALES] : [];
   if (!REGIMENES_DE_IVA_CON_DEBITO.includes(regimenDeIva ?? 'general')) return { requiereFactura: false, avisos };
-  if (esFaltanteExceptuado(hecho) && !hecho.conSoporte) avisos.push(AVISO_FALTANTE_SIN_SOPORTE);
   return { requiereFactura: exigeFactura(hecho), avisos };
 }
+
+/** Un faltante como lo miran los avisos del ajuste. */
+export interface FaltanteDelAjuste {
+  causa: string;
+  conSoporte: boolean;
+}
+
+function avisosDelAjuste(regimenDeIva: string | null, hechos: readonly FaltanteDelAjuste[], avisoDe: AvisoDeFaltante) {
+  const avisos = hechos.flatMap((faltante) => {
+    const iva = reglaDeIva(regimenDeIva, { tipo: 'faltante', ...faltante });
+    const propio = iva.requiereFactura ? avisoDe(faltante.causa) : null;
+    return propio ? [...iva.avisos, propio] : iva.avisos;
+  });
+  return [...new Set(avisos)];
+}
+
+type AvisoDeFaltante = (causa: string) => string | null;
+
+/** Los avisos al registrar un ajuste, cada uno una sola vez: aún falta el archivo de todo faltante (§6.8). */
+export const avisosAlRegistrar = (regimenDeIva: string | null, causas: readonly string[]): string[] =>
+  avisosDelAjuste(
+    regimenDeIva,
+    causas.map((causa) => ({ causa, conSoporte: false })),
+    (causa) => (esCausaExceptuada(causa) ? AVISO_DE_SOPORTE_ANTES_DE_APROBAR : null),
+  );
+
+/** Los avisos al aprobar, cada uno una sola vez: qué faltantes quedaron marcados y por qué (§6.8). */
+export const avisosAlAprobar = (regimenDeIva: string | null, faltantes: readonly FaltanteDelAjuste[]): string[] =>
+  avisosDelAjuste(regimenDeIva, faltantes, (causa) =>
+    esCausaExceptuada(causa) ? AVISO_APROBADO_SIN_SOPORTE : AVISO_APROBADO_CON_IVA_POR_SU_CAUSA,
+  );

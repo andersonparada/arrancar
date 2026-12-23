@@ -1916,7 +1916,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **VCJ-5** | Movimientos, arqueos, cierre, reabrir; compra sin factura solo con `controla_existencias` | backend | VCJ-4 | VCJ-4i, CXC-3 | — |
 | VCJ-5c | Caja: movimientos, arqueo, cierre | frontend | VCJ-5 | — | — |
 | **VCJ-6** | Menú del día; «Por descargar» con sus tres salidas y pregunta al cierre; lote vencido en la descarga posterior (contra la fecha de la venta o la de entrega, la posterior) y `inventario.lote_vencido` con `autorizar`; líneas que pasaron a `no_aplica` a la vista | backend + frontend | VCJ-4i, INV-8 | VCJ-7 | — |
-| **VCJ-7** | Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco», Auditoría (A-12) | backend + frontend | VCJ-5, VCJ-4j | CXC-7 | — |
+| **VCJ-7** | Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco» (**pendiente de CXC-4:** pantalla, impresión y Excel con la sección «Devoluciones», la de «Anulados de períodos anteriores» y el cuadre con «Anulado de recibos anteriores»; «depositado» desde los depósitos reales con «Diferencia por revisar»; lo anulado de devoluciones y depósitos anteriores, aparte; y lo que pide el **punto 18** del visto bueno del 2026-12-22, al final: quién cobró, recibió, registró y autorizó cada devolución, y aparte lo autoaprobado, los faltantes al depositar y las devoluciones sin constancia), Auditoría (A-12). **Obligatorio antes del primer cliente** | backend + frontend | VCJ-5, VCJ-4j | CXC-7 | — |
 | **CXC-1** | Condiciones, `recibir_documento` (rechaza con cartera apagada), documentos, vencimiento, contraseña, avisos | backend | VYC-E2, LV-2 | VCJ-1, VCJ-2 | — |
 | **CXC-1s** (nuevo, §24.10-L1) | Bandeja «Por cobrar sin cartera» al encender la cartera: ingresa cada documento con su saldo como cargo, y cada saldo a favor sin cartera como saldo a favor (excepción a R-1); orden a Libro de ventas que registra la baja | backend + frontend | CXC-1, VYC-F, VYC-0L | CXC-2 | P-L1 |
 | CXC-1c | Por cobrar, estado de cuenta, sección del cliente | frontend | CXC-1 | VCJ-2c | — |
@@ -1924,18 +1924,19 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-3** | Cobros: depósito, nota ligada, solo retenciones y **`directo` con §24.8-E**; anticipos con §24.8-F **corregida en §24.10-F** (aviso de dos ramas, régimen, fecha pactada, reporte de vencidos; **tras cotejar S-a y S-b**); recibo, anular, escucha de Bancos unida | backend | CXC-2, LV-3, VC-0b | VCJ-5 | P-L4 (VU-P2 y VU-P6 respondidas) |
 | CXC-3c | Cobrar, cobros, recibo | frontend | CXC-3 | — | — |
 | **CXC-3b** | Cobro `caja`, recibo de pago, `grupo_de_pago_id`, `sustituido` | backend y cliente — **hecho** (2026-12-22, migración `0013_cxc_3b_pago_en_caja`; ver «CXC-3b, decisiones y pendientes») | CXC-3, VCJ-5 | CXC-4, CXC-5 | — |
-| CXC-3b-R | **Pendiente.** Lo menor de la revisión de CXC-3b (lista en `docs/DONDE-QUEDAMOS.md`, «Menor de CXC-3b»): primero, que un 401 o 403 en el reintento de un pago sin respuesta no desbloquee la pantalla; después, la marca «Reimpresión», el anticipo con recibo FEL en un recibo de control, la clase del sobrante por la API, la lista de pagos del turno y el orden de los candados | backend + frontend | VCJ-8 (toca los mismos archivos) | — | — |
-| **CXC-4** / CXC-4c | Saldo a favor, devolución, diferencia menor; los reportes de ajustes anulados excluyen los trasladados (pendiente de CXC-3b) | backend / frontend | CXC-3 | CXC-5, CXC-6, CXC-8 | — |
-| **CXC-5** / CXC-5c | Cheque rechazado | backend / frontend | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
+| CXC-3b-R | **Pendiente.** Lo menor de la revisión de CXC-3b (lista en `docs/DONDE-QUEDAMOS.md`, «Menor de CXC-3b»): primero, que un 401 o 403 en el reintento de un pago sin respuesta no desbloquee la pantalla; después, la marca «Reimpresión», el anticipo con recibo FEL en un recibo de control, la clase del sobrante por la API, la lista de pagos del turno y el orden de los candados. **Pendiente de CXC-4:** la devolución en efectivo desde un turno abierto (hoy se rechaza con `devolucion_en_efectivo_requiere_turno`) y lo menor de su revisión (lista en `docs/DONDE-QUEDAMOS.md`, «Menor de CXC-4»). **Aprobaciones de Bancos en las devoluciones:** otra persona autoriza cuando la aprobación aplica, puntos 11 a 16 de la respuesta del representante, ya corregidos con el visto bueno del contador y de seguridad (al final); el servidor calcula la huella y el monto. Con él, la regla de la contraseña puesta por otro en toda autorización de Ventas y cobros, revisar de nuevo la autoaprobación al usar `anular_cobro_directo`, el motivo en «Controles de ventas y caja», la migración del check de acciones y `cuentas-por-cobrar.configuracion` en la auditoría permanente. **No espera al dueño** (punto 17) | backend + frontend | VCJ-8 (toca los mismos archivos) | — | — |
+| **CXC-4** / CXC-4c | Saldo a favor, devolución, diferencia menor, anular cobro. **CXC-4 hecho** (servidor, 2026-12-22; ver «CXC-4: decisiones» al final); **CXC-4c hecho** (pantallas, 2026-12-22; ver «CXC-4c: pantallas») | backend / frontend | CXC-3 | CXC-5, CXC-6, CXC-8 | — |
+| **CXC-4d** | **Pendiente; obligatorio antes del primer cliente.** Constancia de devolución para firmar, con foto en las autoaprobadas en efectivo; conteo mensual del efectivo y los cheques guardados; otra persona al depositar de menos, configurable y apagada (punto 19); plazo del bloqueo de VU-P8 configurable, mínimo 30 días (punto 20); y, según responda el dueño, `devoluciones.misma_persona` (punto 17). Ver el visto bueno del 2026-12-22, al final. Lo diseñan antes `arquitecto-de-datos`, `contador-guatemala` y `seguridad`, porque guarda el DPI de un tercero | backend + frontend | CXC-3b-R, VCJ-7 | — | Punto 17 (dueño) |
+| **CXC-5** / CXC-5c | Cheque rechazado; **pendiente de CXC-4:** cheque directo rechazado, depositado y sin depositar, en el cuadre de «Cobrado sin caja ni banco» | backend / frontend | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
 | CXC-5t | Tarjeta (solo si VC-P27 dice que sí) | backend + frontend | CXC-5 | — | VC-P27 |
 | **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos** | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
 | **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b) | backend / frontend | CXC-4 | VCJ-7 | — |
 | **CXC-8** / CXC-8c | Castigos y recuperaciones | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
 | **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento` | backend + frontend | CXC-3b, VCJ-5 | CXC-7 | — |
-| **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
+| **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado; **pendiente de CXC-4:** (a) quitar una aplicación trasladada anula solo la diferencia perdonada de su mismo comprobante, no todas las de ese cobro en la factura (`quitar-aplicacion-de-cobro.ts`: CV-1 de Q600 y CV-2 de Q400 pagados con Q0.50 perdonados en cada uno; al quitar la de Q599.50 la factura debe quedar debiendo Q600.00, no Q600.50); (b) el traslado bloquea por id los cobros con aplicaciones vigentes antes que los cargos, y vuelve a leerlas, para no cruzarse con aplicar, quitar o anular; (c) al trasladar una aplicación que vino de un cruce, cerrar o trasladar también el cruce | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
 | **VCJ-10** | Depósito de turno con Bancos | backend + frontend | VCJ-5, VC-0b | VCJ-8 | — |
 | **VCJ-11** | Avisos de prescripción y estado de cuenta con clase | backend + frontend | VCJ-8, CXC-7 | VCJ-9 | — |
-| VCJ-12 | Eventos y reglas de Contabilidad, con los roles de §24.8-B, D, E y H | backend | VCJ-9, CT-3, VCJ-4j | — | Contador (S-e, S-f) |
+| VCJ-12 | Eventos y reglas de Contabilidad, con los roles de §24.8-B, D, E y H; **pendiente de CXC-4:** el asiento de la anulación de un cobro usa la `fechaDeAnulacion` del evento | backend | VCJ-9, CT-3, VCJ-4j | — | Contador (S-e, S-f) |
 | VCJ-13 | Trabajadores | backend + frontend | VCJ-8 | VCJ-14, VCJ-15 | — |
 | VCJ-14 | Devolución parcial (migración propia) | backend + frontend | VCJ-9 | VCJ-13 | — |
 | VCJ-15 | Reconocimiento de deuda; intereses | backend + frontend | VCJ-8 | VCJ-13 | — |
@@ -2055,6 +2056,13 @@ Respondida con los dictámenes de `contador-guatemala` y `arquitecto-de-datos` d
    - En un negocio de una sola persona se permite y queda `autoaprobada`: en este flujo manda VJ-P12 sobre `inventarios.ajustes.aprobar_lo_propio`.
    - El reporte de ajustes lo marca «por venta anulada», con quién autorizó.
 4. **Soporte de la merma:** número y archivo se piden y su falta **se avisa, no bloquea**. Como el acta o la denuncia puede tardar, se podrá **completar el soporte de un ajuste ya aprobado**, con `inventarios.ajustes.aprobar` y auditoría. Con el mes abierto se recalcula `requiere_factura` y se informa a Contabilidad; con el mes cerrado el soporte solo se archiva y se avisa al contador. El `arquitecto-de-datos` define el mecanismo.
+   - *Reemplazada (respuesta del representante a CT-INV-bc, 2026-12-22, en `diseno-contabilidad.md`):* número y archivo se
+     piden, y su falta se avisa sin bloquear. El soporte se completa después con la ruta de CT-INV-b, con el mes abierto o
+     cerrado. La marca «Requiere factura» no cambia sola: la resuelve una persona (INV-SF). Contabilidad sigue §CT-INV-b.9.
+     J-P2 = a. La orden usa el texto de «Aprobar» de su decisión 1; la ayuda al anular (J.11) es: «Si ya la tiene, adjúntela
+     ahora. También puede completarla después en Inventarios. En el régimen general del IVA, el faltante queda marcado
+     «Requiere factura» aunque la complete después.» Al unir VCJ-4j, ajustar J.5, J.10 y J.11, y quitar
+     `AVISO_DE_MERMA_SIN_SOPORTE` y su sustitución.
 5. **Salida especial:** `salida_especial` inmediata. El soporte escrito es obligatorio, como ya lo es en Inventarios. Quien anula o quien autoriza debe tener el permiso de Inventarios para registrarla.
 6. **IVA:** `requiere_factura` y el aviso salen de `ReglaDeIva` (§6.8 de Inventarios), según el régimen vigente a la fecha del hecho. Una venta de control anulada por merma sin soporte sí la requiere en el régimen general.
 7. **Falla cerrado** si quien anula no ve la bodega o Inventarios está desactivado, igual que con «volvió».
@@ -2138,7 +2146,7 @@ Respondida con los dictámenes de `contador-guatemala` y `arquitecto-de-datos` d
 **1. Recibo después de un traslado de deuda**
 - Se reimprime como se entregó: mismo número, fecha, comprobantes («No. CV-…»), montos y saldos anterior y nuevo. Dos comprobantes son dos renglones, aunque hoy los cubra una sola factura.
 - No cita la factura, su serie ni su autorización, ni lleva una nota de regularización. La única diferencia admitida es la marca «Reimpresión».
-- Cada aplicación se muestra con el cargo de su aplicación original, siguiendo `trasladada_de_id` hasta la raíz y no un solo salto. Fichas, saldos y reportes usan la vigente. La ficha del cobro sí muestra a qué factura pasó el abono.
+- Cada aplicación se muestra con el cargo de su aplicación original, siguiendo `trasladada_de_id` hasta la raíz y no un solo salto. Fichas, saldos y reportes usan la vigente. La ficha del cobro sí muestra a qué factura pasó el abono. **[Desde la unión con CXC-4, 2026-12-22]** el recibo toma las líneas que nacieron con el cobro, sin subir por los traslados: ver «Unión de CXC-4 con CXC-3b».
 - El traslado no es un cruce de clases y no exige `cruces_de_saldo`.
 - **Por qué:** §4.6, §6.3, §24.8-I y §25.6; no se cambian registros ya hechos. **Configurable:** no; la copia de la empresa debe coincidir con la del cliente.
 
@@ -4652,3 +4660,402 @@ con la barra pegada abajo (cuánto rebaja, cuánto le queda libre a la nota), «
   `aplicaciones.N.monto|cargoId` vuelven a la fila de su factura). La fecha es hoy (el servidor la acepta distinta, la pantalla no la pide).
 - **Quitar:** ventana con motivo obligatorio que dice qué va a pasar; queda en la auditoría (`quitar`).
 - **Corrección de revisión:** tras aplicar y agotar una nota, la pantalla no suelta la nota elegida. El selector sigue mostrando solo las notas con saldo, pero «Lo que esta nota ya rebajó» (con «Quitar») queda a la vista para cualquier nota elegida, y cada fila dice «nota → factura». Una nota se elige sola únicamente si no había ninguna y queda una (`notaTrasRecargar`).
+
+### CXC-4: decisiones (servidor, 2026-12-22)
+
+| Tema | Cómo quedó |
+|---|---|
+| Aplicar y quitar | `POST /cobros/:id/aplicar` y `POST /aplicaciones-de-cobros/:id/quitar`. Quitar deja la aplicación sin vigencia, anula con ella su cruce y la diferencia menor que ese cobro perdonó en el mismo cargo, y avisa a Libro de ventas si el cargo quedó sin movimientos. Un recibo sin nada libre responde `cobro_sin_saldo_a_favor` |
+| Cruce entre clases | `POST /cobros/:id/cruzar` con `cobros.cruzar-clases`; entre la misma clase responde `cruce_innecesario` |
+| Devolver | De recibos con sobrante y de notas sin aplicar. Cada una lleva medio, referencia y quién recibe (ver la respuesta del representante). Con Bancos, cheque o nota de débito con el concepto `devolucion_a_cliente`; el resto queda sin movimiento. Lo de un cobro `directo` pide la autorización de **otra** persona (`devolver_saldo_directo`) |
+| Efectivo devuelto de la mano | Solo lo devuelto **en efectivo** baja «Valores por depositar»: de su recibo directo en efectivo si no se había depositado (también de los pendientes y del depósito), y si no, de la línea «Devuelto en efectivo sin recibo por depositar». Un recibo devuelto por completo ya no se puede depositar |
+| Diferencia menor | Al cobrar (`diferenciasMenores`, con `ajustes.crear`) o sola (`POST /ajustes`). El tope de `ajustes.tope_diferencia_menor` es **por documento**, sumando las que ya tiene. Solo la causa `diferencia_menor` |
+| Anular cobro | `POST /cobros/:id/anular` (§8.4 de cartera): no si es de caja, de carga inicial o de un grupo, si ya se depositó o si de él se devolvió algo. Un `directo` pide la autorización `anular_cobro_directo` y, si es de un día anterior, `pagos.anular-turno-cerrado` |
+| Bancos | El aviso `bancos.movimiento_por_cambiar` rechaza cambiar el cheque o la nota de una devolución vigente (`movimiento_de_una_devolucion`) |
+| Funciones | Todo lo que escribe pide `cartera`; las lecturas están exentas. No pide caja, Inventarios, Bancos ni Contabilidad |
+| Migraciones | `0014` (medio, referencia, quién recibe y autorización de `devoluciones`, con su relleno), `0015` (función `autorizadora_de_operacion`, para que el reporte diga quién autorizó sin ver la caja) y `0016` (con qué autorización se anuló el cobro) |
+
+**Unión de CXC-4 con CXC-3b (2026-12-22).** Cada paso se aprobó por separado; al juntarlos se corrigió lo que solo fallaba combinado:
+
+- **El recibo se reimprime como se entregó.** Muestra las aplicaciones, las retenciones y lo perdonado que **nacieron con el cobro**: las que se
+  registraron en su misma transacción (`creado_en` igual al del cobro) y no vienen de un traslado ni de un cruce. Aplicar, cruzar, quitar, devolver o
+  anular después no cambia sus documentos, sus montos, «a favor» ni «Anticipo»; solo su estado. Lo que hoy cubre el cobro se ve en su ficha.
+- **Lo devuelto no va en el recibo:** ocurrió después y tiene su propio documento. **Lo perdonado al cobrar sí:** sin ese renglón, el saldo nuevo no
+  cuadra con lo pagado. El saldo nuevo ya lo descuenta.
+- **Un cobro que entró por la caja todavía no se anula:** lo trae VCJ-8. Mientras tanto el mensaje dice qué sí se puede hacer.
+
+**Huellas para autorizar** (la pantalla calcula el mismo sha-256 en hexadecimal, con las partes unidas por `|`):
+devolver = `devolver_saldo_directo|clienteId|fecha|totalEnCentavos|medio|id:centavos…` (orígenes ordenados); anular =
+`anular_cobro_directo|cobroId`.
+
+**Pendiente:**
+
+1. ~~**CXC-4c** (pantallas)~~ Hecho: ver «CXC-4c: pantallas».
+2. ~~Caja encendida, medio de la devolución sin Bancos y devolución anulada tras un depósito~~ Resueltos: ver la respuesta del representante del usuario, abajo.
+3. **CXC-3b-R** (era de CXC-3b, que se unió sin ella): la devolución en efectivo desde un turno abierto (punto 1 de la respuesta).
+4. **VCJ-7:** la pantalla, la impresión y el Excel de «Cobrado sin caja ni banco» con su sección «Devoluciones» y el cuadre (punto 4). El servidor ya entrega los datos.
+5. La causa `baja_de_abono` de `ajustes_de_saldo` (§6.8 de cartera) no tiene todavía caso de uso.
+6. Los eventos nuevos (`saldo_a_favor_aplicado` y `_desaplicado`, `ajuste_registrado` y `_anulado`, `devolucion_registrada` y `_anulada`, `cobro_anulado`) no tienen regla contable: entran con VCJ-12.
+7. CXC-5 (cheque rechazado) debe tratar lo ya devuelto y las diferencias menores del cobro; «Saldo a favor por clase de recibo» es de CXC-7.
+
+#### Respuesta del representante del usuario (2026-12-22): revisión de CXC-4
+
+_Reemplaza los pendientes 2, 3 y 4 de «CXC-4: decisiones» y corrige sus filas «Devolver», «Efectivo devuelto de la mano» y «Migraciones», y la huella de devolver. El dueño puede revisar y cambiar estas respuestas._
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `contador-guatemala` | Correcto con ajustes. La devolución se acredita al lugar de donde **salió** el dinero; «sin movimiento de Bancos» no significa «en efectivo». Rechazar ahora el efectivo que saldría de la caja y completarlo en CXC-3b. Devolver un pago de más no cambia la venta ni lleva nota de crédito; si se anuló o rebajó la venta, o era un anticipo ya facturado, primero va la nota. El saldo histórico alterado es un error contable de prioridad alta. A su criterio (opinión profesional, no ley), la bancarización no prohíbe devolver en efectivo un pago de más. Sin cotejar: texto literal de los arts. 17 y 29 de la Ley del IVA y vigencia del reglamento consultado; no se citan en pantalla |
+| `arquitecto-de-datos` | Migración pequeña sobre `devoluciones` (medio, referencia, autorización, restricciones e índice por fecha). `devueltoSinBancos` tiene el mismo defecto de corte que las aplicaciones. El hallazgo 6 no pide migración. La liga con el movimiento de caja es de CXC-3b |
+| `representante-del-usuario` | Conforme con ambos. Nada se escala |
+
+**1. Caja encendida y devolución en efectivo.** El efectivo que sale de la caja es siempre un movimiento `devolucion` en el turno abierto de hoy (§11.2, S-10).
+
+- **En CXC-4:** con la caja encendida se rechaza (`devolucion_en_efectivo_requiere_turno`) toda devolución en efectivo que no salga **solo** de recibos directos en efectivo por depositar. Mensaje: «Con la caja encendida, el efectivo se devuelve desde un turno abierto y esa opción todavía no está disponible. Devuélvalo por otro medio o aplíquelo a otra factura». En el caso admitido, la pantalla avisa: «Entréguelo del efectivo guardado, no de la caja».
+- **En CXC-3b-R (era de CXC-3b; también con Bancos activo):**
+  - Exige turno abierto y efectivo suficiente, y crea el movimiento en la misma transacción, ligado desde la devolución. Un turno cerrado no se toca.
+  - Si el turno es de otra persona, su responsable acepta.
+  - Al anular, el movimiento se revierte si el turno sigue abierto. Si ya cerró, exige `pagos.anular-turno-cerrado` y el dinero entra en el turno abierto de hoy.
+- **Configurable:** nada; es la integridad del arqueo.
+
+**2. Medio, referencia y persona de la devolución (§24.8-M.2, §24.10-L2 y L3).** El medio es obligatorio y cada devolución lleva uno solo. Si los orígenes no lo admiten todos, se hacen dos devoluciones y la pantalla lo explica.
+
+| Situación | Medios |
+|---|---|
+| Bancos activo y todos los orígenes son recibos directos en efectivo, vigentes y sin depositar | Efectivo (hasta lo que quede por depositar de cada recibo), cheque o nota de débito |
+| Bancos activo, cualquier otro origen | Cheque o nota de débito |
+| Sin Bancos, caja apagada | Efectivo, cheque, transferencia o tarjeta |
+| Sin Bancos, caja encendida | Los mismos, con el efectivo limitado por el punto 1 |
+
+- **Referencia:** obligatoria en cheque, transferencia o tarjeta sin movimiento de Bancos; opcional en efectivo. Con movimiento vale la del cheque o la nota. Ningún dato que llegue se descarta sin aviso.
+- **Persona:** se guarda quién la registró, quién la autorizó y quién recibió el dinero (`recibido_por`: se propone el nombre del cliente y se puede cambiar).
+- **Segunda persona:** obligatoria en todo lo nacido de un cobro directo, con cualquier medio y sin autoaprobación (VU-P2). La huella incluye el medio en servidor y cliente: autorizar una transferencia no autoriza efectivo.
+- **Predeterminado en pantalla:** el medio original, si está disponible (S-10); si no lo hay o no se admite, el usuario elige.
+- **Ayuda:** entregar al cliente su mismo cheque no es una devolución; es anular el cobro.
+- **Configurable:** nada nuevo. Los medios dependen de las funciones y módulos que enciende cada empresa.
+
+**Migración de `devoluciones`:**
+- Columnas: `medio` (no nula: `efectivo`, `cheque`, `nota_de_debito`, `transferencia`, `tarjeta`), `referencia` (hasta 100 caracteres), `recibido_por` y `autorizacion_id` (nulas; la autorización, con llave compuesta que incluye `empresa_id`). El dominio exige `recibido_por` en las devoluciones nuevas.
+- Restricciones: solo cheque y nota de débito llevan movimiento; la nota de débito siempre lo lleva; sin movimiento y sin ser efectivo, la referencia es obligatoria.
+- Índice `(empresa_id, fecha)`.
+- Relleno: con movimiento, su tipo en Bancos; sin movimiento, `efectivo`, como ya se contaban. No cambia ningún saldo.
+- El DTO y el evento `devolucion_registrada` llevan `medio` y `referencia` para que VCJ-12 elija la cuenta.
+
+**3. «Valores por depositar» solo resta lo devuelto en efectivo.**
+- Lo devuelto por otro medio no lo baja; sin Bancos va a `bancos_por_identificar`.
+- Sin Bancos, el efectivo devuelto que no salió de un recibo por depositar (por ejemplo, una nota de crédito) baja el saldo general en una línea propia, «Devuelto en efectivo sin recibo por depositar», y no se resta de ningún recibo.
+- Si el saldo queda negativo, se avisa y no se bloquea (V-L2).
+- No se anula una devolución en efectivo si su recibo se depositó **después** de ella por el resto (`devolucion_de_recibo_depositado`): primero se anula el depósito. Si el recibo ya estaba depositado antes de devolver, sí se puede anular y se revierte la línea general.
+
+**4. Reporte «Cobrado sin caja ni banco» (§24.8-E.5).** Lleva una sección «Devoluciones» en pantalla, impresión y Excel.
+- **Columnas:** fecha, número, cliente, recibo de origen y su fecha, clase (formal o control), medio, referencia, monto, quién registró y quién autorizó. Si una devolución sale de varios recibos, cada línea muestra la parte del suyo.
+- **Fecha:** la de la **devolución**, no la del recibo.
+- **Cuadre visible:** saldo anterior + efectivo y cheques cobrados − devuelto en efectivo − depositado = «Valores por depositar» a la fecha. Lo devuelto por otros medios lleva total aparte, con la nota «no baja el efectivo».
+- **Anuladas:** se marcan y cuentan hasta su fecha de anulación, igual que los depósitos.
+- **Celular:** tarjetas, con los totales arriba.
+- **Configurable:** nada; este reporte no se puede apagar.
+
+**5. Texto al anular un cobro.** `deposito`: «El movimiento que este cobro creó en Bancos también se anula». `nota_ligada`: «La nota de crédito sigue en Bancos y el saldo del banco no cambia. Queda libre para ligarla a otro cobro». Los demás no mencionan Bancos. Lleva prueba.
+
+**6. Saldos a una fecha de corte (prioridad alta; se corrige primero).** Anular un cobro solo da de baja las aplicaciones y retenciones aplicadas que seguían vigentes; no cambia la fecha de baja de las ya quitadas. `devueltoSinBancos` cuenta al corte la devolución vigente o anulada después de esa fecha. La prueba aplica, quita, anula con el repositorio y lee un corte intermedio. Una columna propia de fecha de baja queda como mejora posterior.
+
+**7. Aviso por devolución grande en efectivo.** Al devolver en efectivo desde cierto monto, la pantalla sugiere cheque o transferencia. Solo avisa y no cita ley, porque es una buena práctica de control. Configuración `cuentas-por-cobrar.devoluciones.aviso_de_efectivo_desde` (empresa, cuenta e instalación), predeterminado `30000.00`; `0` lo apaga. Es independiente del umbral legal de bancarización de Libro de compras.
+
+**8. Pruebas que faltan para cerrar el paso.**
+- Anular un cobro con retenciones: la constancia **no** se anula ni cambia su número, fecha o período; vuelve a pendiente y se puede usar en otro cobro una sola vez.
+- Devolver con cheque y anular esa devolución.
+- El cruce entre clases que sí procede, por la API y con PostgreSQL: crear, saldo, quitar y anular.
+- Volver a ligar una nota de Bancos después de anular el cobro que la usaba.
+- Devolver en efectivo lo directo con Bancos activo, sin alterar datos por SQL.
+
+**Pendientes anotados (no son de CXC-4), como opciones por empresa:**
+- Devolver en efectivo, con Bancos activo y sin pasar por la caja, saldos que no nacieron de un recibo directo en efectivo. Apagada por omisión.
+- Tope de devolución en efectivo. Sin tope por omisión; se programa si un cliente lo pide.
+
+**Cómo quedó programado (2026-12-22):** el aviso de efectivo grande se declaró en los niveles **empresa e instalación** y no en el de la cuenta, por la regla del proyecto (la configuración de Ventas y cobros nunca va en la cuenta). «Recibo directo en efectivo por depositar» cuenta solo los de efectivo: de un recibo directo con cheque, lo devuelto en efectivo va a la línea general. El cruce por la API usa un cargo de control sembrado en la base, porque todavía ningún caso de uso crea ese cargo (VCJ-8). Quedan anotados como opciones por empresa, sin programar, los dos pendientes del final de la respuesta.
+
+### CXC-4c: pantallas (2026-12-22)
+
+| Pantalla | Cómo quedó |
+|---|---|
+| Saldos a favor (`/cuentas-por-cobrar/saldos-a-favor`, menú y estado de cuenta) | Cliente → total, recibos y notas. Cada uno con «Aplicar a facturas» (recibo: en la misma pantalla, con «Repartir desde la más vieja»; nota: lleva a «Aplicar nota de crédito»), «Cruzar» (solo si hay facturas del otro tipo) y «Devolver» |
+| Devolver (`/cuentas-por-cobrar/devoluciones/nueva`) | Varios orígenes a la vez con «Todo», total siempre a la vista, resumen antes de confirmar. Solo ofrece los medios que admiten los saldos marcados (propone el original), pide referencia y quién recibe, y avisa de la caja y del efectivo grande. Si sale de un cobro directo pide a otra persona |
+| Devoluciones | Lista con filtros de cliente y estado, ficha con de qué saldo salió y «Anular» con motivo |
+| Ficha del cobro | «Anular cobro» (dice qué hay que deshacer antes si no se puede; un directo pide a otra persona), «Quitar» en cada factura cubierta, las diferencias perdonadas con «Anular» y el enlace al saldo a favor |
+| Cobrar | Casilla «Perdonar los Q x que faltan» en la factura cuando lo que falta cabe en el tope de la empresa |
+| Ficha del documento | Diferencias menores: verlas, «Perdonar diferencia» y anular |
+
+- Cada acción pide su permiso y la función `cartera` encendida; el menú de saldos y devoluciones solo aparece con ella. Las lecturas
+  siguen abiertas por dirección.
+- Cambios pequeños en el servidor, sin migración: `GET /cuentas-por-cobrar/autorizaciones/caja` (la venta directa, para armar las dos
+  autorizaciones sin el permiso de ver cajas) y `ajustes.tope_diferencia_menor` pasa a ser `publica` para ofrecer el perdón solo cuando cabe.
+
+#### Respuesta del representante del usuario (2026-12-22): segunda revisión de CXC-4
+
+_Amplía los puntos 4 y 6 de la respuesta anterior y reemplaza la fórmula del cuadre del punto 4. El dueño puede revisar y cambiar estas respuestas._
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `contador-guatemala` | Correcto con ajustes. La anulación surte efecto en su propia fecha, nunca hacia atrás; el defecto es real y de prioridad alta. El mismo corte vale para los cheques rechazados y los totales por medio, y la lista incluye los recibos anteriores anulados en el período. Anular no es devolver. Recomienda calcular «depositado» desde los depósitos reales (puede ir en VCJ-7). Leyó los arts. 373 y 376 del Código de Comercio solo en resumen, y aplicarlos a este auxiliar es interpretación suya: no se citan en pantalla. Sin objeción sobre el tope |
+| `arquitecto-de-datos` | Se corrige en CXC-4 sin migración, índices ni cambios de RLS: las fechas de anulación y de rechazo ya existen y son obligatorias en su estado. Un solo criterio de «contaba al corte», escrito una vez. «Efectivo sin depositar» no se toca |
+| `representante-del-usuario` | Conforme con ambos, con una precisión sobre los cheques rechazados ya depositados (punto 10). Nada se escala |
+
+**9. Tope de la diferencia menor en la pantalla.** `cuentas-por-cobrar.ajustes.tope_diferencia_menor` es `publica`; `vencimientos.meses_por_omision` deja de serlo, porque el cliente no la usa.
+- **Predeterminado:** `1.00` por documento, sumando lo ya perdonado.
+- **Configurable:** por empresa e instalación, como ya estaba. Con `0` no se ofrece «Perdonar» ni al cobrar ni en la ficha del documento. El servidor sigue validando.
+- **Prueba:** el tope cambiado por la empresa llega en la sesión.
+
+**10. Cobro directo anulado y saldos a una fecha (prioridad alta).** Anular un cobro no cambia los saldos de fechas anteriores.
+- **Criterio único al corte `f`:** cuenta el cobro con `fecha <= f` que siga vigente o cuya fecha de baja (`fecha_de_anulacion` o `fecha_de_rechazo`) sea posterior a `f`. El día de la baja ya no cuenta. Se escribe una sola vez y lo usan «Valores por depositar», lo devuelto, la lista, los totales por medio y «cobrado».
+- **Fecha de anulación:** siempre la del día; no se puede retrofechar.
+- **Cuadre (reemplaza la fórmula del punto 4):** saldo anterior + efectivo y cheques cobrados − anulado de recibos anteriores − devuelto en efectivo − depositado = «Valores por depositar» a la fecha.
+- **«Anulado de recibos anteriores»:** solo efectivo y cheques, de recibos con fecha anterior a `desde` y anulados entre `desde` y `hasta`. Se muestra si no es cero.
+
+| Caso | Lista | Cuadre |
+|---|---|---|
+| Cobrado en el período y anulado después del `hasta` | Marcado «Anulado el <fecha>» | Suma en «cobrado» |
+| Cobrado y anulado dentro del período | Marcado | No suma ni resta |
+| Cobrado antes y anulado dentro del período | En la sección «Anulados de períodos anteriores» | Resta en «Anulado de recibos anteriores» |
+| Cobrado y anulado antes del período | No aparece | Ya descontado en el saldo anterior |
+
+- **Detalle de cada anulado:** número, fecha, fecha de anulación, motivo, medio, monto, quién lo registró, quién lo anuló y quién lo autorizó. El servidor lo entrega desde ahora.
+- **Tarjeta y transferencia:** sus anulados se marcan en la lista, pero no bajan «Valores por depositar».
+- **Cheques rechazados:** el criterio al corte queda listo ahora. CXC-5 agrega su línea y sus pruebas. Un cheque que ya estaba depositado cuando lo rechazan no se resta como anulado de recibos anteriores, porque ya había salido de «Valores por depositar».
+- **«Efectivo sin depositar»:** no cambia; muestra lo pendiente a hoy.
+- **Ayuda en «Anular cobro»:** «Si recibió el dinero y se lo regresa al cliente, use Devolver». Entregarle su mismo cheque sí es anular (punto 2).
+- **Configurable:** nada. Es la exactitud de un saldo histórico y la base del conteo mensual (VU-P2), igual para todo rubro y régimen. Siguen iguales la segunda persona y `pagos.anular-turno-cerrado` para cobros de un día anterior.
+
+**Pruebas para cerrar el paso (PostgreSQL real):**
+1. Cobro en efectivo de Q1,000 del 31 de enero, anulado el 2 de febrero. Enero da Q1,000 por depositar y conserva su recibo, antes y después de anular. Febrero abre con Q1,000, muestra Q1,000 en «Anulado de recibos anteriores», Q0 en «depositado» y cierra en Q0.
+2. Cobro hecho y anulado en el mismo período: aparece marcado y no suma ni resta.
+3. Cobro depositado, con el depósito anulado y luego el cobro anulado: se lee un corte en cada tramo.
+4. Cobro con una devolución en efectivo anulada y luego anulado él: se lee un corte antes de cada anulación.
+5. Cobro con tarjeta o transferencia anulado al mes siguiente: no mueve «Valores por depositar».
+6. En un período sin depósitos anulados, «depositado» coincide con la suma real de `depositos_de_efectivo_recibos.monto`.
+
+**Pendientes anotados (no bloquean CXC-4):**
+- **VCJ-7:** la línea y la sección nuevas van en pantalla, impresión y Excel. «Depositado» se calcula desde los depósitos reales, por el monto de los recibos ligados, y si no cierra se muestra «Diferencia por revisar». Lo anulado en el período de devoluciones y depósitos anteriores se muestra aparte, para que «devuelto» y «depositado» no salgan en negativo.
+- **CXC-5:** cheque directo rechazado, depositado y sin depositar, en el cuadre.
+- **VCJ-12:** el asiento de la anulación usa la `fechaDeAnulacion` del evento, para que el auxiliar coincida con el mayor.
+
+**Cómo quedó programado (2026-12-22):** el criterio al corte vive en `vigencia-al-corte.sql.ts`. El reporte entrega `anulacion` en cada cobro, la sección `anuladosDePeriodosAnteriores` y `cuadre.anuladoDeRecibosAnteriores`. Para poder decir quién autorizó la anulación hizo falta una migración, contra lo previsto por `arquitecto-de-datos`: `0016` agrega `cobros.autorizacion_de_anulacion_id` (nula, solo en anulados), igual que la devolución guarda su autorización; no cambia índices ni RLS. La prueba 4 fija las fechas de la devolución como el dueño de la base.
+
+#### Respuesta del representante del usuario (2026-12-22): aprobaciones de Bancos en las devoluciones
+
+_Cierra el «Para decidir» de «Menor de CXC-4» (`DONDE-QUEDAMOS.md`). Lo programa CXC-3b-R. Sigue la numeración de las dos respuestas anteriores: completa el punto 1 (efectivo de la caja) y amplía la huella del punto 2. Ya lleva las correcciones del contador y de `seguridad`; la respuesta siguiente explica cada una. El dueño puede revisar y cambiar estas respuestas._
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `contador-guatemala` | Con la aprobación de Bancos encendida, una sola persona puede devolver con cheque o nota de débito un saldo que no nació de un cobro directo. Recomienda exigir otra persona cuando la aprobación aplica, por control interno. La alternativa que dio es aceptar el hueco y decirlo en la ayuda, como en los anticipos de Cuentas por liquidar. Su dictamen de aprobaciones del 2026-11-18 ya aclara que es control interno y no una obligación legal |
+| `representante-del-usuario` | Conforme con exigirla. Los puntos 13, 14 y 15 los agregó él. El contador y `seguridad` los revisaron después y los confirmaron con los cambios que explica la respuesta siguiente |
+
+**11. Otra persona cuando Bancos pide aprobación.** Antes de emitir el cheque o la nota de débito, la devolución consulta `bancos.evaluar_aprobacion`. Si aplica, otra persona la autoriza, sin importar de qué recibo o nota salió el saldo. Sin Bancos no se consulta nada.
+
+**Para que nadie parta un monto y quede bajo el nivel** (con la aprobación de ese medio encendida):
+
+- Lo pagado a cualquiera de los nombres del cliente se suma junto: el que se muestra, la razón social, el comercial y sus nombres y apellidos, comparados como en Bancos, sin tildes ni mayúsculas.
+- Se pide siempre, sin mirar el monto, si la devolución lleva una fecha anterior a hoy o si el cheque o la nota va a nombre de alguien que no es el cliente.
+- Con `acumular_por` en `no`, ninguna de las dos aplica: esa empresa ya eligió ver cada pago por separado.
+
+**Cómo funciona:**
+
+- Sin autorización se rechaza con código propio (p. ej. `devolucion_requiere_otra_persona`, 422) y no se crea nada: ni movimiento ni número.
+- La consulta a Bancos, el uso de la autorización y el movimiento van en la misma transacción. Se consulta con el nombre que de verdad se imprime: el escrito o, si está vacío, el del cliente.
+- La pantalla intenta la devolución; si el servidor responde ese código, abre la ventana de autorización y la reenvía sin perder lo escrito. Lo hace `conAutorizacion`, que hoy solo reacciona a `autorizacion_requerida` y debe aceptar también el código nuevo.
+- No pasa por la bandeja de solicitudes de Bancos: la otra persona autoriza al momento.
+- Si Bancos pide dos aprobadores, basta una autorización, porque quien registra y quien autoriza ya son dos personas (Q-A7 a). En ese caso autoriza alguien con `bancos.solicitudes.aprobar` (punto 13).
+- **Por qué:** el dueño aceptó que la separación se encienda sola con la aprobación de Bancos, porque sin ella la aprobación se salta pagando desde otro módulo (Q-A3 a). El hueco de Cuentas por liquidar se aceptó porque cerrarlo cambiaba un flujo ya aprobado (Q-A6 c); aquí la autorización de otra persona ya existe.
+
+**12. Configuración: la de Bancos, sin variable propia** (§3.8 de aprobaciones de Bancos).
+
+| Variable | Por omisión | Qué decide |
+|---|---|---|
+| `bancos.aprobaciones.cheques` y `.notas_de_debito` | Apagadas | Si se pide otra persona, cada medio por separado |
+| `bancos.aprobaciones.niveles` | Desde Q0.00 | Desde qué monto |
+| `bancos.aprobaciones.acumular_por` | Por día | Cómo se suma lo pagado al mismo beneficiario |
+
+Con los valores por omisión se devuelve como hoy. Estas variables y `bancos.aprobaciones.transferencias` pasan a ser `auditada` y solo del nivel empresa antes del primer cliente (paso AB-8): hoy se apagan sin dejar motivo ni valor anterior, y ahora también deciden las devoluciones. No se puede eximir solo a las devoluciones: para Bancos, la orden de otro módulo siempre pide aprobación, igual que en Cuentas por pagar, Caja chica y Planilla.
+
+**13. Quién autoriza.** Alguien distinto de quien registra, que trabaje en la empresa y tenga `cuentas-por-cobrar.devoluciones.crear` o `bancos.solicitudes.aprobar`. El segundo es el permiso de quien la empresa ya designó para aprobar cheques, y es el único que sirve en dos casos: desde el monto en que Bancos pide dos aprobadores y cuando el cheque o la nota va a nombre de alguien que no es el cliente. Si no, dos cajeros podrían autorizarse entre sí cualquier monto. La regla de una acción admite hoy un solo permiso: la acción nueva acepta cualquiera de los dos y `devolver_saldo_directo` sigue solo con `devoluciones.crear`.
+
+- Nadie se autoaprueba cuando la autorización la pide Bancos, ni con acceso total ni siendo el único usuario. Cuando solo la pide VU-P2, hoy tampoco; para un negocio de una sola persona falta la respuesta del dueño (punto 17). El servidor lo revisa al conceder la autorización y otra vez al usarla.
+- El superacceso tampoco autoriza. Ya queda fuera de forma expresa: la verificación de la contraseña lo rechaza y la lista de personas de la empresa no lo incluye. Falta la prueba.
+- Tampoco autoriza quien usa una contraseña que le puso otra persona, hasta que él mismo la cambie (§24.10-Z.2, decisión del dueño). Rige en toda autorización de Ventas y cobros, también al autoaprobarse; hoy solo se revisa al apagar funciones. A un usuario recién creado no se le bloquea, porque darle el permiso a alguien de confianza es la salida que ofrece el mensaje: el reporte muestra desde cuándo es usuario y quién lo dio de alta.
+- Si el saldo también nació de un cobro directo, rige además VU-P2: quien autoriza tiene `devoluciones.crear` y no cobró ese recibo. Basta una persona que cumpla las dos reglas; en los dos casos de arriba, alguien con los dos permisos.
+- Quien cobró no autoriza, pero sí puede registrar la devolución para que la otra persona la autorice. Si los recibos los cobraron personas distintas y nadie queda libre, se hace una devolución por cada una. El servidor lo revisa antes de conceder la autorización y el mensaje lo explica; hoy acepta la contraseña y rechaza la devolución después.
+- La ficha de la devolución dice quién la registró, quién la autorizó, con qué permiso y por qué se pidió.
+- **Si nadie más puede autorizar,** se rechaza y el mensaje da las salidas (punto 16). Le pasa a la empresa que encendió la aprobación sin tener quién apruebe, que tampoco puede emitir ese cheque desde Bancos, y al negocio de dos personas cuando el saldo nació de un cobro directo y la otra fue quien cobró. En este segundo caso la salida es cambiar los papeles: registra quien cobró y autoriza la otra.
+- **Fijo:** la empresa decide si enciende el control; encendido, si alguien pudiera autorizarse a sí mismo no habría control.
+
+**14. Efectivo y anulación.** La aprobación de Bancos no mira el efectivo. El que sale de la caja lleva el control de la caja, esté o no encendida esa aprobación; si no, sería la forma de saltársela.
+
+| Turno de donde sale | Quién más interviene |
+|---|---|
+| De otra persona | Su responsable acepta, por cualquier monto (punto 1). Esa aceptación es la segunda persona. Así queda definida `aceptar_devolucion`: sin permiso propio, solo el responsable de ese turno y nunca autoaprobada |
+| De quien devuelve | Otra persona con `devoluciones.crear` y acceso a la caja (§4.8, VJ-P12). Si no existe otra, se permite y queda `autoaprobada`, con el bloqueo de 30 días de VU-P8 |
+| Cualquiera, si el saldo nació de un cobro directo | Rige además VU-P2: quien acepta o autoriza tiene `devoluciones.crear` y no cobró ese recibo. Si el responsable del turno no cumple, la devolución no sale de ese turno: se hace desde otro o por otro medio |
+
+- **Configurable:** `cuentas-por-cobrar.devoluciones.tope_de_caja_sin_autorizacion` (nombre propuesto; solo del nivel empresa, como `cobros.tope_directo`, y `auditada`). Sobre ese monto se pide otra persona en el turno propio. Cuenta junto lo que esa persona ya devolvió hoy sin autorización, a cualquier cliente y desde cualquier turno, según el día en que se registra y no la fecha escrita. Por omisión `0`: siempre se pide. Se cambia en «Controles de ventas y caja», junto al tope de gasto, y esa pantalla pasa a pedir el motivo. Lo devuelto bajo el tope también sale en el reporte. No es el tope máximo de devolución en efectivo que quedó pendiente en la primera respuesta.
+- **Saldo nacido de un recibo directo, con cualquier medio:** no cambia; siempre pide otra persona, distinta de quien cobró (VU-P2). Para un negocio de una sola persona falta la respuesta del dueño (punto 17).
+- **Devolución autoaprobada desde el turno propio:** sale marcada en el reporte y lleva constancia firmada (punto 18). El arqueo no descubre una devolución inventada, porque baja a la vez lo esperado y lo contado. Mientras no existan el reporte y la constancia, la marca se ve en la ficha y en la lista.
+- **Anular una devolución** no pide otra persona, con ningún medio: no saca dinero ese día (§3.5 de Bancos). Siguen el permiso, el motivo y la auditoría.
+  - Revive un saldo que quizá ya se pagó, así que solo se anula si el dinero o el cheque volvió. La ventana lo dice, el reporte muestra quién la anuló y por qué, y quien autorice una nueva devolución de ese saldo ve la anterior.
+  - Exige `pagos.anular-turno-cerrado` si el turno ya cerró y también si es una devolución sin caja ni Bancos de un día anterior, como en §24.8-M.1. Esto último hoy no se revisa.
+  - Si el efectivo vuelve al turno abierto de otra persona, su responsable lo acepta.
+  - Volver a devolver pide otra autorización.
+
+**15. Qué cubre la autorización (fijo).** El servidor calcula la huella y el monto con los datos de la devolución, como ya hace en `aceptar_turno`, y los guarda con la autorización; el navegador deja de mandarlos. La huella suma el beneficiario que de verdad se imprime, la cuenta o chequera, si el cheque es no negociable, quién recibe, la referencia y el motivo; en la caja, también el turno y su responsable. Se arma como un objeto con versión y nombres fijos, nunca uniendo textos con un separador. Se corrige también en `devolver_saldo_directo`. Antes de escribir su contraseña, quien autoriza ve lo que devuelve el servidor: monto, medio, cuenta o chequera, beneficiario, quién recibe, cliente, de qué recibos sale, con su fecha y quién los cobró, y el motivo. Un aviso señala si quien recibe o el beneficiario no es el cliente. No es configurable: lo que se paga tiene que ser lo que se autorizó (Q-A8 a).
+
+Las autorizaciones que pide Bancos y las del turno propio llevan acciones nuevas, que piden migrar el check de `autorizaciones_de_caja` (`aceptar_devolucion` ya está en él). No se reutiliza otra acción, porque la auditoría diría que se autorizó otra cosa. Los nombres y la migración los define `arquitecto-de-datos`. Al usar `aceptar_devolucion` se comprueba que aceptó el responsable de ese turno y que el turno sigue abierto.
+
+**16. Textos de ayuda**
+
+| Dónde | Texto |
+|---|---|
+| Devolver, con cheque o nota de débito y la aprobación de ese medio encendida | «Su empresa pide aprobación para este medio. Según el monto, la fecha o a nombre de quién vaya, otra persona tendrá que autorizar la devolución» |
+| Ventana de autorización, por Bancos | «Para devolver Q[monto] con [medio] de [cuenta] a nombre de [beneficiario], otra persona debe autorizarlo con su usuario y contraseña. Puede hacerlo quien tenga permiso para devolver saldos a favor o para aprobar solicitudes en Bancos». Si en ese caso solo sirve el segundo permiso (punto 13), nombra solo ese |
+| Nadie más puede autorizar, por Bancos | «Su empresa pide que otra persona autorice este medio, y ahora nadie más puede hacerlo. Dé a alguien de confianza el permiso de devolver saldos a favor o el de aprobar solicitudes de Bancos, o aplique el saldo a otra factura. Si usted le pone la contraseña, esa persona debe cambiarla antes de autorizar». Nombra solo el permiso que sirva en ese caso. No sugiere apagar la aprobación ni pagar en efectivo para evitarla |
+| Nadie más puede autorizar, saldo de un cobro directo | «Este dinero se recibió sin caja ni banco, y para devolverlo hace falta otra persona. Dé a alguien de confianza el permiso de devolver saldos a favor: solo tendrá que escribir aquí su usuario y contraseña. También puede aplicar el saldo a otra factura. Si usted le pone la contraseña, esa persona debe cambiarla antes de autorizar» |
+| La otra persona fue quien cobró | «[Nombre] recibió este dinero y no puede autorizar su devolución. Que [Nombre] la registre con su usuario y autorícela usted» |
+| Quien autoriza usa una contraseña que le puso otra persona | «[Nombre] todavía usa la contraseña que le pusieron. Debe entrar con su usuario y cambiarla antes de autorizar». Solo se muestra si la contraseña escrita es la correcta |
+| Ventana de autorización, turno propio | «Para devolver Q[monto] en efectivo de la caja a [quien recibe], otra persona debe autorizarlo. Si usted es la única persona con este permiso, escriba su usuario y contraseña: quedará marcada como autoaprobada en el reporte» |
+| Autoaprobación bloqueada (VU-P8) | «No puede autorizarla usted hasta el [fecha], porque hace poco se le quitó el acceso a otra persona con este permiso. Dé el permiso a alguien de confianza o espere a esa fecha» |
+| Turno de otra persona | «Este dinero sale del turno de [responsable]: esa persona debe aceptarlo con su usuario y contraseña» |
+| Anular una devolución | «Anule solo si el dinero o el cheque volvió a sus manos. Si vuelve a devolverlo, habrá que autorizarlo de nuevo». Si el dinero vuelve al turno abierto de otra persona, agrega: «[Responsable] debe aceptarlo con su usuario y contraseña» |
+| Configuración: `bancos.aprobaciones.cheques` y `.notas_de_debito` | «Las devoluciones a clientes no crean una solicitud: otra persona las autoriza al momento en Ventas y cobros. El efectivo de la caja lleva su propio control» |
+| Configuración: `bancos.aprobaciones.niveles` | «Las devoluciones a clientes también llevan dos personas: una la registra y otra la autoriza. Con fecha anterior a hoy, o a nombre de alguien que no es el cliente, se pide siempre, sin mirar el monto, salvo que elija “Sin sumar”» |
+| Controles de ventas y caja: tope de devolución en efectivo | «Cuánto puede devolver una persona en un día, en efectivo de su caja, sin que otra lo autorice. Con 0, siempre se pide otra persona» |
+
+**Pruebas del paso** (además de las que ya lista «Menor de CXC-4»):
+
+1. Con la aprobación apagada, una sola persona devuelve con cheque y con nota de débito. Sin Bancos no se consulta la aprobación.
+2. Encendida y sin autorización: responde el código propio y no queda movimiento, número ni devolución. Encender solo los cheques no afecta a las notas de débito, ni al revés.
+3. Bajo el monto no se pide. Si dos devoluciones del mismo día al mismo beneficiario lo pasan juntas, la segunda pide autorización; con `acumular_por` en `no`, no la pide. Lo mismo si una va al nombre que se muestra del cliente y la otra a su razón social. Con fecha anterior a hoy, o a nombre de alguien que no es el cliente, se pide aunque no llegue al monto, salvo con `acumular_por` en `no`. Con dos aprobadores basta una autorización, de alguien con `bancos.solicitudes.aprobar`.
+4. Autoriza otra persona con `devoluciones.crear`, y también otra con solo `bancos.solicitudes.aprobar`. No sirven quien registra, quien no tiene ninguno de los dos, alguien de otra empresa ni el superacceso. Tampoco quien usa una contraseña que le puso otra persona, hasta que la cambie. Desde el monto de dos aprobadores, o a nombre de alguien que no es el cliente, no sirve quien solo tiene `devoluciones.crear`.
+5. Empresa sin nadie más que pueda autorizar: el mensaje da las salidas y no sugiere apagar la aprobación ni usar la caja. La devolución pasa al dar el permiso a otra persona, al subir el monto y al apagar la aprobación.
+6. Saldo de un cobro directo con la aprobación encendida: basta una autorización; no sirve quien cobró ni quien solo tiene `bancos.solicitudes.aprobar`. Con dos personas, a quien cobró se le rechaza antes de conceder la autorización, y la devolución pasa cuando quien cobró la registra y la otra la autoriza.
+7. La autorización no sirve si cambia el cliente, la fecha, el monto, el medio, los saldos de origen o un dato del punto 15; tampoco dos veces, ni con dos usos a la vez, ni vencida. El navegador no manda huella ni monto: los calcula el servidor, también con textos que llevan separadores y tildes.
+8. Efectivo del turno propio: pide otra persona con la aprobación de Bancos encendida y apagada, y respeta el tope, también con dos devoluciones del mismo día que juntas lo pasan, aunque una lleve otra fecha escrita. En un negocio de una sola persona queda `autoaprobada`, salvo en los 30 días del bloqueo, y se revisa de nuevo al usar la autorización; igual en `anular_cobro_directo`, que hoy no lo hace.
+9. Efectivo del turno de otra persona: acepta su responsable y no se pide a nadie más; otro usuario no puede aceptar por él. Si el saldo nació de un cobro directo, no puede aceptarla un responsable sin `devoluciones.crear` o que cobró ese recibo.
+10. Anular una devolución con cheque, con nota y en efectivo no pide otra persona. La ficha conserva quién autorizó, y volver a devolver pide otra autorización. Una devolución sin caja ni Bancos de un día anterior exige `pagos.anular-turno-cerrado` para anularse, y la que vuelve al turno abierto de otra persona, que su responsable la acepte.
+11. Pantalla: al pedir la autorización no se pierde lo escrito; quien autoriza ve los datos del punto 15; la ficha dice quién registró, quién autorizó y por qué.
+12. Las frases de ayuda de las variables son iguales en servidor y cliente.
+
+**Pendientes anotados (no bloquean CXC-3b-R):**
+
+- **Pregunta al dueño sobre VU-P2:** el contador y `seguridad` ya la revisaron; su forma final está en la respuesta siguiente (punto 17). Mientras no responda, sigue como hoy: siempre otra persona.
+- **Autorizar a distancia:** hoy la otra persona escribe su contraseña en el mismo aparato. Sube de prioridad: es lo que necesita el dueño que no está en el negocio, y evita que su contraseña quede guardada en un navegador ajeno. Es la «solicitud de origen» de Q-A6 (a).
+- **Bancos (paso AB-8, antes del primer cliente):** `cheques`, `notas_de_debito`, `transferencias`, `niveles` y `acumular_por` pasan a ser `auditada` y solo del nivel empresa, con `bancos.configuracion` en la auditoría permanente. Lo revisó `seguridad`; el detalle está en la respuesta siguiente.
+
+#### Respuesta del representante del usuario (2026-12-22): visto bueno del contador y de seguridad a los puntos 11 a 16
+
+_Corrige los puntos 11 a 16 y manda sobre ellos donde se contradigan. Sigue la misma numeración. **CXC-3b-R se programa sin esperar al dueño:** mientras no responda la pregunta del punto 17, devolver un saldo nacido de un cobro directo sigue pidiendo siempre otra persona. El dueño puede revisar y cambiar lo demás._
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `contador-guatemala` | Puntos 11 a 16 correctos, con ajustes. «Siempre otra persona» no funciona en un negocio de una sola: no se puede cumplir, no detiene el dinero (esa persona sí puede anular sola el recibo y hacer otro) y empuja a inventar un segundo usuario. Recomienda que cada empresa elija y que la opción nazca apagada, como P-6 de Planilla, porque el sistema no sabe si su único usuario es el dueño o un empleado. Con dos o más personas no cambia nada. Es control interno: no conoce una ley de Guatemala que exija dos firmas. La ley sí pide devolver lo pagado de más y documentarlo; ningún artículo se cita en pantalla hasta cotejarlo con el texto oficial |
+| `seguridad` | Puntos 13, 14 y 15 confirmados, con correcciones. El «no» de hoy no protege: la misma persona puede anular el recibo, depositar menos con solo escribir un motivo o crear en minutos a la «otra persona». Recomienda permitirlo siempre, con marca. Encontró además que el monto autorizado lo declara el navegador, que la marca `autoaprobada` no sale en ningún reporte y que las aprobaciones de Bancos se apagan sin dejar motivo ni valor anterior |
+| `representante-del-usuario` | Acepta las correcciones de los dos, con los ajustes que se indican. Ambos quitarían la condición 3 de VU-P2 (§24.8-E) en un negocio de una sola persona y solo difieren en cómo empieza cada empresa. Cambiarla le toca al dueño |
+
+**Qué cambió en los puntos 11 a 16, y por qué**
+
+| Punto | Cambio | Por qué |
+|---|---|---|
+| 11 | Con la aprobación encendida, lo pagado a cualquiera de los nombres del cliente se suma junto. Además se pide siempre otra persona si la fecha es anterior a hoy o si el cheque o la nota va a nombre de alguien que no es el cliente. Con `acumular_por` en `no`, nada de esto aplica. Cómo se suman los nombres lo define `arquitecto-de-datos` | Bancos suma por la fecha escrita y por un solo nombre: cambiar uno de los dos bastaba para quedar bajo el nivel. Une lo que pidió el contador (sumar por cliente) y lo que pidió `seguridad` (la fecha) |
+| 11 | La consulta a Bancos, el uso de la autorización y el movimiento van en la misma transacción. `conAutorizacion` acepta el código nuevo | Lo pagado tiene que ser lo que se consultó. Hoy `conAutorizacion` solo reacciona a `autorizacion_requerida` |
+| 12 | Las variables de aprobación de Bancos pasan a ser `auditada` y solo del nivel empresa (paso AB-8) | Hoy se apagan sin motivo, y el archivo de la instalación cambia el control de todas las empresas a la vez |
+| 13 | Desde el monto de dos aprobadores, o a nombre de alguien que no es el cliente, solo sirve `bancos.solicitudes.aprobar` | Dos cajeros podían autorizarse entre sí cualquier monto |
+| 13 | No autoriza quien usa una contraseña que le puso otra persona, en toda autorización de Ventas y cobros. Al usuario recién creado no se le bloquea: el reporte lo muestra | Es decisión del dueño (§24.10-Z.2) y hoy solo se revisa al apagar funciones. Bloquear al recién creado cerraría la salida que ofrece el mensaje |
+| 13 | Quien cobró no autoriza, pero puede registrar la devolución para que la otra persona la autorice. Se revisa antes de conceder la autorización | Un negocio de dos personas quedaba sin salida. Hoy se acepta la contraseña y la devolución se rechaza después |
+| 14 | Un saldo de cobro directo pagado desde un turno necesita una persona que cumpla las dos reglas. Si el responsable del turno no puede, no sale de ese turno | Es más simple que pedir dos autorizaciones y controla lo mismo |
+| 14 | `tope_de_caja_sin_autorizacion` queda solo del nivel empresa, `auditada`, y cuenta junto lo que la persona devolvió en el día | Sin sumar, el tope se salta con varias devoluciones pequeñas |
+| 14 | Una devolución solo se anula si el dinero o el cheque volvió. Si es sin caja ni Bancos y de un día anterior, exige `pagos.anular-turno-cerrado`; si el efectivo vuelve al turno de otra persona, ella lo acepta | Anular revive un saldo que quizá ya se pagó, y permitiría pagarlo dos veces |
+| 15 | El servidor calcula la huella y el monto. Quien autoriza ve también de qué recibos sale el dinero y quién los cobró | Hoy el monto lo manda el navegador y al pagar no se compara |
+| 15 | Acciones nuevas en vez de reutilizar otra | La auditoría diría que se autorizó otra cosa |
+| 16 | Un mensaje por cada causa. Ninguno sugiere apagar la aprobación ni usar la caja para evitarla | Un mensaje no debe enseñar a saltarse el control |
+
+Las pruebas 3 a 10 se ampliaron con estas reglas.
+
+**Qué elige cada empresa y qué queda fijo**
+
+| Regla | Cómo queda | Por omisión |
+|---|---|---|
+| Otra persona con cheque o nota de débito | Configurable en Bancos, por medio y por monto | Apagada |
+| Sumar lo pagado y mirar la fecha y el nombre | Configurable con `acumular_por`; «Sin sumar» lo apaga | Por día |
+| Devolver en efectivo de la caja sin otra persona | Configurable con el tope del punto 14 | `0`: siempre se pide |
+| Otra persona al depositar menos de lo cobrado | Configurable (punto 19) | Apagada: basta el motivo |
+| Plazo del bloqueo de VU-P8 | Configurable, solo para alargarlo (punto 20) | 30 días |
+| Negocio de una sola persona | Espera al dueño (punto 17) | Como hoy: siempre otra persona |
+| Contraseña puesta por otro, autorizar exactamente lo que se paga y reporte que no se apaga | Fijo: ya lo decidió el dueño (§24.10-Z.2, Q-A8 y VU-P2) | — |
+
+**17. Negocio de una sola persona (espera al dueño; cambiaría la condición 3 de VU-P2).** Una sola variable sirve para las dos recomendaciones: `cuentas-por-cobrar.devoluciones.misma_persona` (nombre propuesto; solo del nivel empresa, `auditada`). El dueño decide si nace en «no», como pide el contador, o en «sí», como pide `seguridad`. Si elige «No, como hoy», no se crea.
+
+- **Quién la cambia:** soporte, con un motivo que diga qué dueño o representante legal lo pidió. No va en «Controles de ventas y caja», donde podría encenderla el mismo empleado.
+- **Cuándo vale:** si nadie más activo en la empresa tiene `devoluciones.crear` (§24.8-M.3), sin el bloqueo de VU-P8 y si Bancos no pide aprobación para esa devolución. Quien cobró y tiene el permiso cuenta como otra persona. Se revisa al conceder la autorización y al usarla.
+- **Qué deja:** la marca `autoaprobada` en la ficha, la lista, la constancia y el reporte, con cantidad y total.
+- **Desde cuándo:** cuando existan la constancia y la pantalla del reporte (punto 18).
+- **Textos:** apagada, el mensaje «Nadie más puede autorizar» agrega «Si usted es el dueño y trabaja solo, pida a soporte que lo habilite». Encendida: «Nadie más puede autorizar esta devolución. Escriba su usuario y contraseña: quedará marcada como autoaprobada en el reporte. Imprima la constancia y pida a quien recibe que la firme».
+- **Pruebas:** apagada, rechaza a la única persona; encendida, pasa y queda marcada. No pasa si otra persona tiene el permiso, durante el bloqueo de VU-P8 ni si Bancos pide aprobación. Cambiarla sin motivo se rechaza.
+- **No cambia:** anular a solas un recibo sigue permitido (VJ-P12) y sale en el mismo reporte.
+
+**18. Reporte, constancia y conteo (no dependen de la respuesta).** El reporte y el conteo mensual ya eran condición de VU-P2 y siguen a medias: el reporte existe solo en el servidor, sin pantalla, y el conteo no tenía paso. Los tres pasan a ser obligatorios antes del primer cliente.
+
+- **Reporte «Cobrado sin caja ni banco» (VCJ-7).** De cada devolución dice quién cobró, quién recibió el dinero, el motivo, quién la registró y quién la autorizó. De quien autorizó dice desde cuándo es usuario, quién lo dio de alta y si otra persona le puso la contraseña en los últimos 30 días. Aparte, con cantidad y total: devoluciones autoaprobadas, recibos anulados sin otra persona, devoluciones anuladas, faltantes y sobrantes al depositar, y devoluciones sin constancia firmada. No se apaga. El contador externo puede verlo con un usuario de solo lectura, que no cuenta como «otra persona».
+- **Constancia de devolución (CXC-4d).** Se imprime en cualquier devolución: número, cliente, recibo de origen y su fecha, monto en cifras y letras, medio y referencia, motivo, quién entrega, y nombre y firma de quien recibe, o su huella con un testigo. Si recibe alguien que no es el cliente, lleva su DPI y en calidad de qué recibe. Dice «Constancia de control interno. No es factura ni nota de crédito». En una devolución autoaprobada en efectivo se adjunta la foto de la constancia firmada; si falta, el sistema avisa y no bloquea. Con cheque o transferencia a nombre del cliente basta el comprobante del banco.
+- **Conteo mensual (CXC-4d).** Guarda lo que debería haber, lo contado en efectivo y en cheques, la diferencia con su motivo, quién contó y quién guarda el dinero. No se edita: se anula y se hace otro. Si el único usuario es un empleado, cuenta el dueño o el contador. Por omisión solo se avisa si falta; si una empresa quiere exigirlo, se define al diseñar CXC-4d.
+
+**19. Depositar menos de lo cobrado.** `seguridad` recomienda que pida otra persona. El dueño decidió el 2026-12-02 que basta un motivo (CXC-3d), así que por omisión no cambia.
+
+- El faltante pasa a verse en el reporte. Hoy no se ve, porque «depositado» se calcula por diferencia.
+- Cada empresa podrá pedir otra persona desde un monto, con una variable `auditada` que nace apagada. Si no hay otra persona, queda `autoaprobada`, como en VJ-P12. El contador lo confirma al diseñar CXC-4d.
+
+**20. Bloqueo de 30 días de VU-P8.** Cierra lo que quedó pendiente en `PLAN.md`: si soporte puede levantarlo. No lo levanta, porque el superacceso no da atajos. La salida es dar el permiso a alguien de confianza, y el mensaje dice hasta qué día dura. Cada empresa podrá alargar el plazo con una variable `auditada`; 30 días es el valor por omisión y el mínimo, porque es lo que decidió el dueño.
+
+**Pasos**
+
+| Paso | Qué lleva | Cuándo |
+|---|---|---|
+| CXC-3b-R | Puntos 11 a 16 corregidos. También la regla de la contraseña en toda autorización de Ventas y cobros, revisar de nuevo la autoaprobación al usar `anular_cobro_directo`, el motivo en «Controles de ventas y caja», la migración del check de acciones y `cuentas-por-cobrar.configuracion` en la auditoría permanente | Tras VCJ-8, sin esperar al dueño |
+| VCJ-7 | El reporte del punto 18 en pantalla, impresión y Excel. Si VCJ-7 ya empezó o se unió sin esto, va en CXC-4d | Antes del primer cliente |
+| CXC-4d (nuevo) | Constancia con foto, conteo mensual, puntos 19 y 20 y, según la respuesta del dueño, el 17. Lo diseñan antes `arquitecto-de-datos`, `contador-guatemala` y `seguridad`, porque guarda el DPI de un tercero. La foto puede seguir el patrón de la constancia firmada de Planilla | Antes del primer cliente |
+| AB-8 (nuevo, Bancos) | `cheques`, `notas_de_debito`, `transferencias`, `niveles` y `acumular_por` de `bancos.aprobaciones` pasan a ser `auditada` y solo del nivel empresa, y `bancos.configuracion` entra en la auditoría permanente. El rastro guarda el valor que regía, también cuando era el de omisión (hoy guarda vacío). Quien tenga `bancos.solicitudes.aprobar` ve el último cambio. Las pruebas que cambian estas variables pasan a dar un motivo. Antes hay que revisar que ninguna instalación traiga esas claves en su archivo, porque el servidor no arrancaría. `dias_sin_referencia` queda igual | Antes del primer cliente |
+| **AUD-1** (nuevo) | De la primera fila de la tabla siguiente, las de Inventarios, Caja chica, Contabilidad, Bancos y Libro de compras: pasan a ser `auditada`, con `<módulo>.configuracion` en la auditoría permanente. La pantalla que cambia `control_de_declarados` envía el motivo. Las tres de Bancos van aquí si AB-8 no las incluyó | Antes del primer cliente que use ese módulo |
+| CXC-3b-R | Además de lo suyo, las cinco variables de Ventas y cobros de esa primera fila: comparten la pantalla «Controles de ventas y caja», que ese paso cambia | Antes del primer cliente |
+| AUD-2 (nuevo) | Las de la segunda fila | Después |
+
+**Variables de control que hoy se cambian sin motivo.** Las encontró `seguridad`; en el código existen y ninguna es `auditada`.
+
+| Cuándo | Variables |
+|---|---|
+| Antes del primer cliente que use ese módulo | Ventas y cobros: `cobros.tope_directo`, `descuentos.tope_sin_permiso`, `descuentos.tope_maximo`, `movimientos.tope_de_gasto`, `credito.al_exceder_limite`. Inventarios: `ajustes.requiere_aprobacion`, `ajustes.aprobar_lo_propio`. Caja chica: `control.separacion_de_funciones`, `comprobantes.tope_por_omision`, `vales_de_gasto.permitidos`, `vales_de_gasto.tope`. Contabilidad: `partidas.requieren_aprobacion`. Bancos: `cuentas.permitir_sobregiro`, `conciliaciones.exigir_estado_de_cuenta`, `anulaciones.misma_fecha`. Libro de compras: `periodos.control_de_declarados` |
+| Después | Ventas y cobros: `ajustes.tope_diferencia_menor`, `cierre.arqueo_ciego`, `cierre.tolerancia`, `inventario.sin_existencia`, `mostrador.minutos_de_bloqueo`. Cuentas por pagar: `ajustes.tope_diferencia_menor`, `pagos.tope_diferencia`, `diferencias.comparar_tope_en`. Cuentas por liquidar: `anticipos.bloquear_con_vencidos`, `gastos_sin_documento.permitidos`. Inventarios: `conteos.bloquear_bodega`. Planilla: `pagos.dias_de_cuenta_reciente` |
+
+Las ocho que guarda «Controles de ventas y caja» ya dejan el valor anterior y el nuevo en la auditoría permanente: les falta el motivo. Al marcarlas, esa pantalla y la que cambia `control_de_declarados` tienen que enviarlo, porque sin motivo una variable `auditada` no se guarda.
+
+**Pendientes anotados (no bloquean CXC-3b-R)**
+
+- **Para el dueño, sin prisa:** si pedir otra persona al depositar menos de lo cobrado (punto 19) debe nacer encendido. `seguridad` lo recomienda; él decidió que basta el motivo.
+- **Alta de una empresa con un solo usuario:** la guía de alta recuerda a soporte preguntar si ese usuario es el dueño. Si es un empleado, propone crear otro para el dueño o el contador, con `devoluciones.crear`, `cobros.anular` y `ventas.anular`.
+- **Reporte por correo:** enviarlo cada mes al dueño o al contador externo, como pide el contador.
+- **Nota de crédito primero:** si el saldo viene de una venta facturada que se anuló o rebajó, o de un anticipo ya facturado, el contador pide emitir antes la nota de crédito. Se revisa en VCJ-9.
+- **Control más estricto:** `seguridad` propuso una opción que exija siempre otra persona, también al anular recibos. No se agrega por ahora: VJ-P12 ya cubre el caso con la marca. Se suma si un cliente la pide.
+- **Textos por ajustar en otros documentos:** §3.8 y §3.9 de `diseno-bancos-aprobaciones-tarjeta-y-cp-ap.md` (dos aprobadores, niveles y `auditada`); `aceptar_devolucion` en `pendientes-ventas-y-cobros-2026-11-30.md` (con un saldo de cobro directo, el responsable del turno también necesita `devoluciones.crear`); las filas de los pasos en §24.5, y «Obligatorio antes del primer cliente» en `DONDE-QUEDAMOS.md`.
+
+**Pregunta para el dueño (forma final)**
+
+> En un negocio donde una sola persona usa el sistema, ¿puede ella sola registrar que le devolvió dinero a un cliente, si ese dinero lo había recibido sin caja ni banco? Ejemplo: el cliente debía Q800, pagó Q1,000 en efectivo y se le devuelven Q200. Hoy el sistema siempre pide que otra persona lo autorice, y en ese negocio no hay otra.
+
+| Opción | Qué pasa |
+|---|---|
+| **Cada empresa elige** (recomendada) | Empieza en «no», y el dueño que trabaja solo pide a soporte que lo encienda (es lo que recomienda el contador). Cada devolución hecha así queda marcada en un reporte que no se puede apagar, y quien recibe el dinero firma una constancia |
+| **Sí, y queda marcado** | Cualquier negocio de una sola persona puede hacerlo desde el primer día, con la misma marca y la misma constancia, salvo que pida apagarlo (es lo que recomienda `seguridad`). Si esa persona es un empleado, el dueño solo se entera cuando lee el reporte |
+| **No, como hoy** | Hay que crear un usuario para alguien de confianza que lo autorice. Si no hay nadie, al negocio le queda anular el recibo de Q1,000 y hacer otro de Q800, y entonces no se ve que hubo una devolución |
+
+**Por qué se recomienda la primera:** le sirve al dueño que trabaja solo sin darle el mismo poder a un empleado que es el único usuario. Es lo mismo que él eligió para aprobar planillas (P-6).

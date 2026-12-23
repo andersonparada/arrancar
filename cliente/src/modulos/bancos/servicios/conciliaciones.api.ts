@@ -34,7 +34,10 @@ export interface EstadoDeCuentaAdjuntado {
   subidoPorNombre: string | null;
 }
 
-export interface MovimientoConMarca extends Omit<Movimiento, 'puedeAnular' | 'puedeEliminar' | 'parteDeApertura'> {
+export interface MovimientoConMarca extends Omit<
+  Movimiento,
+  'ligas' | 'puedeCorregir' | 'puedeAnular' | 'puedeEliminar' | 'parteDeApertura'
+> {
   marcado: boolean;
   /** Nulo si no viene de la carga inicial. */
   parteDeApertura?: string | null;

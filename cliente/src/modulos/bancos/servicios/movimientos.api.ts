@@ -10,6 +10,15 @@ export interface LineaDeDesglose {
 }
 
 /** Movimiento tal como lo manda el servidor: una nota, un saldo inicial o un cheque. */
+/** Lo que un módulo dice de un movimiento que tiene ligado; con ello la pantalla explica por qué no se cambia. */
+export interface LigaDeMovimiento {
+  modulo: string;
+  clase: 'pagos' | 'cobros' | 'costos';
+  situacion: 'vigente' | 'vigente_en_parte' | 'rechazada' | 'anulada';
+  /** Con el número como se escribe en su módulo; vacío en costos y en lo ya anulado. */
+  documentos: { id: string; numero: string }[];
+}
+
 export interface Movimiento {
   id: string;
   cuentaBancariaId: string;
@@ -58,6 +67,10 @@ export interface Movimiento {
   motivoDeReversion: string | null;
   /** El movimiento original que revierte, si este es un inverso; si no, `null`. */
   revierteAId: string | null;
+  /** Lo que otros módulos tienen ligado a este movimiento; vacío si nada. */
+  ligas: LigaDeMovimiento[];
+  /** Lo calcula el servidor: si se puede corregir. */
+  puedeCorregir: boolean;
   /** Lo calcula el servidor: si se puede anular (crear su inverso). */
   puedeAnular: boolean;
   /** Lo calcula el servidor: si se puede eliminar de verdad (está limpio). */

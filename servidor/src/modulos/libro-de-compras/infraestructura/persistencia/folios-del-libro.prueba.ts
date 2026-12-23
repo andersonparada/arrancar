@@ -17,6 +17,7 @@ import { usuarios } from '../../../core/identidad/infraestructura/persistencia/u
 import { definicionesModulos } from '../../../indice.js';
 import { emisionesDelLibro, foliacionDelLibro } from './folios-del-libro.tablas.js';
 import { bdPropietario } from '../../../core/base-datos/sembrado-de-prueba.soporte.js';
+import { vaciarTablas } from '../../../core/base-datos/vaciar-tablas.soporte.js';
 
 let usuarioId: string;
 let cuentaA: string;
@@ -59,7 +60,7 @@ beforeAll(async () => {
   await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
   const conexion = new pg.Client({ connectionString: configuracion.DATABASE_URL_PROPIETARIO });
   await conexion.connect();
-  await conexion.query('truncate core.cuentas, core.usuarios cascade');
+  await vaciarTablas(conexion, ['core.cuentas', 'core.usuarios']);
   await conexion.end();
   const [cuenta] = await bd.insert(cuentas).values({ nombre: 'Cuenta folios' }).returning();
   const [usuario] = await bd

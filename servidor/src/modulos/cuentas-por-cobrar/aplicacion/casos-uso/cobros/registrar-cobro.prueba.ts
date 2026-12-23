@@ -96,6 +96,21 @@ describe('cobro de un comprobante de control en la oficina', () => {
   });
 });
 
+describe('diferencia menor al cobrar', () => {
+  it('lo perdonado también baja el saldo nuevo del recibo: la factura queda saldada', async () => {
+    const cargo = e.factura(30000);
+    e.deudas.deudas.set('cobro', 30000);
+    const pedido = e.pedido({
+      monto: '299.50',
+      aplicaciones: [{ cargoId: cargo.id, monto: '299.50' }],
+      diferenciasMenores: [{ cargoId: cargo.id, monto: '0.50' }],
+      puedeAjustar: true,
+    });
+    await e.caso().ejecutar(operador, pedido);
+    expect(e.cobros.cobros[0]).toMatchObject({ saldoAnteriorCentavos: 30000, saldoNuevoCentavos: 0 });
+  });
+});
+
 describe('cobro con una nota ligada', () => {
   it('usa el monto de la nota, la liga a un solo cobro y no toca Bancos', async () => {
     const cargo = e.factura();
@@ -214,7 +229,7 @@ describe('clase del recibo de un anticipo en la oficina (§24.8-I)', () => {
   ] as const)('con la clase %s sale con su numeración, título y leyenda', async (clase, numero, titulo) => {
     const cobro = await e.caso().ejecutar(operador, e.pedido({ ...anticipo, claseDelSaldoAFavor: clase }));
     const fila = (await e.cobros.buscar(cobro.id))!;
-    const recibo = reciboDeCobroDto(fila, { aplicaciones: [], retenciones: [] });
+    const recibo = reciboDeCobroDto(fila, { aplicaciones: [], retenciones: [], diferencias: [] });
     expect(recibo).toMatchObject({ claseDeRecibo: clase, numeroImpreso: numero, titulo });
     expect(recibo.leyenda).toBe(TEXTOS_DEL_RECIBO[clase].leyenda);
   });

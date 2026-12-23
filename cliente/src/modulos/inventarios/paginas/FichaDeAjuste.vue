@@ -6,14 +6,14 @@ import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
-import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
-import LineaDelAjuste from '../componentes/ajustes/LineaDelAjuste.vue';
+import DiferenciasDelAjuste from '../componentes/ajustes/DiferenciasDelAjuste.vue';
+import VentanaDeSoportePosterior from '../componentes/ajustes/VentanaDeSoportePosterior.vue';
+import AvisoDeTrabajando from '../componentes/compartido/AvisoDeTrabajando.vue';
 import VentanaDeMotivo from '../componentes/compartido/VentanaDeMotivo.vue';
 import {
-  admiteSoportes,
-  detallesDeLaFichaDeAjuste,
-  lineasSinArchivo,
+  avisoDeSoporteSinArchivo,
   avisosDeLaFicha,
+  detallesDeLaFichaDeAjuste,
   tituloDeAjuste,
 } from '../composables/ajustes/detalles-de-ajuste';
 import {
@@ -26,7 +26,9 @@ import { usarFichaDeAjuste } from '../composables/ajustes/usar-ficha-de-ajuste';
 import { VENTANAS_INVENTARIOS } from '../textos';
 
 const props = defineProps<{ ajusteId: string }>();
-const { ajuste, cargando, aprobando, aprobar, rechazo, anulacion, soportes } = usarFichaDeAjuste(props.ajusteId);
+const { ajuste, cargando, aprobando, aprobar, rechazo, anulacion, soportes, soportePosterior } = usarFichaDeAjuste(
+  props.ajusteId,
+);
 const imprimir = () => window.print();
 const volver = {
   texto: `Volver a ${VENTANAS_INVENTARIOS.ajustes.titulo}`,
@@ -60,12 +62,11 @@ const volver = {
       <li v-for="aviso in avisosDeLaFicha(ajuste)" :key="aviso">{{ aviso }}</li>
     </ul>
     <p
-      v-if="admiteSoportes(ajuste) && lineasSinArchivo(ajuste).length"
+      v-if="avisoDeSoporteSinArchivo(ajuste)"
       role="status"
       class="rounded-lg bg-trigo-300/30 px-3 py-2 text-sm dark:bg-trigo-500/20"
     >
-      Hay {{ lineasSinArchivo(ajuste).length }} línea(s) con número de soporte pero sin su archivo. Adjúntelo antes de
-      aprobar: sin el acta o la denuncia, el faltante lleva IVA.
+      {{ avisoDeSoporteSinArchivo(ajuste) }}
     </p>
     <DatosDelRegistro :detalles="detallesDeLaFichaDeAjuste(ajuste)" />
     <RouterLink
@@ -75,20 +76,21 @@ const volver = {
     >
       Ver el documento del kardex que generó este ajuste
     </RouterLink>
-    <TarjetaBase>
-      <h2 class="font-semibold">Diferencias por artículo</h2>
-      <ul class="mt-2 divide-y divide-tierra-100 dark:divide-tierra-800">
-        <li v-for="linea in ajuste.lineas" :key="linea.id">
-          <LineaDelAjuste
-            :linea="linea"
-            :admite-soporte="admiteSoportes(ajuste)"
-            :ocupada="soportes.lineaOcupada.value === linea.id"
-            @subir="(archivo) => soportes.subir(linea, archivo)"
-            @abrir="soportes.abrir(linea)"
-          />
-        </li>
-      </ul>
-    </TarjetaBase>
+    <DiferenciasDelAjuste
+      :ajuste="ajuste"
+      :linea-ocupada="soportes.lineaOcupada.value"
+      @subir="soportes.subir"
+      @abrir="soportes.abrir"
+      @completar="soportePosterior.abrir"
+    />
+    <AvisoDeTrabajando :activo="aprobando" />
+    <VentanaDeSoportePosterior
+      v-model="soportePosterior.edicion.value"
+      :enviando="soportePosterior.enviando.value"
+      :errores="soportePosterior.errores.value"
+      @cerrar="soportePosterior.cerrar"
+      @guardar="soportePosterior.guardar()"
+    />
 
     <VentanaDeMotivo
       v-model="rechazo.edicion.value"

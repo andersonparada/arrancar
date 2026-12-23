@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import type { PlanDeDocumento } from '../../../dominio/plan-de-documento.js';
+import { avisosAlAprobar } from '../../../dominio/regla-de-iva.js';
 import { conSoporteDeLaLinea } from '../../../dominio/soporte-de-faltante.js';
 import { MetodoDeLaEmpresa } from '../../kardex/metodo-de-la-empresa.js';
 import { RegistradorDeDocumento, type ResultadoDeRegistro } from '../../kardex/registrador-de-documento.js';
@@ -66,7 +67,7 @@ export class AprobadorDeAjuste {
     const { almacen, consultasDeAjustes, politica } = this.dependencias;
     await almacen.bloquear(ajuste.lineas.map((linea) => linea.articuloId));
     const anterior = await consultasDeAjustes.obtener(ajuste.id);
-    const { armados, articulos } = await this.prepararRenglones(operador, ajuste);
+    const { armados, articulos, avisos } = await this.prepararRenglones(operador, ajuste);
     const registro = await this.registrador.registrar(operador, { plan: planDelAjuste(ajuste, armados), articulos });
     await this.completarLineas(armados, registro);
     await this.dejarAprobado(operador, { ajuste, anterior });
@@ -83,10 +84,10 @@ export class AprobadorDeAjuste {
       ajuste,
       destinoDelSobrante,
     });
-    return { eventos: [evento, ...registro.eventosDeRecalculo], avisos: armados.flatMap((armado) => armado.avisos) };
+    return { eventos: [evento, ...registro.eventosDeRecalculo], avisos };
   }
 
-  /** Revisa de nuevo las correcciones (algo pudo cambiar desde que se registró) y arma los renglones con su costo. */
+  /** Revisa de nuevo las correcciones (algo pudo cambiar) y arma los renglones con su costo y sus avisos de IVA. */
   private async prepararRenglones(operador: Operador, ajuste: AjusteGuardado) {
     const { catalogos, fiscal } = this.dependencias;
     await this.resolutor.revisarCorrecciones(ajuste.lineas.map(comoEscrita), ajuste.bodegaId);
@@ -96,7 +97,11 @@ export class AprobadorDeAjuste {
     const articulos = new Map(
       (await catalogos.articulos(ajuste.lineas.map((linea) => linea.articuloId))).map((a) => [a.id, a]),
     );
-    return { armados, articulos };
+    const faltantes = ajuste.lineas.flatMap((linea) => {
+      const conSoporte = conSoporteDeLaLinea(linea);
+      return conSoporte === null ? [] : [{ causa: linea.causa, conSoporte }];
+    });
+    return { armados, articulos, avisos: avisosAlAprobar(regimenDeIva, faltantes) };
   }
 
   /** El costo que el motor le dio a cada movimiento (el de una salida lo calcula al recorrer el kardex) pasa a su línea. */

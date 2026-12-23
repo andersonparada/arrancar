@@ -10,7 +10,7 @@ Sobre `diseno-cp5-reportes.md`. Versión condensada por el coordinador a partir 
 | Código Civil arts. 1501, 1504, 1506–1508 | Prescripción alegable, se interrumpe con reconocimiento o pago parcial; 5 años desde que la obligación pudo exigirse | Alta |
 | Código de Comercio | Sin plazo mercantil general más corto para un saldo a favor (cheque 6 meses, art. 513; cambiaria 3 años, art. 626) | Media |
 | Decreto 10-2012 art. 48 (reformado por Decreto 19-2013) | Retención ISR simplificado en la fecha de la factura; constancia en los primeros 5 días del mes siguiente; entero en los primeros 10 | Media-alta |
-| Decreto 20-2006 art. 7 | Entero de retención de IVA en 15 días hábiles del mes siguiente; plazo de la constancia sin confirmar (AG 425-2006 art. 32 reformado por AG 125-2022) | Media-alta / baja |
+| Decreto 20-2006 art. 7 | Entero de retención de IVA en 15 días hábiles del mes siguiente; plazo de la constancia sin confirmar (AG 425-2006 art. 32 reformado por AG 125-2022). **Corregido el 2026-12-23:** ese art. 32 trata de autorizar la impresión de documentos; la constancia de IVA se emite al recibir la factura (art. 10 del mismo acuerdo y art. 46 del AG 5-2013) | Media-alta / baja |
 | Decreto 20-2006 art. 20 (Decreto 4-2012 art. 27) | Bancarización Q30,000; una operación = mismo proveedor en el mes **o** operación ≥ umbral pagada en partes | Alta |
 | Código Tributario art. 47 | La SAT revisa 4 años | Alta |
 | NIIF Pymes 2015: 2.36, 2.52, 11.33, 11.36, 11.38A, 10.19–10.23 | Devengo, compensación, bajas, corrección de errores. La 3.ª edición rige desde 2027: citar por sección | Alta |
