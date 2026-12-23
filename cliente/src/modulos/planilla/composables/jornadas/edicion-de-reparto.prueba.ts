@@ -12,6 +12,8 @@ import {
 } from './edicion-de-reparto';
 import { asistentesAEnviar, avisosAntesDeGuardar, erroresDeLasNuevas, notasDeLaParte } from './partes-que-se-envian';
 import { personaNueva } from '../trabajadores/edicion-de-alta-rapida';
+import { parteDeNueva } from './parte-de-nueva';
+import type { DatosParaLasAltas } from '../../servicios/jornadas.api';
 
 const persona = (id: string, datos: Partial<PersonaSugerida> = {}): PersonaSugerida => ({
   trabajadorId: id,
@@ -118,5 +120,41 @@ describe('repartir una jornada', () => {
     expect(asistentesAEnviar([nueva])[0]).not.toHaveProperty('primerDia');
     const antes = { ...nueva, primerDia: '2026-03-02', motivoDelPrimerDia: ' Llegó antes ' };
     expect(asistentesAEnviar([antes])[0]).toMatchObject({ primerDia: '2026-03-02', motivoDelPrimerDia: 'Llegó antes' });
+  });
+
+  const puestoMixto: DatosParaLasAltas = {
+    cuadrillaId: 'c',
+    fecha: '2026-03-03',
+    vigenteDesde: '2026-01-01',
+    faltaParaElPlazo: [],
+    jornadasAnteriores: [],
+    jornadasAnterioresFueraDeAlcance: 0,
+    altasConJornadasAnteriores: 'avisar',
+    tipoDePago: 'mixto',
+    cobraLasUnidades: true,
+    jornadaAntigua: false,
+  };
+
+  it.each(['tarea', 'dia_y_tarea'] as const)(
+    'a quien se da de alta con puesto mixto se le propone lo configurado (%s)',
+    (mixto) => {
+      const nueva = { ...parteDeNueva(personaNueva(1), puestoMixto, mixto), unidades: '2' };
+      expect(nueva.sePagaPor).toBe(mixto);
+      expect(asistentesAEnviar([nueva])[0]).toMatchObject({ sePagaPor: mixto });
+    },
+  );
+
+  it('sin los datos del puesto no manda forma de pago: decide el servidor', () => {
+    const nueva = { ...parteDeNueva(personaNueva(1), null, 'dia_y_tarea'), unidades: '2' };
+    expect(asistentesAEnviar([nueva])[0]).not.toHaveProperty('sePagaPor');
+  });
+
+  it('antes de guardar dice a qué mixtos no se les paga el día', () => {
+    const solo = { ...parteDeSugerida(persona('Ana', { tipoDePago: 'mixto' }), 'tarea'), unidades: '2' };
+    const ambos = { ...parteDeSugerida(persona('Luis', { tipoDePago: 'mixto' }), 'dia_y_tarea'), unidades: '2' };
+    const sinUnidades = parteDeSugerida(persona('Eva', { tipoDePago: 'mixto' }), 'tarea');
+    expect(avisosAntesDeGuardar([solo, ambos, sinUnidades])).toEqual([
+      'A estas personas se les pagan solo sus tareas; el día queda anotado, pero no se paga: Ana.',
+    ]);
   });
 });

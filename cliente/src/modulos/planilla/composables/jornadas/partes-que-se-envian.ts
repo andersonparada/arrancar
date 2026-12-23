@@ -29,11 +29,13 @@ export function notasDeLaParte(parte: ParteEnEdicion, hayUnidades: boolean): str
 export const nombreDeLaParte = (parte: ParteEnEdicion): string =>
   parte.nueva ? `${parte.nueva.nombres} ${parte.nueva.apellidos}`.trim() || 'Persona nueva' : parte.nombre;
 
-/** Las tareas que se van a anotar y no se van a pagar aparte, con los nombres de quienes. */
+/** Las tareas o los días que se van a anotar y no se van a pagar, con los nombres de quienes. */
 export function avisosAntesDeGuardar(partes: ParteEnEdicion[]): string[] {
   const nombres = (tipo: 'jornal' | 'sueldo') =>
     partes.filter((p) => p.tipoDePago === tipo && unidadesDeControl(p)).map(nombreDeLaParte);
+  const soloTareas = partes.filter((p) => pideFormaDePago(p) && p.sePagaPor === 'tarea').map(nombreDeLaParte);
   const posibles: [string[], string][] = [
+    [soloTareas, 'A estas personas se les pagan solo sus tareas; el día queda anotado, pero no se paga'],
     [nombres('jornal'), 'A estas personas se les paga el día; sus tareas quedan anotadas, pero no se pagan'],
     [nombres('sueldo'), 'Las tareas de estas personas quedan anotadas y no se pagan aparte: su sueldo ya las paga'],
   ];

@@ -88,6 +88,7 @@ describe('aprobar con cuadrillas', () => {
       jornadas: [{ cuadrilla: 'Carga sur', pendiente: 'sin_repartir', personas: 2 }],
     });
     expect(JSON.stringify(contingencia.cuerpo)).toContain('jornadas_sin_repartir');
+    expect(JSON.stringify(contingencia.cuerpo)).toContain('El salario se debe aunque falte saber de quién es');
   });
 
   it('repartida después de calcular pide volver a calcular', async () => {

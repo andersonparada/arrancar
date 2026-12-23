@@ -9,7 +9,8 @@ export const TEXTOS_DE_CONTINGENCIA: Record<AvisoDeContingencia, string> = {
   salario_bajo_el_minimo: 'Planilla aprobada con salario bajo el mínimo.',
   relacion_terminada_sin_finiquito: 'La relación terminó y no tiene un finiquito aprobado.',
   finiquito_sin_pagar: 'El finiquito está aprobado y todavía no se paga.',
-  jornadas_sin_repartir: 'Jornadas de cuadrilla sin repartir: trabajo hecho que ninguna planilla ha pagado.',
+  jornadas_sin_repartir:
+    'Trabajo hecho que ninguna planilla ha pagado. El salario se debe aunque falte saber de quién es; repártalo para conocer el monto.',
   indemnizacion_fuera_del_sistema:
     'Puede existir una obligación por la terminación (indemnización o daños y perjuicios) que este sistema no calcula.',
   terminacion_antes_del_plazo: 'El patrono terminó un contrato a plazo u obra antes de tiempo (CT art. 84).',

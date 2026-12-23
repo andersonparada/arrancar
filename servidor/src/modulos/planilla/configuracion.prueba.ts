@@ -72,6 +72,12 @@ describe('configuración de Planilla', () => {
     }
   });
 
+  it('la ayuda de la contingencia dice que «posible» no reduce lo que se debe', () => {
+    expect(definicion('planilla.contingencia.naturaleza_de_avisos').descripcion).toContain(
+      'no quita ni reduce lo que se debe a los trabajadores',
+    );
+  });
+
   it('lo que cambia un cálculo legal o apaga un control es auditado', () => {
     for (const clave of [
       'planilla.provisiones.indemnizacion',

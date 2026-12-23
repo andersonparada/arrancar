@@ -1503,7 +1503,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-10** **(hecho 2026-12-14, servidor: §32)** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9). Decisiones: las cifras las suma el servidor de toda la empresa con dos funciones `security definer`; presentar revisa que las planillas no hayan cambiado; el ISR tiene su propia tabla de pagos (`pagos_de_isr_retenido`, un pago vigente por mes) y comparte los permisos `planilla.declaraciones.*`; migraciones 0031 (tablas), 0032 (funciones), 0033 (mes de retención del ISR), 0034 (el ISR por la fecha real del pago) y 0035 (el ISR de los recibos con neto 0); la auditoría permanente de `planilla.configuracion` la trae la 0029 de PL-13. **Corregido tras la revisión de Opus (2026-12-15), ver §32:** el IGSS solo se prepara, presenta y paga con el mes cerrado (`mes_no_cerrado`; el mes en curso es una vista previa), el ISR por pago cuenta por la fecha del pago vigente del recibo y pagar un mes no cerrado se configura con `planilla.isr.pago_antes_del_cierre`. Pendiente: la constancia anual con el mismo criterio de los recibos `sin_pago` (§32), el caso d de pruebas (finiquito con neto 0 por anticipo, con PL-8) y el reparto del anticipo en mínimo 5 períodos sin autorización escrita (art. 99, PL-8, revisión del abogado), el aviso `isr_retenido_con_diferencia` al aprobar en vez de solo al consultar (PL-6), PL-10c (con la vista previa del mes en curso), el aviso de pago en otro mes que `mes_de_seguridad_social` al aprobar y al pagar (§32, nota 4; PL-6 y PL-9), la constancia anual del ISR por fecha real de pago, eventos para Contabilidad (PL-CT), plazo legal y artículo del ISR y número exacto del artículo y del plazo del ISR (§18.1), pago complementario del ISR | backend | PL-6, PL-9 | — |
 | **PL-10d** | Declaraciones del IGSS e ISR retenido con alcance parcial: por omisión ocultan las cifras de toda la empresa y no dejan actuar; configurable con `planilla.declaraciones.con_alcance_parcial` (§32, respuesta del representante del 2026-12-22). Revisa `seguridad` | backend + frontend | PL-10 | — |
 | PL-10c [hecho 2026-12-15, ver §33] | Declaración del IGSS y pago del ISR retenido | frontend | PL-10 | — |
-| **PL-CU** [§21.6, §22] | `cuadrillas` (con los datos del contratista y el aviso `posible_intermediario`), `jornadas_de_cuadrilla`, **`asistentes_de_jornada`**; `novedades` suma el origen `cuadrilla` y `asistente_id`: catálogo, jornadas (celular), **`RepartirJornada`** (asistentes con nombre, alta rápida en la misma transacción, novedades individuales, interviniente `reparto_de_cuadrilla`), bloqueo de aprobar con jornadas sin repartir, disparador hermano; cuadrilla de contratista solo con cantidades; reporte de cuadrillas y contingencia. Sin liquidación ni pago al encargado (P-18). **Diseño de datos en §39 (2026-12-22). Servidor hecho (2026-12-22) y corregido (2026-12-23), ver §39.22, §39.24 y §39.25; las pantallas son PL-CUc. Pendiente: dictamen del contador (§39.24)** | backend | PL-6, PL-3 | Revisión de `seguridad` del paso (reparto y alta en lote) |
+| **PL-CU** [§21.6, §22] | `cuadrillas` (con los datos del contratista y el aviso `posible_intermediario`), `jornadas_de_cuadrilla`, **`asistentes_de_jornada`**; `novedades` suma el origen `cuadrilla` y `asistente_id`: catálogo, jornadas (celular), **`RepartirJornada`** (asistentes con nombre, alta rápida en la misma transacción, novedades individuales, interviniente `reparto_de_cuadrilla`), bloqueo de aprobar con jornadas sin repartir, disparador hermano; cuadrilla de contratista solo con cantidades; reporte de cuadrillas y contingencia. Sin liquidación ni pago al encargado (P-18). **Diseño de datos en §39 (2026-12-22). Servidor hecho (2026-12-22) y corregido (2026-12-23), ver §39.22, §39.24 y §39.25; las pantallas son PL-CUc. Pendiente: dictamen del contador (§39.24 y §39.26)** | backend | PL-6, PL-3 | Revisión de `seguridad` del paso (reparto y alta en lote) |
 | PL-CUc [§21.6, §22] | Cuadrillas (catálogo con los datos del contratista; «Jornada de la cuadrilla» y «Repartir» en el celular; jornadas sin repartir en la ficha de la planilla). **Diseño en §39.17 (2026-12-22). Hecho (2026-12-23), ver §39.23 y §39.25. Pendiente: prueba en el navegador a 360 px** | frontend | PL-CU, PL-6c | — |
 | PL-CU-FI [§39.24] | **Pendiente.** «Corregir fecha de inicio» de una relación: lo diseña `arquitecto-de-datos` y lo revisan el abogado y `seguridad`. No frena la unión; obligatorio antes de ofrecer cuadrillas a clientes | backend, frontend | PL-CU | Abogado y `seguridad` |
 | **PL-JC** [§21.8] | Vincular jornaleros de Cultivos con trabajadores de Planilla (asistente: crea por alta rápida los que falten y manda `cultivos.vincular_jornalero`) | backend + frontend | PL-3, CU-1 con la adenda | — |
@@ -12398,3 +12398,49 @@ Lo nuevo va en piezas propias, con el cambio mínimo en los archivos que compart
 **Pendiente.** El dictamen de `contador-guatemala` sobre las preguntas 2 y 3; la prueba en el navegador a 360 px (paso 10 de
 §39.19); el paso «Corregir fecha de inicio» (§16), obligatorio antes de ofrecer cuadrillas a clientes; y cotejar las pruebas
 escritas con la lista de `seguridad`, que no está en este documento.
+
+### 39.26 Preguntas 2 y 3 y revisión de PL-CU (2026-12-23)
+
+**Respuesta del representante del usuario (2026-12-23), preguntas 2 y 3 y revisión de PL-CU.** El dueño puede revisarla y cambiarla. Nada se le escala. **Pendiente antes de unir:** el dictamen de `contador-guatemala` sobre las preguntas 2 y 3, que sigue sin llegar, y la corrección de la persona nueva con puesto mixto.
+
+**Resumen de los dictámenes**
+
+- **`abogado-laboral-guatemala`: correcto con ajustes.** Los dos predeterminados se sostienen en lo laboral.
+  - Pagar solo la tarea es lícito si eso se pactó y se respeta el mínimo (CT art. 88). Manda lo pactado (art. 20) y, sin contrato escrito, la duda la carga el patrono (art. 30).
+  - El salario de una jornada sin repartir ya se debe: no es una deuda «posible».
+  - Pide corregir la propuesta a la persona nueva antes de unir. Recomienda, sin bloquear, un aviso a quien reparte y un texto más claro en la contingencia.
+  - No pudo cotejar en texto oficial los arts. 91, 92 y 94 del CT: siguen sin citarse en pantalla. Tampoco verificó la redacción sobre destajo del Acuerdo Gubernativo 256-2025 ni buscó el acuerdo de salarios mínimos de 2027.
+- **`representante-del-usuario` (dictamen de producto): opción a en las dos.** No sustituye al contador.
+- **`contador-guatemala`: sin dictamen todavía.** Su confirmación no se da por cumplida.
+
+**Decisiones**
+
+| # | Decisión | Predeterminado y qué se configura | Por qué |
+|---|---|---|---|
+| 2 | **a**; provisional solo en lo contable | `planilla.cuadrillas.mixto_con_tareas` = `tarea` (o `dia_y_tarea`); empresa e instalación, y se cambia por persona en cada reparto | P-8 pide admitir el día y la tarea, no sumarlos siempre en la misma fecha (§21.3). Evita pagar dos veces el día por descuido |
+| 3 | **a**; provisional solo en lo contable | `jornadas_sin_repartir` = `obligacion`; se cambia en `planilla.contingencia.naturaleza_de_avisos`, con motivo y auditoría | El trabajo ya se hizo y el salario se debe; falta saber a quién y cuánto. Marcarlo como posible escondería una deuda con trabajadores |
+
+**Pago mixto (pregunta 2)**
+
+- **Se corrige antes de unir:** quien se da de alta al repartir recibe la misma propuesta que las demás personas. Con puesto mixto y unidades, se le propone lo que diga `mixto_con_tareas`. No hay otra clave ni excepción para personas nuevas. Lleva pruebas del cliente con puesto mixto y cada valor de la configuración.
+- Fijo: la configuración solo propone. No reemplaza lo elegido para una persona ni cambia repartos guardados.
+- **Mejora aprobada, no frena la unión:** antes de guardar, a quien tiene pago mixto y unidades y queda con «Solo sus tareas»: «A estas personas se les pagan solo sus tareas; el día queda anotado, pero no se paga». Hoy el aviso solo cubre a quien cobra por jornal o sueldo. Conviene hacerla junto con la corrección anterior.
+- `salario_bajo_el_minimo` compara el promedio por día laborado del período. Ningún texto debe decir que garantiza el mínimo de cada día.
+
+**Contingencia (pregunta 3)**
+
+- Fijo: el aviso sale mientras haya jornadas propias vigentes sin repartir, porque el trabajo ya se hizo. Va sin monto hasta repartir, para no inventar una cifra, y no genera una partida automática.
+- Texto: «Trabajo hecho que ninguna planilla ha pagado. El salario se debe aunque falte saber de quién es; repártalo para conocer el monto».
+- Ayuda de la configuración: «Cambiarlo a "posible" solo cambia cómo se presenta en la contabilidad; no quita ni reduce lo que se debe a los trabajadores».
+
+**Qué se pide a `contador-guatemala`**
+
+1. Confirmar o cambiar `mixto_con_tareas` = `tarea`.
+2. Confirmar o cambiar la naturaleza contable `obligacion` de `jornadas_sin_repartir`.
+3. Decir si el texto debe sugerir estimar y provisionar al cierre lo que quede sin repartir. Sería un cambio de texto, no de modelo.
+
+Si confirma, se anota su dictamen, se quita «provisional» y se cierra el pendiente en §39.24, §39.25 y la fila PL-CU. Si prefiere otro valor contable, manda el suyo: solo cambian ese predeterminado, sus pruebas y sus textos, y el texto sigue diciendo que el salario se debe. Vuelve al representante solo si propone quitar una opción o tocar P-8.
+
+**Programado (2026-12-23).** La persona nueva recibe la propuesta de `mixto_con_tareas`; el aviso a quien reparte (la mejora
+aprobada), el texto del aviso `jornadas_sin_repartir` y la ayuda de `naturaleza_de_avisos`. **Sigue pendiente** el dictamen
+del contador.
