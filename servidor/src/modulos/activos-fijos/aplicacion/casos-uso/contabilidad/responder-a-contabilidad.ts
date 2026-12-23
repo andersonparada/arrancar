@@ -24,8 +24,9 @@ const ROLES_POR_CLASE: readonly RolDeCuenta[] = ['activo_fijo', 'depreciacion_ac
 /**
  * Responde a Contabilidad lo que Activos fijos sabe de su lado: las clases que se pueden enlazar
  * (`contabilidad.llaves_de_enlace`), el auxiliar al corte para la apertura y las cuadraturas, con sus avisos
- * (`contabilidad.saldos_de_auxiliares`), la puente de las compras sin capitalizar (solo en la apertura), y las bases contable y fiscal de cada activo en uso
- * (`contabilidad.bases_fiscales_y_contables`, CT-P18). Corre en la transacción de quien pregunta.
+ * (`contabilidad.saldos_de_auxiliares`), la puente de las compras sin capitalizar (solo en la apertura), y las bases
+ * contable y fiscal de cada activo en uso (`contabilidad.bases_fiscales_y_contables`, CT-P18). Corre en la transacción
+ * de quien pregunta.
  */
 export class ResponderAContabilidadDeActivosFijos {
   constructor(

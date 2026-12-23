@@ -7,7 +7,7 @@ import type { DependenciasDeCostos } from '../costos/dependencias-de-costos.js';
 /** Lo que usan los casos de uso de la bandeja: la consulta sobre el libro, el umbral y los descartes. */
 export interface DependenciasDeBandeja extends Pick<
   DependenciasDeCostos,
-  'unidadDeTrabajo' | 'costos' | 'lineas' | 'auditoria' | 'cargaInicial' | 'reloj'
+  'unidadDeTrabajo' | 'costos' | 'lineas' | 'auditoria' | 'cargaInicial'
 > {
   bandeja: ConsultasBandeja;
   umbral: LectorDeUmbral;

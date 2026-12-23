@@ -113,12 +113,15 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     pruebas `it.fails` (acciones de una nota ligada a pagos, compra mayor que la venta en el tipo de cambio manual y origen de los cheques caducos).
   - `arrancar-tanda-2026-12-22n.js` (flujo `wf_23a8cea0-0b0`, base `90adc5a2`, que es la rama `integracion` con CXC-4 y CT-ORI-ec ya unidos): VCJ-4j, CXC-7,
     CXC-1s y PL-CU, cada uno con sus pantallas.
-  - **Uniéndose en `integracion`** (falta la suite s40): CXC-4 (sus migraciones pasaron a `0014`–`0016`) y CT-ORI-ec; siguen CT-INV-bc, QA-R, CT-ORI-d y VCJ-8.
+  - **Uniéndose en `integracion`** (falta la suite s40): CXC-4 (sus migraciones pasaron a `0014`–`0016`), CT-ORI-ec y CT-ORI-d (Libro de compras
+    `0046`); siguen QA-R y CT-INV-bc, que solo corrigen textos, y después VCJ-8.
   - **Para retomar si se corta:** ver con `herramientas/avance.py <flujo>` en qué quedó cada paso, guardar lo de sus worktrees y escribir una tanda
     de continuación (`resumeFromRunId` repite pasos terminados).
 - **Después:** CXC-3b-R (tras VCJ-8), VCJ-9, VCJ-11 a VCJ-15, CT-INV-c, PL-8b, las filas PL-8f-*, PL-FTa, PL-0c con PL-JC, PL-11 y PL-GA, CU-9c y las pruebas en el navegador
   (CU-QA, CT-QA, PL-QA, VC-QA y VCJ-QA).
-- **Obligatorio antes del primer cliente:** VCJ-4j, CT-ORI-d, CT-ORI-f, CT-ORI-ec, PL-8g (parte A), PL-8b, PL-8f-B y PL-10d; con Cultivos, Inventarios y Contabilidad, también CU-CT-c.
+- **Obligatorio antes del primer cliente:** VCJ-4j, CT-ORI-f, CT-ORI-g, CT-ORI-h, QA-R2, PL-8g (parte A), PL-8b, PL-8f-B y PL-10d; el nombre del cliente y de
+  quien recibió guardados en el recibo (CXC-3b-R). Antes del primero que use Activos fijos, AF-3d; Inventarios, INV-5d e INV-SF; Cultivos, CU-5f; y con
+  Cultivos, Inventarios y Contabilidad, también CU-CT-c.
 - **Avance al 2026-12-22, 21:00: unos 413 de 516 pasos (80 %).** Lo que más falta: Ventas y cobros.
 - La memoria es común con Ubuntu-24.04 (web-laravel), que se cerró el 2026-12-22 a las 14:39 por falta de memoria. WSL tiene ahora 22 GB; `suite.sh`
   usa 4 workers por omisión y exige 8 GB disponibles; con los agentes trabajando, 6 han ido bien (`TRABAJADORES=6`).
@@ -179,6 +182,15 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
 - **Menor de CT-ORI-ec:** la ayuda de C-6 habla de «balance» también sin Contabilidad, y ninguna prueba fija su texto; el mensaje de
   `mejora_anterior_a_una_nota` no dice con qué fecha volver a aplicar la nota; la tarjeta de la nota no muestra el exceso solo fiscal; la ventana se titula
   «Anular mejora» también para una nota de crédito. Sumar la pestaña Mejoras a CT-QA.
+- **Menor de CT-ORI-d (lo recoge CT-ORI-g):**
+  - `avisoDeCostosPosteriores` (`saldos-de-apertura.ts`) dice «Ese costo no está en la apertura» también cuando viene de una compra marcada y anterior al
+    inicio, que sí está en «Compras de activos por capitalizar»: el contador podría sumarlo dos veces.
+  - El aviso al devolver una línea solo mira el descarte vigente: descartada, devuelta, descartada y devuelta otra vez ya no avisa. Y una nota de crédito sin
+    marca muestra «por eso su costo no está en la puente», aunque nunca iba a estar.
+  - `puente-sin-modulo.ts`: con Activos fijos encendido, el cierre mensual invita a reclasificar a mano lo que la apertura dejó en la puente. Debe pedir
+    primero capitalizar o descartar en «Por capitalizar».
+  - El caso 18 (otra empresa de la misma cuenta) no tiene prueba propia. Libro de compras: el texto que explica la anulación en FEL omite la vía
+    extemporánea (`textos-de-documentos.ts` del cliente), tras el cotejo de `contador-guatemala`.
 - **Menor de CT-INV-b, CT-ORI-c y CT-ORI-e:**
   - Inventarios: completar el soporte de una línea antigua sin `movimientoId` daría un 500 (`soporte-posterior.consultas.ts`; solo datos previos).
   - Contabilidad: un flete en espera por `obra_en_uso` que se anula deja dos hechos en error (anotarlo en §CT-INV-b.8); `contarHechosConAviso` cuenta
