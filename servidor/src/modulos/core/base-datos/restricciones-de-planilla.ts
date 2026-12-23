@@ -1,4 +1,5 @@
 import { RESTRICCIONES_DE_CUADRILLAS } from './restricciones-de-cuadrillas.js';
+import { RESTRICCIONES_DE_LABORES } from './restricciones-de-labores.js';
 import type { RestriccionDePrivilegios } from './privilegios-restringidos.js';
 
 /** Las cifras de la ley solo se agregan: la aplicación no las cambia ni las borra (corregir es agregar otra versión). */
@@ -38,6 +39,7 @@ const COLUMNAS_ACTUALIZABLES_DE_TRABAJADORES = [
  */
 export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePrivilegios | null>> = {
   ...RESTRICCIONES_DE_CUADRILLAS,
+  ...RESTRICCIONES_DE_LABORES,
   'planilla.parametros_legales': SOLO_AGREGAR,
   'planilla.salarios_minimos': SOLO_AGREGAR,
   'planilla.circunscripciones': SOLO_AGREGAR,

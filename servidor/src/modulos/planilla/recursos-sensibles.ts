@@ -3,6 +3,7 @@ import type { DefinicionRecursoSensible } from '../core/modulos-sistema/definici
 /** Los recursos de auditoría de Planilla cuyo contenido solo ve quien tiene el permiso indicado (`DefinicionRecursoSensible`). */
 export const RECURSOS_SENSIBLES_DE_PLANILLA: readonly DefinicionRecursoSensible[] = [
   { recurso: 'planilla.puestos', permisoParaVer: 'planilla.montos.ver' },
+  { recurso: 'planilla.precios-de-labor', permisoParaVer: 'planilla.precios-de-labor.ver' },
   // Las cuadrillas de contratista llevan lo pactado.
   { recurso: 'planilla.cuadrillas', permisoParaVer: 'planilla.montos.ver' },
   { recurso: 'planilla.condiciones', permisoParaVer: 'planilla.montos.ver' },

@@ -729,6 +729,20 @@
       "when": 1798053295973,
       "tag": "0103_pl_dia_2a_complementos_ya_pagados",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1798058057068,
+      "tag": "0104_pl_dia_3_labores",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1798058058068,
+      "tag": "0105_pl_dia_3_protecciones",
+      "breakpoints": true
     }
   ]
 }

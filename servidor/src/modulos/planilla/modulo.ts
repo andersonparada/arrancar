@@ -30,6 +30,8 @@ import { ALCANCE_DE_GRUPOS } from './infraestructura/persistencia/alcance-de-gru
 import { permisosDeCuadrillas } from './permisos-de-cuadrillas.js';
 import { permisosDeSaldosIniciales } from './permisos-de-saldos-iniciales.js';
 import { rutasDeCuadrillas } from './composicion/cuadrillas.js';
+import { permisosDeLabores } from './permisos-de-labores.js';
+import { rutasDeLabores } from './composicion/labores.js';
 // generador: importaciones
 
 /**
@@ -145,6 +147,7 @@ export const moduloPlanilla: DefinicionModulo = {
     ...permisosDeNovedadesEnExcel,
     ...permisosDeSaldosIniciales,
     ...permisosDeCuadrillas,
+    ...permisosDeLabores,
     // generador: permisos
   ],
   recursosConAlcance: [
@@ -181,6 +184,7 @@ export const moduloPlanilla: DefinicionModulo = {
     rutasDeLaImpresionDePlanillas(),
     rutasDeLosReportesDePlanilla(),
     rutasDeDescuentosComponidas(),
+    rutasDeLabores(),
     // generador: rutas
   ]),
 };
