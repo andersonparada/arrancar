@@ -20,5 +20,6 @@ export function aLineaConFactura(fila: typeof lineasDeAjuste.$inferSelect): Line
     numeroFel: fila.numeroFel,
     autorizacionFel: fila.autorizacionFel,
     sinFacturaPor: fila.sinFacturaPor,
+    origenConSoporte: fila.origenConSoporte,
   };
 }

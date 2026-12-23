@@ -1,10 +1,12 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { limitarSubidas } from '../../core/archivos/http/limite-de-subidas.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
-import { esquemaParamsLineaDeAjuste } from './ajustes.esquemas-http.js';
+import { esquemaParamsAjuste, esquemaParamsLineaDeAjuste } from './ajustes.esquemas-http.js';
 import type { SoporteYFacturaControlador } from './soporte-y-factura.controlador.js';
 import {
+  esquemaCorregirSoporte,
   esquemaDebitoFiscal,
+  esquemaDejarSinSoporte,
   esquemaSoportePosterior,
   esquemaSoportePosteriorEnCuerpo,
 } from './soporte-y-factura.esquemas-http.js';
@@ -33,9 +35,31 @@ function rutasDelSoportePosterior(app: Aplicacion, controlador: SoporteYFacturaC
   });
 }
 
+/** Subir sin ligar, y corregir o retirar el soporte de un faltante aprobado, con su motivo. */
+function rutasDeLaCorreccionDelSoporte(app: Aplicacion, controlador: SoporteYFacturaControlador) {
+  const linea = '/inventarios/ajustes/:ajusteId/lineas/:lineaId';
+  const aprobar = proteger({ permiso: 'inventarios.ajustes.aprobar' });
+  app.post('/inventarios/ajustes/:ajusteId/soportes', {
+    schema: { tags, params: esquemaParamsAjuste, consumes: ['multipart/form-data'] },
+    preHandler: [aprobar, limitarSubidas(app)],
+    handler: controlador.guardarArchivo,
+  });
+  app.post(`${linea}/corregir-soporte`, {
+    schema: { tags, params: esquemaParamsLineaDeAjuste, body: esquemaCorregirSoporte },
+    preHandler: aprobar,
+    handler: controlador.corregirSoporte,
+  });
+  app.post(`${linea}/dejar-sin-soporte`, {
+    schema: { tags, params: esquemaParamsLineaDeAjuste, body: esquemaDejarSinSoporte },
+    preHandler: aprobar,
+    handler: controlador.dejarSinSoporte,
+  });
+}
+
 export function rutasSoporteYFactura(controlador: SoporteYFacturaControlador): FastifyPluginAsyncZod {
   return async (app) => {
     rutasDelSoportePosterior(app, controlador);
+    rutasDeLaCorreccionDelSoporte(app, controlador);
     app.get('/inventarios/ajustes/debito-fiscal', {
       schema: { tags, querystring: esquemaDebitoFiscal },
       preHandler: proteger({ permiso: 'inventarios.ajustes.crear' }),

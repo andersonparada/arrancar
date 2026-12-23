@@ -197,6 +197,13 @@
       "when": 1797990983149,
       "tag": "0027_ct_ori_c_hechos_de_la_apertura",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798039876290,
+      "tag": "0028_inv_sf_aviso_del_soporte_retirado",
+      "breakpoints": true
     }
   ]
 }

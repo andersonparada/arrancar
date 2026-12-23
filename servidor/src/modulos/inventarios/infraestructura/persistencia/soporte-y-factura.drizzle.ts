@@ -1,9 +1,10 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, lt } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   CambioDeSoporte,
   CostoDeFaltante,
+  FaltanteDeUnMovimiento,
   LineaConFactura,
   RepositorioDeSoporteYFactura,
   RespuestaDeFactura,
@@ -31,6 +32,15 @@ export class RepositorioDeSoporteYFacturaDrizzle implements RepositorioDeSoporte
       .where(eq(lineasDeAjuste.ajusteId, ajusteId))
       .orderBy(asc(lineasDeAjuste.orden));
     return filas.map(aLineaConFactura);
+  }
+
+  async faltantesDeMovimientos(movimientoIds: readonly string[]): Promise<FaltanteDeUnMovimiento[]> {
+    if (movimientoIds.length === 0) return [];
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(lineasDeAjuste)
+      .where(and(inArray(lineasDeAjuste.movimientoId, [...movimientoIds]), lt(lineasDeAjuste.cantidad, '0')));
+    return filas.map((fila) => ({ ajusteId: fila.ajusteId, linea: aLineaConFactura(fila) }));
   }
 
   costosDeFaltantes(lineaIds: readonly string[]): Promise<Map<string, CostoDeFaltante>> {

@@ -11,6 +11,7 @@ export type ExtrasDeLinea = Partial<RespuestaDeFactura> & {
   movimientoId?: string;
   conSoporte?: boolean | null;
   soporteCompletadoEl?: string | null;
+  origenConSoporte?: boolean | null;
 };
 
 /** Lo mismo que la consulta de la base, con el kardex en memoria; los repartos los pone la prueba. */
@@ -43,12 +44,13 @@ const SIN_EXTRAS = {
   numeroFel: null,
   autorizacionFel: null,
   sinFacturaPor: null,
+  origenConSoporte: null,
 };
 
 export function lineaConFacturaEnMemoria(linea: LineaDeAjusteGuardada, extra: ExtrasDeLinea = {}): LineaConFactura {
   const { facturaResolucion, ...resto } = { ...SIN_EXTRAS, ...extra };
-  const { movimientoId, conSoporte, serieFel, numeroFel, autorizacionFel, sinFacturaPor } = resto;
-  const datos = { movimientoId, conSoporte, serieFel, numeroFel, autorizacionFel, sinFacturaPor };
+  const { movimientoId, conSoporte, serieFel, numeroFel, autorizacionFel, sinFacturaPor, origenConSoporte } = resto;
+  const datos = { movimientoId, conSoporte, serieFel, numeroFel, autorizacionFel, sinFacturaPor, origenConSoporte };
   return { ...linea, ...datos, resolucion: facturaResolucion };
 }
 

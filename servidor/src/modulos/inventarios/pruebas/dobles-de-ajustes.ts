@@ -69,8 +69,8 @@ export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjuste
     const linea = [...this.guardados.values()].flatMap((a) => a.lineas).find((l) => l.id === lineaId)!;
     linea.costoTotal = costo.costoTotal;
     linea.requiereFactura = costo.requiereFactura;
-    const { conSoporte, movimientoId } = costo;
-    this.extras.set(lineaId, { conSoporte, movimientoId });
+    const { conSoporte, movimientoId, origenConSoporte } = costo;
+    this.extras.set(lineaId, { conSoporte, movimientoId, origenConSoporte });
   }
 
   async ponerSoporte(lineaId: string, archivoId: string | null): Promise<void> {

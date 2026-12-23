@@ -80,7 +80,8 @@ export interface CancelacionPlanificada {
 }
 
 /** Lo que el contador debe revisar de un hecho y el cierre de mes recuerda. */
-export type AvisoDelHecho = 'nota_de_ejercicio_anterior' | 'soporte_de_ejercicio_anterior';
+export type AvisoDelHecho =
+  'nota_de_ejercicio_anterior' | 'soporte_de_ejercicio_anterior' | 'soporte_retirado_de_ejercicio_anterior';
 
 /** Lo que una regla decide hacer con un evento. */
 export type PlanDeHecho =

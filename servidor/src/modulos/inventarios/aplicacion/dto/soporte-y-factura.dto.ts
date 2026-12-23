@@ -160,3 +160,16 @@ export interface SolicitudDeCompletarSoporte extends DestinoDeLinea {
   archivo?: { contenido: Buffer; nombre: string | null };
   soporteArchivoId?: string | null;
 }
+
+export interface SolicitudDeDejarSinSoporte extends DestinoDeLinea {
+  motivo: string;
+  /** Aplica a todas las líneas del ajuste que usan el mismo archivo. */
+  tambienLasQueLoComparten: boolean;
+}
+
+export interface SolicitudDeCorregirSoporte extends SolicitudDeDejarSinSoporte {
+  soporteNumero: string | null;
+  soporteFecha: string | null;
+  /** Nulo conserva el archivo actual; si no, uno que la misma persona subió antes. */
+  soporteArchivoId: string | null;
+}

@@ -22,6 +22,14 @@ export interface LineaConFactura {
   numeroFel: string | null;
   autorizacionFel: string | null;
   sinFacturaPor: RazonSinFactura | null;
+  /** Solo en un error de registro: el soporte que tenía el faltante que corrige, al aprobarlo. */
+  origenConSoporte: boolean | null;
+}
+
+/** El faltante de un movimiento, con su ajuste. */
+export interface FaltanteDeUnMovimiento {
+  ajusteId: string;
+  linea: LineaConFactura;
 }
 
 /** Lo que cuesta hoy lo que sigue faltando de una línea (centavos). */
@@ -37,7 +45,7 @@ export interface CostoDeFaltante {
 export const costoPorFacturarDe = (costo: CostoDeFaltante): bigint => costo.costoQueFalta + costo.repartosVigentes;
 
 /** Lo que cambia del soporte de una línea ya aprobada o por aprobar. */
-export interface CambioDeSoporte {
+export interface CambioDeSoporte extends Partial<RespuestaDeFactura> {
   soporteNumero: string | null;
   soporteFecha: string | null;
   soporteArchivoId: string | null;
@@ -75,6 +83,8 @@ export const SIN_RESPUESTA: RespuestaDeFactura = {
  */
 export interface RepositorioDeSoporteYFactura {
   lineas(ajusteId: string): Promise<LineaConFactura[]>;
+  /** Las líneas de faltante que crearon esos movimientos (la de un ajuste antiguo sin movimiento no se encuentra). */
+  faltantesDeMovimientos(movimientoIds: readonly string[]): Promise<FaltanteDeUnMovimiento[]>;
   /** Por línea de faltante aprobada; quien vaya a escribir lo pide **después** del candado del artículo. */
   costosDeFaltantes(lineaIds: readonly string[]): Promise<Map<string, CostoDeFaltante>>;
   /** @throws RecursoNoEncontrado si la línea no es del ajuste. */

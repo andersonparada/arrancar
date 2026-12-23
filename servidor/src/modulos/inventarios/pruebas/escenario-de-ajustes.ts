@@ -38,6 +38,7 @@ export class EscenarioDeAjustes extends EscenarioDelKardex {
       fiscal: this.fiscal,
       politica: this.politica,
       soportes: this.soportes,
+      soporteYFactura: this.soporteYFactura,
     };
   }
 
@@ -45,7 +46,7 @@ export class EscenarioDeAjustes extends EscenarioDelKardex {
   readonly archivos = new ArchivosDeSoporteEnMemoria();
 
   get dependenciasDeSoporteYFactura(): DependenciasDeSoporteYFactura {
-    return { ...this.dependenciasDeAjustes, soporteYFactura: this.soporteYFactura, archivos: this.archivos };
+    return { ...this.dependenciasDeAjustes, archivos: this.archivos };
   }
 
   get dependenciasDeSalidasEspeciales(): DependenciasDeSalidasEspeciales {

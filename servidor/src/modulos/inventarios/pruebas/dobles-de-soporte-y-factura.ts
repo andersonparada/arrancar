@@ -2,6 +2,7 @@ import type {
   ArchivosDeSoporte,
   CambioDeSoporte,
   CostoDeFaltante,
+  FaltanteDeUnMovimiento,
   HuellaDeArchivo,
   LineaConFactura,
   RepositorioDeSoporteYFactura,
@@ -31,6 +32,15 @@ export class SoporteYFacturaEnMemoria implements RepositorioDeSoporteYFactura {
     return this.ajustes.guardados.get(ajusteId)!.lineas.map((linea) => this.ajustes.lineaConFactura(linea));
   }
 
+  async faltantesDeMovimientos(movimientoIds: readonly string[]): Promise<FaltanteDeUnMovimiento[]> {
+    return [...this.ajustes.guardados.values()].flatMap((ajuste) =>
+      ajuste.lineas
+        .map((linea) => this.ajustes.lineaConFactura(linea))
+        .filter((linea) => linea.cantidad < 0n && movimientoIds.includes(linea.movimientoId ?? ''))
+        .map((linea) => ({ ajusteId: ajuste.id, linea })),
+    );
+  }
+
   costosDeFaltantes(lineaIds: readonly string[]): Promise<Map<string, CostoDeFaltante>> {
     const lineas = this.todas()
       .filter((linea) => lineaIds.includes(linea.id))
@@ -40,11 +50,10 @@ export class SoporteYFacturaEnMemoria implements RepositorioDeSoporteYFactura {
 
   async cambiarSoporte({ lineaId }: { lineaId: string }, cambio: CambioDeSoporte): Promise<void> {
     const linea = this.todas().find((candidata) => candidata.id === lineaId)!;
-    const { conSoporte, soporteCompletadoEl, requiereFactura, ...datos } = cambio;
+    const { soporteNumero, soporteFecha, soporteArchivoId, requiereFactura, ...delExtra } = cambio;
+    const datos = { soporteNumero, soporteFecha, soporteArchivoId };
     Object.assign(linea, datos, requiereFactura === undefined ? {} : { requiereFactura });
-    const extra = this.ajustes.extras.get(lineaId) ?? {};
-    const delExtra = conSoporte === undefined ? {} : { conSoporte, soporteCompletadoEl };
-    this.ajustes.extras.set(lineaId, { ...extra, ...delExtra });
+    this.ajustes.extras.set(lineaId, { ...this.ajustes.extras.get(lineaId), ...delExtra });
   }
 
   async responderFactura(destino: { lineaIds: readonly string[] }, respuesta: RespuestaDeFactura): Promise<void> {

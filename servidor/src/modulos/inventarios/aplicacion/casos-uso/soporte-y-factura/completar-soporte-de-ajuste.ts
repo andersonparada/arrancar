@@ -10,7 +10,7 @@ import type { HuellaDeArchivo, LineaConFactura } from '../../puertos/soporte-y-f
 import { RECURSO_DE_AJUSTES } from '../ajustes/dependencias-de-ajustes.js';
 import { auditarLineas, lineaDe, respuestaDelAjuste, tomarAjuste, type AjusteTomado } from './apoyo.js';
 import type { DependenciasDeSoporteYFactura } from './dependencias.js';
-import { esDeUnAnioAnterior, publicarSoporteCompletado } from './eventos-de-soporte.js';
+import { esDeUnAnioAnterior, eventosDeSoporte } from './eventos-de-soporte.js';
 
 const AVISO_DE_EJERCICIO_ANTERIOR =
   'El faltante es de un año anterior: revise con su contador si rectifica la declaración de ese año.';
@@ -111,11 +111,8 @@ export class CompletarSoporteDeAjuste {
   ): Promise<string[]> {
     const { ajuste, linea } = completable;
     const costo = (await this.dependencias.soporteYFactura.costosDeFaltantes([linea.id])).get(linea.id)!.costoQueFalta;
-    await publicarSoporteCompletado(this.dependencias, operador, {
-      ajusteId: ajuste.id,
-      lineas: [{ linea, costo }],
-      hoy,
-    });
+    const cambio = { ajusteId: ajuste.id, lineas: [{ linea, costo }], hoy, conSoporte: true };
+    await this.dependencias.publicadorEventos.publicar(await eventosDeSoporte(this.dependencias, operador, cambio));
     return costo > 0n && esDeUnAnioAnterior(ajuste.fecha, hoy) ? [AVISO_DE_EJERCICIO_ANTERIOR] : [];
   }
 }

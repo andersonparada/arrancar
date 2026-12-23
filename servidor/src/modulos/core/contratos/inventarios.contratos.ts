@@ -158,7 +158,24 @@ declare module '../eventos/bus-eventos.js' {
       /** El día en que se completó. */
       fecha: string;
       fechaDelFaltante: string;
+      /** Lo que cambia de cuenta: lo que sigue faltando o, al anular un error de registro, el costo de este. */
       costoCentavos: number;
+      /** El ajuste de error de registro que se anuló, si el cambio viene de anularlo. */
+      ajusteDeCorreccionId?: string | null;
+    };
+    /** Un faltante ya aprobado quedó sin soporte, o volvió a no tenerlo (INV-SF): la partida contraria. */
+    'inventarios.soporte_de_faltante_retirado': {
+      empresaId: string;
+      ajusteId: string;
+      documentoId: string;
+      movimientoId: string;
+      tipoDeInventario: TipoDeInventario;
+      /** El día en que se retiró. */
+      fecha: string;
+      fechaDelFaltante: string;
+      /** Lo que cambia de cuenta: lo que sigue faltando o, al anular un error de registro, el costo de este. */
+      costoCentavos: number;
+      ajusteDeCorreccionId?: string | null;
     };
     /**
      * La SAT autorizó otro método de costeo (ISR art. 41, V-1). Rige desde `desde` (1 de enero del año siguiente a la

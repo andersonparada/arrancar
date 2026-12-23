@@ -13,6 +13,7 @@ import { ConsultasDeAjustesDrizzle } from '../infraestructura/persistencia/consu
 import { ConsultasDeCorreccionesDrizzle } from '../infraestructura/persistencia/consultas-de-correcciones.drizzle.js';
 import { DatosFiscalesParaIvaDrizzle } from '../infraestructura/persistencia/datos-fiscales-para-iva.drizzle.js';
 import { RepositorioDeAjustesDrizzle } from '../infraestructura/persistencia/repositorio-de-ajustes.drizzle.js';
+import { RepositorioDeSoporteYFacturaDrizzle } from '../infraestructura/persistencia/soporte-y-factura.drizzle.js';
 import { dependenciasDelKardex } from './movimientos.js';
 
 export function dependenciasDeAjustes(): DependenciasDeAjustes {
@@ -25,6 +26,7 @@ export function dependenciasDeAjustes(): DependenciasDeAjustes {
     fiscal,
     politica: new PoliticaDeAjustesEnConfiguracion(),
     soportes: dependenciasCompartidas().documentos,
+    soporteYFactura: new RepositorioDeSoporteYFacturaDrizzle(),
   };
 }
 
