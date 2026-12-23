@@ -20,6 +20,8 @@ export interface VentaLeida {
 export interface LineaLeida {
   ventaId: string;
   fecha: string;
+  /** Nula si la venta sigue vigente. */
+  fechaDeAnulacion: string | null;
   numero: string;
   clase: ClaseDeVentaLeida;
   caja: string;
@@ -35,6 +37,22 @@ export interface LineaLeida {
   /** El del kardex; nulo si no ha salido de Inventarios o quien pide no ve su bodega. */
   costoCentavos: number | null;
   vendedor: string | null;
+}
+
+/** Un lote vencido que salió con autorización, como quedó en la auditoría de la venta. */
+export interface VencidoLeido {
+  /** La de la salida: la de la venta o, si se entregó después, la de la entrega. */
+  fecha: string;
+  numero: string;
+  clase: ClaseDeVentaLeida;
+  caja: string;
+  producto: string;
+  lote: string;
+  cantidad: string;
+  unidad: string;
+  motivo: string;
+  vendedor: string | null;
+  autorizadoPor: string | null;
 }
 
 export interface VentaAnuladaLeida {

@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { armarDescuentosYAnulaciones, armarPedidosSinEntregar } from './anulaciones.js';
 import { armarFaltantesYSobrantes } from './cierres.js';
 import { armarVentasDeControl } from './de-control.js';
-import type { CierreLeido, LineaLeida, PedidoLeido, VentaAnuladaLeida, VentaLeida } from './filas-leidas.js';
+import type {
+  CierreLeido,
+  LineaLeida,
+  PedidoLeido,
+  VencidoLeido,
+  VentaAnuladaLeida,
+  VentaLeida,
+} from './filas-leidas.js';
 import { armarVentasPorProducto, armarVentasSinDescarga } from './lineas.js';
 import { armarVentasDelPeriodo } from './ventas.js';
 
@@ -28,6 +35,7 @@ const venta = (cambios: Partial<VentaLeida> = {}): VentaLeida => ({
 const linea = (cambios: Partial<LineaLeida> = {}): LineaLeida => ({
   ventaId: 'venta',
   fecha: '2026-02-03',
+  fechaDeAnulacion: null,
   numero: 'CV-000001',
   clase: 'control',
   caja: 'Caja uno',
@@ -111,7 +119,12 @@ describe('productos, descuentos y costos', () => {
   });
 
   it('lo vendido bajo el costo solo sale con permiso de costos', () => {
-    const datos = { lineas: [linea({ ingresoSinIvaCentavos: 500 })], ventasAnuladas: [], verControl: true };
+    const datos = {
+      lineas: [linea({ ingresoSinIvaCentavos: 500 })],
+      ventasAnuladas: [],
+      vencidos: null,
+      verControl: true,
+    };
     const claves = (verCostos: boolean) =>
       armarDescuentosYAnulaciones({ ...datos, verCostos }).secciones.map(({ clave }) => clave);
     expect(claves(true)).toContain('bajo-el-costo');
@@ -169,13 +182,14 @@ describe('detalle de las ventas de control', () => {
     const descuentos = armarDescuentosYAnulaciones({
       lineas: [linea({ descuentoCentavos: 100, ingresoSinIvaCentavos: 100 })],
       ventasAnuladas: [anulada],
+      vencidos: [],
       verCostos: true,
       verControl: false,
     });
     const pedidos = armarPedidosSinEntregar([pedido], { hoy: '2026-02-10', verControl: false });
     expect(sinDescarga.secciones[0]!.filas).toEqual([expect.objectContaining({ producto: 'Frijol' })]);
-    expect(totales(sinDescarga)).toEqual({ lineas: '2', total: '20.00' });
-    expect(descuentos.secciones.map(({ filas }) => filas)).toEqual([[], [], []]);
+    expect(totales(sinDescarga)).toMatchObject({ lineas: '2', total: '20.00', lineasAnuladas: '0' });
+    expect(descuentos.secciones.map(({ filas }) => filas)).toEqual([[], [], [], []]);
     expect(totales(descuentos)).toMatchObject({ descuentos: '1.00', anulado: '7.00' });
     expect(pedidos.secciones[0]!.filas).toEqual([]);
     expect(totales(pedidos)).toMatchObject({ pedidos: '1', total: '9.00' });
@@ -194,9 +208,55 @@ describe('margen sin IVA', () => {
     const reporte = armarDescuentosYAnulaciones({
       lineas: [gravada],
       ventasAnuladas: [],
+      vencidos: null,
       verCostos: true,
       verControl: true,
     });
     expect(reporte.secciones.find(({ clave }) => clave === 'bajo-el-costo')!.filas).toHaveLength(1);
+  });
+});
+
+describe('lotes vencidos autorizados', () => {
+  const vencido: VencidoLeido = {
+    fecha: '2026-02-03',
+    numero: 'CV-000001',
+    clase: 'formal',
+    caja: 'Caja uno',
+    producto: 'Maíz',
+    lote: 'L-1',
+    cantidad: '2',
+    unidad: 'qq',
+    motivo: 'Alimento para animales',
+    vendedor: 'Ana',
+    autorizadoPor: 'Luis',
+  };
+  const armar = (vencidos: VencidoLeido[] | null, verControl = true) =>
+    armarDescuentosYAnulaciones({ lineas: [], ventasAnuladas: [], vencidos, verCostos: false, verControl });
+  const seccion = (reporte: ReturnType<typeof armar>) =>
+    reporte.secciones.find(({ clave }) => clave === 'lotes-vencidos');
+
+  it('dice qué salió, para qué y quién respondió', () => {
+    expect(seccion(armar([vencido]))!.filas).toEqual([
+      {
+        ...{ fecha: '2026-02-03', numero: 'CV-000001', caja: 'Caja uno', producto: 'Maíz', lote: 'L-1' },
+        ...{ cantidad: '2 qq', motivo: 'Alimento para animales', vendedor: 'Ana', autorizadoPor: 'Luis' },
+      },
+    ]);
+  });
+
+  it('sin ver control no lista las de control, y con Inventarios apagado la sección no sale', () => {
+    expect(seccion(armar([{ ...vencido, clase: 'control' }], false))!.filas).toEqual([]);
+    expect(seccion(armar(null))).toBeUndefined();
+  });
+});
+
+describe('bienes sin descarga', () => {
+  it('lo anulado que nunca salió va aparte y no se suma con lo vigente', () => {
+    const anulada = linea({ fechaDeAnulacion: '2026-02-10', estadoDeDescarga: 'no_aplica', totalCentavos: 500 });
+    const reporte = armarVentasSinDescarga([linea({ estadoDeDescarga: 'pendiente' }), anulada], true);
+
+    expect(totales(reporte)).toEqual({ lineas: '1', total: '10.00', lineasAnuladas: '1', totalAnulado: '5.00' });
+    expect(reporte.secciones[0]!.filas).toHaveLength(1);
+    expect(reporte.secciones[1]!.filas).toEqual([expect.objectContaining({ fechaDeAnulacion: '2026-02-10' })]);
   });
 });

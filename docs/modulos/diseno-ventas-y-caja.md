@@ -8078,8 +8078,17 @@ Excel. El contado sin caja ya dejaba fuera el pago que tiene recibo.
 costo van por el documento de la línea con la fecha de su salida (la de la venta o, si se entregó después, la de la entrega), y la venta
 anulada cuenta en esa fecha y resta en la de su anulación.
 
-**Falta para cerrar VCJ-7:** las pruebas de margen y rentabilidad con descarga posterior, vigente y anulada; los vencidos autorizados en
-«Descuentos y anulaciones»; y lo anulado que nunca salió en «Ventas de bienes sin descarga». El índice
+**Margen, vencidos y lo anulado sin descargar (2026-12-23).**
+
+| Tema | Cómo quedó |
+|---|---|
+| Costo de un combo | El de sus componentes sin contar los servicios, que no salen del kardex (antes un servicio dejaba sin costo a todo el combo) |
+| Venta anulada después | Conserva el costo con que el kardex dejó cada salida. Con PEPS y la mercadería de vuelta con el mes abierto, anular una salida puede recalcular la siguiente antes de anularla |
+| Lotes vencidos autorizados | Sección de «Descuentos y anulaciones», leída del rastro de `auditarVencidos` en la auditoría de la venta, por la fecha de la salida (la de entrega). Con su alcance por caja y la regla de control; con Inventarios apagado no sale |
+| Anuladas que nunca salieron | Sección aparte en «Ventas de bienes sin descarga» (entregadas, con existencia y `no_aplica`), con sus propios totales; no suma con lo vigente |
+| «Ventas por producto» | La nota dice «sin costo a la vista»: también es la que sale si falta ver una bodega |
+
+**Falta para cerrar VCJ-7:** las pruebas de rentabilidad (Cultivos) con descarga posterior, vigente y anulada. El índice
 `(empresa_id, solicitada_por, creado_en)` de `cuentas_por_cobrar.autorizaciones_de_caja` va en la primera migración que toque esa tabla.
 
 ## CXC-8: decisiones (servidor, 2026-12-23)

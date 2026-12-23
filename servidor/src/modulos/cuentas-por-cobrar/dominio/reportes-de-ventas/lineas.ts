@@ -11,6 +11,7 @@ import {
   totalEntero,
   type CuerpoDeReporte,
   type FilaDeReporte,
+  type SeccionDeReporte,
 } from './reporte.js';
 
 /** Suma cantidades `numeric(14,4)` sin coma flotante. */
@@ -63,7 +64,7 @@ export function armarVentasPorProducto(lineas: readonly LineaLeida[], verCostos:
   const sinCosto = verCostos && lineas.some((l) => l.costoCentavos === null);
   return {
     totales: totalesDeProductos(lineas),
-    notas: sinCosto ? ['Los productos con líneas sin costo registrado no muestran costo ni margen.'] : [],
+    notas: sinCosto ? ['Los productos con líneas sin costo a la vista no muestran costo ni margen.'] : [],
     secciones: [
       {
         clave: 'productos',
@@ -99,18 +100,37 @@ const filaSinDescarga = (l: LineaLeida): FilaDeReporte => ({
   total: deCentavos(l.totalCentavos),
 });
 
-/** «Ventas de bienes sin descarga»: lo vendido que no salió de Inventarios (§24.2). No se puede apagar. */
+const seccionDeAnuladas = (lineas: readonly LineaLeida[]): SeccionDeReporte => ({
+  clave: 'anuladas-sin-descarga',
+  titulo: 'Anuladas que nunca salieron',
+  columnas: [fecha('fechaDeAnulacion', 'Anulada'), ...COLUMNAS_SIN_DESCARGA],
+  filas: lineas.map((l) => ({ fechaDeAnulacion: l.fechaDeAnulacion, ...filaSinDescarga(l) })),
+});
+
+const totalDe = (lineas: readonly LineaLeida[]) => suma(lineas, (l) => l.totalCentavos);
+
+/**
+ * «Ventas de bienes sin descarga»: lo vendido que no salió de Inventarios (§24.2). No se puede apagar. Lo anulado que
+ * se entregó y nunca salió va aparte y no se suma con lo vigente.
+ */
 export function armarVentasSinDescarga(lineas: readonly LineaLeida[], verControl: boolean): CuerpoDeReporte {
-  const total = suma(lineas, (l) => l.totalCentavos);
+  const vigentes = lineas.filter((l) => l.fechaDeAnulacion === null);
+  const anuladas = lineas.filter((l) => l.fechaDeAnulacion !== null);
   return {
-    totales: [totalEntero('lineas', 'Líneas', lineas.length), totalDinero('total', 'Total', total)],
+    totales: [
+      totalEntero('lineas', 'Líneas', vigentes.length),
+      totalDinero('total', 'Total', totalDe(vigentes)),
+      totalEntero('lineasAnuladas', 'Líneas anuladas', anuladas.length),
+      totalDinero('totalAnulado', 'Total anulado sin descargar', totalDe(anuladas)),
+    ],
     secciones: [
       {
         clave: 'lineas',
         titulo: 'Bienes vendidos sin descarga',
         columnas: COLUMNAS_SIN_DESCARGA,
-        filas: listables(lineas, verControl).map(filaSinDescarga),
+        filas: listables(vigentes, verControl).map(filaSinDescarga),
       },
+      seccionDeAnuladas(listables(anuladas, verControl)),
     ],
     notas: notasDeControl(verControl),
   };

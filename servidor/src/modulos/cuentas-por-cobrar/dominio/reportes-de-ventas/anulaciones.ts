@@ -1,6 +1,12 @@
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { listables, notasDeControl } from './detalle-de-control.js';
-import type { DocumentoPorVentaAnuladaLeido, LineaLeida, PedidoLeido, VentaAnuladaLeida } from './filas-leidas.js';
+import type {
+  DocumentoPorVentaAnuladaLeido,
+  LineaLeida,
+  PedidoLeido,
+  VencidoLeido,
+  VentaAnuladaLeida,
+} from './filas-leidas.js';
 import {
   dinero,
   diasEntre,
@@ -14,6 +20,7 @@ import {
   type CuerpoDeReporte,
   type SeccionDeReporte,
 } from './reporte.js';
+import { seccionDeVencidos } from './vencidos.js';
 
 const COLUMNAS_DE_LINEA = [
   fecha('fecha', 'Fecha'),
@@ -95,6 +102,8 @@ const anuladas = (ventas: readonly VentaAnuladaLeida[]): SeccionDeReporte => ({
 export interface DescuentosYAnulaciones {
   lineas: readonly LineaLeida[];
   ventasAnuladas: readonly VentaAnuladaLeida[];
+  /** Nulo con Inventarios apagado: la sección no sale. */
+  vencidos: readonly VencidoLeido[] | null;
   verCostos: boolean;
   verControl: boolean;
 }
@@ -116,7 +125,7 @@ const totalesDeAnulaciones = (conDescuento: readonly LineaLeida[], anuladas: rea
 
 /** «Descuentos y anulaciones»: el control antifraude del mostrador (§15.1). Lo bajo el costo pide ver costos. */
 export function armarDescuentosYAnulaciones(datos: DescuentosYAnulaciones): CuerpoDeReporte {
-  const { lineas, ventasAnuladas, verCostos, verControl } = datos;
+  const { lineas, ventasAnuladas, vencidos, verCostos, verControl } = datos;
   const conDescuento = lineas.filter((l) => l.descuentoCentavos > 0);
   const bajas = lineas.filter((l) => l.costoCentavos !== null && l.ingresoSinIvaCentavos < l.costoCentavos);
   return {
@@ -125,6 +134,7 @@ export function armarDescuentosYAnulaciones(datos: DescuentosYAnulaciones): Cuer
       descuentos(listables(conDescuento, verControl)),
       anuladas(listables(ventasAnuladas, verControl)),
       ...(verCostos ? [bajoElCosto(listables(bajas, verControl))] : []),
+      ...(vencidos ? [seccionDeVencidos(listables(vencidos, verControl))] : []),
     ],
     notas: notasDeControl(verControl),
   };

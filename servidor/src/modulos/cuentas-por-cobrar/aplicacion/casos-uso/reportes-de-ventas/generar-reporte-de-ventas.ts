@@ -40,7 +40,8 @@ export class GenerarReporteDeVentas extends CasoDeUsoConFuncion<SolicitudDeRepor
     if (permiso && !puede(permiso)) throw new AccesoDenegado();
     const hoy = await this.dependencias.reloj.hoy(operador);
     const rango = periodo === 'rango' ? rangoDelReporte(solicitud, hoy) : { desde: hoy, hasta: hoy };
-    const cuerpo = await armar({ operador, solicitud, rango, hoy, puede });
+    const estaEncendido = (modulo: string) => this.estaEncendido(operador, modulo);
+    const cuerpo = await armar({ operador, solicitud, rango, hoy, puede, estaEncendido });
     const lineas = cuerpo.secciones.reduce((total, { filas }) => total + filas.length, 0);
     exigirQueQuepaEnPantalla(lineas, solicitud.sinTope ?? false);
     return this.presentar(operador, { cuerpo, solicitud, rango, puede });

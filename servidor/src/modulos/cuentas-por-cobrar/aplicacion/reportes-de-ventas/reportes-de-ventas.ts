@@ -86,6 +86,7 @@ const descuentosYAnulaciones = (
     armarDescuentosYAnulaciones({
       lineas: await ventas.lineasVendidas(await deLineas(pedido)),
       ventasAnuladas: await ventas.ventasAnuladas(filtroDe(pedido)),
+      vencidos: (await pedido.estaEncendido('inventarios')) ? await ventas.vencidosAutorizados(filtroDe(pedido)) : null,
       verCostos: pedido.puede('costos.ver'),
       verControl: pedido.puede(VER_CONTROL),
     }),

@@ -30,6 +30,8 @@ export interface PedidoDeReporte {
   hoy: string;
   /** Si quien pide tiene ese permiso de Ventas y cobros (sin el prefijo del módulo). */
   puede: (permiso: string) => boolean;
+  /** Si la cuenta tiene encendido ese módulo. */
+  estaEncendido: (modulo: string) => Promise<boolean>;
 }
 
 export interface OtroAlcance {

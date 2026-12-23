@@ -121,8 +121,8 @@ describe('reportes de ventas y caja', () => {
     const control = await reporte('ventas-de-control');
     expect(filas(control, 'ventas')).toHaveLength(5);
     expect(totales(control)).toMatchObject({ ventas: '4', total: '260.00' });
-    const sinDescarga = await reporte('ventas-sin-descarga');
-    expect(totales(sinDescarga)).toMatchObject({ lineas: '0' });
+    expect(totales(await reporte('ventas-sin-descarga'))).toMatchObject({ lineas: '0' });
+    expect(JSON.stringify(await reporte('descuentos-y-anulaciones'))).not.toContain('lotes-vencidos');
     expect(filas(await reporte('pedidos-sin-entregar'), 'pedidos')).toEqual([
       expect.objectContaining({ total: '100.00', pagado: '40.00' }),
     ]);

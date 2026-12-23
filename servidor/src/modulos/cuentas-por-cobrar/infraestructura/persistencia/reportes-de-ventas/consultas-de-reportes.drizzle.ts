@@ -7,6 +7,7 @@ import { continuidad, documentosPorRevisar } from './continuidad.consulta.js';
 import { documentosPorVentaAnulada } from './documentos-por-venta-anulada.consulta.js';
 import { lineasEntregadas, lineasSinDescarga, lineasVendidas } from './lineas.consulta.js';
 import { abonosFueraDeOrden, cobrosAnulados } from './recibos.consulta.js';
+import { vencidosAutorizados } from './vencidos.consulta.js';
 import { pedidosPendientes, ventasAnuladas, ventasDeControl, ventasDelPeriodo } from './ventas.consulta.js';
 
 /** Las lecturas de los reportes de ventas, con la transacción en curso. */
@@ -17,6 +18,7 @@ export const consultasDeVentasParaReportes = (): ConsultasDeVentasParaReportes =
   lineasVendidas,
   lineasSinDescarga,
   ventasAnuladas,
+  vencidosAutorizados,
   pedidosPendientes,
   documentosPorVentaAnulada,
 });

@@ -49,7 +49,7 @@ const DE_VENTAS: DefinicionDeReporte[] = [
   ventas({
     clave: 'descuentos-y-anulaciones',
     titulo: 'Descuentos y anulaciones',
-    descripcion: 'Quién rebajó o anuló, cuánto y por qué: el control del mostrador.',
+    descripcion: 'Quién rebajó o anuló, cuánto y por qué, y los lotes vencidos autorizados: el control del mostrador.',
     campos: DE_LA_VENTA,
   }),
   ventas({
@@ -62,7 +62,7 @@ const DE_VENTAS: DefinicionDeReporte[] = [
   ventas({
     clave: 'ventas-sin-descarga',
     titulo: 'Ventas de bienes sin descarga',
-    descripcion: 'Bienes vendidos que todavía no salieron de Inventarios.',
+    descripcion: 'Bienes vendidos que todavía no salieron de Inventarios y lo anulado que nunca salió.',
     campos: DE_LA_VENTA,
   }),
   ventas({

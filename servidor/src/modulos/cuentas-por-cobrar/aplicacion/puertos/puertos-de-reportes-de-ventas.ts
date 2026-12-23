@@ -28,6 +28,8 @@ export interface ConsultasDeVentasParaReportes {
   lineasVendidas(filtro: FiltroDeLineas): Promise<Filas.LineaLeida[]>;
   lineasSinDescarga(filtro: FiltroDeLineas): Promise<Filas.LineaLeida[]>;
   ventasAnuladas(filtro: FiltroDeVentas): Promise<Filas.VentaAnuladaLeida[]>;
+  /** Lo vencido que salió autorizado en el período, por la fecha de la salida. */
+  vencidosAutorizados(filtro: FiltroDeVentas): Promise<Filas.VencidoLeido[]>;
   pedidosPendientes(cajaId?: string): Promise<Filas.PedidoLeido[]>;
   documentosPorVentaAnulada(rango: Rango): Promise<Filas.DocumentoPorVentaAnuladaLeido[]>;
 }
