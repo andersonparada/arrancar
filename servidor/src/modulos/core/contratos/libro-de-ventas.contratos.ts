@@ -111,6 +111,11 @@ export interface DocumentoDeVentaEncontrado {
   moneda: string;
 }
 
+export interface ResultadoDelAvisoDeAnulacion {
+  avisos: string[];
+  quedoDineroAFavor: boolean;
+}
+
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     /**
@@ -186,6 +191,8 @@ declare module './mediador.contratos.js' {
       documentoId: string;
       destino: DestinoDeDocumentoDeVenta | null;
       motivo: string;
+      /** El destino puede contestar aquí: avisos para quien anula y si quedó dinero a favor del cliente. */
+      resultado?: ResultadoDelAvisoDeAnulacion;
     };
     /** Antes de eliminar: igual que el de anular. */
     'libro-de-ventas.documento_por_eliminar': { documentoId: string; destino: DestinoDeDocumentoDeVenta | null };

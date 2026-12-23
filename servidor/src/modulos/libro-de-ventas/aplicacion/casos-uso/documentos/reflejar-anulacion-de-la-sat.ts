@@ -85,7 +85,11 @@ export class ReflejarAnulacionDeLaSat {
     const contrapartida = await this.liquidar(operador, ficha);
     const avisos = await retencionesDeLasBajas.alAnular(operador, ficha, motivo);
     const anulado = await repositorio.buscar(ficha.id, false);
-    const salida = { documento: anulado!.ficha, avisos: [...avisosDelPeriodo, ...avisos] };
+    const salida = {
+      documento: anulado!.ficha,
+      avisos: [...avisosDelPeriodo, ...avisos],
+      quedoDineroAFavor: false,
+    };
     return { salida, contrapartida };
   }
 

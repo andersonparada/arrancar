@@ -175,7 +175,6 @@ export class PlazoFijo implements PlazoPorOmision {
 export class MovimientosEnMemoria implements MovimientosDeDocumentos {
   conMovimientos = new Set<string>();
   soltados: string[] = [];
-  cargosSoltados: string[] = [];
 
   async tieneMovimientosVigentes({ id }: { id: string }): Promise<boolean> {
     return this.conMovimientos.has(id);
@@ -184,11 +183,6 @@ export class MovimientosEnMemoria implements MovimientosDeDocumentos {
   async soltarAplicacionesDelAbono(abonoId: string): Promise<number> {
     this.soltados.push(abonoId);
     return 1;
-  }
-
-  async soltarAplicacionesDelCargo(cargoId: string): Promise<void> {
-    this.cargosSoltados.push(cargoId);
-    this.conMovimientos.delete(cargoId);
   }
 }
 

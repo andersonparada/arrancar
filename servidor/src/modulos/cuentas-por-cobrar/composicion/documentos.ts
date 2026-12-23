@@ -4,6 +4,7 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import '../../core/contratos/cuentas-por-cobrar.contratos.js';
 import '../../core/contratos/libro-de-ventas.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
+import { LiberadorDelCargo } from '../aplicacion/apoyo/avisos/liberador-del-cargo.js';
 import { AnularPorAviso } from '../aplicacion/casos-uso/avisos/anular-por-aviso.js';
 import { EliminarPorAviso } from '../aplicacion/casos-uso/avisos/eliminar-por-aviso.js';
 import { CambiarVencimiento } from '../aplicacion/casos-uso/documentos/cambiar-vencimiento.js';
@@ -28,6 +29,11 @@ import { SaldosAlCorteDrizzle } from '../infraestructura/persistencia/saldos-al-
 import { RepositorioDeAplicacionesDrizzle } from '../infraestructura/persistencia/repositorio-de-aplicaciones.drizzle.js';
 import { LibroDeVentasEnMediador } from '../infraestructura/libro-de-ventas-en-mediador.js';
 import { PlazoPorOmisionEnConfiguracion } from '../infraestructura/plazo-por-omision-en-configuracion.js';
+import { ConsultasDeAplicacionesDrizzle } from '../infraestructura/persistencia/consultas-de-aplicaciones.drizzle.js';
+import { ConsultasDeCobrosDrizzle } from '../infraestructura/persistencia/consultas-de-cobros.drizzle.js';
+import { RepositorioDeAjustesDrizzle } from '../infraestructura/persistencia/repositorio-de-ajustes.drizzle.js';
+import { RepositorioDeCrucesDrizzle } from '../infraestructura/persistencia/repositorio-de-cruces.drizzle.js';
+import { SaldosDeCobrosDrizzle } from '../infraestructura/persistencia/saldos-de-cobros.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
 import type { GuardiaDeFunciones } from '../aplicacion/guardia-de-funciones.js';
 
@@ -79,12 +85,29 @@ function recibirDocumento({ guardia, documentos, consultas, auditoria }: PiezasD
   });
 }
 
+function liberadorDelCargo(auditoria: Auditoria): LiberadorDelCargo {
+  const { publicadorDeEventos, reloj } = dependenciasCompartidas();
+  return new LiberadorDelCargo({
+    auditoria,
+    reloj,
+    publicadorEventos: publicadorDeEventos,
+    saldos: new SaldosDeCobrosDrizzle(),
+    cruces: new RepositorioDeCrucesDrizzle(),
+    ajustes: new RepositorioDeAjustesDrizzle(),
+    aplicaciones: new RepositorioDeAplicacionesDrizzle(),
+    consultasDeAplicaciones: new ConsultasDeAplicacionesDrizzle(),
+    lecturas: new ConsultasDeCobrosDrizzle(),
+  });
+}
+
 function atenderOrdenesYAvisos(piezas: PiezasDeLasOrdenes): void {
   const { guardia, documentos, auditoria } = piezas;
   const recibir = recibirDocumento(piezas);
   const movimientos = new MovimientosDeDocumentosDrizzle();
   const anular = new AnularPorAviso({
     guardia,
+    liberador: liberadorDelCargo(auditoria),
+    funciones: new FuncionesDeLaCarteraDrizzle(),
     documentos,
     movimientos,
     traslados: new TrasladosDeDeudaDrizzle(),

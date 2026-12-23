@@ -97,6 +97,12 @@ export class SaldosDeCobrosEnMemoria implements SaldosDeCobros {
     return this.aplicaciones.find((a) => a.id === id) ?? null;
   }
 
+  async aplicacionesDelCargo(cargoId: string): Promise<AplicacionDeSaldo[]> {
+    return this.aplicaciones.filter((a) => a.vigente && a.cargoId === cargoId);
+  }
+
+  async bloquearCobrosDelDocumento(): Promise<void> {}
+
   async desactivarAplicacion(id: string): Promise<void> {
     this.aplicaciones = this.aplicaciones.map((a) => (a.id === id ? { ...a, vigente: false } : a));
   }

@@ -24,19 +24,6 @@ export class MovimientosDeDocumentosDrizzle implements MovimientosDeDocumentos {
     return soltadas.length;
   }
 
-  async soltarAplicacionesDelCargo(cargoId: string): Promise<void> {
-    const tx = transaccionEnCurso();
-    const soltar = { vigente: false, actualizadoEn: new Date() };
-    await tx
-      .update(aplicacionesDeCobros)
-      .set(soltar)
-      .where(and(eq(aplicacionesDeCobros.cargoId, cargoId), eq(aplicacionesDeCobros.vigente, true)));
-    await tx
-      .update(aplicacionesDeAbonos)
-      .set(soltar)
-      .where(and(eq(aplicacionesDeAbonos.cargoId, cargoId), eq(aplicacionesDeAbonos.vigente, true)));
-  }
-
   private deUnCargo(cargoId: string) {
     const tx = transaccionEnCurso();
     return Promise.all([

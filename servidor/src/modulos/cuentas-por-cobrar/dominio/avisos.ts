@@ -9,6 +9,11 @@ export function avisoDeLimite(saldoCentavos: number, limiteCentavos: number | nu
   ];
 }
 
+/** Lo cobrado de una factura ingresada que se anuló no se pierde: es del cliente. */
+export function avisoDeDineroLiberado(centavos: number, cliente: string): string {
+  return `Quedaron Q${deCentavos(centavos)} a favor de ${cliente}: aplíquelos a otra factura o devuélvalos.`;
+}
+
 /** Alerta de una nota que entró con la cartera apagada (§24.8-A): su efecto queda sin atender hasta encenderla. */
 export function alertaDeNotaConCarteraApagada(clase: ClaseDeDocumento): string {
   return clase === 'abono'

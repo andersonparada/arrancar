@@ -39,6 +39,7 @@ function mostrarAvisos(lista: string[]): void {
 
 function usarAnulacion(ficha: FichaActual, { errores, pedir }: Peticion, alAnular: (f: FichaDeDocumento) => void) {
   const edicion = ref<EdicionDeAnulacion>(edicionDeAnulacionVacia());
+  const quedoDineroAFavor = ref(false);
 
   function abrir(): void {
     if (!ficha.value) return;
@@ -55,11 +56,12 @@ function usarAnulacion(ficha: FichaActual, { errores, pedir }: Peticion, alAnula
     if (!resultado) return;
     edicion.value.abierta = false;
     alAnular(resultado.respuesta.documento);
+    quedoDineroAFavor.value = resultado.respuesta.quedoDineroAFavor;
     usarAvisos().exito('Registro anulado. Si la factura sigue vigente en la SAT, anúlela también allá.');
     mostrarAvisos(resultado.respuesta.avisos);
   }
 
-  return { edicion, abrir, anular };
+  return { edicion, quedoDineroAFavor, abrir, anular };
 }
 
 async function eliminarConConfirmacion(ficha: FichaDeDocumento, { pedir }: Peticion, alEliminar: () => void) {
@@ -87,7 +89,7 @@ export function usarBajaDeDocumento(
   alEliminar: () => void,
 ) {
   const peticion = usarPeticion();
-  const { edicion, abrir, anular } = usarAnulacion(ficha, peticion, alAnular);
+  const { edicion, quedoDineroAFavor, abrir, anular } = usarAnulacion(ficha, peticion, alAnular);
 
   function eliminar(): Promise<void> {
     // Si se pidió desde la ventana de anular, se cierra para que la confirmación quede a la vista.
@@ -95,5 +97,6 @@ export function usarBajaDeDocumento(
     return ficha.value ? eliminarConConfirmacion(ficha.value, peticion, alEliminar) : Promise.resolve();
   }
 
-  return { edicion, enviando: peticion.enviando, errores: peticion.errores, abrirAnulacion: abrir, anular, eliminar };
+  const { enviando, errores } = peticion;
+  return { edicion, quedoDineroAFavor, enviando, errores, abrirAnulacion: abrir, anular, eliminar };
 }

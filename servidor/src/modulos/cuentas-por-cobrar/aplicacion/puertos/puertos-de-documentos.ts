@@ -70,8 +70,6 @@ export interface MovimientosDeDocumentos {
   tieneMovimientosVigentes(documento: Pick<DocumentoPorCobrar, 'id' | 'clase'>): Promise<boolean>;
   /** Un abono que se anula suelta sus aplicaciones: los cargos vuelven a deber. Devuelve cuántas soltó. */
   soltarAplicacionesDelAbono(abonoId: string): Promise<number>;
-  /** Un cargo de «Clientes sin auxiliar» que se anula suelta lo cobrado y las notas: queda como saldo a favor. */
-  soltarAplicacionesDelCargo(cargoId: string): Promise<void>;
 }
 
 /** Un ajuste de diferencia menor como estaba antes de pasar a la factura (§24.8-G); el dinero como texto. */

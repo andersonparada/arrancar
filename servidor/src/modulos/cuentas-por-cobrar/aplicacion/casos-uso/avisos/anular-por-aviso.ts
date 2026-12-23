@@ -1,13 +1,16 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { etiquetaDe, type DocumentoPorCobrar } from '../../../dominio/documento-por-cobrar.js';
-import { CargoConMovimientos, CargoRegularizado } from '../../../dominio/errores.js';
+import { alertaDeNotaConCarteraApagada, avisoDeDineroLiberado } from '../../../dominio/avisos.js';
+import { CargoConMovimientos, CargoIngresadoConMovimientos, CargoRegularizado } from '../../../dominio/errores.js';
 import { datosDeDocumentoDto } from '../../dto/documento-por-cobrar.dto.js';
 import type {
+  FuncionesDeLaCartera,
   MovimientosDeDocumentos,
   RepositorioDeDocumentos,
   TrasladosDeDeuda,
 } from '../../puertos/puertos-de-documentos.js';
+import type { LiberadorDelCargo } from '../../apoyo/avisos/liberador-del-cargo.js';
 import { DESTINO_PROPIO } from '../../apoyo/avisos/destino-propio.js';
 import { CasoDeUsoConFuncion, segunLaOperacion, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
@@ -16,6 +19,8 @@ interface Dependencias {
   documentos: RepositorioDeDocumentos;
   movimientos: MovimientosDeDocumentos;
   traslados: Pick<TrasladosDeDeuda, 'sustituyeCargos'>;
+  liberador: LiberadorDelCargo;
+  funciones: FuncionesDeLaCartera;
   auditoria: Auditoria;
 }
 
@@ -25,6 +30,8 @@ export interface AvisoDeAnulacion {
   documentoId: string;
   destino: string | null;
   motivo: string;
+  /** Lo que la cartera contesta a quien anula. */
+  resultado?: { avisos: string[]; quedoDineroAFavor: boolean };
 }
 
 const LARGO_MAXIMO_DEL_MOTIVO = 300;
@@ -46,27 +53,36 @@ export class AnularPorAviso extends CasoDeUsoConFuncion<AvisoDeAnulacion, void> 
     super(dependencias.guardia);
   }
 
-  /** @throws CargoConMovimientos si el cargo tiene cobros, notas aplicadas o castigos vigentes, o el abono, devoluciones. */
+  /**
+   * @throws CargoConMovimientos si el cargo tiene cobros, notas aplicadas o castigos vigentes, o el abono, devoluciones;
+   *   en lo ingresado desde «sin auxiliar», solo por retenciones descontadas, castigo o diferencia perdonada aparte.
+   */
   protected async correr(operador: Operador, aviso: AvisoDeAnulacion): Promise<void> {
     if (aviso.destino !== DESTINO_PROPIO) return Promise.resolve();
     return this.anular(operador, aviso);
   }
 
   private async anular(operador: Operador, aviso: AvisoDeAnulacion): Promise<void> {
+    const { documentos, liberador } = this.dependencias;
     const motivo = aviso.motivo.trim().slice(0, LARGO_MAXIMO_DEL_MOTIVO) || 'Anulado en Libro de ventas';
-    const deEseDocumento = await this.dependencias.documentos.buscarTodosPorDocumentoDeLibro(aviso.documentoId);
-    for (const documento of deEseDocumento) {
-      if (documento.estado === 'vigente') await this.anularUno(operador, documento, motivo);
+    await liberador.bloquearCobros(aviso.documentoId);
+    const liberados = new Map<string, number>();
+    for (const documento of await documentos.buscarTodosPorDocumentoDeLibro(aviso.documentoId)) {
+      if (documento.estado !== 'vigente') continue;
+      const centavos = await this.anularUno(operador, documento, motivo);
+      liberados.set(documento.clienteId, (liberados.get(documento.clienteId) ?? 0) + centavos);
     }
+    await this.avisarLoLiberado(liberados, aviso);
   }
 
-  private async anularUno(operador: Operador, documento: DocumentoPorCobrar, motivo: string): Promise<void> {
+  /** @returns lo que quedó libre a favor del cliente, en centavos. */
+  private async anularUno(operador: Operador, documento: DocumentoPorCobrar, motivo: string): Promise<number> {
     const { documentos, movimientos, auditoria } = this.dependencias;
     if (await this.dependencias.traslados.sustituyeCargos(documento.id)) {
       throw new CargoRegularizado(etiquetaDe(documento));
     }
-    await this.soltarLoCobrado(documento);
-    if (await movimientos.tieneMovimientosVigentes(documento)) throw new CargoConMovimientos(etiquetaDe(documento));
+    const liberado = await this.soltarLoCobrado(operador, documento, motivo);
+    if (await movimientos.tieneMovimientosVigentes(documento)) throw errorDeMovimientos(documento);
     if (documento.clase === 'abono') await movimientos.soltarAplicacionesDelAbono(documento.id);
     await auditoria.registrar({
       recurso: 'cuentas-por-cobrar.documentos',
@@ -76,12 +92,32 @@ export class AnularPorAviso extends CasoDeUsoConFuncion<AvisoDeAnulacion, void> 
       motivo,
     });
     await documentos.anular(documento.id, { anuladoPor: operador.usuarioId, motivo });
+    return liberado;
   }
 
   /** Lo que se ingresó desde «Clientes sin auxiliar» y ya se cobró queda como saldo a favor (§24.10-L6). */
-  private async soltarLoCobrado({ id, clase, origen }: DocumentoPorCobrar): Promise<void> {
-    if (origen === 'sin_auxiliar' && clase === 'cargo') {
-      await this.dependencias.movimientos.soltarAplicacionesDelCargo(id);
+  private async soltarLoCobrado(operador: Operador, cargo: DocumentoPorCobrar, motivo: string): Promise<number> {
+    if (cargo.origen !== 'sin_auxiliar' || cargo.clase !== 'cargo') return 0;
+    return this.dependencias.liberador.liberar(operador, { cargo, motivo });
+  }
+
+  /** Lo dice a quien anula; con la cartera apagada, la alerta de que hay saldo a favor sin atender (§24.8-A). */
+  private async avisarLoLiberado(liberados: Map<string, number>, { resultado }: AvisoDeAnulacion): Promise<void> {
+    if (!resultado) return;
+    for (const [clienteId, centavos] of liberados) {
+      if (centavos === 0) continue;
+      if (await this.dependencias.funciones.carteraEncendida()) {
+        const cliente = (await this.dependencias.liberador.nombreDelCliente(clienteId)) ?? 'el cliente';
+        resultado.avisos.push(avisoDeDineroLiberado(centavos, cliente));
+        resultado.quedoDineroAFavor = true;
+      } else {
+        resultado.avisos.push(alertaDeNotaConCarteraApagada('abono'));
+      }
     }
   }
 }
+
+const errorDeMovimientos = (documento: DocumentoPorCobrar): CargoConMovimientos =>
+  documento.origen === 'sin_auxiliar' && documento.clase === 'cargo'
+    ? new CargoIngresadoConMovimientos(etiquetaDe(documento))
+    : new CargoConMovimientos(etiquetaDe(documento));
