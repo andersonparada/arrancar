@@ -7,6 +7,7 @@ import { DivisionesControlador } from '../http/divisiones.controlador.js';
 import { rutasDivisiones } from '../http/divisiones.rutas.js';
 import { CierresDrizzle } from '../infraestructura/persistencia/cierres.drizzle.js';
 import { ConsultasActivosDrizzle } from '../infraestructura/persistencia/consultas-activos.drizzle.js';
+import { ConsultasCostosDrizzle } from '../infraestructura/persistencia/consultas-costos.drizzle.js';
 import { ConsultasDivisionesDrizzle } from '../infraestructura/persistencia/consultas-divisiones.drizzle.js';
 import { ConsultasMejorasDrizzle } from '../infraestructura/persistencia/consultas-mejoras.drizzle.js';
 import { HistorialDeDepreciacionDrizzle } from '../infraestructura/persistencia/historial-de-depreciacion.drizzle.js';
@@ -32,6 +33,7 @@ export function dependenciasDeDivisiones() {
     consultas: new ConsultasActivosDrizzle(),
     clases: new RepositorioClasesDrizzle(),
     costos: new RepositorioCostosDrizzle(),
+    consultasDeCostos: new ConsultasCostosDrizzle(),
     tramos: new RepositorioTramosDrizzle(),
     historial: new HistorialDeDepreciacionDrizzle(),
     saldos: new RepositorioSaldosInicialesDrizzle(),

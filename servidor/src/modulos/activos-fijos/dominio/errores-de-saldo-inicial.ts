@@ -1,4 +1,5 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
+import { ActivoConCostosAnulados } from './errores-de-activo.js';
 
 /** Un dato del saldo inicial de un activo no cumple sus reglas. */
 export class SaldoInicialInvalido extends DatoInvalido {
@@ -48,6 +49,17 @@ export class SaldoConMovimientosPosteriores extends ReglaDeNegocioInfringida {
   constructor() {
     super(
       'El activo ya recibió costos o se puso en uso después de cargar su saldo. Devuélvalo a construcción o anule esos costos antes de corregir el saldo.',
+    );
+  }
+}
+
+/** `activo_con_costos_anulados` al eliminar su saldo inicial: la salida es corregir el saldo. */
+export class SaldoInicialConCostosAnulados extends ActivoConCostosAnulados {
+  constructor() {
+    super(
+      'Este activo tuvo costos que se anularon en otra fecha, por eso su saldo inicial no se puede eliminar: hay que ' +
+        'conservar su historial. Corrija el saldo en vez de eliminarlo. Si el activo no debía cargarse, consulte al ' +
+        'contador.',
     );
   }
 }

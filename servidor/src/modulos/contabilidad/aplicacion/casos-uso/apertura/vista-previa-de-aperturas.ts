@@ -7,8 +7,10 @@ import {
   type CuentaDelDesglose,
 } from '../../../dominio/apertura.js';
 import type { AperturaDeModuloDto, VistaPreviaDeAperturasDto } from '../../dto/apertura.dto.js';
+import { avisoDeAperturaCancelada } from '../../revision-de-apertura.js';
 import { ArmadorDeLineasDeApertura } from './armador-de-lineas-de-apertura.js';
 import { aperturasDeLosModulos, type DependenciasDeApertura } from './dependencias-de-apertura.js';
+import { aperturasQueNoSeArmaran } from './modulos-apagados.js';
 
 function desgloseADto({ rol, llave, etiqueta, cargaInicialCentavos, totalCentavos }: CuentaDelDesglose) {
   return {
@@ -38,6 +40,12 @@ function aDto(apertura: AperturaDeModulo): AperturaDeModuloDto {
   };
 }
 
+/** Una entrada sin saldos por cada módulo apagado cuya apertura se canceló: la pantalla muestra su pendiente. */
+function perdidaADto({ modulo, nombreDelModulo }: { modulo: string; nombreDelModulo: string }): AperturaDeModuloDto {
+  const pendientes = [avisoDeAperturaCancelada('armar la apertura')];
+  return { modulo, nombreDelModulo, saldoNeto: '0.00', lineas: [], pendientes, desglose: null };
+}
+
 /**
  * Lo que armarían las aperturas de los módulos si la contabilidad empezara en esa fecha (`inicio.ver`): no escribe nada.
  * Es la vista previa del inicio en una fecha posterior (caso b) antes de confirmar.
@@ -54,7 +62,7 @@ export class VistaPreviaDeAperturas {
       return {
         fechaDeInicio,
         fechaDeCorte: diaAnterior(fechaDeInicio),
-        modulos: aperturas.map(aDto),
+        modulos: [...aperturas.map(aDto), ...(await this.perdidas(operador))],
         puente: {
           deLosModulos: deCentavos(cuadre.deLosModulosCentavos),
           delContador: deCentavos(cuadre.delContadorCentavos),
@@ -64,5 +72,12 @@ export class VistaPreviaDeAperturas {
         sinEnlace: await armador.sinEnlace(aperturas.flatMap(({ lineas }) => lineas)),
       };
     });
+  }
+
+  /** Con la apertura armada no hay nada que perder al armar: no se avisa. */
+  private async perdidas(operador: Operador): Promise<AperturaDeModuloDto[]> {
+    const inicio = await this.dependencias.inicios.obtener();
+    if (inicio?.tieneLaAperturaArmada) return [];
+    return (await aperturasQueNoSeArmaran(this.dependencias, operador)).map(perdidaADto);
   }
 }

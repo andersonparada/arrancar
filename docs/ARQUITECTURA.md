@@ -106,7 +106,9 @@ la consultan solo por el mediador: `empresas.obtener_carga_inicial` (con `for sh
 cerrar la carga espere) y `empresas.obtener_datos_de_empresa` (contratos en
 `core/contratos/empresas.contratos.ts`). Reabrir la carga (`empresas.carga-inicial.reabrir`) usa
 un permiso propio y asignable como cualquier otro (`soloAccesoTotal` se eliminó: lo que decide es el
-permiso, no el tipo de rol). La reapertura queda en la auditoría con la acción `reabrir`.
+permiso, no el tipo de rol). La reapertura queda en la auditoría con la acción `reabrir`. Si Contabilidad ya armó su
+apertura con esos saldos y está apagada, un disparador diferido de Contabilidad rechaza la reapertura (CT-ORI-f): el
+aviso no le llegaría y no podría cancelarla.
 
 ## 4. Piezas clave (cómo se ve el código)
 

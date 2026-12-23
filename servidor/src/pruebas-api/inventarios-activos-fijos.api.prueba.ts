@@ -5,6 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cuadreDelKardex } from './soporte/cuadre-del-kardex.js';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { darDeAltaCuenta } from './soporte/escenarios.js';
 import { claseDe, datosDeActivo } from './soporte/escenario-de-activos.js';
@@ -28,20 +29,24 @@ async function activoEnConstruccion(): Promise<string> {
 const costosDe = async (activoId: string) =>
   (await propietario().get(`${RUTA_ACTIVOS}/${activoId}/costos`)).cuerpo.costos as Array<Record<string, any>>;
 
+const datosDeSalida = (destino: string, activoFijoId: string | null, cantidad: string) => ({
+  fecha: '2026-02-02',
+  bodegaId: e.bodegaId,
+  destino,
+  conceptoDeGastoId: destino === 'obra_de_activo_fijo' ? null : e.referencias.conceptoDeGastoId,
+  localidadId: null,
+  departamentoId: null,
+  activoFijoId,
+  usoDeLaObra: destino === 'obra_de_activo_fijo' ? 'material_de_obra' : null,
+  entregadoA: 'Pedro',
+  observaciones: null,
+  renglones: [{ articuloId: e.articuloId, cantidad, loteId: null, unidadId: null, costoTotal: null }],
+});
+
+const registrarSalida = (datos: object) => propietario().post('/api/inventarios/salidas', datos);
+
 const salidaA = (destino: string, activoFijoId: string | null, cantidad = '2') =>
-  propietario().post('/api/inventarios/salidas', {
-    fecha: '2026-02-02',
-    bodegaId: e.bodegaId,
-    destino,
-    conceptoDeGastoId: destino === 'obra_de_activo_fijo' ? null : e.referencias.conceptoDeGastoId,
-    localidadId: null,
-    departamentoId: null,
-    activoFijoId,
-    usoDeLaObra: destino === 'obra_de_activo_fijo' ? 'material_de_obra' : null,
-    entregadoA: 'Pedro',
-    observaciones: null,
-    renglones: [{ articuloId: e.articuloId, cantidad, loteId: null, unidadId: null, costoTotal: null }],
-  });
+  registrarSalida(datosDeSalida(destino, activoFijoId, cantidad));
 
 beforeAll(async () => {
   const cuenta = await darDeAltaCuenta(entorno, {
@@ -147,16 +152,33 @@ describe('salida a obra o uso propio', () => {
     expect(await costosDe(activoId)).toHaveLength(1);
   });
 
-  it('no deja eliminar un activo con costo vigente de una salida; sí cuando la salida se anuló', async () => {
+  it('no deja eliminar un activo con costo vigente de una salida, ni anulada en otra fecha', async () => {
     const activoId = await activoEnConstruccion();
     const salida = await salidaA('obra_de_activo_fijo', activoId, '5');
 
     const rechazado = await propietario().delete(`${RUTA_ACTIVOS}/${activoId}`);
     await propietario().post(`/api/inventarios/salidas/${salida.cuerpo.id}/anular`, { motivo: 'Error de obra' });
-    const aceptado = await propietario().delete(`${RUTA_ACTIVOS}/${activoId}`);
+    const anulada = await propietario().delete(`${RUTA_ACTIVOS}/${activoId}`);
 
     expect(rechazado.estado).toBe(422);
     expect(rechazado.cuerpo.error.codigo).toBe('activo_con_movimientos');
+    expect(anulada.estado).toBe(422);
+    expect(anulada.cuerpo.error.codigo).toBe('activo_con_costos_anulados');
+  });
+
+  it('sí deja eliminarlo cuando la salida es de hoy y se anula hoy', async () => {
+    const activoId = await activoEnConstruccion();
+    const [{ hoy }] = (await comoPropietario<{ hoy: string }>(
+      "select to_char(now() at time zone 'America/Guatemala', 'YYYY-MM-DD') as hoy",
+      [],
+    )) as [{ hoy: string }];
+    const datos = datosDeSalida('obra_de_activo_fijo', activoId, '5');
+    const salida = await registrarSalida({ ...datos, fecha: hoy });
+    expect(salida.estado, JSON.stringify(salida.cuerpo)).toBe(201);
+    await propietario().post(`/api/inventarios/salidas/${salida.cuerpo.id}/anular`, { motivo: 'Error de obra' });
+
+    const aceptado = await propietario().delete(`${RUTA_ACTIVOS}/${activoId}`);
+
     expect(aceptado.estado, JSON.stringify(aceptado.cuerpo)).toBe(204);
   });
 

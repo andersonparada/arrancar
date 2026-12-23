@@ -5,12 +5,8 @@ import type { InicioContable } from '../../../dominio/inicio.js';
 import { revisionDeLaApertura } from '../../revision-de-apertura.js';
 import { ArmadorDeLineasDeApertura } from './armador-de-lineas-de-apertura.js';
 import { aperturasDeLosModulos, type DependenciasDeApertura } from './dependencias-de-apertura.js';
-
-/** La contabilidad empieza «desde la carga» pero en otra fecha que la carga: hay que corregir el inicio. */
-export function inicioDesfasadoDeLaCarga(inicio: InicioContable, fechaDeLaCarga: string): boolean {
-  const { fecha, caso } = inicio.instantanea();
-  return caso === 'desde_la_carga' && fecha !== fechaDeLaCarga;
-}
+import { inicioDesfasadoDeLaCarga } from './inicio-segun-la-carga.js';
+import { aperturasQueNoSeArmaran } from './modulos-apagados.js';
 
 /**
  * Responde `empresas.revisar_cierre_de_carga` (antes de cerrar la carga inicial): con los saldos que dirían los módulos
@@ -44,6 +40,7 @@ export class RevisarCierreDeCarga {
       cuadre: cuadreDeLaPuente(aperturas, delContador),
       sinEnlace: await this.sinEnlace(armador, aperturas),
       fechaDeLaCargaSiDifiere: inicioDesfasadoDeLaCarga(inicio, fechaDeLaCarga) ? fechaDeLaCarga : null,
+      aperturasPerdidas: await aperturasQueNoSeArmaran(this.dependencias, operador),
     });
   }
 

@@ -83,7 +83,7 @@ describe('mejora o baja anulada del activo nuevo', () => {
 
     expect(respuesta.estado).toBe(422);
     expect(respuesta.cuerpo.error.codigo).toBe('division_con_movimientos_posteriores');
-    expect(respuesta.cuerpo.error.mensaje).toContain('mejora o una baja');
+    expect(respuesta.cuerpo.error.mensaje).toContain('una mejora, una baja');
     expect(await existe(hecha.activoNuevoId)).toBe(true);
   });
 

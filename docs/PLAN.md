@@ -7769,3 +7769,20 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Inventarios: recoge la factura del faltante emitida afuera, pendiente desde INV-9 e INV-9c. Detalle en
   `docs/modulos/diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante (2026-12-22)».
 - **2026-12-23 — CXC-6, segunda revisión: nace CXC-3f (cobro directo en «Cobrar»), que recoge el pendiente del «Cobro directo» de CXC-3c.** En CXC-6: «Solo retenciones» pide Libro de ventas, «Cobrar» avisa sin Bancos, una sola tabla de nombres de documentos y anular un cobro con retenciones sin Libro de ventas responde `libro_de_ventas_necesario` (`diseno-ventas-y-caja.md`, «segunda revisión de CXC-6»).
+
+- **2026-12-22, CT-ORI-f (la carga inicial, los costos anulados y los módulos apagados frente a la apertura): diseño de datos.** Un disparador
+  diferido de Contabilidad (`0028`) impide reabrir la carga inicial con la apertura armada y el módulo apagado; no se elimina un activo si un costo
+  suyo se anuló en otra fecha; y la apertura no se cancela con un módulo apagado que tiene saldos en ella. Además, avisos cuando falta armarla.
+  Sin tablas nuevas ni pantallas. Quedan P-5 a P-8 para el representante (P-5 a P-7 las ve antes `contador-guatemala`); ninguna frena el paso.
+  Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-f: diseño de datos (2026-12-22)».
+- **2026-12-22, CT-ORI-f hecho (servidor).** Pasos 1 a 4 y 6 a 8 del diseño (migración `0028` de Contabilidad). El paso 5
+  (P-5: la regla de los costos anulados al eliminar un saldo inicial y al anular una división) queda sin programar hasta
+  que se responda; P-6 a P-8 se programaron como recomienda el diseño. Detalle en `docs/modulos/diseno-contabilidad.md`,
+  «CT-ORI-f hecho».
+- **2026-12-22, CT-ORI-f: respuesta del representante a P-5 a P-8.** P-5, P-6 y P-7 = a; P-8 aprobado con textos corregidos (el módulo se
+  pide a soporte y las fechas van dd/mm/aaaa). No se elimina un saldo inicial ni se anula una división con un costo anulado en otra fecha.
+  Tres pasos nuevos: **AF-3e** (fichas que quedan solo por su historial; antes del primer cliente con Activos fijos), **CT-ORI-i** (sin
+  apertura armada no se imprime ningún libro en definitivo, y dos avisos de módulos apagados; antes del primer cliente en producción) y
+  **CT-ORI-j** (salida de Inventarios a una obra anulada en otro mes; antes del primer cliente con Inventarios, Activos fijos y
+  Contabilidad). Detalle en `docs/modulos/diseno-contabilidad.md`, «Respuesta del representante del usuario (2026-12-22): CT-ORI-f, P-5 a P-8».
+- **2026-12-22, CT-ORI-f: paso 5 y textos programados (servidor).** Revisión de Opus corregida; sin migración nueva.
