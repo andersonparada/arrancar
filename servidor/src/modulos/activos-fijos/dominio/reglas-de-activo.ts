@@ -144,3 +144,9 @@ export function datosDeActivoValidos(datos: DatosDeActivo, inciso: IncisoFiscal)
     observaciones: textoOpcional(datos.observaciones, 'Observaciones', 500),
   };
 }
+
+/** Dos montos como «1000» y «1000.00» son el mismo valor. */
+export function mismoValor(nuevo: unknown, actual: unknown): boolean {
+  if (nuevo === actual) return true;
+  return typeof nuevo === 'string' && typeof actual === 'string' && Number(nuevo) === Number(actual);
+}

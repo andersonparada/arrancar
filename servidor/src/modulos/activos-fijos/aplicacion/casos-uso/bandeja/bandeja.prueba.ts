@@ -19,7 +19,7 @@ import { AVISO_DE_DESCARTE } from './descartar-linea.js';
 import type { FilaDeBandeja } from '../../puertos/consultas-bandeja.js';
 import { UmbralFijo } from '../../../pruebas/dobles-de-costos.js';
 import { CargaInicialDePrueba } from '../../../pruebas/dobles-de-activos.js';
-import { UnidadDeTrabajoEnMemoria } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { RelojFijo, UnidadDeTrabajoEnMemoria } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 
 let e: EscenarioDeCostos;
 
@@ -149,6 +149,7 @@ describe('listar la bandeja', () => {
     conceptoNombre: 'Maquinaria',
     descripcion: null,
     tipoDeLinea: 'bien',
+    esActivoFijo: true,
     costoCentavos: 100_000,
     capitalizadoCentavos: 25_000,
     claseSugeridaId: null,
@@ -164,6 +165,7 @@ describe('listar la bandeja', () => {
       bandeja: { listar: async () => filas },
       umbral: new UmbralFijo(umbralCentavos),
       cargaInicial: new CargaInicialDePrueba({ fechaDeInicio, cerrada: false }),
+      reloj: new RelojFijo('2026-11-18'),
     });
 
   it('muestra el pendiente, el umbral y marca lo anterior a la fecha de inicio', async () => {

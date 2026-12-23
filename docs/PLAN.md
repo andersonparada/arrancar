@@ -8092,3 +8092,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (lo ya enlazado se sigue viendo); sin Cuentas por pagar, Caja chica ni Liquidar no se ofrece registrar facturas ni traer las
   de la SAT, con aviso de quién lo activa; destinos, campos, variables y textos según los módulos. Decisiones y pendientes en
   `docs/modulos/estudio-modulos-apagados.md`.
+- **2026-12-23 — Activos fijos AF-3d (servidor).** Lista «Descartadas» con «Devolver a la bandeja» y sus avisos (índice
+  parcial, migración `0019`), y capitalizar en activos nuevos o bienes de control una compra anterior al inicio de la
+  empresa: uso y mejoras desde el inicio, y el cambio de la fecha de inicio solo lo estorban el uso, las mejoras y los
+  activos sin compra que los respalde. Faltan las pantallas; contrato en `docs/modulos/diseno-activos-fijos.md`, «AF-3d en
+  el servidor».

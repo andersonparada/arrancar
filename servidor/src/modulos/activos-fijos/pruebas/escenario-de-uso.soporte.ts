@@ -1,3 +1,4 @@
+import { CargaInicialDePrueba } from './dobles-de-activos.js';
 import { aCentavos } from '../../core/compartido/dominio/centavos.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import {
@@ -114,6 +115,7 @@ export function armarUso() {
     traslados,
     correlativos: new CorrelativosEnMemoria(),
     reloj,
+    cargaInicial: new CargaInicialDePrueba(),
     publicadorEventos: publicador,
   };
 

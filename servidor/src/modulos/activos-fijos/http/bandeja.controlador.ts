@@ -6,6 +6,7 @@ import type { ListarPorCompletar } from '../aplicacion/casos-uso/bandeja/listar-
 import type { ProponerGastoDeLinea } from '../aplicacion/casos-uso/bandeja/proponer-gasto.js';
 import type { DescartarLinea } from '../aplicacion/casos-uso/bandeja/descartar-linea.js';
 import type { DevolverLineaALaBandeja } from '../aplicacion/casos-uso/bandeja/devolver-linea.js';
+import type { ListarDescartadas } from '../aplicacion/casos-uso/bandeja/listar-descartadas.js';
 import type { ListarBandeja } from '../aplicacion/casos-uso/bandeja/listar-bandeja.js';
 import type { CapitalizarLineas } from '../aplicacion/casos-uso/costos/capitalizar-lineas.js';
 import type { SolicitudDeCapitalizacion } from '../aplicacion/dto/capitalizacion.dto.js';
@@ -14,12 +15,14 @@ import type {
   DescarteSolicitado,
   CompletarSolicitado,
   FiltrosDeBandejaSolicitados,
+  FiltrosDeDescartadasSolicitados,
   ParamsDescarte,
   ParamsLinea,
 } from './bandeja.esquemas-http.js';
 
 export interface CasosDeUsoDeBandeja {
   listar: ListarBandeja;
+  descartadas: ListarDescartadas;
   capitalizar: CapitalizarLineas;
   descartar: DescartarLinea;
   devolver: DevolverLineaALaBandeja;
@@ -39,6 +42,9 @@ export class BandejaControlador {
 
   listar = (solicitud: FastifyRequest<{ Querystring: FiltrosDeBandejaSolicitados }>) =>
     this.casosDeUso.listar.ejecutar(operadorDe(solicitud), solicitud.query);
+
+  descartadas = (solicitud: FastifyRequest<{ Querystring: FiltrosDeDescartadasSolicitados }>) =>
+    this.casosDeUso.descartadas.ejecutar(operadorDe(solicitud), solicitud.query);
 
   capitalizar = async (solicitud: FastifyRequest<{ Body: CapitalizacionSolicitada }>, respuesta: FastifyReply) => {
     const resultado = await this.casosDeUso.capitalizar.ejecutar(operadorDe(solicitud), aSolicitud(solicitud.body));

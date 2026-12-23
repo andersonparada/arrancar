@@ -1,4 +1,5 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
+import { fechaEnTexto } from './fecha-en-texto.js';
 
 /** Un dato del activo no cumple sus reglas. */
 export class ActivoInvalido extends DatoInvalido {
@@ -47,7 +48,9 @@ export class FechaAnteriorAlInicio extends DatoInvalido {
 
   constructor(fechaDeInicio: string) {
     super(
-      `La fecha de adquisición es anterior al inicio de la empresa (${fechaDeInicio}). Cárguelo como saldo inicial.`,
+      `La fecha de adquisición es anterior al inicio de la empresa (${fechaEnTexto(fechaDeInicio)}). Si la factura está ` +
+        'en el Libro de compras, capitalícela desde «Por capitalizar». Si el bien ya estaba en el balance anterior, ' +
+        'cárguelo como saldo inicial.',
       { fechaDeInicio },
     );
   }

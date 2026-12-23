@@ -31,6 +31,11 @@ export interface LineaDeBandejaDto {
   bajoElUmbral: boolean;
   /** El documento es anterior a la fecha de inicio: si el bien ya estaba en el balance de apertura, va como saldo inicial. */
   anteriorALaFechaDeInicio: boolean;
+  /**
+   * En una nota de crédito sin marca que todavía no llega a su fecha de efecto: desde cuándo se puede aplicar a un
+   * activo (`aaaa-mm-dd`). Nulo si ya se puede.
+   */
+  aplicableAActivoDesde: string | null;
   /** En una nota de crédito: el activo que más costo capitalizado tiene de su factura. */
   activoSugeridoId: string | null;
   activoSugeridoCodigo: string | null;
@@ -39,6 +44,8 @@ export interface LineaDeBandejaDto {
 export interface BandejaDto {
   /** El umbral de la empresa en quetzales, o `null` si no tiene. */
   umbral: string | null;
+  /** El inicio de la empresa (`aaaa-mm-dd`), para los textos de las compras anteriores; nulo si no lo tiene. */
+  fechaDeInicio: string | null;
   lineas: LineaDeBandejaDto[];
 }
 

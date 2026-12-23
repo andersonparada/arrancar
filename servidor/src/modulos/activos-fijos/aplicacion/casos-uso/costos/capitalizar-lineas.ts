@@ -44,7 +44,7 @@ export class CapitalizarLineas {
    * y guarda activos y costos. Al confirmar publica `activo_capitalizado` por activo.
    * @throws DemasiadasUnidades si pasa de 200 unidades.
    * @throws LineaNoCapitalizable, LineaDescartada, LineaSobrecapitalizada, MontoDeCostoInvalido, CostoDeActivoNegativo.
-   * @throws CodigosDeUnidadesRepetidos, AltaConjuntaSinActivosVigentes, RecursoNoEncontrado, FechaAnteriorAlInicio…
+   * @throws CodigosDeUnidadesRepetidos, AltaConjuntaSinActivosVigentes, RecursoNoEncontrado, ActivoInvalido…
    * @throws NotaAntesDeSuFecha si una nota sin marca va a un activo del balance antes de su fecha de efecto.
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeCapitalizacion): Promise<CapitalizacionDto> {

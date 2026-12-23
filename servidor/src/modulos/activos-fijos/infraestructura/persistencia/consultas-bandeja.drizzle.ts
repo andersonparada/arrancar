@@ -47,6 +47,7 @@ const columnas = {
   conceptoNombre: conceptosDeGasto.nombre,
   descripcion: lineasDeDocumento.descripcion,
   tipoDeLinea: lineasDeDocumento.tipo,
+  esActivoFijo: lineasDeDocumento.esActivoFijo,
   costo: costoFirmadoSql,
   capitalizado: capitalizadoSql,
   claseSugeridaId: clasesPorConcepto.claseId,

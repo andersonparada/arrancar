@@ -1,13 +1,14 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { Activo } from '../../../dominio/activo.js';
+import { ActivoInvalido } from '../../../dominio/errores-de-activo.js';
 import type { IncisoFiscal } from '../../../dominio/incisos-fiscales.js';
 import type { LineaCapitalizable } from '../../../dominio/linea-capitalizable.js';
 import type { DatosDeActivo } from '../../../dominio/reglas-de-activo.js';
 import type { DetalleDeUnidad, SolicitudDeActivoNuevo } from '../../dto/capitalizacion.dto.js';
 import {
   claseParaActivo,
-  validarFechaDeAdquisicion,
+  exigirAdquisicionNoFutura,
   validarPadre,
   validarUbicacion,
 } from '../activos/comprobaciones-de-activo.js';
@@ -68,23 +69,48 @@ function datosDeLaUnidad(entrada: EntradaDeUnidades, renglon: number): DatosDeAc
   };
 }
 
+/** Lo que la base dice de la asignación: el inciso de su clase y el inicio de la empresa. */
+interface AsignacionComprobada {
+  incisoFiscal: IncisoFiscal;
+  fechaDeInicio: string | null;
+}
+
+/**
+ * La fecha de la factura puede ser anterior al inicio de la empresa (la compra no estaba en el sistema anterior), pero
+ * entonces el activo no es un saldo inicial: lo respalda la compra.
+ */
+async function inicioParaLaCompra(
+  dependencias: DependenciasDeCostos,
+  operador: Operador,
+  { solicitud, linea }: EntradaDeUnidades,
+): Promise<string | null> {
+  await exigirAdquisicionNoFutura(dependencias, { operador, fecha: linea.fechaEmision });
+  const { fechaDeInicio } = await dependencias.cargaInicial.obtener(operador);
+  const anterior = fechaDeInicio !== null && linea.fechaEmision < fechaDeInicio;
+  if (anterior && solicitud.origen === 'saldo_inicial')
+    throw new ActivoInvalido('Una compra del Libro de compras no es un saldo inicial: elija otro origen.');
+  return fechaDeInicio;
+}
+
 /** Las comprobaciones de la asignación que miran la base: clase activa, fecha, componente y ubicación. */
 async function comprobarAsignacion(
   dependencias: DependenciasDeCostos,
   operador: Operador,
-  { solicitud, linea }: EntradaDeUnidades,
-): Promise<IncisoFiscal> {
+  entrada: EntradaDeUnidades,
+): Promise<AsignacionComprobada> {
+  const { solicitud } = entrada;
   const clase = await claseParaActivo(dependencias, solicitud.claseId);
-  await validarFechaDeAdquisicion(dependencias, { operador, fecha: linea.fechaEmision });
+  const fechaDeInicio = await inicioParaLaCompra(dependencias, operador, entrada);
   await validarPadre(dependencias, { padreId: solicitud.activoPadreId, activoId: null });
   await validarUbicacion(dependencias, solicitud);
-  return clase.instantanea().incisoFiscal;
+  return { incisoFiscal: clase.instantanea().incisoFiscal, fechaDeInicio };
 }
 
 /**
  * Crea (sin guardar) los activos de una asignación: `unidades` activos de `cantidadPorActivo` piezas, con su ubicación,
- * su clase y la fecha del documento. Si son varios, todos comparten una compra conjunta (`alta_conjunta_id`).
- * @throws RecursoNoEncontrado, ActivoInvalido, FechaAnteriorAlInicio, DepartamentoDeOtraLocalidad u otro error del activo.
+ * su clase y la fecha del documento. Si son varios, todos comparten una compra conjunta (`alta_conjunta_id`). Un bien
+ * de control de una compra anterior al inicio se usa desde el inicio.
+ * @throws RecursoNoEncontrado, ActivoInvalido, DepartamentoDeOtraLocalidad u otro error del activo.
  */
 export async function crearUnidades(
   dependencias: DependenciasDeCostos,
@@ -92,7 +118,7 @@ export async function crearUnidades(
   entrada: EntradaDeUnidades,
 ): Promise<UnidadesCreadas> {
   const { solicitud } = entrada;
-  const incisoFiscal = await comprobarAsignacion(dependencias, operador, entrada);
+  const { incisoFiscal, fechaDeInicio } = await comprobarAsignacion(dependencias, operador, entrada);
   const altaConjuntaId = solicitud.unidades > 1 ? crypto.randomUUID() : null;
   const { localidadId, departamentoId, responsable, enBodega } = solicitud;
   const activos = Array.from({ length: solicitud.unidades }, (_, renglon) =>
@@ -102,6 +128,7 @@ export async function crearUnidades(
         datos: datosDeLaUnidad(entrada, renglon),
         ubicacion: { localidadId, departamentoId, responsable, enBodega },
         altaConjuntaId,
+        usoDesde: fechaDeInicio,
       },
       incisoFiscal,
     ),

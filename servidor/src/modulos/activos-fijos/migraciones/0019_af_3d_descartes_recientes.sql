@@ -1,0 +1,1 @@
+CREATE INDEX "descartes_de_lineas_recientes_idx" ON "activos_fijos"."descartes_de_lineas" USING btree ("empresa_id","creado_en","id") WHERE "activos_fijos"."descartes_de_lineas"."vigente";

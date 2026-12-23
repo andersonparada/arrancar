@@ -4,6 +4,7 @@ import type { Activo } from '../../../dominio/activo.js';
 import type { Costo } from '../../../dominio/costo.js';
 import { periodoDe } from '../../../dominio/depreciacion/meses.js';
 import { MesCerrado } from '../../../dominio/errores-de-depreciacion.js';
+import { fechaEnTexto } from '../../../dominio/fecha-en-texto.js';
 import { CostoInvalido } from '../../../dominio/errores-de-costo.js';
 import { MejoraInvalida } from '../../../dominio/errores-de-mejora.js';
 import type { IncisoFiscal } from '../../../dominio/incisos-fiscales.js';
@@ -81,6 +82,7 @@ export class RegistrarMejora {
       codigoDelActivo: activo.instantanea().codigo,
     });
     await exigirFechaDesdeLasNotas(this.dependencias, operador, { fecha: solicitud.fecha, lineas: compras.values() });
+    await this.exigirDesdeElInicio(operador, solicitud.fecha);
     const pedida = { activoId: activo.id.valor, fecha: solicitud.fecha };
     if (netoDe(nuevos) < 0) await exigirNotaDespuesDeLasMejoras(this.dependencias, pedida);
     const plan = await planearCambioDeLibros(this.dependencias, operador, {
@@ -118,6 +120,15 @@ export class RegistrarMejora {
     if (uso && fecha < uso) throw new MejoraInvalida('La fecha no puede ser anterior al inicio de uso del activo.');
     const ultimo = await cierres.ultimoMesCerrado();
     if (ultimo && periodoDe(fecha) <= periodoDe(ultimo)) throw new MesCerrado(periodoDe(fecha));
+  }
+
+  /** Como el uso, una mejora no es anterior al inicio de la empresa (AF-3d). */
+  private async exigirDesdeElInicio(operador: Operador, fecha: string): Promise<void> {
+    const { fechaDeInicio } = await this.dependencias.cargaInicial.obtener(operador);
+    if (fechaDeInicio && fecha < fechaDeInicio)
+      throw new MejoraInvalida(
+        `La fecha no puede ser anterior al inicio de la empresa (${fechaEnTexto(fechaDeInicio)}).`,
+      );
   }
 
   private async nuevaMejora(activo: Activo, solicitud: SolicitudDeMejora): Promise<Mejora> {

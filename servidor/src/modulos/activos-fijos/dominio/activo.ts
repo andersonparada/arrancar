@@ -7,6 +7,7 @@ import type { IncisoFiscal } from './incisos-fiscales.js';
 import { ActivoSinDepreciacionParaMejorar } from './errores-de-mejora.js';
 import {
   datosDeActivoValidos,
+  mismoValor,
   textoOpcional,
   valoresDelInmuebleValidos,
   type DatosDeActivo,
@@ -14,7 +15,7 @@ import {
 } from './reglas-de-activo.js';
 import type { EstadoDeActivo } from './tipos-de-activo.js';
 import { columnasDeOrigen, type OrigenAjenoDeActivo, type OrigenEntregado } from './origen-de-activo.js';
-import { SIN_HISTORIA, SIN_USO } from './vida-inicial-de-activo.js';
+import { primerDiaDeUso, SIN_HISTORIA, SIN_USO } from './vida-inicial-de-activo.js';
 
 export { ActivoInvalido };
 export type ActivoId = Identificador<'Activo'>;
@@ -55,6 +56,8 @@ export interface EntradaDeAlta {
   ubicacion: UbicacionDeActivo;
   /** Los activos que se crean juntos desde una misma asignación de la bandeja comparten este id (AFI). */
   altaConjuntaId?: string | null;
+  /** El inicio de la empresa: lo que nace ya en uso no se usa antes (compra anterior, AF-3d). */
+  usoDesde?: string | null;
   /** Solo lo pone la orden de otro módulo: de quién es el activo. */
   deOrigen?: OrigenEntregado | null;
 }
@@ -88,12 +91,6 @@ export interface DatosDeUso {
 
 const MOTIVO_MAXIMO = 300;
 
-/** Dos montos como «1000» y «1000.00» son el mismo valor. */
-function mismoValor(nuevo: unknown, actual: unknown): boolean {
-  if (nuevo === actual) return true;
-  return typeof nuevo === 'string' && typeof actual === 'string' && Number(nuevo) === Number(actual);
-}
-
 /** Activo de la empresa. Sus reglas van aquí, en el dominio. */
 export class Activo extends Entidad<ActivoId> {
   private constructor(private propiedades: PropiedadesDeActivo) {
@@ -102,12 +99,12 @@ export class Activo extends Entidad<ActivoId> {
 
   /**
    * Un activo del balance nace en construcción (se pone en uso después, AF-4); un bien de control o de terceros
-   * nace en uso, sin libros, con la fecha de su adquisición.
+   * nace en uso, sin libros, con la fecha de su adquisición (o la de `usoDesde`, si es posterior).
    * @throws ActivoInvalido u otro error de datos si no cumple las reglas.
    */
   static crear(
     empresaId: Identificador<'Empresa'>,
-    { datos, ubicacion, altaConjuntaId = null, deOrigen = null }: EntradaDeAlta,
+    { datos, ubicacion, altaConjuntaId = null, deOrigen = null, usoDesde = null }: EntradaDeAlta,
     inciso: IncisoFiscal,
   ): Activo {
     const validos = datosDeActivoValidos(datos, inciso);
@@ -120,7 +117,7 @@ export class Activo extends Entidad<ActivoId> {
       empresaId,
       estado: enConstruccion ? 'en_construccion' : 'en_uso',
       ...SIN_HISTORIA,
-      fechaDeInicioDeUso: enConstruccion ? null : validos.fechaDeAdquisicion,
+      fechaDeInicioDeUso: enConstruccion ? null : primerDiaDeUso(validos.fechaDeAdquisicion, usoDesde),
       altaConjuntaId,
       ...columnasDeOrigen(deOrigen),
     });

@@ -50,7 +50,9 @@ export class SaldosEnMemoria implements RepositorioSaldosIniciales, ConsultasSal
   /** Lo que la prueba dice que la fecha nueva dejaría fuera de lugar. */
   conflictos: ConflictosConLaFechaDeInicio = {
     saldosConFechaPosterior: 0,
+    otrosConUsoAnterior: 0,
     otrosConAdquisicionAnterior: 0,
+    mejorasAnteriores: 0,
     saldosConDivisiones: 0,
     notasSinMarcaAnteriores: 0,
     hayCierres: false,

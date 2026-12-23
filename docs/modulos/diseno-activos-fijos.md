@@ -530,7 +530,7 @@ no tienen línea: el costo de cada activo sigue siendo Σ sus costos vigentes y 
 
 `id`; `documento_de_compra_id`, `linea_de_documento_id` (FK compuesta como en `costos`); `motivo` text 1–300 (obligatorio);
 `vigente boolean default true`; `devuelto_en timestamptz`, `devuelto_por uuid` (`not vigente = (devuelto_en is not null)`).
-Único parcial `(linea_de_documento_id) where vigente`. Índice `(documento_de_compra_id)` y, desde CT-ORI-g, `(linea_de_documento_id)`.
+Único parcial `(linea_de_documento_id) where vigente`. Índice `(documento_de_compra_id)` y, desde CT-ORI-g, `(linea_de_documento_id)`; desde AF-3d, parcial `(empresa_id, creado_en, id) where vigente` (lista «Descartadas», migración `0019`).
 **(CT-ORI-g)** `causa` (`saldos_iniciales` o `gasto`; solo en una compra anterior al inicio de la empresa), `concepto_de_gasto_id`
 (sin él si la causa es `saldos_iniciales`) y `evento_publicado` (`false` en los descartes anteriores al paso). La auditoría de
 `activos-fijos.bandeja` es permanente. Descartar audita `descartar`;
@@ -769,7 +769,12 @@ emisión anterior a la fecha de inicio lleva el aviso «Anterior a la fecha de i
 de apertura, cárguelo como saldo inicial y descarte la línea».
 
 **Puente en la apertura (CT-ORI-d).** Lo que al día anterior al inicio contable seguía sin capitalizar se informa a
-Contabilidad como «Compras de activos por capitalizar» (ver `diseno-contabilidad.md`). La lista de lo descartado llega en AF-3d.
+Contabilidad como «Compras de activos por capitalizar» (ver `diseno-contabilidad.md`).
+
+**Descartadas y compras anteriores (AF-3d).** `ListarDescartadas` lista lo descartado y vigente de documentos vigentes,
+lo más reciente primero, de 50 en 50; devolver se rechaza si el documento está anulado. Una compra emitida antes del inicio
+de la empresa se capitaliza en activos nuevos o bienes de control con la fecha de la factura (nunca con origen
+`saldo_inicial`); el bien de control se usa desde el inicio.
 
 **Salidas de la puente (CT-ORI-g).** Descartar pide `motivo`, la `causa` en una compra marcada anterior al inicio de la empresa y,
 con Contabilidad activa y salvo `saldos_iniciales`, el concepto de gasto (`GET …/bandeja/:lineaId/propuesta-de-gasto` dice qué
@@ -805,7 +810,9 @@ cuadrícula o ya usados: error por renglón) y el correlativo se pide de una vez
 ### 6.3 Activos (`CrearActivo`, `EditarActivo`, `EliminarActivo`, `MarcarOcioso`)
 
 - Alta manual (`activos.crear`): con o sin costos manuales; `fecha_de_adquisicion >= fecha de inicio` de la empresa (si
-  es anterior, el error dice «cárguelo como saldo inicial»). La primera fila de `traslados` (alta) se crea aquí.
+  es anterior, el error dice que se capitalice desde «Por capitalizar» si la factura está en el Libro de compras, o que se
+  cargue como saldo inicial). La primera fila de `traslados` (alta) se crea aquí. La compra capitalizada desde la bandeja
+  sí puede ser anterior (AF-3d).
 - Editar (`activos.editar`) cambia solo datos descriptivos (descripción, marca, modelo, serie, placa, observaciones,
   foto). La **cantidad** solo `en_construccion` y sin divisiones (AFI; después se cambia con una división). Clase, tipo de
   registro y padre se cambian solo `en_construccion`; la matrícula y el catastro, libres mientras
@@ -821,7 +828,7 @@ cuadrícula o ya usados: error por renglón) y el correlativo se pide de una vez
 
 ### 6.4 Poner en uso (`PonerEnUso`, `activos.poner-en-uso`)
 
-Fecha de inicio de uso (mes abierto; no anterior al último costo vigente), porcentaje fiscal (≤ máximo; propuesto por la
+Fecha de inicio de uso (mes abierto; no anterior al último costo vigente ni al inicio de la empresa, AF-3d), porcentaje fiscal (≤ máximo; propuesto por la
 clase), vida útil y residual contables (propuestos). Exige costo vigente > 0 (salvo terrenos). Crea los dos tramos
 `inicio_de_uso` (§7) desde el mes que manda `primer_mes`. Deshacerlo (`QuitarDeUso`, mismo permiso, auditoría `devolver`)
 solo si ningún cierre usó sus tramos.
@@ -855,6 +862,8 @@ Agrupa costos (de la bandeja o manuales) con su fecha (mes abierto), la marca «
 sobre la fecha de la mejora), con la base de §7.3 y §7.4 (V-3). Si lo agregado es separable y tiene vida propia, la
 pantalla sugiere darlo de alta como **componente** en vez de mejora. Anular: solo si ningún cierre usó sus tramos; anula
 los costos y deja los tramos `vigente = false`; audita `anular`.
+
+**Inicio de la empresa (AF-3d):** la fecha de una mejora o de un costo posterior no puede ser anterior a él.
 
 **Con notas de crédito (CT-ORI-g, 2026-12-23):** la fecha de una mejora o rebaja que incluya una nota, con marca de activo
 fijo o sin ella, no puede ser anterior a la fecha de efecto de la nota (la mayor entre su emisión y el inicio de la empresa); con varias rige la más
@@ -1158,8 +1167,9 @@ jul-2027: nuevo, costo 6,000.00, acumulada 600.00, tramo contable `(6,000 − 60
   Resumen: «N activos de saldo inicial al dd/mm/aaaa». Ruta: `/activos-fijos/saldos-iniciales`. Con el módulo activo y
   nada que decir, responde con el aviso `sin_saldos_iniciales` (como Bancos y Cuentas por pagar, P-3 de EM-2).
 - **Aviso `empresas.fecha_de_inicio_por_cambiar`**: rechaza (`activos_con_fecha_fuera_de_la_carga`) si algún saldo
-  inicial tiene adquisición o inicio de uso igual o posterior a la fecha nueva, si algún activo de otro origen quedaría
-  con adquisición anterior a ella, o si ya hay un cierre de depreciación. Si no, actualiza `fecha_de_corte` y los
+  inicial tiene adquisición o inicio de uso igual o posterior a la fecha nueva, si algún activo de otro origen está en uso
+  desde antes de ella o, sin compra que lo respalde (sin costo vigente de una línea), tiene adquisición anterior, si hay
+  mejoras o costos posteriores vigentes anteriores a ella (AF-3d), o si ya hay un cierre de depreciación. Si no, actualiza `fecha_de_corte` y los
   `desde_periodo` de los tramos de saldo inicial.
 
 **Corrección AF-SALDOS (2026-12-22, sin migración).** La respuesta a `contabilidad.saldos_de_auxiliares` en la apertura
@@ -1257,7 +1267,7 @@ Permanentes (§4.2, cita Código Tributario arts. 112 «A» y 47): `activos-fijo
 `activo_con_costos_anulados` (`ReglaDeNegocioInfringida`), `linea_sobrecapitalizada`, `linea_descartada`, `linea_no_capitalizable` (documento anulado,
 otra empresa), `activo_no_en_uso`, `activo_dado_de_baja`, `mes_cerrado` (con el mes), `mes_anterior_sin_cerrar`,
 `cierre_con_bloqueos` (con los hallazgos), `solo_se_reabre_el_ultimo`,
-`porcentaje_fiscal_adoptado`, `fecha_anterior_al_inicio` («cárguelo como saldo inicial»), `nota_antes_de_su_fecha` (C-8), `carga_inicial_cerrada`,
+`porcentaje_fiscal_adoptado`, `fecha_anterior_al_inicio` (alta manual; el texto dice por dónde va, AF-3d), `nota_antes_de_su_fecha` (C-8), `carga_inicial_cerrada`,
 `saldos_con_cierres`, `departamento_de_otra_localidad`, `costo_de_activo_negativo` (V-6), `motivo_de_ocio_requerido`,
 `valor_fiscal_solo_en_edificios`, `componente_de_un_componente`,
 `documento_con_costos_capitalizados` (el que recibe Libro de compras al anular o eliminar, con los códigos de los
@@ -1287,6 +1297,7 @@ existe).
 | `PUT /activos-fijos/clases/:id/conceptos` (`clases_por_concepto`) | `clases.editar` |
 | `GET /activos-fijos/bandeja` (filtros) | `bandeja.ver` |
 | `POST /activos-fijos/bandeja/capitalizar` (con `unidades`, `cantidadPorActivo`, `detalleDeUnidades` y `altaConjuntaId`, AFI) | `costos.crear` |
+| `GET /activos-fijos/bandeja/descartadas` (`desde`, `hasta`, `proveedorId`, `pagina`) | `bandeja.ver` |
 | `POST /activos-fijos/bandeja/:lineaId/descartar`, `POST …/devolver` | `bandeja.descartar` |
 | `GET /activos-fijos/activos` (filtros: estado, clase, localidad, departamento, responsable, tipo de registro, texto, depreciado contable, depreciado fiscal, ocioso), `GET …/:id` (ficha con costos, libros, cuotas por año, traslados, mejoras, baja) | `activos.ver` |
 | `POST /activos-fijos/activos`, `PUT …/:id`, `DELETE …/:id` | `activos.crear` / `.editar` / `.eliminar` |
@@ -1341,7 +1352,7 @@ cámara común abre la ficha (pide iniciar sesión) y el inventario lee el id.
 | **Depreciación del período** | Cuotas por activo y mes (contable y fiscal), totales por clase, localidad y departamento (centro de costo); la cuota fiscal de los ociosos en línea aparte (V-4) | Desde y hasta (meses cerrados), libro |
 | **Cuadro fiscal y contable** | Por activo: valor en libros, valor fiscal por depreciar, diferencia temporaria; totales. Para la empresa en el régimen sobre las utilidades, también la depreciación fiscal del año (deducible), con la línea aparte «Cuota fiscal de bienes ociosos (riesgo de no deducibilidad, art. 25)» (V-4, deducible por omisión), y el **activo fijo neto contable** (costo − depreciación acumulada contable) **al cierre del año anterior**, que es el que usa el ISO (A2; solo como cifra) | Año, corte |
 | **Activos por localidad y responsable** | Lista para firmar responsivas y para el inventario | Localidad, departamento, responsable |
-| **Movimientos del período** | Altas, costos, mejoras, cambios de matrícula, traslados, bajas y ventas con su costo fiscal y su resultado contable y fiscal (A1; insumo de la declaración de ganancias de capital) | Período, tipo |
+| **Movimientos del período** | Altas, costos, mejoras, cambios de matrícula, traslados, bajas y ventas con su costo fiscal y su resultado contable y fiscal (A1; insumo de la declaración de ganancias de capital). El alta y el costo de una compra anterior al inicio de la empresa salen con la fecha de inicio y dicen la de la factura (AF-3d) | Período, tipo |
 | **Activos totalmente depreciados en uso** y **Obras en construcción** | Para revisar vidas útiles y obras viejas (lo pide el auditor) | Corte |
 | **Existencias de bienes de uso** (AFI: el «stock») | Por clase → descripción, marca y modelo (o por alta conjunta): unidades totales (Σ `cantidad` de los no dados de baja), **en bodega**, **entregadas** y en construcción; costo y valor en libros; tipo de registro (activo, control) en columna aparte; marca «sin serie» | Clase, localidad, tipo de registro, solo en bodega |
 | **En bodega o sin asignar** (AFI; NIIF sección 27) | Activos y bienes de control `en_uso` con `en_bodega` o sin responsable: desde cuándo están en bodega (último traslado a bodega o la disponibilidad), **meses en bodega**, ocioso, valor en libros; resalta los que pasan de `activos-fijos.bodega.meses_de_aviso` | Localidad, clase, meses mínimos |
@@ -1399,7 +1410,7 @@ dos decimales.
 | **AF-3** | `costos` (V-8 con motivo, `no_es_edificacion`, nunca negativos por activo) y `descartes`, bandeja, capitalizar, costos manuales, avisos del libro (R-1), mensaje del error de llave en el libro; prueba de concurrencia de la línea y del total del activo | backend | **Programado, en revisión** (2026-11-19; no se cierra un mes posterior al en curso, `mes_por_llegar`; notas abajo; revisión: capitalizar toma FOR SHARE del documento y la prueba «capitalizar y anular a la vez» lo cubre) |
 | **AFI-2** (con AF-3) | Capitalizar en N unidades, cuadrícula de unidades (códigos, series, placas), destino alta conjunta; pruebas del reparto y del sobrante, de códigos repetidos, del tope de 200 y de la regla de la línea | backend | **Programado, en revisión** (2026-11-19) |
 | AF-3c | Bandeja «Por capitalizar» (aviso de software y suscripciones, V-2) y pestaña Costos | frontend | **Programado** (2026-11-19; notas abajo) |
-| AF-3d | Lista de líneas descartadas en «Por capitalizar», con «Devolver a la bandeja», sus avisos y el texto corregido; índice parcial. Además, capitalizar una compra emitida antes del inicio de la empresa en un activo nuevo o bien de control: fecha de la factura, uso y mejoras desde el inicio, cambio de la fecha de inicio y textos. Pruebas: descartada otro día y por otro usuario, devuelta con y sin aviso, sin permiso, documento anulado, paginación, otra empresa; compra anterior capitalizada antes de la fecha de inicio, con la carga abierta y con la carga cerrada, con la puente en cero; varias unidades y nota de crédito; bien de control nuevo; sin crédito fiscal; uso o mejora anterior al inicio, rechazados; alta manual con fecha anterior, todavía rechazada; cambio de la fecha de inicio, permitido y rechazado; Contabilidad apagada Hereda de CT-ORI-g el rechazo `nota_antes_de_su_fecha` y el conflicto al cambiar el inicio de la empresa: su prueba de capitalizar antes del inicio usa una nota **con marca**; suma en la bandeja el aviso «Se puede aplicar a un activo desde el dd/mm/aaaa». | backend + frontend | **Pendiente; antes del primer cliente que use Activos fijos.** Después de CT-ORI-d. Ver `diseno-contabilidad.md`, las dos respuestas de CT-ORI-d |
+| AF-3d | Lista de líneas descartadas en «Por capitalizar», con «Devolver a la bandeja», sus avisos y el texto corregido; índice parcial. Además, capitalizar una compra emitida antes del inicio de la empresa en un activo nuevo o bien de control: fecha de la factura, uso y mejoras desde el inicio, cambio de la fecha de inicio y textos. Pruebas: descartada otro día y por otro usuario, devuelta con y sin aviso, sin permiso, documento anulado, paginación, otra empresa; compra anterior capitalizada antes de la fecha de inicio, con la carga abierta y con la carga cerrada, con la puente en cero; varias unidades y nota de crédito; bien de control nuevo; sin crédito fiscal; uso o mejora anterior al inicio, rechazados; alta manual con fecha anterior, todavía rechazada; cambio de la fecha de inicio, permitido y rechazado; Contabilidad apagada Hereda de CT-ORI-g el rechazo `nota_antes_de_su_fecha` y el conflicto al cambiar el inicio de la empresa: su prueba de capitalizar antes del inicio usa una nota **con marca**; suma en la bandeja el aviso «Se puede aplicar a un activo desde el dd/mm/aaaa». | backend + frontend | **Servidor hecho (2026-12-23); faltan las pantallas. Antes del primer cliente que use Activos fijos.** Decisiones y contrato en «AF-3d en el servidor», más abajo |
 | AF-3e | Fichas que quedan solo por su historial. «Eliminar» un saldo inicial, si hubo un costo anulado otro día, retira el saldo, su costo y sus tramos, con motivo, y conserva la ficha en construcción y sin costo. Las fichas en construcción sin costo vigente llevan la etiqueta «Sin costo» y un filtro en la lista, y no cuentan en el aviso de obras antiguas ni en «Obras en construcción». Lo diseña `arquitecto-de-datos`. Pruebas: sale de Saldos iniciales y de la apertura; al rearmar, construcciones en curso queda en cero, la puente en su monto y la cuadratura sin diferencias; igual si el saldo se había corregido a «en uso»; la ficha no impide cambiar la fecha de inicio; sin motivo se rechaza; la auditoría trae el saldo, los costos y el motivo; sin otros costos se borra todo, como hoy | backend + frontend chico | **Pendiente; antes del primer cliente que use Activos fijos.** Después de CT-ORI-f. Ver `diseno-contabilidad.md`, «Respuesta del representante del usuario (2026-12-22): CT-ORI-f, P-5 a P-8», decisión 1 |
 | AFI-2c (con AF-3c) | Ventana «Capitalizar» con unidades, costo por unidad y cuadrícula | frontend | **Programado** (2026-11-19) |
 | **AF-4** | Dominio de depreciación (§7, pruebas puras con los ejemplos: tope del inmueble con el mayor y el 70 %, reproductores, ocioso, exceso de nota de crédito por libro), `tramos`, poner en uso y quitar de uso | backend | **Programado, en revisión** (2026-11-19; migración `0004_af4_tramos`) |
@@ -1723,6 +1734,42 @@ dos decimales.
   posteriores); un costo a un edificio que ya existe puede marcarse «No es edificación»; los errores Zod del servidor
   (`asignaciones.<i>.…`) se ponen en el campo de su parte y matrícula, catastro y ganado común se validan con dos
   decimales; el costo manual exige monto mayor que cero; el aviso de descarte dice que devolver solo vale sin recargar.
+
+**AF-3d en el servidor (2026-12-23).**
+
+Decisiones:
+
+- Devolver solo avisa en una **nota sin marca**: si su factura ya no tiene costos («no aparece en Por capitalizar») o si su
+  fecha de efecto aún no llega. El aviso de la puente no existe desde CT-ORI-g. Un documento anulado no se devuelve.
+- En «Descartadas», `desde` y `hasta` filtran por la emisión de la factura; el orden es por el momento del descarte.
+- Cambio de la fecha de inicio: el activo respaldado por una compra del libro solo estorba si ya está en uso; el que no
+  tiene compra (alta a mano o de otro origen) sigue estorbando por su adquisición. Las mejoras y costos posteriores
+  anteriores a la fecha nueva también estorban.
+- Una compra del libro no se capitaliza con origen `saldo_inicial`.
+- «Movimientos del período»: el alta y el costo de una compra anterior salen con la fecha de inicio de la empresa y el
+  detalle agrega «(factura del dd/mm/aaaa, anterior al inicio de la empresa)».
+- Nada de lo que responde el servidor nombra Contabilidad (MOD-VIS).
+
+Contrato para las pantallas:
+
+- `GET /activos-fijos/bandeja/descartadas?desde&hasta&proveedorId&pagina` (`bandeja.ver`) responde
+  `{ lineas, total, pagina, porPagina: 50 }`. Cada línea: `descarteId`, `lineaId`, `documentoId`, `documento`,
+  `numeroDeLinea`, `tipoDeDocumento`, `fechaEmision`, `proveedorNombre`, `conceptoId`, `conceptoNombre`, `descripcion`,
+  `costo`, `motivo`, `causa` (`saldos_iniciales`, `gasto` o nulo), `conceptoDeGastoNombre`, `descartadaPorNombre`,
+  `descartadaEn` (ISO). Sin Excel.
+- `POST …/bandeja/:lineaId/devolver` (`bandeja.descartar`; sin ese permiso no se muestra el botón) responde
+  `{ lineaId, avisos: string[] }`; se muestran los avisos. Anulado: `linea_no_capitalizable`.
+- `GET …/bandeja` suma `fechaDeInicio` (o nulo) y, por línea, `aplicableAActivoDesde` (fecha o nulo): con valor, la
+  pantalla dice «Se puede aplicar a un activo desde el dd/mm/aaaa».
+- Errores: `fecha_de_uso_invalida` (poner en uso, también por lote) y `mejora_invalida` antes del inicio;
+  `fecha_anterior_al_inicio` en el alta a mano, con texto nuevo; `activo_invalido` si se elige origen `saldo_inicial` para
+  una compra anterior (no ofrecerlo); `activos_con_fecha_fuera_de_la_carga` al cambiar la fecha de inicio.
+- Textos de la pantalla: en la línea anterior al inicio, «Si el bien no estaba en el balance anterior, capitalícelo aquí y
+  no lo cargue como saldo inicial. Si ya estaba, va en los saldos iniciales: descarte esta línea.» (reemplaza «Anterior a
+  la fecha de inicio…»). Al descartar, «Si se equivoca, búsquela en «Descartadas» y devuélvala a la bandeja.» (reemplaza
+  el aviso de que devolver solo vale sin recargar). El filtro «Descartadas» muestra la causa.
+
+Pendiente: las pantallas. La lista de «Por recibir» de Inventarios es INV-5d.
 
 AF-6 puede adelantarse a AF-5 si se quiere cargar saldos antes de cerrar meses. El paso **AF-P22** va antes de AF-2c y
 necesita la revisión de `seguridad` de §6.13. **AFI-1** no es un paso aparte: son columnas de la migración de AF-2. AFI-0

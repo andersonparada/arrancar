@@ -17,6 +17,7 @@ import { ReportesControlador, type Reporte } from '../http/reportes.controlador.
 import { excelDeBienes } from '../http/reportes-de-bienes.columnas.js';
 import { excelDeLibros } from '../http/reportes-de-libros.columnas.js';
 import { rutasReportes, type ExcelDeReportes } from '../http/reportes.rutas.js';
+import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { MesesDeBodegaEnConfiguracion } from '../infraestructura/meses-de-bodega-en-configuracion.js';
 import { NombreDeResponsivaEnConfiguracion } from '../infraestructura/nombre-de-responsiva-en-configuracion.js';
 import { CierresDrizzle } from '../infraestructura/persistencia/cierres.drizzle.js';
@@ -45,6 +46,7 @@ function dependenciasDeReportes(): DependenciasDeReportes {
     reloj,
     cierres: new CierresDrizzle(),
     consultas: new ConsultasDeReportesDrizzle(),
+    cargaInicial: new CargaInicialEnMediador(),
     mesesDeBodega: new MesesDeBodegaEnConfiguracion(),
     nombreDeResponsiva: new NombreDeResponsivaEnConfiguracion(),
   };

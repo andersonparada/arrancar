@@ -1,4 +1,4 @@
-import { and, asc, eq, lt, gte, or, sql, type SQL } from 'drizzle-orm';
+import { asc, eq, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
@@ -9,11 +9,9 @@ import type {
   ConsultasSaldosIniciales,
 } from '../../aplicacion/puertos/consultas-saldos-iniciales.js';
 import { activos } from './activos.tablas.js';
-import { cierres } from './cierres.tablas.js';
 import { clases } from './clases.tablas.js';
-import { divisiones } from './divisiones.tablas.js';
+import { conflictosConLaFechaDeInicio } from './conflictos-con-la-fecha-de-inicio.js';
 import { nombresDeUbicaciones } from './nombres-de-ubicaciones.js';
-import { notasSinMarcaAplicadasAntesDe } from './notas-sin-marca-aplicadas.drizzle.js';
 import { saldosIniciales } from './saldos-iniciales.tablas.js';
 import { UbicacionesEnEmpresas } from './ubicaciones-en-empresas.drizzle.js';
 
@@ -57,23 +55,6 @@ const columnas = {
 };
 type Fila = Awaited<ReturnType<ConsultasSaldosInicialesDrizzle['filas']>>[number];
 
-const cuenta = async (donde: SQL | undefined): Promise<number> => {
-  const [fila] = await transaccionEnCurso()
-    .select({ cantidad: sql<number>`count(*)::int` })
-    .from(activos)
-    .where(donde);
-  return fila?.cantidad ?? 0;
-};
-
-async function hayCierres(): Promise<boolean> {
-  const [cierre] = await transaccionEnCurso()
-    .select({ periodo: cierres.periodo })
-    .from(cierres)
-    .where(eq(cierres.estado, 'cerrado'))
-    .limit(1);
-  return cierre !== undefined;
-}
-
 /** Lecturas de los saldos iniciales; los nombres de la ubicación salen de las funciones de Empresas (AF-P22 b). */
 export class ConsultasSaldosInicialesDrizzle implements ConsultasSaldosIniciales {
   private readonly ubicaciones = new UbicacionesEnEmpresas();
@@ -88,26 +69,8 @@ export class ConsultasSaldosInicialesDrizzle implements ConsultasSaldosIniciales
     return saldo;
   }
 
-  async conflictosConLaFechaDeInicio(fechaDeInicio: string): Promise<ConflictosConLaFechaDeInicio> {
-    return {
-      saldosConFechaPosterior: await cuenta(
-        and(
-          eq(activos.origen, 'saldo_inicial'),
-          or(gte(activos.fechaDeAdquisicion, fechaDeInicio), gte(activos.fechaDeInicioDeUso, fechaDeInicio)),
-        ),
-      ),
-      otrosConAdquisicionAnterior: await cuenta(
-        and(sql`${activos.origen} is distinct from 'saldo_inicial'`, lt(activos.fechaDeAdquisicion, fechaDeInicio)),
-      ),
-      saldosConDivisiones: await cuenta(
-        and(
-          eq(activos.origen, 'saldo_inicial'),
-          sql`exists (select 1 from ${divisiones} d where d.estado = 'vigente' and d.activo_origen_id = ${activos.id})`,
-        ),
-      ),
-      notasSinMarcaAnteriores: await notasSinMarcaAplicadasAntesDe(fechaDeInicio),
-      hayCierres: await hayCierres(),
-    };
+  conflictosConLaFechaDeInicio(fechaDeInicio: string): Promise<ConflictosConLaFechaDeInicio> {
+    return conflictosConLaFechaDeInicio(fechaDeInicio);
   }
 
   async filas(donde: SQL | undefined) {

@@ -3,6 +3,7 @@ import '../../core/contratos/libro-de-compras.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { DescartarLinea } from '../aplicacion/casos-uso/bandeja/descartar-linea.js';
 import { DevolverLineaALaBandeja } from '../aplicacion/casos-uso/bandeja/devolver-linea.js';
+import { ListarDescartadas } from '../aplicacion/casos-uso/bandeja/listar-descartadas.js';
 import { ListarBandeja } from '../aplicacion/casos-uso/bandeja/listar-bandeja.js';
 import { CompletarDescarte } from '../aplicacion/casos-uso/bandeja/completar-descarte.js';
 import { ListarPorCompletar } from '../aplicacion/casos-uso/bandeja/listar-por-completar.js';
@@ -26,6 +27,7 @@ import { ConceptosDeGastoDrizzle } from '../infraestructura/persistencia/concept
 import { ConsultasPorCompletarDrizzle } from '../infraestructura/persistencia/consultas-por-completar.drizzle.js';
 import { PrefijoEnConfiguracion } from '../infraestructura/prefijo-en-configuracion.js';
 import { UmbralEnConfiguracion } from '../infraestructura/umbral-en-configuracion.js';
+import { ConsultasDescartadasDrizzle } from '../infraestructura/persistencia/consultas-descartadas.drizzle.js';
 import { ConsultasBandejaDrizzle } from '../infraestructura/persistencia/consultas-bandeja.drizzle.js';
 import { ConsultasCostosDrizzle } from '../infraestructura/persistencia/consultas-costos.drizzle.js';
 import { LineasDelLibroDrizzle } from '../infraestructura/persistencia/lineas-del-libro.drizzle.js';
@@ -96,6 +98,7 @@ export function rutasDeBandeja() {
   return rutasBandeja(
     new BandejaControlador({
       listar: new ListarBandeja(deBandeja),
+      descartadas: new ListarDescartadas({ ...deBandeja, descartadas: new ConsultasDescartadasDrizzle() }),
       capitalizar: new CapitalizarLineas(dependencias),
       descartar: new DescartarLinea(deBandeja),
       devolver: new DevolverLineaALaBandeja(deBandeja),

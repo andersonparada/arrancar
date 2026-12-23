@@ -25,6 +25,14 @@ export const esquemaFiltrosDeBandeja = z.object({
   conPropuesta: booleanoDeConsulta.optional(),
 });
 
+/** Filtros de «Descartadas»: fecha de emisión y proveedor, de 50 en 50 (`?pagina=2`). */
+export const esquemaFiltrosDeDescartadas = z.object({
+  desde: fechaObligatoria().optional(),
+  hasta: fechaObligatoria().optional(),
+  proveedorId: idObligatorio().optional(),
+  pagina: z.coerce.number().int().min(1).default(1),
+});
+
 /** Un renglón de la cuadrícula de unidades; lo que falte se completa en la ficha y el código lo propone el correlativo. */
 const esquemaDetalleDeUnidad = z.object({
   codigo: textoOpcional(30),
@@ -95,6 +103,7 @@ export const esquemaParamsDescarte = z.object({ descarteId: z.uuid() });
 export const esquemaParamsLinea = z.object({ lineaId: z.uuid() });
 
 export type FiltrosDeBandejaSolicitados = z.infer<typeof esquemaFiltrosDeBandeja>;
+export type FiltrosDeDescartadasSolicitados = z.infer<typeof esquemaFiltrosDeDescartadas>;
 export type CapitalizacionSolicitada = z.infer<typeof esquemaCapitalizacion>;
 export type DescarteSolicitado = z.infer<typeof esquemaDescarte>;
 export type ParamsLinea = z.infer<typeof esquemaParamsLinea>;

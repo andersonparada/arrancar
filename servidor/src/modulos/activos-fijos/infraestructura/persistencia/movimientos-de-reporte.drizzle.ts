@@ -1,7 +1,12 @@
-import { and, between, eq, isNull, notExists, sql } from 'drizzle-orm';
+import { and, between, eq, isNull, notExists, sql, type AnyColumn, type SQL } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { MovimientoDeActivo, TipoDeMovimiento } from '../../aplicacion/puertos/consultas-de-reportes.js';
+import type {
+  MovimientoDeActivo,
+  PeriodoDeMovimientos,
+  TipoDeMovimiento,
+} from '../../aplicacion/puertos/consultas-de-reportes.js';
+import { fechaEnTexto } from '../../dominio/fecha-en-texto.js';
 import { activos } from './activos.tablas.js';
 import { bajas } from './bajas.tablas.js';
 import { costos } from './costos.tablas.js';
@@ -13,7 +18,17 @@ import { tramos } from './tramos.tablas.js';
 import { traslados } from './traslados.tablas.js';
 import { UbicacionesEnEmpresas } from './ubicaciones-en-empresas.drizzle.js';
 
-type Fechas = { desde: string; hasta: string };
+type Fechas = PeriodoDeMovimientos;
+
+/**
+ * La fecha con que se informa: lo anterior al inicio que no es un saldo inicial (una compra, AF-3d) cuenta desde el
+ * inicio. Sin fecha de inicio, `greatest` la ignora y queda la suya.
+ */
+const desdeElInicio = (fecha: AnyColumn, esSaldoInicial: SQL, inicio: string | null): SQL<string> =>
+  sql<string>`(case when ${esSaldoInicial} then ${fecha} else greatest(${fecha}, ${inicio}::date) end)::text`;
+
+const conLaFactura = (detalle: string, real: string, informada: string): string =>
+  real === informada ? detalle : `${detalle} (factura del ${fechaEnTexto(real)}, anterior al inicio de la empresa)`;
 
 const sinCifras = {
   montoCentavos: null,
@@ -33,28 +48,29 @@ const nacidoDeUnaDivision = () =>
     .from(divisiones)
     .where(and(eq(divisiones.activoNuevoId, activos.id), eq(divisiones.estado, 'vigente')));
 
-async function altas({ desde, hasta }: Fechas): Promise<MovimientoDeActivo[]> {
+async function altas({ desde, hasta, fechaDeInicio }: Fechas): Promise<MovimientoDeActivo[]> {
+  const fecha = desdeElInicio(activos.fechaDeAdquisicion, sql`${activos.origen} = 'saldo_inicial'`, fechaDeInicio);
   const filas = await transaccionEnCurso()
-    .select({ activoId: activos.id, fecha: activos.fechaDeAdquisicion, ...delActivo })
+    .select({ activoId: activos.id, fecha, real: activos.fechaDeAdquisicion, ...delActivo })
     .from(activos)
-    .where(and(between(activos.fechaDeAdquisicion, desde, hasta), notExists(nacidoDeUnaDivision())));
-  return filas.map((fila) => ({ ...sinCifras, ...fila, tipo: 'alta', detalle: 'Alta del activo' }));
+    .where(and(sql`${fecha} between ${desde} and ${hasta}`, notExists(nacidoDeUnaDivision())));
+  return filas.map(({ real, ...fila }) => ({
+    ...{ ...sinCifras, ...fila, tipo: 'alta' as const },
+    detalle: conLaFactura('Alta del activo', real, fila.fecha),
+  }));
 }
 
-async function costosDelPeriodo({ desde, hasta }: Fechas): Promise<MovimientoDeActivo[]> {
+async function costosDelPeriodo({ desde, hasta, fechaDeInicio }: Fechas): Promise<MovimientoDeActivo[]> {
+  const fecha = desdeElInicio(costos.fecha, sql`${costos.origen} = 'saldo_inicial'`, fechaDeInicio);
+  const columnas = { activoId: costos.activoId, fecha, real: costos.fecha, monto: costos.monto };
   const filas = await transaccionEnCurso()
-    .select({
-      activoId: costos.activoId,
-      fecha: costos.fecha,
-      monto: costos.monto,
-      clase: costos.claseDeCosto,
-      ...delActivo,
-    })
+    .select({ ...columnas, clase: costos.claseDeCosto, ...delActivo })
     .from(costos)
     .innerJoin(activos, eq(activos.id, costos.activoId))
-    .where(and(eq(costos.estado, 'vigente'), isNull(costos.mejoraId), between(costos.fecha, desde, hasta)));
-  return filas.map(({ monto, clase, ...fila }) => ({
-    ...{ ...sinCifras, ...fila, tipo: 'costo' as const, detalle: `Costo: ${clase.replaceAll('_', ' ')}` },
+    .where(and(eq(costos.estado, 'vigente'), isNull(costos.mejoraId), sql`${fecha} between ${desde} and ${hasta}`));
+  return filas.map(({ monto, clase, real, ...fila }) => ({
+    ...{ ...sinCifras, ...fila, tipo: 'costo' as const },
+    detalle: conLaFactura(`Costo: ${clase.replaceAll('_', ' ')}`, real, fila.fecha),
     montoCentavos: aCentavos(monto),
   }));
 }

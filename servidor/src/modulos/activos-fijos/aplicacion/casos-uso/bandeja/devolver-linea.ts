@@ -1,10 +1,11 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { DescarteNoVigente } from '../../../dominio/errores-de-costo.js';
+import { DescarteNoVigente, LineaNoCapitalizable } from '../../../dominio/errores-de-costo.js';
 import type { DescarteDto } from '../../dto/bandeja.dto.js';
 import type { LineaConReferencia } from '../../puertos/lineas-del-libro.js';
 import type { DescarteDeLinea } from '../../puertos/repositorio-descartes.js';
 import { lineaParaAuditoria } from './descartar-linea.js';
 import type { DependenciasDeBandeja } from './dependencias-de-bandeja.js';
+import { avisosDeDevolucion } from '../../../dominio/avisos-de-devolucion.js';
 import { eventoDeDevolucion } from './eventos-de-salidas.js';
 
 export class DevolverLineaALaBandeja {
@@ -13,8 +14,9 @@ export class DevolverLineaALaBandeja {
   /**
    * Devuelve a la bandeja una línea descartada; el descarte queda como historia (con quien lo devolvió) y la acción en
    * la auditoría (`devolver`) con la línea y lo que decía el descarte. Publica `linea_devuelta` si su salida había
-   * llegado a Contabilidad.
+   * llegado a Contabilidad. Avisa si la nota de crédito no vuelve a verse en la bandeja o todavía no se puede aplicar.
    * @throws DescarteNoVigente si la línea no está descartada.
+   * @throws LineaNoCapitalizable si su documento está anulado: no hay nada que devolver.
    */
   ejecutar(operador: Operador, lineaId: string): Promise<DescarteDto> {
     const { unidadDeTrabajo, costos, lineas, descartes } = this.dependencias;
@@ -23,11 +25,19 @@ export class DevolverLineaALaBandeja {
       const descarte = await descartes.vigente(lineaId);
       const [linea] = await lineas.buscar([lineaId]);
       if (!descarte || !linea) throw new DescarteNoVigente('La línea no está descartada.');
+      if (!linea.documentoVigente)
+        throw new LineaNoCapitalizable('El documento está anulado: no hay nada que devolver a la bandeja.');
       await descartes.devolver(descarte.id, operador.usuarioId, new Date());
       await this.dejarRastro({ descarte, linea });
       if (descarte.eventoPublicado) await this.publicar(operador, { descarte, linea });
-      return { lineaId, avisos: [] };
+      return { lineaId, avisos: await this.avisos(operador, linea) };
     });
+  }
+
+  private async avisos(operador: Operador, linea: LineaConReferencia): Promise<string[]> {
+    const { cargaInicial, reloj } = this.dependencias;
+    const { fechaDeInicio } = await cargaInicial.obtener(operador);
+    return avisosDeDevolucion(linea, { fechaDeInicio, hoy: await reloj.hoy(operador) });
   }
 
   private async dejarRastro({ descarte, linea }: Devolucion): Promise<void> {

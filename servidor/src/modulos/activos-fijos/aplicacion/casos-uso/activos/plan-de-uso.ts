@@ -12,6 +12,7 @@ import {
 } from '../../../dominio/depreciacion/parametros-de-uso.js';
 import type { TramoCalculado } from '../../../dominio/depreciacion/tramo.js';
 import { ActivoSinCosto, FechaDeUsoInvalida, MesCerrado } from '../../../dominio/errores-de-depreciacion.js';
+import { fechaEnTexto } from '../../../dominio/fecha-en-texto.js';
 import { esTerreno } from '../../../dominio/incisos-fiscales.js';
 import type { SolicitudDePonerEnUso } from '../../dto/activo.dto.js';
 import type { FiscalDelSaldo } from '../../puertos/repositorio-saldos-iniciales.js';
@@ -27,6 +28,8 @@ export interface EntradaDelPlan {
   /** El máximo de ley del inciso de la clase, en %. */
   porcentajeMaximo: number;
   ultimoMesCerrado: string | null;
+  /** Ningún activo se usa antes: el primer mes que se deprecia es el de esa fecha. */
+  fechaDeInicioDeLaEmpresa: string | null;
 }
 
 /** Lo que se guarda al poner un activo en uso: sus datos de uso y los tramos con que se depreciará. */
@@ -37,6 +40,14 @@ export interface PlanDeUso {
 
 const sumaDe = (costos: readonly PropiedadesDeCosto[]): number =>
   costos.reduce((total, costo) => total + costo.montoCentavos, 0);
+
+/** @throws FechaDeUsoInvalida si es anterior al inicio de la empresa. */
+function exigirDesdeElInicio({ solicitud, fechaDeInicioDeLaEmpresa: inicio }: EntradaDelPlan): void {
+  if (inicio && solicitud.fechaDeInicioDeUso < inicio)
+    throw new FechaDeUsoInvalida(
+      `La fecha de inicio de uso no puede ser anterior al inicio de la empresa (${fechaEnTexto(inicio)}).`,
+    );
+}
 
 /** @throws FechaDeUsoInvalida si es anterior al último costo; MesCerrado si el primer mes de depreciación ya cerró. */
 function exigirFechaValida(entrada: EntradaDelPlan): void {
@@ -87,10 +98,12 @@ function abrirTramos(entrada: EntradaDelPlan, parametros: ParametrosDeUso, costo
 /**
  * Calcula lo que pasa al poner un activo en uso (§6.4): revisa la fecha, toma los parámetros de la clase o del usuario,
  * los valida contra el máximo de ley y abre los dos tramos `inicio_de_uso`.
+ * Antes del inicio de la empresa no hay uso (AF-3d).
  * @throws ActivoSinCosto, FechaDeUsoInvalida, MesCerrado o ParametrosDeUsoInvalidos si algo no cumple.
  */
 export function planearUso(entrada: EntradaDelPlan): PlanDeUso {
   const { activo, clase, costos, solicitud } = entrada;
+  exigirDesdeElInicio(entrada);
   exigirFechaValida(entrada);
   if (esTerreno(clase.incisoFiscal)) return planDeTerreno(solicitud.fechaDeInicioDeUso);
   const costoCentavos = sumaDe(costos);
