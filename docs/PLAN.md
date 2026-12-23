@@ -7771,5 +7771,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23 — CXC-6, segunda revisión: nace CXC-3f (cobro directo en «Cobrar»), que recoge el pendiente del «Cobro directo» de CXC-3c.** En CXC-6: «Solo retenciones» pide Libro de ventas, «Cobrar» avisa sin Bancos, una sola tabla de nombres de documentos y anular un cobro con retenciones sin Libro de ventas responde `libro_de_ventas_necesario` (`diseno-ventas-y-caja.md`, «segunda revisión de CXC-6»).
 - **2026-12-23, CT-ORI-g: diseño de datos.** La puente de compras de activos se salda sola: descartes, bienes de control y notas de crédito sin
   marca llevan su partida, y volver copia al revés la de la salida. Los costos manuales salen de la puente con un rol propio y la puente
-  entra en la cuadratura mensual. Migraciones previstas: Activos fijos `0017` y Contabilidad `0028`. Faltan siete respuestas de
+  entra en la cuadratura mensual. Migraciones previstas: Activos fijos `0017` y una de Contabilidad. Faltan siete respuestas de
   `contador-guatemala` y tres del representante. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-g: diseño de datos (2026-12-23)».
+- **2026-12-23, CT-ORI-g: validado y corregido.** `contador-guatemala`, correcto con ajustes; el representante respondió C-1 a C-7 y P-1 a P-3. Costos
+  manuales con la procedencia «Compra o servicio sin factura» y siempre obligatoria; regla por lado para otro ejercicio; la mejora no va antes que su nota
+  de crédito; dos claves más. El diseño corrige cuatro hallazgos: el costo de otro año que se descarta dos veces vuelve a ajustes, lo hecho antes del
+  inicio contable sobre una compra con partida lleva la suya con la fecha de inicio, cada costo se decide por separado y el cruce de año de C-7. Paso nuevo
+  **CT-INV-d** (la nota sin marca de otro ejercicio, en Inventarios, a ajustes); CT-ORI-h precisa qué deshace la anulación de una compra recogida.
