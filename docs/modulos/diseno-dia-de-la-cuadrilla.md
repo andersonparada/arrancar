@@ -2095,3 +2095,242 @@ A quien no tiene asignada la finca se le dice «una finca que usted no tiene asi
 **Cambios en este documento:** §5.3 («Qué es bajar») y §19.4 (lo de `precio_posterior_menor` y lo del general que le taparía, que deja de estar por confirmar). Sin tablas ni columnas nuevas. Entra en PL-DIA-3, antes de unir.
 
 **Estado:** decidida; no se escala.
+
+## 24. Día de descanso, montos fijos, comisiones y mínimo del lugar
+
+### Respuesta del representante del usuario (2026-12-23): séptimo, montos fijos, comisiones y mínimo del lugar
+
+El dueño puede revisarla y cambiarla. Sale de los dictámenes de `abogado-laboral-guatemala` (estudio 13) y `contador-guatemala`, y de su contraste con el motor. No se corrieron pruebas. Las leyes se leyeron en fuentes secundarias: **no se citan en pantalla hasta cotejarlas**.
+
+**Pasos**
+
+| Paso | Contiene | Cuándo |
+|---|---|---|
+| PL-DESC-a | Séptimo con asueto y permiso; asueto nunca bajo el mínimo de su fecha (viene de PL-DIA-14); dos avisos temporales | **Demo** |
+| PL-DESC-b | Montos fijos, comida, embargo y comida en labor no agrícola | Primer cliente con Planilla |
+| PL-DESC-c | Mínimo del lugar y departamento de cada tramo | Primer cliente con Planilla |
+| PL-COM-a | «Solo comisión» con su sexta parte | Primer cliente que pague comisiones |
+| PL-COM-b | Sexta parte de la comisión con sueldo mensual | Primer cliente que pague sueldo con comisión |
+
+Solo PL-DESC-a entra a la lista cerrada: da cifras malas a todo jornalero en cada asueto. Lo demás pide activar la comida, agregar «Sueldo ordinario» a mano a un mixto, pagar comisiones o trabajar en dos departamentos. **El guion de la demo evita esos cuatro casos.** Si el dueño quiere enseñar la comida, PL-DESC-b entra antes.
+
+**Qué cambia de lo decidido**
+
+| Decisión | Cambio |
+|---|---|
+| D22-5 | El asueto y el permiso con goce cuentan como día y suman a la base. Solo bajan el séptimo las faltas y los permisos sin goce |
+| P-19 (respuesta del dueño) | **No cambia:** proporcional y 6 días por omisión |
+| D22-6 | Piso del mínimo de su fecha. En el mixto con sueldo, solo la parte variable. El asueto en día de descanso se paga aparte y no acredita día |
+| D22-2 | No cambia: sale bien al contar bien los días |
+| D22-4 | Se suma la comisión sola. La comisión con sueldo mensual espera al dueño |
+| D22-8 | El mixto con sueldo por semana, quincena o mes cobra ese sueldo por calendario |
+| §4.4 de `diseno-dia-de-la-cuadrilla.md` | Donde dice «lugar de trabajo», rige el mayor entre su localidad y el lugar trabajado |
+
+#### 1. Séptimo (PL-DESC-a)
+
+```
+trabajo(f)  = lo que hoy cuenta (máximo 1)
+asueto(f)   = mín(parte del asueto, 1 − trabajo); 0 si f es día de descanso
+permiso(f)  = mín(permiso con goce, 1 − trabajo − asueto)
+acreditados = suma de los tres
+base        = novedades + complementos + asuetos + permisos, cada uno ya redondeado al centavo
+séptimo     = mín(base ÷ divisor, base ÷ acreditados); nada si trabajo + permiso = 0
+bonificación del séptimo = mín(1, acreditados ÷ divisor) días
+asueto      = mayor(promedio de la semana anterior, mínimo de su fecha × jornada)
+```
+
+- **Día de descanso:** los últimos 7 − divisor días de la semana, según la fecha ancla. Con semana de 5 días son dos; si contara solo el último, un asueto en sábado taparía una falta.
+- El piso del asueto sigue a `planilla.minimo.complemento`. Donde no cubre a la persona, solo avisa.
+- **Semana entre dos planillas:** leer los asuetos desde 6 días antes, también del año anterior, y excluir los previos a la relación.
+- **Complementaria:** `cantidad` de la línea pasa a guardar los días acreditados, en los dos lados. La base usa el asueto completo, no la diferencia.
+- **Permiso de varios días:** se reparte por fechas.
+- Lo ya aprobado no se recalcula.
+
+| Caso (Q126.36, divisor 6) | Séptimo |
+|---|---|
+| 5 días + asueto, o + permiso con goce | Q126.36 |
+| 4 días + asueto + falta | Q105.30 |
+| 5 días, uno de ellos el asueto, + falta | Q105.30 |
+| 3 días + 3 asuetos | Q126.36 |
+| 5 días + falta | Q105.30 |
+| 5 días + asueto en el descanso + falta | Q105.30 |
+| 6 permisos con goce | Q126.36 |
+| Solo el asueto, sin trabajar en toda la semana | Q0 |
+| Semana del 28-12-2026 | Q121.60 (Q120.40 sin el piso) |
+
+Recibo de 5 días + asueto: devengado sin bonificación Q884.52; bonificación Q58.33; IGSS laboral Q42.72 y patronal Q112.07. En la prueba del 1 de mayo, el séptimo pasa a Q91.67 y la bonificación a Q48.61.
+
+#### 2. Montos fijos y comida (PL-DESC-b)
+
+```
+sueldo del mixto = valor × (días en la relación − ausencias registradas) ÷ días de su unidad
+comida y otros   = valor × (días en la relación − laborables sin acreditar
+                   − descanso de una semana sin nada acreditado) ÷ días de la unidad del valor
+```
+
+- La falta rebaja **solo el día**, igual que en el tipo «sueldo».
+- En la comida las faltas se infieren; en el sueldo del mixto, no: se avisa.
+- Trabajar el día de descanso repone una falta de esa misma semana.
+- El monto no entra en la base del séptimo ni del asueto, salvo «Solo los días que trabaja».
+- Los días del fijo van en un campo aparte. **No se cambia `dias.pagados`**: duplicaría la bonificación.
+- `asuetos.ts` cambia en el mismo paso: si hay «Sueldo ordinario» asignado, no usa el salario del mes como respaldo.
+- Para el mínimo y los embargos cuenta solo la parte de los días trabajados.
+- La comida cuenta para el mínimo solo si la condición es agrícola, hay consentimiento y ese día rige el mínimo agrícola.
+- La complementaria paga la diferencia del fijo, junto con el ajuste de `dia-por-completar.ts` para no pagarla dos veces.
+- Los descuentos de monto fijo conservan su cálculo de hoy.
+- No se cierra el mes en Q4,000 al pagar por semana, porque el tipo «sueldo» tampoco lo hace.
+
+| Días de 6 | Sueldo de Q4,000, por semana | Comida de Q200 |
+|---|---|---|
+| 6, o 5 y asueto | Q933.33 | Q200.00 |
+| 5 y una falta | Q800.00 | Q171.43 |
+| 4 y dos faltas | Q666.67 | Q142.86 |
+| 1 y cinco faltas | Q266.67 | Q57.14 |
+| Martes sin trabajar y domingo trabajado | Según ausencias registradas | Q200.00 |
+
+- Quincena: Q2,000.00 y Q428.57. Mes de 30 días: Q4,000.00 y Q857.14.
+- Comida solo por día trabajado: Q200.00 + Q33.33 en dinero; con una falta, Q166.67 + Q27.78.
+- Embargo, jornal Q100 y comida Q140: 6 días, Q758.16 = mínimo; 5 días y un permiso con goce, Q631.80 = mínimo. Los dos, inembargables.
+- Comida en labor no agrícola, jornal Q110 y comida Q20: complemento Q25.53. Semana mixta con jornal Q106.36: Q767.33 = Q767.33.
+
+**Para `arquitecto-de-datos`:** en el concepto, la unidad del valor (por planilla, semana, quincena o mes) y qué cubre (toda la semana o solo los días que trabaja).
+
+#### 3. Comisiones (PL-COM)
+
+- `comisión ÷ 6`, siempre entre 6, en línea propia, sin tope, sin días de bonificación y sin `semana_desde`. Q3,000 → Q500; Q600 → Q100.
+- **Solo comisión:** fijo, sin interruptor. No se ofrece hasta definir cómo se completa el mínimo mensual y cómo se paga el asueto.
+- **Con sueldo mensual:** pendiente del dueño. Propuesta: encendido.
+
+#### 4. Mínimo del lugar (PL-DESC-c)
+
+`mínimo(f) = mayor(mínimo en la localidad de la condición de esa fecha, mínimo en el lugar trabajado)`, con la actividad de la labor.
+
+- El departamento es el del tramo de cada fecha, no el de la última condición.
+- Base Escuintla y un día en Guatemala: complemento Q5.76, séptimo Q127.32, total +Q6.72.
+- Base Guatemala y un día en Escuintla: sigue Q132.12.
+- Si el traslado es permanente, se cambia la condición.
+
+#### Configuración nueva (cuenta y empresa, auditada)
+
+| Clave | Predeterminado | Otra opción | Paso |
+|---|---|---|---|
+| `planilla.septimo.permiso_con_goce_acredita` | `true` | `false` | PL-DESC-a |
+| `planilla.minimo.dia_en_otro_lugar` | `el_mayor` | `el_de_su_centro`, con aviso | PL-DESC-c |
+| `planilla.septimo.comision_con_sueldo` | `true`, si el dueño lo confirma | `false`, con motivo, aviso y contingencia | PL-COM-b |
+
+Quedan fijos: que el asueto no baje el séptimo, que el sueldo por quincena o mes incluya el descanso, la sexta parte de quien cobra solo comisión y la protección del mínimo ante embargos. Son de ley. También queda fija la regla de la comida en labor no agrícola: es opinión prudente, y apagarla solo serviría para pagar menos.
+
+#### Textos
+
+| Dónde | Texto |
+|---|---|
+| Detalle del séptimo | «Séptimo día: 5 días trabajados y 1 asueto. Q758.16 ÷ 6 = Q126.36.» |
+| Detalle con falta | «Séptimo día: 4 días trabajados, 1 asueto y 1 falta. Q631.80 ÷ 6 = Q105.30.» |
+| Asueto con piso | «Asueto del 01/01/2027: se paga Q126.36, el mínimo de ese día, porque el promedio de la semana anterior fue Q119.21.» |
+| Aviso temporal, monto fijo | «"{concepto}" todavía no incluye el pago del día de descanso para quien cobra por jornal, tarea o mixto. Revíselo antes de aprobar.» |
+| Aviso temporal, comisión | «Esta comisión no trae aparte el pago del día de descanso. Consúltelo con su contador antes de aprobar.» |
+| Concepto, unidad | «Este valor es por: planilla / semana / quincena / mes» |
+| Concepto, qué cubre | «Toda la semana» / «Solo los días que trabaja» |
+| Ayuda de la comida | «Escriba lo que vale la comida de la semana completa. Si falta un día, se rebaja solo ese día. Si solo la da los días que trabaja, elija esa opción: el descanso se paga en dinero.» |
+| Mixto sin anotar | «{nombre} tiene {n} días sin trabajo ni ausencia anotados. Su sueldo se está pagando completo: si faltó, registre la ausencia.» |
+| Día en otro lugar | «El {fecha} trabajó en {lugar}, donde el mínimo es más alto (Q132.12). Se completaron Q5.76.» |
+| Ese día, con `el_de_su_centro` | «El {fecha} trabajó en {lugar}, donde el mínimo es más alto. La empresa eligió usar el de su lugar habitual: si va seguido, cambie su condición.» |
+| Falta la cifra | «No hay salario mínimo cargado para {lugar} el {fecha}. Se usó el de {localidad}.» |
+
+Los montos salen solo con `planilla.montos.ver`; sin ese permiso, el texto va sin cifras. Los avisos guardados en el recibo no llevan cifras. Los dos temporales se quitan en PL-DESC-b y PL-COM.
+
+#### Respuestas a las preguntas de los dictámenes
+
+| Pregunta | Respuesta |
+|---|---|
+| Falta en un sueldo fijo: ¿solo el día o también parte del descanso? | Solo el día: Q800.00 |
+| ¿La comida cubre toda la semana? | Sí por omisión, con la opción «Solo los días que trabaja» |
+| ¿Se infieren las faltas para la comida y no para el sueldo del mixto? | Sí, con aviso en el sueldo |
+| Mientras se corrige, ¿se admite «Sueldo ordinario» en un mixto? | Sí, con aviso claro |
+| Día ocasional en un lugar de mínimo mayor | Se completa; configurable y auditado |
+| Séptimo de la comisión con sueldo mensual | Encendido, como recomendación; lo confirma el dueño |
+
+#### Sigue abierto
+
+- **Contador y abogado, antes de PL-DESC-b:** semana con vacaciones gozadas, y si el sueldo **por semana** ya incluye el asueto (hoy el motor lo suma aparte).
+- **Abogado, antes de PL-ASU:** el asueto trabajado dentro de la base del séptimo y el descanso cuando rota.
+- **Contador y abogado, antes de PL-COM:** dictamen conjunto de comisiones.
+- **Cotejar con el texto oficial:** CT arts. 126 (tercer párrafo), 127 y 129, y el art. 8 del Acuerdo 244-2026.
+
+**Reglas y cifras, punto por punto**
+
+**1. Séptimo en semana con asueto o permiso con goce** (PL-DESC-a (servidor))
+
+DECIDIDA. El asueto y el permiso con goce cuentan como día y suman a la base; solo bajan el séptimo las faltas y los permisos sin goce. Por cada fecha dentro de la relación: asueto(f) = mín(parte del asueto, 1 - trabajo), y 0 si f es día de descanso; permiso(f) = mín(permiso, 1 - trabajo - asueto). Base = novedades + complementos + asuetos + permisos, sumados ya redondeados al centavo. Séptimo = mín(base / divisor, base / acreditados); nada si no hubo trabajo ni permiso en la semana. Días de bonificación = mín(1, acreditados / divisor).
+
+Se usa la fórmula del contraste y no la del contador: la de él tapa una falta cuando se trabajó el asueto y paga séptimo a quien no trabajó en toda la semana.
+
+Cifras (jornal Q126.36, divisor 6): 5 días + asueto = Q126.36; 4 + asueto + falta = Q105.30; 5 días, uno de ellos el asueto, + falta = Q105.30; 3 + 3 asuetos = Q126.36; asueto en el descanso + falta = Q105.30; 6 permisos con goce = Q126.36.
+
+Por qué: los dos especialistas coinciden. Corrige D22-5 y no toca la respuesta del dueño a P-19 (proporcional, 6 días), que sigue para las faltas. El asueto queda fijo porque la ley manda pagar el descanso aunque haya asueto en la semana. El permiso con goce tiene certeza media: `planilla.septimo.permiso_con_goce_acredita`, encendida, por cuenta y empresa, auditada.
+
+**1b. Asueto nunca bajo el mínimo de su fecha** (PL-DESC-a. PL-DIA-14 conserva el permiso con goce del destajista.)
+
+DECIDIDA. Asueto = el mayor entre el promedio diario de la semana anterior y el mínimo de la fecha del asueto, proporcional a la jornada. Sigue a `planilla.minimo.complemento`: donde esa variable no cubre a la persona, solo se avisa. No se agrega el jornal nuevo como piso, que el contador sugería con certeza baja: la ley pide el promedio.
+
+Cifras: 1-1-2027 con promedio de Q119.21 = Q126.36. Séptimo de la semana del 28-12-2026: Q121.60 (Q120.40 sin el piso). Da Q121.60 solo si la base suma montos ya redondeados; con fracciones exactas daría Q121.59.
+
+Por qué: ya estaba decidido en PL-DIA-14; solo se adelanta porque usa el mismo cálculo.
+
+**2. Sueldo por semana, quincena o mes del trabajador mixto** (PL-DESC-b; el aviso temporal, en PL-DESC-a)
+
+DECIDIDA. Monto = valor x (días en la relación - ausencias registradas) / días de su unidad. La falta rebaja solo el día (Q800.00), no parte del descanso (Q777.78). No entra en la base del séptimo ni del asueto. En semana de asueto, el asueto solo paga la parte variable; el respaldo de `asuetos.ts` deja de usar el salario del mes si la persona tiene «Sueldo ordinario» asignado. Las faltas no se adivinan: se avisa si hay días sin trabajo ni ausencia. Los días del fijo van en un campo aparte; `dias.pagados` no se toca.
+
+Cifras (Q4,000 al mes): semana Q933.33, también con asueto; con una falta, Q800.00; quincena Q2,000.00 y Q1,866.67; mes Q4,000.00 y Q3,866.67. Con Q50 diarios de tareas, 6 días: Q1,283.33.
+
+Por qué: es la cuenta que el motor ya hace con el tipo «sueldo», favorece al trabajador y no depende de dónde se corte la semana. Es fijo que el mes y la quincena incluyan el descanso (ley). No se ofrece rebajar también el descanso, porque ningún texto lo respalda; se revisa si un cliente lo pide.
+
+**2b. Comida y demás montos fijos de quien va por jornal, destajo o mixto** (PL-DESC-b (servidor y pantalla del concepto))
+
+DECIDIDA. Por omisión, el valor cubre la semana completa. Días del fijo = días en la relación - días laborables sin acreditar; una semana sin nada acreditado pierde también su descanso. Monto = valor x días del fijo / días de la unidad del valor. Sin ningún día trabajado ni con permiso, el monto es cero. Aquí las faltas sí se infieren, porque las de un jornalero casi nunca se registran. Trabajar el día de descanso repone una falta de esa misma semana.
+
+Cada concepto gana dos datos: la unidad del valor (por planilla, semana, quincena o mes; la comida propone semana) y qué cubre: «Toda la semana» (predeterminado) o «Solo los días que trabaja». En la segunda, el descanso se paga en dinero dentro del séptimo. Quien la da completa aunque falten usa el concepto sin proporción, que ya existe.
+
+Cifras (Q200 por semana): 6 días, o 5 y asueto = Q200.00; 5 = Q171.43; 4 = Q142.86; 1 = Q57.14; ninguno = Q0. Quincena Q428.57; mes de 30 días Q857.14. Solo días trabajados: Q200.00 + Q33.33; con una falta, Q166.67 + Q27.78.
+
+Por qué: las dos prácticas existen, así que se ofrecen ambas y se propone la que recomiendan los especialistas.
+
+**2c. Embargo y mínimo frente al monto fijo** (PL-DESC-b)
+
+DECIDIDA. Para saber si alguien gana el mínimo, y para embargos, cuenta solo la parte del fijo de los días trabajados. El pago del descanso o del permiso no vuelve embargable a nadie. Corrige también el error que ya existe con un permiso con goce.
+
+Cifras: jornal Q100, comida Q140 y 6 días: Q600.00 + Q38.16 + Q120.00 = Q758.16, igual al mínimo, inembargable (no Q778.16). Con 5 días y un permiso con goce: Q500.00 + Q31.80 + Q100.00 = Q631.80 (hoy Q651.80, embargable por error).
+
+Por qué: es fijo, porque la ley protege el salario mínimo.
+
+**3. Comisión como única paga** (PL-COM-a (nuevo), con dictamen previo)
+
+DECIDIDA. Lleva una sexta parte aparte: comisión / 6, siempre entre 6, en línea propia por cada comisión, sin tope, sin días de bonificación y sin `semana_desde`. Q3,000 = Q500; Q600 = Q100. Es fija: la ley nombra la comisión. La forma «Solo comisión» no se ofrece hasta que contador y abogado definan cómo se completa el mínimo mensual (el ejemplo del contador deja Q822.46 por completar) y cómo se paga el asueto. C13 no cambia para los demás casos.
+
+**3b. Comisión además de sueldo mensual** (PL-COM-b (nuevo); el aviso temporal, en PL-DESC-a)
+
+ESCALAR el predeterminado; no detiene nada. Propuesta: `planilla.septimo.comision_con_sueldo`, encendida, por cuenta y empresa, auditada; apagarla pide motivo, avisa y suma a la contingencia. Sueldo Q4,000 + comisión Q3,000 = Q7,500 sin bonificación; el sueldo no genera séptimo. No se programa hasta tener el dictamen conjunto. Mientras tanto, el recibo avisa.
+
+Por qué: la ley no resuelve el pago combinado, los especialistas difieren en encenderlo y sube el costo de la planilla de cada cliente. Hoy el sistema no contradice un texto claro, así que no entra a la lista de la demo.
+
+**4. Mínimo cuando se trabaja un día en otro lugar** (PL-DESC-c. No se reabre PL-DIA-5a, ya aprobado.)
+
+DECIDIDA. Mínimo de la fecha = el mayor entre el de la localidad de la condición y el del lugar trabajado, con la actividad de la labor. Se completa, no solo se avisa. Nunca baja del de su propia localidad. Variable `planilla.minimo.dia_en_otro_lugar` = `el_mayor` (predeterminado) o `el_de_su_centro`, por cuenta y empresa, auditada; la segunda avisa. Si el traslado es permanente, se cambia la condición. Si falta la cifra de uno de los lugares, avisa. La misma regla vale para los 14 días previos.
+
+Además se corrige un error que no admite elección: hoy se aplica a todas las fechas el departamento de la última condición; debe usarse el del tramo de cada fecha.
+
+Cifras 2027, agrícola: base Escuintla (Q126.36) y un día en Guatemala: complemento Q5.76, séptimo Q127.32, total +Q6.72. Base Guatemala (Q132.12) y un día en Escuintla: sigue Q132.12. Si alguien pasa de Guatemala a Escuintla a media planilla, sus días en Guatemala se miden con Q132.12.
+
+Por qué: los dos especialistas lo recomiendan. Corrige §4.4, que decía «lugar de trabajo» y bajaría el mínimo a quien sale de Guatemala.
+
+**5. Comida en un día de labor no agrícola** (PL-DESC-b, y no PL-DIA-5a como pedían los dictámenes, porque ese paso ya está aprobado)
+
+DECIDIDA. La comida cuenta para el mínimo de una fecha solo si la condición es agrícola, hay consentimiento y el mínimo que rige ese día es el agrícola. El complemento, el aviso, el tope y el embargo usan ese criterio día por día. No cambia el salario, el IGSS ni las prestaciones.
+
+Cifras 2027: jornal Q110 y comida Q20: labor agrícola, complemento Q0; no agrícola, Q25.53. Semana con jornal Q106.36, comida Q140, 5 días agrícolas y 1 no agrícola: complemento Q29.17 y comparación Q767.33 = Q767.33, protegido.
+
+Por qué: no contarla nunca paga de menos. Es opinión del abogado con certeza media; se deja sin interruptor porque apagarla solo serviría para pagar menos.
+
+**6. Lo que falta definir con especialistas** (Consulta previa a PL-DESC-b y a PL-ASU)
+
+Antes de PL-DESC-b, contador y abogado definen: (a) el séptimo y los montos fijos en semana con vacaciones gozadas; (b) si el sueldo por semana ya incluye el asueto, porque hoy el motor lo suma aparte y el fijo del mixto quedaría distinto. Antes de PL-ASU, el abogado define cómo entra el asueto trabajado en la base del séptimo y cuál es el descanso cuando rota. Mientras tanto, esos casos siguen como hoy. Los artículos y el Acuerdo 244-2026 se cotejan con el texto oficial y no se citan en pantalla hasta entonces.

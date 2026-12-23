@@ -1,7 +1,7 @@
 # Dictamen laboral: día de descanso, mínimo, comida y lugar de trabajo
 
-Del `abogado-laboral-guatemala`, 2026-12-23. **Todavía no está decidido:** falta la opinión del `contador-guatemala` y la respuesta del
-`representante-del-usuario`. Cambiaría D22-5 de `diseno-planilla.md` (el séptimo sale solo de lo laborado).
+Del `abogado-laboral-guatemala`, 2026-12-23. **Decidido el mismo día** por el
+`representante-del-usuario`, con la opinión del contador (estudio 14): la respuesta está al final de `diseno-dia-de-la-cuadrilla.md`.
 
 **Dictamen laboral sobre el día de descanso, el mínimo, la comida en especie y la circunscripción (2026-12-23). Veredicto: correcto con ajustes.**
 
