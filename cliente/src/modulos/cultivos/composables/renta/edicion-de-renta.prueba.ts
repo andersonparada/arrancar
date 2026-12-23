@@ -1,9 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import type { Asignacion } from '../../servicios/asignaciones.api';
 import type { ContratoParaRenta } from '../../servicios/contratos-en-especie.api';
 import {
+  articuloEsDistinto,
+  conArticuloPorConfirmar,
   datosDeRenta,
+  motivoDeConfirmar,
   faltaParaDevengar,
   montoEstimado,
   numeroDeContrato,
@@ -240,5 +244,33 @@ describe('previo', () => {
 
   it('sin rentas no recuerda nada', () => {
     expect(previoDeRenta('c1', [])).toEqual(SIN_PREVIO);
+  });
+});
+
+describe('el producto que el servidor pide confirmar', () => {
+  const rechazo = (codigo: string) => new ErrorApi(422, { codigo, mensaje: 'Confirme el producto.' });
+  // La pantalla cree que ya se entregó, pero el último fue el de un cierre, que no ve.
+  const yaEntregado = completa({ articuloDelContrato: 'maiz', articuloAnterior: 'silo', articuloId: 'silo' });
+
+  it('ofrece la confirmación y la manda', () => {
+    const edicion = conArticuloPorConfirmar(yaEntregado, rechazo('articulo_de_renta_por_confirmar'));
+
+    expect(articuloEsDistinto(edicion)).toBe(true);
+    expect(faltaParaDevengar(edicion)).toMatch(/Confirme/);
+    expect(motivoDeConfirmar(edicion)).toMatch(/contrato/);
+    expect(datosDeRenta({ ...edicion, confirmarArticuloDistinto: true }).confirmarArticuloDistinto).toBe(true);
+  });
+
+  it('sin producto en el contrato dice que no es el de la última renta', () => {
+    const sinPactado = completa({ articuloDelContrato: null, articuloAnterior: 'maiz', articuloId: 'maiz' });
+
+    const edicion = conArticuloPorConfirmar(sinPactado, rechazo('articulo_de_renta_por_confirmar'));
+
+    expect(articuloEsDistinto(edicion)).toBe(true);
+    expect(motivoDeConfirmar(edicion)).toMatch(/última renta/);
+  });
+
+  it('otro rechazo no pide confirmar nada', () => {
+    expect(conArticuloPorConfirmar(yaEntregado, rechazo('articulo_de_renta_distinto'))).toBe(yaEntregado);
   });
 });

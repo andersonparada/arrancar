@@ -8,7 +8,12 @@ import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import type { EstadoDeLotes } from '../../composables/renta/usar-lotes-del-contrato';
 import AvisoDeCiclosDeRenta from './AvisoDeCiclosDeRenta.vue';
-import { articuloEsDistinto, numeroDeContrato, type EdicionDeRenta } from '../../composables/renta/edicion-de-renta';
+import {
+  articuloEsDistinto,
+  motivoDeConfirmar,
+  numeroDeContrato,
+  type EdicionDeRenta,
+} from '../../composables/renta/edicion-de-renta';
 import { dependeDeLaCosecha } from '../../composables/renta/meses-de-renta';
 import { OPCIONES_DE_DESTINO_DE_RENTA } from '../../composables/renta/opciones-de-renta';
 
@@ -86,11 +91,7 @@ const ayudaDeCantidad = computed(() => {
         v-if="articuloEsDistinto(edicion)"
         v-model="edicion.confirmarArticuloDistinto"
         :etiqueta="'Confirmo que ahora se paga con otro producto'"
-        :descripcion="
-          edicion.articuloDelContrato
-            ? 'No es el producto que dice el contrato.'
-            : 'No es el de las rentas anteriores de este contrato.'
-        "
+        :descripcion="motivoDeConfirmar(edicion)"
       />
       <CampoTexto
         v-model="edicion.cantidad"

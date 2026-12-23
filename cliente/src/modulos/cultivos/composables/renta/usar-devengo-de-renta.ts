@@ -3,13 +3,14 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { apiAsignaciones, type Asignacion } from '../../servicios/asignaciones.api';
+import { apiAsignaciones, type Asignacion, type DatosDeRentaEnEspecie } from '../../servicios/asignaciones.api';
 import type { ArticuloParaProducto } from '../../servicios/articulos-para-productos.api';
 import type { ContratoParaRenta } from '../../servicios/contratos-en-especie.api';
 import { opcionesDeRubros, textoDeOpcion } from '../asignaciones/opciones-de-asignacion';
 import { usarCatalogosDeCultivos } from '../siembra/usar-catalogos-de-cultivos';
 import {
   RENTA_CERRADA,
+  conArticuloPorConfirmar,
   datosDeRenta,
   faltaParaDevengar,
   previoDeRenta,
@@ -88,10 +89,16 @@ function usarEnvioDeRenta(edicion: Ref<EdicionDeRenta>, recargar: () => Promise<
   const avisos = usarAvisos();
   const { enviando, errores, enviar } = usarFormulario();
 
+  const anotar = (datos: DatosDeRentaEnEspecie) =>
+    apiAsignaciones.devengarRenta(datos).catch((error: unknown) => {
+      edicion.value = conArticuloPorConfirmar(edicion.value, error);
+      throw error;
+    });
+
   async function devengar(): Promise<void> {
     const datos = datosDeRenta(edicion.value);
     const respuesta: { asignacion: Asignacion | null } = { asignacion: null };
-    if (!(await enviar(async () => (respuesta.asignacion = await apiAsignaciones.devengarRenta(datos))))) return;
+    if (!(await enviar(async () => (respuesta.asignacion = await anotar(datos))))) return;
     edicion.value = { ...RENTA_CERRADA };
     if (respuesta.asignacion) avisarDevengo(avisos, respuesta.asignacion);
     await recargar();

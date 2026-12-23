@@ -1,3 +1,4 @@
+import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Asignacion, DatosDeRentaEnEspecie } from '../../servicios/asignaciones.api';
 import type { ContratoParaRenta } from '../../servicios/contratos-en-especie.api';
@@ -20,6 +21,10 @@ export interface EdicionDeRenta {
   /** El producto pactado en el contrato; manda sobre el de la renta anterior. */
   articuloDelContrato: string | null;
   confirmarArticuloDistinto: boolean;
+  /**
+   * El producto que el servidor pidió confirmar. Él cuenta también lo que anotaron los cierres, que la pantalla no ve.
+   */
+  articuloPorConfirmar: string | null;
 }
 
 /** Lo que se recuerda de la última renta del contrato para ofrecerlo de entrada. */
@@ -43,6 +48,7 @@ export const RENTA_CERRADA: EdicionDeRenta = {
   articuloAnterior: null,
   articuloDelContrato: null,
   confirmarArticuloDistinto: false,
+  articuloPorConfirmar: null,
 };
 
 /** Los nombres de lo elegido, para decirlo con palabras en el resumen. */
@@ -101,7 +107,8 @@ export function rentaNueva(contrato: ContratoParaRenta, mes: string, previo: Pre
   return {
     ...{ abierta: true, contrato, ...previo, ...productoPropuesto(previo, articuloDelContrato) },
     ...{ destino, mes, cantidad, observaciones: '' },
-    ...{ articuloAnterior: previo.articuloId, articuloDelContrato, confirmarArticuloDistinto: false },
+    ...{ articuloAnterior: previo.articuloId, articuloDelContrato },
+    ...{ confirmarArticuloDistinto: false, articuloPorConfirmar: null },
   };
 }
 
@@ -114,13 +121,30 @@ export const sinElArticuloDelContrato = (edicion: EdicionDeRenta, previo: Previo
 
 /**
  * El producto elegido no es el del contrato (o, si no tiene, el de la última renta): hay que confirmarlo. El que ya se
- * entregó en la última renta no se vuelve a preguntar.
+ * entregó en la última renta no se vuelve a preguntar. Si el servidor pidió confirmarlo, manda él.
  */
 export function articuloEsDistinto(edicion: EdicionDeRenta): boolean {
-  const { articuloId, articuloAnterior, articuloDelContrato } = edicion;
+  const { articuloId, articuloAnterior, articuloDelContrato, articuloPorConfirmar } = edicion;
+  if (articuloId !== null && articuloId === articuloPorConfirmar) return true;
   const esperado = articuloDelContrato ?? articuloAnterior;
   if (esperado === null || articuloId === null || articuloId === esperado) return false;
   return !(articuloDelContrato !== null && articuloId === articuloAnterior);
+}
+
+/** El servidor rechazó la renta porque falta confirmar el producto: se ofrece la confirmación. */
+export function conArticuloPorConfirmar(edicion: EdicionDeRenta, error: unknown): EdicionDeRenta {
+  if (!(error instanceof ErrorApi) || error.codigo !== 'articulo_de_renta_por_confirmar') return edicion;
+  return { ...edicion, articuloPorConfirmar: edicion.articuloId, confirmarArticuloDistinto: false };
+}
+
+/** Por qué hay que confirmar el producto elegido. */
+export function motivoDeConfirmar(edicion: EdicionDeRenta): string {
+  const { articuloId, articuloDelContrato, articuloPorConfirmar } = edicion;
+  if (articuloDelContrato !== null && articuloId !== articuloDelContrato)
+    return 'No es el producto que dice el contrato.';
+  return articuloId === articuloPorConfirmar
+    ? 'No es el de la última renta anotada de este contrato.'
+    : 'No es el de las rentas anteriores de este contrato.';
 }
 
 /** La unidad de la cantidad y del precio: la del contrato o, en porcentaje, la unidad en que se cuenta el producto. */
