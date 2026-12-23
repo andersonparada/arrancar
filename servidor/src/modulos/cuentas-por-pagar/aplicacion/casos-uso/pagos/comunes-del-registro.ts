@@ -2,11 +2,11 @@ import { topeDeLaEmpresa } from '../tope-de-la-empresa.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { type ConversionAQuetzales } from '../../../dominio/conversion-de-moneda.js';
+import { PagoAnteriorAlInicio } from '../../../dominio/errores-de-apertura-de-pagos.js';
 import { etiquetaDe } from '../../../dominio/documento-por-pagar.js';
 import type { ConversionDelPago } from '../../../dominio/moneda-del-pago.js';
 import {
   exigirDiferenciasValidas,
-  exigirFechaDelPago,
   exigirLineasValidas,
   fechaMinimaDelPago,
   type DiferenciaPedida,
@@ -59,7 +59,7 @@ export function fechaMinimaDeLasLineas(lineas: readonly LineaRevisada[], fechaDe
 /**
  * Nada mueve un saldo inicial antes de la fecha de inicio: para los pagos cuya fecha ya viene dada (la de un cheque de
  * apertura o la de un pago que se reaplica).
- * @throws FechaInvalidaDelPago
+ * @throws PagoAnteriorAlInicio
  */
 export function exigirFechaDesdeElInicio(
   fecha: string,
@@ -67,7 +67,9 @@ export function exigirFechaDesdeElInicio(
   fechaDeInicio: string | null,
 ): void {
   const hayInicial = lineas.some(({ fila }) => fila.documento.origen === 'saldo_inicial');
-  if (hayInicial && fechaDeInicio !== null) exigirFechaDelPago(fecha, fechaDeInicio);
+  if (hayInicial && fechaDeInicio !== null && fecha < fechaDeInicio) {
+    throw new PagoAnteriorAlInicio(fecha, fechaDeInicio);
+  }
 }
 
 /** Lo que le queda a cada cargo del pago después de pagarlo: contra eso se mide la diferencia que se salda. */

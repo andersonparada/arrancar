@@ -61,6 +61,7 @@ describe('cambiar la fecha de inicio con un saldo inicial pagado en parte', () =
     expect(rechazada.estado, JSON.stringify(rechazada.cuerpo)).toBe(422);
     expect(rechazada.cuerpo.error.codigo).toBe('movimiento_anterior_al_nuevo_inicio');
     expect(rechazada.cuerpo.error.mensaje).toContain(`desde el ${legible(haceDias(5))}`);
+    expect(rechazada.cuerpo.error.mensaje).toContain('Un movimiento anulado también cuenta');
     expect(await fechaActual()).toBe(haceDias(10));
     expect((await fijar(haceDias(5))).estado).toBe(200);
   });
@@ -68,6 +69,8 @@ describe('cambiar la fecha de inicio con un saldo inicial pagado en parte', () =
 
 describe('reaplicar un pago anterior a la fecha de inicio', () => {
   it('no deja pasarlo a un saldo inicial', async () => {
+    const fijada = await fijar(haceDias(5));
+    expect(fijada.estado, JSON.stringify(fijada.cuerpo)).toBe(200);
     const proveedor = await e.mundo.unProveedor();
     const libroId = await e.mundo.documentos.registrar({
       proveedorId: proveedor.proveedorId,
@@ -88,5 +91,6 @@ describe('reaplicar un pago anterior a la fecha de inicio', () => {
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(400);
     expect(respuesta.cuerpo.error.codigo).toBe('fecha_de_pago_invalida');
+    expect(respuesta.cuerpo.error.mensaje).toContain('no puede cubrir un saldo inicial');
   });
 });

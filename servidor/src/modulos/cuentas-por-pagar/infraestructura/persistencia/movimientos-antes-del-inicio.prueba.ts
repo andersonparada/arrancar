@@ -10,6 +10,7 @@ import {
   primerMovimiento,
   type DatosDeLaPrueba,
 } from './movimientos-antes-del-inicio.soporte.js';
+import { conciliar } from './movimientos-de-bancos.soporte.js';
 
 const DIA_NUEVO = '2026-01-01';
 const DIA_ANTERIOR = '2025-12-31';
@@ -61,6 +62,30 @@ describe('pagos de un saldo inicial', () => {
     await d.pagar({ forma: 'cheque', fecha: ANTES, inicial: false });
 
     expect(await primerMovimiento(d, DIA_NUEVO)).toBeNull();
+  });
+});
+
+describe('un cheque posfechado entregado antes del nuevo inicio, con fecha posterior', () => {
+  const NUEVO = '2026-02-01';
+  const posfechado = () => d.pagar({ forma: 'cheque', fecha: '2026-02-15', entregado: '2026-01-10' });
+  const enero = { anio: 2026, mes: 1 };
+
+  it('cobrado en una conciliación autorizada de un mes anterior impide el cambio y da el fin de ese mes', async () => {
+    await conciliar(d.contexto, { movimientoId: await posfechado(), estado: 'autorizada', ...enero });
+
+    expect(await primerMovimiento(d, NUEVO)).toBe('2026-01-31');
+  });
+
+  it('sin conciliar lo deja pasar', async () => {
+    await posfechado();
+
+    expect(await primerMovimiento(d, NUEVO)).toBeNull();
+  });
+
+  it('con la conciliación sin autorizar lo deja pasar', async () => {
+    await conciliar(d.contexto, { movimientoId: await posfechado(), estado: 'elaborada', ...enero });
+
+    expect(await primerMovimiento(d, NUEVO)).toBeNull();
   });
 });
 

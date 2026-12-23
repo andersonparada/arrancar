@@ -14,7 +14,7 @@ import { documentos } from './documentos.tablas.js';
 import { contextoDe, crearDocumentoDeLibro, documentoValido, prepararEscenario } from './escenario.soporte.js';
 import type { Escenario } from './escenario.soporte.js';
 import { primerMovimientoAntesDe } from './movimientos-antes-del-inicio.sql.js';
-import { prepararBancos } from './movimientos-de-bancos.soporte.js';
+import { borrarConciliaciones, prepararBancos } from './movimientos-de-bancos.soporte.js';
 import { pagos } from './pagos.tablas.js';
 import { conEquivalentesDelDocumento, conMontoEnQuetzales, conMontosConvertidos } from './quetzales.soporte.js';
 import { reintegros } from './reintegros.tablas.js';
@@ -25,6 +25,8 @@ export interface PagoDePrueba {
   fecha: string;
   /** La fecha contable de la anulación, si se anuló. */
   anulado?: string;
+  /** El día en que se registró (se entregó el cheque); por omisión, hoy. */
+  entregado?: string;
   /** Si el cargo que paga es el saldo inicial (por omisión) o el del Libro de compras. */
   inicial?: boolean;
 }
@@ -158,7 +160,8 @@ async function propioDeLaForma(base: Base, forma: PagoDePrueba['forma']) {
   return { retiroId: retiro!.id };
 }
 
-async function pagar(base: Base, { forma, fecha, anulado, inicial = true }: PagoDePrueba): Promise<void> {
+async function pagar(base: Base, pedido: PagoDePrueba): Promise<string> {
+  const { forma, fecha, anulado, entregado, inicial = true } = pedido;
   secuencia += 1;
   const comun = { empresaId: base.e.empresaA1, proveedorId: base.e.proveedorA };
   const valores = conMontoEnQuetzales({
@@ -170,6 +173,7 @@ async function pagar(base: Base, { forma, fecha, anulado, inicial = true }: Pago
     forma,
     fecha,
     monto: '1',
+    ...(entregado === undefined ? {} : { creadoEn: new Date(`${entregado}T18:00:00Z`) }),
   });
   await enTransaccionSegura(base.contexto, async (tx) => {
     const [pago] = await tx.insert(pagos).values(valores).returning();
@@ -184,6 +188,7 @@ async function pagar(base: Base, { forma, fecha, anulado, inicial = true }: Pago
       }),
     );
   });
+  return valores.movimientoId!;
 }
 
 async function aplicarNota(base: Base, lado: 'cargo' | 'nota', fecha: string): Promise<void> {
@@ -259,7 +264,7 @@ export async function primerMovimiento(
   return (rows[0] as { fecha: string } | undefined)?.fecha ?? null;
 }
 
-/** Deja los documentos y la contraseña, sin ningún movimiento. */
+/** Deja los documentos y la contraseña, sin ningún movimiento ni conciliación. */
 export async function borrarMovimientos(d: Pick<Base, 'contexto'>): Promise<void> {
   await enTransaccionSegura(d.contexto, async (tx) => {
     for (const tabla of [aplicacionesDePagos, aplicacionesDeNotas, ajustesDeSaldo, aplicacionesDeReintegros]) {
@@ -268,4 +273,5 @@ export async function borrarMovimientos(d: Pick<Base, 'contexto'>): Promise<void
     await tx.delete(pagos);
     await tx.delete(reintegros);
   });
+  await borrarConciliaciones(d.contexto);
 }

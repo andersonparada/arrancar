@@ -29,7 +29,7 @@ export class RegistrarPagoConChequeDeApertura {
 
   /**
    * @throws SoloSaldosIniciales, FormaDePagoSoloEnQuetzales, los de cargos y montos del pago (otro proveedor, sin autorizar, fuera de la contraseña,
-   * mayor que el saldo), FechaInvalidaDelPago (cheque anterior a la fecha de inicio) y los de Bancos (ChequeDeAperturaNoLigable, MontoDistintoDelCheque).
+   * mayor que el saldo), PagoAnteriorAlInicio (cheque anterior a la fecha de inicio) y los de Bancos (ChequeDeAperturaNoLigable, MontoDistintoDelCheque).
    */
   async ejecutar(operador: Operador, pedido: PeticionDeChequeDeApertura): Promise<PagoDto> {
     const pedidas = pedidoEnCentavos(pedido);
@@ -57,7 +57,7 @@ export class RegistrarPagoConChequeDeApertura {
       previas.map(({ fila }) => fila.documento.moneda),
     );
     const pagoId = crypto.randomUUID();
-    const movimiento = await this.ligarEnBancos(operador, { pedido, pagoId, previas });
+    const movimiento = await this.ligarEnBancos(operador, { pedido, pagoId, previas, fechaDeInicio });
     const bloqueado = await this.revisor.bloquearYRevisar(pedido.proveedorId, lineas, previas);
     const beneficiario = bloqueado.lineas[0]!.fila.libro.proveedorNombre;
     return this.guardador.guardar(operador, {
@@ -69,9 +69,14 @@ export class RegistrarPagoConChequeDeApertura {
   /** Bancos bloquea el cheque, comprueba que sea el monto y se lo entrega al pago; la fecha del pago es la del cheque. */
   private async ligarEnBancos(
     operador: Operador,
-    { pedido, pagoId, previas }: { pedido: PeticionDeChequeDeApertura; pagoId: string; previas: LineaRevisada[] },
+    {
+      pedido,
+      pagoId,
+      previas,
+      fechaDeInicio,
+    }: { pedido: PeticionDeChequeDeApertura; pagoId: string; previas: LineaRevisada[]; fechaDeInicio: string | null },
   ): Promise<MovimientoCreado & { fecha: string }> {
-    const { cargaInicial, bancos } = this.dependencias;
+    const { bancos } = this.dependencias;
     const movimiento = await bancos.ligarChequeDeApertura(operador, {
       origen: { modulo: MODULO_DE_ORIGEN, documentoId: pagoId },
       movimientoId: pedido.movimientoId,
@@ -79,7 +84,6 @@ export class RegistrarPagoConChequeDeApertura {
       beneficiarioEsperado: await this.beneficiario(pedido.proveedorId, previas),
       conceptos: conceptosDelPago(previas.map((linea) => ({ ...linea, montoPagadoCentavos: linea.montoCentavos }))),
     });
-    const { fechaDeInicio } = await cargaInicial.obtener(operador);
     exigirFechaDesdeElInicio(movimiento.fecha, previas, fechaDeInicio);
     return movimiento;
   }

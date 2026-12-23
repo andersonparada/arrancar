@@ -361,12 +361,25 @@ Decisiones de CP-FI:
   Libro anterior al inicio se podía pasar a un saldo inicial): ahora responde `fecha_de_pago_invalida`. El cheque de
   apertura dependía de que Bancos solo admita posfechados posteriores al corte; ahora lo comprueba también.
 
-Pendiente de CP-FI:
+**Respuesta del representante del usuario (2026-12-23)**, con `contador-guatemala`:
 
-- Una cuenta de apertura, una nota ligada, un pago en efectivo o un ajuste **anulados** quedan con la fecha del día de la
-  anulación. Por la regla de «vigente al corte», siguen impidiendo mover la fecha de inicio hacia adelante aunque se
-  hayan anulado por error. Se puede elegir la fecha que dice el mensaje o una anterior. Si estorba en la práctica, lo
-  decide `representante-del-usuario`.
+1. La regla y la consulta no cambian: lo anulado cuenta hasta la fecha contable de su anulación, también con la carga
+   abierta. Un movimiento anulado solo impide las fechas posteriores a él y hasta el día de su anulación, inclusive.
+   Ejemplo: una cuenta de apertura del 05/01/2026 anulada el 20/12/2026 rechaza del 06/01 al 20/12/2026; se acepta
+   hasta el 05/01 y desde el 21/12. **Por qué:** es la misma regla de los reportes a una fecha (CP5 §2.3); si el cambio
+   de fecha usara otra, el balance de apertura no cuadraría con los reportes a esa fecha.
+2. El mensaje de `movimiento_anterior_al_nuevo_inicio` dice que un movimiento anulado también cuenta, hasta la fecha de
+   su anulación, para que el usuario entienda por qué se rechaza una fecha sin movimientos a la vista.
+3. Al reaplicar un pago o ligar un cheque de apertura la fecha ya viene dada y no se puede cambiar. El rechazo
+   (`fecha_de_pago_invalida`) no pide otra fecha: «Este pago es del dd/mm/aaaa, anterior a la fecha de inicio
+   (dd/mm/aaaa): no puede cubrir un saldo inicial. Lo pagado antes del inicio ya debe venir rebajado en él.»
+
+Pendiente de CP-FI (no detiene el paso):
+
+- **Pregunta escalada al dueño:** permitir fechar hacia atrás la anulación de una cuenta de apertura y de las
+  diferencias de un pago. `contador-guatemala` y el representante recomiendan que sí; cambiaría CP5-a.
+- **Paso propio de Bancos:** rechazar conciliar un mes anterior a la fecha de inicio. Hoy `iniciar-conciliacion.ts` solo
+  lo exige con el saldo del banco cargado y `autorizar-conciliacion.ts` no lo revisa.
 - En Ventas y cobros la fecha del mensaje es la del primer movimiento vigente al corte: con anulaciones intermedias,
   elegirla puede volver a rechazarse con una fecha anterior. Se arregla igual que aquí en un paso suyo.
 
@@ -411,8 +424,9 @@ Cambiar la fecha de inicio, cerrar y reabrir la carga se auditan en Empresas, co
 | `SaldoInicialAutorizado` | `ReglaDeNegocioInfringida` | `saldo_inicial_autorizado` | «El saldo inicial … ya está autorizado: desautorícelo para corregirlo o eliminarlo.» |
 | `SaldoInicialConMovimientos` | `ReglaDeNegocioInfringida` | `saldo_inicial_con_movimientos` | «El saldo inicial … ya tiene notas aplicadas (o está en una contraseña, o tiene pagos): no se corrige ni se elimina.» |
 | `EsUnSaldoInicial` | `ReglaDeNegocioInfringida` | `es_un_saldo_inicial` | «El documento … es un saldo inicial: no se anula; corríjalo o elimínelo en Administración → Saldos iniciales mientras la carga inicial esté abierta.» |
+| `PagoAnteriorAlInicio` (al reaplicar o ligar un cheque de apertura) | `DatoInvalido` (campo `fecha`) | `fecha_de_pago_invalida` | «Este pago es del dd/mm/aaaa, anterior a la fecha de inicio (dd/mm/aaaa): no puede cubrir un saldo inicial. Lo pagado antes del inicio ya debe venir rebajado en él.» |
 | `SaldosInicialesPosterioresALaFecha` | `ReglaDeNegocioInfringida` | `saldos_iniciales_posteriores_a_la_fecha` | «Hay N saldos iniciales de Cuentas por pagar emitidos desde esa fecha: corríjalos o elimínelos antes de cambiar la fecha de inicio.» |
-| `MovimientoAnteriorAlNuevoInicio` | `ReglaDeNegocioInfringida` | `movimiento_anterior_al_nuevo_inicio` | «Cuentas por pagar tiene movimientos de saldos iniciales desde el dd/mm/aaaa: elija esa fecha o una anterior como fecha de inicio.» |
+| `MovimientoAnteriorAlNuevoInicio` | `ReglaDeNegocioInfringida` | `movimiento_anterior_al_nuevo_inicio` | «Cuentas por pagar tiene movimientos de saldos iniciales desde el dd/mm/aaaa: elija esa fecha o una anterior como fecha de inicio. Un movimiento anulado también cuenta, hasta la fecha de su anulación.» |
 
 Un saldo inicial que no existe (o es un documento del libro, por la ruta de saldos) responde `RecursoNoEncontrado`.
 

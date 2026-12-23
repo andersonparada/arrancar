@@ -88,7 +88,7 @@ export class ReaplicarPago {
   /**
    * @throws MotivoInvalido, RecursoNoEncontrado, PagoYaAnulado, PagoSinDocumentos, DemasiadosDocumentosEnPago,
    * MontoDePagoInvalido, CargoRepetido, CargoNoDisponible, DocumentoFueraDeLaContrasena, DocumentoSinAutorizar,
-   * PagoMayorQueElSaldo, ReaplicacionConOtroMonto, FechaInvalidaDelPago, SoloSaldosIniciales, MonedaDistintaEnLaReaplicacion.
+   * PagoMayorQueElSaldo, ReaplicacionConOtroMonto, PagoAnteriorAlInicio, SoloSaldosIniciales, MonedaDistintaEnLaReaplicacion.
    */
   async ejecutar(operador: Operador, pedido: PeticionParaReaplicar): Promise<PagoDto> {
     const motivo = motivoValido(pedido.motivo);
