@@ -7649,6 +7649,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   fecha (no por el `periodo` de sus cuotas) y el costo de una división anulada no cuenta en ningún corte: antes el origen perdía
   costo que nadie recibía. Se agregaron las pruebas 6 y 8 por la API. Detalle en el mismo documento, «CT-ORI-b, divisiones en el
   corte y pruebas 6 y 8».
+- **2026-12-22, CT-ORI-c: correcciones de la revisión y respuesta del representante.** El alta de origen lleva su propio mensaje
+  (P-1 = b); la excepción del costo posterior al corte exige además que no haya depreciación acumulada recogida (C-1, validada
+  por `contador-guatemala`; C-2 sin cambios); pruebas de C-1 y de concurrencia. P-2, P-3 y P-4 (nueva) van en el paso nuevo
+  **CT-ORI-f**, obligatorio antes del primer cliente. Detalle en `diseno-contabilidad.md`, «Respuesta del representante del
+  usuario (2026-12-22): CT-ORI-c».
 - **2026-12-22, CT-ORI-c hecho (servidor).** Programado el diseño de abajo, con las respuestas recomendadas de C-1 y C-2; faltan la
   validación de `contador-guatemala` y las respuestas del representante a P-1, P-2 y P-3. Detalle en `diseno-contabilidad.md`,
   «CT-ORI-c hecho».
