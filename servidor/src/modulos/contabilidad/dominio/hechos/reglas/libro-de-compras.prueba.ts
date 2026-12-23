@@ -102,18 +102,59 @@ describe('documento registrado en el libro de compras', () => {
     expect(suma(lineas, 'debe')).toBe(suma(lineas, 'haber'));
   });
 
-  it('el activo fijo va a la puente de compras de activos y el IVA no acreditable, a su cuenta o al costo', () => {
+  it('el activo fijo carga la puente por el costo completo, sin línea de IVA no acreditable', () => {
     const datos = documento({
       lineas: [linea({ esActivoFijo: true, ivaNoAcreditableCentavos: 12_000 })],
     });
     const lineas = lineasDe(registrar(datos));
 
-    expect(con(lineas, 'puente_compras_de_activos')[0]).toMatchObject({ debe: 100_000 });
+    expect(con(lineas, 'puente_compras_de_activos')[0]).toMatchObject({ debe: 112_000 });
+    expect(con(lineas, 'iva_no_acreditable')).toHaveLength(0);
+    expect(con(lineas, 'iva_credito_fiscal')[0]).toMatchObject({ debe: 0 });
+  });
+
+  it('en el gasto normal el IVA no acreditable sigue separado, con el gasto de alternativa', () => {
+    const lineas = lineasDe(registrar(documento({ lineas: [linea({ ivaNoAcreditableCentavos: 12_000 })] })));
+
+    expect(con(lineas, 'gasto_por_concepto')[0]).toMatchObject({ debe: 100_000 });
     expect(con(lineas, 'iva_no_acreditable')[0]).toMatchObject({
       debe: 12_000,
-      alternativa: { rol: 'puente_compras_de_activos' },
+      alternativa: { rol: 'gasto_por_concepto' },
     });
-    expect(con(lineas, 'iva_credito_fiscal')[0]).toMatchObject({ debe: 0 });
+  });
+
+  it.each([
+    ['abierto', new Set<number>()],
+    ['cerrado', new Set([2025])],
+  ])('la nota de un activo fijo abona la puente por el costo completo con el ejercicio %s', (_, cerrados) => {
+    const datos = documento({
+      tipo: 'nota_de_credito',
+      documentoAfectado: { documentoId: 'factura-1', fechaDeEfecto: '2025-11-05' },
+      lineas: [linea({ esActivoFijo: true, ivaNoAcreditableCentavos: 12_000 })],
+    });
+    const contexto = { ...CONTEXTO, fechaDeInicio: '2025-01-01', ejerciciosCerrados: cerrados };
+    const lineas = lineasDe(registrar(datos, contexto));
+
+    expect(con(lineas, 'puente_compras_de_activos')[0]).toMatchObject({ debe: 0, haber: 112_000 });
+    expect(con(lineas, 'iva_no_acreditable')).toHaveLength(0);
+    expect(suma(lineas, 'debe')).toBe(suma(lineas, 'haber'));
+  });
+
+  it('una factura con líneas de activo, de inventario y de gasto cuadra', () => {
+    const datos = documento({
+      lineas: [
+        linea({ esActivoFijo: true, ivaNoAcreditableCentavos: 12_000 }),
+        linea({ numero: 2, enPuenteDeInventario: true }),
+        linea({ numero: 3 }),
+      ],
+      totalCentavos: 336_000,
+    });
+    const lineas = lineasDe(registrar(datos));
+
+    expect(con(lineas, 'puente_compras_de_activos')[0]).toMatchObject({ debe: 112_000 });
+    expect(con(lineas, 'puente_compras_de_inventario')[0]).toMatchObject({ debe: 100_000 });
+    expect(con(lineas, 'gasto_por_concepto')[0]).toMatchObject({ debe: 100_000 });
+    expect(suma(lineas, 'debe')).toBe(suma(lineas, 'haber'));
   });
 
   it('con destino Caja chica o Cuentas por liquidar, el neto queda en documentos por asignar', () => {
