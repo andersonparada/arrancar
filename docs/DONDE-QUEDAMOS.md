@@ -158,7 +158,10 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   (en el caso de banano y platano)». Parcelas ya admite el árbol finca, cable y pante (hasta 5 niveles, tipos configurables) y la labor lleva una parcela opcional, pero el costo se acumula por
   siembra. **Respuestas del dueño:** cables y pantes son **divisiones aparte** que no coinciden (el cable saca la fruta,
   el pante es para las labores): hacen falta dos formas de dividir la misma tierra; saber la fruta por cable depende de la finca (admitir racimos por cable o solo el total, con costo estimado);
-  la tarea terminada temprano vale el jornal o se paga por unidad, según la labor. Informes del agrónomo en `herramientas/al-unir/pl-dia-*.md` de la memoria del coordinador. En estudio. **El dueño pide consultar siempre al agrónomo** en lo de campo: antes de diseñar, al validar el diseño y al revisar las pantallas. Orden: práctica (`agronomo-guatemala`, hecho), diseño de datos y de
+  la tarea terminada temprano vale el jornal o se paga por unidad, según la labor. Estudios en `docs/modulos/estudios-dia-de-la-cuadrilla/` (manda el 1).
+  **Salario mínimo, decidido por el dueño (mismo día, cambia P-12 b):** si el destajo o las horas no llegan al mínimo, el sistema **paga la diferencia** como «Complemento al salario mínimo», encendido; apagarlo queda registrado.
+  **Hallazgos que entran a la lista cerrada (cifras malas):** (1) los salarios mínimos de 2027 (Acuerdo Gubernativo 244-2026) rigen el 1 de enero y no están cargados: **PL-MIN27**; (2) `cultivos.jornales.origen` ofrece «De Planilla»
+  y nadie la lee: duplicaría el costo; se oculta hasta PL-11; (3) la superficie útil de la finca suma la parcela madre y sus hijas, y baja lo repartido a cada siembra (`superficie-util-de-la-finca-en-mediador.ts:17-29`); con PA-DIV. **El dueño pide consultar siempre al agrónomo** en lo de campo: antes de diseñar, al validar el diseño y al revisar las pantallas. Orden: práctica (`agronomo-guatemala`, hecho), diseño de datos y de
   pantalla, visto bueno de `abogado-laboral-guatemala` y `seguridad`, y programar tras PL-CU. La fecha de la demo se vuelve a estimar con el diseño.
 - **Mostrar solo lo de los módulos activos, requisito del dueño (2026-12-23):** «hay cosas que por ejemplo en cultivos no se deberían de mostrar si no tiene algún modulo activo como el de
   ganadería por ejemplo». Regla: lo que solo sirve con otro módulo se oculta si está apagado; lo que sirve sin él se queda, sin mandar a un módulo que la empresa no tiene; los datos ya
@@ -167,7 +170,8 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - **Entra a la lista cerrada (da cifras malas): PA-DIV.** Si el contrato de renta está en el terreno entero y se siembra en sus divisiones, la renta no entra al costo ni avisa
     (`consultas-contratos.drizzle.ts:28-35`, `contratos-del-cierre.ts:49-51`). El contrato de una parcela debe cubrir sus divisiones, salvo que la división tenga el suyo; también en la
     revisión de contratos que se traslapan y en el control del área sembrada (`validador-de-area-sembrada.ts:83-97`: la madre y la hija se pueden sembrar a la vez sin aviso).
-    Antes de cables y pantes, y del primer cliente con tierra arrendada.
+    Antes de cables y pantes, y de la demo. El representante decidió: manda el contrato más cercano que rija ese día (estudio 8). **CU-5dec entra también a la lista cerrada** (sin él, editar un contrato importado le quita
+    el producto o la unidad). Nuevos para después de la demo y antes del primer cliente con Cultivos: CU-9e (aumentar el saldo inicial con cosechas, si el contador lo valida) y CU-TXT (palabras de finca).
   - **Después:** empezar a media cosecha (S-1 y S-2, con CU-9c); parte del dueño apartada en el campo (R-2); textos de «corte» y «devengar» (con CU-5dec); mano de obra que llega con la siembra
     cerrada (C-1, requisito de PL-DIA); cierre por año en banano y plátano (C-2); notas del reporte por parcela (C-3).
 - **La suite en enero de 2027:** varias pruebas usan fechas fijas de 2026 junto con la fecha de hoy. Antes del 31 de diciembre hay que correr la suite con el reloj en enero y corregir las
