@@ -7769,3 +7769,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Inventarios: recoge la factura del faltante emitida afuera, pendiente desde INV-9 e INV-9c. Detalle en
   `docs/modulos/diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante (2026-12-22)».
 - **2026-12-23 — CXC-6, segunda revisión: nace CXC-3f (cobro directo en «Cobrar»), que recoge el pendiente del «Cobro directo» de CXC-3c.** En CXC-6: «Solo retenciones» pide Libro de ventas, «Cobrar» avisa sin Bancos, una sola tabla de nombres de documentos y anular un cobro con retenciones sin Libro de ventas responde `libro_de_ventas_necesario` (`diseno-ventas-y-caja.md`, «segunda revisión de CXC-6»).
+- **2026-12-23, Libro de ventas LV-9: diseño de datos.** `retenciones_recibidas` suma `fecha_de_saldo_inicial` (la fecha de la factura se perdía al anotar la
+  constancia) y la aplicación ya no podrá cambiar de quién es, su base ni esa fecha. Dos opciones por empresa, auditadas, para el mes en que se resta el IVA
+  retenido. El aviso de constancias que faltan viaja con las cifras de la declaración, sin guardarse en su foto. La retención de ISR de un saldo inicial deja de quedar
+  atrapada en un mes declarado. Seis commits; detalle en `docs/modulos/libro-de-ventas.md`, «LV-9: diseño de datos».

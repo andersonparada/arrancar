@@ -258,16 +258,22 @@ El estado que ve el usuario se **deduce** de esas columnas (no se guarda: igual 
 Activos fijos), salvo `vigente`/`anulada`. El libro muestra las retenciones como **columnas informativas**: el débito
 siempre es completo (dictamen §4.3).
 
-**Período de aplicación** (VC-P8 a, validado 2026-11-19, V-2; **corregido el 2026-12-23**: con clientes privados la ley pide el mes de la
-factura, y lo cambia el paso LV-9: «Respuesta del representante del usuario (2026-12-23): LV-9», al final): IVA de agente (exportador, especial, sector público,
-otro, tarjeta) → mes de la **constancia**; 5 % del pequeño contribuyente → mes de la constancia (se resta en el SAT-2046 de
-ese mes); ISR del opcional simplificado → mes de la **factura**. Se puede cambiar mientras ese período no esté declarado.
+**Período de aplicación** (LV-9; «Respuesta del representante del usuario (2026-12-23)», al final, puntos 1 y 7, que corrige V-2). El mes propuesto depende de quién retuvo:
 
-- Si el mes de la constancia **ya está declarado**, no se propone el «primer período abierto» (eso es del crédito del
-  art. 20, no de las retenciones): con el control de declarados encendido, registrar la constancia se rechaza con
-  `periodo_de_aplicacion_declarado` («La constancia es de un período declarado: reabra el período para rectificarlo, o
-  elija otro período con su contador»); el usuario puede elegir **a mano** otro período sin declarar, con motivo
-  (auditoría `corregir`). Con el control apagado, solo el aviso.
+| Quién retuvo | Mes propuesto |
+|---|---|
+| Cliente privado que es agente de IVA | El que diga la opción de la empresa: el de la factura (lo que pide la ley) o el de la constancia (por omisión hasta que responda el dueño, VC-P8) |
+| El Estado | El que diga su propia opción; por omisión, el de la constancia |
+| 5 % del pequeño contribuyente | El de la constancia (se resta en el SAT-2046 de ese mes) |
+| ISR del opcional simplificado | El de la factura |
+| IVA de un saldo inicial | El de la constancia: el de la factura se declaró fuera del sistema |
+| Operadora de tarjeta | El de las liquidaciones que reúne; lo cierra CXC-5t |
+
+- Sin constancia, una retención de IVA no se resta en ningún mes. Nunca se resta antes del mes de la factura. Cada retención tiene su mes, aunque una constancia ampare varias.
+- Elegir un mes distinto del propuesto pide motivo y deja la auditoría `corregir` con el propuesto. Lo ya anotado no se mueve al cambiar la opción.
+- Si el mes que toca **ya está declarado**, se pregunta siempre, también con el control de declarados apagado (`periodo_de_aplicacion_declarado`, con los dos meses en `detalles`): restarla ahí y rectificar, sin
+  motivo (con el control encendido hay que reabrir antes), o restarla en otro mes, con motivo. Nunca se propone el «primer período abierto» (eso es del crédito del art. 20, no de las retenciones).
+- Diseño de datos: `libro-de-ventas.md`, «LV-9: diseño de datos (2026-12-23)».
 - Una retención **esperada** sin constancia tiene período propuesto, pero **no entra** en las cifras de IVA de la
   declaración (§3.3). Para el ISR del opcional simplificado sí cuenta desde que es esperada (§7.6, V-6).
 - Las retenciones de la factura especial recibida (`origen = 'factura_especial'`) son **definitivas e informativas**: nunca
@@ -485,6 +491,7 @@ nuevas, repetidas, rechazadas, `jsonb` de errores acotado). Solo se agrega.
 | `regla` | text | no | Las nueve de compras más `iva_tarjeta` (VC-P10); `impuesto = split_part(regla, '_', 1)` (check); `(origen = 'liquidacion_de_tarjeta') = (regla = 'iva_tarjeta')` (check) |
 | `origen` | text | no | `in ('calculada', 'informada', 'factura_especial', 'saldo_inicial', 'liquidacion_de_tarjeta')`. `liquidacion_de_tarjeta` queda **reservado** (el dominio no lo produce) hasta CXC-5, como el `fel` de `documentos.origen`; CXC-5 agrega, en su migración, `referencia_de_liquidacion` (text 1–60) y `fecha_de_liquidacion` (date), nulas y obligatorias con ese origen. `factura_especial`: definitiva e informativa, nunca acreditable (§4.5) |
 | `referencia_de_saldo_inicial` | text | sí | Serie y número del documento de la cartera de saldo inicial; `(origen = 'saldo_inicial') = (not null)` |
+| `fecha_de_saldo_inicial` | date | sí | **LV-9**: la fecha de ese documento; `(origen = 'saldo_inicial') = (not null)`, y el período no puede ser de un mes anterior (check). Las demás la leen de `documentos.fecha_emision` |
 | `base`, `porcentaje`, `monto_propuesto`, `monto` | numeric | no, sí, no, no | Como compras: `monto between 0 and base`; `monto = monto_propuesto or motivo_del_ajuste is not null`. En `iva_tarjeta`, la base es el IVA **contenido en el monto bruto** de los vouchers (lo que pagó el tarjetahabiente), declarada por el usuario, no el neto depositado (V-8) |
 | `monto_antes_de_notas` | numeric | no | **Agregada en LV-3**: lo que valía la retención antes de que una nota de crédito la ajustara en proporción (igual a `monto` si no hay notas; un ajuste manual la fija al monto nuevo). Permite recalcular exacto al anular la nota (§7.1 paso 6); `between 0 and base` |
 | `motivo_del_ajuste` | text | sí | 1–300 |
@@ -751,7 +758,7 @@ clave: la ley es una sola y soporte la cambia en un lugar (VC-P9). Solo `iva_tar
   ampara (del mismo cliente e impuesto, vigentes, sin constancia); la suma debe dar el total (si no:
   `constancia_no_cuadra`, con la diferencia). Propone el período de aplicación de §3.5. Anular la constancia
   (`retenciones.constancias`, motivo, auditoría) suelta sus retenciones.
-- `CambiarPeriodoDeAplicacion` (`retenciones.ajustar`): solo a un período sin declarar.
+- `CambiarPeriodoDeAplicacion` (`retenciones.ajustar`): solo a un período sin declarar (con el control apagado, avisa) y nunca anterior al mes de la factura (LV-9).
 
 ### 7.6 Libro, cuadre y declaración
 
@@ -974,7 +981,8 @@ Los datos fiscales del cliente y sus condiciones se guardan con el permiso del f
 | Ajustar, anular retención; cambiar período | `libro-de-ventas.retenciones` | `ajustar` / `anular` / `corregir` | DTO |
 | Anular constancia | `libro-de-ventas.constancias` | `anular` | DTO con sus retenciones |
 | Ajuste proporcional por nota de crédito (y su recálculo al anularla) | `libro-de-ventas.retenciones` | `ajustar` | DTO de la retención antes del ajuste |
-| Período de aplicación elegido a mano por constancia de un mes declarado | `libro-de-ventas.retenciones` | `corregir` | DTO con el período propuesto |
+| Todo mes de aplicación elegido distinto del propuesto al registrar la constancia (LV-9) | `libro-de-ventas.retenciones` | `corregir` | DTO con el período propuesto |
+| Cambiar o restablecer el mes de aplicación del IVA retenido (LV-9; con motivo) | `libro-de-ventas.configuracion` | `configurar` | Clave, nivel, valor anterior y nuevo |
 | Anular la marca de ISR mensual pagado | `libro-de-ventas.isr-mensual` | `anular` | La marca con su foto |
 | Cambiar vencimiento | `cuentas-por-cobrar.documentos` | `corregir` | Vencimiento anterior |
 | Anular, rechazar cobro | `cuentas-por-cobrar.cobros` | `anular` (con `causa`: `anulacion` o `rechazo`) | DTO con aplicaciones |
@@ -984,7 +992,7 @@ Los datos fiscales del cliente y sus condiciones se guardan con el permiso del f
 | Editar, eliminar saldo inicial | `cuentas-por-cobrar.saldos-iniciales` | `corregir` / `eliminar` | DTO |
 | Cobro a la cuenta de apertura | `cuentas-por-cobrar.cobros` | `ajustar` | El cobro (deja rastro de la excepción) |
 
-Permanentes (§4.4): `libro-de-ventas.documentos`, `libro-de-ventas.retenciones`, `cuentas-por-cobrar.cobros`,
+Permanentes (§4.4): `libro-de-ventas.documentos`, `libro-de-ventas.retenciones`, `libro-de-ventas.configuracion` (LV-9), `cuentas-por-cobrar.cobros`,
 `cuentas-por-cobrar.castigos`.
 
 ### 11.3 Configuración (solo niveles `instalacion` y `empresa`)
@@ -999,6 +1007,8 @@ Permanentes (§4.4): `libro-de-ventas.documentos`, `libro-de-ventas.retenciones`
 | `libro-de-ventas.pequeno_contribuyente.limites_anuales` | instalación | `{ "2026": 500285 }` | Límite por año (P-8); un año sin valor toma el último |
 | `libro-de-ventas.destino.consumidor_final` | empresa, instalación | `sin_cartera` | VC-P5 |
 | `libro-de-ventas.anticipos.tratamiento` | empresa | `aviso` | `aviso` o `factura_obligatoria` (VC-P13 a). `aviso`: el texto de §8.3 paso 3 (servicios exige factura); `factura_obligatoria`: el cobro sin cargos se rechaza. El valor por omisión en empresas de servicios es la pregunta nueva VC-P26 |
+| `libro-de-ventas.retenciones.mes_de_aplicacion_del_iva` (LV-9) | empresa | `constancia` (hasta que responda el dueño, VC-P8) | Mes que se propone para el IVA que retiene un cliente privado: `factura` o `constancia`. Auditada y pública |
+| `libro-de-ventas.retenciones.mes_de_aplicacion_del_sector_publico` (LV-9) | empresa | `constancia` | Lo mismo para las ventas al Estado. Auditada y pública |
 | `cuentas-por-cobrar.vencimientos.meses_por_omision` | empresa, instalación | 1 | Plazo del cliente sin días (como CxP) |
 | `cuentas-por-cobrar.antiguedad.tramos` | empresa | `[30, 60, 90]` | Tramos del reporte (dictamen §6) |
 | `cuentas-por-cobrar.ajustes.tope_diferencia_menor` | empresa, instalación | 1.00 | Diferencia menor que se puede ajustar al cobrar |
@@ -1020,7 +1030,8 @@ tasa no reescribe el pasado; la vigencia en configuración sería un cambio del 
 `diferencia_menor_sobre_el_tope`, `castigo_excede_el_saldo`, `recuperacion_excede_el_castigo`, `carga_inicial_cerrada`,
 `saldos_con_fecha_fuera_de_la_carga`, `solo_quetzales_por_ahora`. **[validación 2026-11-19]**: `regimen_derogado` (V-4),
 `nota_sobre_factura_especial` (V-9), `anticipo_sin_factura` (VC-P13, con `factura_obligatoria`), `isr_mensual_ya_pagado`
-(marcar dos veces el mismo mes).
+(marcar dos veces el mismo mes). **LV-9**: `periodo_de_aplicacion_declarado` sale también con el control apagado si no se eligió el mes;
+`periodo_de_aplicacion_invalido` cubre el mes anterior al de la factura; nuevo `documentos_antes_de_la_fecha_de_inicio`.
 
 ## 12. API (todas con `proteger({ permiso })`; dinero como texto)
 
@@ -1156,7 +1167,7 @@ siguiente al programar.
 | LV-6c (hecho 2026-11-29; el libro del período queda en LV-5c) | Pantallas de reportes | frontend | LV-6 | — |
 | LV-7 | (**No se hace por ahora:** VC-P24 = No, 2026-11-29; se revisa con el primer cliente en el régimen agropecuario) ICT: cálculo con `libro-de-ventas.ict.*`, margen del intermediario de bovinos | backend y frontend | LV-5 | **Sí: VC-P24** |
 | LV-8 | (**Descartado:** VC-P25 = c, 2026-11-29; no hay foliación única) Libro único de compras y ventas del pequeño contribuyente | backend y frontend | LV-5 | **Sí: VC-P25** |
-| **LV-9** (nuevo 2026-12-23; antes de la primera empresa en producción) | **Mes en que se resta la retención de IVA** (VC-P8; «Respuesta del representante del usuario (2026-12-23)»). Servidor: `libro-de-ventas.retenciones.mes_de_aplicacion_del_iva` y `libro-de-ventas.retenciones.mes_de_aplicacion_del_sector_publico` (`factura` o `constancia`; por empresa, `auditada`, `publica`); el mes se calcula desde la factura, retención por retención, y nunca antes de ella; si el mes que toca ya está declarado se pregunta siempre; lo ya anotado no se mueve; aviso de constancias que faltan al declarar; rechazo de `empresas.fecha_de_inicio_por_cambiar` si un documento del libro queda antes de la fecha nueva; migración `0009` (auditoría permanente de `libro-de-ventas.configuracion` y mes de la factura en las retenciones de saldo inicial; la confirma `arquitecto-de-datos`). Pantalla: los dos meses a la vista en «Registrar constancia» y «Cambiar período», avisos y ayuda; fechas de la factura y de la constancia en el reporte de retenciones recibidas. Pruebas con los montos de la respuesta | backend y frontend | LV-3c, LV-5, CXC-6 | VC-P8, solo el valor por omisión para los clientes privados: no detiene el paso |
+| **LV-9** (nuevo 2026-12-23; antes de la primera empresa en producción) | **Mes en que se resta la retención de IVA** (VC-P8; «Respuesta del representante del usuario (2026-12-23)»). Servidor: `libro-de-ventas.retenciones.mes_de_aplicacion_del_iva` y `libro-de-ventas.retenciones.mes_de_aplicacion_del_sector_publico` (`factura` o `constancia`; por empresa, `auditada`, `publica`); el mes se calcula desde la factura, retención por retención, y nunca antes de ella; si el mes que toca ya está declarado se pregunta siempre; lo ya anotado no se mueve; aviso de constancias que faltan al declarar; rechazo de `empresas.fecha_de_inicio_por_cambiar` si un documento del libro queda antes de la fecha nueva; migración `0009` (auditoría permanente de `libro-de-ventas.configuracion` y mes de la factura en las retenciones de saldo inicial; diseño en `libro-de-ventas.md`, «LV-9: diseño de datos»). Pantalla: los dos meses a la vista en «Registrar constancia» y «Cambiar período», avisos y ayuda; fechas de la factura y de la constancia en el reporte de retenciones recibidas. Pruebas con los montos de la respuesta | backend y frontend | LV-3c, LV-5, CXC-6 | VC-P8, solo el valor por omisión para los clientes privados: no detiene el paso |
 | **CXC-1** | Esqueleto, `0001`, condiciones (sección), `recibir_documento`, documentos, vencimiento, contraseña del cliente, avisos de anular/eliminar; pruebas | backend | LV-2 | — |
 | CXC-1c | Por cobrar, estado de cuenta, sección del cliente | frontend | CXC-1 | — |
 | **CXC-2** | Abonos (NCRE y NABN), aplicación automática y manual, saldos derivados; pruebas de saldo con fechas de corte | backend | CXC-1 | — |
@@ -1228,7 +1239,7 @@ Con `contador-guatemala`:
 |---|---|---|
 | V-1 | `FESP` recibida por la empresa como vendedora: ¿en qué lista de la SAT aparece (recibidos o emitidos), declara el débito y acredita el 100 % retenido? | §4.3 y §4.5: bloquearla en compras y registrarla en ventas con dos retenciones automáticas |
 | V-2 | Mes de aplicación de la retención de IVA recibida (constancia o factura) y del 5 % del pequeño contribuyente | §3.5: el de la constancia. **Corregido el 2026-12-23:** con clientes privados, el mes de la factura (Decreto 20-2006, art. 8); ver LV-9 |
-| V-3 | Empresa que es agente de retención de IVA: ¿el sector público o la tarjeta le retienen igual? | §7.3: no se propone ninguna de IVA |
+| V-3 | Empresa que es agente de retención de IVA: ¿el sector público o la tarjeta le retienen igual? | §7.3: no se propone ninguna de IVA. **2026-12-23:** ya se tiene el texto del Decreto 20-2006; `contador-guatemala` puede cerrarla con su art. 9 y el art. 52 del Acuerdo Gubernativo 5-2013 |
 | V-4 | Régimen agropecuario, primario y no afiliado al vender: formulario, base (margen en ganado de engorde), retenciones | §3.4: solo ingresos, sin cálculo |
 | V-5 | Nota de abono (`NABN`) en el libro y en el SAT-2237 (¿cuenta en «cantidad y monto de operaciones»?) | Fuera del débito; aparece en el libro informativa |
 | V-6 | Datos para el ISR mensual del opcional simplificado (ingresos del mes, retenciones de facturas del mes, lo que se paga directo) | §7.6 |
@@ -1295,7 +1306,7 @@ la estructura (libro fiscal aparte de la cartera, retención como medio de cobro
 |---|---|---|---|
 | V-1 FESP recibida | Corregir | §4.3 bloqueo validado (toda `FESP` en recibidos es venta; migración `0040` de compras); §4.5 fuera del débito y de las retenciones acreditables, columna propia, aviso de empresa inscrita; §5.5 espejo `factura_especial_de_compra` en emitidos | ISR de la FESP en empresa sobre utilidades (informativo); VC-P28 |
 | V-2 Mes de aplicación | Correcto con ajustes | §3.3 solo retenciones con constancia, remanente de retenciones aparte (y saldo de constancias del 2046); §3.5 constancia de un mes declarado: rechazo o período a mano con motivo, nunca el «primer abierto». **Corregido el 2026-12-23:** con clientes privados, el mes de la factura (LV-9) | Casilla del SAT-2237 (VC-P29) |
-| V-3 Agente de IVA | Pendiente | §7.3 y §5.7: regla provisional (informada sin marca de indebida, con aviso) | Texto del Decreto 20-2006 y AG 425-2006, o la liquidación de VC-P27 |
+| V-3 Agente de IVA | Pendiente | §7.3 y §5.7: regla provisional (informada sin marca de indebida, con aviso) | Texto del Decreto 20-2006 y AG 425-2006, o la liquidación de VC-P27. **2026-12-23:** el decreto ya se leyó; se cierra con su art. 9 y el art. 52 del AG 5-2013 |
 | V-4 Regímenes | Corregir | §1, §3.4, §5.3, §7.1 paso 4: derogados solo antes de `fecha_de_derogacion` (error `regimen_derogado`); primario y pecuario con ICT (configuración `libro-de-ventas.ict.*`, cifras separadas en LV-5, cálculo en LV-7); no afiliado con RECI y FESP | VC-P24 (reformulada) |
 | V-5 NABN | Correcto con ajustes | §7.1 paso 6 aviso; anexo del libro; fuera de cantidad y monto de operaciones (§3.3, §7.6) | Confirmar con la captura (VC-P29) |
 | V-6 ISR mensual | Corregir la regla | §7.6: «sujeta a retención» por retención ISR **vigente** (no la descontada); 5 %/7 % sobre el total mensual del pago directo; avisos; marca de pagado (`pagos_de_isr_mensual`, `0006`) | Tramo mensual o por factura (VC-P29) |
