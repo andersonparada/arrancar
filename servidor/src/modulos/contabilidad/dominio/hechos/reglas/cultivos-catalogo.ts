@@ -12,7 +12,8 @@ import {
 } from './cultivos-cierres.js';
 import { ReglaDeCosechaAnulada, ReglaDeCosechaRegistrada } from './cultivos-cosechas.js';
 import { ReglaDeCargoDeDepreciacionAnulado, ReglaDeDepreciacionCargada } from './cultivos-depreciacion.js';
-import { ReglaDeAplicacionAnulada, ReglaDeInsumosAplicados, ReglaDeInsumosRecalculados } from './cultivos-insumos.js';
+import { ReglaDeInsumosRecalculados } from './cultivos-insumos-recalculados.js';
+import { ReglaDeAplicacionAnulada, ReglaDeInsumosAplicados } from './cultivos-insumos.js';
 import { ReglaDeJornalesAnulados, ReglaDeJornalesDevengados } from './cultivos-jornales.js';
 import { ReglaDePerdidaAnulada, ReglaDePerdidaRegistrada } from './cultivos-perdidas.js';
 import {

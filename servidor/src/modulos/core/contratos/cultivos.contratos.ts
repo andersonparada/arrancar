@@ -71,8 +71,18 @@ export interface DatosDeInsumosRecalculados extends BaseDeEventoDeCultivos {
   movimientoId: string;
   articuloId: string;
   tipoDeInventario: string;
+  /** Lo que se registró, con signo. */
   diferenciaCentavos: number;
-  tratamiento: 'al_ciclo' | 'a_variacion';
+  /** `desde_variacion` (versión 2): lo que vuelve al ciclo cuando se reabre. */
+  tratamiento: 'al_ciclo' | 'a_variacion' | 'desde_variacion';
+  /** Desde la versión 2: la fila de `cultivos.recalculos_de_insumos`. */
+  recalculoId?: string;
+  /** Del inventario (costo propio) o de la variación (reparto o devolución). La versión 1 siempre era del inventario. */
+  contrapartida?: 'inventario' | 'variacion';
+  /** El flete, la rebaja o el ajuste de un cierre; nulo si es el costo propio. */
+  documentoDeCostoId?: string | null;
+  /** El recálculo que esta devolución compensa. */
+  restituyeAId?: string | null;
 }
 
 /**

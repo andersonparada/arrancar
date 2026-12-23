@@ -89,14 +89,14 @@ describe('reabrir un ciclo que salió de una división', () => {
     expect(await centavosDe(x, y)).toEqual([0, 0]);
     const [enProceso, variacion] = await saldos();
     expect(variacion).toBe(antes[1]);
-    // La anulación ya incluye el recálculo (Q10.00), que sigue en espera de CT-INV-b.
-    expect(enProceso! + 1_000).toBe(antes[0]);
+    // El recálculo se contabiliza y la anulación lo incluye: nada queda en espera.
+    expect(enProceso).toBe(antes[0]);
     const [espera] = await comoPropietario<{ total: string }>(
       `select count(*)::text as total from contabilidad.hechos where empresa_id = $1
-          and nombre = 'cultivos.insumos_recalculados' and error_codigo = 'recalculo_pendiente_de_inventarios'`,
+          and nombre = 'cultivos.insumos_recalculados' and estado = 'con_error'`,
       [e.escenario.cuenta.empresaId],
     );
-    expect(Number(espera?.total)).toBeGreaterThan(0);
+    expect(Number(espera?.total)).toBe(0);
   });
 
   it('cerrar y reabrir otra vez no lo duplica, y la liquidación incluye lo devuelto', async () => {

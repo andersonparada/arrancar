@@ -68,9 +68,10 @@ export class AplicacionAnulada extends EventoDominio<DatosDeAplicacionAnulada> {
 
 export type DatosDeInsumosRecalculados = EventosDominio['cultivos.insumos_recalculados'];
 
-/** Inventarios recosteó un insumo ya aplicado: la diferencia va al ciclo si está abierto, o a variación si no. */
+/** Cambió el costo de un insumo ya aplicado: la diferencia va al ciclo si está abierto, o a variación si no. */
 export class InsumosRecalculados extends EventoDominio<DatosDeInsumosRecalculados> {
   readonly nombre = 'cultivos.insumos_recalculados';
+  override readonly version = 2;
 
   constructor(datos: DatosDeInsumosRecalculados) {
     super(datos);

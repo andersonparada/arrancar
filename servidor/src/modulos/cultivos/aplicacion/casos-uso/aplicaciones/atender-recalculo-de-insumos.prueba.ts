@@ -4,42 +4,86 @@ import {
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { RecalculosEnMemoria, ReferenciasDeAplicacionesEnMemoria } from '../../../pruebas/dobles-de-aplicaciones.js';
-import type { AjusteAVariacion } from '../../puertos/aplicaciones.js';
+import type { AjusteAVariacion, RecalculoPorRegistrar } from '../../puertos/aplicaciones.js';
 import { AtenderRecalculoDeInsumos } from './atender-recalculo-de-insumos.js';
+import { RegistradorDeRecalculos } from './registrador-de-recalculos.js';
 
 const ARTICULO = '00000000-0000-4000-8000-0000000000a1';
 
-describe('AtenderRecalculoDeInsumos', () => {
-  it('anuncia el recálculo con el renglón, el artículo y su tipo de inventario', async () => {
-    const movimientoId = crypto.randomUUID();
-    const publicador = new PublicadorEventosEnMemoria();
-    const atender = new AtenderRecalculoDeInsumos({
-      recalculos: new RecalculosEnMemoria([
-        {
-          ...{ movimientoId, articuloId: ARTICULO, aplicacionId: crypto.randomUUID() },
-          ...{ cicloId: crypto.randomUUID(), localidadId: crypto.randomUUID(), cultivoId: crypto.randomUUID() },
-          claseDeCiclo: 'anual',
-        },
-      ]),
-      referencias: new ReferenciasDeAplicacionesEnMemoria({ labores: {}, insumos: { [ARTICULO]: { nombre: 'Urea' } } }),
-      reloj: { hoy: async () => '2026-06-01' },
-      publicadorDeEventos: publicador,
-    });
-    const evento = {
-      id: crypto.randomUUID(),
-      nombre: 'inventarios.costo_recalculado',
-      datos: { diferencias: [{ movimientoId, diferenciaCentavos: 200 }] },
-    };
+const pendiente = (cambios: Partial<RecalculoPorRegistrar> = {}): RecalculoPorRegistrar => ({
+  ...{ movimientoId: crypto.randomUUID(), articuloId: ARTICULO, aplicacionId: crypto.randomUUID() },
+  ...{ cicloId: crypto.randomUUID(), localidadId: crypto.randomUUID(), cultivoId: crypto.randomUUID() },
+  ...{ claseDeCiclo: 'anual', documentoDeCostoId: null, fecha: '2026-03-10' },
+  ...cambios,
+});
 
-    await atender.ejecutar(operadorDePrueba(), [evento as never]);
+function armar(recalculos: RecalculosEnMemoria, primerDiaAbierto: string | null = null) {
+  const publicador = new PublicadorEventosEnMemoria();
+  const atender = new AtenderRecalculoDeInsumos(
+    new RegistradorDeRecalculos({
+      recalculos,
+      referencias: new ReferenciasDeAplicacionesEnMemoria({ labores: {}, insumos: { [ARTICULO]: { nombre: 'Urea' } } }),
+      fechas: { primerDiaAbierto: async () => primerDiaAbierto },
+      publicadorDeEventos: publicador,
+    }),
+  );
+  return { publicador, atender };
+}
+
+const aviso = (nombre: string, datos: object) => ({ id: crypto.randomUUID(), nombre, datos }) as never;
+
+const recalculado = (movimientoId: string, moduloDeOrigen = 'cultivos') =>
+  aviso('inventarios.costo_recalculado', { diferencias: [{ movimientoId, moduloDeOrigen }], repartos: [] });
+
+describe('AtenderRecalculoDeInsumos', () => {
+  it('anuncia el costo propio contra el inventario, con la fecha de su movimiento', async () => {
+    const propio = pendiente();
+    const { publicador, atender } = armar(new RecalculosEnMemoria([propio]));
+
+    await atender.ejecutar(operadorDePrueba(), [recalculado(propio.movimientoId)]);
 
     expect(publicador.nombres()).toEqual(['cultivos.insumos_recalculados']);
+    expect(publicador.publicados[0]).toMatchObject({ version: 2 });
     expect(publicador.publicados[0]?.datos).toMatchObject({
-      movimientoId,
-      articuloId: ARTICULO,
-      diferenciaCentavos: 200,
+      ...{ movimientoId: propio.movimientoId, articuloId: ARTICULO, diferenciaCentavos: 200 },
+      ...{ contrapartida: 'inventario', fecha: '2026-03-10', recalculoId: 'recalculo-1' },
     });
     expect(publicador.publicados[0]?.datos).toHaveProperty('tipoDeInventario');
+  });
+
+  it.each([
+    ['un costo adicional o rebaja nuevo', 'inventarios.costo_ajustado', {}],
+    ['su anulación', 'inventarios.documento_anulado', { clase: 'rebaja_de_costo' }],
+  ])('con %s revisa ese documento y lo registra contra la variación', async (_nombre, evento, extra) => {
+    const reparto = pendiente({ documentoDeCostoId: 'flete' });
+    const { publicador, atender } = armar(new RecalculosEnMemoria([reparto]));
+
+    await atender.ejecutar(operadorDePrueba(), [aviso(evento, { documentoId: 'flete', ...extra })]);
+
+    expect(publicador.publicados[0]?.datos).toMatchObject({ contrapartida: 'variacion', documentoDeCostoId: 'flete' });
+  });
+
+  it('con el mes cerrado lo registra el primer día abierto', async () => {
+    const propio = pendiente();
+    const recalculos = new RecalculosEnMemoria([propio]);
+    const { publicador, atender } = armar(recalculos, '2026-05-01');
+
+    await atender.ejecutar(operadorDePrueba(), [recalculado(propio.movimientoId)]);
+
+    expect(recalculos.registrados[0]?.fecha).toBe('2026-05-01');
+    expect(publicador.publicados[0]?.datos).toMatchObject({ fecha: '2026-05-01' });
+  });
+
+  it('no revisa lo de otros módulos ni las anulaciones de otras clases', async () => {
+    const recalculos = new RecalculosEnMemoria([pendiente()]);
+    const { atender } = armar(recalculos);
+
+    await atender.ejecutar(operadorDePrueba(), [
+      recalculado('m-1', 'ganaderia'),
+      aviso('inventarios.documento_anulado', { documentoId: 'd', clase: 'compra' }),
+    ]);
+
+    expect(recalculos.pedidos).toEqual([]);
   });
 
   describe('con ajustes de división sobre la variación', () => {
@@ -51,28 +95,11 @@ describe('AtenderRecalculoDeInsumos', () => {
     });
 
     async function atenderConAjustes(ajustes: AjusteAVariacion[]) {
-      const movimientoId = crypto.randomUUID();
-      const publicador = new PublicadorEventosEnMemoria();
-      const recalculos = new RecalculosEnMemoria([
-        {
-          ...{ movimientoId, articuloId: ARTICULO, aplicacionId: crypto.randomUUID() },
-          ...{ cicloId: crypto.randomUUID(), localidadId: crypto.randomUUID(), cultivoId: crypto.randomUUID() },
-          claseDeCiclo: 'anual',
-        },
-      ]);
+      const propio = pendiente();
+      const recalculos = new RecalculosEnMemoria([propio]);
       recalculos.ajustes = ajustes;
-      const atender = new AtenderRecalculoDeInsumos({
-        recalculos,
-        referencias: new ReferenciasDeAplicacionesEnMemoria({
-          labores: {},
-          insumos: { [ARTICULO]: { nombre: 'Urea' } },
-        }),
-        reloj: { hoy: async () => '2026-06-01' },
-        publicadorDeEventos: publicador,
-      });
-      const datos = { diferencias: [{ movimientoId, diferenciaCentavos: 1000 }] };
-      const evento = { id: crypto.randomUUID(), nombre: 'inventarios.costo_recalculado', datos };
-      await atender.ejecutar(operadorDePrueba(), [evento as never]);
+      const { publicador, atender } = armar(recalculos);
+      await atender.ejecutar(operadorDePrueba(), [recalculado(propio.movimientoId)]);
       return publicador;
     }
 

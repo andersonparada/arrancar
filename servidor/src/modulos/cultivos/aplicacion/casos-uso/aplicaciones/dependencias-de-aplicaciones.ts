@@ -11,9 +11,11 @@ import type { AuxiliarDeCostos, FechaDeInicioDeLaEmpresa } from '../../puertos/l
 import type {
   ConsultasDeAplicaciones,
   InventarioParaAplicar,
+  RecalculosDeInsumos,
   ReferenciasDeAplicaciones,
   RepositorioDeAplicaciones,
 } from '../../puertos/aplicaciones.js';
+import type { FechasAbiertas } from '../../puertos/asignaciones.js';
 import type { RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
 
 /** Lo que usan los casos de uso de las aplicaciones. */
@@ -30,6 +32,8 @@ export interface DependenciasDeAplicaciones {
   referencias: ReferenciasDeAplicaciones;
   inventario: InventarioParaAplicar;
   fechaDeInicio: FechaDeInicioDeLaEmpresa;
+  recalculos: RecalculosDeInsumos;
+  fechas: FechasAbiertas;
 }
 
 /**

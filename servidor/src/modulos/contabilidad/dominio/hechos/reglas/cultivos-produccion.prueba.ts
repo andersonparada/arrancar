@@ -6,7 +6,8 @@ import {
   ReglaDePlantacionEnProduccion,
 } from './cultivos-cierres.js';
 import { ReglaDeCosechaAnulada, ReglaDeCosechaRegistrada } from './cultivos-cosechas.js';
-import { ReglaDeAplicacionAnulada, ReglaDeInsumosAplicados, ReglaDeInsumosRecalculados } from './cultivos-insumos.js';
+import { ReglaDeInsumosRecalculados } from './cultivos-insumos-recalculados.js';
+import { ReglaDeAplicacionAnulada, ReglaDeInsumosAplicados } from './cultivos-insumos.js';
 import { ReglaDeAjusteDeRentaAnulado, ReglaDeRentaAjustadaAlCerrar } from './cultivos-renta-en-especie.js';
 import { contexto } from './pruebas-de-costos.soporte.js';
 import { descuadre, evento, lineasDe } from './pruebas-de-reglas.soporte.js';
@@ -70,31 +71,43 @@ describe('insumos aplicados (§9.3)', () => {
     expect(() => aplicar(datos)).toThrow('tipoDeInventario');
   });
 
-  it('el recálculo espera, con su partida al ciclo o a variación', () => {
-    const recalcular = (tratamiento: string, diferenciaCentavos: number) =>
-      new ReglaDeInsumosRecalculados().planear(
-        evento('cultivos.insumos_recalculados', {
-          ...{ ...base, ...renglon, aplicacionId: 'ap-1' },
-          ...{ diferenciaCentavos, tratamiento },
-        }),
-      );
+  const recalcular = (tratamiento: string, contrapartida: string | undefined, diferenciaCentavos = 300) =>
+    new ReglaDeInsumosRecalculados().planear({
+      ...evento('cultivos.insumos_recalculados', {
+        ...{ ...base, ...renglon, aplicacionId: 'ap-1' },
+        ...{ diferenciaCentavos, tratamiento, contrapartida },
+      }),
+      version: contrapartida ? 2 : 1,
+    });
 
-    expect(recalcular('al_ciclo', 300)).toMatchObject({
-      tipo: 'en_espera',
-      codigo: 'recalculo_pendiente_de_inventarios',
-      partidas: [{ accesoria: true, lineas: [{ rol: 'cultivos_en_proceso', debe: 300 }, { haber: 300 }] }],
-    });
-    expect(recalcular('a_variacion', -300)).toMatchObject({
-      partidas: [
-        {
-          lineas: [
-            { rol: 'variacion_de_produccion_agricola', haber: 300 },
-            { rol: 'inventario', debe: 300 },
-          ],
-        },
-      ],
-    });
-    expect(recalcular('al_ciclo', 0).tipo).toBe('sin_partida');
+  const EP = 'cultivos_en_proceso';
+  const V = 'variacion_de_produccion_agricola';
+
+  it.each<[string, string, string | undefined, string, string]>([
+    ['del inventario al ciclo', 'al_ciclo', 'inventario', EP, 'inventario'],
+    ['de la versión 1, del inventario', 'al_ciclo', undefined, EP, 'inventario'],
+    ['del inventario a variación', 'a_variacion', 'inventario', V, 'inventario'],
+    ['de la variación al ciclo', 'al_ciclo', 'variacion', EP, V],
+    ['lo que vuelve al reabrir', 'desde_variacion', 'variacion', EP, V],
+  ])('el recálculo %s', (_nombre, ...[tratamiento, contrapartida, alDebe, alHaber]) => {
+    const sube = recalcular(tratamiento, contrapartida);
+    const baja = recalcular(tratamiento, contrapartida, -300);
+
+    expect(sube).toMatchObject({ tipo: 'partida', partida: { accesoria: true } });
+    expect(lineasDe(sube)).toMatchObject([
+      { rol: alDebe, debe: 300 },
+      { rol: alHaber, haber: 300 },
+    ]);
+    expect(lineasDe(baja)).toMatchObject([
+      { rol: alDebe, haber: 300 },
+      { rol: alHaber, debe: 300 },
+    ]);
+  });
+
+  it('de la variación a la variación, o en cero, no lleva partida; sin contrapartida no puede volver', () => {
+    expect(recalcular('a_variacion', 'variacion').tipo).toBe('sin_partida');
+    expect(recalcular('al_ciclo', 'inventario', 0).tipo).toBe('sin_partida');
+    expect(() => recalcular('desde_variacion', 'inventario')).toThrow('contrapartida');
   });
 });
 

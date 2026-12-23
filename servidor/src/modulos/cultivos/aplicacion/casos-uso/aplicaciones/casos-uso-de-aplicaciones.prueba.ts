@@ -20,6 +20,7 @@ import {
   AplicacionesEnMemoria,
   CiclosCerradosEnMemoria,
   InventarioEnMemoria,
+  RecalculosEnMemoria,
   ReferenciasDeAplicacionesEnMemoria,
 } from '../../../pruebas/dobles-de-aplicaciones.js';
 import { AuxiliarEnMemoria, CiclosEnMemoria, FechaDeInicioFija } from '../../../pruebas/dobles-de-labores.js';
@@ -82,6 +83,8 @@ beforeEach(() => {
     }),
     inventario,
     fechaDeInicio: new FechaDeInicioFija(),
+    recalculos: new RecalculosEnMemoria(),
+    fechas: { primerDiaAbierto: async () => null },
   };
 });
 
