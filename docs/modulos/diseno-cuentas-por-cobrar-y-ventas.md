@@ -934,11 +934,17 @@ DTO.
 | `libro-de-ventas.retencion_registrada` / `…_anulada` / `…_ajustada` | Regla, impuesto, monto, período de aplicación | (Se contabiliza al aplicarse en la cartera o, sin cartera, contra Caja/Bancos) |
 | `libro-de-ventas.constancia_registrada` / `…_anulada` | Retenciones que ampara | Sin asiento (control) |
 | `cuentas-por-cobrar.cobro_registrado` | Forma, medio, movimiento, aplicaciones, retenciones aplicadas, comisión, saldo a favor | Bancos + IVA/ISR retenido por aplicar + comisión / Clientes + Anticipos de clientes |
-| `cuentas-por-cobrar.cobro_anulado` / `…_rechazado` | Lo que revierte, `fechaDeAnulacion` o `fechaDeRechazo` | Reverso; rechazo: Clientes / Bancos |
+| `cuentas-por-cobrar.cobro_anulado` / `…_rechazado` | Lo que revierte, `fechaDeAnulacion` o `fechaDeRechazo` | Reverso; rechazo: Clientes / Bancos (ver abajo) |
 | `cuentas-por-cobrar.saldo_a_favor_aplicado` / `…_desaplicado` | Cobro o abono, cargo, monto | Anticipos de clientes / Clientes |
 | `cuentas-por-cobrar.devolucion_registrada` / `…_anulada` | Movimiento, saldos de los que sale | Anticipos de clientes / Bancos |
 | `cuentas-por-cobrar.ajuste_registrado` / `…_anulado` | Causa, monto | Según la causa |
 | `cuentas-por-cobrar.castigo_registrado` / `…_anulado`, `…recuperacion_registrada` / `…_anulada` | Cargo, monto, causa, régimen | Estimación o gasto / Clientes; recuperación: ingreso |
+
+**Qué revierte cada evento del rechazo** (CXC-5, respuesta del representante del 2026-12-23). En `cobro_rechazado`, `aplicaciones`: lo que
+nació con el cobro y sigue vigente, en su cargo actual. `saldoAFavorCentavos`: el resto del recibo, incluido lo que después se aplicó o
+cruzó. Cada una de esas aplicaciones vuelve en su propio `saldo_a_favor_desaplicado`. Las aplicaciones y `saldoAFavorCentavos` suman
+siempre `montoCentavos`. `cobro_rechazado` lleva la fecha del banco; `saldo_a_favor_desaplicado` y `ajuste_anulado`, la mayor entre esa y
+la de lo que revierten. Al quitar una aplicación, `saldo_a_favor_desaplicado` lleva el día en que se quitó.
 
 ## 11. Permisos, auditoría, errores y configuración
 

@@ -1936,11 +1936,11 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | CXC-6d | «Otro cargo» es una deuda sin factura (recibo de control, sin retención) y, en el saldo a favor inicial, si es anticipo de un servicio y su fecha pactada («CXC-6», respuesta del representante, puntos 5, 8 y 12). **Pendiente; antes de la primera empresa en producción** | backend + frontend | CXC-6, VCJ-8 | — | — |
 | **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b) | backend / frontend | CXC-4 | VCJ-7 | — |
 | **CXC-8** / CXC-8c | Castigos y recuperaciones; usan la función de fecha mínima de CXC-6 (se comprueba al unir) | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
-| **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento`; **pendiente de CXC-5** (al unirse con él): el mismo cheque es el del mismo pago con igual número y banco; al anular la venta, el pago con recibo rechazado no se devuelve ni pierde vigencia; el cheque de un anticipo reservado se puede rechazar y al entregar se cobra completo (prueba 11). Cheques que quedan en la caja al cerrar: anular una venta o un recibo pagado con cheque en un turno cerrado lo saca de un turno que no lo esperaba y daría un sobrante falso. A esos cheques se suman la regla del punto 10 del cierre de CXC-5 y la caja sin turno abierto. Regla 5 de unión (punto 12): `ventaDe` lee `cobros.venta_id`, con su prueba de quien rechaza sin esa caja | backend + frontend | CXC-3b, VCJ-5 | CXC-7 | — |
+| **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento`; **pendiente de CXC-5** (al unirse con él): el mismo cheque es el del mismo pago con igual número y banco; al anular la venta, el pago con recibo rechazado no se devuelve ni pierde vigencia; el cheque de un anticipo reservado se puede rechazar y al entregar se cobra completo (prueba 11). Cheques que quedan en la caja al cerrar: anular una venta o un recibo pagado con cheque en un turno cerrado lo saca de un turno que no lo esperaba y daría un sobrante falso. A esos cheques se suman la regla del punto 10 del cierre de CXC-5 y la caja sin turno abierto. Regla 5 de unión (punto 12): `ventaDe` lee `cobros.venta_id`, con su prueba de quien rechaza sin esa caja. Del cierre de la revisión de CXC-5: cuando `cobro_anulado` diga lo que revierte (punto 13), sigue los puntos 2 y 3; y todo lo que aplique un cobro después de registrado (como el anticipo al entregar) publica su `saldo_a_favor_aplicado` | backend + frontend | CXC-3b, VCJ-5 | CXC-7 | — |
 | **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado; **pendiente de CXC-4:** (a) quitar una aplicación trasladada anula solo la diferencia perdonada de su mismo comprobante, no todas las de ese cobro en la factura (`quitar-aplicacion-de-cobro.ts`: CV-1 de Q600 y CV-2 de Q400 pagados con Q0.50 perdonados en cada uno; al quitar la de Q599.50 la factura debe quedar debiendo Q600.00, no Q600.50); (b) el traslado bloquea por id los cobros con aplicaciones vigentes antes que los cargos, y vuelve a leerlas, para no cruzarse con aplicar, quitar o anular; (c) al trasladar una aplicación que vino de un cruce, cerrar o trasladar también el cruce; **pendiente de CXC-6 (punto 8):** llave compuesta hacia `libro_de_ventas.retenciones_recibidas` en `retenciones_aplicadas` y `retenciones_de_venta`, y dictamen del contador sobre cómo se factura una deuda inicial sin factura | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
 | **VCJ-10** | Depósito de turno con Bancos | backend + frontend | VCJ-5, VC-0b | VCJ-8 | — |
 | **VCJ-11** | Avisos de prescripción y estado de cuenta con clase | backend + frontend | VCJ-8, CXC-7 | VCJ-9 | — |
-| VCJ-12 | Eventos y reglas de Contabilidad, con los roles de §24.8-B, D, E y H; **pendiente de CXC-4:** el asiento de la anulación de un cobro usa la `fechaDeAnulacion` del evento; la retención sobre un saldo inicial abona Clientes por el total y carga Bancos (neto) e «IVA retenido por compensar»; su ISR va a «ISR por pagar» o a «ISR pagado en exceso» (CXC-6, punto 8); **de CXC-5:** asientos según el punto 8 de su respuesta, y preguntar al contador qué cuenta usa un cheque que ya salió de la caja sin débito y confirmar el IVA «no exigible» de un servicio de control sin factura | backend | VCJ-9, CT-3, VCJ-4j, CXC-5v, CXC-5d | — | Contador (S-e, S-f) |
+| VCJ-12 | Eventos y reglas de Contabilidad, con los roles de §24.8-B, D, E y H; **pendiente de CXC-4:** el asiento de la anulación de un cobro usa la `fechaDeAnulacion` del evento; la retención sobre un saldo inicial abona Clientes por el total y carga Bancos (neto) e «IVA retenido por compensar»; su ISR va a «ISR por pagar» o a «ISR pagado en exceso» (CXC-6, punto 8); **de CXC-5:** asientos según el punto 8 de su respuesta, y preguntar al contador qué cuenta usa un cheque que ya salió de la caja sin débito y confirmar el IVA «no exigible» de un servicio de control sin factura; del cierre de la revisión de CXC-5: en qué período entra el asiento si el rechazo cae en un mes contable ya cerrado (sin cambiar reportes cerrados), y la conciliación contempla el rechazo con fecha anterior al día en que se quitó una aplicación | backend | VCJ-9, CT-3, VCJ-4j, CXC-5v, CXC-5d | — | Contador (S-e, S-f) |
 | VCJ-13 | Trabajadores | backend + frontend | VCJ-8 | VCJ-14, VCJ-15 | — |
 | VCJ-14 | Devolución parcial (migración propia) | backend + frontend | VCJ-9 | VCJ-13 | — |
 | VCJ-15 | Reconocimiento de deuda; intereses | backend + frontend | VCJ-8 | VCJ-13 | — |
@@ -2495,6 +2495,73 @@ La comparación con `esperadoDelTurno` que recomendaba `arquitecto-de-datos` ya 
 | `docs/DONDE-QUEDAMOS.md` | En «Al unir CXC-5» se agregan la regla 5 y la numeración de las migraciones (punto 12) |
 
 > **Revisión de seguridad (2026-12-23).** `seguridad` revisó `cuentas_por_cobrar.turno_con_el_cheque(uuid[])` y dio el visto bueno para unir CXC-5. La empresa sale de `app.empresa_id`; sin ella no devuelve nada, un cobro ajeno responde igual que uno inexistente y las llaves compuestas impiden filas de otra empresa. La ruta exige `cobros.rechazar` y que el cobro sea de la empresa activa. Solo entrega el nombre de quien responde por el turno, que no queda en auditoría ni en eventos, y su respuesta no cambia débitos, montos ni el turno. Sus recomendaciones para este paso se aceptaron (puntos 9, 11 y 13). **Condiciones para CXC-5v:** preguntar siempre que el turno esté abierto (resuelto en el punto 9), bloquear el turno antes de sacar el cheque y la regla del turno posterior (punto 10). Lo general queda en R-6: `pg_temp` al final en las demás funciones `security definer`, quitar `temporary` a `public`, la prueba de inventario H-13 y que el dueño de esas funciones no sea `SUPERUSER`.
+
+**Respuesta del representante del usuario (2026-12-23), CXC-5: saldo a una fecha y eventos del rechazo.** Nada se escala al dueño, que puede revisar y cambiar cualquiera de estas respuestas. Los puntos 1 a 4 se hacen en CXC-5, antes de unirlo.
+
+**Resumen de los dictámenes**
+- **`contador-guatemala`:** correcto con ajustes; proceden los dos hallazgos. La diferencia perdonada vuelve el mismo día que el pago: la fecha del rechazo en el banco. Cada evento revierte solo lo que registró su evento de origen, y ninguna reversa sale antes de lo que revierte. No cambian el IVA, la factura ni las retenciones.
+- **`arquitecto-de-datos`:** proceden los dos hallazgos, sin migración. La baja del ajuste se deriva en la consulta, y son dos las consultas por corregir. Propone separar las aplicaciones por `nacioConElCobro`, no por `cruceId`.
+- **Diferencia entre ambos:** la deuda trasladada a una factura. Se sigue al contador (punto 2).
+
+Con estos dictámenes queda cumplida la confirmación de los especialistas sobre estos dos hallazgos.
+
+**1. Diferencia menor de un cheque rechazado, a una fecha de corte**
+- La baja de un ajuste con `cobro_id` vale desde la menor de estas fechas: `cobros.fecha_de_rechazo`, `cobros.fecha_de_anulacion` y el día de `anulado_en`. Un ajuste sin cobro sigue solo con `anulado_en`.
+- `anulado_en` no se retrocede: dice cuándo se registró la anulación.
+- Se corrige en `movimientosDeUnCargo` (`saldos.sql.ts`), en `bajasSobreIniciales` (`movimientos-antes-del-inicio.sql.ts`) y en cualquier otra consulta que cuente ajustes a una fecha. La unión con `cobros` es externa, para no perder los ajustes sin cobro.
+- Ejemplo: factura de Q101.00, cheque de Q100.00 y Q1.00 perdonado el 1-dic; el banco rechaza el 15-dic y se registra el 22-dic.
+
+| Corte | El cliente debe |
+|---|---|
+| 14-dic | Q0.00 |
+| 15-dic en adelante | Q101.00 |
+
+- **Por qué:** los saldos «a una fecha de corte» usan la fecha de cada hecho (diseño de cartera). **Configurable:** nada; es exactitud del saldo. El tope de la diferencia menor ya se configura y no cambia.
+
+**2. Qué revierte cada evento del rechazo**
+
+| Qué se revierte | Dónde va |
+|---|---|
+| Aplicación vigente que nació con el cobro, aunque después se haya trasladado a una factura | `cobro_rechazado.aplicaciones` |
+| El resto del recibo (monto menos lo anterior) | `cobro_rechazado.saldoAFavorCentavos` |
+| Cada aplicación vigente hecha después con saldo a favor, con cruce o sin él, aunque luego se haya trasladado | Su propio `saldo_a_favor_desaplicado` |
+
+- **Criterio:** si la aplicación original publicó `saldo_a_favor_aplicado`. En lo trasladado se sigue `trasladada_de_id` hasta la raíz. El traslado no publica ese evento, así que por sí solo no convierte una aplicación en saldo a favor. El evento cita el cargo vigente (la factura), que es donde vuelve la deuda.
+- **`nacioConElCobro` no basta y no se cambia:** da falso en todo lo trasladado y lo usa la reimpresión del recibo. Se agrega un dato aparte para este fin.
+- **Texto del contrato** (`cuentas-por-cobrar.contratos.ts` y §10.3 de cartera): «`aplicaciones`: lo que nació con el cobro y sigue vigente, en su cargo actual. `saldoAFavorCentavos`: el resto del recibo, incluido lo que después se aplicó o cruzó. Cada una de esas aplicaciones vuelve en su propio `saldo_a_favor_desaplicado`. Las aplicaciones y `saldoAFavorCentavos` suman siempre `montoCentavos`».
+- La auditoría no cambia: guarda todas las aplicaciones vigentes del recibo.
+- Ejemplo (cheque de Q150: Q100 a la factura y Q50 cruzados después):
+
+| Evento | Clientes | Anticipos de clientes | Bancos |
+|---|---|---|---|
+| `cobro_rechazado` | cargo Q100 | cargo Q50 | abono Q150 |
+| `saldo_a_favor_desaplicado` | cargo Q50 | abono Q50 | |
+| **Resultado** | **cargo Q150** | **Q0** | **abono Q150** |
+
+- **Por qué:** punto 6 de la respuesta del 2026-12-22, lo publicado no se corrige después. **Configurable:** nada; es el contrato entre módulos. Las cuentas contables las define cada empresa en Contabilidad (VCJ-12).
+
+**3. Fecha de las reversas**
+- `saldo_a_favor_desaplicado` sale con la mayor entre la fecha del rechazo y la de esa aplicación. `ajuste_anulado` sigue la misma regla con la fecha del ajuste.
+- Ejemplo: el banco rechaza el 15-dic y el saldo se aplicó el 20-dic. La reversa sale el 20-dic.
+- `cobro_rechazado` conserva siempre la fecha del banco. **Configurable:** nada.
+
+**4. Quitar una aplicación (corrección de CXC-4, se hace en este paso)**
+- `QuitarAplicacionDeCobro` publica `saldo_a_favor_desaplicado` con el día en que se quitó, no con la fecha en que se aplicó. Es la misma fecha que ya usa para el ajuste ligado.
+- Ejemplo: aplicado el 5-nov y quitado el 10-dic. La reversa es de diciembre y noviembre no cambia.
+- **Por qué:** es el mismo evento y contrato, y así coincide con el saldo al corte. Se quita de los pendientes de VCJ-12 en `docs/DONDE-QUEDAMOS.md`. **Configurable:** nada.
+
+**5. Pruebas para cerrar CXC-5 (PostgreSQL real)**
+1. El ejemplo del punto 1, con cortes al 14, 15, 17 y 22-dic.
+2. Cambio de mes: rechazo del 30-nov registrado el 5-dic, con corte al 30-nov.
+3. Un ajuste sin cobro anulado el 22-dic sigue contando al 17-dic.
+4. El mismo rechazo sobre un saldo inicial (segunda consulta).
+5. Los eventos del rechazo sumados juntos, en cuatro casos: saldo cruzado, saldo aplicado sin cruce, aplicación nacida con el cobro y trasladada a una factura, y saldo aplicado después y luego trasladado. En todos, Clientes sube y Bancos baja por el monto del cheque, y Anticipos queda en cero.
+6. Una aplicación con fecha posterior al rechazo: la fecha de su evento, y los eventos contra el saldo de la cartera en cada corte.
+7. Quitar una aplicación un mes después: el evento lleva el día en que se quitó.
+
+**6. Queda anotado para otros pasos**
+- **VCJ-8:** cuando `cobro_anulado` diga lo que revierte (punto 13), sigue las reglas de los puntos 2 y 3. Todo lo que aplique un cobro después de registrado, como el anticipo al entregar, publica su `saldo_a_favor_aplicado`; si no, el rechazo no sabría por dónde revertirlo.
+- **VCJ-12:** definir en qué período entra el asiento si el rechazo cae en un mes contable ya cerrado, sin cambiar reportes cerrados. La conciliación debe contemplar el rechazo registrado con fecha anterior al día en que se quitó una aplicación: la cartera la descuenta desde el rechazo, pero los eventos ya publicados llevan otra fecha.
 
 ### 24.6 Cambios exactos a código ya programado
 

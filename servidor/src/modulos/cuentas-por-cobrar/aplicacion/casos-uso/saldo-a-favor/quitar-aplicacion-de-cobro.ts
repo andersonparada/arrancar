@@ -24,6 +24,8 @@ export interface PeticionParaQuitarAplicacion {
 interface Retiro {
   aplicacion: AplicacionDeSaldo;
   motivo: string;
+  /** El día en que se quita. */
+  fecha: string;
 }
 
 /**
@@ -50,10 +52,12 @@ export class QuitarAplicacionDeCobro extends CasoDeUsoConFuncion<PeticionParaQui
       motivo,
     });
     await this.dependencias.saldos.desactivarAplicacion(aplicacion.id);
-    const eventos = await this.deshacerLoLigado(operador, { aplicacion, motivo });
+    const fecha = await this.dependencias.reloj.hoy(operador);
+    const eventos = await this.deshacerLoLigado(operador, { aplicacion, motivo, fecha });
     await soltarCargo(this.dependencias, operador, aplicacion.cargoId);
     const { vigente: _vigente, id: _id, ...datos } = aplicacion;
-    const desaplicado = new SaldoAFavorDesaplicado({ empresaId: operador.empresaId, ...datos });
+    // La reversa es del día en que se quitó: no cambia el período en que se había aplicado.
+    const desaplicado = new SaldoAFavorDesaplicado({ empresaId: operador.empresaId, ...datos, fecha });
     await this.dependencias.publicadorEventos.publicar([desaplicado, ...eventos]);
   }
 
@@ -72,11 +76,10 @@ export class QuitarAplicacionDeCobro extends CasoDeUsoConFuncion<PeticionParaQui
   }
 
   private async deshacerLoLigado(operador: Operador, retiro: Retiro): Promise<EventoDominio[]> {
-    const { aplicacion, motivo } = retiro;
-    const { ajustes, reloj } = this.dependencias;
+    const { aplicacion, motivo, fecha } = retiro;
+    const { ajustes } = this.dependencias;
     if (aplicacion.cruceId) await anularElCruce(this.dependencias, operador, { cruceId: aplicacion.cruceId, motivo });
     const delCobro = await ajustes.vigentesDelCobro(aplicacion.cobroId);
-    const fecha = await reloj.hoy(operador);
     const eventos: EventoDominio[] = [];
     for (const ajuste of delCobro.filter(({ documentoId }) => documentoId === aplicacion.cargoId)) {
       eventos.push(await anularElAjuste(this.dependencias, operador, { ajuste, motivo, fecha }));

@@ -8,6 +8,16 @@ export interface RetencionPorDevolver extends LineaPorAnular {
   retencionRecibidaId: string;
 }
 
+export interface AplicacionVigente extends LineaPorAnular {
+  cruceId: string | null;
+  fecha: string;
+  /**
+   * Se hizo después de registrar el cobro, con su saldo a favor (publicó `saldo_a_favor_aplicado`), aunque luego se
+   * haya trasladado a una factura.
+   */
+  delSaldoAFavor: boolean;
+}
+
 export interface DatosDeLaBaja {
   fecha: string;
   anuladoPor: string;
@@ -17,7 +27,7 @@ export interface DatosDeLaBaja {
 }
 
 export interface RepositorioDeAnulacionDeCobros {
-  aplicacionesVigentes(cobroId: string): Promise<Array<LineaPorAnular & { cruceId: string | null }>>;
+  aplicacionesVigentes(cobroId: string): Promise<AplicacionVigente[]>;
   retencionesVigentes(cobroId: string): Promise<RetencionPorDevolver[]>;
   /** Deja sin vigencia sus aplicaciones y retenciones y marca el cobro como anulado. */
   anular(cobroId: string, anulacion: DatosDeLaBaja): Promise<void>;

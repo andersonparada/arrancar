@@ -2,16 +2,14 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import type { Cobro } from '../../../dominio/cobros/cobro.js';
 import { SaldoAFavorDesaplicado } from '../../../dominio/eventos-de-saldo.js';
-import type { LineaPorAnular } from '../../puertos/puertos-de-anulacion.js';
+import type { AplicacionVigente } from '../../puertos/puertos-de-anulacion.js';
 import { anularElAjuste } from '../ajustes/anular-el-ajuste.js';
 import { anularElCruce } from '../saldo-a-favor/anular-el-cruce.js';
 import type { DependenciasDeRechazar } from './dependencias-de-rechazos.js';
 
-export type AplicacionConCruce = LineaPorAnular & { cruceId: string | null };
-
-export interface ReciboConSusCruces {
+export interface ReciboConSusAplicaciones {
   recibo: Cobro;
-  aplicaciones: AplicacionConCruce[];
+  aplicaciones: AplicacionVigente[];
 }
 
 export interface BajaDeConcesiones {
@@ -19,19 +17,22 @@ export interface BajaDeConcesiones {
   fecha: string;
 }
 
+/** Ninguna reversa sale antes de lo que revierte. */
+const laMayor = (una: string, otra: string) => (una > otra ? una : otra);
+
 /**
- * Anula lo que cada recibo concedió (sus diferencias menores y sus cruces), con auditoría, y devuelve un evento por
- * cada una: lo publicado no se corrige después.
+ * Deshace lo que cada recibo concedió o aplicó después de registrado (diferencias menores, cruces y saldo a favor),
+ * con auditoría, y devuelve un evento por cada una: lo publicado no se corrige después.
  */
 export async function anularLoConcedido(
   piezas: DependenciasDeRechazar,
   operador: Operador,
-  { recibos, ...baja }: BajaDeConcesiones & { recibos: readonly ReciboConSusCruces[] },
+  { recibos, ...baja }: BajaDeConcesiones & { recibos: readonly ReciboConSusAplicaciones[] },
 ): Promise<EventoDominio[]> {
   const eventos: EventoDominio[] = [];
   for (const recibo of recibos) {
     eventos.push(...(await anularDiferencias(piezas, operador, { ...baja, cobroId: recibo.recibo.id })));
-    eventos.push(...(await anularCruces(piezas, operador, { ...baja, ...recibo })));
+    eventos.push(...(await desaplicarSaldoAFavor(piezas, operador, { ...baja, ...recibo })));
   }
   return eventos;
 }
@@ -43,23 +44,24 @@ async function anularDiferencias(
 ): Promise<EventoDominio[]> {
   const eventos: EventoDominio[] = [];
   for (const ajuste of await piezas.ajustes.vigentesDelCobro(cobroId)) {
-    eventos.push(await anularElAjuste(piezas, operador, { ajuste, motivo, fecha }));
+    const desde = laMayor(fecha, ajuste.fecha);
+    eventos.push(await anularElAjuste(piezas, operador, { ajuste, motivo, fecha: desde }));
   }
   return eventos;
 }
 
-async function anularCruces(
+async function desaplicarSaldoAFavor(
   piezas: DependenciasDeRechazar,
   operador: Operador,
-  { recibo, aplicaciones, motivo, fecha }: BajaDeConcesiones & ReciboConSusCruces,
+  { recibo, aplicaciones, motivo, fecha }: BajaDeConcesiones & ReciboConSusAplicaciones,
 ): Promise<EventoDominio[]> {
   const eventos: EventoDominio[] = [];
-  for (const { cruceId, cargoId, montoCentavos } of aplicaciones) {
-    if (!cruceId) continue;
-    await anularElCruce(piezas, operador, { cruceId, motivo });
+  const delSaldo = aplicaciones.filter(({ delSaldoAFavor }) => delSaldoAFavor);
+  for (const { cruceId, cargoId, montoCentavos, fecha: aplicada } of delSaldo) {
+    if (cruceId) await anularElCruce(piezas, operador, { cruceId, motivo });
     const { empresaId } = operador;
-    const datos = { empresaId, clienteId: recibo.clienteId, cobroId: recibo.id, cargoId, montoCentavos };
-    eventos.push(new SaldoAFavorDesaplicado({ ...datos, fecha, cruceId }));
+    const datos = { empresaId, clienteId: recibo.clienteId, cobroId: recibo.id, cargoId, montoCentavos, cruceId };
+    eventos.push(new SaldoAFavorDesaplicado({ ...datos, fecha: laMayor(fecha, aplicada) }));
   }
   return eventos;
 }

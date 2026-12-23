@@ -15,7 +15,7 @@ import { detalleDelCobro } from '../../apoyo/cobros/detalle-del-cobro.js';
 import type { DependenciasDeRechazar } from '../../apoyo/cobros/dependencias-de-rechazos.js';
 import { RastroDelRechazo } from '../../apoyo/cobros/rastro-del-rechazo.js';
 import { avisosDelRechazo } from '../../apoyo/cobros/avisos-del-rechazo.js';
-import { anularLoConcedido, type ReciboConSusCruces } from '../../apoyo/cobros/concesiones-del-rechazo.js';
+import { anularLoConcedido, type ReciboConSusAplicaciones } from '../../apoyo/cobros/concesiones-del-rechazo.js';
 import { soltarCargo } from '../../apoyo/saldo-a-favor/soltar-cargo.js';
 import type { RechazoPorGuardar } from '../../puertos/puertos-de-rechazos.js';
 import { documentoBloqueado } from '../../apoyo/documentos/dependencias-de-documentos.js';
@@ -98,21 +98,25 @@ export class RegistrarChequeRechazado extends CasoDeUsoConFuncion<PeticionDeRech
     const { rechazos, documentos, publicadorEventos } = this.dependencias;
     const cargoIds = (await rechazos.cargosPagados(rechazo.cobroIds)).sort();
     for (const cargoId of cargoIds) await documentoBloqueado(documentos, cargoId);
-    const conSusCruces = await this.conSusCruces(recibos);
-    const eventos = await this.rastro.dejar(operador, recibos, rechazo);
+    const conSusAplicaciones = await this.conSusAplicaciones(recibos);
+    const eventos = await this.rastro.dejar(operador, conSusAplicaciones, rechazo);
     await rechazos.rechazar(operador, rechazo);
     const { motivo, fecha } = rechazo;
-    const concedido = await anularLoConcedido(this.dependencias, operador, { recibos: conSusCruces, motivo, fecha });
+    const concedido = await anularLoConcedido(this.dependencias, operador, {
+      recibos: conSusAplicaciones,
+      motivo,
+      fecha,
+    });
     for (const cargoId of cargoIds) await soltarCargo(this.dependencias, operador, cargoId);
     await publicadorEventos.publicar([...eventos, ...concedido]);
   }
 
-  /** Lo que cada recibo tiene vigente, con el cruce que lo autorizó; se lee antes de darlo de baja. */
-  private async conSusCruces(recibos: Recibos): Promise<ReciboConSusCruces[]> {
-    const conCruces: ReciboConSusCruces[] = [];
+  /** Lo que cada recibo tiene vigente; se lee antes de darlo de baja. */
+  private async conSusAplicaciones(recibos: Recibos): Promise<ReciboConSusAplicaciones[]> {
+    const leidos: ReciboConSusAplicaciones[] = [];
     for (const recibo of recibos) {
-      conCruces.push({ recibo, aplicaciones: await this.dependencias.anulaciones.aplicacionesVigentes(recibo.id) });
+      leidos.push({ recibo, aplicaciones: await this.dependencias.anulaciones.aplicacionesVigentes(recibo.id) });
     }
-    return conCruces;
+    return leidos;
   }
 }

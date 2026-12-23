@@ -12,7 +12,6 @@ const ZONA = "'America/Guatemala'";
 
 /** El día de Guatemala de una marca de tiempo. */
 const diaTexto = (columna: string): string => `(${columna} at time zone ${ZONA})::date`;
-const dia = (columna: string): SQL => sql.raw(diaTexto(columna));
 
 /** Una fecha `AAAA-MM-DD`, una expresión SQL de fecha o `null` (sin corte: lo de hoy). */
 export type CorteSql = string | SQL | null;
@@ -37,11 +36,27 @@ export function vigenteAlCorte(origen: OrigenDeVigencia, corte: CorteSql): SQL {
   return sql`${sql.raw(`${fecha} <= `)}${corte}::date and (${sql.raw(`${alias}.vigente or `)}${baja} > ${corte}::date)`;
 }
 
-/** Un registro con `estado` (ajuste, castigo, recuperación, devolución) cuenta si está vigente o se anuló después del corte. */
-export function estadoAlCorte(alias: string, corte: CorteSql): SQL {
+/**
+ * Un registro con `estado` (ajuste, castigo, recuperación, devolución) cuenta si está vigente o se anuló después del
+ * corte. `hechos` son las fechas que, si las hay, adelantan la baja (la menor manda).
+ */
+export function estadoAlCorte(alias: string, corte: CorteSql, hechos?: string): SQL {
   if (corte === null) return sql.raw(`${alias}.estado = 'vigente'`);
-  return sql`${sql.raw(`${alias}.fecha <= `)}${corte}::date and (${sql.raw(`${alias}.estado = 'vigente' or `)}${dia(`${alias}.anulado_en`)} > ${corte}::date)`;
+  const anulado = diaTexto(`${alias}.anulado_en`);
+  const baja = sql.raw(hechos === undefined ? anulado : `least(${hechos}, ${anulado})`);
+  return sql`${sql.raw(`${alias}.fecha <= `)}${corte}::date and (${sql.raw(`${alias}.estado = 'vigente' or `)}${baja} > ${corte}::date)`;
 }
+
+/** Los ajustes con su cobro: la unión es externa para no perder los que no nacieron de uno. */
+export const AJUSTES_CON_SU_COBRO = `cuentas_por_cobrar.ajustes_de_saldo a
+  left join cuentas_por_cobrar.cobros c on c.id = a.cobro_id`;
+
+/**
+ * Un ajuste nacido de un cobro deja de contar desde que ese cobro se rechazó o se anuló, aunque se haya registrado
+ * después (`anulado_en` dice solo cuándo se registró); los demás, desde que se anularon.
+ */
+export const ajusteAlCorte = (corte: CorteSql): SQL =>
+  estadoAlCorte('a', corte, 'c.fecha_de_rechazo, c.fecha_de_anulacion');
 
 /** La suma de los montos de una tabla ligada al documento por `llave`. */
 function sumaDe(origen: { desde: string; llave: string; cuenta: SQL }): SQL {
@@ -67,7 +82,7 @@ function movimientosDeUnCargo(corte: string | null): SQL {
     llave: 'a.cargo_id',
     cuenta: vigenteAlCorte({ alias: 'a', fecha: 'c.fecha', baja: 'c.fecha_de_anulacion' }, corte),
   });
-  const ajustes = sumaDe({ desde: DE('ajustes_de_saldo'), llave: 'a.documento_id', cuenta: estadoAlCorte('a', corte) });
+  const ajustes = sumaDe({ desde: AJUSTES_CON_SU_COBRO, llave: 'a.documento_id', cuenta: ajusteAlCorte(corte) });
   const castigos = sumaDe({ desde: DE('castigos'), llave: 'a.cargo_id', cuenta: estadoAlCorte('a', corte) });
   const recuperaciones = sumaDe({
     desde: `${DE('recuperaciones')} join cuentas_por_cobrar.castigos k on k.id = a.castigo_id`,

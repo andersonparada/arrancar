@@ -54,20 +54,26 @@ export class RechazosEnMemoria implements RepositorioDeRechazos {
   }
 }
 
-/** Las aplicaciones vigentes de los cobros en memoria; `cruces` dice cuál autorizó la de cada cargo. */
+/**
+ * Las aplicaciones vigentes de los cobros en memoria; `cruces` dice cuál autorizó la de cada cargo y `despues`, qué
+ * cargos se pagaron con saldo a favor y desde cuándo.
+ */
 export class AplicacionesVigentesEnMemoria implements Pick<RepositorioDeAnulacionDeCobros, 'aplicacionesVigentes'> {
   cruces = new Map<string, string>();
+  despues = new Map<string, string>();
 
   constructor(private readonly cobros: CobrosEnMemoria) {}
 
   async aplicacionesVigentes(cobroId: string) {
     return this.cobros.aplicaciones
       .filter((linea) => linea.cobroId === cobroId)
-      .map(({ id, cargoId, montoCentavos }) => ({
+      .map(({ id, cargoId, montoCentavos, fecha }) => ({
         id,
         cargoId,
         montoCentavos,
         cruceId: this.cruces.get(cargoId) ?? null,
+        fecha: this.despues.get(cargoId) ?? fecha,
+        delSaldoAFavor: this.cruces.has(cargoId) || this.despues.has(cargoId),
       }));
   }
 }

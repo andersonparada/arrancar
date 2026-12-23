@@ -163,6 +163,22 @@ describe('registrar un cheque rechazado', () => {
     });
   });
 
+  it('lo aplicado con saldo a favor vuelve en su propio evento, sin salir antes de su fecha', async () => {
+    const { factura, cobro } = await chequeDepositado();
+    anulaciones.despues.set(factura.id, '2999-01-01');
+    const antes = { clienteId: cobro.clienteId, cobroId: cobro.id, motivo: 'm' };
+    await ajustes.agregar({ ...antes, id: 'aj', documentoId: factura.id, montoCentavos: 50, fecha: '2000-01-01' });
+
+    await caso().ejecutar(operador, { cobroId: cobro.id, motivo: 'Sin fondos' });
+
+    const publicados = escenario.publicador.publicados.slice(-3);
+    expect(publicados.map(({ datos }) => datos)).toMatchObject([
+      { aplicaciones: [], saldoAFavorCentavos: 11200, fechaDeRechazo: HOY_DE_PRUEBA },
+      { fechaDeAnulacion: HOY_DE_PRUEBA },
+      { cargoId: factura.id, montoCentavos: 11200, fecha: '2999-01-01', cruceId: null },
+    ]);
+  });
+
   it('con el turno abierto pregunta si el cheque ya salió y solo acepta que sí', async () => {
     const { cobro } = await chequeDepositado();
     rechazos.responsableDelTurno = 'Ana Pérez';
