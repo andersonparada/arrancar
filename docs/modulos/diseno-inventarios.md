@@ -1287,7 +1287,7 @@ texto.
 | **INV-9** | Ajustes con aprobación, soportes (archivos), regla de IVA (§6.8, **régimen con débito = solo `general`**, V-3), `error_de_registro` referido a la salida que corrige (V-6), sobrante (V-5), salidas especiales (avisos de V-7) | backend |
 | INV-9c | Ajustes y salida especial | frontend |
 | **INV-SF** | Soporte y factura del faltante: resolver la marca «Requiere factura», corregir o quitar el soporte, número mientras espera, fecha del acta, aviso del cierre y reporte (`diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante»). **Diseñado y corregido (2026-12-23), con los dictámenes de los especialistas y la respuesta del representante: se puede programar.** Incluye la tabla `archivos_desligados`, el permiso `ajustes.facturar` y la partida al anular un error de registro. Diseño, pruebas y orden de los commits: «INV-SF: diseño de datos (2026-12-23)», al final. **Antes de la primera empresa en producción que use Inventarios** | backend — **hecho** (2026-12-23; migraciones de Inventarios `0035` y de Contabilidad `0028`; decisiones y pendientes en «Hecho al programar», al final de INV-SF) |
-| INV-SFc | Pantallas de INV-SF, con el costo por facturar y el recordatorio de las causas antes de aprobar un inventario físico, incluida la causa y el soporte de un faltante de conteo, y los textos de IVA solo con débito fiscal. Lista completa: «INV-SF: diseño de datos», apartado S | frontend — pendiente |
+| INV-SFc | Pantallas de INV-SF, con el costo por facturar y el recordatorio de las causas antes de aprobar un inventario físico, incluida la causa y el soporte de un faltante de conteo, y los textos de IVA solo con débito fiscal. Lista completa: «INV-SF: diseño de datos», apartado S | frontend — **hecho** (2026-12-23; ver «Pantallas hechas») |
 | **INV-10** | Inventario físico (bloqueo de bodega, cierre con ajuste) | backend — **hecho** (2026-11-24, migraciones `0014_inv10_conteos` y `0015_inv10_bodega_en_conteo`; con la corrección de líneas del ajuste de conteo y los avisos del cierre: ver la bitácora de `PLAN.md`) |
 | INV-10c | Conteo desde el teléfono con lector (dependencia compartida con AF-12c) | frontend |
 | **INV-11** | Costos adicionales con reparto y absorción (factor exacto de V-2) y su recálculo cuando cambia una salida anterior | backend — **hecho** (2026-11-24, migración `0017_inv11_costos_adicionales`; ver la bitácora de `PLAN.md`) |
@@ -2276,8 +2276,6 @@ El servidor quedó hecho: apartado R, pasos 1 a 9, y la constante `AYUDA_DE_CAUS
 
 **Pendiente**
 
-- **INV-SFc** (apartado S). Además: `AYUDA_DEL_NUMERO_DE_SOPORTE` (`textos-de-ajuste.ts`) todavía dice que mientras el ajuste espera solo se adjunta el archivo, y ya se puede
-  anotar el número y la fecha; y los tipos y pantallas del cliente no usan aún los campos nuevos.
 - **Cobertura parcial de las pruebas del apartado R:** los rellenos de la migración sobre datos anteriores y el cambio de régimen con ajustes de antes y de después no
   tienen todos sus casos.
 - **Al unir con VCJ-4j:** una sola pieza para reclamar el archivo y una sola clase `soporte_no_valido`; antes de `soportes.eliminar` en una línea que espera, comprobar que
@@ -2288,3 +2286,11 @@ El servidor quedó hecho: apartado R, pasos 1 a 9, y la constante `AYUDA_DE_CAUS
 - **Después:** abrir solo para leer los documentos anteriores (P-1).
 - El contador tiene pendiente cotejar con el texto oficial de la ley, y confirmar T-3 y el costo por facturar.
 - Toda tabla nueva de Inventarios que traigan otros pasos se clasifica en `core/base-datos/restricciones-de-inventarios.ts`.
+
+### Pantallas hechas (INV-SFc, 2026-12-23)
+
+- **Ficha del ajuste:** estado de la factura por línea (quién, cuándo, costo por facturar y T-5); «Anotar factura» y «No se factura» para varias líneas a la vez, con los pendientes ya elegidos; «Corregir soporte», «Dejar sin soporte», «Completar soporte» (sube primero y liga con JSON), «Anotar número» y, si nació de un inventario físico, «Causa y soporte».
+- **Avisos:** causas antes de aprobar un inventario físico, faltantes con y sin soporte al aprobar, factura anotada antes de anular, procedimiento de causa equivocada y textos de IVA solo con débito fiscal (con aviso cuando no hay datos fiscales).
+- **Lista:** filtro «Con factura pendiente». El enlace desde el movimiento al ajuste ya existía.
+- **De lo menor de CT-INV-bc:** «Sigue trabajando» en el formulario del ajuste, la recepción de un traslado, la devolución de obra y los saldos iniciales; los grupos de ingresos ya no se nombran cuando el rol no los admite; completar el soporte no se cierra mientras envía.
+- **Quedan:** «No se detiene nada» de `edicion-de-enlaces.ts`, la descripción de `ajuste_de_lo_salido` (servidor) y `AyudaDeObraEnUso.vue` (su texto es una decisión de producto).

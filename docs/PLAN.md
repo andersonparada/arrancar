@@ -7781,3 +7781,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, Inventarios INV-SF: servidor hecho.** Factura del faltante («Facturado» y «No se factura», con permiso `inventarios.ajustes.facturar`), corregir y retirar
   el soporte con su partida, número y fecha mientras el ajuste espera, aviso del cierre mensual, factura por línea en el reporte y textos de los avisos. Falta
   **INV-SFc** (pantallas). Pendientes en `docs/modulos/diseno-inventarios.md`, «Hecho al programar».
+- **2026-12-23, Inventarios INV-SFc: pantallas hechas.** Factura y soporte del faltante en la ficha del ajuste (varias líneas a la vez), causa y acta de un inventario físico antes de aprobar y filtro de facturas pendientes. Detalle en `docs/modulos/diseno-inventarios.md`, «Pantallas hechas».
