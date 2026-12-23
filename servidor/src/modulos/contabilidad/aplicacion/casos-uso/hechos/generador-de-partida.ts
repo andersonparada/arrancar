@@ -1,14 +1,24 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PartidaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
 import { partidaAutomatica } from '../../../dominio/partida-automatica.js';
+import type { Partida } from '../../../dominio/partida.js';
 import { ContabilizadorDePartida } from '../partidas/contabilizador-de-partida.js';
 import { compensarLineas } from '../../../dominio/hechos/compensar-lineas.js';
 import { ArmadorDeLineas } from './armador-de-lineas.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 
+/** Lo que se comparte entre las partidas de un mismo evento: cada enlace y cada día abierto se buscan una vez. */
+interface Compartido {
+  operador: Operador;
+  eventoId: string;
+  armador: ArmadorDeLineas;
+  dias: Map<string, string>;
+}
+
 /**
- * Arma una partida automática desde el plan de una regla y la contabiliza: la fecha contable es la del hecho o, si su
- * mes ya cerró, el primer día abierto (CT-P4); las cuentas salen de los enlaces; el número lo da el correlativo del año.
+ * Arma partidas automáticas desde los planes de una regla y las contabiliza: la fecha contable es la del hecho o, si su
+ * mes ya cerró, el primer día abierto (CT-P4); las cuentas salen de los enlaces; los números, del correlativo del año.
+ * Se guardan por tandas: un recálculo puede traer cientos (B-P6).
  */
 export class GeneradorDePartida {
   private readonly contabilizador: ContabilizadorDePartida;
@@ -18,30 +28,48 @@ export class GeneradorDePartida {
   }
 
   /**
-   * @returns false si no hubo partida porque el origen no tiene partidas vigentes (soloConPartidaVigente) o, compensadas las líneas, no cambia ninguna cuenta (soloSiCambiaDeCuenta).
+   * @returns por cada plan, false si no hubo partida porque el origen no tiene partidas vigentes (soloConPartidaVigente)
+   * o, compensadas las líneas, no cambia ninguna cuenta (soloSiCambiaDeCuenta).
    * @throws FaltaEnlace, HechoIncompleto, PartidaDescuadrada, CuentaInactiva, CuentaNoEsDeDetalle y los demás errores
    * esperados de una partida: quien llama los anota en el hecho.
    */
-  async generar(operador: Operador, datos: { eventoId: string; plan: PartidaPlanificada }): Promise<boolean> {
-    const { calendario, enlaces, proveedores, partidas } = this.dependencias;
-    const { plan } = datos;
+  async generar(
+    operador: Operador,
+    { eventoId, planes }: { eventoId: string; planes: readonly PartidaPlanificada[] },
+  ): Promise<boolean[]> {
+    const { enlaces, proveedores, partidas } = this.dependencias;
+    const armador = new ArmadorDeLineas(enlaces, proveedores);
+    const compartido: Compartido = { operador, eventoId, armador, dias: new Map() };
+    const armadas: (Partida | null)[] = [];
+    for (const plan of planes) armadas.push(await this.armar(plan, compartido));
+    const nuevas = armadas.filter((partida) => partida !== null);
+    await this.contabilizador.revisarVarias(nuevas);
+    await partidas.agregarVarias(nuevas);
+    await this.contabilizador.hacerEfectivas(nuevas);
+    return armadas.map((partida) => partida !== null);
+  }
+
+  private async armar(plan: PartidaPlanificada, compartido: Compartido): Promise<Partida | null> {
+    const { operador, eventoId, armador } = compartido;
     if (plan.soloConPartidaVigente && (await this.dependencias.origenes.vigentesDe(plan.origen)).length === 0)
-      return false;
-    const armadas = await new ArmadorDeLineas(enlaces, proveedores).armar(plan.lineas);
+      return null;
+    const armadas = await armador.armar(plan.lineas);
     const lineas = plan.soloSiCambiaDeCuenta ? compensarLineas(armadas) : armadas;
-    if (lineas.length === 0) return false;
-    const partida = partidaAutomatica({
+    if (lineas.length === 0) return null;
+    return partidaAutomatica({
       empresaId: operador.empresaId,
-      hechoEventoId: datos.eventoId,
-      fecha: await calendario.primerDiaAbierto(plan.fechaDelHecho),
+      hechoEventoId: eventoId,
+      fecha: await this.diaAbierto(plan.fechaDelHecho, compartido),
       fechaDelHecho: plan.fechaDelHecho,
       glosa: plan.glosa,
       origen: plan.origen,
       lineas,
     });
-    await this.contabilizador.revisar(partida);
-    await partidas.agregar(partida);
-    await this.contabilizador.hacerEfectiva(partida);
-    return true;
+  }
+
+  private async diaAbierto(fecha: string, { dias }: Compartido): Promise<string> {
+    const dia = dias.get(fecha) ?? (await this.dependencias.calendario.primerDiaAbierto(fecha));
+    dias.set(fecha, dia);
+    return dia;
   }
 }

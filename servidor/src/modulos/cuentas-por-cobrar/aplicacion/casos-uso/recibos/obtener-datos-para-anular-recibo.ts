@@ -31,7 +31,7 @@ export class ObtenerDatosParaAnularRecibo extends CasoDeUsoConFuncion<string, Da
 
   /** @throws RecursoNoEncontrado */
   protected async correr(_operador: Operador, cobroId: string): Promise<DatosParaAnularReciboDto> {
-    const grupo = await this.dependencias.anulacion.delPago(cobroId);
+    const grupo = await this.dependencias.recibos.delPago(cobroId);
     if (grupo.length === 0) throw new RecursoNoEncontrado('El recibo');
     const vigentes = grupo.filter((recibo) => recibo.estado === 'vigente');
     const monto = deCentavos(vigentes.reduce((suma, recibo) => suma + recibo.montoCentavos, 0));

@@ -32,11 +32,10 @@ export class EliminarSaldoInicial {
   private async eliminar(operador: Operador, movimientoId: string) {
     await exigirCargaAbierta(this.dependencias, operador);
     const anterior = await this.retirador.tomar(movimientoId);
-    const movimientos = await this.dependencias.almacen.movimientosDelDocumento(anterior.documentoId);
-    const quitado = movimientos.find((m) => m.id === anterior.id)!;
-    await this.retirador.desactivar(anterior);
+    const quitados = await this.retirador.desactivar(anterior);
+    const quitado = quitados[0]!;
     const metodo = await this.metodo.usarParaMover(operador, anterior.fechaDeCapa);
-    const eventos = await this.retirador.recalcular(operador, { anterior, metodo });
+    const eventos = await this.retirador.recalcular(operador, { anterior, metodo, quitados });
     await this.retirador.cerrar(operador, anterior);
     await this.dependencias.auditoria.registrar({
       recurso: 'inventarios.saldos-iniciales',

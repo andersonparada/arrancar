@@ -1,4 +1,9 @@
-import { CostoAjustado, DevolucionAProveedorRegistrada, EntradaRegistrada } from '../../dominio/eventos.js';
+import {
+  CostoAjustado,
+  DevolucionAProveedorRegistrada,
+  EntradaRegistrada,
+  type DatosDeCostoAjustado,
+} from '../../dominio/eventos.js';
 import { comunes, type DatosParaEventos } from './eventos-del-kardex.js';
 
 /** El evento de una recepción: entró mercadería de una factura del libro (`causa = 'compra'`). */
@@ -28,19 +33,18 @@ export function eventoDeDevolucion(datos: DatosParaEventos): DevolucionAProveedo
 }
 
 /**
- * El evento de una rebaja o un costo adicional: lo que absorbió cada entrada y lo que fue a resultados (con signo: en
- * negativo en la rebaja, en positivo en el costo adicional).
+ * El evento de una rebaja o un costo adicional: lo que absorbió cada entrada, lo que fue a resultados y a qué salidas
+ * (con signo: en negativo en la rebaja, en positivo en el costo adicional).
  */
-export function eventoDeCostoAjustado(datos: DatosParaEventos): CostoAjustado {
+export function eventoDeCostoAjustado(
+  datos: DatosParaEventos,
+  desglose: Pick<DatosDeCostoAjustado, 'repartos' | 'ajusteDeLoSalido' | 'obrasEnUso'>,
+): CostoAjustado {
   return new CostoAjustado({
     ...comunes(datos),
     documentoDeCompraId: datos.documento.documentoDeCompraId,
     soporte: datos.documento.soporte,
     moduloDeOrigen: datos.documento.moduloDeOrigen,
-    repartos: datos.movimientos.map((m) => ({
-      movimientoDeEntradaId: m.movimientoDeOrigenId!,
-      absorbidoCentavos: Number(m.costoTotal),
-      aResultadosCentavos: Number(m.montoAResultados),
-    })),
+    ...desglose,
   });
 }

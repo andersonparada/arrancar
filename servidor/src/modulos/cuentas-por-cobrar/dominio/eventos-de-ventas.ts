@@ -34,14 +34,3 @@ export class VentaEntregada extends EventoDominio<DatosDeVentaEntregada> {
     super(datos);
   }
 }
-
-export type DatosDeCobroAnulado = EventosDominio['cuentas-por-cobrar.cobro_anulado'];
-
-/** Se anuló un recibo de un cliente. */
-export class CobroAnulado extends EventoDominio<DatosDeCobroAnulado> {
-  readonly nombre = 'cuentas-por-cobrar.cobro_anulado';
-
-  constructor(datos: DatosDeCobroAnulado) {
-    super(datos);
-  }
-}

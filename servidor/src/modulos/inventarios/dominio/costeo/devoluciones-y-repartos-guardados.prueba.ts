@@ -72,6 +72,8 @@ const promedio = (guardados: MovimientoDelKardex[]) => recalcularPromedio(aMovim
 const peps = (guardados: MovimientoDelKardex[]) => recalcularPeps(aMovimientosDeCosto(guardados)).resultados;
 const costos = (resultados: ReturnType<typeof promedio>) => resultados.map((r) => r.costo);
 
+const sinDesglose = (nuevo: string) => ({ nuevos: new Set([nuevo]), desglose: { anteriores: [], actuales: [] } });
+
 describe('devoluciones a proveedor guardadas', () => {
   it('con promedio salen al costo unitario de su entrada, no al promedio del artículo', () => {
     const guardados = [
@@ -143,7 +145,7 @@ describe('repartos (rebajas) guardados', () => {
     const yaCosteada = rebaja('r1', 3, { parte: -3_000n, origen: 'e1', costoTotal: -3_000n });
     const guardados = [entrada('e1', 1, [100n, 20_000n]), salida('s1', 2, 40n), yaCosteada];
 
-    const diferencias = diferenciasDeRepartos(guardados, promedio(guardados), new Set(['s1']));
+    const diferencias = diferenciasDeRepartos(guardados, promedio(guardados), sinDesglose('s1'));
 
     expect(diferencias).toEqual([
       {
@@ -153,6 +155,8 @@ describe('repartos (rebajas) guardados', () => {
         movimientoDeEntradaId: 'e1',
         diferenciaAbsorbidoCentavos: 1_200,
         diferenciaAResultadosCentavos: -1_200,
+        porSalida: [],
+        sinSalidaCentavos: -1_200,
       },
     ]);
   });
@@ -160,7 +164,7 @@ describe('repartos (rebajas) guardados', () => {
   it('los repartos del documento que causa el recálculo no cuentan como diferencia', () => {
     const guardados = [...base(), rebaja('r1', 3, { parte: -3_000n, origen: 'e1' })];
 
-    expect(diferenciasDeRepartos(guardados, promedio(guardados), new Set(['r1']))).toEqual([]);
+    expect(diferenciasDeRepartos(guardados, promedio(guardados), sinDesglose('r1'))).toEqual([]);
   });
 
   it('con todo vendido antes de la rebaja, todo va a resultados', () => {

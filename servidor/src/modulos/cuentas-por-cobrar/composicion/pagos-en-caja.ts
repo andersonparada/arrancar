@@ -38,8 +38,8 @@ import { AutorizacionesDeCajaDrizzle } from '../infraestructura/persistencia/aut
 import { CondicionesDeClientesDrizzle } from '../infraestructura/persistencia/condiciones-de-clientes.drizzle.js';
 import { ConsultasDeAccesosACajasDrizzle } from '../infraestructura/persistencia/consultas-de-accesos-a-cajas.drizzle.js';
 import { ConsultasDeAutorizantesDrizzle } from '../infraestructura/persistencia/consultas-de-autorizantes.drizzle.js';
-import { MovimientosDeDocumentosDrizzle } from '../infraestructura/persistencia/movimientos-de-documentos.drizzle.js';
 import { RepositorioDeCajasDrizzle } from '../infraestructura/persistencia/repositorio-de-cajas.drizzle.js';
+import { piezasParaDeshacerCobros } from './deshacer-cobro.js';
 import { guardiaDeFunciones } from './funciones.js';
 
 function dependenciasDeRegistrar(lecturas: ConsultasDeCobrosDrizzle, pagos: ConsultasDePagosEnCajaDrizzle) {
@@ -84,13 +84,11 @@ function dependenciasDeAnular() {
     reloj,
     correlativos,
     publicadorEventos: publicadorDeEventos,
-    anulacion: new AnulacionDeCobrosDrizzle(),
+    recibos: new AnulacionDeCobrosDrizzle(),
+    deshacer: piezasParaDeshacerCobros(),
     movimientos: new RepositorioDeMovimientosDrizzle(),
     catalogo: new CatalogoDeCajaDrizzle(),
     turnos: new RepositorioDeTurnosDrizzle(),
-    documentos: new RepositorioDeDocumentosDrizzle(),
-    movimientosDeDocumentos: new MovimientosDeDocumentosDrizzle(),
-    libro: new LibroDeVentasEnMediador(),
     ...dependenciasDeAutorizar(),
   };
 }

@@ -34,7 +34,6 @@ export class VentasEnCarteraEnMemoria implements VentasEnCartera {
 export function carteraDeVentaEnMemoria(ventas = new VentasEnCarteraEnMemoria()): DependenciasDeCarteraDeVenta {
   return {
     ventas,
-    anulacion: { delPago: async () => [], anular: async () => ({ cargoIds: [], ajustes: [] }) },
     condiciones: { de: async () => ({ diasDeCredito: 30, limiteCentavos: null }) },
     saldos: { saldoCentavos: async () => 0 },
     plazo: { meses: async () => 1 },

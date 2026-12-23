@@ -13,6 +13,7 @@ const contexto = (aperturaArmadaEn: Date | null): ContextoDeReglas => ({
   aperturaArmadaEn,
   ejerciciosCerrados: new Set(),
   comisionesConFactura: 'por_libro_de_compras',
+  ajusteDeLoSalido: 'segun_destino',
 });
 const evento = (ocurridoEn: string): EventoParaRegla => ({
   id: 'e',

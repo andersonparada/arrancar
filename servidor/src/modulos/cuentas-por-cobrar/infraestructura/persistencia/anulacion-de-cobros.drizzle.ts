@@ -1,18 +1,14 @@
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type {
-  AjusteAnulado,
-  AnulacionDeCobros,
-  CobrosAnulados,
-  DatosDeAnulacionDeCobro,
-  ReciboPorAnular,
-} from '../../aplicacion/puertos/puertos-de-venta-en-cartera.js';
-import { ajustesDeSaldo } from './ajustes-de-saldo.tablas.js';
+import type { DatosDeLaBaja, RepositorioDeAnulacionDeCobros } from '../../aplicacion/puertos/puertos-de-anulacion.js';
+import type { ReciboPorAnular, RecibosDelPago } from '../../aplicacion/puertos/puertos-de-venta-en-cartera.js';
 import { aplicacionesDeCobros } from './aplicaciones.tablas.js';
 import { cobros } from './cobros.tablas.js';
+import { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
 
-export class AnulacionDeCobrosDrizzle implements AnulacionDeCobros {
+/** Las líneas vigentes de un cobro, los recibos de un pago y su anulación (RLS por empresa). Nada se borra. */
+export class AnulacionDeCobrosDrizzle implements RepositorioDeAnulacionDeCobros, RecibosDelPago {
   /** Bloqueados en orden de id: dos anulaciones a la vez del mismo pago hacen cola. */
   async delPago(cobroId: string): Promise<ReciboPorAnular[]> {
     const [cobro] = await transaccionEnCurso()
@@ -37,47 +33,54 @@ export class AnulacionDeCobrosDrizzle implements AnulacionDeCobros {
     return filas.map(({ monto, ...fila }) => ({ ...fila, montoCentavos: aCentavos(monto) }));
   }
 
-  async anular(cobroIds: readonly string[], datos: DatosDeAnulacionDeCobro): Promise<CobrosAnulados> {
-    const ids = [...cobroIds];
+  async aplicacionesVigentes(cobroId: string) {
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(aplicacionesDeCobros)
+      .where(and(eq(aplicacionesDeCobros.cobroId, cobroId), eq(aplicacionesDeCobros.vigente, true)));
+    return filas.map(({ id, cargoId, monto, cruceId }) => ({
+      id,
+      cargoId,
+      cruceId,
+      montoCentavos: aCentavos(monto),
+    }));
+  }
+
+  async retencionesVigentes(cobroId: string) {
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(retencionesAplicadas)
+      .where(and(eq(retencionesAplicadas.cobroId, cobroId), eq(retencionesAplicadas.vigente, true)));
+    return filas.map(({ id, cargoId, monto, retencionRecibidaId }) => ({
+      id,
+      cargoId,
+      retencionRecibidaId,
+      montoCentavos: aCentavos(monto),
+    }));
+  }
+
+  async anular(cobroId: string, { fecha, anuladoPor, motivo, autorizacionId }: DatosDeLaBaja) {
     const tx = transaccionEnCurso();
+    const baja = { vigente: false, actualizadoEn: new Date() };
+    // Solo lo que seguía vigente: lo ya quitado conserva su fecha de baja, que es la que leen los saldos al corte.
+    await tx
+      .update(aplicacionesDeCobros)
+      .set(baja)
+      .where(and(eq(aplicacionesDeCobros.cobroId, cobroId), eq(aplicacionesDeCobros.vigente, true)));
+    await tx
+      .update(retencionesAplicadas)
+      .set(baja)
+      .where(and(eq(retencionesAplicadas.cobroId, cobroId), eq(retencionesAplicadas.vigente, true)));
     await tx
       .update(cobros)
       .set({
         estado: 'anulado',
-        anuladoEn: sql`now()`,
-        anuladoPor: datos.anuladoPor,
-        motivoDeAnulacion: datos.motivo,
-        fechaDeAnulacion: datos.fecha,
+        fechaDeAnulacion: fecha,
+        anuladoEn: new Date(),
+        anuladoPor,
+        motivoDeAnulacion: motivo,
+        autorizacionDeAnulacionId: autorizacionId,
       })
-      .where(inArray(cobros.id, ids));
-    const soltadas = await tx
-      .update(aplicacionesDeCobros)
-      .set({ vigente: false })
-      .where(and(inArray(aplicacionesDeCobros.cobroId, ids), eq(aplicacionesDeCobros.vigente, true)))
-      .returning({ cargoId: aplicacionesDeCobros.cargoId });
-    const ajustes = await this.anularAjustes(ids, datos);
-    return { cargoIds: [...new Set(soltadas.map((fila) => fila.cargoId))], ajustes };
-  }
-
-  /** Incluye los que un traslado de deuda dejó en la factura: conservan su `cobro_id` (§24.8-G). */
-  private async anularAjustes(cobroIds: string[], datos: DatosDeAnulacionDeCobro): Promise<AjusteAnulado[]> {
-    const donde = and(inArray(ajustesDeSaldo.cobroId, cobroIds), eq(ajustesDeSaldo.estado, 'vigente'));
-    const vigentes = await transaccionEnCurso()
-      .select({
-        id: ajustesDeSaldo.id,
-        documentoId: ajustesDeSaldo.documentoId,
-        monto: ajustesDeSaldo.monto,
-        fecha: ajustesDeSaldo.fecha,
-        motivo: ajustesDeSaldo.motivo,
-      })
-      .from(ajustesDeSaldo)
-      .where(donde)
-      .for('update');
-    if (vigentes.length === 0) return [];
-    await transaccionEnCurso()
-      .update(ajustesDeSaldo)
-      .set({ estado: 'anulado', anuladoEn: sql`now()`, anuladoPor: datos.anuladoPor, motivoDeAnulacion: datos.motivo })
-      .where(donde);
-    return vigentes;
+      .where(eq(cobros.id, cobroId));
   }
 }

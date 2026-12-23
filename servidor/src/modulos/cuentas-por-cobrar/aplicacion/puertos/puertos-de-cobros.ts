@@ -3,11 +3,13 @@ import type {
   ReglaDeRetencionRecibida,
   RetencionDelClienteParaDestino,
 } from '../../../core/contratos/libro-de-ventas.contratos.js';
+import type { AjusteDeSaldo } from '../../dominio/ajuste-de-saldo.js';
 import type { TratamientoDeAnticipos } from '../../dominio/cobros/anticipos.js';
 import type { ClaseDeRecibo } from '../../dominio/cobros/clases-de-recibo.js';
 import type { Cobro, CobroNuevo, FormaDeCobroNuevo } from '../../dominio/cobros/cobro.js';
 import type { RetencionPorAplicar } from '../../dominio/cobros/lineas-del-cobro.js';
 import type { MedioDeCobro } from '../../dominio/cobros/medios-del-cobro.js';
+import type { CobroDirectoDelRango } from './puertos-del-efectivo-directo.js';
 
 /** El número del recibo ya tomado de la numeración activa, con el número impreso armado. */
 export interface NumeroDeRecibo {
@@ -83,9 +85,10 @@ export interface RetencionesDelLibro {
   /** Las retenciones vigentes y sin descontar del cliente, de todos sus documentos. */
   delCliente(operador: Operador, clienteId: string): Promise<RetencionDelClienteParaDestino[]>;
   informar(operador: Operador, retencion: RetencionPorInformar): Promise<{ retencionId: string; avisos: string[] }>;
+  /** Con `cobroId` y `fecha` nulos la retención vuelve a pendiente (al anular el cobro). */
   marcarDescontada(
     operador: Operador,
-    retencion: { retencionId: string; cobroId: string; fecha: string },
+    retencion: { retencionId: string; cobroId: string | null; fecha: string | null },
   ): Promise<void>;
 }
 
@@ -149,7 +152,9 @@ export interface FilaDeCobro {
   registradoPor: string | null;
   aplicadoCentavos: number;
   retenidoCentavos: number;
-  /** Lo cobrado que no se aplicó a ningún cargo. */
+  /** Lo devuelto al cliente de lo que quedaba a favor. */
+  devueltoCentavos: number;
+  /** Lo cobrado que no se aplicó a ningún cargo ni se devolvió. */
   saldoAFavorCentavos: number;
 }
 
@@ -199,10 +204,10 @@ export interface ConsultasDeCobros {
   nombreDelCliente(clienteId: string): Promise<string | null>;
   aplicacionesDe(cobroId: string): Promise<AplicacionLeida[]>;
   retencionesDe(cobroId: string): Promise<RetencionLeida[]>;
+  /** Las diferencias menores nacidas de ese cobro, también las anuladas. */
+  ajustesDe(cobroId: string): Promise<AjusteDeSaldo[]>;
   /** Los cobros directos vigentes del rango (§24.8-E, reporte «Cobrado sin caja ni banco»). */
-  directosDelRango(rango: { desde: string; hasta: string }): Promise<FilaDeCobro[]>;
-  /** El efectivo y los cheques directos vigentes hasta `hasta` (inclusive): el saldo de «Valores por depositar» a esa fecha, en centavos. */
-  valoresPorDepositarAl(hasta: string): Promise<number>;
+  directosDelRango(rango: { desde: string; hasta: string }): Promise<CobroDirectoDelRango[]>;
   /** Por cobro: quién vendió y la clase de las ventas que abonó. Los cobros sin ventas no aparecen. */
   origenDeVentaDe(cobroIds: readonly string[]): Promise<Map<string, OrigenDeVentaDelCobro>>;
   /** Anticipos de servicio vigentes con saldo a favor y fecha pactada anterior a `hoy` (§24.10-F3). */

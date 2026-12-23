@@ -58,7 +58,7 @@ describe('contabilidad que inicia meses después que la empresa', () => {
   it('el aviso de compras sin recibir cuenta desde la emisión y no desde la fecha de efecto', async () => {
     const otra = await comprarAntesDelInicio(h.e);
 
-    const { pendientes } = await saldosDeInventarios(h, { fecha: '2026-01-19', proposito: 'cuadratura' });
+    const { pendientes } = await saldosDeInventarios(h, { fecha: '2026-01-20', proposito: 'cuadratura' });
 
     expect(otra.lineaId).toBeDefined();
     expect(pendientes).toEqual([expect.stringContaining('la más antigua del 20/12/2025')]);

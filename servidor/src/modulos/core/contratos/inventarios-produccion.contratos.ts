@@ -2,6 +2,7 @@ import type {
   OrigenDeOrdenDeInventarios,
   RenglonDeOrdenDeInventarios,
   RespuestaDeOrdenDeInventarios,
+  PorSalida,
 } from './inventarios.contratos.js';
 
 /** Un renglón de lo que entra de una producción: lleva el costo fijo que calculó el origen, en centavos enteros. */
@@ -16,6 +17,10 @@ export interface RepartoDeAjusteDeCosto {
   movimientoDeEntradaId: string;
   absorbidoCentavos: number;
   aResultadosCentavos: number;
+  /** El tipo de la entrada y a qué salidas fue lo que no se absorbió (CT-INV-b); CU-CT-b usa `porSalida`. */
+  tipoDeInventario: string;
+  porSalida: PorSalida[];
+  sinSalidaCentavos: number;
 }
 
 declare module './mediador.contratos.js' {

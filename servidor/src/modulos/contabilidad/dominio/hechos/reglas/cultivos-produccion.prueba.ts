@@ -81,15 +81,17 @@ describe('insumos aplicados (§9.3)', () => {
     expect(recalcular('al_ciclo', 300)).toMatchObject({
       tipo: 'en_espera',
       codigo: 'recalculo_pendiente_de_inventarios',
-      partida: { accesoria: true, lineas: [{ rol: 'cultivos_en_proceso', debe: 300 }, { haber: 300 }] },
+      partidas: [{ accesoria: true, lineas: [{ rol: 'cultivos_en_proceso', debe: 300 }, { haber: 300 }] }],
     });
     expect(recalcular('a_variacion', -300)).toMatchObject({
-      partida: {
-        lineas: [
-          { rol: 'variacion_de_produccion_agricola', haber: 300 },
-          { rol: 'inventario', debe: 300 },
-        ],
-      },
+      partidas: [
+        {
+          lineas: [
+            { rol: 'variacion_de_produccion_agricola', haber: 300 },
+            { rol: 'inventario', debe: 300 },
+          ],
+        },
+      ],
     });
     expect(recalcular('al_ciclo', 0).tipo).toBe('sin_partida');
   });

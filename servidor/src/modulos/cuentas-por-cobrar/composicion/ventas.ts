@@ -29,7 +29,6 @@ import {
   ConfiguracionDeCobrosEnElSistema,
   EntornoDelCobroEnElSistema,
 } from '../infraestructura/entorno-y-configuracion-del-cobro.js';
-import { AnulacionDeCobrosDrizzle } from '../infraestructura/persistencia/anulacion-de-cobros.drizzle.js';
 import { CondicionesDeClientesDrizzle } from '../infraestructura/persistencia/condiciones-de-clientes.drizzle.js';
 import { ConsultasDeCobrosDrizzle } from '../infraestructura/persistencia/consultas-de-cobros.drizzle.js';
 import { ConsultasDePagosEnCajaDrizzle } from '../infraestructura/persistencia/consultas-de-pagos-en-caja.drizzle.js';
@@ -40,13 +39,14 @@ import { RepositorioDePedidosDrizzle } from '../infraestructura/persistencia/rep
 import { SaldosAlCorteDrizzle } from '../infraestructura/persistencia/saldos-al-corte.drizzle.js';
 import { VentasEnCarteraDrizzle } from '../infraestructura/persistencia/ventas-en-cartera.drizzle.js';
 import { PlazoPorOmisionEnConfiguracion } from '../infraestructura/plazo-por-omision-en-configuracion.js';
+import { piezasParaDeshacerCobros } from './deshacer-cobro.js';
 import { guardiaDeFunciones } from './funciones.js';
 
 /** La cartera de clientes de las ventas al fiado, mixtas y de pedidos. */
 function carteraDeVenta(correlativos: ReturnType<typeof dependenciasCompartidas>['correlativos']) {
   return {
     ventas: new VentasEnCarteraDrizzle(),
-    anulacion: new AnulacionDeCobrosDrizzle(),
+    deshacer: piezasParaDeshacerCobros(),
     condiciones: new CondicionesDeClientesDrizzle(),
     saldos: new SaldosAlCorteDrizzle(),
     plazo: new PlazoPorOmisionEnConfiguracion(),

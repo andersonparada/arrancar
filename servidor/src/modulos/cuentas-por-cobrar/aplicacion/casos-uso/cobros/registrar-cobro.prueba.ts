@@ -96,6 +96,21 @@ describe('cobro de un comprobante de control en la oficina', () => {
   });
 });
 
+describe('diferencia menor al cobrar', () => {
+  it('lo perdonado también baja el saldo nuevo del recibo: la factura queda saldada', async () => {
+    const cargo = e.factura(30000);
+    e.deudas.deudas.set('cobro', 30000);
+    const pedido = e.pedido({
+      monto: '299.50',
+      aplicaciones: [{ cargoId: cargo.id, monto: '299.50' }],
+      diferenciasMenores: [{ cargoId: cargo.id, monto: '0.50' }],
+      puedeAjustar: true,
+    });
+    await e.caso().ejecutar(operador, pedido);
+    expect(e.cobros.cobros[0]).toMatchObject({ saldoAnteriorCentavos: 30000, saldoNuevoCentavos: 0 });
+  });
+});
+
 describe('cobro con una nota ligada', () => {
   it('usa el monto de la nota, la liga a un solo cobro y no toca Bancos', async () => {
     const cargo = e.factura();

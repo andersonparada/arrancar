@@ -55,6 +55,20 @@ describe('repartirCifras (§7.6)', () => {
     expect(nuevo.costoQueNoAplicaCentavos + origen.costoQueNoAplicaCentavos).toBe(5);
   });
 
+  it('un activo sin valor en libros no deja una parte con un centavo negativo por el redondeo (CT-ORI-e)', () => {
+    const cifras = {
+      ...SILLAS,
+      costoQueAplicaCentavos: 10_001,
+      costoQueNoAplicaCentavos: 10_001,
+      acumuladaContableCentavos: 20_002,
+    };
+
+    const { nuevo, origen } = repartirCifras(cifras, { separadas: 1, original: 2 });
+
+    for (const parte of [nuevo, origen])
+      expect(parte.acumuladaContableCentavos).toBe(parte.costoQueAplicaCentavos + parte.costoQueNoAplicaCentavos);
+  });
+
   it('sin tramo fiscal no inventa la base del porcentaje', () => {
     const { nuevo, origen } = repartirCifras(
       { ...SILLAS, baseDelPorcentajeCentavos: null },

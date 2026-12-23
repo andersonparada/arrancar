@@ -173,6 +173,7 @@ describe('devoluciones y ajustes', () => {
     anioDeNumero: 0,
     fecha: HOY,
     monto: '15.00',
+    medio: 'efectivo' as const,
     motivo: 'Devolución de lo cobrado de más',
   });
 
@@ -196,7 +197,6 @@ describe('devoluciones y ajustes', () => {
     ['sin motivo', { motivo: '' }, 'devoluciones_motivo_largo'],
     ['en dólares', { moneda: 'USD' }, 'devoluciones_solo_quetzales'],
     ['anulada sin quién ni por qué', { estado: 'anulado' }, 'devoluciones_anulacion_completa'],
-    ['con un movimiento de banco que no existe', { movimientoId: randomUUID() }, 'devoluciones_movimiento_fk'],
   ] as const)('rechaza una devolución %s', async (_caso, cambios, restriccion) => {
     expect(await constraintDe(meter(devoluciones, { ...devolucion(), ...cambios }))).toBe(restriccion);
   });

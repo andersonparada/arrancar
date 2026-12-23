@@ -5,7 +5,7 @@ import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { ResumenDeAplicacion } from '../../composables/aplicaciones/edicion-de-aplicacion';
 
 /** Cuánto va a rebajar la nota y cuánto le queda libre, siempre a la vista (pegado abajo en el celular). */
-defineProps<{ resumen: ResumenDeAplicacion; enviando: boolean }>();
+defineProps<{ resumen: ResumenDeAplicacion; enviando: boolean; textoDelBoton?: string }>();
 defineEmits<{ cancelar: [] }>();
 const dinero = (centavos: number): string => formatearMonto(centavosATexto(centavos));
 </script>
@@ -31,7 +31,9 @@ const dinero = (centavos: number): string => formatearMonto(centavosATexto(centa
     </p>
     <div class="flex gap-2 sm:justify-end">
       <BotonBase variante="secundario" class="flex-1 sm:flex-none" @click="$emit('cancelar')">Cancelar</BotonBase>
-      <BotonBase tipo="submit" class="flex-1 sm:flex-none" :cargando="enviando">Aplicar la nota</BotonBase>
+      <BotonBase tipo="submit" class="flex-1 sm:flex-none" :cargando="enviando">
+        {{ textoDelBoton ?? 'Aplicar la nota' }}
+      </BotonBase>
     </div>
   </div>
 </template>

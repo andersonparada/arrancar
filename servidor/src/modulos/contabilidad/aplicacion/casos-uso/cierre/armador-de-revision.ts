@@ -12,6 +12,8 @@ import type { DependenciasDeCierre } from './dependencias-de-cierre.js';
 import {
   hallazgoDeHechos,
   hallazgoDeMesesAtrasados,
+  hallazgoDeNotasAntiguas,
+  hallazgoDeSoportesAntiguos,
   hallazgoDePartidasSinContabilizar,
   hallazgoDeRegistrosTardios,
   hallazgoDelCorteDeProveedores,
@@ -97,6 +99,8 @@ export class ArmadorDeRevision {
       }),
       ...hallazgoDePartidasSinContabilizar(await consultas.partidasSinContabilizar(fechas)),
       ...hallazgoDeRegistrosTardios(await consultas.registrosTardios(clave)),
+      ...hallazgoDeNotasAntiguas(await consultas.hechosConAviso(clave, 'nota_de_ejercicio_anterior')),
+      ...hallazgoDeSoportesAntiguos(await consultas.hechosConAviso(clave, 'soporte_de_ejercicio_anterior')),
     ];
   }
 

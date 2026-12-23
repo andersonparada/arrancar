@@ -6,7 +6,9 @@ import type {
   CambioDeEstadoDeAjuste,
   CorreccionDeLinea,
   CostoDeLinea,
+  LineaPorCompletar,
   RepositorioDeAjustes,
+  SoporteCompletado,
 } from '../aplicacion/puertos/repositorio-de-ajustes.js';
 import type { SalidaCorregible } from '../dominio/correccion-de-salida.js';
 import type { EntradaParaSobrante, OrigenDeEntrada } from '../dominio/costeo/ultima-entrada.js';
@@ -18,6 +20,8 @@ import { conSoporteDeLaLinea } from '../dominio/soporte-de-faltante.js';
 export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjustes {
   readonly guardados = new Map<string, AjusteGuardado>();
   readonly bloqueados: string[] = [];
+  /** Lo que la aprobación congela de cada línea: su movimiento y si el faltante tenía soporte. */
+  private readonly alAprobar = new Map<string, Pick<CostoDeLinea, 'conSoporte' | 'movimientoId'>>();
 
   constructor(private readonly kardex: KardexEnMemoria) {}
 
@@ -49,6 +53,7 @@ export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjuste
     const linea = [...this.guardados.values()].flatMap((a) => a.lineas).find((l) => l.id === lineaId)!;
     linea.costoTotal = costo.costoTotal;
     linea.requiereFactura = costo.requiereFactura;
+    this.alAprobar.set(lineaId, { conSoporte: costo.conSoporte, movimientoId: costo.movimientoId });
   }
 
   async ponerSoporte(lineaId: string, archivoId: string | null): Promise<void> {
@@ -56,6 +61,25 @@ export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjuste
   }
 
   async corregirLinea(lineaId: string, cambio: CorreccionDeLinea): Promise<void> {
+    const linea = [...this.guardados.values()].flatMap((a) => a.lineas).find((l) => l.id === lineaId)!;
+    Object.assign(linea, cambio);
+  }
+
+  async lineaPorCompletar(ajusteId: string, lineaId: string): Promise<LineaPorCompletar | null> {
+    const linea = this.guardados.get(ajusteId)?.lineas.find((l) => l.id === lineaId);
+    if (!linea) return null;
+    const { soporteNumero, soporteArchivoId } = linea;
+    const congelado = this.alAprobar.get(lineaId) ?? { conSoporte: null, movimientoId: '' };
+    return { id: lineaId, soporteNumero, soporteArchivoId, ...congelado };
+  }
+
+  async completarSoporte(lineaId: string, soporte: SoporteCompletado): Promise<void> {
+    const { soporteNumero, soporteArchivoId } = soporte;
+    await this.corregirSoporte(lineaId, { soporteNumero, soporteArchivoId });
+    this.alAprobar.get(lineaId)!.conSoporte = true;
+  }
+
+  private async corregirSoporte(lineaId: string, cambio: object): Promise<void> {
     const linea = [...this.guardados.values()].flatMap((a) => a.lineas).find((l) => l.id === lineaId)!;
     Object.assign(linea, cambio);
   }

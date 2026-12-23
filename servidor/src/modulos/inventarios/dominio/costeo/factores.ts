@@ -1,4 +1,5 @@
 import { FactorInicialFaltante } from './errores.js';
+import type { Trayectorias } from './trayectorias.js';
 import type { Factor } from './tipos.js';
 
 const UNO: Factor = { numerador: 1n, denominador: 1n };
@@ -28,7 +29,11 @@ export class SeguimientoDeFactores {
   private readonly factores = new Map<string, Factor>();
   private readonly objetivos: ReadonlySet<string>;
 
-  constructor(objetivos: ReadonlySet<string>, iniciales: ReadonlyMap<string, Factor> = new Map()) {
+  constructor(
+    objetivos: ReadonlySet<string>,
+    iniciales: ReadonlyMap<string, Factor> = new Map(),
+    private readonly trayectorias?: Trayectorias,
+  ) {
     this.objetivos = objetivos;
     for (const id of objetivos) {
       const inicial = iniciales.get(id);
@@ -38,15 +43,19 @@ export class SeguimientoDeFactores {
 
   /** Una entrada que se registra en el recorrido empieza en 1: las salidas anteriores no la tocaron. */
   alEntrar(id: string): void {
-    if (this.objetivos.has(id)) this.factores.set(id, UNO);
+    if (!this.objetivos.has(id)) return;
+    this.factores.set(id, UNO);
+    this.trayectorias?.reiniciar(id);
   }
 
   /** Una salida de `cantidad` cuando había `existenciaAntes` en el artículo. */
-  alSalir(existenciaAntes: bigint, cantidad: bigint): void {
+  alSalir(existenciaAntes: bigint, cantidad: bigint, salidaId = ''): void {
     if (existenciaAntes <= 0n || cantidad <= 0n) return;
     for (const [id, f] of this.factores) {
       const numerador = f.numerador * (existenciaAntes - cantidad);
-      this.factores.set(id, reducir({ numerador, denominador: f.denominador * existenciaAntes }));
+      const factor = reducir({ numerador, denominador: f.denominador * existenciaAntes });
+      this.factores.set(id, factor);
+      this.trayectorias?.anotar(id, { salidaId, factor });
     }
   }
 

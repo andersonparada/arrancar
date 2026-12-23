@@ -64,7 +64,7 @@ export class ReplaneadorDeAsignaciones {
     if ((await this.cancelador.cancelar(operador, { plan: cancelacion, causa })) === 0) return;
     if (!nueva) return this.dejarAnteriorAlInicio(evento, datos.plan.fechaDelHecho);
     const partida = await this.resolutor.completar(nueva, { evento, contexto });
-    await this.generador.generar(operador, { eventoId: causa.eventoId, plan: partida });
+    await this.generador.generar(operador, { eventoId: causa.eventoId, planes: [partida] });
   }
 
   private dejarAnteriorAlInicio(evento: EventoParaRegla, fechaDelHecho: string): Promise<void> {

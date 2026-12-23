@@ -225,6 +225,27 @@
       "when": 1797940448035,
       "tag": "0031_ct_inv_historia_de_descartes",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797967163279,
+      "tag": "0032_ct_inv_repartos_por_salida",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797967223434,
+      "tag": "0033_ct_inv_movimiento_y_soporte_del_ajuste",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797967237103,
+      "tag": "0034_ct_inv_destinos_de_movimientos",
+      "breakpoints": true
     }
   ]
 }

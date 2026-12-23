@@ -57,23 +57,6 @@ declare module '../eventos/bus-eventos.js' {
       enConstruccion: boolean;
       tipoDeRegistro: 'activo' | 'bien_de_control' | 'de_terceros';
     };
-    /** Se registró una mejora o un costo posterior en un activo en uso (los exceso son de una nota de crédito, V-6). */
-    'activos-fijos.mejora_capitalizada': {
-      empresaId: string;
-      activoId: string;
-      claseId: string;
-      incisoFiscal: string;
-      localidadId: string | null;
-      departamentoId: string | null;
-      fecha: string;
-      periodo: string;
-      mejoraId: string;
-      clase: 'mejora' | 'costo_posterior';
-      montoCentavos: number;
-      vidaUtilRestanteContableMeses: number | null;
-      excesoContableCentavos: number;
-      excesoFiscalCentavos: number;
-    };
     /** Cambió la matrícula o el catastro de un edificio: la base fiscal se recalcula hacia adelante. */
     'activos-fijos.base_fiscal_cambiada': {
       empresaId: string;

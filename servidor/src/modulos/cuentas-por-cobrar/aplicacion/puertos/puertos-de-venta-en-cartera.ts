@@ -42,30 +42,7 @@ export interface ReciboPorAnular {
   pagoDeVentaId: string | null;
 }
 
-export interface DatosDeAnulacionDeCobro {
-  anuladoPor: string;
-  motivo: string;
-  fecha: string;
-}
-
-/** Un ajuste por diferencia menor que se anuló junto con su recibo, como estaba antes. */
-export interface AjusteAnulado {
-  id: string;
-  documentoId: string;
-  monto: string;
-  fecha: string;
-  motivo: string;
-}
-
-export interface CobrosAnulados {
-  /** Los cargos que volvieron a deber. */
-  cargoIds: string[];
-  ajustes: AjusteAnulado[];
-}
-
-export interface AnulacionDeCobros {
-  /** Los recibos del mismo pago que ese cobro, bloqueados; vacío si no existe. */
+export interface RecibosDelPago {
+  /** Los recibos del mismo pago que ese cobro, bloqueados en orden de id; vacío si no existe. */
   delPago(cobroId: string): Promise<ReciboPorAnular[]>;
-  /** Anula los recibos, suelta lo que abonaron y anula los ajustes que dependían de ellos. */
-  anular(cobroIds: readonly string[], datos: DatosDeAnulacionDeCobro): Promise<CobrosAnulados>;
 }

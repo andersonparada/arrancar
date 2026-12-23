@@ -7615,6 +7615,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cuenta sin importar el orden, el cierre compara las cuentas de Inventarios aun con el auxiliar en cero y quedó probado el todo o
   nada de varias partidas. La migración de roles de Contabilidad pasó a la `0021`. Detalle en
   `docs/modulos/diseno-contabilidad.md` («CT-INV-a: respuesta del representante a la segunda revisión»).
+- **2026-12-22, CT-INV-b: diseño de datos (Contabilidad e Inventarios; sin código).** Cuánto de un flete, una rebaja o un recálculo toca
+  a cada salida ya hecha (`inventarios.repartos_por_salida`), con su partida según el destino; soporte de un faltante que llega
+  después; anular tras cambiar el tipo del artículo, con un arrastre entre tipos; puentes con saldo y el módulo apagado visibles en
+  el cierre; `recuperacion_de_costos`. Se encontró que quien ve una sola bodega se salta el rechazo de recalcular una salida a obra:
+  se corrige en este paso. Preguntas B-P1 a B-P7 al contador y al representante. Detalle en `docs/modulos/diseno-contabilidad.md`
+  («CT-INV-b: diseño de datos»).
 - **2026-12-22, CU-CT-b (Cultivos y Contabilidad, servidor), en parte.** Se contabilizan los insumos aplicados y su anulación, la
   cosecha en sus tres valuaciones, la plantación en producción y el ajuste de la renta al cerrar; el cierre y los recálculos
   quedan visibles en espera hasta CT-INV-b (paso nuevo CU-CT-c). La hoja de costo suma «Deterioro del cierre»; «Otros ingresos»
@@ -7649,14 +7655,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   fecha (no por el `periodo` de sus cuotas) y el costo de una división anulada no cuenta en ningún corte: antes el origen perdía
   costo que nadie recibía. Se agregaron las pruebas 6 y 8 por la API. Detalle en el mismo documento, «CT-ORI-b, divisiones en el
   corte y pruebas 6 y 8».
-- **2026-12-22 — CXC-3b (Ventas y cobros, servidor): pago en caja, recibo de pago y traslado de deuda.** Rutas
-  `/cuentas-por-cobrar/pagos` (permiso `pagos.recibir`), recibos por clase agrupados por pago, y `sustituyeCargos` al
-  recibir un documento. Migración `0013_cxc_3b_pago_en_caja`. Decisiones y pendientes en `diseno-ventas-y-caja.md`,
-  «CXC-3b, decisiones y pendientes». Las pantallas (cobro en caja y recibos) se programaron el mismo día.
-- **2026-12-22 — CXC-3b, correcciones de la revisión.** El recibo se reimprime como se entregó aunque la deuda se haya
-  trasladado; los ajustes de diferencia menor se trasladan (solo el castigo vigente lo impide); la idempotencia del pago
-  compara el contenido; el anticipo de oficina exige la clase del recibo; el límite de consultas deja auditoría. Se
-  regeneró la `0013` (no estaba en `main`). Respuesta del representante en `diseno-ventas-y-caja.md`, §24.5.
 - **2026-12-22 — VCJ-4i (Ventas y cobros, servidor): venta con descarga de Inventarios.** Se venden artículos, platillos y combos
   con existencia; la venta ordena la salida a Inventarios (sin escribir sus tablas), deja «por descargar» lo que no alcanza o la
   bloquea según la empresa, y al anular pregunta si volvió la mercadería. Existencias para el mostrador, «vender sin control» y
@@ -7677,3 +7675,49 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   vuelva la mercadería pide la causa concreta y avisa que la salida por venta sigue en Inventarios hasta **VCJ-4j** (nuevo; antes de la
   primera empresa en producción). Se corrigió la devolución de quien no ve la bodega (`usuario_sin_bodega_de_la_caja`). Respuesta del
   representante del usuario en `diseno-ventas-y-caja.md` §24.5.
+- **2026-12-22 — CXC-3b (Ventas y cobros, servidor): pago en caja, recibo de pago y traslado de deuda.** Rutas
+  `/cuentas-por-cobrar/pagos` (permiso `pagos.recibir`), recibos por clase agrupados por pago, y `sustituyeCargos` al
+  recibir un documento. Migración `0013_cxc_3b_pago_en_caja`. Decisiones y pendientes en `diseno-ventas-y-caja.md`,
+  «CXC-3b, decisiones y pendientes». Las pantallas (cobro en caja y recibos) se programaron el mismo día.
+- **2026-12-22 — CXC-3b, correcciones de la revisión.** El recibo se reimprime como se entregó aunque la deuda se haya
+  trasladado; los ajustes de diferencia menor se trasladan (solo el castigo vigente lo impide); la idempotencia del pago
+  compara el contenido; el anticipo de oficina exige la clase del recibo; el límite de consultas deja auditoría. Se
+  regeneró la `0013` (no estaba en `main`). Respuesta del representante en `diseno-ventas-y-caja.md`, §24.5.
+- **2026-12-22, CT-ORI-e (exceso contable de una nota de crédito): diseño de datos.** El exceso se mide contra cero, rebaja la acumulada
+  contable mientras la nota esté vigente y se devuelve al anularla, con el evento nuevo `activos-fijos.mejora_anulada`. Sin tablas ni
+  columnas nuevas: índices y `check` en Activos fijos (`0016`). Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-e: diseño de datos (2026-12-22)».
+
+- **2026-12-22, CT-ORI-e: servidor hecho.** La nota de crédito rebaja la acumulada contable del auxiliar (nunca hay valor en libros negativo por el
+  exceso, salvo las desviaciones aceptadas), su anulación lo devuelve con el evento `activos-fijos.mejora_anulada` y una nota no se fecha antes de una
+  mejora que suma. Migración de Activos fijos `0016`. Detalle en el mismo documento.
+- **2026-12-22, CT-ORI-e: hallazgos de la revisión.** `contador-guatemala` validó C-1 a C-4 (correcto con ajustes) y el representante decidió P-1
+  (se rechaza la nota anterior a una mejora, con mensaje nuevo) y P-2 (se permite anular, con aviso en el paso 6). Se completó la prueba 13 y se
+  agregó la del remedio de P-2. Pendiente, antes del primer cliente en producción: el paso 6 (pantalla).
+- **2026-12-22, CT-ORI-e: C-6 respondida y programada.** Una mejora que suma no se fecha antes de una nota de crédito vigente con exceso
+  contable o fiscal (`mejora_anterior_a_una_nota`); sin exceso, con la misma fecha o con la nota anulada, se acepta. Sin migración ni
+  configuración. Pendiente, antes del primer cliente en producción: el paso 6 (pantalla, con la nota de ayuda de C-6).
+
+- **2026-12-22, CT-INV-b (Contabilidad e Inventarios, servidor).** Reparto por salida de fletes, rebajas y recálculos, soporte
+  posterior de un faltante, arrastre al cambiar el tipo del artículo, llave `recuperacion_de_costos` y puentes con el módulo
+  apagado. El representante respondió B-P1 a B-P7. Quedan CT-INV-bc (pantallas) y CU-CT-c, que va **antes del primer
+  cliente que use Cultivos, Inventarios y Contabilidad**. Detalle en `docs/modulos/diseno-contabilidad.md`.
+- **2026-12-22, CT-ORI-c: correcciones de la revisión y respuesta del representante.** El alta de origen lleva su propio mensaje
+  (P-1 = b); la excepción del costo posterior al corte exige además que no haya depreciación acumulada recogida (C-1, validada
+  por `contador-guatemala`; C-2 sin cambios); pruebas de C-1 y de concurrencia. P-2, P-3 y P-4 (nueva) van en el paso nuevo
+  **CT-ORI-f**, obligatorio antes del primer cliente. Detalle en `diseno-contabilidad.md`, «Respuesta del representante del
+  usuario (2026-12-22): CT-ORI-c».
+- **2026-12-22, CT-ORI-c hecho (servidor).** Programado el diseño de abajo, con las respuestas recomendadas de C-1 y C-2; faltan la
+  validación de `contador-guatemala` y las respuestas del representante a P-1, P-2 y P-3. Detalle en `diseno-contabilidad.md`,
+  «CT-ORI-c hecho».
+- **2026-12-22, CT-ORI-c (no se deshace lo que recogió la apertura): diseño de datos.** Tres disparadores de Contabilidad sobre las bajas
+  y los activos de Activos fijos (migración `0027`), sin tablas nuevas, que valen con Contabilidad apagada. Además, al rearmar la
+  apertura se anula la reversa de una puesta en uso registrada tarde, que hoy descuadra. Falta la validación de
+  `contador-guatemala`. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-c: diseño de datos (2026-12-22)».
+- **2026-12-22, CXC-4 y CXC-4c (Ventas y cobros, servidor y pantallas).** Saldo a favor (aplicar, quitar y cruzar entre clases), devolución
+  con su medio y quién recibe, diferencia menor al cobrar o desde la factura, y anular un cobro de oficina. Un cobro directo se anula o se
+  devuelve con la autorización de otra persona; anular nunca cambia los saldos de fechas anteriores. Migraciones `0014` a `0016`. Al unir con
+  CXC-3b, el saldo nuevo del recibo descuenta también lo perdonado. La devolución en efectivo desde un turno abierto pasa a **CXC-3b-R**.
+  Detalle en `diseno-ventas-y-caja.md`, «CXC-4: decisiones» y «CXC-4c: pantallas».
+- **2026-12-22, CT-ORI-ec hecho (cliente).** La pestaña Mejoras de Activos fijos muestra el exceso sobre el valor en libros, avisa al
+  anular una nota de crédito y trae la ayuda de C-1 a C-4 y C-6; se agregó la prueba del texto del exceso en el reporte de movimientos.
+  Falta probarlo en el navegador. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-ec hecho».

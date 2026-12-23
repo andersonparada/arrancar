@@ -39,14 +39,6 @@ declare module '../eventos/bus-eventos.js' {
       /** Lo cobrado al entregar; el anticipo ya se informó al registrarse. */
       pagos: { medioId: string; montoCentavos: number }[];
     };
-    /** Se anuló un recibo de un cliente; `fecha` es el día de la anulación. */
-    'cuentas-por-cobrar.cobro_anulado': {
-      empresaId: string;
-      fecha: string;
-      cobroId: string;
-      clienteId: string;
-      montoCentavos: number;
-    };
     /** Se anuló una venta; `fecha` es el día de la anulación. */
     'cuentas-por-cobrar.venta_anulada': {
       empresaId: string;

@@ -66,7 +66,10 @@ export async function armarEscenarioDeHechos() {
     proveedores: new ProveedoresEnMemoria({ 'prov-1': { terceroId: 'tercero-1', categoriaId: null } }),
     origenes: new OrigenesEnMemoria(base.partidas),
     calendario: new CalendarioEnMemoria(base.periodos),
-    politicas: { comisionesConFactura: async () => 'por_libro_de_compras' },
+    politicas: {
+      comisionesConFactura: async () => 'por_libro_de_compras',
+      ajusteDeLoSalido: async () => 'segun_destino',
+    },
     catalogo: catalogoDeReglasDeContabilizacion(),
     pendientes: eventos,
   };

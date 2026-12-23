@@ -1,6 +1,7 @@
 import type { DatosComunes, RenglonDeEvento } from '../../../../core/contratos/inventarios.contratos.js';
 import type { RolDeCuenta } from '../../../../core/contratos/contabilidad.contratos.js';
 import type { EventoParaRegla, LineaPlanificada, PartidaPlanificada, PlanDeHecho } from '../plan-de-hecho.js';
+import { RECUPERACION_DE_COSTOS } from './recuperacion-de-costos.js';
 import { glosaDe } from './glosas.js';
 import {
   costoDeVentas,
@@ -21,13 +22,13 @@ const alPuente = (monto: number): LineaPlanificada => ({
   haber: monto,
 });
 
-type Cargo = (renglon: RenglonDeEvento, evento: EventoParaRegla) => LineaPlanificada[];
+export type Cargo = (renglon: RenglonDeEvento, evento: EventoParaRegla) => LineaPlanificada[];
 type Lado = 'debe' | 'haber';
 
 const enLado = (lado: Lado, monto: number) => (lado === 'debe' ? { debe: monto, haber: 0 } : { debe: 0, haber: monto });
 
 /** El costo de un renglón que no está en el puente, con su IVA no acreditable aparte, como lo cargó o abonó el libro. */
-function partesDelGasto(
+export function partesDelGasto(
   renglon: RenglonDeEvento,
   { lado, cuenta }: { lado: Lado; cuenta: Omit<LineaPlanificada, 'debe' | 'haber'> },
 ): LineaPlanificada[] {
@@ -47,14 +48,19 @@ function haberDeLaCompra(renglon: RenglonDeEvento, evento: EventoParaRegla): Lin
  * Lo que la compra había llevado a gasto se saca según dónde quedó ese gasto (regla A/B/C). Las listas llevan todo el
  * Haber, también lo del puente, porque quien resuelve el origen lo reemplaza entero.
  */
-function segunLaCompra(datos: DatosDeEntrada, haber: LineaPlanificada[]): PartidaPlanificada['segunElOrigen'] {
+export function segunLaCompra(
+  datos: Pick<DatosDeEntrada, 'documentoDeCompraId'>,
+  haber: LineaPlanificada[],
+): PartidaPlanificada['segunElOrigen'] {
   if (!datos.documentoDeCompraId || haber.every(({ rol }) => rol === 'puente_compras_de_inventario')) return undefined;
-  const cambiandoElGasto = (rol: RolDeCuenta) =>
-    haber.map((linea) => (linea.rol === 'puente_compras_de_inventario' ? linea : { rol, debe: 0, haber: linea.haber }));
+  const cambiandoElGasto = (cuenta: { rol: RolDeCuenta; llave?: string }) =>
+    haber.map((linea) =>
+      linea.rol === 'puente_compras_de_inventario' ? linea : { ...cuenta, debe: 0, haber: linea.haber },
+    );
   return {
     origen: { modulo: RECURSO_DE_DOCUMENTOS_DE_COMPRA, documentoId: datos.documentoDeCompraId },
-    ejercicioAnterior: cambiandoElGasto('otros_ingresos'),
-    recogidoPorLaApertura: cambiandoElGasto('apertura_por_regularizar'),
+    ejercicioAnterior: cambiandoElGasto(RECUPERACION_DE_COSTOS),
+    recogidoPorLaApertura: cambiandoElGasto({ rol: 'apertura_por_regularizar' }),
   };
 }
 
@@ -95,7 +101,7 @@ const alGasto: Cargo = (renglon, evento) =>
   partesDelGasto(renglon, { lado: 'debe', cuenta: gastoDelConcepto(renglon.conceptoDeGastoId, evento) });
 
 /** La nota corrigió una factura de un ejercicio cerrado: lo que abonó fue otros ingresos. */
-const aOtrosIngresos: Cargo = (renglon) => partesDelGasto(renglon, { lado: 'debe', cuenta: { rol: 'otros_ingresos' } });
+const aOtrosIngresos: Cargo = (renglon) => partesDelGasto(renglon, { lado: 'debe', cuenta: RECUPERACION_DE_COSTOS });
 
 /** La nota es de un ejercicio anterior: todo, también el IVA no acreditable, va al gasto del concepto. */
 const alGastoEntero: Cargo = (renglon, evento) => [
@@ -119,21 +125,29 @@ function lineasDeLaDevolucion(
 }
 
 /**
- * Sin la marca, la nota abonó el gasto y no el puente: la devolución carga esas mismas cuentas, según dónde quedó la
- * nota (C-3). Las listas llevan todo el Debe.
+ * Sin la marca, la nota abonó el gasto y no el puente: quien la sigue en bodega carga esas mismas cuentas, según dónde
+ * quedó la nota (C-3). `debeCon` da el Debe completo con cada forma de cargar el renglón.
  */
-function segunLaNota(datos: DatosDeDevolucion, evento: EventoParaRegla): PartidaPlanificada['segunElOrigen'] {
-  const { documentoDeCompraId: documentoId, renglones } = datos;
-  if (!documentoId || renglones.every(({ lineaEnPuente }) => lineaEnPuente)) return undefined;
-  const debe = (cargo: Cargo) =>
-    renglones.flatMap((renglon) => lineasDeLaDevolucion(renglon, { evento, cargo })).filter((linea) => linea.debe > 0);
+export function segunLaNota(
+  documentoId: string,
+  debeCon: (cargo: Cargo) => LineaPlanificada[],
+): PartidaPlanificada['segunElOrigen'] {
   return {
     lado: 'debe',
     origen: { modulo: RECURSO_DE_DOCUMENTOS_DE_COMPRA, documentoId },
-    siElOrigenAbono: { rol: 'otros_ingresos', lineas: debe(aOtrosIngresos) },
-    ejercicioAnterior: debe(alGastoEntero),
-    recogidoPorLaApertura: debe(aLaApertura),
+    siElOrigenAbono: { ...RECUPERACION_DE_COSTOS, lineas: debeCon(aOtrosIngresos) },
+    avisoDeEjercicioAnterior: 'nota_de_ejercicio_anterior',
+    ejercicioAnterior: debeCon(alGastoEntero),
+    recogidoPorLaApertura: debeCon(aLaApertura),
   };
+}
+
+function segunLaNotaDeLaDevolucion(datos: DatosDeDevolucion, evento: EventoParaRegla) {
+  const { documentoDeCompraId: documentoId, renglones } = datos;
+  if (!documentoId || renglones.every(({ lineaEnPuente }) => lineaEnPuente)) return undefined;
+  return segunLaNota(documentoId, (cargo) =>
+    renglones.flatMap((renglon) => lineasDeLaDevolucion(renglon, { evento, cargo })).filter((linea) => linea.debe > 0),
+  );
 }
 
 type DatosDeDevolucion = DatosComunes & { documentoDeCompraId: string | null };
@@ -147,7 +161,7 @@ export class ReglaDeDevolucionAProveedor extends ReglaDeInventarios<DatosDeDevol
       glosa: glosaDe(`Devolución a proveedor ${datos.numero}`),
       origen: { modulo: ORIGENES_DE_INVENTARIOS.documentos, documentoId: datos.documentoId },
       lineas: datos.renglones.flatMap((renglon) => lineasDeLaDevolucion(renglon, { evento, cargo: alGasto })),
-      segunElOrigen: segunLaNota(datos, evento),
+      segunElOrigen: segunLaNotaDeLaDevolucion(datos, evento),
     });
   }
 }

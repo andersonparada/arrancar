@@ -4,13 +4,12 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
 import { ReciboDeUnaVenta, ReciboSinCaja, ReciboYaAnulado } from '../../../dominio/errores-de-credito.js';
 import { VentaInvalida } from '../../../dominio/errores-de-ventas.js';
-import { CobroAnulado } from '../../../dominio/eventos-de-ventas.js';
 import { autorizarAnulacion } from '../../apoyo/autorizaciones/autorizar-anulacion.js';
 import type { DependenciasDeAnularRecibo } from '../../apoyo/recibos/dependencias-de-anular-recibo.js';
 import { DineroDelRecibo, type DineroDelPago } from '../../apoyo/recibos/dinero-del-recibo.js';
-import { RECURSO_DE_COBROS } from '../../apoyo/ventas/reversion-de-cartera.js';
+import { anularUnRecibo } from '../../apoyo/cobros/anular-un-recibo.js';
 import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
-import type { CobrosAnulados, ReciboPorAnular } from '../../puertos/puertos-de-venta-en-cartera.js';
+import type { ReciboPorAnular } from '../../puertos/puertos-de-venta-en-cartera.js';
 import { tienePermiso } from '../../tiene-permiso.js';
 
 export const PERMISO_ANULAR_RECIBO_DE_TURNO_CERRADO = 'cuentas-por-cobrar.pagos.anular-turno-cerrado';
@@ -67,16 +66,18 @@ export class AnularRecibo extends CasoDeUsoConFuncion<SolicitudDeAnulacionDeReci
     const anulacion = { operador, solicitud, recibos, motivo, fecha };
     await this.autorizar(anulacion, dinero);
     await this.dinero.devolver({ operador, dinero, turnoId: solicitud.turnoId, motivo, fecha });
-    const anulados = await this.dependencias.anulacion.anular(
-      recibos.map((recibo) => recibo.cobroId),
-      { anuladoPor: operador.usuarioId, motivo, fecha },
-    );
-    await this.soltarLosCargos(operador, anulados.cargoIds);
-    await this.dejarRastro(anulacion, anulados);
+    await this.anularLosRecibos(anulacion);
+  }
+
+  private async anularLosRecibos({ operador, recibos, motivo, fecha }: Anulacion): Promise<void> {
+    const { deshacer, publicadorEventos } = this.dependencias;
+    for (const { cobroId } of recibos) {
+      await publicadorEventos.publicar(await anularUnRecibo(deshacer, operador, { cobroId, motivo, fecha }));
+    }
   }
 
   private async anulables(cobroId: string): Promise<ReciboPorAnular[]> {
-    const delGrupo = await this.dependencias.anulacion.delPago(cobroId);
+    const delGrupo = await this.dependencias.recibos.delPago(cobroId);
     if (delGrupo.length === 0) throw new RecursoNoEncontrado('El recibo');
     if (delGrupo.some((recibo) => recibo.pagoDeVentaId)) {
       throw new ReciboDeUnaVenta('Este recibo nació de una venta: se anula anulando la venta.');
@@ -99,44 +100,6 @@ export class AnularRecibo extends CasoDeUsoConFuncion<SolicitudDeAnulacionDeReci
       autorizacionId: solicitud.autorizacionId,
       permisoDelPasado: dinero.delPasado ? PERMISO_ANULAR_RECIBO_DE_TURNO_CERRADO : null,
     });
-  }
-
-  /** El cargo que se queda sin movimientos vuelve a quedar pendiente en Libro de ventas. */
-  private async soltarLosCargos(operador: Operador, cargoIds: readonly string[]): Promise<void> {
-    const { documentos, movimientosDeDocumentos, libro } = this.dependencias;
-    for (const cargoId of cargoIds) {
-      const cargo = await documentos.buscarPorId(cargoId, true);
-      if (!cargo || cargo.estado !== 'vigente' || !cargo.documentoId) continue;
-      if (!(await movimientosDeDocumentos.tieneMovimientosVigentes(cargo))) {
-        await libro.marcar(operador, cargo.documentoId, false);
-      }
-    }
-  }
-
-  private async dejarRastro(
-    { operador, recibos, motivo, fecha }: Anulacion,
-    { ajustes }: CobrosAnulados,
-  ): Promise<void> {
-    const { auditoria, publicadorEventos } = this.dependencias;
-    const rastro = { accion: 'anular', motivo } as const;
-    for (const recibo of recibos) {
-      await auditoria.registrar({
-        ...rastro,
-        ...{ recurso: RECURSO_DE_COBROS, registroId: recibo.cobroId, anterior: recibo },
-      });
-    }
-    for (const ajuste of ajustes) {
-      await auditoria.registrar({
-        ...rastro,
-        ...{ recurso: 'cuentas-por-cobrar.ajustes', registroId: ajuste.id, anterior: ajuste },
-      });
-    }
-    await publicadorEventos.publicar(
-      recibos.map(
-        ({ cobroId, clienteId, montoCentavos }) =>
-          new CobroAnulado({ empresaId: operador.empresaId, fecha, cobroId, clienteId, montoCentavos }),
-      ),
-    );
   }
 }
 

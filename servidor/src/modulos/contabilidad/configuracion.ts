@@ -37,4 +37,13 @@ export const configuracionDeContabilidad: DefinicionConfiguracion[] = [
     predeterminado: 30,
     niveles: ['empresa'],
   }),
+  definirConfiguracion({
+    clave: 'contabilidad.inventarios.ajuste_de_lo_salido',
+    descripcion:
+      'A dónde va la parte de un flete o una rebaja que corresponde a mercadería ya salida: a la cuenta de cada salida o todo a costo de ventas. El retiro del dueño, el faltante sin soporte y las obras siguen siempre su cuenta.',
+    esquema: z.enum(['segun_destino', 'costo_de_ventas']),
+    predeterminado: 'segun_destino',
+    niveles: ['empresa'],
+    auditada: true,
+  }),
 ];

@@ -46,7 +46,7 @@ interface OpcionesDeActivoEnUso {
 /** Las mejoras, las revisiones y el cambio de matrícula con todo en memoria, sobre un activo puesto en uso. */
 export function armarMejoras() {
   const base = armarUso();
-  const mejoras = new MejorasEnMemoria(base.costos);
+  const mejoras = new MejorasEnMemoria(base.costos, base.tramos);
   const historial = new HistorialEnMemoria();
   const publicador = new PublicadorEventosEnMemoria();
   const reloj = new RelojFijo('2027-06-15');

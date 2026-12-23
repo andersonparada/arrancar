@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { RequiereCuentasPorCobrar, VentaConAbonos } from '../../../dominio/errores-de-credito.js';
 import type { VentaParaAnular } from '../../puertos/puertos-de-ventas.js';
 import type { CobroDeVenta } from '../../puertos/puertos-de-venta-en-cartera.js';
+import { anularUnRecibo } from '../cobros/anular-un-recibo.js';
 import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
 
 export const RECURSO_DE_COBROS = 'cuentas-por-cobrar.cobros';
@@ -40,17 +41,10 @@ export class ReversionDeCartera {
   }
 
   private async anularRecibos({ operador, motivo, hoy }: AnulacionEnCartera, recibos: CobroDeVenta[]) {
-    if (recibos.length === 0) return;
-    const { cartera, auditoria } = this.dependencias;
-    await cartera.anulacion.anular(
-      recibos.map((recibo) => recibo.cobroId),
-      { anuladoPor: operador.usuarioId, motivo, fecha: hoy },
-    );
-    for (const recibo of recibos) {
-      await auditoria.registrar({
-        ...{ recurso: RECURSO_DE_COBROS, registroId: recibo.cobroId, accion: 'anular', motivo },
-        anterior: recibo,
-      });
+    const { cartera, publicadorDeEventos } = this.dependencias;
+    for (const { cobroId } of recibos) {
+      const eventos = await anularUnRecibo(cartera.deshacer, operador, { cobroId, motivo, fecha: hoy });
+      await publicadorDeEventos.publicar(eventos);
     }
   }
 

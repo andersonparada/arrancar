@@ -100,8 +100,11 @@ export class ConsultasDeCorreccionesDrizzle implements ConsultasDeCorrecciones {
         join inventarios.documentos d on d.id = m.documento_id
         left join lateral (
           select l.causa, l.con_soporte from inventarios.lineas_de_ajuste l
-           where l.ajuste_id = d.ajuste_id and l.articulo_id = m.articulo_id and l.lote_id is not distinct from m.lote_id
-             and l.cantidad = m.cantidad
+           where l.ajuste_id = d.ajuste_id
+             and (l.movimiento_id = m.id
+                  or (l.movimiento_id is null and l.articulo_id = m.articulo_id
+                      and l.lote_id is not distinct from m.lote_id and l.cantidad = m.cantidad))
+           order by l.movimiento_id nulls last, l.orden
            limit 1) f on true
        where m.id = ${movimientoId}::uuid and m.tipo = 'salida'`);
     return rows[0] ? aSalida(rows[0]) : null;
