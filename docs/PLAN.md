@@ -7649,3 +7649,16 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   fecha (no por el `periodo` de sus cuotas) y el costo de una división anulada no cuenta en ningún corte: antes el origen perdía
   costo que nadie recibía. Se agregaron las pruebas 6 y 8 por la API. Detalle en el mismo documento, «CT-ORI-b, divisiones en el
   corte y pruebas 6 y 8».
+- **2026-12-22, CT-ORI-e (exceso contable de una nota de crédito): diseño de datos.** El exceso se mide contra cero, rebaja la acumulada
+  contable mientras la nota esté vigente y se devuelve al anularla, con el evento nuevo `activos-fijos.mejora_anulada`. Sin tablas ni
+  columnas nuevas: índices y `check` en Activos fijos (`0016`). Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-e: diseño de datos (2026-12-22)».
+
+- **2026-12-22, CT-ORI-e: servidor hecho.** La nota de crédito rebaja la acumulada contable del auxiliar (nunca hay valor en libros negativo por el
+  exceso, salvo las desviaciones aceptadas), su anulación lo devuelve con el evento `activos-fijos.mejora_anulada` y una nota no se fecha antes de una
+  mejora que suma. Migración de Activos fijos `0016`. Detalle en el mismo documento.
+- **2026-12-22, CT-ORI-e: hallazgos de la revisión.** `contador-guatemala` validó C-1 a C-4 (correcto con ajustes) y el representante decidió P-1
+  (se rechaza la nota anterior a una mejora, con mensaje nuevo) y P-2 (se permite anular, con aviso en el paso 6). Se completó la prueba 13 y se
+  agregó la del remedio de P-2. Pendiente, antes del primer cliente en producción: el paso 6 (pantalla).
+- **2026-12-22, CT-ORI-e: C-6 respondida y programada.** Una mejora que suma no se fecha antes de una nota de crédito vigente con exceso
+  contable o fiscal (`mejora_anterior_a_una_nota`); sin exceso, con la misma fecha o con la nota anulada, se acepta. Sin migración ni
+  configuración. Pendiente, antes del primer cliente en producción: el paso 6 (pantalla, con la nota de ayuda de C-6).

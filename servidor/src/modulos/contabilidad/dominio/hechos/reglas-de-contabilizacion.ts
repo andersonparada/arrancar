@@ -6,6 +6,7 @@ import {
   ReglaDeCostoAnulado,
   ReglaDeMejoraCapitalizada,
 } from './reglas/activos-fijos-costos.js';
+import { ReglaDeMejoraAnulada } from './reglas/activos-fijos-mejoras.js';
 import { ReglaDeDepreciacionCerrada, ReglaDeDepreciacionReabierta } from './reglas/activos-fijos-depreciacion.js';
 import { ReglaDeActivosFijosSinPartida } from './reglas/activos-fijos-sin-partida.js';
 import { reglasDeCultivos } from './reglas/cultivos-catalogo.js';
@@ -138,6 +139,7 @@ function reglasDeActivosFijos(): ReglaDeHecho[] {
     new ReglaDeActivoPuestoEnUso(),
     new ReglaDeActivoDevueltoAConstruccion(),
     new ReglaDeMejoraCapitalizada(),
+    new ReglaDeMejoraAnulada(),
     new ReglaDeActivoDadoDeBaja(),
     new ReglaDeActivoVendido(),
     new ReglaDeBajaAnulada(),

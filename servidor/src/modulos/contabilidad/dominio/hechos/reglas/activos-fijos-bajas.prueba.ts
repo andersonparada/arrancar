@@ -39,6 +39,24 @@ describe('bajas y ventas', () => {
     expect(descuadre(plan)).toBe(0);
   });
 
+  it('con la acumulada negativa de unos días, va al Haber y la partida cuadra (CT-ORI-e)', () => {
+    const plan = new ReglaDeActivoDadoDeBaja().planear(
+      evento('activos-fijos.activo_dado_de_baja', {
+        ...salida,
+        causa: 'robo',
+        depreciacionAcumuladaContableCentavos: -50_000,
+        valorEnLibrosCentavos: 300_000,
+      }),
+    );
+
+    expect(lineasDe(plan)).toMatchObject([
+      { rol: 'activo_fijo', haber: 250_000 },
+      { rol: 'depreciacion_acumulada', debe: 0, haber: 50_000 },
+      { rol: 'perdida_en_baja_de_activos', debe: 300_000 },
+    ]);
+    expect(descuadre(plan)).toBe(0);
+  });
+
   it('un bien de control (sin costo en libros) no lleva partida al darlo de baja', () => {
     const plan = new ReglaDeActivoDadoDeBaja().planear(
       evento('activos-fijos.activo_dado_de_baja', {

@@ -113,6 +113,13 @@
       "when": 1796876359497,
       "tag": "0015_monto_de_inventario_con_signo",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797975166901,
+      "tag": "0016_ct_ori_e_exceso_contable",
+      "breakpoints": true
     }
   ]
 }

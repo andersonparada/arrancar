@@ -14,6 +14,12 @@ export interface TramosDeCambio extends TramosNuevos {
   divisionId?: string | null;
 }
 
+/** Lo que los tramos de una mejora dejaron de exceso en cada libro, en centavos. */
+export interface ExcesosDeMejora {
+  contableCentavos: number;
+  fiscalCentavos: number;
+}
+
 /** Guarda los tramos de depreciación de los activos (§5.8). La seguridad por empresa (RLS) limita lo que se ve. */
 export interface RepositorioTramos {
   agregarVarios(nuevos: TramosNuevos): Promise<void>;
@@ -31,6 +37,8 @@ export interface RepositorioTramos {
    * hubo.
    */
   anularDeMejora(mejoraId: string): Promise<void>;
+  /** El exceso de los tramos que creó la mejora, sigan rigiendo o no (otro cambio del mes pudo sustituirlos). */
+  excesosDeMejora(mejoraId: string): Promise<ExcesosDeMejora>;
   /** Lo mismo que `anularDeMejora`, para los tramos que creó una división anulada (la fila de la división ya está anulada). */
   anularDeDivision(divisionId: string): Promise<void>;
   /** Si el activo tiene un tramo vigente creado después de los de la mejora (otra mejora o un cambio que parte de ella). */

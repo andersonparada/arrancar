@@ -13,7 +13,6 @@ import {
   or,
   sql,
   type SQL,
-  type AnyColumn,
 } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -30,6 +29,7 @@ import { clases } from './clases.tablas.js';
 import { costos } from './costos.tablas.js';
 import { divisiones } from './divisiones.tablas.js';
 import { enBodegaDesdeSql, ultimoTrasladoSql } from './en-bodega-desde.sql.js';
+import { diaDeGuatemala as dia } from './excesos-contables.js';
 import { mejoras } from './mejoras.tablas.js';
 import { nombresDeUbicaciones, type NombresDeUbicaciones } from './nombres-de-ubicaciones.js';
 import { UbicacionesEnEmpresas } from './ubicaciones-en-empresas.drizzle.js';
@@ -37,29 +37,28 @@ import { UbicacionesEnEmpresas } from './ubicaciones-en-empresas.drizzle.js';
 const COMODINES = /[\\%_]/g;
 const contiene = (texto: string) => `%${texto.trim().replace(COMODINES, '\\$&')}%`;
 
-const ZONA_DE_GUATEMALA = 'America/Guatemala';
-
 /**
  * Σ de los costos del activo hasta el día de corte (sin corte, los vigentes de hoy); con `soloFiscal`, los del libro fiscal.
  * Con `del_asiento` (la cuadratura con Contabilidad) un costo de compra o manual cuenta desde el día en que se capitalizó (el de su
  * partida) y, si se anuló, hasta el día anterior a su anulación: igual que el mayor. El de una mejora (también el de
- * una línea del libro) cuenta desde la fecha de la mejora, que es la de su partida. El de una división anulada no cuenta
- * en ningún corte: ni ella ni su anulación llevan partida y el activo nuevo se borra.
+ * una línea del libro) cuenta desde la fecha de la mejora, que es la de su partida, con cualquiera de las dos fechas: así
+ * una factura vieja aplicada hoy no cambia meses cerrados (CT-ORI-e). El de una división anulada no cuenta en ningún
+ * corte: ni ella ni su anulación llevan partida y el activo nuevo se borra.
  */
 function costoSql(corte: CriteriosDeActivos['corte'], soloFiscal: boolean, fechas: FechasDeCostos): SQL<string> {
   const hasta = corte?.ultimoDia;
   const delFiscal = soloFiscal ? sql`and ${costos.aplicaAlLibroFiscal}` : sql``;
-  const dia = (columna: SQL | AnyColumn) => sql`(${columna} at time zone ${ZONA_DE_GUATEMALA})::date`;
   const deCompraOManual = sql`${costos.origen} in ('linea_de_compra', 'manual') and ${costos.mejoraId} is null`;
   const anuladoDespues = sql`${costos.origen} <> 'division' and ${dia(costos.anuladoEn)} > ${hasta}`;
   const fechaDeLaMejora = sql`(select ${mejoras.fecha} from ${mejoras} where ${mejoras.id} = ${costos.mejoraId})`;
   const asentado = sql`case when ${deCompraOManual} then ${dia(costos.creadoEn)}
     when ${costos.mejoraId} is not null then ${fechaDeLaMejora} else ${costos.fecha} end`;
+  const delCosto = sql`case when ${costos.mejoraId} is not null then ${fechaDeLaMejora} else ${costos.fecha} end`;
   const filtro = !hasta
     ? sql`${costos.estado} = 'vigente'`
     : fechas === 'del_asiento'
       ? sql`${asentado} <= ${hasta} and (${costos.estado} = 'vigente' or (${anuladoDespues}))`
-      : sql`${costos.estado} = 'vigente' and ${costos.fecha} <= ${hasta}`;
+      : sql`${costos.estado} = 'vigente' and ${delCosto} <= ${hasta}`;
   return sql<string>`(select round(coalesce(sum(${costos.monto}), 0), 2)::text from ${costos}
     where ${costos.activoId} = ${activos.id} and ${filtro} ${delFiscal})`;
 }
@@ -186,9 +185,9 @@ function aFilaDeReporte(
  * las funciones de Empresas (AF-P22 b).
  */
 export async function activosParaReporte(criterios: CriteriosDeActivos): Promise<FilaDeActivoParaReporte[]> {
-  const { corte } = criterios;
+  const { corte, fechasDeCostos } = criterios;
   const filas = await leerFilas(criterios);
-  const acumuladas = await acumuladasAlCorte(corte);
+  const acumuladas = await acumuladasAlCorte(corte, fechasDeCostos);
   const nombres = await nombresDeUbicaciones(
     new UbicacionesEnEmpresas(),
     filas.map((fila) => fila.activo),

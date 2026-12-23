@@ -90,9 +90,7 @@ function reglasDeMontos(t: Columnas) {
       sql`${t.costoSeparado} >= 0 and ${t.costoFiscalSeparado} >= 0 and ${t.costoFiscalSeparado} <= ${t.costoSeparado}
         and ${t.acumuladaContableSeparada} >= 0 and ${t.acumuladaFiscalSeparada} >= 0 and ${t.residualSeparado} >= 0`,
     ),
-    check(
-      'divisiones_acumuladas',
-      sql`${t.acumuladaContableSeparada} <= ${t.costoSeparado} and ${t.acumuladaFiscalSeparada} <= ${t.costoFiscalSeparado}`,
-    ),
+    // La fiscal sí puede pasar de su costo: es lo que deja una nota de crédito en ese libro (V-6).
+    check('divisiones_acumuladas', sql`${t.acumuladaContableSeparada} <= ${t.costoSeparado}`),
   ];
 }

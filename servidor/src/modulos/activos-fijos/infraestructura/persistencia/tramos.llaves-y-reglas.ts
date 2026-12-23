@@ -56,9 +56,12 @@ export function indicesDeTramo(t: Columnas) {
     index('tramos_activo_libro_idx')
       .on(t.activoId, t.libro, t.desdePeriodo.desc())
       .where(sql`${t.vigente}`),
-    index('tramos_mejora_idx')
-      .on(t.mejoraId)
+    uniqueIndex('tramos_mejora_libro_unico')
+      .on(t.mejoraId, t.libro)
       .where(sql`${t.mejoraId} is not null`),
+    index('tramos_exceso_contable_idx')
+      .on(t.empresaId, t.activoId)
+      .where(sql`${t.libro} = 'contable' and ${t.excesoDeNotaDeCredito} > 0`),
     index('tramos_division_idx')
       .on(t.divisionId)
       .where(sql`${t.divisionId} is not null`),
@@ -77,6 +80,11 @@ export function reglasDeTramo(t: Columnas) {
     check(
       'tramos_montos',
       sql`${t.porDepreciar} >= 0 and ${t.valorResidual} >= 0 and ${t.cuotaMensual} >= 0 and ${t.excesoDeNotaDeCredito} >= 0`,
+    ),
+    check(
+      'tramos_exceso_contable',
+      sql`${t.libro} <> 'contable' or ${t.excesoDeNotaDeCredito} = 0
+        or (${t.causa} = 'costo_posterior' and ${t.porDepreciar} = 0)`,
     ),
     check('tramos_residual_fiscal', sql`${t.libro} <> 'fiscal' or ${t.valorResidual} = 0`),
     check('tramos_meses_contables', sql`(${t.libro} = 'contable') = (${t.meses} is not null)`),

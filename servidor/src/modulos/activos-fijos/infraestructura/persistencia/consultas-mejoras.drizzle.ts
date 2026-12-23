@@ -5,6 +5,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type { MejoraDto } from '../../aplicacion/dto/mejora.dto.js';
 import type { ConsultasMejoras } from '../../aplicacion/puertos/consultas-mejoras.js';
 import { costos } from './costos.tablas.js';
+import { excesoDeLaMejora } from './excesos-contables.js';
 import { mejoras } from './mejoras.tablas.js';
 
 /** La columna de la mejora de afuera, con su tabla: dentro de la subconsulta `id` sin tabla sería el del costo. */
@@ -29,12 +30,20 @@ const columnas = {
   motivoDeAnulacion: mejoras.motivoDeAnulacion,
   monto: montoVigente,
   cantidadDeCostos: cantidadVigente,
+  excesoContable: excesoDeLaMejora(),
 };
 
 type Fila = Awaited<ReturnType<ConsultasMejorasDrizzle['filas']>>[number];
 
-function aDto({ anuladaEn, monto, ...fila }: Fila): MejoraDto {
-  return { ...fila, anuladaEn: anuladaEn?.toISOString() ?? null, monto: deCentavos(aCentavos(monto)) };
+const conDosDecimales = (monto: string): string => deCentavos(aCentavos(monto));
+
+function aDto({ anuladaEn, monto, excesoContable, ...fila }: Fila): MejoraDto {
+  return {
+    ...fila,
+    anuladaEn: anuladaEn?.toISOString() ?? null,
+    monto: conDosDecimales(monto),
+    excesoContable: conDosDecimales(excesoContable),
+  };
 }
 
 /** Lecturas de las mejoras y costos posteriores. */

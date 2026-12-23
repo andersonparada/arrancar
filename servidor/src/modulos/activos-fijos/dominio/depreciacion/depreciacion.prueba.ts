@@ -131,7 +131,7 @@ describe('exceso de nota de crédito, uno por libro (§7.4)', () => {
   const nuevoCosto = 4500000;
   const acumulada = 3000000;
 
-  it('el contable queda en cero y lo que sobra del residual va al exceso; el fiscal sigue depreciando', () => {
+  it('el contable queda sin cuota y sin exceso si el costo aún cubre lo depreciado; el fiscal sigue depreciando', () => {
     const contable = abrirTramoContable({
       desdePeriodo: '2027-07-01',
       causa: 'costo_posterior',
@@ -150,7 +150,7 @@ describe('exceso de nota de crédito, uno por libro (§7.4)', () => {
     expect(contable).toMatchObject({
       porDepreciarCentavos: 0,
       cuotaMensualCentavos: 0,
-      excesoDeNotaDeCreditoCentavos: 500000,
+      excesoDeNotaDeCreditoCentavos: 0,
     });
     expect(fiscal).toMatchObject({ porDepreciarCentavos: 1500000, excesoDeNotaDeCreditoCentavos: 0 });
     expect(cuotasDelTramo(contable)).toEqual([]);
