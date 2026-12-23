@@ -107,7 +107,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
 - **También en `main`: CXC-4 y CXC-4c** (saldo a favor y su devolución; Ventas y cobros `0014` a `0016`), **CT-ORI-ec** y **CT-ORI-d** (Libro de compras `0046`).
   Suite s40, en verde a la primera (77 min con 6 workers, con los agentes trabajando): servidor 2436 archivos / 20388 pruebas, cliente 843 / 6054,
   generador 6 / 55.
-- **En marcha (2026-12-23, madrugada): cuatro tandas y dos consultas a la vez**, copias en `herramientas/`:
+- **En marcha (2026-12-23, madrugada): cinco tandas y dos consultas a la vez**, copias en `herramientas/`:
   - `arrancar-tanda-2026-12-22k.js` (flujo `wf_00747ea5-627`, base `bfd71d09`): le quedan VCJ-8 y CXC-6. PL-8g agotó ahí sus
     tres rondas de corrección y pasó a la 22l.
   - `arrancar-tanda-2026-12-22l.js` (flujo `wf_91a848cf-77d`, base `b739265d`, estado en `estado-2026-12-22l.json`): PL-8g (cuarta ronda) y
@@ -117,6 +117,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     CXC-1s y PL-CU, cada uno con sus pantallas.
   - `arrancar-tanda-2026-12-22o.js` (flujo `wf_c2071e60-20a`, base `8e26324a`, que es `integracion-b` con QA-R y CT-INV-bc ya unidos): CT-ORI-g y luego AF-3d; INV-5d;
     INV-SF; QA-R2, cada uno con sus pantallas.
+  - `arrancar-tanda-2026-12-23p.js` (flujo `wf_2721f4df-2af`, base `60b643c7`): AB-8 y AUD-1 (motivo al cambiar los controles de cada módulo).
   - Flujo `wf_f84e9301-b30`: diseños de datos de CXC-4d, CU-5g y CU-9d, validados antes de programar. Flujo `wf_26ac69ef-530`: revisión independiente de las
     herramientas nuevas de pruebas. La consulta del mes de la retención de IVA (`wf_c5b035a1-d6d`) terminó: es el paso LV-9.
   - **Uniéndose en `integracion-b`** (falta la suite s41): QA-R, las herramientas nuevas (pruebas con la aplicación empaquetada, corridas que siguen solas, turno de
