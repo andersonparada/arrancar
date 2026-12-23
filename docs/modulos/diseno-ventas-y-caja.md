@@ -1922,7 +1922,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-2** | Abonos, aplicaciones, saldos derivados con fechas de corte | backend | CXC-1 | VCJ-4 | — |
 | **CXC-3** | Cobros: depósito, nota ligada, solo retenciones y **`directo` con §24.8-E**; anticipos con §24.8-F **corregida en §24.10-F** (aviso de dos ramas, régimen, fecha pactada, reporte de vencidos; **tras cotejar S-a y S-b**); recibo, anular, escucha de Bancos unida | backend | CXC-2, LV-3, VC-0b | VCJ-5 | P-L4 (VU-P2 y VU-P6 respondidas) |
 | CXC-3c | Cobrar, cobros, recibo | frontend | CXC-3 | — | — |
-| **CXC-3b** | Cobro `caja`, recibo de pago, `grupo_de_pago_id`, `sustituido` | backend — **hecho** (2026-12-22, migración `0013_cxc_3b_pago_en_caja`; ver «CXC-3b, decisiones y pendientes») | CXC-3, VCJ-5 | CXC-4, CXC-5 | — |
+| **CXC-3b** | Cobro `caja`, recibo de pago, `grupo_de_pago_id`, `sustituido` | backend y cliente — **hecho** (2026-12-22, migración `0013_cxc_3b_pago_en_caja`; ver «CXC-3b, decisiones y pendientes») | CXC-3, VCJ-5 | CXC-4, CXC-5 | — |
 | **CXC-4** / CXC-4c | Saldo a favor, devolución, diferencia menor | backend / frontend | CXC-3 | CXC-5, CXC-6, CXC-8 | — |
 | **CXC-5** / CXC-5c | Cheque rechazado | backend / frontend | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
 | CXC-5t | Tarjeta (solo si VC-P27 dice que sí) | backend + frontend | CXC-5 | — | VC-P27 |
@@ -1972,7 +1972,12 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 - **CXC-4:** trasladar también los ajustes, si se decide no exigir anularlos antes.
 - Elegir la clase del anticipo en la oficina (§24.8-I).
 - Auditoría (hoy solo registro `warn`) al superar el límite de consultas (§24.8-N.2).
-- **Cliente de CXC-3b:** pantallas «Cobro en caja» y recibo; etiqueta de la forma `caja` en la lista de cobros.
+
+**Cliente (2026-12-22).**
+- «Cobro en caja» (`/cuentas-por-cobrar/cobro-en-caja`, permiso `pagos.recibir`; el menú pide la cartera encendida y la pantalla explica si la caja o la cartera están apagadas). Se entra también desde Caja. Orden: cliente, dinero y medio, lo que abona, y confirmación con resumen. La caja (si es una) y el efectivo vienen elegidos.
+- El sobrante pide la clase del recibo solo cuando no se puede deducir; sin abonos pide los datos del anticipo.
+- Recibos: se imprimen juntos los de un mismo pago (original y copia) y se reimprimen desde los pagos del turno. La hoja es la misma de la oficina, con monto en letras, saldo anterior y nuevo y quién recibió; el recibo de pago no lleva el NIT del emisor y cita la venta solo por su número.
+- En Caja, el movimiento `abono_de_cartera` ya no ofrece «Anular».
 
 ### 24.6 Cambios exactos a código ya programado
 

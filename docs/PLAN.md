@@ -7652,4 +7652,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22 — CXC-3b (Ventas y cobros, servidor): pago en caja, recibo de pago y traslado de deuda.** Rutas
   `/cuentas-por-cobrar/pagos` (permiso `pagos.recibir`), recibos por clase agrupados por pago, y `sustituyeCargos` al
   recibir un documento. Migración `0013_cxc_3b_pago_en_caja`. Decisiones y pendientes en `diseno-ventas-y-caja.md`,
-  «CXC-3b, decisiones y pendientes». Faltan las pantallas.
+  «CXC-3b, decisiones y pendientes». Las pantallas (cobro en caja y recibos) se programaron el mismo día.

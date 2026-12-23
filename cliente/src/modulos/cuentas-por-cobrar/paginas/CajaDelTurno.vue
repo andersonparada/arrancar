@@ -84,6 +84,7 @@ const cajaElegida = computed({
       <template v-else>
         <ResumenDelTurno :turno="caja.datos.turno" :resumen="caja.datos.resumen" />
         <AccionesDelTurno
+          :turno-id="caja.datos.turno.id"
           :cierre-hecho="caja.datos.cierreHecho"
           :cerrando="caja.arqueo.cerrando"
           :sin-catalogos="caja.datos.catalogos.faltan"

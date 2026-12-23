@@ -20,8 +20,18 @@ export interface RetencionNuevaEditada {
   motivo: string;
 }
 
+/** Lo que se escribe de un anticipo, igual en la oficina y en la caja. */
+export interface CamposDelAnticipo {
+  naturaleza: NaturalezaDeAnticipo | null;
+  referenciaDeContrato: string;
+  fechaPactada: string;
+  autorizacionDelRecibo: string;
+  serieDelRecibo: string;
+  numeroDelRecibo: string;
+}
+
 /** Lo que el usuario escribe en «Cobrar». Los montos son texto: el servidor valida y avisa por campo. */
-export interface EdicionDeCobro {
+export interface EdicionDeCobro extends CamposDelAnticipo {
   clienteId: string | null;
   forma: FormaDeCobro;
   medio: MedioDeCobro | null;
@@ -35,12 +45,6 @@ export interface EdicionDeCobro {
   aplicado: Record<string, string>;
   retencionesElegidas: string[];
   retencionesNuevas: RetencionNuevaEditada[];
-  naturaleza: NaturalezaDeAnticipo | null;
-  referenciaDeContrato: string;
-  fechaPactada: string;
-  autorizacionDelRecibo: string;
-  serieDelRecibo: string;
-  numeroDelRecibo: string;
 }
 
 export function edicionInicialDeCobro(clienteId: string | null = null): EdicionDeCobro {
@@ -142,7 +146,7 @@ export function aplicarAlMasViejo(cargos: SaldoDeCargo[], centavos: number): Rec
   return reparto;
 }
 
-function anticipoDe(edicion: EdicionDeCobro): AnticipoSolicitado | undefined {
+export function anticipoDe(edicion: CamposDelAnticipo): AnticipoSolicitado | undefined {
   if (!edicion.naturaleza) return undefined;
   const anticipo: AnticipoSolicitado = { naturaleza: edicion.naturaleza };
   const textos = {

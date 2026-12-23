@@ -15,7 +15,7 @@ export const COBROS_POR_PAGINA = 50;
 /** Lo que se escoge en la lista; el texto vacío es «todos». */
 export interface FiltrosDeCobros {
   clienteId: string;
-  forma: FormaDeCobro | '';
+  forma: FormaDeCobro | 'caja' | '';
   medio: MedioDeCobro | '';
   estado: EstadoDeCobro | '';
   desde: string;
@@ -52,7 +52,7 @@ const OPCION_TODOS = (texto: string) => ({ valor: '', texto });
 
 export const OPCIONES_DE_FORMA_EN_LISTA = [
   OPCION_TODOS('Todas las formas'),
-  ...(['deposito', 'nota_ligada', 'solo_retenciones', 'directo'] as const).map((valor) => ({
+  ...(['deposito', 'nota_ligada', 'solo_retenciones', 'directo', 'caja'] as const).map((valor) => ({
     valor,
     texto: NOMBRES_DE_FORMA[valor],
   })),

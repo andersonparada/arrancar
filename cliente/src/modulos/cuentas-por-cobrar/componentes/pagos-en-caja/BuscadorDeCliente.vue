@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue';
+import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import { LETRAS_PARA_BUSCAR } from '../../composables/pagos-en-caja/usar-datos-del-pago';
+import type { ClienteDeCaja } from '../../servicios/tipos-de-pagos-en-caja';
+
+/** Busca al cliente por nombre o NIT y lo elige con un toque o con Tab y Enter. */
+defineProps<{ resultados: ClienteDeCaja[]; buscando: boolean; buscado: boolean }>();
+const texto = defineModel<string>({ required: true });
+defineEmits<{ elegir: [cliente: ClienteDeCaja] }>();
+const raiz = ref<HTMLElement | null>(null);
+onMounted(() => raiz.value?.querySelector('input')?.focus());
+const escribir = (valor: string | number | null | undefined): void => void (texto.value = String(valor ?? ''));
+</script>
+
+<template>
+  <div ref="raiz" class="space-y-2">
+    <CampoTexto
+      :model-value="texto"
+      etiqueta="Cliente que paga"
+      tipo="search"
+      autocompletar="off"
+      sin-correccion
+      :longitud-maxima="80"
+      :ayuda="`Escriba al menos ${LETRAS_PARA_BUSCAR} letras del nombre o del NIT.`"
+      @update:model-value="escribir"
+    />
+    <p class="sr-only" role="status">
+      {{ buscando ? 'Buscando…' : buscado ? `${resultados.length} clientes encontrados` : '' }}
+    </p>
+    <ul v-if="resultados.length > 0" class="space-y-1" aria-label="Clientes encontrados">
+      <li v-for="cliente in resultados" :key="cliente.id">
+        <button
+          type="button"
+          class="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-3 text-left ring-1 ring-tierra-200 hover:bg-tierra-100 focus-visible:ring-2 focus-visible:ring-campo-500 focus-visible:outline-none dark:ring-tierra-700 dark:hover:bg-tierra-800"
+          @click="$emit('elegir', cliente)"
+        >
+          <span class="min-w-0 font-medium break-words">{{ cliente.nombre }}</span>
+          <span v-if="cliente.identificador" class="shrink-0 text-sm text-tierra-600 dark:text-tierra-300">
+            NIT {{ cliente.identificador }}
+          </span>
+        </button>
+      </li>
+    </ul>
+    <p v-else-if="buscado" class="text-sm text-tierra-600 dark:text-tierra-300">
+      No se encontró un cliente activo así. Revise cómo está escrito o pida que lo registren en Clientes.
+    </p>
+  </div>
+</template>
