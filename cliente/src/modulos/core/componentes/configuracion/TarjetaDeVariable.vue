@@ -14,7 +14,7 @@ import TarjetaBase from '../TarjetaBase.vue';
 import CampoTexto from '../CampoTexto.vue';
 import CampoDeNivel from './CampoDeNivel.vue';
 
-const props = defineProps<{ variable: VariableConfiguracion; puedeGestionar: boolean }>();
+const props = defineProps<{ variable: VariableConfiguracion; puedeGestionar: boolean; ocupado?: boolean }>();
 const emit = defineEmits<{ guardar: [nivel: NivelEditable]; restablecer: [nivel: NivelEditable] }>();
 const borradores = defineModel<Record<string, unknown>>({ required: true });
 
@@ -52,6 +52,7 @@ const anchoCompleto = ['opciones', 'otro'].includes(props.variable.control.tipo)
         v-model="borradores[llaveDelBorrador(variable, nivel)]"
         :variable="variable"
         :nivel="nivel"
+        :ocupado="ocupado"
         @guardar="emit('guardar', nivel)"
         @restablecer="emit('restablecer', nivel)"
       />

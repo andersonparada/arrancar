@@ -37,8 +37,10 @@ beforeAll(async () => {
     apellidos: 'Mira',
     permisos: ['bancos.solicitudes.ver'],
   });
-  await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: cuenta.empresaId });
+  await trabajarEn(cuenta.empresaId);
 });
+
+const trabajarEn = (empresaId: string) => entorno.soporte.put('/api/sesion/empresa-activa', { empresaId });
 
 const poner = (clave: string, cuerpo: Record<string, unknown>) =>
   entorno.soporte.put(`/api/configuracion/${clave}`, { nivel: 'empresa', ...cuerpo });
@@ -85,15 +87,17 @@ describe('cambiar un control de Bancos', () => {
 });
 
 describe('el último cambio de las aprobaciones', () => {
-  it('quien aprueba ve el último de cada variable, sin las que no son de aprobación', async () => {
+  it('quien aprueba ve una entrada por variable, de la más reciente, sin las que no son de aprobación', async () => {
     await poner('bancos.aprobaciones.cheques', { valor: true, motivo: 'Se enciende' });
     await poner('bancos.aprobaciones.cheques', { valor: false, motivo: 'Se apaga' });
+    await poner('bancos.aprobaciones.transferencias', { valor: true, motivo: 'También las transferencias' });
     await poner('bancos.cuentas.permitir_sobregiro', { valor: true, motivo: 'Línea autorizada' });
 
     const respuesta = await aprobador.get(RUTA_DE_CAMBIOS);
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
     expect(respuesta.cuerpo).toEqual([
+      expect.objectContaining({ clave: 'bancos.aprobaciones.transferencias', motivo: 'También las transferencias' }),
       {
         clave: 'bancos.aprobaciones.cheques',
         valorAnterior: true,
@@ -105,7 +109,82 @@ describe('el último cambio de las aprobaciones', () => {
     ]);
   });
 
+  it('no ve los cambios de otra empresa de la misma cuenta, aunque sean posteriores', async () => {
+    const antes = (await aprobador.get(RUTA_DE_CAMBIOS)).cuerpo;
+    const hermana = await cuenta.propietario.post('/api/empresas', { nombre: 'Hermana de controles' });
+    expect(hermana.estado, JSON.stringify(hermana.cuerpo)).toBe(201);
+    await trabajarEn(hermana.cuerpo.id);
+    await poner('bancos.aprobaciones.cheques', { valor: true, motivo: 'Cheques de la hermana' });
+    await poner('bancos.aprobaciones.notas_de_debito', { valor: true, motivo: 'Notas de la hermana' });
+
+    expect((await aprobador.get(RUTA_DE_CAMBIOS)).cuerpo).toEqual(antes);
+    await trabajarEn(cuenta.empresaId);
+  });
+
   it('sin el permiso de aprobar no se ve', async () => {
     expect((await sinAprobar.get(RUTA_DE_CAMBIOS)).estado).toBe(403);
+  });
+});
+
+describe('guardar lo mismo no tapa el cambio que sí modificó lo que rige', () => {
+  const CHEQUES = 'bancos.aprobaciones.cheques';
+  const NIVELES = 'bancos.aprobaciones.niveles';
+  let otra: CuentaDePrueba;
+
+  const cambios = async () => (await otra.propietario.get(RUTA_DE_CAMBIOS)).cuerpo;
+  const heredar = (clave: string, motivo: string) =>
+    entorno.soporte.delete(`/api/configuracion/${clave}?nivel=empresa&motivo=${encodeURIComponent(motivo)}`);
+  const motivos = async (clave: string) =>
+    (
+      await comoPropietario(
+        `select motivo from core.auditoria
+          where recurso = 'bancos.configuracion' and registro_id = $1 and empresa_id = $2 order by creado_en, id`,
+        [clave, otra.empresaId],
+      )
+    ).map((fila) => (fila as { motivo: string }).motivo);
+
+  async function empresaNueva(usuario: string): Promise<void> {
+    otra = await darDeAltaCuenta(entorno, { nombre: usuario, usuario, modulos: ['bancos'] });
+    await trabajarEn(otra.empresaId);
+  }
+
+  it('volver a guardar «No» y volver a heredar no esconden quién la apagó, y la auditoría conserva todo', async () => {
+    await empresaNueva('propapagada');
+    await poner(CHEQUES, { valor: true, motivo: 'Se enciende' });
+    await poner(CHEQUES, { valor: false, motivo: 'Se apaga' });
+    await poner(CHEQUES, { valor: false, motivo: 'Otra vez' });
+    expect((await heredar(CHEQUES, 'Se hereda')).estado).toBe(204);
+
+    expect(await cambios()).toMatchObject([{ clave: CHEQUES, motivo: 'Se apaga', valorVigente: false }]);
+    expect(await motivos(CHEQUES)).toEqual(['Se enciende', 'Se apaga', 'Otra vez', 'Se hereda']);
+  });
+
+  it('apagada al volver a heredar, guardar después «No» tampoco la esconde', async () => {
+    await empresaNueva('propheredada');
+    await poner(CHEQUES, { valor: true, motivo: 'Se enciende' });
+    await heredar(CHEQUES, 'Se apaga heredando');
+    await poner(CHEQUES, { valor: false, motivo: 'Otra vez' });
+
+    expect(await cambios()).toMatchObject([{ motivo: 'Se apaga heredando' }]);
+  });
+
+  it('si nunca se encendió, guardar «No» no muestra nada', async () => {
+    await empresaNueva('propnunca');
+    expect((await poner(CHEQUES, { valor: false, motivo: 'Por si acaso' })).estado).toBe(204);
+
+    expect(await cambios()).toEqual([]);
+    expect(await motivos(CHEQUES)).toEqual(['Por si acaso']);
+  });
+
+  it('«0500.00» queda «500.00», y volver a guardarlo no cuenta como cambio', async () => {
+    await empresaNueva('propmontos');
+    await poner(NIVELES, { valor: [{ desde: '0500.00', aprobadores: 1 }], motivo: 'Desde quinientos' });
+    await poner(NIVELES, { valor: [{ desde: '500.00', aprobadores: 1 }], motivo: 'Igual' });
+    await poner(NIVELES, { valor: [{ desde: '00500.00', aprobadores: 1 }], motivo: 'Igual otra vez' });
+
+    expect(await cambios()).toMatchObject([
+      { motivo: 'Desde quinientos', valorVigente: [{ desde: '500.00', aprobadores: 1 }] },
+    ]);
+    expect(await motivos(NIVELES)).toHaveLength(3);
   });
 });

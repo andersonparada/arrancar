@@ -25,7 +25,11 @@ export const permisosDeAprobaciones: readonly DefinicionPermiso[] = [
   { clave: 'bancos.solicitudes.exportar', descripcion: 'Exportar el reporte de solicitudes a Excel' },
 ];
 
-const montoDelNivel = z.string().regex(/^\d{1,12}\.\d{2}$/, 'Escriba el monto con dos decimales, por ejemplo 5000.00.');
+/** Se guarda sin ceros a la izquierda: el mismo monto escrito de otra forma no es un cambio. */
+const montoDelNivel = z
+  .string()
+  .regex(/^\d{1,12}\.\d{2}$/, 'Escriba el monto con dos decimales, por ejemplo 5000.00.')
+  .overwrite((monto) => monto.replace(/^0+(?=\d)/, ''));
 
 /**
  * Los controles de Bancos (AB-8): se cambian con motivo, dejan rastro permanente en `bancos.configuracion` y son de

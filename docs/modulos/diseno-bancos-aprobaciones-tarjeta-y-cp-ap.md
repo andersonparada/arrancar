@@ -558,10 +558,11 @@ Solicitudes y en la respuesta de solicitar (§3.5), no al encender la variable.
 - **Rastro (núcleo, para todos los módulos):** `anterior` lleva `valorAnterior` (el que **regía** para la empresa activa,
   también el de omisión o el heredado), `origenAnterior`, `guardadoEnElNivel` (`null` si no había nada), `valorNuevo`
   (`null` al restablecer) y `valorQueQueda`. `alCambiar` recibe lo que regía y lo que queda.
-- **Último cambio:** `GET /api/bancos/solicitudes/cambios-de-controles`, con `bancos.solicitudes.aprobar`, devuelve el
-  último cambio de **cada** variable de aprobación (no las otras tres), del más reciente al más antiguo:
-  `clave`, `valorAnterior`, `valorVigente`, `motivo`, `usuarioNombre`, `cambiadoEn`. Uno por variable, para que un cambio
-  posterior de otra no esconda que se apagó una.
+- **Último cambio:** `GET /api/bancos/solicitudes/cambios-de-controles`, con `bancos.solicitudes.aprobar`, devuelve de
+  **cada** variable de aprobación (no las otras tres) el último cambio **que modificó lo que rige** en la empresa activa,
+  del más reciente al más antiguo: `clave`, `valorAnterior`, `valorVigente`, `motivo`, `usuarioNombre`, `cambiadoEn`.
+  Volver a guardar lo mismo no cuenta (la auditoría sí lo conserva). Uno por variable, para que un cambio posterior de
+  otra no esconda que se apagó una.
 - **Archivo de instalación:** si trae alguna de las ocho, el servidor no arranca y el mensaje nombra todas las que hay
   que quitar. En el repositorio ningún archivo ni ejemplo las trae (`infra/config/instalacion.ejemplo.json`).
 - **Escritores sin motivo:** ni el alta de empresas, ni la preparación, ni otra pantalla o servicio cambian estas
@@ -571,6 +572,103 @@ Solicitudes y en la respuesta de solicitar (§3.5), no al encender la variable.
 cambio de cada control, en un bloque plegable que se abre solo (en ámbar) si alguna aprobación quedó apagada o la suma
 por beneficiario en «sin sumar». La pantalla de Configuración ya pedía y enviaba el motivo de las auditadas, también con
 el editor de `niveles` y al volver a heredar; queda cubierto con una prueba.
+
+#### Respuesta del representante del usuario (2026-12-23): AB-8, qué cambios de los controles ve quien aprueba
+
+_El dueño puede revisarla y cambiarla. Corrige la viñeta «Último cambio» de «AB-8: lo que se programó en el servidor» y agrega el paso AB-9. «Controles» son las cinco variables auditadas de `bancos.aprobaciones` (§3.9): cheques, notas de débito, transferencias, niveles y suma por beneficiario._
+
+**Dictámenes**
+
+- **Revisión de código:** dos hallazgos medios. (1) Volver a guardar el mismo valor tapa a quien apagó la aprobación y su motivo. (2) Falta probar que no se ven los cambios de otra empresa de la misma cuenta.
+- **`seguridad`:** confirma los dos.
+  - Del primero pide filtrar en la consulta y no tocar la auditoría. Dejar de auditar no cubre el caso de «Volver a heredar», pierde un motivo que la pantalla exigió y cambia el núcleo para todos los módulos.
+  - Del segundo dice que hoy no hay fuga, pero que la condición por empresa de la consulta es la única barrera, así que la prueba es obligatoria.
+  - Pide guardar los montos sin ceros a la izquierda y recomienda mostrar siempre el último cambio que debilitó cada control.
+- **Representante (dictamen previo):** la misma solución, sin variable nueva. Dejó a `seguridad` la duda de mostrar el último apagado; ella contestó que sí, y se decide en C.
+- Con el dictamen de `seguridad` queda cumplida la confirmación de este paso.
+
+**A. Último cambio (hallazgo 1). Se corrige en AB-8**
+
+1. De cada control se muestra el último cambio que modificó lo que rige en la empresa. No cuenta volver a guardar lo mismo, ni «Volver a heredar» cuando lo heredado es igual. Vale para toda pantalla que muestre el último cambio de una variable.
+2. El filtro va en la consulta: se descartan las entradas con `valorAnterior` igual a `valorQueQueda`. La auditoría sigue guardando todo. Planilla ya hace lo mismo con la cuenta de pago (S1).
+3. Si una empresa nunca encendió las aprobaciones y se guarda «No», no sale nada. Hoy sale en ámbar «Controles de aprobación desactivados».
+4. Los montos de los niveles se guardan sin ceros a la izquierda, en el servidor y en la pantalla: «0500.00» queda «500.00». Si no, el mismo monto escrito de otra forma contaría como cambio.
+5. En Configuración, «Guardar» y «Volver a heredar» quedan bloqueados desde el clic hasta que la pantalla muestra el valor nuevo, para que un doble clic no guarde dos veces. Sirve a todos los módulos.
+
+**B. Separación entre empresas (hallazgo 2). La prueba va en AB-8**
+
+El motivo, la persona y los valores de una empresa no se ven desde otra, aunque sean de la misma cuenta. Quien trabaja en dos ve los de cada una con esa empresa activa. No es una regla nueva: es R-19 de Ventas y cobros.
+
+**C. Reducciones de un control (pregunta de `seguridad`). Paso nuevo AB-9**
+
+Aun con A quedan dos huecos: apagar la aprobación, pagar y volver a encenderla (solo se ve quién la encendió), y subir el primer nivel a un monto que ningún pago alcanza (la aprobación sigue «Encendida»). Quien aprueba debe ver los dos.
+
+1. **Qué es reducir.** Que, con los mismos pagos, el valor nuevo pueda pedir menos aprobadores que el anterior:
+   - Apagar cheques, notas de débito o transferencias.
+   - En los niveles, que algún monto pida menos aprobadores que antes: subir un monto, bajar los aprobadores o quitar el nivel de dos. Cuenta aunque en el mismo cambio otro monto pida más.
+   - Sumar menos: de semana a día, o a «Sin sumar».
+   - Si en ese momento no había ninguna aprobación encendida, cambiar los niveles o la suma no cuenta, y «Sin sumar» no se marca: no había control que reducir. Así no se avisa a cada empresa que prepara sus niveles antes de encender.
+2. **Plazo.** 30 días, contados desde que ese valor dejó de regir o, si todavía rige, desde que se puso. Con la aprobación apagada no llegan solicitudes y casi nadie abre la bandeja: el aviso tiene que seguir ahí cuando se vuelve a encender.
+3. **Qué se muestra** debajo de cada control: de qué valor a cuál, desde y hasta cuándo, quién y por qué. Salen todas las reducciones dentro del plazo. Si no hay ninguna, sale la última, sin resaltar. Si la reducción es el propio último cambio, no se repite.
+4. **Cómo se resalta.**
+   - Una aprobación apagada o la suma en «Sin sumar»: como hoy, abierto y en ámbar mientras siga así.
+   - Una reducción dentro del plazo: en ámbar, pero cerrado en una línea, para no estorbar a quien aprueba a diario desde el celular. Si coincide con algo apagado, manda lo apagado.
+5. **No bloquea** ni pone tope al monto de los niveles: cada empresa tiene su tamaño.
+
+**Por qué.** Es el caso que ya describe Planilla (S2, §4.5): apagar un control, aprobar y volver a encenderlo. Ventas y cobros prevé un «historial de ventanas» por lo mismo (§24.8-K). `seguridad` pedía solo la última reducción; se muestran todas las del plazo porque una posterior taparía a la primera.
+
+**Qué elige cada empresa y qué queda fijo.** Nada supone rubro ni régimen.
+
+| Regla | Cómo queda | Por omisión |
+|---|---|---|
+| Qué pide aprobación, desde qué monto, con cuántos aprobadores y cómo se suma | Configurable por empresa, con motivo (no cambia) | Apagada; desde Q0.00 con 1 aprobador; por día |
+| Días que se resalta una reducción (AB-9) | Configurable por empresa, con motivo: `bancos.aprobaciones.dias_de_aviso_de_cambios` (nombre propuesto), de 30 a 365. No baja de 30, igual que el plazo de VU-P8. Su cambio también sale en el bloque | 30 días |
+| Mostrar los cambios y las reducciones a quien aprueba | Fijo. Solo soporte cambia estos controles; si también pudiera quitar el aviso, serviría para esconder que se apagaron. Es el criterio del «reporte que no se apaga» que el dueño aceptó en VU-P2 | Siempre |
+| No contar lo que no cambió nada, y ver solo la empresa activa | Fijo. No es una elección de negocio: lo primero es dar el dato correcto y lo segundo, separar empresas | Siempre |
+
+**Textos propuestos (AB-9)**
+
+| Dónde | Texto |
+|---|---|
+| Línea cerrada, con una reducción dentro del plazo | «Controles de aprobación reducidos hace poco: Aprobación de cheques» |
+| Reducción que ya se corrigió | «Apagada del [fecha y hora] al [fecha y hora]. Antes: Encendida. Revise los pagos registrados en ese tiempo.» Debajo, el motivo y la persona |
+| Reducción que sigue vigente | «Desde el [fecha y hora]: Desde Q100,000.00: 1 aprobador. Antes: Desde Q0.00: 1 aprobador.» Debajo, el motivo y la persona |
+| Configuración, ayuda de los cinco controles | «Quien aprueba en la empresa ve cada cambio, su motivo y quién lo hizo.» |
+| Configuración, ayuda de `niveles` | «Fije los niveles antes de encender la aprobación: subirlos después se avisa a quien aprueba.» |
+
+**Pruebas de AB-8**
+
+1. Apagar, volver a guardar «No» con otro motivo y luego «Volver a heredar» con un tercero: se sigue viendo quién la apagó y su motivo.
+2. Apagar con «Volver a heredar» y después guardar «No»: igual.
+3. Empresa que nunca encendió las aprobaciones y guarda «No»: no sale nada.
+4. Dos controles cambiados: una entrada por control, de la más reciente a la más antigua.
+5. Segunda empresa **de la misma cuenta**, con otro motivo y un cambio posterior al de la primera o en otro control: no sale en la primera. Con otra cuenta, o con un cambio más viejo del mismo control, la prueba pasaría aunque faltara el filtro.
+6. «0500.00» se guarda como «500.00», y volver a guardarlo no cuenta como cambio.
+7. La auditoría conserva todas las entradas, también las que no cambiaron nada.
+8. Cliente: mientras se guarda, los dos botones están bloqueados y un segundo clic no envía nada.
+
+**Pruebas de AB-9**
+
+1. Apagar y volver a encender: se ve quién la apagó, por qué y desde y hasta cuándo, en ámbar durante 30 días desde que se encendió. Al día siguiente de vencer el plazo sigue en la lista, sin ámbar.
+2. Dos reducciones dentro del plazo: salen las dos.
+3. Cuentan: subir un monto, bajar los aprobadores, quitar el nivel de dos, un cambio que sube un monto y baja otro, y sumar de semana a día o a «Sin sumar». No cuentan: bajar un monto, agregar un nivel de dos y sumar de día a semana.
+4. Sin ninguna aprobación encendida, cambiar los niveles o la suma no cuenta ni se marca.
+5. El plazo no baja de 30, pide motivo y solo existe por empresa.
+6. Otra empresa de la misma cuenta no ve nada; sin `bancos.solicitudes.aprobar`, 403.
+7. Texto completo a 390 px y en modo oscuro.
+
+**Para quien programa AB-9.** Qué reduce un control lo decide el dominio, en una función pura con pruebas que se apoya en `EvaluadorDeAprobacion` y `NivelesDeAprobacion`. La consulta trae los cambios reales de la empresa y el servidor manda ya marcado lo que se resalta. La clave nueva empieza con `bancos.aprobaciones.`, así que el lector la incluye sola: necesita su nombre y su formato («30 días») en la pantalla.
+
+**Paso nuevo** (fila para la tabla de §15). Obligatorio antes del primer cliente, como AB-8. Lo revisa `seguridad`, porque amplía su recomendación en dos puntos: se muestran todas las reducciones del plazo, y pasar de semana a día también cuenta.
+
+| Paso | Contenido | Pruebas | Va después de | Espera |
+|---|---|---|---|---|
+| **AB-9** (servidor y cliente) | Reducciones de los controles de aprobación en la bandeja de Solicitudes, con desde y hasta cuándo, quién y por qué, y su plazo por empresa (punto C de la respuesta del 2026-12-23, en §3.9). Sin migración ni permisos nuevos | Las de esa respuesta | AB-8 | — |
+
+**Pendientes (no frenan AB-8 ni AB-9)**
+
+- **Aviso en Inicio.** Inicio todavía no muestra avisos de los módulos (pendiente desde AB-5). Cuando los muestre, este va también ahí, porque con la aprobación apagada quien aprueba no tiene por qué abrir la bandeja.
+- **Separación por empresa en la base.** `seguridad` propone una política restrictiva para los recursos de empresa de `core.auditoria`, que hoy solo separa cuentas. La revisa `arquitecto-de-datos` junto con la auditoría de ventas (VCJ-7), que será otro lector por empresa. Tampoco frena VCJ-7.
 
 ## 4. Parte TC: tarjeta de crédito
 
@@ -993,6 +1091,7 @@ La columna «Espera» dice qué respuesta del usuario (§19) necesita el paso; �
 | **AB-6** (servidor y cliente) **[HECHO 2026-12-02]** | Firmas del comprobante (A-6): ajusta el comprobante de IC-5, que ya está en `main` | Con uno y dos aprobadores, sin solicitud | AB-3 | — |
 | **AB-7** (QA) | Dos niveles, fraccionamiento, rechazo, referencia vencida, CP con autorizador, Caja chica, celular; textos cotejados | — | AB-4, AB-5, AB-6 | — |
 | **AB-8** (servidor y cliente) **[HECHO 2026-12-23: servidor y cliente]** | `cheques`, `notas_de_debito`, `transferencias`, `niveles` y `acumular_por` de `bancos.aprobaciones` pasan a `auditada: true` y solo del nivel empresa, con `bancos.configuracion` en `core.recursos_de_auditoria_permanente`. El rastro guarda el valor que regía, también el de omisión (hoy guarda vacío). Quien tenga `bancos.solicitudes.aprobar` ve el último cambio. `dias_sin_referencia` queda igual | Cambiar sin motivo se rechaza; el rastro con el valor de omisión; una instalación con esas claves en su archivo (el servidor no arrancaría: revisarlo antes); las pruebas que cambian estas variables pasan a dar un motivo | AB-2 | — |
+| **AB-9** (servidor y cliente) | Reducciones de los controles de aprobación en la bandeja de Solicitudes, con desde y hasta cuándo, quién y por qué, y su plazo por empresa (punto C de la respuesta del 2026-12-23, en §3.9). Sin migración ni permisos nuevos | Las de esa respuesta | AB-8 | — |
 | **TC-1** (servidor, datos Bancos) | Migración de §4.2 | Checks, relleno de `hasta` (conciliaciones iguales), cuotas en cascada, Luhn no va en la base (dominio), RLS | MM-B1 y MM-B2 (Multimoneda en Bancos; **no** están en `main`); no a la vez que AB-1 | — |
 | **TC-2** (servidor) | Cuenta tarjeta (Luhn, tipo con movimientos, principal), reglas de movimientos (§4.3), transferencias con concepto y su ayuda (§4.5), flujo sin tarjetas, Saldos por cuenta y estado de cuenta, medios de pago | Cheque en tarjeta (rechazo), límite (aviso), sin sobregiro, pago de tarjeta en el flujo como Operación y adelanto como Financiamiento, compra con tarjeta fuera del flujo, grupos de saldos sin compensar, Excel de cuentas | TC-1 | P-1 (solo el texto) |
 | **TC-3** (servidor) | Cortes, conciliación por corte, cuotas (interés aparte, §4.2), consumos por documentar | Período del corte, corte que cae en fin de semana, dos cortes en un mes (rechazo), cuotas marcadas en tres cortes y cargo conciliado al final, foto, período conciliado con `hasta`, regresión de cuentas comunes | TC-2 (BS-4 en `main`) | — |

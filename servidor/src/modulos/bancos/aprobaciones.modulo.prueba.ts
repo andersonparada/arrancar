@@ -61,6 +61,17 @@ describe('las variables de aprobación', () => {
     expect(acepta('niveles', [nivel('50.00', 2), nivel('500.00', 1)])).toBe(false);
   });
 
+  it('los montos de los niveles quedan sin ceros a la izquierda', () => {
+    const niveles = [
+      { desde: '000.50', aprobadores: 1 },
+      { desde: '0500.00', aprobadores: 2 },
+    ];
+    expect(variable('niveles').esquema.parse(niveles)).toEqual([
+      { desde: '0.50', aprobadores: 1 },
+      { desde: '500.00', aprobadores: 2 },
+    ]);
+  });
+
   it('los niveles rechazan tres aprobadores y montos sin dos decimales', () => {
     expect(acepta('niveles', [{ desde: '0.00', aprobadores: 3 }])).toBe(false);
     expect(acepta('niveles', [{ desde: '5000', aprobadores: 1 }])).toBe(false);

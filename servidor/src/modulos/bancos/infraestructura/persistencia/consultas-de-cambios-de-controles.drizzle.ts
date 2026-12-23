@@ -5,7 +5,10 @@ import type { ConsultasDeCambiosDeControles } from '../../aplicacion/puertos/con
 
 type Fila = Omit<CambioDeControlDto, 'cambiadoEn'> & { cambiadoEn: string | Date };
 
-/** Lee de la auditoría el rastro de las variables de aprobación (recurso abierto: no lleva datos sensibles). */
+/**
+ * Lee de la auditoría el último cambio que modificó lo que rige de cada variable de aprobación (recurso abierto: no
+ * lleva datos sensibles). El `empresa_id` es la única separación entre las empresas de una cuenta.
+ */
 export class ConsultasDeCambiosDeControlesEnAuditoria implements ConsultasDeCambiosDeControles {
   async ultimosDeAprobacion(empresaId: string): Promise<CambioDeControlDto[]> {
     const { rows } = await transaccionEnCurso().execute(sql`
@@ -22,6 +25,8 @@ export class ConsultasDeCambiosDeControlesEnAuditoria implements ConsultasDeCamb
          where au.empresa_id = ${empresaId}
            and au.recurso = 'bancos.configuracion' and au.accion = 'configurar'
            and starts_with(au.registro_id, 'bancos.aprobaciones.')
+           -- Volver a guardar lo mismo no tapa a quien sí cambió lo que rige; la auditoría conserva todo.
+           and au.anterior -> 'valorAnterior' is distinct from au.anterior -> 'valorQueQueda'
          order by au.registro_id, au.creado_en desc, au.id desc
       ) ultimos
       order by "cambiadoEn" desc`);
