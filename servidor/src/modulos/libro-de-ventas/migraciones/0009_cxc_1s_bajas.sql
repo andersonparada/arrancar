@@ -1,0 +1,3 @@
+DROP INDEX "libro_de_ventas"."bajas_sin_cartera_ingreso_vigente_unico";--> statement-breakpoint
+ALTER TABLE "libro_de_ventas"."bajas_sin_cartera" ADD COLUMN "clase" text NOT NULL;--> statement-breakpoint
+ALTER TABLE "libro_de_ventas"."bajas_sin_cartera" ADD CONSTRAINT "bajas_sin_cartera_clase_valida" CHECK ("libro_de_ventas"."bajas_sin_cartera"."clase" in ('por_cobrar_sin_cartera', 'saldo_a_favor_sin_cartera'));

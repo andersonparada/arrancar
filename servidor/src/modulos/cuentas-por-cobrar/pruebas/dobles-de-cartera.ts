@@ -31,8 +31,8 @@ export class DocumentosEnMemoria implements RepositorioDeDocumentos {
     const { heredaVencimiento: _hereda, ...datos } = nuevo;
     const documento: DocumentoPorCobrar = {
       ...datos,
-      id: crypto.randomUUID(),
-      origen: 'libro_de_ventas',
+      id: nuevo.id ?? crypto.randomUUID(),
+      origen: nuevo.origen ?? 'libro_de_ventas',
       contrasenaDelCliente: null,
       fechaDeContrasena: null,
       fechaProbableDePago: null,
@@ -44,6 +44,10 @@ export class DocumentosEnMemoria implements RepositorioDeDocumentos {
 
   async buscarPorDocumentoDeLibro(documentoId: string): Promise<DocumentoPorCobrar | null> {
     return this.lista.find((documento) => documento.documentoId === documentoId) ?? null;
+  }
+
+  async buscarTodosPorDocumentoDeLibro(documentoId: string): Promise<DocumentoPorCobrar[]> {
+    return this.lista.filter((documento) => documento.documentoId === documentoId);
   }
 
   async buscarPorId(id: string): Promise<DocumentoPorCobrar | null> {
@@ -169,6 +173,7 @@ export class PlazoFijo implements PlazoPorOmision {
 export class MovimientosEnMemoria implements MovimientosDeDocumentos {
   conMovimientos = new Set<string>();
   soltados: string[] = [];
+  cargosSoltados: string[] = [];
 
   async tieneMovimientosVigentes({ id }: { id: string }): Promise<boolean> {
     return this.conMovimientos.has(id);
@@ -177,6 +182,11 @@ export class MovimientosEnMemoria implements MovimientosDeDocumentos {
   async soltarAplicacionesDelAbono(abonoId: string): Promise<number> {
     this.soltados.push(abonoId);
     return 1;
+  }
+
+  async soltarAplicacionesDelCargo(cargoId: string): Promise<void> {
+    this.cargosSoltados.push(cargoId);
+    this.conMovimientos.delete(cargoId);
   }
 }
 

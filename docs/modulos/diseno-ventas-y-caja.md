@@ -1918,7 +1918,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **VCJ-6** | Menú del día; «Por descargar» con sus tres salidas y pregunta al cierre; lote vencido en la descarga posterior (contra la fecha de la venta o la de entrega, la posterior) y `inventario.lote_vencido` con `autorizar`; líneas que pasaron a `no_aplica` a la vista | backend + frontend | VCJ-4i, INV-8 | VCJ-7 | — |
 | **VCJ-7** | Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco» (**pendiente de CXC-4:** pantalla, impresión y Excel con la sección «Devoluciones», la de «Anulados de períodos anteriores» y el cuadre con «Anulado de recibos anteriores»; «depositado» desde los depósitos reales con «Diferencia por revisar»; lo anulado de devoluciones y depósitos anteriores, aparte), Auditoría (A-12) | backend + frontend | VCJ-5, VCJ-4j | CXC-7 | — |
 | **CXC-1** | Condiciones, `recibir_documento` (rechaza con cartera apagada), documentos, vencimiento, contraseña, avisos | backend | VYC-E2, LV-2 | VCJ-1, VCJ-2 | — |
-| **CXC-1s** (nuevo, §24.10-L1) | Bandeja «Por cobrar sin cartera» al encender la cartera: ingresa cada documento con su saldo como cargo, y cada saldo a favor sin cartera como saldo a favor (excepción a R-1); orden a Libro de ventas que registra la baja | backend + frontend | CXC-1, VYC-F, VYC-0L | CXC-2 | P-L1 |
+| **CXC-1s** (nuevo, §24.10-L1) | Bandeja «Por cobrar sin cartera» al encender la cartera: ingresa cada documento con su saldo como cargo, y cada saldo a favor sin cartera como saldo a favor (excepción a R-1); orden a Libro de ventas que registra la baja | backend + frontend — **servidor hecho** (2026-12-22; ver «CXC-1s: decisiones y pendientes» al final de §24.5); pantallas en curso | CXC-1, VYC-F, VYC-0L | CXC-2 | P-L1 |
 | CXC-1c | Por cobrar, estado de cuenta, sección del cliente | frontend | CXC-1 | VCJ-2c | — |
 | **CXC-2** | Abonos, aplicaciones, saldos derivados con fechas de corte | backend | CXC-1 | VCJ-4 | — |
 | **CXC-3** | Cobros: depósito, nota ligada, solo retenciones y **`directo` con §24.8-E**; anticipos con §24.8-F **corregida en §24.10-F** (aviso de dos ramas, régimen, fecha pactada, reporte de vencidos; **tras cotejar S-a y S-b**); recibo, anular, escucha de Bancos unida | backend | CXC-2, LV-3, VC-0b | VCJ-5 | P-L4 (VU-P2 y VU-P6 respondidas) |
@@ -1956,6 +1956,42 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | Pantallas | Cada `c` detrás de su paso |
 
 **En fila:** VYC-E1 → VYC-E2 → VYC-E3 entre sí, y VCJ-3 con REC-2, porque tocan el mismo `check` de `inventarios.documentos`.
+
+#### CXC-1s: decisiones y pendientes (2026-12-22, servidor)
+
+**API.** `GET /api/cuentas-por-cobrar/sin-cartera` (la bandeja) y `POST /api/cuentas-por-cobrar/sin-cartera/ingresar` con
+`{ documentos: [{ documentoId, clase }] }` (todo o nada, a lo sumo 200), las dos con
+`cuentas-por-cobrar.documentos.ingresar-sin-auxiliar`; ingresar exige la cartera encendida. Cada renglón trae `documentoId`,
+`clase` (`por_cobrar_sin_cartera` o `saldo_a_favor_sin_cartera`), `tipo`, `serie`, `numero`, `clienteId`, `clienteNombre`,
+`fechaEmision`, `total`, `saldo` e `impedimento` (texto si no puede entrar: sin cliente, factura especial o recibo). Los dos
+módulos se hablan por las órdenes `libro-de-ventas.por_cobrar_sin_cartera` y `libro-de-ventas.dar_baja_sin_cartera`.
+
+**Decisiones** (cambian o completan L1; lo más simple que respeta la intención):
+
+1. **Al ingresar, el documento del libro queda con `destino = 'cuentas-por-cobrar'`** y el de la cartera guarda su
+   `documento_id` con origen `sin_auxiliar`. Así, sin reglas aparte, las notas posteriores van a la cartera, la anulación y la
+   eliminación avisan (y exigen el módulo activo), las retenciones se cobran allá y «Reflejar anulación de la SAT» sirve.
+2. **Sin único de una baja por documento** (se quitó `bajas_sin_cartera_ingreso_vigente_unico` y se sumó la columna `clase`,
+   migración `libro-de-ventas/0009`): anular una nota o una retención anterior puede devolver saldo a «sin auxiliar», y un
+   documento anulado de contado puede dejar saldo a favor después de haber ingresado lo por cobrar. Contra el doble ingreso: la
+   fila del documento bloqueada y el saldo recalculado en la transacción. En la cartera, `documentos_documento_unico` solo
+   cuenta para el origen `libro_de_ventas` (migración `cuentas-por-cobrar/0017`).
+3. El saldo a favor entra como **abono libre** (no se aplica solo), con el tipo del documento de origen.
+4. El cargo vence desde la emisión original con las condiciones del cliente, así que puede entrar ya vencido. En los cortes,
+   un documento `sin_auxiliar` cuenta **desde el día en que se ingresó**: antes estaba en «Clientes sin auxiliar».
+5. Las retenciones anteriores al primer ingreso ya rebajaron el saldo y la cartera no las ofrece; las posteriores son de la
+   cartera y no bajan «sin auxiliar».
+6. Al anular en el libro un documento ya ingresado, lo cobrado y las notas aplicadas al cargo se sueltan y quedan a favor del
+   cliente (L6). Con retenciones aplicadas, castigos o ajustes se rechaza como en cualquier cargo.
+
+**Pendientes:**
+
+- El reporte **«Clientes sin auxiliar»** de L7 (y sus permisos) no está programado; no lo hizo VYC-0L.
+- **VCJ-12:** el asiento Clientes / Clientes sin auxiliar. La baja no publica ningún evento; Contabilidad necesitará uno.
+- Registrar el cobro en Bancos sin encender la cartera (`cobro_sin_auxiliar`) sigue fuera.
+- Un cobro fechado antes del día del ingreso y aplicado a un cargo `sin_auxiliar` cuenta en un corte intermedio en el que el
+  cargo todavía no cuenta.
+- El aviso de límite de crédito no se da al ingresar desde la bandeja.
 
 #### VCJ-4i: decisiones y pendientes (2026-12-22, servidor)
 

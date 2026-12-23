@@ -163,8 +163,8 @@ describe('anular un documento liquidado', () => {
   it('lo por cobrar sin cartera sale por su saldo pendiente, descontando lo dado de baja', async () => {
     const original = (await registrar([{ clase: 'por_cobrar_sin_cartera', monto: '1120.00' }])).cuerpo.documento;
     await bdPropietario.execute(sql`
-      insert into libro_de_ventas.bajas_sin_cartera (empresa_id, documento_id, forma, monto, fecha)
-      select empresa_id, id, 'ingreso_a_cartera', 120.00, current_date from libro_de_ventas.documentos
+      insert into libro_de_ventas.bajas_sin_cartera (empresa_id, documento_id, forma, clase, monto, fecha)
+      select empresa_id, id, 'ingreso_a_cartera', 'por_cobrar_sin_cartera', 120.00, current_date from libro_de_ventas.documentos
       where id = ${original.id}`);
 
     await anular(original.id);
@@ -187,8 +187,8 @@ describe('eliminar un documento liquidado', () => {
   it('con una baja de «Clientes sin auxiliar» no se elimina', async () => {
     const original = (await registrar([{ clase: 'por_cobrar_sin_cartera', monto: '1120.00' }])).cuerpo.documento;
     await bdPropietario.execute(sql`
-      insert into libro_de_ventas.bajas_sin_cartera (empresa_id, documento_id, forma, monto, fecha)
-      select empresa_id, id, 'ingreso_a_cartera', 1120.00, current_date from libro_de_ventas.documentos
+      insert into libro_de_ventas.bajas_sin_cartera (empresa_id, documento_id, forma, clase, monto, fecha)
+      select empresa_id, id, 'ingreso_a_cartera', 'por_cobrar_sin_cartera', 1120.00, current_date from libro_de_ventas.documentos
       where id = ${original.id}`);
 
     const eliminacion = await propietario().delete(`${RUTA}/${original.id}`);

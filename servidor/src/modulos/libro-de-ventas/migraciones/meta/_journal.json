@@ -64,6 +64,13 @@
       "when": 1796028815343,
       "tag": "0008_lv_l_liquidaciones_y_bajas",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797999206227,
+      "tag": "0009_cxc_1s_bajas",
+      "breakpoints": true
     }
   ]
 }

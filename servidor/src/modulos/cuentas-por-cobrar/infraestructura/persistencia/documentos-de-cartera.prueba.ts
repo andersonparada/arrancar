@@ -59,7 +59,7 @@ describe('un documento por cobrar', () => {
       'documentos_venta_segun_origen',
     ],
     ['de saldo inicial con un tipo que no admite', { tipo: 'recibo' }, 'documentos_tipo_de_saldo_inicial'],
-    ['de «sin auxiliar» con un saldo al inicio', { origen: 'sin_auxiliar' }, 'documentos_saldo_al_inicio_valido'],
+    ['de «sin auxiliar» sin su documento del libro', { origen: 'sin_auxiliar' }, 'documentos_libro_segun_origen'],
     ['con un saldo al inicio mayor que el total', { saldoAlInicio: '150.00' }, 'documentos_saldo_al_inicio_valido'],
     ['con total cero', { total: '0', saldoAlInicio: null }, 'documentos_total_positivo'],
     ['cargo sin vencimiento', { vencimiento: null }, 'documentos_vencimiento_solo_en_cargos'],

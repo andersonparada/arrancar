@@ -31,6 +31,6 @@ export const mapeadorDeDocumentoPorCobrar = {
 
   aFila(nuevo: DocumentoNuevo): FilaNueva {
     const { totalCentavos, ...resto } = nuevo;
-    return { ...resto, origen: 'libro_de_ventas', total: deCentavos(totalCentavos) };
+    return { ...resto, origen: nuevo.origen ?? 'libro_de_ventas', total: deCentavos(totalCentavos) };
   },
 };

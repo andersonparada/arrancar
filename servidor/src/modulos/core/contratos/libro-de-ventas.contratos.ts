@@ -54,6 +54,27 @@ export interface DocumentoDeVentaParaDestino {
   sustituyeCargos?: string[];
 }
 
+/** De qué es lo pendiente fuera de la cartera: lo que el cliente debe (`cargo`) o lo que tiene a favor (§24.10-L1). */
+export type ClaseSinCartera = 'por_cobrar_sin_cartera' | 'saldo_a_favor_sin_cartera';
+
+/** Un documento del libro con dinero en «Clientes sin auxiliar» (o con saldo a favor) que aún no está en la cartera. */
+export interface PendienteSinCartera {
+  documentoId: string;
+  clase: ClaseSinCartera;
+  tipo: TipoDeDocumentoDeVenta;
+  serie: string | null;
+  numero: string;
+  clienteId: string | null;
+  clienteNombre: string | null;
+  /** `AAAA-MM-DD`. */
+  fechaEmision: string;
+  totalCentavos: number;
+  /** Lo que falta por cobrar (o queda a favor): es lo que entra a la cartera, no el total. */
+  saldoCentavos: number;
+  /** Por qué no puede entrar a la cartera; `null` si puede. */
+  impedimento: string | null;
+}
+
 /** Las reglas de retención que un cliente le practica a la empresa (las nueve de Libro de compras y la de la tarjeta). */
 export type ReglaDeRetencionRecibida =
   | 'iva_exportador_agropecuario'
@@ -106,6 +127,24 @@ declare module './mediador.contratos.js' {
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     /** El destino marca el documento como procesado (`true`) o lo devuelve a pendiente (`false`). */
+    /** Lo que hay fuera de la cartera: por cobrar y saldos a favor, con su saldo (bandeja «Por cobrar sin cartera»). */
+    'libro-de-ventas.por_cobrar_sin_cartera': { datos: Record<string, never>; respuesta: PendienteSinCartera[] };
+    /**
+     * La cartera ingresa un pendiente: escribe la baja en `bajas_sin_cartera` por el saldo de ese momento, con el
+     * documento bloqueado, y deja el documento con destino en la cartera (así sus notas, anulaciones y retenciones
+     * llegan allá). Devuelve lo que se dio de baja.
+     */
+    'libro-de-ventas.dar_baja_sin_cartera': {
+      datos: {
+        documentoId: string;
+        clase: ClaseSinCartera;
+        /** El id que tendrá el documento en la cartera. */
+        referenciaEnDestinoId: string;
+        /** `AAAA-MM-DD`: el día del ingreso. */
+        fecha: string;
+      };
+      respuesta: PendienteSinCartera;
+    };
     'libro-de-ventas.marcar_procesado': { datos: { documentoId: string; procesado: boolean }; respuesta: void };
     /**
      * La cartera informa una retención que el cliente descontó: sobre un documento (`documentoId`) o sobre un saldo

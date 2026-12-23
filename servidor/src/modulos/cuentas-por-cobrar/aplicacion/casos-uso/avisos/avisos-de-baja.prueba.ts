@@ -71,6 +71,14 @@ describe('AnularPorAviso', () => {
     expect(documentos.lista[0]!.estado).toBe('anulado');
   });
 
+  it('un cargo de «sin auxiliar» ya cobrado suelta lo cobrado, que queda a favor, y se anula', async () => {
+    const cargo = documentos.sembrar({ origen: 'sin_auxiliar' });
+    movimientos.conMovimientos.add(cargo.id);
+    await anular.ejecutar(operador, aviso(cargo.documentoId));
+    expect(movimientos.cargosSoltados).toEqual([cargo.id]);
+    expect(documentos.lista[0]!.estado).toBe('anulado');
+  });
+
   it('es idempotente: sin documento aquí o ya anulado no hace nada', async () => {
     await anular.ejecutar(operador, aviso(null));
     const cargo = documentos.sembrar({ estado: 'anulado' });

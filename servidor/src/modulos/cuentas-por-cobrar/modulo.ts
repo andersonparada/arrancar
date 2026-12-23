@@ -10,6 +10,7 @@ import { rutasDeCondicionesComponidas } from './composicion/condiciones.js';
 import { rutasDeDocumentosComponidas } from './composicion/documentos.js';
 import { configuracionDeCuentasPorCobrar } from './configuracion.js';
 import { rutasDeFuncionesComponidas, valoresDeSesionDeFunciones } from './composicion/funciones.js';
+import { rutasSinCarteraComponidas } from './composicion/sin-cartera.js';
 import { rutasDeSaldosComponidas } from './composicion/saldos.js';
 import { rutasDeDevolucionesComponidas } from './composicion/devoluciones.js';
 import { rutasDeAutorizaciones } from './composicion/autorizaciones.js';
@@ -66,6 +67,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     rutasDeVentas(),
     atenderOrdenesDeGanaderia(),
     rutasDeDocumentosComponidas(),
+    rutasSinCarteraComponidas(),
     rutasDeCondicionesComponidas(),
     rutasDeAplicacionesComponidas(),
     rutasDeCobrosComponidas(),

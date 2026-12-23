@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -11,6 +11,7 @@ import type { ReglaDeRetencion } from '../../dominio/retenciones/reglas-de-reten
 import type { RetencionRecibida } from '../../dominio/retenciones/retencion-recibida.js';
 import { filaDeRetencion, retencionDeFila } from './retencion-recibida.mapeador.js';
 import { retencionesRecibidas as tabla } from './retenciones-recibidas.tablas.js';
+import { laPuedeDescontarLaCartera } from './retenciones-sin-cartera.sql.js';
 
 const cambioDeAutoria = () => ({ actualizadoEn: new Date(), actualizadoPor: deLaTransaccion.usuario() });
 
@@ -79,7 +80,13 @@ export class RepositorioDeRetencionesDrizzle implements RepositorioDeRetenciones
       .select()
       .from(tabla)
       .where(
-        and(eq(tabla.clienteId, clienteId), eq(tabla.estado, 'vigente'), isNull(tabla.descontadaEn), deEsosDocumentos),
+        and(
+          eq(tabla.clienteId, clienteId),
+          eq(tabla.estado, 'vigente'),
+          isNull(tabla.descontadaEn),
+          deEsosDocumentos,
+          sql.raw(laPuedeDescontarLaCartera('libro_de_ventas.retenciones_recibidas')),
+        ),
       )
       .orderBy(asc(tabla.periodoDeAplicacion), asc(tabla.creadoEn), asc(tabla.id));
     return filas.map(retencionDeFila);

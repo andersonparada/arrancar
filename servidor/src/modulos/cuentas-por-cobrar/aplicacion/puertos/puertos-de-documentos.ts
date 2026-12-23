@@ -17,6 +17,9 @@ export interface DocumentoNuevo {
   totalCentavos: number;
   /** El vencimiento es el de los comprobantes que sustituye y puede ser anterior a la emisión (§6.4). */
   heredaVencimiento?: boolean;
+  /** `sin_auxiliar`: viene de «Clientes sin auxiliar» con el id que ya conoce Libro de ventas. */
+  origen?: 'libro_de_ventas' | 'sin_auxiliar';
+  id?: string;
 }
 
 /** La factura del sistema anterior que cita una nota. */
@@ -34,8 +37,13 @@ export interface AnulacionDeDocumento {
 export interface RepositorioDeDocumentos {
   /** Guarda el documento como `vigente`, con origen `libro_de_ventas`. */
   agregar(nuevo: DocumentoNuevo): Promise<DocumentoPorCobrar>;
-  /** Por el id del documento de Libro de ventas; con `bloquear`, deja la fila para este caso de uso. */
+  /**
+   * Por el id del documento de Libro de ventas (el cargo vigente primero, si hay varios); con `bloquear`, deja la fila
+   * para este caso de uso.
+   */
   buscarPorDocumentoDeLibro(documentoId: string, bloquear: boolean): Promise<DocumentoPorCobrar | null>;
+  /** Todos los de ese documento de Libro de ventas, bloqueados. */
+  buscarTodosPorDocumentoDeLibro(documentoId: string): Promise<DocumentoPorCobrar[]>;
   buscarPorId(id: string, bloquear: boolean): Promise<DocumentoPorCobrar | null>;
   /** Los que existen de esos ids, bloqueados y ordenados por id. */
   buscarVarios(ids: readonly string[]): Promise<DocumentoPorCobrar[]>;
@@ -60,6 +68,8 @@ export interface MovimientosDeDocumentos {
   tieneMovimientosVigentes(documento: Pick<DocumentoPorCobrar, 'id' | 'clase'>): Promise<boolean>;
   /** Un abono que se anula suelta sus aplicaciones: los cargos vuelven a deber. Devuelve cuántas soltó. */
   soltarAplicacionesDelAbono(abonoId: string): Promise<number>;
+  /** Un cargo de «Clientes sin auxiliar» que se anula suelta lo cobrado y las notas: queda como saldo a favor. */
+  soltarAplicacionesDelCargo(cargoId: string): Promise<void>;
 }
 
 /** Un ajuste de diferencia menor como estaba antes de pasar a la factura (§24.8-G); el dinero como texto. */
