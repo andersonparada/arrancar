@@ -18,4 +18,13 @@ describe('avisos de los complementos al salario', () => {
 
     expect(texto).toContain('02/01/2027');
   });
+
+  it('lo que quedó sin pagar dice el día y la cifra solo a quien ve montos', () => {
+    const conCifra = textoDeAvisoDeRecibo('complemento_no_pagado', { detalle: '2026-03-02', monto: '39.21' });
+    const sinCifra = textoDeAvisoDeRecibo('jornal_no_completado', { detalle: '2026-03-02' });
+
+    expect(conCifra).toContain('salario mínimo: faltan');
+    expect(conCifra).toContain('39.21');
+    expect(sinCifra).toContain('jornal pactado.');
+  });
 });

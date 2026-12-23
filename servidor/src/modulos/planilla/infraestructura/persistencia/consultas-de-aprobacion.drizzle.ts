@@ -1,4 +1,4 @@
-import { and, count, eq, ne, sql } from 'drizzle-orm';
+import { and, count, eq, ne, or, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ConsultasDeAprobacion, ConteoDeHallazgos } from '../../aplicacion/puertos/puertos-de-recibos.js';
 import { declaracionesDeIgss } from './declaraciones-de-igss.tablas.js';
@@ -7,6 +7,9 @@ import { intervinientesDePlanilla } from './intervinientes-de-planilla.tablas.js
 import { recibos } from './recibos.tablas.js';
 
 const conAviso = (codigo: string) => sql`${recibos.avisos} @> ${JSON.stringify([{ codigo }])}::jsonb`;
+
+/** Los tres piden el mismo motivo: ganar menos del mínimo y que el día quedara sin completar (PL-DIA §4.4). */
+const AVISOS_BAJO_EL_MINIMO = ['salario_bajo_el_minimo', 'complemento_no_pagado', 'jornal_no_completado'];
 
 /** Lo que la aprobación pregunta de una planilla: quiénes intervinieron, qué hay que revisar y si el usuario lo ve todo. */
 export class ConsultasDeAprobacionDrizzle implements ConsultasDeAprobacion {
@@ -20,15 +23,15 @@ export class ConsultasDeAprobacionDrizzle implements ConsultasDeAprobacion {
 
   async hallazgos(planillaId: string): Promise<ConteoDeHallazgos> {
     const transaccion = transaccionEnCurso();
-    const contar = async (codigo: string) => {
+    const contar = async (...codigos: string[]) => {
       const [fila] = await transaccion
         .select({ total: count() })
         .from(recibos)
-        .where(sql`${recibos.planillaId} = ${planillaId} and ${conAviso(codigo)}`);
+        .where(and(eq(recibos.planillaId, planillaId), or(...codigos.map(conAviso))));
       return fila?.total ?? 0;
     };
     return {
-      recibosBajoElMinimo: await contar('salario_bajo_el_minimo'),
+      recibosBajoElMinimo: await contar(...AVISOS_BAJO_EL_MINIMO),
       recibosSinDocumentoExcedido: await contar('dias_sin_dpi_excedidos'),
       recibosConEmbargoFijadoSobreElTope: await contar('embargo_fijado_excede_limite'),
     };

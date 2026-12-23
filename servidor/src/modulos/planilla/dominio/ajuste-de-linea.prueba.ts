@@ -111,3 +111,17 @@ describe('las líneas que salen de un documento o de un cálculo (§37.17, punto
     expect(ajuste.lineas.find(({ id }) => id === 'f')?.monto).toBe(30_000);
   });
 });
+
+describe('ajustarLinea: tiempo perdido de un complemento', () => {
+  const complemento = [linea('c', { monto: 7_636, origen: 'sistema', fecha: '2026-03-02', tiempoPerdido: 6_318 })];
+
+  it.each([
+    { monto: 1_000, perdido: 1_000 },
+    { monto: 7_000, perdido: 6_318 },
+    { monto: 0, perdido: null },
+  ])('con la línea en $monto, el tiempo perdido es $perdido', ({ monto, perdido }) => {
+    const ajuste = ajustarLinea(complemento, { lineaId: 'c', monto, motivo: MOTIVO });
+
+    expect(ajuste.ajustada.tiempoPerdido).toBe(perdido);
+  });
+});

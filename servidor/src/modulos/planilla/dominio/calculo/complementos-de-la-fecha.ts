@@ -35,7 +35,7 @@ export interface ComplementoDelDia {
   porPagar: number;
   /** De lo que falta por pagar, lo que es tiempo perdido. */
   perdidoPorPagar: number;
-  /** Lo que faltó y no se paga porque la empresa apagó el complemento. */
+  /** Lo que faltó y no se paga porque la empresa apagó el complemento (el del jornal, además del mínimo). */
   sinPagar: number;
 }
 
@@ -119,7 +119,8 @@ export function complementosDelDia(
   };
   const efectivo = Math.max(pagado.minimo + pagado.jornal, minimo.falta.debido + jornal.falta.debido);
   const sinPagarMinimo = Math.max(0, faltaMinimo.falta - efectivo);
-  const sinPagarJornal = Math.max(0, faltaDelJornal(dia) - efectivo);
+  // Lo que ya se reporta como falta del mínimo no se repite como falta del jornal.
+  const sinPagarJornal = Math.max(0, faltaDelJornal(dia) - efectivo - sinPagarMinimo);
   return {
     minimo: { ...faltaMinimo, ...porPagarDe(minimo, jornal), sinPagar: sinPagarMinimo },
     jornal: { ...jornal.falta, ...porPagarDe(jornal, minimo), sinPagar: sinPagarJornal },

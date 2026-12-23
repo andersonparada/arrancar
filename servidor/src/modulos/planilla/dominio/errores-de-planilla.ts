@@ -111,7 +111,9 @@ export class MotivoBajoMinimoRequerido extends DatoInvalido {
   readonly codigo = 'motivo_bajo_minimo_requerido';
 
   constructor() {
-    super('Hay recibos con salario bajo el mínimo de ley: escriba el motivo (de 10 a 300 caracteres) para aprobar.');
+    super(
+      'Hay recibos con salario bajo el mínimo de ley o con días sin completar: escriba el motivo (de 10 a 300 caracteres) para aprobar.',
+    );
   }
 }
 

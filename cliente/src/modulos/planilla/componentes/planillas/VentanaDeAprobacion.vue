@@ -84,12 +84,12 @@ const bloqueada = computed(() => hayEmbargoSobreElTope.value || detieneLaAprobac
       <CampoTexto
         v-if="pedidos.bajoMinimo"
         v-model="edicion.motivoBajoMinimo"
-        etiqueta="Por qué hay recibos bajo el salario mínimo"
+        etiqueta="Por qué hay recibos bajo el mínimo o con días sin completar"
         multilinea
         requerido
         :longitud-maxima="300"
         :error="errores.motivoBajoMinimo"
-        :ayuda="`${cambios?.recibosBajoElMinimo ?? 0} recibo(s) quedan debajo del mínimo de ley. Mínimo 10 letras. No escriba cifras: el motivo se ve en los reportes.`"
+        :ayuda="`${cambios?.recibosBajoElMinimo ?? 0} recibo(s) quedan debajo del mínimo de ley o del jornal pactado. Mínimo 10 letras. No escriba cifras: el motivo se ve en los reportes.`"
       />
       <CampoTexto
         v-if="pedidos.sinDocumento"

@@ -39,10 +39,11 @@ const reciboDeLaSemana = (novedades: NovedadDeCalculo[], salarioBase = 13_000) =
 
 describe('motor: lo que nace de El día de la cuadrilla (PL-DIA-1)', () => {
   it('caso 5: 10 h a Q16 son 8 ordinarias (Q128.00) y 2 extra con recargo (Q48.00)', () => {
-    const recibo = reciboDeLaSemana([
-      horasOrdinarias({ fecha: LUNES, precio: '16.0000' }),
-      horasExtra({ fecha: LUNES, precio: '16.0000' }),
-    ]);
+    // Con jornal de Q120 la hora del jornal (Q15.00) no pasa de la de la labor: ver `piso-de-la-hora-extra.prueba.ts`.
+    const recibo = reciboDeLaSemana(
+      [horasOrdinarias({ fecha: LUNES, precio: '16.0000' }), horasExtra({ fecha: LUNES, precio: '16.0000' })],
+      12_000,
+    );
 
     expect(montoDe(recibo, 'HORA_ORD')).toBe(12_800);
     expect(montoDe(recibo, 'HORAS_EXTRA')).toBe(4_800);

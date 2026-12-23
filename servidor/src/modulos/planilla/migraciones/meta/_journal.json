@@ -743,6 +743,13 @@
       "when": 1798058058068,
       "tag": "0105_pl_dia_3_protecciones",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1798059565034,
+      "tag": "0106_pl_dia_2b_tiempo_perdido",
+      "breakpoints": true
     }
   ]
 }

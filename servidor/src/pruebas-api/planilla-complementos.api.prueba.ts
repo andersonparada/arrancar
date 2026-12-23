@@ -59,6 +59,7 @@ beforeAll(async () => {
 afterAll(quitarCifra);
 
 interface Linea {
+  id: string;
   codigo: string;
   monto: string | null;
   fecha: string | null;
@@ -66,8 +67,9 @@ interface Linea {
 }
 
 interface Recibo {
+  id: string;
   lineas: Linea[];
-  avisos: { codigo: string }[];
+  avisos: { codigo: string; detalle?: string; monto?: string }[];
   baseIndemnizacion: string;
   baseOrdinaria: string;
   devengado: string;
@@ -159,5 +161,55 @@ describe('complemento al salario mínimo por API', () => {
       [cuenta.empresaId],
     );
     expect(rastro.map(({ accion }) => accion)).toContain('configurar');
+  });
+
+  it('lo que quedó sin pagar pide motivo al aprobar y queda en la contingencia, con la cifra aparte', async () => {
+    const planillaId = (await crearPlanillaDeLaSemana(cuenta, escenario, 2)).id;
+    const recibo = await registrarYCalcular(planillaId, [[semana(2).desde, '1']]);
+    // Sin el aviso del promedio, el motivo lo pide solo el día sin completar.
+    await comoPropietario(
+      `update planilla.recibos set avisos = (select coalesce(jsonb_agg(a), '[]'::jsonb) from jsonb_array_elements(avisos) a
+         where a->>'codigo' <> 'salario_bajo_el_minimo') where planilla_id = $1`,
+      [planillaId],
+    );
+    const ruta = `${RUTA_DE_PLANILLAS}/${planillaId}`;
+
+    const ficha = await aprobador.get(`${ruta}/cambios-desde-la-ultima`);
+    const sinMotivo = await aprobador.post(`${ruta}/aprobar`, {});
+    const conMotivo = await aprobador.post(`${ruta}/aprobar`, { motivoBajoMinimo: 'La empresa no completa todavía' });
+    const reporte = await cuenta.propietario.get(
+      `/api/planilla/reportes/contingencia-laboral?desde=2026-01-01&hasta=2026-12-14`,
+    );
+
+    expect(recibo.avisos).toContainEqual({ codigo: 'complemento_no_pagado', detalle: semana(2).desde, monto: '24.64' });
+    expect((await reciboDe(planillaId, sinMontos)).avisos).toContainEqual({
+      codigo: 'complemento_no_pagado',
+      detalle: semana(2).desde,
+    });
+    expect(ficha.cuerpo.recibosBajoElMinimo).toBe(1);
+    expect(sinMotivo.cuerpo.error.codigo).toBe('motivo_bajo_minimo_requerido');
+    expect(conMotivo.estado, JSON.stringify(conMotivo.cuerpo)).toBe(200);
+    expect(reporte.cuerpo.filas).toContainEqual(
+      expect.objectContaining({ aviso: 'complemento_no_pagado', naturaleza: 'obligacion', monto: '24.64' }),
+    );
+  });
+
+  it('ajustar a mano el complemento no deja más tiempo perdido que su monto', async () => {
+    const creada = (await crearPlanillaDeLaSemana(cuenta, escenario, 3)).id;
+    await fijar('todos');
+    const recibo = await registrarYCalcular(creada, [[semana(3).desde, '1']]);
+    const linea = recibo.lineas.find(({ codigo }) => codigo === 'COMPL_MINIMO')!;
+    // El tiempo perdido solo nace de El día de la cuadrilla, que todavía no existe: se pone a mano en la línea.
+    await comoPropietario(`update planilla.lineas_de_recibo set tiempo_perdido = 20 where id = $1`, [linea.id]);
+
+    const ajuste = await cuenta.propietario.patch(
+      `${RUTA_DE_PLANILLAS}/${creada}/recibos/${recibo.id}/lineas/${linea.id}`,
+      { monto: '5.00', motivo: 'Se acordó completar menos' },
+    );
+
+    expect(ajuste.estado, JSON.stringify(ajuste.cuerpo)).toBe(200);
+    expect(ajuste.cuerpo.lineas).toContainEqual(
+      expect.objectContaining({ codigo: 'COMPL_MINIMO', monto: '5.00', tiempoPerdido: '5.00' }),
+    );
   });
 });

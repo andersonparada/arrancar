@@ -8039,3 +8039,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   en las divisiones creadas después; lo leen la renta en especie, sus avisos, los cambios de parcelas y de contrato y el cierre de la siembra.
   La ficha del contrato ya trae las divisiones que cubre y los avisos. Sin divisiones no cambia nada; sin migraciones ni permisos. Falta
   PA-DIVb (pantallas). Detalle en `docs/modulos/diseno-centros-de-costo.md`, «PA-DIVa, decisiones al programarlo».
+- **2026-12-23 — Planilla PL-DIA-2b (piso de la hora extra y lo no pagado).** Ninguna hora extra baja de la mayor entre su precio, la hora del jornal y la hora mínima. Lo que no se completa se avisa por
+  fecha, pide motivo al aprobar y entra en la contingencia. Se aplicaron los ajustes del contador: la parte diaria de la condición nunca pasa de lo que paga, la especie cuenta desde el consentimiento, con
+  tope del 30 % del dinero antes de complementos (también ante embargos), y se avisa el exceso. Migración Planilla 0106. Detalle en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.3 y §19.4.
