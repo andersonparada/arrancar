@@ -8,7 +8,6 @@ type FilaDeDia = {
   dia_id: string;
   cuadrilla: string;
   fecha: string;
-  localidad_id: string;
   usuario_id: string;
   en: string | Date;
   personas: number;
@@ -21,16 +20,17 @@ const sinNombre = { trabajadorId: null, nombreDelUsuario: '' };
 /** Quienes anotaron los días que la planilla paga; del día que no se ve no se dice la cuadrilla (se anota igual). */
 async function quienesAnotaron(planillaId: string): Promise<CambioDeLaFicha[]> {
   const { rows } = await transaccionEnCurso().execute<FilaDeDia>(sql`
-    select dia_id, cuadrilla, fecha::text, localidad_id, usuario_id, en, personas
+    select dia_id, cuadrilla, fecha::text, usuario_id, en, personas
       from planilla.intervinientes_de_los_dias(${planillaId}::uuid)`);
   const seVen = await diasVisibles(rows.map((f) => f.dia_id));
-  return rows.map(({ dia_id, cuadrilla, fecha, localidad_id, usuario_id, en, personas }) => {
+  return rows.map(({ dia_id, cuadrilla, fecha, usuario_id, en, personas }) => {
     const nombre = seVen.has(dia_id) ? cuadrilla : CUADRILLA_FUERA_DE_ALCANCE;
     return {
       ...sinNombre,
       papel: 'dia_de_cuadrilla',
       nombreDelTrabajador: nombre,
-      localidadId: localidad_id,
+      // Sin localidad: con la del día, quien no ve esa finca no podría anotar la intervención ni, así, calcular.
+      localidadId: null,
       usuarioId: usuario_id,
       en: new Date(en).toISOString(),
       referenciaId: dia_id,

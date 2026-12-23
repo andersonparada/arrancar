@@ -5,6 +5,7 @@ import { MOVIMIENTO_DE_PROVISION } from '../../dominio/calculo/finiquito/provisi
 import { provisionadoDelFiniquito } from '../../dominio/provisiones/provisionado-del-finiquito.js';
 import { inicioDelPeriodoDeLaPrestacion } from '../../dominio/calculo/finiquito/fechas.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
+import { lista, pendientesParaFiniquito, type Fila } from './pendientes-para-finiquito.js';
 import { leerSaldosParaFiniquito } from './lector-de-saldos-para-finiquito.js';
 import { recibos } from './recibos.tablas.js';
 import { RepositorioDeProvisionesDrizzle } from './repositorio-de-provisiones.drizzle.js';
@@ -13,14 +14,6 @@ import type {
   LectorDeHistorialDeFiniquito,
   PendientesDeLaPersona,
 } from '../../aplicacion/puertos/puertos-de-finiquito.js';
-
-type Fila = Record<string, string | number | boolean | null>;
-
-const lista = (valores: readonly string[], tipo: string) =>
-  sql`array[${sql.join(
-    valores.map((valor) => sql`${valor}::${sql.raw(tipo)}`),
-    sql`, `,
-  )}]::${sql.raw(tipo)}[]`;
 
 const historialVacio = (): HistorialDeLaPersona => ({
   recibos: [],
@@ -34,12 +27,6 @@ const reciboHistorico = (fila: Fila) => ({
   hasta: String(fila['periodo_hasta']),
   baseOrdinaria: aCentavos(String(fila['base_ordinaria'])),
   baseVacaciones: aCentavos(String(fila['base_vacaciones'])),
-});
-
-const pendienteDe = (fila: Fila): PendientesDeLaPersona => ({
-  novedades: Number(fila['novedades_pendientes']),
-  recibosSinAprobar: Number(fila['recibos_sin_aprobar']),
-  ordinariaSinAprobar: fila['ordinaria_sin_aprobar'] === true,
 });
 
 /**
@@ -142,25 +129,11 @@ export class LectorDeHistorialDeFiniquitoDrizzle implements LectorDeHistorialDeF
     }
   }
 
-  async pendientes(
+  pendientes(
     planilla: PlanillaParaLeer,
     personas: readonly { trabajadorId: string; fechaDeFin: string }[],
   ): Promise<Map<string, PendientesDeLaPersona>> {
-    const resultado = new Map<string, PendientesDeLaPersona>();
-    if (personas.length === 0) return resultado;
-    const ids = lista(
-      personas.map(({ trabajadorId }) => trabajadorId),
-      'uuid',
-    );
-    const fines = lista(
-      personas.map(({ fechaDeFin }) => fechaDeFin),
-      'date',
-    );
-    const respuesta = await transaccionEnCurso().execute<Fila>(
-      sql`select * from planilla.pendientes_para_finiquito(${planilla.planillaId}::uuid, ${planilla.grupoDePagoId}::uuid, ${ids}, ${fines})`,
-    );
-    for (const fila of respuesta.rows) resultado.set(String(fila['trabajador_id']), pendienteDe(fila));
-    return resultado;
+    return pendientesParaFiniquito(planilla, personas);
   }
 
   async conReintegroPorPagar(personas: readonly { trabajadorId: string; fechaDeFin: string }[]): Promise<Set<string>> {

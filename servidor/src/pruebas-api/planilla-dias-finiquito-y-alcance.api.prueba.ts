@@ -1,0 +1,133 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { ClienteApi } from './soporte/cliente-api.js';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import { usarEntornoApi } from './soporte/entorno-api.js';
+import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import { usuarioDeLocalidades } from './planilla-cuadrillas-revision.soporte.js';
+import * as dias from './planilla-dias.soporte.js';
+import { RUTA_DE_PLANILLAS, crearPlanillaDeLaSemana, novedadDeDias } from './planilla-planillas.soporte.js';
+import { prepararEscenario } from './planilla-trabajadores.soporte.js';
+
+/** PL-DIA-5b: el finiquito con días sin completar o sin calcular, y quién calcula sin ver la finca donde se anotó. */
+const entorno = usarEntornoApi();
+let de: dias.EscenarioDelDia;
+let aprobador: ClienteApi;
+let porSaco: string;
+
+const FIN = '2026-03-06';
+const MOTIVO = { motivoBajoMinimo: 'Acuerdo de la finca por temporada baja' };
+const PERMISOS_DE_APROBAR = ['planilla.planillas.ver', 'planilla.planillas.aprobar', 'planilla.montos.ver'];
+const DE_CALCULAR = ['planilla.planillas.ver', 'planilla.planillas.calcular', 'planilla.montos.ver'];
+
+async function anotar(datos: { fecha: string; persona: string; forma: string; localidadId?: string }) {
+  const { fecha, persona, forma, localidadId = de.escenario.localidadId } = datos;
+  const cuadrillaId = await dias.nuevaCuadrilla(de.cuenta, de.escenario);
+  const cuerpo = dias.cuerpoDelDia(de.escenario, {
+    cuadrillaId,
+    fecha,
+    localidadId,
+    personas: [dias.presente(persona)],
+    tarjetas: [dias.tarjeta(forma, [persona])],
+  });
+  const respuesta = await de.cuenta.propietario.post(dias.RUTA_DE_DIAS, cuerpo);
+  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
+}
+
+async function calculada(cliente: ClienteApi, planillaId: string) {
+  const respuesta = await cliente.post(`${RUTA_DE_PLANILLAS}/${planillaId}/calcular`, {});
+  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+  return respuesta.cuerpo as { sinRecibo: { trabajadorId: string; codigo: string; aviso?: string }[] };
+}
+
+const aprobar = (cliente: ClienteApi, planillaId: string) =>
+  cliente.post(`${RUTA_DE_PLANILLAS}/${planillaId}/aprobar`, MOTIVO);
+
+beforeAll(async () => {
+  de = await dias.prepararElDia(entorno, 'El día y el finiquito', 'propietariodiafiniquito');
+  porSaco = await dias.crearForma(de.cuenta, { forma: 'destajo', unidad: 'saco' });
+  aprobador = await crearUsuarioConPermisos(entorno, de.cuenta, {
+    nombres: 'Aprueba',
+    apellidos: 'Finiquitos',
+    permisos: [...PERMISOS_DE_APROBAR, 'planilla.grupos-de-pago.ver-todos', 'empresas.localidades.ver-todas'],
+  });
+}, 120_000);
+
+describe('quien anotó en otra finca', () => {
+  it('no detiene a quien solo ve la finca de la persona, y quien anotó no aprueba', async () => {
+    const otraFinca = (await prepararEscenario(de.cuenta)).localidadId;
+    await anotar({ fecha: '2026-03-10', persona: de.gente[1]!, forma: de.formas.porDia, localidadId: otraFinca });
+    const localidadIds = [de.escenario.localidadId];
+    const usuario = (nombre: string, permisos: string[]) =>
+      usuarioDeLocalidades(entorno, de.cuenta, { nombre, permisos, localidadIds });
+    const calcula = await usuario('Calcula', DE_CALCULAR);
+    const aprueba = await usuario('Firma', PERMISOS_DE_APROBAR);
+    const planilla = await crearPlanillaDeLaSemana(de.cuenta, de.escenario, 1);
+
+    await calculada(calcula, planilla.id);
+    const deQuienAnoto = await aprobar(de.cuenta.propietario, planilla.id);
+    const aprobada = await aprobar(aprueba, planilla.id);
+
+    expect(deQuienAnoto.cuerpo.error?.codigo, JSON.stringify(deQuienAnoto.cuerpo)).toBe(
+      'interviniente_no_puede_aprobar',
+    );
+    expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
+  }, 60_000);
+});
+
+describe('finiquito con días de cuadrilla', () => {
+  const terminar = async (trabajadorId: string) => {
+    const respuesta = await de.cuenta.propietario.post(`/api/planilla/trabajadores/${trabajadorId}/terminar`, {
+      confirmoSinInamovilidad: true,
+      confirmoRenunciaEscritaYVoluntaria: true,
+      fechaDeFin: FIN,
+      causaDeFin: 'fin_de_plazo_u_obra',
+    });
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBeLessThan(300);
+  };
+
+  async function ordinariaAprobada(personas: string[]) {
+    const { id } = await crearPlanillaDeLaSemana(de.cuenta, de.escenario, 0);
+    const novedades = personas.flatMap((trabajadorId) =>
+      ['2026-03-02', '2026-03-03', '2026-03-04'].map((fecha) =>
+        novedadDeDias({ ...de.escenario, trabajadorId }, fecha),
+      ),
+    );
+    await de.cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${id}/novedades`, { novedades });
+    await calculada(de.cuenta.propietario, id);
+    const respuesta = await aprobar(aprobador, id);
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+  }
+
+  it('deja fuera a quien tiene un día sin precio y no se aprueba con días anotados después de calcular', async () => {
+    const [limpia, pendiente] = [de.gente[2]!, de.gente[3]!];
+    for (const persona of [limpia, pendiente]) await terminar(persona);
+    await ordinariaAprobada([limpia, pendiente]);
+    await anotar({ fecha: FIN, persona: pendiente, forma: porSaco });
+    const finiquito = await de.cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/finiquito`, {
+      grupoDePagoId: de.escenario.grupoDePagoId,
+      desde: FIN,
+      hasta: FIN,
+    });
+    const id = finiquito.cuerpo.id as string;
+
+    const { sinRecibo } = await calculada(de.cuenta.propietario, id);
+    const fuera = sinRecibo.find(({ trabajadorId }) => trabajadorId === pendiente);
+    expect(fuera?.codigo, JSON.stringify(sinRecibo)).toBe('finiquito_con_salarios_pendientes');
+    expect(fuera?.aviso).toContain('días de cuadrilla');
+
+    await anotar({ fecha: '2026-03-05', persona: limpia, forma: de.formas.porDia });
+    const sinCalcular = await aprobar(aprobador, id);
+    expect(sinCalcular.cuerpo.error?.codigo, JSON.stringify(sinCalcular.cuerpo)).toBe('dias_sin_calcular');
+
+    await anotar({ fecha: FIN, persona: limpia, forma: porSaco });
+    const sinPrecio = await aprobar(aprobador, id);
+    expect(sinPrecio.cuerpo.error?.codigo, JSON.stringify(sinPrecio.cuerpo)).toBe('dias_por_completar');
+
+    const recalculo = await de.cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${id}/calcular`, {});
+    expect(recalculo.cuerpo.error?.codigo, JSON.stringify(recalculo.cuerpo)).toBe('finiquito_con_salarios_pendientes');
+    const [estado] = await comoPropietario<{ estado: string }>('select estado from planilla.planillas where id = $1', [
+      id,
+    ]);
+    expect(estado?.estado).toBe('calculada');
+  }, 90_000);
+});

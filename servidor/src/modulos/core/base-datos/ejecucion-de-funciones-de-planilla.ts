@@ -23,6 +23,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.descuentos_vigentes_de(uuid[])',
   'planilla.dias_cubiertos_de_suspension(uuid,uuid[],date,date)',
   'planilla.dias_pendientes_de_la_planilla(uuid)',
+  'planilla.dias_sin_completar_para_finiquito(uuid[],date[])',
   'planilla.dias_sin_documento_del_anio(uuid,uuid[],date,date)',
   'planilla.dias_trabajados_en_la_semana(uuid[],date,date)',
   'planilla.embargo_de_una_relacion_anterior(uuid,date)',

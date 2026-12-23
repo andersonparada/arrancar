@@ -119,6 +119,8 @@ export interface PendientesDeLaPersona {
   recibosSinAprobar: number;
   /** La ordinaria del grupo que contiene su fecha de fin no está aprobada (o no existe). */
   ordinariaSinAprobar: boolean;
+  /** Días de cuadrilla hasta su fecha de fin sin precio, sin cantidad, sin labor o por revisar: aún sin novedad. */
+  diasSinCompletar: number;
 }
 
 export interface LectorDeHistorialDeFiniquito {

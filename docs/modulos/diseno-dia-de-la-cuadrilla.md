@@ -1778,18 +1778,20 @@ Decisiones:
 
 - **Asueto o descanso trabajado:** el día se guarda entero y no nace ninguna novedad de esa persona; queda la revisión
   `descanso_o_asueto`. Es descanso el último día de su semana (fecha ancla del grupo) o el que sigue a seis trabajados; el medio asueto
-  cuenta solo pasado el medio día. Los asuetos son los de ley, los de la fiesta de su localidad y los de la empresa.
+  cuenta solo pasado el medio día. Los asuetos son los de ley, los de la fiesta de su localidad y los de la empresa; los de la empresa
+  se resuelven aparte (una fecha única no quita ningún anual) y, si dos coinciden en la fecha, manda el de día completo.
 - **Horas:** una sola revisión de horas por persona, con esta prioridad: labor peligrosa, tarea ese día, más del máximo (así no se paga dos
   veces). Se recortan las horas extra y la asistencia conserva lo escrito.
 - **Pendientes:** sin precio, sin jornal y sin cantidad dejan el renglón sin novedad; la parte sin labor de quien cobra por tarea queda sin
-  pago. Calcular los rechaza (`dias_por_completar`); aprobar, además, `revisiones_sin_atender` y `dias_sin_calcular`. El finiquito no se revisa.
+  pago. Calcular los rechaza (`dias_por_completar`); aprobar, además, `revisiones_sin_atender` y `dias_sin_calcular`. El finiquito también se revisa (caso 18): al calcular deja fuera, con su aviso, a quien tiene hasta su fecha de fin
+  un día pendiente o por revisar; al aprobar rechaza con los mismos tres errores, contando los días de quienes liquida, de cualquier grupo.
   Cuentan las personas cuyo grupo ese día es el de la planilla; del día que no se ve se dice «Cuadrilla de otra localidad o grupo».
 - **Clave:** con la misma clave y otro contenido responde 409 `clave_con_otro_contenido`.
 - **Borrador:** 20 guardados por minuto y usuario; de una persona nueva solo su nombre; guardar el día borra el propio.
 - **Altas desde el día:** `personaNueva` en lugar de `trabajadorId`, con el permiso `planilla.trabajadores.crear` y las reglas del alta rápida de
   PL-CU (la misma función).
 - **Intervinientes:** `dia_de_cuadrilla` (quien anotó, cambió o atendió un día que la planilla paga o revisa) y `precio_de_labor` (quien puso un
-  precio que paga).
+  precio que paga). Los dos se anotan sin localidad: con la de la finca del día, quien no la ve no podía calcular ni aprobar.
 - **Menores de 5a:** aviso `asistente_con_ausencia`; las tarjetas propuestas solo traen identificadores de la lista; `horas` se rechaza hasta
   PL-DIA-19; depurar borradores exige al menos un día; la novedad de días admite hasta cuatro decimales; la parte sin labor entra al mínimo con la
   actividad de la condición; con menos de una centésima por persona el error es `total_no_alcanza`.

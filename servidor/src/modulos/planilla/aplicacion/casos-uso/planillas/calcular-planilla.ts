@@ -1,5 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { NumeracionDePlanilla } from '../../../dominio/planilla.js';
+import type { NumeracionDePlanilla, PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import { exigirDiasCompletos } from '../../../dominio/dias-de-cuadrilla/dias-al-aprobar.js';
 import { costoDelRecibo } from '../../../dominio/reparto-de-costo.js';
 import { totalesDeLaPlanilla } from '../../../dominio/totales-de-planilla.js';
@@ -48,8 +48,8 @@ export class CalcularPlanilla {
       planilla.exigirCalculable();
       await exigirOriginalVigente(planillas, planilla.instantanea());
       await exigirAlcanceCompleto(aprobacion, planillaId);
-      exigirDiasCompletos('calcular', await this.dependencias.diasDeCuadrilla.pendientes(planillaId));
       const propiedades = planilla.instantanea();
+      await this.exigirDias(propiedades);
       const ajustesDescartados = await this.dependencias.recibos.contarAjustes(planillaId);
       const embargos = { verEmbargos: vista.verEmbargos === true };
       const calculados = await calculador.calcular(operador, propiedades, embargos);
@@ -60,6 +60,12 @@ export class CalcularPlanilla {
       const dto = await consultas.obtener(planillaId);
       return { planilla: proyectarMontosDePlanilla(dto, vista), sinRecibo: calculados.sinRecibo, ajustesDescartados };
     });
+  }
+
+  /** El finiquito no se detiene entero: deja fuera a la persona con días pendientes y sigue con las demás. */
+  private async exigirDias({ id, tipo }: Readonly<PropiedadesDePlanilla>): Promise<void> {
+    if (tipo === 'finiquito') return;
+    exigirDiasCompletos('calcular', await this.dependencias.diasDeCuadrilla.pendientes(id.valor));
   }
 
   /** Reemplaza los recibos de la planilla, toma sus novedades y anota a quienes intervinieron. */
