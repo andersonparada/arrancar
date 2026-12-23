@@ -4529,7 +4529,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   para el activo que ya existe de clase Edificios; errores de validación del servidor traducidos a su campo y
   decimales validados en el cliente; costo manual exige monto mayor que cero; el texto del descarte aclara que
   devolver solo vale en la sesión. **Pendiente de decisión del usuario:** listar las descartadas en el servidor
-  (filtro `descartadas` de la bandeja) para poder devolverlas tras recargar.
+  (filtro `descartadas` de la bandeja) para poder devolverlas tras recargar. **Respondido el 2026-12-22:** AF-3d e INV-5d.
 - **2026-11-19 (AF-5c y AF-6c, cliente de Activos fijos):** pantalla **Cierre de depreciación** (Operación,
   `depreciacion.ver`): mes por cerrar con «Revisar y cerrar» (ventana con totales, hallazgos que bloquean y avisos, y el
   resumen de lo que va a pasar; cerrar solo si el servidor dice `puedeCerrar`, con su huella; si el cierre falla se
@@ -7713,3 +7713,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y los activos de Activos fijos (migración `0027`), sin tablas nuevas, que valen con Contabilidad apagada. Además, al rearmar la
   apertura se anula la reversa de una puesta en uso registrada tarde, que hoy descuadra. Falta la validación de
   `contador-guatemala`. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-c: diseño de datos (2026-12-22)».
+- **2026-12-22, CT-ORI-d: respuesta del representante (P-1, P-2, C-1 a C-3 y desviaciones) y ajustes programados.** Los descartes y
+  bienes de control cuentan como estén al armar la apertura, el aviso al devolver depende de cuándo se armó, la vista previa gana dos
+  textos y la puente solo admite dos rubros. `contador-guatemala`: correcto con ajustes. Pasos nuevos: **CT-ORI-g** (la puente se salda
+  sola) y **CT-ORI-h** (anular lo que recogió la apertura lleva partida), obligatorios antes del primer cliente; **AF-3d** e **INV-5d**
+  (lista de lo descartado). Detalle en `docs/modulos/diseno-contabilidad.md`, «Respuesta del representante del usuario (2026-12-22):
+  CT-ORI-d, P-1, P-2, C-1 a C-3 y desviaciones».
