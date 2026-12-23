@@ -267,7 +267,7 @@ describe('permisos de la migración', () => {
     const ambos = await roles('Los dos', ['planilla.conceptos.editar', 'planilla.montos.ver']);
     const solo = await roles('Solo conceptos', ['planilla.conceptos.editar']);
     const sql = await readFile(
-      new URL('../modulos/planilla/migraciones/0103_pl_dia_3_protecciones.sql', import.meta.url),
+      new URL('../modulos/planilla/migraciones/0105_pl_dia_3_protecciones.sql', import.meta.url),
       'utf8',
     );
     const insercion = sql.split('--> statement-breakpoint').find((parte) => parte.includes('core.rol_permisos'))!;

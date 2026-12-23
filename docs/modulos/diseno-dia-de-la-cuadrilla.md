@@ -1482,7 +1482,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-1 | **Hecho (2026-12-23), ver §19.2.** Motor: `precio`, `parte_del_dia`, `parte_garantizada` y `horas_ordinarias` en novedades; días que cuentan; concepto HORA_ORD; siembra de conceptos al calcular; `precio` oculto sin permiso. Casos 5 a 7, 13, 14, 17 y 18 | Servidor | PL-CU unido | Demo, bloque 1 |
 | PL-DIA-2a | **Hecho (2026-12-23), ver §19.3.** Complementos al mínimo (tres valores) y al jornal por fecha, tiempo perdido por la empresa, complementaria. Casos 1 a 4, 9 a 11, 15, 16, 20 a 24, 26 y 35 | Servidor | PL-DIA-1, PL-MIN27 | Demo, bloque 1 |
 | PL-DIA-2b | Piso de la hora extra para toda hora, avisos de complemento y jornal sin pagar con motivo y contingencia, y las dos variables. Casos 19 y 27 | Servidor | PL-DIA-2a | Demo, bloque 1 |
-| PL-DIA-3 | **Hecho (2026-12-23), ver §19.3.** Labores, formas y precios: tablas, permisos, auditoría, funciones de «ya se usó» y reglas de rebaja; sin Excel | Servidor | PL-DIA-1 | Demo, bloque 1 |
+| PL-DIA-3 | **Hecho (2026-12-23), ver §19.4.** Labores, formas y precios: tablas, permisos, auditoría, funciones de «ya se usó» y reglas de rebaja; sin Excel | Servidor | PL-DIA-1 | Demo, bloque 1 |
 | PL-DIA-4 | Pantallas «Labores y precios», con «Precios que ya no alcanzan» y «hacen falta 11 cajas» | Cliente | PL-DIA-3 | Demo, bloque 1 |
 | PL-DIA-5a (se une con 5b) | Las seis tablas del día con sus funciones y disparadores; preparar y guardar, con causa por persona, horas extra, total del grupo y cruce con jornadas. Casos 25 y 28 | Servidor | PL-DIA-2a, PL-DIA-3 | Demo, bloque 1 |
 | PL-DIA-5b (se une con 5a) | Clave con contenido, borrador, alta de personas desde el día, pendientes (también la cantidad en blanco) y revisiones; bloqueo al calcular y aprobar; los dos papeles de intervinientes. Casos 29 a 31, sin el recargo | Servidor | PL-DIA-5a | Demo, bloque 1 |
@@ -1628,7 +1628,7 @@ Migraciones Planilla `0102` (`lineas_de_recibo.fecha` y `tiempo_perdido` con sus
 - PL-DIA-11: el recibo en pantalla y en PDF todavía no muestra la fecha de cada complemento (sale una línea por día).
 - PL-11: `lineas_de_recibo.tiempo_perdido` separa el costo.
 
-### 19.3 PL-DIA-3, hecho (2026-12-23)
+### 19.4 PL-DIA-3, hecho (2026-12-23)
 
 Migraciones Planilla `0104` (las tres tablas) y `0105` (funciones, disparador, permisos y auditoría permanente). Rutas de §9.1 para
 `/labores`, `/labores/:id/formas` y `/precios-de-labor`, más `GET /precios-de-labor/que-no-alcanzan` (la lista de §5.3, con `precios-de-labor.ver`).
@@ -2031,6 +2031,6 @@ A quien no tiene asignada la finca se le dice «una finca que usted no tiene asi
 - Permutaciones con fechas futuras: (a) ningún orden termina con una baja sin motivo; (b) un juego sin bajas llega en todos los órdenes a las mismas filas vigentes, con motivo nulo, **reintentando lo rechazado**. No se exige que cada escritura se acepte a la primera. Ejemplo: general Q10 vigente, general Q15 desde el 5-ene, Sur Q11 desde el 1-ene y Sur Q13 desde el 15-ene.
 - Un precio posterior que no es el siguiente no causa rechazo: general Q12 con motivo desde el 5-ene y Q13 desde el 10-ene, y se agrega Q15 desde el 1-ene.
 
-**Cambios en este documento:** §5.3 («Qué es bajar») y §19.3 (lo de `precio_posterior_menor` y lo del general que le taparía, que deja de estar por confirmar). Sin tablas ni columnas nuevas. Entra en PL-DIA-3, antes de unir.
+**Cambios en este documento:** §5.3 («Qué es bajar») y §19.4 (lo de `precio_posterior_menor` y lo del general que le taparía, que deja de estar por confirmar). Sin tablas ni columnas nuevas. Entra en PL-DIA-3, antes de unir.
 
 **Estado:** decidida; no se escala.
