@@ -1,0 +1,175 @@
+import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
+import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import type { ClaseDeRecibo } from '../../servicios/tipos-de-pagos-en-caja';
+import type {
+  SaldoInicial,
+  SolicitudDeSaldoInicial,
+  TipoDeSaldoInicial,
+} from '../../servicios/tipos-de-saldos-iniciales';
+
+export const NOMBRES_DE_TIPO_INICIAL: Record<TipoDeSaldoInicial, string> = {
+  factura: 'Factura',
+  factura_cambiaria: 'Factura cambiaria',
+  nota_de_abono: 'Nota de abono',
+  nota_de_credito: 'Nota de crédito',
+  nota_de_debito: 'Nota de débito',
+  otro_cargo: 'Otro cargo',
+  saldo_a_favor: 'Saldo a favor (anticipo o pago de más)',
+};
+
+export const OPCIONES_DE_TIPO_INICIAL = (Object.keys(NOMBRES_DE_TIPO_INICIAL) as TipoDeSaldoInicial[])
+  .map((valor) => ({ valor, texto: NOMBRES_DE_TIPO_INICIAL[valor] }))
+  .sort((a, b) => a.texto.localeCompare(b.texto, 'es'));
+
+export const OPCIONES_DE_RECIBO_INICIAL: { valor: ClaseDeRecibo; texto: string }[] = [
+  { valor: 'cobro', texto: 'Recibo de cobro' },
+  { valor: 'pago_de_control', texto: 'Recibo de pago' },
+];
+
+/** Qué es cada tipo en la cartera, para mostrar solo los campos que lleva. */
+export const esSaldoAFavorInicial = (tipo: TipoDeSaldoInicial): boolean => tipo === 'saldo_a_favor';
+export const esCargoInicial = (tipo: TipoDeSaldoInicial): boolean =>
+  ['factura', 'factura_cambiaria', 'nota_de_debito', 'otro_cargo'].includes(tipo);
+
+export interface EdicionDeSaldoInicial {
+  id: string | null;
+  clienteId: string | null;
+  tipo: TipoDeSaldoInicial;
+  serie: string;
+  numero: string;
+  referencia: string;
+  fechaEmision: string;
+  vencimiento: string;
+  total: string;
+  saldoPendiente: string;
+  contrasenaDelCliente: string;
+  fechaDeContrasena: string;
+  fechaProbableDePago: string;
+  claseDelSaldoAFavor: ClaseDeRecibo;
+}
+
+export const saldoInicialVacio = (clienteId: string | null = null): EdicionDeSaldoInicial => ({
+  id: null,
+  clienteId,
+  tipo: 'factura',
+  serie: '',
+  numero: '',
+  referencia: '',
+  fechaEmision: '',
+  vencimiento: '',
+  total: '',
+  saldoPendiente: '',
+  contrasenaDelCliente: '',
+  fechaDeContrasena: '',
+  fechaProbableDePago: '',
+  claseDelSaldoAFavor: 'cobro',
+});
+
+const CAMPOS_OPCIONALES = [
+  'serie',
+  'numero',
+  'referencia',
+  'vencimiento',
+  'contrasenaDelCliente',
+  'fechaDeContrasena',
+  'fechaProbableDePago',
+] as const;
+
+export function edicionDeSaldoInicial(saldo: SaldoInicial): EdicionDeSaldoInicial {
+  const { id, clienteId, tipo, fechaEmision, total, saldoPendiente } = saldo;
+  const escritos = Object.fromEntries(CAMPOS_OPCIONALES.map((campo) => [campo, saldo[campo] ?? '']));
+  return {
+    ...saldoInicialVacio(),
+    ...escritos,
+    ...{ id, clienteId, tipo, fechaEmision, total, saldoPendiente },
+    claseDelSaldoAFavor: saldo.claseDelSaldoAFavor ?? 'cobro',
+  };
+}
+
+const monto = (texto: string | number): string => String(texto ?? '').trim();
+const opcional = <K extends string>(clave: K, valor: string): Partial<Record<K, string>> =>
+  valor.trim() ? ({ [clave]: valor.trim() } as Record<K, string>) : {};
+
+function datosDelDocumento(edicion: EdicionDeSaldoInicial) {
+  const cargo = esCargoInicial(edicion.tipo);
+  return {
+    ...opcional('serie', edicion.serie),
+    ...opcional('numero', edicion.numero),
+    total: monto(edicion.total),
+    ...(cargo ? opcional('vencimiento', edicion.vencimiento) : {}),
+    ...(cargo ? opcional('contrasenaDelCliente', edicion.contrasenaDelCliente) : {}),
+    ...(cargo ? opcional('fechaDeContrasena', edicion.fechaDeContrasena) : {}),
+    ...(cargo ? opcional('fechaProbableDePago', edicion.fechaProbableDePago) : {}),
+  };
+}
+
+/** Lo que se envía: solo los datos que ese tipo lleva. */
+export function datosDeSaldoInicial(edicion: EdicionDeSaldoInicial): SolicitudDeSaldoInicial {
+  const comunes = {
+    clienteId: edicion.clienteId ?? '',
+    tipo: edicion.tipo,
+    fechaEmision: edicion.fechaEmision,
+    saldoPendiente: monto(edicion.saldoPendiente),
+    ...opcional('referencia', edicion.referencia),
+  };
+  return esSaldoAFavorInicial(edicion.tipo)
+    ? { ...comunes, claseDelSaldoAFavor: edicion.claseDelSaldoAFavor }
+    : { ...comunes, ...datosDelDocumento(edicion) };
+}
+
+const positivo = (texto: string): boolean => (aCentavos(monto(texto)) ?? 0) > 0;
+const AYUDA_DE_MONTO = 'Escriba un monto mayor que cero, con hasta dos decimales.';
+
+function erroresDeMontos(edicion: EdicionDeSaldoInicial): Record<string, string> {
+  const errores: Record<string, string> = {};
+  if (!positivo(edicion.saldoPendiente)) errores.saldoPendiente = AYUDA_DE_MONTO;
+  if (esSaldoAFavorInicial(edicion.tipo)) return errores;
+  if (!positivo(edicion.total)) errores.total = AYUDA_DE_MONTO;
+  else if ((aCentavos(monto(edicion.saldoPendiente)) ?? 0) > (aCentavos(monto(edicion.total)) ?? 0)) {
+    errores.saldoPendiente = 'No puede pasar del total del documento.';
+  }
+  return errores;
+}
+
+function errorDeFecha(fecha: string, fechaDeInicio: string): string | null {
+  if (!fecha) return 'Escriba la fecha.';
+  return fecha < fechaDeInicio
+    ? null
+    : `Debe ser anterior al ${formatearFecha(fechaDeInicio)}; lo posterior se registra como venta, documento o cobro.`;
+}
+
+/** Lo que falta antes de enviar; las reglas las vuelve a revisar el servidor. */
+export function erroresDeSaldoInicial(edicion: EdicionDeSaldoInicial, fechaDeInicio: string): Record<string, string> {
+  const errores = erroresDeMontos(edicion);
+  if (!edicion.clienteId) errores.clienteId = 'Escoja el cliente.';
+  if (!esSaldoAFavorInicial(edicion.tipo) && !edicion.numero.trim()) errores.numero = 'Escriba el número.';
+  const fecha = errorDeFecha(edicion.fechaEmision, fechaDeInicio);
+  if (fecha) errores.fechaEmision = fecha;
+  return errores;
+}
+
+/** «Factura A-123», o el nombre del tipo si no lleva número. */
+export function tituloDeSaldoInicial({ tipo, serie, numero }: Pick<SaldoInicial, 'tipo' | 'serie' | 'numero'>): string {
+  if (esSaldoAFavorInicial(tipo)) return 'Saldo a favor';
+  return `${NOMBRES_DE_TIPO_INICIAL[tipo]} ${[serie, numero].filter(Boolean).join('-')}`.trim();
+}
+
+export function detallesDeSaldoInicial(saldo: SaldoInicial) {
+  const favor = !esCargoInicial(saldo.tipo);
+  const detalles = [
+    { etiqueta: 'Cliente', valor: saldo.clienteNombre },
+    { etiqueta: favor ? 'Fecha' : 'Emisión', valor: formatearFecha(saldo.fechaEmision) },
+    { etiqueta: favor ? 'A favor al empezar' : 'Debía al empezar', valor: formatearMonto(saldo.saldoPendiente) },
+    { etiqueta: favor ? 'Sin usar hoy' : 'Debe hoy', valor: formatearMonto(saldo.saldoActual) },
+  ];
+  if (saldo.vencimiento) detalles.push({ etiqueta: 'Vence', valor: formatearFecha(saldo.vencimiento) });
+  if (saldo.contrasenaDelCliente) detalles.push({ etiqueta: 'Contraseña', valor: saldo.contrasenaDelCliente });
+  if (saldo.referencia) detalles.push({ etiqueta: 'Referencia anterior', valor: saldo.referencia });
+  return detalles;
+}
+
+/** Lo que se lee antes de confirmar una corrección. */
+export function resumenDeCorreccion(edicion: EdicionDeSaldoInicial, cliente: string): string {
+  const titulo = tituloDeSaldoInicial({ tipo: edicion.tipo, serie: edicion.serie, numero: edicion.numero });
+  return `${titulo} de ${cliente} queda con ${formatearMonto(monto(edicion.saldoPendiente))}. El saldo anterior se anula y queda en la auditoría.`;
+}

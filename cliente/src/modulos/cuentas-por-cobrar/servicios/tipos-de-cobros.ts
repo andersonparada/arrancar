@@ -105,7 +105,7 @@ export interface PaginaDeCobros {
 /** Los filtros de la lista; lo que falte no filtra. */
 export interface ConsultaDeCobros {
   clienteId?: string;
-  forma?: FormaDeCobro | 'caja';
+  forma?: FormaDeCobroGuardado;
   medio?: MedioDeCobro;
   estado?: EstadoDeCobro;
   desde?: string;

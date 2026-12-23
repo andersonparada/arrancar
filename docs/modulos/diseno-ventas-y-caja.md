@@ -1928,7 +1928,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-4** / CXC-4c | Saldo a favor, devolución, diferencia menor, anular cobro; los reportes de ajustes anulados excluyen los trasladados (pendiente de CXC-3b). **CXC-4 hecho** (servidor, 2026-12-22; ver «CXC-4: decisiones» al final); **CXC-4c hecho** (pantallas, 2026-12-22; ver «CXC-4c: pantallas») | backend / frontend | CXC-3 | CXC-5, CXC-6, CXC-8 | — |
 | **CXC-5** / CXC-5c | Cheque rechazado; **pendiente de CXC-4:** cheque directo rechazado, depositado y sin depositar, en el cuadre de «Cobrado sin caja ni banco» | backend / frontend | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
 | CXC-5t | Tarjeta (solo si VC-P27 dice que sí) | backend + frontend | CXC-5 | — | VC-P27 |
-| **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos**. **CXC-6 hecho** (servidor, 2026-12-22; ver «CXC-6: decisiones» al final); **CXC-6c pendiente** (pantallas, en este mismo worktree) | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
+| **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos**. **CXC-6 hecho** (servidor, 2026-12-22; ver «CXC-6: decisiones» al final); **CXC-6c hecho** (pantallas, 2026-12-22; ver «CXC-6c: pantallas») | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
 | **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b) | backend / frontend | CXC-4 | VCJ-7 | — |
 | **CXC-8** / CXC-8c | Castigos y recuperaciones | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
 | **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento` | backend + frontend | CXC-3b, VCJ-5 | CXC-7 | — |
@@ -4858,8 +4858,17 @@ y `POST cobros/apertura` (`{ clienteId, aplicaciones: [{ cargoId, monto }], moti
 
 **Pendiente**
 
-- **CXC-6c (pantallas):** saldos iniciales (lista, ventana, eliminar con motivo, cuadre, Excel), «Aplicar a cuenta de
-  apertura» y los nombres de las formas `saldo_inicial` y `cuenta_de_apertura` en la lista y la ficha de cobros.
 - Retenciones sobre un cargo de saldo inicial (§8.3 y §8.9 de cartera, `referenciaDeSaldoInicial`): el cobro las sigue
   rechazando (`CargoSinDocumentoDeLibro`).
 
+## CXC-6c: pantallas (2026-12-22)
+
+- **Administración → Saldos iniciales de clientes** (`/cuentas-por-cobrar/saldos-iniciales`): día del corte, cifras y
+  avisos del cuadre, motivo de solo lectura (cartera apagada, sin fecha de inicio o carga cerrada), filtro por cliente,
+  tarjetas paginadas, ventana con «Guardar y agregar otro» (deja el mismo cliente), corrección con confirmación,
+  eliminación con motivo y Excel. Con la cartera apagada no sale en el menú y el enlace queda de solo lectura.
+- **Aplicar a cuenta de apertura** (`…/cuenta-de-apertura`): se entra desde Saldos iniciales, desde la tarjeta de un cargo
+  o desde el estado de cuenta. Marcar varios documentos, total a la vista, motivo y confirmación con el resumen. La fecha
+  solo se pide con la carga cerrada.
+- En Cobros, las formas `saldo_inicial` y `cuenta_de_apertura` se filtran por nombre, no ofrecen recibo, la cuenta de
+  apertura se anula desde su ficha y no deja quitar aplicaciones.

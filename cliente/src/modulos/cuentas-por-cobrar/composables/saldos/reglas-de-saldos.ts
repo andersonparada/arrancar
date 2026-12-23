@@ -1,7 +1,7 @@
 import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { CobroResumen } from '../../servicios/tipos-de-cobros';
 
-const FORMAS_QUE_SE_ANULAN = ['deposito', 'nota_ligada', 'solo_retenciones', 'directo'];
+const FORMAS_QUE_SE_ANULAN = ['deposito', 'nota_ligada', 'solo_retenciones', 'directo', 'cuenta_de_apertura'];
 
 type CobroParaAnular = Pick<CobroResumen, 'estado' | 'forma' | 'depositoDeEfectivoId' | 'devuelto'>;
 
@@ -12,7 +12,7 @@ type CobroParaAnular = Pick<CobroResumen, 'estado' | 'forma' | 'depositoDeEfecti
 export function motivoDeNoAnular(cobro: CobroParaAnular): string | null {
   if (cobro.estado !== 'vigente') return null;
   if (cobro.forma === 'caja') return 'Este cobro entró por la caja: anúlelo desde Caja.';
-  if (!FORMAS_QUE_SE_ANULAN.includes(cobro.forma)) return 'Este cobro es de la carga inicial y no se anula.';
+  if (!FORMAS_QUE_SE_ANULAN.includes(cobro.forma)) return 'Es de la carga inicial: se quita en Saldos iniciales.';
   if (cobro.depositoDeEfectivoId !== null) {
     return 'Su efectivo ya se depositó: para anularlo, primero anule el depósito.';
   }
