@@ -1,4 +1,3 @@
-import './entorno-de-la-preparacion.js';
 import pg from 'pg';
 import type { TestProject } from 'vitest/node';
 import { baseConHistorialIncompatible } from './historial-de-migraciones.js';
@@ -28,6 +27,9 @@ async function crearBase(conexion: pg.Client, base: string, plantilla?: string):
 }
 
 async function modulosConMigraciones(): Promise<string[]> {
+  process.env.NODE_ENV = 'test';
+  process.env.URL_PUBLICA ??= 'http://localhost:5180';
+  process.env.DATABASE_URL = urlDelPropietario(BD_PLANTILLA);
   const { definicionesModulos } = await import('../../modulos/indice.js');
   return definicionesModulos.map((modulo) => modulo.clave);
 }
@@ -64,7 +66,7 @@ async function descartarBasesDesactualizadas(conexion: pg.Client, bases: readonl
  * Las bases se conservan entre corridas (borrarlas fuerza un checkpoint lento de PostgreSQL);
  * cada archivo de pruebas las migra y limpia al empezar (`prepararBaseDeDatos`).
  */
-export async function prepararBases(proyecto: TestProject): Promise<void> {
+export async function setup(proyecto: TestProject): Promise<void> {
   const cantidad = validarCantidadDeWorkers(proyecto.config.maxWorkers, 'maxWorkers');
   const workers = Array.from({ length: cantidad }, (_, i) => bdDelWorker(i + 1));
   const faltantes = await comoAdministrador(async (conexion) => {
