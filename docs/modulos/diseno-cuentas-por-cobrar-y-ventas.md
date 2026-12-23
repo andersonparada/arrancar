@@ -564,7 +564,7 @@ por vencer), `(empresa_id, origen)`. RLS: empresa.
 | `numero`, `anio_de_numero` | integer | no | Correlativo `cuentas-por-cobrar.cobros` = **número del recibo de cobro** (VC-P12); único `(empresa_id, anio_de_numero, numero)` |
 | `forma` | text | no | `in ('deposito', 'nota_ligada', 'solo_retenciones', 'cuenta_de_apertura', 'saldo_inicial')`; con VC-P10: `'tarjeta'` |
 | `medio` | text | sí | Informativo del depósito: `in ('efectivo', 'cheque', 'transferencia', 'tarjeta')`; obligatorio en `deposito` y `nota_ligada` |
-| `fecha` | date | no | La del movimiento de Bancos, o la de inicio en saldo inicial |
+| `fecha` | date | no | La del movimiento de Bancos; en un saldo a favor inicial, la fecha real en que se recibió, anterior al inicio |
 | `monto` | numeric(14,2) | no | Dinero recibido: `> 0` salvo en `solo_retenciones` (`= 0`) (check) |
 | `movimiento_id` | uuid | sí | FK `bancos.movimientos (id)`; índice; `(forma in ('deposito', 'nota_ligada', 'tarjeta')) = (movimiento_id is not null)`; único parcial `where forma = 'deposito'` |
 | `referencia` | text | sí | Número de boleta, de cheque del cliente y su banco, de transferencia |
@@ -869,7 +869,7 @@ DTO.
 | `libro-de-ventas.documento_por_anular` / `…_por_eliminar` | Rechaza si el cargo tiene aplicaciones vigentes; si no, anula o borra su cargo (o su abono, soltando sus aplicaciones) |
 | `libro-de-ventas.retencion_por_anular` | Rechaza si la retención está aplicada (`retencion_aplicada`, con el recibo) |
 | `bancos.movimiento_por_cambiar` (origen `cuentas-por-cobrar` o marcada) | `anular`: rechaza si el cobro tiene aplicaciones vigentes (`anular desde Cuentas por cobrar`); `desmarcar` de una nota ligada: rechaza si está ligada; `eliminar`: igual que anular; `reclasificar`: rechaza (lo fija la cartera) |
-| `empresas.fecha_de_inicio_por_cambiar` | Rechaza si algún saldo inicial tiene emisión igual o posterior a la nueva fecha |
+| `empresas.fecha_de_inicio_por_cambiar` | Rechaza si algún saldo inicial tiene emisión igual o posterior a la nueva fecha, si al nuevo corte alguno ya no vale lo que se cargó o si hay dinero a favor recibido en Arrancar (CXC-6, punto 3) |
 | `terceros.cliente_guardado` | Guarda su sección (días y límite) |
 
 ### 8.9 Saldos iniciales y la carga inicial (EM-2)
@@ -879,8 +879,8 @@ DTO.
   vencimiento reales, total, saldo al corte, moneda, referencia, contraseña del cliente. Un **saldo a favor** inicial del
   cliente es un cobro `forma = 'saldo_inicial'` sin movimiento (anticipos recibidos antes del corte).
 - Una retención que el cliente todavía va a descontar de un saldo inicial se registra en Libro de ventas con
-  `origen = 'saldo_inicial'` y la referencia del documento, al cobrar (§8.3 paso 1): su período de aplicación es el de la
-  constancia, ya dentro del sistema.
+  `origen = 'saldo_inicial'` y la referencia del documento, al cobrar (§8.3 paso 1): su período de aplicación es el de §3.5,
+  según la regla.
 - Respuesta a `empresas.revisar_cierre_de_carga` (`RevisarCierreDeCargaEnCuentasPorCobrar`):
 
 | Código | Nivel | Mensaje |
@@ -1167,8 +1167,8 @@ siguiente al programar.
 | **CXC-5** | Cheque rechazado (las retenciones se quedan, V-7) | backend | CXC-3 | — |
 | CXC-5c | Acción de rechazo | frontend | CXC-5 | — |
 | CXC-5t | (Solo si VC-P27 dice que alguien cobra con POS) Forma `tarjeta`, retención `iva_tarjeta` por liquidación (columnas de §5.7), comisión informativa, configuración de la tarjeta | backend y frontend | CXC-5 | **Sí: VC-P27 (liquidación y constancia reales)** |
-| **CXC-6** | Saldos iniciales, cuenta de apertura, pregunta de EM-2, aviso de fecha de inicio, Excel | backend | CXC-3 | — |
-| CXC-6c | Saldos iniciales de clientes | frontend | CXC-6 | — |
+| **CXC-6** | Saldos iniciales, cuenta de apertura, pregunta de EM-2, aviso de fecha de inicio, Excel. **Hecho** (2026-12-22; ver «CXC-6: decisiones» en `diseno-ventas-y-caja.md`) | backend | CXC-3 | — |
+| CXC-6c | Saldos iniciales de clientes. **Hecho** (2026-12-22; ver «CXC-6c: pantallas» en `diseno-ventas-y-caja.md`) | frontend | CXC-6 | — |
 | **CXC-7** | Reportes de §14.2 | backend | CXC-4 | — |
 | CXC-7c | Pantallas de reportes | frontend | CXC-7 | — |
 | **CXC-8** | Castigos y recuperaciones con archivo y los avisos de V-12; revisión de `seguridad` del archivo antes de unir | backend | CXC-3 | — |

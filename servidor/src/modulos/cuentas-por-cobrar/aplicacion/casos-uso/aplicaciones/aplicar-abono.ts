@@ -9,8 +9,10 @@ import {
   type AbonoConSaldoParaAplicar,
   type CargoConSaldoParaAplicar,
 } from '../../../dominio/aplicacion-de-abono.js';
+import { hayDeSaldoInicial } from '../../../dominio/fecha-de-inicio.js';
 import { CargoNoDisponible, CargoYaAplicadoPorEsteAbono } from '../../../dominio/errores-de-aplicaciones.js';
 import type { AplicacionACargo } from '../../../dominio/reparto-de-abono.js';
+import { exigirDesdeElInicio } from '../../apoyo/fecha-desde-el-inicio.js';
 import { dtoDelDocumento, documentoBloqueado } from '../../apoyo/documentos/dependencias-de-documentos.js';
 import type { DocumentoPorCobrarDto } from '../../dto/documento-por-cobrar.dto.js';
 import { filaExistente, type DependenciasDeAplicar } from '../../apoyo/aplicaciones/dependencias-de-aplicaciones.js';
@@ -67,6 +69,11 @@ export class AplicarAbono extends CasoDeUsoConFuncion<PeticionDeAplicacion, Docu
     const fecha = fechaPedida ?? hoy;
     const documentos = [abono.documento, ...[...cargos.values()].map(({ documento }) => documento)];
     exigirFechaDeAplicacion(fecha, hoy, documentos);
+    await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, {
+      fecha,
+      deudaInicial: hayDeSaldoInicial([...cargos.values()].map(({ documento }) => documento)),
+      favorInicial: hayDeSaldoInicial([abono.documento]),
+    });
     await aplicaciones.agregar(
       lineas.map(({ cargoId, montoCentavos }) => ({
         abonoId: abono.documento.id,

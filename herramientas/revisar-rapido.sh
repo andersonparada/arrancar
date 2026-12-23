@@ -41,7 +41,7 @@ fi
 # Los proyectos no se importan entre sí. Si la rama no tocó uno, sus tipos son los de `main`, ya revisados; y si no cambió
 # desde su última revisión en verde, repetirla daría lo mismo.
 revisar_tipos() { # <proyecto> <memoria libre que pide, en MB> <compilador...>
-  local proyecto=$1 memoria=$2 ahora verde=$cache/$1.verde
+  local proyecto=$1 memoria=$2 ahora verde=$cache/$1.verde info semilla
   shift 2
   ahora=$(contenido "$arbol" "$proyecto")
   if [ "$ahora" = "$(contenido "$base" "$proyecto")" ]; then
@@ -49,8 +49,14 @@ revisar_tipos() { # <proyecto> <memoria libre que pide, en MB> <compilador...>
   elif [ "$ahora" = "$(cat "$verde" 2>/dev/null)" ]; then
     echo "Tipos de $proyecto: sin cambios desde su última revisión en verde"
   else
+    # Un worktree nuevo parte de lo que dejó la última revisión en verde de otro: el compilador compara el contenido de cada
+    # archivo y revisa solo lo distinto (cliente: 53 segundos y 2.5 GB en lugar de 2 minutos y 3.6 GB).
+    info=$cache/$proyecto-$(basename "$2").tsbuildinfo
+    semilla=$principal/$cache/semilla/$(basename "$info")
+    [ -f "$info" ] || cp "$semilla" "$info" 2>/dev/null || true
     MEMORIA_LIBRE_MB=$memoria bash herramientas/con-memoria.sh \
-      "$@" --noEmit -p "$proyecto" --incremental --tsBuildInfoFile "$cache/$proyecto-$(basename "$2").tsbuildinfo"
+      "$@" --noEmit -p "$proyecto" --incremental --tsBuildInfoFile "$info"
+    mkdir -p "$(dirname "$semilla")" && cp "$info" "$semilla.$$" && mv "$semilla.$$" "$semilla"
     echo "$ahora" >"$verde"
   fi
 }
@@ -61,5 +67,5 @@ else
   revisar_tipos servidor 5500 npx tsc
   revisar_tipos generador 1000 npx tsc
 fi
-revisar_tipos cliente 3500 npx vue-tsc
+revisar_tipos cliente 4500 npx vue-tsc
 echo "Revisión rápida en verde"

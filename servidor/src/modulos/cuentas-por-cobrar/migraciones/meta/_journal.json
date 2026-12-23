@@ -120,6 +120,20 @@
       "when": 1797997575968,
       "tag": "0016_cxc_4_autorizacion_de_la_anulacion",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798013607289,
+      "tag": "0017_cxc_6_saldos_iniciales",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798013608289,
+      "tag": "0018_cxc_6_turnos_abiertos",
+      "breakpoints": true
     }
   ]
 }

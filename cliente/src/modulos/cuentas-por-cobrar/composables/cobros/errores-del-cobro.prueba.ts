@@ -6,7 +6,8 @@ import { erroresDelCobro } from './errores-del-cobro';
 const cargo = (id: string, saldo: string): CargoParaCobrar => ({
   id,
   documentoId: null,
-  tipo: 'FACT',
+  origen: 'libro_de_ventas',
+  tipo: 'factura',
   serie: 'A',
   numero: id,
   fechaEmision: '2026-01-01',
@@ -56,7 +57,7 @@ describe('errores del cobro', () => {
   });
 
   it('si falló traer las facturas del cliente no deja registrar el cobro como anticipo', () => {
-    const errores = erroresDelCobro(edicion({ monto: '1000', naturaleza: 'bien' }), [], true);
+    const errores = erroresDelCobro(edicion({ monto: '1000', naturaleza: 'bien' }), [], { fallaLaCuenta: true });
     expect(Object.keys(errores)).toEqual(['cargos']);
     expect(errores.cargos).toMatch(/Reintentar/);
   });

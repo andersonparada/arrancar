@@ -48,6 +48,14 @@ export type CobroNuevo = Omit<Cobro, 'estado' | 'numeracionId' | 'numeroImpreso'
   caja?: { cajaId: string; movimientoDeCajaId: string };
 };
 
+/** Lo que se guarda al dar por cobrado un saldo inicial sin dinero: sin recibo numerado para el cliente y con su motivo. */
+export type CobroDeApertura = Omit<CobroNuevo, 'numeracionId' | 'numeroImpreso' | 'forma' | 'caja'> & {
+  numeracionId: null;
+  numeroImpreso: null;
+  forma: 'cuenta_de_apertura';
+  motivo: string;
+};
+
 /** Lo que un cobro rebaja de un cargo. */
 export interface AplicacionDelCobro {
   id: string;
