@@ -11,6 +11,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.contar_saldos_iniciales_desde(date)',
   'planilla.contar_saldos_y_faltantes(date)',
   'planilla.debe_reintegro_en_la_relacion(uuid,date)',
+  'planilla.depurar_borradores_del_dia(integer)',
   'planilla.descontado_de_los_descuentos(uuid,uuid[],date,date)',
   'planilla.descuento_aplicado(uuid)',
   'planilla.descuentos_cambiados_tras_calcular(uuid)',
@@ -43,6 +44,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.pendientes_para_finiquito(uuid,uuid,uuid[],date[])',
   'planilla.personas_con_proteccion(uuid[],date,uuid[])',
   'planilla.personas_con_registro_de_maternidad(uuid[])',
+  'planilla.personas_del_dia(uuid)',
   'planilla.personas_del_periodo(uuid,date,date,uuid,boolean)',
   'planilla.planillas_de_la_fecha(uuid[],date)',
   'planilla.posibles_duplicados(jsonb)',
@@ -53,7 +55,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.recibos_de_la_planilla(uuid)',
   'planilla.recibos_de_los_pagos(uuid[])',
   'planilla.recibos_por_pagar_de_la_planilla(uuid)',
-  'planilla.registrado_en_la_fecha(uuid[],date,uuid)',
+  'planilla.registrado_en_la_fecha(uuid[],date,uuid,uuid)',
   'planilla.reintegros_de_la_planilla(uuid)',
   'planilla.reintegros_por_pagar_al(date)',
   'planilla.reintegros_por_pagar_en_el_finiquito(uuid)',
@@ -80,6 +82,9 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
 ];
 
 export const INTERNAS_DE_PLANILLA: readonly string[] = [
+  'planilla.exigir_un_solo_registro(uuid,uuid,uuid,date)',
   'planilla.finiquito_tomo_la_relacion_del_descuento(uuid)',
+  'planilla.novedad_del_dia_cerrada(uuid[])',
   'planilla.planilla_cerrada_de(text,jsonb)',
+  'planilla.verificar_asistencia_del_dia(uuid)',
 ];

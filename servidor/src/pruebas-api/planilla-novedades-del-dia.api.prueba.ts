@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { crearCuadrilla, cuadrillaPropia } from './planilla-cuadrillas.soporte.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import {
   RUTA_DE_NOVEDADES,
@@ -31,7 +32,7 @@ const FIN = '2026-03-06';
 type Concepto = { id: string; codigo: string; claveDeSistema: string | null };
 const conceptosDeLaEmpresa = async () => (await cuenta.propietario.get('/api/planilla/conceptos')).cuerpo as Concepto[];
 
-/** Como la dejará el día: con su asistencia (la llave llega con sus tablas) y su documento de origen. */
+/** Como la deja el día: con su asistencia y su documento de origen. */
 async function insertarNovedadDelDia(datos: {
   fecha: string;
   clase: 'horas_ordinarias' | 'unidades';
@@ -40,6 +41,7 @@ async function insertarNovedadDelDia(datos: {
   precio: string;
   parte: string;
 }): Promise<void> {
+  const asistenciaId = await asistenciaDe(datos.fecha);
   await comoPropietario(
     `insert into planilla.novedades (empresa_id, trabajador_id, localidad_id, grupo_de_pago_id, fecha, clase,
         concepto_id, cantidad, precio, parte_del_dia, origen, modulo_de_origen, documento_de_origen_id,
@@ -57,9 +59,36 @@ async function insertarNovedadDelDia(datos: {
       datos.precio,
       datos.parte,
       randomUUID(),
-      randomUUID(),
+      asistenciaId,
     ],
   );
+}
+
+/**
+ * La asistencia de la persona en la fecha, con su cuadrilla y su día. Sus disparadores solo revisan al insertarla (la
+ * parte es la de un medio día), no las novedades que se le cuelgan a mano.
+ */
+async function asistenciaDe(fecha: string): Promise<string> {
+  const [previa] = await comoPropietario<{ id: string }>(
+    `select a.id from planilla.asistencias_del_dia a join planilla.dias_de_cuadrilla d on d.id = a.dia_id
+      where a.trabajador_id = $1 and d.fecha = $2`,
+    [escenario.trabajadorId, fecha],
+  );
+  if (previa) return previa.id;
+  const cuadrillaId = await crearCuadrilla(cuenta, cuadrillaPropia(escenario));
+  const ubicacion = [cuenta.empresaId, escenario.localidadId, escenario.grupoDePagoId];
+  const [dia] = await comoPropietario<{ id: string }>(
+    `insert into planilla.dias_de_cuadrilla (empresa_id, localidad_id, grupo_de_pago_id, cuadrilla_id, fecha)
+     values ($1, $2, $3, $4, $5) returning id`,
+    [...ubicacion, cuadrillaId, fecha],
+  );
+  const [asistencia] = await comoPropietario<{ id: string }>(
+    `insert into planilla.asistencias_del_dia (empresa_id, localidad_id, grupo_de_pago_id, dia_id, trabajador_id,
+        situacion, parte, causa_del_dia_incompleto, con_sueldo)
+     values ($1, $2, $3, $4, $5, 'presente', 0.5, 'acordado', false) returning id`,
+    [...ubicacion, dia!.id, escenario.trabajadorId],
+  );
+  return asistencia!.id;
 }
 
 const calcular = (id: string) => cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${id}/calcular`, {});

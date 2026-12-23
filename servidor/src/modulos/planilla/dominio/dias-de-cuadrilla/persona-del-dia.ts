@@ -1,0 +1,55 @@
+import type { CausaDelDiaIncompleto } from './datos-del-dia.js';
+import type { PartesDeLaPersona, RenglonPorPartir } from './partes-del-dia.js';
+
+/** La forma de pago de una tarjeta, con lo que hace falta para pagarla. */
+export interface FormaDelDia {
+  id: string;
+  /** «Corte», para los mensajes. */
+  labor: string;
+  forma: 'dia' | 'hora' | 'destajo';
+  unidad: string | null;
+  usaJornalDeLaPersona: boolean;
+  seSumaAlDia: boolean;
+  conceptoId: string;
+  peligrosa: boolean;
+}
+
+export interface PrecioDelRenglon {
+  id: string;
+  precio: string;
+}
+
+export interface RenglonDeLaPersona extends RenglonPorPartir {
+  /** Posición de su tarjeta en el envío. */
+  tarjeta: number;
+  deLaForma: FormaDelDia;
+  /** Nulo si usa el jornal de la persona o si no hay precio. */
+  precio: PrecioDelRenglon | null;
+  /** Centésimas; nula si no se escribió. */
+  cantidad: number | null;
+}
+
+export interface PersonaDelDia {
+  trabajadorId: string;
+  nombre: string;
+  situacion: 'presente' | 'falto' | 'permiso';
+  medioDia: boolean;
+  causa: CausaDelDiaIncompleto | null;
+  horas: number | null;
+  horasExtra: number | null;
+  /** Las horas extra que ya tiene anotadas ese día en otro lado, en centésimas. */
+  horasExtraYaAnotadas: number;
+  jornada: number;
+  tipoDePago: 'sueldo' | 'jornal' | 'destajo' | 'mixto';
+  /** Con qué concepto se paga su jornal. */
+  conceptoDelJornal: string;
+  renglones: RenglonDeLaPersona[];
+}
+
+export interface PersonaPartida {
+  persona: PersonaDelDia;
+  partes: PartesDeLaPersona;
+}
+
+export const conSueldo = ({ tipoDePago }: PersonaDelDia) => tipoDePago === 'sueldo';
+export const conJornal = ({ tipoDePago }: PersonaDelDia) => tipoDePago === 'jornal' || tipoDePago === 'mixto';

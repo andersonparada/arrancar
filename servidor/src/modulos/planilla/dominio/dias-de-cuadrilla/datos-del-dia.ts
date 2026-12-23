@@ -1,0 +1,65 @@
+/** Lo que se guarda de El día de la cuadrilla (`docs/modulos/diseno-dia-de-la-cuadrilla.md` §7). */
+export const ESTADOS_DE_DIA = ['vigente', 'anulado'] as const;
+/** `no_le_tocaba` («Hoy no le tocaba») llega con PL-DIA-19; la base ya lo admite. */
+export const SITUACIONES_DEL_DIA = ['presente', 'falto', 'permiso', 'no_le_tocaba'] as const;
+/** Por qué a un presente le faltó parte del día (§6.4). Sin causa escrita es `empresa`. */
+export const CAUSAS_DEL_DIA_INCOMPLETO = ['acordado', 'lluvia', 'empresa'] as const;
+export const MODOS_DE_CANTIDAD = ['por_persona', 'total_del_grupo'] as const;
+export const CAUSAS_DE_REVISION = [
+  'descanso_o_asueto',
+  'horas_sobre_el_maximo',
+  'horas_en_labor_peligrosa',
+  'horas_extra_con_tareas',
+] as const;
+export const ESTADOS_DE_REVISION = ['pendiente', 'atendida'] as const;
+export const ATENCIONES_DE_REVISION = ['pagada_como_extra', 'pagada_aparte'] as const;
+
+export type EstadoDeDia = (typeof ESTADOS_DE_DIA)[number];
+export type SituacionDelDia = (typeof SITUACIONES_DEL_DIA)[number];
+export type CausaDelDiaIncompleto = (typeof CAUSAS_DEL_DIA_INCOMPLETO)[number];
+export type ModoDeCantidad = (typeof MODOS_DE_CANTIDAD)[number];
+export type CausaDeRevision = (typeof CAUSAS_DE_REVISION)[number];
+export type EstadoDeRevision = (typeof ESTADOS_DE_REVISION)[number];
+export type AtencionDeRevision = (typeof ATENCIONES_DE_REVISION)[number];
+
+/** Lo que se escribe de una persona. `ref` solo sirve para señalarla desde las tarjetas del mismo envío. */
+export interface PersonaEscrita {
+  ref: string;
+  trabajadorId: string;
+  /** `no_le_tocaba` llega con PL-DIA-19. */
+  situacion: Exclude<SituacionDelDia, 'no_le_tocaba'>;
+  medioDia: boolean;
+  causaDelDiaIncompleto: CausaDelDiaIncompleto | null;
+  /** «Vino unas horas»: nulo si no se escribieron. */
+  horas: string | null;
+  horasExtra: string | null;
+}
+
+export interface RenglonEscrito {
+  /** La `ref` de la persona. */
+  persona: string;
+  /** Nula: la calcula el servidor. */
+  parte: string | null;
+  /** El total de horas en una labor por hora. */
+  horas: string | null;
+  cantidad: string | null;
+}
+
+export interface TarjetaEscrita {
+  formaDeLaborId: string;
+  orden: number;
+  dondeTexto: string | null;
+  modoDeCantidad: ModoDeCantidad | null;
+  totalDelGrupo: string | null;
+  cadaUnoEnLoSuyo: boolean;
+  renglones: RenglonEscrito[];
+}
+
+export interface DiaEscrito {
+  cuadrillaId: string;
+  localidadId: string;
+  fecha: string;
+  nadieTrabajo: boolean;
+  personas: PersonaEscrita[];
+  tarjetas: TarjetaEscrita[];
+}

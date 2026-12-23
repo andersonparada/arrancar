@@ -1484,7 +1484,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-2b | Piso de la hora extra para toda hora, avisos de complemento y jornal sin pagar con motivo y contingencia, y las dos variables. Casos 19 y 27 | Servidor | PL-DIA-2a | Demo, bloque 1 |
 | PL-DIA-3 | **Hecho (2026-12-23), ver §19.4.** Labores, formas y precios: tablas, permisos, auditoría, funciones de «ya se usó» y reglas de rebaja; sin Excel | Servidor | PL-DIA-1 | Demo, bloque 1 |
 | PL-DIA-4 | Pantallas «Labores y precios», con «Precios que ya no alcanzan» y «hacen falta 11 cajas» | Cliente | PL-DIA-3 | Demo, bloque 1 |
-| PL-DIA-5a (se une con 5b) | Las seis tablas del día con sus funciones y disparadores; preparar y guardar, con causa por persona, horas extra, total del grupo y cruce con jornadas. Casos 25 y 28 | Servidor | PL-DIA-2a, PL-DIA-3 | Demo, bloque 1 |
+| PL-DIA-5a (se une con 5b) | **Hecho (2026-12-23), ver §19.5.** Las seis tablas del día con sus funciones y disparadores; preparar y guardar, con causa por persona, horas extra, total del grupo y cruce con jornadas. Casos 25 y 28 | Servidor | PL-DIA-2a, PL-DIA-3 | Demo, bloque 1 |
 | PL-DIA-5b (se une con 5a) | Clave con contenido, borrador, alta de personas desde el día, pendientes (también la cantidad en blanco) y revisiones; bloqueo al calcular y aprobar; los dos papeles de intervinientes. Casos 29 a 31, sin el recargo | Servidor | PL-DIA-5a | Demo, bloque 1 |
 | PL-DIA-6a | Corregir y anular, con las personas que no se ven y el motivo solo cuando toca | Servidor | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-6b | Completar precios pendientes, atender revisiones y «No se le dio trabajo» | Servidor | PL-DIA-5b | Demo, bloque 1 |
@@ -1669,6 +1669,37 @@ Migraciones Planilla `0104` (las tres tablas) y `0105` (funciones, disparador, p
   leer sus precios, para no cruzarse con un precio que entra a la vez.
 - PL-DIA-6b: completar los pendientes al poner un precio (§8.4), con su auditoría `corregir` y el conteo de renglones (hoy siempre 0).
 - PL-DIA-4: pantallas; la respuesta de poner un precio trae `avisos`.
+
+### 19.5 PL-DIA-5a, hecho (2026-12-23)
+
+Migraciones `planilla/0106` (las seis tablas y la llave de `novedades`) y `0107` (funciones, disparadores, permisos y auditoría permanente).
+Rutas: `GET /planilla/dias-de-cuadrilla/pantalla` y `POST /planilla/dias-de-cuadrilla`. Con 30 personas, guardar hace **41 consultas, las mismas
+que con 5**, en una sola transacción (unos 60 ms en la máquina de desarrollo).
+
+Decisiones:
+
+- **Lo que aún no se puede pagar se rechaza entero**, con su código: `sin_precio`, `sin_jornal`, `sin_cantidad`, `sin_labor` y
+  `horas_por_revisar`. No queda nada a medias. PL-DIA-5b cambia ese rechazo por el pendiente o la revisión (§1.2 y §6.3); las tablas y
+  los disparadores ya los admiten.
+- `dia_ya_anotado` y los demás rechazos del día responden 422.
+- `registrado_en_la_fecha(trabajadores, dia, sin_jornada, sin_dia)` devuelve días y **horas extra** de toda la empresa. Cuenta cada
+  asistencia del día por lo mayor entre su parte y sus novedades `dias`; así entran las horas ordinarias y las tareas. `registradoEn` la usa
+  para las dos cifras (las horas ya no se limitan a lo que el usuario ve).
+- La clave de envío toma un candado dentro de `RegistroDeOperacionesDrizzle.buscar` (vale para todo Planilla). `operaciones_idempotentes.resumen`
+  es de PL-DIA-5b.
+- Se declararon los cuatro permisos (`ver`, `crear`, `editar`, `anular`) y la migración los da a quien ya los tenía en las jornadas; `editar`
+  pide `repartir` y `anular` en el mismo rol. Todavía no hay rutas de listar, corregir ni anular.
+- La localidad y el grupo de cada novedad son los de la condición de la persona; los del día, los de la cuadrilla.
+- La propuesta marca presentes a todos los contratados salvo los prestados; con ella se calcula `sin_cambios_de_asistencia`.
+
+Pendientes:
+
+- PL-DIA-5b (se une junto con este): borrador, clave con contenido, altas desde el día, pendientes, revisiones (también **asueto y
+  descanso**: hoy un asueto se pagaría como día común), bloqueo al calcular y aprobar, y los dos papeles de interviniente.
+- La actividad de cada labor para el mínimo (§19.3) no se tocó: es del cálculo, que PL-DIA-2b cambia a la vez.
+- La línea «Medios días que paga la empresa: 12 personas, Q780.00» (§6.4) es del cálculo y sus avisos.
+- `importe_estimado` y `complemento_estimado` quedan nulos hasta PL-DIA-8b.
+- Al unir con otra rama que traiga migraciones de Planilla hay que renumerar: la prueba de permisos lee `0107_pl_dia_5a_funciones_del_dia.sql`.
 
 ---
 

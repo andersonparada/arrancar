@@ -1,0 +1,22 @@
+import type { DiaEscrito } from '../../../dominio/dias-de-cuadrilla/datos-del-dia.js';
+import type { PersonaPropuesta } from '../../puertos/puertos-de-dias.js';
+import type { DependenciasDeDias } from './dependencias-de-dias.js';
+
+/** Vienen marcados presentes todos los contratados, salvo los prestados a otra cuadrilla (§8.3). */
+export const vienePresente = ({ contratado, prestado }: PersonaPropuesta) => contratado && !prestado;
+
+/**
+ * ¿Los presentes son exactamente los que se proponían? Es la señal de un día guardado sin mirar (gente inventada); la
+ * calcula el servidor con su propia propuesta, nunca la pantalla.
+ */
+export async function vinieronComoSeProponia(
+  { propuesta }: DependenciasDeDias,
+  { cuadrillaId, localidadId, fecha, personas }: DiaEscrito,
+  grupoDePagoId: string,
+): Promise<boolean> {
+  const propuestos = (await propuesta.personas({ cuadrillaId, localidadId, grupoDePagoId, fecha })).filter(
+    vienePresente,
+  );
+  const presentes = new Set(personas.filter((p) => p.situacion === 'presente').map(({ trabajadorId }) => trabajadorId));
+  return propuestos.length === presentes.size && propuestos.every(({ trabajadorId }) => presentes.has(trabajadorId));
+}

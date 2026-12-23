@@ -8035,3 +8035,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   solo avisa; no entra un general (ni se anula un precio) que deje a una finca con una baja sin motivo. Anular no devuelve la cifra sin
   permiso de verla y pide 10 letras de motivo; `precio` no sale en los registros. Detalle al final de
   `docs/modulos/diseno-dia-de-la-cuadrilla.md`.
+- **2026-12-23 — Planilla PL-DIA-5a (el día de la cuadrilla: tablas, preparar y guardar; servidor).** Seis tablas con RLS por empresa, finca y
+  grupo; guardar anota en una transacción la asistencia, las labores y lo que se paga a cada persona (causa del día incompleto, horas extra,
+  total del grupo repartido por el servidor), sin cruzarse con las jornadas de cuadrilla ni pasar de un día por persona. 30 personas con las
+  mismas 41 consultas que 5. Por ahora rechaza lo que falta de precio, jornal, cantidad o labor y las horas que debe revisar la oficina; se une
+  a `main` junto con PL-DIA-5b. Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.5.

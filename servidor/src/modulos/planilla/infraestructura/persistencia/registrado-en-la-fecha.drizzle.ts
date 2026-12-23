@@ -23,7 +23,7 @@ const consulta = (trabajadorIds: string[], fecha: string, sinJornada: string) =>
      group by n.trabajador_id),
   de_dias as (
     select r.trabajador_id, r.dias
-      from planilla.registrado_en_la_fecha(${sql.param(trabajadorIds)}::uuid[], ${fecha}::date, ${sinJornada}::uuid) r)
+      from planilla.registrado_en_la_fecha(${sql.param(trabajadorIds)}::uuid[], ${fecha}::date, ${sinJornada}::uuid, null) r)
   select p.id as trabajador_id, (coalesce(d.dias, 0) * 100)::int::text as dias,
          coalesce(n.con_ausencia, false) as con_ausencia, n.conceptos
     from pedidas p

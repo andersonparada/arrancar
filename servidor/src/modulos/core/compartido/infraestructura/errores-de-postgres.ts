@@ -19,6 +19,7 @@ import {
   OrigenProtegido,
   PROTECCION_DEL_ORIGEN,
 } from './errores-de-origen-protegido.js';
+import { UNICOS_DE_DIAS } from './errores-de-dias.js';
 import { UNICOS_DE_LABORES } from './errores-de-labores.js';
 import { CAMPOS_DE_UNICOS_DE_CATALOGOS, MENSAJES_DE_UNICOS_DE_CATALOGOS } from './unicos-de-catalogos.js';
 
@@ -84,6 +85,7 @@ const MENSAJES_POR_RESTRICCION: Readonly<Record<string, string>> = {
   turnos_uno_abierto: 'Otra persona acaba de abrir un turno en esa caja; vuelva a revisar.',
   ...MENSAJES_DE_UNICOS_DE_CATALOGOS,
   ...UNICOS_DE_LABORES,
+  ...UNICOS_DE_DIAS,
 };
 
 /** Llaves foráneas que se rechazan con un mensaje que guía, en vez del genérico «está relacionado con otros datos». */

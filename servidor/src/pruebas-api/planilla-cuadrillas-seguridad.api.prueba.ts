@@ -125,7 +125,7 @@ describe('lo que la base protege', () => {
       ['select * from planilla.repartos_de_la_planilla($1)', [planillaId]],
       ['select * from planilla.repartos_en_planilla($1)', [[jornadaId]]],
       ['select * from planilla.planillas_de_la_fecha($1, $2)', [[escenario.grupoDePagoId], '2026-03-03']],
-      ['select * from planilla.registrado_en_la_fecha($1, $2, null)', [[trabajadorB], '2026-03-03']],
+      ['select * from planilla.registrado_en_la_fecha($1, $2, null, null)', [[trabajadorB], '2026-03-03']],
       ['select * from planilla.jornadas_anteriores_sin_repartir($1, $2)', [jornadaId, '2027-01-01']],
     ];
 
@@ -133,7 +133,7 @@ describe('lo que la base protege', () => {
       expect(await comoAplicacion(sesion(ajena), { sql, parametros }), sql).toEqual([]);
     }
     const propias = await comoAplicacion(sesion(cuenta), {
-      sql: 'select * from planilla.registrado_en_la_fecha($1, $2, null)',
+      sql: 'select * from planilla.registrado_en_la_fecha($1, $2, null, null)',
       parametros: [[trabajadorB], '2026-03-03'],
     });
     expect(propias).toHaveLength(1);

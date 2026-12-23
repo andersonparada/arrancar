@@ -49,7 +49,7 @@ export const novedades = esquemaPlanilla.table(
     parteDelDia: numeric({ precision: 5, scale: 4 }),
     /** Parte del día que se debe aunque no se trabajara, porque la cortó la empresa. */
     parteGarantizada: numeric({ precision: 5, scale: 4 }),
-    /** La asistencia del día de la que nació; su llave llega con las tablas del día (PL-DIA-5a). */
+    /** La asistencia del día de la que nació. */
     asistenciaDelDiaId: uuid(),
     /** La planilla que la tomó al calcular; nula mientras nadie la usa. */
     planillaId: uuid(),

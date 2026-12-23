@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { RecursoDuplicado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RegistroDeOperaciones } from '../../aplicacion/puertos/registro-de-operaciones.js';
@@ -6,7 +6,10 @@ import { operacionesIdempotentes } from './operaciones-idempotentes.tablas.js';
 
 /** La tabla tiene seguridad por empresa (RLS): cada empresa ve solo sus claves. */
 export class RegistroDeOperacionesDrizzle implements RegistroDeOperaciones {
+  /** Dos envíos a la vez con la misma clave van uno tras otro: el segundo recibe la respuesta del primero. */
   async buscar(clave: string, operacion: string): Promise<unknown> {
+    await transaccionEnCurso().execute(sql`
+      select pg_advisory_xact_lock(hashtextextended(current_setting('app.empresa_id') || ${clave}, 0))`);
     const [fila] = await transaccionEnCurso()
       .select({ operacion: operacionesIdempotentes.operacion, resultado: operacionesIdempotentes.resultado })
       .from(operacionesIdempotentes)

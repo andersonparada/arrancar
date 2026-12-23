@@ -743,6 +743,20 @@
       "when": 1798058058068,
       "tag": "0105_pl_dia_3_protecciones",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1798058592912,
+      "tag": "0106_pl_dia_5a_tablas_del_dia",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1798058624707,
+      "tag": "0107_pl_dia_5a_funciones_del_dia",
+      "breakpoints": true
     }
   ]
 }
