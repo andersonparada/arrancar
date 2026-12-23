@@ -1,7 +1,8 @@
 -- CT-ORI-c: no se deshace una baja, una venta, una puesta en uso ni un alta entregada por otro módulo que recogió la
 -- apertura (`docs/modulos/diseno-contabilidad.md`, «CT-ORI-c: diseño de datos»): el auxiliar cambiaría y el mayor no.
 --
--- Rechaza si el hecho es anterior al inicio, se registró antes de armar la apertura y no tiene partida vigente. Toma el
+-- Rechaza si el hecho es anterior al inicio, se registró antes de armar la apertura y no tiene partida vigente. La baja,
+-- la venta y la puesta en uso, solo si la apertura recogió costo o depreciación acumulada contable del activo. Toma el
 -- candado de contabilizar para no deshacer mientras otra transacción arma la apertura. Es inmediato (no diferido): mira la
 -- partida antes de que Contabilidad la deshaga. Vale también con Contabilidad apagada.
 CREATE FUNCTION contabilidad.exigir_fuera_de_la_apertura(
@@ -19,7 +20,9 @@ BEGIN
      OR la_fecha >= el_inicio.fecha OR registrado >= el_inicio.iniciada_en THEN
     RETURN;
   END IF;
-  -- El costo que contaba el día anterior al inicio, con la regla del corte de la cuadratura (`costoSql`, «del_asiento»).
+  -- El saldo del activo al corte: el costo que contaba el día anterior al inicio, con la regla de la cuadratura
+  -- (`costoSql`, «del_asiento»), o la depreciación contable de sus meses hasta el corte cerrados antes de armar la apertura.
+  -- `activo_con_costo` solo es nulo en el alta de origen, que siempre tiene costo.
   IF activo_con_costo IS NOT NULL AND NOT EXISTS (
     SELECT 1 FROM activos_fijos.costos c
       LEFT JOIN activos_fijos.mejoras m ON m.id = c.mejora_id
@@ -29,6 +32,12 @@ BEGIN
                 ELSE c.fecha END < el_inicio.fecha
        AND (c.estado = 'vigente' OR (c.origen <> 'division'
             AND (c.anulado_en AT TIME ZONE 'America/Guatemala')::date >= el_inicio.fecha))
+  ) AND NOT EXISTS (
+    SELECT 1 FROM activos_fijos.cuotas q
+      JOIN activos_fijos.cierres k ON k.empresa_id = q.empresa_id AND k.periodo = q.periodo
+     WHERE q.activo_id = activo_con_costo AND q.empresa_id = la_empresa AND q.libro = 'contable' AND q.vigente
+       AND q.monto > 0 AND q.periodo < pg_catalog.date_trunc('month', el_inicio.fecha::timestamp)::date
+       AND k.cerrado_en < el_inicio.iniciada_en
   ) THEN
     RETURN;
   END IF;
@@ -46,7 +55,9 @@ BEGIN
      WHERE a.empresa_id = la_empresa AND a.tipo = 'apertura' AND a.origen_modulo = 'activos-fijos'
        AND a.estado = 'contabilizada'
   ) THEN
-    codigo := 'movimiento_incluido_en_la_apertura';
+    -- El alta de origen se corrige desde el módulo que registró el activo, y su mensaje lo dice.
+    codigo := CASE WHEN activo_con_costo IS NULL THEN 'alta_incluida_en_la_apertura'
+                   ELSE 'movimiento_incluido_en_la_apertura' END;
   END IF;
   RAISE EXCEPTION '%', codigo
     USING ERRCODE = 'AR011', DETAIL = pg_catalog.to_char(la_fecha, 'DD/MM/YYYY');

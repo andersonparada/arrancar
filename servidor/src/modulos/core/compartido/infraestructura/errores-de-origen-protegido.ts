@@ -30,6 +30,11 @@ const MENSAJES: Readonly<Record<string, (detalle: string) => string>> = {
     'corregirlo, con el módulo Contabilidad activo, reabra la carga inicial, corrija el activo en Activos fijos y ' +
     'vuelva a cerrar la carga. Si el mes de la apertura ya está cerrado en Contabilidad, consulte al contador cómo ' +
     'corregirlo en el período abierto.',
+  alta_incluida_en_la_apertura: (dia) =>
+    `La apertura de la contabilidad ya incluye este activo del ${dia}, por eso no se puede deshacer su registro. Para ` +
+    'corregirlo, con el módulo Contabilidad activo, reabra la carga inicial, corríjalo en el módulo que lo registró y ' +
+    'vuelva a cerrar la carga. Si el mes de la apertura ya está cerrado en Contabilidad, consulte al contador cómo ' +
+    'corregirlo en el período abierto.',
   movimiento_en_la_apertura: (dia) =>
     `Este movimiento del ${dia} es anterior al inicio de la contabilidad y la apertura ya se armó, por eso no se ` +
     'puede deshacer. Consulte al contador cómo corregirlo.',

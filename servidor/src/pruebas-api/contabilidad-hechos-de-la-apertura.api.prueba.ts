@@ -113,7 +113,9 @@ describe('lo que recogió la apertura no se deshace', () => {
   });
 
   it('anular el alta de un activo desde su módulo de origen: el activo, sus costos y sus tramos siguen', async () => {
-    await apertura.rechazaLaOrden(entorno, empresa, { ...incluido('10/04/2026'), accion: origen.anular });
+    const esperado = { codigo: 'alta_incluida_en_la_apertura', dia: '10/04/2026', accion: origen.anular };
+
+    await apertura.rechazaLaOrden(entorno, empresa, esperado);
   });
 });
 

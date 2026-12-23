@@ -68,7 +68,7 @@ describe('anular el inicio de producción recogido por la apertura', () => {
       propietario.post(`${RUTA_DE_PLANTACIONES}/${plantacionId}/anular-inicio`, { motivo: 'Fue un error' });
 
     await apertura.rechaza(entorno, empresa, {
-      codigo: 'movimiento_incluido_en_la_apertura',
+      codigo: 'alta_incluida_en_la_apertura',
       dia: '10/04/2026',
       accion,
     });
