@@ -50,6 +50,7 @@ export type ColumnasDeCobro = Cols<
   | 'anuladoEn'
   | 'anuladoPor'
   | 'motivoDeAnulacion'
+  | 'autorizacionDeAnulacionId'
   | 'rechazadoEn'
   | 'rechazadoPor'
   | 'motivoDeRechazo'
@@ -145,6 +146,7 @@ export const restriccionesDeEstado = (t: T) => [
   ),
   largoOpcional('cobros_motivo_de_rechazo_largo', t.motivoDeRechazo, 300),
   ...restriccionesDeAnulacion('cobros', t, 'anulado'),
+  check('cobros_autorizacion_solo_al_anular', sql`${t.autorizacionDeAnulacionId} is null or ${t.estado} = 'anulado'`),
 ];
 
 /** Lo que apunta a la caja: una sola dirección, de `cobros` hacia el movimiento o el pago (§24.8-L). */

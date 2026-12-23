@@ -22,6 +22,42 @@ export interface RetencionDeCobroRegistrada {
   montoCentavos: number;
 }
 
+/** Saldo a favor de un recibo que se aplica (o se quita) de un cargo, en centavos; `cruceId` si cruzó clases. */
+export interface MovimientoDeSaldoAFavor {
+  empresaId: string;
+  clienteId: string;
+  cobroId: string;
+  cargoId: string;
+  montoCentavos: number;
+  fecha: string;
+  cruceId: string | null;
+}
+
+/** Una diferencia menor que bajó el saldo de un cargo. */
+export interface AjusteRegistrado {
+  empresaId: string;
+  ajusteId: string;
+  clienteId: string;
+  documentoId: string;
+  causa: string;
+  montoCentavos: number;
+  fecha: string;
+}
+
+/** Una devolución de saldo a favor: el movimiento de Bancos (nulo sin Bancos) y de qué saldos sale. */
+export interface DevolucionRegistrada {
+  empresaId: string;
+  devolucionId: string;
+  clienteId: string;
+  fecha: string;
+  montoCentavos: number;
+  /** Con qué se entregó el dinero (Contabilidad elige la cuenta). */
+  medio: 'efectivo' | 'cheque' | 'nota_de_debito' | 'transferencia' | 'tarjeta';
+  referencia: string | null;
+  movimientoId: string | null;
+  origenes: Array<{ cobroId: string | null; abonoId: string | null; montoCentavos: number }>;
+}
+
 /** Eventos de después de confirmar, para Contabilidad y quien quiera escucharlos. */
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
@@ -59,6 +95,19 @@ declare module '../eventos/bus-eventos.js' {
       destinoDelDinero: DestinoDelDineroDeUnCobro;
       aplicaciones: AplicacionDeCobroRegistrada[];
     };
+    'cuentas-por-cobrar.cobro_anulado': {
+      cobroId: string;
+      empresaId: string;
+      clienteId: string;
+      montoCentavos: number;
+      fechaDeAnulacion: string;
+    };
+    'cuentas-por-cobrar.saldo_a_favor_aplicado': MovimientoDeSaldoAFavor;
+    'cuentas-por-cobrar.saldo_a_favor_desaplicado': MovimientoDeSaldoAFavor;
+    'cuentas-por-cobrar.ajuste_registrado': AjusteRegistrado;
+    'cuentas-por-cobrar.ajuste_anulado': AjusteRegistrado & { fechaDeAnulacion: string };
+    'cuentas-por-cobrar.devolucion_registrada': DevolucionRegistrada;
+    'cuentas-por-cobrar.devolucion_anulada': DevolucionRegistrada & { fechaDeAnulacion: string };
   }
 }
 

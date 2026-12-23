@@ -72,7 +72,11 @@ async function crearCuentasYEnlaces(): Promise<void> {
     ['depreciacion_acumulada', vehiculosId, cuentas.acumulada],
     ['depreciacion_acumulada', herramientasId, cuentas.acumulada],
     ['puente_de_apertura', null, cuentas.puente],
-    ['puente_compras_de_activos', null, await balance('1.6', 'Puente de compras')],
+    [
+      'puente_compras_de_activos',
+      null,
+      await crearCuentaDeDetalle(propietario(), { codigo: '1.6', nombre: 'Puente de compras', rubro: 'otros_activos' }),
+    ],
     ['gasto_de_depreciacion', null, await gasto('2.1', 'Depreciación')],
     ['perdida_en_baja_de_activos', null, await gasto('2.2', 'Pérdida en bajas')],
   ];

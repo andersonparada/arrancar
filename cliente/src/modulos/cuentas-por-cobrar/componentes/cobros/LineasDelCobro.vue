@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { textoDeLoQueAmpara } from '../../composables/cobros/recibo-de-cobro';
 import type { LineaDeCobro } from '../../servicios/tipos-de-cobros';
 
 /** Lo que el cobro rebajó de cada factura, en dinero o en retenciones; lo que se soltó se ve tachado y dicho en texto. */
-defineProps<{ titulo: string; lineas: LineaDeCobro[]; vacio: string }>();
+defineProps<{ titulo: string; lineas: LineaDeCobro[]; vacio: string; quitable?: boolean }>();
+defineEmits<{ quitar: [linea: LineaDeCobro] }>();
 </script>
 
 <template>
@@ -24,7 +26,18 @@ defineProps<{ titulo: string; lineas: LineaDeCobro[]; vacio: string }>();
           {{ textoDeLoQueAmpara(linea) }}
           <span v-if="!linea.vigente" class="no-underline">(ya no cuenta)</span>
         </span>
-        <strong>{{ formatearMonto(linea.monto) }}</strong>
+        <span class="flex items-center gap-3">
+          <strong>{{ formatearMonto(linea.monto) }}</strong>
+          <BotonBase
+            v-if="quitable && linea.vigente"
+            variante="secundario"
+            pequeno
+            :aria-label="`Quitar lo pagado de ${textoDeLoQueAmpara(linea)}`"
+            @click="$emit('quitar', linea)"
+          >
+            Quitar
+          </BotonBase>
+        </span>
       </li>
     </ul>
   </section>

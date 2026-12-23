@@ -1,0 +1,30 @@
+import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
+import type { CobroResumen } from '../../servicios/tipos-de-cobros';
+
+const FORMAS_QUE_SE_ANULAN = ['deposito', 'nota_ligada', 'solo_retenciones', 'directo'];
+
+type CobroParaAnular = Pick<CobroResumen, 'estado' | 'forma' | 'depositoDeEfectivoId' | 'devuelto'>;
+
+/**
+ * Por qué este cobro no se anula desde aquí, con lo que hay que hacer antes; `null` si se puede intentar. El servidor
+ * tiene la última palabra (grupos de pago, permisos del día anterior).
+ */
+export function motivoDeNoAnular(cobro: CobroParaAnular): string | null {
+  if (cobro.estado !== 'vigente') return null;
+  if (cobro.forma === 'caja') {
+    return 'Este cobro entró por la caja y todavía no se puede anular. Puede quitar lo que pagó o devolver lo que sobró.';
+  }
+  if (!FORMAS_QUE_SE_ANULAN.includes(cobro.forma)) return 'Este cobro es de la carga inicial y no se anula.';
+  if (cobro.depositoDeEfectivoId !== null) {
+    return 'Su efectivo ya se depositó: para anularlo, primero anule el depósito.';
+  }
+  if ((aCentavos(cobro.devuelto) ?? 0) > 0) {
+    return 'De este recibo ya se devolvió dinero: para anularlo, primero anule la devolución.';
+  }
+  return null;
+}
+
+export const sePuedeAnular = (cobro: CobroParaAnular): boolean =>
+  cobro.estado === 'vigente' && motivoDeNoAnular(cobro) === null;
+
+export const hayMonto = (monto: string): boolean => (aCentavos(monto) ?? 0) > 0;

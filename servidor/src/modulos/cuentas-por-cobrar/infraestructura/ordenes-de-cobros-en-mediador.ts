@@ -77,7 +77,7 @@ export class RetencionesDelLibroEnMediador implements RetencionesDelLibro {
 
   marcarDescontada(
     operador: Operador,
-    { retencionId, cobroId, fecha }: { retencionId: string; cobroId: string; fecha: string },
+    { retencionId, cobroId, fecha }: { retencionId: string; cobroId: string | null; fecha: string | null },
   ) {
     return mediador.enviar(operador, 'libro-de-ventas.marcar_retencion_descontada', { retencionId, cobroId, fecha });
   }

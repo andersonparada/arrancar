@@ -104,18 +104,24 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   a la primera (6 workers): servidor 2372 archivos / 20019 pruebas, cliente 833 / 5983, generador 6 / 55.
 - **También en `main`: VCJ-4i, CXC-3b, CT-INV-b, CT-ORI-c y CT-ORI-e** (Ventas y cobros `0013`, Contabilidad `0025` a `0027`, Inventarios
   `0032` a `0034`, Activos fijos `0016`). Suite s39: en verde a la primera (56 min con 6 workers y los agentes trabajando): servidor 2416 archivos / 20263 pruebas, cliente 839 / 6025, generador 6 / 55. Quedan 3 pruebas `it.fails` (errores conocidos de antes) y 2 saltadas a propósito.
-- **En marcha (2026-12-22, noche): tres tandas a la vez**, copias en `herramientas/`:
+- **En marcha (2026-12-22, noche): cuatro tandas a la vez**, copias en `herramientas/`:
   - `arrancar-tanda-2026-12-22k.js` (flujo `wf_00747ea5-627`, base `bfd71d09`): VCJ-8, CXC-4, CT-ORI-d y luego CXC-6. PL-8g agotó ahí sus
     tres rondas de corrección y pasó a la 22l.
   - `arrancar-tanda-2026-12-22l.js` (flujo `wf_91a848cf-77d`, base `b739265d`, estado en `estado-2026-12-22l.json`): PL-8g (cuarta ronda) y
     luego PL-10d; CT-ORI-f, CT-ORI-ec y CT-INV-bc; CXC-5 y luego CXC-8; VCJ-6 y luego VCJ-7; CU-CT-c; CU-5de, luego CU-7h y luego CU-AR.
   - `arrancar-tanda-2026-12-22m.js` (flujo `wf_4416cf58-c62`, base `87ec78fb`): QA-R, un paso corto que corrige los tres errores conocidos de las
     pruebas `it.fails` (acciones de una nota ligada a pagos, compra mayor que la venta en el tipo de cambio manual y origen de los cheques caducos).
+  - `arrancar-tanda-2026-12-22n.js` (flujo `wf_23a8cea0-0b0`, base `90adc5a2`, que es la rama `integracion` con CXC-4 y CT-ORI-ec ya unidos): VCJ-4j, CXC-7,
+    CXC-1s y PL-CU, cada uno con sus pantallas.
+  - **Uniéndose en `integracion`** (falta la suite s40): CXC-4 (sus migraciones pasaron a `0014`–`0016`), CT-ORI-ec y CT-ORI-d (Libro de compras
+    `0046`); siguen QA-R y CT-INV-bc, que solo corrigen textos, y después VCJ-8.
   - **Para retomar si se corta:** ver con `herramientas/avance.py <flujo>` en qué quedó cada paso, guardar lo de sus worktrees y escribir una tanda
     de continuación (`resumeFromRunId` repite pasos terminados).
-- **Después:** VCJ-9, VCJ-11, VCJ-12 y siguientes, CXC-7, CT-INV-c, PL-8b, las filas PL-8f-*, PL-FTa, PL-0c, CU-9c y las pruebas en el navegador
+- **Después:** CXC-3b-R (tras VCJ-8), VCJ-9, VCJ-11 a VCJ-15, CT-INV-c, PL-8b, las filas PL-8f-*, PL-FTa, PL-0c con PL-JC, PL-11 y PL-GA, CU-9c y las pruebas en el navegador
   (CU-QA, CT-QA, PL-QA, VC-QA y VCJ-QA).
-- **Obligatorio antes del primer cliente:** CT-ORI-d, CT-ORI-f, CT-ORI-ec, PL-8g (parte A), PL-8b, PL-8f-B y PL-10d; con Cultivos, Inventarios y Contabilidad, también CU-CT-c.
+- **Obligatorio antes del primer cliente:** VCJ-4j, CT-ORI-f, CT-ORI-g, CT-ORI-h, QA-R2, PL-8g (parte A), PL-8b, PL-8f-B y PL-10d; el nombre del cliente y de
+  quien recibió guardados en el recibo (CXC-3b-R). Antes del primero que use Activos fijos, AF-3d; Inventarios, INV-5d e INV-SF; Cultivos, CU-5f; y con
+  Cultivos, Inventarios y Contabilidad, también CU-CT-c.
 - **Avance al 2026-12-22, 21:00: unos 413 de 516 pasos (80 %).** Lo que más falta: Ventas y cobros.
 - La memoria es común con Ubuntu-24.04 (web-laravel), que se cerró el 2026-12-22 a las 14:39 por falta de memoria. WSL tiene ahora 22 GB; `suite.sh`
   usa 4 workers por omisión y exige 8 GB disponibles; con los agentes trabajando, 6 han ido bien (`TRABAJADORES=6`).
@@ -144,6 +150,47 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - Los pagos del turno se leen con tres consultas por recibo y la lista se corta en 200 sin avisar; el orden de los candados al numerar dos recibos no es
     el de §25.4; un medio propio que no es efectivo no se ofrece y no se explica; comentario viejo de `RegularizacionConCastigo`; prueba del servidor de
     `pideReferencia` en efectivo. Para VCJ-9: la factura no puede ser anterior a los comprobantes que sustituye (`traslado-de-deuda.ts`).
+- **Menor de CXC-4 (lo recoge CXC-3b-R, salvo lo que nombra a otro paso):**
+  - Candados: `AnularDevolucion` no bloquea los recibos de origen antes de ver si ya se depositaron, y `saleDeSuRecibo` compara `creado_en` (inicio de la
+    transacción); `AnularAjuste` y `AnularCobro` bloquean en distinto orden: conviene bloquear los cargos por id antes de leer los ajustes.
+  - Anular un cobro directo de un día anterior pide `pagos.anular-turno-cerrado` a quien anula, pero no a quien autoriza; en ventas, a los dos.
+  - **Decidido (representante, 2026-12-22):** con las aprobaciones de Bancos encendidas, otra persona autoriza la devolución con cheque o nota de débito.
+    Puntos 11 a 16 al final de `diseno-ventas-y-caja.md`; lo programa CXC-3b-R. **Queda una pregunta para el dueño:** si en un negocio de una sola
+    persona se puede devolver un saldo nacido de un cobro directo sin que otra lo autorice (hoy no se puede).
+  - Pantallas: «Perdonar» al cobrar no resta lo ya perdonado en la factura; si no se
+    pueden leer los ajustes, la lista sale vacía sin decirlo; la ventana de autorización no aclara que la única persona con el permiso puede escribir sus
+    credenciales; la ficha de la devolución no dice quién la registró, quién la autorizó ni cuándo se anuló, y repite la llave de dos notas «sin número»;
+    la ayuda de «Perdonar» no aclara que no rebaja la venta ni el IVA; falta el aviso «Se factura» al retener un anticipo (§24.10-F6).
+  - Servidor: la lista de devoluciones hace una consulta por fila; `cuentas-por-cobrar.aplicaciones` y `…aplicaciones-de-abonos` no están en la auditoría
+    permanente; la causa `baja_de_abono` no tiene caso de uso; la ficha del cargo sustituido muestra como anulados los ajustes trasladados.
+  - Pruebas: que quien cobró no autorice la devolución que pide otra persona; «Devuelto en efectivo sin recibo por depositar» distinto de cero; devolver
+    en una empresa sin Bancos; pedir la autorización por la ruta con un usuario sin cajas; `autorizadora_de_operacion` con otra empresa; dos usos a la vez.
+  - **CXC-7:** la devolución acepta una fecha anterior al día en que el saldo quedó libre, y un corte intermedio muestra un saldo a favor negativo.
+  - **VCJ-7:** «Cobrado sin caja ni banco» deja vacía la clase en devoluciones y cobros anulados: usar `cobros.clase_de_recibo` de respaldo, con prueba.
+  - **VCJ-9** (detalle en su fila de §24.5): el cruce que queda vigente al trasladar su aplicación; quitar una aplicación trasladada anula de más las
+    diferencias perdonadas; y el traslado debe bloquear los cobros antes que los cargos.
+  - **Al unir VCJ-8** (git no avisará de esto): devolver «se anula desde su recibo» en `reglas-de-saldos.ts` y `saldos.prueba.ts` del cliente y en
+    `errores-de-saldos.ts` del servidor, donde hoy dice «todavía no se puede anular»; y conservar `reciboDelCobro`, porque VCJ-8 corrige por su lado el
+    recibo del anticipo que se aplica al entregar.
+  - **Al unir CXC-5:** cambió siete archivos del recibo (entre ellos `cobro.dto.ts`, `consultas-de-cobros.drizzle.ts` y `HojaDelRecibo.vue`). Conservar la
+    versión de `main`, quitar `bajaPorRechazo` y `saldoAFavorEmitido`, que ya sobran, y sumar solo `rechazo` al encabezado.
+  - **CXC-3b-R, antes del primer cliente:** el recibo lee en vivo el nombre del cliente y el de quien recibió; si se editan, la reimpresión cambia. Copiar
+    `nombre_del_cliente` y `recibido_por` en `cobros` al registrarlo, como ya hace la venta (lo diseña `arquitecto-de-datos`). Y una prueba de API que
+    reimprima un recibo de la caja después de usar su saldo.
+  - **VCJ-17:** el cobro de una venta que se certifica debe nacer en la misma transacción que su cargo; si no, el recibo dirá «Anticipo».
+  - **VCJ-12:** `saldo_a_favor_desaplicado` lleva la fecha de la aplicación y no la del día en que se quitó, y `cobro_anulado` no dice lo que revierte.
+- **Menor de CT-ORI-ec:** la ayuda de C-6 habla de «balance» también sin Contabilidad, y ninguna prueba fija su texto; el mensaje de
+  `mejora_anterior_a_una_nota` no dice con qué fecha volver a aplicar la nota; la tarjeta de la nota no muestra el exceso solo fiscal; la ventana se titula
+  «Anular mejora» también para una nota de crédito. Sumar la pestaña Mejoras a CT-QA.
+- **Menor de CT-ORI-d (lo recoge CT-ORI-g):**
+  - `avisoDeCostosPosteriores` (`saldos-de-apertura.ts`) dice «Ese costo no está en la apertura» también cuando viene de una compra marcada y anterior al
+    inicio, que sí está en «Compras de activos por capitalizar»: el contador podría sumarlo dos veces.
+  - El aviso al devolver una línea solo mira el descarte vigente: descartada, devuelta, descartada y devuelta otra vez ya no avisa. Y una nota de crédito sin
+    marca muestra «por eso su costo no está en la puente», aunque nunca iba a estar.
+  - `puente-sin-modulo.ts`: con Activos fijos encendido, el cierre mensual invita a reclasificar a mano lo que la apertura dejó en la puente. Debe pedir
+    primero capitalizar o descartar en «Por capitalizar».
+  - El caso 18 (otra empresa de la misma cuenta) no tiene prueba propia. Libro de compras: el texto que explica la anulación en FEL omite la vía
+    extemporánea (`textos-de-documentos.ts` del cliente), tras el cotejo de `contador-guatemala`.
 - **Menor de CT-INV-b, CT-ORI-c y CT-ORI-e:**
   - Inventarios: completar el soporte de una línea antigua sin `movimientoId` daría un 500 (`soporte-posterior.consultas.ts`; solo datos previos).
   - Contabilidad: un flete en espera por `obra_en_uso` que se anula deja dos hechos en error (anotarlo en §CT-INV-b.8); `contarHechosConAviso` cuenta

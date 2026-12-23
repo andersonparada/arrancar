@@ -1,5 +1,5 @@
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
-import type { AplicacionLeida } from '../../aplicacion/puertos/puertos-de-cobros.js';
+import type { LineaLeida } from '../../aplicacion/puertos/puertos-de-cobros.js';
 import { etiquetaDe } from '../../dominio/documento-por-cobrar.js';
 import type { aplicacionesDeCobros } from './aplicaciones.tablas.js';
 import type { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
@@ -18,9 +18,7 @@ export function aLineaLeida(fila: {
   numero: string;
   tipo: string;
   autorizacionFel: string | null;
-  trasladadaDeId?: string | null;
-  bajaPorRechazo?: boolean;
-}): AplicacionLeida {
+}): LineaLeida {
   return {
     id: fila.id,
     cargoId: fila.cargoId,
@@ -29,7 +27,5 @@ export function aLineaLeida(fila: {
     autorizacionFel: fila.autorizacionFel,
     montoCentavos: aCentavos(fila.monto),
     vigente: fila.vigente,
-    ...(fila.trasladadaDeId ? { trasladadaDeId: fila.trasladadaDeId } : {}),
-    ...(fila.bajaPorRechazo ? { bajaPorRechazo: true } : {}),
   };
 }

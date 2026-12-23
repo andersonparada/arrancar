@@ -16,6 +16,7 @@ import {
 } from '../../../pruebas/escenario-de-costos.soporte.js';
 import { ListarBandeja } from './listar-bandeja.js';
 import { AVISO_DE_DESCARTE } from './descartar-linea.js';
+import { AVISO_DE_DEVOLUCION_FUERA_DE_LA_PUENTE } from '../../../dominio/descarte.js';
 import type { FilaDeBandeja } from '../../puertos/consultas-bandeja.js';
 import { UmbralFijo } from '../../../pruebas/dobles-de-costos.js';
 import { CargaInicialDePrueba } from '../../../pruebas/dobles-de-activos.js';
@@ -188,5 +189,39 @@ describe('listar la bandeja', () => {
       [false, '1.00', false],
       [false, '-1.00', false],
     ]);
+  });
+});
+
+describe('devolver una línea descartada', () => {
+  const armada = { fecha: '2026-06-01', aperturaArmadaEn: new Date('2026-06-20T15:00:00.000Z') };
+
+  const descartarEn = async (instante: string) => {
+    const linea = lineaDePrueba({ fechaEmision: '2026-01-10' });
+    e.lineas.sembrar(linea);
+    e.descartes.ahora = new Date(instante);
+    await e.descartar.ejecutar(operador, { lineaId: linea.lineaId, motivo: 'Gasto' });
+    return linea.lineaId;
+  };
+
+  it('si ya estaba descartada al armar la apertura, avisa y deja la auditoría', async () => {
+    e.inicioContable.actual = armada;
+    const lineaId = await descartarEn('2026-06-08T15:00:00.000Z');
+
+    const resultado = await e.devolver.ejecutar(operador, lineaId);
+
+    expect(resultado).toEqual({ lineaId, avisos: [AVISO_DE_DEVOLUCION_FUERA_DE_LA_PUENTE] });
+    expect(e.auditoria.entradas.map((entrada) => entrada.accion)).toEqual(['descartar', 'devolver']);
+  });
+
+  it.each([
+    ['sin Contabilidad o sin inicio', null, '2026-05-20'],
+    ['con la apertura sin armar', { ...armada, aperturaArmadaEn: null }, '2026-05-20'],
+    ['con la línea descartada después de armarla', armada, '2026-06-25'],
+    ['con un documento posterior al inicio', { ...armada, fecha: '2026-01-01' }, '2025-12-20'],
+  ])('no avisa %s', async (_, inicio, dia) => {
+    e.inicioContable.actual = inicio;
+    const lineaId = await descartarEn(`${dia}T15:00:00.000Z`);
+
+    expect((await e.devolver.ejecutar(operador, lineaId)).avisos).toEqual([]);
   });
 });

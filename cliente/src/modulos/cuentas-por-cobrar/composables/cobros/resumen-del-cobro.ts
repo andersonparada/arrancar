@@ -1,4 +1,4 @@
-import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
+import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { NOMBRES_DE_FORMA, NOMBRES_DE_MEDIO } from '../../textos-de-cobros';
 import type { EdicionDeCobro, ResumenDelCobro } from './edicion-de-cobro';
@@ -9,6 +9,8 @@ export interface ContextoDelResumenDeCobro {
   cuenta: string | null;
   facturas: number;
   retenciones: number;
+  /** Lo que se perdona como diferencia menor. */
+  diferencias?: { monto: string }[];
 }
 
 const enCentavos = (centavos: number): string => formatearMonto(centavosATexto(centavos));
@@ -42,6 +44,8 @@ export function resumenDeConfirmacion(
       `Retenciones: ${plural(contexto.retenciones, 'retención', 'retenciones')} por ${enCentavos(resumen.retenidoCentavos)}. No son dinero: rebajan lo que el cliente debe.`,
     );
   }
+  const perdonado = (contexto.diferencias ?? []).reduce((suma, { monto }) => suma + (aCentavos(monto) ?? 0), 0);
+  if (perdonado > 0) lineas.push(`Se perdonan ${enCentavos(perdonado)} como diferencia menor.`);
   if (resumen.esAnticipo) lineas.push('Es un anticipo: no cubre ninguna factura.');
   else if (resumen.aFavorCentavos > 0) lineas.push(`Quedan ${enCentavos(resumen.aFavorCentavos)} a favor del cliente.`);
   lineas.push('Se genera un recibo que puede imprimir.');

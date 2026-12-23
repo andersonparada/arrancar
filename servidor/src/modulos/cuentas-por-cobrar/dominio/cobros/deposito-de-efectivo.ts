@@ -55,6 +55,7 @@ function motivoDeNoDepositable(recibo: ReciboPorDepositar, moneda: string): stri
   }
   if (recibo.estado !== 'vigente') return `el recibo ${nombreDe(recibo)} no está vigente.`;
   if (recibo.depositoDeEfectivoId !== null) return `el recibo ${nombreDe(recibo)} ya se depositó.`;
+  if (recibo.montoCentavos <= 0) return `el efectivo del recibo ${nombreDe(recibo)} ya se devolvió.`;
   if (recibo.moneda !== moneda) return `el recibo ${nombreDe(recibo)} es de otra moneda.`;
   return null;
 }

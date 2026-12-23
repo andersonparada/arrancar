@@ -1,5 +1,5 @@
 {
-  "id": "315cc719-2e2d-4988-a4da-f6f26851438e",
+  "id": "0a4988be-4295-4adb-8162-3a8313beb6d7",
   "prevId": "eb1e05d3-9c3b-4320-b575-394ed8faa00b",
   "version": "7",
   "dialect": "postgresql",
@@ -4179,7 +4179,7 @@
         },
         "cobros_movimiento_de_rechazo": {
           "name": "cobros_movimiento_de_rechazo",
-          "value": "case when \"cuentas_por_cobrar\".\"cobros\".\"movimiento_id\" is not null then (\"cuentas_por_cobrar\".\"cobros\".\"movimiento_de_rechazo_id\" is not null) = (\"cuentas_por_cobrar\".\"cobros\".\"estado\" = 'rechazado') else \"cuentas_por_cobrar\".\"cobros\".\"movimiento_de_rechazo_id\" is null or (\"cuentas_por_cobrar\".\"cobros\".\"estado\" = 'rechazado' and \"cuentas_por_cobrar\".\"cobros\".\"forma\" in ('caja', 'directo')) end"
+          "value": "(\"cuentas_por_cobrar\".\"cobros\".\"movimiento_de_rechazo_id\" is not null) = (\"cuentas_por_cobrar\".\"cobros\".\"estado\" = 'rechazado' and \"cuentas_por_cobrar\".\"cobros\".\"movimiento_id\" is not null)"
         },
         "cobros_motivo_de_rechazo_largo": {
           "name": "cobros_motivo_de_rechazo_largo",

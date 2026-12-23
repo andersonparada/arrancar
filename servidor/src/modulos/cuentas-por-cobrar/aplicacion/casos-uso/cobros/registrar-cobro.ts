@@ -5,6 +5,7 @@ import { fotoDeSaldos } from '../../../dominio/cobros/clases-de-recibo.js';
 import { exigirLineasValidas } from '../../../dominio/aplicacion-de-abono.js';
 import { saldoAFavorDelCobro } from '../../../dominio/cobros/lineas-del-cobro.js';
 import { datosDeCobroDto, type CobroConDetalleDto } from '../../dto/cobro.dto.js';
+import { AjustesAlCobrar, type DiferenciaRevisada } from '../../apoyo/ajustes/ajustes-al-cobrar.js';
 import { armarElCobro } from '../../apoyo/cobros/armar-el-cobro.js';
 import { ControlesDelDirecto } from '../../apoyo/cobros/controles-del-directo.js';
 import type { DependenciasDeCobrar } from '../../apoyo/cobros/dependencias-de-cobros.js';
@@ -15,6 +16,7 @@ import { RevisorDelCobro, type CobroRevisado } from '../../apoyo/cobros/revisor-
 import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 
 type CobroSinEstado = Omit<Cobro, 'estado' | 'depositoDeEfectivoId' | 'rechazo'>;
+type CobroPorGuardar = CobroRevisado & { diferencias: DiferenciaRevisada[] };
 
 /**
  * Registra un cobro (§8.3 de cartera, §24.8-E y §24.10-F): el dinero que entregó un cliente, aplicado a sus cargos y
@@ -30,12 +32,14 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
   private readonly revisor: RevisorDelCobro;
   private readonly origen: OrigenDelDinero;
   private readonly directo: ControlesDelDirecto;
+  private readonly ajustes: AjustesAlCobrar;
 
   constructor(private readonly dependencias: DependenciasDeCobrar) {
     super(dependencias.guardia);
     this.revisor = new RevisorDelCobro(dependencias);
     this.origen = new OrigenDelDinero(dependencias);
     this.directo = new ControlesDelDirecto(dependencias);
+    this.ajustes = new AjustesAlCobrar(dependencias);
   }
 
   /**
@@ -47,12 +51,14 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
     exigirLineasValidas(lineas);
     const { publicadorEventos, lecturas } = this.dependencias;
     const revisado = await this.revisor.revisar(operador, pedido, lineas);
-    const { cobro, evento } = await this.guardar(operador, pedido, revisado);
+    const diferencias = await this.ajustes.revisar(operador, pedido, revisado);
+    const { cobro, evento } = await this.guardar(operador, pedido, { ...revisado, diferencias });
     await publicadorEventos.publicar([evento]);
+    await this.ajustes.guardar(operador, cobro, diferencias);
     return detalleDelCobro(lecturas, cobro.id, revisado.avisos);
   }
 
-  private async guardar(operador: Operador, pedido: PeticionDeCobro, revisado: CobroRevisado) {
+  private async guardar(operador: Operador, pedido: PeticionDeCobro, revisado: CobroPorGuardar) {
     const { cobros } = this.dependencias;
     const cobroId = crypto.randomUUID();
     const movimientoId = await this.movimientoDelCobro(operador, { pedido, revisado, cobroId });
@@ -71,10 +77,10 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
     return { cobro, evento: this.evento(operador, cobro, revisado) };
   }
 
-  /** La deuda de la clase del recibo antes de aplicar nada y lo que quedará después. */
-  private async saldosDelRecibo(clienteId: string, { clase, lineas, retenciones }: CobroRevisado) {
+  /** La deuda de la clase del recibo antes de aplicar nada y lo que quedará después, sin lo que se perdona al cobrar. */
+  private async saldosDelRecibo(clienteId: string, { clase, lineas, retenciones, diferencias }: CobroPorGuardar) {
     const anterior = await this.dependencias.deudas.de(clienteId, clase);
-    return fotoDeSaldos(anterior, [...lineas, ...retenciones]);
+    return fotoDeSaldos(anterior, [...lineas, ...retenciones, ...diferencias]);
   }
 
   /** El movimiento de Bancos: el que se crea para un depósito, la nota que se liga o ninguno. */

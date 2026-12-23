@@ -144,12 +144,19 @@ export const consultaDeComponente = (activoId: string, descripcion: string): Rec
   ...(descripcion.trim() ? { descripcion: descripcion.trim() } : {}),
 });
 
-/** Lo que pasará al anular una mejora, para la confirmación. */
+/** Lo que hay que saber antes de anular una nota de crédito (CT-ORI-e, P-2); no bloquea. */
+const AVISO_AL_ANULAR_UNA_NOTA =
+  'Si ya cerró meses en los que el activo no se depreció por esta nota, esos meses no cambian: la depreciación ' +
+  'contable que faltó se suma a la última cuota. Para registrarla en su mes, reabra esos meses, del último hacia ' +
+  'atrás, y vuelva a cerrarlos después de anular. Si ya no se pueden reabrir, consulte a su contador: puede afectar ' +
+  'la deducción del ISR. Si la vida útil ya terminó, use "Revisar estimación".';
+
+/** Lo que pasará al anular una mejora, para la confirmación; una nota de crédito (monto negativo) suma su aviso. */
 export function mensajeDeAnulacionDeMejora(mejora: Mejora): string {
-  return (
+  const efecto =
     `Se anula ${mejora.clase === 'mejora' ? 'la mejora' : 'el costo posterior'} «${mejora.descripcion}» por ` +
     `${formatearMonto(mejora.monto)} y sus costos. Solo se puede si es el último cambio de la depreciación del ` +
     'activo y ningún cierre de depreciación usó sus tramos; la depreciación vuelve a los tramos anteriores. ' +
-    'Queda en el historial con su motivo.'
-  );
+    'Queda en el historial con su motivo.';
+  return Number(mejora.monto) < 0 ? `${efecto}\n\n${AVISO_AL_ANULAR_UNA_NOTA}` : efecto;
 }

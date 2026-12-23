@@ -1,10 +1,12 @@
-import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { montoEnLetras } from '../../../core/compartido/dominio/monto-en-letras.js';
-import { aplicacionesComoSeEmitieron } from '../../dominio/cobros/aplicaciones-del-recibo.js';
+import { aplicacionesComoSeEmitieron, comoSeEntregaron } from '../../dominio/cobros/aplicaciones-del-recibo.js';
 import type { Cobro, RechazoDeCobro } from '../../dominio/cobros/cobro.js';
 import type { ClaseDeRecibo } from '../../dominio/cobros/clases-de-recibo.js';
+import { saldoAFavorDelCobro } from '../../dominio/cobros/lineas-del-cobro.js';
 import { TEXTOS_DEL_RECIBO } from '../../dominio/cobros/numero-del-recibo.js';
-import type { AplicacionLeida, FilaDeCobro, RetencionLeida } from '../puertos/puertos-de-cobros.js';
+import type { AjusteDto } from './ajuste.dto.js';
+import type { AplicacionLeida, FilaDeCobro, LineaLeida, RetencionLeida } from '../puertos/puertos-de-cobros.js';
 
 export interface AnticipoDto {
   naturaleza: string;
@@ -43,6 +45,8 @@ export interface CobroDto extends DatosDeCobroDto {
   registradoPor: string | null;
   aplicado: string;
   retenido: string;
+  /** Lo devuelto al cliente de lo que quedó a favor. */
+  devuelto: string;
   saldoAFavor: string;
 }
 
@@ -65,10 +69,12 @@ export interface RetencionDeCobroDto extends LineaDeCobroDto {
 export interface CobroConDetalleDto extends CobroDto {
   aplicaciones: LineaDeCobroDto[];
   retenciones: RetencionDeCobroDto[];
+  /** Las diferencias menores que se perdonaron al cobrar (también las anuladas). */
+  ajustes: AjusteDto[];
   avisos: string[];
 }
 
-/** El recibo para imprimir (de cobro o de pago): sin efecto fiscal, con las retenciones en línea aparte. */
+/** El recibo para imprimir (de cobro o de pago), como se entregó: sin efecto fiscal, con las retenciones en línea aparte. */
 export interface ReciboDeCobroDto {
   cobroId: string;
   claseDeRecibo: ClaseDeRecibo;
@@ -86,6 +92,9 @@ export interface ReciboDeCobroDto {
   montoEnLetras: string;
   aplicaciones: LineaDeCobroDto[];
   retenciones: RetencionDeCobroDto[];
+  /** Lo que se perdonó al cobrar: baja el saldo sin ser dinero recibido. */
+  diferencias: LineaDeCobroDto[];
+  /** Lo que quedó a favor del cliente al entregarlo; lo de hoy está en la ficha del cobro. */
   saldoAFavor: string;
   /** La deuda de esa clase antes y después de este recibo; nulos en recibos anteriores a que se guardaran. */
   saldoAnterior: string | null;
@@ -142,6 +151,7 @@ export function cobroDto(fila: FilaDeCobro): CobroDto {
     registradoPor: fila.registradoPor,
     aplicado: deCentavos(fila.aplicadoCentavos),
     retenido: deCentavos(fila.retenidoCentavos),
+    devuelto: deCentavos(fila.devueltoCentavos),
     saldoAFavor: deCentavos(fila.saldoAFavorCentavos),
   };
 }
@@ -154,7 +164,7 @@ export const lineaDeCobroDto = ({
   autorizacionFel,
   montoCentavos,
   vigente,
-}: AplicacionLeida): LineaDeCobroDto => ({
+}: LineaLeida): LineaDeCobroDto => ({
   id,
   cargoId,
   documento,
@@ -171,32 +181,31 @@ export const retencionDeCobroDto = (retencion: RetencionLeida): RetencionDeCobro
 
 const saldoDto = (centavos: number | null): string | null => (centavos === null ? null : deCentavos(centavos));
 
-export function reciboDeCobroDto(
-  fila: FilaDeCobro,
-  { aplicaciones, retenciones }: { aplicaciones: AplicacionLeida[]; retenciones: RetencionLeida[] },
-): ReciboDeCobroDto {
+/** Todo lo que el cobro bajó, vigente o no; `diferencias` es lo que se perdonó al cobrar. */
+export interface LineasDelRecibo {
+  aplicaciones: AplicacionLeida[];
+  retenciones: RetencionLeida[];
+  diferencias: LineaLeida[];
+}
+
+/** El recibo tal como se entregó: lo que pase después con el cobro solo cambia su estado (§24.8-I). */
+export function reciboDeCobroDto(fila: FilaDeCobro, lineas: LineasDelRecibo): ReciboDeCobroDto {
   const { cobro } = fila;
-  const emitidas = aplicaciones.map((linea) => (linea.bajaPorRechazo ? { ...linea, vigente: true } : linea));
-  const delRecibo = aplicacionesComoSeEmitieron(emitidas).map(lineaDeCobroDto);
-  const retenidas = retenciones.filter(({ vigente }) => vigente).map(retencionDeCobroDto);
+  const aplicaciones = aplicacionesComoSeEmitieron(lineas.aplicaciones);
+  const retenciones = comoSeEntregaron(lineas.retenciones);
   return {
     ...encabezadoDelRecibo(fila),
     monto: deCentavos(cobro.montoCentavos),
     montoEnLetras: montoEnLetras(cobro.montoCentavos),
-    aplicaciones: delRecibo,
-    retenciones: retenidas,
-    saldoAFavor: deCentavos(saldoAFavorEmitido(fila, delRecibo)),
+    aplicaciones: aplicaciones.map(lineaDeCobroDto),
+    retenciones: retenciones.map(retencionDeCobroDto),
+    diferencias: comoSeEntregaron(lineas.diferencias).map(lineaDeCobroDto),
+    saldoAFavor: deCentavos(saldoAFavorDelCobro(cobro.montoCentavos, aplicaciones)),
     saldoAnterior: saldoDto(cobro.saldoAnteriorCentavos),
     saldoNuevo: saldoDto(cobro.saldoNuevoCentavos),
-    esAnticipo: cobro.montoCentavos > 0 && delRecibo.length === 0 && retenidas.length === 0,
+    esAnticipo: cobro.montoCentavos > 0 && aplicaciones.length === 0 && retenciones.length === 0,
     anticipo: anticipoDto(cobro),
   };
-}
-
-/** Un recibo de cheque rechazado se reimprime con lo que sobró al emitirlo, no con lo que queda hoy (nada). */
-function saldoAFavorEmitido({ cobro, saldoAFavorCentavos }: FilaDeCobro, lineas: LineaDeCobroDto[]): number {
-  if (cobro.estado !== 'rechazado') return saldoAFavorCentavos;
-  return lineas.reduce((resto, { monto }) => resto - aCentavos(monto), cobro.montoCentavos);
 }
 
 function encabezadoDelRecibo({ cobro, clienteNombre, registradoPor }: FilaDeCobro) {

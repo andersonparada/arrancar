@@ -14,7 +14,13 @@ defineProps<{
   fallo: string | null;
   errores: Record<string, string>;
   puedeRepartir: boolean;
+  /** Por factura, lo que le quedaría debiendo y se puede perdonar (en centavos; cero si no). */
+  faltantes?: Record<string, number>;
 }>();
+const perdonadas = defineModel<string[]>('perdonadas', { default: () => [] });
+const perdonar = (id: string, si: boolean): void => {
+  perdonadas.value = si ? [...perdonadas.value, id] : perdonadas.value.filter((otro) => otro !== id);
+};
 const aplicado = defineModel<Record<string, string>>({ required: true });
 defineEmits<{ repartir: []; reintentar: [] }>();
 const actualizar = (id: string, monto: string): void => {
@@ -52,6 +58,9 @@ const actualizar = (id: string, monto: string): void => {
         :cargo="cargo"
         :model-value="aplicado[cargo.id] ?? ''"
         :error="errores[`cargo-${cargo.id}`]"
+        :faltante="faltantes?.[cargo.id]"
+        :perdonar="perdonadas.includes(cargo.id)"
+        @update:perdonar="perdonar(cargo.id, $event)"
         @update:model-value="actualizar(cargo.id, $event)"
       />
     </ul>

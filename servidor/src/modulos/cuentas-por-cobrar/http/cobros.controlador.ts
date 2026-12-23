@@ -1,12 +1,8 @@
+import type { ReporteDeCobrosDirectos } from '../aplicacion/casos-uso/cobros/reporte-de-cobros-directos.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
-import type {
-  ListarCobros,
-  ObtenerCobro,
-  ObtenerReciboDeCobro,
-  ReporteDeCobrosDirectos,
-} from '../aplicacion/casos-uso/cobros/leer-cobros.js';
+import type { ListarCobros, ObtenerCobro, ObtenerReciboDeCobro } from '../aplicacion/casos-uso/cobros/leer-cobros.js';
 import type { ReporteDeAnticiposDeServicioVencidos } from '../aplicacion/casos-uso/cobros/reporte-de-anticipos-vencidos.js';
 import type { ObtenerClaseDeReciboSugerida } from '../aplicacion/casos-uso/cobros/obtener-clase-de-recibo-sugerida.js';
 import type { RegistrarChequeRechazado } from '../aplicacion/casos-uso/cobros/registrar-cheque-rechazado.js';
@@ -37,10 +33,11 @@ export class CobrosControlador {
   constructor(private readonly casosDeUso: CasosDeUsoDeCobros) {}
 
   registrar = async (solicitud: FastifyRequest<{ Body: RegistrarCobroSolicitado }>, respuesta: FastifyReply) => {
-    const puedeCobrarDirecto = contextoDe(solicitud).permisos.has(PERMISO_DEL_DIRECTO);
+    const { permisos } = contextoDe(solicitud);
     const cobro = await this.casosDeUso.registrar.ejecutar(operadorDe(solicitud), {
       ...solicitud.body,
-      puedeCobrarDirecto,
+      puedeCobrarDirecto: permisos.has(PERMISO_DEL_DIRECTO),
+      puedeAjustar: permisos.has('cuentas-por-cobrar.ajustes.crear'),
     });
     return respuesta.code(201).send(cobro);
   };

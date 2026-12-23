@@ -45,6 +45,8 @@ export function detallesDeLaFicha(cobro: CobroResumen): DetalleDeRegistro[] {
     { etiqueta: 'Aplicado a facturas', valor: formatearMonto(cobro.aplicado) },
   ];
   if (hayMonto(cobro.retenido)) detalles.push({ etiqueta: 'Retenciones', valor: formatearMonto(cobro.retenido) });
+  if (hayMonto(cobro.devuelto))
+    detalles.push({ etiqueta: 'Devuelto al cliente', valor: formatearMonto(cobro.devuelto) });
   if (hayMonto(cobro.saldoAFavor))
     detalles.push({ etiqueta: 'Queda a favor', valor: formatearMonto(cobro.saldoAFavor) });
   if (cobro.bancoDelCheque) detalles.push({ etiqueta: 'Banco del cheque', valor: cobro.bancoDelCheque });

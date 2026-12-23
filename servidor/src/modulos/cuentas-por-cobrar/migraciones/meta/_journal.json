@@ -103,8 +103,22 @@
     {
       "idx": 14,
       "version": "7",
-      "when": 1797995547932,
-      "tag": "0014_cxc_5_cheque_rechazado",
+      "when": 1797997573968,
+      "tag": "0014_cxc_4_medio_de_la_devolucion",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797997574968,
+      "tag": "0015_cxc_4_quien_autorizo",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797997575968,
+      "tag": "0016_cxc_4_autorizacion_de_la_anulacion",
       "breakpoints": true
     }
   ]

@@ -45,6 +45,8 @@ export interface EdicionDeCobro extends CamposDelAnticipo {
   /** Lo que se cobra a cada cargo (por id del cargo); solo están los que se marcaron. */
   aplicado: Record<string, string>;
   retencionesElegidas: string[];
+  /** Los cargos cuyo pequeño faltante se perdona como diferencia menor. */
+  perdonadas: string[];
   retencionesNuevas: RetencionNuevaEditada[];
   /** Con qué recibo queda un anticipo; el servidor la exige. */
   claseDelSaldo: ClaseDeRecibo | null;
@@ -64,6 +66,7 @@ export function edicionInicialDeCobro(clienteId: string | null = null): EdicionD
     retencionesElegidas: [],
     retencionesNuevas: [],
     claseDelSaldo: null,
+    perdonadas: [],
     naturaleza: null,
     referenciaDeContrato: '',
     fechaPactada: '',
