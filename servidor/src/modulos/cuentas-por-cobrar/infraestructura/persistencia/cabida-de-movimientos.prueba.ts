@@ -2,128 +2,50 @@
  * Prueba de integración contra PostgreSQL: la cabida de un monto evalúa solo los días en que cambia el saldo y responde
  * lo mismo que recorrer todos los días (recorrido que se conserva únicamente aquí).
  */
-import { randomUUID } from 'node:crypto';
 import { sql, type SQL } from 'drizzle-orm';
-import type { AnyPgTable } from 'drizzle-orm/pg-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { bd, grupoConexiones } from '../../../core/base-datos/conexion.js';
+import { grupoConexiones } from '../../../core/base-datos/conexion.js';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
-import {
-  transaccionEnCurso,
-  UnidadDeTrabajoPostgres,
-} from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { conAvisoDeConsultaLenta } from '../aviso-de-consulta-lenta.js';
 import { ajustesDeSaldo } from './ajustes-de-saldo.tablas.js';
-import { aplicacionesDeAbonos, aplicacionesDeCobros } from './aplicaciones.tablas.js';
 import { CabidaDeMovimientosDrizzle } from './cabida-de-movimientos.drizzle.js';
-import { cobroDeCartera, documentoDeCartera, insertarCobro, insertarDocumento } from './cartera.soporte.js';
-import { castigos, recuperaciones } from './castigos.tablas.js';
+import {
+  aplicarNota,
+  ajustar,
+  armar,
+  cargo,
+  castigar,
+  chequeRechazado,
+  cobrar,
+  cobroAnulado,
+  e,
+  enLaEmpresa,
+  meter,
+  perdonarAlCobrar,
+  recuperar,
+  retener,
+  unidad,
+} from './cabida-de-movimientos.soporte.js';
 import { documentosDeCartera as documentos } from './documentos-de-cartera.tablas.js';
-import { armarEscenario, contextoDe, limpiarEscenario, type Escenario } from './escenario.soporte.js';
-import { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
+import { contextoDe, limpiarEscenario } from './escenario.soporte.js';
 import { desdeCuando, diasDeCambioDelCargo, estadoAlCorte, saldoSql } from './saldos.sql.js';
 
 const HASTA = '2026-06-30';
 const MANANA = '2026-07-01';
-const unidad = new UnidadDeTrabajoPostgres(bd);
 const cabida = new CabidaDeMovimientosDrizzle();
-let e: Escenario;
-let numeroDeCastigo = 100;
 
-beforeAll(async () => {
-  e = await armarEscenario('cabidademovimientos');
-});
+beforeAll(armar);
 
 afterAll(async () => {
   await limpiarEscenario(e);
   await grupoConexiones.end();
 });
 
-const enLaEmpresa = <T>(trabajo: () => Promise<T>) => unidad.ejecutar(contextoDe(e, e.usuarioA), trabajo);
-const meter = (tabla: AnyPgTable, valores: object | object[]) =>
-  enLaEmpresa(async () => {
-    const filas = await transaccionEnCurso()
-      .insert(tabla)
-      .values(valores as never)
-      .returning();
-    return filas as { id: string }[];
-  });
-const marca = (dia: string) => new Date(`${dia}T18:00:00Z`);
-const anulado = (dia: string) => ({
-  ...{ estado: 'anulado' as const, anuladoEn: marca(dia) },
-  ...{ anuladoPor: e.usuarioA, motivoDeAnulacion: 'Prueba' },
-});
-
-async function cargo(fechaEmision = '2026-01-05'): Promise<string> {
-  const valores = documentoDeCartera(e, { fechaEmision, total: '1000.00', saldoAlInicio: '1000.00' });
-  return (await insertarDocumento(e, valores))[0]!.id;
-}
-
-const comun = (cargoId: string, monto: string, fecha: string) => ({
-  ...{ empresaId: e.empresaId, clienteId: e.clienteId, cargoId, monto, fecha },
-});
-
-interface Baja {
-  cobro?: Record<string, unknown>;
-  /** El día en que se desactivó la aplicación; sin él, sigue vigente. */
-  desactivada?: string;
-}
-
-async function cobrar(cargoId: string, [monto, fecha]: [string, string], { cobro, desactivada }: Baja = {}) {
-  const [creado] = await insertarCobro(e, cobroDeCartera(e, { fecha, monto, ...cobro }));
-  const baja = desactivada ? { vigente: false, actualizadoEn: marca(desactivada) } : {};
-  await meter(aplicacionesDeCobros, { ...comun(cargoId, monto, fecha), cobroId: creado!.id, ...baja });
-  return creado!.id;
-}
-
-const cobroAnulado = (fecha: string) => ({
-  ...{ estado: 'anulado', fechaDeAnulacion: fecha, anuladoEn: marca('2026-06-01') },
-  ...{ anuladoPor: e.usuarioA, motivoDeAnulacion: 'Prueba' },
-});
-const chequeRechazado = (fecha: string) => ({
-  ...{ estado: 'rechazado', fechaDeRechazo: fecha, rechazadoEn: marca('2026-06-01') },
-  ...{ rechazadoPor: e.usuarioA, motivoDeRechazo: 'Sin fondos' },
-});
-
-async function aplicarNota(cargoId: string, [monto, fecha]: [string, string], quitada?: string) {
-  const valores = documentoDeCartera(e, {
-    ...{ clase: 'abono', tipo: 'nota_de_credito', vencimiento: null, fechaEmision: fecha },
-    ...{ total: monto, saldoAlInicio: null },
-  });
-  const [abono] = await insertarDocumento(e, valores);
-  const baja = quitada ? { vigente: false, actualizadoEn: marca(quitada) } : {};
-  await meter(aplicacionesDeAbonos, { ...comun(cargoId, monto, fecha), abonoId: abono!.id, ...baja });
-}
-
-async function retener(cargoId: string, [monto, fecha]: [string, string], anuladaEl?: string) {
-  const cobro = anuladaEl ? cobroAnulado(anuladaEl) : {};
-  const [creado] = await insertarCobro(e, cobroDeCartera(e, { fecha, monto, ...cobro }));
-  const baja = anuladaEl ? { vigente: false, actualizadoEn: marca('2026-06-01') } : {};
-  const retencion = { ...comun(cargoId, monto, fecha), fecha: undefined, retencionRecibidaId: randomUUID() };
-  await meter(retencionesAplicadas, { ...retencion, cobroId: creado!.id, ...baja });
-}
-
-const ajustar = (cargoId: string, [monto, fecha]: [string, string], anuladoEl?: string) =>
-  meter(ajustesDeSaldo, {
-    ...{ empresaId: e.empresaId, clienteId: e.clienteId, documentoId: cargoId, monto, fecha },
-    ...{ causa: 'baja_de_abono', motivo: 'Prueba' },
-    ...(anuladoEl ? anulado(anuladoEl) : {}),
-  });
-
-async function castigar(cargoId: string, [monto, fecha]: [string, string], anuladoEl?: string): Promise<string> {
-  const [castigo] = await meter(castigos, {
-    ...{ ...comun(cargoId, monto, fecha), numero: (numeroDeCastigo += 1), anioDeNumero: 0 },
-    ...{ causa: 'otra', motivo: 'm', respaldo: 'r', regimenIsrDeLaEmpresa: 'utilidades' },
-    ...(anuladoEl ? anulado(anuladoEl) : {}),
-  });
-  return castigo!.id;
-}
-
-const recuperar = (castigoId: string, [monto, fecha]: [string, string], anuladaEl?: string) =>
-  meter(recuperaciones, {
-    ...{ empresaId: e.empresaId, castigoId, fecha, monto, motivo: 'Pagó' },
-    ...(anuladaEl ? anulado(anuladaEl) : {}),
-  });
+const BAJAS_DE_UN_COBRO = [
+  ['cheque rechazado', chequeRechazado],
+  ['cobro anulado', cobroAnulado],
+] as const;
 
 /** El recorrido día por día que reemplazó la cabida: la referencia. */
 async function porDias(consulta: (dia: SQL) => SQL): Promise<string | null> {
@@ -157,7 +79,9 @@ async function igualQuePorDias(cargoId: string) {
   });
 }
 
-const CASOS: [string, (cargoId: string) => Promise<unknown>][] = [
+type Caso = [string, (cargoId: string) => Promise<unknown>];
+
+const CASOS: Caso[] = [
   ['sin movimientos', async () => undefined],
   [
     'cobro anulado, también el mismo día, y cheque rechazado',
@@ -188,6 +112,10 @@ const CASOS: [string, (cargoId: string) => Promise<unknown>][] = [
       await castigar(id, ['300.00', '2026-05-10']);
     },
   ],
+  ...BAJAS_DE_UN_COBRO.map(([nombre, baja]): Caso => [
+    `diferencia perdonada al cobrar, con ${nombre} antes de registrarse`,
+    (id) => perdonarAlCobrar(id, baja('2026-01-20')),
+  ]),
   [
     'varios movimientos en un día',
     async (id) => {
@@ -204,6 +132,19 @@ describe('la cabida en el cargo', () => {
     const id = await cargo();
     await sembrar(id);
     await igualQuePorDias(id);
+  });
+
+  it.each(BAJAS_DE_UN_COBRO)('entre los días de cambio está la baja del cobro de un ajuste: %s', async (_, baja) => {
+    const id = await cargo();
+    await perdonarAlCobrar(id, baja('2026-01-20'));
+
+    const { rows } = await enLaEmpresa(() =>
+      transaccionEnCurso().execute<{ dia: string }>(
+        sql`select distinct c.dia::text as dia from (${diasDeCambioDelCargo(id)}) c where c.dia is not null`,
+      ),
+    );
+
+    expect(rows.map((fila) => fila.dia)).toContain('2026-01-20');
   });
 
   it('castigado entero el 10 de enero y reabierto el 1 de marzo, cabe desde el 1 de marzo', async () => {

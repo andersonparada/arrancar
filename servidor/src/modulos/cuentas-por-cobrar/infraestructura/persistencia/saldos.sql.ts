@@ -133,6 +133,8 @@ function diasDe(origen: { desde: string; llave: string; fechas: string[] }, id: 
 
 const ALTA_Y_ANULACION = ['a.fecha', diaTexto('a.anulado_en')];
 const COBROS_DE_LA_APLICACION = 'join cuentas_por_cobrar.cobros c on c.id = a.cobro_id';
+/** Externa: no todo ajuste nace de un cobro, y el que sí puede dejar de contar desde que este se rechazó o anuló. */
+const COBRO_DEL_AJUSTE = `left ${COBROS_DE_LA_APLICACION}`;
 
 /** Los días de una tabla de movimientos de cargos; sin `llave`, el cargo está en su `cargo_id`. */
 function diasDelCargo(
@@ -159,7 +161,12 @@ export function diasDeCambioDelCargo(cargoId: string): SQL {
     { tabla: 'aplicaciones_de_cobros', ...porCobro(['a.fecha', 'c.fecha_de_rechazo', 'c.fecha_de_anulacion']) },
     { tabla: 'aplicaciones_de_abonos', fechas: ['a.fecha', actualizada] },
     { tabla: 'retenciones_aplicadas', ...porCobro(['c.fecha', 'c.fecha_de_anulacion']) },
-    { tabla: 'ajustes_de_saldo', fechas: ALTA_Y_ANULACION, llave: 'a.documento_id' },
+    {
+      tabla: 'ajustes_de_saldo',
+      fechas: [...ALTA_Y_ANULACION, 'c.fecha_de_rechazo', 'c.fecha_de_anulacion'],
+      union: COBRO_DEL_AJUSTE,
+      llave: 'a.documento_id',
+    },
     { tabla: 'castigos', fechas: ALTA_Y_ANULACION },
     {
       tabla: 'recuperaciones',
