@@ -1341,6 +1341,7 @@ texto.
 | **AFI-9** (con INV-AF e INV-0c) | Orden `activos-fijos.obtener_umbral_de_capitalizacion` (la atiende Activos fijos) y el aviso del umbral en la recepción, la entrada manual y el saldo inicial; ayuda fija en el artículo de tipo `repuestos` | backend + frontend — **hecho** (2026-12-02; migración `0014_costos_de_inventario` de Activos fijos; ver las notas) |
 | INV-QA | Punta a punta (factura en el libro → por recibir → salida → traslado con tránsito → conteo → ajuste → cierre; saldos iniciales → cierre de la carga) | pruebas-qa |
 | INV-QA-b | Hallazgos bajos de la QA del 2026-11-19: una conversión con unidad de la misma magnitud que la base (con factor a la referencia) se rechaza porque ya se convierte sola; el error de un código, nombre, símbolo o código de barras repetido nombra la columna que choca (también en la importación) | backend | **Hecho** (2026-11-19) |
+| **CT-ORI-r** | **Pendiente; antes del primer cliente que use Inventarios con Contabilidad.** La partida automática al anular lo que recogió la apertura en Inventarios: salidas, ajustes, traslados, deterioro y saldos iniciales (su parte de CT-ORI-r). Mientras tanto queda `con_error`, visible. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «CT-ORI-h: diseño (2026-12-23)», sección 6, en `diseno-contabilidad.md` | backend | **Pendiente** |
 
 INV-0 se puede programar en cuanto el usuario apruebe INV-A9. INV-3 no depende de la base y puede ir en paralelo con
 INV-1 e INV-2. INV-7 puede adelantarse a INV-5 si se quiere cargar saldos primero. Lo que el contador pidió corregir
@@ -3249,7 +3250,7 @@ Para programarlo:
 | Fuera de la puente | Se devolvió a la bandeja | Transitoria |
 
 - El dato sale del primer cambio de marca con partida propia: si fue hacia la puente, al corte estaba fuera; si salió de ella, estaba dentro; sin ninguno, vale como está hoy. `estabaEnElPuente` se conserva en el evento.
-- **Falta confirmar:** `contador-guatemala` revisa la tercera fila y sus montos. El arquitecto dice que las dos cuentas quedan en 0.00; según la regla de hoy de CT-ORI-h, la transitoria puede quedar con saldo para que el contador la salde. No frena INV-5d.
+- **Confirmado (2026-12-23):** en la tercera fila la puente queda en 0.00 y la transitoria con saldo, que salda el contador. *Antes:* `contador-guatemala` revisa la tercera fila y sus montos. El arquitecto dice que las dos cuentas quedan en 0.00; según la regla de hoy de CT-ORI-h, la transitoria puede quedar con saldo para que el contador la salde. No frena INV-5d.
 
 **9. Pruebas que se agregan o cambian**
 - **5:** trece variables, tres con nivel cuenta; siguen tres públicas.

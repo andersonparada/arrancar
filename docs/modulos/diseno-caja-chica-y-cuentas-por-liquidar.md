@@ -1047,6 +1047,7 @@ uno por módulo a la vez.
 | **CL-7** (QA) — **hecho el 2026-11-19; correcciones del 2026-11-23: errores 4 y 5 y los bajos 6, 7, 9 y 11 (parte); ver la bitácora de PLAN.md** | Viático con dos facturas y un gasto sin documento; devolución; reembolso; no liquidado en cuotas (5 o más) y como renta (solo empleado); vencidos con bloqueo; anular desde Bancos (rechazo con gastos); factura con retención (bandeja; asignada con permiso y motivo) | CL-5 y CL-6 |
 | **CC-COB** (Caja chica) — **pendiente, antes del primer cliente** | Rechazar siempre anular la apertura o un aumento que el banco ya pagó, desde Caja chica y desde Bancos, y su liga «cobrado» (`bancos.md`, «QA-R2: movimientos de Caja chica y Cuentas por liquidar…») | QA-R2 |
 | CC-AP / CL-AP (después) | Fondos y anticipos que ya existían a la fecha de inicio (`origen = 'saldo_inicial'`, carga abierta) y su respuesta a `empresas.revisar_cierre_de_carga` | Si el usuario elige CC-p = A; con EM-2 |
+| **CT-ORI-r** | **Pendiente; antes del primer cliente que use cada módulo con Contabilidad.** La partida automática al anular lo que recogió la apertura en Caja chica y Cuentas por liquidar: fondo, reposición, arqueo, anticipo y liquidación (su parte de CT-ORI-r). Los comprobantes y los gastos van en CT-ORI-h2. Mientras tanto queda `con_error`, visible. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «CT-ORI-h: diseño (2026-12-23)», sección 6, en `diseno-contabilidad.md` | CT-ORI-h1 |
 
 ## 15. Preguntas para el usuario
 
