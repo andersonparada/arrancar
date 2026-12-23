@@ -5029,17 +5029,81 @@ Las pruebas 3 a 10 se ampliaron con estas reglas.
 | CXC-4d (nuevo) | Constancia con foto, conteo mensual, puntos 19 y 20 y, según la respuesta del dueño, el 17. Lo diseñan antes `arquitecto-de-datos`, `contador-guatemala` y `seguridad`, porque guarda el DPI de un tercero. La foto puede seguir el patrón de la constancia firmada de Planilla | Antes del primer cliente |
 | AB-8 (nuevo, Bancos) | `cheques`, `notas_de_debito`, `transferencias`, `niveles` y `acumular_por` de `bancos.aprobaciones` pasan a ser `auditada` y solo del nivel empresa, y `bancos.configuracion` entra en la auditoría permanente. El rastro guarda el valor que regía, también cuando era el de omisión (hoy guarda vacío). Quien tenga `bancos.solicitudes.aprobar` ve el último cambio. Las pruebas que cambian estas variables pasan a dar un motivo. Antes hay que revisar que ninguna instalación traiga esas claves en su archivo, porque el servidor no arrancaría. `dias_sin_referencia` queda igual | Antes del primer cliente |
 | **AUD-1** (hecho 2026-12-23) | De la primera fila de la tabla siguiente, las de Inventarios, Caja chica, Contabilidad y Libro de compras: son `auditada` y solo del nivel empresa, con `<módulo>.configuracion` en la auditoría permanente (migraciones de Inventarios 0035, Caja chica 0009 y Libro de compras 0047; Contabilidad ya la tenía desde 0025). `POST …/periodos/control/encender` y `…/apagar` piden `{motivo}`. Las de Bancos quedan para AB-8 | Antes del primer cliente que use ese módulo |
+| **AUD-1b** (nuevo, Caja chica) | `PATCH /fondos/:id` rechaza el cambio de `topePorComprobante` sin `motivo`, con el error en ese campo. Editar nombre, localidad o cuenta sigue sin pedirlo, y enviar el mismo tope no cuenta como cambio. En «Editar el fondo», «Por qué cambia el tope» pasa a ser requerido y su ayuda dice «Queda en la auditoría». Pruebas: subir, bajar y quitar el tope sin motivo se rechaza; con motivo queda en `corregir` de `caja-chica.fondos`; cambiar solo el nombre no lo pide. Al revisarlo, `seguridad` dice si `caja-chica.fondos` debe entrar en la auditoría permanente, porque el rastro del tope de la empresa ya es permanente y el del fondo no | Antes del primer cliente que use Caja chica |
 | CXC-3b-R | Además de lo suyo, las cinco variables de Ventas y cobros de esa primera fila: comparten la pantalla «Controles de ventas y caja», que ese paso cambia | Antes del primer cliente |
 | AUD-2 (nuevo) | Las de la segunda fila | Después |
 
 **AUD-1: decisiones y pendientes (2026-12-23).**
 
 - **Encender el bloqueo de períodos declarados también pide motivo.** Antes solo apagarlo; una variable `auditada` no se guarda sin motivo. El motivo queda en `corregir` de `libro-de-compras.periodos` y en `configurar` de `libro-de-compras.configuracion`.
-- **Sin nivel instalación.** Salió de las cuatro variables de Caja chica y de `control_de_declarados`. El repositorio no trae archivos ni ejemplos de instalación con esas claves. **Antes de desplegar**, soporte revisa que el archivo de `RUTA_CONFIG_INSTALACION` no traiga `caja-chica.comprobantes.tope_por_omision`, `caja-chica.vales_de_gasto.permitidos`, `caja-chica.vales_de_gasto.tope`, `caja-chica.control.separacion_de_funciones` ni `libro-de-compras.periodos.control_de_declarados`.
-- **Bancos, por confirmar:** la primera fila incluye `bancos.cuentas.permitir_sobregiro`, `bancos.conciliaciones.exigir_estado_de_cuenta` y `bancos.anulaciones.misma_fecha`, y la descripción de AB-8 solo nombra las de `bancos.aprobaciones`. Si AB-8 no las incluye, quedan sin paso.
+- **Sin nivel instalación.** Salió de las cuatro variables de Caja chica y de `control_de_declarados`. El repositorio no trae archivos ni ejemplos de instalación con esas claves. **Antes de desplegar**, soporte revisa que el archivo de `RUTA_CONFIG_INSTALACION` no traiga `caja-chica.comprobantes.tope_por_omision`, `caja-chica.vales_de_gasto.permitidos`, `caja-chica.vales_de_gasto.tope`, `caja-chica.control.separacion_de_funciones` ni `libro-de-compras.periodos.control_de_declarados`. Si el archivo trae alguna de esas claves, soporte anota su valor antes de quitarla y lo fija después en cada empresa, con motivo. Al quitarla, toda empresa sin valor propio vuelve al de omisión sin aviso: por ejemplo, la separación de funciones de Caja chica pasaría de «bloquear» a «avisar».
+- **Bancos:** sus tres variables (`cuentas.permitir_sobregiro`, `conciliaciones.exigir_estado_de_cuenta` y `anulaciones.misma_fecha`) las cubre AB-8, también solo del nivel empresa.
 - **Cambiar una variable `auditada` desde un caso de uso:** el rastro se une a la transacción en curso solo con cuenta, empresa y usuario. Si el caso de uso abre la suya con el operador completo (con alcances), responde 500. `CambiarControlDePeriodos` la abre con esos tres datos. Cualquier otra pantalla que cambie una variable `auditada` desde un caso de uso propio (la de «Controles de ventas y caja», de CXC-3b-R) debe hacer lo mismo, o se corrige en el núcleo.
 - **Pantallas (hecho).** «Períodos» de Libro de compras pide el motivo al encender y al apagar, en una ventana con el resumen de lo que va a pasar. Las demás variables se cambian en «Configuración», que ya pide el motivo de toda variable `auditada` (ahora con tope de 500 caracteres).
 - El valor anterior vacío cuando regía el de omisión lo corrige AB-8 en el núcleo.
+
+### AUD-1: Respuesta del representante del usuario (2026-12-23)
+
+Nada de esto espera al dueño, que puede cambiarlo después. Los valores por omisión de las ocho variables de AUD-1 no cambian.
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `seguridad` | «Bancos, por confirmar» se cierra: `permitir_sobregiro`, `exigir_estado_de_cuenta` y `misma_fecha` ya piden motivo en la rama de AB-8, son solo del nivel empresa y su rastro es permanente. El motivo al encender el bloqueo de períodos se mantiene, porque alguien podría apagarlo, cambiar un documento declarado y volver a encenderlo. Confirma quitar el nivel instalación. Ninguna otra pantalla ni migración cambia las ocho variables sin motivo. Encontró aparte que el tope propio de un fondo de caja chica manda sobre `tope_por_omision` y se cambia con motivo opcional: recomienda hacerlo obligatorio. Nada frena la unión |
+| `representante-del-usuario` | Al hallazgo de la prueba de Inventarios contestó «nada de mi materia»: es una corrección de código |
+
+La confirmación de seguridad que pedía este paso queda cumplida con ese dictamen.
+
+**Decisiones**
+
+| # | Pregunta | Decisión | Por qué |
+|---|---|---|---|
+| 1 | ¿Encender el bloqueo de períodos declarados también pide motivo? | **Sí**, igual que apagarlo. Se corrige la prueba de CXC-6; el servidor no se afloja | Queda quién lo reactivó y por qué. Solo agrega una línea al guardar |
+| 2 | ¿Quién lleva las tres variables de Bancos? | **AB-8**. AUD-1 no las toca | Ya están hechas y probadas en su rama |
+| 3 | ¿Se quita el nivel instalación de las cinco variables que lo tenían? | **Sí**, solo nivel empresa | El archivo cambia el control de todas las empresas a la vez y no deja rastro. Es lo mismo que se decidió para AB-8 |
+| 4 | ¿El motivo es obligatorio al cambiar el tope propio de un fondo de caja chica? | **Sí**, al subirlo, bajarlo o quitarlo. Va en el paso AUD-1b, antes del primer cliente que use Caja chica | Hoy se puede subir el tope, asignar un comprobante que lo pasaba y volver a bajarlo sin explicación. Cambiar de custodio, en la misma ficha, ya exige motivo |
+
+**Qué elige cada empresa y qué queda fijo**
+
+| Regla | Cómo queda | Por omisión |
+|---|---|---|
+| Bloqueo de períodos declarados | Configurable por empresa | Apagado |
+| Aprobar los ajustes de inventario / aprobar lo propio | Configurable por empresa | Sí / no |
+| Aprobar las partidas manuales de Contabilidad | Configurable por empresa | No |
+| Separación de funciones en Caja chica | Configurable por empresa: avisar o bloquear | Avisar |
+| Tope por comprobante de Caja chica | Configurable por empresa y por fondo (`0` en la empresa = sin tope) | Q2,000 |
+| Vales de gasto y su tope | Configurable por empresa | Permitidos, Q200 |
+| Motivo al cambiar o restablecer estas variables, rastro permanente y nivel empresa | **Fijo** | — |
+| Motivo al cambiar el tope de un fondo | **Fijo** (AUD-1b) | — |
+
+El motivo no es configurable por control interno, no porque lo pida una ley: si se pudiera apagar, el cambio que más interesa explicar quedaría sin explicación.
+
+**Paso nuevo (agregar a la tabla de pasos)**
+
+| Paso | Qué lleva | Cuándo |
+|---|---|---|
+| **AUD-1b** (nuevo, Caja chica) | `PATCH /fondos/:id` rechaza el cambio de `topePorComprobante` sin `motivo`, con el error en ese campo. Editar nombre, localidad o cuenta sigue sin pedirlo, y enviar el mismo tope no cuenta como cambio. En «Editar el fondo», «Por qué cambia el tope» pasa a ser requerido y su ayuda dice «Queda en la auditoría». Pruebas: subir, bajar y quitar el tope sin motivo se rechaza; con motivo queda en `corregir` de `caja-chica.fondos`; cambiar solo el nombre no lo pide. Al revisarlo, `seguridad` dice si `caja-chica.fondos` debe entrar en la auditoría permanente, porque el rastro del tope de la empresa ya es permanente y el del fondo no | Antes del primer cliente que use Caja chica |
+
+**Antes de unir AUD-1**
+
+- En `servidor/src/modulos/inventarios/infraestructura/persistencia/catalogos.prueba.ts`, agregar `'inventarios.configuracion'` entre `'inventarios.cierres'` e `'inventarios.metodos-de-costeo'`, y quitar «tres» del nombre de la prueba.
+
+**Al unir AUD-1**
+
+- En `servidor/src/pruebas-api/cuentas-por-cobrar-retenciones-iniciales.api.prueba.ts` (línea 129, ya en `main`), enviar `{ motivo: '…' }` en vez de `{}`.
+- Si otra rama entra antes con la migración 0035 de Inventarios (también la traen INV-SF y VCJ-4j), volver a generar la de AUD-1 detrás y corregir el número en la fila AUD-1.
+- Si se une junto con AB-8, conservar la fila AUD-1 de su rama y la fila AB-8 de la suya. Si AUD-1 entra primero, las tres variables de Bancos siguen sin motivo hasta que entre AB-8.
+
+**Textos que se cambian en «AUD-1: decisiones y pendientes»**
+
+- La viñeta «Bancos, por confirmar» se reemplaza por: «**Bancos:** sus tres variables (`cuentas.permitir_sobregiro`, `conciliaciones.exigir_estado_de_cuenta` y `anulaciones.misma_fecha`) las cubre AB-8, también solo del nivel empresa.»
+- A la viñeta «Sin nivel instalación» se le agrega: «Si el archivo trae alguna de esas claves, soporte anota su valor antes de quitarla y lo fija después en cada empresa, con motivo. Al quitarla, toda empresa sin valor propio vuelve al de omisión sin aviso: por ejemplo, la separación de funciones de Caja chica pasaría de «bloquear» a «avisar».»
+
+**Otros documentos por ajustar**
+
+- `diseno-caja-chica-y-cuentas-por-liquidar.md`: en §5.3, §9.2 y §10, el motivo del cambio de tope es obligatorio desde AUD-1b.
+- `DONDE-QUEDAMOS.md`: agregar AUD-1b a lo obligatorio antes del primer cliente que use Caja chica.
 
 **Variables de control que hoy se cambian sin motivo.** Las encontró `seguridad`; en el código existen y ninguna es `auditada`.
 
