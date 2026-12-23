@@ -402,7 +402,7 @@ módulo (hoy, `bancos.movimientos_ligados`).
 Regla para todo módulo nuevo: **lo que solo sirve con otro módulo no se muestra si ese módulo está apagado; lo que sirve
 sin él se queda, sin nombrarlo.** Lo ya registrado se sigue viendo.
 
-- Permisos y variables (`modulo.ts`), entradas de menú, rutas (`meta`) y pasos de la guía declaran `requiereModulo` (uno
+- Permisos y variables (`modulo.ts`), entradas de menú, rutas (`meta`), pasos de la guía, preguntas de la ayuda y palabras del glosario declaran `requiereModulo` (uno
   o varios, todos) o `conAlgunModulo` (basta uno). No se repite lo que ya está en `dependeDe` (el registro lo rechaza al
   arrancar, igual que un módulo que no existe).
 - Con eso dejan de ofrecerse en roles, sesión (`sesion.puede`, `v-permiso`), Configuración y menú. Lo guardado (roles,

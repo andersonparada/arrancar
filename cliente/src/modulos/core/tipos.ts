@@ -95,7 +95,8 @@ export interface AyudaDePantalla {
   para: string;
   antes?: RequisitoDeAyuda[];
   pasos?: string[];
-  preguntas?: { pregunta: string; respuesta: string }[];
+  /** Una pregunta que solo sirve con otro módulo lo pide como el menú (`requiereModulo`, `conAlgunModulo`). */
+  preguntas?: ({ pregunta: string; respuesta: string } & RequisitoDeModulos)[];
   terminos?: ClaveDeGlosario[];
 }
 
