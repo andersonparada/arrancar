@@ -114,8 +114,9 @@ describe('el último cambio de las aprobaciones', () => {
     const hermana = await cuenta.propietario.post('/api/empresas', { nombre: 'Hermana de controles' });
     expect(hermana.estado, JSON.stringify(hermana.cuerpo)).toBe(201);
     await trabajarEn(hermana.cuerpo.id);
-    await poner('bancos.aprobaciones.cheques', { valor: true, motivo: 'Cheques de la hermana' });
-    await poner('bancos.aprobaciones.notas_de_debito', { valor: true, motivo: 'Notas de la hermana' });
+    for (const clave of ['bancos.aprobaciones.cheques', 'bancos.aprobaciones.notas_de_debito']) {
+      expect((await poner(clave, { valor: true, motivo: 'De la hermana' })).estado).toBe(204);
+    }
 
     expect((await aprobador.get(RUTA_DE_CAMBIOS)).cuerpo).toEqual(antes);
     await trabajarEn(cuenta.empresaId);

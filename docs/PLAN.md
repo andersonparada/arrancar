@@ -4073,7 +4073,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cero no se mandan. Orden `emitir_cheque_de_origen` (a nombre del custodio vigente u otro, nunca al portador, no negociable
   por omisión) o `registrar_nota_de_origen` (débito), con la reposición como origen (su `id` se genera antes); número
   `caja-chica.reposiciones`; `libro-de-compras.marcar_procesado(true)` por cada documento. Separación de funciones (CC-k):
-  variable nueva `caja-chica.control.separacion_de_funciones` (`avisar` por omisión | `bloquear`, empresa e instalación);
+  variable nueva `caja-chica.control.separacion_de_funciones` (`avisar` por omisión | `bloquear`; desde AUD-1, solo empresa y con motivo);
   si quien repone es el custodio vigente, `avisar` lo deja marcado (`la_hizo_el_custodio`) y lo avisa en la respuesta, y
   `bloquear` lo rechaza (`separacion_de_funciones`, 422). *Anular*: fondo abierto, reposición vigente y no la del cierre
   (`reposicion_ya_anulada`, `reposicion_del_cierre`), `reposicion_cobrada` si el movimiento está conciliado (se revisa en

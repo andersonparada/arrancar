@@ -118,7 +118,8 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - Se corrige y valida el diseño de CXC-4d, CU-5g y CU-9d; este último se programa enseguida.
   - **Al unir:** condiciones de `seguridad` con código ya probado en `herramientas/al-unir/` (`vcj-8.md`, `cxc-5.md`, `vcj-4j.md`). CU-CT-c: correr antes la medición de volumen
     (`MEDIR_SALIDAS=1000`). CU-CT-c (`0062` a `0066`) y CU-5de (`0062`) chocan en Cultivos.
-  - **Ya unido en `integracion-b`, falta la suite s43:** CT-ORI-f (Contabilidad `0028`), AB-8 (controles de Bancos con motivo y rastro permanente, Bancos `0052`) y los arreglos de las herramientas de pruebas (`29471b80`, `013f3919`): una ruta de prueba mal escrita da
+  - **Ya unido en `integracion-b`, suite s43 en curso desde las 09:15:** CT-ORI-f (Contabilidad `0028`), AB-8 (controles de Bancos con motivo y rastro permanente, Bancos `0052`), AUD-1 (lo mismo en Inventarios `0035`,
+    Caja chica `0009` y Libro de compras `0047`) y los arreglos de las herramientas de pruebas (`29471b80`, `013f3919`): una ruta de prueba mal escrita da
     error, las trazas se traducen en el proceso que falla, y las colas ya no pierden una corrida cortada con `| head`, no aceptan un resultado si el código cambió mientras corría y
     detienen a la hora lo que se queda dando vueltas. No se repartieron a los worktrees en marcha: los reciben al unirse.
   - **Paso nuevo CXC-4g:** dar salida al dinero guardado sin caja ni banco (al banco, a un gasto, al dueño, a un fondo de caja, otra). Lo pidió el diseño de

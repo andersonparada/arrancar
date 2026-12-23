@@ -13,8 +13,8 @@ type Dependencias = Pick<DependenciasDePeriodos, 'unidadDeTrabajo' | 'ajuste' | 
 
 /**
  * Enciende o apaga el bloqueo de períodos declarados de la empresa (variable `control_de_declarados` de su nivel).
- * La variable es un control auditado (AUD-1), así que pide motivo en los dos sentidos. Cada cambio queda en la auditoría como `corregir`, en la misma transacción; si ya estaba
- * así, no hace nada.
+ * La variable es un control auditado (AUD-1), así que pide motivo en los dos sentidos. Cada cambio queda
+ * en la auditoría como `corregir`, en la misma transacción; si ya estaba así, no hace nada.
  */
 export class CambiarControlDePeriodos {
   constructor(private readonly dependencias: Dependencias) {}
