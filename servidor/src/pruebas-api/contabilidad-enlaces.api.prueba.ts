@@ -106,6 +106,20 @@ describe('enlaces contables por API', () => {
     });
   });
 
+  it('dice qué cuentas admite cada rol y la llave de recuperación de costos', async () => {
+    const roles = (await cuenta.propietario.get(RUTA)).cuerpo as Array<Record<string, unknown>>;
+
+    expect(roles.find(({ rol }) => rol === 'otros_ingresos')).toMatchObject({
+      soloIngresos: true,
+      cuentasPorLlave: {
+        recuperacion_de_costos: { soloIngresos: true, siFalta: 'usa la cuenta general de «Otros ingresos»' },
+      },
+    });
+    expect((await cuenta.propietario.get(`${RUTA}/llaves/otros_ingresos`)).cuerpo).toEqual([
+      { llave: 'recuperacion_de_costos', nombre: 'Recuperación de costos de años anteriores', activo: true },
+    ]);
+  });
+
   it('las llaves salen de Bancos, Libro de compras y Cuentas por pagar', async () => {
     const llaves = async (rol: string) => (await cuenta.propietario.get(`${RUTA}/llaves/${rol}`)).cuerpo;
 

@@ -95,7 +95,12 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
     // Llave opcional: sin enlace propio, lo recuperado de años anteriores usa la cuenta general (decisión 10).
     llave: 'Recuperación de costos',
     cuentasPorLlave: {
-      [LLAVE_DE_RECUPERACION]: { soloRubros: null, sinIngresos: false, soloIngresos: true },
+      [LLAVE_DE_RECUPERACION]: {
+        soloRubros: null,
+        sinIngresos: false,
+        soloIngresos: true,
+        siFalta: 'usa la cuenta general de «Otros ingresos»',
+      },
     },
   }),
   puente_de_apertura: rol('Puente de apertura', PROPIOS),
