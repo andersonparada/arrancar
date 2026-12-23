@@ -82,9 +82,9 @@ export class AjustarCostoDeOrigen {
       fecha: documento.fecha,
       movimientos,
     });
-    const ajusteDeLoSalido = await this.dependencias.politicaContable.ajusteDeLoSalido(operador);
+    const politicas = await this.dependencias.politicaContable.deAjustes(operador);
     // Ya se llevó a las obras cuando se registró: no se vuelve a mandar.
-    return { respuesta: { documentoId: documento.id, repartos, ajusteDeLoSalido, obrasEnUso: [] }, eventos: [] };
+    return { respuesta: { documentoId: documento.id, repartos, ...politicas, obrasEnUso: [] }, eventos: [] };
   }
 
   private async registrarNuevo(

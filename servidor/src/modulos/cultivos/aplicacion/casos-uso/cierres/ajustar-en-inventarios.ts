@@ -62,6 +62,7 @@ function sumarHechos(hechos: readonly AjusteHecho[]) {
     aResultadosCentavos: hechos.reduce((suma, hecho) => suma + hecho.aResultadosCentavos, 0),
     repartos: hechos.flatMap((hecho) => hecho.repartos.map((r) => ({ ...r, documentoId: hecho.documentoId }))),
     ajusteDeLoSalido: hechos[0]?.ajusteDeLoSalido ?? null,
+    ajusteDeLoProducido: hechos[0]?.ajusteDeLoProducido ?? null,
     obrasEnUso: [...new Set(hechos.flatMap((hecho) => hecho.obrasEnUso ?? []))],
   };
 }

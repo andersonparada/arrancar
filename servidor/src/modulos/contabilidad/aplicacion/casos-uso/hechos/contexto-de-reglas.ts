@@ -16,5 +16,6 @@ export async function cargarContextoDeReglas(
     ejerciciosCerrados: await dependencias.calendario.ejerciciosCerrados(),
     comisionesConFactura: await dependencias.politicas.comisionesConFactura(operador),
     ajusteDeLoSalido: await dependencias.politicas.ajusteDeLoSalido(operador),
+    ajusteDeLoProducido: await dependencias.politicas.ajusteDeLoProducido(operador),
   };
 }

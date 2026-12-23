@@ -59,15 +59,28 @@ interface OpcionesDelDestino {
   ajuste: 'segun_destino' | 'costo_de_ventas';
   /** El módulo que produjo lo que cambia de costo (el cierre de un ciclo, p. ej.); un flete del usuario no lo lleva. */
   moduloQueAjusta?: string;
+  /** Lo que la empresa decidió para lo producido que otro módulo ya sacó; sin él, la variación. */
+  ajusteDeLoProducido?: 'variacion' | 'cuenta_del_destino';
 }
 
 /**
- * La salida que ordenó otro módulo. La de un módulo con cuenta propia va siempre a ella (la toma de ahí al asentar lo suyo);
- * lo que un módulo productor ajusta va a la cuenta de quien produjo; si no, el concepto de la salida.
+ * La salida que ordenó otro módulo. La de un módulo con cuenta propia va siempre a ella (la toma de ahí al asentar lo
+ * suyo). Lo que un módulo productor ajusta va a la cuenta de quien produjo, salvo que la empresa prefiera la del destino.
  */
-function cuentaDelOtroModulo(salida: DestinoDeSalidaEnEvento, { evento, moduloQueAjusta }: OpcionesDelDestino): Cuenta {
-  const propia = CUENTA_POR_MODULO[salida.moduloDeOrigen ?? ''] ?? CUENTA_POR_MODULO[moduloQueAjusta ?? ''];
+function cuentaDelOtroModulo(salida: DestinoDeSalidaEnEvento, opciones: OpcionesDelDestino): Cuenta {
+  const propia = CUENTA_POR_MODULO[salida.moduloDeOrigen ?? ''];
   if (propia) return { rol: propia };
+  const prefiereElDestino = opciones.ajusteDeLoProducido === 'cuenta_del_destino' && salida.conceptoDeGastoId;
+  return (prefiereElDestino ? null : cuentaDeQuienProdujo(opciones)) ?? cuentaDelConcepto(salida, opciones.evento);
+}
+
+function cuentaDeQuienProdujo({ moduloQueAjusta }: OpcionesDelDestino): Cuenta | null {
+  const rol = CUENTA_POR_MODULO[moduloQueAjusta ?? ''];
+  return rol ? { rol } : null;
+}
+
+/** @throws SalidaSinReglaDelModulo */
+function cuentaDelConcepto(salida: DestinoDeSalidaEnEvento, evento: EventoParaRegla): Cuenta {
   if (salida.conceptoDeGastoId) return gastoDelConcepto(salida.conceptoDeGastoId, evento);
   throw new SalidaSinReglaDelModulo(salida.moduloDeOrigen ?? 'otro');
 }

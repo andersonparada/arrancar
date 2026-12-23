@@ -69,6 +69,7 @@ export async function armarEscenarioDeHechos() {
     politicas: {
       comisionesConFactura: async () => 'por_libro_de_compras',
       ajusteDeLoSalido: async () => 'segun_destino',
+      ajusteDeLoProducido: async () => 'variacion',
     },
     catalogo: catalogoDeReglasDeContabilizacion(),
     pendientes: eventos,

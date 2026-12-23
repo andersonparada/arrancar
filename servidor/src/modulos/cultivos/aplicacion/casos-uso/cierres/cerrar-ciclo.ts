@@ -126,7 +126,7 @@ function eventoDe(
   return {
     ...baseDeEventoDe(ciclo, preparado.fecha),
     ...desglose,
-    ...{ ajusteDeLoSalido: ajuste.ajusteDeLoSalido, obrasEnUso: ajuste.obrasEnUso },
+    ...politicasDe(ajuste),
     cierreId: cierre.id,
     diferenciaCentavos: preparado.liquidacion.diferenciaCentavos,
     ajustadoCentavos: ajuste.absorbidoCentavos + ajuste.aResultadosCentavos,
@@ -137,4 +137,9 @@ function eventoDe(
       (id): id is string => id !== null,
     ),
   };
+}
+
+/** Las decisiones que Inventarios congeló al ajustar, y las obras que ya no admiten costo. */
+function politicasDe({ ajusteDeLoSalido, ajusteDeLoProducido, obrasEnUso }: AjusteEnInventarios) {
+  return { ajusteDeLoSalido, ajusteDeLoProducido, obrasEnUso };
 }

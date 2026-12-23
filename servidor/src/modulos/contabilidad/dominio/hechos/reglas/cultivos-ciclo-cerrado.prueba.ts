@@ -52,6 +52,18 @@ describe('el cierre de un ciclo, versión 2 (§9.2)', () => {
     ]);
   });
 
+  it.each([
+    ['la cuenta del destino', consumida, { rol: 'gasto_por_concepto', llave: 'alimento' }],
+    ['la variación si no trae concepto', salida({ montoCentavos: 12_000, conceptoDeGastoId: null }), {}],
+    ['la variación si la sacó Cultivos', salida({ montoCentavos: 12_000, moduloDeOrigen: 'cultivos' }), {}],
+  ])('con la opción del destino, va a %s', (_nombre, una, cuenta) => {
+    const ajustada = { ...una, deterioroCentavos: 18_000 };
+
+    const plan = planear(cierre([ajustada], { ajusteDeLoProducido: 'cuenta_del_destino' }));
+
+    expect(lineas(plan)[1]).toMatchObject({ rol: 'variacion_de_produccion_agricola', ...cuenta, debe: 12_000 });
+  });
+
   it('si algo se vendió, la partida completa espera y lleva el deterioro de lo vendido al costo de ventas', () => {
     const vendida = salida({
       clase: 'salida_por_venta',

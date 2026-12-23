@@ -85,7 +85,7 @@ export class EmisorDeCostos {
       diferencias: diferencias.map((d) => this.diferencia(d, destinos)),
       repartos: repartos.map((reparto) => this.reparto(reparto, destinos)),
       arrastres: cambios.arrastres,
-      ajusteDeLoSalido: await this.dependencias.politicaContable.ajusteDeLoSalido(operador),
+      ...(await this.dependencias.politicaContable.deAjustes(operador)),
       obrasEnUso: await llevarCostoALasObras(this.dependencias.activosFijos, operador, costos),
     });
   }
@@ -101,7 +101,7 @@ export class EmisorDeCostos {
     const { repartos, costos } = await this.repartosDelDocumento(datos);
     return {
       repartos,
-      ajusteDeLoSalido: await this.dependencias.politicaContable.ajusteDeLoSalido(operador),
+      ...(await this.dependencias.politicaContable.deAjustes(operador)),
       obrasEnUso: await llevarCostoALasObras(this.dependencias.activosFijos, operador, costos),
     };
   }

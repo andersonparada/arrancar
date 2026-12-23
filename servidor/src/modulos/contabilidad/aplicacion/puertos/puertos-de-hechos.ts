@@ -3,6 +3,7 @@ import type { RolDeCuenta } from '../../../core/contratos/contabilidad.contratos
 import type { EstadoDeHecho } from '../../dominio/hechos/estado-de-hecho.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type {
+  AjusteDeLoProducido,
   AjusteDeLoSalido,
   ComisionesConFactura,
   EventoParaRegla,
@@ -133,6 +134,7 @@ export interface PartidasDeOrigen {
 export interface PoliticasDeContabilizacion {
   comisionesConFactura(operador: Operador): Promise<ComisionesConFactura>;
   ajusteDeLoSalido(operador: Operador): Promise<AjusteDeLoSalido>;
+  ajusteDeLoProducido(operador: Operador): Promise<AjusteDeLoProducido>;
 }
 
 /** Qué días admiten escribir. */

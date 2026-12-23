@@ -28,10 +28,10 @@ export class AjusteDeCierreEnMediador implements InventarioParaCerrar {
       base: 'valor',
       partes,
     });
-    const { ajusteDeLoSalido, obrasEnUso } = respuesta;
+    const { ajusteDeLoSalido, ajusteDeLoProducido, obrasEnUso } = respuesta;
     return {
       ...{ documentoId: respuesta.documentoId, repartos: respuesta.repartos },
-      ...{ ajusteDeLoSalido, obrasEnUso },
+      ...{ ajusteDeLoSalido, ajusteDeLoProducido, obrasEnUso },
       absorbidoCentavos: respuesta.repartos.reduce((suma, r) => suma + r.absorbidoCentavos, 0),
       aResultadosCentavos: respuesta.repartos.reduce((suma, r) => suma + r.aResultadosCentavos, 0),
     };

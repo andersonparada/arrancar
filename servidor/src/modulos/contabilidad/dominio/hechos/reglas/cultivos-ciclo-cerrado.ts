@@ -84,6 +84,7 @@ function lineasDeLaSalida(salida: SalidaDelCierre, datos: CierreDesglosado, hech
     evento,
     ajuste: datos.ajusteDeLoSalido ?? contexto.ajusteDeLoSalido,
     moduloQueAjusta: 'cultivos',
+    ajusteDeLoProducido: datos.ajusteDeLoProducido ?? contexto.ajusteDeLoProducido,
   };
   const delAjuste = cargo(cuentaDelDestino(salida, opciones), salida.montoCentavos);
   if (!esDeVenta(salida)) return [delAjuste];

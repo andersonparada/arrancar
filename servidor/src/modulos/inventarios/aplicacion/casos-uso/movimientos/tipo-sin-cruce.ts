@@ -21,7 +21,7 @@ export async function exigirTipoSinCruce(
   operador: Operador,
   movimientos: readonly MovimientoDelKardex[],
 ): Promise<void> {
-  if ((await dependencias.politicaContable.ajusteDeLoSalido(operador)) === null) return;
+  if ((await dependencias.politicaContable.deAjustes(operador)).ajusteDeLoSalido === null) return;
   const ids = [...new Set(movimientos.map((m) => m.articuloId))];
   for (const articulo of await dependencias.catalogos.articulos(ids)) {
     const tipo = tipoQueVuelve(movimientos, articulo.id);
