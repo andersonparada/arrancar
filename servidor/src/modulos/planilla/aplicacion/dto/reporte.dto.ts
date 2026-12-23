@@ -35,6 +35,8 @@ export interface SeccionDeReporte {
   columnas: ColumnaDeReporte[];
   filas: FilaDeReporte[];
   notas: string[];
+  /** El subtotal de la sección; sin él la sección no suma nada. */
+  totales?: FilaDeReporte | null;
 }
 
 /** Un reporte de la sección Reportes (`docs/modulos/diseno-planilla.md` §13), listo para mostrar o exportar. */

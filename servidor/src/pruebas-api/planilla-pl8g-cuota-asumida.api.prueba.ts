@@ -74,10 +74,16 @@ describe('la cuota laboral bajada a mano', () => {
     const cuota = lineas.find(({ naturaleza }) => naturaleza === 'igss_laboral')!;
     expect(cuota).toMatchObject({ monto: '48.30', motivoDeAjuste: 'Cuota acordada para la prueba' });
     expect(lineas.find(({ naturaleza }) => naturaleza === 'igss_laboral_asumida')).toBeUndefined();
-    expect(respuesta.cuerpo.avisos).toContainEqual({
-      codigo: 'cuota_del_igss_recortada',
-      detalle: expect.stringContaining('porque cambió el salario'),
+    const aviso = { codigo: 'cuota_del_igss_recortada', detalle: null };
+    expect(respuesta.cuerpo.avisos).toContainEqual({ ...aviso, monto: '48.30' });
+    const sinMontos = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Sin',
+      apellidos: 'Montos',
+      permisos: ['planilla.planillas.ver', 'planilla.grupos-de-pago.ver-todos', 'empresas.localidades.ver-todas'],
     });
+    const leido = await sinMontos.get(`${RUTA_DE_PLANILLAS}/${planillaId}/recibos`);
+    expect(leido.cuerpo[0].avisos).toContainEqual(aviso);
+    expect(JSON.stringify(leido.cuerpo)).not.toContain('48.30');
     await cuenta.propietario.patch(rutaDelSueldo, { monto: sueldo.monto, motivo: 'Se deja como estaba' });
   });
 

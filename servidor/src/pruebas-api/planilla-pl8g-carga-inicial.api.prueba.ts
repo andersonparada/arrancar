@@ -94,6 +94,10 @@ describe('los anticipos ya entregados', () => {
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
     expect(respuesta.cuerpo).toMatchObject({ anuladoPorError: true, dineroDeLaCaja: null });
+    expect(respuesta.cuerpo.advertencias).toContainEqual({
+      codigo: 'saldo_en_la_apertura',
+      detalle: 'Si este saldo está en la apertura, su contador debe corregirla.',
+    });
     expect(await eventosDe('planilla.anticipo_anulado', id)).toEqual([]);
   });
 });

@@ -1,12 +1,15 @@
 import '../../../../core/contratos/planilla.contratos.js';
 import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
-import { CondonacionDeAnticipoPendiente, HechoIncompleto } from '../errores-de-hechos.js';
+import { AnticipoDeAperturaPorRevisar, CondonacionDeAnticipoPendiente, HechoIncompleto } from '../errores-de-hechos.js';
 import {
   datosDelEvento,
   type EventoParaRegla,
   type LineaPlanificada,
+  type OrigenDePartida,
+  type PartidaPlanificada,
   type PlanDeHecho,
   type ReglaDeHecho,
+  type SiLoRecogioLaApertura,
 } from '../plan-de-hecho.js';
 import { lineaDeBanco } from './ayudas-de-reglas.js';
 import { glosaDe } from './glosas.js';
@@ -58,10 +61,38 @@ export class ReglaDeAnticipoDePlanillaPagado implements ReglaDeHecho {
   }
 }
 
+type Anulado = EventosDominio['planilla.anticipo_anulado'];
+
+/** Salió a otra persona: el saldo del anterior en la apertura se cancela pasando por la caja. */
+const partidaDeLaOtraPersona = (datos: Anulado, origen: OrigenDePartida): PartidaPlanificada => ({
+  fechaDelHecho: datos.fechaDeAnulacion,
+  glosa: glosaDe('Anticipo anterior al inicio registrado por error: el dinero salió a otra persona'),
+  origen,
+  accesoria: true,
+  lineas: [
+    { rol: 'caja_general_de_planilla', debe: datos.montoCentavos, haber: 0 },
+    { rol: 'cuentas_por_cobrar_a_empleados', terceroId: datos.terceroId, debe: 0, haber: datos.montoCentavos },
+  ],
+});
+
+/** Solo el anulado por error (lleva la respuesta sobre la caja): a otra persona, partida; no salió, pendiente. */
+function siLoRecogioLaAperturaDe(datos: Anulado, origen: OrigenDePartida): SiLoRecogioLaApertura | undefined {
+  if (!datos.dineroDeLaCaja) return undefined;
+  const { nombreDelTrabajador: nombre, terceroId } = datos;
+  return {
+    alta: { evento: 'planilla.anticipo_pagado', llave: 'descuentoId', valor: datos.descuentoId },
+    salida:
+      datos.dineroDeLaCaja === 'a_otra_persona'
+        ? { partida: partidaDeLaOtraPersona(datos, origen) }
+        : { porRevisar: () => new AnticipoDeAperturaPorRevisar({ nombre, terceroId }) },
+  };
+}
+
 /**
  * Anular un anticipo: si el dinero volvió por Bancos, la partida contraria con la fecha de la anulación (la original no se
  * toca). Una condonación (entregado sin devolución, o cerrado con saldo) queda como hecho pendiente visible hasta que el
- * contador decida su tratamiento: no mueve la cuenta por cobrar.
+ * contador decida su tratamiento: no mueve la cuenta por cobrar. Si el original lo recogió la apertura (sin partida), lo
+ * anulado por error se corrige como dice `siLoRecogioLaApertura`.
  * @throws CondonacionDeAnticipoPendiente
  */
 export class ReglaDeAnticipoDePlanillaAnulado implements ReglaDeHecho {
@@ -72,13 +103,16 @@ export class ReglaDeAnticipoDePlanillaAnulado implements ReglaDeHecho {
     if (datos.tipo === 'condonacion') {
       throw new CondonacionDeAnticipoPendiente({ terceroId: datos.terceroId, fecha: datos.fechaDeAnulacion });
     }
+    const origen = { modulo: RECURSO_DE_ANTICIPOS_DE_PLANILLA, documentoId: datos.descuentoId };
+    const siLoRecogioLaApertura = siLoRecogioLaAperturaDe(datos, origen);
     return {
       tipo: 'cancelacion',
       cancelacion: {
         fechaDelHecho: datos.fechaDeAnulacion,
-        origen: { modulo: RECURSO_DE_ANTICIPOS_DE_PLANILLA, documentoId: datos.descuentoId },
+        origen,
         cancelacion: { forma: 'reversar' },
         motivo: 'Anticipo de salario anulado: el dinero volvió',
+        ...(siLoRecogioLaApertura && { siLoRecogioLaApertura }),
       },
     };
   }

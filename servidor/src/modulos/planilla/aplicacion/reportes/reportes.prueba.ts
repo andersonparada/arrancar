@@ -84,3 +84,36 @@ describe('Excel del reporte', () => {
     expect(datos!.filas.flat()).toContain('Finca de prueba');
   });
 });
+
+describe('un reporte que es solo secciones', () => {
+  it('cada hoja de Excel lleva su subtotal y no hay hoja ni total general', () => {
+    const columnas = [
+      { clave: 'trabajador', titulo: 'Trabajador', tipo: 'texto' as const },
+      { clave: 'monto', titulo: 'Monto', tipo: 'dinero' as const },
+    ];
+    const seccion = (titulo: string, monto: string) => ({
+      clave: titulo,
+      titulo,
+      columnas,
+      filas: [{ trabajador: 'Ana', monto }],
+      notas: [],
+      totales: { monto },
+    });
+    const hojas = hojasDeReporte({
+      clave: 'novedades',
+      titulo: 'Novedades',
+      empresa: { nombre: 'Finca', nit: null },
+      desde: '2026-01-01',
+      hasta: '2026-01-31',
+      columnas: [],
+      filas: [],
+      totales: null,
+      secciones: [seccion('Se le debe a la persona', '50.00'), seccion('Condonaciones', '200.00')],
+      notas: [],
+    });
+
+    expect(hojas.map(({ nombre }) => nombre)).toEqual(['Se le debe a la persona', 'Condonaciones', 'Datos']);
+    expect(hojas[0]!.filas.at(-1)).toEqual(['Totales', 50]);
+    expect(hojas[1]!.filas.at(-1)).toEqual(['Totales', 200]);
+  });
+});

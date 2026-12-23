@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { deCentavos } from '../../core/compartido/dominio/centavos.js';
 import { basesDe } from './calculo/bases.js';
 import type { RecalculoDelRecibo } from './calculo/recalculo.js';
 import type { AvisoDeRecibo, BasesDelRecibo, LineaCalculada } from './calculo/salida.js';
@@ -170,7 +171,9 @@ const decisionesDe = (recalculo: RecalculoDelRecibo | undefined) => ({
       ? null
       : {
           codigo: 'cuota_del_igss_recortada',
-          detalle: `La cuota del IGSS bajó a ${enQuetzales(recalculo.cuotaRecortadaA)} porque cambió el salario.`,
+          // Sin cifra en el texto: con la cuota y la tasa se calcula el salario (§37.25, 7).
+          detalle: null,
+          monto: deCentavos(recalculo.cuotaRecortadaA),
         },
 });
 

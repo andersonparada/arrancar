@@ -264,6 +264,12 @@ declare module '../eventos/bus-eventos.js' {
       fechaDeAnulacion: string;
       tipo: 'reversion' | 'condonacion';
       saldoCondonadoCentavos: number;
+      /**
+       * Solo al anular por error de registro un anticipo entregado sin Bancos: si el original lo recogió la apertura,
+       * Contabilidad hace la partida (a otra persona) o deja el pendiente (no salió). `fecha` es la de la entrega original.
+       */
+      dineroDeLaCaja?: 'no_salio' | 'a_otra_persona';
+      nombreDelTrabajador?: string;
     };
     /** Se aprobó una planilla: Contabilidad registra el devengo y Cultivos recibe el costo. */
     'planilla.planilla_aprobada': DatosDeLaPlanillaEnElEvento;

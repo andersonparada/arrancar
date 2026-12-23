@@ -159,3 +159,31 @@ export class OrigenConCostoAsignado extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+export const CODIGO_DE_ANTICIPO_DE_APERTURA = 'anticipo_anterior_al_inicio_por_revisar';
+
+/**
+ * Se anuló por error un anticipo que no salió y que recogió la apertura: la cuenta contraria depende de cómo se armó la
+ * caja, así que la decide el contador (§37.25, 5) y lo marca resuelto.
+ */
+export class AnticipoDeAperturaPorRevisar extends ReglaDeNegocioInfringida {
+  readonly codigo = CODIGO_DE_ANTICIPO_DE_APERTURA;
+
+  constructor({ nombre, terceroId }: { nombre: string | undefined; terceroId: string }) {
+    const deQuien = nombre ?? `tercero ${terceroId}`;
+    super(
+      `El anticipo de ${deQuien} es anterior al inicio de la contabilidad. ` +
+        'Revise si la caja de la apertura ya estaba rebajada.',
+      { terceroId },
+    );
+  }
+}
+
+/** Solo se marca resuelto a mano el pendiente que no tiene otra forma de resolverse. */
+export class HechoNoSeResuelveAMano extends ReglaDeNegocioInfringida {
+  readonly codigo = 'hecho_no_se_resuelve_a_mano';
+
+  constructor() {
+    super('Ese hecho no se marca resuelto a mano: corrija su causa y vuelva a procesar.');
+  }
+}

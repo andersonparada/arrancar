@@ -114,7 +114,7 @@ async function reporte(clave: string, quien: ClienteApi = cuenta.propietario, co
     filas: Record<string, string | null>[];
     totales: Record<string, string> | null;
     notas: string[];
-    secciones: { clave: string; filas: Record<string, string | null>[] }[];
+    secciones: { clave: string; filas: Record<string, string | null>[]; totales?: Record<string, string> }[];
   };
 }
 
@@ -185,6 +185,20 @@ describe('quien ya se fue', () => {
     expect(de('reintegro_sin_pagar')).toEqual(['11.00', '12.00', '13.00']);
     expect(de('condonacion_sin_tomar')).toEqual([null]);
     expect(de('reintegro_sin_pagar', reservado.filas)).toEqual(['12.00', '13.00']);
+  });
+});
+
+describe('las novedades sin tomar de quien ya se fue', () => {
+  it('una fila por condonación, en su sección, con subtotales y sin total general', async () => {
+    const lectura = await reporte('novedades-de-descuentos-sin-tomar');
+
+    const [seLeDebe, condonaciones] = lectura.secciones;
+    expect(lectura.filas).toEqual([]);
+    expect(lectura.totales).toBeNull();
+    expect(montos(seLeDebe!.filas)).toEqual(['13.00']);
+    expect(seLeDebe!.totales).toEqual({ monto: '13.00' });
+    expect(montos(condonaciones!.filas)).toEqual(['200.00']);
+    expect(condonaciones!.totales).toEqual({ monto: '200.00' });
   });
 });
 

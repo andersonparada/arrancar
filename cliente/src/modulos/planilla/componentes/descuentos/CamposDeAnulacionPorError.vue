@@ -62,6 +62,7 @@ const hoy = fechaDeHoy();
           requerido
           modo-de-entrada="decimal"
           placeholder="0.00"
+          ayuda="No puede pasar de lo que se había registrado."
           :error="errores.monto"
         />
         <CampoTexto

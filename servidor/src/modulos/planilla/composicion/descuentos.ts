@@ -78,6 +78,7 @@ function dependenciasDeDescuentos() {
     periodos: new PeriodosContablesEnMediador(),
     eventos: compartidas.publicadorDeEventos,
     politicas: new PoliticasDeAnticiposEnConfiguracion(),
+    inicioContable: new InicioContableEnMediador(),
   };
   return { comunes, conBancos };
 }
@@ -94,8 +95,7 @@ export function rutasDeDescuentosComponidas(): FastifyPluginAsyncZod {
 }
 
 function rutasDeLosDescuentos(comunes: DependenciasDeDescuentos, conBancos: ConBancos) {
-  const { eventos, politicas, reloj } = conBancos;
-  const inicioContable = new InicioContableEnMediador();
+  const { eventos, politicas, reloj, inicioContable } = conBancos;
   const crear = new CrearDescuento({ ...comunes, eventos, politicas, reloj, inicioContable });
   const listar = new ListarDescuentosParaExcel({
     ...comunes,

@@ -4,6 +4,7 @@ import type { Condonacion, Descuento } from '../../servicios/descuentos.tipos';
 import {
   anticipoQuePuedeSerError,
   anulacionPorErrorVacia,
+  confirmacionDeMontoMenor,
   datosPorError,
   erroresPorError,
 } from './anulacion-por-error';
@@ -117,6 +118,7 @@ describe('las condonaciones', () => {
 
 describe('anular por error un anticipo', () => {
   const motivo = 'Se anotó en otra persona';
+  const anterior = { trabajadorId: 't1', montoTotal: '500.00' };
 
   it('solo se ofrece si salió sin Bancos ni retiro', () => {
     expect(anticipoQuePuedeSerError(descuento())).toBe(true);
@@ -127,14 +129,19 @@ describe('anular por error un anticipo', () => {
 
   it('pregunta por la caja y manda a otro camino si el dinero sí se movió', () => {
     const base = anulacionPorErrorVacia();
-    expect(erroresPorError(base, 't1').dineroDeLaCaja).toContain('Diga');
-    expect(erroresPorError({ ...base, dinero: 'lo_devolvio' }, 't1').dineroDeLaCaja).toContain('Abonos');
-    expect(erroresPorError({ ...base, dinero: 'no_salio' }, 't1')).toEqual({});
+    expect(erroresPorError(base, anterior).dineroDeLaCaja).toContain('Diga');
+    expect(erroresPorError({ ...base, dinero: 'lo_devolvio' }, anterior).dineroDeLaCaja).toContain('Abonos');
+    expect(erroresPorError({ ...base, dinero: 'no_salio' }, anterior)).toEqual({});
   });
 
   it('el anticipo correcto es de otra persona y va completo', () => {
     const otro = { ...anulacionPorErrorVacia(), dinero: 'a_otra_persona' as const, trabajadorId: 't1' };
-    expect(Object.keys(erroresPorError(otro, 't1')).sort()).toEqual(['constancia', 'monto', 'pagador', 'trabajadorId']);
+    expect(Object.keys(erroresPorError(otro, anterior)).sort()).toEqual([
+      'constancia',
+      'monto',
+      'pagador',
+      'trabajadorId',
+    ]);
     const completo = {
       ...otro,
       trabajadorId: 't2',
@@ -143,6 +150,15 @@ describe('anular por error un anticipo', () => {
       constancia: 'firma' as const,
     };
     expect(datosPorError(completo).correcto).toMatchObject({ trabajadorId: 't2', monto: '300.5', fecha: null });
+  });
+
+  it('el monto del correcto no pasa del registrado y uno menor se confirma', () => {
+    const otro = { ...anulacionPorErrorVacia('500.00'), dinero: 'a_otra_persona' as const, trabajadorId: 't2' };
+    expect(otro.monto).toBe('500.00');
+    expect(erroresPorError({ ...otro, monto: '500.01' }, anterior).monto).toContain('No puede pasar de');
+    expect(erroresPorError(otro, anterior).monto).toBeUndefined();
+    expect(confirmacionDeMontoMenor(otro, anterior)).toBeNull();
+    expect(confirmacionDeMontoMenor({ ...otro, monto: '400' }, anterior)).toContain('100.00 vuelven a la caja');
   });
 
   it('el cierre lleva la causa y la respuesta solo cuando aplica', () => {

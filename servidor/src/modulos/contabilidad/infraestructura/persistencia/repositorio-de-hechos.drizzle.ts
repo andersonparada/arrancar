@@ -34,7 +34,14 @@ export class RepositorioDeHechosDrizzle implements RepositorioDeHechos {
       sql`select pg_advisory_xact_lock(hashtextextended(${`contabilidad.hecho:${contextoEnCurso().empresaId}:${eventoId}`}, 0))`,
     );
     const [fila] = await tx
-      .select({ eventoId: hechos.eventoId, estado: hechos.estado, intentos: hechos.intentos })
+      .select({
+        eventoId: hechos.eventoId,
+        estado: hechos.estado,
+        intentos: hechos.intentos,
+        nombre: hechos.nombre,
+        fechaDelHecho: hechos.fechaDelHecho,
+        errorCodigo: hechos.errorCodigo,
+      })
       .from(hechos)
       .where(eq(hechos.eventoId, eventoId));
     return fila ?? null;

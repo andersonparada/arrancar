@@ -1,5 +1,7 @@
+import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type {
+  CeldaDeReporte,
   ColumnaDeReporte,
   FilaDeReporte,
   FiltroDeReporte,
@@ -65,6 +67,16 @@ export interface DefinicionDeReporte {
     operador: Operador,
     filtro: FiltroDeLectura,
   ): Promise<FilaDeReporte[] | LecturaDeReporte>;
+}
+
+/** Suma en centavos enteros (nunca decimales) las columnas de dinero que se totalizan; `null` si no hay ninguna. */
+export function totalesDe(filas: FilaDeReporte[], claves: string[]): FilaDeReporte | null {
+  if (claves.length === 0) return null;
+  const sumas = claves.map((clave): [string, CeldaDeReporte] => [
+    clave,
+    deCentavos(filas.reduce((suma, fila) => suma + aCentavos(String(fila[clave] ?? '0')), 0)),
+  ]);
+  return Object.fromEntries(sumas);
 }
 
 /** Atajo para declarar una columna. */

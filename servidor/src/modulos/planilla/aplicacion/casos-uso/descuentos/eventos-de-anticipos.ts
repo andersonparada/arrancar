@@ -3,7 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { DatosDelAnticipoEnElEvento } from '../../../../core/contratos/planilla.contratos.js';
-import type { FormaDePagoDeAnticipo } from '../../../dominio/datos-de-descuento.js';
+import type { DineroDeLaCaja, FormaDePagoDeAnticipo } from '../../../dominio/datos-de-descuento.js';
 import { AnticipoAnulado, AnticipoPagado } from '../../../dominio/eventos-de-descuento.js';
 import type { DescuentoDto } from '../../dto/descuento.dto.js';
 import type { ConsultasDeDescuentos } from '../../puertos/puertos-de-descuentos.js';
@@ -13,7 +13,7 @@ import type { AnticipoPagadoPor } from './pagador-de-anticipos.js';
 /** Lo que hace falta para informar un anticipo a Contabilidad: publicar, el tercero del trabajador y la cuenta del banco. */
 export interface DependenciasDeEventosDeAnticipos {
   eventos: PublicadorEventos;
-  consultas: Pick<ConsultasDeDescuentos, 'terceroDelTrabajador'>;
+  consultas: Pick<ConsultasDeDescuentos, 'terceroDelTrabajador' | 'nombreDelTrabajador'>;
   bancos: Pick<OrdenesABancos, 'cuentaDelMovimiento'>;
 }
 
@@ -69,6 +69,12 @@ export async function publicarAnticipoPagado(
   await dependencias.eventos.publicar([new AnticipoPagado({ ...evento, ...correccion, ...delRetiro })]);
 }
 
+/** El nombre viaja para que el pendiente de Contabilidad diga de quién es. */
+async function nombreDe({ consultas }: DependenciasDeEventosDeAnticipos, { trabajadorId }: DescuentoDto) {
+  const nombre = await consultas.nombreDelTrabajador(trabajadorId);
+  return nombre ? { nombreDelTrabajador: nombre } : {};
+}
+
 /**
  * Publica `planilla.anticipo_anulado`: solo la reversión de un anticipo pagado por Bancos. Toda condonación sale por
  * `planilla.condonacion_registrada` (A1, `registrar-condonacion.ts`). Solo los anticipos informan; las deudas con el patrono no.
@@ -78,7 +84,13 @@ export async function publicarAnticipoAnulado(
   datos: {
     operador: Operador;
     antes: DescuentoDto;
-    anulacion: { fechaDeAnulacion: string; tipo: 'reversion'; saldoCondonadoCentavos: number };
+    anulacion: {
+      fechaDeAnulacion: string;
+      tipo: 'reversion';
+      saldoCondonadoCentavos: number;
+      /** Solo al anular por error: lo que se respondió sobre la caja (§37.25, 5). */
+      dineroDeLaCaja?: DineroDeLaCaja;
+    };
   },
 ): Promise<void> {
   const { operador, antes, anulacion } = datos;
@@ -90,5 +102,6 @@ export async function publicarAnticipoAnulado(
   };
   const montoCentavos = aCentavos(antes.montoTotal ?? '0');
   const evento = await datosDelAnticipo(dependencias, { operador, descuento: antes, montoCentavos, pago });
-  await dependencias.eventos.publicar([new AnticipoAnulado({ ...evento, ...anulacion })]);
+  const delTrabajador = anulacion.dineroDeLaCaja ? await nombreDe(dependencias, antes) : {};
+  await dependencias.eventos.publicar([new AnticipoAnulado({ ...evento, ...anulacion, ...delTrabajador })]);
 }

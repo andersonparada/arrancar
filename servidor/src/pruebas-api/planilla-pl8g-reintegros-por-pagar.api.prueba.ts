@@ -3,16 +3,17 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
-import { cuentaConChequera } from './soporte/ordenes-de-bancos.js';
-import { RUTA_DE_PLANILLAS, prepararPlanilla, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
+import { type CuentaDePrueba } from './soporte/escenarios.js';
+import { RUTA_DE_PLANILLAS, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
 import {
   RUTA_DE_DESCUENTOS as RUTA,
   crearDescuento,
   planillaConDias,
   prestamoDe,
 } from './planilla-descuentos.soporte.js';
-import { PERMISOS_DE_PAGOS, fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
+import { fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
+
+import { prepararReintegrosPorPagar } from './planilla-pl8g-reintegros.soporte.js';
 
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
@@ -27,46 +28,8 @@ const configurar = (clave: string, valor: unknown) =>
   fijarVariableDePlanilla(entorno, cuenta.empresaId, { clave, valor });
 
 beforeAll(async () => {
-  cuenta = await darDeAltaCuenta(entorno, {
-    nombre: 'Reintegros por pagar',
-    usuario: 'reintegrosporpagar',
-    modulos: ['terceros', 'planilla', 'bancos'],
-  });
-  escenario = await prepararPlanilla(cuenta, { jornalDelPuesto: '300' });
-  await configurar('planilla.anticipos.separacion_de_funciones', 'avisar');
-  await configurar('planilla.provisiones.indemnizacion', 'ninguna');
-  await configurar('planilla.descuentos.forma_de_reintegro', 'por_bancos');
-  ({ cuentaBancariaId } = await cuentaConChequera(cuenta.propietario, 'Reintegros', '50000.00'));
-  aprobador = await crearUsuarioConPermisos(entorno, cuenta, {
-    nombres: 'Aprobador',
-    apellidos: 'Hallazgos',
-    permisos: [...PERMISOS_DE_PAGOS, 'planilla.montos.ver', 'planilla.planillas.aprobar', 'planilla.planillas.anular'],
-  });
-  pagador = await crearUsuarioConPermisos(entorno, cuenta, {
-    nombres: 'Quien',
-    apellidos: 'Paga',
-    permisos: [
-      ...PERMISOS_DE_PAGOS,
-      'planilla.montos.ver',
-      'planilla.descuentos.ver',
-      'planilla.descuentos.pagar_reintegros',
-    ],
-  });
-  prestamo = (
-    await crearDescuento(cuenta.propietario, prestamoDe(escenario, { cuota: '400.00', montoTotal: '2000.00' }))
-  ).id;
-  deuda = (
-    await crearDescuento(
-      cuenta.propietario,
-      prestamoDe(escenario, { clase: 'deuda_con_el_patrono', cuota: '100.00', montoTotal: '1000.00' }),
-    )
-  ).id;
-  const planilla = await planillaConDias(cuenta, { escenario, semana: 0 });
-  await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla}/calcular`, {});
-  const aprobada = await aprobador.post(`${RUTA_DE_PLANILLAS}/${planilla}/aprobar`, {
-    motivoBajoMinimo: 'Jornal de prueba bajo el mínimo',
-  });
-  expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
+  ({ cuenta, escenario, cuentaBancariaId, aprobador, pagador, prestamo, deuda } =
+    await prepararReintegrosPorPagar(entorno));
 });
 
 const registrarPorBanco = async (monto: string) =>
@@ -173,6 +136,31 @@ describe('registrar un reintegro y pagarlo en el acto', () => {
       [prestamo, respuesta.cuerpo.id],
     );
     expect(rastro).toHaveLength(1);
+  });
+});
+
+describe('quien registró el reintegro por pagar lo paga', () => {
+  const rastros = (reintegroId: string) =>
+    comoPropietario<{ total: number }>(
+      `select count(*)::int as total from core.auditoria
+        where accion = 'autorizar' and anterior->>'reintegroId' = $1`,
+      [reintegroId],
+    );
+
+  it('con bloquear se rechaza y sigue por pagar; con avisar paga, avisa y deja el rastro', async () => {
+    const { cuerpo: registrado } = await registrarPorBanco('5.00');
+    await configurar('planilla.anticipos.separacion_de_funciones', 'bloquear');
+    const rechazado = await pagar(registrado.id, cuenta.propietario);
+
+    expect(rechazado.cuerpo.error.codigo).toBe('reintegro_requiere_aprobacion_en_bancos');
+    expect(await rastros(registrado.id)).toEqual([{ total: 0 }]);
+
+    await configurar('planilla.anticipos.separacion_de_funciones', 'avisar');
+    const pagado = await pagar(registrado.id, cuenta.propietario);
+
+    expect(pagado.estado, JSON.stringify(pagado.cuerpo)).toBeLessThan(300);
+    expect(pagado.cuerpo.advertencias).toContainEqual(expect.objectContaining({ codigo: 'registra_y_paga' }));
+    expect(await rastros(registrado.id)).toEqual([{ total: 1 }]);
   });
 });
 

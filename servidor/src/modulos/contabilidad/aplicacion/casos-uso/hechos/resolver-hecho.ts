@@ -1,0 +1,46 @@
+import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
+import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import { CODIGO_DE_ANTICIPO_DE_APERTURA, HechoNoSeResuelveAMano } from '../../../dominio/hechos/errores-de-hechos.js';
+import type { HechoGuardado, RepositorioDeHechos } from '../../puertos/puertos-de-hechos.js';
+
+export const RECURSO_DE_HECHOS = 'contabilidad.hechos';
+
+interface Dependencias {
+  unidadDeTrabajo: UnidadDeTrabajo;
+  auditoria: Auditoria;
+  hechos: RepositorioDeHechos;
+}
+
+const seResuelveAMano = ({ estado, errorCodigo }: HechoGuardado) =>
+  estado === 'con_error' && errorCodigo === CODIGO_DE_ANTICIPO_DE_APERTURA;
+
+/**
+ * Marca resuelto, con motivo, un pendiente que el contador ya atendió con su partida manual (o que no la necesita): el
+ * hecho queda sin partida con ese motivo a la vista, y en la auditoría como `descartar`.
+ */
+export class ResolverHecho {
+  constructor(private readonly dependencias: Dependencias) {}
+
+  /** @throws RecursoNoEncontrado o HechoNoSeResuelveAMano. */
+  ejecutar(operador: Operador, { eventoId, motivo }: { eventoId: string; motivo: string }): Promise<void> {
+    const { unidadDeTrabajo, hechos, auditoria } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      await hechos.bloquearContabilizacion();
+      const previo = await hechos.buscarBloqueando(eventoId);
+      if (!previo) throw new RecursoNoEncontrado('El hecho');
+      if (!seResuelveAMano(previo)) throw new HechoNoSeResuelveAMano();
+      const { nombre, fechaDelHecho } = previo;
+      const errorDetalle = `Resuelto a mano: ${motivo}`.slice(0, 500);
+      await hechos.resolver({ eventoId, nombre, fechaDelHecho, estado: 'sin_partida', errorDetalle });
+      await auditoria.registrar({
+        recurso: RECURSO_DE_HECHOS,
+        registroId: eventoId,
+        accion: 'descartar',
+        anterior: previo,
+        motivo,
+      });
+    });
+  }
+}

@@ -14,13 +14,14 @@ export type CeldaDeReporte = string | number | null;
 /** Una celda por cada columna, por su clave. */
 export type FilaDeReporte = Record<string, CeldaDeReporte>;
 
-/** Una parte del reporte con sus propias columnas, que no se suma a los totales (por ejemplo, los retiros abiertos). */
+/** Una parte del reporte con sus propias columnas, que no se suma a los totales del reporte; puede traer su subtotal. */
 export interface SeccionDeReporte {
   clave: string;
   titulo: string;
   columnas: ColumnaDeReporte[];
   filas: FilaDeReporte[];
   notas: string[];
+  totales?: FilaDeReporte | null;
 }
 
 /** Un reporte de la sección Reportes de Planilla, tal como lo arma el servidor. */

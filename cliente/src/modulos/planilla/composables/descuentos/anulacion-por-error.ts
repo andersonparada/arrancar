@@ -25,10 +25,11 @@ export interface EdicionDeAnulacionPorError {
   constancia: ConstanciaDeEntrega | '';
 }
 
-export const anulacionPorErrorVacia = (): EdicionDeAnulacionPorError => ({
+/** Se propone el monto del anticipo que se anula: es lo que casi siempre salió. */
+export const anulacionPorErrorVacia = (monto = ''): EdicionDeAnulacionPorError => ({
   dinero: null,
   trabajadorId: null,
-  monto: '',
+  monto,
   fecha: '',
   cuota: '',
   autorizacionEscrita: false,
@@ -62,17 +63,44 @@ function erroresDeLaEntrega(edicion: EdicionDeAnulacionPorError): Record<string,
   return errores;
 }
 
+type Original = Pick<Descuento, 'trabajadorId' | 'montoTotal'>;
+
+const centavos = (monto: string): number => Math.round(Number(monto) * 100);
+
+/** Los centavos que el anticipo correcto se queda por debajo del registrado (negativo si pasa). */
+function diferenciaEnCentavos(edicion: EdicionDeAnulacionPorError, { montoTotal }: Original): number {
+  const monto = decimal(edicion.monto);
+  return montoTotal && esMonto(monto) ? centavos(montoTotal) - centavos(monto) : 0;
+}
+
+function errorDelMonto(edicion: EdicionDeAnulacionPorError, original: Original): string | null {
+  if (!esMonto(decimal(edicion.monto))) return MONTO;
+  if (diferenciaEnCentavos(edicion, original) >= 0) return null;
+  return `No puede pasar de ${formatearMonto(original.montoTotal!)}, que es lo que se había registrado. Registre la diferencia como otro anticipo.`;
+}
+
+/** Con un monto menor se pide confirmar, porque la diferencia vuelve a la caja en libros; si no, `null`. */
+export function confirmacionDeMontoMenor(edicion: EdicionDeAnulacionPorError, original: Original): string | null {
+  if (edicion.dinero !== 'a_otra_persona') return null;
+  const diferencia = diferenciaEnCentavos(edicion, original);
+  if (diferencia <= 0) return null;
+  const cuanto = formatearMonto((diferencia / 100).toFixed(2));
+  return `${cuanto} vuelven a la caja en libros: cuente el efectivo. Si faltan, investigue el faltante.`;
+}
+
 /** El anticipo correcto, cuando el dinero salió a otra persona. */
-function erroresDelCorrecto(edicion: EdicionDeAnulacionPorError, original: string): Record<string, string> {
+function erroresDelCorrecto(edicion: EdicionDeAnulacionPorError, original: Original): Record<string, string> {
   const errores = erroresDeLaEntrega(edicion);
   if (!edicion.trabajadorId) errores.trabajadorId = 'Elija quién recibió el dinero.';
-  else if (edicion.trabajadorId === original) errores.trabajadorId = 'El anticipo correcto es de otra persona.';
-  if (!esMonto(decimal(edicion.monto))) errores.monto = MONTO;
+  else if (edicion.trabajadorId === original.trabajadorId)
+    errores.trabajadorId = 'El anticipo correcto es de otra persona.';
+  const delMonto = errorDelMonto(edicion, original);
+  if (delMonto) errores.monto = delMonto;
   if (decimal(edicion.cuota) && !esMonto(decimal(edicion.cuota))) errores.cuota = MONTO;
   return errores;
 }
 
-export function erroresPorError(edicion: EdicionDeAnulacionPorError, original: string): Record<string, string> {
+export function erroresPorError(edicion: EdicionDeAnulacionPorError, original: Original): Record<string, string> {
   if (!edicion.dinero) return { dineroDeLaCaja: 'Diga si el dinero salió de la caja.' };
   const camino = caminoEnLugarDeAnular(edicion.dinero);
   if (camino) return { dineroDeLaCaja: camino };

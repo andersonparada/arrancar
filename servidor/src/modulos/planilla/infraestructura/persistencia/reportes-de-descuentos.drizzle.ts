@@ -86,17 +86,35 @@ const conRelacionTerminada = (trabajador: string, hasta: string) => sql`not exis
   select 1 from planilla.relaciones_laborales rl
   where rl.trabajador_id = ${sql.raw(trabajador)} and (rl.fecha_de_fin is null or rl.fecha_de_fin >= ${hasta}::date))`;
 
-export function novedadesDeDescuentosSinTomar({ hasta, verEmbargos }: FiltroReservado): Promise<FilaDeReporte[]> {
+/** La novedad de descuentos que ninguna planilla tomó, de quien ya no tiene relación abierta. */
+const sinTomar = (hasta: string) => sql`n.origen = 'descuentos' and n.estado = 'vigente' and n.fecha <= ${hasta}::date
+    and (pl.id is null or not ${PLANILLA_CERRADA}) and ${conRelacionTerminada('n.trabajador_id', hasta)}`;
+
+const DE_LA_NOVEDAD = sql`
+    join planilla.trabajadores t on t.id = n.trabajador_id join terceros.terceros te on te.id = t.tercero_id
+    left join planilla.planillas pl on pl.id = n.planilla_id`;
+
+/** Lo que sí se le debe a la persona: los reintegros sin tomar. */
+export function reintegrosSinTomar({ hasta, verEmbargos }: FiltroReservado): Promise<FilaDeReporte[]> {
   return leerFilas(sql`
     select n.fecha::text as fecha, te.nombre_mostrar as trabajador, co.nombre as concepto, n.monto
     from planilla.novedades n
-    join planilla.trabajadores t on t.id = n.trabajador_id join terceros.terceros te on te.id = t.tercero_id
-    left join planilla.conceptos co on co.id = n.concepto_id
-    left join planilla.planillas pl on pl.id = n.planilla_id
-    where n.origen = 'descuentos' and n.estado = 'vigente' and n.fecha <= ${hasta}::date
-      and (pl.id is null or not ${PLANILLA_CERRADA})
-      and ${conRelacionTerminada('n.trabajador_id', hasta)} and ${sinNovedadReservada(verEmbargos)}
+    join planilla.abonos_y_reintegros r on r.id = n.documento_de_origen_id and r.tipo = 'reintegro'
+    left join planilla.conceptos co on co.id = n.concepto_id ${DE_LA_NOVEDAD}
+    where ${sinTomar(hasta)} and ${sinNovedadReservada(verEmbargos)}
     order by n.fecha, te.nombre_mostrar`);
+}
+
+/** Una fila por condonación: sus dos novedades (el ingreso afecto y su par) son el mismo hecho (§37.25, 2). */
+export function condonacionesSinTomar({ hasta }: FiltroDeReporte): Promise<FilaDeReporte[]> {
+  return leerFilas(sql`
+    select fecha, trabajador, monto from (
+      select distinct on (c.id) c.id, n.fecha::text as fecha, te.nombre_mostrar as trabajador, n.monto
+      from planilla.novedades n
+      join planilla.condonaciones c on c.id = n.documento_de_origen_id and c.estado = 'vigente' ${DE_LA_NOVEDAD}
+      where ${sinTomar(hasta)}
+      order by c.id, n.fecha
+    ) una order by fecha, trabajador`);
 }
 
 /** Lo que no se ha pagado ni tomado: reintegros por pagar o en planilla, y condonaciones sin planilla. */

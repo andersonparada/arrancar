@@ -18,6 +18,7 @@ import { fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
 import type { DependenciasDeReintegros } from './dependencias-de-abonos.js';
 import { publicarReintegroRegistrado } from './eventos-de-abonos.js';
 import { pagarElReintegro } from './pago-del-reintegro.js';
+import { dejarRastroDeQuienPaga } from './rastro-de-quien-paga.js';
 
 type Datos = {
   descuentoId: string;
@@ -87,7 +88,8 @@ export class RegistrarReintegro {
     if (abono.estado === 'vigente') {
       await publicarReintegroRegistrado(this.dependencias, { operador, descuento: antes, movimiento: abono });
     }
-    const separacion = registraYPaga ? await this.dejarRastroDeQuienPaga(operador, abono) : [];
+    const { auditoria } = this.dependencias;
+    const separacion = registraYPaga ? [await dejarRastroDeQuienPaga(auditoria, { operador, abono })] : [];
     const advertencias = [...separacion, ...avisos.map((detalle) => ({ codigo: 'aviso_de_bancos', detalle }))];
     return {
       ...aAbonoDto(abono),
@@ -110,18 +112,6 @@ export class RegistrarReintegro {
     const { avisos, registraYPaga = false, ...pago } = await pagarElReintegro(this.dependencias, operador, pedido);
     const datosDelAbono = { ...pago, id: reintegroId, descuentoId: antes.id, fecha, montoCentavos, motivo };
     return { ...conSuPago(reintegroNuevo(operador, datosDelAbono), operador), avisos, registraYPaga };
-  }
-
-  /** Con `avisar`, registrar y pagar en el acto queda como `autorizar` y con su aviso. */
-  private async dejarRastroDeQuienPaga(operador: Operador, abono: AbonoRegistrado) {
-    await this.dependencias.auditoria.registrar({
-      recurso: RECURSO_DE_DESCUENTOS,
-      registroId: abono.descuentoId,
-      accion: 'autorizar',
-      anterior: { conflicto: 'registra_y_paga', usuarioId: operador.usuarioId, reintegroId: abono.id },
-      motivo: abono.motivo,
-    });
-    return [{ codigo: 'registra_y_paga', detalle: 'Usted registró este reintegro y también lo pagó' }];
   }
 
   private async dejarRastro(abono: AbonoRegistrado, antes: DescuentoDto): Promise<void> {

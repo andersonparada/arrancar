@@ -1,5 +1,11 @@
 import type { FilaDeReporte, SeccionDeReporte } from '../dto/reporte.dto.js';
-import { columna, NOTA_DE_ALCANCE, notasDeReserva, type DefinicionDeReporte } from './definicion-de-reporte.js';
+import {
+  columna,
+  NOTA_DE_ALCANCE,
+  notasDeReserva,
+  totalesDe,
+  type DefinicionDeReporte,
+} from './definicion-de-reporte.js';
 
 const NOTA_DE_DESCUENTOS = 'Muestra solo lo de las localidades y los grupos de pago a los que usted tiene acceso.';
 
@@ -121,20 +127,54 @@ export const reintegrosPorPagar: DefinicionDeReporte = {
   }),
 };
 
+const COLUMNAS_DE_REINTEGROS_SIN_TOMAR = [
+  columna('fecha', 'Fecha', 'fecha'),
+  columna('trabajador', 'Trabajador'),
+  columna('concepto', 'Concepto'),
+  columna('monto', 'Monto', 'dinero'),
+];
+const COLUMNAS_DE_CONDONACIONES_SIN_TOMAR = COLUMNAS_DE_REINTEGROS_SIN_TOMAR.filter(
+  ({ clave }) => clave !== 'concepto',
+);
+
+const conSubtotal = (seccion: Omit<SeccionDeReporte, 'totales'>): SeccionDeReporte => ({
+  ...seccion,
+  totales: totalesDe(seccion.filas, ['monto']),
+});
+
+const seccionesSinTomar = (reintegros: FilaDeReporte[], condonaciones: FilaDeReporte[]): SeccionDeReporte[] => [
+  conSubtotal({
+    clave: 'se-le-debe',
+    titulo: 'Se le debe a la persona',
+    columnas: COLUMNAS_DE_REINTEGROS_SIN_TOMAR,
+    filas: reintegros,
+    notas: [],
+  }),
+  conSubtotal({
+    clave: 'condonaciones',
+    titulo: 'Condonaciones sin pasar por planilla',
+    columnas: COLUMNAS_DE_CONDONACIONES_SIN_TOMAR,
+    filas: condonaciones,
+    notas: [
+      'No se le debe a la persona, pero puede tener efecto en IGSS e ISR: inclúyala en la planilla o el finiquito, o consulte a su contador.',
+    ],
+  }),
+];
+
+/** Dos secciones con su subtotal y sin total general: en la condonación no se debe nada (§37.25, 2). */
 export const novedadesDeDescuentosSinTomar: DefinicionDeReporte = {
   clave: 'novedades-de-descuentos-sin-tomar',
   titulo: 'Novedades de descuentos sin tomar, con la relación terminada',
   conMontos: true,
-  columnas: [
-    columna('fecha', 'Fecha', 'fecha'),
-    columna('trabajador', 'Trabajador'),
-    columna('concepto', 'Concepto'),
-    columna('monto', 'Monto', 'dinero'),
-  ],
-  sumar: ['monto'],
+  columnas: [],
+  sumar: [],
   notas: [NOTA_DE_ALCANCE, 'Son de personas sin relación laboral abierta: ninguna planilla ordinaria las tomará.'],
   leer: async ({ consultas }, _operador, filtro) => ({
-    filas: await consultas.novedadesDeDescuentosSinTomar(filtro),
+    filas: [],
+    secciones: seccionesSinTomar(
+      await consultas.reintegrosSinTomar(filtro),
+      await consultas.condonacionesSinTomar(filtro),
+    ),
     notas: notasDeReserva(filtro.verEmbargos),
   }),
 };

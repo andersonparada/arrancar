@@ -60,7 +60,8 @@ export interface ConsultasDeReportes {
   deudasDeDescuentosDeQuienSeFue(filtro: FiltroReservado): Promise<FilaDeReporte[]>;
   anticiposPorPagar(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   reintegrosPorPagar(filtro: FiltroReservado): Promise<FilaDeReporte[]>;
-  novedadesDeDescuentosSinTomar(filtro: FiltroReservado): Promise<FilaDeReporte[]>;
+  reintegrosSinTomar(filtro: FiltroReservado): Promise<FilaDeReporte[]>;
+  condonacionesSinTomar(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
 }
 
 export interface LectorDePoliticaDeAnticipos {

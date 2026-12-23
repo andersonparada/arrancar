@@ -19,6 +19,7 @@ import type { DependenciasDeReintegros } from './dependencias-de-abonos.js';
 import { publicarReintegroRegistrado } from './eventos-de-abonos.js';
 import { maximoAPagar } from './maximo-del-descuento.js';
 import { ordenarElPago } from './pago-del-reintegro.js';
+import { dejarRastroDeQuienPaga } from './rastro-de-quien-paga.js';
 
 export type DependenciasDePagoDeReintegro = DependenciasDeReintegros & {
   separacion: Pick<PoliticasDeAnticipos, 'separacionDeFunciones'>;
@@ -72,7 +73,7 @@ export class PagarReintegro {
     return { ...aAbonoDto(pagado), pendienteDePago: false, advertencias };
   }
 
-  /** Quien lo registró no lo paga si Bancos aplica su aprobación o la empresa lo bloquea; si no, queda el aviso. */
+  /** Quien lo registró no lo paga si Bancos aplica su aprobación o la empresa lo bloquea; si no, aviso y auditoría. */
   private async separar(operador: Operador, { antes, reintegro, pago }: PorPagar): Promise<AvisoDePago[]> {
     if (reintegro.registradoPor !== operador.usuarioId) return [];
     const { bancos, separacion, consultas } = this.dependencias;
@@ -83,7 +84,7 @@ export class PagarReintegro {
     if (aplica || (await separacion.separacionDeFunciones(operador)) === 'bloquear') {
       throw new ReintegroRequiereAprobacion(aplica ? undefined : 'Quien registra un reintegro no lo paga.');
     }
-    return [{ codigo: 'registra_y_paga', detalle: 'Usted registró este reintegro y también lo pagó' }];
+    return [await dejarRastroDeQuienPaga(this.dependencias.auditoria, { operador, abono: reintegro })];
   }
 
   private async sacarElDinero(operador: Operador, { antes, reintegro, pago }: PorPagar): Promise<AbonoRegistrado> {

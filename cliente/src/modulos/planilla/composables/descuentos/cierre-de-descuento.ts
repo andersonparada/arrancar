@@ -2,6 +2,7 @@ import type { ClaseDeDescuento, DatosDeAnulacion, Descuento } from '../../servic
 import {
   anticipoQuePuedeSerError,
   anulacionPorErrorVacia,
+  confirmacionDeMontoMenor,
   datosPorError,
   erroresPorError,
   type EdicionDeAnulacionPorError,
@@ -47,7 +48,7 @@ export const cierreAbierto = (accion: AccionDeCierre, descuento: Descuento, pers
   persona,
   motivo: '',
   causa: null,
-  porError: anulacionPorErrorVacia(),
+  porError: anulacionPorErrorVacia(descuento.montoTotal ?? ''),
 });
 
 /** Al anular una deuda con el patrono o un anticipo entregado hay que decir si fue un error o un perdón. */
@@ -66,9 +67,13 @@ export function erroresDelCierre(edicion: EdicionDeCierre): Record<string, strin
   return {
     ...(problema ? { motivo: problema } : {}),
     ...(pideCausa(edicion) && !edicion.causa ? { causa: 'Elija por qué se anula.' } : {}),
-    ...(preguntaPorLaCaja(edicion) ? erroresPorError(edicion.porError, edicion.descuento!.trabajadorId) : {}),
+    ...(preguntaPorLaCaja(edicion) ? erroresPorError(edicion.porError, edicion.descuento!) : {}),
   };
 }
+
+/** El mensaje que hay que confirmar antes de enviar, o `null`. */
+export const confirmacionDelCierre = (edicion: EdicionDeCierre): string | null =>
+  preguntaPorLaCaja(edicion) ? confirmacionDeMontoMenor(edicion.porError, edicion.descuento!) : null;
 
 /** Lo que se envía al anular. */
 export const datosDeAnulacion = (edicion: EdicionDeCierre): DatosDeAnulacion => ({

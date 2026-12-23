@@ -31,6 +31,7 @@ import {
   type DependenciasDeAnticipoPorError,
   type RespuestaDeLaCaja,
 } from './anticipo-por-error.js';
+import { avisosDelAnticipoCargado } from './correccion-del-anticipo.js';
 import type { DescuentoProgramado } from '../../../dominio/descuento-programado.js';
 import { informarAnulacionDeDeuda, type DependenciasDeDeudaPorDanos } from './deuda-por-danos.js';
 import { AnticipoSinReversaEnBancos } from './errores-de-anticipos.js';
@@ -52,6 +53,7 @@ export type DependenciasDeAnulacion = DependenciasDeDescuentos &
     politicas: PoliticasDeAnticipos;
     entregarAnticipo: DependenciasDeAnticipoPorError['entregarAnticipo'];
     entregas: RepositorioDeEntregas;
+    inicioContable: DependenciasDeAnticipoPorError['inicioContable'];
   };
 
 type Datos = RespuestaDeLaCaja & {
@@ -60,6 +62,15 @@ type Datos = RespuestaDeLaCaja & {
   vista: VistaDeDescuentos;
   causa?: CausaDeAnulacion | undefined;
 };
+
+interface Rastro {
+  antes: DescuentoDto;
+  motivo: string;
+  condona: boolean;
+  porError: boolean;
+  /** Lo que volvió a la caja en libros porque el anticipo correcto fue menor. */
+  diferencia: number;
+}
 
 /**
  * Un anticipo pagado por Bancos se reversa entero: no puede tener abonos, reintegros ni condonaciones, o el saldo del
@@ -121,11 +132,12 @@ export class AnularDescuento {
       ? await revisarAnulacionPorError(this.dependencias, { operador, antes, vista })
       : await this.revisarCondonacion(operador, { antes, vista });
     const condona = !porError && advertencias.length > 0;
-    advertencias.push(...(await this.deshacerElPago(operador, { datos, antes, descuento, porError })));
+    const entrega = await this.deshacerElPago(operador, { datos, antes, descuento, porError });
+    advertencias.push(...entrega.advertencias);
     if (condona) await registrarCondonacion(this.dependencias, { operador, antes, motivo, origen: 'anular' });
     await descuentos.guardar(descuento);
     if (porError) await informarAnulacionDeDeuda(this.dependencias, { operador, descuento: antes });
-    await this.dejarRastro({ antes, motivo, condona, porError });
+    await this.dejarRastro({ antes, motivo, condona, porError, diferencia: entrega.diferenciaEnCajaCentavos });
     return { ...proyectarDescuento(await consultas.obtener(descuentoId), vista), advertencias };
   }
 
@@ -140,7 +152,7 @@ export class AnularDescuento {
     }
     await this.anularElPago(operador, { antes, motivo: datos.motivo });
     if (porError) marcarSiNoLoEsta(descuento);
-    return [];
+    return { advertencias: porError ? avisosDelAnticipoCargado(antes) : [], diferenciaEnCajaCentavos: 0 };
   }
 
   private async reversarLaEntrega(
@@ -148,20 +160,21 @@ export class AnularDescuento {
     { datos, antes, descuento }: { datos: Datos; antes: DescuentoDto; descuento: DescuentoProgramado },
   ) {
     const pedido = { operador, antes, vista: datos.vista, respuesta: datos };
-    const { marca, advertencias } = await reversarAnticipoPorError(this.dependencias, pedido);
+    const { marca, ...entrega } = await reversarAnticipoPorError(this.dependencias, pedido);
     descuento.marcarErrorDeRegistro(marca);
-    return advertencias;
+    return entrega;
   }
 
   /** `cerrar` con el saldo condonado si condona, y `anular` con el descuento como estaba (y la marca de error). */
-  private async dejarRastro(datos: { antes: DescuentoDto; motivo: string; condona: boolean; porError: boolean }) {
-    const { antes, motivo, condona, porError } = datos;
+  private async dejarRastro(datos: Rastro) {
+    const { antes, motivo, condona, porError, diferencia } = datos;
     const { auditoria } = this.dependencias;
     const entrada = { recurso: RECURSO_DE_DESCUENTOS, registroId: antes.id, motivo };
     if (condona) {
       await auditoria.registrar({ ...entrada, accion: 'cerrar', anterior: anteriorConSaldoCondonado(antes) });
     }
-    const anterior = porError ? anteriorPorError(antes) : antes;
+    const enCaja = diferencia > 0 ? { diferenciaEnCajaCentavos: diferencia } : {};
+    const anterior = porError ? { ...anteriorPorError(antes), ...enCaja } : antes;
     await auditoria.registrar({ ...entrada, accion: 'anular', anterior });
   }
 

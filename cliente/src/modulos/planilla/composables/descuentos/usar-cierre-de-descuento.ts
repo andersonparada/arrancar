@@ -8,6 +8,7 @@ import {
   TEXTOS_DE_CIERRE,
   cierreAbierto,
   cierreCerrado,
+  confirmacionDelCierre,
   erroresDelCierre,
   datosDeAnulacion,
   type AccionDeCierre,
@@ -40,6 +41,8 @@ export function usarCierreDeDescuento({ nombreDe, recargar }: Contexto) {
     const { descuento, accion } = edicion.value;
     errores.value = erroresDelCierre(edicion.value);
     if (Object.keys(errores.value).length || !descuento) return;
+    const mensaje = confirmacionDelCierre(edicion.value);
+    if (mensaje && !(await avisos.confirmar({ titulo: 'El monto es menor', mensaje }))) return;
     let respuesta: DescuentoConAdvertencias | undefined;
     const llamada = async () => (respuesta = await llamarAlServidor(edicion.value, descuento.id));
     if (!(await enviar(llamada))) return;

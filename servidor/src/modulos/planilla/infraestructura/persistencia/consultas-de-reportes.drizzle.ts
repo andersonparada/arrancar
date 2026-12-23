@@ -6,7 +6,8 @@ import { retirosAbiertos } from './retiros-abiertos.drizzle.js';
 import { veLaEmpresaEntera } from './reportes.sql.js';
 import {
   anticiposPorPagar,
-  novedadesDeDescuentosSinTomar,
+  reintegrosSinTomar,
+  condonacionesSinTomar,
   registradoYPagadoPorLaMisma,
   anticiposSinConstancia,
   deudasDeDescuentosDeQuienSeFue,
@@ -48,5 +49,6 @@ export class ConsultasDeReportesDrizzle implements ConsultasDeReportes {
   deudasDeDescuentosDeQuienSeFue = deudasDeDescuentosDeQuienSeFue;
   anticiposPorPagar = anticiposPorPagar;
   reintegrosPorPagar = reintegrosPorPagar;
-  novedadesDeDescuentosSinTomar = novedadesDeDescuentosSinTomar;
+  reintegrosSinTomar = reintegrosSinTomar;
+  condonacionesSinTomar = condonacionesSinTomar;
 }

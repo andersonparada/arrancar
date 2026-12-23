@@ -12,7 +12,7 @@ import {
   type VistaDeDescuentos,
 } from '../../dto/descuento.dto.js';
 import type { ConstanciaDeEntrega } from '../../../dominio/pagos/datos-de-pago.js';
-import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
+import type { InicioContable, PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
 import type { RegistroDeOperaciones } from '../../puertos/registro-de-operaciones.js';
 import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
 import { fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
@@ -46,6 +46,7 @@ export interface DependenciasDeAnticipos extends DependenciasDeDescuentos {
   operaciones: RegistroDeOperaciones;
   politicas: PoliticasDeAnticipos;
   entregas: RepositorioDeEntregas;
+  inicioContable: InicioContable;
 }
 
 type Datos = { solicitud: SolicitudDeAnticipo; vista: VistaDeDescuentos };
@@ -86,12 +87,13 @@ export class RegistrarAnticipo {
    * El anticipo correcto cuando el dinero de uno mal registrado salió a esta persona: se registra ya entregado, con su
    * constancia, dentro de la transacción en curso. La separación de funciones no lo deja «por pagar»: el dinero ya salió;
    * queda el aviso y el rastro `autorizar`. Guarda la fecha real de la entrega aunque su mes esté cerrado; la partida la
-   * lleva solo si es del mismo mes que la corrección (§37.23, punto 6).
+   * lleva solo si es del mismo mes que la corrección y no es anterior al inicio contable (§37.23, 6; §37.25, 5).
    */
   async entregarEnLaTransaccion(operador: Operador, { solicitud, vista }: Datos) {
     const montoCentavos = montoDelAnticipo(solicitud.monto);
     const hoy = await this.dependencias.reloj.hoy(operador);
-    const fechas = fechasDeLaCorreccion(solicitud.fecha ?? hoy, hoy);
+    const inicio = await this.dependencias.inicioContable.fecha(operador);
+    const fechas = fechasDeLaCorreccion(solicitud.fecha ?? hoy, { hoy, inicio });
     return this.registrarYPagar(operador, { solicitud, vista, montoCentavos, ...fechas }, 'efectivo_sin_banco');
   }
 

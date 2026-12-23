@@ -1,3 +1,4 @@
+import type { ErrorEsperado } from '../../../core/compartido/dominio/errores.js';
 import type { ReservaDeLecturaEnLinea, RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
 import type { CostoDependiente } from './costo-dependiente.js';
 import type { DependenciaDelOrigen } from './dependencia-del-origen.js';
@@ -75,6 +76,17 @@ export interface CancelacionPlanificada {
   motivo: string;
   /** Lo que, si sigue vigente, impide deshacer (CT-ORI). */
   costoDependiente?: CostoDependiente;
+  /** Qué hacer si no hay partida que deshacer porque el alta la recogió la apertura. */
+  siLoRecogioLaApertura?: SiLoRecogioLaApertura;
+}
+
+/**
+ * El alta quedó `anterior_al_inicio` (sin partida): deshacerla no es «nada», porque sus saldos están en la apertura. O se
+ * hace una partida que la corrige, o queda un pendiente visible para el contador (`porRevisar`).
+ */
+export interface SiLoRecogioLaApertura {
+  alta: { evento: string; llave: string; valor: string };
+  salida: { partida: PartidaPlanificada } | { porRevisar: () => ErrorEsperado };
 }
 
 /** Lo que una regla decide hacer con un evento. */
