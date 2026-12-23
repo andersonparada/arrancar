@@ -17,7 +17,7 @@ import {
 } from './escenario-de-ciclos.js';
 import { haceDias } from './escenario-de-documentos.js';
 import { enlazar, prepararHechosDeInventarios } from './escenario-de-hechos-de-inventarios.js';
-import { comprar, costoAdicional, rebajar } from './escenario-de-notas.js';
+import { comprar, costoAdicional, nota, rebajar } from './escenario-de-notas.js';
 import { crearLocalidadDePrueba, tipoDeParcelaDePrueba } from './escenario-de-parcelas.js';
 
 const RUTA_DE_APLICACIONES = '/api/cultivos/aplicaciones';
@@ -94,18 +94,19 @@ export async function armarRecalculosContables(entorno: EntornoApi, sufijo: stri
   }
 
   /** Un insumo nuevo: 100 unidades compradas hace veinte días a Q2.00, con su línea del libro. */
-  async function insumo(): Promise<{ articuloId: string; entradaId: string; lineaId: string }> {
+  async function insumo(): Promise<{ articuloId: string; entradaId: string; facturaId: string }> {
     const articuloId = await crearArticuloDe(cuenta, h.e.referencias, { tipoDeInventario: 'materia_prima' });
     const compra = await comprar(h.e, articuloId, { cantidad: '100', costo: 200, dias: 20 });
-    return { articuloId, entradaId: compra.entradaId as string, lineaId: compra.lineaId };
+    return { articuloId, entradaId: compra.entradaId as string, facturaId: compra.documentoId };
   }
 
   const aplicar = (cicloId: string, articuloId: string, { cantidad = '40', fecha = haceDias(10) } = {}) =>
     crear(RUTA_DE_APLICACIONES, { cicloId, fecha, bodegaId, rubroId, renglones: [{ articuloId, cantidad }] });
 
   /** Un costo adicional con soporte escrito, hace tres días. */
-  async function flete(entradaIds: string[], monto = '30.00'): Promise<string> {
-    const creado = await costoAdicional(h.e, { entradaIds, monto });
+  async function flete(entradaIds: string[], monto = '30.00', quien = propietario): Promise<string> {
+    const escenario = { ...h.e, cuenta: { ...cuenta, propietario: quien } };
+    const creado = await costoAdicional(escenario, { entradaIds, monto });
     exigir(creado);
     return creado.cuerpo.id as string;
   }
@@ -113,8 +114,9 @@ export async function armarRecalculosContables(entorno: EntornoApi, sufijo: stri
   async function anular(ruta: string): Promise<void> {
     exigir(await propietario.post(`${ruta}/anular`, { motivo: 'Se anotó mal' }), 200);
   }
-  async function rebaja(lineaId: string, monto: string): Promise<string> {
-    const creada = await rebajar(h.e, { lineaId, monto });
+  async function rebaja(facturaId: string, monto: string): Promise<string> {
+    const { lineaIds } = await nota(h.e, facturaId, Number(monto));
+    const creada = await rebajar(h.e, { lineaId: lineaIds[0]!, monto });
     exigir(creada);
     return creada.cuerpo.id as string;
   }
@@ -167,7 +169,7 @@ export async function armarRecalculosContables(entorno: EntornoApi, sufijo: stri
 
   async function cosechar(cicloId: string, articuloId: string, cantidad = '100'): Promise<string> {
     return crear('/api/cultivos/cosechas', {
-      ...{ cicloId, fecha: '2026-09-15', bodegaId },
+      ...{ cicloId, fecha: haceDias(6), bodegaId },
       renglones: [{ articuloId, cantidad, metodoDeMedicion: 'bascula' }],
     });
   }
@@ -187,9 +189,14 @@ export async function armarRecalculosContables(entorno: EntornoApi, sufijo: stri
     return articuloId;
   }
 
-  async function cerrar(cicloId: string, fecha = haceDias(5)): Promise<void> {
+  /** Cosecha 100 unidades de un producto nuevo (un ciclo sin cosecha ni pérdida no cierra) y cierra. */
+  /** Devuelve la cosecha que hizo, por si hay que anularla. */
+  async function cerrar(cicloId: string, fecha = haceDias(5)): Promise<string> {
+    const cosechaId = await cosechar(cicloId, await producto());
     exigir(await propietario.post(`${RUTA_DE_CICLOS}/${cicloId}/cerrar`, { fecha }), 200);
+    return cosechaId;
   }
+  const anularCosecha = (id: string) => anular(`/api/cultivos/cosechas/${id}`);
   async function reabrir(cicloId: string): Promise<void> {
     exigir(await propietario.post(`${RUTA_DE_CICLOS}/${cicloId}/reabrir`, { motivo: 'Faltó un costo' }), 200);
   }
@@ -209,6 +216,6 @@ export async function armarRecalculosContables(entorno: EntornoApi, sufijo: stri
     ...{ h, propietario, cuentas, siembras, sorgoId, bodegaId, rubroId, enlace, nuevoCiclo, insumo, aplicar, flete },
     ...{ rebaja, anularRebaja },
     ...{ anular, anularFlete, anularAplicacion, saldos, cambios, auxiliar, hechos, exigirCuadres, cosechar, producto },
-    ...{ cerrar, reabrir, dividir, reprocesar, haceDias },
+    ...{ anularCosecha, cerrar, reabrir, dividir, reprocesar, haceDias },
   };
 }

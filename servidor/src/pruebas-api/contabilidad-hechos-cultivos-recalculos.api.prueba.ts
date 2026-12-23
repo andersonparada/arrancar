@@ -1,5 +1,5 @@
 /**
- * CU-CT-c §9.1 y casos 1 a 4, 14 y 15 de §17: el flete, la rebaja y su anulación sobre insumos ya aplicados, hasta las
+ * CU-CT-c §9.1 y casos 1 a 3 de §17: el flete, la rebaja y su anulación sobre insumos ya aplicados, hasta las
  * cuentas, con la base real.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -46,4 +46,69 @@ describe('un flete que cubre dos aplicaciones y queda en espera', () => {
     );
     expect(Number(delSorgo!.centavos)).toBe(9_200);
   });
+});
+
+/** Los montos de §9.1 en centavos, como cambios de materia prima, «en proceso» y variación. */
+describe('un flete y una rebaja sobre un insumo aplicado (§9.1)', () => {
+  it('con el ciclo abierto, cada uno llega al ciclo y su anulación lo devuelve', async () => {
+    const { cicloId } = await e.nuevoCiclo();
+    const insumo = await e.insumo();
+    await e.aplicar(cicloId, insumo.articuloId);
+    let id = '';
+
+    expect(await e.cambios(async () => (id = await e.flete([insumo.entradaId])))).toEqual([1_800, 1_200, 0]);
+    expect(await e.cambios(() => e.anularFlete(id))).toEqual([-1_800, -1_200, 0]);
+    expect(await e.cambios(async () => (id = await e.rebaja(insumo.facturaId, '20.00')))).toEqual([-1_200, -800, 0]);
+    expect(await e.cambios(() => e.anularRebaja(id))).toEqual([1_200, 800, 0]);
+    expect(await e.auxiliar(cicloId)).toBe(8_000);
+  });
+
+  it('con el ciclo cerrado quedan en variación y al reabrir vuelven al ciclo', async () => {
+    const { cicloId } = await e.nuevoCiclo();
+    const insumo = await e.insumo();
+    await e.aplicar(cicloId, insumo.articuloId);
+    await e.cerrar(cicloId);
+    let id = '';
+
+    expect(await e.cambios(() => e.flete([insumo.entradaId]))).toEqual([1_800, 0, 1_200]);
+    expect(await e.cambios(async () => (id = await e.rebaja(insumo.facturaId, '20.00')))).toEqual([-1_200, 0, -800]);
+    expect(await e.cambios(() => e.anularRebaja(id))).toEqual([1_200, 0, 800]);
+    // Los 8,000 siguen en la cosecha: al reabrir, los 1,200 del flete pasan de variación al ciclo.
+    expect(await e.cambios(() => e.reabrir(cicloId))).toEqual([0, 1_200, -1_200]);
+    expect(await e.auxiliar(cicloId)).toBe(1_200);
+    // Con el ciclo ya reabierto, otra rebaja vuelve a llegar al ciclo.
+    expect(await e.cambios(() => e.rebaja(insumo.facturaId, '20.00'))).toEqual([-1_200, -800, 0]);
+    expect(await e.h.hechosConError()).toEqual([]);
+  });
+
+  it('una aplicación con fecha anterior a un flete ya registrado recibe su parte (H-2)', async () => {
+    const { cicloId } = await e.nuevoCiclo();
+    const insumo = await e.insumo();
+    await e.flete([insumo.entradaId]);
+
+    expect(await e.cambios(() => e.aplicar(cicloId, insumo.articuloId))).toEqual([-9_200, 9_200, 0]);
+    expect(await e.auxiliar(cicloId)).toBe(9_200);
+  });
+
+  it.each(['con el ciclo abierto', 'con un recálculo devuelto al reabrir'])(
+    'anular la aplicación con flete %s deja el ciclo y la variación en 0',
+    async (caso) => {
+      const { cicloId } = await e.nuevoCiclo();
+      const insumo = await e.insumo();
+      const cambios = await e.cambios(async () => {
+        const aplicacionId = await e.aplicar(cicloId, insumo.articuloId);
+        const cosechaId = caso === 'con el ciclo abierto' ? null : await e.cerrar(cicloId);
+        await e.flete([insumo.entradaId]);
+        if (cosechaId) {
+          await e.reabrir(cicloId);
+          await e.anularCosecha(cosechaId);
+        }
+        await e.anularAplicacion(aplicacionId);
+      });
+
+      // Quedan las 100 libras a Q2.30: Q230.00 en materia prima.
+      expect(cambios).toEqual([3_000, 0, 0]);
+      expect(await e.auxiliar(cicloId)).toBe(0);
+    },
+  );
 });

@@ -3,6 +3,7 @@ import { operador } from '../../../pruebas/escenario-de-partidas.soporte.js';
 import { eventoRegistrado } from '../../../pruebas/escenario-de-hechos.soporte.js';
 import { ReglaDeCicloCerrado } from '../../../dominio/hechos/reglas/cultivos-ciclo-cerrado.js';
 import type { ContextoDeReglas } from '../../../dominio/hechos/plan-de-hecho.js';
+import { HechoIncompleto } from '../../../dominio/hechos/errores-de-hechos.js';
 import { CompletadorDeCierre } from './completador-de-cierre.js';
 
 const cierre = {
@@ -19,18 +20,21 @@ const reparto = {
 };
 
 /** El mes de mayo cerrado o no; lo demás abierto. */
-const completador = (mesCerrado: boolean) =>
+const completador = (mesCerrado: boolean, segunInventarios = reparto) =>
   new CompletadorDeCierre({
     calendario: {
       primerDiaAbierto: async (fecha) => (mesCerrado ? '2026-06-01' : fecha),
       ejerciciosCerrados: async () => new Set(),
     },
-    repartos: { deDocumentos: async () => [reparto] },
+    repartos: { deDocumentos: async () => [segunInventarios] },
   });
 
-const planDe = async (mesCerrado: boolean) =>
+const planDe = async (mesCerrado: boolean, segunInventarios = reparto) =>
   new ReglaDeCicloCerrado().planear(
-    await completador(mesCerrado).completar(operador, eventoRegistrado('cultivos.ciclo_cerrado', cierre)),
+    await completador(mesCerrado, segunInventarios).completar(
+      operador,
+      eventoRegistrado('cultivos.ciclo_cerrado', cierre),
+    ),
     {} as ContextoDeReglas,
   );
 
@@ -49,5 +53,9 @@ describe('CompletadorDeCierre (CU-CT-c §10)', () => {
     const suma = (lado: 'debe' | 'haber') => lineas.reduce((total, linea) => total + (linea[lado] ?? 0), 0);
     expect(plan.tipo).toBe('partida');
     expect([suma('debe'), suma('haber')]).toEqual([10_000, 10_000]);
+  });
+
+  it('con el mes cerrado, un reparto que no cuadra deja el hecho con error y sin partida (P10)', async () => {
+    await expect(planDe(true, { ...reparto, absorbidoCentavos: 6_000 })).rejects.toThrow(HechoIncompleto);
   });
 });
