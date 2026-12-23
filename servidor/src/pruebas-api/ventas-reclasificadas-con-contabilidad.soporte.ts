@@ -15,7 +15,11 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { fijarElInicioDeLaEmpresa } from './soporte/contabilidad-de-modulos.js';
 import type { EntornoApi } from './soporte/entorno-api.js';
 import { fijarRegimenDeIva } from './soporte/escenario-de-ajustes.js';
+import { HOY } from './soporte/escenario-de-documentos.js';
 import { enlazar, prepararCuentas, type Cuentas } from './soporte/escenario-de-hechos-de-inventarios.js';
+
+/** El primer día del año en curso: los meses se cierran en orden desde ahí. */
+const INICIO = `${HOY.slice(0, 4)}-01-01`;
 
 export type CuentasDeLaVentaAnulada = Cuentas & Record<'retiros' | 'donaciones' | 'muestras' | 'conSoporte', string>;
 
@@ -58,9 +62,9 @@ export async function prepararVentasContables(entorno: EntornoApi, nombre: strin
   const e = await prepararDescarga(entorno, nombre, ['contabilidad']);
   await fijarRegimenDeIva(e, 'general');
   await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.cuenta.empresaId });
-  await fijarElInicioDeLaEmpresa(e.cuenta, '2026-01-01');
+  await fijarElInicioDeLaEmpresa(e.cuenta, INICIO);
   const inicio = await e.cuenta.propietario.put('/api/contabilidad/inicio', {
-    ...{ fecha: '2026-01-01', caso: 'desde_la_carga', mascara: '9.9.99.99' },
+    ...{ fecha: INICIO, caso: 'desde_la_carga', mascara: '9.9.99.99' },
   });
   expect(inicio.estado, JSON.stringify(inicio.cuerpo)).toBe(200);
   const cuentas = await prepararLasCuentas(e);

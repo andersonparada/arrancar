@@ -32,7 +32,7 @@ async function salidaDe(
 }
 
 /**
- * Las salidas vigentes de los orígenes pedidos. Con `bloquear`, toma **de una vez** los artículos de todas y vuelve a
+ * Las salidas vigentes de los orígenes pedidos. Toma **de una vez** los artículos de todas y vuelve a
  * leer: así dos anulaciones no se esperan en círculo.
  * @throws RecursoNoEncontrado si un origen no tiene salida vigente o no se ve su bodega.
  */

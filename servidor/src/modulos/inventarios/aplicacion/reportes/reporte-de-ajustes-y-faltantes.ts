@@ -56,7 +56,7 @@ const filaDeLaLinea = (linea: LineaDeAjusteDelReporte): FilaDeReporte =>
       articulo: linea.articuloNombre,
       cantidad: textoDeCantidad(linea.cantidad),
       soporte: siONo(linea.tieneSoporte),
-      requiereFactura: siONo(linea.requiereFactura),
+      requiereFactura: siONo(linea.requiereFactura && linea.estado !== 'anulado'),
       fel: estadoDeLaFactura(linea),
       origen: etiquetaDe(ETIQUETA_DE_ORIGEN_DE_AJUSTE, linea.origen),
       autorizo: quienAutorizo(linea),
