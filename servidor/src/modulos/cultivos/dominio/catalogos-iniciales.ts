@@ -112,6 +112,13 @@ export const CULTIVOS_INICIALES: readonly CultivoInicial[] = [
     vidaProductivaMeses: 48,
     unidadDeRendimiento: 'racimo',
   }),
+  queDura('Banano', 'permanente', {
+    tratamientoDeSiembra: 'plantacion',
+    mesesDeFormacion: 9,
+    diasAPrimeraCosecha: 300,
+    vidaProductivaMeses: 120,
+    unidadDeRendimiento: 'caja',
+  }),
   queDura('Café', 'permanente', {
     mesesDeFormacion: 36,
     diasAPrimeraCosecha: 1095,

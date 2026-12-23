@@ -484,6 +484,13 @@
       "when": 1798048113754,
       "tag": "0068_cu_ct_c_parte_del_origen",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1798052201028,
+      "tag": "0069_cc3_unidad_sugerida",
+      "breakpoints": true
     }
   ]
 }

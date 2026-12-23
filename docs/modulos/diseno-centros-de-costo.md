@@ -641,6 +641,20 @@ PL-11b **y** PL-11c: sin ellos, la siembra queda sin mano de obra y la cosecha e
 - **Ningún tipo de zona sembrado.** Al encender las zonas, la pantalla ofrece «Cable» y «Válvula» como sugerencias de un toque.
 - La semilla corre una sola vez y solo en empresas nuevas. Para las que ya existen (hoy, solo demostración) sirve el botón; no se migran catálogos que la empresa ya editó.
 
+**CC-3, servidor hecho (2026-12-23).** Falta la pantalla.
+
+- `cultivos.tipos_de_labor.unidad_sugerida` (migración 0069, 1 a 30 caracteres o nulo). Va en el DTO, el formulario y el Excel («Unidad de pago sugerida»).
+  Si al editar no se envía `unidadSugerida`, se conserva; en blanco o `null`, se quita.
+- Semillas de empresas nuevas: tipos de parcela Sección y Pante, y el cultivo Banano (plantación, 9 meses, 300 días, 120 meses, «caja», sin rendimiento).
+- Listas de tabaco, milpa y papaya (estudio 13): `GET /api/cultivos/tipos-de-labor/sugeridas` (permiso `.crear`) devuelve por lista cada labor con `rubro`,
+  `rubroId` (nulo si la empresa no tiene ese rubro activo), `tipoDeLaborId`, `aplicaInsumos`, `esCosecha`, `unidadSugerida`, `marcada` y `estado`
+  (`nueva`, `ofrecer_unidad` o `ya_existe`). `POST` a la misma ruta con `{ lista, labores: [nombres], unidades: [nombres] }` devuelve `{ creadas, conUnidad }`;
+  `unidades` pide además `.editar`. Todo o nada; repetirlo no duplica.
+- Decisiones: «Corte para silo» solo se ofrece con Ganadería (como el destino Silo, MOD-VIS-2). «Ensartado» y «Corte» solo aparecen si la empresa los
+  conserva, para ofrecerles la unidad. Si falta el rubro de una labor, no se crea ni se reactiva solo: se pide hacerlo antes.
+- Pendiente de la pantalla: el botón y la ventana, con el aviso de que la unidad de una labor existente vale para todos los cultivos, y el campo en el
+  formulario del tipo de labor. Banano y plátano (con lugar y vuelta) son de CC-6.
+
 ## 13. Reportes (CC-10)
 
 Se suman a `cultivos/aplicacion/reportes/catalogo-de-reportes.ts`, con sus rutas `/cultivos/reportes/<clave>` y `/exportar`, límites e impresión de hoy. La consulta de hoy solo recibe `desde` y `hasta` (`cultivos/http/reportes.esquemas-http.ts` [C]): cada definición podrá

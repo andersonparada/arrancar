@@ -9,6 +9,8 @@ export const esquemaTipoDeLabor = z.object({
   esCosecha: z.boolean().default(false),
   esTransformacion: z.boolean().default(false),
   activo: z.boolean().default(true),
+  // Sin el campo se conserva la que tenía; en blanco o nulo, se quita.
+  unidadSugerida: z.string().trim().max(30).nullable().optional(),
 });
 
 export const esquemaParamsTipoDeLabor = z.object({ tipoDeLaborId: z.uuid() });

@@ -1,4 +1,5 @@
-import { boolean, foreignKey, index, text, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { boolean, check, foreignKey, index, text, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { nombreNormalizado } from '../../../core/base-datos/nombre-normalizado.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
@@ -19,6 +20,8 @@ export const tiposDeLabor = esquemaCultivos.table(
     esCosecha: boolean().default(false).notNull(),
     esTransformacion: boolean().default(false).notNull(),
     activo: boolean().default(true).notNull(),
+    // Solo una propuesta para pagar a destajo; Cultivos no paga con ella.
+    unidadSugerida: text(),
     ...marcasDeTiempo,
     ...autoria,
   },
@@ -32,6 +35,7 @@ export const tiposDeLabor = esquemaCultivos.table(
       foreignColumns: [rubros.id, rubros.empresaId],
     }),
     index('tipos_de_labor_rubro_idx').on(t.rubroId),
+    check('tipos_de_labor_unidad_sugerida_valida', sql`char_length(btrim(${t.unidadSugerida})) between 1 and 30`),
     politicaPorEmpresa(),
   ],
 );
