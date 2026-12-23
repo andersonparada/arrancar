@@ -83,6 +83,20 @@ interface OpcionesDePuente {
   sinPuente?: boolean;
   /** Sin compras ni saldos, la contabilidad arma las aperturas sola al iniciar. */
   sinCompraPrevia?: boolean;
+  /** La empresa y la contabilidad empiezan el mismo día (`desde_la_carga`), con la carga abierta y sin compra previa. */
+  desdeLaCarga?: boolean;
+}
+
+/**
+ * Fija el inicio de la empresa antes de iniciar la contabilidad: desde junio de 2025 con la carga cerrada y la compra
+ * previa o, `desdeLaCarga`, desde el día del inicio contable y con la carga abierta.
+ */
+async function fijarLosInicios(e: EscenarioDeBandeja, { desdeLaCarga, sinCompraPrevia }: OpcionesDePuente) {
+  await fijarElInicioDeLaEmpresa(e.cuenta, desdeLaCarga ? INICIO : '2025-06-01');
+  if (desdeLaCarga) return { caso: 'desde_la_carga', lineaPrevia: '' };
+  const carga = `/api/empresas/${e.cuenta.empresaId}/carga-inicial/cerrar`;
+  exigir(await e.cuenta.propietario.post(carga, { motivo: 'Sin saldos que cargar' }));
+  return { caso: 'posterior', lineaPrevia: sinCompraPrevia ? '' : (await comprar({ e })).lineaId };
 }
 
 /**
@@ -92,16 +106,14 @@ interface OpcionesDePuente {
 export async function prepararPuente(
   entorno: EntornoApi,
   usuario: string,
-  { regimenIva = 'general', sinPuente = false, sinCompraPrevia = false }: OpcionesDePuente = {},
+  opciones: OpcionesDePuente = {},
 ): Promise<EmpresaDePuente> {
+  const { regimenIva = 'general', sinPuente = false } = opciones;
   const e = await prepararBandeja(entorno, usuario, ['contabilidad']);
   const isr = regimenIva === 'general' ? { regimenIsr: 'utilidades' } : { esAgenteDeRetencionIsr: false };
   await configurarEmpresa(e.cuenta, { regimenIva, agenteDeRetencionIva: 'ninguno', ...isr });
-  await fijarElInicioDeLaEmpresa(e.cuenta, '2025-06-01');
-  const carga = `/api/empresas/${e.cuenta.empresaId}/carga-inicial/cerrar`;
-  exigir(await e.cuenta.propietario.post(carga, { motivo: 'Sin saldos que cargar' }));
-  const lineaPrevia = sinCompraPrevia ? '' : (await comprar({ e })).lineaId;
-  const inicio = { fecha: INICIO, caso: 'posterior', mascara: '9.9.99.99' };
+  const { caso, lineaPrevia } = await fijarLosInicios(e, opciones);
+  const inicio = { fecha: INICIO, caso, mascara: '9.9.99.99' };
   exigir(await e.cuenta.propietario.put(`${CONTABILIDAD}/inicio`, inicio));
   const empresa = { e, cuentas: await crearCuentas(e), lineaPrevia };
   await enlazarTodo(empresa);

@@ -7719,3 +7719,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   sola) y **CT-ORI-h** (anular lo que recogió la apertura lleva partida), obligatorios antes del primer cliente; **AF-3d** e **INV-5d**
   (lista de lo descartado). Detalle en `docs/modulos/diseno-contabilidad.md`, «Respuesta del representante del usuario (2026-12-22):
   CT-ORI-d, P-1, P-2, C-1 a C-3 y desviaciones».
+- **2026-12-22, CT-ORI-d: prueba de la fecha de efecto y compras anteriores al inicio de la empresa (respuesta del representante).** Se agrega la
+  prueba con la empresa y la contabilidad desde el mismo día. La compra anterior se capitalizará desde la bandeja (**AF-3d**) y al descartarla se
+  preguntará la causa («Ya está en los saldos iniciales», propuesta, a la transitoria; o «Es un gasto»: **CT-ORI-g** e **INV-5d**). Lo hecho
+  antes de armar la apertura no lleva partida solo si ella recogió la compra. Detalle en `docs/modulos/diseno-contabilidad.md`, «Respuesta del
+  representante del usuario (2026-12-22): CT-ORI-d, prueba de la fecha de efecto y compras anteriores al inicio de la empresa».

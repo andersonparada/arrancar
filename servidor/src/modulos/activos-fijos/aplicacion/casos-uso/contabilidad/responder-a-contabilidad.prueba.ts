@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ConsultasParaContabilidad } from '../../puertos/consultas-para-contabilidad.js';
-import type { PendienteDeCapitalizar } from '../../puertos/puente-de-compras.js';
+import type { CorteDeLaPuente, PendienteDeCapitalizar } from '../../puertos/puente-de-compras.js';
 import { ResponderAContabilidadDeActivosFijos } from './responder-a-contabilidad.js';
 
 const consultas = (cambios: Partial<ConsultasParaContabilidad> = {}): ConsultasParaContabilidad => ({
@@ -84,6 +84,24 @@ describe('lo que Activos fijos responde a Contabilidad', () => {
       ['construcciones_en_curso', null, 0, 200_000],
     ]);
     expect(respuesta.pendientes).toEqual([]);
+  });
+
+  it('pide la puente solo en la apertura, con el corte y la fecha de inicio de la empresa', async () => {
+    const cortes: CorteDeLaPuente[] = [];
+    const responder = new ResponderAContabilidadDeActivosFijos({
+      ...dependencias(),
+      puente: {
+        pendienteAl: async (corte) => {
+          cortes.push(corte);
+          return SIN_PUENTE;
+        },
+      },
+    });
+
+    await responder.saldos(OPERADOR, { fecha: '2025-12-31', proposito: 'apertura' });
+    await responder.saldos(OPERADOR, { fecha: '2026-05-31', proposito: 'cuadratura' });
+
+    expect(cortes).toEqual([{ fecha: '2025-12-31', fechaDeInicio: '2025-01-01' }]);
   });
 
   it('en la apertura omite la cuenta sin saldo ni carga', async () => {
