@@ -11,14 +11,15 @@ export async function ejecutarUnaVez<Resultado>(
     usuarioId,
     clave,
     operacion,
-  }: { empresaId: string; usuarioId: string; clave: string | undefined; operacion: string },
+    resumen,
+  }: { empresaId: string; usuarioId: string; clave: string | undefined; operacion: string; resumen?: string },
   accion: () => Promise<Resultado>,
 ): Promise<Resultado> {
   if (clave === undefined) return accion();
   const acotada = `${operacion}:${usuarioId}`;
-  const previo = await registro.buscar(clave, acotada);
+  const previo = await registro.buscar(clave, acotada, resumen);
   if (previo !== null) return previo as Resultado;
   const resultado = await accion();
-  await registro.guardar(empresaId, { clave, operacion: acotada, resultado });
+  await registro.guardar(empresaId, { clave, operacion: acotada, resultado, resumen });
   return resultado;
 }

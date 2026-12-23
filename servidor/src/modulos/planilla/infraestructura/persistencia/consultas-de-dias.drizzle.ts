@@ -3,6 +3,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type * as puertos from '../../aplicacion/puertos/puertos-de-dias.js';
+import { asuetosDeLaEmpresa, conAusencia, diasTrabajados } from './semana-del-dia.drizzle.js';
 import { conceptos } from './conceptos.tablas.js';
 import { condicionesDelDia } from './condiciones-del-dia.drizzle.js';
 import { diasDeCuadrilla } from './dias-de-cuadrilla.tablas.js';
@@ -94,6 +95,18 @@ export class ConsultasDeDiasDrizzle implements puertos.ConsultasDeDias {
     return new Map(
       resultado.rows.map((f) => [f.trabajador_id, { dias: Number(f.dias), horasExtra: Number(f.horas_extra) }]),
     );
+  }
+
+  conAusencia(trabajadorIds: string[], fecha: string): Promise<Set<string>> {
+    return conAusencia(trabajadorIds, fecha);
+  }
+
+  diasTrabajados(trabajadorIds: string[], desde: string, hasta: string): Promise<Map<string, number>> {
+    return diasTrabajados(trabajadorIds, desde, hasta);
+  }
+
+  asuetosDeLaEmpresa(localidadIds: string[]): Promise<puertos.AsuetoDeLaEmpresa[]> {
+    return asuetosDeLaEmpresa(localidadIds);
   }
 
   async unidadesAMano(trabajadorIds: string[], fecha: string): Promise<Map<string, string>> {

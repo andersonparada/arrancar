@@ -1,4 +1,5 @@
 import type { Jornada, TipoDePago } from '../../dominio/datos-de-puesto.js';
+import type { FiestaParaAsuetos } from '../../dominio/asuetos-por-fiesta-local.js';
 import type * as dia from '../../dominio/dias-de-cuadrilla/datos-del-dia.js';
 import type { FormaDelDia } from '../../dominio/dias-de-cuadrilla/persona-del-dia.js';
 import type { FormaDeLaPantalla, TarjetaDeLaPantalla } from '../dto/dia-de-cuadrilla.dto.js';
@@ -30,6 +31,7 @@ export interface FilaDeAsistencia extends FilaDelDetalle {
   horas: string | null;
   horasExtra: string | null;
   conSueldo: boolean;
+  altaEnElDia: boolean;
 }
 
 export interface FilaDeTarjeta extends FilaDelDetalle {
@@ -54,7 +56,15 @@ export interface FilaDeRenglon extends FilaDelDetalle {
   usaJornalDeLaPersona: boolean;
   precio: string | null;
   precioDeLaborId: string | null;
+  precioPendiente: boolean;
   novedadId: string | null;
+}
+
+export interface FilaDeRevision extends FilaDelDetalle {
+  asistenciaId: string;
+  trabajadorId: string;
+  causa: dia.CausaDeRevision;
+  horas: string | null;
 }
 
 export interface RepositorioDeDias {
@@ -63,6 +73,29 @@ export interface RepositorioDeDias {
   agregarAsistencias(filas: FilaDeAsistencia[]): Promise<void>;
   agregarTarjetas(filas: FilaDeTarjeta[]): Promise<void>;
   agregarRenglones(filas: FilaDeRenglon[]): Promise<void>;
+  agregarRevisiones(filas: FilaDeRevision[]): Promise<void>;
+}
+
+export interface LlaveDeBorrador {
+  empresaId: string;
+  usuarioId: string;
+  cuadrillaId: string;
+  localidadId: string;
+  fecha: string;
+}
+
+export interface Borrador {
+  contenido: unknown;
+  versionBase: number | null;
+  guardadoEn: Date;
+}
+
+/** Lo que alguien no terminó de escribir: cada quien ve y borra solo el suyo (§7.6). */
+export interface RepositorioDeBorradores {
+  buscar(llave: LlaveDeBorrador): Promise<Borrador | null>;
+  /** Devuelve cuándo quedó guardado. */
+  guardar(llave: LlaveDeBorrador, datos: { contenido: unknown; versionBase: number | null }): Promise<Date>;
+  descartar(llave: LlaveDeBorrador): Promise<void>;
 }
 
 export interface DiaAnotado {
@@ -79,6 +112,9 @@ export interface CondicionDelDia {
   horasSemanales: string | null;
   /** El único concepto por día de su condición, o nulo: entonces el jornal de ley. */
   conceptoPorDiaId: string | null;
+  /** La fecha ancla de su grupo: de ella sale su semana de trabajo. */
+  fechaAncla: string;
+  esMadre: boolean;
 }
 
 export interface FormaLeida extends FormaDelDia {
@@ -104,9 +140,17 @@ export interface ConsultasDeDias {
   conceptosDelDia(): Promise<{ jornal: string; horasExtra: string }>;
   /** Lo que cada persona ya tiene ese día en cualquier lado (§6.6). */
   registrado(trabajadorIds: string[], fecha: string): Promise<Map<string, RegistradoEnElDia>>;
+  /** Quienes tienen anotada una ausencia que cubre la fecha (vacaciones, permiso, suspensión…). */
+  conAusencia(trabajadorIds: string[], fecha: string): Promise<Set<string>>;
+  /** Cuántos días trabajó cada quien entre las dos fechas, en cualquier lado. */
+  diasTrabajados(trabajadorIds: string[], desde: string, hasta: string): Promise<Map<string, number>>;
+  /** Los asuetos activos que concede la empresa: los de esas localidades y los de todas (localidad nula). */
+  asuetosDeLaEmpresa(localidadIds: string[]): Promise<AsuetoDeLaEmpresa[]>;
   /** Las unidades que la oficina anotó a mano ese día: el tope de días no las ve. */
   unidadesAMano(trabajadorIds: string[], fecha: string): Promise<Map<string, string>>;
 }
+
+export type AsuetoDeLaEmpresa = FiestaParaAsuetos & { localidadId: string | null };
 
 export interface PersonaPropuesta {
   trabajadorId: string;

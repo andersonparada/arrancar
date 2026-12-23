@@ -14,6 +14,7 @@ import {
   type FilaDeCambio,
   type OpcionesDeLectura,
 } from './cambios-auditados.drizzle.js';
+import { intervinientesDeLosDias } from './intervinientes-de-los-dias.drizzle.js';
 import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
 import { novedades } from './novedades.tablas.js';
 import { planillas } from './planillas.tablas.js';
@@ -54,6 +55,7 @@ export class ConsultasDeCambiosDrizzle implements ConsultasDeCambios {
     const cambios = [
       ...(trabajadorIds.length === 0 ? [] : await this.delTrabajador(trabajadorIds, { desde, permisos })),
       ...(await this.delaPlanilla(planilla.planillaId)),
+      ...(await intervinientesDeLosDias(planilla.planillaId)),
     ];
     return { desde, cambios: await this.conNombres(cambios) };
   }

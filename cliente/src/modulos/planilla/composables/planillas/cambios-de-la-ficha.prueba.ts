@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { CambioDeLaFicha } from '../../servicios/planillas.api';
-import { esCambioDeDinero, ordenarCambios } from './cambios-de-la-ficha';
+import { esCambioDeDinero, ordenarCambios, textoDelCambio } from './cambios-de-la-ficha';
 
 const cambio = (papel: CambioDeLaFicha['papel'], en: string) => ({ papel, en }) as CambioDeLaFicha;
 
 describe('cambios de la ficha', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
   it('cuentas y salarios cuentan como cambios de dinero', () => {
     expect(esCambioDeDinero(cambio('cambio_de_cuenta', ''))).toBe(true);
     expect(esCambioDeDinero(cambio('calculo', ''))).toBe(false);
@@ -17,5 +20,18 @@ describe('cambios de la ficha', () => {
       cambio('trabajadores', '2026-12-05'),
     ]);
     expect(orden.map((c) => c.papel)).toEqual(['cambio_de_salario', 'trabajadores', 'novedad']);
+  });
+
+  it('dice de qué día anotado y de qué precio se trata', () => {
+    const dia = { cuadrilla: 'Carga', fecha: '2026-12-15', personas: 30 };
+    const anotado = textoDelCambio({ ...cambio('dia_de_cuadrilla', ''), dia });
+    const precio = textoDelCambio({
+      ...cambio('precio_de_labor', ''),
+      precio: { labor: 'Corte', fecha: '2026-12-15' },
+    });
+
+    expect(anotado.sujeto).toBe('Carga');
+    expect(anotado.accion).toContain('30 persona(s)');
+    expect(precio).toMatchObject({ sujeto: 'Corte', accion: expect.stringContaining('Puso el precio') });
   });
 });

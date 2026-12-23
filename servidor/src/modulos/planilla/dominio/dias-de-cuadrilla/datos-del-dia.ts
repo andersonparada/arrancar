@@ -63,3 +63,11 @@ export interface DiaEscrito {
   personas: PersonaEscrita[];
   tarjetas: TarjetaEscrita[];
 }
+
+/** Una persona como llega: con su ficha, o nueva y por dar de alta al guardar. */
+export interface PersonaPorAnotar extends Omit<PersonaEscrita, 'trabajadorId'> {
+  trabajadorId?: string | undefined;
+  personaNueva?: unknown;
+}
+
+export type DiaPorAnotar = Omit<DiaEscrito, 'personas'> & { personas: PersonaPorAnotar[] };

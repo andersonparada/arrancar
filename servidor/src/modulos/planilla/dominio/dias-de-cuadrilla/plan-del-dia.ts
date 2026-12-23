@@ -1,13 +1,16 @@
 import type { ModoDeCantidad } from './datos-del-dia.js';
-import { exigirQueSePuedaPagar } from './exigencias-del-dia.js';
+import { seTrabajoEnDescanso } from './descanso-o-asueto.js';
+import { DiaNoSePuedeGuardar } from './errores-de-dia.js';
+import { exigirBienEscrito } from './exigencias-del-dia.js';
+import { revisarHoras, type RevisionDelPlan } from './horas-por-revisar.js';
 import { novedadesDeLaPersona, type ConceptosDelDia, type NovedadesDeLaPersona } from './novedades-de-la-persona.js';
 import { partirElDia, type PartesDeLaPersona } from './partes-del-dia.js';
-import type { PersonaDelDia, PersonaPartida } from './persona-del-dia.js';
+import type { PersonaDelDia, PersonaPartida, RenglonDeLaPersona } from './persona-del-dia.js';
 import { repartirTotal } from './reparto-de-total.js';
 
 export interface TotalDeTarjeta {
   modoDeCantidad: ModoDeCantidad | null;
-  /** Centésimas. */
+  /** Centésimas; nulo si todavía no se escribió. */
   totalDelGrupo: number | null;
 }
 
@@ -22,6 +25,7 @@ export interface PlanDeLaPersona extends NovedadesDeLaPersona {
   persona: PersonaDelDia;
   /** Nulas si no vino. */
   partes: PartesDeLaPersona | null;
+  revisiones: RevisionDelPlan[];
 }
 
 function partir(persona: PersonaDelDia): PersonaPartida {
@@ -29,27 +33,58 @@ function partir(persona: PersonaDelDia): PersonaPartida {
   return { persona, partes };
 }
 
+interface DeLaTarjeta {
+  persona: PersonaDelDia;
+  renglon: RenglonDeLaPersona;
+  parte: number;
+}
+
+/** Con menos de una centésima para alguien no hay qué anotarle: se dice por qué, no que falta la cantidad. */
+function exigirQueAlcance(total: number, suyos: DeLaTarjeta[], reparto: number[]): void {
+  const sinNada = suyos.find((_, i) => reparto[i] === 0);
+  if (!sinNada) return;
+  const { persona, renglon } = sinNada;
+  throw new DiaNoSePuedeGuardar(
+    'total_no_alcanza',
+    `El total de ${total / 100} ${renglon.deLaForma.unidad} no alcanza: a ${persona.nombre} le toca menos de una centésima en ${renglon.deLaForma.labor}. Revise el total o escriba lo de cada uno.`,
+  );
+}
+
 /** «Total del grupo»: se reparte entre quienes están en la tarjeta, en el orden en que vienen (§6.8). */
 function repartirTotales(partidas: PersonaPartida[], tarjetas: TotalDeTarjeta[], reglas: ReglasDelPlan): void {
   tarjetas.forEach(({ modoDeCantidad, totalDelGrupo }, tarjeta) => {
-    if (modoDeCantidad !== 'total_del_grupo') return;
+    if (modoDeCantidad !== 'total_del_grupo' || totalDelGrupo === null) return;
     const suyos = partidas.flatMap(({ persona, partes }) =>
       persona.renglones.flatMap((renglon, i) =>
-        renglon.tarjeta === tarjeta ? [{ renglon, parte: partes.partes[i]! }] : [],
+        renglon.tarjeta === tarjeta ? [{ persona, renglon, parte: partes.partes[i]! }] : [],
       ),
     );
     const porJornales = reglas.repartoDeUnidades === 'segun_jornales' && suyos.some(({ parte }) => parte > 0);
     const reparto = repartirTotal(
-      totalDelGrupo ?? 0,
+      totalDelGrupo,
       suyos.map(({ parte }) => (porJornales ? parte : 1)),
     );
-    suyos.forEach(({ renglon }, i) => (renglon.cantidad = reparto[i] || null));
+    exigirQueAlcance(totalDelGrupo, suyos, reparto);
+    suyos.forEach(({ renglon }, i) => (renglon.cantidad = reparto[i]!));
   });
 }
 
+/** En un asueto o descanso trabajado no nace ninguna novedad: lo revisa la oficina (§6.7). */
+function planDelPresente(partida: PersonaPartida, reglas: ReglasDelPlan): PlanDeLaPersona {
+  exigirBienEscrito(partida);
+  const { persona, partes } = partida;
+  const { pagable, revision } = revisarHoras(partida, reglas.jornadaTotalMaxima);
+  const deHoras = revision ? [revision] : [];
+  if (seTrabajoEnDescanso(persona.descanso, partes.trabajada)) {
+    const revisiones = [{ causa: 'descanso_o_asueto' as const, horas: null }, ...deHoras];
+    return { persona, partes, novedades: [], pagaA: persona.renglones.map(() => null), revisiones };
+  }
+  return { persona, partes, ...novedadesDeLaPersona(pagable, reglas.conceptos), revisiones: deHoras };
+}
+
 /**
- * Lo que se guarda de cada persona: su parte del día, lo de cada tarjeta y sus novedades. Las presentes van en el orden
- * de la lista.
+ * Lo que se guarda de cada persona: su parte del día, lo de cada tarjeta, sus novedades y lo que queda por revisar. Las
+ * presentes van en el orden de la lista.
  * @throws DiaNoSePuedeGuardar
  */
 export function armarPlanDelDia(
@@ -62,8 +97,7 @@ export function armarPlanDelDia(
   const porPersona = new Map(partidas.map((p) => [p.persona.trabajadorId, p]));
   return personas.map((persona) => {
     const partida = porPersona.get(persona.trabajadorId);
-    if (!partida) return { persona, partes: null, novedades: [], pagaA: [] };
-    exigirQueSePuedaPagar(partida, reglas.jornadaTotalMaxima);
-    return { persona, partes: partida.partes, ...novedadesDeLaPersona(partida, reglas.conceptos) };
+    if (!partida) return { persona, partes: null, novedades: [], pagaA: [], revisiones: [] };
+    return planDelPresente(partida, reglas);
   });
 }

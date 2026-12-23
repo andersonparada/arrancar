@@ -1,4 +1,4 @@
-import type { DiaEscrito } from '../../../dominio/dias-de-cuadrilla/datos-del-dia.js';
+import type { DiaPorAnotar } from '../../../dominio/dias-de-cuadrilla/datos-del-dia.js';
 import type { PersonaPropuesta } from '../../puertos/puertos-de-dias.js';
 import type { DependenciasDeDias } from './dependencias-de-dias.js';
 
@@ -11,12 +11,16 @@ export const vienePresente = ({ contratado, prestado }: PersonaPropuesta) => con
  */
 export async function vinieronComoSeProponia(
   { propuesta }: DependenciasDeDias,
-  { cuadrillaId, localidadId, fecha, personas }: DiaEscrito,
+  { cuadrillaId, localidadId, fecha, personas }: DiaPorAnotar,
   grupoDePagoId: string,
 ): Promise<boolean> {
+  // Alguien nuevo nunca estaba en la propuesta.
+  if (personas.some(({ trabajadorId }) => trabajadorId === undefined)) return false;
   const propuestos = (await propuesta.personas({ cuadrillaId, localidadId, grupoDePagoId, fecha })).filter(
     vienePresente,
   );
-  const presentes = new Set(personas.filter((p) => p.situacion === 'presente').map(({ trabajadorId }) => trabajadorId));
+  const presentes = new Set(
+    personas.filter((p) => p.situacion === 'presente').map(({ trabajadorId }) => trabajadorId!),
+  );
   return propuestos.length === presentes.size && propuestos.every(({ trabajadorId }) => presentes.has(trabajadorId));
 }

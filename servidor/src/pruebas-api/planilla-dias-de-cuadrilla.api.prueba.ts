@@ -157,16 +157,12 @@ describe('guardar el día: casos con cifras', () => {
 });
 
 describe('guardar el día: lo que no se puede', () => {
-  it('nada queda a medias si falta el precio, la cantidad o hay que revisar las horas', async () => {
-    const sinPrecio = await dias.crearForma(cuenta, { forma: 'destajo', unidad: 'saco' });
+  it('nada queda a medias si algo está mal escrito', async () => {
     const cuadrillaId = await nueva();
-    const [persona] = [gente[4]!];
-    const base = { cuadrillaId, fecha: '2026-03-06', personas: [dias.presente(persona)] };
-    const conCantidad = { renglones: [{ persona, cantidad: '5' }] };
-    await rechazado(dia({ ...base, tarjetas: [dias.tarjeta(sinPrecio, [persona], conCantidad)] }), 'sin_precio');
-    await rechazado(dia({ ...base, tarjetas: [dias.tarjeta(porCaja, [persona])] }), 'sin_cantidad');
-    const trece = { renglones: [{ persona, horas: '13' }] };
-    await rechazado(dia({ ...base, tarjetas: [dias.tarjeta(porHora, [persona], trece)] }), 'horas_por_revisar');
+    const persona = gente[4]!;
+    const base = { cuadrillaId, fecha: '2026-03-06', personas: [dias.presente(persona, { horasExtra: '1' })] };
+    const porHoras = { renglones: [{ persona, horas: '8' }] };
+    await rechazado(dia({ ...base, tarjetas: [dias.tarjeta(porHora, [persona], porHoras)] }), 'dia_invalido');
     await sinRastroDelDia(cuadrillaId);
   });
 

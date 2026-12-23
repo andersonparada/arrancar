@@ -764,6 +764,20 @@
       "when": 1798060254722,
       "tag": "0108_pl_dia_5a_funciones_del_dia",
       "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1798061924548,
+      "tag": "0109_pl_dia_5b_esquema",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1798061928402,
+      "tag": "0110_pl_dia_5b_funciones",
+      "breakpoints": true
     }
   ]
 }

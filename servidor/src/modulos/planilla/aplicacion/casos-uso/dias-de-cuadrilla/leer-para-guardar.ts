@@ -4,6 +4,8 @@ import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type * as dia from '../../../dominio/dias-de-cuadrilla/datos-del-dia.js';
 import { diaInvalido, personaSinCondicion } from '../../../dominio/dias-de-cuadrilla/errores-de-dia.js';
 import type { PersonaDelDia, RenglonDeLaPersona } from '../../../dominio/dias-de-cuadrilla/persona-del-dia.js';
+import { descansosDelDia } from './leer-descansos.js';
+import type { DescansoDelDia } from '../../../dominio/dias-de-cuadrilla/descanso-o-asueto.js';
 import { precioQueRige, type PrecioVigente } from '../../../dominio/reglas-de-precio.js';
 import { horasOrdinariasDelDia } from '../../../dominio/reglas-de-novedad.js';
 import type { CondicionDelDia, FormaLeida } from '../../puertos/puertos-de-dias.js';
@@ -17,7 +19,7 @@ export interface FormasDelDia {
 /** Las formas de las tarjetas, tomadas antes de leer sus precios (§5.3). */
 export async function leerFormas(
   { consultas, precios }: DependenciasDeDias,
-  { tarjetas }: dia.DiaEscrito,
+  { tarjetas }: Pick<dia.DiaEscrito, 'tarjetas'>,
 ): Promise<FormasDelDia> {
   const ids = [...new Set(tarjetas.map(({ formaDeLaborId }) => formaDeLaborId))];
   const formas = await consultas.tomarFormas(ids);
@@ -34,14 +36,16 @@ interface PersonasLeidas {
   nombres: Map<string, { nombre: string; codigo: string }>;
   registrado: Map<string, { dias: number; horasExtra: number }>;
   conceptos: { jornal: string; horasExtra: string };
+  descansos: Map<string, DescansoDelDia>;
 }
 
 /** Con las personas ya tomadas: sus condiciones y lo que tienen registrado ese día no cambian hasta guardar. */
 export async function leerPersonas(
-  { consultas, novedades, sembrar }: DependenciasDeDias,
+  dependencias: DependenciasDeDias,
   operador: Operador,
   { personas, fecha }: dia.DiaEscrito,
 ): Promise<PersonasLeidas> {
+  const { consultas, novedades, sembrar } = dependencias;
   const ids = personas.map(({ trabajadorId }) => trabajadorId);
   await novedades.bloquearPersonas(ids);
   await sembrar.ejecutar(operador);
@@ -52,7 +56,8 @@ export async function leerPersonas(
     throw personaSinCondicion(nombres.get(sinCondicion)?.nombre ?? 'Una persona que usted no ve', fecha);
   }
   const registrado = await consultas.registrado(ids, fecha);
-  return { condiciones, nombres, registrado, conceptos: await consultas.conceptosDelDia() };
+  const descansos = await descansosDelDia(dependencias, condiciones, fecha);
+  return { condiciones, nombres, registrado, descansos, conceptos: await consultas.conceptosDelDia() };
 }
 
 const centesimas = (texto: string | null) => (texto === null ? null : aCentavos(texto));
@@ -98,7 +103,7 @@ function renglonesDe(
 export function armarPersonas(
   escrito: dia.DiaEscrito,
   deFormas: FormasDelDia,
-  { condiciones, nombres, registrado, conceptos }: PersonasLeidas,
+  { condiciones, nombres, registrado, conceptos, descansos }: PersonasLeidas,
 ): PersonaDelDia[] {
   return escrito.personas.map((persona) => {
     const condicion = condiciones.get(persona.trabajadorId)!;
@@ -113,6 +118,7 @@ export function armarPersonas(
       horasExtraYaAnotadas: registrado.get(persona.trabajadorId)?.horasExtra ?? 0,
       jornada: horasOrdinariasDelDia(condicion.jornada, condicion.horasSemanales),
       tipoDePago: condicion.tipoDePago,
+      descanso: descansos.get(persona.trabajadorId) ?? 'no',
       conceptoDelJornal: condicion.conceptoPorDiaId ?? conceptos.jornal,
       renglones: renglonesDe(persona.ref, escrito, deFormas),
     };

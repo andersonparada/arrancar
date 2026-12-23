@@ -1,5 +1,12 @@
 import { DIA_ENTERO } from './partes-del-dia.js';
-import { conJornal, conSueldo, type PersonaPartida, type RenglonDeLaPersona } from './persona-del-dia.js';
+import { esperaUnDato, parteSinLabor, precioQueFalta } from './pendientes-del-dia.js';
+import {
+  conJornal,
+  conSueldo,
+  type PersonaDelDia,
+  type PersonaPartida,
+  type RenglonDeLaPersona,
+} from './persona-del-dia.js';
 
 export interface ConceptosDelDia {
   horasExtra: string;
@@ -31,14 +38,19 @@ const nueva = (datos: Pick<NovedadDelPlan, 'clase' | 'conceptoId' | 'cantidad' |
   ...datos,
 });
 
+/** Al jornal de la persona (el precio lo pone el cálculo) o al precio de la finca para esa labor. */
+const pagoDelDia = (persona: PersonaDelDia, { deLaForma, precio }: RenglonDeLaPersona) =>
+  deLaForma.usaJornalDeLaPersona
+    ? { conceptoId: persona.conceptoDelJornal, precio: null }
+    : { conceptoId: deLaForma.conceptoId, precio: precio?.precio ?? null };
+
 /** Las tarjetas por día del mismo precio se pagan con una sola novedad, con la suma. */
 function deLosDias({ persona, partes }: PersonaPartida, plan: NovedadesDeLaPersona): void {
   if (conSueldo(persona)) return;
   const porPrecio = new Map<string, number>();
   persona.renglones.forEach((r, i) => {
-    if (r.forma !== 'dia') return;
-    const conceptoId = r.deLaForma.usaJornalDeLaPersona ? persona.conceptoDelJornal : r.deLaForma.conceptoId;
-    const precio = r.deLaForma.usaJornalDeLaPersona ? null : (r.precio?.precio ?? null);
+    if (r.forma !== 'dia' || esperaUnDato(persona, r)) return;
+    const { conceptoId, precio } = pagoDelDia(persona, r);
     const llave = `${conceptoId}|${precio ?? ''}`;
     let posicion = porPrecio.get(llave);
     if (posicion === undefined) {
@@ -55,6 +67,7 @@ function deLasHoras(
   { r, i }: { r: RenglonDeLaPersona; i: number },
   { plan, conceptos }: { plan: NovedadesDeLaPersona; conceptos: ConceptosDelDia },
 ): void {
+  if (precioQueFalta(persona, r) !== null) return;
   const precio = r.precio?.precio ?? null;
   const ordinarias = conSueldo(persona) ? 0 : partes.ordinarias[i]!;
   if (ordinarias > 0) {
@@ -75,19 +88,16 @@ function deLaTarea(
   { r, i }: { r: RenglonDeLaPersona; i: number },
   plan: NovedadesDeLaPersona,
 ): void {
-  if (conSueldo(persona) && !r.deLaForma.seSumaAlDia) return;
+  if ((conSueldo(persona) && !r.deLaForma.seSumaAlDia) || esperaUnDato(persona, r)) return;
   const datos = { clase: 'unidades' as const, conceptoId: r.deLaForma.conceptoId, renglon: i };
   const novedad = { ...nueva({ ...datos, cantidad: r.cantidad! }), parteDelDia: partes.partes[i]! };
   plan.pagaA[i] = plan.novedades.push({ ...novedad, precio: r.precio?.precio ?? null }) - 1;
 }
 
 /** Lo que ninguna tarjeta cubre, a quien tiene jornal, y las horas extra escritas aparte. */
-function deLaAsistencia(
-  { persona, partes }: PersonaPartida,
-  plan: NovedadesDeLaPersona,
-  conceptos: ConceptosDelDia,
-): void {
-  const queda = partes.trabajada - partes.partes.reduce((a, b) => a + b, 0);
+function deLaAsistencia(partida: PersonaPartida, plan: NovedadesDeLaPersona, conceptos: ConceptosDelDia): void {
+  const { persona } = partida;
+  const queda = parteSinLabor(partida);
   if (queda > 0 && conJornal(persona)) {
     const conceptoId = persona.conceptoDelJornal;
     plan.novedades.push(nueva({ clase: 'dias', conceptoId, cantidad: queda, renglon: null }));

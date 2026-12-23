@@ -1,10 +1,12 @@
-import { and, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { CondicionDelDia } from '../../aplicacion/puertos/puertos-de-dias.js';
 import { conceptosDeCondicion } from './conceptos-de-condicion.tablas.js';
 import { conceptos } from './conceptos.tablas.js';
 import { condiciones } from './condiciones.tablas.js';
 import { conSuRelacion, vigenteEnLaFecha } from './condiciones-de-la-fecha.sql.js';
+import { gruposDePago } from './grupos-de-pago.tablas.js';
+import { trabajadores } from './trabajadores.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 
 /** El concepto por día de la condición, si tiene exactamente uno (como el reparto de PL-CU). */
@@ -14,6 +16,9 @@ const conceptoPorDia = sql<string | null>`(
     join ${conceptos} c on c.id = cc.concepto_id
    where cc.condicion_id = ${condiciones}.id
      and c.forma_de_calculo = 'por_dia' and c.naturaleza = 'salario_ordinario')`;
+
+const fechaAncla = sql<string>`(
+  select g.fecha_ancla::text from ${gruposDePago} g where g.id = ${condiciones}.grupo_de_pago_id)`;
 
 /** Lo que rige a cada persona ese día, en una sola consulta. */
 export async function condicionesDelDia(trabajadorIds: string[], fecha: string): Promise<Map<string, CondicionDelDia>> {
@@ -28,9 +33,12 @@ export async function condicionesDelDia(trabajadorIds: string[], fecha: string):
       jornada,
       horasSemanales,
       conceptoPorDiaId: conceptoPorDia,
+      fechaAncla,
+      esMadre: trabajadores.esMadre,
     })
     .from(condiciones)
     .innerJoin(relacionesLaborales, conSuRelacion)
+    .innerJoin(trabajadores, eq(trabajadores.id, relacionesLaborales.trabajadorId))
     .where(and(inArray(relacionesLaborales.trabajadorId, trabajadorIds), vigenteEnLaFecha(fecha)));
   return new Map(filas.map(({ trabajadorId, ...condicion }) => [trabajadorId, condicion]));
 }

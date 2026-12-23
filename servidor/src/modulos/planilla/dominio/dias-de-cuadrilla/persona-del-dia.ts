@@ -1,4 +1,5 @@
 import type { CausaDelDiaIncompleto } from './datos-del-dia.js';
+import type { DescansoDelDia } from './descanso-o-asueto.js';
 import type { PartesDeLaPersona, RenglonPorPartir } from './partes-del-dia.js';
 
 /** La forma de pago de una tarjeta, con lo que hace falta para pagarla. */
@@ -41,6 +42,8 @@ export interface PersonaDelDia {
   horasExtraYaAnotadas: number;
   jornada: number;
   tipoDePago: 'sueldo' | 'jornal' | 'destajo' | 'mixto';
+  /** Si la fecha es su asueto o su descanso; `mas_de_medio_dia` es el medio asueto, que solo cuenta pasado el medio día. */
+  descanso: DescansoDelDia;
   /** Con qué concepto se paga su jornal. */
   conceptoDelJornal: string;
   renglones: RenglonDeLaPersona[];

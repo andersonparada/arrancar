@@ -89,7 +89,7 @@ export class RepartirJornada {
     const partes = solicitud.asistentes.map((a) => ({ ...a, trabajadorId: a.trabajadorId ?? null }));
     exigirQueCuadre(jornada, partes);
     const antes = await this.leerYEsperarPlanillas(operador, { jornada, cuadrilla, peticion });
-    const datos = { asistentes: solicitud.asistentes, cuadrilla, jornada, permisos };
+    const datos = { asistentes: solicitud.asistentes, cuadrilla: cuadrilla.instantanea(), fecha, permisos };
     const personas = await darDeAltaALasNuevas(this.dependencias, operador, datos);
     const ids = personas.map(({ trabajadorId }) => trabajadorId);
     await this.dependencias.reparto.bloquearPersonas(ids);

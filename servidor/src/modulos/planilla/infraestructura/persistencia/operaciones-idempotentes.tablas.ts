@@ -17,6 +17,8 @@ export const operacionesIdempotentes = esquemaPlanilla.table(
     clave: uuid().notNull(),
     operacion: text().notNull(),
     resultado: jsonb().notNull(),
+    /** Huella SHA-256 de lo enviado; nula: no se compara. */
+    resumen: text(),
     ...marcasDeTiempo,
     ...autoria,
   },

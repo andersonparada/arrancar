@@ -35,7 +35,8 @@ export const novedades = esquemaPlanilla.table(
     clase: text().$type<ClaseDeNovedad>().notNull(),
     motivoDeAusencia: text().$type<MotivoDeAusencia>(),
     conceptoId: uuid(),
-    cantidad: numeric({ precision: 10, scale: 2 }),
+    /** Dos decimales; los días que nacen de El día de la cuadrilla, hasta cuatro (un disparador lo ajusta). */
+    cantidad: numeric(),
     monto: numeric({ precision: 14, scale: 2 }),
     /** Del aguinaldo o Bono 14 que paga una novedad de monto (primer día del período): lo pagado a mano cuenta en el finiquito. */
     periodoDePrestacion: date({ mode: 'string' }),

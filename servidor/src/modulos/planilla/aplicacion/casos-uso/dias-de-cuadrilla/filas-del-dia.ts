@@ -2,27 +2,32 @@ import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { DiaEscrito } from '../../../dominio/dias-de-cuadrilla/datos-del-dia.js';
 import { DIA_ENTERO } from '../../../dominio/dias-de-cuadrilla/partes-del-dia.js';
+import { precioQueFalta } from '../../../dominio/dias-de-cuadrilla/pendientes-del-dia.js';
 import { conSueldo } from '../../../dominio/dias-de-cuadrilla/persona-del-dia.js';
 import type { NovedadDelPlan } from '../../../dominio/dias-de-cuadrilla/novedades-de-la-persona.js';
 import type { PlanDeLaPersona } from '../../../dominio/dias-de-cuadrilla/plan-del-dia.js';
 import { Novedad } from '../../../dominio/novedad.js';
-import type { CondicionDelDia, FilaDeAsistencia, FilaDeRenglon, FilaDeTarjeta } from '../../puertos/puertos-de-dias.js';
+import type * as filas from '../../puertos/puertos-de-dias.js';
 import type { FormasDelDia } from './leer-para-guardar.js';
 
 export const nuevoId = () => Identificador.nuevo().valor;
 
 /** Diezmilésimas de día como texto de la base. */
 const enDias = (parte: number) => (parte / DIA_ENTERO).toFixed(4);
+/** Los días de una novedad: dos decimales, y hasta cuatro cuando la parte no cabe en dos (nunca se redondea). */
+const diasExactos = (parte: number) => enDias(parte).replace(/0{1,2}$/, '');
 const enCentesimas = (valor: number | null) => (valor === null ? null : deCentavos(valor));
 
 export interface DatosDeLasFilas {
   escrito: DiaEscrito;
   dia: { empresaId: string; diaId: string; localidadId: string; grupoDePagoId: string };
   formas: FormasDelDia;
-  condiciones: Map<string, CondicionDelDia>;
+  condiciones: Map<string, filas.CondicionDelDia>;
+  /** Quienes se dieron de alta con este día. */
+  altas: Set<string>;
 }
 
-export function filasDeTarjetas({ escrito, dia, formas }: DatosDeLasFilas): FilaDeTarjeta[] {
+export function filasDeTarjetas({ escrito, dia, formas }: DatosDeLasFilas): filas.FilaDeTarjeta[] {
   return escrito.tarjetas.map((tarjeta) => {
     const { labor, forma, unidad } = formas.formas.get(tarjeta.formaDeLaborId)!;
     const como = { dia: 'por día', hora: 'por hora', destajo: `por ${unidad}` }[forma];
@@ -40,7 +45,10 @@ export function filasDeTarjetas({ escrito, dia, formas }: DatosDeLasFilas): Fila
   });
 }
 
-export function filaDeAsistencia({ persona, partes }: PlanDeLaPersona, { dia }: DatosDeLasFilas): FilaDeAsistencia {
+export function filaDeAsistencia(
+  { persona, partes }: PlanDeLaPersona,
+  { dia, altas }: DatosDeLasFilas,
+): filas.FilaDeAsistencia {
   const trabajada = partes?.trabajada ?? 0;
   const incompleto = persona.situacion === 'presente' && trabajada < DIA_ENTERO;
   return {
@@ -54,12 +62,13 @@ export function filaDeAsistencia({ persona, partes }: PlanDeLaPersona, { dia }: 
     horas: partes ? enCentesimas(persona.horas) : null,
     horasExtra: partes ? enCentesimas(persona.horasExtra) : null,
     conSueldo: conSueldo(persona),
+    altaEnElDia: altas.has(persona.trabajadorId),
   };
 }
 
 function novedadDe(
   novedad: NovedadDelPlan,
-  { asistencia, documento }: { asistencia: FilaDeAsistencia; documento: string },
+  { asistencia, documento }: { asistencia: filas.FilaDeAsistencia; documento: string },
   { escrito, dia, condiciones }: DatosDeLasFilas,
 ): Novedad {
   const { trabajadorId } = asistencia;
@@ -73,7 +82,7 @@ function novedadDe(
     clase,
     conceptoId,
     precio,
-    cantidad: clase === 'dias' ? (cantidad / DIA_ENTERO).toFixed(2) : deCentavos(cantidad),
+    cantidad: clase === 'dias' ? diasExactos(cantidad) : deCentavos(cantidad),
     parteDelDia: parteDelDia === null ? null : enDias(parteDelDia),
     parteGarantizada: parteGarantizada === null ? null : enDias(parteGarantizada),
     asistenciaDelDiaId: asistencia.id,
@@ -82,19 +91,20 @@ function novedadDe(
 }
 
 export interface FilasDeLaPersona {
-  asistencia: FilaDeAsistencia;
-  renglones: FilaDeRenglon[];
+  asistencia: filas.FilaDeAsistencia;
+  renglones: filas.FilaDeRenglon[];
   novedades: Novedad[];
+  revisiones: filas.FilaDeRevision[];
 }
 
 interface Enlaces {
-  asistencia: FilaDeAsistencia;
+  asistencia: filas.FilaDeAsistencia;
   ids: string[];
-  tarjetas: FilaDeTarjeta[];
+  tarjetas: filas.FilaDeTarjeta[];
   novedades: Novedad[];
 }
 
-function renglonesDe(plan: PlanDeLaPersona, datos: DatosDeLasFilas, de: Enlaces): FilaDeRenglon[] {
+function renglonesDe(plan: PlanDeLaPersona, datos: DatosDeLasFilas, de: Enlaces): filas.FilaDeRenglon[] {
   return plan.persona.renglones.map((renglon, i) => {
     const { forma, unidad, usaJornalDeLaPersona } = renglon.deLaForma;
     const pagada = plan.pagaA[i] ?? null;
@@ -112,15 +122,31 @@ function renglonesDe(plan: PlanDeLaPersona, datos: DatosDeLasFilas, de: Enlaces)
       usaJornalDeLaPersona,
       precio: renglon.precio?.precio ?? null,
       precioDeLaborId: renglon.precio?.id ?? null,
+      precioPendiente: precioQueFalta(plan.persona, renglon) !== null,
       novedadId: pagada === null ? null : de.novedades[pagada]!.id.valor,
     };
   });
 }
 
+function revisionesDe(
+  { revisiones }: PlanDeLaPersona,
+  asistencia: filas.FilaDeAsistencia,
+  { dia }: DatosDeLasFilas,
+): filas.FilaDeRevision[] {
+  return revisiones.map(({ causa, horas }) => ({
+    ...dia,
+    id: nuevoId(),
+    asistenciaId: asistencia.id,
+    trabajadorId: asistencia.trabajadorId,
+    causa,
+    horas: enCentesimas(horas),
+  }));
+}
+
 /** La asistencia, sus renglones y sus novedades, ya enlazados entre sí. */
 export function filasDeLaPersona(
   plan: PlanDeLaPersona,
-  tarjetas: FilaDeTarjeta[],
+  tarjetas: filas.FilaDeTarjeta[],
   datos: DatosDeLasFilas,
 ): FilasDeLaPersona {
   const asistencia = filaDeAsistencia(plan, datos);
@@ -129,5 +155,6 @@ export function filasDeLaPersona(
     const documento = novedad.renglon === null ? asistencia.id : ids[novedad.renglon]!;
     return novedadDe(novedad, { asistencia, documento }, datos);
   });
-  return { asistencia, novedades, renglones: renglonesDe(plan, datos, { asistencia, ids, tarjetas, novedades }) };
+  const renglones = renglonesDe(plan, datos, { asistencia, ids, tarjetas, novedades });
+  return { asistencia, novedades, renglones, revisiones: revisionesDe(plan, asistencia, datos) };
 }

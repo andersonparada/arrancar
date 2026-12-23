@@ -36,6 +36,7 @@ const persona = (cambios: Partial<PersonaDelDia> = {}): PersonaDelDia => ({
   horas: null,
   horasExtra: null,
   horasExtraYaAnotadas: 0,
+  descanso: 'no',
   jornada: 800,
   tipoDePago: 'jornal',
   conceptoDelJornal: 'jornal',
@@ -113,18 +114,79 @@ describe('el plan del día de una persona', () => {
     }
   });
 
-  it('dice qué falta antes de guardar', () => {
+  it('guarda lo que todavía no se puede pagar, sin ninguna novedad de eso', () => {
     const conPrecio = renglon(tarea, { cantidad: 100 });
 
-    expect(codigoDe({ renglones: [renglon(tarea)] })).toBe('sin_cantidad');
-    expect(codigoDe({ renglones: [{ ...conPrecio, precio: null }] })).toBe('sin_precio');
-    expect(codigoDe({ tipoDePago: 'destajo', renglones: [renglon(forma())] })).toBe('sin_jornal');
-    expect(codigoDe({ tipoDePago: 'destajo' })).toBe('sin_labor');
-    expect(codigoDe({ horasExtra: 500 })).toBe('horas_por_revisar');
-    expect(codigoDe({ horasExtra: 200, renglones: [conPrecio] })).toBe('horas_por_revisar');
+    expect(resumen({ renglones: [renglon(tarea)] })).toEqual([]);
+    expect(resumen({ renglones: [{ ...conPrecio, precio: null }] })).toEqual([]);
+    expect(resumen({ tipoDePago: 'destajo', renglones: [renglon(forma())] })).toEqual([]);
+    expect(resumen({ tipoDePago: 'destajo' })).toEqual([]);
+    const sinPrecioPorHora = [renglon(hora, { horas: 1000, precio: null })];
+    expect(resumen({ renglones: sinPrecioPorHora })).toEqual([]);
+  });
+
+  it('solo rechaza lo mal escrito', () => {
     expect(codigoDe({ medioDia: true, renglones: [renglon(forma(), { parte: 2500 })] })).toBe(
       'pago_por_dia_no_es_medio',
     );
+    expect(codigoDe({ horasExtra: 100, renglones: [renglon(hora, { horas: 800 })] })).toBe('dia_invalido');
+  });
+
+  it('paga hasta 12 horas y deja la que pasa por revisar (caso 31)', () => {
+    const plan = planear({ horasExtra: 500 });
+
+    expect(resumen({ horasExtra: 500 })).toEqual([
+      ['dias', 10_000, null],
+      ['horas', 400, null],
+    ]);
+    expect(plan.revisiones).toEqual([{ causa: 'horas_sobre_el_maximo', horas: 100 }]);
+    const porHora = planear({ renglones: [renglon(hora, { horas: 1300 })] });
+    expect(porHora.novedades.map(({ clase, cantidad }) => [clase, cantidad])).toEqual([
+      ['horas_ordinarias', 800],
+      ['horas', 400],
+    ]);
+    expect(porHora.revisiones).toEqual([{ causa: 'horas_sobre_el_maximo', horas: 100 }]);
+  });
+
+  it('cuenta las extra ya anotadas en otro lado para el tope', () => {
+    expect(planear({ horasExtra: 300, horasExtraYaAnotadas: 300 }).revisiones).toEqual([
+      { causa: 'horas_sobre_el_maximo', horas: 200 },
+    ]);
+  });
+
+  it('deja todas las extra por revisar en labor peligrosa o con una tarea', () => {
+    const peligrosa = renglon(forma({ peligrosa: true }));
+    const conTarea = renglon(tarea, { cantidad: 100 });
+
+    expect(planear({ horasExtra: 200, renglones: [peligrosa] }).revisiones).toEqual([
+      { causa: 'horas_en_labor_peligrosa', horas: 200 },
+    ]);
+    expect(resumen({ horasExtra: 200, renglones: [conTarea] })).toEqual([['unidades', 100, 10_000]]);
+    expect(planear({ horasExtra: 200, renglones: [conTarea] }).revisiones).toEqual([
+      { causa: 'horas_extra_con_tareas', horas: 200 },
+    ]);
+  });
+
+  it('en asueto o descanso no nace ninguna novedad y queda por revisar (caso 29)', () => {
+    const plan = planear({ descanso: 'si', horasExtra: 200, renglones: [renglon(forma())] });
+
+    expect(plan.novedades).toEqual([]);
+    expect(plan.pagaA).toEqual([null]);
+    expect(plan.revisiones).toEqual([{ causa: 'descanso_o_asueto', horas: null }]);
+  });
+
+  it('en un medio asueto solo cuenta si trabajó más de medio día', () => {
+    const medio = planear({ descanso: 'mas_de_medio_dia', medioDia: true, causa: 'acordado' });
+
+    expect(medio.revisiones).toEqual([]);
+    expect(planear({ descanso: 'mas_de_medio_dia' }).revisiones).toHaveLength(1);
+  });
+
+  it('dice que el total no alcanza cuando a alguien le toca menos de una centésima', () => {
+    const personas = ['a', 'b', 'c'].map((id) => persona({ trabajadorId: id, renglones: [renglon(tarea)] }));
+    const total = [{ modoDeCantidad: 'total_del_grupo' as const, totalDelGrupo: 2 }];
+
+    expect(() => armarPlanDelDia(personas, total, REGLAS)).toThrow('menos de una centésima');
   });
 
   it('reparte 100 entre tres con el sobrante por el orden de la lista (caso 28)', () => {

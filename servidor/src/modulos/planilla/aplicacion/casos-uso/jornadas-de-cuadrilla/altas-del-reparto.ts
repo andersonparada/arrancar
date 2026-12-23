@@ -1,9 +1,8 @@
 import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.js';
 import { plazoDelAlta } from '../../../dominio/cuadrillas/avisos-de-cuadrilla.js';
-import type { Cuadrilla } from '../../../dominio/cuadrillas/cuadrilla.js';
+import type { PropiedadesDeCuadrilla } from '../../../dominio/cuadrillas/datos-de-cuadrilla.js';
 import { JornadasAnterioresSinRepartir } from '../../../dominio/cuadrillas/errores-de-jornada.js';
 import { revisarPrimerDia } from '../../../dominio/cuadrillas/primer-dia.js';
-import type { JornadaDeCuadrilla } from '../../../dominio/cuadrillas/jornada-de-cuadrilla.js';
 import type { PersonaDelReparto } from '../../dto/jornada-de-cuadrilla.dto.js';
 import type { PersonaDeAltaRapida, VistaDelTrabajador } from '../../dto/trabajador.dto.js';
 import { RECURSO_DE_TRABAJADORES } from '../trabajadores/dependencias-de-trabajadores.js';
@@ -23,12 +22,27 @@ export interface PermisosDelReparto {
   vista: VistaDelTrabajador;
 }
 
-export interface DatosDeLasAltas {
-  asistentes: PersonaDelReparto[];
-  cuadrilla: Cuadrilla;
-  jornada: JornadaDeCuadrilla;
+/** Lo que hace falta de cada persona de una lista para saber si hay que darla de alta. */
+export interface PorDarDeAlta {
+  trabajadorId?: string | undefined;
+  personaNueva?: PersonaDeAltaRapida | undefined;
+  primerDia?: string | undefined;
+  motivoDelPrimerDia?: string | null | undefined;
+}
+
+export interface DatosDeLasAltas<Persona extends PorDarDeAlta> {
+  asistentes: Persona[];
+  cuadrilla: Readonly<PropiedadesDeCuadrilla>;
+  /** La del trabajo que se anota. */
+  fecha: string;
   permisos: PermisosDelReparto;
 }
+
+/** Con esto basta para dar de alta: lo usan el reparto de una jornada y El día de la cuadrilla. */
+export type DependenciasDeLasAltas = Pick<
+  DependenciasDelReparto,
+  'altaRapida' | 'puestos' | 'politicas' | 'delReparto' | 'visibles' | 'auditoria'
+>;
 
 /** Una persona nueva con su posición en la lista y desde cuándo trabaja. */
 interface Nueva {
@@ -42,12 +56,11 @@ type Alta = { trabajadorId: string; posibleDuplicado: boolean };
 
 /** @throws JornadasAnterioresSinRepartir si la empresa bloquea las altas habiendo jornadas anteriores pendientes. */
 async function exigirSinJornadasAnteriores(
-  { delReparto, politicas, visibles }: DependenciasDelReparto,
+  { delReparto, politicas, visibles }: DependenciasDeLasAltas,
   operador: Operador,
-  { cuadrilla, jornada }: DatosDeLasAltas,
+  { cuadrilla, fecha }: DatosDeLasAltas<PorDarDeAlta>,
 ): Promise<void> {
   if ((await politicas.altasConJornadasAnteriores(operador)) !== 'bloquear') return;
-  const { fecha } = jornada.instantanea();
   const anteriores = await delReparto.jornadasAnteriores(cuadrilla.id.valor, fecha);
   if (anteriores.length === 0) return;
   const seVen = await visibles.visibles(anteriores.map(({ jornadaId }) => jornadaId));
@@ -58,9 +71,8 @@ async function exigirSinJornadasAnteriores(
   );
 }
 
-function nuevasDe({ asistentes, cuadrilla, jornada }: DatosDeLasAltas): Nueva[] {
-  const { vigenteDesde } = cuadrilla.instantanea();
-  const { fecha } = jornada.instantanea();
+function nuevasDe({ asistentes, cuadrilla, fecha }: DatosDeLasAltas<PorDarDeAlta>): Nueva[] {
+  const { vigenteDesde } = cuadrilla;
   return asistentes.flatMap((asistente, posicion) => {
     if (!asistente.personaNueva) return [];
     const revisado = revisarPrimerDia({
@@ -76,11 +88,11 @@ function nuevasDe({ asistentes, cuadrilla, jornada }: DatosDeLasAltas): Nueva[] 
 
 /** El alta rápida de quienes empezaron el mismo día, con la localidad, el puesto y el grupo de la cuadrilla. */
 async function darDeAltaDesde(
-  { altaRapida, puestos }: DependenciasDelReparto,
+  { altaRapida, puestos }: DependenciasDeLasAltas,
   operador: Operador,
-  { grupo, datos }: { grupo: Nueva[]; datos: DatosDeLasAltas },
+  { grupo, datos }: { grupo: Nueva[]; datos: DatosDeLasAltas<PorDarDeAlta> },
 ): Promise<Alta[]> {
-  const cuadrilla = datos.cuadrilla.instantanea();
+  const { cuadrilla } = datos;
   const { localidadId, puestoId, grupoDePagoId } = cuadrilla;
   const { naturalezaDeLaLabor } = await puestos.obtener(puestoId!);
   const solicitud = {
@@ -96,7 +108,7 @@ async function darDeAltaDesde(
 
 /** Un inicio anterior a la jornada queda en la auditoría con su motivo. */
 async function auditarPrimerDia(
-  { auditoria }: DependenciasDelReparto,
+  { auditoria }: DependenciasDeLasAltas,
   fechaDeLaJornada: string,
   altas: Array<Nueva & Alta>,
 ): Promise<void> {
@@ -112,16 +124,16 @@ async function auditarPrimerDia(
 
 /** Una alta por cada primer día distinto: la relación de cada quien empieza cuando empezó a trabajar (CT arts. 18 y 19). */
 async function darDeAltaPorDia(
-  dependencias: DependenciasDelReparto,
+  dependencias: DependenciasDeLasAltas,
   operador: Operador,
-  { nuevas, datos }: { nuevas: Nueva[]; datos: DatosDeLasAltas },
+  { nuevas, datos }: { nuevas: Nueva[]; datos: DatosDeLasAltas<PorDarDeAlta> },
 ): Promise<Map<number, Alta>> {
   const fichas = new Map<number, Alta>();
   for (const primerDia of new Set(nuevas.map((n) => n.primerDia))) {
     const grupo = nuevas.filter((n) => n.primerDia === primerDia);
     const altas = await darDeAltaDesde(dependencias, operador, { grupo, datos });
     const conFicha = grupo.map((nueva, i) => ({ ...nueva, ...altas[i]! }));
-    await auditarPrimerDia(dependencias, datos.jornada.instantanea().fecha, conFicha);
+    await auditarPrimerDia(dependencias, datos.fecha, conFicha);
     conFicha.forEach((alta) => fichas.set(alta.posicion, alta));
   }
   return fichas;
@@ -133,11 +145,11 @@ async function darDeAltaPorDia(
  * @throws AccesoDenegado sin `planilla.trabajadores.crear`, JornadasAnterioresSinRepartir, PrimerDiaInvalido o
  *   MotivoDelPrimerDiaRequerido.
  */
-export async function darDeAltaALasNuevas(
-  dependencias: DependenciasDelReparto,
+export async function darDeAltaALasNuevas<Persona extends PorDarDeAlta>(
+  dependencias: DependenciasDeLasAltas,
   operador: Operador,
-  datos: DatosDeLasAltas,
-): Promise<PersonaConFicha[]> {
+  datos: DatosDeLasAltas<Persona>,
+): Promise<(Persona & { trabajadorId: string; altaEnElReparto: boolean; posibleDuplicado: boolean })[]> {
   const hayNuevas = datos.asistentes.some(({ personaNueva }) => personaNueva);
   if (hayNuevas && !datos.permisos.puedeDarDeAlta) {
     throw new AccesoDenegado(

@@ -1,6 +1,7 @@
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type * as puertos from '../../aplicacion/puertos/puertos-de-dias.js';
 import { asistenciasDelDia, diasDeCuadrilla } from './dias-de-cuadrilla.tablas.js';
+import { revisionesDelDia } from './revisiones-y-borradores-del-dia.tablas.js';
 import { renglonesDelDia, tarjetasDelDia } from './tarjetas-del-dia.tablas.js';
 
 /** Cada tabla del día se escribe con una sola inserción. */
@@ -24,5 +25,9 @@ export class RepositorioDeDiasDrizzle implements puertos.RepositorioDeDias {
 
   async agregarRenglones(filas: puertos.FilaDeRenglon[]): Promise<void> {
     if (filas.length > 0) await transaccionEnCurso().insert(renglonesDelDia).values(filas);
+  }
+
+  async agregarRevisiones(filas: puertos.FilaDeRevision[]): Promise<void> {
+    if (filas.length > 0) await transaccionEnCurso().insert(revisionesDelDia).values(filas);
   }
 }
