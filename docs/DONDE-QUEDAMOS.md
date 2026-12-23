@@ -107,18 +107,20 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
 - **También en `main`: CXC-4 y CXC-4c** (saldo a favor y su devolución; Ventas y cobros `0014` a `0016`), **CT-ORI-ec** y **CT-ORI-d** (Libro de compras `0046`).
   Suite s40, en verde a la primera (77 min con 6 workers, con los agentes trabajando): servidor 2436 archivos / 20388 pruebas, cliente 843 / 6054,
   generador 6 / 55.
-- **En marcha (2026-12-23, madrugada): tres tandas y dos consultas a la vez**, copias en `herramientas/`:
+- **En marcha (2026-12-23, madrugada): cuatro tandas y dos consultas a la vez**, copias en `herramientas/`:
   - `arrancar-tanda-2026-12-22k.js` (flujo `wf_00747ea5-627`, base `bfd71d09`): le quedan VCJ-8 y CXC-6. PL-8g agotó ahí sus
     tres rondas de corrección y pasó a la 22l.
   - `arrancar-tanda-2026-12-22l.js` (flujo `wf_91a848cf-77d`, base `b739265d`, estado en `estado-2026-12-22l.json`): PL-8g (cuarta ronda) y
-    luego PL-10d; CT-ORI-f, CT-ORI-ec y CT-INV-bc; CXC-5 y luego CXC-8; VCJ-6 y luego VCJ-7; CU-CT-c; CU-5de, luego CU-7h y luego CU-AR.
+    luego PL-10d; CT-ORI-f; CXC-5 y luego CXC-8; VCJ-6 y luego VCJ-7; CU-CT-c; CU-5de, luego CU-7h y luego CU-AR.
   - La 22m (flujo `wf_4416cf58-c62`) terminó: QA-R aprobado y unido en la rama `integracion-b`.
   - `arrancar-tanda-2026-12-22n.js` (flujo `wf_23a8cea0-0b0`, base `90adc5a2`, que es la rama `integracion` con CXC-4 y CT-ORI-ec ya unidos): VCJ-4j, CXC-7,
     CXC-1s y PL-CU, cada uno con sus pantallas.
+  - `arrancar-tanda-2026-12-22o.js` (flujo `wf_c2071e60-20a`, base `8e26324a`, que es `integracion-b` con QA-R y CT-INV-bc ya unidos): CT-ORI-g y luego AF-3d; INV-5d;
+    INV-SF; QA-R2, cada uno con sus pantallas.
   - Flujo `wf_f84e9301-b30`: diseños de datos de CXC-4d, CU-5g y CU-9d, validados antes de programar. Flujo `wf_26ac69ef-530`: revisión independiente de las
     herramientas nuevas de pruebas. La consulta del mes de la retención de IVA (`wf_c5b035a1-d6d`) terminó: es el paso LV-9.
   - **Uniéndose en `integracion-b`** (falta la suite s41): QA-R, las herramientas nuevas (pruebas con la aplicación empaquetada, corridas que siguen solas, turno de
-    memoria y TypeScript 7 en la revisión rápida) y CT-INV-bc; después VCJ-4j, VCJ-8 y CXC-6.
+    memoria y TypeScript 7 en la revisión rápida) y CT-INV-bc, ya unidos y con la suite corriendo; después VCJ-4j, VCJ-8 y CXC-6.
   - **Para retomar si se corta:** ver con `herramientas/avance.py <flujo>` en qué quedó cada paso, guardar lo de sus worktrees y escribir una tanda
     de continuación (`resumeFromRunId` repite pasos terminados).
 - **Después:** CXC-3b-R (tras VCJ-8), VCJ-9, VCJ-11 a VCJ-15, CT-INV-c, PL-8b, las filas PL-8f-*, PL-FTa, PL-0c con PL-JC, PL-11 y PL-GA, CU-9c y las pruebas en el navegador
