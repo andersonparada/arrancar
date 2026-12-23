@@ -8083,7 +8083,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   propio; «Renta en especie» ofrece las siembras de las divisiones y avisa si en algún lote manda otro contrato; los avisos van uno por
   contrato y el de la siembra en el terreno se puede ocultar. Sin migraciones ni permisos. Detalle en
   `docs/modulos/diseno-centros-de-costo.md`, «PA-DIVb, decisiones al programarlo».
-- **2026-12-23, CT-ORI-m: diseño de datos, por validar.** Cada línea de partida guarda el rol y la llave del enlace que le dio su cuenta, para
-  reconocer lo ya contabilizado sin mirar el enlace de hoy. Una migración de Contabilidad, sin tablas nuevas; va después de CT-FI y antes del primer
-  cliente. Suma dos hallazgos de la misma causa (H8 y H9) y deja seis preguntas. Detalle en `docs/modulos/diseno-contabilidad.md`,
-  «CT-ORI-m: diseño de datos (2026-12-23)».
+- **2026-12-23, CT-ORI-m: diseño de datos, validado por el contador y por confirmar por el representante.** Cada línea de partida guarda el rol y la
+  llave del enlace que le dio su cuenta, para reconocer lo ya contabilizado sin mirar el enlace de hoy. Una migración de Contabilidad, sin tablas
+  nuevas; va después de CT-FI y antes del primer cliente. Con los ajustes del contador y de la revisión: manda el ejercicio de la partida y no la fecha
+  del faltante (cambia B-P4 y CU-AR), suma H8, H9 y H11, y deja la reclasificación bancaria (H10) en un paso nuevo, **CT-ORI-n**, también antes del
+  primer cliente. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-m: diseño de datos (2026-12-23)».
