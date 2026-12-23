@@ -6,6 +6,7 @@ import { CarteraAlEntregar } from '../../apoyo/ventas/cartera-al-entregar.js';
 import { recibosDeLaVenta } from '../../apoyo/ventas/cartera-de-venta.js';
 import { CreditoDeVenta } from '../../apoyo/ventas/credito-de-venta.js';
 import { dejarRastroDeLaEntrega } from '../../apoyo/ventas/rastro-de-entrega.js';
+import { exigirQuienVende } from '../../apoyo/ventas/exigir-quien-vende.js';
 import { ResolutorDeCobroDirecto } from '../../apoyo/ventas/resolutor-de-cobro-directo.js';
 import { DescargaDeVenta, type DescargaHecha } from '../../apoyo/ventas/descarga-de-venta.js';
 import {
@@ -44,14 +45,15 @@ export class EntregarVenta extends CasoDeUsoConFuncion<SolicitudDeEntrega, Venta
     this.cartera = new CarteraAlEntregar(dependencias);
   }
 
-  protected override antesDeAbrir(operador: Operador): Promise<AsignacionesDelUsuario> {
+  protected override async antesDeAbrir(operador: Operador): Promise<AsignacionesDelUsuario> {
+    exigirQuienVende(operador);
     return this.dependencias.permisosDeUsuario.enCuenta(operador.usuarioId, operador.cuentaId);
   }
 
   /**
    * Entrega un pedido: descarga la mercadería, cobra lo que falte, crea el cargo si hay anticipo o crédito y avisa que
    * ya es una venta. Una segunda entrega del mismo pedido se rechaza, así un doble toque no cobra dos veces.
-   * @throws RecursoNoEncontrado, PedidoNoEntregable, PagoNoCuadra, TurnoNoAbierto, CreditoNoDisponible,
+   * @throws SuperaccesoNoVende, RecursoNoEncontrado, PedidoNoEntregable, PagoNoCuadra, TurnoNoAbierto, CreditoNoDisponible,
    * LimiteDeCreditoExcedido, MotivoDeControlObligatorio, SinExistencia y las reglas de la descarga.
    */
   protected async correr(

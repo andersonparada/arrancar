@@ -1079,7 +1079,7 @@ Migraciones: `0001_rec1_recetas`, `0002_rec3_ordenes`, `0003_rec5_consumos_por_v
 
 En una transacción:
 
-1. **Autoriza** (permiso y caja) y después revisa la idempotencia (§4.7).
+1. **Autoriza** (permiso y caja) y después revisa la idempotencia (§4.7). El superacceso se rechaza aquí, con cualquier forma, y también al entregar un pedido (VCJ-8, punto 32).
 2. Turno abierto de la caja (`for share`); forma activa y permitida para esa caja y usuario (§3.3); con forma de control, además `ventas.vender-control`.
 3. Reglas de la forma (§3.5) y del motivo (§3.8); **el servidor calcula** precios y descuentos (§4.3); condición (§4.4), límite de crédito (§6.5).
 4. Correlativo de la forma. Guarda venta, líneas, pagos y foto.
@@ -1938,10 +1938,10 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | CXC-6d | «Otro cargo» es una deuda sin factura (recibo de control, sin retención) y, en el saldo a favor inicial, si es anticipo de un servicio y su fecha pactada («CXC-6», respuesta del representante, puntos 5, 8 y 12). **De VCJ-8:** el punto 28 (mover la fecha de inicio con ventas ya registradas) y esta ayuda en el saldo a favor inicial: «Si es el anticipo de un pedido que falta entregar, tome el pedido al crédito y sin anticipo, y al entregarlo aplíquele este saldo». **Pendiente; antes de la primera empresa en producción** | backend + frontend | CXC-6, VCJ-8 | — | — |
 | **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b) | backend / frontend | CXC-4 | VCJ-7 | — |
 | **CXC-8** / CXC-8c | Castigos y recuperaciones; usan la función de fecha mínima de CXC-6 (se comprueba al unir) | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
-| **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento` | backend + frontend — **hecho, salvo VCJ-8a y VCJ-8b** (2026-12-23, con la segunda revisión aplicada, el visto bueno de `seguridad` y el punto 26 y los puntos 27, 29 y 30 con sus pruebas; ver «VCJ-8: Respuesta del representante del usuario») | CXC-3b, VCJ-5 | CXC-7 | — |
+| **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento`; **el superacceso no vende ni entrega** (punto 32 y sus pruebas) | backend + frontend — **hecho, salvo VCJ-8a y VCJ-8b** (2026-12-23, con la segunda revisión aplicada, el visto bueno de `seguridad` y el punto 26 y los puntos 27, 29 y 30 con sus pruebas; ver «VCJ-8: Respuesta del representante del usuario») | CXC-3b, VCJ-5 | CXC-7 | — |
 | **VCJ-8a** | Alta rápida de cliente en el mostrador (`cuentas-por-cobrar.clientes.alta-rapida`) y límite de crédito de cliente nuevo (`credito.limite_de_cliente_nuevo`, Q0.00) | backend + frontend; revisa `seguridad` | VCJ-8 | — | Antes del primer cliente |
 | **VCJ-8b** | Depositar el efectivo de las ventas directas de contado (hoy solo queda en `pagos_de_venta`); lo diseña `arquitecto-de-datos`; lo que se lee de `pagos_de_venta` siempre pide un período y, sin `cajas.ver-todas` ni la directa asignada, el total se marca PARCIAL | backend + frontend | VCJ-8 | — | Antes del primer cliente |
-| **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado; **pendiente de CXC-4:** (a) quitar una aplicación trasladada anula solo la diferencia perdonada de su mismo comprobante, no todas las de ese cobro en la factura (`quitar-aplicacion-de-cobro.ts`: CV-1 de Q600 y CV-2 de Q400 pagados con Q0.50 perdonados en cada uno; al quitar la de Q599.50 la factura debe quedar debiendo Q600.00, no Q600.50); (b) el traslado bloquea por id los cobros con aplicaciones vigentes antes que los cargos, y vuelve a leerlas, para no cruzarse con aplicar, quitar o anular; (c) al trasladar una aplicación que vino de un cruce, cerrar o trasladar también el cruce; **pendiente de CXC-6 (punto 8):** llave compuesta hacia `libro_de_ventas.retenciones_recibidas` en `retenciones_aplicadas` y `retenciones_de_venta`, y dictamen del contador sobre cómo se factura una deuda inicial sin factura; **de VCJ-8 (seguridad, 2026-12-23), obligatorio:** quien vendió en la directa ve la regularización de su venta (leer con la venta; crear y cambiar solo con la caja: políticas `_ver`, `_crear` y `_cambiar` en `regularizaciones`); hoy `estaRegularizada` le respondería «no» y se podría anular una venta que ya tiene factura (afecta también el reporte de lotes de Cultivos); **de VCJ-8 (punto 31):** una venta formal sigue también el punto 27 (nada anterior a la fecha de inicio); las facturas del mes de inicio anteriores a esa fecha van solo al libro (LV-I) | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
+| **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado; **pendiente de CXC-4:** (a) quitar una aplicación trasladada anula solo la diferencia perdonada de su mismo comprobante, no todas las de ese cobro en la factura (`quitar-aplicacion-de-cobro.ts`: CV-1 de Q600 y CV-2 de Q400 pagados con Q0.50 perdonados en cada uno; al quitar la de Q599.50 la factura debe quedar debiendo Q600.00, no Q600.50); (b) el traslado bloquea por id los cobros con aplicaciones vigentes antes que los cargos, y vuelve a leerlas, para no cruzarse con aplicar, quitar o anular; (c) al trasladar una aplicación que vino de un cruce, cerrar o trasladar también el cruce; **pendiente de CXC-6 (punto 8):** llave compuesta hacia `libro_de_ventas.retenciones_recibidas` en `retenciones_aplicadas` y `retenciones_de_venta`, y dictamen del contador sobre cómo se factura una deuda inicial sin factura; **de VCJ-8 (seguridad, 2026-12-23), obligatorio:** quien vendió en la directa ve la regularización de su venta (leer con la venta; crear y cambiar solo con la caja: políticas `_ver`, `_crear` y `_cambiar` en `regularizaciones`); hoy `estaRegularizada` le respondería «no» y se podría anular una venta que ya tiene factura (afecta también el reporte de lotes de Cultivos); **de VCJ-8 (punto 31):** una venta formal sigue también el punto 27 (nada anterior a la fecha de inicio); las facturas del mes de inicio anteriores a esa fecha van solo al libro (LV-I); La venta formal conserva el rechazo al superacceso, con su prueba (VCJ-8, punto 32) | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
 | **VCJ-10** | Depósito de turno con Bancos | backend + frontend | VCJ-5, VC-0b | VCJ-8 | — |
 | **VCJ-11** | Avisos de prescripción y estado de cuenta con clase | backend + frontend | VCJ-8, CXC-7 | VCJ-9 | — |
 | VCJ-12 | Eventos y reglas de Contabilidad, con los roles de §24.8-B, D, E y H; **pendiente de CXC-4:** el asiento de la anulación de un cobro usa la `fechaDeAnulacion` del evento; la retención sobre un saldo inicial abona Clientes por el total y carga Bancos (neto) e «IVA retenido por compensar»; su ISR va a «ISR por pagar» o a «ISR pagado en exceso» (CXC-6, punto 8); **de VCJ-8:** un pedido pendiente no asienta venta; el pago con `cobroId` lo asienta solo `cobro_registrado`; el costo, solo Inventarios; del combo, solo la línea padre; la `devolucion` de una anulación no lleva asiento propio; lo que se revierte sale de `aplicaciones` y `saldoAFavorCentavos`, nunca de `esAnticipo` (punto 29) | backend | VCJ-9, CT-3, VCJ-4j | — | Contador (S-e, S-f) |
@@ -2697,7 +2697,7 @@ _Responde los cuatro hallazgos de la tercera revisión, comprobados leyendo el c
 - Rige en la caja con turno y en la venta directa, con cualquier medio y con la carga abierta o cerrada. El propio día de inicio se acepta. Sin fecha de inicio no hay límite.
 - **Error:** `fecha_anterior_al_inicio`, en el campo `fecha`, con la misma función de dominio de CXC-6 (`exigirFechaDesdeElInicio`). La importación conserva su código propio (§25.20.2).
 - **Cuándo se revisa:** al preparar la venta o la entrega, después de buscar la clave de idempotencia y antes de escribir. Un reintento de una venta ya creada la sigue devolviendo. Al rechazar no quedan venta, pago, recibo, cargo ni evento, y no se gasta ningún número ni autorización. La pantalla conserva lo escrito.
-- `ventas.retrofechar` no exime; tampoco una segunda persona ni el superacceso.
+- `ventas.retrofechar` no exime; tampoco una segunda persona. El superacceso no registra ni entrega ventas, con ninguna fecha ni forma: se le rechaza antes, con `superacceso_no_vende` (403, punto 32).
 
 | Caso | Mensaje |
 |---|---|
@@ -2748,7 +2748,8 @@ Límites de ese camino: necesita la función crédito y `ventas.credito`, y el s
 | Pedido del 28/11/2026 sin anticipo | Aceptado |
 | Los mismos casos con fecha 01/12/2026, o en una empresa sin fecha de inicio | Aceptados |
 | Con la carga cerrada | El mensaje agrega que hay que reabrirla (crédito, mixta y anticipo) |
-| Con `ventas.retrofechar` y con el superacceso | Rechazado igual |
+| Con `ventas.retrofechar` | Rechazado igual, con `fecha_anterior_al_inicio` |
+| Superacceso, con fecha anterior o de hoy, al vender y al entregar | 403 `superacceso_no_vende`, sin rastro (punto 32) |
 | Fecha de inicio futura: vender hoy y entregar un pedido | Rechazado, con el mensaje de inicio futuro |
 
 **b) Eventos.** Sumados por `ventaId` y `cobroId`, Clientes, Anticipos de clientes, ingreso y dinero quedan en cero. Las anulaciones llevan la fecha del día en que se hicieron. La prueba revisa el contenido, no solo los nombres.
@@ -2806,8 +2807,70 @@ Límites de ese camino: necesita la función crédito y `ventas.credito`, y el s
 **Cómo quedó programado (2026-12-23):**
 
 - La revisión de la fecha está en `ResolutorDeFecha` (venta) y `RevisorDeEntrega` (entrega), con `FechaAnteriorAlInicio`. Las pantallas no cambian: ya muestran el mensaje del servidor y conservan lo escrito.
-- El superacceso no llega a la revisión de la fecha: vender con una forma de control le responde antes `sin_permiso` (403). Queda rechazado, pero por otro motivo. **Pendiente** de revisar con `seguridad` si el superacceso debe poder vender.
+- Revisado con `seguridad` (2026-12-23): el superacceso no vende ni entrega. La regla es explícita y va antes de los permisos y de la fecha (punto 32).
 - Un pago con dos recibos de un turno cerrado se devuelve en una sola anulación, por el total, con un contramovimiento por el movimiento de cada recibo (así el índice único protege a los dos).
+
+#### VCJ-8: Respuesta del representante del usuario (2026-12-23): el superacceso no vende ni entrega
+
+_Responde el pendiente de «Cómo quedó programado (2026-12-23)». Se comprobó leyendo el código, sin correr pruebas. No se escala: aplica un criterio ya usado y no cambia una decisión del dueño, que puede revisarla y cambiarla. Sigue la numeración de VCJ-8. El punto 32 se hace en este paso, antes de unirlo; el 33 va aparte. No pide migración, permisos ni variables nuevas._
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `seguridad` | El superacceso no debe registrar ventas, con ninguna forma. El 403 es correcto, pero sale por casualidad: `RegistrarVenta` vuelve a leer los permisos de la cuenta y ahí soporte normalmente no tiene filas. Halló un hueco de gravedad media: soporte sí puede **entregar y cobrar un pedido** de contado, o ya pagado, en una caja con turno, y ahí nace la venta. Pide una regla explícita en los dos casos de uso, con código propio, y pruebas que miren el código del error y el rastro. Se apoya en OWASP (privilegio mínimo) y NIST SP 800-53, AC-5 y AC-6(2) |
+| `representante-del-usuario` | Conforme. Se confirmó en el código que `EntregarVenta` no revisa permisos en ese caso. La extensión a todo lo que mueve dinero va en un paso aparte (punto 33) |
+
+**32. El superacceso no registra ventas ni entrega pedidos.**
+
+| Quién | Qué intenta | Resultado |
+|---|---|---|
+| Superacceso | Registrar una venta o un pedido: cualquier forma, condición, caja y fecha | 403 `superacceso_no_vende`, sin rastro |
+| Superacceso | Entregar un pedido, cobre o no | 403 `superacceso_no_vende`; el pedido sigue pendiente |
+| Superacceso | Ver ventas y pedidos, y cambiar la configuración | Como hoy |
+| Usuario de la empresa | Vender o entregar | Como hoy, según sus permisos |
+
+- **Mensaje:** «Soporte no registra ni entrega ventas: debe hacerlo un usuario de la empresa».
+- **Dónde se revisa:** al empezar los dos casos de uso (`antesDeAbrir`), antes de leer permisos, abrir la transacción, buscar la caja, el pedido o la clave de idempotencia, y revisar la fecha. Es una sola función en `aplicacion/apoyo/ventas/` que mira `operador.esSuperacceso`, con un error de la familia `AccesoDenegado`.
+- **No depende de los permisos:** se rechaza aunque ese usuario tenga un rol en la cuenta. No cambian `enCuenta` ni `ResolutorDeAcceso`, que usa toda la aplicación.
+- **Pantallas:** no cambian. Muestran el mensaje del servidor y conservan lo escrito. Soporte puede seguir abriendo el mostrador para guiar a un cliente.
+- **Por qué:** el superacceso no da atajos (punto 20 de la respuesta sobre devoluciones) y Bancos ya responde `superacceso_no_aprueba`. Quien vende responde por el dinero, el número y la mercadería, y soporte no trabaja en la empresa. `core.bitacora_superacceso` anota que entró, no cada venta.
+- **Es una regla nueva:** el punto 20 trataba del bloqueo de 30 días y la otra respuesta, de autorizar devoluciones. Ninguno decía si soporte puede registrar ventas.
+- **Predeterminado:** se rechaza siempre. **Configurable:** no. La configuración solo la cambia soporte, así que el interruptor quedaría en manos de quien la regla limita. No es una exigencia de ley, sino un control. Quien deba vender usa su propio usuario de la empresa, con sus permisos. Vale para todo rubro y régimen.
+- **Riesgo que queda:** soporte administra usuarios, así que podría crear uno en la empresa y vender con él. Esta regla no lo impide; se revisa en el punto 33.
+
+**Pruebas para cerrarlo**
+
+| # | Caso | Qué se comprueba |
+|---|---|---|
+| 1 | API: soporte vende de contado con fecha 28/11/2026 y con fecha de hoy, en la caja con turno y en la directa. Reemplaza «el superacceso tampoco la registra» y su comentario en `cuentas-por-cobrar-ventas-fecha-de-inicio.api.prueba.ts` | 403, código `superacceso_no_vende` y `rastro()` igual antes y después. La fecha de hoy demuestra que no depende de la fecha |
+| 2 | API: soporte toma un pedido sin anticipo | El mismo 403, sin rastro |
+| 3 | API: el dueño toma un pedido de contado sin anticipo en una caja con turno abierto, y soporte intenta entregarlo y cobrarlo | El mismo 403; sigue `pendiente` y no hay pago, recibo ni evento nuevo. Después el dueño lo entrega con el mismo cuerpo y pasa. **Se escribe primero:** según el código, hoy falla |
+| 4 | API: soporte entrega un pedido ya pagado con el anticipo, sin cobrar | El mismo 403; sigue `pendiente` |
+| 5 | Unidad, en `RegistrarVenta` y `EntregarVenta`: operador con `esSuperacceso: true` y un rol de acceso total | Se rechaza igual |
+
+**33. Soporte y lo demás que mueve dinero (paso nuevo SOP-1; no frena VCJ-8).**
+
+- **Criterio para Ventas y cobros:** soporte consulta y configura, pero no registra, entrega, cobra, devuelve, anula, deposita ni abre o cierra turnos. Hoy es desigual: los movimientos de caja le dan 403 por la misma casualidad. En cambio, `seguridad` no vio en el código nada que le impida cobrar, abrir un turno a su nombre o anular una venta del día si otra persona la autoriza.
+- **Primero, el inventario:** `seguridad` lista qué puede hacer hoy el superacceso con dinero en cada módulo, incluidas las ventas de Ganadería y de Activos fijos, y propone una sola regla del core en vez de una por caso de uso. Revisa también la carga de saldos iniciales, por si soporte la hace al dar de alta una empresa, y la creación de usuarios.
+- **Dos puntos por revisar:** en Bancos, soporte puede autorizar una conciliación que él mismo elaboró (`bancos/dominio/conciliacion.ts`, `autorizar`). En Cuentas por pagar, una decisión acordada dice «Quien registra no autoriza, salvo Propietario y superacceso».
+- **Lo que se preguntará al dueño, ya con el inventario:** si cambia esa decisión de Cuentas por pagar. Recomendación: que soporte tampoco autorice ahí. Mientras no responda, Cuentas por pagar queda como está.
+- **Cuándo:** antes del primer cliente.
+
+**34. Cambios en los documentos**
+
+| Dónde | Cambio |
+|---|---|
+| Punto 27, viñeta de `ventas.retrofechar` | «`ventas.retrofechar` no exime; tampoco una segunda persona. El superacceso no registra ni entrega ventas, con ninguna fecha ni forma: se le rechaza antes, con `superacceso_no_vende` (403, punto 32)» |
+| Punto 30a, fila «Con `ventas.retrofechar` y con el superacceso» | Se parte en dos: «Con `ventas.retrofechar`: rechazado igual, con `fecha_anterior_al_inicio`» y «Superacceso, con fecha anterior o de hoy, al vender y al entregar: 403 `superacceso_no_vende`, sin rastro (punto 32)» |
+| «Cómo quedó programado (2026-12-23)», viñeta del superacceso | «Revisado con `seguridad` (2026-12-23): el superacceso no vende ni entrega. La regla es explícita y va antes de los permisos y de la fecha (punto 32)» |
+| §11.1, paso 1 | Agregar: «El superacceso se rechaza aquí, con cualquier forma, y también al entregar un pedido (VCJ-8, punto 32)» |
+| §24.5, VCJ-8 | El «hecho» incluye el punto 32 y sus pruebas |
+| §24.5, VCJ-9 | Agregar: «La venta formal conserva el rechazo al superacceso, con su prueba (VCJ-8, punto 32)» |
+| §24.5, fila nueva SOP-1 | «Soporte solo consulta y configura en lo que mueve dinero (VCJ-8, punto 33): inventario de `seguridad`, regla común del core y pruebas. Antes del primer cliente» |
+| `docs/PLAN.md`, bitácora | «2026-12-23 — VCJ-8: el superacceso no registra ventas ni entrega pedidos (`superacceso_no_vende`); SOP-1 revisa lo demás que mueve dinero» |
+| `docs/DONDE-QUEDAMOS.md` | SOP-1 se suma a lo obligatorio antes del primer cliente, con la pregunta pendiente sobre Cuentas por pagar |
+| SOP-1 | Soporte solo consulta y configura en lo que mueve dinero (VCJ-8, punto 33): inventario de `seguridad`, regla común del core y pruebas. **Antes del primer cliente** | backend | VCJ-8 | — | — |
 
 ### 24.6 Cambios exactos a código ya programado
 

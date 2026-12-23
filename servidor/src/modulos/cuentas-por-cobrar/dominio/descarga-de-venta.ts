@@ -2,13 +2,13 @@ import type { LineaCalculada } from './calculo-de-lineas.js';
 
 export type EstadoDeDescarga = 'no_aplica' | 'pendiente' | 'hecha' | 'revertida';
 
-/** Las líneas que sacan existencia al vender: artículos y platillos por existencia; el combo, por sus componentes. */
 /** Lo que de una línea importa para descargarla. */
 export type LineaPorDescargar = Pick<
   LineaCalculada,
   'orden' | 'descarga' | 'articuloId' | 'loteId' | 'cantidad' | 'descripcion'
 >;
 
+/** Las líneas que sacan existencia al vender: artículos y platillos por existencia; el combo, por sus componentes. */
 export const lineasConDescarga = <Linea extends LineaPorDescargar>(lineas: readonly Linea[]): Linea[] =>
   lineas.filter((linea) => linea.descarga === 'existencia' && linea.articuloId !== null);
 

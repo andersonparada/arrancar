@@ -20,6 +20,7 @@ import { CreditoDeVenta } from '../../apoyo/ventas/credito-de-venta.js';
 import { DescargaDeVenta } from '../../apoyo/ventas/descarga-de-venta.js';
 import { claveDeCorrelativo } from '../../apoyo/numeraciones/presentar-numeraciones.js';
 import type { DependenciasDeVentas } from '../../apoyo/ventas/dependencias-de-ventas.js';
+import { exigirQuienVende } from '../../apoyo/ventas/exigir-quien-vende.js';
 import { ElegirNumeracion } from '../../apoyo/ventas/elegir-numeracion.js';
 import { hashDelContenido } from '../../apoyo/ventas/hashes-de-venta.js';
 import { PrepararVenta } from '../../apoyo/ventas/preparar-venta.js';
@@ -76,6 +77,7 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
    * pedido como anticipo. El servidor pone los precios, el número y las fechas. Un reintento con la misma clave y el mismo
    * contenido responde la venta ya creada (§4.7).
    * @throws RecursoNoEncontrado si la caja, la forma o el cliente no existen o el operador no los ve.
+   * @throws SuperaccesoNoVende si quien vende es soporte.
    * @throws AccesoDenegado si falta un permiso de los que pide la caja o la fecha.
    * @throws ClaveDeIdempotenciaReutilizada si la clave ya se usó con otro contenido.
    */
@@ -94,7 +96,8 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
    * Los permisos se leen antes de abrir la transacción: `PermisosDeUsuario` usa su propia conexión del grupo, y con
    * muchas ventas a la vez, cada una con su transacción abierta pidiendo otra conexión, el grupo se agotaría.
    */
-  protected override antesDeAbrir(operador: Operador): Promise<AsignacionesDelUsuario> {
+  protected override async antesDeAbrir(operador: Operador): Promise<AsignacionesDelUsuario> {
+    exigirQuienVende(operador);
     return this.dependencias.permisosDeUsuario.enCuenta(operador.usuarioId, operador.cuentaId);
   }
 

@@ -7783,3 +7783,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23 — VCJ-8, segunda revisión:** la devolución de una anulación no se anula desde Caja, la entrega de un mixto no propone cobro, la ficha dice qué pasó con el dinero, la venta directa autoriza lo recibido y la migración (`0019`) suma restricciones; visto bueno de `seguridad` a la política de la venta directa.
 - **2026-12-23 — VCJ-8:** cobrar un pedido en la venta directa pide `ventas.vender-sin-turno`; entregarlo sin recibir dinero, no.
 - **2026-12-23 — VCJ-8, tercera revisión:** no se registran ventas entregadas ni anticipos anteriores a la fecha de inicio; los eventos de venta llevan cliente y cargo; se completan las pruebas de anulación, anticipo reservado y venta directa.
+- **2026-12-23 — VCJ-8:** el superacceso no registra ventas ni entrega pedidos (`superacceso_no_vende`); SOP-1 revisa lo demás que mueve dinero.

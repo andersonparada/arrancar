@@ -46,7 +46,6 @@ export type ColumnasDeVenta = Cols<
   | 'fecha'
   | 'entrega'
   | 'fechaDeEntrega'
-  | 'fechaDeEntrega'
   | 'entregadaEn'
   | 'cuentaId'
   | 'clienteId'
