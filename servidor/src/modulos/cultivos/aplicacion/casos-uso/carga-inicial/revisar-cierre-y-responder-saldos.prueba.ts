@@ -30,6 +30,7 @@ const revisar = () =>
       localidadesQueVe: async () => localidadesQueVe,
       ciclosConCorteDesde: async () => 0,
       costosAntesDe: async () => [],
+      revisionDeSaldosIniciales: async () => [],
     },
   }).ejecutar(operador, { fechaDeInicio: '2027-01-01' });
 

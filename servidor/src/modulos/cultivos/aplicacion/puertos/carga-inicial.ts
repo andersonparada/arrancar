@@ -92,6 +92,18 @@ export interface ResumenDeCargaInicial {
   localidades: number;
 }
 
+/** Un registro por revisar de los saldos iniciales: compras anteriores cargadas aparte o un corte distinto. */
+export interface RenglonDeRevisionDeSaldos {
+  hallazgo: 'compras_en_ciclo' | 'compras_en_bolsa' | 'corte_distinto';
+  registroId: string;
+  /** El ciclo o la localidad, o `null` si el operador no lo ve. */
+  nombre: string | null;
+  cantidad: number | null;
+  corte: string | null;
+  /** Cuántos registros de esta clase hay en toda la empresa. */
+  total: number;
+}
+
 /** Lo que Cultivos mira de sus registros para revisar la carga inicial y para cuidar la fecha de inicio. */
 export interface ConsultasDeCargaInicial {
   /** Los ciclos abiertos que ya empezaron antes de la fecha sin costo al corte, solo los que el operador ve (los primeros 100). */
@@ -106,4 +118,6 @@ export interface ConsultasDeCargaInicial {
   ciclosConCorteDesde(fecha: string): Promise<number>;
   /** Los registros vigentes con costo antes de la fecha, de toda la empresa (función `security definer`). */
   costosAntesDe(fecha: string): Promise<CostoAnterior[]>;
+  /** Los registros por revisar de toda la empresa (hasta 100 por clase), nombrados con lo que ve el operador. */
+  revisionDeSaldosIniciales(fechaDeInicio: string): Promise<RenglonDeRevisionDeSaldos[]>;
 }

@@ -8,6 +8,7 @@ import { datosValidosDeCiclo, exigirFecha, exigirSiembraAntesDeCosecha, type Dat
 import type { ConfiguracionDeCosechasDelCiclo } from './configuracion-de-cosechas-del-ciclo.js';
 import type { ParcelaDeCiclo } from './parcelas-de-siembra.js';
 import type { ClaseDeCiclo } from './reglas-de-clase.js';
+import { enDiaMesAnio } from './subproducto-tras-cierre.js';
 
 export type CicloId = Identificador<'Ciclo'>;
 export type EstadoDeCiclo = 'planificado' | 'en_curso' | 'cerrado' | 'anulado';
@@ -166,7 +167,7 @@ export class Ciclo extends Entidad<CicloId> {
     this.exigirAbierto();
     const { saldoInicialEn } = this.propiedades;
     if (saldoInicialEn !== null && saldoInicialEn !== fechaDeCorte)
-      throw new CicloInvalido(`El saldo inicial del ciclo ya tiene fecha de corte (${saldoInicialEn}).`);
+      throw new CicloInvalido(`El saldo inicial del ciclo ya tiene fecha de corte (${enDiaMesAnio(saldoInicialEn)}).`);
     this.propiedades = { ...this.propiedades, saldoInicialEn: fechaDeCorte };
     this.ponerEnCurso();
   }

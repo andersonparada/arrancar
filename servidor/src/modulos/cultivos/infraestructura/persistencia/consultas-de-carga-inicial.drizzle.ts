@@ -4,11 +4,13 @@ import { localidades } from '../../../empresas/infraestructura/persistencia/loca
 import type {
   ConsultasDeCargaInicial,
   RegistroDeCarga,
+  RenglonDeRevisionDeSaldos,
   ResumenDeCargaInicial,
 } from '../../aplicacion/puertos/carga-inicial.js';
 import type { CostoAnterior, TipoDeCostoAnterior } from '../../dominio/costos-antes-del-inicio.js';
 import { ciclos } from './ciclos.tablas.js';
 import { plantaciones } from './plantaciones.tablas.js';
+import { revisionDeSaldosSql, type FilaDeRevision } from './revision-de-saldos.sql.js';
 
 /** La revisión nombra hasta 100 registros por aviso y cuenta el resto con el resumen de la empresa. */
 const LIMITE = 100;
@@ -72,6 +74,14 @@ export class ConsultasDeCargaInicialDrizzle implements ConsultasDeCargaInicial {
       tipo: tipo as TipoDeCostoAnterior,
       cantidad: Number(cantidad),
       primera,
+    }));
+  }
+
+  async revisionDeSaldosIniciales(fechaDeInicio: string): Promise<RenglonDeRevisionDeSaldos[]> {
+    const resultado = await transaccionEnCurso().execute<FilaDeRevision>(revisionDeSaldosSql(fechaDeInicio, LIMITE));
+    return resultado.rows.map(({ hallazgo, registro_id, nombre, cantidad, corte, total }) => ({
+      ...{ hallazgo, registroId: registro_id, nombre, cantidad, corte },
+      total: Number(total),
     }));
   }
 
