@@ -13,6 +13,7 @@ import {
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
+import type { DesgloseDelCierre } from '../../../core/contratos/cultivos-cierres.contratos.js';
 import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { fechaDeAnulacionPosterior, restriccionesDeAnulacion } from '../../../core/base-datos/restricciones.js';
@@ -56,6 +57,8 @@ const columnas = {
   /** El costo adicional y la rebaja de costo que pidió el cierre a Inventarios (cada uno, si hubo). */
   documentoAdicionalId: uuid(),
   documentoDeRebajaId: uuid(),
+  /** A qué entradas y salidas fue cada centavo (lo que anunció el cierre y repite la reapertura); nulo en los anteriores. */
+  desglose: jsonb().$type<DesgloseDelCierre>(),
   estado: text().$type<'vigente' | 'revertido'>().notNull().default('vigente'),
   fechaDeAnulacion: date(),
   anuladoEn: timestamp({ withTimezone: true }),

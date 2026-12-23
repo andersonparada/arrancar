@@ -82,7 +82,11 @@ export class ReabrirCiclo {
     const { ciclo, cierre, vigente, devuelta } = entrada;
     const deRenta = await repositorio.ajustesDe(vigente.id);
     const anulados = ajustesDeRentaAnulados(deRenta, { ciclo, fecha: vigente.fecha });
-    await publicadorDeEventos.publicar([...anulados, ...devuelta.eventos, new CicloReabierto(eventoDe(ciclo, cierre))]);
+    await publicadorDeEventos.publicar([
+      ...anulados,
+      ...devuelta.eventos,
+      new CicloReabierto({ ...eventoDe(ciclo, cierre), ...vigente.desglose }),
+    ]);
   }
 
   /** Una formación reabierta avisa de los repartos hechos sin ella desde la fecha del cierre. */

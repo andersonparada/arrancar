@@ -10,6 +10,7 @@ import type {
   ConsultasDeCierres,
   ConsultasParaCerrar,
   InventarioParaCerrar,
+  PedidoDeDesglose,
   MovimientoDelCiclo,
   RenglonDeCosechaParaCerrar,
   RepositorioDeCierres,
@@ -148,6 +149,15 @@ export class CierresEnMemoria implements RepositorioDeCierres, ConsultasDeCierre
   }
 }
 
+/** Todo sigue en bodega: la entrada absorbe su parte completa. */
+function repartoEnMemoria(parte: { movimientoDeEntradaId: string }, centavos: number) {
+  return {
+    movimientoDeEntradaId: parte.movimientoDeEntradaId,
+    ...{ absorbidoCentavos: centavos, aResultadosCentavos: 0, sinSalidaCentavos: 0, porSalida: [] },
+    ...{ tipoDeInventario: 'producto_terminado', tipoDeLaEntrada: 'producto_terminado' },
+  };
+}
+
 /** Inventarios en memoria: guarda lo que se le pide y todo entra al valor de las existencias. */
 export class InventarioParaCerrarEnMemoria implements InventarioParaCerrar {
   readonly pedidos: AjustePedido[] = [];
@@ -156,7 +166,13 @@ export class InventarioParaCerrarEnMemoria implements InventarioParaCerrar {
   async ajustar(_operador: Operador, pedido: AjustePedido) {
     this.pedidos.push(pedido);
     const monto = pedido.partes.reduce((suma, parte) => suma + parte.montoCentavos, 0);
-    return { documentoId: crypto.randomUUID(), absorbidoCentavos: monto, aResultadosCentavos: 0 };
+    const repartos = pedido.partes.map((parte) => repartoEnMemoria(parte, parte.montoCentavos));
+    return { documentoId: crypto.randomUUID(), absorbidoCentavos: monto, aResultadosCentavos: 0, repartos };
+  }
+  readonly desgloses: PedidoDeDesglose[] = [];
+  async desglosar(_operador: Operador, pedido: PedidoDeDesglose) {
+    this.desgloses.push(pedido);
+    return pedido.partes.map((parte) => repartoEnMemoria(parte, parte.montoCentavos));
   }
   async anular(_operador: Operador, entrada: { cierreId: string; clase: string }) {
     this.anulados.push({ cierreId: entrada.cierreId, clase: entrada.clase });

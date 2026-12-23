@@ -10,10 +10,13 @@ import type {
 } from '../../aplicacion/puertos/cierres.js';
 import { ajustesDeRentaAlCerrar } from './ajustes-de-renta-al-cerrar.tablas.js';
 import { cierresDeCiclo } from './cierres-de-ciclo.tablas.js';
+import { deterioroPorSalida } from './deterioro-por-salida.tablas.js';
+
+const TAMANO_DE_TANDA = 1000;
 
 export class RepositorioDeCierresDrizzle implements RepositorioDeCierres {
   async agregar(cierre: CierreNuevo): Promise<void> {
-    const { totales } = cierre;
+    const { totales, metodo } = cierre;
     await transaccionEnCurso()
       .insert(cierresDeCiclo)
       .values({
@@ -30,12 +33,27 @@ export class RepositorioDeCierresDrizzle implements RepositorioDeCierres {
         documentoAdicionalId: cierre.documentoAdicionalId,
         documentoDeRebajaId: cierre.documentoDeRebajaId,
         preciosDeReferencia: cierre.preciosDeReferencia,
-        coproductoAparte: cierre.metodo.coproductoAparte,
-        subproductoAparte: cierre.metodo.subproductoAparte,
-        sinProduccionEsperada: cierre.metodo.sinProduccionEsperada,
-        origenDelMetodo: cierre.metodo.origen,
+        ...{ coproductoAparte: metodo.coproductoAparte, subproductoAparte: metodo.subproductoAparte },
+        ...{ sinProduccionEsperada: metodo.sinProduccionEsperada, origenDelMetodo: metodo.origen },
+        desglose: cierre.desglose,
       });
     await this.agregarAjustes(cierre);
+    await this.agregarDeterioros(cierre);
+  }
+
+  private async agregarDeterioros({ id, empresaId, localidadId, desglose }: CierreNuevo): Promise<void> {
+    const filas = desglose.salidas
+      .filter((salida) => salida.deterioroCentavos > 0)
+      .map((salida) => ({
+        ...{ empresaId, localidadId, cierreId: id },
+        movimientoDeEntradaId: salida.movimientoDeEntradaId,
+        movimientoDeSalidaId: salida.movimientoId,
+        monto: deCentavos(salida.deterioroCentavos),
+      }));
+    for (let desde = 0; desde < filas.length; desde += TAMANO_DE_TANDA)
+      await transaccionEnCurso()
+        .insert(deterioroPorSalida)
+        .values(filas.slice(desde, desde + TAMANO_DE_TANDA));
   }
 
   private async agregarAjustes(cierre: CierreNuevo): Promise<void> {
@@ -78,6 +96,7 @@ export class RepositorioDeCierresDrizzle implements RepositorioDeCierres {
         fecha: cierresDeCiclo.fecha,
         documentoAdicionalId: cierresDeCiclo.documentoAdicionalId,
         documentoDeRebajaId: cierresDeCiclo.documentoDeRebajaId,
+        desglose: cierresDeCiclo.desglose,
       })
       .from(cierresDeCiclo)
       .where(and(eq(cierresDeCiclo.cicloId, cicloId), eq(cierresDeCiclo.estado, 'vigente')))

@@ -442,6 +442,13 @@
       "when": 1798003324242,
       "tag": "0062_cu_ct_c_recalculos_y_deterioro",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1798004546061,
+      "tag": "0063_cu_ct_c_desglose_del_cierre",
+      "breakpoints": true
     }
   ]
 }

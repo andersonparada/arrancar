@@ -1,3 +1,6 @@
+import type { DesgloseDelCierre } from '../../../core/contratos/cultivos-cierres.contratos.js';
+import type { PoliticaDelCostoEnEvento } from '../../../core/contratos/inventarios-costos.contratos.js';
+import type { RepartoDeAjusteDeCosto } from '../../../core/contratos/inventarios-produccion.contratos.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { RenglonDeCierre } from '../../dominio/liquidacion-del-cierre.js';
 import type { CierreDeCicloDto, MetodoDelCierre } from '../dto/cierre.dto.js';
@@ -97,6 +100,8 @@ export interface CierreNuevo {
   preciosDeReferencia: PrecioDeReferenciaDelCierre[];
   metodo: MetodoDelCierre;
   ajustesDeRenta: AjusteDeRentaNuevo[];
+  /** A qué corresponde cada centavo: se anuncia al cerrar y al reabrir; las salidas con deterioro se guardan aparte. */
+  desglose: DesgloseDelCierre;
 }
 
 /** El cierre vigente de un ciclo, con lo que hace falta para reabrirlo. */
@@ -105,6 +110,8 @@ export interface CierreVigente {
   fecha: string;
   documentoAdicionalId: string | null;
   documentoDeRebajaId: string | null;
+  /** Nulo en los cierres anteriores al desglose. */
+  desglose: DesgloseDelCierre | null;
 }
 
 export interface RepositorioDeCierres {
@@ -134,16 +141,23 @@ export interface AjustePedido {
   partes: Array<{ movimientoDeEntradaId: string; montoCentavos: number }>;
 }
 
-export interface AjusteHecho {
+export interface AjusteHecho extends PoliticaDelCostoEnEvento {
   documentoId: string;
   absorbidoCentavos: number;
   aResultadosCentavos: number;
+  /** Por entrada y por salida, a dónde fue. */
+  repartos: RepartoDeAjusteDeCosto[];
 }
+
+/** El deterioro por entrada que se quiere saber a qué salidas tocó. */
+export type PedidoDeDesglose = Pick<AjustePedido, 'fecha' | 'documentosDeEntrada' | 'cosechas' | 'partes'>;
 
 /** Las órdenes que el cierre le pide a Inventarios, que atiende por el mediador. */
 export interface InventarioParaCerrar {
   /** El monto es la suma de las partes: positivo crea un costo adicional y negativo, una rebaja de costo. */
   ajustar(operador: Operador, pedido: AjustePedido): Promise<AjusteHecho>;
+  /** Qué parte toca a lo que sigue en bodega y a cada salida, sin registrar nada. */
+  desglosar(operador: Operador, pedido: PedidoDeDesglose): Promise<RepartoDeAjusteDeCosto[]>;
   anular(
     operador: Operador,
     entrada: { cierreId: string; clase: 'costo_adicional' | 'rebaja_de_costo'; motivo: string },

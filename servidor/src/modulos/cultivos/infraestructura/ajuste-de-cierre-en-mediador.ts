@@ -2,7 +2,12 @@ import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import '../../core/contratos/inventarios-produccion.contratos.js';
 import '../../core/contratos/inventarios.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
-import type { AjusteHecho, AjustePedido, InventarioParaCerrar } from '../aplicacion/puertos/cierres.js';
+import type {
+  AjusteHecho,
+  AjustePedido,
+  InventarioParaCerrar,
+  PedidoDeDesglose,
+} from '../aplicacion/puertos/cierres.js';
 
 const MODULO = 'cultivos';
 
@@ -23,11 +28,25 @@ export class AjusteDeCierreEnMediador implements InventarioParaCerrar {
       base: 'valor',
       partes,
     });
+    const { ajusteDeLoSalido, obrasEnUso } = respuesta;
     return {
-      documentoId: respuesta.documentoId,
+      ...{ documentoId: respuesta.documentoId, repartos: respuesta.repartos },
+      ...{ ajusteDeLoSalido, obrasEnUso },
       absorbidoCentavos: respuesta.repartos.reduce((suma, r) => suma + r.absorbidoCentavos, 0),
       aResultadosCentavos: respuesta.repartos.reduce((suma, r) => suma + r.aResultadosCentavos, 0),
     };
+  }
+
+  async desglosar(operador: Operador, pedido: PedidoDeDesglose) {
+    const { fecha, documentosDeEntrada, cosechas, partes } = pedido;
+    const respuesta = await mediador.enviar(operador, 'inventarios.desglosar_por_salida', {
+      modulo: MODULO,
+      origenDeLasEntradas: cosechas,
+      fecha,
+      entradas: documentosDeEntrada,
+      partes,
+    });
+    return respuesta.repartos;
   }
 
   async anular(

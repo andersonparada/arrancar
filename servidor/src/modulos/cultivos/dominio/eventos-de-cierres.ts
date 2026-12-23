@@ -9,6 +9,7 @@ export type DatosDePlantacionRetirada = EventosDominio['cultivos.plantacion_reti
 /** Se cerró un ciclo (lo escuchará Contabilidad en CU-CT). */
 export class CicloCerrado extends EventoDominio<DatosDeCierreDeCiclo> {
   readonly nombre = 'cultivos.ciclo_cerrado';
+  override readonly version = 2;
 
   constructor(datos: DatosDeCierreDeCiclo) {
     super(datos);
@@ -18,6 +19,7 @@ export class CicloCerrado extends EventoDominio<DatosDeCierreDeCiclo> {
 /** Se reabrió un ciclo: compensa a `CicloCerrado`. */
 export class CicloReabierto extends EventoDominio<DatosDeCierreDeCiclo> {
   readonly nombre = 'cultivos.ciclo_reabierto';
+  override readonly version = 2;
 
   constructor(datos: DatosDeCierreDeCiclo) {
     super(datos);

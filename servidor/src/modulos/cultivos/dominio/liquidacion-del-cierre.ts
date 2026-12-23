@@ -2,7 +2,7 @@ import { exigirQueCuadra } from './cuadre-de-la-liquidacion.js';
 import { CostoConjuntoNoCuadra } from './errores-de-liquidacion.js';
 import type { PapelDeProducto } from './productos-de-cultivo.js';
 import { conPreciosCompletos, type PrecioUsado, type PreciosParaRepartir } from './precios-para-repartir.js';
-import { asignarConTope } from './reparto-proporcional.js';
+import { indicesPorArticulo, repartirEnDosNiveles } from './reparto-en-dos-niveles.js';
 
 /** Un renglón de una cosecha vigente del ciclo, con lo que el cierre necesita para liquidarlo (todo en centavos). */
 export interface RenglonDeCierre {
@@ -32,6 +32,12 @@ export interface AjusteDeRenglon {
   ajusteCentavos: number;
 }
 
+/** La parte del deterioro del cierre que le toca a un renglón de principal o coproducto. */
+export interface DeterioroDeRenglon {
+  renglon: RenglonDeCierre;
+  deterioroCentavos: number;
+}
+
 export interface LiquidacionDelCierre {
   /** Costo real menos lo provisional ya cosechado (todos los renglones) y menos las pérdidas; es el saldo del ciclo. */
   diferenciaCentavos: number;
@@ -42,6 +48,8 @@ export interface LiquidacionDelCierre {
   ajustadoCentavos: number;
   /** Lo que no cabe en el valor neto realizable de las entradas: sale del ciclo como `deterioro_del_ciclo` (NIIF Pymes 27.2). */
   deterioroCentavos: number;
+  /** Ese deterioro repartido entre los renglones, con los mismos dos niveles y sin topes; vacío sin cantidades. */
+  deterioros: DeterioroDeRenglon[];
   /** Los precios que no venían copiados y se tomaron de la finca o del catálogo para repartir. */
   preciosUsados: PrecioUsado[];
 }
@@ -53,57 +61,6 @@ function topeDe(renglon: RenglonDeCierre): number {
   const { valorDeReferenciaCentavos: valor, costosDeVentaCentesimas } = renglon;
   if (valor === null) return Number.POSITIVE_INFINITY;
   return valor - Math.round((valor * (costosDeVentaCentesimas ?? 0)) / 10000);
-}
-
-/** Los índices de los renglones de cada artículo, en el orden en que aparecen. */
-function indicesPorArticulo(conjunto: readonly RenglonDeCierre[]): number[][] {
-  const grupos = new Map<string, number[]>();
-  conjunto.forEach((renglon, indice) =>
-    grupos.set(renglon.articuloId, [...(grupos.get(renglon.articuloId) ?? []), indice]),
-  );
-  return [...grupos.values()];
-}
-
-const deLosIndices = <T>(valores: readonly T[], indices: readonly number[]): T[] =>
-  indices.map((indice) => valores[indice] as T);
-
-/**
- * Dos niveles (NIIF 13.10): entre artículos por la suma de cantidad × precio, y dentro de cada artículo por cantidad. El tope
- * del valor neto realizable se aplica renglón por renglón (NIIF Pymes 27.3: partida por partida o agrupando partidas
- * similares): cuando un renglón llega a su tope, el sobrante pasa a otros renglones del mismo artículo, así que sus unidades
- * pueden quedar con costos unitarios distintos y luego Inventarios promedia el costo al recibir. Con un solo artículo basta
- * la cantidad.
- */
-function repartirEnDosNiveles(total: number, conjunto: readonly RenglonDeCierre[]) {
-  const topes = conjunto.map(topeDe);
-  const cantidades = conjunto.map((renglon) => renglon.cantidadEnDiezmilesimas);
-  const llaves = conjunto.map((renglon) => renglon.renglonId);
-  const grupos = indicesPorArticulo(conjunto);
-  const primero =
-    grupos.length === 1 ? { partes: [total], sobrante: 0 } : repartirEntreArticulos(total, conjunto, grupos);
-  const partes = conjunto.map(() => 0);
-  let sobrante = primero.sobrante;
-  grupos.forEach((indices, orden) => {
-    const dentro = asignarConTope(primero.partes[orden] ?? 0, {
-      pesos: deLosIndices(cantidades, indices),
-      topes: deLosIndices(topes, indices),
-      llaves: deLosIndices(llaves, indices),
-    });
-    indices.forEach((indice, lugar) => (partes[indice] = dentro.partes[lugar] ?? 0));
-    sobrante += dentro.sobrante;
-  });
-  return { partes, sobrante };
-}
-
-function repartirEntreArticulos(total: number, conjunto: readonly RenglonDeCierre[], grupos: readonly number[][]) {
-  const valores = conjunto.map((renglon) => renglon.valorDeReferenciaCentavos ?? 0);
-  const topes = conjunto.map(topeDe);
-  const pesos = grupos.map((indices) => suma(deLosIndices(valores, indices)));
-  return asignarConTope(total, {
-    pesos,
-    topes: grupos.map((indices) => suma(deLosIndices(topes, indices))),
-    llaves: grupos.map((indices) => conjunto[indices[0] ?? 0]?.articuloId ?? ''),
-  });
 }
 
 /**
@@ -135,9 +92,20 @@ const sinCantidades = (
     ajustes: [],
     ajustadoCentavos: 0,
     deterioroCentavos: Math.max(0, base.diferenciaCentavos),
+    deterioros: [],
   });
 
 const SIN_PRECIOS: PreciosParaRepartir = { anotados: new Map(), catalogo: new Map() };
+
+/** El sobrante que es deterioro, por renglón: los mismos dos niveles y sin topes. */
+function deteriorosDe(sobrante: number, conjunto: readonly RenglonDeCierre[]): DeterioroDeRenglon[] {
+  if (sobrante <= 0) return [];
+  const sinTopes = conjunto.map(() => Number.POSITIVE_INFINITY);
+  const { partes } = repartirEnDosNiveles(sobrante, conjunto, sinTopes);
+  return conjunto
+    .map((renglon, indice) => ({ renglon, deterioroCentavos: partes[indice] ?? 0 }))
+    .filter((deterioro) => deterioro.deterioroCentavos > 0);
+}
 
 /**
  * La liquidación del cierre (`diseno-cultivos.md` §3.6 y las respuestas del 2026-12-15): el costo conjunto final es el
@@ -159,11 +127,13 @@ export function liquidarCierre(entrada: EntradaDeLiquidacion): LiquidacionDelCie
   const { renglones: conjunto, usados } = varios
     ? conPreciosCompletos(delConjunto, precios)
     : { renglones: delConjunto, usados: [] };
-  const { partes, sobrante } = repartirEnDosNiveles(costoConjuntoCentavos, conjunto);
+  const { partes, sobrante } = repartirEnDosNiveles(costoConjuntoCentavos, conjunto, conjunto.map(topeDe));
   const ajustes = conjunto.map((renglon, indice) => {
     const costoFinalCentavos = partes[indice] ?? 0;
     return { renglon, costoFinalCentavos, ajusteCentavos: costoFinalCentavos - renglon.costoProvisionalCentavos };
   });
   const ajustadoCentavos = suma(ajustes.map((ajuste) => ajuste.ajusteCentavos));
-  return exigirQueCuadra({ ...base, preciosUsados: usados, ajustes, ajustadoCentavos, deterioroCentavos: sobrante });
+  const deterioros = deteriorosDe(sobrante, conjunto);
+  const cifras = { ajustes, ajustadoCentavos, deterioroCentavos: sobrante, deterioros };
+  return exigirQueCuadra({ ...base, preciosUsados: usados, ...cifras });
 }

@@ -2,12 +2,14 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import { exigirCuadreConElAuxiliar } from '../../../dominio/cuadre-de-la-liquidacion.js';
+import type { DesgloseDelCierre } from '../../../dominio/desglose-del-cierre.js';
 import { CicloCerrado } from '../../../dominio/eventos-de-cierres.js';
 import type { ResultadoDeCierreDto, SolicitudDeCierre, VistaDeCierres } from '../../dto/cierre.dto.js';
 import { cicloExistente } from '../ciclos/dependencias-de-ciclos.js';
 import { ajustesDeRentaDelCierre } from './eventos-de-ajuste-de-renta.js';
 import { ajustarEnInventarios, type AjusteEnInventarios } from './ajustar-en-inventarios.js';
 import { baseDeEventoDe, cierreParaVer, type DependenciasDeCierres } from './dependencias-de-cierres.js';
+import { desglosarElCierre } from './desglosar-el-cierre.js';
 import { metodoDelCierre } from './metodo-del-cierre.js';
 import { guardarElCierre } from './guardar-el-cierre.js';
 import { perderLaPlantacion } from './plantacion-del-cierre.js';
@@ -42,24 +44,44 @@ export class CerrarCiclo {
     operador: Operador,
     entrada: { cicloId: string; solicitud: SolicitudDeCierre; vista: VistaDeCierres },
   ): Promise<ResultadoDeCierreDto> {
-    const { ciclos, consultas, consultasDeCiclos, auditoria, inventario } = this.dependencias;
+    const { consultas, consultasDeCiclos, inventario } = this.dependencias;
     const { cicloId, solicitud, vista } = entrada;
-    const ciclo = await cicloExistente(ciclos, cicloId);
+    const ciclo = await cicloExistente(this.dependencias.ciclos, cicloId);
     const anterior = await consultasDeCiclos.obtener(cicloId);
     const preparado = await this.preparador.preparar(operador, { ciclo, solicitud, verCostos: vista.verCostos });
     const cierreId = Identificador.nuevo<'Cierre'>().valor;
     const { fecha, liquidacion } = preparado;
+    const metodo = await metodoDelCierre(this.dependencias.configuracion, { operador, ciclo });
+    await this.marcarCerrado(ciclo, fecha);
     const ajuste = await ajustarEnInventarios(inventario, operador, { cierreId, fecha, ajustes: liquidacion.ajustes });
     exigirCuadre(preparado, ajuste, cicloId);
+    const desglose = await desglosarElCierre(inventario, operador, { preparado, ajuste });
     const idsDeAjustes = preparado.ajustesDeRenta.map(() => Identificador.nuevo<'AjusteDeRenta'>().valor);
-    const metodo = await metodoDelCierre(this.dependencias.configuracion, { operador, ciclo });
-    await guardarElCierre(this.dependencias, { ciclo, cierreId, idsDeAjustes, preparado, ajuste, metodo });
+    const guardado = { ciclo, cierreId, idsDeAjustes, preparado, ajuste, metodo, desglose };
+    await guardarElCierre(this.dependencias, guardado);
     await perderLaPlantacion(this.dependencias, { ciclo, fecha });
     const cierre = await consultas.obtener(cierreId);
-    const accion = { recurso: 'cultivos.ciclos', registroId: cicloId, accion: 'cerrar' } as const;
-    await auditoria.registrar({ ...accion, anterior: { ciclo: anterior, cierre } });
-    await this.anunciar(operador, { ciclo, cierre, preparado, ajuste, idsDeAjustes });
+    await this.auditar(cicloId, { ciclo: anterior, cierre });
+    await this.anunciar(operador, { ciclo, cierre, preparado, ajuste, idsDeAjustes, desglose });
     return { cierre: cierreParaVer(cierre, vista), avisos: preparado.avisos };
+  }
+
+  private auditar(registroId: string, anterior: unknown): Promise<void> {
+    return this.dependencias.auditoria.registrar({
+      recurso: 'cultivos.ciclos',
+      registroId,
+      accion: 'cerrar',
+      anterior,
+    });
+  }
+
+  /**
+   * Se cierra antes de pedir el ajuste: lo que el ciclo se aplicó de su propia cosecha va a variación, como todo lo que
+   * llega a un ciclo cerrado, y su auxiliar queda en cero.
+   */
+  private async marcarCerrado(ciclo: Ciclo, fecha: string): Promise<void> {
+    ciclo.cerrar(fecha);
+    await this.dependencias.ciclos.guardar(ciclo);
   }
 
   /** Primero los ajustes de la renta y después el cierre, que ya los cuenta en el costo del ciclo. */
@@ -71,6 +93,7 @@ export class CerrarCiclo {
       preparado: CierrePreparado;
       ajuste: AjusteEnInventarios;
       idsDeAjustes: readonly string[];
+      desglose: DesgloseDelCierre;
     },
   ): Promise<void> {
     const { renta, publicadorDeEventos } = this.dependencias;
@@ -92,11 +115,18 @@ function exigirCuadre(preparado: CierrePreparado, ajuste: AjusteEnInventarios, c
 
 function eventoDe(
   ciclo: Ciclo,
-  entrada: { cierre: { id: string }; preparado: CierrePreparado; ajuste: AjusteEnInventarios },
+  entrada: {
+    cierre: { id: string };
+    preparado: CierrePreparado;
+    ajuste: AjusteEnInventarios;
+    desglose: DesgloseDelCierre;
+  },
 ) {
-  const { cierre, preparado, ajuste } = entrada;
+  const { cierre, preparado, ajuste, desglose } = entrada;
   return {
     ...baseDeEventoDe(ciclo, preparado.fecha),
+    ...desglose,
+    ...{ ajusteDeLoSalido: ajuste.ajusteDeLoSalido, obrasEnUso: ajuste.obrasEnUso },
     cierreId: cierre.id,
     diferenciaCentavos: preparado.liquidacion.diferenciaCentavos,
     ajustadoCentavos: ajuste.absorbidoCentavos + ajuste.aResultadosCentavos,
