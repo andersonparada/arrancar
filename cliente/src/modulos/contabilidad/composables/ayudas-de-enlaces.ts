@@ -4,9 +4,25 @@ export const AYUDA_DE_ROL: Partial<Record<string, string>> = {
     'Empresa individual: la cuenta de capital o de retiros del propietario. Sociedad: la cuenta por cobrar al socio. Confírmelo con su contador.',
   faltantes_de_inventario:
     '«Con soporte» es el faltante con el número del acta o de la denuncia y su archivo. Qué es deducible lo confirma su contador.',
+  costos_manuales_de_activos:
+    'La cuenta de donde sale cada costo escrito a mano: es la misma contra la que después se registra su pago. No use ' +
+    'una cuenta que ya cuadra otro módulo, como la de proveedores.',
 };
 
 /** Por `rol|llave`. */
 export const AYUDA_DE_LLAVE: Partial<Record<string, string>> = {
   'entradas_sin_compra|existencia_inicial': 'Si esta mercadería la aportó el dueño, regístrela como aporte.',
+  'costos_manuales_de_activos|importacion':
+    'El proveedor del exterior o el anticipo. No incluya el IVA si le da crédito fiscal; lo que tenga factura entra ' +
+    'por el Libro de compras.',
+  'costos_manuales_de_activos|planilla_de_obra':
+    'La cuenta donde la planilla ya cargó esos sueldos, para no contarlos dos veces. Si son de un año anterior, avise ' +
+    'a su contador.',
+  'costos_manuales_de_activos|compra_sin_factura':
+    'La deuda o el anticipo que cancela el pago. Si el vendedor no factura, consulte si corresponde una factura especial.',
+  'costos_manuales_de_activos|aporte': 'La cuenta de capital o de aportes.',
+  'costos_manuales_de_activos|donacion_recibida':
+    'Otros ingresos, o ingresos diferidos si tiene condiciones por cumplir. Lo que da un socio es un aporte.',
+  'costos_manuales_de_activos|desmantelamiento': 'La provisión.',
+  'costos_manuales_de_activos|otra': 'La que indique su contador.',
 };

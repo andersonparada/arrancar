@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { RouterLink } from 'vue-router';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
-import { rotular } from '../../composables/reportes/filtros-de-reporte';
+import { arregloDelHecho, nombreDelHecho } from '../../composables/reportes/hechos-sin-partida';
 import type { HechoSinPartida } from '../../servicios/reportes.api';
 
 /** Lo que no llegó a ser partida: lo que falló o espera, lo que no la lleva (con su motivo) y lo que no llegó a hecho. */
@@ -25,7 +26,7 @@ const ORIGENES = { hecho: 'Hecho contable', evento: 'Evento del módulo' } as co
       class="rounded-2xl bg-white p-4 ring-1 ring-tierra-200/70 dark:bg-tierra-800/60 dark:ring-tierra-700 print:break-inside-avoid print:ring-0"
     >
       <div class="flex flex-wrap items-start justify-between gap-2">
-        <p class="min-w-0 font-semibold">{{ rotular(hecho.nombre.replaceAll('.', ' · ')) }}</p>
+        <p class="min-w-0 font-semibold">{{ nombreDelHecho(hecho.nombre) }}</p>
         <InsigniaBase :tono="TONOS[hecho.estado]">{{ ESTADOS[hecho.estado] }}</InsigniaBase>
       </div>
       <p class="text-sm text-tierra-600 dark:text-tierra-300">
@@ -34,6 +35,14 @@ const ORIGENES = { hecho: 'Hecho contable', evento: 'Evento del módulo' } as co
       <p v-if="hecho.errorDetalle || hecho.errorCodigo" class="mt-2 break-words text-sm">
         <span class="font-medium">Motivo:</span> {{ hecho.errorDetalle ?? hecho.errorCodigo }}
       </p>
+      <RouterLink
+        v-if="arregloDelHecho(hecho.errorCodigo)"
+        v-permiso="arregloDelHecho(hecho.errorCodigo)!.permiso"
+        :to="{ name: arregloDelHecho(hecho.errorCodigo)!.ruta }"
+        class="mt-2 inline-block text-sm font-medium text-campo-800 underline dark:text-campo-300 print:hidden"
+      >
+        {{ arregloDelHecho(hecho.errorCodigo)!.texto }}
+      </RouterLink>
     </li>
   </ul>
 </template>

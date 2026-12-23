@@ -1,5 +1,6 @@
 import { computed, reactive, ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { apiBandeja, type PropuestaDeGasto } from '../../servicios/bandeja.api';
 import { apiActivos, type Activo, type UbicacionesDeActivos } from '../../servicios/activos.api';
 import { apiClases, type Clase } from '../../servicios/clases.api';
 import { altasConjuntasDe, opcionesDeAltas } from './altas-conjuntas';
@@ -51,6 +52,23 @@ function usarCargaDeCatalogos() {
   return { clases, activos, ubicaciones, cargando, cargar };
 }
 
+/** Lo que pide cada línea cuando va a un bien de control; se trae una vez por línea. */
+function usarGastosDeLineas() {
+  const avisos = usarAvisos();
+  const gastos = ref<Record<string, PropuestaDeGasto>>({});
+
+  async function cargarGasto(lineaId: string): Promise<void> {
+    if (gastos.value[lineaId]) return;
+    try {
+      gastos.value = { ...gastos.value, [lineaId]: await apiBandeja.propuestaDeGasto(lineaId) };
+    } catch (error) {
+      avisos.error(error instanceof Error ? error.message : 'No se pudieron cargar los conceptos de gasto.');
+    }
+  }
+
+  return { gastos, cargarGasto };
+}
+
 /**
  * Lo que se puede elegir en la ventana «Capitalizar»: clases, activos y ubicaciones. Se trae al abrir la ventana
  * (no al abrir la bandeja), porque quien solo descarta líneas no los necesita.
@@ -64,5 +82,5 @@ export function usarCatalogosDeCapitalizacion() {
     localidadId: opcionesDeLocalidades(ubicaciones.value),
   }));
   const departamentosDe = (localidadId: string | null) => opcionesDeDepartamentos(ubicaciones.value, localidadId);
-  return reactive({ clases, activos, cargando, cargar, opciones, departamentosDe });
+  return reactive({ clases, activos, cargando, cargar, opciones, departamentosDe, ...usarGastosDeLineas() });
 }

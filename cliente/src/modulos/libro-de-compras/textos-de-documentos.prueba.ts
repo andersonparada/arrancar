@@ -78,7 +78,7 @@ describe('textos de la anulación', () => {
     expect(CAUSAS_DE_ANULACION.fel_anulada_por_el_emisor).toBe('El emisor anuló la FEL en la SAT');
     expect(CAUSAS_DE_ANULACION.no_corresponde_a_la_empresa).toBe('No es una compra de esta empresa');
     expect(AYUDA_DE_ANULAR).toContain('únicamente el registro en Arrancar');
-    expect(AYUDA_DE_ANULAR).toContain('use una nota de crédito');
+    expect(AYUDA_DE_ANULAR).toContain('lo que corresponde es una nota de crédito');
   });
 });
 

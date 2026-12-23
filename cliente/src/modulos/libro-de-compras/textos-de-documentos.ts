@@ -132,4 +132,4 @@ export function textoDeCausa(causa: CausaDeAnulacion, tipo: TipoDeDocumento): st
 }
 
 export const AYUDA_DE_ANULAR =
-  'Esto anula únicamente el registro en Arrancar, no la factura en la SAT. Solo su emisor puede anularla allá, y solo hasta el vencimiento de la declaración del IVA del mes de la factura. Si hubo una devolución o un descuento, use una nota de crédito.';
+  'Esto anula únicamente el registro en Arrancar, no la factura en la SAT. Allá solo puede anularla su emisor, por lo general hasta el vencimiento de la declaración del IVA del mes de la factura; después, solo si la SAT le aprueba una anulación extemporánea. Si hubo una devolución o un descuento, lo que corresponde es una nota de crédito.';

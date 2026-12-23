@@ -1,5 +1,6 @@
 import type { Activo } from '../../servicios/activos.api';
-import type { LineaDeBandeja } from '../../servicios/bandeja.api';
+import type { LineaDeBandeja, PropuestaDeGasto } from '../../servicios/bandeja.api';
+import { vaABienDeControl } from './bienes-de-control';
 import type { Clase } from '../../servicios/clases.api';
 import type { EdicionDeAsignacion } from './edicion-de-capitalizacion';
 import { centavosDeTexto, textoDeCentavos } from './montos-de-bandeja';
@@ -10,6 +11,9 @@ import { formatearMonto } from '@/modulos/core/utilidades/formato';
 export interface ContextoDeRevision {
   lineas: readonly LineaDeBandeja[];
   clases: readonly Clase[];
+  activos?: readonly Activo[];
+  /** Por línea: lo que pide el servidor si la línea va a un bien de control. */
+  gastos?: Record<string, PropuestaDeGasto>;
 }
 
 /** El máximo de unidades que crea una operación completa (lo mismo que revisa el servidor). */
@@ -105,6 +109,12 @@ function erroresDelDestino(parte: EdicionDeAsignacion) {
   return errores;
 }
 
+function errorDelConcepto(parte: EdicionDeAsignacion, { activos, gastos }: ContextoDeRevision) {
+  const falta = !parte.conceptoDeGastoId && gastos?.[parte.lineaId]?.pideConcepto;
+  if (!falta || !vaABienDeControl(parte, activos ?? [])) return {};
+  return { [llaveDeError(parte.clave, 'conceptoDeGastoId')]: 'Elija a qué concepto de gasto va.' };
+}
+
 /**
  * Lo que está mal en las partes, por campo: `<clave>.<campo>`. El servidor vuelve a revisar todo; esto solo
  * ahorra el viaje y dice en el campo cómo corregirlo.
@@ -116,7 +126,7 @@ export function erroresDeCapitalizacion(
   let restantes = MAXIMO_DE_UNIDADES;
   const errores = erroresDeMontos(partes, contexto.lineas);
   for (const parte of partes) {
-    Object.assign(errores, erroresDelDestino(parte));
+    Object.assign(errores, erroresDelDestino(parte), errorDelConcepto(parte, contexto));
     if (parte.destino !== 'nuevo') continue;
     Object.assign(errores, erroresDelActivoNuevo(parte, restantes, contexto.clases));
     restantes -= Number.isInteger(unidadesDe(parte)) ? unidadesDe(parte) : 0;

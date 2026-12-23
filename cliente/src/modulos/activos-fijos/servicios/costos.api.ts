@@ -5,6 +5,25 @@ export type ClaseDeCostoElegible =
 export type ClaseDeCosto = ClaseDeCostoElegible | 'nota_de_credito' | 'nota_de_debito';
 export type OrigenDeCosto = 'linea_de_compra' | 'manual' | 'saldo_inicial' | 'division' | 'inventario';
 
+/** De dónde sale un costo manual. */
+export type ContrapartidaDeCosto =
+  | 'importacion'
+  | 'planilla_de_obra'
+  | 'compra_sin_factura'
+  | 'aporte'
+  | 'donacion_recibida'
+  | 'desmantelamiento'
+  | 'otra';
+
+/** Lo que la ventana de un costo manual necesita. */
+export interface PropuestaDeCostoManual {
+  procedenciaPropuesta: 'segun_clase' | 'ninguna';
+  /** Solo en un bien de control con Contabilidad activa. */
+  pideConcepto: boolean;
+  conceptoPropuestoId: string | null;
+  conceptos: { id: string; nombre: string }[];
+}
+
 /** Un costo del activo; el monto es texto con dos decimales (negativo en una nota de crédito). */
 export interface Costo {
   id: string;
@@ -23,6 +42,9 @@ export interface Costo {
   noEsEdificacion: boolean;
   documentoDeSoporte: string | null;
   descripcion: string | null;
+  /** De dónde sale un costo manual; nulo en los demás y en los anteriores. */
+  contrapartida: ContrapartidaDeCosto | null;
+  conceptoDeGastoId: string | null;
   estado: 'vigente' | 'anulado';
   anuladoEn: string | null;
   motivoDeAnulacion: string | null;
@@ -44,6 +66,8 @@ export interface DatosDeCostoManual {
   aplicaAlLibroFiscal: boolean;
   motivoFueraDelLibroFiscal: string | null;
   noEsEdificacion: boolean;
+  contrapartida: ContrapartidaDeCosto | null;
+  conceptoDeGastoId: string | null;
 }
 
 /** Pasar un costo a otro activo en construcción, con su motivo (U-7). */
@@ -61,6 +85,16 @@ export class ApiCostos {
 
   registrarManual(activoId: string, datos: DatosDeCostoManual) {
     return this.http.crear<Costo>(`/activos-fijos/activos/${activoId}/costos`, datos);
+  }
+
+  proponer(activoId: string, claseDeCosto: ClaseDeCostoElegible) {
+    return this.http.obtener<PropuestaDeCostoManual>(`/activos-fijos/activos/${activoId}/costos/propuesta`, {
+      claseDeCosto,
+    });
+  }
+
+  completarConcepto(costoId: string, conceptoDeGastoId: string) {
+    return this.http.crear<Costo>(`/activos-fijos/costos/${costoId}/concepto-de-gasto`, { conceptoDeGastoId });
   }
 
   anular(costoId: string, motivo: string) {
