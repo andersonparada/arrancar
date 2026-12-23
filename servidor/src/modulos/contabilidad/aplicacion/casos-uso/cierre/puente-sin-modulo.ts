@@ -18,7 +18,7 @@ export interface SaldoDePuente {
 
 const MOTIVOS = {
   apagado: (nombre: string) =>
-    `el módulo ${nombre} está apagado. Enciéndalo para recibirlas o reclasifique el saldo con una partida manual.`,
+    `el módulo ${nombre} está apagado. Pida a soporte que lo active para recibirlas, o reclasifique el saldo con una partida manual.`,
   encendido: (nombre: string) =>
     `el módulo ${nombre} todavía no las informa. Revise o reclasifique el saldo con una partida manual.`,
 };

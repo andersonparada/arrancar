@@ -435,6 +435,13 @@
       "when": 1797965900943,
       "tag": "0061_cu_ct_b_devolver_ajustes",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1798013935725,
+      "tag": "0062_qa_r2_asignaciones_de_movimientos",
+      "breakpoints": true
     }
   ]
 }

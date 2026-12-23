@@ -118,7 +118,9 @@ export class DestinoNoDisponible extends ReglaDeNegocioInfringida {
   readonly codigo = 'destino_no_disponible';
 
   constructor(destino: string) {
-    super(`El destino "${destino}" no está activo en esta cuenta: actívelo para registrar documentos hacia él.`);
+    super(
+      `El destino "${destino}" no está activo en esta cuenta: pida a soporte que lo active para registrar documentos hacia él.`,
+    );
   }
 }
 

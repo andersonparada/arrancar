@@ -160,6 +160,10 @@ describe('ya pagada con un pago de Bancos', () => {
 
     expect(anulada.estado).toBeGreaterThanOrEqual(400);
     expect((await origenDelMovimiento(pagoId)).modulo_de_origen).toBe('cuentas-por-pagar');
+    expect((await e.propietario().get(`/api/bancos/notas/${pagoId}`)).cuerpo).toMatchObject({
+      puedeAnular: false,
+      ligas: [{ modulo: 'cuentas-por-pagar', clase: 'origen', situacion: 'vigente' }],
+    });
   });
 
   it('lista los débitos posibles con los del mismo beneficiario primero', async () => {
@@ -191,6 +195,12 @@ describe('ya pagada con un pago de Bancos', () => {
     expect(await origenDelMovimiento(pagoId)).toMatchObject({ modulo_de_origen: null, concepto: 'sin_clasificar' });
     expect((await listar(e, 'pendientes')).pendientes.some((c) => c.movimientoId === movimientoId)).toBe(true);
     expect((await auditoriaDe(decidida.cuerpo.id)).map(({ accion }) => accion)).toEqual(['anular']);
+    // La decisión deshecha lo sigue citando: se puede anular, pero no eliminar (QA-R2).
+    expect((await e.propietario().get(`/api/bancos/notas/${pagoId}`)).cuerpo).toMatchObject({
+      puedeAnular: true,
+      puedeEliminar: false,
+      ligas: [{ modulo: 'cuentas-por-pagar', clase: 'pagos', situacion: 'anulada' }],
+    });
   });
 });
 

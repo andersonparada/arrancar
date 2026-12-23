@@ -781,7 +781,7 @@ sola clase, una sola línea y sin desglose.
    solo la acción «Marcar». Una nota marcada con desglose no se reclasifica (el desglose lo fija Cuentas por pagar).
 3. **Cuentas por pagar inactivo** (CP4-i, decidido; cambia lo que decía el plan): Bancos **rechaza** anular, eliminar,
    corregir, blanquear o desmarcar un movimiento con origen `cuentas-por-pagar` o marcado mientras el módulo esté
-   inactivo («Active Cuentas por pagar para cambiar este movimiento: es del pago N»), con el puerto
+   inactivo («Para cambiar este movimiento, pida a soporte que active Cuentas por pagar: lo generó o lo marcó ese módulo»), con el puerto
    `CuentasPorPagarActivo` que ya existe (como U6 en Libro de compras). Error de Bancos `ModuloDeOrigenInactivo`.
 4. **Aviso de fondos de un cheque posfechado** (C-CP4-1): al emitir un cheque con fecha posterior a hoy —desde Cuentas por
    pagar **y** desde la pantalla de Bancos, el riesgo es el mismo—, Bancos calcula `saldo de hoy − Σ cheques posfechados
@@ -873,7 +873,7 @@ pagar es otro que el de autorizar; no se agrega «quien autorizó no paga». En 
 | `ReferenciaDeEfectivoObligatoria` | `DatoInvalido` (campo `referencia`) | `referencia_de_efectivo_obligatoria` | «Escriba el número del recibo de caja.» |
 | `ReintegroYaAnulado` | `ReglaDeNegocioInfringida` | `reintegro_ya_anulado` | «El reintegro N ya está anulado.» |
 | `NotaConReintegros` | `ReglaDeNegocioInfringida` | `nota_con_reintegros` | «La nota … tiene reintegros vigentes: anúlelos primero.» |
-| Bancos: `ModuloDeOrigenInactivo` | `ReglaDeNegocioInfringida` | `modulo_de_origen_inactivo` | «Active Cuentas por pagar para cambiar este movimiento: es del pago N.» |
+| Bancos: `ModuloDeOrigenInactivo` | `ReglaDeNegocioInfringida` | `modulo_de_origen_inactivo` | «Para cambiar este movimiento, pida a soporte que active Cuentas por pagar: lo generó o lo marcó ese módulo.» |
 
 `ContrasenaAnulada`, `NotaEnContrasena`, `MotivoInvalido` y los de Bancos (`SaldoInsuficiente`, `ChequeNoDisponible`,
 `MesConciliado`…) ya existen y pasan tal cual. Un pago o un reintegro que no existe responde `RecursoNoEncontrado`.

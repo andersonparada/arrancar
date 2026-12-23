@@ -33,6 +33,10 @@ async function cobroConDeposito(monto = '1000.00') {
 describe('la nota de un cobro vigente no cambia en Bancos', () => {
   it('corregir, eliminar y anular se rechazan y el cobro, el saldo del banco y la factura quedan igual', async () => {
     const { factura, cobro, nota } = await cobroConDeposito();
+    expect((await e.propietario.get(nota)).cuerpo).toMatchObject({
+      puedeAnular: false,
+      ligas: [{ modulo: 'cuentas-por-cobrar', clase: 'origen', situacion: 'vigente', documentos: [] }],
+    });
     const saldoAntes = await saldoDe(e.propietario, e.cuentaBancariaId);
     const conceptoId = await conceptoGeneral(e.propietario);
     const datos = {

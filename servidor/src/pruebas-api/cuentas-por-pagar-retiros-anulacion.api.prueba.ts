@@ -107,6 +107,25 @@ describe('anular desde Cuentas por pagar', () => {
 });
 
 describe('lo que impide anular', () => {
+  it('con pagos vigentes, Bancos tampoco lo ofrece y lo liga a Cuentas por pagar (QA-R2)', async () => {
+    const { cargo } = await e.proveedorConCargo();
+    const retiro = await registrarRetiro(e.propietario(), retiroConCheque(e, '100.00'));
+    await sembrarPagoDelRetiro(retiro.id, cargo, { monto: '40.00' });
+    const libre = await registrarRetiro(e.propietario(), retiroConCheque(e, '50.00'));
+    const chequeId = await chequeDelRetiro(retiro.id);
+    const libreId = await chequeDelRetiro(libre.id);
+
+    const { cuerpo } = await e.propietario().get('/api/bancos/cheques');
+
+    const de = (id: string) => (cuerpo as Array<{ id: string }>).find((cheque) => cheque.id === id);
+    expect(de(chequeId)).toMatchObject({
+      puedeAnular: false,
+      puedeCorregirCondiciones: false,
+      ligas: [{ modulo: 'cuentas-por-pagar', clase: 'origen', situacion: 'vigente', documentos: [] }],
+    });
+    expect(de(libreId)).toMatchObject({ puedeAnular: true, ligas: [] });
+  });
+
   it('con pagos vigentes se rechaza aquí y en Bancos, y el cheque sigue emitido', async () => {
     const { cargo } = await e.proveedorConCargo();
     const retiro = await registrarRetiro(e.propietario(), retiroConCheque(e, '1000.00'));

@@ -92,6 +92,12 @@ describe('pagar una planilla por transferencia', () => {
     expect(await estadoDe(planillaId)).toEqual({ planilla: 'pagada', recibo: 'pagado' });
     expect(await conceptoDelMovimiento(respuesta.cuerpo.movimientoId)).toBe('pago_de_planilla');
     expect(await desgloseDe(respuesta.cuerpo.movimientoId)).toEqual([]);
+    // Bancos no ofrece anularlo: se anula desde Planilla (QA-R2).
+    const nota = await cuenta.propietario.get(`/api/bancos/notas/${respuesta.cuerpo.movimientoId as string}`);
+    expect(nota.cuerpo).toMatchObject({
+      puedeAnular: false,
+      ligas: [{ modulo: 'planilla', clase: 'origen', situacion: 'vigente', documentos: [] }],
+    });
   });
 
   it('no paga dos veces el mismo recibo', async () => {

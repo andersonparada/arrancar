@@ -216,10 +216,10 @@ describe('funciones del recálculo de insumos', () => {
       `select f as firma, has_function_privilege('arrancar_app', f, 'EXECUTE') as app,
               has_function_privilege('public', f, 'EXECUTE') as publico
        from unnest(array['cultivos.aplicaciones_de_movimientos(uuid[])',
-                         'cultivos.registrar_recalculo_de_insumo(uuid, uuid, uuid, date, numeric)']) as f`,
+                         'cultivos.registrar_recalculo_de_insumo(uuid, uuid, uuid, date, numeric)', 'cultivos.asignaciones_de_movimientos(uuid[])']) as f`,
     );
 
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(3);
     for (const fila of rows) expect(fila, fila.firma).toMatchObject({ app: true, publico: false });
   });
 });

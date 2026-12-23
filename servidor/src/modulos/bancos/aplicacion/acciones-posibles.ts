@@ -1,5 +1,4 @@
 import type { CambioDeMovimiento } from '../../core/contratos/bancos.contratos.js';
-import type { EstadoDelCheque } from '../dominio/cheque.js';
 import { moduloQueMarca } from '../dominio/conceptos-reservados.js';
 import type { ParteDeApertura } from '../dominio/partes-de-apertura.js';
 
@@ -47,7 +46,7 @@ const esNotaSuelta = (hechos: HechosDeUnMovimiento): boolean =>
   !hechos.esInverso &&
   !hechos.esDeOtroModulo;
 
-const esVigente = (hechos: HechosDeUnMovimiento): boolean => !hechos.anulado && !hechos.revertido;
+export const esVigente = (hechos: HechosDeUnMovimiento): boolean => !hechos.anulado && !hechos.revertido;
 
 /**
  * El módulo para el que una nota suelta, sin origen, está marcada (VC-0b): lo dice su concepto de sistema
@@ -86,13 +85,17 @@ export function accionesDeMovimiento(hechos: HechosDeUnMovimiento): AccionesDeMo
     return { ...sinAcciones, puedeEliminar: !hechos.cuentaConConciliaciones };
   }
   const acciones = {
-    puedeCorregir: esNotaSuelta(hechos) && esVigente(hechos) && hechos.parteDeApertura === null,
+    puedeCorregir: sePuedeCorregir(hechos),
     ...accionesDeBaja(hechos),
     puedeReclasificar: sePuedeReclasificar(hechos),
     ...accionesDeMarca(hechos),
   };
   return sinLoImpedido(acciones, hechos.impedidos ?? []);
 }
+
+/** Solo una nota suelta, vigente, fuera de la carga inicial y de un mes ya conciliado. */
+const sePuedeCorregir = (hechos: HechosDeUnMovimiento): boolean =>
+  esNotaSuelta(hechos) && esVigente(hechos) && hechos.parteDeApertura === null && !hechos.mesConciliado;
 
 /** Lo que otro módulo rechazaría no se ofrece; marcar avisa a los módulos como `reclasificar`. */
 function sinLoImpedido(acciones: AccionesDeMovimiento, impedidos: readonly CambioDeMovimiento[]): AccionesDeMovimiento {
@@ -143,51 +146,5 @@ export function accionesDeTransferencia(
   return {
     puedeAnular: !anulada,
     puedeEliminar: !anulada && estaLimpio(notas.origen) && estaLimpio(notas.destino),
-  };
-}
-
-/** Lo que la pantalla puede ofrecer de un cheque. */
-export interface AccionesDeCheque {
-  puedeAnular: boolean;
-  puedeBlanquear: boolean;
-  /** Emitido en Arrancar y todavía sin imprimir (la chequera además debe tener formato: lo dice el servidor al imprimir). */
-  puedeImprimir: boolean;
-  /** Emitido en Arrancar y ya impreso. */
-  puedeReimprimir: boolean;
-  /** Impreso, con su movimiento limpio: se puede pasar su pago a otro formulario. */
-  puedePasarAOtroFormulario: boolean;
-  /** Emitido en Arrancar e impreso: se puede anular como extraviado, aunque su mes ya esté conciliado (con su inverso). */
-  puedeDeclararExtraviado: boolean;
-}
-
-/**
- * Un cheque se anula si no está anulado (el de la carga inicial ya marcado en una conciliación no: primero se desmarca); se blanquea si está emitido y su movimiento está limpio y no es de la carga
- * inicial (no se emitió en Arrancar) y no se imprimió. Se imprime si está emitido en Arrancar y sin imprimir; se
- * reimprime si ya está impreso; solo un impreso con movimiento limpio pasa a otro formulario, y todo impreso de Arrancar se puede declarar extraviado. Los cheques nunca se
- * eliminan: su número ya se consumió.
- */
-export function accionesDeCheque(
-  estado: EstadoDelCheque,
-  movimiento: HechosDeUnMovimiento | null,
-  impreso = false,
-): AccionesDeCheque {
-  if (estado !== 'emitido' || movimiento === null) {
-    return { puedeAnular: estado !== 'anulado', puedeBlanquear: false, ...accionesDeImpresion(false, impreso, false) };
-  }
-  const deArrancar = movimiento.parteDeApertura === null;
-  return {
-    puedeAnular: deArrancar || !movimiento.marcadoEnConciliacion,
-    puedeBlanquear: !impreso && deArrancar && estaLimpio(movimiento) && !movimiento.esDeOtroModulo,
-    ...accionesDeImpresion(deArrancar, impreso, estaLimpio(movimiento)),
-  };
-}
-
-/** Imprimir, reimprimir, pasar a otro formulario y declarar extraviado: solo de un cheque emitido en Arrancar. */
-function accionesDeImpresion(deArrancar: boolean, impreso: boolean, limpio: boolean) {
-  return {
-    puedeImprimir: deArrancar && !impreso,
-    puedeReimprimir: deArrancar && impreso,
-    puedePasarAOtroFormulario: deArrancar && impreso && limpio,
-    puedeDeclararExtraviado: deArrancar && impreso,
   };
 }

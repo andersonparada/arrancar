@@ -1,5 +1,9 @@
+import { ligadosPorSuOrigen } from '../../core/contratos/bancos-movimientos-ligados.contratos.js';
 import { movimientosLigadosACobros } from '../dominio/cobros/cobros-que-ligan.js';
-import { cobrosDeLasNotas } from '../infraestructura/persistencia/movimientos-ligados.consulta.js';
+import {
+  cobrosDeLasNotas,
+  movimientosDeVentasEnPie,
+} from '../infraestructura/persistencia/movimientos-ligados.consulta.js';
 import { ReporteDeCobrosDirectos } from '../aplicacion/casos-uso/cobros/reporte-de-cobros-directos.js';
 import { ConsultasDelEfectivoDirectoDrizzle } from '../infraestructura/persistencia/consultas-del-efectivo-directo.drizzle.js';
 import type { FastifyPluginAsync } from 'fastify';
@@ -76,9 +80,13 @@ function escucharCambiosDeBancos(guardia: ReturnType<typeof guardiaDeFunciones>)
   mediador.escuchar('cuentas-por-cobrar', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
     atender.ejecutar(operador, aviso),
   );
-  mediador.responder('cuentas-por-cobrar', 'bancos.movimientos_ligados', async ({ movimientoIds }) =>
-    movimientosLigadosACobros(await cobrosDeLasNotas(movimientoIds)),
-  );
+  mediador.responder('cuentas-por-cobrar', 'bancos.movimientos_ligados', async ({ movimientoIds, generadosPor }) => [
+    ...movimientosLigadosACobros(await cobrosDeLasNotas(movimientoIds)),
+    ...ligadosPorSuOrigen(
+      'cuentas-por-cobrar',
+      await movimientosDeVentasEnPie(generadosPor['cuentas-por-cobrar'] ?? []),
+    ),
+  ]);
 }
 
 /**

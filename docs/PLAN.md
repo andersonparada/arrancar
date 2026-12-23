@@ -1389,8 +1389,8 @@ aplicarPropuestas }`, `documentos.importar`, todo o nada, hasta 500 filas) respo
   borra su fila antes de que Libro de compras borre la suya. El evento `cuentas-por-pagar.documento_anulado` (con
   `estabaAutorizado`) se publica **tras confirmar la transacción de Libro de compras**: `despuesDeConfirmar` en la unidad de
   trabajo y `PublicadorEventosTrasConfirmar` (si la transacción se deshace, el evento se descarta). U6: Libro de compras rechaza
-  anular y eliminar si el destino no está activo (`destino_inactivo`: «Active Cuentas por pagar para dar de baja este
-  documento.»), salvo que el destino mismo pida la baja. Pruebas de API de las bajas a través de Libro de compras
+  anular y eliminar si el destino no está activo (`destino_inactivo`: «Para dar de baja este documento, pida a soporte que
+  active Cuentas por pagar.»), salvo que el destino mismo pida la baja. Pruebas de API de las bajas a través de Libro de compras
   (`cuentas-por-pagar-bajas.api.prueba.ts`).
 - **2026-10-20 — Libro de compras L4-10 (servidor, conciliación por período).** `GET /libro-de-compras/dte-recibidos/conciliacion`
   (`periodo` como `AAAA-MM` o `AAAA-MM-01`, permiso `documentos.importar`) cruza en el momento los documentos vigentes del período

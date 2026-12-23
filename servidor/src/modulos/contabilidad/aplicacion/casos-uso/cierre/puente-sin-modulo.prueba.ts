@@ -12,7 +12,7 @@ describe('el puente que ningún módulo informó', () => {
     expect(hallazgo).toMatchObject({ codigo: 'puente_sin_modulo', nivel: 'pide_motivo' });
     expect(hallazgo!.mensaje).toBe(
       'La cuenta 2101 Puente tiene Q1500.00 de compras que nadie terminó de recibir y el módulo Inventarios está ' +
-        'apagado. Enciéndalo para recibirlas o reclasifique el saldo con una partida manual.',
+        'apagado. Pida a soporte que lo active para recibirlas, o reclasifique el saldo con una partida manual.',
     );
   });
 
