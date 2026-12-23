@@ -4,6 +4,7 @@ import type { ContextoDeReglas, EventoParaRegla, PlanDeHecho } from '../plan-de-
 
 const contexto: ContextoDeReglas = {
   fechaDeInicio: '2026-01-01',
+  inicioDeLaEmpresa: null,
   aperturaArmadaEn: null,
   ejerciciosCerrados: new Set(),
   comisionesConFactura: 'por_libro_de_compras',

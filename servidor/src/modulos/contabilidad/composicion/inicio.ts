@@ -72,6 +72,7 @@ export function rutasDeInicio() {
     cargaInicial: new CargaInicialEnMediador(),
     aperturas: { armar, cancelar },
     marco: new FijarMarcoDelEjercicio(dependenciasDeMarcos()),
+    hechos: apertura.hechos,
   };
   const casos = {
     obtener: new ObtenerInicio(dependencias),

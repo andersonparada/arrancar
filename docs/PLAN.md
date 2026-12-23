@@ -8083,3 +8083,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   propio; «Renta en especie» ofrece las siembras de las divisiones y avisa si en algún lote manda otro contrato; los avisos van uno por
   contrato y el de la siembra en el terreno se puede ocultar. Sin migraciones ni permisos. Detalle en
   `docs/modulos/diseno-centros-de-costo.md`, «PA-DIVb, decisiones al programarlo».
+- **2026-12-23, Contabilidad CT-FI: la fecha de inicio de la empresa y la de la contabilidad.** Las compras entran con la mayor entre su
+  emisión y el inicio vigente de la empresa; Contabilidad espera mientras las dos fechas no concuerden; con partidas ya no se mueve el inicio de
+  la empresa (responde primero Contabilidad); y con un mes posterior cerrado no se quita la apertura. Incluye CT-ORI-k (la nota de crédito
+  compara la fecha en que se cargó su factura). Sin migraciones ni pantallas. Detalle y pendientes en `docs/modulos/diseno-contabilidad.md`,
+  «CT-FI hecho».

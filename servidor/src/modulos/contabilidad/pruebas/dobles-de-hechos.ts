@@ -17,6 +17,7 @@ import type { EventoParaRegla, OrigenDePartida } from '../dominio/hechos/plan-de
 import type { Partida } from '../dominio/partida.js';
 import { primerDiaAbiertoDesde } from '../dominio/primer-dia-abierto.js';
 import type { PartidasEnMemoria, PeriodosEnMemoria } from './dobles-de-partidas.js';
+import { RESUELTO_A_MANO } from '../dominio/hechos/estado-de-hecho.js';
 
 /** La bandeja de hechos de una sola empresa, en memoria. */
 export class HechosEnMemoria implements RepositorioDeHechos {
@@ -58,6 +59,15 @@ export class HechosEnMemoria implements RepositorioDeHechos {
       const previo = this.guardados.get(eventoId);
       if (previo)
         this.guardados.set(eventoId, { ...previo, estado: 'pendiente', errorCodigo: null, errorDetalle: null });
+    }
+  }
+
+  async reabrirLosSinPartida(): Promise<void> {
+    for (const [eventoId, hecho] of this.guardados) {
+      if (!['anterior_al_inicio', 'sin_partida'].includes(hecho.estado)) continue;
+      if (hecho.errorDetalle?.startsWith(RESUELTO_A_MANO)) continue;
+      const limpio = { errorCodigo: null, errorDetalle: null, avisoCodigo: null };
+      this.guardados.set(eventoId, { ...hecho, ...limpio, estado: 'pendiente' });
     }
   }
 

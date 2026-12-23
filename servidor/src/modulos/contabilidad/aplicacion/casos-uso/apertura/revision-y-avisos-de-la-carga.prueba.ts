@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { InicioInvalido } from '../../../dominio/errores.js';
+import { MesesCerradosDesdeLaApertura } from '../../../dominio/errores-de-inicio.js';
 import { PeriodoContableCerrado } from '../../../dominio/errores-de-partida.js';
 import {
   armarEscenarioDeApertura,
@@ -208,7 +209,7 @@ describe('al reabrir la carga', () => {
     await e.alCerrar.ejecutar(operador, CARGA);
     e.periodos.poner(2026, 1, 'cerrado');
 
-    await expect(e.alReabrir.ejecutar(operador)).rejects.toThrow(PeriodoContableCerrado);
+    await expect(e.alReabrir.ejecutar(operador)).rejects.toThrow(MesesCerradosDesdeLaApertura);
   });
 });
 

@@ -85,7 +85,7 @@ describe('contabilizar lo que otros módulos registran', () => {
   });
 
   it('un documento anterior al inicio queda como tal y no lleva partida', async () => {
-    const evento = registrado({ fechaDeEfecto: '2025-12-31' });
+    const evento = registrado({ fechaEmision: '2025-12-31', fechaDeEfecto: '2025-12-31' });
 
     await e.avisar(evento);
 
@@ -294,7 +294,7 @@ describe('una baja que llega antes que su alta', () => {
   });
 
   it('si el alta es anterior al inicio no hay nada que esperar: la baja queda sin partida', async () => {
-    e.pendientesDelRegistro(registrado({ fechaDeEfecto: '2025-12-31' }));
+    e.pendientesDelRegistro(registrado({ fechaEmision: '2025-12-31', fechaDeEfecto: '2025-12-31' }));
     const baja = eliminado('2026-03-20');
 
     await e.avisar(baja);

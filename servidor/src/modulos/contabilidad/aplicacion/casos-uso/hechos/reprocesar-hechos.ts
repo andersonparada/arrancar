@@ -3,6 +3,7 @@ import type { EstadoDeHecho } from '../../../dominio/hechos/estado-de-hecho.js';
 import { ContabilidadSinIniciar } from '../../../dominio/errores.js';
 import type { ContextoDeReglas } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { ResultadoDeReproceso } from '../../dto/hecho.dto.js';
+import { exigirInicioSegunLaCarga } from '../apertura/inicio-segun-la-carga.js';
 import { CompletadorDeCierre } from './completador-de-cierre.js';
 import { cargarContextoDeReglas } from './contexto-de-reglas.js';
 import { LIMITE_DE_REPROCESO, type DependenciasDeHechos } from './dependencias-de-hechos.js';
@@ -42,13 +43,18 @@ export class ReprocesarHechos {
     this.procesador = new ProcesadorDeEvento(dependencias);
   }
 
-  /** @throws ContabilidadSinIniciar si la empresa aún no tiene fecha de inicio. */
+  /**
+   * @throws ContabilidadSinIniciar si la empresa aún no tiene fecha de inicio.
+   * @throws InicioInvalido si el inicio de la contabilidad ya no corresponde al de la empresa.
+   */
   ejecutar(operador: Operador): Promise<ResultadoDeReproceso> {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      const carga = await this.dependencias.cargaInicial.obtener(operador);
       await this.dependencias.hechos.bloquearContabilizacion();
-      const contexto = await cargarContextoDeReglas(this.dependencias, operador);
-      if (!contexto) throw new ContabilidadSinIniciar();
-      return this.porPaginas(operador, contexto);
+      const cargado = await cargarContextoDeReglas(this.dependencias, operador, carga);
+      if (!cargado) throw new ContabilidadSinIniciar();
+      if (carga.fechaDeInicio) exigirInicioSegunLaCarga(cargado.inicio, carga.fechaDeInicio);
+      return this.porPaginas(operador, cargado.contexto);
     });
   }
 

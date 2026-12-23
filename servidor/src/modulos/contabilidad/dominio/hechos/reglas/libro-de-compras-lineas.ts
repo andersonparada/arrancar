@@ -1,6 +1,7 @@
 import type { RolDeCuenta } from '../../../../core/contratos/contabilidad.contratos.js';
 import type { LineaDeDocumentoRegistrado } from '../../../../core/contratos/libro-de-compras.contratos.js';
 import type { ContextoDeReglas, LineaPlanificada } from '../plan-de-hecho.js';
+import { fechaDeLaFacturaAfectada, type FacturaAfectada } from './fecha-de-efecto-de-la-compra.js';
 import { RECUPERACION_DE_COSTOS } from './recuperacion-de-costos.js';
 
 /** Lo que se carga o se abona al gasto de una línea: todo menos el IVA (que va aparte). */
@@ -51,9 +52,9 @@ export function lineasDeCostoDeLaCompra(lineas: readonly LineaDeDocumentoRegistr
  * Si el ejercicio de una factura ya cerró, o es de un año anterior al del inicio contable: una nota que la corrige no
  * rebaja el gasto. Empezar a mitad de año no cierra el ejercicio.
  */
-export function esDeEjercicioCerrado(fecha: string | null | undefined, contexto: ContextoDeReglas): boolean {
-  if (!fecha) return false;
-  const ejercicio = Number(fecha.slice(0, 4));
+export function esDeEjercicioCerrado(factura: FacturaAfectada | null | undefined, contexto: ContextoDeReglas): boolean {
+  if (!factura) return false;
+  const ejercicio = Number(fechaDeLaFacturaAfectada(factura, contexto.inicioDeLaEmpresa).slice(0, 4));
   return contexto.ejerciciosCerrados.has(ejercicio) || ejercicio < Number(contexto.fechaDeInicio.slice(0, 4));
 }
 

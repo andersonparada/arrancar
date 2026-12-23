@@ -63,6 +63,7 @@ function casosDeUso() {
     cuentas,
     cargaInicial: carga,
     auditoria,
+    hechos: { reabrirLosSinPartida: async () => {} },
     marco: new FijarMarcoDelEjercicio({ repositorio: marcos, configuracion: new MarcoPorOmisionFijo() }),
     aperturas: {
       armar: {

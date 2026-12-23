@@ -44,6 +44,8 @@ interface OrdenRegistrada {
 interface AvisoRegistrado {
   modulo: string;
   manejador: ManejadorDeAviso<never>;
+  /** Va delante de los que se registraron con `escuchar`. */
+  primero: boolean;
 }
 
 interface Dependencias {
@@ -83,7 +85,26 @@ export class Mediador {
   /** Registra un módulo que escucha un aviso; se llama en el orden en que se registró. */
   escuchar<Nombre extends NombreDeAviso>(modulo: string, aviso: Nombre, manejador: ManejadorDeAviso<Nombre>): void {
     const escuchas = this.avisos.get(aviso) ?? [];
-    escuchas.push({ modulo, manejador: manejador as unknown as ManejadorDeAviso<never> });
+    escuchas.push({ modulo, manejador: manejador as unknown as ManejadorDeAviso<never>, primero: false });
+    this.avisos.set(aviso, escuchas);
+  }
+
+  /**
+   * Como `escuchar`, pero se le llama antes que a todos los que usan `escuchar`: su rechazo sale primero. Entre varios,
+   * en el orden en que se registraron.
+   */
+  escucharPrimero<Nombre extends NombreDeAviso>(
+    modulo: string,
+    aviso: Nombre,
+    manejador: ManejadorDeAviso<Nombre>,
+  ): void {
+    const escuchas = this.avisos.get(aviso) ?? [];
+    const posicion = escuchas.filter(({ primero }) => primero).length;
+    escuchas.splice(posicion, 0, {
+      modulo,
+      manejador: manejador as unknown as ManejadorDeAviso<never>,
+      primero: true,
+    });
     this.avisos.set(aviso, escuchas);
   }
 

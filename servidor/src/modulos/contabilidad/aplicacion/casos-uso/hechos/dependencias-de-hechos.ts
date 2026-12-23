@@ -10,6 +10,7 @@ import type {
   RepositorioDeHechos,
   ResolutorDeEnlaces,
 } from '../../puertos/puertos-de-hechos.js';
+import type { CargaInicial } from '../../puertos/carga-inicial.js';
 import type { RepartosDeInventarios } from '../../puertos/repartos-de-inventarios.js';
 
 /** Lo que usan los casos de uso de los hechos: las partidas, los enlaces y la bandeja. */
@@ -26,6 +27,7 @@ export interface DependenciasDeHechos extends Pick<
   catalogo: CatalogoDeReglas;
   pendientes: EventosPorProcesar;
   repartos: RepartosDeInventarios;
+  cargaInicial: CargaInicial;
 }
 
 export interface DependenciasDeConsultaDeHechos {

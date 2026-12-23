@@ -94,7 +94,7 @@ export class CambiarMarcaDeInventario {
   ): Promise<void> {
     const { publicadorEventos } = this.dependencias;
     const { documentoId, lineaId, conceptoId, esNotaDeCredito, costoCentavos, ivaNoAcreditableCentavos } = linea;
-    const { emisionDeLaFacturaAfectada = null } = linea;
+    const { emisionDeLaFacturaAfectada = null, documentoAfectadoId = null } = linea;
     await publicadorEventos.publicar([
       new MarcaDeInventarioCambiada({
         empresaId: operador.empresaId,
@@ -107,6 +107,7 @@ export class CambiarMarcaDeInventario {
         costoCentavos,
         ivaNoAcreditableCentavos,
         emisionDeLaFacturaAfectada,
+        documentoAfectadoId,
         fecha: await this.fechaDeEfecto(operador),
       }),
     ]);

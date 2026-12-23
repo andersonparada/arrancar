@@ -131,12 +131,18 @@ describe('Contabilidad apagada con la carga ya reabierta', () => {
   });
 });
 
+const fechaDeLaCarga = async (): Promise<string> =>
+  carga.esperar(await e.propietario.get(`/api/empresas/${e.empresaId}/carga-inicial`)).fechaDeInicio;
+
 describe('con Contabilidad activa e inicio «posterior», la carga se mueve hasta alcanzarlo', () => {
   it.each(['2026-09-01', '2026-10-01'])(
-    'al %s: la revisión avisa, el cierre se rechaza y hay salida',
+    'al %s: el cambio se rechaza con su salida y, al seguirla, se arma',
     async (fecha) => {
       carga.esperar(await iniciarContabilidadDeApertura(e, { caso: 'posterior', fecha: '2026-09-01' }));
       carga.esperar(await carga.reabrir(e));
+      const rechazo = carga.esperar(await carga.fecharLaCarga(e, fecha), 422);
+      expect(rechazo.error.codigo).toBe('fecha_de_inicio_con_contabilidad_empezada');
+      carga.esperar(await iniciarContabilidadDeApertura(e, { fecha: await fechaDeLaCarga() }));
       carga.esperar(await carga.fecharLaCarga(e, fecha));
 
       const revision = await carga.revisionDeLaCarga(e);

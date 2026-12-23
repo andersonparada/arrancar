@@ -4,6 +4,7 @@ import { planDesdeElInicio, type ContextoDeReglas, type EventoParaRegla, type Pl
 const ARMADA = new Date('2026-07-05T12:00:00Z');
 const contexto = (aperturaArmada: boolean): ContextoDeReglas => ({
   fechaDeInicio: '2026-07-01',
+  inicioDeLaEmpresa: null,
   aperturaArmadaEn: aperturaArmada ? ARMADA : null,
   ejerciciosCerrados: new Set(),
   comisionesConFactura: 'por_libro_de_compras',

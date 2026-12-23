@@ -95,12 +95,15 @@ export class CuentaConMovimientos extends ReglaDeNegocioInfringida {
   }
 }
 
-/** Ya hay partidas contabilizadas: la fecha de inicio de la contabilidad no se mueve. */
+/** Ya hay partidas contabilizadas: ni la fecha ni el caso del inicio de la contabilidad se cambian. */
 export class InicioConPartidas extends ReglaDeNegocioInfringida {
   readonly codigo = 'inicio_con_partidas';
 
   constructor() {
-    super('Ya hay partidas contabilizadas: la fecha de inicio de la contabilidad no se cambia.');
+    super(
+      'Ya hay partidas contabilizadas: en «Inicio de la contabilidad» ya no se cambian la fecha ni «La contabilidad ' +
+        'empieza». Si cambió la fecha de inicio de la empresa, devuélvale en la carga inicial la que tenía.',
+    );
   }
 }
 

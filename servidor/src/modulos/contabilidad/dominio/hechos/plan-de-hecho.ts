@@ -151,6 +151,8 @@ export type PlanDeHecho =
 export interface ContextoDeReglas {
   /** Fecha de inicio de la contabilidad. */
   fechaDeInicio: string;
+  /** Fecha de inicio vigente de la empresa (carga inicial); `null` si aún no la tiene. */
+  inicioDeLaEmpresa: string | null;
   /**
    * Cuándo se armaron las aperturas de los módulos (`null` si aún no): lo anterior al inicio que se registra después de
    * ese momento no lo tenían, así que se contabiliza con fecha = inicio (§3.6); lo registrado antes lo recogió la apertura.

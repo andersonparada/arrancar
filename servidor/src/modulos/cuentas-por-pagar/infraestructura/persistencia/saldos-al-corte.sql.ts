@@ -19,6 +19,11 @@ export interface ParametrosDeCorte {
   proveedorId?: string;
   /** Solo los documentos de esta moneda; sin ella, todas (las sumas de reportes siempre piden una: no se mezclan monedas). */
   moneda?: string;
+  /**
+   * Para Contabilidad: con un corte anterior al inicio de la empresa, los documentos emitidos hasta él que aún no tienen
+   * efecto entran sin su deuda (la pone su partida), pero con lo que ya se les rebajó.
+   */
+  conLosSinEfecto?: boolean;
 }
 
 /** Un corte: una fecha `AAAA-MM-DD` o una expresión de SQL que la da. */
@@ -33,23 +38,35 @@ export const diaEnGuatemala = (columna: string): SQL => sql.raw(`(${columna} at 
 export const fechaDeEfectoDelDocumentoSql = (fechaDeInicio: string | null): SQL =>
   sql`case when d.origen = 'libro_de_compras' then greatest(d.fecha_emision, coalesce(${fechaDeInicio}::date, d.fecha_emision)) else d.fecha_emision end`;
 
+/** La condición de efecto hasta el corte y lo que se cuenta como neto y base de cada documento. */
+function efectoHastaElCorte({ corte, fechaDeInicio, conLosSinEfecto }: ParametrosDeCorte) {
+  const efecto = fechaDeEfectoDelDocumentoSql(fechaDeInicio);
+  const neto = sql`coalesce(d.saldo_al_inicio, d.total - d.retenciones)`;
+  const base = sql`coalesce(d.saldo_al_inicio, d.total)`;
+  if (!conLosSinEfecto) return { condicion: sql`and ${efecto} <= ${corte}::date`, neto, base };
+  const soloConEfecto = (monto: SQL) => sql`case when ${efecto} > ${corte}::date then 0 else ${monto} end`;
+  return { condicion: sql``, neto: soloConEfecto(neto), base: soloConEfecto(base) };
+}
+
 /** Los documentos con efecto hasta el corte y no anulados al corte, con lo que cada reporte necesita de ellos. */
-function documentosAlCorte({ empresaId, corte, fechaDeInicio, proveedorId, moneda }: ParametrosDeCorte): SQL {
+function documentosAlCorte(parametros: ParametrosDeCorte): SQL {
+  const { empresaId, corte, fechaDeInicio, proveedorId, moneda } = parametros;
   const delProveedor = proveedorId ? sql`and d.proveedor_id = ${proveedorId}::uuid` : sql``;
   const deLaMoneda = moneda ? sql`and d.moneda = ${moneda}` : sql``;
+  const { condicion, neto, base } = efectoHastaElCorte(parametros);
   return sql`docs as (
     select d.id, d.proveedor_id, d.tipo, d.origen, d.serie, d.numero, d.fecha_emision, d.vencimiento, d.total,
            d.retenciones, d.saldo_al_inicio, d.retenciones_por_practicar, d.estado, d.creado_en, d.moneda,
            d.tipo_de_cambio, d.total_en_quetzales,
            ${fechaDeEfectoDelDocumentoSql(fechaDeInicio)} as fecha_de_efecto,
-           coalesce(d.saldo_al_inicio, d.total - d.retenciones) as neto,
-           coalesce(d.saldo_al_inicio, d.total) as base,
+           ${neto} as neto,
+           ${base} as base,
            d.tipo = 'nota_de_credito' as es_nota,
            (d.estado = 'autorizado' or (d.estado = 'anulado' and d.estaba_autorizado)) as autorizado
       from cuentas_por_pagar.documentos d
      where d.empresa_id = ${empresaId}::uuid ${delProveedor} ${deLaMoneda}
        and d.fecha_emision <= ${corte}::date
-       and ${fechaDeEfectoDelDocumentoSql(fechaDeInicio)} <= ${corte}::date
+       ${condicion}
        and (d.estado <> 'anulado' or ${diaEnGuatemala('d.anulado_en')} > ${corte}::date))`;
 }
 

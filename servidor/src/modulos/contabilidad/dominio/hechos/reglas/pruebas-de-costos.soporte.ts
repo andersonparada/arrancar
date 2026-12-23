@@ -4,6 +4,7 @@ import type { ContextoDeReglas, EventoParaRegla, PartidaPlanificada, PlanDeHecho
 /** Lo que comparten las pruebas de las reglas del costo que cambia (CT-INV-b). */
 export const contexto: ContextoDeReglas = {
   fechaDeInicio: '2026-01-01',
+  inicioDeLaEmpresa: null,
   aperturaArmadaEn: null,
   ejerciciosCerrados: new Set(),
   comisionesConFactura: 'por_libro_de_compras',

@@ -18,6 +18,11 @@ export interface ConsultasParaContabilidad {
   /** Los fondos abiertos al corte con lo que Contabilidad debe tener en su cuenta de Caja chica. */
   saldosDeLosFondos(corte: string): Promise<SaldoContableDeUnFondo[]>;
   documentosSinAsignar(corte: string): Promise<DocumentosSinAsignarAlCorte>;
+  /**
+   * Los ya asignados a un fondo con fecha hasta el corte y vigentes al corte, con el signo contrario (las facturas son
+   * deudoras) y sin atrasados: es lo que la apertura lleva con un corte anterior al inicio de la empresa.
+   */
+  documentosYaAsignados(corte: string): Promise<DocumentosSinAsignarAlCorte>;
   /** Los fondos de la empresa (los que el usuario ve), para ofrecerlos como llave del enlace `caja_chica`. */
   fondosParaEnlazar(): Promise<{ id: string; nombre: string; activo: boolean }[]>;
 }

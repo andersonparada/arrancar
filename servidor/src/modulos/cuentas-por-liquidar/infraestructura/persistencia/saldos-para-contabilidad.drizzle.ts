@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -73,5 +73,23 @@ export class ConsultasParaContabilidadDrizzle implements ConsultasParaContabilid
         and(isNull(gastos.anticipoId), eq(gastos.clase, 'documento'), lte(gastos.fecha, corte), vigenteAlCorte(corte)),
       );
     return aDocumentosSinAsignar(fila);
+  }
+
+  async documentosYaAsignados(corte: string): Promise<DocumentosSinAsignarAlCorte> {
+    const [fila] = await transaccionEnCurso()
+      .select({
+        saldo: sql<string>`coalesce(sum(case when ${gastos.resta} then -${gastos.monto} else ${gastos.monto} end), 0)::text`,
+        cantidad: sql<number>`count(*)::int`,
+      })
+      .from(gastos)
+      .where(
+        and(
+          isNotNull(gastos.anticipoId),
+          eq(gastos.clase, 'documento'),
+          lte(gastos.fecha, corte),
+          vigenteAlCorte(corte),
+        ),
+      );
+    return aDocumentosSinAsignar(fila && { ...fila, atrasados: 0, desde: null });
   }
 }

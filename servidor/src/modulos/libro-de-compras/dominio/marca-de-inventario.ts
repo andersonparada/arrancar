@@ -15,6 +15,8 @@ export interface LineaParaMarcar {
   esNotaDeCredito: boolean;
   /** La emisión de la factura que corrige la nota; nula en lo que no es una nota. */
   emisionDeLaFacturaAfectada?: string | null;
+  /** La factura del libro que corrige una nota; nulo en lo demás o si es del sistema anterior. */
+  documentoAfectadoId?: string | null;
   costoCentavos: number;
   ivaNoAcreditableCentavos: number;
 }

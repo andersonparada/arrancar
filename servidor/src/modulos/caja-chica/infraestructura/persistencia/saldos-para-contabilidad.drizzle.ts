@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -82,6 +82,24 @@ export class ConsultasParaContabilidadDrizzle implements ConsultasParaContabilid
         ),
       );
     return aDocumentosSinAsignar(fila);
+  }
+
+  async documentosYaAsignados(corte: string): Promise<DocumentosSinAsignarAlCorte> {
+    const [fila] = await transaccionEnCurso()
+      .select({
+        saldo: sql<string>`coalesce(sum(case when ${comprobantes.resta} then -${comprobantes.monto} else ${comprobantes.monto} end), 0)::text`,
+        cantidad: sql<number>`count(*)::int`,
+      })
+      .from(comprobantes)
+      .where(
+        and(
+          isNotNull(comprobantes.fondoId),
+          eq(comprobantes.clase, 'documento'),
+          lte(comprobantes.fecha, corte),
+          vigenteAlCorte(corte),
+        ),
+      );
+    return aDocumentosSinAsignar(fila && { ...fila, atrasados: 0, desde: null });
   }
 
   async fondosParaEnlazar(): Promise<{ id: string; nombre: string; activo: boolean }[]> {

@@ -266,7 +266,8 @@ export interface DocumentoAfectadoDeNota {
 
 /**
  * `libro-de-compras.documento_registrado`, versión 3 (diseño de Contabilidad §4.2 y §CT-INV.5). `fechaDeEfecto` es la emisión, o la
- * fecha de inicio de la empresa si el documento se emitió antes.
+ * fecha de inicio de la empresa si el documento se emitió antes, el día del registro: Contabilidad no la usa (saca la suya
+ * de `fechaEmision` y del inicio vigente).
  */
 export type DatosDeDocumentoRegistrado = DocumentoParaDestino & {
   empresaId: string;

@@ -1,3 +1,5 @@
+import { fechasDeClave } from '../dominio/cierre/calendario-de-cierre.js';
+import type { PeriodoListado } from '../aplicacion/puertos/puertos-de-cierre.js';
 import { deCentavos } from '../../core/compartido/dominio/centavos.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
@@ -137,6 +139,15 @@ export class PeriodosEnMemoria implements RepositorioPeriodos {
       else meses.add(`${ejercicio}-${String(mes).padStart(2, '0')}`);
     }
     return { meses, ejercicios };
+  }
+
+  async listar(): Promise<PeriodoListado[]> {
+    return [...this.estados].map(([llave, estado]) => {
+      const [ejercicio, mes] = llave.split('-').map(Number) as [number, number];
+      const sinCierre = { cerradoEn: null, cerradoPor: null, motivoDeCierre: null };
+      const fechas = fechasDeClave({ ejercicio, mes });
+      return { ejercicio, mes, ...fechas, estado, vecesReabierto: 0, definitivoPor: null, ...sinCierre };
+    });
   }
 
   async bloquearParaEscribir(periodo: PropiedadesDePeriodo): Promise<Periodo> {

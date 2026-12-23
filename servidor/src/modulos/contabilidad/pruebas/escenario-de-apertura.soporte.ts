@@ -56,6 +56,7 @@ export async function armarEscenarioDeApertura() {
     partidas: base.partidas,
     consultas: base.partidas,
     periodos: base.periodos,
+    periodosDelCierre: base.periodos,
     cuentas: new CuentasDeLineasEnMemoria(base.cuentas),
     inicios: base.inicios,
     hechos: base.hechos,
