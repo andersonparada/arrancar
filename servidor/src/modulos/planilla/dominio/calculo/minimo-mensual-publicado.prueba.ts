@@ -57,6 +57,26 @@ describe.each(CIFRAS_DE_2027)('mínimo publicado de $nombre', ({ actividad, diar
     expect(compara(mensual + 1)).toBe('supera');
   });
 
+  it('en el finiquito, por quincena la mitad redondeada al centavo no supera el mínimo y un centavo más sí', () => {
+    const compara = (salarioBase: number) =>
+      compararConElMinimo({ unidadDelSalario: 'quincena', salarioBase }, { diario, mensual });
+    const mitad = Math.ceil(mensual / 2);
+
+    expect(compara(mitad)).toBe('no_supera');
+    expect(compara(mitad + 1)).toBe('supera');
+  });
+
+  it('en el finiquito, la jornada parcial también redondea al centavo el mínimo proporcional', () => {
+    const compara = (salarioBase: number) => {
+      const parcial = { unidadDelSalario: 'quincena', salarioBase, jornada: 'parcial', horasSemanales: '22.0' };
+      return compararConElMinimo(parcial, { diario, mensual });
+    };
+    const cuarto = Math.round(mensual / 4);
+
+    expect(compara(cuarto)).toBe('no_supera');
+    expect(compara(cuarto + 1)).toBe('supera');
+  });
+
   it('con parte del mes, el redondeo de la línea no deja bajo el mínimo a quien gana justo el mensual', () => {
     for (let dias = 1; dias < 30; dias += 1) {
       const periodo = { desde: '2027-01-01', hasta: `2027-01-${String(dias).padStart(2, '0')}` };

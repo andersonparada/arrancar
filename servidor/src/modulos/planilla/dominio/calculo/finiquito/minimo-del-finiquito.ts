@@ -1,6 +1,6 @@
 import type { MinimoDeLey } from '../../salario-minimo.js';
 import { deCentavosEnteros, numeroDeTexto } from '../dinero.js';
-import { entre, esMenor, fraccion, menor, por, type Fraccion } from '../fraccion.js';
+import { aEntero, entre, esMenor, fraccion, menor, por, type Fraccion } from '../fraccion.js';
 import { totalParaElMinimo } from '../salario-por-jornada.js';
 
 /** El mínimo en la unidad de pago: el mensual publicado para el mes y la quincena; del diario salen el día y la semana. */
@@ -68,10 +68,13 @@ function porHora(condicion: SalarioDeLaCondicion, { diario }: MinimoDeLey): Para
   };
 }
 
-/** Por día, semana, quincena o mes: el salario y el mínimo en la unidad de pago, con el mínimo en proporción si la jornada es parcial. */
+/**
+ * Por día, semana, quincena o mes: el salario y el mínimo en la unidad de pago, con el mínimo en proporción si la jornada es
+ * parcial. El mínimo se redondea al centavo, como en el recibo: la mitad de un mensual impar no se puede pagar exacta.
+ */
 function porUnidad(condicion: SalarioDeLaCondicion, minimoDeLaUnidad: Fraccion): ParaComparar {
   const minimo = por(minimoDeLaUnidad, proporcionDeLaJornada(condicion));
-  return { salario: deCentavosEnteros(condicion.salarioBase ?? 0), minimo };
+  return { salario: deCentavosEnteros(condicion.salarioBase ?? 0), minimo: fraccion(aEntero(minimo)) };
 }
 
 /** A destajo o por tarea: lo ordinario de la ventana entre los días efectivamente trabajados. */

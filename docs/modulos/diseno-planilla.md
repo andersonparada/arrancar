@@ -12692,8 +12692,9 @@ El mensual es el publicado, sin la bonificación incentivo (no se recalcula desd
 **Con qué cifra se compara.** A quien cobra por mes o quincena, el recibo y el finiquito lo comparan con el **mensual
 publicado** (la quincena, con su mitad), no con el diario × 365/12: en no agrícola CE1 y CE2, exportadora y maquila CE1 y
 agrícola CE2 de 2027 (y en las tres filas de CE2 de 2026) esa equivalencia da centavos de más y avisaba a quien gana justo
-el mínimo. El mínimo del período se redondea al centavo como las líneas del recibo, para que un mes incompleto no avise por
-el redondeo. Jornal, destajo y mixto se siguen comparando con el diario; la semana y la hora, con el diario llevado a la
+el mínimo. El mínimo exigido, ya con la proporción de la jornada parcial, se redondea al centavo en el recibo y en el
+finiquito: un mes incompleto no avisa por el redondeo, y quien cobra la mitad redondeada de un mensual impar gana el mínimo
+(CT art. 96 a). Jornal, destajo y mixto se siguen comparando con el diario; la semana y la hora, con el diario llevado a la
 unidad. Pruebas: `minimo-mensual-publicado.prueba.ts` (las seis filas) y `planilla-salarios-minimos-2027.api.prueba.ts`.
 
 **Pendientes:**
