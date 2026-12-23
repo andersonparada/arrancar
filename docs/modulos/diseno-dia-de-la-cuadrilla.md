@@ -1612,6 +1612,9 @@ Migraciones Planilla `0102` (`lineas_de_recibo.fecha` y `tiempo_perdido` con sus
   concepto ordinario sin valor propio, p. ej. SUELDO en un mixto con salario mensual, quincenal o semanal) cuenta, por día, para el mínimo y para el jornal; los demás montos ordinarios de la condición
   (fijos, mensuales o con cantidad fija) se reparten entre los días del período (los mensuales, entre los del mes) y cuentan para el mínimo, pero **no rebajan el jornal pactado**. En la complementaria, de
   un día que ninguna planilla había contado la condición no pagó nada. No se cuentan los porcentajes ni las fórmulas sobre otras líneas.
+- **La especie de alimentos de la condición cuenta para el mínimo** (**pendiente de validar con `contador-guatemala`**; C1, Constitución art. 102 d, mismo criterio que el aviso «bajo el mínimo»):
+  `especie_alimentos_campo` se reparte por día como los demás montos, solo con actividad agrícola y hasta el 30 % del salario en dinero del día **antes de complementos**, y **no rebaja el jornal
+  pactado**. En la complementaria sigue la regla de arriba: a un día que ninguna planilla había contado no se le pagó especie.
 
 **Pendientes para los pasos que siguen**
 

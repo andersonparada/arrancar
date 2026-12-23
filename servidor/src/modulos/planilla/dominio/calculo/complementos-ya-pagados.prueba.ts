@@ -115,3 +115,47 @@ describe('complementos: lo que ya paga la condición no se completa otra vez', (
     expect(complementos(enComplementaria)).not.toEqual([0, 0]);
   });
 });
+
+/** Alimentos en especie en la condición, con el consentimiento de la persona (Q200.00 son Q28.57 por día). */
+const alimentos = (valor: string) => asignadoDe('especie_alimentos_campo', { valor, consentimientoEn: '2026-01-01' });
+
+/** Un jornalero con jornal y alimentos en su condición, en la actividad que se diga. */
+function conAlimentos(datos: { jornal: number; actividad?: CondicionDeCalculo['actividad']; valor?: string }) {
+  const condicion = { ...jornalDe(datos.jornal), actividad: datos.actividad ?? ('agricola' as const) };
+  return [tramoDe(SEMANA, condicion, [asignadoDe('jornal'), alimentos(datos.valor ?? '200.00')])];
+}
+
+describe('complementos: la especie de alimentos que paga la condición cuenta para el mínimo (C1)', () => {
+  it('agrícola: Q100.00 de jornal y Q28.57 de alimentos superan el mínimo, sin complemento', () => {
+    const caso = {
+      novedades: DIAS.map((fecha) => dia({ fecha, minimoDiario: 12_464 })),
+      cambios: { tramos: conAlimentos({ jornal: 10_000 }) },
+    };
+    const recibo = reciboDe(entradaDelCaso(caso));
+
+    expect(complementos(caso)).toEqual([0, 0]);
+    expect(montoDe(recibo, 'SEPTIMO')).toBe(10_000);
+    expect(montoDe(recibo, 'ESPECIE_ALIM')).toBe(17_143);
+  });
+
+  it('cuenta hasta el 30 % del dinero del día y no rebaja el jornal pactado', () => {
+    const caso = {
+      novedades: DIAS.map((fecha) => tarea('90.0000', { fecha })),
+      cambios: { tramos: conAlimentos({ jornal: 13_000, valor: '700.00' }) },
+    };
+
+    // Por día: Q90.00 y Q27.00 de alimentos; Q9.36 al mínimo y Q30.64 al jornal, que se mide sin la especie.
+    expect(complementos(caso)).toEqual([6 * 936, 6 * 3_064]);
+  });
+
+  it.each([
+    ['agricola' as const, 0],
+    // Q126.36 del mínimo menos Q105.00 en dinero: fuera de lo agrícola los alimentos no cuentan.
+    ['no_agricola' as const, 2_136],
+  ])('complementaria sobre un día ya pagado, actividad %s: al mínimo, %i', (actividad, alMinimo) => {
+    const { novedades, cambios } = complementaria({ antes: porDia, pagado: {} });
+    const tramos = conAlimentos({ jornal: 10_000, actividad });
+
+    expect(complementos({ novedades, cambios: { ...cambios, tramos } })).toEqual([alMinimo, 0]);
+  });
+});

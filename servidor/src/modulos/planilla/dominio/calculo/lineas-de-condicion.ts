@@ -138,6 +138,8 @@ export interface ParteDiariaDeLaCondicion {
   salario: Fraccion;
   /** Otros montos ordinarios de la condición: cuentan para el mínimo, pero no rebajan el jornal pactado. */
   otros: Fraccion;
+  /** Alimentos en especie: cuentan para el mínimo solo en lo agrícola y con tope (C1); nunca rebajan el jornal. */
+  especie: Fraccion;
 }
 
 const esSueldoDeLaCondicion = ({ concepto, valor }: ConceptoAsignado): boolean =>
@@ -170,13 +172,14 @@ function porUnDia(asignado: ConceptoAsignado, tramo: TramoDeCalculo, contexto: C
 
 /** Lo que un día de la persona ya recibe por su condición, para no completarlo otra vez (PL-DIA §19.3). */
 export function parteDiariaDeLaCondicion(tramo: TramoDeCalculo, contexto: ContextoDeCalculo): ParteDiariaDeLaCondicion {
-  const ordinarios = tramo.asignados.filter(
-    ({ concepto }) => concepto.naturaleza === 'salario_ordinario' && concepto.afectaciones.cuentaParaMinimo,
-  );
+  const cuentan = tramo.asignados.filter(({ concepto }) => concepto.afectaciones.cuentaParaMinimo);
+  const de = (naturaleza: string) => cuentan.filter(({ concepto }) => concepto.naturaleza === naturaleza);
+  const ordinarios = de('salario_ordinario');
   const suma = (lista: ConceptoAsignado[]) =>
     lista.reduce((total, asignado) => sumar(total, porUnDia(asignado, tramo, contexto)), CERO);
   return {
     salario: suma(ordinarios.filter(esSueldoDeLaCondicion)),
     otros: suma(ordinarios.filter((asignado) => !esSueldoDeLaCondicion(asignado))),
+    especie: suma(de('especie_alimentos_campo')),
   };
 }
