@@ -9507,9 +9507,9 @@ guardado al destino.
 **Contabilidad.** Si la pérdida no tenía acta y al subir se declara `acta_notarial`, `acta_de_la_sat` o `denuncia`, sale
 `cultivos.perdida_reclasificada`: Debe la cuenta que hoy tiene `con_acta`, Haber la cuenta que cargó la partida de la
 pérdida (`haberDelOrigen`, en el motor; la línea cargada sin acta lleva la descripción «Pérdida sin acta», y la de un
-faltante, «Faltante sin soporte»). Si la pérdida es del mismo año, con la fecha del día (o el primer día abierto); si es
-de un año anterior, `sin_partida` con el aviso `soporte_de_ejercicio_anterior`. No hay partida si la cuenta no cambia o la
-pérdida no tiene partida. Anular la pérdida deshace las dos partidas. Con Contabilidad apagada no cambia nada.
+faltante, «Faltante sin soporte»). Si la partida que cargó la pérdida es del mismo año, con la fecha del día (o el primer
+día abierto); si es de un año anterior (CT-ORI-m, H1), `sin_partida` con el aviso `soporte_de_ejercicio_anterior`. No hay
+partida si la cuenta no cambia o la pérdida no tiene partida. Anular la pérdida deshace las dos partidas. Con Contabilidad apagada no cambia nada.
 
 **Decisiones del programador**
 - **Sin configuración nueva.** Conservar el anterior es la decisión CU-P25 del dueño y protege el soporte fiscal
@@ -9577,16 +9577,16 @@ ofrece «informe técnico». La tarjeta muestra «Documento escaneado: Sí/No».
 
 **2. Acta que llega en otro ejercicio (hallazgo 1). Antes de unir.** Igual que B-P4 (CT-INV-b, decisión 6).
 
-- `cultivos.perdida_reclasificada` lleva `fechaDeLaPerdida`. Se compara su año con el de la fecha en que se adjunta.
-- **Mismo año:** partida con fecha de hoy o, si el mes está cerrado, del primer día abierto.
-- **Año anterior:** `sin_partida` con el aviso `soporte_de_ejercicio_anterior`. Lo informan la respuesta al subir el acta y el cierre. Si el contador aún tiene abierto ese año, puede hacer ahí una partida manual; el sistema no la hace solo.
-- Se compara la fecha de la pérdida, no la de su partida: una pérdida de diciembre asentada en enero también queda solo con aviso. **CT-ORI-m (H1, `diseno-contabilidad.md`) lo cambia, por confirmar por el representante:** manda el ejercicio de la partida, y el texto de la ventana para un año anterior pasa a condicional.
+- `cultivos.perdida_reclasificada` lleva `fechaDeLaPerdida`: se conserva para los avisos y para cuando la pérdida no tiene partida.
+- **La partida que cargó la pérdida es del mismo año:** partida con fecha de hoy o, si el mes está cerrado, del primer día abierto.
+- **Esa partida es de un año anterior:** `sin_partida` con el aviso `soporte_de_ejercicio_anterior`. Lo informan la respuesta al subir el acta y el cierre. Si el contador aún tiene abierto ese año, puede hacer ahí una partida manual; el sistema no la hace solo.
+- Manda el ejercicio de la partida que cargó la pérdida, no la fecha de la pérdida (CT-ORI-m, H1; confirmado por el representante el 2026-12-23): una pérdida de diciembre asentada en enero sí se reclasifica en ese año.
 
 | Dónde | Texto |
 |---|---|
 | Cierre (sirve también a Inventarios; reemplaza el de la decisión 6 de CT-INV-b) | «{n} faltantes o pérdidas de un año anterior recibieron su soporte: revise con su contador si cambia lo deducible de ese año y si debe rectificar la declaración» |
 | Ventana, pérdida de este año que pasa a tener acta | «La pérdida pasa a tener acta o denuncia. Si la contabilidad separa las pérdidas sin acta, el gasto se reclasifica en este año» |
-| Ventana, pérdida de un año anterior que pasa a tener acta | «La pérdida es de {año}: la contabilidad de este año no cambia. Avise a su contador, que revisa la declaración de ese año» |
+| Ventana y respuesta al subir el acta, siempre que la pérdida sea de un año anterior y pase a tener acta (CT-ORI-m) | «La pérdida es de un año anterior: avise a su contador, que revisa si debe rectificar la declaración de ese año. Si el gasto quedó en la contabilidad de ese año, la de este año no cambia.» |
 | Ventana, en los dos casos | «Un acta hecha después puede no servir para el ISR. Consulte a su contador» |
 
 - «Con acta» nunca se muestra como «deducible».
