@@ -12,7 +12,14 @@ import type {
 import { cobros } from './cobros.tablas.js';
 import { devoluciones, devolucionesDeSaldo } from './devoluciones.tablas.js';
 import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
+import { controlDeDevoluciones } from './control-de-devoluciones.consulta.js';
 import { nombreDe } from './directos-del-rango.consulta.js';
+import {
+  contadoSinCaja,
+  diferenciasAlDepositar,
+  movimientosDelRango,
+  veLaCajaDirecta,
+} from './movimientos-del-efectivo-directo.consulta.js';
 import { saleDeSuRecibo } from './efectivo-por-depositar.sql.js';
 import { cobroContabaAl } from './vigencia-al-corte.sql.js';
 
@@ -63,6 +70,9 @@ const columnas = {
   medio: devoluciones.medio,
   referencia: sql<string | null>`coalesce(${devoluciones.referencia}, ${movimientosDeBancos.referencia})`,
   monto: devolucionesDeSaldo.monto,
+  motivo: devoluciones.motivo,
+  recibidoPor: devoluciones.recibidoPor,
+  cobradoPor: nombreDe(cobros.creadoPor),
   registradoPor: nombreDe(devoluciones.creadoPor),
   autorizadoPor: nombreDe(sql`cuentas_por_cobrar.autorizadora_de_operacion(${devoluciones.autorizacionId})`),
   fechaDeAnulacion: sql<string | null>`(${devoluciones.anuladoEn} at time zone 'America/Guatemala')::date::text`,
@@ -107,10 +117,17 @@ export class ConsultasDelEfectivoDirectoDrizzle implements ConsultasDelEfectivoD
       .leftJoin(movimientosDeBancos, eq(movimientosDeBancos.id, devoluciones.movimientoId))
       .where(delRango(rango))
       .orderBy(asc(devoluciones.fecha), asc(devoluciones.anioDeNumero), asc(devoluciones.numero));
+    const control = await controlDeDevoluciones([...new Set(filas.map(({ devolucionId }) => devolucionId))]);
     return filas.map(({ monto, origenDeLaNota, ...fila }) => ({
       ...fila,
+      ...control.get(fila.devolucionId)!,
       montoCentavos: aCentavos(monto),
       clases: origenDeLaNota ? [origenDeLaNota === 'venta_de_control' ? 'control' : 'formal'] : [],
     }));
   }
+
+  readonly movimientosDelRango = movimientosDelRango;
+  readonly contadoSinCaja = contadoSinCaja;
+  readonly diferenciasAlDepositar = diferenciasAlDepositar;
+  readonly veLaCajaDirecta = veLaCajaDirecta;
 }

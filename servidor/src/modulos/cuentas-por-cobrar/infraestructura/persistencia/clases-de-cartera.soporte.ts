@@ -41,6 +41,24 @@ export async function factura(e: Escenario, { clienteId, total, fecha, vencimien
   return (await insertarDocumento(e, documentoDeCartera(e, datos)))[0]!.id;
 }
 
+/** Una factura de la cartera nacida de su documento del Libro de ventas: la que es de clase formal. */
+export async function facturaDelLibro(e: Escenario, { clienteId, total, fecha }: Cargo): Promise<string> {
+  const numero = `SA-${siguiente()}`;
+  const [documento] = await comoPropietario<{ id: string }>(
+    `insert into libro_de_ventas.documentos
+       (empresa_id, cuenta_id, tipo, cliente_id, tipo_de_identificacion, nit_receptor, nombre_receptor, numero,
+        fecha_emision, periodo, regimen_iva_de_la_empresa, total_en_moneda, total, gravado_bienes, gravado_servicios,
+        exento, exportacion, iva, destino)
+     select e.id, e.cuenta_id, 'factura', $2, 'nit', '576937K', 'Cliente', $3, $4::date, date_trunc('month', $4::date),
+       'general', $5::numeric, $5::numeric, $5::numeric, 0, 0, 0, 0, 'cuentas-por-cobrar'
+       from core.empresas e where e.id = $1 returning id`,
+    [e.empresaId, clienteId, numero, fecha, total],
+  );
+  const datos = { origen: 'libro_de_ventas' as const, documentoId: documento!.id, clienteId, numero, total };
+  const cargo = { ...datos, saldoAlInicio: null, fechaEmision: fecha, vencimiento: '2026-12-20' };
+  return (await insertarDocumento(e, documentoDeCartera(e, cargo)))[0]!.id;
+}
+
 export async function comprobante(e: Escenario, { clienteId, total, fecha, vencimiento }: Cargo): Promise<string> {
   const numero = siguiente();
   const impreso = `CV-${String(numero).padStart(6, '0')}`;

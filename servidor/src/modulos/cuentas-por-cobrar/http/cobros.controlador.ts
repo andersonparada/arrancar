@@ -1,3 +1,4 @@
+import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import type { ReporteDeCobrosDirectos } from '../aplicacion/casos-uso/cobros/reporte-de-cobros-directos.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
@@ -73,6 +74,6 @@ export class CobrosControlador {
 
   claseSugerida = (solicitud: FastifyRequest) => this.casosDeUso.claseSugerida.ejecutar(operadorDe(solicitud));
 
-  reporteDeDirectos = (solicitud: FastifyRequest<{ Querystring: RangoDelReporteSolicitado }>) =>
-    this.casosDeUso.reporteDeDirectos.ejecutar(operadorDe(solicitud), solicitud.query);
+  verDirectos = (operador: Operador, rango: RangoDelReporteSolicitado) =>
+    this.casosDeUso.reporteDeDirectos.ejecutar(operador, rango);
 }

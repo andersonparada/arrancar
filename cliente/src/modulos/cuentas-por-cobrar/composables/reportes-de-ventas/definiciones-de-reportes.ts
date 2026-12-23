@@ -1,0 +1,89 @@
+import type { Consulta } from '@/modulos/core/servicios/cliente-http';
+import { aFechaIso, errorDelPeriodo } from '@/modulos/core/utilidades/periodos-de-reporte';
+import { DEFINICIONES_DE_REPORTES } from './catalogo-de-reportes';
+
+export type CampoDeReporte =
+  'cajaId' | 'formaId' | 'vendedorId' | 'usuarioId' | 'clase' | 'estado' | 'tipo' | 'anio' | 'accion' | 'recurso';
+
+export type GrupoDeReporte = 'ventas' | 'caja' | 'efectivo' | 'auditoria';
+
+/** El texto vacío es «todos»; las fechas y el año empiezan llenos. */
+export type FiltrosDeReporte = Record<CampoDeReporte | 'desde' | 'hasta', string>;
+
+export interface DefinicionDeReporte {
+  /** También es la dirección en la API y en la pantalla. */
+  clave: string;
+  grupo: GrupoDeReporte;
+  titulo: string;
+  descripcion: string;
+  /** Si pide desde y hasta; los demás son a hoy (o por año). */
+  conPeriodo: boolean;
+  campos: CampoDeReporte[];
+  /** Todos hacen falta para verlo, sin el prefijo del módulo. */
+  permisos: string[];
+  permisoDeExportar: string;
+}
+
+export const PREFIJO_DE_PERMISO = 'cuentas-por-cobrar.';
+
+export { DEFINICIONES_DE_REPORTES };
+
+export const definicionDeReporte = (clave: string): DefinicionDeReporte | undefined =>
+  DEFINICIONES_DE_REPORTES.find((definicion) => definicion.clave === clave);
+
+export const GRUPOS_DE_REPORTES: { grupo: GrupoDeReporte; titulo: string }[] = [
+  { grupo: 'ventas', titulo: 'Ventas' },
+  { grupo: 'caja', titulo: 'Caja' },
+  { grupo: 'efectivo', titulo: 'Dinero cobrado sin caja ni banco' },
+  { grupo: 'auditoria', titulo: 'Auditoría' },
+];
+
+export const puedeVer = (definicion: DefinicionDeReporte, puede: (permiso: string) => boolean): boolean =>
+  definicion.permisos.every((permiso) => puede(`${PREFIJO_DE_PERMISO}${permiso}`));
+
+/** El índice: cada grupo con los reportes que el usuario puede abrir; un grupo vacío no sale. */
+export function reportesVisibles(puede: (permiso: string) => boolean) {
+  return GRUPOS_DE_REPORTES.map(({ grupo, titulo }) => ({
+    titulo,
+    reportes: DEFINICIONES_DE_REPORTES.filter((d) => d.grupo === grupo && puedeVer(d, puede)),
+  })).filter(({ reportes }) => reportes.length > 0);
+}
+
+/** Del primero del mes a hoy, y el año de hoy. */
+export function filtrosInicialesDeReporte(hoy: Date): FiltrosDeReporte {
+  const fecha = aFechaIso(hoy);
+  return {
+    desde: `${fecha.slice(0, 8)}01`,
+    hasta: fecha,
+    anio: fecha.slice(0, 4),
+    cajaId: '',
+    formaId: '',
+    vendedorId: '',
+    usuarioId: '',
+    clase: '',
+    estado: '',
+    tipo: '',
+    accion: '',
+    recurso: '',
+  };
+}
+
+/** Lo que se manda al servidor: solo lo que usa el reporte y no quedó en «todos». */
+export function consultaDeReporte({ campos, conPeriodo }: DefinicionDeReporte, filtros: FiltrosDeReporte): Consulta {
+  const usados = [...(conPeriodo ? (['desde', 'hasta'] as const) : []), ...campos];
+  return Object.fromEntries(usados.flatMap((campo) => (filtros[campo] ? [[campo, filtros[campo]]] : [])));
+}
+
+export type ErroresDeReporte = Partial<Record<'periodo' | 'anio', string>>;
+
+const anioValido = (anio: string): boolean => /^\d{4}$/.test(anio) && Number(anio) >= 2000 && Number(anio) <= 2100;
+
+/** Lo que se puede revisar sin preguntar al servidor; cada mensaje dice cómo corregir. */
+export function erroresDeReporte(definicion: DefinicionDeReporte, filtros: FiltrosDeReporte): ErroresDeReporte {
+  const errores: ErroresDeReporte = {};
+  const periodo = definicion.conPeriodo ? errorDelPeriodo(filtros) : null;
+  if (periodo) errores.periodo = periodo;
+  if (definicion.campos.includes('anio') && !anioValido(filtros.anio))
+    errores.anio = 'Escriba el año con cuatro cifras, por ejemplo 2026.';
+  return errores;
+}

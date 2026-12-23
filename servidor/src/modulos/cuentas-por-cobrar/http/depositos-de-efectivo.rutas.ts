@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import type { DepositosDeEfectivoControlador } from './depositos-de-efectivo.controlador.js';
@@ -7,9 +8,20 @@ import {
   esquemaListarDepositos,
   esquemaParamsDeDeposito,
 } from './depositos-de-efectivo.esquemas-http.js';
+import { hojaDePendientes } from './excel-de-efectivo.js';
+import { rutasDeReporteDeEfectivo, type ReporteDeEfectivo } from './reporte-de-efectivo.rutas.js';
 
 const tags = ['Ventas y cobros'];
 const RUTA = '/cuentas-por-cobrar/depositos-de-efectivo';
+
+/** «Efectivo sin depositar», con su Excel. */
+const reporteDePendientes = (controlador: DepositosDeEfectivoControlador): ReporteDeEfectivo<object> => ({
+  nombre: 'efectivo-sin-depositar',
+  titulo: 'Efectivo sin depositar',
+  filtro: z.object({}),
+  ver: (operador) => controlador.verPendientes(operador),
+  hoja: async (operador) => hojaDePendientes(await controlador.verPendientes(operador)),
+});
 
 /**
  * Depositar el efectivo cobrado directo (§24.8-E): ver, depositar y anular, y el reporte de efectivo sin depositar con su
@@ -19,6 +31,7 @@ export function rutasDeDepositosDeEfectivo(controlador: DepositosDeEfectivoContr
   return async (app) => {
     await app.register(lecturas(controlador));
     await app.register(acciones(controlador));
+    await app.register(rutasDeReporteDeEfectivo(reporteDePendientes(controlador)));
   };
 }
 
@@ -39,11 +52,6 @@ function lecturas(controlador: DepositosDeEfectivoControlador): FastifyPluginAsy
       schema: { tags, params: esquemaParamsDeDeposito },
       preHandler: ver,
       handler: controlador.obtener,
-    });
-    app.get('/cuentas-por-cobrar/reportes/efectivo-sin-depositar', {
-      schema: { tags },
-      preHandler: proteger({ permiso: 'cuentas-por-cobrar.reportes-de-cartera.ver' }),
-      handler: controlador.pendientes,
     });
   };
 }

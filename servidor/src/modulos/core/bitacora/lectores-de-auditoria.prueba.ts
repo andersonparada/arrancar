@@ -30,6 +30,16 @@ const LECTORES_DE_RECURSOS_ABIERTOS: Record<string, readonly string[]> = {
     'core.roles-de-usuario',
     'core.permisos-de-usuario',
   ],
+  'cuentas-por-cobrar/infraestructura/persistencia/reportes-de-ventas/continuidad.consulta.ts': [
+    'cuentas-por-cobrar.numeraciones',
+  ],
+  'cuentas-por-cobrar/infraestructura/persistencia/control-de-devoluciones.consulta.ts': ['core.usuarios'],
+  'cuentas-por-cobrar/infraestructura/persistencia/reportes-de-ventas/vencidos.consulta.ts': [
+    'cuentas-por-cobrar.ventas',
+  ],
+  'cuentas-por-cobrar/infraestructura/persistencia/reportes-de-ventas/ventanas-de-funciones.consulta.ts': [
+    'cuentas-por-cobrar.funciones',
+  ],
   'cuentas-por-cobrar/infraestructura/persistencia/novedades-de-acceso.drizzle.ts': [
     'core.permisos-de-usuario',
     'core.roles-de-usuario',

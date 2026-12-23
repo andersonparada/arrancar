@@ -1932,7 +1932,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | VCJ-5c | Caja: movimientos, arqueo, cierre | frontend | VCJ-5 | — | — |
 | **VCJ-6** | Menú del día; «Por descargar» con sus tres salidas y pregunta al cierre; lote vencido en la descarga posterior (contra la fecha de la venta o la de entrega, la posterior) y `inventario.lote_vencido` con `autorizar`; líneas que pasaron a `no_aplica` a la vista | backend + frontend — **hecho** (2026-12-22; decisiones en las notas «VCJ-6» al final de §24.5). **Pendiente del `contador-guatemala`** (no detiene el paso): cotejar las leyes con el Diario de Centro América antes de citarlas en pantalla, y confirmar ahí su interpretación sobre alimento para animales, reproceso y reciclaje y si alimentos, medicinas o agroquímicos tienen normas propias | VCJ-4i, INV-8 | VCJ-7 | — |
 | **VCJ-6b** (nuevo) | Vender y entregar de varios lotes en una línea, con el reparto propuesto; combos con artículos que llevan lote; «El lote no está en la lista»; `inventarios.movimientos.linea_de_origen_id` (punto 6 de la respuesta de VCJ-6). **Obligatorio antes del primer cliente que venda artículos con lotes** | backend + frontend | VCJ-6, VCJ-8 | VCJ-7 | — |
-| **VCJ-7** | Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco» (**pendiente de CXC-4:** pantalla, impresión y Excel con la sección «Devoluciones», la de «Anulados de períodos anteriores» y el cuadre con «Anulado de recibos anteriores»; «depositado» desde los depósitos reales con «Diferencia por revisar»; lo anulado de devoluciones y depósitos anteriores, aparte; y lo que pide el **punto 18** del visto bueno del 2026-12-22, al final: quién cobró, recibió, registró y autorizó cada devolución, y aparte lo autoaprobado, los faltantes al depositar y las devoluciones sin constancia), Auditoría (A-12). **De VCJ-8:** usa `ventas.fecha_de_entrega`; suma a «Cobrado sin caja ni banco» el contado directo desde `pagos_de_venta`; filtra también por el estado de la venta; una venta anulada después del período sigue contando y resta en la fecha de la anulación. También la lista de los documentos «por venta anulada» que se anularon después, con quién, cuándo y por qué, y si no se registró otro (VCJ-4j). **Obligatorio antes del primer cliente**; de CXC-5: la línea «Rechazado de recibos anteriores» y la sección «Rechazados de períodos anteriores» (nombre, fecha y motivo), y un pago que ya tiene recibo no se suma otra vez desde `pagos_de_venta`. **Obligatorio antes del primer cliente**; lo que se lee de `pagos_de_venta` siempre pide un período y, si quien lo ve no tiene `cajas.ver-todas` ni la directa asignada, la pantalla dice que el total es parcial. **Pendiente de CXC-7:** impresión y Excel de «Efectivo sin depositar» **De VCJ-6:** los vencidos autorizados van en «Descuentos y anulaciones»; «Ventas de bienes sin descarga» incluye lo anulado que nunca salió. Índice `(empresa_id, solicitada_por, creado_en)` en `cuentas_por_cobrar.autorizaciones_de_caja`, en la primera migración que toque esa tabla (las 0025 a 0027 no se rehacen). | backend + frontend | VCJ-5, VCJ-4j, VCJ-8 | CXC-7 | — |
+| **VCJ-7** | **Hecho (2026-12-23): servidor y pantallas** (ver «VCJ-7: decisiones y pendientes del servidor» y «VCJ-7: pantallas», al final; falta probarlas en el navegador). Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco» (**pendiente de CXC-4:** pantalla, impresión y Excel con la sección «Devoluciones», la de «Anulados de períodos anteriores» y el cuadre con «Anulado de recibos anteriores»; «depositado» desde los depósitos reales con «Diferencia por revisar»; lo anulado de devoluciones y depósitos anteriores, aparte; y lo que pide el **punto 18** del visto bueno del 2026-12-22, al final: quién cobró, recibió, registró y autorizó cada devolución, y aparte lo autoaprobado, los faltantes al depositar y las devoluciones sin constancia), Auditoría (A-12). **De VCJ-8:** usa `ventas.fecha_de_entrega`; suma a «Cobrado sin caja ni banco» el contado directo desde `pagos_de_venta`; filtra también por el estado de la venta; una venta anulada después del período sigue contando y resta en la fecha de la anulación. También la lista de los documentos «por venta anulada» que se anularon después, con quién, cuándo y por qué, y si no se registró otro (VCJ-4j). **Obligatorio antes del primer cliente**; de CXC-5: la línea «Rechazado de recibos anteriores» y la sección «Rechazados de períodos anteriores» (nombre, fecha y motivo), y un pago que ya tiene recibo no se suma otra vez desde `pagos_de_venta`. **Obligatorio antes del primer cliente**; lo que se lee de `pagos_de_venta` siempre pide un período y, si quien lo ve no tiene `cajas.ver-todas` ni la directa asignada, la pantalla dice que el total es parcial. **Pendiente de CXC-7:** impresión y Excel de «Efectivo sin depositar» **De VCJ-6:** los vencidos autorizados van en «Descuentos y anulaciones»; «Ventas de bienes sin descarga» incluye lo anulado que nunca salió. Índice `(empresa_id, solicitada_por, creado_en)` en `cuentas_por_cobrar.autorizaciones_de_caja`, en la primera migración que toque esa tabla (las 0025 a 0027 no se rehacen). | backend + frontend | VCJ-5, VCJ-4j, VCJ-8 | CXC-7 | — |
 | **INV-SF** (paso de Inventarios; su alcance completo en `diseno-inventarios.md` y `diseno-contabilidad.md`) | Soporte y factura del faltante. De VCJ-4j: quitar las citas que quedan en la pantalla de salidas especiales (la frase general de `avisosDeSalidaEspecial` en el servidor y la de `avisoDeIvaDeSalidaEspecial` en el cliente; texto sugerido: «Requiere factura, con base no menor que el costo{ de Q …}. Emítala y anote su número aquí.») y resolver con una persona la marca de una donación entre familiares. **Antes de la primera empresa en producción** | backend + frontend — pendiente | VCJ-4j | — | `contador-guatemala` |
 | **CXC-1** | Condiciones, `recibir_documento` (rechaza con cartera apagada), documentos, vencimiento, contraseña, avisos | backend | VYC-E2, LV-2 | VCJ-1, VCJ-2 | — |
 | **CXC-1s** (nuevo, §24.10-L1) | Bandeja «Por cobrar sin cartera» al encender la cartera: ingresa cada documento con su saldo como cargo, y cada saldo a favor sin cartera como saldo a favor (excepción a R-1); orden a Libro de ventas que registra la baja | backend + frontend — programado con las correcciones de la revisión en su rama, **pendiente de unir** (ver «CXC-1s: decisiones y pendientes» y las dos «Respuestas del representante» al final de §24.5; la segunda revisión, del 2026-12-23, ya está programada). No tiene qué ingresar hasta VYC-0Lb; las notas de Bancos y deshacer un ingreso van en CXC-1n y CXC-1d | CXC-1, VYC-F, VYC-0L | CXC-2 | P-L1 |
@@ -7987,6 +7987,115 @@ Fila para §24.5:
 - Corrección de la revisión (2026-12-22): el saldo a favor pregunta «¿Qué documento entregará por la venta?»
   (obligatorio, con la sugerida); «Saldo pendiente» explica que no se reste la retención; en Cobrar, las retenciones
   sobre un saldo inicial se informan o se descuentan diciendo de qué documento son, y sin Libro de ventas no se ofrecen.
+
+## VCJ-7: decisiones y pendientes del servidor (2026-12-23)
+
+**Rutas.** Todas bajo `/cuentas-por-cobrar/reportes/<reporte>` y `…/exportar`.
+
+| Grupo | Reportes | Permiso de ver / exportar |
+|---|---|---|
+| Ventas y caja | `ventas-del-periodo`, `ventas-de-control`, `ventas-por-producto`, `ventas-sin-descarga`, `descuentos-y-anulaciones`, `pedidos-sin-entregar`, `documentos-por-venta-anulada`, `cierres-de-caja`, `faltantes-y-sobrantes`, `movimientos-de-caja`, `efectivo-en-transito`, `recibos-anulados`, `continuidad-de-numeracion` | `reportes-de-ventas.ver` / `.exportar` (`ventas-de-control` pide además `.ver-control`) |
+| Auditoría | `auditoria`, `funciones-apagadas` | `auditoria.ver` / además `reportes-de-ventas.exportar` |
+| Dinero sin caja ni banco | `cobrado-sin-caja-ni-banco`, `efectivo-sin-depositar` | `reportes-de-cartera.ver` / `.exportar` |
+
+Límite por usuario y minuto: 30 consultas y 10 archivos, por grupo (en los dos últimos, por reporte).
+
+Los de ventas y caja responden todos con la misma forma (`titulo`, `desde`, `hasta`, `filtros`, `parcial`, `notas`, `totales`,
+`secciones[{clave, titulo, columnas[{clave, titulo, tipo}], filas}]`): una sola pantalla y una sola impresión sirven para todos.
+«Cobrado sin caja ni banco» conserva su forma y suma `contadoSinCaja`, `control`, los campos nuevos del `cuadre` y, en cada
+devolución, `motivo`, `recibidoPor`, `cobradoPor`, `autoaprobada` y `autorizador`.
+
+**Decisiones.**
+
+| Tema | Cómo quedó |
+|---|---|
+| PARCIAL | Sale sin «n cajas de m»: contar las cajas que no se ven pide otra función en la base. Dice «solo incluye las cajas que usted puede ver» |
+| Total excluido | Ventas del período dice lo que dejó fuera la clase y, aparte, la caja, forma o vendedor; Ventas de control, el filtro de estado |
+| Ventas anuladas | Cuentan el mes de la entrega y restan el de la anulación. En Ventas de control se listan y no suman |
+| Contado sin caja | Pagos de la caja directa que no tienen recibo. El día del dinero es el de la venta si se pagó al registrarla; si no, el del pago. **No entra en el cuadre** de «Valores por depositar» porque todavía no se puede depositar (VCJ-8b) |
+| Cuadre | «Depositado» sale de los recibos ligados a cada depósito. Devoluciones y depósitos anteriores anulados van aparte. Si no cierra: `diferenciaPorRevisar` y un aviso |
+| Autorizante | Usuario desde, quién lo dio de alta (auditoría de la contraseña inicial) y si otro le puso contraseña en los 30 días antes de la devolución |
+| Continuidad | Las cifras siempre completas (SEG-NC4 a). «Documentos por revisar» (fecha anterior a la de un número menor, o registrado después del año) solo incluye lo que ve quien pide, y lo dice |
+| Auditoría | Filtra por la empresa; sin `cajas.ver-todas`, lo de sus cajas y lo que hizo él. Índice A-12 en la migración 0043 de core |
+
+**Pendiente.**
+
+1. ~~Pantallas, impresión y botones de Excel de todos los reportes.~~ Hechas (ver «VCJ-7: pantallas»).
+2. **VCJ-9:** conciliación con el Libro de ventas (§15.2), «Autorizaciones repetidas o sin verificar», «Certificaciones FEL»
+   (FEL-P4), acumulado del pequeño contribuyente contra su techo y conciliación contra el mayor de Clientes.
+3. **CXC-4d:** «devoluciones sin constancia firmada» (punto 18): la constancia todavía no existe.
+4. **VCJ-8b:** al poderse depositar el contado directo, entra en el cuadre.
+5. «n cajas de m» en la marca PARCIAL.
+6. Índices de los reportes nuevos: no se midieron con volumen (lo pide `arquitecto-de-datos` si alguno tarda).
+
+## VCJ-7: pantallas (2026-12-23)
+
+**Dónde están.** En Reportes, dos opciones: «Reportes de ventas y caja» (índice con tarjetas por grupo: Ventas, Caja, Dinero cobrado sin caja
+ni banco y Auditoría; solo lo que el usuario puede abrir) y «Auditoría de Ventas». Direcciones: `/cuentas-por-cobrar/reportes-de-ventas/<reporte>`,
+una por reporte, cada una con su permiso y todas con la misma página.
+
+**Decisiones de interfaz.**
+
+| Tema | Cómo quedó |
+|---|---|
+| Menú | Un índice en vez de 17 opciones más junto a las 8 de cartera |
+| Al abrir | El reporte se arma solo (del primero del mes a hoy, o a hoy); los períodos frecuentes lo arman con un toque |
+| Filtros | Solo los que usa cada reporte; caja, forma, vendedor y usuario piden su permiso de ver y, sin él, no salen. Selectores por nombre |
+| PARCIAL | Franja visible y línea «PARCIAL» en el papel |
+| Claves internas | La pantalla las dice en palabras (tipo, origen, forma, destino, acción, registro) |
+| Auditoría | «Antes del cambio» plegado en pantalla y completo en papel |
+| «Cobrado sin caja ni banco» | Primero el cuadre, «Para revisar» y lo cobrado por medio; después cobros, anulados de antes, devoluciones (lo del autorizante en una celda) y contado sin caja |
+
+**Pendiente.**
+
+1. Probar las pantallas y la impresión en el navegador (computadora y celular, claro y oscuro).
+2. El Excel de los reportes de ventas, caja y auditoría escribe las claves internas (`gasto`, `formal`, `anular`, `accesos-a-cajas`…): conviene
+   que el servidor mande los nombres, y entonces sobra el diccionario del cliente.
+3. Los totales comunes no dicen si son dinero o cuenta: la pantalla lo deduce de los decimales. Un campo `tipo` en `TotalDeReporte` lo evitaría.
+
+## VCJ-7: hallazgos de la revisión, corregidos (2026-12-23)
+
+| Tema | Cómo quedó |
+|---|---|
+| Auditoría y caja directa | Sin `cajas.ver-todas` ni la directa asignada, el `cajaId` de una entrada de la directa no la hace visible: decide la seguridad del registro (cada quien lo suyo, §24.8-M) |
+| Funciones apagadas | Sale PARCIAL según las cajas de quien pide: «Ventas en la ventana» y «Total vendido» salen de `ventas` con su seguridad |
+| `ver-control` | Sin él, «Ventas de bienes sin descarga», «Descuentos y anulaciones» y «Pedidos sin entregar» suman las de control y no las listan, con la misma nota de «Ventas del período» |
+| Margen | Se calcula con «Ingreso sin IVA» (línea gravada de una venta del régimen general: `total / (1 + tasa)`, como Cultivos); «Cobrado» sigue a la vista |
+| Costo | El vigente del kardex (CV-14), repartido por cantidad entre las líneas de un mismo artículo. Los documentos llevan la seguridad de bodegas: de una que no se ve, el costo queda en blanco |
+| «Por día» | Lo anulado resta el día de la anulación |
+| Faltantes y sobrantes | Los de cheques cuentan, en sus propias columnas y totales |
+| Documentos por venta anulada | Con Inventarios encendido y sin ver todas las bodegas, PARCIAL con nota propia |
+| Cobrado sin caja ni banco | «Vendió» y «Clase» en pantalla, papel y Excel, y el resumen «Formal y de control». Sin abonos vigentes, la clase sale del recibo y quién vendió de lo que hubo. El contado anulado dice a quién se devolvió y con qué referencia |
+| Cultivos | La venta anulada después sigue en el mes de su entrega y resta en el de la anulación; si volvió con el mes abierto, salen juntos de la entrega (`diseno-cultivos.md`) |
+| Costo y bodegas | «Ventas por producto» y «Descuentos y anulaciones», para quien tiene «Ver costos» y no ve todas las bodegas, salen PARCIAL: esas líneas quedan sin margen y no se comparan en «Vendido bajo el costo» |
+| «Formal y de control» | Un recibo que abonó las dos clases se reparte por lo aplicado a cada una; lo demás va a la clase del recibo, así las dos suman lo cobrado |
+
+**Unido con CXC-5 (2026-12-23).** `cuadreDe` resta `rechazadoDeRecibosAnteriores` (solo los cheques que seguían por depositar); la
+línea del cuadre, la sección «Rechazados de períodos anteriores», la fecha, el motivo y quién lo registró salen en pantalla, papel y
+Excel. El contado sin caja ya dejaba fuera el pago que tiene recibo.
+
+**Unido con VCJ-6 (2026-12-23).** `costoDelKardex` toma la salida y el divisor del documento de la línea. En Cultivos, el ingreso y el
+costo van por el documento de la línea con la fecha de su salida (la de la venta o, si se entregó después, la de la entrega), y la venta
+anulada cuenta en esa fecha y resta en la de su anulación.
+
+**Margen, vencidos y lo anulado sin descargar (2026-12-23).**
+
+| Tema | Cómo quedó |
+|---|---|
+| Costo de un combo | El de sus componentes sin contar los servicios, que no salen del kardex (antes un servicio dejaba sin costo a todo el combo) |
+| Venta anulada después | Conserva el costo con que el kardex dejó cada salida. Con PEPS y la mercadería de vuelta con el mes abierto, anular una salida puede recalcular la siguiente antes de anularla |
+| Lotes vencidos autorizados | Sección de «Descuentos y anulaciones», leída del rastro de `auditarVencidos` en la auditoría de la venta, por la fecha de la salida (la de entrega). Con su alcance por caja y la regla de control; con Inventarios apagado no sale |
+| Anuladas que nunca salieron | Sección aparte en «Ventas de bienes sin descarga» (entregadas, con existencia y `no_aplica`), con sus propios totales; no suma con lo vigente |
+| «Ventas por producto» | La nota dice «sin costo a la vista»: también es la que sale si falta ver una bodega |
+
+**Rentabilidad con descarga posterior (2026-12-23).** Probada vigente, anulada después sin que la mercadería volviera y anulada con
+la mercadería de vuelta. Las pruebas destaparon dos referencias rotas al unir (`fecha` ausente en `salidas_de_venta_p` y
+`fecha_de_salida` en `consultas-de-rentabilidad`): la rentabilidad respondía 500. Quedaron corregidas.
+
+El recibo mixto con una factura del Libro de ventas quedó probado contra la base (formal y control).
+
+**Falta para cerrar VCJ-7:** nada de los hallazgos de la revisión; siguen la prueba en el navegador y los pendientes de la lista. El índice
+`(empresa_id, solicitada_por, creado_en)` de `cuentas_por_cobrar.autorizaciones_de_caja` va en la primera migración que toque esa tabla.
 
 ## CXC-8: decisiones (servidor, 2026-12-23)
 

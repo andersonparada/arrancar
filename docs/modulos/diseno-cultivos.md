@@ -5527,7 +5527,7 @@ El dueño puede revisarla y cambiarla. Con estos dictámenes quedan cumplidas la
    |---|---|
    | Devolución anterior al ajuste | Reduce la parte de ventas; esa porción pasa a «otras salidas» (el divisor no se rebaja) |
    | Devolución posterior al ajuste | Vuelve al costo de su salida (CV-7); el ajuste no se revierte, igual que en Inventarios |
-   | Venta anulada | Deja de contar; se usa lo recalculado por Inventarios |
+   | Venta anulada | Sigue contando en el mes de la entrega y resta en el de la anulación; deja de contar solo si la mercadería volvió con el mes abierto en Inventarios (VCJ-7, CXC-4 punto 10). Los ajustes usan lo recalculado por Inventarios |
    | Ciclo reabierto | El ajuste anulado deja de contar en todos los períodos y la fila vuelve a «Costo provisional» |
    | Ciclo cerrado otra vez | Solo cuenta el cierre vigente |
 
@@ -5561,7 +5561,7 @@ El dueño puede revisarla y cambiarla. Con estos dictámenes quedan cumplidas la
 | Tabaco vendido en un año y cerrado en enero | El año de la venta queda provisional; enero sale con ingresos 0 y el ajuste; el período que cubre ambos da el margen real |
 | Venta con la misma fecha del cierre y venta posterior | El ajuste no se duplica |
 | Devolución parcial antes del cierre, y otra después | Según el punto 5 |
-| Venta anulada después del cierre | Deja de contar |
+| Venta anulada después del cierre | El período de la entrega no cambia; resta en el de la anulación. Si volvió con el mes abierto, deja de contar |
 | Reabrir, y volver a cerrar | Vuelve a la cifra provisional con su marca; luego cuenta solo el cierre vigente |
 | Milpa con dos productos | Cada lote lleva su propio ajuste |
 | Por parcela después del cierre | La suma es igual al margen del ciclo, al centavo |

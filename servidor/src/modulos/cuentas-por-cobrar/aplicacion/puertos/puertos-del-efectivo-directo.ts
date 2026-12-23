@@ -7,6 +7,8 @@ export interface AnulacionLeida {
   anuladoPor: string | null;
   /** La segunda persona de un cobro directo. */
   autorizadoPor: string | null;
+  /** Nadie más que quien anuló intervino. */
+  sinOtraPersona: boolean;
 }
 
 /** Un cobro directo visto desde el período que se consulta. */
@@ -44,9 +46,55 @@ export interface LineaDeDevolucionDelReporte {
   medio: MedioDeDevolucion;
   referencia: string | null;
   montoCentavos: number;
+  motivo: string;
+  /** A quién se le entregó el dinero. */
+  recibidoPor: string | null;
+  /** Quién registró el cobro del que sale; nulo si salió de una nota. */
+  cobradoPor: string | null;
   registradoPor: string | null;
   autorizadoPor: string | null;
+  /** La autorizó quien la registró. */
+  autoaprobada: boolean;
+  autorizador: DatosDelAutorizador | null;
   fechaDeAnulacion: string | null;
+}
+
+/** Quién es quien autorizó una devolución, visto al momento de ella (§24.10, punto 18). */
+export interface DatosDelAutorizador {
+  usuarioDesde: string;
+  dadoDeAltaPor: string | null;
+  /** Otra persona le puso la contraseña en los 30 días anteriores a la devolución. */
+  contrasenaPuestaPorOtro: boolean;
+}
+
+/** Lo que salió y volvió a «Valores por depositar» en un período, para que el cuadre se explique. */
+export interface MovimientosDelEfectivoDirecto {
+  /** Lo depositado en el período, por el monto de los recibos ligados. */
+  depositadoCentavos: number;
+  depositosAnterioresAnuladosCentavos: number;
+  devueltoCentavos: number;
+  devolucionesAnterioresAnuladasCentavos: number;
+}
+
+/** Una venta de contado pagada en la caja directa, sin recibo de cartera: tampoco pasó por caja ni banco. */
+export interface ContadoSinCaja {
+  /** El día en que se recibió el dinero. */
+  fecha: string;
+  numero: string;
+  cliente: string;
+  vendedor: string | null;
+  medio: string;
+  clase: 'formal' | 'control';
+  montoCentavos: number;
+  fechaDeAnulacion: string | null;
+  /** De una venta anulada: a quién se le devolvió el dinero y con qué referencia (§24.8-M.2). */
+  recibioLaDevolucion: string | null;
+  referenciaDeDevolucion: string | null;
+}
+
+export interface DiferenciasAlDepositar {
+  faltantes: { cantidad: number; centavos: number };
+  sobrantes: { cantidad: number; centavos: number };
 }
 
 export interface ConsultasDelEfectivoDirecto {
@@ -56,4 +104,9 @@ export interface ConsultasDelEfectivoDirecto {
    * de él (para que el cuadre se explique).
    */
   devolucionesDelRango(rango: { desde: string; hasta: string }): Promise<LineaDeDevolucionDelReporte[]>;
+  movimientosDelRango(rango: { desde: string; hasta: string }): Promise<MovimientosDelEfectivoDirecto>;
+  /** Lo pagado en el período y lo anulado en él de cualquier período; solo lo que ve quien pide. */
+  contadoSinCaja(rango: { desde: string; hasta: string }): Promise<ContadoSinCaja[]>;
+  diferenciasAlDepositar(rango: { desde: string; hasta: string }): Promise<DiferenciasAlDepositar>;
+  veLaCajaDirecta(usuarioId: string): Promise<boolean>;
 }

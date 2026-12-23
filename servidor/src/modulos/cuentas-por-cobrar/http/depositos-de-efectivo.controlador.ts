@@ -1,3 +1,4 @@
+import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { AnularDepositoDeEfectivo } from '../aplicacion/casos-uso/depositos-de-efectivo/anular-deposito-de-efectivo.js';
@@ -40,5 +41,7 @@ export class DepositosDeEfectivoControlador {
   obtener = (solicitud: FastifyRequest<{ Params: ParamsDeDeposito }>) =>
     this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.id);
 
-  pendientes = (solicitud: FastifyRequest) => this.casosDeUso.pendientes.ejecutar(operadorDe(solicitud));
+  pendientes = (solicitud: FastifyRequest) => this.verPendientes(operadorDe(solicitud));
+
+  verPendientes = (operador: Operador) => this.casosDeUso.pendientes.ejecutar(operador);
 }

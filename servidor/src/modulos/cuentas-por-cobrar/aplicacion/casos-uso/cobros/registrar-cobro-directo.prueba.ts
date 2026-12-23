@@ -124,7 +124,10 @@ describe('reporte «Cobrado sin caja ni banco»', () => {
       anuladoDeRecibosAnteriores: '0.00',
       rechazadoDeRecibosAnteriores: '0.00',
       devueltoEnEfectivo: '0.00',
+      devolucionesAnterioresAnuladas: '0.00',
       depositado: '0.00',
+      depositosAnterioresAnulados: '0.00',
+      diferenciaPorRevisar: '0.00',
       valoresPorDepositar: '140.00',
     });
   });
@@ -132,6 +135,11 @@ describe('reporte «Cobrado sin caja ni banco»', () => {
   it('lista las devoluciones y totaliza aparte lo que no baja el efectivo; lo anulado no suma', async () => {
     const linea = (cambios: Partial<LineaDeDevolucionDelReporte>): LineaDeDevolucionDelReporte => ({
       devolucionId: crypto.randomUUID(),
+      motivo: 'Pagó de más',
+      recibidoPor: 'El cliente',
+      cobradoPor: 'Ana',
+      autoaprobada: false,
+      autorizador: null,
       fecha: '2026-03-18',
       numero: 1,
       anioDeNumero: 2026,

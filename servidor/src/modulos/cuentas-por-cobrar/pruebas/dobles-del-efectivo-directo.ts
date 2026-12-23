@@ -23,4 +23,25 @@ export class EfectivoDirectoEnMemoria implements ConsultasDelEfectivoDirecto {
   async devolucionesDelRango(): Promise<LineaDeDevolucionDelReporte[]> {
     return this.devoluciones;
   }
+
+  async movimientosDelRango() {
+    return {
+      depositadoCentavos: 0,
+      depositosAnterioresAnuladosCentavos: 0,
+      devueltoCentavos: 0,
+      devolucionesAnterioresAnuladasCentavos: 0,
+    };
+  }
+
+  async contadoSinCaja() {
+    return [];
+  }
+
+  async diferenciasAlDepositar() {
+    return { faltantes: { cantidad: 0, centavos: 0 }, sobrantes: { cantidad: 0, centavos: 0 } };
+  }
+
+  async veLaCajaDirecta() {
+    return true;
+  }
 }

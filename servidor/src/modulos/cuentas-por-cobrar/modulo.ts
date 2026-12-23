@@ -32,6 +32,7 @@ import { ALCANCE_DE_CAJAS } from './infraestructura/persistencia/alcance-de-caja
 import { PERMISOS_DE_CUENTAS_POR_COBRAR } from './permisos.js';
 import { rutasDeReportesDeCarteraComponidas } from './composicion/reportes-de-cartera.js';
 import { rutasDeCatalogosDeVenta } from './composicion/catalogos-de-venta.js';
+import { rutasDeReportesDeVentasComponidas } from './composicion/reportes-de-ventas.js';
 import { rutasDelMostrador } from './composicion/mostrador.js';
 import { rutasDeLotesVencidos } from './composicion/lotes-vencidos.js';
 import { responderElCierreDeInventarios, rutasDeLoPorDescargar } from './composicion/por-descargar.js';
@@ -96,6 +97,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     rutasDeCastigosComponidas(),
     rutasDeReportesDeCarteraComponidas(),
     rutasDeSaldosInicialesComponidas(),
+    rutasDeReportesDeVentasComponidas(),
     // generador: rutas
   ]),
 };

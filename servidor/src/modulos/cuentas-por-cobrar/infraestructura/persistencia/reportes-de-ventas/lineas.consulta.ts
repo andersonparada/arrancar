@@ -1,0 +1,103 @@
+import { sql, type SQL } from 'drizzle-orm';
+import type { FiltroDeLineas, FiltroDeVentas } from '../../../aplicacion/puertos/puertos-de-reportes-de-ventas.js';
+import type { LineaLeida } from '../../../dominio/reportes-de-ventas/filas-leidas.js';
+import { centavos, filasDe, nombreDeUsuario } from './comunes.sql.js';
+import { FILTROS_DE_VENTA, NUMERO_DE_VENTA } from './ventas.consulta.js';
+
+/**
+ * El costo vigente del kardex (CV-14) que le toca a la línea `alias`: el de su artículo en el documento con el que salió (al
+ * vender, al entregar o desde «Por descargar»), repartido por cantidad entre las líneas de ese mismo documento. Si la anulación quitó la salida, el que tenía. Los documentos llevan la
+ * seguridad de bodegas: de una que quien pide no ve, queda nulo.
+ */
+const costoDelKardex = (alias: string) =>
+  sql.raw(`(case when ${alias}.estado_de_descarga in ('hecha', 'revertida') then
+    (select round(-sum(m.costo_total) * ${alias}.cantidad / nullif((select sum(x.cantidad)
+          from cuentas_por_cobrar.lineas_de_venta x
+         where x.documento_de_inventario_id = ${alias}.documento_de_inventario_id
+           and x.articulo_id = ${alias}.articulo_id
+           and x.estado_de_descarga in ('hecha', 'revertida')), 0), 2)
+       from inventarios.movimientos m join inventarios.documentos d on d.id = m.documento_id
+      where d.id = ${alias}.documento_de_inventario_id and m.articulo_id = ${alias}.articulo_id and m.tipo = 'salida'
+        and ((m.vigente and d.estado = 'vigente') or (v.estado = 'anulada' and d.estado <> 'vigente'))) end)`);
+
+/**
+ * El de la línea o, en un combo, el de sus componentes; nulo si a alguno le falta. Un servicio dentro del combo no sale
+ * del kardex: no tiene costo que esperar.
+ */
+const COSTO = sql`case when l.tipo = 'combo' then
+  (select case when count(*) = count(c.costo) then sum(c.costo) end from (
+     select ${costoDelKardex('h')} as costo from cuentas_por_cobrar.lineas_de_venta h
+      where h.linea_de_combo_id = l.id and h.tipo <> 'servicio') c)
+  else ${costoDelKardex('l')} end`;
+
+/** Lo que es ingreso: el total sin el IVA si la venta es del régimen general y la línea gravada (como Cultivos). */
+const sinIva = (tasaDeIva: string) => sql`case when v.regimen_iva = 'general' and l.clase_fiscal = 'gravada'
+  then round(l.total / (1 + ${tasaDeIva}::numeric / 100), 2) else l.total end`;
+
+const columnas = ({ signo, tasaDeIva }: { signo: SQL; tasaDeIva: string }) => sql`v.id as "ventaId",
+  v.fecha::text as fecha, v.fecha_de_anulacion::text as "fechaDeAnulacion", ${NUMERO_DE_VENTA} as numero, v.clase, c.nombre as caja, l.descripcion as producto, l.tipo,
+  l.estado_de_descarga as "estadoDeDescarga", (${signo} * l.cantidad)::text as cantidad,
+  (${signo} * l.total)::text as total, (${signo} * ${sinIva(tasaDeIva)})::text as "ingresoSinIva",
+  l.descuento::text as descuento, ${nombreDeUsuario('l.descuento_dado_por')} as "descuentoDadoPor",
+  (${signo} * ${COSTO})::text as costo, ${nombreDeUsuario('v.vendida_por')} as vendedor`;
+
+interface Seleccion {
+  condicion: SQL;
+  tasaDeIva: string;
+  signo?: SQL;
+  desde?: SQL;
+}
+
+async function lineasDonde({ condicion, tasaDeIva, signo = sql`1`, desde = sql`` }: Seleccion): Promise<LineaLeida[]> {
+  const filas = await filasDe<Record<string, unknown>>(sql`
+    select ${columnas({ signo, tasaDeIva })}
+      from cuentas_por_cobrar.lineas_de_venta l
+      join cuentas_por_cobrar.ventas v on v.id = l.venta_id
+      join cuentas_por_cobrar.cajas c on c.id = v.caja_id ${desde}
+     where ${condicion}
+     order by v.fecha, v.anio_de_numero, v.numero, l.orden`);
+  return filas.map(({ total, ingresoSinIva, descuento, costo, ...fila }) => ({
+    ...(fila as unknown as LineaLeida),
+    totalCentavos: centavos(total),
+    ingresoSinIvaCentavos: centavos(ingresoSinIva),
+    descuentoCentavos: centavos(descuento),
+    costoCentavos: costo === null ? null : centavos(costo),
+  }));
+}
+
+const enElPeriodo = (columna: string, { desde, hasta }: FiltroDeVentas) =>
+  sql`${sql.raw(columna)} between ${desde}::date and ${hasta}::date`;
+
+/** Cuenta con +1 lo entregado en el período y con -1 lo que, entregado, se anuló en él. */
+const SIGNOS = (filtro: FiltroDeVentas) => sql`cross join lateral (
+  select 1 as signo where ${enElPeriodo('v.fecha_de_entrega', filtro)}
+  union all select -1 where v.fecha_de_entrega is not null and ${enElPeriodo('v.fecha_de_anulacion', filtro)}) s`;
+
+export const lineasEntregadas = (filtro: FiltroDeLineas) =>
+  lineasDonde({
+    tasaDeIva: filtro.tasaDeIva,
+    desde: SIGNOS(filtro),
+    signo: sql`s.signo`,
+    condicion: sql`l.linea_de_combo_id is null ${FILTROS_DE_VENTA(filtro)}`,
+  });
+
+export const lineasVendidas = (filtro: FiltroDeLineas) =>
+  lineasDonde({
+    tasaDeIva: filtro.tasaDeIva,
+    condicion: sql`v.estado = 'vigente' and l.linea_de_combo_id is null and ${enElPeriodo('v.fecha', filtro)}
+      ${FILTROS_DE_VENTA(filtro)}`,
+  });
+
+/**
+ * Un bien (también el que va dentro de un combo; no el combo ni un servicio) que no ha salido de Inventarios. De lo
+ * anulado, lo que se entregó con existencia por descargar y nunca salió (como «Anuladas sin descargar» de la bandeja).
+ */
+export const lineasSinDescarga = (filtro: FiltroDeLineas) =>
+  lineasDonde({
+    tasaDeIva: filtro.tasaDeIva,
+    condicion: sql`((v.estado = 'vigente' and l.tipo in ('articulo', 'platillo', 'bien_sin_existencia')
+        and l.estado_de_descarga in ('pendiente', 'no_aplica'))
+      or (v.estado = 'anulada' and v.fecha_de_entrega is not null and l.descarga = 'existencia'
+        and l.estado_de_descarga = 'no_aplica'))
+      and ${enElPeriodo('v.fecha', filtro)} ${FILTROS_DE_VENTA(filtro)}`,
+  });

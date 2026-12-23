@@ -14,6 +14,7 @@ import { ENTRADAS_DE_CAJAS, RUTAS_DE_CAJAS } from './rutas-de-cajas';
 import { ENTRADAS_DE_PEDIDOS, RUTAS_DE_PEDIDOS } from './rutas-de-pedidos';
 import { ENTRADAS_DE_TURNOS, RUTAS_DE_TURNOS } from './rutas-de-turnos';
 import { ENTRADAS_DE_VENTAS, RUTAS_DE_VENTAS } from './rutas-de-ventas';
+import { ENTRADAS_DE_REPORTES_DE_VENTAS, RUTAS_DE_REPORTES_DE_VENTAS } from './reportes-de-ventas-del-modulo';
 import { NOMBRE_CUENTAS_POR_COBRAR, TITULO_SECCION_DE_CREDITO, VENTANAS_CUENTAS_POR_COBRAR } from './textos';
 // generador: importaciones
 
@@ -39,6 +40,7 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
     ...rutasDeSaldos,
     ...rutasDeCastigos,
     ...rutasDeReportesDeCartera,
+    ...RUTAS_DE_REPORTES_DE_VENTAS,
     ...RUTAS_DE_SIN_CARTERA,
     ...rutasDeSaldosIniciales,
     {
@@ -104,6 +106,7 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
           seccion: 'operacion',
           permiso: 'cuentas-por-cobrar.documentos.ver',
         },
+        ...ENTRADAS_DE_REPORTES_DE_VENTAS,
         ...entradasDeReportesDeCartera,
         ...ENTRADAS_DE_SIN_CARTERA,
         // generador: menu
