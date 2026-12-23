@@ -2,10 +2,10 @@ import { sql } from 'drizzle-orm';
 
 /** Las salidas por venta vigentes y las que una anulación quitó del kardex sin que la mercadería volviera. */
 const SALIDAS_DE_VENTA = sql`salidas_de_venta_p as (
-  select movimiento_id, lote_id, documento_id, articulo_id, cantidad, costo_total, true as vigente
+  select movimiento_id, lote_id, documento_id, articulo_id, fecha, cantidad, costo_total, true as vigente
     from mov_p where clase = 'salida_por_venta'
   union all
-  select m.id, m.lote_id, m.documento_id, m.articulo_id, m.cantidad, m.costo_total, m.vigente
+  select m.id, m.lote_id, m.documento_id, m.articulo_id, m.fecha, m.cantidad, m.costo_total, m.vigente
     from (select distinct l.documento_de_inventario_id as documento_id
             from cuentas_por_cobrar.lineas_de_venta l join cuentas_por_cobrar.ventas v on v.id = l.venta_id
            where v.estado = 'anulada' and v.destino_de_la_mercaderia <> 'volvio') a
@@ -22,7 +22,7 @@ const SIN_DEVOLVER = sql`cross join lateral (
 /** Lo que suma o resta en el período: la entrega, cada devolución y, de una venta anulada, lo que no se devolvió. */
 const VENTAS_DEL_PERIODO = sql`venta_p as (
     select s.ciclo_id, s.lote_id, s.ingreso, s.costo from salida_p s cross join p
-     where s.fecha_de_venta between p.desde and p.hasta
+     where s.fecha_de_salida between p.desde and p.hasta
     union all
     select s.ciclo_id, s.lote_id, -s.ingreso * d.cantidad / s.cantidad, -s.costo * d.cantidad / s.cantidad
       from mov_p d cross join p join salida_p s on s.movimiento_id = d.movimiento_de_origen_id
@@ -59,7 +59,7 @@ export const ventasDeLosLotes = (tasaDeIva: string) => sql`
      where l.documento_de_inventario_id in (select documento_id from salidas_de_venta_p)
      group by l.documento_de_inventario_id, l.articulo_id, v.fecha_de_anulacion),
   salida_p as (
-    select m.movimiento_id, m.lote_id, lp.ciclo_id, m.fecha as fecha_de_venta, -m.cantidad as cantidad,
+    select m.movimiento_id, m.lote_id, lp.ciclo_id, m.fecha as fecha_de_salida, -m.cantidad as cantidad,
            -m.costo_total as costo, n.neto * (-m.cantidad) / nullif(t.cantidad, 0) as ingreso, n.fecha_de_anulacion
       from salidas_de_venta_p m
       join lotes_p lp on lp.lote_id = m.lote_id

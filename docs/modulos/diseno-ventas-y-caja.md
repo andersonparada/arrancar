@@ -8088,7 +8088,11 @@ anulada cuenta en esa fecha y resta en la de su anulación.
 | Anuladas que nunca salieron | Sección aparte en «Ventas de bienes sin descarga» (entregadas, con existencia y `no_aplica`), con sus propios totales; no suma con lo vigente |
 | «Ventas por producto» | La nota dice «sin costo a la vista»: también es la que sale si falta ver una bodega |
 
-**Falta para cerrar VCJ-7:** las pruebas de rentabilidad (Cultivos) con descarga posterior, vigente y anulada. El índice
+**Rentabilidad con descarga posterior (2026-12-23).** Probada vigente, anulada después sin que la mercadería volviera y anulada con
+la mercadería de vuelta. Las pruebas destaparon dos referencias rotas al unir (`fecha` ausente en `salidas_de_venta_p` y
+`fecha_de_salida` en `consultas-de-rentabilidad`): la rentabilidad respondía 500. Quedaron corregidas.
+
+**Falta para cerrar VCJ-7:** nada de los hallazgos de la revisión; siguen la prueba en el navegador y los pendientes de la lista. El índice
 `(empresa_id, solicitada_por, creado_en)` de `cuentas_por_cobrar.autorizaciones_de_caja` va en la primera migración que toque esa tabla.
 
 ## CXC-8: decisiones (servidor, 2026-12-23)
