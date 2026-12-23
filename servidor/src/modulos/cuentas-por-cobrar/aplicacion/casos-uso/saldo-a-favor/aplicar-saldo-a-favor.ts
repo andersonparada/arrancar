@@ -73,8 +73,8 @@ export class AplicarSaldoAFavor extends CasoDeUsoConFuncion<PeticionDeSaldoAFavo
     await this.exigirSinAplicacionPrevia(cobro.id, lineas);
     const hoy = await reloj.hoy(operador);
     const fecha = pedido.fecha ?? hoy;
-    const emisiones = [...cargos.values()].map(({ documento }) => documento.fechaEmision);
-    exigirFechaDeSaldo(fecha, hoy, [cobro.fecha, ...emisiones]);
+    const documentos = [...cargos.values()].map(({ documento }) => documento);
+    exigirFechaDeSaldo(fecha, hoy, { hechos: [cobro.fecha], documentos });
     return { cobro, cargos, lineas, fecha };
   }
 

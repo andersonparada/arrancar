@@ -69,11 +69,11 @@ export class RevisionDeLaDevolucion {
     exigirOrigenesValidos(origenes);
     const clienteNombre = await clientes.nombreDelCliente(pedido.clienteId);
     if (clienteNombre === null) throw new RecursoNoEncontrado('El cliente');
-    const { cobros, fechas } = await this.procedencia.revisar(pedido.clienteId, origenes);
+    const { cobros, fechas, notas } = await this.procedencia.revisar(pedido.clienteId, origenes);
     const entrega = await this.medio(operador, pedido, { origenes, cobros });
     const hoy = await reloj.hoy(operador);
     const fecha = pedido.fecha ?? hoy;
-    exigirFechaDeSaldo(fecha, hoy, fechas);
+    exigirFechaDeSaldo(fecha, hoy, { hechos: fechas, documentos: notas });
     return { fecha, clienteNombre, motivo, recibidoPor, origenes, cobros, ...entrega };
   }
 

@@ -16,6 +16,8 @@ export interface DocumentoPorCobrar {
   numero: string;
   documentoAfectadoId: string | null;
   fechaEmision: string;
+  /** El día en que entró desde «Por cobrar sin cartera»; nulo en los demás. */
+  ingresadoEl: string | null;
   vencimiento: string | null;
   total: string;
   /** En un cargo, lo cobrado o rebajado; en un abono, lo que ya aplicó a cargos. */

@@ -37,6 +37,7 @@ export type ColumnasDeDocumento = Cols<
   | 'numero'
   | 'documentoAfectadoId'
   | 'fechaEmision'
+  | 'ingresadoEl'
   | 'vencimiento'
   | 'total'
   | 'saldoAlInicio'
@@ -113,6 +114,7 @@ export const restriccionesDeOrigen = (t: T) => [
     'documentos_libro_segun_origen',
     sql`(${t.origen} in ('libro_de_ventas', 'sin_auxiliar')) = (${t.documentoId} is not null)`,
   ),
+  check('documentos_ingresado_segun_origen', sql`(${t.origen} = 'sin_auxiliar') = (${t.ingresadoEl} is not null)`),
   check('documentos_venta_segun_origen', sql`(${t.origen} = 'venta_de_control') = (${t.ventaId} is not null)`),
   check('documentos_destino_de_cartera', sql`${t.destino} = 'cuentas-por-cobrar'`),
   check(

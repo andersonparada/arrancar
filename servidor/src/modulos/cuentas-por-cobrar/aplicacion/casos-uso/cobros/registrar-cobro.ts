@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Cobro, CobroNuevo } from '../../../dominio/cobros/cobro.js';
+import { fechaDeEfecto } from '../../../dominio/documento-por-cobrar.js';
 import { CobroRegistrado, destinoDelDinero } from '../../../dominio/cobros/eventos-de-cobros.js';
 import { fotoDeSaldos } from '../../../dominio/cobros/clases-de-recibo.js';
 import { exigirLineasValidas } from '../../../dominio/aplicacion-de-abono.js';
@@ -70,7 +71,10 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
     await cobros.agregar(cobro);
     await cobros.agregarAplicaciones(
       cobro,
-      revisado.lineas.map((linea) => ({ ...linea, fecha: cobro.fecha })),
+      revisado.lineas.map((linea) => ({
+        ...linea,
+        fecha: fechaDeEfecto(cobro.fecha, revisado.cargos.get(linea.cargoId)!.documento),
+      })),
     );
     await cobros.agregarRetenciones(cobro, revisado.retenciones);
     await this.avisarALibroDeVentas(operador, cobro, revisado);

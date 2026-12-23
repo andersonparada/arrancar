@@ -33,6 +33,7 @@ export class DocumentosEnMemoria implements RepositorioDeDocumentos {
       ...datos,
       id: nuevo.id ?? crypto.randomUUID(),
       origen: nuevo.origen ?? 'libro_de_ventas',
+      ingresadoEl: nuevo.ingresadoEl ?? null,
       contrasenaDelCliente: null,
       fechaDeContrasena: null,
       fechaProbableDePago: null,
@@ -98,6 +99,7 @@ export class DocumentosEnMemoria implements RepositorioDeDocumentos {
     const documento: DocumentoPorCobrar = {
       id: crypto.randomUUID(),
       origen: 'libro_de_ventas',
+      ingresadoEl: null,
       documentoId: crypto.randomUUID(),
       clase: 'cargo',
       tipo: 'factura',

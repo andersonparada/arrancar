@@ -62,7 +62,7 @@ export class RegistrarAjuste extends CasoDeUsoConFuncion<PeticionDeAjuste, Ajust
     });
     const hoy = await reloj.hoy(operador);
     const fecha = pedido.fecha ?? hoy;
-    exigirFechaDeSaldo(fecha, hoy, [documento.fechaEmision]);
+    exigirFechaDeSaldo(fecha, hoy, { documentos: [documento] });
     const base = { id: crypto.randomUUID(), clienteId: documento.clienteId, documentoId: documento.id };
     return { ajuste: { ...base, montoCentavos, fecha, motivo, cobroId: null }, documento };
   }

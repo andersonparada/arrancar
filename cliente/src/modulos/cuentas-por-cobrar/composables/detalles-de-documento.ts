@@ -40,6 +40,9 @@ export function detallesDeFicha(documento: DocumentoPorCobrar): DetalleDeRegistr
     { etiqueta: 'Origen', valor: NOMBRES_DE_ORIGEN[documento.origen] ?? documento.origen },
     { etiqueta: 'Fecha de emisión', valor: fechaODeGuion(documento.fechaEmision) },
     { etiqueta: 'Vencimiento', valor: fechaODeGuion(documento.vencimiento) },
+    ...(documento.ingresadoEl
+      ? [{ etiqueta: 'Ingresado a la cartera', valor: `el ${formatearFecha(documento.ingresadoEl)}` }]
+      : []),
   ];
 }
 

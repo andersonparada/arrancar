@@ -1,4 +1,4 @@
-import { etiquetaDe, type DocumentoPorCobrar } from './documento-por-cobrar.js';
+import { etiquetaDe, fechaDeEfecto, porqueNoAntes, type DocumentoPorCobrar } from './documento-por-cobrar.js';
 import {
   AplicacionMayorQueElSaldo,
   AplicacionMayorQueElSaldoLibre,
@@ -78,15 +78,17 @@ export function exigirMontosQueCaben(
   }
 }
 
-/** La emisión más reciente de los documentos: desde ahí la aplicación puede rebajar. */
-export function fechaMinimaDeAplicacion(documentos: readonly Pick<DocumentoPorCobrar, 'fechaEmision'>[]): string {
-  return documentos.reduce((mayor, { fechaEmision }) => (fechaEmision > mayor ? fechaEmision : mayor), '0000-01-01');
+/** El día de entrada más reciente de los documentos: desde ahí la aplicación puede rebajar. */
+export function fechaMinimaDeAplicacion(
+  documentos: readonly Pick<DocumentoPorCobrar, 'fechaEmision' | 'ingresadoEl'>[],
+): string {
+  return fechaDeEfecto('0000-01-01', ...documentos);
 }
 
-/** La fecha del acuerdo: no futura y no anterior a la emisión de ningún documento que toca. @throws FechaDeAplicacionInvalida */
+/** La fecha del acuerdo: no futura y no anterior a la entrada de ningún documento que toca. @throws FechaDeAplicacionInvalida */
 export function exigirFechaDeAplicacion(fecha: string, hoy: string, documentos: readonly DocumentoPorCobrar[]): void {
   const minima = fechaMinimaDeAplicacion(documentos);
-  if (fecha > hoy || fecha < minima) throw new FechaDeAplicacionInvalida(minima);
+  if (fecha > hoy || fecha < minima) throw new FechaDeAplicacionInvalida(minima, porqueNoAntes(minima, documentos));
 }
 
 /** El motivo sin espacios sobrantes: de 1 a 300 caracteres. @throws MotivoInvalido */

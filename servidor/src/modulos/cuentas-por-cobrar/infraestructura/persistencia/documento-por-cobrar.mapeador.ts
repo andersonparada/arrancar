@@ -20,6 +20,7 @@ export const mapeadorDeDocumentoPorCobrar = {
       numero: fila.numero,
       documentoAfectadoId: fila.documentoAfectadoId,
       fechaEmision: fila.fechaEmision,
+      ingresadoEl: fila.ingresadoEl,
       vencimiento: fila.vencimiento,
       totalCentavos: aCentavos(fila.total),
       contrasenaDelCliente: fila.contrasenaDelCliente,

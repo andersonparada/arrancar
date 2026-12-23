@@ -15,6 +15,7 @@ import type { DocumentoPorCobrar } from '../documento-por-cobrar.js';
 const documento = (cambios: Partial<DocumentoPorCobrar> = {}): DocumentoPorCobrar => ({
   id: crypto.randomUUID(),
   origen: 'libro_de_ventas',
+  ingresadoEl: null,
   documentoId: crypto.randomUUID(),
   clase: 'cargo',
   tipo: 'factura',

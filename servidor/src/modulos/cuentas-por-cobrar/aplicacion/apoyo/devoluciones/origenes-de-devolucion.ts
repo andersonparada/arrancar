@@ -7,8 +7,10 @@ import type { DependenciasDeDevolver } from './dependencias-de-devoluciones.js';
 /** Los orígenes ya bloqueados y comprobados. */
 export interface OrigenesRevisados {
   cobros: CobroConSaldo[];
-  /** Las fechas de los hechos de donde sale el dinero: la devolución no puede ser anterior. */
+  /** Las fechas de los recibos de donde sale el dinero: la devolución no puede ser anterior. */
   fechas: string[];
+  /** Las notas o saldos a favor de donde sale: tampoco antes de que entraran a la cartera. */
+  notas: DocumentoPorCobrar[];
 }
 
 /**
@@ -28,10 +30,11 @@ export class OrigenesDeDevolucion {
       cobros.push(cobro);
       fechas.push(cobro.fecha);
     }
+    const notas: DocumentoPorCobrar[] = [];
     for (const origen of ordenados(conIndice.filter(({ abonoId }) => abonoId !== null))) {
-      fechas.push(await this.nota(clienteId, origen));
+      notas.push(await this.nota(clienteId, origen));
     }
-    return { cobros, fechas };
+    return { cobros, fechas, notas };
   }
 
   private async recibo(clienteId: string, origen: OrigenConIndice): Promise<CobroConSaldo> {
@@ -44,14 +47,13 @@ export class OrigenesDeDevolucion {
     return cobro;
   }
 
-  /** @returns la fecha de la nota. */
-  private async nota(clienteId: string, origen: OrigenConIndice): Promise<string> {
+  private async nota(clienteId: string, origen: OrigenConIndice): Promise<DocumentoPorCobrar> {
     const { documentos, consultas } = this.dependencias;
     const documento = await documentos.buscarPorId(origen.abonoId!, true);
     if (!documento || !esNotaDelCliente(documento, clienteId)) throw new OrigenDeDevolucionInvalido(origen.indice);
     const libre = (await consultas.buscar(documento.id))?.saldoCentavos ?? 0;
     if (origen.montoCentavos > libre) throw new SaldoAFavorInsuficiente(etiquetaDe(documento), libre);
-    return documento.fechaEmision;
+    return documento;
   }
 }
 

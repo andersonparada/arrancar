@@ -60,7 +60,7 @@ export class IngresarSinAuxiliar extends CasoDeUsoConFuncion<
     const { libro, documentos, auditoria } = this.dependencias;
     const id = crypto.randomUUID();
     const pendiente = await libro.darDeBaja(operador, { ...seleccion, referenciaEnDestinoId: id, fecha });
-    const nuevo = await documentos.agregar(await this.documentoDe(operador, id, pendiente));
+    const nuevo = await documentos.agregar(await this.documentoDe(operador, { id, fecha, pendiente }));
     await auditoria.registrar({
       recurso: 'cuentas-por-cobrar.documentos',
       registroId: nuevo.id,
@@ -70,11 +70,15 @@ export class IngresarSinAuxiliar extends CasoDeUsoConFuncion<
   }
 
   /** El cargo o el abono libre por lo que se dio de baja (el saldo, no el total). */
-  private async documentoDe(operador: Operador, id: string, pendiente: PendienteSinCartera): Promise<DocumentoNuevo> {
+  private async documentoDe(
+    operador: Operador,
+    { id, fecha, pendiente }: { id: string; fecha: string; pendiente: PendienteSinCartera },
+  ): Promise<DocumentoNuevo> {
     const esCargo = pendiente.clase === 'por_cobrar_sin_cartera';
     return {
       id,
       origen: 'sin_auxiliar',
+      ingresadoEl: fecha,
       documentoId: pendiente.documentoId,
       tipo: pendiente.tipo,
       clase: esCargo ? 'cargo' : 'abono',

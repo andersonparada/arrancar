@@ -4,67 +4,16 @@
  * documento pasa a tener destino: sus notas, anulaciones y retenciones llegan a la cartera.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
-import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
-import {
-  documentoDeVentaDePrueba,
-  prepararEscenarioDeVentas,
-  RUTA_DOCUMENTOS_DE_VENTA as RUTA_LIBRO,
-  type EscenarioDeVentas,
-} from './soporte/escenario-de-ventas.js';
+import { documentoDeVentaDePrueba, RUTA_DOCUMENTOS_DE_VENTA as RUTA_LIBRO } from './soporte/escenario-de-ventas.js';
+import { BANDEJA, porCobrar, RUTA, usarEscenarioSinAuxiliar } from './soporte/escenario-sin-auxiliar.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
-import { fijarTopeDeCobroDirecto } from './ventas-y-cobros.soporte.js';
 
-const RUTA = '/api/cuentas-por-cobrar';
-const BANDEJA = `${RUTA}/sin-cartera`;
-const entorno = usarEntornoApi();
-let escenario: EscenarioDeVentas;
+const s = usarEscenarioSinAuxiliar('carterasinaux');
+const { facturar, deLaBandeja, ingresar, enCartera, anular, propietario, cartera } = s;
 
-const propietario = (): ClienteApi => escenario.cuenta.propietario;
-
-const cartera = (encendida: boolean) =>
-  comoPropietario(
-    'update cuentas_por_cobrar.funciones_de_empresa set cartera = $2, credito = $2 where empresa_id = $1',
-    [escenario.cuenta.empresaId, encendida],
-  );
-
-async function facturar(numero: string, liquidacion: unknown, cambios: Record<string, unknown> = {}) {
-  await cartera(false);
-  const cuerpo = documentoDeVentaDePrueba(escenario, { serie: 'SC', numero, liquidacion, ...cambios });
-  const respuesta = await propietario().post(RUTA_LIBRO, cuerpo);
-  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
-  await cartera(true);
-  return respuesta.cuerpo.documento.id as string;
-}
-
-const porCobrar = (monto: string) => ({ clase: 'por_cobrar_sin_cartera', monto });
-const bandeja = async () => (await propietario().get(BANDEJA)).cuerpo as Array<Record<string, any>>;
-const deLaBandeja = async (documentoId: string) => (await bandeja()).filter((p) => p.documentoId === documentoId);
-const ingresar = (documentoId: string, clase = 'por_cobrar_sin_cartera') =>
-  propietario().post(`${BANDEJA}/ingresar`, { documentos: [{ documentoId, clase }] });
-const enCartera = async (documentoId: string) =>
-  (
-    await propietario().get(`${RUTA}/documentos?clienteId=${escenario.clienteId}&estado=todos&limite=100`)
-  ).cuerpo.elementos
-    .filter((d: Record<string, unknown>) => d.documentoId === documentoId)
-    .sort((a: Record<string, string>, b: Record<string, string>) => a.clase!.localeCompare(b.clase!));
-const anular = (documentoId: string, cuerpo: Record<string, unknown> = {}) =>
-  propietario().post(`${RUTA_LIBRO}/${documentoId}/anular`, {
-    causa: 'error_de_captura',
-    motivo: 'Prueba',
-    ...cuerpo,
-  });
-
-beforeAll(async () => {
-  escenario = await prepararEscenarioDeVentas(entorno, 'carterasinaux', [
-    'terceros',
-    'libro-de-compras',
-    'libro-de-ventas',
-    'cuentas-por-cobrar',
-  ]);
-});
+beforeAll(s.preparar);
 
 describe('bandeja «Por cobrar sin cartera»', () => {
   it('ingresa la factura por su saldo como cargo, da la baja y no la deja ingresar dos veces', async () => {
@@ -94,7 +43,7 @@ describe('bandeja «Por cobrar sin cartera»', () => {
     expect(bajas).toEqual([{ monto: '1000.00', clase: 'por_cobrar_sin_cartera', forma: 'ingreso_a_cartera' }]);
     const auditoria = await comoPropietario(
       "select 1 from core.auditoria where recurso = 'cuentas-por-cobrar.documentos' and accion = 'crear' and cuenta_id = $1",
-      [escenario.cuenta.cuentaId],
+      [s.escenario().cuenta.cuentaId],
     );
     expect(auditoria.length).toBeGreaterThan(0);
   });
@@ -116,12 +65,12 @@ describe('bandeja «Por cobrar sin cartera»', () => {
 
     const nota = await propietario().post(
       RUTA_LIBRO,
-      documentoDeVentaDePrueba(escenario, {
+      documentoDeVentaDePrueba(s.escenario(), {
         tipo: 'nota_de_credito',
         serie: 'SC',
         numero: 'N3',
         documentoAfectadoId: factura,
-        lineas: [{ conceptoDeIngresoId: escenario.conceptoId, total: '112.00' }],
+        lineas: [{ conceptoDeIngresoId: s.escenario().conceptoId, total: '112.00' }],
       }),
     );
 
@@ -156,7 +105,7 @@ describe('bandeja «Por cobrar sin cartera»', () => {
   });
 
   it('pide su propio permiso', async () => {
-    const lector = await crearUsuarioConPermisos(entorno, escenario.cuenta, {
+    const lector = await crearUsuarioConPermisos(s.entorno, s.escenario().cuenta, {
       nombres: 'Lectora',
       apellidos: 'De cartera',
       permisos: ['cuentas-por-cobrar.documentos.ver'],
@@ -182,7 +131,7 @@ describe('bandeja «Por cobrar sin cartera»', () => {
     const posterior = await informar('isr_opcional_simplificado');
     const cobrar = (retencionId: string) =>
       propietario().post(`${RUTA}/cobros`, {
-        clienteId: escenario.clienteId,
+        clienteId: s.escenario().clienteId,
         forma: 'solo_retenciones',
         monto: '0.00',
         fecha: HOY,
@@ -200,24 +149,14 @@ describe('bandeja «Por cobrar sin cartera»', () => {
   it('si el cargo ingresado ya se había cobrado y la factura se anula, lo cobrado queda a favor', async () => {
     const id = await facturar('7', [porCobrar('1120.00')]);
     await ingresar(id);
-    await fijarTopeDeCobroDirecto(entorno, escenario.cuenta.empresaId, 1000);
     const [cargo] = await enCartera(id);
-    const cobro = await propietario().post(`${RUTA}/cobros`, {
-      clienteId: escenario.clienteId,
-      forma: 'directo',
-      medio: 'transferencia',
-      referencia: 'T-7',
-      monto: '500.00',
-      fecha: HOY,
-      aplicaciones: [{ cargoId: cargo.id, monto: '500.00' }],
-    });
-    expect(cobro.estado, JSON.stringify(cobro.cuerpo)).toBe(201);
+    const cobro = await s.cobrar(cargo.id, '500.00');
 
     const respuesta = await anular(id);
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
     expect(await enCartera(id)).toEqual([expect.objectContaining({ estado: 'anulado' })]);
-    const despues = await propietario().get(`${RUTA}/cobros/${cobro.cuerpo.id}`);
+    const despues = await propietario().get(`${RUTA}/cobros/${cobro.id}`);
     expect(despues.cuerpo.saldoAFavor).toBe('500.00');
   });
 });

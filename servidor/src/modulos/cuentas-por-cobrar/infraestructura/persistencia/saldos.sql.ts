@@ -107,11 +107,10 @@ export function saldoSql(corte: string | null = null): SQL {
 }
 
 /**
- * Desde qué día existe el documento en la cartera: su emisión, salvo el que vino de «Clientes sin auxiliar», que hasta
- * el día en que se ingresó contaba allá (si no, un corte anterior lo sumaría dos veces).
+ * Desde qué día existe el documento en la cartera (`diaDeEntrada`): su emisión, salvo el que vino de «Clientes sin
+ * auxiliar», que hasta el día en que se ingresó contaba allá (si no, un corte anterior lo sumaría dos veces).
  */
-const desdeCuando = sql`(case when ${documentos.origen} = 'sin_auxiliar'
-  then (${documentos.creadoEn} at time zone ${sql.raw(ZONA)})::date else ${documentos.fechaEmision} end)`;
+const desdeCuando = sql`coalesce(${documentos.ingresadoEl}, ${documentos.fechaEmision})`;
 
 /** Los documentos que existen y cuentan al corte: emitidos hasta él y no anulados ni sustituidos todavía. */
 export function documentoCuentaAlCorte(corte: string | null): SQL {

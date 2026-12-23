@@ -19,6 +19,8 @@ export interface DocumentoNuevo {
   heredaVencimiento?: boolean;
   /** `sin_auxiliar`: viene de «Clientes sin auxiliar» con el id que ya conoce Libro de ventas. */
   origen?: 'libro_de_ventas' | 'sin_auxiliar';
+  /** El día del ingreso; va junto con el origen `sin_auxiliar`. */
+  ingresadoEl?: string;
   id?: string;
 }
 
