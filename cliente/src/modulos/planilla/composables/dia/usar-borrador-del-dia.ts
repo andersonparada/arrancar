@@ -1,4 +1,5 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch, type ComputedRef, type Ref } from 'vue';
+import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { apiDiasDeCuadrilla } from '../../servicios/dias-de-cuadrilla.api';
 import type { ConsultaDelDia, ContenidoDelDia, PantallaDelDia } from '../../servicios/dias-de-cuadrilla.tipos';
 import { contenidoDeBorrador, diaDelBorrador } from './borrador-del-dia';
@@ -25,41 +26,63 @@ interface Memoria {
   apagado: boolean;
 }
 
-/** Sin estorbar: si falla solo queda una nota, y lo escrito sigue en la pantalla. */
-function usarEscritura({ pantalla, dia, formas }: EstadoDelDia) {
+/** `ultimo` es siempre lo último que el servidor tiene (o la propuesta sin tocar). */
+function usarMandado({ pantalla, dia, formas }: EstadoDelDia) {
   const sinGuardar = ref(false);
   const memoria: Memoria = { ultimo: '', apagado: false };
-  let enCurso: Promise<unknown> = Promise.resolve();
   const firma = () => (pantalla.value ? JSON.stringify(contenidoDeBorrador(dia.value, formas.value)) : '');
 
-  async function mandar(): Promise<void> {
+  /** @returns si no queda nada escrito sin llegar al servidor. */
+  async function mandar(): Promise<boolean> {
     const actual = firma();
-    if (memoria.apagado || !pantalla.value || actual === memoria.ultimo) return;
+    if (!pantalla.value || actual === memoria.ultimo) return true;
+    if (memoria.apagado) return false;
     try {
       await apiDiasDeCuadrilla.guardarBorrador(consultaDe(pantalla.value), JSON.parse(actual) as ContenidoDelDia);
       memoria.ultimo = actual;
       sinGuardar.value = false;
+      return true;
     } catch {
       sinGuardar.value = true;
+      return false;
     }
   }
+
+  return { sinGuardar, memoria, firma, mandar };
+}
+
+/** Sin estorbar: si falla solo queda una nota, y lo escrito sigue en la pantalla. */
+function usarEscritura(estado: EstadoDelDia) {
+  const { sinGuardar, memoria, firma, mandar } = usarMandado(estado);
+  let enCurso: Promise<unknown> = Promise.resolve();
 
   return {
     sinGuardar,
     firma,
-    guardarAhora: () => (enCurso = enCurso.then(mandar)),
+    /** Uno detrás de otro, para que un envío atrasado no pise al siguiente. */
+    guardarAhora(): Promise<boolean> {
+      const envio = enCurso.then(mandar);
+      enCurso = envio;
+      return envio;
+    },
     /** Lo que hay en la pantalla se da por guardado: desde aquí solo cuentan los cambios. */
-    partirDeAqui: (encendido: boolean) => Object.assign(memoria, { ultimo: firma(), apagado: !encendido }),
+    partirDeAqui(encendido: boolean): void {
+      sinGuardar.value = false;
+      Object.assign(memoria, { ultimo: firma(), apagado: !encendido });
+    },
+    /** Deja de escribir (o vuelve a hacerlo) sin olvidar lo que el servidor tiene. */
+    apagar: (apagado: boolean) => void (memoria.apagado = apagado),
   };
 }
 
 /** Guardar solo: al pasar el tiempo, al cambiar de aplicación y al salir. */
-function guardarSolo(escritura: ReturnType<typeof usarEscritura>): void {
+function guardarSolo(escritura: ReturnType<typeof usarEscritura>): () => void {
   let temporizador: ReturnType<typeof setTimeout> | undefined;
-  watch(escritura.firma, () => {
+  const programar = () => {
     clearTimeout(temporizador);
     temporizador = setTimeout(escritura.guardarAhora, ESPERA);
-  });
+  };
+  watch(escritura.firma, programar);
   const alOcultar = () => document.visibilityState === 'hidden' && void escritura.guardarAhora();
   onMounted(() => document.addEventListener('visibilitychange', alOcultar));
   onBeforeUnmount(() => {
@@ -67,7 +90,17 @@ function guardarSolo(escritura: ReturnType<typeof usarEscritura>): void {
     clearTimeout(temporizador);
     void escritura.guardarAhora();
   });
+  return programar;
 }
+
+const confirmarPerderlo = () =>
+  usarAvisos().confirmar({
+    titulo: 'No se pudo guardar lo escrito',
+    mensaje:
+      'Si sigue, se pierde lo que anotó y no ha llegado al servidor. Cancele, revise la señal y vuelva a intentarlo.',
+    textoConfirmar: 'Seguir y perderlo',
+    peligroso: true,
+  });
 
 /** «Seguir» o «Empezar de nuevo», antes de escribir sobre lo que quedó. */
 function usarOferta(estado: EstadoDelDia, escritura: ReturnType<typeof usarEscritura>) {
@@ -98,16 +131,23 @@ function usarOferta(estado: EstadoDelDia, escritura: ReturnType<typeof usarEscri
 
 export function usarBorradorDelDia(estado: EstadoDelDia) {
   const escritura = usarEscritura(estado);
-  guardarSolo(escritura);
+  const programar = guardarSolo(escritura);
   return {
     ...usarOferta(estado, escritura),
     sinGuardar: escritura.sinGuardar,
     guardarAhora: escritura.guardarAhora,
+    /** Antes de cambiar de día o salir: guarda y, si no se puede, pregunta. Falso: quedarse. */
+    dejar: async (): Promise<boolean> => (await escritura.guardarAhora()) || confirmarPerderlo(),
     /** Antes de guardar el día: que un borrador atrasado no vuelva a aparecer después. */
     apagar: async () => {
       await escritura.guardarAhora();
-      escritura.partirDeAqui(false);
+      escritura.apagar(true);
     },
-    encender: () => void escritura.partirDeAqui(true),
+    darPorGuardado: () => escritura.partirDeAqui(false),
+    /** El día no se guardó: el borrador vuelve a intentarlo. */
+    encender(): void {
+      escritura.apagar(false);
+      programar();
+    },
   };
 }

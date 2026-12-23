@@ -2,16 +2,18 @@
 import { computed, ref } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import * as edicion from '../../composables/dia/edicion-del-dia';
-import { causaDe, estaIncompleto, sinCausa, vaPorHora, type Formas } from '../../composables/dia/reglas-del-dia';
+import { avisoDeCombinacion } from '../../composables/dia/combinacion-del-dia';
+import * as reglas from '../../composables/dia/reglas-del-dia';
 import { NOMBRES_DE_CAUSA } from '../../composables/dia/textos-del-dia';
 import FilaDeAsistencia from './FilaDeAsistencia.vue';
 import OpcionesDelDia from './OpcionesDelDia.vue';
 
 /** ¿Quién vino? Todos presentes como se propuso; solo se toca a quien es distinto. */
-const props = defineProps<{ formas: Formas }>();
+const props = defineProps<{ formas: reglas.Formas }>();
 const dia = defineModel<edicion.DiaEnEdicion>({ required: true });
 const abierta = ref<string | null>(null);
-const preguntar = computed(() => sinCausa(dia.value, props.formas).length > 0);
+const incompletos = computed(() => reglas.hayIncompletos(dia.value, props.formas));
+const pendiente = computed(() => reglas.sinCausa(dia.value, props.formas).length > 0);
 
 function elegir(persona: edicion.PersonaDelDiaEnEdicion, valor: 'vino' | 'medio' | 'falto' | 'permiso'): void {
   if (valor === 'vino' || valor === 'medio') edicion.ponerMedioDia(dia.value, persona, valor === 'medio');
@@ -38,7 +40,7 @@ function elegir(persona: edicion.PersonaDelDiaEnEdicion, valor: 'vino' | 'medio'
         </BotonBase>
         <BotonBase variante="fantasma" pequeno @click="dia.nadieTrabajo = true">Nadie trabajó</BotonBase>
       </div>
-      <div v-if="preguntar" class="space-y-2 rounded-xl bg-trigo-300/30 p-3" role="alert">
+      <div v-if="incompletos" class="space-y-2 rounded-xl bg-trigo-300/30 p-3" :role="pendiente ? 'alert' : undefined">
         <p class="font-medium">¿Por qué fue medio día?</p>
         <p class="text-sm">La respuesta vale para todos; si alguno fue distinto, toque su nombre.</p>
         <OpcionesDelDia
@@ -54,9 +56,10 @@ function elegir(persona: edicion.PersonaDelDiaEnEdicion, valor: 'vino' | 'medio'
           :key="persona.ref"
           :persona="persona"
           :abierta="abierta === persona.ref"
-          :incompleta="estaIncompleto(dia, persona, formas)"
-          :causa="causaDe(dia, persona)"
-          :por-hora="vaPorHora(dia, persona.ref, formas)"
+          :incompleta="reglas.estaIncompleto(dia, persona, formas)"
+          :causa="reglas.causaDe(dia, persona)"
+          :aviso="avisoDeCombinacion(dia, persona, formas)"
+          :por-hora="reglas.vaPorHora(dia, persona.ref, formas)"
           @abrir="abierta = abierta === persona.ref ? null : persona.ref"
           @eleccion="elegir(persona, $event)"
           @causa="persona.causa = $event"

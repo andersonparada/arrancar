@@ -32,7 +32,10 @@ const nuevas = () => dia.value.personas.filter((p) => p.nueva);
       <PrimerDiaDeLaPersona
         :model-value="persona"
         :datos="datos && { fecha, vigenteDesde: datos.vigenteDesde }"
-        :errores="{}"
+        :errores="{
+          primerDia: errores[`personas.${indice}.primerDia`] ?? '',
+          motivoDelPrimerDia: errores[`personas.${indice}.motivoDelPrimerDia`] ?? '',
+        }"
         del-dia
       />
     </li>

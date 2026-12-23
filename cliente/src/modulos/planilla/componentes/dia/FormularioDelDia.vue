@@ -7,17 +7,20 @@ import BarraDeGuardar from './BarraDeGuardar.vue';
 import LaboresDelDia from './LaboresDelDia.vue';
 import PersonasNuevasDelDia from './PersonasNuevasDelDia.vue';
 
-/** En celular, primero la gente y luego las labores; en escritorio, lado a lado para pasar el cuaderno. */
+/**
+ * En celular, primero la gente y luego las labores; en escritorio, lado a lado para pasar el cuaderno. Sin formulario a
+ * propósito: con una sola casilla de texto, «Buscar» o Intro en el teclado lo enviaría y guardaría el día.
+ */
 const props = defineProps<{ pantalla: ReturnType<typeof usarPantallaDelDia> }>();
 const { dia, formas, altas, envio, borrador, barra, pantalla: datos, puedeVerLabores } = props.pantalla;
 </script>
 
 <template>
-  <form class="space-y-4" novalidate @submit.prevent="envio.guardar">
+  <div class="space-y-4">
     <p v-if="datos!.omitidas.length" class="text-sm text-tierra-600 dark:text-tierra-300">
       Ya no están contratados ese día: {{ datos!.omitidas.join(', ') }}.
     </p>
-    <div class="grid items-start gap-6 lg:grid-cols-2">
+    <div class="grid items-start gap-6 lg:grid-cols-2" :inert="envio.guardando.value">
       <div class="space-y-3">
         <AsistenciaDelDia v-model="dia" :formas="formas" />
         <template v-if="!dia.nadieTrabajo">
@@ -55,9 +58,10 @@ const { dia, formas, altas, envio, borrador, barra, pantalla: datos, puedeVerLab
       :texto="barra"
       :fecha="datos!.fecha"
       :impide="envio.impide.value"
-      :enviando="envio.enviando.value"
+      :enviando="envio.guardando.value"
+      :rechazos="envio.rechazos.value"
       :sin-borrador="borrador.sinGuardar.value"
       @guardar="envio.guardar"
     />
-  </form>
+  </div>
 </template>

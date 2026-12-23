@@ -32,5 +32,8 @@ export function estaIncompleto(dia: DiaEnEdicion, persona: PersonaDelDiaEnEdicio
 
 export const causaDe = (dia: DiaEnEdicion, persona: PersonaDelDiaEnEdicion) => persona.causa ?? dia.causaComun;
 
+export const hayIncompletos = (dia: DiaEnEdicion, formas: Formas): boolean =>
+  presentes(dia).some((p) => estaIncompleto(dia, p, formas));
+
 export const sinCausa = (dia: DiaEnEdicion, formas: Formas): PersonaDelDiaEnEdicion[] =>
   presentes(dia).filter((p) => estaIncompleto(dia, p, formas) && causaDe(dia, p) === null);

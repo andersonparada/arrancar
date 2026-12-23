@@ -13,7 +13,7 @@ import { porId, type Formas } from './reglas-del-dia';
 
 /** El borrador es lo mismo que se guardaría, pero de una persona nueva solo su nombre (§7.6). */
 export function contenidoDeBorrador(dia: DiaEnEdicion, formas: Formas): api.ContenidoDelDia {
-  const contenido = contenidoDelDia({ dia, formas });
+  const contenido = contenidoDelDia({ dia, formas }, dia.nadieTrabajo ? [] : dia.tarjetas);
   const enviadas = quienesViajan(dia);
   return {
     ...contenido,
@@ -55,6 +55,15 @@ function tarjetaDelBorrador(tarjeta: api.TarjetaDelEnvio, clave: number): Tarjet
   };
 }
 
+/** La causa más repetida vuelve a ser la de todos, para que se vea marcada y se pueda cambiar de un toque. */
+function conCausaComun(dia: DiaEnEdicion): DiaEnEdicion {
+  const causas = dia.personas.flatMap((p) => p.causa ?? []);
+  const veces = (causa: api.CausaDelDiaIncompleto) => causas.filter((c) => c === causa).length;
+  const causaComun = [...causas].sort((a, b) => veces(b) - veces(a))[0] ?? null;
+  const personas = dia.personas.map((p) => (p.causa === causaComun ? { ...p, causa: null } : p));
+  return { ...dia, causaComun, personas };
+}
+
 /**
  * Vuelve a armar el día desde un borrador sobre lo que trae la pantalla (el servidor incluye en la lista a quien el
  * borrador traía). Las labores cuya forma ya no existe se dejan fuera.
@@ -74,5 +83,6 @@ export function diaDelBorrador(pantalla: api.PantallaDelDia, contenido: api.Cont
   const tarjetas = contenido.tarjetas
     .filter((t) => formas.has(t.formaDeLaborId))
     .map((t, i) => tarjetaDelBorrador({ ...t, renglones: t.renglones.filter((r) => lista.has(r.persona)) }, i + 1));
-  return { ...propuesto, nadieTrabajo: contenido.nadieTrabajo, personas: [...lista.values()], tarjetas };
+  const { nadieTrabajo } = contenido;
+  return conCausaComun({ ...propuesto, nadieTrabajo, personas: [...lista.values()], tarjetas });
 }

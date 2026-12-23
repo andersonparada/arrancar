@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { contenidoDeBorrador, diaDelBorrador } from './borrador-del-dia';
 import * as edicion from './edicion-del-dia';
-import { contenidoDelDia, erroresDeLasNuevasDelDia, queImpideGuardar } from './envio-del-dia';
+import { contenidoDelDia } from './envio-del-dia';
+import { erroresDeLasNuevasDelDia } from './errores-del-envio';
+import { queImpideGuardar } from './impedimentos-del-dia';
 import { estaIncompleto, porId } from './reglas-del-dia';
 import { CORTE, LIMPIA, RIEGO, pantallaDePrueba } from './pantalla-de-prueba.soporte';
 

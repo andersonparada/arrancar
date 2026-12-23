@@ -1,11 +1,15 @@
 import type * as api from '../../servicios/dias-de-cuadrilla.tipos';
 import { personaAEnviar } from '../trabajadores/edicion-de-alta-rapida';
-import { nombreDe, type DiaEnEdicion, type PersonaDelDiaEnEdicion, type TarjetaEnEdicion } from './edicion-del-dia';
-import { malEscrito, numeroAEnviar } from './numeros-del-dia';
-import { causaDe, estaIncompleto, sinCausa, vaPorHora, type Formas } from './reglas-del-dia';
-import { tituloDeTarjeta } from './textos-del-dia';
+import {
+  tarjetasQueViajan,
+  type DiaEnEdicion,
+  type PersonaDelDiaEnEdicion,
+  type TarjetaEnEdicion,
+} from './edicion-del-dia';
+import { horasAEnviar, numeroAEnviar } from './numeros-del-dia';
+import { causaDe, estaIncompleto, vaPorHora, type Formas } from './reglas-del-dia';
 
-interface Contexto {
+export interface Contexto {
   dia: DiaEnEdicion;
   formas: Formas;
 }
@@ -22,7 +26,7 @@ function datosDe({ dia, formas }: Contexto, persona: PersonaDelDiaEnEdicion) {
     medioDia: presente && persona.medioDia,
     causaDelDiaIncompleto: estaIncompleto(dia, persona, formas) ? causaDe(dia, persona) : null,
     horas: null,
-    horasExtra: presente && !vaPorHora(dia, persona.ref, formas) ? numeroAEnviar(persona.horasExtra) : null,
+    horasExtra: presente && !vaPorHora(dia, persona.ref, formas) ? horasAEnviar(persona.horasExtra) : null,
   };
 }
 
@@ -51,65 +55,21 @@ function tarjetaDelEnvio({ formas }: Contexto, tarjeta: TarjetaEnEdicion, orden:
     renglones: tarjeta.renglones.map((r) => ({
       persona: r.ref,
       parte: null,
-      horas: forma.forma === 'hora' ? numeroAEnviar(r.horas) : null,
+      horas: forma.forma === 'hora' ? horasAEnviar(r.horas) : null,
       cantidad: esDestajo && !delGrupo ? numeroAEnviar(r.cantidad) : null,
     })),
   };
 }
 
-/** Lo que se manda al guardar. Una labor sin nadie no viaja. */
-export function contenidoDelDia(contexto: Contexto): api.ContenidoDelDia {
+/**
+ * Lo que se manda al guardar: una labor sin nadie no viaja. El borrador pasa todas las labores, para no perder lo
+ * escrito en ellas. Con «nadie trabajó» se conservan en la pantalla (por si fue un toque equivocado) y no viajan.
+ */
+export function contenidoDelDia(contexto: Contexto, labores = tarjetasQueViajan(contexto.dia)): api.ContenidoDelDia {
   const { dia } = contexto;
   return {
     nadieTrabajo: dia.nadieTrabajo,
     personas: quienesViajan(dia).map((p) => personaDelEnvio(contexto, p)),
-    // Las labores se conservan en pantalla por si «nadie trabajó» fue un toque equivocado, pero no viajan.
-    tarjetas: dia.nadieTrabajo
-      ? []
-      : dia.tarjetas.filter((t) => t.renglones.length).map((t, i) => tarjetaDelEnvio(contexto, t, i + 1)),
+    tarjetas: labores.map((t, i) => tarjetaDelEnvio(contexto, t, i + 1)),
   };
-}
-
-function loMalEscrito({ dia, formas }: Contexto): string | null {
-  for (const tarjeta of dia.tarjetas) {
-    const textos = [tarjeta.total, ...tarjeta.renglones.flatMap((r) => [r.cantidad, r.horas])];
-    if (textos.some(malEscrito)) {
-      return `Revise los números de ${tituloDeTarjeta(formas.get(tarjeta.formaDeLaborId)!)}: se escriben como 12 o 12.50.`;
-    }
-  }
-  const persona = dia.personas.find((p) => malEscrito(p.horasExtra));
-  return persona ? `Revise las horas de más de ${nombreDe(persona)}.` : null;
-}
-
-function faltaLaHora({ dia, formas }: Contexto): string | null {
-  const tarjeta = dia.tarjetas.find(
-    (t) => formas.get(t.formaDeLaborId)?.forma === 'hora' && t.renglones.some((r) => !numeroAEnviar(r.horas)),
-  );
-  return tarjeta ? `Escriba cuántas horas en ${tituloDeTarjeta(formas.get(tarjeta.formaDeLaborId)!)}.` : null;
-}
-
-/** Lo que hay que arreglar antes de guardar, dicho para corregirlo; nulo si se puede. */
-export function queImpideGuardar(contexto: Contexto): string | null {
-  const { dia, formas } = contexto;
-  if (dia.nadieTrabajo) return null;
-  if (!quienesViajan(dia).length) return 'Marque quién vino, o diga que nadie trabajó.';
-  const sinNombre = dia.personas.find((p) => p.nueva && !p.nueva.nombres.trim());
-  if (sinNombre) return 'Escriba el nombre de la persona nueva o quítela.';
-  if (sinCausa(dia, formas).length) return 'Diga por qué fue medio día.';
-  return faltaLaHora(contexto) ?? loMalEscrito(contexto);
-}
-
-/** Los errores de una persona nueva, con la posición que entiende su formulario (`personas.N.campo`). */
-export function erroresDeLasNuevasDelDia(
-  errores: Record<string, string>,
-  enviadas: readonly PersonaDelDiaEnEdicion[],
-): Record<string, string> {
-  const nuevas = enviadas.filter((p) => p.nueva);
-  const salida: Record<string, string> = {};
-  for (const [campo, mensaje] of Object.entries(errores)) {
-    const hallado = /^personas\.(\d+)\.(?:personaNueva\.)?(\w+)$/.exec(campo);
-    const posicion = hallado ? nuevas.indexOf(enviadas[Number(hallado[1])]!) : -1;
-    if (posicion >= 0) salida[`personas.${posicion}.${hallado![2]}`] = mensaje;
-  }
-  return salida;
 }

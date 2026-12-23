@@ -3,10 +3,12 @@ import {
   nombreDe,
   presentes,
   sinLabor,
+  tarjetasQueViajan,
   type DiaEnEdicion,
   type PersonaDelDiaEnEdicion,
   type TarjetaEnEdicion,
 } from './edicion-del-dia';
+import type { Formas } from './reglas-del-dia';
 import type { FormaDeLaPantalla } from '../../servicios/dias-de-cuadrilla.tipos';
 
 export const NOMBRES_DE_CAUSA = {
@@ -61,6 +63,15 @@ export function sumaDeLaTarjeta(tarjeta: TarjetaEnEdicion, forma: FormaDeLaPanta
     return `${personasEn(gente)}, ${horas} ${horas === 1 ? 'hora' : 'horas'} en total`;
   }
   return personasEn(gente);
+}
+
+/** Lo que quedó guardado, para compararlo con el cuaderno: solo lo que de verdad se mandó. */
+export function sumasDelDia(dia: DiaEnEdicion, formas: Formas): string[] {
+  if (dia.nadieTrabajo) return ['Nadie trabajó'];
+  return tarjetasQueViajan(dia).map((tarjeta) => {
+    const forma = formas.get(tarjeta.formaDeLaborId)!;
+    return `${tituloDeTarjeta(forma)}: ${sumaDeLaTarjeta(tarjeta, forma)}`;
+  });
 }
 
 /** «Misma cantidad a todos», antes de aplicarlo: «4 personas × 45 = 180 cajas». */

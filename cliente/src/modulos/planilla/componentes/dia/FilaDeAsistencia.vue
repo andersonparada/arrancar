@@ -17,6 +17,8 @@ const props = defineProps<{
   incompleta: boolean;
   causa: CausaDelDiaIncompleto | null;
   porHora: boolean;
+  /** Sus labores quizá no se puedan guardar juntas. */
+  aviso?: string | null;
 }>();
 const emit = defineEmits<{
   abrir: [];
@@ -27,7 +29,7 @@ const emit = defineEmits<{
 }>();
 
 const OPCIONES = { vino: 'Vino', medio: 'Medio día', falto: 'Faltó', permiso: 'Pidió permiso' };
-const estado = computed(() => estadoDe(props.persona));
+const estado = computed(() => estadoDe(props.persona, props.incompleta ? props.causa : null));
 const elegida = computed(() => {
   const { situacion, medioDia } = props.persona;
   if (situacion === 'presente') return medioDia ? 'medio' : 'vino';
@@ -52,6 +54,7 @@ const elegida = computed(() => {
       </span>
       <ChevronDown class="size-4 shrink-0 text-tierra-500" :class="abierta && 'rotate-180'" aria-hidden="true" />
     </button>
+    <p v-if="aviso" class="mx-3 mb-2 rounded-lg bg-trigo-300/40 p-2 text-xs dark:bg-trigo-500/20">{{ aviso }}</p>
     <div v-if="abierta" class="space-y-2 px-3 pb-3">
       <OpcionesDelDia
         :etiqueta="`¿Vino ${nombreDe(persona)}?`"

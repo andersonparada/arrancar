@@ -12,6 +12,7 @@ const props = defineProps<{
   renglon: RenglonEnEdicion | null;
   forma: FormaDeLaPantalla;
   modo: ModoDeCantidad;
+  aviso?: string | null;
 }>();
 const emit = defineEmits<{
   tocar: [];
@@ -28,7 +29,7 @@ const que = computed(() => (campo.value === 'horas' ? 'Horas' : (props.forma.uni
 </script>
 
 <template>
-  <li class="flex items-center gap-2">
+  <li class="flex flex-wrap items-center gap-2">
     <button
       type="button"
       class="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-left ring-1 focus-visible:outline-2 focus-visible:outline-campo-500"
@@ -54,5 +55,6 @@ const que = computed(() => (campo.value === 'horas' ? 'Horas' : (props.forma.uni
       @input="escribir"
       @keydown.enter.prevent="$emit('siguiente', $event.target as HTMLElement)"
     />
+    <p v-if="aviso" class="w-full rounded-lg bg-trigo-300/40 p-2 text-xs dark:bg-trigo-500/20">{{ aviso }}</p>
   </li>
 </template>

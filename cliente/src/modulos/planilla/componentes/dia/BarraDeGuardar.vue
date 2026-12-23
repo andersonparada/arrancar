@@ -9,6 +9,8 @@ defineProps<{
   impide: string | null;
   enviando: boolean;
   sinBorrador: boolean;
+  /** Lo que el servidor no aceptó y no tiene casilla donde verse. */
+  rechazos?: string[];
 }>();
 defineEmits<{ guardar: [] }>();
 </script>
@@ -19,6 +21,9 @@ defineEmits<{ guardar: [] }>();
   >
     <p class="text-sm font-semibold" role="status">{{ texto }}</p>
     <p v-if="impide" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ impide }}</p>
+    <ul v-if="rechazos?.length" class="max-h-32 overflow-y-auto text-sm text-red-700 dark:text-red-400" role="alert">
+      <li v-for="rechazo in rechazos" :key="rechazo">No se guardó. {{ rechazo }}</li>
+    </ul>
     <p v-if="sinBorrador" class="text-xs text-tierra-600 dark:text-tierra-300">Borrador sin guardar.</p>
     <BotonBase class="min-h-12 w-full" :cargando="enviando" :deshabilitado="!!impide" @click="$emit('guardar')">
       Guardar {{ diaCorto(fecha) }}

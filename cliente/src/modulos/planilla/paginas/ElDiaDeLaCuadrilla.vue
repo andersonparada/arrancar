@@ -4,6 +4,7 @@ import { UsersRound } from 'lucide-vue-next';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import AvisoDeBorrador from '../componentes/dia/AvisoDeBorrador.vue';
+import AvisoDeFallo from '../componentes/dia/AvisoDeFallo.vue';
 import EncabezadoDelDia from '../componentes/dia/EncabezadoDelDia.vue';
 import FormularioDelDia from '../componentes/dia/FormularioDelDia.vue';
 import ResultadoDelDia from '../componentes/dia/ResultadoDelDia.vue';
@@ -13,7 +14,8 @@ import { VENTANAS_PLANILLA } from '../textos';
 const pantallaDelDia = usarPantallaDelDia();
 const { cuadrillas, cargandoCuadrillas, cuadrillaId, fecha, pantalla, cargando, fallo, borrador, envio } =
   pantallaDelDia;
-const { siguiente, puedeCrearCuadrillas } = pantallaDelDia;
+const { siguiente, puedeCrearCuadrillas, recargar } = pantallaDelDia;
+const { falloCuadrillas, recargarCuadrillas } = pantallaDelDia;
 const router = useRouter();
 const textos = VENTANAS_PLANILLA.diaDeCuadrilla;
 const nota = 'rounded-2xl bg-trigo-300/30 p-4 text-sm dark:bg-trigo-500/10';
@@ -23,6 +25,11 @@ const nota = 'rounded-2xl bg-trigo-300/30 p-4 text-sm dark:bg-trigo-500/10';
   <div class="mx-auto max-w-5xl space-y-4">
     <EncabezadoPagina :titulo="textos.titulo" :descripcion="textos.descripcion" />
     <p v-if="cargandoCuadrillas" class="text-sm text-tierra-600" role="status">Cargando…</p>
+    <AvisoDeFallo
+      v-else-if="falloCuadrillas"
+      mensaje="No se pudieron traer las cuadrillas. Revise la señal."
+      @reintentar="recargarCuadrillas"
+    />
     <EstadoVacio
       v-else-if="!cuadrillas.length"
       :icono="UsersRound"
@@ -33,10 +40,15 @@ const nota = 'rounded-2xl bg-trigo-300/30 p-4 text-sm dark:bg-trigo-500/10';
       @accion="router.push({ name: 'planilla.cuadrillas.nueva' })"
     />
     <template v-else>
-      <EncabezadoDelDia v-model:cuadrilla-id="cuadrillaId" v-model:fecha="fecha" :cuadrillas="cuadrillas" />
+      <EncabezadoDelDia
+        v-model:cuadrilla-id="cuadrillaId"
+        v-model:fecha="fecha"
+        :cuadrillas="cuadrillas"
+        :bloqueado="cargando || envio.guardando.value"
+      />
       <p v-if="!cuadrillaId" :class="nota">Elija la cuadrilla para ver quién vino.</p>
       <p v-else-if="cargando" class="text-sm text-tierra-600" role="status">Cargando el día…</p>
-      <p v-else-if="fallo" :class="nota" role="alert">{{ fallo }}</p>
+      <AvisoDeFallo v-else-if="fallo" :mensaje="fallo" @reintentar="recargar" />
       <ResultadoDelDia
         v-else-if="envio.resultado.value"
         :resultado="envio.resultado.value"

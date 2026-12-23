@@ -1,4 +1,5 @@
 import { computed } from 'vue';
+import { onBeforeRouteLeave } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { hoyEnIso } from '../labores/formatos';
 import { textoDeLaBarra } from './textos-del-dia';
@@ -30,10 +31,11 @@ function usarResumen(base: Base, envio: ReturnType<typeof usarEnvioDelDia>) {
 
 /** Todo lo de «El día de la cuadrilla»: qué se anota, el borrador, las altas y el guardado. */
 export function usarPantallaDelDia() {
-  let guardarBorrador = async (): Promise<unknown> => undefined;
-  const base = usarDiaDeCuadrilla(async () => void (await guardarBorrador()));
+  let dejar = async (): Promise<boolean> => true;
+  const base = usarDiaDeCuadrilla(() => dejar());
   const borrador = usarBorradorDelDia(base);
-  guardarBorrador = borrador.guardarAhora;
+  dejar = borrador.dejar;
+  onBeforeRouteLeave(() => borrador.dejar());
   const envio = usarEnvioDelDia(base, borrador);
   const altas = usarAltasDelDia({ consulta: base.consulta, dia: base.dia, vecindad: () => vecindadDe(base) });
   const { puede } = usarSesion();

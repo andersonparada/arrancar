@@ -124,6 +124,10 @@ export const presentes = (dia: DiaEnEdicion): PersonaDelDiaEnEdicion[] =>
 export const tarjetasDe = (dia: DiaEnEdicion, ref: string): TarjetaEnEdicion[] =>
   dia.tarjetas.filter((t) => t.renglones.some((r) => r.ref === ref));
 
+/** Las labores que se guardan: las que tienen gente y, si «nadie trabajó», ninguna. */
+export const tarjetasQueViajan = (dia: DiaEnEdicion): TarjetaEnEdicion[] =>
+  dia.nadieTrabajo ? [] : dia.tarjetas.filter((t) => t.renglones.length);
+
 export const sinLabor = (dia: DiaEnEdicion): PersonaDelDiaEnEdicion[] =>
   presentes(dia).filter((p) => tarjetasDe(dia, p.ref).length === 0);
 

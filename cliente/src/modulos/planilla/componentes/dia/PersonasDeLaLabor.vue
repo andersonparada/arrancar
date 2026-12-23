@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import * as edicion from '../../composables/dia/edicion-del-dia';
+import { avisoDeCombinacion } from '../../composables/dia/combinacion-del-dia';
 import { ordenAlAbrir, otrasLaboresDe } from '../../composables/dia/gente-de-la-labor';
 import type { Formas } from '../../composables/dia/reglas-del-dia';
 import RenglonDePersona from './RenglonDePersona.vue';
@@ -39,6 +40,7 @@ function siguiente(desde: HTMLElement): void {
         :nombre="edicion.nombreDe(persona)"
         :otras="otrasLaboresDe(dia, { ref: persona.ref, tarjeta, formas })"
         :renglon="renglonDe(persona.ref)"
+        :aviso="renglonDe(persona.ref) ? avisoDeCombinacion(dia, persona, formas) : null"
         :forma="forma"
         :modo="tarjeta.modo"
         @tocar="edicion.tocarEnTarjeta(tarjeta, persona.ref)"

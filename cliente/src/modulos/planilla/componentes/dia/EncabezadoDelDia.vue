@@ -6,7 +6,11 @@ import { hoyEnIso } from '../../composables/labores/formatos';
 import type { CuadrillaParaElDia } from '../../servicios/dias-de-cuadrilla.tipos';
 
 /** De qué cuadrilla y qué día: casi siempre ya vienen puestos. La finca sale de la cuadrilla. */
-const props = defineProps<{ cuadrillas: CuadrillaParaElDia[] }>();
+const props = defineProps<{
+  cuadrillas: CuadrillaParaElDia[];
+  /** Mientras se guarda o se carga no se puede cambiar de día. */
+  bloqueado?: boolean;
+}>();
 const cuadrillaId = defineModel<string | null>('cuadrillaId', { required: true });
 const fecha = defineModel<string>('fecha', { required: true });
 const opciones = computed(() =>
@@ -19,8 +23,9 @@ const escrita = computed({
 </script>
 
 <template>
-  <div class="grid gap-3 sm:grid-cols-[2fr_1fr]">
+  <fieldset class="grid min-w-0 gap-3 sm:grid-cols-[2fr_1fr]" :disabled="bloqueado">
+    <legend class="sr-only">Cuadrilla y fecha</legend>
     <CampoSelector v-model="cuadrillaId" etiqueta="Cuadrilla" :opciones="opciones" texto-vacio="Elija la cuadrilla" />
     <CampoTexto v-model="escrita" etiqueta="Fecha" tipo="date" :maximo="hoyEnIso()" />
-  </div>
+  </fieldset>
 </template>

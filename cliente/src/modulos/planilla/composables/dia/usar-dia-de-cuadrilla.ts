@@ -4,7 +4,7 @@ import { apiDiasDeCuadrilla, type CuadrillaParaElDia } from '../../servicios/dia
 import type { ConsultaDelDia, PantallaDelDia } from '../../servicios/dias-de-cuadrilla.tipos';
 import { hoyEnIso } from '../labores/formatos';
 import { diaPropuesto, diaVacio, type DiaEnEdicion } from './edicion-del-dia';
-import { porId } from './reglas-del-dia';
+import { hayIncompletos, porId } from './reglas-del-dia';
 
 /** Solo se recuerda cuál se anotó la última vez; ningún dato de la empresa. */
 const ULTIMA_CUADRILLA = 'arrancar.dia-de-cuadrilla';
@@ -31,7 +31,13 @@ function usarEleccion() {
       ? { cuadrillaId: cuadrilla.value.id, localidadId: cuadrilla.value.localidadId, fecha: fecha.value }
       : null,
   );
-  return { cuadrillas: carga.datos, cargandoCuadrillas: carga.cargando, cuadrillaId, fecha, cuadrilla, consulta };
+  const volverA = ({ cuadrilla: anterior, fecha: deAntes }: PantallaDelDia) => {
+    cuadrillaId.value = anterior.id;
+    fecha.value = deAntes;
+  };
+  const { datos: cuadrillas, cargando: cargandoCuadrillas, fallo: falloCuadrillas, cargar: recargarCuadrillas } = carga;
+  const deLaCarga = { cuadrillas, cargandoCuadrillas, falloCuadrillas, recargarCuadrillas };
+  return { ...deLaCarga, cuadrillaId, fecha, cuadrilla, consulta, volverA };
 }
 
 interface Destino {
@@ -56,31 +62,60 @@ async function traer(actual: ConsultaDelDia, destino: Destino, vigente: () => bo
   }
 }
 
-/** Trae la pantalla cada vez que cambia la elección y arma la propuesta. `antes` guarda lo que se estaba escribiendo. */
-function usarPropuesta(consulta: Ref<ConsultaDelDia | null>, antes: () => Promise<void>) {
+const esLaDe = (pantalla: PantallaDelDia, actual: ConsultaDelDia | null): boolean =>
+  actual?.cuadrillaId === pantalla.cuadrilla.id &&
+  actual.localidadId === pantalla.localidadId &&
+  actual.fecha === pantalla.fecha;
+
+type Eleccion = ReturnType<typeof usarEleccion>;
+
+/**
+ * Cambia a lo elegido, guardando antes lo que se estaba escribiendo. Si `antes` responde que no se puede dejar, la
+ * elección vuelve a la de la pantalla. Se ve «cargando» desde el principio para que no se escriba sobre lo viejo.
+ */
+function usarCambioDeDia(destino: Destino, eleccion: Eleccion, antes: () => Promise<boolean>) {
+  const { consulta } = eleccion;
+  let turno = 0;
+
+  return async function cargar(): Promise<void> {
+    const mio = ++turno;
+    const abierta = destino.pantalla.value;
+    if (abierta && esLaDe(abierta, consulta.value)) return void (destino.cargando.value = false);
+    destino.cargando.value = true;
+    const seDeja = await antes();
+    if (mio !== turno) return;
+    if (!seDeja && abierta) {
+      destino.cargando.value = false;
+      return eleccion.volverA(abierta);
+    }
+    destino.pantalla.value = null;
+    destino.fallo.value = null;
+    if (consulta.value) await traer(consulta.value, destino, () => mio === turno);
+    else destino.cargando.value = false;
+  };
+}
+
+/** Trae la pantalla cada vez que cambia la elección y arma la propuesta. */
+function usarPropuesta(eleccion: Eleccion, antes: () => Promise<boolean>) {
   const destino: Destino = {
     pantalla: ref(null),
     dia: ref(diaVacio()),
     cargando: ref(false),
     fallo: ref(null),
   };
-  let turno = 0;
-
-  async function cargar(): Promise<void> {
-    const mio = ++turno;
-    await antes();
-    destino.pantalla.value = null;
-    destino.fallo.value = null;
-    if (consulta.value) await traer(consulta.value, destino, () => mio === turno);
-  }
-
-  watch(() => JSON.stringify(consulta.value), cargar);
+  const cargar = usarCambioDeDia(destino, eleccion, antes);
+  watch(() => JSON.stringify(eleccion.consulta.value), cargar);
   return { ...destino, recargar: cargar };
 }
 
-export function usarDiaDeCuadrilla(antes: () => Promise<void>) {
+export function usarDiaDeCuadrilla(antes: () => Promise<boolean>) {
   const eleccion = usarEleccion();
-  const propuesta = usarPropuesta(eleccion.consulta, antes);
+  const propuesta = usarPropuesta(eleccion, antes);
   const formas = computed(() => porId(propuesta.pantalla.value?.formas ?? []));
+  // La causa de todos vale mientras alguien la necesite: quien quede incompleto después se vuelve a preguntar.
+  watch(
+    () => hayIncompletos(propuesta.dia.value, formas.value),
+    (hay) => !hay && (propuesta.dia.value.causaComun = null),
+  );
   return { ...eleccion, ...propuesta, formas };
 }
