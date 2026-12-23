@@ -5,6 +5,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { crearCuentaBancaria } from './soporte/escenarios-de-bancos.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 import { autorizarVenta, P, VENTAS, ventaDe } from './ventas-y-cobros.soporte.js';
 import {
@@ -43,6 +44,14 @@ async function venderEnDirecta(cambios: Record<string, unknown>, centavos: numbe
   return e.dueno.post(VENTAS, { ...solicitud, autorizacionDeCobroDirectoId });
 }
 
+const conBancos = (contratado: boolean) =>
+  comoPropietario(
+    contratado
+      ? `insert into core.cuenta_modulos (cuenta_id, modulo_clave) values ($1, 'bancos') on conflict do nothing`
+      : `delete from core.cuenta_modulos where cuenta_id = $1 and modulo_clave = 'bancos'`,
+    [e.cuenta.cuentaId],
+  );
+
 const saldo = async (clienteId: string) =>
   (await e.dueno.get(`/api/${P}/pagos/clientes/${clienteId}/cargos`)).cuerpo.saldo;
 
@@ -80,12 +89,10 @@ describe('venta directa mixta de Q100.00 con Q30.00 en efectivo', () => {
     expect(venta).toMatchObject({ condicion: 'credito', pagos: [], recibos: [] });
   });
 
-  it('con Bancos contratado el pago que no es efectivo se rechaza', async () => {
+  it('con Bancos solo entra efectivo, y el recibo directo de la venta se deposita', async () => {
     const clienteId = await nuevoCliente(e, 'Con Bancos');
-    await comoPropietario(`insert into core.cuenta_modulos (cuenta_id, modulo_clave) values ($1, 'bancos')`, [
-      e.cuenta.cuentaId,
-    ]);
-
+    const enEfectivo = await venderEnDirecta(deCien(e, '30.00', { clienteId, condicion: 'mixto' }), 3_000);
+    await conBancos(true);
     const rechazada = await venderEnDirecta(
       deCien(e, '', {
         ...{ clienteId, condicion: 'mixto' },
@@ -93,11 +100,16 @@ describe('venta directa mixta de Q100.00 con Q30.00 en efectivo', () => {
       }),
       3_000,
     );
+    const cuentaBancariaId = await crearCuentaBancaria(e.dueno, 'Cuenta de la directa');
 
-    await comoPropietario(`delete from core.cuenta_modulos where cuenta_id = $1 and modulo_clave = 'bancos'`, [
-      e.cuenta.cuentaId,
-    ]);
+    const deposito = await e.dueno.post(`/api/${P}/depositos-de-efectivo`, {
+      ...{ cuentaBancariaId, montoDepositado: '30.00' },
+      cobroIds: [enEfectivo.cuerpo.recibos[0].cobroId],
+    });
+
+    await conBancos(false);
     expect(rechazada.cuerpo.error.codigo).toBe('cobro_directo_no_disponible');
+    expect(deposito.estado, JSON.stringify(deposito.cuerpo)).toBe(201);
   });
 });
 

@@ -149,7 +149,7 @@ export async function abrirTurno(e: EscenarioDeVentas, fondoInicial: string, caj
 export const eventos = async (nombre: string, clave: string, valor: string) =>
   (
     await comoPropietario<{ datos: Record<string, unknown> }>(
-      `select datos from core.registro_de_eventos where nombre = $1 and datos->>'${clave}' = $2 order by creado_en`,
+      `select datos from core.registro_de_eventos where nombre = $1 and datos->>'${clave}' = $2 order by numero`,
       [`cuentas-por-cobrar.${nombre}`, valor],
     )
   ).map((fila) => fila.datos);

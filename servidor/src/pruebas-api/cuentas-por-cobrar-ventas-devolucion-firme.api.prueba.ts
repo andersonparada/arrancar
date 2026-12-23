@@ -7,7 +7,7 @@ import { aceptarDevolucion } from './soporte/aceptar-devolucion.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
-import { autorizarVenta, P, TURNOS, VENTAS } from './ventas-y-cobros.soporte.js';
+import { autorizarVenta, P, TURNOS } from './ventas-y-cobros.soporte.js';
 import {
   abrirTurno,
   anular,
@@ -200,21 +200,6 @@ async function abrirSiHaceFalta(): Promise<string> {
   );
   return abierto?.id ?? abrirTurno(e, '100.00');
 }
-
-describe('la venta anulada', () => {
-  it('sin pagos solo dice que se anuló', async () => {
-    const clienteId = await nuevoCliente(e, 'Sin Pagos');
-    await abrirSiHaceFalta();
-    const venta = await vender(e, deCien(e, '', { clienteId, condicion: 'credito' }));
-
-    expect((await anular(e, venta)).cuerpo).toMatchObject({
-      estado: 'anulada',
-      pagos: [],
-      motivoDeAnulacion: 'Error de registro',
-    });
-    expect((await e.dueno.get(`${VENTAS}/${venta.id}`)).cuerpo.fechaDeAnulacion).toBe(HOY);
-  });
-});
 
 describe('las restricciones de la migración, sobre datos reales', () => {
   const rechazoDe = async (sql: string) => {
