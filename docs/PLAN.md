@@ -7711,3 +7711,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   rechazar los cortes de CU-7. El contrato suma el artículo y la unidad de Inventarios, opcionales, con la variable
   `parcelas.contratos.pedir_articulo`. Migraciones previstas: Cultivos `0062` y Parcelas `0007`. Quedan P-1 a P-4 por confirmar y el paso
   nuevo CU-5dec (pantallas). Detalle en `docs/modulos/diseno-cultivos.md`, «CU-5de: diseño de datos (2026-12-22)».
+- **2026-12-22, CU-5de hecho (servidor).** Programado el diseño de datos con las opciones recomendadas: Parcelas `0007` (artículo y
+  unidad del contrato) y Cultivos `0062` (lo pactado en cada renta). Faltan las pantallas (CU-5dec, en la misma tanda) y confirmar P-1 a
+  P-4. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-5de hecho».
+

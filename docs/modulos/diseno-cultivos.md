@@ -738,7 +738,7 @@ fecha)`, `(localidad_id, fecha) where ciclo_id is null` (bolsa). Regla de domini
 movimiento ≤ su monto de egreso; movimiento con concepto ligado a `jornales_por_pagar` no se asigna; documento con
 localidad solo a esa localidad (§3.4).
 
-**CU-5de (2026-12-22, por programar):** la renta en especie suma `forma_de_renta`, `periodicidad`, `porcentaje_de_cosecha`, `unidad`
+**CU-5de (hecho, 2026-12-22):** la renta en especie suma `forma_de_renta`, `periodicidad`, `porcentaje_de_cosecha`, `unidad`
 y `una_vez_por_ciclo`, el check del ciclo obligatorio, el único por contrato y ciclo y dos índices. Detalle en «CU-5de: diseño de
 datos (2026-12-22)».
 
@@ -1293,7 +1293,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-5** | Asignaciones y bandeja (`0004`) con fecha del origen, misma localidad, sin pagos de jornales, permisos del módulo dueño; avisos del libro y de Bancos por funciones `security definer` (prueba con un operador sin la localidad); `requiere_*` con los módulos apagados | backend | CU-3 | CU-P20 |
 | **CU-5d** | **Hecho (servidor, 2026-12-09; decisiones al final).** Renta en especie (CU-P14 = a): origen `renta_en_especie` en `asignaciones` (`contrato_id` FK compuesta a `parcelas.contratos`, `cantidad`, `articulo_id`, `valor_unitario`), devengo mensual valuado a mercado, `renta_en_especie_por_pagar` y el aviso de R-11 en los costos del ciclo mientras no esté (parcela con contrato en especie: «el costo de este ciclo no incluye la renta en especie») | backend | CU-5, CU-0c | CU-P14 |
 | **CU-5dc** | **Hecho (2026-12-14; decisiones al final).** Pantalla de la renta en especie, corregida con la respuesta del 2026-12-14 (vida del ciclo, porcentaje y «por cosecha» por ciclo, artículo, prórroga) | frontend | CU-5d, CU-5c | CU-P14 |
-| CU-5de | Renta en especie, lo que falta de la respuesta del 2026-12-14: en la base, el check «ciclo obligatorio» con porcentaje y `por_cosecha` y el único `(contrato_id, ciclo_id)` en porcentaje con `a_la_cosecha` (hoy lo hace el dominio bajo el candado del contrato, porque `asignaciones` no guarda la forma de renta; lo planifica `arquitecto-de-datos`); `parcelas.contratos.articulo_id` (v2) con llave a `inventarios.articulos` en `usaTablasDe` para comparar unidad y artículo sin depender del texto. Diseño de datos: «CU-5de: diseño de datos (2026-12-22)», con cuatro preguntas por confirmar (P-1 a P-4) que no lo frenan | backend | CU-5dc | — |
+| CU-5de | **Hecho (servidor, 2026-12-22; decisiones al final, «CU-5de hecho»).** Renta en especie, lo que falta de la respuesta del 2026-12-14: en la base, el check «ciclo obligatorio» con porcentaje y `por_cosecha` y el único `(contrato_id, ciclo_id)` en porcentaje con `a_la_cosecha` (hoy lo hace el dominio bajo el candado del contrato, porque `asignaciones` no guarda la forma de renta; lo planifica `arquitecto-de-datos`); `parcelas.contratos.articulo_id` (v2) con llave a `inventarios.articulos` en `usaTablasDe` para comparar unidad y artículo sin depender del texto. Diseño de datos: «CU-5de: diseño de datos (2026-12-22)», con cuatro preguntas por confirmar (P-1 a P-4) que no lo frenan | backend | CU-5dc | — |
 | CU-5dec | Pantallas de CU-5de, **en la misma tanda que el servidor**. Contrato: elegir el artículo y la unidad de Inventarios según `parcelas.contratos.pedir_articulo` (el artículo propone el producto y la unidad base; sin Inventarios, solo el texto; el formulario manda siempre lo que el contrato ya tenía, aunque esté inactivo o no se muestre) y verlos en la ficha. Devengar: propone el artículo del contrato antes que el de la última renta, pide confirmar si es otro y, en porcentaje, nombra la unidad base del artículo en vez de «unidades». Asignaciones: la cantidad y el valor con su unidad, y el porcentaje pactado | frontend | CU-5de | — |
 | CU-5c | **Hecho (2026-12-09; decisiones al final).** Asignar costos (bandeja) con los avisos | frontend | CU-5 | — |
 | **CU-6** | **Hecho (servidor, 2026-12-09; decisiones al final).** Bolsa común y repartos (`0005`) sobre superficie útil, no absorbido y reparto de cierre | backend | CU-5 | CU-P5, CU-P16 |
@@ -6724,3 +6724,34 @@ El diseño está escrito con la opción recomendada. Si la respuesta es otra, so
   corrección, así que sigue como hoy.
 - **El cruce de candados** entre editar y devengar (apartado 11). Se evitaría si `RepositorioContratosDrizzle` bloqueara la fila con
   `for no key update`.
+
+### CU-5de hecho (servidor, 2026-12-22)
+
+Programado el diseño de datos tal como está, con la opción recomendada en P-1 a P-4. Migraciones: Parcelas
+`0007_cu5de_articulo_y_unidad` y Cultivos `0062_cu5de_pacto_de_la_renta` (el relleno y la guardia, agregados a mano antes de los
+índices y los `check`).
+
+**Decisiones del programador**
+
+1. `dependeDeLaCosecha` vive en `dominio/renta-en-especie.ts`; `principalDelDestino` salió de `preparar-cosecha.ts` a
+   `dominio/producto-principal.ts`, junto a `productoDeLaRenta`, para que la cosecha y el cierre usen la misma regla.
+2. `cambiaLaUnidad` es verdadera solo si el contrato tenía una unidad de Inventarios y queda con **otra**; quitarla no cuenta.
+3. Las columnas de Excel van junto a «Unidad de la especie» y «Producto».
+4. La prueba de privilegios de las cinco columnas nuevas está en `cultivos-renta-pacto.api.prueba.ts`: la de privilegios del módulo ya
+   estaba en el límite de líneas.
+5. El paso quedó en cuatro commits (Parcelas; lo pactado y la comparación; unidad y cierre; documentos) y no en uno por cada paso del
+   apartado 13.
+
+**Pendiente**
+
+- **CU-5dec (pantallas), en la misma tanda.** Mientras falte, editar desde la pantalla un contrato importado con artículo o unidad se
+  los quita, y la ventana de devengar no deja confirmar un artículo distinto al del contrato.
+- **P-1 y P-2** (representante), **P-3** (agronomo-guatemala y contador-guatemala; luego representante) y **P-4** (contador-guatemala;
+  luego representante) siguen por confirmar.
+- **P-4 se puede rodear en dos ediciones:** quitar la unidad de Inventarios y después elegir otra pasa, porque la primera no cambia de
+  una unidad a otra y la segunda parte del texto. Cerrarlo pide comparar con la unidad de las rentas vigentes, que hoy guardan el texto
+  y no el identificador. Lo decide la respuesta de P-4.
+- **Pruebas del apartado 14 sin escribir:** los errores propios de `RepositorioDeAsignacionesDrizzle.agregar` sin el candado (solo se
+  prueba el de la carrera de dos devengos); el café en tres cortes como recorrido propio; y el cierre con silo y maíz por API (la regla
+  está probada en el dominio).
+

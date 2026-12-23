@@ -42,6 +42,13 @@ registra `parcelas.contratos` como auditoría permanente). Usos, contratos y cuo
 - La superficie de la parcela es la de la medición vigente más reciente; anular una medición la recalcula.
 - El punto en el mapa lleva latitud y longitud juntas; fuera de Guatemala solo se avisa.
 
+## Artículo y unidad de Inventarios del contrato (CU-5de)
+
+Un contrato con renta en especie puede guardar el artículo y, si la renta es en cantidad, la unidad de Inventarios, además del
+producto y la unidad escritos (la unidad elegida escribe su texto). `parcelas.contratos.pedir_articulo` (`opcional`, `obligatorio`,
+`no_pedir`) dice si se piden. Con Inventarios apagado no se ofrecen ni se exigen y lo que el contrato tenía se conserva
+(`usaTablasDe: ['inventarios']`). Lo que un contrato usa no se elimina en Inventarios.
+
 ## Permisos
 
 `parcelas.tipos-de-parcela.*`, `parcelas.parcelas.*` (ver, crear, editar, eliminar, importar, exportar) y
