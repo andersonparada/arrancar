@@ -812,10 +812,8 @@ anulación completa. `perdidas_de_parcelas` (PK `(perdida_id, parcela_id)`, `loc
 `limitarSubidas` (30/min por usuario) y el tope de tamaño del core; sin revisión propia. `GET …/:id/acta` sirve con
 `DocumentoAdjuntoAbierto` (nombre armado por el servidor, `Content-Disposition: attachment`, `X-Content-Type-Options:
 nosniff`), nunca por `/archivos/:id`. Subir o reemplazar audita `adjuntar`; quitar, `quitar`. Una pérdida `anulada` no
-acepta acta nueva. **Reemplazo** (pendiente de CU-P25): `AdjuntadorDeDocumento` hoy borra el archivo anterior; con la
-recomendación, si la pérdida está vigente con evento contabilizado, el archivo anterior **no** se borra (se desliga y queda
-con `recurso_dueno` y su `sha256` en la auditoría permanente), y quitar el acta de una pérdida vigente queda prohibido
-(solo reemplazar).
+acepta acta nueva. **Reemplazo** (CU-P25 = a): el archivo anterior **no** se borra (queda desligado, con su `recurso_dueno`, y su
+`sha256` en la auditoría permanente) y el acta no se quita, solo se reemplaza.
 
 ### 5.15 `cultivos.cierres_de_ciclo`
 
@@ -1120,7 +1118,6 @@ con el mapeador completo, no con el DTO recortado por `costos.ver`.
 | Anular labor, aplicación, asignación, cargo por depreciación, reparto, cosecha, pérdida | `cultivos.<plural>` | `anular` | DTO |
 | Cambiar la tarifa por omisión o el monto de un reparto a `manual` | `cultivos.labores` / `cultivos.repartos` | `corregir` | Lo propuesto y lo confirmado |
 | Subir o reemplazar el acta | `cultivos.perdidas` | `adjuntar` | DTO con el archivo anterior y su `sha256` |
-| Quitar el acta de una pérdida (solo si CU-P25 lo permite) | `cultivos.perdidas` | `quitar` | DTO con el archivo y su `sha256` |
 
 Permanentes: `cultivos.ciclos` (con cierres), `cultivos.plantaciones`, `cultivos.cosechas`, `cultivos.perdidas` (el acta
 sostiene el IVA), `cultivos.asignaciones`, `cultivos.cargos-por-depreciacion` y `cultivos.repartos` (reclasifican gasto
@@ -1171,7 +1168,7 @@ contable) y `cultivos.aplicaciones` (registro fitosanitario para BPA) (S-11 e).
 | `GET /cultivos/cargos-por-depreciacion/propuesta?localidad&mes`, `GET/POST /cultivos/cargos-por-depreciacion`, `POST …/:id/anular` | `cultivos.cargos-por-depreciacion.*` (+ `costos.ver`) |
 | `GET /cultivos/repartos/propuesta?localidad&mes`, `GET/POST /cultivos/repartos`, `POST …/:id/anular` | `cultivos.repartos.*` (+ `costos.ver`) |
 | `GET/POST /cultivos/cosechas`, `POST …/:id/anular` | `cultivos.cosechas.*` |
-| `GET/POST /cultivos/perdidas`, `POST …/:id/anular`, `POST/GET/DELETE …/:id/acta` (multipart) | `cultivos.perdidas.*` |
+| `GET/POST /cultivos/perdidas`, `POST …/:id/anular`, `POST/GET …/:id/acta` (multipart) | `cultivos.perdidas.*` |
 | `GET /cultivos/reportes/<reporte>` y `…/exportar` | `cultivos.reportes.*` |
 
 El acta usa `AdjuntadorDeDocumento` con `DocumentosProtegidos` (PDF con qpdf y fotos con sharp), `limitarSubidas` y
@@ -1318,7 +1315,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-9** | **Hecho (servidor, 2026-12-21; «CU-9 hecho» al final, con decisiones y pendientes; migraciones `0052` y `0053`). Con la respuesta del 2026-12-21 a los hallazgos de la revisión: corregir y quitar el saldo inicial, desligar el activo, montos reservados en la revisión y en la apertura, avisos sin el recorte de localidad y pruebas de la bolsa común y del Excel sin permisos. **Pendiente de otros pasos:** el filtro de cifras de los cierres guardados (paso de Empresas, compartido con Planilla PL-13); el rol sugerido de contador con `cultivos.costos.ver` (cuando se definan los roles de fábrica); `seguridad` revisa las rutas nuevas y `arquitecto-de-datos` confirma el estado del ciclo al quitar el saldo y la regla de reabrir la carga con un período contable cerrado; el cliente de la carga inicial; la acción «revertir inicio de producción» (no entra en CU-9).** Carga inicial: saldo inicial en el Excel de ciclos y en `POST …/ciclos/:id/saldo-inicial`, plantaciones con activo existente (`POST …/plantaciones/:id/ligar-activo`), `revisar_cierre_de_carga`, `saldos_de_auxiliares`, `llaves_de_enlace`, `fecha_de_inicio_por_cambiar` | backend | CU-8 | — |
 | **CU-9c** | **Antes del primer cliente que use Cultivos; se programa después de CU-9d.** Cliente de la carga inicial (respuesta del 2026-12-21 a los hallazgos de CU-8c, decisión 9): saldo inicial del ciclo con fecha de corte, renglones por rubro y total (los montos solo con `costos.ver`); corregir el saldo con motivo y quitarlo; ligar y desligar el activo en la plantación, con la advertencia de que el costo queda en Activos fijos y no se duplica en Cultivos; las columnas nuevas del Excel de ciclos. **Pendiente:** sale después del filtro de cifras de los cierres guardados (Empresas, compartido con PL-13) y de las revisiones pendientes de `seguridad` y `arquitecto-de-datos` de CU-9 | frontend | CU-9 | — |
 | **CU-9d** | **Pendiente; antes del primer cliente que use Cultivos.** (a) Cargar, corregir y quitar el saldo inicial de un ciclo que ya tiene cargos, con la carga abierta y si todavía no ha salido costo (cosecha, pérdida, división, cierre o inicio de producción); la respuesta lista las compras anteriores ya cargadas, para no sumarlas otra vez. (b) Rechazar la captura o el cambio de la fecha de inicio de la empresa si dejaría costos de Cultivos antes de ella; lo anulado que suma cero no cuenta. (c) La revisión del cierre de la carga lista, sin bloquear, las compras anteriores cargadas a ciclos con saldo y los cortes que no son el día anterior al inicio; ese corte también se avisa al cargarlo. Pruebas: ciclo de Q25,000.00 con un cargo de Q300.00, corregido a Q25,800.00 (queda en Q26,100.00); ciclo sin saldo con un cargo de Q800.00, al que se le cargan Q25,000.00 (Q25,800.00); con una cosecha y con la carga cerrada, rechazado; inicio del 01/01/2027 al 01/02/2027 con un costo del 01/01/2027, rechazado, y permitido si está anulado; usuario de una sola localidad. Lo diseña `arquitecto-de-datos` (lleva migración) y lo valida `contador-guatemala` | backend | CU-5f, CU-9 | — |
-| **CU-AR** | Acta de la pérdida con `AdjuntadorDeDocumento`, llave compuesta a `core.archivos`, `sha256`, sin borrar el anterior si CU-P25 = a | backend + frontend | CU-7 | CU-P25 |
+| **CU-AR** | **Hecho (servidor, 2026-12-23; CU-P25 = a, aceptada por el dueño; «CU-AR hecho» al final, con decisiones y pendientes; migraciones de Cultivos `0064` y `0065`). Falta el cliente.** Acta de la pérdida con `AdjuntadorDeDocumento`, llave compuesta a `core.archivos`, `sha256`, sin borrar el anterior | backend + frontend | CU-7 | CU-P25 |
 | **CU-10** | **Hecho (servidor, 2026-12-21; «CU-10 hecho» al final, con decisiones y pendientes; migración `0055`, la parcela de la cosecha). Hallazgos de la revisión de Opus corregidos el 2026-12-21 (tercera revisión: corte por bodegas y rentabilidad por parcela con el costo de lo vendido, ver «CU-10: hallazgos de la tercera revisión»; pendiente: CU-10c muestra leyendas y columnas de gestión; cuarta revisión, la pérdida restada del costo de cada parcela, en «CU-10: hallazgos de la cuarta revisión»; pendiente: CU-10c muestra «Pérdida registrada», «Costo neto» y «Pérdida total»; confirmado en «CU-10: confirmación del corte por bodegas y de la rentabilidad por parcela»); quinta revisión corregida (pérdidas y traslados fuera del deterioro, aviso tras pérdida, tope común de reportes, exportar pide ver y ventas de control pide `ventas.ver`; ver «CU-10: hallazgos de la quinta revisión»; pendiente de `seguridad`: el límite por reporte de Planilla y si exportar pide ver en los demás módulos): ver «CU-10: hallazgos de la revisión de Opus» y «CU-10: hallazgos de la segunda revisión de Opus» (deterioro con el principal del destino, parcelas con cosechas, conciliación por localidad y «Otras salidas de estos insumos»; pendiente: ajustes y conteos en esa sección): ingresos de la rentabilidad sin IVA y en quetzales, devoluciones, superficie en la unidad de la empresa, rendimientos y rentabilidad por parcela, ciclos abiertos con cosecha vendida, conciliación solo de Cultivos, deterioro posible y sus pruebas. sexta revisión corregida (la diferencia del cierre sobre lo vendido entra al margen; ver «CU-10: hallazgos de la sexta revisión»; pendientes: CU-10c y CU-CT-b). Pendientes de este paso: la rentabilidad resta las notas de crédito sin devolución cuando llegue VCJ-14; la prueba con un tipo de cambio distinto de 1 cuando Ventas acepte otra moneda; la pantalla de la cosecha con su parcela (CU-7c/CU-8c).**  Reportes de §13 (rentabilidad lee `cuentas_por_cobrar.lineas_de_venta` por el lote), con las líneas sin asignar y el deterioro, más «Jornales sin IGSS», «Balance de producción» y «Salidas de cosecha sin documento» (§22.1, §22.7); prueba de cada reporte con un usuario de una sola localidad **Pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8:** el reporte da, solo con `cultivos.costos.ver`, el peso neto de cada cosecha recibida tras el cierre sobre lo cosechado del ciclo y señala las que pasan `cultivos.cosechas.umbral_subproducto_importante` (pueden ser en realidad un coproducto); sin configuración nueva. Séptima revisión corregida (sin «Deterioro posible» en ciclos cerrados a `hasta`, migración `0055`; ver «CU-10: hallazgos de la séptima revisión»; pendientes: CU-10c y la columna «Deterioro del cierre» en CU-CT-b). Octava revisión corregida (en tránsito interno en el balance y en la existencia estimada, «Cosecha sin parcela», ciclos que salen, deterioro del período, totales de las secciones, notas sin números de norma; ver «CU-10: hallazgos de la octava revisión»; pendientes: CU-10c, CU-7h e Inventarios). | backend | CU-9 | CU-P26, CU-P30 |
 | **CU-10c** | **Hecho (cliente y subtotal del servidor, 2026-12-22; «CU-10c hecho» al final, con decisiones y pendientes; sin migraciones).** Pantallas de reportes; muestra lo recibido tras el cierre que pasa del umbral (pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8) y, en la rentabilidad por parcela, las columnas «Pérdida registrada» y «Costo neto» y la marca «Pérdida total»; además, los avisos de alcance, las leyendas de las cifras vacías, las columnas de gestión y la marca «Sin cosecha» (ver «CU-10: confirmación del corte por bodegas y de la rentabilidad por parcela»); de la quinta revisión: la nota de pérdidas y la leyenda nueva del deterioro, la ayuda del campo de producción esperada («Después de una pérdida, corríjala con lo que espera cosechar del área que quedó»), la sección de ventas de control sin permiso y ofrecer exportar solo con `.ver` y `.exportar`; de la sexta revisión: las dos columnas de ajuste del cierre, la marca «Costo provisional», las notas y las leyendas, y en la ayuda «Para ver el resultado completo de un ciclo, elija un período que incluya sus ventas y su cierre»; de la séptima revisión: la celda vacía y la nota de cerrados, y en la ayuda de «Deterioro posible» «Si ya no va a gastar más, cierre el ciclo o corrija el presupuesto»; de la octava revisión: la columna «En tránsito interno» con sus notas y leyenda, la marca «Cosecha sin parcela», el título «Deterioro reconocido en el período», la fila de total de las secciones con su rótulo (la API ya trae `totales` y `rotuloDeTotales` por sección) y el subtotal por ciclo en la sección por parcela, solo para ciclos con más de una parcela (servidor, pantalla y Excel) | frontend + backend (subtotal) | CU-10 | — |
 | **CU-7h** | La parcela al registrar la cosecha (octava revisión de CU-10, punto 11): con una sola parcela se llena sola y queda a la vista; con varias, selector con «No sé / varias parcelas»; clave `cultivos.cosechas.pedir_parcela` = `opcional` (predeterminado), `obligatoria` (sin «No sé» y el servidor rechaza) o `no_pedir`; no se rellenan cosechas ya anotadas. `agronomo-guatemala` y `contador-guatemala` revisan si la renta en especie por contrato debe usar la parcela anotada en vez del reparto por área | backend + frontend | CU-10, CU-8c | — |
@@ -1413,7 +1410,6 @@ partida manual del ajuste a valor razonable cuando el marco sea NIIF (CU-P18).
   de Activos fijos); indemnización de seguro agrícola; mapa del ciclo con los polígonos de Parcelas (PA-6).
 - **Terceros**: sumar `terceros_id_cuenta_unico (id, cuenta_id)` en `terceros.terceros` para que las llaves desde otros
   módulos garanticen la cuenta (S-13 b).
-- **Core**: `AdjuntadorDeDocumento` con opción de conservar el archivo anterior (si CU-P25 = a).
 - **Retiro de cosecha para el dueño o su familia**: por Ventas y cobros con factura (Ley del IVA art. 3 num. 6), no como
   `consumo_interno`; conviene que Inventarios lo advierta en ese destino (corrección 19).
 - **Deterioro**: Contabilidad no tiene aún una regla para la provisión por valor neto realizable ni su diferencia
@@ -4597,7 +4593,7 @@ asignación, `parteDelIva`, IVA válido, anulación por reapertura, llaves de en
 - **CU-7g:** ya no hay pantalla de cuenta de otros ingresos (P2); queda la ayuda con la advertencia del 31 de diciembre.
 - **CU-9:** responder `contabilidad.llaves_de_enlace` para `cultivos_en_proceso`, `plantaciones_en_formacion` (cultivo) y las
   roles de localidad.
-- **CU-AR:** el evento de reclasificación de una pérdida cuando se adjunta el acta después (decisión 6).
+- **CU-AR:** hecho (2026-12-23): `cultivos.perdida_reclasificada` (ver «CU-AR hecho»).
 - **CU-10:** el reporte «Jornales sin IGSS» usa `jornalesSinIgssCentavos` del evento (hoy solo se guarda en el registro de eventos).
 - **Aviso fijo de pérdida sin acta:** ya existe `perdida_sin_acta` en Cultivos; falta el aviso del débito de IVA (no se genera solo).
 - **Cliente:** la ayuda de la pantalla de enlaces ya muestra los roles nuevos por `DEFINICIONES_DE_ROLES`; no se tocó el cliente.
@@ -7284,3 +7280,46 @@ Los avisos, la confirmación y el bloqueo de P-3 no cambian.
 migración `0063` y el candado del cierre. El número: CU-CT-c (`8d556063`) y CU-9d (`db720aee`) también traen una `0062` en
 Cultivos; lo que se una después borra sus migraciones, las vuelve a generar detrás (la `0063` de este paso se corre con ellas)
 y actualiza los números citados aquí.
+
+### CU-AR hecho (2026-12-23, servidor)
+
+**API.** `POST /cultivos/perdidas/:id/acta` (multipart, campo `archivo`; consulta opcional `soporte` y `referencia`) pide
+`cultivos.perdidas.anular` y devuelve la pérdida; `GET …/:id/acta` pide `cultivos.perdidas.ver`. La pérdida trae
+`tieneActa`. `soporte` admite `acta_notarial`, `acta_de_la_sat`, `denuncia` e `informe_tecnico`. El reporte «Pérdidas con
+su soporte» suma la columna «¿Acta escaneada?». Errores: `perdida_anulada`, `perdida_invalida` (bajar el soporte) y los
+del core para archivos.
+
+**Datos.** `perdidas.archivo_id` y `archivo_sha256`, llave compuesta a `core.archivos`, único parcial y el disparador
+`perdidas_exigen_su_acta` (`0064` y `0065`). La aplicación ahora puede actualizar también `archivo_id`, `archivo_sha256`,
+`soporte` y `referencia_del_soporte`. `AdjuntadorDeDocumento` (core) acepta `conservaElAnterior` y entrega el documento
+guardado al destino.
+
+**Contabilidad.** Si la pérdida no tenía acta y al subir se declara `acta_notarial`, `acta_de_la_sat` o `denuncia`, sale
+`cultivos.perdida_reclasificada`: Debe `perdidas_agricolas` (`con_acta`), Haber `perdidas_agricolas` (`sin_acta`), con
+la fecha del día. No hay partida si las dos llaves van a la misma cuenta o si la pérdida no tiene partida. Anular la
+pérdida deshace las dos partidas. Con Contabilidad apagada no cambia nada.
+
+**Decisiones del programador**
+- **Sin configuración nueva.** Conservar el anterior es la decisión CU-P25 del dueño y protege el soporte fiscal
+  (Código Tributario arts. 47 y 112): no se ofrece apagarlo por empresa.
+- **Sin ruta para quitar el acta.** Con CU-P25 = a no se quita de una pérdida vigente, y la anulada la conserva; no
+  queda ningún caso. Un archivo equivocado se reemplaza.
+- **El soporte se declara al subir.** Subir un archivo sin declararlo no cambia el soporte ni reclasifica (puede ser una
+  foto o el informe del agrónomo). El soporte nunca baja de «con acta» a «sin acta».
+- Se puede adjuntar aunque el ciclo ya esté cerrado (el acta suele llegar tarde y no toca el costo).
+- El acta de una pérdida anterior a este paso se adjunta igual; no hay relleno.
+
+**Pendientes**
+- **Cliente:** subir o reemplazar (foto o PDF) y ver el acta en la ficha y la lista de pérdidas (`tieneActa`), con la
+  elección del soporte y la referencia al subir; ofrecerlo solo con `cultivos.perdidas.anular` y en pérdidas no
+  anuladas. Si al registrar la pérdida se quiere tomar la foto en el mismo acto, es una segunda llamada.
+- **Permiso del que pesa o anota en campo:** §10.1 deja adjuntar en `.anular`, así que quien solo tiene `.crear` no puede
+  subir la foto que §12 pone en «Registrar pérdida». Si se quiere, la primera acta podría admitirse con `.crear` y el
+  reemplazo seguir en `.anular` (pregunta para `representante-del-usuario` y `seguridad`).
+- **Actas reemplazadas:** quedan guardadas, pero no hay pantalla ni ruta para abrirlas; se recuperan con soporte por el
+  id que da la auditoría.
+- **`seguridad`:** revisar las dos rutas nuevas y el permiso.
+- **`contador-guatemala`:** confirmar que la reclasificación lleva la fecha en que se adjunta, también si la pérdida es de
+  un ejercicio cerrado (las dos líneas son del mismo gasto y no cambian el resultado; cambia lo deducible del año de la
+  pérdida, que se ve en la conciliación del ISR).
+
