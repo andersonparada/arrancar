@@ -1327,7 +1327,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-ORI-d** | **Hecho (2026-12-22); validado por `contador-guatemala`, correcto con ajustes, ya programados; obligatorio antes del primer cliente en producción.** Migración de Libro de compras `0046` (índice); Contabilidad y Activos fijos sin migración. Activos fijos informa en la apertura las compras por capitalizar (`puente_compras_de_activos`); la compra y la nota de activo fijo cargan la puente por el costo completo (C-1 como se recomendó); las notas sin marca no entran (su partida va en CT-ORI-g); descartes y bienes de control cuentan como estén al armar; la puente solo admite propiedad, planta y equipo u otros activos; avisos al armar y al devolver una línea descartada antes de armar (también en pantalla). La cuadratura mensual de la puente sigue diferida. Decisiones y pendientes en «CT-ORI-d programado (2026-12-22)». Prueba 23 (empresa y contabilidad desde el mismo día) y unitaria del corte. Las compras anteriores al inicio de la empresa quedan pendientes en AF-3d (capitalizarlas desde la bandeja), CT-ORI-g e INV-5d (causa al descartarlas). La fecha con que Cultivos carga el gasto de una compra anterior va en CU-5f (`diseno-cultivos.md`), antes del primer cliente que use Cultivos. Pendiente de `contador-guatemala`: cotejo de la Ley del IVA (art. 20) y del Decreto 10-2012 (arts. 23 e, 25 y 26). Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-d, prueba de la fecha de efecto y compras anteriores al inicio de la empresa» | backend y cliente | CT-ORI-b | — |
 | **CT-ORI-f** | **Hecho (servidor, 2026-12-22; «CT-ORI-f hecho» en `diseno-contabilidad.md`, con decisiones y pendientes; migración de Contabilidad `0028`), con el paso 5 (P-5); obligatorio antes del primer cliente en producción.** Sin pantallas. Sin cambios en Cultivos. No se reabre la carga inicial con la apertura armada y Contabilidad apagada (P-2); no se elimina un activo con un costo anulado en un día distinto del que contó (P-3); no se cancela ni se rearma la apertura si un módulo que la tiene vigente está apagado (P-4). P-3 vale también al eliminar un saldo inicial y al anular una división (P-5), con los costos en la auditoría; los textos piden el módulo a soporte. Pruebas. P-2: rechazada con su mensaje sin que cambien la carga, la auditoría ni los eventos; permitida sin contabilidad iniciada, con la apertura cancelada y con Contabilidad activa; la salida completa cuadra; Contabilidad apagada con la carga ya reabierta y vuelta a activar. P-3: anulado el mismo día se elimina; anulado otro día se rechaza con la apertura armada, con la carga reabierta, sin contabilidad iniciada y con Contabilidad apagada; al rearmar, construcciones en curso queda en cero. P-4: rechazo que nombra el módulo al reabrir la carga y al cambiar la fecha o el caso del inicio; permitido con el módulo activo; aviso en el cierre si se apagó con la carga reabierta. Además, el borrado completo de una empresa sigue funcionando. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-c, P-1 a P-4, C-1 y C-2» y, en `diseno-contabilidad.md`, «Respuesta del representante del usuario (2026-12-22): CT-ORI-f, P-5 a P-8» | backend | CT-ORI-c | — |
 | **CT-ORI-g** | **Diseño validado por `contador-guatemala` (2026-12-23), correcto con ajustes; ver la respuesta del representante a C-1 a C-7 y P-1 a P-3. Hecho (2026-12-23), servidor y pantallas; obligatorio antes del primer cliente en producción.** Ver «CT-ORI-g: servidor programado (2026-12-23)». La puente de compras de activos se salda sola: aplicar a un activo una nota de crédito sin marca, descartar una línea, devolverla, llevarla a bien de control y deshacerlo llevan su partida (regla A/B/C); lo hecho antes de armar la apertura no, si ella recogió la compra; si la compra tiene partida propia, sí. Los eventos de capitalización, mejora y costo anulado dicen de qué documento y línea viene cada costo. Concepto de gasto en las ventanas de descarte y de bien de control; causa al descartar una compra emitida antes del inicio de la empresa, con su clave (`activos-fijos.bandeja.causa_al_descartar_compra_anterior`); aviso de la nota sin marca con su clave; procedencia obligatoria de los costos manuales; la mejora no va antes que su nota de crédito; el Libro de compras propone en la nota la marca de su factura; se retira el aviso al devolver. Definidos los costos manuales, la puente entra en la cuadratura mensual; al entrar, la puente cuenta el bien de control por sus fechas (`creado_en` y `anulado_en`); la apertura lo sigue contando como esté al armar. Pruebas: nota sin marca del mismo ejercicio, de otro, recogida por la apertura y pendiente; aplicar y anular la nota; descartar y devolver antes y después de armar, y con la apertura rearmada; bien de control que se deshace; ida y vuelta con cada cuenta en cero; sin crédito fiscal; IVA no acreditable con cuenta propia; aviso encendido y apagado; cuadratura sin diferencia con compras por capitalizar y con una diferencia real; Activos fijos apagado; Contabilidad apagada y reproceso. Además: con la contabilidad desde el inicio de la empresa, descartar antes de armar con cada causa (la puente queda en cero y, con «Ya está en los saldos iniciales», el gasto no cambia) y devolver (la cuenta que cargó el descarte vuelve a cero); nota de crédito con cada causa; los tres valores de la clave. Además: bien de control con un costo anulado en otro mes: no se elimina, y ni la puente ni el gasto de un mes pasado cambian. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Y las de la sección «Pruebas» del diseño: descartar, devolver y descartar dentro del año siguiente; fecha del sistema anterior al inicio contable; bien de control con dos compras. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-d, P-1, P-2, C-1 a C-3 y desviaciones», decisión 2. Ver también la respuesta sobre compras anteriores al inicio de la empresa, decisiones 3 y 4 («Respuesta del representante del usuario (2026-12-22): CT-ORI-d, prueba de la fecha de efecto y compras anteriores al inicio de la empresa»). Decide también, con `contador-guatemala`, si la causa se acepta en un bien de una compra posterior al inicio (`diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d», punto 3). Diseño: «CT-ORI-g: diseño de datos (2026-12-23)». Corregidos los hallazgos de la revisión con C-8, A-1 y A-2 (ver la respuesta del representante sobre ellos). Queda para AF-3d el aviso «Se puede aplicar a un activo desde…». | backend + frontend chico | CT-ORI-d | — |
-| **CT-ORI-h** | **Pendiente; obligatorio antes del primer cliente en producción.** Anular lo que recogió la apertura lleva su partida con la fecha de la anulación: compras y notas de crédito, lo que se anula antes o junto con ellas, y Bancos. Eliminar la compra se rechaza. Las dos puentes cuentan el documento por la fecha de su anulación. Detalle visible en los demás módulos y tabla de lo que falta. Pruebas con PostgreSQL: las tres causas; gasto, activo sin capitalizar, activo con el costo anulado después del inicio, mercadería sin recibir y nota de crédito; línea descartada o llevada a control antes y después de armar; marca de inventario cambiada; con pago, recepción, comprobante de Caja chica o gasto de Cuentas por liquidar de antes del corte; cheque de antes del inicio anulado después; período declarado o no; con y sin crédito fiscal; con y sin retenciones; mes cerrado; anulada antes y después de armar; apertura rearmada sin contar dos veces; registrada tarde, anulada y luego rearmada; enlace faltante visible; Contabilidad apagada y reproceso; eliminar rechazado con Contabilidad activa y apagada, y permitido sin apertura armada; el borrado completo de una empresa sigue funcionando. En cada anulación el mayor coincide con el auxiliar. **De CU-9d (respuesta del 2026-12-23, punto 2, en `diseno-cultivos.md`):** un hecho de Cultivos anterior al inicio de la empresa, anulado antes de armar la apertura, no lleva partida; anulado con ella armada, sí, con la fecha de la anulación; si la apertura se cancela y se arma otra vez, esa partida se anula, y en los documentos de los demás módulos se conserva. Vale para el detalle visible en Cultivos y para la fila que le toque después. Tres pruebas más, con saldo de Q25,000.00, labor de Q800.00 del 10/01/2027 e inicio el 01/02/2027: anulada antes de armar (apertura de Q25,000.00, sin partida); anulada el 05/03/2027 con la apertura armada en Q25,800.00 (partida por Q800.00); y con la apertura armada otra vez (Q25,000.00, con esa partida anulada). Su diseño dice qué muestra la cuadratura de un mes intermedio que siga abierto (febrero, en el ejemplo). Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 3, con la tabla del Haber corregida el 2026-12-23; `contador-guatemala` confirma su tercera fila antes de diseñarlo. En una compra recogida por la apertura, anularla no deshace sus partidas de clasificación, de las dos puentes. En un solo commit con la partida: (1) `CanceladorDePartidas.cancelar` deja las accesorias de clasificación si el alta quedó `anterior_al_inicio`; (2) `BuscadorDeAnulacion.sinAnulados` no las descarta en ese caso; (3) la regla cubre también la marca de inventario; (4) una compra con partida propia no cambia; (5) devolver una línea de una compra anulada se rechaza (hoy `DevolverLinea` no lo comprueba de forma explícita). Pruebas, revisando cada cuenta: los tres casos de la tabla; nota de crédito; descarte `con_error` al anular, reprocesado antes y después; rearmar después de anular; marca de inventario. Ver la respuesta de CT-ORI-g, decisión 9. | backend | CT-ORI-f, CT-ORI-g | — |
+| **CT-ORI-h** | **Pendiente; obligatorio antes del primer cliente en producción. Diseño listo (2026-12-23), falta validarlo:** ver «CT-ORI-h: diseño (2026-12-23)», al final; propone partirlo en h1, h2 y h3. Anular lo que recogió la apertura lleva su partida con la fecha de la anulación: compras y notas de crédito, lo que se anula antes o junto con ellas, y Bancos. Eliminar la compra se rechaza. Las dos puentes cuentan el documento por la fecha de su anulación. Detalle visible en los demás módulos y tabla de lo que falta. Pruebas con PostgreSQL: las tres causas; gasto, activo sin capitalizar, activo con el costo anulado después del inicio, mercadería sin recibir y nota de crédito; línea descartada o llevada a control antes y después de armar; marca de inventario cambiada; con pago, recepción, comprobante de Caja chica o gasto de Cuentas por liquidar de antes del corte; cheque de antes del inicio anulado después; período declarado o no; con y sin crédito fiscal; con y sin retenciones; mes cerrado; anulada antes y después de armar; apertura rearmada sin contar dos veces; registrada tarde, anulada y luego rearmada; enlace faltante visible; Contabilidad apagada y reproceso; eliminar rechazado con Contabilidad activa y apagada, y permitido sin apertura armada; el borrado completo de una empresa sigue funcionando. En cada anulación el mayor coincide con el auxiliar. **De CU-9d (respuesta del 2026-12-23, punto 2, en `diseno-cultivos.md`):** un hecho de Cultivos anterior al inicio de la empresa, anulado antes de armar la apertura, no lleva partida; anulado con ella armada, sí, con la fecha de la anulación; si la apertura se cancela y se arma otra vez, esa partida se anula, y en los documentos de los demás módulos se conserva. Vale para el detalle visible en Cultivos y para la fila que le toque después. Tres pruebas más, con saldo de Q25,000.00, labor de Q800.00 del 10/01/2027 e inicio el 01/02/2027: anulada antes de armar (apertura de Q25,000.00, sin partida); anulada el 05/03/2027 con la apertura armada en Q25,800.00 (partida por Q800.00); y con la apertura armada otra vez (Q25,000.00, con esa partida anulada). Su diseño dice qué muestra la cuadratura de un mes intermedio que siga abierto (febrero, en el ejemplo). Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 3, con la tabla del Haber corregida el 2026-12-23; `contador-guatemala` confirma su tercera fila antes de diseñarlo. En una compra recogida por la apertura, anularla no deshace sus partidas de clasificación, de las dos puentes. En un solo commit con la partida: (1) `CanceladorDePartidas.cancelar` deja las accesorias de clasificación si el alta quedó `anterior_al_inicio`; (2) `BuscadorDeAnulacion.sinAnulados` no las descarta en ese caso; (3) la regla cubre también la marca de inventario; (4) una compra con partida propia no cambia; (5) devolver una línea de una compra anulada se rechaza (hoy `DevolverLinea` no lo comprueba de forma explícita). Pruebas, revisando cada cuenta: los tres casos de la tabla; nota de crédito; descarte `con_error` al anular, reprocesado antes y después; rearmar después de anular; marca de inventario. Ver la respuesta de CT-ORI-g, decisión 9. | backend | CT-ORI-f, CT-ORI-g | — |
 | **CT-ORI-i** | **Pendiente; obligatorio antes del primer cliente en producción.** Con la apertura sin armar no se imprime ningún libro en definitivo (`apertura_sin_armar`, 422); la copia sí, con una leyenda. El cierre del ejercicio, cuando se programe, lleva la misma regla. La revisión del cierre de la carga y la vista previa nombran también al módulo apagado que solo tenía registros tardíos, y avisan, con el módulo y el monto, de la compra tardía con líneas de activo fijo o de inventario de un módulo apagado. Pruebas: los cuatro libros rechazados con la carga abierta, con la apertura cancelada y por falta de enlaces, sin gastar folios ni dejar meses definitivos; permitidos al armarla, también sin saldos que llevar; la copia con su leyenda; los dos avisos cuando salen y cuando no. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-f, P-5 a P-8», decisiones 3 y 5 | backend | CT-ORI-f | — |
 | **CT-ORI-j** | **Pendiente; antes del primer cliente con Inventarios, Activos fijos y Contabilidad.** Salida de Inventarios a una obra, anulada en otro mes: el auxiliar sigue contando el costo hasta el día antes de anularlo y el mayor ya no lo tiene. El auxiliar debe seguir al mayor: si la partida se anuló, el costo no cuenta en ningún corte; si se reversó porque el mes estaba cerrado, cuenta hasta el día antes de la reversa (`costoSql` y su copia en la `0027`, con una migración nueva). Pruebas: primero, una que reproduzca el descuadre; anulada dos meses después, con el mes de la salida abierto y cerrado en Contabilidad; la cuadratura de cada mes sin diferencias; salida anterior al inicio de la contabilidad, con la apertura rearmada y sin rearmar; eliminar el activo. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 6 | backend | CT-ORI-f | — |
 | **CT-FI-a** | **Hecho (servidor, 2026-12-23; ver «CT-FI hecho», al final).** La fecha de efecto de una compra sale de su emisión (`fechaEmision`, que ya viene en el evento) y del inicio vigente de la empresa, al contabilizar y al reprocesar, no de la que guardó el evento. No mueve partidas ya hechas. Es el que más importa de los cinco que salieron de CU-9d: sin él, una deuda puede quedar fuera de la contabilidad. Pruebas: compra al crédito del 20/12/2026 por Q896.00, registrada con inicio el 01/01/2027, y la empresa y la contabilidad pasan al 01/02/2027: lleva partida del 01/02/2027 (Debe gasto 800.00 e IVA crédito 96.00; Haber Proveedores 896.00), no está en la apertura al 31/01/2027 y febrero cuadra; igual con una del 10/01/2027; sin crédito fiscal, todo va al gasto. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Diseño: «CT-FI: diseño de datos (2026-12-23)», al final; se programa junto con los otros dos. Ver «Respuesta del representante del usuario (2026-12-23): CU-9d», punto 3, en `diseno-cultivos.md` | backend | — | — |
@@ -5736,7 +5736,7 @@ La validación de `contador-guatemala` que pide la fila CT-ORI-d queda cumplida 
 
 | **CT-ORI-g** | **Hecho (2026-12-23), servidor y pantallas; obligatorio antes del primer cliente en producción.** La puente de compras de activos se salda sola: aplicar a un activo una nota de crédito sin marca, descartar una línea, devolverla, llevarla a bien de control y deshacerlo llevan su partida (regla A/B/C); lo hecho antes de armar la apertura no, porque ella ya lo trae. Los eventos de capitalización, mejora y costo anulado dicen de qué documento y línea viene cada costo. Concepto de gasto en las ventanas de descarte y de bien de control; aviso de la nota sin marca con su clave; el Libro de compras propone en la nota la marca de su factura; se retira el aviso al devolver. Definidos los costos manuales, la puente entra en la cuadratura mensual. Pruebas: nota sin marca del mismo ejercicio, de otro, recogida por la apertura y pendiente; aplicar y anular la nota; descartar y devolver antes y después de armar, y con la apertura rearmada; bien de control que se deshace; ida y vuelta con cada cuenta en cero; sin crédito fiscal; IVA no acreditable con cuenta propia; aviso encendido y apagado; cuadratura sin diferencia con compras por capitalizar y con una diferencia real; Activos fijos apagado; Contabilidad apagada y reproceso. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-d, P-1, P-2, C-1 a C-3 y desviaciones», decisión 2 | backend + frontend chico | CT-ORI-d | — |
 
-| **CT-ORI-h** | **Pendiente; obligatorio antes del primer cliente en producción.** Anular lo que recogió la apertura lleva su partida con la fecha de la anulación: compras y notas de crédito, lo que se anula antes o junto con ellas, y Bancos. Eliminar la compra se rechaza. Las dos puentes cuentan el documento por la fecha de su anulación. Detalle visible en los demás módulos y tabla de lo que falta. Pruebas con PostgreSQL: las tres causas; gasto, activo sin capitalizar, activo con el costo anulado después del inicio, mercadería sin recibir y nota de crédito; línea descartada o llevada a control antes y después de armar; marca de inventario cambiada; con pago, recepción, comprobante de Caja chica o gasto de Cuentas por liquidar de antes del corte; cheque de antes del inicio anulado después; período declarado o no; con y sin crédito fiscal; con y sin retenciones; mes cerrado; anulada antes y después de armar; apertura rearmada sin contar dos veces; registrada tarde, anulada y luego rearmada; enlace faltante visible; Contabilidad apagada y reproceso; eliminar rechazado con Contabilidad activa y apagada, y permitido sin apertura armada; el borrado completo de una empresa sigue funcionando. En cada anulación el mayor coincide con el auxiliar. **De CU-9d (respuesta del 2026-12-23, punto 2, en `diseno-cultivos.md`):** un hecho de Cultivos anterior al inicio de la empresa, anulado antes de armar la apertura, no lleva partida; anulado con ella armada, sí, con la fecha de la anulación; si la apertura se cancela y se arma otra vez, esa partida se anula, y en los documentos de los demás módulos se conserva. Vale para el detalle visible en Cultivos y para la fila que le toque después. Tres pruebas más, con saldo de Q25,000.00, labor de Q800.00 del 10/01/2027 e inicio el 01/02/2027: anulada antes de armar (apertura de Q25,000.00, sin partida); anulada el 05/03/2027 con la apertura armada en Q25,800.00 (partida por Q800.00); y con la apertura armada otra vez (Q25,000.00, con esa partida anulada). Su diseño dice qué muestra la cuadratura de un mes intermedio que siga abierto (febrero, en el ejemplo). Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 3 | backend | CT-ORI-f, CT-ORI-g | — |
+| **CT-ORI-h** | **Pendiente; obligatorio antes del primer cliente en producción. Diseño listo (2026-12-23), falta validarlo:** ver «CT-ORI-h: diseño (2026-12-23)», al final; propone partirlo en h1, h2 y h3. Anular lo que recogió la apertura lleva su partida con la fecha de la anulación: compras y notas de crédito, lo que se anula antes o junto con ellas, y Bancos. Eliminar la compra se rechaza. Las dos puentes cuentan el documento por la fecha de su anulación. Detalle visible en los demás módulos y tabla de lo que falta. Pruebas con PostgreSQL: las tres causas; gasto, activo sin capitalizar, activo con el costo anulado después del inicio, mercadería sin recibir y nota de crédito; línea descartada o llevada a control antes y después de armar; marca de inventario cambiada; con pago, recepción, comprobante de Caja chica o gasto de Cuentas por liquidar de antes del corte; cheque de antes del inicio anulado después; período declarado o no; con y sin crédito fiscal; con y sin retenciones; mes cerrado; anulada antes y después de armar; apertura rearmada sin contar dos veces; registrada tarde, anulada y luego rearmada; enlace faltante visible; Contabilidad apagada y reproceso; eliminar rechazado con Contabilidad activa y apagada, y permitido sin apertura armada; el borrado completo de una empresa sigue funcionando. En cada anulación el mayor coincide con el auxiliar. **De CU-9d (respuesta del 2026-12-23, punto 2, en `diseno-cultivos.md`):** un hecho de Cultivos anterior al inicio de la empresa, anulado antes de armar la apertura, no lleva partida; anulado con ella armada, sí, con la fecha de la anulación; si la apertura se cancela y se arma otra vez, esa partida se anula, y en los documentos de los demás módulos se conserva. Vale para el detalle visible en Cultivos y para la fila que le toque después. Tres pruebas más, con saldo de Q25,000.00, labor de Q800.00 del 10/01/2027 e inicio el 01/02/2027: anulada antes de armar (apertura de Q25,000.00, sin partida); anulada el 05/03/2027 con la apertura armada en Q25,800.00 (partida por Q800.00); y con la apertura armada otra vez (Q25,000.00, con esa partida anulada). Su diseño dice qué muestra la cuadratura de un mes intermedio que siga abierto (febrero, en el ejemplo). Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 3 | backend | CT-ORI-f, CT-ORI-g | — |
 
 **Fila nueva en `diseno-activos-fijos.md`, después de AF-3c**
 
@@ -8824,3 +8824,305 @@ La depreciación de dos activos de la misma clase en localidades distintas era u
   (`reglas/inventarios-soporte.ts`). Ya pasaba antes; conviene verlo con H4 de CT-ORI-m.
 - En la vuelta de la puente en otro ejercicio, las líneas que pasan a ajustes o a otros ingresos (`hechos/lineas-al-reves.ts`) pierden el
   centro de costo. No es una agrupación y queda como estaba.
+
+## CT-ORI-h: diseño (2026-12-23)
+
+De `arquitecto-de-datos`, sobre el dictamen previo de `contador-guatemala` («correcto con ajustes», del mismo día). Se leyó el código; no se corrió ninguna prueba ni se consultó la base. Falta que `contador-guatemala` valide lo marcado **(por validar)** y que `representante-del-usuario` responda la sección 12.
+
+**Siglas:** E, inicio de la empresa. F, inicio de la contabilidad. *Armar*, el momento `inicios.iniciada_en`. *Recogida*, un alta que quedó `anterior_al_inicio`. *Transitoria*, el rol `apertura_por_regularizar`. *Accesoria*, la partida de un descarte, una devolución o un cambio de marca, cuyo origen es la compra.
+
+Rutas dentro de `servidor/src/modulos/`; las de Contabilidad, con las abreviaturas `hechos/` (`contabilidad/aplicacion/casos-uso/hechos/`), `apertura/` y `reglas/` (`contabilidad/dominio/hechos/reglas/`).
+
+### 1. En resumen
+
+- **Una regla:** anular algo recogido asienta la partida contraria de su alta, con la fecha de la anulación. Cada línea va a su cuenta si la apertura trajo ese saldo desde un módulo; si no, a la transitoria.
+- **Sin tablas ni columnas nuevas.** Una migración de Contabilidad, `0032`: un disparador que impide eliminar una compra recogida.
+- **Sin eventos ni contratos nuevos:** los montos salen del evento del alta, ya guardado.
+- **Tres pasos con el mismo plazo**, antes del primer cliente: **CT-ORI-h1** (motor, compras, puentes, rearme, eliminar), **CT-ORI-h2** (Cuentas por pagar, Caja chica, Cuentas por liquidar, recepciones) y **CT-ORI-h3** (Bancos, labores de Cultivos y detalle visible de lo demás).
+
+**Lo que hay hoy en el código:**
+
+| Hallazgo | Consecuencia |
+|---|---|
+| Existe `partidaPorLaApertura` (`hechos/salida-de-la-apertura.ts`), que solo usa `reglas/planilla-anticipos.ts` | Se amplía; no se crea otro mecanismo |
+| Se salta si se deshizo alguna partida (`deshechas > 0`) | Una compra recogida con una accesoria no llevaría su partida. Se decide por el estado del alta |
+| `CanceladorDePartidas` **anula** la accesoria si su mes está abierto y la causa no es del emisor | Descarte de febrero y compra anulada en marzo: en febrero el mayor queda con Q10,000 en la puente y el módulo con 0. En una recogida hay que **reversar** |
+| `consultas-de-apertura.drizzle.ts` solo busca tardías con partida `contabilizada` | Una compra registrada tarde, anulada en un mes abierto y con la apertura rearmada queda contada en la apertura y sin nada que la quite |
+| Corregir una nota bancaria recogida asienta la partida entera de la nota nueva | **Cifra mala que ya existe:** el banco cuenta la nota vieja (en la apertura) y la nueva. Entra en CT-ORI-h3 |
+| Las dos puentes solo cuentan documentos con `estado = 'vigente'` | Una compra anulada desaparece de los cortes anteriores a su anulación |
+| `cuentas-por-pagar` no informa la cuenta si todos sus saldos son cero | Una diferencia en Proveedores no se vería en la cuadratura |
+
+### 2. Regla del motor
+
+Al procesar una cancelación, después de los requisitos y la defensa de siempre:
+
+1. Se buscan los eventos de alta de su origen. Si ninguno quedó `anterior_al_inicio` (ni quedaría así al reprocesarlo), **no cambia nada**: se deshacen sus partidas como hoy.
+2. Si el alta tiene error o no se puede evaluar, la cancelación queda `con_error` (`AltaPorContabilizar`), como hoy. La operación del otro módulo no se detiene.
+3. Si es recogida, en el mismo punto de guardado (`aislar`):
+   - a. Las partidas vigentes del origen, que solo pueden ser accesorias, **se reversan siempre** con la fecha de la anulación, aunque su mes esté abierto y la causa sea de captura.
+   - b. Se asienta la partida contraria del alta, según la sección 3 o la 4.
+4. Si la regla no sabe armar la partida, el hecho queda `con_error` con el detalle de la sección 6. No se adivina.
+
+**Fecha.** La mayor entre el día de la anulación, F y la fecha de cada partida que se reversa; de ahí, el primer día abierto. El día de la anulación es la fecha del evento, salvo en `inventarios.documento_anulado` y `bancos.movimiento_eliminado`, que traen la del documento: ahí es el día de Guatemala de `ocurridoEn`.
+
+**Cuándo hay partida: se decide por línea.** Depende de cómo cuenta cada módulo lo anulado:
+
+| Clase | Qué hace el módulo | Líneas | Regla |
+|---|---|---|---|
+| **Por fecha** | Cuenta el registro hasta el día antes de anularlo | `proveedores`, `documentos_por_asignar`, `caja_chica`, `anticipos_por_liquidar`; las dos puentes en una compra; `cuenta_bancaria` con inverso; Cultivos desde E | Su cuenta, si la anulación es de F en adelante **o** se registró después de armar |
+| **Retroactiva** | Lo olvida en todos los cortes | `cuenta_bancaria` sin inverso; `inventario` y su puente en una recepción; Cultivos antes de E | Su cuenta, solo si se registró **después de armar**. Antes de armar, la apertura ya no lo trae: va a la transitoria |
+| **Nadie lo informa** | — | Gasto, retenciones, `efectivo_para_pagos`, `pagos_por_aplicar`, `perdidas_no_deducibles`, `otros_ingresos`, `saldos_por_regularizar`… | Transitoria |
+
+Después se compensan las líneas de la transitoria del mismo concepto. Si no queda ninguna, no hay partida y el hecho queda `anterior_al_inicio`. Por eso una recepción anulada antes de armar no asienta nada. La clase vive en una función pura (`dominio/hechos/auxiliares-de-la-apertura.ts`) con una prueba por rol.
+
+La partida nueva se marca `accesoria` para que nadie la tome por el alta. Lleva como origen el documento anulado y como hecho el evento de la anulación.
+
+### 3. La partida de una compra o nota (CT-ORI-h1)
+
+Sale de `libro-de-compras.documento_registrado`. En una nota de crédito, todo al revés.
+
+| Lado | Parte | Cuenta |
+|---|---|---|
+| Debe | Neto por pagar | `proveedores`, con su tercero, o `documentos_por_asignar`, según el destino |
+| Debe | Retenciones de IVA y de ISR | Transitoria, **en línea aparte** con su descripción. No se usa `retenciones_de_apertura` |
+| Haber | Línea que la apertura trajo en una puente: costo más su IVA no acreditable | Esa puente |
+| Haber | Las demás: costo más su IVA no acreditable | Transitoria, en **un solo monto** por línea, aunque `iva_no_acreditable` tenga cuenta |
+| Haber | IVA acreditable | `iva_credito_fiscal`; con el período declarado, `iva_por_rectificar` |
+
+**Dónde estaba cada línea en la apertura.** El Haber va a la puente, salvo que la apertura haya recogido la línea **descartada o sin marca de puente**. Un costo capitalizado, una recepción o un bien de control **no** cuentan como «fuera de la puente»: al anular la compra ya están deshechos y su vuelta ya cargó la puente.
+
+El dato sale del **primer** cambio que la apertura no recogió, sea cual sea el estado de su hecho (un descarte `con_error` cuenta):
+
+| Primer cambio no recogido | En la apertura estaba |
+|---|---|
+| Descarte, o marca que se quitó | Dentro (en Inventarios, lo que diga `estabaEnElPuente`) |
+| Devolución, o marca que se puso | Fuera |
+| Ninguno | Lo que dejó el último cambio recogido; si no hubo, la marca del registro |
+
+«No recogido» usa el mismo criterio con que cada módulo arma su saldo: en Activos fijos, hecho después de armar (`descartadaEn` o `ocurridoEn`); en Inventarios, con fecha de efecto de F en adelante (`estabaEnElPuenteSql`). Si los dos lados usaran criterios distintos, la puente no llegaría a cero.
+
+**Descripciones por línea** (sin citar artículos de ley): «Costo que la apertura ya incluía: compra {serie}-{número}» y «Retención de ISR de una compra incluida en la apertura; revise si ya se enteró».
+
+**Cifras.** Q10,000.00 más Q1,200.00 de IVA. Son los montos **de la partida de la anulación**, no el saldo de la cuenta:
+
+| Compra | Debe | Haber |
+|---|---|---|
+| Gasto con crédito | Proveedores 11,200 | Transitoria 10,000; IVA crédito 1,200 |
+| La misma, período declarado | Proveedores 11,200 | Transitoria 10,000; IVA por rectificar 1,200 |
+| Gasto sin crédito | Proveedores 11,200 | Transitoria 11,200 |
+| En la puente, sin crédito | Proveedores 11,200 | Puente 11,200 |
+| Gasto con ISR retenido de 500 | Proveedores 10,700; transitoria 500 | Transitoria 10,000; IVA crédito 1,200 (la transitoria se mueve −9,500, en dos líneas) |
+| En la puente, con ISR retenido de 500 | Proveedores 10,700; transitoria 500 | Puente 10,000; IVA crédito 1,200 (transitoria +500) |
+| Nota de Q1,000 más Q120, en la puente | Puente 1,000; IVA crédito 120 | Proveedores 1,120 |
+| Nota de gasto, con crédito y sin él | Transitoria 1,000 e IVA 120; o transitoria 1,120 | Proveedores 1,120 |
+
+- **Las notas no llevan retenciones:** `calculador-de-retenciones.ts` no propone ninguna para ellas. Por eso no importa que Cuentas por pagar use el total de la nota y Contabilidad el neto.
+- **Con F = E la apertura no recoge ninguna compra:** la fecha de efecto nunca es anterior a E. Las pruebas necesitan E antes de F.
+- **Causa del emisor en Caja chica:** el comprobante sigue vigente «por resolver» y `documentos_por_asignar` queda con saldo hasta resolverlo, como hoy.
+
+**Casos de clasificación** (Q10,000.00; saldo final de la puente y movimiento de la transitoria por lo ocurrido **después** de armar):
+
+| Caso | Haber de la compra | Puente | Transitoria |
+|---|---|---:|---:|
+| Descartada después de armar | Puente; la accesoria se reversa | 0 | 0 |
+| Descarte `con_error` al anular | Puente; al reprocesarlo queda «La compra ya está anulada.» | 0 | 0 |
+| Descartada antes de armar y devuelta después | Transitoria; la accesoria se reversa | 0 | −10,000 |
+| La misma, sin crédito | Transitoria | 0 | −11,200 |
+| Costo capitalizado antes de F y anulado después | Puente | 0 | 0 |
+| Capitalizado antes de F, con el costo anulado y la línea descartada antes de armar | Transitoria | 0 | −10,000 |
+| Recepción anterior a F, anulada después de armar (CT-ORI-h2) | Puente | 0 | 0 |
+| Bien de control anterior, deshecho después | Puente; la vuelta del bien de control se queda | 0 | −10,000 |
+| Marca de inventario quitada después | Puente; la accesoria se reversa | 0 | 0 |
+
+Si la accesoria es de un ejercicio cerrado, su reversa lleva lo que era resultado a `ajustes_de_ejercicios_anteriores`, como ya hace `AjustadorDeReversa`. El saldo de la transitoria lo clasifica el contador y el cierre ya pide motivo.
+
+**El bien de control deshecho** ya tuvo su partida al deshacerlo (Debe puente / Haber transitoria). Su origen es la clasificación del costo y no la compra, así que no es accesoria de ella ni se reversa: de ahí salen los −10,000, y el Haber de la compra deja la puente en 0. Lo mismo vale para la nota sin marca aplicada a un activo.
+
+#### Las dos puentes cuentan por la fecha de la anulación
+
+En `activos-fijos/…/puente-de-compras.drizzle.ts` y en `inventarios/…/lecturas-para-contabilidad.drizzle.ts` (`lineasDelPuente` y `comprasSinRecibir`), `estado = 'vigente'` pasa a «vigente **o** anulada un día posterior al corte» (`anulado_en`, en día de Guatemala). La columna ya existe. Va **en el mismo commit** que la partida: si no, una compra anulada antes de armar llegaría a la apertura en cero y el Haber dejaría la puente en −10,000.
+
+La bandeja «Por capitalizar» y la de «Por recibir» no cambian: ahí una compra anulada sigue sin verse.
+
+#### Devolver una línea de una compra anulada
+
+Activos fijos ya lo rechaza (AF-3d). En Inventarios, `devolver-linea-a-la-bandeja.ts` solo lo descubre si hay que volver a poner la marca. Se rechaza siempre, con 422 `compra_anulada`: «La compra de esta línea está anulada, por eso no se puede devolver a la bandeja.»
+
+### 4. Lo que se anula antes o junto con la compra (CT-ORI-h2 y h3)
+
+Se aplica la regla de la sección 2 a las líneas del alta. Los montos son un ejemplo de Q11,200.00:
+
+| Se anula | Debe | Haber |
+|---|---|---|
+| Pago con cheque o transferencia | Banco | Proveedores |
+| Pago en efectivo, o de pagos por aplicar | Transitoria | Proveedores |
+| Ajuste de una nota (pérdida o traslado) | Proveedores | Transitoria |
+| Ajuste por diferencia (ingreso) | Transitoria | Proveedores |
+| Reintegro depositado | Proveedores | Banco |
+| Retiro de efectivo para pagos | Banco | Transitoria |
+| Retiro liquidado que se reabre | Transitoria | Banco (lo devuelto) |
+| Comprobante de Caja chica con documento | Caja chica | `documentos_por_asignar` |
+| Vale de gasto | Caja chica | Transitoria |
+| Gasto de Cuentas por liquidar con documento | `anticipos_por_liquidar` | `documentos_por_asignar` |
+| Gasto sin documento | `anticipos_por_liquidar` | Transitoria |
+| Recepción de una compra que estaba en la puente | Puente de inventario | Inventario |
+| Recepción de una compra llevada a gasto | Transitoria | Inventario |
+| Cheque o nota de Bancos sin otro módulo | Banco (o al revés en un crédito) | Transitoria |
+| Transferencia entre cuentas | La cuenta de origen | La de destino |
+
+**Pago con cheque sin inverso.** Bancos olvida el cheque en todos los cortes y Cuentas por pagar cuenta el pago hasta el día de anularlo. La regla por línea lo resuelve:
+
+| Se anula | Partida |
+|---|---|
+| Después de armar | Debe Banco 11,200 / Haber Proveedores 11,200 |
+| Antes de armar, con fecha de F en adelante | Debe transitoria 11,200 / Haber Proveedores 11,200: la apertura ya no trae el cheque |
+| Después de armar, y la apertura se rearma | La primera se anula y queda la segunda |
+
+**Nota bancaria corregida.** Si el movimiento es recogido, se asienta primero la partida contraria de lo que decía antes (Banco contra transitoria) y después la nueva; si la nueva también es anterior a F, su contrapartida es la transitoria. **Caso:** nota de débito de Q1,000 corregida a Q1,200. Hoy el banco baja otros Q1,200; con la regla baja Q200, contra la transitoria. **(por validar)**
+
+**Movimiento eliminado o cheque blanqueado.** Clase retroactiva, con la misma partida. Bancos no cambia sus permisos ni sus rechazos.
+
+**Límites.**
+
+- La recepción se deshace con el costo que tuvo al registrarse. Si después cambió por un recálculo, esa diferencia tiene su propia partida y su propio documento.
+- Un documento en otra moneda usa los quetzales de su registro. La diferencia por el tipo de cambio ya la lleva el cierre cambiario.
+- Los saldos iniciales de Cuentas por pagar no son compras y quedan en el detalle visible.
+
+**Cuadratura de Cuentas por pagar.** Con `proposito` de cuadratura, si no hay saldos informa una línea `proveedores` en cero, sin tercero. Así una diferencia en el mayor sale a la vista. En la apertura no la informa. Entra en CT-ORI-h1.
+
+### 5. Rearmar la apertura
+
+**Regla.** Al cancelar la apertura, las partidas y reversas nacidas de una cancelación de algo recogido **se anulan**, con su rastro en la auditoría, y su hecho vuelve a `pendiente`. Al armar se reprocesan junto con las clasificaciones, por orden de llegada, y se decide de nuevo con la hora nueva de armado.
+
+| Caso | Tras rearmar |
+|---|---|
+| Compra, pago u otro registro por fecha | La misma partida, con número nuevo: los saldos quedan iguales |
+| Recepción de Inventarios, cheque sin inverso, hecho de Cultivos anterior a E | Sin partida: la apertura nueva ya no lo trae |
+| Compra descartada antes de anularla | La apertura nueva la trae descartada; el Haber pasa a la transitoria y el descarte queda sin partida |
+| Registrada tarde y anulada, con la apertura rearmada | El alta pasa a `anterior_al_inicio` y la anulación se asienta como la de una recogida |
+
+- **Por qué regenerar y no conservar.** La decisión 3 de CT-ORI-d dice «la partida se conserva». El resultado es el mismo en las compras, pero conservarla falla cuando cambió el estado de la línea o cuando el módulo ya olvidó el registro, y obligaría a dos caminos. Es seguro: `CancelarAperturas` ya exige que todos los meses desde F estén abiertos. Lo único que cambia es el número de la partida. Pregunta P-2.
+- **Registrada tarde y anulada.** `registradasTarde` suma los hechos de alta anteriores a F, `contabilizado`, cuya partida ya está anulada o reversada. Se anulan la original y su reversa, si siguen vigentes.
+- **`planilla.anticipo_anulado` no cambia:** conserva su comportamiento de hoy.
+- **Cambiar F.** `InicioConPartidas` ya rechaza el cambio si hay partidas contabilizadas. La de una anulación cuenta: después de anular algo recogido, F no se mueve. Es lo correcto y no pide código.
+
+**Qué muestra la cuadratura de un mes intermedio abierto.** Lo de clase «por fecha» cuadra en todos los meses. Lo retroactivo no, entre armar y el mes de la anulación. En el ejemplo de Cultivos (saldo de Q25,000.00, labor de Q800.00 del 10/01/2027, E y F el 01/02/2027, anulada el 05/03/2027):
+
+| Corte | Mayor | Cultivos | Diferencia |
+|---|---:|---:|---:|
+| 28/02/2027 | 25,800.00 | 25,000.00 | 800.00 |
+| 31/03/2027 | 25,000.00 | 25,000.00 | 0.00 |
+
+La diferencia de febrero es correcta y el cierre pide motivo. No se fecha la partida en F para ocultarla: la decisión 3 y la de CU-9d piden la fecha de la anulación. Texto sugerido para el motivo, en la ayuda: «Registro anterior al inicio, anulado el 05/03/2027; se corrigió ese día.»
+
+### 6. Detalle visible en los demás módulos (CT-ORI-h3)
+
+Cuando se anula algo recogido que este paso no asienta, el hecho queda `con_error`, código **`anulacion_de_lo_recogido_por_revisar`**, y sale en la bandeja y en la revisión del cierre: «Se anuló {qué} del {fecha}, por Q{monto}, que ya estaba en la apertura. Pida al contador una partida que lo corrija y después márquelo como resuelto.» El monto se omite si el evento no lo trae o si es de lectura reservada.
+
+`ResolverHecho` acepta hoy solo el código del anticipo: se agrega este. Exige motivo y deja auditoría, como hoy, con el mismo permiso. En un rearme, lo pendiente y lo resuelto a mano no se tocan: la partida del contador es suya; la vista previa avisa cuántos hay.
+
+| Módulo | Qué queda en detalle visible | Paso que lo asienta |
+|---|---|---|
+| Planilla | Planilla, pago, abono, deuda, reintegro, retiro, declaración del IGSS y pago de ISR anulados | **CT-ORI-p** (nuevo) |
+| Cultivos | Todo menos las labores: cargos, asignaciones, repartos, pérdidas, aplicaciones, cosechas, cierres, rentas | **CT-ORI-q** (nuevo) |
+| Multimoneda | Cierre cambiario anulado | **CT-ORI-r** (nuevo) |
+| Inventarios | Salidas, ajustes, traslados, deterioro y saldos iniciales | CT-ORI-r |
+| Caja chica y Cuentas por liquidar | Fondo, reposición, arqueo, anticipo y liquidación | CT-ORI-r |
+| Cuentas por pagar | Saldos iniciales | CT-ORI-r |
+| Activos fijos | Nada: CT-ORI-c ya impide deshacer lo recogido | — |
+
+**Las labores de Cultivos sí llevan partida** en CT-ORI-h3, porque las tres pruebas de CU-9d la piden: Debe transitoria / Haber `cultivos_en_proceso` (o la cuenta de su destino) por Q800.00.
+
+**Se pueden aplazar CT-ORI-p, q y r hasta después de la demo:** nada queda mal en silencio, porque cada caso sale en la bandeja y el cierre pide motivo mientras nadie lo atienda (no lo bloquea). Antes del primer cliente en producción hay que decidir cuáles son obligatorios (P-5).
+
+### 7. Eliminar una compra recogida se rechaza
+
+**Migración de Contabilidad `0032`, `ct_ori_h_compra_en_la_apertura`** (la última es `0031`). Un disparador, no una consulta de la aplicación: `contabilidad.fecha_de_inicio` responde nulo con el módulo apagado.
+
+- **Función** `contabilidad.proteger_compra_de_la_apertura()`, `security definer`, `search_path = ''` y sin `execute` para `public`, como las de la `0027`. Disparador `after delete` por fila en `libro_de_compras.documentos`.
+- **Rechaza** si la apertura está armada (`iniciada_en` no nulo), la fecha de efecto (la mayor entre la emisión y E) es anterior a F y la compra se registró antes de armar (`ocurrido_en` de su evento o, si no lo hay, `creado_en`).
+- **Deja pasar** una compra registrada tarde, la apertura sin armar, la carga reabierta y el borrado completo de la empresa (su fila en `core.empresas` ya no existe).
+- **No se reutiliza `exigir_fuera_de_la_apertura`:** esa función deja pasar si el documento tiene una partida vigente, y una compra recogida puede tener una accesoria.
+- **Concurrencia:** toma el candado `contabilidad.contabilizar:<empresa>`, como la `0027`, para no eliminar mientras otra transacción arma.
+- **Error:** `AR011`, código `compra_incluida_en_la_apertura`, en `errores-de-origen-protegido.ts` (422). Texto acordado: «La apertura de la contabilidad ya incluye esta compra, por eso no se puede eliminar. Anúlela y escriba el motivo: la contabilidad se corrige con la fecha de la anulación.»
+
+**Datos existentes:** nada que convertir. No hay clientes. En una base con compras recogidas ya anuladas, sus hechos quedaron `anterior_al_inicio`; se rehacen al reabrir y cerrar la carga, porque el rearme los vuelve a evaluar.
+
+**RLS, privilegios, permisos, configuración y Excel:** sin cambio. No hay clave nueva: que exista la partida, su fecha y el rechazo son reglas fijas; lo que la empresa elige son las cuentas de cada enlace. **Auditoría:** cada reversa y cada partida anulada al rearmar dejan su entrada en `contabilidad.partidas`, como hoy.
+
+**Contabilidad apagada.** Los eventos se guardan y las partidas salen al reprocesar, con la fecha de la anulación o el primer día abierto. **Libro de compras, Cuentas por pagar y los demás apagados:** no cambia nada; los montos salen del evento guardado. Las puentes solo se informan con su módulo encendido, como hoy.
+
+### 8. Archivos que cambian
+
+| Parte | Archivos |
+|---|---|
+| Motor (h1) | `hechos/salida-de-la-apertura.ts`, `hechos/procesador-de-evento.ts`, `hechos/cancelador-de-partidas.ts` (reversar siempre), `contabilidad/dominio/hechos/plan-de-hecho.ts` (`siLoRecogioLaApertura` acepta una función que arma la partida desde el alta) y nuevos `dominio/hechos/auxiliares-de-la-apertura.ts` y `dominio/hechos/partida-contraria.ts` |
+| Compra (h1) | `reglas/libro-de-compras-bajas.ts`, nuevo `reglas/libro-de-compras-recogida.ts`, nuevo `dominio/hechos/puente-al-corte.ts` (dónde estaba la línea) |
+| Puentes (h1) | `activos-fijos/infraestructura/persistencia/puente-de-compras.drizzle.ts`, `inventarios/infraestructura/persistencia/lecturas-para-contabilidad.drizzle.ts` |
+| Rearme (h1) | `apertura/cancelar-aperturas.ts`, `apertura/rearmar-clasificaciones.ts`, `hechos/reprocesar-clasificaciones.ts`, `contabilidad/infraestructura/persistencia/consultas-de-apertura.drizzle.ts` |
+| Eliminar y devolver (h1) | Migración `0032`, `core/compartido/infraestructura/errores-de-origen-protegido.ts`, `inventarios/aplicacion/casos-uso/recepciones/devolver-linea-a-la-bandeja.ts` |
+| Cuadratura (h1) | `cuentas-por-pagar/aplicacion/casos-uso/saldos-iniciales/responder-saldos-de-auxiliares.ts` |
+| h2 | `reglas/cuentas-por-pagar-{pagos,ajustes,reintegros,retiros}.ts`, `reglas/caja-chica-comprobantes.ts`, `reglas/cuentas-por-liquidar-gastos.ts`, `reglas/inventarios-anulacion.ts` |
+| h3 | `reglas/bancos-{bajas,movimientos,transferencias}.ts`, `reglas/cultivos-jornales.ts`, las reglas de cancelación de la sección 6, `hechos/resolver-hecho.ts`, `dominio/hechos/errores-de-hechos.ts`; en el cliente, que la bandeja ofrezca «Marcar como resuelto» con el código nuevo |
+
+`procesador-de-evento.ts` tiene 221 líneas y está al límite de tamaño: la rama de lo recogido va en su propia clase.
+
+### 9. Orden de los commits
+
+**CT-ORI-h1**
+
+1. Funciones puras: clase de cada línea, partida contraria y dónde estaba la línea en la apertura, con sus pruebas. No cambian el comportamiento.
+2. Compra y nota: motor, regla y conteo de las dos puentes por la fecha de la anulación. **Juntos.**
+3. Rearme, con la registrada tarde y anulada. **No se une el 2 sin el 3:** entre los dos, rearmar contaría dos veces.
+4. Migración `0032`: eliminar se rechaza.
+5. Inventarios rechaza devolver la línea de una compra anulada; Cuentas por pagar informa su cuenta en cero.
+
+**CT-ORI-h2:** (6) Cuentas por pagar; (7) Caja chica y Cuentas por liquidar; (8) recepciones de Inventarios.
+
+**CT-ORI-h3:** (9) Bancos, con la nota corregida; (10) labores de Cultivos; (11) detalle visible, «Marcar como resuelto» y el aviso de la vista previa.
+
+### 10. Pruebas
+
+Contra PostgreSQL. Con E el 01/01/2027 y F el 01/02/2027, salvo el ejercicio anterior (E el 01/01/2026 y F el 01/01/2027). **Cada una revisa todas las cuentas y que la cuadratura del mes de la anulación quede sin diferencia.**
+
+1. **Compra (h1):** las ocho filas de cifras y las nueve de clasificación de la sección 3 (la de recepción, en h2); una compra capitalizada en parte (4,000 al activo y 6,000 en la puente), con el costo anulado después, deja la puente en 0; las tres causas de anulación; anulada antes y después de armar; mes de la anulación cerrado (primer día abierto).
+2. **Accesorias:** descarte en febrero y anulación en marzo, por error de captura y con febrero abierto: febrero sin diferencia. Descarte de Inventarios a gasto en el mismo ejercicio (todo en 0) y en uno cerrado (ajustes −10,000). Una compra **con partida propia** no cambia.
+3. **Notas:** marcada y sin aplicar; descartada y devuelta (transitoria +1,000); sin marca, aplicada antes de F y quitada (0); sin marca, aplicada después de armar y quitada (+1,000).
+4. **Rearme:** compra anulada, tres rearmes seguidos y los saldos no cambian; descartada después de armar y anulada, puente 0 antes y después; registrada tarde, anulada con su mes abierto y con él cerrado, y rearmada: Proveedores 0.
+5. **Errores y módulos:** sin enlace de la transitoria, `con_error` y la compra queda anulada; al enlazar y reprocesar, una sola partida; Contabilidad apagada al anular y encendida después; reprocesar dos veces no repite.
+6. **F = E:** ninguna compra es recogida; anular se comporta como hoy.
+7. **Eliminar:** rechazado con Contabilidad activa y apagada, también con una accesoria; permitido sin apertura armada, con la carga reabierta y si se registró tarde; eliminar mientras otra transacción arma; el borrado completo de la empresa funciona.
+8. **Con lo anterior (h2):** compra de gasto de Q11,200 pagada con cheque antes de F; se anulan el pago y la compra: Proveedores y Banco en 0. Con comprobante de Caja chica: el fondo sube 11,200 y `documentos_por_asignar` queda en 0. Con gasto de Cuentas por liquidar, igual. Con recepción: inventario y puente en 0.
+9. **Cheque sin inverso:** los tres casos de su tabla.
+10. **Bancos (h3):** cheque de Q500 de antes de F anulado después, con inverso y sin él: Banco +500, transitoria −500; transferencia; nota de Q1,000 corregida a Q1,200, el banco baja Q200; movimiento eliminado.
+11. **Cultivos (h3):** las tres de CU-9d. Anulada antes de armar: apertura de Q25,000.00, sin partida. Anulada el 05/03/2027: apertura de Q25,800.00, partida de Q800.00 y febrero con Q800.00 de diferencia. Rearmada: Q25,000.00, con esa partida anulada.
+12. **Detalle visible (h3):** un caso por módulo de la sección 6; resolver exige motivo y deja auditoría; el cierre lo cuenta hasta entonces; otra empresa no lo ve.
+
+### 11. Convivencia
+
+| Paso | Efecto |
+|---|---|
+| **CT-ORI-m** | Va después. Sus columnas `rol` y `llave` se llenan solas, porque la partida pasa por `ArmadorDeLineas`. Su migración, prevista `0032`, pasa a `0033`. Las líneas de compra ya dicen su rol en el evento, así que este paso no espera al otro |
+| **CT-ORI-n** | Reclasificar un movimiento recogido sigue sin partida. Comparte `reglas/bancos-movimientos.ts`: va después de h3 |
+| **CT-ORI-i** | Sin cruce, salvo la vista previa de la apertura |
+| **CT-ORI-j** | Cambia `costoSql`, no la puente |
+| **CT-ORI-l** | Sin cruce |
+| **INV-5d y siguientes** | La decisión 9 de CT-ORI-g y el punto 8 de INV-5d se contradicen sobre las accesorias. Rige lo que se responda en P-1 |
+| **CU-5g, CU-9d** | Sin cruce de archivos; h3 cubre sus tres pruebas |
+| **Otra rama con migración de Contabilidad** | El número lo da el orden de unión: se borran el SQL, su snapshot y su entrada, y se genera otra vez con `bd:generar` |
+
+**Aplazado sin dar cifras malas ni perder datos:** la partida automática de los módulos de la sección 6; un aviso, al anular, de que la compra estaba en la apertura; y filtrar la bandeja por el código nuevo.
+
+**No se puede aplazar más allá del primer cliente: IVA de un mes reabierto.** Al reabrir un período del libro, `periodoDeclarado` pasa a falso, aunque la declaración ya se haya presentado, y la anulación rebaja el IVA crédito en lugar de `iva_por_rectificar`. Afecta a toda compra, no solo a las recogidas. Va en un paso propio, **CT-ORI-s** (P-4).
+
+### 12. Preguntas abiertas
+
+| # | Pregunta | Recomendación | Quién |
+|---|---|---|---|
+| P-1 | Al anular una compra recogida, ¿se deshacen sus partidas de descarte, devolución o marca? | **Sí, reversadas con la fecha de la anulación.** La puente queda en 0 y cada mes cuadra. Reemplaza la decisión 9 de CT-ORI-g y retira los puntos (1) y (2) de la fila. Coincide con INV-5d y con el contador | Representante |
+| P-2 | Al rearmar, ¿la partida de la anulación se anula y se vuelve a hacer, en lugar de conservarse? | **Sí.** Mismos saldos con un solo camino; solo cambia su número. Cambia una frase de la decisión 3 de CT-ORI-d | Contador y representante |
+| P-3 | ¿Lleva cada línea su descripción? | **Sí:** dice al contador qué debe saldar en la transitoria | Representante |
+| P-4 | El IVA de un mes reabierto, ¿en un paso propio, CT-ORI-s, antes del primer cliente? | **Sí:** afecta a todas las compras y no solo a estas | Representante |
+| P-5 | ¿Se parte en h1, h2 y h3, y CT-ORI-p, q y r quedan con detalle visible? ¿Cuáles son obligatorios antes del primer cliente? | **Sí a partirlo.** Obligatorio, CT-ORI-p si el primer cliente usa Planilla con F posterior a E; q y r pueden esperar | Representante |
+| P-6 | Nota bancaria recogida y corregida: ¿la diferencia va contra la transitoria? | **Sí:** el gasto original también está ahí | Contador |
+| P-7 | Lo que el módulo olvida en todos los cortes, ¿se fecha el día de la anulación, aunque un mes intermedio abierto muestre la diferencia? | **Sí:** es lo ya respondido para Cultivos, y vale igual para recepciones y cheques sin inverso | Contador |
