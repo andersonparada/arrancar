@@ -65,7 +65,7 @@ trap 'detener; rm -f "$carpeta/pid"; exit 130' INT
 timeout --foreground "${SEGUNDOS_EN_PRIMER_PLANO:-540}" tail -n +1 -f --pid="$(cat "$carpeta/pid")" "$carpeta/salida"
 if [ $? = 124 ]; then
   echo
-  echo "Test Files  sin resultado todavía: SIGUE CORRIENDO. No es un FAIL ni un error: repita el mismo comando, sin cambiar el código, y verá el resultado."
+  echo "Test Files  sin resultado todavía: SIGUE CORRIENDO. No es un FAIL ni un error: repita el mismo comando, sin cambiar el código (los documentos sí), y verá el resultado."
   exit 75
 fi
 rm -f "$carpeta/pid"

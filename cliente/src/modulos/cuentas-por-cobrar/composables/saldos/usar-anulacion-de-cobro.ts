@@ -14,15 +14,20 @@ function lineaDeBancos({ forma, movimientoId }: CobroConDetalle): string | null 
   return forma === 'deposito' && movimientoId ? 'El movimiento que este cobro creó en Bancos también se anula.' : null;
 }
 
+const FORMAS_SIN_DINERO = ['solo_retenciones', 'cuenta_de_apertura'];
+
+const queSeAnula = ({ forma, numero, numeroImpreso }: CobroConDetalle): string =>
+  forma === 'cuenta_de_apertura' ? `la cuenta de apertura ${numero}` : `el recibo ${numeroImpreso ?? numero}`;
+
 /** Lo que va a pasar al anular, para leerlo antes de confirmar. */
 export function resumenDeAnulacion(cobro: CobroConDetalle): string {
   const lineas = [
-    `Se anula el recibo ${cobro.numeroImpreso ?? cobro.numero} de ${cobro.clienteNombre} por ${formatearMonto(cobro.monto)}.`,
+    `Se anula ${queSeAnula(cobro)} de ${cobro.clienteNombre} por ${formatearMonto(cobro.monto)}.`,
     'Las facturas que cubrió vuelven a deber, las retenciones quedan sin descontar y las diferencias perdonadas se anulan.',
   ];
   const deBancos = lineaDeBancos(cobro);
   if (deBancos) lineas.push(deBancos);
-  if (cobro.forma !== 'solo_retenciones') {
+  if (!FORMAS_SIN_DINERO.includes(cobro.forma)) {
     lineas.push('Si recibió el dinero y se lo regresa al cliente, use Devolver.');
   }
   if (cobro.forma === 'directo') lineas.push('Por ser un cobro directo, otra persona debe autorizarlo.');

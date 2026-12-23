@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LineaDeCobro, ReciboDeCobro } from '../../servicios/tipos-de-cobros';
+import { nombreDelTipo } from '../../textos';
 import {
   formaDeRecibirElDinero,
   seccionesDelRecibo,
@@ -12,7 +13,7 @@ const linea = (monto: string, cambios: Partial<LineaDeCobro> = {}): LineaDeCobro
   id: monto,
   cargoId: 'c',
   documento: 'A-123',
-  tipo: 'FACT',
+  tipo: 'factura',
   autorizacionFel: null,
   monto,
   vigente: true,
@@ -23,7 +24,33 @@ describe('recibo de cobro', () => {
   it('dice qué factura ampara, con la autorización si la tiene', () => {
     expect(textoDeLoQueAmpara(linea('1'))).toBe('Factura A-123');
     expect(textoDeLoQueAmpara(linea('1', { autorizacionFel: 'ABC-1' }))).toBe('Factura A-123 · autorización ABC-1');
-    expect(textoDeLoQueAmpara(linea('1', { tipo: 'XYZ' }))).toBe('XYZ A-123');
+    expect(textoDeLoQueAmpara(linea('1', { tipo: 'XYZ' }))).toBe('Documento A-123');
+  });
+
+  it('nombra cada documento como es, nunca por su código', () => {
+    const de = (tipo: string, documento: string) => textoDeLoQueAmpara(linea('1', { tipo, documento }));
+    expect(de('factura_pequeno_contribuyente', 'A-5')).toBe('Factura de pequeño contribuyente A-5');
+    expect(de('nota_de_debito', '3')).toBe('Nota de débito 3');
+    expect(de('otro_cargo', '5')).toBe('Otro cargo 5');
+    expect(de('comprobante_interno', 'CV-000123')).toBe('No. CV-000123');
+  });
+
+  it('la tabla tiene todos los tipos que envía el servidor', () => {
+    const tipos = [
+      'factura',
+      'factura_cambiaria',
+      'factura_pequeno_contribuyente',
+      'factura_pequeno_contribuyente_electronico',
+      'factura_contribuyente_agropecuario',
+      'factura_primario_pecuario',
+      'nota_de_debito',
+      'nota_de_credito',
+      'nota_de_abono',
+      'otro_cargo',
+      'comprobante_interno',
+    ];
+    expect(tipos.filter((tipo) => nombreDelTipo(tipo) === 'Documento')).toEqual([]);
+    expect(nombreDelTipo('FACT')).toBe('Documento');
   });
 
   it('separa lo pagado, lo retenido y lo perdonado, y no muestra lo que no hubo', () => {

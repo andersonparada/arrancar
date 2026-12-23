@@ -41,7 +41,7 @@ export function exigirCargoDelCobro(documento: DocumentoPorCobrar, clienteId: st
 export function exigirMontoDelCobro(
   forma: FormaDeCobroNuevo,
   montoCentavos: number,
-  { lineas, retenciones }: { lineas: readonly AplicacionACargo[]; retenciones: readonly RetencionPorAplicar[] },
+  { lineas, retenciones }: { lineas: readonly AplicacionACargo[]; retenciones: readonly unknown[] },
 ): void {
   if (forma === 'solo_retenciones') {
     if (montoCentavos !== 0 || lineas.length > 0) throw new CobroSinNada();
@@ -59,13 +59,18 @@ export const sumaDe = (lineas: readonly Pick<AplicacionACargo, 'montoCentavos'>[
 export const saldoAFavorDelCobro = (montoCentavos: number, lineas: readonly AplicacionACargo[]): number =>
   montoCentavos - sumaDe(lineas);
 
+interface LoQueSeCobra {
+  lineas: readonly AplicacionACargo[];
+  retenciones: ReadonlyArray<Pick<RetencionPorAplicar, 'cargoId' | 'montoCentavos'>>;
+}
+
 /**
  * Cada línea cabe en el saldo de su cargo y, junto con las retenciones del mismo cargo, tampoco lo pasa.
  * @throws AplicacionMayorQueElSaldo, RetencionMayorQueElSaldo
  */
 export function exigirQueCabenEnCadaCargo(
   cargos: ReadonlyMap<string, CargoParaCobrar>,
-  { lineas, retenciones }: { lineas: readonly AplicacionACargo[]; retenciones: readonly RetencionPorAplicar[] },
+  { lineas, retenciones }: LoQueSeCobra,
 ): void {
   const usado = new Map<string, number>();
   const sumar = (cargoId: string, centavos: number) => usado.set(cargoId, (usado.get(cargoId) ?? 0) + centavos);

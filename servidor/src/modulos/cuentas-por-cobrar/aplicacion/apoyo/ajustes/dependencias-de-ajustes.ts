@@ -6,6 +6,7 @@ import type { RepositorioDeAjustes, TopeDeAjustes } from '../../puertos/puertos-
 import type { ConsultasDeDocumentos } from '../../puertos/puertos-de-consultas.js';
 import type { MovimientosDeDocumentos, RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
+import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
 
 /** El recurso con que se auditan los ajustes de saldo. */
 export const RECURSO_DE_AJUSTES = 'cuentas-por-cobrar.ajustes';
@@ -21,6 +22,7 @@ export interface DependenciasDeAjustes {
   publicadorEventos: PublicadorEventos;
   auditoria: Auditoria;
   reloj: Reloj;
+  cargaInicial: CargaInicial;
 }
 
 /** Lo que las diferencias menores vigentes ya le bajaron a un documento, en centavos. */
