@@ -25,15 +25,6 @@ export class SalidaYaReclasificada extends ReglaDeNegocioInfringida {
   }
 }
 
-/** El archivo del acta no existe, es de otro dueño o ya se usó. */
-export class SoporteNoValido extends DatoInvalido {
-  readonly codigo = 'soporte_no_valido';
-
-  constructor() {
-    super('El archivo del soporte no sirve: súbalo de nuevo.');
-  }
-}
-
 /** El archivo solo vale con el número del acta o de la denuncia. */
 export class SoporteSinNumero extends DatoInvalido {
   readonly codigo = 'soporte_sin_numero';

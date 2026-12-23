@@ -1,5 +1,4 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { avisosDeObraEnUso } from '../../../dominio/aviso-de-obra-en-uso.js';
 import { aCentavosEnteros } from '../../../dominio/decimales.js';
 import { LineaNoRecibible } from '../../../dominio/errores-de-recepcion.js';
 import { exigirCapacidadDeLinea, exigirNotaAplicable, type LineaDeCompra } from '../../../dominio/linea-de-compra.js';
@@ -11,6 +10,7 @@ import { eventoDeCostoAjustado } from '../../kardex/eventos-de-recepciones.js';
 import { RegistradorDeDocumento } from '../../kardex/registrador-de-documento.js';
 import { documentoSegunLaVista } from '../../kardex/vista-del-kardex.js';
 import { avisosDeNotaSinMarca } from './aviso-de-nota.js';
+import { avisosDeObra } from './aviso-de-obra.js';
 import type { DependenciasDeRecepciones } from './dependencias-de-recepciones.js';
 
 export class RegistrarRebajaDeCosto {
@@ -47,7 +47,8 @@ export class RegistrarRebajaDeCosto {
         ),
         ...registro.eventosDeRecalculo,
       ]);
-      return { ...(await consultas.documento(documento.id)), avisos: [...avisos, ...avisosDeObraEnUso(desglose)] };
+      const deObras = await avisosDeObra(this.dependencias, operador, { registro: 'rebaja', desglose });
+      return { ...(await consultas.documento(documento.id)), avisos: [...avisos, ...deObras] };
     });
     return documentoSegunLaVista(dto, vista);
   }

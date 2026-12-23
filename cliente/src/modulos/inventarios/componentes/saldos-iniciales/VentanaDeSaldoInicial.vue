@@ -7,6 +7,7 @@ import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { EdicionDeSaldo, ReglasDelLote } from '../../composables/saldos-iniciales/edicion-de-saldo';
 import AvisoDeReferencias from '../compartido/AvisoDeReferencias.vue';
+import AvisoDeTrabajando from '../compartido/AvisoDeTrabajando.vue';
 
 /** Agregar o corregir un renglón del saldo inicial: lo que había de un artículo, en una bodega y lote, y lo que costó. */
 defineProps<{
@@ -121,6 +122,7 @@ const emit = defineEmits<{
           :error="errores.fechaDeCapa"
         />
       </div>
+      <AvisoDeTrabajando :activo="enviando" />
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>

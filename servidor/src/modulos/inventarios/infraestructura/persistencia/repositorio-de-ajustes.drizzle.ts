@@ -1,4 +1,5 @@
-import { asc, eq } from 'drizzle-orm';
+import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
+import { and, asc, eq } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -7,14 +8,11 @@ import type {
   CorreccionDeLinea,
   CostoDeLinea,
   LineaDeAjusteGuardada,
-  LineaPorCompletar,
-  SoporteCompletado,
   RepositorioDeAjustes,
 } from '../../aplicacion/puertos/repositorio-de-ajustes.js';
 import { aCentavosEnteros, aDiezmilesimas, deCentavosEnteros, deDiezmilesimas } from '../../dominio/decimales.js';
 import { ajustes } from './ajustes.tablas.js';
 import { documentos } from './documentos.tablas.js';
-import { completarSoporte, lineaPorCompletar } from './soporte-posterior.consultas.js';
 import { lineasDeAjuste } from './lineas-de-ajuste.tablas.js';
 
 type FilaDeLinea = typeof lineasDeAjuste.$inferSelect;
@@ -30,6 +28,7 @@ function aLinea(fila: FilaDeLinea): LineaDeAjusteGuardada {
     movimientoDeOrigenId: fila.movimientoDeOrigenId,
     soporteNumero: fila.soporteNumero,
     soporteArchivoId: fila.soporteArchivoId,
+    soporteFecha: fila.soporteFecha,
     costoTotal: fila.costoTotal === null ? null : aCentavosEnteros(fila.costoTotal),
     requiereFactura: fila.requiereFactura,
     observacion: fila.observacion,
@@ -115,19 +114,16 @@ export class RepositorioDeAjustesDrizzle implements RepositorioDeAjustes {
       .where(eq(lineasDeAjuste.id, lineaId));
   }
 
-  async corregirLinea(lineaId: string, { causa, soporteNumero, costoTotal }: CorreccionDeLinea): Promise<void> {
-    await transaccionEnCurso()
+  async corregirLinea(
+    { ajusteId, lineaId }: { ajusteId: string; lineaId: string },
+    { costoTotal, ...cambio }: CorreccionDeLinea,
+  ): Promise<void> {
+    const cambiadas = await transaccionEnCurso()
       .update(lineasDeAjuste)
-      .set({ causa, soporteNumero, costoTotal: costoTotal === null ? null : deCentavosEnteros(costoTotal) })
-      .where(eq(lineasDeAjuste.id, lineaId));
-  }
-
-  lineaPorCompletar(ajusteId: string, lineaId: string): Promise<LineaPorCompletar | null> {
-    return lineaPorCompletar(ajusteId, lineaId);
-  }
-
-  completarSoporte(lineaId: string, soporte: SoporteCompletado): Promise<void> {
-    return completarSoporte(lineaId, soporte);
+      .set({ ...cambio, costoTotal: costoTotal === null ? null : deCentavosEnteros(costoTotal) })
+      .where(and(eq(lineasDeAjuste.ajusteId, ajusteId), eq(lineasDeAjuste.id, lineaId)))
+      .returning({ id: lineasDeAjuste.id });
+    if (cambiadas.length === 0) throw new RecursoNoEncontrado('La línea del ajuste');
   }
 
   async documentoDelAjuste(ajusteId: string): Promise<string | null> {

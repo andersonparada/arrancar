@@ -25,6 +25,8 @@ describe('completar el soporte de un faltante', () => {
     const completo = { ...soporteDeLaLinea(linea({ soporteNumero: 'A-1' })), archivo: {} as File };
     expect(completo.numero).toBe('A-1');
     expect(erroresDeSoporte(completo)).toEqual({});
+    const conArchivo = soporteDeLaLinea(linea({ soporteNumero: 'A-1', tieneArchivo: true }));
+    expect(erroresDeSoporte(conArchivo)).toEqual({});
   });
 
   it('avisa de la marca según la causa, y solo si la línea está marcada', () => {

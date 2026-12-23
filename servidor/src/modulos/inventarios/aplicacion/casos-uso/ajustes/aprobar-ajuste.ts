@@ -4,6 +4,7 @@ import { exigirOtroAprobador, exigirPorAprobar } from '../../../dominio/ajuste.j
 import { ajusteSegunLaVista, type AjusteDto } from '../../dto/ajuste.dto.js';
 import type { VistaDelKardex } from '../../dto/documento.dto.js';
 import type { AjusteGuardado } from '../../puertos/repositorio-de-ajustes.js';
+import { avisosDeLoYaFacturado } from '../soporte-y-factura/avisos-al-corregir-facturado.js';
 import { AprobadorDeAjuste } from './aprobador-de-ajuste.js';
 import type { DependenciasDeAjustes } from './dependencias-de-ajustes.js';
 
@@ -41,7 +42,8 @@ export class AprobarAjuste {
       const aprobado = await this.aprobador.aprobar(operador, ajuste);
       const dto = await consultasDeAjustes.obtener(ajusteId);
       await publicadorEventos.publicar(aprobado.eventos);
-      return { ...dto, avisos: aprobado.avisos };
+      const facturado = await avisosDeLoYaFacturado(this.dependencias, ajuste.lineas);
+      return { ...dto, avisos: [...aprobado.avisos, ...facturado] };
     });
     return ajusteSegunLaVista(dto, vista);
   }

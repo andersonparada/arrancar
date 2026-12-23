@@ -5,6 +5,8 @@ import { exigirPorAprobar } from '../../../dominio/ajuste.js';
 import { ajusteSegunLaVista, type AjusteDto, type SolicitudDeSoporte } from '../../dto/ajuste.dto.js';
 import type { VistaDelKardex } from '../../dto/documento.dto.js';
 import type { AjusteGuardado, LineaDeAjusteGuardada } from '../../puertos/repositorio-de-ajustes.js';
+import { borrarSiNadieLoUsa } from '../soporte-y-factura/borrar-reemplazado.js';
+import type { DependenciasDeSoporteYFactura } from '../soporte-y-factura/dependencias.js';
 import { buscarBloqueando } from './aprobar-ajuste.js';
 import { RECURSO_DE_AJUSTES, type DependenciasDeAjustes } from './dependencias-de-ajustes.js';
 
@@ -18,10 +20,11 @@ function lineaDe(ajuste: AjusteGuardado, lineaId: string): LineaDeAjusteGuardada
  * Sube o reemplaza el archivo del soporte (acta o certificación de la denuncia) de una línea de un ajuste por aprobar:
  * el soporte completo (número y archivo) es lo que exceptúa el faltante del IVA (§6.8). Va en tres tiempos para no
  * retener una conexión mientras qpdf revisa el PDF: una unidad corta que falla rápido, la revisión fuera de toda
- * transacción y la unidad que bloquea el ajuste y guarda. Si ya había archivo, se borra y la auditoría lo anota.
+ * transacción y la unidad que bloquea el ajuste y guarda. Si ya había archivo, se borra
+ * (salvo que otra línea lo use) y la auditoría lo anota.
  */
 export class SubirSoporteDeAjuste {
-  constructor(private readonly dependencias: DependenciasDeAjustes) {}
+  constructor(private readonly dependencias: DependenciasDeSoporteYFactura) {}
 
   /**
    * @throws RecursoNoEncontrado si el ajuste o la línea no existen o no se ven.
@@ -36,7 +39,7 @@ export class SubirSoporteDeAjuste {
       const { ajuste, linea } = await this.cargarPorAprobar(pedido, true);
       const guardado = await soportes.guardarRevisado(operador, revisado, { recursoDueno: RECURSO_DE_AJUSTES });
       await this.dependencias.ajustes.ponerSoporte(linea.id, guardado.id);
-      if (linea.soporteArchivoId) await soportes.eliminar(linea.soporteArchivoId, RECURSO_DE_AJUSTES);
+      await borrarSiNadieLoUsa(this.dependencias, { anterior: linea.soporteArchivoId });
       await this.dependencias.auditoria.registrar({
         recurso: RECURSO_DE_AJUSTES,
         registroId: ajuste.id,

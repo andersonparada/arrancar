@@ -14,6 +14,7 @@ import {
   hallazgoDeMesesAtrasados,
   hallazgoDeNotasAntiguas,
   hallazgoDeSoportesAntiguos,
+  hallazgoDeSoportesRetirados,
   hallazgoDePartidasSinContabilizar,
   hallazgoDeRegistrosTardios,
   hallazgoDelCorteDeProveedores,
@@ -105,6 +106,7 @@ export class ArmadorDeRevision {
       ...hallazgoDeRegistrosTardios(await consultas.registrosTardios(clave)),
       ...hallazgoDeNotasAntiguas(await consultas.hechosConAviso(clave, 'nota_de_ejercicio_anterior')),
       ...hallazgoDeSoportesAntiguos(await consultas.hechosConAviso(clave, 'soporte_de_ejercicio_anterior')),
+      ...hallazgoDeSoportesRetirados(await consultas.hechosConAviso(clave, 'soporte_retirado_de_ejercicio_anterior')),
     ];
   }
 

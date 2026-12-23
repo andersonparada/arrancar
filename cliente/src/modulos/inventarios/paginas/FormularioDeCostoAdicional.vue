@@ -60,7 +60,7 @@ const volver = {
         @quitar-todas="desmarcarVisibles"
       />
     </TarjetaBase>
-    <AyudaDeObraEnUso />
+    <AyudaDeObraEnUso registro="costo" />
     <AvisoDeTrabajando :activo="enviando" />
     <div class="flex justify-end gap-2">
       <BotonBase variante="secundario" @click="router.push(volver.ruta)">Cancelar</BotonBase>

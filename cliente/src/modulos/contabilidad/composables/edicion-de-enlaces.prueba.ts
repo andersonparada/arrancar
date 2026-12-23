@@ -263,7 +263,9 @@ describe('mensaje al quitar según el caso', () => {
     );
   });
 
-  it('el opcional no detiene nada', () => {
-    expect(consecuenciaDeQuitar(rol('r', { opcional: true }), fila(null))).toContain('No se detiene nada.');
+  it('el opcional avisa que la otra cuenta también debe estar enlazada', () => {
+    expect(consecuenciaDeQuitar(rol('r', { opcional: true }), fila(null))).toContain(
+      'Si la cuenta que se usa en su lugar tampoco está enlazada',
+    );
   });
 });

@@ -1,20 +1,30 @@
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
-import type { AjusteDto, FiltrosDeAjustes, LineaDeAjusteDto } from '../aplicacion/dto/ajuste.dto.js';
-import type { ConsultasDeAjustes, ConsultasDeCorrecciones } from '../aplicacion/puertos/entorno-de-ajustes.js';
+import type { AjusteDto, FiltrosDeAjustes } from '../aplicacion/dto/ajuste.dto.js';
+import { soporteYFacturaDeAjuste, soporteYFacturaDeLinea } from '../aplicacion/dto/soporte-y-factura.dto.js';
+import type {
+  ConsultasDeAjustes,
+  ConsultasDeCorrecciones,
+  DatosFiscalesParaIva,
+} from '../aplicacion/puertos/entorno-de-ajustes.js';
+import type { LineaConFactura } from '../aplicacion/puertos/soporte-y-factura.js';
+import {
+  costosEnMemoria,
+  lineaConFacturaEnMemoria,
+  lineaDtoEnMemoria,
+  respuestaEnMemoria,
+  type ExtrasDeLinea,
+} from './costos-de-faltantes-en-memoria.js';
+import { FiscalFijo } from './dobles-del-entorno-de-ajustes.js';
 import type {
   AjusteGuardado,
   CambioDeEstadoDeAjuste,
   CorreccionDeLinea,
   CostoDeLinea,
-  LineaPorCompletar,
   RepositorioDeAjustes,
-  SoporteCompletado,
 } from '../aplicacion/puertos/repositorio-de-ajustes.js';
 import type { SalidaCorregible } from '../dominio/correccion-de-salida.js';
 import type { EntradaParaSobrante, OrigenDeEntrada } from '../dominio/costeo/ultima-entrada.js';
-import { deCentavosEnteros, deDiezmilesimas } from '../dominio/decimales.js';
 import type { KardexEnMemoria } from './dobles-del-kardex.js';
-import { conSoporteDeLaLinea } from '../dominio/soporte-de-faltante.js';
 
 /** Los ajustes en memoria: guardan y cambian de estado igual que la base, y arman su DTO con el kardex en memoria. */
 const SIN_APROBACION = { aprobadoEn: null, aprobadoPorNombre: null, autoaprobada: false };
@@ -22,10 +32,13 @@ const SIN_APROBACION = { aprobadoEn: null, aprobadoPorNombre: null, autoaprobada
 export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjustes {
   readonly guardados = new Map<string, AjusteGuardado>();
   readonly bloqueados: string[] = [];
-  /** Lo que la aprobación congela de cada línea: su movimiento y si el faltante tenía soporte. */
-  private readonly alAprobar = new Map<string, Pick<CostoDeLinea, 'conSoporte' | 'movimientoId'>>();
+  /** Lo que la línea gana al aprobarse y después: movimiento, soporte y respuesta de la factura. */
+  readonly extras = new Map<string, ExtrasDeLinea>();
 
-  constructor(private readonly kardex: KardexEnMemoria) {}
+  constructor(
+    private readonly kardex: KardexEnMemoria,
+    private readonly fiscal: DatosFiscalesParaIva = new FiscalFijo(),
+  ) {}
 
   async agregar(ajuste: AjusteGuardado): Promise<void> {
     this.guardados.set(ajuste.id, structuredClone(ajuste));
@@ -42,12 +55,15 @@ export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjuste
   }
 
   async rechazar(id: string, cambio: CambioDeEstadoDeAjuste): Promise<void> {
-    this.guardados.get(id)!.estado = 'rechazado';
-    this.motivos.set(id, cambio.motivo ?? '');
+    this.dejar(id, 'rechazado', cambio);
   }
 
   async anular(id: string, cambio: CambioDeEstadoDeAjuste): Promise<void> {
-    this.guardados.get(id)!.estado = 'anulado';
+    this.dejar(id, 'anulado', cambio);
+  }
+
+  private dejar(id: string, estado: 'rechazado' | 'anulado', cambio: CambioDeEstadoDeAjuste): void {
+    this.guardados.get(id)!.estado = estado;
     this.motivos.set(id, cambio.motivo ?? '');
   }
 
@@ -55,34 +71,16 @@ export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjuste
     const linea = [...this.guardados.values()].flatMap((a) => a.lineas).find((l) => l.id === lineaId)!;
     linea.costoTotal = costo.costoTotal;
     linea.requiereFactura = costo.requiereFactura;
-    this.alAprobar.set(lineaId, { conSoporte: costo.conSoporte, movimientoId: costo.movimientoId });
+    const { conSoporte, movimientoId, origenConSoporte } = costo;
+    this.extras.set(lineaId, { conSoporte, movimientoId, origenConSoporte });
   }
 
   async ponerSoporte(lineaId: string, archivoId: string | null): Promise<void> {
     [...this.guardados.values()].flatMap((a) => a.lineas).find((l) => l.id === lineaId)!.soporteArchivoId = archivoId;
   }
 
-  async corregirLinea(lineaId: string, cambio: CorreccionDeLinea): Promise<void> {
-    const linea = [...this.guardados.values()].flatMap((a) => a.lineas).find((l) => l.id === lineaId)!;
-    Object.assign(linea, cambio);
-  }
-
-  async lineaPorCompletar(ajusteId: string, lineaId: string): Promise<LineaPorCompletar | null> {
-    const linea = this.guardados.get(ajusteId)?.lineas.find((l) => l.id === lineaId);
-    if (!linea) return null;
-    const { soporteNumero, soporteArchivoId } = linea;
-    const congelado = this.alAprobar.get(lineaId) ?? { conSoporte: null, movimientoId: '' };
-    return { id: lineaId, soporteNumero, soporteArchivoId, ...congelado };
-  }
-
-  async completarSoporte(lineaId: string, soporte: SoporteCompletado): Promise<void> {
-    const { soporteNumero, soporteArchivoId } = soporte;
-    await this.corregirSoporte(lineaId, { soporteNumero, soporteArchivoId });
-    this.alAprobar.get(lineaId)!.conSoporte = true;
-  }
-
-  private async corregirSoporte(lineaId: string, cambio: object): Promise<void> {
-    const linea = [...this.guardados.values()].flatMap((a) => a.lineas).find((l) => l.id === lineaId)!;
+  async corregirLinea(destino: { lineaId: string }, cambio: CorreccionDeLinea): Promise<void> {
+    const linea = [...this.guardados.values()].flatMap((a) => a.lineas).find((l) => l.id === destino.lineaId)!;
     Object.assign(linea, cambio);
   }
 
@@ -103,7 +101,7 @@ export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjuste
   async obtener(id: string): Promise<AjusteDto> {
     const a = this.guardados.get(id);
     if (!a) throw new RecursoNoEncontrado('El ajuste');
-    const lineas = a.lineas.map((l) => this.lineaDto(l));
+    const soporte = await this.soporteDe(a);
     return {
       id: a.id,
       numero: a.numero,
@@ -119,38 +117,47 @@ export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjuste
       motivoDeRechazo: a.estado === 'rechazado' ? (this.motivos.get(id) ?? null) : null,
       motivoDeAnulacion: a.estado === 'anulado' ? (this.motivos.get(id) ?? null) : null,
       documentoId: await this.documentoDelAjuste(id),
-      requiereFactura: lineas.some((l) => l.requiereFactura),
+      requiereFactura: soporte.lineas.some((l) => l.requiereFactura),
       avisos: [],
-      lineas,
+      ...soporte.delAjuste,
+      lineas: soporte.lineas,
     };
   }
 
-  private lineaDto(l: AjusteGuardado['lineas'][number]): LineaDeAjusteDto {
-    const articulo = this.kardex.articulosDelCatalogo.get(l.articuloId);
-    return {
-      id: l.id,
-      articuloId: l.articuloId,
-      articuloCodigo: articulo?.codigo ?? '',
-      articuloNombre: articulo?.nombre ?? '',
-      loteId: l.loteId,
-      loteCodigo: null,
-      cantidad: deDiezmilesimas(l.cantidad),
-      unidadBaseNombre: 'Libra',
-      causa: l.causa,
-      movimientoDeOrigenId: l.movimientoDeOrigenId,
-      soporteNumero: l.soporteNumero,
-      tieneArchivo: l.soporteArchivoId !== null,
-      conSoporte: conSoporteDeLaLinea(l),
-      costoTotal: l.costoTotal === null ? null : deCentavosEnteros(l.costoTotal),
-      requiereFactura: l.requiereFactura,
-      observacion: l.observacion,
-    };
+  private async soporteDe(a: AjusteGuardado) {
+    const facturas = a.lineas.map((l) => this.lineaConFactura(l));
+    const regimenDeIva = await this.fiscal.regimenDeIvaEn(a.fecha);
+    const contexto = { estadoDelAjuste: a.estado, regimenDeIva, lineas: facturas };
+    const costos = await costosEnMemoria(this.kardex, facturas);
+    const lineas = a.lineas.map((l, indice) => {
+      const costo = l.requiereFactura ? costos.get(l.id) : undefined;
+      const respuesta = respuestaEnMemoria(this.extras.get(l.id));
+      return {
+        ...lineaDtoEnMemoria(l, this.kardex),
+        ...soporteYFacturaDeLinea(facturas[indice]!, { ...contexto, costo }, respuesta),
+      };
+    });
+    return { lineas, delAjuste: soporteYFacturaDeAjuste(contexto, lineas) };
+  }
+
+  lineaConFactura(linea: AjusteGuardado['lineas'][number]): LineaConFactura {
+    return lineaConFacturaEnMemoria(linea, this.extras.get(linea.id));
   }
 }
 
 /** Lo que el kardex en memoria sabe de las salidas que se corrigen y de las entradas que dan el costo a un sobrante. */
 export class CorreccionesEnMemoria implements ConsultasDeCorrecciones {
-  constructor(private readonly kardex: KardexEnMemoria) {}
+  constructor(
+    private readonly kardex: KardexEnMemoria,
+    private readonly ajustes?: AjustesEnMemoria,
+  ) {}
+
+  /** La causa y el soporte del faltante que creó esa salida, si fue un ajuste. */
+  private faltanteDe(movimientoId: string) {
+    const lineas = [...(this.ajustes?.guardados.values() ?? [])].flatMap((a) => a.lineas);
+    const linea = lineas.find((l) => this.ajustes!.extras.get(l.id)?.movimientoId === movimientoId);
+    return linea ? { causa: linea.causa, conSoporte: this.ajustes!.extras.get(linea.id)!.conSoporte } : {};
+  }
 
   async salida(movimientoId: string): Promise<SalidaCorregible | null> {
     const m = this.kardex.movimientos.find((candidato) => candidato.id === movimientoId);
@@ -174,6 +181,7 @@ export class CorreccionesEnMemoria implements ConsultasDeCorrecciones {
       localidadId: d.localidadId,
       departamentoId: d.departamentoId,
       activoFijoId: d.activoFijoId,
+      ...this.faltanteDe(m.id),
     };
   }
 

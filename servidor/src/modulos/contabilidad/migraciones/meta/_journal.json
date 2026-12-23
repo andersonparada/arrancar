@@ -211,6 +211,13 @@
       "when": 1798043061202,
       "tag": "0029_pl_8g_permiso_de_resolver_hechos",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798051731196,
+      "tag": "0030_inv_sf_aviso_del_soporte_retirado",
+      "breakpoints": true
     }
   ]
 }

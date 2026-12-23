@@ -6,7 +6,6 @@ import {
   type EntradaPesable,
   type OrigenDeCostoAdicional,
 } from '../../../dominio/costo-adicional.js';
-import { avisosDeObraEnUso } from '../../../dominio/aviso-de-obra-en-uso.js';
 import { aCentavosEnteros } from '../../../dominio/decimales.js';
 import { LineaNoRecibible } from '../../../dominio/errores-de-recepcion.js';
 import { exigirCapacidadDeLinea, exigirRecibible, type LineaDeCompra } from '../../../dominio/linea-de-compra.js';
@@ -16,6 +15,7 @@ import { EmisorDeCostos } from '../../kardex/emisor-de-costos.js';
 import { eventoDeCostoAjustado } from '../../kardex/eventos-de-recepciones.js';
 import { RegistradorDeDocumento } from '../../kardex/registrador-de-documento.js';
 import { documentoSegunLaVista } from '../../kardex/vista-del-kardex.js';
+import { avisosDeObra } from '../recepciones/aviso-de-obra.js';
 import type { DependenciasDeRecepciones } from '../recepciones/dependencias-de-recepciones.js';
 
 type Hecho = Parameters<typeof eventoDeCostoAjustado>[0];
@@ -73,7 +73,7 @@ export class RegistrarCostoAdicional {
       eventoDeCostoAjustado(hecho, desglose),
       ...registro.eventosDeRecalculo,
     ]);
-    return avisosDeObraEnUso(desglose);
+    return avisosDeObra(this.dependencias, operador, { registro: 'costo', desglose });
   }
 
   private async planear(solicitud: SolicitudDeCostoAdicional) {

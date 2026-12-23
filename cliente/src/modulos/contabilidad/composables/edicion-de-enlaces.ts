@@ -146,16 +146,19 @@ function faltantesSinGeneral(rol: RolDeEnlace, llaves: LlavesDelRol): number {
 }
 
 const YA_CONTABILIZADO = ' Lo ya contabilizado no cambia.';
+/** La regla que reemplaza a la cuenta quitada también necesita su enlace. */
+const SIN_LA_OTRA_CUENTA =
+  ' Si la cuenta que se usa en su lugar tampoco está enlazada, lo que llegue quedará por contabilizar hasta que la enlace.';
 
 /** Lo que pasa con lo que llegue de los módulos si se quita el enlace de la fila, según las reglas de búsqueda. */
 export function consecuenciaDeQuitar(rol: RolDeEnlace, fila: FilaDeEnlace): string {
-  if (fila.siFalta) return `Sin cuenta propia, ${fila.siFalta}. No se detiene nada.${YA_CONTABILIZADO}`;
+  if (fila.siFalta) return `Sin cuenta propia, ${fila.siFalta}.${SIN_LA_OTRA_CUENTA}${YA_CONTABILIZADO}`;
   return consecuenciaSinOtraRegla(rol, fila);
 }
 
 function consecuenciaSinOtraRegla(rol: RolDeEnlace, fila: FilaDeEnlace): string {
   if (rol.opcional)
-    return `Sin esta cuenta, ${rol.siFalta ?? 'el hecho se contabiliza con otra regla'}. No se detiene nada.${YA_CONTABILIZADO}`;
+    return `Sin esta cuenta, ${rol.siFalta ?? 'el hecho se contabiliza con otra regla'}.${SIN_LA_OTRA_CUENTA}${YA_CONTABILIZADO}`;
   const general = enlaceDe(rol, null);
   if (fila.llave !== null && general)
     return `Lo de este registro pasará a usar la cuenta general ${general.cuentaCodigo} ${general.cuentaNombre}.${YA_CONTABILIZADO}`;

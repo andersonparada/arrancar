@@ -21,7 +21,11 @@ import { esquemaContabilidad } from './esquema.tablas.js';
 const enSql = (valores: readonly string[]) => sql.raw(valores.map((valor) => `'${valor}'`).join(', '));
 const delaEmpresa = sql.raw(`empresa_id = ${empresaDeLaTransaccion}`);
 
-const AVISOS = ['nota_de_ejercicio_anterior', 'soporte_de_ejercicio_anterior'] as const;
+const AVISOS = [
+  'nota_de_ejercicio_anterior',
+  'soporte_de_ejercicio_anterior',
+  'soporte_retirado_de_ejercicio_anterior',
+] as const;
 const avisoValido = (columna: AnyPgColumn) => sql`${columna} is null or ${columna} in (${enSql(AVISOS)})`;
 
 /**

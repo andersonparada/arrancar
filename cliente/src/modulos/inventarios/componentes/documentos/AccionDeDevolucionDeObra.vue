@@ -4,6 +4,7 @@ import { toRef } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
+import AvisoDeTrabajando from '../compartido/AvisoDeTrabajando.vue';
 import { usarDevolucionDeObra } from '../../composables/documentos/usar-devolucion-de-obra';
 import type { Documento } from '../../servicios/documentos.api';
 
@@ -39,6 +40,7 @@ const { edicion, enviando, errores, abrir, guardar } = usarDevolucionDeObra(toRe
         :error="errores[`renglones.${indice}.cantidad`]"
       />
       <CampoTexto v-model="edicion.observaciones" etiqueta="Observaciones" multilinea :error="errores.observaciones" />
+      <AvisoDeTrabajando :activo="enviando" />
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="edicion.abierta = false">Cancelar</BotonBase>

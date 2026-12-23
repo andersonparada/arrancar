@@ -7858,6 +7858,22 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   mano: LV-9 solo deja lista su valoración y guardarla llega con CXC-5t, obligatorio antes de la primera empresa en producción que cobre con tarjeta y esté en el
   régimen general del IVA. «Cambiar período» muestra las fechas, avisa antes de guardar sin bloquear y no se ofrece en el IVA sin constancia. Sin migración,
   permisos ni variables. Detalle al final de `docs/modulos/diseno-cuentas-por-cobrar-y-ventas.md`.
+- **2026-12-23, Inventarios INV-SF: diseño de datos.** La respuesta a «Requiere factura» («Facturado» o «No se factura») se guarda en la misma línea del
+  ajuste: diez columnas en `inventarios.lineas_de_ajuste`, sin configuración nueva. El soporte de un faltante aprobado se podrá corregir o
+  retirar con motivo, sin borrar el archivo anterior; retirarlo hace la partida contraria. Quien aprueba podrá adjuntar el acta de un faltante de inventario
+  físico (hoy no puede sin el permiso de registrar) y el cierre mensual avisará de los faltantes sin factura. Son nueve commits en el servidor; las pantallas van en
+  **INV-SFc**. **Corregido el mismo día** con los dictámenes de `contador-guatemala`, `seguridad` y `arquitecto-de-datos` y la respuesta del representante:
+  tabla `inventarios.archivos_desligados` (lo que respaldó una línea aprobada no se borra ni se vuelve a ligar), permiso `inventarios.ajustes.facturar`, «No se
+  factura» con costo Q0.00, otra persona para corregir el soporte, y la partida al anular un error de registro si el soporte cambió después. Se puede programar.
+  Detalle al final de `docs/modulos/diseno-inventarios.md`, «INV-SF: diseño de datos
+  (2026-12-23)».
+- **2026-12-23, Inventarios INV-SF: servidor hecho.** Factura del faltante («Facturado» y «No se factura», con permiso `inventarios.ajustes.facturar`), corregir y retirar
+  el soporte con su partida, número y fecha mientras el ajuste espera, aviso del cierre mensual, factura por línea en el reporte y textos de los avisos. Falta
+  **INV-SFc** (pantallas). Pendientes en `docs/modulos/diseno-inventarios.md`, «Hecho al programar».
+- **2026-12-23, Inventarios INV-SFc: pantallas hechas.** Factura y soporte del faltante en la ficha del ajuste (varias líneas a la vez), causa y acta de un inventario físico antes de aprobar y filtro de facturas pendientes. Detalle en `docs/modulos/diseno-inventarios.md`, «Pantallas hechas».
+- **2026-12-23, Inventarios INV-SF: correcciones de la revisión del código.** Vaciar el número del soporte mientras el ajuste espera ya no da error; dejar sin soporte una línea sin salida
+  conocida responde 409; el costo por facturar toma los repartos en proporción a lo que sigue faltando; y la ayuda y el aviso de la obra en uso dependen de los módulos activos.
+  Paso nuevo **INV-OBR** («Costo de una obra en uso»), antes de la primera empresa en producción con Inventarios y Activos fijos. Detalle en `docs/modulos/diseno-inventarios.md`.
 
 - **2026-12-22, CT-ORI-f (la carga inicial, los costos anulados y los módulos apagados frente a la apertura): diseño de datos.** Un disparador
   diferido de Contabilidad (`0028`) impide reabrir la carga inicial con la apertura armada y el módulo apagado; no se elimina un activo si un costo

@@ -8,6 +8,7 @@ import type {
   LectorDePoliticaDeAjustes,
 } from '../../puertos/entorno-de-ajustes.js';
 import type { RepositorioDeAjustes } from '../../puertos/repositorio-de-ajustes.js';
+import type { RepositorioDeSoporteYFactura } from '../../puertos/soporte-y-factura.js';
 
 /** El recurso de la auditoría de los ajustes y el `recurso_dueno` de los archivos de sus soportes. */
 export const RECURSO_DE_AJUSTES = RECURSO_DE_SOPORTES_DE_AJUSTE;
@@ -23,4 +24,5 @@ export interface DependenciasDeAjustes extends DependenciasDelKardex {
   fiscal: DatosFiscalesParaIva;
   politica: LectorDePoliticaDeAjustes;
   soportes: DocumentosProtegidos;
+  soporteYFactura: RepositorioDeSoporteYFactura;
 }

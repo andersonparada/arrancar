@@ -41,6 +41,18 @@ describe('soportes de los ajustes', () => {
     expect(e.soportes.guardados.size).toBe(1);
   });
 
+  it('al reemplazarlo no borra el archivo que otra línea usa', async () => {
+    await e.subirSoporte(ajusteId, lineaId);
+    const [compartido] = [...e.soportes.guardados.keys()];
+    const otro = await e.registrarAjuste([e.linea('-5', { causa: 'robo_o_hurto', soporteNumero: 'Denuncia 1' })]);
+    e.ajustes.guardados.get(otro.id)!.lineas[0]!.soporteArchivoId = compartido!;
+
+    await e.subirSoporte(ajusteId, lineaId);
+
+    expect(e.soportes.guardados.has(compartido!)).toBe(true);
+    expect(e.soportes.guardados.size).toBe(2);
+  });
+
   it('el ajuste ya aprobado no admite otro archivo y ni se revisa', async () => {
     await e.aprobarAjuste(ajusteId);
 

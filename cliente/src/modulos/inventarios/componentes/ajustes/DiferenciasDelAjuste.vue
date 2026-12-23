@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { admiteSoportes } from '../../composables/ajustes/detalles-de-ajuste';
-import { admiteCompletarSoporte } from '../../composables/ajustes/soporte-posterior';
+import type { AccionDeLinea } from '../../composables/ajustes/soporte-mientras-espera';
 import type { Ajuste, LineaDeAjuste } from '../../servicios/ajustes.api';
 import LineaDelAjuste from './LineaDelAjuste.vue';
 
@@ -10,7 +10,7 @@ defineProps<{ ajuste: Ajuste; lineaOcupada: string | null }>();
 const emit = defineEmits<{
   subir: [linea: LineaDeAjuste, archivo: File | undefined];
   abrir: [linea: LineaDeAjuste];
-  completar: [linea: LineaDeAjuste];
+  accion: [accion: AccionDeLinea, linea: LineaDeAjuste];
 }>();
 </script>
 
@@ -20,14 +20,14 @@ const emit = defineEmits<{
     <ul class="mt-2 divide-y divide-tierra-100 dark:divide-tierra-800">
       <li v-for="linea in ajuste.lineas" :key="linea.id">
         <LineaDelAjuste
+          :ajuste="ajuste"
           :linea="linea"
           :admite-soporte="admiteSoportes(ajuste)"
-          :completable="admiteCompletarSoporte(ajuste, linea)"
           :pide-factura="linea.requiereFactura && ajuste.estado !== 'anulado'"
           :ocupada="lineaOcupada === linea.id"
           @subir="(archivo) => emit('subir', linea, archivo)"
           @abrir="emit('abrir', linea)"
-          @completar="emit('completar', linea)"
+          @accion="(accion) => emit('accion', accion, linea)"
         />
       </li>
     </ul>

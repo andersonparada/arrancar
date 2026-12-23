@@ -29,7 +29,7 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
         multilinea
         :longitud-maxima="300"
         contar
-        ayuda="Por qué se hace; queda registrado en la auditoría."
+        ayuda="Por qué se hace; queda registrado en la auditoría. No escriba DPI ni datos personales."
         :error="errores.motivo"
       />
       <AvisoDeTrabajando :activo="enviando" />
