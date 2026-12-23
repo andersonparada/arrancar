@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import { exigirCuadreConElAuxiliar } from '../../../dominio/cuadre-de-la-liquidacion.js';
+import { ArticuloDeRentaSinResolver } from '../../../dominio/errores-de-ajuste-de-renta.js';
 import { CicloCerrado } from '../../../dominio/eventos-de-cierres.js';
 import type { ResultadoDeCierreDto, SolicitudDeCierre, VistaDeCierres } from '../../dto/cierre.dto.js';
 import { cicloExistente } from '../ciclos/dependencias-de-ciclos.js';
@@ -29,7 +30,7 @@ export class CerrarCiclo {
    * @throws RecursoNoEncontrado si el ciclo no existe o el operador no lo ve.
    * @throws CierreSinCuadrar si la fila de liquidación del auxiliar no es igual a lo que va a Inventarios.
    * @throws CierreDeFormacion, CicloNoAbierto, CicloSinCosecha, FechaDeCierreAnterior, MovimientoPosteriorAlCierre,
-   *   FechaDeCierreCerrada, RentaPasaDeLaCosechaAlCerrar, MontoDelCierreSinPermiso y lo que responda Inventarios (mes cerrado…).
+   *   FechaDeCierreCerrada, RentaPasaDeLaCosechaAlCerrar, ArticuloDeRentaSinResolver, MontoDelCierreSinPermiso y lo que responda Inventarios (mes cerrado…).
    */
   ejecutar(
     operador: Operador,
@@ -46,7 +47,9 @@ export class CerrarCiclo {
     const { cicloId, solicitud, vista } = entrada;
     const ciclo = await cicloExistente(ciclos, cicloId);
     const anterior = await consultasDeCiclos.obtener(cicloId);
-    const preparado = await this.preparador.preparar(operador, { ciclo, solicitud, verCostos: vista.verCostos });
+    const { verCostos } = vista;
+    const preparado = await this.preparador.preparar(operador, { ciclo, solicitud, verCostos, alCerrar: true });
+    exigirProductosResueltos(preparado);
     const cierreId = Identificador.nuevo<'Cierre'>().valor;
     const { fecha, liquidacion } = preparado;
     const ajuste = await ajustarEnInventarios(inventario, operador, { cierreId, fecha, ajustes: liquidacion.ajustes });
@@ -77,6 +80,11 @@ export class CerrarCiclo {
     const ajustados = await ajustesDeRentaDelCierre(renta, operador, entrada);
     await publicadorDeEventos.publicar([...ajustados, new CicloCerrado(eventoDe(entrada.ciclo, entrada))]);
   }
+}
+
+/** La propuesta muestra lo pendiente; cerrar sin resolverlo se rechaza, antes de escribir nada. */
+function exigirProductosResueltos({ rentasPorResolver }: CierrePreparado): void {
+  if (rentasPorResolver.length > 0) throw new ArticuloDeRentaSinResolver(rentasPorResolver);
 }
 
 function exigirCuadre(preparado: CierrePreparado, ajuste: AjusteEnInventarios, cicloId: string): void {

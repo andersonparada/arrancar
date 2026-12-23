@@ -7849,3 +7849,20 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   corrida toda ruta de función terminada en `pg_temp` (y se detiene, sin arrancar la app, si no puede) y una prueba de inventario
   nombra la función que no cumpla o cuyo permiso no esté declarado. Migraciones: `core/0042` y `planilla/0095`. Antes de unir:
   revisión de `seguridad` y suite completa (`docs/modulos/diseno-rls-de-core.md`, «R-6: lo programado»).
+- **2026-12-22, CU-5de (Cultivos y Parcelas, renta en especie): diseño de datos.** Cada renta guarda lo pactado al devengarla, y con eso la
+  base exige el ciclo cuando depende de la cosecha. El único por contrato y ciclo rige solo sobre las rentas que son una por ciclo, para no
+  rechazar los cortes de CU-7. El contrato suma el artículo y la unidad de Inventarios, opcionales, con la variable
+  `parcelas.contratos.pedir_articulo`. Migraciones previstas: Cultivos `0062` y Parcelas `0007`. Quedan P-1 a P-4 por confirmar y el paso
+  nuevo CU-5dec (pantallas). Detalle en `docs/modulos/diseno-cultivos.md`, «CU-5de: diseño de datos (2026-12-22)».
+- **2026-12-22, CU-5de hecho (servidor).** Programado el diseño de datos con las opciones recomendadas: Parcelas `0007` (artículo y
+  unidad del contrato) y Cultivos `0062` (lo pactado en cada renta). Faltan las pantallas (CU-5dec, en la misma tanda) y confirmar P-1 a
+  P-4. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-5de hecho».
+- **2026-12-22, CU-5de: respuesta del representante a P-1 a P-4 y a la revisión.** La unidad del contrato con renta devengada no se
+  cambia (un texto que no coincide se confirma) y la renta guarda su unidad de Inventarios; al cerrar, el porcentaje sale del artículo
+  del contrato si se cosechó y, si es otro, no se devenga sin confirmar. Pasos nuevos CU-5dp y CU-5dpc. CU-5dec obligatorio antes del
+  primer cliente que use Parcelas o Cultivos. Detalle en `docs/modulos/diseno-cultivos.md`.
+- **2026-12-23, CU-5de: segunda revisión (servidor).** El precio de la renta es el del destino del ciclo; la última renta del contrato cuenta
+  lo que devengaron los cierres, que además protege la unidad, la forma, las parcelas y la anulación del contrato; y lo cosechado sale de
+  las cosechas y no del catálogo (Cultivos `0063`). **CU-5de no se une hasta la revisión de `arquitecto-de-datos`.** Detalle en
+  `docs/modulos/diseno-cultivos.md`, respuesta del representante del 2026-12-23.
+

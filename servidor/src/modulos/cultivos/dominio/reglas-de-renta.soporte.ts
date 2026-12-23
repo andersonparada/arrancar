@@ -25,6 +25,8 @@ export const contrato = (cambios: Partial<ContratoDeRenta> = {}): ContratoDeRent
   periodicidad: 'por_cosecha',
   producto: 'maíz',
   unidadDeEspecie: 'quintal',
+  articuloId: null,
+  unidadDeEspecieId: null,
   cantidadPorPeriodo: '100',
   porcentajeDeCosecha: null,
   fechaDeInicio: '2026-01-01',

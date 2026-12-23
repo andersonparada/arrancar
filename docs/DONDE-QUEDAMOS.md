@@ -121,7 +121,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     `0094` y Contabilidad `0029`).
   - **También en `main` (s44):** VCJ-4j (qué pasó con la mercadería de una venta anulada; Ventas y cobros `0020`, Inventarios `0036`). Menor: avisar antes de abrir «Anular» a quien
     registró el ajuste, y probar que quien no ve la bodega recibe vacíos los documentos de la venta.
-  - **Ya unidos en `integracion-b`, falta la suite s45:** CXC-1s («Por cobrar sin cartera»; Ventas y cobros `0021`, Libro de ventas `0009`), CU-JOR («De Planilla» ya no se ofrece) y R-6 (Core
+  - **Ya unidos en `integracion-b`, falta la suite s45:** CXC-1s («Por cobrar sin cartera»; Ventas y cobros `0021`, Libro de ventas `0009`), CU-5de (renta que se paga con cosecha; Cultivos `0062` y `0063`, Parcelas `0007`; faltan sus pantallas, CU-5dec), CU-JOR («De Planilla» ya no se ofrece) y R-6 (Core
     `0042`, Planilla `0095`). Al unir CXC-1s se corrigieron los reportes de CXC-7: lo ingresado después de emitido contaba desde su emisión y el estado de cuenta no cuadraba con el saldo.
     PL-MIN27 y PL-CU van desde Planilla `0096`; LV-9, desde Libro de ventas `0010`.
   - **Menor de CXC-7 (a CXC-6d o CXC-5):** el saldo a favor inicial sale como «Pago de más» y la cuenta de apertura como «Cobro» en el estado de cuenta; «Sin factura» debe decir «Por

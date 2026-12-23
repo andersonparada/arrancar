@@ -5,6 +5,7 @@ import {
   fechaObligatoria,
   fechaOpcional,
   idObligatorio,
+  idOpcional,
   opcionObligatoria,
   opcionOpcional,
   textoObligatorio,
@@ -37,6 +38,8 @@ const renta = {
   unidadDeEspecie: textoOpcional(30),
   porcentajeDeCosecha: decimalOpcional(2),
   producto: textoOpcional(80),
+  articuloId: idOpcional(),
+  unidadDeEspecieId: idOpcional(),
   diaDeVencimiento: enteroOpcional(),
   mesesDeRentaAnticipada: enteroOpcional().transform((valor) => valor ?? 0),
 };
@@ -68,14 +71,18 @@ const parcelaDelContrato = z.object({ parcelaId: idObligatorio(), superficieM2: 
 const parcelasDelContrato = z.array(parcelaDelContrato).min(1, 'Elija al menos una parcela.').max(200);
 
 /** Lo que llega al cambiar un contrato vigente. */
-export const esquemaCambioDeContrato = z.object({
+const contratoConContraparte = z.object({
   ...datosDeContratoHttp,
   contraparteId: idObligatorio(),
   parcelas: parcelasDelContrato,
 });
 
+export const esquemaCambioDeContrato = contratoConContraparte.extend({
+  confirmarMismaUnidad: z.boolean().optional(),
+});
+
 /** Lo que llega al registrar un contrato; el uso cedido se abre por omisión en los otorgados. */
-export const esquemaContrato = esquemaCambioDeContrato.extend({
+export const esquemaContrato = contratoConContraparte.extend({
   abrirUsoCedido: z.boolean().default(true),
 });
 

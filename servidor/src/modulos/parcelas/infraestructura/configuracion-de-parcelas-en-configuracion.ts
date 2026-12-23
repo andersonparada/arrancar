@@ -1,6 +1,9 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { configuracion } from '../../core/configuracion/contexto.js';
-import type { ConfiguracionDeParcelas } from '../aplicacion/puertos/configuracion-y-avisos.js';
+import type {
+  ConfiguracionDeParcelas,
+  PedirArticuloEnContratos,
+} from '../aplicacion/puertos/configuracion-y-avisos.js';
 import type { UmbralesDeInscripcion } from '../dominio/aviso-de-inscripcion.js';
 import type { FactoresDeSuperficie } from '../dominio/superficie.js';
 
@@ -29,6 +32,10 @@ export class ConfiguracionDeParcelasEnConfiguracion implements ConfiguracionDePa
       this.leer<number>(operador, 'parcelas.contratos.meses_de_anticipo_para_inscribir'),
     ]);
     return { mesesParaInscribir, mesesDeAnticipo };
+  }
+
+  pedirArticuloEnContratos(operador: Operador): Promise<PedirArticuloEnContratos> {
+    return this.leer<PedirArticuloEnContratos>(operador, 'parcelas.contratos.pedir_articulo');
   }
 
   private leer<Valor>({ cuentaId, empresaId }: Operador, clave: string): Promise<Valor> {

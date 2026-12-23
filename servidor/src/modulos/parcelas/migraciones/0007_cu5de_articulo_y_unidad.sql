@@ -1,0 +1,8 @@
+ALTER TABLE "parcelas"."contratos" ADD COLUMN "articulo_id" uuid;--> statement-breakpoint
+ALTER TABLE "parcelas"."contratos" ADD COLUMN "unidad_de_especie_id" uuid;--> statement-breakpoint
+ALTER TABLE "parcelas"."contratos" ADD CONSTRAINT "contratos_articulo_fk" FOREIGN KEY ("articulo_id","empresa_id") REFERENCES "inventarios"."articulos"("id","empresa_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "parcelas"."contratos" ADD CONSTRAINT "contratos_unidad_de_especie_fk" FOREIGN KEY ("unidad_de_especie_id","empresa_id") REFERENCES "inventarios"."unidades"("id","empresa_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "contratos_articulo_idx" ON "parcelas"."contratos" USING btree ("articulo_id") WHERE "parcelas"."contratos"."articulo_id" is not null;--> statement-breakpoint
+CREATE INDEX "contratos_unidad_de_especie_idx" ON "parcelas"."contratos" USING btree ("unidad_de_especie_id") WHERE "parcelas"."contratos"."unidad_de_especie_id" is not null;--> statement-breakpoint
+ALTER TABLE "parcelas"."contratos" ADD CONSTRAINT "contratos_articulo_de_la_especie" CHECK ("parcelas"."contratos"."articulo_id" is null or coalesce("parcelas"."contratos"."forma_de_renta" in ('especie_cantidad', 'especie_porcentaje'), false));--> statement-breakpoint
+ALTER TABLE "parcelas"."contratos" ADD CONSTRAINT "contratos_unidad_de_la_especie" CHECK ("parcelas"."contratos"."unidad_de_especie_id" is null or coalesce("parcelas"."contratos"."forma_de_renta" = 'especie_cantidad', false));

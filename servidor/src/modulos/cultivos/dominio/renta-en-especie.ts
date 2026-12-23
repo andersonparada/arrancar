@@ -1,4 +1,5 @@
 import { AsignacionInvalida } from './errores-de-asignaciones.js';
+import { RentaRequiereCiclo } from './errores-de-renta-en-especie.js';
 
 /** Lo que se sabe de una renta en especie devengada: el contrato, el mes, lo pactado y su valor de mercado. */
 export interface RentaEnEspecie {
@@ -13,6 +14,27 @@ export interface RentaEnEspecie {
   valorUnitario: string;
   /** El tercero (de la cuenta) que recibe la renta: la contraparte del contrato; nulo en rentas anteriores a este dato. */
   arrendadorTerceroId: string | null;
+  /** Lo pactado al devengarla: copia del contrato. Nulo solo en rentas anuladas de antes de guardarlo. */
+  formaDeRenta: string | null;
+  periodicidad: string | null;
+  porcentajeDeCosecha: string | null;
+  /** La unidad en que está escrita `cantidad`: la del contrato en cantidad, la base del artículo en porcentaje. */
+  unidad: string | null;
+  /** La unidad de Inventarios de `cantidad`: la del contrato en cantidad (nula si solo tiene texto), la base en porcentaje. */
+  unidadId: string | null;
+  /** Se devengó como la única renta en porcentaje del ciclo: la base no admite otra igual. */
+  unaVezPorCiclo: boolean;
+}
+
+/** La renta depende de la cosecha y no del paso del tiempo: en porcentaje de la cosecha o «por cosecha». */
+export function dependeDeLaCosecha({
+  formaDeRenta,
+  periodicidad,
+}: {
+  formaDeRenta: string | null;
+  periodicidad: string | null;
+}): boolean {
+  return formaDeRenta === 'especie_porcentaje' || periodicidad === 'por_cosecha';
 }
 
 /** Lo que cabe en `numeric(14,4)` y en `numeric(15,6)`: dígitos enteros y decimales. */
@@ -63,10 +85,49 @@ export function primerDiaDelMes(fecha: string): string {
   return `${fecha.slice(0, 7)}-01`;
 }
 
-/** @throws AsignacionInvalida si el mes no es el día 1 de un mes real, falta el contrato o el artículo, o los números no sirven. */
-export function exigirRentaValida(renta: RentaEnEspecie): void {
+const FORMAS = ['especie_cantidad', 'especie_porcentaje'];
+const PERIODICIDADES = ['mensual', 'bimestral', 'trimestral', 'semestral', 'anual', 'por_cosecha', 'unica'];
+const LARGO_DE_LA_UNIDAD = 40;
+
+/** El porcentaje va con la renta en porcentaje, y solo con ella, entre 0 y 100. */
+function exigirPorcentaje({ formaDeRenta, porcentajeDeCosecha }: RentaEnEspecie): void {
+  const porcentaje = Number(porcentajeDeCosecha ?? 0);
+  const valido =
+    formaDeRenta === 'especie_porcentaje' ? porcentaje > 0 && porcentaje <= 100 : porcentajeDeCosecha === null;
+  if (!valido)
+    throw new AsignacionInvalida('El porcentaje de la cosecha va solo en la renta en porcentaje, hasta 100.');
+}
+
+function esUnidadValida(unidad: string | null): boolean {
+  return unidad !== null && unidad.length > 0 && unidad === unidad.trim() && unidad.length <= LARGO_DE_LA_UNIDAD;
+}
+
+function exigirFormaYPeriodicidad({ formaDeRenta, periodicidad }: RentaEnEspecie): void {
+  if (!FORMAS.includes(formaDeRenta ?? '') || !PERIODICIDADES.includes(periodicidad ?? ''))
+    throw new AsignacionInvalida('La renta lleva la forma y la periodicidad pactadas.');
+}
+
+/** Lo pactado completo y coherente: las mismas reglas que los `check` de la tabla. */
+function exigirPacto(renta: RentaEnEspecie, cicloId: string | null): void {
+  const { formaDeRenta, unidad, unaVezPorCiclo } = renta;
+  exigirFormaYPeriodicidad(renta);
+  if (!esUnidadValida(unidad))
+    throw new AsignacionInvalida('La renta lleva la unidad de la cantidad (hasta 40 caracteres).');
+  exigirPorcentaje(renta);
+  if (unaVezPorCiclo && (formaDeRenta !== 'especie_porcentaje' || cicloId === null))
+    throw new AsignacionInvalida('Solo la renta en porcentaje de un ciclo se marca como única.');
+}
+
+/**
+ * @throws RentaRequiereCiclo si depende de la cosecha y no tiene ciclo.
+ * @throws AsignacionInvalida si el mes no es el día 1 de un mes real, falta el contrato, el artículo o lo pactado, o los
+ * números no sirven.
+ */
+export function exigirRentaValida(renta: RentaEnEspecie, cicloId: string | null): void {
   if (!/^\d{4}-(0[1-9]|1[0-2])-01$/.test(renta.mes))
     throw new AsignacionInvalida('El mes de la renta debe ser el primer día de un mes.');
   if (!renta.contratoId || !renta.articuloId) throw new AsignacionInvalida('La renta lleva contrato y artículo.');
+  if (cicloId === null && dependeDeLaCosecha(renta)) throw new RentaRequiereCiclo();
+  exigirPacto(renta, cicloId);
   montoDeRentaEnCentavos(renta.cantidad, renta.valorUnitario);
 }

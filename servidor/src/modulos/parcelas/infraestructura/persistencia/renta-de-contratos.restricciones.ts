@@ -1,6 +1,8 @@
 import { sql } from 'drizzle-orm';
-import { check, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { check, foreignKey, index, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { textoRecortado } from '../../../core/base-datos/restricciones.js';
+import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
+import { unidades } from '../../../inventarios/infraestructura/persistencia/unidades.tablas.js';
 
 type Columnas = Record<
   | 'clase'
@@ -14,7 +16,10 @@ type Columnas = Record<
   | 'porcentajeDeCosecha'
   | 'producto'
   | 'diaDeVencimiento'
-  | 'mesesDeRentaAnticipada',
+  | 'mesesDeRentaAnticipada'
+  | 'empresaId'
+  | 'articuloId'
+  | 'unidadDeEspecieId',
   AnyPgColumn
 >;
 
@@ -64,4 +69,47 @@ function reglasDeLosDatos(t: Columnas) {
   ];
 }
 
-export const reglasDeRentaDeContrato = (t: Columnas) => [...reglasDeLaForma(t), ...reglasDeLosDatos(t)];
+/**
+ * El artículo y la unidad de Inventarios (`usaTablasDe`): la llave compuesta impide apuntar a los de otra empresa, y
+ * `no action` impide eliminar lo que un contrato usa.
+ */
+function llavesDeInventarios(t: Columnas) {
+  return [
+    foreignKey({
+      name: 'contratos_articulo_fk',
+      columns: [t.articuloId, t.empresaId],
+      foreignColumns: [articulos.id, articulos.empresaId],
+    }),
+    foreignKey({
+      name: 'contratos_unidad_de_especie_fk',
+      columns: [t.unidadDeEspecieId, t.empresaId],
+      foreignColumns: [unidades.id, unidades.empresaId],
+    }),
+    index('contratos_articulo_idx')
+      .on(t.articuloId)
+      .where(sql`${t.articuloId} is not null`),
+    index('contratos_unidad_de_especie_idx')
+      .on(t.unidadDeEspecieId)
+      .where(sql`${t.unidadDeEspecieId} is not null`),
+  ];
+}
+
+function reglasDeInventarios(t: Columnas) {
+  return [
+    check(
+      'contratos_articulo_de_la_especie',
+      sql`${t.articuloId} is null or coalesce(${t.formaDeRenta} in ('especie_cantidad', 'especie_porcentaje'), false)`,
+    ),
+    check(
+      'contratos_unidad_de_la_especie',
+      sql`${t.unidadDeEspecieId} is null or ${esLaForma(t.formaDeRenta, 'especie_cantidad')}`,
+    ),
+  ];
+}
+
+export const reglasDeRentaDeContrato = (t: Columnas) => [
+  ...reglasDeLaForma(t),
+  ...reglasDeLosDatos(t),
+  ...llavesDeInventarios(t),
+  ...reglasDeInventarios(t),
+];

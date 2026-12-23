@@ -57,6 +57,9 @@ export const contratos = esquemaParcelas.table(
     unidadDeEspecie: text(),
     porcentajeDeCosecha: numeric({ precision: 5, scale: 2 }),
     producto: text(),
+    /** El artículo y la unidad de Inventarios de la renta en especie, si se eligieron; el texto se conserva. */
+    articuloId: uuid(),
+    unidadDeEspecieId: uuid(),
     diaDeVencimiento: smallint(),
     mesesDeRentaAnticipada: smallint().notNull().default(0),
     iusiACargoDe: text().$type<QuienPagaElIusi>().notNull().default('arrendador'),

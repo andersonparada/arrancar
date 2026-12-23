@@ -21,6 +21,7 @@ export const DE_LA_APLICACION_DE_CULTIVOS: readonly string[] = [
   'cultivos.iva_asignado_vigente(uuid)',
   'cultivos.jornalero_en_uso(uuid)',
   'cultivos.registrar_recalculo_de_insumo(uuid,uuid,uuid,date,numeric)',
+  'cultivos.renglones_cosechados_del_ciclo(uuid)',
   'cultivos.renglones_para_cierre(uuid)',
   'cultivos.rentas_vigentes_de_contrato(uuid)',
   'cultivos.repartir_costo_tardio(uuid)',
