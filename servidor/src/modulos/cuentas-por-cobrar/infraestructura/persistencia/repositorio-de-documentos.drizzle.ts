@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, ne, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, ne, sql, type SQL } from 'drizzle-orm';
 import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import {
   contextoEnCurso,
@@ -25,8 +25,25 @@ export class RepositorioDeDocumentosDrizzle implements RepositorioDeDocumentos {
     return mapeadorDeDocumentoPorCobrar.aDominio(fila!);
   }
 
-  buscarPorDocumentoDeLibro(documentoId: string, bloquear: boolean): Promise<DocumentoPorCobrar | null> {
-    return this.buscarDonde(eq(documentos.documentoId, documentoId), bloquear);
+  async buscarPorDocumentoDeLibro(documentoId: string, bloquear: boolean): Promise<DocumentoPorCobrar | null> {
+    const consulta = transaccionEnCurso()
+      .select()
+      .from(documentos)
+      .where(eq(documentos.documentoId, documentoId))
+      .orderBy(desc(documentos.clase), desc(documentos.estado), asc(documentos.creadoEn))
+      .limit(1);
+    const [fila] = await (bloquear ? consulta.for('update') : consulta);
+    return fila ? mapeadorDeDocumentoPorCobrar.aDominio(fila) : null;
+  }
+
+  async buscarTodosPorDocumentoDeLibro(documentoId: string): Promise<DocumentoPorCobrar[]> {
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(documentos)
+      .where(eq(documentos.documentoId, documentoId))
+      .orderBy(asc(documentos.creadoEn), asc(documentos.id))
+      .for('update');
+    return filas.map((fila) => mapeadorDeDocumentoPorCobrar.aDominio(fila));
   }
 
   buscarPorId(id: string, bloquear: boolean): Promise<DocumentoPorCobrar | null> {

@@ -53,6 +53,7 @@ export class ConfiguracionDeRetencionesEnMemoria implements LectorDeConfiguracio
 /** Las retenciones en memoria, con las mismas reglas de lectura que el repositorio de PostgreSQL. */
 export class RepositorioDeRetencionesEnMemoria implements RepositorioDeRetenciones {
   readonly guardadas = new Map<string, RetencionRecibida>();
+  readonly descontadasAlIngresar = new Set<string>();
 
   async agregar(retenciones: readonly RetencionRecibida[]) {
     for (const retencion of retenciones) this.guardadas.set(retencion.id, { ...retencion });
@@ -86,6 +87,10 @@ export class RepositorioDeRetencionesEnMemoria implements RepositorioDeRetencion
         r.descontadaEn === null &&
         (documentoIds.length === 0 || (r.documentoId !== null && documentoIds.includes(r.documentoId))),
     );
+  }
+
+  async seDescontoAlIngresar(retencionId: string) {
+    return this.descontadasAlIngresar.has(retencionId);
   }
 
   async cambiarMonto(retencionId: string, cambio: CambioDeMonto) {

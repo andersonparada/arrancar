@@ -46,13 +46,19 @@ describe('exigirRentaValida y primerDiaDelMes', () => {
     articuloId: 'a',
     valorUnitario: '250',
     arrendadorTerceroId: null,
+    formaDeRenta: 'especie_cantidad',
+    periodicidad: 'mensual',
+    porcentajeDeCosecha: null,
+    unidad: 'quintal',
+    unidadId: null,
+    unaVezPorCiclo: false,
   };
 
   it('el mes es el día uno de un mes real', () => {
     expect(primerDiaDelMes('2026-05-17')).toBe('2026-05-01');
-    expect(() => exigirRentaValida(renta)).not.toThrow();
-    expect(() => exigirRentaValida({ ...renta, mes: '2026-05-02' })).toThrow(AsignacionInvalida);
-    expect(() => exigirRentaValida({ ...renta, mes: '2026-13-01' })).toThrow(AsignacionInvalida);
+    expect(() => exigirRentaValida(renta, null)).not.toThrow();
+    expect(() => exigirRentaValida({ ...renta, mes: '2026-05-02' }, null)).toThrow(AsignacionInvalida);
+    expect(() => exigirRentaValida({ ...renta, mes: '2026-13-01' }, null)).toThrow(AsignacionInvalida);
   });
 });
 
@@ -68,6 +74,8 @@ const contrato = (cambios: Partial<ContratoDeRenta> = {}): ContratoDeRenta => ({
   periodicidad: 'mensual',
   producto: 'maíz',
   unidadDeEspecie: 'quintal',
+  articuloId: null,
+  unidadDeEspecieId: null,
   cantidadPorPeriodo: '10',
   porcentajeDeCosecha: null,
   fechaDeInicio: '2026-01-01',

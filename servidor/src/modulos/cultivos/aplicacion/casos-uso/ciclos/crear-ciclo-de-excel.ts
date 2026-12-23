@@ -7,7 +7,11 @@ import type {
   SolicitudDeFilaDeCiclo,
   SolicitudDeParcelaDeCiclo,
 } from '../../dto/ciclo.dto.js';
-import { filaConCostoAlCorte, type CargarFilaDeCiclo } from '../carga-inicial/cargar-fila-de-ciclo.js';
+import {
+  filaConCostoAlCorte,
+  type CargarFilaDeCiclo,
+  type FilaDeCicloCargada,
+} from '../carga-inicial/cargar-fila-de-ciclo.js';
 import type { CrearCiclo } from './crear-ciclo.js';
 import type { EditarCiclo } from './editar-ciclo.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
@@ -45,7 +49,7 @@ export class CrearCicloDeExcel {
    * @throws CodigoDeCicloRepetido si el código ya era de un ciclo que no creó este archivo.
    * @throws las mismas que `CrearCiclo` y `EditarCiclo`.
    */
-  ejecutar(operador: Operador, fila: SolicitudDeFilaDeCiclo): Promise<CicloDto> {
+  ejecutar(operador: Operador, fila: SolicitudDeFilaDeCiclo): Promise<FilaDeCicloCargada> {
     const { cantidad, unidad, varasPorLadoDeCuerda, factorDeOcupacion, parcelaId, ...resto } = fila;
     const { fechaDeSiembra, fechaDeCorte, rubroDelSaldoId, costoAcumulado, ...ciclo } = resto;
     const parcela = { parcelaId, cantidad, unidad, varasPorLadoDeCuerda, factorDeOcupacion };

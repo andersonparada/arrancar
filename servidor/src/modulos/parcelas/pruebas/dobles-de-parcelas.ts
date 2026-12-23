@@ -8,7 +8,6 @@ import type {
   AvisoDeCierreDeUso,
   AvisoDeSuperficieUtil,
   AvisosDeParcela,
-  ConfiguracionDeParcelas,
 } from '../aplicacion/puertos/configuracion-y-avisos.js';
 import type { ConsultasParcelas } from '../aplicacion/puertos/consultas-parcelas.js';
 import type {
@@ -21,6 +20,7 @@ import type { InmuebleConPorciones } from '../dominio/avisos-de-porciones.js';
 import type { Medicion, MedicionId } from '../dominio/medicion.js';
 import type { Parcela, ParcelaId } from '../dominio/parcela.js';
 import { avisosDelPunto } from '../dominio/reglas-de-parcela.js';
+export { ConfiguracionDeParcelasFija } from './dobles-de-configuracion-de-parcelas.js';
 
 /** Guarda las parcelas en memoria y responde tanto de repositorio como de consultas. */
 export class ParcelasEnMemoria implements RepositorioParcelas, ConsultasParcelas {
@@ -197,27 +197,6 @@ export class LigasEnMemoria implements LigasDeInmuebles {
     const quitadas = (await this.listar(parcelaId)).filter(({ inmuebleId }) => !nuevos.has(inmuebleId));
     this.porParcela.set(parcelaId, ligas);
     return quitadas;
-  }
-}
-
-/** Configuración fija: los factores del INE, tres niveles y cuerdas de 25 varas. */
-export class ConfiguracionDeParcelasFija implements ConfiguracionDeParcelas {
-  constructor(private readonly niveles = 3) {}
-
-  async factores() {
-    return { metrosPorVara: 0.835905, varasCuadradasPorManzana: 10000, varasCuadradasPorCaballeria: 645816 };
-  }
-
-  async nivelesMaximos(): Promise<number> {
-    return this.niveles;
-  }
-
-  async varasPorLadoDeCuerda(): Promise<number> {
-    return 25;
-  }
-
-  async umbralesDeInscripcion() {
-    return { mesesParaInscribir: 36, mesesDeAnticipo: 12 };
   }
 }
 

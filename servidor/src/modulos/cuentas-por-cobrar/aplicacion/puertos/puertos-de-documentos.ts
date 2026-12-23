@@ -17,6 +17,11 @@ export interface DocumentoNuevo {
   totalCentavos: number;
   /** El vencimiento es el de los comprobantes que sustituye y puede ser anterior a la emisión (§6.4). */
   heredaVencimiento?: boolean;
+  /** `sin_auxiliar`: viene de «Clientes sin auxiliar» con el id que ya conoce Libro de ventas. */
+  origen?: 'libro_de_ventas' | 'sin_auxiliar';
+  /** El día del ingreso; va junto con el origen `sin_auxiliar`. */
+  ingresadoEl?: string;
+  id?: string;
 }
 
 /** La factura del sistema anterior que cita una nota. */
@@ -34,8 +39,13 @@ export interface AnulacionDeDocumento {
 export interface RepositorioDeDocumentos {
   /** Guarda el documento como `vigente`, con origen `libro_de_ventas`. */
   agregar(nuevo: DocumentoNuevo): Promise<DocumentoPorCobrar>;
-  /** Por el id del documento de Libro de ventas; con `bloquear`, deja la fila para este caso de uso. */
+  /**
+   * Por el id del documento de Libro de ventas (el cargo vigente primero, si hay varios); con `bloquear`, deja la fila
+   * para este caso de uso.
+   */
   buscarPorDocumentoDeLibro(documentoId: string, bloquear: boolean): Promise<DocumentoPorCobrar | null>;
+  /** Todos los de ese documento de Libro de ventas, bloqueados, del más antiguo al más nuevo. */
+  buscarTodosPorDocumentoDeLibro(documentoId: string): Promise<DocumentoPorCobrar[]>;
   buscarPorId(id: string, bloquear: boolean): Promise<DocumentoPorCobrar | null>;
   /** Los que existen de esos ids, bloqueados y ordenados por id. */
   buscarVarios(ids: readonly string[]): Promise<DocumentoPorCobrar[]>;

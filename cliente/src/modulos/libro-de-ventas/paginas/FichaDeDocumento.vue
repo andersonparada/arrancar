@@ -6,6 +6,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import EnlaceASaldosAFavor from '../componentes/documentos/EnlaceASaldosAFavor.vue';
 import BotonReflejarAnulacion from '../componentes/documentos/BotonReflejarAnulacion.vue';
 import AvisosDelRegistro from '../componentes/documentos/AvisosDelRegistro.vue';
 import LineasDelDocumento from '../componentes/documentos/LineasDelDocumento.vue';
@@ -66,6 +67,7 @@ const volver = { texto: VENTANA_DE_DOCUMENTOS.titulo, ruta: { name: 'libro-de-ve
     </EncabezadoPagina>
 
     <AvisosDelRegistro :avisos="avisosDelRegistro" @cerrar="avisosDelRegistro = []" />
+    <EnlaceASaldosAFavor v-if="baja.quedoDineroAFavor.value" />
     <p
       v-for="explicacion in explicacionesDeAcciones(ficha)"
       :key="explicacion"

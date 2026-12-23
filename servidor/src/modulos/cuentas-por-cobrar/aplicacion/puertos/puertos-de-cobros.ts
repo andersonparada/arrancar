@@ -125,7 +125,7 @@ export interface AutorizacionesDeOperacion {
 export interface NuevaAplicacionDeCobro {
   cargoId: string;
   montoCentavos: number;
-  /** La del cobro. */
+  /** La del cobro o, si es posterior, el día en que entró el cargo. */
   fecha: string;
 }
 

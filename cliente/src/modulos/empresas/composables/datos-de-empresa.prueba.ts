@@ -103,6 +103,13 @@ describe('error de saldos iniciales posteriores a la fecha', () => {
     expect(error.message).toBe('Hay 3 saldos iniciales.');
   });
 
+  it('también cuando quedan costos de Cultivos antes de la fecha nueva', () => {
+    const error = errorConCampoDeFecha(crear('fecha_de_inicio_con_costos_de_cultivos')) as ErrorApi;
+
+    expect(error.campoDelConflicto).toBe('fechaDeInicio');
+    expect(error.codigo).toBe('fecha_de_inicio_con_costos_de_cultivos');
+  });
+
   it('deja pasar otros errores', () => {
     const otro = crear('otro');
 

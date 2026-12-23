@@ -36,7 +36,7 @@ beforeEach(() => {
   a.contratos.contratos = [contratoEnPorcentaje()];
   a.cosechado.cosechado = '50.0000';
   a.rentas.arrendamiento = 'rubro-arrendamiento';
-  a.rentas.principal = { articuloId: MAIZ, precioDeReferencia: '2.000000' };
+  a.rentas.principal(MAIZ, '2.000000');
   a.politica.politicaActual = { ...a.politica.politicaActual, porcentaje: 'estimado_mensual_con_ajuste' };
   a.costos.catalogo = [{ articuloId: FRIJOL, precioDeReferencia: '2.000000' }];
 });
@@ -88,7 +88,7 @@ describe('el dinero del cierre sin cultivos.costos.ver', () => {
   });
 
   it('sin valor para devengar la renta dice lo mismo, con el contrato', async () => {
-    a.rentas.principal = { articuloId: MAIZ, precioDeReferencia: null };
+    a.rentas.principal(MAIZ, null);
     conCosecha(a);
 
     await expect(cerrar()).rejects.toThrow(

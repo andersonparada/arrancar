@@ -3,6 +3,7 @@ import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.j
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import { exigirDiferenciaMenor, type AjusteNuevo } from '../../../dominio/ajuste-de-saldo.js';
+import { fechaDeEfecto } from '../../../dominio/documento-por-cobrar.js';
 import type { CargoParaCobrar } from '../../../dominio/cobros/lineas-del-cobro.js';
 import { AjusteDeCargoNoCobrado } from '../../../dominio/errores-de-saldos.js';
 import { AjusteRegistrado } from '../../../dominio/eventos-de-saldo.js';
@@ -12,6 +13,8 @@ import { ajustadoDe } from './dependencias-de-ajustes.js';
 import { datosDelEvento } from './anular-el-ajuste.js';
 
 export interface CobroConAjustes {
+  /** La del cobro. */
+  fecha: string;
   cargos: ReadonlyMap<string, CargoParaCobrar>;
   lineas: ReadonlyArray<{ cargoId: string; montoCentavos: number }>;
   retenciones: ReadonlyArray<{ cargoId: string; montoCentavos: number }>;
@@ -21,6 +24,8 @@ export interface CobroConAjustes {
 export interface DiferenciaRevisada {
   cargoId: string;
   montoCentavos: number;
+  /** Desde cuándo cuenta: la fecha del cobro o, si es posterior, el día en que entró el cargo. */
+  fecha: string;
 }
 
 const sumaDelCargo = (lineas: CobroConAjustes['lineas'], cargoId: string): number =>
@@ -58,7 +63,7 @@ export class AjustesAlCobrar {
         topeCentavos,
         campo: `diferenciasMenores.${indice}.monto`,
       });
-      revisadas.push({ cargoId, montoCentavos });
+      revisadas.push({ cargoId, montoCentavos, fecha: fechaDeEfecto(cobro.fecha, cargo.documento) });
     }
     return revisadas;
   }
@@ -66,17 +71,17 @@ export class AjustesAlCobrar {
   /** Guarda los ajustes con su cobro y publica cada uno. */
   async guardar(
     operador: Operador,
-    cobro: { id: string; clienteId: string; fecha: string; numeroImpreso: string | null },
+    cobro: { id: string; clienteId: string; numeroImpreso: string | null },
     diferencias: readonly DiferenciaRevisada[],
   ): Promise<void> {
     const eventos: AjusteRegistrado[] = [];
-    for (const { cargoId, montoCentavos } of diferencias) {
+    for (const { cargoId, montoCentavos, fecha } of diferencias) {
       const nuevo: AjusteNuevo = {
         id: crypto.randomUUID(),
         clienteId: cobro.clienteId,
         documentoId: cargoId,
         montoCentavos,
-        fecha: cobro.fecha,
+        fecha,
         motivo: `Diferencia menor al cobrar el recibo ${cobro.numeroImpreso ?? ''}`.trim(),
         cobroId: cobro.id,
       };

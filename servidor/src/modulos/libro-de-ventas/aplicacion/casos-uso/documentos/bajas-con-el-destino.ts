@@ -1,3 +1,4 @@
+import type { ResultadoDelAvisoDeAnulacion } from '../../../../core/contratos/libro-de-ventas.contratos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { DestinoDeDocumentoDeVenta } from '../../../../core/contratos/libro-de-ventas.contratos.js';
@@ -30,9 +31,9 @@ export async function avisarAnulacion(
   destinos: DestinosDeVenta,
   operador: Operador,
   aviso: { documentoId: string; destino: DestinoDeDocumentoDeVenta | null; motivo: string },
-): Promise<void> {
+): Promise<ResultadoDelAvisoDeAnulacion> {
   if (aviso.destino) await exigirDestinoActivo(destinos, operador, aviso.destino);
-  await destinos.avisarPorAnular(operador, aviso);
+  return destinos.avisarPorAnular(operador, aviso);
 }
 
 /** Avisa que el documento se va a eliminar (`documento_por_eliminar`); igual que al anular, también sin destino. */

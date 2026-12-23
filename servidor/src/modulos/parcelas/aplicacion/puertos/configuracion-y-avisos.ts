@@ -3,6 +3,8 @@ import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { UmbralesDeInscripcion } from '../../dominio/aviso-de-inscripcion.js';
 import type { FactoresDeSuperficie } from '../../dominio/superficie.js';
 
+export type PedirArticuloEnContratos = 'opcional' | 'obligatorio' | 'no_pedir';
+
 /** Lo que Parcelas lee de su configuración (empresa e instalación). */
 export interface ConfiguracionDeParcelas {
   factores(operador: Operador): Promise<FactoresDeSuperficie>;
@@ -12,6 +14,8 @@ export interface ConfiguracionDeParcelas {
   varasPorLadoDeCuerda(operador: Operador): Promise<number>;
   /** Los meses de plazo y de renta anticipada a partir de los cuales un contrato debe inscribirse. */
   umbralesDeInscripcion(operador: Operador): Promise<UmbralesDeInscripcion>;
+  /** Si los contratos con renta en especie piden el artículo y la unidad de Inventarios. */
+  pedirArticuloEnContratos(operador: Operador): Promise<PedirArticuloEnContratos>;
 }
 
 /** Cuando se va a inactivar o eliminar una parcela. */

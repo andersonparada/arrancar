@@ -37,6 +37,7 @@ export type ColumnasDeDocumento = Cols<
   | 'numero'
   | 'documentoAfectadoId'
   | 'fechaEmision'
+  | 'ingresadoEl'
   | 'vencimiento'
   | 'total'
   | 'saldoAlInicio'
@@ -80,16 +81,27 @@ export const llavesDeDocumento = (t: T): ForeignKeyBuilder[] => [
   }),
 ];
 
-export const unicosEIndices = (t: T) => [
+export const unicosEIndices = (t: T) => [...unicos(t), ...indices(t)];
+
+const unicos = (t: T) => [
   unique('documentos_id_empresa_unico').on(t.id, t.empresaId),
   unique('documentos_id_cliente_unico').on(t.id, t.empresaId, t.clienteId),
-  unique('documentos_documento_unico').on(t.documentoId),
+  // Un documento ingresado desde «Clientes sin auxiliar» puede entrar más de una vez (lo que quede después fuera).
+  uniqueIndex('documentos_documento_unico')
+    .on(t.documentoId)
+    .where(sql`${t.origen} = 'libro_de_ventas'`),
   uniqueIndex('documentos_venta_vigente_unico')
     .on(t.empresaId, t.ventaId)
     .where(sql`${t.estado} = 'vigente' and ${t.ventaId} is not null`),
   uniqueIndex('documentos_saldo_inicial_unico')
     .on(t.empresaId, t.clienteId, t.tipo, sql`coalesce(${t.serie}, '')`, t.numero)
     .where(sql`${t.origen} = 'saldo_inicial' and ${t.estado} = 'vigente'`),
+];
+
+const indices = (t: T) => [
+  index('documentos_documento_idx')
+    .on(t.documentoId)
+    .where(sql`${t.documentoId} is not null`),
   index('documentos_cliente_idx').on(t.empresaId, t.clienteId),
   index('documentos_origen_idx').on(t.empresaId, t.origen),
   index('documentos_vencimiento_idx')
@@ -106,7 +118,11 @@ export const unicosEIndices = (t: T) => [
 /** De dónde viene el documento y qué lleva según eso (§6.2, §12, §24.10-L1). */
 export const restriccionesDeOrigen = (t: T) => [
   check('documentos_origen_valido', sql`${t.origen} in (${lista(ORIGENES_DE_DOCUMENTO)})`),
-  check('documentos_libro_segun_origen', sql`(${t.origen} = 'libro_de_ventas') = (${t.documentoId} is not null)`),
+  check(
+    'documentos_libro_segun_origen',
+    sql`(${t.origen} in ('libro_de_ventas', 'sin_auxiliar')) = (${t.documentoId} is not null)`,
+  ),
+  check('documentos_ingresado_segun_origen', sql`(${t.origen} = 'sin_auxiliar') = (${t.ingresadoEl} is not null)`),
   check('documentos_venta_segun_origen', sql`(${t.origen} = 'venta_de_control') = (${t.ventaId} is not null)`),
   check('documentos_destino_de_cartera', sql`${t.destino} = 'cuentas-por-cobrar'`),
   check(

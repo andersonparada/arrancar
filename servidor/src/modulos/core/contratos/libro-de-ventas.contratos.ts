@@ -54,6 +54,27 @@ export interface DocumentoDeVentaParaDestino {
   sustituyeCargos?: string[];
 }
 
+/** De qué es lo pendiente fuera de la cartera: lo que el cliente debe (`cargo`) o lo que tiene a favor (§24.10-L1). */
+export type ClaseSinCartera = 'por_cobrar_sin_cartera' | 'saldo_a_favor_sin_cartera';
+
+/** Un documento del libro con dinero en «Clientes sin auxiliar» (o con saldo a favor) que aún no está en la cartera. */
+export interface PendienteSinCartera {
+  documentoId: string;
+  clase: ClaseSinCartera;
+  tipo: TipoDeDocumentoDeVenta;
+  serie: string | null;
+  numero: string;
+  clienteId: string | null;
+  clienteNombre: string | null;
+  /** `AAAA-MM-DD`. */
+  fechaEmision: string;
+  totalCentavos: number;
+  /** Lo que falta por cobrar (o queda a favor): es lo que entra a la cartera, no el total. */
+  saldoCentavos: number;
+  /** Por qué no puede entrar a la cartera; `null` si puede. */
+  impedimento: string | null;
+}
+
 /** Las reglas de retención que un cliente le practica a la empresa (las nueve de Libro de compras y la de la tarjeta). */
 export type ReglaDeRetencionRecibida =
   | 'iva_exportador_agropecuario'
@@ -92,6 +113,33 @@ export interface DocumentoDeVentaEncontrado {
   moneda: string;
 }
 
+export interface ResultadoDelAvisoDeAnulacion {
+  avisos: string[];
+  quedoDineroAFavor: boolean;
+}
+
+export interface GrupoPorAclarar {
+  cantidad: number;
+  montoCentavos: number;
+}
+
+/** Lo que no está en la cartera ni en la bandeja porque no se sabe si se debe (§24.8-B). */
+export interface SinAclararDeCartera {
+  /** Los grupos no se suman ni se restan entre sí: unos suben la deuda y otros la bajan. */
+  facturas: GrupoPorAclarar;
+  notasDeDebito: GrupoPorAclarar;
+  notasDeCredito: GrupoPorAclarar;
+  notasDeAbono: GrupoPorAclarar;
+  /** Ventas sin cliente que la empresa no manda a la cartera: se informan sin alarma. */
+  consumidorFinal: GrupoPorAclarar;
+  /** Las notas de crédito y de abono que rebajan esas ventas: tampoco dan alarma. */
+  notasAConsumidorFinal: GrupoPorAclarar;
+  /** Facturas de contado cuya retención esperada se anuló o bajó, por la diferencia. */
+  contadoConRetencion: GrupoPorAclarar;
+  /** Documentos de contado anulados sin decir si el dinero se devolvió. */
+  contadoAnulados: GrupoPorAclarar;
+}
+
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     /**
@@ -108,6 +156,25 @@ declare module './mediador.contratos.js' {
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     /** El destino marca el documento como procesado (`true`) o lo devuelve a pendiente (`false`). */
+    /** Lo que hay fuera de la cartera: por cobrar y saldos a favor, con su saldo (bandeja «Por cobrar sin cartera»). */
+    'libro-de-ventas.por_cobrar_sin_cartera': { datos: Record<string, never>; respuesta: PendienteSinCartera[] };
+    /**
+     * La cartera ingresa un pendiente: escribe la baja en `bajas_sin_cartera` por el saldo de ese momento, con el
+     * documento bloqueado, y deja el documento con destino en la cartera (así sus notas, anulaciones y retenciones
+     * llegan allá). Devuelve lo que se dio de baja.
+     */
+    'libro-de-ventas.dar_baja_sin_cartera': {
+      datos: {
+        documentoId: string;
+        clase: ClaseSinCartera;
+        /** El id que tendrá el documento en la cartera. */
+        referenciaEnDestinoId: string;
+        /** `AAAA-MM-DD`: el día del ingreso. */
+        fecha: string;
+      };
+      respuesta: PendienteSinCartera;
+    };
+    'libro-de-ventas.sin_aclarar': { datos: Record<string, never>; respuesta: SinAclararDeCartera };
     'libro-de-ventas.marcar_procesado': { datos: { documentoId: string; procesado: boolean }; respuesta: void };
     /**
      * La cartera informa una retención que el cliente descontó: sobre un documento (`documentoId`) o sobre un saldo
@@ -154,6 +221,8 @@ declare module './mediador.contratos.js' {
       documentoId: string;
       destino: DestinoDeDocumentoDeVenta | null;
       motivo: string;
+      /** El destino puede contestar aquí: avisos para quien anula y si quedó dinero a favor del cliente. */
+      resultado?: ResultadoDelAvisoDeAnulacion;
     };
     /** Antes de eliminar: igual que el de anular. */
     'libro-de-ventas.documento_por_eliminar': { documentoId: string; destino: DestinoDeDocumentoDeVenta | null };
@@ -205,6 +274,8 @@ declare module '../eventos/bus-eventos.js' {
       fechaDeAnulacion: string;
       /** La contrapartida de la liquidación al anular (`momento = 'anulacion'`); vacía si no había o queda «por clasificar». */
       liquidacion: LiquidacionEnEvento[];
+      /** Lo que ya había entrado a la cartera, por clase: lo anula ella y el libro no lo revierte. */
+      resueltoPorLaCartera: Array<{ clase: ClaseSinCartera; montoCentavos: number }>;
     };
     'libro-de-ventas.documento_eliminado': {
       documentoId: string;

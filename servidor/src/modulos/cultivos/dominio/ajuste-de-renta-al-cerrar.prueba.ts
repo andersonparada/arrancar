@@ -25,6 +25,7 @@ function cuenta(entrada: { devengado: string; cosechado: string | null }, cambio
     devengadoEnCentavos: Math.round(Number(entrada.devengado) * 200),
     ultimoValorUnitario: '2.000000',
     valorDeCatalogo: null,
+    articuloDistinto: null,
     ...cambios,
   } satisfies CuentaParaAjustar;
 }

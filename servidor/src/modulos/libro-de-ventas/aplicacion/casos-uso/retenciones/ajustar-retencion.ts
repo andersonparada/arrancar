@@ -6,6 +6,7 @@ import {
   RetencionAnulada,
   RetencionAplicada,
   RetencionConConstancia,
+  RetencionDescontadaAlIngresar,
   RetencionInvalida,
 } from '../../../dominio/retenciones/errores-de-retenciones.js';
 import type { RetencionRecibida } from '../../../dominio/retenciones/retencion-recibida.js';
@@ -13,6 +14,7 @@ import { retencionADto, type ResultadoConAvisosDto, type RetencionRecibidaDto } 
 import type { SolicitudDeAjusteDeRetencion } from '../../dto/solicitud-de-retenciones.js';
 import {
   RECURSO_DE_RETENCIONES,
+  avisosDeLoQueVuelve,
   retencionBloqueada,
   revisarElPeriodoDeLaRetencion,
   type DependenciasDeRetenciones,
@@ -49,12 +51,13 @@ function montoDentroDeLaBase(texto: string, retencion: RetencionRecibida): numbe
 /**
  * Cambia el monto de una retención con su motivo (§7.5): entre cero y su base. Con el control de períodos encendido,
  * una retención de un mes declarado no se toca. Auditoría `ajustar` con la retención como estaba. Con notas de crédito vigentes,
- * el monto de partida guarda el equivalente sin notas (§5.7).
+ * el monto de partida guarda el equivalente sin notas (§5.7). Una que ya se descontó al ingresar la factura a la cartera
+ * no se sube.
  */
 export class AjustarRetencion {
   constructor(private readonly dependencias: DependenciasDeRetenciones) {}
 
-  /** @throws RecursoNoEncontrado, RetencionAnulada, RetencionConConstancia, RetencionAplicada, RetencionInvalida, MotivoDelAjusteObligatorio, PeriodoDeclarado. */
+  /** @throws RecursoNoEncontrado, RetencionAnulada, RetencionConConstancia, RetencionAplicada, RetencionInvalida, MotivoDelAjusteObligatorio, PeriodoDeclarado, RetencionDescontadaAlIngresar. */
   ejecutar(
     operador: Operador,
     solicitud: SolicitudDeAjusteDeRetencion,
@@ -63,20 +66,15 @@ export class AjustarRetencion {
   }
 
   private async ajustar(solicitud: SolicitudDeAjusteDeRetencion) {
-    const { retenciones, auditoria, control } = this.dependencias;
+    const { retenciones, control } = this.dependencias;
     const factura = await this.facturaBloqueadaPrimero(solicitud.retencionId);
     const retencion = await retencionBloqueada(retenciones, solicitud.retencionId);
     exigirModificable(retencion);
     const motivo = motivoValido(solicitud.motivo);
     const monto = montoDentroDeLaBase(solicitud.monto, retencion);
+    await this.exigirQueNoSubaLoYaDescontado(retencion, monto);
     const avisos = await revisarElPeriodoDeLaRetencion(control, retencion);
-    await auditoria.registrar({
-      recurso: RECURSO_DE_RETENCIONES,
-      registroId: retencion.id,
-      accion: 'ajustar',
-      anterior: retencionADto(retencion),
-      motivo,
-    });
+    await this.auditar(retencion, motivo);
     const cambio = {
       monto,
       montoPropuesto: retencion.montoPropuesto,
@@ -84,7 +82,26 @@ export class AjustarRetencion {
       motivoDelAjuste: motivo,
     };
     await retenciones.cambiarMonto(retencion.id, cambio);
+    avisos.push(...(await avisosDeLoQueVuelve(this.dependencias.sinCartera, retencion.documentoId)));
     return { resultado: retencionADto({ ...retencion, ...cambio }), avisos };
+  }
+
+  /** La retención como estaba antes del ajuste. */
+  private auditar(retencion: RetencionRecibida, motivo: string): Promise<void> {
+    return this.dependencias.auditoria.registrar({
+      recurso: RECURSO_DE_RETENCIONES,
+      registroId: retencion.id,
+      accion: 'ajustar',
+      anterior: retencionADto(retencion),
+      motivo,
+    });
+  }
+
+  /** @throws RetencionDescontadaAlIngresar */
+  private async exigirQueNoSubaLoYaDescontado(retencion: RetencionRecibida, monto: number): Promise<void> {
+    if (monto <= retencion.monto) return;
+    if (await this.dependencias.retenciones.seDescontoAlIngresar(retencion.id))
+      throw new RetencionDescontadaAlIngresar();
   }
 
   /**
