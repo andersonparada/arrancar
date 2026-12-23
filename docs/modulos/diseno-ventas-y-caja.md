@@ -1095,7 +1095,7 @@ En una transacción:
 |---|---|
 | **Quién** | Nadie anula su propia venta si existe otro usuario con el permiso y la caja: autoriza esa persona (§4.8, VJ-P12). En negocio de una sola persona, `autoaprobada` |
 | **Volvió** | Revierte el kardex (`anular_documento_de_origen`) o, con el mes cerrado, `devolucion_de_venta` con fecha de hoy |
-| **No volvió** | Se debe elegir la causa: **error de registro sin entrega real** (revierte, con constancia de que nunca salió); **merma con soporte** (salida por ajuste); **salida especial** (cortesía o retiro, con su aviso de IVA art. 3 nums. 7 y 9). Si el cliente simplemente no pagó, **no se anula**: se gestiona como incobrable en la cartera |
+| **No volvió** | Se debe elegir la causa: **error de registro sin entrega real** (revierte, con constancia de que nunca salió); **merma con soporte** (salida por ajuste); **salida especial** (cortesía o retiro, con su aviso de IVA art. 3: retiro, num. 6; merma o faltante, num. 7; donación, cortesía o muestra, num. 9; según el régimen de la empresa). Si el cliente simplemente no pagó, **no se anula**: se gestiona como incobrable en la cartera |
 | Turno **abierto**, sin abonos posteriores | Anula con motivo y revierte pagos, cargo y receta. El efectivo sale del esperado |
 | Turno **cerrado** | Exige `ventas.anular-turno-cerrado`. El dinero devuelto es un movimiento `devolucion` en el **turno abierto** de hoy: **el turno cerrado no se toca**. Si el turno es de otra persona, su responsable **acepta** (S-10) |
 | **Medio de devolución (S-10)** | Por el **medio original**. Otro medio exige autorización (§4.8) |
@@ -1911,11 +1911,12 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **VCJ-3b** | Verificar credencial sin abrir sesión (A-13); autorizaciones | backend | VCJ-2 | VCJ-3 | — |
 | **VCJ-4** | `RegistrarVenta` de contado de control **sin descarga** (`servicio`, `bien_sin_existencia`), con turno o en caja directa; `AnularVenta` con §24.8-M; concurrencia. La regla de retenciones (§24.8-C) entra con la primera venta formal (VCJ-9) | backend | VCJ-1, VCJ-2, VCJ-3b | VCJ-3, CXC-2 | VU-P2, VU-P8 |
 | **VCJ-4i** (nuevo) | Venta con descarga: `articulo`, `platillo`, combo; «¿volvió la mercadería?» con kardex; acciones de §24.2 | backend + pantallas — **hecho** (2026-12-22; decisiones y pendientes en la nota «VCJ-4i» al final de §24.5) | VCJ-3, VCJ-4 | VCJ-5 | VU-P3 |
+| **VCJ-4j** (nuevo) | Anular con «no volvió»: reclasificar la salida por venta a ajuste o salida especial (§11.2), completar el soporte de un ajuste aprobado, `destino_de_la_mercaderia` y sus pantallas. **Antes de la primera empresa en producción** | backend + frontend | VCJ-4i | VCJ-5 | — (respondidas 2026-12-22) |
 | VCJ-4c | Mostrador, comprobante, autorización, bloqueo | frontend | VCJ-4 (lo de existencia, con VCJ-4i) | VCJ-5 | — |
 | **VCJ-5** | Movimientos, arqueos, cierre, reabrir; compra sin factura solo con `controla_existencias` | backend | VCJ-4 | VCJ-4i, CXC-3 | — |
 | VCJ-5c | Caja: movimientos, arqueo, cierre | frontend | VCJ-5 | — | — |
-| **VCJ-6** | Menú del día; «Por descargar» con sus tres salidas y pregunta al cierre | backend + frontend | VCJ-4i, INV-8 | VCJ-7 | — |
-| **VCJ-7** | Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco», Auditoría (A-12) | backend + frontend | VCJ-5 | CXC-7 | — |
+| **VCJ-6** | Menú del día; «Por descargar» con sus tres salidas y pregunta al cierre; lote vencido en la descarga posterior (contra la fecha de la venta o la de entrega, la posterior) y `inventario.lote_vencido` con `autorizar`; líneas que pasaron a `no_aplica` a la vista | backend + frontend | VCJ-4i, INV-8 | VCJ-7 | — |
+| **VCJ-7** | Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco», Auditoría (A-12) | backend + frontend | VCJ-5, VCJ-4j | CXC-7 | — |
 | **CXC-1** | Condiciones, `recibir_documento` (rechaza con cartera apagada), documentos, vencimiento, contraseña, avisos | backend | VYC-E2, LV-2 | VCJ-1, VCJ-2 | — |
 | **CXC-1s** (nuevo, §24.10-L1) | Bandeja «Por cobrar sin cartera» al encender la cartera: ingresa cada documento con su saldo como cargo, y cada saldo a favor sin cartera como saldo a favor (excepción a R-1); orden a Libro de ventas que registra la baja | backend + frontend | CXC-1, VYC-F, VYC-0L | CXC-2 | P-L1 |
 | CXC-1c | Por cobrar, estado de cuenta, sección del cliente | frontend | CXC-1 | VCJ-2c | — |
@@ -1933,7 +1934,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J) | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
 | **VCJ-10** | Depósito de turno con Bancos | backend + frontend | VCJ-5, VC-0b | VCJ-8 | — |
 | **VCJ-11** | Avisos de prescripción y estado de cuenta con clase | backend + frontend | VCJ-8, CXC-7 | VCJ-9 | — |
-| VCJ-12 | Eventos y reglas de Contabilidad, con los roles de §24.8-B, D, E y H | backend | VCJ-9, CT-3 | — | Contador (S-e, S-f) |
+| VCJ-12 | Eventos y reglas de Contabilidad, con los roles de §24.8-B, D, E y H | backend | VCJ-9, CT-3, VCJ-4j | — | Contador (S-e, S-f) |
 | VCJ-13 | Trabajadores | backend + frontend | VCJ-8 | VCJ-14, VCJ-15 | — |
 | VCJ-14 | Devolución parcial (migración propia) | backend + frontend | VCJ-9 | VCJ-13 | — |
 | VCJ-15 | Reconocimiento de deuda; intereses | backend + frontend | VCJ-8 | VCJ-13 | — |
@@ -1975,7 +1976,8 @@ migraciones.
    por artículo, disponible en la unidad base, si maneja lotes y sus lotes. Sin costos.
 
 **Anular (§11.2).** Si la venta lleva mercadería (líneas `hecha` o `pendiente`) la solicitud exige `mercaderia: { volvio, causa }`
-(`falta_saber_si_volvio`); `causa` es `error_de_registro`, `merma` o `salida_especial`. Volvió o nunca salió: se anula la salida desde su origen;
+(`falta_saber_si_volvio`); `causa` es `error_de_registro`, `merma` o `salida_especial`, y con las dos últimas va `causaConcreta` (ver la
+respuesta del representante, abajo). Volvió o nunca salió: se anula la salida desde su origen;
 con el mes cerrado, `devolucion_de_venta` con fecha de hoy. Las líneas quedan `revertida` (lo pendiente, `no_aplica`). Para devolver hay que ver
 la bodega; con Inventarios desactivado se rechaza (`requiere_inventarios`).
 
@@ -1990,15 +1992,16 @@ y son las únicas que cambian el tipo de un producto con ventas.
 
 - **VCJ-6:** bandeja «Por descargar» y `inventarios.revisar_cierre_del_mes`: **hoy el mes del inventario se puede cerrar con descargas
   pendientes**. La descarga posterior usa como origen la línea, así que `AnularVenta` deberá anular también esas salidas.
-- **Reclasificar** la salida de una venta anulada por merma o salida especial al documento de Inventarios que corresponda (pide una orden nueva en
-  Inventarios y que la mire `contador-guatemala`, también para VCJ-12).
+- **VCJ-4j:** reclasificar la salida de una venta anulada por merma o salida especial al documento de Inventarios que corresponda. El dictamen de
+  `contador-guatemala` ya está dado (respuesta del representante, abajo).
 - **VCJ-14:** el movimiento de cada línea no se guarda; se lee del documento de la salida, en el orden de las líneas que descargan.
 - Aviso `usuario_sin_bodega_de_la_caja` al asignar una caja, y la ruta del mostrador para quien solo tiene `ventas.crear` (pendiente de VCJ-4c).
 
 #### VCJ-4i: pantallas (2026-12-22, cliente)
 
 - **Mostrador:** cada producto dice cuánto hay en la bodega de la caja; lo que no se puede vender se ve apagado y explica qué hacer; con
-  `descarga_pendiente` avisa que quedará por descargar. La línea elige el lote (primero el que vence antes) y advierte si no alcanza. Con el
+  `descarga_pendiente` avisa que quedará por descargar. La línea elige el lote (primero el que vence antes entre los no vencidos) y advierte si no alcanza o está por vencer;
+  los vencidos se ven apagados y no cuentan como disponibles. Con el
   control apagado, lo que descarga existencia no se ofrece.
 - **Anulación:** «¿Volvió la mercadería?», la causa si no volvió y qué pasará con el inventario. La ficha muestra lo que falta descargar y los
   avisos del servidor.
@@ -2006,6 +2009,99 @@ y son las únicas que cambian el tipo de un producto con ventas.
 - **Cajas:** la caja directa se edita solo en bodega y localidad; la ventana de accesos recuerda que falta el acceso a la bodega.
 - **Sigue pendiente del servidor:** el aviso `usuario_sin_bodega_de_la_caja` al asignar y la ruta del mostrador para quien solo tiene
   `ventas.crear`.
+
+**Correcciones de la revisión (2026-12-22).** Un lote vencido lo rechaza el servidor con `lote_vencido` antes de ordenar la salida. La
+respuesta de existencias del mostrador suma `hoy` y `diasDeAviso`. Para devolver la mercadería, la salida se lee junto con sus bodegas a la
+vista: antes, quien no veía la bodega recibía `no_encontrado` en vez de `usuario_sin_bodega_de_la_caja`. **Pendiente:** VCJ-4j (reclasificar)
+y VCJ-6 (lote vencido en la descarga posterior y opción `autorizar`; hasta entonces todas las empresas bloquean).
+
+#### VCJ-4i: Respuesta del representante del usuario (2026-12-22)
+
+Respondida con los dictámenes de `contador-guatemala` y `arquitecto-de-datos` de la misma fecha. El dueño puede revisarla y cambiarla.
+
+**Resumen de los dictámenes**
+
+- **`contador-guatemala`:**
+  - Una venta anulada no puede conservar costo de ventas: el hecho es una pérdida, un retiro o una donación. §11.2 es correcto, salvo sus numerales de la Ley del IVA (art. 3): **retiro, num. 6; faltante o merma, num. 7; donación, cortesía o muestra, num. 9**.
+  - El IVA del faltante nace al descubrirlo; por eso el documento lleva la fecha de la anulación. El ajuste nace aprobado, y la falta de soporte se avisa y no bloquea.
+  - Vender al público producto vencido está prohibido (Decreto 006-2003, art. 16 e; multa en el art. 70 a): se bloquea en el servidor.
+  - Prefería reclasificar en este paso. Aceptó un paso propio con cuatro condiciones, que se adoptan abajo.
+- **`arquitecto-de-datos`:**
+  - Se mantiene §11.2 y se implementa en un paso propio antes de VCJ-12, con una orden nueva de Inventarios y migraciones. Hoy no hay asientos malos, porque la regla `inventarios.salida_por_venta` responde `en_espera`.
+  - Proponía dejar la merma `por_aprobar` con la salida de venta vigente hasta aprobarla, y fechar con la venta si el mes está abierto. En ambos puntos prevalece el contador.
+  - Los lotes vencidos se corrigen en VCJ-4i, sin migración. Su opción `avisar` se descarta: pidió retirarla si se confirmaba una prohibición general, y el contador la confirmó.
+
+**1. Anular con «no volvió» por merma o salida especial**
+
+**Decisión:** §11.2 sigue vigente, con los numerales corregidos. Dejar la `salida_por_venta` en el kardex es una **desviación provisional**, que resuelve el paso nuevo **VCJ-4j**.
+
+*Ahora, en VCJ-4i:*
+
+- Las dos causas se siguen ofreciendo; quitarlas empujaría a contestar en falso «volvió» o «error de registro».
+- Se pide también la causa concreta, y se guarda con la respuesta en la auditoría de la anulación:
+  - merma: `perecedero_o_vencimiento`, `caso_fortuito`, `robo_o_hurto` o `sin_causa_exceptuada` (predeterminada);
+  - salida especial: `retiro_del_dueno`, `donacion` o `muestra`, sin predeterminado. En pantalla: «se lo llevó el dueño», «se regaló o fue cortesía», «fue muestra».
+- El aviso dice que la causa quedó anotada, que la venta anulada todavía figura en Inventarios como salida por venta y que, mientras se clasifica, no se registre otra salida (se descontaría dos veces).
+- El aviso de IVA no supone régimen general: «Según el régimen de IVA de la empresa, este hecho puede requerir factura». Si cita la ley, usa los numerales corregidos.
+- Ayuda de la pregunta: «Si volvió dañada, márquela como volvió y registre después el ajuste». Si el cliente tiene la mercadería y no pagó, la venta no se anula.
+
+*En VCJ-4j:*
+
+1. **Una sola transacción:** se quita la `salida_por_venta` y se registra el documento correcto en la misma bodega, artículo, lote y cantidad. Si algo falla, no se anula nada. Con el mes abierto se anula la salida desde su origen; con el mes cerrado, `devolucion_de_venta` de hoy al costo de la salida original.
+2. **Fecha del documento nuevo:** la de la anulación. Sale al costo del método a esa fecha; una diferencia pequeña con el costo original se acepta.
+3. **Merma:** `ajuste` de faltante **ya aprobado**. Nunca queda `por_aprobar`, porque la existencia volvería a aparecer (S-01).
+   - Lo registra quien anula y lo aprueba quien autoriza la anulación (VJ-P12), que debe tener `inventarios.ajustes.aprobar`. Si no lo tiene, se rechaza y el mensaje dice qué permiso falta.
+   - En un negocio de una sola persona se permite y queda `autoaprobada`: en este flujo manda VJ-P12 sobre `inventarios.ajustes.aprobar_lo_propio`.
+   - El reporte de ajustes lo marca «por venta anulada», con quién autorizó.
+4. **Soporte de la merma:** número y archivo se piden y su falta **se avisa, no bloquea**. Como el acta o la denuncia puede tardar, se podrá **completar el soporte de un ajuste ya aprobado**, con `inventarios.ajustes.aprobar` y auditoría. Con el mes abierto se recalcula `requiere_factura` y se informa a Contabilidad; con el mes cerrado el soporte solo se archiva y se avisa al contador. El `arquitecto-de-datos` define el mecanismo.
+5. **Salida especial:** `salida_especial` inmediata. El soporte escrito es obligatorio, como ya lo es en Inventarios. Quien anula o quien autoriza debe tener el permiso de Inventarios para registrarla.
+6. **IVA:** `requiere_factura` y el aviso salen de `ReglaDeIva` (§6.8 de Inventarios), según el régimen vigente a la fecha del hecho. Una venta de control anulada por merma sin soporte sí la requiere en el régimen general.
+7. **Falla cerrado** si quien anula no ve la bodega o Inventarios está desactivado, igual que con «volvió».
+8. **Líneas `pendiente`:** nunca salieron, así que no se reclasifican. Pasan a `no_aplica` con su aviso.
+9. **Venta formal:** anular el DTE no sustituye la factura del retiro, la donación o el faltante.
+10. **Datos:** orden nueva en Inventarios (`inventarios.reclasificar_salida_por_venta`), idempotente, con la anulación como origen; renglones y lotes salen de la salida original. La venta guarda `destino_de_la_mercaderia` y la causa concreta. El arquitecto ajusta su propuesta de tablas a que el ajuste nace aprobado y revisa los `check` de origen.
+11. **Contabilidad:** sin regla nueva; se usan los eventos `ajuste_aprobado` y `salida_especial`.
+
+**Configurable por empresa:** nada nuevo; bastan el régimen de IVA y los permisos existentes.
+**Fijo:** que una venta anulada no conserve su salida por venta como destino final y que se indique la causa, porque es el registro correcto del hecho y no una preferencia. También que este ajuste nazca aprobado, para no crear existencia fantasma.
+
+**Por qué:** aplica VJ-P12, CV-8, S-01 e INV-A6, ya acordados. El dueño prefiere lo correcto en lo contable y no tocar meses cerrados. Sin clientes todavía, el paso aparte no perjudica a nadie si va antes de reportes, contabilidad y producción.
+
+**2. Lotes vencidos en el mostrador**
+
+**Decisión:** un lote vencido nunca se preselecciona y, por omisión, no se puede vender. Lo valida el servidor; la pantalla solo ayuda. Entra en VCJ-4i.
+
+1. **Vencido:** fecha de vencimiento **anterior** a la fecha de la venta. El día del vencimiento todavía se vende; un lote sin fecha no se considera vencido. En la descarga posterior (VCJ-6) se compara con la fecha de la venta o la de entrega, la que sea posterior.
+2. **Preselección:** el primer lote no vencido con existencia, por fecha de vencimiento; los lotes sin fecha, al final.
+3. **En la lista:** los vencidos se ven apagados con «Vencido el dd/mm/aaaa» y no cuentan como disponibles.
+4. **Solo quedan vencidos:** no se preselecciona ninguno y se dice «Solo queda producto vencido». El mensaje remite a Inventarios para devolverlo al proveedor, darlo de baja con un ajuste `perecedero_o_vencimiento` y su acta, o corregir la fecha si se digitó mal.
+5. **Servidor:** rechaza con `lote_vencido`. **Nunca pasa a `descarga_pendiente`**: no falta existencia, está vencida.
+6. **Por vencer** dentro de `inventarios.vencimientos.dias_de_aviso`: solo aviso.
+
+**Configurable por empresa:** `cuentas-por-cobrar.inventario.lote_vencido`.
+
+- `bloquear`: **predeterminado**.
+- `autorizar`: segunda persona, permiso propio, motivo y auditoría, con las autorizaciones de §4.8. Es para lo que no es venta al público (desecho, reproceso, uso interno). Entra con **VCJ-6**; la variable se declara entonces, cuando existan los dos valores. Hasta ese paso, todas las empresas bloquean.
+- No existe «solo avisar»: facilitaría lo que la ley prohíbe.
+
+**Por qué:** el dueño quiere avisos cuando el riesgo es bajo y bloqueos cuando es alto. Vender medicina o alimento vencido daña al comprador y está prohibido. No se encontró una respuesta anterior suya sobre esto.
+
+**3. Pruebas**
+
+- **En VCJ-4i, las seis de la revisión:** combo y platillo por existencia que descarguen, con el mismo artículo suelto y dentro del combo; artículo con lotes, `lote_obligatorio` y lotes en la respuesta del mostrador; anular con `error_de_registro`; anular con líneas `pendiente`; reintento ante `SinExistencia` que responde con la venta que ganó; anular con «volvió» sin ver la bodega o con Inventarios desactivado.
+- **En VCJ-4i, las de lotes vencidos:** preselección del no vencido; lote que vence hoy (se vende) y que venció ayer (se rechaza); venta con fecha anterior al vencimiento; solo lotes vencidos; `descarga_pendiente` con un lote vencido (rechaza y no deja pendiente).
+- **En VCJ-4j:** merma y salida especial con el mes abierto y cerrado; existencia igual antes y después; ninguna `salida_por_venta` vigente sin compensar; autorizador sin `inventarios.ajustes.aprobar`; negocio de una sola persona; `requiere_factura` con y sin débito fiscal; completar el soporte después; repetir la orden no duplica.
+
+**Cambios en la tabla de §24.5**
+
+| Paso | Contenido | Agente | Depende de | En paralelo con | Preguntas |
+|---|---|---|---|---|---|
+| **VCJ-4j** (nuevo) | Anular con «no volvió»: reclasificar la salida por venta a ajuste o salida especial (§11.2), completar el soporte de un ajuste aprobado, `destino_de_la_mercaderia` y sus pantallas. **Antes de la primera empresa en producción** | backend + frontend | VCJ-4i | VCJ-5 | — (respondidas 2026-12-22) |
+
+- **VCJ-7** y **VCJ-12** suman **VCJ-4j** a sus dependencias.
+- **VCJ-6** suma la validación de lote vencido en la descarga posterior y la opción `autorizar`; debe dejar visibles las líneas que pasaron a `no_aplica`.
+- En la fila «No volvió» de §11.2, «art. 3 nums. 7 y 9» se cambia por «art. 3: retiro, num. 6; merma o faltante, num. 7; donación, cortesía o muestra, num. 9; según el régimen de la empresa».
+- En la nota de VCJ-4i, el pendiente «Reclasificar…» queda asignado a VCJ-4j, y la confirmación de `contador-guatemala` se da por cumplida con su dictamen.
 
 ### 24.6 Cambios exactos a código ya programado
 

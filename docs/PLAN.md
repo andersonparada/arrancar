@@ -7658,3 +7658,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   «Vender sin control de existencia» en lote y «Vincular a un artículo»; bodega de la caja directa (nota «VCJ-4i: pantallas» en
   `diseno-ventas-y-caja.md` §24.5). Pendiente del servidor: aviso `usuario_sin_bodega_de_la_caja` al asignar y la ruta del mostrador para
   quien solo tiene `ventas.crear`.
+- **2026-12-22 — VCJ-4i, correcciones de la revisión.** Lote vencido: no se preselecciona ni se vende (`lote_vencido`). Anular sin que
+  vuelva la mercadería pide la causa concreta y avisa que la salida por venta sigue en Inventarios hasta **VCJ-4j** (nuevo; antes de la
+  primera empresa en producción). Se corrigió la devolución de quien no ve la bodega (`usuario_sin_bodega_de_la_caja`). Respuesta del
+  representante del usuario en `diseno-ventas-y-caja.md` §24.5.
