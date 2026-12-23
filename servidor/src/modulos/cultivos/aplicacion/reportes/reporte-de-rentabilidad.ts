@@ -1,5 +1,5 @@
-import type { FilaDeReporte, VistaDeReporte } from '../dto/reporte.dto.js';
-import type { ConsultasDeReportes, FiltroDeReporte } from '../puertos/reportes.js';
+import type { FilaDeReporte, FiltroDeReporte, VistaDeReporte } from '../dto/reporte.dto.js';
+import type { ConsultasDeReportes } from '../puertos/reportes.js';
 import type { UnidadDeReporte } from '../../dominio/unidad-de-reporte.js';
 import { avisoDePorDescargar } from './aviso-de-por-descargar.js';
 import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
