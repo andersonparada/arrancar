@@ -4,6 +4,7 @@
  */
 import { formatearCantidadDeInventario } from '@/modulos/core/utilidades/formato';
 import type { ArticuloDelMostrador, ExistenciasDelMostrador, ProductoDelMostrador } from '../servicios/mostrador.api';
+import { lotesVigentes, SOLO_QUEDA_VENCIDO } from './lotes-vencidos';
 
 export interface EstadoDeProducto {
   /** No se ofrece: la empresa no controla existencias y el producto las descarga. */
@@ -46,8 +47,14 @@ export const requisitosDe = (producto: ProductoDelMostrador, catalogo: Catalogo)
 export const articuloDe = (existencias: ExistenciasDelMostrador, articuloId: string): ArticuloDelMostrador | null =>
   existencias.articulos.find((articulo) => articulo.articuloId === articuloId) ?? null;
 
-export const hayDe = (existencias: ExistenciasDelMostrador, articuloId: string): number =>
-  Number(articuloDe(existencias, articuloId)?.disponible ?? 0);
+/** Lo que se puede vender de un artículo: en los que llevan lotes, lo vencido no cuenta. */
+export function hayDe(existencias: ExistenciasDelMostrador, articuloId: string): number {
+  const articulo = articuloDe(existencias, articuloId);
+  if (!articulo?.manejaLotes) return Number(articulo?.disponible ?? 0);
+  const vigentes = lotesVigentes(articulo.lotes, existencias.hoy);
+  const suma = vigentes.reduce((total, lote) => total + Number(lote.disponible), 0);
+  return Math.round(suma * 10_000) / 10_000;
+}
 
 const PROBLEMAS = {
   caja_sin_bodega: 'La caja no tiene bodega.',
@@ -62,7 +69,9 @@ function bloqueoPorLotes(
   const conLotes = requisitos.map((r) => articuloDe(existencias, r.articuloId)).filter((a) => a?.manejaLotes);
   if (conLotes.length === 0) return null;
   if (producto.tipo === 'combo') return 'Lleva artículos con lotes: véndalos por separado, no en combo.';
-  return conLotes[0]!.lotes.length === 0 ? 'No hay lotes con existencia.' : null;
+  const { lotes } = conLotes[0]!;
+  if (lotes.length === 0) return 'No hay lotes con existencia.';
+  return lotesVigentes(lotes, existencias.hoy).length === 0 ? SOLO_QUEDA_VENCIDO : null;
 }
 
 /** «12 lb disponibles», o para un combo cuántos combos alcanzan. */

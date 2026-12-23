@@ -37,6 +37,8 @@ const lote = { id: 'l1', codigo: 'L-1', fechaDeVencimiento: '2027-01-01', dispon
 const existencias = (cambios: Partial<ExistenciasDelMostrador> = {}): ExistenciasDelMostrador => ({
   cajaId: 'c',
   controlaExistencias: true,
+  hoy: '2026-12-22',
+  diasDeAviso: 30,
   sinExistencia: 'bloquear',
   problema: null,
   bodega: { id: 'b', nombre: 'Tienda' },
@@ -117,6 +119,8 @@ describe('lotes y avisos de la venta', () => {
   });
 
   it('muestra los lotes con su existencia y vencimiento', () => {
-    expect(opcionesDeLotes([lote], 'lb')).toEqual([{ valor: 'l1', texto: 'L-1 · 3 lb · vence 2027-01-01' }]);
+    expect(opcionesDeLotes([lote], { unidad: 'lb', hoy: '2026-12-22' })).toEqual([
+      { valor: 'l1', texto: 'L-1 · 3 lb · vence 2027-01-01', deshabilitada: false },
+    ]);
   });
 });

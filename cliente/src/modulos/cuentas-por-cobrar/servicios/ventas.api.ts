@@ -52,6 +52,15 @@ export interface LineaDeVenta {
 export interface DestinoDeLaMercaderia {
   volvio: boolean;
   causa: 'error_de_registro' | 'merma' | 'salida_especial' | null;
+  causaConcreta:
+    | 'perecedero_o_vencimiento'
+    | 'caso_fortuito'
+    | 'robo_o_hurto'
+    | 'sin_causa_exceptuada'
+    | 'retiro_del_dueno'
+    | 'donacion'
+    | 'muestra'
+    | null;
 }
 
 export interface PagoDeVenta {

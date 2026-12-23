@@ -5,7 +5,12 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { DatosDeLaAnulacion } from '../composables/usar-anulacion-de-venta';
-import { llevaMercaderia, mercaderiaPedida, type RespuestaDeMercaderia } from '../composables/mercaderia-de-anulacion';
+import {
+  llevaMercaderia,
+  mercaderiaPedida,
+  RESPUESTA_VACIA,
+  type RespuestaDeMercaderia,
+} from '../composables/mercaderia-de-anulacion';
 import type { Venta } from '../servicios/ventas.api';
 import PreguntaDeMercaderia from './PreguntaDeMercaderia.vue';
 
@@ -19,14 +24,14 @@ const emit = defineEmits<{ anular: [datos: DatosDeLaAnulacion]; cerrar: [] }>();
 const motivo = ref('');
 const usuario = ref('');
 const contrasena = ref('');
-const respuesta = ref<RespuestaDeMercaderia>({ volvio: null, causa: null });
+const respuesta = ref<RespuestaDeMercaderia>({ ...RESPUESTA_VACIA });
 
 watch(
   () => props.abierta,
   () => {
     motivo.value = '';
     contrasena.value = '';
-    respuesta.value = { volvio: null, causa: null };
+    respuesta.value = { ...RESPUESTA_VACIA };
   },
 );
 

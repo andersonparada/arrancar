@@ -3,6 +3,7 @@ import { formatearCantidadDeInventario, formatearFecha } from '@/modulos/core/ut
 import type { ExistenciasDelMostrador, LoteDelMostrador } from '../servicios/mostrador.api';
 import type { LineaDelCarrito } from './edicion-de-venta';
 import { articuloDe, hayDe, requisitosDe, type Catalogo } from './existencias-del-mostrador';
+import { avisoPorVencer, estaVencido, lotesVigentes, SOLO_QUEDA_VENCIDO } from './lotes-vencidos';
 
 /** Los lotes entre los que elegir en la línea de este producto; `null` si no lleva lote. */
 export function lotesDeProducto(
@@ -16,7 +17,10 @@ export function lotesDeProducto(
   return articulo?.manejaLotes ? articulo.lotes : null;
 }
 
-/** El lote elegido se conserva si sigue ahí; si no, el primero que vence. Devuelve la misma lista si no cambia nada. */
+/**
+ * El lote elegido se conserva si sigue ahí y no venció; si no, el primero sin vencer (el que vence antes; los sin fecha
+ * van al final). Con solo lotes vencidos no queda ninguno. Devuelve la misma lista si no cambia nada.
+ */
 export function ajustarLotes(
   lineas: LineaDelCarrito[],
   catalogo: Catalogo,
@@ -26,7 +30,8 @@ export function ajustarLotes(
   let cambio = false;
   const ajustadas = lineas.map((linea) => {
     const lotes = lotesDeProducto(linea.productoId, catalogo, existencias);
-    const elegido = lotes?.find((lote) => lote.id === linea.loteId) ?? lotes?.[0];
+    const vigentes = lotesVigentes(lotes ?? [], existencias.hoy);
+    const elegido = vigentes.find((lote) => lote.id === linea.loteId) ?? vigentes[0];
     const loteId = elegido?.id ?? null;
     if (loteId === (linea.loteId ?? null)) return linea;
     cambio = true;
@@ -42,7 +47,12 @@ export function problemaDeLotes(
   existencias: ExistenciasDelMostrador | null,
 ): string | null {
   const sinLote = lineas.find((l) => !l.loteId && lotesDeProducto(l.productoId, catalogo, existencias));
-  return sinLote ? `Elija el lote de «${sinLote.nombre}».` : null;
+  if (!sinLote) return null;
+  const lotes = lotesDeProducto(sinLote.productoId, catalogo, existencias)!;
+  if (lotes.length > 0 && lotesVigentes(lotes, existencias!.hoy).length === 0) {
+    return `«${sinLote.nombre}»: ${SOLO_QUEDA_VENCIDO}`;
+  }
+  return `Elija el lote de «${sinLote.nombre}».`;
 }
 
 /** Cuánto pide toda la venta de cada artículo: un producto y un combo pueden sacar del mismo. */
@@ -81,15 +91,30 @@ interface Contexto {
   pedido: ReadonlyMap<string, number>;
 }
 
+/** Lo del lote que impide vender la línea: solo queda vencido, o el elegido no alcanza. */
+function problemaDelLote(
+  linea: LineaDelCarrito,
+  lotes: LoteDelMostrador[],
+  { unidad, hoy }: { unidad: string; hoy: string },
+): string | null {
+  if (lotes.length > 0 && lotesVigentes(lotes, hoy).length === 0) return SOLO_QUEDA_VENCIDO;
+  return avisoDeLote(linea, lotes, unidad);
+}
+
 /** Lo que se advierte de una línea: el lote elegido manda sobre el total del artículo. */
 function avisoDeLinea(linea: LineaDelCarrito, { catalogo, existencias, pedido }: Contexto): string | null {
   const producto = catalogo.get(linea.productoId);
   const requisitos = producto ? requisitosDe(producto, catalogo) : [];
   const lotes = lotesDeProducto(linea.productoId, catalogo, existencias);
-  const deLote = lotes && avisoDeLote(linea, lotes, articuloDe(existencias, requisitos[0]!.articuloId)!.unidad);
-  if (deLote) return deLote;
+  if (lotes) {
+    const { unidad } = articuloDe(existencias, requisitos[0]!.articuloId)!;
+    const deLote = problemaDelLote(linea, lotes, { unidad, hoy: existencias.hoy });
+    if (deLote) return deLote;
+  }
   const falta = requisitos.find((r) => (pedido.get(r.articuloId) ?? 0) > hayDe(existencias, r.articuloId));
-  return falta ? avisoDeFalta(existencias, falta.articuloId) : null;
+  if (falta) return avisoDeFalta(existencias, falta.articuloId);
+  const elegido = lotes?.find((lote) => lote.id === linea.loteId);
+  return elegido ? avisoPorVencer(elegido, existencias) : null;
 }
 
 /** Lo que conviene advertir en cada línea de la venta, por producto. */
@@ -108,19 +133,25 @@ export function avisosDeLineas(
   );
 }
 
-/** «L-001 · 5 lb · vence 01/02/2027»; se conservan en el orden del servidor: primero el que vence antes. */
-export function opcionesDeLotes(lotes: readonly LoteDelMostrador[], unidad: string) {
+/**
+ * «L-001 · 5 lb · vence 01/02/2027», en el orden del servidor: primero el que vence antes. El vencido se ve apagado y no
+ * se puede elegir.
+ */
+export function opcionesDeLotes(lotes: readonly LoteDelMostrador[], { unidad, hoy }: { unidad: string; hoy: string }) {
   return lotes.map((lote) => {
-    const vence = lote.fechaDeVencimiento ? ` · vence ${formatearFecha(lote.fechaDeVencimiento)}` : '';
+    const vencido = estaVencido(lote, hoy);
+    const fecha = lote.fechaDeVencimiento ? formatearFecha(lote.fechaDeVencimiento) : null;
+    const vence = fecha ? ` · ${vencido ? 'Vencido el' : 'vence'} ${fecha}` : '';
     return {
       valor: lote.id,
       texto: `${lote.codigo} · ${formatearCantidadDeInventario(lote.disponible, unidad)}${vence}`,
+      deshabilitada: vencido,
     };
   });
 }
 
 export interface DetalleDeLinea {
-  lotes: { valor: string; texto: string }[] | null;
+  lotes: ReturnType<typeof opcionesDeLotes> | null;
   aviso: string | null;
 }
 
@@ -136,7 +167,8 @@ export function detallesDeLineas(
       const lotes = lotesDeProducto(productoId, catalogo, existencias);
       const articuloId = catalogo.get(productoId)?.articuloId ?? '';
       const unidad = (existencias && articuloDe(existencias, articuloId)?.unidad) || '';
-      return [productoId, { lotes: lotes && opcionesDeLotes(lotes, unidad), aviso: avisos[productoId] ?? null }];
+      const opciones = lotes && opcionesDeLotes(lotes, { unidad, hoy: existencias!.hoy });
+      return [productoId, { lotes: opciones, aviso: avisos[productoId] ?? null }];
     }),
   );
 }

@@ -62,6 +62,9 @@ export interface ArticuloDelMostrador {
 export interface ExistenciasDelMostrador {
   cajaId: string;
   controlaExistencias: boolean;
+  /** La fecha de hoy de la empresa y con cuántos días un lote está «por vencer». */
+  hoy: string;
+  diasDeAviso: number;
   sinExistencia: 'bloquear' | 'descarga_pendiente';
   problema: 'caja_sin_bodega' | 'usuario_sin_bodega_de_la_caja' | null;
   bodega: { id: string; nombre: string } | null;
