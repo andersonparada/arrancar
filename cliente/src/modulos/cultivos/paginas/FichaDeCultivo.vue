@@ -76,6 +76,7 @@ const volver = { texto: `Volver a ${VENTANAS_CULTIVOS.cultivos.titulo}`, ruta: {
       :articulos="productos.referencias.value.articulos"
       :destinos="productos.referencias.value.destinos"
       :sin-permiso-de-articulos="productos.sinPermisoDeArticulos"
+      :aviso="productos.aviso.value"
       @cerrar="productos.edicion.value.abierta = false"
       @guardar="productos.guardar"
       @agregar="productos.agregar"

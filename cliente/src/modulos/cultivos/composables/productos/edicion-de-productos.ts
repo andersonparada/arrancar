@@ -46,6 +46,25 @@ const renglonDe = (producto: ProductoDeCultivo, llave: number): RenglonDeProduct
   mermaNormalPct: textoDeEdicion(producto.mermaNormalPct),
 });
 
+/**
+ * Quitar un producto que ya tiene cosechas en ciclos abiertos se permite, pero se avisa; `conRenta` es si la empresa
+ * lleva Parcelas, sin la cual no se nombra la renta. Nulo si no se está quitando ninguno de esos.
+ */
+export function avisoDeProductosQuitados(
+  productos: readonly ProductoDeCultivo[],
+  renglones: readonly RenglonDeProducto[],
+  conRenta: boolean,
+): string | null {
+  const quedan = new Set(renglones.map(({ articuloId }) => articuloId));
+  const quitados = productos.filter((p) => p.conCosechasAbiertas && !quedan.has(p.articuloId));
+  if (quitados.length === 0) return null;
+  const nombres = [...new Set(quitados.map(({ articuloNombre }) => articuloNombre))].sort((a, b) =>
+    a.localeCompare(b, 'es'),
+  );
+  const sigue = conRenta ? 'para la renta y el cierre' : 'para el cierre';
+  return `${nombres.join(', ')}: hay cosechas en ciclos abiertos. Esas cosechas siguen contando ${sigue}.`;
+}
+
 /** La ventana abierta con los productos que el cultivo ya tiene (o con un renglón principal si no tiene). */
 export function edicionDeProductos(productos: readonly ProductoDeCultivo[]): EdicionDeProductos {
   const renglones = productos.map(renglonDe);

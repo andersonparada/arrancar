@@ -3,9 +3,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { AjusteDeRenta } from '../../servicios/cierres.api';
 import {
   avisoDeDevengoAntiguo,
+  ayudaDelPrecio,
   devengoAntiguo,
   diasEntre,
-  propuestaDeValor,
+  precioDelCampo,
   rotuloDelContrato,
   textoDeReversion,
   ultimoDiaDelMes,
@@ -52,21 +53,26 @@ describe('devengo antiguo', () => {
   });
 
   it('el aviso dice el mes del último devengo, no una fecha exacta', () => {
-    expect(avisoDeDevengoAntiguo(ajuste())).toBe('El último devengo es del mes de agosto 2026; revise el valor.');
+    expect(avisoDeDevengoAntiguo(ajuste())).toBe(
+      'La última renta anotada es del mes de agosto 2026; revise el precio.',
+    );
   });
 });
 
 describe('texto del ajuste', () => {
-  it('propone el valor con su origen, solo si el servidor lo mandó', () => {
-    expect(propuestaDeValor(ajuste())).toBeNull();
+  it('dice qué precio se usa si no se anota otro y de dónde sale', () => {
     const conPrecio = ajuste({ precioPropuesto: { valor: '12.500000', origen: 'cosecha_reciente' } });
-    expect(propuestaDeValor(conPrecio)).toMatchObject({ valor: '12.5' });
-    expect(propuestaDeValor(conPrecio)?.texto).toMatch(/^Precio en finca de la cosecha más reciente: /);
+
+    expect(ayudaDelPrecio(conPrecio)).toMatch(/Si lo deja vacío se usa .*12\.50: precio en finca de la cosecha/);
+    expect(precioDelCampo(conPrecio)).toBe('12.5');
   });
 
-  it('el precio del catálogo se rotula como el vigente hoy', () => {
+  it('el precio del catálogo se rotula como el vigente hoy; sin ninguno, pide anotarlo', () => {
     const delCatalogo = ajuste({ precioPropuesto: { valor: '2.000000', origen: 'referencia' } });
-    expect(propuestaDeValor(delCatalogo)?.texto).toMatch(/^Precio de referencia vigente hoy: /);
+
+    expect(ayudaDelPrecio(delCatalogo)).toContain('precio de referencia vigente hoy');
+    expect(ayudaDelPrecio(ajuste())).toBe('No hay un precio anterior: anótelo.');
+    expect(precioDelCampo(ajuste())).toBe('');
   });
 
   it('el contrato se reconoce por su arrendante y su número', () => {
@@ -76,7 +82,7 @@ describe('texto del ajuste', () => {
   it('la reversión dice cantidad, unidad, producto y porcentaje; el monto solo con costos.ver', () => {
     const revierte = ajuste({ sentido: 'revertir', cantidad: '-3.0000', monto: '-15.00' });
     expect(textoDeReversion(revierte)).toMatch(
-      /Se revierten 3.* quintal de Maíz devengados de más frente al 10 %.*, por .*15/,
+      /Se quitan 3.* quintal de Maíz de renta anotada de más frente al 10 %.*, por .*15/,
     );
     expect(textoDeReversion({ ...revierte, monto: null })).not.toMatch(/por/);
   });

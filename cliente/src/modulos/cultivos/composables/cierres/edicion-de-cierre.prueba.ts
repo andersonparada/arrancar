@@ -85,7 +85,7 @@ describe('qué falta para cerrar', () => {
 
   it('un precio que no es número se corrige antes de enviar', () => {
     const edicion = { ...cierreNuevo('2026-12-20'), precios: { a1: 'doce' } };
-    expect(faltaParaCerrar(edicion, propuesta())).toMatch(/precio o valor de mercado/);
+    expect(faltaParaCerrar(edicion, propuesta())).toMatch(/precio debe ser un número/);
   });
 
   it('un valor de mercado que no es número también se corrige antes de enviar', () => {
@@ -95,8 +95,31 @@ describe('qué falta para cerrar', () => {
     };
     expect(
       faltaParaCerrar({ ...edicion, ajustes: { k1: { ...edicion.ajustes.k1, valorUnitario: 'a' } } }, propuesta()),
-    ).toMatch(/valor de mercado/);
+    ).toMatch(/precio debe ser un número/);
     expect(faltaParaCerrar(edicion, propuesta())).toBeNull();
+  });
+});
+
+describe('renta de un producto distinto del pactado', () => {
+  const porConfirmar = propuesta({ ajustesDeRenta: [ajuste({ articuloDistinto: 'por_confirmar' })] });
+  const bloqueado = propuesta({ ajustesDeRenta: [ajuste({ articuloDistinto: 'bloqueado' })] });
+  const con = (cambios: object) => ({
+    ...cierreNuevo('2026-12-20'),
+    ajustes: { k1: { cantidad: '', valorUnitario: '', motivo: '', ...cambios } },
+  });
+
+  it('no se cierra sin confirmarlo, y la confirmación viaja aunque no se cambie nada más', () => {
+    expect(faltaParaCerrar(cierreNuevo('2026-12-20'), porConfirmar)).toMatch(/confirme que ahora se paga con Maíz/);
+    expect(faltaParaCerrar(con({ confirmar: true }), porConfirmar)).toBeNull();
+    expect(solicitudDeCierre(con({ confirmar: true })).ajustesDeRenta).toEqual([
+      { contratoId: 'k1', confirmarArticuloDistinto: true },
+    ]);
+  });
+
+  it('bloqueado no se confirma: se corrige el contrato o no se paga, con su motivo', () => {
+    expect(faltaParaCerrar(con({ confirmar: true }), bloqueado)).toMatch(/no permite pagar con Maíz/);
+    expect(faltaParaCerrar(con({ cantidad: '0' }), bloqueado)).toMatch(/por qué baja/);
+    expect(faltaParaCerrar(con({ cantidad: '0', motivo: 'No se entregó' }), bloqueado)).toBeNull();
   });
 });
 
