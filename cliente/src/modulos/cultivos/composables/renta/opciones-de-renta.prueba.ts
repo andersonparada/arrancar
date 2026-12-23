@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CicloParaLabor } from '../../servicios/catalogos-de-cultivos.api';
 import type { ContratoParaRenta, LoteDeContrato } from '../../servicios/contratos-en-especie.api';
-import { avisoDeLotesDeOtroContrato, opcionesDeCiclosDelContrato } from './opciones-de-renta';
+import { avisoDeLotesDeOtroContrato, cicloOfrecido, opcionesDeCiclosDelContrato } from './opciones-de-renta';
 
 const contrato = { localidadId: 'f', parcelas: [{ parcelaId: 't' }] } as ContratoParaRenta;
 const ciclo = (id: string, ...parcelas: string[]) =>
@@ -25,6 +25,13 @@ describe('las siembras de un contrato', () => {
 
   it('sin divisiones ofrece solo las de la parcela escrita', () => {
     expect(opcionesDeCiclosDelContrato(ciclos, contrato).map((o) => o.valor)).toEqual([null, 'en-terreno']);
+  });
+
+  it('no da por elegido un ciclo que no se está ofreciendo', () => {
+    const sinLotes = opcionesDeCiclosDelContrato(ciclos, contrato);
+
+    expect(cicloOfrecido('en-lote', sinLotes)).toBeNull();
+    expect(cicloOfrecido('en-terreno', sinLotes)).toBe('en-terreno');
   });
 
   it('avisa de los lotes de la siembra en que manda otro contrato', () => {

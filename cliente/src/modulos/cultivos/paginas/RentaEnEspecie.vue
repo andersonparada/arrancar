@@ -43,6 +43,8 @@ const { tarjetas, cargando, fallo, devengo, recargar } = usarRentaEnEspecie();
       :rubros="devengo.opcionesDeRubro.value"
       :articulos="devengo.opcionesDeArticulo.value"
       :aviso-de-lotes="devengo.avisoDeLotes.value"
+      :estado-de-lotes="devengo.estadoDeLotes.value"
+      @reintentar="devengo.reintentarLotes"
       @cerrar="devengo.cerrar"
       @devengar="devengo.guardar"
     />

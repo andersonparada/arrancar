@@ -78,6 +78,15 @@ export interface DivisionCubiertaDto {
   mandaOtro: { contratoId: string; numero: number; hasta: string | null } | null;
 }
 
+/** Un contrato de un terreno de arriba que cubre a la división de la ficha. */
+export interface ContratoQueCubreDto {
+  contrato: ContratoDto;
+  terrenoNombre: string;
+  situacion: 'rige' | 'por_empezar' | 'vencido';
+  /** El contrato más cercano que hoy manda en la división en vez de este; nulo si manda este. */
+  mandaOtro: DivisionCubiertaDto['mandaOtro'];
+}
+
 /** La ficha: el contrato con sus avisos y las notas fijas. */
 export interface FichaDeContratoDto extends ContratoDto {
   /** Avisos que no bloquean: la inscripción, la escritura pública, otro contrato recibido sobre la misma parcela. */

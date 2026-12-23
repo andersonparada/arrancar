@@ -928,6 +928,10 @@ sembraría solo por fuera de estas reglas o bajando antes una medida).
   puede volver a mostrar. No pide tabla ni migración.
 - Sin permisos ni migraciones.
 
+- Corrección de la revisión: la pestaña «Contratos» de una división muestra también los contratos de sus terrenos de arriba que la cubren
+  (`GET /parcelas/contratos/que-cubren/:parcelaId`, con cuál manda hoy); «Renta en especie» vuelve a pedir los lotes en cada apertura y, si
+  no llegan, lo dice con «Reintentar» en vez de «No hay ciclos».
+
 **PA-DIVb, pendiente:** revisar las pantallas en el navegador y con `agronomo-guatemala`; el aviso oculto no pasa de un dispositivo a otro;
 con siembra en el terreno entero sigue sin poder anotarse ahí la renta del contrato de una división (PA-DIVa).
 

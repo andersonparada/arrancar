@@ -9,6 +9,7 @@ import {
   esquemaContrato,
   esquemaFiltrosDeContratos,
   esquemaParamsContrato,
+  esquemaParamsParcelaCubierta,
   esquemaTerminacionDeContrato,
 } from './contratos.esquemas-http.js';
 
@@ -86,6 +87,11 @@ export function rutasContratos(
       handler: controlador.listar,
     });
     app.get(`${RUTA}/:contratoId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
+    app.get(`${RUTA}/que-cubren/:parcelaId`, {
+      schema: { tags: etiquetas, params: esquemaParamsParcelaCubierta },
+      preHandler: ver,
+      handler: controlador.queCubren,
+    });
     rutasDeRegistro(app, controlador);
     rutasDeCierre(app, controlador);
     rutasDelDocumento(app, controlador);

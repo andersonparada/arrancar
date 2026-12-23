@@ -7,6 +7,7 @@ import type {
   AbrirDocumentoDeContrato,
   SubirDocumentoDeContrato,
 } from '../aplicacion/casos-uso/contratos/documento-del-contrato.js';
+import type { ContratosQueCubren } from '../aplicacion/casos-uso/contratos/contratos-que-cubren.js';
 import type { EditarContrato } from '../aplicacion/casos-uso/contratos/editar-contrato.js';
 import type { EliminarContrato } from '../aplicacion/casos-uso/contratos/eliminar-contrato.js';
 import type { ListarContratos } from '../aplicacion/casos-uso/contratos/listar-contratos.js';
@@ -19,12 +20,14 @@ import type {
   ContratoSolicitado,
   FiltrosDeContratosSolicitados,
   ParamsContrato,
+  ParamsParcelaCubierta,
   TerminacionDeContratoSolicitada,
 } from './contratos.esquemas-http.js';
 
 export interface CasosDeUsoDeContratos {
   listar: ListarContratos;
   obtener: ObtenerContrato;
+  queCubren: ContratosQueCubren;
   registrar: RegistrarContrato;
   editar: EditarContrato;
   terminar: TerminarContrato;
@@ -43,6 +46,9 @@ export class ContratosControlador {
 
   obtener = (solicitud: FastifyRequest<{ Params: ParamsContrato }>) =>
     this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.contratoId);
+
+  queCubren = (solicitud: FastifyRequest<{ Params: ParamsParcelaCubierta }>) =>
+    this.casosDeUso.queCubren.ejecutar(operadorDe(solicitud), solicitud.params.parcelaId);
 
   registrar = async (solicitud: FastifyRequest<{ Body: ContratoSolicitado }>, respuesta: FastifyReply) => {
     const ficha = await this.casosDeUso.registrar.ejecutar(operadorDe(solicitud), solicitud.body);

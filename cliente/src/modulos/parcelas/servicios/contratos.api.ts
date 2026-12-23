@@ -118,6 +118,15 @@ export interface FichaDeContrato extends Contrato {
   notas: string[];
 }
 
+/** Un contrato de un terreno de arriba que cubre a la división de la ficha. */
+export interface ContratoQueCubre {
+  contrato: Contrato;
+  terrenoNombre: string;
+  situacion: 'rige' | 'por_empezar' | 'vencido';
+  /** El contrato que hoy manda en la división en vez de este; nulo si manda este. */
+  mandaOtro: DivisionCubierta['mandaOtro'];
+}
+
 export interface TerminacionDeContrato {
   fecha: string;
   motivo: string;
@@ -177,6 +186,11 @@ export class ApiContratos {
 
   obtener(id: string) {
     return this.http.obtener<FichaDeContrato>(`${RUTA}/${id}`);
+  }
+
+  /** Los contratos de los terrenos de arriba que cubren la división. */
+  queCubren(parcelaId: string) {
+    return this.http.obtener<ContratoQueCubre[]>(`${RUTA}/que-cubren/${parcelaId}`);
   }
 
   catalogos() {

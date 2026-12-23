@@ -35,6 +35,13 @@ export function opcionesDeCiclosDelContrato(
   ];
 }
 
+/**
+ * El ciclo elegido solo si de verdad se está ofreciendo: el de la renta anterior puede ya no estar abierto, o ser de un
+ * lote que aún no se ha traído, y entonces el selector se ve vacío.
+ */
+export const cicloOfrecido = (cicloId: string | null, opciones: OpcionDeRegistro[]): string | null =>
+  opciones.some((opcion) => opcion.valor === cicloId) ? cicloId : null;
+
 /** Antes de guardar: en qué lotes de la siembra elegida manda hoy otro contrato. */
 export function avisoDeLotesDeOtroContrato(ciclo: CicloParaLabor | undefined, lotes: LoteDeContrato[]): string | null {
   const sembradas = new Set(ciclo?.parcelas.map((p) => p.parcelaId));

@@ -6,6 +6,8 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
+import type { EstadoDeLotes } from '../../composables/renta/usar-lotes-del-contrato';
+import AvisoDeCiclosDeRenta from './AvisoDeCiclosDeRenta.vue';
 import { articuloEsDistinto, numeroDeContrato, type EdicionDeRenta } from '../../composables/renta/edicion-de-renta';
 import { dependeDeLaCosecha } from '../../composables/renta/meses-de-renta';
 import { OPCIONES_DE_DESTINO_DE_RENTA } from '../../composables/renta/opciones-de-renta';
@@ -21,8 +23,9 @@ defineProps<{
   rubros: OpcionDeRegistro[];
   articulos: OpcionDeRegistro[];
   avisoDeLotes: string | null;
+  estadoDeLotes: EstadoDeLotes;
 }>();
-const emit = defineEmits<{ cerrar: []; devengar: [] }>();
+const emit = defineEmits<{ cerrar: []; devengar: []; reintentar: [] }>();
 const edicion = defineModel<EdicionDeRenta>({ required: true });
 const unidad = computed(() => edicion.value.contrato?.unidadDeEspecie ?? 'unidades');
 const encabezado = computed(() => {
@@ -63,13 +66,13 @@ const ayudaDeCantidad = computed(() => {
         requerido
         :error="errores.cicloId"
       />
-      <p v-if="enCiclo && ciclos.length <= 1" class="text-sm text-amber-800 dark:text-amber-300" role="note">
-        No hay ciclos abiertos sobre las parcelas de este contrato. Cree el ciclo primero, o cargue la renta a la bolsa
-        común.
-      </p>
-      <p v-if="enCiclo && avisoDeLotes" class="text-sm text-amber-800 dark:text-amber-300" role="status">
-        {{ avisoDeLotes }}
-      </p>
+      <AvisoDeCiclosDeRenta
+        v-if="enCiclo"
+        :estado="estadoDeLotes"
+        :sin-ciclos="ciclos.length <= 1"
+        :aviso-de-lotes="avisoDeLotes"
+        @reintentar="emit('reintentar')"
+      />
       <CampoSelector v-model="edicion.rubroId" etiqueta="Rubro" :opciones="rubros" requerido :error="errores.rubroId" />
       <CampoSelector
         v-model="edicion.articuloId"

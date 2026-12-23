@@ -126,6 +126,8 @@ describe('catálogos de parcelas por API', () => {
 
     expect(respuesta.estado).toBe(200);
     expect((await contador.get('/api/parcelas/parcelas')).estado).toBe(403);
-    expect(respuesta.cuerpo.parcelas).toEqual([{ id: activa.cuerpo.id, localidadId, codigo: 'A-1', nombre: 'Activa' }]);
+    expect(respuesta.cuerpo.parcelas).toEqual([
+      { id: activa.cuerpo.id, localidadId, parcelaMadreId: null, codigo: 'A-1', nombre: 'Activa' },
+    ]);
   });
 });

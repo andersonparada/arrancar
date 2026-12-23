@@ -1,6 +1,7 @@
 import { computed, ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { apiAsignaciones, type Asignacion } from '../../servicios/asignaciones.api';
 import type { ArticuloParaProducto } from '../../servicios/articulos-para-productos.api';
@@ -19,6 +20,7 @@ import {
 import { nombreDelMes, primerDiaDelMes } from './meses-de-renta';
 import {
   avisoDeLotesDeOtroContrato,
+  cicloOfrecido,
   hoyLocal,
   opcionesDeArticulos,
   opcionesDeCiclosDelContrato,
@@ -26,10 +28,31 @@ import {
 } from './opciones-de-renta';
 import { usarLotesDelContrato } from './usar-lotes-del-contrato';
 
+/** Lo que falta para devengar y, si ya no falta nada, lo que va a pasar. */
+function usarResumenDeRenta(
+  edicion: Ref<EdicionDeRenta>,
+  listas: Record<'opcionesDeCiclo' | 'opcionesDeRubro' | 'opcionesDeArticulo', Readonly<Ref<OpcionDeRegistro[]>>>,
+) {
+  const falta = computed(() => {
+    const cicloId = cicloOfrecido(edicion.value.cicloId, listas.opcionesDeCiclo.value);
+    return faltaParaDevengar({ ...edicion.value, cicloId });
+  });
+  const resumen = computed(() =>
+    falta.value
+      ? ''
+      : resumenAntesDeDevengar(edicion.value, {
+          ciclo: textoDeOpcion(listas.opcionesDeCiclo.value, edicion.value.cicloId),
+          rubro: textoDeOpcion(listas.opcionesDeRubro.value, edicion.value.rubroId),
+          articulo: textoDeOpcion(listas.opcionesDeArticulo.value, edicion.value.articuloId),
+        }),
+  );
+  return { falta, resumen };
+}
+
 /** Lo que se puede elegir en la ventana y el resumen de lo elegido. */
 function usarOpcionesDeRenta(edicion: Ref<EdicionDeRenta>, articulos: Ref<ArticuloParaProducto[]>) {
   const catalogos = usarCatalogosDeCultivos();
-  const lotes = usarLotesDelContrato(() => edicion.value.contrato?.id ?? null);
+  const { lotes, estado: estadoDeLotes, cargar: cargarLotes } = usarLotesDelContrato();
   const opcionesDeCiclo = computed(() =>
     opcionesDeCiclosDelContrato(catalogos.value.ciclosParaLabor, edicion.value.contrato, lotes.value),
   );
@@ -40,17 +63,8 @@ function usarOpcionesDeRenta(edicion: Ref<EdicionDeRenta>, articulos: Ref<Articu
   const opcionesDeRubro = computed(() => opcionesDeRubros(catalogos.value.rubros));
   const opcionesDeArticulo = computed(() => opcionesDeArticulos(articulos.value));
   const opcionesDeMes = computed(() => opcionesDeMeses(edicion.value.contrato, hoyLocal()));
-  const falta = computed(() => faltaParaDevengar(edicion.value));
-  const resumen = computed(() =>
-    falta.value
-      ? ''
-      : resumenAntesDeDevengar(edicion.value, {
-          ciclo: textoDeOpcion(opcionesDeCiclo.value, edicion.value.cicloId),
-          rubro: textoDeOpcion(opcionesDeRubro.value, edicion.value.rubroId),
-          articulo: textoDeOpcion(opcionesDeArticulo.value, edicion.value.articuloId),
-        }),
-  );
-  return { opcionesDeCiclo, opcionesDeRubro, opcionesDeArticulo, opcionesDeMes, avisoDeLotes, falta, resumen };
+  const listas = { opcionesDeCiclo, opcionesDeRubro, opcionesDeArticulo, opcionesDeMes };
+  return { ...listas, estadoDeLotes, cargarLotes, avisoDeLotes, ...usarResumenDeRenta(edicion, listas) };
 }
 
 /** Dice que se devengó y repite los avisos del servidor (p. ej. la fecha que pasó a un período abierto). */
@@ -94,9 +108,11 @@ export function usarDevengoDeRenta(entrada: {
     errores.value = {};
     const previo = previoDeRenta(contrato.id, entrada.rentas.value);
     edicion.value = rentaNueva(contrato, mes ?? primerDiaDelMes(hoyLocal()), previo);
+    void opciones.cargarLotes(contrato.id);
   };
 
   const guardar = (): Promise<void> => (opciones.falta.value ? Promise.resolve() : devengar());
   const cerrar = () => (edicion.value.abierta = false);
-  return { edicion, enviando, errores, ...opciones, abrir, guardar, cerrar };
+  const reintentarLotes = () => void opciones.cargarLotes(edicion.value.contrato?.id ?? '');
+  return { edicion, enviando, errores, ...opciones, abrir, guardar, cerrar, reintentarLotes };
 }

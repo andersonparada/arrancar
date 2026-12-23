@@ -83,8 +83,8 @@ const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'parcelas.pa
       />
       <ContratosDeLaParcela
         v-else
-        :contratos="ficha.contratos.contratos.value"
-        :cargando="ficha.contratos.cargando.value"
+        v-bind="ficha.contratos.estado"
+        @reintentar="ficha.contratos.recargar"
         @nuevo="ficha.nuevoContrato"
       />
     </div>
