@@ -41,6 +41,16 @@ describe('configuración de inventarios (§10.4)', () => {
     expect(publicas.sort()).toEqual(['inventarios.codigos.prefijo', 'inventarios.salidas.exigir_uso_de_la_obra']);
   });
 
+  it('la aprobación de ajustes es auditada y solo de la empresa (AUD-1)', () => {
+    const auditadas = configuracionDeInventarios.filter((c) => c.auditada);
+
+    expect(auditadas.map((c) => c.clave)).toEqual([
+      'inventarios.ajustes.requiere_aprobacion',
+      'inventarios.ajustes.aprobar_lo_propio',
+    ]);
+    expect(auditadas.map((c) => c.niveles)).toEqual([['empresa'], ['empresa']]);
+  });
+
   it('valida los valores de cada variable', () => {
     expect(definicion('inventarios.costeo.metodo_inicial').esquema.safeParse('ueps').success).toBe(false);
     expect(definicion('inventarios.costeo.metodo_inicial').esquema.safeParse('peps').success).toBe(true);

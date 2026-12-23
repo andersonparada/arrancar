@@ -31,6 +31,7 @@ export const configuracionDeInventarios: DefinicionConfiguracion[] = [
     predeterminado: true,
     niveles: ['empresa'],
     publica: false,
+    auditada: true,
   }),
   definirConfiguracion({
     clave: 'inventarios.ajustes.aprobar_lo_propio',
@@ -39,6 +40,7 @@ export const configuracionDeInventarios: DefinicionConfiguracion[] = [
     predeterminado: false,
     niveles: ['empresa'],
     publica: false,
+    auditada: true,
   }),
   definirConfiguracion({
     clave: 'inventarios.ajustes.destino_del_sobrante',
