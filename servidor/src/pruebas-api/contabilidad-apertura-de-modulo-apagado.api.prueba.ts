@@ -23,11 +23,11 @@ import { operadorDe } from './soporte/orden-de-activos-de-origen.js';
 const PAGAR = 'cuentas-por-pagar';
 const UNO =
   'La apertura de la contabilidad incluye saldos de Cuentas por pagar, que está apagado. Si continúa, esos saldos se ' +
-  'perderían. Pida al administrador de su cuenta que lo active y vuelva a intentarlo. Después de cerrar la carga puede ' +
-  'apagarlo de nuevo.';
+  'perderían. Pida a soporte que lo active. Después vuelva a intentarlo. Cuando la apertura quede armada otra vez, el ' +
+  'módulo se puede apagar de nuevo.';
 const PERDIDA =
   'el módulo está apagado y su apertura se canceló. No se volverá a armar y sus saldos no quedarán en la ' +
-  'contabilidad. Si siguen vigentes, pida al administrador de su cuenta que lo active antes de ';
+  'contabilidad. Si siguen vigentes, pida a soporte que lo active antes de ';
 const entorno = usarEntornoApi();
 let e: carga.EmpresaConApertura;
 
@@ -92,6 +92,8 @@ describe('con un módulo de la apertura apagado', () => {
 
     expect(mensaje).toContain('Bancos');
     expect(mensaje).toContain('Cuentas por pagar, que están apagados');
+    expect(mensaje).toContain('Pida a soporte que los active.');
+    expect(mensaje).toContain('Cuando la apertura quede armada otra vez, esos módulos se pueden apagar de nuevo.');
     await carga.encender(entorno, e, 'bancos');
     await carga.encender(entorno, e, PAGAR);
   });

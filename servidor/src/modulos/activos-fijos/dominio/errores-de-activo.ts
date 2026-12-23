@@ -75,11 +75,11 @@ export class ActivoConMovimientos extends ReglaDeNegocioInfringida {
 export class ActivoConCostosAnulados extends ReglaDeNegocioInfringida {
   readonly codigo = 'activo_con_costos_anulados';
 
-  constructor() {
-    super(
-      'Este activo tuvo costos que se anularon en otra fecha, por eso no se puede eliminar: su historial respalda la ' +
-        'contabilidad. Puede dejarlo sin costo o registrarle el costo correcto.',
-    );
+  constructor(
+    mensaje = 'Este activo tuvo costos que se anularon en otra fecha, por eso no se puede eliminar: hay que ' +
+      'conservar su historial. Puede dejarlo sin costo o registrarle el costo correcto.',
+  ) {
+    super(mensaje);
   }
 }
 

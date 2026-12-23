@@ -15,6 +15,7 @@ import {
 import * as carga from './soporte/escenario-de-carga-y-modulos.js';
 import { revisar } from './soporte/escenario-de-cierre-mensual.js';
 
+const SALIDA = 'Si no se puede porque ya hay partidas contabilizadas, devuelva a la carga inicial la fecha que tenía.';
 const entorno = usarEntornoApi();
 let e: carga.EmpresaConApertura;
 
@@ -40,8 +41,8 @@ describe('reabrir la carga con la apertura armada', () => {
 
     expect(mensaje).toBe(
       'La contabilidad ya armó su apertura con los saldos de esta carga inicial y el módulo Contabilidad está ' +
-        'apagado, por eso la carga no se puede reabrir. Pida al administrador de su cuenta que active Contabilidad, ' +
-        'reabra la carga, corrija los saldos y vuelva a cerrarla. Después puede apagar el módulo de nuevo.',
+        'apagado, por eso la carga no se puede reabrir. Pida a soporte que active Contabilidad. Después reabra la ' +
+        'carga, corrija los saldos y vuelva a cerrarla. Al terminar, el módulo se puede apagar de nuevo.',
     );
     await carga.encender(entorno, e, 'contabilidad');
   });
@@ -102,7 +103,8 @@ describe('Contabilidad apagada con la carga ya reabierta', () => {
     const rechazo = carga.esperar(await carga.armar(e), 400);
     expect(rechazo.error.codigo).toBe('inicio_invalido');
     expect(rechazo.error.mensaje).toBe(
-      'La contabilidad empieza el 2026-01-01 pero la carga inicial, el 2026-02-01: corrija el inicio de la contabilidad.',
+      'La contabilidad empieza el 01/01/2026 pero la carga inicial, el 01/02/2026: corrija el inicio de la ' +
+        `contabilidad. ${SALIDA}`,
     );
     carga.esperar(await iniciarContabilidadDeApertura(e, { fecha: '2026-02-01' }));
 
@@ -119,9 +121,9 @@ describe('Contabilidad apagada con la carga ya reabierta', () => {
 
     const rechazo = carga.esperar(await carga.armar(e), 400);
     expect(rechazo.error.mensaje).toBe(
-      'La contabilidad empieza el 2026-07-01 y la carga inicial es del 2026-07-01: «Desde una fecha posterior» debe ' +
+      'La contabilidad empieza el 01/07/2026 y la carga inicial es del 01/07/2026: «Desde una fecha posterior» debe ' +
         'ser después de ella. En «Inicio de la contabilidad» elija «Desde el inicio de la empresa en Arrancar»; con la ' +
-        'carga cerrada podrá elegir otra fecha posterior.',
+        `carga cerrada podrá elegir otra fecha posterior. ${SALIDA}`,
     );
     carga.esperar(await iniciarContabilidadDeApertura(e, { fecha: '2026-07-01' }));
 

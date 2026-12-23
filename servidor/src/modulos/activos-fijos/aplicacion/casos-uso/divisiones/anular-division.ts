@@ -40,7 +40,8 @@ export class AnularDivision {
    * @throws DivisionNoAnulable si ya está anulada.
    * @throws MesCerrado si su mes ya se cerró.
    * @throws DivisionConMovimientosPosteriores si alguno de los dos activos tiene movimientos posteriores.
-   * @throws DivisionConRastroDelNuevo si el activo nuevo tuvo una mejora o una baja, aunque esté anulada.
+   * @throws DivisionConRastroDelNuevo si el activo nuevo tuvo una mejora o una baja, aunque esté anulada, o un costo
+   * anulado en un día distinto del que empezó a contar en el auxiliar.
    * @throws DivisionInvalida si falta el motivo.
    */
   async ejecutar(operador: Operador, pedido: AnulacionPedida): Promise<DivisionDto> {
@@ -104,8 +105,15 @@ export class AnularDivision {
     if (ultimo && periodoDe(fecha) <= ultimo) throw new MesCerrado(periodoDe(fecha));
     if (await consultasDeDivisiones.hayMovimientosPosteriores(divisionId))
       throw new DivisionConMovimientosPosteriores();
-    if (await consultasDeDivisiones.tieneRastro(nuevo.id.valor)) throw new DivisionConRastroDelNuevo();
+    await this.exigirSinRastro(nuevo);
     return { division, origen, nuevo };
+  }
+
+  /** El activo nuevo se borra con la división: no debe tener rastro propio ni un costo anulado en otra fecha. */
+  private async exigirSinRastro(nuevo: Activo): Promise<void> {
+    const { consultasDeDivisiones, repositorio } = this.dependencias;
+    const conRastro = await consultasDeDivisiones.tieneRastro(nuevo.id.valor);
+    if (conRastro || (await repositorio.tieneCostosAnuladosOtroDia(nuevo.id))) throw new DivisionConRastroDelNuevo();
   }
 
   private async bloquear(origenId: string, nuevoId: string): Promise<[Activo, Activo]> {
@@ -116,13 +124,16 @@ export class AnularDivision {
     return [origen, nuevo];
   }
 
-  /** La división y las fichas de los dos activos antes del cambio: lo que queda en la auditoría. */
+  /** La división, las fichas de los dos activos y los costos del nuevo antes del cambio: lo que queda en la auditoría. */
   private async comoEstaba({ division, origen, nuevo }: PorAnular) {
-    const { consultas, consultasDeDivisiones } = this.dependencias;
+    const { consultas, consultasDeCostos, consultasDeDivisiones } = this.dependencias;
     return {
       division: await consultasDeDivisiones.obtener(division.id.valor),
       origen: await consultas.obtener(origen.id.valor),
-      nuevo: await consultas.obtener(nuevo.id.valor),
+      nuevo: {
+        ...(await consultas.obtener(nuevo.id.valor)),
+        costos: (await consultasDeCostos.deActivo(nuevo.id.valor)).costos,
+      },
     };
   }
 

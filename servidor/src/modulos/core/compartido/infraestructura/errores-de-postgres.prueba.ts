@@ -205,8 +205,8 @@ describe('errores de PostgreSQL que en realidad son esperados', () => {
     expect(traducido).toMatchObject({ codigo: 'carga_con_apertura_armada' });
     expect(traducido?.message).toBe(
       'La contabilidad ya armó su apertura con los saldos de esta carga inicial y el módulo Contabilidad está ' +
-        'apagado, por eso la carga no se puede reabrir. Pida al administrador de su cuenta que active Contabilidad, ' +
-        'reabra la carga, corrija los saldos y vuelva a cerrarla. Después puede apagar el módulo de nuevo.',
+        'apagado, por eso la carga no se puede reabrir. Pida a soporte que active Contabilidad. Después reabra la ' +
+        'carga, corrija los saldos y vuelva a cerrarla. Al terminar, el módulo se puede apagar de nuevo.',
     );
   });
 

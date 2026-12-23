@@ -18,10 +18,10 @@ import { ACTIVOS } from './soporte/escenario-de-divisiones.js';
 import * as apertura from './soporte/escenario-de-hechos-de-la-apertura.js';
 
 const MENSAJE =
-  'Este activo tuvo costos que se anularon en otra fecha, por eso no se puede eliminar: su historial respalda la ' +
-  'contabilidad. Puede dejarlo sin costo o registrarle el costo correcto.';
-/** El costo se anula hoy: la apertura lo cuenta al corte y su anulación lo saca después. */
-const FIN_DEL_ANIO = '2026-12-31';
+  'Este activo tuvo costos que se anularon en otra fecha, por eso no se puede eliminar: hay que conservar su ' +
+  'historial. Puede dejarlo sin costo o registrarle el costo correcto.';
+/** El costo se anula hoy: la apertura lo cuenta al corte y su anulación lo saca después, así que se mira al día de hoy. */
+const HOY = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guatemala' });
 const entorno = usarEntornoApi();
 let empresa: EmpresaDeApertura;
 let conCosto = '';
@@ -109,8 +109,8 @@ describe('con la apertura armada', () => {
   });
 
   it('como el activo sigue, construcciones en curso termina en cero y cuadra', async () => {
-    expect(await saldoAl(empresa.cuentas.obra, FIN_DEL_ANIO)).toBe(0);
-    expect(await diferencias(empresa, FIN_DEL_ANIO)).toEqual([]);
+    expect(await saldoAl(empresa.cuentas.obra, HOY)).toBe(0);
+    expect(await diferencias(empresa, HOY)).toEqual([]);
   });
 });
 

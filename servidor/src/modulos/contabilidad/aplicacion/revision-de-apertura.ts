@@ -5,6 +5,8 @@ import type {
   RevisionDeCierreDeModulo,
 } from '../../core/contratos/empresas.contratos.js';
 import type { AperturaDeModulo, CuadreDeLaPuente } from '../dominio/apertura.js';
+import { SALIDA_CON_PARTIDAS } from './casos-uso/apertura/inicio-segun-la-carga.js';
+import { fechaCorta } from './casos-uso/impresion/formato-de-impresion.js';
 
 const monto = (clave: string, etiqueta: string, centavos: number): CifraDelCuadre => ({
   clave,
@@ -114,7 +116,9 @@ function hallazgoDeFechaDistinta(fechaDeInicio: string, fechaDeLaCarga: string |
     {
       codigo: 'inicio_distinto_de_la_carga',
       nivel: 'aviso',
-      mensaje: `La contabilidad empieza el ${fechaDeInicio} y la carga inicial el ${fechaDeLaCarga}: corrija el inicio de la contabilidad, o el cierre no podrá armar la apertura.`,
+      mensaje:
+        `La contabilidad empieza el ${fechaCorta(fechaDeInicio)} y la carga inicial el ${fechaCorta(fechaDeLaCarga)}: ` +
+        `corrija el inicio de la contabilidad, o el cierre no podrá armar la apertura. ${SALIDA_CON_PARTIDAS}`,
       registro: null,
     },
   ];
@@ -124,7 +128,7 @@ function hallazgoDeFechaDistinta(fechaDeInicio: string, fechaDeLaCarga: string |
 export function avisoDeAperturaCancelada(antesDe: 'cerrar la carga' | 'armar la apertura'): string {
   return (
     'el módulo está apagado y su apertura se canceló. No se volverá a armar y sus saldos no quedarán en la ' +
-    `contabilidad. Si siguen vigentes, pida al administrador de su cuenta que lo active antes de ${antesDe}; si no, ` +
+    `contabilidad. Si siguen vigentes, pida a soporte que lo active antes de ${antesDe}; si no, ` +
     'consulte al contador.'
   );
 }

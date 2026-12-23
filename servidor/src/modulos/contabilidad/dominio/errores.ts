@@ -139,9 +139,9 @@ export class AperturaDeModuloApagado extends ReglaDeNegocioInfringida {
     const uno = modulos.length === 1;
     super(
       `La apertura de la contabilidad incluye saldos de ${new Intl.ListFormat('es').format(modulos)}, que ` +
-        `${uno ? 'está apagado' : 'están apagados'}. Si continúa, esos saldos se perderían. Pida al administrador de ` +
-        `su cuenta que ${uno ? 'lo' : 'los'} active y vuelva a intentarlo. Después de cerrar la carga puede ` +
-        `${uno ? 'apagarlo' : 'apagarlos'} de nuevo.`,
+        `${uno ? 'está apagado' : 'están apagados'}. Si continúa, esos saldos se perderían. Pida a soporte que ` +
+        `${uno ? 'lo' : 'los'} active. Después vuelva a intentarlo. Cuando la apertura quede armada otra vez, ` +
+        `${uno ? 'el módulo se puede apagar' : 'esos módulos se pueden apagar'} de nuevo.`,
       { modulos },
     );
   }

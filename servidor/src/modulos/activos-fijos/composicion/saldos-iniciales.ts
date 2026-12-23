@@ -23,6 +23,7 @@ import { rutasSaldosIniciales } from '../http/saldos-iniciales.rutas.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { CierresDrizzle } from '../infraestructura/persistencia/cierres.drizzle.js';
 import { ConsultasClasesDrizzle } from '../infraestructura/persistencia/consultas-clases.drizzle.js';
+import { ConsultasCostosDrizzle } from '../infraestructura/persistencia/consultas-costos.drizzle.js';
 import { ConsultasSaldosInicialesDrizzle } from '../infraestructura/persistencia/consultas-saldos-iniciales.drizzle.js';
 import { RepositorioActivosDrizzle } from '../infraestructura/persistencia/repositorio-activos.drizzle.js';
 import { RepositorioClasesDrizzle } from '../infraestructura/persistencia/repositorio-clases.drizzle.js';
@@ -48,6 +49,7 @@ function dependenciasDeSaldosIniciales(): DependenciasDeSaldosIniciales {
     saldos: new RepositorioSaldosInicialesDrizzle(),
     consultas: new ConsultasSaldosInicialesDrizzle(),
     costos: new RepositorioCostosDrizzle(),
+    consultasDeCostos: new ConsultasCostosDrizzle(),
     tramos: new RepositorioTramosDrizzle(),
     cierres: new CierresDrizzle(),
     topes: new TopesEnConfiguracion(),

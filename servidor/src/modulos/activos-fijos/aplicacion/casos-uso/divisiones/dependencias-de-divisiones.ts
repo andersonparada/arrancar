@@ -1,4 +1,5 @@
 import type { Correlativos } from '../../../../core/compartido/aplicacion/correlativos.js';
+import type { ConsultasCostos } from '../../puertos/consultas-costos.js';
 import type { ConsultasDivisiones } from '../../puertos/consultas-divisiones.js';
 import type { ConsultasMejoras } from '../../puertos/consultas-mejoras.js';
 import type { LectorDePrefijo } from '../../puertos/lector-de-prefijo.js';
@@ -15,6 +16,8 @@ export interface DependenciasDeDivisiones extends DependenciasDeCambioDeLibros {
   prefijo: LectorDePrefijo;
   divisiones: RepositorioDivisiones;
   consultasDeDivisiones: ConsultasDivisiones;
+  /** Los costos del activo nuevo, que van a la auditoría al anular. */
+  consultasDeCostos: ConsultasCostos;
   /** Las mejoras vigentes: ninguna puede ser posterior a la división. */
   consultasDeMejoras: ConsultasMejoras;
   /** Los traslados: ninguno (salvo el alta) puede ser posterior a la división. */
