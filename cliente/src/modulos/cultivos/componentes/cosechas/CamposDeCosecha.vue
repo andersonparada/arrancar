@@ -5,9 +5,10 @@ import { AVISO_SIN_BODEGAS, opcionesDeMetodo } from '../../composables/cosechas/
 import type { usarRegistroDeCosecha } from '../../composables/cosechas/usar-registro-de-cosecha';
 import { hoyEnIso } from '../../composables/siembra/fechas';
 import CicloCerradoEnCosecha from './CicloCerradoEnCosecha.vue';
+import ParcelaDeCosecha from './ParcelaDeCosecha.vue';
 import RenglonesDeCosecha from './RenglonesDeCosecha.vue';
 
-/** Los campos de una cosecha, en una columna y en el orden en que se piensan: ciclo, fecha, bodega, productos. */
+/** Los campos de una cosecha, en una columna y en el orden en que se piensan: ciclo, parcela, fecha, bodega, productos. */
 const props = defineProps<{ registro: ReturnType<typeof usarRegistroDeCosecha> }>();
 const { edicion, errores } = props.registro;
 const hoy = hoyEnIso();
@@ -27,6 +28,7 @@ const metodos = opcionesDeMetodo();
       {{ registro.notaDelCiclo.value }}
     </p>
     <CicloCerradoEnCosecha :forzar="registro.subproductoConCicloCerrado.value" />
+    <ParcelaDeCosecha v-model="edicion.parcelaId" :campo="registro.campoDeParcela.value" :error="errores.parcelaId" />
     <CampoTexto v-model="edicion.fecha" etiqueta="Fecha" tipo="date" :maximo="hoy" requerido :error="errores.fecha" />
     <CampoSelector
       v-model="edicion.bodegaId"

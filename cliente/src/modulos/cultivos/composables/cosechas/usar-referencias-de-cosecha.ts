@@ -4,6 +4,7 @@ import type { CatalogosDeCultivos } from '../../servicios/catalogos-de-cultivos.
 import { usarCargaDeCatalogosDeCultivos } from '../siembra/usar-catalogos-de-cultivos';
 import { notaDeCicloCerrado, opcionesDeCiclosParaCosecha } from './ciclos-cerrados-para-cosecha';
 import { opcionesDeBodegasParaCosechar, opcionesDeProductos } from './opciones-de-cosecha';
+import { parcelasDelCicloElegido } from './parcela-de-la-cosecha';
 
 /** Los productos del ciclo elegido: los de un ciclo en curso o, si está cerrado, solo sus subproductos. */
 function productosDelCiclo(catalogos: CatalogosDeCultivos, cicloId: string | null) {
@@ -34,6 +35,7 @@ export function usarReferenciasDeCosecha(cicloId: Ref<string | null>) {
   const productos = computed(() => productosDelCiclo(catalogos.value, cicloId.value));
   return {
     productos,
+    parcelas: computed(() => parcelasDelCicloElegido(catalogos.value, cicloId.value)),
     bodegas: computed(() => catalogos.value.bodegasParaCosechar),
     ultimasBodegas: computed(() => catalogos.value.ultimasBodegasDeCosecha),
     /** Ya cargó y no hay ninguna bodega en su alcance. */

@@ -2,11 +2,12 @@ import { computed, ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { apiAsignaciones, type Asignacion } from '../../servicios/asignaciones.api';
+import { apiAsignaciones, type Asignacion, type AvisoDeAsignacion } from '../../servicios/asignaciones.api';
 import type { ArticuloParaProducto } from '../../servicios/articulos-para-productos.api';
 import type { ContratoParaRenta } from '../../servicios/contratos-en-especie.api';
 import { opcionesDeRubros, textoDeOpcion } from '../asignaciones/opciones-de-asignacion';
 import { usarCatalogosDeCultivos } from '../siembra/usar-catalogos-de-cultivos';
+import { separarAvisosDeRenta } from './avisos-de-la-renta';
 import {
   RENTA_CERRADA,
   datosDeRenta,
@@ -45,24 +46,28 @@ function usarOpcionesDeRenta(edicion: Ref<EdicionDeRenta>, articulos: Ref<Articu
 function avisarDevengo(avisos: ReturnType<typeof usarAvisos>, asignacion: Asignacion): void {
   const mes = asignacion.mes ? nombreDelMes(asignacion.mes) : 'el mes';
   avisos.exito(`Renta de ${mes} devengada: ${formatearMonto(asignacion.monto)} al costo.`);
-  for (const aviso of asignacion.avisos) avisos.info(aviso.mensaje);
+  for (const aviso of separarAvisosDeRenta(asignacion.avisos).pasajeros) avisos.info(aviso.mensaje);
 }
 
 /** Envía el devengo: al salir bien cierra la ventana, avisa y recarga la lista. */
 function usarEnvioDeRenta(edicion: Ref<EdicionDeRenta>, recargar: () => Promise<void>) {
   const avisos = usarAvisos();
   const { enviando, errores, enviar } = usarFormulario();
+  const cuenta = ref<AvisoDeAsignacion[]>([]);
 
   async function devengar(): Promise<void> {
     const datos = datosDeRenta(edicion.value);
     const respuesta: { asignacion: Asignacion | null } = { asignacion: null };
     if (!(await enviar(async () => (respuesta.asignacion = await apiAsignaciones.devengarRenta(datos))))) return;
     edicion.value = { ...RENTA_CERRADA };
-    if (respuesta.asignacion) avisarDevengo(avisos, respuesta.asignacion);
+    if (respuesta.asignacion) {
+      avisarDevengo(avisos, respuesta.asignacion);
+      cuenta.value = separarAvisosDeRenta(respuesta.asignacion.avisos).cuenta;
+    }
     await recargar();
   }
 
-  return { enviando, errores, devengar };
+  return { enviando, errores, devengar, cuenta };
 }
 
 /**
@@ -76,7 +81,7 @@ export function usarDevengoDeRenta(entrada: {
 }) {
   const edicion = ref<EdicionDeRenta>({ ...RENTA_CERRADA });
   const opciones = usarOpcionesDeRenta(edicion, entrada.articulos);
-  const { enviando, errores, devengar } = usarEnvioDeRenta(edicion, entrada.recargar);
+  const { enviando, errores, devengar, cuenta } = usarEnvioDeRenta(edicion, entrada.recargar);
 
   const abrir = (contrato: ContratoParaRenta, mes: string | null): void => {
     errores.value = {};
@@ -86,5 +91,6 @@ export function usarDevengoDeRenta(entrada: {
 
   const guardar = (): Promise<void> => (opciones.falta.value ? Promise.resolve() : devengar());
   const cerrar = () => (edicion.value.abierta = false);
-  return { edicion, enviando, errores, ...opciones, abrir, guardar, cerrar };
+  const cerrarCuenta = () => (cuenta.value = []);
+  return { edicion, enviando, errores, ...opciones, abrir, guardar, cerrar, cuenta, cerrarCuenta };
 }

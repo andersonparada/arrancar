@@ -16,6 +16,7 @@ import {
 import { mensajeDeSubproductoTrasCierre } from './errores-de-subproducto';
 import { vistaDeMedicion } from './medicion-de-cosecha';
 import { bodegaPropuesta, principalUnico, proponerMermas } from './opciones-de-cosecha';
+import { usarParcelaDeCosecha } from './usar-parcela-de-cosecha';
 import { usarReferenciasDeCosecha } from './usar-referencias-de-cosecha';
 
 /** El ciclo con que se abre la pantalla: el de la dirección (`?cicloId=`), por ejemplo desde la ficha del ciclo. */
@@ -71,7 +72,7 @@ async function mandar(edicion: EdicionDeCosecha, fallo: FalloDeSubproducto): Pro
 }
 
 /** Guardar la cosecha: revisa lo que falta, la manda y deja a la vista la registrada; «otra igual» vuelve a empezar. */
-function usarGuardado(edicion: Ref<EdicionDeCosecha>) {
+function usarGuardado(edicion: Ref<EdicionDeCosecha>, parcela: ReturnType<typeof usarParcelaDeCosecha>) {
   const { enviando, errores, enviar } = usarFormulario();
   const registrada = ref<Cosecha | null>(null);
   const subproductoConCicloCerrado = ref(false);
@@ -79,14 +80,14 @@ function usarGuardado(edicion: Ref<EdicionDeCosecha>) {
   async function guardar(): Promise<void> {
     subproductoConCicloCerrado.value = false;
     let rechazo: string | null = null;
-    const falta = faltaParaGuardar(edicion.value);
+    const falta = parcela.faltaLaParcela() ?? faltaParaGuardar(edicion.value);
     if (falta) return void (errores.value = { general: falta });
     const fallo = {
       cerrado: (cerrado: boolean) => (subproductoConCicloCerrado.value = cerrado),
       mensaje: (mensaje: string | null) => (rechazo = mensaje),
     };
     const guardada = await enviar(async () => {
-      registrada.value = await mandar(edicion.value, fallo);
+      registrada.value = await mandar(parcela.conParcela(), fallo);
     });
     // El texto del servidor queda en la pantalla (el aviso emergente desaparece solo).
     if (!guardada && rechazo) errores.value = { general: rechazo };
@@ -117,7 +118,10 @@ function usarBodegaPropuesta(edicion: Ref<EdicionDeCosecha>, referencias: Return
 function usarPropuestas(edicion: Ref<EdicionDeCosecha>, referencias: ReturnType<typeof usarReferenciasDeCosecha>) {
   watch(
     () => edicion.value.cicloId,
-    () => edicion.value.renglones.forEach((renglon) => Object.assign(renglon, { articuloId: null })),
+    () => {
+      edicion.value.parcelaId = null;
+      edicion.value.renglones.forEach((renglon) => Object.assign(renglon, { articuloId: null }));
+    },
   );
   watch(referencias.productos, (productos) => {
     const [primero] = edicion.value.renglones;
@@ -139,10 +143,12 @@ export function usarRegistroDeCosecha() {
   const referencias = usarReferenciasDeCosecha(computed(() => edicion.value.cicloId));
   usarPropuestas(edicion, referencias);
   usarBodegaPropuesta(edicion, referencias);
+  const parcela = usarParcelaDeCosecha(edicion, referencias.parcelas);
   return {
     ...referencias,
     ...usarRenglones(edicion),
-    ...usarGuardado(edicion),
+    ...usarGuardado(edicion, parcela),
+    campoDeParcela: parcela.campoDeParcela,
     vistas: usarVistasDeMedicion(edicion),
     edicion,
   };

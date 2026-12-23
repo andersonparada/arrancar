@@ -77,6 +77,7 @@ export interface DatosDeProductoCosechado {
 /** Lo que se manda para registrar una cosecha. */
 export interface DatosDeCosecha {
   cicloId: string;
+  parcelaId: string | null;
   fecha: string;
   bodegaId: string;
   observaciones: string | null;

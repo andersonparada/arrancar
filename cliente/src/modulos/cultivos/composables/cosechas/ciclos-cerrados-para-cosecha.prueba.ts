@@ -22,6 +22,7 @@ const cerrado = (id: string, nombre: string, fechaDeCierre = '2026-11-30'): Cicl
   nombre,
   localidadId: 'l1',
   fechaDeCierre,
+  parcelas: [],
 });
 
 describe('ciclos para registrar una cosecha', () => {
