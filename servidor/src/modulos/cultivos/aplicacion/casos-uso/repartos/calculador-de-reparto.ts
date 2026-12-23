@@ -7,6 +7,7 @@ import {
   type RepartoCalculado,
 } from '../../../dominio/reparto-de-bolsa.js';
 import { textoACentesimas } from '../../../dominio/superficie.js';
+import type { AvisoDeReparto } from '../../dto/reparto.dto.js';
 import type { CicloEnMarcha } from '../../puertos/repartos.js';
 import type { DependenciasDeRepartos } from './dependencias-de-repartos.js';
 
@@ -14,6 +15,7 @@ import type { DependenciasDeRepartos } from './dependencias-de-repartos.js';
 export interface CalculoDeReparto {
   base: Exclude<BaseDeReparto, 'manual'>;
   superficieUtilCentesimas: number;
+  avisosDeSuperficie: AvisoDeReparto[];
   calculado: RepartoCalculado;
   /** El código de cada ciclo en marcha, para mostrarlo. */
   codigos: Map<string, string>;
@@ -44,11 +46,12 @@ export class CalculadorDeReparto {
     entrada: { localidadId: string; mes: string; montoCentavos: number },
   ): Promise<CalculoDeReparto> {
     const { localidadId, mes, montoCentavos } = entrada;
-    const [base, enMarcha, superficieUtilCentesimas] = await Promise.all([
+    const [base, enMarcha, superficie] = await Promise.all([
       this.piezas.configuracion.base(operador),
       this.piezas.ciclosParaRepartir.enMarcha(localidadId, mes),
-      this.piezas.superficie.centesimas(operador, { localidadId, fecha: ultimoDiaDelMes(mes) }),
+      this.piezas.superficie.consultar(operador, { localidadId, fecha: ultimoDiaDelMes(mes) }),
     ]);
+    const { centesimas: superficieUtilCentesimas, avisos: avisosDeSuperficie } = superficie;
     const calculado = repartirBolsa({
       montoCentavos,
       base,
@@ -57,6 +60,6 @@ export class CalculadorDeReparto {
       ciclos: enMarcha.map((ciclo) => paraRepartir(ciclo, mes)),
     });
     const codigos = new Map(enMarcha.map((ciclo) => [ciclo.cicloId, ciclo.codigo]));
-    return { base, superficieUtilCentesimas, calculado, codigos };
+    return { base, superficieUtilCentesimas, avisosDeSuperficie, calculado, codigos };
   }
 }

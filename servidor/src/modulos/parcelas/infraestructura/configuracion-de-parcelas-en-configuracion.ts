@@ -3,6 +3,7 @@ import { configuracion } from '../../core/configuracion/contexto.js';
 import type {
   ConfiguracionDeParcelas,
   PedirArticuloEnContratos,
+  UnidadDeLaEmpresa,
 } from '../aplicacion/puertos/configuracion-y-avisos.js';
 import type { UmbralesDeInscripcion } from '../dominio/aviso-de-inscripcion.js';
 import type { FactoresDeSuperficie } from '../dominio/superficie.js';
@@ -24,6 +25,10 @@ export class ConfiguracionDeParcelasEnConfiguracion implements ConfiguracionDePa
 
   varasPorLadoDeCuerda(operador: Operador): Promise<number> {
     return this.leer<number>(operador, 'parcelas.unidades.varas_por_lado_de_cuerda');
+  }
+
+  unidadParaMostrar(operador: Operador): Promise<UnidadDeLaEmpresa> {
+    return this.leer<UnidadDeLaEmpresa>(operador, 'parcelas.unidades.unidad_para_mostrar');
   }
 
   async umbralesDeInscripcion(operador: Operador): Promise<UmbralesDeInscripcion> {

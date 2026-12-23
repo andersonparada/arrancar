@@ -5,6 +5,8 @@ import type { UsoDto } from '../aplicacion/dto/uso.dto.js';
 import type { ConsultasUsos, RepositorioUsos } from '../aplicacion/puertos/usos.js';
 import { avisosDeLaLinea } from '../dominio/avisos-de-uso.js';
 import type { Uso, UsoId } from '../dominio/uso.js';
+import type { LecturaDelArbolDeSuperficie } from '../aplicacion/puertos/superficie-cultivable.js';
+import type { NodoDeSuperficie } from '../dominio/superficie-cultivable.js';
 
 /** Guarda los períodos de uso en memoria y responde tanto de repositorio como de consultas. */
 export class UsosEnMemoria implements RepositorioUsos, ConsultasUsos {
@@ -60,6 +62,15 @@ export class UsosEnMemoria implements RepositorioUsos, ConsultasUsos {
   }
 }
 
+/** El árbol de superficie de la finca tal como lo dé cada prueba. */
+export class ArbolDeSuperficieFijo implements LecturaDelArbolDeSuperficie {
+  nodos: NodoDeSuperficie[] = [];
+
+  async enFecha(): Promise<NodoDeSuperficie[]> {
+    return this.nodos;
+  }
+}
+
 /** Lo que los casos de uso de las parcelas necesitan de los usos, los eventos y los documentos, en memoria. */
 export function usosYEventosEnMemoria() {
   const usos = new UsosEnMemoria();
@@ -68,5 +79,6 @@ export function usosYEventosEnMemoria() {
     consultasDeUsos: usos,
     publicadorDeEventos: new PublicadorEventosEnMemoria(),
     documentos: new DocumentosEnMemoria(),
+    arbolDeSuperficie: new ArbolDeSuperficieFijo(),
   };
 }

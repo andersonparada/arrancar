@@ -90,9 +90,13 @@ a la fecha y uso a la fecha (los laterales del hecho 2, sin el `not exists`). La
 `parcelas/dominio/superficie-cultivable.ts`, que baja por el árbol:
 
 - `uso(n)`: el suyo a la fecha; si no tiene período, el del ancestro más cercano que tenga.
-- `cubierta(n)`: su superficie útil si está medida; si no, la suma de `cubierta` de sus hijas activas.
-- `suma(n)` = Σ `suma(hijas activas)` + lo que queda del nodo, `max(0, util(n) − Σ cubierta(hijas activas))`, si `uso(n)`
-  es `cultivo_anual` o `cultivo_permanente`.
+- `aprovechable(n)`: su superficie útil si está medida y `uso(n)` no es `bosque`, `conservacion` ni `infraestructura`;
+  si no, la suma de `aprovechable` de sus hijas activas. La útil del terreno ya viene sin esa tierra: restarla otra
+  vez la descontaría dos veces.
+- `total(n)`: su superficie total si está medida; si no, la suma de `total` de sus hijas activas.
+- `suma(n)` = Σ `suma(hijas activas)` + lo que queda del nodo,
+  `max(0, min(util(n) − Σ aprovechable(hijas), superficieTotal(n) − Σ total(hijas)))`, si `uso(n)` es `cultivo_anual` o
+  `cultivo_permanente`. La segunda resta cubre la útil anotada en bruto.
 - Total de la finca = Σ `suma` de las parcelas sin madre. Todo en centésimas de m², con enteros.
 
 Esto resuelve la diferencia entre «solo hojas» (E7 §0) y «la madre si ninguna hija tiene uso y medición» (E6 §8). Da lo mismo que contar hojas
@@ -108,12 +112,14 @@ empacadora que quedaron dentro porque la superficie útil se anotó bruta. El si
 | Terreno sin medir, 20 pantes de 5 | 100 | **100** |
 | Terreno 100 y hijas que suman 104 | 204 | **104**, con aviso |
 | Terreno 100 y pantes que suman 88 | 188 | **100**, con aviso: faltan 12 |
+| Terreno de 100 en total y 88 útiles, Monte de 12 (bosque) y un lote de 44 | 88 | **88** |
+| Terreno 100 con la útil en bruto (100) y Monte de 12 | 100 | **88** |
 
 Dos avisos, en la pantalla de reparto y en la ficha de la parcela. Ninguno bloquea:
 
 | Código | Texto | Paso |
 |---|---|---|
-| `divisiones_mayores_que_el_terreno` | «Las divisiones de {terreno} suman {hijas} y el terreno mide {madre}. Revise sus medidas.» | CC-1 |
+| `divisiones_mayores_que_el_terreno` | Contra la total: «Las divisiones de {terreno} suman {hijas} y el terreno mide {total} en total. Revise sus medidas.» Contra la útil (solo las aprovechables): «Las divisiones de {terreno} que se aprovechan suman {hijas} y su superficie útil es {útil}. Revise sus medidas.» Si se pasan las dos, se dice la de mayor exceso (en empate, la total). | CC-1 |
 | `terreno_sin_dividir_completo` | «Faltan {12 ha} por dividir en {El Rosario}. Si son caminos o drenes, bájelas de la superficie útil; si se siembran, cree las divisiones que faltan.» | CC-1b |
 
 El segundo sale solo si el terreno ya tiene divisiones activas, su uso es de cultivo y falta más del 1 % (menos que eso es redondeo de medidas).
@@ -752,7 +758,7 @@ Los números se asignan al unir, porque hay ramas que chocan: CU-5de trae Parcel
 | # | Caso | Resultado |
 |---|---|---|
 | 1 | Finca con 20 pantes de 5 ha y 6 cables con superficie informativa | 100 ha, con y sin cables |
-| 2 | Los siete casos del §4.1 | Su tabla; el de 88 y 100, con «Faltan 12 ha por dividir» |
+| 2 | Los nueve casos del §4.1 | Su tabla; el de 88 y 100, con «Faltan 12 ha por dividir» |
 | 3 | Terreno de 100 ha con una sección de 20; siembra de 90 en el terreno y otra de 15 en la sección | Rechazo: 105 contra 100. Con 10, pasa |
 | 4 | Dos transacciones a la vez en un terreno de 100: 60 en el terreno y 50 en una sección de 50 | Una entra, la otra se rechaza |
 | 5 | Contrato 12 del terreno; contrato 15 propio del Lote 3, marzo a junio | Febrero manda el 12; abril, el 15; julio, otra vez el 12 |
@@ -794,7 +800,7 @@ Cada paso es un commit con sus pruebas. Caja chica ya usó `CC-1` a `CC-13`: en 
 
 | Id | Qué | Lado | Depende de | Cuándo |
 |---|---|---|---|---|
-| CC-1 | Superficie cultivable sin doble conteo: orden de Parcelas, función pura, aviso de divisiones de más y cambio en Cultivos (§4.1) | Servidor | Ninguno | Demo, bloque 1 |
+| CC-1 | **Hecho (2026-12-23).** Superficie cultivable sin doble conteo: orden de Parcelas, función pura, aviso de divisiones de más y cambio en Cultivos (§4.1) | Servidor | Ninguno | Demo, bloque 1 |
 | CC-2 | El terreno y sus divisiones comparten la superficie sembrada; candados de la rama y avisos de Parcelas (§4.2) | Servidor | CC-1, CU-5de | Demo, bloque 1 |
 | PA-DIVa | Contratos sobre divisiones: regla, órdenes y lecturas de Cultivos (§5.1 a §5.3) | Servidor | CC-2, CU-5de | Demo, bloque 1 |
 | PA-DIVb | Ficha del contrato con los lotes que cubre, ayudas y avisos (§5.4) | Cliente | PA-DIVa | Demo, bloque 1 |
@@ -819,6 +825,18 @@ Cada paso es un commit con sus pruebas. Caja chica ya usó `CC-1` a `CC-13`: en 
 | CC-15 | Vigencia del área sembrada, superficie promedio y base congelada de «toda la siembra» y de «Desde los cables» | Servidor | CC-10a, CC-11 | Después |
 | CC-16 | Zona y varios lugares en asignaciones, aplicaciones y depreciación; bases por cajas y por área fumigada | Servidor y cliente | CC-10a | Después |
 | CC-17 | Pante partido o unido (sucesores), baja parcial, presupuesto por actividad, ratio, merma y recobro de cinta | Por planificar | CC-15 | Después |
+
+**CC-1, decisiones al programarlo:**
+
+- El puerto `SuperficieUtilDeLaFinca` de Cultivos sí cambió (§4.1 decía que no): ahora devuelve la superficie y los avisos, para que salgan en la
+  propuesta y al registrar el reparto. El cálculo del reparto no cambió, ni los repartos ya guardados.
+- El aviso de divisiones de más no sale si en la unidad de la empresa las dos cifras se leen igual (redondeo de medidas).
+- En la ficha sale solo en la del terreno, con las medidas de hoy. En el reparto salen todos los terrenos de la finca, uno por aviso.
+- Una división activa cuya madre no está a la vista (inactiva) cuenta como raíz.
+- En el cliente solo cambian el tipo del código del aviso y la llave de la lista de avisos de la propuesta.
+
+**CC-1, pendiente:** el aviso de tierra sin dividir (CC-1b). En la ficha, los períodos de uso no se heredan: una división sin período sigue
+mostrándose sin uso y para sembrarla se le exige el suyo (§4.2); heredar solo sirve para esta cuenta.
 
 **Si hay que recortar:** primero el recibo con detalle (del otro documento), luego el costo por caja y, solo si el dueño lo acepta, el bloque 2 completo. «Vuelta de labores» no se recorta suelta: cuesta poco y es lo que más convence a un bananero.
 CC-10c sin CC-10 no tiene sentido: si el bloque 2 pasa a una segunda vuelta, se mueve con él.

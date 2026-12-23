@@ -1,6 +1,7 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { DocumentosProtegidos } from '../../../../core/compartido/aplicacion/documentos-protegidos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
@@ -18,6 +19,8 @@ import type { ConfiguracionDeParcelas, AvisosDeParcela } from '../../puertos/con
 import type { ConsultasMediciones, RepositorioMediciones } from '../../puertos/mediciones.js';
 import type { ConsultasUsos, RepositorioUsos } from '../../puertos/usos.js';
 import type { LigasDeInmuebles, RepositorioParcelas } from '../../puertos/repositorio-parcelas.js';
+import type { LecturaDelArbolDeSuperficie } from '../../puertos/superficie-cultivable.js';
+import { superficieDeLaFinca } from '../../superficie-cultivable-de-la-finca.js';
 
 /** Lo que usan los casos de uso de las parcelas, sus mediciones y sus usos. */
 export interface DependenciasDeParcelas {
@@ -29,6 +32,7 @@ export interface DependenciasDeParcelas {
   consultasDeMediciones: ConsultasMediciones;
   usos: RepositorioUsos;
   consultasDeUsos: ConsultasUsos;
+  arbolDeSuperficie: LecturaDelArbolDeSuperficie;
   configuracion: ConfiguracionDeParcelas;
   avisos: AvisosDeParcela;
   reloj: Reloj;
@@ -56,7 +60,8 @@ export async function parcelaExistente(
 
 /** La parcela con sus mediciones y usos, los inmuebles que abarca, sus subparcelas activas y los avisos que no bloquean. */
 export async function fichaDeParcela(
-  dependencias: Pick<DependenciasDeParcelas, 'consultas' | 'consultasDeMediciones' | 'consultasDeUsos' | 'ligas'>,
+  dependencias: DependenciasDeParcelas,
+  operador: Operador,
   parcelaId: string,
 ): Promise<FichaDeParcelaDto> {
   const { consultas, consultasDeMediciones, consultasDeUsos, ligas } = dependencias;
@@ -69,7 +74,19 @@ export async function fichaDeParcela(
     hijasActivas: await consultas.contarHijasActivas(parcelaId),
   };
   const porciones = await ligas.porcionesPorInmueble(parcelaId);
-  return { ...ficha, avisos: [...parcela.avisos, ...avisosDeLaFicha(ficha, porciones)] };
+  const deDivisiones = await avisosDeSusDivisiones(dependencias, operador, parcela);
+  return { ...ficha, avisos: [...parcela.avisos, ...avisosDeLaFicha(ficha, porciones), ...deDivisiones] };
+}
+
+/** El aviso de que sus divisiones, con las medidas de hoy, miden más que ella. */
+async function avisosDeSusDivisiones(
+  dependencias: DependenciasDeParcelas,
+  operador: Operador,
+  { id, localidadId }: { id: string; localidadId: string },
+): Promise<string[]> {
+  const fecha = await dependencias.reloj.hoy(operador);
+  const { avisos } = await superficieDeLaFinca(dependencias, operador, { localidadId, fecha });
+  return avisos.filter((aviso) => aviso.madreId === id).map(({ mensaje }) => mensaje);
 }
 
 /** Los avisos de §3.1 y §4.2 que dependen de lo que cuelga de la parcela. */

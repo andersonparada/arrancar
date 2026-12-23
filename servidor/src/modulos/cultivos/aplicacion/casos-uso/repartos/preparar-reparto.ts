@@ -42,6 +42,7 @@ type Piezas = Pick<
 
 type Decision = Pick<DatosDeReparto, 'base' | 'superficieUtilCentesimas' | 'lineas' | 'montoNoAbsorbidoCentavos'> & {
   calculoOriginal: CalculoDeReparto | null;
+  avisosDeSuperficie: AvisoDeReparto[];
 };
 
 /** Revisa que se pueda repartir lo pedido y arma los datos: monto, líneas, fecha y ciclos (§5.12). */
@@ -73,13 +74,13 @@ export class PreparadorDeReparto {
       localidadId,
       decision.lineas.map((linea) => linea.cicloId),
     );
-    const { calculoOriginal, ...resto } = decision;
+    const { calculoOriginal, avisosDeSuperficie, ...resto } = decision;
     const datos = { localidadId, mes, fecha: fecha.fecha, deCierre, rubroId, montoCentavos, ...resto };
     return {
       datos,
       ciclos,
       calculoOriginal,
-      avisos: avisosDeRegistro({ base: datos.base, fecha, manual: calculoOriginal !== null }),
+      avisos: avisosDelPreparado({ base: datos.base, fecha, manual: calculoOriginal !== null }, avisosDeSuperficie),
     };
   }
 
@@ -119,6 +120,7 @@ export class PreparadorDeReparto {
         lineas: [],
         montoNoAbsorbidoCentavos: montoCentavos,
         calculoOriginal: null,
+        avisosDeSuperficie: [],
       };
     const { localidadId, mes } = solicitud;
     const calculo = await this.calculador.calcular(operador, { localidadId, mes, montoCentavos });
@@ -139,6 +141,14 @@ export class PreparadorDeReparto {
   }
 }
 
+/** Los de la confirmación y, después, lo que Parcelas pide revisar de sus medidas. */
+function avisosDelPreparado(
+  registro: Parameters<typeof avisosDeRegistro>[0],
+  deSuperficie: AvisoDeReparto[],
+): AvisoDeReparto[] {
+  return [...avisosDeRegistro(registro), ...deSuperficie];
+}
+
 function deLoCalculado(calculo: CalculoDeReparto): Decision {
   return {
     base: calculo.base,
@@ -146,6 +156,7 @@ function deLoCalculado(calculo: CalculoDeReparto): Decision {
     lineas: calculo.calculado.lineas,
     montoNoAbsorbidoCentavos: calculo.calculado.montoNoAbsorbidoCentavos,
     calculoOriginal: null,
+    avisosDeSuperficie: calculo.avisosDeSuperficie,
   };
 }
 
@@ -169,5 +180,6 @@ function deLoEscrito(entrada: {
     lineas,
     montoNoAbsorbidoCentavos: montoCentavos - repartido,
     calculoOriginal: calculo,
+    avisosDeSuperficie: calculo.avisosDeSuperficie,
   };
 }

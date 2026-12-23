@@ -36,7 +36,7 @@ export class EliminarUso {
       await auditoria.registrar({ recurso: 'parcelas.usos', registroId: usoId, accion: 'eliminar', anterior: uso });
       const cambio = { usoAnterior: uso.uso, usoNuevo: null, desde: uso.desde };
       await publicarCambioDeUso(this.dependencias, operador, { parcela, cambio });
-      return fichaDeParcela(this.dependencias, uso.parcelaId);
+      return fichaDeParcela(this.dependencias, operador, uso.parcelaId);
     });
   }
 }
