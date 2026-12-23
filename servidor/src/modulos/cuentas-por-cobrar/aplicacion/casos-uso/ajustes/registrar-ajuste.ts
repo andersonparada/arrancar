@@ -7,6 +7,8 @@ import { CargoNoDisponible } from '../../../dominio/errores-de-aplicaciones.js';
 import { AjusteRegistrado } from '../../../dominio/eventos-de-saldo.js';
 import { etiquetaDe, type DocumentoPorCobrar } from '../../../dominio/documento-por-cobrar.js';
 import { exigirFechaDeSaldo } from '../../../dominio/saldo-a-favor.js';
+import { hayDeSaldoInicial } from '../../../dominio/fecha-de-inicio.js';
+import { exigirDesdeElInicio } from '../../apoyo/fecha-desde-el-inicio.js';
 import { datosDelEvento } from '../../apoyo/ajustes/anular-el-ajuste.js';
 import { ajustadoDe, type DependenciasDeAjustes } from '../../apoyo/ajustes/dependencias-de-ajustes.js';
 import { ajusteDto, type AjusteDto } from '../../dto/ajuste.dto.js';
@@ -51,7 +53,7 @@ export class RegistrarAjuste extends CasoDeUsoConFuncion<PeticionDeAjuste, Ajust
     const motivo = motivoValido(pedido.motivo);
     const documento = await this.cargo(pedido.documentoId);
     const montoCentavos = aCentavos(pedido.monto);
-    const { ajustes, tope, reloj } = this.dependencias;
+    const { ajustes, tope } = this.dependencias;
     exigirDiferenciaMenor({
       documento,
       montoCentavos,
@@ -60,11 +62,18 @@ export class RegistrarAjuste extends CasoDeUsoConFuncion<PeticionDeAjuste, Ajust
       topeCentavos: await tope.topeDeDiferenciaMenorCentavos(operador),
       campo: 'monto',
     });
-    const hoy = await reloj.hoy(operador);
-    const fecha = pedido.fecha ?? hoy;
-    exigirFechaDeSaldo(fecha, hoy, [documento.fechaEmision]);
+    const fecha = await this.fechaDe(operador, pedido, documento);
     const base = { id: crypto.randomUUID(), clienteId: documento.clienteId, documentoId: documento.id };
     return { ajuste: { ...base, montoCentavos, fecha, motivo, cobroId: null }, documento };
+  }
+
+  private async fechaDe(operador: Operador, pedido: PeticionDeAjuste, documento: DocumentoPorCobrar): Promise<string> {
+    const hoy = await this.dependencias.reloj.hoy(operador);
+    const fecha = pedido.fecha ?? hoy;
+    exigirFechaDeSaldo(fecha, hoy, [documento.fechaEmision]);
+    const deudaInicial = hayDeSaldoInicial([documento]);
+    await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, { fecha, deudaInicial });
+    return fecha;
   }
 
   private async cargo(documentoId: string): Promise<DocumentoPorCobrar> {

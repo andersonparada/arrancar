@@ -80,9 +80,9 @@ export class RegistrarRetencionInformada {
     const montos = montosValidos(solicitud);
     const destino = await this.destinoDe(solicitud);
     const periodo = primerDiaDelMes(destino.fecha);
-    const avisosDelPeriodo = seAplicaEnElMesDeLaConstancia(solicitud.regla)
-      ? []
-      : await revisarElPeriodo(this.dependencias.control, periodo);
+    // La de un saldo inicial no entra en ningún ISR mensual: que su mes esté declarado no la bloquea.
+    const sinPeriodo = seAplicaEnElMesDeLaConstancia(solicitud.regla) || destino.documentoId === null;
+    const avisosDelPeriodo = sinPeriodo ? [] : await revisarElPeriodo(this.dependencias.control, periodo);
     const regimen = await this.regimenDelMes(operador, periodo);
     await this.exigirQueNoEsteRepetida(destino.documentoId, solicitud.regla);
     const valoracion = valorarRetencionInformada(solicitud.regla, regimen);
@@ -132,7 +132,7 @@ export class RegistrarRetencionInformada {
 
   private async regimenDelMes(operador: Operador, periodo: string) {
     const regimen = await this.dependencias.historial.regimenEn(operador.empresaId, periodo, false);
-    if (!regimen) throw new EmpresaSinDatosFiscales();
+    if (!regimen) throw new EmpresaSinDatosFiscales(periodo);
     return regimen;
   }
 

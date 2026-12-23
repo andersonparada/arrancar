@@ -14,6 +14,7 @@ const FORMAS_QUE_SE_ANULAN: readonly CobroConSaldo['forma'][] = [
   'nota_ligada',
   'solo_retenciones',
   'directo',
+  'cuenta_de_apertura',
 ];
 
 export interface SituacionDelCobro {
