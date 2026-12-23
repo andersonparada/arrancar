@@ -68,7 +68,11 @@ beforeAll(async () => {
   await cliente.post('/api/contabilidad/cuentas', { codigo: '2', nombre: 'Gastos', ...padre, tipo: 'resultados' });
   cuentas.construcciones = await crearCuentaDeDetalle(cliente, { codigo: '1.1', nombre: 'Construcciones en curso' });
   cuentas.activo = await crearCuentaDeDetalle(cliente, { codigo: '1.2', nombre: 'Vehículos' });
-  cuentas.puente = await crearCuentaDeDetalle(cliente, { codigo: '1.3', nombre: 'Puente de compras de activos' });
+  cuentas.puente = await crearCuentaDeDetalle(cliente, {
+    codigo: '1.3',
+    nombre: 'Puente de compras de activos',
+    rubro: 'otros_activos',
+  });
   cuentas.acumulada = await crearCuentaDeDetalle(cliente, { codigo: '1.4', nombre: 'Depreciación acumulada' });
   cuentas.gasto = await crearCuentaDeDetalle(cliente, { codigo: '2.1', nombre: 'Depreciación', resultados: true });
   vehiculosId = await claseDe(cuenta, 'Vehículos');

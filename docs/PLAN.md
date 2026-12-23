@@ -4529,7 +4529,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   para el activo que ya existe de clase Edificios; errores de validación del servidor traducidos a su campo y
   decimales validados en el cliente; costo manual exige monto mayor que cero; el texto del descarte aclara que
   devolver solo vale en la sesión. **Pendiente de decisión del usuario:** listar las descartadas en el servidor
-  (filtro `descartadas` de la bandeja) para poder devolverlas tras recargar.
+  (filtro `descartadas` de la bandeja) para poder devolverlas tras recargar. **Respondido el 2026-12-22:** AF-3d e INV-5d.
 - **2026-11-19 (AF-5c y AF-6c, cliente de Activos fijos):** pantalla **Cierre de depreciación** (Operación,
   `depreciacion.ver`): mes por cerrar con «Revisar y cerrar» (ventana con totales, hallazgos que bloquean y avisos, y el
   resumen de lo que va a pasar; cerrar solo si el servidor dice `puedeCerrar`, con su huella; si el cierre falla se
@@ -7689,6 +7689,13 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, CT-ORI-e: C-6 respondida y programada.** Una mejora que suma no se fecha antes de una nota de crédito vigente con exceso
   contable o fiscal (`mejora_anterior_a_una_nota`); sin exceso, con la misma fecha o con la nota anulada, se acepta. Sin migración ni
   configuración. Pendiente, antes del primer cliente en producción: el paso 6 (pantalla, con la nota de ayuda de C-6).
+- **2026-12-22, CT-ORI-d (compras de activos por capitalizar en la apertura): diseño de datos.** Activos fijos informa en la apertura el saldo de
+  `puente_compras_de_activos`, contando cada costo y cada capitalización por la fecha de su partida, y la compra y su nota cargan la puente por el costo
+  completo. Sin tablas nuevas: un índice en Libro de compras (`0046`). Quedan C-1 a C-3 para `contador-guatemala` y P-1 y P-2 para el representante.
+  Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-d: diseño de datos (2026-12-22)».
+- **2026-12-22, CT-ORI-d: programado.** La apertura de Activos fijos informa las compras de activos por capitalizar, la compra y su nota
+  cargan la puente por el costo completo y devolver una línea descartada antes del inicio avisa que quedó fuera de la puente (también en la
+  bandeja). Migración `0046` de Libro de compras. Falta `contador-guatemala` (C-1 a C-3); quedan C-2, P-1 y P-2 como pasos propios.
 
 - **2026-12-22, CT-INV-b (Contabilidad e Inventarios, servidor).** Reparto por salida de fletes, rebajas y recálculos, soporte
   posterior de un faltante, arrastre al cambiar el tipo del artículo, llave `recuperacion_de_costos` y puentes con el módulo
@@ -7714,3 +7721,14 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, CT-ORI-ec hecho (cliente).** La pestaña Mejoras de Activos fijos muestra el exceso sobre el valor en libros, avisa al
   anular una nota de crédito y trae la ayuda de C-1 a C-4 y C-6; se agregó la prueba del texto del exceso en el reporte de movimientos.
   Falta probarlo en el navegador. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-ec hecho».
+- **2026-12-22, CT-ORI-d: respuesta del representante (P-1, P-2, C-1 a C-3 y desviaciones) y ajustes programados.** Los descartes y
+  bienes de control cuentan como estén al armar la apertura, el aviso al devolver depende de cuándo se armó, la vista previa gana dos
+  textos y la puente solo admite dos rubros. `contador-guatemala`: correcto con ajustes. Pasos nuevos: **CT-ORI-g** (la puente se salda
+  sola) y **CT-ORI-h** (anular lo que recogió la apertura lleva partida), obligatorios antes del primer cliente; **AF-3d** e **INV-5d**
+  (lista de lo descartado). Detalle en `docs/modulos/diseno-contabilidad.md`, «Respuesta del representante del usuario (2026-12-22):
+  CT-ORI-d, P-1, P-2, C-1 a C-3 y desviaciones».
+- **2026-12-22, CT-ORI-d: prueba de la fecha de efecto y compras anteriores al inicio de la empresa (respuesta del representante).** Se agrega la
+  prueba con la empresa y la contabilidad desde el mismo día. La compra anterior se capitalizará desde la bandeja (**AF-3d**) y al descartarla se
+  preguntará la causa («Ya está en los saldos iniciales», propuesta, a la transitoria; o «Es un gasto»: **CT-ORI-g** e **INV-5d**). Lo hecho
+  antes de armar la apertura no lleva partida solo si ella recogió la compra. Detalle en `docs/modulos/diseno-contabilidad.md`, «Respuesta del
+  representante del usuario (2026-12-22): CT-ORI-d, prueba de la fecha de efecto y compras anteriores al inicio de la empresa».
