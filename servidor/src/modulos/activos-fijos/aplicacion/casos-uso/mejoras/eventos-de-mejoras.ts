@@ -1,3 +1,4 @@
+import type { CostoDeEvento } from '../../../../core/contratos/activos-fijos-puente.contratos.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { Activo } from '../../../dominio/activo.js';
 import { vidaTotalContable } from '../../../dominio/depreciacion/estado-de-los-libros.js';
@@ -32,11 +33,13 @@ export interface DatosDelEventoDeMejora {
   montoCentavos: number;
   contable: TramoCalculado | null;
   fiscal: TramoCalculado | null;
+  /** Los costos que agrupa, como los ve Contabilidad. */
+  costos: CostoDeEvento[];
 }
 
 /** El evento de que se registró una mejora o un costo posterior, con lo que una nota de crédito dejó de exceso (V-6). */
 export function eventoDeMejora(datos: DatosDelEventoDeMejora): MejoraCapitalizada {
-  const { activo, incisoFiscal, mejora, montoCentavos, contable, fiscal } = datos;
+  const { activo, incisoFiscal, mejora, montoCentavos, contable, fiscal, costos } = datos;
   const { id, fecha, clase, vidaUtilRestanteContableMeses } = mejora.instantanea();
   return new MejoraCapitalizada({
     ...datosDelActivo(activo, incisoFiscal, fecha),
@@ -46,6 +49,7 @@ export function eventoDeMejora(datos: DatosDelEventoDeMejora): MejoraCapitalizad
     vidaUtilRestanteContableMeses,
     excesoContableCentavos: contable?.excesoDeNotaDeCreditoCentavos ?? 0,
     excesoFiscalCentavos: fiscal?.excesoDeNotaDeCreditoCentavos ?? 0,
+    costos,
   });
 }
 

@@ -4,9 +4,11 @@ import { exigirCapitalizable, type LineaCapitalizable } from '../../../dominio/l
 import { unidadesValidas } from '../../../dominio/reparto-de-costos.js';
 import { MAXIMO_DE_UNIDADES } from '../../../dominio/tipos-de-costo.js';
 import type { AsignacionDeLinea, CapitalizacionDto, SolicitudDeCapitalizacion } from '../../dto/capitalizacion.dto.js';
+import { avisosDeNotaSinMarca } from './aviso-de-nota-sin-marca.js';
+import { conceptoDelCosto } from './concepto-del-bien-de-control.js';
 import type { DependenciasDeCostos } from './dependencias-de-costos.js';
 import { guardarPlan, type ResultadoDeCapitalizacion } from './guardar-capitalizacion.js';
-import { armarPlan } from './plan-de-capitalizacion.js';
+import { armarPlan, type PlanDeCapitalizacion } from './plan-de-capitalizacion.js';
 import { revisarPlan } from './reglas-de-capitalizacion.js';
 
 /**
@@ -62,7 +64,21 @@ export class CapitalizarLineas {
     const lineas = await this.lineasBloqueadas(asignaciones.map(({ lineaId }) => lineaId));
     const plan = await armarPlan(this.dependencias, operador, { asignaciones, lineas });
     await revisarPlan(this.dependencias, plan);
-    return guardarPlan(this.dependencias, operador, plan);
+    await this.ponerConceptos(operador, plan);
+    const avisos = await avisosDeNotaSinMarca(this.dependencias, operador, lineas.values());
+    const { dto, eventos } = await guardarPlan(this.dependencias, operador, plan);
+    return { dto: { ...dto, avisos }, eventos };
+  }
+
+  /** El concepto de gasto de cada parte que va a un bien de control. */
+  private async ponerConceptos(operador: Operador, plan: PlanDeCapitalizacion): Promise<void> {
+    for (const parte of plan.partes) {
+      parte.conceptoDeGastoId = await conceptoDelCosto(this.dependencias, operador, {
+        activo: parte.activo,
+        conceptoDeGastoId: parte.asignacion.conceptoDeGastoId ?? null,
+        necesitaConcepto: parte.linea.esActivoFijo,
+      });
+    }
   }
 
   /** Toma el candado de las líneas y recién entonces las lee: lo capitalizado que ve es lo verdadero. */

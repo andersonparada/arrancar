@@ -4,7 +4,7 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import { costoDeInventario } from '../../../dominio/costo-de-inventario.js';
 import { ActivoSinObraEnConstruccion, CostoDeActivoNegativo } from '../../../dominio/errores-de-costo.js';
 import type { DependenciasDeCostos } from './dependencias-de-costos.js';
-import { eventoDeCapitalizacion } from './eventos-de-costos.js';
+import { costosDeEvento, eventoDeCapitalizacion } from './eventos-de-costos.js';
 
 /** Lo que trae la orden `activos-fijos.recibir_costo_de_inventario`. */
 export interface CostoDeInventarioPedido {
@@ -44,7 +44,7 @@ export class RecibirCostoDeInventario {
     const clase = await clases.buscar(Identificador.desde(claseId));
     const incisoFiscal = clase!.instantanea().incisoFiscal;
     await publicadorEventos.publicar([
-      eventoDeCapitalizacion({ activo, incisoFiscal }, [costo], await reloj.hoy(operador)),
+      eventoDeCapitalizacion({ activo, incisoFiscal }, costosDeEvento([costo]), { hoy: await reloj.hoy(operador) }),
     ]);
     return { costoId: costo.id.valor };
   }

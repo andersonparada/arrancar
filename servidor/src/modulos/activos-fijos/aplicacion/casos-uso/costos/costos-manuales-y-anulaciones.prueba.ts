@@ -27,6 +27,7 @@ const manual = (cambios: Partial<SolicitudDeCostoManual> = {}): SolicitudDeCosto
   aplicaAlLibroFiscal: true,
   motivoFueraDelLibroFiscal: null,
   noEsEdificacion: false,
+  contrapartida: 'importacion',
   ...cambios,
 });
 

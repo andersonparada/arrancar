@@ -15,6 +15,7 @@ const datos = (cambios: Partial<DatosDeCostoManual> = {}): DatosDeCostoManual =>
   aplicaAlLibroFiscal: true,
   motivoFueraDelLibroFiscal: null,
   noEsEdificacion: false,
+  contrapartida: 'importacion',
   ...cambios,
 });
 

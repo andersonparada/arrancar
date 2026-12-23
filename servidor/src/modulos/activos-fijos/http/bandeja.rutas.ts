@@ -3,7 +3,9 @@ import { proteger } from '../../core/compartido/http/guardias.js';
 import type { BandejaControlador } from './bandeja.controlador.js';
 import {
   esquemaCapitalizacion,
+  esquemaCompletarDescarte,
   esquemaDescarte,
+  esquemaParamsDescarte,
   esquemaFiltrosDeBandeja,
   esquemaParamsLinea,
 } from './bandeja.esquemas-http.js';
@@ -20,11 +22,8 @@ export function rutasBandeja(controlador: BandejaControlador): FastifyPluginAsyn
       preHandler: proteger({ permiso: 'activos-fijos.bandeja.ver' }),
       handler: controlador.listar,
     });
-    app.post(`${RUTA}/capitalizar`, {
-      schema: { tags: etiquetas, body: esquemaCapitalizacion },
-      preHandler: proteger({ permiso: 'activos-fijos.costos.crear' }),
-      handler: controlador.capitalizar,
-    });
+    rutaDeCapitalizar(app, controlador);
+    rutasDeSalidas(app, controlador);
     app.post(`${RUTA}/:lineaId/descartar`, {
       schema: { tags: etiquetas, params: esquemaParamsLinea, body: esquemaDescarte },
       preHandler: descartar,
@@ -36,4 +35,28 @@ export function rutasBandeja(controlador: BandejaControlador): FastifyPluginAsyn
       handler: controlador.devolver,
     });
   };
+}
+
+function rutaDeCapitalizar(app: Parameters<FastifyPluginAsyncZod>[0], controlador: BandejaControlador): void {
+  app.post(`${RUTA}/capitalizar`, {
+    schema: { tags: etiquetas, body: esquemaCapitalizacion },
+    preHandler: proteger({ permiso: 'activos-fijos.costos.crear' }),
+    handler: controlador.capitalizar,
+  });
+}
+
+/** CT-ORI-g: lo que pide un descarte y las salidas a las que les falta algo. */
+function rutasDeSalidas(app: Parameters<FastifyPluginAsyncZod>[0], controlador: BandejaControlador): void {
+  const ver = proteger({ permiso: 'activos-fijos.bandeja.ver' });
+  app.get(`${RUTA}/:lineaId/propuesta-de-gasto`, {
+    schema: { tags: etiquetas, params: esquemaParamsLinea },
+    preHandler: ver,
+    handler: controlador.proponerGasto,
+  });
+  app.get(`${RUTA}/por-completar`, { schema: { tags: etiquetas }, preHandler: ver, handler: controlador.porCompletar });
+  app.post(`${RUTA}/descartes/:descarteId/completar`, {
+    schema: { tags: etiquetas, params: esquemaParamsDescarte, body: esquemaCompletarDescarte },
+    preHandler: proteger({ permiso: 'activos-fijos.bandeja.descartar' }),
+    handler: controlador.completar,
+  });
 }

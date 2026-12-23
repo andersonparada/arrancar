@@ -10,6 +10,7 @@ import {
   textoObligatorio,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
+import { CAUSAS_DE_DESCARTE } from '../dominio/descarte.js';
 import { ORIGENES_DE_ACTIVO } from '../dominio/tipos-de-activo.js';
 import { CLASES_DE_COSTO_ELEGIBLES } from '../dominio/tipos-de-costo.js';
 
@@ -67,6 +68,8 @@ const esquemaAsignacion = z.object({
   altaConjuntaId: idOpcional(),
   claseDeCosto: opcionOpcional(CLASES_DE_COSTO_ELEGIBLES),
   noEsEdificacion: z.boolean().default(false),
+  /** Solo si el destino es un bien de control. */
+  conceptoDeGastoId: idOpcional(),
 });
 
 /** Cuántas asignaciones caben en una petición: cada una puede crear hasta 200 unidades, y el dominio revisa el total. */
@@ -76,7 +79,18 @@ export const esquemaCapitalizacion = z.object({
   asignaciones: z.array(esquemaAsignacion).min(1).max(ASIGNACIONES_MAXIMAS),
 });
 
-export const esquemaDescarte = z.object({ motivo: textoObligatorio(300) });
+export const esquemaDescarte = z.object({
+  motivo: textoObligatorio(300),
+  causa: opcionOpcional(CAUSAS_DE_DESCARTE),
+  conceptoDeGastoId: idOpcional(),
+});
+
+export const esquemaCompletarDescarte = z.object({
+  causa: opcionOpcional(CAUSAS_DE_DESCARTE),
+  conceptoDeGastoId: idOpcional(),
+});
+
+export const esquemaParamsDescarte = z.object({ descarteId: z.uuid() });
 
 export const esquemaParamsLinea = z.object({ lineaId: z.uuid() });
 
@@ -84,3 +98,5 @@ export type FiltrosDeBandejaSolicitados = z.infer<typeof esquemaFiltrosDeBandeja
 export type CapitalizacionSolicitada = z.infer<typeof esquemaCapitalizacion>;
 export type DescarteSolicitado = z.infer<typeof esquemaDescarte>;
 export type ParamsLinea = z.infer<typeof esquemaParamsLinea>;
+export type ParamsDescarte = z.infer<typeof esquemaParamsDescarte>;
+export type CompletarSolicitado = z.infer<typeof esquemaCompletarDescarte>;
