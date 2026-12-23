@@ -73,7 +73,7 @@ function alElegirUnidad(unidadId: string | number | null | undefined): void {
         v-model="edicion.unidadDeEspecie"
         etiqueta="Unidad (quintales, cargas, arrobas)"
         requerido
-        :deshabilitado="unidadFija"
+        :solo-lectura="unidadFija"
         :ayuda="unidadFija ? 'Es la unidad que el contrato ya tiene.' : undefined"
         :longitud-maxima="30"
         :error="errores.unidadDeEspecie"
