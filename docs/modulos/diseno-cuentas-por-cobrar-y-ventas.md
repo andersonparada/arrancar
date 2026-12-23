@@ -1383,7 +1383,7 @@ _Reemplaza la fila LV-9 (punto 8) y la pregunta (punto 9) de «Respuesta del rep
 
 | Quién retuvo (regla) | Mes en que se resta | ¿Se puede cambiar? |
 |---|---|---|
-| Cliente privado que es agente (`iva_exportador_agropecuario`, `iva_exportador`, `iva_contribuyente_especial`, `iva_otro_agente`) | **Recomendado: el de la factura.** Mientras el dueño no responda, el de la constancia (VC-P8 a) | Por empresa; y en cada constancia, con motivo |
+| Cliente privado que es agente (`iva_exportador_agropecuario`, `iva_exportador`, `iva_contribuyente_especial`, `iva_otro_agente`) | **El de la factura** (respuesta del dueño, 2026-12-23) | Por empresa; y en cada constancia, con motivo |
 | El Estado (`iva_sector_publico`) | El de la constancia | Por empresa; y en cada constancia, con motivo |
 | 5 % al pequeño contribuyente (`iva_pequeno_contribuyente`) | El de la constancia | Solo a mano, con motivo |
 | ISR (`isr_opcional_simplificado`) | El de la factura | Igual que hoy |
@@ -1436,7 +1436,7 @@ Sin constancia, una retención de IVA no se resta en ningún mes.
 
 | Clave | Por omisión | Para qué |
 |---|---|---|
-| `libro-de-ventas.retenciones.mes_de_aplicacion_del_iva` | `constancia` hasta que el dueño responda; recomendado `factura` | Clientes privados que son agentes |
+| `libro-de-ventas.retenciones.mes_de_aplicacion_del_iva` | `factura` (respuesta del dueño, 2026-12-23) | Clientes privados que son agentes |
 | `libro-de-ventas.retenciones.mes_de_aplicacion_del_sector_publico` | `constancia` | Ventas al Estado |
 
 - **Valores:** `factura` («El mes de la factura») y `constancia` («El mes de la constancia»). Nivel `empresa`, `auditada` y `publica`.
@@ -1553,9 +1553,11 @@ Fuera de ese módulo:
 | `PLAN.md` | Entrada nueva en la bitácora; las anteriores no se editan |
 | `dictamen-cp4-2026-11-13.md`, `dictamen-cp5-2026-11-15.md`, `diseno-cp4-pagos.md` y `diseno-cp5-reportes.md` | Citan el art. 32 del Acuerdo Gubernativo 425-2006 como plazo de la constancia. Ese artículo trata de autorizar la impresión de documentos. El plazo está en su art. 10 y en el art. 46 del Acuerdo Gubernativo 5-2013: al recibir la factura |
 
-**13. Pregunta abierta para el dueño.** Con clientes privados, ¿qué mes propone el sistema? a) El de la factura (recomendada). b) El de la constancia, como hoy. Mientras no responda, rige b).
+**13. Respuesta del dueño (2026-12-23): «Mes de la factura».** Con clientes privados que son agentes, el sistema propone el mes de la factura; cambia su respuesta del 2026-11-19 (VC-P8).
+`libro-de-ventas.retenciones.mes_de_aplicacion_del_iva` sale con el predeterminado `factura`, y cada empresa puede cambiarlo. **Manda sobre cualquier instrucción anterior que diga `constancia`.** Las ventas al
+Estado siguen en el mes de la constancia. Lo ya anotado no se mueve.
 
-**Texto de la pregunta al dueño (2026-12-23), sin responder todavía:**
+**Texto de la pregunta que respondió el dueño (2026-12-23):**
 
 > Un cliente le retiene parte del impuesto al valor agregado y le entrega la constancia (el papel que lo comprueba) con fecha de otro mes. Por ejemplo: usted factura Q11,200 el 28 de noviembre, el cliente le retiene Q180 y la constancia trae fecha del 18 de diciembre, cuando usted ya había declarado noviembre. ¿En qué mes debe proponer el sistema que se resten esos Q180?
 >
