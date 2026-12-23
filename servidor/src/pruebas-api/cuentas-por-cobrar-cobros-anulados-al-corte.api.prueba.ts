@@ -36,7 +36,13 @@ async function configurar(clave: string, valor: number) {
 
 /** Un cobro directo en efectivo, puesto en esa fecha como el dueño de la base. */
 async function cobrar(monto: string, fecha: string): Promise<string> {
-  const cuerpo = { forma: 'directo', medio: 'efectivo', monto, anticipo: { naturaleza: 'bien' }, claseDelSaldoAFavor: 'cobro' };
+  const cuerpo = {
+    forma: 'directo',
+    medio: 'efectivo',
+    monto,
+    anticipo: { naturaleza: 'bien' },
+    claseDelSaldoAFavor: 'cobro',
+  };
   const cobro = await e.cobrar(cuerpo);
   expect(cobro.estado, JSON.stringify(cobro.cuerpo)).toBe(201);
   await comoPropietario('update cuentas_por_cobrar.cobros set fecha = $2 where id = $1', [cobro.cuerpo.id, fecha]);

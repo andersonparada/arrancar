@@ -1165,7 +1165,7 @@ siguiente al programar.
 | **CXC-5** | Cheque rechazado (las retenciones se quedan, V-7) | backend | CXC-3 | — |
 | CXC-5c | Acción de rechazo | frontend | CXC-5 | — |
 | CXC-5t | (Solo si VC-P27 dice que alguien cobra con POS) Forma `tarjeta`, retención `iva_tarjeta` por liquidación (columnas de §5.7), comisión informativa, configuración de la tarjeta | backend y frontend | CXC-5 | **Sí: VC-P27 (liquidación y constancia reales)** |
-| **CXC-6** | Saldos iniciales, cuenta de apertura, pregunta de EM-2, aviso de fecha de inicio, Excel | backend | CXC-3 | — |
+| **CXC-6** | Saldos iniciales, cuenta de apertura, pregunta de EM-2, aviso de fecha de inicio, Excel. **Hecho** (2026-12-22; ver «CXC-6: decisiones» en `diseno-ventas-y-caja.md`) | backend | CXC-3 | — |
 | CXC-6c | Saldos iniciales de clientes | frontend | CXC-6 | — |
 | **CXC-7** | Reportes de §14.2 | backend | CXC-4 | — |
 | CXC-7c | Pantallas de reportes | frontend | CXC-7 | — |

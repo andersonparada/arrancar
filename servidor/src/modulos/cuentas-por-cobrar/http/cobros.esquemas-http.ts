@@ -74,7 +74,7 @@ export const esquemaRegistrarCobro = z.object({
 
 export const esquemaListarCobros = z.object({
   clienteId: z.uuid().optional(),
-  forma: z.enum([...FORMAS_QUE_SE_REGISTRAN, 'caja']).optional(),
+  forma: z.enum([...FORMAS_QUE_SE_REGISTRAN, 'caja', 'saldo_inicial', 'cuenta_de_apertura']).optional(),
   medio: z.enum(MEDIOS_DE_COBRO).optional(),
   estado: z.enum(['vigente', 'anulado', 'rechazado']).optional(),
   desde: fechaObligatoria().optional(),

@@ -1928,7 +1928,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-4** / CXC-4c | Saldo a favor, devolución, diferencia menor, anular cobro; los reportes de ajustes anulados excluyen los trasladados (pendiente de CXC-3b). **CXC-4 hecho** (servidor, 2026-12-22; ver «CXC-4: decisiones» al final); **CXC-4c hecho** (pantallas, 2026-12-22; ver «CXC-4c: pantallas») | backend / frontend | CXC-3 | CXC-5, CXC-6, CXC-8 | — |
 | **CXC-5** / CXC-5c | Cheque rechazado; **pendiente de CXC-4:** cheque directo rechazado, depositado y sin depositar, en el cuadre de «Cobrado sin caja ni banco» | backend / frontend | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
 | CXC-5t | Tarjeta (solo si VC-P27 dice que sí) | backend + frontend | CXC-5 | — | VC-P27 |
-| **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos** | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
+| **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos**. **CXC-6 hecho** (servidor, 2026-12-22; ver «CXC-6: decisiones» al final); **CXC-6c pendiente** (pantallas, en este mismo worktree) | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
 | **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b) | backend / frontend | CXC-4 | VCJ-7 | — |
 | **CXC-8** / CXC-8c | Castigos y recuperaciones | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
 | **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento` | backend + frontend | CXC-3b, VCJ-5 | CXC-7 | — |
@@ -4825,4 +4825,41 @@ _Amplía los puntos 4 y 6 de la respuesta anterior y reemplaza la fórmula del c
 - **VCJ-12:** el asiento de la anulación usa la `fechaDeAnulacion` del evento, para que el auxiliar coincida con el mayor.
 
 **Cómo quedó programado (2026-12-22):** el criterio al corte vive en `vigencia-al-corte.sql.ts`. El reporte entrega `anulacion` en cada cobro, la sección `anuladosDePeriodosAnteriores` y `cuadre.anuladoDeRecibosAnteriores`. Para poder decir quién autorizó la anulación hizo falta una migración, contra lo previsto por `arquitecto-de-datos`: `0015` agrega `cobros.autorizacion_de_anulacion_id` (nula, solo en anulados), igual que la devolución guarda su autorización; no cambia índices ni RLS. La prueba 4 fija las fechas de la devolución como el dueño de la base.
+
+## CXC-6: decisiones (servidor, 2026-12-22)
+
+**Rutas** (bajo `/api/cuentas-por-cobrar`): `GET|POST saldos-iniciales`, `GET|PUT|DELETE saldos-iniciales/:id` (`DELETE` con
+`{ motivo }`), `GET saldos-iniciales/cuadre`, `GET saldos-iniciales/{exportar,plantilla}`, `POST saldos-iniciales/importar`
+y `POST cobros/apertura` (`{ clienteId, aplicaciones: [{ cargoId, monto }], motivo, fecha? }`, permiso
+`cobros.aplicar-a-apertura`). La lista responde `{ carga, elementos, total, pagina, limite }`.
+
+- Tipos: factura, factura cambiaria, nota de débito, otro cargo, nota de crédito, nota de abono (sueltas, sin ligar) y
+  `saldo_a_favor`, que es un cobro de forma `saldo_inicial`: sin banco, con correlativo interno, con la **fecha en que se
+  recibió** (anterior al inicio; no la fecha de inicio) y en recibo de cobro salvo que se diga de pago.
+- Con la función `cartera`; crear, corregir y eliminar, solo con fecha de inicio y la carga abierta. Con la cartera apagada
+  lo cargado queda de solo lectura.
+- La base no deja borrar ni cambiar documentos ni cobros: **eliminar** anula con motivo (auditoría `eliminar`) y
+  **corregir** anula (auditoría `corregir` con lo anterior) y carga de nuevo en la misma transacción, así que el saldo
+  corregido tiene otro id. La anulación se fecha el día del propio saldo, para que no cuente a ningún corte. Con cobros,
+  abonos, retenciones, ajustes, castigos o devoluciones vigentes no se corrige ni se elimina.
+- Repetido (cliente, tipo, serie y número entre los vigentes): `saldo_inicial_repetido`, con índice único parcial
+  (migración `0016_cxc_6_saldos_iniciales`).
+- Cuenta de apertura: solo cargos de saldo inicial; el monto es la suma de las líneas; sin banco ni recibo numerado
+  (correlativo interno); recibo de cobro. Con la carga abierta la fecha es la de inicio y el saldo debe tener movimientos
+  (si no, `corrija_el_saldo_inicial`); cerrada, la fecha elegida (hoy por omisión, desde el inicio). Audita `ajustar` y se
+  puede anular como los demás cobros. `CobroRegistrado` sale con `destinoDelDinero: 'sin_dinero'`. El cobro de forma
+  `saldo_inicial` no se anula por cobros: se quita en Saldos iniciales.
+- EM-2: **una** respuesta «Ventas y cobros», solo con avisos (`turnos_abiertos` con la caja encendida;
+  `sin_saldos_iniciales`, `cliente_con_saldo_a_favor` y `vencidos_hace_mucho` con la cartera) y las cifras Documentos,
+  Clientes, Cargos, Saldos a favor, Saldo de clientes y Saldo a favor de clientes. Sin caja ni cartera no responde.
+- El cambio de la fecha de inicio se rechaza (`saldo_inicial_posterior_al_inicio`) si algún saldo inicial vigente queda
+  con fecha igual o posterior. Con Bancos activo y una cuenta creada, Bancos rechaza antes por lo suyo.
+- El filtro de forma de la lista de cobros acepta `saldo_inicial` y `cuenta_de_apertura`.
+
+**Pendiente**
+
+- **CXC-6c (pantallas):** saldos iniciales (lista, ventana, eliminar con motivo, cuadre, Excel), «Aplicar a cuenta de
+  apertura» y los nombres de las formas `saldo_inicial` y `cuenta_de_apertura` en la lista y la ficha de cobros.
+- Retenciones sobre un cargo de saldo inicial (§8.3 y §8.9 de cartera, `referenciaDeSaldoInicial`): el cobro las sigue
+  rechazando (`CargoSinDocumentoDeLibro`).
 

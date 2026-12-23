@@ -9,7 +9,7 @@ import type {
   NuevaAplicacionDeCobro,
   RepositorioDeCobros,
 } from '../../aplicacion/puertos/puertos-de-cobros.js';
-import type { Cobro, CobroNuevo } from '../../dominio/cobros/cobro.js';
+import type { Cobro, CobroDeApertura, CobroNuevo } from '../../dominio/cobros/cobro.js';
 import type { RetencionPorAplicar } from '../../dominio/cobros/lineas-del-cobro.js';
 import { aplicacionesDeCobros } from './aplicaciones.tablas.js';
 import { cobros } from './cobros.tablas.js';
@@ -44,8 +44,9 @@ const columnasDeCaja = (caja: CobroNuevo['caja']) =>
 const textoONulo = (centavos: number | null): string | null => (centavos === null ? null : deCentavos(centavos));
 
 /** Las columnas del cobro: dinero como texto y las del anticipo y de la caja, en plano. */
-export function columnasDelCobro(nuevo: CobroNuevo) {
-  const { montoCentavos, anticipo, caja, saldoAnteriorCentavos, saldoNuevoCentavos, ...cobro } = nuevo;
+export function columnasDelCobro(nuevo: CobroNuevo | CobroDeApertura) {
+  const { montoCentavos, anticipo, saldoAnteriorCentavos, saldoNuevoCentavos, ...resto } = nuevo;
+  const { caja, ...cobro }: typeof resto & Pick<CobroNuevo, 'caja'> = resto;
   return {
     ...cobro,
     ...columnasDelAnticipo(anticipo),
@@ -58,7 +59,7 @@ export function columnasDelCobro(nuevo: CobroNuevo) {
 
 /** La tabla tiene seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
 export class RepositorioDeCobrosDrizzle implements RepositorioDeCobros {
-  async agregar(cobro: CobroNuevo): Promise<void> {
+  async agregar(cobro: CobroNuevo | CobroDeApertura): Promise<void> {
     const { empresaId } = contextoEnCurso();
     await transaccionEnCurso()
       .insert(cobros)

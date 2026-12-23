@@ -6,7 +6,7 @@ import type {
 import type { AjusteDeSaldo } from '../../dominio/ajuste-de-saldo.js';
 import type { TratamientoDeAnticipos } from '../../dominio/cobros/anticipos.js';
 import type { ClaseDeRecibo } from '../../dominio/cobros/clases-de-recibo.js';
-import type { Cobro, CobroNuevo, FormaDeCobroNuevo } from '../../dominio/cobros/cobro.js';
+import type { Cobro, CobroDeApertura, CobroNuevo, FormaDeCobro } from '../../dominio/cobros/cobro.js';
 import type { RetencionPorAplicar } from '../../dominio/cobros/lineas-del-cobro.js';
 import type { MedioDeCobro } from '../../dominio/cobros/medios-del-cobro.js';
 import type { CobroDirectoDelRango } from './puertos-del-efectivo-directo.js';
@@ -125,7 +125,7 @@ export interface NuevaAplicacionDeCobro {
 }
 
 export interface RepositorioDeCobros {
-  agregar(cobro: CobroNuevo): Promise<void>;
+  agregar(cobro: CobroNuevo | CobroDeApertura): Promise<void>;
   agregarAplicaciones(cobro: Pick<Cobro, 'id' | 'clienteId'>, lineas: readonly NuevaAplicacionDeCobro[]): Promise<void>;
   agregarRetenciones(
     cobro: Pick<Cobro, 'id' | 'clienteId'>,
@@ -184,7 +184,7 @@ export interface OrigenDeVentaDelCobro {
 
 export interface FiltroDeCobros {
   clienteId?: string | undefined;
-  forma?: FormaDeCobroNuevo | undefined;
+  forma?: FormaDeCobro | undefined;
   medio?: MedioDeCobro | undefined;
   estado?: 'vigente' | 'anulado' | 'rechazado' | undefined;
   /** `AAAA-MM-DD`. */
