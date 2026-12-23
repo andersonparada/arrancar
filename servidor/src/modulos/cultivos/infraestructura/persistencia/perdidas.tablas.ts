@@ -57,7 +57,7 @@ const columnas = {
   anuladoEn: timestamp({ withTimezone: true }),
   anuladoPor: uuid(),
   motivoDeAnulacion: text(),
-  /** El acta escaneada y la huella de lo guardado, copiada para la auditoría permanente. */
+  /** El acta escaneada y la huella del archivo recibido (la de lo guardado está en `core.archivos.sha256`). */
   archivoId: uuid(),
   archivoSha256: char({ length: 64 }),
   ...marcasDeTiempo,

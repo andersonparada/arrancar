@@ -1,4 +1,5 @@
 import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
+import { MARCAS_DE_LINEA } from '../haber-del-origen.js';
 import type { EventoParaRegla, PlanDeHecho } from '../plan-de-hecho.js';
 import { glosaDe } from './glosas.js';
 import { ORIGENES_DE_INVENTARIOS, ReglaDeInventarios } from './inventarios-comunes.js';
@@ -7,7 +8,7 @@ import { cuentaDelFaltante } from './inventarios-destinos.js';
 type Datos = EventosDominio['inventarios.soporte_de_faltante_completado'];
 
 /**
- * El faltante pasa a la cuenta de los que tienen soporte. Si era de un ejercicio anterior su gasto ya cerró: no hay
+ * El faltante pasa a la cuenta de los que tienen soporte, desde la cuenta que lo cargó. Si era de un ejercicio anterior su gasto ya cerró: no hay
  * partida y el contador decide si rectifica (B-P4).
  */
 export class ReglaDeSoporteCompletado extends ReglaDeInventarios<Datos> {
@@ -26,8 +27,8 @@ export class ReglaDeSoporteCompletado extends ReglaDeInventarios<Datos> {
         glosa: glosaDe('Soporte de un faltante de inventario'),
         origen: { modulo: ORIGENES_DE_INVENTARIOS.documentos, documentoId: datos.documentoId },
         accesoria: true,
-        soloSiCambiaDeCuenta: true,
         soloConPartidaVigente: true,
+        haberDelOrigen: { marca: MARCAS_DE_LINEA.faltanteSinSoporte },
         lineas: [
           { ...cuentaDelFaltante(true), debe: costoCentavos, haber: 0 },
           { ...cuentaDelFaltante(false), debe: 0, haber: costoCentavos },

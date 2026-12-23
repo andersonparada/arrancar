@@ -8,6 +8,7 @@ import { crearImagenPng } from './soporte/imagenes.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { crearCuentaDeDetalle, fijarElInicioDeLaEmpresa, saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { deMes } from './soporte/escenario-de-cierre-mensual.js';
 import {
   RUTA_DE_CICLOS,
   armarEscenarioDeSiembras,
@@ -164,7 +165,7 @@ describe('las pérdidas agrícolas', () => {
 
     const subida = await propietario.subirImagen(
       'POST',
-      `/api/cultivos/perdidas/${perdida.id}/acta?soporte=acta_notarial`,
+      `/api/cultivos/perdidas/${perdida.id}/acta-posterior?soporte=acta_notarial`,
       await crearImagenPng(40, 40),
     );
 
@@ -174,5 +175,34 @@ describe('las pérdidas agrícolas', () => {
     const anulada = await propietario.post(`/api/cultivos/perdidas/${perdida.id}/anular`, { motivo: 'error' });
     expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
     expect(await Promise.all([cuentas.perdidas, cuentas.sinActa].map(saldoDeLaCuenta))).toEqual(antes);
+  });
+
+  it('el acta de una pérdida de un año anterior no mueve cuentas y sale en el cierre', async () => {
+    await enlazar('perdidas_agricolas', 'sin_acta', cuentas.sinActa);
+    const perdida = await perder('ninguno');
+    // La partida se queda en el ejercicio abierto; la pérdida es de diciembre del año anterior.
+    await comoPropietario("update cultivos.perdidas set fecha = '2025-12-31' where id = $1", [perdida.id]);
+    const antes = await Promise.all([cuentas.perdidas, cuentas.sinActa].map(saldoDeLaCuenta));
+
+    const subida = await propietario.subirImagen(
+      'POST',
+      `/api/cultivos/perdidas/${perdida.id}/acta-posterior?soporte=acta_notarial`,
+      await crearImagenPng(40, 40),
+    );
+
+    expect(subida.estado, JSON.stringify(subida.cuerpo)).toBe(200);
+    expect(await Promise.all([cuentas.perdidas, cuentas.sinActa].map(saldoDeLaCuenta))).toEqual(antes);
+    const [hecho] = await comoPropietario<{ aviso_codigo: string; fecha_del_hecho: string }>(
+      `select h.aviso_codigo, to_char(h.fecha_del_hecho, 'YYYY-MM') as fecha_del_hecho from contabilidad.hechos h
+       join core.registro_de_eventos e on e.id = h.evento_id
+       where e.nombre = 'cultivos.perdida_reclasificada' and e.datos->>'perdidaId' = $1`,
+      [perdida.id],
+    );
+    expect(hecho!.aviso_codigo).toBe('soporte_de_ejercicio_anterior');
+    const [anio, mes] = hecho!.fecha_del_hecho.split('-').map(Number);
+    const revision = await propietario.get(`${deMes(mes!, anio!)}/revision`);
+    expect(revision.cuerpo.hallazgos).toContainEqual(
+      expect.objectContaining({ codigo: 'soportes_de_ejercicio_anterior', nivel: 'aviso' }),
+    );
   });
 });

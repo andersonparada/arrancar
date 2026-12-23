@@ -19,8 +19,8 @@ describe('soporte de un faltante completado', () => {
     ]);
     expect(partida).toMatchObject({
       accesoria: true,
-      soloSiCambiaDeCuenta: true,
       soloConPartidaVigente: true,
+      haberDelOrigen: { marca: 'Faltante sin soporte' },
       origen: { modulo: 'inventarios.documentos', documentoId: 'd' },
     });
     expect(partida!.lineas[1]).toMatchObject({ soloLlavePropia: true, alternativa: { rol: 'perdidas_no_deducibles' } });

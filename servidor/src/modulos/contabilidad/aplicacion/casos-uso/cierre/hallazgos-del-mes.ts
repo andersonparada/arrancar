@@ -67,8 +67,9 @@ export function hallazgoDeSoportesAntiguos(cantidad: number): HallazgoDeCierre[]
       codigo: 'soportes_de_ejercicio_anterior',
       nivel: 'aviso',
       mensaje:
-        `${plural(cantidad, 'faltante de un año anterior recibió', 'faltantes de un año anterior recibieron')} su ` +
-        'soporte: revise con su contador si rectifica la declaración de ese año.',
+        `${plural(cantidad, 'faltante o pérdida', 'faltantes o pérdidas')} de un año anterior ` +
+        `${cantidad === 1 ? 'recibió' : 'recibieron'} su soporte: revise con su contador si cambia lo deducible de ese ` +
+        'año y si debe rectificar la declaración',
     },
   ];
 }

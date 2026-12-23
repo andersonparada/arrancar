@@ -6,17 +6,22 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { ACEPTAR_PDF_O_FOTO } from '@/modulos/core/utilidades/documentos';
 import {
+  ayudasDelActa,
   opcionesDeSoporteDelActa,
+  puedeEscribirReferencia,
   resumenDelActa,
   type EdicionDeActa,
 } from '../../composables/perdidas/edicion-de-acta';
+import { hoyEnIso } from '../../composables/siembra/fechas';
 
 /** El acta o la foto de una pérdida: el archivo, qué documento es y lo que va a pasar al guardar. */
 defineProps<{ errores: Record<string, string>; enviando: boolean }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeActa>({ required: true });
 const id = useId();
-const soportes = computed(() => opcionesDeSoporteDelActa(edicion.value.perdida?.soporte ?? 'ninguno'));
+const soportes = computed(() =>
+  opcionesDeSoporteDelActa(edicion.value.perdida?.soporte ?? 'ninguno', edicion.value.puedeAnular),
+);
 
 function alElegir(evento: Event): void {
   edicion.value.archivo = (evento.target as HTMLInputElement).files?.[0] ?? null;
@@ -26,6 +31,9 @@ function alElegir(evento: Event): void {
 <template>
   <VentanaModal :abierta="edicion.abierta" titulo="Acta o foto de la pérdida" @cerrar="emit('cerrar')">
     <form id="form-acta-de-perdida" class="space-y-4" novalidate @submit.prevent="emit('guardar')">
+      <p v-for="ayuda in ayudasDelActa(edicion)" :key="ayuda" class="text-sm text-tierra-600 dark:text-tierra-300">
+        {{ ayuda }}
+      </p>
       <div class="space-y-1">
         <label :for="id" class="block text-sm font-medium">Archivo (PDF o foto)</label>
         <input
@@ -49,6 +57,7 @@ function alElegir(evento: Event): void {
       </div>
       <CampoSelector v-model="edicion.soporte" etiqueta="Qué documento es" :opciones="soportes" />
       <CampoTexto
+        v-if="puedeEscribirReferencia(edicion)"
         v-model="edicion.referencia"
         etiqueta="Número o referencia (opcional)"
         :longitud-maxima="120"
@@ -59,7 +68,9 @@ function alElegir(evento: Event): void {
         "
         :error="errores.referencia"
       />
-      <p class="rounded-lg bg-tierra-100 p-3 text-sm dark:bg-tierra-800">{{ resumenDelActa(edicion) }}</p>
+      <div class="space-y-2 rounded-lg bg-tierra-100 p-3 text-sm dark:bg-tierra-800" aria-live="polite">
+        <p v-for="frase in resumenDelActa(edicion, hoyEnIso())" :key="frase">{{ frase }}</p>
+      </div>
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>

@@ -16,14 +16,21 @@ const RUTA = '/cultivos/perdidas';
 type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
 
 /**
- * El acta (PDF o foto): se sube o reemplaza con `perdidas.anular` y su límite por minuto, y se abre con `ver`. No hay
- * ruta para quitarla (CU-P25).
+ * El acta (PDF o foto): el primer documento se sube con `perdidas.crear` si no cambia la contabilidad; declarar un acta
+ * después o reemplazar, con `perdidas.anular`; y se abre con `ver`. Cada subida con su límite por minuto. No hay ruta
+ * para quitarla (CU-P25).
  */
 function rutasDelActa(app: Aplicacion, controlador: PerdidasControlador) {
   const ruta = `${RUTA}/:perdidaId/acta`;
   const conId = { tags: etiquetas, params: esquemaParamsPerdida };
+  const subida = { ...conId, querystring: esquemaDeclaracionDeActa, consumes: ['multipart/form-data'] };
   app.post(ruta, {
-    schema: { ...conId, querystring: esquemaDeclaracionDeActa, consumes: ['multipart/form-data'] },
+    schema: subida,
+    preHandler: [proteger({ permiso: 'cultivos.perdidas.crear' }), limitarSubidas(app)],
+    handler: controlador.adjuntarPrimeraActa,
+  });
+  app.post(`${ruta}-posterior`, {
+    schema: subida,
     preHandler: [proteger({ permiso: 'cultivos.perdidas.anular' }), limitarSubidas(app)],
     handler: controlador.subirActa,
   });

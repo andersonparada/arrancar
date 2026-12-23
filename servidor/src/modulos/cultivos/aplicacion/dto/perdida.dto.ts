@@ -2,7 +2,7 @@ import type { CausaDePerdida, SoporteDePerdida } from '../../dominio/datos-de-pe
 
 /** Una recomendación que no impide guardar la pérdida (`diseno-cultivos.md` §3.8, corrección 11). */
 export interface AvisoDePerdida {
-  codigo: 'perdida_sin_acta';
+  codigo: 'perdida_sin_acta' | 'soporte_de_ejercicio_anterior';
   mensaje: string;
 }
 

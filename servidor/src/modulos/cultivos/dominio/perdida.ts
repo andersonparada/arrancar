@@ -15,7 +15,7 @@ export interface AnulacionDePerdida {
   motivo: string;
 }
 
-/** El documento escaneado que sostiene la pérdida, con la huella de lo que se guardó. */
+/** El documento escaneado que sostiene la pérdida, con la huella del archivo recibido. */
 export interface ActaDePerdida {
   archivoId: string;
   sha256: string;
@@ -44,6 +44,10 @@ export interface IdentidadDePerdida {
   anio: number;
   numero: number;
 }
+
+/** El mismo soporte, o el informe de un técnico donde no había nada. */
+const admiteSinAnular = (actual: SoporteDePerdida, declarado: SoporteDePerdida | null): boolean =>
+  !declarado || declarado === actual || (actual === 'ninguno' && declarado === 'informe_tecnico');
 
 /**
  * Lo que se perdió del cultivo en pie (`diseno-cultivos.md` §3.8): sale del ciclo a gasto (`perdidas_agricolas`) y no es
@@ -84,6 +88,19 @@ export class Perdida extends Entidad<PerdidaId> {
   /** @throws ActaDePerdidaAnulada si la pérdida está anulada: no recibe acta. */
   exigirQueAdmitaActa(): void {
     if (this.propiedades.estado === 'anulada') throw new ActaDePerdidaAnulada();
+  }
+
+  /**
+   * Quien solo registra pérdidas adjunta el primer documento sin cambiar lo que ya se contabilizó: el mismo soporte o el
+   * informe de un técnico sobre «ninguno», y la referencia solo si estaba vacía.
+   * @returns por qué no puede, o `null` si le basta con registrar.
+   */
+  impedimentoParaSoloRegistrar(declaracion: DeclaracionDeSoporte): 'acta_ya_adjunta' | 'pide_anular' | null {
+    const { acta, soporte, referenciaDelSoporte } = this.propiedades;
+    if (acta) return 'acta_ya_adjunta';
+    const referenciaAdmitida =
+      !referenciaDelSoporte || !declaracion.referencia || declaracion.referencia === referenciaDelSoporte;
+    return admiteSinAnular(soporte, declaracion.soporte) && referenciaAdmitida ? null : 'pide_anular';
   }
 
   /**

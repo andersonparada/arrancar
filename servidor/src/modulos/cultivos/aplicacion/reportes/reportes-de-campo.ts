@@ -111,7 +111,7 @@ export const perdidas: DefinicionDeReporte = {
     columna('soporte', 'Soporte'),
     columna('referencia', 'Referencia del soporte'),
     columna('sinActa', '¿Sin acta ni denuncia?'),
-    columna('actaAdjunta', '¿Acta escaneada?'),
+    columna('actaAdjunta', '¿Documento escaneado?'),
   ],
   sumar: ['monto'],
   notas: [

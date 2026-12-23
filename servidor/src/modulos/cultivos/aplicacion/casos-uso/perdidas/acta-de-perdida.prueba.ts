@@ -10,12 +10,18 @@ import {
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { ActaDePerdidaAnulada, PerdidaInvalida } from '../../../dominio/errores-de-perdidas.js';
-import { Perdida } from '../../../dominio/perdida.js';
+import { Perdida, type DeclaracionDeSoporte } from '../../../dominio/perdida.js';
 import type { SoporteDePerdida } from '../../../dominio/datos-de-perdida.js';
 import { cicloDePrueba } from '../../../pruebas/ciclo-de-prueba.soporte.js';
 import { CiclosEnMemoria } from '../../../pruebas/dobles-de-labores.js';
 import { PerdidasEnMemoria } from '../../../pruebas/dobles-de-perdidas.js';
-import { AbrirActaDePerdida, SubirActaDePerdida, type DependenciasDelActa } from './acta-de-perdida.js';
+import { ActaDePerdidaYaAdjunta, DeclaracionPideAnular } from '../../errores-de-perdidas.js';
+import {
+  AbrirActaDePerdida,
+  AdjuntarPrimeraActaDePerdida,
+  SubirActaDePerdida,
+  type DependenciasDelActa,
+} from './acta-de-perdida.js';
 
 const operador = operadorDePrueba();
 
@@ -76,7 +82,7 @@ beforeEach(() => {
   } as unknown as DependenciasDelActa;
 });
 
-async function perdidaCon(soporte: SoporteDePerdida): Promise<Perdida> {
+async function perdidaCon(soporte: SoporteDePerdida, referencia: string | null = null): Promise<Perdida> {
   const perdida = Perdida.registrar(
     {
       id: Identificador.nuevo<'Perdida'>(),
@@ -94,7 +100,7 @@ async function perdidaCon(soporte: SoporteDePerdida): Promise<Perdida> {
       porcentajeCentesimas: null,
       montoCentavos: 25_000,
       soporte,
-      referenciaDelSoporte: null,
+      referenciaDelSoporte: referencia,
     },
   );
   await perdidas.agregar(perdida);
@@ -186,5 +192,68 @@ describe('SubirActaDePerdida', () => {
     const abierta = await new AbrirActaDePerdida(dependencias).ejecutar(operador, perdida.id.valor);
 
     expect(abierta.nombre).toBe('acta-de-perdida-2026-3.pdf');
+  });
+});
+
+const adjuntar = (perdida: Perdida, declaracion: Partial<DeclaracionDeSoporte> = {}) =>
+  new AdjuntarPrimeraActaDePerdida(dependencias).ejecutar(operador, {
+    perdidaId: perdida.id.valor,
+    contenido: Buffer.from('x'),
+    nombre: 'acta.pdf',
+    declaracion: { soporte: null, referencia: null, ...declaracion },
+    vista: { verCostos: false },
+  });
+
+describe('AdjuntarPrimeraActaDePerdida', () => {
+  it('sube solo el primer documento', async () => {
+    const perdida = await perdidaCon('ninguno');
+
+    expect(await adjuntar(perdida)).toMatchObject({ tieneActa: true, monto: null });
+    await expect(adjuntar(perdida)).rejects.toThrow(ActaDePerdidaYaAdjunta);
+    expect(documentos.guardados).toHaveLength(1);
+  });
+
+  it.each([
+    { antes: 'ninguno', referencia: null, declara: { soporte: 'informe_tecnico', referencia: 'Informe 4' } },
+    { antes: 'acta_notarial', referencia: 'A-1', declara: { soporte: 'acta_notarial', referencia: 'A-1' } },
+    { antes: 'denuncia', referencia: null, declara: { referencia: 'D-9' } },
+  ] as const)('admite $declara sobre $antes sin reclasificar', async ({ antes, referencia, declara }) => {
+    const perdida = await perdidaCon(antes, referencia);
+
+    await adjuntar(perdida, declara);
+
+    expect(publicador.nombres()).toEqual([]);
+  });
+
+  it.each([
+    { antes: 'ninguno', referencia: null, declara: { soporte: 'acta_notarial' } },
+    { antes: 'informe_tecnico', referencia: null, declara: { soporte: 'denuncia' } },
+    { antes: 'denuncia', referencia: null, declara: { soporte: 'acta_de_la_sat' } },
+    { antes: 'denuncia', referencia: null, declara: { soporte: 'informe_tecnico' } },
+    { antes: 'ninguno', referencia: 'A-1', declara: { referencia: 'A-2' } },
+  ] as const)('rechaza $declara sobre $antes sin guardar nada', async ({ antes, referencia, declara }) => {
+    const perdida = await perdidaCon(antes, referencia);
+
+    await expect(adjuntar(perdida, declara)).rejects.toThrow(DeclaracionPideAnular);
+
+    expect(documentos.revisiones).toBe(0);
+    expect(auditoria.entradas).toEqual([]);
+    expect(perdida.instantanea()).toMatchObject({ acta: null, soporte: antes });
+  });
+});
+
+describe('el acta que llega en otro año', () => {
+  it('lo avisa en la respuesta y manda la fecha de la pérdida', async () => {
+    dependencias.reloj.hoy = async () => '2027-01-02';
+    const perdida = await perdidaCon('ninguno');
+
+    const dto = await subir(perdida, 'acta_notarial');
+
+    expect(dto.avisos).toEqual([expect.objectContaining({ codigo: 'soporte_de_ejercicio_anterior' })]);
+    expect(publicador.publicados[0]!.datos).toMatchObject({ fecha: '2027-01-02', fechaDeLaPerdida: '2026-09-15' });
+  });
+
+  it('en el mismo año no avisa', async () => {
+    expect((await subir(await perdidaCon('ninguno'), 'acta_notarial')).avisos).toEqual([]);
   });
 });

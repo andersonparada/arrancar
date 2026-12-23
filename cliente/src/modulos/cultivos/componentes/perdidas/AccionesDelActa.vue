@@ -1,13 +1,23 @@
 <script setup lang="ts">
 import { ExternalLink, FileUp } from 'lucide-vue-next';
+import { computed } from 'vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { numeroDePerdida } from '../../composables/perdidas/detalles-de-perdida';
+import { puedeSubirActa } from '../../composables/perdidas/edicion-de-acta';
 import { direccionDelActa } from '../../composables/perdidas/usar-acta-de-perdida';
 import type { Perdida } from '../../servicios/perdidas.api';
 
 /** El acta de una pérdida: abrirla, y adjuntarla o reemplazarla mientras la pérdida siga vigente. */
-defineProps<{ perdida: Perdida }>();
+const props = defineProps<{ perdida: Perdida }>();
 const emit = defineEmits<{ adjuntar: [] }>();
+const sesion = usarSesion();
+const puedeSubir = computed(() =>
+  puedeSubirActa(props.perdida, {
+    crear: sesion.puede('cultivos.perdidas.crear'),
+    anular: sesion.puede('cultivos.perdidas.anular'),
+  }),
+);
 </script>
 
 <template>
@@ -23,10 +33,8 @@ const emit = defineEmits<{ adjuntar: [] }>();
     Ver documento
     <span class="sr-only">de la pérdida {{ numeroDePerdida(perdida) }} (se abre en otra pestaña)</span>
   </a>
-  <span v-if="perdida.estado === 'vigente'" v-permiso="'cultivos.perdidas.anular'" class="contents">
-    <BotonBase variante="fantasma" pequeno :icono="FileUp" @click="emit('adjuntar')">
-      {{ perdida.tieneActa ? 'Reemplazar documento' : 'Adjuntar acta o foto' }}
-      <span class="sr-only">de la pérdida {{ numeroDePerdida(perdida) }}</span>
-    </BotonBase>
-  </span>
+  <BotonBase v-if="puedeSubir" variante="fantasma" pequeno :icono="FileUp" @click="emit('adjuntar')">
+    {{ perdida.tieneActa ? 'Reemplazar documento' : 'Adjuntar acta o foto' }}
+    <span class="sr-only">de la pérdida {{ numeroDePerdida(perdida) }}</span>
+  </BotonBase>
 </template>

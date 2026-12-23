@@ -1,6 +1,6 @@
 /**
  * El acta de una pérdida (CU-AR, CU-P25): subir, reemplazar sin borrar la anterior, abrir solo por la ruta del módulo,
- * permisos, pérdida anulada y el archivo de otro dueño, que la base rechaza.
+ * permisos de cada ruta, aislamiento por localidad, empresa y cuenta, pérdida anulada y archivo de otro dueño.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { crearArticuloDe, crearReferencias } from './cultivos.soporte.js';
@@ -27,7 +27,14 @@ let parcelaId = '';
 
 const acta = (id: string, consulta = '') => `${RUTA}/${id}/acta${consulta}`;
 
+const actaPosterior = (id: string, consulta = '') => `${RUTA}/${id}/acta-posterior${consulta}`;
+
+/** La ruta de quien puede anular pérdidas: sube, reemplaza y declara. */
 const subir = async (cliente: ClienteApi, id: string, consulta = '') =>
+  cliente.subirImagen('POST', actaPosterior(id, consulta), await crearImagenPng(60, 40));
+
+/** La ruta de quien registra pérdidas: solo el primer documento. */
+const adjuntar = async (cliente: ClienteApi, id: string, consulta = '') =>
   cliente.subirImagen('POST', acta(id, consulta), await crearImagenPng(60, 40));
 
 async function nuevaPerdida(soporte = 'ninguno'): Promise<string> {
@@ -114,25 +121,6 @@ describe('el acta de una pérdida por API', () => {
     expect((await propietario.delete(acta(id))).estado).toBe(404);
   });
 
-  it('subir pide perdidas.anular y abrir perdidas.ver; el soporte «ninguno» no se declara', async () => {
-    const id = await nuevaPerdida();
-    const lector = await crearUsuarioConPermisos(entorno, escenario.cuenta, {
-      nombres: 'Lee',
-      apellidos: 'Actas',
-      permisos: ['cultivos.perdidas.ver', 'cultivos.perdidas.crear'],
-    });
-    await subir(propietario, id);
-    const usuarioId = (await lector.get('/api/sesion')).cuerpo.usuario.id as string;
-    const acceso = await propietario.put(`/api/empresas/localidades/accesos/${usuarioId}`, {
-      localidadIds: [escenario.localidadId],
-    });
-
-    expect(acceso.estado, JSON.stringify(acceso.cuerpo)).toBe(200);
-    expect((await subir(lector, id)).estado).toBe(403);
-    expect((await lector.get(acta(id))).estado).toBe(200);
-    expect((await subir(propietario, id, '?soporte=ninguno')).estado).toBe(400);
-  });
-
   it('la base no deja colgar de una pérdida un archivo de otro dueño', async () => {
     const id = await nuevaPerdida();
     await subir(propietario, id);
@@ -149,5 +137,155 @@ describe('el acta de una pérdida por API', () => {
         'a'.repeat(64),
       ]),
     ).rejects.toThrow(/no es un acta de pérdida/);
+  });
+});
+
+let usuarios = 0;
+
+/** Un usuario de la cuenta con esos permisos sobre pérdidas y, si se pide, la localidad del escenario. */
+async function usuarioCon(acciones: string[], { conLocalidad = true } = {}) {
+  const cliente = await crearUsuarioConPermisos(entorno, escenario.cuenta, {
+    nombres: `Acta ${'abcdefghij'[(usuarios += 1)]}`,
+    apellidos: 'Permisos',
+    permisos: acciones.map((accion) => `cultivos.perdidas.${accion}`),
+  });
+  const id = (await cliente.get('/api/sesion')).cuerpo.usuario.id as string;
+  const darAcceso = async (localidadIds: string[]) => {
+    const r = await propietario.put(`/api/empresas/localidades/accesos/${id}`, { localidadIds });
+    expect(r.estado, JSON.stringify(r.cuerpo)).toBe(200);
+  };
+  if (conLocalidad) await darAcceso([escenario.localidadId]);
+  return { cliente, darAcceso };
+}
+
+/** Lo que no debe cambiar cuando una subida se rechaza. */
+const huellaDe = (id: string) =>
+  comoPropietario(
+    `select archivo_id, archivo_sha256, soporte,
+       (select count(*) from core.archivos where recurso_dueno = 'cultivos.perdidas') as archivos,
+       (select count(*) from core.auditoria where registro_id = p.id::text and accion = 'adjuntar') as auditorias,
+       (select count(*) from core.registro_de_eventos where datos->>'perdidaId' = p.id::text) as eventos
+     from cultivos.perdidas p where id = $1`,
+    [id],
+  );
+
+/** El 404 de una pérdida que no se ve es el de una que no existe, y ninguna subida deja rastro. */
+async function exigirInvisible(cliente: ClienteApi, id: string) {
+  const antes = await huellaDe(id);
+  const inexistente = await cliente.get(acta(crypto.randomUUID()));
+  const respuestas = [await cliente.get(acta(id)), await adjuntar(cliente, id), await subir(cliente, id)];
+  for (const respuesta of respuestas) {
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(404);
+    expect(respuesta.cuerpo).toEqual(inexistente.cuerpo);
+  }
+  expect(await huellaDe(id)).toEqual(antes);
+}
+
+describe('el acta es de su localidad, su empresa y su cuenta', () => {
+  let id = '';
+
+  beforeAll(async () => {
+    id = await nuevaPerdida();
+    await subir(propietario, id);
+  });
+
+  it('sin la localidad no existe; al recibirla se ve y al quitarla deja de verse', async () => {
+    const { cliente, darAcceso } = await usuarioCon(['ver', 'crear', 'anular'], { conLocalidad: false });
+    await exigirInvisible(cliente, id);
+
+    await darAcceso([escenario.localidadId]);
+    expect((await cliente.get(acta(id))).estado).toBe(200);
+
+    await darAcceso([]);
+    await exigirInvisible(cliente, id);
+  });
+
+  it('el propietario de otra cuenta no llega a ella', async () => {
+    const otra = await armarEscenarioDeSiembras(entorno, 'propietarioajeno');
+
+    await exigirInvisible(otra.cuenta.propietario, id);
+  });
+
+  it('con otra empresa activa de la misma cuenta no llega a ella', async () => {
+    const otra = await propietario.post('/api/empresas', { nombre: 'Otra empresa del acta' });
+    expect(otra.estado, JSON.stringify(otra.cuerpo)).toBe(201);
+    const activar = async (empresaId: unknown) => {
+      const r = await propietario.put('/api/sesion/empresa-activa', { empresaId });
+      expect(r.estado, JSON.stringify(r.cuerpo)).toBe(200);
+    };
+
+    await activar(otra.cuerpo.id);
+    try {
+      await exigirInvisible(propietario, id);
+    } finally {
+      await activar(escenario.cuenta.empresaId);
+    }
+  });
+});
+
+describe('quién adjunta y quién reemplaza', () => {
+  it('solo registrar: sube la primera, no la segunda, no declara un acta y no usa la otra ruta', async () => {
+    const { cliente } = await usuarioCon(['crear']);
+    const id = await nuevaPerdida();
+    const antes = await huellaDe(id);
+
+    const declarando = await adjuntar(cliente, id, '?soporte=acta_notarial');
+
+    expect(declarando.estado).toBe(403);
+    expect(declarando.cuerpo.error.codigo).toBe('declaracion_pide_anular');
+    expect(await huellaDe(id)).toEqual(antes);
+    const primera = await adjuntar(cliente, id);
+    expect(primera.estado, JSON.stringify(primera.cuerpo)).toBe(200);
+    expect(primera.cuerpo.monto).toBeNull();
+    const segunda = await adjuntar(cliente, id);
+    expect([segunda.estado, segunda.cuerpo.error.codigo]).toEqual([409, 'acta_ya_adjunta']);
+    expect((await subir(cliente, id)).estado).toBe(403);
+  });
+
+  it('solo anular: sube la primera y la reemplaza por su ruta, pero no usa la de registrar', async () => {
+    const { cliente } = await usuarioCon(['anular']);
+    const id = await nuevaPerdida();
+
+    expect((await subir(cliente, id)).estado).toBe(200);
+    expect((await subir(cliente, id)).estado).toBe(200);
+    expect((await adjuntar(cliente, id)).estado).toBe(403);
+    expect((await subir(propietario, id, '?soporte=ninguno')).estado).toBe(400);
+  });
+
+  it('solo ver: abre, pero no sube por ninguna ruta', async () => {
+    const { cliente } = await usuarioCon(['ver']);
+    const id = await nuevaPerdida();
+    await subir(propietario, id);
+
+    expect((await cliente.get(acta(id))).estado).toBe(200);
+    expect((await adjuntar(cliente, id)).estado).toBe(403);
+    expect((await subir(cliente, id)).estado).toBe(403);
+  });
+
+  it('de dos primeras subidas a la vez solo entra una', async () => {
+    const { cliente } = await usuarioCon(['crear']);
+    const id = await nuevaPerdida();
+
+    const respuestas = await Promise.all([adjuntar(cliente, id), adjuntar(cliente, id)]);
+
+    expect(respuestas.map(({ estado }) => estado).sort()).toEqual([200, 409]);
+    expect(await huellaDe(id)).toMatchObject([{ auditorias: '1' }]);
+  });
+});
+
+describe('el acta de una pérdida de un año anterior', () => {
+  it('lo avisa al subirla y no reclasifica', async () => {
+    const id = await nuevaPerdida();
+    await comoPropietario("update cultivos.perdidas set fecha = '2025-12-31' where id = $1", [id]);
+
+    const subida = await subir(propietario, id, '?soporte=acta_notarial');
+
+    expect(subida.estado, JSON.stringify(subida.cuerpo)).toBe(200);
+    expect(subida.cuerpo.avisos).toMatchObject([{ codigo: 'soporte_de_ejercicio_anterior' }]);
+    const [evento] = await comoPropietario<{ datos: { fechaDeLaPerdida: string } }>(
+      "select datos from core.registro_de_eventos where nombre = 'cultivos.perdida_reclasificada' and datos->>'perdidaId' = $1",
+      [id],
+    );
+    expect(evento!.datos.fechaDeLaPerdida).toBe('2025-12-31');
   });
 });

@@ -40,6 +40,11 @@ export interface DatosDePerdidaEvento extends BaseDeEventoDeCultivos {
   montoCentavos: number;
 }
 
+/** La pérdida que ganó su acta; la deducción es del año en que ocurrió, no del día en que se adjuntó. */
+export interface DatosDePerdidaReclasificada extends DatosDePerdidaEvento {
+  fechaDeLaPerdida: string;
+}
+
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
     /** Una cosecha entró a bodega al costo provisional (o a valor de referencia, en una formación). */
@@ -54,6 +59,6 @@ declare module '../eventos/bus-eventos.js' {
      * A una pérdida sin acta se le adjuntó después: su gasto pasa de la llave `sin_acta` a `con_acta`. `fecha` es la del
      * día en que se adjuntó; `conActa` es `true`.
      */
-    'cultivos.perdida_reclasificada': DatosDePerdidaEvento;
+    'cultivos.perdida_reclasificada': DatosDePerdidaReclasificada;
   }
 }

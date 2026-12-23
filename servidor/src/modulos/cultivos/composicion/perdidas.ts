@@ -1,6 +1,10 @@
 import '../../core/contratos/cultivos.contratos.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
-import { AbrirActaDePerdida, SubirActaDePerdida } from '../aplicacion/casos-uso/perdidas/acta-de-perdida.js';
+import {
+  AbrirActaDePerdida,
+  AdjuntarPrimeraActaDePerdida,
+  SubirActaDePerdida,
+} from '../aplicacion/casos-uso/perdidas/acta-de-perdida.js';
 import type { DependenciasDelActa } from '../aplicacion/casos-uso/perdidas/acta-de-perdida.js';
 import { AnularPerdida } from '../aplicacion/casos-uso/perdidas/anular-perdida.js';
 import { ListarPerdidas } from '../aplicacion/casos-uso/perdidas/listar-perdidas.js';
@@ -43,6 +47,7 @@ export function rutasDePerdidas() {
       obtener: new ObtenerPerdida(dependencias),
       registrar: new RegistrarPerdida(dependencias),
       anular: new AnularPerdida(dependencias),
+      adjuntarPrimeraActa: new AdjuntarPrimeraActaDePerdida(dependencias),
       subirActa: new SubirActaDePerdida(dependencias),
       abrirActa: new AbrirActaDePerdida(dependencias),
     }),

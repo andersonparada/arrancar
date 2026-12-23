@@ -3,7 +3,11 @@ import { leerDocumentoDeSolicitud } from '../../core/archivos/http/leer-document
 import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { enviarDocumento } from '../../core/compartido/http/enviar-documento.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
-import type { AbrirActaDePerdida, SubirActaDePerdida } from '../aplicacion/casos-uso/perdidas/acta-de-perdida.js';
+import type {
+  AbrirActaDePerdida,
+  AdjuntarPrimeraActaDePerdida,
+  SubirActaDePerdida,
+} from '../aplicacion/casos-uso/perdidas/acta-de-perdida.js';
 import type { AnularPerdida } from '../aplicacion/casos-uso/perdidas/anular-perdida.js';
 import type { ListarPerdidas } from '../aplicacion/casos-uso/perdidas/listar-perdidas.js';
 import type { ObtenerPerdida } from '../aplicacion/casos-uso/perdidas/obtener-perdida.js';
@@ -23,6 +27,7 @@ export interface CasosDeUsoDePerdidas {
   obtener: ObtenerPerdida;
   registrar: RegistrarPerdida;
   anular: AnularPerdida;
+  adjuntarPrimeraActa: AdjuntarPrimeraActaDePerdida;
   subirActa: SubirActaDePerdida;
   abrirActa: AbrirActaDePerdida;
 }
@@ -31,6 +36,18 @@ export interface CasosDeUsoDePerdidas {
 const vistaDe = (solicitud: FastifyRequest): VistaDePerdidas => ({
   verCostos: contextoDe(solicitud).permisos.has(PERMISO_VER_COSTOS),
 });
+
+type SolicitudDeActa = FastifyRequest<{ Params: ParamsPerdida; Querystring: DeclaracionDeActaSolicitada }>;
+
+/** El archivo del multipart, lo declarado en la consulta y quién mira. */
+async function pedidoDeActa(solicitud: SolicitudDeActa) {
+  const { contenido, nombre } = await leerDocumentoDeSolicitud(solicitud);
+  return {
+    ...{ contenido, nombre, declaracion: solicitud.query },
+    perdidaId: solicitud.params.perdidaId,
+    vista: vistaDe(solicitud),
+  };
+}
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
 export class PerdidasControlador {
@@ -60,16 +77,11 @@ export class PerdidasControlador {
       vista: vistaDe(solicitud),
     });
 
-  subirActa = async (
-    solicitud: FastifyRequest<{ Params: ParamsPerdida; Querystring: DeclaracionDeActaSolicitada }>,
-  ) => {
-    const { contenido, nombre } = await leerDocumentoDeSolicitud(solicitud);
-    return this.casosDeUso.subirActa.ejecutar(operadorDe(solicitud), {
-      ...{ contenido, nombre, declaracion: solicitud.query },
-      perdidaId: solicitud.params.perdidaId,
-      vista: vistaDe(solicitud),
-    });
-  };
+  adjuntarPrimeraActa = async (solicitud: SolicitudDeActa) =>
+    this.casosDeUso.adjuntarPrimeraActa.ejecutar(operadorDe(solicitud), await pedidoDeActa(solicitud));
+
+  subirActa = async (solicitud: SolicitudDeActa) =>
+    this.casosDeUso.subirActa.ejecutar(operadorDe(solicitud), await pedidoDeActa(solicitud));
 
   abrirActa = async (solicitud: FastifyRequest<{ Params: ParamsPerdida }>, respuesta: FastifyReply) =>
     enviarDocumento(

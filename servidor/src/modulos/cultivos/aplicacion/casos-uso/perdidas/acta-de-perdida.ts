@@ -11,6 +11,7 @@ import type {
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import { ActaDePerdidaYaAdjunta, DeclaracionPideAnular } from '../../errores-de-perdidas.js';
 import { PerdidaReclasificada } from '../../../dominio/eventos-de-cosechas.js';
 import type { DeclaracionDeSoporte, Perdida } from '../../../dominio/perdida.js';
 import type { PerdidaDto, VistaDePerdidas } from '../../dto/perdida.dto.js';
@@ -40,6 +41,20 @@ async function perdidaExistente(dependencias: DependenciasDelActa, perdidaId: st
   return perdida;
 }
 
+const AVISO_DE_EJERCICIO_ANTERIOR = {
+  codigo: 'soporte_de_ejercicio_anterior',
+  mensaje:
+    'La pérdida es de un año anterior: la contabilidad de este año no cambia. Avise a su contador, que revisa la ' +
+    'declaración de ese año.',
+} as const;
+
+/** Con `soloLaPrimera`, lo que puede quien registra pérdidas sin poder anularlas. */
+function exigirQueBasteConRegistrar(perdida: Perdida, declaracion: DeclaracionDeSoporte): void {
+  const impedimento = perdida.impedimentoParaSoloRegistrar(declaracion);
+  if (impedimento === 'acta_ya_adjunta') throw new ActaDePerdidaYaAdjunta();
+  if (impedimento) throw new DeclaracionPideAnular();
+}
+
 /** La pérdida como destino del documento: se ve, no está anulada y conserva el acta que se reemplaza. */
 class ActaComoDestino implements DestinoDeDocumento<PerdidaDto> {
   readonly recurso = RECURSO_DE_PERDIDAS;
@@ -47,18 +62,23 @@ class ActaComoDestino implements DestinoDeDocumento<PerdidaDto> {
   readonly registroId: string;
   private perdida: Perdida | null = null;
   private anterior: Record<string, unknown> = {};
+  private avisos: PerdidaDto['avisos'] = [];
+  private readonly operador: Operador;
+  private readonly pedido: PedidoDeActaDePerdida;
+  private readonly soloLaPrimera: boolean;
 
   constructor(
     private readonly dependencias: DependenciasDelActa,
-    private readonly operador: Operador,
-    private readonly pedido: PedidoDeActaDePerdida,
+    subida: SubidaDeActa,
   ) {
-    this.registroId = pedido.perdidaId;
+    ({ operador: this.operador, pedido: this.pedido, soloLaPrimera: this.soloLaPrimera } = subida);
+    this.registroId = this.pedido.perdidaId;
   }
 
   async cargar(): Promise<string | null> {
     const perdida = await perdidaExistente(this.dependencias, this.registroId);
     perdida.exigirQueAdmitaActa();
+    if (this.soloLaPrimera) exigirQueBasteConRegistrar(perdida, this.pedido.declaracion);
     const { acta } = perdida.instantanea();
     this.perdida = perdida;
     this.anterior = { ...(await this.dependencias.consultas.obtener(this.registroId)), ...acta };
@@ -77,7 +97,8 @@ class ActaComoDestino implements DestinoDeDocumento<PerdidaDto> {
   }
 
   async resultado(): Promise<PerdidaDto> {
-    return perdidaParaVer(await this.dependencias.consultas.obtener(this.registroId), this.pedido.vista);
+    const dto = await this.dependencias.consultas.obtener(this.registroId);
+    return perdidaParaVer({ ...dto, avisos: [...dto.avisos, ...this.avisos] }, this.pedido.vista);
   }
 
   /** Lee el ciclo sin bloquearlo: no se toca su costo, y el acta llega aunque ya esté cerrado. */
@@ -85,13 +106,39 @@ class ActaComoDestino implements DestinoDeDocumento<PerdidaDto> {
     const { ciclos, reloj, publicadorDeEventos } = this.dependencias;
     const ciclo = await ciclos.buscar(Identificador.desde(perdida.instantanea().cicloId));
     if (!ciclo) throw new RecursoNoEncontrado('El ciclo');
-    const datos = datosDeEventoDePerdida({
-      empresaId: this.operador.empresaId,
-      ciclo,
-      perdida,
-      fecha: await reloj.hoy(this.operador),
-    });
-    await publicadorDeEventos.publicar([new PerdidaReclasificada(datos)]);
+    const fecha = await reloj.hoy(this.operador);
+    const datos = datosDeEventoDePerdida({ empresaId: this.operador.empresaId, ciclo, perdida, fecha });
+    const fechaDeLaPerdida = perdida.instantanea().fecha;
+    await publicadorDeEventos.publicar([new PerdidaReclasificada({ ...datos, fechaDeLaPerdida })]);
+    if (fechaDeLaPerdida.slice(0, 4) < fecha.slice(0, 4)) this.avisos = [AVISO_DE_EJERCICIO_ANTERIOR];
+  }
+}
+
+interface SubidaDeActa {
+  operador: Operador;
+  pedido: PedidoDeActaDePerdida;
+  soloLaPrimera: boolean;
+}
+
+/**
+ * El primer documento de una pérdida, de quien la registra (`perdidas.crear`): no cambia la contabilidad. La regla se
+ * revisa con la pérdida bloqueada, así que de dos primeras subidas a la vez solo entra una.
+ */
+export class AdjuntarPrimeraActaDePerdida {
+  private readonly adjuntador: AdjuntadorDeDocumento;
+
+  constructor(private readonly dependencias: DependenciasDelActa) {
+    this.adjuntador = new AdjuntadorDeDocumento(dependencias);
+  }
+
+  /**
+   * @throws RecursoNoEncontrado si la pérdida no existe o el operador no la ve.
+   * @throws ActaDePerdidaAnulada o ActaDePerdidaYaAdjunta si no admite un primer documento.
+   * @throws DeclaracionPideAnular si lo declarado cambia el soporte o la referencia.
+   */
+  ejecutar(operador: Operador, pedido: PedidoDeActaDePerdida): Promise<PerdidaDto> {
+    const destino = new ActaComoDestino(this.dependencias, { operador, pedido, soloLaPrimera: true });
+    return this.adjuntador.adjuntar(operador, pedido, destino);
   }
 }
 
@@ -113,7 +160,7 @@ export class SubirActaDePerdida {
    * @throws RevisionDePdfSaturada (429), o un error de PDF o de foto (400), si el core no acepta el archivo.
    */
   ejecutar(operador: Operador, pedido: PedidoDeActaDePerdida): Promise<PerdidaDto> {
-    const destino = new ActaComoDestino(this.dependencias, operador, pedido);
+    const destino = new ActaComoDestino(this.dependencias, { operador, pedido, soloLaPrimera: false });
     return this.adjuntador.adjuntar(operador, pedido, destino);
   }
 }
