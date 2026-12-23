@@ -35,12 +35,12 @@ export const RUTAS_DE_REPORTES_DE_VENTAS: RouteRecordRaw[] = [
     component: () => import('./paginas/ReportesDeVentas.vue'),
     meta: { titulo: VENTANAS_DE_REPORTES_DE_VENTAS.titulo },
   },
-  ...DEFINICIONES_DE_REPORTES.map(({ clave, titulo, permisos }): RouteRecordRaw => ({
+  ...DEFINICIONES_DE_REPORTES.map(({ clave, titulo, permisos, requiereModulo }): RouteRecordRaw => ({
     path: `${RUTA_DE_REPORTES}/${clave}`,
     name: `cuentas-por-cobrar.reportes-de-ventas.${clave}`,
     component: () => import('./paginas/ReporteDeVentas.vue'),
     props: { reporte: clave },
     // El último es el más específico (ventas de control pide además ver-control).
-    meta: { permiso: permisoDe(permisos.at(-1)!), titulo },
+    meta: { permiso: permisoDe(permisos.at(-1)!), requiereModulo, titulo },
   })),
 ];

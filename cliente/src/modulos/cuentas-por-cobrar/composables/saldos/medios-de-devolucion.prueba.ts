@@ -62,7 +62,7 @@ describe('texto al anular un cobro', () => {
   it('solo el depósito dice que su movimiento se anula; la nota ligada sigue en Bancos', () => {
     expect(resumenDeAnulacion(cobro({ forma: 'deposito' }))).toContain('también se anula');
     const ligada = resumenDeAnulacion(cobro({ forma: 'nota_ligada' }));
-    expect(ligada).toContain('sigue en Bancos');
+    expect(ligada).toContain('sigue en la cuenta');
     expect(ligada).not.toContain('también se anula');
     expect(resumenDeAnulacion(cobro({ forma: 'directo', movimientoId: null }))).not.toContain('Bancos');
   });

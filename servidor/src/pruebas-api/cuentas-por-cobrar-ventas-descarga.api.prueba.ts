@@ -20,6 +20,7 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { cerrarMes } from './soporte/escenario-de-cierres.js';
 import { HOY, primerDiaDelMes } from './soporte/escenario-de-documentos.js';
 import { entrada, kardexDe } from './soporte/escenario-de-kardex.js';
+import { sinModulo } from './soporte/sin-modulo.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioConDescarga;
@@ -151,6 +152,23 @@ describe('según la configuración', () => {
     expect(vendida.estado).toBe(201);
     expect(porVincular.cuerpo.error.codigo).toBe('producto_por_vincular');
     expect(vinculado.cuerpo).toMatchObject({ tipo: 'articulo', articuloId });
+    expect(await existenciaDe(articuloId)).toBe(3);
+  });
+
+  it('sin Inventarios, el producto que ya tiene ventas se pasa a «sin control» y se sigue vendiendo', async () => {
+    const { articuloId, productoId } = await articuloALaVenta(e, 5);
+    expect((await vender(e, [productoId])).estado).toBe(201);
+
+    await sinModulo({ entorno, cuentaId: e.cuenta.cuentaId, modulo: 'inventarios' }, async () => {
+      expect((await vender(e, [productoId])).cuerpo.error.codigo).toBe('requiere_inventarios');
+      const cambiados = await e.cuenta.propietario.post(`${PRODUCTOS}/vender-sin-control`, {
+        productoIds: [productoId],
+      });
+      expect(cambiados.estado).toBe(200);
+      expect(cambiados.cuerpo).toMatchObject([{ tipo: 'bien_sin_existencia' }]);
+      expect((await vender(e, [productoId])).estado).toBe(201);
+    });
+
     expect(await existenciaDe(articuloId)).toBe(3);
   });
 });

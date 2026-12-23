@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import CamposDeControles from '../componentes/controles/CamposDeControles.vue';
@@ -6,6 +7,7 @@ import { usarControles } from '../composables/controles/usar-controles';
 import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 
 const ventana = VENTANAS_CUENTAS_POR_COBRAR.controles;
+const sesion = usarSesion();
 const { edicion, cargando, fallo, cargar, enviando, errores, guardar } = usarControles();
 </script>
 
@@ -19,7 +21,12 @@ const { edicion, cargando, fallo, cargar, enviando, errores, guardar } = usarCon
       <BotonBase variante="secundario" @click="cargar">Reintentar</BotonBase>
     </div>
     <template v-else>
-      <CamposDeControles v-model="edicion" :errores="errores" />
+      <CamposDeControles
+        v-model="edicion"
+        :errores="errores"
+        :con-bancos="sesion.moduloActivo('bancos')"
+        :con-inventarios="sesion.moduloActivo('inventarios')"
+      />
       <div class="flex justify-end gap-2">
         <BotonBase tipo="submit" :cargando="enviando">Guardar controles</BotonBase>
       </div>

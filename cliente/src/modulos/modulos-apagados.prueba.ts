@@ -102,7 +102,15 @@ describe('menú y rutas con módulos apagados', () => {
     const deInventarios = ['/inventarios/autorizaciones-del-libro', '/inventarios/por-recibir'];
 
     expect(porModulo).toEqual({
-      'cuentas-por-cobrar': ['/cuentas-por-cobrar/por-descargar', '/cuentas-por-cobrar/sin-cartera'],
+      'cuentas-por-cobrar': [
+        '/cuentas-por-cobrar/caja',
+        '/cuentas-por-cobrar/cobro-en-caja',
+        '/cuentas-por-cobrar/conceptos-de-caja',
+        '/cuentas-por-cobrar/depositos-de-efectivo',
+        '/cuentas-por-cobrar/por-descargar',
+        '/cuentas-por-cobrar/sin-cartera',
+        '/cuentas-por-cobrar/turnos',
+      ],
       cultivos: ['/cultivos/asignar-costos', '/cultivos/depreciacion', ...deInventarios],
       ganaderia: ['/ganaderia/alimento'],
       inventarios: deInventarios,
@@ -127,5 +135,12 @@ describe('menú y rutas con módulos apagados', () => {
     expect(rutasDe('ganaderia', 'inventarios')).toContain('/ganaderia/alimento');
     expect(rutasDe('bancos')).not.toContain('/correos');
     expect(rutasDe('cuentas-por-pagar')).toContain('/correos');
+  });
+
+  it('sin Libro de compras no se abre el costo adicional de la bodega', () => {
+    const ruta = '/inventarios/movimientos/costo-adicional';
+
+    expect(abre(ruta, activosCon('inventarios'))).toBe(false);
+    expect(abre(ruta, activosCon('inventarios', 'libro-de-compras'))).toBe(true);
   });
 });

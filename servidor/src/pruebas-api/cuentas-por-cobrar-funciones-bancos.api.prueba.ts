@@ -63,6 +63,23 @@ describe('encender la caja exige Bancos', () => {
   });
 });
 
+describe('encender el control de existencias exige Inventarios', () => {
+  it('sin Inventarios se rechaza con su código y la fila no cambia; al activarlo se enciende', async () => {
+    await fijar(sinBancos.empresaId, 'control_de_existencias = false');
+    const encender = () => sinBancos.propietario.put(RUTA_DE_FUNCIONES, cambio());
+
+    const rechazado = await encender();
+
+    expect(rechazado.estado).toBe(422);
+    expect(rechazado.cuerpo.error.codigo).toBe('existencias_sin_inventarios');
+    expect(await leerFila(sinBancos.empresaId)).toMatchObject({ control_de_existencias: false });
+
+    await entorno.soporte.put(modulo(sinBancos, 'inventarios'));
+    expect((await encender()).estado).toBe(200);
+    expect(await leerFila(sinBancos.empresaId)).toMatchObject({ control_de_existencias: true });
+  });
+});
+
 describe('Bancos no se desactiva con la caja encendida', () => {
   it('se rechaza con modulo_en_uso mientras alguna empresa de la cuenta la use, y luego se puede', async () => {
     await conBancos.propietario.put(RUTA_DE_FUNCIONES, cambio({ caja: true }));

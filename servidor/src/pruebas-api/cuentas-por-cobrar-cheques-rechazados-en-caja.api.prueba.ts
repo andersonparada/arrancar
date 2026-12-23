@@ -4,6 +4,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import { fijar } from './soporte/cuentas-por-cobrar-funciones.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import {
   auditoriaDelRechazo,
@@ -89,7 +90,7 @@ describe('rechazar un cheque recibido en caja', () => {
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
     expect(respuesta.cuerpo).toMatchObject({ estado: 'rechazado', rechazo: { movimientoId: null } });
-    expect(respuesta.cuerpo.avisos).toEqual(['No se registró ningún débito en Bancos.']);
+    expect(respuesta.cuerpo.avisos).toEqual(['No se registró ningún débito en el banco.']);
     expect(await saldos([cargo])).toEqual(['40.00']);
     const publicado = (await eventos('cobro_rechazado')).find(({ cobroId }) => cobroId === recibo);
     expect(publicado).toMatchObject({ destinoDelDinero: 'sin_identificar' });
@@ -231,6 +232,25 @@ describe('rechazar un cheque que perdonó una diferencia y cruzó clases', () =>
     expect(rastros).toHaveLength(2);
     expect(await eventos('ajuste_anulado')).toHaveLength(1);
     expect(await eventos('saldo_a_favor_desaplicado')).toHaveLength(1);
+  });
+});
+
+describe('sin Bancos en la cuenta', () => {
+  const bancos = () => `/api/plataforma/cuentas/${e.cuenta.cuentaId}/modulos/bancos`;
+
+  it('el rechazo no habla de un débito que no podía haber', async () => {
+    const cargo = await sembrarCargo('14.00', null);
+    const [recibo] = await pagarConCheque([[cargo, '14.00']], '14.00');
+    await fijar(e.cuenta.empresaId, 'caja = false');
+    expect((await entorno.soporte.delete(bancos())).estado).toBe(200);
+    await fijar(e.cuenta.empresaId, 'caja = true');
+
+    const respuesta = await rechazar(recibo!, { yaSalioDeLaCaja: true });
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+    expect(respuesta.cuerpo).toMatchObject({ estado: 'rechazado', rechazo: { movimientoId: null } });
+    expect(respuesta.cuerpo.avisos).toEqual([]);
+    await entorno.soporte.put(bancos());
   });
 });
 

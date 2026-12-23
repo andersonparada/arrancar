@@ -2,7 +2,7 @@ import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { DatosProducto, DescargaDeProducto, Producto, TipoDeProducto } from '../../servicios/productos.api';
 
 export const OPCIONES_DE_TIPO: Record<TipoDeProducto, string> = {
-  articulo: 'Artículo de Inventarios',
+  articulo: 'Artículo de bodega',
   platillo: 'Platillo',
   servicio: 'Servicio',
   bien_sin_existencia: 'Bien sin control de existencia',
@@ -11,7 +11,7 @@ export const OPCIONES_DE_TIPO: Record<TipoDeProducto, string> = {
 
 /** Una línea para explicar cada tipo, para que quien registra elija sin tener que preguntar. */
 export const AYUDA_DE_TIPO: Record<TipoDeProducto, string> = {
-  articulo: 'Se vende un artículo que ya existe en Inventarios y al vender se descuenta su existencia.',
+  articulo: 'Se vende un artículo que ya existe en la bodega y al vender se descuenta su existencia.',
   platillo: 'Un platillo de menú: al vender se descuenta la existencia del artículo o los ingredientes de su receta.',
   servicio: 'Un trabajo o servicio: no descuenta nada de la bodega.',
   bien_sin_existencia: 'Algo que se vende pero no se controla en bodega: no descuenta nada.',
@@ -64,7 +64,7 @@ const PRODUCTO_NUEVO = (): Omit<EdicionDeProducto, 'abierta' | 'id'> => ({
   componentes: [],
 });
 
-/** Artículo y platillo se atan a un artículo de Inventarios; los demás tipos no. */
+/** Artículo y platillo se atan a un artículo de la bodega; los demás tipos no. */
 export const llevaArticulo = (tipo: TipoDeProducto): boolean => tipo === 'articulo' || tipo === 'platillo';
 
 /** Cuando cambia el tipo, deja solo lo que ese tipo usa: sin artículo, descarga ni componentes que ya no valen. */

@@ -17,8 +17,10 @@ export interface EntradaMenu extends RequisitoDeModulos {
   ademasPermisos?: string[];
   /** Basta con uno de estos permisos (además de los anteriores): la entrada se oculta si no tiene ninguno. */
   algunPermiso?: string[];
-  /** Clave de configuración booleana (p. ej. `cuentas-por-cobrar.funciones.caja`): la entrada solo se muestra si está encendida. */
-  requiereFuncion?: string;
+  /** Claves de configuración booleanas (p. ej. `cuentas-por-cobrar.funciones.caja`): solo se muestra con todas encendidas. */
+  requiereFuncion?: string | readonly string[];
+  /** Una condición propia de la pantalla que no es «un módulo»: por ejemplo, que quede alguna forma de hacerla. */
+  disponible?: (filtro: { moduloActivo: (clave: string) => boolean; puede: (permiso: string) => boolean }) => boolean;
 }
 
 /** Grupo plegable del menú; normalmente uno por módulo, con el nombre que ve el usuario. */

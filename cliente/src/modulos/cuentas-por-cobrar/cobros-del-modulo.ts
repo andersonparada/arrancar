@@ -1,6 +1,7 @@
 import { Banknote, HandCoins, ReceiptText } from 'lucide-vue-next';
 import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
+import { formasDisponibles } from './composables/cobros/formas-del-cobro';
 import { VENTANAS_DE_COBROS } from './textos-de-cobros';
 import { VENTANAS_DE_DEPOSITOS } from './textos-de-depositos';
 
@@ -56,6 +57,13 @@ export const entradasDeCobros: EntradaMenu[] = [
     icono: HandCoins,
     seccion: 'operacion',
     permiso: 'cuentas-por-cobrar.cobros.crear',
+    // Sin ninguna forma de cobrar aquí la opción no lleva a nada; por enlace, la pantalla explica por qué.
+    disponible: ({ moduloActivo, puede }) =>
+      formasDisponibles({
+        bancosActivo: moduloActivo('bancos'),
+        libroDeVentasActivo: moduloActivo('libro-de-ventas'),
+        puedeCobrarDirecto: puede('cuentas-por-cobrar.cobros.directo'),
+      }).length > 0,
   },
   {
     titulo: VENTANAS_DE_COBROS.titulo,
@@ -70,5 +78,6 @@ export const entradasDeCobros: EntradaMenu[] = [
     icono: Banknote,
     seccion: 'operacion',
     permiso: PERMISO_DE_VER,
+    requiereModulo: 'bancos',
   },
 ];

@@ -70,13 +70,13 @@ const opcionesDeCombo = computed(() => opcionesDeComponentes(productos.value, ed
         class="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100"
         role="status"
       >
-        No se pueden leer los artículos de Inventarios: el módulo está apagado o su usuario no tiene permiso para
-        verlos. Pida acceso o use un producto de otro tipo.
+        No se pueden leer los artículos de la bodega: no están disponibles o su usuario no tiene permiso para verlos.
+        Pida acceso o use un producto de otro tipo.
       </p>
       <CampoSelector
         v-else
         v-model="edicion.articuloId"
-        etiqueta="Artículo de Inventarios"
+        etiqueta="Artículo de bodega"
         :opciones="opcionesDeArticulo"
         requerido
         :error="errores.articuloId"

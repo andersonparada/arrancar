@@ -42,30 +42,32 @@ const salida = (cambios: Partial<SalidaEscrita> = {}): SalidaEscrita => ({
 
 describe('entrada manual', () => {
   it('recorta el soporte y avisa que lo del libro se recibe desde allí', () => {
-    const plan = planDeEntradaManual(entrada());
+    const plan = planDeEntradaManual(entrada(), true);
 
     expect(plan).toMatchObject({ clase: 'entrada_manual', soporte: 'Orden 1', destino: null });
     expect(plan.avisos).toHaveLength(1);
   });
 
   it('exige renglones, cantidades mayores que cero, soporte y causa conocida', () => {
-    expect(() => planDeEntradaManual(entrada({ renglones: [] }))).toThrow(DocumentoInvalido);
-    expect(() => planDeEntradaManual(entrada({ renglones: [renglon({ cantidad: 0n })] }))).toThrow(DocumentoInvalido);
-    expect(() => planDeEntradaManual(entrada({ soporte: '  ' }))).toThrow(DocumentoInvalido);
-    expect(() => planDeEntradaManual(entrada({ causa: 'robo' as never }))).toThrow(DocumentoInvalido);
-    expect(() => planDeEntradaManual(entrada({ soporte: 'x'.repeat(151) }))).toThrow(DocumentoInvalido);
+    expect(() => planDeEntradaManual(entrada({ renglones: [] }), true)).toThrow(DocumentoInvalido);
+    expect(() => planDeEntradaManual(entrada({ renglones: [renglon({ cantidad: 0n })] }), true)).toThrow(
+      DocumentoInvalido,
+    );
+    expect(() => planDeEntradaManual(entrada({ soporte: '  ' }), true)).toThrow(DocumentoInvalido);
+    expect(() => planDeEntradaManual(entrada({ causa: 'robo' as never }), true)).toThrow(DocumentoInvalido);
+    expect(() => planDeEntradaManual(entrada({ soporte: 'x'.repeat(151) }), true)).toThrow(DocumentoInvalido);
   });
 
   it('el costo cero solo se admite en la donación recibida, que además trae el aviso de la NIIF', () => {
     const sinCosto = [renglon({ costoTotal: 0n })];
 
-    expect(() => planDeEntradaManual(entrada({ renglones: sinCosto }))).toThrow(DocumentoInvalido);
-    const donacion = planDeEntradaManual(entrada({ causa: 'donacion_recibida', renglones: sinCosto }));
+    expect(() => planDeEntradaManual(entrada({ renglones: sinCosto }), true)).toThrow(DocumentoInvalido);
+    const donacion = planDeEntradaManual(entrada({ causa: 'donacion_recibida', renglones: sinCosto }), true);
     expect(donacion.avisos).toContain(AVISO_DE_DONACION_RECIBIDA);
   });
 
   it('un costo negativo nunca vale', () => {
-    expect(() => planDeEntradaManual(entrada({ renglones: [renglon({ costoTotal: -1n })] }))).toThrow(
+    expect(() => planDeEntradaManual(entrada({ renglones: [renglon({ costoTotal: -1n })] }), true)).toThrow(
       DocumentoInvalido,
     );
   });

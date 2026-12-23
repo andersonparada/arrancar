@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowDownToLine, ArrowUpFromLine, Gift, Inbox, Receipt } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
@@ -16,6 +17,7 @@ import { VENTANAS_INVENTARIOS } from '../textos';
 
 const ventana = VENTANAS_INVENTARIOS.movimientos;
 const router = useRouter();
+const conCompras = usarSesion().moduloActivo('libro-de-compras');
 const { filtros, documentos, cargando, referencias, hayFiltros, limpiar } = usarListaDeDocumentos();
 </script>
 
@@ -31,6 +33,7 @@ const { filtros, documentos, cargando, referencias, hayFiltros, limpiar } = usar
         Entrada
       </BotonBase>
       <BotonBase
+        v-if="conCompras"
         v-permiso="'inventarios.costos-adicionales.crear'"
         variante="secundario"
         :icono="Receipt"
@@ -69,7 +72,9 @@ const { filtros, documentos, cargando, referencias, hayFiltros, limpiar } = usar
       :descripcion="
         hayFiltros
           ? 'Pruebe con otras fechas, clase o bodega.'
-          : 'Registre una entrada o una salida, o reciba compras desde «Por recibir».'
+          : conCompras
+            ? 'Registre una entrada o una salida, o reciba compras desde «Por recibir».'
+            : 'Registre una entrada o una salida.'
       "
     >
       <BotonBase v-if="hayFiltros" variante="secundario" @click="limpiar">Quitar filtros</BotonBase>

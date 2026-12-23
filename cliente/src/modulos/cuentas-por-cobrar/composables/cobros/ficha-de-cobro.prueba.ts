@@ -31,7 +31,7 @@ const cobro = (cambios: Partial<CobroResumen> = {}): CobroResumen => ({
   ...cambios,
 });
 
-const etiquetas = (c: CobroResumen) => detallesDeLaFicha(c).map(({ etiqueta }) => etiqueta);
+const etiquetas = (c: CobroResumen) => detallesDeLaFicha(c, true).map(({ etiqueta }) => etiqueta);
 
 describe('ficha de un cobro', () => {
   it('muestra los datos básicos y quién lo registró', () => {
@@ -52,11 +52,19 @@ describe('ficha de un cobro', () => {
     expect(lista).toEqual(expect.arrayContaining(['Retenciones', 'Queda a favor', 'Banco del cheque']));
   });
 
-  it('un cheque rechazado muestra cuándo, por qué y qué pasó en Bancos', () => {
+  it('un cheque rechazado muestra cuándo, por qué y qué pasó en el banco', () => {
     const rechazo = { fecha: '2026-12-01', motivo: 'Sin fondos', movimientoId: null };
-    const detalles = detallesDeLaFicha(cobro({ estado: 'rechazado', rechazo }));
+    const detalles = detallesDeLaFicha(cobro({ estado: 'rechazado', rechazo }), true);
     expect(detalles.find(({ etiqueta }) => etiqueta === 'Motivo del rechazo')?.valor).toBe('Sin fondos');
-    expect(detalles.find(({ etiqueta }) => etiqueta === 'Débito en Bancos')?.valor).toBe('No se anotó');
+    expect(detalles.find(({ etiqueta }) => etiqueta === 'Débito en el banco')?.valor).toBe('No se anotó');
+  });
+
+  it('sin cuentas bancarias solo habla del débito si ya se anotó', () => {
+    const rechazado = (movimientoId: string | null) =>
+      cobro({ estado: 'rechazado', rechazo: { fecha: '2026-12-01', motivo: 'Sin fondos', movimientoId } });
+    const conEtiqueta = (c: CobroResumen) => detallesDeLaFicha(c, false).map(({ etiqueta }) => etiqueta);
+    expect(conEtiqueta(rechazado(null))).not.toContain('Débito en el banco');
+    expect(conEtiqueta(rechazado('m1'))).toContain('Débito en el banco');
   });
 
   it('un anticipo de servicio muestra contrato, fecha pactada y recibo de anticipo', () => {
@@ -68,7 +76,7 @@ describe('ficha de un cobro', () => {
       serie: 'S',
       numero: '9',
     };
-    const detalles = detallesDeLaFicha(cobro({ anticipo }));
+    const detalles = detallesDeLaFicha(cobro({ anticipo }), true);
     expect(detalles.find(({ etiqueta }) => etiqueta === 'Anticipo por')?.valor).toBe('Un servicio');
     expect(detalles.find(({ etiqueta }) => etiqueta === 'Recibo de anticipo')?.valor).toBe('S-9');
     expect(etiquetas(cobro({ anticipo }))).toEqual(expect.arrayContaining(['Contrato', 'Fecha pactada']));

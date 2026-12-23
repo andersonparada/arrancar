@@ -26,11 +26,6 @@ const EXCEPCIONES: Record<string, string[]> = {
     'planilla.declaraciones.con_alcance_parcial -> bancos',
     'planilla.declaraciones.con_alcance_parcial -> contabilidad',
   ],
-  'MOD-VIS-4: Inventarios y Ventas y cobros': [
-    'inventarios.recepciones.avisar_nota_sin_marca -> contabilidad',
-    'cuentas-por-cobrar.ventas.descargar-pendientes -> inventarios',
-    'cuentas-por-cobrar.cobros.depositar-efectivo -> bancos',
-  ],
   // Revisada en MOD-VIS-5: «Libro de Inventarios» es un libro legal de Contabilidad, no el módulo.
   'MOD-VIS-5: Contabilidad': ['contabilidad.reportes.ver -> inventarios'],
   'MOD-VIS-6: Bancos': [
@@ -74,6 +69,6 @@ describe('permisos y variables que nombran otro módulo', () => {
   });
 
   it('la lista de excepciones solo puede encoger', () => {
-    expect(exceptuadas.length).toBeLessThanOrEqual(23);
+    expect(exceptuadas.length).toBeLessThanOrEqual(20);
   });
 });

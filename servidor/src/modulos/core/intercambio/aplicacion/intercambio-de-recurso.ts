@@ -3,6 +3,7 @@ import type { UnidadDeTrabajo } from '../../compartido/aplicacion/unidad-de-trab
 import { ErrorEsperado } from '../../compartido/dominio/errores.js';
 import { escribirCelda } from './celdas.js';
 import type { Columna } from './columnas.js';
+import { columnasActivas, columnasDeLaPlantilla, dependeDeModulos } from './columnas-por-modulo.js';
 import {
   campoDelError,
   type AvisoDeFila,
@@ -79,6 +80,8 @@ export interface Dependencias<Registro, Solicitud, Filtro = void> extends DatosD
   unidadDeTrabajo: UnidadDeTrabajo;
   /** Reconoce los errores de la base de datos que son esperados (un dato repetido). */
   interpretarError: (error: unknown) => ErrorEsperado | null;
+  /** Los módulos activos de la cuenta; solo se preguntan si alguna columna depende de uno. */
+  modulosActivos?: (operador: Operador) => Promise<ReadonlySet<string>>;
 }
 
 /** Un ensayo (o una carga con problemas) crea todo y lo deshace: así revisa también lo que solo la base de datos sabe. */
@@ -112,13 +115,17 @@ export class IntercambioDeRecurso<Registro, Solicitud, Filtro = void> {
 
   async exportar(operador: Operador, filtro?: Filtro): Promise<Buffer> {
     const { columnas, columnasSoloAlExportar = [], listar } = this.dependencias;
-    const todas = [...columnas, ...columnasSoloAlExportar];
-    const registros = await listar(operador, filtro);
-    return this.escribir(celdasDe(registros as object[], todas), todas);
+    const registros = (await listar(operador, filtro)) as object[];
+    const activos = await this.modulosDe(operador);
+    const propias = activos ? columnasActivas(columnas, activos, registros) : columnas;
+    const todas = [...propias, ...columnasSoloAlExportar];
+    return this.con(propias).escribir(celdasDe(registros, todas), todas);
   }
 
-  plantilla(): Promise<Buffer> {
-    return this.escribir([]);
+  async plantilla(operador?: Operador): Promise<Buffer> {
+    const activos = operador && (await this.modulosDe(operador));
+    const { columnas } = this.dependencias;
+    return this.con(activos ? columnasDeLaPlantilla(columnas, activos) : columnas).escribir([]);
   }
 
   /** Con `ensayo` revisa todo y no guarda nada. */
@@ -129,14 +136,26 @@ export class IntercambioDeRecurso<Registro, Solicitud, Filtro = void> {
     const hoja = await this.dependencias.libro.leer(contenido);
     if (hoja.filas.length === 0) throw new ArchivoSinFilas();
     if (hoja.filas.length > MAXIMO_DE_FILAS) throw new DemasiadasFilas(MAXIMO_DE_FILAS);
+    const activos = await this.modulosDe(operador);
+    const recurso = activos ? this.con(columnasActivas(this.dependencias.columnas, activos)) : this;
     try {
       return await this.dependencias.unidadDeTrabajo.ejecutar(operador, () =>
-        this.importarEnTransaccion(operador, hoja, ensayo),
+        recurso.importarEnTransaccion(operador, hoja, ensayo),
       );
     } catch (error) {
       if (error instanceof ImportacionTerminada) return error.resultado;
       throw error;
     }
+  }
+
+  private async modulosDe(operador: Operador): Promise<ReadonlySet<string> | undefined> {
+    const { columnas, modulosActivos } = this.dependencias;
+    return dependeDeModulos(columnas) ? modulosActivos?.(operador) : undefined;
+  }
+
+  /** El mismo recurso con otras columnas. */
+  private con(columnas: Columna[]): IntercambioDeRecurso<Registro, Solicitud, Filtro> {
+    return new IntercambioDeRecurso({ ...this.dependencias, columnas });
   }
 
   /**

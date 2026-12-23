@@ -94,8 +94,8 @@ function rutaDeExportar(app: Aplicacion, opciones: OpcionesDeIntercambio, permis
 
 function rutasDeImportar(app: Aplicacion, { ruta, archivo, intercambio }: OpcionesDeIntercambio, permiso: string) {
   const importar = proteger({ permiso });
-  app.get(`${ruta}/plantilla`, { preHandler: importar }, async (_solicitud, respuesta) =>
-    enviarExcel(respuesta, `plantilla-${archivo}`, await intercambio.plantilla()),
+  app.get(`${ruta}/plantilla`, { preHandler: importar }, async (solicitud, respuesta) =>
+    enviarExcel(respuesta, `plantilla-${archivo}`, await intercambio.plantilla(operadorDe(solicitud))),
   );
   app.post(
     `${ruta}/importar`,

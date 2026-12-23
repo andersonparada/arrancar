@@ -201,7 +201,7 @@ describe('Excel con artículo y unidad', () => {
   it('importa por nombre o símbolo, exporta los nombres y dice la fila de lo que no existe', async () => {
     await crearParcelaDePrueba(cuenta.propietario, parcelas, 'CIX-1');
     const bueno = await libroConFilas(cuenta.propietario, RUTA, [
-      fila('CIX-1', { 'Unidad de Inventarios (nombre o símbolo)': 'qqc' }),
+      fila('CIX-1', { 'Unidad de bodega (nombre o símbolo)': 'qqc' }),
     ]);
     const malo = await libroConFilas(cuenta.propietario, RUTA, [
       fila('CIX-1', { 'Artículo de Inventarios': 'No existe' }),

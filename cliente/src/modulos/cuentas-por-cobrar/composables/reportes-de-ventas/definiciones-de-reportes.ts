@@ -1,3 +1,4 @@
+import { cumpleModulos } from '@/modulos/core/acceso/requisito-de-modulos';
 import type { Consulta } from '@/modulos/core/servicios/cliente-http';
 import { aFechaIso, errorDelPeriodo } from '@/modulos/core/utilidades/periodos-de-reporte';
 import { DEFINICIONES_DE_REPORTES } from './catalogo-de-reportes';
@@ -22,6 +23,8 @@ export interface DefinicionDeReporte {
   /** Todos hacen falta para verlo, sin el prefijo del módulo. */
   permisos: string[];
   permisoDeExportar: string;
+  /** El módulo sin el cual el reporte no tiene nada que decir. */
+  requiereModulo?: string;
 }
 
 export const PREFIJO_DE_PERMISO = 'cuentas-por-cobrar.';
@@ -42,10 +45,12 @@ export const puedeVer = (definicion: DefinicionDeReporte, puede: (permiso: strin
   definicion.permisos.every((permiso) => puede(`${PREFIJO_DE_PERMISO}${permiso}`));
 
 /** El índice: cada grupo con los reportes que el usuario puede abrir; un grupo vacío no sale. */
-export function reportesVisibles(puede: (permiso: string) => boolean) {
+export function reportesVisibles(puede: (permiso: string) => boolean, moduloActivo: (clave: string) => boolean) {
   return GRUPOS_DE_REPORTES.map(({ grupo, titulo }) => ({
     titulo,
-    reportes: DEFINICIONES_DE_REPORTES.filter((d) => d.grupo === grupo && puedeVer(d, puede)),
+    reportes: DEFINICIONES_DE_REPORTES.filter(
+      (d) => d.grupo === grupo && puedeVer(d, puede) && cumpleModulos(d, moduloActivo),
+    ),
   })).filter(({ reportes }) => reportes.length > 0);
 }
 

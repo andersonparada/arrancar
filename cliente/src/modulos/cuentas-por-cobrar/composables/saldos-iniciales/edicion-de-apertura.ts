@@ -60,5 +60,5 @@ export function solicitudDeApertura(clienteId: string, edicion: EdicionDeApertur
 export function resumenDeApertura(montos: Record<string, string>, cliente: string): string {
   const cantidad = Object.keys(montos).length;
   const documentos = cantidad === 1 ? '1 documento' : `${cantidad} documentos`;
-  return `Se dan por cobrados ${documentos} de ${cliente} por ${formatearMonto(totalDeApertura(montos))}. No entra dinero, no toca Bancos y no se entrega recibo.`;
+  return `Se dan por cobrados ${documentos} de ${cliente} por ${formatearMonto(totalDeApertura(montos))}. No entra dinero y no se entrega recibo.`;
 }

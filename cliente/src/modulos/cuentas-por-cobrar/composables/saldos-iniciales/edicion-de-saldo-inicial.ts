@@ -26,7 +26,7 @@ export const AYUDA_DE_CLASE_DEL_SALDO =
   'Dice a qué ventas se podrá aplicar este dinero. No se imprime recibo: el cliente ya tiene el del sistema anterior.';
 
 export const AYUDA_DE_SALDO_PENDIENTE =
-  'Lo que faltaba cobrar (o aplicar) al corte. No reste la retención que el cliente todavía no le ha descontado: se registra al cobrar. En Cuentas por pagar es al revés.';
+  'Lo que faltaba cobrar (o aplicar) al corte. No reste la retención que el cliente todavía no le ha descontado: se registra al cobrar.';
 
 /** Qué es cada tipo en la cartera, para mostrar solo los campos que lleva. */
 export const esSaldoAFavorInicial = (tipo: TipoDeSaldoInicial): boolean => tipo === 'saldo_a_favor';

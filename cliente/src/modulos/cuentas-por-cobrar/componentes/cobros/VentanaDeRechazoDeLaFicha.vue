@@ -23,6 +23,7 @@ const { responsable, fallo } = caja;
     :responsable-de-la-caja="responsable"
     :aviso-de-la-caja="fallo"
     :directo="rechazo.directo.value"
+    :con-bancos="rechazo.conBancos"
     :hoy="hoy"
     @cerrar="rechazo.cerrar"
     @guardar="rechazo.guardar"

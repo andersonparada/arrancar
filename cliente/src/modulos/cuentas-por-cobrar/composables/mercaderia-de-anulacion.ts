@@ -126,7 +126,7 @@ function efectoEnElInventario(venta: Venta, { volvio, causa }: DestinoDeLaMercad
   if (volvio) return 'La mercadería vuelve a la existencia (con el mes ya cerrado, como devolución con fecha de hoy).';
   if (causa === 'error_de_registro') return 'La salida se quita del inventario: la mercadería nunca salió.';
   if (!causa || !salioAlgo)
-    return 'La causa queda anotada; no se registra nada en Inventarios porque la mercadería todavía no había salido.';
+    return 'La causa queda anotada; no se mueve la bodega porque la mercadería todavía no había salido.';
   return EFECTO_DE_LA_RECLASIFICACION[causa];
 }
 

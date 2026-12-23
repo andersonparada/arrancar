@@ -28,10 +28,12 @@ const PERMISOS_DE_COBROS: DefinicionPermiso[] = [
   { clave: `${P}.cobros.directo`, descripcion: 'Registrar cobros directos, sin caja ni banco' },
   {
     clave: `${P}.cobros.depositar-efectivo`,
+    requiereModulo: 'bancos',
     descripcion: 'Depositar el efectivo cobrado directo en una cuenta de Bancos',
   },
   {
     clave: `${P}.cobros.anular-deposito-de-efectivo`,
+    requiereModulo: 'bancos',
     descripcion: 'Anular un depósito de efectivo (los recibos vuelven a pendientes)',
   },
   { clave: `${P}.cobros.cruzar-clases`, descripcion: 'Cruzar un saldo entre recibos de control y documentos fiscales' },

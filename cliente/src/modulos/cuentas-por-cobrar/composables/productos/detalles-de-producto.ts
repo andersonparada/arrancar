@@ -19,8 +19,13 @@ export const detallesDeProducto = (registro: Producto): DetalleDeRegistro[] => [
 /** Todo lo del producto, para su ficha. */
 export const detallesCompletosDeProducto = (registro: Producto): DetalleDeRegistro[] => [
   ...detallesDeProducto(registro),
-  { etiqueta: 'Artículo de Inventarios', valor: formatearTexto(registro.articuloNombre) },
-  { etiqueta: 'Al vender', valor: formatearOpcion(DESCRIPCION_DE_DESCARGA, registro.descarga) },
+  // Un producto que no sale de la bodega no los muestra; uno que sí, aunque el módulo ya esté apagado.
+  ...(registro.articuloId
+    ? [
+        { etiqueta: 'Artículo de bodega', valor: formatearTexto(registro.articuloNombre) },
+        { etiqueta: 'Al vender', valor: formatearOpcion(DESCRIPCION_DE_DESCARGA, registro.descarga) },
+      ]
+    : []),
   { etiqueta: 'Clase fiscal', valor: formatearOpcion(OPCIONES_DE_CLASE_FISCAL, registro.claseFiscal) },
   { etiqueta: 'Concepto de ingreso', valor: formatearTexto(registro.conceptoDeIngresoNombre) },
 ];

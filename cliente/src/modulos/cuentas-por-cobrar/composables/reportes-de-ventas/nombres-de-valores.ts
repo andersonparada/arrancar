@@ -55,7 +55,7 @@ export const NOMBRES_DE_REGISTRO: Record<string, string> = {
   documentos: 'Documentos por cobrar',
   formas: 'Formas de venta',
   funciones: 'Funciones',
-  'inventarios-periodicos': 'Inventarios periódicos',
+  'inventarios-periodicos': 'Conteos periódicos',
   'medios-de-pago': 'Medios de pago',
   numeraciones: 'Numeraciones',
   productos: 'Productos',

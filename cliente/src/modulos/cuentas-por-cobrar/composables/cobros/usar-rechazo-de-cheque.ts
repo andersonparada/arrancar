@@ -26,7 +26,7 @@ function usarCuentasDelDebito() {
     try {
       cuentas.value = await apiCobros.cuentasParaDepositar();
     } catch {
-      aviso.value = 'No se pudieron traer las cuentas bancarias. Revise que tenga permiso para verlas en Bancos.';
+      aviso.value = 'No se pudieron traer las cuentas bancarias. Revise que tenga permiso para verlas.';
     }
   }
   return { opciones: computed(() => opcionesDeCuentas(cuentas.value)), aviso, traer };
@@ -90,6 +90,24 @@ function usarVentanaDeRechazo(cobro: Ref<CobroConDetalle | null>, situacion: () 
   return { ...ventana, avisos };
 }
 
+function usarResumen(
+  cobro: Ref<CobroConDetalle | null>,
+  edicion: Ref<EdicionDeRechazo>,
+  situacion: Ref<SituacionDelRechazo | null>,
+) {
+  return computed(() =>
+    cobro.value && situacion.value ? resumenDelRechazo(cobro.value, edicion.value, situacion.value) : [],
+  );
+}
+
+/** Lo que cambia el texto de la ventana: cómo se cobró y si la empresa lleva cuentas bancarias. */
+function usarDatosDelCobroRechazado(cobro: Ref<CobroConDetalle | null>) {
+  return {
+    directo: computed(() => cobro.value?.forma === 'directo'),
+    conBancos: usarSesion().moduloActivo('bancos'),
+  };
+}
+
 /** La ventana «El banco rechazó el cheque» de la ficha de un cobro. */
 export function usarRechazoDeCheque(cobro: Ref<CobroConDetalle | null>) {
   const caja = usarPreguntaDeLaCaja(cobro);
@@ -99,16 +117,13 @@ export function usarRechazoDeCheque(cobro: Ref<CobroConDetalle | null>) {
   }));
   const cuentas = usarCuentasDelDebito();
   const ventana = usarVentanaDeRechazo(cobro, () => situacion.value!);
-  const resumen = computed(() =>
-    cobro.value && situacion.value ? resumenDelRechazo(cobro.value, ventana.edicion.value, situacion.value) : [],
-  );
+  const resumen = usarResumen(cobro, ventana.edicion, situacion);
   const abrir = (): void => {
     ventana.abrir();
     void caja.traer();
     if (pideDebito.value) void cuentas.traer();
   };
+  const datos = usarDatosDelCobroRechazado(cobro);
 
-  const directo = computed(() => cobro.value?.forma === 'directo');
-
-  return { ...ventana, abrir, directo, caja, cuentas, puede, pideDebito, impedimento, resumen, hoy: fechaDeHoy() };
+  return { ...ventana, ...datos, abrir, caja, cuentas, puede, pideDebito, impedimento, resumen, hoy: fechaDeHoy() };
 }

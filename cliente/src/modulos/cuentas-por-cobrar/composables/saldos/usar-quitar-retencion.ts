@@ -19,7 +19,7 @@ export function resumenDeQuitarRetencion(retencion: RetencionDeFicha): string {
     : '';
   return (
     `${constancia}${textoDeLoQueAmpara(retencion)} vuelve a deber ${monto} desde hoy y la retención queda ` +
-    'pendiente en Libro de ventas. Si el cliente no le va a retener, anúlela allá.'
+    'pendiente. Si el cliente no le va a retener, anúlela en las retenciones recibidas.'
   );
 }
 

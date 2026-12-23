@@ -37,8 +37,8 @@ function datosPrincipales(contrato: Contrato): DetalleDeRegistro[] {
 /** El producto y la unidad de Inventarios de una renta que se paga con cosecha, si el contrato los tiene. */
 function datosDeInventarios({ articuloNombre, unidadDeEspecieNombre }: Contrato): DetalleDeRegistro[] {
   const datos: DetalleDeRegistro[] = [];
-  if (articuloNombre) datos.push({ etiqueta: 'Producto de Inventarios', valor: articuloNombre });
-  if (unidadDeEspecieNombre) datos.push({ etiqueta: 'Unidad de Inventarios', valor: unidadDeEspecieNombre });
+  if (articuloNombre) datos.push({ etiqueta: 'Producto de bodega', valor: articuloNombre });
+  if (unidadDeEspecieNombre) datos.push({ etiqueta: 'Unidad de bodega', valor: unidadDeEspecieNombre });
   return datos;
 }
 

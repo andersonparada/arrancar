@@ -3,6 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { datosDeProducto } from '../../datos-de-producto.js';
 import type { ProductoDto, SolicitudDeProducto } from '../../dto/producto.dto.js';
 import {
+  exigirModuloDelArticulo,
   productoExistente,
   verificarQueNoSeaComponente,
   verificarReferencias,
@@ -33,6 +34,10 @@ export class ActualizarProducto extends CasoDeUsoConFuncion<CambioDeProducto, Pr
     const { repositorio, consultas, referencias } = this.dependencias;
     const producto = await productoExistente(repositorio, productoId);
     const anterior = await consultas.obtener(productoId);
+    await exigirModuloDelArticulo(this.dependencias.modulos, operador, {
+      articuloId: solicitud.articuloId,
+      anterior: anterior.articuloId,
+    });
     await verificarReferencias(referencias, solicitud, productoId);
     await verificarQueNoSeaComponente(referencias, solicitud, productoId);
     const conVentas = await repositorio.tieneVentas(producto.id);

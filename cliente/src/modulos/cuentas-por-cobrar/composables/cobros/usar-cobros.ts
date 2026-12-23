@@ -1,12 +1,12 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
-import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { alDejarDeEscribir } from '@/modulos/core/composables/al-dejar-de-escribir';
 import { apiCobros } from '../../servicios/cobros.api';
 import type { CobroResumen, ConsultaDeCobros } from '../../servicios/tipos-de-cobros';
 import { COBROS_POR_PAGINA, consultaDeCobros, filtrosInicialesDeCobros, paginasDeCobros } from './lista-de-cobros';
 import { usarDepositoDeEfectivo } from '../depositos/usar-deposito-de-efectivo';
 import { usarClientesDelCobro } from './usar-datos-del-cobro';
+import { usarPuedeCobrar } from './usar-puede-cobrar';
 
 /** Pide la página de cobros; si llegan dos respuestas, solo vale la de la última petición. */
 function usarPeticionDeCobros(construirConsulta: () => ConsultaDeCobros) {
@@ -39,7 +39,6 @@ function usarPeticionDeCobros(construirConsulta: () => ConsultaDeCobros) {
 
 /** La pantalla «Cobros»: filtros, página y recarga cuando cambian. */
 export function usarCobros() {
-  const sesion = usarSesion();
   const filtros = reactive(filtrosInicialesDeCobros());
   const pagina = ref(1);
   const peticion = usarPeticionDeCobros(() => consultaDeCobros(filtros, pagina.value));
@@ -54,7 +53,7 @@ export function usarCobros() {
     filtros,
     pagina,
     clientes: usarClientesDelCobro(),
-    puedeCobrar: computed(() => sesion.puede('cuentas-por-cobrar.cobros.crear')),
+    puedeCobrar: usarPuedeCobrar(),
     paginas: computed(() => paginasDeCobros(peticion.total.value)),
     limite: COBROS_POR_PAGINA,
     quitarFiltros: () => Object.assign(filtros, filtrosInicialesDeCobros()),

@@ -29,7 +29,7 @@ function alElegir(): void {
       etiqueta="Número del acta o de la denuncia"
       :longitud-maxima="60"
       :requerido="archivo !== null"
-      ayuda="Si ya la tiene, adjúntela ahora. También puede completarla después en Inventarios. En el régimen general del IVA, el faltante queda marcado «Requiere factura» aunque la complete después."
+      ayuda="Si ya la tiene, adjúntela ahora. También puede completarla después, en el ajuste. En el régimen general del IVA, el faltante queda marcado «Requiere factura» aunque la complete después."
     />
     <div class="flex flex-wrap items-center gap-2">
       <BotonBase variante="secundario" :icono="FileUp" :cargando="subiendo" @click="selector?.click()">

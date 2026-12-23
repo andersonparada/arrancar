@@ -206,7 +206,7 @@ B puede dar falsos positivos con palabras comunes («bancos», «ventas»): busc
 | **MOD-VIS-1** Base | Tipo común, filtros del servidor, menú y rutas, pruebas A y C; marcar permisos, variables y menús de módulos sin ramas abiertas; permisos de usuario; Correos enviados | Las tres |
 | **MOD-VIS-2** Cultivos y Parcelas | Semilla de forraje, asignaciones, labores, cosechas, reportes, textos. Agrónomo antes y al revisar pantallas | **Finca** (es el ejemplo del dueño) |
 | **MOD-VIS-3** Planilla | Retiros, textos de Bancos y Contabilidad, variables, reportes | **Finca y oficina** |
-| **MOD-VIS-4** Inventarios y Ventas y cobros | Caja, funciones, productos, movimientos, textos, Excel | **Comercio** |
+| **MOD-VIS-4** Inventarios y Ventas y cobros (**hecho**, 2026-12-23) | Caja, funciones, productos, movimientos, textos, Excel | **Comercio** |
 | **MOD-VIS-5** Contabilidad, Libros y Activos fijos (**hecho**, 2026-12-23) | Enlaces, conceptos de gasto, filtros, avisos. Contador | **Oficina**; algo en comercio |
 | **MOD-VIS-6** Bancos, CxP, Caja chica, Liquidar, Multimoneda, Empresas | Columnas de moneda, conceptos, textos | Poco, en las tres |
 | **MOD-VIS-7** Ganadería | Suministros, compras, ventas, reportes | No, si ninguna empresa tiene ganado |
@@ -521,3 +521,39 @@ Lo bloqueante (encabezados de los enlaces y el aviso del punto 6) y lo demás.
 - El orden del texto de `puente-sin-modulo.ts` (primero reclasificar) espera a `contador-guatemala`.
 - Si una cuenta apaga Inventarios sin haber enlazado nunca el puente y le quedan compras marcadas por contabilizar, el rol no sale en la pantalla (se puede enlazar importando el Excel o encendiendo el módulo).
 - Falta verlo en el navegador (MOD-VIS-8).
+
+## MOD-VIS-4: hecho (2026-12-23)
+
+Se hizo entero: lo bloqueante de la demo (menús de caja y depósitos, interruptores y «Cobrar») y los textos y columnas de
+Excel. Incluye los reportes de ventas, «Por descargar», el menú del día y los castigos.
+
+**Decisiones**
+- Caja, Turnos, Cobro en caja y Conceptos de caja salen del menú sin Bancos o con la caja apagada; Depósitos, sin Bancos.
+  Las rutas siguen abiertas. «Nuevo cobro» y «Cobrar» salen solo si queda alguna forma de cobro (`formasDisponibles`).
+  Para eso `EntradaMenu` admite `disponible` y varias funciones en `requiereFuncion`.
+- El control de existencias no se ofrece ni se enciende sin Inventarios (`existencias_sin_inventarios`); tampoco se
+  registra ni se ata un producto a un artículo. Lo ya guardado se sigue viendo y editando.
+- Excel: una columna puede declarar `requiereModulo` y una lista `modulosDeOpciones`. Sin el módulo no salen en la
+  plantilla ni se importan; al exportar, la columna se conserva si algún registro tiene el dato.
+- Rechazo de cheque y ficha del cobro: sin Bancos no se dice «no se anota nada», ni la comisión, ni el débito que no hubo.
+- «Ventas sin descarga» y «Costo adicional» no se ofrecen sin su módulo; el filtro de movimientos omite las clases de
+  módulos apagados (siguen en «Todas las clases»).
+- Recibir, devolver, rebajar, descartar, costos adicionales y sus anulaciones declaran `requiereModulo:
+  'libro-de-compras'`: sin el libro responden 403 `sin_permiso` (antes, 422 `requiere_libro_de_compras`, que queda solo
+  en la consulta de la bandeja).
+- Se corrigió de paso «Inventarios periódicos» en los nombres de la auditoría (venía fallando la prueba B): «Conteos periódicos».
+- Excepciones de la prueba B: 173 a 143 (quedan 20 en este paso, revisadas como legítimas). Prueba C: 28 a 25.
+
+**Otra desviación del §1 (decidida por el coordinador).** `cuentas-por-cobrar.productos.vender-sin-control` no pide Inventarios: con el módulo
+apagado es la única forma de seguir vendiendo un producto de bodega que ya tiene ventas.
+
+**Desviación del §1 (decide el coordinador o el representante).** No se marcaron con `requiereModulo: 'bancos'` los permisos
+de cajas, turnos, arqueos, movimientos, pagos en caja ni conceptos de caja. El servidor todavía sostiene una caja
+encendida sin Bancos desde antes del 2026-12-02 (confirmar el depósito entre dos personas, medios del cobro y de la
+devolución, con sus pruebas) y marcarlos deja esos turnos sin poder cerrarse (403). Con la caja apagada el servidor ya
+rechaza esas operaciones. Consecuencia: la pantalla de roles de una cuenta sin Bancos aún los ofrece.
+
+**Pendientes**
+- Resolver lo anterior: o se retira el soporte de la caja sin Bancos (y las cuentas de las pruebas de caja llevan Bancos) y
+  se marcan los permisos, o se deja así.
+- Los textos de aprobaciones y los demás módulos van en MOD-VIS-5 a 7.

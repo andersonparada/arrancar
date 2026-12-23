@@ -1,6 +1,7 @@
 import { FileClock, ShoppingCart, Wallet } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { CONFIGURACION_DE_VENTAS } from './configuracion-del-modulo';
+import { CON_CAJA } from './requisitos-de-la-caja';
 import { ENTRADAS_DE_BANDEJAS, RUTAS_DE_BANDEJAS } from './rutas-de-bandejas';
 import { entradasDeCastigos, rutasDeCastigos } from './castigos-del-modulo';
 import { entradasDeAplicaciones, rutasDeAplicaciones } from './aplicaciones-del-modulo';
@@ -92,6 +93,7 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
           icono: Wallet,
           seccion: 'operacion',
           permiso: 'cuentas-por-cobrar.turnos.ver',
+          ...CON_CAJA,
         },
         ...ENTRADAS_DE_PAGOS_EN_CAJA,
         ...entradasDeCobros,

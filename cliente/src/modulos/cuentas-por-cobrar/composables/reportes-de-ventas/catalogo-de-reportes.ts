@@ -6,7 +6,7 @@ const VER_CARTERA = 'reportes-de-cartera.ver';
 const EXPORTAR_CARTERA = 'reportes-de-cartera.exportar';
 
 type Datos = Pick<DefinicionDeReporte, 'clave' | 'titulo' | 'descripcion'> &
-  Partial<Pick<DefinicionDeReporte, 'campos' | 'conPeriodo' | 'permisos'>>;
+  Partial<Pick<DefinicionDeReporte, 'campos' | 'conPeriodo' | 'permisos' | 'requiereModulo'>>;
 
 const delGrupo =
   (grupo: GrupoDeReporte, permisos: string[], permisoDeExportar: string) =>
@@ -49,7 +49,7 @@ const DE_VENTAS: DefinicionDeReporte[] = [
   ventas({
     clave: 'descuentos-y-anulaciones',
     titulo: 'Descuentos y anulaciones',
-    descripcion: 'Quién rebajó o anuló, cuánto y por qué, y los lotes vencidos autorizados: el control del mostrador.',
+    descripcion: 'Quién rebajó o anuló, cuánto y por qué: el control del mostrador.',
     campos: DE_LA_VENTA,
   }),
   ventas({
@@ -62,7 +62,8 @@ const DE_VENTAS: DefinicionDeReporte[] = [
   ventas({
     clave: 'ventas-sin-descarga',
     titulo: 'Ventas de bienes sin descarga',
-    descripcion: 'Bienes vendidos que todavía no salieron de Inventarios y lo anulado que nunca salió.',
+    descripcion: 'Bienes vendidos que todavía no salieron de la bodega y lo anulado que nunca salió.',
+    requiereModulo: 'inventarios',
     campos: DE_LA_VENTA,
   }),
   ventas({

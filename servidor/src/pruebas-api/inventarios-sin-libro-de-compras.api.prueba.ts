@@ -1,7 +1,8 @@
 /**
  * VCJ-0b: Inventarios funciona con Libro de compras apagado. Una cuenta solo con Inventarios recorre catálogo → entrada →
- * consumo interno → traslado → conteo → cierre; las rutas que nacen del libro responden `requiere_libro_de_compras`, y el
- * consumo interno no se admite en una cuenta que sí tiene el libro.
+ * consumo interno → traslado → conteo → cierre. De lo que nace del libro, la bandeja responde
+ * `requiere_libro_de_compras` y lo demás 403, porque sus permisos no existen sin el módulo (MOD-VIS-4). El consumo
+ * interno no se admite en una cuenta que sí tiene el libro.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cuadreDelKardex } from './soporte/cuadre-del-kardex.js';
@@ -122,9 +123,17 @@ describe('Inventarios con Libro de compras apagado', () => {
     expect(cerrado.estado, JSON.stringify(cerrado.cuerpo)).toBe(200);
   });
 
-  it('la bandeja, las recepciones, las devoluciones y las rebajas piden el libro', async () => {
+  it('la bandeja pide el libro', async () => {
+    for (const ruta of ['por-recibir', 'por-recibir/descartadas']) {
+      const respuesta = await cliente.get(`/api/inventarios/${ruta}`);
+      expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(422);
+      expect(respuesta.cuerpo.error.codigo).toBe('requiere_libro_de_compras');
+    }
+  });
+
+  it('ni el propietario tiene permiso para recibir, devolver, rebajar, descartar, repartir costos o anular', async () => {
+    const anulacion = { motivo: 'Prueba' };
     const llamadas = [
-      cliente.get('/api/inventarios/por-recibir'),
       cliente.get(`/api/inventarios/recepciones?documentoDeCompraId=${ID_AJENO}`),
       cliente.post('/api/inventarios/recepciones', {
         fecha: HOY,
@@ -132,12 +141,14 @@ describe('Inventarios con Libro de compras apagado', () => {
         observaciones: null,
         renglones: [{ lineaId: ID_AJENO, articuloId, cantidad: '1', monto: '1.00' }],
       }),
+      cliente.post(`/api/inventarios/recepciones/${ID_AJENO}/anular`, anulacion),
       cliente.post('/api/inventarios/devoluciones-a-proveedor', {
         fecha: HOY,
         lineaId: ID_AJENO,
         observaciones: null,
         renglones: [{ movimientoDeEntradaId: ID_AJENO, cantidad: '1' }],
       }),
+      cliente.post(`/api/inventarios/devoluciones-a-proveedor/${ID_AJENO}/anular`, anulacion),
       cliente.post('/api/inventarios/rebajas-de-costo', {
         fecha: HOY,
         lineaId: ID_AJENO,
@@ -145,10 +156,14 @@ describe('Inventarios con Libro de compras apagado', () => {
         base: 'valor',
         observaciones: null,
       }),
+      cliente.post(`/api/inventarios/rebajas-de-costo/${ID_AJENO}/anular`, anulacion),
+      cliente.post(`/api/inventarios/por-recibir/${ID_AJENO}/descartar`, { motivo: 'Prueba' }),
+      cliente.post(`/api/inventarios/por-recibir/${ID_AJENO}/devolver`, {}),
+      cliente.post(`/api/inventarios/costos-adicionales/${ID_AJENO}/anular`, anulacion),
     ];
     for (const respuesta of await Promise.all(llamadas)) {
-      expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(422);
-      expect(respuesta.cuerpo.error.codigo).toBe('requiere_libro_de_compras');
+      expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(403);
+      expect(respuesta.cuerpo.error.codigo).toBe('sin_permiso');
     }
   });
 });

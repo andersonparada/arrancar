@@ -72,6 +72,7 @@ export const configuracionDeInventarios: DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'inventarios.salidas.exigir_uso_de_la_obra',
+    requiereModulo: 'activos-fijos',
     descripcion:
       'En una salida a obra de un activo fijo, obliga a decir si es material de obra o mercadería para uso propio (U-6). Apagada, se toma como material de obra.',
     esquema: z.boolean(),
@@ -81,6 +82,7 @@ export const configuracionDeInventarios: DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'inventarios.salidas.avisar_entradas_sin_documento',
+    requiereModulo: 'activos-fijos',
     descripcion:
       'En una salida a obra, avisa (sin bloquear) si algún artículo tiene entradas sin documento de compra en el mes, porque su costo en la obra no tiene factura (U-6).',
     esquema: z.boolean(),
@@ -90,6 +92,7 @@ export const configuracionDeInventarios: DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'inventarios.recepciones.avisar_nota_sin_marca',
+    requiereModulo: ['contabilidad', 'libro-de-compras'],
     descripcion:
       'Con Contabilidad, avisa (sin bloquear) de una nota de crédito sin la marca de inventario de una compra que sí la llevaba (la nota rebajó el gasto y no el inventario): al devolver con ella y al descartar la compra porque ya está en los saldos iniciales.',
     esquema: z.boolean(),
@@ -99,6 +102,7 @@ export const configuracionDeInventarios: DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'inventarios.recepciones.causa_al_descartar_compra_anterior',
+    requiereModulo: 'libro-de-compras',
     descripcion:
       'La causa que viene marcada al descartar una compra emitida antes del inicio de la empresa: ya está en los saldos iniciales, es un gasto, o ninguna para obligar a elegir.',
     esquema: z.enum([...CAUSAS_DE_DESCARTE_DE_COMPRA, 'ninguna']),
@@ -108,6 +112,7 @@ export const configuracionDeInventarios: DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'inventarios.recepciones.meses_para_preguntar_saldo_inicial',
+    requiereModulo: 'libro-de-compras',
     descripcion:
       'Meses desde el inicio de la empresa en que, al descartar una compra, se pregunta si la mercadería ya estaba en el saldo inicial. Pasados (o con 0) la pregunta queda tras un enlace.',
     esquema: z.number().int().min(0).max(24),

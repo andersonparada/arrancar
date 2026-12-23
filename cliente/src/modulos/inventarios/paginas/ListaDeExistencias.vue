@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { Inbox } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
@@ -12,6 +13,7 @@ import { VENTANAS_INVENTARIOS } from '../textos';
 const ventana = VENTANAS_INVENTARIOS.existencias;
 const { filtros, busqueda, cargando, articulos, visibles, hayFiltros, valorTotal, referencias, limpiar } =
   usarExistencias();
+const conCompras = usarSesion().moduloActivo('libro-de-compras');
 </script>
 
 <template>
@@ -38,7 +40,9 @@ const { filtros, busqueda, cargando, articulos, visibles, hayFiltros, valorTotal
       :descripcion="
         hayFiltros
           ? 'Pruebe con otra bodega, categoría o tipo.'
-          : 'Las existencias aparecen al recibir compras desde «Por recibir» o al registrar una entrada en Movimientos.'
+          : conCompras
+            ? 'Las existencias aparecen al recibir compras desde «Por recibir» o al registrar una entrada en Movimientos.'
+            : 'Las existencias aparecen al registrar una entrada en Movimientos.'
       "
     >
       <BotonBase v-if="hayFiltros" variante="secundario" @click="limpiar">Quitar filtros</BotonBase>

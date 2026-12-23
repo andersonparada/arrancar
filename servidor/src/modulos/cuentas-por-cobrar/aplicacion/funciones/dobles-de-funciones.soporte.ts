@@ -55,10 +55,17 @@ export class FuncionesEnMemoria implements FuncionesDeLaEmpresa {
 
 /** Si Bancos está activo en la cuenta; por omisión sí. */
 export class ModulosParaEncenderEnMemoria implements ModulosParaEncender {
-  constructor(public bancos = true) {}
+  constructor(
+    public bancos = true,
+    public inventarios = true,
+  ) {}
 
   async bancosActivo(): Promise<boolean> {
     return this.bancos;
+  }
+
+  async inventariosActivo(): Promise<boolean> {
+    return this.inventarios;
   }
 }
 

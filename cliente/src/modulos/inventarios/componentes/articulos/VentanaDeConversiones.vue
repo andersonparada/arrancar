@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { Plus, Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
@@ -8,7 +9,7 @@ import { opcionesDeRegistros } from '@/modulos/core/utilidades/edicion';
 import type { EdicionDeConversiones } from '../../composables/articulos/edicion-de-conversiones';
 import type { Unidad } from '../../servicios/unidades.api';
 
-/** Cuántas unidades base trae cada unidad de empaque; solo una es la que propone la compra. */
+/** Cuántas unidades base trae cada unidad de empaque; solo una es la que propone la compra, si hay Libro de compras. */
 defineProps<{
   unidadBase: string | null;
   errores: Record<string, string>;
@@ -23,6 +24,7 @@ const emit = defineEmits<{
   'marcar-para-compras': [indice: number];
 }>();
 const edicion = defineModel<EdicionDeConversiones>({ required: true });
+const conCompras = usarSesion().moduloActivo('libro-de-compras');
 </script>
 
 <template>
@@ -40,7 +42,7 @@ const edicion = defineModel<EdicionDeConversiones>({ required: true });
         />
         <CampoTexto v-model="fila.factor" etiqueta="Trae" tipo="number" paso="any" requerido />
         <BotonBase variante="fantasma" pequeno :icono="Trash2" aria-label="Quitar" @click="emit('quitar', indice)" />
-        <label class="col-span-3 -mt-1 flex items-center gap-2 text-sm">
+        <label v-if="conCompras" class="col-span-3 -mt-1 flex items-center gap-2 text-sm">
           <input type="checkbox" :checked="fila.paraCompras" @change="emit('marcar-para-compras', indice)" />
           La que propone la compra
         </label>

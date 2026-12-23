@@ -19,6 +19,8 @@ defineProps<{
   /** Con nombre, el cheque puede seguir en la caja de ese responsable y hay que preguntar. */
   responsableDeLaCaja: string | null;
   avisoDeLaCaja: string | null;
+  /** La cuenta lleva Bancos: ahí se anota la comisión que cobre el banco. */
+  conBancos: boolean;
   /** El cheque se cobró sin caja ni banco. */
   directo: boolean;
   hoy: string;
@@ -70,7 +72,8 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
       </div>
       <p class="text-sm text-tierra-600 dark:text-tierra-300">
         Guarde el cheque con la razón del banco. Entrégueselo al cliente solo cuando pague. Si le cobra un recargo al
-        cliente, emita una nota de débito; la comisión del banco se registra en Bancos.
+        cliente, emita una nota de débito.
+        <template v-if="conBancos">La comisión que le cobre el banco anótela en la cuenta.</template>
       </p>
     </form>
     <template #pie>

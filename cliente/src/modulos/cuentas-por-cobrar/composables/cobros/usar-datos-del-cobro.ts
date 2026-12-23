@@ -64,7 +64,7 @@ export function usarCuentasParaDepositar() {
       cuentas.value = await apiCobros.cuentasParaDepositar();
     } catch {
       motivoDeFalla.value =
-        'No se pudieron traer las cuentas bancarias. Puede que no tenga permiso para verlas en Bancos: pida que se lo habiliten.';
+        'No se pudieron traer las cuentas bancarias. Puede que no tenga permiso para verlas: pida que se lo habiliten.';
     }
   });
   return { cuentas, motivoDeFalla, bancosActivo, opciones: computed(() => opcionesDeCuentas(cuentas.value)) };

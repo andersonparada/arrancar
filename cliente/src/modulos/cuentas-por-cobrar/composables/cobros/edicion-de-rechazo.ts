@@ -47,7 +47,7 @@ export const pideDondeSeDebito = ({ cobro, bancosActivo }: SituacionDelRechazo):
 /** Por qué no se puede registrar; `null` si se puede. */
 export function impedimentoDelRechazo({ cobro, bancosActivo }: SituacionDelRechazo): string | null {
   if (bancosActivo || cobro.movimientoId === null) return null;
-  return 'Este cheque entró por Bancos y el módulo Bancos está apagado. Enciéndalo para registrar el rechazo.';
+  return 'Este cheque se depositó en una cuenta bancaria que ahora no está disponible. Pida a soporte que la active para registrar el rechazo.';
 }
 
 function errorDeLaFecha(fecha: string, minima: string, hoy: string): string | null {
@@ -101,12 +101,13 @@ const fraseDeLosRecibos = (recibos: number): string =>
 
 const hay = (monto: string): boolean => (aCentavos(monto) ?? 0) > 0;
 
-function fraseDelBanco(edicion: EdicionDeRechazo, situacion: SituacionDelRechazo): string {
-  const enBancos = 'Se anota en Bancos un débito «Cheque rechazado» por el total del cheque';
-  if (situacion.cobro.movimientoId !== null) return `${enBancos}, en la misma cuenta donde se depositó.`;
-  if (situacion.bancosActivo && edicion.debito === 'si') return `${enBancos}, en la cuenta que elija.`;
-  if (situacion.bancosActivo && edicion.debito === '') return 'En Bancos pasará lo que indique abajo.';
-  return 'No se anota nada en Bancos.';
+/** Lo que pasa en el banco; `null` si la empresa no lleva cuentas bancarias y el cheque no entró por una. */
+function fraseDelBanco(edicion: EdicionDeRechazo, situacion: SituacionDelRechazo): string | null {
+  const debito = 'Se anota en el banco un débito «Cheque rechazado» por el total del cheque';
+  if (situacion.cobro.movimientoId !== null) return `${debito}, en la misma cuenta donde se depositó.`;
+  if (!situacion.bancosActivo) return null;
+  if (edicion.debito === 'si') return `${debito}, en la cuenta que elija.`;
+  return edicion.debito === '' ? 'En el banco pasará lo que indique abajo.' : 'No se anota nada en el banco.';
 }
 
 /** Lo que va a pasar al confirmar, una frase por consecuencia. */
@@ -126,5 +127,6 @@ export function resumenDelRechazo(
     );
   if (hay(cobro.saldoAFavor))
     frases.push(`Los ${formatearMonto(cobro.saldoAFavor)} que quedaron a favor del cliente dejan de contar.`);
-  return [...frases, fraseDelBanco(edicion, situacion)];
+  const banco = fraseDelBanco(edicion, situacion);
+  return banco ? [...frases, banco] : frases;
 }

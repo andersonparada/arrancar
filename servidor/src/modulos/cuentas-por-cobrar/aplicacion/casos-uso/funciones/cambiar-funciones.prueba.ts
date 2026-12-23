@@ -118,6 +118,13 @@ describe('CambiarFunciones: encender y reglas generales', () => {
     expect(auditoria.entradas).toHaveLength(0);
   });
 
+  it('encender el control de existencias sin Inventarios se rechaza', async () => {
+    funciones.actuales = { ...CON_CAJA, controlDeExistencias: false };
+    modulos.inventarios = false;
+    const encender = cambiar.ejecutar(operador, solicitud({ controlDeExistencias: true }));
+    await expect(encender).rejects.toMatchObject({ codigo: 'existencias_sin_inventarios' });
+  });
+
   it('sin Bancos, fiar y la cartera siguen cambiándose, aun con una caja encendida de antes', async () => {
     modulos.bancos = false;
     funciones.actuales = { ...CON_CAJA, credito: false, cartera: false };

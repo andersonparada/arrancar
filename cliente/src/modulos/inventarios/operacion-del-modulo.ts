@@ -41,7 +41,11 @@ export const RUTAS_DE_OPERACION: RouteRecordRaw[] = [
     path: '/inventarios/movimientos/costo-adicional',
     name: 'inventarios.movimientos.costo-adicional',
     component: () => import('./paginas/FormularioDeCostoAdicional.vue'),
-    meta: { permiso: 'inventarios.costos-adicionales.crear', titulo: VENTANAS_INVENTARIOS.costoAdicional.titulo },
+    meta: {
+      permiso: 'inventarios.costos-adicionales.crear',
+      requiereModulo: 'libro-de-compras',
+      titulo: VENTANAS_INVENTARIOS.costoAdicional.titulo,
+    },
   },
   {
     path: '/inventarios/movimientos/:documentoId',

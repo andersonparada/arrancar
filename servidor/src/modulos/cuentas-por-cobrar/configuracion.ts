@@ -24,6 +24,7 @@ const CONTROLES_DE_EMPRESA: readonly DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'cuentas-por-cobrar.movimientos.tope_de_gasto',
+    requiereModulo: 'bancos',
     descripcion: 'Monto de un gasto desde la caja a partir del cual hace falta comprobante y una segunda persona.',
     esquema: dinero,
     predeterminado: 0,
@@ -39,6 +40,7 @@ const CONTROLES_DE_EMPRESA: readonly DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'cuentas-por-cobrar.inventario.sin_existencia',
+    requiereModulo: 'inventarios',
     descripcion: 'Qué hacer al vender algo sin existencia registrada: bloquear la venta o dejarla por descargar.',
     esquema: z.enum(['bloquear', 'descarga_pendiente']),
     predeterminado: 'descarga_pendiente',
@@ -46,6 +48,7 @@ const CONTROLES_DE_EMPRESA: readonly DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'cuentas-por-cobrar.inventario.lote_vencido',
+    requiereModulo: 'inventarios',
     descripcion:
       'Qué hacer con un lote vencido: no dejar venderlo, o dejar venderlo con la autorización de otra persona. Un lote vencido no se vende al público, ni con autorización: solo como alimento para animales, para reproceso o para reciclaje.',
     esquema: z.enum(['bloquear', 'autorizar']),
@@ -61,6 +64,7 @@ const CONTROLES_DE_EMPRESA: readonly DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'cuentas-por-cobrar.cierre.arqueo_ciego',
+    requiereModulo: 'bancos',
     descripcion: 'Si el arqueo de cierre no muestra lo esperado: según los usuarios de la caja, siempre o nunca.',
     esquema: z.enum(['segun_usuarios', 'siempre', 'nunca']),
     predeterminado: 'segun_usuarios',
@@ -68,6 +72,7 @@ const CONTROLES_DE_EMPRESA: readonly DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'cuentas-por-cobrar.cierre.tolerancia',
+    requiereModulo: 'bancos',
     descripcion: 'Diferencia de caja (en quetzales) que se acepta sin pedir motivo. Máximo Q100.',
     esquema: z.number().nonnegative().max(100).multipleOf(0.01),
     predeterminado: 0,

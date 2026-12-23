@@ -28,6 +28,12 @@ const porNombre = ({ clave, titulo, requerido }: ColumnaPorNombre, opciones: Opc
   opciones,
 });
 
+/** El concepto de gasto lo pone el Libro de compras: sin él la columna no se ofrece. */
+const conceptoDeGasto = (opciones: Opciones): Columna => ({
+  ...porNombre({ clave: 'conceptoDeGastoId', titulo: 'Concepto de gasto', requerido: false }, opciones),
+  requiereModulo: 'libro-de-compras',
+});
+
 /** Las columnas del Excel de los artículos: los mismos datos del formulario, en el mismo orden. */
 export const columnasDeArticulos = (
   opciones: Record<'categoriaId' | 'unidadBaseId' | 'conceptoDeGastoId', Opciones>,
@@ -47,7 +53,7 @@ export const columnasDeArticulos = (
   { clave: 'manejaLotes', titulo: 'Maneja lotes', requerido: true, tipo: 'siNo' },
   { clave: 'manejaVencimiento', titulo: 'Maneja vencimiento', requerido: true, tipo: 'siNo' },
   { clave: 'codigoDeBarras', titulo: 'Código de barras', requerido: false, tipo: 'texto' },
-  porNombre({ clave: 'conceptoDeGastoId', titulo: 'Concepto de gasto', requerido: false }, opciones.conceptoDeGastoId),
+  conceptoDeGasto(opciones.conceptoDeGastoId),
   { clave: 'existenciaMinima', titulo: 'Existencia mínima', requerido: false, tipo: 'decimal' },
   { clave: 'pesoKgPorUnidadBase', titulo: 'Peso en kg por unidad base', requerido: false, tipo: 'decimal' },
   { clave: 'activo', titulo: 'Activo', requerido: true, tipo: 'siNo' },

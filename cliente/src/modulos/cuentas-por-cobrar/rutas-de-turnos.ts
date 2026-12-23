@@ -1,6 +1,7 @@
 import { Clock } from 'lucide-vue-next';
 import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
+import { CON_CAJA } from './requisitos-de-la-caja';
 import { VENTANAS_CUENTAS_POR_COBRAR } from './textos';
 
 const { turnos } = VENTANAS_CUENTAS_POR_COBRAR;
@@ -23,5 +24,6 @@ export const ENTRADAS_DE_TURNOS: EntradaMenu[] = [
     icono: Clock,
     seccion: 'operacion',
     permiso: 'cuentas-por-cobrar.turnos.ver',
+    ...CON_CAJA,
   },
 ];

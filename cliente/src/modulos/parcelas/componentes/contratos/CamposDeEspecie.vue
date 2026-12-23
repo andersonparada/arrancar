@@ -44,7 +44,7 @@ function alElegirUnidad(unidadId: string | number | null | undefined): void {
     <CampoSelector
       v-if="hayArticulos"
       :model-value="edicion.articuloId"
-      etiqueta="Producto de Inventarios con el que se paga"
+      etiqueta="Producto de bodega con el que se paga"
       :opciones="articulos"
       :ayuda="enCantidad ? undefined : 'Si no elige, la renta se calcula con el producto principal de cada ciclo.'"
       :error="errores.articuloId"
@@ -62,7 +62,7 @@ function alElegirUnidad(unidadId: string | number | null | undefined): void {
       <CampoSelector
         v-if="hayUnidades"
         :model-value="edicion.unidadDeEspecieId"
-        etiqueta="Unidad de Inventarios"
+        etiqueta="Unidad de bodega"
         :opciones="unidades"
         :ayuda="unidadFija ? undefined : 'Sin elegirla, escriba la unidad abajo.'"
         :error="errores.unidadDeEspecieId"

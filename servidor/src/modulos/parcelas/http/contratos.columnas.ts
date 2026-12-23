@@ -66,7 +66,7 @@ const columnasDeLaEspecie = ({ articuloId, unidadDeEspecieId }: OpcionesDeContra
   { clave: 'unidadDeEspecie', titulo: 'Unidad de la especie', requerido: false, tipo: 'texto' },
   {
     clave: 'unidadDeEspecieId',
-    titulo: 'Unidad de Inventarios (nombre o símbolo)',
+    titulo: 'Unidad de bodega (nombre o símbolo)',
     requerido: false,
     tipo: 'referencia',
     campoDeNombre: 'unidadDeEspecieNombre',

@@ -36,7 +36,7 @@ describe('formas del cobro', () => {
     expect(valores(sinBancos)).toEqual(['solo_retenciones']);
     expect(formaInicial(entorno(sinBancos))).toBe('solo_retenciones');
     expect(avisoDelCobro(entorno(sinBancos))).toBe(
-      'Aquí solo puede anotar retenciones. Para anotar el dinero que paga un cliente hace falta el módulo Bancos.',
+      'Aquí solo puede anotar retenciones. La empresa no tiene activado cómo anotar aquí el dinero que paga un cliente.',
     );
   });
 
@@ -45,7 +45,7 @@ describe('formas del cobro', () => {
     expect(formasDisponibles(nada)).toEqual([]);
     expect(formaInicial(nada)).toBeNull();
     expect(avisoDelCobro(nada)).toBe(
-      'Todavía no se pueden anotar cobros aquí. Para anotar el dinero que paga un cliente hace falta el módulo Bancos; para descontar una retención, Libro de ventas.',
+      'Todavía no se pueden anotar cobros aquí. La empresa no tiene activado cómo anotar aquí el dinero que paga un cliente. Tampoco se pueden descontar retenciones.',
     );
   });
 
@@ -54,7 +54,7 @@ describe('formas del cobro', () => {
     const enLaCaja = 'El dinero que paga un cliente se anota en Cobro en caja, con un turno abierto';
     expect(avisoDelCobro(entorno(caja))).toBe(`Aquí solo puede anotar retenciones. ${enLaCaja}.`);
     expect(avisoDelCobro(entorno({ ...caja, ...sinLibro }))).toBe(
-      `Todavía no se pueden anotar cobros aquí. ${enLaCaja}. Para descontar una retención hace falta el módulo Libro de ventas.`,
+      `Todavía no se pueden anotar cobros aquí. ${enLaCaja}. Tampoco se pueden descontar retenciones.`,
     );
   });
 

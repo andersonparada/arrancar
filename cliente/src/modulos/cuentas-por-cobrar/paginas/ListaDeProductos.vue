@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Inbox, Plus, SearchX } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import AccionesDeIntercambio from '@/modulos/core/componentes/intercambio/AccionesDeIntercambio.vue';
@@ -9,7 +10,9 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import ExistenciaEnProductos from '../componentes/productos/ExistenciaEnProductos.vue';
 import FiltroDeProductos from '../componentes/productos/FiltroDeProductos.vue';
+import { controlaExistencias } from '../composables/control-de-existencias';
 import { detallesDeProducto } from '../composables/productos/detalles-de-producto';
+import { ayudaSinProductos, tiposParaFiltrar } from '../composables/productos/opciones-de-producto';
 import { usarListaDeProductos } from '../composables/productos/usar-lista-de-productos';
 import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 
@@ -19,6 +22,7 @@ const PERMISOS_DE_INTERCAMBIO = {
   exportar: 'cuentas-por-cobrar.productos.exportar',
 };
 const router = useRouter();
+const sesion = usarSesion();
 const { registros, visibles, cargando, cargar, filtro, hayFiltro, limpiarFiltro, verPorVincular, intercambio } =
   usarListaDeProductos();
 </script>
@@ -45,7 +49,7 @@ const { registros, visibles, cargando, cargar, filtro, hayFiltro, limpiarFiltro,
       v-else-if="!registros.length"
       :icono="Inbox"
       titulo="Todavía no hay productos"
-      descripcion="Registre lo que vende: artículos de Inventarios, platillos, servicios, bienes sin control de existencia o combos. También puede importarlos desde Excel."
+      :descripcion="ayudaSinProductos(controlaExistencias(sesion))"
     >
       <BotonBase
         v-permiso="'cuentas-por-cobrar.productos.crear'"
@@ -57,7 +61,15 @@ const { registros, visibles, cargando, cargar, filtro, hayFiltro, limpiarFiltro,
     </EstadoVacio>
     <template v-else>
       <ExistenciaEnProductos :productos="registros" :recargar="cargar" @ver-por-vincular="verPorVincular" />
-      <FiltroDeProductos v-model="filtro" />
+      <FiltroDeProductos
+        v-model="filtro"
+        :tipos="
+          tiposParaFiltrar(
+            controlaExistencias(sesion),
+            registros.map((r) => r.tipo),
+          )
+        "
+      />
       <EstadoVacio
         v-if="!visibles.length"
         :icono="SearchX"

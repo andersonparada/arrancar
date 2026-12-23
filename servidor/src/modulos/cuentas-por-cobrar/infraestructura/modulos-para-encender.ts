@@ -8,9 +8,17 @@ import type { ModulosParaEncender } from '../aplicacion/funciones/revisor-al-enc
 export class ModulosParaEncenderEnRegistro implements ModulosParaEncender {
   private readonly modulosActivos = new ModulosActivosDeLaCuentaEnRegistro();
 
-  /** Toma el candado compartido de los módulos de la cuenta hasta el fin de la transacción: Bancos no se apaga a mitad. */
-  async bancosActivo({ cuentaId }: Operador): Promise<boolean> {
+  bancosActivo(operador: Operador): Promise<boolean> {
+    return this.activo(operador, 'bancos');
+  }
+
+  inventariosActivo(operador: Operador): Promise<boolean> {
+    return this.activo(operador, 'inventarios');
+  }
+
+  /** Toma el candado compartido de los módulos de la cuenta hasta el fin de la transacción: no se apagan a mitad. */
+  private async activo({ cuentaId }: Operador, modulo: string): Promise<boolean> {
     await tomarCandadoCompartidoDeModulos(transaccionEnCurso(), cuentaId);
-    return (await this.modulosActivos.activosPara(cuentaId)).has('bancos');
+    return (await this.modulosActivos.activosPara(cuentaId)).has(modulo);
   }
 }

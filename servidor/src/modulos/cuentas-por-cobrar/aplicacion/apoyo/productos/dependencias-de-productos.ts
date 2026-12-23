@@ -3,7 +3,9 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { ProductoInvalido, type Producto } from '../../../dominio/producto.js';
 import type { SolicitudDeProducto } from '../../dto/producto.dto.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { ConsultasProductos } from '../../puertos/consultas-productos.js';
+import type { ModulosDeLaVenta } from '../../puertos/puertos-de-descarga.js';
 import type { ReferenciasDeProducto } from '../../puertos/referencias-de-producto.js';
 import type { RepositorioProductos } from '../../puertos/repositorio-productos.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
@@ -15,6 +17,7 @@ export interface DependenciasDeProductos {
   consultas: ConsultasProductos;
   referencias: ReferenciasDeProducto;
   auditoria: Auditoria;
+  modulos: ModulosDeLaVenta;
 }
 
 /** @throws RecursoNoEncontrado si no existe o no es de la empresa. */
@@ -22,6 +25,19 @@ export async function productoExistente(repositorio: RepositorioProductos, id: s
   const producto = await repositorio.buscar(Identificador.desde(id));
   if (!producto) throw new RecursoNoEncontrado('El producto');
   return producto;
+}
+
+/**
+ * Un producto que sale de la bodega solo se registra, o se ata a otro artículo, con Inventarios: la pantalla no ofrece
+ * ese tipo sin él. Lo ya guardado se puede seguir editando.
+ * @throws RequiereInventarios
+ */
+export async function exigirModuloDelArticulo(
+  modulos: ModulosDeLaVenta,
+  operador: Operador,
+  cambio: { articuloId: string | null; anterior: string | null },
+): Promise<void> {
+  if (cambio.articuloId && cambio.articuloId !== cambio.anterior) await modulos.exigirActivos(operador);
 }
 
 async function verificarArticulo(referencias: ReferenciasDeProducto, solicitud: SolicitudDeProducto): Promise<void> {

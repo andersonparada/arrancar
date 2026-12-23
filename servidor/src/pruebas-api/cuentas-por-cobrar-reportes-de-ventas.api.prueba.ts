@@ -66,12 +66,12 @@ beforeAll(async () => {
 });
 
 /** Permisos directos de la cuenta; así no se crean más usuarios (el inicio de sesión tiene límite). */
-async function dar(usuarioId: string, permisos: string[]): Promise<void> {
+async function dar(usuarioId: string, permisos: string[], modulo: string = P): Promise<void> {
   for (const permiso of permisos) {
     await comoPropietario('insert into core.usuario_permisos (cuenta_id, usuario_id, permiso) values ($1, $2, $3)', [
       e.cuenta.cuentaId,
       usuarioId,
-      `${P}.${permiso}`,
+      `${modulo}.${permiso}`,
     ]);
   }
 }
@@ -220,10 +220,7 @@ describe('historial de funciones apagadas', () => {
 
   beforeAll(async () => {
     await dar(e.encargadoId, ['funciones.configurar']);
-    await comoPropietario(
-      "insert into core.usuario_permisos (cuenta_id, usuario_id, permiso) values ($1, $2, 'usuarios.editar')",
-      [e.cuenta.cuentaId, e.encargadoId],
-    );
+    await dar(e.encargadoId, ['editar'], 'usuarios');
     segunda = await adoptarSuContrasena(e.encargado);
     await envejecerElAcceso(e.cuenta.cuentaId, e.cuenta.empresaId);
     const apagar = await e.dueno.put(RUTA_DE_FUNCIONES, {
@@ -234,6 +231,8 @@ describe('historial de funciones apagadas', () => {
     expect(apagar.estado, JSON.stringify(apagar.cuerpo)).toBe(200);
     await abrirTurno(e, '0.00');
     await vender(e, deCien(e));
+    // Encender el control de existencias exige Inventarios; se activa aquí para no cambiar lo vendido arriba.
+    await entorno.soporte.put(`/api/plataforma/cuentas/${e.cuenta.cuentaId}/modulos/inventarios`);
     const encender = await e.dueno.put(RUTA_DE_FUNCIONES, {
       ...APAGADA,
       controlDeExistencias: true,
