@@ -101,9 +101,20 @@ export interface Contrato extends RentaDeContrato {
   debeInscribirse: boolean;
 }
 
+/** Una división que el contrato cubre por incluir completo a su terreno. */
+export interface DivisionCubierta {
+  parcelaId: string;
+  madreId: string;
+  codigo: string;
+  nombre: string;
+  /** El contrato que hoy manda en ella en vez de este; nulo si manda este. */
+  mandaOtro: { contratoId: string; numero: number; hasta: string | null } | null;
+}
+
 /** La ficha: el contrato con los avisos que no bloquean y las notas fijas que redacta el servidor. */
 export interface FichaDeContrato extends Contrato {
   avisos: string[];
+  divisiones: DivisionCubierta[];
   notas: string[];
 }
 
@@ -135,6 +146,8 @@ export interface CatalogosDeContratos {
 export interface ParcelaDeCatalogo {
   id: string;
   localidadId: string;
+  /** El terreno del que es división; nulo si no lo es. */
+  parcelaMadreId: string | null;
   codigo: string;
   nombre: string;
 }

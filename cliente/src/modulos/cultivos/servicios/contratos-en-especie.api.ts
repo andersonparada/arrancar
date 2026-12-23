@@ -24,6 +24,15 @@ export interface ContratoParaRenta {
   parcelas: Array<{ parcelaId: string; codigo: string; nombre: string }>;
 }
 
+/** Una división que entra con el terreno del contrato, y el contrato que hoy manda en ella en vez de este. */
+export interface LoteDeContrato {
+  parcelaId: string;
+  madreId: string;
+  codigo: string;
+  nombre: string;
+  mandaOtro: { numero: number } | null;
+}
+
 export class ApiContratosParaRenta {
   constructor(private readonly http: ClienteHttp) {}
 
@@ -36,6 +45,12 @@ export class ApiContratosParaRenta {
       this.http.obtener<ContratoParaRenta[]>('/parcelas/contratos', { lado: 'recibido', estado });
     const [vigentes, terminados] = await Promise.all([pedir('vigente'), pedir('terminado')]);
     return [...vigentes, ...terminados];
+  }
+
+  /** Las divisiones que cubre el contrato: la siembra puede estar en ellas y no en la parcela escrita. */
+  async lotes(contratoId: string): Promise<LoteDeContrato[]> {
+    const ficha = await this.http.obtener<{ divisiones: LoteDeContrato[] }>(`/parcelas/contratos/${contratoId}`);
+    return ficha.divisiones;
   }
 }
 

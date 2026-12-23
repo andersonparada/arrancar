@@ -93,7 +93,7 @@ const destino = { localidadId: 'loc', parcelasDelCiclo: ['p1', 'p2'] };
 
 describe('exigirContratoDeRenta', () => {
   it('acepta un ciclo sembrado en una división de la parcela del contrato', () => {
-    const division = { parcelaId: 'p2', madreId: 'p9', activa: true, superficieUtilM2: null };
+    const division = { parcelaId: 'p2', nombre: 'Lote 2', madreId: 'p9', activa: true, superficieUtilM2: null };
     const delTerreno = contrato({ parcelaIds: ['p9'], divisiones: [{ ...division, madreSuperficieUtilM2: null }] });
 
     expect(() => exigirContratoDeRenta(delTerreno, { mes: '2026-05-01', destino })).not.toThrow();

@@ -7,6 +7,7 @@ import {
   alternarParcela,
   contrapartesParaElegir,
   filtrarParcelas,
+  hayDivisiones,
   parcelasDeLaLocalidad,
   parcelasParaElegir,
 } from './parcelas-del-contrato';
@@ -22,6 +23,13 @@ describe('parcelas para elegir en un contrato', () => {
 
     expect(parcelasDeLaLocalidad(catalogo, 'l1').map(({ id }) => id)).toEqual(['a']);
     expect(parcelasDeLaLocalidad(catalogo, null)).toEqual([]);
+  });
+
+  it('solo hay divisiones si alguna parcela es parte de otra', () => {
+    const terreno = { ...parcela('a', 'P-1'), localidadId: 'l1', parcelaMadreId: null };
+
+    expect(hayDivisiones([terreno])).toBe(false);
+    expect(hayDivisiones([terreno, { ...terreno, id: 'b', parcelaMadreId: 'a' }])).toBe(true);
   });
 
   it('al editar, las parcelas que el contrato cubre y siguen activas no salen marcadas como inactivas', () => {

@@ -1,35 +1,25 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { Coins, Wheat } from 'lucide-vue-next';
-import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import { Coins } from 'lucide-vue-next';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { nombreDeOrigen } from '../../composables/labores/costos-del-ciclo';
 import type { usarCostosDelCiclo } from '../../composables/labores/usar-costos-del-ciclo';
+import AvisosDelCosto from './AvisosDelCosto.vue';
 
 /** La pestaña Costos: el costo real del ciclo, lo que suma cada origen y cada fila del auxiliar (nunca se borra: anular suma una fila contraria). */
 const props = defineProps<{ auxiliar: ReturnType<typeof usarCostosDelCiclo> }>();
 const { costos, cargando, totales } = props.auxiliar;
-const hayAvisoDeRenta = computed(() => costos.value.avisos?.some((a) => a.codigo === 'renta_en_especie_sin_devengar'));
+const { visibles, cuantosOcultos } = props.auxiliar.avisos;
 </script>
 
 <template>
-  <div v-if="costos.avisos?.length" class="mb-4 space-y-2" role="region" aria-label="Avisos del costo">
-    <p
-      v-for="aviso in costos.avisos"
-      :key="aviso.mensaje"
-      class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200"
-      role="note"
-    >
-      {{ aviso.mensaje }}
-    </p>
-    <span v-if="hayAvisoDeRenta" v-permiso="'cultivos.asignaciones.crear'" class="inline-block">
-      <RouterLink :to="{ name: 'cultivos.renta-en-especie' }" class="contents">
-        <BotonBase variante="secundario" pequeno :icono="Wheat">Devengar la renta en especie</BotonBase>
-      </RouterLink>
-    </span>
-  </div>
+  <AvisosDelCosto
+    :avisos="visibles"
+    :ocultos="cuantosOcultos"
+    @ocultar="auxiliar.avisos.ocultar"
+    @mostrar="auxiliar.avisos.mostrarOcultos"
+  />
   <p v-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
   <EstadoVacio
     v-else-if="!costos.filas.length"

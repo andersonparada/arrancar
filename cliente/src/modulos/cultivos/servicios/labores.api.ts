@@ -103,6 +103,8 @@ export interface CostoDelCiclo {
 export interface AvisoDeCostos {
   codigo: string;
   mensaje: string;
+  /** Solo en el aviso de una división: de qué contrato es. */
+  contratoId?: string;
 }
 
 export interface CostosDelCiclo {

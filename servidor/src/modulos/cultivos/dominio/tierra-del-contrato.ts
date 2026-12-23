@@ -2,6 +2,7 @@
  * Qué tierra de una siembra es de un contrato, con las divisiones que cubre por incluir completo su terreno
  * (`diseno-centros-de-costo.md` §5.3). Parcelas resuelve qué contrato manda en cada parcela y cada día.
  */
+import { nombrarConResto } from '../../core/compartido/dominio/nombrar-con-resto.js';
 import type { ContratoDeRenta, DivisionDeContrato } from '../../core/contratos/parcelas.contratos.js';
 
 type TierraDeContrato = Pick<ContratoDeRenta, 'parcelaIds' | 'divisiones'>;
@@ -32,6 +33,23 @@ export function mandaEnElRango(
       (hasta === null || tramo.desde <= hasta) &&
       (tramo.hasta === null || desde === null || tramo.hasta >= desde),
   );
+}
+
+/**
+ * El aviso de anotar renta donde ese mes rige otro contrato: la tierra de la siembra que es de este contrato (por
+ * escrito o por ser división) y en la que no manda ningún día del mes. No impide anotarla.
+ */
+export function avisosDeLotesConOtroContrato(
+  contrato: TierraDeContrato & Pick<ContratoDeRenta, 'cubiertas' | 'numero'>,
+  parcelas: readonly string[],
+  mes: string,
+): Array<{ codigo: 'lote_con_otro_contrato'; mensaje: string }> {
+  const delMes = { desde: mes, hasta: `${mes.slice(0, 7)}-31` };
+  const ajenas = parcelas.filter((id) => tieneTierraDe(contrato, [id]) && !mandaEnElRango(contrato, id, delMes));
+  if (ajenas.length === 0) return [];
+  const nombres = ajenas.map((id) => contrato.divisiones.find((d) => d.parcelaId === id)?.nombre ?? 'una parcela');
+  const mensaje = `En ${nombrarConResto(nombres)} ese mes manda otro contrato: revise que esta renta sea del contrato ${contrato.numero}.`;
+  return [{ codigo: 'lote_con_otro_contrato', mensaje }];
 }
 
 const centesimas = (superficie: string): number => Math.round(Number(superficie) * 100);

@@ -20,6 +20,7 @@ defineProps<{
   ciclos: OpcionDeRegistro[];
   rubros: OpcionDeRegistro[];
   articulos: OpcionDeRegistro[];
+  avisoDeLotes: string | null;
 }>();
 const emit = defineEmits<{ cerrar: []; devengar: [] }>();
 const edicion = defineModel<EdicionDeRenta>({ required: true });
@@ -65,6 +66,9 @@ const ayudaDeCantidad = computed(() => {
       <p v-if="enCiclo && ciclos.length <= 1" class="text-sm text-amber-800 dark:text-amber-300" role="note">
         No hay ciclos abiertos sobre las parcelas de este contrato. Cree el ciclo primero, o cargue la renta a la bolsa
         común.
+      </p>
+      <p v-if="enCiclo && avisoDeLotes" class="text-sm text-amber-800 dark:text-amber-300" role="status">
+        {{ avisoDeLotes }}
       </p>
       <CampoSelector v-model="edicion.rubroId" etiqueta="Rubro" :opciones="rubros" requerido :error="errores.rubroId" />
       <CampoSelector

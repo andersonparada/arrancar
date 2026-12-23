@@ -17,14 +17,26 @@ import {
   type EdicionDeRenta,
 } from './edicion-de-renta';
 import { nombreDelMes, primerDiaDelMes } from './meses-de-renta';
-import { hoyLocal, opcionesDeArticulos, opcionesDeCiclosDelContrato, opcionesDeMeses } from './opciones-de-renta';
+import {
+  avisoDeLotesDeOtroContrato,
+  hoyLocal,
+  opcionesDeArticulos,
+  opcionesDeCiclosDelContrato,
+  opcionesDeMeses,
+} from './opciones-de-renta';
+import { usarLotesDelContrato } from './usar-lotes-del-contrato';
 
 /** Lo que se puede elegir en la ventana y el resumen de lo elegido. */
 function usarOpcionesDeRenta(edicion: Ref<EdicionDeRenta>, articulos: Ref<ArticuloParaProducto[]>) {
   const catalogos = usarCatalogosDeCultivos();
+  const lotes = usarLotesDelContrato(() => edicion.value.contrato?.id ?? null);
   const opcionesDeCiclo = computed(() =>
-    opcionesDeCiclosDelContrato(catalogos.value.ciclosParaLabor, edicion.value.contrato),
+    opcionesDeCiclosDelContrato(catalogos.value.ciclosParaLabor, edicion.value.contrato, lotes.value),
   );
+  const avisoDeLotes = computed(() => {
+    const elegido = catalogos.value.ciclosParaLabor.find(({ id }) => id === edicion.value.cicloId);
+    return edicion.value.destino === 'ciclo' ? avisoDeLotesDeOtroContrato(elegido, lotes.value) : null;
+  });
   const opcionesDeRubro = computed(() => opcionesDeRubros(catalogos.value.rubros));
   const opcionesDeArticulo = computed(() => opcionesDeArticulos(articulos.value));
   const opcionesDeMes = computed(() => opcionesDeMeses(edicion.value.contrato, hoyLocal()));
@@ -38,7 +50,7 @@ function usarOpcionesDeRenta(edicion: Ref<EdicionDeRenta>, articulos: Ref<Articu
           articulo: textoDeOpcion(opcionesDeArticulo.value, edicion.value.articuloId),
         }),
   );
-  return { opcionesDeCiclo, opcionesDeRubro, opcionesDeArticulo, opcionesDeMes, falta, resumen };
+  return { opcionesDeCiclo, opcionesDeRubro, opcionesDeArticulo, opcionesDeMes, avisoDeLotes, falta, resumen };
 }
 
 /** Dice que se devengó y repite los avisos del servidor (p. ej. la fecha que pasó a un período abierto). */

@@ -28,8 +28,7 @@ export interface ContratosDeRenta {
 export interface ContratoDeDivision {
   contratoId: string;
   numero: number;
-  parcelaId: string;
-  parcelaNombre: string;
+  parcelaNombres: string[];
 }
 
 /** Cómo la empresa quiere la renta en especie: sus seis variables de configuración, a nivel de empresa. */

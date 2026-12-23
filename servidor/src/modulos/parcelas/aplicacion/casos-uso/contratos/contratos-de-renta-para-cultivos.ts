@@ -25,6 +25,7 @@ export function divisionesDelContrato(
   const completas = parcelas.filter(({ superficieM2 }) => superficieM2 === null).map(({ parcelaId }) => parcelaId);
   return divisionesDe(completas, arbol).map((nodo) => ({
     parcelaId: nodo.parcelaId,
+    nombre: nodo.nombre,
     madreId: nodo.madreId,
     activa: nodo.activa,
     superficieUtilM2: nodo.superficieUtilM2,

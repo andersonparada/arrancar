@@ -7,7 +7,11 @@ import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import { llevaRenta, type EdicionDeContrato } from '../../composables/contratos/edicion-de-contrato';
 import { AVISO_DE_EDICION } from '../../composables/contratos/mensajes-de-contrato';
 import { OPCIONES_DE_CLASE, OPCIONES_DE_LADO } from '../../composables/contratos/opciones-de-contrato';
-import { parcelasParaElegir } from '../../composables/contratos/parcelas-del-contrato';
+import {
+  AYUDA_DE_DIVISIONES,
+  hayDivisiones,
+  parcelasParaElegir,
+} from '../../composables/contratos/parcelas-del-contrato';
 import type { ReferenciasDeContrato } from '../../composables/contratos/usar-referencias-de-contrato';
 import type { ParcelaDeContrato } from '../../servicios/contratos.api';
 import CamposDeRenta from './CamposDeRenta.vue';
@@ -27,6 +31,10 @@ const props = defineProps<{
 const edicion = defineModel<EdicionDeContrato>({ required: true });
 const esNuevo = computed(() => edicion.value.id === null);
 const parcelas = computed(() => parcelasParaElegir(props.referencias.parcelas, props.cubiertas));
+/** Un contrato otorgado no baja a las divisiones: la ayuda es solo para la tierra que se recibe. */
+const ayudaDeDivisiones = computed(() =>
+  edicion.value.lado === 'recibido' && hayDivisiones(props.referencias.parcelas) ? AYUDA_DE_DIVISIONES : undefined,
+);
 </script>
 
 <template>
@@ -109,6 +117,7 @@ const parcelas = computed(() => parcelasParaElegir(props.referencias.parcelas, p
         :hay-localidad="Boolean(edicion.localidadId)"
         :error="errores.parcelas"
         :errores="errores"
+        :ayuda="ayudaDeDivisiones"
       />
     </section>
 

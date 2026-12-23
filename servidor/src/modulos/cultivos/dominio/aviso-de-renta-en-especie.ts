@@ -1,3 +1,5 @@
+import { nombrarConResto } from '../../core/compartido/dominio/nombrar-con-resto.js';
+
 /** Un contrato recibido y vigente con renta en especie sobre una parcela del ciclo. */
 export interface ContratoEnEspecieDelCiclo {
   contratoId: string;
@@ -9,6 +11,8 @@ export interface ContratoEnEspecieDelCiclo {
 export interface AvisoDeRentaEnEspecie {
   codigo: 'renta_en_especie_sin_devengar' | 'contrato_en_una_division';
   mensaje: string;
+  /** De qué contrato es el aviso de una división: con él la pantalla recuerda que ya se revisó. */
+  contratoId?: string;
 }
 
 /**
@@ -34,13 +38,16 @@ export function avisosDeRentaEnEspecie(
  * que revisen si falta anotar esa renta. No sale si la siembra ya tiene renta de ese contrato.
  */
 export function avisosDeRentaEnDivisiones(
-  contratos: ReadonlyArray<{ contratoId: string; numero: number; parcelaNombre: string }>,
+  contratos: ReadonlyArray<{ contratoId: string; numero: number; parcelaNombres: string[] }>,
   contratosConRenta: ReadonlySet<string>,
 ): AvisoDeRentaEnEspecie[] {
   return contratos
     .filter((contrato) => !contratosConRenta.has(contrato.contratoId))
-    .map(({ numero, parcelaNombre }) => ({
+    .map(({ contratoId, numero, parcelaNombres }) => ({
       codigo: 'contrato_en_una_division',
-      mensaje: `Parte de esta siembra está en ${parcelaNombre}, que tiene el contrato ${numero}. Revise si falta anotar esa renta.`,
+      contratoId,
+      mensaje: `Parte de esta siembra está en ${nombrarConResto(parcelaNombres)}, que ${
+        parcelaNombres.length === 1 ? 'tiene' : 'tienen'
+      } el contrato ${numero}. Revise si falta anotar esa renta.`,
     }));
 }
