@@ -1,4 +1,13 @@
-import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { FilaDeReporte } from '../dto/reporte.dto.js';
+import {
+  columna,
+  NOTA_DE_ALCANCE,
+  type DefinicionDeReporte,
+  type FiltroDeLectura,
+  type FuentesDeReporte,
+  type LecturaDeReporte,
+} from './definicion-de-reporte.js';
 import { NOTA_DEL_EFECTIVO_EN_CUSTODIA, seccionDeRetirosAbiertos } from './retiros-abiertos.js';
 
 /** Por destino, localidad y departamento, con lo que quedó por asignar (§3.14). */
@@ -20,7 +29,6 @@ export const costoDeLaManoDeObra: DefinicionDeReporte = {
   notas: [
     NOTA_DE_ALCANCE,
     'La cuota laboral del IGSS que asume la empresa no es costo de la mano de obra: no entra en el total.',
-    'Por ciclo y por labor llegará con los módulos de Cultivos y Ganadería, que aún no reparten el costo.',
   ],
   leer: (fuentes, _operador, filtro) => fuentes.consultas.costoDeLaManoDeObra(filtro),
 };
@@ -48,6 +56,31 @@ export const saldosDeProvisiones: DefinicionDeReporte = {
   leer: (fuentes, _operador, filtro) => fuentes.consultas.saldosDeProvisiones(filtro),
 };
 
+const NOTA_DEL_PAGADO_DE_UN_RETIRO = `En el efectivo de un retiro, «pagado» es solo lo entregado con firma o huella; lo repartido y sin entregar sale en «Por pagar: pendiente de entrega (en custodia)». ${NOTA_DEL_EFECTIVO_EN_CUSTODIA}`;
+
+const esDeUnRetiro = ({ forma }: FilaDeReporte): boolean =>
+  forma === 'Efectivo de un retiro' || String(forma).startsWith('Por pagar: pendiente de entrega');
+
+/** Los retiros solo se nombran si la empresa lleva Bancos o si ya hay efectivo de retiros que mostrar. */
+async function leerSueldosPagadosYPorPagar(
+  fuentes: FuentesDeReporte,
+  operador: Operador,
+  filtro: FiltroDeLectura,
+): Promise<LecturaDeReporte> {
+  const filas = await fuentes.consultas.sueldosPagadosYPorPagar(filtro);
+  const abiertos = filtro.verPagos ? await fuentes.consultas.retirosAbiertos(filtro) : [];
+  const conRetiros = filtro.conBancos || abiertos.length > 0;
+  const notas = conRetiros || filas.some(esDeUnRetiro) ? [NOTA_DEL_PAGADO_DE_UN_RETIRO] : [];
+  if (!conRetiros) return { filas, notas };
+  if (!filtro.verPagos) {
+    return { filas, notas: [...notas, 'Los retiros de efectivo abiertos se ven con el permiso de ver pagos.'] };
+  }
+  const politica = await fuentes.politicaDeContingencia.leer(operador);
+  const entera = await fuentes.consultas.veLaEmpresaEntera();
+  const seccion = seccionDeRetirosAbiertos(abiertos, { entera, diasParaAviso: politica.diasParaAvisoDeRetiro });
+  return { filas, notas, secciones: [seccion] };
+}
+
 /** Por planilla y forma de pago, con lo que falta pagar. */
 export const sueldosPagadosYPorPagar: DefinicionDeReporte = {
   clave: 'sueldos-pagados-y-por-pagar',
@@ -65,21 +98,8 @@ export const sueldosPagadosYPorPagar: DefinicionDeReporte = {
   notas: [
     NOTA_DE_ALCANCE,
     'Cada planilla sale con una fila por forma de pago usada y otra «Por pagar» con lo que falta. El pago en efectivo sin banco sale con quien pagó.',
-    `En el efectivo de un retiro, «pagado» es solo lo entregado con firma o huella; lo repartido y sin entregar sale en «Por pagar: pendiente de entrega (en custodia)». ${NOTA_DEL_EFECTIVO_EN_CUSTODIA}`,
   ],
-  leer: async (fuentes, operador, filtro) => {
-    const filas = await fuentes.consultas.sueldosPagadosYPorPagar(filtro);
-    if (!filtro.verPagos)
-      return { filas, notas: ['Los retiros de efectivo abiertos se ven con el permiso de ver pagos.'] };
-    const { consultas } = fuentes;
-    const politica = await fuentes.politicaDeContingencia.leer(operador);
-    const abiertos = await consultas.retirosAbiertos(filtro);
-    const entera = await consultas.veLaEmpresaEntera();
-    return {
-      filas,
-      secciones: [seccionDeRetirosAbiertos(abiertos, { entera, diasParaAviso: politica.diasParaAvisoDeRetiro })],
-    };
-  },
+  leer: leerSueldosPagadosYPorPagar,
 };
 
 /** Las prestaciones de los finiquitos: por grupo, trabajador, causa y prestación (§23.4.7). */

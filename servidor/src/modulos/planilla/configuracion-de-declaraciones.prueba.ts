@@ -8,7 +8,7 @@ describe('configuración de las declaraciones', () => {
     );
 
     expect(variable?.descripcion).toMatch(
-      /Rige solo en Planilla: quien puede ver los movimientos de Bancos o las partidas y reportes de Contabilidad ve ahí el pago al IGSS y a la SAT\.$/,
+      /Rige solo en Planilla: quien puede ver los movimientos del banco o las partidas y reportes contables ve ahí el pago al IGSS y a la SAT\.$/,
     );
   });
 });

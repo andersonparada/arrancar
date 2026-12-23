@@ -144,7 +144,7 @@ function fraseDelDinero(edicion: EdicionDeAbono, cuenta: string): string {
   if (!edicion.porDeposito) {
     return `Se registra que ${edicion.persona} devolvió ${monto} en efectivo, recibidos por ${edicion.recibidoPor.trim()}.`;
   }
-  return `Se registra que ${edicion.persona} devolvió ${monto} con un depósito en ${cuenta}; Bancos anota la nota de crédito.`;
+  return `Se registra que ${edicion.persona} devolvió ${monto} con un depósito en ${cuenta}; se anota la nota de crédito en el libro de bancos.`;
 }
 
 /** Lo que se le dice a quien va a registrar el abono, con el saldo antes y después. */
@@ -183,3 +183,9 @@ export const ordenarAbonos = (abonos: Abono[]): Abono[] =>
       b.fecha.localeCompare(a.fecha) ||
       b.id.localeCompare(a.id),
   );
+
+/** Lo que pasa al anular un abono; el movimiento del depósito solo se menciona si la empresa lleva bancos. */
+export function avisoAlAnularAbono(conBancos: boolean): string {
+  const deposito = conBancos ? ', si entró por depósito, se anula su movimiento en el banco' : '';
+  return `El saldo vuelve a subir${deposito}. Si este abono había terminado el descuento, se reabre.`;
+}

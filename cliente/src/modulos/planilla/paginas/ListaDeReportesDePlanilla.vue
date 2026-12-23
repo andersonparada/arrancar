@@ -5,7 +5,12 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import TarjetaDeReporte from '@/modulos/core/componentes/reportes/TarjetaDeReporte.vue';
-import { TITULOS_DE_GRUPO, reportesVisibles, type GrupoDeReportes } from '../composables/reportes/catalogo-de-reportes';
+import {
+  TITULOS_DE_GRUPO,
+  descripcionDelReporte,
+  reportesVisibles,
+  type GrupoDeReportes,
+} from '../composables/reportes/catalogo-de-reportes';
 import { VENTANAS_PLANILLA } from '../textos';
 
 const ventana = VENTANAS_PLANILLA.reportes;
@@ -54,7 +59,7 @@ const sinMontos = computed(() => !sesion.puede('planilla.montos.ver'));
         <li v-for="reporte in grupo.reportes" :key="reporte.clave">
           <TarjetaDeReporte
             :titulo="reporte.titulo"
-            :descripcion="reporte.descripcion"
+            :descripcion="descripcionDelReporte(reporte, sesion.moduloActivo('bancos'))"
             :destino="`/planilla/reportes/${reporte.clave}`"
             :icono="FileText"
           />

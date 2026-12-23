@@ -8,7 +8,7 @@ import {
 } from '../../composables/descuentos/abono-de-descuento';
 import { fechaDeHoy } from '../../composables/cifras/fecha-de-hoy';
 
-/** Los datos de un abono nuevo: en efectivo, quién lo recibió; con Bancos, la cuenta donde entró el depósito. */
+/** Los datos de un abono nuevo: en efectivo, quién lo recibió; si la empresa lleva bancos, la cuenta donde entró el depósito. */
 defineProps<{
   errores: Record<string, string>;
   cuentas: OpcionBuscable<string>[];
@@ -59,8 +59,8 @@ const hoy = fechaDeHoy();
       <p v-if="!cuentas.length" class="text-sm text-amber-800 dark:text-amber-200" role="status">
         {{
           puedeVerCuentas
-            ? 'No hay cuentas en quetzales activas: créelas en Bancos.'
-            : 'Su usuario no puede ver las cuentas de Bancos: pida el permiso o que otra persona registre el abono.'
+            ? 'No hay cuentas en quetzales activas: créelas en Cuentas bancarias.'
+            : 'Su usuario no puede ver las cuentas bancarias: pida el permiso o que otra persona registre el abono.'
         }}
       </p>
       <CampoTexto

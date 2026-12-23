@@ -31,12 +31,16 @@ function lineaDelPerdon(
 }
 
 /** Anular por error no condona; en daños se reversa la partida y en lo demás la salida del dinero se revisa aparte. */
-const lineasPorError = ({ subtipoDeDeuda }: Descuento): string[] => [
-  'No se le perdona nada: la deuda queda como si no se hubiera registrado. Hacen falta los permisos de anular y de condonar.',
-  subtipoDeDeuda === 'danos'
-    ? 'Contabilidad reversa las partidas de la deuda con la fecha de hoy.'
-    : 'Si ya registró la salida del dinero o la venta contra esta cuenta, revísela con su contador.',
-];
+const lineasPorError = ({ subtipoDeDeuda }: Descuento, conContabilidad: boolean): string[] => {
+  const sinPerdon =
+    'No se le perdona nada: la deuda queda como si no se hubiera registrado. Hacen falta los permisos de anular y de condonar.';
+  if (!conContabilidad) return [sinPerdon];
+  const partidas =
+    subtipoDeDeuda === 'danos'
+      ? 'La contabilidad reversa las partidas de la deuda con la fecha de hoy.'
+      : 'Si ya registró la salida del dinero o la venta contra esta cuenta, revísela con su contador.';
+  return [sinPerdon, partidas];
+};
 
 const SOLO_SIN_DESCONTAR = 'Solo se puede si ninguna planilla aprobada lo descontó.';
 const LINEA_DE_ANULAR = `Se anula como si no se hubiera registrado. ${SOLO_SIN_DESCONTAR}`;
@@ -53,12 +57,15 @@ interface Eleccion {
   porError?: EdicionDeAnulacionPorError | undefined;
   persona?: string | undefined;
   bancosActivo?: boolean | undefined;
+  /** Sin Contabilidad activa no se habla de partidas. */
+  conContabilidad?: boolean | undefined;
 }
 
-function lineasDelAnticipo(descuento: Descuento, { porError, persona = '', bancosActivo }: Eleccion): string[] {
+function lineasDelAnticipo(descuento: Descuento, eleccion: Eleccion): string[] {
+  const { porError, persona = '', bancosActivo, conContabilidad } = eleccion;
   if (anticipoCargado(descuento)) return lineasDelAnticipoCargado(persona);
   const efectivo = bancosActivo && porError ? lineasDelEfectivo(porError, descuento) : [];
-  return [...lineasDelAnticipoPorError(porError), ...efectivo];
+  return [...lineasDelAnticipoPorError(porError, conContabilidad), ...efectivo];
 }
 
 /** Donde anular por error es distinto de perdonar, no se habla de perdonar sin haberlo elegido; `null` si no aplica. */
@@ -67,13 +74,12 @@ function lineasSinPerdonar(descuento: Descuento, eleccion: Eleccion): string[] |
   const esDeuda = descuento.clase === 'deuda_con_el_patrono';
   if (causa === 'condonacion' || (!esDeuda && !anticipoQuePuedeSerError(descuento))) return null;
   if (causa === null) return [SOLO_SIN_DESCONTAR, ELIJA];
-  return esDeuda ? [LINEA_DE_ANULAR, ...lineasPorError(descuento)] : lineasDelAnticipo(descuento, eleccion);
+  if (!esDeuda) return lineasDelAnticipo(descuento, eleccion);
+  return [LINEA_DE_ANULAR, ...lineasPorError(descuento, eleccion.conContabilidad ?? true)];
 }
 
 function lineasAlAnular(descuento: Descuento, tratamientos: TratamientosDeCondonacion): (string | null)[] {
-  const movimiento = descuento.movimientoId
-    ? 'El anticipo salió de Bancos: Bancos anulará también su movimiento.'
-    : null;
+  const movimiento = descuento.movimientoId ? 'El anticipo salió del banco: también se anula su movimiento.' : null;
   const perdon = lineaDelPerdon(descuento, 'anular', tratamientos);
   const deUnRetiro = descuento.formaDePago === 'efectivo_de_retiro' && !descuento.movimientoId;
   if (deUnRetiro) return [DE_UN_RETIRO, perdon];

@@ -11,21 +11,6 @@ import { modulosNombrados, type RequisitoDeModulos } from './requisito-de-modulo
 /** `<clave del permiso o variable> -> <módulo nombrado>`, agrupadas por el paso que las resuelve. */
 const EXCEPCIONES: Record<string, string[]> = {
   'Cultivos: `jornales.origen` lo cambia otro paso': ['cultivos.jornales.origen -> planilla'],
-  'MOD-VIS-3: Planilla': [
-    'planilla.declaraciones.pagar -> bancos',
-    'planilla.anticipos.pagar -> bancos',
-    'planilla.descuentos.pagar_reintegros -> bancos',
-    'planilla.aprobacion.exigir_periodo_abierto -> contabilidad',
-    'planilla.anticipos.separacion_de_funciones -> bancos',
-    'planilla.descuentos.forma_de_reintegro -> bancos',
-    'planilla.retiros.separacion_de_funciones -> bancos',
-    'planilla.contabilidad.detalle_de_provisiones -> contabilidad',
-    'planilla.contabilidad.detalle_de_sueldos_por_pagar -> contabilidad',
-    'planilla.contabilidad.registrar_provisiones -> contabilidad',
-    'planilla.contabilidad.ventaja_economica -> contabilidad',
-    'planilla.declaraciones.con_alcance_parcial -> bancos',
-    'planilla.declaraciones.con_alcance_parcial -> contabilidad',
-  ],
   // Revisada en MOD-VIS-5: «Libro de Inventarios» es un libro legal de Contabilidad, no el módulo.
   'MOD-VIS-5: Contabilidad': ['contabilidad.reportes.ver -> inventarios'],
   'MOD-VIS-6: Bancos': [
@@ -69,6 +54,6 @@ describe('permisos y variables que nombran otro módulo', () => {
   });
 
   it('la lista de excepciones solo puede encoger', () => {
-    expect(exceptuadas.length).toBeLessThanOrEqual(20);
+    expect(exceptuadas.length).toBeLessThanOrEqual(7);
   });
 });

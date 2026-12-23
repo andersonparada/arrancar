@@ -54,9 +54,9 @@ const TEXTOS_DE_AVISO: Record<string, (detalle: string) => string> = {
   bancarizacion_por_recibo: (d) =>
     `El pago a ${d} llega al monto desde el cual conviene pagar por el banco. Considere transferencia o cheque.`,
   requiere_aprobacion_en_bancos: (d) =>
-    `Bancos pide ${d} ${d === '1' ? 'aprobación' : 'aprobaciones'} antes de que este movimiento salga.`,
+    `Este movimiento necesita ${d} ${d === '1' ? 'aprobación' : 'aprobaciones'} en el banco antes de salir.`,
   retiro_con_separacion_estricta: () =>
-    'Bancos aplica su aprobación a este retiro: liquidarlo con faltante o anularlo lo harán otras personas, sin excepción.',
+    'Este retiro pasa por aprobación en el banco: liquidarlo con faltante o anularlo lo harán otras personas, sin excepción.',
 };
 
 /** Los avisos cuyo detalle ya es una frase completa del servidor. */

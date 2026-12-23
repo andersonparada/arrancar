@@ -64,7 +64,7 @@ const delContratista = (jornada: Jornada): DetalleDeRegistro[] =>
         {
           etiqueta: 'Monto esperado en su factura',
           valor: formatearMonto(jornada.montoEsperado),
-          ayuda: 'No genera ningún pago: la factura va al Libro de compras.',
+          ayuda: 'No genera ningún pago: la factura del contratista se registra aparte.',
         },
       ];
 

@@ -12,6 +12,8 @@ export interface DefinicionDeReportePantalla {
   conMontos: boolean;
   /** Un permiso más que exige exportarlo (entrega DPI, NIT y afiliación). */
   permisoParaExportar?: string;
+  /** Lo que se agrega a la descripción solo cuando la empresa lleva Bancos. */
+  conBancos?: string;
 }
 
 export const TITULOS_DE_GRUPO: Record<GrupoDeReportes, string> = {
@@ -82,7 +84,8 @@ export const CATALOGO_DE_REPORTES_DE_PLANILLA: readonly DefinicionDeReportePanta
   {
     clave: 'sueldos-pagados-y-por-pagar',
     titulo: 'Sueldos pagados y por pagar',
-    descripcion: 'Lo pagado por planilla y forma de pago, lo que falta y los retiros de efectivo abiertos.',
+    descripcion: 'Lo pagado por planilla y forma de pago y lo que falta.',
+    conBancos: 'También los retiros de efectivo abiertos.',
     grupo: 'dinero',
     conMontos: true,
   },
@@ -140,6 +143,10 @@ export const CATALOGO_DE_REPORTES_DE_PLANILLA: readonly DefinicionDeReportePanta
 /** El reporte de esa clave; `undefined` si la dirección trae una que no existe. */
 export const reporteDeLaClave = (clave: string): DefinicionDeReportePantalla | undefined =>
   CATALOGO_DE_REPORTES_DE_PLANILLA.find((reporte) => reporte.clave === clave);
+
+/** La frase que describe el reporte, con lo de Bancos solo si la empresa lo lleva. */
+export const descripcionDelReporte = (reporte: DefinicionDeReportePantalla, bancosActivo: boolean): string =>
+  bancosActivo && reporte.conBancos ? `${reporte.descripcion} ${reporte.conBancos}` : reporte.descripcion;
 
 type Puede = (permiso: string) => boolean;
 

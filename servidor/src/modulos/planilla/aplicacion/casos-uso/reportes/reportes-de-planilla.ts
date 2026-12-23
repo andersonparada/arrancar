@@ -3,6 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import type { ModulosActivosDeLaCuenta } from '../../../../core/mediador/aplicacion/puertos/modulos-activos-de-la-cuenta.js';
 import type { LibroDeExcel } from '../../../../core/intercambio/aplicacion/puertos/libro-de-excel.js';
 import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
 import { RangoDeReporteInvalido } from '../../../dominio/errores-de-reporte.js';
@@ -24,6 +25,7 @@ export interface DependenciasDeReportes extends FuentesDeReporte {
   empresa: IdentidadDeLaEmpresa;
   reloj: Reloj;
   auditoria: Auditoria;
+  modulos: ModulosActivosDeLaCuenta;
   excel: Pick<LibroDeExcel, 'escribirVarias'>;
 }
 
@@ -89,6 +91,7 @@ async function armar(dependencias: DependenciasDeReportes, pedido: PedidoDeRepor
         verPagos: solicitud.verPagos,
         verEmbargos: solicitud.verEmbargos,
         soloAtrasados: solicitud.soloAtrasados,
+        conBancos: (await dependencias.modulos.activosPara(operador.cuentaId)).has('bancos'),
       }),
       empresa: await dependencias.empresa.datos(operador),
       filtro,

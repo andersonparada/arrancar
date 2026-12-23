@@ -17,7 +17,7 @@ export const configuracionDeAnticipos: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'planilla.anticipos.separacion_de_funciones',
     descripcion:
-      'Qué pasa si quien registró un anticipo o una deuda también lo paga, lo asigna a un retiro, lo entrega, recibe su abono en efectivo, lo condona o lo anula por error; si quien registró un abono o una condonación también los anula; y si quien registró un reintegro también lo paga. bloquear: lo hace otra persona, y el tope de un retiro no cuenta los anticipos de quien lo abre ni los del custodio. avisar: se permite con aviso y rastro. Si Bancos aplica su aprobación al pago o al retiro, siempre se bloquea',
+      'Qué pasa si quien registró un anticipo o una deuda también lo paga, lo asigna a un retiro, lo entrega, recibe su abono en efectivo, lo condona o lo anula por error; si quien registró un abono o una condonación también los anula; y si quien registró un reintegro también lo paga. bloquear: lo hace otra persona, y el tope de un retiro no cuenta los anticipos de quien lo abre ni los del custodio. avisar: se permite con aviso y rastro. Si el banco exige aprobación para el pago o el retiro, siempre se bloquea',
     esquema: z.enum(['bloquear', 'avisar']),
     predeterminado: 'avisar',
     niveles: ['empresa', 'instalacion'],

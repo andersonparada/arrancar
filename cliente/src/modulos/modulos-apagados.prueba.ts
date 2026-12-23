@@ -115,6 +115,8 @@ describe('menú y rutas con módulos apagados', () => {
       ganaderia: ['/ganaderia/alimento'],
       inventarios: deInventarios,
       multimoneda: ['/multimoneda/diferencial', '/multimoneda/por-revisar'],
+      // Sin Bancos se ofrece la misma pantalla con el nombre «Pagos» (la prueba de abajo).
+      planilla: ['/planilla/pagos', '/planilla/recibos-para-firmar'],
     });
   });
 
@@ -135,6 +137,25 @@ describe('menú y rutas con módulos apagados', () => {
     expect(rutasDe('ganaderia', 'inventarios')).toContain('/ganaderia/alimento');
     expect(rutasDe('bancos')).not.toContain('/correos');
     expect(rutasDe('cuentas-por-pagar')).toContain('/correos');
+  });
+
+  it('Planilla ofrece «Pagos y retiros» con Bancos y «Pagos» sin él, una sola vez', () => {
+    const titulos = (...claves: string[]) =>
+      menuDe(activosCon(...claves))
+        .filter((entrada) => entrada.ruta === '/planilla/pagos')
+        .map((entrada) => entrada.titulo);
+
+    expect(titulos('planilla')).toEqual(['Pagos']);
+    expect(titulos('planilla', 'bancos')).toEqual(['Pagos y retiros']);
+  });
+
+  it('sin Bancos no se ofrece «Recibos para firmar», pero su ruta abre para un retiro que quedó abierto', () => {
+    const ruta = '/planilla/recibos-para-firmar';
+    const rutasDe = (...claves: string[]) => menuDe(activosCon(...claves)).map((entrada) => entrada.ruta);
+
+    expect(rutasDe('planilla')).not.toContain(ruta);
+    expect(rutasDe('planilla', 'bancos')).toContain(ruta);
+    expect(abre(ruta, activosCon('planilla'))).toBe(true);
   });
 
   it('sin Libro de compras no se abre el costo adicional de la bodega', () => {

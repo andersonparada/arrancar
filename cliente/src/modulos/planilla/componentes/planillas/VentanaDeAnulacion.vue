@@ -1,13 +1,16 @@
 <script setup lang="ts">
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
+import { ayudaDeLaFechaDeAnulacion } from '../../composables/planillas/ayuda-de-anulacion';
 import type { EdicionDeAnulacion } from '../../composables/planillas/edicion-de-planilla';
 
 /** Anular una planilla aprobada: pide el motivo y dice qué pasa con los recibos y las novedades. */
 defineProps<{ numero: string; errores: Record<string, string>; enviando: boolean }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeAnulacion>({ required: true });
+const conContabilidad = usarSesion().moduloActivo('contabilidad');
 </script>
 
 <template>
@@ -29,10 +32,10 @@ const edicion = defineModel<EdicionDeAnulacion>({ required: true });
       />
       <CampoTexto
         v-model="edicion.fecha"
-        etiqueta="Fecha contable de la anulación"
+        etiqueta="Fecha de la anulación"
         tipo="date"
         :error="errores.fecha"
-        ayuda="Si la deja vacía, es hoy. Debe caer en un período contable abierto."
+        :ayuda="ayudaDeLaFechaDeAnulacion(conContabilidad)"
       />
     </form>
     <template #pie>

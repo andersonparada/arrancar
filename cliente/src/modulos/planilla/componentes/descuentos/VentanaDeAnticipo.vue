@@ -84,7 +84,7 @@ const planillas = computed(() => planillasDelAnticipo(edicion.value.monto, edici
       <CampoInterruptor
         v-model="edicion.paraQueOtroPague"
         etiqueta="Registrar para que otra persona lo pague"
-        descripcion="No se pide el medio de pago. Queda por pagar y no se descuenta hasta que alguien con acceso a Bancos o a la caja entregue el dinero."
+        descripcion="No se pide el medio de pago. Queda por pagar y no se descuenta hasta que quien tenga permiso de pagarlo entregue el dinero."
       />
       <CamposDelPagoDeAnticipo
         v-if="!edicion.paraQueOtroPague"

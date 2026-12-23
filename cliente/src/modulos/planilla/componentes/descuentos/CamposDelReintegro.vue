@@ -45,7 +45,7 @@ const sinMedios = computed(() => {
   <div class="space-y-3">
     <h3 class="text-sm font-semibold">Devolver lo descontado de más</h3>
     <p class="rounded-xl bg-tierra-50 p-3 text-sm text-tierra-700 dark:bg-tierra-800/60 dark:text-tierra-200">
-      {{ edicion.porBancos ? 'La empresa paga los reintegros por Bancos.' : comoSePagaSinBancos(edicion) }}
+      {{ edicion.porBancos ? 'La empresa paga los reintegros por el banco.' : comoSePagaSinBancos(edicion) }}
     </p>
     <div class="grid gap-3 sm:grid-cols-2">
       <CampoTexto
@@ -77,7 +77,7 @@ const sinMedios = computed(() => {
       :descripcion="
         edicion.descuento?.seDevuelveConElFiniquito
           ? 'La relación ya terminó: va en el finiquito o en una complementaria.'
-          : 'Bancos pide aprobación para este pago.'
+          : 'Este pago necesita aprobación en el banco.'
       "
     />
     <template v-if="edicion.porBancos && !vaEnElFiniquito(edicion)">
@@ -102,7 +102,7 @@ const sinMedios = computed(() => {
       />
       <p v-if="sinMedios" class="text-sm text-amber-800 dark:text-amber-200" role="status">
         No hay {{ edicion.forma === 'cheque' ? 'chequeras con cheques disponibles' : 'cuentas en quetzales' }} que usted
-        pueda usar. Pida acceso en Bancos o que otra persona registre el reintegro.
+        pueda usar. Pida acceso a la cuenta o que otra persona registre el reintegro.
       </p>
       <CampoTexto
         v-if="edicion.forma !== 'por_banco'"

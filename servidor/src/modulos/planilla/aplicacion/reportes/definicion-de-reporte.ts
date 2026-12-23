@@ -32,6 +32,8 @@ export interface FiltroDeLectura extends FiltroDeReporte {
   verPagos: boolean;
   /** `planilla.embargos.ver`: sin él, los embargos no salen ni se suman. */
   verEmbargos: boolean;
+  /** La cuenta lleva Bancos: sin él no se habla de retiros salvo que queden guardados. */
+  conBancos: boolean;
 }
 
 /** Lo que un reporte lee cuando además de filas decide qué columnas no se muestran o qué notas lleva esta vez. */

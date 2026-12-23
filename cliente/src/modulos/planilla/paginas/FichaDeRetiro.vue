@@ -14,6 +14,7 @@ import {
 import { NOMBRES_DE_ESTADO_DE_RETIRO, TONOS_DE_ESTADO_DE_RETIRO } from '../composables/pagos/textos-de-pagos';
 import { usarFichaDeRetiro } from '../composables/pagos/usar-ficha-de-retiro';
 import AnticiposDelRetiro from '../componentes/pagos/AnticiposDelRetiro.vue';
+import AvisoDeEntregas from '../componentes/pagos/AvisoDeEntregas.vue';
 import PlanillasParaRepartir from '../componentes/pagos/PlanillasParaRepartir.vue';
 import AvisosDelPago from '../componentes/pagos/AvisosDelPago.vue';
 import VentanaDeAnulacionDePago from '../componentes/pagos/VentanaDeAnulacionDePago.vue';
@@ -25,7 +26,7 @@ const ficha = usarFichaDeRetiro(props.retiroId);
 const { retiro, acciones, anulacion, liquidacion } = ficha;
 const volver = { texto: `Volver a ${VENTANAS_PLANILLA.pagos.titulo}`, ruta: { name: 'planilla.pagos' } };
 const CONSECUENCIAS = [
-  'Se anula el movimiento del retiro en Bancos: el efectivo vuelve al libro de bancos.',
+  'Se anula el movimiento del retiro en el banco: el efectivo vuelve al libro de bancos.',
   'Un retiro con pagos vigentes no se puede anular: primero anule esos pagos.',
   'Con anticipos entregados no se puede anular; los asignados se quitan primero',
   'Si hubo faltante, el servidor puede pedir otra persona para anular (separación de funciones).',
@@ -62,6 +63,7 @@ const CONSECUENCIAS = [
 
     <AvisosDelPago :avisos="ficha.avisos.value" titulo="El servidor avisa" />
     <DatosDelRegistro :detalles="detallesDeLaFichaDeRetiro(retiro)" />
+    <AvisoDeEntregas :pendientes="ficha.porFirmar.value" />
     <PlanillasParaRepartir
       v-if="acciones.repartir"
       :retiro-id="retiro.id"

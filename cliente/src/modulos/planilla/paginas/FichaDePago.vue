@@ -5,6 +5,7 @@ import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import { consecuenciasDeAnularElPago } from '../composables/pagos/consecuencias-de-anular';
 import { detallesDeLaFichaDePago } from '../composables/pagos/detalles-de-pago';
 import { NOMBRES_DE_ESTADO_DE_PAGO, TONOS_DE_ESTADO_DE_PAGO } from '../composables/pagos/textos-de-pagos';
 import { usarFichaDePago } from '../composables/pagos/usar-ficha-de-pago';
@@ -17,11 +18,6 @@ const props = defineProps<{ pagoId: string }>();
 const ficha = usarFichaDePago(props.pagoId);
 const { pago, acciones, anulacion } = ficha;
 const volver = { texto: `Volver a ${VENTANAS_PLANILLA.pagos.titulo}`, ruta: { name: 'planilla.pagos' } };
-const CONSECUENCIAS = [
-  'Se anula el movimiento en Bancos (cheques o nota de débito).',
-  'Los recibos de este pago vuelven a quedar por pagar.',
-  'Si fue una entrega de efectivo, se pierden las firmas y huellas marcadas.',
-];
 </script>
 
 <template>
@@ -59,7 +55,7 @@ const CONSECUENCIAS = [
     <VentanaDeAnulacionDePago
       v-model="anulacion.edicion.value"
       :titulo="`Anular el pago ${ficha.numero.value}`"
-      :consecuencias="CONSECUENCIAS"
+      :consecuencias="consecuenciasDeAnularElPago(pago.forma)"
       :errores="anulacion.errores.value"
       :enviando="anulacion.enviando.value"
       @cerrar="anulacion.cerrar"

@@ -39,6 +39,17 @@ export function gruposParaFirmar(pagos: readonly Pago[], retirosIds: ReadonlySet
 export const totalPendiente = (grupos: readonly GrupoParaFirmar[]): number =>
   grupos.reduce((suma, grupo) => suma + grupo.pendientes.length, 0);
 
+/** Cuántas entregas de este retiro le faltan por marcar a quien mira; cero si la hoja no es para esa persona. */
+export function entregasPorMarcar(
+  retiro: Retiro,
+  pagos: readonly Pago[],
+  quien: { usuarioId: string | null; pagar: boolean },
+): number {
+  if (!quien.pagar) return 0;
+  const suyos = retirosDelCustodio([retiro], quien.usuarioId);
+  return totalPendiente(gruposParaFirmar(pagos, new Set(suyos.map((r) => r.id))));
+}
+
 /** Marca el recibo con la constancia; tocar la misma otra vez la quita. */
 export function elegirConstancia(
   elegidas: ConstanciasElegidas,

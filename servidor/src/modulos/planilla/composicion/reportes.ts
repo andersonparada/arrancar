@@ -1,5 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
 import { crearLibroDeExcel } from '../../core/intercambio/contexto.js';
 import {
   ConsultarReporte,
@@ -30,6 +31,7 @@ function dependenciasDeReportes(): DependenciasDeReportes {
     cifras: lectorDeCifras,
     empresa: new IdentidadDeLaEmpresaEnMediador(),
     excel: crearLibroDeExcel(),
+    modulos: new ModulosActivosDeLaCuentaEnRegistro(),
   };
 }
 

@@ -31,6 +31,7 @@ export const configuracionDeLaCarga: DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'planilla.contabilidad.detalle_de_provisiones',
+    requiereModulo: 'contabilidad',
     descripcion:
       'Cómo se muestran las provisiones en la partida de Contabilidad: una línea por trabajador (por omisión) o una por tipo de provisión. En los dos casos el control por persona vive en Planilla.',
     esquema: z.enum(['por_trabajador', 'por_rol']),

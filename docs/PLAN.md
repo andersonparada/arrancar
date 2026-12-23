@@ -8138,3 +8138,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   prueba revisa que ninguna función de ningún módulo vuelva a confundir un parámetro con una columna. También se corrige el séptimo pagado dos
   veces cuando la quincena del grupo nuevo empieza en el último día de una semana ya pagada. Pendientes en
   `docs/modulos/diseno-dia-de-la-cuadrilla.md` §26.
+- **2026-12-23 — MOD-VIS-3 (Planilla).** Sin Bancos la pantalla se llama «Pagos», los retiros solo salen si quedan guardados
+  y no se ofrecen los permisos ni las variables de pagar por el banco; lo contable (textos y variables) solo con Contabilidad.
+  Sin migraciones. Decisiones y pendientes en `docs/modulos/estudio-modulos-apagados.md`.

@@ -9,14 +9,14 @@ export function consecuenciasDeAnularLaDeclaracion(estado: EstadoDeDeclaracion):
     consecuencias.push('Se vuelven a poder aprobar y anular planillas de ese mes.');
   }
   if (estado === 'pagada') {
-    consecuencias.push('Se anula la nota de débito en Bancos y el pago de las cuotas deja de estar registrado.');
+    consecuencias.push('Se anula la nota de débito en el banco y el pago de las cuotas deja de estar registrado.');
   }
   return consecuencias;
 }
 
 /** Lo que pasa al anular el pago del ISR retenido. */
 export const CONSECUENCIAS_DE_ANULAR_EL_PAGO_DE_ISR = [
-  'Se anula la nota de débito en Bancos.',
+  'Se anula la nota de débito en el banco.',
   'El mes vuelve a quedar con el ISR retenido sin pagar: podrá pagarlo otra vez por el total vigente.',
 ];
 
@@ -28,5 +28,5 @@ export function resumenDePresentar(datos: { mes: string; numero: string }): stri
 /** La pregunta de sí o no al pagar: cuánto, a quién y de dónde sale. */
 export function resumenDePagar(datos: { destino: string; mes: string; monto: string | null; cuenta: string }): string {
   const monto = datos.monto === null ? 'el total' : formatearMonto(datos.monto);
-  return `Se pagará ${monto} ${datos.destino} de ${nombreDelMes(datos.mes)} desde ${datos.cuenta}. Se registra una nota de débito en Bancos.`;
+  return `Se pagará ${monto} ${datos.destino} de ${nombreDelMes(datos.mes)} desde ${datos.cuenta}. Se registra una nota de débito en el libro de bancos.`;
 }

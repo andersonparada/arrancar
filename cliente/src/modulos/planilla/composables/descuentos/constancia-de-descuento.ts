@@ -44,7 +44,7 @@ export function subtiposPosibles(original: SubtipoDeDeuda | null): SubtipoDeDeud
 /** Qué explica cada subtipo al elegirlo: qué documento hace falta y por qué. */
 export const AYUDA_DE_SUBTIPO: Record<SubtipoDeDeuda, string> = {
   prestamo:
-    'Un préstamo en dinero. Hace falta el documento firmado por la persona (pagaré, contrato o vale). El monto total es lo que prestó: no se cobran intereses por descontarlo del salario. Planilla no asienta la salida de ese dinero: regístrela en Bancos o en caja contra la cuenta de préstamos y deudas de empleados.',
+    'Un préstamo en dinero. Hace falta el documento firmado por la persona (pagaré, contrato o vale). El monto total es lo que prestó: no se cobran intereses por descontarlo del salario.',
   tienda_o_comisariato:
     'Escriba el número del documento de venta: el DTE FEL si la tienda factura, o el número interno del vale si no. Guarde el vale o el documento firmado por el trabajador, que reconozca la compra y el monto. La compra en la tienda de la empresa debe ser voluntaria. El descuento toma solo la parte del salario que la ley permite embargar.',
   danos:
@@ -56,6 +56,20 @@ const TIPOS_POR_SUBTIPO: Record<SubtipoDeDeuda, TipoDeConstancia[]> = {
   tienda_o_comisariato: ['documento_de_venta'],
   danos: ['aceptacion_escrita', 'sentencia'],
 };
+
+/** Lo que hay activo y cambia dónde se anota el dinero de un préstamo. */
+export interface DondeSeAnotaElDinero {
+  bancos: boolean;
+  contabilidad: boolean;
+}
+
+/** La ayuda del subtipo; la del préstamo dice además dónde anotar la salida del dinero, según lo que la empresa lleve. */
+export function ayudaDeSubtipo(subtipo: SubtipoDeDeuda, { bancos, contabilidad }: DondeSeAnotaElDinero): string {
+  if (subtipo !== 'prestamo') return AYUDA_DE_SUBTIPO[subtipo];
+  const donde = bancos ? 'en el libro de bancos o en caja' : 'donde lleve el dinero de su caja';
+  const contra = contabilidad ? ' contra la cuenta de préstamos y deudas de empleados' : '';
+  return `${AYUDA_DE_SUBTIPO.prestamo} Planilla no registra la salida de ese dinero: anótela ${donde}${contra}.`;
+}
 
 /** Los documentos que sirven de constancia para el subtipo; sin subtipo, ninguno. */
 export const tiposDeConstanciaDe = (subtipo: SubtipoDeDeuda | null): TipoDeConstancia[] =>

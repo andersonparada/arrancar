@@ -87,6 +87,16 @@ export const ENTRADAS_DE_OPERACION: EntradaMenu[] = [
     icono: HandCoins,
     seccion: 'operacion',
     permiso: 'planilla.pagos.ver',
+    requiereModulo: 'bancos',
+  },
+  // La misma pantalla sin Bancos: no hay retiros que ofrecer (los guardados se ven dentro).
+  {
+    titulo: VENTANAS_PLANILLA.pagos.tituloSinRetiros,
+    ruta: '/planilla/pagos',
+    icono: HandCoins,
+    seccion: 'operacion',
+    permiso: 'planilla.pagos.ver',
+    disponible: ({ moduloActivo }) => !moduloActivo('bancos'),
   },
   {
     titulo: VENTANAS_PLANILLA.recibosParaFirmar.titulo,
@@ -94,5 +104,7 @@ export const ENTRADAS_DE_OPERACION: EntradaMenu[] = [
     icono: PenLine,
     seccion: 'operacion',
     permiso: 'planilla.pagos.pagar',
+    // Sin Bancos no se abren retiros; a la hoja de uno que quedó abierto se llega desde su ficha.
+    requiereModulo: 'bancos',
   },
 ];

@@ -24,8 +24,9 @@ export const configuracionDeDescuentos: DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'planilla.descuentos.forma_de_reintegro',
+    requiereModulo: 'bancos',
     descripcion:
-      'Cómo se le devuelve al trabajador lo que se le descontó de más: en_planilla (un ingreso que no es salario en la siguiente planilla) o por_bancos (transferencia o cheque). Sin Bancos activo siempre es en_planilla.',
+      'Cómo se le devuelve al trabajador lo que se le descontó de más: en_planilla (un ingreso que no es salario en la siguiente planilla) o por_bancos (transferencia o cheque desde el banco).',
     esquema: z.enum(['en_planilla', 'por_bancos']),
     predeterminado: 'en_planilla',
     niveles: ['empresa', 'instalacion'],

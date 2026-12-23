@@ -94,8 +94,6 @@ const sinOpciones = computed(
       No hay {{ pago.forma === 'cheque' ? 'chequeras con cheques disponibles' : 'cuentas en quetzales' }} para elegir.
       Pida acceso a una cuenta o a una chequera, o active «Registrar para que otra persona lo pague».
     </p>
-    <p v-if="!bancosActivo" class="text-sm text-tierra-600 dark:text-tierra-300">
-      Bancos no está activo: el anticipo se entrega en efectivo.
-    </p>
+    <p v-if="!bancosActivo" class="text-sm text-tierra-600 dark:text-tierra-300">El anticipo se entrega en efectivo.</p>
   </fieldset>
 </template>

@@ -29,7 +29,7 @@ export function resumenDelRegistroPorPagar(datos: {
 }): string {
   const { persona, monto, cuota, autorizacionEscrita } = datos;
   const partes = [
-    `Se registra un anticipo de ${formatearMonto(monto.replace(',', '.'))} para ${persona} y queda por pagar; lo paga quien tenga acceso a Bancos. Se descontará cuando se entregue.`,
+    `Se registra un anticipo de ${formatearMonto(monto.replace(',', '.'))} para ${persona} y queda por pagar; lo paga quien tenga permiso de pagar anticipos. Se descontará cuando se entregue.`,
   ];
   const plan = textoDelPlan({ monto, cuota, autorizacionEscrita, plan: datos.plan });
   if (plan) partes.push(plan);
@@ -37,7 +37,7 @@ export function resumenDelRegistroPorPagar(datos: {
 }
 
 const AVISO_DE_POSIBLE_PAGO_PENDIENTE =
-  'Si su empresa separa las funciones o Bancos pide aprobación, queda por pagar y lo paga otra persona; se descontará cuando se entregue.';
+  'Si su empresa separa las funciones o el pago necesita aprobación, queda por pagar y lo paga otra persona; se descontará cuando se entregue.';
 
 /** Lo que se le dice a quien va a pagar un anticipo, para que confirme sabiendo qué pasa con el dinero. */
 export function resumenDelPagoDeAnticipo(datos: {
@@ -57,7 +57,7 @@ export function resumenDelPagoDeAnticipo(datos: {
     `Se entrega ${formatearMonto(monto.replace(',', '.'))} a ${persona} ${textoDelMedio(pago, medios)}.`,
     pago.forma === 'efectivo_sin_banco'
       ? 'Sin banco no hay otro control: pida que la persona firme o ponga huella, y guarde ese papel.'
-      : `Forma de pago: ${NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO[pago.forma].toLowerCase()}; queda registrada en Bancos.`,
+      : `Forma de pago: ${NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO[pago.forma].toLowerCase()}; queda registrada en el libro de bancos.`,
   ];
   const plan = textoDelPlan({ monto, cuota, autorizacionEscrita, plan: datos.plan });
   if (plan) partes.push(plan);

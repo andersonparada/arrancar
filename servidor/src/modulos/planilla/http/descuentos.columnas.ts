@@ -45,7 +45,7 @@ export const NOTAS_DE_DESCUENTOS = [
   'Los descuentos voluntarios (préstamo, cuota sindical y otros) exigen marcar que consta la autorización escrita.',
   'Deuda con el patrono: el subtipo y su constancia son obligatorios. Préstamo: documento firmado (sin intereses); tienda o comisariato: documento de venta con su número; daños: aceptación escrita o sentencia con su número de expediente (CT art. 61).',
   'Cuota sindical o de cooperativa: constancia «Solicitud del sindicato o la cooperativa» o «Autorización del trabajador». Préstamo de tercero y otro voluntario: «Autorización del trabajador».',
-  'Anticipos: el Excel solo carga saldos de anticipos ya entregados. «Monto total» es lo que falta cobrar y «Fecha de entrega» cuándo se entregó (con la contabilidad iniciada, antes de su inicio). La suma debe cuadrar con las cuentas por cobrar a empleados de la apertura.',
+  'Anticipos: el Excel solo carga saldos de anticipos ya entregados. «Monto total» es lo que falta cobrar y «Fecha de entrega» cuándo se entregó (si la empresa lleva contabilidad y ya la inició, antes de su inicio, y la suma debe cuadrar con las cuentas por cobrar a empleados de la apertura).',
   'La constancia lleva el número o la fecha del documento; el archivo escaneado se sube desde la ficha, no por Excel.',
   'Deuda por daños: se descuenta en las planillas mínimas de la empresa (cinco o más). «Consta la autorización escrita» solo si la persona pidió por escrito pagar en menos; aceptar el daño no es pedirlo.',
 ];

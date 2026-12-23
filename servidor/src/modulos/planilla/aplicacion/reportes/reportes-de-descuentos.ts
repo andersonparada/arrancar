@@ -120,7 +120,10 @@ export const anticiposPorPagar: DefinicionDeReporte = {
     const filas = await fuentes.consultas.anticiposPorPagar(filtro);
     const atrasado = (fila: FilaDeReporte) => Number(fila['dias']) > plazo;
     const pedidas = filtro.soloAtrasados ? filas.filter(atrasado) : filas;
-    return pedidas.map((fila) => ({ ...fila, aviso: atrasado(fila) ? 'Pasó el plazo para pagarlo' : '' }));
+    const conAviso = pedidas.map((fila) => ({ ...fila, aviso: atrasado(fila) ? 'Pasó el plazo para pagarlo' : '' }));
+    // Sin Bancos no hay retiros que asignar: la columna solo queda si alguno ya estaba asignado.
+    const sinRetiros = !filtro.conBancos && !pedidas.some((fila) => fila['retiro']);
+    return { filas: conAviso, ...(sinRetiros ? { sinColumnas: ['retiro'] } : {}) };
   },
 };
 

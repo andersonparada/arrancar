@@ -180,9 +180,9 @@ function comoSale(edicion: EdicionDeReintegro, medio: string): string {
     return 'Se pagará en el finiquito o en una planilla complementaria, como un ingreso que no es salario.';
   if (saleConLaPlanilla(edicion)) return 'Se pagará con la siguiente planilla, como un ingreso que no es salario.';
   if (edicion.forma === 'por_banco')
-    return 'Queda por pagar: otra persona con permiso lo paga por Bancos. Mientras tanto es una deuda de la empresa y el saldo no cambia.';
+    return 'Queda por pagar: otra persona con permiso lo paga por el banco. Mientras tanto es una deuda de la empresa y el saldo no cambia.';
   return edicion.forma === 'transferencia'
-    ? `Sale por transferencia desde ${medio}; queda registrado en Bancos.`
+    ? `Sale por transferencia desde ${medio}; queda registrado en el libro de bancos.`
     : `Sale con un cheque no negociable de ${medio}.`;
 }
 
@@ -209,9 +209,10 @@ const AVISO_POR_PAGAR_CON_FINIQUITO =
 const ANULADO_POR_PAGAR = 'Reintegro anulado. No se había pagado: no se movió dinero ni cambió el saldo';
 
 /** Qué se dice antes de anular un reintegro, según si ya se pagó (§37.29, 12). */
-export function avisoAlAnularReintegro(estado: string | undefined, conFiniquito = false): string {
+export function avisoAlAnularReintegro(estado: string | undefined, conFiniquito = false, conBancos = true): string {
   if (estado !== 'por_pagar') {
-    return 'Se deshace el pago: se retira de la planilla o Bancos anula su movimiento. Si una planilla aprobada ya lo pagó, no se puede.';
+    const enElBanco = conBancos ? ' o se anula su movimiento en el banco' : '';
+    return `Se deshace el pago: se retira de la planilla${enElBanco}. Si una planilla aprobada ya lo pagó, no se puede.`;
   }
   return conFiniquito ? AVISO_POR_PAGAR_CON_FINIQUITO : AVISO_POR_PAGAR;
 }
@@ -229,7 +230,7 @@ const POR_DONDE: Record<Abono['forma'], string> = {
   cheque: 'con cheque',
   efectivo: 'en efectivo',
   deposito: 'por depósito',
-  por_banco: 'por Bancos',
+  por_banco: 'por el banco',
 };
 
 export const textoDelReintegro = (reintegro: Abono): string => {

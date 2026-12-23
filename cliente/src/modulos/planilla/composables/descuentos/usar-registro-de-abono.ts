@@ -12,7 +12,7 @@ interface Datos {
 }
 
 const EXITO = 'Abono registrado. Ya puede imprimir la constancia para que firme quien recibió.';
-const EXITO_DEL_DEPOSITO = 'Abono registrado: Bancos ya tiene la nota de crédito del depósito.';
+const EXITO_DEL_DEPOSITO = 'Abono registrado, con la nota de crédito del depósito en el libro de bancos.';
 
 /** Registrar un abono en efectivo: se revisa, se confirma con el resumen del saldo y se envía. */
 export function usarRegistroDeAbono({ edicion, cuentaDe, alTerminar }: Datos) {

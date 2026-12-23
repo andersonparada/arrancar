@@ -8,7 +8,7 @@ describe('resúmenes de la declaración', () => {
   it('cuenta más consecuencias mientras más avanzada está la declaración', () => {
     expect(consecuenciasDeAnularLaDeclaracion('preparada')).toHaveLength(1);
     expect(consecuenciasDeAnularLaDeclaracion('presentada')).toHaveLength(2);
-    expect(consecuenciasDeAnularLaDeclaracion('pagada').join(' ')).toContain('Bancos');
+    expect(consecuenciasDeAnularLaDeclaracion('pagada').join(' ')).toContain('en el banco');
   });
 
   it('el resumen de presentar dice el mes y el número', () => {

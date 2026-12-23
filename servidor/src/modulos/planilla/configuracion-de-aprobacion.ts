@@ -39,6 +39,7 @@ export const configuracionDeAprobacion: DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'planilla.aprobacion.exigir_periodo_abierto',
+    requiereModulo: 'contabilidad',
     descripcion:
       'Si aprobar o anular una planilla exige que el período contable de su fecha esté abierto en Contabilidad (cuando Contabilidad está activa).',
     esquema: z.boolean(),
