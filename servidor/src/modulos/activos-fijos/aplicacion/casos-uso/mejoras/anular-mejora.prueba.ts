@@ -10,6 +10,7 @@ import {
   solicitudDeMejora,
   type EscenarioDeMejoras,
 } from '../../../pruebas/escenario-de-mejoras.soporte.js';
+import { lineaDePrueba } from '../../../pruebas/escenario-de-costos.soporte.js';
 
 let e: EscenarioDeMejoras;
 
@@ -32,7 +33,36 @@ describe('AnularMejora', () => {
       { recurso: 'activos-fijos.mejoras', registroId: mejora.id, accion: 'anular', motivo: 'Se registró por error' },
     ]);
     expect(e.auditoria.entradas[0]!.anterior).toMatchObject({ estado: 'vigente', monto: '50000.00' });
-    expect(e.publicador.nombres()).toEqual(['activos-fijos.costo_anulado']);
+    expect(e.publicador.nombres()).toEqual(['activos-fijos.costo_anulado', 'activos-fijos.mejora_anulada']);
+  });
+
+  it('anular una nota con exceso avisa el exceso que había y lo deja en la auditoría (CT-ORI-e)', async () => {
+    const activo = await e.activoEnUso();
+    const linea = lineaDePrueba({
+      tipoDeDocumento: 'nota_de_credito',
+      facturaCapitalizada: true,
+      costoCentavos: 24_000_000,
+    });
+    e.lineas.sembrar(linea);
+    const nota = await e.registrar(
+      activo.id.valor,
+      solicitudDeMejora({
+        clase: 'costo_posterior',
+        costosManuales: [],
+        lineas: [{ lineaId: linea.lineaId, montoCentavos: -24_000_000, claseDeCosto: null }],
+      }),
+    );
+    expect(Number(nota.excesoContable)).toBeGreaterThan(0);
+    e.publicador.publicados.length = 0;
+
+    const anulada = await e.anular(nota.id);
+
+    expect(anulada.excesoContable).toBe('0.00');
+    expect(e.auditoria.entradas.at(-1)!.anterior).toMatchObject({ excesoContable: nota.excesoContable });
+    expect(e.publicador.publicados.at(-1)).toMatchObject({
+      nombre: 'activos-fijos.mejora_anulada',
+      datos: { mejoraId: nota.id, excesoContableCentavos: Math.round(Number(nota.excesoContable) * 100) },
+    });
   });
 
   it('la vida nueva que dio la mejora se repone con el tramo que vuelve a regir', async () => {

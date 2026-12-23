@@ -1,10 +1,12 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Activo } from '../../../dominio/activo.js';
+import type { Costo } from '../../../dominio/costo.js';
 import { periodoDe } from '../../../dominio/depreciacion/meses.js';
 import { MesCerrado } from '../../../dominio/errores-de-depreciacion.js';
 import { CostoInvalido } from '../../../dominio/errores-de-costo.js';
-import { MejoraInvalida } from '../../../dominio/errores-de-mejora.js';
+import { MejoraInvalida, NotaAnteriorAUnaMejora } from '../../../dominio/errores-de-mejora.js';
 import type { IncisoFiscal } from '../../../dominio/incisos-fiscales.js';
 import { Mejora } from '../../../dominio/mejora.js';
 import type { MejoraDto, SolicitudDeMejora } from '../../dto/mejora.dto.js';
@@ -32,6 +34,7 @@ export class RegistrarMejora {
    * @throws RecursoNoEncontrado si el activo no existe.
    * @throws ActivoDadoDeBaja o ActivoSinDepreciacionParaMejorar si el activo no admite mejoras.
    * @throws MejoraInvalida, MesCerrado o CambioAnteriorAlUltimoTramo si la fecha no sirve.
+   * @throws NotaAnteriorAUnaMejora si el neto resta y el activo tiene una mejora que suma con fecha posterior.
    * @throws VidaUtilRestanteRequerida si el activo ya agotó su vida contable y no se dijo cuánta queda.
    * @throws LineaNoCapitalizable, LineaSobrecapitalizada, CostoInvalido, MejoraSinCostoNeto o CostoDeActivoNegativo.
    */
@@ -54,8 +57,8 @@ export class RegistrarMejora {
     await this.exigirFechaValida(operador, activo, solicitud.fecha);
     const armado = await this.armar(operador, { activo, solicitud });
     await this.guardar(armado, solicitud);
-    const montoCentavos = armado.nuevos.reduce((suma, costo) => suma + costo.instantanea().montoCentavos, 0);
-    const { mejora, plan } = armado;
+    const { mejora, nuevos, plan } = armado;
+    const montoCentavos = netoDe(nuevos);
     const evento = eventoDeMejora({ activo, mejora, montoCentavos, ...plan });
     return { dto: await consultasDeMejoras.obtener(mejora.id.valor), evento };
   }
@@ -68,6 +71,7 @@ export class RegistrarMejora {
       solicitud,
       codigoDelActivo: activo.instantanea().codigo,
     });
+    if (netoDe(nuevos) < 0) await this.exigirNotaPosteriorALasMejoras(activo, solicitud.fecha);
     const plan = await planearCambioDeLibros(this.dependencias, operador, {
       activo,
       causa: solicitud.clase,
@@ -104,6 +108,16 @@ export class RegistrarMejora {
     if (ultimo && periodoDe(fecha) <= periodoDe(ultimo)) throw new MesCerrado(periodoDe(fecha));
   }
 
+  private async exigirNotaPosteriorALasMejoras(activo: Activo, fecha: string): Promise<void> {
+    const mejoras = await this.dependencias.consultasDeMejoras.deActivo(activo.id.valor);
+    const posteriores = mejoras.filter((m) => m.estado === 'vigente' && aCentavos(m.monto) > 0 && m.fecha > fecha);
+    const ultima = posteriores
+      .map((m) => m.fecha)
+      .sort()
+      .at(-1);
+    if (ultima) throw new NotaAnteriorAUnaMejora(ultima);
+  }
+
   private async nuevaMejora(activo: Activo, solicitud: SolicitudDeMejora): Promise<Mejora> {
     const { numero, anio } = await this.dependencias.correlativos.siguiente(CLAVE_DEL_CORRELATIVO, solicitud.fecha);
     const { clase, fecha, descripcion, vidaUtilRestanteContableMeses, noEsEdificacion } = solicitud;
@@ -113,6 +127,9 @@ export class RegistrarMejora {
     );
   }
 }
+
+const netoDe = (costos: readonly Costo[]): number =>
+  costos.reduce((suma, costo) => suma + costo.instantanea().montoCentavos, 0);
 
 /** «No es edificación» solo se marca en los activos de la clase Edificios (§3.5.1). */
 function exigirEdificacion(solicitud: SolicitudDeMejora, incisoFiscal: IncisoFiscal): void {

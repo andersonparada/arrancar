@@ -16,6 +16,18 @@ export class ActivoSinDepreciacionParaMejorar extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Una nota de crédito no se fecha antes de una mejora que suma: el valor en libros quedaría negativo entre las dos. */
+export class NotaAnteriorAUnaMejora extends ReglaDeNegocioInfringida {
+  readonly codigo = 'nota_anterior_a_una_mejora';
+
+  constructor(fechaDeLaMejora: string) {
+    const fecha = fechaDeLaMejora.split('-').reverse().join('/');
+    super(`El activo tiene una mejora del ${fecha}. Escriba para la nota de crédito esa fecha o una posterior.`, {
+      fecha: fechaDeLaMejora,
+    });
+  }
+}
+
 /** La mejora ya está anulada. */
 export class MejoraNoAnulable extends ReglaDeNegocioInfringida {
   readonly codigo = 'mejora_no_anulable';
