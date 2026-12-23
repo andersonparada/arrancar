@@ -115,11 +115,18 @@ function exigirPrincipalEnCadaDestino(productos: readonly DatosDeProducto[], con
   if (sinPrincipal) throw new ProductoDeCultivoInvalido('Cada destino con productos necesita su producto principal.');
 }
 
-function exigirArticulos(productos: readonly DatosDeProducto[], articulos: ReadonlyMap<string, ArticuloDeProducto>) {
+interface ArticulosDeLaLista {
+  articulos: ReadonlyMap<string, ArticuloDeProducto>;
+  /** Los que el cultivo ya tenía: siguen valiendo aunque después se hayan inactivado. */
+  yaEran: ReadonlySet<string>;
+}
+
+function exigirArticulos(productos: readonly DatosDeProducto[], { articulos, yaEran }: ArticulosDeLaLista) {
   for (const { articuloId } of productos) {
     const articulo = articulos.get(articuloId);
     if (!articulo) throw new ProductoDeCultivoInvalido('Uno de los artículos elegidos no existe.');
-    if (!articulo.activo || articulo.tipoDeInventario !== 'producto_terminado')
+    const seOfrece = articulo.activo || yaEran.has(articuloId);
+    if (!seOfrece || articulo.tipoDeInventario !== 'producto_terminado')
       throw new ArticuloNoEsProducto(articulo.nombre);
     if (!articulo.manejaLotes) throw new ArticuloSinLotes(articulo.nombre);
   }
@@ -147,11 +154,12 @@ function exigirUnidadesSumables(
 
 /**
  * Valida la lista completa de productos de un cultivo y devuelve la lista normalizada: el principal siempre cuenta en
- * la producción.
+ * la producción. Un artículo inactivo solo se acepta si el cultivo ya lo tenía (así se corrigen los demás).
  */
 export function validarProductosDeCultivo(
   productos: readonly DatosDeProducto[],
   articulos: ReadonlyMap<string, ArticuloDeProducto>,
+  yaEran: ReadonlySet<string> = new Set(),
 ): DatosDeProducto[] {
   const normalizados = productos.map((producto) => ({
     ...producto,
@@ -161,7 +169,7 @@ export function validarProductosDeCultivo(
   exigirSinRepetidos(normalizados);
   exigirPrecioDelPrincipal(normalizados);
   exigirUnPrincipalPorDestino(normalizados);
-  exigirArticulos(normalizados, articulos);
+  exigirArticulos(normalizados, { articulos, yaEran });
   exigirUnidadesSumables(normalizados, articulos);
   return normalizados;
 }

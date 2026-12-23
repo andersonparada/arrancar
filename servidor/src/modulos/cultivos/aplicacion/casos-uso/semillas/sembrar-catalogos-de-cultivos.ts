@@ -1,3 +1,4 @@
+import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { ModulosActivosDeLaCuenta } from '../../../../core/mediador/aplicacion/puertos/modulos-activos-de-la-cuenta.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
@@ -27,7 +28,7 @@ const naceActivo = (nombre: string, deGanado: readonly string[], conGanado: bool
  * manda y nada se vuelve a agregar ni a pisar, ni siquiera si elimina todo el catálogo (§22.11).
  *
  * Sin Ganadería, lo del silo y el forraje nace inactivo; la primera vez que se ve la cuenta con Ganadería se activa lo
- * que nadie ha editado (MOD-VIS-2). Apagar Ganadería no inactiva nada.
+ * que nadie ha editado (MOD-VIS-2), con su rastro de reactivación en la auditoría. Apagar Ganadería no inactiva nada.
  *
  * Corre dentro de la unidad de trabajo de quien la llama.
  */
@@ -35,6 +36,7 @@ export class SembrarCatalogosDeCultivos {
   constructor(
     private readonly semillas: SemillasDeCultivos,
     private readonly modulosActivos: ModulosActivosDeLaCuenta,
+    private readonly auditoria: Auditoria,
   ) {}
 
   async ejecutar(operador: Operador): Promise<void> {
@@ -47,8 +49,13 @@ export class SembrarCatalogosDeCultivos {
   }
 
   private async activarDeGanado(): Promise<void> {
-    const destinos = await this.semillas.activarDeGanado(CATALOGOS_DE_GANADO);
-    if (destinos.length > 0) await this.semillas.dejarAviso(destinos);
+    const activados = await this.semillas.activarDeGanado(CATALOGOS_DE_GANADO);
+    for (const { recurso, registroId, anterior } of activados) {
+      await this.auditoria.registrar({ recurso, registroId, accion: 'reactivar', anterior });
+    }
+    const destinos = activados.filter(({ recurso }) => recurso === 'cultivos.destinos').map(({ nombre }) => nombre);
+    const enOrden = CATALOGOS_DE_GANADO.destinos.filter((nombre) => destinos.includes(nombre));
+    if (enOrden.length > 0) await this.semillas.dejarAviso(enOrden);
   }
 
   private async sembrarRubros(empresaId: EmpresaId, conGanado: boolean): Promise<void> {

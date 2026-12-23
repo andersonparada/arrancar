@@ -654,6 +654,8 @@ PL-11b **y** PL-11c: sin ellos, la siembra queda sin mano de obra y la cosecha e
   conserva, para ofrecerles la unidad. Si falta el rubro de una labor, no se crea ni se reactiva solo: se pide hacerlo antes.
 - Pendiente de la pantalla: el botón y la ventana, con el aviso de que la unidad de una labor existente vale para todos los cultivos, y el campo en el
   formulario del tipo de labor. Banano y plátano (con lugar y vuelta) son de CC-6.
+- Pendientes menores de MOD-VIS-2, cerrados aparte: activar lo de ganado deja `reactivar` en la auditoría por cada registro y activa también el rubro de la
+  labor; un artículo inactivo que ya era producto del cultivo no impide guardar los demás; `parcelasDePastoreo` y `cultivosConDestino` tienen prueba con PostgreSQL.
 
 ## 13. Reportes (CC-10)
 

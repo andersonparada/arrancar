@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { operadorDePrueba, UnidadDeTrabajoEnMemoria } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  AuditoriaEnMemoria,
+  operadorDePrueba,
+  UnidadDeTrabajoEnMemoria,
+} from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { RUBROS_INICIALES, TIPOS_DE_LABOR_INICIALES } from '../../../dominio/catalogos-iniciales.js';
 import { SemillasEnMemoria } from '../../../pruebas/dobles-de-semillas.js';
 import { SembrarCatalogosDeCultivos } from './sembrar-catalogos-de-cultivos.js';
@@ -8,8 +12,13 @@ import { TomarAvisoDeGanado } from './tomar-aviso-de-ganado.js';
 const operador = operadorDePrueba();
 
 const modulos = (...claves: string[]) => ({ activosPara: async () => new Set(['cultivos', ...claves]) });
+let auditoria = new AuditoriaEnMemoria();
 const sembradorCon = (semillas: SemillasEnMemoria, ...claves: string[]) =>
-  new SembrarCatalogosDeCultivos(semillas, modulos(...claves));
+  new SembrarCatalogosDeCultivos(semillas, modulos(...claves), auditoria);
+
+beforeEach(() => {
+  auditoria = new AuditoriaEnMemoria();
+});
 
 /** Los nombres activos e inactivos de un catálogo. */
 const nombres = (registros: { instantanea(): { nombre: string; activo: boolean } }[], activo: boolean) =>
@@ -112,9 +121,26 @@ describe('catálogos sugeridos de Cultivos', () => {
     expect(nombres(semillas.destinos, false)).toEqual(['Silo']);
     expect(nombres(semillas.tiposDeLabor, false)).toEqual([]);
     expect(await semillas.tomarAviso()).toEqual(['Forraje verde']);
+    expect(auditoria.acciones()).toEqual([
+      'cultivos.rubros:reactivar',
+      'cultivos.tipos-de-labor:reactivar',
+      'cultivos.destinos:reactivar',
+    ]);
     semillas.editados.clear();
     await sembradorCon(semillas, 'ganaderia').ejecutar(operador);
     expect(nombres(semillas.destinos, false)).toEqual(['Silo']);
+  });
+
+  it('la labor que se activa arrastra su rubro aunque la empresa lo haya editado', async () => {
+    const semillas = new SemillasEnMemoria();
+    await sembradorCon(semillas).ejecutar(operador);
+    semillas.editados.add('Ensilado');
+
+    await sembradorCon(semillas, 'ganaderia').ejecutar(operador);
+
+    expect(nombres(semillas.tiposDeLabor, false)).toEqual([]);
+    expect(nombres(semillas.rubros, false)).toEqual([]);
+    expect(auditoria.acciones()).toContain('cultivos.rubros:reactivar');
   });
 
   it('el aviso nombra lo activado y se entrega una sola vez', async () => {

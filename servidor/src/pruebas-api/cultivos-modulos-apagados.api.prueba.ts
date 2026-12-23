@@ -64,4 +64,19 @@ describe('al encender Ganadería', () => {
     expect(await inactivos('tipos-de-labor')).toEqual([]);
     expect(await inactivos('rubros')).toEqual([]);
   });
+
+  it('deja en la auditoría cada reactivación', async () => {
+    const reactivados = await comoPropietario<{ recurso: string; nombre: string; activo: string }>(
+      `select recurso, anterior->>'nombre' as nombre, anterior->>'activo' as activo from core.auditoria
+       where accion = 'reactivar' and empresa_id = $1 and recurso like 'cultivos.%' and anterior->>'nombre' <> 'Silo'
+       order by recurso`,
+      [cuenta.empresaId],
+    );
+
+    expect(reactivados).toEqual([
+      { recurso: 'cultivos.destinos', nombre: 'Forraje verde', activo: 'false' },
+      { recurso: 'cultivos.rubros', nombre: 'Ensilado', activo: 'false' },
+      { recurso: 'cultivos.tipos-de-labor', nombre: 'Picado y ensilado', activo: 'false' },
+    ]);
+  });
 });
