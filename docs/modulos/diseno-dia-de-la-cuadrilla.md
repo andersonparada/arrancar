@@ -2379,7 +2379,7 @@ Variable `planilla.septimo.permiso_con_goce_acredita` (cuenta y empresa, auditad
 
 Decisiones:
 
-- **El permiso de varios días** se reparte en fechas seguidas desde la suya; los días de descanso posteriores al primero no gastan permiso.
+- **El permiso de varios días** se reparte en fechas seguidas desde la suya; los días de descanso posteriores al primero no gastan permiso. Tampoco gasta lo que ya cubre un asueto que la condición paga (medio día si es medio asueto). Un permiso de un día o menos se queda en su fecha.\n- **Cambio de grupo de pago a media semana:** desde el inicio del período, el asueto y el permiso solo acreditan si caen en un tramo de esa planilla.\n- Los asuetos se leen desde los mismos 14 días previos que las novedades.
 - **El asueto trabajado** no entra en la base del séptimo (solo entra la parte acreditada): sigue como antes, hasta PL-ASU.
 - **Piso del asueto:** `destajo_y_horas` cubre al destajista y a quien tuvo tareas u horas la semana anterior. Quien cobra sueldo semanal nunca se completa; solo se le avisa.
 - **Mixto con «Sueldo ordinario»:** sin piso ni aviso de mínimo, porque el sueldo ya trae el asueto (PL-DESC-b).

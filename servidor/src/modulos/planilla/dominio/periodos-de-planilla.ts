@@ -21,6 +21,12 @@ const aDias = (fecha: string): number => {
 
 const deDias = (dias: number): string => new Date(dias * MILISEGUNDOS_POR_DIA).toISOString().slice(0, 10);
 
+/**
+ * Cuántos días antes del período se leen las novedades y los asuetos que completan una semana, un promedio o un permiso
+ * (art. 129 y séptimo).
+ */
+export const DIAS_PREVIOS = 14;
+
 /** La fecha `dias` días después (o antes, si es negativo), sin pasar por la zona horaria del servidor. */
 export function sumarDias(fecha: string, dias: number): string {
   return deDias(aDias(fecha) + dias);

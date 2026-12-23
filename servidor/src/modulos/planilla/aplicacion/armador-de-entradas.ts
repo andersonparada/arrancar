@@ -1,4 +1,4 @@
-import { asuetosConMinimo, conLaSemanaAnterior } from './asuetos-de-la-persona.js';
+import { asuetosConMinimo, conLosDiasPrevios } from './asuetos-de-la-persona.js';
 import type { AsuetoDePlanilla } from '../dominio/asuetos-de-planilla.js';
 import type { EscalonDeSuspension } from '../dominio/cifras.js';
 import type {
@@ -167,7 +167,7 @@ export class ArmadorDeEntradas {
     const { cifras, calendario, datosPatronales } = this.dependencias;
     const patronales = (await datosPatronales.obtener()) ?? DATOS_PATRONALES_POR_OMISION;
     const delAnio = await Promise.all(
-      aniosDelPeriodo(conLaSemanaAnterior(planilla)).map((anio) => calendario.asuetosDelAnio(anio)),
+      aniosDelPeriodo(conLosDiasPrevios(planilla)).map((anio) => calendario.asuetosDelAnio(anio)),
     );
     return {
       parametros: await parametrosDeCalculo(cifras, { planilla, configuracion }),

@@ -77,6 +77,32 @@ describe('séptimo en semana con asueto o permiso con goce (§24)', () => {
     expect(septimoDe({ novedades: [2, 3, 4, 5, 6, 7].map((dia) => permisoEn(`2026-03-0${dia}`)) })).toBe(12_636);
   });
 
+  it('un permiso de varios días no gasta en el asueto: Q126.36 y un día de bonificación por el séptimo', () => {
+    const recibo = reciboDe(semanaDeMarzo({ novedades: [permisoEn('2026-03-02', '5.00')], asuetos: miercoles }));
+
+    expect(montoDe(recibo, 'SEPTIMO')).toBe(12_636);
+    // 5 de permiso, el asueto y el séptimo, a Q8.33.
+    expect(montoDe(recibo, 'BONIF_INCENTIVO')).toBe(5_833);
+  });
+
+  it('un permiso de varios días que empieza en el asueto tampoco gasta en él', () => {
+    const novedades = [...marzo(2, 3, 7), permisoEn('2026-03-04', '2.00')];
+
+    expect(septimoDe({ novedades, asuetos: miercoles })).toBe(12_636);
+  });
+
+  it('en el medio asueto el permiso de varios días gasta solo medio día', () => {
+    const asuetos = [asuetoDe('2026-03-04', { medioDia: true })];
+
+    expect(septimoDe({ novedades: [permisoEn('2026-03-02', '5.50')], asuetos })).toBe(12_636);
+  });
+
+  it('el permiso de un día puesto en el asueto no se corre a tapar la falta del jueves: Q105.30', () => {
+    const novedades = [...marzo(2, 3, 6, 7), permisoEn('2026-03-04')];
+
+    expect(septimoDe({ novedades, asuetos: miercoles })).toBe(10_530);
+  });
+
   it('solo el asueto, sin trabajar en toda la semana: no hay séptimo', () => {
     const recibo = reciboDe(semanaDeMarzo({ asuetos: miercoles }));
 

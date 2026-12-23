@@ -5,7 +5,19 @@ import { devengadoDeLaSemana, pagaAsueto, type Devengado } from './devengado.js'
 import { diasPorFecha } from './dias-por-fecha.js';
 import { numeroDeTexto } from './dinero.js';
 import type { NovedadDeCalculo, TramoDeCalculo } from './entrada.js';
-import { aEntero, CERO, entre, fraccion, menor, por, restar, sumaDe, sumar, type Fraccion } from './fraccion.js';
+import {
+  aEntero,
+  CERO,
+  entre,
+  esMenor,
+  fraccion,
+  menor,
+  por,
+  restar,
+  sumaDe,
+  sumar,
+  type Fraccion,
+} from './fraccion.js';
 import { tarifaDelPermiso } from './permisos-con-goce.js';
 import { valorDelAsueto } from './valor-del-asueto.js';
 
@@ -35,11 +47,13 @@ function esDescanso(fecha: string, { entrada }: ContextoDeCalculo): boolean {
   return fecha >= sumarDias(inicio, entrada.configuracion.septimoDiasDeLaSemana);
 }
 
-/** ¿La fecha cae dentro de la relación laboral? Antes del período se mira su inicio; después, su fin si ya terminó. */
+/**
+ * ¿La fecha le toca a esta planilla o a una anterior de la relación? Antes del período basta que la relación ya hubiera
+ * empezado; desde su inicio tiene que caer en un tramo: lo demás es de otro grupo de pago o posterior al fin.
+ */
 function enLaRelacion(fecha: string, { entrada }: ContextoDeCalculo): boolean {
-  if (fecha < entrada.trabajador.inicioDeLaRelacion) return false;
-  const fin = entrada.tramos[entrada.tramos.length - 1]?.hasta;
-  return fin === undefined || fin >= entrada.periodo.hasta || fecha <= fin;
+  if (fecha < entrada.periodo.desde) return fecha >= entrada.trabajador.inicioDeLaRelacion;
+  return entrada.tramos.some((tramo) => estaEnElRango(fecha, tramo));
 }
 
 /** Lo que cada asueto de la semana acredita en su fecha y lo que suma a la base: nunca en el descanso ni sobre lo trabajado. */
@@ -60,13 +74,26 @@ function asuetosDeLaSemana({ inicio, devengado, contexto }: PedidoDeSemana, trab
   return { dias, dinero };
 }
 
-/** Un permiso de varios días se reparte por fechas seguidas desde la suya; los días de descanso no gastan. */
+/** La parte del día que ya cubre un asueto que la condición paga. */
+function asuetoPagado(fecha: string, { entrada }: ContextoDeCalculo): Fraccion {
+  const asueto = entrada.asuetos.find((candidato) => candidato.fecha === fecha);
+  const tramo = tramoDeLaFecha(entrada.tramos, fecha);
+  if (asueto === undefined || tramo === undefined || !pagaAsueto(tramo.condicion)) return CERO;
+  return asueto.medioDia ? fraccion(1, 2) : UN_DIA;
+}
+
+/**
+ * Un permiso de varios días se reparte por fechas seguidas desde la suya; ni el descanso ni lo que ya cubre un asueto
+ * pagado lo gastan. El de un día o menos se queda en su fecha: moverlo podría tapar una falta.
+ */
 function repartoDelPermiso({ fecha, cantidad }: NovedadDeCalculo, contexto: ContextoDeCalculo) {
   const reparto: [string, Fraccion][] = [];
   let resto = numeroDeTexto(cantidad ?? '0');
+  const deVariosDias = esMenor(UN_DIA, resto);
   for (let dia = fecha; resto.num > 0n; dia = sumarDias(dia, 1)) {
     if (dia !== fecha && esDescanso(dia, contexto)) continue;
-    const parte = menor(UN_DIA, resto);
+    const libre = deVariosDias ? restar(UN_DIA, asuetoPagado(dia, contexto)) : UN_DIA;
+    const parte = menor(libre, resto);
     reparto.push([dia, parte]);
     resto = restar(resto, parte);
   }

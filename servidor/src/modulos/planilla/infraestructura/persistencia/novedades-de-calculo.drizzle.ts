@@ -2,13 +2,10 @@ import { and, eq, gte, inArray, isNull, lte, ne, or } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import type { NovedadDeCalculo } from '../../dominio/calculo/entrada.js';
-import { sumarDias } from '../../dominio/periodos-de-planilla.js';
+import { DIAS_PREVIOS, sumarDias } from '../../dominio/periodos-de-planilla.js';
 import { actividadesDeLasAsistencias, type ActividadesPorAsistencia } from './actividades-de-labor.drizzle.js';
 import { novedades } from './novedades.tablas.js';
 import { planillas } from './planillas.tablas.js';
-
-/** Cuántos días antes del período se leen las novedades que completan una semana o un promedio (art. 129 y séptimo). */
-const DIAS_PREVIOS = 14;
 
 type Fila = typeof novedades.$inferSelect;
 
