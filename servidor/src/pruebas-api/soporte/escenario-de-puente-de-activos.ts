@@ -23,17 +23,40 @@ export const CORTE = '2025-12-31';
 export const DICIEMBRE = '2025-12-15T18:00:00.000Z';
 const CONTABILIDAD = '/api/contabilidad';
 
-type Nombre = 'puente' | 'iva' | 'ivaNoAcreditable' | 'proveedores' | 'apertura' | 'activo' | 'obra' | 'acumulada';
+type Nombre =
+  | 'puente'
+  | 'iva'
+  | 'ivaNoAcreditable'
+  | 'proveedores'
+  | 'apertura'
+  | 'activo'
+  | 'obra'
+  | 'acumulada'
+  | 'transitoria'
+  | 'gasto';
 
 export interface EmpresaDePuente {
   e: EscenarioDeBandeja;
   cuentas: Record<Nombre, string>;
   /** La compra de diciembre registrada antes de iniciar la contabilidad (salvo `sinCompraPrevia`). */
   lineaPrevia: string;
+  /** La causa al descartar: solo una compra anterior al inicio de la empresa la pide (CT-ORI-g). */
+  causa?: 'gasto';
+  /** El gasto de lo que se descarta o va a un bien de control. */
+  conceptoDeGastoId: string;
 }
 
 export const exigir = (respuesta: { estado: number; cuerpo: unknown }, estado = 200) =>
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(estado);
+
+async function crearConceptoDeGasto({ cuenta }: EscenarioDeBandeja): Promise<string> {
+  const creado = await cuenta.propietario.post('/api/libro-de-compras/conceptos-de-gasto', {
+    ...{ nombre: 'Gasto menor', tipoPorOmision: 'bien', activo: true },
+    ...{ esProductoAgropecuario: false, esActivoFijo: false },
+  });
+  exigir(creado, 201);
+  return creado.cuerpo.id as string;
+}
 
 async function crearCuentas(e: EscenarioDeBandeja): Promise<Record<Nombre, string>> {
   const { propietario } = e.cuenta;
@@ -57,6 +80,8 @@ async function crearCuentas(e: EscenarioDeBandeja): Promise<Record<Nombre, strin
     activo: await balance('1.5', 'Vehículos'),
     obra: await balance('1.6', 'Construcciones en curso'),
     acumulada: await balance('1.7', 'Depreciación acumulada'),
+    transitoria: await balance('1.8', 'Apertura por regularizar'),
+    gasto: await crearCuentaDeDetalle(propietario, { codigo: '2.2', nombre: 'Gasto descartado', resultados: true }),
   };
 }
 
@@ -76,6 +101,8 @@ async function enlazarTodo(empresa: EmpresaDePuente): Promise<void> {
   await enlazar(empresa, 'activo_fijo', { cuentaId: cuentas.activo, llave: e.claseVehiculosId });
   await enlazar(empresa, 'construcciones_en_curso', { cuentaId: cuentas.obra });
   await enlazar(empresa, 'depreciacion_acumulada', { cuentaId: cuentas.acumulada, llave: e.claseVehiculosId });
+  await enlazar(empresa, 'apertura_por_regularizar', { cuentaId: cuentas.transitoria });
+  await enlazar(empresa, 'gasto_por_concepto', { cuentaId: cuentas.gasto });
 }
 
 interface OpcionesDePuente {
@@ -115,7 +142,9 @@ export async function prepararPuente(
   const { caso, lineaPrevia } = await fijarLosInicios(e, opciones);
   const inicio = { fecha: INICIO, caso, mascara: '9.9.99.99' };
   exigir(await e.cuenta.propietario.put(`${CONTABILIDAD}/inicio`, inicio));
-  const empresa = { e, cuentas: await crearCuentas(e), lineaPrevia };
+  const causa = opciones.desdeLaCarga ? ('gasto' as const) : undefined;
+  const conceptoDeGastoId = await crearConceptoDeGasto(e);
+  const empresa = { e, cuentas: await crearCuentas(e), lineaPrevia, causa, conceptoDeGastoId };
   await enlazarTodo(empresa);
   if (!sinPuente) await enlazar(empresa, 'puente_compras_de_activos', { cuentaId: empresa.cuentas.puente });
   return empresa;
@@ -162,10 +191,14 @@ interface Capitalizacion {
 }
 
 /** Capitaliza la línea en un activo nuevo (o en `activoId`) como si fuera ese instante; devuelve el activo y el costo. */
-export async function capitalizarLinea({ e }: EmpresaDePuente, datos: Capitalizacion) {
+export async function capitalizarLinea({ e, conceptoDeGastoId }: EmpresaDePuente, datos: Capitalizacion) {
   const { lineaId, monto, instante, activoId, tipoDeRegistro } = datos;
   const extra = tipoDeRegistro ? { tipoDeRegistro } : {};
-  const asignacion = activoId ? { lineaId, monto, activoId } : asignacionNueva(e, { lineaId, monto, ...extra });
+  // Un bien de control es gasto: dice a qué concepto va.
+  const gasto = tipoDeRegistro ? { conceptoDeGastoId } : {};
+  const asignacion = activoId
+    ? { lineaId, monto, activoId }
+    : { ...asignacionNueva(e, { lineaId, monto, ...extra }), ...gasto };
   exigir(await enElInstante(instante, () => capitalizar(e, [asignacion])), 201);
   if (instante) await fechar('costos', { lineaId, instante });
   const [costo] = await comoPropietario<{ id: string; activo_id: string }>(
@@ -186,9 +219,14 @@ async function fechar(
   ]);
 }
 
-export async function descartar({ e }: EmpresaDePuente, lineaId: string, instante?: string): Promise<void> {
+export async function descartar(
+  { e, causa, conceptoDeGastoId }: EmpresaDePuente,
+  lineaId: string,
+  instante?: string,
+): Promise<void> {
   const ruta = `${RUTA_BANDEJA}/${lineaId}/descartar`;
-  exigir(await enElInstante(instante, () => e.cuenta.propietario.post(ruta, { motivo: 'Era gasto' })));
+  const pedido = { motivo: 'Era gasto', causa, conceptoDeGastoId };
+  exigir(await enElInstante(instante, () => e.cuenta.propietario.post(ruta, pedido)));
   if (instante) await fechar('descartes_de_lineas', { lineaId, instante });
 }
 
