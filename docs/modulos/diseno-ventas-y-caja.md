@@ -1134,7 +1134,7 @@ Antes de CXC-1, en las tablas del diseño aprobado (§6.2, §6.3 de ese diseño)
 
 **Regla sobre anular cobros `caja`:** `AnularCobro` directo los rechaza (`cobro_de_caja`, «Anúlelo desde Caja»), para que el efectivo del turno y la cartera no se desencuadren. Ventas lo anula con la orden `cuentas-por-cobrar.anular_cobro_de_caja`.
 
-**Regla en el dueño del dato (S-21):** los avisos del mediador no llegan a módulos apagados, así que la protección no puede depender de ellos. Un documento de Inventarios, Libro o Cartera con `modulo_de_origen` **solo se anula por la orden del origen**, con Ventas encendido o apagado. **Única excepción:** «Reflejar anulación de la SAT» en Libro de ventas (§24.8-A).
+**Regla en el dueño del dato (S-21):** los avisos del mediador no llegan a módulos apagados, así que la protección no puede depender de ellos. Un documento de Inventarios, Libro o Cartera con `modulo_de_origen` **solo se anula por la orden del origen**, con Ventas encendido o apagado. **Dos excepciones:** «Reflejar anulación de la SAT» en Libro de ventas (§24.8-A) y, desde el 2026-12-23, anular desde Inventarios el `ajuste` o la `salida_especial` que dejó una venta anulada (J-P1 = a, VCJ-4j).
 
 **Sin Bancos:** las formas `deposito`, `nota_ligada` y `tarjeta` no se ofrecen. **Sin Libro de ventas:** `RecibirDocumento` nunca se llama; retenciones y cuadre no se muestran.
 
@@ -1450,7 +1450,7 @@ Contabilidad escucha los eventos de §13.3 con el mecanismo CT-0 (registro de ev
 | A-11 | Core, privilegios | Clasificar las tablas de `ventas_y_caja` en `RESTRICCIONES_DE_PRIVILEGIOS` y extender su prueba y su TSDoc (§9.0). El migrador no cambia | No | VCJ-2 |
 | A-12 | Core, auditoría | Índice `(empresa_id, recurso, creado_en)` en `core.auditoria` (§14.2) | No | VCJ-7 |
 | A-13 | Core, identidad | Puerto para verificar la contraseña de otro usuario **sin abrir sesión**, con límite de intentos (§4.8) | No | VCJ-4 |
-| A-14 | Inventarios, Libro, Cartera | Un documento con origen en otro módulo solo se anula por la orden de ese origen, aunque el módulo esté apagado (§12, S-21) | No | VCJ-3 (**hecho**, Inventarios) y VCJ-8 |
+| A-14 | Inventarios, Libro, Cartera | Un documento con origen en otro módulo solo se anula por la orden de ese origen, aunque el módulo esté apagado (§12, S-21). Excepciones: «Reflejar anulación de la SAT» y el ajuste o la salida especial de una venta anulada (VCJ-4j) | No | VCJ-3 (**hecho**, Inventarios) y VCJ-8 |
 | A-15 | `diseno-inventarios.md`, motor de costeo | `devolucion_de_venta` sigue el costo recalculado de su salida (§7.1, CV-7) | No: clase nueva | VCJ-3 (**hecho**) |
 
 ## 19. Convivencia y riesgos
@@ -1911,12 +1911,13 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **VCJ-3b** | Verificar credencial sin abrir sesión (A-13); autorizaciones | backend | VCJ-2 | VCJ-3 | — |
 | **VCJ-4** | `RegistrarVenta` de contado de control **sin descarga** (`servicio`, `bien_sin_existencia`), con turno o en caja directa; `AnularVenta` con §24.8-M; concurrencia. La regla de retenciones (§24.8-C) entra con la primera venta formal (VCJ-9) | backend | VCJ-1, VCJ-2, VCJ-3b | VCJ-3, CXC-2 | VU-P2, VU-P8 |
 | **VCJ-4i** (nuevo) | Venta con descarga: `articulo`, `platillo`, combo; «¿volvió la mercadería?» con kardex; acciones de §24.2 | backend + pantallas — **hecho** (2026-12-22; decisiones y pendientes en la nota «VCJ-4i» al final de §24.5) | VCJ-3, VCJ-4 | VCJ-5 | VU-P3 |
-| **VCJ-4j** (nuevo) | Anular con «no volvió»: reclasificar la salida por venta a ajuste o salida especial (§11.2), completar el soporte de un ajuste aprobado (ya lo hizo CT-INV-b), `destino_de_la_mercaderia` y sus pantallas. **Antes de la primera empresa en producción** | backend y pantallas **hechos** (2026-12-22 y 2026-12-23; ver «VCJ-4j: servidor, decisiones y pendientes» y «VCJ-4j: pantallas») | VCJ-4i | VCJ-5 | J-P1 y J-P2 (no frenan) |
+| **VCJ-4j** (nuevo) | Anular con «no volvió»: reclasificar la salida por venta a ajuste o salida especial (§11.2), completar el soporte de un ajuste aprobado (ya lo hizo CT-INV-b), `destino_de_la_mercaderia` y sus pantallas. **Antes de la primera empresa en producción** | backend y pantallas **hechos** (2026-12-22 y 2026-12-23; ver «VCJ-4j: servidor, decisiones y pendientes» y «VCJ-4j: pantallas») | VCJ-4i | VCJ-5 | J-P1 y J-P2 (respondidas 2026-12-23) |
+| **VCJ-4k** (nuevo) | La salida especial de una venta anulada guarda quién autorizó y sigue la regla de «nadie anula solo»; `inventarios.salidas-especiales` en la auditoría permanente (si INV-SF no lo hizo); `aprobar_lo_propio` y `requiere_aprobacion` desde una pantalla de la empresa con permiso propio y motivo; aviso al anular una salida especial con factura anotada. **Antes de la primera empresa en producción** | backend + frontend — pendiente | VCJ-4j, AUD-1 | — | `arquitecto-de-datos` diseña; `seguridad` y `contador-guatemala` revisan |
 | VCJ-4c | Mostrador, comprobante, autorización, bloqueo | frontend | VCJ-4 (lo de existencia, con VCJ-4i) | VCJ-5 | — |
 | **VCJ-5** | Movimientos, arqueos, cierre, reabrir; compra sin factura solo con `controla_existencias` | backend | VCJ-4 | VCJ-4i, CXC-3 | — |
 | VCJ-5c | Caja: movimientos, arqueo, cierre | frontend | VCJ-5 | — | — |
 | **VCJ-6** | Menú del día; «Por descargar» con sus tres salidas y pregunta al cierre; lote vencido en la descarga posterior (contra la fecha de la venta o la de entrega, la posterior) y `inventario.lote_vencido` con `autorizar`; líneas que pasaron a `no_aplica` a la vista | backend + frontend | VCJ-4i, INV-8 | VCJ-7 | — |
-| **VCJ-7** | Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco» (**pendiente de CXC-4:** pantalla, impresión y Excel con la sección «Devoluciones», la de «Anulados de períodos anteriores» y el cuadre con «Anulado de recibos anteriores»; «depositado» desde los depósitos reales con «Diferencia por revisar»; lo anulado de devoluciones y depósitos anteriores, aparte; y lo que pide el **punto 18** del visto bueno del 2026-12-22, al final: quién cobró, recibió, registró y autorizó cada devolución, y aparte lo autoaprobado, los faltantes al depositar y las devoluciones sin constancia), Auditoría (A-12). **Obligatorio antes del primer cliente** | backend + frontend | VCJ-5, VCJ-4j | CXC-7 | — |
+| **VCJ-7** | Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco» (**pendiente de CXC-4:** pantalla, impresión y Excel con la sección «Devoluciones», la de «Anulados de períodos anteriores» y el cuadre con «Anulado de recibos anteriores»; «depositado» desde los depósitos reales con «Diferencia por revisar»; lo anulado de devoluciones y depósitos anteriores, aparte; y lo que pide el **punto 18** del visto bueno del 2026-12-22, al final: quién cobró, recibió, registró y autorizó cada devolución, y aparte lo autoaprobado, los faltantes al depositar y las devoluciones sin constancia), Auditoría (A-12), y la lista de los documentos «por venta anulada» que se anularon después, con quién, cuándo y por qué, y si no se registró otro (VCJ-4j). **Obligatorio antes del primer cliente** | backend + frontend | VCJ-5, VCJ-4j | CXC-7 | — |
 | **CXC-1** | Condiciones, `recibir_documento` (rechaza con cartera apagada), documentos, vencimiento, contraseña, avisos | backend | VYC-E2, LV-2 | VCJ-1, VCJ-2 | — |
 | **CXC-1s** (nuevo, §24.10-L1) | Bandeja «Por cobrar sin cartera» al encender la cartera: ingresa cada documento con su saldo como cargo, y cada saldo a favor sin cartera como saldo a favor (excepción a R-1); orden a Libro de ventas que registra la baja | backend + frontend | CXC-1, VYC-F, VYC-0L | CXC-2 | P-L1 |
 | CXC-1c | Por cobrar, estado de cuenta, sección del cliente | frontend | CXC-1 | VCJ-2c | — |
@@ -1938,7 +1939,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado; **pendiente de CXC-4:** (a) quitar una aplicación trasladada anula solo la diferencia perdonada de su mismo comprobante, no todas las de ese cobro en la factura (`quitar-aplicacion-de-cobro.ts`: CV-1 de Q600 y CV-2 de Q400 pagados con Q0.50 perdonados en cada uno; al quitar la de Q599.50 la factura debe quedar debiendo Q600.00, no Q600.50); (b) el traslado bloquea por id los cobros con aplicaciones vigentes antes que los cargos, y vuelve a leerlas, para no cruzarse con aplicar, quitar o anular; (c) al trasladar una aplicación que vino de un cruce, cerrar o trasladar también el cruce; **pendiente de CXC-6 (punto 8):** llave compuesta hacia `libro_de_ventas.retenciones_recibidas` en `retenciones_aplicadas` y `retenciones_de_venta`, y dictamen del contador sobre cómo se factura una deuda inicial sin factura | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
 | **VCJ-10** | Depósito de turno con Bancos | backend + frontend | VCJ-5, VC-0b | VCJ-8 | — |
 | **VCJ-11** | Avisos de prescripción y estado de cuenta con clase | backend + frontend | VCJ-8, CXC-7 | VCJ-9 | — |
-| VCJ-12 | Eventos y reglas de Contabilidad, con los roles de §24.8-B, D, E y H; **pendiente de CXC-4:** el asiento de la anulación de un cobro usa la `fechaDeAnulacion` del evento; la retención sobre un saldo inicial abona Clientes por el total y carga Bancos (neto) e «IVA retenido por compensar»; su ISR va a «ISR por pagar» o a «ISR pagado en exceso» (CXC-6, punto 8) | backend | VCJ-9, CT-3, VCJ-4j | — | Contador (S-e, S-f) |
+| VCJ-12 | Eventos y reglas de Contabilidad, con los roles de §24.8-B, D, E y H; **pendiente de CXC-4:** el asiento de la anulación de un cobro usa la `fechaDeAnulacion` del evento; la retención sobre un saldo inicial abona Clientes por el total y carga Bancos (neto) e «IVA retenido por compensar»; su ISR va a «ISR por pagar» o a «ISR pagado en exceso» (CXC-6, punto 8). **Condición (VCJ-4j):** `cuentas-por-cobrar` nunca entra en `MODULOS_QUE_ASIENTAN_SU_SALIDA`; la venta se activa con `REGLA_DE_VENTA_ACTIVA` | backend | VCJ-9, CT-3, VCJ-4j | — | Contador (S-e, S-f) |
 | VCJ-13 | Trabajadores | backend + frontend | VCJ-8 | VCJ-14, VCJ-15 | — |
 | VCJ-14 | Devolución parcial (migración propia) | backend + frontend | VCJ-9 | VCJ-13 | — |
 | VCJ-15 | Reconocimiento de deuda; intereses | backend + frontend | VCJ-8 | VCJ-13 | — |
@@ -2046,7 +2047,7 @@ Respondida con los dictámenes de `contador-guatemala` y `arquitecto-de-datos` d
   - merma: `perecedero_o_vencimiento`, `caso_fortuito`, `robo_o_hurto` o `sin_causa_exceptuada` (predeterminada);
   - salida especial: `retiro_del_dueno`, `donacion` o `muestra`, sin predeterminado. En pantalla: «se lo llevó el dueño», «se regaló o fue cortesía», «fue muestra».
 - El aviso dice que la causa quedó anotada, que la venta anulada todavía figura en Inventarios como salida por venta y que, mientras se clasifica, no se registre otra salida (se descontaría dos veces).
-- El aviso de IVA no supone régimen general: «Según el régimen de IVA de la empresa, este hecho puede requerir factura». Si cita la ley, usa los numerales corregidos.
+- El aviso de IVA no supone régimen general: «Según el régimen de IVA de la empresa, este hecho puede requerir factura». No cita artículos de ley (respuesta del 2026-12-23, VCJ-4j, punto 4).
 - Ayuda de la pregunta: «Si volvió dañada, márquela como volvió y registre después el ajuste». Si el cliente tiene la mercadería y no pagó, la venta no se anula.
 
 *En VCJ-4j:*
@@ -2270,14 +2271,9 @@ lento y tendría la venta bloqueada) y copiar el archivo por línea.
 - `requiere_factura` y los avisos salen de `reglaDeIva(régimen de hoy, hecho)`. Sin datos fiscales se asume el general, con su aviso.
 - Los avisos propios de la donación y la muestra se separan de `avisosDeSalidaEspecial`, con el mismo texto: su frase «anote su número aquí» no
   sirve en la venta.
-- El aviso de la regla para un faltante sin acta dice «emita la factura o complete el soporte». Aquí el ajuste ya nace aprobado y completarlo
-  después no cambia el IVA (J-P2). La orden usa: «Sin el acta o la certificación de la denuncia, este faltante genera IVA. Completarla después en
-  Inventarios no lo cambia: consulte a su contador». Si J-P2 se responde (b), queda el texto de la regla.
-- Si requiere factura, Ventas dice el numeral (retiro, 6; faltante, 7; donación, cortesía o muestra, 9) y dónde quedó:
-  - merma: «Este faltante requiere factura (Ley del IVA art. 3, num. 7). Quedó en el ajuste 12 de Inventarios». No pide anotarla allí (ver «Fuera
-    de alcance»);
-  - salida especial: «Requiere factura (Ley del IVA art. 3, num. 6). Emítala y anote su número en la salida especial 8 de Inventarios».
-- Si no requiere factura, solo dice dónde quedó.
+- La orden muestra los avisos de «Aprobar» de la regla (`avisosAlAprobar`): completar el soporte después no quita la marca (J-P2 = a).
+- Ventas dice solo dónde quedó, sin citar la ley: merma, «Quedó en el ajuste 12 de Inventarios, marcado «Requiere factura»» (sin marca, hasta
+  «Inventarios»); salida especial, «Requiere factura. Emítala y anote su número en la salida especial 8 de Inventarios».
 - `avisoDeIva` («puede requerir factura») queda para cuando no hubo orden, porque todo estaba `pendiente`. `AVISO_DE_SALIDA_SIN_CLASIFICAR` se quita.
 
 **J.6 Ventas y cobros: columnas** (migración `0017` o la siguiente libre)
@@ -2390,7 +2386,7 @@ Cambios mínimos en lo compartido:
 | `error_de_registro` | Corrige estos documentos con el mes ya cerrado, como a cualquier ajuste o salida especial |
 | VCJ-6 | Suma a `origenes` cada `lineaId` de `salidasPosteriores` y revisa la bodega de cada una |
 | VCJ-8 | `autorizarAnulacion` devuelve la autorización; `cartera.revertir` va después de la mercadería |
-| VCJ-7 | Reporta por `destino_de_la_mercaderia` |
+| VCJ-7 | Reporta por `destino_de_la_mercaderia` y lista los documentos «por venta anulada» que se anularon después; no cuenta solo por la columna |
 | VCJ-9 | Usa la misma pieza y agrega «Anular la factura de la venta no sustituye la factura de este hecho» |
 | VCJ-14 | Con devoluciones parciales y el mes abierto, primero se anulan ellas (`salida_con_devoluciones`). Con el mes cerrado se reclasifica lo que falta devolver, y una salida ya devuelta por completo no deja documento |
 | REC-5 | El consumo por receta tendrá la misma pregunta; se diseña allí |
@@ -2400,8 +2396,8 @@ Cambios mínimos en lo compartido:
 
 | N.º | Pregunta | Opciones | Recomendación | Mientras tanto |
 |---|---|---|---|---|
-| J-P1 | ¿Se puede anular **desde Inventarios** el ajuste o la salida especial que dejó una venta anulada? | (a) Sí, con `inventarios.ajustes.anular` o `inventarios.salidas-especiales.anular`, motivo y auditoría; (b) no | (a). La venta ya terminó y no mandará otra orden. Sin esto, una causa equivocada no tiene arreglo hasta cerrar el mes, porque `error_de_registro` solo sirve en meses cerrados. Es una excepción a S-21 solo para esas dos clases; la revisa `seguridad` | (b): se rechaza con `documento_de_otro_modulo` y la pantalla no ofrece «Anular» |
-| J-P2 | Completar el soporte después, ¿cambia `requiere_factura`? Dos respuestas del 2026-12-22 se contradicen. La de VCJ-4i (n.º 4), que entró después, la recalcula con el mes abierto y con el mes cerrado solo archiva. La de CT-INV-b (B-P5), con dictamen de `contador-guatemala`, no la cambia nunca, y asienta el cambio de cuenta si el faltante es del mismo ejercicio | (a) Rige CT-INV-b; (b) rige VCJ-4i | (a). Es la específica del tema y ya está programada. También es reversible: `con_soporte` y `soporte_completado_el` permiten recalcular cuando se coteje el art. 14 del AG 213-2013 | (a) |
+| J-P1 | ¿Se puede anular **desde Inventarios** el ajuste o la salida especial que dejó una venta anulada? | (a) Sí, con `inventarios.ajustes.anular` o `inventarios.salidas-especiales.anular`, motivo y auditoría; (b) no | (a). La venta ya terminó y no mandará otra orden. Sin esto, una causa equivocada no tiene arreglo hasta cerrar el mes, porque `error_de_registro` solo sirve en meses cerrados. Es una excepción a S-21 solo para esas dos clases; la revisa `seguridad` | **Respondida (2026-12-23): (a).** Ver la respuesta del representante |
+| J-P2 | Completar el soporte después, ¿cambia `requiere_factura`? Dos respuestas del 2026-12-22 se contradicen. La de VCJ-4i (n.º 4), que entró después, la recalcula con el mes abierto y con el mes cerrado solo archiva. La de CT-INV-b (B-P5), con dictamen de `contador-guatemala`, no la cambia nunca, y asienta el cambio de cuenta si el faltante es del mismo ejercicio | (a) Rige CT-INV-b; (b) rige VCJ-4i | (a). Es la específica del tema y ya está programada. También es reversible: `con_soporte` y `soporte_completado_el` permiten recalcular cuando se coteje el art. 14 del AG 213-2013 | **Respondida: (a)** (CT-INV-bc, decisión 6) |
 
 **Fuera de alcance:**
 
@@ -2417,21 +2413,21 @@ Cambios mínimos en lo compartido:
 | 1 | Inventarios: listas del dominio, `check`, índices y migración `0035`; pruebas de tablas | backend |
 | 2 | Inventarios: `AprobadorDeAjuste` con aprobador, origen y documento relacionado, sin cambiar lo actual | backend |
 | 3 | Inventarios: contrato y orden (permisos, mes abierto y cerrado, idempotencia, archivo, eventos); pruebas por el mediador | backend |
-| 4 | Inventarios: DTO y reporte de ajustes; con J-P1 = (a), anular desde Inventarios | backend |
+| 4 | Inventarios: DTO y reporte de ajustes; anular desde Inventarios (J-P1 = a) | backend |
 | 5 | Ventas: columnas, relleno, `check`, privilegios y DTO | backend |
 | 6 | Ventas: reclasificar al anular, huella, avisos y auditoría; pruebas por API | backend |
 | 7 | Ventas: subir el soporte de la merma | backend |
 | 8 | Pantallas de Ventas | frontend |
-| 9 | Pantallas de Inventarios: origen y quién autorizó, en la lista y la ficha del ajuste; «Anular» según J-P1 | frontend |
+| 9 | Pantallas de Inventarios: origen y quién autorizó, en la lista y la ficha del ajuste; «Anular» también en los de una venta anulada (J-P1 = a) | frontend |
 | 10 | Documentos: `diseno-inventarios.md` (§5.9, §5.17, §6.6, §6.9 y §9), ARQUITECTURA §4.8 y esta sección | backend |
 
-Los pasos 1 a 4 no tocan archivos de VCJ-6 ni de VCJ-8. Conviene empezar el 5 con esas ramas ya unidas; si no lo están, se vuelve a generar la
-migración detrás de las suyas. El 8 cambia la ventana de anulación y la ficha, que VCJ-8 también cambia.
+Los pasos 1 a 4 no tocan archivos de VCJ-6 ni de VCJ-8. Conviene empezar el 5 con esas ramas ya unidas; si no lo están, al unir se renumera la
+migración detrás de las suyas conservando su SQL (el relleno está escrito a mano). El 8 cambia la ventana de anulación y la ficha, que VCJ-8 también cambia.
 
 **Pantallas de Ventas (paso 8):**
 
-- Con merma: número y archivo del acta o la denuncia. Ayuda: «Si ya la tiene, adjúntela ahora. También puede completarla después en Inventarios, pero
-  eso ya no cambia el IVA» (según J-P2).
+- Con merma: número y archivo del acta o la denuncia. Ayuda: «Si ya la tiene, adjúntela ahora. También puede completarla después en Inventarios.
+  En el régimen general del IVA, el faltante queda marcado «Requiere factura» aunque la complete después.»
 - Con salida especial: «Soporte» (obligatorio) y «Entregado a».
 - Resumen: «La salida por venta se cambia por un ajuste de faltante con fecha de hoy, aprobado por quien autoriza», o «… por una salida especial con
   fecha de hoy».
@@ -2466,8 +2462,7 @@ fiscal; completar el soporte después; repetir la orden no duplica.
 Hechos los pasos 1 a 7 y 10 de J.11 (migraciones `0035` de Inventarios y `0017` de Ventas).
 
 **Decisiones.**
-- J-P1: se aplica lo que dice el diseño mientras no haya respuesta: lo creado por una venta anulada no se anula desde
-  Inventarios (`documento_de_otro_modulo`).
+- J-P1 = (a) (respondida 2026-12-23): el ajuste y la salida especial de una venta anulada se anulan desde Inventarios.
 - J-P2: completar el soporte después sigue las reglas de CT-INV-b, ya programadas; no cambia `requiere_factura`.
 - `autoaprobada` solo se marca en los ajustes `venta_anulada`.
 - `documentosDeInventario` de la venta busca por el identificador de la venta y respeta la RLS por bodega, sin costos.
@@ -2489,8 +2484,129 @@ Pasos 8 y 9 de J.11.
 
 - **Anular:** con merma se piden el número y el archivo del acta o la denuncia (opcionales; con archivo, el número es obligatorio) y con salida especial, el soporte (obligatorio) y «Entregado a». Solo se piden si había mercadería ya descargada. El archivo se sube al elegirlo, antes de la autorización, y un reintento lo reutiliza. Junto a quien autoriza se dice qué permiso hace falta. La huella agrega `|causa|causaConcreta`.
 - **Ficha de la venta:** «Qué pasó con la mercadería» con la causa y el enlace al ajuste o a la salida especial, según el permiso.
-- **Inventarios:** la lista y la ficha del ajuste muestran el origen y quién autorizó; el de una venta anulada no ofrece «Anular» (J-P1). La salida especial de una venta anulada dice su origen.
-- La ayuda del soporte no remite a completarlo en Inventarios como paso habitual: esas pantallas son CT-INV-bc.
+- **Inventarios:** la lista y la ficha del ajuste muestran el origen y quién autorizó; el de una venta anulada ofrece «Anular», con su aviso (J-P1 = a, 2026-12-23). La salida especial de una venta anulada dice su origen y también se anula.
+- La ayuda del soporte es la de la respuesta del 2026-12-23: se puede completar después en Inventarios sin que cambie la marca.
+
+#### Respuesta del representante del usuario (2026-12-23): VCJ-4j, hallazgos de la revisión
+
+*El dueño puede revisarla y cambiarla. Nada se le escala: no hay gasto ni nada irreversible, no cambia una decisión suya y los especialistas coinciden en lo fiscal. No se encontró una respuesta anterior suya sobre J-P1. Con los dictámenes de abajo quedan cumplidas las consultas a `contador-guatemala`, `arquitecto-de-datos` y `seguridad` que pedía J.10.*
+
+**Resumen de los dictámenes**
+
+- **`contador-guatemala`: correcto con ajustes.**
+  - J-P1 = (a), con siete condiciones. No dejar corregir un error conocido hasta cerrar el mes va contra la regla de salvar los errores al advertirlos (Código de Comercio, art. 373) y puede hacer facturar un faltante que no existió.
+  - J-P2 = (a). Los textos no deben presentar un límite del sistema como si fuera la ley.
+  - Da las partidas esperadas y confirma el criterio del relleno. No cotejó los artículos con la publicación oficial.
+- **`arquitecto-de-datos`:** J-P1 = (a), sin migración: el esquema ya la admite y Contabilidad ya deshace la partida. Confirma los cuatro `check` y el relleno. Advierte que las migraciones deben renumerarse al unir. Opinaba que bastaba el permiso, sin exigir otra persona; en ese punto prevalece `seguridad`.
+- **`seguridad`: aprobar con condiciones.** La excepción a S-21 se limita a dos clases. Recomienda que nadie anule solo un ajuste que registró, en todos los ajustes. Deja cuatro puntos para antes de la primera empresa y dos para otros pasos.
+- **`representante-del-usuario`, dictamen previo:** J-P1 = (a), con otra persona solo en lo que dejó una venta. Se amplía a todos los ajustes, y se corrige para que el negocio de una sola persona no quede bloqueado.
+
+**1. J-P1 = (a): el ajuste o la salida especial que dejó una venta anulada se puede anular desde Inventarios.** Va en VCJ-4j (pasos 4 y 9 de J.11), antes de unir.
+
+1. **Alcance.** `AnularDocumento` lo permite solo si la clase es `ajuste` o `salida_especial`, `modulo_de_origen` es `cuentas-por-cobrar` y la petición viene sin `moduloDelOrigen`. Lo demás sigue con `documento_de_otro_modulo`; `salida_por_venta` y `devolucion_de_venta`, siempre. Funciona con Ventas y cobros encendido o apagado; con Inventarios apagado, no.
+2. **Controles.** `inventarios.ajustes.anular` o `inventarios.salidas-especiales.anular`, motivo, auditoría, bodega a la vista y sin conteo, mes abierto y sin correcciones vigentes. Con el mes cerrado se corrige con `error_de_registro`, como hoy.
+3. **Aviso antes de confirmar, y también en `avisos`:** «Al anularlo, la mercadería vuelve a contar como existencia en {bodega}. Hágalo solo si apareció, si nunca se perdió o si la causa está equivocada. Si no está en la bodega, registre enseguida el ajuste o la salida especial que corresponde, con fecha {fecha del documento}. Si ya emitió su factura, anúlela en su certificador o consulte a su contador. La venta sigue anulada.» Al terminar, la pantalla ofrece registrar el documento correcto, con sus permisos, soporte y aprobación de siempre.
+4. **La venta no cambia.** Conserva `destino_de_la_mercaderia` y la causa, que son lo que se contestó al anularla. Su ficha muestra el documento «(anulado)» y dice «Se anuló después en Inventarios».
+5. **Un documento anulado no pide factura.** La ficha de la venta deja de decir «Requiere factura», y el reporte «Ajustes y faltantes» dice «No aplica (anulado)» en vez de «Pendiente». Se corrige en este paso; INV-SF lo conserva.
+6. **Textos de las fichas.** Ajuste: «Lo creó la anulación de una venta. Si la causa está equivocada, anúlelo y registre el documento que corresponde.» Origen de la salida especial: «Por venta anulada».
+
+**2. Nadie anula solo un ajuste que registró, en TODOS los ajustes. En VCJ-4j.**
+
+- **Regla:** quien registró un ajuste aprobado no lo anula; se rechaza con `anular_lo_propio`. Vale para los manuales, los de un conteo y los de una venta anulada. En estos últimos, quien registró es quien anuló la venta; quien la autorizó, si es otra persona, sí puede anularlo.
+- **Se permite** si `inventarios.ajustes.aprobar_lo_propio = true`, si `inventarios.ajustes.requiere_aprobacion = false`, o si lo registró y lo aprobó la misma persona (`aprobado_por = creado_por`). Así no se bloquea el negocio de una sola persona.
+- **Mensaje:** «Usted registró este ajuste: otra persona con permiso para anular ajustes debe anularlo. Si trabaja solo, pida a soporte que lo habilite.» En el de una venta: «Usted anuló esa venta: otra persona con permiso para anular ajustes debe anular este ajuste. Si trabaja solo, pida a soporte que lo habilite.»
+- **No cambia** rechazar un ajuste por aprobar: no mueve existencias, y quien lo registró puede retirarlo.
+- **Salida especial de una venta anulada:** hoy no guarda quién autorizó. Hasta VCJ-4k bastan el permiso, el motivo y la auditoría; con VCJ-4k sigue esta misma regla.
+- **Predeterminado:** otra persona. **Configurable por empresa:** las dos variables que ya existen; no se crea ninguna. Se ajustan sus descripciones para decir que también rigen al anular, coordinado con AUD-1, que toca las mismas líneas.
+
+**3. J-P2 = (a), ya respondida (CT-INV-bc, decisión 6, 2026-12-22).** Completar el soporte después no quita la marca «Requiere factura»; la resuelve una persona (INV-SF). Antes de unir:
+
+- Se quitan `AVISO_DE_MERMA_SIN_SOPORTE` y su sustitución. La orden muestra lo que devuelve `avisosAlAprobar`, con los textos de «Aprobar» de la decisión 1 de CT-INV-bc.
+- Ayuda del soporte al anular: «Si ya la tiene, adjúntela ahora. También puede completarla después en Inventarios. En el régimen general del IVA, el faltante queda marcado «Requiere factura» aunque la complete después.»
+- Aviso de la ventana sin acta (`avisoDeSoporte`): «En el régimen general del IVA, sin el número y el archivo del acta o de la certificación de la denuncia ratificada, el faltante quedará marcado «Requiere factura».»
+- Aviso de Ventas en una merma, una sola vez: «Quedó en el ajuste {n} de Inventarios, marcado «Requiere factura».» Sin marca: «Quedó en el ajuste {n} de Inventarios.»
+
+**4. Los mensajes al operador no citan artículos de ley.** Resuelve la diferencia entre VCJ-4i, que lo permitía, y CT-INV-bc, que no.
+
+- La salida especial dice: «Requiere factura. Emítala y anote su número en la salida especial {n} de Inventarios.»
+- La ayuda y los reportes podrán citar el artículo cuando se coteje con el texto oficial.
+- Se aplica a los textos de este paso; los de otras pantallas se corrigen cuando se toquen.
+
+**5. «Corregir qué pasó con la mercadería» en un solo paso, desde la venta anulada (opción c).** Se anota como mejora posterior, sin fecha y sin frenar nada. Es mejor para el usuario, pero pide orden, autorización y pantallas nuevas para un caso raro. Se agenda si el listado de VCJ-7 muestra que ocurre seguido.
+
+**6. Contabilidad (hallazgo 3).** `cuentas-por-cobrar` nunca entra en `MODULOS_QUE_ASIENTAN_SU_SALIDA`; se anota como condición de la fila VCJ-12, que activa la venta con `REGLA_DE_VENTA_ACTIVA`. Partidas que comprueba la prueba:
+
+| Documento | Debe | Haber |
+|---|---|---|
+| Merma con soporte | `faltantes_de_inventario` / `con_soporte` | `inventario` del tipo |
+| Merma sin soporte | `faltantes_de_inventario` / `sin_soporte`; sin cuenta propia, `perdidas_no_deducibles` | `inventario` del tipo |
+| Retiro del dueño | `retiros_del_propietario`, nunca gasto | `inventario` del tipo |
+| Donación o muestra | `donaciones_y_muestras` / su causa | `inventario` del tipo |
+
+Nada va a `costo_de_ventas`, y `costo_recalculado` usa la misma cuenta del documento.
+
+**7. Relleno y migraciones (hallazgo 5).**
+
+- Se confirma el relleno: una merma sin causa concreta queda `sin_causa_exceptuada`; una salida especial sin causa queda sin destino, porque inventarla sería un registro falso.
+- Al unir, las migraciones de VCJ-4j (`0035` de Inventarios y `0017` de Ventas y cobros) se renumeran con fecha nueva y **conservan su SQL**. Se corrige la frase de J.11 «se vuelve a generar la migración»: así se perdería el relleno, escrito a mano. En `main`, Ventas y cobros ya usa `0017` y `0018` (CXC-6).
+- La prueba del relleno ejecuta el archivo real y lo busca por su nombre (`*_vcj_4j_destino_de_la_mercaderia.sql`), no por su número.
+
+**8. Pruebas que son condición para unir**
+
+- **Anular desde Inventarios:** el ajuste y la salida especial de una venta anulada. Sube la existencia, la partida se revierte, la venta no cambia, su ficha dice «(anulado)», queda la auditoría y el control de J.6 sigue en 0. Después se registra el documento correcto.
+- **Siguen rechazados:** `salida_por_venta`, `devolucion_de_venta` y un ajuste con otro módulo de origen. También sin permiso, sin motivo, con bodega ajena o en conteo, con el mes cerrado o con una corrección vigente.
+- **Módulos:** con Ventas y cobros apagado se puede; con Inventarios apagado, no.
+- **`anular_lo_propio`:** lo recibe quien anuló la venta y quien registró un sobrante manual. Pasan otra persona, cada una de las dos variables y el autoaprobado.
+- **VCJ-4i, punto 3:**
+  - salida especial con el mes de la venta cerrado;
+  - una sola persona que anula y autoriza, con el ajuste `autoaprobada`;
+  - quien autoriza sin `inventarios.ajustes.aprobar`: `falta_permiso_para_reclasificar`, la venta sigue vigente y la autorización queda sin gastar.
+- **Las demás de J.12:**
+  - bodega no visible, inactiva o en conteo; artículo con lotes e inactivo (la pérdida sí se registra);
+  - líneas `hecha` y `pendiente` mezcladas; mes de hoy cerrado (se rechaza todo);
+  - dos anulaciones a la vez, y una anulación con un `RegistrarAjuste` a la vez;
+  - archivo de otro dueño y de otra empresa.
+- **Contabilidad:** los dos documentos quedan con su partida, y un `costo_recalculado` con `moduloDeOrigen = 'cuentas-por-cobrar'` también se asienta en las dos clases.
+- **Tablas:** los cuatro `check` de la venta y el relleno con cada respuesta posible.
+- `cuentas-por-cobrar-ventas-reclasificacion.api.prueba.ts`, que hoy espera el rechazo, se invierte.
+
+**9. Lo que pasa a otros pasos**
+
+| Paso | Qué lleva | Cuándo |
+|---|---|---|
+| **VCJ-4k** (nuevo) | La salida especial de una venta anulada guarda quién autorizó y sigue la regla del punto 2. `inventarios.salidas-especiales` entra en la auditoría permanente, si INV-SF no lo hizo ya. `aprobar_lo_propio` y `requiere_aprobacion` se cambian desde una pantalla de la empresa con permiso propio y motivo (AUD-1 ya agrega el motivo; mientras tanto las cambia soporte). Aviso al anular cualquier salida especial con su factura anotada: anularla aquí no anula la factura. Lo diseña `arquitecto-de-datos`; lo revisa `seguridad`, y el aviso, `contador-guatemala` | Antes de la primera empresa en producción |
+| VCJ-7 | Lista de los documentos «por venta anulada» que se anularon después, con quién, cuándo y por qué, y si no se registró otro. No cuenta solo por `destino_de_la_mercaderia` | Antes de la primera empresa en producción |
+| INV-SF | Qué se avisa al anular un ajuste con la factura ya anotada. Un faltante anulado, o corregido por completo con `error_de_registro`, queda en «No aplica». «Dejar sin soporte» vacía `soporte_archivo_id` en el mismo cambio y ajusta el disparador `lineas_de_ajuste_soporte_firme` | En su paso |
+| Paso propio de Inventarios (nuevo) | Quitar a la aplicación el privilegio `delete` en documentos, ajustes y movimientos | No frena; se recomienda antes de producción |
+
+**Configurable por empresa:** quién tiene cada permiso, `inventarios.ajustes.aprobar_lo_propio`, `inventarios.ajustes.requiere_aprobacion` y el régimen de IVA por vigencia.
+**Fijo:** el motivo, la auditoría, el mes abierto y que la excepción sea solo para esas dos clases, porque son el control y la prueba ante una revisión; y las causas exceptuadas con sus documentos, porque son de ley.
+
+**Por qué**
+
+- Sin J-P1 = (a), una causa equivocada (se anotó «robo» y se lo llevó el dueño) deja mal los reportes, el IVA y la contabilidad mientras el mes siga abierto. S-21 cuida documentos cuyo origen sigue vivo; aquí la venta ya terminó y no mandará otra orden.
+- INV-A6 = b ya pide otra persona para aprobar un ajuste. Si quien lo registró pudiera anularlo solo, desharía sin control lo que otro aprobó. Es la misma regla, con las mismas variables, y VJ-P12 ya admite el negocio de una sola persona con su marca.
+- El dueño prefiere bloquear donde se rompe un control, avisar donde el riesgo es bajo y no tocar meses cerrados.
+
+**Al anotar esto**
+
+- En este documento:
+  - §12 (S-21), la fila A-14 y §24.8-A: S-21 pasa a tener **dos** excepciones, «Reflejar anulación de la SAT» y esta.
+  - §24.5: en la fila VCJ-4j, J-P1 y J-P2 pasan a «respondidas 2026-12-23»; fila nueva VCJ-4k; VCJ-7 y VCJ-12 con lo suyo.
+  - VCJ-4i, punto 1: la frase «Si cita la ley, usa los numerales corregidos» queda reemplazada por el punto 4.
+  - J.5, J.9 (fila VCJ-7), J.10 y J.11 (pasos 4 y 9, ayuda del soporte y frase de la migración).
+  - Las notas «servidor, decisiones y pendientes» y «pantallas» de VCJ-4j.
+- `diseno-inventarios.md`: §5.17, §6.6, §6.9 (anular lo propio), R-13, y en §10.4 el alcance de las dos variables.
+- `docs/PLAN.md`: la bitácora. `docs/DONDE-QUEDAMOS.md`: VCJ-4k en «Obligatorio antes del primer cliente».
+
+#### VCJ-4j: hallazgos de la revisión, corregidos (2026-12-23)
+
+- Hecho lo de los puntos 1 a 8 de la respuesta anterior, con la base `8bc953a0` unida. Las migraciones quedaron como `0035` de Inventarios y `0019` de Ventas y cobros, con el mismo SQL y fecha nueva.
+- La orden de anular desde Inventarios no escribe en la venta: su ficha lee el estado del documento.
+- Además de la ficha de la venta y el reporte, las fichas y la tarjeta de Inventarios tampoco dicen «Requiere factura» en un documento anulado.
+- «Con una corrección vigente» lo cubre la guardia de siempre (`sinCorrecciones`), sin cambio; no tiene una prueba propia para estos documentos.
+- El rechazo de `salida_por_venta`, `devolucion_de_venta` y de otro módulo de origen se prueba en el dominio (`quedoDeUnaVentaAnulada`).
+- Pendiente, en la tabla de pasos: VCJ-4k, lo que suman VCJ-7, VCJ-12 e INV-SF, e INV-PD.
 
 #### CXC-3b, decisiones y pendientes (2026-12-22)
 
@@ -2681,7 +2797,7 @@ Hasta que exista el módulo, la orden no tiene quien la atienda, pero tampoco se
 | DTE anulado en la SAT, módulo activo | Flujo normal, con los avisos | Reglas de §8.8 de cartera |
 | DTE anulado en la SAT, **módulo desactivado** | Acción **«Reflejar anulación de la SAT»** | Queda pendiente hasta reactivar |
 
-**«Reflejar anulación de la SAT»** (`libro-de-ventas.documentos.reflejar-anulacion-sat`, auditoría `anular`, recurso permanente): solo si la bandeja trae **ese** DTE como anulado por autorización, y fija `causa_de_anulacion = 'fel_anulada_en_la_sat'` con la fecha de la SAT. Es la **única excepción a S-21**. No toca venta, cargo ni kardex. Pone `anulacion_pendiente_en_destino_en`. Al reactivar, la bandeja «Anulaciones por resolver» obliga a resolver lo operativo, y mientras tanto ese cargo **no admite cobros** (`cargo_con_anulacion_pendiente`).
+**«Reflejar anulación de la SAT»** (`libro-de-ventas.documentos.reflejar-anulacion-sat`, auditoría `anular`, recurso permanente): solo si la bandeja trae **ese** DTE como anulado por autorización, y fija `causa_de_anulacion = 'fel_anulada_en_la_sat'` con la fecha de la SAT. Es una de las **dos excepciones a S-21** (la otra, desde el 2026-12-23: anular desde Inventarios el ajuste o la salida especial de una venta anulada, VCJ-4j). No toca venta, cargo ni kardex. Pone `anulacion_pendiente_en_destino_en`. Al reactivar, la bandeja «Anulaciones por resolver» obliga a resolver lo operativo, y mientras tanto ese cargo **no admite cobros** (`cargo_con_anulacion_pendiente`).
 
 #### B. Cómo se liquidó un documento sin destino
 
