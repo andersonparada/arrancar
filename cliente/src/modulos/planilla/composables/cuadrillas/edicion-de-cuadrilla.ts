@@ -135,6 +135,12 @@ export function motivosMientrasSeLlena(edicion: EdicionDeCuadrilla): string[] {
   return motivos.filter(([aplica]) => aplica).map(([, texto]) => texto);
 }
 
+/** Qué pasa con la planilla del grupo si quedan jornadas sin repartir, según lo configurado. */
+export const ayudaDelGrupoDePago = (alAprobar: 'bloquear' | 'avisar'): string =>
+  alAprobar === 'bloquear'
+    ? 'Su planilla no se aprueba si quedan jornadas sin repartir.'
+    : 'Su planilla se puede aprobar con jornadas sin repartir, escribiendo el motivo: esas personas cobran después en una complementaria.';
+
 const numero = (texto: string | null): number | null => (texto === null || texto === '' ? null : Number(texto));
 
 /** Se pide «desde cuándo» solo si cambió una tarifa y la cuadrilla ya tiene jornadas. */

@@ -3,6 +3,8 @@ import { RouterLink } from 'vue-router';
 import { UserPlus } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { enlacesDelReparto } from '../../composables/jornadas/enlaces-del-reparto';
 import { tieneElDiaCompleto } from '../../composables/jornadas/edicion-de-reparto';
 import { SIN_NADIE_HALLADO, textoFueraDeLaFecha } from '../../composables/jornadas/textos-de-las-altas';
 import type { DatosParaLasAltas, PersonaFueraDeLaFecha, PersonaSugerida } from '../../servicios/jornadas.api';
@@ -17,6 +19,8 @@ defineProps<{
 }>();
 const emit = defineEmits<{ agregar: [persona: PersonaSugerida]; alta: [nombres: string]; recargar: [] }>();
 const buscar = defineModel<string>({ required: true });
+const sesion = usarSesion();
+const { fichaDelTrabajador } = enlacesDelReparto(sesion.puede);
 </script>
 
 <template>
@@ -35,11 +39,13 @@ const buscar = defineModel<string>({ required: true });
       </li>
       <li v-for="persona in fuera" :key="persona.trabajadorId" class="rounded-xl bg-trigo-300/30 p-3 text-sm">
         <RouterLink
+          v-if="fichaDelTrabajador"
           :to="{ name: 'planilla.trabajadores.ficha', params: { trabajadorId: persona.trabajadorId } }"
           class="font-medium underline"
           target="_blank"
           >{{ persona.nombre }} ({{ persona.codigo }})</RouterLink
         >
+        <span v-else class="font-medium">{{ persona.nombre }} ({{ persona.codigo }})</span>
         · {{ textoFueraDeLaFecha(persona) }}
       </li>
       <li v-if="!hallados.length && !fuera.length" class="text-sm text-tierra-600 dark:text-tierra-300">

@@ -65,7 +65,10 @@ export class ReabrirCuadrilla {
     return cambiarEstado(this.dependencias, operador, {
       peticion,
       accion: 'reabrir',
-      cambiar: (cuadrilla) => cuadrilla.reabrir(peticion.vigenteHasta),
+      cambiar: async (cuadrilla) => {
+        const { ultima } = await this.dependencias.consultas.resumenDeJornadas(peticion.cuadrillaId);
+        cuadrilla.reabrir(peticion.vigenteHasta, ultima);
+      },
     });
   }
 }

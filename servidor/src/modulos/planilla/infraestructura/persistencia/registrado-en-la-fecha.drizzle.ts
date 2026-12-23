@@ -16,7 +16,9 @@ const consulta = (trabajadorIds: string[], fecha: string, sinJornada: string) =>
            bool_or(n.clase = 'ausencia') as con_ausencia,
            array_agg(distinct n.concepto_id::text) filter (where n.clase = 'unidades') as conceptos
       from planilla.novedades n
-     where n.fecha = ${fecha} and n.estado = 'vigente' and n.trabajador_id in (select id from pedidas)
+     where (n.fecha = ${fecha}
+            or (n.clase = 'ausencia' and n.fecha < ${fecha}::date and n.fecha + ceil(n.cantidad)::int > ${fecha}::date))
+       and n.estado = 'vigente' and n.trabajador_id in (select id from pedidas)
        and n.documento_de_origen_id is distinct from ${sinJornada}::uuid
      group by n.trabajador_id),
   de_dias as (

@@ -32,6 +32,10 @@ describe('lista de cuadrillas', () => {
     expect(texto).not.toContain('ley');
   });
 
+  it('dice que falta quién dirige la cuadrilla', () => {
+    expect(textoDeAviso('cuadrilla_sin_encargado', [])).toBe('Falta decir quién la dirige.');
+  });
+
   it('dice los motivos del posible intermediario', () => {
     expect(textoDeAviso('posible_intermediario', ['sin número patronal'])).toContain('(sin número patronal)');
   });

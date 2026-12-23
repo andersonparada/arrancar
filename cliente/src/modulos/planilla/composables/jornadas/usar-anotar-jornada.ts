@@ -19,6 +19,7 @@ import {
   topeDePersonas,
   type EdicionDeJornada,
 } from './edicion-de-jornada';
+import { puedeIrARepartir } from './enlaces-del-reparto';
 import { proponerReparto } from './propuesta-de-reparto';
 
 const SIN_OPCIONES: OpcionesDeJornada = { cuadrillas: [], localidades: [], jornadasEnOtraLocalidad: false };
@@ -91,6 +92,6 @@ export function usarAnotarJornada(corrige: string | null) {
     elegirCuadrilla: (id: string | null) => (edicion.value = conCuadrilla(edicion.value, datos.opciones.value, id)),
     cuadrillas: computed(() => opcionesDeCuadrillaParaAnotar(datos.opciones.value.cuadrillas, fechaDeHoy())),
     ponerPersonas: (personas: number) => (edicion.value = conPersonas(edicion.value, personas, tope.value)),
-    puedeRepartir: usarSesion().puede('planilla.jornadas-de-cuadrilla.repartir'),
+    puedeRepartir: puedeIrARepartir(usarSesion().puede),
   };
 }

@@ -12,6 +12,7 @@ import {
   esquemaReparto,
   esquemaRevisionDeAltas,
 } from './jornadas-de-cuadrilla.esquemas-http.js';
+import { limitarDuplicados } from './limite-de-duplicados.js';
 
 type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
 
@@ -48,9 +49,10 @@ function rutasDeLasAltas(app: Aplicacion, controlador: JornadasDeCuadrillaContro
     preHandler: con('repartir'),
     handler: controlador.fueraDeLaFecha,
   });
+  // Busca en toda la empresa (CWE-204): solo quien puede dar de alta, y con límite por minuto.
   app.post(`${RUTA}/:jornadaId/posibles-duplicados`, {
     schema: { ...conId, body: esquemaRevisionDeAltas },
-    preHandler: con('repartir'),
+    preHandler: [con('repartir'), proteger({ permiso: 'planilla.trabajadores.crear' }), limitarDuplicados(app)],
     handler: controlador.posiblesDuplicados,
   });
 }

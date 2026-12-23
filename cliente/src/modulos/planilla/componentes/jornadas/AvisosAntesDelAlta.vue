@@ -2,7 +2,9 @@
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
+import { enlacesDelReparto } from '../../composables/jornadas/enlaces-del-reparto';
 import { textoDeLoQueFaltaDelPlazo } from '../../composables/cuadrillas/detalles-de-cuadrilla';
 import type { DatosParaLasAltas } from '../../servicios/jornadas.api';
 
@@ -12,6 +14,8 @@ import type { DatosParaLasAltas } from '../../servicios/jornadas.api';
  */
 const props = defineProps<{ datos: DatosParaLasAltas | null }>();
 const emit = defineEmits<{ recargar: [] }>();
+const sesion = usarSesion();
+const { editarCuadrilla } = enlacesDelReparto(sesion.puede);
 const continuar = ref(false);
 
 const anteriores = computed(() => props.datos?.jornadasAnteriores ?? []);
@@ -28,11 +32,13 @@ const caja = 'space-y-2 rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500
       <p>{{ textoDeLoQueFaltaDelPlazo(datos.faltaParaElPlazo) }}</p>
       <p class="flex flex-wrap items-center gap-2">
         <RouterLink
+          v-if="editarCuadrilla"
           :to="{ name: 'planilla.cuadrillas.editar', params: { cuadrillaId: datos.cuadrillaId } }"
           class="underline"
           target="_blank"
           >Completar la cuadrilla (en otra pestaña)</RouterLink
         >
+        <span v-else>Pida que la complete quien administra las cuadrillas.</span>
         <BotonBase variante="secundario" pequeno @click="emit('recargar')">Ya la completé</BotonBase>
       </p>
     </div>

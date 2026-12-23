@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { enlacesDelReparto } from '../../composables/jornadas/enlaces-del-reparto';
 import type { usarReparto } from '../../composables/jornadas/usar-reparto';
 import type { Jornada } from '../../servicios/jornadas.api';
 
 /** Siempre a la vista: lo que falta para cuadrar, y los atajos para llenarlo. */
 defineProps<{ reparto: ReturnType<typeof usarReparto>; jornada: Jornada }>();
+const sesion = usarSesion();
+const { corregirJornada } = enlacesDelReparto(sesion.puede);
 </script>
 
 <template>
@@ -36,9 +40,13 @@ defineProps<{ reparto: ReturnType<typeof usarReparto>; jornada: Jornada }>();
     </p>
     <p class="text-xs text-tierra-500">
       La jornada es de {{ jornada.personas }} persona(s). Si fueron más o menos,
-      <RouterLink :to="{ name: 'planilla.jornadas.nueva', query: { corrige: jornada.id } }" class="underline">
+      <RouterLink
+        v-if="corregirJornada"
+        :to="{ name: 'planilla.jornadas.nueva', query: { corrige: jornada.id } }"
+        class="underline"
+      >
         corrija primero la jornada</RouterLink
-      >.
+      ><template v-else>pida que corrija la jornada quien puede anularla</template>.
     </p>
   </div>
 </template>

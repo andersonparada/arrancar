@@ -182,7 +182,10 @@ describe('configuración de Planilla', () => {
     expect(definicion('planilla.cuadrillas.jornadas_sin_repartir_al_aprobar')).toMatchObject({
       predeterminado: 'bloquear',
       auditada: true,
+      // La pantalla de la cuadrilla y la de aprobar lo dicen según lo elegido.
+      publica: true,
     });
+    expect(definicion('planilla.cuadrillas.encargado_obligatorio').predeterminado).toBe(false);
     expect(definicion('planilla.cuadrillas.mixto_con_tareas').predeterminado).toBe('tarea');
     expect(definicion('planilla.cuadrillas.altas_con_jornadas_anteriores').predeterminado).toBe('avisar');
     const antigua = definicion('planilla.cuadrillas.dias_para_avisar_jornada_antigua');

@@ -32,6 +32,7 @@ export function textoDeAviso(codigo: string, motivos: string[], falta: DatoDelPl
   const textos: Record<string, string> = {
     posible_intermediario: `El contratista podría ser solo un intermediario (${motivos.join(', ')}): la empresa puede responder con él por salarios y prestaciones.`,
     cuadrilla_sin_plazo: textoDeLoQueFaltaDelPlazo(falta),
+    cuadrilla_sin_encargado: 'Falta decir quién la dirige.',
     jornadas_sin_repartir_al_cerrar: 'Quedaron jornadas sin repartir: esas personas todavía no tienen pago.',
   };
   return textos[codigo] ?? codigo;

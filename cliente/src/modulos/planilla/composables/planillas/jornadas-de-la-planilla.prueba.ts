@@ -1,7 +1,13 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { JornadaPendiente, JornadasDeLaPlanilla } from '../../servicios/planillas.api';
-import { avisosAlAprobar, cuantasPendientes, detieneLaAprobacion, quedanSinCobrar } from './jornadas-de-la-planilla';
+import {
+  avisosAlAprobar,
+  cuantasPendientes,
+  detieneLaAprobacion,
+  quedanSinCobrar,
+  textoDeLasQueNoCobran,
+} from './jornadas-de-la-planilla';
 import { datosDeAprobacion, motivosPedidos, problemasDeAprobacion, aprobacionCerrada } from './edicion-de-planilla';
 import { pestanasDeLaPlanilla } from './pestanas-de-planilla';
 import { textoDelCambio } from './cambios-de-la-ficha';
@@ -34,6 +40,12 @@ describe('jornadas de cuadrilla en la planilla', () => {
     const edicion = { ...aprobacionCerrada(), motivoJornadasSinRepartir: ' Se pagan el viernes ' };
     expect(datosDeAprobacion(edicion, pedidos).motivoJornadasSinRepartir).toBe('Se pagan el viernes');
     expect(quedanSinCobrar(datos('sin_repartir'))).toHaveLength(1);
+  });
+
+  it('lo que dice de quienes no cobran depende de lo configurado', () => {
+    expect(textoDeLasQueNoCobran('bloquear')).toContain('no se aprueba hasta repartir');
+    expect(textoDeLasQueNoCobran('bloquear')).not.toContain('complementaria');
+    expect(textoDeLasQueNoCobran('avisar')).toContain('complementaria');
   });
 
   it('cuenta también las que no se ven, sin nombrarlas', () => {

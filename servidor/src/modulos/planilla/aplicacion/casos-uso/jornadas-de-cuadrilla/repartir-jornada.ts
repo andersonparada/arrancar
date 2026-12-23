@@ -88,7 +88,7 @@ export class RepartirJornada {
     const cuadrilla = await cuadrillaExistente(cuadrillas, cuadrillaId);
     const partes = solicitud.asistentes.map((a) => ({ ...a, trabajadorId: a.trabajadorId ?? null }));
     exigirQueCuadre(jornada, partes);
-    const antes = await this.leerYEsperarPlanillas(operador, { jornada, peticion });
+    const antes = await this.leerYEsperarPlanillas(operador, { jornada, cuadrilla, peticion });
     const datos = { asistentes: solicitud.asistentes, cuadrilla, jornada, permisos };
     const personas = await darDeAltaALasNuevas(this.dependencias, operador, datos);
     const ids = personas.map(({ trabajadorId }) => trabajadorId);
@@ -98,12 +98,15 @@ export class RepartirJornada {
     return { jornada, cuadrilla, personas, condiciones };
   }
 
-  /** Lee las condiciones, espera a quien calcula esas planillas y rechaza a los de otro grupo si así se configuró. */
+  /**
+   * Lee las condiciones, rechaza a los de otro grupo si así se configuró y espera a quien calcula las planillas del
+   * reparto anterior y del nuevo: todas juntas, antes de bloquear a las personas.
+   */
   private async leerYEsperarPlanillas(
     operador: Operador,
-    { jornada, peticion }: { jornada: JornadaDeCuadrilla; peticion: PeticionDeReparto },
+    { jornada, cuadrilla, peticion }: Pick<RepartoPreparado, 'jornada' | 'cuadrilla'> & { peticion: PeticionDeReparto },
   ): Promise<Map<string, CondicionDelReparto>> {
-    const { consultas, politicas, delReparto } = this.dependencias;
+    const { politicas, delReparto } = this.dependencias;
     const { grupoDePagoId, fecha } = jornada.instantanea();
     const ids = peticion.solicitud.asistentes.flatMap((a) => (a.trabajadorId ? [a.trabajadorId] : []));
     const condiciones = await condicionesDe(this.dependencias, ids, fecha);
@@ -112,8 +115,19 @@ export class RepartirJornada {
       const nombres = await delReparto.nombres(ajenos);
       throw new AsistenteDeOtroGrupo(ajenos.map((id) => nombres.get(id) ?? ''));
     }
-    const grupos = [grupoDePagoId!, ...[...condiciones.values()].map((c) => c.grupoDePagoId)];
-    await consultas.planillasDeLaFecha([...new Set(grupos)], fecha);
+    const hayNuevas = peticion.solicitud.asistentes.some(({ personaNueva }) => personaNueva);
+    await this.esperarPlanillas(jornada, [
+      ...[...condiciones.values()].map((c) => c.grupoDePagoId),
+      // Quien se da de alta entra al grupo de la cuadrilla.
+      ...(hayNuevas ? [cuadrilla.instantanea().grupoDePagoId!] : []),
+    ]);
     return condiciones;
+  }
+
+  private async esperarPlanillas(jornada: JornadaDeCuadrilla, gruposDelNuevo: string[]): Promise<void> {
+    const { reparto, consultas } = this.dependencias;
+    const { grupoDePagoId, fecha } = jornada.instantanea();
+    const anteriores = await reparto.gruposDeSusNovedades(jornada.id.valor);
+    await consultas.planillasDeLaFecha([...new Set([grupoDePagoId!, ...anteriores, ...gruposDelNuevo])], fecha);
   }
 }

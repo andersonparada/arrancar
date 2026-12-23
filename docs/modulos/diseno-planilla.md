@@ -1506,7 +1506,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-CU** [§21.6, §22] | `cuadrillas` (con los datos del contratista y el aviso `posible_intermediario`), `jornadas_de_cuadrilla`, **`asistentes_de_jornada`**; `novedades` suma el origen `cuadrilla` y `asistente_id`: catálogo, jornadas (celular), **`RepartirJornada`** (asistentes con nombre, alta rápida en la misma transacción, novedades individuales, interviniente `reparto_de_cuadrilla`), bloqueo de aprobar con jornadas sin repartir, disparador hermano; cuadrilla de contratista solo con cantidades; reporte de cuadrillas y contingencia. Sin liquidación ni pago al encargado (P-18). **Diseño de datos en §39 (2026-12-22). Servidor hecho (2026-12-22) y corregido (2026-12-23), ver §39.22, §39.24, §39.25 y §39.27; las pantallas son PL-CUc. Preguntas 2 y 3 cerradas (§39.27). Al unir: renumerar las migraciones del paso (§39.27)** | backend | PL-6, PL-3 | Revisión de `seguridad` del paso (reparto y alta en lote) |
 | PL-CUc [§21.6, §22] | Cuadrillas (catálogo con los datos del contratista; «Jornada de la cuadrilla» y «Repartir» en el celular; jornadas sin repartir en la ficha de la planilla). **Diseño en §39.17 (2026-12-22). Hecho (2026-12-23), ver §39.23 y §39.25. Pendiente: prueba en el navegador a 360 px** | frontend | PL-CU, PL-6c | — |
 | PL-CU-FI [§39.24] | **Pendiente.** «Corregir fecha de inicio» de una relación: lo diseña `arquitecto-de-datos` y lo revisan el abogado y `seguridad`. No frena la unión; obligatorio antes de ofrecer cuadrillas a clientes | backend, frontend | PL-CU | Abogado y `seguridad` |
-| PL-DIA [§39.27] | **Pendiente.** Complemento al salario mínimo (decisión del dueño, 2026-12-23; cambia P-12 b; hasta entonces `salario_bajo_el_minimo` solo avisa), antes del primer cliente; jornal pactado como piso cuando se hacen tareas (L2, antes de ofrecer cuadrillas a clientes); partida estimada al cierre y su reversión; segunda defensa en la base contra más de un día por persona y fecha (la diseña `arquitecto-de-datos`); toma el mismo candado y la misma suma del tope | backend, frontend | PL-CU | `arquitecto-de-datos`, abogado y contador |
+| PL-DIA [§39.27] | **Pendiente.** Complemento al salario mínimo (decisión del dueño, 2026-12-23; cambia P-12 b; hasta entonces `salario_bajo_el_minimo` solo avisa), antes del primer cliente; aviso «repartida y sin pagar» en la contingencia y en la ficha de la planilla siguiente (§39.28); jornal pactado como piso cuando se hacen tareas (L2, antes de ofrecer cuadrillas a clientes); partida estimada al cierre y su reversión; segunda defensa en la base contra más de un día por persona y fecha (la diseña `arquitecto-de-datos`); toma el mismo candado y la misma suma del tope | backend, frontend | PL-CU | `arquitecto-de-datos`, abogado y contador |
 | PL-MIN27 [§39.27] | **Pendiente.** Salarios mínimos de 2027: cotejar el acuerdo con el Diario de Centro América y cargarlo como parámetro con vigencia desde el 1 de enero de 2027 | backend | PL-0 | `abogado-laboral-guatemala` |
 | Precio por labor [§39.27] | **Pendiente.** Mandará sobre `mixto_con_tareas` cuando las labores ocupen tiempos distintos del mismo día | por planificar | PL-CU | `contador-guatemala` |
 | **PL-JC** [§21.8] | Vincular jornaleros de Cultivos con trabajadores de Planilla (asistente: crea por alta rápida los que falten y manda `cultivos.vincular_jornalero`) | backend + frontend | PL-3, CU-1 con la adenda | — |
@@ -11694,8 +11694,8 @@ van en `etiquetas-de-configuracion.ts`. Se amplía `configuracion.prueba.ts`.
 
 | Clave | Esquema | Predeterminado | Etiquetas | Qué decide |
 |---|---|---|---|---|
-| `planilla.cuadrillas.jornadas_sin_repartir_al_aprobar` (**auditada**, no pública) | `z.enum(['bloquear', 'avisar'])` | `'bloquear'` | «Bloquear», «Avisar y dejar seguir» | Si se puede aprobar una planilla con jornadas de su grupo y su período sin repartir. Con `avisar` se aprueba, queda escrito quién lo hizo, y esas personas cobran después en una complementaria. Un reparto que el cálculo no tomó bloquea siempre: basta volver a calcular |
-| `planilla.cuadrillas.encargado_obligatorio` (pública) | `z.boolean()` | `true` | — | Si toda cuadrilla propia debe decir quién la dirige |
+| `planilla.cuadrillas.jornadas_sin_repartir_al_aprobar` (**auditada**, pública: las pantallas dicen lo que pasará) | `z.enum(['bloquear', 'avisar'])` | `'bloquear'` | «Bloquear», «Avisar y dejar seguir» | Si se puede aprobar una planilla con jornadas de su grupo y su período sin repartir. Con `avisar` se aprueba, queda escrito quién lo hizo, y esas personas cobran después en una complementaria. Un reparto que el cálculo no tomó bloquea siempre: basta volver a calcular |
+| `planilla.cuadrillas.encargado_obligatorio` (pública, §39.28) | `z.boolean()` | `false` | — | Si toda cuadrilla propia debe decir quién la dirige. Sin ser obligatorio, la que no lo diga avisa «Falta decir quién la dirige» (`cuadrilla_sin_encargado`) |
 | `planilla.cuadrillas.jornadas_en_otra_localidad` (pública) | `z.boolean()` | `true` | — | Si una jornada se puede anotar en una localidad distinta de la base de su cuadrilla |
 | `planilla.cuadrillas.personas_de_otro_grupo` (pública) | `z.enum(['avisar', 'rechazar'])` | `'avisar'` | «Avisar y dejar seguir», «No dejar repartir» | Qué pasa al repartir a una persona de otro grupo de pago: cobra en la planilla de su grupo, no en la de la cuadrilla |
 | `planilla.cuadrillas.reparto_de_unidades` (pública) | `z.enum(['partes_iguales', 'segun_jornales'])` | `'partes_iguales'` | «En partes iguales», «Según los jornales de cada persona» | Cómo propone la pantalla dividir las unidades. Es una propuesta: cada cifra se puede cambiar |
@@ -12087,7 +12087,7 @@ dato inválido, 400; regla de negocio, 422.
 `trabajador_sin_condicion_en_la_fecha` ya existe para una persona. El del reparto es una clase propia con el mismo código y
 una lista: el cliente ya sabe mostrarlo.
 
-**Avisos** (no detienen; el texto lo arma el servidor): `posible_intermediario`, `cuadrilla_sin_plazo`,
+**Avisos** (no detienen; el texto lo arma el servidor): `posible_intermediario`, `cuadrilla_sin_plazo`, `cuadrilla_sin_encargado`,
 `jornada_repetida`, `jornada_antigua`, `asistente_de_otro_grupo`, `asistente_con_ausencia`, `unidades_ya_registradas`, `posible_duplicado`,
 `fecha_de_planilla_calculada`, `fecha_de_planilla_aprobada` y `jornadas_sin_repartir_al_cerrar`.
 
@@ -12535,3 +12535,29 @@ días y la comparación «desde». Pruebas de la tabla: casos 1 a 7, 8 (con pago
 `planilla-tope-de-un-dia.api.prueba.ts`; S-1 en `planilla-cuadrillas-seguridad.api.prueba.ts`, que además pedía una ruta que no
 existe y pasaba con un 404. El Excel de novedades solo lleva aguinaldo y Bono 14: no puede anotar días, y el caso 5 prueba que
 los rechaza. Sigue pendiente renumerar las migraciones al unir.
+
+### 39.28 Hallazgos de la revisión y encargado opcional (2026-12-23)
+
+**Respuesta del representante del usuario (2026-12-23), pregunta 1 de «El día de la cuadrilla».**
+`planilla.cuadrillas.encargado_obligatorio` pasa a `false` por omisión, porque el dueño que anota no es trabajador, y la
+cuadrilla sin encargado muestra el aviso «Falta decir quién la dirige».
+
+**Corregido.**
+
+- `POST …/:jornadaId/posibles-duplicados` busca en toda la empresa: pide además `planilla.trabajadores.crear`, admite 10
+  por minuto y usuario, y la pantalla no la llama sin el permiso.
+- Candados del reparto (§39.11): las planillas del reparto anterior y del nuevo, incluido el grupo de la cuadrilla cuando
+  hay altas, se toman juntas antes que las personas.
+- Reabrir una cuadrilla exige que la fecha final cubra su última jornada, como cerrar y editar.
+- El aviso de ausencia mira todos sus días (fecha más cantidad), no solo el primero.
+- Las pantallas dicen lo que pasa según `jornadas_sin_repartir_al_aprobar`, ponen cada error `asistentes.N.*` junto a su
+  persona y muestran un enlace solo con el permiso de su destino.
+
+**Pendiente.**
+
+- **PL-DIA:** aviso «repartida y sin pagar» en la contingencia y en la ficha de la planilla siguiente. Una jornada repartida
+  después de aprobar su planilla deja de salir como sin repartir, y nada recuerda crear la complementaria.
+- Los rechazos del alta dentro del reparto (por ejemplo, un NIT ya registrado) nombran a la persona por su posición en el
+  lote de su primer día y salen como aviso general, no junto a su tarjeta.
+- La prueba en el navegador a 360 px (paso 10 de §39.19) y PL-CU-FI («Corregir fecha de inicio»).
+- Al unir, renumerar las migraciones del paso.

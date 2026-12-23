@@ -1,9 +1,19 @@
 <script setup lang="ts">
 import type { ParteEnEdicion } from '../../composables/jornadas/edicion-de-reparto';
-import { notasDeLaParte, pideFormaDePago } from '../../composables/jornadas/partes-que-se-envian';
+import {
+  errorDeLaPersonaEntera,
+  notasDeLaParte,
+  pideFormaDePago,
+} from '../../composables/jornadas/partes-que-se-envian';
 
 /** Lo de una persona ya puesta: medio día o día, sus unidades y, si cobra mixto, qué se le paga. */
-defineProps<{ etiqueta: string; unidad: string | null; hayUnidades: boolean }>();
+const props = defineProps<{
+  etiqueta: string;
+  unidad: string | null;
+  hayUnidades: boolean;
+  /** Los del servidor para esta persona, por campo. */
+  errores?: Record<string, string>;
+}>();
 const parte = defineModel<ParteEnEdicion>({ required: true });
 
 const JORNALES = [
@@ -17,6 +27,11 @@ const FORMAS = [
 ];
 const boton =
   'min-h-11 rounded-lg px-3 text-sm font-medium ring-1 focus-visible:ring-2 focus-visible:ring-campo-500 focus-visible:outline-none';
+const mensajes = (): string[] =>
+  [
+    errorDeLaPersonaEntera(props.errores ?? {}),
+    ...['jornales', 'unidades', 'sePagaPor'].map((c) => props.errores?.[c]),
+  ].filter((mensaje) => mensaje !== undefined);
 const estilo = (elegido: boolean) =>
   elegido
     ? 'bg-campo-700 text-white ring-campo-700'
@@ -44,6 +59,7 @@ const estilo = (elegido: boolean) =>
           v-model="parte.unidades"
           inputmode="decimal"
           :aria-label="`Unidades de ${etiqueta}`"
+          :aria-invalid="Boolean(errores?.unidades)"
           class="mt-0.5 block min-h-11 w-28 rounded-lg border border-tierra-300 bg-white p-2 text-base text-tierra-900 dark:border-tierra-600 dark:bg-tierra-900 dark:text-white"
         />
       </label>
@@ -65,6 +81,9 @@ const estilo = (elegido: boolean) =>
         {{ opcion.texto }}
       </button>
     </div>
+    <p v-for="mensaje in mensajes()" :key="mensaje" class="text-sm text-red-700 dark:text-red-400" role="alert">
+      {{ mensaje }}
+    </p>
     <p
       v-for="nota in notasDeLaParte(parte, hayUnidades)"
       :key="nota"

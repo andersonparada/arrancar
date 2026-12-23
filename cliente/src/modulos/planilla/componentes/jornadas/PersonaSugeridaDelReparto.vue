@@ -11,6 +11,7 @@ const props = defineProps<{
   parte?: ParteEnEdicion;
   unidad: string | null;
   hayUnidades: boolean;
+  errores?: Record<string, string>;
 }>();
 const emit = defineEmits<{ tocar: [] }>();
 
@@ -47,6 +48,7 @@ const estado = computed(() => {
       :etiqueta="persona.nombre"
       :unidad="unidad"
       :hay-unidades="hayUnidades"
+      :errores="errores"
     />
   </div>
 </template>

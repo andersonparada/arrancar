@@ -99,6 +99,20 @@ describe('las reglas de una cuadrilla', () => {
     expect(() => una.exigirQueAdmitaLaFecha('2026-03-05')).toThrow(CuadrillaCerrada);
   });
 
+  it('la propia sin encargado avisa que falta decir quién la dirige', () => {
+    expect(avisosDeCuadrilla(propia({ encargadoTrabajadorId: null }), sinPuesto)).toContain('cuadrilla_sin_encargado');
+    expect(avisosDeCuadrilla(propia(), sinPuesto)).not.toContain('cuadrilla_sin_encargado');
+    expect(avisosDeCuadrilla(deContratista(), sinPuesto)).not.toContain('cuadrilla_sin_encargado');
+  });
+
+  it('reabrir con fecha no deja jornadas fuera', () => {
+    const una = cuadrilla();
+    una.cerrar('2026-03-31', '2026-03-10');
+    expect(() => una.reabrir('2026-03-09', '2026-03-10')).toThrow(FechaFueraDeLaCuadrilla);
+    expect(() => una.reabrir('2026-03-10', '2026-03-10')).not.toThrow();
+    expect(() => una.reabrir(null, '2026-03-10')).not.toThrow();
+  });
+
   it('avisa por qué un contratista puede ser intermediario', () => {
     const datos = deContratista({ numeroPatronalDelContratista: null, empresaDirigeElTrabajo: true });
     expect(motivosDeIntermediario(datos)).toEqual(['sin_numero_patronal', 'la_empresa_dirige']);

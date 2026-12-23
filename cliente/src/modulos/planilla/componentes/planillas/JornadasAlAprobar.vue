@@ -2,10 +2,10 @@
 import { computed } from 'vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import {
-  TEXTO_DE_LAS_QUE_NO_COBRAN,
   avisosAlAprobar,
   consejoDeSinIdentificar,
   quedanSinCobrar,
+  textoDeLasQueNoCobran,
 } from '../../composables/planillas/jornadas-de-la-planilla';
 import type { JornadasDeLaPlanilla } from '../../servicios/planillas.api';
 
@@ -31,7 +31,7 @@ const sinCobrar = computed(() => quedanSinCobrar(props.datos));
       {{ aviso.texto }}
     </p>
     <div v-if="sinCobrar.length" class="space-y-2 text-sm">
-      <p class="font-medium">{{ TEXTO_DE_LAS_QUE_NO_COBRAN }}</p>
+      <p class="font-medium">{{ textoDeLasQueNoCobran(datos.alAprobar) }}</p>
       <ul class="max-h-40 overflow-y-auto">
         <li v-for="jornada in sinCobrar" :key="jornada.jornadaId">
           {{ jornada.cuadrilla }}, {{ formatearFecha(jornada.fecha) }}: {{ jornada.personas }} persona(s)

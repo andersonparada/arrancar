@@ -2,7 +2,8 @@
 import { computed } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
-import type { EdicionDeCuadrilla } from '../../composables/cuadrillas/edicion-de-cuadrilla';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { ayudaDelGrupoDePago, type EdicionDeCuadrilla } from '../../composables/cuadrillas/edicion-de-cuadrilla';
 import { conceptoSirve, grupoSirve, opcionesVigentes } from '../../composables/cuadrillas/opciones-de-cuadrilla';
 import type { Concepto } from '../../servicios/conceptos.api';
 import type { GrupoDePago } from '../../servicios/grupos-de-pago.api';
@@ -16,6 +17,9 @@ const props = defineProps<{
   encargadoObligatorio: boolean;
 }>();
 const edicion = defineModel<EdicionDeCuadrilla>({ required: true });
+const ayudaDelGrupo = ayudaDelGrupoDePago(
+  usarSesion().config<'bloquear' | 'avisar'>('planilla.cuadrillas.jornadas_sin_repartir_al_aprobar', 'bloquear'),
+);
 
 const grupos = computed(() =>
   opcionesVigentes(props.listas.grupos, {
@@ -53,7 +57,7 @@ const conceptos = computed(() =>
       v-model="edicion.grupoDePagoId"
       etiqueta="Grupo de pago"
       requerido
-      ayuda="Su planilla no se aprueba si quedan jornadas sin repartir."
+      :ayuda="ayudaDelGrupo"
       :opciones="grupos"
       :error="errores.grupoDePagoId"
     />

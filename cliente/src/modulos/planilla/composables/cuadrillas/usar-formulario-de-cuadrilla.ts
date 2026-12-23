@@ -68,7 +68,7 @@ export function usarFormularioDeCuadrilla(cuadrillaId: string | null) {
   const edicion = ref<EdicionDeCuadrilla>(cuadrillaNueva(fechaDeHoy()));
   const { guardada, cargando, fallo } = usarCuadrillaCargada(cuadrillaId, edicion);
   const listas = usarListasDeCuadrilla();
-  const encargadoObligatorio = usarSesion().config('planilla.cuadrillas.encargado_obligatorio', true);
+  const encargadoObligatorio = usarSesion().config('planilla.cuadrillas.encargado_obligatorio', false);
 
   return {
     ...usarGuardado(edicion, cuadrillaId),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Cuadrilla } from '../../servicios/cuadrillas.api';
 import {
+  ayudaDelGrupoDePago,
   cuadrillaNueva,
   datosDeCuadrilla,
   edicionDeCuadrilla,
@@ -33,6 +34,11 @@ describe('edición de una cuadrilla', () => {
     const edicion = { ...escrita(), clase: 'contratista' as const };
     expect(datosDeCuadrilla(edicion, true)).toMatchObject({ grupoDePagoId: null, puestoId: null, tarifaDiaria: '100' });
     expect(datosDeCuadrilla(edicion, false).tarifaDiaria).toBeNull();
+  });
+
+  it('la ayuda del grupo dice si la planilla se detiene o se puede aprobar con motivo', () => {
+    expect(ayudaDelGrupoDePago('bloquear')).toContain('no se aprueba');
+    expect(ayudaDelGrupoDePago('avisar')).toContain('se puede aprobar');
   });
 
   it('avisa del posible intermediario mientras se llena', () => {

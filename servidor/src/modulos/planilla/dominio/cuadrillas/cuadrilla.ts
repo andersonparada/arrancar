@@ -68,11 +68,13 @@ export class Cuadrilla extends Entidad<CuadrillaId> {
     this.propiedades = { ...this.propiedades, estado: 'cerrada', vigenteHasta };
   }
 
-  reabrir(vigenteHasta: string | null): void {
+  /** @throws FechaFueraDeLaCuadrilla si la fecha deja jornadas fuera o es anterior al inicio. */
+  reabrir(vigenteHasta: string | null, ultimaJornada: string | null): void {
     if (vigenteHasta !== null && vigenteHasta < this.propiedades.vigenteDesde) {
       throw new FechaFueraDeLaCuadrilla('La fecha final no puede ser anterior a la inicial.', 'vigenteHasta');
     }
     this.propiedades = { ...this.propiedades, estado: 'abierta', vigenteHasta };
+    this.exigirQueCubra({ primera: null, ultima: ultimaJornada });
   }
 
   instantanea(): Readonly<PropiedadesDeCuadrilla> {

@@ -3,14 +3,14 @@ import { Users } from 'lucide-vue-next';
 import { RouterLink } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
+import { puedeIrARepartir } from '../../composables/jornadas/enlaces-del-reparto';
 import { TEXTOS_DE_PENDIENTE } from '../../composables/planillas/jornadas-de-la-planilla';
 import type { JornadaPendiente, JornadasDeLaPlanilla } from '../../servicios/planillas.api';
 
 /** Las jornadas de las cuadrillas del grupo que esta planilla todavía no paga. */
 defineProps<{ datos: JornadasDeLaPlanilla }>();
 const sesion = usarSesion();
-const reparte =
-  sesion.puede('planilla.jornadas-de-cuadrilla.repartir') && sesion.puede('planilla.jornadas-de-cuadrilla.ver');
+const reparte = puedeIrARepartir(sesion.puede);
 const seReparte = (jornada: JornadaPendiente) => reparte && jornada.seVe && jornada.pendiente !== 'sin_calcular';
 </script>
 

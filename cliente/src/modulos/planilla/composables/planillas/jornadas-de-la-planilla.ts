@@ -25,8 +25,15 @@ export interface AvisoAlAprobar {
   detiene: boolean;
 }
 
-export const TEXTO_DE_LAS_QUE_NO_COBRAN =
-  'Estas personas trabajaron y no cobrarán en esta planilla. Repártalas y páguelas en una complementaria dentro del plazo de pago.';
+const NO_COBRAN = {
+  bloquear:
+    'Estas personas trabajaron y todavía no tienen pago. La planilla no se aprueba hasta repartir sus jornadas y volver a calcular.',
+  avisar:
+    'Estas personas trabajaron y no cobrarán en esta planilla. Repártalas y páguelas en una complementaria dentro del plazo de pago.',
+};
+
+/** Qué pasa con quienes no se han repartido, según deje o no aprobar la empresa. */
+export const textoDeLasQueNoCobran = (alAprobar: JornadasDeLaPlanilla['alAprobar']): string => NO_COBRAN[alAprobar];
 
 const SIN_IDENTIFICAR =
   'Si no sabe quién es una de las personas, corrija la jornada dejando solo a las que sí identifica y anote otra jornada con las que faltan; no baje la cuenta sin anotar a las demás.';

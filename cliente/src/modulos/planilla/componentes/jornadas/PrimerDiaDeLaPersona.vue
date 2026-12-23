@@ -22,6 +22,7 @@ const esAnterior = computed(() => Boolean(props.datos) && primerDia.value < prop
       etiqueta="Primer día que trabajó"
       tipo="date"
       :maximo="datos.fecha"
+      :error="errores.primerDia"
       :ayuda="`Anotar un día anterior no lo paga: cada día se paga con su jornada repartida. Antes del ${formatearFecha(datos.vigenteDesde)} (inicio de la cuadrilla), regístrela en Trabajadores.`"
     />
     <CampoTexto

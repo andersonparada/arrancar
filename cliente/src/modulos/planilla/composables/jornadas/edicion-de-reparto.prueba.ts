@@ -10,7 +10,14 @@ import {
   textoDeLoQueFalta,
   tocarPersona,
 } from './edicion-de-reparto';
-import { asistentesAEnviar, avisosAntesDeGuardar, erroresDeLasNuevas, notasDeLaParte } from './partes-que-se-envian';
+import {
+  asistentesAEnviar,
+  avisosAntesDeGuardar,
+  errorDeLaPersonaEntera,
+  erroresDeLaParte,
+  erroresDeLasNuevas,
+  notasDeLaParte,
+} from './partes-que-se-envian';
 import { personaNueva } from '../trabajadores/edicion-de-alta-rapida';
 import { parteDeNueva } from './parte-de-nueva';
 import type { DatosParaLasAltas } from '../../servicios/jornadas.api';
@@ -86,6 +93,28 @@ describe('repartir una jornada', () => {
     expect(erroresDeLasNuevas({ 'asistentes.1.personaNueva.sexo': 'Elija.' }, [vieja, nueva])).toEqual({
       'personas.0.sexo': 'Elija.',
     });
+  });
+
+  it('lleva cada error `asistentes.N` al campo de su persona', () => {
+    const errores = {
+      'asistentes.1.primerDia': 'No puede ser posterior.',
+      'asistentes.1.motivoDelPrimerDia': 'Escriba por qué.',
+      'asistentes.1': 'Alguien que ya existe o nuevo.',
+      'asistentes.10.unidades': 'Otra persona.',
+      asistentes: 'La lista.',
+    };
+    const suyos = erroresDeLaParte(errores, 1);
+    expect(suyos).toMatchObject({ primerDia: 'No puede ser posterior.', motivoDelPrimerDia: 'Escriba por qué.' });
+    expect(suyos.unidades).toBeUndefined();
+    expect(errorDeLaPersonaEntera(suyos)).toBe('Alguien que ya existe o nuevo.');
+    expect(erroresDeLaParte(errores, -1)).toEqual({});
+  });
+
+  it('los errores siguen a su persona aunque se quite otra después de guardar', () => {
+    const vieja = parteDeSugerida(persona('a'), 'tarea');
+    const nueva = { ...vieja, clave: 'n', trabajadorId: null, nueva: personaNueva(1) };
+    const errores = { 'asistentes.1.personaNueva.sexo': 'Elija.' };
+    expect(erroresDeLasNuevas(errores, [nueva], [vieja.clave, nueva.clave])).toEqual({ 'personas.0.sexo': 'Elija.' });
   });
 
   it('conserva la forma de pago guardada de quien no sale en las sugerencias', () => {

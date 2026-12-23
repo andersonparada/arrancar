@@ -12,14 +12,15 @@ export const configuracionDeCuadrillas: DefinicionConfiguracion[] = [
     esquema: z.enum(['bloquear', 'avisar']),
     predeterminado: 'bloquear',
     niveles: NIVELES,
-    publica: false,
+    publica: true,
     auditada: true,
   }),
   definirConfiguracion({
     clave: 'planilla.cuadrillas.encargado_obligatorio',
-    descripcion: 'Si toda cuadrilla propia debe decir quién la dirige.',
+    descripcion:
+      'Si toda cuadrilla propia debe decir quién la dirige. Si no es obligatorio, la que no lo diga se guarda con un aviso.',
     esquema: z.boolean(),
-    predeterminado: true,
+    predeterminado: false,
     niveles: NIVELES,
     publica: true,
   }),

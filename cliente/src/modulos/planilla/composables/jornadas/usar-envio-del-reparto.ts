@@ -1,5 +1,6 @@
 import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
@@ -15,7 +16,8 @@ import { textoDeDuplicados } from './textos-de-las-altas';
 /** Cuáles de las personas nuevas se parecen a alguien ya registrado; si no se puede revisar, lo dirá el guardado. */
 async function parecidas(jornadaId: string, partes: ParteEnEdicion[]): Promise<string[]> {
   const nuevas = partes.filter((p) => p.nueva);
-  if (!nuevas.length) return [];
+  // La revisión busca en toda la empresa y el servidor la niega sin este permiso.
+  if (!nuevas.length || !usarSesion().puede('planilla.trabajadores.crear')) return [];
   try {
     const personas = nuevas.map((p) => personaAEnviar(p.nueva!));
     const { posibles } = await apiJornadas.posiblesDuplicados(jornadaId, personas);
@@ -63,6 +65,8 @@ export function usarEnvioDelReparto(jornada: Ref<Jornada | null>, partes: Ref<Pa
   const claves = usarClaveDeEnvio();
   const resultado = ref<RespuestaDeJornada | null>(null);
   const cambiada = ref(false);
+  /** Las claves en el orden en que se mandaron: con ellas un error `asistentes.N` llega a su persona. */
+  const enviadas = ref<string[]>([]);
 
   async function mandar(actual: Jornada): Promise<void> {
     try {
@@ -77,8 +81,9 @@ export function usarEnvioDelReparto(jornada: Ref<Jornada | null>, partes: Ref<Pa
     const actual = jornada.value;
     if (!actual || !(await confirmar(actual, partes.value))) return;
     cambiada.value = false;
+    enviadas.value = partes.value.map((parte) => parte.clave);
     await enviar(() => mandar(actual));
   }
 
-  return { enviando, errores, resultado, cambiada, guardar };
+  return { enviando, errores, enviadas, resultado, cambiada, guardar };
 }

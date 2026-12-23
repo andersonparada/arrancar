@@ -8,7 +8,7 @@ export interface CuadrillaDto extends DatosDeCuadrilla {
   puestoNombre: string | null;
   encargadoNombre: string | null;
   contratistaNombre: string | null;
-  /** Códigos calculados: `posible_intermediario`, `cuadrilla_sin_plazo`. */
+  /** Códigos calculados: `posible_intermediario`, `cuadrilla_sin_plazo`, `cuadrilla_sin_encargado`. */
   avisos: string[];
   /** Qué completar para poder dar de alta a alguien al repartir (`cuadrilla_sin_plazo`). */
   faltaParaElPlazo: Array<'vigenteHasta' | 'descripcionDelHecho'>;

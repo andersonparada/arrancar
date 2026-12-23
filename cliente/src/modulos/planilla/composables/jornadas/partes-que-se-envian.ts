@@ -58,14 +58,33 @@ export function asistentesAEnviar(partes: ParteEnEdicion[]): PersonaDelReparto[]
 }
 
 /**
- * Los errores del servidor de las personas nuevas, puestos como los de su tarjeta (`personas.N.campo`, con N entre las
- * nuevas). El servidor los manda así o como `asistentes.N.personaNueva.campo`.
+ * Los errores del servidor de una persona (`asistentes.N.campo`, con N según el orden en que se mandó), por campo; la
+ * clave vacía es la persona entera.
  */
-export function erroresDeLasNuevas(errores: Record<string, string>, partes: ParteEnEdicion[]): Record<string, string> {
-  const nuevas = partes.flatMap((p, i) => (p.nueva ? [i] : []));
+export function erroresDeLaParte(errores: Record<string, string>, posicion: number): Record<string, string> {
+  if (posicion < 0) return {};
+  const prefijo = `asistentes.${posicion}`;
+  const suyos = Object.entries(errores).filter(([campo]) => campo === prefijo || campo.startsWith(`${prefijo}.`));
+  return Object.fromEntries(suyos.map(([campo, mensaje]) => [campo.slice(prefijo.length + 1), mensaje]));
+}
+
+/** Lo que no cae en un campo de la tarjeta se dice arriba de los de la persona. */
+export const errorDeLaPersonaEntera = (errores: Record<string, string>): string | undefined =>
+  errores[''] ?? errores.trabajadorId ?? errores.personaNueva;
+
+/**
+ * Los errores del servidor de las personas nuevas, puestos como los de su tarjeta (`personas.N.campo`, con N entre las
+ * nuevas). El servidor los manda así o como `asistentes.N.personaNueva.campo`, con N según el orden en que se mandó.
+ */
+export function erroresDeLasNuevas(
+  errores: Record<string, string>,
+  partes: ParteEnEdicion[],
+  enviadas: string[] = partes.map((p) => p.clave),
+): Record<string, string> {
+  const nuevas = partes.flatMap((p) => (p.nueva ? [p.clave] : []));
   const traducidos = Object.entries(errores).map(([campo, mensaje]) => {
     const hallado = /^asistentes\.(\d+)\.personaNueva\.(.+)$/.exec(campo);
-    const posicion = hallado ? nuevas.indexOf(Number(hallado[1])) : -1;
+    const posicion = hallado ? nuevas.indexOf(enviadas[Number(hallado[1])] ?? '') : -1;
     return [posicion < 0 ? campo : `personas.${posicion}.${hallado![2]}`, mensaje];
   });
   return Object.fromEntries(traducidos);

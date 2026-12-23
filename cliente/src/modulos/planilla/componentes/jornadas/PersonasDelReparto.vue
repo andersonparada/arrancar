@@ -31,13 +31,14 @@ const agregadas = computed(() => partes.value.filter((p) => p.trabajadorId && !s
       <PrimerDiaDeLaPersona
         :model-value="parte"
         :datos="personas.datosParaAltas.value"
-        :errores="reparto.errores.value"
+        :errores="reparto.erroresDe(parte.clave)"
       />
       <ControlesDeLaParte
         :model-value="parte"
         :etiqueta="`la persona nueva ${indice + 1}`"
         :unidad="unidad"
         :hay-unidades="hayUnidades"
+        :errores="reparto.erroresDe(parte.clave)"
       />
     </li>
     <li
@@ -56,7 +57,13 @@ const agregadas = computed(() => partes.value.filter((p) => p.trabajadorId && !s
           Quitar
         </BotonBase>
       </div>
-      <ControlesDeLaParte :model-value="parte" :etiqueta="parte.nombre" :unidad="unidad" :hay-unidades="hayUnidades" />
+      <ControlesDeLaParte
+        :model-value="parte"
+        :etiqueta="parte.nombre"
+        :unidad="unidad"
+        :hay-unidades="hayUnidades"
+        :errores="reparto.erroresDe(parte.clave)"
+      />
     </li>
     <li v-for="persona in sugeridas" :key="persona.trabajadorId">
       <PersonaSugeridaDelReparto
@@ -64,6 +71,7 @@ const agregadas = computed(() => partes.value.filter((p) => p.trabajadorId && !s
         :parte="parteDe(persona.trabajadorId)"
         :unidad="unidad"
         :hay-unidades="hayUnidades"
+        :errores="reparto.erroresDe(persona.trabajadorId)"
         @tocar="reparto.tocar(persona)"
       />
     </li>

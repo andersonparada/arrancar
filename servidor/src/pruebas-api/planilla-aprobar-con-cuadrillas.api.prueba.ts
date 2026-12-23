@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import { altaDeTrabajador, nuevaPersona } from './planilla-trabajadores.soporte.js';
 import {
   RUTA_DE_PLANILLAS,
   crearPlanillaDeLaSemana,
@@ -15,8 +16,11 @@ import {
   crearCuadrilla,
   cuadrillaPropia,
   dosPersonas,
+  personaNueva,
   repartir,
+  RUTA_DE_JORNADAS,
 } from './planilla-cuadrillas.soporte.js';
+import { configurar, crearConceptoPorUnidad, crearPuesto } from './planilla-cuadrillas-revision.soporte.js';
 
 /** El bloqueo al aprobar, el interviniente, la ficha, el reporte y la contingencia (PL-CU, §39.12 y §39.16). */
 const entorno = usarEntornoApi();
@@ -119,6 +123,100 @@ describe('aprobar con cuadrillas', () => {
       motivo: 'Tarde',
     });
 
+    expect(anulada.cuerpo.error.codigo).toBe('jornada_en_planilla_cerrada');
+  });
+});
+
+interface NovedadListada {
+  trabajadorId: string;
+  clase: string;
+  cantidad: string;
+}
+
+/** Una cuadrilla de pago mixto con unidades, con una persona que ya tiene ficha. */
+async function cuadrillaConUnidades() {
+  const puestoId = await crearPuesto(cuenta, { tipoDePago: 'mixto' });
+  const porCaja = await crearConceptoPorUnidad(cuenta, 'CAJA_TARDE', '2.50');
+  const alta = await cuenta.propietario.post(
+    '/api/planilla/trabajadores',
+    altaDeTrabajador({ ...escenario, terceroId: await nuevaPersona(cuenta) }, { condicion: { puestoId } }),
+  );
+  const id = await crearCuadrilla(cuenta, cuadrillaPropia(escenario, { puestoId, conceptoDeUnidadesId: porCaja }));
+  return { id, conFicha: alta.cuerpo.trabajador.id as string };
+}
+
+const recibosDe = async (id: string) =>
+  (await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${id}/recibos`)).cuerpo as Array<{
+    trabajadorId: string;
+    lineas: Array<{ cantidad: string | null; novedadId: string | null }>;
+  }>;
+
+/** Las cantidades que salieron de novedades en el recibo de cada persona, de menor a mayor. */
+const pagadoPorNovedades = (recibos: Awaited<ReturnType<typeof recibosDe>>) =>
+  Object.fromEntries(
+    recibos.map((r) => [
+      r.trabajadorId,
+      r.lineas
+        .filter((l) => l.novedadId !== null)
+        .map((l) => Number(l.cantidad))
+        .sort((a, b) => a - b),
+    ]),
+  );
+
+const calculada = async (id: string) => {
+  const calculo = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${id}/calcular`, {});
+  expect(calculo.estado, JSON.stringify(calculo.cuerpo)).toBe(200);
+};
+
+describe('con «avisar», lo repartido después se paga en una complementaria', () => {
+  it('cada persona cobra sus días y unidades una sola vez y la jornada queda cerrada', async () => {
+    const cuadrilla = await cuadrillaConUnidades();
+    const ordinaria = (await crearPlanillaDeLaSemana(cuenta, escenario, 2)).id as string;
+    await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${ordinaria}/novedades`, {
+      novedades: [novedadDeDias(escenario, semana(2).desde)],
+    });
+    const fecha = '2026-03-17';
+    const tarde = await anotarJornada(cuenta, {
+      cuadrillaId: cuadrilla.id,
+      localidadId: escenario.localidadId,
+      fecha,
+      unidades: '10',
+    });
+    await calculada(ordinaria);
+    await configurar({ entorno, cuenta }, 'planilla.cuadrillas.jornadas_sin_repartir_al_aprobar', 'avisar');
+    const aprobada = await aprobador.post(`${RUTA_DE_PLANILLAS}/${ordinaria}/aprobar`, {
+      ...MOTIVO,
+      motivoJornadasSinRepartir: 'Se pagan el viernes',
+    });
+    expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
+
+    const reparto = await repartir(cuenta, tarde, {
+      asistentes: [
+        { trabajadorId: cuadrilla.conFicha, jornales: '1', unidades: '4', sePagaPor: 'dia_y_tarea' },
+        { personaNueva: personaNueva(), jornales: '1', unidades: '6', sePagaPor: 'dia_y_tarea' },
+      ],
+    });
+    expect(reparto.estado, JSON.stringify(reparto.cuerpo)).toBe(200);
+    expect(reparto.cuerpo.avisos.map((a: { codigo: string }) => a.codigo)).toContain('fecha_de_planilla_aprobada');
+    const nueva = reparto.cuerpo.jornada.asistentes.find((a: { altaEnElReparto: boolean }) => a.altaEnElReparto);
+
+    const complementaria = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${ordinaria}/complementaria`, {});
+    expect(complementaria.estado, JSON.stringify(complementaria.cuerpo)).toBe(201);
+    await calculada(complementaria.cuerpo.id);
+    const pagada = await aprobador.post(`${RUTA_DE_PLANILLAS}/${complementaria.cuerpo.id}/aprobar`, MOTIVO);
+    expect(pagada.estado, JSON.stringify(pagada.cuerpo)).toBe(200);
+    await configurar({ entorno, cuenta }, 'planilla.cuadrillas.jornadas_sin_repartir_al_aprobar', 'bloquear');
+
+    const enComplementaria = pagadoPorNovedades(await recibosDe(complementaria.cuerpo.id));
+    expect(enComplementaria).toEqual({ [cuadrilla.conFicha]: [1, 4], [nueva.trabajadorId]: [1, 6] });
+    expect(Object.keys(pagadoPorNovedades(await recibosDe(ordinaria)))).toEqual([escenario.trabajadorId]);
+    const novedades = (await cuenta.propietario.get(`/api/planilla/novedades?desde=${fecha}&hasta=${fecha}`))
+      .cuerpo as NovedadListada[];
+    expect(novedades).toHaveLength(4);
+
+    const jornada = await cuenta.propietario.get(`${RUTA_DE_JORNADAS}/${tarde}`);
+    const anulada = await cuenta.propietario.post(`${RUTA_DE_JORNADAS}/${tarde}/anular`, { motivo: 'Tarde' });
+    expect(jornada.cuerpo.situacion, JSON.stringify(jornada.cuerpo)).toBe('en_planilla_cerrada');
     expect(anulada.cuerpo.error.codigo).toBe('jornada_en_planilla_cerrada');
   });
 });

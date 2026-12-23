@@ -65,5 +65,6 @@ export function avisosDeCuadrilla(datos: DatosDeCuadrilla, plazo: PlazoDelPuesto
   return [
     ...(motivosDeIntermediario(datos).length > 0 ? ['posible_intermediario'] : []),
     ...(datosQueFaltanDelPlazo(datos, plazo).length > 0 ? ['cuadrilla_sin_plazo'] : []),
+    ...(datos.clase === 'propia' && datos.encargadoTrabajadorId === null ? ['cuadrilla_sin_encargado'] : []),
   ];
 }
