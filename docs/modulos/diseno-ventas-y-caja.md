@@ -7327,9 +7327,24 @@ una por reporte, cada una con su permiso y todas con la misma página.
 | Documentos por venta anulada | Con Inventarios encendido y sin ver todas las bodegas, PARCIAL con nota propia |
 | Cobrado sin caja ni banco | «Vendió» y «Clase» en pantalla, papel y Excel, y el resumen «Formal y de control». Sin abonos vigentes, la clase sale del recibo y quién vendió de lo que hubo. El contado anulado dice a quién se devolvió y con qué referencia |
 | Cultivos | La venta anulada después sigue en el mes de su entrega y resta en el de la anulación; si volvió con el mes abierto, salen juntos de la entrega (`diseno-cultivos.md`) |
+| Costo y bodegas | «Ventas por producto» y «Descuentos y anulaciones», para quien tiene «Ver costos» y no ve todas las bodegas, salen PARCIAL: esas líneas quedan sin margen y no se comparan en «Vendido bajo el costo» |
+| «Formal y de control» | Un recibo que abonó las dos clases se reparte por lo aplicado a cada una; lo demás va a la clase del recibo, así las dos suman lo cobrado |
 
 **Pendiente al unir con CXC-5 (obligatorio, lo hace quien integra).** CXC-5 reescribió «Cobrado sin caja ni banco» y esta rama no lo
 trae. Al unir: conservar `rechazadoDeRecibosAnteriores` y **restarlo en `cuadreDe`** (`armar-control-de-directos.ts`), llevar la línea
 del cuadre, la sección «Rechazados de períodos anteriores» y `rechazadoPor` a pantalla, papel y Excel, y agregar la prueba del cuadre
 con un cheque directo de un período anterior, sin depositar y rechazado en el período. Sin eso sale «El cuadre no cierra».
+
+**Pendiente al unir con VCJ-6 (obligatorio, lo hace quien integra; no da conflicto de texto).** Desde VCJ-6 cada línea guarda
+su salida en `lineas_de_venta.documento_de_inventario_id`, también la descargada después, que no toca el de la venta.
+
+1. `reportes-de-ventas/lineas.consulta.ts` (`costoDelKardex`): usar el documento de la línea en la salida **y** en el divisor
+   (solo se reparte entre líneas del mismo documento y artículo). Sin eso, lo descargado después queda sin margen y dos
+   salidas del mismo artículo dan la mitad del costo.
+2. Cultivos (`ventas-de-los-lotes.sql.ts` y `lo-vendido.sql.ts`): las dos ramas reescribieron la consulta. Queda el documento
+   por línea de la base **con** la regla de la anulación de esta rama (sin `v.estado = 'vigente'`).
+3. Pruebas: margen y rentabilidad con descarga posterior, con la venta vigente y anulada.
+4. Lo que VCJ-6 asignó a VCJ-7 y todavía no está: los vencidos autorizados en «Descuentos y anulaciones»; lo anulado que
+   nunca salió en «Ventas de bienes sin descarga»; y el índice `(empresa_id, solicitada_por, creado_en)` de
+   `cuentas_por_cobrar.autorizaciones_de_caja`, en la primera migración que toque esa tabla.
 

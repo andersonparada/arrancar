@@ -193,6 +193,10 @@ export interface RetencionLeida extends LineaLeida {
 export interface OrigenDeVentaDelCobro {
   vendedores: string[];
   clases: Array<'formal' | 'control'>;
+  /** Cuánto de lo abonado hoy es de cada clase. */
+  aplicadoCentavos: Record<'formal' | 'control', number>;
+  /** La clase del recibo: a ella va lo que no está aplicado a una venta de una clase. */
+  claseDelRecibo: 'formal' | 'control';
 }
 
 export interface FiltroDeCobros {

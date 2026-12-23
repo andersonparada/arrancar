@@ -107,10 +107,7 @@ const porClaseDe = (
   rango: { desde: string; hasta: string },
 ) =>
   totalesPorClaseDe({
-    cobros: contables.map(({ cobro }) => ({
-      clases: origenes.get(cobro.id)?.clases ?? [],
-      montoCentavos: cobro.montoCentavos,
-    })),
+    cobros: contables.map(({ cobro }) => ({ montoCentavos: cobro.montoCentavos, origen: origenes.get(cobro.id) })),
     contado,
     rango,
   });

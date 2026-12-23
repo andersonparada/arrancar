@@ -24,6 +24,15 @@ const TODAS_LAS_BODEGAS = {
     'PARCIAL: faltan los documentos de las bodegas que usted no ve, y «Se registró otro» puede decir «No» si está en una de ellas.',
 };
 
+/** El costo sale del kardex con la seguridad de bodegas: de la que no se ve, no hay margen ni se sabe si hubo pérdida. */
+const COSTO_DE_TODAS_LAS_BODEGAS = {
+  modulo: 'inventarios',
+  recurso: 'inventarios.bodegas',
+  soloCon: 'costos.ver',
+  aviso:
+    'PARCIAL: falta el costo de lo que salió de las bodegas que usted no ve: esas líneas quedan sin margen y no se comparan en «Vendido bajo el costo».',
+};
+
 type FiltroConTasa = (pedido: PedidoDeReporte) => Promise<FiltroDeLineas>;
 
 const filtroDe = ({ solicitud: { cajaId, formaId, vendedorId }, rango }: PedidoDeReporte): FiltroDeVentas => ({
@@ -72,6 +81,7 @@ const descuentosYAnulaciones = (
   ruta: 'descuentos-y-anulaciones',
   titulo: 'Descuentos y anulaciones',
   periodo: 'rango',
+  otroAlcance: COSTO_DE_TODAS_LAS_BODEGAS,
   armar: async (pedido) =>
     armarDescuentosYAnulaciones({
       lineas: await ventas.lineasVendidas(await deLineas(pedido)),
@@ -86,6 +96,7 @@ const porLineas = (ventas: ConsultasDeVentasParaReportes, deLineas: FiltroConTas
     ruta: 'ventas-por-producto',
     titulo: 'Ventas por producto',
     periodo: 'rango',
+    otroAlcance: COSTO_DE_TODAS_LAS_BODEGAS,
     armar: async (pedido) =>
       armarVentasPorProducto(await ventas.lineasEntregadas(await deLineas(pedido)), pedido.puede('costos.ver')),
   },

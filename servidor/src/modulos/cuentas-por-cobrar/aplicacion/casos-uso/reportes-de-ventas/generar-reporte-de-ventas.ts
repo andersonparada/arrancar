@@ -43,16 +43,21 @@ export class GenerarReporteDeVentas extends CasoDeUsoConFuncion<SolicitudDeRepor
     const cuerpo = await armar({ operador, solicitud, rango, hoy, puede });
     const lineas = cuerpo.secciones.reduce((total, { filas }) => total + filas.length, 0);
     exigirQueQuepaEnPantalla(lineas, solicitud.sinTope ?? false);
-    return this.presentar(operador, { cuerpo, solicitud, rango });
+    return this.presentar(operador, { cuerpo, solicitud, rango, puede });
   }
 
   private async presentar(
     operador: Operador,
-    datos: { cuerpo: CuerpoDeReporte; solicitud: SolicitudDeReporte; rango: { desde: string; hasta: string } },
+    datos: {
+      cuerpo: CuerpoDeReporte;
+      solicitud: SolicitudDeReporte;
+      rango: { desde: string; hasta: string };
+      puede: (permiso: string) => boolean;
+    },
   ): Promise<ReporteDeVentasDto> {
-    const { cuerpo, solicitud, rango } = datos;
+    const { cuerpo, solicitud, rango, puede } = datos;
     const { titulo, periodo } = this.definicion;
-    const avisos = await this.avisosDeAlcance(operador);
+    const avisos = await this.avisosDeAlcance(operador, puede);
     const nombres = await this.dependencias.filtros.nombres(solicitud);
     return {
       titulo,
@@ -67,10 +72,11 @@ export class GenerarReporteDeVentas extends CasoDeUsoConFuncion<SolicitudDeRepor
   }
 
   /** Un aviso por cada alcance que a quien pide le falta y del que depende el resultado. */
-  private async avisosDeAlcance(operador: Operador): Promise<string[]> {
+  private async avisosDeAlcance(operador: Operador, puede: (permiso: string) => boolean): Promise<string[]> {
     const { siempreCompleto, otroAlcance } = this.definicion;
     if (siempreCompleto) return [];
-    const otro = otroAlcance && (await this.estaEncendido(operador, otroAlcance.modulo)) ? [otroAlcance] : [];
+    const importa = otroAlcance && (!otroAlcance.soloCon || puede(otroAlcance.soloCon));
+    const otro = importa && (await this.estaEncendido(operador, otroAlcance.modulo)) ? [otroAlcance] : [];
     return [{ recurso: RECURSO_DE_CAJAS, aviso: AVISO_PARCIAL }, ...otro]
       .filter(({ recurso }) => !(operador.recursosAlcanceTotal ?? []).includes(recurso))
       .map(({ aviso }) => aviso);

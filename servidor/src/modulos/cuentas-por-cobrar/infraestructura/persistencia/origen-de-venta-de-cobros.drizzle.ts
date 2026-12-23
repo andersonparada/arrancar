@@ -1,4 +1,5 @@
 import { eq, inArray, sql } from 'drizzle-orm';
+import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import type { OrigenDeVentaDelCobro } from '../../aplicacion/puertos/puertos-de-cobros.js';
@@ -21,6 +22,7 @@ const aplicacionesDe = (cobroIds: string[]) =>
     .select({
       cobroId: aplicacionesDeCobros.cobroId,
       vigente: aplicacionesDeCobros.vigente,
+      monto: aplicacionesDeCobros.monto,
       origen: documentosDeCartera.origen,
       vendedor: NOMBRE_DEL_VENDEDOR,
     })
@@ -42,14 +44,24 @@ const recibosDe = (cobroIds: string[]) =>
 type Aplicacion = Awaited<ReturnType<typeof aplicacionesDe>>[number];
 type Recibo = Awaited<ReturnType<typeof recibosDe>>[number];
 
+const aplicadoA = (clase: 'formal' | 'control', aplicaciones: readonly Aplicacion[]) =>
+  aplicaciones
+    .filter(({ origen }) => CLASE_POR_ORIGEN[origen] === clase)
+    .reduce((suma, { monto }) => suma + aCentavos(monto), 0);
+
 /** Manda lo vigente; sin nada vigente (anulado o quitado), lo que hubo y, de respaldo, el recibo. */
 function origenDe(recibo: Recibo, aplicaciones: readonly Aplicacion[]): OrigenDeVentaDelCobro {
   const vigentes = aplicaciones.filter(({ vigente }) => vigente);
   const filas = vigentes.length > 0 ? vigentes : aplicaciones;
   const vendedores = [...filas, recibo].flatMap(({ vendedor }) => (vendedor ? [vendedor] : []));
   const clases = vigentes.flatMap(({ origen }) => CLASE_POR_ORIGEN[origen] ?? []);
-  const delRecibo = recibo.claseDeRecibo === 'pago_de_control' ? 'control' : 'formal';
-  return { vendedores: [...new Set(vendedores)], clases: clases.length > 0 ? [...new Set(clases)] : [delRecibo] };
+  const claseDelRecibo = recibo.claseDeRecibo === 'pago_de_control' ? 'control' : 'formal';
+  return {
+    vendedores: [...new Set(vendedores)],
+    clases: clases.length > 0 ? [...new Set(clases)] : [claseDelRecibo],
+    aplicadoCentavos: { formal: aplicadoA('formal', vigentes), control: aplicadoA('control', vigentes) },
+    claseDelRecibo,
+  };
 }
 
 /** Por cobro: quién vendió (la venta de control) y si lo abonado fue formal (Libro de ventas) o de control. */

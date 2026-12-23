@@ -66,6 +66,13 @@ function fila(
   };
 }
 
+const origenDe = (aplicadoCentavos: { formal: number; control: number }, claseDelRecibo: 'formal' | 'control') => ({
+  vendedores: ['Ana'],
+  clases: [claseDelRecibo],
+  aplicadoCentavos,
+  claseDelRecibo,
+});
+
 describe('reporte de cobros directos con anulados', () => {
   it('separa lo de períodos anteriores y solo su efectivo y cheques bajan el cuadre', () => {
     const vigente = { contabaAlHasta: true, anulacion: null };
@@ -207,12 +214,27 @@ describe('cuadre, contado sin caja y control (VCJ-7)', () => {
     const reporte = armarReporteDeDirectos(RANGO, {
       ...BASE,
       filas: [cobro],
-      origenes: new Map([[cobro.cobro.id, { vendedores: ['Ana'], clases: ['control' as const] }]]),
+      origenes: new Map([[cobro.cobro.id, origenDe({ formal: 0, control: 2000 }, 'control')]]),
       contado: [venta],
     });
     expect(reporte.totalesPorClase).toEqual({
       formal: { cobros: '0.00', contadoSinCaja: '5.00' },
       control: { cobros: '20.00', contadoSinCaja: '0.00' },
+    });
+  });
+
+  it('un recibo que abonó las dos clases se reparte y no se cuenta dos veces', () => {
+    const vigente = { contabaAlHasta: true, anulacion: null };
+    const cobro = fila({ fecha: '2026-02-05', medio: 'efectivo', montoCentavos: 45000 }, vigente);
+    const reporte = armarReporteDeDirectos(RANGO, {
+      ...BASE,
+      filas: [cobro],
+      // Q300.00 a una factura, Q100.00 cruzados con una venta de control y Q50.00 sin aplicar en un recibo formal.
+      origenes: new Map([[cobro.cobro.id, origenDe({ formal: 30000, control: 10000 }, 'formal')]]),
+    });
+    expect(reporte.totalesPorClase).toEqual({
+      formal: { cobros: '350.00', contadoSinCaja: '0.00' },
+      control: { cobros: '100.00', contadoSinCaja: '0.00' },
     });
   });
 });

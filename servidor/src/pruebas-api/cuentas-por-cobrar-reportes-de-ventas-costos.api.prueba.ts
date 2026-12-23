@@ -77,3 +77,26 @@ describe('documentos por venta anulada', () => {
     expect(parcial.cuerpo.notas).toEqual([expect.stringContaining('bodegas')]);
   });
 });
+
+describe('costo de bodegas que no se ven', () => {
+  const RUTAS = ['ventas-por-producto', 'descuentos-y-anulaciones'];
+  const pedir = (cliente: typeof e.encargado, reporte: string) => cliente.get(`${REPORTES}/${reporte}?${PERIODO}`);
+
+  it('sin ver costos no depende de las bodegas', async () => {
+    for (const reporte of RUTAS) expect((await pedir(e.encargado, reporte)).cuerpo.parcial).toBe(false);
+  });
+
+  it('con «Ver costos» y sin todas las bodegas sale PARCIAL: lo vendido con pérdida podría faltar', async () => {
+    await comoPropietario('insert into core.usuario_permisos (cuenta_id, usuario_id, permiso) values ($1, $2, $3)', [
+      e.cuenta.cuentaId,
+      e.encargadoId,
+      `${P}.costos.ver`,
+    ]);
+    for (const reporte of RUTAS) {
+      const parcial = await pedir(e.encargado, reporte);
+      expect(parcial.cuerpo.parcial, JSON.stringify(parcial.cuerpo)).toBe(true);
+      expect(parcial.cuerpo.notas).toContainEqual(expect.stringContaining('bodegas'));
+      expect((await pedir(e.cuenta.propietario, reporte)).cuerpo.parcial).toBe(false);
+    }
+  });
+});

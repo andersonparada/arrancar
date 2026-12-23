@@ -32,6 +32,14 @@ export interface PedidoDeReporte {
   puede: (permiso: string) => boolean;
 }
 
+export interface OtroAlcance {
+  modulo: string;
+  recurso: string;
+  aviso: string;
+  /** Si solo importa a quien tiene ese permiso (sin el prefijo del módulo): lo que depende de él no le sale a otro. */
+  soloCon?: string;
+}
+
 /** La estrategia de un reporte: cómo se llama, qué pide y cómo se arma. El caso de uso pone lo común. */
 export interface DefinicionDeReporte {
   /** El último tramo de su ruta. */
@@ -45,6 +53,6 @@ export interface DefinicionDeReporte {
   /** Si el resultado no depende de las cajas que ve quien pide, nunca sale PARCIAL. */
   siempreCompleto?: boolean;
   /** Otro alcance, además del de cajas, sin el cual el resultado sale PARCIAL si su módulo está encendido. */
-  otroAlcance?: { modulo: string; recurso: string; aviso: string };
+  otroAlcance?: OtroAlcance;
   armar(pedido: PedidoDeReporte): Promise<CuerpoDeReporte>;
 }

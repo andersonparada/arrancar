@@ -1,4 +1,5 @@
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import type { OrigenDeVentaDelCobro } from '../../puertos/puertos-de-cobros.js';
 import type {
   CobroDirectoDelRango,
   ContadoSinCaja,
@@ -145,20 +146,28 @@ export type ClaseDeLoCobrado = 'formal' | 'control';
 export type TotalesPorClaseDto = Record<ClaseDeLoCobrado, { cobros: string; contadoSinCaja: string }>;
 
 export interface DatosPorClase {
-  cobros: readonly { clases: readonly ClaseDeLoCobrado[]; montoCentavos: number }[];
+  cobros: readonly { montoCentavos: number; origen: OrigenDeVentaDelCobro | undefined }[];
   contado: readonly ContadoSinCaja[];
   rango: { desde: string; hasta: string };
 }
 
+/** La parte de un recibo que es de la clase: lo aplicado a ella y, si es la suya, lo que no está aplicado a ninguna. */
+function parteDe(clase: ClaseDeLoCobrado, { montoCentavos, origen }: DatosPorClase['cobros'][number]): number {
+  if (!origen) return 0;
+  const { formal, control } = origen.aplicadoCentavos;
+  const resto = origen.claseDelRecibo === clase ? montoCentavos - formal - control : 0;
+  return origen.aplicadoCentavos[clase] + resto;
+}
+
 export function totalesPorClaseDe({ cobros, contado, rango }: DatosPorClase): TotalesPorClaseDto {
   const de = (clase: ClaseDeLoCobrado) => {
-    const recibos = cobros.filter(({ clases }) => clases.includes(clase));
     const { neto } = contadoDe(
       contado.filter((venta) => venta.clase === clase),
       rango,
       false,
     );
-    return { cobros: deCentavos(recibos.reduce((s, c) => s + c.montoCentavos, 0)), contadoSinCaja: neto };
+    const cobrado = cobros.reduce((suma, cobro) => suma + parteDe(clase, cobro), 0);
+    return { cobros: deCentavos(cobrado), contadoSinCaja: neto };
   };
   return { formal: de('formal'), control: de('control') };
 }
