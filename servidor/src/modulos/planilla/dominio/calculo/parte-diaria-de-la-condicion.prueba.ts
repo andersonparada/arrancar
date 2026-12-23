@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { sumarDias } from '../periodos-de-planilla.js';
 import { calcularComplementos } from './complementos.js';
 import { DIAS, dia, entradaDelCaso, jornalDe, tarea, type Caso } from './complementos.soporte.js';
 import { crearContexto } from './contexto.js';
@@ -118,5 +119,45 @@ describe('parte diaria de la condición: alimentos en especie', () => {
 
   it('avisa sin bloquear cuando los alimentos pasan del tope', () => {
     expect(codigosDeAviso(reciboDe(completado()))).toContain('especie_sobre_el_tope');
+  });
+});
+
+describe('alimentos en especie en el recibo: la parte consentida', () => {
+  const QUINCENA = { desde: '2026-03-01', hasta: '2026-03-15' };
+  const ALTA = { desde: '2026-03-09', hasta: QUINCENA.hasta };
+  const FECHAS = Array.from({ length: 6 }, (_, i) => sumarDias(ALTA.desde, i));
+
+  /** Alta el 9 en una quincena: seis jornales de Q100 y Q300 de alimentos por quincena (la línea paga Q120). */
+  const altaAMitad = (consentimientoEn: string, minimoDiario: number) => {
+    const asignados = [asignadoDe('jornal'), alimentos('300.00', consentimientoEn)];
+    return reciboDe(
+      entradaDelCaso({
+        novedades: FECHAS.map((fecha) => dia({ fecha, minimoDiario })),
+        reglas: { complementoAlMinimo: 'apagado' },
+        cambios: {
+          periodo: QUINCENA,
+          periodicidad: 'quincenal',
+          tramos: [tramoDe(ALTA, agricola(jornalDe(10_000)), asignados)],
+        },
+      }),
+    );
+  };
+
+  const quedaBajo = (consentimientoEn: string, minimoDiario: number) =>
+    codigosDeAviso(altaAMitad(consentimientoEn, minimoDiario)).includes('salario_bajo_el_minimo');
+
+  it('si consintió el día del alta cuenta todo lo que se le paga: no se prorratea dos veces', () => {
+    expect(montoDe(altaAMitad('2026-03-09', 11_921), 'ESPECIE_ALIM')).toBe(12_000);
+    // Q600 + Q120 = Q720, justo seis días a Q120.00.
+    expect([quedaBajo('2026-03-09', 12_000), quedaBajo('2026-03-09', 12_001)]).toEqual([false, true]);
+  });
+
+  it('un consentimiento anterior al alta tampoco rebaja', () => {
+    expect(quedaBajo('2026-01-01', 12_000)).toBe(false);
+  });
+
+  it('si consintió después del alta cuenta los días desde entonces: 4 de 7', () => {
+    // Q600 + Q68.57 = Q668.57.
+    expect([quedaBajo('2026-03-12', 11_142), quedaBajo('2026-03-12', 11_143)]).toEqual([false, true]);
   });
 });

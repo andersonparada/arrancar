@@ -1623,7 +1623,7 @@ Migraciones Planilla `0102` (`lineas_de_recibo.fecha` y `tiempo_perdido` con sus
 - **Regla general:** lo contado por la condición en un período nunca pasa de lo que el recibo paga por ella; la parte diaria se redondea hacia abajo.
 
 Cómo quedó programado: el divisor son los días nominales del período o, si tiene más de calendario (día 31 con mes comercial), esos; el monto mensual no cuenta más de lo que falta del mes; la especie
-de un recibo entero cuenta en proporción a los días del período desde el consentimiento.
+de un recibo entero cuenta en proporción a los días desde el consentimiento, medidos solo dentro de los días en que el concepto estuvo asignado (un alta a mitad de período no la rebaja dos veces).
 
 Quedan, sin frenar: el **representante** confirma el 30 % sobre el dinero (no el literal) y que el exceso solo se avise (así quedó, como recomienda el contador); el **abogado**, si en el embargo quien fue
 completado justo al mínimo «gana el mínimo o menos» aunque reciba comida (así quedó) y si la comida cuenta el día de una labor no agrícola (PL-DIA-5a; mientras tanto, rige la actividad de la
@@ -1651,8 +1651,8 @@ Migración Planilla `0104` (`tiempo_perdido` no pasa del monto de su línea). La
   para no contar dos veces (Q36.36 y Q3.64 en el caso 9 con todo apagado).
 - Sin mínimo cargado para la fecha se avisa también con el complemento apagado: sin la cifra no se sabe lo que faltó.
 - Al aprobar, los dos avisos piden el mismo motivo que «bajo el mínimo» (`planilla.aprobacion.exigir_motivo_bajo_minimo`) y cuentan en `recibosBajoElMinimo`.
-- Contingencia: los dos son `obligacion`. Una fila por persona con los días y el importe: de cada fecha rige lo que dijo la última planilla que la calculó, menos lo que otra aprobada después haya
-  pagado.
+- Contingencia: los dos son `obligacion`. Una fila por persona con los días y el importe: de cada fecha rige lo que dijo la última planilla aprobada que la calculó (la que tomó alguna novedad de la
+  persona en esa fecha), que ya descuenta lo pagado antes; si no dejó aviso, la fecha sale del reporte.
 - Al ajustar a mano una línea de complemento, el tiempo perdido baja hasta el monto nuevo (también con regla en la base). Subirlo de nuevo no lo recupera: lo hace recalcular.
 
 **Pendientes**

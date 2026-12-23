@@ -1,6 +1,7 @@
 import type { ContextoDeCalculo } from './contexto.js';
 import type { DiasDelTramo } from './dias.js';
 import { deCentavosEnteros } from './dinero.js';
+import type { TramoDeCalculo } from './entrada.js';
 import { minimoDeLaFecha } from './dia-por-completar.js';
 import { aEntero, aEnteroHaciaAbajo, entre, fraccion, por, sumaDe, type Fraccion } from './fraccion.js';
 import { diasDelPeriodo } from '../periodos-de-planilla.js';
@@ -13,17 +14,26 @@ const paraElMinimo = (linea: LineaCalculada): LineaParaElMinimo => ({
   cuentaParaMinimo: linea.afectaciones.cuentaParaMinimo,
 });
 
-/** Qué parte del período ya estaba consentida la especie de ese concepto: toda, si el consentimiento es anterior. */
+/** Los días de calendario de los tramos que traen el concepto y, de esos, los que ya estaban consentidos. */
+function diasConsentidos(conceptoId: string, tramos: readonly TramoDeCalculo[]) {
+  const dias = { asignados: 0, consentidos: 0 };
+  for (const { desde, hasta, asignados } of tramos) {
+    const consentimiento = asignados.find(({ concepto }) => concepto.id === conceptoId)?.consentimientoEn;
+    if (!consentimiento) continue;
+    dias.asignados += diasDelPeriodo({ desde, hasta });
+    if (consentimiento > hasta) continue;
+    dias.consentidos += diasDelPeriodo({ desde: consentimiento > desde ? consentimiento : desde, hasta });
+  }
+  return dias;
+}
+
+/**
+ * Qué parte de lo que paga ese concepto ya estaba consentida. Se mide solo dentro de los días en que estuvo asignado: la
+ * línea ya paga solo esos, así que contar los anteriores (un alta a mitad de período) la rebajaría dos veces.
+ */
 function parteConsentida(conceptoId: string, { entrada }: ContextoDeCalculo): Fraccion {
-  const fechas = entrada.tramos
-    .flatMap(({ asignados }) => asignados)
-    .filter(({ concepto }) => concepto.id === conceptoId)
-    .flatMap(({ consentimientoEn }) => consentimientoEn ?? []);
-  const desde = fechas.sort()[0];
-  const { periodo } = entrada;
-  if (desde === undefined || desde <= periodo.desde) return fraccion(1);
-  if (desde > periodo.hasta) return fraccion(0);
-  return fraccion(diasDelPeriodo({ desde, hasta: periodo.hasta }), diasDelPeriodo(periodo));
+  const { asignados, consentidos } = diasConsentidos(conceptoId, entrada.tramos);
+  return asignados === 0 ? fraccion(1) : fraccion(consentidos, asignados);
 }
 
 /** El dinero y la especie del recibo que se comparan con el mínimo; la especie, solo desde que se consintió. */
