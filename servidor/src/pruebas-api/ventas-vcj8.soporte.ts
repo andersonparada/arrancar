@@ -112,13 +112,20 @@ export const pedidoCon = (clienteId: string, extra: Record<string, unknown> = {}
   ...extra,
 });
 
+export interface OpcionesDeAnulacion {
+  cambios?: Record<string, unknown>;
+  solicita?: ClienteApi;
+  cajaId?: string;
+}
+
 export async function anular(
   e: EscenarioDeVentas,
   venta: { id: string; total: string },
-  { cambios = {}, solicita = e.vendedor }: { cambios?: Record<string, unknown>; solicita?: ClienteApi } = {},
+  { cambios = {}, solicita = e.vendedor, cajaId = e.cajaId }: OpcionesDeAnulacion = {},
 ) {
   const autorizacionId = await autorizarVenta(e, {
     accion: 'anular_venta' satisfies AccionDeVenta,
+    cajaId,
     referencia: venta.id,
     montoEnCentavos: Math.round(Number(venta.total) * 100),
     solicita,

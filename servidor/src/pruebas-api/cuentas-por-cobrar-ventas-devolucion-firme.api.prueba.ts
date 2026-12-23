@@ -215,3 +215,73 @@ describe('la venta anulada', () => {
     expect((await e.dueno.get(`${VENTAS}/${venta.id}`)).cuerpo.fechaDeAnulacion).toBe(HOY);
   });
 });
+
+describe('las restricciones de la migración, sobre datos reales', () => {
+  const rechazoDe = async (sql: string) => {
+    const error = await comoPropietario(sql, [e.cuenta.empresaId]).then(
+      () => null,
+      (causa: { constraint?: string }) => causa,
+    );
+    return error?.constraint;
+  };
+  const UN_PAGO = `(select id from cuentas_por_cobrar.pagos_de_venta where empresa_id = $1 limit 1)`;
+  const UNA_DEVOLUCION = `(select id from cuentas_por_cobrar.movimientos_de_caja
+      where empresa_id = $1 and tipo = 'devolucion' and pago_de_venta_id is not null limit 1)`;
+  const UN_RECIBO_DE_PAGO = `(select id from cuentas_por_cobrar.cobros
+      where empresa_id = $1 and pago_de_venta_id is not null limit 1)`;
+
+  it.each([
+    [
+      'una devolución directa descrita en un pago de una caja con turno',
+      `update cuentas_por_cobrar.pagos_de_venta set recibio_la_devolucion = 'Alguien' where id = ${UN_PAGO}`,
+      'pagos_de_venta_devolucion_solo_de_la_directa',
+    ],
+    [
+      'anular la devolución de una venta',
+      `update cuentas_por_cobrar.movimientos_de_caja
+          set estado = 'anulada', anulado_en = now(), anulado_por = creado_por, motivo_de_anulacion = 'Prueba'
+        where id = ${UNA_DEVOLUCION}`,
+      'movimientos_de_caja_devolucion_de_anulacion_firme',
+    ],
+    [
+      'un pago de venta en un movimiento que no es devolución',
+      `update cuentas_por_cobrar.movimientos_de_caja set pago_de_venta_id = ${UN_PAGO}
+        where id = (select id from cuentas_por_cobrar.movimientos_de_caja
+                     where empresa_id = $1 and tipo = 'abono_de_cartera' limit 1)`,
+      'movimientos_de_caja_pago_solo_en_devolucion',
+    ],
+    [
+      'una devolución ligada a un pago que no existe',
+      `update cuentas_por_cobrar.movimientos_de_caja set pago_de_venta_id = gen_random_uuid()
+        where id = ${UNA_DEVOLUCION}`,
+      'movimientos_de_caja_pago_de_venta_fk',
+    ],
+    [
+      'un recibo de una venta que no existe',
+      `update cuentas_por_cobrar.cobros set venta_id = gen_random_uuid() where id = ${UN_RECIBO_DE_PAGO}`,
+      'cobros_venta_fk',
+    ],
+    [
+      'el recibo de un pago de venta que no dice de qué venta',
+      `update cuentas_por_cobrar.cobros set venta_id = null where id = ${UN_RECIBO_DE_PAGO}`,
+      'cobros_venta_con_pago',
+    ],
+    [
+      'una venta entregada sin fecha de entrega',
+      `update cuentas_por_cobrar.ventas set fecha_de_entrega = null
+        where id = (select id from cuentas_por_cobrar.ventas where empresa_id = $1 limit 1)`,
+      'ventas_fecha_de_entrega_de_lo_entregado',
+    ],
+  ])('rechaza %s', async (_caso, sql, restriccion) => {
+    expect(await rechazoDe(sql)).toBe(restriccion);
+  });
+
+  it('no deja devolver dos veces el dinero del mismo pago de venta', async () => {
+    const duplicada = `insert into cuentas_por_cobrar.movimientos_de_caja
+      select (jsonb_populate_record(m, jsonb_build_object('id', gen_random_uuid(), 'numero', m.numero + 500,
+              'clave_de_idempotencia', null, 'hash_del_contenido', null))).*
+        from cuentas_por_cobrar.movimientos_de_caja m where m.id = ${UNA_DEVOLUCION}`;
+
+    expect(await rechazoDe(duplicada)).toBe('movimientos_de_caja_devolucion_de_pago_unica');
+  });
+});
