@@ -28,16 +28,16 @@ export function avisosDeLosContratos(
   });
 }
 
-/** El devengo o la reversión de cada ajuste, con el arrendante, el producto y la unidad. */
+/** Lo que se anota o se quita en cada ajuste, con el arrendante, el producto y la unidad. */
 function avisoDeAjuste(ajuste: AjusteDeRentaPropuesto, hechos: HechosDeLaRenta): AvisoDeCierre {
   const { unidad, articuloNombre } = ajuste;
   const de = (cantidad: string) => `${sinCeros(cantidad.replace('-', ''))} ${unidad} de ${articuloNombre}`;
   if (Number(ajuste.cantidad) === 0)
     return {
       codigo: 'renta_no_devengada',
-      mensaje: `${rotuloDeContrato(hechos)}renta no devengada por decisión de quien cierra (faltaban ${de(ajuste.cantidadPropuesta)}).`,
+      mensaje: `${rotuloDeContrato(hechos)}no se anota renta por decisión de quien cierra (faltaban ${de(ajuste.cantidadPropuesta)}).`,
     };
-  const accion = ajuste.sentido === 'revertir' ? 'se revierte' : 'se devenga';
+  const accion = ajuste.sentido === 'revertir' ? 'se quitan' : 'se anotan';
   return {
     codigo: 'renta_ajustada_al_cerrar',
     mensaje: `${rotuloDeContrato(hechos)}${accion} ${de(ajuste.cantidad)} para ajustar la renta a la cosecha real.`,

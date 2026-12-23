@@ -19,7 +19,7 @@ export class RentaSinValorParaAjustar extends ReglaDeNegocioInfringida {
     unidad?: string;
   }) {
     super(
-      `Anote el valor de mercado de la renta del contrato ${detalles.numero} para ajustarla a la cosecha al cerrar.`,
+      `Anote a cuánto se vendería hoy la renta del contrato ${detalles.numero} para ajustarla a la cosecha al cerrar.`,
       detalles,
     );
   }
@@ -31,7 +31,7 @@ export class RentaSinRubroParaAjustar extends ReglaDeNegocioInfringida {
 
   constructor(detalles: { contratoId: string; numero: number }) {
     super(
-      `La renta del contrato ${detalles.numero} necesita un rubro para ajustarse: cree el rubro «Arrendamiento» o devengue su renta antes de cerrar.`,
+      `La renta del contrato ${detalles.numero} necesita un rubro para ajustarse: cree el rubro «Arrendamiento» o anote su renta antes de cerrar.`,
       detalles,
     );
   }
@@ -44,7 +44,7 @@ export class RentaPorAjustarAlCerrar extends ReglaDeNegocioInfringida {
   constructor(origen: Array<DatosDeRentaEnError & { numero: number }>) {
     const contratos = origen.map((c) => ({ ...datosPermitidosDeRenta(c), numero: c.numero }));
     super(
-      `La renta en porcentaje no coincide con la cosecha real en los contratos ${contratos.map((c) => c.numero).join(', ')}: devengue o anule la renta que corresponda antes de cerrar.`,
+      `La renta en porcentaje no coincide con la cosecha real en los contratos ${contratos.map((c) => c.numero).join(', ')}: anote o quite la renta que corresponda antes de cerrar.`,
       { contratos },
     );
   }

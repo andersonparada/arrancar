@@ -101,7 +101,7 @@ describe('con estimado mensual, el cierre devenga del producto que corresponde',
 
     expect(confirmado.estado, JSON.stringify(confirmado.cuerpo)).toBe(200);
     expect(confirmado.cuerpo.cierre.ajustesDeRenta).toMatchObject([delArticulo('SILO', '6.0000')]);
-    expect(mensajesDe(confirmado.cuerpo)).toContain('se devenga 6');
+    expect(mensajesDe(confirmado.cuerpo)).toContain('se anotan 6');
   });
 
   it('a cero con su motivo cierra; con `bloquear` es lo único que se puede', async () => {
@@ -152,11 +152,11 @@ describe('con renta a la cosecha, el cierre solo avisa', () => {
 
     expect(propuesta.ajustesDeRenta).toEqual([]);
     expect(mensajesDe(propuesta)).toContain(
-      `Julio Pérez, S. A., contrato ${maiz.numero}: faltan 10 Libra de MAIZ (20 % de 50). Revise si falta devengar.`,
+      `Julio Pérez, S. A., contrato ${maiz.numero}: faltan 10 Libra de MAIZ (20 % de 50). Revise si falta anotar esta renta.`,
     );
     expect(otro.estado, JSON.stringify(otro.cuerpo)).toBe(200);
     expect(mensajesDe(otro.cuerpo)).toContain(
-      'paga MAIZ y este ciclo no lo cosechó. El 20 % de SILO son 6 Libra: revise si falta devengar.',
+      'paga MAIZ y este ciclo no lo cosechó. El 20 % de SILO son 6 Libra: revise si falta anotar esta renta.',
     );
   });
 

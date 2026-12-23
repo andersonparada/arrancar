@@ -81,6 +81,12 @@ describe('el precio de catálogo de la renta', () => {
     const soloAjeno = await r.sembrar({ cultivoId, destinoId: grano, cosechas: [['MAIZ', '50']], pactado: 'MAIZ' });
     // Se cosechó y después el catálogo quedó solo con la fila de otro destino.
     await r.guardarProductos(cultivoId, [{ codigo: 'MAIZ', destinoId: semilla, precio: '120.00' }]);
+    // La cosecha copió el precio de su día; sin él, solo queda el catálogo.
+    await comoPropietario(
+      `update cultivos.renglones_de_cosecha set precio_de_referencia = null
+        where cosecha_id in (select id from cultivos.cosechas where ciclo_id = $1)`,
+      [soloAjeno.cicloId],
+    );
 
     for (const { cicloId } of [sinPrecio, soloAjeno])
       expect((await r.cerrar(cicloId)).cuerpo.error?.codigo).toBe('renta_sin_valor_para_ajustar');
@@ -135,7 +141,27 @@ describe('un producto ya cosechado que se quita del catálogo', () => {
     const propuesta = await r.proponer(siembra.cicloId);
 
     expect(propuesta.ajustesDeRenta).toMatchObject([r.delArticulo('MAIZ', '9.0000')]);
-    expect(mensajesDe(propuesta)).not.toContain('anule esa renta');
+    expect(mensajesDe(propuesta)).not.toContain('quite esa renta');
+  });
+});
+
+describe('avisar al quitar un producto del catálogo', () => {
+  const conCosechas = async (cultivoId: string) => {
+    const respuesta = await r.propietario.get(`/api/cultivos/cultivos/${cultivoId}/productos`);
+    const productos = respuesta.cuerpo as { articuloNombre: string; conCosechasAbiertas: boolean }[];
+    return Object.fromEntries(productos.map((uno) => [uno.articuloNombre, uno.conCosechasAbiertas]));
+  };
+
+  it('marca solo el producto cosechado en un ciclo sin cerrar', async () => {
+    const cultivoId = await cultivo(maizYFrijol());
+    expect(await conCosechas(cultivoId)).toEqual({ MAIZ: false, FRIJOL: false });
+
+    const { cicloId } = await r.sembrar({ cultivoId, cosechas: [['MAIZ', '50']], pactado: 'MAIZ' });
+    expect(await conCosechas(cultivoId)).toEqual({ MAIZ: true, FRIJOL: false });
+
+    const cierre = await r.cerrar(cicloId);
+    expect(cierre.estado, JSON.stringify(cierre.cuerpo)).toBe(200);
+    expect(await conCosechas(cultivoId)).toEqual({ MAIZ: false, FRIJOL: false });
   });
 });
 

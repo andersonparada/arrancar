@@ -7,6 +7,8 @@ export interface ProductoDeCultivoDto extends DatosDeProducto {
   /** La unidad base del artículo: en ella se cuenta lo cosechado y la producción esperada. */
   unidadBaseNombre: string;
   destinoNombre: string | null;
+  /** Tiene cosechas en ciclos sin cerrar: quitarlo se permite, con aviso (solo en la lista de un cultivo). */
+  conCosechasAbiertas?: boolean;
 }
 
 /** Producto con su cultivo, para el Excel que lista los de todos los cultivos. */
