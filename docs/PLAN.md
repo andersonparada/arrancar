@@ -7832,6 +7832,25 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Inventarios: recoge la factura del faltante emitida afuera, pendiente desde INV-9 e INV-9c. Detalle en
   `docs/modulos/diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante (2026-12-22)».
 - **2026-12-23 — CXC-6, segunda revisión: nace CXC-3f (cobro directo en «Cobrar»), que recoge el pendiente del «Cobro directo» de CXC-3c.** En CXC-6: «Solo retenciones» pide Libro de ventas, «Cobrar» avisa sin Bancos, una sola tabla de nombres de documentos y anular un cobro con retenciones sin Libro de ventas responde `libro_de_ventas_necesario` (`diseno-ventas-y-caja.md`, «segunda revisión de CXC-6»).
+- **2026-12-23, Libro de ventas LV-9: diseño de datos.** `retenciones_recibidas` suma `fecha_de_saldo_inicial` (la fecha de la factura se perdía al anotar la
+  constancia) y la aplicación ya no podrá cambiar de quién es, su base ni esa fecha. Dos opciones por empresa, auditadas, para el mes en que se resta el IVA
+  retenido. El aviso de constancias que faltan viaja con las cifras de la declaración, sin guardarse en su foto. La retención de ISR de un saldo inicial deja de quedar
+  atrapada en un mes declarado. Seis commits; detalle en `docs/modulos/libro-de-ventas.md`, «LV-9: diseño de datos».
+- **2026-12-23, Libro de ventas LV-9: diseño de datos corregido (dictamen de `contador-guatemala` y respuesta del representante).** Con clientes privados el
+  predeterminado es el mes de la factura, como respondió el dueño. Adelantar la fecha de inicio se rechaza si deja notas sobre facturas del sistema anterior o
+  retenciones de saldo inicial con fecha igual o posterior a la nueva, y esa fecha se revisa también al informar la retención. V-3 cerrada: a una empresa agente
+  la tarjeta le retiene igual; la retención del Estado se registra como indebida, con aviso y sin bloquear. Siete commits. Detalle al final de
+  `docs/modulos/diseno-cuentas-por-cobrar-y-ventas.md` y en `docs/modulos/libro-de-ventas.md`, «LV-9: diseño de datos».
+- **2026-12-23, Libro de ventas LV-9: servidor.** El mes en que se resta el IVA retenido sale de la opción de cada empresa (factura con clientes privados,
+  constancia con el Estado), auditada y con motivo; un mes ya declarado no cambia sin preguntar; al declarar se avisa qué constancias faltan; adelantar la
+  fecha de inicio revisa el libro, las notas sobre facturas anteriores y las retenciones de saldos iniciales; la retención del Estado a una empresa agente es
+  indebida (V-3). Faltan las pantallas.
+- **2026-12-23, Libro de ventas LV-9: pantallas.** La ventana de la constancia dice o pregunta en qué mes se resta el IVA retenido, con el motivo, los avisos y la
+  pregunta cuando el mes ya está declarado; el detalle, la lista, el cambio de período, el reporte y la ayuda de «Sector público» quedan según el §10 del diseño de datos.
+- **2026-12-23, Libro de ventas LV-9: revisión (retención de tarjeta y «Cambiar período»).** La retención de IVA de la operadora de tarjeta no se puede informar a
+  mano: LV-9 solo deja lista su valoración y guardarla llega con CXC-5t, obligatorio antes de la primera empresa en producción que cobre con tarjeta y esté en el
+  régimen general del IVA. «Cambiar período» muestra las fechas, avisa antes de guardar sin bloquear y no se ofrece en el IVA sin constancia. Sin migración,
+  permisos ni variables. Detalle al final de `docs/modulos/diseno-cuentas-por-cobrar-y-ventas.md`.
 
 - **2026-12-22, CT-ORI-f (la carga inicial, los costos anulados y los módulos apagados frente a la apertura): diseño de datos.** Un disparador
   diferido de Contabilidad (`0028`) impide reabrir la carga inicial con la apertura armada y el módulo apagado; no se elimina un activo si un costo

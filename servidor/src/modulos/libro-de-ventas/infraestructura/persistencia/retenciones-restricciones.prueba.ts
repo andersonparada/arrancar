@@ -57,8 +57,23 @@ describe('retenciones: restricciones de forma', () => {
     ['origen desconocido', { origen: 'otro' as never }, 'retenciones_recibidas_origen_valido'],
     [
       'saldo inicial sin referencia',
-      { origen: 'saldo_inicial' as const },
+      { origen: 'saldo_inicial' as const, fechaDeSaldoInicial: '2026-03-10' },
       'retenciones_recibidas_referencia_de_saldo_inicial',
+    ],
+    [
+      'saldo inicial sin fecha',
+      { origen: 'saldo_inicial' as const, referenciaDeSaldoInicial: 'A-1' },
+      'retenciones_recibidas_fecha_de_saldo_inicial',
+    ],
+    [
+      'fecha de saldo inicial en otro origen',
+      { fechaDeSaldoInicial: '2026-03-10' },
+      'retenciones_recibidas_fecha_de_saldo_inicial',
+    ],
+    [
+      'saldo inicial antes del mes de su documento',
+      { origen: 'saldo_inicial' as const, referenciaDeSaldoInicial: 'A-2', fechaDeSaldoInicial: '2026-04-30' },
+      'retenciones_recibidas_saldo_inicial_no_antes',
     ],
     ['período que no es primer día', { periodoDeAplicacion: '2026-03-15' }, 'retenciones_recibidas_periodo_primer_dia'],
     ['descontada sin cobro', { descontadaEn: '2026-04-01' }, 'retenciones_recibidas_descontada_con_cobro'],
@@ -81,7 +96,13 @@ describe('retenciones: restricciones de forma', () => {
 
   it('sin documento solo cabe el saldo inicial (con su referencia) o la liquidación de tarjeta', async () => {
     const sinDocumento = await restriccionQueViola(guardar(retencion(null)));
-    const saldo = guardar(retencion(null, { origen: 'saldo_inicial', referenciaDeSaldoInicial: 'A-100' }));
+    const saldo = guardar(
+      retencion(null, {
+        origen: 'saldo_inicial',
+        referenciaDeSaldoInicial: 'A-100',
+        fechaDeSaldoInicial: '2026-03-31',
+      }),
+    );
     const tarjeta = guardar(retencion(null, { origen: 'liquidacion_de_tarjeta', regla: 'iva_tarjeta' }));
 
     expect(sinDocumento).toBe('retenciones_recibidas_documento_o_cartera');
@@ -139,6 +160,22 @@ describe('retenciones: únicos y llaves', () => {
     );
 
     expect(vistaDeA2).toEqual([]);
+  });
+});
+
+describe('retenciones: lo que la aplicación no puede cambiar', () => {
+  it.each([
+    ['la fecha del saldo inicial', () => ({ fechaDeSaldoInicial: '2026-01-01' })],
+    // Función y no objeto: el cliente se crea en `beforeAll`.
+    ['el cliente', () => ({ clienteId: clienteDeB })],
+    ['la base', () => ({ base: '1.00' })],
+  ] as const)('niega cambiar %s (42501)', async (_caso, cambios) => {
+    const [propia] = await guardar(retencion(await nuevoDocumento()));
+    const cambio = enTransaccionSegura(enA1(), (tx) =>
+      tx.update(retencionesRecibidas).set(cambios()).where(eq(retencionesRecibidas.id, propia!.id)),
+    );
+
+    await expect(cambio).rejects.toMatchObject({ cause: { code: '42501' } });
   });
 });
 

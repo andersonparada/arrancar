@@ -104,7 +104,8 @@ export class RetencionesDeLasBajas {
     const motivoDeAuditoria = factura.totalDeNotasDeCredito > 0 ? motivo : 'Se quitó el ajuste por notas de crédito';
     for (const cambio of resultado.cambios) {
       const anterior = deLaFactura.find((retencion) => retencion.id === cambio.retencionId)!;
-      const periodo = periodoQueBloquea(anterior);
+      // Sin fecha de inicio: un documento del libro nunca es anterior a ella.
+      const periodo = periodoQueBloquea(anterior, null);
       if (periodo !== null && (await this.estaDeclarado(periodo))) {
         avisos.push(avisoDeRetencionDeUnPeriodoDeclarado(periodo));
         continue;

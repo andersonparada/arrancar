@@ -1,5 +1,6 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../../core/compartido/dominio/errores.js';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { mesEnLetras } from '../fechas-del-libro.js';
 
 /** La retención ya está anulada: no se toca. */
 export class RetencionAnulada extends ReglaDeNegocioInfringida {
@@ -128,14 +129,20 @@ export class ConstanciaInvalida extends DatoInvalido {
   readonly codigo = 'constancia_invalida';
 }
 
-/** La constancia es de un mes ya declarado y no se eligió otro período. */
+/**
+ * El mes en que quedaría la retención ya está declarado: sin elección se pregunta (`elegir`); escogido y con el control
+ * encendido, hay que reabrirlo (`reabrir`). Nada se guarda.
+ */
 export class PeriodoDeAplicacionDeclarado extends ReglaDeNegocioInfringida {
   readonly codigo = 'periodo_de_aplicacion_declarado';
 
-  constructor(periodo: string) {
+  constructor(periodo: string, detalles: { razon: 'elegir' | 'reabrir' } & Record<string, unknown>) {
+    const mes = mesEnLetras(periodo);
     super(
-      'La constancia es de un período declarado: reabra el período para rectificarlo, o elija otro período con su contador.',
-      { periodo },
+      detalles.razon === 'elegir'
+        ? `El período de ${mes} ya está declarado: elija en qué mes restar la retención.`
+        : `Para restarla en ${mes}, primero reabra ese período. La constancia todavía no se guarda.`,
+      { periodo, ...detalles },
     );
   }
 }

@@ -10,6 +10,8 @@ import {
   type AccionDeRetencion,
   type EdicionDeAccion,
 } from './acciones-de-retencion';
+import { constanciaPorLeer } from './cambio-de-periodo';
+import { usarFechaDeConstancia } from './usar-fecha-de-constancia';
 
 const EXITOS: Record<AccionDeRetencion, string> = {
   ajustar: VENTANA_DE_AJUSTE.exito,
@@ -28,17 +30,21 @@ function pedir(edicion: EdicionDeAccion, retencion: RetencionRecibida) {
 /** La ventana y sus errores: abrir con lo que la retención ya tiene y quitar cada error al corregirlo. */
 function usarVentana(errores: Ref<Record<string, string>>) {
   const edicion = ref<EdicionDeAccion>(edicionDeAccionVacia());
+  const constancia = usarFechaDeConstancia();
   for (const campo of ['motivo', 'monto', 'periodo'] as const) {
     quitarErrorAlCambiar(errores, campo, () => edicion.value[campo]);
   }
   return {
     edicion,
+    constancia,
     abrir: (retencion: RetencionRecibida, accion: AccionDeRetencion): void => {
       edicion.value = edicionDeAccionAbierta(retencion, accion);
       errores.value = {};
+      void constancia.leer(constanciaPorLeer(retencion, accion));
     },
     cerrar: (): void => {
       edicion.value = edicionDeAccionVacia();
+      void constancia.leer(null);
     },
   };
 }
@@ -49,7 +55,7 @@ function usarVentana(errores: Ref<Record<string, string>>) {
  */
 export function usarAccionesDeRetencion(alTerminar: () => Promise<void>) {
   const { enviando, errores, enviar } = usarFormulario();
-  const { edicion, abrir, cerrar } = usarVentana(errores);
+  const { edicion, constancia, abrir, cerrar } = usarVentana(errores);
 
   async function guardar(): Promise<void> {
     const { retencion, accion } = edicion.value;
@@ -67,5 +73,5 @@ export function usarAccionesDeRetencion(alTerminar: () => Promise<void>) {
   }
 
   const abierta = computed(() => edicion.value.retencion !== null);
-  return { edicion, abierta, enviando, errores, abrir, cerrar, guardar };
+  return { edicion, constancia, abierta, enviando, errores, abrir, cerrar, guardar };
 }

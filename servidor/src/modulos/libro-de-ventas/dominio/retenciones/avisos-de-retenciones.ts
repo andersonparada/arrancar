@@ -6,8 +6,8 @@ export interface ValoracionDeUnaRetencion {
   avisos: string[];
 }
 
-export const AVISO_ENTRE_AGENTES =
-  'Verifique si procede: entre agentes no se retiene, salvo excepciones por confirmar.';
+export const AVISO_DEL_ESTADO_ENTRE_AGENTES =
+  'Retención indebida: su empresa también es agente de retención del IVA y entre agentes no se retiene. Muéstrele al comprador su calidad de agente. Si ya tiene la constancia, regístrela y consulte con su contador.';
 
 const REGIMENES_DE_PEQUENO = ['pequeno_contribuyente', 'pequeno_contribuyente_electronico'];
 
@@ -30,22 +30,25 @@ function motivoDeLaContradiccion(regla: ReglaDeRetencion, regimen: RegimenDelMes
   return null;
 }
 
+/** V-3 (Decreto 20-2006 art. 9): entre agentes no se retiene, salvo la operadora de tarjeta, que retiene siempre. */
+function valorarEntreAgentes(regla: ReglaDeRetencion): ValoracionDeUnaRetencion {
+  if (regla === 'iva_tarjeta') return { esIndebida: false, avisos: [] };
+  if (regla === 'iva_sector_publico') return { esIndebida: true, avisos: [AVISO_DEL_ESTADO_ENTRE_AGENTES] };
+  return {
+    esIndebida: true,
+    avisos: ['Retención indebida: entre agentes de retención del IVA no se retiene (Decreto 20-2006 art. 9).'],
+  };
+}
+
 /**
- * Si una retención que el usuario informa es indebida y qué se le avisa (§3.5, §7.3, V-3). Se marca indebida solo si
- * contradice el régimen de la empresa en el mes: ISR a quien no es opcional simplificado, el 5 % a quien no es
- * pequeño contribuyente, el IVA general a un pequeño contribuyente, o el IVA de un agente a una empresa que también es
- * agente (art. 9). La del sector público y la de la tarjeta a una empresa agente **no** se marcan: solo llevan el aviso
- * «Verifique si procede» (provisional, V-3). Las del IVA y del ISR de la factura especial no se informan: se calculan.
+ * Si una retención que el usuario informa es indebida y qué se le avisa (§3.5, §7.3, V-3). Se marca indebida si
+ * contradice el régimen de la empresa en el mes (ISR a quien no es opcional simplificado, el 5 % a quien no es pequeño
+ * contribuyente, el IVA general a un pequeño contribuyente) y, después, si es IVA a una empresa que también es agente.
+ * La marca solo avisa: no bloquea ni cambia cifras. Las de la factura especial no se informan: se calculan.
  */
 export function valorarRetencionInformada(regla: ReglaDeRetencion, regimen: RegimenDelMes): ValoracionDeUnaRetencion {
   const contradiccion = motivoDeLaContradiccion(regla, regimen);
   if (contradiccion) return { esIndebida: true, avisos: [`Retención indebida: ${contradiccion}`] };
   if (!regimen.esAgenteDeRetencionIva || impuestoDeLaRegla(regla) !== 'iva') return { esIndebida: false, avisos: [] };
-  if (regla === 'iva_sector_publico' || regla === 'iva_tarjeta') {
-    return { esIndebida: false, avisos: [AVISO_ENTRE_AGENTES] };
-  }
-  return {
-    esIndebida: true,
-    avisos: ['Retención indebida: entre agentes de retención del IVA no se retiene (Decreto 20-2006 art. 9).'],
-  };
+  return valorarEntreAgentes(regla);
 }

@@ -34,3 +34,27 @@ export function venceLaVispera(fecha: string, meses: number): string {
   if (equivalente.slice(8, 10) !== fecha.slice(8, 10)) return equivalente;
   return sumarDias(equivalente, -1);
 }
+
+const MESES = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
+
+/** `2026-11-01` → `noviembre`. */
+export const nombreDelMes = (fecha: string): string => MESES[Number(fecha.slice(5, 7)) - 1]!;
+
+/** `2026-11-01` → `noviembre de 2026`. */
+export const mesEnLetras = (fecha: string): string => `${nombreDelMes(fecha)} de ${fecha.slice(0, 4)}`;
+
+/** `2026-12-01` → `01/12/2026`. */
+export const fechaLegible = (fecha: string): string => fecha.split('-').reverse().join('/');

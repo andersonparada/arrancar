@@ -1,6 +1,7 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { ConstanciaAnulada, ConstanciaDeFacturaEspecial } from '../../../dominio/retenciones/errores-de-retenciones.js';
+import { periodoQueBloquea } from '../../../dominio/retenciones/periodo-de-aplicacion.js';
 import type { RetencionRecibida } from '../../../dominio/retenciones/retencion-recibida.js';
 import {
   constanciaConRetenciones,
@@ -39,7 +40,7 @@ export class AnularConstancia {
     if (constancia.esElDocumento) throw new ConstanciaDeFacturaEspecial();
     const motivo = motivoValido(solicitud.motivo);
     const amparadas = await retenciones.deLaConstancia(constancia.id);
-    const avisos = await this.avisosDeLosPeriodos(amparadas);
+    const avisos = await this.avisosDeLosPeriodos(operador, amparadas);
     await auditoria.registrar({
       recurso: RECURSO_DE_CONSTANCIAS,
       registroId: constancia.id,
@@ -57,10 +58,13 @@ export class AnularConstancia {
   }
 
   /** Cada mes de las retenciones que se sueltan: declarado y con control, no se toca; sin control, solo avisa. */
-  private async avisosDeLosPeriodos(amparadas: readonly RetencionRecibida[]): Promise<string[]> {
+  private async avisosDeLosPeriodos(operador: Operador, amparadas: readonly RetencionRecibida[]): Promise<string[]> {
+    const { datosDeLaEmpresa, control } = this.dependencias;
+    const fechaDeInicio = await datosDeLaEmpresa.fechaDeInicio(operador);
+    const periodos = amparadas.map((retencion) => periodoQueBloquea(retencion, fechaDeInicio));
     const avisos = new Set<string>();
-    for (const periodo of new Set(amparadas.map((r) => r.periodoDeAplicacion))) {
-      for (const aviso of await revisarElPeriodo(this.dependencias.control, periodo)) avisos.add(aviso);
+    for (const periodo of new Set(periodos.filter((mes) => mes !== null))) {
+      for (const aviso of await revisarElPeriodo(control, periodo)) avisos.add(aviso);
     }
     return [...avisos];
   }

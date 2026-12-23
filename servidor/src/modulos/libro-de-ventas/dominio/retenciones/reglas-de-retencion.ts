@@ -1,3 +1,5 @@
+import type { MesDeAplicacion, ReglasDelMes } from './mes-de-aplicacion.js';
+
 /** Las reglas de retención que un cliente le practica a la empresa: las nueve de Libro de compras y la de la tarjeta. */
 export const REGLAS_DE_RETENCION = [
   'iva_exportador_agropecuario',
@@ -57,12 +59,32 @@ export const impuestoDeLaRegla = (regla: ReglaDeRetencion): ImpuestoRetenido =>
 export const esDeFacturaEspecial = (regla: ReglaDeRetencion): boolean =>
   regla === 'iva_factura_especial' || regla === 'isr_factura_especial';
 
-/**
- * Las de IVA de un agente se aplican en el mes de la **constancia**; la del ISR del opcional simplificado, en el mes de
- * la **factura** (V-2). Las de la factura especial son informativas y siguen a la factura.
- */
-export const seAplicaEnElMesDeLaConstancia = (regla: ReglaDeRetencion): boolean =>
+/** IVA que no es de factura especial: sin constancia no se resta en ningún mes. */
+export const cuentaSoloConConstancia = (regla: ReglaDeRetencion): boolean =>
   impuestoDeLaRegla(regla) === 'iva' && !esDeFacturaEspecial(regla);
+
+/** Las que practica un cliente privado que es agente: su mes lo dice la opción de la empresa. */
+export const REGLAS_DE_CLIENTES_PRIVADOS: readonly ReglaDeRetencion[] = [
+  'iva_exportador_agropecuario',
+  'iva_exportador',
+  'iva_contribuyente_especial',
+  'iva_otro_agente',
+];
+
+/**
+ * De dónde sale el mes de una retención (V-2, LV-9): la de ISR y las de factura especial conservan el suyo; sin documento
+ * (saldo inicial o tarjeta) y en el 5 % del pequeño, la constancia; el Estado y los privados, lo que escogió la empresa.
+ */
+export function mesDeLaRegla(
+  retencion: { regla: ReglaDeRetencion; documentoId: string | null },
+  reglas: ReglasDelMes,
+): MesDeAplicacion | 'el_suyo' {
+  const { regla, documentoId } = retencion;
+  if (!cuentaSoloConConstancia(regla)) return 'el_suyo';
+  if (documentoId === null) return 'constancia';
+  if (regla === 'iva_sector_publico') return reglas.sectorPublico;
+  return REGLAS_DE_CLIENTES_PRIVADOS.includes(regla) ? reglas.privados : 'constancia';
+}
 
 /** Los tipos de documento sobre los que se informa una retención: las facturas y la nota de débito (§7.3). */
 export const TIPOS_QUE_ADMITEN_RETENCION_INFORMADA: readonly string[] = [

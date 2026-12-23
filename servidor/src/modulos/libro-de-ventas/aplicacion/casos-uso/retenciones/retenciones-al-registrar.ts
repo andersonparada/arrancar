@@ -97,6 +97,7 @@ export class RetencionesAlRegistrar {
         documentoId: documento.id,
         clienteId: documento.clienteId!,
         origen,
+        fechaDelDocumento: documento.fechaEmision,
         periodoDeAplicacion: periodoPropuestoAlNacer(documento.fechaEmision),
       }),
     );

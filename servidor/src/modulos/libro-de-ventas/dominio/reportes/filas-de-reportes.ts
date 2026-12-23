@@ -41,7 +41,10 @@ export interface RetencionDelReporte {
   /** De dónde salió; la factura especial no entra en el crédito del libro. */
   origen: string;
   documento: string | null;
+  /** La de la factura o la del documento de saldo inicial. */
+  fechaDelDocumento: string | null;
   constancia: string | null;
+  fechaDeLaConstancia: string | null;
   estado: EstadoDeRetencionDelReporte;
   base: number;
   monto: number;

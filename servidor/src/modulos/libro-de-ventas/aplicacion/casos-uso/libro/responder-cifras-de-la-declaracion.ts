@@ -1,14 +1,20 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { CifrasParaLaDeclaracion } from '../../../../core/contratos/libro-de-compras.contratos.js';
+import type {
+  AvisoParaLaDeclaracion,
+  CifrasParaLaDeclaracion,
+} from '../../../../core/contratos/libro-de-compras.contratos.js';
 import { cifrasDeLaDeclaracion } from '../../../dominio/libro/cifras-de-la-declaracion.js';
 import { libroDelPeriodo } from '../../../dominio/libro/libro-del-periodo.js';
 import { ultimoDiaDelMes } from '../../../dominio/fechas-del-libro.js';
+import { avisoDeConstanciasPorPedir } from '../../../dominio/retenciones/constancias-por-pedir.js';
 import type { DatosDeLaEmpresaParaVentas } from '../../puertos/puertos-de-documentos.js';
 import type { ConsultasDelLibro } from '../../puertos/puertos-del-libro.js';
+import type { LectorDelMesDeAplicacion } from '../../puertos/puertos-de-retenciones.js';
 
 interface Dependencias {
   consultas: ConsultasDelLibro;
   datosDeLaEmpresa: DatosDeLaEmpresaParaVentas;
+  mesDeAplicacion: LectorDelMesDeAplicacion;
 }
 
 /**
@@ -29,6 +35,17 @@ export class ResponderCifrasDeLaDeclaracion {
       modulo: 'libro-de-ventas',
       clave: 'ventas',
       cifras: cifrasDeLaDeclaracion({ resumen, retencionesDeIva }),
+      avisos: await this.avisos(operador, periodo),
     };
+  }
+
+  /** Solo con los clientes privados en el mes de la factura: con la constancia, no hay prisa por pedirla. */
+  private async avisos(operador: Operador, periodo: string): Promise<AvisoParaLaDeclaracion[]> {
+    const { consultas, mesDeAplicacion } = this.dependencias;
+    if ((await mesDeAplicacion.paraEmpresa(operador)).privados !== 'factura') return [];
+    const { documentos, montoCentavos } = await consultas.constanciasPorPedir(periodo);
+    if (documentos === 0) return [];
+    const mensaje = avisoDeConstanciasPorPedir(periodo, { documentos, montoCentavos });
+    return [{ codigo: 'constancias_por_pedir', mensaje, cantidad: documentos }];
   }
 }
