@@ -435,6 +435,20 @@
       "when": 1797965900943,
       "tag": "0061_cu_ct_b_devolver_ajustes",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1798045833325,
+      "tag": "0062_cu7h_base_de_la_cosecha",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1798045836900,
+      "tag": "0063_cu7h_cosechado_por_parcela",
+      "breakpoints": true
     }
   ]
 }

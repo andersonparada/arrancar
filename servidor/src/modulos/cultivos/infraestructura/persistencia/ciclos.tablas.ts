@@ -21,6 +21,7 @@ import { empresas } from '../../../core/cuentas/infraestructura/persistencia/emp
 import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/accesos-a-localidades.tablas.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import { parcelas } from '../../../parcelas/infraestructura/persistencia/parcelas.tablas.js';
+import type { BaseDeLaCosecha } from '../../dominio/base-de-la-cosecha.js';
 import type { ConfiguracionDeCosechasDelCiclo as Fija } from '../../dominio/configuracion-de-cosechas-del-ciclo.js';
 import { reglasDeConfiguracionDeCosechas } from './ciclos-configuracion.tablas.js';
 import { cultivos } from './cultivos.tablas.js';
@@ -57,6 +58,8 @@ const columnas = {
   anuladoEn: timestamp({ withTimezone: true }),
   anuladoPor: uuid(),
   motivoDeAnulacion: text(),
+  /** Con qué se calcula la renta en porcentaje, copiada con la primera cosecha (CU-7h). */
+  baseDeLaCosecha: text().$type<BaseDeLaCosecha>(),
   coproductoAparte: text().$type<Fija['coproductoAparte']>(),
   subproductoAparte: text().$type<Fija['subproductoAparte']>(),
   sinProduccionEsperada: text().$type<Fija['sinProduccionEsperada']>(),

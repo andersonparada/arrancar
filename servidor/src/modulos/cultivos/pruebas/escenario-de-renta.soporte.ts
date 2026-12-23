@@ -19,6 +19,7 @@ import {
 } from './dobles-de-asignaciones.js';
 import { ConfiguracionDeAsignacionesFija, FechaDeInicioContableFija } from './dobles-de-aviso-de-inicio.soporte.js';
 import { AuxiliarEnMemoria, CiclosEnMemoria, FechaDeInicioFija } from './dobles-de-labores.js';
+import { RentasDelCicloEnMemoria } from './dobles-de-cierres.js';
 import { ConfiguracionDeRentaFija, CosechadoFijo } from './dobles-de-renta.soporte.js';
 import { BolsaFija } from './dobles-de-repartos.js';
 import type { SolicitudDeRentaEnEspecie, VistaDeAsignaciones } from '../aplicacion/dto/asignacion.dto.js';
@@ -131,6 +132,7 @@ export function armarEscenario() {
     referencias: new ReferenciasDeAsignacionesEnMemoria([RUBRO], [LOCALIDAD], [ARTICULO]),
     contratos,
     cosechado: new CosechadoFijo(),
+    rentas: new RentasDelCicloEnMemoria(),
     configuracion: new ConfiguracionDeRentaFija(),
     bolsa: new BolsaFija(),
   };

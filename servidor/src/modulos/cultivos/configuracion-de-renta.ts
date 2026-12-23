@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
+import { BASES_DE_LA_COSECHA } from './dominio/base-de-la-cosecha.js';
 
 /**
  * La renta en especie (`docs/modulos/diseno-cultivos.md` §5.11 y la respuesta del 2026-12-14): lo que es interpretación
@@ -53,6 +54,16 @@ export const RENTA_EN_ESPECIE: readonly DefinicionConfiguracion[] = [
     esquema: z.enum(['bloquear', 'avisar']),
     predeterminado: 'bloquear',
     niveles: ['empresa'],
+  }),
+  definirConfiguracion({
+    clave: 'cultivos.renta_en_especie.base_de_la_cosecha',
+    descripcion:
+      'Con qué se calcula la renta en porcentaje de la cosecha: «parcela_anotada» cuenta entera para su contrato la cosecha que dice de qué parcela salió y reparte por área sembrada la que no lo dice; «area_sembrada» reparte todo por área, aunque haya parcela anotada (el trato «al parejo»). El ciclo copia la opción con su primera cosecha y ya no cambia.',
+    esquema: z.enum(BASES_DE_LA_COSECHA),
+    predeterminado: 'parcela_anotada',
+    niveles: ['cuenta', 'empresa'],
+    auditada: true,
+    publica: true,
   }),
   definirConfiguracion({
     clave: 'cultivos.renta_en_especie.articulo_distinto',

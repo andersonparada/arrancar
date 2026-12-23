@@ -10,6 +10,7 @@ import type { CicloDto } from '../../dto/ciclo.dto.js';
 import type { ConfiguracionDeCosechas } from '../../puertos/cosechas.js';
 import type { ProductoDeCultivoDto } from '../../dto/producto-de-cultivo.dto.js';
 import type { ConsultasDeProductosDeCultivo } from '../../puertos/productos-de-cultivo.js';
+import { parcelasParaElegir } from './parcelas-para-elegir.js';
 import { productosParaCosechar } from './obtener-catalogos-de-cultivos.js';
 
 /**
@@ -20,9 +21,9 @@ export function ciclosCerradosParaSubproductos(
   ciclos: readonly CicloDto[],
   ventana: { hoy: string; dias: number },
 ): CicloCerradoParaSubproductoDto[] {
-  return ciclos.flatMap(({ id, codigo, nombre, localidadId, estado, fechaDeCierre }) =>
+  return ciclos.flatMap(({ id, codigo, nombre, localidadId, estado, fechaDeCierre, parcelas }) =>
     estado === 'cerrado' && fechaDeCierre !== null && diasEntre(fechaDeCierre, ventana.hoy) <= ventana.dias
-      ? [{ id, codigo, nombre, localidadId, fechaDeCierre }]
+      ? [{ id, codigo, nombre, localidadId, fechaDeCierre, parcelas: parcelasParaElegir(parcelas) }]
       : [],
   );
 }

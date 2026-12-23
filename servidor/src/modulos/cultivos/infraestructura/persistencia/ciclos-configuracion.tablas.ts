@@ -6,6 +6,7 @@ interface ColumnasDeConfiguracion {
   coproductoAparte: AnyPgColumn;
   subproductoAparte: AnyPgColumn;
   sinProduccionEsperada: AnyPgColumn;
+  baseDeLaCosecha: AnyPgColumn;
 }
 
 /** Las tres columnas se llenan juntas y solo con valores de la configuración. */
@@ -19,5 +20,9 @@ export const reglasDeConfiguracionDeCosechas = (t: ColumnasDeConfiguracion) => [
     sql`(${t.coproductoAparte} is null or ${t.coproductoAparte} in ('equivalente_por_valor', 'valor_neto', 'rechazar'))
       and (${t.subproductoAparte} is null or ${t.subproductoAparte} in ('valor_neto_con_tope', 'sin_valor', 'rechazar'))
       and (${t.sinProduccionEsperada} is null or ${t.sinProduccionEsperada} in ('avisar', 'bloquear'))`,
+  ),
+  check(
+    'ciclos_base_de_la_cosecha_valida',
+    sql`${t.baseDeLaCosecha} is null or ${t.baseDeLaCosecha} in ('parcela_anotada', 'area_sembrada')`,
   ),
 ];

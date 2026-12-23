@@ -10,6 +10,7 @@ export const politica = (cambios: Partial<PoliticaDeRenta> = {}): PoliticaDeRent
   articuloDistinto: 'avisar',
   diasParaDevengoAntiguo: 90,
   ajusteAlCerrar: 'automatico',
+  baseDeLaCosecha: 'parcela_anotada',
   ...cambios,
 });
 

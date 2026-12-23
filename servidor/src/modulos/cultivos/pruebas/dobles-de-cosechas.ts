@@ -145,6 +145,8 @@ export class ConfiguracionDeCosechasFija implements ConfiguracionDeCosechas {
     avisarCostoSinAbsorber: true,
     subproductoTrasCierre: 'rechazar',
     diasSubproductoTrasCierre: 90,
+    pedirParcela: 'opcional',
+    baseDeLaCosecha: 'parcela_anotada',
   };
 
   async obtener(): Promise<ParametrosDeCosecha> {
@@ -181,10 +183,24 @@ export class InventarioDeCosechasEnMemoria implements InventarioParaCosechar {
 export class RevisorDeRentaFijo {
   excesos: CuentasDeRentaDelCiclo['excesos'] = [];
   topeDuro = true;
+  /** El tope de cada contrato antes de anular; después es el del exceso (así baja con la anulación). */
+  topeAntes = '10.0000';
+  private revisiones = 0;
+
+  private cuentas(): CuentasDeRentaDelCiclo['cuentas'] {
+    this.revisiones += 1;
+    const antes = this.revisiones % 2 === 1;
+    return this.excesos.map(
+      (exceso) =>
+        ({
+          cuenta: { ...exceso, tope: antes ? this.topeAntes : exceso.tope },
+        }) as unknown as CuentasDeRentaDelCiclo['cuentas'][0],
+    );
+  }
 
   async revisar(): Promise<CuentasDeRentaDelCiclo> {
     return {
-      ...{ cuentas: [], excesos: this.excesos, faltantes: [], avisos: [] },
+      ...{ cuentas: this.cuentas(), excesos: this.excesos, faltantes: [], avisos: [] },
       ...{ topeDuro: this.topeDuro, politica: politica() },
     };
   }

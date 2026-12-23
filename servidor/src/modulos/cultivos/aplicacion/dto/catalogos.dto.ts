@@ -45,6 +45,8 @@ export interface CicloCerradoParaSubproductoDto {
   nombre: string;
   localidadId: string;
   fechaDeCierre: string;
+  /** Para decir de qué parcela salió el subproducto. */
+  parcelas: CicloParaLaborDto['parcelas'];
 }
 
 /** Los productos que da el cultivo de un ciclo en curso, en el destino del ciclo o sin destino, sin repetir artículo. */

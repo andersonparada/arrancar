@@ -15,6 +15,7 @@ export interface AvisoDeCierre {
     | 'parcela_con_otro_ocupante'
     | 'sin_precio_para_valor_neto'
     | 'cosecha_repartida_por_area'
+    | 'cuenta_de_la_renta'
     | 'repartos_sin_la_plantacion'
     | 'variacion_devuelta_al_ciclo'
     | 'cosechas_tras_cierre_fuera_del_costo';

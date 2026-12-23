@@ -42,6 +42,7 @@ export class ConfiguracionDeRentaFija implements ConfiguracionDeRenta {
       articuloDistinto: 'avisar',
       diasParaDevengoAntiguo: 90,
       ajusteAlCerrar: 'automatico',
+      baseDeLaCosecha: 'parcela_anotada',
     },
   ) {}
 
@@ -58,15 +59,11 @@ export class CosechadoFijo implements CosechadoParaRenta {
     return this.cosechado !== null;
   }
 
-  async delArticulo(): Promise<string | null> {
-    return this.cosechado;
-  }
-
-  /** Por omisión todo lo cosechado cae el 15 de septiembre de 2026; una prueba puede fijar los días. */
+  /** Por omisión todo lo cosechado cae el 15 de septiembre de 2026 y sin parcela; una prueba puede fijar los días. */
   dias: CosechaDelDia[] | null = null;
 
   async porFecha(): Promise<CosechaDelDia[]> {
     if (this.dias) return this.dias;
-    return this.cosechado === null ? [] : [{ fecha: '2026-09-15', cantidad: this.cosechado }];
+    return this.cosechado === null ? [] : [{ fecha: '2026-09-15', parcelaId: null, cantidad: this.cosechado }];
   }
 }

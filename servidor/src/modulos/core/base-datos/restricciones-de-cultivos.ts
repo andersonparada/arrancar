@@ -40,6 +40,7 @@ const COLUMNAS_EDITABLES_DE_CICLOS = [
   'coproducto_aparte',
   'subproducto_aparte',
   'sin_produccion_esperada',
+  'base_de_la_cosecha',
   ...MARCAS,
 ];
 

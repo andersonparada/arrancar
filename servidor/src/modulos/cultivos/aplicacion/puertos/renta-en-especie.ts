@@ -38,9 +38,7 @@ export interface RentasDeContrato {
 export interface CosechadoParaRenta {
   /** Si el ciclo tiene alguna cosecha vigente, aunque su costo sea cero. */
   hayCosechas(cicloId: string): Promise<boolean>;
-  /** Lo cosechado y vigente del artículo en el ciclo (unidad base, cuatro decimales); nulo si el ciclo no tiene cosechas. */
-  delArticulo(entrada: { cicloId: string; articuloId: string }): Promise<string | null>;
-  /** Lo cosechado y vigente del artículo en el ciclo, día por día (cuatro decimales), del más antiguo al más reciente. */
+  /** Lo cosechado y vigente del artículo, por día y parcela anotada (cuatro decimales), del más antiguo al más reciente. */
   porFecha(entrada: { cicloId: string; articuloId: string }): Promise<CosechaDelDia[]>;
 }
 

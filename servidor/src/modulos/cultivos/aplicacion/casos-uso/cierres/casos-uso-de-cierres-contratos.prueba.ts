@@ -50,8 +50,8 @@ describe('los contratos de renta en porcentaje al cerrar', () => {
   it('el contrato nuevo solo cuenta las cosechas que caen dentro de su vigencia', async () => {
     a.contratos.contratos = [viejo(), nuevo()];
     a.cosechado.dias = [
-      { fecha: '2026-09-15', cantidad: '50.0000' },
-      { fecha: '2026-11-10', cantidad: '30.0000' },
+      { parcelaId: null, fecha: '2026-09-15', cantidad: '50.0000' },
+      { parcelaId: null, fecha: '2026-11-10', cantidad: '30.0000' },
     ];
     a.dependencias.reloj = { hoy: async () => '2026-12-01' };
     a.costos.renglonesFijos[0]!.fecha = '2026-11-10';
@@ -80,7 +80,7 @@ describe('los contratos de renta en porcentaje al cerrar', () => {
     const vigente = { ...viejo(), contratoId: 'c1', parcelaIds: [PARCELA_1], fechaDeFin: '2027-12-31' };
     const vencido = { ...viejo(), contratoId: 'c2', numero: 2, parcelaIds: [PARCELA_2], fechaDeFin: '2026-10-31' };
     a.contratos.contratos = [vigente, vencido];
-    a.cosechado.dias = [{ fecha: '2026-11-15', cantidad: '50.0000' }];
+    a.cosechado.dias = [{ parcelaId: null, fecha: '2026-11-15', cantidad: '50.0000' }];
     a.dependencias.reloj = { hoy: async () => '2026-12-01' };
     a.costos.renglonesFijos[0]!.fecha = '2026-11-15';
 

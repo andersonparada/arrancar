@@ -1,4 +1,5 @@
 import type { ContratoDeRenta } from '../../core/contratos/parcelas.contratos.js';
+import { contratoCubreAlguna } from './cobertura-de-contrato.js';
 import {
   CicloConRentaEnEspecie,
   ContratoSinRentaEnEspecie,
@@ -51,7 +52,7 @@ export function exigirContratoDeRenta(
   exigirContratoEnEspecie(contrato, entrada.mes);
   const { localidadId, parcelasDelCiclo } = entrada.destino;
   if (contrato.localidadId !== localidadId) throw new RentaFueraDelContrato('es de otra localidad');
-  if (parcelasDelCiclo !== null && !parcelasDelCiclo.some((parcela) => contrato.parcelaIds.includes(parcela)))
+  if (parcelasDelCiclo !== null && !contratoCubreAlguna(contrato, parcelasDelCiclo))
     throw new RentaFueraDelContrato('el ciclo no ocupa ninguna de las parcelas del contrato');
 }
 
@@ -60,7 +61,7 @@ export function exigirContratoDeRenta(
  * @throws CicloConRentaEnEspecie si ninguna de las parcelas que quedan es del contrato.
  */
 export function exigirParcelaDelContrato(contrato: ContratoDeRenta, parcelasQueQuedan: readonly string[]): void {
-  if (!parcelasQueQuedan.some((parcela) => contrato.parcelaIds.includes(parcela))) throw new CicloConRentaEnEspecie();
+  if (!contratoCubreAlguna(contrato, parcelasQueQuedan)) throw new CicloConRentaEnEspecie();
 }
 
 /**

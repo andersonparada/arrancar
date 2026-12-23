@@ -12,21 +12,14 @@ export class CosechadoParaRentaDrizzle implements CosechadoParaRenta {
     return (resultado.rows[0] as { hay: boolean } | undefined)?.hay === true;
   }
 
-  async delArticulo(entrada: { cicloId: string; articuloId: string }): Promise<string | null> {
-    const resultado = await transaccionEnCurso().execute(
-      sql`select cultivos.cosechado_del_articulo(${entrada.cicloId}::uuid, ${entrada.articuloId}::uuid)::text as total`,
-    );
-    const fila = resultado.rows[0] as { total: string | null } | undefined;
-    return fila?.total ?? null;
-  }
-
   async porFecha(entrada: { cicloId: string; articuloId: string }): Promise<CosechaDelDia[]> {
     const resultado = await transaccionEnCurso().execute(
-      sql`select fecha::text as fecha, cantidad::text as cantidad
-            from cultivos.cosechado_del_articulo_por_fecha(${entrada.cicloId}::uuid, ${entrada.articuloId}::uuid)`,
+      sql`select fecha::text as fecha, parcela_id::text as "parcelaId", cantidad::text as cantidad
+            from cultivos.cosechado_del_articulo_por_parcela(${entrada.cicloId}::uuid, ${entrada.articuloId}::uuid)`,
     );
-    return (resultado.rows as unknown as CosechaDelDia[]).map(({ fecha, cantidad }) => ({
+    return (resultado.rows as unknown as CosechaDelDia[]).map(({ fecha, parcelaId, cantidad }) => ({
       fecha: fecha.slice(0, 10),
+      parcelaId,
       cantidad,
     }));
   }

@@ -1,3 +1,4 @@
+import { contratoCubreAlguna } from './cobertura-de-contrato.js';
 import type { ContratoQueQuedara } from '../../core/contratos/parcelas.contratos.js';
 import { ContratoConRentaDevengada } from './errores-de-renta-en-especie.js';
 import { periodicidadConTope, periodoDeRenta } from './periodo-de-renta.js';
@@ -25,7 +26,7 @@ function mesFueraDelContrato(renta: RentaVigenteDeContrato, quedara: ContratoQue
 }
 
 function cicloSinParcelasDelContrato(renta: RentaVigenteDeContrato, quedara: ContratoQueQuedara): boolean {
-  return renta.cicloId !== null && !renta.parcelasDelCiclo.some((parcela) => quedara.parcelaIds.includes(parcela));
+  return renta.cicloId !== null && !contratoCubreAlguna(quedara, renta.parcelasDelCiclo);
 }
 
 function pasaDeLoPactado(rentas: readonly RentaVigenteDeContrato[], quedara: ContratoQueQuedara): boolean {

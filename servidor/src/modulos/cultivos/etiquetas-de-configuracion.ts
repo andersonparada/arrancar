@@ -10,6 +10,15 @@ export const ETIQUETAS_DE_CULTIVOS: EtiquetasDeConfiguracion = {
   'cultivos.cosecha.valuacion': { costo: 'Al costo' },
   'cultivos.cosecha.costo_provisional': { estimado: 'Estimado', acumulado: 'Acumulado a la fecha' },
   'cultivos.reparto.base': { superficie_util_por_dias: 'Superficie útil por días', solo_sembrado: 'Solo lo sembrado' },
+  'cultivos.cosechas.pedir_parcela': {
+    opcional: 'Opcional',
+    obligatoria: 'Obligatoria',
+    no_pedir: 'No preguntarla',
+  },
+  'cultivos.renta_en_especie.base_de_la_cosecha': {
+    parcela_anotada: 'La parcela anotada en la cosecha',
+    area_sembrada: 'Todo repartido por área sembrada',
+  },
   'cultivos.cosechas.coproducto_aparte': {
     equivalente_por_valor: 'Costo del principal según su precio',
     valor_neto: 'Valor neto de venta',

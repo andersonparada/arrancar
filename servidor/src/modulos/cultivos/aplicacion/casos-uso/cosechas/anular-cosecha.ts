@@ -5,6 +5,8 @@ import type { Ciclo } from '../../../dominio/ciclo.js';
 import type { Cosecha } from '../../../dominio/cosecha.js';
 import { CosechaConRentaDevengada } from '../../../dominio/errores-de-cierres.js';
 import { CosechaAnulada } from '../../../dominio/eventos-de-cosechas.js';
+import { excesoPorLaAnulacion } from '../../../dominio/reglas-de-renta-al-cerrar.js';
+import type { CuentasDeRentaDelCiclo } from '../cierres/revisor-de-renta-del-cierre.js';
 import type { CosechaDto, VistaDeCosechas } from '../../dto/cosecha.dto.js';
 import { datosDeEventoDeCosecha, filaDeCosecha, tiposDeInventarioDe } from './datos-de-cosecha-para-otros.js';
 import { cicloParaAnularCosecha, type DependenciasDeCosechas } from './dependencias-de-cosechas.js';
@@ -36,10 +38,11 @@ export class AnularCosecha {
       const ciclo = await cicloParaAnularCosecha(ciclos, cosecha.instantanea());
       const anterior = await consultas.obtener(cosechaId);
       const hoy = await reloj.hoy(operador);
+      const antes = await this.dependencias.renta.revisar(operador, { ciclo, fecha: hoy });
       cosecha.anular({ fecha: hoy, motivo });
       await inventario.anular(operador, { cosechaId, motivo: motivo.trim() });
       await repositorio.guardarAnulacion(cosecha);
-      await this.exigirRentaDentroDelTope(operador, { ciclo, fecha: hoy });
+      await this.exigirRentaDentroDelTope(operador, { ciclo, fecha: hoy, antes });
       await this.revertirCosto(operador, { ciclo, cosecha, fecha: hoy });
       await this.auditar(anterior, motivo.trim());
       return cosechaParaVer(await consultas.obtener(cosechaId), vista);
@@ -48,11 +51,15 @@ export class AnularCosecha {
 
   /**
    * Con renta `a_la_cosecha` (tope duro), anular la cosecha no puede dejar lo devengado por encima del % de lo que queda
-   * cosechado. Con `estimado_mensual_con_ajuste` no se revisa: el cierre ajusta la renta.
+   * cosechado; solo cuentan los contratos cuyo tope baja con esta anulación. Con `estimado_mensual_con_ajuste` no se
+   * revisa: el cierre ajusta la renta.
    */
-  private async exigirRentaDentroDelTope(operador: Operador, entrada: { ciclo: Ciclo; fecha: string }): Promise<void> {
+  private async exigirRentaDentroDelTope(
+    operador: Operador,
+    entrada: { ciclo: Ciclo; fecha: string; antes: CuentasDeRentaDelCiclo },
+  ): Promise<void> {
     const revision = await this.dependencias.renta.revisar(operador, entrada);
-    const exceso = revision.topeDuro ? revision.excesos[0] : undefined;
+    const exceso = revision.topeDuro ? excesoPorLaAnulacion(entrada.antes.cuentas, revision.excesos) : undefined;
     if (exceso) throw new CosechaConRentaDevengada(exceso);
   }
 

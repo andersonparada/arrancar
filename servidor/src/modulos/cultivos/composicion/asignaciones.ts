@@ -18,6 +18,7 @@ import { AsignacionesControlador } from '../http/asignaciones.controlador.js';
 import { rutasAsignaciones } from '../http/asignaciones.rutas.js';
 import { ConfiguracionDeRentaEnConfiguracion } from '../infraestructura/configuracion-de-renta-en-configuracion.js';
 import { CosechadoParaRentaDrizzle } from '../infraestructura/persistencia/cosechado-para-renta.drizzle.js';
+import { RentasDelCicloDrizzle } from '../infraestructura/persistencia/rentas-del-ciclo.drizzle.js';
 import { ContratosDeRentaEnMediador } from '../infraestructura/renta-en-especie-en-mediador.js';
 import { ConfiguracionDeAsignacionesEnConfiguracion } from '../infraestructura/configuracion-de-asignaciones-en-configuracion.js';
 import { FechaDeInicioContableEnMediador } from '../infraestructura/fecha-de-inicio-contable-en-mediador.js';
@@ -117,6 +118,7 @@ export function rutasDeAsignaciones() {
         ...dependencias,
         contratos: new ContratosDeRentaEnMediador(),
         cosechado: new CosechadoParaRentaDrizzle(),
+        rentas: new RentasDelCicloDrizzle(),
         configuracion: new ConfiguracionDeRentaEnConfiguracion(),
       }),
       porAsignar: new ListarPorAsignar(dependencias),

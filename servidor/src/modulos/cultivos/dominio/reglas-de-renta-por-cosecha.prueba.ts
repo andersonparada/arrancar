@@ -7,7 +7,6 @@ import {
 } from './errores-de-renta-en-especie.js';
 import {
   avisoDePorcentajeSobreLoEsperado,
-  cosechadoEnLasParcelasDelContrato,
   exigirCicloYUnaVezPorCiclo,
   exigirPorcentajeDentroDeLaCosecha,
   revisarTopeDeRentaPorCosecha,
@@ -159,26 +158,5 @@ describe('exigirPorcentajeDentroDeLaCosecha (tope duro)', () => {
     expect(avisoDePorcentajeSobreLoEsperado(porcentaje, { rentas: [], ciclo: conCosecha, cantidad: '999' })).toEqual(
       [],
     );
-  });
-});
-
-describe('cosechadoEnLasParcelasDelContrato', () => {
-  const parcelas = [
-    { parcelaId: 'p1', areaSembradaCentesimas: 3000 },
-    { parcelaId: 'p3', areaSembradaCentesimas: 1000 },
-  ];
-
-  it('toma la parte del área del ciclo que ocupan las parcelas del contrato', () => {
-    expect(cosechadoEnLasParcelasDelContrato('400.0000', { contrato: contrato(), parcelas })).toBe('300.0000');
-  });
-
-  it('nulo si no hay cosechas, y todo si el ciclo no tiene área sembrada', () => {
-    expect(cosechadoEnLasParcelasDelContrato(null, { contrato: contrato(), parcelas })).toBeNull();
-    expect(
-      cosechadoEnLasParcelasDelContrato('400.0000', {
-        contrato: contrato(),
-        parcelas: [{ parcelaId: 'p1', areaSembradaCentesimas: 0 }],
-      }),
-    ).toBe('400.0000');
   });
 });

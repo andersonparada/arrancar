@@ -5,6 +5,7 @@ import { CicloNoCerrado } from './errores-de-cierres.js';
 import { HechoPosteriorAlOcupanteNuevo } from './errores-de-reapertura.js';
 import { CicloInvalido, CicloNoAbierto } from './errores-de-ciclos.js';
 import { datosValidosDeCiclo, exigirFecha, exigirSiembraAntesDeCosecha, type DatosDeCiclo } from './datos-de-ciclo.js';
+import type { BaseDeLaCosecha } from './base-de-la-cosecha.js';
 import type { ConfiguracionDeCosechasDelCiclo } from './configuracion-de-cosechas-del-ciclo.js';
 import type { ParcelaDeCiclo } from './parcelas-de-siembra.js';
 import type { ClaseDeCiclo } from './reglas-de-clase.js';
@@ -30,6 +31,8 @@ export interface PropiedadesDeCiclo extends DatosDeCiclo {
   anulacion: AnulacionDeCiclo | null;
   /** Lo que la primera cosecha copió de la configuración; nulo mientras el ciclo no tenga cosechas. */
   configuracionDeCosechas: ConfiguracionDeCosechasDelCiclo | null;
+  /** Con qué se calcula la renta en porcentaje; se copia con la primera cosecha y ya no cambia. */
+  baseDeLaCosecha: BaseDeLaCosecha | null;
 }
 
 export type { DatosDeCiclo };
@@ -61,6 +64,7 @@ export class Ciclo extends Entidad<CicloId> {
       saldoInicialEn: null,
       anulacion: null,
       configuracionDeCosechas: null,
+      baseDeLaCosecha: null,
     });
   }
 
@@ -102,6 +106,17 @@ export class Ciclo extends Entidad<CicloId> {
       ...this.propiedades,
       configuracionDeCosechas: { coproductoAparte, subproductoAparte, sinProduccionEsperada },
     };
+    return true;
+  }
+
+  get baseDeLaCosecha(): BaseDeLaCosecha | null {
+    return this.propiedades.baseDeLaCosecha;
+  }
+
+  /** Copia la base de la renta en porcentaje si el ciclo aún no la tiene; devuelve si la fijó. */
+  fijarBaseDeLaCosecha(base: BaseDeLaCosecha): boolean {
+    if (this.propiedades.baseDeLaCosecha !== null) return false;
+    this.propiedades = { ...this.propiedades, baseDeLaCosecha: base };
     return true;
   }
 

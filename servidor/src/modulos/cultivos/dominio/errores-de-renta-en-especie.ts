@@ -35,7 +35,9 @@ export class RentaExcedeLaCosecha extends ReglaDeNegocioInfringida {
 
   constructor(entrada: { porcentaje: string; tope: string; total: string }) {
     super(
-      `La renta del ciclo (${entrada.total}) pasaría de ${entrada.porcentaje} % de lo cosechado en las parcelas del contrato (${entrada.tope}): baje la cantidad.`,
+      entrada.tope === '0.0000'
+        ? 'Aún no hay cosecha anotada en las parcelas de este contrato: no se puede anotar la renta.'
+        : `La renta del ciclo (${entrada.total}) pasaría de ${entrada.porcentaje} % de lo cosechado en las parcelas del contrato (${entrada.tope}): baje la cantidad.`,
     );
   }
 }

@@ -87,26 +87,6 @@ export function porcentajeDe(porcentaje: string, base: bigint): bigint {
   return (base * BigInt(enteros + decimales.padEnd(2, '0').slice(0, 2))) / 10000n;
 }
 
-/**
- * Lo cosechado en las parcelas del contrato: la parte del área del ciclo que ocupan, porque las cosechas no llevan parcela.
- * Nulo si el ciclo no tiene cosechas; sin área sembrada se toma todo.
- */
-export function cosechadoEnLasParcelasDelContrato(
-  cosechado: string | null,
-  entrada: {
-    contrato: ContratoDeRenta;
-    parcelas: ReadonlyArray<{ parcelaId: string; areaSembradaCentesimas: number }>;
-  },
-): string | null {
-  if (cosechado === null) return null;
-  const total = entrada.parcelas.reduce((suma, parcela) => suma + parcela.areaSembradaCentesimas, 0);
-  const delContrato = entrada.parcelas
-    .filter((parcela) => entrada.contrato.parcelaIds.includes(parcela.parcelaId))
-    .reduce((suma, parcela) => suma + parcela.areaSembradaCentesimas, 0);
-  if (total === 0) return cosechado;
-  return aTexto((cantidadEnDiezmilesimas(cosechado) * BigInt(delContrato)) / BigInt(total));
-}
-
 function totalConLaNueva(entrada: {
   rentas: readonly RentaDelContrato[];
   ciclo: CicloDeRenta;
