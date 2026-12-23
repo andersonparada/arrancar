@@ -100,6 +100,16 @@ export type SolicitudEnviada = Pick<Solicitud, 'id' | 'numero' | 'anioDeNumero' 
   avisos: AvisoDeBancos[];
 };
 
+/** El último cambio de una variable de aprobación: quién, cuándo, por qué y qué regía antes y después. */
+export interface CambioDeControl {
+  clave: string;
+  valorAnterior: unknown;
+  valorVigente: unknown;
+  motivo: string;
+  usuarioNombre: string;
+  cambiadoEn: string;
+}
+
 const RUTA = '/bancos/solicitudes';
 
 /** Solicitudes de aprobación de cheques, notas de débito y transferencias (operación: sin Excel). */
@@ -108,6 +118,11 @@ export class ApiSolicitudes {
 
   listar(filtro: FiltroDeSolicitudes = {}) {
     return this.http.obtener<PaginaDeSolicitudes>(RUTA, filtro);
+  }
+
+  /** Uno por variable de aprobación, del más reciente al más antiguo; pide el permiso de aprobar. */
+  cambiosDeControles() {
+    return this.http.obtener<CambioDeControl[]>(`${RUTA}/cambios-de-controles`);
   }
 
   solicitar(datos: DatosDeSolicitud) {
