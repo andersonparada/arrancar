@@ -114,13 +114,13 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - `arrancar-tanda-2026-12-22n.js` (flujo `wf_23a8cea0-0b0`, base `90adc5a2`, que es la rama `integracion` con CXC-4 y CT-ORI-ec ya unidos): VCJ-4j, CXC-7,
     CXC-1s y PL-CU, cada uno con sus pantallas.
   - **Uniéndose en `integracion`** (falta la suite s40): CXC-4 (sus migraciones pasaron a `0014`–`0016`), CT-ORI-ec y CT-ORI-d (Libro de compras
-    `0046`); siguen QA-R y CT-INV-bc, que solo corrigen textos, y después VCJ-8.
+    `0046`); sigue en `integracion-b`, con QA-R ya unido; faltan CT-INV-bc, que solo corrige textos, y después VCJ-8.
   - **Para retomar si se corta:** ver con `herramientas/avance.py <flujo>` en qué quedó cada paso, guardar lo de sus worktrees y escribir una tanda
     de continuación (`resumeFromRunId` repite pasos terminados).
 - **Después:** CXC-3b-R (tras VCJ-8), VCJ-9, VCJ-11 a VCJ-15, CT-INV-c, PL-8b, las filas PL-8f-*, PL-FTa, PL-0c con PL-JC, PL-11 y PL-GA, CU-9c y las pruebas en el navegador
   (CU-QA, CT-QA, PL-QA, VC-QA y VCJ-QA).
-- **Obligatorio antes del primer cliente:** VCJ-4j, CT-ORI-f, CT-ORI-g, CT-ORI-h, QA-R2, PL-8g (parte A), PL-8b, PL-8f-B y PL-10d; el nombre del cliente y de
-  quien recibió guardados en el recibo (CXC-3b-R). Antes del primero que use Activos fijos, AF-3d; Inventarios, INV-5d e INV-SF; Cultivos, CU-5f; y con
+- **Obligatorio antes del primer cliente:** VCJ-4j, VCJ-7 (reporte «Cobrado sin caja ni banco»), CXC-4d, AB-8, CT-ORI-f, CT-ORI-g, CT-ORI-h, QA-R2, PL-8g (parte A), PL-8b, PL-8f-B y PL-10d; el nombre del cliente y de
+  quien recibió guardados en el recibo (CXC-3b-R). Antes del primero que use Activos fijos, AF-3d; Inventarios, INV-5d e INV-SF; Cultivos, CU-5f; de cada módulo, el motivo al cambiar sus variables de control (tabla del visto bueno en `diseno-ventas-y-caja.md`); y con
   Cultivos, Inventarios y Contabilidad, también CU-CT-c.
 - **Avance al 2026-12-22, 21:00: unos 413 de 516 pasos (80 %).** Lo que más falta: Ventas y cobros.
 - La memoria es común con Ubuntu-24.04 (web-laravel), que se cerró el 2026-12-22 a las 14:39 por falta de memoria. WSL tiene ahora 22 GB; `suite.sh`
@@ -155,8 +155,10 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     transacción); `AnularAjuste` y `AnularCobro` bloquean en distinto orden: conviene bloquear los cargos por id antes de leer los ajustes.
   - Anular un cobro directo de un día anterior pide `pagos.anular-turno-cerrado` a quien anula, pero no a quien autoriza; en ventas, a los dos.
   - **Decidido (representante, 2026-12-22):** con las aprobaciones de Bancos encendidas, otra persona autoriza la devolución con cheque o nota de débito.
-    Puntos 11 a 16 al final de `diseno-ventas-y-caja.md`; lo programa CXC-3b-R. **Queda una pregunta para el dueño:** si en un negocio de una sola
-    persona se puede devolver un saldo nacido de un cobro directo sin que otra lo autorice (hoy no se puede).
+    Puntos 11 a 16 al final de `diseno-ventas-y-caja.md`, corregidos con el visto bueno del contador y de seguridad; lo programa CXC-3b-R, sin esperar al dueño.
+  - **Pregunta para el dueño (lista, con su forma final al pie de ese diseño):** si en un negocio de una sola persona se puede devolver dinero recibido sin caja ni
+    banco sin que otra persona lo autorice. Recomendado: que cada empresa elija, empezando en «no». Mientras no responda, sigue como hoy. **Sin prisa:** si pedir
+    otra persona al depositar menos de lo cobrado debe nacer encendido.
   - Pantallas: «Perdonar» al cobrar no resta lo ya perdonado en la factura; si no se
     pueden leer los ajustes, la lista sale vacía sin decirlo; la ventana de autorización no aclara que la única persona con el permiso puede escribir sus
     credenciales; la ficha de la devolución no dice quién la registró, quién la autorizó ni cuándo se anuló, y repite la llave de dos notas «sin número»;
