@@ -55,8 +55,11 @@ export class AnularReintegro {
     await descuentos.guardar(descuento);
     const entrada = { recurso: RECURSO_DE_DESCUENTOS, registroId: descuentoId, motivo };
     await auditoria.registrar({ ...entrada, accion: 'anular', anterior: { reintegro: aAbonoDto(reintegro) } });
-    const evento = { operador, descuento: antes, movimiento: reintegro, fechaDeAnulacion };
-    await publicarReintegroAnulado(this.dependencias, evento);
+    // El que estaba por pagar nunca se informó a Contabilidad: no hay nada que reversar.
+    if (reintegro.estado !== 'por_pagar') {
+      const evento = { operador, descuento: antes, movimiento: reintegro, fechaDeAnulacion };
+      await publicarReintegroAnulado(this.dependencias, evento);
+    }
     const advertencias = avisosDeLoDeMas(await consultas.obtener(descuentoId), reintegro);
     const anulado = aAbonoDto({ ...reintegro, estado: 'anulado', fechaDeAnulacion: fecha, motivoDeAnulacion: motivo });
     return { ...anulado, advertencias };

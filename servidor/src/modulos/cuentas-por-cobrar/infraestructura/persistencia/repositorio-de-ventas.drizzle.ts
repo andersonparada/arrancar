@@ -7,12 +7,35 @@ import type {
   VentaParaAnular,
   VentaParaGuardar,
 } from '../../aplicacion/puertos/puertos-de-ventas.js';
+import type { PagoPorAnular } from '../../dominio/anulacion-de-venta.js';
 import type { EstadoDeDescarga } from '../../dominio/descarga-de-venta.js';
+import { anularPagos, leerPagosPorAnular } from './pagos-por-anular.drizzle.js';
 import { lineasDeVenta } from './lineas-de-venta.tablas.js';
 import { pagosDeVenta } from './pagos-de-venta.tablas.js';
 import { regularizacionVentas } from './regularizaciones.tablas.js';
 import { turnos } from './turnos.tablas.js';
 import { ventas } from './ventas.tablas.js';
+
+const COLUMNAS_PARA_ANULAR = {
+  id: ventas.id,
+  clase: ventas.clase,
+  estado: ventas.estado,
+  condicion: ventas.condicion,
+  clienteId: ventas.clienteId,
+  cargoId: ventas.cargoId,
+  cajaId: ventas.cajaId,
+  claseDeCaja: ventas.claseDeCaja,
+  turnoId: ventas.turnoId,
+  fecha: ventas.fecha,
+  total: ventas.total,
+  vendidaPor: ventas.vendidaPor,
+  numeroImpreso: ventas.numeroImpreso,
+  documentoDeInventarioId: ventas.documentoDeInventarioId,
+  esPedido: sql<boolean>`${ventas.entrega} = 'pendiente' or ${ventas.entregadaEn} is distinct from ${ventas.vendidaEn}`,
+  fechaDeEntrega: ventas.fechaDeEntrega,
+  regimenIva: ventas.regimenIva,
+  regimenIsr: ventas.regimenIsr,
+};
 
 /** Las tablas tienen seguridad por empresa y por alcance de la caja (RLS): ninguna consulta necesita filtrar. */
 export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
@@ -42,9 +65,6 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
       .values({
         ...cabecera,
         clase: 'control',
-        entrega: 'entregada',
-        entregadaEn: venta.vendidaEn,
-        condicion: 'contado',
         estadoFiscal: 'no_aplica',
       })
       .onConflictDoNothing({
@@ -71,6 +91,8 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
   }
 
   private async agregarPagos({ id: ventaId, empresaId, cajaId, turnoId, claseDeCaja, pagos }: VentaParaGuardar) {
+    // Al crédito y en un pedido sin anticipo no hay pagos.
+    if (pagos.length === 0) return;
     await transaccionEnCurso()
       .insert(pagosDeVenta)
       .values(pagos.map((pago) => ({ ...pago, ventaId, empresaId, cajaId, turnoId, claseDeCaja })));
@@ -78,24 +100,7 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
 
   async bloquearParaAnular(ventaId: string): Promise<VentaParaAnular | null> {
     const tx = transaccionEnCurso();
-    const [fila] = await tx
-      .select({
-        id: ventas.id,
-        clase: ventas.clase,
-        estado: ventas.estado,
-        condicion: ventas.condicion,
-        cargoId: ventas.cargoId,
-        cajaId: ventas.cajaId,
-        claseDeCaja: ventas.claseDeCaja,
-        turnoId: ventas.turnoId,
-        fecha: ventas.fecha,
-        total: ventas.total,
-        vendidaPor: ventas.vendidaPor,
-        documentoDeInventarioId: ventas.documentoDeInventarioId,
-      })
-      .from(ventas)
-      .where(eq(ventas.id, ventaId))
-      .for('update');
+    const [fila] = await tx.select(COLUMNAS_PARA_ANULAR).from(ventas).where(eq(ventas.id, ventaId)).for('update');
     if (!fila) return null;
     const { turnoId, ...resto } = fila;
     const estadoDelTurno = turnoId ? await this.estadoDelTurno(turnoId) : null;
@@ -143,9 +148,15 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
         motivoDeAnulacion: datos.motivo,
         fechaDeAnulacion: datos.fechaDeAnulacion,
         autorizacionDeAnulacionId: datos.autorizacionId,
+        destinoDeLaMercaderia: datos.destinoDeLaMercaderia,
+        causaDelDestino: datos.causaDelDestino,
       })
       .where(eq(ventas.id, ventaId));
-    await tx.update(pagosDeVenta).set({ vigente: false }).where(eq(pagosDeVenta.ventaId, ventaId));
+    await anularPagos(ventaId, datos.devolucionDirecta);
+  }
+
+  pagosPorAnular(ventaId: string): Promise<PagoPorAnular[]> {
+    return leerPagosPorAnular(ventaId);
   }
 
   async estaRegularizada(ventaId: string): Promise<boolean> {

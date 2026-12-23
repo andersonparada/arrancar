@@ -19,7 +19,7 @@ import {
 } from './dobles-de-asignaciones.js';
 import { ConfiguracionDeAsignacionesFija, FechaDeInicioContableFija } from './dobles-de-aviso-de-inicio.soporte.js';
 import { AuxiliarEnMemoria, CiclosEnMemoria, FechaDeInicioFija } from './dobles-de-labores.js';
-import { RentasDelCicloEnMemoria } from './dobles-de-cierres.js';
+import { RentasDelCicloEnMemoria } from './dobles-de-rentas-del-cierre.js';
 import { ConfiguracionDeRentaFija, CosechadoFijo } from './dobles-de-renta.soporte.js';
 import { BolsaFija } from './dobles-de-repartos.js';
 import type { SolicitudDeRentaEnEspecie, VistaDeAsignaciones } from '../aplicacion/dto/asignacion.dto.js';
@@ -64,6 +64,8 @@ export const contratoEnEspecie = (): ContratoDeRenta => ({
   periodicidad: 'mensual',
   producto: 'maíz',
   unidadDeEspecie: 'quintal',
+  articuloId: null,
+  unidadDeEspecieId: null,
   cantidadPorPeriodo: '10',
   porcentajeDeCosecha: null,
   fechaDeInicio: '2026-01-01',
@@ -131,7 +133,7 @@ export function armarEscenario() {
     configuracionDeAvisos: new ConfiguracionDeAsignacionesFija(),
     referencias: new ReferenciasDeAsignacionesEnMemoria([RUBRO], [LOCALIDAD], [ARTICULO]),
     contratos,
-    cosechado: new CosechadoFijo(),
+    cosechado: Object.assign(new CosechadoFijo(), { articulo: ARTICULO }),
     rentas: new RentasDelCicloEnMemoria(),
     configuracion: new ConfiguracionDeRentaFija(),
     bolsa: new BolsaFija(),

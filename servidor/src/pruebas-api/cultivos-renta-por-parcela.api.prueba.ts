@@ -223,7 +223,7 @@ describe('dos contratos seguidos sobre la misma parcela', () => {
   });
 });
 
-describe('migración 0063: los ciclos que ya tienen cosechas quedan repartidos por área', () => {
+describe('migración 0070: los ciclos que ya tienen cosechas quedan repartidos por área', () => {
   it('llena solo los ciclos con cosechas, vigentes o anuladas', async () => {
     const conCosechas = await cicloDeDosParcelas();
     const sinCosechas = await cicloDeDosParcelas();
@@ -233,7 +233,7 @@ describe('migración 0063: los ciclos que ya tienen cosechas quedan repartidos p
     await consultar('alter table cultivos.ciclos disable trigger ciclos_base_de_la_cosecha_fija');
     await consultar('update cultivos.ciclos set base_de_la_cosecha = null where id = $1', [conCosechas.cicloId]);
     await consultar('alter table cultivos.ciclos enable trigger ciclos_base_de_la_cosecha_fija');
-    const archivo = new URL('../modulos/cultivos/migraciones/0063_cu7h_cosechado_por_parcela.sql', import.meta.url);
+    const archivo = new URL('../modulos/cultivos/migraciones/0070_cu7h_cosechado_por_parcela.sql', import.meta.url);
 
     await consultar(readFileSync(archivo, 'utf8').split('--> statement-breakpoint')[0]!);
 

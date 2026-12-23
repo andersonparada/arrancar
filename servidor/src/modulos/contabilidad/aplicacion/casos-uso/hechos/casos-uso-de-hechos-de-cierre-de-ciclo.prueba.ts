@@ -9,16 +9,18 @@ const cierre = {
   documentosDeInventarioIds: ['adicional', 'rebaja'],
 };
 
-describe('cierre de ciclo en espera (CU-CT-b)', () => {
-  it('reabrir un cierre que espera con diferencia 0 no se da por resuelto sin su alta', async () => {
+describe('cierre de ciclo anterior al desglose por salida (CU-CT-c §10)', () => {
+  it('reabrirlo deja el cierre y la reapertura sin partida al reprocesar: no se esperan uno al otro', async () => {
     const e = await armarEscenarioDeHechos();
     const alta = eventoRegistrado('cultivos.ciclo_cerrado', cierre);
     const baja = eventoRegistrado('cultivos.ciclo_reabierto', cierre);
 
     await e.avisar(alta);
-    await e.avisar(baja);
-
     expect(e.hechos.de(alta.id)).toMatchObject({ errorCodigo: 'cierre_pendiente_de_inventarios' });
-    expect(e.hechos.de(baja.id)).toMatchObject({ estado: 'con_error', errorCodigo: 'alta_por_contabilizar' });
+    await e.avisar(baja);
+    await e.reprocesar();
+
+    expect(e.hechos.de(alta.id)).toMatchObject({ estado: 'sin_partida' });
+    expect(e.hechos.de(baja.id)).toMatchObject({ estado: 'sin_partida' });
   });
 });

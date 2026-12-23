@@ -14,12 +14,18 @@ const venta: Venta = {
   fecha: '2026-11-30',
   nombreDelCliente: 'Cliente de mostrador',
   condicion: 'contado',
+  entrega: 'entregada',
+  clienteId: null,
+  motivoDeControl: null,
   subtotal: '55.00',
   descuento: '5.00',
   total: '50.00',
   estado: 'vigente',
   fechaDeAnulacion: null,
   motivoDeAnulacion: null,
+  destinoDeLaMercaderia: null,
+  causaDelDestino: null,
+  documentosDeInventario: [],
   vendidaPor: '3f2a9c10-1111-4222-8333-444455556666',
   vendidaPorUsuario: 'ana',
   lineas: [
@@ -70,6 +76,25 @@ describe('el texto del comprobante', () => {
     expect(texto).toContain('Total: Q50.00');
     expect(texto).toContain('Efectivo: Q50.00, recibido Q100.00, vuelto Q50.00');
     expect(texto.at(-1)).toBe(LEYENDA_DE_CONTROL);
+  });
+
+  it('anulada sale con todos sus pagos como se recibieron, más la marca', () => {
+    const devuelto = {
+      fecha: '2026-12-01',
+      turnoId: 't2',
+      turno: { numero: 16, anioDeNumero: 2026 },
+      referencia: null,
+    };
+    const anulada = {
+      ...venta,
+      estado: 'anulada' as const,
+      pagos: [...venta.pagos, { ...venta.pagos[0]!, id: 'p2', medio: 'Cheque', vigente: false, devuelto }],
+    };
+    const emitido = textoDelComprobante({ ...datos, venta: { ...anulada, estado: 'vigente' } }, formato);
+    const texto = textoDelComprobante({ ...datos, venta: anulada }, formato);
+    expect(texto.filter((linea) => linea !== 'ANULADO')).toEqual(emitido);
+    expect(texto.join('\n')).toContain('Cheque: Q50.00');
+    expect(texto.join('\n')).not.toContain('Devuelto');
   });
 
   it('muestra solo la línea del combo, no sus componentes', () => {

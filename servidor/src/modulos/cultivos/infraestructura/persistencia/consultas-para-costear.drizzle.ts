@@ -7,6 +7,7 @@ import type {
   ValorCosechado,
 } from '../../aplicacion/puertos/cosechas.js';
 import { costosDelCiclo, ORIGENES_DE_CARGO } from './costos-del-ciclo.tablas.js';
+import { fechaParaSaldosSql } from './fecha-para-saldos.sql.js';
 import { renglonesDePresupuesto } from './presupuesto.tablas.js';
 import { produccionesEsperadas } from './producciones-esperadas.tablas.js';
 
@@ -65,7 +66,12 @@ export class ConsultasParaCostearDrizzle implements ConsultasParaCostear {
         costoReal: sql<string>`coalesce(sum(round(${costosDelCiclo.monto} * 100)) filter (where ${cargos}), 0)`,
       })
       .from(costosDelCiclo)
-      .where(and(eq(costosDelCiclo.cicloId, cicloId), sql`${costosDelCiclo.fecha} <= ${fecha}`));
+      .where(
+        and(
+          eq(costosDelCiclo.cicloId, cicloId),
+          sql`${fechaParaSaldosSql(costosDelCiclo.fecha, costosDelCiclo.fechaDelHecho)} <= ${fecha}`,
+        ),
+      );
   }
 
   /** Lo que queda hoy en proceso: todas las filas del auxiliar, sin importar su fecha. */

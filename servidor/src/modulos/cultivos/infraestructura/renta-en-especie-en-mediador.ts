@@ -6,18 +6,19 @@ import { transaccionEnCurso } from '../../core/compartido/infraestructura/unidad
 import '../../core/contratos/parcelas.contratos.js';
 import type { ContratoDeRenta } from '../../core/contratos/parcelas.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
-import {
-  CalculoDeLaBase,
-  type DependenciasDelCalculoDeLaBase,
-} from '../aplicacion/casos-uso/cierres/calculo-de-la-base.js';
+import { ContratosDelCierre } from '../aplicacion/casos-uso/cierres/contratos-del-cierre.js';
 import type { RepositorioCiclos } from '../aplicacion/puertos/repositorio-ciclos.js';
 import type {
   AvisosDeRentaDelCiclo,
   ConfiguracionDeRenta,
   ContratosDeRenta,
+  CosechadoParaRenta,
+  RentasDelCiclo,
 } from '../aplicacion/puertos/renta-en-especie.js';
 import { avisosDeRentaEnEspecie, type AvisoDeRentaEnEspecie } from '../dominio/aviso-de-renta-en-especie.js';
 import type { Ciclo } from '../dominio/ciclo.js';
+import { cosechadoDelContrato } from '../dominio/cosechas-por-contrato.js';
+import { cosechadoPorArticulo, cosechasQueCuentan } from '../dominio/lo-cosechado.js';
 import { cantidadEnDiezmilesimas } from '../dominio/renta-en-especie.js';
 import { asignaciones } from './persistencia/asignaciones.tablas.js';
 
@@ -42,16 +43,19 @@ export class ContratosDeRentaEnMediador implements ContratosDeRenta {
  * parcelas, vigente hoy, que todavía no tiene renta devengada vigente en el ciclo.
  */
 export class AvisosDeRentaDelCicloEnMediador implements AvisosDeRentaDelCiclo {
-  private readonly calculo: CalculoDeLaBase;
+  private readonly delCierre: ContratosDelCierre;
 
   constructor(
-    private readonly dependencias: DependenciasDelCalculoDeLaBase & {
+    private readonly dependencias: {
       ciclos: RepositorioCiclos;
+      contratos: ContratosDeRenta;
+      rentas: RentasDelCiclo;
+      cosechado: CosechadoParaRenta;
       politica: ConfiguracionDeRenta;
       reloj: Reloj;
     },
   ) {
-    this.calculo = new CalculoDeLaBase(dependencias);
+    this.delCierre = new ContratosDelCierre(dependencias);
   }
 
   async deCiclo(operador: Operador, cicloId: string): Promise<AvisoDeRentaEnEspecie[]> {
@@ -68,26 +72,27 @@ export class AvisosDeRentaDelCicloEnMediador implements AvisosDeRentaDelCiclo {
     return avisosDeRentaEnEspecie(await this.queCorresponden(operador, { ciclo, fecha, porAvisar }), conRenta);
   }
 
-  /** La renta en porcentaje solo se debe cuando la base de ese contrato es mayor que cero: antes no hay de qué sacarla. */
+  /**
+   * La renta en porcentaje solo se debe si hubo alguna cosecha que cuente para ese contrato: antes no hay de qué
+   * sacarla. No elige producto: cuenta cualquiera menos los subproductos, salvo que sea el artículo del contrato.
+   */
   private async queCorresponden(
     operador: Operador,
     entrada: { ciclo: Ciclo; fecha: string; porAvisar: ContratoDeRenta[] },
   ): Promise<ContratoDeRenta[]> {
     const { ciclo, fecha, porAvisar } = entrada;
     if (!porAvisar.some(esPorcentaje)) return porAvisar;
-    const principal = await this.dependencias.rentas.principalDelCultivo(ciclo.instantanea().cultivoId);
-    const contratos = await this.calculo.contratosDelCiclo(operador, { ciclo, fecha });
-    const { baseDeLaCosecha: baseVigente } = await this.dependencias.politica.politica(operador);
-    const corresponden: ContratoDeRenta[] = [];
-    for (const contrato of porAvisar) {
-      if (!esPorcentaje(contrato)) corresponden.push(contrato);
-      else if (principal) {
-        const pedido = { ciclo, contrato, contratos, articuloId: principal.articuloId, baseVigente };
-        const { total } = await this.calculo.delContrato(pedido);
-        if (total !== null && cantidadEnDiezmilesimas(total) > 0n) corresponden.push(contrato);
-      }
-    }
-    return corresponden;
+    const cosechado = cosechadoPorArticulo(await this.dependencias.cosechado.delCiclo(ciclo.id.valor));
+    const contratos = await this.delCierre.enPorcentaje(operador, { ciclo, fecha, cosechas: cosechado });
+    const politica = await this.dependencias.politica.politica(operador);
+    const base = ciclo.baseDeLaCosecha ?? politica.baseDeLaCosecha;
+    const { parcelas } = ciclo.instantanea();
+    return porAvisar.filter((contrato) => {
+      if (!esPorcentaje(contrato)) return true;
+      const cosechas = cosechasQueCuentan(cosechado, contrato.articuloId);
+      const { total } = cosechadoDelContrato(contrato, { contratos, cosechas, parcelas, base });
+      return total !== null && cantidadEnDiezmilesimas(total) > 0n;
+    });
   }
 
   private async contratosConRenta(cicloId: string): Promise<Set<string>> {

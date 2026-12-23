@@ -25,6 +25,8 @@ export interface Novedad {
   planillaId: string | null;
   estado: EstadoDeNovedad;
   observaciones: string | null;
+  /** La jornada de cuadrilla de la que salió: se corrige desde ella. */
+  jornadaDeCuadrillaId?: string | null;
 }
 
 /** Lo que se escribe de una novedad. */

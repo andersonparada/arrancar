@@ -1,4 +1,5 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
+import { cantidadLegible } from './cuenta-de-la-renta.js';
 
 /** El ciclo no tiene cosecha ni pérdida registrada: no hay qué liquidar. */
 export class CicloSinCosecha extends ReglaDeNegocioInfringida {
@@ -118,19 +119,47 @@ export class RentaPasaDeLaCosechaAlCerrar extends ReglaDeNegocioInfringida {
   }
 }
 
-/** Anular la cosecha dejaría la renta en porcentaje por encima de lo que se cosechó. */
+/** Lo que se dice de la renta que frena la anulación a quien ve los contratos; nunca montos. */
+export type RentaQueFrenaLaAnulacion = DatosDeRentaEnError & {
+  numeroDeContrato: number;
+  articuloNombre: string;
+  unidad: string;
+  devengos: Array<{ asignacionId: string; mes: string; cantidad: string }>;
+};
+
+const AVISE_A_LA_ADMINISTRACION =
+  'No se puede anular esta cosecha porque ya se usó en las cuentas del ciclo. Avise a la administración y no la registre otra vez mientras tanto.';
+
+const mesLegible = (mes: string): string => `${mes.slice(5, 7)}/${mes.slice(0, 4)}`;
+
+function cuentaDeLaAnulacion(renta: RentaQueFrenaLaAnulacion): string {
+  const { porcentaje, numeroDeContrato, tope, unidad, articuloNombre, devengado, devengos } = renta;
+  const lista = devengos.map((d) => `${mesLegible(d.mes)}: ${cantidadLegible(d.cantidad)}`).join('; ');
+  return (
+    `Ya se anotó renta con esta cosecha. Sin ella, el ${cantidadLegible(porcentaje)} % del contrato ${numeroDeContrato} ` +
+    `sería ${cantidadLegible(tope)} ${unidad} de ${articuloNombre}, y ya hay ${cantidadLegible(devengado)} anotados ` +
+    `(${lista}). Si va a corregir la cantidad, registre primero la cosecha correcta en la misma parcela y después anule ` +
+    'esta. Si lo que está mal es la parcela, anule antes esa renta, corrija la cosecha y vuelva a anotar la renta.'
+  );
+}
+
+function detallesDeLaAnulacion(renta: RentaQueFrenaLaAnulacion) {
+  const { numeroDeContrato, articuloNombre: producto, unidad } = renta;
+  const devengos = renta.devengos.map(({ asignacionId, mes, cantidad }) => ({ asignacionId, mes, cantidad }));
+  return { ...datosPermitidosDeRenta(renta), numeroDeContrato, producto, unidad, devengos };
+}
+
+/**
+ * Anular la cosecha dejaría la renta en porcentaje por encima de lo que se cosechó. Quien no ve los contratos recibe
+ * solo a quién avisar: ni porcentaje, ni contrato, ni renta (`diseno-cultivos.md`, CU-7h).
+ */
 export class CosechaConRentaDevengada extends ReglaDeNegocioInfringida {
   readonly codigo = 'cosecha_con_renta_devengada';
 
-  constructor(
-    datos: DatosDeRentaEnError & { devengos: Array<{ asignacionId: string; mes: string; cantidad: string }> },
-  ) {
-    const devengos = datos.devengos.map(({ asignacionId, mes, cantidad }) => ({ asignacionId, mes, cantidad }));
-    const detalles = { ...datosPermitidosDeRenta(datos), devengos };
-    const lista = devengos.map((devengo) => `${devengo.mes.slice(0, 7)}: ${devengo.cantidad}`).join('; ');
+  constructor(renta: RentaQueFrenaLaAnulacion, verContratos: boolean) {
     super(
-      `Ya se devengó renta sobre esta cosecha: registre primero la cosecha corregida o anule o baje estos devengos (${lista}). Lo devengado (${detalles.devengado}) pasaría del ${detalles.porcentaje} % de lo que quedaría cosechado (${detalles.tope}).`,
-      detalles,
+      verContratos ? cuentaDeLaAnulacion(renta) : AVISE_A_LA_ADMINISTRACION,
+      verContratos ? detallesDeLaAnulacion(renta) : undefined,
     );
   }
 }

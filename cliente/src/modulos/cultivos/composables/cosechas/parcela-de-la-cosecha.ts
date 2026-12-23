@@ -59,3 +59,17 @@ export function ayudaSinParcela(veContratos: boolean): string {
     `${renta} Si sabe cuánto trajo de cada una, registre una cosecha por parcela.`
   );
 }
+
+export const SIN_PARCELA_ANOTADA = 'Sin parcela anotada';
+
+/**
+ * De qué parcela salió una cosecha ya guardada: su nombre o, con varias en el ciclo y ninguna anotada, que no se anotó.
+ * Nulo si no hay qué decir (la empresa no pide la parcela). No menciona contratos, dueños ni renta.
+ */
+export function parcelaAnotada(
+  cosecha: { parcela: { codigo: string; nombre: string } | null; sinParcelaAnotada: boolean },
+  pedir: PedirParcela,
+): string | null {
+  if (cosecha.parcela) return `${cosecha.parcela.codigo} · ${cosecha.parcela.nombre}`;
+  return cosecha.sinParcelaAnotada && pedir !== 'no_pedir' ? SIN_PARCELA_ANOTADA : null;
+}

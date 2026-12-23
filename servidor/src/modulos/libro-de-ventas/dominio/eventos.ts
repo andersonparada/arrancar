@@ -1,5 +1,6 @@
 import { EventoDominio } from '../../core/compartido/dominio/evento-dominio.js';
 import type {
+  ClaseSinCartera,
   DestinoDeDocumentoDeVenta,
   LineaDeVentaRegistrada,
   LiquidacionEnEvento,
@@ -41,6 +42,8 @@ export interface DatosDeAnulacion {
   fechaDeEmision: string;
   /** La contrapartida de la liquidación (`momento = 'anulacion'`); vacía si no hay o si queda «por clasificar». */
   liquidacion: LiquidacionEnEvento[];
+  /** Lo que ya había entrado a la cartera, por clase: lo anula ella y el libro no lo revierte. */
+  resueltoPorLaCartera: Array<{ clase: ClaseSinCartera; montoCentavos: number }>;
 }
 
 /** Un documento quedó anulado (sigue en el libro como rastro, con montos en cero). Se publica tras confirmar. */

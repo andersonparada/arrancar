@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { deCentavos } from '../../core/compartido/dominio/centavos.js';
 import { basesDe } from './calculo/bases.js';
 import type { RecalculoDelRecibo } from './calculo/recalculo.js';
 import type { AvisoDeRecibo, BasesDelRecibo, LineaCalculada } from './calculo/salida.js';
@@ -6,11 +7,13 @@ import { totalesDe, type TotalesDelRecibo } from './calculo/totales.js';
 import {
   AjusteDeLineaInvalido,
   AjusteSobreElSaldo,
+  CuotaLaboralSobreLaLegal,
   LineaNoAjustable,
   LineaNoEncontrada,
 } from './errores-de-planilla.js';
 import { LARGO_DEL_MOTIVO, motivoValido } from './motivos-de-planilla.js';
 import { porQueNoSeAjusta } from './lineas-no-ajustables.js';
+import { motivoConPeticion } from './plan-del-ajuste.js';
 
 /** Una línea guardada de un recibo: la calculada con su identificador y, si se ajustó, el motivo. */
 export interface LineaGuardada extends LineaCalculada {
@@ -23,6 +26,8 @@ export interface AjusteDeLinea {
   lineaId: string;
   monto: number;
   motivo: string;
+  /** Solo para cobrar más que la cuota del plan de un anticipo o de una deuda por daños. */
+  peticionDePagoAnticipado?: string;
 }
 
 /** Un recibo guardado vuelto a calcular: sus líneas, bases y totales con lo que quedó. */
@@ -34,6 +39,8 @@ export interface ReciboRecalculado {
   bajoElMinimo: boolean | null;
   /** Los avisos de los embargos con las líneas que quedaron: `null` si no se recalculó. */
   avisosDeEmbargos: AvisoDeRecibo[] | null;
+  /** La cuota del IGSS fijada a mano que bajó a la legal porque cambió el salario; `null` si no. */
+  cuotaRecortada: AvisoDeRecibo | null;
 }
 
 /** El recibo después de un ajuste, con la línea como quedó. */
@@ -93,6 +100,14 @@ function exigirAjusteDentroDelSaldo(ajustada: LineaGuardada, saldos: ReadonlyMap
   );
 }
 
+/** La cuota laboral del IGSS se puede bajar a mano (la diferencia la asume la empresa), nunca subir sobre la legal. */
+function exigirCuotaHastaLaLegal(ajustada: LineaGuardada, legal: number | undefined): void {
+  if (ajustada.naturaleza !== 'igss_laboral' || legal === undefined || ajustada.monto <= legal) return;
+  throw new CuotaLaboralSobreLaLegal(
+    `La cuota laboral del IGSS de este recibo es de ${enQuetzales(legal)}: no se puede descontar más que eso.`,
+  );
+}
+
 /**
  * Los totales de las líneas; el neto no puede quedar negativo ni el descuento ajustado recortarse por falta de neto. Con
  * `reduceConAviso` (descuento programado de un finiquito) lo ajustado se reduce a lo disponible con aviso y solo el neto
@@ -122,12 +137,16 @@ export function ajustarLinea(
   recalcular?: RecalculoDeDependientes,
 ): ReciboAjustado {
   const motivo = exigirAjusteValido(ajuste);
-  const ajustada = lineaAjustada(lineas, { ajuste, motivo });
+  const ajustada = lineaAjustada(lineas, {
+    ajuste,
+    motivo: motivoConPeticion(motivo, ajuste.peticionDePagoAnticipado),
+  });
   const cambiadas = lineas.map((linea) => (linea.id === ajustada.id ? ajustada : linea));
   const recalculo = recalcular?.(cambiadas);
   const nuevas = recalculo === undefined ? cambiadas : conIdentificadores(recalculo.lineas, lineas);
   const quedo = nuevas.find((linea) => linea.id === ajustada.id) ?? ajustada;
   exigirAjusteDentroDelSaldo(ajustada, recalculo?.saldosDeDescuentos);
+  exigirCuotaHastaLaLegal(ajustada, recalculo?.cuotaLaboralLegal);
   const totales = exigirNetoNoNegativo(nuevas, seAdmiteElMonto({ ajustada, quedo, recalculo }));
   return { lineas: nuevas, totales, bases: basesDe(nuevas), ajustada: quedo, ...decisionesDe(recalculo) };
 }
@@ -147,6 +166,15 @@ function seAdmiteElMonto(datos: {
 const decisionesDe = (recalculo: RecalculoDelRecibo | undefined) => ({
   bajoElMinimo: recalculo?.bajoElMinimo ?? null,
   avisosDeEmbargos: recalculo?.avisosDeEmbargos ?? null,
+  cuotaRecortada:
+    recalculo?.cuotaRecortadaA === undefined
+      ? null
+      : {
+          codigo: 'cuota_del_igss_recortada',
+          // Sin cifra en el texto: con la cuota y la tasa se calcula el salario (§37.25, 7).
+          detalle: null,
+          monto: deCentavos(recalculo.cuotaRecortadaA),
+        },
 });
 
 /** La línea con su monto fijado a mano: lo que no cupo en el neto deja de ser pendiente (el monto es el que se escribió). */

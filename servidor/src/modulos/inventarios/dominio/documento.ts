@@ -133,6 +133,20 @@ export const CLASES_CON_ORIGEN = [
   'entrada_de_produccion',
 ] as const satisfies readonly ClaseDeDocumento[];
 
+/**
+ * Las clases que pueden llevar origen sin estar obligadas: el costo adicional y la rebaja de costo cuando los pide el
+ * origen, y el ajuste y la salida especial que reemplazan la salida de una venta anulada (VCJ-4j).
+ */
+export const CLASES_CON_ORIGEN_OPCIONAL = [
+  'costo_adicional',
+  'rebaja_de_costo',
+  'ajuste',
+  'salida_especial',
+] as const satisfies readonly ClaseDeDocumento[];
+
+/** Las clases que, con origen, reemplazan la salida de una venta anulada: un solo documento vigente por origen. */
+export const CLASES_QUE_RECLASIFICAN = ['ajuste', 'salida_especial'] as const satisfies readonly ClaseDeDocumento[];
+
 export const tieneOrigen = (clase: ClaseDeDocumento): boolean =>
   (CLASES_CON_ORIGEN as readonly string[]).includes(clase);
 

@@ -356,7 +356,8 @@ de la carga inicial (cerrar, reabrir) son de Empresas. Ninguno es `soloSuperacce
 | Alta (formulario o Excel) | ninguna | — | queda en `creado_por` |
 | Autorizar lo propio, desautorizar | como en CP1 | `cuentas-por-pagar.documentos` | ficha |
 
-Cambiar la fecha de inicio, cerrar y reabrir la carga se auditan en Empresas, como hoy.
+Cerrar y reabrir la carga se auditan en Empresas, como hoy. Cambiar la fecha de inicio todavía no deja entrada: la agrega EM-2.14
+(`diseno-em2-cierre-de-la-carga.md` §9).
 
 ### 6.3 Errores nuevos (`dominio/errores.ts` o `aplicacion/errores.ts`, código propio)
 

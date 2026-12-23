@@ -151,6 +151,13 @@ describe('MovimientoDeCaja: en tránsito, confirmar, rechazar y anular', () => {
     expect(() => registrar({ movimientoRelacionadoId: 'origen' }).anular()).toThrow(MovimientoNoSeAnula);
   });
 
+  it('la devolución que nace de una anulación no se anula desde Caja', () => {
+    const devolucion = registrar({ tipo: 'devolucion', conceptoId: null, tipoDelConcepto: null });
+
+    expect(() => devolucion.anular()).toThrow(/nació al anular una venta o un recibo/);
+    expect(devolucion.instantanea().estado).toBe('vigente');
+  });
+
   it('la compra de inventario se corrige desde Inventarios', () => {
     const compra = registrar({
       tipo: 'compra_de_inventario',

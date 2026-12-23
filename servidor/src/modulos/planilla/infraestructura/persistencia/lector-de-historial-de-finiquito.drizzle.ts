@@ -163,6 +163,29 @@ export class LectorDeHistorialDeFiniquitoDrizzle implements LectorDeHistorialDeF
     return resultado;
   }
 
+  async conReintegroPorPagar(personas: readonly { trabajadorId: string; fechaDeFin: string }[]): Promise<Set<string>> {
+    const debidos = new Set<string>();
+    for (const { trabajadorId, fechaDeFin } of personas) {
+      const { rows } = await transaccionEnCurso().execute<{ debe: boolean }>(
+        sql`select planilla.debe_reintegro_en_la_relacion(${trabajadorId}::uuid, ${fechaDeFin}::date) as debe`,
+      );
+      if (rows[0]?.debe === true) debidos.add(trabajadorId);
+    }
+    return debidos;
+  }
+
+  async nombres(trabajadorIds: readonly string[]): Promise<Map<string, string>> {
+    if (trabajadorIds.length === 0) return new Map();
+    const { rows } = await transaccionEnCurso().execute<{ id: string; nombre: string }>(sql`
+      select t.id, te.nombre_mostrar as nombre from planilla.trabajadores t
+        join terceros.terceros te on te.id = t.tercero_id
+       where t.id in (${sql.join(
+         trabajadorIds.map((id) => sql`${id}::uuid`),
+         sql`, `,
+       )})`);
+    return new Map(rows.map(({ id, nombre }) => [id, nombre]));
+  }
+
   /** Lo pagado de aguinaldo y Bono 14, las vacaciones gozadas o ya compensadas por un finiquito anterior y lo provisionado que sigue sin pagar. */
   private anotarLineas(destino: HistorialDeLaPersona, filas: Fila[]): void {
     for (const fila of filas) {

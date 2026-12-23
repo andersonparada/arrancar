@@ -74,6 +74,8 @@ export interface ConsultasDeRecibos {
   relacionesLiquidadas(planillaId: string): Promise<RelacionLiquidadaEnElEvento[]>;
   /** El detalle de cada prestación de los recibos de un finiquito que el usuario ve. */
   computosDeFiniquito(planillaId: string): Promise<ComputoDeFiniquitoDto[]>;
+  /** Lo más que el plan deja cobrar en una planilla (centavos); `null` si el descuento no tiene plazo mínimo. */
+  cuotaDelPlan(descuentoId: string): Promise<number | null>;
 }
 
 export interface ConteoDeHallazgos {

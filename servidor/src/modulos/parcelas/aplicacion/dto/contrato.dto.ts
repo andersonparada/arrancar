@@ -43,6 +43,10 @@ export interface ContratoDto {
   unidadDeEspecie: string | null;
   porcentajeDeCosecha: string | null;
   producto: string | null;
+  articuloId: string | null;
+  articuloNombre: string | null;
+  unidadDeEspecieId: string | null;
+  unidadDeEspecieNombre: string | null;
   diaDeVencimiento: number | null;
   mesesDeRentaAnticipada: number;
   iusiACargoDe: QuienPagaElIusi;
@@ -82,7 +86,10 @@ export interface SolicitudDeContrato extends DatosDeContrato {
 }
 
 /** Lo que se recibe para cambiar un contrato vigente (la localidad, la clase y el lado no cambian). */
-export type CambioDeContrato = Omit<SolicitudDeContrato, 'abrirUsoCedido'>;
+export type CambioDeContrato = Omit<SolicitudDeContrato, 'abrirUsoCedido'> & {
+  /** Quien edita dice que la unidad escrita de otro modo es la misma de la renta ya devengada. */
+  confirmarMismaUnidad?: boolean | undefined;
+};
 
 export interface SolicitudDeTerminacion {
   fecha: string;

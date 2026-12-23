@@ -383,6 +383,11 @@ que su módulo esté **activo en la cuenta** del operador (puerto
 módulos inactivos. Registrar dos manejadores para la misma orden es un error de
 programación (`ManejadorDuplicadoParaLaOrden`, se detecta al registrar).
 
+**Excepción (VCJ-4j):** `inventarios.reclasificar_salida_por_venta` sí comprueba en Inventarios un permiso, el de quien
+autorizó la anulación (`inventarios.ajustes.aprobar`) en la merma, y el de quien anula o quien autoriza
+(`inventarios.salidas-especiales.crear`) en la salida especial: la orden deja aprobado un faltante y la ruta que la
+origina es de otro módulo. Si falta, responde `falta_permiso_para_reclasificar` y se deshace todo.
+
 **Pregunta a todos** (`mediador.preguntarATodos` y `mediador.responder`, mapa `PreguntasEntreModulos`): quien necesita
 juntar lo que todos los módulos activos tienen que decir de algo (hoy, Empresas antes de cerrar la carga inicial,
 `empresas.revisar_cierre_de_carga`) hace la pregunta y recibe las respuestas **no nulas** en el orden de registro; el

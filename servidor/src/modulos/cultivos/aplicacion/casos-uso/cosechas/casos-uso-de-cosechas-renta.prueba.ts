@@ -13,7 +13,11 @@ import { AnularCosecha } from './anular-cosecha.js';
 beforeEach(() => armar());
 
 const anular = (cosechaId: string) =>
-  new AnularCosecha(dependencias).ejecutar(operador, { cosechaId, motivo: 'Se pesó mal', vista: TODO });
+  new AnularCosecha(dependencias).ejecutar(operador, {
+    cosechaId,
+    motivo: 'Se pesó mal',
+    vista: { ...TODO, verContratos: true },
+  });
 
 const excesoDe = () => ({
   contratoId: 'contrato-1',
@@ -23,6 +27,8 @@ const excesoDe = () => ({
   pasaDelTope: true,
   diferenciaEnDiezmilesimas: -30_000n,
   numeroDeContrato: 1,
+  articuloNombre: 'Maíz',
+  unidad: 'quintal',
   devengos: [
     {
       ...{ asignacionId: 'a-1', mes: '2026-08-01', cantidad: '5.0000', montoCentavos: 10_000 },
@@ -40,8 +46,25 @@ describe('AnularCosecha con renta en porcentaje devengada', () => {
 
     await expect(intento).rejects.toBeInstanceOf(CosechaConRentaDevengada);
     await expect(intento).rejects.toThrow(
-      'Ya se devengó renta sobre esta cosecha: registre primero la cosecha corregida o anule o baje estos devengos (2026-08: 5.0000)',
+      'Ya se anotó renta con esta cosecha. Sin ella, el 10 % del contrato 1 sería 2 quintal de Maíz, y ya hay 5 anotados (08/2026: 5).',
     );
+  });
+
+  it('a quien no ve contratos solo le dice a quién avisar, sin detalles', async () => {
+    const cosecha = await registrar();
+    renta.excesos = [excesoDe()];
+
+    const sinContratos = new AnularCosecha(dependencias).ejecutar(operador, {
+      cosechaId: cosecha.id,
+      motivo: 'Se pesó mal',
+      vista: { ...TODO, verContratos: false },
+    });
+
+    await expect(sinContratos).rejects.toMatchObject({
+      message:
+        'No se puede anular esta cosecha porque ya se usó en las cuentas del ciclo. Avise a la administración y no la registre otra vez mientras tanto.',
+      detalles: undefined,
+    });
   });
 
   it('si la renta cabe en lo que queda cosechado, se anula', async () => {

@@ -18,11 +18,16 @@ const MAYOR = `
     join contabilidad.partidas p on p.id = l.partida_id and p.empresa_id = l.empresa_id
    where l.cuenta_id = $1 and p.estado = 'contabilizada' and p.fecha <= $2::date`;
 
-/** `cuentas`: la cuenta de inventario de cada tipo. */
-export async function exigirCuadrePorTipo(empresaId: string, cuentas: Record<string, string>): Promise<void> {
+/** `cuentas`: la cuenta de inventario de cada tipo; con `desde`, solo las fechas de corte a partir de ese día. */
+export async function exigirCuadrePorTipo(
+  empresaId: string,
+  cuentas: Record<string, string>,
+  desde = '1900-01-01',
+): Promise<void> {
   const fechas = await comoPropietario<{ fecha: string }>(
-    'select distinct fecha::text as fecha from inventarios.movimientos where empresa_id = $1 order by 1',
-    [empresaId],
+    `select distinct fecha::text as fecha from inventarios.movimientos where empresa_id = $1 and fecha >= $2::date
+      order by 1`,
+    [empresaId, desde],
   );
   for (const { fecha } of fechas) {
     const kardex = await comoPropietario<{ tipo: string; centavos: string }>(KARDEX, [empresaId, fecha]);

@@ -4,6 +4,7 @@ import '../../core/contratos/empresas.contratos.js';
 import '../../core/contratos/terceros.contratos.js';
 import type {
   DestinoDeDocumentoDeVenta,
+  ResultadoDelAvisoDeAnulacion,
   DocumentoDeVentaParaDestino,
 } from '../../core/contratos/libro-de-ventas.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
@@ -57,11 +58,13 @@ export class DestinosDeVentaEnMediador implements DestinosDeVenta {
     return avisos;
   }
 
-  avisarPorAnular(
+  async avisarPorAnular(
     operador: Operador,
     aviso: { documentoId: string; destino: DestinoDeDocumentoDeVenta | null; motivo: string },
-  ): Promise<void> {
-    return mediador.avisar(operador, 'libro-de-ventas.documento_por_anular', aviso);
+  ): Promise<ResultadoDelAvisoDeAnulacion> {
+    const resultado: ResultadoDelAvisoDeAnulacion = { avisos: [], quedoDineroAFavor: false };
+    await mediador.avisar(operador, 'libro-de-ventas.documento_por_anular', { ...aviso, resultado });
+    return resultado;
   }
 
   avisarPorEliminar(

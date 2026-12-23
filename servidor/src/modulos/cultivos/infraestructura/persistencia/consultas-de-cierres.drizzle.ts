@@ -65,7 +65,7 @@ async function ajustesDe(cierreId: string): Promise<AjusteDeRentaDto[]> {
     cantidadPropuesta: fila.cantidadPropuesta,
     valorUnitario: fila.valorUnitario,
     monto: fila.monto,
-    motivo: fila.motivo,
+    ...{ motivo: fila.motivo, articuloDistinto: null },
   }));
 }
 

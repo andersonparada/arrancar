@@ -1,3 +1,5 @@
+import type { OrigenDeAjuste } from './ajuste.js';
+
 /** Cómo se nombran en los reportes las clases de documento, los destinos y las causas de ajuste. */
 export const ETIQUETA_DE_CLASE_DE_DOCUMENTO: Readonly<Record<string, string>> = {
   saldo_inicial: 'Saldo inicial',
@@ -40,3 +42,9 @@ export const ETIQUETA_DE_ESTADO_DE_AJUSTE: Readonly<Record<string, string>> = {
 /** El nombre legible de una clave; si no se conoce, la misma clave. */
 export const etiquetaDe = (etiquetas: Readonly<Record<string, string>>, clave: string): string =>
   etiquetas[clave] ?? clave;
+
+export const ETIQUETA_DE_ORIGEN_DE_AJUSTE: Record<OrigenDeAjuste, string> = {
+  manual: 'Manual',
+  conteo: 'Inventario físico',
+  venta_anulada: 'Por venta anulada',
+};

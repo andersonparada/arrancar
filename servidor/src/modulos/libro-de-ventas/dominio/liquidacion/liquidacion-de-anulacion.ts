@@ -26,6 +26,8 @@ export interface ContextoDeLaAnulacion {
   eleccion: EleccionDeAnulacion | null;
   /** Lo que aún se debe de `por_cobrar_sin_cartera`, en centavos. */
   saldoPendienteSinCartera: number;
+  /** Lo de `saldo_a_favor_sin_cartera` que ya pasó a la cartera: lo anula ella y el libro no lo revierte. */
+  bajasDeSaldoAFavor?: number;
   tieneBancos: boolean;
   /** La anulación ocurre dentro de un turno abierto; sin él, la caja se devuelve por valores por depositar. */
   conTurno?: boolean;
@@ -46,13 +48,14 @@ export interface ComponentesDelSaldoSinCartera {
 }
 
 /**
- * Lo que queda por cobrar sin cartera: lo registrado menos las bajas, lo que rebajaron las notas y las retenciones que
- * llegaron **después** del registro (las de la misma transacción ya estaban fuera de `por_cobrar_sin_cartera`).
+ * Lo que queda por cobrar sin cartera: lo registrado menos las bajas, lo que rebajaron las notas y **la diferencia, con
+ * su signo**, entre las retenciones de hoy y las que ya había al registrar (una esperada que se anula o baja devuelve
+ * deuda). Puede quedar negativo: la cartera tiene de más. Sin nada por cobrar al registrar, es cero.
  */
 export function saldoPendienteSinCartera(componentes: ComponentesDelSaldoSinCartera): number {
-  const posteriores = Math.max(0, componentes.retencionesVigentes - componentes.retencionesAlRegistrar);
-  const saldo = componentes.porCobrar - componentes.bajasVigentes - componentes.rebajasDeNotas - posteriores;
-  return Math.max(0, saldo);
+  if (componentes.porCobrar === 0) return 0;
+  const porRetenciones = componentes.retencionesVigentes - componentes.retencionesAlRegistrar;
+  return componentes.porCobrar - componentes.bajasVigentes - componentes.rebajasDeNotas - porRetenciones;
 }
 
 type Contrapartida = Omit<LiquidacionDeDocumento, 'id' | 'momento'>;
@@ -125,10 +128,13 @@ function deUnCargo(fila: LiquidacionDeDocumento, contexto: ContextoDeLaAnulacion
   return esClaseDeContado(fila.clase) ? deLoRecibidoDeContado(fila, contexto) : [];
 }
 
-const deUnAbono = (fila: LiquidacionDeDocumento): Contrapartida[] => {
+/** La nota revierte lo registrado menos lo que ya se ingresó a la cartera; en cero no se escribe fila. */
+function deUnAbono(fila: LiquidacionDeDocumento, contexto: ContextoDeLaAnulacion): Contrapartida[] {
+  const ingresado = fila.clase === 'saldo_a_favor_sin_cartera' ? (contexto.bajasDeSaldoAFavor ?? 0) : 0;
+  const monto = fila.monto - ingresado;
   const clase: ClaseDeLiquidacion = claseDeCargoEquivalente(fila.clase);
-  return [copia(fila, { clase })];
-};
+  return monto > 0 ? [copia(fila, { clase, monto })] : [];
+}
 
 /**
  * Las filas que se escriben al anular un documento sin destino (§24.10-L6), cada una con la clase contraria a la que
@@ -137,7 +143,7 @@ const deUnAbono = (fila: LiquidacionDeDocumento): Contrapartida[] => {
  * - lo sin dinero va con la misma clase y `momento = 'anulacion'`;
  * - lo recibido de contado se devuelve (la clase de devolución la fija el dominio) o queda como saldo a favor; sin
  *   elección no se escribe nada y la anulación queda «Por clasificar»;
- * - en una nota (abono) se escriben las clases de cargo equivalentes, sin elegir nada.
+ * - en una nota (abono) se escriben las clases de cargo equivalentes, sin elegir nada y sin lo ya ingresado.
  * @throws EleccionDeAnulacionInvalida, CuentaBancariaRequerida, ReferenciaDeLiquidacionInvalida.
  */
 export function armarLiquidacionesDeAnulacion(
@@ -145,6 +151,8 @@ export function armarLiquidacionesDeAnulacion(
   contexto: ContextoDeLaAnulacion & { esAbono: boolean },
 ): LiquidacionDeDocumento[] {
   const delRegistro = registradas.filter((fila) => fila.momento === 'registro');
-  const filas = delRegistro.flatMap((fila) => (contexto.esAbono ? deUnAbono(fila) : deUnCargo(fila, contexto)));
+  const filas = delRegistro.flatMap((fila) =>
+    contexto.esAbono ? deUnAbono(fila, contexto) : deUnCargo(fila, contexto),
+  );
   return agrupar(filas);
 }

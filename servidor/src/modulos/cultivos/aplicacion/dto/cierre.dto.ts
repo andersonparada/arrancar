@@ -12,6 +12,10 @@ export interface AvisoDeCierre {
     | 'fecha_de_cierre_movida'
     | 'cosecha_fuera_de_contrato'
     | 'renta_no_devengada'
+    | 'articulo_de_renta_distinto'
+    | 'renta_sin_articulo_en_el_contrato'
+    | 'renta_en_cero_por_varios_productos'
+    | 'renta_devengada_de_otro_producto'
     | 'parcela_con_otro_ocupante'
     | 'sin_precio_para_valor_neto'
     | 'cosecha_repartida_por_area'
@@ -46,6 +50,11 @@ export interface AjusteDeRentaDto {
   valorUnitario: string | null;
   monto: string | null;
   motivo: string | null;
+  /**
+   * El producto no es el pactado y hay que confirmarlo (`por_confirmar`) o la empresa no lo permite (`bloqueado`): sin
+   * resolverlo no se cierra. Nulo si no hay objeción y en los cierres ya hechos.
+   */
+  articuloDistinto: 'por_confirmar' | 'bloqueado' | null;
 }
 
 /**
@@ -152,4 +161,6 @@ export interface SolicitudDeCierre {
 
 export interface VistaDeCierres {
   verCostos: boolean;
+  /** `parcelas.contratos.ver` con Parcelas activo; si falta, no los ve. */
+  verContratos?: boolean;
 }

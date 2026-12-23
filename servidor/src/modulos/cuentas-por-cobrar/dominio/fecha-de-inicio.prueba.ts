@@ -34,4 +34,30 @@ describe('fecha mínima desde el inicio', () => {
     );
     expect(mensajeDe({ dineroSinDocumento: true }, cerrada)).toContain('reabrir la carga inicial');
   });
+
+  it('no deja vender antes del inicio, con el mensaje de cada caso', () => {
+    const venta = (clase: 'al_fiado' | 'de_contado' | 'anticipo', carga = abierta) =>
+      mensajeDe({ venta: { clase, hoy: '2026-02-01' } }, carga);
+    const vendido = 'Lo vendido antes del 01/01/2026 (fecha de inicio) no se registra como venta:';
+
+    expect(venta('al_fiado')).toBe(`${vendido} lo que el cliente quedó debiendo se carga en Saldos iniciales.`);
+    expect(venta('al_fiado', cerrada)).toContain('Para cargarlo hay que reabrir la carga inicial.');
+    expect(venta('de_contado', cerrada)).toBe(
+      `${vendido} ese dinero ya es parte de los saldos con que empezó la empresa.`,
+    );
+    expect(venta('anticipo')).toContain('El dinero recibido antes del 01/01/2026');
+    expect(venta('anticipo', cerrada)).toContain('reabrir la carga inicial');
+    expect(mensajeDe({ venta: { clase: 'al_fiado', hoy: '2026-02-01' } }, abierta, '2026-01-01')).toBeNull();
+  });
+
+  it('con la fecha de inicio en el futuro no hay ventas ni entregas', () => {
+    const futura = mensajeDe({ venta: { clase: 'entrega', hoy: '2025-12-20' } });
+
+    expect(futura).toBe(
+      'Su empresa empieza en Arrancar el 01/01/2026 (fecha de inicio): antes de ese día no se registran ventas ni entregas. Si ya empezó, corrija la fecha de inicio en los datos de la empresa.',
+    );
+    expect(mensajeDe({ venta: { clase: 'de_contado', hoy: '2025-12-20' } }, cerrada)).toContain(
+      'Para corregirla hay que reabrir la carga inicial.',
+    );
+  });
 });

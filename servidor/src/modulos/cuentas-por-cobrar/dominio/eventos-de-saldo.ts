@@ -1,3 +1,4 @@
+import type { EventosDominio } from '../../core/eventos/bus-eventos.js';
 import { EventoDominio } from '../../core/compartido/dominio/evento-dominio.js';
 import type {
   AjusteRegistrado as DatosDeAjuste,
@@ -47,13 +48,7 @@ export class DevolucionAnulada extends EventoDominio<DatosDeDevolucion & { fecha
   }
 }
 
-export interface DatosDeCobroAnulado {
-  cobroId: string;
-  empresaId: string;
-  clienteId: string;
-  montoCentavos: number;
-  fechaDeAnulacion: string;
-}
+export type DatosDeCobroAnulado = EventosDominio['cuentas-por-cobrar.cobro_anulado'];
 
 export class CobroAnulado extends EventoDominio<DatosDeCobroAnulado> {
   readonly nombre = 'cuentas-por-cobrar.cobro_anulado';

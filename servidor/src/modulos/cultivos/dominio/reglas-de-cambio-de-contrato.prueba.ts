@@ -8,6 +8,10 @@ const renta = (cambios: Partial<RentaVigenteDeContrato> = {}): RentaVigenteDeCon
   cantidad: '10',
   cicloId: 'c1',
   parcelasDelCiclo: ['p1'],
+  unidad: 'quintal',
+  unidadId: null,
+  unidadBaseId: 'qq',
+  delCierre: false,
   ...cambios,
 });
 
@@ -18,6 +22,7 @@ const quedara = (cambios: Partial<ContratoQueQuedara> = {}): ContratoQueQuedara 
   cantidadPorPeriodo: '10',
   fechaDeInicio: '2026-01-01',
   ultimoDia: '2026-12-31',
+  nuevaUnidad: null,
   parcelaIds: ['p1', 'p2'],
   ...cambios,
 });
@@ -82,5 +87,66 @@ describe('exigirRentaSinAfectar', () => {
     expect(() => exigirRentaSinAfectar(rentas, quedara({ periodicidad: 'bimestral' }))).toThrow(
       ContratoConRentaDevengada,
     );
+  });
+});
+
+describe('la unidad del contrato con renta devengada', () => {
+  const unidades = new Map([
+    ['qq', { nombre: 'Quintal', simbolo: 'qq' }],
+    ['lb', { nombre: 'Libra', simbolo: 'lb' }],
+  ]);
+  const conUnidad = (nueva: { texto?: string | null; id?: string | null; confirmada?: boolean }) =>
+    quedara({ nuevaUnidad: { texto: null, id: null, confirmada: false, ...nueva } });
+  const revisar = (devengada: Partial<RentaVigenteDeContrato>, cambio: ContratoQueQuedara) => () =>
+    exigirRentaSinAfectar([renta(devengada)], cambio, unidades);
+
+  it('dos de Inventarios: la misma pasa y otra se rechaza, confirmada o no', () => {
+    expect(revisar({ unidad: 'Quintal', unidadId: 'qq' }, conUnidad({ id: 'qq', texto: 'x' }))).not.toThrow();
+    expect(revisar({ unidad: 'Quintal', unidadId: 'qq' }, conUnidad({ id: 'lb', confirmada: true }))).toThrow(
+      'ya tiene renta devengada en Quintal',
+    );
+  });
+
+  it('con solo texto pasa si coincide con el texto, el nombre o el símbolo; si no, pide confirmar', () => {
+    expect(revisar({ unidad: 'quintal', unidadId: null }, conUnidad({ id: 'qq', texto: 'Quintal' }))).not.toThrow();
+    expect(revisar({ unidad: 'QQ', unidadId: null }, conUnidad({ id: 'qq' }))).not.toThrow();
+    expect(revisar({ unidad: 'Quintal', unidadId: 'qq' }, conUnidad({ texto: 'quintal' }))).not.toThrow();
+    expect(revisar({ unidad: 'quintales' }, conUnidad({ texto: 'Quintal' }))).toThrow('Confirme que es la misma');
+    expect(revisar({ unidad: 'quintales' }, conUnidad({ texto: 'Quintal', confirmada: true }))).not.toThrow();
+  });
+
+  it('en porcentaje se compara con la unidad base del artículo', () => {
+    const enPorcentaje = quedara({
+      formaDeRenta: 'especie_porcentaje',
+      nuevaUnidad: { texto: null, id: null, confirmada: false },
+    });
+
+    expect(revisar({ unidad: 'Quintal', unidadId: 'qq', unidadBaseId: 'qq' }, enPorcentaje)).not.toThrow();
+    expect(revisar({ unidad: 'Quintal', unidadId: 'qq', unidadBaseId: 'lb' }, enPorcentaje)).toThrow();
+  });
+});
+
+describe('la renta que devengó el cierre de un ciclo', () => {
+  const delCierre = [renta({ delCierre: true, unidadId: 'qq', unidad: 'Quintal' })];
+  const aLibras = quedara({ nuevaUnidad: { id: 'lb', texto: 'Libra', confirmada: true } });
+
+  it.each([
+    ['anular', null],
+    ['pasar a dinero', quedara({ formaDeRenta: 'dinero' })],
+    ['quitar las parcelas del ciclo', quedara({ parcelaIds: ['p9'] })],
+  ])('rechaza %s', (_nombre, cambio) => {
+    expect(() => exigirRentaSinAfectar(delCierre, cambio)).toThrow(ContratoConRentaDevengada);
+  });
+
+  it('no cuenta para la vigencia ni para el tope del período', () => {
+    expect(() => exigirRentaSinAfectar(delCierre, quedara({ ultimoDia: '2026-04-30' }))).not.toThrow();
+    expect(() => exigirRentaSinAfectar(delCierre, quedara({ cantidadPorPeriodo: '1' }))).not.toThrow();
+  });
+
+  it('en otra unidad, dice que hay que reabrir el ciclo, aunque también haya devengos', () => {
+    const conDevengo = [renta({ unidadId: 'qq', unidad: 'Quintal' }), ...delCierre];
+
+    expect(() => exigirRentaSinAfectar(conDevengo, aLibras)).toThrow('devengada al cerrar un ciclo');
+    expect(() => exigirRentaSinAfectar([conDevengo[0]!], aLibras)).toThrow('anule esa renta');
   });
 });

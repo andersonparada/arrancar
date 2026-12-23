@@ -281,9 +281,10 @@ export class QuienAbrioNoAnulaRetiro extends ReglaDeNegocioInfringida {
 export class RetiroPasaDelTope extends ReglaDeNegocioInfringida {
   readonly codigo = 'retiro_pasa_del_tope';
 
-  constructor() {
+  constructor(mensaje?: string) {
     super(
-      'El retiro pasa de lo que hay por pagar en planillas aprobadas, menos lo que otros retiros abiertos aún no reparten: apruebe primero la planilla.',
+      mensaje ??
+        'El retiro pasa de lo que hay por pagar en planillas aprobadas, menos lo que otros retiros abiertos aún no reparten: apruebe primero la planilla.',
     );
   }
 }

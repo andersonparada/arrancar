@@ -4,6 +4,7 @@ import type { CargarSaldoInicialDelCiclo } from '../aplicacion/casos-uso/carga-i
 import type { CorregirSaldoInicialDelCiclo } from '../aplicacion/casos-uso/carga-inicial/corregir-saldo-inicial-del-ciclo.js';
 import type { DesligarActivoDePlantacion } from '../aplicacion/casos-uso/carga-inicial/desligar-activo-de-plantacion.js';
 import type { LigarPlantacionAActivoExistente } from '../aplicacion/casos-uso/carga-inicial/ligar-plantacion-a-activo-existente.js';
+import type { ObtenerSaldoInicialDelCiclo } from '../aplicacion/casos-uso/carga-inicial/obtener-saldo-inicial-del-ciclo.js';
 import type { QuitarSaldoInicialDelCiclo } from '../aplicacion/casos-uso/carga-inicial/quitar-saldo-inicial-del-ciclo.js';
 import type { ParamsPlantacion } from './plantaciones.esquemas-http.js';
 import type { ParamsCiclo } from './ciclos.esquemas-http.js';
@@ -16,6 +17,7 @@ import type {
 
 export interface CasosDeUsoDeCargaInicial {
   cargarSaldo: CargarSaldoInicialDelCiclo;
+  obtenerSaldo: ObtenerSaldoInicialDelCiclo;
   ligarActivo: LigarPlantacionAActivoExistente;
   corregirSaldo: CorregirSaldoInicialDelCiclo;
   quitarSaldo: QuitarSaldoInicialDelCiclo;
@@ -25,6 +27,9 @@ export interface CasosDeUsoDeCargaInicial {
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
 export class CargaInicialControlador {
   constructor(private readonly casosDeUso: CasosDeUsoDeCargaInicial) {}
+
+  obtenerSaldo = (solicitud: FastifyRequest<{ Params: ParamsCiclo }>) =>
+    this.casosDeUso.obtenerSaldo.ejecutar(operadorDe(solicitud), { cicloId: solicitud.params.cicloId });
 
   cargarSaldo = (solicitud: FastifyRequest<{ Params: ParamsCiclo; Body: SaldoInicialSolicitado }>) =>
     this.casosDeUso.cargarSaldo.ejecutar(operadorDe(solicitud), {

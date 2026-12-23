@@ -1,3 +1,6 @@
+import { avisoDeDocumentoRepetido } from './avisos-de-documento.js';
+import type { RepositorioDeEntregas } from '../../puertos/puertos-de-entregas.js';
+import { exigirSinAsignar } from './errores-de-anticipos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
@@ -38,7 +41,7 @@ import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.j
 /** Lo que editar necesita además de lo común: la separación de funciones y el registro de la condonación, por si condona. */
 export type DependenciasDeEdicionDeDescuentos = DependenciasDeDescuentos &
   DependenciasDeCondonacion &
-  DependenciasDeDeudaPorDanos & { politicas: PoliticasDeAnticipos };
+  DependenciasDeDeudaPorDanos & { politicas: PoliticasDeAnticipos; entregas: RepositorioDeEntregas };
 
 /** Lo ya cobrado: lo descontado en planillas aprobadas más los abonos menos los reintegros vigentes (centavos). */
 const cobradoDe = (descuento: DescuentoDto): number =>
@@ -94,10 +97,15 @@ export class EditarDescuento {
     const conMotivo = condonado > 0 || deSubtipo.length > 0;
     const motivo = conMotivo ? (motivoValido(datos.motivo ?? '') ?? '') : embargo.motivo;
     await this.dejarRastro({ antes, condonado, motivo });
-    return {
-      ...proyectarDescuento(await consultas.obtener(descuentoId), vista),
-      advertencias: [...advertencias, ...embargo.avisos],
-    };
+    return this.ficha({ descuentoId, vista, advertencias: [...advertencias, ...embargo.avisos] });
+  }
+
+  /** La respuesta de la corrección, con el aviso de documento repetido. */
+  private async ficha(datos: Pick<Datos, 'descuentoId' | 'vista'> & { advertencias: AvisoDePago[] }) {
+    const { consultas } = this.dependencias;
+    const descuento = await consultas.obtener(datos.descuentoId);
+    const repetido = await avisoDeDocumentoRepetido(consultas, descuento);
+    return { ...proyectarDescuento(descuento, datos.vista), advertencias: [...datos.advertencias, ...repetido] };
   }
 
   /** La ubicación de la ficha; quien cambia la fecha de algo que no es embargo necesita una relación que la cubra. */
@@ -190,7 +198,9 @@ export class EditarDescuento {
     if (trabajadorId !== solicitud.trabajadorId || clase !== solicitud.clase) {
       throw new DescuentoInvalido('No se cambia la persona ni la clase: anule el descuento y cree otro.');
     }
-    if (await consultas.tieneAplicaciones(id.valor)) throw new DescuentoConAplicaciones();
+    if (await consultas.tieneAplicaciones(id.valor))
+      throw new DescuentoConAplicaciones((await consultas.obtener(id.valor)).clase);
+    await exigirSinAsignar(this.dependencias.entregas, id.valor);
     if (solicitud.beneficiarioTerceroId && !(await consultas.terceroExiste(solicitud.beneficiarioTerceroId))) {
       throw new RecursoNoEncontrado('El beneficiario');
     }

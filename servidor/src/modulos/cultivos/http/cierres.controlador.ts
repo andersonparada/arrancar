@@ -9,7 +9,7 @@ import type { SolicitudDeCierre, VistaDeCierres } from '../aplicacion/dto/cierre
 import type { CierreSolicitado, ReaperturaSolicitada } from './cierres.esquemas-http.js';
 import type { ParamsCiclo } from './ciclos.esquemas-http.js';
 import { registrandoCierreSinCuadrar } from './registro-de-cierre-sin-cuadrar.js';
-import { PERMISO_VER_COSTOS } from './vista-de-costos.js';
+import { PERMISO_VER_COSTOS, puedeVerContratosDe } from './vista-de-costos.js';
 
 export interface CasosDeUsoDeCierres {
   cerrar: CerrarCiclo;
@@ -21,6 +21,7 @@ export interface CasosDeUsoDeCierres {
 /** Sin `cultivos.costos.ver` el cierre sale sin dinero. */
 const vistaDe = (solicitud: FastifyRequest): VistaDeCierres => ({
   verCostos: contextoDe(solicitud).permisos.has(PERMISO_VER_COSTOS),
+  verContratos: puedeVerContratosDe(solicitud),
 });
 
 /** Lo que se pide para cerrar, sin los nulos del esquema. */

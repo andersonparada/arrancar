@@ -68,7 +68,7 @@ export const RENTA_EN_ESPECIE: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'cultivos.renta_en_especie.articulo_distinto',
     descripcion:
-      'Un artículo distinto al de las rentas vigentes del contrato: se avisa y hay que confirmarlo, o se bloquea.',
+      'Un artículo distinto al del contrato (o al de sus rentas, si no tiene), al devengar y al cerrar el ciclo: se avisa y hay que confirmarlo, o se bloquea.',
     esquema: z.enum(['avisar', 'bloquear']),
     predeterminado: 'avisar',
     niveles: ['empresa'],

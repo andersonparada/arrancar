@@ -39,6 +39,15 @@ export class NovedadYaTomada extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Salió del reparto de una cuadrilla: solo se cambia desde la jornada. */
+export class NovedadDeUnaCuadrilla extends ReglaDeNegocioInfringida {
+  readonly codigo = 'novedad_de_una_cuadrilla';
+
+  constructor() {
+    super('Esta novedad salió del reparto de una cuadrilla: corríjalo desde la jornada.');
+  }
+}
+
 /** La puso Planilla al condonar o reintegrar: solo se deshace desde el descuento. */
 export class NovedadDeUnDescuento extends ReglaDeNegocioInfringida {
   readonly codigo = 'novedad_de_un_descuento';

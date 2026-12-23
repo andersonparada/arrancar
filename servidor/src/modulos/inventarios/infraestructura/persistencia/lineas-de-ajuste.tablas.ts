@@ -31,7 +31,8 @@ type Columnas = Record<
   | 'loteId'
   | 'movimientoDeOrigenId'
   | 'movimientoId'
-  | 'soporteArchivoId',
+  | 'soporteArchivoId'
+  | 'conSoporte',
   AnyPgColumn
 >;
 
@@ -85,7 +86,11 @@ const indices = (t: Columnas) => [
   uniqueIndex('lineas_de_ajuste_movimiento_unico')
     .on(t.movimientoId)
     .where(sql`${t.movimientoId} is not null`),
+  /** Las líneas de una merma por venta anulada comparten el acta: nacen con soporte, que ya no se cambia. */
   uniqueIndex('lineas_de_ajuste_soporte_unico')
+    .on(t.soporteArchivoId)
+    .where(sql`${t.soporteArchivoId} is not null and ${t.conSoporte} is not true`),
+  index('lineas_de_ajuste_soporte_idx')
     .on(t.soporteArchivoId)
     .where(sql`${t.soporteArchivoId} is not null`),
 ];

@@ -7,14 +7,14 @@ import {
   opcionesDeParcelas,
   parcelaPorMandar,
   type ParcelaDeCosecha,
-  type PedirParcela,
 } from './parcela-de-la-cosecha';
 import type { EdicionDeCosecha } from './edicion-de-cosecha';
+import { usarPedirParcela } from './usar-pedir-parcela';
 
 /** El campo de la parcela según la configuración de la empresa y las parcelas del ciclo elegido. */
 export function usarParcelaDeCosecha(edicion: Ref<EdicionDeCosecha>, parcelas: Ref<ParcelaDeCosecha[]>) {
   const sesion = usarSesion();
-  const pedir = () => sesion.config<PedirParcela>('cultivos.cosechas.pedir_parcela', 'opcional');
+  const pedir = usarPedirParcela();
   const campo = computed(() => {
     const lista = parcelas.value;
     const sinElegir = pedir() === 'opcional' && !edicion.value.parcelaId;

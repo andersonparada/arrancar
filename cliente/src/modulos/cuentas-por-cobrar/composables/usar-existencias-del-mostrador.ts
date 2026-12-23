@@ -31,7 +31,7 @@ function usarLecturaDeExistencias(cajaId: Ref<string | null>) {
 function usarVentaContraExistencia(
   carrito: ReturnType<typeof usarCarrito>,
   catalogo: Ref<Catalogo>,
-  existencias: Ref<ExistenciasDelMostrador | null>,
+  { existencias, esPedido }: { existencias: Ref<ExistenciasDelMostrador | null>; esPedido: Ref<boolean> },
 ) {
   watch(
     [carrito.lineas, existencias],
@@ -39,21 +39,49 @@ function usarVentaContraExistencia(
   );
   return {
     detalles: computed(() => detallesDeLineas(carrito.lineas.value, catalogo.value, existencias.value)),
+    // En un pedido la existencia y el lote son solo información: se revisan al entregar (§4.5).
     problema: computed(
-      () => carrito.problema.value ?? problemaDeLotes(carrito.lineas.value, catalogo.value, existencias.value),
+      () =>
+        carrito.problema.value ??
+        (esPedido.value ? null : problemaDeLotes(carrito.lineas.value, catalogo.value, existencias.value)),
     ),
   };
 }
 
-/** Sumar un producto solo si se puede. @returns `false` si no se puede vender; dice por qué. */
-function elegirSiSePuede(estados: Ref<ReadonlyMap<string, EstadoDeProducto>>, carrito: ReturnType<typeof usarCarrito>) {
+interface ParaElegir {
+  estados: Ref<ReadonlyMap<string, EstadoDeProducto>>;
+  carrito: ReturnType<typeof usarCarrito>;
+  esPedido: Ref<boolean>;
+  puedePedir: () => boolean;
+}
+
+/** Sumar un producto solo si se puede; sin existencia ofrece tomarlo como pedido. */
+function elegirSiSePuede({ estados, carrito, esPedido, puedePedir }: ParaElegir) {
   const avisos = usarAvisos();
+  async function tomarComoPedido(producto: ProductoDelMostrador, bloqueo: string): Promise<void> {
+    const mensaje = `«${producto.nombre}»: ${bloqueo} ¿Tomarlo como pedido, para entregarlo después?`;
+    if (!(await avisos.confirmar({ mensaje, textoConfirmar: 'Tomarlo como pedido' }))) return;
+    esPedido.value = true;
+    carrito.agregar(producto);
+  }
   return (producto: ProductoDelMostrador): boolean => {
-    const bloqueo = estados.value.get(producto.id)?.bloqueo;
-    if (bloqueo) avisos.error(`«${producto.nombre}»: ${bloqueo}`);
-    else carrito.agregar(producto);
-    return !bloqueo;
+    const estado = estados.value.get(producto.id);
+    if (!estado?.bloqueo) return (carrito.agregar(producto), true);
+    if (estado.admitePedido && puedePedir()) void tomarComoPedido(producto, estado.bloqueo);
+    else avisos.error(`«${producto.nombre}»: ${estado.bloqueo}`);
+    return false;
   };
+}
+
+/** Lo que impide cobrar el carrito si deja de ser pedido: productos que hoy no tienen existencia. */
+function problemaSinPedido(
+  carrito: ReturnType<typeof usarCarrito>,
+  estados: Ref<ReadonlyMap<string, EstadoDeProducto>>,
+) {
+  return computed(() => {
+    const linea = carrito.lineas.value.find((l) => estados.value.get(l.productoId)?.bloqueo);
+    return linea ? `«${linea.nombre}»: ${estados.value.get(linea.productoId)!.bloqueo}` : null;
+  });
 }
 
 /**
@@ -63,15 +91,15 @@ function elegirSiSePuede(estados: Ref<ReadonlyMap<string, EstadoDeProducto>>, ca
 export function usarExistenciasDelMostrador(
   cajaId: Ref<string | null>,
   productos: Ref<ProductoDelMostrador[]>,
-  carrito: ReturnType<typeof usarCarrito>,
+  { carrito, esPedido, puedePedir }: Omit<ParaElegir, 'estados'>,
 ) {
   const { existencias, fallo, recargar } = usarLecturaDeExistencias(cajaId);
   const catalogo = computed(() => catalogoDe(productos.value));
-  const estados = computed(
-    () => new Map(productos.value.map((p) => [p.id, estadoDeProducto(p, catalogo.value, existencias.value)])),
-  );
+  const estados = computed(() => new Map(productos.value.map((p) => [p.id, estadoDe(p)])));
+  const estadoDe = (producto: ProductoDelMostrador) =>
+    estadoDeProducto(producto, catalogo.value, { existencias: existencias.value, esPedido: esPedido.value });
 
-  const elegir = elegirSiSePuede(estados, carrito);
+  const elegir = elegirSiSePuede({ estados, carrito, esPedido, puedePedir });
 
   return {
     existencias,
@@ -80,6 +108,7 @@ export function usarExistenciasDelMostrador(
     estados,
     elegir,
     ofrecidos: computed(() => productos.value.filter((p) => !estados.value.get(p.id)?.oculto)),
-    ...usarVentaContraExistencia(carrito, catalogo, existencias),
+    problemaSinPedido: problemaSinPedido(carrito, estados),
+    ...usarVentaContraExistencia(carrito, catalogo, { existencias, esPedido }),
   };
 }

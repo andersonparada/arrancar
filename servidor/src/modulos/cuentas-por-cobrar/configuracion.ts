@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
 import { CONFIGURACION_DE_CARTERA } from './configuracion-de-cartera.js';
+import { AYUDA_DE_PRESCRIPCION } from './dominio/reportes-de-cartera/prescripcion.js';
 
 const dinero = z.number().nonnegative().multipleOf(0.01);
 const porcentaje = z.number().min(0).max(100);
@@ -98,9 +99,17 @@ const TOPES_DE_INSTALACION: readonly DefinicionConfiguracion[] = [
     niveles: ['instalacion'],
   }),
   definirConfiguracion({
+    clave: 'cuentas-por-cobrar.pedidos.habilitados',
+    descripcion: 'Si en el mostrador se toman pedidos. Los pendientes se entregan o se anulan aunque se apague.',
+    esquema: z.boolean(),
+    predeterminado: true,
+    publica: true,
+    niveles: ['instalacion', 'empresa'],
+  }),
+  definirConfiguracion({
     clave: 'cuentas-por-cobrar.prescripcion.anios_de_aviso',
-    descripcion: 'Años de antigüedad de una deuda a partir de los cuales se avisa que puede prescribir.',
-    esquema: z.number().int().min(1).max(4),
+    descripcion: `Años de antigüedad de una deuda a partir de los cuales se avisa que puede prescribir. ${AYUDA_DE_PRESCRIPCION}`,
+    esquema: z.number().int().min(1).max(5),
     predeterminado: 2,
     niveles: ['instalacion', 'empresa'],
   }),

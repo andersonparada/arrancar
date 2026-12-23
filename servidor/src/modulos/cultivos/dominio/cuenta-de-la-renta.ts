@@ -4,7 +4,9 @@ import { cantidadEnDiezmilesimas } from './renta-en-especie.js';
 
 /** Lo que se necesita para explicar de dónde sale el tope de un contrato. */
 export interface CuentaPorExplicar {
+  arrendante: string;
   numero: number;
+  producto: string;
   porcentaje: string;
   base: BaseDeLaCosecha;
   anotado: string;
@@ -43,12 +45,14 @@ function avisoDeReparto(cuenta: CuentaPorExplicar, total: string): AvisoDeLaCuen
  */
 export function avisosDeLaCuenta(cuenta: CuentaPorExplicar): AvisoDeLaCuenta[] {
   const enBase = cantidadEnDiezmilesimas(cuenta.anotado) + cantidadEnDiezmilesimas(cuenta.repartido);
+  const rotulo = `${cuenta.arrendante}, contrato ${cuenta.numero}`;
+  if (enBase === 0n) return [{ codigo: 'cuenta_de_la_renta', mensaje: `${rotulo}: no hay cosecha en sus parcelas.` }];
   const total = cantidadLegible(aTexto(enBase));
   const tope = cantidadLegible(aTexto(porcentajeDe(cuenta.porcentaje, enBase)));
   const explicacion: AvisoDeLaCuenta = {
     codigo: 'cuenta_de_la_renta',
     mensaje:
-      `Contrato ${cuenta.numero}: anotado en sus parcelas ${cantidadLegible(cuenta.anotado)} + repartido por área ` +
+      `${rotulo}, ${cuenta.producto}: anotado en sus parcelas ${cantidadLegible(cuenta.anotado)} + repartido por área ` +
       `${cantidadLegible(cuenta.repartido)} = ${total}; el ${cantidadLegible(cuenta.porcentaje)} % es ${tope}.`,
   };
   const estimada = cuenta.cubreSoloParte && cantidadEnDiezmilesimas(cuenta.repartido) > 0n;

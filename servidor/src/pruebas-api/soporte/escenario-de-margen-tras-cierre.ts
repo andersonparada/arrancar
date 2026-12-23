@@ -180,7 +180,7 @@ export async function vender(x: EscenarioDeMargen, pedido: VentaDeLote) {
     renglones: [{ articuloId, cantidad, loteId }],
   });
   await comoPropietario(
-    `update cuentas_por_cobrar.ventas set documento_de_inventario_id = $2, fecha = $3, regimen_iva = null,
+    `update cuentas_por_cobrar.ventas set documento_de_inventario_id = $2, fecha = $3, fecha_de_entrega = $3, regimen_iva = null,
             subtotal = $4, total = $4 where id = $1`,
     [ventaId, hecha.documentoId, fecha, ingreso],
   );

@@ -24,6 +24,8 @@ export interface NovedadDto {
   estado: EstadoDeNovedad;
   observaciones: string | null;
   periodoDePrestacion: string | null;
+  /** La jornada de la que salió, si es de una cuadrilla: se corrige desde ella. */
+  jornadaDeCuadrillaId: string | null;
 }
 
 /** Lo que se escribe de una novedad; la planilla, si la hay, pone el grupo y el período contra los que se revisa. */

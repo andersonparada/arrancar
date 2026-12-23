@@ -5,6 +5,7 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import type { ResultadoDeReproceso } from '../../dto/hecho.dto.js';
 import type { SaldosDeLosModulos } from '../../puertos/puertos-de-apertura.js';
 import type {
+  AvisosDeLosModulos,
   ConsultasDelCierre,
   NumeracionDelDiario,
   PeriodosDelCierre,
@@ -36,6 +37,8 @@ export interface DependenciasDeCierre {
   consultas: ConsultasDelCierre;
   /** Lo que dicen los demás módulos de sus saldos (cuadraturas y pendientes). */
   modulos: SaldosDeLosModulos;
+  /** Lo que cada módulo tiene pendiente en el mes. */
+  avisosDeModulos: AvisosDeLosModulos;
   enlaces: ResolutorDeEnlaces;
   cuentas: CuentasParaPartidas;
   reprocesador: Reprocesador;

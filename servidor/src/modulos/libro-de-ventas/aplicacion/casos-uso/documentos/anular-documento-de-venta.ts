@@ -1,3 +1,4 @@
+import type { DocumentoGuardadoDeVenta } from '../../puertos/puertos-de-documentos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
@@ -13,7 +14,6 @@ import {
   type CausaDeAnulacion,
 } from '../../../dominio/baja-de-documento.js';
 import type { FuenteDeCalendario } from '../../../dominio/calendario-laboral.js';
-import { DocumentoDeVentaAnulado } from '../../../dominio/eventos.js';
 import { avisosDelPlazoDeAnulacion } from '../../../dominio/plazo-de-anulacion-en-la-sat.js';
 import type { AnulacionDeDocumentoDeVentaDto, DocumentoDeVentaFichaDto } from '../../dto/documento-de-venta.dto.js';
 import type { PeticionDeAnulacionDeVenta } from '../../dto/solicitud-de-documento.js';
@@ -23,10 +23,13 @@ import type {
   RepositorioDeDocumentosDeVenta,
 } from '../../puertos/puertos-de-documentos.js';
 import type { EnlaceConLaBandeja } from '../../puertos/puertos-de-la-bandeja.js';
-import type { LiquidacionDeDocumento } from '../../../dominio/liquidacion/liquidacion-de-documento.js';
 import { avisarAnulacion, exigirQueLasNotasSigaCabiendo } from './bajas-con-el-destino.js';
-import { paraLosEventos } from './documento-para-otros-modulos.js';
-import { LiquidacionesDelDocumento, type DependenciasDeLiquidaciones } from './liquidaciones-del-documento.js';
+import { eventoDeAnulacion } from './documento-para-otros-modulos.js';
+import {
+  LiquidacionesDelDocumento,
+  type ContrapartidaDeAnulacion,
+  type DependenciasDeLiquidaciones,
+} from './liquidaciones-del-documento.js';
 import type { RetencionesDeLasBajas } from '../retenciones/retenciones-de-las-bajas.js';
 import { revisarElPeriodo } from './guardia-del-periodo.js';
 
@@ -90,37 +93,36 @@ export class AnularDocumentoDeVenta {
     });
   }
 
-  /** Dentro de la transacción: el evento lleva la fecha de la anulación y la contrapartida de la liquidación. */
+  /** Dentro de la transacción: el evento lleva la fecha, la contrapartida de la liquidación y lo que resuelve la cartera. */
   private async publicar(
     operador: Operador,
-    resultado: { salida: AnulacionDeDocumentoDeVentaDto; contrapartida: LiquidacionDeDocumento[] },
+    resultado: { salida: AnulacionDeDocumentoDeVentaDto; contrapartida: ContrapartidaDeAnulacion },
   ): Promise<void> {
-    const { id, destino, anulacion, periodo, fechaEmision } = resultado.salida.documento;
-    await this.dependencias.publicadorEventos.publicar([
-      new DocumentoDeVentaAnulado({
-        documentoId: id,
-        empresaId: operador.empresaId,
-        destino,
-        fechaDeAnulacion: anulacion!.fecha,
-        periodo,
-        fechaDeEmision: fechaEmision,
-        liquidacion: paraLosEventos(resultado.contrapartida),
-      }),
-    ]);
+    const evento = eventoDeAnulacion(operador, resultado.salida.documento, resultado.contrapartida);
+    await this.dependencias.publicadorEventos.publicar([evento]);
+  }
+
+  private async bloqueadoYAnulable(documentoId: string): Promise<DocumentoGuardadoDeVenta> {
+    const guardado = await this.dependencias.repositorio.buscar(documentoId, true);
+    if (!guardado) throw new RecursoNoEncontrado('El documento');
+    exigirAnulable(guardado.hechos);
+    return guardado;
   }
 
   private async anular(operador: Operador, peticion: BajaPedida) {
     const { repositorio, destinos, control, reloj } = this.dependencias;
-    const guardado = await repositorio.buscar(peticion.documentoId, true);
-    if (!guardado) throw new RecursoNoEncontrado('El documento');
-    exigirAnulable(guardado.hechos);
+    const guardado = await this.bloqueadoYAnulable(peticion.documentoId);
     const { ficha } = guardado;
     const hoy = await reloj.hoy(operador);
     const fecha = fechaDeAnulacionValida(peticion, { emision: ficha.fechaEmision, hoy });
     const avisosDelPeriodo = await revisarElPeriodo(control, ficha.periodo);
     await exigirQueLasNotasSigaCabiendo(repositorio, guardado);
     const { causa, motivo } = peticion;
-    await avisarAnulacion(destinos, operador, { documentoId: ficha.id, destino: ficha.destino, motivo });
+    const delDestino = await avisarAnulacion(destinos, operador, {
+      documentoId: ficha.id,
+      destino: ficha.destino,
+      motivo,
+    });
     await repositorio.anular(ficha.id, { anuladoPor: operador.usuarioId, motivo, causa, fecha });
     if (causa !== 'fel_anulada_en_la_sat') await this.dependencias.bandeja.soltar(ficha.id);
     await this.auditar(ficha, `${causa}: ${motivo}`);
@@ -128,8 +130,9 @@ export class AnularDocumentoDeVenta {
     const avisosDeRetenciones = await this.dependencias.retencionesDeLasBajas.alAnular(operador, ficha, motivo);
     const avisosDelPlazo = await this.avisosDelPlazo(ficha, { causa, hoy });
     const anulado = await repositorio.buscar(ficha.id, false);
-    const avisos = [...avisosDelPeriodo, ...avisosDeRetenciones, ...avisosDelPlazo];
-    return { contrapartida, salida: { documento: anulado!.ficha, avisos } };
+    const avisos = [...avisosDelPeriodo, ...delDestino.avisos, ...avisosDeRetenciones, ...avisosDelPlazo];
+    const { quedoDineroAFavor } = delDestino;
+    return { contrapartida, salida: { documento: anulado!.ficha, avisos, quedoDineroAFavor } };
   }
 
   /** Escribe la contrapartida de la liquidación del documento (§24.10-L6); sin elección, lo recibido queda «por clasificar». */
@@ -137,9 +140,9 @@ export class AnularDocumentoDeVenta {
     operador: Operador,
     ficha: DocumentoDeVentaFichaDto,
     peticion: BajaPedida,
-  ): Promise<LiquidacionDeDocumento[]> {
-    const contrapartida = await this.liquidaciones.alAnular(operador, ficha, peticion.liquidacion);
-    await this.liquidaciones.guardar(contrapartida);
+  ): Promise<ContrapartidaDeAnulacion> {
+    const contrapartida = await this.liquidaciones.alAnular(operador, ficha, { pedida: peticion.liquidacion });
+    await this.liquidaciones.guardar(contrapartida.filas);
     return contrapartida;
   }
 

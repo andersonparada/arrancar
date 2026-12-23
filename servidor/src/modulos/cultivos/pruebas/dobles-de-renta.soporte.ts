@@ -1,5 +1,8 @@
 import type { ConfiguracionDeRenta, CosechadoParaRenta } from '../aplicacion/puertos/renta-en-especie.js';
 import type { CosechaDelDia } from '../dominio/cosechas-por-contrato.js';
+import type { RenglonCosechado } from '../dominio/lo-cosechado.js';
+import type { PapelDeProducto } from '../dominio/productos-de-cultivo.js';
+import { ultimoArticuloEntregado } from '../dominio/ultima-renta-entregada.js';
 import type { Asignacion } from '../dominio/asignacion.js';
 import type { Ciclo } from '../dominio/ciclo.js';
 import type { PoliticaDeRenta } from '../dominio/politica-de-renta.js';
@@ -31,6 +34,15 @@ export function rentasEnMemoria(entrada: {
     .map((p) => aRentaDelContrato(p, entrada.ciclos.find((c) => c.id.valor === p.cicloId)?.instantanea()));
 }
 
+/** El artículo de la última renta del contrato entre las asignaciones en memoria. */
+export const ultimoEnMemoria = (entrada: Parameters<typeof rentasEnMemoria>[0]): string | null =>
+  ultimoArticuloEntregado(
+    rentasEnMemoria(entrada).map(({ cicloId, articuloId, mes, cantidad }) => ({
+      ...{ cicloId, articuloId, cantidad, fecha: mes },
+      ...{ delCierre: false, registradaEn: new Date(0) },
+    })),
+  );
+
 /** La política de renta que cada prueba fije; por omisión, los valores predeterminados de la configuración. */
 export class ConfiguracionDeRentaFija implements ConfiguracionDeRenta {
   constructor(
@@ -55,15 +67,25 @@ export class ConfiguracionDeRentaFija implements ConfiguracionDeRenta {
 export class CosechadoFijo implements CosechadoParaRenta {
   constructor(public cosechado: string | null = null) {}
 
-  async hayCosechas(): Promise<boolean> {
-    return this.cosechado !== null;
-  }
-
   /** Por omisión todo lo cosechado cae el 15 de septiembre de 2026 y sin parcela; una prueba puede fijar los días. */
   dias: CosechaDelDia[] | null = null;
+  /** Los días de cada artículo; con esto, lo que no esté no se cosechó. */
+  porArticulo: Map<string, CosechaDelDia[]> | null = null;
 
-  async porFecha(): Promise<CosechaDelDia[]> {
+  private diasSinArticulo(): CosechaDelDia[] {
     if (this.dias) return this.dias;
     return this.cosechado === null ? [] : [{ fecha: '2026-09-15', parcelaId: null, cantidad: this.cosechado }];
+  }
+
+  /** El artículo de lo cosechado cuando no se dice por artículo. */
+  articulo = 'articulo-maiz';
+  /** El papel con que se cosechó cada artículo; sin él, principal. */
+  papeles = new Map<string, PapelDeProducto>();
+
+  async delCiclo(): Promise<RenglonCosechado[]> {
+    const porArticulo = this.porArticulo ?? new Map([[this.articulo, this.diasSinArticulo()]]);
+    return [...porArticulo].flatMap(([articuloId, dias]) =>
+      dias.map((dia) => ({ ...dia, articuloId, papel: this.papeles.get(articuloId) ?? 'principal' })),
+    );
   }
 }

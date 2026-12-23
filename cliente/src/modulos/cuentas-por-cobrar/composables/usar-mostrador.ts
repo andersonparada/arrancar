@@ -1,7 +1,6 @@
 import { computed, ref, watch } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
-import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { MedioDelMostrador } from '../servicios/mostrador.api';
 import type { MedioParaCobrar } from './edicion-de-cobro';
 import { usarBloqueoDelMostrador } from './usar-bloqueo-del-mostrador';
@@ -10,6 +9,8 @@ import { usarCarrito } from './usar-carrito';
 import { usarCatalogoDelMostrador } from './usar-catalogo-del-mostrador';
 import { usarCobro } from './usar-cobro';
 import { usarExistenciasDelMostrador } from './usar-existencias-del-mostrador';
+import { admitePedido } from './ventas/condicion-de-venta';
+import { usarPermisosDeVenta } from './ventas/usar-permisos-de-venta';
 import { usarPuestoDeVenta } from './usar-puesto-de-venta';
 
 /** Los medios del catálogo tal como los usa la ventana de cobro; el cheque se reconoce por su clave de sistema. */
@@ -30,14 +31,6 @@ function cobroDelPuesto(puesto: ReturnType<typeof usarPuestoDeVenta>, carrito: R
 /** El bloqueo del puesto: quien entra después no hereda la venta ni el catálogo (formas y cajas) del anterior. */
 function bloqueoDelPuesto(cobro: ReturnType<typeof usarCobro>, alCambiarDeUsuario: () => void) {
   return usarBloqueoDelMostrador({ pausado: () => cobro.cobrando.value, alCambiarDeUsuario });
-}
-
-/** El monto que el encargado autoriza: el descuento total o, en la venta directa, el total de la venta. */
-function montoAutorizadoDe(cobro: ReturnType<typeof usarCobro>, carrito: ReturnType<typeof usarCarrito>) {
-  return computed(() => {
-    const { descuento, total } = carrito.totales.value;
-    return centavosATexto(cobro.autorizacionPedida.value === 'descuento' ? descuento : total);
-  });
 }
 
 /** Deja el cobro y el carrito listos para la siguiente venta. */
@@ -71,6 +64,21 @@ function seguirLaExistencia(
   });
 }
 
+/** La existencia del puesto y «Es un pedido», que la vuelve solo información. */
+function existenciaDelPuesto(
+  puesto: ReturnType<typeof usarPuestoDeVenta>,
+  productos: Parameters<typeof usarExistenciasDelMostrador>[1],
+  { carrito, cobro }: { carrito: ReturnType<typeof usarCarrito>; cobro: ReturnType<typeof usarCobro> },
+) {
+  const esPedido = ref(false);
+  const permisos = usarPermisosDeVenta(puesto);
+  const puedePedir = () => admitePedido(permisos.value, 'credito') || admitePedido(permisos.value, 'contado');
+  const existencia = usarExistenciasDelMostrador(puesto.cajaId, productos, { carrito, esPedido, puedePedir });
+  watch(cobro.venta, (venta) => venta && (esPedido.value = false));
+  seguirLaExistencia(cobro, existencia);
+  return { existencia, esPedido, permisos };
+}
+
 /** Arma el mostrador: catálogo, puesto de venta (caja, turno, forma), carrito, cobro y bloqueo por inactividad. */
 export function usarMostrador() {
   const catalogo = usarCatalogoDelMostrador();
@@ -80,8 +88,7 @@ export function usarMostrador() {
   const cobro = cobroDelPuesto(puesto, carrito);
   const nuevaVenta = nuevaVentaDe(cobro, carrito);
   const alCambiarDeUsuario = () => (nuevaVenta(), void catalogo.cargar(), void existencia.recargar());
-  const existencia = usarExistenciasDelMostrador(puesto.cajaId, productos, carrito);
-  seguirLaExistencia(cobro, existencia);
+  const { existencia, esPedido, permisos } = existenciaDelPuesto(puesto, productos, { carrito, cobro });
 
   return {
     sesion: usarSesion(),
@@ -93,7 +100,8 @@ export function usarMostrador() {
     busqueda: usarBusquedaDeProductos(existencia.ofrecidos, existencia.elegir),
     bloqueo: bloqueoDelPuesto(cobro, alCambiarDeUsuario),
     ...estadoDeVentanas(catalogo, cobro),
-    montoAutorizado: montoAutorizadoDe(cobro, carrito),
+    permisos,
+    esPedido,
     nuevaVenta,
   };
 }

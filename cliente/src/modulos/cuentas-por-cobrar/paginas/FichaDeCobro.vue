@@ -7,6 +7,7 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
+import EnlacesDelRecibo from '../componentes/cobros/EnlacesDelRecibo.vue';
 import LineasDelCobro from '../componentes/cobros/LineasDelCobro.vue';
 import ListaDeAjustes from '../componentes/saldos/ListaDeAjustes.vue';
 import VentanasDelCobro from '../componentes/saldos/VentanasDelCobro.vue';
@@ -36,7 +37,7 @@ const verRecibo = () => router.push({ name: 'cuentas-por-cobrar.cobros.recibo', 
       <InsigniaBase v-else-if="cobro.anticipo" class="self-center" tono="trigo">Anticipo</InsigniaBase>
       <BotonBase v-if="tieneRecibo(cobro)" :icono="Printer" @click="verRecibo">Imprimir el recibo</BotonBase>
       <BotonBase
-        v-if="permisos.anularCobro.value && sePuedeAnular(cobro)"
+        v-if="!cobro.ventaId && permisos.anularCobro.value && sePuedeAnular(cobro)"
         variante="peligro"
         :icono="Ban"
         @click="acciones.anulacion.abrir()"
@@ -45,6 +46,7 @@ const verRecibo = () => router.push({ name: 'cuentas-por-cobrar.cobros.recibo', 
       </BotonBase>
     </EncabezadoPagina>
     <DatosDelRegistro :detalles="[...detallesDeLaFicha(cobro), ...(renglonDelDeposito ? [renglonDelDeposito] : [])]" />
+    <EnlacesDelRecibo :cobro="cobro" />
     <RouterLink
       v-if="deposito"
       class="inline-block text-sm font-medium text-campo-700 underline dark:text-campo-300"
@@ -53,7 +55,7 @@ const verRecibo = () => router.push({ name: 'cuentas-por-cobrar.cobros.recibo', 
       Ver el depósito y sus recibos
     </RouterLink>
     <p
-      v-if="permisos.anularCobro.value && motivoDeNoAnular(cobro)"
+      v-if="!cobro.ventaId && permisos.anularCobro.value && motivoDeNoAnular(cobro)"
       class="text-sm text-tierra-600 dark:text-tierra-300"
     >
       {{ motivoDeNoAnular(cobro) }}

@@ -23,6 +23,7 @@ const emit = defineEmits<{
           :linea="linea"
           :admite-soporte="admiteSoportes(ajuste)"
           :completable="admiteCompletarSoporte(ajuste, linea)"
+          :pide-factura="linea.requiereFactura && ajuste.estado !== 'anulado'"
           :ocupada="lineaOcupada === linea.id"
           @subir="(archivo) => emit('subir', linea, archivo)"
           @abrir="emit('abrir', linea)"

@@ -1,5 +1,10 @@
 import { sql } from 'drizzle-orm';
 import { check } from 'drizzle-orm/pg-core';
+import {
+  CAUSAS_DE_MERMA,
+  CAUSAS_DE_SALIDA_ESPECIAL,
+  DESTINOS_DE_LA_MERCADERIA,
+} from '../../dominio/descarga-de-venta.js';
 import { largo, largoOpcional, lista, restriccionesDeAnulacion, type Cols } from './compartido.js';
 
 export const CLASES_DE_VENTA = ['formal', 'control'] as const;
@@ -45,6 +50,7 @@ export type ColumnasDeVenta = Cols<
   | 'vendidaEn'
   | 'fecha'
   | 'entrega'
+  | 'fechaDeEntrega'
   | 'entregadaEn'
   | 'cuentaId'
   | 'clienteId'
@@ -69,6 +75,8 @@ export type ColumnasDeVenta = Cols<
   | 'anuladoPor'
   | 'motivoDeAnulacion'
   | 'fechaDeAnulacion'
+  | 'destinoDeLaMercaderia'
+  | 'causaDelDestino'
   | 'claveDeIdempotencia'
   | 'hashDelContenido'
   | 'vendidaPor'
@@ -89,6 +97,11 @@ export const restriccionesDeCaja = (t: T) => [
   check('ventas_turno_segun_la_caja', sql`(${t.claseDeCaja} = 'con_turno') = (${t.turnoId} is not null)`),
   check('ventas_entrega_valida', sql`${t.entrega} in (${lista(ENTREGAS)})`),
   check('ventas_entregada_con_fecha', sql`(${t.entrega} = 'entregada') = (${t.entregadaEn} is not null)`),
+  check(
+    'ventas_fecha_de_entrega_de_lo_entregado',
+    sql`(${t.entrega} = 'entregada') = (${t.fechaDeEntrega} is not null)`,
+  ),
+  check('ventas_fecha_de_entrega_no_antes', sql`${t.fechaDeEntrega} is null or ${t.fechaDeEntrega} >= ${t.fecha}`),
   check('ventas_condicion_valida', sql`${t.condicion} in (${lista(CONDICIONES_DE_VENTA)})`),
   check('ventas_credito_con_cliente', sql`${t.condicion} = 'contado' or ${t.clienteId} is not null`),
 ];
@@ -171,9 +184,27 @@ export const restriccionesDeEstadoFiscal = (t: T) => [
   check('ventas_importada_con_lote', sql`(${t.estadoFiscal} = 'importado') = (${t.importacionId} is not null)`),
 ];
 
+/** Qué pasó con la mercadería al anular (VCJ-4j): solo en una anulada, y la causa concreta según el destino. */
+const restriccionesDelDestino = (t: T) => [
+  check(
+    'ventas_destino_de_la_mercaderia_valido',
+    sql`${t.destinoDeLaMercaderia} is null or ${t.destinoDeLaMercaderia} in (${lista(DESTINOS_DE_LA_MERCADERIA)})`,
+  ),
+  check('ventas_destino_solo_en_anulada', sql`${t.destinoDeLaMercaderia} is null or ${t.estado} = 'anulada'`),
+  check(
+    'ventas_causa_segun_el_destino',
+    sql`coalesce(${t.destinoDeLaMercaderia} in ('merma', 'salida_especial'), false) = (${t.causaDelDestino} is not null)`,
+  ),
+  check(
+    'ventas_causa_valida_para_el_destino',
+    sql`${t.causaDelDestino} is null or (${t.destinoDeLaMercaderia} = 'merma' and ${t.causaDelDestino} in (${lista(CAUSAS_DE_MERMA)})) or (${t.destinoDeLaMercaderia} = 'salida_especial' and ${t.causaDelDestino} in (${lista(CAUSAS_DE_SALIDA_ESPECIAL)}))`,
+  ),
+];
+
 /** La anulación completa y su fecha: el número y el DTE de una venta anulada se conservan (§25.7). */
 export const restriccionesDeAnulacionDeVenta = (t: T) => [
   check('ventas_estado_valido', sql`${t.estado} in ('vigente', 'anulada')`),
   check('ventas_fecha_de_anulacion_coherente', sql`(${t.estado} = 'anulada') = (${t.fechaDeAnulacion} is not null)`),
   ...restriccionesDeAnulacion('ventas', t),
+  ...restriccionesDelDestino(t),
 ];

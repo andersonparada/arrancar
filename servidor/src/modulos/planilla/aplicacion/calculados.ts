@@ -6,6 +6,8 @@ import type { PersonaParaCalcular } from './puertos/puertos-de-calculo.js';
 export interface PersonaSinRecibo {
   trabajadorId: string;
   codigo: string;
+  /** Qué pasó y qué hacer, con el nombre: solo quien quedó fuera de un finiquito por algo que se resuelve. */
+  aviso?: string;
   /** La fecha que explica el motivo: la de fin de la relación que hay que liquidar primero. */
   fecha?: string;
 }

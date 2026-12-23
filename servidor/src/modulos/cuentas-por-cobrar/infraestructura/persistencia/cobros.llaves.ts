@@ -9,6 +9,7 @@ import { depositosDeEfectivo } from './depositos-de-efectivo.tablas.js';
 import { movimientosDeCaja } from './movimientos-de-caja.tablas.js';
 import { numeracionesDeControl } from './numeraciones-de-control.tablas.js';
 import { pagosDeVenta } from './pagos-de-venta.tablas.js';
+import { ventas } from './ventas.tablas.js';
 
 /** Llaves compuestas hacia la empresa, el cliente y la numeración (§6.3, §25.3). */
 export const llavesDeCobro = (t: T) => [
@@ -50,6 +51,15 @@ export const llavesDeCaja = (t: T) => [
     name: 'cobros_pago_de_venta_fk',
     columns: [t.pagoDeVentaId, t.cajaId, t.empresaId],
     foreignColumns: [pagosDeVenta.id, pagosDeVenta.cajaId, pagosDeVenta.empresaId],
+  }),
+];
+
+/** La venta del recibo: del mismo cliente y la misma empresa. */
+export const llavesDeVenta = (t: T) => [
+  foreignKey({
+    name: 'cobros_venta_fk',
+    columns: [t.ventaId, t.empresaId, t.clienteId],
+    foreignColumns: [ventas.id, ventas.empresaId, ventas.clienteId],
   }),
 ];
 
@@ -112,8 +122,19 @@ const indicesDeDeposito = (t: T) => [
     ),
 ];
 
+/** La anulación autorizada y la venta del recibo, cuando las hay. */
+const indicesDeVenta = (t: T) => [
+  index('cobros_autorizacion_de_anulacion_idx')
+    .on(t.autorizacionDeAnulacionId)
+    .where(sql`${t.autorizacionDeAnulacionId} is not null`),
+  index('cobros_venta_idx')
+    .on(t.ventaId)
+    .where(sql`${t.ventaId} is not null`),
+];
+
 export const indicesDeCobro = (t: T) => [
   ...indicesDeDeposito(t),
+  ...indicesDeVenta(t),
   index('cobros_cliente_fecha_idx').on(t.empresaId, t.clienteId, t.fecha),
   index('cobros_fecha_idx').on(t.empresaId, t.fecha),
   index('cobros_movimiento_idx')

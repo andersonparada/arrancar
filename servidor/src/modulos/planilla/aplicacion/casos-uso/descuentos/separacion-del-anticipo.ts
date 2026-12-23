@@ -52,14 +52,15 @@ export async function separacionDelAnticipo(
  */
 export async function dejarRastroDeRegistroYPago(
   auditoria: Auditoria,
-  datos: { operador: Operador; creado: { id: string }; motivo?: string | null },
+  datos: { operador: Operador; creado: { id: string }; motivo?: string | null; conBancosActivo?: boolean },
 ): Promise<AvisoDePago> {
-  const { operador, creado, motivo } = datos;
+  const { operador, creado, motivo, conBancosActivo } = datos;
+  const correccion = conBancosActivo ? { correccion: 'efectivo_sin_banco_con_bancos_activo' } : {};
   await auditoria.registrar({
     recurso: RECURSO_DE_DESCUENTOS,
     registroId: creado.id,
     accion: 'autorizar',
-    anterior: { conflicto: 'registra_y_paga', usuarioId: operador.usuarioId },
+    anterior: { conflicto: 'registra_y_paga', usuarioId: operador.usuarioId, ...correccion },
     motivo: motivo?.trim() || null,
   });
   return { codigo: 'registra_y_paga', detalle: 'Usted registró este anticipo y también lo pagó' };

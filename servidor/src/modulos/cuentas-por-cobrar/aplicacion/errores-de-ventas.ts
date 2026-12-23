@@ -1,4 +1,4 @@
-import { OperacionOcupada, RecursoDuplicado } from '../../core/compartido/aplicacion/errores.js';
+import { AccesoDenegado, OperacionOcupada, RecursoDuplicado } from '../../core/compartido/aplicacion/errores.js';
 
 /** La misma clave de idempotencia llegó con otro contenido: no es un reintento, es otra venta (§4.7, HTTP 409). */
 export class ClaveDeIdempotenciaReutilizada extends RecursoDuplicado {
@@ -6,6 +6,15 @@ export class ClaveDeIdempotenciaReutilizada extends RecursoDuplicado {
 
   constructor(mensaje = 'Esa clave de venta ya se usó con otro contenido: abra una venta nueva.') {
     super(mensaje);
+  }
+}
+
+/** Soporte entra a cualquier empresa pero no vende ni entrega en ella (VCJ-8, punto 32). */
+export class SuperaccesoNoVende extends AccesoDenegado {
+  override readonly codigo = 'superacceso_no_vende';
+
+  constructor() {
+    super('Soporte no registra ni entrega ventas: debe hacerlo un usuario de la empresa');
   }
 }
 

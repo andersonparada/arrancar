@@ -146,6 +146,7 @@ async function trasladar(): Promise<typeof trasladado> {
     trabajadorId: id,
     monto: '300.00',
     forma: 'efectivo_sin_banco',
+    constancia: 'firma',
     pagador: 'Caja de la finca',
     cuota: '60.00',
     fecha: '2026-03-02',

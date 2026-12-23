@@ -21,24 +21,27 @@ const SUPERFICIE_DEL_CICLO = sql`area_p as (
          pc.area_sembrada_m_2 / sum(pc.area_sembrada_m_2) over (partition by pc.ciclo_id) as parte
     from cultivos.parcelas_de_ciclos pc where pc.ciclo_id in (select ciclo_id from ciclos_r))`;
 
-/** Lo vendido (ingreso y costo) y el ajuste del cierre sobre lo vendido, por lote: los tres se reparten igual. */
+/** Ingreso, costo, ajuste del cierre y deterioro de lo vendido, por lote: los cuatro se reparten igual. */
 const CIFRAS_DEL_LOTE = sql`cifras_p as (
-  select ciclo_id, lote_id, ingreso, costo, 0::numeric as ajuste from venta_p
-  union all select ciclo_id, lote_id, 0, 0, vendido from ajuste_del_lote_p)`;
+  select ciclo_id, lote_id, ingreso, costo, 0::numeric as ajuste, 0::numeric as deterioro from venta_p
+  union all select ciclo_id, lote_id, 0, 0, vendido, 0 from ajuste_del_lote_p
+  union all select ciclo_id, lote_id, 0, 0, 0, vendido from deterioro_del_lote_p)`;
 
 /** La parte exacta de cada parcela: por la parcela de la cosecha del lote o, si no se sabe, repartida por superficie. */
 const PARTE_POR_PARCELA = sql`parte_pp as (
   select v.ciclo_id, coalesce(w.parcela_id, a.parcela_id) as parcela_id,
          sum(v.ingreso * w.cantidad / w.total * coalesce(a.parte, 1)) as ingreso,
          sum(v.costo * w.cantidad / w.total * coalesce(a.parte, 1)) as costo,
-         sum(v.ajuste * w.cantidad / w.total * coalesce(a.parte, 1)) as ajuste, bool_or(w.parcela_id is null) as repartido
+         sum(v.ajuste * w.cantidad / w.total * coalesce(a.parte, 1)) as ajuste,
+         sum(v.deterioro * w.cantidad / w.total * coalesce(a.parte, 1)) as deterioro,
+         bool_or(w.parcela_id is null) as repartido
     from cifras_p v
     join peso_del_lote_p w on w.lote_id = v.lote_id
     left join area_p a on w.parcela_id is null and a.ciclo_id = v.ciclo_id
    group by 1, 2),
 total_p as (
   select ciclo_id, round(sum(ingreso) * 100) as ingreso, round(sum(costo) * 100) as costo,
-         round(sum(ajuste) * 100) as ajuste
+         round(sum(ajuste) * 100) as ajuste, round(sum(deterioro) * 100) as deterioro
     from cifras_p group by 1)`;
 
 /** En centavos y con el resto mayor: la suma por parcela de cada cifra es la de la fila del ciclo, al centavo. */
@@ -49,11 +52,13 @@ const VENTA_POR_PARCELA = sql`cifra_entera_pp as (
          n.total - sum(floor(n.exacto * 100)) over (partition by x.ciclo_id, n.cifra) as faltante
     from parte_pp x join total_p t on t.ciclo_id = x.ciclo_id
     cross join lateral (values ('ingreso', x.ingreso, t.ingreso), ('costo', x.costo, t.costo),
-                               ('ajuste', x.ajuste, t.ajuste)) n(cifra, exacto, total)),
+                               ('ajuste', x.ajuste, t.ajuste),
+                               ('deterioro', x.deterioro, t.deterioro)) n(cifra, exacto, total)),
 venta_pp as (
   select ciclo_id, parcela_id, bool_or(repartido) as repartido,
          sum(monto) filter (where cifra = 'ingreso') as ingreso, sum(monto) filter (where cifra = 'costo') as costo,
-         sum(monto) filter (where cifra = 'ajuste') as ajuste
+         sum(monto) filter (where cifra = 'ajuste') as ajuste,
+         sum(monto) filter (where cifra = 'deterioro') as deterioro
     from (select t.*, (base + case when lugar <= faltante then 1 else 0 end) / 100 as monto from cifra_entera_pp t) x
    group by 1, 2)`;
 
@@ -111,7 +116,8 @@ export const rentabilidadPorParcela = (filtro: FiltroDeRentabilidad) => sql`
   ${ciclosDeRentabilidad(filtro.incluyeTransito)}, ${PESO_DEL_LOTE}, ${SUPERFICIE_DEL_CICLO}, ${CIFRAS_DEL_LOTE},
   ${PARTE_POR_PARCELA}, ${VENTA_POR_PARCELA}, ${COSECHA_POR_PARCELA}, ${COSTO_POR_PARCELA}, ${COSTO_REPARTIDO},
   ${PARTES_DE_PERDIDA}
-  select ciclo, parcela, superficie, ingresos, costo_vendido, ajuste_vendido, margen, con_ajuste, costo_directo,
+  select ciclo, parcela, superficie, ingresos, costo_vendido, ajuste_vendido, deterioro_vendido, margen, con_ajuste,
+         costo_directo,
          costo_repartido, costo_acumulado, perdida_registrada, costo_neto, cosechado, costo_por_unidad, marca
     from (${filasPorParcela(filtro.unidad.m2PorUnidad)} union all ${SIN_PARCELA}) x
    order by ciclo, orden, parcela`;

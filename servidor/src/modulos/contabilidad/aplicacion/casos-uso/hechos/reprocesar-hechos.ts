@@ -1,7 +1,9 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EstadoDeHecho } from '../../../dominio/hechos/estado-de-hecho.js';
 import { ContabilidadSinIniciar } from '../../../dominio/errores.js';
+import type { ContextoDeReglas } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { ResultadoDeReproceso } from '../../dto/hecho.dto.js';
+import { CompletadorDeCierre } from './completador-de-cierre.js';
 import { cargarContextoDeReglas } from './contexto-de-reglas.js';
 import { LIMITE_DE_REPROCESO, type DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { ProcesadorDeEvento } from './procesador-de-evento.js';
@@ -33,7 +35,10 @@ function contar(resultado: ResultadoDeReproceso, estado: EstadoDeHecho | null): 
 export class ReprocesarHechos {
   private readonly procesador: ProcesadorDeEvento;
 
+  private readonly completador: CompletadorDeCierre;
+
   constructor(private readonly dependencias: DependenciasDeHechos) {
+    this.completador = new CompletadorDeCierre(dependencias);
     this.procesador = new ProcesadorDeEvento(dependencias);
   }
 
@@ -43,20 +48,25 @@ export class ReprocesarHechos {
       await this.dependencias.hechos.bloquearContabilizacion();
       const contexto = await cargarContextoDeReglas(this.dependencias, operador);
       if (!contexto) throw new ContabilidadSinIniciar();
-      const resultado = vacio();
-      let despuesDe = 0;
-      while (resultado.revisados - resultado.conError < LIMITE_DE_REPROCESO) {
-        const eventos = await this.dependencias.pendientes.pendientes(this.dependencias.catalogo.nombres, {
-          limite: LIMITE_DE_REPROCESO,
-          despuesDe,
-        });
-        if (eventos.length === 0) break;
-        for (const evento of eventos) {
-          contar(resultado, await this.procesador.procesar(operador, evento, { reproceso: true, contexto }));
-        }
-        despuesDe = eventos[eventos.length - 1]?.numero ?? Number.MAX_SAFE_INTEGER;
-      }
-      return resultado;
+      return this.porPaginas(operador, contexto);
     });
+  }
+
+  private async porPaginas(operador: Operador, contexto: ContextoDeReglas): Promise<ResultadoDeReproceso> {
+    const resultado = vacio();
+    let despuesDe = 0;
+    while (resultado.revisados - resultado.conError < LIMITE_DE_REPROCESO) {
+      const eventos = await this.dependencias.pendientes.pendientes(this.dependencias.catalogo.nombres, {
+        limite: LIMITE_DE_REPROCESO,
+        despuesDe,
+      });
+      if (eventos.length === 0) break;
+      for (const evento of eventos) {
+        const completo = await this.completador.completar(operador, evento);
+        contar(resultado, await this.procesador.procesar(operador, completo, { reproceso: true, contexto }));
+      }
+      despuesDe = eventos[eventos.length - 1]?.numero ?? Number.MAX_SAFE_INTEGER;
+    }
+    return resultado;
   }
 }

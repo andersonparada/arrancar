@@ -1,0 +1,73 @@
+/**
+ * Quién ejecuta cada función `security definer` que no es de disparador (`docs/modulos/diseno-rls-de-core.md`, R-6 §4).
+ * Solo lo lee la prueba de inventario; los permisos los dan las migraciones. Firmas como las escribe
+ * `oid::regprocedure::text`, en orden alfabético.
+ *
+ * Una función nueva va a `FUNCIONES_INTERNAS` salvo que el servidor la llame directamente y cumpla todo esto: la empresa o
+ * la cuenta salen de `app.empresa_id` o `app.cuenta_id` (sin la variable no devuelve ni cambia nada), filtra por empresa en
+ * cada unión y devuelve las columnas mínimas, su migración hace el `revoke … from public` y el `grant`, y una prueba
+ * comprueba que lo de otra empresa responde igual que lo inexistente. Las excepciones entre cuentas o empresas se anotan
+ * con su motivo junto a la firma.
+ */
+import { DE_LA_APLICACION_DE_CULTIVOS, INTERNAS_DE_CULTIVOS } from './ejecucion-de-funciones-de-cultivos.js';
+import { DE_LA_APLICACION_DE_PLANILLA, INTERNAS_DE_PLANILLA } from './ejecucion-de-funciones-de-planilla.js';
+
+const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
+  'bancos.ajustes_que_dependen_del_formato(uuid)',
+  'bancos.uso_de_plantillas_de_cheque()',
+  'caja_chica.pagado_en_efectivo_al_proveedor(uuid,date,date)',
+  // Las de `core` cruzan cuentas o empresas para la sesión, soporte, la bitácora, la auditoría y el correo.
+  'core.correos_fallidos_recientes(integer)',
+  'core.depurar_auditoria(integer)',
+  'core.depurar_correos(integer,integer)',
+  'core.empresa_de_la_sesion(uuid)',
+  'core.empresas_del_usuario(uuid)',
+  'core.es_superacceso_de_la_transaccion()',
+  'core.estado_de_alta_de_la_cuenta(uuid,text[])',
+  'core.nombres_de_empresas(uuid[])',
+  'core.pertenencia_del_usuario(uuid,uuid)',
+  'core.reservar_cupo_de_correo(text[])',
+  'core.resolver_correo(uuid,text,text,text[],integer)',
+  'core.resumen_de_cuentas()',
+  'core.resumen_de_la_bandeja()',
+  'core.rutas_de_archivos_registradas(text[])',
+  'core.todas_las_empresas()',
+  'core.tomar_correos_pendientes(integer,integer)',
+  'core.transaccion_de_superacceso()',
+  'cuentas_por_cobrar.autorizadora_de_operacion(uuid)',
+  'cuentas_por_cobrar.continuidad_de_numeracion(uuid,integer)',
+  'cuentas_por_cobrar.depositos_de_caja_con_nota(uuid)',
+  'cuentas_por_cobrar.empresas_con_caja_encendida(uuid)',
+  'cuentas_por_cobrar.numeracion_en_uso(uuid)',
+  'cuentas_por_cobrar.turnos_abiertos_antes_de(date)',
+  'empresas.nombres_de_departamentos(uuid[])',
+  'empresas.nombres_de_localidades(uuid[])',
+  'ganaderia.animales_del_corte(date)',
+  'ganaderia.animales_del_hato(uuid,date)',
+  'ganaderia.cabezas_sin_peso_al_alta(date)',
+  'ganaderia.compra_vigente_del_documento(uuid)',
+  'ganaderia.ganado_ajeno(date,date)',
+  'ganaderia.hato_en_fecha(date)',
+  'ganaderia.hato_por_potrero_en_fecha(date)',
+  'ganaderia.historia_reproductiva(date,date)',
+  'ganaderia.marcar_documento_de_venta_anulado(text,uuid)',
+  'ganaderia.movimientos_del_hato(date,date)',
+  'inventarios.bodega_en_conteo(uuid)',
+  'inventarios.destinos_de_movimientos(uuid[])',
+  'inventarios.entradas_del_articulo(uuid)',
+  'inventarios.nombres_de_bodegas(uuid[])',
+  'inventarios.recepcion_de_traslado(uuid)',
+  'inventarios.reubicar_saldos_iniciales(date)',
+  'libro_de_compras.autorizacion_registrada_fuera(uuid)',
+  'libro_de_ventas.autorizacion_registrada_fuera(uuid)',
+];
+
+/** Las que ejecuta `arrancar_app`. */
+export const FUNCIONES_DE_LA_APLICACION: readonly string[] = [
+  ...DE_LA_APLICACION_DEL_RESTO,
+  ...DE_LA_APLICACION_DE_CULTIVOS,
+  ...DE_LA_APLICACION_DE_PLANILLA,
+];
+
+/** Las que solo llaman otras funciones: `arrancar_app` no las ejecuta. */
+export const FUNCIONES_INTERNAS: readonly string[] = [...INTERNAS_DE_CULTIVOS, ...INTERNAS_DE_PLANILLA];

@@ -105,6 +105,27 @@ export class RepositorioDeDescuentosDrizzle implements RepositorioDeDescuentos, 
     return rows[0]?.hay === true;
   }
 
+  async reintegrosPorPagarEnElFiniquito(planillaId: string): Promise<number> {
+    const { rows } = await transaccionEnCurso().execute<{ cuantos: string }>(
+      sql`select planilla.reintegros_por_pagar_en_el_finiquito(${planillaId}::uuid) as cuantos`,
+    );
+    return Number(rows[0]?.cuantos ?? 0);
+  }
+
+  async personasConReintegroPorPagar(planillaId: string): Promise<{ vigentes: string[]; terminados: string[] }> {
+    const { rows } = await transaccionEnCurso().execute<{ nombre: string; vigente: boolean }>(sql`
+      select distinct te.nombre_mostrar as nombre, d.estado = 'vigente' as vigente
+        from planilla.abonos_y_reintegros a
+        join planilla.descuentos_programados d on d.id = a.descuento_id
+        join planilla.recibos rc on rc.trabajador_id = d.trabajador_id and rc.planilla_id = ${planillaId}::uuid and rc.vigente
+        join planilla.planillas p on p.id = rc.planilla_id and p.tipo = 'finiquito'
+        join planilla.trabajadores t on t.id = d.trabajador_id
+        join terceros.terceros te on te.id = t.tercero_id
+       where a.estado = 'por_pagar' order by 1`);
+    const de = (vigente: boolean) => rows.filter((fila) => fila.vigente === vigente).map(({ nombre }) => nombre);
+    return { vigentes: de(true), terminados: de(false) };
+  }
+
   async sobreElSaldo(planillaId: string): Promise<number> {
     const { rows } = await transaccionEnCurso().execute<{ cuantos: string }>(
       sql`select planilla.descuentos_sobre_el_saldo(${planillaId}::uuid) as cuantos`,
@@ -119,10 +140,10 @@ export class RepositorioDeDescuentosDrizzle implements RepositorioDeDescuentos, 
     return rows.map(descuentoCambiadoDe);
   }
 
-  async hayCerradosDespuesDe(planillaId: string): Promise<boolean> {
-    const { rows } = await transaccionEnCurso().execute<{ hay: boolean }>(
-      sql`select planilla.hay_descuentos_cerrados_despues_de(${planillaId}::uuid) as hay`,
+  async causaDeLoCerradoDespuesDe(planillaId: string): Promise<'condonacion' | 'anulacion' | null> {
+    const { rows } = await transaccionEnCurso().execute<{ causa: 'condonacion' | 'anulacion' | null }>(
+      sql`select planilla.causa_de_lo_cerrado_despues_de(${planillaId}::uuid) as causa`,
     );
-    return rows[0]?.hay === true;
+    return rows[0]?.causa ?? null;
   }
 }

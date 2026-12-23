@@ -19,6 +19,8 @@ function aContratoDeRenta(contrato: ContratoDto): ContratoDeRenta {
     periodicidad: contrato.periodicidad,
     producto: contrato.producto,
     unidadDeEspecie: contrato.unidadDeEspecie,
+    articuloId: contrato.articuloId,
+    unidadDeEspecieId: contrato.unidadDeEspecieId,
     cantidadPorPeriodo: contrato.cantidadPorPeriodo,
     porcentajeDeCosecha: contrato.porcentajeDeCosecha,
     fechaDeInicio: contrato.fechaDeInicio,

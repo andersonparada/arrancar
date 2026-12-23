@@ -1,8 +1,8 @@
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
-import { apiDocumentos, esDeOtroOrigen, type Documento } from '../../servicios/documentos.api';
+import { apiDocumentos, type ClaseSinAnulacionPropia, type Documento } from '../../servicios/documentos.api';
 import { usarVentanaDeMotivo } from '../compartido/usar-ventana-de-motivo';
-import { tituloDeDocumento } from './detalles-de-documento';
+import { permisoParaAnularDocumento, tituloDeDocumento } from './detalles-de-documento';
 import { usarFelDeDocumento } from './usar-fel-de-documento';
 
 /**
@@ -19,12 +19,14 @@ export function usarFichaDeDocumento(documentoId: string) {
   const anulacion = usarVentanaDeMotivo(
     (motivo) => {
       const { id, clase, documentoRelacionadoId, moduloDeOrigen } = datos.value!;
-      if (moduloDeOrigen || esDeOtroOrigen(clase))
+      if (!permisoParaAnularDocumento({ clase, moduloDeOrigen }))
         throw new Error('Este documento se anula desde donde se creó (el ajuste, la venta o el módulo que lo ordenó).');
-      return apiDocumentos.anular({ id, clase, documentoRelacionadoId }, motivo);
+      const claseAnulable = clase as Exclude<Documento['clase'], ClaseSinAnulacionPropia>;
+      return apiDocumentos.anular({ id, clase: claseAnulable, documentoRelacionadoId }, motivo);
     },
-    async () => {
+    async (anulado) => {
       avisos.exito(`${tituloDeDocumento(datos.value!)} anulado.`);
+      anulado.avisos.forEach((aviso) => avisos.info(aviso));
       await cargar();
     },
   );

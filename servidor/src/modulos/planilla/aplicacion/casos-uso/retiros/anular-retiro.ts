@@ -47,7 +47,8 @@ export class AnularRetiro {
       exigirRetiroAbierto(retiro);
       const conflicto = await this.exigirQuienPuedeAnular(operador, retiro);
       const pagos = await this.dependencias.consultas.listar({ retiroId, estado: 'vigente' });
-      exigirRetiroSinPagos(pagos.length);
+      const anticipos = await this.dependencias.consultas.anticiposDelRetiro(retiroId);
+      exigirRetiroSinPagos(pagos.length + (anticipos > 0 ? 1 : 0));
       const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
       const antes = await fichaDelRetiro(this.dependencias, retiro, { vista });
       const contable = await this.anularEnBancos(operador, { retiro, motivo, fecha });

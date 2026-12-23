@@ -5,6 +5,7 @@ import { exigirFecha } from '../../../dominio/datos-de-ciclo.js';
 import type { FechaDeAsignacion } from '../../../dominio/fecha-de-asignacion.js';
 import { exigirMesYaEmpezado, montoDeRentaEnCentavos, primerDiaDelMes } from '../../../dominio/renta-en-especie.js';
 import { ultimoDiaDelMes } from '../../../dominio/meses.js';
+import type { UnidadDeArticulo } from '../../../dominio/reglas-de-articulo-de-renta.js';
 import type { PoliticaDeRenta } from '../../../dominio/politica-de-renta.js';
 import { fechaContableDelReparto } from '../../../dominio/reglas-de-reparto.js';
 import type { AvisoDeAsignacion, SolicitudDeRentaEnEspecie } from '../../dto/asignacion.dto.js';
@@ -14,7 +15,7 @@ import type {
   CosechadoParaRenta,
   RentasDelCiclo,
 } from '../../puertos/renta-en-especie.js';
-import { RevisorDeRentaEnEspecie } from './revisar-renta-en-especie.js';
+import { RevisorDeRentaEnEspecie, type RentaRevisada } from './revisar-renta-en-especie.js';
 import type { AsignacionPreparada } from './preparar-asignacion.js';
 import { DestinoDeAsignacion } from './destino-de-asignacion.js';
 import type { DependenciasDeAsignaciones } from './dependencias-de-asignaciones.js';
@@ -22,7 +23,7 @@ import type { DependenciasDeAsignaciones } from './dependencias-de-asignaciones.
 export type DependenciasDeRentaEnEspecie = DependenciasDeAsignaciones & {
   contratos: ContratosDeRenta;
   cosechado: CosechadoParaRenta;
-  /** Los devengos y el producto principal del ciclo, para calcular lo cosechado de cada contrato. */
+  /** Los devengos del ciclo, para saber qué contratos entran en la cuenta de lo cosechado. */
   rentas: RentasDelCiclo;
   configuracion: ConfiguracionDeRenta;
 };
@@ -53,23 +54,23 @@ export class PreparadorDeRentaEnEspecie {
   async preparar(operador: Operador, solicitud: SolicitudDeRentaEnEspecie): Promise<AsignacionPreparada> {
     const { ciclo, localidadId } = await this.destino.destino(solicitud);
     await this.destino.exigirRubro(solicitud.rubroId);
-    if (!(await this.dependencias.referencias.unidadDelArticulo(solicitud.articuloId)))
-      throw new RecursoNoEncontrado('El artículo');
+    const unidad = await this.dependencias.referencias.unidadDelArticulo(solicitud.articuloId);
+    if (!unidad) throw new RecursoNoEncontrado('El artículo');
     exigirFecha(solicitud.mes, 'Mes de la renta');
     const hoy = await this.dependencias.reloj.hoy(operador);
     exigirMesYaEmpezado(solicitud.mes, hoy);
     const mes = primerDiaDelMes(solicitud.mes);
     const montoCentavos = montoDeRentaEnCentavos(solicitud.cantidad, solicitud.valorUnitario);
     const politica = await this.dependencias.configuracion.politica(operador);
-    const avisosDeRenta = await this.revisor.revisar(operador, { solicitud, mes, hoy, politica, ciclo, localidadId });
+    const porRevisar = { solicitud, mes, hoy, politica, ciclo, localidadId, unidad };
+    const revisada = await this.revisor.revisar(operador, porRevisar);
     const fechaContable = fechaContableDeRenta({ mes, hoy, politica });
     ciclo?.exigirHechoAnteriorAlOcupanteNuevo(fechaContable);
     const fecha = await this.destino.fecha(operador, { fechaDelOrigen: fechaContable, ciclo });
     await this.destino.exigirDespuesDelInicio(operador, fecha.fecha);
-    const avisos = [...avisosDe(fecha), ...avisosDeRenta];
-    const { contraparteTerceroId } = await this.dependencias.contratos.obtener(operador, solicitud.contratoId);
-    const arrendador = { arrendadorTerceroId: contraparteTerceroId };
-    return { datos: this.datos({ solicitud, mes, localidadId, fecha, montoCentavos, arrendador }), ciclo, avisos };
+    const avisos = [...avisosDe(fecha), ...revisada.avisos];
+    const pacto = pactoDe(revisada, unidad);
+    return { datos: this.datos({ solicitud, mes, localidadId, fecha, montoCentavos, pacto }), ciclo, avisos };
   }
 
   private datos(entrada: {
@@ -78,16 +79,16 @@ export class PreparadorDeRentaEnEspecie {
     localidadId: string;
     fecha: FechaDeAsignacion;
     montoCentavos: number;
-    arrendador: { arrendadorTerceroId: string };
+    pacto: ReturnType<typeof pactoDe>;
   }): DatosDeAsignacion {
-    const { solicitud, mes, localidadId, fecha, montoCentavos, arrendador } = entrada;
+    const { solicitud, mes, localidadId, fecha, montoCentavos, pacto } = entrada;
     const { cicloId, rubroId, observaciones } = solicitud;
     return {
       ...{ fecha: fecha.fecha, fechaDelOrigen: mes, localidadId, cicloId, rubroId, origen: 'renta_en_especie' },
       ...{ lineaDeDocumentoId: null, documentoDeCompraId: null, movimientoBancarioId: null },
       ...{ conceptoDeGastoId: null, conceptoBancarioId: null, montoCentavos, observaciones },
       ivaNoAcreditableCentavos: 0,
-      renta: { ...rentaDe(solicitud), ...arrendador, mes },
+      renta: { ...rentaDe(solicitud), ...pacto, mes },
     };
   }
 }
@@ -95,6 +96,24 @@ export class PreparadorDeRentaEnEspecie {
 function rentaDe(solicitud: SolicitudDeRentaEnEspecie) {
   const { contratoId, cantidad, articuloId, valorUnitario } = solicitud;
   return { contratoId, cantidad, articuloId, valorUnitario };
+}
+
+/**
+ * Lo pactado que la renta copia: en cantidad, la unidad es la del contrato; en porcentaje, la unidad base del artículo,
+ * en la que va la cantidad.
+ */
+function pactoDe({ contrato, unaVezPorCiclo }: RentaRevisada, unidadBase: UnidadDeArticulo) {
+  const { contraparteTerceroId, formaDeRenta, periodicidad, porcentajeDeCosecha } = contrato;
+  const enCantidad = formaDeRenta === 'especie_cantidad';
+  return {
+    arrendadorTerceroId: contraparteTerceroId,
+    formaDeRenta,
+    periodicidad,
+    porcentajeDeCosecha: enCantidad ? null : porcentajeDeCosecha,
+    unidad: enCantidad ? contrato.unidadDeEspecie : unidadBase.nombre.trim(),
+    unidadId: enCantidad ? contrato.unidadDeEspecieId : unidadBase.id,
+    unaVezPorCiclo,
+  };
 }
 
 function avisosDe(fecha: FechaDeAsignacion): AvisoDeAsignacion[] {

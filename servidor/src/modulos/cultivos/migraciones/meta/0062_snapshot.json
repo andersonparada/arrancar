@@ -1,5 +1,5 @@
 {
-  "id": "aec52e92-1543-48db-b8da-10b6bfe4b9f4",
+  "id": "dfab4e56-6886-46c9-8310-7cb8ff4376c7",
   "prevId": "95c271c4-f7a5-475f-af9c-31fafd9dd13d",
   "version": "7",
   "dialect": "postgresql",
@@ -1479,6 +1479,43 @@
           "primaryKey": false,
           "notNull": false
         },
+        "forma_de_renta": {
+          "name": "forma_de_renta",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "periodicidad": {
+          "name": "periodicidad",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "porcentaje_de_cosecha": {
+          "name": "porcentaje_de_cosecha",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "unidad": {
+          "name": "unidad",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "unidad_id": {
+          "name": "unidad_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "una_vez_por_ciclo": {
+          "name": "una_vez_por_ciclo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "observaciones": {
           "name": "observaciones",
           "type": "text",
@@ -1570,6 +1607,82 @@
           ],
           "isUnique": true,
           "where": "\"cultivos\".\"asignaciones\".\"estado\" = 'vigente' and \"cultivos\".\"asignaciones\".\"origen\" = 'renta_en_especie'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "asignaciones_una_vez_por_ciclo": {
+          "name": "asignaciones_una_vez_por_ciclo",
+          "columns": [
+            {
+              "expression": "contrato_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "ciclo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"cultivos\".\"asignaciones\".\"estado\" = 'vigente' and \"cultivos\".\"asignaciones\".\"una_vez_por_ciclo\"",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "asignaciones_contrato_idx": {
+          "name": "asignaciones_contrato_idx",
+          "columns": [
+            {
+              "expression": "contrato_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "mes",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"cultivos\".\"asignaciones\".\"contrato_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "asignaciones_articulo_idx": {
+          "name": "asignaciones_articulo_idx",
+          "columns": [
+            {
+              "expression": "articulo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"cultivos\".\"asignaciones\".\"articulo_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "asignaciones_unidad_idx": {
+          "name": "asignaciones_unidad_idx",
+          "columns": [
+            {
+              "expression": "unidad_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"cultivos\".\"asignaciones\".\"unidad_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -1865,6 +1978,22 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "asignaciones_unidad_fk": {
+          "name": "asignaciones_unidad_fk",
+          "tableFrom": "asignaciones",
+          "tableTo": "unidades",
+          "schemaTo": "inventarios",
+          "columnsFrom": [
+            "unidad_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1904,7 +2033,31 @@
       "checkConstraints": {
         "asignaciones_datos_de_renta": {
           "name": "asignaciones_datos_de_renta",
-          "value": "(\"cultivos\".\"asignaciones\".\"origen\" = 'renta_en_especie' and \"cultivos\".\"asignaciones\".\"contrato_id\" is not null and \"cultivos\".\"asignaciones\".\"mes\" is not null and \"cultivos\".\"asignaciones\".\"cantidad\" > 0\n        and \"cultivos\".\"asignaciones\".\"articulo_id\" is not null and \"cultivos\".\"asignaciones\".\"valor_unitario\" > 0 and extract(day from \"cultivos\".\"asignaciones\".\"mes\") = 1)\n      or (\"cultivos\".\"asignaciones\".\"origen\" <> 'renta_en_especie' and \"cultivos\".\"asignaciones\".\"contrato_id\" is null and \"cultivos\".\"asignaciones\".\"mes\" is null and \"cultivos\".\"asignaciones\".\"cantidad\" is null\n        and \"cultivos\".\"asignaciones\".\"articulo_id\" is null and \"cultivos\".\"asignaciones\".\"valor_unitario\" is null)"
+          "value": "coalesce(\"cultivos\".\"asignaciones\".\"origen\" = 'renta_en_especie' and \"cultivos\".\"asignaciones\".\"contrato_id\" is not null and \"cultivos\".\"asignaciones\".\"mes\" is not null\n        and extract(day from \"cultivos\".\"asignaciones\".\"mes\") = 1 and \"cultivos\".\"asignaciones\".\"cantidad\" > 0 and \"cultivos\".\"asignaciones\".\"articulo_id\" is not null and \"cultivos\".\"asignaciones\".\"valor_unitario\" > 0\n        and (\"cultivos\".\"asignaciones\".\"estado\" = 'anulada' or (\"cultivos\".\"asignaciones\".\"forma_de_renta\" is not null and \"cultivos\".\"asignaciones\".\"periodicidad\" is not null and \"cultivos\".\"asignaciones\".\"unidad\" is not null)), false)\n      or (\"cultivos\".\"asignaciones\".\"origen\" <> 'renta_en_especie' and \"cultivos\".\"asignaciones\".\"contrato_id\" is null and \"cultivos\".\"asignaciones\".\"mes\" is null and \"cultivos\".\"asignaciones\".\"cantidad\" is null\n        and \"cultivos\".\"asignaciones\".\"articulo_id\" is null and \"cultivos\".\"asignaciones\".\"valor_unitario\" is null and \"cultivos\".\"asignaciones\".\"forma_de_renta\" is null\n        and \"cultivos\".\"asignaciones\".\"periodicidad\" is null and \"cultivos\".\"asignaciones\".\"unidad\" is null and \"cultivos\".\"asignaciones\".\"unidad_id\" is null)"
+        },
+        "asignaciones_forma_de_renta_valida": {
+          "name": "asignaciones_forma_de_renta_valida",
+          "value": "\"cultivos\".\"asignaciones\".\"forma_de_renta\" is null or \"cultivos\".\"asignaciones\".\"forma_de_renta\" in ('especie_cantidad', 'especie_porcentaje')"
+        },
+        "asignaciones_periodicidad_valida": {
+          "name": "asignaciones_periodicidad_valida",
+          "value": "\"cultivos\".\"asignaciones\".\"periodicidad\" is null or \"cultivos\".\"asignaciones\".\"periodicidad\" in ('mensual', 'bimestral', 'trimestral', 'semestral', 'anual', 'por_cosecha', 'unica')"
+        },
+        "asignaciones_porcentaje_de_la_renta": {
+          "name": "asignaciones_porcentaje_de_la_renta",
+          "value": "coalesce(\"cultivos\".\"asignaciones\".\"forma_de_renta\" = 'especie_porcentaje', false) = (\"cultivos\".\"asignaciones\".\"porcentaje_de_cosecha\" is not null)\n        and (\"cultivos\".\"asignaciones\".\"porcentaje_de_cosecha\" is null or (\"cultivos\".\"asignaciones\".\"porcentaje_de_cosecha\" > 0 and \"cultivos\".\"asignaciones\".\"porcentaje_de_cosecha\" <= 100))"
+        },
+        "asignaciones_unidad_valida": {
+          "name": "asignaciones_unidad_valida",
+          "value": "(\"cultivos\".\"asignaciones\".\"unidad\" is null or (char_length(\"cultivos\".\"asignaciones\".\"unidad\") between 1 and 40 and \"cultivos\".\"asignaciones\".\"unidad\" = btrim(\"cultivos\".\"asignaciones\".\"unidad\")))"
+        },
+        "asignaciones_ciclo_de_la_renta": {
+          "name": "asignaciones_ciclo_de_la_renta",
+          "value": "\"cultivos\".\"asignaciones\".\"estado\" = 'anulada' or \"cultivos\".\"asignaciones\".\"ciclo_id\" is not null\n        or not coalesce(\"cultivos\".\"asignaciones\".\"forma_de_renta\" = 'especie_porcentaje' or \"cultivos\".\"asignaciones\".\"periodicidad\" = 'por_cosecha', false)"
+        },
+        "asignaciones_una_vez_por_ciclo_valida": {
+          "name": "asignaciones_una_vez_por_ciclo_valida",
+          "value": "not \"cultivos\".\"asignaciones\".\"una_vez_por_ciclo\" or (\"cultivos\".\"asignaciones\".\"ciclo_id\" is not null and coalesce(\"cultivos\".\"asignaciones\".\"forma_de_renta\" = 'especie_porcentaje', false))"
         },
         "asignaciones_estado_valido": {
           "name": "asignaciones_estado_valido",
@@ -2512,12 +2665,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "base_de_la_cosecha": {
-          "name": "base_de_la_cosecha",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "coproducto_aparte": {
           "name": "coproducto_aparte",
           "type": "text",
@@ -2907,10 +3054,6 @@
         "ciclos_configuracion_de_cosechas_valida": {
           "name": "ciclos_configuracion_de_cosechas_valida",
           "value": "(\"cultivos\".\"ciclos\".\"coproducto_aparte\" is null or \"cultivos\".\"ciclos\".\"coproducto_aparte\" in ('equivalente_por_valor', 'valor_neto', 'rechazar'))\n      and (\"cultivos\".\"ciclos\".\"subproducto_aparte\" is null or \"cultivos\".\"ciclos\".\"subproducto_aparte\" in ('valor_neto_con_tope', 'sin_valor', 'rechazar'))\n      and (\"cultivos\".\"ciclos\".\"sin_produccion_esperada\" is null or \"cultivos\".\"ciclos\".\"sin_produccion_esperada\" in ('avisar', 'bloquear'))"
-        },
-        "ciclos_base_de_la_cosecha_valida": {
-          "name": "ciclos_base_de_la_cosecha_valida",
-          "value": "\"cultivos\".\"ciclos\".\"base_de_la_cosecha\" is null or \"cultivos\".\"ciclos\".\"base_de_la_cosecha\" in ('parcela_anotada', 'area_sembrada')"
         },
         "ciclos_observaciones_validas": {
           "name": "ciclos_observaciones_validas",

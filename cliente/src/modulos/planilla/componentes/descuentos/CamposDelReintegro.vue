@@ -5,7 +5,13 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { maximoAReintegrar, type EdicionDeReintegro } from '../../composables/descuentos/reintegro-de-descuento';
+import {
+  comoSePagaSinBancos,
+  maximoAReintegrar,
+  ofreceConLaPlanilla,
+  vaEnElFiniquito,
+  type EdicionDeReintegro,
+} from '../../composables/descuentos/reintegro-de-descuento';
 import { fechaDeHoy } from '../../composables/cifras/fecha-de-hoy';
 
 /** Los datos de un reintegro; el medio de pago solo se pide cuando la empresa los paga por Bancos. */
@@ -13,28 +19,33 @@ const props = defineProps<{
   errores: Record<string, string>;
   cuentas: OpcionBuscable<string>[];
   chequeras: OpcionBuscable<string>[];
+  /** Tiene permiso de sacar el dinero; sin él solo puede dejarlo por pagar. */
+  puedePagar: boolean;
 }>();
 const edicion = defineModel<EdicionDeReintegro>({ required: true });
 const hoy = fechaDeHoy();
 const maximo = computed(() => (edicion.value.descuento ? maximoAReintegrar(edicion.value.descuento) : 0));
-const formas = [
-  { valor: 'cheque' as const, texto: 'Cheque' },
-  { valor: 'transferencia' as const, texto: 'Transferencia' },
-];
-const sinMedios = computed(() =>
-  edicion.value.forma === 'cheque' ? props.chequeras.length === 0 : props.cuentas.length === 0,
-);
+const POR_PAGAR = { valor: 'por_banco' as const, texto: 'Dejarlo por pagar (lo paga otra persona)' };
+const formas = computed(() => [
+  ...(props.puedePagar
+    ? [
+        { valor: 'cheque' as const, texto: 'Cheque' },
+        { valor: 'transferencia' as const, texto: 'Transferencia' },
+      ]
+    : []),
+  POR_PAGAR,
+]);
+const sinMedios = computed(() => {
+  if (edicion.value.forma === 'por_banco') return false;
+  return edicion.value.forma === 'cheque' ? props.chequeras.length === 0 : props.cuentas.length === 0;
+});
 </script>
 
 <template>
   <div class="space-y-3">
     <h3 class="text-sm font-semibold">Devolver lo descontado de más</h3>
     <p class="rounded-xl bg-tierra-50 p-3 text-sm text-tierra-700 dark:bg-tierra-800/60 dark:text-tierra-200">
-      {{
-        edicion.porBancos
-          ? 'La empresa paga los reintegros por Bancos.'
-          : 'El reintegro se paga con la siguiente planilla, como un ingreso que no es salario.'
-      }}
+      {{ edicion.porBancos ? 'La empresa paga los reintegros por Bancos.' : comoSePagaSinBancos(edicion) }}
     </p>
     <div class="grid gap-3 sm:grid-cols-2">
       <CampoTexto
@@ -55,7 +66,21 @@ const sinMedios = computed(() =>
         :error="errores.fecha"
       />
     </div>
-    <template v-if="edicion.porBancos">
+    <CampoInterruptor
+      v-if="edicion.porBancos && ofreceConLaPlanilla(edicion)"
+      v-model="edicion.conLaPlanilla"
+      :etiqueta="
+        edicion.descuento?.seDevuelveConElFiniquito
+          ? 'Devolverlo con el finiquito'
+          : 'Devolverlo con la próxima planilla'
+      "
+      :descripcion="
+        edicion.descuento?.seDevuelveConElFiniquito
+          ? 'La relación ya terminó: va en el finiquito o en una complementaria.'
+          : 'Bancos pide aprobación para este pago.'
+      "
+    />
+    <template v-if="edicion.porBancos && !vaEnElFiniquito(edicion)">
       <CampoSelector v-model="edicion.forma" etiqueta="Forma de pago" requerido :opciones="formas" />
       <CampoSelector
         v-if="edicion.forma === 'transferencia'"
@@ -67,7 +92,7 @@ const sinMedios = computed(() =>
         :error="errores.cuentaBancariaId"
       />
       <CampoSelector
-        v-else
+        v-else-if="edicion.forma === 'cheque'"
         v-model="edicion.chequeraId"
         etiqueta="Chequera"
         requerido
@@ -79,13 +104,8 @@ const sinMedios = computed(() =>
         No hay {{ edicion.forma === 'cheque' ? 'chequeras con cheques disponibles' : 'cuentas en quetzales' }} que usted
         pueda usar. Pida acceso en Bancos o que otra persona registre el reintegro.
       </p>
-      <CampoInterruptor
-        v-if="edicion.pideAprobacion"
-        v-model="edicion.conLaPlanilla"
-        etiqueta="Devolverlo con la próxima planilla"
-        descripcion="Bancos pide aprobación para este pago. Con la relación terminada, va en el finiquito o en una complementaria."
-      />
       <CampoTexto
+        v-if="edicion.forma !== 'por_banco'"
         v-model="edicion.referencia"
         etiqueta="Referencia (opcional)"
         :longitud-maxima="60"

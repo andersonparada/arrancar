@@ -1,3 +1,5 @@
+import { ANTICIPO_PAGADO_NO_SE_CORRIGE, textoDeYaDescontado } from './textos-de-descuento.js';
+import type { ClaseDeDescuento } from './datos-de-descuento.js';
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 
 /** Un dato del descuento programado no cumple sus reglas (`docs/modulos/diseno-planilla.md` §3.10 y §23.3). */
@@ -35,7 +37,7 @@ export class DescuentoSinAutorizacion extends DatoInvalido {
 
   constructor() {
     super(
-      'Un préstamo, una cuota sindical o un descuento voluntario necesita la autorización escrita del trabajador (CT art. 61): confirme que la tiene.',
+      'Un préstamo, una cuota sindical o un descuento voluntario necesita la autorización escrita del trabajador: confirme que la tiene.',
     );
   }
 }
@@ -49,12 +51,11 @@ export class ConceptoNoSirveParaElDescuento extends DatoInvalido {
   }
 }
 
-/** El descuento ya descontó en planillas: no se edita ni se anula, solo se termina. */
 export class DescuentoConAplicaciones extends ReglaDeNegocioInfringida {
   readonly codigo = 'descuento_con_aplicaciones';
 
-  constructor() {
-    super('El descuento ya se aplicó en planillas: no se puede editar ni anular, solo terminar.');
+  constructor(clase: ClaseDeDescuento) {
+    super(textoDeYaDescontado(clase));
   }
 }
 
@@ -115,7 +116,7 @@ export class AnticipoPagadoNoSeCorrige extends ReglaDeNegocioInfringida {
   readonly codigo = 'anticipo_pagado_no_se_corrige';
 
   constructor() {
-    super('Un anticipo con su pago registrado no se corrige: termínelo o anúlelo y registre otro.');
+    super(ANTICIPO_PAGADO_NO_SE_CORRIGE);
   }
 }
 
@@ -270,5 +271,15 @@ export class CambioDeSubtipoConMonto extends ReglaDeNegocioInfringida {
 
   constructor() {
     super('No cambie el monto total en la misma corrección que cambia de qué es la deuda.', { campo: 'montoTotal' });
+  }
+}
+
+/** La condonación ya está anulada o una de sus novedades queda fuera del alcance de quien la anula (§37.20). */
+export class CondonacionNoAnulable extends ReglaDeNegocioInfringida {
+  constructor(
+    readonly codigo: 'condonacion_ya_anulada' | 'condonacion_fuera_de_alcance' | 'quien_condono_no_anula',
+    mensaje: string,
+  ) {
+    super(mensaje);
   }
 }

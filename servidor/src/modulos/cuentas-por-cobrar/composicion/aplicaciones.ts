@@ -14,18 +14,22 @@ import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-medi
 import { LibroDeVentasEnMediador } from '../infraestructura/libro-de-ventas-en-mediador.js';
 import { ConsultasDeAplicacionesDrizzle } from '../infraestructura/persistencia/consultas-de-aplicaciones.drizzle.js';
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
+import { LiberacionesDeSaldoDrizzle } from '../infraestructura/persistencia/liberaciones-de-saldo.drizzle.js';
 import { MovimientosDeDocumentosDrizzle } from '../infraestructura/persistencia/movimientos-de-documentos.drizzle.js';
 import { RepositorioDeAplicacionesDrizzle } from '../infraestructura/persistencia/repositorio-de-aplicaciones.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
 import { SaldosAlCorteDrizzle } from '../infraestructura/persistencia/saldos-al-corte.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
 
-/** Aplicar un abono a mano: además lee la carga inicial, por la fecha mínima. */
-function aplicarAbono(comunes: Omit<DependenciasDeAplicar, 'consultas' | 'cargaInicial'>): AplicarAbono {
+/** Aplicar un abono a mano: además lee la carga inicial y desde cuándo quedó libre el dinero, por la fecha mínima. */
+function aplicarAbono(
+  comunes: Omit<DependenciasDeAplicar, 'consultas' | 'cargaInicial' | 'liberaciones'>,
+): AplicarAbono {
   return new AplicarAbono({
     ...comunes,
     consultas: new ConsultasDeDocumentosDrizzle(),
     cargaInicial: new CargaInicialEnMediador(),
+    liberaciones: new LiberacionesDeSaldoDrizzle(),
   });
 }
 

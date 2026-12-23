@@ -5,14 +5,17 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
+  fraseDeParcela,
   medicionDeUnProducto,
   numeroDeCosecha,
   productoEnUnaLinea,
 } from '../../composables/cosechas/detalles-de-cosecha';
+import { usarPedirParcela } from '../../composables/cosechas/usar-pedir-parcela';
 import type { Cosecha } from '../../servicios/cosechas.api';
 
 /** Lo que se ve al guardar: el número, lo que entró a la bodega, los avisos del servidor y qué hacer ahora. */
 defineProps<{ cosecha: Cosecha }>();
+const pedirParcela = usarPedirParcela();
 const emit = defineEmits<{ otraIgual: []; irALaLista: []; volverACampo: [] }>();
 const encabezado = ref<HTMLElement | null>(null);
 
@@ -28,6 +31,9 @@ onMounted(() => encabezado.value?.focus());
         <h2 ref="encabezado" tabindex="-1" class="text-lg font-semibold outline-none" role="status">
           Cosecha {{ numeroDeCosecha(cosecha) }} registrada
         </h2>
+        <p v-if="fraseDeParcela(cosecha, pedirParcela())" class="text-sm font-medium">
+          {{ fraseDeParcela(cosecha, pedirParcela()) }}
+        </p>
         <p class="text-sm text-tierra-600 dark:text-tierra-300">
           Entró a {{ cosecha.bodegaNombre }} desde {{ cosecha.cicloCodigo
           }}<template v-if="cosecha.costoTotal !== null"

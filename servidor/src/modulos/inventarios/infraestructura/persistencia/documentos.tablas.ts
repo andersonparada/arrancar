@@ -159,6 +159,12 @@ const indicesUnicos = (t: Columnas) => [
   uniqueIndex('documentos_origen_unico')
     .on(t.empresaId, t.clase, t.moduloDeOrigen, t.documentoDeOrigenId)
     .where(sql`${t.moduloDeOrigen} is not null and ${t.estado} = 'vigente'`),
+  /** `documentos_origen_unico` es por clase: esta impide un ajuste y una salida especial del mismo origen (VCJ-4j). */
+  uniqueIndex('documentos_reclasificacion_unica')
+    .on(t.empresaId, t.moduloDeOrigen, t.documentoDeOrigenId)
+    .where(
+      sql`${t.clase} in ('ajuste', 'salida_especial') and ${t.moduloDeOrigen} is not null and ${t.estado} = 'vigente'`,
+    ),
   uniqueIndex('documentos_saldo_inicial_por_bodega_unico')
     .on(t.empresaId, t.bodegaId)
     .where(sql`${t.clase} = 'saldo_inicial' and ${t.estado} = 'vigente'`),

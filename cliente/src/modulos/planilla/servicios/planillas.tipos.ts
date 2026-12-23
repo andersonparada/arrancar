@@ -79,6 +79,8 @@ export interface AvisoDeRecibo {
   causa?: string;
   /** Con `cuota_del_mes_con_faltante`: lo que falta de la cuota; no llega sin ver embargos o montos. */
   monto?: string;
+  /** A qué ficha ir para corregir lo que dice el aviso. */
+  enlace?: { trabajadorId: string };
 }
 
 /** Lo que un embargo del finiquito tomó de cada fuente, en texto de dinero. */
@@ -140,14 +142,19 @@ export interface Recibo {
 
 export interface CambioDeLaFicha {
   papel: PapelDeInterviniente;
-  trabajadorId: string;
+  /** `null` en el reparto de una cuadrilla: es de varias personas. */
+  trabajadorId: string | null;
+  /** En un reparto, el nombre de la cuadrilla. */
   nombreDelTrabajador: string;
   localidadId: string | null;
   usuarioId: string;
   nombreDelUsuario: string;
   en: string;
   referenciaId: string | null;
+  reparto?: { cuadrilla: string; fecha: string; personas: number; altas: number };
 }
+
+export type { JornadaPendiente, JornadasDeLaPlanilla } from './jornadas.tipos';
 
 /** La ficha de aprobación: qué cambió desde la última planilla aprobada y qué pide revisar. */
 export interface FichaDeAprobacion {
@@ -168,6 +175,8 @@ export interface PersonaSinRecibo {
   codigo: string;
   /** La fecha que explica el motivo: la de fin de la relación que hay que liquidar primero. */
   fecha?: string;
+  /** Por qué quedó fuera y qué hacer; sin él, no tenía nada que pagar. */
+  aviso?: string;
 }
 
 /** Lo que responde calcular: la planilla con sus totales y quienes quedaron sin recibo. */
@@ -179,6 +188,7 @@ export interface ResultadoDelCalculo {
 
 export interface DatosDeAprobacion {
   motivoBajoMinimo?: string | null;
+  motivoJornadasSinRepartir?: string | null;
   motivoSinDocumento?: string | null;
 }
 
@@ -190,6 +200,8 @@ export interface DatosDeAnulacion {
 export interface DatosDeAjusteDeLinea {
   monto: string;
   motivo: string;
+  /** Número o fecha del papel en que la persona pidió pagar antes de su plan. */
+  peticionDePagoAnticipado?: string;
 }
 
 /** La planilla de finiquito recién creada y lo que la empresa debe tener presente al liquidar (el embargo judicial). */

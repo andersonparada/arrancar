@@ -1,7 +1,7 @@
 /**
  * Cultivos llega a Contabilidad por Inventarios y Activos fijos (CU-CT-b, §9.3): los insumos aplicados y la cosecha contra
  * el inventario del tipo de cada artículo, la plantación en producción al activo de su clase, y el cierre del ciclo, que
- * espera en la bandeja a que Inventarios reparta su ajuste (CT-INV-b).
+ * se contabiliza con el reparto por salida de Inventarios (CU-CT-c).
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
@@ -55,7 +55,7 @@ describe('insumos y cosecha', () => {
     expect(await saldoDeLaCuenta(cuentas.materia)).toBe(materia);
   });
 
-  it('la cosecha entra al inventario de producto terminado, anularla la deshace y el cierre espera', async () => {
+  it('la cosecha entra al inventario de producto terminado, anularla la deshace y el cierre se contabiliza', async () => {
     const cicloId = await nuevoCiclo();
     await aplicar(cicloId);
     const antes = await saldos();
@@ -74,16 +74,16 @@ describe('insumos y cosecha', () => {
     expect(await saldos()).toEqual(antes);
 
     expect((await cosechar()).estado).toBe(201);
+    const conLaCosecha = await saldos();
     const cierre = await propietario.post(`${RUTA_DE_CICLOS}/${cicloId}/cerrar`, { fecha: '2026-09-30' });
     expect(cierre.estado, JSON.stringify(cierre.cuerpo)).toBe(200);
-    expect(await hechosDe('cultivos.ciclo_cerrado')).toEqual([
-      { estado: 'con_error', error_codigo: 'cierre_pendiente_de_inventarios' },
-    ]);
+    expect(await hechosDe('cultivos.ciclo_cerrado')).toEqual([{ estado: 'contabilizado', error_codigo: null }]);
+    // Cerrado el ciclo, «en proceso» queda como estaba antes de sembrarlo.
+    expect(await saldoDeLaCuenta(cuentas.enProceso)).toBe(antes[0]! - 2_000);
     const reabierto = await propietario.post(`${RUTA_DE_CICLOS}/${cicloId}/reabrir`, { motivo: 'Faltó un costo' });
     expect(reabierto.estado, JSON.stringify(reabierto.cuerpo)).toBe(200);
-    expect(await hechosDe('cultivos.ciclo_reabierto')).toEqual([
-      { estado: 'con_error', error_codigo: 'alta_por_contabilizar' },
-    ]);
+    expect(await hechosDe('cultivos.ciclo_reabierto')).toEqual([{ estado: 'contabilizado', error_codigo: null }]);
+    expect(await saldos()).toEqual(conLaCosecha);
   });
 
   it('una anulación cuya alta quedó sin enlace no se da por resuelta', async () => {

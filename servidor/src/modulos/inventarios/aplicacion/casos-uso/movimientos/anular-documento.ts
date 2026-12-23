@@ -2,6 +2,10 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import type { MovimientoDelKardex } from '../../../dominio/costeo/movimientos-del-kardex.js';
+import {
+  avisoAlAnularUnaReclasificacion,
+  quedoDeUnaVentaAnulada,
+} from '../../../dominio/anulacion-de-reclasificacion.js';
 import { TIPO_DE_MOVIMIENTO_POR_CLASE, type ClaseDeDocumento } from '../../../dominio/documento.js';
 import { DocumentoInvalido, DocumentoYaAnulado, MesCerrado } from '../../../dominio/errores-de-kardex.js';
 import { DocumentoDeOtroModulo } from '../../../dominio/errores-de-venta.js';
@@ -45,7 +49,7 @@ export interface AnulacionPedida {
   motivo: string;
   /**
    * El módulo que pide anular por la orden de su origen (A-14). Un documento con `modulo_de_origen` solo se anula con
-   * ese mismo módulo aquí; sin él (la ruta de Inventarios) se rechaza.
+   * ese mismo módulo aquí; sin él (la ruta de Inventarios) se rechaza, salvo lo que dejó una venta anulada (J-P1).
    */
   moduloDelOrigen?: string;
 }
@@ -55,6 +59,20 @@ export function motivoValido(motivo: string): string {
   if (!limpio) throw new DocumentoInvalido('Escriba el motivo de la anulación.');
   if (limpio.length > 300) throw new DocumentoInvalido('El motivo no puede pasar de 300 caracteres.');
   return limpio;
+}
+
+/** S-21: con la ruta de Inventarios solo pasa lo que no tiene origen y lo que dejó una venta anulada. */
+function exigirDelOrigen(documento: DocumentoGuardado, moduloDelOrigen: string | undefined): void {
+  const { moduloDeOrigen } = documento;
+  if (!moduloDeOrigen || moduloDeOrigen === moduloDelOrigen) return;
+  if (!moduloDelOrigen && quedoDeUnaVentaAnulada(documento)) return;
+  throw new DocumentoDeOtroModulo(moduloDeOrigen);
+}
+
+/** El que dejó una venta anulada responde recordando que la existencia volvió a subir. */
+function conAvisoDeReclasificacion(dto: DocumentoDto): DocumentoDto {
+  if (!quedoDeUnaVentaAnulada(dto)) return dto;
+  return { ...dto, avisos: [avisoAlAnularUnaReclasificacion({ bodega: dto.bodegaNombre ?? '', fecha: dto.fecha })] };
 }
 
 /** Anula un documento vigente de una clase (§3.8): sus movimientos dejan de valer y el costo se recalcula. */
@@ -89,7 +107,7 @@ export class AnularDocumento {
       await publicadorEventos.publicar(eventos);
       return consultas.documento(pedido.documentoId);
     });
-    return documentoSegunLaVista(dto, vista);
+    return documentoSegunLaVista(conAvisoDeReclasificacion(dto), vista);
   }
 
   /**
@@ -126,9 +144,7 @@ export class AnularDocumento {
     const documento = await this.buscar(documentoId);
     if (documento.bodegaId) await this.dependencias.conteoEnCurso.exigirLibre(documento.bodegaId);
     await this.exigirVigenteYAbierto(documento);
-    if (documento.moduloDeOrigen && documento.moduloDeOrigen !== moduloDelOrigen) {
-      throw new DocumentoDeOtroModulo(documento.moduloDeOrigen);
-    }
+    exigirDelOrigen(documento, moduloDelOrigen);
     await this.guardia(documento);
     return { documento, movimientos };
   }

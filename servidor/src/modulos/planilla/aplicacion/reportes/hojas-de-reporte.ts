@@ -32,24 +32,32 @@ function hojaDeLosDatos(reporte: ReporteTabular): HojaSimple {
   };
 }
 
-/** Una sección aparte va en su hoja, con sus notas al pie y sin fila de totales. */
-function hojaDeUnaSeccion({ titulo, columnas, filas, notas }: SeccionDeReporte): HojaSimple {
+/** La fila de totales, rotulada en la primera columna; sin totales, ninguna. */
+const filasDeTotales = (totales: FilaDeReporte | null | undefined, columnas: ColumnaDeReporte[]): unknown[][] =>
+  totales ? [filaDeExcel({ ...totales, [columnas[0]!.clave]: 'Totales' }, columnas)] : [];
+
+/** Una sección aparte va en su hoja, con su subtotal si lo tiene y sus notas al pie. */
+function hojaDeUnaSeccion({ titulo, columnas, filas, notas, totales }: SeccionDeReporte): HojaSimple {
   const pie = notas.map((nota) => [`Nota: ${nota}`]);
+  const cuerpo = filas.map((fila) => filaDeExcel(fila, columnas));
   return {
     nombre: titulo.slice(0, 31),
     encabezados: columnas.map((columna) => columna.titulo),
-    filas: [...filas.map((fila) => filaDeExcel(fila, columnas)), ...pie],
+    filas: [...cuerpo, ...filasDeTotales(totales, columnas), ...pie],
   };
 }
 
-/** Las hojas del Excel de un reporte: el cuerpo con su fila de totales, una hoja por sección aparte y los datos de la empresa y del período. */
+/**
+ * Las hojas del Excel de un reporte: el cuerpo con su fila de totales, una hoja por sección aparte y los datos de la
+ * empresa y del período. Un reporte que es solo secciones (sin columnas propias) no lleva hoja de cuerpo.
+ */
 export function hojasDeReporte(reporte: ReporteTabular): HojaSimple[] {
   const { columnas, filas, totales } = reporte;
   const cuerpo = filas.map((fila) => filaDeExcel(fila, columnas));
-  const pie = totales ? [filaDeExcel({ ...totales, [columnas[0]!.clave]: 'Totales' }, columnas)] : [];
-  return [
-    { nombre: 'Reporte', encabezados: columnas.map((columna) => columna.titulo), filas: [...cuerpo, ...pie] },
-    ...reporte.secciones.map(hojaDeUnaSeccion),
-    hojaDeLosDatos(reporte),
-  ];
+  const principal = {
+    nombre: 'Reporte',
+    encabezados: columnas.map((columna) => columna.titulo),
+    filas: [...cuerpo, ...filasDeTotales(totales, columnas)],
+  };
+  return [...(columnas.length ? [principal] : []), ...reporte.secciones.map(hojaDeUnaSeccion), hojaDeLosDatos(reporte)];
 }

@@ -18,6 +18,7 @@ export const unicos = (t: T) => [
 
 export const indices = (t: T) => [
   index('ventas_fecha_clase_idx').on(t.empresaId, t.fecha, t.clase),
+  index('ventas_fecha_de_entrega_idx').on(t.empresaId, t.fechaDeEntrega, t.clase),
   index('ventas_turno_idx').on(t.turnoId),
   index('ventas_cliente_idx').on(t.empresaId, t.clienteId, t.fecha),
   index('ventas_por_certificar_idx')

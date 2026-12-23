@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import type { SolicitudDeMovimiento } from '../../dto/movimiento.dto.js';
 
 /** Lo que identifica un retiro, un gasto o una compra para ligarle la autorización de otra persona. */
 export interface OperacionDeMovimiento {
@@ -23,4 +24,14 @@ export function hashDeMovimiento({ accion, cajaId, turnoId, medioId, montoEnCent
 /** El hash de `anular_arqueo|cajaId|arqueoId` para la autorización de otra persona al anular un arqueo. */
 export function hashDeAnulacionDeArqueo(cajaId: string, arqueoId: string): string {
   return sha256(['anular_arqueo', cajaId, arqueoId]);
+}
+
+/**
+ * La huella de lo pedido al registrar un movimiento, sin la clave ni la autorización: con la misma clave, un contenido
+ * distinto no es un reintento.
+ */
+export function hashDelContenidoDelMovimiento(solicitud: SolicitudDeMovimiento): string {
+  const { tipo, turnoId, medioId, monto, conceptoId, descripcion, referencia, fotoArchivoId, compra } = solicitud;
+  const contenido = [tipo, turnoId, medioId, monto, conceptoId, descripcion, referencia, fotoArchivoId, compra];
+  return createHash('sha256').update(JSON.stringify(contenido)).digest('hex');
 }

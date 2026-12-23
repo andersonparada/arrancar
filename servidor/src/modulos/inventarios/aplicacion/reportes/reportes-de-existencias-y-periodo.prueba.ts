@@ -174,11 +174,14 @@ describe('ajustes y faltantes', () => {
       articuloNombre: 'Uno',
       cantidad: -1_0000n,
       tieneSoporte: true,
+      origen: 'venta_anulada',
+      aprobadoPorNombre: 'Ana Paz',
+      autoaprobada: false,
     };
     escenario.lecturas.ajustes = [
       { ...base, causa: 'robo_o_hurto', requiereFactura: false, felAnotada: false },
       { ...base, causa: 'sin_causa_exceptuada', requiereFactura: true, felAnotada: false },
-      { ...base, causa: 'sin_causa_exceptuada', requiereFactura: true, felAnotada: true },
+      { ...base, causa: 'sin_causa_exceptuada', requiereFactura: true, felAnotada: true, autoaprobada: true },
     ];
 
     const reporte = await new ReporteDeAjustesYFaltantes(escenario.dependencias).ejecutar(
@@ -191,6 +194,11 @@ describe('ajustes y faltantes', () => {
       'No aplica',
       'Pendiente',
       'Anotada',
+    ]);
+    expect(reporte.filas.filter((f) => !f.esTotal).map((f) => [f.celdas['origen'], f.celdas['autorizo']])).toEqual([
+      ['Por venta anulada', 'Ana Paz'],
+      ['Por venta anulada', 'Ana Paz'],
+      ['Por venta anulada', 'Ana Paz (autoaprobada)'],
     ]);
     expect(reporte.filas.filter((f) => f.esTotal).map((f) => f.grupo)).toEqual([
       'Robo o hurto',

@@ -1,5 +1,5 @@
 import type { ContextoDeCalculo } from './contexto.js';
-import { basesDe, esDelParDeCondonacion } from './bases.js';
+import { basesDe } from './bases.js';
 import { calcularIgssLaboral } from './cuotas.js';
 import { lineaDe } from './lineas.js';
 import type { LineaCalculada } from './salida.js';
@@ -11,12 +11,9 @@ import type { LineaCalculada } from './salida.js';
  * patrono, `igss_laboral_asumida`, lleva el resto; la declaración del IGSS la incluye completa. Si la cuota se bajó a mano,
  * lo asumido es la cuota legal menos la descontada.
  *
- * Por ahora se aplica solo al recibo que lleva el par de una condonación (y al finiquito, en su propio paso); extenderla a
- * todos los recibos es E4 de PL-8g (§37.18).
+ * Vale en todo recibo que cotiza (E4, §37.18): la diferencia nunca se le cobra después al trabajador.
  */
 export function asumirLaCuotaLaboral(lineas: LineaCalculada[], contexto: ContextoDeCalculo): LineaCalculada[] {
-  if (!lineas.some((linea) => esDelParDeCondonacion(linea) && linea.tipo === 'ingreso' && linea.monto > 0))
-    return lineas;
   const cuota = lineas.find((linea) => linea.naturaleza === 'igss_laboral');
   if (cuota === undefined) return lineas;
   const falta = loQueFaltaDeLaCuota(cuota, calcularIgssLaboral(contexto, basesDe(lineas).seguridadSocial));

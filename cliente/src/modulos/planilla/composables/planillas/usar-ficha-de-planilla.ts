@@ -9,6 +9,7 @@ import { agruparAvisos, recibosPorRevisar } from './avisos-de-recibo';
 import { costoDeLaPlanilla } from './costo-de-planilla';
 import { ajusteDe } from './edicion-de-ajuste';
 import { accionesDeLaPlanilla, type AccionesDeLaPlanilla } from './edicion-de-planilla';
+import { cuantasPendientes } from './jornadas-de-la-planilla';
 import { conteoDePagos } from '../pagos/seleccion-de-recibos';
 import { pestanasDeLaPlanilla } from './pestanas-de-planilla';
 import { sugerenciaDeLaPlanilla } from './sugerencia-de-la-planilla';
@@ -33,6 +34,7 @@ function usarDatosDeLaFicha(carga: Carga) {
     pagos: computed(() => carga.ficha.value?.pagos ?? null),
     cambios: computed(() => carga.ficha.value?.cambios ?? null),
     computos: computed(() => carga.ficha.value?.computos ?? null),
+    jornadas: computed(() => carga.ficha.value?.jornadas ?? null),
     acciones: computed(() => (planilla.value ? accionesDeLaPlanilla(planilla.value) : null)),
     costo: computed(() => (planilla.value ? costoDeLaPlanilla(planilla.value) : null)),
     avisos: computed(() => agruparAvisos(recibos.value)),
@@ -89,6 +91,7 @@ function usarPestanas(datos: Datos, veNovedades: boolean) {
       veNovedades,
       pagos: pagosParaLaPestana(datos),
       computos: datos.computos.value === null ? null : datos.computos.value.length,
+      jornadas: cuantasPendientes(datos.jornadas.value),
     }),
   );
 }
@@ -99,7 +102,7 @@ function usarVentanasDeLaFicha(datos: Datos, acciones: { planillaId: string; rec
   const nombres = usarNombresDePlanilla();
   return {
     ...nombres,
-    aprobacion: usarAprobacion(datos.planilla, datos.cambios, recargar),
+    aprobacion: usarAprobacion(datos.planilla, datos, recargar),
     anulacion: usarAnulacion(datos.planilla, recargar),
     ajuste: usarAjusteDeLinea(datos.planilla, recargar),
     abrirAjuste: (recibo: Recibo, linea: LineaDeRecibo) =>

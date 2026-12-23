@@ -19,13 +19,17 @@ function usarPeticionDeReporte() {
   const error = ref('');
   let pedido = 0;
 
+  const visto = ref<PeriodoDeReporte | null>(null);
+
   async function pedir(clave: string, periodo: PeriodoDeReporte): Promise<void> {
     const mio = ++pedido;
     cargando.value = true;
     error.value = '';
     try {
       const traido = await apiReportesDePlanilla.obtener(clave, periodo);
-      if (mio === pedido) reporte.value = traido;
+      if (mio !== pedido) return;
+      reporte.value = traido;
+      visto.value = periodo;
     } catch (fallo) {
       if (mio !== pedido) return;
       reporte.value = null;
@@ -35,8 +39,13 @@ function usarPeticionDeReporte() {
     }
   }
 
-  return { reporte, cargando, error, pedir };
+  return { reporte, cargando, error, pedir, visto };
 }
+
+const conFiltro = (periodo: PeriodoDeReporte, soloAtrasados: boolean): PeriodoDeReporte => ({
+  ...periodo,
+  ...(soloAtrasados ? { soloAtrasados } : {}),
+});
 
 /**
  * Un reporte de Planilla por su clave y período. Se arma al abrir y cada vez que se pide. El error del período solo
@@ -48,32 +57,31 @@ export function usarReporteTabular(clave: Ref<string>) {
   const intentado = ref(false);
   const errorDeFechas = computed(() => (intentado.value ? errorDelPeriodo(periodo) : null));
 
+  const soloAtrasados = ref(false);
+
   async function generar(): Promise<void> {
     intentado.value = true;
-    if (!errorDelPeriodo(periodo)) await peticion.pedir(clave.value, { ...periodo });
+    if (!errorDelPeriodo(periodo)) await peticion.pedir(clave.value, conFiltro(periodo, soloAtrasados.value));
   }
 
-  function elegirPeriodo(nuevo: PeriodoDeReporte): void {
-    Object.assign(periodo, nuevo);
-    void generar();
-  }
+  const elegirPeriodo = (nuevo: PeriodoDeReporte) => void (Object.assign(periodo, nuevo), generar());
 
   function empezar(): void {
     Object.assign(periodo, periodoPorOmision(new Date()));
     peticion.reporte.value = null;
     peticion.error.value = '';
-    intentado.value = false;
+    intentado.value = soloAtrasados.value = false;
     void generar();
   }
 
   onMounted(empezar);
   watch(clave, empezar);
-  const { reporte, cargando, error } = peticion;
-  return { periodo, reporte, cargando, error, errorDeFechas, generar, elegirPeriodo };
+  const { reporte, cargando, error, visto } = peticion;
+  return { periodo, soloAtrasados, visto, reporte, cargando, error, errorDeFechas, generar, elegirPeriodo };
 }
 
 /** El Excel del reporte que se está viendo (con su período, no con lo que haya quedado escrito en el filtro); el botón se bloquea mientras se genera para no gastar el límite por minuto. */
-export function usarExcelDeReporte(reporte: Ref<ReporteTabular | null>) {
+export function usarExcelDeReporte(reporte: Ref<ReporteTabular | null>, filtro?: Ref<PeriodoDeReporte | null>) {
   const avisos = usarAvisos();
   const exportando = ref(false);
 
@@ -82,7 +90,9 @@ export function usarExcelDeReporte(reporte: Ref<ReporteTabular | null>) {
     if (exportando.value || !visto) return;
     exportando.value = true;
     try {
-      guardarArchivo(await apiReportesDePlanilla.exportar(visto.clave, { desde: visto.desde, hasta: visto.hasta }));
+      const periodo = { desde: visto.desde, hasta: visto.hasta };
+      const atrasados = filtro?.value?.soloAtrasados ? { soloAtrasados: true } : {};
+      guardarArchivo(await apiReportesDePlanilla.exportar(visto.clave, { ...periodo, ...atrasados }));
     } catch (fallo) {
       avisos.error(textoDelFallo(fallo));
     } finally {

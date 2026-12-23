@@ -37,6 +37,7 @@ async function sembrarVolumen(): Promise<void> {
      select $1, $2, 1000 + g, '2026-11-01', '2026-12-01' from generate_series(1, ${DOCUMENTOS / 100}) g`,
     [empresaId, proveedorId],
   );
+  await analizar('documentos', 'contrasenas');
   await consultar(
     `with d as (select id, row_number() over (order by numero) rn from cuentas_por_pagar.documentos where numero like 'VOL%'),
           c as (select id, row_number() over (order by numero) rn from cuentas_por_pagar.contrasenas where numero > 1000)
@@ -44,32 +45,38 @@ async function sembrarVolumen(): Promise<void> {
      select $1, $2, c.id, d.id from d join c on c.rn = ((d.rn - 1) / 100) + 1`,
     [empresaId, proveedorId],
   );
+  await analizar('contrasena_documentos');
+  await sembrarPagos();
+}
+
+/** Los pagos y su aplicación, uno por documento y dos en los primeros 10,000. */
+async function sembrarPagos(): Promise<void> {
   await consultar(
-    `with base as (
-       select g, cd.documento_id, cd.contrasena_id, gen_random_uuid() as pago_id
-         from generate_series(1, ${PAGOS}) g
-         join (select documento_id, contrasena_id, row_number() over (order by documento_id) rn
-                 from cuentas_por_pagar.contrasena_documentos where proveedor_id = $2) cd
-           on cd.rn = ((g - 1) % ${DOCUMENTOS}) + 1),
-     pagos_nuevos as (
-       insert into cuentas_por_pagar.pagos (id, empresa_id, proveedor_id, numero, forma, fecha, monto, motivo,
-         con_carga_cerrada)
-       select pago_id, $1, $2, g, 'cuenta_de_apertura', '2026-11-01', 100, 'Volumen', false from base
-       returning id)
-     insert into cuentas_por_pagar.aplicaciones_de_pagos (empresa_id, proveedor_id, pago_id, contrasena_id, cargo_id, monto)
-     select $1, $2, pago_id, contrasena_id, documento_id, 100 from base`,
+    `insert into cuentas_por_pagar.pagos (empresa_id, proveedor_id, numero, forma, fecha, monto, motivo, con_carga_cerrada)
+     select $1, $2, g, 'cuenta_de_apertura', '2026-11-01', 100, 'Volumen', false from generate_series(1, ${PAGOS}) g`,
     [empresaId, proveedorId],
   );
-  await analizarTablasDelVolumen();
+  await analizar('pagos');
+  await consultar(
+    `with cd as (select documento_id, contrasena_id, row_number() over (order by documento_id) rn
+                   from cuentas_por_pagar.contrasena_documentos where proveedor_id = $2)
+     insert into cuentas_por_pagar.aplicaciones_de_pagos (empresa_id, proveedor_id, pago_id, contrasena_id, cargo_id, monto)
+     select $1, $2, p.id, cd.contrasena_id, cd.documento_id, 100
+       from cuentas_por_pagar.pagos p join cd on cd.rn = ((p.numero - 1) % ${DOCUMENTOS}) + 1
+      where p.proveedor_id = $2`,
+    [empresaId, proveedorId],
+  );
+  await analizar('aplicaciones_de_pagos');
 }
 
 /**
- * Las estadísticas deben estar al día en todas las tablas que lee la lista. Sin ellas (el autoanálisis de PostgreSQL
+ * Las estadísticas deben estar al día en todas las tablas que lee la lista, y también entre una siembra y la siguiente:
+ * cada fila nueva revisa sus llaves foráneas en las tablas de antes. Sin ellas (el autoanálisis de PostgreSQL
  * llega tarde) el plan supone una sola contraseña y repite por cada documento un recorrido de las 20,000 filas de
  * `contrasena_documentos`: la lista pasaba de 30 s según el momento en que corría el autoanálisis.
  */
-async function analizarTablasDelVolumen(): Promise<void> {
-  for (const tabla of ['documentos', 'contrasenas', 'contrasena_documentos', 'aplicaciones_de_pagos', 'pagos']) {
+async function analizar(...tablas: string[]): Promise<void> {
+  for (const tabla of tablas) {
     await consultar(`analyze cuentas_por_pagar.${tabla}`);
   }
 }

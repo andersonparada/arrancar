@@ -31,7 +31,7 @@ describe('anular un cobro', () => {
 
   it('devuelve sus retenciones a pendientes en Libro de ventas y suelta el cargo', async () => {
     const [recibo, factura] = [e.recibo(), e.factura()];
-    const retencion = { id: crypto.randomUUID(), cargoId: factura.id, montoCentavos: 500 };
+    const retencion = { id: crypto.randomUUID(), cargoId: factura.id, montoCentavos: 500, fecha: '2026-03-12' };
     e.retencionesAplicadas = [{ ...retencion, retencionRecibidaId: 'retencion-1' }];
     await anular(recibo.id);
     expect(e.retenciones.descontadas).toEqual([{ retencionId: 'retencion-1', cobroId: null, fecha: null }]);

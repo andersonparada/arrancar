@@ -128,6 +128,8 @@ describe('la base de la renta en porcentaje', () => {
 
 describe('la cuenta de cada contrato', () => {
   const cuenta = {
+    arrendante: 'Julio Pérez',
+    producto: 'Maíz',
     numero: 1,
     porcentaje: '20.00',
     base: 'parcela_anotada' as const,
@@ -143,7 +145,8 @@ describe('la cuenta de cada contrato', () => {
     expect(avisosDeLaCuenta(cuenta)).toEqual([
       {
         codigo: 'cuenta_de_la_renta',
-        mensaje: 'Contrato 1: anotado en sus parcelas 60 + repartido por área 20 = 80; el 20 % es 16.',
+        mensaje:
+          'Julio Pérez, contrato 1, Maíz: anotado en sus parcelas 60 + repartido por área 20 = 80; el 20 % es 16.',
       },
       {
         codigo: 'cosecha_repartida_por_area',
@@ -157,6 +160,12 @@ describe('la cuenta de cada contrato', () => {
     const [, aviso] = avisosDeLaCuenta({ ...cuenta, base: 'area_sembrada', anotado: '0.0000', repartido: '65.0000' });
 
     expect(aviso?.mensaje).toBe('La empresa eligió repartir todo por área: de 130 qq, al contrato 1 le tocan 65.');
+  });
+
+  it('sin nada que cuente para el contrato dice que no hay cosecha en sus parcelas', () => {
+    expect(avisosDeLaCuenta({ ...cuenta, anotado: '0.0000', repartido: '0.0000' })).toEqual([
+      { codigo: 'cuenta_de_la_renta', mensaje: 'Julio Pérez, contrato 1: no hay cosecha en sus parcelas.' },
+    ]);
   });
 
   it('no avisa lo estimado si nada se repartió o el contrato cubre todas las parcelas', () => {

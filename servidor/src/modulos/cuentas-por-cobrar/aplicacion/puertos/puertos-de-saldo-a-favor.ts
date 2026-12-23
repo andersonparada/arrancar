@@ -25,6 +25,13 @@ export interface SaldosDeCobros {
   /** Con `bloquear` deja la fila para este caso de uso. */
   buscarAplicacion(id: string, bloquear: boolean): Promise<AplicacionDeSaldo | null>;
   desactivarAplicacion(id: string): Promise<void>;
+  /** Las aplicaciones vigentes de recibos a un cargo, en orden de recibo. */
+  aplicacionesDelCargo(cargoId: string): Promise<AplicacionDeSaldo[]>;
+  /**
+   * Bloquea, en orden de id, los recibos aplicados a lo que se ingresó desde «sin auxiliar» de un documento del libro.
+   * Va antes de bloquear los cargos: es el mismo orden que al aplicar y quitar un saldo a favor.
+   */
+  bloquearCobrosDelDocumento(documentoDeLibroId: string): Promise<void>;
 }
 
 export interface CruceNuevo {

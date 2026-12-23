@@ -46,3 +46,23 @@ export class MovimientoDeAnticipo extends ReglaDeNegocioInfringida {
     super('Ese movimiento respalda el pago de un anticipo de salario: anule el anticipo desde Planilla.');
   }
 }
+
+/** Cuando la separación de funciones bloquea, quien registró el anticipo no lo saca por un retiro (§37.29, 2). */
+export class QuienRegistroNoEntregaElAnticipo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'quien_registro_no_paga_el_anticipo';
+
+  constructor() {
+    super('Quien registró el anticipo no puede asignarlo a un retiro ni entregarlo: debe hacerlo otra persona');
+  }
+}
+
+/** Solo el custodio marca la entrega: si además registró el anticipo, ese retiro no sirve para él. */
+export class CustodioRegistroElAnticipo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'custodio_registro_el_anticipo';
+
+  constructor() {
+    super(
+      'El custodio de este retiro registró el anticipo y no puede entregarlo: asígnelo a un retiro con otro custodio',
+    );
+  }
+}

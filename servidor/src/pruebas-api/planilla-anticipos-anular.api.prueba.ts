@@ -57,6 +57,7 @@ async function efectivoDe(cliente: ClienteApi): Promise<string> {
     trabajadorId: escenario.trabajadorId,
     monto: '300.00',
     forma: 'efectivo_sin_banco',
+    constancia: 'firma',
     pagador: 'Caja de la finca',
   });
   if (registrado.estado !== 201) throw new Error(JSON.stringify(registrado.cuerpo));
@@ -85,6 +86,7 @@ describe('anular un anticipo por pagar (rama a)', () => {
       trabajadorId: escenario.trabajadorId,
       monto: '300.00',
       forma: 'efectivo_sin_banco',
+      constancia: 'firma',
       pagador: 'Caja de la finca',
     });
     const id = registrado.cuerpo.descuento.id;

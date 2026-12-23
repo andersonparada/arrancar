@@ -42,7 +42,8 @@ export class AnularCosecha {
       cosecha.anular({ fecha: hoy, motivo });
       await inventario.anular(operador, { cosechaId, motivo: motivo.trim() });
       await repositorio.guardarAnulacion(cosecha);
-      await this.exigirRentaDentroDelTope(operador, { ciclo, fecha: hoy, antes });
+      const { verContratos = false } = vista;
+      await this.exigirRentaDentroDelTope(operador, { ciclo, fecha: hoy, antes, verContratos });
       await this.revertirCosto(operador, { ciclo, cosecha, fecha: hoy });
       await this.auditar(anterior, motivo.trim());
       return cosechaParaVer(await consultas.obtener(cosechaId), vista);
@@ -56,11 +57,11 @@ export class AnularCosecha {
    */
   private async exigirRentaDentroDelTope(
     operador: Operador,
-    entrada: { ciclo: Ciclo; fecha: string; antes: CuentasDeRentaDelCiclo },
+    entrada: { ciclo: Ciclo; fecha: string; antes: CuentasDeRentaDelCiclo; verContratos: boolean },
   ): Promise<void> {
     const revision = await this.dependencias.renta.revisar(operador, entrada);
     const exceso = revision.topeDuro ? excesoPorLaAnulacion(entrada.antes.cuentas, revision.excesos) : undefined;
-    if (exceso) throw new CosechaConRentaDevengada(exceso);
+    if (exceso) throw new CosechaConRentaDevengada(exceso, entrada.verContratos);
   }
 
   private auditar(anterior: CosechaDto, motivo: string): Promise<void> {

@@ -67,6 +67,18 @@ export interface DatosDeLaCondonacionEnElEvento {
 }
 
 /**
+ * Se anuló una condonación `solo_avisar` registrada por error: Contabilidad da por resueltos el pendiente que dejó el
+ * alta y este mismo hecho. La que puso un ingreso en la planilla no se informa: no hay partida ni pendiente.
+ */
+export interface DatosDeLaCondonacionAnuladaEnElEvento {
+  empresaId: string;
+  descuentoId: string;
+  condonacionId: string;
+  terceroId: string;
+  fecha: string;
+}
+
+/**
  * El patrono le carga al trabajador un daño o una pérdida (CT art. 62, c y d): nace la cuenta por cobrar contra un ingreso.
  * Los demás subtipos no se publican (el préstamo sale de Bancos y la tienda, de Ventas; §37.15, decisión 7).
  */

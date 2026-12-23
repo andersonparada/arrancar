@@ -439,15 +439,64 @@
     {
       "idx": 62,
       "version": "7",
-      "when": 1798045833325,
-      "tag": "0062_cu7h_base_de_la_cosecha",
+      "when": 1798011882090,
+      "tag": "0062_cu5de_pacto_de_la_renta",
       "breakpoints": true
     },
     {
       "idx": 63,
       "version": "7",
-      "when": 1798045836900,
-      "tag": "0063_cu7h_cosechado_por_parcela",
+      "when": 1798037968654,
+      "tag": "0063_cu5de_cosechado_y_renta_del_cierre",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1798047402246,
+      "tag": "0064_cu9d_saldo_inicial_y_fecha_de_inicio",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1798048110754,
+      "tag": "0065_cu_ct_c_recalculos_y_deterioro",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1798048111754,
+      "tag": "0066_cu_ct_c_registrar_recalculos",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1798048112754,
+      "tag": "0067_cu_ct_c_devolver_recalculos",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1798048113754,
+      "tag": "0068_cu_ct_c_parte_del_origen",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1798050143898,
+      "tag": "0069_cu7h_base_de_la_cosecha",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1798050146218,
+      "tag": "0070_cu7h_cosechado_por_parcela",
       "breakpoints": true
     }
   ]

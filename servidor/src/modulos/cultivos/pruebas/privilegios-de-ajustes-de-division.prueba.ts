@@ -43,7 +43,7 @@ describe('ajustes de una división', () => {
     const sql = `select has_function_privilege('arrancar_app', $1, 'EXECUTE') as ok`;
 
     expect(await consultar(sql, ['cultivos.repartir_costo_tardio(uuid)'])).toBe(true);
-    expect(await consultar(sql, ['cultivos.ajustes_a_variacion_del_recalculo(uuid, uuid)'])).toBe(true);
+    expect(await consultar(sql, ['cultivos.ajustes_de_recalculos(uuid[])'])).toBe(true);
     expect(await consultar(sql, ['cultivos.repartir_en_divisiones(uuid, date, date, uuid, uuid, uuid)'])).toBe(false);
     expect(
       await consultar(sql, ['cultivos.repartir_desde_variacion(uuid, date, date, uuid, uuid[], bigint[], uuid)']),

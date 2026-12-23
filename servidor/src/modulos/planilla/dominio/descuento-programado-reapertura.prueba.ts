@@ -29,6 +29,8 @@ const crear = () =>
     ubicacion: { localidadId: 'loc', grupoDePagoId: 'grupo' },
   });
 
+const ANULACION = { fecha: '2026-03-01', usuarioId: '00000000-0000-4000-8000-000000000001' };
+
 describe('reabrir según la causa del cierre (§37.14)', () => {
   const cerradoCon = (cierre: CierreDelDescuento) => {
     const descuento = crear();
@@ -53,7 +55,7 @@ describe('reabrir según la causa del cierre (§37.14)', () => {
 
   it('cada cierre sobrescribe la causa y anular deja la causa anulacion', () => {
     const descuento = crear();
-    descuento.anular('Se capturó por error');
+    descuento.anular('Se capturó por error', ANULACION);
 
     expect(descuento.instantanea().cierre).toEqual({ causa: 'anulacion', abonoId: null });
   });

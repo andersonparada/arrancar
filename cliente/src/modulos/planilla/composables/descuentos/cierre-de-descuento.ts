@@ -1,8 +1,18 @@
-import type { ClaseDeDescuento, Descuento } from '../../servicios/descuentos.tipos';
+import type { ClaseDeDescuento, DatosDeAnulacion, Descuento } from '../../servicios/descuentos.tipos';
+import {
+  anticipoCargado,
+  anticipoQuePuedeSerError,
+  anulacionPorErrorVacia,
+  confirmacionDeMontoMenor,
+  datosPorError,
+  erroresPorError,
+  lineasDelEfectivo,
+  type EdicionDeAnulacionPorError,
+} from './anulacion-por-error';
 
 export type AccionDeCierre = 'terminar' | 'anular';
 
-/** Por qué se anula una deuda con el patrono. No se propone ninguna: la elige la persona. */
+/** Por qué se anula una deuda con el patrono o un anticipo entregado. No se propone ninguna: la elige la persona. */
 export type CausaDeAnulacion = 'registro_por_error' | 'condonacion';
 
 export const CAUSAS_DE_ANULACION: { valor: CausaDeAnulacion; texto: string }[] = [
@@ -19,6 +29,10 @@ export interface EdicionDeCierre {
   persona: string;
   motivo: string;
   causa: CausaDeAnulacion | null;
+  /** Solo al anular por error un anticipo entregado sin Bancos. */
+  porError: EdicionDeAnulacionPorError;
+  /** Con Bancos activo se dice qué hacer con el efectivo que vuelve a la caja. */
+  bancosActivo: boolean;
 }
 
 export const cierreCerrado = (): EdicionDeCierre => ({
@@ -28,20 +42,37 @@ export const cierreCerrado = (): EdicionDeCierre => ({
   persona: '',
   motivo: '',
   causa: null,
+  porError: anulacionPorErrorVacia(),
+  bancosActivo: false,
 });
 
-export const cierreAbierto = (accion: AccionDeCierre, descuento: Descuento, persona: string): EdicionDeCierre => ({
+export const cierreAbierto = (
+  accion: AccionDeCierre,
+  descuento: Descuento,
+  { persona, bancosActivo = false }: { persona: string; bancosActivo?: boolean },
+): EdicionDeCierre => ({
+  bancosActivo,
   abierta: true,
   accion,
   descuento,
   persona,
   motivo: '',
   causa: null,
+  porError: anulacionPorErrorVacia(descuento.montoTotal ?? '', descuento.fechaDePago ?? descuento.fechaDeInicio),
 });
 
-/** Solo al anular una deuda con el patrono hay que decir si fue un error o un perdón. */
+/** Al anular una deuda con el patrono o un anticipo entregado hay que decir si fue un error o un perdón. */
 export const pideCausa = ({ accion, descuento }: Pick<EdicionDeCierre, 'accion' | 'descuento'>): boolean =>
-  accion === 'anular' && descuento?.clase === 'deuda_con_el_patrono';
+  accion === 'anular' &&
+  !!descuento &&
+  (descuento.clase === 'deuda_con_el_patrono' || anticipoQuePuedeSerError(descuento));
+
+/** Un anticipo registrado por error además responde qué pasó con el dinero, salvo el cargado como saldo. */
+export const preguntaPorLaCaja = (edicion: EdicionDeCierre): boolean =>
+  pideCausa(edicion) &&
+  edicion.descuento?.clase === 'anticipo' &&
+  !anticipoCargado(edicion.descuento) &&
+  edicion.causa === 'registro_por_error';
 
 /** Los problemas que se ven sin el servidor, por campo. */
 export function erroresDelCierre(edicion: EdicionDeCierre): Record<string, string> {
@@ -49,8 +80,25 @@ export function erroresDelCierre(edicion: EdicionDeCierre): Record<string, strin
   return {
     ...(problema ? { motivo: problema } : {}),
     ...(pideCausa(edicion) && !edicion.causa ? { causa: 'Elija por qué se anula.' } : {}),
+    ...(preguntaPorLaCaja(edicion) ? erroresPorError(edicion.porError, edicion.descuento!) : {}),
   };
 }
+
+/** El mensaje que hay que confirmar antes de enviar, o `null`. */
+export function confirmacionDelCierre(edicion: EdicionDeCierre): string | null {
+  if (!preguntaPorLaCaja(edicion)) return null;
+  const { porError, descuento, bancosActivo } = edicion;
+  const menor = confirmacionDeMontoMenor(porError, descuento!);
+  if (!menor || !bancosActivo) return menor;
+  return [menor, ...lineasDelEfectivo(porError, descuento!)].join(' ');
+}
+
+/** Lo que se envía al anular. */
+export const datosDeAnulacion = (edicion: EdicionDeCierre): DatosDeAnulacion => ({
+  motivo: edicion.motivo.trim(),
+  ...(pideCausa(edicion) ? { causa: edicion.causa! } : {}),
+  ...(preguntaPorLaCaja(edicion) ? datosPorError(edicion.porError) : {}),
+});
 
 export const LARGO_MINIMO_DEL_MOTIVO = 10;
 export const LARGO_MAXIMO_DEL_MOTIVO = 300;
@@ -80,7 +128,7 @@ export const TEXTOS_DE_CIERRE: Record<AccionDeCierre, { titulo: string; boton: s
   };
 
 const AYUDA_DE_TERMINAR_CUENTA_POR_COBRAR =
-  'Terminar con saldo es perdonar ese saldo al trabajador. Si devolvió el dinero, no lo termine: regístrelo con «Abonos». Si la relación termina, primero descuente el saldo en la liquidación.';
+  'Terminar con saldo es perdonar ese saldo al trabajador. Si devolvió el dinero, no lo termine: regístrelo con «Abonos». Si la relación termina, primero descuente el saldo en la liquidación. No lo use si la persona no recibió el dinero o si la deuda se registró por error: sería perdonarle algo que no debe, y después ya no podría devolverle lo descontado';
 
 const ES_CUENTA_POR_COBRAR: ClaseDeDescuento[] = ['anticipo', 'deuda_con_el_patrono'];
 

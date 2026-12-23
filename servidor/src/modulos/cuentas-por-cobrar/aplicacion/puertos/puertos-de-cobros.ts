@@ -103,6 +103,8 @@ export interface EntornoDelCobro {
   bancosActivo(operador: Operador): Promise<boolean>;
   /** Si el régimen del mes es el general (dato de Libro de compras); sin ese módulo, `false`. */
   regimenGeneral(operador: Operador, fecha: string): Promise<boolean>;
+  /** Si la empresa está inscrita en IVA: solo a ella se le habla de factura. */
+  inscrita(operador: Operador): Promise<boolean>;
 }
 
 export interface ConfiguracionDeCobros {
@@ -125,7 +127,7 @@ export interface AutorizacionesDeOperacion {
 export interface NuevaAplicacionDeCobro {
   cargoId: string;
   montoCentavos: number;
-  /** La del cobro. */
+  /** La del cobro o, si es posterior, el día en que entró el cargo. */
   fecha: string;
 }
 
@@ -223,8 +225,6 @@ export interface ConsultasDeCobros {
   directosDelRango(rango: { desde: string; hasta: string }): Promise<CobroDirectoDelRango[]>;
   /** Por cobro: quién vendió y la clase de las ventas que abonó. Los cobros sin ventas no aparecen. */
   origenDeVentaDe(cobroIds: readonly string[]): Promise<Map<string, OrigenDeVentaDelCobro>>;
-  /** Anticipos de servicio vigentes con saldo a favor y fecha pactada anterior a `hoy` (§24.10-F3). */
-  anticiposDeServicioVencidos(hoy: string): Promise<FilaDeCobro[]>;
 }
 
 /** Las clases de las formas de venta activas de la empresa: de ellas sale la clase que se propone para un anticipo. */

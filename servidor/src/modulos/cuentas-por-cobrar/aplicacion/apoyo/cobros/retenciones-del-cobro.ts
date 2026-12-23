@@ -15,7 +15,9 @@ import {
 } from '../../../dominio/cobros/retencion-de-saldo-inicial.js';
 import type { DocumentoPorCobrar } from '../../../dominio/documento-por-cobrar.js';
 import { CargoNoDisponible } from '../../../dominio/errores-de-aplicaciones.js';
+import { CargoDeRetencionDelLibro } from './cargo-de-retencion-del-libro.js';
 import type { PeticionDeCobro, RetencionNuevaPedida } from './peticion-de-cobro.js';
+import type { ConsultasDeDocumentos } from '../../puertos/puertos-de-consultas.js';
 import {
   RetencionesDeSaldosIniciales,
   type DependenciasDeRetencionesIniciales,
@@ -26,6 +28,13 @@ import {
 export interface RetencionesResueltas {
   retenciones: RetencionPorAplicar[];
   avisos: string[];
+}
+
+/** Una de las ya registradas que pide el cobro. */
+interface ExistentePedida {
+  retencion: RetencionDelClienteParaDestino;
+  cargoId: string | undefined;
+  indice: number;
 }
 
 /** Una retención por informar en Libro de ventas. */
@@ -51,16 +60,19 @@ export interface PlanDeRetenciones {
  */
 export class RetencionesDelCobro {
   private readonly iniciales: RetencionesDeSaldosIniciales;
+  private readonly delLibro: CargoDeRetencionDelLibro;
 
-  constructor(private readonly dependencias: DependenciasDeRetencionesIniciales) {
+  constructor(
+    private readonly dependencias: DependenciasDeRetencionesIniciales & { consultas: ConsultasDeDocumentos },
+  ) {
     this.iniciales = new RetencionesDeSaldosIniciales(dependencias);
+    this.delLibro = new CargoDeRetencionDelLibro(dependencias.consultas);
   }
 
   /** @throws RetencionNoDisponible, RetencionDeOtroCargo, CargoNoDisponible, CargoSinDocumentoDeLibro y afines. */
   async planear(operador: Operador, pedido: PeticionDeCobro): Promise<PlanDeRetenciones> {
     const plan: PlanDeRetenciones = { existentes: [], nuevas: [], iniciales: [], lineas: [] };
-    await this.planearExistentes(operador, pedido, plan);
-    await this.planearNuevas(pedido, plan);
+    await this.planearTodas(operador, pedido, plan);
     return plan;
   }
 
@@ -81,34 +93,42 @@ export class RetencionesDelCobro {
     return { retenciones, avisos };
   }
 
-  private async planearExistentes(operador: Operador, pedido: PeticionDeCobro, plan: PlanDeRetenciones) {
-    if (pedido.retenciones.length === 0) return;
-    const disponibles = new Map<string, RetencionDelClienteParaDestino>(
-      (await this.dependencias.retenciones.delCliente(operador, pedido.clienteId)).map((r) => [r.retencionId, r]),
-    );
-    for (const [indice, { retencionId, cargoId }] of pedido.retenciones.entries()) {
-      const retencion = disponibles.get(retencionId);
-      if (!retencion || plan.existentes.some((previa) => previa.retencionId === retencionId)) {
-        throw new RetencionNoDisponible(indice);
-      }
-      const cargo = retencion.documentoId
-        ? await this.cargoDelLibro(pedido.clienteId, retencion.documentoId, { indice, cargoId })
-        : await this.cargoInicial(pedido.clienteId, retencion, { indice, cargoId, plan });
-      const linea = { cargoId: cargo.id, montoCentavos: retencion.montoCentavos };
-      plan.existentes.push({ retencionId, ...linea });
-      plan.lineas.push(linea);
+  /** Primero las que ya dicen su cargo (así las demás se ubican en lo que les queda libre). */
+  private async planearTodas(operador: Operador, pedido: PeticionDeCobro, plan: PlanDeRetenciones) {
+    const existentes = await this.disponiblesDe(operador, pedido);
+    for (const una of existentes.filter(({ cargoId }) => cargoId !== undefined)) {
+      await this.planearExistente(pedido, plan, una);
+    }
+    await this.planearNuevas(pedido, plan);
+    for (const una of existentes.filter(({ cargoId }) => cargoId === undefined)) {
+      await this.planearExistente(pedido, plan, una);
     }
   }
 
-  private async cargoDelLibro(
-    clienteId: string,
-    documentoId: string,
-    { indice, cargoId }: { indice: number; cargoId: string | undefined },
-  ): Promise<DocumentoPorCobrar> {
-    const cargo = await this.dependencias.documentos.buscarPorDocumentoDeLibro(documentoId, false);
-    const otro = cargoId !== undefined && cargoId !== cargo?.id;
-    if (!cargo || cargo.clienteId !== clienteId || otro) throw new RetencionDeOtroCargo(indice);
-    return cargo;
+  /** @throws RetencionNoDisponible */
+  private async disponiblesDe(operador: Operador, pedido: PeticionDeCobro): Promise<ExistentePedida[]> {
+    if (pedido.retenciones.length === 0) return [];
+    const disponibles = new Map<string, RetencionDelClienteParaDestino>(
+      (await this.dependencias.retenciones.delCliente(operador, pedido.clienteId)).map((r) => [r.retencionId, r]),
+    );
+    const vistas = new Set<string>();
+    return pedido.retenciones.map(({ retencionId, cargoId }, indice) => {
+      const retencion = disponibles.get(retencionId);
+      if (!retencion || vistas.has(retencionId)) throw new RetencionNoDisponible(indice);
+      vistas.add(retencionId);
+      return { retencion, cargoId, indice };
+    });
+  }
+
+  private async planearExistente(pedido: PeticionDeCobro, plan: PlanDeRetenciones, existente: ExistentePedida) {
+    const { retencion, cargoId, indice } = existente;
+    const { documentoId, montoCentavos, retencionId } = retencion;
+    const cargo = documentoId
+      ? await this.delLibro.de(pedido, { documentoId, montoCentavos, cargoId, indice, retenidas: plan.lineas })
+      : await this.cargoInicial(pedido.clienteId, retencion, { indice, cargoId, plan });
+    const linea = { cargoId: cargo.id, montoCentavos };
+    plan.existentes.push({ retencionId, ...linea });
+    plan.lineas.push(linea);
   }
 
   /** La que no trae documento: el usuario dice de qué saldo inicial es; nunca se empareja por el texto. */
