@@ -7784,3 +7784,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   transitoria o el gasto según dónde estaba el costo, Cultivos no ofrece la línea que ya está en los saldos iniciales, y «Por recibir»
   gana la lista de lo descartado y las notas que antes no salían. Falta INV-5dc; salen juntos a producción. Detalle en
   `docs/modulos/diseno-inventarios.md`, «INV-5d programado (2026-12-23)».
+- **2026-12-23 — INV-5dc programado (pantallas).** «Por recibir» tiene las pestañas «Por recibir» y «Descartadas» (filtros, páginas y
+  «Devolver a la bandeja»), la causa o la casilla del saldo inicial al descartar y la ayuda para el contador. INV-5d e INV-5dc ya pueden
+  salir juntos; falta revisarlo en el navegador. Detalle en `docs/modulos/diseno-inventarios.md`, «INV-5dc programado (2026-12-23)».

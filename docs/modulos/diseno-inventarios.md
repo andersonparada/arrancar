@@ -1281,7 +1281,7 @@ texto.
 | **INV-5** | Bandeja por recibir, recepciones, devoluciones (PEPS sobre su capa), rebajas, descartes **con la orden `libro-de-compras.cambiar_marca_de_inventario`** (V-8; la orden la programa el libro en este mismo paso, con su auditoría y su prueba), avisos del libro (R-1) y mensaje del error de llave en el libro | backend — **hecho** (2026-11-19, migración `0005_inv5_recepciones`, con la columna `quito_la_marca` en los descartes; la devolución valida su costo contra la línea de la nota y su fecha contra las entradas; quedan los costos adicionales, el aviso del umbral de Activos fijos y el bloqueo del cierre: ver la bitácora de `PLAN.md`) |
 | INV-5c | Por recibir | frontend — **hecho** (2026-11-23, con recepción en lote, descartar, devolución y rebaja; falta filtrar por proveedor y listar lo descartado, que va en INV-5d e INV-5dc; correcciones de la revisión aplicadas el mismo día) |
 | INV-5d | Causa del descarte en una compra emitida antes del inicio de la empresa: «Ya está en los saldos iniciales» va a `apertura_por_regularizar` y no al gasto, y Cultivos no ofrece ni acepta esa línea para un ciclo ni para la bolsa común. En una compra posterior la causa es opcional, con avisos y un plazo por empresa. Lista de lo descartado en «Por recibir», con filtros, y avisos al devolver a la bandeja; índice parcial. Además, lo que el diseño encontró: la fecha de efecto en el cambio de marca, las notas de crédito marcadas que hoy no salen en la bandeja y la línea que se registró con Inventarios apagado. Migración `0035`. Pruebas: las dos causas, en compra y en nota de crédito, con la puente en cero y el gasto sin cambio en la primera; ida y vuelta con cada cuenta en cero; IVA no acreditable; los tres valores de la clave; la línea rechazada en Cultivos antes y después de cerrar un mes de Inventarios; Contabilidad apagada y reproceso; en la lista, otro día y otro usuario, sin permiso, documento anulado, paginación y otra empresa; y las demás del diseño | backend — **hecho** (2026-12-23; servidor, migración `0035`; sale a producción junto con INV-5dc; antes del primer cliente que use Inventarios o Cultivos). Decisiones y pendientes en «INV-5d programado (2026-12-23)», al final. Reemplaza la pregunta que CU-5f hace en toda línea apartada: con «Ya está en los saldos iniciales» no se ofrece ni se acepta, con «Es un gasto» sigue la regla de CU-5f, y en los descartes sin causa la pregunta sigue. Ver `diseno-contabilidad.md`, las dos respuestas de CT-ORI-d, y `diseno-cultivos.md`, «Respuesta del representante del usuario (2026-12-22): CU-5f» |
-| INV-5dc | Pestaña «Descartadas» en «Por recibir», con filtros, páginas y «Devolver a la bandeja»; la causa en la ventana de descarte, ya marcada según la clave, y la casilla sin marcar en una compra posterior; textos y ayuda para el contador. Pruebas: cuándo se pide la causa y cuál viene marcada, `ninguna` obliga a elegir, los botones de la nota de crédito, la página que se vacía al devolver, sin permiso, y en el teléfono | frontend — **pendiente**; después de INV-5d y con el mismo plazo. Mismo diseño, «Pantallas (INV-5dc)» |
+| INV-5dc | Pestaña «Descartadas» en «Por recibir», con filtros, páginas y «Devolver a la bandeja»; la causa en la ventana de descarte, ya marcada según la clave, y la casilla sin marcar en una compra posterior; textos y ayuda para el contador. Pruebas: cuándo se pide la causa y cuál viene marcada, `ninguna` obliga a elegir, los botones de la nota de crédito, la página que se vacía al devolver, sin permiso, y en el teléfono | frontend — **hecho** (2026-12-23; sale a producción junto con INV-5d; falta revisarlo en el navegador). Ver «INV-5dc programado (2026-12-23)», al final |
 | INV-5e | Aplica una nota de crédito a mercadería del saldo inicial, como devolución o como rebaja: factura del sistema anterior, factura descartada con «Ya está en los saldos iniciales» y nota sin marca. También la nota de un flete u otro costo adicional, entre las mismas entradas que lo recibieron. Usa la absorción de §7.5 y lleva su propio movimiento: no modifica el saldo inicial | por diseñar (`arquitecto-de-datos`, valida `contador-guatemala`) — **pendiente**; antes del primer cliente que use Inventarios. Ver «Respuesta del representante del usuario (2026-12-23): INV-5d», punto 7 |
 | INV-5f | Descarta el resto de una línea recibida o repartida en parte, que hoy se rechaza (`LineaConRecepciones`) y deja saldo en la puente. Va aparte porque pide un monto en el descarte y cambia el cálculo de lo pendiente | por diseñar (`arquitecto-de-datos`, valida `contador-guatemala`) — **pendiente**; el mismo plazo. Ver la misma respuesta |
 | **INV-6** | Traslados con y sin tránsito, neutros para el costeo (§7.2), boleta; prueba de que un traslado con PEPS no cambia el orden de consumo y de que lo que viaja sigue en el valor | backend — **hecho** (2026-11-23, migración `0006_inv6_traslados`; la bitácora de `PLAN.md` dice cómo se resolvió la visibilidad del destino; correcciones de la revisión con la migración `0007_inv6_recepcion_de_traslado`: destinos elegibles, «Por recibir» por bodega de destino, boleta completa para el remitente y guarda de bodegas con traslados en tránsito) |
@@ -2312,8 +2312,6 @@ Servidor completo en la migración `0035` de Inventarios. Contrato para las pant
 
 **Pendiente**
 
-- INV-5dc (pantallas), incluida la ayuda para el contador (punto 5 de la respuesta) y `AYUDA_DE_ROL`, si CT-ORI-g no la
-  puso antes.
 - Sin prueba de punta a punta (las cubren las unitarias de la regla): pequeño contribuyente e IVA no acreditable con
   cuenta propia (pruebas 12 y 13), Contabilidad apagada y reproceso (15), sin enlace de la transitoria (16), la apertura a
   mitad de año con descartes antes y después de armarla (18), el ejercicio siguiente (19), la nota de una factura del
@@ -2321,3 +2319,22 @@ Servidor completo en la migración `0035` de Inventarios. Contrato para las pant
   Inventarios cerrado (31) y el balance inicial sin la mercadería (46).
 - Antes de producción: INV-5d e INV-5dc salen juntos.
 
+## INV-5dc programado (2026-12-23)
+
+Pantallas de «Por recibir»: pestañas «Por recibir» y «Descartadas», ventana de descarte con la causa o la casilla, y la
+ayuda para el contador (en la ventana y en el enlace «Apertura por regularizar»; el texto vive en
+`core/utilidades/ayuda-de-apertura-por-regularizar.ts`, que CT-ORI-g debe reutilizar). `PaginacionDeLista` quedó en
+`core/componentes`; las copias de otros módulos siguen.
+
+**Decisiones de interfaz**
+
+1. En una compra posterior, al marcar la casilla el resumen cambia a «La línea dejará de ser inventario en el Libro de
+   compras y no vuelve a ser gasto, porque ya está en los saldos iniciales.», porque el texto de la compra posterior
+   diría lo contrario de lo que va a pasar.
+2. Una nota marcada cuya factura no tiene entradas no ofrece «Devolver mercadería» ni «Rebajar costo», y su botón dice
+   «Descartar»; «No es mercadería: descartar» queda solo para la nota sin marca.
+3. «Devolver a la bandeja» no pide confirmación (se puede volver a descartar); los avisos del servidor salen al terminar.
+4. Con «Emitidas hasta» anterior a «Emitidas desde» no se consulta y el campo lo dice.
+
+**Pendiente:** revisar en el navegador y en el teléfono. La prueba 37 (teclado, filtros, página vacía) está cubierta en
+su lógica pura, no pintando la pantalla; la 38 (ayuda solo con Contabilidad) no tiene prueba.
