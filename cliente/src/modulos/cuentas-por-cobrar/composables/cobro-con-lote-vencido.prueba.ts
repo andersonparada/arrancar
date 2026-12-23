@@ -4,6 +4,7 @@ import { apiAutorizaciones } from '../servicios/autorizaciones.api';
 import { apiVentas } from '../servicios/ventas.api';
 import { CobroEnCurso } from './cobro-en-curso';
 import type { LineaDelCarrito } from './edicion-de-venta';
+import { autorizacionQueYaNoSirve } from './reglas-del-mostrador';
 
 vi.mock('../servicios/autorizaciones.api', () => ({ apiAutorizaciones: { solicitar: vi.fn() } }));
 vi.mock('../servicios/ventas.api', () => ({ apiVentas: { registrar: vi.fn() } }));
@@ -77,6 +78,20 @@ describe('cobrar con un lote vencido', () => {
     await cobro.autorizarLoteVencido(credenciales);
     await cobro.registrar({ pagos: [], motivo: null, motivoTexto: '', clienteId: 'otro-cliente' });
 
+    expect(vi.mocked(apiVentas.registrar).mock.calls[1]![0].autorizacionDeLoteVencidoId).toBeNull();
+  });
+
+  it('la autorización que el servidor rechaza se descarta y no se vuelve a mandar', async () => {
+    const cobro = cobroNuevo();
+    const datos = { pagos: [], motivo: null, motivoTexto: '' };
+    await cobro.registrar(datos);
+    await cobro.autorizarLoteVencido(credenciales);
+
+    const accion = autorizacionQueYaNoSirve('autorizacion_invalida', { accion: 'vender_lote_vencido' });
+    cobro.descartarAutorizacion(accion!);
+    await cobro.registrar(datos);
+
+    expect(accion).toBe('vender_lote_vencido');
     expect(vi.mocked(apiVentas.registrar).mock.calls[1]![0].autorizacionDeLoteVencidoId).toBeNull();
   });
 });

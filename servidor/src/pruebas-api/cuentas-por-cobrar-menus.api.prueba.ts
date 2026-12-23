@@ -3,6 +3,7 @@ import { CAJAS, P, prepararVentas, VENTAS, ventaDe, type EscenarioDeVentas } fro
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
+import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 
 const entorno = usarEntornoApi();
 const MENUS = `/api/${P}/menus`;
@@ -71,6 +72,43 @@ describe('menú del día', () => {
     );
 
     expect(respuesta.cuerpo.error.codigo).toBe('venta_invalida');
+  });
+});
+
+describe('quien arma el menú sin poder vender ni ver las cajas', () => {
+  it('crea y edita con su propia lista, sin costos ni existencias', async () => {
+    const cocina = await crearUsuarioConPermisos(entorno, e.cuenta, {
+      ...{ nombres: 'Carla', apellidos: 'Cocina' },
+      permisos: ['ver', 'crear', 'editar', 'eliminar'].map((accion) => `${P}.menus.${accion}`),
+    });
+
+    const productos = await cocina.get(`${MENUS}/productos`);
+    const creado = await cocina.post(MENUS, menu('Refacción'));
+    const editado = await cocina.put(`${MENUS}/${creado.cuerpo.id}`, menu('Refacción', { activo: false }));
+    const mostrador = await cocina.get(MOSTRADOR);
+
+    expect(productos.estado).toBe(200);
+    expect(Object.keys(productos.cuerpo[0]).sort()).toEqual(['activo', 'id', 'nombre', 'precio']);
+    expect([creado.estado, editado.estado]).toEqual([201, 200]);
+    expect(mostrador.estado).toBe(403);
+  });
+
+  it('el cupo y el borrado cuentan lo vendido en cajas que no ve', async () => {
+    const otra = await crearUsuarioConPermisos(entorno, e.cuenta, {
+      ...{ nombres: 'Sofía', apellidos: 'Sincajas' },
+      permisos: [`${P}.menus.ver`, `${P}.menus.eliminar`, `${P}.ventas.crear`],
+    });
+    const creado = (await e.cuenta.propietario.post(MENUS, menu('Refacción dos'))).cuerpo;
+    expect((await venderDelMenu(creado.id)).estado).toBe(201);
+
+    const delMostrador = (await otra.get(`${MOSTRADOR}/menu`)).cuerpo as {
+      id: string;
+      renglones: { queda: number }[];
+    }[];
+    const borrado = await otra.delete(`${MENUS}/${creado.id}`);
+
+    expect(delMostrador.find((m) => m.id === creado.id)!.renglones[0]!.queda).toBe(1);
+    expect(borrado.cuerpo.error.codigo).toBe('menu_con_ventas');
   });
 });
 
