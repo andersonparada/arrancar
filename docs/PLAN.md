@@ -7706,3 +7706,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y los activos de Activos fijos (migración `0027`), sin tablas nuevas, que valen con Contabilidad apagada. Además, al rearmar la
   apertura se anula la reversa de una puesta en uso registrada tarde, que hoy descuadra. Falta la validación de
   `contador-guatemala`. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-c: diseño de datos (2026-12-22)».
+- **2026-12-22, QA-R (tres errores viejos de las QA de Bancos, Cuentas por pagar y Multimoneda).** Bancos no ofrece en una nota
+  ligada lo que otro módulo rechazaría (pregunta `bancos.movimientos_ligados` del mediador, que con
+  `preguntarATodosLosInstalados` alcanza también a los módulos apagados); el tipo de cambio manual no acepta una compra mayor que la
+  venta; y cheques caducos dice qué módulo emitió cada cheque. Sin migraciones. Pendiente: «Anular» y «Editar» de una nota ligada,
+  «Reclasificar» de un cheque con costos asignados y el aviso del diálogo de anular caducos en lote.

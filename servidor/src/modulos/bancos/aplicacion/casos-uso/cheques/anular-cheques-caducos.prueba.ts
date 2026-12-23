@@ -27,6 +27,7 @@ const crudo = (chequeId: string, numero: number): ChequeEnCirculacionCrudo => ({
   montoEnQuetzales: '100.00',
   mesConciliado: false,
   parteDeApertura: null,
+  moduloDeOrigen: null,
 });
 
 const armarLote = (caducos: ChequeEnCirculacionCrudo[]) =>

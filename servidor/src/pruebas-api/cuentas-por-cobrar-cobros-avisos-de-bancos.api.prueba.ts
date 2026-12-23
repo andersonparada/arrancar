@@ -74,6 +74,10 @@ describe('la nota de un cobro vigente no cambia en Bancos', () => {
 
     expect(eliminada.estado).toBe(422);
     expect(eliminada.cuerpo.error.codigo).toBe('movimiento_de_un_cobro');
+    const nota = (await e.propietario.get(`/api/bancos/notas/${movimientoId}`)).cuerpo;
+    expect(nota).toMatchObject({ puedeDesmarcar: false, puedeEliminar: false, puedeReclasificar: false });
+    const lista = (await e.propietario.get('/api/bancos/notas')).cuerpo as Array<{ id: string }>;
+    expect(lista.find((n) => n.id === movimientoId)).toMatchObject({ puedeEliminar: false, puedeReclasificar: false });
     const [fila] = await comoPropietario<{ estado: string }>(
       'select estado from cuentas_por_cobrar.cobros where id = $1',
       [cobro.cuerpo.id],

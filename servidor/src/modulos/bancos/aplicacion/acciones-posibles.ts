@@ -1,3 +1,4 @@
+import type { CambioDeMovimiento } from '../../core/contratos/bancos.contratos.js';
 import type { EstadoDelCheque } from '../dominio/cheque.js';
 import { moduloQueMarca } from '../dominio/conceptos-reservados.js';
 import type { ParteDeApertura } from '../dominio/partes-de-apertura.js';
@@ -21,6 +22,11 @@ export interface HechosDeUnMovimiento {
   mesConciliado: boolean;
   /** Su cuenta tiene alguna conciliación, de cualquier estado. */
   cuentaConConciliaciones: boolean;
+  /**
+   * Los cambios que otro módulo rechaza porque lo tiene ligado, o porque lo marcó y está apagado (ver
+   * `LigasDeMovimientos`). Sin dato, ninguno.
+   */
+  impedidos?: readonly CambioDeMovimiento[];
 }
 
 /** Lo que la pantalla puede ofrecer de una nota o de un saldo inicial. */
@@ -72,7 +78,22 @@ export function accionesDeMovimiento(hechos: HechosDeUnMovimiento): AccionesDeMo
     const sinAcciones = { puedeAnular: false, puedeReclasificar: false, puedeMarcar: false, puedeDesmarcar: false };
     return { ...sinAcciones, puedeEliminar: !hechos.cuentaConConciliaciones };
   }
-  return { ...accionesDeBaja(hechos), puedeReclasificar: sePuedeReclasificar(hechos), ...accionesDeMarca(hechos) };
+  const acciones = {
+    ...accionesDeBaja(hechos),
+    puedeReclasificar: sePuedeReclasificar(hechos),
+    ...accionesDeMarca(hechos),
+  };
+  return sinLoImpedido(acciones, hechos.impedidos ?? []);
+}
+
+/** Lo que otro módulo rechazaría no se ofrece. */
+function sinLoImpedido(acciones: AccionesDeMovimiento, impedidos: readonly CambioDeMovimiento[]): AccionesDeMovimiento {
+  return {
+    ...acciones,
+    puedeEliminar: acciones.puedeEliminar && !impedidos.includes('eliminar'),
+    puedeReclasificar: acciones.puedeReclasificar && !impedidos.includes('reclasificar'),
+    puedeDesmarcar: acciones.puedeDesmarcar && !impedidos.includes('desmarcar'),
+  };
 }
 
 /** Anular y eliminar: solo notas sueltas; lo que generó otro módulo se anula, pero no se elimina. */

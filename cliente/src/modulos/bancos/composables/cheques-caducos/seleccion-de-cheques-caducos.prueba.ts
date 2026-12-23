@@ -28,6 +28,7 @@ const cheque = (chequeId: string, monto: string, numero = 1): ChequeCaduco => ({
   montoEnQuetzales: monto,
   mesConciliado: false,
   origen: 'suelto',
+  moduloDeOrigen: null,
   parteDeApertura: null,
 });
 

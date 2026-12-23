@@ -1,3 +1,5 @@
+import { movimientosLigadosACobros } from '../dominio/cobros/cobros-que-ligan.js';
+import { cobrosDeLasNotas } from '../infraestructura/persistencia/movimientos-ligados.consulta.js';
 import type { FastifyPluginAsync } from 'fastify';
 import { mediador } from '../../core/mediador/contexto.js';
 import '../../core/contratos/bancos.contratos.js';
@@ -70,6 +72,9 @@ function escucharAvisosDeBancos(guardia: ReturnType<typeof guardiaDeFunciones>):
   });
   mediador.escuchar('cuentas-por-cobrar', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
     atender.ejecutar(operador, aviso),
+  );
+  mediador.responder('cuentas-por-cobrar', 'bancos.movimientos_ligados', async ({ movimientoIds }) =>
+    movimientosLigadosACobros(await cobrosDeLasNotas(movimientoIds)),
   );
 }
 

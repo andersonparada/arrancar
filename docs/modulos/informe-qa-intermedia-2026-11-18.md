@@ -150,3 +150,11 @@ letra más pequeña que el NIT.
   del servidor y el posfechado en ficha y reporte (error 2).
 
 Los `it.fails` pasan mientras el error exista; cuando alguien lo corrija la prueba falla y avisa que hay que quitar `.fails`.
+
+## Corregido en QA-R (2026-12-22)
+
+**Error 15:** Bancos ya no ofrece «Desmarcar», «Eliminar» ni «Reclasificar» en una nota ligada a pagos o a cobros, ni «Eliminar»
+y «Reclasificar» en un egreso con costos asignados en Cultivos, ni las tres en una nota marcada cuyo módulo está apagado. Bancos
+lo pregunta a los módulos una vez por lista (`bancos.movimientos_ligados`, también a los apagados). Con solo pagos o cobros
+anulados no ofrece «Eliminar». La prueba quedó sin `.fails`. **Sigue:** la nota ligada todavía ofrece «Anular» y «Editar», que
+el servidor también rechaza.
