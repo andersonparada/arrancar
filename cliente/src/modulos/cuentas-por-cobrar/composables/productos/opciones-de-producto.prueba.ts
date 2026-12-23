@@ -77,9 +77,10 @@ describe('filtro de la lista de productos', () => {
     expect(filtrarProductos(lista, { ...todos, tipo: 'platillo' }).map((p) => p.id)).toEqual(['2']);
   });
 
-  it('sin Inventarios no se ofrecen artículo ni platillo, y con él salen todos los tipos', () => {
+  it('sin control de existencias no se ofrecen artículo ni platillo; con control, no el bien sin existencia', () => {
     expect(Object.keys(tiposDisponibles(false, 'servicio'))).toEqual(['servicio', 'bien_sin_existencia', 'combo']);
-    expect(Object.keys(tiposDisponibles(true, 'servicio'))).toHaveLength(5);
+    expect(Object.keys(tiposDisponibles(true, 'servicio'))).toEqual(['articulo', 'platillo', 'servicio', 'combo']);
+    expect(Object.keys(tiposDisponibles(true, 'bien_sin_existencia'))).toContain('bien_sin_existencia');
   });
 
   it('sin Inventarios se conserva el tipo que el producto ya tiene al editarlo', () => {

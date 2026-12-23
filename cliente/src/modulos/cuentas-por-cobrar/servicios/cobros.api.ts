@@ -1,3 +1,4 @@
+import type { ClaseDeRecibo } from './tipos-de-pagos-en-caja';
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type {
   CargoParaCobrar,
@@ -55,6 +56,12 @@ export class ApiCobros {
 
   registrar(solicitud: SolicitudDeCobro) {
     return this.http.crear<CobroConDetalle>(`${RUTA}/cobros`, solicitud);
+  }
+
+  /** La clase de recibo que viene marcada en un anticipo (según las formas de venta activas). */
+  async claseSugerida(): Promise<ClaseDeRecibo | null> {
+    const respuesta = await this.http.obtener<{ claseSugerida: ClaseDeRecibo | null }>(`${RUTA}/cobros/clase-sugerida`);
+    return respuesta.claseSugerida;
   }
 
   /** Los clientes activos de la cuenta. */

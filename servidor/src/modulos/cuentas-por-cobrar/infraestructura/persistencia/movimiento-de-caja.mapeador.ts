@@ -5,12 +5,16 @@ import type { movimientosDeCaja } from './movimientos-de-caja.tablas.js';
 
 type Fila = typeof movimientosDeCaja.$inferSelect;
 
+const identidadDe = (fila: Fila) => ({
+  id: Identificador.desde<'MovimientoDeCaja'>(fila.id),
+  empresaId: Identificador.desde<'Empresa'>(fila.empresaId),
+});
+
 /** Traduce entre la fila de `movimientos_de_caja` y la entidad. */
 export const mapeadorDeMovimiento = {
   aEntidad(fila: Fila): MovimientoDeCaja {
     return MovimientoDeCaja.reconstruir({
-      id: Identificador.desde(fila.id),
-      empresaId: Identificador.desde(fila.empresaId),
+      ...identidadDe(fila),
       turnoId: fila.turnoId,
       cajaId: fila.cajaId,
       numero: fila.numero,
@@ -29,6 +33,7 @@ export const mapeadorDeMovimiento = {
       movimientoDeBancoId: fila.movimientoDeBancoId,
       movimientoRelacionadoId: fila.movimientoRelacionadoId,
       claveDeIdempotencia: fila.claveDeIdempotencia,
+      hashDelContenido: fila.hashDelContenido,
       estado: fila.estado,
     });
   },

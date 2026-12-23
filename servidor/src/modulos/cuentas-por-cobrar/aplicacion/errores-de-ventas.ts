@@ -4,8 +4,8 @@ import { OperacionOcupada, RecursoDuplicado } from '../../core/compartido/aplica
 export class ClaveDeIdempotenciaReutilizada extends RecursoDuplicado {
   override readonly codigo: string = 'clave_de_idempotencia_reutilizada';
 
-  constructor() {
-    super('Esa clave de venta ya se usó con otro contenido: abra una venta nueva.');
+  constructor(mensaje = 'Esa clave de venta ya se usó con otro contenido: abra una venta nueva.') {
+    super(mensaje);
   }
 }
 

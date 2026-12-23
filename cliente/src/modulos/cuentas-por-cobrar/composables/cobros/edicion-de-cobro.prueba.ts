@@ -140,3 +140,12 @@ describe('solicitudDeCobro', () => {
     expect(solicitud.retencionesNuevas[1]!.motivo).toBe('ajuste');
   });
 });
+
+describe('clase del recibo de un anticipo (§24.8-I)', () => {
+  it('se envía la elegida solo cuando no hay facturas de dónde deducirla', () => {
+    const anticipo = edicion({ monto: '50', medio: 'efectivo', naturaleza: 'bien', claseDelSaldo: 'pago_de_control' });
+    expect(solicitudDeCobro(anticipo).claseDelSaldoAFavor).toBe('pago_de_control');
+    const conFactura = { ...anticipo, aplicado: { a: '5' } };
+    expect(solicitudDeCobro(conFactura)).not.toHaveProperty('claseDelSaldoAFavor');
+  });
+});

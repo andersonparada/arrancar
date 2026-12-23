@@ -10,12 +10,16 @@ export interface PiezasDelCobro {
   /** El movimiento de Bancos (el del depósito o el de la nota ligada), si lo hay. */
   movimientoId: string | null;
   numero: NumeroDeRecibo;
+  saldos: { saldoAnteriorCentavos: number; saldoNuevoCentavos: number };
 }
 
 /** El cobro como se guarda: lo pedido y revisado, el recibo numerado y el movimiento de Bancos. */
-export function armarElCobro({ pedido, revisado, cobroId, movimientoId, numero }: PiezasDelCobro): CobroNuevo {
+export function armarElCobro({ pedido, revisado, cobroId, movimientoId, numero, saldos }: PiezasDelCobro): CobroNuevo {
   return {
     ...revisado.medio,
+    ...saldos,
+    claseDeRecibo: revisado.clase,
+    grupoDePagoId: null,
     id: cobroId,
     clienteId: pedido.clienteId,
     numeracionId: numero.numeracionId,

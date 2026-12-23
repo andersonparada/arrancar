@@ -1,6 +1,6 @@
 import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { CargoParaCobrar } from '../../servicios/tipos-de-cobros';
-import { resumenDelCobro, type EdicionDeCobro } from './edicion-de-cobro';
+import { pideClaseDelAnticipo, resumenDelCobro, type EdicionDeCobro } from './edicion-de-cobro';
 
 type Errores = Record<string, string>;
 
@@ -52,7 +52,16 @@ function erroresDeLasFacturas(edicion: EdicionDeCobro, cargos: CargoParaCobrar[]
 
 /** El anticipo: sin facturas que cubrir, hay que decir si es de un bien o de un servicio y, en un servicio, hasta cuándo. */
 function erroresDelAnticipo(edicion: EdicionDeCobro): Errores {
-  if (!resumenDelCobro(edicion).esAnticipo) return {};
+  const resumen = resumenDelCobro(edicion);
+  if (!resumen.esAnticipo) return {};
+  const faltaLaClase = pideClaseDelAnticipo(edicion, resumen) && !edicion.claseDelSaldo;
+  return {
+    ...(faltaLaClase ? { claseDelSaldoAFavor: 'Diga qué documento entregará por la venta.' } : {}),
+    ...erroresDeLoQueSeAnticipa(edicion),
+  };
+}
+
+function erroresDeLoQueSeAnticipa(edicion: EdicionDeCobro): Errores {
   if (!edicion.naturaleza)
     return {
       naturaleza: 'Este dinero no cubre ninguna factura: diga si es un anticipo por un bien o por un servicio.',

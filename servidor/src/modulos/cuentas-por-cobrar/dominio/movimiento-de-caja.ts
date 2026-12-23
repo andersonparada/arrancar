@@ -41,6 +41,8 @@ export interface PropiedadesDeMovimiento {
   movimientoDeBancoId: string | null;
   movimientoRelacionadoId: string | null;
   claveDeIdempotencia: string | null;
+  /** La huella de lo pedido con esa clave; hoy solo la llevan los pagos en caja. */
+  hashDelContenido: string | null;
   estado: 'vigente' | 'anulada';
 }
 
@@ -54,7 +56,9 @@ export interface DatosParaRegistrarMovimiento extends Omit<
   | 'documentoDeInventarioId'
   | 'movimientoDeBancoId'
   | 'montoEnCentavos'
+  | 'hashDelContenido'
 > {
+  hashDelContenido?: string | null;
   montoEnCentavos: number;
   claseDelMedio: ClaseDeMedio;
   /** De qué tipo es el concepto elegido, si eligió uno. */
@@ -109,6 +113,7 @@ export class MovimientoDeCaja extends Entidad<MovimientoDeCajaId> {
     return new MovimientoDeCaja({
       ...resto,
       id: Identificador.nuevo(),
+      hashDelContenido: resto.hashDelContenido ?? null,
       descripcion: exigirTextoAcotado(datos.descripcion, 200, 'descripcion'),
       referencia: exigirTextoAcotado(datos.referencia, 60, 'referencia'),
       confirmacion: esDeTransito(datos.tipo) ? 'en_transito' : 'no_aplica',
@@ -164,7 +169,7 @@ export class MovimientoDeCaja extends Entidad<MovimientoDeCajaId> {
   /**
    * Un movimiento se anula mientras su turno siga abierto (lo revisa el caso de uso). Un depósito o traslado no se
    * anula: se rechaza mientras está en tránsito. Lo que nació de otro movimiento (el reflejo de un traslado o su
-   * contramovimiento) tampoco se anula por separado.
+   * contramovimiento) tampoco se anula por separado, ni el pago de un cliente: se anula desde su recibo.
    * @throws MovimientoYaAnulado, MovimientoNoSeAnula
    */
   anular(): void {
@@ -174,6 +179,9 @@ export class MovimientoDeCaja extends Entidad<MovimientoDeCajaId> {
     }
     if (this.propiedades.tipo === 'compra_de_inventario') {
       throw new MovimientoNoSeAnula('La compra de inventario se corrige desde Inventarios.');
+    }
+    if (this.propiedades.tipo === 'abono_de_cartera') {
+      throw new MovimientoNoSeAnula('El pago de un cliente se anula desde su recibo, no desde la caja.');
     }
     if (this.propiedades.movimientoRelacionadoId) {
       throw new MovimientoNoSeAnula('Este movimiento nació de otro: no se anula por separado.');

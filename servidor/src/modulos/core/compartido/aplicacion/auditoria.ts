@@ -25,6 +25,7 @@
  * `crear`: se creó un registro que por su riesgo deja rastro aunque no se borre (Ventas y cobros: cobro directo, sin caja ni banco); `anterior` lleva el registro como quedó.
  * `intento_de_eliminar`: se rechazó eliminar la ficha de una persona con protección registrada; `anterior` lleva solo la persona, sin datos médicos (Planilla: embarazo y lactancia).
  * `intento_de_terminar`: se rechazó terminar la relación de una persona con protección registrada; `anterior` lleva la causa y la fecha de fin, sin datos médicos (Planilla: embarazo y lactancia).
+ * `limite_superado`: un usuario pasó el límite de una consulta protegida; `anterior` lleva cuál, el límite y la ventana, nunca lo buscado (Ventas y cobros).
  */
 export type AccionAuditada =
   | 'eliminar'
@@ -58,6 +59,7 @@ export type AccionAuditada =
   | 'exportar'
   | 'crear'
   | 'ver'
+  | 'limite_superado'
   | 'intento_de_terminar'
   | 'intento_de_eliminar';
 

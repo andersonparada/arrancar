@@ -5,6 +5,8 @@ import type { FiltroDeMovimientos, MovimientoDeCajaDto } from '../dto/movimiento
 /** Guarda y recupera los movimientos de caja. La seguridad por empresa y por alcance (RLS) limita lo que se ve. */
 export interface RepositorioDeMovimientos {
   agregar(movimiento: MovimientoDeCaja): Promise<void>;
+  /** Guarda el movimiento salvo que su clave ya esté usada (otra transacción ganó la carrera): entonces `false`. */
+  agregarSiLaClaveEsNueva(movimiento: MovimientoDeCaja): Promise<boolean>;
   /** Busca el movimiento y toma su bloqueo hasta el fin de la transacción. */
   bloquear(id: string): Promise<MovimientoDeCaja | null>;
   /** El id del movimiento que ya se registró con esa clave de idempotencia (doble toque), si existe. */

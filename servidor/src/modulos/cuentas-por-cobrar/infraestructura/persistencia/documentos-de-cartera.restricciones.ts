@@ -49,6 +49,7 @@ export type ColumnasDeDocumento = Cols<
   | 'estado'
   | 'sustituidoPorId'
   | 'sustituidoEl'
+  | 'heredaVencimiento'
   | 'anuladoEn'
   | 'anuladoPor'
   | 'motivoDeAnulacion'
@@ -120,7 +121,11 @@ export const restriccionesDeOrigen = (t: T) => [
 export const restriccionesDeImportes = (t: T) => [
   check('documentos_total_positivo', sql`${t.total} > 0`),
   check('documentos_vencimiento_solo_en_cargos', sql`(${t.clase} = 'cargo') = (${t.vencimiento} is not null)`),
-  check('documentos_vencimiento_posterior', sql`${t.vencimiento} is null or ${t.vencimiento} >= ${t.fechaEmision}`),
+  check(
+    'documentos_vencimiento_posterior',
+    sql`${t.vencimiento} is null or ${t.heredaVencimiento} or ${t.vencimiento} >= ${t.fechaEmision}`,
+  ),
+  check('documentos_vencimiento_heredado', sql`not ${t.heredaVencimiento} or ${t.origen} = 'libro_de_ventas'`),
   check(
     'documentos_saldo_al_inicio_valido',
     sql`${t.saldoAlInicio} is null or (${t.origen} = 'saldo_inicial' and ${t.saldoAlInicio} > 0 and ${t.saldoAlInicio} <= ${t.total})`,

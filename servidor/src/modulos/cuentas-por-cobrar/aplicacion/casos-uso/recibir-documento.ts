@@ -13,6 +13,7 @@ import type { DocumentoPorCobrar } from '../../dominio/documento-por-cobrar.js';
 import { FacturaDeLaNotaNoRecibida, NotaDeOtroCliente, SoloQuetzalesPorAhora } from '../../dominio/errores.js';
 import { proponerVencimiento } from '../../dominio/vencimiento.js';
 import type { AplicadorDeAbonoRecibido } from '../apoyo/aplicaciones/aplicar-abono-recibido.js';
+import type { CargosPorTrasladar, TrasladoDeLaDeuda } from '../apoyo/documentos/traslado-de-la-deuda.js';
 import type { CondicionesDeClientes } from '../puertos/puertos-de-condiciones.js';
 import type {
   DatosDelLibro,
@@ -32,6 +33,7 @@ interface Dependencias {
   saldos: SaldosDeClientes;
   plazo: PlazoPorOmision;
   aplicador: AplicadorDeAbonoRecibido;
+  traslado: TrasladoDeLaDeuda;
 }
 
 /** La factura que corrige la nota, ya traducida a esta cartera. */
@@ -69,6 +71,7 @@ export class RecibirDocumento extends CasoDeUsoConFuncion<DocumentoDeVentaParaDe
    * @throws CarteraApagada si la cartera está apagada y el documento no es una nota sobre una factura de aquí.
    * @throws NotaDeOtroCliente si la nota corrige una factura de otro cliente.
    * @throws FacturaDeLaNotaNoRecibida si la factura del libro que cita la nota no está aquí (con la cartera encendida).
+   * @throws CargosNoTrasladables, TrasladoQueNoCuadra, RegularizacionConCastigo si regulariza comprobantes de control.
    */
   protected async correr(operador: Operador, documento: DocumentoDeVentaParaDestino): Promise<ResultadoDeRecibir> {
     const { documentos } = this.dependencias;
@@ -79,7 +82,9 @@ export class RecibirDocumento extends CasoDeUsoConFuncion<DocumentoDeVentaParaDe
     if (documento.documentoAfectadoId !== null && !documento.facturaAnterior && factura.id === null) {
       throw new FacturaDeLaNotaNoRecibida();
     }
-    const guardado = await this.guardar(operador, documento, factura);
+    const traslado = await this.dependencias.traslado.preparar(documento);
+    const guardado = await this.guardar(operador, documento, { factura, traslado });
+    if (traslado) await this.dependencias.traslado.trasladar(traslado, guardado);
     const avisosDeAplicar = await this.dependencias.aplicador.ejecutar(operador, guardado);
     return { avisos: [...(await this.avisosDe({ guardado, factura, admision })), ...avisosDeAplicar] };
   }
@@ -117,12 +122,14 @@ export class RecibirDocumento extends CasoDeUsoConFuncion<DocumentoDeVentaParaDe
   private async guardar(
     operador: Operador,
     documento: DocumentoDeVentaParaDestino,
-    factura: FacturaDeLaNota,
+    { factura, traslado }: { factura: FacturaDeLaNota; traslado: CargosPorTrasladar | null },
   ): Promise<DocumentoPorCobrar> {
     const { documentos, libro } = this.dependencias;
     const { serie, numero } = await libro.serieYNumero(documento.documentoId);
-    const vencimiento = documento.clase === 'cargo' ? await this.vencimientoPara(operador, documento) : null;
+    const propio = documento.clase === 'cargo' && !traslado;
+    const vencimiento = traslado?.vencimiento ?? (propio ? await this.vencimientoPara(operador, documento) : null);
     return documentos.agregar({
+      heredaVencimiento: traslado !== null,
       documentoId: documento.documentoId,
       tipo: documento.tipo,
       clase: documento.clase,

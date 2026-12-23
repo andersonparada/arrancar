@@ -1,4 +1,4 @@
-import { date, foreignKey, text, timestamp, numeric, uuid } from 'drizzle-orm/pg-core';
+import { boolean, date, foreignKey, text, timestamp, numeric, uuid } from 'drizzle-orm/pg-core';
 import {
   autoria,
   deLaTransaccion,
@@ -62,6 +62,8 @@ export const documentosDeCartera = esquemaCuentasPorCobrar.table(
     fechaProbableDePago: date(),
     ...columnasDeMoneda(),
     estado: text().$type<EstadoDeDocumento>().notNull().default('vigente'),
+    /** Solo una factura que regularizó comprobantes de control: heredó su vencimiento, anterior a su emisión. */
+    heredaVencimiento: boolean().notNull().default(false),
     sustituidoPorId: uuid(),
     sustituidoEl: date(),
     anuladoEn: timestamp({ withTimezone: true }),

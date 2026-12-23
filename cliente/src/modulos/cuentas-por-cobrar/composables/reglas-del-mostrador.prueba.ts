@@ -32,6 +32,9 @@ const producto = (id: string, nombre: string, extra: Partial<ProductoDelMostrado
   precio: '10.00',
   categoriaDeVenta: null,
   activo: true,
+  articuloId: null,
+  descarga: 'ninguna',
+  componentes: [],
   ...extra,
 });
 

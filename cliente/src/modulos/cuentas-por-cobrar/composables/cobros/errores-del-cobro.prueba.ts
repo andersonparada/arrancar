@@ -68,9 +68,14 @@ describe('errores del cobro', () => {
   it('dinero sin facturas pide si es de un bien o un servicio y, en un servicio, la fecha pactada', () => {
     expect(erroresDelCobro(edicion({ monto: '50' }), cargos)).toHaveProperty('naturaleza');
     expect(erroresDelCobro(edicion({ monto: '50', naturaleza: 'servicio' }), cargos)).toHaveProperty('fechaPactada');
-    expect(
-      erroresDelCobro(edicion({ monto: '50', naturaleza: 'servicio', fechaPactada: '2027-01-01' }), cargos),
-    ).toEqual({});
+    const completo = edicion({ monto: '50', naturaleza: 'servicio', fechaPactada: '2027-01-01' });
+    expect(erroresDelCobro({ ...completo, claseDelSaldo: 'cobro' }, cargos)).toEqual({});
+  });
+
+  it('un anticipo pide qué documento se entregará, y con facturas no', () => {
+    const anticipo = edicion({ monto: '50', naturaleza: 'bien' });
+    expect(Object.keys(erroresDelCobro(anticipo, cargos))).toEqual(['claseDelSaldoAFavor']);
+    expect(erroresDelCobro(edicion({ aplicado: { '1': '40' }, monto: '50' }), cargos)).toEqual({});
   });
 
   it('cobrar a las facturas más de lo recibido se marca en el monto', () => {

@@ -5,6 +5,8 @@ import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { LineaDelCarrito, TotalesDelCarrito } from '../composables/edicion-de-venta';
+import type { EstadoDeProducto } from '../composables/existencias-del-mostrador';
+import type { DetalleDeLinea } from '../composables/lineas-contra-existencia';
 import type { ProductoDelMostrador } from '../servicios/mostrador.api';
 import CarritoDeVenta from './CarritoDeVenta.vue';
 import RejillaDeProductos from './RejillaDeProductos.vue';
@@ -22,6 +24,8 @@ defineProps<{
   totales: TotalesDelCarrito;
   problema: string | null;
   puedeCobrar: boolean;
+  estados: ReadonlyMap<string, EstadoDeProducto>;
+  detalles: Record<string, DetalleDeLinea>;
 }>();
 const texto = defineModel<string>('texto', { required: true });
 const categoria = defineModel<string | null>('categoria', { required: true });
@@ -34,6 +38,7 @@ const emit = defineEmits<{
   quitar: [productoId: string];
   vaciar: [];
   cobrar: [];
+  lote: [productoId: string, loteId: string | null];
 }>();
 
 const hojaAbierta = ref(false);
@@ -52,6 +57,7 @@ const cobrar = () => {
       :categorias="categorias"
       :hay-productos="hayProductos"
       :pausado="pausado"
+      :estados="estados"
       @elegir="emit('elegir', $event)"
       @leido="emit('leido', $event)"
     />
@@ -60,6 +66,7 @@ const cobrar = () => {
     >
       <CarritoDeVenta
         :lineas="lineas"
+        :detalles="detalles"
         :totales="totales"
         :problema="problema"
         :puede-cobrar="puedeCobrar"
@@ -68,6 +75,7 @@ const cobrar = () => {
         @descuento="emit('descuento', $event)"
         @quitar="emit('quitar', $event)"
         @vaciar="emit('vaciar')"
+        @lote="(id, lote) => emit('lote', id, lote)"
         @cobrar="cobrar"
       />
     </aside>
@@ -90,6 +98,7 @@ const cobrar = () => {
     <VentanaModal :abierta="hojaAbierta" titulo="Venta en curso" @cerrar="hojaAbierta = false">
       <CarritoDeVenta
         :lineas="lineas"
+        :detalles="detalles"
         :totales="totales"
         :problema="problema"
         :puede-cobrar="puedeCobrar"
@@ -98,6 +107,7 @@ const cobrar = () => {
         @descuento="emit('descuento', $event)"
         @quitar="emit('quitar', $event)"
         @vaciar="emit('vaciar')"
+        @lote="(id, lote) => emit('lote', id, lote)"
         @cobrar="cobrar"
       />
     </VentanaModal>

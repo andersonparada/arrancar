@@ -1,24 +1,18 @@
 import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import {
-  avisosDeAnticipo,
-  esAnticipo,
-  revisarAnticipo,
-  type DatosDeAnticipo,
-} from '../../../dominio/cobros/anticipos.js';
-import { DteDeAnticipoRepetido } from '../../../dominio/cobros/errores-de-anticipos.js';
+import type { DatosDeAnticipo } from '../../../dominio/cobros/anticipos.js';
+import { claseUnicaDeRecibo, type ClaseDeRecibo } from '../../../dominio/cobros/clases-de-recibo.js';
 import {
   exigirFechaDelCobro,
   exigirMontoDelCobro,
   exigirQueCabenEnCadaCargo,
   fechaMinimaDelCobro,
-  saldoAFavorDelCobro,
   type CargoParaCobrar,
   type RetencionPorAplicar,
 } from '../../../dominio/cobros/lineas-del-cobro.js';
 import { exigirDatosDelMedio, exigirMedio, type DatosDelMedio } from '../../../dominio/cobros/medios-del-cobro.js';
-import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { AplicacionACargo } from '../../../dominio/reparto-de-abono.js';
+import { revisarElAnticipo } from './anticipo-del-cobro.js';
 import { CargosDelCobro } from './cargos-del-cobro.js';
 import type { DependenciasDeCobrar } from './dependencias-de-cobros.js';
 import { OrigenDelDinero, type DineroPorRecibir } from './origen-del-dinero.js';
@@ -34,6 +28,8 @@ export interface CobroRevisado {
   lineas: AplicacionACargo[];
   retenciones: RetencionPorAplicar[];
   cargos: Map<string, CargoParaCobrar>;
+  /** Recibo de cobro o de pago, según lo que abona. */
+  clase: ClaseDeRecibo;
   anticipo: DatosDeAnticipo | null;
   avisos: string[];
 }
@@ -78,9 +74,17 @@ export class RevisorDelCobro {
     exigirQueCabenEnCadaCargo(cargos, { lineas, retenciones });
     const fechas = [...[...cargos.values()].map(({ documento }) => documento.fechaEmision), dinero.nota?.fecha ?? null];
     exigirFechaDelCobro(fecha, { hoy, minima: fechaMinimaDelCobro(fechas.filter((f): f is string => f !== null)) });
-    const { anticipo, avisos } = await this.anticipo(operador, pedido, { lineas, dinero, fecha });
+    const { anticipo, avisos } = await revisarElAnticipo(this.dependencias, operador, {
+      forma: pedido.forma,
+      anticipo: pedido.anticipo,
+      lineas,
+      montoCentavos: dinero.montoCentavos,
+      fecha,
+    });
+    const documentos = [...cargos.values()].map(({ documento }) => documento);
+    const clase = claseUnicaDeRecibo(documentos, pedido.claseDelSaldoAFavor);
     const avisosTodos = [...avisosFiscales, ...avisos];
-    return { fecha, clienteNombre, medio, dinero, lineas, retenciones, cargos, anticipo, avisos: avisosTodos };
+    return { fecha, clienteNombre, medio, dinero, lineas, retenciones, cargos, clase, anticipo, avisos: avisosTodos };
   }
 
   private async nombreDelCliente(clienteId: string): Promise<string> {
@@ -102,25 +106,5 @@ export class RevisorDelCobro {
       referencia: pedido.referencia ?? null,
       bancoDelCheque: pedido.bancoDelCheque ?? null,
     });
-  }
-
-  /** Los datos del anticipo, sus avisos (de dos ramas en servicios) y que su recibo no esté en otro cobro. */
-  private async anticipo(
-    operador: Operador,
-    pedido: PeticionDeCobro,
-    { lineas, dinero, fecha }: { lineas: readonly AplicacionACargo[]; dinero: DineroPorRecibir; fecha: string },
-  ): Promise<{ anticipo: DatosDeAnticipo | null; avisos: string[] }> {
-    const { configuracion, entorno, cobros } = this.dependencias;
-    const esUnAnticipo = esAnticipo(pedido.forma, lineas.length);
-    const tratamiento = await configuracion.tratamientoDeAnticipos(operador);
-    const anticipo = revisarAnticipo(pedido.anticipo, { esUnAnticipo, tratamiento });
-    if (anticipo?.dte && (await cobros.dteDeAnticipoUsado(anticipo.dte.autorizacionFel))) {
-      throw new DteDeAnticipoRepetido();
-    }
-    const regimenGeneral = anticipo?.naturaleza === 'servicio' && (await entorno.regimenGeneral(operador, fecha));
-    const avisos = anticipo ? avisosDeAnticipo(anticipo, { regimenGeneral }) : [];
-    const aFavor = saldoAFavorDelCobro(dinero.montoCentavos, lineas);
-    if (aFavor > 0) avisos.push(`Quedan Q${deCentavos(aFavor)} a favor del cliente.`);
-    return { anticipo, avisos };
   }
 }

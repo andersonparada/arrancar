@@ -6,7 +6,7 @@ import {
   DteDeAnticipoIncompleto,
   FechaPactadaObligatoria,
 } from './errores-de-anticipos.js';
-import type { FormaQueSeRegistra } from './medios-del-cobro.js';
+import type { FormaDeCobroNuevo } from './cobro.js';
 
 export const NATURALEZAS_DE_ANTICIPO = ['bien', 'servicio'] as const;
 export type NaturalezaDeAnticipo = (typeof NATURALEZAS_DE_ANTICIPO)[number];
@@ -40,7 +40,7 @@ export interface AnticipoPedido {
 }
 
 /** Un cobro con dinero que no se aplica a ningún cargo es un anticipo. */
-export const esAnticipo = (forma: FormaQueSeRegistra, aplicaciones: number): boolean =>
+export const esAnticipo = (forma: FormaDeCobroNuevo, aplicaciones: number): boolean =>
   forma !== 'solo_retenciones' && aplicaciones === 0;
 
 function dteDe({ autorizacionFel, serie, numero }: AnticipoPedido): DteDeAnticipo | null {
