@@ -348,6 +348,10 @@ copiarse fuera. Lo mínimo es copiar `mensuales/` cada mes (los diarios, si se p
 Cada cierto tiempo hay que **probar una restauración**
 (`pg_restore -d <base> archivo.dump`) y comprobar que la copia externa abre.
 
+**Nunca restaure con `--no-privileges` ni `-x`**: las funciones que corren como el dueño quedarían abiertas a cualquiera y la
+aplicación perdería sus permisos. El rol `arrancar_app` debe existir antes de restaurar. **Después de restaurar, corra el
+migrador antes de abrir la app** (el contenedor `app` lo hace al arrancar; `docs/modulos/diseno-rls-de-core.md`, R-6 §7).
+
 **Restaurar solo los datos** en una base ya migrada (no un `pg_restore` completo) hace correr los disparadores: por
 ejemplo `cuentas_por_cobrar.preparar_empresa` crearía la fila de funciones y la caja directa antes del `COPY` y este
 chocaría con su llave primaria. Se hace como dueño de la base y con `pg_restore --data-only --disable-triggers`, o se
@@ -7835,4 +7839,42 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   admiten de 1 a 5. Sigue pendiente el dictamen de `arquitecto-de-datos` antes de unir. Detalle en `diseno-ventas-y-caja.md`.
 - **2026-12-23 — VCJ-4j, hallazgos de la revisión:** el ajuste y la salida especial de una venta anulada se anulan desde Inventarios (segunda excepción a S-21) y nadie anula solo un ajuste que registró; nacen VCJ-4k e INV-PD. Detalle en `docs/modulos/diseno-ventas-y-caja.md`.
 - **2026-12-23 — VCJ-4j, segunda revisión:** los avisos de la muestra y de la donación ya no citan la ley (en la venta anulada y en la pantalla de salidas especiales), la instrucción de Ventas pide la factura con base no menor que el costo, y quedan las pruebas de las partidas y de «con una corrección vigente no se anula». Las demás citas de la pantalla pasan a INV-SF. Detalle en `docs/modulos/diseno-ventas-y-caja.md`.
+- **2026-12-23 — CU-JOR:** mientras no exista el enlace con Planilla (PL-11), la variable `cultivos.jornales.origen` no se lista ni se puede fijar (ofrecía «De Planilla» sin que nada la leyera) y un `planilla` ya guardado rige como «De Cultivos». La clave se conserva. Detalle en `docs/modulos/diseno-cultivos.md` §16.
+- **2026-12-23 — Núcleo R-6, diseño corregido; nace R-7.** R-6 (que un tipo temporal no pueda correr código como el dueño de la base) queda listo para programar: toda función
+  de disparador fija su ruta (dos migraciones cortas, `core` y `planilla`), el migrador se detiene si una función `security definer` está abierta a `public`, y nunca se
+  restaura con `--no-privileges`. Paso nuevo **R-7**, obligatorio antes del primer cliente: el dueño de la base deja de ser superusuario y su credencial no llega a la app.
+  Aparte, un paso pequeño para la prueba «el plan de R1» de Cuentas por pagar. Detalle en `docs/modulos/diseno-rls-de-core.md`, «Respuesta del representante del usuario
+  (2026-12-23): R-6».
+- **2026-12-23 — Núcleo R-6 programado.** La aplicación ya no puede crear tablas ni tipos temporales, el migrador deja en cada
+  corrida toda ruta de función terminada en `pg_temp` (y se detiene, sin arrancar la app, si no puede) y una prueba de inventario
+  nombra la función que no cumpla o cuyo permiso no esté declarado. Migraciones: `core/0042` y `planilla/0095`. Antes de unir:
+  revisión de `seguridad` y suite completa (`docs/modulos/diseno-rls-de-core.md`, «R-6: lo programado»).
+- **2026-12-22, CU-5de (Cultivos y Parcelas, renta en especie): diseño de datos.** Cada renta guarda lo pactado al devengarla, y con eso la
+  base exige el ciclo cuando depende de la cosecha. El único por contrato y ciclo rige solo sobre las rentas que son una por ciclo, para no
+  rechazar los cortes de CU-7. El contrato suma el artículo y la unidad de Inventarios, opcionales, con la variable
+  `parcelas.contratos.pedir_articulo`. Migraciones previstas: Cultivos `0062` y Parcelas `0007`. Quedan P-1 a P-4 por confirmar y el paso
+  nuevo CU-5dec (pantallas). Detalle en `docs/modulos/diseno-cultivos.md`, «CU-5de: diseño de datos (2026-12-22)».
+- **2026-12-22, CU-5de hecho (servidor).** Programado el diseño de datos con las opciones recomendadas: Parcelas `0007` (artículo y
+  unidad del contrato) y Cultivos `0062` (lo pactado en cada renta). Faltan las pantallas (CU-5dec, en la misma tanda) y confirmar P-1 a
+  P-4. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-5de hecho».
+- **2026-12-22, CU-5de: respuesta del representante a P-1 a P-4 y a la revisión.** La unidad del contrato con renta devengada no se
+  cambia (un texto que no coincide se confirma) y la renta guarda su unidad de Inventarios; al cerrar, el porcentaje sale del artículo
+  del contrato si se cosechó y, si es otro, no se devenga sin confirmar. Pasos nuevos CU-5dp y CU-5dpc. CU-5dec obligatorio antes del
+  primer cliente que use Parcelas o Cultivos. Detalle en `docs/modulos/diseno-cultivos.md`.
+- **2026-12-23, CU-5de: segunda revisión (servidor).** El precio de la renta es el del destino del ciclo; la última renta del contrato cuenta
+  lo que devengaron los cierres, que además protege la unidad, la forma, las parcelas y la anulación del contrato; y lo cosechado sale de
+  las cosechas y no del catálogo (Cultivos `0063`). `arquitecto-de-datos` ya la revisó y CU-5de está unido. Detalle en
+  `docs/modulos/diseno-cultivos.md`, respuesta del representante del 2026-12-23.
+
+- **2026-12-23, CU-9d (saldo inicial de un ciclo con cargos y fecha de inicio de la empresa): diseño de datos.** El saldo se carga, corrige y
+  quita aunque el ciclo ya tenga cargos, si todavía no ha salido costo. Cultivos rechaza la fecha de inicio que deje costos antes de ella, y lo
+  anulado de antes del inicio deja de contar en la apertura, los reportes y el costeo de cosechas. La revisión del cierre avisa de las compras
+  anteriores cargadas aparte y de los cortes distintos, y pide motivo si quedan costos de antes del inicio. Una migración solo de funciones, ya
+  comprobada en una base temporal; cuatro commits. Corregido el mismo día con el dictamen de `contador-guatemala` y la respuesta del
+  representante: al mover la fecha, el saldo se corrige a lo que el ciclo llevaba en proceso, sin las compras, que se asignan otra vez.
+  `seguridad` confirma P-7 antes de unir. Encontró que una compra puede quedar fuera de la contabilidad si cambia la fecha de inicio: pasos
+  nuevos **CT-FI-a**, **CT-FI-b**, **CT-FI-c**, **EM-2.14** y **EM-2.15**, obligatorios antes del primer cliente en producción. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-9d: diseño de datos (2026-12-23)».
+- **2026-12-23, CU-9d hecho (servidor).** Migración de Cultivos `0064`, solo funciones. CU-5f aún no está programado: hasta
+  entonces no se puede cargar aparte una compra anterior al inicio. `seguridad` ya confirmó P-7. Pendientes: CU-9c y los pasos CT-FI y
+  EM-2.14 y 2.15. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-9d hecho».
 - **2026-12-23 — PL-MIN27 (Planilla):** cargados los salarios mínimos de 2027 (Acuerdo Gubernativo 244-2026), pendientes de cotejar con el DCA. Un período que cruza el año se compara con una sola cifra (PL-DIA). Detalle en `docs/modulos/diseno-planilla.md` §39.

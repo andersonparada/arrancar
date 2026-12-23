@@ -9,7 +9,7 @@ import {
 } from './entrada-de-ejemplo.soporte.js';
 import { compararConElMinimo } from './finiquito/minimo-del-finiquito.js';
 
-/** Las seis filas de 2027 (migración 0095), en centavos. En cuatro el mensual es menor que el diario × 365/12. */
+/** Las seis filas de 2027 (migración 0096), en centavos. En cuatro el mensual es menor que el diario × 365/12. */
 const CIFRAS_DE_2027 = [
   { nombre: 'agricola CE1', actividad: 'agricola', diario: 13_212, mensual: 401_867 },
   { nombre: 'agricola CE2', actividad: 'agricola', diario: 12_636, mensual: 384_344 },

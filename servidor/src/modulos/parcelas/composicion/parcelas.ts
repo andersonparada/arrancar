@@ -2,6 +2,7 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import { opcionesDe } from '../../core/intercambio/aplicacion/columnas.js';
 import { crearIntercambio } from '../../core/intercambio/contexto.js';
 import { validadorDeZod } from '../../core/intercambio/http/rutas-de-intercambio.js';
+import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
 import { rutasDelModulo } from '../../core/modulos-sistema/rutas-del-modulo.js';
 import { AbrirPlanoDeMedicion, SubirPlanoDeMedicion } from '../aplicacion/casos-uso/mediciones/archivo-de-medicion.js';
 import { AnularMedicion } from '../aplicacion/casos-uso/mediciones/anular-medicion.js';
@@ -112,7 +113,12 @@ function rutasDeCatalogosDeParcelas(dependencias: ReturnType<typeof dependencias
       consultasDeTipos: new ConsultasTiposDeParcelaDrizzle(),
       repositorioDeTipos: new RepositorioTiposDeParcelaDrizzle(),
     }),
-    new ObtenerCatalogosDeContratos({ unidadDeTrabajo, consultas }),
+    new ObtenerCatalogosDeContratos({
+      unidadDeTrabajo,
+      consultas,
+      configuracion: dependencias.configuracion,
+      modulosActivos: new ModulosActivosDeLaCuentaEnRegistro(),
+    }),
     new ObtenerLocalidadesDeReportes({ unidadDeTrabajo, consultas }),
   );
 }

@@ -8,6 +8,7 @@ import {
   ProductoNoEsDelCultivo,
 } from '../../../dominio/errores-de-cosechas.js';
 import { medirProducto, toneladasDeVolumen, type MedidaDeProducto } from '../../../dominio/medicion-de-cosecha.js';
+import { principalDelDestino } from '../../../dominio/producto-principal.js';
 import type { SolicitudDeCosecha, SolicitudDeProductoCosechado } from '../../dto/cosecha.dto.js';
 import type { ProductoParaCosechar, ReferenciasDeCosechas } from '../../puertos/cosechas.js';
 import type { FechaDeInicioDeLaEmpresa } from '../../puertos/labores.js';
@@ -30,17 +31,6 @@ interface Entrada {
   solicitud: SolicitudDeCosecha;
   hoy: string;
   bloquearPorCarencia: boolean;
-}
-
-/** El principal del cultivo que sale en el destino del ciclo: el de su destino o el que no tiene destino. */
-function principalDelDestino(ciclo: Ciclo, delCultivo: readonly ProductoParaCosechar[]): ProductoParaCosechar | null {
-  const { destinoId } = ciclo.instantanea();
-  const principales = delCultivo.filter((producto) => producto.papel === 'principal');
-  return (
-    principales.find((producto) => producto.destinoId === destinoId && destinoId !== null) ??
-    principales.find((producto) => producto.destinoId === null) ??
-    null
-  );
 }
 
 /**
@@ -84,7 +74,7 @@ export class PreparadorDeCosecha {
     exigirParcelaDelCiclo(ciclo, solicitud.parcelaId);
     const delCultivo = await this.puertos.referencias.productosDelCultivo(ciclo.instantanea().cultivoId);
     const productos = this.productosDe({ ciclo, solicitud, delCultivo });
-    const principal = principalDelDestino(ciclo, delCultivo);
+    const principal = principalDelDestino(delCultivo, ciclo.instantanea().destinoId);
     const coproductos = coproductosDelDestino(ciclo, delCultivo);
     const medidas = await this.medir(solicitud.renglones);
     const carenciaHasta = await this.puertos.referencias.carenciaDelCiclo(ciclo.id.valor);

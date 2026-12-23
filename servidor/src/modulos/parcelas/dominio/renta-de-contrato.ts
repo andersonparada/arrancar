@@ -24,6 +24,8 @@ export const SIN_RENTA: RentaDeContrato = {
   unidadDeEspecie: null,
   porcentajeDeCosecha: null,
   producto: null,
+  articuloId: null,
+  unidadDeEspecieId: null,
   diaDeVencimiento: null,
   mesesDeRentaAnticipada: 0,
 };
@@ -57,13 +59,16 @@ function rentaEnCantidad(renta: RentaDeContrato): Partial<RentaDeContrato> {
     cantidadPorPeriodo: positivo(renta.cantidadPorPeriodo, CANTIDAD, 'Cantidad por período'),
     unidadDeEspecie: texto(renta.unidadDeEspecie, 'Unidad', 30),
     producto: texto(renta.producto, 'Producto', 80),
+    articuloId: renta.articuloId,
+    unidadDeEspecieId: renta.unidadDeEspecieId,
   };
 }
 
 function rentaEnPorcentaje(renta: RentaDeContrato): Partial<RentaDeContrato> {
   const porcentaje = positivo(renta.porcentajeDeCosecha, PORCENTAJE, 'Porcentaje de la cosecha');
   if (Number(porcentaje) > 100) throw new RentaIncoherenteConLaClase('El porcentaje de la cosecha no pasa de 100.');
-  return { porcentajeDeCosecha: porcentaje, producto: texto(renta.producto, 'Producto', 80) };
+  const producto = texto(renta.producto, 'Producto', 80);
+  return { porcentajeDeCosecha: porcentaje, producto, articuloId: renta.articuloId };
 }
 
 const POR_FORMA: Record<FormaDeRenta, (renta: RentaDeContrato) => Partial<RentaDeContrato>> = {

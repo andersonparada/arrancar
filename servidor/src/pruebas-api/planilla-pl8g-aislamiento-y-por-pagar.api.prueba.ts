@@ -4,7 +4,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoAplicacion } from './soporte/consultas-de-aplicacion.js';
-import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import { comoPropietario, funcionInterna } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { cuentaConChequera, operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
@@ -80,7 +80,7 @@ describe('las funciones sin alcance responden solo de la empresa de la sesión',
     const repetidos = `select planilla.contar_documentos_repetidos($1, $2, $3, gen_random_uuid()) as r`;
     const parametros = [documento!.clase, documento!.subtipo, documento!.numero];
 
-    expect(await consultar(ajena, tomo, [prestamo])).toBe(false);
+    expect(await funcionInterna(ajena.empresaId, tomo, [prestamo])).toBe(false);
     expect(await consultar(ajena, repartido, [prestamo])).toBe('0.00');
     expect(await consultar(cuenta, repetidos, parametros)).toBe(1);
     expect(await consultar(ajena, repetidos, parametros)).toBe(0);

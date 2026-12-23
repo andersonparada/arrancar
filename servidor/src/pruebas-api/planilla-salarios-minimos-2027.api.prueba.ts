@@ -18,7 +18,7 @@ const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
 let escenario: EscenarioDePlanilla;
 
-const MIGRACION = new URL('../modulos/planilla/migraciones/0095_salarios_minimos_2027.sql', import.meta.url);
+const MIGRACION = new URL('../modulos/planilla/migraciones/0096_salarios_minimos_2027.sql', import.meta.url);
 
 /** `[actividad, circunscripción, diario, mensual]` de cada año. */
 const CIFRAS = {

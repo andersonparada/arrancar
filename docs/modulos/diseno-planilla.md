@@ -12676,7 +12676,7 @@ el coordinador al integrar. Esto evita el cuello de botella de que cada agente r
 
 ## 39. PL-MIN27: salarios mínimos de 2027 (2026-12-23)
 
-Migración `planilla/0095_salarios_minimos_2027` (a mano): las seis filas vigentes desde el 1-1-2027, versión 1, del
+Migración `planilla/0096_salarios_minimos_2027` (a mano): las seis filas vigentes desde el 1-1-2027, versión 1, del
 Acuerdo Gubernativo 244-2026 (Diario de Centro América del 22-12-2026). Si soporte ya cargó una fila de esa actividad,
 circunscripción y fecha, la migración la respeta (`on conflict do nothing` sobre `salarios_minimos_vigencia_unica`). Las
 filas de 2026 y las circunscripciones no cambian.

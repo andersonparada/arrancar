@@ -670,8 +670,15 @@
     {
       "idx": 95,
       "version": "7",
-      "when": 1798045773971,
-      "tag": "0095_salarios_minimos_2027",
+      "when": 1798046926442,
+      "tag": "0095_funciones_de_disparador_con_ruta",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1798047938943,
+      "tag": "0096_salarios_minimos_2027",
       "breakpoints": true
     }
   ]

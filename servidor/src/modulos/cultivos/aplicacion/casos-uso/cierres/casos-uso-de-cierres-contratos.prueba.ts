@@ -31,7 +31,7 @@ beforeEach(() => {
   conCosecha(a);
   a.cosechado.cosechado = '50.0000';
   a.rentas.arrendamiento = 'rubro-arrendamiento';
-  a.rentas.principal = { articuloId: MAIZ, precioDeReferencia: '2.000000' };
+  a.rentas.principal(MAIZ, '2.000000');
   a.politica.politicaActual = { ...a.politica.politicaActual, porcentaje: 'estimado_mensual_con_ajuste' };
 });
 
@@ -115,7 +115,7 @@ describe('los contratos de renta en porcentaje al cerrar', () => {
       ]);
       expect(avisos.map((aviso) => aviso.codigo)).toContain('renta_no_devengada');
       expect(avisos.find((aviso) => aviso.codigo === 'renta_no_devengada')?.mensaje).toContain(
-        'Renta no devengada por decisión de quien cierra',
+        'renta no devengada por decisión de quien cierra',
       );
       expect(filas().map((fila) => fila[0])).not.toContain('ajuste_de_renta');
     });
