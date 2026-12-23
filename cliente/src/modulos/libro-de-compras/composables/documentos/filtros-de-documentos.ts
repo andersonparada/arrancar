@@ -115,7 +115,12 @@ const porNombre = <T extends string>(textos: Record<T, string>, todos: string): 
     .sort((a, b) => a.texto.localeCompare(b.texto, 'es', { sensitivity: 'base' })),
 ];
 
-export const opcionesDeDestino = () => porNombre(DESTINOS_DE_DOCUMENTO, 'Todos los destinos');
+/** Solo los destinos que la cuenta tiene activos; lo que fue a otro se sigue viendo con «Todos los destinos». */
+export const opcionesDeDestino = (moduloActivo: (clave: string) => boolean) =>
+  porNombre(
+    Object.fromEntries(Object.entries(DESTINOS_DE_DOCUMENTO).filter(([clave]) => moduloActivo(clave))),
+    'Todos los destinos',
+  );
 export const opcionesDeTipo = () => porNombre(TIPOS_DE_DOCUMENTO, 'Todos los tipos');
 
 /** «Todos los proveedores» y luego cada uno por nombre. */

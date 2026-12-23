@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { TriangleAlert } from 'lucide-vue-next';
+import FraseDeQuien from '@/modulos/core/componentes/FraseDeQuien.vue';
 import { FORMULARIO_DE_DOCUMENTO as textos } from '../../textos-del-registro';
 
-/** Ningún módulo de destino (cuentas por pagar, caja chica…) está activo: no se puede registrar el documento. */
+/** Ningún módulo de destino está activo: no se pueden registrar facturas. Lo registrado se sigue viendo. */
 </script>
 
 <template>
@@ -11,6 +12,6 @@ import { FORMULARIO_DE_DOCUMENTO as textos } from '../../textos-del-registro';
     role="status"
   >
     <TriangleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-    <span>{{ textos.sinDestinos }}</span>
+    <span>{{ textos.sinDestinos }} <FraseDeQuien quien="soporte" /></span>
   </p>
 </template>

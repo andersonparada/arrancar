@@ -92,10 +92,11 @@ describe('menú y rutas con módulos apagados', () => {
   });
 
   it('cada módulo solo con sus dependencias esconde exactamente esto', () => {
-    // «Correos enviados» falta en todos los que no traen Cuentas por pagar: se prueba aparte.
+    // «Correos enviados» y «DTE de la SAT» faltan en casi todos los que no traen un destino: se prueban aparte.
+    const aparte = ['/correos', '/libro-de-compras/dte-recibidos'];
     const porModulo = Object.fromEntries(
       modulosCliente
-        .map(({ clave }) => [clave, escondidas(activosCon(clave)).filter((ruta) => ruta !== '/correos')] as const)
+        .map(({ clave }) => [clave, escondidas(activosCon(clave)).filter((ruta) => !aparte.includes(ruta))] as const)
         .filter(([, rutas]) => rutas.length > 0),
     );
     const deInventarios = ['/inventarios/autorizaciones-del-libro', '/inventarios/por-recibir'];
@@ -111,6 +112,16 @@ describe('menú y rutas con módulos apagados', () => {
 
   it.each(Object.entries(PERFILES))('%s: ninguna opción del menú lleva a «sin permiso»', (_perfil, activos) => {
     expect(menuDe(activos).filter((entrada) => !abre(entrada.ruta, activos))).toEqual([]);
+  });
+
+  it('«DTE de la SAT» de compras pide un módulo a donde vayan las facturas', () => {
+    const rutasDe = (...claves: string[]) => menuDe(activosCon(...claves)).map((entrada) => entrada.ruta);
+    const bandeja = '/libro-de-compras/dte-recibidos';
+
+    expect(rutasDe('libro-de-ventas', 'activos-fijos')).not.toContain(bandeja);
+    for (const destino of ['cuentas-por-pagar', 'caja-chica', 'cuentas-por-liquidar']) {
+      expect(rutasDe(destino)).toContain(bandeja);
+    }
   });
 
   it('el alimento del ganado pide Inventarios y los correos, Cuentas por pagar', () => {

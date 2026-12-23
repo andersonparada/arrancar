@@ -123,7 +123,7 @@ const avisoIva = (mensaje: string) => aviso('venta_con_iva', mensaje);
 
 /** El aviso del IVA según el bien y el régimen: la ley grava la primera venta de inmuebles (art. 3, num. 8). */
 function avisoDelIva(datos: DatosParaLosAvisos): AvisoDeBaja {
-  const cobro = 'El cobro se registra en Bancos con el concepto «Venta de activo».';
+  const cobro = 'El cobro no se registra con la baja: anótelo aparte.';
   if (esInmueble(datos.incisoFiscal))
     return avisoIva(
       `Solo la primera venta de un inmueble genera IVA (Ley del IVA, art. 3, num. 8): revise si lo es y el impuesto que corresponde, y que la venta esté respaldada por su factura. ${cobro}`,

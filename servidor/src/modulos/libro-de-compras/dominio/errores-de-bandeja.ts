@@ -41,7 +41,7 @@ export class DteEsUnaVenta extends ReglaDeNegocioInfringida {
   readonly codigo = 'dte_es_una_venta';
 
   constructor() {
-    super('Es una venta: regístrela en Libro de ventas.');
+    super('Es una venta de su empresa, no una compra: no se registra en las compras.');
   }
 }
 

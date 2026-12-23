@@ -44,7 +44,7 @@ export const ROLES_DE_INVENTARIOS = {
     llave: 'Tipo de inventario',
     soloRubros: ['costo_de_ventas'],
   }),
-  puente_compras_de_inventario: rol('Puente de compras de inventario', ['inventarios', 'libro-de-compras'], {
+  puente_compras_de_inventario: rol('Puente de compras de inventario', INVENTARIOS, {
     auxiliar: true,
     soloRubros: ['inventarios', 'otros_activos'],
   }),

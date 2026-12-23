@@ -14,6 +14,7 @@ import NotasDelDocumento from '../componentes/documentos/NotasDelDocumento.vue';
 import SeccionDeFicha from '../componentes/documentos/SeccionDeFicha.vue';
 import TotalesDelDocumento from '../componentes/documentos/TotalesDelDocumento.vue';
 import VentanaDeAnulacion from '../componentes/documentos/VentanaDeAnulacion.vue';
+import { usarCarteraEncendida } from '../composables/cartera-encendida';
 import { tomarAvisosDelRegistro } from '../composables/documentos/avisos-del-registro';
 import {
   detallesDeAnulacion,
@@ -32,6 +33,7 @@ import { VENTANA_DE_DOCUMENTOS } from '../textos-de-documentos';
 const props = defineProps<{ documentoId: string }>();
 
 const router = useRouter();
+const conCartera = usarCarteraEncendida();
 // Si se llegó desde el registro, trae los avisos del servidor (se entregan una sola vez).
 const avisosDelRegistro = ref(tomarAvisosDelRegistro(props.documentoId));
 const { ficha, cargando, reemplazar } = usarFichaDeDocumento(() => props.documentoId);
@@ -80,7 +82,7 @@ const volver = { texto: VENTANA_DE_DOCUMENTOS.titulo, ruta: { name: 'libro-de-ve
     </SeccionDeFicha>
 
     <SeccionDeFicha titulo="Datos del documento">
-      <DatosDelRegistro :detalles="detallesDeEncabezado(ficha)" />
+      <DatosDelRegistro :detalles="detallesDeEncabezado(ficha, conCartera)" />
     </SeccionDeFicha>
     <SeccionDeFicha titulo="Totales"><TotalesDelDocumento :ficha="ficha" /></SeccionDeFicha>
     <SeccionDeFicha :titulo="`Líneas (${ficha.lineas.length})`"

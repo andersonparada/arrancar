@@ -32,7 +32,7 @@ export const VENTANA_DEL_SAT_2237 = {
 
 export const SECCION_DE_VENTAS = {
   titulo: 'Ventas del período',
-  ayuda: 'Lo que responde Libro de ventas para este mes: lo mismo que se guarda al declarar.',
+  ayuda: 'Las ventas de este mes: lo mismo que se guarda al declarar.',
   cifra: 'Cifra',
   valor: 'Valor',
   remanentesTitulo: 'Retenciones y remanente',

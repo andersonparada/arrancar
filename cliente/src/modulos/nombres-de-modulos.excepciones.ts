@@ -91,42 +91,20 @@ export const EXCEPCIONES: Record<string, Record<string, string[]>> = {
     'inventarios/composables/saldos-iniciales/edicion-de-saldo.ts': ['activos-fijos'],
     'inventarios/textos.ts': ['activos-fijos', 'libro-de-compras'],
   },
-  'MOD-VIS-5: Contabilidad, los dos libros y Activos fijos (textos, con el contador)': {
+  // Revisadas en MOD-VIS-5: nombran un libro legal o un rubro contable, o rotulan un dato ya guardado, o solo se leen
+  // con ese módulo activo (o, en el aviso del registro, justamente para decir cuál hay que activar).
+  'MOD-VIS-5: Contabilidad, los dos libros y Activos fijos': {
     'activos-fijos/componentes/bajas/VentanaDeResultadoDeBaja.vue': ['bancos'],
-    'activos-fijos/componentes/costos/VentanaDeCosto.vue': ['planilla'],
     'activos-fijos/composables/costos/edicion-de-costo.ts': ['inventarios'],
-    // Legítima: «Planilla de obra» es la procedencia de un costo, no el módulo.
     'activos-fijos/composables/costos/procedencia-de-costo.ts': ['planilla'],
-    'contabilidad/composables/ayudas-de-enlaces.ts': ['libro-de-compras'],
-    // Legítima: rotula un hecho que ese módulo ya registró.
     'contabilidad/composables/reportes/hechos-sin-partida.ts': ['activos-fijos'],
-    'contabilidad/componentes/CamposDeCuenta.vue': ['multimoneda'],
     'contabilidad/componentes/CamposDelInicio.vue': ['inventarios'],
     'contabilidad/componentes/SolicitudDeImpresion.vue': ['inventarios'],
-    'contabilidad/composables/edicion-de-enlaces.ts': [
-      'activos-fijos',
-      'bancos',
-      'caja-chica',
-      'cuentas-por-liquidar',
-      'cuentas-por-pagar',
-      'inventarios',
-      'libro-de-compras',
-    ],
     'contabilidad/composables/estados-de-pantalla.ts': ['inventarios'],
     'contabilidad/composables/rubros.ts': ['cuentas-por-pagar', 'inventarios'],
-    'contabilidad/paginas/EnlacesContables.vue': ['bancos', 'libro-de-compras'],
     'contabilidad/textos.ts': ['inventarios'],
-    'libro-de-compras/componentes/analisis/TablaDeActivosFijos.vue': ['activos-fijos'],
-    'libro-de-compras/componentes/conceptos-de-gasto/CamposDeConceptoDeGasto.vue': ['cultivos'],
-    'libro-de-compras/componentes/retenciones/EnlaceAPorPracticar.vue': ['cuentas-por-pagar'],
     'libro-de-compras/textos-de-documentos.ts': ['caja-chica', 'cuentas-por-liquidar', 'cuentas-por-pagar'],
-    'libro-de-compras/textos-de-la-bandeja.ts': ['libro-de-ventas'],
-    'libro-de-compras/textos-de-la-conciliacion.ts': ['libro-de-ventas'],
-    'libro-de-compras/textos-del-analisis.ts': ['activos-fijos'],
     'libro-de-compras/textos-del-registro.ts': ['caja-chica', 'cuentas-por-liquidar', 'cuentas-por-pagar'],
-    'libro-de-compras/textos-del-sat-2237.ts': ['libro-de-ventas'],
-    'libro-de-ventas/textos-de-documentos.ts': ['cuentas-por-cobrar'],
-    'libro-de-ventas/textos-de-reportes.ts': ['activos-fijos'],
   },
   'MOD-VIS-6: Bancos, Cuentas por pagar, Caja chica, Empresas y el glosario del núcleo': {
     'bancos/componentes/conceptos/CamposDeConcepto.vue': ['cultivos'],

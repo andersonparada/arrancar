@@ -69,7 +69,7 @@ export const TARJETAS_DE_CONCILIACION: TarjetaDeConciliacion[] = [
     clave: 'facturaEspecialDeVentaRegistradaComoCompra',
     texto: 'Factura especial de venta registrada como compra',
     explicacion:
-      'Es una venta (el comprador la emitió a nombre de su empresa). Elimínela de las compras y regístrela en Libro de ventas.',
+      'Es una venta (el comprador la emitió a nombre de su empresa). Elimínela de las compras y regístrela con las ventas.',
     tono: 'rojo',
     porRevisar: true,
   },

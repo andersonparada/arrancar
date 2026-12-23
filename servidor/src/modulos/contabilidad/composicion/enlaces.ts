@@ -16,7 +16,10 @@ import { EnlacesControlador } from '../http/enlaces.controlador.js';
 import { esquemaEnlaceDeExcel } from '../http/enlaces.esquemas-http.js';
 import { rutasEnlaces } from '../http/enlaces.rutas.js';
 import { LlavesDeEnlaceEnMediador } from '../infraestructura/llaves-de-enlace-en-mediador.js';
-import { ModulosActivosEnRegistro } from '../infraestructura/modulos-activos-en-registro.js';
+import {
+  ModulosActivosEnRegistro,
+  NombresDeModulosEnRegistro,
+} from '../infraestructura/modulos-activos-en-registro.js';
 import { ConsultasCuentasDrizzle } from '../infraestructura/persistencia/consultas-cuentas.drizzle.js';
 import { ConsultasEnlacesDrizzle } from '../infraestructura/persistencia/consultas-enlaces.drizzle.js';
 import { RepositorioCuentasDrizzle } from '../infraestructura/persistencia/repositorio-cuentas.drizzle.js';
@@ -30,6 +33,7 @@ const dependenciasDeEnlaces = () => ({
   cuentas: new RepositorioCuentasDrizzle(),
   llaves: new LlavesDeEnlaceEnMediador(),
   modulosActivos: new ModulosActivosEnRegistro(),
+  nombres: new NombresDeModulosEnRegistro(),
 });
 
 type Dependencias = ReturnType<typeof dependenciasDeEnlaces>;

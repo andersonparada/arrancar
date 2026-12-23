@@ -26,7 +26,7 @@ export class DocumentoAnteriorALaFechaDeInicio extends ReglaDeNegocioInfringida 
 
   constructor(fechaDeInicio: string) {
     super(
-      `El documento es anterior a la fecha de inicio de la empresa (${fechaDeInicio}): cárguelo como saldo inicial en Cuentas por cobrar.`,
+      `El documento es anterior a la fecha de inicio de la empresa (${fechaDeInicio}): no va en el libro; si aún se lo deben, va como saldo inicial.`,
     );
   }
 }

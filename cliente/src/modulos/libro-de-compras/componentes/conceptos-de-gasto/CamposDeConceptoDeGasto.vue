@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -11,6 +12,7 @@ import type { EdicionDeConceptoDeGasto } from '../../composables/conceptos-de-ga
 /** Los campos del concepto de gasto; los usan la ventana y el formulario en página, así se ven igual. */
 defineProps<{ errores: Record<string, string> }>();
 const edicion = defineModel<EdicionDeConceptoDeGasto>({ required: true });
+const sesion = usarSesion();
 </script>
 
 <template>
@@ -41,15 +43,17 @@ const edicion = defineModel<EdicionDeConceptoDeGasto>({ required: true });
       @update:model-value="elegirDestinoDelCostoDelConcepto(edicion, 'activoFijo', $event)"
     />
     <CampoInterruptor
+      v-if="sesion.moduloActivo('inventarios') || edicion.esInventario"
       :model-value="edicion.esInventario"
       etiqueta="Inventario (entra a una bodega)"
       descripcion="Insumos o mercadería que se guardan para usarse o venderse. No puede ser a la vez activo fijo y es siempre un bien."
       @update:model-value="elegirDestinoDelCostoDelConcepto(edicion, 'inventario', $event)"
     />
     <CampoInterruptor
+      v-if="sesion.moduloActivo('cultivos') || edicion.noAsignableAProduccion"
       v-model="edicion.noAsignableAProduccion"
       etiqueta="No asignable a producción"
-      descripcion="Administración, ventas e intereses: Cultivos no deja asignar este gasto al costo de una cosecha."
+      descripcion="Administración, ventas e intereses: este gasto no se puede cargar al costo de una cosecha."
     />
   </div>
 </template>

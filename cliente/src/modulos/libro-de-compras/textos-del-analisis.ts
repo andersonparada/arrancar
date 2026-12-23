@@ -42,7 +42,7 @@ export const ANALISIS_DISPONIBLES: Array<{ clave: ClaveDeAnalisis; titulo: strin
   },
   {
     clave: 'activos-fijos',
-    titulo: 'Activos fijos',
+    titulo: 'Activo fijo',
     ayuda: 'Lo comprado que se marcó como activo fijo, para el control de la depreciación.',
   },
   {

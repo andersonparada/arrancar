@@ -73,8 +73,8 @@ export const REPORTES_DISPONIBLES: Array<{
   },
   {
     clave: 'ventas-de-activos-fijos',
-    titulo: 'Activos fijos',
-    ayuda: 'Ventas con el concepto «Venta de activo fijo», para cruzarlas con Activos fijos.',
+    titulo: 'Venta de activos',
+    ayuda: 'Ventas con el concepto «Venta de activo fijo», para cruzarlas con el control de sus bienes.',
     parametro: 'rango',
     vacio: 'No hay ventas de activos fijos en este rango',
   },

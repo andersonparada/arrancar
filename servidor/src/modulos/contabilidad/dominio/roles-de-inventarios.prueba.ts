@@ -109,3 +109,18 @@ describe('roles de Inventarios', () => {
     expect(DEFINICIONES_DE_ROLES.puente_compras_de_inventario.esDeAuxiliar).toBe(true);
   });
 });
+
+describe('roles según los módulos activos (MOD-VIS-5)', () => {
+  const con = (...modulos: string[]) => rolesDeLosModulos(new Set(modulos));
+
+  it('el puente de compras de inventario pide Inventarios', () => {
+    expect(con('libro-de-compras')).not.toContain('puente_compras_de_inventario');
+  });
+
+  it('el efectivo de los retiros pide Planilla y Bancos; la cuenta bancaria no sale solo por Planilla', () => {
+    expect(con('planilla')).not.toContain('efectivo_para_planilla');
+    expect(con('planilla')).not.toContain('cuenta_bancaria');
+    expect(con('planilla')).toContain('caja_general_de_planilla');
+    expect(con('planilla', 'bancos')).toEqual(expect.arrayContaining(['efectivo_para_planilla', 'cuenta_bancaria']));
+  });
+});

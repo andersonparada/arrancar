@@ -4,6 +4,7 @@ import type {
   ConsultasEnlaces,
   LlavesDeEnlaceDeLosModulos,
   ModulosActivosDeLaCuentaActual,
+  NombresDeModulos,
   RepositorioEnlaces,
 } from '../../puertos/enlaces.js';
 import type { RepositorioCuentas } from '../../puertos/repositorio-cuentas.js';
@@ -16,5 +17,6 @@ export interface DependenciasDeEnlaces {
   cuentas: RepositorioCuentas;
   llaves: LlavesDeEnlaceDeLosModulos;
   modulosActivos: ModulosActivosDeLaCuentaActual;
+  nombres: NombresDeModulos;
   auditoria: Auditoria;
 }

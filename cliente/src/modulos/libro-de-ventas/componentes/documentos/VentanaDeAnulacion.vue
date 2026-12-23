@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usarCarteraEncendida } from '../../composables/cartera-encendida';
 import { Info, Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
@@ -22,6 +23,7 @@ defineProps<{
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: []; eliminar: [] }>();
 const edicion = defineModel<EdicionDeAnulacion>({ required: true });
+const conCartera = usarCarteraEncendida();
 const causas = opcionesDeCausa();
 const destinosDelDinero = [
   { valor: '', texto: 'Escoja qué pasa con lo cobrado' },
@@ -82,7 +84,8 @@ const destinosDelDinero = [
       >
         <p class="font-medium">¿Fue un error de captura? Elimínelo.</p>
         <p class="mt-1 text-tierra-600 dark:text-tierra-300">
-          Mientras la cartera no lo haya procesado, puede borrarlo por completo en vez de dejarlo anulado.
+          {{ conCartera ? 'Mientras la cartera no lo haya procesado, puede' : 'Puede' }} borrarlo por completo en vez de
+          dejarlo anulado.
         </p>
         <BotonBase class="mt-2" variante="secundario" pequeno :icono="Trash2" @click="emit('eliminar')">
           Eliminar en vez de anular

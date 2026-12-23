@@ -34,7 +34,7 @@ export const ROLES_DE_PLANILLA = {
     opcional: true,
     siFalta: 'el gasto de las cuotas omitidas va a pérdidas no deducibles, nunca a una cuenta deducible',
   }),
-  efectivo_para_planilla: rol('Efectivo para planilla (retiros)', [PLANILLA]),
+  efectivo_para_planilla: rol('Efectivo para planilla (retiros)', [PLANILLA], { exige: ['bancos'] }),
   caja_general_de_planilla: rol('Caja general de planilla (pagos sin banco)', [PLANILLA]),
   especie_entregada_al_personal: rol('Especie entregada al personal', [PLANILLA], { segunOperacion: true }),
   ajustes_de_neto_de_planilla: rol('Ajustes del neto de planilla', [PLANILLA], {

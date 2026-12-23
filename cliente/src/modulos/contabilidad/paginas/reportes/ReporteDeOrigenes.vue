@@ -38,7 +38,6 @@ const lineas = computed(() => {
         v-model="r.filtros.modulo"
         etiqueta="Módulo de origen"
         sin-correccion
-        placeholder="cuentas-por-pagar"
         ayuda="La clave del módulo que generó la partida."
       />
       <CampoTexto

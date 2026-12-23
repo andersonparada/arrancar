@@ -1,18 +1,22 @@
 <script setup lang="ts">
 import { FileDown, Plus, ReceiptText } from 'lucide-vue-next';
 import { RouterLink, useRouter } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import FiltrosDeDocumentos from '../componentes/documentos/FiltrosDeDocumentos.vue';
 import PaginacionDeLista from '../componentes/documentos/PaginacionDeLista.vue';
 import TarjetaDeDocumento from '../componentes/documentos/TarjetaDeDocumento.vue';
+import AvisoSinDestinos from '../componentes/registro/AvisoSinDestinos.vue';
 import { usarPendientesDeLaSat } from '../composables/bandeja/usar-pendientes-de-la-sat';
+import { hayDestinosDeCompra } from '../composables/documentos/destinos-de-compra';
 import { usarListaDeDocumentos } from '../composables/documentos/usar-lista-de-documentos';
 import { VENTANA_DE_DOCUMENTOS as ventana } from '../textos-de-documentos';
 import { IMPORTAR_DE_LA_SAT } from '../textos-de-la-bandeja';
 
 const router = useRouter();
+const puedeHaberFacturas = hayDestinosDeCompra(usarSesion().moduloActivo);
 const { documentos, total, pagina, paginas, cargando, filtros, proveedores, quitarFiltros, limite } =
   usarListaDeDocumentos();
 const pendientesDeLaSat = usarPendientesDeLaSat();
@@ -22,6 +26,7 @@ const pendientesDeLaSat = usarPendientesDeLaSat();
   <div>
     <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion">
       <BotonBase
+        v-if="puedeHaberFacturas"
         v-permiso="'libro-de-compras.documentos.importar'"
         variante="secundario"
         :icono="FileDown"
@@ -30,6 +35,7 @@ const pendientesDeLaSat = usarPendientesDeLaSat();
         {{ IMPORTAR_DE_LA_SAT.boton }}
       </BotonBase>
       <BotonBase
+        v-if="puedeHaberFacturas"
         v-permiso="'libro-de-compras.documentos.crear'"
         :icono="Plus"
         @click="router.push({ name: 'libro-de-compras.documentos.nuevo' })"
@@ -38,8 +44,9 @@ const pendientesDeLaSat = usarPendientesDeLaSat();
       </BotonBase>
     </EncabezadoPagina>
 
+    <AvisoSinDestinos v-if="!puedeHaberFacturas" />
     <RouterLink
-      v-if="pendientesDeLaSat > 0"
+      v-else-if="pendientesDeLaSat > 0"
       :to="{ name: 'libro-de-compras.dte-recibidos' }"
       class="mb-4 block rounded-2xl bg-trigo-300/40 p-4 text-sm font-medium text-tierra-900 hover:bg-trigo-300/60 dark:bg-trigo-500/20 dark:text-trigo-300"
     >

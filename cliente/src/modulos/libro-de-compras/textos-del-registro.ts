@@ -16,8 +16,7 @@ export const FORMULARIO_DE_DOCUMENTO = {
   volverAlDestino: 'Volver',
   registrar: 'Registrar',
   cancelar: 'Cancelar',
-  sinDestinos:
-    'Para registrar facturas hace falta un destino activo (Cuentas por pagar, Caja chica o Cuentas por liquidar). Pida a soporte que active uno de esos módulos para esta cuenta. Mientras tanto puede llenar el formulario y ver el cálculo, pero no registrarlo.',
+  sinDestinos: 'Para registrar facturas hace falta Cuentas por pagar, Caja chica o Cuentas por liquidar.',
   empresaSinDatos: 'Ir a los datos de la empresa',
   repetido: 'Ver el documento ya registrado',
   confirmarRegimen: 'Confirmo que la factura es anterior al cambio de régimen del proveedor',

@@ -8,6 +8,7 @@ import VentanaDeImportarDeLaSat from '../componentes/bandeja/VentanaDeImportarDe
 import PanelDeConciliacion from '../componentes/bandeja/PanelDeConciliacion.vue';
 import PanelDeLaBandeja from '../componentes/bandeja/PanelDeLaBandeja.vue';
 import PestanasDeLaBandeja from '../componentes/bandeja/PestanasDeLaBandeja.vue';
+import SoloConDestinos from '../componentes/registro/SoloConDestinos.vue';
 import {
   IMPORTAR_DE_LA_SAT as importar,
   PESTANA_DE_CONCILIACION,
@@ -37,56 +38,58 @@ watch(pestana, () => (busqueda.value = ''), { flush: 'post' });
 </script>
 
 <template>
-  <div>
-    <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion" :volver="volver">
-      <BotonBase
+  <SoloConDestinos :titulo="ventana.titulo" :volver="volver">
+    <div>
+      <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion" :volver="volver">
+        <BotonBase
+          v-permiso="'libro-de-compras.documentos.importar'"
+          variante="secundario"
+          :icono="Upload"
+          aria-describedby="ayuda-de-importar"
+          @click="importacion.abrir"
+        >
+          {{ importar.cargarArchivo }}
+        </BotonBase>
+        <BotonBase
+          v-permiso="'libro-de-compras.documentos.crear'"
+          variante="secundario"
+          :icono="Plus"
+          @click="router.push({ name: 'libro-de-compras.documentos.nuevo' })"
+        >
+          {{ ventana.registrarAMano }}
+        </BotonBase>
+      </EncabezadoPagina>
+      <p
+        id="ayuda-de-importar"
         v-permiso="'libro-de-compras.documentos.importar'"
-        variante="secundario"
-        :icono="Upload"
-        aria-describedby="ayuda-de-importar"
-        @click="importacion.abrir"
+        class="-mt-3 mb-4 flex flex-wrap items-center gap-2 text-sm text-tierra-600 dark:text-tierra-300"
       >
-        {{ importar.cargarArchivo }}
-      </BotonBase>
-      <BotonBase
-        v-permiso="'libro-de-compras.documentos.crear'"
-        variante="secundario"
-        :icono="Plus"
-        @click="router.push({ name: 'libro-de-compras.documentos.nuevo' })"
-      >
-        {{ ventana.registrarAMano }}
-      </BotonBase>
-    </EncabezadoPagina>
-    <p
-      id="ayuda-de-importar"
-      v-permiso="'libro-de-compras.documentos.importar'"
-      class="-mt-3 mb-4 flex flex-wrap items-center gap-2 text-sm text-tierra-600 dark:text-tierra-300"
-    >
-      {{ importar.ayuda }}
-    </p>
+        {{ importar.ayuda }}
+      </p>
 
-    <PestanasDeLaBandeja v-model="pestana" />
-    <PanelDeConciliacion
-      v-if="pestana === PESTANA_DE_CONCILIACION"
-      :key="`conciliacion-${recarga}`"
-      @ver-en-la-bandeja="verEnLaBandeja"
-    />
-    <PanelDeLaBandeja
-      v-else
-      :key="`${pestana}-${recarga}`"
-      :estado="pestana"
-      :busqueda-inicial="pestana === 'pendiente' ? busqueda : ''"
-    />
+      <PestanasDeLaBandeja v-model="pestana" />
+      <PanelDeConciliacion
+        v-if="pestana === PESTANA_DE_CONCILIACION"
+        :key="`conciliacion-${recarga}`"
+        @ver-en-la-bandeja="verEnLaBandeja"
+      />
+      <PanelDeLaBandeja
+        v-else
+        :key="`${pestana}-${recarga}`"
+        :estado="pestana"
+        :busqueda-inicial="pestana === 'pendiente' ? busqueda : ''"
+      />
 
-    <VentanaDeImportarDeLaSat
-      :abierta="importacion.abierta.value"
-      :archivo="importacion.archivo.value"
-      :resultado="importacion.resultado.value"
-      :error-del-archivo="importacion.errorDelArchivo.value"
-      :enviando="importacion.enviando.value"
-      @elegir="importacion.elegir"
-      @cargar="importacion.cargar"
-      @cerrar="importacion.cerrar"
-    />
-  </div>
+      <VentanaDeImportarDeLaSat
+        :abierta="importacion.abierta.value"
+        :archivo="importacion.archivo.value"
+        :resultado="importacion.resultado.value"
+        :error-del-archivo="importacion.errorDelArchivo.value"
+        :enviando="importacion.enviando.value"
+        @elegir="importacion.elegir"
+        @cargar="importacion.cargar"
+        @cerrar="importacion.cerrar"
+      />
+    </div>
+  </SoloConDestinos>
 </template>

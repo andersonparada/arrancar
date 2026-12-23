@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { usarCarteraEncendida } from '../../composables/cartera-encendida';
 import { FilterX } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
@@ -22,6 +23,7 @@ defineEmits<{ quitar: [] }>();
 
 const periodos = computed(() => opcionesDePeriodo(new Date(), filtros.value.periodo));
 const opcionesDeClientes = computed(() => opcionesDeCliente(props.clientes));
+const conCartera = usarCarteraEncendida();
 const destinos = opcionesDeDestino();
 const tipos = opcionesDeTipoParaFiltrar();
 </script>
@@ -33,7 +35,7 @@ const tipos = opcionesDeTipoParaFiltrar();
       <CampoSelector v-model="filtros.periodo" etiqueta="Período" :opciones="periodos" />
       <CampoSelector v-model="filtros.clienteId" etiqueta="Cliente" :opciones="opcionesDeClientes" />
       <CampoSelector v-model="filtros.tipo" etiqueta="Tipo" :opciones="tipos" />
-      <CampoSelector v-model="filtros.destino" etiqueta="Destino" :opciones="destinos" />
+      <CampoSelector v-if="conCartera" v-model="filtros.destino" etiqueta="Destino" :opciones="destinos" />
       <CampoSelector v-model="filtros.estado" etiqueta="Estado" :opciones="OPCIONES_DE_ESTADO" />
     </div>
     <div v-if="cantidadDeFiltros(filtros) > 0" class="mt-3 flex justify-end">

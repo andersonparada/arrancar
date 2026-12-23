@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -25,6 +26,7 @@ const props = defineProps<{
 }>();
 const datos = defineModel<DatosDeCuenta>({ required: true });
 
+const sesion = usarSesion();
 const aplica = computed(() => camposQueAplican(datos.value));
 const opcionesDeRubroDelTipo = computed(() => [
   { valor: null as string | null, texto: 'Sin elegir' },
@@ -107,9 +109,10 @@ const ayudaDelCodigo = computed(() => `Formato ${props.mascara} (por ejemplo ${e
         descripcion="Cada movimiento debe decir a qué área pertenece."
       />
       <CampoInterruptor
+        v-if="sesion.moduloActivo('multimoneda') || datos.esMonetaria"
         v-model="datos.esMonetaria"
         etiqueta="Es monetaria"
-        descripcion="Se reajusta con el tipo de cambio (Multimoneda)."
+        descripcion="Se reajusta con el tipo de cambio."
       />
       <CampoInterruptor
         v-model="datos.esDeControl"

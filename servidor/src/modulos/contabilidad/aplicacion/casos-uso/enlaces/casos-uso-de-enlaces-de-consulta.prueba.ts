@@ -95,3 +95,24 @@ describe('revisar el lote de un Excel', () => {
     ).toEqual([]);
   });
 });
+
+describe('el encabezado de cada rol (MOD-VIS-5)', () => {
+  it('es el primer módulo activo que lo usa', async () => {
+    const roles = await e.listar.ejecutar(operador);
+
+    expect(roles.find(({ rol }) => rol === 'cuenta_bancaria')?.grupo).toEqual({ clave: 'bancos', nombre: 'BANCOS' });
+  });
+
+  it('lo enlazado que ya no pide ningún módulo activo se sigue viendo, aparte', async () => {
+    const cuenta = await e.crearDetalle();
+    await e.guardar.ejecutar(operador, { rol: 'iva_credito_fiscal', solicitud: { llave: null, cuentaId: cuenta.id } });
+
+    const roles = await e.listar.ejecutar(operador);
+
+    expect(roles.find(({ rol }) => rol === 'iva_credito_fiscal')).toMatchObject({
+      grupo: { clave: 'guardados' },
+      enlaces: [{ cuentaId: cuenta.id }],
+    });
+    expect(roles.map(({ rol }) => rol)).not.toContain('iva_no_acreditable');
+  });
+});

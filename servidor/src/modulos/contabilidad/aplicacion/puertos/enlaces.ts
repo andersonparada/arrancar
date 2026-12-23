@@ -30,6 +30,11 @@ export interface LlavesDeEnlaceDeLosModulos {
   de(operador: Operador, rol: RolDeCuenta): Promise<LlaveDeEnlace[]>;
 }
 
+/** El nombre con que el usuario conoce cada módulo. */
+export interface NombresDeModulos {
+  nombreDe(clave: string): string;
+}
+
 /** Qué módulos usa la cuenta del operador: los contratados, los esenciales y sus dependencias. */
 export interface ModulosActivosDeLaCuentaActual {
   de(operador: Operador): Promise<ReadonlySet<string>>;

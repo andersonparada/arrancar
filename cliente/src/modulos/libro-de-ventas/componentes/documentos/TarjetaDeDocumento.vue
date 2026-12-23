@@ -2,11 +2,13 @@
 import { computed } from 'vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
+import { usarCarteraEncendida } from '../../composables/cartera-encendida';
 import { detallesDeTarjeta, etiquetasDeTarjeta } from '../../composables/documentos/detalles-de-documento';
 import { tituloDeDocumento } from '../../composables/documentos/tipos-de-documento';
 import type { DocumentoEnLista } from '../../servicios/documentos.api';
 
 const props = defineProps<{ documento: DocumentoEnLista }>();
+const conCartera = usarCarteraEncendida();
 const destino = computed(() => ({
   name: 'libro-de-ventas.documentos.ficha',
   params: { documentoId: props.documento.id },
@@ -24,9 +26,12 @@ const destino = computed(() => ({
     <template #destacado>
       <p class="truncate text-sm text-tierra-600 dark:text-tierra-300">{{ documento.nombreReceptor }}</p>
       <div class="mt-1.5 flex flex-wrap gap-1.5">
-        <InsigniaBase v-for="etiqueta in etiquetasDeTarjeta(documento)" :key="etiqueta.texto" :tono="etiqueta.tono">{{
-          etiqueta.texto
-        }}</InsigniaBase>
+        <InsigniaBase
+          v-for="etiqueta in etiquetasDeTarjeta(documento, conCartera)"
+          :key="etiqueta.texto"
+          :tono="etiqueta.tono"
+          >{{ etiqueta.texto }}</InsigniaBase
+        >
       </div>
     </template>
   </TarjetaDeRegistro>

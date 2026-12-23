@@ -23,17 +23,19 @@ describe('tarjeta de un documento', () => {
   });
 
   it('un vigente con cartera solo lleva su estado', () => {
-    expect(etiquetasDeTarjeta(documentoEnLista())).toEqual([{ texto: 'Vigente', tono: 'campo' }]);
+    expect(etiquetasDeTarjeta(documentoEnLista(), true)).toEqual([{ texto: 'Vigente', tono: 'campo' }]);
   });
 
   it('marca «Sin cartera» solo al vigente sin destino', () => {
-    expect(etiquetasDeTarjeta(documentoEnLista({ destino: null })).map((e) => e.texto)).toContain('Sin cartera');
-    const anulado = etiquetasDeTarjeta(documentoEnLista({ destino: null, estado: 'anulado' })).map((e) => e.texto);
+    expect(etiquetasDeTarjeta(documentoEnLista({ destino: null }), true).map((e) => e.texto)).toContain('Sin cartera');
+    const anulado = etiquetasDeTarjeta(documentoEnLista({ destino: null, estado: 'anulado' }), true).map(
+      (e) => e.texto,
+    );
     expect(anulado).toEqual(['Anulado']);
   });
 
   it('avisa cuando no sale en los reportes de la SAT', () => {
-    const textos = etiquetasDeTarjeta(documentoEnLista({ muestraEnReportesSat: false })).map((e) => e.texto);
+    const textos = etiquetasDeTarjeta(documentoEnLista({ muestraEnReportesSat: false }), true).map((e) => e.texto);
     expect(textos).toContain('Fuera de reportes SAT');
   });
 
@@ -46,7 +48,7 @@ describe('tarjeta de un documento', () => {
 
 describe('ficha de un documento', () => {
   it('omite los datos vacíos del encabezado', () => {
-    const lista = etiquetas(detallesDeEncabezado(fichaDeDocumento({ tipoDte: null })));
+    const lista = etiquetas(detallesDeEncabezado(fichaDeDocumento({ tipoDte: null }), true));
 
     expect(lista).not.toContain('Código SAT');
     expect(lista).not.toContain('Autorización FEL');
@@ -61,14 +63,24 @@ describe('ficha de un documento', () => {
       facturaAnterior: { serie: 'B', numero: '9', fecha: '2025-12-01' },
     });
 
-    expect(etiquetas(detallesDeEncabezado(ficha))).toEqual(
+    expect(etiquetas(detallesDeEncabezado(ficha, true))).toEqual(
       expect.arrayContaining(['Código SAT', 'Autorización FEL', 'Observaciones', 'Corrige la factura anterior']),
     );
   });
 
   it('el destino vacío se lee «Sin cartera»', () => {
-    const destino = detallesDeEncabezado(fichaDeDocumento({ destino: null })).find((d) => d.etiqueta === 'Destino');
+    const destino = detallesDeEncabezado(fichaDeDocumento({ destino: null }), true).find(
+      (d) => d.etiqueta === 'Destino',
+    );
     expect(destino?.valor).toBe('Sin cartera');
+  });
+
+  it('sin cartera en la empresa no se nombra la cartera, pero el destino guardado se sigue viendo', () => {
+    expect(etiquetasDeTarjeta(documentoEnLista({ destino: null }), false).map((e) => e.texto)).toEqual(['Vigente']);
+    expect(etiquetas(detallesDeEncabezado(fichaDeDocumento({ destino: null }), false))).not.toContain('Destino');
+    expect(etiquetas(detallesDeEncabezado(fichaDeDocumento({ destino: 'cuentas-por-cobrar' }), false))).toContain(
+      'Destino',
+    );
   });
 
   it('la anulación dice causa, fecha y motivo', () => {

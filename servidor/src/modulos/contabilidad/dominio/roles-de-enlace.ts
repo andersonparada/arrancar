@@ -79,7 +79,7 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   pagos_por_aplicar: rol('Pagos por aplicar', [BANCOS, PAGAR], { auxiliar: true }),
   saldos_por_regularizar: rol('Saldos por regularizar', [BANCOS, PAGAR]),
   efectivo_para_pagos: rol('Efectivo para pagos', [BANCOS, PAGAR], { auxiliar: true }),
-  cuenta_bancaria: rol('Cuenta bancaria', [BANCOS, PAGAR, LIQUIDAR, CAJA, PLANILLA], {
+  cuenta_bancaria: rol('Cuenta bancaria', [BANCOS, PAGAR, LIQUIDAR, CAJA], {
     llave: 'Cuenta bancaria',
     auxiliar: true,
   }),
@@ -134,7 +134,14 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   ...ROLES_DE_COSTOS_DE_ACTIVOS,
 };
 
+/** El módulo activo bajo el que se muestra el rol; `null` si con estos módulos no hace falta. */
+export function moduloDelRol(clave: RolDeCuenta, activos: ReadonlySet<string>): string | null {
+  const { modulos, exige } = DEFINICIONES_DE_ROLES[clave];
+  if (!exige.every((modulo) => activos.has(modulo))) return null;
+  return modulos.find((modulo) => activos.has(modulo)) ?? null;
+}
+
 /** Los roles que un conjunto de módulos activos necesita, en el orden del catálogo. */
 export function rolesDeLosModulos(activos: ReadonlySet<string>): RolDeCuenta[] {
-  return ROLES_DE_CUENTA.filter((clave) => DEFINICIONES_DE_ROLES[clave].modulos.some((modulo) => activos.has(modulo)));
+  return ROLES_DE_CUENTA.filter((clave) => moduloDelRol(clave, activos) !== null);
 }

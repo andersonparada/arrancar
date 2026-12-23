@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { FilterX } from 'lucide-vue-next';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
@@ -21,7 +22,7 @@ defineEmits<{ quitar: [] }>();
 
 const periodos = computed(() => opcionesDePeriodo(new Date(), filtros.value.periodo));
 const opcionesDeProveedores = computed(() => opcionesDeProveedor(props.proveedores));
-const destinos = opcionesDeDestino();
+const destinos = opcionesDeDestino(usarSesion().moduloActivo);
 const tipos = opcionesDeTipo();
 </script>
 
@@ -31,7 +32,7 @@ const tipos = opcionesDeTipo();
       <CampoSelector v-model="filtros.periodo" etiqueta="Período" :opciones="periodos" />
       <CampoSelector v-model="filtros.proveedorId" etiqueta="Proveedor" :opciones="opcionesDeProveedores" />
       <CampoSelector v-model="filtros.estado" etiqueta="Estado" :opciones="OPCIONES_DE_ESTADO" />
-      <CampoSelector v-model="filtros.destino" etiqueta="Destino" :opciones="destinos" />
+      <CampoSelector v-if="destinos.length > 1" v-model="filtros.destino" etiqueta="Destino" :opciones="destinos" />
       <CampoSelector v-model="filtros.tipo" etiqueta="Tipo" :opciones="tipos" />
     </div>
     <div v-if="cantidadDeFiltros(filtros) > 0" class="mt-3 flex justify-end">

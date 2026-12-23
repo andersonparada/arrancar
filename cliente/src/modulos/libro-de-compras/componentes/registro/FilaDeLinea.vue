@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { computed, watch } from 'vue';
 import { Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
@@ -32,6 +33,7 @@ const props = defineProps<{
 const linea = defineModel<LineaEnEdicion>({ required: true });
 defineEmits<{ quitar: [] }>();
 
+const sesion = usarSesion();
 const TIPOS = [
   { valor: 'bien' as const, texto: 'Bien' },
   { valor: 'servicio' as const, texto: 'Servicio' },
@@ -128,6 +130,7 @@ function elegirConcepto(id: string | null | undefined): void {
             @update:model-value="elegirDestinoDelCosto(linea, 'activoFijo', $event)"
           />
           <CampoInterruptor
+            v-if="sesion.moduloActivo('inventarios') || linea.esInventario"
             :model-value="linea.esInventario"
             etiqueta="Inventario (entra a una bodega)"
             @update:model-value="elegirDestinoDelCosto(linea, 'inventario', $event)"

@@ -1,17 +1,25 @@
 import type { Cuenta } from '../servicios/cuentas.api';
 import type { Enlace, LlaveDeEnlace, RolDeEnlace } from '../servicios/enlaces.api';
 
-/** Los módulos que usan roles, en el orden en que se muestran, con su nombre. */
-const MODULOS: [clave: string, nombre: string][] = [
-  ['contabilidad', 'Contabilidad'],
-  ['libro-de-compras', 'Libro de compras'],
-  ['cuentas-por-pagar', 'Cuentas por pagar'],
-  ['bancos', 'Bancos'],
-  ['caja-chica', 'Caja chica'],
-  ['cuentas-por-liquidar', 'Cuentas por liquidar'],
-  ['activos-fijos', 'Activos fijos'],
-  ['inventarios', 'Inventarios'],
+/** El orden de los encabezados; lo que no esté aquí va antes de los enlaces que ya estaban guardados. */
+const ORDEN = [
+  'contabilidad',
+  'libro-de-compras',
+  'libro-de-ventas',
+  'cuentas-por-cobrar',
+  'cuentas-por-pagar',
+  'bancos',
+  'caja-chica',
+  'cuentas-por-liquidar',
+  'planilla',
+  'activos-fijos',
+  'inventarios',
+  'cultivos',
+  'multimoneda',
 ];
+
+/** Un rol que ya no pide ningún módulo activo: solo sale por lo enlazado, así que no le falta ninguna cuenta. */
+const soloGuardado = (rol: RolDeEnlace): boolean => rol.grupo.clave === 'guardados';
 
 /** Una fila de enlace: un rol entero o uno de los registros de otro módulo (cuenta bancaria, concepto…). */
 export interface FilaDeEnlace {
@@ -33,23 +41,22 @@ export interface GrupoDeRoles {
   roles: RolDeEnlace[];
 }
 
-const nombreDelModulo = (clave: string): string => MODULOS.find(([c]) => c === clave)?.[1] ?? clave;
+const posicionDe = (clave: string): number => {
+  if (clave === 'guardados') return ORDEN.length + 1;
+  const posicion = ORDEN.indexOf(clave);
+  return posicion < 0 ? ORDEN.length : posicion;
+};
 
-/** Los roles agrupados por el primer módulo que los usa, en el orden de la lista y por nombre dentro de cada grupo. */
+/** Los roles bajo el encabezado que manda el servidor, en el orden de los módulos y por nombre dentro de cada grupo. */
 export function agruparPorModulo(roles: RolDeEnlace[]): GrupoDeRoles[] {
-  const grupos = new Map<string, RolDeEnlace[]>();
+  const grupos = new Map<string, GrupoDeRoles>();
   for (const rol of roles) {
-    const clave = rol.modulos[0] ?? 'contabilidad';
-    grupos.set(clave, [...(grupos.get(clave) ?? []), rol]);
+    const grupo = grupos.get(rol.grupo.clave) ?? { ...rol.grupo, roles: [] };
+    grupos.set(grupo.clave, { ...grupo, roles: [...grupo.roles, rol] });
   }
-  const orden = (clave: string) => MODULOS.findIndex(([c]) => c === clave);
-  return [...grupos.entries()]
-    .sort(([a], [b]) => (orden(a) < 0 ? 99 : orden(a)) - (orden(b) < 0 ? 99 : orden(b)))
-    .map(([clave, deLosRoles]) => ({
-      clave,
-      nombre: nombreDelModulo(clave),
-      roles: [...deLosRoles].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
-    }));
+  return [...grupos.values()]
+    .sort((a, b) => posicionDe(a.clave) - posicionDe(b.clave))
+    .map((grupo) => ({ ...grupo, roles: [...grupo.roles].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')) }));
 }
 
 /** Los registros del otro módulo de un rol; `null` si no se pudieron traer (no es lo mismo que no tener ninguno). */
@@ -66,7 +73,8 @@ const llavesSinEnlace = (rol: RolDeEnlace, llaves: LlavesDelRol): LlaveDeEnlace[
 const enlaceDe = (rol: RolDeEnlace, llave: string | null): Enlace | null =>
   rol.enlaces.find((enlace) => enlace.llave === llave) ?? null;
 
-const exigeCadaLlave = (rol: RolDeEnlace): boolean => !rol.opcional && !rol.segunOperacion && !rol.generalObligatoria;
+const exigeCadaLlave = (rol: RolDeEnlace): boolean =>
+  !rol.opcional && !rol.segunOperacion && !rol.generalObligatoria && !soloGuardado(rol);
 
 /** Una fila por cada registro que el otro módulo ofrece (los inactivos solo si ya tienen enlace). */
 function filasDeLlaves(rol: RolDeEnlace, llaves: LlavesDelRol): FilaDeEnlace[] {
@@ -123,6 +131,8 @@ const registrosCubiertos = (rol: RolDeEnlace, llaves: LlaveDeEnlace[]): number =
   // Una llave con su propia regla sin enlace (`siFalta`) no cubre lo demás del rol: la general sigue haciendo falta.
   llaves.filter((llave) => enlaceDe(rol, llave.llave) && siFaltaDe(rol, llave.llave) === undefined).length;
 
+const nuncaFalta = (rol: RolDeEnlace): boolean => Boolean(rol.opcional || rol.segunOperacion) || soloGuardado(rol);
+
 /**
  * Cuántas cuentas faltan por elegir en un rol. Un rol opcional nunca falta (sin enlace se contabiliza con otra regla).
  * Un rol con llave sin cuenta general falta por cada registro sin enlace. Si no queda ninguno por cubrir, solo está
@@ -130,7 +140,7 @@ const registrosCubiertos = (rol: RolDeEnlace, llaves: LlaveDeEnlace[]): number =
  * se puede comprobar), falta la cuenta general, porque la búsqueda terminaría en `falta_enlace`.
  */
 export function faltantesDelRol(rol: RolDeEnlace, llaves: LlavesDelRol): number {
-  if (rol.opcional || rol.segunOperacion) return 0;
+  if (nuncaFalta(rol)) return 0;
   if (!rol.admiteLlave) return rol.enlaces.length === 0 ? 1 : 0;
   if (rol.llaveObligatoria && llaves !== null) return llavesSinEnlace(rol, llaves).length;
   if (rol.enlaces.some((enlace) => enlace.llave === null)) return 0;
@@ -174,7 +184,7 @@ function consecuenciaSinOtraRegla(rol: RolDeEnlace, fila: FilaDeEnlace): string 
  * cuenta general, lo está si no se pudo traer la lista de registros o si queda algún registro activo sin enlace.
  */
 export function sinElegirSegunOperacion(rol: RolDeEnlace, llaves: LlavesDelRol = null): boolean {
-  if (!rol.segunOperacion) return false;
+  if (!rol.segunOperacion || soloGuardado(rol)) return false;
   if (!rol.admiteLlave || rol.enlaces.some((enlace) => enlace.llave === null)) return rol.enlaces.length === 0;
   return rol.enlaces.length === 0 || llaves === null || llavesSinEnlace(rol, llaves).length > 0;
 }
