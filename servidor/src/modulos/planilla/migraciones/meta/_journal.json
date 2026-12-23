@@ -764,6 +764,13 @@
       "when": 1798060254722,
       "tag": "0108_pl_dia_5a_funciones_del_dia",
       "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1798064407093,
+      "tag": "0109_pl_desc_a_dias_del_septimo_ya_pagado",
+      "breakpoints": true
     }
   ]
 }

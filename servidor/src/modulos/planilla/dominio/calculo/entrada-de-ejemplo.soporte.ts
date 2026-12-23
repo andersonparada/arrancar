@@ -122,6 +122,7 @@ export function entradaDeEjemplo(cambios: Partial<EntradaDeCalculo> = {}): Entra
       sinDocumento: false,
       diasSinDocumentoPrevios: '0',
       inicioDeLaRelacion: '2025-01-01',
+      finDeLaRelacion: null,
       antiguedadDesde: '2025-01-01',
       esMadre: false,
       tipoDeContrato: 'indefinido',

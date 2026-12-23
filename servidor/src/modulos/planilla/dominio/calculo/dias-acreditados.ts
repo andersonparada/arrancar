@@ -48,12 +48,16 @@ function esDescanso(fecha: string, { entrada }: ContextoDeCalculo): boolean {
 }
 
 /**
- * ¿La fecha le toca a esta planilla o a una anterior de la relación? Antes del período basta que la relación ya hubiera
- * empezado; desde su inicio tiene que caer en un tramo: lo demás es de otro grupo de pago o posterior al fin.
+ * ¿La fecha cuenta para el séptimo de esta planilla? En la ordinaria, desde el inicio del período tiene que caer en un
+ * tramo: lo demás es de otro grupo de pago o posterior al fin. La complementaria compara contra lo que ya pagaron todos los
+ * grupos, así que cuenta todo lo del período que esté dentro de la relación. Antes del período, en las dos, basta la relación.
  */
 function enLaRelacion(fecha: string, { entrada }: ContextoDeCalculo): boolean {
-  if (fecha < entrada.periodo.desde) return fecha >= entrada.trabajador.inicioDeLaRelacion;
-  return entrada.tramos.some((tramo) => estaEnElRango(fecha, tramo));
+  const { periodo, complementaria, tramos, trabajador } = entrada;
+  if (!complementaria && fecha >= periodo.desde) return tramos.some((tramo) => estaEnElRango(fecha, tramo));
+  const { inicioDeLaRelacion, finDeLaRelacion } = trabajador;
+  if (fecha > periodo.hasta) return false;
+  return fecha >= inicioDeLaRelacion && (finDeLaRelacion === null || fecha <= finDeLaRelacion);
 }
 
 /** Lo que cada asueto de la semana acredita en su fecha y lo que suma a la base: nunca en el descanso ni sobre lo trabajado. */

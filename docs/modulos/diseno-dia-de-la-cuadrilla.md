@@ -2374,12 +2374,12 @@ Antes de PL-DESC-b, contador y abogado definen: (a) el séptimo y los montos fij
 
 ## 25. PL-DESC-a, hecho (2026-12-23)
 
-Sin migraciones. Motor en `planilla/dominio/calculo`: `dias-acreditados.ts`, `valor-del-asueto.ts`, `devengado.ts` y `avisos-del-descanso-pendiente.ts`.
+Una migración (0109, `septimo_y_asueto_ya_pagados`). Motor en `planilla/dominio/calculo`: `dias-acreditados.ts`, `valor-del-asueto.ts`, `devengado.ts` y `avisos-del-descanso-pendiente.ts`.
 Variable `planilla.septimo.permiso_con_goce_acredita` (cuenta y empresa, auditada, encendida).
 
 Decisiones:
 
-- **El permiso de varios días** se reparte en fechas seguidas desde la suya; los días de descanso posteriores al primero no gastan permiso. Tampoco gasta lo que ya cubre un asueto que la condición paga (medio día si es medio asueto). Un permiso de un día o menos se queda en su fecha.\n- **Cambio de grupo de pago a media semana:** desde el inicio del período, el asueto y el permiso solo acreditan si caen en un tramo de esa planilla.\n- Los asuetos se leen desde los mismos 14 días previos que las novedades.
+- **El permiso de varios días** se reparte en fechas seguidas desde la suya; los días de descanso posteriores al primero no gastan permiso. Tampoco gasta lo que ya cubre un asueto que la condición paga (medio día si es medio asueto). Un permiso de un día o menos se queda en su fecha.\n- **Cambio de grupo de pago a media semana:** en la ordinaria, desde el inicio del período el asueto y el permiso solo acreditan si caen en un tramo de esa planilla. La complementaria compara contra lo pagado por todos los grupos, así que acredita todo lo del período que esté dentro de la relación; los días ya pagados del séptimo se suman entre las ordinarias (la línea de una complementaria ya es la cuenta acumulada).\n- Los asuetos se leen desde los mismos 14 días previos que las novedades.
 - **El asueto trabajado** no entra en la base del séptimo (solo entra la parte acreditada): sigue como antes, hasta PL-ASU.
 - **Piso del asueto:** `destajo_y_horas` cubre al destajista y a quien tuvo tareas u horas la semana anterior. Quien cobra sueldo semanal nunca se completa; solo se le avisa.
 - **Mixto con «Sueldo ordinario»:** sin piso ni aviso de mínimo, porque el sueldo ya trae el asueto (PL-DESC-b).
