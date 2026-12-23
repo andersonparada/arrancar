@@ -59,22 +59,32 @@ export interface EntradaDeRenta {
   cosechas: readonly CosechaParaPrecio[];
 }
 
-/** Lo que falta de renta lleva el precio que la pantalla propone; quien no ve costos no recibe precios. */
+/**
+ * Cada cuenta con el precio que se propone para lo que falta: es el que se registra si quien cierra no anota otro, vea o
+ * no los costos.
+ */
+function conPrecioSugerido(
+  revision: CuentasDeRentaDelCiclo,
+  { fecha, cosechas }: Pick<EntradaDeRenta, 'fecha' | 'cosechas'>,
+): CuentasDeRentaDelCiclo {
+  const cierre = { fecha, dias: revision.politica.diasParaDevengoAntiguo };
+  const cuentas = revision.cuentas.map((cuenta) => ({
+    ...cuenta,
+    precioSugerido: precioPropuestoDeRenta(cosechas, { ...cuenta, cierre }),
+  }));
+  return { ...revision, cuentas };
+}
+
+/** Lo que falta de renta lleva a la pantalla el precio propuesto; quien no ve costos no recibe precios. */
 function conPrecioPropuesto(
   ajustes: readonly AjusteDeRentaPropuesto[],
-  entrada: {
-    revision: CuentasDeRentaDelCiclo;
-    cosechas: readonly CosechaParaPrecio[];
-    verCostos: boolean;
-    fecha: string;
-  },
+  revision: CuentasDeRentaDelCiclo,
+  verCostos: boolean,
 ): AjusteDeRentaPropuesto[] {
-  const { revision, cosechas, verCostos } = entrada;
-  const cierre = { fecha: entrada.fecha, dias: revision.politica.diasParaDevengoAntiguo };
   return ajustes.map((ajuste) => {
     const cuenta = revision.cuentas.find((c) => c.cuenta.contratoId === ajuste.contratoId);
     if (!verCostos || !cuenta || ajuste.sentido === 'revertir') return ajuste;
-    return { ...ajuste, precioPropuesto: precioPropuestoDeRenta(cosechas, { ...cuenta, cierre }) };
+    return { ...ajuste, precioPropuesto: cuenta.precioSugerido ?? null };
   });
 }
 
@@ -90,15 +100,14 @@ export class PreparadorDeRentaDelCierre {
    * @throws RentaSinValorParaAjustar, o PrecioDeReferenciaSinPermiso si quien cierra no ve costos y falta el valor.
    */
   async preparar(operador: Operador, entrada: EntradaDeRenta): Promise<RentaDelCierre> {
-    const { ciclo, fecha, solicitud, verCostos, cosechas, alCerrar } = entrada;
-    const revision = await this.revisor.revisar(operador, { ciclo, fecha, alCerrar });
+    const { ciclo, fecha, solicitud, verCostos, alCerrar } = entrada;
+    const revisado = await this.revisor.revisar(operador, { ciclo, fecha, alCerrar });
+    const revision = conPrecioSugerido(revisado, entrada);
     if (revision.topeDuro) return conTopeDuro(revision);
     const pendientes = sinResolver(revision, solicitud);
     if (revision.politica.ajusteAlCerrar === 'exigir_manual' && pendientes.length > 0)
       throw new RentaPorAjustarAlCerrar(pendientes.map((c) => ({ ...c.cuenta, numero: c.numeroDeContrato })));
-    const ajustes = conPrecioPropuesto(this.ajustar(revision, { solicitud, verCostos }), {
-      ...{ revision, cosechas, verCostos, fecha },
-    });
+    const ajustes = conPrecioPropuesto(this.ajustar(revision, { solicitud, verCostos }), revision, verCostos);
     const avisos = [...avisosDeAjustes(revision, ajustes), ...avisosDeLosContratos(revision, ajustes, solicitud)];
     return {
       ...{ ajustes, porResolver: rentasPorResolver(revision, ajustes) },

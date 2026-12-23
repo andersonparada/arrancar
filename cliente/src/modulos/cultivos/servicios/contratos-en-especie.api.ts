@@ -21,6 +21,8 @@ export interface ContratoParaRenta {
   unidadDeEspecie: string | null;
   porcentajeDeCosecha: string | null;
   producto: string | null;
+  /** El producto de Inventarios pactado; nulo si el contrato no lo tiene. */
+  articuloId: string | null;
   parcelas: Array<{ parcelaId: string; codigo: string; nombre: string }>;
 }
 

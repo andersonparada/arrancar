@@ -30,6 +30,8 @@ export interface AjusteDeRenta {
   valorUnitario: string | null;
   monto: string | null;
   motivo: string | null;
+  /** El producto no es el pactado: hay que confirmarlo o la empresa no lo permite. Nulo si no hay que resolver nada. */
+  articuloDistinto?: 'por_confirmar' | 'bloqueado' | null;
 }
 
 /** El precio con que un producto entra al cálculo del cierre; el precio es nulo sin `costos.ver`. */
@@ -126,7 +128,13 @@ export interface SolicitudDeCierre {
   enLaFechaDeLaUltimaCosecha?: boolean;
   enLaFechaDelUltimoMovimiento?: boolean;
   preciosEnFinca?: Array<{ articuloId: string; precio: string }>;
-  ajustesDeRenta?: Array<{ contratoId: string; cantidad?: string; valorUnitario?: string; motivo?: string }>;
+  ajustesDeRenta?: Array<{
+    contratoId: string;
+    cantidad?: string;
+    valorUnitario?: string;
+    motivo?: string;
+    confirmarArticuloDistinto?: boolean;
+  }>;
 }
 
 export class ApiCierres {

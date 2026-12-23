@@ -22,7 +22,7 @@ function usarCargasDeRenta() {
   const asignaciones = usarCarga(
     () => apiAsignaciones.listar(),
     SIN_ASIGNACIONES,
-    'No se pudieron cargar las rentas ya devengadas.',
+    'No se pudieron cargar las rentas ya anotadas.',
   );
   const articulos = usarCarga(
     () => apiArticulosParaProductos.listar(),

@@ -29,6 +29,8 @@ export interface CuentaParaAjustar {
   ultimoValorUnitario: string | null;
   /** El precio de referencia del catálogo para el artículo; nulo si no tiene. */
   valorDeCatalogo: string | null;
+  /** El precio que se propone y que se registra si quien cierra no anota otro (`precioPropuestoDeRenta`). */
+  precioSugerido?: PrecioPropuesto | null;
   /** Si el artículo no es el pactado y devengarlo pide confirmarlo o la empresa no lo permite; nulo si no hay objeción. */
   articuloDistinto: ArticuloPorResolver | null;
 }
@@ -133,12 +135,13 @@ function cantidadADevengar(
   if (pedido?.cantidad === undefined) return { cantidad: faltante, motivo: null };
   const cantidad = cantidadEnDiezmilesimas(pedido.cantidad);
   if (cantidad < 0n || cantidad > faltante)
-    throw new AjusteDeRentaInvalido(`La renta a devengar va de 0 a ${aTexto(faltante)}: no puede pasar del tope.`);
+    throw new AjusteDeRentaInvalido(`La renta por anotar va de 0 a ${aTexto(faltante)}: no puede pasar del tope.`);
   return { cantidad, motivo: cantidad === faltante ? null : motivoDeBajar(pedido) };
 }
 
+/** El que anota quien cierra; si no, el propuesto, el mismo que ve en pantalla. */
 const textoDelPedido = (entrada: CuentaParaAjustar, pedido: PedidoDeAjuste | undefined) =>
-  pedido?.valorUnitario ?? entrada.ultimoValorUnitario ?? entrada.valorDeCatalogo;
+  pedido?.valorUnitario ?? entrada.precioSugerido?.valor ?? entrada.ultimoValorUnitario ?? entrada.valorDeCatalogo;
 
 function valorDelAjuste(entrada: CuentaParaAjustar, pedido: PedidoDeAjuste | undefined): bigint {
   const texto = textoDelPedido(entrada, pedido);
@@ -159,7 +162,7 @@ function articuloSinResolver(
   return estado;
 }
 
-/** Lo que falta de renta se devenga al valor de mercado del cierre (el pedido, el último devengo o el catálogo). */
+/** Lo que falta de renta se devenga al valor de mercado del cierre (el pedido o, si no se anota, el propuesto). */
 function devengo(entrada: CuentaParaAjustar, pedido: PedidoDeAjuste | undefined): AjusteDeRentaPropuesto | null {
   const faltante = entrada.cuenta.diferenciaEnDiezmilesimas;
   const { cantidad, motivo } = cantidadADevengar(faltante, pedido);
@@ -193,7 +196,7 @@ export function ajustesDeRenta(
     cuentas.filter((c) => c.cuenta.diferenciaEnDiezmilesimas > 0n).map((c) => c.cuenta.contratoId),
   );
   const ajeno = pedidos.find((pedido) => !conocidos.has(pedido.contratoId));
-  if (ajeno) throw new AjusteDeRentaInvalido('Ese contrato no tiene renta por devengar en este ciclo.');
+  if (ajeno) throw new AjusteDeRentaInvalido('Ese contrato no tiene renta por anotar en este ciclo.');
   return cuentas.flatMap((entrada) => {
     const diferencia = entrada.cuenta.diferenciaEnDiezmilesimas;
     if (diferencia === 0n) return [];

@@ -123,7 +123,7 @@ const ayudaDeDivisiones = computed(() =>
 
     <section v-if="llevaRenta(edicion.clase)" class="space-y-4" aria-labelledby="contrato-renta">
       <h2 id="contrato-renta" class="text-base font-semibold">Renta</h2>
-      <CamposDeRenta v-model="edicion" :errores="errores" :monedas="referencias.monedas" />
+      <CamposDeRenta v-model="edicion" :errores="errores" :referencias="referencias" />
     </section>
 
     <section class="space-y-4" aria-labelledby="contrato-papel">

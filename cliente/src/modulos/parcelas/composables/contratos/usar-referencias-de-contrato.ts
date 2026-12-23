@@ -5,9 +5,23 @@ import { opcionesDeRegistros, type OpcionDeRegistro } from '@/modulos/core/utili
 import type { OpcionDeCatalogo } from '../../servicios/catalogos.api';
 import { apiContratos, type CatalogosDeContratos } from '../../servicios/contratos.api';
 import type { EdicionDeContrato } from './edicion-de-contrato';
+import type { EleccionActual } from './especie-del-formulario';
 import { contrapartesParaElegir, parcelasDeLaLocalidad } from './parcelas-del-contrato';
 
-const SIN_CATALOGOS: CatalogosDeContratos = { localidades: [], contrapartes: [], parcelas: [] };
+const SIN_CATALOGOS: CatalogosDeContratos = {
+  localidades: [],
+  contrapartes: [],
+  parcelas: [],
+  articulos: [],
+  unidades: [],
+};
+
+/** Lo que el contrato guardado ya tiene elegido, por si se inactivó: la contraparte y lo de Inventarios. */
+export interface ActualesDelContrato {
+  contraparte: OpcionDeCatalogo | null;
+  articulo: EleccionActual | null;
+  unidad: EleccionActual | null;
+}
 
 /** Las monedas activas por código, para el selector de la renta. */
 export const opcionesDeMonedas = (monedas: Moneda[]): OpcionDeRegistro[] =>
@@ -39,14 +53,19 @@ function preseleccionarLocalidadUnica(catalogos: Ref<CatalogosDeContratos>, edic
   });
 }
 
+/** Lo de Inventarios que se ofrece y lo que el contrato ya tiene elegido. */
+const deInventarios = (catalogos: Ref<CatalogosDeContratos>, actuales: Ref<ActualesDelContrato>) => ({
+  articulos: computed(() => catalogos.value.articulos),
+  unidades: computed(() => catalogos.value.unidades),
+  articuloActual: computed(() => actuales.value.articulo),
+  unidadActual: computed(() => actuales.value.unidad),
+});
+
 /**
  * Lo que se elige en el formulario del contrato: localidad, contraparte, moneda y parcelas de la localidad, todo por
- * nombre. `contraparteActual` es la que el contrato ya tiene, por si el tercero se inactivó.
+ * nombre. `actuales` es lo que el contrato ya tiene, por si se inactivó.
  */
-export function usarReferenciasDeContrato(
-  edicion: Ref<EdicionDeContrato>,
-  contraparteActual: Ref<OpcionDeCatalogo | null>,
-) {
+export function usarReferenciasDeContrato(edicion: Ref<EdicionDeContrato>, actuales: Ref<ActualesDelContrato>) {
   const { datos: catalogos, cargando } = usarCarga(
     () => apiContratos.catalogos(),
     SIN_CATALOGOS,
@@ -63,9 +82,14 @@ export function usarReferenciasDeContrato(
     parcelas: computed(() => parcelasDeLaLocalidad(catalogos.value.parcelas, edicion.value.localidadId)),
     localidades: computed(() => opcionesDeRegistros(catalogos.value.localidades, nombre, true)),
     contrapartes: computed(() =>
-      opcionesDeRegistros(contrapartesParaElegir(catalogos.value.contrapartes, contraparteActual.value), nombre, true),
+      opcionesDeRegistros(
+        contrapartesParaElegir(catalogos.value.contrapartes, actuales.value.contraparte),
+        nombre,
+        true,
+      ),
     ),
     monedas: computed(() => opcionesDeMonedas(monedas.value)),
+    ...deInventarios(catalogos, actuales),
   });
 }
 

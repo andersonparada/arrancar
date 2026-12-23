@@ -8,6 +8,7 @@ import {
   edicionDeProductos,
   renglonesSinArticulo,
   renglonNuevo,
+  avisoDeProductosQuitados,
 } from './edicion-de-productos';
 
 const tabaco: ProductoDeCultivo = {
@@ -86,5 +87,23 @@ describe('errores por renglón', () => {
   it('pide el artículo en cada renglón que no lo tiene', () => {
     const [primero] = edicionDeProductos([]).renglones;
     expect(erroresDeArticulosFaltantes([primero!])).toEqual({ 'productos.0.articuloId': 'Elija el artículo.' });
+  });
+});
+
+describe('quitar un producto con cosechas en ciclos abiertos', () => {
+  const producto = (articuloId: string, conCosechasAbiertas: boolean) =>
+    ({ articuloId, articuloNombre: articuloId, conCosechasAbiertas }) as ProductoDeCultivo;
+  const productos = [producto('Maíz', true), producto('Frijol', false)];
+  const renglon = (articuloId: string) => ({ ...renglonNuevo([]), articuloId });
+
+  it('avisa sin impedirlo, y sin Parcelas no nombra la renta', () => {
+    expect(avisoDeProductosQuitados(productos, [renglon('Frijol')], true)).toBe(
+      'Maíz: hay cosechas en ciclos abiertos. Esas cosechas siguen contando para la renta y el cierre.',
+    );
+    expect(avisoDeProductosQuitados(productos, [renglon('Frijol')], false)).not.toContain('renta');
+  });
+
+  it('no dice nada si se quita uno sin cosechas o si el cosechado se queda', () => {
+    expect(avisoDeProductosQuitados(productos, [renglon('Maíz')], true)).toBeNull();
   });
 });

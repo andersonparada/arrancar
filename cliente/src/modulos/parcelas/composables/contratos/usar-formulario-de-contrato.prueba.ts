@@ -39,4 +39,21 @@ describe('usarFormularioDeContrato', () => {
     await formulario.guardar();
     expect(api.registrar).toHaveBeenCalledTimes(1);
   });
+
+  it('editar un contrato con producto y unidad de Inventarios los manda aunque no haya catálogo para elegirlos', async () => {
+    api.obtener.mockResolvedValue({
+      ...{ clase: 'arrendamiento', lado: 'recibido', formaDeRenta: 'especie_cantidad', periodicidad: 'anual' },
+      ...{ articuloId: 'art-1', unidadDeEspecieId: 'uni-1', unidadDeEspecie: 'Quintal', parcelas: [] },
+      mesesDeRentaAnticipada: 0,
+    });
+    api.actualizar.mockResolvedValue({ id: 'c-1' });
+    const formulario = usarFormularioDeContrato('c-1');
+    await esperar();
+    await formulario.guardar();
+
+    expect(api.actualizar).toHaveBeenCalledWith(
+      'c-1',
+      expect.objectContaining({ articuloId: 'art-1', unidadDeEspecieId: 'uni-1' }),
+    );
+  });
 });

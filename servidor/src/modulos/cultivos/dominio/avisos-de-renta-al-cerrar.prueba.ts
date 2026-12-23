@@ -36,7 +36,7 @@ const otro = {
 describe('los avisos de la renta al cerrar', () => {
   it('lo que falta se dice con contrato, producto y unidad', () => {
     expect(mensajes({}, { topeDuro: true })).toEqual([
-      'Julio Pérez, contrato 12: faltan 12.5 quintales de maíz (25 % de 50). Revise si falta devengar.',
+      'Julio Pérez, contrato 12: faltan 12.5 quintales de maíz (25 % de 50). Revise si falta anotar esta renta.',
     ]);
   });
 
@@ -47,7 +47,7 @@ describe('los avisos de la renta al cerrar', () => {
     expect(mensajes({ ...otro, estado: 'bloqueado' })).toEqual([
       'Julio Pérez, contrato 12: paga maíz, este ciclo no lo cosechó y la empresa no permite otro producto. Corrija el artículo en Parcelas o baje la renta a cero con su motivo.',
     ]);
-    expect(mensajes(otro, { topeDuro: true })[0]).toContain('son 80 libras: revise si falta devengar.');
+    expect(mensajes(otro, { topeDuro: true })[0]).toContain('son 80 libras: revise si falta anotar esta renta.');
     expect(mensajes(otro, { bajadaACero: true })).toEqual([]);
     expect(mensajes(otro, { confirmado: true })[0]).toContain('La renta se calculó sobre Tabaco primera.');
   });
@@ -63,13 +63,13 @@ describe('los avisos de la renta al cerrar', () => {
 
   it('con varios que escoger queda en cero y los nombra', () => {
     expect(mensajes({ situacion: 'varios', otros: ['frijol', 'ayote'] })).toEqual([
-      'Julio Pérez, contrato 12: paga maíz y este ciclo cosechó frijol y ayote. La renta quedó en cero: si debe pagarse, devénguela antes de cerrar.',
+      'Julio Pérez, contrato 12: paga maíz y este ciclo cosechó frijol y ayote. La renta quedó en cero: si debe pagarse, anótela antes de cerrar.',
     ]);
   });
 
   it('lo devengado de un producto que no se cosechó dice cómo corregirlo', () => {
     expect(mensajes({ situacion: 'devengado', usadoSinCosecha: true, otros: ['silo'] })).toEqual([
-      'Julio Pérez, contrato 12: tiene renta devengada de maíz y este ciclo cosechó silo. Si se paga de silo, anule esa renta y devénguela de silo antes de cerrar.',
+      'Julio Pérez, contrato 12: ya tiene renta anotada de maíz y este ciclo cosechó silo. Si se paga de silo, quite esa renta y anótela de silo antes de cerrar.',
     ]);
   });
 });

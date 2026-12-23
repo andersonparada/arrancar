@@ -14,6 +14,8 @@ defineProps<{
   destinos: OpcionDeProducto[];
   /** Quien edita no puede ver los artículos de Inventarios: no hay nada que elegir. */
   sinPermisoDeArticulos?: boolean;
+  /** Se está quitando un producto que ya tiene cosechas en ciclos abiertos. */
+  aviso?: string | null;
 }>();
 const emit = defineEmits<{
   cerrar: [];
@@ -48,6 +50,7 @@ const edicion = defineModel<EdicionDeProductos>({ required: true });
         @papel="(papel) => emit('papel', posicion, papel)"
       />
       <BotonBase variante="secundario" :icono="Plus" @click="emit('agregar')">Agregar otro producto</BotonBase>
+      <p v-if="aviso" class="rounded-xl bg-trigo-300/30 p-3 text-sm" role="status">{{ aviso }}</p>
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>

@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-intercambio';
@@ -6,6 +6,7 @@ import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiProductosDeCultivo, type ProductoDeCultivo } from '../../servicios/productos-de-cultivo.api';
 import {
+  avisoDeProductosQuitados,
   conPapel,
   datosDeProductos,
   edicionDeProductos,
@@ -65,7 +66,8 @@ function usarVentanaDeProductos(
 
 /** Los productos de un cultivo: verlos y reemplazar la lista completa desde una ventana. */
 export function usarProductos(cultivoId: string) {
-  const puedeVerArticulos = usarSesion().puede('inventarios.articulos.ver');
+  const sesion = usarSesion();
+  const puedeVerArticulos = sesion.puede('inventarios.articulos.ver');
   const {
     datos: productos,
     cargando,
@@ -74,5 +76,11 @@ export function usarProductos(cultivoId: string) {
   const referencias = usarReferenciasDeProductos(puedeVerArticulos, () => productos.value);
   const ventana = usarVentanaDeProductos(cultivoId, productos, cargar);
   const intercambio = usarIntercambio(apiProductosDeCultivo.intercambio, cargar);
-  return { productos, cargando, referencias, intercambio, sinPermisoDeArticulos: !puedeVerArticulos, ...ventana };
+  const aviso = computed(() =>
+    avisoDeProductosQuitados(productos.value, ventana.edicion.value.renglones, sesion.moduloActivo('parcelas')),
+  );
+  return {
+    ...{ productos, cargando, referencias, intercambio, aviso },
+    ...{ sinPermisoDeArticulos: !puedeVerArticulos, ...ventana },
+  };
 }

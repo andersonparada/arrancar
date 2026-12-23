@@ -31,6 +31,9 @@ export interface RentaDeContrato {
   unidadDeEspecie: string | null;
   porcentajeDeCosecha: string | null;
   producto: string | null;
+  /** El artículo y la unidad de Inventarios de la renta en especie; se conservan aunque no se muestren. */
+  articuloId: string | null;
+  unidadDeEspecieId: string | null;
   diaDeVencimiento: number | null;
   mesesDeRentaAnticipada: number;
 }
@@ -61,6 +64,8 @@ export interface ParcelaEnviada {
 
 export interface CambioDeContrato extends DatosDeContrato {
   parcelas: ParcelaEnviada[];
+  /** Quien edita dice que la unidad escrita de otro modo es la misma de la renta ya anotada. */
+  confirmarMismaUnidad?: boolean;
 }
 
 export interface SolicitudDeContrato extends CambioDeContrato {
@@ -79,6 +84,8 @@ export interface Contrato extends RentaDeContrato {
   lado: LadoDeContrato;
   contraparteId: string;
   contraparte: string;
+  articuloNombre: string | null;
+  unidadDeEspecieNombre: string | null;
   fechaDeInicio: string;
   fechaDeFin: string | null;
   prorrogaAutomatica: boolean;
@@ -149,6 +156,23 @@ export interface CatalogosDeContratos {
   contrapartes: OpcionDeCatalogo[];
   /** Las parcelas activas de todas las localidades que el operador ve, para marcarlas sin pedir ver parcelas. */
   parcelas: ParcelaDeCatalogo[];
+  /** Lo activo de Inventarios; vacíos sin el módulo o si la empresa no pide el producto en los contratos. */
+  articulos: ArticuloDeCatalogo[];
+  unidades: UnidadDeCatalogo[];
+}
+
+export interface ArticuloDeCatalogo {
+  id: string;
+  codigo: string;
+  nombre: string;
+  /** La unidad en que Inventarios cuenta el artículo. */
+  unidadBaseId: string;
+}
+
+export interface UnidadDeCatalogo {
+  id: string;
+  nombre: string;
+  simbolo: string;
 }
 
 /** Una parcela activa que se puede marcar en un contrato. */

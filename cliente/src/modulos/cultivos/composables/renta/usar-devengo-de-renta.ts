@@ -3,18 +3,21 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { apiAsignaciones, type Asignacion } from '../../servicios/asignaciones.api';
+import { apiAsignaciones, type Asignacion, type DatosDeRentaEnEspecie } from '../../servicios/asignaciones.api';
 import type { ArticuloParaProducto } from '../../servicios/articulos-para-productos.api';
 import type { ContratoParaRenta } from '../../servicios/contratos-en-especie.api';
 import { opcionesDeRubros, textoDeOpcion } from '../asignaciones/opciones-de-asignacion';
 import { usarCatalogosDeCultivos } from '../siembra/usar-catalogos-de-cultivos';
 import {
   RENTA_CERRADA,
+  conArticuloPorConfirmar,
   datosDeRenta,
   faltaParaDevengar,
   previoDeRenta,
   rentaNueva,
   resumenAntesDeDevengar,
+  sinElArticuloDelContrato,
+  unidadDeLaRenta,
   type EdicionDeRenta,
 } from './edicion-de-renta';
 import { nombreDelMes, primerDiaDelMes } from './meses-de-renta';
@@ -32,6 +35,7 @@ import { usarLotesDelContrato } from './usar-lotes-del-contrato';
 function usarResumenDeRenta(
   edicion: Ref<EdicionDeRenta>,
   listas: Record<'opcionesDeCiclo' | 'opcionesDeRubro' | 'opcionesDeArticulo', Readonly<Ref<OpcionDeRegistro[]>>>,
+  unidad: Readonly<Ref<string>>,
 ) {
   const falta = computed(() => {
     const cicloId = cicloOfrecido(edicion.value.cicloId, listas.opcionesDeCiclo.value);
@@ -44,6 +48,7 @@ function usarResumenDeRenta(
           ciclo: textoDeOpcion(listas.opcionesDeCiclo.value, edicion.value.cicloId),
           rubro: textoDeOpcion(listas.opcionesDeRubro.value, edicion.value.rubroId),
           articulo: textoDeOpcion(listas.opcionesDeArticulo.value, edicion.value.articuloId),
+          unidad: unidad.value,
         }),
   );
   return { falta, resumen };
@@ -64,13 +69,18 @@ function usarOpcionesDeRenta(edicion: Ref<EdicionDeRenta>, articulos: Ref<Articu
   const opcionesDeArticulo = computed(() => opcionesDeArticulos(articulos.value));
   const opcionesDeMes = computed(() => opcionesDeMeses(edicion.value.contrato, hoyLocal()));
   const listas = { opcionesDeCiclo, opcionesDeRubro, opcionesDeArticulo, opcionesDeMes };
-  return { ...listas, estadoDeLotes, cargarLotes, avisoDeLotes, ...usarResumenDeRenta(edicion, listas) };
+  const unidad = computed(() => {
+    const elegido = articulos.value.find(({ id }) => id === edicion.value.articuloId);
+    return unidadDeLaRenta(edicion.value, elegido?.unidadBaseNombre ?? null);
+  });
+  const resumen = usarResumenDeRenta(edicion, listas, unidad);
+  return { ...listas, unidad, estadoDeLotes, cargarLotes, avisoDeLotes, ...resumen };
 }
 
 /** Dice que se devengó y repite los avisos del servidor (p. ej. la fecha que pasó a un período abierto). */
 function avisarDevengo(avisos: ReturnType<typeof usarAvisos>, asignacion: Asignacion): void {
   const mes = asignacion.mes ? nombreDelMes(asignacion.mes) : 'el mes';
-  avisos.exito(`Renta de ${mes} devengada: ${formatearMonto(asignacion.monto)} al costo.`);
+  avisos.exito(`Renta de ${mes} anotada: ${formatearMonto(asignacion.monto)} al costo.`);
   for (const aviso of asignacion.avisos) avisos.info(aviso.mensaje);
 }
 
@@ -79,10 +89,16 @@ function usarEnvioDeRenta(edicion: Ref<EdicionDeRenta>, recargar: () => Promise<
   const avisos = usarAvisos();
   const { enviando, errores, enviar } = usarFormulario();
 
+  const anotar = (datos: DatosDeRentaEnEspecie) =>
+    apiAsignaciones.devengarRenta(datos).catch((error: unknown) => {
+      edicion.value = conArticuloPorConfirmar(edicion.value, error);
+      throw error;
+    });
+
   async function devengar(): Promise<void> {
     const datos = datosDeRenta(edicion.value);
     const respuesta: { asignacion: Asignacion | null } = { asignacion: null };
-    if (!(await enviar(async () => (respuesta.asignacion = await apiAsignaciones.devengarRenta(datos))))) return;
+    if (!(await enviar(async () => (respuesta.asignacion = await anotar(datos))))) return;
     edicion.value = { ...RENTA_CERRADA };
     if (respuesta.asignacion) avisarDevengo(avisos, respuesta.asignacion);
     await recargar();
@@ -107,7 +123,9 @@ export function usarDevengoDeRenta(entrada: {
   const abrir = (contrato: ContratoParaRenta, mes: string | null): void => {
     errores.value = {};
     const previo = previoDeRenta(contrato.id, entrada.rentas.value);
-    edicion.value = rentaNueva(contrato, mes ?? primerDiaDelMes(hoyLocal()), previo);
+    const nueva = rentaNueva(contrato, mes ?? primerDiaDelMes(hoyLocal()), previo);
+    const activo = entrada.articulos.value.some(({ id, activo }) => activo && id === contrato.articuloId);
+    edicion.value = contrato.articuloId && !activo ? sinElArticuloDelContrato(nueva, previo) : nueva;
     void opciones.cargarLotes(contrato.id);
   };
 

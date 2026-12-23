@@ -47,9 +47,9 @@ describe('los contratos de renta en porcentaje al cerrar', () => {
     const { cierre } = await cerrar();
 
     expect(cierre.ajustesDeRenta).toEqual([
-      expect.objectContaining({ contratoId: 'c1', sentido: 'devengar', cantidad: '5.0000', monto: '10.00' }),
+      expect.objectContaining({ contratoId: 'c1', sentido: 'devengar', cantidad: '5.0000', monto: '50.00' }),
     ]);
-    expect(filas()[0]).toEqual(['ajuste_de_renta', 1_000, false]);
+    expect(filas()[0]).toEqual(['ajuste_de_renta', 5_000, false]);
   });
 
   it('el contrato nuevo solo cuenta las cosechas que caen dentro de su vigencia', async () => {
@@ -121,7 +121,7 @@ describe('los contratos de renta en porcentaje al cerrar', () => {
       ]);
       expect(avisos.map((aviso) => aviso.codigo)).toContain('renta_no_devengada');
       expect(avisos.find((aviso) => aviso.codigo === 'renta_no_devengada')?.mensaje).toContain(
-        'renta no devengada por decisión de quien cierra',
+        'no se anota renta por decisión de quien cierra',
       );
       expect(filas().map((fila) => fila[0])).not.toContain('ajuste_de_renta');
     });

@@ -5,9 +5,12 @@ import { articulos } from '../../../inventarios/infraestructura/persistencia/art
 import { unidades } from '../../../inventarios/infraestructura/persistencia/unidades.tablas.js';
 import type { ProductoConCultivoDto, ProductoDeCultivoDto } from '../../aplicacion/dto/producto-de-cultivo.dto.js';
 import type { ConsultasDeProductosDeCultivo } from '../../aplicacion/puertos/productos-de-cultivo.js';
+import { ciclos } from './ciclos.tablas.js';
+import { cosechas } from './cosechas.tablas.js';
 import { cultivos } from './cultivos.tablas.js';
 import { destinos } from './destinos.tablas.js';
 import { productosDeCultivo as productos } from './productos-de-cultivo.tablas.js';
+import { renglonesDeCosecha } from './renglones-de-cosecha.tablas.js';
 
 const columnas = {
   id: productos.id,
@@ -23,6 +26,14 @@ const columnas = {
   mermaNormalPct: productos.mermaNormalPct,
 };
 
+/** Si el producto tiene cosechas vigentes en ciclos de este cultivo que aún no se cierran (para avisar al quitarlo). */
+const conCosechasAbiertas = sql<boolean>`exists (
+  select 1 from ${renglonesDeCosecha}
+  join ${cosechas} on ${cosechas.id} = ${renglonesDeCosecha.cosechaId}
+  join ${ciclos} on ${ciclos.id} = ${cosechas.cicloId}
+  where ${renglonesDeCosecha.articuloId} = ${productos.articuloId} and ${ciclos.cultivoId} = ${productos.cultivoId}
+    and ${cosechas.estado} = 'vigente' and ${ciclos.estado} in ('planificado', 'en_curso'))`;
+
 const ordenDePapel = sql`case ${productos.papel} when 'principal' then 0 when 'coproducto' then 1 else 2 end`;
 
 export class ConsultasDeProductosDeCultivoDrizzle implements ConsultasDeProductosDeCultivo {
@@ -30,7 +41,7 @@ export class ConsultasDeProductosDeCultivoDrizzle implements ConsultasDeProducto
   async listar(cultivoId: string): Promise<ProductoDeCultivoDto[]> {
     await exigirQueExista(cultivos, cultivoId, 'El cultivo');
     return transaccionEnCurso()
-      .select(columnas)
+      .select({ ...columnas, conCosechasAbiertas })
       .from(productos)
       .innerJoin(articulos, eq(productos.articuloId, articulos.id))
       .innerJoin(unidades, eq(articulos.unidadBaseId, unidades.id))

@@ -74,8 +74,9 @@ describe('el dinero del cierre sin cultivos.costos.ver', () => {
     expect(cierre.preciosDeReferencia).toEqual([{ articuloId: FRIJOL, origen: 'catalogo', precio: null }]);
     const delCatalogo = avisos.find((aviso) => aviso.codigo === 'precio_de_referencia_del_catalogo');
     expect(delCatalogo?.mensaje).not.toMatch(/Q \d/);
-    expect(JSON.stringify([propuesta, cierre, avisos])).not.toContain('2.000000');
-    expect(a.cierres.cierres[0]?.ajustesDeRenta[0]?.valorUnitario).toBe('2.000000');
+    expect(JSON.stringify([propuesta, cierre, avisos])).not.toMatch(/(^|[^0-9])(2|10)\.000000/);
+    // Se registra el mismo precio que vería propuesto quien sí ve los costos: el de la cosecha.
+    expect(a.cierres.cierres[0]?.ajustesDeRenta[0]?.valorUnitario).toBe('10.000000');
   });
 
   it('sin precio de referencia de donde sacar un precio dice que lo anote quien vea los costos', async () => {
@@ -90,6 +91,7 @@ describe('el dinero del cierre sin cultivos.costos.ver', () => {
   it('sin valor para devengar la renta dice lo mismo, con el contrato', async () => {
     a.rentas.principal(MAIZ, null);
     conCosecha(a);
+    a.costos.renglonesFijos = a.costos.renglonesFijos.map((uno) => ({ ...uno, valorDeReferenciaCentavos: null }));
 
     await expect(cerrar()).rejects.toThrow(
       'Falta el precio de referencia de la renta del contrato 1; lo debe anotar quien tenga permiso de ver costos.',

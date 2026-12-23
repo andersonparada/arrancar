@@ -19,6 +19,7 @@ export function usarFichaDeContrato(contratoId: string) {
     registro: ficha.datos,
     cargando: ficha.cargando,
     puedeVerParcelas: sesion.puede('parcelas.parcelas.ver'),
+    conInventarios: sesion.moduloActivo('inventarios'),
     puedeVerRentas: sesion.puede('parcelas.rentas.ver'),
     documento: usarDocumentoDeContrato(contratoId, ficha.cargar),
     editar: () => router.push({ name: 'parcelas.contratos.editar', params: { contratoId } }),

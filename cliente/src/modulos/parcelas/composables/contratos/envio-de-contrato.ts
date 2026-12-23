@@ -13,6 +13,8 @@ type RentaEnviada = Pick<
   | 'unidadDeEspecie'
   | 'porcentajeDeCosecha'
   | 'producto'
+  | 'articuloId'
+  | 'unidadDeEspecieId'
   | 'diaDeVencimiento'
   | 'mesesDeRentaAnticipada'
 >;
@@ -27,6 +29,8 @@ const SIN_RENTA: RentaEnviada = {
   unidadDeEspecie: null,
   porcentajeDeCosecha: null,
   producto: null,
+  articuloId: null,
+  unidadDeEspecieId: null,
   diaDeVencimiento: null,
   mesesDeRentaAnticipada: 0,
 };
@@ -42,10 +46,13 @@ const PARTES_DE_LA_RENTA: Record<FormaDeRenta, (edicion: EdicionDeContrato) => P
     cantidadPorPeriodo: textoONulo(edicion.cantidadPorPeriodo),
     unidadDeEspecie: textoONulo(edicion.unidadDeEspecie),
     producto: textoONulo(edicion.producto),
+    articuloId: edicion.articuloId,
+    unidadDeEspecieId: edicion.unidadDeEspecieId,
   }),
   especie_porcentaje: (edicion) => ({
     porcentajeDeCosecha: textoONulo(edicion.porcentajeDeCosecha),
     producto: textoONulo(edicion.producto),
+    articuloId: edicion.articuloId,
   }),
 };
 

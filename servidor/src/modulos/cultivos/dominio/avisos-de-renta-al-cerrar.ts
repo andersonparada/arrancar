@@ -70,7 +70,7 @@ function bloqueado(hechos: HechosDeLaRenta, topeDuro: boolean): string {
   const motivo = conArticulo
     ? `paga ${hechos.articuloPactado}, este ciclo no lo cosechó y la empresa no permite otro producto`
     : 'no tiene artículo, su última renta fue de otro producto y la empresa no permite cambiarlo';
-  if (topeDuro) return `${motivo}: revise si falta devengar.`;
+  if (topeDuro) return `${motivo}: revise si falta anotar esta renta.`;
   const salida = conArticulo ? 'Corrija' : 'Elija';
   return `${motivo}. ${salida} el artículo en Parcelas o baje la renta a cero con su motivo.`;
 }
@@ -81,7 +81,7 @@ function porConfirmar(hechos: HechosDeLaRenta, topeDuro: boolean): string {
       ? `paga ${hechos.articuloPactado} y este ciclo no lo cosechó`
       : `no tiene artículo${dice(hechos)} y su última renta fue de otro producto`;
   const salida = topeDuro
-    ? 'revise si falta devengar.'
+    ? 'revise si falta anotar esta renta.'
     : 'confirme que eso es lo que se entrega o baje la renta a cero con su motivo.';
   return `${motivo}. ${loQueToca(hechos)}: ${salida}`;
 }
@@ -104,7 +104,7 @@ function faltante(hechos: HechosDeLaRenta): AvisoDeRentaAlCerrar {
   return aviso(
     'renta_por_debajo_de_la_cosecha',
     hechos,
-    `faltan ${falta} ${unidad} de ${usado} (${cuenta}). Revise si falta devengar.`,
+    `faltan ${falta} ${unidad} de ${usado} (${cuenta}). Revise si falta anotar esta renta.`,
   );
 }
 
@@ -140,13 +140,13 @@ function avisosDeLoResuelto(hechos: HechosDeLaRenta, cierre: ComoSeCierra): Avis
 function deOtroProducto(hechos: HechosDeLaRenta): AvisoDeRentaAlCerrar[] {
   const { usado, otros } = hechos;
   const cual = enLista(otros, 'o');
-  const texto = `tiene renta devengada de ${usado} y este ciclo cosechó ${enLista(otros)}. Si se paga de ${cual}, anule esa renta y devénguela de ${cual} antes de cerrar.`;
+  const texto = `ya tiene renta anotada de ${usado} y este ciclo cosechó ${enLista(otros)}. Si se paga de ${cual}, quite esa renta y anótela de ${cual} antes de cerrar.`;
   return [aviso('renta_devengada_de_otro_producto', hechos, texto)];
 }
 
 function enCeroPorVarios(hechos: HechosDeLaRenta): AvisoDeRentaAlCerrar[] {
   const pactado = hechos.articuloPactado ?? hechos.textoDelContrato ?? 'en especie';
-  const texto = `paga ${pactado} y este ciclo cosechó ${enLista(hechos.otros)}. La renta quedó en cero: si debe pagarse, devénguela antes de cerrar.`;
+  const texto = `paga ${pactado} y este ciclo cosechó ${enLista(hechos.otros)}. La renta quedó en cero: si debe pagarse, anótela antes de cerrar.`;
   return [aviso('renta_en_cero_por_varios_productos', hechos, texto)];
 }
 

@@ -23,32 +23,35 @@ export function devengoAntiguo(ajuste: AjusteDeRenta, entrada: { fechaDelCierre:
   return diasEntre(ultimoDiaDelMes(mesDelUltimoDevengo), entrada.fechaDelCierre) > entrada.dias;
 }
 
-/** El aviso de un devengo viejo: no bloquea y el valor sigue editable. */
+/** El aviso de una renta anotada hace mucho: no bloquea y el precio sigue editable. */
 export const avisoDeDevengoAntiguo = (ajuste: AjusteDeRenta): string =>
-  `El último devengo es del mes de ${formatearMes(ajuste.mesDelUltimoDevengo)}; revise el valor.`;
+  `La última renta anotada es del mes de ${formatearMes(ajuste.mesDelUltimoDevengo)}; revise el precio.`;
 
 /** Cómo se reconoce el contrato: por su arrendante y su número, no por su lugar en la lista. */
 export const rotuloDelContrato = (ajuste: Pick<AjusteDeRenta, 'arrendante' | 'numeroDeContrato'>): string =>
   `${ajuste.arrendante}, contrato ${ajuste.numeroDeContrato}`;
 
 const ORIGEN_DEL_PRECIO = {
-  cosecha_reciente: 'Precio en finca de la cosecha más reciente',
-  referencia: 'Precio de referencia vigente hoy',
-  ultimo_devengo: 'Precio del último devengo',
+  cosecha_reciente: 'precio en finca de la cosecha más reciente',
+  referencia: 'precio de referencia vigente hoy',
+  ultimo_devengo: 'último precio anotado',
 } as const;
 
-/** Lo que se ofrece para valuar la renta que falta: el precio propuesto con su origen; nulo si no hay o no se puede ver. */
-export function propuestaDeValor(ajuste: AjusteDeRenta): { valor: string; texto: string } | null {
-  const { precioPropuesto } = ajuste;
-  if (!precioPropuesto) return null;
-  const valor = String(Number(precioPropuesto.valor));
-  return { valor, texto: `${ORIGEN_DEL_PRECIO[precioPropuesto.origen]}: ${formatearMonto(precioPropuesto.valor)}` };
+/** Qué precio se registra si no se anota otro, y de dónde sale; si no hay ninguno, lo dice. */
+export function ayudaDelPrecio({ precioPropuesto }: AjusteDeRenta): string {
+  if (!precioPropuesto) return 'No hay un precio anterior: anótelo.';
+  const origen = ORIGEN_DEL_PRECIO[precioPropuesto.origen];
+  return `Si lo deja vacío se usa ${formatearMonto(precioPropuesto.valor)}: ${origen}.`;
 }
 
-/** Lo que se revierte, en la unidad de la renta; el monto en quetzales solo si el servidor lo mandó (`costos.ver`). */
+/** El precio propuesto como texto del campo; vacío si no hay. */
+export const precioDelCampo = ({ precioPropuesto }: AjusteDeRenta): string =>
+  precioPropuesto ? String(Number(precioPropuesto.valor)) : '';
+
+/** Lo que se quita por anotado de más, en la unidad de la renta; el monto solo si el servidor lo mandó (`costos.ver`). */
 export function textoDeReversion(ajuste: AjusteDeRenta): string {
   const cantidad = formatearCantidad(ajuste.cantidad.replace('-', ''), ajuste.unidad);
   const porcentaje = ajuste.porcentaje === null ? '' : ` frente al ${Number(ajuste.porcentaje)} % de lo cosechado`;
   const monto = ajuste.monto === null ? '' : `, por ${formatearMonto(ajuste.monto.replace('-', ''))}`;
-  return `Se revierten ${cantidad} de ${ajuste.articuloNombre} devengados de más${porcentaje}${monto}.`;
+  return `Se quitan ${cantidad} de ${ajuste.articuloNombre} de renta anotada de más${porcentaje}${monto}.`;
 }

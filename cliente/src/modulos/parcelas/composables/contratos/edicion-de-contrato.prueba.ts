@@ -25,6 +25,10 @@ const ficha: FichaDeContrato = {
   unidadDeEspecie: null,
   porcentajeDeCosecha: null,
   producto: null,
+  articuloId: null,
+  articuloNombre: null,
+  unidadDeEspecieId: null,
+  unidadDeEspecieNombre: null,
   diaDeVencimiento: 5,
   mesesDeRentaAnticipada: 2,
   iusiACargoDe: 'arrendatario',
@@ -151,5 +155,41 @@ describe('la renta según la clase', () => {
     ajustarRentaALaClase(edicion);
 
     expect(edicion.formaDeRenta).toBeNull();
+  });
+});
+
+describe('un contrato importado con producto y unidad de Inventarios', () => {
+  const importado: FichaDeContrato = {
+    ...ficha,
+    formaDeRenta: 'especie_cantidad',
+    periodicidad: 'anual',
+    montoPorPeriodo: null,
+    moneda: null,
+    montoIncluyeIva: null,
+    cantidadPorPeriodo: '12.000',
+    unidadDeEspecie: 'Quintal',
+    producto: 'maíz',
+    articuloId: 'art-1',
+    articuloNombre: 'Maíz blanco',
+    unidadDeEspecieId: 'uni-1',
+    unidadDeEspecieNombre: 'Quintal',
+  };
+
+  it('al editarlo en pantalla no se le quitan', () => {
+    const edicion = { ...edicionDeContrato(importado), observaciones: 'Se anotó el papel' };
+
+    expect(cambioDeContrato(edicion)).toMatchObject({
+      articuloId: 'art-1',
+      unidadDeEspecieId: 'uni-1',
+      unidadDeEspecie: 'Quintal',
+    });
+  });
+
+  it('en porcentaje conserva el producto; en dinero o sin renta no manda nada de Inventarios', () => {
+    const porcentaje = { ...edicionDeContrato(importado), formaDeRenta: 'especie_porcentaje' as const };
+    const dinero = { ...edicionDeContrato(importado), formaDeRenta: 'dinero' as const };
+
+    expect(cambioDeContrato(porcentaje)).toMatchObject({ articuloId: 'art-1', unidadDeEspecieId: null });
+    expect(cambioDeContrato(dinero)).toMatchObject({ articuloId: null, unidadDeEspecieId: null });
   });
 });

@@ -22,6 +22,8 @@ export interface ProductoDeCultivo extends DatosDeProducto {
   /** La unidad base del artículo (la de Inventarios). */
   unidadBaseNombre: string;
   destinoNombre: string | null;
+  /** Tiene cosechas en ciclos sin cerrar. */
+  conCosechasAbiertas?: boolean;
 }
 
 export class ApiProductosDeCultivo {

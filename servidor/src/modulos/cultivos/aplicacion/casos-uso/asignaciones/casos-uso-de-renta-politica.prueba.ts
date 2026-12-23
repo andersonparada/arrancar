@@ -150,6 +150,15 @@ describe('la política de la renta en especie (respuesta del 2026-12-14)', () =>
     expect(renta.avisos).toEqual([expect.objectContaining({ codigo: 'unidad_de_renta_distinta' })]);
   });
 
+  it('la unidad distinta se avisa en la primera renta con ese artículo, no cada mes', async () => {
+    contratos.contrato = { ...contratoEnEspecie(), unidadDeEspecie: 'arroba' };
+    await registrar({ mes: '2026-05-01' });
+
+    const siguiente = await registrar({ mes: '2026-06-01' });
+
+    expect(siguiente.avisos.map(({ codigo }) => codigo)).not.toContain('unidad_de_renta_distinta');
+  });
+
   it('un contrato con prórroga automática sigue devengando después de su fecha de fin', async () => {
     contratos.contrato = { ...contratoEnEspecie(), fechaDeFin: '2026-02-28', prorrogaAutomatica: true };
 

@@ -31,7 +31,7 @@ const hayAvisoDeRenta = computed(() => props.avisos.some((a) => a.codigo === 're
     </div>
     <span v-if="hayAvisoDeRenta" v-permiso="'cultivos.asignaciones.crear'" class="inline-block">
       <RouterLink :to="{ name: 'cultivos.renta-en-especie' }" class="contents">
-        <BotonBase variante="secundario" pequeno :icono="Wheat">Devengar la renta en especie</BotonBase>
+        <BotonBase variante="secundario" pequeno :icono="Wheat">Anotar la renta que se paga con cosecha</BotonBase>
       </RouterLink>
     </span>
     <BotonBase v-if="ocultos" variante="fantasma" pequeno @click="emit('mostrar')">

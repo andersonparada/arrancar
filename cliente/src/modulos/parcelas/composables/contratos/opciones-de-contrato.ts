@@ -27,8 +27,8 @@ export const LADOS_EN_CORTO: Record<LadoDeContrato, string> = { recibido: 'Recib
 
 export const OPCIONES_DE_FORMA_DE_RENTA: Record<FormaDeRenta, string> = {
   dinero: 'En dinero',
-  especie_cantidad: 'En especie: una cantidad de producto',
-  especie_porcentaje: 'En especie: un porcentaje de la cosecha',
+  especie_cantidad: 'Con cosecha: una cantidad de producto',
+  especie_porcentaje: 'Con cosecha: un porcentaje de lo cosechado',
 };
 
 export const OPCIONES_DE_PERIODICIDAD: Record<PeriodicidadDeRenta, string> = {

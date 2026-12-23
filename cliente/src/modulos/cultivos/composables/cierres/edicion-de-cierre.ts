@@ -8,6 +8,8 @@ export interface AjusteEditado {
   cantidad: string;
   valorUnitario: string;
   motivo: string;
+  /** «Confirmo que ahora se paga con otro producto». */
+  confirmar?: boolean;
 }
 
 /** Lo escrito en la ventana de cerrar el ciclo. */
@@ -42,10 +44,12 @@ function ajustesPedidos(ajustes: EdicionDeCierre['ajustes']): NonNullable<Solici
     const cantidad = texto(ajuste.cantidad);
     const valorUnitario = texto(ajuste.valorUnitario);
     const motivo = texto(ajuste.motivo);
-    if (!cantidad && !valorUnitario) return [];
+    const confirmar = ajuste.confirmar === true;
+    if (!cantidad && !valorUnitario && !confirmar) return [];
     return [
       {
         contratoId,
+        ...(confirmar ? { confirmarArticuloDistinto: true } : {}),
         ...(cantidad ? { cantidad } : {}),
         ...(valorUnitario ? { valorUnitario } : {}),
         ...(motivo ? { motivo } : {}),
@@ -86,19 +90,40 @@ const hayPrecioMalo = (edicion: EdicionDeCierre): boolean =>
     (precio) => texto(precio) !== '' && !esNumero(texto(precio)),
   );
 
-const hayBajaSinMotivo = (edicion: EdicionDeCierre, propuesta: PropuestaDeCierre): boolean =>
-  ajustesPorRevisar(propuesta).some((ajuste) => {
+/** Las rentas que se bajaron (hasta cero) y todavía no tienen escrito el porqué. */
+export const bajasSinMotivo = (edicion: EdicionDeCierre, propuesta: PropuestaDeCierre): AjusteDeRenta[] =>
+  ajustesPorRevisar(propuesta).filter((ajuste) => {
     const editado = edicion.ajustes[ajuste.contratoId];
     return bajaLaRenta(editado, ajuste) && !texto(editado?.motivo);
   });
+
+export const FALTA_EL_MOTIVO = 'Explique en el motivo por qué baja la renta que falta anotar.';
+
+/** ¿Quien cierra dijo que no se paga esta renta? (cantidad cero). */
+export const sinPagar = (ajuste: AjusteEditado | undefined): boolean => {
+  const cantidad = texto(ajuste?.cantidad);
+  return cantidad !== '' && Number(cantidad) === 0;
+};
+
+/** Qué falta resolver del producto de un ajuste, dicho como se corrige; `null` si no falta nada. */
+export function faltaDelProducto(edicion: EdicionDeCierre, ajuste: AjusteDeRenta): string | null {
+  const editado = edicion.ajustes[ajuste.contratoId];
+  if (!ajuste.articuloDistinto || sinPagar(editado)) return null;
+  if (ajuste.articuloDistinto === 'bloqueado')
+    return `${ajuste.arrendante}: la empresa no permite pagar con ${ajuste.articuloNombre}. Corrija el producto en Parcelas o marque que esa renta no se paga.`;
+  return editado?.confirmar
+    ? null
+    : `${ajuste.arrendante}: confirme que ahora se paga con ${ajuste.articuloNombre}, o marque que esa renta no se paga.`;
+}
 
 /** Lo que falta o está mal antes de cerrar, dicho como se corrige; `null` si se puede cerrar. */
 export function faltaParaCerrar(edicion: EdicionDeCierre, propuesta: PropuestaDeCierre | null): string | null {
   if (!propuesta) return 'Espere a que se calcule el cierre.';
   if (propuesta.rechazoDeFecha) return `${propuesta.rechazoDeFecha.mensaje} Elija otra fecha.`;
-  if (hayPrecioMalo(edicion)) return 'Un precio o valor de mercado debe ser un número, por ejemplo 12.50.';
-  if (hayBajaSinMotivo(edicion, propuesta)) return 'Explique en el motivo por qué baja la renta que falta devengar.';
-  return null;
+  if (hayPrecioMalo(edicion)) return 'Un precio debe ser un número, por ejemplo 12.50.';
+  if (bajasSinMotivo(edicion, propuesta).length) return FALTA_EL_MOTIVO;
+  const porResolver = ajustesPorRevisar(propuesta).map((ajuste) => faltaDelProducto(edicion, ajuste));
+  return porResolver.find((falta) => falta !== null) ?? null;
 }
 
 /** Lo que se le dice al operador antes de cerrar: qué pasa con el ciclo. */

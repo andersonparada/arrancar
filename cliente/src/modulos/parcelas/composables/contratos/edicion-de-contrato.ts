@@ -35,6 +35,8 @@ export interface EdicionDeContrato {
   unidadDeEspecie: string;
   porcentajeDeCosecha: string;
   producto: string;
+  articuloId: string | null;
+  unidadDeEspecieId: string | null;
   diaDeVencimiento: string;
   mesesDeRentaAnticipada: string;
   iusiACargoDe: QuienPagaElIusi;
@@ -66,6 +68,8 @@ type RentaEnEdicion = Pick<
   | 'unidadDeEspecie'
   | 'porcentajeDeCosecha'
   | 'producto'
+  | 'articuloId'
+  | 'unidadDeEspecieId'
   | 'diaDeVencimiento'
   | 'mesesDeRentaAnticipada'
 >;
@@ -87,6 +91,8 @@ const rentaNueva = (): RentaEnEdicion => ({
   unidadDeEspecie: '',
   porcentajeDeCosecha: '',
   producto: '',
+  articuloId: null,
+  unidadDeEspecieId: null,
   diaDeVencimiento: '',
   mesesDeRentaAnticipada: '0',
 });
@@ -127,6 +133,8 @@ const rentaDe = (ficha: FichaDeContrato): RentaEnEdicion => ({
   unidadDeEspecie: textoDeEdicion(ficha.unidadDeEspecie),
   porcentajeDeCosecha: textoDeEdicion(ficha.porcentajeDeCosecha),
   producto: textoDeEdicion(ficha.producto),
+  articuloId: ficha.articuloId,
+  unidadDeEspecieId: ficha.unidadDeEspecieId,
   diaDeVencimiento: textoDeEdicion(ficha.diaDeVencimiento),
   mesesDeRentaAnticipada: String(ficha.mesesDeRentaAnticipada),
 });

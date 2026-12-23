@@ -75,7 +75,7 @@ export class RevisorDeRentaEnEspecie {
       ...avisosDeLotesConOtroContrato(contrato, parcelasDelCiclo ?? [], mes),
       ...this.avisosDeTopes({ contrato, rentas, destino, renta }),
       ...revisarMezclaDeDestinos(contrato, { rentas, mes, cicloDestino: destino }),
-      ...(await this.avisosDeArticulo({ contrato, renta })),
+      ...(await this.avisosDeArticulo({ contrato, rentas, renta })),
     ];
     const unaVezPorCiclo = destino !== null && seDevengaUnaVezPorCiclo(contrato, { politica, conCosecha });
     return { avisos, contrato, unaVezPorCiclo };
@@ -141,17 +141,20 @@ export class RevisorDeRentaEnEspecie {
     ];
   }
 
+  /** La unidad distinta se avisa en la primera renta del contrato con ese producto, no cada mes. */
   private async avisosDeArticulo(entrada: {
     contrato: ContratoDeRenta;
+    rentas: readonly RentaDelContrato[];
     renta: RentaPorRevisar;
   }): Promise<AvisoDeRenta[]> {
-    const { contrato, renta } = entrada;
+    const { contrato, rentas, renta } = entrada;
     const { articuloId, confirmarArticuloDistinto } = renta.solicitud;
     const ultimo = await this.dependencias.repositorio.ultimoArticuloDelContrato(contrato.contratoId);
     const distinto = revisarArticuloDeRenta(
       { politica: renta.politica, ultimo, articuloId, delContrato: contrato.articuloId },
       confirmarArticuloDistinto === true,
     );
-    return [...distinto, ...avisoDeUnidadDistinta(contrato, renta.unidad)];
+    const yaAnotado = rentas.some((una) => una.articuloId === articuloId);
+    return [...distinto, ...(yaAnotado ? [] : avisoDeUnidadDistinta(contrato, renta.unidad))];
   }
 }

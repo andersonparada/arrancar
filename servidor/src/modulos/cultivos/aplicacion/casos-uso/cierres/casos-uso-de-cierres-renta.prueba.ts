@@ -74,11 +74,21 @@ describe('la renta en porcentaje al cerrar', () => {
     });
   });
 
-  it('un contrato sin devengos entra: se devenga al valor del catálogo', async () => {
+  it('un contrato sin devengos entra: se anota al precio que se propone, el de la cosecha', async () => {
+    const propuesta = await proponer();
+    const { cierre } = await cerrar();
+
+    expect(propuesta.ajustesDeRenta[0]?.precioPropuesto).toEqual({ valor: '10.000000', origen: 'cosecha_reciente' });
+    expect(cierre.ajustesDeRenta).toEqual([expect.objectContaining({ cantidad: '5.0000', monto: '50.00' })]);
+    expect(filas()[0]).toEqual(['ajuste_de_renta', 5_000, false]);
+  });
+
+  it('sin devengos ni cosecha con precio, se anota al del catálogo', async () => {
+    a.costos.renglonesFijos = a.costos.renglonesFijos.map((uno) => ({ ...uno, valorDeReferenciaCentavos: null }));
+
     const { cierre } = await cerrar();
 
     expect(cierre.ajustesDeRenta).toEqual([expect.objectContaining({ cantidad: '5.0000', monto: '10.00' })]);
-    expect(filas()[0]).toEqual(['ajuste_de_renta', 1_000, false]);
   });
 
   it('con cosecha cero (pérdida total) el tope es cero y la renta devengada se revierte entera', async () => {
