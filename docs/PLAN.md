@@ -7669,8 +7669,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   contenido en los movimientos de caja. Sin migraciones. Rutas, decisiones y pendientes en `diseno-ventas-y-caja.md`
   («VCJ-8: servidor», §24.5). Faltan las pantallas.
 - **2026-12-22 — VCJ-8 (Ventas y cobros, pantallas).** Cliente, crédito, mixto y pedido en la ventana de cobro; pedidos por entregar y
-  su entrega; recibos de la venta y anulación del pago; abono a lo más viejo por omisión. En la venta directa un pedido es solo al
-  crédito (`diseno-ventas-y-caja.md` §24.5, «VCJ-8: pantallas»).
+  su entrega; recibos de la venta y anulación del pago; abono a lo más viejo por omisión (`diseno-ventas-y-caja.md` §24.5, «VCJ-8: pantallas»).
+- **2026-12-23 — VCJ-8, correcciones de la revisión de Opus.** Respuesta del representante del usuario aplicada: se anula una venta
+  de un turno cerrado (la plata sale como devolución del turno de hoy, con `aceptar_devolucion`); la venta directa sigue §24.3; la
+  entrega toma el régimen, la inscripción y el motivo de ese día (`ventas.fecha_de_entrega`, que usan Cultivos y VCJ-7); el anticipo
+  de un pedido queda reservado; eventos y auditoría completos; migración `0017`. Quedan VCJ-8a y VCJ-8b
+  (`diseno-ventas-y-caja.md` §24.5).
 - **2026-12-22 — VCJ-4i, correcciones de la revisión.** Lote vencido: no se preselecciona ni se vende (`lote_vencido`). Anular sin que
   vuelva la mercadería pide la causa concreta y avisa que la salida por venta sigue en Inventarios hasta **VCJ-4j** (nuevo; antes de la
   primera empresa en producción). Se corrigió la devolución de quien no ve la bodega (`usuario_sin_bodega_de_la_caja`). Respuesta del
