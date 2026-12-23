@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 import { declarar, mesDe, RUTA_PERIODOS } from './soporte/escenario-de-periodos.js';
-import { RUTA_RETENCIONES } from './soporte/escenario-de-retenciones-de-venta.js';
+import { RUTA_CONSTANCIAS, RUTA_RETENCIONES } from './soporte/escenario-de-retenciones-de-venta.js';
 import {
   documentoDeVentaDePrueba,
   RUTA_DOCUMENTOS_DE_VENTA,
@@ -22,6 +22,7 @@ import {
   MES_2,
   periodoGuardado,
   ponerInicio,
+  retenidoEnLaFoto,
 } from './soporte/escenario-del-mes-de-la-retencion.js';
 
 const entorno = usarEntornoApi();
@@ -120,23 +121,29 @@ describe('la fecha de inicio', () => {
 });
 
 describe('retenciones de saldos iniciales', () => {
-  it('13: proponen el mes de la constancia y admiten el de su factura, que no entra en ninguna declaración', async () => {
-    const informada = await informarSaldoInicial(retenciones, dia(MES_2, 15), { referenciaDeSaldoInicial: 'B-1' });
+  it('13: proponen el mes de la constancia; con el de su factura no entran en ninguna declaración', async () => {
+    const escenario = await escenarioConAgente(entorno, 'lvnuevetrece');
+    const propietario = escenario.cuenta.propietario;
+    expect((await ponerInicio(escenario, MES_1)).estado).toBe(200);
+    const informada = await informarSaldoInicial(escenario, dia(MES_2, 15), { referenciaDeSaldoInicial: 'B-1' });
     const id = informada.cuerpo.resultado.id as string;
 
-    const propuesta = await anotarConstancia(retenciones, id);
-    await retenciones.cuenta.propietario.post(
-      `/api/libro-de-ventas/constancias/${propuesta.cuerpo.resultado.id}/anular`,
-      {
-        motivo: 'x',
-      },
-    );
-    const propuestoGuardado = propuesta.cuerpo.resultado.retenciones[0].periodoDeAplicacion;
-    await anotarConstancia(retenciones, id, { mesElegido: 'factura', motivoDelPeriodo: 'Ya se restó' });
+    const propuesta = await anotarConstancia(escenario, id);
+    const conElPropuesto = await declarar(propietario, MES_1);
+    await propietario.post(`${RUTA_CONSTANCIAS}/${propuesta.cuerpo.resultado.id}/anular`, { motivo: 'x' });
+    const elegida = await anotarConstancia(escenario, id, { mesElegido: 'factura', motivoDelPeriodo: 'Ya se restó' });
+    const sinElMes = await declarar(propietario, MES_1);
+    const delMesDeLaFactura = await declarar(propietario, MES_2);
 
-    expect(propuestoGuardado).toBe(MES_1);
+    expect(propuesta.cuerpo.resultado.retenciones[0].periodoDeAplicacion).toBe(MES_1);
     expect(propuesta.cuerpo.avisos).toEqual([expect.stringContaining('anterior a la fecha de inicio')]);
+    expect(elegida.estado, JSON.stringify(elegida.cuerpo)).toBe(201);
     expect(await periodoGuardado(id)).toBe(MES_2);
+    expect(retenidoEnLaFoto(conElPropuesto)).toBe('180.00');
+    expect(retenidoEnLaFoto(sinElMes)).toBe('0.00');
+    // Anterior a la fecha de inicio: esa declaración no lleva las cifras de ventas.
+    expect(delMesDeLaFactura.estado, JSON.stringify(delMesDeLaFactura.cuerpo)).toBe(200);
+    expect(retenidoEnLaFoto(delMesDeLaFactura)).toBeUndefined();
   });
 
   it('el ISR de un saldo inicial se ajusta, cambia de período y se anula con ese mes declarado y el control encendido', async () => {
