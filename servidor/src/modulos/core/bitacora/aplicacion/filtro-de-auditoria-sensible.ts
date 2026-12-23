@@ -25,15 +25,18 @@ export class FiltroDeAuditoriaSensible {
     permisos: ReadonlySet<string>,
     vistosPorEntero: ReadonlySet<string> = new Set(),
   ): T[] {
-    const visible = (recurso: string) =>
-      this.puedeVer(recurso, permisos) && (!this.recursos.exigeVerTodo(recurso) || vistosPorEntero.has(recurso));
     return entradas
-      .filter((entrada) => this.puedeVer(entrada.recurso, permisos) || !this.recursos.ocultaExistencia(entrada.recurso))
-      .map((entrada) => (visible(entrada.recurso) ? entrada : sinContenido(entrada)));
+      .filter(({ recurso }) => this.tienePermiso(recurso, permisos) || !this.recursos.ocultaExistencia(recurso))
+      .map((entrada) => (this.puedeVer(entrada.recurso, permisos, vistosPorEntero) ? entrada : sinContenido(entrada)));
   }
 
-  /** Solo el permiso; para `exigeVerTodo` use `filtrar`. */
-  puedeVer(recurso: string, permisos: ReadonlySet<string>): boolean {
+  /** Si puede ver el contenido: el permiso y, en un recurso `exigeVerTodo`, que venga en `vistosPorEntero`. */
+  puedeVer(recurso: string, permisos: ReadonlySet<string>, vistosPorEntero: ReadonlySet<string> = new Set()): boolean {
+    if (this.recursos.exigeVerTodo(recurso) && !vistosPorEntero.has(recurso)) return false;
+    return this.tienePermiso(recurso, permisos);
+  }
+
+  private tienePermiso(recurso: string, permisos: ReadonlySet<string>): boolean {
     const exigido = this.recursos.permisoDe(recurso);
     return exigido === undefined || permisos.has(exigido);
   }

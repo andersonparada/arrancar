@@ -54,4 +54,21 @@ describe('filtro de auditoría sensible', () => {
     expect(filtro.filtrar([entrada], permisos, new Set([entrada.recurso]))).toEqual([entrada]);
     expect(filtro.filtrar([entrada], new Set(), new Set([entrada.recurso]))[0]?.anterior).toBeNull();
   });
+
+  it('`puedeVer` falla cerrado en un recurso que exige ver todo', () => {
+    const recurso = 'planilla.trabajadores.todo';
+    const permisos = new Set(['planilla.montos.ver']);
+
+    expect(filtro.puedeVer(recurso, permisos)).toBe(false);
+    expect(filtro.puedeVer(recurso, permisos, new Set([recurso]))).toBe(true);
+    expect(filtro.puedeVer(recurso, new Set(), new Set([recurso]))).toBe(false);
+  });
+
+  it('quien tiene el permiso sin ver todo sigue viendo que hubo el cambio en un recurso que oculta su existencia', () => {
+    const deTodo = new FiltroDeAuditoriaSensible({ ...recursos, exigeVerTodo: () => true });
+    const oculta = { recurso: 'planilla.oculto', anterior: { fecha: '2026-01-01' } };
+
+    expect(deTodo.filtrar([oculta], new Set(['planilla.oculto.ver']))).toEqual([{ ...oculta, anterior: null }]);
+    expect(deTodo.filtrar([oculta], new Set())).toEqual([]);
+  });
 });

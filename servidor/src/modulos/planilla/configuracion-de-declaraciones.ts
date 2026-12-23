@@ -47,7 +47,7 @@ export const configuracionDeDeclaraciones: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'planilla.declaraciones.con_alcance_parcial',
     descripcion:
-      'Qué ve y hace en la declaración del IGSS y en el ISR retenido quien no ve la empresa entera (todas las localidades y todos los grupos de pago): `ocultar` (por omisión: no ve cifras ni actúa) o `permitir` (según sus permisos). Con `permitir`, quien ve parte del personal puede deducir por diferencia los salarios del resto.',
+      'Qué ve y hace en la declaración del IGSS y en el ISR retenido quien no ve la empresa entera (todas las localidades y todos los grupos de pago): `ocultar` (por omisión: no ve cifras ni actúa) o `permitir` (según sus permisos). Con `permitir`, quien ve parte del personal puede deducir por diferencia los salarios del resto. Rige solo en Planilla: quien puede ver los movimientos de Bancos o las partidas y reportes de Contabilidad ve ahí el pago al IGSS y a la SAT.',
     esquema: z.enum(['ocultar', 'permitir']),
     predeterminado: 'ocultar',
     niveles: ['empresa', 'instalacion'],
