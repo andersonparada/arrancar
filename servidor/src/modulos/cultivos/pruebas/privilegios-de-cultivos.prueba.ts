@@ -43,7 +43,7 @@ describe('tablas que solo se agregan (sin update ni delete)', () => {
     ['costos_del_ciclo', 'monto'],
     ['trabajadores_de_labor', 'monto'],
     ['renglones_de_aplicacion', 'costo'],
-    ['recalculos_de_insumos', 'diferencia'],
+    ['deterioro_por_salida', 'monto'],
     ['lineas_de_reparto', 'monto'],
     ['renglones_de_division', 'monto'],
     ['rebajas_de_presupuesto', 'monto_rebajado'],
@@ -52,6 +52,13 @@ describe('tablas que solo se agregan (sin update ni delete)', () => {
     expect(await tiene(tabla, 'INSERT')).toBe(true);
     for (const privilegio of ['UPDATE', 'DELETE'] as const) expect(await tiene(tabla, privilegio)).toBe(false);
     expect(await puedeActualizarColumna(tabla, columnaDeDinero)).toBe(false);
+  });
+});
+
+describe('los recálculos de insumos', () => {
+  it('solo los escriben las funciones de la base', async () => {
+    for (const privilegio of ['INSERT', 'UPDATE', 'DELETE'] as const)
+      expect(await tiene('recalculos_de_insumos', privilegio)).toBe(false);
   });
 });
 
@@ -172,6 +179,7 @@ const TABLAS_RESTRINGIDAS = [
   'perdidas_de_parcelas',
   'cierres_de_ciclo',
   'ajustes_de_renta_al_cerrar',
+  'deterioro_por_salida',
   'ciclos',
   'plantaciones',
 ];
