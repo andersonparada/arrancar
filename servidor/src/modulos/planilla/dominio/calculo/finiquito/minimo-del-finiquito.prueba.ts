@@ -5,19 +5,21 @@ import {
 } from './minimo-del-finiquito.js';
 
 describe('finiquito: gana el mínimo o menos', () => {
-  const MINIMO_DIARIO = 10_000;
+  const MINIMO = { diario: 10_000, mensual: 304_160 };
   const dia = (salarioBase: number) => ({ unidadDelSalario: 'dia', salarioBase });
   const compara = (condicion: Parameters<typeof compararConElMinimo>[0], ventana = null as VentanaDelSalario | null) =>
-    compararConElMinimo(condicion, MINIMO_DIARIO, ventana);
+    compararConElMinimo(condicion, MINIMO, ventana);
 
   it('un jornal se compara con el mínimo diario', () => {
     expect(compara(dia(10_000))).toBe('no_supera');
     expect(compara(dia(10_001))).toBe('supera');
   });
 
-  it('un sueldo mensual se compara con el mínimo mensual: el diario por 365/12', () => {
-    expect(compara({ unidadDelSalario: 'mes', salarioBase: 304_166 })).toBe('no_supera');
-    expect(compara({ unidadDelSalario: 'mes', salarioBase: 304_167 })).toBe('supera');
+  it('por mes o quincena se compara con el mensual publicado, no con el diario por 365/12', () => {
+    expect(compara({ unidadDelSalario: 'mes', salarioBase: 304_160 })).toBe('no_supera');
+    expect(compara({ unidadDelSalario: 'mes', salarioBase: 304_161 })).toBe('supera');
+    expect(compara({ unidadDelSalario: 'quincena', salarioBase: 152_080 })).toBe('no_supera');
+    expect(compara({ unidadDelSalario: 'quincena', salarioBase: 152_081 })).toBe('supera');
   });
 
   it('sin mínimo o sin salario ni datos no se adivina', () => {

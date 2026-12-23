@@ -7883,3 +7883,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   PostgreSQL. **Falta la medición de volumen antes de unir.** Nuevo paso **CU-CT-d** (fecha de las anulaciones), obligatorio antes
   del primer cliente que use Cultivos, Inventarios y Contabilidad. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-CT-c:
   respuesta del representante a la revisión».
+- **2026-12-23 — PL-MIN27 (Planilla):** cargados los salarios mínimos de 2027 (Acuerdo Gubernativo 244-2026), pendientes de cotejar con el DCA. Un período que cruza el año se compara con una sola cifra (PL-DIA). Detalle en `docs/modulos/diseno-planilla.md` §39.

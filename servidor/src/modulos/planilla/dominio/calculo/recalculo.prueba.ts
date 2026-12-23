@@ -63,7 +63,7 @@ describe('ajustar una línea recalcula lo que depende de ella (§24)', () => {
   });
 
   it('revisa de nuevo el salario bajo el mínimo con las líneas nuevas', () => {
-    const conMinimo = entradaDeEjemplo({ minimoDiario: 13_158 });
+    const conMinimo = entradaDeEjemplo({ minimoDiario: 13_158, minimoMensual: 400_228 });
     const bajo = ajustarLinea(lineas, { lineaId: idDe(lineas, 'SUELDO'), monto: 100_000, motivo: MOTIVO }, (c) =>
       recalcularDependientes(conMinimo, c),
     );

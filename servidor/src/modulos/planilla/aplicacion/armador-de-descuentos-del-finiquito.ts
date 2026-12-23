@@ -1,6 +1,7 @@
 import type { ConceptoDeCalculo, DescuentoDeCalculo } from '../dominio/calculo/entrada.js';
 import { compararConElMinimo } from '../dominio/calculo/finiquito/minimo-del-finiquito.js';
 import type { DatosDeDescuentosDelFiniquito } from '../dominio/calculo/finiquito/tipos-de-descuentos.js';
+import type { MinimoDeLey } from '../dominio/salario-minimo.js';
 import {
   minimosDeLasRelaciones,
   parametrosDeEmbargoA,
@@ -40,7 +41,7 @@ export interface DatosParaLosDescuentos {
 interface ComunDeLasPersonas {
   hoy: string;
   programados: Map<string, DescuentoDeCalculo[]>;
-  minimos: Map<string, number | null>;
+  minimos: Map<string, MinimoDeLey | null>;
   ventanas: Map<string, OrdinarioDeLaVentana>;
   /** Los topes de ley vigentes a la fecha de fin de cada persona, por esa fecha (§37.6). */
   parametros: Map<string, DatosDeDescuentosDelFiniquito['parametros']>;
@@ -49,8 +50,8 @@ interface ComunDeLasPersonas {
 }
 
 /** Si gana el mínimo o menos y si se pudo comparar: con salario diario equivalente por hora o a destajo (CT art. 96 a). */
-function delSalario(relacion: RelacionPorLiquidar, minimoDiario: number | null, ventana: OrdinarioDeLaVentana | null) {
-  const comparacion = compararConElMinimo(relacion, minimoDiario, ventana);
+function delSalario(relacion: RelacionPorLiquidar, minimo: MinimoDeLey | null, ventana: OrdinarioDeLaVentana | null) {
+  const comparacion = compararConElMinimo(relacion, minimo, ventana);
   return { noSuperaElMinimo: comparacion === 'no_supera', salarioComparable: comparacion !== 'desconocido' };
 }
 
@@ -86,7 +87,7 @@ export class ArmadorDeDescuentosDelFiniquito {
     relacion: RelacionPorLiquidar,
     comun: ComunDeLasPersonas,
   ): Promise<DatosDeDescuentosDelFiniquito> {
-    const minimoDiario = comun.minimos.get(relacion.relacionId) ?? null;
+    const minimo = comun.minimos.get(relacion.relacionId) ?? null;
     const { politica } = comun;
     return {
       descuentos: comun.programados.get(relacion.relacionId) ?? [],
@@ -97,10 +98,10 @@ export class ArmadorDeDescuentosDelFiniquito {
         comun.parametros.get(relacion.fechaDeFin) ??
         (await parametrosDeEmbargoA(this.dependencias.cifras, relacion.fechaDeFin)),
       reglas: politica.embargos,
-      minimoDiario,
+      minimoDiario: minimo?.diario ?? null,
       unidadDelSalario: relacion.unidadDelSalario,
       jornada: relacion.jornada,
-      ...delSalario(relacion, minimoDiario, comun.ventanas.get(relacion.relacionId) ?? null),
+      ...delSalario(relacion, minimo, comun.ventanas.get(relacion.relacionId) ?? null),
       politica: await this.politicaDe(relacion, politica),
     };
   }
