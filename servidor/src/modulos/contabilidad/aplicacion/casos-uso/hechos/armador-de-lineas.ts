@@ -60,6 +60,7 @@ export class ArmadorDeLineas {
 
   /** Busca el enlace de la línea y, si no existe, el de su alternativa (el rol opcional que cae al costo). */
   private async cuentaDe(linea: LineaPlanificada, llave: string | null): Promise<string> {
+    if (linea.cuentaId) return linea.cuentaId;
     const propia = await this.buscar(linea, llave);
     if (propia) return propia;
     const { alternativa } = linea;

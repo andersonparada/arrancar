@@ -1,3 +1,4 @@
+import { EVENTOS_DE_CLASIFICACION } from '../../dominio/hechos/movimientos-de-la-linea.js';
 import { and, asc, eq, gt, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { registroDeEventos } from '../../../core/compartido/infraestructura/persistencia/registro-de-eventos.tablas.js';
@@ -59,9 +60,22 @@ export class EventosPorProcesarDrizzle implements EventosPorProcesar {
     return this.conEstado(nombres, sql`${registroDeEventos.datos}->>${dato.llave} = ${dato.valor}`);
   }
 
+  async clasificacionesDeLaLinea(lineaId: string): Promise<EventoParaRegla[]> {
+    const { datos } = registroDeEventos;
+    const enLaRaiz = sql`${datos}->>'lineaId' = ${lineaId}`;
+    const enSuCompra = sql`${datos}->'compra'->>'lineaId' = ${lineaId}`;
+    const enLosCostos = sql`${datos}->'costos' @> ${JSON.stringify([{ compra: { lineaId } }])}::jsonb`;
+    const filas = await this.seleccionar(EVENTOS_DE_CLASIFICACION, or(enLaRaiz, enSuCompra, enLosCostos));
+    return filas.map(comoEvento);
+  }
+
   private async conEstado(nombres: readonly string[], filtro?: SQL): Promise<EventoConEstado[]> {
     const filas = await this.seleccionar(nombres, filtro);
-    return filas.map((fila) => ({ evento: comoEvento(fila), estado: fila.estado as EstadoDeHecho | null }));
+    return filas.map((fila) => ({
+      evento: comoEvento(fila),
+      estado: fila.estado as EstadoDeHecho | null,
+      errorCodigo: fila.errorCodigo,
+    }));
   }
 
   private async consultar(nombres: readonly string[], filtro?: SQL, limite?: number): Promise<EventoParaRegla[]> {
@@ -86,6 +100,7 @@ export class EventosPorProcesarDrizzle implements EventosPorProcesar {
         datos: registroDeEventos.datos,
         ocurridoEn: registroDeEventos.ocurridoEn,
         estado: hechos.estado,
+        errorCodigo: hechos.errorCodigo,
       })
       .from(registroDeEventos)
       .leftJoin(

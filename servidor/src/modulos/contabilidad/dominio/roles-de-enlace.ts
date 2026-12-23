@@ -2,6 +2,7 @@ import { ROLES_DE_CUENTA, type RolDeCuenta } from '../../core/contratos/contabil
 import { rol, type DefinicionDeRol } from './definicion-de-rol.js';
 import { ROLES_DE_INVENTARIOS } from './roles-de-inventarios.js';
 import { LLAVE_DE_RECUPERACION } from './hechos/reglas/recuperacion-de-costos.js';
+import { ROLES_DE_COSTOS_DE_ACTIVOS } from './roles-de-activos.js';
 import { ROLES_DE_PLANILLA } from './roles-de-planilla.js';
 
 export type { DefinicionDeRol } from './definicion-de-rol.js';
@@ -85,7 +86,7 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   concepto_bancario: rol('Concepto bancario', [BANCOS], { llave: 'Concepto bancario' }),
   isr_sobre_intereses: rol('ISR sobre intereses (gasto)', [BANCOS]),
   fondos_en_transito: rol('Fondos en tránsito', [BANCOS]),
-  apertura_por_regularizar: rol('Apertura por regularizar', [PAGAR, ...CULTIVOS, INVENTARIOS, COMPRAS]),
+  apertura_por_regularizar: rol('Apertura por regularizar', [PAGAR, ...CULTIVOS, INVENTARIOS, COMPRAS, ACTIVOS]),
   retenciones_de_apertura: rol('Retenciones de apertura', [PAGAR], { segunOperacion: true }),
   iva_por_rectificar: rol('IVA por rectificar', [COMPRAS]),
   caja_chica: rol('Caja chica', [CAJA], { llave: 'Fondo', auxiliar: true, generalObligatoria: true }),
@@ -130,6 +131,7 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   ...ROLES_DE_CULTIVOS,
   ...ROLES_DE_PLANILLA,
   ...ROLES_DE_INVENTARIOS,
+  ...ROLES_DE_COSTOS_DE_ACTIVOS,
 };
 
 /** Los roles que un conjunto de módulos activos necesita, en el orden del catálogo. */

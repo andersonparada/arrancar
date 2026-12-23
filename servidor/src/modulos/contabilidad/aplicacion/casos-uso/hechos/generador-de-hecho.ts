@@ -1,0 +1,97 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { AltaPorContabilizar } from '../../../dominio/hechos/errores-de-hechos.js';
+import type { EstadoDeHecho } from '../../../dominio/hechos/estado-de-hecho.js';
+import type { PartidaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
+import type { HallazgoDeSalida } from '../../../dominio/hechos/salidas-de-la-puente.js';
+import { BuscadorDeAltaPendiente } from './buscador-de-alta-pendiente.js';
+import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
+import { GeneradorDePartida } from './generador-de-partida.js';
+import { InversorDeSalida } from './inversor-de-salida.js';
+import { ResolutorDeSalidas } from './resolutor-de-salidas.js';
+import { ResolutorDelOrigen } from './resolutor-del-origen.js';
+import type { Hecho, Resuelta } from './salida-resuelta.js';
+
+export interface Generado {
+  estado: EstadoDeHecho;
+  /** Salidas que esperaban y que hay que volver a contabilizar. */
+  reprocesar: HallazgoDeSalida[];
+}
+
+interface Pedido extends Hecho {
+  partidas: PartidaPlanificada[];
+  reproceso: boolean;
+}
+
+interface Completadas {
+  planes: PartidaPlanificada[];
+  omitidas: Exclude<Resuelta, { partida: PartidaPlanificada }>[];
+  /** Las que ya tenían su partida de este mismo evento. */
+  yaAsentadas: number;
+}
+
+/** El estado del hecho: contabilizado con una sola partida; si todas las trae la apertura, anterior al inicio. */
+function estadoDe({ omitidas, yaAsentadas }: Completadas, hechas: boolean[]): EstadoDeHecho {
+  if (yaAsentadas > 0 || hechas.includes(true)) return 'contabilizado';
+  const todasDeLaApertura =
+    hechas.length === 0 && omitidas.length > 0 && omitidas.every((o) => o.omitida === 'anterior_al_inicio');
+  return todasDeLaApertura ? 'anterior_al_inicio' : 'sin_partida';
+}
+
+/** Completa las partidas de un evento y las asienta todas en el mismo punto de guardado. */
+export class GeneradorDeHecho {
+  private readonly generador: GeneradorDePartida;
+  private readonly resolutor: ResolutorDelOrigen;
+  private readonly salidas: ResolutorDeSalidas;
+  private readonly inversor: InversorDeSalida;
+  private readonly altaPendiente: BuscadorDeAltaPendiente;
+
+  constructor(private readonly dependencias: DependenciasDeHechos) {
+    this.generador = new GeneradorDePartida(dependencias);
+    this.resolutor = new ResolutorDelOrigen(dependencias);
+    this.salidas = new ResolutorDeSalidas(dependencias);
+    this.inversor = new InversorDeSalida(dependencias);
+    this.altaPendiente = new BuscadorDeAltaPendiente(dependencias);
+  }
+
+  async generar(operador: Operador, pedido: Pedido): Promise<Generado> {
+    const completadas = await this.completarTodas(pedido);
+    const { planes, omitidas } = completadas;
+    const hechas = await this.generador.generar(operador, { eventoId: pedido.evento.id, planes });
+    for (const [indice, plan] of planes.entries()) await this.despuesDeGenerar(plan, pedido, hechas[indice]!);
+    const reprocesar = omitidas.flatMap((omitida) => omitida.reprocesar ?? []);
+    return { estado: estadoDe(completadas, hechas), reprocesar };
+  }
+
+  private async completarTodas(pedido: Pedido): Promise<Completadas> {
+    const completadas: Completadas = { planes: [], omitidas: [], yaAsentadas: 0 };
+    for (const plan of pedido.partidas) {
+      if (pedido.reproceso && (await this.yaAsentada(plan, pedido))) {
+        completadas.yaAsentadas += 1;
+        continue;
+      }
+      const resuelta = await this.completar(plan, pedido);
+      if ('partida' in resuelta) completadas.planes.push(resuelta.partida);
+      else completadas.omitidas.push(resuelta);
+    }
+    return completadas;
+  }
+
+  private async completar(plan: PartidaPlanificada, hecho: Hecho): Promise<Resuelta> {
+    if (plan.inversaDe) return this.inversor.completar(plan, hecho);
+    if (plan.salidaDePuente) return this.salidas.completar(plan, hecho);
+    return { partida: await this.resolutor.completar(plan, hecho) };
+  }
+
+  /** Un reproceso no repite la partida que este evento ya tiene (al rearmar las aperturas se conservan algunas). */
+  private async yaAsentada({ origen }: PartidaPlanificada, { evento }: Hecho): Promise<boolean> {
+    const vigentes = await this.dependencias.origenes.vigentesDe(origen);
+    return vigentes.some((partida) => partida.instantanea().hechoEventoId === evento.id);
+  }
+
+  /** El aviso de la partida hecha; sin ella, si esperaba la partida de su origen y aún está por contabilizarse, espera. */
+  private async despuesDeGenerar(plan: PartidaPlanificada, { evento, contexto }: Hecho, hecha: boolean): Promise<void> {
+    if (hecha && plan.aviso) await this.dependencias.hechos.ponerAviso(evento.id, plan.aviso);
+    if (!hecha && plan.soloConPartidaVigente && (await this.altaPendiente.existe(plan.origen, contexto)))
+      throw new AltaPorContabilizar(evento.nombre);
+  }
+}

@@ -7,6 +7,7 @@ import type {
   SaldosDeAuxiliares,
 } from '../../../../core/contratos/contabilidad.contratos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { CONTRAPARTIDAS_DE_COSTO_MANUAL, ETIQUETA_DE_CONTRAPARTIDA } from '../../../dominio/tipos-de-costo.js';
 import type { CargaInicial } from '../../puertos/carga-inicial.js';
 import type { ConsultasClases } from '../../puertos/consultas-clases.js';
 import type { ConsultasDeReportes } from '../../puertos/consultas-de-reportes.js';
@@ -20,6 +21,10 @@ import { lineasDeCuadratura } from './saldos-de-cuadratura.js';
 
 /** Los roles que llevan la clase de activo como llave del enlace. */
 const ROLES_POR_CLASE: readonly RolDeCuenta[] = ['activo_fijo', 'depreciacion_acumulada', 'gasto_de_depreciacion'];
+
+/** De dónde sale un costo sin factura en el libro: cada procedencia se puede enlazar a su cuenta. */
+const llavesDeProcedencia = (): LlaveDeEnlace[] =>
+  CONTRAPARTIDAS_DE_COSTO_MANUAL.map((llave) => ({ llave, nombre: ETIQUETA_DE_CONTRAPARTIDA[llave], activo: true }));
 
 /**
  * Responde a Contabilidad lo que Activos fijos sabe de su lado: las clases que se pueden enlazar
@@ -40,6 +45,7 @@ export class ResponderAContabilidadDeActivosFijos {
   ) {}
 
   async llaves({ rol }: { rol: RolDeCuenta }): Promise<LlaveDeEnlace[] | null> {
+    if (rol === 'costos_manuales_de_activos') return llavesDeProcedencia();
     if (!ROLES_POR_CLASE.includes(rol)) return null;
     const clases = await this.dependencias.clases.listar();
     return clases.map(({ id, nombre, activo }) => ({ llave: id, nombre, activo }));

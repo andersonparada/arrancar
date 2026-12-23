@@ -21,7 +21,7 @@ export interface CompraDelCosto {
 /** El evento que registró el costo raíz y el dato con que se busca. */
 export interface HallazgoDeSalida {
   evento: string;
-  llave: 'descarteId' | 'activoId' | 'mejoraId';
+  llave: 'descarteId' | 'activoId' | 'mejoraId' | 'clasificacionId';
   valor: string;
 }
 

@@ -14,6 +14,7 @@ export const ROLES_DE_CUENTA = [
   'gasto_por_concepto',
   'documentos_por_asignar',
   'puente_compras_de_activos',
+  'costos_manuales_de_activos',
   'pagos_por_aplicar',
   'saldos_por_regularizar',
   'efectivo_para_pagos',

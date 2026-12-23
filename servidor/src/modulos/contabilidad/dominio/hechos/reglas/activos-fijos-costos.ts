@@ -1,72 +1,111 @@
 import '../../../../core/contratos/activos-fijos.contratos.js';
 import '../../../../core/contratos/activos-fijos-mejoras.contratos.js';
 import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
+import type { CostoDeEvento } from '../../../../core/contratos/activos-fijos-puente.contratos.js';
 import {
   datosDelEvento,
   type EventoParaRegla,
-  type LineaPlanificada,
+  type PartidaPlanificada,
   type PlanDeHecho,
   type ReglaDeHecho,
 } from '../plan-de-hecho.js';
+import {
+  origenDeLaClasificacion,
+  partidaDeSalida,
+  partidaDeVuelta,
+  vueltaDeNotaSinMarca,
+} from './activos-fijos-clasificacion.js';
+import { partidaDeManualDeControl, vueltaDeManualDeControl } from './activos-fijos-costos-manuales.js';
+import {
+  contabilizaElCosto,
+  exigirVersionDeCostos,
+  lineasDelActivo,
+  partidasDeNotas,
+  tieneMonto,
+} from './activos-fijos-lineas-del-activo.js';
 import { glosaDe } from './glosas.js';
 
 export const RECURSO_DE_COSTOS_DE_ACTIVOS = 'activos-fijos.costos';
 export const RECURSO_DE_MEJORAS_DE_ACTIVOS = 'activos-fijos.mejoras';
 export const RECURSO_DE_PUESTAS_EN_USO = 'activos-fijos.puestas-en-uso';
 
-/** Solo los costos de una línea de compra o manuales llevan partida; los demás orígenes los asienta otro módulo o ninguno. */
-function contabilizaElCosto(origen: string): boolean {
-  return origen === 'linea_de_compra' || origen === 'manual';
-}
-
 type DatosDeCapitalizacion = EventosDominio['activos-fijos.activo_capitalizado'];
+type DatosDeAnulacion = EventosDominio['activos-fijos.costo_anulado'];
 
-/** La cuenta donde está el costo: «construcciones en curso» mientras el activo no se pone en uso; luego la de su clase. */
-function lineaDelCosto(
-  datos: { claseId: string; enConstruccion: boolean },
-  monto: { debe: number; haber: number },
-): LineaPlanificada {
-  return datos.enConstruccion
-    ? { rol: 'construcciones_en_curso', ...monto }
-    : { rol: 'activo_fijo', llave: datos.claseId, ...monto };
+const planDe = (partidas: PartidaPlanificada[], fechaDelHecho: string): PlanDeHecho => {
+  if (partidas.length === 0) return { tipo: 'sin_partida', fechaDelHecho };
+  return partidas.length === 1 ? { tipo: 'partida', partida: partidas[0]! } : { tipo: 'partidas', partidas };
+};
+
+/** El costo de un bien de control es gasto: una partida por cada costo, de la compra o manual. */
+function partidaDeControl(costo: CostoDeEvento, fecha: string): PartidaPlanificada[] {
+  const { compra, clasificacionId: clave, conceptoDeGastoId: concepto, contrapartida } = costo;
+  const vuelta = { evento: 'activos-fijos.costo_anulado', llave: 'clasificacionId', valor: clave } as const;
+  if (contrapartida) {
+    const manual = { clave, fecha, monto: costo.montoCentavos, contrapartida, concepto, vuelta };
+    return [partidaDeManualDeControl(manual)];
+  }
+  if (!compra?.enPuente) return [];
+  const glosa = glosaDe('Costo de un bien de control');
+  const salida = { compra, fecha, glosa, concepto, clave, vuelta, aSaldosIniciales: false, momento: null };
+  return [{ ...partidaDeSalida(salida), origen: origenDeLaClasificacion(clave) }];
 }
 
-/** Lo capitalizado (o lo anulado) contra la puente de compras de activos: con monto negativo las líneas van al revés. */
-function lineasDelCosto(
-  datos: { claseId: string; enConstruccion: boolean },
-  montoCentavos: number,
-): LineaPlanificada[] {
-  const monto = Math.abs(montoCentavos);
-  const [debe, haber] = montoCentavos > 0 ? [monto, 0] : [0, monto];
-  return [lineaDelCosto(datos, { debe, haber }), { rol: 'puente_compras_de_activos', debe: haber, haber: debe }];
+/** El lado del activo (una partida) y, por cada costo de una nota sin marca, la que deja la puente en cero. */
+function partidasDelActivo(datos: DatosDeCapitalizacion): PartidaPlanificada[] {
+  const propios = datos.costos.filter(({ origen }) => contabilizaElCosto(origen));
+  const lineas = lineasDelActivo(datos, propios);
+  const principal: PartidaPlanificada[] = tieneMonto(lineas)
+    ? [
+        {
+          fechaDelHecho: datos.fecha,
+          glosa: glosaDe('Capitalización de costos de un activo fijo'),
+          origen: { modulo: RECURSO_DE_COSTOS_DE_ACTIVOS, documentoId: propios[0]!.costoId },
+          lineas,
+        },
+      ]
+    : [];
+  return datos.esReclasificacion ? principal : [...principal, ...partidasDeNotas(propios, datos.fecha)];
 }
 
 /**
- * Se capitalizaron costos de un activo: salen de la puente de compras de activos (donde el libro los dejó) hacia
- * «construcciones en curso» o la cuenta de la clase. Los costos manuales (DUCA, planilla de obra, aportes, donaciones) no
- * pasan por el libro: también se asientan contra la puente y el contador decide su contrapartida real. El saldo inicial lo
- * recoge la apertura y las divisiones no cambian de clase ni de cuenta: no llevan partida. Un bien de control se fue a
- * gasto y no va al balance: no lleva partida (el contador decide después la cuenta de gasto contra la puente).
+ * Se capitalizaron costos de un activo: lo comprado sale de la puente de compras de activos (donde el libro lo dejó) y lo
+ * manual, de la cuenta de su procedencia, hacia «construcciones en curso» o la cuenta de la clase. El saldo inicial lo
+ * recoge la apertura y las divisiones no cambian de clase ni de cuenta: no llevan partida. Lo de un bien de control va a
+ * gasto (CT-ORI-g); en la versión 1 no llevaba partida y así se queda.
  */
 export class ReglaDeActivoCapitalizado implements ReglaDeHecho {
   readonly nombres = ['activos-fijos.activo_capitalizado'] as const;
 
   planear(evento: EventoParaRegla): PlanDeHecho {
+    exigirVersionDeCostos(evento);
     const datos = datosDelEvento<DatosDeCapitalizacion>(evento);
-    if (datos.tipoDeRegistro === 'bien_de_control') return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
-    const propios = datos.costos.filter(({ origen }) => contabilizaElCosto(origen));
-    const total = propios.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0);
-    if (total === 0) return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
-    return {
-      tipo: 'partida',
-      partida: {
-        fechaDelHecho: datos.fecha,
-        glosa: glosaDe('Capitalización de costos de un activo fijo'),
-        origen: { modulo: RECURSO_DE_COSTOS_DE_ACTIVOS, documentoId: propios[0]!.costoId },
-        lineas: lineasDelCosto(datos, total),
-      },
-    };
+    if (datos.tipoDeRegistro !== 'bien_de_control') return planDe(partidasDelActivo(datos), datos.fecha);
+    const partidas = evento.version < 2 ? [] : datos.costos.flatMap((costo) => partidaDeControl(costo, datos.fecha));
+    return planDe(partidas, datos.fecha);
   }
+}
+
+/** Deshacer el costo de un bien de control: la salida que tuvo, al revés. */
+function vueltaDeControl(datos: DatosDeAnulacion): PartidaPlanificada[] {
+  const { compra, clasificacionId: clave, contrapartida, salida, fecha } = datos;
+  if (contrapartida) {
+    const monto = datos.montoCentavos;
+    return [vueltaDeManualDeControl({ clave, fecha, monto, contrapartida, salida })];
+  }
+  if (!compra?.enPuente) return [];
+  const glosa = glosaDe('Costo de un bien de control anulado');
+  return [partidaDeVuelta({ compra, fecha, glosa, clave, salida, origen: origenDeLaClasificacion(clave) })];
+}
+
+/** El lado del activo al revés y, si era de una nota sin marca, la partida de la nota también. */
+function vueltasDelActivo(datos: DatosDeAnulacion): PartidaPlanificada[] {
+  const { compra, clasificacionId: clave, salida, fecha } = datos;
+  const lineas = lineasDelActivo(datos, [{ ...datos, montoCentavos: -datos.montoCentavos }]);
+  const origen = { modulo: RECURSO_DE_COSTOS_DE_ACTIVOS, documentoId: datos.costoId };
+  const principal = { fechaDelHecho: fecha, glosa: glosaDe('Costo de un activo fijo anulado'), origen, lineas };
+  if (!compra || compra.enPuente || datos.esReclasificacion) return [principal];
+  return [principal, vueltaDeNotaSinMarca(compra, { fecha, clave, salida })];
 }
 
 /** Se anuló un costo: su partida se deshace con otra al revés (los demás costos del mismo evento siguen). */
@@ -74,18 +113,12 @@ export class ReglaDeCostoAnulado implements ReglaDeHecho {
   readonly nombres = ['activos-fijos.costo_anulado'] as const;
 
   planear(evento: EventoParaRegla): PlanDeHecho {
-    const datos = datosDelEvento<EventosDominio['activos-fijos.costo_anulado']>(evento);
-    if (datos.montoCentavos === 0 || datos.tipoDeRegistro === 'bien_de_control' || !contabilizaElCosto(datos.origen))
-      return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
-    return {
-      tipo: 'partida',
-      partida: {
-        fechaDelHecho: datos.fecha,
-        glosa: glosaDe('Costo de un activo fijo anulado'),
-        origen: { modulo: RECURSO_DE_COSTOS_DE_ACTIVOS, documentoId: datos.costoId },
-        lineas: lineasDelCosto(datos, -datos.montoCentavos),
-      },
-    };
+    exigirVersionDeCostos(evento);
+    const datos = datosDelEvento<DatosDeAnulacion>(evento);
+    const sinPartida = { tipo: 'sin_partida', fechaDelHecho: datos.fecha } as const;
+    if (datos.montoCentavos === 0 || !contabilizaElCosto(datos.origen)) return sinPartida;
+    if (datos.tipoDeRegistro !== 'bien_de_control') return planDe(vueltasDelActivo(datos), datos.fecha);
+    return planDe(evento.version < 2 ? [] : vueltaDeControl(datos), datos.fecha);
   }
 }
 
@@ -129,36 +162,6 @@ export class ReglaDeActivoDevueltoAConstruccion implements ReglaDeHecho {
         origen: { modulo: RECURSO_DE_PUESTAS_EN_USO, documentoId: datos.activoId },
         cancelacion: { forma: 'cancelar', sinVeto: true },
         motivo: 'Activo fijo devuelto a construcción',
-      },
-    };
-  }
-}
-
-/**
- * Una mejora o un costo posterior suma al activo contra la puente. Si es una nota de crédito (monto negativo) que dejó un
- * exceso sobre el valor en libros (V-6), ese exceso devuelve depreciación acumulada contra otros ingresos: el contable lo
- * trata como ingreso (el fiscal solo se informa para la conciliación del ISR).
- */
-export class ReglaDeMejoraCapitalizada implements ReglaDeHecho {
-  readonly nombres = ['activos-fijos.mejora_capitalizada'] as const;
-
-  planear(evento: EventoParaRegla): PlanDeHecho {
-    const datos = datosDelEvento<EventosDominio['activos-fijos.mejora_capitalizada']>(evento);
-    if (datos.montoCentavos === 0) return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
-    const exceso = datos.montoCentavos < 0 ? datos.excesoContableCentavos : 0;
-    const lineas = [...lineasDelCosto({ ...datos, enConstruccion: false }, datos.montoCentavos)];
-    if (exceso > 0)
-      lineas.push(
-        { rol: 'depreciacion_acumulada', llave: datos.claseId, debe: exceso, haber: 0 },
-        { rol: 'otros_ingresos', debe: 0, haber: exceso },
-      );
-    return {
-      tipo: 'partida',
-      partida: {
-        fechaDelHecho: datos.fecha,
-        glosa: glosaDe(datos.clase === 'mejora' ? 'Mejora de un activo fijo' : 'Costo posterior de un activo fijo'),
-        origen: { modulo: RECURSO_DE_MEJORAS_DE_ACTIVOS, documentoId: datos.mejoraId },
-        lineas,
       },
     };
   }
