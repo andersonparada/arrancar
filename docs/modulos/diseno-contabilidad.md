@@ -5853,6 +5853,6 @@ El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada s
 
 **Pendientes que no frenan**
 - `contador-guatemala`: cotejar con el texto oficial la Ley del IVA (art. 20) y el Decreto 10-2012 (arts. 23 e, 25 y 26). Mientras tanto no se citan en pantalla.
-- Cultivos: el gasto de una compra anterior (por ejemplo, un flete de diciembre) se rechaza al cargarlo a un ciclo, por su fecha; después de cerrar el primer mes de Inventarios se acepta. Lo vio el representante en el código. `contador-guatemala` y `arquitecto-de-datos` dicen si debe usar la fecha de efecto, antes del primer cliente que use Cultivos.
+- ~~Cultivos: el gasto de una compra anterior (por ejemplo, un flete de diciembre) se rechaza al cargarlo a un ciclo, por su fecha; después de cerrar el primer mes de Inventarios se acepta. Lo vio el representante en el código. `contador-guatemala` y `arquitecto-de-datos` dicen si debe usar la fecha de efecto, antes del primer cliente que use Cultivos.~~ **Respondido (2026-12-22):** usa la fecha de efecto, y se pregunta si el gasto ya está en el saldo inicial del ciclo. Pasos CU-5f, CU-5g y CU-9d de `diseno-cultivos.md`, «Respuesta del representante del usuario (2026-12-22): CU-5f, fecha del gasto de una compra anterior al inicio de la empresa».
 
 **No se escala al dueño:** no hay gasto, nada es irreversible, no cambia una decisión suya y no hay desacuerdo legal entre los especialistas.

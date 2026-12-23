@@ -7744,3 +7744,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   anular»: avisa una sola vez que sigue marcada y que se pida a soporte activarlo; las notas anuladas o revertidas no
   llevan esos avisos. Se suman a **QA-R2** los cheques y notas de un módulo no activo y los textos que mandan a activar un
   módulo. Detalle en `docs/modulos/bancos.md`, «Nota que sigue marcada».
+- **2026-12-23, Cultivos: gasto de una compra emitida antes del inicio de la empresa (respuesta del representante, con `contador-guatemala` y
+  `arquitecto-de-datos`).** Entra al ciclo con la fecha de efecto del Libro de compras y, si el ciclo trae saldo inicial, se pregunta si ya está
+  contado ahí. Los pagos, labores y rentas de antes del inicio se rechazan por su fecha real. Pasos nuevos **CU-5f**, **CU-5g** (la partida del
+  «Sí, ya está contado») y **CU-9d** (corregir el saldo inicial de un ciclo con cargos), antes del primer cliente que use Cultivos. Detalle al
+  final de `docs/modulos/diseno-cultivos.md`.
+- **2026-12-23, Ventas y cobros y Bancos: visto bueno del contador y de seguridad a las devoluciones de saldos.** Pasos nuevos **CXC-4d** (constancia
+  firmada y conteo mensual) y **AB-8** (motivo al cambiar las aprobaciones de Bancos), antes del primer cliente. Queda una pregunta para el
+  dueño. Detalle al final de `docs/modulos/diseno-ventas-y-caja.md`.
