@@ -7649,6 +7649,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   fecha (no por el `periodo` de sus cuotas) y el costo de una división anulada no cuenta en ningún corte: antes el origen perdía
   costo que nadie recibía. Se agregaron las pruebas 6 y 8 por la API. Detalle en el mismo documento, «CT-ORI-b, divisiones en el
   corte y pruebas 6 y 8».
+- **2026-12-22, CT-ORI-c hecho (servidor).** Programado el diseño de abajo, con las respuestas recomendadas de C-1 y C-2; faltan la
+  validación de `contador-guatemala` y las respuestas del representante a P-1, P-2 y P-3. Detalle en `diseno-contabilidad.md`,
+  «CT-ORI-c hecho».
 - **2026-12-22, CT-ORI-c (no se deshace lo que recogió la apertura): diseño de datos.** Tres disparadores de Contabilidad sobre las bajas
   y los activos de Activos fijos (migración `0025`), sin tablas nuevas, que valen con Contabilidad apagada. Además, al rearmar la
   apertura se anula la reversa de una puesta en uso registrada tarde, que hoy descuadra. Falta la validación de

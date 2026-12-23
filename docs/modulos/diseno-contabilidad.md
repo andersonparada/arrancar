@@ -1302,7 +1302,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | CT-QA | Punta a punta en el navegador: iniciar → enlazar → factura → pago → anulación → cierre con cuadraturas → reabrir → imprimir; saldos iniciales → cierre de la carga con la puente en cero | pruebas-qa | CT-10c, CT-11 | — |
 | **CT-ORI** | **Hecho (servidor, 2026-12-22; «CT-ORI hecho» al final, con decisiones y pendientes; migraciones de Cultivos `0057` y `0058` y de Contabilidad `0020`; validado por `contador-guatemala`; pendientes: ayuda en pantalla de la partida de ajuste y cotejo del Decreto 10-2012, art. 25).** Protección del origen contable: no se anula, elimina ni reabre un origen con costo asignado o cargo vigente aunque Cultivos esté apagado; segunda defensa con error propio en la bandeja y en el cierre; no se reabre un mes de depreciación que recogió la apertura; aviso al apagar Cultivos. Ver `diseno-cultivos.md`, «CU-CT: cuarta revisión», decisiones 5 y 6. Lo planifica `arquitecto-de-datos` y lo valida `contador-guatemala` | backend | CU-CT-a | — |
 | **CT-ORI-b** | **Hecho (2026-12-22; «CT-ORI-b hecho» al final, con la respuesta del representante a los hallazgos de la revisión; migraciones de Contabilidad `0023` y `0024`; validado por `contador-guatemala`, correcto con ajustes, ya aplicados); obligatorio antes del primer cliente en producción.** Apertura de Activos fijos con el auxiliar completo: costo, construcciones en curso y depreciación acumulada al día anterior al inicio, con el mismo criterio que la cuadratura. No cuenta dos veces lo que ya tiene partida propia vigente (un cierre registrado tarde). La vista previa separa «carga inicial» de «movimientos posteriores». Pruebas: el mayor iguala al auxiliar el día del inicio con meses cerrados antes, activos comprados antes, un cierre tardío y apertura armada de nuevo, y un activo dado de baja antes. Al terminar se revisa si el mensaje de `mes_en_la_apertura` puede ser más preciso. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala` | backend + frontend chico | CT-ORI | — |
-| **CT-ORI-c** | **Diseñado el 2026-12-22, pendiente de programar («CT-ORI-c: diseño de datos (2026-12-22)», al final; migración de Contabilidad `0025`; falta la validación de `contador-guatemala`); obligatorio antes del primer cliente en producción.** No se deshace una baja, una venta, una puesta en uso ni un alta de origen que recogió la apertura, por cualquier camino y con Contabilidad activa o apagada. Pruebas: cada camino bloqueado con su mensaje (incluye un terreno y un activo anulado desde su módulo de origen), sin que cambie el activo ni queden auditoría o evento; una baja anterior al inicio sin partida de apertura del módulo, también bloqueada; permitido lo registrado tarde, el bien de control y el activo cuyo costo se capitalizó todo después del corte; el borrado completo de una empresa sigue funcionando; la salida completa (reabrir la carga, corregir, cerrar) cuadra. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-b, hallazgos de la revisión», decisión 4 | backend | CT-ORI-b | — |
+| **CT-ORI-c** | **Hecho (servidor, 2026-12-22; «CT-ORI-c hecho» al final, con decisiones y pendientes; migración de Contabilidad `0025`; falta la validación de `contador-guatemala` de C-1 y C-2); obligatorio antes del primer cliente en producción.** No se deshace una baja, una venta, una puesta en uso ni un alta de origen que recogió la apertura, por cualquier camino y con Contabilidad activa o apagada. Pruebas: cada camino bloqueado con su mensaje (incluye un terreno y un activo anulado desde su módulo de origen), sin que cambie el activo ni queden auditoría o evento; una baja anterior al inicio sin partida de apertura del módulo, también bloqueada; permitido lo registrado tarde, el bien de control y el activo cuyo costo se capitalizó todo después del corte; el borrado completo de una empresa sigue funcionando; la salida completa (reabrir la carga, corregir, cerrar) cuadra. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-b, hallazgos de la revisión», decisión 4 | backend | CT-ORI-b | — |
 | **CT-ORI-d** | **Pendiente; obligatorio antes del primer cliente en producción.** Activos fijos informa en la apertura las compras por capitalizar (`puente_compras_de_activos`), y la línea de activo fijo carga la puente por el costo completo en la compra y en la nota. La cuadratura mensual de la puente sigue diferida. Pruebas: factura anterior capitalizada después (la puente termina en cero), capitalizada en parte, nota de crédito pendiente, línea descartada, bien de control, pequeño contribuyente sin crédito fiscal, IVA no acreditable con y sin cuenta propia, factura registrada tarde con la apertura rearmada, y carga sin movimientos posteriores (cero). Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 5 | backend | CT-ORI-b | — |
 | **CT-ORI-e** | **Pendiente; obligatorio antes del primer cliente en producción.** Exceso contable de una nota de crédito (Activos fijos y Contabilidad): se mide contra cero, rebaja la acumulada contable del auxiliar y se devuelve al anular la nota. Pruebas: el valor en libros nunca es negativo; nota y luego baja (la partida cuadra); nota y luego anulación; nota antes y después del inicio contable; valor en libros entre cero y el residual, sin ingreso. Se corrige la prueba de `tramos-de-cambio.prueba.ts` que espera un exceso contra el residual. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 3 | backend | CT-ORI-b | — |
 | **CT-INV-a** (**hecho** 2026-12-22, servidor; ver «CT-INV-a: hecho» al final) | Validado por `contador-guatemala` el 2026-12-22 (C-1 a C-8), con las correcciones de la revisión ya hechas. Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios (incluida la `0031`) y Contabilidad | backend | — | C-1 a C-7 |
@@ -3423,7 +3423,8 @@ Se encontró al revisar y no lo cambia este diseño. La cuadratura mensual muest
 
 1. **Deshacer después de armar algo que la apertura ya recogió.** Anular una baja o quitar de uso un activo con fecha anterior al inicio y su
    mes sin cerrar en Activos fijos: el hecho queda sin partida y el auxiliar cambia (P-1). También pasa si la puesta en uso se registró tarde y
-   se quitó después del inicio con el mes cerrado. **Respondida: se bloquea en CT-ORI-c** (tabla de pasos).
+   se quitó después del inicio con el mes cerrado. **Hecho en CT-ORI-c (2026-12-22):** lo recogido se bloquea y, en la puesta en uso tardía,
+   al rearmar la apertura se anula también su reversa.
 2. **Puente de compras de activos.** Una factura de antes del inicio que se capitaliza después acredita la puente, que nunca recibió el débito.
    Activos fijos no informa lo pendiente de capitalizar, aunque §3.7 lo preveía (P-2). **Respondida: se hace en CT-ORI-d** (tabla de pasos).
 3. **Costos que otro módulo cargó sobre un hecho tardío.** Si Cultivos cargó, con fecha posterior al inicio, la depreciación de un cierre tardío, al
@@ -4072,3 +4073,36 @@ los casos E y F de CT-ORI-b) y además se mueve `creado_en` con `comoPropietario
   documentar la salida. Recomendada: **a**, en un paso propio antes del primer cliente.
 - **P-3.** Eliminar un activo con costos anulados que recogió la apertura. **a)** Rechazarlo; el activo se queda en construcción, sin costo. **b)** Dejarlo.
   Recomendada: **a**, en el mismo paso que P-2.
+
+## CT-ORI-c hecho (2026-12-22)
+
+Programado en el servidor según «CT-ORI-c: diseño de datos»; no lleva pantallas (el error ya se muestra con su mensaje).
+
+- **Migración** `contabilidad/0025_ct_ori_c_hechos_de_la_apertura` (`--custom`): la función común y los tres disparadores, con el SQL
+  del diseño.
+- **Core:** los códigos `movimiento_incluido_en_la_apertura` y `movimiento_en_la_apertura` de `AR011`, con los textos aprobados.
+- **Reversa tardía:** `registradasTarde` anula también la reversa de una puesta en uso tardía que se quitó, aunque sea posterior al
+  inicio. La prueba 16 falla sin este cambio.
+- **Pruebas por la API** en cuatro archivos `contabilidad-hechos-de-la-apertura*`: las 1 a 16 del diseño. La 17 (la reversa de otra
+  tardía no se anula) ya la cubría `casos-uso-de-apertura.prueba.ts`. La concurrencia no se probó.
+
+Lo que se aprendió al programar:
+
+- Si no hay ningún saldo que enlazar, fijar el inicio deja la apertura armada sin pedirlo (prueba 6).
+- En la prueba 16 la compra se registra con el reloj del servidor en abril, como advierte «Cuidado con los datos «de antes»»; con
+  solo mover `costos.creado_en`, la capitalización arma una segunda partida al enlazar las cuentas.
+
+Decisiones: se programó con las respuestas recomendadas de C-1 (la excepción del costo capitalizado todo después del corte vale
+también para la baja y la venta) y C-2 (se anula la reversa de la puesta en uso tardía), y con el mensaje aprobado para el alta de
+origen (P-1 = a, mientras no se responda). La clave CT-ORI-c del archivo de estado del día no trae preguntas abiertas ni texto
+que agregar.
+
+**Pendiente:**
+
+1. `contador-guatemala`: validar C-1 y C-2.
+2. `representante-del-usuario`: P-1 (texto propio para el alta de origen), P-2 (rechazar la reapertura de la carga con Contabilidad
+   apagada) y P-3 (eliminar un activo con costos anulados que recogió la apertura). P-2 y P-3 siguen sin proteger; ver «Fuera de este
+   paso» del diseño.
+3. Quien una después de CT-INV-b, CT-ORI-d o CT-ORI-e renumera la migración `0025` (con un `when` mayor que el último del
+   `_journal.json`).
+
