@@ -7717,3 +7717,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, CXC-7 (Ventas y cobros, servidor).** Reportes de cartera a una fecha de corte, con la columna «Clase» y Excel: antigüedad,
   saldos por cliente, estado de cuenta, documentos por vencer, cobros realizados, saldos a favor y castigos. La devolución ya no admite una
   fecha anterior al día en que su saldo quedó libre. Faltan las pantallas (CXC-7c). Detalle en `diseno-ventas-y-caja.md`, «CXC-7».
+- **2026-12-22, CXC-7c (Ventas y cobros, cliente).** Pantallas de los siete reportes de cartera en la sección Reportes, con filtros,
+  tarjetas en el celular, imprimir y «Exportar a Excel». Falta probarlas en el navegador. Detalle en `diseno-ventas-y-caja.md`, «CXC-7c: pantallas».

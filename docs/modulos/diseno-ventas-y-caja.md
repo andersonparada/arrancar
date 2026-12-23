@@ -1929,7 +1929,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-5** / CXC-5c | Cheque rechazado; **pendiente de CXC-4:** cheque directo rechazado, depositado y sin depositar, en el cuadre de «Cobrado sin caja ni banco» | backend / frontend | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
 | CXC-5t | Tarjeta (solo si VC-P27 dice que sí) | backend + frontend | CXC-5 | — | VC-P27 |
 | **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos** | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
-| **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b). **CXC-7 hecho** (servidor, 2026-12-22; ver «CXC-7: decisiones y pendientes» al final). **CXC-7c pendiente** (pantallas) | backend / frontend | CXC-4 | VCJ-7 | — |
+| **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b). **CXC-7 hecho** (servidor, 2026-12-22; ver «CXC-7: decisiones y pendientes» al final). **CXC-7c hecho** (pantallas, 2026-12-22; ver «CXC-7c: pantallas») | backend / frontend | CXC-4 | VCJ-7 | — |
 | **CXC-8** / CXC-8c | Castigos y recuperaciones | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
 | **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento` | backend + frontend | CXC-3b, VCJ-5 | CXC-7 | — |
 | **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
@@ -4856,9 +4856,21 @@ _Amplía los puntos 4 y 6 de la respuesta anterior y reemplaza la fórmula del c
 
 **Pendientes.**
 
-1. **CXC-7c:** las pantallas, con imprimir y «Exportar a Excel».
+1. ~~**CXC-7c:** las pantallas, con imprimir y «Exportar a Excel».~~ Hecho (abajo).
 2. `POST /cobros/:id/aplicar` y `/cruzar` tienen la misma falta que tenía la devolución: admiten una fecha anterior al día en que el dinero quedó libre.
 3. La conciliación contra el mayor de Clientes y contra «Clientes sin auxiliar» (§24.8-J, C11) no está: va con VCJ-7 y VCJ-9.
 4. El estado de cuenta por correo (VC-P21) queda para después; el aviso de prescripción en el estado de cuenta es de **VCJ-11**.
 5. Los reportes «Efectivo sin depositar» y «Anticipos con servicio vencido sin factura» (CXC-3) siguen sin Excel.
 6. **CXC-5, CXC-6 y CXC-8:** los reportes leen las tablas; cada paso agrega su prueba de que su hecho sale en ellos (rechazo, saldo inicial, castigo y recuperación). Un cheque rechazado ya cuenta hasta su `fecha_de_rechazo`.
+
+### CXC-7c: pantallas (2026-12-22)
+
+- Los siete reportes salen en la sección **Reportes** del menú con `reportes-de-cartera.ver`, en una sola página
+  (`/cuentas-por-cobrar/reportes/<reporte>`). No piden la cartera encendida: apagada, quedan de solo lectura.
+- Se arman solos al abrir (hoy como corte, el mes en curso como período); el estado de cuenta espera al cliente. Desde el
+  estado de cuenta de Por cobrar, «Imprimir o exportar» abre el reporte con el cliente ya elegido.
+- Imprimir y «Exportar a Excel» (`reportes-de-cartera.exportar`) usan los filtros del reporte a la vista. Si el reporte no
+  cabe en pantalla (más de 2,000 líneas), queda el botón de Excel junto al mensaje.
+- Lo que un filtro de clase deja fuera y el aviso de prescripción se ven arriba de las filas y en el papel.
+- Sin `terceros.ver` no se puede escoger el cliente. **Falta** probarlo en el navegador (celular, modo oscuro e impresión
+  de «Cobros realizados», que es la tabla más ancha).
