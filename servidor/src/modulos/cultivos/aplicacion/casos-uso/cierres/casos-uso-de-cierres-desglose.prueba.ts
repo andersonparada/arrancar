@@ -49,7 +49,7 @@ describe('el desglose del cierre', () => {
     expect(abierto).toBe(false);
   });
 
-  it('sin deterioro no pide el desglose y al reabrir repite las entradas', async () => {
+  it('sin deterioro no pide el desglose, y la reapertura no lo repite', async () => {
     await cerrar();
 
     await new ReabrirCiclo(a.dependencias).ejecutar(operador, {
@@ -59,7 +59,9 @@ describe('el desglose del cierre', () => {
     });
 
     expect(a.inventario.desgloses).toHaveLength(0);
-    const reabierto = evento('cultivos.ciclo_reabierto')!.datos as { entradas: unknown[] };
-    expect(reabierto.entradas).toEqual((evento('cultivos.ciclo_cerrado')!.datos as { entradas: unknown[] }).entradas);
+    const reabierto = evento('cultivos.ciclo_reabierto')!;
+    expect(reabierto.version).toBe(1);
+    expect(reabierto.datos).not.toHaveProperty('entradas');
+    expect(reabierto.datos).not.toHaveProperty('salidas');
   });
 });

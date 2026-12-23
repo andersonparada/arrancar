@@ -97,7 +97,7 @@ END
 $$;--> statement-breakpoint
 REVOKE ALL ON FUNCTION cultivos.parte_de_la_division(uuid, uuid) FROM PUBLIC;--> statement-breakpoint
 
--- Igual que la de la 0065, con la clase `parte_del_origen`.
+-- Igual que la de la 0064, con la clase `parte_del_origen`.
 CREATE OR REPLACE FUNCTION cultivos.variacion_pendiente_del_ciclo(ciclo uuid)
 RETURNS TABLE (clase text, ajuste_id uuid, recalculo_id uuid, division_id uuid, fecha date)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$

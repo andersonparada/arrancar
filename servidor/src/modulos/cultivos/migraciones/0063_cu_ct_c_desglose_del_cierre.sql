@@ -1,1 +1,0 @@
-ALTER TABLE "cultivos"."cierres_de_ciclo" ADD COLUMN "desglose" jsonb;

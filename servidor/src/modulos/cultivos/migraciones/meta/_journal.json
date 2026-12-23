@@ -446,36 +446,22 @@
     {
       "idx": 63,
       "version": "7",
-      "when": 1798004546061,
-      "tag": "0063_cu_ct_c_desglose_del_cierre",
+      "when": 1798040077139,
+      "tag": "0063_cu_ct_c_registrar_recalculos",
       "breakpoints": true
     },
     {
       "idx": 64,
       "version": "7",
-      "when": 1798009999546,
-      "tag": "0064_cu_ct_c_registrar_recalculos",
+      "when": 1798040081294,
+      "tag": "0064_cu_ct_c_devolver_recalculos",
       "breakpoints": true
     },
     {
       "idx": 65,
       "version": "7",
-      "when": 1798010808700,
-      "tag": "0065_cu_ct_c_devolver_recalculos",
-      "breakpoints": true
-    },
-    {
-      "idx": 66,
-      "version": "7",
-      "when": 1798012433879,
-      "tag": "0066_cu_ct_c_parte_del_origen",
-      "breakpoints": true
-    },
-    {
-      "idx": 67,
-      "version": "7",
-      "when": 1798038217417,
-      "tag": "0067_cu_ct_c_candado_de_la_aplicacion",
+      "when": 1798040086054,
+      "tag": "0065_cu_ct_c_parte_del_origen",
       "breakpoints": true
     }
   ]

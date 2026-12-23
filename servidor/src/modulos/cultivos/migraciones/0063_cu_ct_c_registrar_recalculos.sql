@@ -69,6 +69,8 @@ GRANT EXECUTE ON FUNCTION cultivos.recalculos_por_registrar(uuid[], uuid[]) TO a
 -- Registra lo que falta de un movimiento (y documento): al costo del ciclo abierto o a variación, repartiendo lo que toca a
 -- los ciclos que salieron de él. Bloquea la aplicación y luego el ciclo (el orden de anular) y calcula el monto con los
 -- candados tomados. Solo el costo propio cambia el renglón y la aplicación. El monto va al evento, nunca a una respuesta.
+-- La aplicación se bloquea `for no key update`: reabrir un ciclo apunta a ella con una llave foránea al devolver y, con
+-- `for update`, se bloqueaban en cruz.
 CREATE FUNCTION cultivos.registrar_recalculo_de_insumo(
   movimiento uuid, documento_de_costo uuid, evento uuid, fecha_del_recalculo date)
 RETURNS TABLE (recalculo_id uuid, tratamiento text, diferencia numeric)
@@ -86,7 +88,7 @@ DECLARE
 BEGIN
   SELECT a.* INTO la_aplicacion FROM cultivos.aplicaciones a
     JOIN cultivos.renglones_de_aplicacion r ON r.aplicacion_id = a.id AND r.empresa_id = a.empresa_id
-   WHERE r.movimiento_id = movimiento AND a.empresa_id = la_empresa AND a.estado = 'vigente' FOR UPDATE OF a;
+   WHERE r.movimiento_id = movimiento AND a.empresa_id = la_empresa AND a.estado = 'vigente' FOR NO KEY UPDATE OF a;
   IF NOT FOUND THEN RETURN; END IF;
   SELECT c.estado INTO el_estado FROM cultivos.ciclos c
    WHERE c.id = la_aplicacion.ciclo_id AND c.empresa_id = la_empresa FOR UPDATE;

@@ -1,6 +1,6 @@
 {
-  "id": "eb141af0-e397-4de4-b2a2-0e2a60ddc708",
-  "prevId": "4ca6fa12-ca9b-4643-b70a-8f6c395bbeb3",
+  "id": "2a5d2792-ffb2-4758-a9e5-50276514c1b3",
+  "prevId": "55aa8ea5-22da-4570-af5c-b4adb8792028",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3270,12 +3270,6 @@
         "documento_de_rebaja_id": {
           "name": "documento_de_rebaja_id",
           "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "desglose": {
-          "name": "desglose",
-          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },

@@ -3,6 +3,7 @@ import type { EventosDominio } from '../../core/eventos/bus-eventos.js';
 import '../../core/contratos/cultivos-cierres.contratos.js';
 
 export type DatosDeCierreDeCiclo = EventosDominio['cultivos.ciclo_cerrado'];
+export type DatosDeCicloReabierto = EventosDominio['cultivos.ciclo_reabierto'];
 export type DatosDePlantacionEnProduccion = EventosDominio['cultivos.plantacion_en_produccion'];
 export type DatosDePlantacionRetirada = EventosDominio['cultivos.plantacion_retirada'];
 
@@ -17,11 +18,10 @@ export class CicloCerrado extends EventoDominio<DatosDeCierreDeCiclo> {
 }
 
 /** Se reabrió un ciclo: compensa a `CicloCerrado`. */
-export class CicloReabierto extends EventoDominio<DatosDeCierreDeCiclo> {
+export class CicloReabierto extends EventoDominio<DatosDeCicloReabierto> {
   readonly nombre = 'cultivos.ciclo_reabierto';
-  override readonly version = 2;
 
-  constructor(datos: DatosDeCierreDeCiclo) {
+  constructor(datos: DatosDeCicloReabierto) {
     super(datos);
   }
 }

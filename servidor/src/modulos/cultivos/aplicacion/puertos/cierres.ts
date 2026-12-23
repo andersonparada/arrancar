@@ -100,7 +100,7 @@ export interface CierreNuevo {
   preciosDeReferencia: PrecioDeReferenciaDelCierre[];
   metodo: MetodoDelCierre;
   ajustesDeRenta: AjusteDeRentaNuevo[];
-  /** A qué corresponde cada centavo: se anuncia al cerrar y al reabrir; las salidas con deterioro se guardan aparte. */
+  /** A qué corresponde cada centavo: se anuncia al cerrar; las salidas con deterioro se guardan aparte. */
   desglose: DesgloseDelCierre;
 }
 
@@ -110,8 +110,6 @@ export interface CierreVigente {
   fecha: string;
   documentoAdicionalId: string | null;
   documentoDeRebajaId: string | null;
-  /** Nulo en los cierres anteriores al desglose. */
-  desglose: DesgloseDelCierre | null;
 }
 
 export interface RepositorioDeCierres {

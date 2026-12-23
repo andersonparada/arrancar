@@ -40,7 +40,7 @@ export interface EntradaDelCierre {
 export type SalidaDelCierre = PorSalida & { movimientoDeEntradaId: string; deterioroCentavos: number };
 
 /**
- * A qué corresponde cada centavo del cierre (versión 2 de `ciclo_cerrado` y `ciclo_reabierto`): la suma de lo absorbido es
+ * A qué corresponde cada centavo del cierre (versión 2 de `ciclo_cerrado`): la suma de lo absorbido es
  * `absorbidoCentavos`, la de las salidas y lo sin salida es `aResultadosCentavos` y, con entradas, la de los dos deterioros
  * es `deterioroCentavos`. Vacías si no hubo entradas que ajustar. Viajan solo en el evento: pueden nombrar salidas de
  * bodegas que quien cierra no ve.
@@ -50,8 +50,11 @@ export interface DesgloseDelCierre {
   salidas: SalidaDelCierre[];
 }
 
-/** `ciclo_cerrado` y `ciclo_reabierto`; los campos de la versión 2 faltan en la anterior. */
+/** `ciclo_cerrado`; los campos de la versión 2 faltan en la anterior. */
 export type DatosDeCicloCerrado = DatosDeCierreDeCiclo & PoliticaDelCostoEnEvento & Partial<DesgloseDelCierre>;
+
+/** `ciclo_reabierto` no repite el desglose: la partida contraria se arma con lo que el cierre asentó. */
+export type DatosDeCicloReabierto = DatosDeCierreDeCiclo & PoliticaDelCostoEnEvento;
 
 /** La formación de una plantación terminó: su costo pasó a Activos fijos. */
 export interface DatosDePlantacionEnProduccion extends BaseDeEventoDeCultivos {
@@ -91,7 +94,7 @@ declare module '../eventos/bus-eventos.js' {
     /** El ciclo se cerró: su diferencia se liquidó y fue a Inventarios. */
     'cultivos.ciclo_cerrado': DatosDeCicloCerrado;
     /** Se reabrió el ciclo: compensa a `ciclo_cerrado`. */
-    'cultivos.ciclo_reabierto': DatosDeCicloCerrado;
+    'cultivos.ciclo_reabierto': DatosDeCicloReabierto;
     /** La plantación pasó a producción y su costo acumulado a Activos fijos. */
     'cultivos.plantacion_en_produccion': DatosDePlantacionEnProduccion;
     /** Se deshizo el paso a producción: compensa a `plantacion_en_produccion`. */

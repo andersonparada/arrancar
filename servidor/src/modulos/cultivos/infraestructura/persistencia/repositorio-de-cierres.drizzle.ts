@@ -35,7 +35,6 @@ export class RepositorioDeCierresDrizzle implements RepositorioDeCierres {
         preciosDeReferencia: cierre.preciosDeReferencia,
         ...{ coproductoAparte: metodo.coproductoAparte, subproductoAparte: metodo.subproductoAparte },
         ...{ sinProduccionEsperada: metodo.sinProduccionEsperada, origenDelMetodo: metodo.origen },
-        desglose: cierre.desglose,
       });
     await this.agregarAjustes(cierre);
     await this.agregarDeterioros(cierre);
@@ -96,7 +95,6 @@ export class RepositorioDeCierresDrizzle implements RepositorioDeCierres {
         fecha: cierresDeCiclo.fecha,
         documentoAdicionalId: cierresDeCiclo.documentoAdicionalId,
         documentoDeRebajaId: cierresDeCiclo.documentoDeRebajaId,
-        desglose: cierresDeCiclo.desglose,
       })
       .from(cierresDeCiclo)
       .where(and(eq(cierresDeCiclo.cicloId, cicloId), eq(cierresDeCiclo.estado, 'vigente')))
