@@ -12673,3 +12673,31 @@ el coordinador al integrar. Esto evita el cuello de botella de que cada agente r
 4. **Con `saldo_de_anticipos = conservar`, ¿la línea sale en 0 o con la cuota ordinaria?** Diseñé 0, con todo el saldo
    como pendiente y ajustable: es lo que dice «queda vigente para la próxima temporada». Lo confirma el representante si
    el programador encuentra un caso en contra.
+
+## 39. PL-MIN27: salarios mínimos de 2027 (2026-12-23)
+
+Migración `planilla/0095_salarios_minimos_2027` (a mano): las seis filas vigentes desde el 1-1-2027, versión 1, del
+Acuerdo Gubernativo 244-2026 (Diario de Centro América del 22-12-2026). Si soporte ya cargó una fila de esa actividad,
+circunscripción y fecha, la migración la respeta (`on conflict do nothing` sobre `salarios_minimos_vigencia_unica`). Las
+filas de 2026 y las circunscripciones no cambian.
+
+| Actividad | CE1 diario | CE1 mensual | CE2 diario | CE2 mensual |
+|---|---|---|---|---|
+| Agrícola | 132.12 | 4,018.67 | 126.36 | 3,843.44 |
+| No agrícola | 142.11 | 4,322.46 | 135.53 | 4,122.25 |
+| Exportadora y maquila | 118.83 | 3,614.31 | 112.25 | 3,414.37 |
+
+El mensual es el publicado, sin la bonificación incentivo (no se recalcula desde el diario).
+
+**Pendientes:**
+
+- **Cotejar los arts. 2 a 7 con el texto oficial.** El abogado laboral no pudo leerlo; las cifras salen de fuentes
+  secundarias que coinciden. También falta leer el art. 12 y el artículo que parece agregar respecto del 256-2025. Si una
+  cifra estuviera mal, soporte la corrige con otra fila de la misma vigencia (versión mayor).
+- **Para PL-DIA: un período que cruza el año se compara con una sola cifra.** El cálculo lee el mínimo a la
+  `fechaDeDevengo` de la planilla (su último día), así que la semana del 28-12-2026 al 3-1-2027 compara también los días
+  de diciembre con la cifra de 2027. Lo fija la prueba `planilla-salarios-minimos-2027.api.prueba.ts`; el complemento al
+  mínimo deberá usar el mínimo vigente en cada día. El finiquito usa la cifra de la fecha de fin de la relación.
+- Los avisos al guardar un puesto o una condición usan la cifra vigente el día en que se guarda: desde el 1-1-2027
+  avisan con la de 2027.
+- El ISR de asalariados de 2027 (Decreto 13-2026) no entra en este paso: lo valida `contador-guatemala`.
