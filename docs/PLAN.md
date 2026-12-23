@@ -348,6 +348,10 @@ copiarse fuera. Lo mínimo es copiar `mensuales/` cada mes (los diarios, si se p
 Cada cierto tiempo hay que **probar una restauración**
 (`pg_restore -d <base> archivo.dump`) y comprobar que la copia externa abre.
 
+**Nunca restaure con `--no-privileges` ni `-x`**: las funciones que corren como el dueño quedarían abiertas a cualquiera y la
+aplicación perdería sus permisos. El rol `arrancar_app` debe existir antes de restaurar. **Después de restaurar, corra el
+migrador antes de abrir la app** (el contenedor `app` lo hace al arrancar; `docs/modulos/diseno-rls-de-core.md`, R-6 §7).
+
 **Restaurar solo los datos** en una base ya migrada (no un `pg_restore` completo) hace correr los disparadores: por
 ejemplo `cuentas_por_cobrar.preparar_empresa` crearía la fila de funciones y la caja directa antes del `COPY` y este
 chocaría con su llave primaria. Se hace como dueño de la base y con `pg_restore --data-only --disable-triggers`, o se
@@ -7769,3 +7773,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Inventarios: recoge la factura del faltante emitida afuera, pendiente desde INV-9 e INV-9c. Detalle en
   `docs/modulos/diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante (2026-12-22)».
 - **2026-12-23 — CXC-6, segunda revisión: nace CXC-3f (cobro directo en «Cobrar»), que recoge el pendiente del «Cobro directo» de CXC-3c.** En CXC-6: «Solo retenciones» pide Libro de ventas, «Cobrar» avisa sin Bancos, una sola tabla de nombres de documentos y anular un cobro con retenciones sin Libro de ventas responde `libro_de_ventas_necesario` (`diseno-ventas-y-caja.md`, «segunda revisión de CXC-6»).
+- **2026-12-23 — Núcleo R-6, diseño corregido; nace R-7.** R-6 (que un tipo temporal no pueda correr código como el dueño de la base) queda listo para programar: toda función
+  de disparador fija su ruta (dos migraciones cortas, `core` y `planilla`), el migrador se detiene si una función `security definer` está abierta a `public`, y nunca se
+  restaura con `--no-privileges`. Paso nuevo **R-7**, obligatorio antes del primer cliente: el dueño de la base deja de ser superusuario y su credencial no llega a la app.
+  Aparte, un paso pequeño para la prueba «el plan de R1» de Cuentas por pagar. Detalle en `docs/modulos/diseno-rls-de-core.md`, «Respuesta del representante del usuario
+  (2026-12-23): R-6».
