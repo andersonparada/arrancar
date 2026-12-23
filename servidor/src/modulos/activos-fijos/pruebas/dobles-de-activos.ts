@@ -34,6 +34,8 @@ export class ActivosEnMemoria implements RepositorioActivos, ConsultasActivos {
   readonly registros = new Map<string, Activo>();
   /** Los activos que la prueba marca con traslados además del alta. */
   readonly conTraslados = new Set<string>();
+  /** Los activos que la prueba marca con un costo anulado en otra fecha. */
+  readonly conCostosAnulados = new Set<string>();
 
   async buscar(id: ActivoId): Promise<Activo | null> {
     return this.registros.get(id.valor) ?? null;
@@ -97,6 +99,10 @@ export class ActivosEnMemoria implements RepositorioActivos, ConsultasActivos {
 
   async tieneMovimientos(id: ActivoId): Promise<boolean> {
     return this.conTraslados.has(id.valor);
+  }
+
+  async tieneCostosAnuladosOtroDia(id: ActivoId): Promise<boolean> {
+    return this.conCostosAnulados.has(id.valor);
   }
 
   async tieneDivisiones(_id: ActivoId): Promise<boolean> {

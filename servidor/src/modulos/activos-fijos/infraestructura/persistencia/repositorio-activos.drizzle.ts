@@ -11,6 +11,7 @@ import { mejoras } from './mejoras.tablas.js';
 import { cuotas } from './cuotas.tablas.js';
 import { divisiones } from './divisiones.tablas.js';
 import { enTandas } from './en-tandas.js';
+import { diaDeGuatemala } from './excesos-contables.js';
 import { tramos } from './tramos.tablas.js';
 import { traslados } from './traslados.tablas.js';
 
@@ -152,6 +153,28 @@ export class RepositorioActivosDrizzle implements RepositorioActivos {
     ];
     for (const consulta of consultas) if ((await consulta).length > 0) return true;
     return this.tieneDivisiones(id);
+  }
+
+  /**
+   * El día en que un costo empieza a contar repite la regla «del_asiento» de `costoSql` (también en la migración `0027` de
+   * Contabilidad): el de compra o manual, el día en que se capitalizó; los demás, el de su fecha.
+   */
+  async tieneCostosAnuladosOtroDia(id: ActivoId): Promise<boolean> {
+    const contoDesde = sql`case when ${costos.origen} in ('linea_de_compra', 'manual')
+      then ${diaDeGuatemala(costos.creadoEn)} else ${costos.fecha} end`;
+    const [fila] = await transaccionEnCurso()
+      .select({ id: costos.id })
+      .from(costos)
+      .where(
+        and(
+          eq(costos.activoId, id.valor),
+          eq(costos.estado, 'anulado'),
+          notInArray(costos.origen, ['saldo_inicial', 'de_otro_modulo', 'division']),
+          sql`${diaDeGuatemala(costos.anuladoEn)} > ${contoDesde}`,
+        ),
+      )
+      .limit(1);
+    return fila !== undefined;
   }
 
   async tieneDivisiones(id: ActivoId): Promise<boolean> {

@@ -10,6 +10,7 @@ import {
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { Clase } from '../../../dominio/clase.js';
 import {
+  ActivoConCostosAnulados,
   ActivoConMovimientos,
   ActivoInvalido,
   ComponenteDeUnComponente,
@@ -259,6 +260,14 @@ describe('editar, ocioso y eliminar', () => {
     await expect(casos.eliminar.ejecutar(operador, principal.id)).rejects.toThrow(ActivoConMovimientos);
     await expect(casos.eliminar.ejecutar(operador, movido.id)).rejects.toThrow(ActivoConMovimientos);
     expect(auditoria.entradas).toEqual([]);
+  });
+
+  it('no se elimina con un costo anulado en otra fecha', async () => {
+    const activo = await casos.crear.ejecutar(operador, solicitud());
+    activos.conCostosAnulados.add(activo.id);
+
+    await expect(casos.eliminar.ejecutar(operador, activo.id)).rejects.toThrow(ActivoConCostosAnulados);
+    expect([activos.registros.size, auditoria.entradas.length]).toEqual([1, 0]);
   });
 
   it('un activo que no existe no se encuentra', async () => {
