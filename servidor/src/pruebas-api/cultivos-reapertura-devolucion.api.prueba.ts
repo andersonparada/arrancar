@@ -201,7 +201,11 @@ describe('en cadena X → Y → Z', () => {
 
     expect(await centavosDe(y, z)).toEqual([375, 375]);
     expect(await e.ajustesDe(y)).toEqual([{ tratamiento: 'desde_variacion', monto: '2.50', compensa: false }]);
-    expect(await e.ajustesDe(z)).toEqual([{ tratamiento: 'desde_variacion', monto: '1.25', compensa: false }]);
+    // Lo que Y le había dejado a Z sale de Y; Z no lo recibe dos veces.
+    expect(await e.ajustesDe(z)).toEqual([
+      { tratamiento: 'desde_variacion', monto: '1.25', compensa: false },
+      { tratamiento: 'a_variacion', monto: '1.25', compensa: true },
+    ]);
   });
 });
 
