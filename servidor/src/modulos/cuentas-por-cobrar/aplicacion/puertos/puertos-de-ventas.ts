@@ -19,7 +19,7 @@ export interface PagoParaGuardar extends PagoCalculado {
   id: string;
 }
 
-/** Una venta de contado de control lista para guardarse, con sus líneas y sus pagos. */
+/** Una venta de control lista para guardarse, con sus líneas y sus pagos. */
 export interface VentaParaGuardar {
   id: string;
   empresaId: string;
@@ -35,6 +35,10 @@ export interface VentaParaGuardar {
   numeroImpreso: string;
   vendidaEn: Date;
   fecha: string;
+  condicion: 'contado' | 'credito' | 'mixto';
+  entrega: 'entregada' | 'pendiente';
+  /** Nula en un pedido todavía sin entregar. */
+  entregadaEn: Date | null;
   clienteId: string | null;
   nombreDelCliente: string;
   subtotal: string;

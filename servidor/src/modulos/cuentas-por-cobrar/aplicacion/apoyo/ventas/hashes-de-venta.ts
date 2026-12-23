@@ -23,6 +23,12 @@ const pagosCanonicos = ({ pagos }: SolicitudDeVenta) =>
     limpio(pago.bancoDelCheque),
   ]);
 
+/** Solo entra lo que no es una venta de contado entregada, para no cambiar el hash de las demás. */
+function condicionCanonica({ condicion = 'contado', entrega = 'entregada', anticipo }: SolicitudDeVenta) {
+  if (condicion === 'contado' && entrega === 'entregada') return [];
+  return [[condicion, entrega, anticipo ? Object.values(anticipo).map((valor) => limpio(valor)) : null]];
+}
+
 /**
  * El sha-256 de lo pedido en forma canónica (§4.7): con la misma clave y el mismo contenido, un reintento responde la
  * venta ya creada; con otro contenido, es un error. Las autorizaciones no entran: se gastan en el primer intento.
@@ -39,18 +45,25 @@ export function hashDelContenido(solicitud: SolicitudDeVenta): string {
       limpio(solicitud.motivoDeControlTexto),
       solicitud.fecha,
       limpio(solicitud.motivoDeRetrofecha),
+      ...condicionCanonica(solicitud),
     ]),
   );
 }
 
 /** Las acciones de una venta que autoriza una segunda persona. */
-export type AccionDeVenta = 'descuento' | 'retrofechar_a_anio_cerrado' | 'anular_venta' | 'cobro_directo_sobre_tope';
+export type AccionDeVenta =
+  | 'descuento'
+  | 'retrofechar_a_anio_cerrado'
+  | 'anular_venta'
+  | 'anular_recibo'
+  | 'exceder_limite'
+  | 'cobro_directo_sobre_tope';
 
 /** A qué se liga la autorización: la acción, la caja y la venta (la clave al registrar, el id al anular) y el monto. */
 export interface OperacionDeVenta {
   accion: AccionDeVenta;
   cajaId: string;
-  /** `claveDeIdempotencia` al registrar; `ventaId` al anular. */
+  /** `claveDeIdempotencia` al registrar; `ventaId` al anular o entregar; `cobroId` al anular un recibo. */
   referencia: string;
   /** El descuento en centavos (`descuento`) o el total de la venta en centavos (`anular_venta`, `cobro_directo_sobre_tope`); nulo en la retrofecha. */
   montoEnCentavos: number | null;

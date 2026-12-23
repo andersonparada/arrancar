@@ -22,9 +22,45 @@ import { ConsultasDeAutorizantesDrizzle } from '../infraestructura/persistencia/
 import { RepositorioDeCajasDrizzle } from '../infraestructura/persistencia/repositorio-de-cajas.drizzle.js';
 import { RepositorioDeVentasDrizzle } from '../infraestructura/persistencia/repositorio-de-ventas.drizzle.js';
 import { RepositorioFormasDrizzle } from '../infraestructura/persistencia/repositorio-formas.drizzle.js';
+import { EntregarVenta } from '../aplicacion/casos-uso/ventas/entregar-venta.js';
+import { ObtenerRecibosDeVenta } from '../aplicacion/casos-uso/ventas/obtener-recibos-de-venta.js';
+import {
+  ConfiguracionDeCobrosEnElSistema,
+  EntornoDelCobroEnElSistema,
+} from '../infraestructura/entorno-y-configuracion-del-cobro.js';
+import { AnulacionDeCobrosDrizzle } from '../infraestructura/persistencia/anulacion-de-cobros.drizzle.js';
+import { CondicionesDeClientesDrizzle } from '../infraestructura/persistencia/condiciones-de-clientes.drizzle.js';
+import { ConsultasDeCobrosDrizzle } from '../infraestructura/persistencia/consultas-de-cobros.drizzle.js';
+import { ConsultasDePagosEnCajaDrizzle } from '../infraestructura/persistencia/consultas-de-pagos-en-caja.drizzle.js';
+import { DeudaPorClaseDrizzle } from '../infraestructura/persistencia/deuda-por-clase.drizzle.js';
+import { NumeradorDeRecibosDrizzle } from '../infraestructura/persistencia/numerador-de-recibos.drizzle.js';
+import { RepositorioDeCobrosDrizzle } from '../infraestructura/persistencia/repositorio-de-cobros.drizzle.js';
+import { RepositorioDePedidosDrizzle } from '../infraestructura/persistencia/repositorio-de-pedidos.drizzle.js';
+import { SaldosAlCorteDrizzle } from '../infraestructura/persistencia/saldos-al-corte.drizzle.js';
+import { VentasEnCarteraDrizzle } from '../infraestructura/persistencia/ventas-en-cartera.drizzle.js';
+import { PlazoPorOmisionEnConfiguracion } from '../infraestructura/plazo-por-omision-en-configuracion.js';
 import { guardiaDeFunciones } from './funciones.js';
 
-const dependenciasHaciaOtrosModulos = () => ({
+/** La cartera de clientes de las ventas al fiado, mixtas y de pedidos. */
+function carteraDeVenta(correlativos: ReturnType<typeof dependenciasCompartidas>['correlativos']) {
+  return {
+    ventas: new VentasEnCarteraDrizzle(),
+    anulacion: new AnulacionDeCobrosDrizzle(),
+    condiciones: new CondicionesDeClientesDrizzle(),
+    saldos: new SaldosAlCorteDrizzle(),
+    plazo: new PlazoPorOmisionEnConfiguracion(),
+    numerador: new NumeradorDeRecibosDrizzle(correlativos),
+    cobros: new RepositorioDeCobrosDrizzle(),
+    deudas: new DeudaPorClaseDrizzle(),
+    medios: new ConsultasDePagosEnCajaDrizzle(),
+    lecturas: new ConsultasDeCobrosDrizzle(),
+    configuracion: new ConfiguracionDeCobrosEnElSistema(),
+    entorno: new EntornoDelCobroEnElSistema(),
+  };
+}
+
+const dependenciasHaciaOtrosModulos = (correlativos: ReturnType<typeof dependenciasCompartidas>['correlativos']) => ({
+  cartera: carteraDeVenta(correlativos),
   avisos: new AvisosDeVentaEnMediador(),
   ordenes: new OrdenesDeVentaEnMediador(dependenciasCompartidas().unidadDeTrabajo),
   inventarios: new LecturasDeInventariosDrizzle(),
@@ -52,15 +88,17 @@ function dependenciasDeVentas(): DependenciasDeVentas {
     autorizaciones: new AutorizacionesDeCajaDrizzle(),
     autorizantes: new ConsultasDeAutorizantesDrizzle(),
     accesos: new ConsultasDeAccesosACajasDrizzle(),
-    ...dependenciasHaciaOtrosModulos(),
+    ...dependenciasHaciaOtrosModulos(correlativos),
   };
 }
 
-/** Raíz de composición de las ventas de contado de control. */
+/** Raíz de composición de las ventas de control. */
 export function rutasDeVentas() {
   const dependencias = dependenciasDeVentas();
   const casos = {
     registrar: new RegistrarVenta(dependencias),
+    entregar: new EntregarVenta({ ...dependencias, pedidos: new RepositorioDePedidosDrizzle() }),
+    recibos: new ObtenerRecibosDeVenta(dependencias),
     anular: new AnularVenta(dependencias),
     obtener: new ObtenerVenta(dependencias),
     existencias: new ObtenerExistenciasDelMostrador({ ...dependencias, control: new ControlDeExistenciasDrizzle() }),

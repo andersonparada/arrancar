@@ -15,6 +15,7 @@ import type {
   RepositorioDeVentas,
 } from '../../puertos/puertos-de-ventas.js';
 import type { LecturasDeInventarios, OrdenesDeInventarios } from '../../puertos/puertos-de-descarga.js';
+import type { DependenciasDeCarteraDeVenta } from './dependencias-de-cartera-de-venta.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 /** El recurso con que se auditan y se publican las ventas. */
@@ -47,4 +48,6 @@ export interface DependenciasDeVentas {
   /** Las órdenes a Inventarios y lo que se lee de él. */
   ordenes: OrdenesDeInventarios;
   inventarios: LecturasDeInventarios;
+  /** La cartera de clientes: crédito, mixto y anticipos de pedidos. */
+  cartera: DependenciasDeCarteraDeVenta;
 }

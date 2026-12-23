@@ -189,6 +189,18 @@ export class MovimientoDeCaja extends Entidad<MovimientoDeCajaId> {
     this.propiedades = { ...this.propiedades, estado: 'anulada' };
   }
 
+  /**
+   * El pago de un cliente se anula junto con su recibo, mientras su turno siga abierto (lo revisa el caso de uso).
+   * @throws MovimientoYaAnulado, MovimientoNoSeAnula si no es un pago de cliente.
+   */
+  anularDesdeElRecibo(): void {
+    if (this.propiedades.estado === 'anulada') throw new MovimientoYaAnulado();
+    if (this.propiedades.tipo !== 'abono_de_cartera') {
+      throw new MovimientoNoSeAnula('Solo el pago de un cliente se anula desde su recibo.');
+    }
+    this.propiedades = { ...this.propiedades, estado: 'anulada' };
+  }
+
   instantanea(): Readonly<PropiedadesDeMovimiento> {
     return { ...this.propiedades };
   }

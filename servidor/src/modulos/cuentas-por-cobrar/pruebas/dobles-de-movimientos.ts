@@ -23,6 +23,7 @@ import type {
   FuncionesDeEmpresa,
   MedioDeCaja,
   PartidasDelTurno,
+  MovimientoPrevio,
   RepositorioDeMovimientos,
 } from '../aplicacion/puertos/puertos-de-movimientos.js';
 import type { Arqueo } from '../dominio/arqueo.js';
@@ -41,7 +42,7 @@ export class MovimientosEnMemoria implements RepositorioDeMovimientos, Consultas
 
   async agregarSiLaClaveEsNueva(movimiento: MovimientoDeCaja): Promise<boolean> {
     const clave = movimiento.instantanea().claveDeIdempotencia;
-    if (clave && (await this.idDeLaClave(clave)) !== null) return false;
+    if (clave && (await this.previoDeLaClave(clave)) !== null) return false;
     this.registros.push(movimiento);
     return true;
   }
@@ -50,9 +51,13 @@ export class MovimientosEnMemoria implements RepositorioDeMovimientos, Consultas
     return this.registros.find((movimiento) => movimiento.id.valor === id) ?? null;
   }
 
-  async idDeLaClave(clave: string): Promise<string | null> {
+  /** Quién registró lo que ya está guardado; nulo no se compara. */
+  autor: string | null = null;
+
+  async previoDeLaClave(clave: string): Promise<MovimientoPrevio | null> {
     const repetido = this.registros.find((m) => m.instantanea().claveDeIdempotencia === clave);
-    return repetido?.id.valor ?? null;
+    if (!repetido) return null;
+    return { id: repetido.id.valor, hashDelContenido: repetido.instantanea().hashDelContenido, creadoPor: this.autor };
   }
 
   async guardarConfirmacion(): Promise<void> {}

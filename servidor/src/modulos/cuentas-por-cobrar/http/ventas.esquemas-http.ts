@@ -8,6 +8,7 @@ import {
   textoObligatorio,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
+import { esquemaAnticipo } from './cobros.esquemas-http.js';
 import { CAUSAS_CONCRETAS, CAUSAS_SIN_DEVOLUCION } from '../dominio/descarga-de-venta.js';
 import { MOTIVOS_ADMITIDOS } from '../dominio/motivo-y-fecha-de-venta.js';
 
@@ -40,7 +41,12 @@ export const esquemaRegistrarVenta = z.object({
   claveDeIdempotencia: z.uuid(),
   clienteId: idOpcional(),
   lineas: z.array(esquemaDeLinea).min(1, 'Agregue al menos un producto.').max(MAXIMO_DE_LINEAS_POR_VENTA),
-  pagos: z.array(esquemaDePago).min(1, 'Agregue al menos un pago.').max(MAXIMO_DE_PAGOS_POR_VENTA),
+  /** Vacío al crédito y en un pedido sin anticipo; el caso de uso exige los que la condición pide. */
+  pagos: z.array(esquemaDePago).max(MAXIMO_DE_PAGOS_POR_VENTA).default([]),
+  condicion: z.enum(['contado', 'credito', 'mixto']).default('contado'),
+  entrega: z.enum(['entregada', 'pendiente']).default('entregada'),
+  anticipo: esquemaAnticipo.optional(),
+  autorizacionDeLimiteId: idOpcional(),
   motivoDeControl: z
     .enum(MOTIVOS_ADMITIDOS)
     .nullish()
@@ -51,6 +57,20 @@ export const esquemaRegistrarVenta = z.object({
   autorizacionDeDescuentoId: idOpcional(),
   autorizacionDeRetrofechaId: idOpcional(),
   autorizacionDeCobroDirectoId: idOpcional(),
+});
+
+export const esquemaEntregarVenta = z.object({
+  pagos: z.array(esquemaDePago).max(MAXIMO_DE_PAGOS_POR_VENTA).default([]),
+  motivoDeControl: z
+    .enum(MOTIVOS_ADMITIDOS)
+    .nullish()
+    .transform((motivo) => motivo ?? null),
+  motivoDeControlTexto: textoOpcional(200),
+  lotes: z
+    .array(z.object({ lineaId: idObligatorio(), loteId: idObligatorio() }))
+    .max(MAXIMO_DE_LINEAS_POR_VENTA)
+    .default([]),
+  autorizacionDeLimiteId: idOpcional(),
 });
 
 export const esquemaAnularVenta = z.object({
@@ -77,6 +97,7 @@ export const esquemaParamsMostrador = z.object({ cajaId: z.uuid() });
 export const esquemaParamsVenta = z.object({ ventaId: z.uuid() });
 
 export type RegistrarVentaSolicitada = z.infer<typeof esquemaRegistrarVenta>;
+export type EntregarVentaSolicitada = z.infer<typeof esquemaEntregarVenta>;
 export type AnularVentaSolicitada = z.infer<typeof esquemaAnularVenta>;
 export type ParamsMostrador = z.infer<typeof esquemaParamsMostrador>;
 export type ParamsVenta = z.infer<typeof esquemaParamsVenta>;

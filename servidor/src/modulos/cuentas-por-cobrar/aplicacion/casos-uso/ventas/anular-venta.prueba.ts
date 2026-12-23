@@ -4,11 +4,11 @@ import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido
 import {
   AnulacionDeTurnoCerradoNoDisponible,
   AnulacionSoloDesdeElOrigen,
-  VentaConCargo,
   VentaInvalida,
   VentaRegularizada,
   VentaYaAnulada,
 } from '../../../dominio/errores-de-ventas.js';
+import { RequiereCuentasPorCobrar, VentaConAbonos } from '../../../dominio/errores-de-credito.js';
 import { AutoanulacionNoPermitida, AutorizadorSinPermiso } from '../../../dominio/errores-de-autorizaciones.js';
 import { AutorizacionInvalida, AutorizacionRequerida } from '../../../dominio/errores-de-turnos.js';
 import { EscenarioDeVentasEnMemoria, P } from '../../../pruebas/escenario-de-ventas.js';
@@ -111,12 +111,19 @@ describe('AnularVenta: lo que no se anula aquí', () => {
     await expect(anular()).rejects.toThrow(AnulacionSoloDesdeElOrigen);
   });
 
-  it('una venta con cargo o a crédito se anula desde la cartera', async () => {
-    e.ventas.paraAnular = { cargoId: randomUUID() };
-    await expect(anular()).rejects.toThrow(VentaConCargo);
+  it('una venta con cargo no se anula con la cartera apagada, para no dejar viva la deuda', async () => {
+    e.ventas.paraAnular = { cargoId: randomUUID(), condicion: 'credito' };
+    e.paraVender.funcionesDeLaEmpresa = { ...e.paraVender.funcionesDeLaEmpresa!, cartera: false };
 
-    e.ventas.paraAnular = { condicion: 'credito' };
-    await expect(anular()).rejects.toThrow(VentaConCargo);
+    await expect(anular()).rejects.toThrow(RequiereCuentasPorCobrar);
+  });
+
+  it('una venta con abonos posteriores exige anular antes esos recibos', async () => {
+    e.ventas.paraAnular = { cargoId: randomUUID(), condicion: 'credito' };
+    e.carteraDeVentas.ajenos = ['recibo RP-000001'];
+
+    await expect(anular()).rejects.toThrow(VentaConAbonos);
+    expect(e.carteraDeVentas.anulados).toEqual([]);
   });
 
   it('una venta regularizada se anula después de anular su regularización', async () => {

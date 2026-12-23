@@ -28,6 +28,25 @@ declare module '../eventos/bus-eventos.js' {
       }[];
       pagos: { medioId: string; montoCentavos: number }[];
     };
+    /** Se entregó un pedido: recién ahora es una venta; `fecha` es el día de la entrega. */
+    'cuentas-por-cobrar.venta_entregada': {
+      empresaId: string;
+      fecha: string;
+      ventaId: string;
+      condicion: 'contado' | 'credito' | 'mixto';
+      clienteId: string | null;
+      totalCentavos: number;
+      /** Lo cobrado al entregar; el anticipo ya se informó al registrarse. */
+      pagos: { medioId: string; montoCentavos: number }[];
+    };
+    /** Se anuló un recibo de un cliente; `fecha` es el día de la anulación. */
+    'cuentas-por-cobrar.cobro_anulado': {
+      empresaId: string;
+      fecha: string;
+      cobroId: string;
+      clienteId: string;
+      montoCentavos: number;
+    };
     /** Se anuló una venta; `fecha` es el día de la anulación. */
     'cuentas-por-cobrar.venta_anulada': {
       empresaId: string;

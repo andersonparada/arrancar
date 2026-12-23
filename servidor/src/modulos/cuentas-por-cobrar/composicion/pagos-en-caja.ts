@@ -1,4 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
+import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import {
   BuscarClientesParaCobrarEnCaja,
@@ -28,6 +29,15 @@ import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/
 import { RepositorioDeMovimientosDrizzle } from '../infraestructura/persistencia/repositorio-de-movimientos.drizzle.js';
 import { RepositorioDeTurnosDrizzle } from '../infraestructura/persistencia/repositorio-de-turnos.drizzle.js';
 import { SaldosAlCorteDrizzle } from '../infraestructura/persistencia/saldos-al-corte.drizzle.js';
+import { ObtenerCreditoDelCliente } from '../aplicacion/casos-uso/pagos-en-caja/obtener-credito-del-cliente.js';
+import { AnularRecibo } from '../aplicacion/casos-uso/recibos/anular-recibo.js';
+import { AnulacionDeCobrosDrizzle } from '../infraestructura/persistencia/anulacion-de-cobros.drizzle.js';
+import { AutorizacionesDeCajaDrizzle } from '../infraestructura/persistencia/autorizaciones-de-caja.drizzle.js';
+import { CondicionesDeClientesDrizzle } from '../infraestructura/persistencia/condiciones-de-clientes.drizzle.js';
+import { ConsultasDeAccesosACajasDrizzle } from '../infraestructura/persistencia/consultas-de-accesos-a-cajas.drizzle.js';
+import { ConsultasDeAutorizantesDrizzle } from '../infraestructura/persistencia/consultas-de-autorizantes.drizzle.js';
+import { MovimientosDeDocumentosDrizzle } from '../infraestructura/persistencia/movimientos-de-documentos.drizzle.js';
+import { RepositorioDeCajasDrizzle } from '../infraestructura/persistencia/repositorio-de-cajas.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
 
 function dependenciasDeRegistrar(lecturas: ConsultasDeCobrosDrizzle, pagos: ConsultasDePagosEnCajaDrizzle) {
@@ -50,6 +60,36 @@ function dependenciasDeRegistrar(lecturas: ConsultasDeCobrosDrizzle, pagos: Cons
     libro: new LibroDeVentasEnMediador(),
     entorno: new EntornoDelCobroEnElSistema(),
     configuracion: new ConfiguracionDeCobrosEnElSistema(),
+  };
+}
+
+/** Lo que hace falta para gastar la autorización de una segunda persona. */
+function dependenciasDeAutorizar() {
+  return {
+    autorizaciones: new AutorizacionesDeCajaDrizzle(),
+    autorizantes: new ConsultasDeAutorizantesDrizzle(),
+    accesos: new ConsultasDeAccesosACajasDrizzle(),
+    cajas: new RepositorioDeCajasDrizzle(),
+    permisosDeUsuario,
+  };
+}
+
+function dependenciasDeAnular() {
+  const { publicadorDeEventos, reloj, correlativos, auditoria } = dependenciasCompartidas();
+  return {
+    guardia: guardiaDeFunciones(),
+    auditoria,
+    reloj,
+    correlativos,
+    publicadorEventos: publicadorDeEventos,
+    anulacion: new AnulacionDeCobrosDrizzle(),
+    movimientos: new RepositorioDeMovimientosDrizzle(),
+    catalogo: new CatalogoDeCajaDrizzle(),
+    turnos: new RepositorioDeTurnosDrizzle(),
+    documentos: new RepositorioDeDocumentosDrizzle(),
+    movimientosDeDocumentos: new MovimientosDeDocumentosDrizzle(),
+    libro: new LibroDeVentasEnMediador(),
+    ...dependenciasDeAutorizar(),
   };
 }
 
@@ -82,6 +122,8 @@ export function rutasDePagosEnCajaComponidas(): FastifyPluginAsync {
       deuda: new ObtenerDeudaDelCliente(paraLeer),
       delTurno: new ListarPagosDelTurno(paraLeer),
       recibos: new ObtenerRecibosDelPago(paraLeer),
+      anular: new AnularRecibo(dependenciasDeAnular()),
+      credito: new ObtenerCreditoDelCliente({ ...paraLeer, condiciones: new CondicionesDeClientesDrizzle() }),
     }),
   });
 }

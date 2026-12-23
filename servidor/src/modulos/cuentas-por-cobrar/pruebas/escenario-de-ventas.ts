@@ -17,6 +17,7 @@ import { Caja } from '../dominio/caja.js';
 import { FormaDeVenta } from '../dominio/forma-de-venta.js';
 import { MedioDePago } from '../dominio/medio-de-pago.js';
 import { AutorizacionesDeCajaEnMemoria, AutorizantesEnMemoria, PermisosEnMemoria } from './dobles-de-autorizaciones.js';
+import { carteraDeVentaEnMemoria, VentasEnCarteraEnMemoria } from './dobles-de-cartera-de-venta.js';
 import { AccesosACajasEnMemoria, CajasEnMemoria } from './dobles-de-cajas.js';
 import { FormasEnMemoria } from './dobles-de-formas.js';
 import { NumeracionesEnMemoria } from './dobles-de-numeraciones.js';
@@ -57,6 +58,7 @@ export class EscenarioDeVentasEnMemoria {
     avisarPorAnular: async (_operador: Operador, ventaId: string) => void this.avisados.push(ventaId),
   };
   readonly inventarios = new InventariosEnMemoria();
+  readonly carteraDeVentas = new VentasEnCarteraEnMemoria();
   readonly vecinos = {
     autorizantes: this.autorizantes,
     accesos: this.accesos,
@@ -92,6 +94,7 @@ export class EscenarioDeVentasEnMemoria {
       paraVender: this.paraVender,
       numeraciones: this.numeraciones,
       autorizaciones: this.autorizaciones,
+      cartera: carteraDeVentaEnMemoria(this.carteraDeVentas),
       ...this.vecinos,
     };
     this.registrar = new RegistrarVenta(dependencias);

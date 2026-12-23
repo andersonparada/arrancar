@@ -19,6 +19,18 @@ export async function auditarLoExcepcional(auditoria: Auditoria, guardada: Venta
   await auditarRetrofecha(auditoria, guardada);
   await auditarCobroDirecto(auditoria, guardada);
   await auditarDescuento(auditoria, guardada);
+  await auditarLimiteExcedido(auditoria, guardada);
+}
+
+async function auditarLimiteExcedido(auditoria: Auditoria, { ventaId, preparada }: VentaGuardada) {
+  if (!preparada.limiteExcedido) return;
+  await auditoria.registrar({
+    recurso: RECURSO_DE_VENTAS,
+    registroId: ventaId,
+    accion: 'ajustar',
+    motivo: 'Venta sobre el límite de crédito del cliente',
+    anterior: preparada.limiteExcedido,
+  });
 }
 
 async function auditarRetrofecha(auditoria: Auditoria, { ventaId, preparada }: VentaGuardada) {
@@ -88,8 +100,8 @@ export function eventoDeVentaRegistrada({ ventaId, empresaId, preparada }: Venta
     ventaId,
     clase: 'control',
     formaId: forma.id.valor,
-    condicion: 'contado',
-    entrega: 'entregada',
+    condicion: preparada.condicion,
+    entrega: preparada.entrega,
     clienteId: cliente.id,
     totalCentavos: calculo.totalEnCentavos,
     descuentoCentavos: calculo.descuentoEnCentavos,

@@ -4,6 +4,7 @@ import type { RegistrarLimiteDeConsultasSuperado } from '../aplicacion/casos-uso
 import { limitarConsultasDeCaja } from './limite-de-consultas-de-caja.js';
 import type { PagosEnCajaControlador } from './pagos-en-caja.controlador.js';
 import {
+  esquemaAnularRecibo,
   esquemaBuscarClientes,
   esquemaClienteDelPago,
   esquemaCobroDelPago,
@@ -14,6 +15,7 @@ import {
 const tags = ['Ventas y cobros'];
 const RUTA = '/cuentas-por-cobrar/pagos';
 const PERMISO = 'cuentas-por-cobrar.pagos.recibir';
+const MOSTRADOR = '/cuentas-por-cobrar/mostrador';
 
 interface PiezasDeLasRutas {
   controlador: PagosEnCajaControlador;
@@ -39,6 +41,23 @@ function consultasParaCobrar({ controlador, alPasarse }: PiezasDeLasRutas): Fast
   };
 }
 
+/** La búsqueda de clientes al vender y lo que deben, para quien vende sin cobrar pagos. */
+function clientesDelMostrador({ controlador, alPasarse }: PiezasDeLasRutas): FastifyPluginAsyncZod {
+  return async (app) => {
+    const limite = limitarConsultasDeCaja(app, alPasarse);
+    app.get(`${MOSTRADOR}/clientes`, {
+      schema: { tags, querystring: esquemaBuscarClientes },
+      preHandler: [proteger({ permiso: 'cuentas-por-cobrar.ventas.crear' }), limite('buscar-clientes')],
+      handler: controlador.clientes,
+    });
+    app.get(`${MOSTRADOR}/clientes/:clienteId/credito`, {
+      schema: { tags, params: esquemaClienteDelPago },
+      preHandler: [proteger({ permiso: 'cuentas-por-cobrar.ventas.credito' }), limite('deuda-del-cliente')],
+      handler: controlador.credito,
+    });
+  };
+}
+
 /** Los pagos del turno y los recibos de un pago, para imprimirlos. */
 function recibosDeLosPagos(controlador: PagosEnCajaControlador): FastifyPluginAsyncZod {
   return async (app) => {
@@ -56,12 +75,18 @@ function recibosDeLosPagos(controlador: PagosEnCajaControlador): FastifyPluginAs
   };
 }
 
-/** Recibir el pago de un cliente en la caja y sus recibos. */
+/** Recibir el pago de un cliente en la caja, sus recibos y su anulación. */
 export function rutasDePagosEnCaja(piezas: PiezasDeLasRutas): FastifyPluginAsyncZod {
   const { controlador } = piezas;
   return async (app) => {
     await app.register(consultasParaCobrar(piezas));
+    await app.register(clientesDelMostrador(piezas));
     await app.register(recibosDeLosPagos(controlador));
+    app.post(`${RUTA}/:cobroId/anular`, {
+      schema: { tags, params: esquemaCobroDelPago, body: esquemaAnularRecibo },
+      preHandler: proteger({ permiso: 'cuentas-por-cobrar.pagos.anular' }),
+      handler: controlador.anular,
+    });
     app.post(RUTA, {
       schema: { tags, body: esquemaRegistrarPago },
       preHandler: proteger({ permiso: PERMISO }),

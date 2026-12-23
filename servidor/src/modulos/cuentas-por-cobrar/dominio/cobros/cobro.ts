@@ -44,8 +44,8 @@ export type CobroNuevo = Omit<Cobro, 'estado' | 'numeracionId' | 'numeroImpreso'
   numeracionId: string;
   numeroImpreso: string;
   forma: FormaDeCobroNuevo;
-  /** Solo un pago en caja: el movimiento del que nace. */
-  caja?: { cajaId: string; movimientoDeCajaId: string };
+  /** Solo el dinero recibido en una caja: el movimiento (abono) o el pago de la venta del que nace. */
+  caja?: { cajaId: string; movimientoDeCajaId: string } | { cajaId: string; pagoDeVentaId: string };
 };
 
 /** Lo que un cobro rebaja de un cargo. */

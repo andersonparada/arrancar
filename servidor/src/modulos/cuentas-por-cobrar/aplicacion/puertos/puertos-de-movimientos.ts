@@ -3,14 +3,21 @@ import type { MovimientoDeCaja } from '../../dominio/movimiento-de-caja.js';
 import type { FiltroDeMovimientos, MovimientoDeCajaDto } from '../dto/movimiento.dto.js';
 
 /** Guarda y recupera los movimientos de caja. La seguridad por empresa y por alcance (RLS) limita lo que se ve. */
+/** Con qué contenido y quién usó ya una clave de idempotencia; el hash es nulo en los movimientos anteriores a él. */
+export interface MovimientoPrevio {
+  id: string;
+  hashDelContenido: string | null;
+  creadoPor: string | null;
+}
+
 export interface RepositorioDeMovimientos {
   agregar(movimiento: MovimientoDeCaja): Promise<void>;
   /** Guarda el movimiento salvo que su clave ya esté usada (otra transacción ganó la carrera): entonces `false`. */
   agregarSiLaClaveEsNueva(movimiento: MovimientoDeCaja): Promise<boolean>;
   /** Busca el movimiento y toma su bloqueo hasta el fin de la transacción. */
   bloquear(id: string): Promise<MovimientoDeCaja | null>;
-  /** El id del movimiento que ya se registró con esa clave de idempotencia (doble toque), si existe. */
-  idDeLaClave(clave: string): Promise<string | null>;
+  /** El movimiento que ya se registró con esa clave de idempotencia (doble toque), si existe. */
+  previoDeLaClave(clave: string): Promise<MovimientoPrevio | null>;
   guardarConfirmacion(movimiento: MovimientoDeCaja): Promise<void>;
   guardarAnulacion(movimiento: MovimientoDeCaja, anulacion: { anuladoPor: string; motivo: string }): Promise<void>;
 }

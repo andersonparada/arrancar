@@ -42,9 +42,6 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
       .values({
         ...cabecera,
         clase: 'control',
-        entrega: 'entregada',
-        entregadaEn: venta.vendidaEn,
-        condicion: 'contado',
         estadoFiscal: 'no_aplica',
       })
       .onConflictDoNothing({
