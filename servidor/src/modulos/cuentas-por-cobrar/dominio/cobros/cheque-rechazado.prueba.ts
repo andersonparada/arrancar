@@ -27,6 +27,22 @@ describe('recibos que cubre el rechazo', () => {
     expect(recibosDelCheque(pedido, delPago).map(({ id }) => id)).toEqual(['uno', 'dos']);
   });
 
+  it('es el mismo cheque con igual número y banco, sin mirar espacios sobrantes ni mayúsculas', () => {
+    const pedido = recibo({ referencia: '8812', bancoDelCheque: 'Banco Industrial' });
+    const delMismo = recibo({ id: 'dos', referencia: ' 8812 ', bancoDelCheque: 'BANCO  industrial' });
+
+    expect(recibosDelCheque(pedido, [pedido, delMismo]).map(({ id }) => id)).toEqual(['uno', 'dos']);
+  });
+
+  it('dos cheques distintos de un mismo pago se rechazan por separado', () => {
+    const pedido = recibo({ referencia: '8812', bancoDelCheque: 'Industrial' });
+    const otroNumero = recibo({ id: 'dos', referencia: '8813', bancoDelCheque: 'Industrial' });
+    const otroBanco = recibo({ id: 'tres', referencia: '8812', bancoDelCheque: 'Agromercantil' });
+    const delPago = [pedido, otroNumero, otroBanco];
+
+    for (const cheque of delPago) expect(recibosDelCheque(cheque, delPago)).toEqual([cheque]);
+  });
+
   it('solo se rechaza un cheque vigente', () => {
     expect(() => recibosDelCheque(recibo({ medio: 'transferencia' }), [])).toThrow('cheque');
     expect(() => recibosDelCheque(recibo({ estado: 'rechazado' }), [])).toThrow('vigente');

@@ -125,7 +125,52 @@ describe('el cheque que todavía puede estar en la caja (turno abierto)', () => 
     const previo = await otro.get(`/api/${P}/cobros/${recibo}/rechazo`);
 
     expect(previo.estado, JSON.stringify(previo.cuerpo)).toBe(200);
-    expect(previo.cuerpo).toEqual({ preguntaPorLaCaja: { responsable: expect.any(String) } });
+    expect(previo.cuerpo).toEqual({ preguntaPorLaCaja: { responsable: expect.any(String) }, recibos: 1 });
+  });
+
+  it('quien rechaza sin esa caja publica el rechazo con la venta del recibo', async () => {
+    const pedido = await e.vendedor.post(
+      VENTAS,
+      ventaDe(e, {
+        ...{ clienteId, entrega: 'pendiente', motivoDeControl: 'pedido_sin_entrega', anticipo: { naturaleza: 'bien' } },
+        pagos: [{ medioId: e.medios.cheque, monto: '50.00', referencia: '5501', bancoDelCheque: 'Industrial' }],
+      }),
+    );
+    expect(pedido.estado, JSON.stringify(pedido.cuerpo)).toBe(201);
+    const [recibo] = await comoPropietario<{ id: string }>(
+      'select id from cuentas_por_cobrar.cobros where venta_id = $1',
+      [pedido.cuerpo.id],
+    );
+    const sinCaja = await crearUsuarioConPermisos(entorno, e.cuenta, {
+      nombres: 'Rechaza',
+      apellidos: 'Sin caja',
+      permisos: [`${P}.cobros.ver`, `${P}.cobros.rechazar`],
+    });
+
+    const respuesta = await sinCaja.post(`/api/${P}/cobros/${recibo!.id}/rechazar`, {
+      ...{ motivo: 'Sin fondos', sinDebitoEnElBanco: true, yaSalioDeLaCaja: true },
+    });
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+    const publicado = (await eventos('cobro_rechazado')).find(({ cobroId }) => cobroId === recibo!.id);
+    expect(publicado).toMatchObject({ ventaId: pedido.cuerpo.id });
+  });
+
+  it('el pago rechazado no se anula desde su recibo y se dice por qué', async () => {
+    const cargo = await sembrarCargo('33.00', null);
+    const [recibo] = await pagarConCheque([[cargo, '33.00']], '33.00');
+    await rechazar(recibo!, { sinDebitoEnElBanco: true, yaSalioDeLaCaja: true });
+
+    const datos = await e.cuenta.propietario.get(`/api/${P}/pagos/${recibo}/anulacion`);
+    const anulado = await e.cuenta.propietario.post(`/api/${P}/pagos/${recibo}/anular`, {
+      ...{ motivo: 'Error', autorizacionId: recibo },
+    });
+
+    expect(datos.cuerpo).toMatchObject({ impedimento: 'cheque_rechazado' });
+    expect(anulado.cuerpo.error).toMatchObject({
+      codigo: 'recibo_con_cheque_rechazado',
+      mensaje: expect.stringContaining('fue rechazado'),
+    });
   });
 
   it('dos cheques distintos se rechazan por separado', async () => {

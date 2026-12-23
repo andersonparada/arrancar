@@ -64,15 +64,24 @@ describe('rechazo de un cheque', () => {
   });
 
   it('el resumen dice lo que vuelve a deberse, las retenciones, los dos recibos y lo que pasa en Bancos', () => {
-    const cobro = { monto: '90.00', aplicado: '80.00', retenido: '12.00', saldoAFavor: '10.00', grupoDePagoId: 'g' };
-    const frases = resumenDelRechazo(cobro, edicion(), situacion({ movimientoId: 'm1' })).join(' ');
-    expect(frases).toContain('dos recibos');
+    const cobro = { monto: '90.00', aplicado: '80.00', retenido: '12.00', saldoAFavor: '10.00' };
+    const enDos = { ...situacion({ movimientoId: 'm1' }), recibosDelCheque: 2 };
+    const frases = resumenDelRechazo(cobro, edicion(), enDos).join(' ');
+    expect(frases).toContain('2 recibos');
     expect(frases).toContain('vuelven a deber');
     expect(frases).toContain('se mantienen');
     expect(frases).toContain('a favor');
     expect(frases).toContain('misma cuenta');
     const sinBancos = resumenDelRechazo(cobro, edicion({ debito: 'no' }), situacion());
     expect(sinBancos.at(-1)).toBe('No se anota nada en Bancos.');
+  });
+});
+
+describe('cuántos recibos se rechazan', () => {
+  it('lo dice el cheque y no el grupo del pago: con uno solo no habla de recibos', () => {
+    const cobro = { monto: '90.00', aplicado: '90.00', retenido: '0.00', saldoAFavor: '0.00' };
+    const uno = { ...situacion(), recibosDelCheque: 1 };
+    expect(resumenDelRechazo(cobro, edicion(), uno).join(' ')).not.toContain('recibos');
   });
 });
 

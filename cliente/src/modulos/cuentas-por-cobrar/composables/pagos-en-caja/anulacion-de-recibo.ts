@@ -4,6 +4,7 @@ import type { DatosParaAnularRecibo } from '../../servicios/tipos-de-pagos-en-ca
 const IMPEDIMENTOS: Record<NonNullable<DatosParaAnularRecibo['impedimento']>, string> = {
   de_una_venta: 'Este recibo nació de una venta: para anularlo, anule la venta.',
   ya_anulado: 'Este recibo ya está anulado.',
+  cheque_rechazado: 'El cheque de este recibo fue rechazado: por eso ya no está vigente y no se anula.',
   sin_caja: 'Los cobros registrados fuera de la caja todavía no se anulan desde aquí.',
 };
 

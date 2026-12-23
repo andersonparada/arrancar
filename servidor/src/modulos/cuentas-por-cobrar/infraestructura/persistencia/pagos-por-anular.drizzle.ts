@@ -3,10 +3,14 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PagoPorAnular } from '../../dominio/anulacion-de-venta.js';
 import { mediosDePago } from './catalogos-de-caja.tablas.js';
+import { conChequeRechazado } from './pago-con-cheque-rechazado.sql.js';
 import { pagosDeVenta } from './pagos-de-venta.tablas.js';
 import { turnos } from './turnos.tablas.js';
 
-/** Los pagos vigentes de una venta con su medio, el día y el estado del turno donde entraron. */
+/** Un pago vigente cuyo cheque no se rechazó: lo que de verdad entró y todavía puede devolverse. */
+const sinRechazo = sql`not ${conChequeRechazado('pagos_de_venta')}`;
+
+/** Los pagos vigentes de una venta con su medio, el día y el estado del turno donde entraron, sin los rechazados. */
 export async function leerPagosPorAnular(ventaId: string): Promise<PagoPorAnular[]> {
   const filas = await transaccionEnCurso()
     .select({
@@ -22,7 +26,7 @@ export async function leerPagosPorAnular(ventaId: string): Promise<PagoPorAnular
     .from(pagosDeVenta)
     .innerJoin(mediosDePago, eq(mediosDePago.id, pagosDeVenta.medioId))
     .leftJoin(turnos, eq(turnos.id, pagosDeVenta.turnoId))
-    .where(and(eq(pagosDeVenta.ventaId, ventaId), eq(pagosDeVenta.vigente, true)))
+    .where(and(eq(pagosDeVenta.ventaId, ventaId), eq(pagosDeVenta.vigente, true), sinRechazo))
     .orderBy(asc(pagosDeVenta.id));
   return filas.map(({ monto, clave, ...fila }) => ({
     ...fila,
@@ -33,7 +37,8 @@ export async function leerPagosPorAnular(ventaId: string): Promise<PagoPorAnular
 
 /**
  * Deja sin vigencia los pagos de una venta anulada, salvo los de un turno cerrado: su cierre no se toca y el dinero sale
- * por una devolución de hoy. En la venta directa anota la referencia y quién recibió.
+ * por una devolución de hoy. El de un cheque rechazado tampoco cambia: nunca entró. En la venta directa anota la
+ * referencia y quién recibió.
  */
 export async function anularPagos(
   ventaId: string,
@@ -53,6 +58,7 @@ export async function anularPagos(
     .where(
       and(
         eq(pagosDeVenta.ventaId, ventaId),
+        sinRechazo,
         sql`not exists (select 1 from ${turnos} t where t.id = pagos_de_venta.turno_id and t.estado = 'cerrado')`,
       ),
     );

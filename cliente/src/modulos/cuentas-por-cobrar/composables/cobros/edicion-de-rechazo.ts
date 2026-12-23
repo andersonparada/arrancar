@@ -29,6 +29,8 @@ export interface SituacionDelRechazo {
   bancosActivo: boolean;
   /** El cheque puede seguir en la caja de un turno abierto y el servidor pide que se diga si ya salió. */
   preguntaPorLaCaja?: boolean;
+  /** En cuántos recibos salió este mismo cheque, según el servidor. */
+  recibosDelCheque?: number;
 }
 
 export const MENSAJE_DEL_CHEQUE_EN_LA_CAJA =
@@ -92,7 +94,10 @@ export function solicitudDeRechazo(edicion: EdicionDeRechazo, situacion: Situaci
   return { ...base, sinDebitoEnElBanco: true };
 }
 
-type CobroPorResumir = Pick<CobroConDetalle, 'monto' | 'aplicado' | 'retenido' | 'saldoAFavor' | 'grupoDePagoId'>;
+type CobroPorResumir = Pick<CobroConDetalle, 'monto' | 'aplicado' | 'retenido' | 'saldoAFavor'>;
+
+const fraseDeLosRecibos = (recibos: number): string =>
+  `El cheque se repartió en ${recibos} recibos: se rechazan todos.`;
 
 const hay = (monto: string): boolean => (aCentavos(monto) ?? 0) > 0;
 
@@ -111,7 +116,8 @@ export function resumenDelRechazo(
   situacion: SituacionDelRechazo,
 ): string[] {
   const frases = [`El cobro de ${formatearMonto(cobro.monto)} queda «Rechazado». Esto no se puede deshacer.`];
-  if (cobro.grupoDePagoId) frases.push('El cheque se repartió en dos recibos: se rechazan los dos.');
+  const recibos = situacion.recibosDelCheque ?? 1;
+  if (recibos > 1) frases.push(fraseDeLosRecibos(recibos));
   if (hay(cobro.aplicado))
     frases.push(`Las facturas que cubrió vuelven a deber ${formatearMonto(cobro.aplicado)} de este recibo.`);
   if (hay(cobro.retenido))

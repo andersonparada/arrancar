@@ -24,15 +24,25 @@ export type DebitoDelRechazo =
   | { tipo: 'de_la_cuenta'; cuentaBancariaId: string }
   | { tipo: 'sin_debito' };
 
+const igualado = (texto: string | null): string => (texto ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+/** El mismo cheque es el de igual número y banco, sin espacios sobrantes ni mayúsculas. */
+const esElMismoCheque = (uno: Cobro, otro: Cobro): boolean =>
+  igualado(uno.referencia) === igualado(otro.referencia) &&
+  igualado(uno.bancoDelCheque) === igualado(otro.bancoDelCheque);
+
 /**
- * Los recibos que cubre el rechazo (§8.5): el pedido y los demás vigentes de su mismo pago, porque un cheque que abonó
- * deuda fiscal y de control salió en dos recibos y rebota entero.
+ * Los recibos que cubre el rechazo (§8.5): el pedido y los demás vigentes de su mismo pago con el mismo cheque, porque
+ * uno que abonó deuda fiscal y de control salió en dos recibos y rebota entero. Otro cheque del mismo pago se rechaza
+ * por separado.
  * @throws CobroNoEsCheque, CobroNoVigente
  */
 export function recibosDelCheque(pedido: Cobro, delPago: readonly Cobro[]): Cobro[] {
   if (pedido.medio !== 'cheque') throw new CobroNoEsCheque();
   if (pedido.estado !== 'vigente') throw new CobroNoVigente();
-  return delPago.filter(({ estado, medio }) => estado === 'vigente' && medio === 'cheque');
+  return delPago.filter(
+    (otro) => otro.estado === 'vigente' && otro.medio === 'cheque' && esElMismoCheque(pedido, otro),
+  );
 }
 
 /** @throws FechaDeRechazoInvalida si es futura o anterior a la de algún recibo. */

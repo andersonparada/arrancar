@@ -32,31 +32,35 @@ function usarCuentasDelDebito() {
   return { opciones: computed(() => opcionesDeCuentas(cuentas.value)), aviso, traer };
 }
 
-/** Si el cheque de la caja puede no haber salido todavía, y quién responde por ese turno. */
+/** Si el cheque de la caja puede no haber salido todavía, quién responde por ese turno y en cuántos recibos salió. */
 function usarPreguntaDeLaCaja(cobro: Ref<CobroConDetalle | null>) {
   const responsable = ref<string | null>(null);
+  const recibos = ref(1);
   const fallo = ref<string | null>(null);
   async function traer(): Promise<void> {
     responsable.value = null;
+    recibos.value = 1;
     fallo.value = null;
-    if (cobro.value?.forma !== 'caja') return;
+    if (cobro.value?.forma !== 'caja' && !cobro.value?.grupoDePagoId) return;
     try {
-      const { preguntaPorLaCaja } = await apiCobros.prepararRechazo(cobro.value.id);
-      responsable.value = preguntaPorLaCaja?.responsable ?? null;
+      const preparado = await apiCobros.prepararRechazo(cobro.value.id);
+      responsable.value = preparado.preguntaPorLaCaja?.responsable ?? null;
+      recibos.value = preparado.recibos;
     } catch {
       fallo.value = 'No se pudo saber si el cheque sigue en la caja. Cierre la ventana e inténtelo de nuevo.';
     }
   }
-  return { responsable, fallo, traer };
+  return { responsable, recibos, fallo, traer };
 }
 
 /** Lo que la ventana muestra y si se ofrece: la situación del cobro, con sus permisos y funciones. */
-function usarSituacion(cobro: Ref<CobroConDetalle | null>, preguntaPorLaCaja: () => boolean) {
+function usarSituacion(
+  cobro: Ref<CobroConDetalle | null>,
+  delCheque: () => Pick<SituacionDelRechazo, 'preguntaPorLaCaja' | 'recibosDelCheque'>,
+) {
   const sesion = usarSesion();
   const situacion = computed<SituacionDelRechazo | null>(() =>
-    cobro.value
-      ? { cobro: cobro.value, bancosActivo: sesion.moduloActivo('bancos'), preguntaPorLaCaja: preguntaPorLaCaja() }
-      : null,
+    cobro.value ? { cobro: cobro.value, bancosActivo: sesion.moduloActivo('bancos'), ...delCheque() } : null,
   );
   const puede = computed(
     () =>
@@ -89,7 +93,10 @@ function usarVentanaDeRechazo(cobro: Ref<CobroConDetalle | null>, situacion: () 
 /** La ventana «El banco rechazó el cheque» de la ficha de un cobro. */
 export function usarRechazoDeCheque(cobro: Ref<CobroConDetalle | null>) {
   const caja = usarPreguntaDeLaCaja(cobro);
-  const { situacion, puede, pideDebito, impedimento } = usarSituacion(cobro, () => caja.responsable.value !== null);
+  const { situacion, puede, pideDebito, impedimento } = usarSituacion(cobro, () => ({
+    preguntaPorLaCaja: caja.responsable.value !== null,
+    recibosDelCheque: caja.recibos.value,
+  }));
   const cuentas = usarCuentasDelDebito();
   const ventana = usarVentanaDeRechazo(cobro, () => situacion.value!);
   const resumen = computed(() =>

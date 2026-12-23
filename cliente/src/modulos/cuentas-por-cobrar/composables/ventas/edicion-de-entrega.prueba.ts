@@ -66,6 +66,13 @@ describe('entrega de un pedido', () => {
   });
 });
 
+describe('el anticipo con un cheque rechazado', () => {
+  it('no cuenta: falta el total del pedido', () => {
+    const pagos = [{ monto: '40.00', vigente: true, chequeRechazado: true }] as Venta['pagos'];
+    expect(faltaPorCubrir({ total: '100.00', pagos })).toBe(10_000);
+  });
+});
+
 describe('lo que propone cobrar la entrega y lo que dice su botón', () => {
   beforeEach(() => setActivePinia(createPinia()));
 

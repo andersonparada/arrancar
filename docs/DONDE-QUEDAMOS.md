@@ -272,14 +272,15 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     diferencias perdonadas; y el traslado debe bloquear los cobros antes que los cargos.
   - **VCJ-8 unida con esta base (2026-12-23):** «se anula desde su recibo» quedó devuelto y el recibo sigue la versión de la base. Tiene el visto bueno de
     `seguridad` a la política de la venta directa; su migración es la `0022`.
-  - **Al unir CXC-5:** «Unir antes `integracion-b` en la rama y corregir la baja de la diferencia menor en el estado de cuenta de CXC-7; git no avisa de este choque» (hecho en la rama el 2026-12-23). Ya trae unidos CXC-4, CXC-6 y CXC-7; sus migraciones son `0023` y `0024` de Ventas y cobros (la función solo se
-    reescribe con `create or replace`). Regla 5, con VCJ-8: el evento toma la venta de `cobros.venta_id` (hecho al unir). `seguridad` ya revisó `turno_con_el_cheque`. Lo demás que VCJ-8 debe hacer está en
-    su fila de §24.5.
+  - **Al unir CXC-5 (hecho, 2026-12-23):** unido con `integracion-b` y con VCJ-8; sus migraciones son `0023` y `0024` de Ventas y cobros (la función solo se
+    reescribe con `create or replace`) y `seguridad` ya revisó `turno_con_el_cheque`. Las reglas de unión quedaron programadas y probadas (ver «CXC-5:
+    reglas de unión con VCJ-8, programadas» en el diseño). Falta decidir la forma de `cobro_anulado` (ahí mismo, antes de VCJ-12).
   - **CXC-3b-R, antes del primer cliente:** el recibo lee en vivo el nombre del cliente y el de quien recibió; si se editan, la reimpresión cambia. Copiar
     `nombre_del_cliente` y `recibido_por` en `cobros` al registrarlo, como ya hace la venta (lo diseña `arquitecto-de-datos`). Y una prueba de API que
     reimprima un recibo de la caja después de usar su saldo.
   - **VCJ-17:** el cobro de una venta que se certifica debe nacer en la misma transacción que su cargo; si no, el recibo dirá «Anticipo».
-  - **VCJ-12:** `cobro_anulado` no dice lo que revierte.
+  - **VCJ-12:** `cobro_anulado` ya dice lo que revierte; falta decidir su forma ante el saldo aplicado después (nota del diseño) y contabilizar el
+    anticipo aplicado al entregar por un solo aviso (`saldo_a_favor_aplicado` o `venta_entregada.anticiposAplicados`).
 - **Menor de CT-INV-bc (lo recoge INV-SF, salvo lo que nombra a otro paso):**
   - **Qué acta hace falta** (obligatorio en INV-SF): notarial en el caso fortuito (Ley del IVA, art. 3 núm. 7); con un auditor de la SAT o notarial en los
     perecederos (AG 5-2013, art. 5). Falta decirlo en `regla-de-iva.ts` y `textos-de-ajuste.ts`.

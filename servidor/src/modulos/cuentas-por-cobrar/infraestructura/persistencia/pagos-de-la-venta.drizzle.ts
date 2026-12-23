@@ -4,6 +4,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type { NumeroDeTurnoDto, PagoDeVentaDto } from '../../aplicacion/dto/venta.dto.js';
 import { mediosDePago } from './catalogos-de-caja.tablas.js';
 import { movimientosDeCaja } from './movimientos-de-caja.tablas.js';
+import { conChequeRechazado } from './pago-con-cheque-rechazado.sql.js';
 import { pagosDeVenta } from './pagos-de-venta.tablas.js';
 import { turnos } from './turnos.tablas.js';
 
@@ -14,6 +15,7 @@ function leerFilas(ventaId: string) {
   return transaccionEnCurso()
     .select({
       pago: pagosDeVenta,
+      chequeRechazado: sql<boolean>`${conChequeRechazado('pagos_de_venta')}`,
       medio: mediosDePago.nombre,
       turno: { numero: turnos.numero, anioDeNumero: turnos.anioDeNumero },
       devolucion: {
@@ -53,6 +55,7 @@ const pagoDto = (fila: Fila): PagoDeVentaDto => ({
   referencia: fila.pago.referencia,
   bancoDelCheque: fila.pago.bancoDelCheque,
   vigente: fila.pago.vigente,
+  chequeRechazado: fila.chequeRechazado,
   turno: fila.turno?.numero ? fila.turno : null,
   devuelto: devueltoDe(fila),
   referenciaDeDevolucion: fila.pago.referenciaDeDevolucion,

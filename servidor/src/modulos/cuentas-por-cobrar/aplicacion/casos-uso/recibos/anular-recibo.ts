@@ -2,7 +2,12 @@ import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
-import { ReciboDeUnaVenta, ReciboSinCaja, ReciboYaAnulado } from '../../../dominio/errores-de-credito.js';
+import {
+  ReciboConChequeRechazado,
+  ReciboDeUnaVenta,
+  ReciboSinCaja,
+  ReciboYaAnulado,
+} from '../../../dominio/errores-de-credito.js';
 import { VentaInvalida } from '../../../dominio/errores-de-ventas.js';
 import { autorizarAnulacion } from '../../apoyo/autorizaciones/autorizar-anulacion.js';
 import type { DependenciasDeAnularRecibo } from '../../apoyo/recibos/dependencias-de-anular-recibo.js';
@@ -53,7 +58,8 @@ export class AnularRecibo extends CasoDeUsoConFuncion<SolicitudDeAnulacionDeReci
   /**
    * Anula el pago de un cliente desde su recibo, con todos los recibos de su grupo (§6.3): la deuda vuelve, los ajustes
    * que dependían de él se anulan y el dinero se anula o se devuelve según el turno. Los recibos quedan con su número.
-   * @throws RecursoNoEncontrado, ReciboYaAnulado, ReciboDeUnaVenta, ReciboSinCaja, TurnoDeDevolucionRequerido.
+   * @throws RecursoNoEncontrado, ReciboYaAnulado, ReciboConChequeRechazado, ReciboDeUnaVenta, ReciboSinCaja o
+   * TurnoDeDevolucionRequerido.
    * @throws AccesoDenegado, AutorizacionRequerida, AutorizacionInvalida o AutorizadorSinPermiso.
    */
   protected async correr(
@@ -104,6 +110,7 @@ export class AnularRecibo extends CasoDeUsoConFuncion<SolicitudDeAnulacionDeReci
       throw new ReciboDeUnaVenta('Este recibo nació de una venta: se anula anulando la venta.');
     }
     const vigentes = delGrupo.filter((recibo) => recibo.estado === 'vigente');
+    if (delGrupo.every((recibo) => recibo.estado === 'rechazado')) throw new ReciboConChequeRechazado();
     if (vigentes.length === 0) throw new ReciboYaAnulado('El recibo ya está anulado.');
     if (vigentes.some((recibo) => !recibo.movimientoDeCajaId)) {
       throw new ReciboSinCaja('Los cobros registrados fuera de la caja todavía no se anulan desde aquí.');

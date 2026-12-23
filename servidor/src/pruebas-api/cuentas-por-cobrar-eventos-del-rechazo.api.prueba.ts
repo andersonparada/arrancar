@@ -6,8 +6,13 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
+import {
+  documentoDeVentaDePrueba,
+  prepararEscenarioDeVentas,
+  RUTA_DOCUMENTOS_DE_VENTA,
+} from './soporte/escenario-de-ventas.js';
 import { prepararChequesEnCaja, type ChequesEnCaja } from './soporte/escenario-de-cheques-en-caja.js';
-import { P, VENTAS, ventaDe } from './ventas-y-cobros.soporte.js';
+import { fijarTopeDeCobroDirecto, P, VENTAS, ventaDe } from './ventas-y-cobros.soporte.js';
 
 const entorno = usarEntornoApi();
 let c: ChequesEnCaja;
@@ -144,15 +149,26 @@ describe('los eventos del rechazo sumados', () => {
   });
 });
 
-/** Cómo mueve Clientes cada evento (lo que sube en positivo) y con qué fecha. */
-const EN_CLIENTES: Record<string, (datos: Datos) => [string, number]> = {
-  cobro_registrado: (d) => [d.fecha, -montosDe(d.aplicaciones)],
-  ajuste_registrado: (d) => [d.fecha, -d.montoCentavos],
-  saldo_a_favor_aplicado: (d) => [d.fecha, -d.montoCentavos],
-  cobro_rechazado: (d) => [d.fechaDeRechazo, montosDe(d.aplicaciones)],
-  ajuste_anulado: (d) => [d.fechaDeAnulacion, d.montoCentavos],
-  saldo_a_favor_desaplicado: (d) => [d.fecha, d.montoCentavos],
+/** Cómo mueve Clientes cada evento (lo que sube en positivo): cada aplicación, desde su propia fecha. */
+type Movimiento = [fecha: string, centavos: number];
+const lineas = (datos: Datos, signo: 1 | -1): Movimiento[] =>
+  (datos.aplicaciones as Datos[]).map((linea) => [linea.fecha, signo * linea.montoCentavos]);
+const EN_CLIENTES: Record<string, (datos: Datos) => Movimiento[]> = {
+  cobro_registrado: (d) => lineas(d, -1),
+  ajuste_registrado: (d) => [[d.fecha, -d.montoCentavos]],
+  saldo_a_favor_aplicado: (d) => [[d.fecha, -d.montoCentavos]],
+  cobro_rechazado: (d) => lineas(d, 1),
+  ajuste_anulado: (d) => [[d.fechaDeAnulacion, d.montoCentavos]],
+  saldo_a_favor_desaplicado: (d) => [[d.fecha, d.montoCentavos]],
 };
+
+const segunEventos = (publicados: Array<{ nombre: string; datos: Datos }>, corte: string): number =>
+  sumar(
+    publicados
+      .flatMap(({ nombre, datos }) => EN_CLIENTES[nombre]?.(datos) ?? [])
+      .filter(([fecha]) => fecha <= corte)
+      .map(([, centavos]) => centavos),
+  );
 
 async function saldoDeLaCartera(cargos: string[], corte: string): Promise<number> {
   const respuesta = await api().get(`/api/${P}/clientes/${c.clienteId}/saldos?corte=${corte}`);
@@ -180,9 +196,8 @@ describe('las fechas de las reversas', () => {
     expect(de('ajuste_anulado').fechaDeAnulacion).toBe(rechazo);
     expect(de('saldo_a_favor_desaplicado').fecha).toBe(HOY);
     for (const corte of [haceDias(6), rechazo, haceDias(1), HOY]) {
-      const movimientos = publicados.map(({ nombre, datos }) => EN_CLIENTES[nombre]?.(datos));
-      const segunEventos = sumar(movimientos.filter((m) => m && m[0] <= corte).map((m) => m![1]));
-      expect(await saldoDeLaCartera([primero, segundo], corte), corte).toBe(15_100 + segunEventos);
+      const esperado = 15_100 + segunEventos(publicados, corte);
+      expect(await saldoDeLaCartera([primero, segundo], corte), corte).toBe(esperado);
     }
   });
 
@@ -201,5 +216,71 @@ describe('las fechas de las reversas', () => {
     const publicados = await eventos(cobro, []);
     const desaplicado = publicados.find(({ nombre }) => nombre === 'saldo_a_favor_desaplicado')!.datos;
     expect(desaplicado).toMatchObject({ cargoId: segundo, fecha: HOY });
+  });
+});
+
+/** Una factura que entró hoy desde «Por cobrar sin cartera», en una empresa aparte con Libro de ventas. */
+async function cargoIngresadoHoy() {
+  const escenario = await prepararEscenarioDeVentas(entorno, 'rechazosinaux', [
+    ...['terceros', 'libro-de-compras', 'libro-de-ventas', 'cuentas-por-cobrar'],
+  ]);
+  const { empresaId, propietario } = escenario.cuenta;
+  await fijarTopeDeCobroDirecto(entorno, empresaId, 100000);
+  const cartera = (encendida: boolean) =>
+    comoPropietario(
+      'update cuentas_por_cobrar.funciones_de_empresa set cartera = $2, credito = $2 where empresa_id = $1',
+      [empresaId, encendida],
+    );
+  await cartera(false);
+  const factura = await propietario.post(
+    RUTA_DOCUMENTOS_DE_VENTA,
+    documentoDeVentaDePrueba(escenario, {
+      ...{ serie: 'SC', numero: 'R1', fechaEmision: haceDias(20) },
+      liquidacion: [{ clase: 'por_cobrar_sin_cartera', monto: '1120.00' }],
+    }),
+  );
+  expect(factura.estado, JSON.stringify(factura.cuerpo)).toBe(201);
+  await cartera(true);
+  const documentoId = factura.cuerpo.documento.id as string;
+  await propietario.post(`/api/${P}/sin-cartera/ingresar`, {
+    documentos: [{ documentoId, clase: 'por_cobrar_sin_cartera' }],
+  });
+  const [cargo] = await comoPropietario<{ id: string }>(
+    'select id from cuentas_por_cobrar.documentos where documento_id = $1',
+    [documentoId],
+  );
+  return { escenario, cargoId: cargo!.id };
+}
+
+describe('un cargo que entró desde «sin auxiliar» después del rechazo del banco', () => {
+  it('la aplicación del rechazo sale con el día del ingreso y los eventos cuadran en cada corte', async () => {
+    const { escenario, cargoId } = await cargoIngresadoHoy();
+    const { propietario, empresaId } = escenario.cuenta;
+    const cobro = await propietario.post(`/api/${P}/cobros`, {
+      ...{ clienteId: escenario.clienteId, forma: 'directo', medio: 'cheque', monto: '1120.00' },
+      ...{ referencia: '31', bancoDelCheque: 'Industrial', fecha: haceDias(10) },
+      aplicaciones: [{ cargoId, monto: '1120.00' }],
+    });
+    expect(cobro.estado, JSON.stringify(cobro.cuerpo)).toBe(201);
+
+    const rechazo = await propietario.post(`/api/${P}/cobros/${cobro.cuerpo.id}/rechazar`, {
+      ...{ motivo: 'Sin fondos', fecha: haceDias(5) },
+    });
+
+    expect(rechazo.estado, JSON.stringify(rechazo.cuerpo)).toBe(200);
+    const publicados = await comoPropietario<{ nombre: string; datos: Datos }>(
+      `select replace(nombre, 'cuentas-por-cobrar.', '') as nombre, datos from core.registro_de_eventos
+       where datos->>'empresaId' = $1 and datos->>'cobroId' = $2`,
+      [empresaId, cobro.cuerpo.id],
+    );
+    const rechazado = publicados.find(({ nombre }) => nombre === 'cobro_rechazado')!.datos;
+    expect(rechazado.fechaDeRechazo).toBe(haceDias(5));
+    expect(rechazado.aplicaciones).toEqual([{ cargoId, montoCentavos: 112_000, fecha: HOY }]);
+    for (const corte of [haceDias(10), haceDias(5), haceDias(1), HOY]) {
+      const saldos = await propietario.get(`/api/${P}/clientes/${escenario.clienteId}/saldos?corte=${corte}`);
+      const cargo = (saldos.cuerpo.cargos as Array<{ id: string; saldo: string }>).find(({ id }) => id === cargoId);
+      const enCartera = Math.round(Number(cargo?.saldo ?? 0) * 100);
+      expect(enCartera, corte).toBe((corte >= HOY ? 112_000 : 0) + segunEventos(publicados, corte));
+    }
   });
 });

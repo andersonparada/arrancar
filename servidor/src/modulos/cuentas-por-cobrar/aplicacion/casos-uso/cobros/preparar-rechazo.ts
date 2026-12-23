@@ -7,6 +7,8 @@ import { CasoDeUsoConFuncion, requiere, type GuardiaDeFunciones } from '../../gu
 export interface PreparacionDelRechazoDto {
   /** Solo si el turno del cheque sigue abierto: a quién preguntar por él, sin ningún monto. */
   preguntaPorLaCaja: { responsable: string } | null;
+  /** En cuántos recibos salió el cheque: se rechazan todos. */
+  recibos: number;
 }
 
 /** Lo que la ventana del rechazo necesita saber antes de enviar. */
@@ -25,6 +27,6 @@ export class PrepararRechazo extends CasoDeUsoConFuncion<string, PreparacionDelR
     if (!pedido) throw new RecursoNoEncontrado('El cobro');
     const recibos = recibosDelCheque(pedido, delPago);
     const responsable = await rechazos.responsableDelTurnoConElCheque(recibos.map(({ id }) => id));
-    return { preguntaPorLaCaja: responsable === null ? null : { responsable } };
+    return { preguntaPorLaCaja: responsable === null ? null : { responsable }, recibos: recibos.length };
   }
 }

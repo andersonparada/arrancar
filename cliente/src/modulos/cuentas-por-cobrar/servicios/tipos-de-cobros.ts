@@ -67,6 +67,8 @@ export interface SolicitudDeRechazo {
 /** Lo que hay que preguntar antes de rechazar el cheque de un turno abierto: quién responde por él. */
 export interface PreparacionDelRechazo {
   preguntaPorLaCaja: { responsable: string } | null;
+  /** En cuántos recibos salió el cheque: se rechazan todos. */
+  recibos: number;
 }
 
 /** Lo que un cobro rebajó de un cargo (dinero o retención). */
