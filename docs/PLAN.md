@@ -7724,6 +7724,15 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, CT-ORI-ec hecho (cliente).** La pestaña Mejoras de Activos fijos muestra el exceso sobre el valor en libros, avisa al
   anular una nota de crédito y trae la ayuda de C-1 a C-4 y C-6; se agregó la prueba del texto del exceso en el reporte de movimientos.
   Falta probarlo en el navegador. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-ec hecho».
+- **2026-12-22, CXC-7 (Ventas y cobros, servidor).** Reportes de cartera a una fecha de corte, con la columna «Clase» y Excel: antigüedad,
+  saldos por cliente, estado de cuenta, documentos por vencer, cobros realizados, saldos a favor y castigos. La devolución ya no admite una
+  fecha anterior al día en que su saldo quedó libre. Faltan las pantallas (CXC-7c). Detalle en `diseno-ventas-y-caja.md`, «CXC-7».
+- **2026-12-22, CXC-7c (Ventas y cobros, cliente).** Pantallas de los siete reportes de cartera en la sección Reportes, con filtros,
+  tarjetas en el celular, imprimir y «Exportar a Excel». Falta probarlas en el navegador. Detalle en `diseno-ventas-y-caja.md`, «CXC-7c: pantallas».
+- **2026-12-22, revisión de CXC-7 y CXC-7c (Ventas y cobros).** Los reportes filtran por la clase del cargo pagado (con el par «Cruce de
+  saldo» en el estado de cuenta), no ocultan saldos negativos, dicen sus filtros y lo excluido, y sale el octavo: anticipos con servicio
+  vencido sin factura. Aplicar, cruzar o aplicar una nota ya no admite una fecha anterior a la liberación del dinero; índices completos por
+  cargo (`0019`). Detalle en `diseno-ventas-y-caja.md`, «revisión de CXC-7 y CXC-7c».
 - **2026-12-22, CT-ORI-d: respuesta del representante (P-1, P-2, C-1 a C-3 y desviaciones) y ajustes programados.** Los descartes y
   bienes de control cuentan como estén al armar la apertura, el aviso al devolver depende de cuándo se armó, la vista previa gana dos
   textos y la puente solo admite dos rubros. `contador-guatemala`: correcto con ajustes. Pasos nuevos: **CT-ORI-g** (la puente se salda
@@ -7801,3 +7810,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   **CT-ORI-j** (salida de Inventarios a una obra anulada en otro mes; antes del primer cliente con Inventarios, Activos fijos y
   Contabilidad). Detalle en `docs/modulos/diseno-contabilidad.md`, «Respuesta del representante del usuario (2026-12-22): CT-ORI-f, P-5 a P-8».
 - **2026-12-22, CT-ORI-f: paso 5 y textos programados (servidor).** Revisión de Opus corregida; sin migración nueva.
+- **2026-12-23, CXC-7 (Ventas y cobros).** Unido con la base de CXC-6: los índices por cargo quedan en la migración `0019`. Sin filtros, el
+  estado de cuenta y los cobros realizados ya no dicen «Fuera de los filtros: Q0.00»; el estado de cuenta usa los índices por cliente. `arquitecto-de-datos`
+  confirmó los índices con 50,000 cargos. Detalle en `diseno-ventas-y-caja.md`, «CXC-7».
+- **2026-12-23, CXC-7: la cuenta de apertura y la prescripción (respuesta del representante, con `contador-guatemala`).** Lo aplicado a la
+  cuenta de apertura no es cobrado: «Cobros realizados» lo pone en su propia sección (y hoja de Excel) con su cifra. Para el aviso de
+  prescripción solo cuenta el dinero que entregó el cliente, en la fecha del recibo (no la apertura, ni aplicar o cruzar un saldo), y los años
+  admiten de 1 a 5. Sigue pendiente el dictamen de `arquitecto-de-datos` antes de unir. Detalle en `diseno-ventas-y-caja.md`.

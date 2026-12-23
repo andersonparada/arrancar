@@ -2,6 +2,7 @@ import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria
 import type { Correlativos } from '../../../../core/compartido/aplicacion/correlativos.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
+import type { LiberacionesDeSaldo } from '../../puertos/puertos-de-devoluciones.js';
 import type { LibroDeVentasProcesado } from '../../puertos/puertos-de-aplicaciones.js';
 import type { RepositorioDeAjustes } from '../../puertos/puertos-de-ajustes.js';
 import type { ConsultasDeCobros } from '../../puertos/puertos-de-cobros.js';
@@ -19,6 +20,7 @@ export const RECURSO_DE_CRUCES = 'cuentas-por-cobrar.cruces';
 export interface DependenciasDeSaldoAFavor {
   guardia: GuardiaDeFunciones;
   saldos: SaldosDeCobros;
+  liberaciones: LiberacionesDeSaldo;
   lecturas: ConsultasDeCobros;
   cruces: RepositorioDeCruces;
   ajustes: RepositorioDeAjustes;

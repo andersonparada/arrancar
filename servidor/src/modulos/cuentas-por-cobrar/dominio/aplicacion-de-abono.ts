@@ -89,6 +89,19 @@ export function exigirFechaDeAplicacion(fecha: string, hoy: string, documentos: 
   if (fecha > hoy || fecha < minima) throw new FechaDeAplicacionInvalida(minima);
 }
 
+/**
+ * El mismo dinero no cuenta dos veces en un corte: no se usa con fecha anterior al último día en que quedó libre (se
+ * quitó una aplicación o se anuló una devolución); ese mismo día sí. @throws FechaDeAplicacionInvalida
+ */
+export function exigirDineroYaLibre(fecha: string, liberado: string | null): void {
+  if (liberado !== null && fecha < liberado) {
+    throw new FechaDeAplicacionInvalida(
+      liberado,
+      `Ese dinero quedó libre el ${liberado}. Use esa fecha o una posterior.`,
+    );
+  }
+}
+
 /** El motivo sin espacios sobrantes: de 1 a 300 caracteres. @throws MotivoInvalido */
 export function motivoValido(motivo: string): string {
   const limpio = motivo.trim();

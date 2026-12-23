@@ -63,6 +63,14 @@ export interface DatosDelRecurso<Registro, Solicitud, Filtro = void> {
   soloExportar?: boolean;
   /** Avisos al final de la hoja de instrucciones (o en la hoja «Notas» de un reporte), uno por fila. */
   notasDeInstrucciones?: string[];
+  /** Solo con `soloExportar`: más hojas de datos del reporte, después de la principal y antes de las notas. */
+  hojasAdicionales?: HojaAdicional[];
+}
+
+export interface HojaAdicional {
+  nombre: string;
+  columnas: Columna[];
+  filas: object[];
 }
 
 /** Lo que pone el core, igual para todos los recursos. */
@@ -92,6 +100,9 @@ interface FilasPreparadas<Solicitud> {
   errores: ErrorDeImportacion[];
 }
 
+const celdasDe = (registros: object[], columnas: Columna[]) =>
+  registros.map((registro) => columnas.map((columna) => escribirCelda(registro as Record<string, unknown>, columna)));
+
 /**
  * Exportar e importar un recurso en Excel, con sus columnas. Importar es todo
  * o nada: si una fila tiene problemas no se guarda ninguna, y se informan todos.
@@ -103,10 +114,7 @@ export class IntercambioDeRecurso<Registro, Solicitud, Filtro = void> {
     const { columnas, columnasSoloAlExportar = [], listar } = this.dependencias;
     const todas = [...columnas, ...columnasSoloAlExportar];
     const registros = await listar(operador, filtro);
-    const filas = registros.map((registro) =>
-      todas.map((columna) => escribirCelda(registro as Record<string, unknown>, columna)),
-    );
-    return this.escribir(filas, todas);
+    return this.escribir(celdasDe(registros as object[], todas), todas);
   }
 
   plantilla(): Promise<Buffer> {
@@ -210,7 +218,13 @@ export class IntercambioDeRecurso<Registro, Solicitud, Filtro = void> {
     if (soloExportar) {
       const notas = notasDeInstrucciones.map((nota) => [nota]);
       const hojaDeNotas = { nombre: 'Notas', encabezados: ['Notas'], filas: notas };
-      return libro.escribirVarias([{ nombre, encabezados, filas }, ...(notas.length ? [hojaDeNotas] : [])]);
+      const adicionales = (this.dependencias.hojasAdicionales ?? []).map((hoja) => ({
+        nombre: hoja.nombre,
+        encabezados: hoja.columnas.map((columna) => columna.titulo),
+        filas: celdasDe(hoja.filas, hoja.columnas),
+      }));
+      const principales = [{ nombre, encabezados, filas }, ...adicionales];
+      return libro.escribirVarias([...principales, ...(notas.length ? [hojaDeNotas] : [])]);
     }
     return libro.escribir({
       nombre,

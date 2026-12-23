@@ -7,6 +7,11 @@ export function sumarDias(fecha: string, dias: number): string {
   return new Date(new Date(`${fecha}T00:00:00Z`).getTime() + dias * UN_DIA_EN_MS).toISOString().slice(0, 10);
 }
 
+/** Días de calendario de `desde` a `hasta`; negativos si `hasta` es anterior. */
+export function diasEntre(desde: string, hasta: string): number {
+  return Math.round((Date.parse(hasta) - Date.parse(desde)) / UN_DIA_EN_MS);
+}
+
 /** La fecha `AAAA-MM-DD` que cae `meses` después; si ese mes no tiene el día, el último de ese mes (31-ene → 28-feb). */
 export function sumarMeses(fecha: string, meses: number): string {
   const [anio, mes, dia] = fecha.split('-').map(Number) as [number, number, number];

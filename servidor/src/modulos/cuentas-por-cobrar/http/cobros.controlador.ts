@@ -3,7 +3,6 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { ListarCobros, ObtenerCobro, ObtenerReciboDeCobro } from '../aplicacion/casos-uso/cobros/leer-cobros.js';
-import type { ReporteDeAnticiposDeServicioVencidos } from '../aplicacion/casos-uso/cobros/reporte-de-anticipos-vencidos.js';
 import type { ObtenerClaseDeReciboSugerida } from '../aplicacion/casos-uso/cobros/obtener-clase-de-recibo-sugerida.js';
 import type { RegistrarCobro } from '../aplicacion/casos-uso/cobros/registrar-cobro.js';
 import type {
@@ -22,7 +21,6 @@ export interface CasosDeUsoDeCobros {
   recibo: ObtenerReciboDeCobro;
   claseSugerida: ObtenerClaseDeReciboSugerida;
   reporteDeDirectos: ReporteDeCobrosDirectos;
-  reporteDeAnticiposVencidos: ReporteDeAnticiposDeServicioVencidos;
 }
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
@@ -54,7 +52,4 @@ export class CobrosControlador {
 
   reporteDeDirectos = (solicitud: FastifyRequest<{ Querystring: RangoDelReporteSolicitado }>) =>
     this.casosDeUso.reporteDeDirectos.ejecutar(operadorDe(solicitud), solicitud.query);
-
-  reporteDeAnticiposVencidos = (solicitud: FastifyRequest) =>
-    this.casosDeUso.reporteDeAnticiposVencidos.ejecutar(operadorDe(solicitud));
 }

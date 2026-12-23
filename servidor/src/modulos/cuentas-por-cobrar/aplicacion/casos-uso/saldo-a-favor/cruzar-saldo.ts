@@ -3,7 +3,6 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { exigirLineasValidas, motivoValido } from '../../../dominio/aplicacion-de-abono.js';
 import { CargoYaAplicadoPorEsteCobro } from '../../../dominio/errores-de-saldos.js';
-import { hayDeSaldoInicial } from '../../../dominio/fecha-de-inicio.js';
 import { SaldoAFavorAplicado } from '../../../dominio/eventos-de-saldo.js';
 import {
   exigirClasesDistintas,
@@ -12,7 +11,7 @@ import {
   exigirQueCabeElSaldoAFavor,
   type CobroConSaldo,
 } from '../../../dominio/saldo-a-favor.js';
-import { exigirDesdeElInicio } from '../../apoyo/fecha-desde-el-inicio.js';
+import { exigirFechaDelSaldoAFavor } from '../../apoyo/fecha-desde-el-inicio.js';
 import { cargosConDeuda } from '../../apoyo/saldo-a-favor/cargos-para-saldo.js';
 import {
   RECURSO_DE_CRUCES,
@@ -79,11 +78,7 @@ export class CruzarSaldo extends CasoDeUsoConFuncion<PeticionDeCruce, CobroConDe
     const hoy = await reloj.hoy(operador);
     const fecha = pedido.fecha ?? hoy;
     exigirFechaDeSaldo(fecha, hoy, [cobro.fecha, documento.fechaEmision]);
-    await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, {
-      fecha,
-      deudaInicial: hayDeSaldoInicial([documento]),
-      favorInicial: cobro.forma === 'saldo_inicial',
-    });
+    await exigirFechaDelSaldoAFavor(this.dependencias, operador, { fecha, cobro, deudas: [documento] });
     return { cobro, documentoId: documento.documentoId, montoCentavos: lineas[0]!.montoCentavos, fecha, motivo };
   }
 
