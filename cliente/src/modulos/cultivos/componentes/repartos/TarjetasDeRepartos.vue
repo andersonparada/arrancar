@@ -26,7 +26,7 @@ const emit = defineEmits<{ anular: [reparto: Reparto] }>();
     :descripcion="
       hayFiltros
         ? 'Quite los filtros para ver todos.'
-        : 'Los costos comunes de la finca (agua, administración, herramienta) se cargan a la bolsa común desde Asignar costos. Aquí se reparten entre los ciclos cada mes.'
+        : 'Los costos comunes de la finca (agua, administración, herramienta) se cargan a la bolsa común de la localidad. Aquí se reparten entre los ciclos cada mes.'
     "
   />
   <ul v-else class="grid gap-3 md:grid-cols-2">

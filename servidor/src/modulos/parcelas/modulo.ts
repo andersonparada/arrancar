@@ -8,11 +8,11 @@ import { rutasDeTiposDeParcela } from './composicion/tipos-de-parcela.js';
 import { configuracionDeParcelas } from './configuracion.js';
 // generador: importaciones
 
-/** Fincas, potreros y lotes: superficie, uso y tenencia Ver `docs/modulos/parcelas.md`. */
+/** Las fincas y sus parcelas: superficie, uso y tenencia Ver `docs/modulos/parcelas.md`. */
 export const moduloParcelas: DefinicionModulo = {
   clave: 'parcelas',
   nombre: 'Parcelas',
-  descripcion: 'Fincas, potreros y lotes: superficie, uso y tenencia',
+  descripcion: 'Las fincas y sus parcelas: superficie, uso y tenencia',
   dependeDe: ['terceros'],
   // Solo por las llaves del artículo y la unidad del contrato: Parcelas funciona igual con Inventarios apagado.
   usaTablasDe: ['inventarios'],

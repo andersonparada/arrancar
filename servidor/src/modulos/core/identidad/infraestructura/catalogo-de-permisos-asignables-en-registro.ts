@@ -16,7 +16,13 @@ export class CatalogoDePermisosAsignablesEnRegistro implements CatalogoDePermiso
       .flatMap((modulo) =>
         modulo.permisos
           .filter((permiso) => !permiso.soloSuperacceso)
-          .map(({ clave, descripcion }) => ({ clave, descripcion, modulo: modulo.clave })),
+          .map(({ clave, descripcion, requiereModulo, conAlgunModulo }) => ({
+            clave,
+            descripcion,
+            modulo: modulo.clave,
+            requiereModulo,
+            conAlgunModulo,
+          })),
       );
   }
 }

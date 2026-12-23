@@ -7894,8 +7894,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `seguridad` confirmó P-7. Encontró que una compra puede quedar fuera de la contabilidad si cambia la fecha de inicio: pasos
   nuevos **CT-FI-a**, **CT-FI-b**, **CT-FI-c**, **EM-2.14** y **EM-2.15**, obligatorios antes del primer cliente en producción. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-9d: diseño de datos (2026-12-23)».
 - **2026-12-23, CU-9d hecho (servidor).** Migración de Cultivos `0064`, solo funciones. CU-5f aún no está programado: hasta
-  entonces no se puede cargar aparte una compra anterior al inicio. `seguridad` ya confirmó P-7. Pendientes: CU-9c y los pasos CT-FI y
-- **2026-12-23, CU-9d hecho (servidor).** Migración de Cultivos `0062`, solo funciones. CU-5f aún no está programado: hasta
   entonces no se puede cargar aparte una compra anterior al inicio. `seguridad` confirmó P-7; lo que deja (detalle de la bolsa con la carga cerrada, descripción del permiso y una prueba) va en CU-5f y CU-9c. Pendientes: CU-9c y los pasos CT-FI y
   EM-2.14 y 2.15. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-9d hecho».
 
@@ -7905,7 +7903,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   del primer cliente que use Cultivos, Inventarios y Contabilidad. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-CT-c:
   respuesta del representante a la revisión».
 - **2026-12-23 — PL-MIN27 (Planilla):** cargados los salarios mínimos de 2027 (Acuerdo Gubernativo 244-2026), pendientes de cotejar con el DCA. Un período que cruza el año se compara con una sola cifra (PL-DIA). Detalle en `docs/modulos/diseno-planilla.md` §39.
-- **2026-12-23 — VCJ-8, segunda revisión:** la devolución de una anulación no se anula desde Caja, la entrega de un mixto no propone cobro, la ficha dice qué pasó con el dinero, la venta directa autoriza lo recibido y la migración (`0019`) suma restricciones; visto bueno de `seguridad` a la política de la venta directa.
+- **2026-12-23 — VCJ-8, segunda revisión:** la devolución de una anulación no se anula desde Caja, la entrega de un mixto no propone cobro, la ficha dice qué pasó con el dinero, la venta directa autoriza lo recibido y la migración (`0022`) suma restricciones; visto bueno de `seguridad` a la política de la venta directa.
 - **2026-12-23 — VCJ-8:** cobrar un pedido en la venta directa pide `ventas.vender-sin-turno`; entregarlo sin recibir dinero, no.
 - **2026-12-23 — VCJ-8, tercera revisión:** no se registran ventas entregadas ni anticipos anteriores a la fecha de inicio; los eventos de venta llevan cliente y cargo; se completan las pruebas de anulación, anticipo reservado y venta directa.
 - **2026-12-23 — VCJ-8:** el superacceso no registra ventas ni entrega pedidos (`superacceso_no_vende`); SOP-1 revisa lo demás que mueve dinero.
@@ -7943,3 +7941,16 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   anterior sigue en CT-ORI-k. Pruebas 49 a 54 en verde; INV-5d queda hecho y se une con INV-5dc. Detalle en
   `docs/modulos/diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d, nota de una factura del sistema anterior del mismo año».
 - **2026-12-23 — Cultivos CC-1 unido.** La superficie cultivable la calcula Parcelas (`parcelas.superficie_cultivable_de_la_finca`): cada división cuenta por sí misma y del terreno solo lo que queda sin dividir.
+
+- **2026-12-23 — MOD-VIS-1 (lo que se ve con un módulo apagado, base).** Permisos, variables, menú y rutas pueden pedir
+  otros módulos (`requiereModulo`, `conAlgunModulo`) y no se ofrecen con ellos apagados; lo guardado no se pierde y
+  ninguna guardia se relaja. Marcado solo lo de Ganadería, Multimoneda y Correos enviados; lo demás va en MOD-VIS-2 a 7.
+  Decisiones del representante en `docs/modulos/estudio-modulos-apagados.md`; regla en `docs/ARQUITECTURA.md` §4.9.
+  Pasos nuevos anotados: CU-SEM y LC-DP.
+- **2026-12-23 — MOD-VIS-2, servidor (Cultivos y Parcelas).** Sin Ganadería, silo, forraje verde, picado y ensilado
+  nacen inactivos y se activan una sola vez al encenderla; la rentabilidad sin Ventas y cobros no muestra ingresos ni
+  margen; no se ofrece lo que pide Activos fijos; orden de los tipos de parcela y marca de pastoreo en Potreros. Sin
+  migración. Faltan las pantallas y la revisión de `agronomo-guatemala`. Detalle en `diseno-cultivos.md` §16.
+- **2026-12-23 — MOD-VIS-2, pantallas (Cultivos, Parcelas y Potreros).** Destino solo donde aplica, campaña solo con
+  plantación en producción, lo inactivo en uso con su nombre, aviso de Ganadería, filtro de Potreros y textos neutros. La
+  lista de excepciones de nombres baja de 154 a 149. Falta la revisión de `agronomo-guatemala`.

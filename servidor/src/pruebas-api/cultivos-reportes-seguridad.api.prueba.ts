@@ -74,7 +74,7 @@ describe('quién exporta y quién ve las ventas de control', () => {
     const llena = await seccionDe(x.propietario);
 
     expect(vacia.filas).toEqual([]);
-    expect(vacia.notas).toEqual(['No incluye Ventas y cobros: no está activo o usted no lo puede ver.']);
+    expect(vacia.notas).toEqual(['No incluye Ventas y cobros: usted no lo puede ver.']);
     expect(llena.filas).toHaveLength(1);
   });
 });

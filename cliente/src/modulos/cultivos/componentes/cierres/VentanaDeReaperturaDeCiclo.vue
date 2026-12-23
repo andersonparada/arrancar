@@ -30,7 +30,7 @@ const { edicion, resultado, errores } = props.reapertura;
         requerido
         contar
         :longitud-maxima="300"
-        ayuda="Por ejemplo: «Falta anotar el rastrojo» o «Se cerró antes de tiempo»."
+        ayuda="Por ejemplo: «Falta anotar una cosecha» o «Se cerró antes de tiempo»."
         :error="errores.motivo"
       />
     </form>

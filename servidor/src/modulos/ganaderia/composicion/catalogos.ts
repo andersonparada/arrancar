@@ -9,5 +9,6 @@ export const rutasDeCatalogosDeGanaderia = () =>
     new ObtenerCatalogosDeGanaderia({
       unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
       consultas: new ConsultasDeCatalogosDeGanaderiaDrizzle(),
+      reloj: dependenciasCompartidas().reloj,
     }),
   );

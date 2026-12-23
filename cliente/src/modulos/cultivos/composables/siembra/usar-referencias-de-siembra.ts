@@ -57,6 +57,7 @@ export function usarReferenciasDeCiclo(eleccion: Ref<EleccionDeSiembra>) {
   const { catalogos, ...deSiembra } = usarReferenciasDeSiembra(eleccion);
   return {
     ...deSiembra,
+    catalogos,
     destinos: computed(() => catalogos.value.destinos),
     plantaciones: usarListaDependiente<EleccionDeSiembra, Plantacion>(
       () => (eleccion.value.localidadId && eleccion.value.cultivoId ? { ...eleccion.value } : null),

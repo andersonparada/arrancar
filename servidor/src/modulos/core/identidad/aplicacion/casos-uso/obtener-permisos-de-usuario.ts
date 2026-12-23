@@ -1,5 +1,6 @@
 import type { Operador } from '../../../compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../compartido/aplicacion/unidad-de-trabajo.js';
+import { cumpleModulos } from '../../../modulos-sistema/requisito-de-modulos.js';
 import type { PermisosDeUsuarioDto, RolDeUsuarioDto } from '../dto/usuario.dto.js';
 import { origenesDelPermiso, type AsignacionesDelUsuario } from '../permisos-efectivos.js';
 import type { AsignacionesDeUsuario, CatalogoDePermisosAsignables } from '../puertos/asignaciones-de-usuario.js';
@@ -40,9 +41,11 @@ export class ObtenerPermisosDeUsuario {
     const { empresas, modulos, catalogo } = this.dependencias;
     const activos = modulos.activos(await empresas.modulosContratados(cuentaId));
     const efectivos = catalogo.todos().flatMap((permiso) => {
-      const moduloActivo = activos.has(permiso.modulo);
-      const origenes = origenesDelPermiso(permiso.clave, asignadas, moduloActivo);
-      return origenes.length > 0 ? [{ ...permiso, origenes, moduloActivo }] : [];
+      // También cuenta como inactivo el que pide otro módulo: solo sale si un rol o el usuario lo tienen guardado.
+      const moduloActivo = activos.has(permiso.modulo) && cumpleModulos(permiso, (m) => activos.has(m));
+      const { clave, descripcion, modulo } = permiso;
+      const origenes = origenesDelPermiso(clave, asignadas, moduloActivo);
+      return origenes.length > 0 ? [{ clave, descripcion, modulo, origenes, moduloActivo }] : [];
     });
     const roles: RolDeUsuarioDto[] = asignadas.roles.map((r) => ({
       rolId: r.rolId,

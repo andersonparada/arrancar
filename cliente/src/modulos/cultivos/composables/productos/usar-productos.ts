@@ -71,7 +71,7 @@ export function usarProductos(cultivoId: string) {
     cargando,
     cargar,
   } = usarCarga(() => apiProductosDeCultivo.listar(cultivoId), SIN_PRODUCTOS, 'No se pudieron cargar los productos.');
-  const referencias = usarReferenciasDeProductos(puedeVerArticulos);
+  const referencias = usarReferenciasDeProductos(puedeVerArticulos, () => productos.value);
   const ventana = usarVentanaDeProductos(cultivoId, productos, cargar);
   const intercambio = usarIntercambio(apiProductosDeCultivo.intercambio, cargar);
   return { productos, cargando, referencias, intercambio, sinPermisoDeArticulos: !puedeVerArticulos, ...ventana };

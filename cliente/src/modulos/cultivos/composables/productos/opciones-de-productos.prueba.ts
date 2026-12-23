@@ -35,4 +35,14 @@ describe('opciones de la ventana de productos', () => {
     expect(destinos.map((opcion) => opcion.texto)).toEqual(['Cualquier destino', 'Autoconsumo', 'Venta']);
     expect(destinos[0]!.valor).toBeNull();
   });
+
+  it('lo inactivo que un producto ya usa sigue con su nombre', () => {
+    const { articulos, destinos } = opcionesDeProductos(
+      [articulo('Frijol', { activo: false }), articulo('Sorgo', { activo: false })],
+      [destino('Silo', false), destino('Forraje verde', false)],
+      [{ articuloId: 'Frijol', destinoId: 'Silo' }],
+    );
+    expect(articulos.map((opcion) => opcion.texto)).toEqual(['Frijol (FRI) (inactivo)']);
+    expect(destinos.map((opcion) => opcion.texto)).toEqual(['Cualquier destino', 'Silo (inactivo)']);
+  });
 });

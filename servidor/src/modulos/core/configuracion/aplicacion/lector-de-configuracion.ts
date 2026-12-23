@@ -50,14 +50,16 @@ export class LectorDeConfiguracion {
   }
 
   /** Solo las variables públicas; viajan al navegador con la sesión. */
-  async valoresPublicos(alcance: Alcance): Promise<Record<string, unknown>> {
+  async valoresPublicos({ destino, modulosActivos }: Alcance): Promise<Record<string, unknown>> {
+    // Un requisito de módulos oculta la variable en Configuración, no su valor: el cliente recibe siempre el vigente.
+    const deModuloActivo = (clave: string) => !modulosActivos || modulosActivos.has(clave.split('.', 1)[0] ?? '');
     const publicas = new Set(
       this.dependencias.catalogo
-        .definiciones(alcance.modulosActivos)
-        .filter((definicion) => definicion.publica)
+        .definiciones()
+        .filter((definicion) => definicion.publica && deModuloActivo(definicion.clave))
         .map((definicion) => definicion.clave),
     );
-    const variables = await this.listar(alcance);
+    const variables = await this.listar({ destino });
     return Object.fromEntries(variables.filter((v) => publicas.has(v.clave)).map((v) => [v.clave, v.efectivo]));
   }
 

@@ -2,15 +2,26 @@ import { describe, expect, it } from 'vitest';
 import { conOpcionTodas, opcionesDePotreros, opcionesDeRazas } from './opciones-de-animal';
 
 const potreros = [
-  { id: 'p-2', nombre: 'Zacatal', localidadId: 'f-1' },
-  { id: 'p-1', nombre: 'Aguada', localidadId: 'f-1' },
-  { id: 'p-3', nombre: 'De otra finca', localidadId: 'f-2' },
+  { id: 'p-2', nombre: 'Zacatal', localidadId: 'f-1', dePastoreo: true },
+  { id: 'p-1', nombre: 'Aguada', localidadId: 'f-1', dePastoreo: true },
+  { id: 'p-3', nombre: 'De otra finca', localidadId: 'f-2', dePastoreo: true },
 ];
 
 describe('opciones del formulario del animal', () => {
   it('ofrece solo los potreros de la finca elegida, por nombre', () => {
     expect(opcionesDePotreros(potreros, 'f-1').map((o) => o.texto)).toEqual(['Sin potrero', 'Aguada', 'Zacatal']);
     expect(opcionesDePotreros(potreros, null).map((o) => o.texto)).toEqual(['Sin potrero']);
+  });
+
+  it('pone primero las de pastoreo sin quitar las demás', () => {
+    const conTabacal = [...potreros, { id: 'p-4', nombre: 'Abajo (tabaco)', localidadId: 'f-1', dePastoreo: false }];
+
+    expect(opcionesDePotreros(conTabacal, 'f-1').map((o) => o.texto)).toEqual([
+      'Sin potrero',
+      'Aguada',
+      'Zacatal',
+      'Abajo (tabaco)',
+    ]);
   });
 
   it('conserva el potrero que el animal ya tiene aunque ya no se ofrezca', () => {

@@ -109,7 +109,7 @@ describe('CerrarCiclo', () => {
       expect(avisos).toEqual([
         {
           codigo: 'subproducto_pendiente',
-          mensaje: '¿Ya salió el rastrojo? Si lo va a vender, regístrelo antes de cerrar.',
+          mensaje: '¿Ya salió «Rastrojo»? Si lo va a vender, regístrelo antes de cerrar.',
         },
       ]);
     });

@@ -126,7 +126,7 @@ const SEGUIMIENTO: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'cultivos.cierre.avisar_subproducto_pendiente',
     descripcion:
-      'Al cerrar un ciclo cuyo cultivo tiene subproductos (el rastrojo, la broza) sin que el ciclo haya registrado su cosecha, avisa «¿Ya salió el rastrojo? Si lo va a vender, regístrelo antes de cerrar». No bloquea el cierre.',
+      'Al cerrar un ciclo cuyo cultivo tiene subproductos (el rastrojo, la broza) sin que el ciclo haya registrado su cosecha, pregunta si ya salió ese subproducto, para que lo registre antes de cerrar si lo va a vender. No bloquea el cierre.',
     esquema: z.boolean(),
     predeterminado: true,
     niveles: ['cuenta', 'empresa'],
@@ -156,7 +156,7 @@ const DIVISIONES: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'cultivos.divisiones.copiar_presupuesto_al_nuevo',
     descripcion:
-      'Estado inicial del interruptor «Copiar al ciclo nuevo su parte del presupuesto» al dividir un ciclo. El presupuesto del origen se rebaja siempre; con sí el nuevo recibe lo rebajado, con no nace sin presupuesto (por ejemplo, el silo con labores propias).',
+      'Estado inicial del interruptor «Copiar al ciclo nuevo su parte del presupuesto» al dividir un ciclo. El presupuesto del origen se rebaja siempre; con sí el nuevo recibe lo rebajado, con no nace sin presupuesto (por ejemplo, cuando lleva labores propias).',
     esquema: z.boolean(),
     predeterminado: true,
     niveles: ['cuenta', 'empresa'],
@@ -183,6 +183,7 @@ const DEPRECIACION: readonly DefinicionConfiguracion[] = [
     predeterminado: 'bloquear',
     niveles: ['empresa', 'instalacion'],
     auditada: true,
+    requiereModulo: 'activos-fijos',
   }),
 ];
 
@@ -198,6 +199,7 @@ const ASIGNACIONES: readonly DefinicionConfiguracion[] = [
     esquema: z.boolean(),
     predeterminado: true,
     niveles: ['empresa', 'instalacion'],
+    requiereModulo: 'contabilidad',
   }),
 ];
 

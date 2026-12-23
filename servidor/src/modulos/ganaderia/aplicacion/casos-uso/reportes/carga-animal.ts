@@ -14,7 +14,7 @@ export interface FiltroDeCargaAnimal {
 }
 
 /** Un potrero con su carga a la fecha y las especies que la forman. */
-export interface PotreroConCarga extends PotreroDto {
+export interface PotreroConCarga extends Omit<PotreroDto, 'dePastoreo'> {
   especies: Especie[];
 }
 

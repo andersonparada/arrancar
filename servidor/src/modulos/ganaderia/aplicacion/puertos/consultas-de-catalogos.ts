@@ -14,8 +14,8 @@ export interface ConsultasDeCatalogosDeGanaderia {
   terceros(): Promise<OpcionDeCatalogoDto[]>;
   /** Los artículos activos de Inventarios de la empresa. */
   articulos(): Promise<ArticuloParaElegirDto[]>;
-  /** Los potreros activos de las fincas que el operador ve. */
-  parcelas(): Promise<PotreroParaElegirDto[]>;
+  /** Los potreros activos de las fincas que el operador ve; primero los de pastoreo en la fecha, sin quitar los demás. */
+  parcelas(fecha: string): Promise<PotreroParaElegirDto[]>;
   /** Las razas activas de la empresa. */
   razas(): Promise<RazaParaElegirDto[]>;
   /** Los fierros activos de la empresa. */

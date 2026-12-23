@@ -1,3 +1,4 @@
+import { cumpleModulos } from '../acceso/requisito-de-modulos';
 import type { DefinicionModuloCliente, PasoDeGuia } from '../tipos';
 import { esRutaInterna, fraseDeQuien } from './ayuda-de-pantalla';
 import type { EstadoDeLaGuia } from './estado-de-la-guia';
@@ -61,10 +62,10 @@ export function avanceComoMapa(pasos: { clave: string; hecho: boolean | null }[]
 
 type Capacidades = Pick<EntornoDeLaGuia, 'puede' | 'moduloActivo'>;
 
-/** Un paso con condiciones de módulos (`sinModulo`, `conAlgunModulo`) solo sale si se cumplen. */
+/** Un paso con condiciones de módulos (`sinModulo`, `requiereModulo`, `conAlgunModulo`) solo sale si se cumplen. */
 function aplicaSegunModulos(paso: PasoDeGuia, entorno: Capacidades): boolean {
   if (paso.sinModulo && entorno.moduloActivo(paso.sinModulo)) return false;
-  return !paso.conAlgunModulo || paso.conAlgunModulo.some((clave) => entorno.moduloActivo(clave));
+  return cumpleModulos(paso, (clave) => entorno.moduloActivo(clave));
 }
 
 function pasosDeModulosActivos(modulos: readonly DefinicionModuloCliente[], entorno: Capacidades): PasoDeGuia[] {

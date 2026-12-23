@@ -34,7 +34,7 @@ módulo de destino.
 
 | Tema | Decisión |
 |---|---|
-| Módulos separados | Cuentas por pagar, Caja chica y Cuentas por liquidar son módulos separados que **dependen** de este. Este se activa solo cuando se activa cualquiera de ellos. |
+| Módulos separados | Cuentas por pagar, Caja chica y Cuentas por liquidar son módulos separados que **dependen** de este. Este se activa solo cuando se activa cualquiera de ellos. Puede quedar sin ninguno (Libro de ventas y Activos fijos también lo exigen): entonces no se ofrece registrar y se avisa que lo activa soporte (MOD-VIS-5; respuesta del representante del usuario del 2026-12-23). Destino propio para quien solo lleva los libros: paso LC-DP. |
 | Ingreso único | Pantalla de Operación **«Ingreso de facturas»**: datos fiscales + destino. Solo se ofrecen los destinos cuyo módulo está activo. |
 | Destino sugerido | Al elegir el proveedor, el sistema **sugiere el destino que se usó la última vez con ese proveedor** en esa empresa. El usuario lo puede cambiar. |
 | Bandeja del destino | Cada módulo de destino tiene su bandeja de documentos pendientes de procesar. Así la pantalla de ingreso no conoce los campos de cada módulo. |
@@ -381,6 +381,11 @@ mano sobre lo generado.
 5. **L4 Excel de DTE recibidos:** investigar el formato de la SAT e importarlo.
 6. **L5 Reportes y períodos:** Libro de compras y retenciones, con constancias; el
    control de períodos declarados (opcional por empresa).
+
+**LC-DP, «Factura pagada fuera del sistema»** (nuevo; respuesta del representante del usuario del 2026-12-23, MOD-VIS
+punto 6): un destino propio, encendido o apagado por empresa, para quien solo lleva los libros. Lo diseña
+`arquitecto-de-datos`; `contador-guatemala` define la contrapartida, con qué se pagó y las retenciones. Antes del primer
+cliente que lleve solo los libros.
 
 ## Fuera de esta versión
 

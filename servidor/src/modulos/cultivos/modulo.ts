@@ -81,8 +81,13 @@ export const moduloCultivos: DefinicionModulo = {
     {
       clave: 'cultivos.plantaciones.iniciar-produccion',
       descripcion: 'Pasar una plantación a producción (su costo pasa a Activos fijos) y deshacerlo',
+      requiereModulo: 'activos-fijos',
     },
-    { clave: 'cultivos.plantaciones.retirar', descripcion: 'Retirar plantaciones (renovación, zoca, plaga)' },
+    {
+      clave: 'cultivos.plantaciones.retirar',
+      descripcion: 'Retirar plantaciones (renovación, zoca, plaga)',
+      requiereModulo: 'activos-fijos',
+    },
     { clave: 'cultivos.ciclos.ver', descripcion: 'Ver ciclos de cultivo' },
     { clave: 'cultivos.ciclos.crear', descripcion: 'Registrar ciclos de cultivo' },
     { clave: 'cultivos.ciclos.editar', descripcion: 'Editar ciclos, registrar la siembra y llevar el presupuesto' },
@@ -122,7 +127,7 @@ export const moduloCultivos: DefinicionModulo = {
     },
     {
       clave: 'cultivos.asignaciones.crear',
-      descripcion: 'Asignar a ciclos o a la bolsa costos de compras y de Bancos',
+      descripcion: 'Asignar a ciclos o a la bolsa costos de compras, de pagos y de la renta en especie',
     },
     { clave: 'cultivos.asignaciones.anular', descripcion: 'Anular asignaciones de costos' },
     { clave: 'cultivos.repartos.ver', descripcion: 'Ver los repartos de la bolsa común y su propuesta' },
@@ -150,6 +155,7 @@ export const moduloCultivos: DefinicionModulo = {
     {
       clave: 'cultivos.cargos-por-depreciacion.crear',
       descripcion: 'Cargar a las campañas, a los ciclos o a la bolsa la depreciación del mes de los activos',
+      requiereModulo: 'activos-fijos',
     },
     { clave: 'cultivos.cargos-por-depreciacion.anular', descripcion: 'Anular cargos por depreciación' },
     { clave: 'cultivos.costos.ver', descripcion: 'Ver el dinero de los ciclos: presupuesto y costos' },

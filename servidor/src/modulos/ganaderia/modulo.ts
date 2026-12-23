@@ -118,7 +118,11 @@ export const moduloGanaderia: DefinicionModulo = {
     { clave: 'ganaderia.reproduccion.anular', descripcion: 'Anular partos (elimina a sus crías)' },
     { clave: 'ganaderia.sanidad.ver', descripcion: 'Ver aplicaciones sanitarias, retiros y animales en retiro' },
     { clave: 'ganaderia.sanidad.crear', descripcion: 'Registrar aplicaciones sanitarias, sueltas o en serie' },
-    { clave: 'ganaderia.sanidad.anular', descripcion: 'Anular aplicaciones sanitarias que descargaron inventario' },
+    {
+      clave: 'ganaderia.sanidad.anular',
+      descripcion: 'Anular aplicaciones sanitarias que descargaron inventario',
+      requiereModulo: 'inventarios',
+    },
     {
       clave: 'ganaderia.sanidad.eliminar',
       descripcion: 'Eliminar aplicaciones sanitarias que no descargaron inventario',
@@ -154,10 +158,12 @@ export const moduloGanaderia: DefinicionModulo = {
     {
       clave: 'ganaderia.suministros.crear',
       descripcion: 'Dar alimento a un lote (descarga el artículo de la bodega)',
+      requiereModulo: 'inventarios',
     },
     {
       clave: 'ganaderia.suministros.anular',
       descripcion: 'Anular suministros de alimento (devuelve el artículo a la bodega)',
+      requiereModulo: 'inventarios',
     },
     ...permisosDeConteos,
     ...permisosDeReportes,

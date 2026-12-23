@@ -102,6 +102,23 @@ describe('tipos de parcela', () => {
     expect(await casos.listar.ejecutar(operador)).toHaveLength(TIPOS_DE_PARCELA_INICIALES.length - 1);
   });
 
+  it('ofrece los sugeridos en su orden, sin Potrero de primero, y después los de la empresa', async () => {
+    await casos.listar.ejecutar(operador);
+    await casos.crear.ejecutar(operador, solicitud({ nombre: 'Era' }));
+
+    const lista = await casos.listar.ejecutar(operador);
+
+    expect(lista.map(({ nombre }) => nombre)).toEqual([
+      'Lote',
+      'Parcela',
+      'Tablón',
+      'Cuadro',
+      'Potrero',
+      'Bosque',
+      'Era',
+    ]);
+  });
+
   it('se elimina y queda en la auditoría con cómo estaba', async () => {
     const creado = await casos.crear.ejecutar(operador, solicitud());
 

@@ -224,13 +224,12 @@ describe('permisos y módulos', () => {
     expect((await sinPermiso.post(rutaDe(id, 'retirar'), { causa: 'x' })).estado).toBe(403);
   });
 
-  it('con Activos fijos apagado se rechaza con requiere_activos_fijos', async () => {
+  it('con Activos fijos apagado no se ofrece el permiso y se rechaza', async () => {
     const sinActivos = await armarEscenarioDeSiembras(entorno, 'plantacionessinactivos');
     const plantacion = await nuevaPlantacion(sinActivos);
 
     const respuesta = await sinActivos.cuenta.propietario.post(rutaDe(plantacion.id, 'iniciar-produccion'), {});
 
-    expect(respuesta.estado).toBe(422);
-    expect(respuesta.cuerpo.error.codigo).toBe('requiere_activos_fijos');
+    expect(respuesta.estado).toBe(403);
   });
 });

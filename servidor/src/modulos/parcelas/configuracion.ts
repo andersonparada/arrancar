@@ -96,6 +96,7 @@ const especieDeLosContratos: DefinicionConfiguracion[] = [
     predeterminado: 'opcional',
     niveles: ['empresa', 'instalacion'],
     publica: true,
+    requiereModulo: 'inventarios',
   }),
 ];
 

@@ -1232,13 +1232,20 @@ anotar y registrar después. Riesgo anotado en §15.
 | Registro de aplicaciones | Fecha, parcela, producto, ingrediente activo, dosis, aplicador, carencia; cosechas dentro de la carencia (para BPA y compradores) | §5 |
 
 El reporte 7 (liquidaciones de beneficio e ingenio, anticipos) y el 8 (conciliación del valor razonable) son de fase 2.
-La rentabilidad **realizada** necesita Ventas y cobros; sin él solo sale la estimada. **Ventas de otras cajas** (S-14;
+La rentabilidad **realizada** necesita Ventas y cobros; sin él solo sale la estimada. (Respuesta del representante del usuario del 2026-12-23, MOD-VIS punto 5, para MOD-VIS-2: con Ventas y cobros apagado y sin ventas registradas no salen las columnas ni las notas de venta; con ventas de cuando estuvo activo se quedan, con una nota.) **Ventas de otras cajas** (S-14;
 pendiente de CU-P26): con la recomendación, la rentabilidad lee `cuentas_por_cobrar.lineas_de_venta` **con la RLS de
 cajas** del usuario y advierte «Solo incluye las ventas de las cajas que usted ve» cuando no tiene todas.
 
 **Alcance en los reportes** (S-5): las tablas hijas llevan `localidad_id` y su política, así que «Jornales por
 trabajador», «Conciliación de insumos» y «Registro de aplicaciones» no muestran otras localidades aunque no unan al padre;
 igual cada uno tiene su prueba con un usuario de una sola localidad.
+
+**Respuesta del representante del usuario (2026-12-23), MOD-VIS punto 5 (hecho en MOD-VIS-2).** Con Ventas y cobros
+apagado y sin ventas registradas, «Rentabilidad» no lleva «Ingresos realizados», «Costo de lo vendido», «Ajuste del cierre
+sobre lo vendido» ni «Margen realizado» (ni sus notas), y explica por qué. Con ventas de cuando estuvo activo, las
+columnas se quedan con la nota «Solo incluye las ventas registradas mientras Ventas y cobros estuvo activo». Ningún
+cálculo cambia. Queda pendiente la salida de bodega por venta sin Ventas y cobros (`arquitecto-de-datos` y
+`contador-guatemala`, antes del primer cliente que use Cultivos).
 
 ## 14. Excel (según la sección del menú)
 
@@ -1276,6 +1283,20 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | R-9 | Dos empresas de la cuenta con la misma finca | Cada una sus ciclos (como Parcelas PA-14) |
 
 ## 16. Pasos (un commit cada uno; servidor y cliente por separado, con pruebas)
+
+**MOD-VIS-2 (servidor, 2026-12-23): lo que depende de un módulo apagado.** Sin migración. Semilla de forraje y su
+activación (arriba, §22.3); `POST /api/cultivos/catalogos/aviso-de-ganado` entrega una sola vez «Se activaron los
+destinos…»; los catálogos traen `cultivosConDestino`; la rentabilidad sigue §13; las secciones y notas de módulos apagados
+no salen en los reportes; `plantaciones.iniciar-produccion`, `.retirar` y `cargos-por-depreciacion.crear` piden Activos
+fijos, y las variables de reapertura y de origen anterior al inicio piden Activos fijos y Contabilidad. El aviso al cerrar
+nombra el subproducto en vez de «rastrojo». `asignaciones.crear` **no** se marca: también registra la renta en especie,
+que no necesita Libro de compras ni Bancos. `cultivos.jornales.origen` queda para otro paso.
+
+**MOD-VIS-2 (cliente, 2026-12-23).** «Destino» según el cultivo (`campo-de-destino.ts`), obligatorio al dividir solo si el
+cultivo tiene productos ligados a un destino o el ciclo de origen ya lo tiene (en los demás es opcional); «Campaña» solo con una plantación en producción; lo inactivo en uso se ve con «(inactivo)» en
+productos; aviso de Ganadería y oferta de activar el rubro al activar su labor; la guía del subproducto lo nombra.
+Depreciación sale del menú sin Activos fijos, pero su ruta queda abierta y Repartos enlaza lo ya cargado; Asignar costos
+pide Libro de compras o Bancos. Falta la revisión de `agronomo-guatemala`.
 
 **«Depende de»** = pasos que deben estar en `main`. **«Espera»** = respuesta del usuario (§17) o validación del contador
 (§18) sin la cual el paso no se cierra.
@@ -1365,6 +1386,11 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 **Primer paso programable: CU-1** (no depende de nada ni de Inventarios con origen). Pueden ir en paralelo CU-0b y CU-0c.
 CU-4 y CU-7 esperan a REC-2, que está detrás de VCJ-3 en Ventas y cobros: si Ventas sigue retenido, conviene adelantar
 REC-2 (no depende de las pantallas de Ventas).
+
+**CU-SEM (nuevo; respuesta del representante del usuario del 2026-12-23, MOD-VIS punto 3):** la lista inicial suma
+«Maicillo (sorgo)» activo y «Pasto de corte» inactivo, solo para las empresas nuevas. Antes, `agronomo-guatemala` da
+tiempos, unidad y rendimiento sugeridos y `contador-guatemala` define el tratamiento del pasto de corte. Después de la
+demo y antes del primer cliente que use Cultivos.
 
 
 > **Respuesta del representante del usuario (2026-12-09) — renta en especie en un paso propio (CU-5d).** Se acepta que la renta en especie (CU-P14 = a) salga de CU-5 a un paso propio, **CU-5d** (backend, después de CU-5 y **antes de CU-7**). La decisión del dueño (la renta en especie entra al costo del ciclo, a valor de mercado y devengada por mes, contra `renta_en_especie_por_pagar`; la entrega es una venta con factura por Ventas y cobros) no cambia. Solo cambia el orden de los pasos, como ya se hizo con CU-6b y CU-6d. Va antes de CU-7 porque el costo provisional de las cosechas parciales (CU-P6 = a) usa lo acumulado: si la renta entrara después, las cosechas ya registradas quedarían con un costo bajo (R-11) y habría que ajustarlas. Condiciones: (1) CU-7 depende de CU-5d; (2) migración nueva de Cultivos, sin editar la `0004`; amplía el check de `origen` de `asignaciones` con `renta_en_especie` y suma `contrato_id` (llave compuesta a `parcelas.contratos`), `cantidad`, `articulo_id` y `valor_unitario`; (3) su pantalla va en CU-5dc (frontend, después de CU-5d y CU-5c); (4) CU-QA prueba una parcela arrendada pagada en quintales de maíz. Nota: antes de mover alcance entre pasos, el programador lo consulta, aunque no cambie nada de fondo. Decidida, no se escala; el dueño puede cambiarla.
@@ -1644,6 +1670,9 @@ siendo coproducto en los dos (CU-P19 = a no cambia) y el rastrojo del grano sigu
 **Catálogo nuevo `cultivos.destinos`** (`politicaPorEmpresa()`):
 - Columnas: `nombre` 1–40, único normalizado por empresa, y `activo`.
 - Semilla perezosa: Grano, Silo, Forraje verde, Elote.
+  (Respuesta del representante del usuario del 2026-12-23, MOD-VIS punto 1, para MOD-VIS-2: sin Ganadería, «Silo» y
+  «Forraje verde», la labor «Picado y ensilado» y el rubro «Ensilado» nacen **inactivos**; al activar Ganadería se
+  activan una sola vez los que nadie editó. Antes, un registro inactivo en uso debe seguir viéndose con su nombre.)
 - Permisos: los de `cultivos.cultivos.*`, porque es parte del catálogo de cultivos.
 - Excel en Administración.
 
@@ -1785,6 +1814,16 @@ Por qué: se acepta la recomendación argumentada del contador. Es lo contableme
 
 - **Hecho en CU-6d (2026-12-14)**: fecha (futura, anterior a la siembra del origen o al inicio de la empresa: `division_invalida`); `AnularDivision` rechaza asociados abiertos; el ciclo nuevo rechaza costos con fecha anterior a su división (`movimiento_anterior_a_la_division`, en `AuxiliarDeCostosDrizzle` con `GuardasDeDivision`); el origen rechaza una anulación que deje un rubro negativo (`rubro_del_origen_negativo`); el reparto de la bolsa no incluye al ciclo nuevo en meses anteriores a su división. Lo que queda para CU-6e: el reparto del costo tardío, la configuración, el recálculo de Inventarios (que escribe en SQL y no pasa por esas guardas) y el ciclo ya cerrado.
 - **Hecho en CU-6e (2026-12-14)**: el reparto completo de los puntos 1 a 3 (ajustes por anulaciones, recálculos y registros con fecha anterior a la división; política `repartir` o `al_origen` fijada en cada división; ciclo nuevo cerrado), con la salvaguarda del rubro negativo solo con `al_origen`. Ver «CU-6e hecho».
+
+**Respuesta del representante del usuario (2026-12-23), MOD-VIS puntos 1 y 2 (hecho en MOD-VIS-2).** Sin Ganadería se
+siembran **inactivos** los destinos «Silo» y «Forraje verde», la labor «Picado y ensilado» y el rubro «Ensilado»; «Grano»
+y «Elote» nacen activos. Al encender Ganadería se activan una sola vez por empresa (marca `ganado` en
+`siembras_de_catalogos`), solo los que nadie ha editado; lo eliminado no se recrea y apagarla no inactiva nada. El campo
+«Destino» del ciclo se ve si el cultivo tiene productos ligados a un destino o el ciclo ya tiene uno; en los demás
+anuales, tras el enlace «Elegir destino»; al dividir el campo sale siempre, pero solo se exige en los cultivos con
+productos ligados a un destino o si el ciclo de origen ya lo tiene (ajuste de la revisión a la respuesta «dividir
+siempre lo pide»: exigirlo en tabaco o tomate obligaba a anotar un destino falso; lo confirma el agrónomo). CU-SEM (maicillo activo y pasto de corte inactivo) va
+en otro paso.
 
 ### 22.4 Tabaco: curado, peso seco y calidades (cambia §3.6 punto 3, §5.3, §5.4 y §5.11 b)
 

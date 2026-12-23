@@ -119,7 +119,7 @@ describe('ingresos sin IVA según el régimen de la venta', () => {
 
     expect(notas).toContain('sin IVA');
     expect(notas).toContain('devoluciones de venta');
-    expect(notas).toContain('VCJ-14');
+    expect(notas).toContain('todavía no se restan');
     expect(notas).not.toContain('sin IVA descontado de la línea');
   });
 });

@@ -1,3 +1,4 @@
+import type { RequisitoDeModulos } from '../../../modulos-sistema/requisito-de-modulos.js';
 import type { RolConPermisos } from '../permisos-efectivos.js';
 
 /** Lo que un usuario tiene asignado en una cuenta, por identificador. */
@@ -27,7 +28,7 @@ export interface CatalogoDePermisosAsignables {
   todos(): DefinicionAsignable[];
 }
 
-export interface DefinicionAsignable {
+export interface DefinicionAsignable extends RequisitoDeModulos {
   clave: string;
   descripcion: string;
   modulo: string;
