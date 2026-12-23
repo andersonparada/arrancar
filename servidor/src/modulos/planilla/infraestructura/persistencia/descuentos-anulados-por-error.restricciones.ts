@@ -17,10 +17,6 @@ type Columnas = Record<
   AnyPgColumn
 >;
 
-/**
- * El descuento anulado por error de registro (`docs/modulos/diseno-planilla.md` §37.20): solo anticipos y deudas, la
- * respuesta sobre la caja solo en el anticipo sin Bancos ni retiro y el anticipo correcto solo si salió a otra persona.
- */
 /** La marca de error de registro, la respuesta sobre la caja y el anticipo correcto. */
 const reglasDeLaMarca = (t: Columnas) => [
   check(
@@ -51,6 +47,10 @@ const reglasDeLaCargaInicial = (t: Columnas) => [
   ),
 ];
 
+/**
+ * El descuento anulado por error de registro (`docs/modulos/diseno-planilla.md` §37.20): solo anticipos y deudas, la
+ * respuesta sobre la caja solo en el anticipo sin Bancos ni retiro y el anticipo correcto solo si salió a otra persona.
+ */
 export const reglasDeAnulacionPorError = (t: Columnas) => [
   foreignKey({
     name: 'descuentos_corregido_en_fk',
