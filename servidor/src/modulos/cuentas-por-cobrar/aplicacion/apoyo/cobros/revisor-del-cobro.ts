@@ -72,7 +72,6 @@ export class RevisorDelCobro {
     exigirMontoDelCobro(pedido.forma, dinero.montoCentavos, { lineas, retenciones });
     const cargos = await this.cargos.cargar(pedido.clienteId, indicesDe(lineas, retenciones));
     exigirQueCabenEnCadaCargo(cargos, { lineas, retenciones });
-    const clase = claseUnicaDeRecibo([...cargos.values()].map(({ documento }) => documento));
     const fechas = [...[...cargos.values()].map(({ documento }) => documento.fechaEmision), dinero.nota?.fecha ?? null];
     exigirFechaDelCobro(fecha, { hoy, minima: fechaMinimaDelCobro(fechas.filter((f): f is string => f !== null)) });
     const { anticipo, avisos } = await revisarElAnticipo(this.dependencias, operador, {
@@ -82,6 +81,8 @@ export class RevisorDelCobro {
       montoCentavos: dinero.montoCentavos,
       fecha,
     });
+    const documentos = [...cargos.values()].map(({ documento }) => documento);
+    const clase = claseUnicaDeRecibo(documentos, pedido.claseDelSaldoAFavor);
     const avisosTodos = [...avisosFiscales, ...avisos];
     return { fecha, clienteNombre, medio, dinero, lineas, retenciones, cargos, clase, anticipo, avisos: avisosTodos };
   }

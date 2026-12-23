@@ -8,7 +8,7 @@ import AnticipoDelCobro from '../componentes/cobros/AnticipoDelCobro.vue';
 import BarraDelPago from '../componentes/pagos-en-caja/BarraDelPago.vue';
 import BuscadorDeCliente from '../componentes/pagos-en-caja/BuscadorDeCliente.vue';
 import CargosDelPago from '../componentes/pagos-en-caja/CargosDelPago.vue';
-import ClaseDelSobrante from '../componentes/pagos-en-caja/ClaseDelSobrante.vue';
+import ClaseDelSobrante from '../componentes/compartido/ClaseDelSobrante.vue';
 import DineroDelPago from '../componentes/pagos-en-caja/DineroDelPago.vue';
 import PagosDelTurno from '../componentes/pagos-en-caja/PagosDelTurno.vue';
 import ResultadoDelPago from '../componentes/pagos-en-caja/ResultadoDelPago.vue';
@@ -85,7 +85,11 @@ const mensajes = computed(() => [...new Set(Object.values(pago.errores))]);
             />
           </TarjetaBase>
           <TarjetaBase v-if="pago.resumen.pideClaseDelSaldo">
-            <ClaseDelSobrante v-model="pago.edicion.claseDelSaldo" :error="pago.errores.claseDelSaldoAFavor" />
+            <ClaseDelSobrante
+              v-model="pago.edicion.claseDelSaldo"
+              :sugerida="pago.opciones.datos.claseSugerida"
+              :error="pago.errores.claseDelSaldoAFavor"
+            />
           </TarjetaBase>
           <AnticipoDelCobro v-if="pago.resumen.esAnticipo" v-model="pago.edicion" :errores="pago.errores" />
           <ul

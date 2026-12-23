@@ -26,11 +26,3 @@ export class MedioNoAdmitidoEnElPago extends DatoInvalido {
     super(mensaje, { campo: 'medioId' });
   }
 }
-
-export class PagoRepetidoDistinto extends ReglaDeNegocioInfringida {
-  readonly codigo = 'pago_repetido_distinto';
-
-  constructor() {
-    super('Esa solicitud ya se registró con otro cliente u otro monto. Vuelva a armar el pago.');
-  }
-}

@@ -41,10 +41,16 @@ const pagos = (): ConsultasDePagosEnCaja => ({
   buscarClientes: async () => [],
   delTurno: async () => [],
   delPagoDelCobro: async () => [],
-  delPagoConClave: async (clave) =>
-    (await movimientos.idDeLaClave(clave)) === null
-      ? []
-      : e.cobros.cobros.map((c) => ({ cobroId: c.id, clienteId: c.clienteId, montoCentavos: c.montoCentavos })),
+  delPagoConClave: async (clave) => {
+    const movimiento = movimientos.registros.find((m) => m.instantanea().claveDeIdempotencia === clave);
+    if (!movimiento) return null;
+    const recibos = e.cobros.cobros.map((c) => ({
+      cobroId: c.id,
+      clienteId: c.clienteId,
+      montoCentavos: c.montoCentavos,
+    }));
+    return { hashDelContenido: movimiento.instantanea().hashDelContenido, registradoPor: operador.usuarioId, recibos };
+  },
 });
 
 beforeEach(() => {
@@ -135,16 +141,31 @@ describe('pago en caja (§6.3)', () => {
     expect(e.libro.ordenes).toEqual([{ documentoId: factura.documentoId, procesado: true }]);
   });
 
-  it('repetir la clave devuelve los mismos recibos; con otro monto se rechaza', async () => {
+  it('repetir la clave devuelve los mismos recibos; con otro contenido u otra persona se rechaza', async () => {
     const comprobante = deControl();
     const solicitud = pedido([[comprobante.id, '20.00']], '20.00');
     const primero = await caso().ejecutar(operador, solicitud);
     const segundo = await caso().ejecutar(operador, solicitud);
     expect(segundo.recibos).toEqual(primero.recibos);
     expect(movimientos.registros).toHaveLength(1);
-    await expect(caso().ejecutar(operador, { ...solicitud, monto: '21.00' })).rejects.toMatchObject({
-      codigo: 'pago_repetido_distinto',
-    });
+    const otroContenido = [
+      { monto: '21.00' },
+      { referencia: 'Boleta 1' },
+      { turnoId: crypto.randomUUID() },
+      { medioId: crypto.randomUUID() },
+      { aplicaciones: [{ cargoId: comprobante.id, monto: '19.00' }] },
+      { claseDelSaldoAFavor: 'cobro' as const },
+    ];
+    const reutilizada = {
+      codigo: 'clave_de_idempotencia_reutilizada',
+      message: expect.stringContaining('otros datos'),
+    };
+    for (const cambio of otroContenido) {
+      await expect(caso().ejecutar(operador, { ...solicitud, ...cambio })).rejects.toMatchObject(reutilizada);
+    }
+    const otraPersona = { ...operador, usuarioId: crypto.randomUUID() };
+    await expect(caso().ejecutar(otraPersona, solicitud)).rejects.toMatchObject(reutilizada);
+    expect(movimientos.registros).toHaveLength(1);
   });
 
   it('no cobra sin la cartera o la caja, ni en un turno cerrado', async () => {

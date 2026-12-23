@@ -106,7 +106,7 @@ export class RegularizacionConCastigo extends ReglaDeNegocioInfringida {
   readonly codigo = 'regularizacion_con_castigo';
 
   constructor() {
-    super('Anule primero el castigo o el ajuste de saldo de esos comprobantes.');
+    super('Anule primero el castigo, con su motivo.');
   }
 }
 

@@ -24,10 +24,11 @@ export function medioDeCobroDe(
 
 const limpio = (texto: string | undefined): string | null => texto?.trim() || null;
 
-/** El número del cheque o de la boleta si el medio lo pide, y el banco del cheque. @throws DatoDeCobroFaltante */
+/** La referencia si el medio la pide (también en efectivo) y el banco del cheque. @throws DatoDeCobroFaltante */
 function exigirRespaldo(medio: MedioDeCajaParaCobrar, datos: DatosDelMedio): void {
   if ((medio.pideReferencia || datos.medio === 'cheque') && datos.referencia === null) {
-    throw new DatoDeCobroFaltante('referencia', 'Escriba la referencia del pago (número del cheque o de la boleta).');
+    const cual = datos.medio === 'efectivo' ? '' : ' del cheque o de la boleta';
+    throw new DatoDeCobroFaltante('referencia', `Escriba el número de referencia${cual}.`);
   }
   if (datos.medio === 'cheque' && datos.bancoDelCheque === null) {
     throw new DatoDeCobroFaltante('bancoDelCheque', 'Escriba el banco del cheque.');

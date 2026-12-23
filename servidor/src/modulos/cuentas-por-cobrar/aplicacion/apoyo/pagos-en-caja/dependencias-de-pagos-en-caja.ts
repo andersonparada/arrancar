@@ -3,6 +3,7 @@ import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { Correlativos } from '../../../../core/compartido/aplicacion/correlativos.js';
 import type { LibroDeVentasProcesado, SaldosAlCorte } from '../../puertos/puertos-de-aplicaciones.js';
 import type {
+  ClasesDeFormasActivas,
   ConfiguracionDeCobros,
   ConsultasDeCobros,
   DeudaPorClase,
@@ -24,7 +25,7 @@ export interface DependenciasDePagoEnCaja {
   reloj: Reloj;
   correlativos: Correlativos;
   turnos: Pick<RepositorioDeTurnos, 'bloquear'>;
-  movimientos: Pick<RepositorioDeMovimientos, 'agregar'>;
+  movimientos: Pick<RepositorioDeMovimientos, 'agregarSiLaClaveEsNueva'>;
   catalogo: Pick<CatalogoDeCaja, 'medio'>;
   pagos: ConsultasDePagosEnCaja;
   documentos: RepositorioDeDocumentos;
@@ -45,4 +46,5 @@ export interface DependenciasDeLeerPagosEnCaja {
   lecturas: ConsultasDeCobros;
   saldos: SaldosAlCorte;
   reloj: Reloj;
+  formas: ClasesDeFormasActivas;
 }

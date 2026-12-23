@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { claseUnicaDeRecibo, fotoDeSaldos, repartirPorClase } from './clases-de-recibo.js';
+import { claseSugerida, claseUnicaDeRecibo, fotoDeSaldos, repartirPorClase } from './clases-de-recibo.js';
 import { datosDelMedioDeCaja, medioDeCobroDe, type MedioDeCajaParaCobrar } from './medios-de-caja.js';
 
 const cargos = new Map([
@@ -41,7 +41,9 @@ describe('recibos de un pago (§6.3)', () => {
   });
 
   it('un cobro de oficina es de una sola clase', () => {
-    expect(claseUnicaDeRecibo([])).toBe('cobro');
+    expect(() => claseUnicaDeRecibo([])).toThrow('lo que sobra');
+    expect(claseUnicaDeRecibo([], 'pago_de_control')).toBe('pago_de_control');
+    expect(claseUnicaDeRecibo([{ origen: 'saldo_inicial' }], 'pago_de_control')).toBe('cobro');
     expect(claseUnicaDeRecibo([{ origen: 'venta_de_control' }])).toBe('pago_de_control');
     expect(() => claseUnicaDeRecibo([{ origen: 'venta_de_control' }, { origen: 'saldo_inicial' }])).toThrow(
       'por separado',
@@ -78,5 +80,14 @@ describe('medio de un pago en caja', () => {
     expect(
       datosDelMedioDeCaja(medio({ claveDeSistema: 'efectivo' }), { referencia: ' ', bancoDelCheque: 'X' }),
     ).toEqual({ medio: 'efectivo', referencia: null, bancoDelCheque: null });
+  });
+});
+
+describe('clase propuesta para un anticipo (§24.8-I)', () => {
+  it('viene marcada solo si las formas activas son todas de una clase', () => {
+    expect(claseSugerida(['control', 'control'])).toBe('pago_de_control');
+    expect(claseSugerida(['formal'])).toBe('cobro');
+    expect(claseSugerida(['formal', 'control'])).toBeNull();
+    expect(claseSugerida([])).toBeNull();
   });
 });

@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
-import type { EdicionDePago } from '../../composables/pagos-en-caja/edicion-de-pago';
+import {
+  etiquetaDeLaReferencia,
+  llevaReferencia,
+  type EdicionDePago,
+} from '../../composables/pagos-en-caja/edicion-de-pago';
 import type { MedioParaCobrar } from '../../servicios/tipos-de-pagos-en-caja';
 
 /** Cuánto entregó el cliente y con qué. */
@@ -42,10 +46,10 @@ const escribirMonto = (valor: string | number | null | undefined): void => {
       </div>
       <p v-if="errores.medioId" class="mt-1 text-sm text-red-700 dark:text-red-400">{{ errores.medioId }}</p>
     </fieldset>
-    <div v-if="medio && medio.medio !== 'efectivo'" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div v-if="medio && llevaReferencia(medio)" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <CampoTexto
         v-model="edicion.referencia"
-        :etiqueta="medio.medio === 'cheque' ? 'Número del cheque' : 'Número de boleta o referencia'"
+        :etiqueta="etiquetaDeLaReferencia(medio)"
         :requerido="medio.pideReferencia || medio.medio === 'cheque'"
         :longitud-maxima="60"
         :error="errores.referencia"

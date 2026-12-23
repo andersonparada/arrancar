@@ -14,7 +14,7 @@ const mensajeDe = (error: unknown, siNo: string): string => (error instanceof Er
 export const usarOpcionesDelPago = () =>
   usarCarga<OpcionesDePagoEnCaja>(
     () => apiPagosEnCaja.opciones(),
-    { turnos: [], medios: [] },
+    { turnos: [], medios: [], claseSugerida: null },
     'No se pudo abrir el cobro en caja.',
   );
 

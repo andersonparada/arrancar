@@ -64,6 +64,7 @@ export const esquemaRegistrarCobro = z.object({
     .default([]),
   retencionesNuevas: z.array(esquemaRetencionNueva).max(MAXIMO_DE_LINEAS).default([]),
   anticipo: esquemaAnticipo.optional(),
+  claseDelSaldoAFavor: z.enum(['cobro', 'pago_de_control']).optional(),
   autorizacionId: z.uuid().optional(),
 });
 

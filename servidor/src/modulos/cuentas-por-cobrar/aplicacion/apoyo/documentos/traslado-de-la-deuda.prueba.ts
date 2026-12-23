@@ -6,13 +6,24 @@ import type { TrasladosDeDeuda } from '../../puertos/puertos-de-documentos.js';
 import { TrasladoDeLaDeuda } from './traslado-de-la-deuda.js';
 
 const cliente = crypto.randomUUID();
+const AJUSTE = {
+  id: 'ajuste',
+  documentoId: 'cargo',
+  monto: '0.50',
+  fecha: '2026-04-01',
+  causa: 'diferencia_menor',
+  motivo: 'Centavos',
+  cobroId: null,
+  estado: 'vigente',
+};
 
 function armar(conCastigo = false) {
   const documentos = new DocumentosEnMemoria();
   const auditoria = new AuditoriaEnMemoria();
   const traslados: unknown[] = [];
   const puerto: TrasladosDeDeuda = {
-    tienenCastigosOAjustes: async () => conCastigo,
+    tienenCastigos: async () => conCastigo,
+    ajustesVigentes: async () => [AJUSTE],
     trasladar: async (traslado) => void traslados.push(traslado),
     sustituyeCargos: async () => false,
   };
@@ -33,17 +44,23 @@ describe('regularizar comprobantes de control con una factura (§6.4)', () => {
     await expect(traslado.preparar({ ...factura, sustituyeCargos: undefined })).resolves.toBeNull();
   });
 
-  it('hereda el vencimiento, traslada y deja rastro de cada comprobante', async () => {
+  it('hereda el vencimiento, traslada y deja rastro de cada comprobante y de cada ajuste', async () => {
     const { traslado, factura, cargo, traslados, auditoria } = armar();
     const preparado = await traslado.preparar(factura);
     expect(preparado!.vencimiento).toBe(cargo.vencimiento);
     await traslado.trasladar(preparado!, { ...cargo, id: 'factura', fechaEmision: '2026-05-01' });
     expect(traslados).toEqual([{ cargoIds: [cargo.id], destinoId: 'factura', sustituidoEl: '2026-05-01' }]);
-    expect(auditoria.entradas).toEqual([expect.objectContaining({ registroId: cargo.id, accion: 'corregir' })]);
+    expect(auditoria.entradas).toEqual([
+      expect.objectContaining({ registroId: cargo.id, accion: 'corregir' }),
+      expect.objectContaining({ recurso: 'cuentas-por-cobrar.ajustes', registroId: 'ajuste', anterior: AJUSTE }),
+    ]);
   });
 
-  it('con un castigo o un ajuste vigente no se traslada', async () => {
+  it('con un castigo vigente no se traslada y el mensaje solo pide anular el castigo', async () => {
     const { traslado, factura } = armar(true);
-    await expect(traslado.preparar(factura)).rejects.toMatchObject({ codigo: 'regularizacion_con_castigo' });
+    await expect(traslado.preparar(factura)).rejects.toMatchObject({
+      codigo: 'regularizacion_con_castigo',
+      message: 'Anule primero el castigo, con su motivo.',
+    });
   });
 });

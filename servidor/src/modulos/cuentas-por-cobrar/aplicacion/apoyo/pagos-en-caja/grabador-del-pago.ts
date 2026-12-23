@@ -6,8 +6,10 @@ import { saldoAFavorDelCobro } from '../../../dominio/cobros/lineas-del-cobro.js
 import { MovimientoDeCaja } from '../../../dominio/movimiento-de-caja.js';
 import type { PeticionDePagoEnCaja } from '../../dto/pago-en-caja.dto.js';
 import type { NumeroDeRecibo } from '../../puertos/puertos-de-cobros.js';
+import { ClaveYaGuardada } from '../../errores-de-ventas.js';
 import { CORRELATIVO_DE_MOVIMIENTOS } from '../movimientos/dependencias-de-movimientos.js';
 import type { DependenciasDePagoEnCaja } from './dependencias-de-pagos-en-caja.js';
+import { huellaDelPago } from './huella-del-pago.js';
 import type { PagoRevisado } from './revisor-del-pago.js';
 
 /** El movimiento de un pago de un cliente no lleva concepto, comprobante, autorización ni tope. */
@@ -27,6 +29,7 @@ interface ReciboPorGrabar {
   numero: NumeroDeRecibo;
   grupoDePagoId: string | null;
   claveDeIdempotencia: string | null;
+  hashDelContenido: string | null;
 }
 
 export interface PagoPorGrabar {
@@ -64,8 +67,14 @@ export class GrabadorDelPago {
     for (const [indice, parte] of partes.entries()) {
       const { cajaId } = turno.instantanea();
       const numero = await this.dependencias.numerador.siguiente(operador, { fecha, clase: parte.clase, cajaId });
-      const claveDeIdempotencia = indice === 0 ? pedido.claveDeIdempotencia : null;
-      recibos.push({ parte, numero, grupoDePagoId, claveDeIdempotencia });
+      const llevaLaClave = indice === 0;
+      recibos.push({
+        parte,
+        numero,
+        grupoDePagoId,
+        claveDeIdempotencia: llevaLaClave ? pedido.claveDeIdempotencia : null,
+        hashDelContenido: llevaLaClave ? huellaDelPago(pedido) : null,
+      });
     }
     return recibos;
   }
@@ -74,7 +83,7 @@ export class GrabadorDelPago {
     const movimiento = await this.movimiento(pago, recibo);
     const cobro = await this.cobro(pago, recibo, movimiento);
     const { cobros, movimientos } = this.dependencias;
-    await movimientos.agregar(movimiento);
+    if (!(await movimientos.agregarSiLaClaveEsNueva(movimiento))) throw new ClaveYaGuardada();
     await cobros.agregar(cobro);
     await cobros.agregarAplicaciones(
       cobro,
@@ -86,7 +95,7 @@ export class GrabadorDelPago {
 
   private async movimiento(
     { pedido, revisado }: PagoPorGrabar,
-    { parte, claveDeIdempotencia }: ReciboPorGrabar,
+    { parte, claveDeIdempotencia, hashDelContenido }: ReciboPorGrabar,
   ): Promise<MovimientoDeCaja> {
     const { correlativos, catalogo } = this.dependencias;
     const { empresaId, id, cajaId } = revisado.turno.instantanea();
@@ -105,6 +114,7 @@ export class GrabadorDelPago {
       descripcion: `Pago de ${revisado.clienteNombre}`.slice(0, 200),
       referencia: revisado.medio.referencia,
       claveDeIdempotencia,
+      hashDelContenido,
     });
   }
 

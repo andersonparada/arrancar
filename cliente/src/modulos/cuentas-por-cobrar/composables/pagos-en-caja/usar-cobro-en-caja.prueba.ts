@@ -33,6 +33,7 @@ async function pantallaConCliente() {
   pantalla.opciones.datos.value = {
     turnos: [{ turnoId: 't', cajaId: 'k', caja: 'Caja 1', numero: 1 }],
     medios: [{ id: 'm', nombre: 'Efectivo', medio: 'efectivo', pideReferencia: false }],
+    claseSugerida: null,
   };
   await nextTick();
   pantalla.elegirCliente({ id: 'c', nombre: 'Ana', identificador: null });

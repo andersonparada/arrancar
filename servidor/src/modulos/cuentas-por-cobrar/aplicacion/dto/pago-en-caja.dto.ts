@@ -42,6 +42,8 @@ export interface MedioParaCobrarDto {
 export interface OpcionesDePagoEnCajaDto {
   turnos: TurnoParaCobrarDto[];
   medios: MedioParaCobrarDto[];
+  /** La clase de recibo que viene marcada en un anticipo; `null` si la empresa vende de las dos o de ninguna. */
+  claseSugerida: ClaseDeRecibo | null;
 }
 
 /** Lo mínimo para reconocer a un cliente en el mostrador: su nombre y el final de su NIT. */

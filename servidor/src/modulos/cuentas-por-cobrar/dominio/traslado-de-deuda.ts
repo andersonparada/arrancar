@@ -1,6 +1,9 @@
 import { etiquetaDe, type DocumentoPorCobrar } from './documento-por-cobrar.js';
 import { CargosNoTrasladables, TrasladoQueNoCuadra } from './errores.js';
 
+/** Por qué se anula el ajuste que pasa a la factura; los reportes de ajustes anulados excluyen estos. */
+export const MOTIVO_DEL_TRASLADO_DE_AJUSTE = 'Trasladado a la factura que regulariza el comprobante';
+
 /** La factura que reemplaza a los comprobantes de control. */
 export interface FacturaQueSustituye {
   clienteId: string;

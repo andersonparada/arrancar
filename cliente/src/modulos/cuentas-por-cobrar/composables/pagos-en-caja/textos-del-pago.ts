@@ -4,9 +4,12 @@ import type { ResumenDelPago } from './edicion-de-pago';
 import type { ReciboDeCobro } from '../../servicios/tipos-de-cobros';
 
 export const NOMBRES_DE_CLASE_DE_RECIBO = {
-  cobro: 'Documentos fiscales (recibo de cobro)',
-  pago_de_control: 'Ventas de control (recibo de pago)',
+  cobro: 'Factura (recibo de cobro)',
+  pago_de_control: 'Comprobante de control (recibo de pago)',
 } as const;
+
+export const PREGUNTA_DE_CLASE_DE_RECIBO = '¿Qué documento entregará por la venta?';
+export const AYUDA_DE_CLASE_DE_RECIBO = 'El recibo no sustituye la factura cuando la ley la exige.';
 
 const enQuetzales = (centavos: number): string => formatearMonto(centavosATexto(centavos));
 

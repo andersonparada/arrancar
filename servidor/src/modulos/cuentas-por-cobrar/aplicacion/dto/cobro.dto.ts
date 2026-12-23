@@ -1,5 +1,6 @@
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { montoEnLetras } from '../../../core/compartido/dominio/monto-en-letras.js';
+import { aplicacionesComoSeEmitieron } from '../../dominio/cobros/aplicaciones-del-recibo.js';
 import type { Cobro } from '../../dominio/cobros/cobro.js';
 import type { ClaseDeRecibo } from '../../dominio/cobros/clases-de-recibo.js';
 import { TEXTOS_DEL_RECIBO } from '../../dominio/cobros/numero-del-recibo.js';
@@ -170,18 +171,18 @@ export function reciboDeCobroDto(
   { aplicaciones, retenciones }: { aplicaciones: AplicacionLeida[]; retenciones: RetencionLeida[] },
 ): ReciboDeCobroDto {
   const { cobro } = fila;
-  const vigentes = aplicaciones.filter(({ vigente }) => vigente).map(lineaDeCobroDto);
+  const delRecibo = aplicacionesComoSeEmitieron(aplicaciones).map(lineaDeCobroDto);
   const retenidas = retenciones.filter(({ vigente }) => vigente).map(retencionDeCobroDto);
   return {
     ...encabezadoDelRecibo(fila),
     monto: deCentavos(cobro.montoCentavos),
     montoEnLetras: montoEnLetras(cobro.montoCentavos),
-    aplicaciones: vigentes,
+    aplicaciones: delRecibo,
     retenciones: retenidas,
     saldoAFavor: deCentavos(fila.saldoAFavorCentavos),
     saldoAnterior: saldoDto(cobro.saldoAnteriorCentavos),
     saldoNuevo: saldoDto(cobro.saldoNuevoCentavos),
-    esAnticipo: cobro.montoCentavos > 0 && vigentes.length === 0 && retenidas.length === 0,
+    esAnticipo: cobro.montoCentavos > 0 && delRecibo.length === 0 && retenidas.length === 0,
     anticipo: anticipoDto(cobro),
   };
 }

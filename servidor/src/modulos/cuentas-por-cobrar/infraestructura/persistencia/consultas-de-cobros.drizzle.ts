@@ -113,6 +113,7 @@ export class ConsultasDeCobrosDrizzle implements ConsultasDeCobros {
     const filas = await transaccionEnCurso()
       .select({
         ...columnasLeidas(aplicacionesDeCobros),
+        trasladadaDeId: aplicacionesDeCobros.trasladadaDeId,
         ...columnasDelDocumento,
       })
       .from(aplicacionesDeCobros)

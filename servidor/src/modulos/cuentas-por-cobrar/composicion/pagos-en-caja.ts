@@ -7,6 +7,7 @@ import {
   ObtenerRecibosDelPago,
 } from '../aplicacion/casos-uso/pagos-en-caja/consultar-pagos-en-caja.js';
 import { ObtenerDeudaDelCliente } from '../aplicacion/casos-uso/pagos-en-caja/obtener-deuda-del-cliente.js';
+import { RegistrarLimiteDeConsultasSuperado } from '../aplicacion/casos-uso/pagos-en-caja/registrar-limite-de-consultas.js';
 import { RegistrarPagoEnCaja } from '../aplicacion/casos-uso/pagos-en-caja/registrar-pago-en-caja.js';
 import { PagosEnCajaControlador } from '../http/pagos-en-caja.controlador.js';
 import { rutasDePagosEnCaja } from '../http/pagos-en-caja.rutas.js';
@@ -16,6 +17,7 @@ import {
 } from '../infraestructura/entorno-y-configuracion-del-cobro.js';
 import { LibroDeVentasEnMediador } from '../infraestructura/libro-de-ventas-en-mediador.js';
 import { CatalogoDeCajaDrizzle } from '../infraestructura/persistencia/catalogo-de-caja.drizzle.js';
+import { ClasesDeFormasDrizzle } from '../infraestructura/persistencia/clases-de-formas.drizzle.js';
 import { ConsultasDeCobrosDrizzle } from '../infraestructura/persistencia/consultas-de-cobros.drizzle.js';
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
 import { ConsultasDePagosEnCajaDrizzle } from '../infraestructura/persistencia/consultas-de-pagos-en-caja.drizzle.js';
@@ -51,6 +53,14 @@ function dependenciasDeRegistrar(lecturas: ConsultasDeCobrosDrizzle, pagos: Cons
   };
 }
 
+function registroDelLimiteSuperado(): RegistrarLimiteDeConsultasSuperado {
+  return new RegistrarLimiteDeConsultasSuperado({
+    guardia: guardiaDeFunciones(),
+    auditoria: dependenciasCompartidas().auditoria,
+    ahora: Date.now,
+  });
+}
+
 /** Raíz de composición del pago en caja: registrarlo, sus recibos y lo mínimo que el cajero consulta. */
 export function rutasDePagosEnCajaComponidas(): FastifyPluginAsync {
   const lecturas = new ConsultasDeCobrosDrizzle();
@@ -61,9 +71,11 @@ export function rutasDePagosEnCajaComponidas(): FastifyPluginAsync {
     lecturas,
     saldos: new SaldosAlCorteDrizzle(),
     reloj: dependenciasCompartidas().reloj,
+    formas: new ClasesDeFormasDrizzle(),
   };
-  return rutasDePagosEnCaja(
-    new PagosEnCajaControlador({
+  return rutasDePagosEnCaja({
+    alPasarse: registroDelLimiteSuperado(),
+    controlador: new PagosEnCajaControlador({
       registrar: new RegistrarPagoEnCaja(dependenciasDeRegistrar(lecturas, pagos)),
       opciones: new ObtenerOpcionesDePagoEnCaja(paraLeer),
       clientes: new BuscarClientesParaCobrarEnCaja(paraLeer),
@@ -71,5 +83,5 @@ export function rutasDePagosEnCajaComponidas(): FastifyPluginAsync {
       delTurno: new ListarPagosDelTurno(paraLeer),
       recibos: new ObtenerRecibosDelPago(paraLeer),
     }),
-  );
+  });
 }

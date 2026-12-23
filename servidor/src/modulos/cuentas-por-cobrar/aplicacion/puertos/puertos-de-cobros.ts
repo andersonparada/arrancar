@@ -163,6 +163,8 @@ export interface AplicacionLeida {
   autorizacionFel: string | null;
   montoCentavos: number;
   vigente: boolean;
+  /** La aplicación al comprobante de la que viene, si la deuda se trasladó a una factura. */
+  trasladadaDeId?: string | null;
 }
 
 export interface RetencionLeida extends AplicacionLeida {
@@ -205,4 +207,9 @@ export interface ConsultasDeCobros {
   origenDeVentaDe(cobroIds: readonly string[]): Promise<Map<string, OrigenDeVentaDelCobro>>;
   /** Anticipos de servicio vigentes con saldo a favor y fecha pactada anterior a `hoy` (§24.10-F3). */
   anticiposDeServicioVencidos(hoy: string): Promise<FilaDeCobro[]>;
+}
+
+/** Las clases de las formas de venta activas de la empresa: de ellas sale la clase que se propone para un anticipo. */
+export interface ClasesDeFormasActivas {
+  clases(): Promise<Array<'formal' | 'control'>>;
 }

@@ -1,5 +1,6 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { claseSugerida } from '../../../dominio/cobros/clases-de-recibo.js';
 import { medioDeCobroDe } from '../../../dominio/cobros/medios-de-caja.js';
 import type { ReciboDeCobroDto } from '../../dto/cobro.dto.js';
 import type { ClienteParaCobrarEnCajaDto, OpcionesDePagoEnCajaDto } from '../../dto/pago-en-caja.dto.js';
@@ -25,7 +26,7 @@ export class ObtenerOpcionesDePagoEnCaja extends CasoDeUsoConFuncion<void, Opcio
       const tipo = medio.activo ? medioDeCobroDe(medio) : null;
       return tipo ? [{ id: medio.id, nombre: medio.nombre, medio: tipo, pideReferencia: medio.pideReferencia }] : [];
     });
-    return { turnos, medios };
+    return { turnos, medios, claseSugerida: claseSugerida(await this.dependencias.formas.clases()) };
   }
 }
 

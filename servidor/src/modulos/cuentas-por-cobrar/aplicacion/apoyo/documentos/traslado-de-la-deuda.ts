@@ -2,7 +2,11 @@ import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria
 import type { DocumentoDeVentaParaDestino } from '../../../../core/contratos/libro-de-ventas.contratos.js';
 import type { DocumentoPorCobrar } from '../../../dominio/documento-por-cobrar.js';
 import { RegularizacionConCastigo } from '../../../dominio/errores.js';
-import { exigirCargosTrasladables, vencimientoMasAntiguo } from '../../../dominio/traslado-de-deuda.js';
+import {
+  exigirCargosTrasladables,
+  MOTIVO_DEL_TRASLADO_DE_AJUSTE,
+  vencimientoMasAntiguo,
+} from '../../../dominio/traslado-de-deuda.js';
 import { datosDeDocumentoDto } from '../../dto/documento-por-cobrar.dto.js';
 import type { RepositorioDeDocumentos, TrasladosDeDeuda } from '../../puertos/puertos-de-documentos.js';
 
@@ -32,14 +36,24 @@ export class TrasladoDeLaDeuda {
     if (pedidos.length === 0) return null;
     const cargos = await this.dependencias.documentos.buscarVarios(pedidos);
     exigirCargosTrasladables(documento, { pedidos, cargos });
-    if (await this.dependencias.traslados.tienenCastigosOAjustes(pedidos)) throw new RegularizacionConCastigo();
+    if (await this.dependencias.traslados.tienenCastigos(pedidos)) throw new RegularizacionConCastigo();
     return { cargos, vencimiento: vencimientoMasAntiguo(cargos) };
   }
 
   async trasladar({ cargos }: CargosPorTrasladar, factura: DocumentoPorCobrar): Promise<void> {
-    const { traslados, auditoria } = this.dependencias;
+    const cargoIds = cargos.map(({ id }) => id);
+    await this.auditarLosCargos(cargos);
+    await this.auditarLosAjustes(cargoIds);
+    await this.dependencias.traslados.trasladar({
+      cargoIds,
+      destinoId: factura.id,
+      sustituidoEl: factura.fechaEmision,
+    });
+  }
+
+  private async auditarLosCargos(cargos: readonly DocumentoPorCobrar[]): Promise<void> {
     for (const cargo of cargos) {
-      await auditoria.registrar({
+      await this.dependencias.auditoria.registrar({
         recurso: 'cuentas-por-cobrar.documentos',
         registroId: cargo.id,
         accion: 'corregir',
@@ -47,10 +61,18 @@ export class TrasladoDeLaDeuda {
         motivo: 'Regularizado con una factura',
       });
     }
-    await traslados.trasladar({
-      cargoIds: cargos.map(({ id }) => id),
-      destinoId: factura.id,
-      sustituidoEl: factura.fechaEmision,
-    });
+  }
+
+  private async auditarLosAjustes(cargoIds: readonly string[]): Promise<void> {
+    const { traslados, auditoria } = this.dependencias;
+    for (const ajuste of await traslados.ajustesVigentes(cargoIds)) {
+      await auditoria.registrar({
+        recurso: 'cuentas-por-cobrar.ajustes',
+        registroId: ajuste.id,
+        accion: 'corregir',
+        anterior: ajuste,
+        motivo: MOTIVO_DEL_TRASLADO_DE_AJUSTE,
+      });
+    }
   }
 }

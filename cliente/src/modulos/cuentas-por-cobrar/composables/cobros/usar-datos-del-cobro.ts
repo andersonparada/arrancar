@@ -10,6 +10,7 @@ import type {
   CuentaParaDepositar,
   RetencionPorDescontar,
 } from '../../servicios/tipos-de-cobros';
+import type { ClaseDeRecibo } from '../../servicios/tipos-de-pagos-en-caja';
 
 const porNombre = (a: { texto: string }, b: { texto: string }): number =>
   a.texto.localeCompare(b.texto, 'es', { sensitivity: 'base' });
@@ -67,6 +68,15 @@ export function usarCuentasParaDepositar() {
     }
   });
   return { cuentas, motivoDeFalla, bancosActivo, opciones: computed(() => opcionesDeCuentas(cuentas.value)) };
+}
+
+/** La propuesta de clase de recibo para un anticipo; si no se puede traer, no viene nada marcado. */
+export function usarClaseSugerida() {
+  const claseSugerida = ref<ClaseDeRecibo | null>(null);
+  onMounted(async () => {
+    claseSugerida.value = await apiCobros.claseSugerida().catch(() => null);
+  });
+  return claseSugerida;
 }
 
 const mensajeDe = (error: unknown, respaldo: string): string => (error instanceof Error ? error.message : respaldo);

@@ -73,6 +73,9 @@ const indicesAjustesDeSaldo = (t: TAjustesDeSaldo) => [
   index('ajustes_de_saldo_cobro_idx')
     .on(t.cobroId)
     .where(sql`${t.cobroId} is not null`),
+  index('ajustes_de_saldo_trasladado_de_idx')
+    .on(t.trasladadoDeId)
+    .where(sql`${t.trasladadoDeId} is not null`),
 ];
 const restriccionesAjustesDeSaldo = (t: TAjustesDeSaldo) => [
   check('ajustes_de_saldo_monto_positivo', sql`${t.monto} > 0`),

@@ -4,7 +4,14 @@ import type { CargoPendiente, MedioParaCobrar } from '../../servicios/tipos-de-p
 import type { ReciboDeCobro } from '../../servicios/tipos-de-cobros';
 import { textoDeLoQueAmpara } from '../cobros/recibo-de-cobro';
 import { crearClaveDeIdempotencia } from './clave-de-idempotencia';
-import { edicionInicialDePago, erroresDelPago, resumenDelPago, solicitudDePago } from './edicion-de-pago';
+import {
+  edicionInicialDePago,
+  erroresDelPago,
+  etiquetaDeLaReferencia,
+  llevaReferencia,
+  resumenDelPago,
+  solicitudDePago,
+} from './edicion-de-pago';
 import { confirmacionDelPago, pagosDelTurno } from './textos-del-pago';
 
 const cargo = (id: string, clase: 'formal' | 'control', saldo: string): CargoPendiente => ({
@@ -122,5 +129,24 @@ describe('pago en caja', () => {
     ]);
     const linea = { tipo: 'comprobante_interno', documento: 'CV-000123', autorizacionFel: null };
     expect(textoDeLoQueAmpara(linea)).toBe('No. CV-000123');
+  });
+});
+
+describe('efectivo que pide referencia', () => {
+  const conReferencia: MedioParaCobrar = { ...efectivo, pideReferencia: true };
+  const edicion = () => ({ ...base(), aplicado: { f: '100' } });
+
+  it('muestra el campo con su nombre, lo exige y lo envía', () => {
+    expect(llevaReferencia(conReferencia)).toBe(true);
+    expect(etiquetaDeLaReferencia(conReferencia)).toBe('Número de referencia');
+    expect(erroresDelPago(edicion(), cargos, conReferencia).referencia).toBe('Escriba el número de referencia.');
+    const completa = { ...edicion(), referencia: 'V-12' };
+    expect(erroresDelPago(completa, cargos, conReferencia)).toEqual({});
+    expect(solicitudDePago(completa, cargos, conReferencia).referencia).toBe('V-12');
+  });
+
+  it('si el medio no la pide, el efectivo ni la muestra ni la envía', () => {
+    expect(llevaReferencia(efectivo)).toBe(false);
+    expect(solicitudDePago({ ...edicion(), referencia: 'V-12' }, cargos, efectivo)).not.toHaveProperty('referencia');
   });
 });

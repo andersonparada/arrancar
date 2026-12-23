@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { TEXTOS_DEL_RECIBO } from '../../../dominio/cobros/numero-del-recibo.js';
+import { reciboDeCobroDto } from '../../dto/cobro.dto.js';
 import { EscenarioDeCobros } from '../../../pruebas/escenario-de-cobros.js';
 
 const operador = operadorDePrueba();
@@ -192,5 +194,28 @@ describe('cobro solo con retenciones', () => {
       }),
     );
     expect(cobro.avisos).toContain('Retención indebida: el régimen de la empresa no la admite.');
+  });
+});
+
+describe('clase del recibo de un anticipo en la oficina (§24.8-I)', () => {
+  const anticipo = { anticipo: { naturaleza: 'bien' as const } };
+
+  it('sin cargos es obligatoria: el servidor no supone «cobro»', async () => {
+    const sinClase = e.pedido({ ...anticipo, claseDelSaldoAFavor: undefined });
+    await expect(e.caso().ejecutar(operador, sinClase)).rejects.toMatchObject({
+      codigo: 'clase_del_saldo_obligatoria',
+    });
+    expect(e.cobros.cobros).toHaveLength(0);
+  });
+
+  it.each([
+    ['cobro', 'RC-000001', 'Recibo de cobro'],
+    ['pago_de_control', 'RP-000001', 'Recibo de pago'],
+  ] as const)('con la clase %s sale con su numeración, título y leyenda', async (clase, numero, titulo) => {
+    const cobro = await e.caso().ejecutar(operador, e.pedido({ ...anticipo, claseDelSaldoAFavor: clase }));
+    const fila = (await e.cobros.buscar(cobro.id))!;
+    const recibo = reciboDeCobroDto(fila, { aplicaciones: [], retenciones: [] });
+    expect(recibo).toMatchObject({ claseDeRecibo: clase, numeroImpreso: numero, titulo });
+    expect(recibo.leyenda).toBe(TEXTOS_DEL_RECIBO[clase].leyenda);
   });
 });

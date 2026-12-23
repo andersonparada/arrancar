@@ -41,6 +41,8 @@ export interface PropiedadesDeMovimiento {
   movimientoDeBancoId: string | null;
   movimientoRelacionadoId: string | null;
   claveDeIdempotencia: string | null;
+  /** La huella de lo pedido con esa clave; hoy solo la llevan los pagos en caja. */
+  hashDelContenido: string | null;
   estado: 'vigente' | 'anulada';
 }
 
@@ -54,7 +56,9 @@ export interface DatosParaRegistrarMovimiento extends Omit<
   | 'documentoDeInventarioId'
   | 'movimientoDeBancoId'
   | 'montoEnCentavos'
+  | 'hashDelContenido'
 > {
+  hashDelContenido?: string | null;
   montoEnCentavos: number;
   claseDelMedio: ClaseDeMedio;
   /** De qué tipo es el concepto elegido, si eligió uno. */
@@ -109,6 +113,7 @@ export class MovimientoDeCaja extends Entidad<MovimientoDeCajaId> {
     return new MovimientoDeCaja({
       ...resto,
       id: Identificador.nuevo(),
+      hashDelContenido: resto.hashDelContenido ?? null,
       descripcion: exigirTextoAcotado(datos.descripcion, 200, 'descripcion'),
       referencia: exigirTextoAcotado(datos.referencia, 60, 'referencia'),
       confirmacion: esDeTransito(datos.tipo) ? 'en_transito' : 'no_aplica',

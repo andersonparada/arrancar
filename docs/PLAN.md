@@ -7653,3 +7653,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `/cuentas-por-cobrar/pagos` (permiso `pagos.recibir`), recibos por clase agrupados por pago, y `sustituyeCargos` al
   recibir un documento. Migración `0013_cxc_3b_pago_en_caja`. Decisiones y pendientes en `diseno-ventas-y-caja.md`,
   «CXC-3b, decisiones y pendientes». Las pantallas (cobro en caja y recibos) se programaron el mismo día.
+- **2026-12-22 — CXC-3b, correcciones de la revisión.** El recibo se reimprime como se entregó aunque la deuda se haya
+  trasladado; los ajustes de diferencia menor se trasladan (solo el castigo vigente lo impide); la idempotencia del pago
+  compara el contenido; el anticipo de oficina exige la clase del recibo; el límite de consultas deja auditoría. Se
+  regeneró la `0013` (no estaba en `main`). Respuesta del representante en `diseno-ventas-y-caja.md`, §24.5.

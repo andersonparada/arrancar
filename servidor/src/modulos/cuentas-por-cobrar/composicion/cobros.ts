@@ -11,6 +11,7 @@ import {
 import { NotasDeBancosParaCajaDrizzle } from '../infraestructura/persistencia/notas-de-bancos-para-caja.drizzle.js';
 import { AtenderMovimientoPorCambiar } from '../aplicacion/casos-uso/cobros/atender-movimiento-por-cambiar.js';
 import { ReporteDeAnticiposDeServicioVencidos } from '../aplicacion/casos-uso/cobros/reporte-de-anticipos-vencidos.js';
+import { ObtenerClaseDeReciboSugerida } from '../aplicacion/casos-uso/cobros/obtener-clase-de-recibo-sugerida.js';
 import { RegistrarCobro } from '../aplicacion/casos-uso/cobros/registrar-cobro.js';
 import { CobrosControlador } from '../http/cobros.controlador.js';
 import { rutasDeCobros } from '../http/cobros.rutas.js';
@@ -24,6 +25,7 @@ import {
   RetencionesDelLibroEnMediador,
 } from '../infraestructura/ordenes-de-cobros-en-mediador.js';
 import { AutorizacionesDeOperacionDrizzle } from '../infraestructura/persistencia/autorizaciones-de-operacion.drizzle.js';
+import { ClasesDeFormasDrizzle } from '../infraestructura/persistencia/clases-de-formas.drizzle.js';
 import { ConsultasDeCobrosDrizzle } from '../infraestructura/persistencia/consultas-de-cobros.drizzle.js';
 import { DeudaPorClaseDrizzle } from '../infraestructura/persistencia/deuda-por-clase.drizzle.js';
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
@@ -59,6 +61,18 @@ function dependenciasDeCobrar(lecturas: ConsultasDeCobrosDrizzle) {
   };
 }
 
+function escucharAvisosDeBancos(guardia: ReturnType<typeof guardiaDeFunciones>): void {
+  const atender = new AtenderMovimientoPorCambiar({
+    guardia,
+    cobros: new RepositorioDeCobrosDrizzle(),
+    depositos: new RepositorioDeDepositosDeEfectivoDrizzle(),
+    depositosDeCaja: new NotasDeBancosParaCajaDrizzle(),
+  });
+  mediador.escuchar('cuentas-por-cobrar', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
+    atender.ejecutar(operador, aviso),
+  );
+}
+
 /**
  * Raíz de composición de los cobros: registrar (depósito, nota ligada, solo retenciones y directo), listar, ver, el
  * recibo, el reporte de lo cobrado sin caja ni banco y el de anticipos de servicio vencidos. También atiende el aviso de
@@ -69,21 +83,14 @@ export function rutasDeCobrosComponidas(): FastifyPluginAsync {
   const { reloj } = dependenciasCompartidas();
   const lecturas = new ConsultasDeCobrosDrizzle();
   const paraLeer = { guardia, cobros: lecturas, reloj };
-  const atender = new AtenderMovimientoPorCambiar({
-    guardia,
-    cobros: new RepositorioDeCobrosDrizzle(),
-    depositos: new RepositorioDeDepositosDeEfectivoDrizzle(),
-    depositosDeCaja: new NotasDeBancosParaCajaDrizzle(),
-  });
-  mediador.escuchar('cuentas-por-cobrar', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
-    atender.ejecutar(operador, aviso),
-  );
+  escucharAvisosDeBancos(guardia);
   return rutasDeCobros(
     new CobrosControlador({
       registrar: new RegistrarCobro(dependenciasDeCobrar(lecturas)),
       listar: new ListarCobros(paraLeer),
       obtener: new ObtenerCobro(paraLeer),
       recibo: new ObtenerReciboDeCobro(paraLeer),
+      claseSugerida: new ObtenerClaseDeReciboSugerida({ guardia, formas: new ClasesDeFormasDrizzle() }),
       reporteDeDirectos: new ReporteDeCobrosDirectos(paraLeer),
       reporteDeAnticiposVencidos: new ReporteDeAnticiposDeServicioVencidos(paraLeer),
     }),

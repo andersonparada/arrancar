@@ -20,6 +20,8 @@ export interface MedioParaCobrar {
 export interface OpcionesDePagoEnCaja {
   turnos: TurnoParaCobrar[];
   medios: MedioParaCobrar[];
+  /** La clase de recibo que viene marcada en un anticipo; nula si la empresa vende de las dos o de ninguna. */
+  claseSugerida?: ClaseDeRecibo | null;
 }
 
 /** Lo mínimo para reconocer a un cliente en la caja: su nombre y el final de su NIT. */

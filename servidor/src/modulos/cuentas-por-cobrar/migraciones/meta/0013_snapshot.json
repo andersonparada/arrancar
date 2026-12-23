@@ -1,5 +1,5 @@
 {
-  "id": "b1401850-0b2e-40e9-91fd-e7988e54ffb4",
+  "id": "eb1e05d3-9c3b-4320-b575-394ed8faa00b",
   "prevId": "017f5b50-d548-4f49-854f-e23fa9af3774",
   "version": "7",
   "dialect": "postgresql",
@@ -356,6 +356,22 @@
           ],
           "isUnique": false,
           "where": "\"cuentas_por_cobrar\".\"ajustes_de_saldo\".\"cobro_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ajustes_de_saldo_trasladado_de_idx": {
+          "name": "ajustes_de_saldo_trasladado_de_idx",
+          "columns": [
+            {
+              "expression": "trasladado_de_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"cuentas_por_cobrar\".\"ajustes_de_saldo\".\"trasladado_de_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -8678,6 +8694,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "hash_del_contenido": {
+          "name": "hash_del_contenido",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "estado": {
           "name": "estado",
           "type": "text",
@@ -9198,6 +9220,18 @@
         "movimientos_de_caja_referencia_largo": {
           "name": "movimientos_de_caja_referencia_largo",
           "value": "\"cuentas_por_cobrar\".\"movimientos_de_caja\".\"referencia\" is null or char_length(btrim(\"cuentas_por_cobrar\".\"movimientos_de_caja\".\"referencia\")) between 1 and 60"
+        },
+        "movimientos_de_caja_hash_solo_con_clave": {
+          "name": "movimientos_de_caja_hash_solo_con_clave",
+          "value": "\"cuentas_por_cobrar\".\"movimientos_de_caja\".\"hash_del_contenido\" is null or \"cuentas_por_cobrar\".\"movimientos_de_caja\".\"clave_de_idempotencia\" is not null"
+        },
+        "movimientos_de_caja_pago_con_clave_lleva_hash": {
+          "name": "movimientos_de_caja_pago_con_clave_lleva_hash",
+          "value": "\"cuentas_por_cobrar\".\"movimientos_de_caja\".\"tipo\" <> 'abono_de_cartera' or \"cuentas_por_cobrar\".\"movimientos_de_caja\".\"clave_de_idempotencia\" is null or \"cuentas_por_cobrar\".\"movimientos_de_caja\".\"hash_del_contenido\" is not null"
+        },
+        "movimientos_de_caja_hash_largo": {
+          "name": "movimientos_de_caja_hash_largo",
+          "value": "\"cuentas_por_cobrar\".\"movimientos_de_caja\".\"hash_del_contenido\" is null or char_length(btrim(\"cuentas_por_cobrar\".\"movimientos_de_caja\".\"hash_del_contenido\")) between 1 and 64"
         },
         "movimientos_de_caja_anulacion_completa": {
           "name": "movimientos_de_caja_anulacion_completa",

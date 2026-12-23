@@ -84,6 +84,7 @@ export class EscenarioDeCobros {
       aplicaciones: [],
       retenciones: [],
       retencionesNuevas: [],
+      claseDelSaldoAFavor: 'cobro',
       puedeCobrarDirecto: true,
       ...cambios,
     };

@@ -149,3 +149,94 @@ describe('pago en caja: registrar y reimprimir', () => {
     expect(anular.cuerpo.error.mensaje).toContain('recibo');
   });
 });
+
+const cobrosCon = async (clave: string) =>
+  (
+    await comoPropietario<{ cuantos: number }>(
+      `select count(*)::int as cuantos from cuentas_por_cobrar.cobros c
+       join cuentas_por_cobrar.movimientos_de_caja m on m.id = c.movimiento_de_caja_id
+       where m.clave_de_idempotencia = $1`,
+      [clave],
+    )
+  )[0]!.cuantos;
+
+const anticipo = () =>
+  pago([], '25.00', {
+    claseDelSaldoAFavor: 'pago_de_control',
+    anticipo: { naturaleza: 'servicio', fechaPactadaDePrestacion: '2099-01-31' },
+  });
+
+describe('pago en caja: reintentos y pagos a la vez (§4.7 y §25.4)', () => {
+  it('dos toques de un anticipo dejan un solo cobro, los mismos recibos y ningún hueco en la numeración', async () => {
+    const solicitud = anticipo();
+    const [uno, dos] = await Promise.all([cajero.post(PAGOS, solicitud), cajero.post(PAGOS, solicitud)]);
+    expect([uno.estado, dos.estado], JSON.stringify([uno.cuerpo, dos.cuerpo])).toEqual([201, 201]);
+    expect(dos.cuerpo.recibos).toEqual(uno.cuerpo.recibos);
+    expect(await cobrosCon(solicitud.claveDeIdempotencia)).toBe(1);
+    const siguiente = await cajero.post(PAGOS, anticipo());
+    const numeroDe = (impreso: string) => Number(impreso.split('-').at(-1));
+    expect(numeroDe(siguiente.cuerpo.recibos[0].numeroImpreso)).toBe(numeroDe(uno.cuerpo.recibos[0].numeroImpreso) + 1);
+  });
+
+  it('la misma clave con otro contenido responde 409 sin revelar el pago anterior', async () => {
+    const solicitud = anticipo();
+    expect((await cajero.post(PAGOS, solicitud)).estado).toBe(201);
+    const otra = await cajero.post(PAGOS, { ...solicitud, monto: '26.00' });
+    expect(otra.estado).toBe(409);
+    expect(otra.cuerpo.error).toMatchObject({
+      codigo: 'clave_de_idempotencia_reutilizada',
+      mensaje: 'Este pago ya se registró con otros datos. Revise los pagos del turno antes de cobrar de nuevo',
+    });
+    expect(otra.cuerpo).not.toHaveProperty('recibos');
+  });
+
+  it('dos pagos a la vez al mismo cargo: el segundo se rechaza por el saldo', async () => {
+    const cargoId = await sembrarCargo('40.00', null, '901');
+    const cobrar = () => cajero.post(PAGOS, pago([[cargoId, '40.00']], '40.00'));
+    const respuestas = await Promise.all([cobrar(), cobrar()]);
+    expect(respuestas.map(({ estado }) => estado).sort()).toEqual([201, 400]);
+    const rechazada = respuestas.find(({ estado }) => estado === 400)!;
+    expect(rechazada.cuerpo.error.codigo).toBe('aplicacion_excede_el_saldo');
+  });
+
+  it('un pago con dos recibos cruzado con una venta no se interbloquea', async () => {
+    for (let vuelta = 0; vuelta < 3; vuelta += 1) {
+      const venta = await e.vendedor.post(VENTAS, ventaDe(e, { clienteId }));
+      const formal = await sembrarCargo('10.00', null, `91${vuelta}`);
+      const control = await sembrarCargo('10.00', venta.cuerpo.id as string, `CV-9${vuelta}`);
+      const lineas: Array<[string, string]> = [
+        [formal, '10.00'],
+        [control, '10.00'],
+      ];
+      const [cobrado, vendido] = await Promise.all([
+        cajero.post(PAGOS, pago(lineas, '20.00')),
+        e.vendedor.post(VENTAS, ventaDe(e)),
+      ]);
+      expect([cobrado.estado, vendido.estado], JSON.stringify([cobrado.cuerpo, vendido.cuerpo])).toEqual([201, 201]);
+    }
+  });
+
+  it('las opciones proponen la clase de las formas de venta activas', async () => {
+    expect((await cajero.get(`${PAGOS}/opciones`)).cuerpo.claseSugerida).toBe('pago_de_control');
+  });
+});
+
+describe('pago en caja: límite de consultas (§24.8-N.2)', () => {
+  it('al pasarse varias veces deja una sola entrada de auditoría, sin datos de clientes', async () => {
+    const respuestas = [];
+    for (let i = 0; i < 64; i += 1) respuestas.push(await otroCajero.get(`${PAGOS}/clientes?buscar=ferreter`));
+    expect(respuestas.filter(({ estado }) => estado === 429).length).toBeGreaterThanOrEqual(4);
+    const entradas = await comoPropietario<{ accion: string; anterior: unknown; motivo: string | null }>(
+      `select accion, anterior, motivo from core.auditoria
+       where recurso = 'cuentas-por-cobrar.consultas-de-clientes' and empresa_id = $1`,
+      [e.cuenta.empresaId],
+    );
+    expect(entradas).toEqual([
+      {
+        accion: 'limite_superado',
+        anterior: { consulta: 'buscar-clientes', limite: 60, ventana: '1 minuto' },
+        motivo: null,
+      },
+    ]);
+  });
+});

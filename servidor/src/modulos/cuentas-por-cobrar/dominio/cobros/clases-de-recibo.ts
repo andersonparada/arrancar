@@ -13,13 +13,27 @@ export const claseDeReciboDe = (origen: OrigenDeDocumento): ClaseDeRecibo =>
   origen === 'venta_de_control' ? 'pago_de_control' : 'cobro';
 
 /**
- * La clase del recibo de un cobro de oficina, que es uno solo: la de sus cargos y, sin cargos, la de recibo de cobro.
+ * La clase del recibo de un cobro de oficina, que es uno solo: la de sus cargos y, sin cargos (un anticipo), la que se
+ * eligió (§24.8-I). Nunca se supone.
  * @throws RecibosDeDosClases si abona documentos fiscales y comprobantes de control a la vez.
+ * @throws ClaseDelSaldoObligatoria si no hay cargos y no se eligió.
  */
-export function claseUnicaDeRecibo(cargos: Iterable<Pick<DocumentoPorCobrar, 'origen'>>): ClaseDeRecibo {
+export function claseUnicaDeRecibo(
+  cargos: Iterable<Pick<DocumentoPorCobrar, 'origen'>>,
+  elegida?: ClaseDeRecibo,
+): ClaseDeRecibo {
   const clases = new Set([...cargos].map(({ origen }) => claseDeReciboDe(origen)));
   if (clases.size > 1) throw new RecibosDeDosClases();
-  return clases.values().next().value ?? 'cobro';
+  const clase = clases.values().next().value ?? elegida;
+  if (!clase) throw new ClaseDelSaldoObligatoria();
+  return clase;
+}
+
+/** La clase que se propone para un anticipo: solo si las formas de venta activas son todas de una clase. */
+export function claseSugerida(clasesDeFormasActivas: Iterable<'formal' | 'control'>): ClaseDeRecibo | null {
+  const clases = [...new Set(clasesDeFormasActivas)];
+  if (clases.length !== 1) return null;
+  return clases[0] === 'formal' ? 'cobro' : 'pago_de_control';
 }
 
 /** Lo que lleva cada recibo de un pago en caja: su dinero y lo que abona. */

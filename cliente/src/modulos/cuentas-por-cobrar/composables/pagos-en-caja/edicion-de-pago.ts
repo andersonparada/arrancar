@@ -85,6 +85,14 @@ export function resumenDelPago(edicion: EdicionDePago, cargos: CargoPendiente[])
 
 type Errores = Record<string, string>;
 
+/** El efectivo solo lleva referencia si la empresa la pide en ese medio; los demás medios siempre la ofrecen. */
+export const llevaReferencia = (medio: MedioParaCobrar): boolean => medio.medio !== 'efectivo' || medio.pideReferencia;
+
+export function etiquetaDeLaReferencia(medio: MedioParaCobrar): string {
+  if (medio.medio === 'efectivo') return 'Número de referencia';
+  return medio.medio === 'cheque' ? 'Número del cheque' : 'Número de boleta o referencia';
+}
+
 function erroresDeLosCargos(edicion: EdicionDePago, cargos: CargoPendiente[]): Errores {
   const errores: Errores = {};
   for (const { id, saldo } of cargos) {
@@ -109,7 +117,8 @@ function erroresDelMedio(edicion: EdicionDePago, medio: MedioParaCobrar | null):
   const errores: Errores = {};
   const esCheque = medio.medio === 'cheque';
   if ((medio.pideReferencia || esCheque) && !edicion.referencia.trim()) {
-    errores.referencia = 'Escriba el número del cheque o de la boleta.';
+    errores.referencia =
+      medio.medio === 'efectivo' ? 'Escriba el número de referencia.' : 'Escriba el número del cheque o de la boleta.';
   }
   if (esCheque && !edicion.bancoDelCheque.trim()) errores.bancoDelCheque = 'Escriba el banco del cheque.';
   return errores;
@@ -149,7 +158,7 @@ export function erroresDelPago(
 
 /** La referencia y el banco del cheque, si los hay. */
 function respaldoDelDinero(edicion: EdicionDePago, medio: MedioParaCobrar) {
-  const referencia = textoONulo(edicion.referencia);
+  const referencia = llevaReferencia(medio) ? textoONulo(edicion.referencia) : null;
   const banco = medio.medio === 'cheque' ? textoONulo(edicion.bancoDelCheque) : null;
   return { ...(referencia ? { referencia } : {}), ...(banco ? { bancoDelCheque: banco } : {}) };
 }

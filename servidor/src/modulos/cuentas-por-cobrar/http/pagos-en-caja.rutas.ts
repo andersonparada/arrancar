@@ -1,8 +1,7 @@
-import type { FastifyInstance } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
-import { respuestaDeLimiteExcedido } from '../../core/compartido/http/limite-de-solicitudes.js';
+import type { RegistrarLimiteDeConsultasSuperado } from '../aplicacion/casos-uso/pagos-en-caja/registrar-limite-de-consultas.js';
+import { limitarConsultasDeCaja } from './limite-de-consultas-de-caja.js';
 import type { PagosEnCajaControlador } from './pagos-en-caja.controlador.js';
 import {
   esquemaBuscarClientes,
@@ -16,35 +15,25 @@ const tags = ['Ventas y cobros'];
 const RUTA = '/cuentas-por-cobrar/pagos';
 const PERMISO = 'cuentas-por-cobrar.pagos.recibir';
 
-/** Constante de seguridad: el cajero busca clientes y ve su deuda sin `terceros.ver` ni `cobros.ver` (§24.8-N). */
-const CONSULTAS_POR_MINUTO = 60;
-
-/** Limita por usuario de la sesión las consultas de clientes y deudas, y deja constancia en el registro al pasarse. */
-function limitarConsultas(app: FastifyInstance) {
-  return app.rateLimit({
-    max: CONSULTAS_POR_MINUTO,
-    timeWindow: '1 minute',
-    keyGenerator: (solicitud) => `consultas-de-caja:${contextoDe(solicitud).usuario.id}`,
-    errorResponseBuilder: respuestaDeLimiteExcedido,
-    onExceeded: (solicitud) =>
-      solicitud.log.warn({ usuarioId: contextoDe(solicitud).usuario.id }, 'Límite de consultas de caja superado'),
-  });
+interface PiezasDeLasRutas {
+  controlador: PagosEnCajaControlador;
+  alPasarse: RegistrarLimiteDeConsultasSuperado;
 }
 
 /** Lo que el cajero consulta para cobrar: turnos y medios, clientes y lo que deben. */
-function consultasParaCobrar(controlador: PagosEnCajaControlador): FastifyPluginAsyncZod {
+function consultasParaCobrar({ controlador, alPasarse }: PiezasDeLasRutas): FastifyPluginAsyncZod {
   return async (app) => {
     const recibir = proteger({ permiso: PERMISO });
-    const limite = limitarConsultas(app);
+    const limite = limitarConsultasDeCaja(app, alPasarse);
     app.get(`${RUTA}/opciones`, { schema: { tags }, preHandler: recibir, handler: controlador.opciones });
     app.get(`${RUTA}/clientes`, {
       schema: { tags, querystring: esquemaBuscarClientes },
-      preHandler: [recibir, limite],
+      preHandler: [recibir, limite('buscar-clientes')],
       handler: controlador.clientes,
     });
     app.get(`${RUTA}/clientes/:clienteId/cargos`, {
       schema: { tags, params: esquemaClienteDelPago },
-      preHandler: [recibir, limite],
+      preHandler: [recibir, limite('deuda-del-cliente')],
       handler: controlador.deuda,
     });
   };
@@ -68,9 +57,10 @@ function recibosDeLosPagos(controlador: PagosEnCajaControlador): FastifyPluginAs
 }
 
 /** Recibir el pago de un cliente en la caja y sus recibos. */
-export function rutasDePagosEnCaja(controlador: PagosEnCajaControlador): FastifyPluginAsyncZod {
+export function rutasDePagosEnCaja(piezas: PiezasDeLasRutas): FastifyPluginAsyncZod {
+  const { controlador } = piezas;
   return async (app) => {
-    await app.register(consultasParaCobrar(controlador));
+    await app.register(consultasParaCobrar(piezas));
     await app.register(recibosDeLosPagos(controlador));
     app.post(RUTA, {
       schema: { tags, body: esquemaRegistrarPago },

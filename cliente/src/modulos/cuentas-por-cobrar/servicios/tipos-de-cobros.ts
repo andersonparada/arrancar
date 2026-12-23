@@ -1,3 +1,4 @@
+import type { ClaseDeRecibo } from './tipos-de-pagos-en-caja';
 /** Las formas de cobro que se registran desde la pantalla «Cobrar». */
 export type FormaDeCobro = 'deposito' | 'nota_ligada' | 'solo_retenciones' | 'directo';
 /** Todas las formas con que puede aparecer un cobro ya registrado. */
@@ -147,6 +148,7 @@ export interface SolicitudDeCobro {
   retenciones: { retencionId: string }[];
   retencionesNuevas: RetencionNuevaSolicitada[];
   anticipo?: AnticipoSolicitado;
+  claseDelSaldoAFavor?: ClaseDeRecibo;
 }
 
 /** Un cliente para elegir a quién se le cobra. */

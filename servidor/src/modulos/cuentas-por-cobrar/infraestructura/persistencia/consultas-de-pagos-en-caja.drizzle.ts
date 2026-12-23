@@ -4,7 +4,11 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import { clientes } from '../../../terceros/infraestructura/persistencia/clientes.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type { ClienteParaCobrarEnCajaDto, TurnoParaCobrarDto } from '../../aplicacion/dto/pago-en-caja.dto.js';
-import type { ConsultasDePagosEnCaja, ReciboDeUnPago } from '../../aplicacion/puertos/puertos-de-pagos-en-caja.js';
+import type {
+  ConsultasDePagosEnCaja,
+  PagoConClave,
+  ReciboDeUnPago,
+} from '../../aplicacion/puertos/puertos-de-pagos-en-caja.js';
 import type { MedioDeCajaParaCobrar } from '../../dominio/cobros/medios-de-caja.js';
 import { cajas } from './cajas.tablas.js';
 import { mediosDePago } from './catalogos-de-caja.tablas.js';
@@ -65,9 +69,19 @@ export class ConsultasDePagosEnCajaDrizzle implements ConsultasDePagosEnCaja {
     return filas.map(({ nit, ...fila }) => ({ ...fila, identificador: identificadorParcial(nit) }));
   }
 
-  async delPagoConClave(claveDeIdempotencia: string): Promise<ReciboDeUnPago[]> {
-    const [primero] = await this.recibos(eq(movimientosDeCaja.claveDeIdempotencia, claveDeIdempotencia));
-    return primero ? this.delPagoDelCobro(primero.cobroId) : [];
+  async delPagoConClave(claveDeIdempotencia: string): Promise<PagoConClave | null> {
+    const [movimiento] = await transaccionEnCurso()
+      .select({
+        id: movimientosDeCaja.id,
+        hashDelContenido: movimientosDeCaja.hashDelContenido,
+        registradoPor: movimientosDeCaja.creadoPor,
+      })
+      .from(movimientosDeCaja)
+      .where(eq(movimientosDeCaja.claveDeIdempotencia, claveDeIdempotencia));
+    if (!movimiento) return null;
+    const { id, ...datos } = movimiento;
+    const [primero] = await this.recibos(eq(movimientosDeCaja.id, id));
+    return primero ? { ...datos, recibos: await this.delPagoDelCobro(primero.cobroId) } : null;
   }
 
   async delPagoDelCobro(cobroId: string): Promise<ReciboDeUnPago[]> {
