@@ -8,7 +8,7 @@
     "iniciar": "node --env-file-if-exists=../.env dist/principal.js",
     "verificar": "tsc --noEmit",
     "probar": "vitest run",
-    "probar:cola": "bash ../herramientas/en-cola.sh vitest run",
+    "probar:cola": "bash ../herramientas/seguir-solo.sh \"pruebas-${BD_PRUEBAS:-$PWD}\" bash ../herramientas/en-cola.sh vitest run",
     "bd:generar": "tsx --env-file=../.env scripts/generar-migracion.ts",
     "bd:migrar": "tsx --env-file=../.env src/modulos/core/base-datos/migrar.ts",
     "bd:sembrar": "tsx --env-file=../.env src/modulos/core/base-datos/sembrar.ts",
