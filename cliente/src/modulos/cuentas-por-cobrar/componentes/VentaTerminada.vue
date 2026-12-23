@@ -1,0 +1,32 @@
+<script setup lang="ts">
+import { RouterLink } from 'vue-router';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import type { FormaDelMostrador } from '../servicios/mostrador.api';
+import type { Venta } from '../servicios/ventas.api';
+import ComprobanteDeVenta from './ComprobanteDeVenta.vue';
+
+/** La venta recién registrada en el mostrador: su comprobante y a dónde seguir. */
+defineProps<{ venta: Venta; empresa: string; forma: FormaDelMostrador }>();
+defineEmits<{ nueva: [] }>();
+</script>
+
+<template>
+  <ComprobanteDeVenta
+    :venta="venta"
+    :empresa="empresa"
+    :titulo="forma.tituloDelComprobante"
+    :plantilla="forma.plantilla"
+    :reimpresion="false"
+  >
+    <template #acciones>
+      <BotonBase @click="$emit('nueva')">Nueva venta</BotonBase>
+      <RouterLink
+        v-permiso="'cuentas-por-cobrar.ventas.ver'"
+        class="inline-flex items-center rounded-lg px-4 py-2.5 text-sm font-medium ring-1 ring-tierra-200 dark:ring-tierra-700"
+        :to="{ name: 'cuentas-por-cobrar.venta', params: { ventaId: venta.id } }"
+      >
+        Ver la ficha
+      </RouterLink>
+    </template>
+  </ComprobanteDeVenta>
+</template>

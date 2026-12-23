@@ -1,3 +1,4 @@
+import type { DestinoDeLaMercaderia } from '../../dominio/descarga-de-venta.js';
 import type { LineaPedida } from '../../dominio/calculo-de-lineas.js';
 import type { MotivoAdmitido } from '../../dominio/motivo-y-fecha-de-venta.js';
 import type { PagoPedido } from '../../dominio/pagos-de-venta.js';
@@ -31,6 +32,8 @@ export interface SolicitudDeAnulacion {
   motivo: string;
   /** La autorización de una segunda persona (`anular_venta`), o la autoaprobada de un negocio de una sola persona. */
   autorizacionId: string;
+  /** «¿Volvió la mercadería?»; obligatoria si la venta lleva mercadería (§11.2). */
+  mercaderia?: DestinoDeLaMercaderia | null;
 }
 
 export interface LineaDeVentaDto {
@@ -47,6 +50,8 @@ export interface LineaDeVentaDto {
   descuento: string;
   total: string;
   claseFiscal: string;
+  /** `pendiente`: se vendió sin existencia y está por descargar. */
+  estadoDeDescarga: string;
 }
 
 export interface PagoDeVentaDto {
@@ -91,4 +96,6 @@ export interface VentaDto {
   vendidaPorUsuario: string;
   lineas: LineaDeVentaDto[];
   pagos: PagoDeVentaDto[];
+  /** Solo al anular: lo que quien anula debe saber sobre la mercadería. */
+  avisos?: string[];
 }

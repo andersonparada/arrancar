@@ -2,13 +2,15 @@ import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiAutorizaciones } from '../servicios/autorizaciones.api';
-import { apiVentas, type Venta } from '../servicios/ventas.api';
+import { apiVentas, type DestinoDeLaMercaderia, type Venta } from '../servicios/ventas.api';
 import type { Credenciales } from './usar-cobro';
 import { esDelPasado, hoyLocal } from './anulacion-del-pasado';
 import { hashDeLaOperacion } from './hash-de-autorizacion';
 
 export interface DatosDeLaAnulacion extends Credenciales {
   motivo: string;
+  /** `null` si la venta no lleva mercadería. */
+  mercaderia: DestinoDeLaMercaderia | null;
 }
 
 /** Pide la autorización de quien autoriza, ligada a esta venta, y con ella anula. @returns la venta y si fue autoaprobada. */
@@ -27,7 +29,8 @@ async function anularConAutorizacion(origen: Venta, datos: DatosDeLaAnulacion) {
     hashDeOperacion: await hashDeLaOperacion(operacion),
     delPasado: esDelPasado(origen, hoyLocal()),
   });
-  return { venta: await apiVentas.anular(origen.id, motivo.trim(), autorizacionId), autoaprobada };
+  const anulacion = { motivo: motivo.trim(), autorizacionId, mercaderia: datos.mercaderia };
+  return { venta: await apiVentas.anular(origen.id, anulacion), autoaprobada };
 }
 
 /**

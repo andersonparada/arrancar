@@ -1,19 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { RouterLink } from 'vue-router';
-import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
-import ComprobanteDeVenta from '../componentes/ComprobanteDeVenta.vue';
+import AvisoDeExistencias from '../componentes/AvisoDeExistencias.vue';
 import EncabezadoDelMostrador from '../componentes/EncabezadoDelMostrador.vue';
 import EstadoDelMostrador from '../componentes/EstadoDelMostrador.vue';
 import PantallaBloqueada from '../componentes/PantallaBloqueada.vue';
 import VentaEnCurso from '../componentes/VentaEnCurso.vue';
 import VentanasDelMostrador from '../componentes/VentanasDelMostrador.vue';
+import VentaTerminada from '../componentes/VentaTerminada.vue';
 import { usarMostrador } from '../composables/usar-mostrador';
 import { VENTANAS_CUENTAS_POR_COBRAR as textos } from '../textos';
 
 const mostrador = usarMostrador();
-const { sesion, catalogo, puesto, carrito, busqueda, cobro, bloqueo } = mostrador;
+const { sesion, catalogo, puesto, carrito, busqueda, cobro, bloqueo, existencia } = mostrador;
 const { cobroAbierto, productoConDescuento, nuevaVenta } = mostrador;
 const cajas = computed(() => catalogo.datos.value.cajas);
 const listo = computed(() => puesto.puedeVender.value && !catalogo.cargando.value);
@@ -26,25 +25,13 @@ const listo = computed(() => puesto.puedeVender.value && !catalogo.cargando.valu
       :titulo="textos.mostrador.titulo"
       :descripcion="textos.mostrador.descripcion"
     />
-    <ComprobanteDeVenta
+    <VentaTerminada
       v-if="cobro.venta.value && puesto.forma.value"
       :venta="cobro.venta.value"
       :empresa="sesion.empresa?.nombre ?? ''"
-      :titulo="puesto.forma.value.tituloDelComprobante"
-      :plantilla="puesto.forma.value.plantilla"
-      :reimpresion="false"
-    >
-      <template #acciones>
-        <BotonBase @click="nuevaVenta">Nueva venta</BotonBase>
-        <RouterLink
-          v-permiso="'cuentas-por-cobrar.ventas.ver'"
-          class="inline-flex items-center rounded-lg px-4 py-2.5 text-sm font-medium ring-1 ring-tierra-200 dark:ring-tierra-700"
-          :to="{ name: 'cuentas-por-cobrar.venta', params: { ventaId: cobro.venta.value.id } }"
-        >
-          Ver la ficha
-        </RouterLink>
-      </template>
-    </ComprobanteDeVenta>
+      :forma="puesto.forma.value"
+      @nueva="nuevaVenta"
+    />
     <template v-else>
       <EncabezadoDelMostrador
         v-if="cajas.length > 0"
@@ -56,6 +43,13 @@ const listo = computed(() => puesto.puedeVender.value && !catalogo.cargando.valu
         :es-directa="puesto.esDirecta.value"
         @bloquear="bloqueo.bloquear"
       />
+      <AvisoDeExistencias
+        v-if="listo"
+        :caja-id="puesto.cajaId.value"
+        :existencias="existencia.existencias.value"
+        :fallo="existencia.fallo.value"
+        @reintentar="existencia.recargar"
+      />
       <VentaEnCurso
         v-if="listo"
         v-model:texto="busqueda.texto.value"
@@ -66,9 +60,12 @@ const listo = computed(() => puesto.puedeVender.value && !catalogo.cargando.valu
         :pausado="cobroAbierto"
         :lineas="carrito.lineas.value"
         :totales="carrito.totales.value"
-        :problema="carrito.problema.value"
+        :problema="existencia.problema.value"
+        :estados="existencia.estados.value"
+        :detalles="existencia.detalles.value"
         :puede-cobrar="listo"
-        @elegir="carrito.agregar"
+        @elegir="existencia.elegir"
+        @lote="carrito.cambiarLote"
         @leido="busqueda.leerCodigo"
         @sumar="carrito.sumar"
         @cantidad="carrito.cambiarCantidad"

@@ -9,7 +9,7 @@ import { categoriasDe, productoPorCodigo, productosDelMostrador } from './reglas
  */
 export function usarBusquedaDeProductos(
   productos: Ref<ProductoDelMostrador[]>,
-  alElegir: (producto: ProductoDelMostrador) => void,
+  alElegir: (producto: ProductoDelMostrador) => boolean,
 ) {
   const avisos = usarAvisos();
   const texto = ref('');
@@ -19,8 +19,7 @@ export function usarBusquedaDeProductos(
   function leerCodigo(codigo: string): void {
     const producto = productoPorCodigo(productos.value, codigo);
     if (!producto) return avisos.error(`No hay un producto con el código ${codigo}. Búsquelo por nombre.`);
-    alElegir(producto);
-    avisos.info(`Se sumó ${producto.nombre}.`);
+    if (alElegir(producto)) avisos.info(`Se sumó ${producto.nombre}.`);
   }
 
   return {

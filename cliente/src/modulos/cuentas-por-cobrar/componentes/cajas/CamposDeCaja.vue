@@ -21,7 +21,12 @@ const edicion = defineModel<EdicionDeCaja>({ required: true });
       v-model="edicion.nombre"
       etiqueta="Nombre"
       requerido
-      ayuda="Como la conocen los cajeros, por ejemplo «Caja del mostrador»."
+      :solo-lectura="edicion.directa"
+      :ayuda="
+        edicion.directa
+          ? 'La caja de venta directa no cambia de nombre ni se inactiva.'
+          : 'Como la conocen los cajeros, por ejemplo «Caja del mostrador».'
+      "
       :error="errores.nombre"
     />
     <CampoSelector
@@ -42,6 +47,7 @@ const edicion = defineModel<EdicionDeCaja>({ required: true });
       Solo hace falta si esta caja vende lo que descuenta existencias.
     </p>
     <CampoInterruptor
+      v-if="!edicion.directa"
       v-model="edicion.activa"
       etiqueta="Activa"
       descripcion="Una caja inactiva no abre turnos nuevos. Si tiene un turno abierto, ciérrelo antes."

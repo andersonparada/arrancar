@@ -14,6 +14,7 @@ import type {
   NumeracionesParaVender,
   RepositorioDeVentas,
 } from '../../puertos/puertos-de-ventas.js';
+import type { LecturasDeInventarios, OrdenesDeInventarios } from '../../puertos/puertos-de-descarga.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 /** El recurso con que se auditan y se publican las ventas. */
@@ -43,4 +44,7 @@ export interface DependenciasDeVentas {
   accesos: ConsultasDeAccesosACajas;
   /** Antes de anular una venta, avisa a los módulos que la ligan. */
   avisos: AvisosDeVenta;
+  /** Las órdenes a Inventarios y lo que se lee de él. */
+  ordenes: OrdenesDeInventarios;
+  inventarios: LecturasDeInventarios;
 }

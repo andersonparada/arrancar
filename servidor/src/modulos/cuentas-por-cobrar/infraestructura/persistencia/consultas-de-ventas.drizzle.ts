@@ -86,6 +86,7 @@ export class ConsultasDeVentasDrizzle implements ConsultasDeVentas {
       descuento: fila.descuento,
       total: fila.total,
       claseFiscal: fila.claseFiscal,
+      estadoDeDescarga: fila.estadoDeDescarga,
     }));
   }
 

@@ -16,7 +16,10 @@ export function usarListaDeProductos() {
   const hayFiltro = computed(() => !!filtro.value.texto.trim() || !!filtro.value.tipo || filtro.value.soloActivos);
   const limpiarFiltro = () => (filtro.value = { texto: '', tipo: null, soloActivos: false });
 
+  const verPorVincular = () => (filtro.value = { texto: '', tipo: 'bien_sin_existencia', soloActivos: true });
+
   return {
+    verPorVincular,
     registros,
     visibles,
     cargando,

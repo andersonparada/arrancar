@@ -1,0 +1,88 @@
+import type { Operador } from '../../core/compartido/aplicacion/operador.js';
+import type { UnidadDeTrabajo } from '../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import { ErrorEsperado } from '../../core/compartido/dominio/errores.js';
+import '../../core/contratos/inventarios.contratos.js';
+import { ModuloNoDisponible } from '../../core/mediador/aplicacion/errores.js';
+import { mediador } from '../../core/mediador/contexto.js';
+import type {
+  AnulacionDeSalida,
+  DevolucionDeSalida,
+  OrdenesDeInventarios,
+  PedidoDeSalida,
+  ResultadoDeSalida,
+} from '../aplicacion/puertos/puertos-de-descarga.js';
+import { RequiereInventarios } from '../dominio/errores-de-descarga.js';
+
+const MODULO = 'cuentas-por-cobrar';
+
+const tieneCodigo = (error: unknown, codigo: string): error is ErrorEsperado =>
+  error instanceof ErrorEsperado && error.codigo === codigo;
+
+/** Las órdenes de la venta a Inventarios, por el mediador y en la transacción de quien las pide. */
+export class OrdenesDeVentaEnMediador implements OrdenesDeInventarios {
+  constructor(private readonly unidadDeTrabajo: UnidadDeTrabajo) {}
+
+  /** En un punto de guardado: si no alcanza la existencia se deshace solo la orden. */
+  async registrarSalida(operador: Operador, pedido: PedidoDeSalida): Promise<ResultadoDeSalida> {
+    const { ventaId, ...datos } = pedido;
+    try {
+      const respuesta = await this.enviando(() =>
+        this.unidadDeTrabajo.aislar(() =>
+          mediador.enviar(operador, 'inventarios.registrar_salida_por_venta', {
+            ...datos,
+            origen: { modulo: MODULO, documentoId: ventaId },
+          }),
+        ),
+      );
+      return {
+        tipo: 'hecha',
+        documentoId: respuesta.documentoId,
+        costoCentavos: respuesta.costoCentavos,
+        costosPorRenglon: respuesta.porLinea.map((linea) => linea.costoCentavos),
+      };
+    } catch (error) {
+      if (!tieneCodigo(error, 'existencia_negativa')) throw error;
+      const { articuloId = null } = (error.detalles ?? {}) as { articuloId?: string };
+      return { tipo: 'sin_existencia', articuloId };
+    }
+  }
+
+  async anularSalida(operador: Operador, { ventaId, motivo }: AnulacionDeSalida): Promise<boolean> {
+    try {
+      await this.enviando(() =>
+        this.unidadDeTrabajo.aislar(() =>
+          mediador.enviar(operador, 'inventarios.anular_documento_de_origen', {
+            origen: { modulo: MODULO, documentoId: ventaId },
+            clase: 'salida_por_venta',
+            motivo,
+          }),
+        ),
+      );
+      return true;
+    } catch (error) {
+      if (tieneCodigo(error, 'mes_cerrado')) return false;
+      throw error;
+    }
+  }
+
+  async devolverSalida(operador: Operador, { ventaId, fecha, motivo, renglones }: DevolucionDeSalida): Promise<void> {
+    await this.enviando(() =>
+      mediador.enviar(operador, 'inventarios.registrar_devolucion_de_venta', {
+        origen: { modulo: MODULO, documentoId: ventaId },
+        fecha,
+        observaciones: motivo,
+        renglones,
+      }),
+    );
+  }
+
+  /** Con el módulo Inventarios desactivado se falla cerrado: nunca se da por descargado o devuelto. */
+  private async enviando<Respuesta>(orden: () => Promise<Respuesta>): Promise<Respuesta> {
+    try {
+      return await orden();
+    } catch (error) {
+      if (error instanceof ModuloNoDisponible) throw new RequiereInventarios();
+      throw error;
+    }
+  }
+}

@@ -21,6 +21,7 @@ import {
   opcionesDeConceptos,
   tiposDisponibles,
 } from '../../composables/productos/opciones-de-producto';
+import { controlaExistencias } from '../../composables/control-de-existencias';
 import { usarOpcionesDeProducto } from '../../composables/productos/usar-opciones-de-producto';
 import ComponentesDelCombo from './ComponentesDelCombo.vue';
 
@@ -40,7 +41,7 @@ const opcionesDeConcepto = computed(() =>
   opcionesDeConceptos(conceptos.value ?? [], edicion.value.conceptoDeIngresoId),
 );
 const opcionesDeTipo = computed(() =>
-  opcionesDeLista(tiposDisponibles(sesion.moduloActivo('inventarios'), edicion.value.tipo), false),
+  opcionesDeLista(tiposDisponibles(controlaExistencias(sesion), edicion.value.tipo), false),
 );
 const opcionesDeDescarga = computed(() =>
   opcionesDeLista(descargasDisponibles(sesion.moduloActivo('produccion'), edicion.value.descarga), false),

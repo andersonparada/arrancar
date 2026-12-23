@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   decimalObligatorio,
+  idObligatorio,
   idOpcional,
   opcionObligatoria,
   opcionOpcional,
@@ -10,6 +11,7 @@ import {
 
 /** Los componentes de un combo caben en un combo corriente; el tope evita solicitudes desmedidas. */
 const MAXIMO_DE_COMPONENTES = 50;
+const MAXIMO_DE_PRODUCTOS_POR_CAMBIO = 500;
 
 const esquemaComponente = z.object({ productoId: z.uuid(), cantidad: decimalObligatorio(4) });
 
@@ -30,5 +32,13 @@ export const esquemaProducto = z.object({
 
 export const esquemaParamsProducto = z.object({ productoId: z.uuid() });
 
+export const esquemaVenderSinControl = z.object({
+  productoIds: z.array(z.uuid()).min(1, 'Elija al menos un producto.').max(MAXIMO_DE_PRODUCTOS_POR_CAMBIO),
+});
+
+export const esquemaVincularArticulo = z.object({ articuloId: idObligatorio() });
+
 export type ProductoSolicitado = z.infer<typeof esquemaProducto>;
+export type VenderSinControlSolicitado = z.infer<typeof esquemaVenderSinControl>;
+export type VincularArticuloSolicitado = z.infer<typeof esquemaVincularArticulo>;
 export type ParamsProducto = z.infer<typeof esquemaParamsProducto>;

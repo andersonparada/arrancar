@@ -2,11 +2,11 @@ import { deCentavos } from '../../core/compartido/dominio/centavos.js';
 import {
   DescuentoSobreElMaximo,
   LineaSinPrecio,
-  ProductoConDescarga,
   ProductoNoVendible,
   ProductoPorVincular,
   VentaInvalida,
 } from './errores-de-ventas.js';
+import { RequiereInventarios, RequiereProduccion } from './errores-de-descarga.js';
 import {
   cantidadComoTexto,
   cantidadEnDiezmilesimas,
@@ -46,6 +46,8 @@ export interface LineaPedida {
   productoId: string;
   cantidad: string;
   descuento: DescuentoPedido | null;
+  /** El lote que se vende, si el artículo maneja lotes. */
+  loteId?: string | null;
 }
 
 /** Los topes de descuento de la empresa, en centésimas de punto porcentual (10 % = 1000). */
@@ -63,6 +65,8 @@ export interface LineaCalculada {
   tipo: TipoDeProducto;
   descarga: DescargaDeProducto;
   articuloId: string | null;
+  /** Solo de la línea pedida; no se guarda en la venta. */
+  loteId: string | null;
   cantidad: string;
   precioUnitario: string;
   descuento: string;
@@ -84,19 +88,21 @@ export interface CalculoDeVenta {
 
 export interface OpcionesDeCalculo {
   topes: TopesDeDescuento;
-  /** La empresa controla existencias: un bien sin existencia debe vincularse a un artículo antes de venderse. */
+  /**
+   * La empresa controla existencias: se venden artículos y platillos (que descargan) y un bien sin existencia debe
+   * vincularse a un artículo antes de venderse. Sin control, lo que descarga no se ofrece (§24.2).
+   */
   controlaExistencias: boolean;
 }
 
-/** Revisa que el producto (y los componentes de un combo) se pueda vender sin descargar existencias. */
+/** Revisa que el producto (y los componentes de un combo) se pueda vender según lo que la empresa usa. */
 export function exigirVendible(
   producto: ProductoParaVender,
   { controlaExistencias }: { controlaExistencias: boolean },
 ) {
   if (!producto.activo) throw new ProductoNoVendible(`El producto «${producto.nombre}» está inactivo.`);
-  if (producto.tipo === 'articulo' || producto.tipo === 'platillo') {
-    throw new ProductoConDescarga(`«${producto.nombre}» descarga existencias: todavía no se vende con este paso.`);
-  }
+  if (producto.descarga !== 'ninguna' && !controlaExistencias) throw new RequiereInventarios(producto.nombre);
+  if (producto.descarga === 'receta') throw new RequiereProduccion(producto.nombre);
   if (producto.tipo === 'bien_sin_existencia' && controlaExistencias) {
     throw new ProductoPorVincular(`«${producto.nombre}» debe vincularse a un artículo antes de venderse.`);
   }
@@ -128,6 +134,7 @@ function lineaDe(producto: ProductoParaVender, cantidad: number, totalEnCentavos
     tipo: producto.tipo,
     descarga: producto.descarga,
     articuloId: producto.articuloId,
+    loteId: null,
     cantidad: cantidadComoTexto(cantidad),
     precioUnitario: deCentavos(producto.precioEnCentavos),
     total: deCentavos(totalEnCentavos),
@@ -158,7 +165,7 @@ export class CalculoDeLineas {
   constructor(private readonly opciones: OpcionesDeCalculo) {}
 
   /**
-   * @throws ProductoNoVendible, ProductoConDescarga o ProductoPorVincular si algo no se puede vender con este paso.
+   * @throws ProductoNoVendible, ProductoPorVincular, RequiereInventarios o RequiereProduccion si algo no se puede vender.
    * @throws LineaSinPrecio si el producto no tiene precio mayor que cero.
    * @throws DescuentoSobreElMaximo si un descuento pasa del máximo o deja la línea sin total.
    * @throws VentaInvalida si una cantidad o un descuento no tienen el formato pedido.
@@ -193,7 +200,11 @@ export class CalculoDeLineas {
     const bruto = importeBruto(producto.precioEnCentavos, cantidad);
     const { enCentavos, sobreElTope } = descuentoDeLinea(pedida.descuento, bruto, this.opciones.topes);
     const total = bruto - enCentavos;
-    const padre = { ...lineaDe(producto, cantidad, total), descuentoEnCentavos: enCentavos };
+    const padre = {
+      ...lineaDe(producto, cantidad, total),
+      loteId: pedida.loteId ?? null,
+      descuentoEnCentavos: enCentavos,
+    };
     const hijos = producto.tipo === 'combo' ? componentesDelCombo(producto, cantidad, total) : [];
     return { bruto, descuento: enCentavos, sobreElTope, filas: [padre, ...hijos] };
   }

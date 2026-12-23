@@ -64,6 +64,16 @@ export class ApiProductos {
     return this.http.reemplazar<Producto>(`${RUTA}/${id}`, datos);
   }
 
+  /** Con el control de existencias apagado: pasan a bien sin existencia, todos o ninguno. */
+  venderSinControl(productoIds: string[]) {
+    return this.http.crear<Producto[]>(`${RUTA}/vender-sin-control`, { productoIds });
+  }
+
+  /** Con el control encendido: un bien sin existencia pasa a descargar de un artículo. */
+  vincularArticulo(id: string, articuloId: string) {
+    return this.http.crear<Producto>(`${RUTA}/${id}/vincular-articulo`, { articuloId });
+  }
+
   eliminar(id: string) {
     return this.http.eliminar(`${RUTA}/${id}`);
   }

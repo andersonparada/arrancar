@@ -5,6 +5,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import AvisosDeLaVenta from '../componentes/AvisosDeLaVenta.vue';
 import ComprobanteDeVenta from '../componentes/ComprobanteDeVenta.vue';
 import VentanaDeAnulacion from '../componentes/VentanaDeAnulacion.vue';
 import { usarFichaDeVenta } from '../composables/usar-ficha-de-venta';
@@ -25,6 +26,7 @@ const volver = { texto: `Volver a ${textos.mostrador.titulo}`, ruta: { name: 'cu
       :descripcion="venta.estado === 'anulada' ? 'Venta anulada' : 'Venta de contado, comprobante de control'"
       :volver="volver"
     />
+    <AvisosDeLaVenta :venta="venta" />
     <ComprobanteDeVenta
       :venta="venta"
       :empresa="sesion.empresa?.nombre ?? ''"

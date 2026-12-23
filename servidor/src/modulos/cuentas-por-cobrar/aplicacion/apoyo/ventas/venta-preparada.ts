@@ -45,6 +45,8 @@ export interface VentaPreparada {
   turnoId: string | null;
   forma: Readonly<PropiedadesDeForma>;
   calculo: CalculoDeVenta;
+  /** Qué hacer con lo que no tenga existencia. */
+  sinExistencia: 'bloquear' | 'descarga_pendiente';
   pagos: PagoCalculado[];
   fecha: FechaDeVenta;
   retrofecha: RetrofechaDeVenta | null;

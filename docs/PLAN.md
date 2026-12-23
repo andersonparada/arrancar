@@ -7649,3 +7649,16 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   fecha (no por el `periodo` de sus cuotas) y el costo de una división anulada no cuenta en ningún corte: antes el origen perdía
   costo que nadie recibía. Se agregaron las pruebas 6 y 8 por la API. Detalle en el mismo documento, «CT-ORI-b, divisiones en el
   corte y pruebas 6 y 8».
+- **2026-12-22 — VCJ-4i (Ventas y cobros, servidor): venta con descarga de Inventarios.** Se venden artículos, platillos y combos
+  con existencia; la venta ordena la salida a Inventarios (sin escribir sus tablas), deja «por descargar» lo que no alcanza o la
+  bloquea según la empresa, y al anular pregunta si volvió la mercadería. Existencias para el mostrador, «vender sin control» y
+  «vincular a un artículo». A la caja directa ahora se le asigna bodega. Sin migraciones. Decisiones y pendientes en
+  `diseno-ventas-y-caja.md` (nota «VCJ-4i» al final de §24.5).
+- **2026-12-22 — VCJ-4i (Ventas y cobros, cliente).** Existencias, lotes y avisos en el Mostrador; «¿volvió la mercadería?» al anular;
+  «Vender sin control de existencia» en lote y «Vincular a un artículo»; bodega de la caja directa (nota «VCJ-4i: pantallas» en
+  `diseno-ventas-y-caja.md` §24.5). Pendiente del servidor: aviso `usuario_sin_bodega_de_la_caja` al asignar y la ruta del mostrador para
+  quien solo tiene `ventas.crear`.
+- **2026-12-22 — VCJ-4i, correcciones de la revisión.** Lote vencido: no se preselecciona ni se vende (`lote_vencido`). Anular sin que
+  vuelva la mercadería pide la causa concreta y avisa que la salida por venta sigue en Inventarios hasta **VCJ-4j** (nuevo; antes de la
+  primera empresa en producción). Se corrigió la devolución de quien no ve la bodega (`usuario_sin_bodega_de_la_caja`). Respuesta del
+  representante del usuario en `diseno-ventas-y-caja.md` §24.5.
