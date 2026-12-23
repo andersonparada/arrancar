@@ -109,23 +109,17 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   generador 6 / 55.
 - **Suite s41 (2026-12-23, 6 workers, con los agentes trabajando): 30 minutos** (la s40 tardó 77), con las herramientas nuevas. Dos fallos, los dos del cambio
   de `vaciarTablas` (dos pruebas leían la auditoría sin orden), ya corregidos en `integracion-b`. **Nada sube a `main` hasta que la s42 salga en verde.**
-- **En marcha (2026-12-23, madrugada): seis tandas, los diseños y las revisiones de seguridad a la vez**, copias en `herramientas/`:
-  - `arrancar-tanda-2026-12-22k.js` (flujo `wf_00747ea5-627`): le queda VCJ-8, en su tercera y última ronda de corrección.
-  - **Unidos en `integracion-b`, a la espera de la suite s42:** QA-R, CT-INV-bc, las herramientas de pruebas y **CXC-6 con CXC-6c** (saldos iniciales de
-    clientes, cuenta de apertura y cierre de la carga; Ventas y cobros `0017` y `0018`).
-  - `arrancar-tanda-2026-12-22l.js` (flujo `wf_91a848cf-77d`, estado en `estado-2026-12-22l.json`): PL-8g (cuarta ronda) y luego PL-10d; CT-ORI-f; CXC-5 y luego
-    CXC-8; VCJ-6 y luego VCJ-7; CU-CT-c; CU-5de, luego CU-7h y luego CU-AR.
-  - `arrancar-tanda-2026-12-22n.js` (flujo `wf_23a8cea0-0b0`): VCJ-4j, CXC-7, CXC-1s y PL-CU, los cuatro con sus pantallas hechas y en revisión.
-  - `arrancar-tanda-2026-12-22o.js` (flujo `wf_c2071e60-20a`): CT-ORI-g y luego AF-3d; INV-5d, que se parte en INV-5d (servidor) e INV-5dc (pantallas); INV-SF e
-    INV-SFc; QA-R2.
-  - `arrancar-tanda-2026-12-23p.js` (flujo `wf_2721f4df-2af`): AB-8 y AUD-1 (motivo al cambiar los controles de cada módulo), hechos y en revisión.
-  - `arrancar-tanda-2026-12-23q.js` (flujo `wf_ff0a6d9a-152`): LV-9 (mes en que se resta la retención de IVA; servidor y pantallas) y CP-FI (mover la fecha de
-    inicio con pagos de saldos iniciales).
-  - Flujo `wf_f84e9301-b30`: diseños de datos de CXC-4d, CU-5g (se parte en CU-5g y CU-5gc) y CU-9d, validados antes de programar. Flujo `wf_26ac69ef-530`:
-    revisión independiente de las herramientas de pruebas; lo del vaciado y el paquete ya se corrigió, falta lo de las colas y los fallos con muchas trazas.
-  - **Revisiones de `seguridad` pedidas aparte:** la política de la venta directa (VCJ-8) y la función `turno_con_el_cheque` (CXC-5) tienen visto bueno, con
-    condiciones y código ya probado en `herramientas/al-unir/vcj-8.md` y `al-unir/cxc-5.md`: **se aplican al unir**. Falta la excepción a S-21 de VCJ-4j (anular
-    desde Inventarios lo que dejó una venta anulada). De la de CXC-5 sale el paso **R-6** del núcleo (`diseno-rls-de-core.md`).
+- **En `main` (2026-12-23, suite s42, 23 min):** QA-R, CT-INV-bc, las herramientas de pruebas y CXC-6 con CXC-6c (saldos iniciales de clientes, cuenta de apertura y
+  cierre de la carga; Ventas y cobros `0017` y `0018`). Servidor 2,454 archivos / 20,522 pruebas; cliente 851 / 6,124; generador 6 / 55.
+- **En marcha (2026-12-23, 08:20): una sola tanda, `herramientas/arrancar-tanda-2026-12-23s.js`** (flujo `wf_b1f4f159-003`, estado en `estado-2026-12-23.json`). Continúa lo que
+  cortó el límite semanal de uso a las 02:40; lo que estaba sin confirmar quedó en commits «WIP a media corrección» de cada rama:
+  - Se corrigen y revisan: PL-8g, VCJ-8, VCJ-6, CXC-5, VCJ-4j, CXC-7, CXC-1s, PL-CU, AB-8 y AUD-1. Solo se revisan: CU-CT-c, CU-5de y CT-ORI-f. Se termina QA-R2.
+  - Se programan: INV-5d e INV-SF (diseño ya validado), CT-ORI-g y luego AF-3d, LV-9, CP-FI y R-6; y, al aprobarse su anterior, PL-10d, VCJ-7, CXC-8, CU-7h y CU-AR.
+  - Se corrige y valida el diseño de CXC-4d, CU-5g y CU-9d; este último se programa enseguida.
+  - **Al unir:** condiciones de `seguridad` con código ya probado en `herramientas/al-unir/` (`vcj-8.md`, `cxc-5.md`, `vcj-4j.md`). CU-CT-c: correr antes la medición de volumen
+    (`MEDIR_SALIDAS=1000`). CU-CT-c (`0062` a `0066`) y CU-5de (`0062`) chocan en Cultivos.
+  - **Herramientas de pruebas:** la revisión independiente terminó; falta aplicar sus arreglos (`al-unir/herramientas-revision.json`). El más importante: una ruta de prueba mal
+    escrita no se corre y la corrida sale en verde.
   - **Paso nuevo CXC-4g:** dar salida al dinero guardado sin caja ni banco (al banco, a un gasto, al dueño, a un fondo de caja, otra). Lo pidió el diseño de
     CXC-4d; necesita su propio diseño con contador y seguridad, va detrás de CXC-3e y antes o junto con CXC-4e.
   - **Para retomar si se corta:** ver con `herramientas/avance.py <flujo>` en qué quedó cada paso, guardar lo de sus worktrees y escribir una tanda
