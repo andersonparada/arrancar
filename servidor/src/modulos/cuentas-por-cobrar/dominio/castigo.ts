@@ -77,6 +77,16 @@ export function exigirMontoDeRecuperacion(
   if (montoCentavos > disponible) throw new RecuperacionExcedeElCastigo(disponible);
 }
 
+/**
+ * En ningún corte lo recuperado pasa de lo castigado, contando las recuperaciones anuladas hasta su día de anulación:
+ * `desde` es el primer día en que el monto cabe. @throws FechaDeAplicacionInvalida
+ */
+export function exigirRecuperableA(fecha: string, desde: string | null): void {
+  if (desde === null || fecha >= desde) return;
+  const mensaje = `Ese monto ya estaba recuperado a esa fecha. Use el ${desde.split('-').reverse().join('/')} o una posterior.`;
+  throw new FechaDeAplicacionInvalida(desde, null, mensaje);
+}
+
 /** Anular una recuperación quita saldo: no se puede si ese saldo ya se cobró o se perdonó. */
 export function exigirRecuperacionSinCobrar(recuperacion: Recuperacion, saldoCentavos: number): void {
   if (recuperacion.montoCentavos > saldoCentavos) throw new RecuperacionYaCobrada(saldoCentavos);

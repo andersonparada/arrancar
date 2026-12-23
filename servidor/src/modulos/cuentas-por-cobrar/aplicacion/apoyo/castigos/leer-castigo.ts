@@ -3,7 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { Castigo } from '../../../dominio/castigo.js';
 import { CastigoNoVigente } from '../../../dominio/errores-de-castigos.js';
 import type { DocumentoPorCobrar } from '../../../dominio/documento-por-cobrar.js';
-import { castigoDto, type CastigoDto } from '../../dto/castigo.dto.js';
+import { castigoDto, type CastigoDto, type EntornoDelAviso } from '../../dto/castigo.dto.js';
 import type { DependenciasDeCastigos } from './dependencias-de-castigos.js';
 
 type Lectura = Pick<DependenciasDeCastigos, 'lecturas' | 'castigos' | 'empresa'>;
@@ -13,7 +13,17 @@ export async function leerCastigo(piezas: Lectura, operador: Operador, id: strin
   const castigo = await piezas.lecturas.buscar(id);
   if (!castigo) throw new RecursoNoEncontrado('El castigo');
   const recuperaciones = await piezas.castigos.recuperaciones([id]);
-  return castigoDto(castigo, recuperaciones, await piezas.empresa.estaInscrita(operador.empresaId));
+  return castigoDto(castigo, recuperaciones, await entornoDelAviso(piezas, operador));
+}
+
+export async function entornoDelAviso(
+  { empresa }: Pick<DependenciasDeCastigos, 'empresa'>,
+  operador: Operador,
+): Promise<EntornoDelAviso> {
+  return {
+    inscrita: await empresa.estaInscrita(operador.empresaId),
+    libroDeComprasActivo: await empresa.libroDeComprasActivo(operador.cuentaId),
+  };
 }
 
 export interface CastigoBloqueado {

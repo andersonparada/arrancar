@@ -3,16 +3,34 @@ import { avisosDelCastigo, avisosDeLaRecuperacion } from './avisos-de-castigo.js
 import { claseDelCargo, exigirMontoDeRecuperacion, type Castigo, type Recuperacion } from './castigo.js';
 
 describe('avisos según la clase del cargo (§24.8-G)', () => {
-  it('lo fiscal dice qué pasa con el IVA y con el ISR de su régimen', () => {
-    const aviso = avisosDelCastigo({ clase: 'formal', inscrita: true, regimenIsr: 'exento' });
-    expect(aviso).toEqual([
-      'El IVA de esta factura no se recupera; el castigo no toca el Libro de ventas.',
-      'No tiene efecto fiscal en su régimen.',
-    ]);
+  const formal = { clase: 'formal' as const, inscrita: true, libroDeComprasActivo: true };
+  const SIN_VUELTA = 'El castigo no cambia el Libro de ventas ni devuelve el impuesto ya declarado por esta factura.';
+  const SIN_EFECTO = 'No tiene efecto en el ISR en su régimen.';
+
+  it.each(['opcional_simplificado', 'exento', 'no_aplica'])('con %s no hay efecto en el ISR', (regimenIsr) => {
+    expect(avisosDelCastigo({ ...formal, regimenIsr })).toEqual([SIN_VUELTA, SIN_EFECTO]);
+    expect(avisosDeLaRecuperacion({ ...formal, regimenIsr })).toEqual([SIN_EFECTO]);
+  });
+
+  it('sobre las utilidades puede ser deducible y lo recuperado es renta, sin plazos ni método', () => {
+    const datos = { ...formal, regimenIsr: 'utilidades' };
+    const [, efecto] = avisosDelCastigo(datos);
+    expect(efecto).toMatch(/^Puede ser deducible del ISR \(art\. 21\).*antes de que la deuda prescriba/);
+    expect(efecto).not.toMatch(/dos años|método/);
+    expect(avisosDeLaRecuperacion(datos)[0]).toMatch(/^Si este castigo se dedujo.*renta gravada del período/);
+  });
+
+  it('sin régimen registrado no afirma que no hay efecto y dice dónde registrarlo', () => {
+    const datos = { ...formal, regimenIsr: 'sin_datos' };
+    const [, alCastigar] = avisosDelCastigo(datos);
+    expect(alCastigar).toMatch(/No está registrado.*para esta fecha.*Regístrelo al editar la empresa/);
+    expect(avisosDeLaRecuperacion(datos)[0]).toMatch(/para la fecha del castigo.*Regístrelo al editar la empresa/);
+    const sinLibro = { ...datos, libroDeComprasActivo: false };
+    expect(avisosDelCastigo(sinLibro)[1]).toMatch(/Se registra en Libro de compras; pida a soporte que lo active\.$/);
   });
 
   it('lo de control no se trata como deducible; sin inscripción es solo control', () => {
-    const datos = { clase: 'control' as const, regimenIsr: 'utilidades' };
+    const datos = { clase: 'control' as const, regimenIsr: 'utilidades', libroDeComprasActivo: true };
     expect(avisosDelCastigo({ ...datos, inscrita: true })[0]).toMatch(/no esté documentada y declarada/i);
     expect(avisosDelCastigo({ ...datos, inscrita: false })).toEqual(['Solo control.']);
     expect(avisosDeLaRecuperacion({ ...datos, inscrita: false })).toEqual(['Solo control.']);

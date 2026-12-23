@@ -8,6 +8,7 @@ import type {
   FiltroDeCastigos,
 } from '../../aplicacion/puertos/puertos-de-castigos.js';
 import { claseDelCargo } from '../../dominio/castigo.js';
+import { regimenQueRige } from '../empresa-del-castigo.js';
 import { castigos } from './castigos.tablas.js';
 import { documentosDeCartera as documentos } from './documentos-de-cartera.tablas.js';
 import { castigoDeFila } from './repositorio-de-castigos.drizzle.js';
@@ -20,12 +21,20 @@ interface Fila {
   origen: Parameters<typeof claseDelCargo>[0]['origen'];
 }
 
-const aLeido = ({ castigo, origen, ...resto }: Fila): CastigoLeido => ({
+const aLeido = async ({ castigo, origen, ...resto }: Fila): Promise<CastigoLeido> => ({
   ...castigoDeFila(castigo),
   ...resto,
+  regimenIsr: await regimenQueRige(castigo.regimenIsrDeLaEmpresa, castigo.fecha),
   clase: claseDelCargo({ origen }),
   motivoDeAnulacion: castigo.motivoDeAnulacion,
 });
+
+/** Una tras otra: comparten la conexión de la transacción. */
+async function aLeidos(filas: Fila[]): Promise<CastigoLeido[]> {
+  const leidos: CastigoLeido[] = [];
+  for (const fila of filas) leidos.push(await aLeido(fila));
+  return leidos;
+}
 
 /** La lista y la ficha de los castigos (RLS por empresa). */
 export class ConsultasDeCastigosDrizzle implements ConsultasDeCastigos {
@@ -40,7 +49,7 @@ export class ConsultasDeCastigosDrizzle implements ConsultasDeCastigos {
       .limit(limite)
       .offset((pagina - 1) * limite);
     const [total] = await transaccionEnCurso().select({ total: count() }).from(castigos).where(donde);
-    return { filas: filas.map(aLeido), total: total?.total ?? 0 };
+    return { filas: await aLeidos(filas), total: total?.total ?? 0 };
   }
 
   async buscar(id: string): Promise<CastigoLeido | null> {

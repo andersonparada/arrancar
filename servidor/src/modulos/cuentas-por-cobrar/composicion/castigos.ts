@@ -8,11 +8,14 @@ import {
   AbrirArchivoDeCastigo,
   AdjuntarArchivoDeCastigo,
 } from '../aplicacion/casos-uso/castigos/archivo-del-castigo.js';
-import { ListarCastigos, ObtenerCastigo, ProponerCastigo } from '../aplicacion/casos-uso/castigos/leer-castigos.js';
+import { ListarCastigos, ObtenerCastigo } from '../aplicacion/casos-uso/castigos/leer-castigos.js';
+import { ProponerCastigo } from '../aplicacion/casos-uso/castigos/proponer-castigo.js';
 import { RegistrarCastigo } from '../aplicacion/casos-uso/castigos/registrar-castigo.js';
 import { RegistrarRecuperacion } from '../aplicacion/casos-uso/castigos/registrar-recuperacion.js';
 import { CastigosControlador } from '../http/castigos.controlador.js';
 import { rutasDeCastigos } from '../http/castigos.rutas.js';
+import { CabidaDeMovimientosDrizzle } from '../infraestructura/persistencia/cabida-de-movimientos.drizzle.js';
+import { RastrosDeArchivosDrizzle } from '../infraestructura/persistencia/rastros-de-archivos.drizzle.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { EmpresaDelCastigoDrizzle } from '../infraestructura/empresa-del-castigo.js';
 import { LibroDeVentasEnMediador } from '../infraestructura/libro-de-ventas-en-mediador.js';
@@ -32,6 +35,8 @@ function dependenciasDeCastigar(): DependenciasDeCastigos {
     auditoria,
     reloj,
     archivos: documentos,
+    rastros: new RastrosDeArchivosDrizzle(),
+    cabida: new CabidaDeMovimientosDrizzle(),
     castigos: new RepositorioDeCastigosDrizzle(),
     lecturas: new ConsultasDeCastigosDrizzle(),
     numerador: new NumeradorDeCastigosDrizzle(correlativos),

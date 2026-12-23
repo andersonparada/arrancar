@@ -1,7 +1,12 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { motivoValido } from '../../../dominio/aplicacion-de-abono.js';
-import { exigirFechaDeCastigo, exigirMontoDeRecuperacion, type Castigo } from '../../../dominio/castigo.js';
+import {
+  exigirFechaDeCastigo,
+  exigirMontoDeRecuperacion,
+  exigirRecuperableA,
+  type Castigo,
+} from '../../../dominio/castigo.js';
 import type { DocumentoPorCobrar } from '../../../dominio/documento-por-cobrar.js';
 import { RecuperacionRegistrada } from '../../../dominio/eventos-de-castigos.js';
 import { hayDeSaldoInicial } from '../../../dominio/fecha-de-inicio.js';
@@ -59,6 +64,8 @@ export class RegistrarRecuperacion extends CasoDeUsoConFuncion<PeticionDeRecuper
     const hoy = await this.dependencias.reloj.hoy(operador);
     const fecha = pedido.fecha ?? hoy;
     exigirFechaDeCastigo(fecha, hoy, [castigo.fecha]);
+    const desde = await this.dependencias.cabida.enElCastigo(castigo.id, aCentavos(pedido.monto), hoy);
+    exigirRecuperableA(fecha, desde);
     const deudaInicial = hayDeSaldoInicial([documento]);
     await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, { fecha, deudaInicial });
     return fecha;

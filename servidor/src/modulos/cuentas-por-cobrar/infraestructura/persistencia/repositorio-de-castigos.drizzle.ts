@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import {
   contextoEnCurso,
@@ -78,15 +78,6 @@ export class RepositorioDeCastigosDrizzle implements RepositorioDeCastigos {
       .where(inArray(recuperaciones.castigoId, [...castigoIds]))
       .orderBy(asc(recuperaciones.creadoEn), asc(recuperaciones.id));
     return filas.map(recuperacionDeFila);
-  }
-
-  async fechasDeRecuperacionDelCargo(cargoId: string): Promise<string[]> {
-    const filas = await transaccionEnCurso()
-      .select({ fecha: recuperaciones.fecha })
-      .from(recuperaciones)
-      .innerJoin(castigos, eq(castigos.id, recuperaciones.castigoId))
-      .where(and(eq(castigos.cargoId, cargoId), eq(recuperaciones.estado, 'vigente')));
-    return filas.map(({ fecha }) => fecha);
   }
 
   async buscarRecuperacion(id: string): Promise<Recuperacion | null> {

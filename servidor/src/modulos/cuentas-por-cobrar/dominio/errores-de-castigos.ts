@@ -25,6 +25,14 @@ export class RecuperacionExcedeElCastigo extends ReglaDeNegocioInfringida {
   }
 }
 
+export class CastigoAntesDelInicio extends DatoInvalido {
+  readonly codigo = 'fecha_anterior_al_inicio';
+
+  constructor(motivo: string) {
+    super(motivo, { campo: 'fecha' });
+  }
+}
+
 export class CastigoNoVigente extends ReglaDeNegocioInfringida {
   readonly codigo = 'castigo_no_vigente';
 

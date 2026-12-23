@@ -1,21 +1,29 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { FuncionesEnMemoria, guardiaDePrueba, TODO_ENCENDIDO } from '../../funciones/dobles-de-funciones.soporte.js';
 import { CastigosEnMemoria } from '../../../pruebas/dobles-de-castigos.js';
 import { EscenarioDeSaldos, HOY_DE_SALDOS } from '../../../pruebas/escenario-de-saldos.js';
 import type { FilaDeDocumento } from '../../puertos/puertos-de-consultas.js';
 import { AnularCastigo } from './anular-castigo.js';
 import { AnularRecuperacion } from './anular-recuperacion.js';
-import { ListarCastigos, ProponerCastigo } from './leer-castigos.js';
+import { ListarCastigos } from './leer-castigos.js';
+import { ProponerCastigo } from './proponer-castigo.js';
+import { AdjuntarArchivoDeCastigo } from './archivo-del-castigo.js';
 import { RegistrarCastigo } from './registrar-castigo.js';
 import { RegistrarRecuperacion } from './registrar-recuperacion.js';
 
 let e: EscenarioDeSaldos;
 let castigos: CastigosEnMemoria;
 let regimen: string;
+/** Desde qué día cabe el monto, como lo diría la base (la regla se prueba con PostgreSQL en las pruebas de la API). */
+let reabierto: string | null;
+let revisados: number;
 
 beforeEach(() => {
   e = new EscenarioDeSaldos();
   castigos = new CastigosEnMemoria();
   regimen = 'utilidades';
+  reabierto = null;
+  revisados = 0;
 });
 
 function dependencias() {
@@ -31,8 +39,19 @@ function dependencias() {
     castigos,
     lecturas: castigos,
     numerador: { siguiente: async () => ({ numero: 1, anio: 2026 }) },
-    empresa: { regimenIsr: async () => regimen, estaInscrita: async () => true },
-    archivos: {} as never,
+    empresa: {
+      regimenIsr: async () => regimen,
+      estaInscrita: async () => true,
+      libroDeComprasActivo: async () => true,
+    },
+    cabida: { enElCargo: async () => reabierto, enElCastigo: async () => null },
+    rastros: { de: async () => null },
+    archivos: {
+      revisar: async () => {
+        revisados += 1;
+        throw new Error('no debía revisarse');
+      },
+    } as never,
   };
 }
 
@@ -56,7 +75,7 @@ describe('castigar', () => {
     const factura = e.factura();
     const castigo = await castigar(factura.id, '100.00');
     expect(castigo).toMatchObject({ numero: '1/2026', monto: '100.00', regimenIsr: 'utilidades', recuperado: '0.00' });
-    expect(castigo.avisos.join(' ')).toMatch(/IVA de esta factura no se recupera.*deducible.*archivo del respaldo/);
+    expect(castigo.avisos.join(' ')).toMatch(/no cambia el Libro de ventas.*deducible del ISR.*archivo del respaldo/);
     expect(e.publicador.nombres()).toEqual(['cuentas-por-cobrar.castigo_registrado']);
     expect(e.libro.ordenes).toEqual([{ documentoId: factura.documentoId, procesado: true }]);
     await expect(castigar(factura.id, '12.01')).rejects.toMatchObject({ codigo: 'castigo_excede_el_saldo' });
@@ -65,9 +84,10 @@ describe('castigar', () => {
   it('propone el saldo y el aviso, y dice que no hay efecto fiscal fuera de utilidades', async () => {
     regimen = 'opcional_simplificado';
     const factura = e.factura();
-    const propuesta = await new ProponerCastigo(dependencias()).ejecutar(e.operador, factura.id);
+    const propuesta = await new ProponerCastigo(dependencias()).ejecutar(e.operador, { cargoId: factura.id });
     expect(propuesta).toMatchObject({ saldo: '112.00', fechaMinima: '2026-03-10' });
-    expect(propuesta.avisos).toContain('No tiene efecto fiscal en su régimen.');
+    expect(propuesta.avisos).toContain('No tiene efecto en el ISR en su régimen.');
+    expect(propuesta.motivoDeFechaMinima).toBe('No antes del 10/03/2026: es la fecha del documento.');
   });
 
   it('no admite fechas antes de la emisión, futuras ni antes del inicio en un saldo inicial', async () => {
@@ -83,6 +103,54 @@ describe('castigar', () => {
     await expect(castigar(inicial.id, '1.00', '2026-03-12')).rejects.toMatchObject({
       codigo: 'fecha_anterior_al_inicio',
     });
+  });
+});
+
+describe('la fecha mínima', () => {
+  const proponer = (cargoId: string) => new ProponerCastigo(dependencias()).ejecutar(e.operador, { cargoId });
+
+  it.each([
+    ['el día de entrada', /entró a la cartera el 15\/03\/2026/, 'fecha_de_aplicacion_invalida'],
+    ['la reapertura del saldo', /se reabrió el 18\/03\/2026/, 'fecha_de_aplicacion_invalida'],
+    ['la fecha de inicio', /saldo inicial: no antes de la fecha de inicio, 15\/03\/2026/, 'fecha_anterior_al_inicio'],
+  ])('la propuesta y el registro dan la misma fecha y motivo: %s', async (limite, motivo, codigo) => {
+    const inicial = limite === 'la fecha de inicio';
+    const cargo = e.documentos.sembrar({
+      clienteId: e.cliente,
+      ...(inicial ? { origen: 'saldo_inicial' as const, documentoId: null } : {}),
+      ...(limite === 'el día de entrada' ? { origen: 'sin_auxiliar' as const, ingresadoEl: '2026-03-15' } : {}),
+    });
+    if (inicial) e.cargaInicial.fechaDeInicio = '2026-03-15';
+    if (limite === 'la reapertura del saldo') reabierto = '2026-03-18';
+
+    const propuesta = await proponer(cargo.id);
+
+    expect(propuesta.motivoDeFechaMinima).toMatch(motivo);
+    const rechazo = castigar(cargo.id, '1.00', '2026-03-12');
+    await expect(rechazo).rejects.toMatchObject({ codigo, message: propuesta.motivoDeFechaMinima });
+    await expect(castigar(cargo.id, '1.00', propuesta.fechaMinima)).resolves.toMatchObject({ monto: '1.00' });
+  });
+});
+
+describe('el archivo no se revisa si se va a rechazar', () => {
+  const adjuntar = (castigoId: string) =>
+    new AdjuntarArchivoDeCastigo(dependencias()).ejecutar(e.operador, {
+      castigoId,
+      contenido: Buffer.from('x'),
+      nombre: null,
+    });
+
+  it('con un castigo anulado, inexistente o la cartera apagada no se llama a revisar', async () => {
+    const { id } = await castigar(e.factura().id, '100.00');
+    await anular(id);
+    await expect(adjuntar(id)).rejects.toMatchObject({ codigo: 'castigo_no_vigente' });
+    await expect(adjuntar(crypto.randomUUID())).rejects.toMatchObject({ codigo: 'no_encontrado' });
+    const apagada = guardiaDePrueba(undefined, new FuncionesEnMemoria({ ...TODO_ENCENDIDO, cartera: false }));
+    const sinCartera = new AdjuntarArchivoDeCastigo({ ...dependencias(), guardia: apagada });
+    await expect(
+      sinCartera.ejecutar(e.operador, { castigoId: id, contenido: Buffer.from('x'), nombre: null }),
+    ).rejects.toMatchObject({ codigo: 'cartera_no_disponible' });
+    expect(revisados).toBe(0);
   });
 });
 

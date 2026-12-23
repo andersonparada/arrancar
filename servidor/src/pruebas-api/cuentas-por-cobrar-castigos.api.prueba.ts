@@ -46,7 +46,7 @@ describe('castigar', () => {
     const castigo = ok(await castigar('1000.00'), 201);
     castigoId = castigo.id;
     expect(castigo).toMatchObject({ monto: '1000.00', clase: 'formal', estado: 'vigente', tieneArchivo: false });
-    expect(castigo.avisos[0]).toMatch(/IVA de esta factura no se recupera/);
+    expect(castigo.avisos[0]).toMatch(/no cambia el Libro de ventas/);
     expect(Number(await saldo())).toBe(antes - 1000);
     expect((await castigar('5000.00')).cuerpo.error.codigo).toBe('castigo_excede_el_saldo');
   });
@@ -111,6 +111,12 @@ describe('castigar', () => {
     expect(lista.total).toBe(1);
     const rastros = await auditoriaDe('cuentas-por-cobrar.castigos', e.escenario.cuenta.empresaId);
     expect(rastros.map((r) => r.accion)).toEqual(['adjuntar', 'adjuntar', 'anular', 'anular']);
+    expect(rastros[0]!.anterior).toEqual({ habiaArchivo: false, archivo: null });
+    expect(rastros[1]!.anterior).toMatchObject({
+      habiaArchivo: true,
+      archivo: { huella: expect.stringMatching(/^[0-9a-f]{64}$/), tipo: 'image/webp', subidoPor: expect.any(String) },
+    });
+    expect(Object.keys(rastros[1]!.anterior.archivo)).not.toContain('rutaOriginal');
   });
 });
 

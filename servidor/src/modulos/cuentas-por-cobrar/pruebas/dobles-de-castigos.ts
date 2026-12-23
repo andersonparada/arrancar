@@ -32,12 +32,6 @@ export class CastigosEnMemoria implements RepositorioDeCastigos, ConsultasDeCast
     return this.devueltas.filter((r) => castigoIds.includes(r.castigoId));
   }
 
-  async fechasDeRecuperacionDelCargo(cargoId: string): Promise<string[]> {
-    const propios = this.lista.filter((c) => c.cargoId === cargoId).map(({ id }) => id);
-    const vigentes = (await this.recuperaciones(propios)).filter((r) => r.estado === 'vigente');
-    return vigentes.map(({ fecha }) => fecha);
-  }
-
   async buscarRecuperacion(id: string): Promise<Recuperacion | null> {
     return this.devueltas.find((r) => r.id === id) ?? null;
   }

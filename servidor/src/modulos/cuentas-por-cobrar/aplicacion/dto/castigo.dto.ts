@@ -1,5 +1,5 @@
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
-import { avisosDelCastigo, avisosDeLaRecuperacion } from '../../dominio/avisos-de-castigo.js';
+import { avisosDelCastigo, avisosDeLaRecuperacion, type DatosDelAviso } from '../../dominio/avisos-de-castigo.js';
 import { recuperadoDe, type Recuperacion } from '../../dominio/castigo.js';
 import { etiquetaDe } from '../../dominio/documento-por-cobrar.js';
 import type { CastigoLeido } from '../puertos/puertos-de-castigos.js';
@@ -45,20 +45,25 @@ export const recuperacionDto = ({ montoCentavos, ...resto }: Recuperacion): Recu
   monto: deCentavos(montoCentavos),
 });
 
-function avisosDe(castigo: CastigoLeido, recuperado: number, inscrita: boolean): string[] {
+/** Lo de la empresa que entra en los avisos. */
+export type EntornoDelAviso = Pick<DatosDelAviso, 'inscrita' | 'libroDeComprasActivo'>;
+
+function avisosDe(castigo: CastigoLeido, recuperado: number, entorno: EntornoDelAviso): string[] {
   if (castigo.estado !== 'vigente') return [];
-  const datos = { clase: castigo.clase, inscrita, regimenIsr: castigo.regimenIsr };
-  return [
+  const datos = { ...entorno, clase: castigo.clase, regimenIsr: castigo.regimenIsr };
+  const avisos = [
     ...avisosDelCastigo(datos),
     ...(recuperado > 0 ? avisosDeLaRecuperacion(datos) : []),
     ...(castigo.archivoId === null ? [SIN_ARCHIVO_DE_RESPALDO] : []),
   ];
+  // En los regímenes sin efecto, castigo y recuperación dicen lo mismo.
+  return [...new Set(avisos)];
 }
 
 export function castigoDto(
   castigo: CastigoLeido,
   recuperaciones: readonly Recuperacion[],
-  inscrita: boolean,
+  entorno: EntornoDelAviso,
 ): CastigoDto {
   const propias = recuperaciones.filter((r) => r.castigoId === castigo.id);
   const recuperado = recuperadoDe(propias);
@@ -71,6 +76,6 @@ export function castigoDto(
     recuperado: deCentavos(recuperado),
     tieneArchivo: archivoId !== null,
     recuperaciones: propias.map(recuperacionDto),
-    avisos: avisosDe(castigo, recuperado, inscrita),
+    avisos: avisosDe(castigo, recuperado, entorno),
   };
 }

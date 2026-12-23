@@ -4,9 +4,11 @@ import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/p
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { LibroDeVentasProcesado } from '../../puertos/puertos-de-aplicaciones.js';
 import type {
+  CabidaDeMovimientos,
   ConsultasDeCastigos,
   EmpresaDelCastigo,
   NumeradorDeCastigos,
+  RastrosDeArchivos,
   RepositorioDeCastigos,
 } from '../../puertos/puertos-de-castigos.js';
 import type { ConsultasDeDocumentos } from '../../puertos/puertos-de-consultas.js';
@@ -29,6 +31,8 @@ export interface DependenciasDeCastigos {
   libro: LibroDeVentasProcesado;
   cargaInicial: CargaInicial;
   archivos: DocumentosProtegidos;
+  rastros: RastrosDeArchivos;
+  cabida: CabidaDeMovimientos;
   publicadorEventos: PublicadorEventos;
   auditoria: Auditoria;
   reloj: Reloj;

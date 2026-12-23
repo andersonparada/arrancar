@@ -7,11 +7,8 @@ import type {
   AbrirArchivoDeCastigo,
   AdjuntarArchivoDeCastigo,
 } from '../aplicacion/casos-uso/castigos/archivo-del-castigo.js';
-import type {
-  ListarCastigos,
-  ObtenerCastigo,
-  ProponerCastigo,
-} from '../aplicacion/casos-uso/castigos/leer-castigos.js';
+import type { ListarCastigos, ObtenerCastigo } from '../aplicacion/casos-uso/castigos/leer-castigos.js';
+import type { ProponerCastigo } from '../aplicacion/casos-uso/castigos/proponer-castigo.js';
 import type { RegistrarCastigo } from '../aplicacion/casos-uso/castigos/registrar-castigo.js';
 import type { RegistrarRecuperacion } from '../aplicacion/casos-uso/castigos/registrar-recuperacion.js';
 import type {
@@ -49,7 +46,7 @@ export class CastigosControlador {
     this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.id);
 
   proponer = (solicitud: FastifyRequest<{ Querystring: PropuestaDeCastigoSolicitada }>) =>
-    this.casosDeUso.proponer.ejecutar(operadorDe(solicitud), solicitud.query.cargoId);
+    this.casosDeUso.proponer.ejecutar(operadorDe(solicitud), solicitud.query);
 
   registrar = async (solicitud: FastifyRequest<{ Body: RegistrarCastigoSolicitado }>, respuesta: FastifyReply) => {
     const castigo = await this.casosDeUso.registrar.ejecutar(operadorDe(solicitud), solicitud.body);
