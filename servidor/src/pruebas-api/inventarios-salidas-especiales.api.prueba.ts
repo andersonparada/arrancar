@@ -86,13 +86,13 @@ describe('registrar una salida especial', () => {
     });
   });
 
-  it('la donación agrega el aviso del Decreto 6-2026 y la muestra también requiere factura (V-7)', async () => {
+  it('la donación avisa de la posible exención y la muestra también requiere factura (V-7)', async () => {
     const donacion = (await retiro('1', 'donacion')).cuerpo;
     const muestra = (await retiro('1', 'muestra')).cuerpo;
 
-    expect(donacion.avisos.join(' ')).toContain('Decreto 6-2026');
+    expect(donacion.avisos.join(' ')).toContain('pueden estar exentas del IVA');
     expect(muestra).toMatchObject({ causa: 'muestra', requiereFactura: true });
-    expect(muestra.avisos.join(' ')).toContain('título gratuito');
+    expect(muestra.avisos.join(' ')).toContain('se entrega gratis');
   });
 
   it('con un régimen sin débito no requiere factura ni avisa del IVA (V-3)', async () => {

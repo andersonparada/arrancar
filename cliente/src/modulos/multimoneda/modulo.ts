@@ -3,6 +3,9 @@ import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_MULTIMONEDA, VENTANAS_MULTIMONEDA } from './textos';
 // generador: importaciones
 
+/** El diferencial nace de operaciones de Bancos o de Cuentas por pagar: sin ninguno, su menú no sirve. */
+const CON_OPERACIONES = { conAlgunModulo: ['bancos', 'cuentas-por-pagar'] } as const;
+
 /** Rutas y menú del módulo Multimoneda. Un grupo sin opciones no se muestra. */
 export const moduloMultimoneda: DefinicionModuloCliente = {
   clave: 'multimoneda',
@@ -46,6 +49,7 @@ export const moduloMultimoneda: DefinicionModuloCliente = {
           icono: Scale,
           seccion: 'reportes',
           permiso: 'multimoneda.diferencial.ver',
+          ...CON_OPERACIONES,
         },
         {
           titulo: VENTANAS_MULTIMONEDA.porRevisar.titulo,
@@ -53,6 +57,7 @@ export const moduloMultimoneda: DefinicionModuloCliente = {
           icono: ListChecks,
           seccion: 'reportes',
           permiso: 'multimoneda.diferencial.ver',
+          ...CON_OPERACIONES,
         },
         // generador: menu
       ],

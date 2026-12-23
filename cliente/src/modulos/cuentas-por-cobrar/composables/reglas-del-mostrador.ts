@@ -60,9 +60,24 @@ export function productoPorCodigo(productos: readonly ProductoDelMostrador[], co
   return productos.find((producto) => producto.activo && producto.codigo?.toLowerCase() === buscado) ?? null;
 }
 
+const ACCIONES_QUE_SE_REPITEN = ['descuento', 'exceder_limite', 'cobro_directo_sobre_tope'] as const;
+
+/** La autorización que ya no sirve (venció, se usó o cambió el monto) y hay que descartar y volver a pedir. */
+export function autorizacionQueYaNoSirve(codigo: string | undefined, detalles?: unknown) {
+  if (codigo !== 'autorizacion_invalida') return null;
+  const accion = (detalles as { accion?: string } | null | undefined)?.accion;
+  return ACCIONES_QUE_SE_REPITEN.find((conocida) => conocida === accion) ?? null;
+}
+
 /** La autorización que el servidor pide con este error, o `null` si el error es de otra cosa. */
-export function autorizacionQuePide(codigo: string | undefined, cajaEsDirecta: boolean): AccionAAutorizar | null {
+export function autorizacionQuePide(
+  codigo: string | undefined,
+  cajaEsDirecta: boolean,
+  detalles?: unknown,
+): AccionAAutorizar | null {
   if (codigo === 'descuento_sin_permiso') return 'descuento';
+  const autorizable = (detalles as { autorizable?: boolean } | null | undefined)?.autorizable === true;
+  if (codigo === 'limite_de_credito_excedido' && autorizable) return 'exceder_limite';
   if (codigo === 'autorizacion_requerida' && cajaEsDirecta) return 'cobro_directo_sobre_tope';
   return null;
 }
@@ -76,3 +91,6 @@ export const MOTIVOS_DE_CONTROL = [
   { valor: 'pendiente_de_fel', texto: 'Pendiente de factura electrónica' },
   { valor: 'otro', texto: 'Otro motivo' },
 ] as const;
+
+/** El motivo propio de un pedido; solo vale mientras no se entrega. */
+export const MOTIVO_DE_PEDIDO = { valor: 'pedido_sin_entrega', texto: 'Pedido que se entrega después' } as const;

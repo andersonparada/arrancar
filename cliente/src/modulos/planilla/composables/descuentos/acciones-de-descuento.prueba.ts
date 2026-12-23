@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import type { Descuento, EstadoDeDescuento } from '../../servicios/descuentos.tipos';
+import type { AccionDeDescuento, AccionPosible, Descuento, EstadoDeDescuento } from '../../servicios/descuentos.tipos';
 import { accionesDeDescuento } from './acciones-de-descuento';
 
-const todos = { editar: true, anular: true, crear: true, pagarAnticipos: true, reintegrar: true };
-const en = (estado: EstadoDeDescuento) => ({ estado }) as Descuento;
+const todos = { editar: true, anular: true, crear: true, pagarAnticipos: true, reintegrar: true, condonar: true };
+const DEL_SERVIDOR: Record<EstadoDeDescuento, AccionDeDescuento[]> = {
+  vigente: ['corregir', 'terminar', 'anular'],
+  por_pagar: ['pagar', 'anular'],
+  terminado: ['registrar_otro'],
+  anulado: ['registrar_otro'],
+};
+const delServidor = (estado: EstadoDeDescuento): AccionPosible[] =>
+  DEL_SERVIDOR[estado].map((accion) => ({ accion, bloqueo: null }));
+const en = (estado: EstadoDeDescuento) => ({ estado, acciones: delServidor(estado) }) as Descuento;
 const sinAbonos = { verMontos: true, abonar: true, bancosActivo: false };
 
 describe('accionesDeDescuento', () => {
@@ -16,6 +24,8 @@ describe('accionesDeDescuento', () => {
       otroIgual: false,
       abonos: false,
       reintegros: false,
+      condonaciones: false,
+      bloqueos: [],
     });
   });
 
@@ -28,6 +38,8 @@ describe('accionesDeDescuento', () => {
       otroIgual: false,
       abonos: false,
       reintegros: false,
+      condonaciones: false,
+      bloqueos: [],
     });
   });
 
@@ -41,19 +53,36 @@ describe('accionesDeDescuento', () => {
         otroIgual: true,
         abonos: false,
         reintegros: false,
+        condonaciones: false,
+        bloqueos: [],
       });
     }
   });
 
   it('sin permisos no hay botones', () => {
-    const ninguno = { editar: false, anular: false, crear: false, pagarAnticipos: false, reintegrar: false };
+    const ninguno = {
+      editar: false,
+      anular: false,
+      crear: false,
+      pagarAnticipos: false,
+      reintegrar: false,
+      condonar: false,
+    };
     for (const estado of ['vigente', 'por_pagar', 'terminado', 'anulado'] as const) {
-      expect(Object.values(accionesDeDescuento(en(estado), ninguno, sinAbonos)).some(Boolean)).toBe(false);
+      const acciones = accionesDeDescuento(en(estado), ninguno, sinAbonos);
+      expect(Object.values(acciones).flat().some(Boolean)).toBe(false);
     }
   });
 
   it('pagar pide el permiso de pagar anticipos y no el de editar', () => {
-    const soloPagar = { editar: false, anular: false, crear: false, pagarAnticipos: true, reintegrar: false };
+    const soloPagar = {
+      editar: false,
+      anular: false,
+      crear: false,
+      pagarAnticipos: true,
+      reintegrar: false,
+      condonar: false,
+    };
     expect(accionesDeDescuento(en('por_pagar'), soloPagar, sinAbonos).pagar).toBe(true);
   });
 
@@ -67,5 +96,18 @@ describe('accionesDeDescuento', () => {
     expect(
       accionesDeDescuento({ ...anticipo, clase: 'embargo_comun', estado: 'vigente' }, todos, sinAbonos).abonos,
     ).toBe(false);
+  });
+
+  it('lo que el servidor bloquea no sale como botón y se dice por qué, solo a quien tiene el permiso', () => {
+    const descuento = {
+      estado: 'vigente',
+      acciones: [{ accion: 'anular', bloqueo: 'Ya se descontó en una planilla.' }],
+    } as Descuento;
+
+    const acciones = accionesDeDescuento(descuento, todos, sinAbonos);
+
+    expect(acciones.anular).toBe(false);
+    expect(acciones.bloqueos).toEqual(['Anular: Ya se descontó en una planilla.']);
+    expect(accionesDeDescuento(descuento, { ...todos, anular: false }, sinAbonos).bloqueos).toEqual([]);
   });
 });

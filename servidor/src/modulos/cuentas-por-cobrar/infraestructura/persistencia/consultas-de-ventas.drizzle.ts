@@ -4,9 +4,9 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import type { LineaDeVentaDto, PagoDeVentaDto, VentaDto } from '../../aplicacion/dto/venta.dto.js';
 import type { ConsultasDeVentas } from '../../aplicacion/puertos/puertos-de-ventas.js';
-import { mediosDePago } from './catalogos-de-caja.tablas.js';
 import { lineasDeVenta } from './lineas-de-venta.tablas.js';
-import { pagosDeVenta } from './pagos-de-venta.tablas.js';
+import { documentosDeReemplazo } from './documentos-de-reemplazo.drizzle.js';
+import { leerPagosDeLaVenta } from './pagos-de-la-venta.drizzle.js';
 import { ventas } from './ventas.tablas.js';
 
 type Fila = typeof ventas.$inferSelect;
@@ -41,10 +41,12 @@ const resultado = (venta: Fila) => ({
   estado: venta.estado,
   fechaDeAnulacion: venta.fechaDeAnulacion,
   motivoDeAnulacion: venta.motivoDeAnulacion,
+  destinoDeLaMercaderia: venta.destinoDeLaMercaderia,
+  causaDelDestino: venta.causaDelDestino,
 });
 
 /** Lo que la pantalla ve de la cabecera de una venta; nunca el costo ni los datos de control internos. */
-const cabecera = (venta: Fila, vendedor: string): Omit<VentaDto, 'lineas' | 'pagos'> => ({
+const cabecera = (venta: Fila, vendedor: string): Omit<VentaDto, 'lineas' | 'pagos' | 'documentosDeInventario'> => ({
   ...identidad(venta, vendedor),
   ...resultado(venta),
 });
@@ -55,7 +57,12 @@ export class ConsultasDeVentasDrizzle implements ConsultasDeVentas {
     const [venta] = await transaccionEnCurso().select().from(ventas).where(eq(ventas.id, ventaId));
     if (!venta) throw new RecursoNoEncontrado('La venta');
     const vendedor = await this.nombreDeUsuario(venta.vendidaPor);
-    return { ...cabecera(venta, vendedor), lineas: await this.lineas(ventaId), pagos: await this.pagos(ventaId) };
+    return {
+      ...cabecera(venta, vendedor),
+      documentosDeInventario: await documentosDeReemplazo(ventaId),
+      lineas: await this.lineas(ventaId),
+      pagos: await this.pagos(ventaId),
+    };
   }
 
   /** El nombre de usuario de quien vendió: el id interno no se muestra. */
@@ -91,22 +98,6 @@ export class ConsultasDeVentasDrizzle implements ConsultasDeVentas {
   }
 
   private async pagos(ventaId: string): Promise<PagoDeVentaDto[]> {
-    const filas = await transaccionEnCurso()
-      .select({ pago: pagosDeVenta, medio: mediosDePago.nombre })
-      .from(pagosDeVenta)
-      .innerJoin(mediosDePago, eq(mediosDePago.id, pagosDeVenta.medioId))
-      .where(eq(pagosDeVenta.ventaId, ventaId))
-      .orderBy(asc(pagosDeVenta.creadoEn), asc(pagosDeVenta.id));
-    return filas.map(({ pago, medio }) => ({
-      id: pago.id,
-      medioId: pago.medioId,
-      medio,
-      monto: pago.monto,
-      recibido: pago.recibido,
-      vuelto: pago.vuelto,
-      referencia: pago.referencia,
-      bancoDelCheque: pago.bancoDelCheque,
-      vigente: pago.vigente,
-    }));
+    return leerPagosDeLaVenta(ventaId);
   }
 }

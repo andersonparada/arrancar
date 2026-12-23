@@ -1,3 +1,4 @@
+import { importarAnticipo } from './planilla-anticipos-cargados.soporte.js';
 /**
  * PL-8d (`docs/modulos/diseno-planilla.md` §37.3 y §37.5 d): la deuda con el patrono lleva su subtipo y la constancia de
  * ese subtipo (regla fija, CT arts. 61, 62 y 99), y el anticipo guarda la foto de `planilla.anticipos.periodos_minimos`.
@@ -112,9 +113,8 @@ describe('períodos mínimos del plan del anticipo', () => {
       clave: 'planilla.anticipos.periodos_minimos',
       valor: 8,
     });
-    const bajo = await intentar(anticipo({ cuota: '20.00' }));
-    expect(bajo.estado).toBe(400);
-    expect(bajo.cuerpo.error.mensaje).toContain('8 períodos');
+    const bajo = await importarAnticipo(cuenta.propietario, anticipo({ cuota: '20.00' }));
+    expect(bajo.cuerpo.errores[0].mensaje).toContain('8 períodos');
 
     const creado = await crearDescuento(cuenta.propietario, anticipo({ cuota: '12.50' }));
     expect(creado.periodosMinimosDelPlan).toBe(8);

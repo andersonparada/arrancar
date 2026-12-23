@@ -61,6 +61,8 @@ export interface RetencionDeCobro extends LineaDeCobro {
 
 /** El cobro con sus líneas y los avisos que no bloquearon el registro. */
 export interface CobroConDetalle extends CobroResumen {
+  /** La venta de la que nació: se anula anulando la venta. */
+  ventaId?: string | null;
   aplicaciones: LineaDeCobro[];
   retenciones: RetencionDeCobro[];
   /** Las diferencias menores que se perdonaron al cobrar (también las anuladas). */

@@ -76,7 +76,7 @@ function exigirOrigenCoherente(datos: DatosDeAsignacion): void {
     conRenta !== (datos.renta !== null)
   )
     throw new AsignacionInvalida('El origen de la asignación no es coherente con sus llaves.');
-  if (datos.renta !== null) exigirRentaValida(datos.renta);
+  if (datos.renta !== null) exigirRentaValida(datos.renta, datos.cicloId);
 }
 
 function exigirIvaValido({ ivaNoAcreditableCentavos: iva, montoCentavos }: DatosDeAsignacion): void {

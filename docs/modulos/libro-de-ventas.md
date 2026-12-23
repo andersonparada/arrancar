@@ -339,7 +339,7 @@ módulo ya están clasificadas y no cambian. Un paso que agregue una columna edi
 
 ### 2. Migración
 
-La siguiente libre de Libro de ventas (hoy `0009`), **un solo archivo**: `npm run bd:generar -w servidor -- libro-de-ventas lv9_mes_de_la_retencion`. Drizzle genera la columna y los `check`;
+La siguiente libre de Libro de ventas (quedó `0010`: `0009` la tomó CXC-1s), **un solo archivo**: `npm run bd:generar -w servidor -- libro-de-ventas lv9_mes_de_la_retencion`. Drizzle genera la columna y los `check`;
 a mano se intercala el `UPDATE` **antes** de los `check` y se agrega el `INSERT` al final. Si otra rama ya usó el número, se borra y se vuelve a generar detrás (y se repite lo
 escrito a mano).
 

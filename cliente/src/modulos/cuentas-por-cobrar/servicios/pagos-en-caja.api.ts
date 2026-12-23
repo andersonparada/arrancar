@@ -1,7 +1,9 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type { ReciboDeCobro } from './tipos-de-cobros';
 import type {
+  AnulacionDeRecibo,
   ClienteDeCaja,
+  DatosParaAnularRecibo,
   DeudaDelCliente,
   OpcionesDePagoEnCaja,
   PagoEnCaja,
@@ -34,6 +36,14 @@ export class ApiPagosEnCaja {
 
   delTurno(turnoId: string) {
     return this.http.obtener<ReciboDeCobro[]>(RUTA, { turnoId });
+  }
+
+  datosParaAnular(cobroId: string) {
+    return this.http.obtener<DatosParaAnularRecibo>(`${RUTA}/${cobroId}/anulacion`);
+  }
+
+  anular(cobroId: string, datos: AnulacionDeRecibo) {
+    return this.http.crear<void>(`${RUTA}/${cobroId}/anular`, datos);
   }
 
   recibos(cobroId: string) {

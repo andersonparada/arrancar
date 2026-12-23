@@ -38,7 +38,7 @@ export class AnularMedicion {
         anterior,
         motivo: solicitud.motivo,
       });
-      return fichaDeParcela(this.dependencias, parcelaId);
+      return fichaDeParcela(this.dependencias, operador, parcelaId);
     });
   }
 }

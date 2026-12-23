@@ -6,6 +6,7 @@ import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFechaHora, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Movimiento } from '../servicios/tipos-de-caja';
+import { porQueNoSeAnula } from '../composables/por-que-no-se-anula';
 import { ETIQUETA_DE_CONFIRMACION, ETIQUETA_DEL_MOVIMIENTO } from '../textos';
 
 /** Un movimiento de caja: qué fue, cuánto, con qué y quién lo hizo; se anula con su motivo. */
@@ -13,8 +14,7 @@ const props = defineProps<{ movimiento: Movimiento; puedeAnular: boolean }>();
 const emit = defineEmits<{ anular: [] }>();
 
 const anulado = computed(() => props.movimiento.estado === 'anulada');
-/** El pago de un cliente tiene recibo: se anula desde él, no desde Caja. */
-const conRecibo = computed(() => props.movimiento.tipo === 'abono_de_cartera');
+const porQueNo = computed(() => porQueNoSeAnula(props.movimiento));
 const marca = computed(() => {
   if (anulado.value) return { tono: 'rojo' as const, texto: 'Anulado' };
   const { confirmacion } = props.movimiento;
@@ -67,13 +67,11 @@ const detalles = computed(() =>
         Ver comprobante
         <span class="sr-only">(se abre en otra pestaña)</span>
       </a>
-      <BotonBase v-if="puedeAnular && !anulado && !conRecibo" variante="secundario" pequeno @click="emit('anular')">
+      <BotonBase v-if="puedeAnular && !anulado && !porQueNo" variante="secundario" pequeno @click="emit('anular')">
         Anular
         <span class="sr-only">{{ ETIQUETA_DEL_MOVIMIENTO[movimiento.tipo] }} {{ movimiento.numero }}</span>
       </BotonBase>
-      <p v-if="conRecibo && !anulado" class="text-xs text-tierra-500">
-        Tiene recibo entregado al cliente: no se anula desde Caja.
-      </p>
+      <p v-if="porQueNo && !anulado" class="text-xs text-tierra-500">{{ porQueNo }}</p>
     </div>
   </TarjetaBase>
 </template>

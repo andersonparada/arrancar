@@ -22,7 +22,7 @@ const edicion = defineModel<EdicionDeTipoDeLabor>({ required: true });
     />
     <CampoInterruptor v-model="edicion.aplicaInsumos" etiqueta="Aplica insumos" />
     <CampoInterruptor v-model="edicion.esCosecha" etiqueta="Es cosecha" />
-    <CampoInterruptor v-model="edicion.esTransformacion" etiqueta="Es transformación (curado, ensilado)" />
+    <CampoInterruptor v-model="edicion.esTransformacion" etiqueta="Es transformación (curado, secado, ensilado)" />
     <CampoInterruptor v-model="edicion.activo" etiqueta="Activo" />
   </div>
 </template>

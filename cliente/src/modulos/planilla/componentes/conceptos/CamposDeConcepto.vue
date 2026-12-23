@@ -5,6 +5,7 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { OPCIONES_DE_FORMA, type EdicionDeConcepto } from '../../composables/conceptos/edicion-de-concepto';
 import { NOMBRES_DE_TIPO, opcionesDeNaturaleza, tipoDeNaturaleza } from '../../composables/conceptos/naturalezas';
+import { AYUDA_DE_AJUSTE_DE_NETO } from '../../composables/planillas/edicion-de-ajuste';
 import type { Concepto, FormaDeCalculo } from '../../servicios/conceptos.api';
 import CamposDeCalculoDeConcepto from './CamposDeCalculoDeConcepto.vue';
 
@@ -64,6 +65,9 @@ const formas = computed(() =>
     <p v-if="tipoElegido" class="-mt-2 text-xs text-tierra-600 dark:text-tierra-300">
       Tipo: {{ NOMBRES_DE_TIPO[tipoElegido].toLowerCase() }}. La naturaleza decide lo que el concepto afecta (IGSS, ISR,
       prestaciones).
+    </p>
+    <p v-if="edicion.naturaleza === 'ajuste_de_neto'" class="text-xs text-tierra-700 dark:text-tierra-200" role="note">
+      {{ AYUDA_DE_AJUSTE_DE_NETO }}
     </p>
     <CampoSelector
       v-model="edicion.formaDeCalculo"

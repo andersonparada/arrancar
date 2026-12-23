@@ -65,7 +65,12 @@ beforeAll(async () => {
   sinMontos = await crearUsuarioConPermisos(entorno, cuenta, {
     nombres: 'Sin montos',
     apellidos: 'De declaraciones',
-    permisos: ['planilla.declaraciones.ver', 'planilla.declaraciones.preparar'],
+    permisos: [
+      'planilla.declaraciones.ver',
+      'planilla.declaraciones.preparar',
+      'planilla.grupos-de-pago.ver-todos',
+      'empresas.localidades.ver-todas',
+    ],
   });
   aprobada = await planillaDeMarzo(cuenta, {
     escenario: await afiliadoConSueldoMensual(cuenta, { n: 1, numeroDeAfiliacion: '555001' }),

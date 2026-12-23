@@ -184,7 +184,7 @@ export class RevisorDeRentaFijo {
 
   async revisar(): Promise<CuentasDeRentaDelCiclo> {
     return {
-      ...{ cuentas: [], excesos: this.excesos, faltantes: [], avisos: [] },
+      ...{ cuentas: [], excesos: this.excesos, faltantes: [], hechos: [], avisos: [] },
       ...{ topeDuro: this.topeDuro, politica: politica() },
     };
   }

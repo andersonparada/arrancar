@@ -120,7 +120,7 @@ describe('registrar una constancia', () => {
       mesElegido: 'constancia',
       motivoDelPeriodo: 'Lo indicó el contador',
     });
-    await apagarElBloqueo(propietario(), 'Prueba');
+    await apagarElBloqueo(propietario(), 'Fin de la prueba');
     await reabrir(propietario(), MES_PASADO);
 
     expect(rechazada.cuerpo.error).toMatchObject({

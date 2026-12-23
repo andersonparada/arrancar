@@ -4,15 +4,16 @@ import { reactive } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
-import VentanaDeMotivo from '../componentes/retenciones/VentanaDeMotivo.vue';
 import ControlDeBloqueo from '../componentes/periodos/ControlDeBloqueo.vue';
 import TarjetaDePeriodo from '../componentes/periodos/TarjetaDePeriodo.vue';
+import VentanaDelBloqueo from '../componentes/periodos/VentanaDelBloqueo.vue';
 import { usarPeriodos } from '../composables/periodos/usar-periodos';
-import { CONTROL_DE_PERIODOS, VENTANA_DE_PERIODOS as textos } from '../textos-de-periodos';
+import { VENTANA_DE_PERIODOS as textos } from '../textos-de-periodos';
 
 /** Los doce meses del año con su estado, y el bloqueo de períodos declarados. */
 const periodos = usarPeriodos();
 const { anio, vista, cargando } = periodos;
+const encendido = reactive(periodos.control.encendido);
 const apagado = reactive(periodos.control.apagado);
 </script>
 
@@ -25,7 +26,7 @@ const apagado = reactive(periodos.control.apagado);
       <ControlDeBloqueo
         :control="vista.control"
         :ocupado="cargando"
-        @encender="periodos.control.encender"
+        @encender="encendido.abrir(true)"
         @apagar="apagado.abrir(true)"
       />
       <div class="max-w-xs">
@@ -44,13 +45,19 @@ const apagado = reactive(periodos.control.apagado);
       <EstadoVacio v-else :icono="CalendarCheck" :titulo="textos.vacio" />
     </div>
 
-    <VentanaDeMotivo
+    <VentanaDelBloqueo
+      v-model="encendido.motivo"
+      accion="encender"
+      :abierta="encendido.abierta"
+      :enviando="encendido.enviando"
+      :errores="encendido.errores"
+      @guardar="encendido.guardar"
+      @cerrar="encendido.abierta = false"
+    />
+    <VentanaDelBloqueo
       v-model="apagado.motivo"
+      accion="apagar"
       :abierta="apagado.abierta"
-      :titulo="CONTROL_DE_PERIODOS.apagarTitulo"
-      :resumen="[...CONTROL_DE_PERIODOS.apagarResumen]"
-      :ayuda="CONTROL_DE_PERIODOS.apagarAyuda"
-      :boton="CONTROL_DE_PERIODOS.apagar"
       :enviando="apagado.enviando"
       :errores="apagado.errores"
       @guardar="apagado.guardar"

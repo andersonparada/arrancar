@@ -4,7 +4,7 @@ import type { EntradaMenu } from '@/modulos/core/tipos';
 import { VENTANAS_PLANILLA } from './textos';
 
 /**
- * Los reportes de Planilla: una lista y una sola página que arma cualquiera de los diez según la dirección
+ * Los reportes de Planilla: una lista y una sola página que arma cualquiera de los quince según la dirección
  * (`/planilla/reportes/:clave`). «Planilla del período» tiene su propia ruta, más específica, y gana a esta.
  */
 export const RUTAS_DE_REPORTES: RouteRecordRaw[] = [

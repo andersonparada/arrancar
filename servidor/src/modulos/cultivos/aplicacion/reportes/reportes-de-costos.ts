@@ -1,10 +1,10 @@
 import type { UnidadDeReporte } from '../../dominio/unidad-de-reporte.js';
-import type { FilaDeReporte, VistaDeReporte } from '../dto/reporte.dto.js';
+import type { FilaDeReporte } from '../dto/reporte.dto.js';
 import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
 import { leyendaDeBodegas, sinRazonesParciales } from './cifras-por-bodega.js';
 import { conDeterioro } from './deterioro-del-reporte.js';
 import type { SeccionLeida } from './lectura-de-reporte.js';
-import { seccionDeLineasSinAsignar } from './secciones-comunes.js';
+import { lineasQueSeOfrecen, seccionesDeLineasSinAsignar } from './secciones-comunes.js';
 import { columnasConUnidad } from './superficie-de-reporte.js';
 
 const NOTA_DEL_PERIODO =
@@ -81,7 +81,7 @@ export const movimientoDeActivos: DefinicionDeReporte = {
     columna('cargos', 'Costos del período', 'dinero'),
     columna('cosechas', 'Cosechas', 'dinero'),
     columna('perdidas', 'Pérdidas', 'dinero'),
-    columna('trasladosAActivos', 'Traslados a Activos fijos', 'dinero'),
+    columna('trasladosAActivos', 'Traslados de plantaciones a producción', 'dinero'),
     columna('otros', 'Liquidación y deterioro', 'dinero'),
     columna('saldoFinal', 'Saldo final', 'dinero'),
   ],
@@ -92,12 +92,6 @@ export const movimientoDeActivos: DefinicionDeReporte = {
   ],
   leer: async ({ consultas }, { filtro }) => ({ filas: await consultas.movimientoDeActivos(filtro) }),
 };
-
-/** Lo que «Cultivos en proceso» ofrece del Libro de compras y de Bancos según lo que el usuario ve. */
-const ofrecido = (vista: VistaDeReporte) => ({
-  libro: vista.libro === 'permitido',
-  bancos: vista.bancos === 'permitido',
-});
 
 const COLUMNAS_EN_PROCESO = [
   columna('ciclo', 'Ciclo'),
@@ -151,11 +145,10 @@ export const cultivosEnProceso: DefinicionDeReporte = {
   ],
   async leer({ consultas, parametros }, { operador, filtro, vista }) {
     const unidad = await parametros.unidadDeSuperficie(operador);
-    const ofrece = ofrecido(vista);
     const avisar = await parametros.avisarProduccionTrasPerdida(operador);
     const [filas, sinAsignar, bolsas, abiertos] = await Promise.all([
       consultas.cultivosEnProceso({ ...filtro, unidad }),
-      consultas.lineasSinAsignar(filtro, ofrece),
+      consultas.lineasSinAsignar(filtro, lineasQueSeOfrecen(vista)),
       consultas.bolsasDeLasLocalidades(filtro),
       consultas.ciclosAbiertosConCosechaVendida(filtro),
     ]);
@@ -165,7 +158,7 @@ export const cultivosEnProceso: DefinicionDeReporte = {
       columnas: columnasConUnidad(COLUMNAS_EN_PROCESO, unidad),
       notas,
       secciones: [
-        seccionDeLineasSinAsignar(sinAsignar, ofrece),
+        ...seccionesDeLineasSinAsignar(sinAsignar, vista),
         SECCION_DE_BOLSAS(bolsas),
         seccionDeCiclosAbiertos(abiertos),
       ],

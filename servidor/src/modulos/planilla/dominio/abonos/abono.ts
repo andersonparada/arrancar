@@ -23,6 +23,9 @@ export interface AbonoRegistrado {
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
   registradoPor: string | null;
+  /** De un reintegro pagado por Bancos: quién ordenó el pago y la fecha. */
+  pagadoPor?: string | null;
+  fechaDePago?: string | null;
 }
 
 /** Lo que se escribe de un abono (§37.4): en efectivo, quién recibió el dinero; por depósito, nadie. */

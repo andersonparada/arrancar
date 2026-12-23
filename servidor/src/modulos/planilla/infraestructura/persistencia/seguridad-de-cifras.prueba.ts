@@ -127,7 +127,8 @@ describe('la semilla 2026', () => {
       Number(
         (
           await propietario.query<{ n: string }>(
-            `select count(*) as n from planilla.${tabla} where vigente_desde = '2026-01-01' and version = 1`,
+            `select count(*) as n from planilla.${tabla}
+              where vigente_desde = '2026-01-01' and version = 1 and fuente not like 'Acuerdo de %'`,
           )
         ).rows[0]!.n,
       );
@@ -135,7 +136,7 @@ describe('la semilla 2026', () => {
     expect(await cuenta('salarios_minimos')).toBe(6);
     expect(await cuenta('circunscripciones')).toBe(22);
     expect(await cuenta('escala_de_suspension_sin_igss')).toBe(3);
-    expect(await cuenta('parametros_legales')).toBe(21);
+    expect(await cuenta('parametros_legales')).toBe(22);
     const { rows } = await propietario.query<{ valor: string }>(
       `select valor from planilla.parametros_legales where clave = 'igss_laboral_pct' and vigente_desde = '2026-01-01'`,
     );

@@ -16,6 +16,14 @@ async function formaDe(venta: Venta): Promise<Pick<FormaDelMostrador, 'tituloDel
   };
 }
 
+/** Qué clase de venta es, en una línea. */
+function descripcionDeLaVenta(venta: Venta): string {
+  if (venta.estado === 'anulada') return 'Venta anulada';
+  const condicion = { contado: 'de contado', credito: 'al crédito', mixto: 'mixta' }[venta.condicion];
+  const que = venta.entrega === 'pendiente' ? 'Pedido por entregar' : 'Venta';
+  return `${que} ${condicion}, comprobante de control`;
+}
+
 /** La ficha de una venta: su comprobante como reimpresión y, si el servidor la deja anular, la anulación. */
 export function usarFichaDeVenta(ventaId: string) {
   const forma = ref<Awaited<ReturnType<typeof formaDe>>>({
@@ -32,9 +40,11 @@ export function usarFichaDeVenta(ventaId: string) {
     'No se pudo abrir la venta.',
   );
   const anulacion = usarAnulacionDeVenta(datos);
-  /** Una venta de contado de control, vigente: las demás se anulan por su documento o desde la cartera. */
-  const anulable = computed(
-    () => datos.value?.estado === 'vigente' && datos.value.clase === 'control' && datos.value.condicion === 'contado',
-  );
-  return { venta: datos, forma, cargando, fallo, anulable, anulacion };
+  /** Una venta de control vigente; las formales se anulan por su documento. El servidor dice si hay abonos. */
+  const anulable = computed(() => datos.value?.estado === 'vigente' && datos.value.clase === 'control');
+  const porEntregar = computed(() => anulable.value && datos.value?.entrega === 'pendiente');
+  /** Solo quien tiene cliente puede tener recibos de pago. */
+  const conRecibos = computed(() => !!datos.value?.clienteId && datos.value.pagos.length > 0);
+  const descripcion = computed(() => (datos.value ? descripcionDeLaVenta(datos.value) : ''));
+  return { venta: datos, forma, cargando, fallo, anulable, porEntregar, conRecibos, descripcion, anulacion };
 }

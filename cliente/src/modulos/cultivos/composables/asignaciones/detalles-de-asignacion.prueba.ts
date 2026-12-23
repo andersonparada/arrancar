@@ -7,6 +7,8 @@ import {
   resumenAntesDeAsignar,
   resumenDeAnulacionDeAsignacion,
   resumenDeAsignacion,
+  comoSeEmpiezaAAsignar,
+  comoVerLoPorAsignar,
 } from './detalles-de-asignacion';
 import { SIN_DESTINO, asignacionNueva } from './edicion-de-asignacion';
 
@@ -121,5 +123,23 @@ describe('búsqueda en la bandeja', () => {
     expect(detalles).toContainEqual({ etiqueta: 'Mes devengado', valor: 'Marzo de 2026' });
     expect(detalles).toContainEqual({ etiqueta: 'Cantidad', valor: '10.0000' });
     expect(resumenDeAnulacionDeAsignacion(renta)).toContain('se puede devengar de nuevo');
+  });
+});
+
+describe('textos de asignar costos según los módulos', () => {
+  const con =
+    (...claves: string[]) =>
+    (clave: string) =>
+      claves.includes(clave);
+
+  it('nombra solo lo que la empresa lleva', () => {
+    expect(comoVerLoPorAsignar(con('bancos'))).toContain('poder ver Bancos.');
+    expect(comoVerLoPorAsignar(con('bancos'))).not.toContain('Libro de compras');
+    expect(comoSeEmpiezaAAsignar(con('libro-de-compras'))).toContain('una compra al costo');
+    expect(comoSeEmpiezaAAsignar(con('libro-de-compras', 'bancos'))).toContain('una compra o un pago');
+  });
+
+  it('sin ninguno lleva a Renta en especie', () => {
+    expect(comoSeEmpiezaAAsignar(con())).toMatch(/Se empieza desde Renta en especie/);
   });
 });

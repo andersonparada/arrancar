@@ -19,7 +19,12 @@ function crearConfiguracion() {
   // Sin pasar por dependenciasCompartidas: correo lee la configuración y eso cerraría un ciclo de importaciones.
   const auditoria = new AuditoriaPostgres();
   const unidadDeTrabajo = new UnidadDeTrabajoPostgres(bd);
-  const rastro = new RastroDeConfiguracion({ repositorio, auditoria, unidadDeTrabajo });
+  const rastro = new RastroDeConfiguracion({
+    repositorio,
+    auditoria,
+    unidadDeTrabajo,
+    instalacion: archivoDeInstalacion,
+  });
   return {
     lector: new LectorDeConfiguracion({ repositorio, catalogo, instalacion: archivoDeInstalacion }),
     establecer: new EstablecerValor({ repositorio, catalogo, rastro }),

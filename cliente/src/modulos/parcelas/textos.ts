@@ -11,7 +11,7 @@ export const VENTANAS_PARCELAS = {
   },
   parcelas: {
     titulo: 'Parcelas',
-    descripcion: 'Las fincas, potreros y lotes de la empresa, en árbol por localidad.',
+    descripcion: 'Las fincas y sus parcelas, en árbol por localidad.',
     nuevo: 'Nueva parcela',
     editar: 'Editar parcela',
   },

@@ -500,7 +500,8 @@ entrega en el mismo paso (aviso si no se hace). Auditoría `corregir`, recurso `
 - **Disminuir:** el custodio deposita; nota de crédito con `devolucion_de_fondo_de_caja_chica`. Exige `monto <= efectivo
   esperado` (`DisminucionMayorQueElEfectivo`) y que el fondo quede `> 0` (para llegar a cero se cierra). Auditoría
   `ajustar`, recurso `caja-chica.fondos`.
-- Editar nombre, localidad, tope y cuenta: `fondos.editar`, auditoría `corregir` solo si cambia el tope.
+- Editar nombre, localidad, tope y cuenta: `fondos.editar`, auditoría `corregir` solo si cambia el tope. Desde AUD-1b, subir, bajar o
+  quitar el tope exige `motivo`; lo demás no lo pide y enviar el mismo tope no cuenta como cambio.
 
 ### 5.4 Comprobantes
 
@@ -851,7 +852,7 @@ Ninguno `soloSuperacceso`; sin `eliminar` (todo se anula). Sin Excel de importac
 | Hecho | Acción | Recurso | `anterior` |
 |---|---|---|---|
 | Abrir, aumentar, asignar, vale de gasto, reponer, arqueo sin diferencia, entregar, gasto, liquidar sin no liquidado | ninguna (alta) | — | — |
-| Cambiar custodio, cambiar tope | `corregir` | `caja-chica.fondos` | `FondoDto`; motivo |
+| Cambiar custodio, cambiar tope | `corregir` | `caja-chica.fondos` | `FondoDto`; motivo (en el tope, obligatorio desde AUD-1b) |
 | Disminuir | `ajustar` | `caja-chica.fondos` | `FondoDto` |
 | Cerrar el fondo / anular la apertura | `cerrar` / `anular` | `caja-chica.fondos` | `FondoDto`; motivo |
 | Devolver un documento a la bandeja / anular un vale de gasto o un comprobante por aviso del libro | `corregir` / `anular` | `caja-chica.comprobantes` | `ComprobanteDto`; motivo |
@@ -893,6 +894,8 @@ van en el paso de cada uno (en español, con el número y el monto).
 
 ### 9.5 Configuración (solo `instalacion` y `empresa`, en el `configuracion.ts` de cada módulo)
 
+_AUD-1 (2026-12-23): `comprobantes.tope_por_omision`, `vales_de_gasto.permitidos`, `vales_de_gasto.tope` y `control.separacion_de_funciones` de Caja chica son `auditada` y solo del nivel `empresa`._
+
 | Clave | Esquema | Por omisión | Para |
 |---|---|---|---|
 | `caja-chica.comprobantes.tope_por_omision` | número `>= 0` (0 = sin tope) | 2,000 | Tope por comprobante si el fondo no tiene el suyo (dictamen §5: bajo Q2,500) |
@@ -915,7 +918,7 @@ van en el paso de cada uno (en español, con el número y el monto).
 | `GET /fondos` | `fondos.ver` | `estado?`, `localidadId?`, `pagina`, `limite` | `FondoResumenDto` (nombre, localidad, custodio, monto, efectivo esperado, pendiente, vales, último arqueo, avisos) |
 | `GET /fondos/:id` | `fondos.ver` | — | `FondoDto` (custodios, cambios de monto, pendientes, `puede*`, avisos) |
 | `POST /fondos` | `fondos.crear` | `{ nombre, localidadId?, custodio?, custodioUsuarioId?, monto, topePorComprobante?, cuentaBancariaId?, forma, chequeraId?, chequeId?, beneficiario?, noNegociable?, referencia?, fecha? }` | 201, `FondoDto` con avisos de Bancos |
-| `PATCH /fondos/:id` | `fondos.editar` | `{ nombre?, localidadId?, topePorComprobante?, cuentaBancariaId?, motivo? }` | `FondoDto` |
+| `PATCH /fondos/:id` | `fondos.editar` | `{ nombre?, localidadId?, topePorComprobante?, cuentaBancariaId?, motivo? }` (desde AUD-1b, `motivo` obligatorio si cambia `topePorComprobante`) | `FondoDto` |
 | `POST /fondos/:id/custodio` | `fondos.editar` | `{ custodio?, custodioUsuarioId?, fecha?, motivo, arqueo? }` | `FondoDto` |
 | `POST /fondos/:id/aumentar` · `/disminuir` | `fondos.cambiar-monto` | forma, monto, cuenta o chequera, fecha, referencia | `FondoDto` |
 | `POST /fondos/:id/cerrar` · `/anular-apertura` | `fondos.cerrar` | `{ motivo, fecha?, cuentaBancariaId?, referencia? }` | `FondoDto` |

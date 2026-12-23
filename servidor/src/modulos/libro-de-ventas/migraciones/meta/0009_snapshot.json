@@ -1,5 +1,5 @@
 {
-  "id": "25ed6c45-8119-4629-abae-2995af090702",
+  "id": "d75a0394-91d6-494c-a59e-931c22142e18",
   "prevId": "7f0ab779-1571-4f65-b7af-21a73df820ff",
   "version": "7",
   "dialect": "postgresql",
@@ -29,6 +29,12 @@
         },
         "forma": {
           "name": "forma",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "clase": {
+          "name": "clase",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -106,22 +112,6 @@
         }
       },
       "indexes": {
-        "bajas_sin_cartera_ingreso_vigente_unico": {
-          "name": "bajas_sin_cartera_ingreso_vigente_unico",
-          "columns": [
-            {
-              "expression": "documento_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"libro_de_ventas\".\"bajas_sin_cartera\".\"forma\" = 'ingreso_a_cartera' and \"libro_de_ventas\".\"bajas_sin_cartera\".\"estado\" = 'vigente'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "bajas_sin_cartera_documento_idx": {
           "name": "bajas_sin_cartera_documento_idx",
           "columns": [
@@ -177,7 +167,16 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "bajas_sin_cartera_id_empresa_unico": {
+          "name": "bajas_sin_cartera_id_empresa_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
+        }
+      },
       "policies": {
         "aislamiento_por_empresa": {
           "name": "aislamiento_por_empresa",
@@ -194,6 +193,10 @@
         "bajas_sin_cartera_forma_valida": {
           "name": "bajas_sin_cartera_forma_valida",
           "value": "\"libro_de_ventas\".\"bajas_sin_cartera\".\"forma\" in ('ingreso_a_cartera')"
+        },
+        "bajas_sin_cartera_clase_valida": {
+          "name": "bajas_sin_cartera_clase_valida",
+          "value": "\"libro_de_ventas\".\"bajas_sin_cartera\".\"clase\" in ('por_cobrar_sin_cartera', 'saldo_a_favor_sin_cartera')"
         },
         "bajas_sin_cartera_monto_positivo": {
           "name": "bajas_sin_cartera_monto_positivo",
@@ -3672,12 +3675,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "fecha_de_saldo_inicial": {
-          "name": "fecha_de_saldo_inicial",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
         "base": {
           "name": "base",
           "type": "numeric(14, 2)",
@@ -3741,6 +3738,12 @@
         },
         "cobro_id": {
           "name": "cobro_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "baja_sin_cartera_id": {
+          "name": "baja_sin_cartera_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -3935,6 +3938,28 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "retenciones_recibidas_baja_sin_cartera_idx": {
+          "name": "retenciones_recibidas_baja_sin_cartera_idx",
+          "columns": [
+            {
+              "expression": "baja_sin_cartera_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"libro_de_ventas\".\"retenciones_recibidas\".\"baja_sin_cartera_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -4013,6 +4038,22 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "retenciones_recibidas_baja_sin_cartera_fk": {
+          "name": "retenciones_recibidas_baja_sin_cartera_fk",
+          "tableFrom": "retenciones_recibidas",
+          "tableTo": "bajas_sin_cartera",
+          "schemaTo": "libro_de_ventas",
+          "columnsFrom": [
+            "baja_sin_cartera_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4066,14 +4107,6 @@
         "retenciones_recibidas_referencia_de_saldo_inicial": {
           "name": "retenciones_recibidas_referencia_de_saldo_inicial",
           "value": "(\"libro_de_ventas\".\"retenciones_recibidas\".\"origen\" = 'saldo_inicial') = (\"libro_de_ventas\".\"retenciones_recibidas\".\"referencia_de_saldo_inicial\" is not null)\n      and (\"libro_de_ventas\".\"retenciones_recibidas\".\"referencia_de_saldo_inicial\" is null or char_length(btrim(\"libro_de_ventas\".\"retenciones_recibidas\".\"referencia_de_saldo_inicial\")) between 1 and 60)"
-        },
-        "retenciones_recibidas_fecha_de_saldo_inicial": {
-          "name": "retenciones_recibidas_fecha_de_saldo_inicial",
-          "value": "(\"libro_de_ventas\".\"retenciones_recibidas\".\"origen\" = 'saldo_inicial') = (\"libro_de_ventas\".\"retenciones_recibidas\".\"fecha_de_saldo_inicial\" is not null)"
-        },
-        "retenciones_recibidas_saldo_inicial_no_antes": {
-          "name": "retenciones_recibidas_saldo_inicial_no_antes",
-          "value": "\"libro_de_ventas\".\"retenciones_recibidas\".\"fecha_de_saldo_inicial\" is null or \"libro_de_ventas\".\"retenciones_recibidas\".\"periodo_de_aplicacion\" >= date_trunc('month', \"libro_de_ventas\".\"retenciones_recibidas\".\"fecha_de_saldo_inicial\"::timestamp)::date"
         },
         "retenciones_recibidas_periodo_primer_dia": {
           "name": "retenciones_recibidas_periodo_primer_dia",

@@ -2,7 +2,9 @@
 import { Plus } from 'lucide-vue-next';
 import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { EdicionDeCobro } from '../../composables/cobros/edicion-de-cobro';
+import { cargosDeLaFactura, conCargosDeRetencion } from '../../composables/cobros/cargo-de-la-retencion';
 import {
   admiteRetencion,
   admiteRetencionInicial,
@@ -31,6 +33,14 @@ const opcionesDe = (cargos: CargoParaCobrar[]) => [
 const facturas = computed(() => opcionesDe(props.cargos.filter(admiteRetencion)));
 const iniciales = computed(() => opcionesDe(props.cargos.filter(admiteRetencionInicial)));
 const cobrables = computed(() => retencionesCobrables(props.disponibles, props.cargos));
+const resueltos = computed(
+  () => conCargosDeRetencion(edicion.value, props.disponibles, props.cargos).cargosDeRetencion,
+);
+const cargosDe = (retencion: RetencionPorDescontar) =>
+  cargosDeLaFactura(retencion, props.cargos).map(({ id, tipo, serie, numero, saldo }, indice) => ({
+    valor: id as string | null,
+    texto: `Cargo ${indice + 1} · ${nombreDelTipo(tipo)} ${serie ? `${serie}-${numero}` : numero} · debe ${formatearMonto(saldo)}`,
+  }));
 </script>
 
 <template>
@@ -44,6 +54,8 @@ const cobrables = computed(() => retencionesCobrables(props.disponibles, props.c
         v-model="edicion"
         :retencion="retencion"
         :documentos="iniciales"
+        :cargos="cargosDe(retencion)"
+        :cargo-elegido="resueltos[retencion.id] ?? null"
       />
     </fieldset>
     <p v-if="error" class="text-sm text-red-700 dark:text-red-300">{{ error }}</p>

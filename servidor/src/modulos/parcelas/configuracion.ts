@@ -88,9 +88,22 @@ const contratos: DefinicionConfiguracion[] = [
   }),
 ];
 
+const especieDeLosContratos: DefinicionConfiguracion[] = [
+  definirConfiguracion({
+    clave: 'parcelas.contratos.pedir_articulo',
+    descripcion: 'Si un contrato con renta en especie pide el artículo y la unidad de Inventarios.',
+    esquema: z.enum(['opcional', 'obligatorio', 'no_pedir']),
+    predeterminado: 'opcional',
+    niveles: ['empresa', 'instalacion'],
+    publica: true,
+    requiereModulo: 'inventarios',
+  }),
+];
+
 /** Las variables del módulo (`docs/modulos/diseno-parcelas.md` §10.4). */
 export const configuracionDeParcelas: DefinicionConfiguracion[] = [
   ...unidadesDeInstalacion,
   ...unidadesDeLaEmpresa,
   ...contratos,
+  ...especieDeLosContratos,
 ];

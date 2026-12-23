@@ -5,7 +5,7 @@ import { LETRAS_PARA_BUSCAR } from '../../composables/pagos-en-caja/usar-datos-d
 import type { ClienteDeCaja } from '../../servicios/tipos-de-pagos-en-caja';
 
 /** Busca al cliente por nombre o NIT y lo elige con un toque o con Tab y Enter. */
-defineProps<{ resultados: ClienteDeCaja[]; buscando: boolean; buscado: boolean }>();
+defineProps<{ resultados: ClienteDeCaja[]; buscando: boolean; buscado: boolean; etiqueta?: string }>();
 const texto = defineModel<string>({ required: true });
 defineEmits<{ elegir: [cliente: ClienteDeCaja] }>();
 const raiz = ref<HTMLElement | null>(null);
@@ -17,7 +17,7 @@ const escribir = (valor: string | number | null | undefined): void => void (text
   <div ref="raiz" class="space-y-2">
     <CampoTexto
       :model-value="texto"
-      etiqueta="Cliente que paga"
+      :etiqueta="etiqueta ?? 'Cliente que paga'"
       tipo="search"
       autocompletar="off"
       sin-correccion

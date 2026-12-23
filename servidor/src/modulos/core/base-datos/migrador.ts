@@ -5,10 +5,10 @@ import pg from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import type { DefinicionModulo } from '../modulos-sistema/definicion-modulo.js';
+import { blindarFunciones, quitarTablasTemporales, ROL_APLICACION } from './blindaje-de-funciones.js';
 import { sentenciasDeRestriccion } from './privilegios-restringidos.js';
 
 const CARPETA_MODULOS = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const ROL_APLICACION = 'arrancar_app';
 
 /** Nombre del esquema de PostgreSQL de un módulo (`moneda-extranjera` → `moneda_extranjera`). */
 export function nombreEsquemaDe(claveModulo: string): string {
@@ -71,30 +71,38 @@ export function ordenarPorDependencias(modulos: readonly DefinicionModulo[]): De
   return ordenados;
 }
 
+async function migrarEnOrden(conexion: pg.Client, modulos: readonly DefinicionModulo[]): Promise<string[]> {
+  const bdPropietario = drizzle(conexion);
+  const migrados: string[] = [];
+  for (const modulo of ordenarPorDependencias(modulos)) {
+    const carpeta = join(CARPETA_MODULOS, modulo.clave, 'migraciones');
+    if (!existsSync(join(carpeta, 'meta', '_journal.json'))) continue;
+    await migrate(bdPropietario, {
+      migrationsFolder: carpeta,
+      migrationsSchema: 'drizzle',
+      migrationsTable: `migraciones_${nombreEsquemaDe(modulo.clave)}`,
+    });
+    await otorgarPermisosAplicacion(conexion, nombreEsquemaDe(modulo.clave));
+    migrados.push(modulo.clave);
+  }
+  return migrados;
+}
+
 /**
  * Aplica las migraciones pendientes de cada módulo, en orden de dependencias.
  * Cada módulo lleva su propio control en `drizzle.migraciones_<modulo>`.
- * Se conecta como dueño de las tablas, no con el rol de la aplicación.
+ * Se conecta como dueño de las tablas, no con el rol de la aplicación. Al conectar le quita a la aplicación las
+ * tablas temporales y, al terminar, blinda las funciones (`blindaje-de-funciones.ts`).
  */
 export async function migrarModulos(urlPropietario: string, modulos: readonly DefinicionModulo[]): Promise<string[]> {
   const conexion = new pg.Client({ connectionString: urlPropietario });
   await conexion.connect();
-  const migrados: string[] = [];
   try {
-    const bdPropietario = drizzle(conexion);
-    for (const modulo of ordenarPorDependencias(modulos)) {
-      const carpeta = join(CARPETA_MODULOS, modulo.clave, 'migraciones');
-      if (!existsSync(join(carpeta, 'meta', '_journal.json'))) continue;
-      await migrate(bdPropietario, {
-        migrationsFolder: carpeta,
-        migrationsSchema: 'drizzle',
-        migrationsTable: `migraciones_${nombreEsquemaDe(modulo.clave)}`,
-      });
-      await otorgarPermisosAplicacion(conexion, nombreEsquemaDe(modulo.clave));
-      migrados.push(modulo.clave);
-    }
+    await quitarTablasTemporales(conexion);
+    const migrados = await migrarEnOrden(conexion, modulos);
+    await blindarFunciones(conexion);
+    return migrados;
   } finally {
     await conexion.end();
   }
-  return migrados;
 }

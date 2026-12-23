@@ -52,10 +52,15 @@ export function avisosDePorcionesDeLaParcela({ superficieTotalM2, porciones }: P
 }
 
 export const AVISO_DE_MADRE_CON_USO =
-  'Esta parcela tiene subparcelas activas y también un uso vigente: la superficie por uso se cuenta en las ' +
-  'subparcelas, así que el uso de la madre no suma. Revise si el uso debe estar en las subparcelas.';
+  'Esta parcela tiene subparcelas activas y también un uso vigente. En el reporte de superficie por uso cuentan solo ' +
+  'las subparcelas; para repartir los costos comunes de la finca, este uso vale para la tierra sin dividir y para las ' +
+  'subparcelas que no tienen uso propio. No lo cierre si esa tierra se sigue cultivando.';
 
-/** Aviso si una madre con subparcelas activas tiene un uso vigente (§3.1: la superficie por uso se cuenta en las hojas). */
+/**
+ * Aviso si una madre con subparcelas activas tiene un uso vigente. El reporte de superficie cuenta solo las hojas
+ * (`diseno-parcelas.md` §3.2), pero la superficie cultivable del reparto sí usa el de la madre
+ * (`diseno-centros-de-costo.md` §4.1): el texto no debe invitar a quitarlo.
+ */
 export function avisosDeMadreConUso(hijasActivas: number, tieneUsoVigente: boolean): string[] {
   return hijasActivas > 0 && tieneUsoVigente ? [AVISO_DE_MADRE_CON_USO] : [];
 }

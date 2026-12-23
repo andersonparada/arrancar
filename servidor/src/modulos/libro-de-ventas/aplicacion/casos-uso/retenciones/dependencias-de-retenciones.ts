@@ -4,6 +4,7 @@ import type { DocumentosProtegidos } from '../../../../core/compartido/aplicacio
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { avisoTrasElIngreso } from '../../../dominio/liquidacion/saldo-sin-cartera.js';
 import { periodoQueBloquea } from '../../../dominio/retenciones/periodo-de-aplicacion.js';
 import type { RetencionRecibida } from '../../../dominio/retenciones/retencion-recibida.js';
 import { revisarElPeriodo } from '../documentos/guardia-del-periodo.js';
@@ -21,6 +22,7 @@ import type {
   RepositorioDeConstancias,
   RepositorioDeRetenciones,
 } from '../../puertos/puertos-de-retenciones.js';
+import type { RepositorioSinCartera } from '../../puertos/puertos-sin-cartera.js';
 
 /** El recurso de la auditoría de las retenciones y de los archivos de las constancias (`recurso_dueno`). */
 export const RECURSO_DE_RETENCIONES = 'libro-de-ventas.retenciones';
@@ -39,9 +41,19 @@ export interface DependenciasDeRetenciones {
   historial: HistorialFiscalParaVentas;
   control: ControlDePeriodosParaVentas;
   destinos: DestinosDeVenta;
+  sinCartera: Pick<RepositorioSinCartera, 'saldoTrasElIngreso'>;
   documentos: DocumentosProtegidos;
   datosDeLaEmpresa: DatosDeLaEmpresaParaVentas;
   mesDeAplicacion: LectorDelMesDeAplicacion;
+}
+
+/** Si la factura ya entró a la cartera, lo que el cambio dejó por ingresar (o de más en ella). */
+export async function avisosDeLoQueVuelve(
+  sinCartera: DependenciasDeRetenciones['sinCartera'],
+  documentoId: string | null,
+): Promise<string[]> {
+  const saldo = documentoId ? await sinCartera.saldoTrasElIngreso(documentoId) : null;
+  return saldo === null ? [] : avisoTrasElIngreso(saldo);
 }
 
 /**

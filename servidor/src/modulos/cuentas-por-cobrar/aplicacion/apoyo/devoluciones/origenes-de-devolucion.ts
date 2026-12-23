@@ -7,8 +7,10 @@ import type { DependenciasDeDevolver } from './dependencias-de-devoluciones.js';
 /** Los orígenes ya bloqueados y comprobados. */
 export interface OrigenesRevisados {
   cobros: CobroConSaldo[];
-  /** Las fechas de los hechos de donde sale el dinero: la devolución no puede ser anterior. */
+  /** Las fechas de los recibos de donde sale el dinero: la devolución no puede ser anterior. */
   fechas: string[];
+  /** Las notas o saldos a favor de donde sale: tampoco antes de que entraran a la cartera. */
+  notas: DocumentoPorCobrar[];
   /** Alguno de los recibos o notas vino como saldo inicial. */
   hayInicial: boolean;
 }
@@ -32,12 +34,13 @@ export class OrigenesDeDevolucion {
       fechas.push(cobro.fecha);
       hayInicial ||= cobro.forma === 'saldo_inicial';
     }
+    const notas: DocumentoPorCobrar[] = [];
     for (const origen of ordenados(conIndice.filter(({ abonoId }) => abonoId !== null))) {
       const nota = await this.nota(clienteId, origen);
-      fechas.push(nota.fechaEmision);
+      notas.push(nota);
       hayInicial ||= nota.origen === 'saldo_inicial';
     }
-    return { cobros, fechas, hayInicial };
+    return { cobros, fechas, notas, hayInicial };
   }
 
   private async recibo(clienteId: string, origen: OrigenConIndice): Promise<CobroConSaldo> {

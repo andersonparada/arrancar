@@ -1,14 +1,18 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, utimesSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { rolldown, type Plugin as PluginDeRolldown } from 'rolldown';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { rolldown, type Plugin as PluginDeRolldown, VERSION as VERSION_DE_ROLLDOWN } from 'rolldown';
 import type { Plugin } from 'vitest/config';
 import { type CodigoPorRuta, esDeLaAplicacion, FUENTES, leerCodigo } from './codigo-del-servidor.js';
 
 const PAQUETES = resolve(FUENTES, '..', '..', 'node_modules', '.cache', 'arrancar', 'aplicacion-empaquetada');
-/** Cámbielo si cambia la forma de empaquetar: los paquetes ya hechos dejan de servir. */
-const VERSION = '2';
+/** Lo que decide cómo se empaqueta: si cambia, los paquetes ya hechos dejan de servir. */
+const FORMA_DE_EMPAQUETAR = [
+  VERSION_DE_ROLLDOWN,
+  readFileSync(fileURLToPath(import.meta.url), 'utf8'),
+  readFileSync(resolve(FUENTES, '..', 'tsconfig.json'), 'utf8'),
+].join('\0');
 const HORAS_SIN_USO = 3;
 
 /** Los módulos que se importan del paquete los carga Node directamente, sin pasar por Vite. */
@@ -16,7 +20,7 @@ export const RUTA_EMPAQUETADA = /\/arrancar\/aplicacion-empaquetada\//;
 
 /** Carpeta del paquete de este código. Su nombre es la huella del código: un cambio nunca usa el paquete anterior. */
 export function carpetaDelPaquete(codigo: CodigoPorRuta): string {
-  const huella = createHash('sha256').update(VERSION);
+  const huella = createHash('sha256').update(FORMA_DE_EMPAQUETAR);
   for (const [ruta, texto] of codigo) if (esDeLaAplicacion(ruta)) huella.update(`${ruta}\0${texto}\0`);
   return join(PAQUETES, huella.digest('hex').slice(0, 20));
 }
@@ -68,7 +72,18 @@ function borrarPaquetesViejos(): void {
   const limite = Date.now() - HORAS_SIN_USO * 3_600_000;
   for (const nombre of readdirSync(PAQUETES)) {
     const carpeta = join(PAQUETES, nombre);
-    if (statSync(carpeta).mtimeMs < limite) rmSync(carpeta, { recursive: true, force: true });
+    if ((statSync(carpeta, { throwIfNoEntry: false })?.mtimeMs ?? limite) < limite)
+      rmSync(carpeta, { recursive: true, force: true });
+  }
+}
+
+/** Otra corrida pudo poner el mismo paquete mientras tanto: es igual, y entonces sobra este. */
+function publicar(temporal: string, paquete: string): void {
+  try {
+    renameSync(temporal, paquete);
+  } catch (error) {
+    rmSync(temporal, { recursive: true, force: true });
+    if (!existsSync(join(paquete, 'aplicacion.js'))) throw error;
   }
 }
 
@@ -88,8 +103,7 @@ export async function prepararPaquete(paquete: string): Promise<void> {
       rmSync(temporal, { recursive: true, force: true });
       throw new Error('El código del servidor cambió mientras se preparaban las pruebas: repita la corrida.');
     }
-    if (existsSync(paquete)) rmSync(temporal, { recursive: true, force: true });
-    else renameSync(temporal, paquete);
+    publicar(temporal, paquete);
   }
   for (const carpeta of [paquete, carpetaDeLoCompilado(paquete)]) {
     if (existsSync(carpeta)) utimesSync(carpeta, new Date(), new Date());

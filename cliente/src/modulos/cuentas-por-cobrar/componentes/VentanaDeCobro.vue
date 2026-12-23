@@ -1,28 +1,30 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import { Plus } from 'lucide-vue-next';
+import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
-import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
-import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import {
-  pagosPedidos,
-  pagoVacio,
-  problemaDelCobro,
-  restantePorCobrar,
-  type MedioParaCobrar,
-  type PagoEnEdicion,
-} from '../composables/edicion-de-cobro';
-import { MOTIVOS_DE_CONTROL } from '../composables/reglas-del-mostrador';
+import type { MedioParaCobrar } from '../composables/edicion-de-cobro';
 import type { DatosDelCobro } from '../composables/usar-cobro';
-import type { MotivoDeControl } from '../servicios/ventas.api';
-import FilaDePago from './FilaDePago.vue';
+import {
+  condicionesDisponibles,
+  exigeElTotal,
+  llevaPagos,
+  necesitaCliente,
+  resumenDeLaCondicion,
+  textoDelBoton,
+  type PermisosDeVenta,
+} from '../composables/ventas/condicion-de-venta';
+import { usarFormularioDeCobro } from '../composables/ventas/usar-formulario-de-cobro';
+import AnticipoDelCobro from './cobros/AnticipoDelCobro.vue';
+import ClienteDeLaVenta from './ventas/ClienteDeLaVenta.vue';
+import CondicionDeLaVenta from './ventas/CondicionDeLaVenta.vue';
+import MotivoDeControl from './ventas/MotivoDeControl.vue';
+import PagosDeLaVenta from './ventas/PagosDeLaVenta.vue';
 
 /**
- * Cómo se cobra: por omisión un solo pago en efectivo por el total, para cobrar con un toque. «Agregar otro medio» reparte
- * la venta (mixto). El motivo de control aparece solo cuando el servidor lo exige a esta empresa.
+ * Cómo se cobra: por omisión un solo pago en efectivo por el total, de contado y sin cliente, para cobrar con un toque.
+ * El cliente, el crédito, el mixto y el pedido se eligen solo cuando hacen falta.
  */
 const props = defineProps<{
   abierta: boolean;
@@ -30,98 +32,75 @@ const props = defineProps<{
   medios: MedioParaCobrar[];
   motivoPedido: boolean;
   cobrando: boolean;
+  permisos: PermisosDeVenta;
+  problemaSinPedido: string | null;
 }>();
+const esPedido = defineModel<boolean>('esPedido', { required: true });
 const emit = defineEmits<{ cobrar: [datos: DatosDelCobro]; cerrar: [] }>();
 
-const pagos = ref<PagoEnEdicion[]>([]);
-const motivo = ref<MotivoDeControl | null>(null);
-const motivoTexto = ref('');
-let siguiente = 1;
-
-const efectivo = computed(() => props.medios.find((medio) => medio.esEfectivo) ?? props.medios[0] ?? null);
-const restante = computed(() => restantePorCobrar(props.totalEnCentavos, pagos.value));
-const problema = computed(() => problemaDelCobro(pagos.value, props.medios) ?? problemaDelMotivo());
+const formulario = usarFormularioDeCobro({
+  abierta: () => props.abierta,
+  total: () => props.totalEnCentavos,
+  medios: () => props.medios,
+  motivoPedido: () => props.motivoPedido,
+  esPedido,
+  condicionInicial: () => condicionesDisponibles(props.permisos)[0]!,
+  problemaSinPedido: () => props.problemaSinPedido,
+});
+const { eleccion, anticipo, cliente, filas, motivo, motivoTexto, cuenta, pideAnticipo, problema } = formulario;
 const enMonto = (centavos: number) => formatearMonto(centavosATexto(Math.abs(centavos)));
-const opcionesDeMotivo = MOTIVOS_DE_CONTROL.map(({ valor, texto }) => ({ valor, texto }));
-
-function problemaDelMotivo(): string | null {
-  if (!props.motivoPedido) return null;
-  if (!motivo.value) return 'Elija el motivo por el que esta venta es de control.';
-  return motivo.value === 'otro' && !motivoTexto.value.trim() ? 'Escriba el detalle del motivo.' : null;
-}
-
-function agregarOtroMedio(): void {
-  const otro = props.medios.find((medio) => medio.id !== pagos.value.at(-1)?.medioId) ?? efectivo.value;
-  pagos.value = [...pagos.value, pagoVacio(siguiente++, otro?.id ?? null, Math.max(restante.value, 0))];
-}
-
-watch(
-  () => props.abierta,
-  (abierta) => {
-    if (!abierta) return;
-    pagos.value = [pagoVacio(siguiente++, efectivo.value?.id ?? null, props.totalEnCentavos)];
-    motivo.value = null;
-    motivoTexto.value = '';
-  },
-);
-
-const cobrar = () =>
-  emit('cobrar', {
-    pagos: pagosPedidos(pagos.value, props.medios),
-    motivo: motivo.value,
-    motivoTexto: motivoTexto.value,
-  });
+const resumen = computed(() => resumenDeLaCondicion(cuenta.value, enMonto));
+const boton = computed(() => textoDelBoton(eleccion.value, cuenta.value.pagado, enMonto(cuenta.value.pagado)));
+const cobrar = () => !problema.value && emit('cobrar', formulario.datos());
 </script>
 
 <template>
   <VentanaModal :abierta="abierta" titulo="Cobrar" @cerrar="emit('cerrar')">
     <form id="formulario-de-cobro" class="space-y-4" @submit.prevent="cobrar">
       <p class="text-3xl font-bold tabular-nums" aria-live="polite">{{ enMonto(totalEnCentavos) }}</p>
-      <FilaDePago
-        v-for="(pago, indice) in pagos"
-        :key="pago.clave"
-        v-model="pagos[indice]!"
-        :medios="medios"
-        :puede-quitar="pagos.length > 1"
-        @quitar="pagos.splice(indice, 1)"
+      <ClienteDeLaVenta
+        v-model:buscador="cliente.buscador.value"
+        v-model:texto="cliente.busqueda.texto.value"
+        :cliente="cliente.cliente.value"
+        :obligatorio="necesitaCliente(eleccion)"
+        :resultados="cliente.busqueda.resultados.value"
+        :buscando="cliente.busqueda.buscando.value"
+        :buscado="cliente.busqueda.buscado.value"
+        :credito="cliente.credito.value"
+        :fallo-de-credito="cliente.fallo.value"
+        @elegir="cliente.elegir"
       />
-      <BotonBase
-        variante="secundario"
-        class="w-full"
-        :icono="Plus"
-        :deshabilitado="restante <= 0"
-        @click="agregarOtroMedio"
-      >
-        Agregar otro medio (pago mixto)
-      </BotonBase>
-      <p v-if="restante !== 0" role="status" class="text-sm font-medium text-red-700 dark:text-red-400">
-        {{
-          restante > 0
-            ? `Faltan ${enMonto(restante)} por cubrir.`
-            : `Se pasa por ${enMonto(restante)}: ajuste los montos.`
-        }}
-      </p>
-      <template v-if="motivoPedido">
-        <CampoSelector v-model="motivo" etiqueta="Motivo de control" :opciones="opcionesDeMotivo" requerido />
-        <CampoTexto
-          v-if="motivo === 'otro'"
-          v-model="motivoTexto"
-          etiqueta="Detalle del motivo"
-          :longitud-maxima="200"
-          requerido
-        />
-      </template>
+      <CondicionDeLaVenta v-model="eleccion" :permisos="permisos" />
+      <PagosDeLaVenta
+        v-if="llevaPagos(eleccion)"
+        v-model="filas.pagos.value"
+        :medios="medios"
+        :tope="totalEnCentavos"
+        :pagado="filas.pagado.value"
+        :exacto="exigeElTotal(eleccion)"
+        @agregar="filas.agregar"
+      />
+      <AnticipoDelCobro
+        v-if="pideAnticipo"
+        v-model="anticipo"
+        :errores="{}"
+        explicacion="Lo que paga hoy queda a su favor y se aplica al entregar. Diga de qué es."
+      />
+      <ul v-if="resumen.length > 0" class="rounded-lg bg-tierra-100 p-3 text-sm dark:bg-tierra-800" role="status">
+        <li v-for="frase in resumen" :key="frase">{{ frase }}</li>
+      </ul>
+      <MotivoDeControl
+        v-if="motivoPedido"
+        v-model:motivo="motivo"
+        v-model:texto="motivoTexto"
+        :es-pedido="eleccion.esPedido"
+      />
       <p v-if="problema" role="alert" class="text-sm text-red-700 dark:text-red-400">{{ problema }}</p>
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Volver a la venta</BotonBase>
-      <BotonBase
-        tipo="submit"
-        form="formulario-de-cobro"
-        :cargando="cobrando"
-        :deshabilitado="restante !== 0 || !!problema"
-      >
-        Cobrar {{ enMonto(totalEnCentavos) }}
+      <BotonBase tipo="submit" form="formulario-de-cobro" :cargando="cobrando" :deshabilitado="!!problema">
+        {{ boton }}
       </BotonBase>
     </template>
   </VentanaModal>

@@ -11,6 +11,7 @@ import { RechazarSolicitud } from '../aplicacion/casos-uso/solicitudes/rechazar-
 import { RegistrarReferenciaDeEjecucion } from '../aplicacion/casos-uso/solicitudes/registrar-referencia-de-ejecucion.js';
 import { ReporteDeSolicitudes } from '../aplicacion/casos-uso/solicitudes/reporte-de-solicitudes.js';
 import { SolicitarMovimiento } from '../aplicacion/casos-uso/solicitudes/solicitar-movimiento.js';
+import { UltimosCambiosDeControles } from '../aplicacion/casos-uso/solicitudes/ultimos-cambios-de-controles.js';
 import { RegistrarTransferencia } from '../aplicacion/casos-uso/transferencias/registrar-transferencia.js';
 import { ConceptosDeMovimientos } from '../aplicacion/conceptos-de-movimientos.js';
 import type { FiltroDeSolicitudes } from '../aplicacion/dto/solicitud-detallada.dto.js';
@@ -21,6 +22,7 @@ import {
 } from '../http/solicitudes.columnas.js';
 import { SolicitudesControlador } from '../http/solicitudes.controlador.js';
 import { rutasSolicitudes } from '../http/solicitudes.rutas.js';
+import { ConsultasDeCambiosDeControlesEnAuditoria } from '../infraestructura/persistencia/consultas-de-cambios-de-controles.drizzle.js';
 import { ConsultasDeAprobadoresDrizzle } from '../infraestructura/persistencia/consultas-de-aprobadores.drizzle.js';
 import { ConsultasDeSolicitudesDrizzle } from '../infraestructura/persistencia/consultas-de-solicitudes.drizzle.js';
 import { ConsultasMovimientosDrizzle } from '../infraestructura/persistencia/consultas-movimientos.drizzle.js';
@@ -121,6 +123,10 @@ export function rutasDeSolicitudes() {
     cancelar: new CancelarSolicitud(resolucion),
     referencia: referencia(comunes),
     reporte,
+    cambiosDeControles: new UltimosCambiosDeControles({
+      unidadDeTrabajo: comunes.unidadDeTrabajo,
+      cambios: new ConsultasDeCambiosDeControlesEnAuditoria(),
+    }),
   };
   return rutasSolicitudes(new SolicitudesControlador(casos), intercambioDelReporte(reporte));
 }

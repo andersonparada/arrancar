@@ -16,6 +16,7 @@ import { DATOS_PATRONALES_POR_OMISION } from '../dominio/datos-patronales.js';
 import type { Periodicidad } from '../dominio/datos-de-puesto.js';
 import { ParametroSinVigencia } from '../dominio/errores.js';
 import { aniosDelPeriodo } from '../dominio/periodos-de-planilla.js';
+import type { MinimoDeLey } from '../dominio/salario-minimo.js';
 import { parametrosDeCalculo } from './parametros-de-calculo.js';
 import type { CalendarioLaboralDePlanilla } from './calendario-laboral-de-planilla.js';
 import type { LectorDeCifras } from './lector-de-cifras.js';
@@ -71,8 +72,13 @@ interface ContextoDelArmado {
   acumulado: Map<string, AcumuladosDeLaPersona>;
   descuentos: Map<string, DescuentoDeCalculo[]>;
   fiestas: FiestaDeLaLocalidad[];
-  minimos: Map<string, number | null>;
+  minimos: Map<string, MinimoDeLey | null>;
 }
+
+const enLaEntrada = (minimo: MinimoDeLey | null) => ({
+  minimoDiario: minimo?.diario ?? null,
+  minimoMensual: minimo?.mensual ?? null,
+});
 
 const suspensionDe = (
   escala: SuspensionDeCalculo['escala'],
@@ -135,7 +141,7 @@ export class ArmadorDeEntradas {
       parametros: comun.parametros,
       configuracion: datos.configuracion,
       suspension: suspensionDe(comun.escala, acumulado),
-      minimoDiario: await this.minimoDe(persona, contexto),
+      ...enLaEntrada(await this.minimoDe(persona, contexto)),
       localidadSinDepartamento: persona.departamentoCodigo === null,
       aplicadoEnElMes: acumulado?.aplicadoEnElMes ?? new Map(),
       descuentos: contexto.descuentos.get(persona.trabajadorId) ?? [],
@@ -172,7 +178,7 @@ export class ArmadorDeEntradas {
   private async minimoDe(
     persona: PersonaParaCalcular,
     { planilla, minimos }: Pick<ContextoDelArmado, 'planilla' | 'minimos'>,
-  ): Promise<number | null> {
+  ): Promise<MinimoDeLey | null> {
     const actividad = persona.tramos[persona.tramos.length - 1]?.condicion.actividad;
     if (actividad === undefined || persona.departamentoCodigo === null) return null;
     const llave = `${actividad}|${persona.departamentoCodigo}`;
@@ -180,7 +186,7 @@ export class ArmadorDeEntradas {
     return minimos.get(llave) ?? null;
   }
 
-  private async buscarMinimo(llave: string, planilla: PlanillaParaArmar): Promise<number | null> {
+  private async buscarMinimo(llave: string, planilla: PlanillaParaArmar): Promise<MinimoDeLey | null> {
     const [actividad = '', departamento = ''] = llave.split('|');
     const { cifras } = this.dependencias;
     const fecha = planilla.fechaDeDevengo;
@@ -192,7 +198,7 @@ export class ArmadorDeEntradas {
         circunscripcion.circunscripcion,
         fecha,
       );
-      return aCentavos(salario.diario);
+      return { diario: aCentavos(salario.diario), mensual: aCentavos(salario.mensual) };
     } catch (error) {
       if (error instanceof ParametroSinVigencia) return null;
       throw error;

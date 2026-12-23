@@ -47,7 +47,7 @@ const montos = defineModel<Record<string, string>>({ required: true });
     </p>
     <p
       v-for="aviso in propuesta.avisos"
-      :key="aviso.codigo"
+      :key="aviso.mensaje"
       class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200"
       role="note"
     >

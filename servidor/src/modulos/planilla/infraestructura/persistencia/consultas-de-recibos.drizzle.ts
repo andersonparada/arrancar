@@ -18,6 +18,7 @@ import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
 import { recibos } from './recibos.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
+import { cuotaDelPlanDe } from './cuota-del-plan.drizzle.js';
 
 const COLUMNAS_DE_LA_LINEA_PARA_EL_EVENTO = {
   trabajadorId: recibos.trabajadorId,
@@ -69,6 +70,10 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
       .leftJoin(descuentosProgramados, eq(descuentosProgramados.id, lineasDeRecibo.descuentoProgramadoId))
       .where(eq(recibos.planillaId, planillaId))
       .orderBy(asc(conceptos.ordenEnRecibo), asc(lineasDeRecibo.creadoEn));
+  }
+
+  cuotaDelPlan(descuentoId: string): Promise<number | null> {
+    return cuotaDelPlanDe(descuentoId);
   }
 
   async lineasParaElEvento(planillaId: string): Promise<LineaParaElEvento[]> {

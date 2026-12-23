@@ -75,12 +75,12 @@ describe('reabrir un ciclo que salió de una división', () => {
       'cultivos.ciclo_reabierto',
     ]);
     expect(eventos[0]).toMatchObject({ cicloId: x, cicloNuevoId: y, montoCentavos: 250 });
-    const [auditoria] = await comoPropietario<{ devuelta: unknown[] }>(
+    const [auditoria] = await comoPropietario<{ devuelta: unknown }>(
       `select anterior->'variacionDevuelta' as devuelta from core.auditoria
         where recurso = 'cultivos.ciclos' and registro_id = $1 and accion = 'reabrir'`,
       [y],
     );
-    expect(auditoria?.devuelta).toMatchObject([{ montoCentavos: 250, ajusteId: eventos[0]!.ajusteId }]);
+    expect(auditoria?.devuelta).toMatchObject({ ajustes: [{ montoCentavos: 250, ajusteId: eventos[0]!.ajusteId }] });
     const cosecha = await e.propietario.post(`/api/cultivos/cosechas/${cosechaId}/anular`, { motivo: 'Corregir' });
     expect(cosecha.estado, JSON.stringify(cosecha.cuerpo)).toBe(200);
 
@@ -89,14 +89,14 @@ describe('reabrir un ciclo que salió de una división', () => {
     expect(await centavosDe(x, y)).toEqual([0, 0]);
     const [enProceso, variacion] = await saldos();
     expect(variacion).toBe(antes[1]);
-    // La anulación ya incluye el recálculo (Q10.00), que sigue en espera de CT-INV-b.
-    expect(enProceso! + 1_000).toBe(antes[0]);
+    // El recálculo se contabiliza y la anulación lo incluye: nada queda en espera.
+    expect(enProceso).toBe(antes[0]);
     const [espera] = await comoPropietario<{ total: string }>(
       `select count(*)::text as total from contabilidad.hechos where empresa_id = $1
-          and nombre = 'cultivos.insumos_recalculados' and error_codigo = 'recalculo_pendiente_de_inventarios'`,
+          and nombre = 'cultivos.insumos_recalculados' and estado = 'con_error'`,
       [e.escenario.cuenta.empresaId],
     );
-    expect(Number(espera?.total)).toBeGreaterThan(0);
+    expect(Number(espera?.total)).toBe(0);
   });
 
   it('cerrar y reabrir otra vez no lo duplica, y la liquidación incluye lo devuelto', async () => {
@@ -191,7 +191,7 @@ describe('en cadena X → Y → Z', () => {
     expect((await saldos())[1]).toBe(antes[1]);
   });
 
-  it('sin nada que devolverle a Y (X ya estaba cerrado), a Y no se le quita nada', async () => {
+  it('con X cerrado, a Y le vuelve su parte y Z conserva la que ya había recibido', async () => {
     const { cicloId: x, y, z, articuloId } = await enCadena();
     await e.cerrar(x);
     await e.cerrar(y);
@@ -199,27 +199,34 @@ describe('en cadena X → Y → Z', () => {
 
     await e.reabrir(y);
 
-    expect(await centavosDe(y, z)).toEqual([250, 375]);
-    expect(await e.ajustesDe(y)).toEqual([]);
-    expect(await e.ajustesDe(z)).toEqual([{ tratamiento: 'desde_variacion', monto: '1.25', compensa: false }]);
+    expect(await centavosDe(y, z)).toEqual([375, 375]);
+    expect(await e.ajustesDe(y)).toEqual([{ tratamiento: 'desde_variacion', monto: '2.50', compensa: false }]);
+    // Lo que Y le había dejado a Z sale de Y; Z no lo recibe dos veces.
+    expect(await e.ajustesDe(z)).toEqual([
+      { tratamiento: 'desde_variacion', monto: '1.25', compensa: false },
+      { tratamiento: 'a_variacion', monto: '1.25', compensa: true },
+    ]);
   });
 });
 
-describe('recálculo con el origen cerrado (hasta CU-CT-c)', () => {
-  it('reabierto el origen, la aplicación ya repartida a otro ciclo no se anula y nada cambia', async () => {
+describe('recálculo con el origen cerrado', () => {
+  it('reabierto el origen, vuelve a él sin dárselo otra vez al ciclo nuevo, y la aplicación se anula', async () => {
+    const antes = await saldos();
     const { cicloId: x, y, articuloId, aplicacionId } = await dividido();
     await e.cerrar(x);
     await recalcular(articuloId);
-    await e.reabrir(x);
 
-    const rechazada = await anular(aplicacionId);
+    const reabierto = await e.reabrir(x);
 
-    expect(rechazada.cuerpo.error).toMatchObject({
-      codigo: 'aplicacion_con_recalculo_repartido',
-      mensaje: 'Un recálculo de esta aplicación ya se repartió a otro ciclo. Todavía no se puede anular.',
+    expect(await centavosDe(x, y)).toEqual([2250, 750]);
+    expect(reabierto.avisos).toContainEqual({
+      codigo: 'variacion_devuelta_al_ciclo',
+      mensaje: expect.stringContaining('Q 7.50 por cambios en el costo de sus insumos') as string,
     });
-    expect((await e.propietario.get(`${RUTA_DE_APLICACIONES}/${aplicacionId}`)).cuerpo.estado).toBe('vigente');
-    expect(await e.centavos(y)).toBe(750);
+    expect((await saldos())[1]).toBe(antes[1]);
+    expect((await anular(aplicacionId)).estado).toBe(200);
+    expect(await centavosDe(x, y)).toEqual([0, 0]);
+    expect(await saldos()).toEqual(antes);
   });
 });
 

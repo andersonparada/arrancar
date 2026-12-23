@@ -36,6 +36,8 @@ export interface DatosDeCobroDto {
   depositoDeEfectivoId: string | null;
   claseDeRecibo: ClaseDeRecibo;
   grupoDePagoId: string | null;
+  /** La venta de la que nació el recibo: se anula anulando la venta. */
+  ventaId: string | null;
 }
 
 export interface CobroDto extends DatosDeCobroDto {
@@ -136,6 +138,7 @@ export function datosDeCobroDto(cobro: Cobro): DatosDeCobroDto {
     depositoDeEfectivoId: cobro.depositoDeEfectivoId,
     claseDeRecibo: cobro.claseDeRecibo,
     grupoDePagoId: cobro.grupoDePagoId,
+    ventaId: cobro.ventaId ?? null,
   };
 }
 

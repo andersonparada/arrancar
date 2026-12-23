@@ -7,6 +7,7 @@ import { RegistrarDevolucionDeVenta } from '../aplicacion/casos-uso/ventas/regis
 import { RegistrarSalidaPorVenta } from '../aplicacion/casos-uso/ventas/registrar-salida-por-venta.js';
 import { ConsultasDeVentasDrizzle } from '../infraestructura/persistencia/consultas-de-ventas.drizzle.js';
 import { dependenciasDelKardex } from './movimientos.js';
+import { reclasificarSalidaPorVenta } from './ventas-reclasificacion.js';
 
 const MODULO = 'inventarios';
 
@@ -16,8 +17,8 @@ function dependenciasDeVentas(): DependenciasDeVentas {
 
 /**
  * Atiende por el mediador las órdenes que Ventas y cobros le pide a Inventarios (`docs/modulos/diseno-ventas-y-caja.md`
- * §7.1 y §13.1): la salida por venta, su devolución y la anulación desde el origen. No tienen ruta HTTP ni piden permiso
- * propio: lo exige la ruta de la venta. Devuelve un plugin vacío para encajar en la lista de rutas del módulo.
+ * §7.1 y §13.1): la salida por venta, su devolución, la anulación desde el origen y la reclasificación de una venta
+ * anulada. No tienen ruta HTTP ni piden permiso propio (lo exige la ruta de la venta), salvo la reclasificación. Devuelve un plugin vacío para encajar en la lista de rutas del módulo.
  */
 export function atenderOrdenesDeVenta(): FastifyPluginAsync {
   const dependencias = dependenciasDeVentas();
@@ -32,6 +33,10 @@ export function atenderOrdenesDeVenta(): FastifyPluginAsync {
   );
   mediador.atender(MODULO, 'inventarios.anular_documento_de_origen', (datos, operador) =>
     anular.ejecutar(operador, datos),
+  );
+  const reclasificar = reclasificarSalidaPorVenta();
+  mediador.atender(MODULO, 'inventarios.reclasificar_salida_por_venta', (datos, operador) =>
+    reclasificar.ejecutar(operador, datos),
   );
   return async () => {};
 }

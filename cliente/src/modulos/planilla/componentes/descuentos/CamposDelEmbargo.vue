@@ -53,7 +53,7 @@ const puedeBuscarPersonas = usarSesion().puede('terceros.ver');
       :etiqueta="esAlimentos ? 'Quién recibe la pensión' : 'Quién recibe lo embargado'"
       :ayuda="
         edicion.id && edicion.beneficiarioTerceroId
-          ? 'Ya tiene beneficiario; busque otro solo para cambiarlo.'
+          ? `Hoy lo recibe ${edicion.beneficiarioNombre || 'el beneficiario registrado'}; busque otro solo para cambiarlo.`
           : 'Opcional al registrar, pero hace falta para pagar la retención. Puede ser el juzgado (depósito judicial) o el acreedor; anote lo que indique la orden.'
       "
       :error="errores.beneficiarioTerceroId"

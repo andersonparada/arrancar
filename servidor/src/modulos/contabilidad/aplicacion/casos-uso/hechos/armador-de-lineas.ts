@@ -45,7 +45,10 @@ export class ArmadorDeLineas {
   ): Promise<LineaSinNumerar> {
     const proveedor = this.proveedorDe(linea, proveedores);
     const cuentaId = await this.cuentaDe(linea, llaveDe(linea, proveedor));
-    return lineaSinNumerar(linea, { cuentaId, terceroId: proveedor?.terceroId ?? linea.terceroId ?? null });
+    return lineaSinNumerar(linea, {
+      cuentaId: linea.cuentaId ?? cuentaId,
+      terceroId: proveedor?.terceroId ?? linea.terceroId ?? null,
+    });
   }
 
   private proveedorDe(

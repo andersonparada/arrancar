@@ -174,10 +174,10 @@ describe('una nota de débito', () => {
     await consultar('update cuentas_por_pagar.pagos set fecha = $2 where id = $1', [pago.id, antes]);
     await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.mundo.escenario.cuenta.empresaId });
     const variable = '/api/configuracion/bancos.anulaciones.misma_fecha';
-    await entorno.soporte.put(variable, { nivel: 'empresa', valor: true });
+    await entorno.soporte.put(variable, { nivel: 'empresa', valor: true, motivo: 'Prueba' });
 
     const respuesta = await anularPago(e.propietario(), pago.id, { motivo: 'Duplicada', fecha: HOY });
-    await entorno.soporte.delete(`${variable}?nivel=empresa`);
+    await entorno.soporte.delete(`${variable}?nivel=empresa&motivo=Prueba`);
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
     expect((await inversoDe(pago.movimiento.id))?.fecha).toBe(antes);

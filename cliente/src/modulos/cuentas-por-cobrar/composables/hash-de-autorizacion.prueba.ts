@@ -1,0 +1,14 @@
+import { describe, expect, it } from 'vitest';
+import { hashDeLaOperacion, sha256 } from './hash-de-autorizacion';
+
+const operacion = { accion: 'anular_venta' as const, cajaId: 'caja', referencia: 'venta', monto: '12.50' };
+
+describe('hash de la autorización', () => {
+  it('liga la operación y, con merma o salida especial, también la causa', async () => {
+    expect(await hashDeLaOperacion(operacion)).toBe(await sha256('anular_venta|caja|venta|1250'));
+    const reclasificacion = { causa: 'merma', causaConcreta: 'robo_o_hurto' };
+    expect(await hashDeLaOperacion({ ...operacion, reclasificacion })).toBe(
+      await sha256('anular_venta|caja|venta|1250|merma|robo_o_hurto'),
+    );
+  });
+});

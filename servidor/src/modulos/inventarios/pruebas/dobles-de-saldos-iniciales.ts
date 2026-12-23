@@ -124,6 +124,10 @@ export class SaldosEnMemoria implements ConsultasDeSaldosIniciales {
     return { existencias: [...existencias.values()], lotesVencidos: { lotes: vencidos.length, valor } };
   }
 
+  async haySaldosIniciales(): Promise<boolean> {
+    return this.renglones().length > 0;
+  }
+
   conteos = false;
 
   async hayConteos(): Promise<boolean> {

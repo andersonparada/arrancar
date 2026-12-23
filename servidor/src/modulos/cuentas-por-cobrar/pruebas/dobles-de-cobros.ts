@@ -5,8 +5,6 @@ import type {
 } from '../../core/contratos/libro-de-ventas.contratos.js';
 import type {
   AplicacionLeida,
-  AutorizacionesDeOperacion,
-  AutorizacionPorConsumir,
   CobroDeUnMovimiento,
   ConfiguracionDeCobros,
   ConsultasDeCobros,
@@ -24,6 +22,7 @@ import type { TratamientoDeAnticipos } from '../dominio/cobros/anticipos.js';
 import type { Cobro, CobroNuevo } from '../dominio/cobros/cobro.js';
 import type { RetencionPorAplicar } from '../dominio/cobros/lineas-del-cobro.js';
 import { etiquetaDe } from '../dominio/documento-por-cobrar.js';
+export { AutorizacionesEnMemoria } from './dobles-de-operacion.js';
 export { BancoEnMemoria, NotasEnMemoria } from './dobles-de-bancos-del-cobro.js';
 export { DeudaEnMemoria, NumeradorEnMemoria } from './dobles-de-recibos.js';
 import type { DocumentosEnMemoria } from './dobles-de-cartera.js';
@@ -138,17 +137,6 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
       .map(({ id, numeroImpreso, estado }) => ({ id, numeroImpreso, estado }));
   }
 
-  async anticiposDeServicioVencidos(hoy: string): Promise<FilaDeCobro[]> {
-    const filas = (await this.listar()).filas;
-    return filas.filter(
-      ({ cobro, saldoAFavorCentavos }) =>
-        cobro.estado === 'vigente' &&
-        cobro.anticipo?.naturaleza === 'servicio' &&
-        (cobro.anticipo.fechaPactadaDePrestacion ?? hoy) < hoy &&
-        saldoAFavorCentavos > 0,
-    );
-  }
-
   private leida(cargoId: string): Omit<LineaLeida, 'id' | 'montoCentavos'> {
     const documento = this.documentos.lista.find(({ id }) => id === cargoId);
     return {
@@ -197,6 +185,11 @@ export class EntornoEnMemoria implements EntornoDelCobro {
   caja = false;
   bancos = true;
   general = true;
+  estaInscrita = true;
+
+  async inscrita(): Promise<boolean> {
+    return this.estaInscrita;
+  }
 
   async cajaEncendida(): Promise<boolean> {
     return this.caja;
@@ -221,17 +214,5 @@ export class ConfiguracionEnMemoria implements ConfiguracionDeCobros {
 
   async tratamientoDeAnticipos(): Promise<TratamientoDeAnticipos> {
     return this.tratamiento;
-  }
-}
-
-/** Autorizaciones de un solo uso: se siembran con su acción y su hash y se consumen una vez. */
-export class AutorizacionesEnMemoria implements AutorizacionesDeOperacion {
-  vigentes = new Map<string, { accion: string; hash: string }>();
-
-  async consumir(_operador: Operador, { autorizacionId, accion, hash }: AutorizacionPorConsumir): Promise<boolean> {
-    const autorizacion = this.vigentes.get(autorizacionId);
-    if (autorizacion?.accion !== accion || autorizacion.hash !== hash) return false;
-    this.vigentes.delete(autorizacionId);
-    return true;
   }
 }

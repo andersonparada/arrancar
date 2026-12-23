@@ -3,10 +3,11 @@ import type { ZodType } from 'zod';
 import type { AlcanceDeRegistros } from '../base-datos/alcance.js';
 import type { ContextoEmpresa } from '../compartido/aplicacion/contexto-empresa.js';
 import type { DefinicionPasoDePuestaEnMarcha } from './definicion-paso-de-puesta-en-marcha.js';
+import type { RequisitoDeModulos } from './requisito-de-modulos.js';
 
 export type { DefinicionPasoDePuestaEnMarcha };
 
-export interface DefinicionPermiso {
+export interface DefinicionPermiso extends RequisitoDeModulos {
   /** Clave con forma `<modulo>.<recurso>.<accion>` o `<modulo>.<accion>`. */
   clave: string;
   descripcion: string;
@@ -46,7 +47,7 @@ export type NivelConfiguracion = 'instalacion' | 'cuenta' | 'empresa';
  * Variable de configuración de un módulo. El valor efectivo se resuelve de la
  * más específica a la más general: empresa → cuenta → instalación → predeterminado.
  */
-export interface DefinicionConfiguracion<T = unknown> {
+export interface DefinicionConfiguracion<T = unknown> extends RequisitoDeModulos {
   /** Clave con forma `<modulo>.<grupo>.<nombre>`, p. ej. `ganado.identificacion.formato_arete`. */
   clave: string;
   descripcion: string;
@@ -75,7 +76,10 @@ export interface DefinicionConfiguracion<T = unknown> {
   alCambiar?: (cambio: CambioDeVariable) => Promise<void>;
 }
 
-/** El cambio de una variable de configuración: el valor guardado en el nivel antes y después (`null` = sin valor). */
+/**
+ * El cambio de una variable de configuración: el valor que regía para la empresa antes y el que rige después (el
+ * guardado, el heredado de otro nivel o el predeterminado).
+ */
 export interface CambioDeVariable {
   nivel: NivelConfiguracion;
   valorAnterior: unknown;
@@ -106,6 +110,11 @@ export interface DefinicionRecursoSensible {
    * (H2 de la revisión de `seguridad` de PL-EL: la sola existencia de la entrada revela el dato).
    */
   ocultarExistencia?: boolean;
+  /**
+   * Si es `true`, el permiso no basta: el contenido lleva cifras de toda la empresa y el lector solo lo muestra si
+   * incluye el recurso en lo que el usuario ve por entero (PL-10d). Un lector que no lo diga, lo oculta.
+   */
+  exigeVerTodo?: boolean;
 }
 
 /**

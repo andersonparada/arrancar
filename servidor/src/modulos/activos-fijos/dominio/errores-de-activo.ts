@@ -71,6 +71,18 @@ export class ActivoConMovimientos extends ReglaDeNegocioInfringida {
   }
 }
 
+/** El activo se borra con sus costos, y uno de ellos ya contó en meses anteriores al de su anulación. */
+export class ActivoConCostosAnulados extends ReglaDeNegocioInfringida {
+  readonly codigo = 'activo_con_costos_anulados';
+
+  constructor(
+    mensaje = 'Este activo tuvo costos que se anularon en otra fecha, por eso no se puede eliminar: hay que ' +
+      'conservar su historial. Puede dejarlo sin costo o registrarle el costo correcto.',
+  ) {
+    super(mensaje);
+  }
+}
+
 /** La acción solo se hace con un activo que está en uso. */
 export class ActivoNoEnUso extends ReglaDeNegocioInfringida {
   readonly codigo = 'activo_no_en_uso';

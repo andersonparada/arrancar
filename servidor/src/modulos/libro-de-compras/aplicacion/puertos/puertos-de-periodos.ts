@@ -29,7 +29,7 @@ export interface ControlDePeriodos {
 export interface AjusteDelControl {
   encendido(): Promise<boolean>;
   detalle(): Promise<DetalleDelAjuste>;
-  establecer(encendido: boolean): Promise<void>;
+  establecer(encendido: boolean, motivo: string): Promise<void>;
 }
 
 export interface DetalleDelAjuste {

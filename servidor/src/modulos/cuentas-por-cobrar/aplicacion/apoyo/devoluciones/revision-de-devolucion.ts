@@ -1,7 +1,7 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { motivoValido } from '../../../dominio/aplicacion-de-abono.js';
+import { exigirDineroYaLibre, motivoValido } from '../../../dominio/aplicacion-de-abono.js';
 import { exigirOrigenesValidos, type OrigenDeDevolucion } from '../../../dominio/devolucion.js';
 import {
   exigirDatosDelMedio,
@@ -70,11 +70,12 @@ export class RevisionDeLaDevolucion {
     exigirOrigenesValidos(origenes);
     const clienteNombre = await clientes.nombreDelCliente(pedido.clienteId);
     if (clienteNombre === null) throw new RecursoNoEncontrado('El cliente');
-    const { cobros, fechas, hayInicial } = await this.procedencia.revisar(pedido.clienteId, origenes);
+    const { cobros, fechas, notas, hayInicial } = await this.procedencia.revisar(pedido.clienteId, origenes);
     const entrega = await this.medio(operador, pedido, { origenes, cobros });
     const hoy = await reloj.hoy(operador);
     const fecha = pedido.fecha ?? hoy;
-    exigirFechaDeSaldo(fecha, hoy, fechas);
+    exigirFechaDeSaldo(fecha, hoy, { hechos: fechas, documentos: notas });
+    exigirDineroYaLibre(fecha, await this.dependencias.liberaciones.ultima(origenes));
     await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, { fecha, favorInicial: hayInicial });
     return { fecha, clienteNombre, motivo, recibidoPor, origenes, cobros, ...entrega };
   }

@@ -11,6 +11,7 @@ import { HistorialFiscalParaVentasDrizzle } from '../infraestructura/persistenci
 import { RepositorioDeConstanciasDrizzle } from '../infraestructura/persistencia/repositorio-de-constancias.drizzle.js';
 import { RepositorioDeDatosFiscalesDeClienteDrizzle } from '../infraestructura/persistencia/repositorio-de-datos-fiscales-de-cliente.drizzle.js';
 import { RepositorioDeDocumentosDeVentaDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos-de-venta.drizzle.js';
+import { RepositorioSinCarteraDrizzle } from '../infraestructura/persistencia/repositorio-sin-cartera.drizzle.js';
 import { RepositorioDeRetencionesDrizzle } from '../infraestructura/persistencia/repositorio-de-retenciones.drizzle.js';
 import { MesDeAplicacionEnConfiguracion } from '../infraestructura/mes-de-aplicacion-en-configuracion.js';
 import { DatosDeLaEmpresaEnMediador, DestinosDeVentaEnMediador } from '../infraestructura/vecinos-en-mediador.js';
@@ -30,6 +31,7 @@ export function dependenciasDeRetenciones(): DependenciasDeRetenciones {
     catalogos: new CatalogosParaDocumentosDrizzle(),
     historial: new HistorialFiscalParaVentasDrizzle(),
     control: new ControlDePeriodosParaVentasDrizzle(),
+    sinCartera: new RepositorioSinCarteraDrizzle(),
     destinos: new DestinosDeVentaEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
     datosDeLaEmpresa: new DatosDeLaEmpresaEnMediador(),
     mesDeAplicacion: new MesDeAplicacionEnConfiguracion(),
@@ -38,7 +40,7 @@ export function dependenciasDeRetenciones(): DependenciasDeRetenciones {
 
 /** Lo que el registro y las bajas de documentos necesitan de las retenciones. */
 export function retencionesDeLosDocumentos(dependencias: DependenciasDeRetenciones) {
-  const { retenciones, constancias, repositorio, auditoria, control } = dependencias;
+  const { retenciones, constancias, repositorio, auditoria, control, sinCartera } = dependencias;
   return {
     retencionesAlRegistrar: new RetencionesAlRegistrar({
       datosFiscales: new RepositorioDeDatosFiscalesDeClienteDrizzle(),
@@ -46,6 +48,13 @@ export function retencionesDeLosDocumentos(dependencias: DependenciasDeRetencion
       retenciones,
       constancias,
     }),
-    retencionesDeLasBajas: new RetencionesDeLasBajas({ retenciones, constancias, repositorio, auditoria, control }),
+    retencionesDeLasBajas: new RetencionesDeLasBajas({
+      retenciones,
+      constancias,
+      repositorio,
+      auditoria,
+      control,
+      sinCartera,
+    }),
   };
 }

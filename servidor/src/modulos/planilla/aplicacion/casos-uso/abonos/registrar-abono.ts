@@ -34,6 +34,15 @@ function montoDelAbono(texto: string): number {
   return aCentavos(texto);
 }
 
+interface AbonoPorRevisar {
+  descuentoId: string;
+  solicitud: SolicitudDeAbono;
+  saldo: number;
+  deposito: boolean;
+  /** Con un reintegro por pagar el descuento no se cierra, aunque el saldo quede en cero. */
+  debeReintegros: boolean;
+}
+
 /** El descuento debe verlo quien abona, ser condonable y estar vigente. */
 function exigirQueSeAbona(antes: DescuentoDto, vista: VistaDeDescuentos): number {
   if (!esVisible(antes, vista)) throw new RecursoNoEncontrado('El descuento');
@@ -66,7 +75,13 @@ export class RegistrarAbono {
     const antes = await consultas.obtener(descuentoId);
     const saldo = exigirQueSeAbona(antes, vista);
     const deposito = await this.dependencias.bancos.estaActivo(operador);
-    const revisado = await this.revisar(operador, { descuentoId, solicitud, saldo, deposito });
+    const revisado = await this.revisar(operador, {
+      descuentoId,
+      solicitud,
+      saldo,
+      deposito,
+      debeReintegros: aCentavos(antes.reintegradoPorPagar ?? '0') > 0,
+    });
     const advertencias = deposito ? [] : await this.separar(operador, { antes, descuentoId, motivo: revisado.motivo });
     const movimientoId = deposito ? await this.depositar(operador, { antes, solicitud, abono: revisado }) : null;
     const abono = { ...revisado, movimientoId };
@@ -121,10 +136,7 @@ export class RegistrarAbono {
   }
 
   /** El abono revisado: lo escrito, con la fecha de hoy si falta, y si deja el saldo en cero. */
-  private async revisar(
-    operador: Operador,
-    datos: { descuentoId: string; solicitud: SolicitudDeAbono; saldo: number; deposito: boolean },
-  ): Promise<AbonoRegistrado> {
+  private async revisar(operador: Operador, datos: AbonoPorRevisar): Promise<AbonoRegistrado> {
     const { solicitud, saldo, deposito } = datos;
     if (deposito && !solicitud.cuentaBancariaId) throw new AbonoSinCuentaDeDeposito();
     const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
@@ -139,7 +151,7 @@ export class RegistrarAbono {
       tipo: 'abono',
       movimientoId: null,
       novedadId: null,
-      terminoElDescuento: terminaElDescuento(revisado.montoCentavos, saldo),
+      terminoElDescuento: !datos.debeReintegros && terminaElDescuento(revisado.montoCentavos, saldo),
       estado: 'vigente',
       fechaDeAnulacion: null,
       motivoDeAnulacion: null,

@@ -68,7 +68,9 @@ describe('con planilla.embargos.ver', () => {
   it('sale el aviso completo', () => {
     const recibo = reciboCon(...POR_REVISAR);
 
-    expect(proyectarMontosDeRecibo(recibo, { verMontos: true, verEmbargos: true }).avisos).toEqual(recibo.avisos);
+    const { avisos } = proyectarMontosDeRecibo(recibo, { verMontos: true, verEmbargos: true });
+
+    expect(avisos).toEqual(recibo.avisos.map((aviso) => expect.objectContaining(aviso)));
   });
 });
 

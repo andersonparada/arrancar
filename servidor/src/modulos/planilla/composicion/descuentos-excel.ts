@@ -19,9 +19,15 @@ import { ConsultasDeTrabajadoresParaExcel } from '../infraestructura/persistenci
 /** Las rutas del Excel piden ver montos y ver embargos, así que aquí se escriben ambos. */
 const CON_TODO = { verMontos: true, verEmbargos: true, pagarAnticipos: false, condonarAnticipos: false };
 
+/** La columna en que se muestra cada aviso de una fila; los demás van en «Empieza el». */
+const CAMPO_DEL_AVISO: Partial<Record<string, string>> = {
+  documento_repetido: 'constanciaNumero',
+  cuadrar_con_la_apertura: 'fechaDeEntregaAnterior',
+};
+
 /**
  * Exportar e importar descuentos en Excel: cada fila importada pasa por las mismas reglas que el formulario (el concepto es
- * el de sistema de la clase). Los anticipos se pagan desde su pantalla, no desde aquí.
+ * el de sistema de la clase). Los anticipos se registran y pagan desde su pantalla: aquí solo se cargan los saldos ya entregados.
  */
 export function intercambioDeDescuentos(casos: { listar: ListarDescuentosParaExcel; crear: CrearDescuento }) {
   return crearIntercambio<DescuentoParaExcel, SolicitudDeDescuento>({
@@ -36,8 +42,8 @@ export function intercambioDeDescuentos(casos: { listar: ListarDescuentosParaExc
     listar: (operador) => casos.listar.ejecutar(operador),
     crear: (operador, solicitud) => casos.crear.ejecutar(operador, { solicitud, vista: CON_TODO }),
     avisarDeFila: (_solicitud, creado) =>
-      ((creado as DescuentoCreado).advertencias ?? []).map(({ detalle }) => ({
-        campo: 'fechaDeInicio',
+      ((creado as DescuentoCreado).advertencias ?? []).map(({ codigo, detalle }) => ({
+        campo: CAMPO_DEL_AVISO[codigo] ?? 'fechaDeInicio',
         mensaje: detalle,
       })),
   });

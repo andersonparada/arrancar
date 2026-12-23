@@ -6,6 +6,7 @@ import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { esNotaDeCredito, type DocumentoPorRecibir } from '../../composables/recepciones/agrupar-lineas';
+import { notaSeAplica, notasDeLaLinea, textoDelBotonDeDescarte } from '../../composables/recepciones/notas-de-la-linea';
 import { documentoMarcado, recibiblesDe } from '../../composables/recepciones/seleccion-de-lineas';
 import type { LineaPorRecibir } from '../../servicios/recepciones.api';
 
@@ -74,16 +75,16 @@ const hayRecibibles = computed(() => recibiblesDe(props.documento).length > 0);
             Artículo sugerido: {{ linea.articuloSugeridoNombre }}
           </p>
           <p
-            v-if="linea.anteriorALaFechaDeInicio"
+            v-for="nota in notasDeLaLinea(linea)"
+            :key="nota"
             role="note"
             class="mt-1 rounded-lg bg-trigo-300/30 px-2 py-1 text-xs dark:bg-trigo-500/20"
           >
-            Es anterior a la fecha de inicio de la empresa: si ya estaba en el saldo inicial, descártela para no
-            contarla dos veces.
+            {{ nota }}
           </p>
         </div>
         <div class="flex flex-wrap gap-1">
-          <span v-if="esNotaDeCredito(linea)" v-permiso="'inventarios.recepciones.crear'" class="contents">
+          <span v-if="notaSeAplica(linea)" v-permiso="'inventarios.recepciones.crear'" class="contents">
             <BotonBase variante="secundario" pequeno :icono="Undo2" @click="emit('devolver', linea)">
               Devolver mercadería
             </BotonBase>
@@ -91,7 +92,7 @@ const hayRecibibles = computed(() => recibiblesDe(props.documento).length > 0);
           </span>
           <span v-permiso="'inventarios.recepciones.descartar'" class="contents">
             <BotonBase variante="fantasma" pequeno :icono="PackageMinus" @click="emit('descartar', linea)">
-              {{ esNotaDeCredito(linea) ? 'No es mercadería: descartar' : 'Descartar' }}
+              {{ textoDelBotonDeDescarte(linea) }}
             </BotonBase>
           </span>
         </div>

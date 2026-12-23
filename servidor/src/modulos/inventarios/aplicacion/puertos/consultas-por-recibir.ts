@@ -3,7 +3,7 @@ import type { FiltrosDePorRecibir, LineaPorRecibirDto } from '../dto/por-recibir
 /** Una línea de la bandeja tal como sale de la base: el dinero en centavos. */
 export type FilaPorRecibir = Omit<
   LineaPorRecibirDto,
-  'costo' | 'recibido' | 'pendiente' | 'anteriorALaFechaDeInicio'
+  'costo' | 'recibido' | 'pendiente' | 'anteriorALaFechaDeInicio' | 'preguntaDeCausa'
 > & {
   costoCentavos: bigint;
   recibidoCentavos: bigint;

@@ -5,6 +5,31 @@ import { resumenDeRentaAnulada } from '../renta/edicion-de-renta';
 import { nombreDelMes } from '../renta/meses-de-renta';
 import { centavosDe, quedariaPorAsignar, type EdicionDeAsignacion } from './edicion-de-asignacion';
 
+/** Asignar costos solo tiene qué ofrecer con compras o con pagos: basta uno de los dos módulos. */
+export const CON_COSTOS_POR_ASIGNAR = { conAlgunModulo: ['libro-de-compras', 'bancos'] } as const;
+
+type ModuloActivo = (clave: string) => boolean;
+
+/** Cómo se llega a ver costos por asignar, nombrando solo lo que la empresa tiene. */
+export function comoVerLoPorAsignar(moduloActivo: ModuloActivo): string {
+  const fuentes = [
+    moduloActivo('libro-de-compras') ? 'el Libro de compras' : '',
+    moduloActivo('bancos') ? 'Bancos' : '',
+  ].filter(Boolean);
+  return `Para asignar costos hace falta poder ver ${fuentes.join(' o ')}. Pídaselo a quien administra los permisos.`;
+}
+
+/** El estado vacío de las asignaciones: qué se carga y desde qué pantalla, según lo que la empresa lleve. */
+export function comoSeEmpiezaAAsignar(moduloActivo: ModuloActivo): string {
+  const cargas = [moduloActivo('libro-de-compras') ? 'una compra' : '', moduloActivo('bancos') ? 'un pago' : ''].filter(
+    Boolean,
+  );
+  const [que, donde] = cargas.length
+    ? [cargas.join(' o '), 'Asignar costos']
+    : ['la renta en especie', 'Renta en especie'];
+  return `Cuando cargue ${que} al costo de un ciclo, queda aquí. Se empieza desde ${donde}.`;
+}
+
 /** El número que ve el operador: «2026-3» para la asignación 3 del año. */
 export const numeroDeAsignacion = (asignacion: Pick<Asignacion, 'anio' | 'numero'>): string =>
   `${asignacion.anio}-${asignacion.numero}`;

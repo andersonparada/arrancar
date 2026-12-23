@@ -92,7 +92,15 @@ export function armarEscenarioDeVentas() {
       retenciones,
       constancias,
     }),
-    retencionesDeLasBajas: new RetencionesDeLasBajas({ retenciones, constancias, repositorio, auditoria, control }),
+    sinCartera: { saldoTrasElIngreso: async (): Promise<number | null> => null },
+    retencionesDeLasBajas: new RetencionesDeLasBajas({
+      retenciones,
+      constancias,
+      repositorio,
+      auditoria,
+      control,
+      sinCartera: { saldoTrasElIngreso: async () => null },
+    }),
   };
   dependencias.catalogos.clientes.set(CLIENTE, {
     id: CLIENTE,

@@ -1,45 +1,38 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { ajustesDeRenta, type AjusteDeRentaPropuesto } from '../../../dominio/ajuste-de-renta-al-cerrar.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
-import { RentaPorAjustarAlCerrar, RentaSinValorParaAjustar } from '../../../dominio/errores-de-ajuste-de-renta.js';
+import {
+  RentaPorAjustarAlCerrar,
+  RentaSinValorParaAjustar,
+  type RentaPorResolver,
+} from '../../../dominio/errores-de-ajuste-de-renta.js';
 import { PrecioDeReferenciaSinPermiso, RentaPasaDeLaCosechaAlCerrar } from '../../../dominio/errores-de-cierres.js';
 import { precioPropuestoDeRenta, type CosechaParaPrecio } from '../../../dominio/precio-propuesto-de-renta.js';
 import type { AvisoDeCierre, SolicitudDeCierre } from '../../dto/cierre.dto.js';
+import { avisosDeAjustes, avisosDeLosContratos, rentasPorResolver } from './avisos-de-la-renta-del-cierre.js';
 import type { CuentasDeRentaDelCiclo, RevisorDeRentaDelCierre } from './revisor-de-renta-del-cierre.js';
 
 /** La renta en porcentaje del ciclo contra la cosecha real: sus devengos de ajuste y sus avisos. */
 export interface RentaDelCierre {
   ajustes: AjusteDeRentaPropuesto[];
+  /** Los contratos cuyo producto hay que confirmar o no se permite: el cierre los rechaza. */
+  porResolver: RentaPorResolver[];
   avisos: AvisoDeCierre[];
   /** Los días desde el último devengo que lo hacen antiguo (`cultivos.renta_en_especie.dias_para_devengo_antiguo`). */
   diasParaDevengoAntiguo: number;
 }
 
+/** La renta del cierre que no lleva ajustes: nada que resolver. */
+const SIN_AJUSTES = { ajustes: [], porResolver: [] };
+
 /** Con `a_la_cosecha` la renta ya no pasa del tope y lo que falta solo se avisa; el exceso rechaza el cierre. */
 function conTopeDuro(revision: CuentasDeRentaDelCiclo): RentaDelCierre {
   const exceso = revision.excesos[0];
   if (exceso) throw new RentaPasaDeLaCosechaAlCerrar(exceso);
-  const avisos = revision.faltantes.map((faltante): AvisoDeCierre => ({
-    codigo: 'renta_por_debajo_de_la_cosecha',
-    mensaje: `La renta en especie devengada (${faltante.devengado}) es menor que el ${faltante.porcentaje} % de la cosecha (${faltante.tope}): revise si falta devengar.`,
-  }));
   return {
-    ajustes: [],
-    avisos: [...avisos, ...revision.avisos],
+    ...SIN_AJUSTES,
+    avisos: [...avisosDeLosContratos(revision, []), ...revision.avisos],
     diasParaDevengoAntiguo: revision.politica.diasParaDevengoAntiguo,
-  };
-}
-
-function avisoDeAjuste(ajuste: AjusteDeRentaPropuesto): AvisoDeCierre {
-  if (Number(ajuste.cantidad) === 0)
-    return {
-      codigo: 'renta_no_devengada',
-      mensaje: `Renta no devengada por decisión de quien cierra (contrato ${ajuste.numeroDeContrato}, faltaban ${ajuste.cantidadPropuesta}).`,
-    };
-  const accion = ajuste.sentido === 'revertir' ? 'se revierte' : 'se devenga';
-  return {
-    codigo: 'renta_ajustada_al_cerrar',
-    mensaje: `Renta del contrato ${ajuste.numeroDeContrato}: ${accion} ${ajuste.cantidad.replace('-', '')} para ajustarla a la cosecha real.`,
   };
 }
 
@@ -60,6 +53,8 @@ export interface EntradaDeRenta {
   fecha: string;
   solicitud: SolicitudDeCierre;
   verCostos: boolean;
+  /** Solo al cerrar se toman los candados de las rentas de los contratos; la propuesta no. */
+  alCerrar: boolean;
   /** Las cosechas del ciclo, para proponer el precio en finca más reciente. */
   cosechas: readonly CosechaParaPrecio[];
 }
@@ -95,8 +90,8 @@ export class PreparadorDeRentaDelCierre {
    * @throws RentaSinValorParaAjustar, o PrecioDeReferenciaSinPermiso si quien cierra no ve costos y falta el valor.
    */
   async preparar(operador: Operador, entrada: EntradaDeRenta): Promise<RentaDelCierre> {
-    const { ciclo, fecha, solicitud, verCostos, cosechas } = entrada;
-    const revision = await this.revisor.revisar(operador, { ciclo, fecha });
+    const { ciclo, fecha, solicitud, verCostos, cosechas, alCerrar } = entrada;
+    const revision = await this.revisor.revisar(operador, { ciclo, fecha, alCerrar });
     if (revision.topeDuro) return conTopeDuro(revision);
     const pendientes = sinResolver(revision, solicitud);
     if (revision.politica.ajusteAlCerrar === 'exigir_manual' && pendientes.length > 0)
@@ -104,8 +99,12 @@ export class PreparadorDeRentaDelCierre {
     const ajustes = conPrecioPropuesto(this.ajustar(revision, { solicitud, verCostos }), {
       ...{ revision, cosechas, verCostos, fecha },
     });
-    const dias = revision.politica.diasParaDevengoAntiguo;
-    return { ajustes, avisos: [...ajustes.map(avisoDeAjuste), ...revision.avisos], diasParaDevengoAntiguo: dias };
+    const avisos = [...avisosDeAjustes(revision, ajustes), ...avisosDeLosContratos(revision, ajustes, solicitud)];
+    return {
+      ...{ ajustes, porResolver: rentasPorResolver(revision, ajustes) },
+      avisos: [...avisos, ...revision.avisos],
+      diasParaDevengoAntiguo: revision.politica.diasParaDevengoAntiguo,
+    };
   }
 
   private ajustar(revision: CuentasDeRentaDelCiclo, entrada: { solicitud: SolicitudDeCierre; verCostos: boolean }) {

@@ -10,7 +10,7 @@ import { NOMBRES_DE_ESTADO_DE_DECLARACION } from '../../composables/declaracione
 import type { Declaracion } from '../../servicios/declaraciones.tipos';
 
 /** Las declaraciones del IGSS, la de cada mes; cada tarjeta lleva a su ficha. */
-defineProps<{ declaraciones: Declaracion[] }>();
+defineProps<{ declaraciones: Declaracion[]; puedePreparar: boolean }>();
 </script>
 
 <template>
@@ -18,7 +18,11 @@ defineProps<{ declaraciones: Declaracion[] }>();
     v-if="!declaraciones.length"
     :icono="FileText"
     titulo="Todavía no hay declaraciones"
-    descripcion="Elija el mes de arriba y prepárelo. Se declara el mes ya terminado, con las planillas aprobadas."
+    :descripcion="
+      puedePreparar
+        ? 'Elija el mes de arriba y prepárelo. Se declara el mes ya terminado, con las planillas aprobadas.'
+        : 'Aquí aparecerán las declaraciones de la empresa cuando se preparen.'
+    "
   />
   <ul v-else class="grid gap-3 md:grid-cols-2">
     <li v-for="declaracion in declaraciones" :key="declaracion.id">

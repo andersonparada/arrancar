@@ -3,7 +3,7 @@ import type { ModuloDeConfiguracion } from '../../composables/configuracion/agru
 import type { NivelEditable, VariableConfiguracion } from '../../servicios/configuracion.api';
 import TarjetaDeVariable from './TarjetaDeVariable.vue';
 
-defineProps<{ modulos: ModuloDeConfiguracion[]; puedeGestionar: boolean }>();
+defineProps<{ modulos: ModuloDeConfiguracion[]; puedeGestionar: boolean; ocupado?: boolean }>();
 const emit = defineEmits<{
   guardar: [variable: VariableConfiguracion, nivel: NivelEditable];
   restablecer: [variable: VariableConfiguracion, nivel: NivelEditable];
@@ -32,6 +32,7 @@ const borradores = defineModel<Record<string, unknown>>({ required: true });
               v-model="borradores"
               :variable="variable"
               :puede-gestionar="puedeGestionar"
+              :ocupado="ocupado"
               @guardar="emit('guardar', variable, $event)"
               @restablecer="emit('restablecer', variable, $event)"
             />

@@ -36,6 +36,10 @@ export interface AjusteDto {
   estado: EstadoDeAjuste;
   observaciones: string | null;
   aprobadoEn: string | null;
+  /** Quien lo aprobó (en una venta anulada, quien autorizó la anulación). */
+  aprobadoPorNombre: string | null;
+  /** Por venta anulada, cuando una sola persona anuló y autorizó. */
+  autoaprobada: boolean;
   rechazadoEn: string | null;
   motivoDeRechazo: string | null;
   motivoDeAnulacion: string | null;

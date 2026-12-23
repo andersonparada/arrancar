@@ -11,6 +11,8 @@ export interface ReciboConSaldoDto {
   pideSegundaPersona: boolean;
   /** Recibo directo en efectivo sin depositar: de él se puede devolver en efectivo aun con Bancos o caja. */
   efectivoPorDepositar: boolean;
+  /** «Anticipo del pedido <número>»: no se puede usar hasta entregarlo o anularlo. */
+  reservadoPara: string | null;
   libre: string;
 }
 

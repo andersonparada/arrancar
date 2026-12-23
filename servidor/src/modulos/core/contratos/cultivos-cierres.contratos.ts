@@ -1,4 +1,5 @@
 import type { BaseDeEventoDeCultivos } from './cultivos.contratos.js';
+import type { PorSalida, PoliticaDelCostoEnEvento } from './inventarios-costos.contratos.js';
 
 /**
  * Eventos del cierre de los ciclos y del paso de las plantaciones a producción (`docs/modulos/diseno-cultivos.md` §9.2,
@@ -19,6 +20,41 @@ export interface DatosDeCierreDeCiclo extends BaseDeEventoDeCultivos {
   /** Los documentos del ajuste en Inventarios (el costo adicional y la rebaja, si hubo). */
   documentosDeInventarioIds: string[];
 }
+
+/** Una entrada de la cosecha a la que el cierre le cambió el costo o le tocó deterioro. */
+export interface EntradaDelCierre {
+  movimientoDeEntradaId: string;
+  /** El costo adicional o la rebaja que la ajustó; nulo si solo lleva deterioro. */
+  documentoDeAjusteId: string | null;
+  /** El del movimiento de valor: a esa cuenta de inventario va lo absorbido. */
+  tipoDeInventario: string;
+  /** El tipo con que entró: el de lo que no tiene salida. */
+  tipoDeLaEntrada: string;
+  absorbidoCentavos: number;
+  sinSalidaCentavos: number;
+  /** El deterioro de lo que sigue en bodega. */
+  deterioroCentavos: number;
+}
+
+/** Una salida ya hecha de esa entrada: su destino, y lo que le toca del ajuste (`montoCentavos`) y del deterioro. */
+export type SalidaDelCierre = PorSalida & { movimientoDeEntradaId: string; deterioroCentavos: number };
+
+/**
+ * A qué corresponde cada centavo del cierre (versión 2 de `ciclo_cerrado`): la suma de lo absorbido es
+ * `absorbidoCentavos`, la de las salidas y lo sin salida es `aResultadosCentavos` y, con entradas, la de los dos deterioros
+ * es `deterioroCentavos`. Vacías si no hubo entradas que ajustar. Viajan solo en el evento: pueden nombrar salidas de
+ * bodegas que quien cierra no ve.
+ */
+export interface DesgloseDelCierre {
+  entradas: EntradaDelCierre[];
+  salidas: SalidaDelCierre[];
+}
+
+/** `ciclo_cerrado`; los campos de la versión 2 faltan en la anterior. */
+export type DatosDeCicloCerrado = DatosDeCierreDeCiclo & PoliticaDelCostoEnEvento & Partial<DesgloseDelCierre>;
+
+/** `ciclo_reabierto` no repite el desglose: la partida contraria se arma con lo que el cierre asentó. */
+export type DatosDeCicloReabierto = DatosDeCierreDeCiclo & PoliticaDelCostoEnEvento;
 
 /** La formación de una plantación terminó: su costo pasó a Activos fijos. */
 export interface DatosDePlantacionEnProduccion extends BaseDeEventoDeCultivos {
@@ -56,9 +92,9 @@ declare module '../eventos/bus-eventos.js' {
     /** La reapertura revirtió ese ajuste: compensa a `renta_ajustada_al_cerrar`. */
     'cultivos.ajuste_de_renta_anulado': DatosDeAjusteDeRenta;
     /** El ciclo se cerró: su diferencia se liquidó y fue a Inventarios. */
-    'cultivos.ciclo_cerrado': DatosDeCierreDeCiclo;
+    'cultivos.ciclo_cerrado': DatosDeCicloCerrado;
     /** Se reabrió el ciclo: compensa a `ciclo_cerrado`. */
-    'cultivos.ciclo_reabierto': DatosDeCierreDeCiclo;
+    'cultivos.ciclo_reabierto': DatosDeCicloReabierto;
     /** La plantación pasó a producción y su costo acumulado a Activos fijos. */
     'cultivos.plantacion_en_produccion': DatosDePlantacionEnProduccion;
     /** Se deshizo el paso a producción: compensa a `plantacion_en_produccion`. */

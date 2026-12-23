@@ -12,7 +12,7 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { salida } from './soporte/escenario-de-kardex.js';
 import { armarEscenarioDeLotes, type EscenarioDeLotes } from './soporte/escenario-de-lotes-vendidos.js';
 import { crearLocalidadDePrueba } from './soporte/escenario-de-parcelas.js';
-import { leerReporte } from './soporte/escenario-de-reportes-de-cultivos.js';
+import { leerReporte, RUTA_DE_REPORTES, type ReporteLeido } from './soporte/escenario-de-reportes-de-cultivos.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 
 vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-10T18:00:00Z') });
@@ -89,12 +89,37 @@ describe('ingresos sin IVA según el régimen de la venta', () => {
     );
   });
 
+  it('un pedido de un mes entregado al siguiente cuenta el día de la entrega', async () => {
+    const fechar = (fecha: string, entrega: string) =>
+      comoPropietario('update cuentas_por_cobrar.ventas set fecha = $2, fecha_de_entrega = $3 where id = $1', [
+        x.ventaId,
+        fecha,
+        entrega,
+      ]);
+    const [antes] = await comoPropietario<{ fecha: string; entrega: string }>(
+      'select fecha::text, fecha_de_entrega::text entrega from cuentas_por_cobrar.ventas where id = $1',
+      [x.ventaId],
+    );
+    await fijarVenta({ regimen: null });
+    await fechar('2026-09-15', '2026-10-05');
+    const ingresosDe = async (desde: string, hasta: string) => {
+      const respuesta = await propietario.get(`${RUTA_DE_REPORTES}/rentabilidad?desde=${desde}&hasta=${hasta}`);
+      return (respuesta.cuerpo as ReporteLeido).filas.find((f) => f.ciclo === 'LOT-CIC')?.ingresos ?? '0.00';
+    };
+
+    const delPedido = await ingresosDe('2026-09-01', '2026-09-30');
+    const deLaEntrega = await ingresosDe('2026-10-01', '2026-10-31');
+
+    await fechar(antes!.fecha, antes!.entrega);
+    expect({ delPedido, deLaEntrega }).toEqual({ delPedido: '0.00', deLaEntrega: '50.00' });
+  });
+
   it('explica la regla y deja pendientes las notas de crédito', async () => {
     const notas = (await reporte('rentabilidad')).notas.join(' ');
 
     expect(notas).toContain('sin IVA');
     expect(notas).toContain('devoluciones de venta');
-    expect(notas).toContain('VCJ-14');
+    expect(notas).toContain('todavía no se restan');
     expect(notas).not.toContain('sin IVA descontado de la línea');
   });
 });

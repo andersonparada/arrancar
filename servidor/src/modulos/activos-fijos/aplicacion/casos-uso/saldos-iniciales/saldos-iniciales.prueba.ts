@@ -5,6 +5,7 @@ import {
   SaldoInicialInvalido,
   SaldoInicialSinFechaDeInicio,
   SaldosConCierres,
+  SaldoInicialConCostosAnulados,
 } from '../../../dominio/errores-de-saldo-inicial.js';
 import { FechaDeUsoInvalida } from '../../../dominio/errores-de-depreciacion.js';
 import {
@@ -256,10 +257,14 @@ describe('EliminarSaldoInicial', () => {
         registroId: saldo.activoId,
       }),
     ]);
-    expect(e.auditoria.entradas[0]!.anterior).toMatchObject({ costo: '120000.00', codigo: saldo.codigo });
+    expect(e.auditoria.entradas[0]!.anterior).toMatchObject({
+      costo: '120000.00',
+      codigo: saldo.codigo,
+      costos: expect.any(Array),
+    });
   });
 
-  it('no elimina uno con componentes o movimientos, ni con la carga cerrada o meses cerrados', async () => {
+  it('no elimina uno con componentes, movimientos o costos anulados en otra fecha, ni con la carga cerrada o meses cerrados', async () => {
     const principal = await cargar();
     await cargar({ activoPadreId: principal.activoId, descripcion: 'Motor' });
     const conTraslado = await cargar({ descripcion: 'Otro' });
@@ -268,6 +273,8 @@ describe('EliminarSaldoInicial', () => {
 
     await expect(e.eliminar.ejecutar(operador, principal.activoId)).rejects.toBeInstanceOf(ActivoConMovimientos);
     await expect(e.eliminar.ejecutar(operador, conTraslado.activoId)).rejects.toBeInstanceOf(ActivoConMovimientos);
+    e.activos.conCostosAnulados.add(libre.activoId);
+    await expect(e.eliminar.ejecutar(operador, libre.activoId)).rejects.toBeInstanceOf(SaldoInicialConCostosAnulados);
     e.carga.estado = { fechaDeInicio: '2026-01-01', cerrada: true };
     await expect(e.eliminar.ejecutar(operador, libre.activoId)).rejects.toBeInstanceOf(CargaInicialCerrada);
     e.carga.estado = { fechaDeInicio: '2026-01-01', cerrada: false };

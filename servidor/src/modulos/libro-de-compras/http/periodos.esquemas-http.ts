@@ -29,6 +29,6 @@ export type DeclaracionSolicitada = z.infer<typeof esquemaDeclaracion>;
 export const esquemaReapertura = z.object({ motivo });
 export type ReaperturaSolicitada = z.infer<typeof esquemaReapertura>;
 
-/** Apagar el bloqueo pide el motivo (lo valida el caso de uso, que sabe si se apaga). */
-export const esquemaApagarControl = z.object({ motivo: z.string().trim().max(500).optional() });
-export type ApagarControlSolicitado = z.infer<typeof esquemaApagarControl>;
+/** Encender o apagar el bloqueo pide el motivo (lo valida el caso de uso). */
+export const esquemaCambioDeControl = z.object({ motivo: z.string().trim().max(500).optional() });
+export type CambioDeControlSolicitado = z.infer<typeof esquemaCambioDeControl>;

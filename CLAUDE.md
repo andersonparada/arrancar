@@ -125,6 +125,8 @@ empezar, la corrida se detiene y lo dice. `vitest` sin `run` (modo de espera) no
 - `DefinicionModulo` declara: `dependeDe`, `usaTablasDe` (tablas de módulos que pueden estar apagados; solo orden del migrador y llaves), `permisos`, `recursosConAlcance`,
   `configuracion`, `rutas` y, opcional, `valoresDeSesion(contexto)` (valores de solo lectura que se suman a la sesión; corre dentro de una unidad de
   trabajo con la empresa activa). El registro valida las dependencias al arrancar.
+- Lo que solo sirve con otro módulo (permiso, variable, menú, ruta) lo declara con `requiereModulo` o `conAlgunModulo`
+  y no se ofrece con él apagado; nunca un `.ver` con datos ni un «ver todos» (`docs/ARQUITECTURA.md` §4.9).
 - Los módulos no se importan entre sí para colaborar (salvo los `*.tablas.js` de otro
   módulo, solo desde `infraestructura`, para leer y poner llaves foráneas entre esquemas
   hacia `core`, su `dependeDe` o su `usaTablasDe`, que una prueba revisa; `docs/PLAN.md` §3.2): usan eventos
@@ -171,6 +173,10 @@ empezar, la corrida se detiene y lo dice. `vitest` sin `run` (modo de espera) no
 - Toda tabla de negocio lleva `...marcasDeTiempo` y `...autoria` (`creado_por`,
   `actualizado_por`), que se llenan solos con el usuario de la transacción. Los
   mapeadores los dejan fuera de la entidad y del DTO.
+- **Funciones de la base (R-6):** la aplicación no crea objetos temporales. Toda función de disparador, y toda
+  `security definer`, fija `search_path` terminado en `pg_temp`; el migrador lo completa y se detiene si no puede. Una
+  `security definer` nueva que no sea de disparador se declara en `core/base-datos/ejecucion-de-funciones*.ts` y hace
+  `revoke execute … from public`; una prueba falla si falta.
 - Dinero: `numeric(14,2)`, viaja como texto en la API.
 
 ### Multiempresa y seguridad (no romper)

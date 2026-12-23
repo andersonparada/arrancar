@@ -6,6 +6,7 @@ import { apiUsuarios } from '../../servicios/usuarios.api';
 import { usarCarga } from '../usar-carga';
 import { usarFormulario } from '../usar-formulario';
 import {
+  catalogoConGuardados,
   catalogoDesdeEfectivos,
   daAccesoTotal,
   edicionDePermisos,
@@ -38,7 +39,7 @@ type DatosDePermisos = Awaited<ReturnType<ReturnType<typeof traerTodo>>>;
 /** Sin el catálogo, se arma con lo que el servidor dice que el usuario tiene. */
 function catalogoDe(datos: DatosDePermisos | null) {
   if (!datos) return [];
-  if (datos.catalogo.length) return datos.catalogo;
+  if (datos.catalogo.length) return catalogoConGuardados(datos.catalogo, datos.permisos);
   return catalogoDesdeEfectivos(datos.permisos);
 }
 
@@ -87,7 +88,7 @@ function usarEdicionDePermisos(usuarioId: string) {
 
   const roles = computed(() => rolesDe(datos.value));
   const inactivos = computed(
-    () => new Set((datos.value?.permisos.efectivos ?? []).filter((p) => !p.moduloActivo).map((p) => p.modulo)),
+    () => new Set((datos.value?.permisos.efectivos ?? []).filter((p) => !p.moduloActivo).map((p) => p.clave)),
   );
   const vista = computed(() => ({ roles: roles.value, edicion: edicion.value, inactivos: inactivos.value }));
   const todos = computed(() => gruposConOrigen(catalogoDe(datos.value), vista.value));

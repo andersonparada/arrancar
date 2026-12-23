@@ -11,16 +11,22 @@ export const AVISO_DEL_ENLACE_DE_OTROS_INGRESOS =
 
 /** Qué hace cada valor, dicho para quien administra la empresa. */
 const AYUDA_POR_VALOR: Record<string, string> = {
-  rechazar: 'No recibe subproductos con el ciclo cerrado: se venden directo en Ventas como otro ingreso.',
+  rechazar: 'No recibe subproductos con el ciclo cerrado: se venden directo como otro ingreso.',
   costo_cero: 'Entran a la bodega a costo cero, solo si son de poca importancia.',
-  otros_ingresos: `Entran a su valor neto realizable contra otros ingresos. ${AVISO_DEL_ENLACE_DE_OTROS_INGRESOS}`,
+  otros_ingresos: 'Entran a su valor neto realizable contra otros ingresos.',
 };
 
+/** Lo que se agrega con «otros ingresos»: el enlace contable (solo con Contabilidad) y la advertencia de diciembre. */
+const notasDeOtrosIngresos = (conContabilidad: boolean): string[] => [
+  ...(conContabilidad ? [AVISO_DEL_ENLACE_DE_OTROS_INGRESOS] : []),
+  ADVERTENCIA_DEL_31_DE_DICIEMBRE,
+];
+
 /** La ayuda del campo según lo elegido: lo que hace ese valor y, si es «otros ingresos», la advertencia. */
-export function ayudaDeSubproductoTrasCierre(valor: unknown): string {
+export function ayudaDeSubproductoTrasCierre(valor: unknown, conContabilidad: boolean): string {
   const queHace =
-    AYUDA_POR_VALOR[String(valor ?? '')] ?? 'Elija qué pasa con el rastrojo que sale con el ciclo ya cerrado.';
-  return valor === 'otros_ingresos' ? `${queHace} ${ADVERTENCIA_DEL_31_DE_DICIEMBRE}` : queHace;
+    AYUDA_POR_VALOR[String(valor ?? '')] ?? 'Elija qué pasa con los subproductos que salen con el ciclo ya cerrado.';
+  return valor === 'otros_ingresos' ? [queHace, ...notasDeOtrosIngresos(conContabilidad)].join(' ') : queHace;
 }
 
 /**

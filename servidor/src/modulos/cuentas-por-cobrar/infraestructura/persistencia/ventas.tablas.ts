@@ -14,6 +14,7 @@ import { monedas } from '../../../core/monedas/infraestructura/persistencia/mone
 import { ALCANCE_DE_CAJAS } from './alcance-de-cajas.js';
 import type { ClaseDeCaja } from './cajas.tablas.js';
 import { columnasDeAnulacion, usuarioActual } from './compartido.js';
+import type { CausaConcreta, DestinoGuardado } from '../../dominio/descarga-de-venta.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
 import { unicos, indices } from './ventas.indices.js';
 import {
@@ -40,6 +41,13 @@ import {
 
 /** Quien no tiene la caja directa ve solo las ventas que hizo él mismo (§24.8-M). */
 const LAS_PROPIAS_EN_LA_DIRECTA = `clase_de_caja = 'directa' and vendida_por = ${usuarioActual}`;
+
+/**
+ * Lo que cuelga de una venta de la caja directa (sus pagos y retenciones) lo ve quien ve la venta, aunque lo haya
+ * cobrado otra persona (§24.8-M). La subconsulta pasa por la política de `ventas`.
+ */
+export const seVeSiSeVeSuVenta = (tabla: 'pagos_de_venta' | 'retenciones_de_venta'): string =>
+  `clase_de_caja = 'directa' and exists (select 1 from cuentas_por_cobrar.ventas v where v.id = ${tabla}.venta_id)`;
 
 /**
  * Una venta (§9.8, §24, §25): de contado, a crédito o mixta, formal (con FEL) o de control. Nunca se borra: se anula con
@@ -70,6 +78,8 @@ export const ventas = esquemaCuentasPorCobrar.table(
     fecha: date().notNull(),
     entrega: text().$type<EntregaDeVenta>().notNull(),
     entregadaEn: timestamp({ withTimezone: true }),
+    /** El día de Guatemala en que se entregó: el de la venta, o el de la entrega si fue un pedido. */
+    fechaDeEntrega: date(),
     cuentaId: uuid().notNull().default(deLaTransaccion.cuenta()),
     clienteId: uuid(),
     nombreDelCliente: text().notNull(),
@@ -107,6 +117,8 @@ export const ventas = esquemaCuentasPorCobrar.table(
       .references(() => usuarios.id),
     estado: text().$type<'vigente' | 'anulada'>().notNull().default('vigente'),
     fechaDeAnulacion: date(),
+    destinoDeLaMercaderia: text().$type<DestinoGuardado>(),
+    causaDelDestino: text().$type<CausaConcreta>(),
     ...columnasDeAnulacion(),
     ...marcasDeTiempo,
     ...autoria,

@@ -124,8 +124,8 @@ export class ApiPeriodos {
     return this.http.crear<ResultadoDeCambioDePeriodo>(`${RUTA}/${mes}/reabrir`, { motivo });
   }
 
-  encenderControl() {
-    return this.http.crear<ControlDePeriodos>(`${RUTA}/control/encender`, {});
+  encenderControl(motivo: string) {
+    return this.http.crear<ControlDePeriodos>(`${RUTA}/control/encender`, { motivo });
   }
 
   apagarControl(motivo: string) {

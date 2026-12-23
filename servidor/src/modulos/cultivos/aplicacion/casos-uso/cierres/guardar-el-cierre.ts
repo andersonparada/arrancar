@@ -1,4 +1,5 @@
 import type { Ciclo } from '../../../dominio/ciclo.js';
+import type { DesgloseDelCierre } from '../../../dominio/desglose-del-cierre.js';
 import type { AjusteEnInventarios } from './ajustar-en-inventarios.js';
 import type { MetodoDelCierre } from '../../dto/cierre.dto.js';
 import type { AjusteDeRentaNuevo, PrecioDeReferenciaDelCierre } from '../../puertos/cierres.js';
@@ -13,6 +14,7 @@ type Entrada = {
   preparado: CierrePreparado;
   ajuste: AjusteEnInventarios;
   metodo: MetodoDelCierre;
+  desglose: DesgloseDelCierre;
 };
 
 const filaDelCierre = (ciclo: Ciclo, fecha: string) => {
@@ -64,7 +66,7 @@ function ajustesParaGuardar(entrada: Entrada): AjusteDeRentaNuevo[] {
 }
 
 function cierreNuevo(entrada: Entrada) {
-  const { ciclo, cierreId, preparado, ajuste, metodo } = entrada;
+  const { ciclo, cierreId, preparado, ajuste, metodo, desglose } = entrada;
   const { totales, liquidacion, fecha } = preparado;
   const { id, localidadId, empresaId } = ciclo.instantanea();
   const costoProvisionalCentavos =
@@ -84,7 +86,7 @@ function cierreNuevo(entrada: Entrada) {
     documentoAdicionalId: ajuste.documentoAdicionalId,
     documentoDeRebajaId: ajuste.documentoDeRebajaId,
     preciosDeReferencia: preciosGuardados(preparado),
-    metodo,
+    ...{ metodo, desglose },
     ajustesDeRenta: ajustesParaGuardar(entrada),
   };
 }
@@ -98,13 +100,11 @@ function preciosGuardados(preparado: CierrePreparado): PrecioDeReferenciaDelCier
 }
 
 /**
- * Guarda el cierre con sus ajustes de renta, deja en el auxiliar los ajustes y lo que sale del ciclo, y cierra el
- * ciclo. Todo en la transacción del caso de uso.
+ * Guarda el cierre con sus ajustes de renta y deja en el auxiliar los ajustes y lo que sale del ciclo, que ya está
+ * cerrado. Todo en la transacción del caso de uso.
  */
 export async function guardarElCierre(dependencias: DependenciasDeCierres, entrada: Entrada): Promise<void> {
   await dependencias.repositorio.agregar(cierreNuevo(entrada));
   await dejarAjustesDeRenta(dependencias, entrada);
   await dejarLiquidacion(dependencias, entrada);
-  entrada.ciclo.cerrar(entrada.preparado.fecha);
-  await dependencias.ciclos.guardar(entrada.ciclo);
 }

@@ -45,7 +45,7 @@ export interface SolicitudDeRentaEnEspecie {
   rubroId: string;
   /** Cualquier día del mes que se devenga. */
   mes: string;
-  /** En la unidad del contrato, hasta 4 decimales. */
+  /** En la unidad del contrato o, en porcentaje, en la unidad base del artículo; hasta 4 decimales. */
   cantidad: string;
   articuloId: string;
   /** Valor de mercado de una unidad, en quetzales con hasta 6 decimales. */
@@ -89,6 +89,12 @@ export interface AsignacionDto {
   cantidad: string | null;
   articuloId: string | null;
   valorUnitario: string | null;
+  /** Lo pactado al devengar la renta. */
+  formaDeRenta: string | null;
+  periodicidad: string | null;
+  porcentajeDeCosecha: string | null;
+  /** La unidad en que va `cantidad` y por la que se da `valorUnitario`. */
+  unidad: string | null;
   monto: string;
   observaciones: string | null;
   estado: 'vigente' | 'anulada';

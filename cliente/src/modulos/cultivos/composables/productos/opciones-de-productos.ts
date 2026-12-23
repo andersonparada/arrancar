@@ -10,21 +10,33 @@ export interface OpcionDeProducto {
 const porTexto = (a: OpcionDeProducto, b: OpcionDeProducto) =>
   a.texto.localeCompare(b.texto, 'es', { sensitivity: 'base' });
 
-/** Lo que se elige en la ventana: los artículos activos de tipo producto terminado y los destinos activos, por nombre. */
-export function opcionesDeProductos(articulos: readonly ArticuloParaProducto[], destinos: readonly Destino[]) {
+/** Lo que un producto ya guardado tiene elegido: se sigue viendo con su nombre aunque esté inactivo. */
+export interface ElegidoEnProducto {
+  articuloId: string | null;
+  destinoId: string | null;
+}
+
+/**
+ * Lo que se elige en la ventana: los artículos activos de tipo producto terminado y los destinos activos, por nombre, más
+ * los inactivos que algún producto guardado ya usa.
+ */
+export function opcionesDeProductos(
+  articulos: readonly ArticuloParaProducto[],
+  destinos: readonly Destino[],
+  guardados: readonly ElegidoEnProducto[] = [],
+) {
+  const enUso = new Set(guardados.flatMap(({ articuloId, destinoId }) => [articuloId, destinoId]));
+  const conEstado = (texto: string, activo: boolean) => (activo ? texto : `${texto} (inactivo)`);
   return {
     articulos: articulos
-      .filter((articulo) => articulo.activo && articulo.tipoDeInventario === 'producto_terminado')
-      .map((articulo) => ({
-        valor: articulo.id as string | null,
-        texto: `${articulo.nombre} (${articulo.codigo})`,
-      }))
+      .filter((a) => enUso.has(a.id) || (a.activo && a.tipoDeInventario === 'producto_terminado'))
+      .map((a) => ({ valor: a.id as string | null, texto: conEstado(`${a.nombre} (${a.codigo})`, a.activo) }))
       .sort(porTexto),
     destinos: [
       { valor: null as string | null, texto: 'Cualquier destino' },
       ...destinos
-        .filter((destino) => destino.activo)
-        .map((destino) => ({ valor: destino.id as string | null, texto: destino.nombre }))
+        .filter((destino) => destino.activo || enUso.has(destino.id))
+        .map((d) => ({ valor: d.id as string | null, texto: conEstado(d.nombre, d.activo) }))
         .sort(porTexto),
     ],
   };

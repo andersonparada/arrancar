@@ -93,22 +93,22 @@ describe('corregir el saldo inicial de un ciclo', () => {
     expect(auditoria[0]!.anterior).toMatchObject({ anterior: { total: '15000.00' }, nuevo: { total: '1520.00' } });
   });
 
-  it('exige motivo, un ciclo con saldo y sin otros movimientos', async () => {
+  it('exige motivo, un ciclo con saldo y que no haya salido costo', async () => {
     const sinSaldo = await crearCicloDeMaiz(e);
     const conSaldo = await cicloConSaldo();
 
     const sinMotivo = await corregir(conSaldo, { motivo: '  ', renglones: [renglon(rubroA, '1.00')] });
     const vacio = await corregir(sinSaldo, { renglones: [renglon(rubroA, '1.00')] });
     await comoPropietario(
-      `insert into cultivos.costos_del_ciclo (empresa_id, ciclo_id, localidad_id, fecha, fecha_del_hecho, rubro_id, origen, origen_id, monto)
-       select empresa_id, id, localidad_id, '2027-02-01', '2027-02-01', $2, 'jornales', gen_random_uuid(), 10 from cultivos.ciclos where id = $1`,
-      [conSaldo, rubroA],
+      `insert into cultivos.costos_del_ciclo (empresa_id, ciclo_id, localidad_id, fecha, fecha_del_hecho, origen, origen_id, monto, es_reversa)
+       select empresa_id, id, localidad_id, '2027-02-01', '2027-02-01', 'cosecha', gen_random_uuid(), -10, false from cultivos.ciclos where id = $1`,
+      [conSaldo],
     );
     const conMovimientos = await corregir(conSaldo, { renglones: [renglon(rubroA, '1.00')] });
 
     expect(sinMotivo.estado).toBe(400);
     expect(vacio.cuerpo.error.codigo).toBe('ciclo_sin_saldo_inicial');
-    expect(conMovimientos.cuerpo.error.codigo).toBe('saldo_inicial_con_movimientos');
+    expect(conMovimientos.cuerpo.error.codigo).toBe('saldo_inicial_con_costo_salido');
   });
 });
 
@@ -203,7 +203,7 @@ describe('con la carga cerrada', () => {
     expect(cerradas.map((r) => [r.estado, r.cuerpo.error.codigo])).toEqual(
       Array(3).fill([422, 'correccion_con_carga_cerrada']),
     );
-    expect(cerradas[0]!.cuerpo.error.mensaje).toContain('Contabilidad');
+    expect(cerradas[0]!.cuerpo.error.mensaje).toContain('en la contabilidad');
     expect(reabierta.estado, JSON.stringify(reabierta.cuerpo)).toBe(200);
     expect(ciclo.saldoInicialEn).toBe(CORTE);
     expect(quitado.estado, JSON.stringify(quitado.cuerpo)).toBe(200);

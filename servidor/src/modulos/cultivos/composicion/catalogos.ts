@@ -12,7 +12,7 @@ import { ConsultasDestinosDrizzle } from '../infraestructura/persistencia/consul
 import { ConsultasRubrosDrizzle } from '../infraestructura/persistencia/consultas-rubros.drizzle.js';
 import { ConsultasTiposDeLaborDrizzle } from '../infraestructura/persistencia/consultas-tipos-de-labor.drizzle.js';
 import { ConsultasVariedadesDrizzle } from '../infraestructura/persistencia/consultas-variedades.drizzle.js';
-import { siembraDeCatalogos } from './semillas.js';
+import { avisoDeGanado, siembraDeCatalogos } from './semillas.js';
 
 /** Raíz de composición de las listas para elegir de las ventanas de Cultivos. */
 export const rutasDeCatalogosDeCultivos = () => {
@@ -37,5 +37,6 @@ export const rutasDeCatalogosDeCultivos = () => {
         productos,
       }),
     }),
+    avisoDeGanado(),
   );
 };

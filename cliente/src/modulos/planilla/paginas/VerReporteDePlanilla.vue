@@ -3,6 +3,7 @@ import { computed, toRef } from 'vue';
 import { RouterLink } from 'vue-router';
 import { Download, FileX, Lock, Printer } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
@@ -16,10 +17,10 @@ const sesion = usarSesion();
 const puede = (permiso: string): boolean => sesion.puede(permiso);
 const definicion = computed(() => reporteDeLaClave(props.clave));
 const sinMontos = computed(() => !!definicion.value?.conMontos && !puede('planilla.montos.ver'));
-const { periodo, reporte, cargando, error, errorDeFechas, generar, elegirPeriodo } = usarReporteTabular(
-  toRef(props, 'clave'),
-);
-const { exportando, exportar } = usarExcelDeReporte(reporte);
+const { periodo, soloAtrasados, visto, reporte, cargando, error, errorDeFechas, generar, elegirPeriodo } =
+  usarReporteTabular(toRef(props, 'clave'));
+const { exportando, exportar } = usarExcelDeReporte(reporte, visto);
+const plazo = sesion.config<number>('planilla.anticipos.dias_por_pagar_para_avisar', 3);
 const puedeExportar = computed(() => !!definicion.value && puedeExportarElReporte(definicion.value, puede));
 const volver = { texto: 'Reportes de planilla', ruta: '/planilla/reportes' };
 const imprimir = (): void => window.print();
@@ -70,6 +71,13 @@ const imprimir = (): void => window.print();
         :cargando="cargando"
         @generar="generar"
         @elegir="elegirPeriodo"
+      />
+      <CampoInterruptor
+        v-if="clave === 'anticipos-por-pagar'"
+        v-model="soloAtrasados"
+        class="print:hidden"
+        :etiqueta="`Solo los que llevan más de ${plazo} días por pagar`"
+        @update:model-value="generar"
       />
       <p v-if="cargando && !reporte" class="text-sm text-tierra-500" role="status">Armando el reporte…</p>
       <p

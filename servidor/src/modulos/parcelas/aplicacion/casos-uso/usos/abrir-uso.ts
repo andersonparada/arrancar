@@ -47,7 +47,7 @@ export class AbrirUso {
         parcela,
         cambio: { usoAnterior, usoNuevo: uso, desde },
       });
-      return fichaDeParcela(this.dependencias, parcelaId);
+      return fichaDeParcela(this.dependencias, operador, parcelaId);
     });
   }
 }

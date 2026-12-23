@@ -4,9 +4,11 @@ import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import {
   ajustarLinea,
   recalcularRecibo,
+  type AjusteDeLinea,
   type LineaGuardada,
   type RecalculoDeDependientes,
 } from '../../../dominio/ajuste-de-linea.js';
+import { exigirAjusteDentroDelPlan } from '../../../dominio/plan-del-ajuste.js';
 import { proyectarMontosDeRecibo, type ReciboDto, type SolicitudDeAjuste } from '../../dto/recibo.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { ReciboConLineas } from '../../puertos/puertos-de-recibos.js';
@@ -27,6 +29,12 @@ export interface LineaPorAjustar {
   reciboId: string;
   lineaId: string;
 }
+
+const ajusteDe = (lineaId: string, solicitud: SolicitudDeAjuste): AjusteDeLinea => {
+  const { monto, motivo, peticionDePagoAnticipado } = solicitud;
+  const ajuste = { lineaId, monto: aCentavos(monto), motivo };
+  return peticionDePagoAnticipado === undefined ? ajuste : { ...ajuste, peticionDePagoAnticipado };
+};
 
 export class AjustarLinea {
   constructor(private readonly dependencias: DependenciasDeCalculo) {}
@@ -73,7 +81,8 @@ export class AjustarLinea {
     const suyos = await recibos.conLineasDeLaPersona(linea.planillaId, linea.reciboId);
     const posicion = suyos.findIndex(({ reciboId }) => reciboId === linea.reciboId);
     const antes = suyos[posicion]!.lineas.find(({ id }) => id === linea.lineaId);
-    const nuevo = { lineaId: linea.lineaId, monto: aCentavos(solicitud.monto), motivo: solicitud.motivo };
+    const nuevo = ajusteDe(linea.lineaId, solicitud);
+    await this.exigirPlan(propiedades, { antes, nuevo });
     const recalculo = await this.recalculoDe(operador, { propiedades, suyos, posicion });
     const ajuste = ajustarLinea(suyos[posicion]!.lineas, nuevo, recalculo);
     await recibos.guardarAjuste(linea.reciboId, ajuste);
@@ -84,6 +93,17 @@ export class AjustarLinea {
       { planillaId, usuarioId: operador.usuarioId, papel: 'ajuste', referenciaId: reciboId, localidadId: null },
     ]);
     await this.dejarRastro({ linea, antes, ajustada: ajuste.ajustada });
+  }
+
+  /** En el finiquito se pide el saldo completo: el plazo del plan es de las demás planillas. */
+  private async exigirPlan(
+    { tipo }: Readonly<PropiedadesDePlanilla>,
+    { antes, nuevo }: { antes: LineaGuardada | undefined; nuevo: AjusteDeLinea },
+  ): Promise<void> {
+    if (tipo === 'finiquito' || !antes?.descuentoProgramadoId) return;
+    const cuotaDelPlan = await this.dependencias.consultasDeRecibos.cuotaDelPlan(antes.descuentoProgramadoId);
+    const { monto, peticionDePagoAnticipado } = nuevo;
+    exigirAjusteDentroDelPlan({ cuotaDelPlan, montoActual: antes.monto, monto, peticionDePagoAnticipado });
   }
 
   private async dejarRastro(datos: {

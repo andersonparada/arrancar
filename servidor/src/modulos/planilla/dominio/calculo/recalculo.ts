@@ -1,9 +1,12 @@
 import { avisosDeEmbargos } from './avisos-de-embargos.js';
+import { basesDe } from './bases.js';
 import { crearContexto, type ContextoDeCalculo } from './contexto.js';
 import { diasDeLosTramos } from './dias.js';
+import { calcularIgssLaboral } from './cuotas.js';
 import type { EntradaDeCalculo } from './entrada.js';
 import { estaBajoElMinimo } from './minimo.js';
 import { lineasConDependientes } from './motor.js';
+import { recortarALaLegal } from './recorte-de-la-cuota.js';
 import type { AvisoDeRecibo, LineaCalculada } from './salida.js';
 
 /** Los conceptos de sistema que se calculan de las bases: cuotas, aportes y provisiones. */
@@ -32,6 +35,10 @@ export interface RecalculoDelRecibo {
    * un ajuste a mano no puede pasar del saldo y lo que no cabe en lo disponible se reduce con aviso en vez de rechazarse.
    */
   saldosDeDescuentos?: ReadonlyMap<string, number>;
+  /** La cuota laboral que manda la ley (centavos) con las líneas nuevas: un ajuste a mano no puede pasar de ella. */
+  cuotaLaboralLegal?: number;
+  /** La cuota fijada a mano que se recortó a la legal porque cambió el salario (centavos). */
+  cuotaRecortadaA?: number;
 }
 
 /** ¿La línea sale de otras líneas? Las cuotas, los aportes y las provisiones, y los porcentajes y fórmulas de la condición. */
@@ -63,10 +70,18 @@ export function recalcularDependientes<T extends LineaCalculada>(
   const dias = diasDeLosTramos(contexto);
   const fijas = lineas.filter((linea) => !dependeDeOtras(linea, contexto)).map(conSuMontoCompleto);
   const omitir = new Set(fijas.filter(({ origen }) => origen === 'ajuste_manual').map(({ conceptoId }) => conceptoId));
-  const resultado = lineasConDependientes(contexto, { dias, fijas, omitir });
+  const medir = (con: LineaCalculada[]) => {
+    const resultado = lineasConDependientes(contexto, { dias, fijas: con, omitir });
+    return { resultado, legal: calcularIgssLaboral(contexto, basesDe(resultado).seguridadSocial)?.monto ?? 0 };
+  };
+  let { resultado, legal } = medir(fijas);
+  const recorte = recortarALaLegal(fijas, legal);
+  if (recorte.recortada) ({ resultado, legal } = medir(recorte.lineas));
   return {
     lineas: resultado,
     bajoElMinimo: estaBajoElMinimo(contexto, dias, resultado),
     avisosDeEmbargos: avisosDeEmbargos(contexto, { dias, lineas: resultado }),
+    cuotaLaboralLegal: legal,
+    ...(recorte.recortada && { cuotaRecortadaA: legal }),
   };
 }

@@ -28,13 +28,36 @@ const importes = (venta: VentaParaGuardar) => ({
   motivoDeControlTexto: venta.motivoDeControlTexto,
 });
 
+const SIN_ANULAR = {
+  estado: 'vigente' as const,
+  fechaDeAnulacion: null,
+  motivoDeAnulacion: null,
+  destinoDeLaMercaderia: null,
+  causaDelDestino: null,
+};
+
+const anulacionDe = ({ fechaDeAnulacion, motivo, destinoDeLaMercaderia, causaDelDestino }: DatosDeAnulacion) => ({
+  estado: 'anulada' as const,
+  fechaDeAnulacion,
+  motivoDeAnulacion: motivo,
+  destinoDeLaMercaderia,
+  causaDelDestino,
+});
+
 /** La venta guardada tal como la vería el usuario. */
 export const aDto = (venta: VentaParaGuardar, anulada: DatosDeAnulacion | null): VentaDto => ({
   ...cabecera(venta),
   ...importes(venta),
-  estado: anulada ? 'anulada' : 'vigente',
-  fechaDeAnulacion: anulada?.fechaDeAnulacion ?? null,
-  motivoDeAnulacion: anulada?.motivo ?? null,
+  ...(anulada ? anulacionDe(anulada) : SIN_ANULAR),
+  documentosDeInventario: [],
   lineas: venta.lineas.map((linea) => ({ ...linea })),
-  pagos: venta.pagos.map((pago) => ({ ...pago, medio: 'Medio', vigente: !anulada })),
+  pagos: venta.pagos.map((pago) => ({
+    ...pago,
+    medio: 'Medio',
+    vigente: !anulada,
+    turno: null,
+    devuelto: null,
+    referenciaDeDevolucion: null,
+    recibioLaDevolucion: null,
+  })),
 });

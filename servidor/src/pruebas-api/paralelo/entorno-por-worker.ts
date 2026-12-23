@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { bdDelWorker, carpetaDeArchivosDelWorker, urlDeLaAplicacion, urlDelPropietario } from './nombres-de-bases.js';
+import { traducirTrazasDelPaquete } from './trazas-del-paquete.js';
 
 /**
  * Se ejecuta antes de cada archivo de pruebas: apunta la aplicación a la base, la carpeta
@@ -21,3 +22,5 @@ if (!process.env.TMPDIR?.includes('arrancar-pruebas-')) {
   mkdirSync(temporal, { recursive: true });
   process.env.TMPDIR = temporal;
 }
+
+traducirTrazasDelPaquete();

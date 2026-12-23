@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, inArray, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { abonosYReintegros } from './abonos-y-reintegros.tablas.js';
@@ -7,7 +7,24 @@ import { abonosYReintegros } from './abonos-y-reintegros.tablas.js';
 export interface SumasDeAbonos {
   abonado: number;
   reintegrado: number;
+  /** Reintegros registrados que aún no se pagan. */
+  reintegradoPorPagar: number;
 }
+
+const { monto, tipo, estado } = abonosYReintegros;
+
+/** Los vigentes de cada tipo y, aparte, los reintegros que todavía no se pagan. */
+const SUMAS = {
+  abonado: sql<string>`coalesce(sum(${monto}) filter (where ${tipo} = 'abono' and ${estado} = 'vigente'), 0)`,
+  reintegrado: sql<string>`coalesce(sum(${monto}) filter (where ${tipo} = 'reintegro' and ${estado} = 'vigente'), 0)`,
+  porPagar: sql<string>`coalesce(sum(${monto}) filter (where ${estado} = 'por_pagar'), 0)`,
+};
+
+const sumasEnCentavos = (fila: { abonado: string; reintegrado: string; porPagar: string }): SumasDeAbonos => ({
+  abonado: aCentavos(fila.abonado),
+  reintegrado: aCentavos(fila.reintegrado),
+  reintegradoPorPagar: aCentavos(fila.porPagar),
+});
 
 /**
  * Lo abonado y lo reintegrado de cada descuento. La tabla tiene el mismo alcance que el descuento (RLS), así que quien ve el
@@ -18,16 +35,15 @@ export async function sumasDeAbonosPorDescuento(descuentoIds: readonly string[])
   const filas = await transaccionEnCurso()
     .select({
       descuentoId: abonosYReintegros.descuentoId,
-      abonado: sql<string>`coalesce(sum(${abonosYReintegros.monto}) filter (where ${abonosYReintegros.tipo} = 'abono'), 0)`,
-      reintegrado: sql<string>`coalesce(sum(${abonosYReintegros.monto}) filter (where ${abonosYReintegros.tipo} = 'reintegro'), 0)`,
+      ...SUMAS,
     })
     .from(abonosYReintegros)
-    .where(and(inArray(abonosYReintegros.descuentoId, [...descuentoIds]), eq(abonosYReintegros.estado, 'vigente')))
+    .where(
+      and(
+        inArray(abonosYReintegros.descuentoId, [...descuentoIds]),
+        inArray(abonosYReintegros.estado, ['vigente', 'por_pagar']),
+      ),
+    )
     .groupBy(abonosYReintegros.descuentoId);
-  return new Map(
-    filas.map((fila) => [
-      fila.descuentoId,
-      { abonado: aCentavos(fila.abonado), reintegrado: aCentavos(fila.reintegrado) },
-    ]),
-  );
+  return new Map(filas.map((fila) => [fila.descuentoId, sumasEnCentavos(fila)]));
 }

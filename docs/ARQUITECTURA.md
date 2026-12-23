@@ -106,7 +106,9 @@ la consultan solo por el mediador: `empresas.obtener_carga_inicial` (con `for sh
 cerrar la carga espere) y `empresas.obtener_datos_de_empresa` (contratos en
 `core/contratos/empresas.contratos.ts`). Reabrir la carga (`empresas.carga-inicial.reabrir`) usa
 un permiso propio y asignable como cualquier otro (`soloAccesoTotal` se eliminó: lo que decide es el
-permiso, no el tipo de rol). La reapertura queda en la auditoría con la acción `reabrir`.
+permiso, no el tipo de rol). La reapertura queda en la auditoría con la acción `reabrir`. Si Contabilidad ya armó su
+apertura con esos saldos y está apagada, un disparador diferido de Contabilidad rechaza la reapertura (CT-ORI-f): el
+aviso no le llegaría y no podría cancelarla.
 
 ## 4. Piezas clave (cómo se ve el código)
 
@@ -381,6 +383,11 @@ que su módulo esté **activo en la cuenta** del operador (puerto
 módulos inactivos. Registrar dos manejadores para la misma orden es un error de
 programación (`ManejadorDuplicadoParaLaOrden`, se detecta al registrar).
 
+**Excepción (VCJ-4j):** `inventarios.reclasificar_salida_por_venta` sí comprueba en Inventarios un permiso, el de quien
+autorizó la anulación (`inventarios.ajustes.aprobar`) en la merma, y el de quien anula o quien autoriza
+(`inventarios.salidas-especiales.crear`) en la salida especial: la orden deja aprobado un faltante y la ruta que la
+origina es de otro módulo. Si falta, responde `falta_permiso_para_reclasificar` y se deshace todo.
+
 **Pregunta a todos** (`mediador.preguntarATodos` y `mediador.responder`, mapa `PreguntasEntreModulos`): quien necesita
 juntar lo que todos los módulos activos tienen que decir de algo (hoy, Empresas antes de cerrar la carga inicial,
 `empresas.revisar_cierre_de_carga`) hace la pregunta y recibe las respuestas **no nulas** en el orden de registro; el
@@ -389,6 +396,23 @@ inactivos y, si un manejador lanza, el error se propaga y se deshace todo. Un m�
 pregunta (`ManejadorDuplicadoParaLaPregunta`). `retirarManejadoresDe` también quita las respuestas. La excepción es
 `preguntarATodosLosInstalados`, que no se salta a los apagados: solo para leer lo ya guardado que sigue restringiendo a otro
 módulo (hoy, `bancos.movimientos_ligados`).
+
+### 4.9 Lo que pide otro módulo: `requiereModulo` y `conAlgunModulo`
+
+Regla para todo módulo nuevo: **lo que solo sirve con otro módulo no se muestra si ese módulo está apagado; lo que sirve
+sin él se queda, sin nombrarlo.** Lo ya registrado se sigue viendo.
+
+- Permisos y variables (`modulo.ts`), entradas de menú, rutas (`meta`), pasos de la guía, preguntas de la ayuda y palabras del glosario declaran `requiereModulo` (uno
+  o varios, todos) o `conAlgunModulo` (basta uno). No se repite lo que ya está en `dependeDe` (el registro lo rechaza al
+  arrancar, igual que un módulo que no existe).
+- Con eso dejan de ofrecerse en roles, sesión (`sesion.puede`, `v-permiso`), Configuración y menú. Lo guardado (roles,
+  permisos directos, valores) no se pierde y el valor público de una variable sigue llegando al cliente. Es solo
+  presentación: ninguna guardia se relaja.
+- Se marcan los permisos de escritura. **Nunca** el `.ver` de algo que puede tener datos (se condiciona su menú) ni un
+  «ver todos» (cambiaría el alcance).
+- Dos pruebas lo vigilan, con listas de excepciones que solo pueden encoger: ningún módulo del cliente nombra uno ajeno
+  (`cliente/src/modulos/nombres-de-modulos.prueba.ts`) y ningún permiso o variable lo nombra sin declarar el requisito
+  (`servidor/.../modulos-sistema/nombres-de-modulos.prueba.ts`). `modulos-apagados.prueba.ts` dice qué esconde cada perfil.
 
 ## 5. Cliente (Vue)
 

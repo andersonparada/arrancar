@@ -5,7 +5,7 @@ import type { ListarPeriodos, ObtenerPeriodo } from '../aplicacion/casos-uso/per
 import type { DeclararPeriodo } from '../aplicacion/casos-uso/periodos/declarar-periodo.js';
 import type { ReabrirPeriodo } from '../aplicacion/casos-uso/periodos/reabrir-periodo.js';
 import type {
-  ApagarControlSolicitado,
+  CambioDeControlSolicitado,
   ConsultaDePeriodosSolicitada,
   DeclaracionSolicitada,
   ParamsDePeriodo,
@@ -36,9 +36,9 @@ export class PeriodosControlador {
   reabrir = (solicitud: FastifyRequest<{ Params: ParamsDePeriodo; Body: ReaperturaSolicitada }>) =>
     this.casosDeUso.reabrir.ejecutar(operadorDe(solicitud), { ...solicitud.body, periodo: solicitud.params.periodo });
 
-  encenderControl = (solicitud: FastifyRequest) =>
-    this.casosDeUso.control.ejecutar(operadorDe(solicitud), { encendido: true });
+  encenderControl = (solicitud: FastifyRequest<{ Body: CambioDeControlSolicitado }>) =>
+    this.casosDeUso.control.ejecutar(operadorDe(solicitud), { encendido: true, motivo: solicitud.body.motivo });
 
-  apagarControl = (solicitud: FastifyRequest<{ Body: ApagarControlSolicitado }>) =>
+  apagarControl = (solicitud: FastifyRequest<{ Body: CambioDeControlSolicitado }>) =>
     this.casosDeUso.control.ejecutar(operadorDe(solicitud), { encendido: false, motivo: solicitud.body.motivo });
 }

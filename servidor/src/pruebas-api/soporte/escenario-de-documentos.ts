@@ -64,6 +64,9 @@ function escucharBajas(destino: DestinoFalso): void {
   );
 }
 
+/** El método real, tomado una vez: instalar el doble dos veces en el mismo archivo no lo envuelve a sí mismo. */
+const ACTIVOS_PARA_REAL = ModulosActivosDeLaCuentaEnRegistro.prototype.activosPara;
+
 /**
  * Cambia a Cuentas por pagar por un doble: retira lo que el módulo real registró, atiende `recibir_documento` y escucha
  * los avisos de baja a su manera, y hace que el módulo figure como activo.
@@ -84,12 +87,11 @@ export function instalarDestinoFalso(): DestinoFalso {
     if (destino.rechazar) throw new DestinoRechaza('El destino rechazó el documento.');
     return { avisos: [] };
   });
-  const original = ModulosActivosDeLaCuentaEnRegistro.prototype.activosPara;
   vi.spyOn(ModulosActivosDeLaCuentaEnRegistro.prototype, 'activosPara').mockImplementation(async function (
     this: ModulosActivosDeLaCuentaEnRegistro,
     cuentaId: string,
   ) {
-    const activos = new Set(await original.call(this, cuentaId));
+    const activos = new Set(await ACTIVOS_PARA_REAL.call(this, cuentaId));
     if (destino.instalado) activos.add('cuentas-por-pagar');
     return activos;
   });

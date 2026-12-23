@@ -1,3 +1,7 @@
+import type { CausaDeDescarteDeCompra } from '../../../core/contratos/libro-de-compras-inventario.contratos.js';
+
+import type { PreguntaDeCausa } from '../../dominio/pregunta-de-causa.js';
+
 /** Una línea de la bandeja «Por recibir»: del libro de compras, con lo recibido y lo que falta. */
 export interface LineaPorRecibirDto {
   lineaId: string;
@@ -25,6 +29,13 @@ export interface LineaPorRecibirDto {
   esInventario: boolean;
   /** El documento es anterior a la fecha de inicio de la empresa: si ya estaba en el saldo inicial, se descarta. */
   anteriorALaFechaDeInicio: boolean;
+  /** Si al descartarla se pide la causa, se ofrece la casilla o nada (INV-5d). */
+  preguntaDeCausa: PreguntaDeCausa;
+  /** De la factura de una nota; nulos si la línea no es de una nota. Sin entradas no se devuelve ni se rebaja. */
+  facturaConEntradas: boolean | null;
+  facturaConRepartos: boolean | null;
+  /** A la factura le queda alguna línea marcada con costo por aplicar. */
+  facturaPorRecibir: boolean | null;
 }
 
 export interface PorRecibirDto {
@@ -42,6 +53,13 @@ export interface FiltrosDePorRecibir {
 }
 
 export interface DescarteDto {
+  lineaId: string;
+  /** La causa que quedó. */
+  causa: CausaDeDescarteDeCompra | null;
+  avisos: string[];
+}
+
+export interface DevolucionALaBandejaDto {
   lineaId: string;
   avisos: string[];
 }

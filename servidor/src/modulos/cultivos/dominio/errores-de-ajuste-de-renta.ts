@@ -1,3 +1,4 @@
+import type { ArticuloPorResolver } from './ajuste-de-renta-al-cerrar.js';
 import { datosPermitidosDeRenta, type DatosDeRentaEnError } from './errores-de-cierres.js';
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 
@@ -46,5 +47,26 @@ export class RentaPorAjustarAlCerrar extends ReglaDeNegocioInfringida {
       `La renta en porcentaje no coincide con la cosecha real en los contratos ${contratos.map((c) => c.numero).join(', ')}: devengue o anule la renta que corresponda antes de cerrar.`,
       { contratos },
     );
+  }
+}
+
+/** Un contrato cuyo producto hay que confirmar o no se permite, con el texto que lo explica (sin montos). */
+export interface RentaPorResolver {
+  contratoId: string;
+  numero: number;
+  estado: ArticuloPorResolver;
+  mensaje: string;
+}
+
+/** No se cierra mientras haya renta por devengar de un producto distinto del pactado sin confirmar o bloqueado. */
+export class ArticuloDeRentaSinResolver extends ReglaDeNegocioInfringida {
+  readonly codigo: string;
+
+  constructor(pendientes: readonly RentaPorResolver[]) {
+    super(pendientes.map(({ mensaje }) => mensaje).join(' '), {
+      contratos: pendientes.map(({ contratoId, numero }) => ({ contratoId, numero })),
+    });
+    const bloqueado = pendientes.some(({ estado }) => estado === 'bloqueado');
+    this.codigo = bloqueado ? 'articulo_de_renta_distinto' : 'articulo_de_renta_por_confirmar';
   }
 }

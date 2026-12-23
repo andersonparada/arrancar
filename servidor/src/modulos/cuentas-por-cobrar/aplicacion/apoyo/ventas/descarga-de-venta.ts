@@ -1,8 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import type { LineaCalculada } from '../../../dominio/calculo-de-lineas.js';
 import type { Caja } from '../../../dominio/caja.js';
-import { estaVencido, lineasConDescarga } from '../../../dominio/descarga-de-venta.js';
+import { estaVencido, lineasConDescarga, type LineaPorDescargar } from '../../../dominio/descarga-de-venta.js';
 import {
   CajaSinBodega,
   LoteVencido,
@@ -33,13 +32,13 @@ export interface PedidoDeDescarga {
   ventaId: string;
   caja: Caja;
   fecha: string;
-  lineas: readonly LineaCalculada[];
+  lineas: readonly LineaPorDescargar[];
   sinExistencia: 'bloquear' | 'descarga_pendiente';
 }
 
 type Salida = Extract<ResultadoDeSalida, { tipo: 'hecha' }>;
 
-function resultado(todas: readonly LineaCalculada[], hechas: readonly LineaCalculada[], salida: Salida | null) {
+function resultado(todas: readonly LineaPorDescargar[], hechas: readonly LineaPorDescargar[], salida: Salida | null) {
   const lineas = new Map<number, DescargaDeLinea>(todas.map((l) => [l.orden, { estado: 'pendiente', costo: null }]));
   hechas.forEach((linea, i) =>
     lineas.set(linea.orden, { estado: 'hecha', costo: deCentavos(salida!.costosPorRenglon[i]!) }),
@@ -85,7 +84,7 @@ export class DescargaDeVenta {
   }
 
   /** Se revisa antes de ordenar: un lote vencido nunca queda por descargar. */
-  private async exigirLotesVigentes(lineas: readonly LineaCalculada[], fecha: string): Promise<void> {
+  private async exigirLotesVigentes(lineas: readonly LineaPorDescargar[], fecha: string): Promise<void> {
     const ids = lineas.flatMap((linea) => (linea.loteId ? [linea.loteId] : []));
     if (ids.length === 0) return;
     for (const lote of await this.dependencias.inventarios.lotes(ids)) {
@@ -95,7 +94,7 @@ export class DescargaDeVenta {
     }
   }
 
-  private ordenar({ operador, ventaId, fecha }: PedidoDeDescarga, bodegaId: string, lineas: LineaCalculada[]) {
+  private ordenar({ operador, ventaId, fecha }: PedidoDeDescarga, bodegaId: string, lineas: LineaPorDescargar[]) {
     return this.dependencias.ordenes.registrarSalida(operador, {
       ventaId,
       bodegaId,
@@ -107,9 +106,9 @@ export class DescargaDeVenta {
   /** Aparta las líneas del artículo que no alcanzó; si no se sabe cuál fue, todas quedan pendientes. */
   private sinLoQueNoAlcanza(
     { sinExistencia }: PedidoDeDescarga,
-    lineas: LineaCalculada[],
+    lineas: LineaPorDescargar[],
     articuloId: string | null,
-  ): LineaCalculada[] {
+  ): LineaPorDescargar[] {
     const faltante = lineas.find((linea) => linea.articuloId === articuloId);
     if (sinExistencia === 'bloquear') throw new SinExistencia((faltante ?? lineas[0]!).descripcion, articuloId);
     return faltante ? lineas.filter((linea) => linea.articuloId !== articuloId) : [];

@@ -1,0 +1,164 @@
+import { computed, ref, watch, type Ref } from 'vue';
+import { anticipoDe, type CamposDelAnticipo } from '../cobros/edicion-de-cobro';
+import { pagosPedidos, type MedioParaCobrar } from '../edicion-de-cobro';
+import { erroresDelAnticipo } from '../pagos-en-caja/edicion-de-pago';
+import type { DatosDelCobro } from '../usar-cobro';
+import type { CondicionDeVenta, MotivoDeControl } from '../../servicios/ventas.api';
+import {
+  ELECCION_DE_CONTADO,
+  exigeElTotal,
+  llevaPagos,
+  problemaDeLaCondicion,
+  type EleccionDeCondicion,
+} from './condicion-de-venta';
+import { usarClienteDeLaVenta } from './usar-cliente-de-la-venta';
+import { usarPagosDeLaVenta } from './usar-pagos-de-la-venta';
+
+export interface EntradasDelCobro {
+  abierta: () => boolean;
+  total: () => number;
+  medios: () => MedioParaCobrar[];
+  motivoPedido: () => boolean;
+  /** «Es un pedido», compartido con el carrito. */
+  esPedido: Ref<boolean>;
+  /** La condición con que se abre la ventana: la primera que se puede. */
+  condicionInicial: () => CondicionDeVenta;
+  /** Lo que impide vender hoy lo del carrito si no es un pedido. */
+  problemaSinPedido: () => string | null;
+}
+
+const anticipoVacio = (): CamposDelAnticipo => ({
+  naturaleza: null,
+  referenciaDeContrato: '',
+  fechaPactada: '',
+  autorizacionDelRecibo: '',
+  serieDelRecibo: '',
+  numeroDelRecibo: '',
+});
+
+function usarMotivo(entradas: EntradasDelCobro, eleccion: () => EleccionDeCondicion) {
+  const motivo = ref<MotivoDeControl | null>(null);
+  const motivoTexto = ref('');
+  watch([entradas.motivoPedido, () => eleccion().esPedido], ([pedido, esPedido]) => {
+    if (!esPedido && motivo.value === 'pedido_sin_entrega') motivo.value = null;
+    if (pedido && esPedido && !motivo.value) motivo.value = 'pedido_sin_entrega';
+  });
+  function problema(): string | null {
+    if (!entradas.motivoPedido()) return null;
+    if (!motivo.value) return 'Elija el motivo por el que esta venta es de control.';
+    return motivo.value === 'otro' && !motivoTexto.value.trim() ? 'Escriba el detalle del motivo.' : null;
+  }
+  /** Al reabrir la ventana nada cambia y el `watch` no corre: el motivo del pedido se vuelve a proponer aquí. */
+  function reiniciar(esPedido: boolean): void {
+    motivo.value = entradas.motivoPedido() && esPedido ? 'pedido_sin_entrega' : null;
+    motivoTexto.value = '';
+  }
+  return { motivo, motivoTexto, problema, reiniciar };
+}
+
+/** Las filas vuelven a su punto de partida cuando cambia la condición: el total si es de contado, vacía si es parcial. */
+function reiniciarAlCambiar(
+  entradas: EntradasDelCobro,
+  eleccion: () => EleccionDeCondicion,
+  reiniciar: (monto: number) => void,
+): void {
+  watch(
+    () => Object.values(eleccion()).join(),
+    () => reiniciar(exigeElTotal(eleccion()) ? entradas.total() : 0),
+  );
+}
+
+interface Partes {
+  eleccion: Ref<EleccionDeCondicion>;
+  cliente: ReturnType<typeof usarClienteDeLaVenta>;
+  filas: ReturnType<typeof usarPagosDeLaVenta>;
+  anticipo: Ref<CamposDelAnticipo>;
+}
+
+const conAnticipo = (eleccion: EleccionDeCondicion, pagado: number) => eleccion.esPedido && pagado > 0;
+
+/** Lo que se manda al registrar. */
+function datosDe(entradas: EntradasDelCobro, { eleccion, cliente, filas, anticipo }: Partes) {
+  return (motivo: MotivoDeControl | null, motivoTexto: string): DatosDelCobro => {
+    const elegida = eleccion.value;
+    const conPagos = llevaPagos(elegida);
+    return {
+      pagos: conPagos ? pagosPedidos(filas.pagos.value, entradas.medios()) : [],
+      motivo,
+      motivoTexto,
+      clienteId: cliente.clienteId.value,
+      condicion: elegida.condicion,
+      entrega: elegida.esPedido ? 'pendiente' : 'entregada',
+      anticipo: conPagos && conAnticipo(elegida, filas.pagado.value) ? anticipoDe(anticipo.value) : undefined,
+    };
+  };
+}
+
+type Eleccion = Ref<EleccionDeCondicion>;
+
+/** Al abrir, todo vuelve a lo de siempre: de contado, sin cliente y un pago en efectivo por el total. */
+function empezarAlAbrir(
+  entradas: EntradasDelCobro,
+  { eleccion, cliente, filas, anticipo }: Partes,
+  motivo: ReturnType<typeof usarMotivo>,
+): void {
+  watch(entradas.abierta, (abierta) => {
+    if (!abierta) return;
+    eleccion.value = {
+      ...ELECCION_DE_CONTADO,
+      condicion: entradas.condicionInicial(),
+      esPedido: entradas.esPedido.value,
+    };
+    anticipo.value = anticipoVacio();
+    motivo.reiniciar(entradas.esPedido.value);
+    cliente.elegir(null);
+    filas.reiniciar(entradas.total());
+  });
+}
+
+/** La cuenta de la venta y lo primero que hay que corregir. */
+function usarRevision(entradas: EntradasDelCobro, partes: Partes, problemaDelMotivo: () => string | null) {
+  const { eleccion, cliente, filas, anticipo } = partes;
+  const pagadoHoy = computed(() => (llevaPagos(eleccion.value) ? filas.pagado.value : 0));
+  const cuenta = computed(() => ({
+    eleccion: eleccion.value,
+    total: entradas.total(),
+    pagado: pagadoHoy.value,
+    conCliente: cliente.clienteId.value !== null,
+  }));
+  const pideAnticipo = computed(() => conAnticipo(eleccion.value, pagadoHoy.value));
+  const faltaDelAnticipo = () =>
+    pideAnticipo.value ? (Object.values(erroresDelAnticipo(anticipo.value))[0] ?? null) : null;
+  const problema = computed(
+    () =>
+      problemaDeLaCondicion(cuenta.value) ??
+      (eleccion.value.esPedido ? null : entradas.problemaSinPedido()) ??
+      (llevaPagos(eleccion.value) ? filas.problema() : null) ??
+      faltaDelAnticipo() ??
+      problemaDelMotivo(),
+  );
+  return { cuenta, pideAnticipo, problema };
+}
+
+/** El estado de la ventana de cobro: a quién, en qué condición, con qué se paga y qué falta. */
+export function usarFormularioDeCobro(entradas: EntradasDelCobro) {
+  const eleccion: Eleccion = ref({ ...ELECCION_DE_CONTADO });
+  const anticipo = ref(anticipoVacio());
+  const cliente = usarClienteDeLaVenta(() => eleccion.value.condicion !== 'contado');
+  const filas = usarPagosDeLaVenta(entradas.medios);
+  const motivo = usarMotivo(entradas, () => eleccion.value);
+  const partes: Partes = { eleccion, cliente, filas, anticipo };
+  reiniciarAlCambiar(entradas, () => eleccion.value, filas.reiniciar);
+  empezarAlAbrir(entradas, partes, motivo);
+  watch(
+    () => eleccion.value.esPedido,
+    (esPedido) => (entradas.esPedido.value = esPedido),
+  );
+  const armar = datosDe(entradas, partes);
+
+  return {
+    ...{ eleccion, anticipo, cliente, filas, motivo: motivo.motivo, motivoTexto: motivo.motivoTexto },
+    ...usarRevision(entradas, partes, motivo.problema),
+    datos: () => armar(motivo.motivo.value, motivo.motivoTexto.value),
+  };
+}

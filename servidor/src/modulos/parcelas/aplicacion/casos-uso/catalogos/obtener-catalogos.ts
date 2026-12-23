@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import { enOrdenSugerido } from '../../../dominio/tipos-de-parcela-iniciales.js';
 import type { CatalogosDeParcelasDto } from '../../dto/catalogos.dto.js';
 import type { ConsultasDeCatalogos } from '../../puertos/consultas-de-catalogos.js';
 import type { ConsultasTiposDeParcela } from '../../puertos/consultas-tipos-de-parcela.js';
@@ -29,7 +30,7 @@ export class ObtenerCatalogos {
       return {
         localidades: await consultas.localidades(),
         inmuebles: await consultas.inmuebles(),
-        tipos: await consultasDeTipos.listar(),
+        tipos: enOrdenSugerido(await consultasDeTipos.listar()),
       };
     });
   }

@@ -25,7 +25,13 @@ import { claseDeDocumento } from '../../../dominio/tipos-de-documento.js';
 import type { DocumentoDeVentaFichaDto } from '../../dto/documento-de-venta.dto.js';
 import type { PeticionDeAnulacionDeVenta, SolicitudDeLiquidacion } from '../../dto/solicitud-de-documento.js';
 import { LiquidarSinDineroSinPermiso } from '../../errores.js';
-import type { BancosParaLiquidar, RepositorioDeLiquidaciones } from '../../puertos/puertos-de-liquidaciones.js';
+import type {
+  BajaVigente,
+  BancosParaLiquidar,
+  RepositorioDeLiquidaciones,
+} from '../../puertos/puertos-de-liquidaciones.js';
+
+const REBAJA: ClaseDeLiquidacion = 'rebaja_por_cobrar_sin_cartera';
 
 export interface DependenciasDeLiquidaciones {
   liquidaciones: RepositorioDeLiquidaciones;
@@ -39,6 +45,16 @@ export interface OpcionesDeLiquidacion {
   retencionesCentavos: number;
   puedeLiquidarSinDinero: boolean;
   conTurno: boolean;
+}
+
+export interface ContrapartidaDeAnulacion {
+  filas: LiquidacionDeDocumento[];
+  resueltoPorLaCartera: BajaVigente[];
+}
+
+/** Lo cobrado de contado de un documento que carga exige decir qué se hace con el dinero. */
+function exigirDestinoDelContado(registradas: readonly LiquidacionDeDocumento[], esAbono: boolean): void {
+  if (!esAbono && registradas.some((fila) => esClaseDeContado(fila.clase))) throw new DestinoDelDineroRequerido();
 }
 
 const aEntrada = (pedida: SolicitudDeLiquidacion): EntradaDeLiquidacion => ({
@@ -83,7 +99,7 @@ export class LiquidacionesDelDocumento {
       throw new LiquidarSinDineroSinPermiso();
     }
     await this.exigirLasCuentas(liquidaciones);
-    await this.exigirQueLaRebajaAlcance(documento, liquidaciones);
+    this.exigirFacturaDeLaRebaja(documento, liquidaciones);
     return liquidaciones;
   }
 
@@ -92,30 +108,32 @@ export class LiquidacionesDelDocumento {
   }
 
   /**
-   * La contrapartida de la anulación de un documento (sin guardar). `eleccion` solo cuenta si el documento se cobró de
-   * contado, y entonces es obligatoria: «por clasificar» queda solo para lo que no se puede elegir (la bandeja de la SAT).
+   * La contrapartida de la anulación de un documento (sin guardar) y lo que de él resuelve la cartera porque ya entró a
+   * ella. `eleccion` solo cuenta si el documento se cobró de contado, y entonces es obligatoria, salvo con `sinElegir`
+   * (reflejar la anulación de la SAT): lo recibido queda «por clasificar».
    * @throws DestinoDelDineroRequerido, EleccionDeAnulacionInvalida, CuentaBancariaRequerida, RecursoNoEncontrado (la cuenta).
    */
   async alAnular(
     operador: Operador,
     ficha: DocumentoDeVentaFichaDto,
-    pedida: PeticionDeAnulacionDeVenta['liquidacion'],
-  ): Promise<LiquidacionDeDocumento[]> {
+    { pedida, sinElegir = false }: { pedida: PeticionDeAnulacionDeVenta['liquidacion']; sinElegir?: boolean },
+  ): Promise<ContrapartidaDeAnulacion> {
     const { liquidaciones, bancos } = this.dependencias;
     const registradas = await liquidaciones.delDocumento(ficha.id);
-    if (registradas.length === 0) return [];
+    if (registradas.length === 0) return { filas: [], resueltoPorLaCartera: [] };
     const esAbono = claseDeDocumento(ficha.tipo) === 'abono';
-    if (!pedida && !esAbono && registradas.some((fila) => esClaseDeContado(fila.clase))) {
-      throw new DestinoDelDineroRequerido();
-    }
-    const contrapartida = armarLiquidacionesDeAnulacion(registradas, {
+    if (!pedida && !sinElegir) exigirDestinoDelContado(registradas, esAbono);
+    const resueltoPorLaCartera = await liquidaciones.bajasVigentes(ficha.id);
+    const aFavor = resueltoPorLaCartera.find(({ clase }) => clase === 'saldo_a_favor_sin_cartera');
+    const filas = armarLiquidacionesDeAnulacion(registradas, {
       eleccion: pedida ? aEleccion(pedida) : null,
       saldoPendienteSinCartera: await this.saldoPendiente(ficha.id, registradas),
+      bajasDeSaldoAFavor: aFavor?.montoCentavos ?? 0,
       tieneBancos: await bancos.estaActivo(operador),
       esAbono,
     });
-    await this.exigirLasCuentas(contrapartida);
-    return contrapartida;
+    await this.exigirLasCuentas(filas);
+    return { filas, resueltoPorLaCartera };
   }
 
   /** Lo que aún se debe de «Clientes sin auxiliar» en el documento; solo se calcula si lo tuvo. */
@@ -133,18 +151,24 @@ export class LiquidacionesDelDocumento {
     }
   }
 
-  /** Una nota que rebaja «Clientes sin auxiliar» necesita que su factura tenga esa clase y saldo suficiente. */
-  private async exigirQueLaRebajaAlcance(
+  /**
+   * Una nota que rebaja «Clientes sin auxiliar» necesita que su factura tenga esa clase y que alcance. Se llama con la
+   * nota ya guardada y las retenciones de la factura ya ajustadas por ella: el saldo que queda no puede ser negativo.
+   * @throws RebajaSinSaldoSinCartera
+   */
+  async exigirQueLaRebajaAlcance(
     documento: DocumentoDeVenta,
     liquidaciones: readonly LiquidacionDeDocumento[],
   ): Promise<void> {
-    const clase: ClaseDeLiquidacion = 'rebaja_por_cobrar_sin_cartera';
-    const rebaja = liquidaciones.filter((l) => l.clase === clase).reduce((suma, l) => suma + l.monto, 0);
-    if (rebaja === 0) return;
-    if (documento.documentoAfectadoId === null) throw new RebajaSinSaldoSinCartera();
-    const componentes = await this.dependencias.liquidaciones.componentesDelSaldo(documento.documentoAfectadoId);
-    if (componentes.porCobrar === 0 || saldoPendienteSinCartera(componentes) < rebaja) {
+    if (!liquidaciones.some(({ clase }) => clase === REBAJA)) return;
+    const componentes = await this.dependencias.liquidaciones.componentesDelSaldo(documento.documentoAfectadoId!);
+    if (componentes.porCobrar === 0 || saldoPendienteSinCartera(componentes) < 0) {
       throw new RebajaSinSaldoSinCartera();
     }
+  }
+
+  private exigirFacturaDeLaRebaja(documento: DocumentoDeVenta, liquidaciones: readonly LiquidacionDeDocumento[]): void {
+    const rebaja = liquidaciones.some(({ clase }) => clase === REBAJA);
+    if (rebaja && documento.documentoAfectadoId === null) throw new RebajaSinSaldoSinCartera();
   }
 }

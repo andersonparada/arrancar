@@ -43,7 +43,7 @@ describe('tablas que solo se agregan (sin update ni delete)', () => {
     ['costos_del_ciclo', 'monto'],
     ['trabajadores_de_labor', 'monto'],
     ['renglones_de_aplicacion', 'costo'],
-    ['recalculos_de_insumos', 'diferencia'],
+    ['deterioro_por_salida', 'monto'],
     ['lineas_de_reparto', 'monto'],
     ['renglones_de_division', 'monto'],
     ['rebajas_de_presupuesto', 'monto_rebajado'],
@@ -172,6 +172,7 @@ const TABLAS_RESTRINGIDAS = [
   'perdidas_de_parcelas',
   'cierres_de_ciclo',
   'ajustes_de_renta_al_cerrar',
+  'deterioro_por_salida',
   'ciclos',
   'plantaciones',
 ];
@@ -207,20 +208,6 @@ describe('funciones de la base', () => {
       asignaciones_vigentes_de_movimiento: true,
       asignaciones_vigentes_de_documento: true,
     });
-  });
-});
-
-describe('funciones del recálculo de insumos', () => {
-  it('arrancar_app las ejecuta y public no', async () => {
-    const { rows } = await conexion.query<{ firma: string; app: boolean; publico: boolean }>(
-      `select f as firma, has_function_privilege('arrancar_app', f, 'EXECUTE') as app,
-              has_function_privilege('public', f, 'EXECUTE') as publico
-       from unnest(array['cultivos.aplicaciones_de_movimientos(uuid[])',
-                         'cultivos.registrar_recalculo_de_insumo(uuid, uuid, uuid, date, numeric)']) as f`,
-    );
-
-    expect(rows).toHaveLength(2);
-    for (const fila of rows) expect(fila, fila.firma).toMatchObject({ app: true, publico: false });
   });
 });
 

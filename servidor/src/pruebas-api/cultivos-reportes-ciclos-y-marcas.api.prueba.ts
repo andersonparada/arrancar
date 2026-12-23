@@ -153,7 +153,7 @@ describe('qué ciclos salen en la rentabilidad', () => {
     await cosechar(x, caso);
     const { deterioro } = await cerrar(x, caso);
     const deterioroDe = async (pedido: PeriodoLeido = {}) =>
-      (await rentabilidad(x, pedido)).filas.find((f) => f.ciclo === caso.codigo)!.deterioro;
+      (await rentabilidad(x, pedido)).filas.find((f) => f.ciclo === caso.codigo)!.deterioroOtros;
 
     expect(Number(deterioro)).toBeGreaterThan(0);
     expect(await deterioroDe()).toBe(Number(deterioro).toFixed(2));

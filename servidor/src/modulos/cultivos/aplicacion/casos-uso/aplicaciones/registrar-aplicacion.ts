@@ -9,6 +9,7 @@ import { datosDeAplicacion } from './armar-aplicacion.js';
 import { datosDeEventoDeInsumos, filaDeInsumos, tiposDeInventarioDe } from './datos-de-aplicacion-para-otros.js';
 import { cicloAbiertoParaAplicar, type DependenciasDeAplicaciones } from './dependencias-de-aplicaciones.js';
 import { PreparadorDeAplicacion, type AplicacionPreparada } from './preparar-aplicacion.js';
+import { RegistradorDeRecalculos } from './registrador-de-recalculos.js';
 import { aplicacionParaVer } from './recortar-aplicacion.js';
 
 /** Clave del correlativo de las aplicaciones por empresa y año. */
@@ -23,12 +24,14 @@ interface Pedido {
 
 export class RegistrarAplicacion {
   private readonly preparador: PreparadorDeAplicacion;
+  private readonly registrador: RegistradorDeRecalculos;
 
   constructor(private readonly dependencias: DependenciasDeAplicaciones) {
     this.preparador = new PreparadorDeAplicacion({
       referencias: dependencias.referencias,
       fechaDeInicio: dependencias.fechaDeInicio,
     });
+    this.registrador = new RegistradorDeRecalculos(dependencias);
   }
 
   /**
@@ -53,9 +56,16 @@ export class RegistrarAplicacion {
       const preparada = await this.preparador.preparar({ operador, ciclo, solicitud, hoy });
       const aplicacion = await this.sacarDeLaBodega({ operador, ciclo, solicitud, preparada });
       await this.guardar(operador, { ciclo, aplicacion, preparada });
+      await this.registrarLoQueCambio(operador, aplicacion);
       const dto = await consultas.obtener(aplicacion.id.valor);
       return aplicacionParaVer({ ...dto, avisos: this.avisos(aplicacion, preparada) }, vista);
     });
+  }
+
+  /** Una salida con fecha anterior puede nacer ya con su costo cambiado o con la parte de un flete (CU-CT-c §7.2). */
+  private async registrarLoQueCambio(operador: Operador, aplicacion: Aplicacion): Promise<void> {
+    const movimientos = aplicacion.instantanea().renglones.map((renglon) => renglon.movimientoId);
+    await this.registrador.registrar(operador, { movimientos, documentos: [], eventoId: null });
   }
 
   private async sacarDeLaBodega(pedido: Pedido): Promise<Aplicacion> {

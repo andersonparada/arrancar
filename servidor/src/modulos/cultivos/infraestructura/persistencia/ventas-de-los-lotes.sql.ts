@@ -20,7 +20,7 @@ export const ventasDeLosLotes = (tasaDeIva: string) => sql`
      where v.estado = 'vigente' and v.documento_de_inventario_id in (select documento_id from mov_p)
      group by l.venta_id, l.articulo_id, v.tipo_de_cambio),
   salida_p as (
-    select m.movimiento_id, m.lote_id, lp.ciclo_id, v.fecha as fecha_de_venta, -m.cantidad as cantidad,
+    select m.movimiento_id, m.lote_id, lp.ciclo_id, v.fecha_de_entrega as fecha_de_venta, -m.cantidad as cantidad,
            -m.costo_total as costo, coalesce(n.neto, 0) * (-m.cantidad) / nullif(t.cantidad, 0) as ingreso
       from mov_p m
       join lotes_p lp on lp.lote_id = m.lote_id

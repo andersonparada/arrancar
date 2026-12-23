@@ -1,11 +1,15 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type {
   DocumentoDeVentaParaDestino,
   LiquidacionEnEvento,
 } from '../../../../core/contratos/libro-de-ventas.contratos.js';
 import type { DocumentoDeVenta } from '../../../dominio/documento-de-venta.js';
-import type { DatosDelDocumentoRegistrado } from '../../../dominio/eventos.js';
+import { DocumentoDeVentaAnulado, type DatosDelDocumentoRegistrado } from '../../../dominio/eventos.js';
 import type { LiquidacionDeDocumento } from '../../../dominio/liquidacion/liquidacion-de-documento.js';
 import { claseDeDocumento } from '../../../dominio/tipos-de-documento.js';
+
+import type { DocumentoDeVentaFichaDto } from '../../dto/documento-de-venta.dto.js';
+import type { ContrapartidaDeAnulacion } from './liquidaciones-del-documento.js';
 
 const MONEDA_DE_LOS_LIBROS = 'GTQ';
 
@@ -31,6 +35,27 @@ export function paraElDestino(documento: DocumentoDeVenta, tieneVentaDeActivo: b
 /** La liquidación como viaja en los eventos: solo la clase y el monto en centavos. */
 export const paraLosEventos = (liquidaciones: readonly LiquidacionDeDocumento[]): LiquidacionEnEvento[] =>
   liquidaciones.map((fila) => ({ clase: fila.clase, montoCentavos: fila.monto }));
+
+/**
+ * El evento de la anulación: su fecha, la contrapartida de la liquidación y lo que resuelve la cartera porque ya había
+ * entrado a ella (sin filas de anulación pero con esto, no está «por clasificar»).
+ */
+export function eventoDeAnulacion(
+  operador: Operador,
+  documento: DocumentoDeVentaFichaDto,
+  { filas, resueltoPorLaCartera }: ContrapartidaDeAnulacion,
+): DocumentoDeVentaAnulado {
+  return new DocumentoDeVentaAnulado({
+    documentoId: documento.id,
+    empresaId: operador.empresaId,
+    destino: documento.destino,
+    fechaDeAnulacion: documento.anulacion!.fecha,
+    periodo: documento.periodo,
+    fechaDeEmision: documento.fechaEmision,
+    liquidacion: paraLosEventos(filas),
+    resueltoPorLaCartera,
+  });
+}
 
 /**
  * Lo que cuenta el evento de que el documento quedó registrado: líneas con su concepto, clase fiscal, base e IVA, y

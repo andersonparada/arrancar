@@ -35,13 +35,16 @@ const FILA = 'flex flex-col gap-3 rounded-xl p-3 ring-1 ring-tierra-200 sm:flex-
         <p class="flex flex-wrap items-center gap-2 font-medium">
           {{ tituloDelRecibo(recibo) }}
           <InsigniaBase v-if="recibo.deControl" tono="trigo">De control</InsigniaBase>
+          <InsigniaBase v-if="recibo.reservadoPara" tono="trigo">
+            Anticipo del pedido {{ recibo.reservadoPara }}
+          </InsigniaBase>
         </p>
         <p class="text-sm text-tierra-600 dark:text-tierra-300">{{ detalleDelRecibo(recibo) }}</p>
         <p class="text-sm">
           A favor: <strong>{{ formatearMonto(recibo.libre) }}</strong>
         </p>
       </div>
-      <div class="flex flex-wrap gap-2">
+      <div v-if="!recibo.reservadoPara" class="flex flex-wrap gap-2">
         <BotonBase v-if="puedeAplicar" pequeno @click="$emit('aplicar', recibo)">Aplicar a facturas</BotonBase>
         <BotonBase v-if="cruzables(recibo)" variante="secundario" pequeno @click="$emit('cruzar', recibo)">
           Cruzar

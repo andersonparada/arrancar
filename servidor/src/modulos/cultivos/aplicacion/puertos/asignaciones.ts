@@ -33,6 +33,8 @@ export interface RepositorioDeAsignaciones {
   cantidadDevengadaEnPeriodo(renta: { contratoId: string; desde: string; hasta: string }): Promise<string>;
   /** Las rentas vigentes del contrato en todos sus destinos, con las fechas y parcelas del ciclo donde cayeron. */
   rentasDelContrato(contratoId: string): Promise<RentaDelContrato[]>;
+  /** El artículo de su última renta entregada, contando lo que devengaron los cierres vigentes; nulo si no hay. */
+  ultimoArticuloDelContrato(contratoId: string): Promise<string | null>;
 }
 
 /** Lecturas para pantallas, con el dinero completo (todas exigen `costos.ver`). */
