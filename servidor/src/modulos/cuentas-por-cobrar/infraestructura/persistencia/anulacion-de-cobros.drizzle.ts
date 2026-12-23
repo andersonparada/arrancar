@@ -37,8 +37,15 @@ export class AnulacionDeCobrosDrizzle implements RepositorioDeAnulacionDeCobros 
   async anular(cobroId: string, { fecha, anuladoPor, motivo }: { fecha: string; anuladoPor: string; motivo: string }) {
     const tx = transaccionEnCurso();
     const baja = { vigente: false, actualizadoEn: new Date() };
-    await tx.update(aplicacionesDeCobros).set(baja).where(eq(aplicacionesDeCobros.cobroId, cobroId));
-    await tx.update(retencionesAplicadas).set(baja).where(eq(retencionesAplicadas.cobroId, cobroId));
+    // Solo lo que seguía vigente: lo ya quitado conserva su fecha de baja, que es la que leen los saldos al corte.
+    await tx
+      .update(aplicacionesDeCobros)
+      .set(baja)
+      .where(and(eq(aplicacionesDeCobros.cobroId, cobroId), eq(aplicacionesDeCobros.vigente, true)));
+    await tx
+      .update(retencionesAplicadas)
+      .set(baja)
+      .where(and(eq(retencionesAplicadas.cobroId, cobroId), eq(retencionesAplicadas.vigente, true)));
     await tx
       .update(cobros)
       .set({

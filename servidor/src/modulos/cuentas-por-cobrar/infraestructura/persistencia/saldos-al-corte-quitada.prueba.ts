@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { grupoConexiones } from '../../../core/base-datos/conexion.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { enTransaccionSegura } from '../../../core/compartido/pruebas/en-transaccion-segura.js';
+import { AnulacionDeCobrosDrizzle } from './anulacion-de-cobros.drizzle.js';
 import { aplicacionesDeCobros } from './aplicaciones.tablas.js';
 import { cobroDeCartera, documentoDeCartera, insertarCobro, insertarDocumento } from './cartera.soporte.js';
 import { armarEscenario, contextoDe, limpiarEscenario, type Escenario } from './escenario.soporte.js';
@@ -14,7 +15,7 @@ import { SaldosAlCorteDrizzle } from './saldos-al-corte.drizzle.js';
 let e: Escenario;
 let cargoId: string;
 
-/** Un cobro de 100 aplicado el 1 de marzo, quitado el 5 y anulado el 20 de abril. */
+/** Un cobro de 100 aplicado el 1 de marzo, quitado el 5 y anulado después con el repositorio de anulación. */
 beforeAll(async () => {
   e = await armarEscenario('saldosquitada');
   const [cargo] = await insertarDocumento(
@@ -22,20 +23,9 @@ beforeAll(async () => {
     documentoDeCartera(e, { fechaEmision: '2026-03-01', total: '100.00', saldoAlInicio: '100.00' }),
   );
   cargoId = cargo!.id;
-  const [cobro] = await insertarCobro(
-    e,
-    cobroDeCartera(e, {
-      fecha: '2026-03-01',
-      monto: '100.00',
-      estado: 'anulado',
-      fechaDeAnulacion: '2026-04-20',
-      anuladoEn: new Date('2026-04-20T18:00:00Z'),
-      anuladoPor: e.usuarioA,
-      motivoDeAnulacion: 'Prueba',
-    }),
-  );
-  await enTransaccionSegura(contextoDe(e, e.usuarioA), (tx) =>
-    tx.insert(aplicacionesDeCobros).values({
+  const [cobro] = await insertarCobro(e, cobroDeCartera(e, { fecha: '2026-03-01', monto: '100.00' }));
+  await enTransaccionSegura(contextoDe(e, e.usuarioA), async (tx) => {
+    await tx.insert(aplicacionesDeCobros).values({
       empresaId: e.empresaId,
       clienteId: e.clienteId,
       cobroId: cobro!.id,
@@ -44,6 +34,13 @@ beforeAll(async () => {
       fecha: '2026-03-01',
       vigente: false,
       actualizadoEn: new Date('2026-03-05T18:00:00Z'),
+    });
+  });
+  await enTransaccionSegura(contextoDe(e, e.usuarioA), () =>
+    new AnulacionDeCobrosDrizzle().anular(cobro!.id, {
+      fecha: '2026-04-20',
+      anuladoPor: e.usuarioA,
+      motivo: 'Prueba',
     }),
   );
 });
