@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { mesesCompletos, nivelDeAntiguedad, numeroDeChequeConSerie, textoDeAntiguedad } from './antiguedad-de-cheques';
+import {
+  mesesCompletos,
+  nivelDeAntiguedad,
+  numeroDeChequeConSerie,
+  textoDeAntiguedad,
+  textoDelOrigen,
+} from './antiguedad-de-cheques';
 
 describe('nivel de antigüedad', () => {
   it.each([
@@ -35,5 +41,19 @@ describe('número de cheque', () => {
   it('lleva la serie cuando la chequera la tiene', () => {
     expect(numeroDeChequeConSerie({ serie: 'A', numero: 1042 })).toBe('A-1042');
     expect(numeroDeChequeConSerie({ serie: null, numero: 1042 })).toBe('1042');
+  });
+});
+
+describe('el origen del cheque', () => {
+  it.each([
+    ['apertura', null, 'Carga inicial'],
+    ['apertura', 'cuentas-por-pagar', 'Carga inicial'],
+    ['suelto', null, 'Suelto'],
+    ['cuentas_por_pagar', 'cuentas-por-pagar', 'Cuentas por pagar'],
+    ['planilla', 'planilla', 'Planilla'],
+    ['caja_chica', 'caja-chica', 'Caja chica'],
+    ['cuentas_por_liquidar', 'cuentas-por-liquidar', 'Cuentas por liquidar'],
+  ])('%s de %s se muestra como %s', (origen, moduloDeOrigen, esperado) => {
+    expect(textoDelOrigen({ origen, moduloDeOrigen })).toBe(esperado);
   });
 });

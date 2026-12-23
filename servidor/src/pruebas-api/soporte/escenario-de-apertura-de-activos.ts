@@ -88,7 +88,11 @@ export async function crearCuentasYEnlaces({ cuenta, claseId }: EmpresaDeApertur
     activo: await balance('1.1', 'Mobiliario'),
     obra: await balance('1.2', 'Construcciones en curso'),
     acumulada: await balance('1.3', 'Depreciación acumulada'),
-    puente: await balance('1.4', 'Puente de compras'),
+    puente: await crearCuentaDeDetalle(propietario, {
+      codigo: '1.4',
+      nombre: 'Puente de compras',
+      rubro: 'otros_activos',
+    }),
   };
   const enlaces: Array<[string, string | null, string]> = [
     ['activo_fijo', claseId, cuentas.activo],

@@ -3,14 +3,15 @@ import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
-import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
+import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
-import { nombreDelTipo } from '../../textos-de-cobros';
+import { nombreDelTipo } from '../../textos';
 import type { CargoParaCobrar } from '../../servicios/tipos-de-cobros';
 
 /** Una factura con saldo: se marca para cobrarla o se escribe cuánto se le cobra. Vacío o cero es «no cobrar». */
-const props = defineProps<{ cargo: CargoParaCobrar; error?: string }>();
+const props = defineProps<{ cargo: CargoParaCobrar; error?: string; faltante?: number }>();
 const monto = defineModel<string>({ default: '' });
+const perdonar = defineModel<boolean>('perdonar', { default: false });
 const cobrando = computed(() => (aCentavos(monto.value) ?? 0) > 0);
 const titulo = computed(() => {
   const { tipo, serie, numero } = props.cargo;
@@ -62,5 +63,12 @@ const alternar = (): void => {
       </div>
       <BotonBase variante="secundario" @click="escribir(cargo.saldo)">Todo</BotonBase>
     </div>
+    <label v-if="faltante" class="mt-2 flex items-start gap-2 text-sm sm:ml-8">
+      <input v-model="perdonar" type="checkbox" class="mt-0.5 size-5 shrink-0 rounded accent-campo-700" />
+      <span>
+        Perdonar los {{ formatearMonto(centavosATexto(faltante)) }} que faltan (diferencia menor): la factura queda
+        saldada.
+      </span>
+    </label>
   </li>
 </template>

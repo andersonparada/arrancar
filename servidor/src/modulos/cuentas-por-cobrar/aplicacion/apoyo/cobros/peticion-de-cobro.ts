@@ -32,11 +32,16 @@ export interface PeticionDeCobro {
   bancoDelCheque?: string | undefined;
   aplicaciones: Array<{ cargoId: string; monto: string }>;
   /** Retenciones que Libro de ventas ya tiene registradas y sin descontar. */
-  retenciones: Array<{ retencionId: string }>;
+  /** `cargoId` dice de qué documento es la que no trae uno (saldo inicial). */
+  retenciones: Array<{ retencionId: string; cargoId?: string | undefined }>;
   retencionesNuevas: RetencionNuevaPedida[];
   anticipo?: AnticipoPedido | undefined;
   /** En qué recibo queda un anticipo: obligatoria si no abona ningún cargo. */
   claseDelSaldoAFavor?: ClaseDeRecibo | undefined;
+  /** Lo que falta de un cargo abonado y se perdona, hasta el tope de la empresa. */
+  diferenciasMenores?: Array<{ cargoId: string; monto: string }> | undefined;
+  /** Si quien cobra tiene `cuentas-por-cobrar.ajustes.crear`. */
+  puedeAjustar?: boolean | undefined;
   /** Solo en un cobro directo sobre el tope: la autorización de la segunda persona. */
   autorizacionId?: string | undefined;
   /** Si quien cobra tiene `cuentas-por-cobrar.cobros.directo`. */

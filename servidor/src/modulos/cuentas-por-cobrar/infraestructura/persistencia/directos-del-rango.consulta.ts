@@ -1,0 +1,49 @@
+import { and, between, eq, gte, inArray, lte, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
+import type { FilaDeCobro } from '../../aplicacion/puertos/puertos-de-cobros.js';
+import type { CobroDirectoDelRango } from '../../aplicacion/puertos/puertos-del-efectivo-directo.js';
+import { cobros } from './cobros.tablas.js';
+import { cobroContabaAl } from './vigencia-al-corte.sql.js';
+
+/** El nombre completo de un usuario; nulo si no lo hay. */
+export const nombreDe = (usuarioId: SQL | SQLWrapper) =>
+  sql<
+    string | null
+  >`(select nullif(trim(u.nombres || ' ' || u.apellidos), '') from ${usuarios} u where u.id = ${usuarioId})`;
+
+/** Los directos con fecha en el rango y los anteriores anulados dentro de él. */
+export const directosDelPeriodo = ({ desde, hasta }: { desde: string; hasta: string }) =>
+  and(
+    eq(cobros.forma, 'directo'),
+    lte(cobros.fecha, hasta),
+    or(gte(cobros.fecha, desde), between(cobros.fechaDeAnulacion, desde, hasta)),
+  );
+
+const columnasDeLaBaja = (corte: string) => ({
+  id: cobros.id,
+  contabaAlHasta: sql<boolean>`${cobroContabaAl(corte)}`,
+  fecha: cobros.fechaDeAnulacion,
+  motivo: cobros.motivoDeAnulacion,
+  anuladoPor: nombreDe(cobros.anuladoPor),
+  autorizadoPor: nombreDe(sql`cuentas_por_cobrar.autorizadora_de_operacion(${cobros.autorizacionDeAnulacionId})`),
+});
+
+/** A cada cobro le suma si contaba al corte y, si está anulado, los datos de su anulación. */
+export async function conSuBaja(filas: FilaDeCobro[], corte: string): Promise<CobroDirectoDelRango[]> {
+  const bajas = await transaccionEnCurso()
+    .select(columnasDeLaBaja(corte))
+    .from(cobros)
+    .where(
+      inArray(
+        cobros.id,
+        filas.map(({ cobro }) => cobro.id),
+      ),
+    );
+  const porId = new Map(bajas.map((baja) => [baja.id, baja]));
+  return filas.map((fila) => {
+    const { contabaAlHasta, fecha, motivo, anuladoPor, autorizadoPor } = porId.get(fila.cobro.id)!;
+    const anulacion = fecha ? { fecha, motivo: motivo!, anuladoPor, autorizadoPor } : null;
+    return { ...fila, contabaAlHasta, anulacion };
+  });
+}

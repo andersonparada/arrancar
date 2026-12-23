@@ -9,7 +9,12 @@ import type {
   RetencionesDelLibro,
   RetencionPorInformar,
 } from '../aplicacion/puertos/puertos-de-cobros.js';
-import { BancosNoDisponible } from '../dominio/cobros/errores-de-cobros.js';
+import type { ReglaDeRetencionRecibida } from '../../core/contratos/libro-de-ventas.contratos.js';
+import {
+  BancosNoDisponible,
+  LibroDeVentasNecesarioParaAnular,
+  LibroDeVentasNecesarioParaRetener,
+} from '../dominio/cobros/errores-de-cobros.js';
 
 const MODULO_DE_ORIGEN = 'cuentas-por-cobrar';
 
@@ -35,31 +40,62 @@ export class OrdenesAlBancoEnMediador implements OrdenesAlBanco {
   }
 }
 
+/** Sin el módulo Libro de ventas no hay retenciones: se dice así, no como un fallo del mediador. */
+async function conLibroDeVentas<Respuesta>(
+  orden: () => Promise<Respuesta>,
+  Rechazo: new () => Error = LibroDeVentasNecesarioParaRetener,
+): Promise<Respuesta> {
+  try {
+    return await orden();
+  } catch (error) {
+    if (error instanceof ModuloNoDisponible) throw new Rechazo();
+    throw error;
+  }
+}
+
 /** Las órdenes a Libro de ventas para las retenciones del cliente, por el mediador. */
 export class RetencionesDelLibroEnMediador implements RetencionesDelLibro {
   delCliente(operador: Operador, clienteId: string) {
-    return mediador.enviar(operador, 'libro-de-ventas.retenciones_del_cliente', { clienteId, documentoIds: [] });
+    return conLibroDeVentas(() =>
+      mediador.enviar(operador, 'libro-de-ventas.retenciones_del_cliente', { clienteId, documentoIds: [] }),
+    );
   }
 
   async informar(
     operador: Operador,
-    retencion: RetencionPorInformar,
+    { motivo, ...retencion }: RetencionPorInformar,
   ): Promise<{ retencionId: string; avisos: string[] }> {
-    const { retencionId, avisos } = await mediador.enviar(operador, 'libro-de-ventas.registrar_retencion_recibida', {
-      documentoId: retencion.documentoId,
-      clienteId: retencion.clienteId,
-      regla: retencion.regla,
-      baseCentavos: retencion.baseCentavos,
-      montoCentavos: retencion.montoCentavos,
-      ...(retencion.motivo !== undefined && { motivo: retencion.motivo }),
-    });
-    return { retencionId, avisos };
+    const { documentoId, referenciaDeSaldoInicial, fecha, clienteId, regla, baseCentavos, montoCentavos } = retencion;
+    return conLibroDeVentas(() =>
+      mediador.enviar(operador, 'libro-de-ventas.registrar_retencion_recibida', {
+        ...(documentoId !== undefined && { documentoId }),
+        ...(referenciaDeSaldoInicial !== undefined && { referenciaDeSaldoInicial }),
+        ...(fecha !== undefined && { fecha }),
+        ...(motivo !== undefined && { motivo }),
+        clienteId,
+        regla,
+        baseCentavos,
+        montoCentavos,
+      }),
+    );
+  }
+
+  async reglasDe(operador: Operador, retencionIds: readonly string[]) {
+    if (retencionIds.length === 0) return new Map<string, ReglaDeRetencionRecibida>();
+    const reglas = await conLibroDeVentas(() =>
+      mediador.enviar(operador, 'libro-de-ventas.reglas_de_retenciones', { retencionIds: [...retencionIds] }),
+    );
+    return new Map(reglas.map(({ retencionId, regla }) => [retencionId, regla]));
   }
 
   marcarDescontada(
     operador: Operador,
-    { retencionId, cobroId, fecha }: { retencionId: string; cobroId: string; fecha: string },
+    { retencionId, cobroId, fecha }: { retencionId: string; cobroId: string | null; fecha: string | null },
   ) {
-    return mediador.enviar(operador, 'libro-de-ventas.marcar_retencion_descontada', { retencionId, cobroId, fecha });
+    // Sin cobro es la anulación la que devuelve la retención.
+    return conLibroDeVentas(
+      () => mediador.enviar(operador, 'libro-de-ventas.marcar_retencion_descontada', { retencionId, cobroId, fecha }),
+      cobroId === null ? LibroDeVentasNecesarioParaAnular : LibroDeVentasNecesarioParaRetener,
+    );
   }
 }

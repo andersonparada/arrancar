@@ -569,6 +569,7 @@ contraseña» en **una** pantalla con **vistas** (CP5-g).
   constancia»** (decidido; dictamen 11): ISR → el **5.º día (hábil, por confirmar con el contador, §14) del mes siguiente** a la fecha de la retención (Decreto
   10-2012 art. 48, reformado por el Decreto 19-2013: constancia en los primeros 5 días del mes siguiente), con «Vencida»
   si ya pasó; IVA → «Sin plazo propio confirmado» (se guía por el del entero; AG 425-2006 art. 32 sin confirmar).
+  **Corregido el 2026-12-23:** ese art. 32 trata de autorizar la impresión de documentos; la constancia de IVA se emite al recibir la factura (art. 10 del mismo acuerdo y art. 46 del AG 5-2013).
   El plazo se calcula en el dominio de Libro de compras (`plazoDeLaConstancia`), junto a `plazoDelGrupo`.
 - **Enlace** (dictamen 11, O-3): «Retenciones por practicar de saldos iniciales» lleva a la vista de R2 del mismo
   nombre, **solo** si Cuentas por pagar está activo y el usuario tiene `reportes-de-saldos.ver` (el cliente lo decide

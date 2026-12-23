@@ -147,11 +147,13 @@ describe('el IVA del faltante según el régimen de la empresa (V-3)', () => {
     await anularAjuste(aprobador, registrado.id);
   });
 
-  it('un faltante exceptuado sin soporte avisa que genera IVA', async () => {
+  it('un faltante exceptuado sin soporte avisa al registrar y, al aprobar, que lleva factura', async () => {
     const registrado = await ajusteDe('-1', { causa: 'robo_o_hurto' });
+    const aprobado = await aprobarAjuste(aprobador, registrado.cuerpo.id);
 
-    expect(registrado.cuerpo.avisos[0]).toContain('genera IVA');
-    await rechazarAjuste(aprobador, registrado.cuerpo.id);
+    expect(registrado.cuerpo.avisos).toEqual([expect.stringContaining('Antes de aprobar')]);
+    expect(aprobado.cuerpo.avisos).toEqual([expect.stringContaining('completar el soporte después no quita la marca')]);
+    await anularAjuste(aprobador, registrado.cuerpo.id);
   });
 });
 

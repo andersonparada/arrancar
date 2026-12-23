@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FileMinus2 } from 'lucide-vue-next';
+import { FileMinus2, PiggyBank, Wallet } from 'lucide-vue-next';
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
@@ -8,7 +8,12 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import ListaDeDocumentosPorCobrar from '../componentes/ListaDeDocumentosPorCobrar.vue';
 import { notaConSaldoLibre, rutaParaAplicar } from '../composables/aplicaciones/edicion-de-aplicacion';
-import { AVISO_DE_TOTALES_PARCIALES, detallesDeTotales, totalesDelResultado } from '../composables/estado-de-cuenta';
+import {
+  AVISO_DE_TOTALES_PARCIALES,
+  detallesDeTotales,
+  hayCargosDeApertura,
+  totalesDelResultado,
+} from '../composables/estado-de-cuenta';
 import { cantidadDeFiltros } from '../composables/filtros-de-documentos';
 import { usarContrasenaDelCliente } from '../composables/usar-contrasena-del-cliente';
 import { usarListaDeDocumentos } from '../composables/usar-lista-de-documentos';
@@ -18,7 +23,8 @@ import { VENTANAS_DE_APLICACIONES } from '../textos-de-aplicaciones';
 /** El estado de cuenta de un cliente: sus documentos con saldo, vencidos y notas a favor, con los totales de la empresa activa. */
 const props = defineProps<{ clienteId: string }>();
 const ventana = VENTANAS_CUENTAS_POR_COBRAR.estadoDeCuenta;
-const { puede } = usarSesion();
+const sesion = usarSesion();
+const { puede } = sesion;
 const MAXIMO_POR_PAGINA = 200;
 const lista = usarListaDeDocumentos(() => props.clienteId, MAXIMO_POR_PAGINA);
 const contrasena = usarContrasenaDelCliente(lista.documentos, lista.recargar);
@@ -33,6 +39,12 @@ const totales = computed(() =>
   }),
 );
 const router = useRouter();
+const conApertura = computed(
+  () =>
+    sesion.config('cuentas-por-cobrar.funciones.cartera', false) &&
+    puede('cuentas-por-cobrar.cobros.aplicar-a-apertura') &&
+    hayCargosDeApertura(lista.documentos.value),
+);
 const hayNotasPorAplicar = computed(() => lista.documentos.value.some(notaConSaldoLibre));
 const cliente = computed(() => lista.documentos.value[0]?.clienteNombre ?? '');
 const volver = {
@@ -48,6 +60,22 @@ const volver = {
       :descripcion="ventana.descripcion"
       :volver="volver"
     >
+      <BotonBase
+        v-if="puede('cuentas-por-cobrar.cobros.ver')"
+        variante="secundario"
+        :icono="PiggyBank"
+        @click="router.push({ name: 'cuentas-por-cobrar.saldos-a-favor', query: { clienteId: props.clienteId } })"
+      >
+        Saldo a favor
+      </BotonBase>
+      <BotonBase
+        v-if="conApertura"
+        variante="secundario"
+        :icono="Wallet"
+        @click="router.push({ name: 'cuentas-por-cobrar.apertura', query: { clienteId: props.clienteId } })"
+      >
+        Cuenta de apertura
+      </BotonBase>
       <BotonBase
         v-if="hayNotasPorAplicar"
         v-permiso="'cuentas-por-cobrar.cobros.aplicar'"

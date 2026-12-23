@@ -197,7 +197,8 @@ describe('descartar y devolver', () => {
     const devuelta = await propietario().post(`${RUTA_BANDEJA}/${lineaIds[0]}/devolver`);
     const otraVez = await propietario().post(`${RUTA_BANDEJA}/${lineaIds[0]}/devolver`);
 
-    expect(devuelta.estado).toBe(204);
+    expect(devuelta.estado).toBe(200);
+    expect(devuelta.cuerpo).toEqual({ lineaId: lineaIds[0], avisos: [] });
     expect(otraVez.cuerpo.error.codigo).toBe('descarte_no_vigente');
     expect(await idsDeLinea()).toContain(lineaIds[0]);
     const acciones = await comoPropietario<{ accion: string }>(

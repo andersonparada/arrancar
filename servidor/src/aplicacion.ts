@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { SerializerFn } from 'pino';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { LogController, type FastifyInstance } from 'fastify';
 import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
 import multipart from '@fastify/multipart';
@@ -143,7 +143,7 @@ export async function construirAplicacion(): Promise<FastifyInstance> {
   const app = Fastify({
     logger: opcionesDeRegistro(),
     trustProxy: esProduccion,
-    disableRequestLogging: !esProduccion,
+    logController: new LogController({ disableRequestLogging: !esProduccion }),
   }).withTypeProvider<ZodTypeProvider>();
 
   prepararPeticiones(app);

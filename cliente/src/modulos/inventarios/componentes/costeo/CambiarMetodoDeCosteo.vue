@@ -5,6 +5,7 @@ import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { ETIQUETAS_DE_METODO } from '../../composables/compartido/etiquetas';
 import type { EdicionDeCambioDeMetodo } from '../../composables/metodo-de-costeo/edicion-de-cambio-de-metodo';
 import type { MetodoDeCosteo } from '../../servicios/metodo-de-costeo.api';
+import AvisoDeTrabajando from '../compartido/AvisoDeTrabajando.vue';
 
 /** Cambiar el método con la autorización de la SAT: número, fecha y motivo; `desde` se muestra, no se escribe. */
 defineProps<{
@@ -53,6 +54,7 @@ const emit = defineEmits<{ guardar: [] }>();
       contar
       :error="errores.motivo"
     />
+    <AvisoDeTrabajando :activo="enviando" />
     <div class="mt-4 flex justify-end">
       <BotonBase :cargando="enviando" @click="emit('guardar')">Cambiar método</BotonBase>
     </div>

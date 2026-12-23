@@ -1,5 +1,8 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
-import type { RetencionDelClienteParaDestino } from '../../core/contratos/libro-de-ventas.contratos.js';
+import type {
+  ReglaDeRetencionRecibida,
+  RetencionDelClienteParaDestino,
+} from '../../core/contratos/libro-de-ventas.contratos.js';
 import type {
   AplicacionLeida,
   AutorizacionesDeOperacion,
@@ -9,6 +12,7 @@ import type {
   ConsultasDeCobros,
   EntornoDelCobro,
   FilaDeCobro,
+  LineaLeida,
   NuevaAplicacionDeCobro,
   OrigenDeVentaDelCobro,
   RepositorioDeCobros,
@@ -23,6 +27,7 @@ import { etiquetaDe } from '../dominio/documento-por-cobrar.js';
 export { BancoEnMemoria, NotasEnMemoria } from './dobles-de-bancos-del-cobro.js';
 export { DeudaEnMemoria, NumeradorEnMemoria } from './dobles-de-recibos.js';
 import type { DocumentosEnMemoria } from './dobles-de-cartera.js';
+import type { CobroDirectoDelRango } from '../aplicacion/puertos/puertos-del-efectivo-directo.js';
 
 /** Guarda los cobros, sus aplicaciones y sus retenciones en listas, y los lee como la base los leería. */
 export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
@@ -70,6 +75,7 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
       registradoPor: null,
       aplicadoCentavos,
       retenidoCentavos,
+      devueltoCentavos: 0,
       saldoAFavorCentavos: cobro.montoCentavos - aplicadoCentavos,
     };
   }
@@ -86,7 +92,12 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
   async aplicacionesDe(cobroId: string): Promise<AplicacionLeida[]> {
     return this.aplicaciones
       .filter((linea) => linea.cobroId === cobroId)
-      .map((linea) => ({ ...this.leida(linea.cargoId), id: linea.id, montoCentavos: linea.montoCentavos }));
+      .map((linea) => ({
+        ...this.leida(linea.cargoId),
+        id: linea.id,
+        montoCentavos: linea.montoCentavos,
+        nacioConElCobro: true,
+      }));
   }
 
   async retencionesDe(cobroId: string): Promise<RetencionLeida[]> {
@@ -100,19 +111,26 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
       }));
   }
 
-  async directosDelRango({ desde, hasta }: { desde: string; hasta: string }): Promise<FilaDeCobro[]> {
-    const filas = (await this.listar()).filas;
-    return filas.filter(({ cobro }) => cobro.forma === 'directo' && cobro.fecha >= desde && cobro.fecha <= hasta);
+  async ajustesDe(): Promise<never[]> {
+    return [];
   }
 
-  async valoresPorDepositarAl(hasta: string): Promise<number> {
-    const sinCaja = (cobro: Cobro) => cobro.forma === 'directo' && cobro.estado === 'vigente' && cobro.fecha <= hasta;
-    return this.cobros
-      .filter((cobro) => sinCaja(cobro) && ['efectivo', 'cheque'].includes(cobro.medio ?? ''))
-      .reduce((suma, cobro) => suma + cobro.montoCentavos, 0);
+  async diferenciasDe(): Promise<never[]> {
+    return [];
+  }
+
+  async directosDelRango({ desde, hasta }: { desde: string; hasta: string }): Promise<CobroDirectoDelRango[]> {
+    const filas = (await this.listar()).filas;
+    return filas
+      .filter(({ cobro }) => cobro.forma === 'directo' && cobro.fecha >= desde && cobro.fecha <= hasta)
+      .map((fila) => ({ ...fila, contabaAlHasta: fila.cobro.estado === 'vigente', anulacion: null }));
   }
 
   origenDeVentaDe = async (): Promise<Map<string, OrigenDeVentaDelCobro>> => new Map();
+
+  async retencionesDelCargo(cargoId: string): Promise<string[]> {
+    return this.retenciones.filter((r) => r.cargoId === cargoId).map(({ retencionId }) => retencionId);
+  }
 
   async delMovimiento(movimientoId: string): Promise<CobroDeUnMovimiento[]> {
     return this.cobros
@@ -131,7 +149,7 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
     );
   }
 
-  private leida(cargoId: string): Omit<AplicacionLeida, 'id' | 'montoCentavos'> {
+  private leida(cargoId: string): Omit<LineaLeida, 'id' | 'montoCentavos'> {
     const documento = this.documentos.lista.find(({ id }) => id === cargoId);
     return {
       cargoId,
@@ -147,7 +165,7 @@ export class RetencionesEnMemoria implements RetencionesDelLibro {
   disponibles: RetencionDelClienteParaDestino[] = [];
   informadas: RetencionPorInformar[] = [];
   avisosAlInformar: string[] = [];
-  descontadas: Array<{ retencionId: string; cobroId: string; fecha: string }> = [];
+  descontadas: Array<{ retencionId: string; cobroId: string | null; fecha: string | null }> = [];
 
   async delCliente(): Promise<RetencionDelClienteParaDestino[]> {
     return this.disponibles;
@@ -161,7 +179,16 @@ export class RetencionesEnMemoria implements RetencionesDelLibro {
     return { retencionId: crypto.randomUUID(), avisos: this.avisosAlInformar };
   }
 
-  async marcarDescontada(_operador: Operador, retencion: { retencionId: string; cobroId: string; fecha: string }) {
+  reglas = new Map<string, ReglaDeRetencionRecibida>();
+
+  async reglasDe(_operador: Operador, retencionIds: readonly string[]) {
+    return new Map([...this.reglas].filter(([id]) => retencionIds.includes(id)));
+  }
+
+  async marcarDescontada(
+    _operador: Operador,
+    retencion: { retencionId: string; cobroId: string | null; fecha: string | null },
+  ) {
     this.descontadas.push(retencion);
   }
 }

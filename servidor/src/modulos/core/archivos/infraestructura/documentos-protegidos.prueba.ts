@@ -22,6 +22,7 @@ import type { InspectorDePdf, PdfInspeccionado, TurnoDeRevision } from '../aplic
 import { OptimizadorFalso } from '../pruebas/dobles-de-archivos.js';
 import { RepositorioArchivosDrizzle } from './persistencia/repositorio-archivos.drizzle.js';
 import { bdPropietario } from '../../base-datos/sembrado-de-prueba.soporte.js';
+import { vaciarTablas } from '../../base-datos/vaciar-tablas.soporte.js';
 
 const DUENO = 'bancos.conciliaciones';
 const pdf = Buffer.from('%PDF-1.7\ncontenido');
@@ -58,7 +59,7 @@ async function guardarEnLaBase() {
 async function vaciar(): Promise<void> {
   const conexion = new pg.Client({ connectionString: configuracion.DATABASE_URL_PROPIETARIO });
   await conexion.connect();
-  await conexion.query('truncate core.cuentas, core.usuarios cascade');
+  await vaciarTablas(conexion, ['core.cuentas', 'core.usuarios']);
   await conexion.end();
 }
 

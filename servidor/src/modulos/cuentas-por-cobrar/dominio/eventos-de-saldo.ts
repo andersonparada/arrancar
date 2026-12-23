@@ -1,0 +1,63 @@
+import { EventoDominio } from '../../core/compartido/dominio/evento-dominio.js';
+import type {
+  AjusteRegistrado as DatosDeAjuste,
+  DevolucionRegistrada as DatosDeDevolucion,
+  MovimientoDeSaldoAFavor,
+} from '../../core/contratos/cuentas-por-cobrar.contratos.js';
+
+export class SaldoAFavorAplicado extends EventoDominio<MovimientoDeSaldoAFavor> {
+  readonly nombre = 'cuentas-por-cobrar.saldo_a_favor_aplicado';
+  constructor(datos: MovimientoDeSaldoAFavor) {
+    super(datos);
+  }
+}
+
+export class SaldoAFavorDesaplicado extends EventoDominio<MovimientoDeSaldoAFavor> {
+  readonly nombre = 'cuentas-por-cobrar.saldo_a_favor_desaplicado';
+  constructor(datos: MovimientoDeSaldoAFavor) {
+    super(datos);
+  }
+}
+
+export class AjusteRegistrado extends EventoDominio<DatosDeAjuste> {
+  readonly nombre = 'cuentas-por-cobrar.ajuste_registrado';
+  constructor(datos: DatosDeAjuste) {
+    super(datos);
+  }
+}
+
+export class AjusteAnulado extends EventoDominio<DatosDeAjuste & { fechaDeAnulacion: string }> {
+  readonly nombre = 'cuentas-por-cobrar.ajuste_anulado';
+  constructor(datos: DatosDeAjuste & { fechaDeAnulacion: string }) {
+    super(datos);
+  }
+}
+
+export class DevolucionRegistrada extends EventoDominio<DatosDeDevolucion> {
+  readonly nombre = 'cuentas-por-cobrar.devolucion_registrada';
+  constructor(datos: DatosDeDevolucion) {
+    super(datos);
+  }
+}
+
+export class DevolucionAnulada extends EventoDominio<DatosDeDevolucion & { fechaDeAnulacion: string }> {
+  readonly nombre = 'cuentas-por-cobrar.devolucion_anulada';
+  constructor(datos: DatosDeDevolucion & { fechaDeAnulacion: string }) {
+    super(datos);
+  }
+}
+
+export interface DatosDeCobroAnulado {
+  cobroId: string;
+  empresaId: string;
+  clienteId: string;
+  montoCentavos: number;
+  fechaDeAnulacion: string;
+}
+
+export class CobroAnulado extends EventoDominio<DatosDeCobroAnulado> {
+  readonly nombre = 'cuentas-por-cobrar.cobro_anulado';
+  constructor(datos: DatosDeCobroAnulado) {
+    super(datos);
+  }
+}

@@ -1,4 +1,4 @@
-import { and, eq, inArray, or } from 'drizzle-orm';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import {
   contextoEnCurso,
@@ -9,7 +9,7 @@ import type {
   NuevaAplicacionDeCobro,
   RepositorioDeCobros,
 } from '../../aplicacion/puertos/puertos-de-cobros.js';
-import type { Cobro, CobroNuevo } from '../../dominio/cobros/cobro.js';
+import type { Cobro, CobroDeApertura, CobroNuevo } from '../../dominio/cobros/cobro.js';
 import type { RetencionPorAplicar } from '../../dominio/cobros/lineas-del-cobro.js';
 import { aplicacionesDeCobros } from './aplicaciones.tablas.js';
 import { cobros } from './cobros.tablas.js';
@@ -44,8 +44,9 @@ const columnasDeCaja = (caja: CobroNuevo['caja']) =>
 const textoONulo = (centavos: number | null): string | null => (centavos === null ? null : deCentavos(centavos));
 
 /** Las columnas del cobro: dinero como texto y las del anticipo y de la caja, en plano. */
-export function columnasDelCobro(nuevo: CobroNuevo) {
-  const { montoCentavos, anticipo, caja, saldoAnteriorCentavos, saldoNuevoCentavos, ...cobro } = nuevo;
+export function columnasDelCobro(nuevo: CobroNuevo | CobroDeApertura) {
+  const { montoCentavos, anticipo, saldoAnteriorCentavos, saldoNuevoCentavos, ...resto } = nuevo;
+  const { caja, ...cobro }: typeof resto & Pick<CobroNuevo, 'caja'> = resto;
   return {
     ...cobro,
     ...columnasDelAnticipo(anticipo),
@@ -58,7 +59,7 @@ export function columnasDelCobro(nuevo: CobroNuevo) {
 
 /** La tabla tiene seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
 export class RepositorioDeCobrosDrizzle implements RepositorioDeCobros {
-  async agregar(cobro: CobroNuevo): Promise<void> {
+  async agregar(cobro: CobroNuevo | CobroDeApertura): Promise<void> {
     const { empresaId } = contextoEnCurso();
     await transaccionEnCurso()
       .insert(cobros)
@@ -103,6 +104,21 @@ export class RepositorioDeCobrosDrizzle implements RepositorioDeCobros {
           monto: deCentavos(montoCentavos),
         })),
       );
+  }
+
+  async retencionesDelCargo(cargoId: string): Promise<string[]> {
+    const filas = await transaccionEnCurso()
+      .selectDistinct({ id: retencionesAplicadas.retencionRecibidaId })
+      .from(retencionesAplicadas)
+      .where(
+        and(
+          eq(retencionesAplicadas.cargoId, cargoId),
+          sql`not exists (select 1 from cuentas_por_cobrar.retenciones_aplicadas n
+              where n.retencion_recibida_id = ${retencionesAplicadas.retencionRecibidaId}
+                and n.cargo_id <> ${retencionesAplicadas.cargoId} and n.creado_en > ${retencionesAplicadas.creadoEn})`,
+        ),
+      );
+    return filas.map(({ id }) => id);
   }
 
   async notaLigada(movimientoId: string): Promise<boolean> {

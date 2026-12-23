@@ -48,6 +48,8 @@ export interface EstadoDeCuentaDto {
 /** Un movimiento candidato de la pantalla de conciliar, con si está marcado. */
 export interface MovimientoConMarcaDto extends Omit<
   MovimientoDto,
+  | 'ligas'
+  | 'puedeCorregir'
   | 'puedeAnular'
   | 'puedeEliminar'
   | 'puedeReclasificar'

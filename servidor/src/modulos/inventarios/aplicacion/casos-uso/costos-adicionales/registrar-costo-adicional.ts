@@ -6,6 +6,7 @@ import {
   type EntradaPesable,
   type OrigenDeCostoAdicional,
 } from '../../../dominio/costo-adicional.js';
+import { avisosDeObraEnUso } from '../../../dominio/aviso-de-obra-en-uso.js';
 import { aCentavosEnteros } from '../../../dominio/decimales.js';
 import { LineaNoRecibible } from '../../../dominio/errores-de-recepcion.js';
 import { exigirCapacidadDeLinea, exigirRecibible, type LineaDeCompra } from '../../../dominio/linea-de-compra.js';
@@ -16,6 +17,14 @@ import { eventoDeCostoAjustado } from '../../kardex/eventos-de-recepciones.js';
 import { RegistradorDeDocumento } from '../../kardex/registrador-de-documento.js';
 import { documentoSegunLaVista } from '../../kardex/vista-del-kardex.js';
 import type { DependenciasDeRecepciones } from '../recepciones/dependencias-de-recepciones.js';
+
+type Hecho = Parameters<typeof eventoDeCostoAjustado>[0];
+
+interface DatosAPublicar {
+  registro: Awaited<ReturnType<RegistradorDeDocumento['registrar']>>;
+  articulos: Hecho['articulos'];
+  lineasDeCompra: Hecho['lineasDeCompra'];
+}
 
 export class RegistrarCostoAdicional {
   private readonly registrador: RegistradorDeDocumento;
@@ -40,25 +49,31 @@ export class RegistrarCostoAdicional {
     solicitud: SolicitudDeCostoAdicional,
     vista: VistaDelKardex,
   ): Promise<DocumentoDto> {
-    const { unidadDeTrabajo, publicadorEventos, consultas } = this.dependencias;
+    const { unidadDeTrabajo, consultas } = this.dependencias;
     const dto = await unidadDeTrabajo.ejecutar(operador, async () => {
       const { plan, articulos, lineasDeCompra } = await this.planear(solicitud);
       const registro = await this.registrador.registrar(operador, { plan, articulos });
-      const { documento, movimientos } = registro;
-      await publicadorEventos.publicar([
-        eventoDeCostoAjustado(
-          { empresaId: operador.empresaId, documento, movimientos, articulos, lineasDeCompra },
-          await new EmisorDeCostos(this.dependencias).ajuste(operador, {
-            documentoId: documento.id,
-            fecha: documento.fecha,
-            movimientos,
-          }),
-        ),
-        ...registro.eventosDeRecalculo,
-      ]);
-      return consultas.documento(registro.documento.id);
+      const avisos = await this.publicar(operador, { registro, articulos, lineasDeCompra });
+      return { ...(await consultas.documento(registro.documento.id)), avisos };
     });
     return documentoSegunLaVista(dto, vista);
+  }
+
+  /** Publica `costo_ajustado` y lo del recálculo. @returns lo que quien registra debe saber. */
+  private async publicar(operador: Operador, datos: DatosAPublicar): Promise<string[]> {
+    const { registro, articulos, lineasDeCompra } = datos;
+    const { documento, movimientos } = registro;
+    const desglose = await new EmisorDeCostos(this.dependencias).ajuste(operador, {
+      documentoId: documento.id,
+      fecha: documento.fecha,
+      movimientos,
+    });
+    const hecho = { empresaId: operador.empresaId, documento, movimientos, articulos, lineasDeCompra };
+    await this.dependencias.publicadorEventos.publicar([
+      eventoDeCostoAjustado(hecho, desglose),
+      ...registro.eventosDeRecalculo,
+    ]);
+    return avisosDeObraEnUso(desglose);
   }
 
   private async planear(solicitud: SolicitudDeCostoAdicional) {

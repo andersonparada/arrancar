@@ -2,7 +2,7 @@
  * Prueba de integración contra PostgreSQL: un cambio de una variable `auditada` se guarda junto con su rastro en
  * `core.auditoria` en la misma transacción; si el rastro falla, el valor tampoco queda.
  */
-import { eq, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { configuracion } from '../../../../../configuracion.js';
@@ -23,6 +23,7 @@ import { RastroDeConfiguracion } from '../../aplicacion/rastro-de-configuracion.
 import { CatalogoFijo } from '../../pruebas/dobles-de-configuracion.js';
 import { configuraciones } from './configuraciones.tablas.js';
 import { RepositorioConfiguracionesDrizzle } from './repositorio-configuraciones.drizzle.js';
+import { vaciarTablas } from '../../../base-datos/vaciar-tablas.soporte.js';
 
 const variable = definirConfiguracion({
   clave: 'prueba.controles.apagar',
@@ -57,7 +58,7 @@ const guardados = () => bdPropietario.select().from(configuraciones).where(eq(co
 
 beforeAll(async () => {
   await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
-  await bdPropietario.execute(sql`truncate core.cuentas, core.usuarios cascade`);
+  await vaciarTablas(bdPropietario.$client, ['core.cuentas', 'core.usuarios']);
   const [cuenta] = await bd.insert(cuentas).values({ nombre: 'Cuenta de prueba' }).returning();
   const [empresa] = await bdPropietario
     .insert(empresas)
