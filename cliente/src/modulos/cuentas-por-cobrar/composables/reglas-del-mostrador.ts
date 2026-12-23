@@ -63,6 +63,7 @@ export function productoPorCodigo(productos: readonly ProductoDelMostrador[], co
 /** La autorización que el servidor pide con este error, o `null` si el error es de otra cosa. */
 export function autorizacionQuePide(codigo: string | undefined, cajaEsDirecta: boolean): AccionAAutorizar | null {
   if (codigo === 'descuento_sin_permiso') return 'descuento';
+  if (codigo === 'autorizacion_de_lote_vencido_requerida') return 'vender_lote_vencido';
   if (codigo === 'autorizacion_requerida' && cajaEsDirecta) return 'cobro_directo_sobre_tope';
   return null;
 }

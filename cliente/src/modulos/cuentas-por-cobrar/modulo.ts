@@ -1,6 +1,7 @@
 import { FileClock, ShoppingCart, Wallet } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { CONFIGURACION_DE_VENTAS } from './configuracion-del-modulo';
+import { ENTRADAS_DE_BANDEJAS, RUTAS_DE_BANDEJAS } from './rutas-de-bandejas';
 import { entradasDeAplicaciones, rutasDeAplicaciones } from './aplicaciones-del-modulo';
 import { entradasDeCobros, rutasDeCobros } from './cobros-del-modulo';
 import { ENTRADAS_DE_PAGOS_EN_CAJA, RUTAS_DE_PAGOS_EN_CAJA } from './pagos-en-caja-del-modulo';
@@ -22,6 +23,7 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
       meta: { permiso: 'cuentas-por-cobrar.turnos.ver', titulo: VENTANAS_CUENTAS_POR_COBRAR.caja.titulo },
     },
     ...RUTAS_DE_VENTAS,
+    ...RUTAS_DE_BANDEJAS,
     ...RUTAS_DE_CAJAS,
     ...RUTAS_DE_TURNOS,
     ...rutasDeCobros,
@@ -66,6 +68,7 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
       icono: ShoppingCart,
       entradas: [
         ...ENTRADAS_DE_VENTAS,
+        ...ENTRADAS_DE_BANDEJAS,
         ...ENTRADAS_DE_TURNOS,
         ...ENTRADAS_DE_CAJAS,
         {

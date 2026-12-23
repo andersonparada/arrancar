@@ -28,6 +28,8 @@ export interface DatosDelCobro {
 export interface Credenciales {
   usuario: string;
   contrasena: string;
+  /** Para qué sale un lote vencido. */
+  motivo?: string;
 }
 
 /** Los intentos de una misma venta comparten clave de idempotencia mientras lo cobrado no cambie (§4.7). */
@@ -35,6 +37,7 @@ interface Intento {
   clave: string;
   contenido: string;
   autorizaciones: Partial<Record<AccionAAutorizar, string>>;
+  motivoDeLoteVencido: string | null;
 }
 
 /**
@@ -63,12 +66,14 @@ export class CobroEnCurso {
       motivoDeControl: motivo,
       motivoDeControlTexto: motivo === 'otro' ? datos.motivoTexto.trim() : null,
     };
-    const { clave, autorizaciones } = this.intentoPara(JSON.stringify(base));
+    const { clave, autorizaciones, motivoDeLoteVencido } = this.intentoPara(JSON.stringify(base));
     return apiVentas.registrar({
       ...base,
       claveDeIdempotencia: clave,
       autorizacionDeDescuentoId: autorizaciones.descuento ?? null,
       autorizacionDeCobroDirectoId: autorizaciones.cobro_directo_sobre_tope ?? null,
+      autorizacionDeLoteVencidoId: autorizaciones.vender_lote_vencido ?? null,
+      motivoDeLoteVencido,
     } satisfies VentaPedida);
   }
 
@@ -77,10 +82,14 @@ export class CobroEnCurso {
     const cajaId = this.entorno.cajaId();
     if (!cajaId || !this.intento) return null;
     const { totales } = this.entorno;
-    const monto = centavosATexto(accion === 'descuento' ? totales().descuento : totales().total);
+    const sinMonto = accion === 'vender_lote_vencido';
+    const monto = sinMonto ? null : centavosATexto(accion === 'descuento' ? totales().descuento : totales().total);
     const hashDeOperacion = await hashDeLaOperacion({ accion, cajaId, referencia: this.intento.clave, monto });
-    const concedida = await apiAutorizaciones.solicitar({ cajaId, accion, monto, hashDeOperacion, ...credenciales });
+    const { usuario, contrasena, motivo } = credenciales;
+    const solicitud = { cajaId, accion, monto, hashDeOperacion, usuario, contrasena };
+    const concedida = await apiAutorizaciones.solicitar(solicitud);
     this.intento.autorizaciones[accion] = concedida.autorizacionId;
+    if (sinMonto) this.intento.motivoDeLoteVencido = motivo?.trim() ?? null;
     return concedida;
   }
 
@@ -96,7 +105,7 @@ export class CobroEnCurso {
 
   private intentoPara(contenido: string): Intento {
     if (this.intento?.contenido !== contenido) {
-      this.intento = { clave: crypto.randomUUID(), contenido, autorizaciones: {} };
+      this.intento = { clave: crypto.randomUUID(), contenido, autorizaciones: {}, motivoDeLoteVencido: null };
     }
     return this.intento;
   }

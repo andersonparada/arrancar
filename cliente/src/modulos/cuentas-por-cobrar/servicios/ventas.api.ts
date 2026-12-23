@@ -8,6 +8,8 @@ export interface LineaPedida {
   productoId: string;
   /** Solo si el artículo maneja lotes. */
   loteId?: string;
+  /** El menú del día con cuyo precio se vende; sin él se cobra el precio del producto. */
+  menuId?: string;
   cantidad: string;
   descuento: { tipo: TipoDeDescuento; valor: string } | null;
 }
@@ -32,6 +34,8 @@ export interface VentaPedida {
   motivoDeControlTexto?: string | null;
   autorizacionDeDescuentoId?: string | null;
   autorizacionDeCobroDirectoId?: string | null;
+  autorizacionDeLoteVencidoId?: string | null;
+  motivoDeLoteVencido?: string | null;
 }
 
 export interface LineaDeVenta {

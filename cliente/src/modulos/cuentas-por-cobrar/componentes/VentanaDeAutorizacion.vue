@@ -16,11 +16,14 @@ const props = defineProps<{
   monto: string;
   enviando: boolean;
   errores: Record<string, string>;
+  /** Sobre qué es, cuando hay varias cosas que autorizar una tras otra. */
+  detalle?: string;
 }>();
 const emit = defineEmits<{ autorizar: [credenciales: Credenciales]; cerrar: [] }>();
 
 const usuario = ref('');
 const contrasena = ref('');
+const motivo = ref('');
 
 const TEXTOS: Record<AccionAAutorizar, { titulo: string; explicacion: string }> = {
   descuento: {
@@ -30,6 +33,11 @@ const TEXTOS: Record<AccionAAutorizar, { titulo: string; explicacion: string }> 
   cobro_directo_sobre_tope: {
     titulo: 'Autorizar el cobro',
     explicacion: 'Este cobro en venta directa pasa del tope de la empresa.',
+  },
+  vender_lote_vencido: {
+    titulo: 'Autorizar un lote vencido',
+    explicacion:
+      'Un lote vencido no se vende al público: solo sale para desecho, reproceso o uso interno, con la autorización de otra persona.',
   },
   anular_venta: {
     titulo: 'Autorizar la anulación',
@@ -41,11 +49,13 @@ watch(
   () => props.accion,
   () => {
     contrasena.value = '';
+    motivo.value = '';
   },
 );
 
 function autorizar(): void {
-  emit('autorizar', { usuario: usuario.value, contrasena: contrasena.value });
+  const credenciales = { usuario: usuario.value, contrasena: contrasena.value };
+  emit('autorizar', props.accion === 'vender_lote_vencido' ? { ...credenciales, motivo: motivo.value } : credenciales);
   contrasena.value = '';
 }
 </script>
@@ -59,9 +69,21 @@ function autorizar(): void {
   >
     <form id="formulario-de-autorizacion" class="space-y-4" autocomplete="off" @submit.prevent="autorizar">
       <p v-if="accion" class="text-sm">
-        {{ TEXTOS[accion].explicacion }} Monto: <strong class="tabular-nums">{{ formatearMonto(monto) }}</strong
-        >.
+        {{ TEXTOS[accion].explicacion }}
+        <template v-if="accion !== 'vender_lote_vencido'">
+          Monto: <strong class="tabular-nums">{{ formatearMonto(monto) }}</strong
+          >.
+        </template>
       </p>
+      <p v-if="detalle" class="text-sm font-medium">{{ detalle }}</p>
+      <CampoTexto
+        v-if="accion === 'vender_lote_vencido'"
+        v-model="motivo"
+        etiqueta="Para qué sale el lote vencido"
+        :error="errores.motivo"
+        autocompletar="off"
+        requerido
+      />
       <p class="text-sm text-tierra-600 dark:text-tierra-300">
         Pida a un encargado con permiso que escriba aquí su usuario y contraseña. Si usted es la única persona con ese
         permiso, escriba los suyos.

@@ -10,12 +10,14 @@ const props = defineProps<{ abierta: boolean; productos: Producto[]; enviando: b
 const emit = defineEmits<{ confirmar: [productoIds: string[]]; cerrar: [] }>();
 
 const elegidos = ref<string[]>([]);
-const marcarTodos = () => (elegidos.value = props.productos.map((producto) => producto.id));
+// Con más productos que el máximo por cambio se marcan los primeros; los demás van en otra tanda.
+const marcables = computed(() => props.productos.slice(0, MAXIMO_POR_CAMBIO).map((producto) => producto.id));
+const marcarTodos = () => (elegidos.value = [...marcables.value]);
 watch(
   () => props.abierta,
   (abierta) => abierta && marcarTodos(),
 );
-const todos = computed(() => elegidos.value.length === props.productos.length);
+const todos = computed(() => elegidos.value.length === marcables.value.length);
 const sePuede = computed(() => elegidos.value.length > 0 && elegidos.value.length <= MAXIMO_POR_CAMBIO);
 </script>
 

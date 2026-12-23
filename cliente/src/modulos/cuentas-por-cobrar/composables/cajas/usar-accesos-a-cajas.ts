@@ -71,6 +71,12 @@ function derivados(datos: ReturnType<typeof usarDatosDeAccesos>) {
 
 type Derivados = Pick<ReturnType<typeof derivados>, 'usuario' | 'resumen' | 'esPropio'>;
 
+/** Tras guardar, dice qué bodega le falta al usuario para vender; si no se puede leer, no se avisa. */
+async function avisarBodegasQueFaltan(avisos: ReturnType<typeof usarAvisos>, usuarioId: string): Promise<void> {
+  const faltan = await api.avisosDeUsuario(usuarioId).catch(() => []);
+  if (faltan.length > 0) avisos.info(faltan.map((aviso) => aviso.mensaje).join(' '));
+}
+
 /** Guarda el conjunto final; quien se asigna a sí mismo lo confirma primero. */
 function usarGuardado(datos: ReturnType<typeof usarDatosDeAccesos>, { usuario, resumen, esPropio }: Derivados) {
   const avisos = usarAvisos();
@@ -83,6 +89,7 @@ function usarGuardado(datos: ReturnType<typeof usarDatosDeAccesos>, { usuario, r
     if (!(await enviar(() => api.reemplazarDeUsuario(id, datos.seleccion.value)))) return;
     avisos.exito(`Accesos de ${usuario.value ? nombreDeUsuario(usuario.value) : 'el usuario'} guardados.`);
     datos.abierta.value = false;
+    await avisarBodegasQueFaltan(avisos, id);
   }
 
   return { enviando, guardar };

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
-import AvisoDeExistencias from '../componentes/AvisoDeExistencias.vue';
+import AvisosDelDia from '../componentes/AvisosDelDia.vue';
 import EncabezadoDelMostrador from '../componentes/EncabezadoDelMostrador.vue';
 import EstadoDelMostrador from '../componentes/EstadoDelMostrador.vue';
 import PantallaBloqueada from '../componentes/PantallaBloqueada.vue';
@@ -12,7 +12,8 @@ import { usarMostrador } from '../composables/usar-mostrador';
 import { VENTANAS_CUENTAS_POR_COBRAR as textos } from '../textos';
 
 const mostrador = usarMostrador();
-const { sesion, catalogo, puesto, carrito, busqueda, cobro, bloqueo, existencia } = mostrador;
+const { sesion, catalogo, puesto, carrito, cobro, bloqueo, dia } = mostrador;
+const { existencia, menu, busqueda } = dia;
 const { cobroAbierto, productoConDescuento, nuevaVenta } = mostrador;
 const cajas = computed(() => catalogo.datos.value.cajas);
 const listo = computed(() => puesto.puedeVender.value && !catalogo.cargando.value);
@@ -43,26 +44,30 @@ const listo = computed(() => puesto.puedeVender.value && !catalogo.cargando.valu
         :es-directa="puesto.esDirecta.value"
         @bloquear="bloqueo.bloquear"
       />
-      <AvisoDeExistencias
+      <AvisosDelDia
         v-if="listo"
+        v-model:menu="menu.elegido.value"
         :caja-id="puesto.cajaId.value"
         :existencias="existencia.existencias.value"
-        :fallo="existencia.fallo.value"
-        @reintentar="existencia.recargar"
+        :fallo-de-existencias="existencia.fallo.value"
+        :menus="menu.menus.value"
+        :fallo-del-menu="menu.fallo.value"
+        @reintentar-existencias="existencia.recargar"
+        @reintentar-menu="menu.recargar"
       />
       <VentaEnCurso
         v-if="listo"
         v-model:texto="busqueda.texto.value"
         v-model:categoria="busqueda.categoria.value"
-        :productos="busqueda.visibles.value"
+        :productos="dia.visibles.value"
         :categorias="busqueda.categorias.value"
         :hay-productos="busqueda.hayProductos.value"
         :pausado="cobroAbierto"
         :lineas="carrito.lineas.value"
         :totales="carrito.totales.value"
         :problema="existencia.problema.value"
-        :estados="existencia.estados.value"
-        :detalles="existencia.detalles.value"
+        :estados="dia.estados.value"
+        :detalles="dia.detalles.value"
         :puede-cobrar="listo"
         @elegir="existencia.elegir"
         @lote="carrito.cambiarLote"

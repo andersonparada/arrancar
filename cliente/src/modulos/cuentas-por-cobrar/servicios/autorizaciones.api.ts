@@ -1,14 +1,15 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 
 /** Las acciones que el mostrador pide autorizar a otra persona. */
-export type AccionAAutorizar = 'descuento' | 'anular_venta' | 'cobro_directo_sobre_tope';
+export type AccionAAutorizar = 'descuento' | 'anular_venta' | 'cobro_directo_sobre_tope' | 'vender_lote_vencido';
 
 export interface SolicitudDeAutorizacion {
   cajaId: string;
   accion: AccionAAutorizar;
   usuario: string;
   contrasena: string;
-  monto: string;
+  /** Nulo al sacar un lote vencido: esa autorización no lleva monto. */
+  monto: string | null;
   /** sha-256 de `accion|cajaId|referencia|centavos`, el mismo que el servidor calcula al gastarla. */
   hashDeOperacion: string;
   delPasado?: boolean;

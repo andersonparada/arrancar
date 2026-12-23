@@ -11,6 +11,9 @@ export const SOLO_QUEDA_VENCIDO =
 export const estaVencido = ({ fechaDeVencimiento }: LoteDelMostrador, hoy: string): boolean =>
   fechaDeVencimiento !== null && fechaDeVencimiento < hoy;
 
+export const VENCIDO_CON_AUTORIZACION =
+  'Lote vencido: no es para venta al público. Al cobrar se pedirá el motivo y la autorización de otra persona.';
+
 export const lotesVigentes = (lotes: readonly LoteDelMostrador[], hoy: string): LoteDelMostrador[] =>
   lotes.filter((lote) => !estaVencido(lote, hoy));
 

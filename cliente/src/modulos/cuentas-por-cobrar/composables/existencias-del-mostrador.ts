@@ -71,7 +71,16 @@ function bloqueoPorLotes(
   if (producto.tipo === 'combo') return 'Lleva artículos con lotes: véndalos por separado, no en combo.';
   const { lotes } = conLotes[0]!;
   if (lotes.length === 0) return 'No hay lotes con existencia.';
-  return lotesVigentes(lotes, existencias.hoy).length === 0 ? SOLO_QUEDA_VENCIDO : null;
+  const soloVencidos = lotesVigentes(lotes, existencias.hoy).length === 0;
+  return soloVencidos && existencias.loteVencido !== 'autorizar' ? SOLO_QUEDA_VENCIDO : null;
+}
+
+/** Con `autorizar`: lo único que queda de algún artículo con lotes está vencido. */
+function soloHayVencidos(requisitos: Requisito[], existencias: ExistenciasDelMostrador): boolean {
+  return requisitos.some((r) => {
+    const articulo = articuloDe(existencias, r.articuloId);
+    return !!articulo?.manejaLotes && articulo.lotes.length > 0 && hayDe(existencias, r.articuloId) === 0;
+  });
 }
 
 /** «12 lb disponibles», o para un combo cuántos combos alcanzan. */
@@ -104,7 +113,11 @@ function estadoConControl(
   if (requisitos.length === 0) return LIBRE;
   if (existencias.problema) return bloqueado(PROBLEMAS[existencias.problema]);
   const porLotes = bloqueoPorLotes(producto, requisitos, existencias);
-  return porLotes ? bloqueado(porLotes) : estadoPorExistencia(producto, requisitos, existencias);
+  if (porLotes) return bloqueado(porLotes);
+  if (soloHayVencidos(requisitos, existencias)) {
+    return { ...LIBRE, nota: 'Solo hay lotes vencidos: pide autorización', alerta: true };
+  }
+  return estadoPorExistencia(producto, requisitos, existencias);
 }
 
 /** Cómo se ofrece un producto; sin datos de existencia todavía, se ofrece tal cual y el servidor decide. */

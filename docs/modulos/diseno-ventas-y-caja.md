@@ -1915,7 +1915,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | VCJ-4c | Mostrador, comprobante, autorización, bloqueo | frontend | VCJ-4 (lo de existencia, con VCJ-4i) | VCJ-5 | — |
 | **VCJ-5** | Movimientos, arqueos, cierre, reabrir; compra sin factura solo con `controla_existencias` | backend | VCJ-4 | VCJ-4i, CXC-3 | — |
 | VCJ-5c | Caja: movimientos, arqueo, cierre | frontend | VCJ-5 | — | — |
-| **VCJ-6** | Menú del día; «Por descargar» con sus tres salidas y pregunta al cierre; lote vencido en la descarga posterior (contra la fecha de la venta o la de entrega, la posterior) y `inventario.lote_vencido` con `autorizar`; líneas que pasaron a `no_aplica` a la vista | backend + frontend — **servidor hecho** (2026-12-22; pantallas pendientes; decisiones en la nota «VCJ-6» al final de §24.5) | VCJ-4i, INV-8 | VCJ-7 | — |
+| **VCJ-6** | Menú del día; «Por descargar» con sus tres salidas y pregunta al cierre; lote vencido en la descarga posterior (contra la fecha de la venta o la de entrega, la posterior) y `inventario.lote_vencido` con `autorizar`; líneas que pasaron a `no_aplica` a la vista | backend + frontend — **hecho** (2026-12-22; decisiones en las notas «VCJ-6» al final de §24.5) | VCJ-4i, INV-8 | VCJ-7 | — |
 | **VCJ-7** | Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco», Auditoría (A-12) | backend + frontend | VCJ-5, VCJ-4j | CXC-7 | — |
 | **CXC-1** | Condiciones, `recibir_documento` (rechaza con cartera apagada), documentos, vencimiento, contraseña, avisos | backend | VYC-E2, LV-2 | VCJ-1, VCJ-2 | — |
 | **CXC-1s** (nuevo, §24.10-L1) | Bandeja «Por cobrar sin cartera» al encender la cartera: ingresa cada documento con su saldo como cargo, y cada saldo a favor sin cartera como saldo a favor (excepción a R-1); orden a Libro de ventas que registra la baja | backend + frontend | CXC-1, VYC-F, VYC-0L | CXC-2 | P-L1 |
@@ -2243,12 +2243,24 @@ sin el alcance de las cajas).
 
 **Pendiente:**
 
-- **Pantallas de VCJ-6:** menú del día, bandeja, `menuId` y la autorización de vencido en el mostrador, y **`loteVencido` en la pantalla de
-  controles** (sin ese campo el `PUT` responde 400). Siguen las pantallas menores de VCJ-4i anotadas en DONDE-QUEDAMOS.
 - Si el módulo se desactiva, el cierre del mes ya no pregunta por sus pendientes.
 - Carrera angosta: una venta que queda toda pendiente mientras se cierra su mes puede quedar en un mes ya cerrado (el candado del kardex se suelta
   al deshacer el punto de guardado); la bandeja la sigue mostrando, pero con esa fecha solo podrá descargarse si se reabre el mes.
 - **VCJ-4j** sigue pendiente.
+
+#### VCJ-6: pantallas (2026-12-22, cliente)
+
+- **Menú del día** (Operación): por fecha, con «Copiar el de ayer» (crea los menús del día anterior que falten por nombre).
+- **Por descargar** (Operación): pestañas «Pendientes» y «Anuladas sin descargar»; se marca en lote, se propone el lote sin vencer que
+  vence antes, cada lote vencido pide su autorización y lo que falla dice por qué en su línea. Las tres salidas enlazan a la entrada, al
+  ajuste y a la venta.
+- **Mostrador:** un producto que está en un menú de hoy se muestra y se vende con el precio del día; si está en varios, manda el menú
+  elegido arriba (o el primero por nombre). Elegir un menú muestra solo sus productos. El cupo se avisa y no bloquea. Lee el catálogo por
+  `GET /mostrador`, así basta `ventas.crear`.
+- **Lotes vencidos:** con `autorizar` se pueden elegir (nunca se proponen), con el aviso de que no son para venta al público, y piden el
+  motivo y la autorización de otra persona.
+- **Pendiente de lo menor de VCJ-4i:** vender dos lotes del mismo artículo en una venta (el carrito tiene una línea por producto); las
+  pruebas de la respuesta de otra caja y del producto bloqueado.
 
 ### 24.6 Cambios exactos a código ya programado
 

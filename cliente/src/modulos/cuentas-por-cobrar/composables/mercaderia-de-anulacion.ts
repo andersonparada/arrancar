@@ -62,7 +62,8 @@ export function mercaderiaPedida(venta: Venta, respuesta: RespuestaDeMercaderia)
   return opciones.some((opcion) => opcion.valor === causaConcreta) ? { volvio, causa, causaConcreta } : null;
 }
 
-function efectoEnElInventario({ volvio, causa }: DestinoDeLaMercaderia): string {
+function efectoEnElInventario({ volvio, causa }: DestinoDeLaMercaderia, salioAlgo: boolean): string {
+  if (!salioAlgo) return 'Nada ha salido todavía del inventario: la respuesta solo queda anotada.';
   if (volvio) return 'La mercadería vuelve a la existencia (con el mes ya cerrado, como devolución con fecha de hoy).';
   if (causa === 'error_de_registro') return 'La salida se quita del inventario: la mercadería nunca salió.';
   return 'La causa queda anotada. La venta anulada todavía figurará en Inventarios como salida por venta: mientras se clasifica, no registre otra salida (se descontaría dos veces).';
@@ -73,5 +74,5 @@ export function resumenDeMercaderia(venta: Venta, respuesta: RespuestaDeMercader
   const destino = mercaderiaPedida(venta, respuesta);
   if (!destino) return null;
   const pendiente = lineasPorDescargar(venta).length > 0 ? ' Lo que estaba por descargar ya no se descargará.' : '';
-  return `${efectoEnElInventario(destino)}${pendiente}`;
+  return `${efectoEnElInventario(destino, conEstado(venta, 'hecha').length > 0)}${pendiente}`;
 }

@@ -8,6 +8,7 @@ const controles: Controles = {
   topeDeGasto: '100.00',
   minutosDeBloqueo: 5,
   sinExistencia: 'descarga_pendiente',
+  loteVencido: 'bloquear',
   alExcederElLimiteDeCredito: 'pedir_permiso',
   arqueoCiego: 'segun_usuarios',
   toleranciaDeCierre: '2.50',

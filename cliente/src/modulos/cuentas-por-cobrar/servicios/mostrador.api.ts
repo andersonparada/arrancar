@@ -38,6 +38,8 @@ export interface ProductoDelMostrador {
   activo: boolean;
   articuloId: string | null;
   descarga: 'existencia' | 'receta' | 'ninguna';
+  /** Solo en el mostrador: el menú del día del que sale su precio. */
+  menuId?: string;
   /** Solo un combo trae componentes; la cantidad es por cada combo. */
   componentes: { productoId: string; cantidad: string }[];
 }
@@ -66,6 +68,8 @@ export interface ExistenciasDelMostrador {
   hoy: string;
   diasDeAviso: number;
   sinExistencia: 'bloquear' | 'descarga_pendiente';
+  /** Con `autorizar`, un lote vencido puede salir con la autorización de otra persona. */
+  loteVencido?: 'bloquear' | 'autorizar';
   problema: 'caja_sin_bodega' | 'usuario_sin_bodega_de_la_caja' | null;
   bodega: { id: string; nombre: string } | null;
   articulos: ArticuloDelMostrador[];
@@ -80,35 +84,43 @@ export interface MedioDelMostrador {
   activo: boolean;
 }
 
+/** Lo que hoy ofrece cada menú: el precio que se cobrará y cuánto queda del cupo. */
+export interface MenuDelMostrador {
+  id: string;
+  nombre: string;
+  renglones: { productoId: string; precio: string; cupo: number | null; queda: number | null }[];
+}
+
+/** Todo lo que el mostrador necesita para vender, con solo el permiso de registrar ventas. */
+export interface CatalogoServido {
+  cajas: CajaDelMostrador[];
+  turnosAbiertos: TurnoAbierto[];
+  formas: FormaDelMostrador[];
+  productos: ProductoDelMostrador[];
+  medios: MedioDelMostrador[];
+}
+
 const RUTA = '/cuentas-por-cobrar';
 
 /** Lo que el mostrador lee del catálogo: cajas, turno, formas, productos y medios de pago. */
 export class ApiMostrador {
   constructor(private readonly http: ClienteHttp) {}
 
-  cajas() {
-    return this.http.obtener<CajaDelMostrador[]>(`${RUTA}/cajas`);
-  }
-
-  turnosAbiertos(cajaId: string) {
-    return this.http.obtener<TurnoAbierto[]>(`${RUTA}/turnos`, { cajaId, estado: 'abierto' });
+  catalogo() {
+    return this.http.obtener<CatalogoServido>(`${RUTA}/mostrador`);
   }
 
   formas() {
     return this.http.obtener<FormaDelMostrador[]>(`${RUTA}/formas`);
   }
 
-  productos() {
-    return this.http.obtener<ProductoDelMostrador[]>(`${RUTA}/productos`);
+  menu() {
+    return this.http.obtener<MenuDelMostrador[]>(`${RUTA}/mostrador/menu`);
   }
 
   /** Lo que hay en la bodega de la caja; es un aviso para quien vende, la venta lo vuelve a revisar. */
   existencias(cajaId: string) {
     return this.http.obtener<ExistenciasDelMostrador>(`${RUTA}/mostrador/${cajaId}/existencias`);
-  }
-
-  medios() {
-    return this.http.obtener<MedioDelMostrador[]>(`${RUTA}/medios-de-pago`);
   }
 }
 
