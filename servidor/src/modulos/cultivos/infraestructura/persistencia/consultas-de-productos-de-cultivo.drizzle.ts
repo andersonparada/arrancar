@@ -1,4 +1,4 @@
-import { asc, eq, sql } from 'drizzle-orm';
+import { asc, eq, isNotNull, sql } from 'drizzle-orm';
 import { exigirQueExista } from '../../../core/compartido/infraestructura/exigir-que-exista.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
@@ -48,5 +48,13 @@ export class ConsultasDeProductosDeCultivoDrizzle implements ConsultasDeProducto
       .innerJoin(unidades, eq(articulos.unidadBaseId, unidades.id))
       .leftJoin(destinos, eq(productos.destinoId, destinos.id))
       .orderBy(asc(cultivos.nombre), ordenDePapel, asc(articulos.nombre));
+  }
+
+  async cultivosConDestino(): Promise<string[]> {
+    const filas = await transaccionEnCurso()
+      .selectDistinct({ cultivoId: productos.cultivoId })
+      .from(productos)
+      .where(isNotNull(productos.destinoId));
+    return filas.map(({ cultivoId }) => cultivoId);
   }
 }

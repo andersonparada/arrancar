@@ -141,6 +141,6 @@ export class RequiereActivosFijos extends ReglaDeNegocioInfringida {
   readonly codigo = 'requiere_activos_fijos';
 
   constructor() {
-    super('La máquina de la labor necesita el módulo Activos fijos, que no está activo en esta cuenta.');
+    super('La máquina y su depreciación necesitan el módulo Activos fijos, que no está activo en esta cuenta.');
   }
 }

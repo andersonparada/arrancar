@@ -17,11 +17,7 @@ const SIN_PERSONAS: Trabajador[] = [];
 
 /** Las personas de la empresa por nombre: para elegirlas y para nombrar a quien tiene cada descuento. */
 export function usarPersonasDeDescuentos(fija: { id: string; nombre: string } | null) {
-  const { datos } = usarCarga(
-    async () => (fija === null ? await apiTrabajadores.listar() : SIN_PERSONAS),
-    SIN_PERSONAS,
-    'No se pudo cargar la lista de personas.',
-  );
+  const { datos } = usarCarga(() => apiTrabajadores.listar(), SIN_PERSONAS, 'No se pudo cargar la lista de personas.');
   const nombres = computed(() => new Map(datos.value.map((persona) => [persona.id, persona.nombre])));
   const activas = computed(() =>
     datos.value.filter((persona) => persona.activo).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),

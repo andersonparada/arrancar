@@ -27,6 +27,8 @@ import type { EntradaParaSobrante, OrigenDeEntrada } from '../dominio/costeo/ult
 import type { KardexEnMemoria } from './dobles-del-kardex.js';
 
 /** Los ajustes en memoria: guardan y cambian de estado igual que la base, y arman su DTO con el kardex en memoria. */
+const SIN_APROBACION = { aprobadoEn: null, aprobadoPorNombre: null, autoaprobada: false };
+
 export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjustes {
   readonly guardados = new Map<string, AjusteGuardado>();
   readonly bloqueados: string[] = [];
@@ -48,8 +50,8 @@ export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjuste
     return ajuste ? structuredClone(ajuste) : null;
   }
 
-  async aprobar(id: string, _cambio: CambioDeEstadoDeAjuste): Promise<void> {
-    this.guardados.get(id)!.estado = 'aprobado';
+  async aprobar(id: string, cambio: CambioDeEstadoDeAjuste): Promise<void> {
+    Object.assign(this.guardados.get(id)!, { estado: 'aprobado', aprobacion: cambio });
   }
 
   async rechazar(id: string, cambio: CambioDeEstadoDeAjuste): Promise<void> {
@@ -110,7 +112,7 @@ export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjuste
       conteoId: a.conteoId,
       estado: a.estado,
       observaciones: a.observaciones,
-      aprobadoEn: null,
+      ...SIN_APROBACION,
       rechazadoEn: null,
       motivoDeRechazo: a.estado === 'rechazado' ? (this.motivos.get(id) ?? null) : null,
       motivoDeAnulacion: a.estado === 'anulado' ? (this.motivos.get(id) ?? null) : null,

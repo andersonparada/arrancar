@@ -17,6 +17,8 @@ const props = defineProps<{
   ajuste: Ajuste;
   linea: LineaDeAjuste;
   admiteSoporte: boolean;
+  /** Lleva IVA y el ajuste sigue vigente: uno anulado ya no pide factura. */
+  pideFactura: boolean;
   ocupada: boolean;
 }>();
 const emit = defineEmits<{ subir: [archivo: File | undefined]; abrir: []; accion: [accion: AccionDeLinea] }>();
@@ -52,7 +54,7 @@ const esFaltante = () => props.linea.cantidad.startsWith('-');
     <p v-if="linea.costoTotal !== null" class="mt-0.5 text-sm">{{ formatearMonto(linea.costoTotal) }}</p>
     <p v-if="linea.observacion" class="mt-0.5 text-sm text-tierra-600 dark:text-tierra-300">{{ linea.observacion }}</p>
     <div class="mt-2 flex flex-wrap items-center gap-2">
-      <InsigniaBase v-if="linea.requiereFactura" tono="trigo">Requiere factura</InsigniaBase>
+      <InsigniaBase v-if="pideFactura" tono="trigo">Requiere factura</InsigniaBase>
       <span v-if="linea.soporteNumero" class="text-sm">
         Soporte n.º {{ linea.soporteNumero
         }}<template v-if="linea.soporteFecha"> del {{ formatearFecha(linea.soporteFecha) }}</template>

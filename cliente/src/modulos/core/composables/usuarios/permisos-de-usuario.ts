@@ -50,7 +50,7 @@ export function origenesDe(clave: string, elegidos: Rol[], edicion: EdicionDePer
   return edicion.directos.includes(clave) ? [...origenes, { tipo: 'directo' }] : origenes;
 }
 
-/** Con qué se calculan los orígenes: los roles de la cuenta, lo elegido y los módulos que no están activos. */
+/** Con qué se calculan los orígenes: los roles, lo elegido y los permisos guardados a los que les falta un módulo. */
 export interface VistaDePermisos {
   roles: Rol[];
   edicion: EdicionDePermisos;
@@ -58,8 +58,13 @@ export interface VistaDePermisos {
 }
 
 function permisoConOrigen(permiso: GrupoPermisos['permisos'][number], elegidos: Rol[], vista: VistaDePermisos) {
-  const origenes = origenesDe(permiso.clave, elegidos, vista.edicion);
+  const moduloActivo = !vista.inactivos?.has(permiso.clave);
+  const origenes = origenesDe(permiso.clave, elegidos, vista.edicion).filter(
+    // Como el servidor: el acceso total no cuenta para lo que hoy no está disponible.
+    (origen) => moduloActivo || origen.tipo !== 'acceso-total',
+  );
   return {
+    moduloActivo,
     clave: permiso.clave,
     descripcion: permiso.descripcion,
     origenes,
@@ -68,13 +73,29 @@ function permisoConOrigen(permiso: GrupoPermisos['permisos'][number], elegidos: 
   };
 }
 
+/** Los que «marcar todos» alcanza: ni los de un rol ni los guardados a los que les falta un módulo. */
+const seMarcaAqui = (permiso: PermisoConOrigen) => !permiso.bloqueado && permiso.moduloActivo;
+
+/**
+ * El catálogo solo trae lo que hoy se puede asignar: a cada grupo se le suman los permisos que el usuario ya tiene
+ * guardados y a los que les falta un módulo, para que se sigan viendo.
+ */
+export function catalogoConGuardados(catalogo: GrupoPermisos[], datos: PermisosDeUsuario): GrupoPermisos[] {
+  return catalogo.map((grupo) => {
+    const presentes = new Set(grupo.permisos.map((permiso) => permiso.clave));
+    const guardados = datos.efectivos
+      .filter((p) => !p.moduloActivo && p.modulo === grupo.modulo && !presentes.has(p.clave))
+      .map(({ clave, descripcion }) => ({ clave, descripcion }));
+    return { ...grupo, permisos: [...grupo.permisos, ...guardados] };
+  });
+}
+
 /** Los permisos del catálogo agrupados por módulo, cada uno con su origen. */
 export function gruposConOrigen(catalogo: GrupoPermisos[], vista: VistaDePermisos): GrupoConOrigen[] {
   const elegidos = rolesElegidos(vista.roles, vista.edicion);
   return catalogo.map((grupo) => {
-    const moduloActivo = !vista.inactivos?.has(grupo.modulo);
-    const permisos = grupo.permisos.map((p) => ({ ...permisoConOrigen(p, elegidos, vista), moduloActivo }));
-    const editables = permisos.filter((permiso) => !permiso.bloqueado);
+    const permisos = grupo.permisos.map((p) => permisoConOrigen(p, elegidos, vista));
+    const editables = permisos.filter(seMarcaAqui);
     return {
       modulo: grupo.modulo,
       nombre: grupo.nombre,
@@ -87,7 +108,7 @@ export function gruposConOrigen(catalogo: GrupoPermisos[], vista: VistaDePermiso
 
 /** Marca o desmarca de una vez los permisos directos del grupo; los que da un rol no se tocan. */
 export function marcarGrupo(edicion: EdicionDePermisos, grupo: GrupoConOrigen, marcar: boolean): string[] {
-  const editables = grupo.permisos.filter((permiso) => !permiso.bloqueado).map((permiso) => permiso.clave);
+  const editables = grupo.permisos.filter(seMarcaAqui).map((permiso) => permiso.clave);
   const resto = edicion.directos.filter((clave) => !editables.includes(clave));
   return marcar ? [...resto, ...editables] : resto;
 }

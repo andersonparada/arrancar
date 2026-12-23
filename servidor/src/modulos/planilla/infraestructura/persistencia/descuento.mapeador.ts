@@ -8,7 +8,8 @@ import {
   type ConstanciaDeDescuento,
   type PagoDeAnticipo,
 } from '../../dominio/datos-de-descuento.js';
-import { DescuentoProgramado } from '../../dominio/descuento-programado.js';
+import { DescuentoProgramado, type PropiedadesDeDescuento } from '../../dominio/descuento-programado.js';
+import { anulacionDe, columnasDeLaAnulacion } from './anulacion-del-descuento.mapeador.js';
 import type { SumasDeAbonos } from './abonos-de-descuentos.drizzle.js';
 import type { descuentosProgramados } from './descuentos-programados.tablas.js';
 
@@ -113,6 +114,27 @@ const columnasDelCierre = (cierre: CierreDelDescuento | null) =>
     ? { causaDelCierre: null, abonoQueCerroId: null }
     : { causaDelCierre: cierre.causa, abonoQueCerroId: cierre.abonoId };
 
+/** La marca de error de registro, si la fila la trae. */
+const porErrorDe = (fila: Fila) =>
+  fila.anuladoPorError
+    ? { dineroDeLaCaja: fila.dineroDeLaCaja, corregidoEnDescuentoId: fila.corregidoEnDescuentoId }
+    : null;
+
+const columnasDelError = (porError: PropiedadesDeDescuento['porError']) =>
+  porError
+    ? { anuladoPorError: true, ...porError }
+    : { anuladoPorError: false, dineroDeLaCaja: null, corregidoEnDescuentoId: null };
+
+const entregaAnteriorDe = (fila: Fila) =>
+  fila.fechaDeEntregaAnterior === null
+    ? null
+    : { fecha: fila.fechaDeEntregaAnterior, vale: fila.valeDeEntregaAnterior };
+
+const columnasDeLaEntregaAnterior = (entrega: PropiedadesDeDescuento['entregaAnterior']) => ({
+  fechaDeEntregaAnterior: entrega?.fecha ?? null,
+  valeDeEntregaAnterior: entrega?.vale ?? null,
+});
+
 /** Las columnas del pago del anticipo; vacías si no lo lleva. */
 const columnasDelPago = (pago: PagoDeAnticipo | null) =>
   pago === null
@@ -135,6 +157,17 @@ function terminadoPorDe(fila: Fila, saldoCentavos: number | null): DescuentoDto[
   return esEmbargo(fila.clase) && conSaldo ? 'fin_de_la_relacion' : 'cubierto';
 }
 
+/** Quién lo registró y pagó y, si se anuló por error, su marca. */
+const usuariosYErrorDe = (fila: Fila) => ({
+  registradoPor: fila.creadoPor,
+  pagadoPor: fila.pagadoPor,
+  anuladoPorError: fila.anuladoPorError,
+  dineroDeLaCaja: fila.dineroDeLaCaja,
+  corregidoEnDescuentoId: fila.corregidoEnDescuentoId,
+  fechaDeEntregaAnterior: fila.fechaDeEntregaAnterior,
+  valeDeEntregaAnterior: fila.valeDeEntregaAnterior,
+});
+
 /** Traduce entre la fila de la tabla, la entidad y lo que ve la pantalla. */
 export const mapeadorDeDescuento = {
   aEntidad(fila: Fila): DescuentoProgramado {
@@ -148,6 +181,9 @@ export const mapeadorDeDescuento = {
       constancia: constanciaDe(fila),
       pago: pagoDe(fila),
       cierre: cierreDe(fila),
+      porError: porErrorDe(fila),
+      entregaAnterior: entregaAnteriorDe(fila),
+      anulacion: anulacionDe(fila),
     });
   },
 
@@ -163,12 +199,15 @@ export const mapeadorDeDescuento = {
       ...columnasDeLaConstancia(p.constancia),
       ...columnasDelPago(p.pago),
       ...columnasDelCierre(p.cierre),
+      ...columnasDelError(p.porError),
+      ...columnasDeLaEntregaAnterior(p.entregaAnterior),
+      ...columnasDeLaAnulacion(p.anulacion),
     };
   },
 
   /** La fila como la ve la pantalla, con lo descontado en planillas aprobadas y lo abonado o reintegrado (centavos). */
   aDto(fila: Fila, cifras: { descontado: number } & Partial<SumasDeAbonos>): DescuentoDto {
-    const { descontado, abonado = 0, reintegrado = 0 } = cifras;
+    const { descontado, abonado = 0, reintegrado = 0, reintegradoPorPagar = 0 } = cifras;
     const saldo = saldoDelDescuento({
       montoTotalCentavos: centavosONulo(fila.montoTotal),
       tomadoCentavos: descontado,
@@ -184,12 +223,12 @@ export const mapeadorDeDescuento = {
       descontado: deCentavos(descontado),
       abonado: deCentavos(abonado),
       reintegrado: deCentavos(reintegrado),
+      reintegradoPorPagar: deCentavos(reintegradoPorPagar),
       saldo: saldo === null ? null : deCentavos(saldo),
       terminadoPor: terminadoPorDe(fila, saldo),
       ...columnasDeLaConstancia(constanciaDe(fila)),
       ...columnasDelPago(pagoDe(fila)),
-      registradoPor: fila.creadoPor,
-      pagadoPor: fila.pagadoPor,
+      ...usuariosYErrorDe(fila),
     };
   },
 };

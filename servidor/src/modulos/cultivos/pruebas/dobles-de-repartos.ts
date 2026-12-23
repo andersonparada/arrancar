@@ -10,6 +10,7 @@ import type {
   ConfiguracionDeReparto,
   ConsultasDeRepartos,
   RepositorioDeRepartos,
+  SuperficieDeReparto,
   SuperficieUtilDeLaFinca,
 } from '../aplicacion/puertos/repartos.js';
 import { centesimasATexto } from '../dominio/superficie.js';
@@ -116,8 +117,8 @@ export class CiclosEnMarchaFijos implements CiclosParaRepartir {
 export class SuperficieUtilFija implements SuperficieUtilDeLaFinca {
   constructor(public centesimas_ = 0) {}
 
-  async centesimas(_operador: Operador): Promise<number> {
-    return this.centesimas_;
+  async consultar(_operador: Operador): Promise<SuperficieDeReparto> {
+    return { centesimas: this.centesimas_, avisos: [] };
   }
 }
 

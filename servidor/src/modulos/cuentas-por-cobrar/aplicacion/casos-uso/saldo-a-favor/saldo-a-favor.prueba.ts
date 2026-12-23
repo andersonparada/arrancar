@@ -47,6 +47,35 @@ describe('cruce entre clases', () => {
   });
 });
 
+describe('la fecha al aplicar o cruzar no es anterior al día en que el dinero quedó libre', () => {
+  const LIBRE = '2026-03-15';
+  const rechazo = {
+    codigo: 'fecha_de_aplicacion_invalida',
+    message: `Ese dinero quedó libre el ${LIBRE}. Use esa fecha o una posterior.`,
+  };
+
+  it('al aplicar, ese mismo día sí se acepta', async () => {
+    const [recibo, factura] = [e.recibo(), e.factura()];
+    e.saldoLibreDesde = LIBRE;
+    const con = (fecha: string) =>
+      new AplicarSaldoAFavor(e.comunes()).ejecutar(e.operador, {
+        ...{ cobroId: recibo.id, fecha, aplicaciones: [{ cargoId: factura.id, monto: '50.00' }] },
+      });
+    await expect(con('2026-03-14')).rejects.toMatchObject(rechazo);
+    await con(LIBRE);
+    expect(e.saldos.aplicaciones).toHaveLength(1);
+  });
+
+  it('al cruzar', async () => {
+    const [recibo, factura] = [e.recibo({ esDeControl: true }), e.factura()];
+    e.saldoLibreDesde = LIBRE;
+    const cruzar = new CruzarSaldo(e.comunes()).ejecutar(e.operador, {
+      ...{ cobroId: recibo.id, cargoId: factura.id, monto: '50.00', motivo: 'Pidió cruzar', fecha: '2026-03-14' },
+    });
+    await expect(cruzar).rejects.toMatchObject(rechazo);
+  });
+});
+
 describe('quitar una aplicación', () => {
   const quitar = (aplicacionId: string) =>
     new QuitarAplicacionDeCobro(e.comunes()).ejecutar(e.operador, { aplicacionId, motivo: 'Error al aplicar' });

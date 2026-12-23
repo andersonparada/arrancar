@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, posix, resolve } from 'node:path';
+import { join, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** Carpeta `servidor/src`. */
@@ -15,7 +15,7 @@ const GUIONES = new Set(['principal.ts', 'modulos/core/base-datos/migrar.ts', 'm
 const DE_PRUEBAS = /\.(prueba|soporte)\.ts$|\/pruebas\/|^pruebas-api\/|soporte-de-pruebas|sembrado-de-prueba/;
 const IMPORTACION =
   /(?:^|\n)\s*(?:import|export)\s+(?!type\b)(?:[^'";]*?\sfrom\s+)?['"](\.{1,2}\/[^'"]+)['"]|\bimport\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g;
-const SUSTITUYE_MODULOS = /\bvi\.(mock|doMock)\(/;
+const SUSTITUYE_MODULOS = /\bvi(?:test)?\s*\.\s*(?:mock|doMock|resetModules)\b/;
 const CONEXION = 'modulos/core/base-datos/conexion.ts';
 const IMPORTA_PG = /(?:^|\n)import (?!type\b)[^;]*\sfrom 'pg'/;
 
@@ -60,14 +60,32 @@ function losQueCarganTodo(codigo: CodigoPorRuta): ReadonlySet<string> {
   return laCargan;
 }
 
-/** Si la prueba o alguno de sus apoyos se conecta a PostgreSQL por su cuenta. */
-function usaLaBase(codigo: CodigoPorRuta, ruta: string, vistas = new Set<string>()): boolean {
-  const texto = codigo.get(ruta);
-  if (texto === undefined || vistas.has(ruta)) return false;
-  vistas.add(ruta);
-  const importadas = importacionesDe(ruta, texto);
-  if (importadas.includes(CONEXION) || IMPORTA_PG.test(texto)) return true;
-  return importadas.some((otra) => !esDeLaAplicacion(otra) && usaLaBase(codigo, otra, vistas));
+type Condicion = (texto: string, importadas: readonly string[]) => boolean;
+
+/** Busca en una prueba y en sus apoyos (lo que importa que no es de la aplicación). */
+function buscador(codigo: CodigoPorRuta, cumple: Condicion): (ruta: string) => boolean {
+  const mirar = (ruta: string, vistas: Set<string>): boolean => {
+    const texto = codigo.get(ruta);
+    if (texto === undefined || vistas.has(ruta)) return false;
+    vistas.add(ruta);
+    const importadas = importacionesDe(ruta, texto);
+    return cumple(texto, importadas) || importadas.some((otra) => !esDeLaAplicacion(otra) && mirar(otra, vistas));
+  };
+  return (ruta) => mirar(ruta, new Set());
+}
+
+/**
+ * De lo pedido en la línea de órdenes, las rutas que no corresponden a ninguna prueba. Vitest las omite sin avisar si otra de las
+ * pedidas sí existe, y la corrida sale en verde.
+ * @param carpeta Desde donde se pidieron: la del servidor.
+ */
+export function pruebasQueNoExisten(codigo: CodigoPorRuta, pedidas: readonly string[], carpeta: string): string[] {
+  const pruebas = [...codigo.keys()].filter((ruta) => ruta.endsWith('.prueba.ts')).map((ruta) => `src/${ruta}`);
+  return pedidas.filter((pedida) => {
+    if (pedida.startsWith('-') || !/\.ts(:\d+)?$|^(\.\/)?src\//.test(pedida)) return false;
+    const ruta = relative(carpeta, resolve(carpeta, pedida)).replaceAll('\\', '/').replace(/:\d+$/, '');
+    return !pruebas.some((prueba) => prueba.includes(ruta));
+  });
 }
 
 /** Pruebas que necesitan las bases preparadas, según con qué código corren. Las demás no usan PostgreSQL. */
@@ -81,10 +99,11 @@ export interface PruebasConBase {
 /** Reparte las pruebas por lo que cargan. */
 export function repartirPruebas(codigo: CodigoPorRuta): PruebasConBase {
   const carganTodo = losQueCarganTodo(codigo);
+  const usaLaBase = buscador(codigo, (texto, importadas) => importadas.includes(CONEXION) || IMPORTA_PG.test(texto));
+  const sustituye = buscador(codigo, (texto) => SUSTITUYE_MODULOS.test(texto));
   const conBase = [...codigo.keys()].filter(
-    (ruta) => ruta.endsWith('.prueba.ts') && (carganTodo.has(ruta) || usaLaBase(codigo, ruta)),
+    (ruta) => ruta.endsWith('.prueba.ts') && (carganTodo.has(ruta) || usaLaBase(ruta)),
   );
-  const sustituye = (ruta: string): boolean => SUSTITUYE_MODULOS.test(codigo.get(ruta)!);
   return {
     empaquetadas: conBase.filter((ruta) => !sustituye(ruta)),
     conSustitutos: conBase.filter(sustituye),

@@ -6,7 +6,7 @@ export function notasDeAlcance(definicion: DefinicionDeReporte, vista: VistaDeRe
   const alcances = definicion.alcances ?? [];
   return [
     ...(alcances.includes('bodegas') && !vista.veTodasLasBodegas ? ['Solo incluye las bodegas que usted ve.'] : []),
-    ...(alcances.includes('cajas') && !vista.veTodasLasCajas
+    ...(alcances.includes('cajas') && !vista.veTodasLasCajas && vista.ventas !== 'modulo_apagado'
       ? ['Solo incluye las ventas de las cajas que usted ve.']
       : []),
   ];

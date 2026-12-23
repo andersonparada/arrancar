@@ -3,6 +3,7 @@ import { enlaces } from '../../../contabilidad/infraestructura/persistencia/enla
 import { costos } from '../../../activos-fijos/infraestructura/persistencia/costos.tablas.js';
 import { conceptos } from '../../../bancos/infraestructura/persistencia/conceptos.tablas.js';
 import { movimientos as movimientosBancarios } from '../../../bancos/infraestructura/persistencia/movimientos.tablas.js';
+import { descartesDeLineas } from '../../../inventarios/infraestructura/persistencia/descartes.tablas.js';
 import { movimientos as movimientosDeInventario } from '../../../inventarios/infraestructura/persistencia/movimientos.tablas.js';
 import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
@@ -24,9 +25,17 @@ const enInventarioSql = sql`(${lineasDeDocumento.esInventario} or exists (select
 const enActivosSql = sql`(${lineasDeDocumento.esActivoFijo} or exists (select 1 from ${costos}
   where ${costos.lineaDeDocumentoId} = ${lineasDeDocumento.id} and ${costos.estado} = 'vigente'))`;
 
-/** Línea de un documento vigente que no es nota de crédito y que no fue a Inventarios ni a Activos fijos. */
+/** Se descartó en «Por recibir» porque ya está en los saldos iniciales: su costo ya está contado (INV-5d). */
+export const enSaldosInicialesSql = sql<boolean>`exists (select 1 from ${descartesDeLineas}
+  where ${descartesDeLineas.lineaDeDocumentoId} = ${lineasDeDocumento.id} and ${descartesDeLineas.vigente}
+    and ${descartesDeLineas.causa} = 'saldos_iniciales')`;
+
+/**
+ * Línea de un documento vigente que no es nota de crédito, que no fue a Inventarios ni a Activos fijos y que no está ya
+ * en los saldos iniciales.
+ */
 export const lineaAsignableSql = sql<boolean>`(${documentos.estado} = 'vigente' and ${documentos.tipo} <> 'nota_de_credito'
-  and not ${enInventarioSql} and not ${enActivosSql})`;
+  and not ${enInventarioSql} and not ${enActivosSql} and not ${enSaldosInicialesSql})`;
 
 /** El documento no es una factura: un recibo no da derecho a deducir el costo sin Factura Especial. */
 export const sinFacturaSql = sql<boolean>`(${documentos.tipo} = 'recibo')`;

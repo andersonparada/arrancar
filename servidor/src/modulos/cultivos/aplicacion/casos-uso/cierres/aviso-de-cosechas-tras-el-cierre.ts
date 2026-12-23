@@ -16,7 +16,7 @@ export async function avisoDeCosechasTrasElCierre(
   return [
     {
       codigo: 'cosechas_tras_cierre_fuera_del_costo',
-      mensaje: `Este ciclo tiene ${anotadas} después del cierre (rastrojo, descarte…). Quedan fuera del costo del ciclo. Si quiere incluirlas, anúlelas y vuelva a anotarlas con el ciclo abierto.`,
+      mensaje: `Este ciclo tiene ${anotadas} después del cierre (subproductos, descarte…). Quedan fuera del costo del ciclo. Si quiere incluirlas, anúlelas y vuelva a anotarlas con el ciclo abierto.`,
     },
   ];
 }

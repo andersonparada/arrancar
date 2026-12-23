@@ -1,4 +1,5 @@
 import type { Component } from 'vue';
+import { cumpleModulos } from '../acceso/requisito-de-modulos';
 import { SECCIONES_DEL_MENU } from '../textos';
 import type { DefinicionModuloCliente, EntradaMenu, GrupoMenu, SeccionMenu } from '../tipos';
 
@@ -45,7 +46,7 @@ function permisosCumplidos(entrada: EntradaMenu, filtro: FiltroMenu): boolean {
 function entradaPermitida(entrada: EntradaMenu, filtro: FiltroMenu): boolean {
   return (
     permisosCumplidos(entrada, filtro) &&
-    (!entrada.requiereModulo || filtro.moduloActivo(entrada.requiereModulo)) &&
+    cumpleModulos(entrada, (clave) => filtro.moduloActivo(clave)) &&
     (!entrada.requiereFuncion || filtro.funcionEncendida?.(entrada.requiereFuncion) === true)
   );
 }

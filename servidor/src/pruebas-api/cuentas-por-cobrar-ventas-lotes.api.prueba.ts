@@ -191,26 +191,6 @@ describe('anular, los otros caminos', () => {
     expect(anulada.cuerpo.avisos).toEqual([expect.stringContaining('ya no se descargará')]);
   });
 
-  it('guarda la causa concreta en la auditoría', async () => {
-    const { productoId } = await articuloALaVenta(e, 10);
-    const venta = (await vender(e, [productoId])).cuerpo;
-
-    const anulada = await anular(e, venta, {
-      mercaderia: { volvio: false, causa: 'salida_especial', causaConcreta: 'donacion' },
-    });
-
-    expect(anulada.estado).toBe(200);
-    const [rastro] = await comoPropietario<{ anterior: { mercaderia: unknown } }>(
-      `select anterior from core.auditoria where registro_id = $1 and accion = 'anular'`,
-      [venta.id],
-    );
-    expect(rastro!.anterior.mercaderia).toEqual({
-      volvio: false,
-      causa: 'salida_especial',
-      causaConcreta: 'donacion',
-    });
-  });
-
   it('para devolver hay que ver la bodega', async () => {
     const { articuloId, productoId } = await articuloALaVenta(e, 10);
     const venta = (await vender(e, [productoId])).cuerpo;

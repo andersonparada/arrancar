@@ -20,6 +20,7 @@ export const configuracionDeContabilidad: DefinicionConfiguracion[] = [
     predeterminado: false,
     niveles: ['empresa'],
     publica: true,
+    auditada: true,
   }),
   definirConfiguracion({
     clave: 'contabilidad.bancos.comisiones_con_factura',
@@ -43,6 +44,15 @@ export const configuracionDeContabilidad: DefinicionConfiguracion[] = [
       'A dónde va la parte de un flete o una rebaja que corresponde a mercadería ya salida: a la cuenta de cada salida o todo a costo de ventas. El retiro del dueño, las donaciones, el faltante sin soporte, las obras y lo que va a otro módulo siguen siempre su cuenta. Si tiene rentas exentas o gastos no deducibles, use «Según el destino de cada salida».',
     esquema: z.enum(['segun_destino', 'costo_de_ventas']),
     predeterminado: 'segun_destino',
+    niveles: ['empresa'],
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'contabilidad.inventarios.ajuste_de_lo_producido',
+    descripcion:
+      'A dónde va la diferencia de costo de lo producido que otro módulo ya sacó de la bodega: a la cuenta de variación de quien lo produjo o a la cuenta con que el otro módulo lo sacó. Nunca va a costo de ventas. Si quiere ver el costo completo de lo que consumió el otro módulo, elija la cuenta con que lo sacó.',
+    esquema: z.enum(['variacion', 'cuenta_del_destino']),
+    predeterminado: 'variacion',
     niveles: ['empresa'],
     auditada: true,
   }),

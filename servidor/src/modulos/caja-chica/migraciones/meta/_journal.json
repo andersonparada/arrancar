@@ -64,6 +64,13 @@
       "when": 1795587191250,
       "tag": "0008_disputa_en_el_libro",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798011360224,
+      "tag": "0009_aud1_configuracion_permanente",
+      "breakpoints": true
     }
   ]
 }

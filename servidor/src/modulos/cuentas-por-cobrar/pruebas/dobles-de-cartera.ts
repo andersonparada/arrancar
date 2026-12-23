@@ -31,8 +31,9 @@ export class DocumentosEnMemoria implements RepositorioDeDocumentos {
     const { heredaVencimiento: _hereda, ...datos } = nuevo;
     const documento: DocumentoPorCobrar = {
       ...datos,
-      id: crypto.randomUUID(),
-      origen: 'libro_de_ventas',
+      id: nuevo.id ?? crypto.randomUUID(),
+      origen: nuevo.origen ?? 'libro_de_ventas',
+      ingresadoEl: nuevo.ingresadoEl ?? null,
       contrasenaDelCliente: null,
       fechaDeContrasena: null,
       fechaProbableDePago: null,
@@ -44,6 +45,10 @@ export class DocumentosEnMemoria implements RepositorioDeDocumentos {
 
   async buscarPorDocumentoDeLibro(documentoId: string): Promise<DocumentoPorCobrar | null> {
     return this.lista.find((documento) => documento.documentoId === documentoId) ?? null;
+  }
+
+  async buscarTodosPorDocumentoDeLibro(documentoId: string): Promise<DocumentoPorCobrar[]> {
+    return this.lista.filter((documento) => documento.documentoId === documentoId);
   }
 
   async buscarPorId(id: string): Promise<DocumentoPorCobrar | null> {
@@ -94,6 +99,7 @@ export class DocumentosEnMemoria implements RepositorioDeDocumentos {
     const documento: DocumentoPorCobrar = {
       id: crypto.randomUUID(),
       origen: 'libro_de_ventas',
+      ingresadoEl: null,
       documentoId: crypto.randomUUID(),
       clase: 'cargo',
       tipo: 'factura',
@@ -193,6 +199,13 @@ export class ConsultasEnMemoria implements ConsultasDeDocumentos {
     if (!documento) return null;
     const saldoCentavos = this.saldos.get(id) ?? (this.saldados.has(id) ? 0 : documento.totalCentavos);
     return { documento, clienteNombre: 'Cliente de prueba', aplicadoCentavos: 0, saldoCentavos };
+  }
+
+  async cargosVigentesDelDocumento(documentoId: string): Promise<FilaDeDocumento[]> {
+    const cargos = this.documentos.lista.filter(
+      (d) => d.documentoId === documentoId && d.clase === 'cargo' && d.estado === 'vigente',
+    );
+    return Promise.all(cargos.map(async ({ id }) => (await this.buscar(id))!));
   }
 
   async listar(filtro: FiltroDeDocumentos): Promise<{ filas: FilaDeDocumento[]; total: number }> {

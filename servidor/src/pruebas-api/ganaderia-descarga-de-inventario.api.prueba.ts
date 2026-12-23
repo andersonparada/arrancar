@@ -202,13 +202,18 @@ describe('suministros de alimento por API', () => {
       `${LOTES}/${loteId}/suministros`,
       suministro({ fecha: '2026-08-01' }),
     );
-    const ajeno = await sinInventario.propietario.post(`${LOTES}/${loteId}/suministros`, suministro());
+    const datosDeAjena = { nombre: 'AjenaInv', usuario: 'propietarioajenainvgan', modulos: MODULOS_CON_INVENTARIO };
+    const ajena = await darDeAltaCuenta(entorno, datosDeAjena);
+    const ajeno = await ajena.propietario.post(`${LOTES}/${loteId}/suministros`, suministro());
+    const sinBodega = await sinInventario.propietario.post(`${LOTES}/${loteId}/suministros`, suministro());
     const mucho = suministro({ articuloId: otroArticulo, cantidad: '1000' });
     const sinExistencia = await cuenta.propietario.post(`${LOTES}/${loteId}/suministros`, mucho);
 
     expect(cero.cuerpo.error.codigo).toBe('suministro_invalido');
     expect(anterior.cuerpo.error.codigo).toBe('suministro_invalido');
     expect(ajeno.estado).toBe(404);
+    // Sin Inventarios el permiso de dar alimento ni siquiera se ofrece.
+    expect(sinBodega.estado).toBe(403);
     expect(sinExistencia.cuerpo.error.codigo).toBe('existencia_negativa');
     expect((await cuenta.propietario.get(`${SUMINISTROS}?loteId=${loteId}`)).cuerpo).toEqual([]);
   });

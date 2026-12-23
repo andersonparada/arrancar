@@ -7,6 +7,9 @@ export const NIVELES_DE_PRUEBA = [
   { desde: '1000.00', aprobadores: 2 },
 ];
 
+/** Las variables de control se cambian con motivo (AB-8). */
+export const MOTIVO = 'Prueba';
+
 /**
  * Pone las variables `bancos.aprobaciones.<nombre>` de la empresa (soporte las cambia con la empresa activa); un valor
  * `null` quita lo puesto y vuelve al predeterminado.
@@ -21,8 +24,8 @@ export async function fijarAprobaciones(
     const ruta = `/api/configuracion/bancos.aprobaciones.${nombre}`;
     const respuesta =
       valor === null
-        ? await entorno.soporte.delete(`${ruta}?nivel=empresa`)
-        : await entorno.soporte.put(ruta, { nivel: 'empresa', valor });
+        ? await entorno.soporte.delete(`${ruta}?nivel=empresa&motivo=${MOTIVO}`)
+        : await entorno.soporte.put(ruta, { nivel: 'empresa', valor, motivo: MOTIVO });
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(204);
   }
 }

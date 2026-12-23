@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DatosTipoDeLabor, TipoDeLabor } from '../../servicios/tipos-de-labor.api';
-import { datosDeTipoDeLabor, edicionDe } from './edicion-de-tipo-de-labor';
+import { datosDeTipoDeLabor, edicionDe, rubroPorActivar } from './edicion-de-tipo-de-labor';
 
 const datos: DatosTipoDeLabor = {
   nombre: 'Registro de prueba',
@@ -20,5 +20,17 @@ describe('ventana de tipos de labor', () => {
 
   it('un registro nuevo empieza sin id', () => {
     expect(edicionDe()).toMatchObject({ abierta: true, id: null });
+  });
+});
+
+describe('rubro que se ofrece activar con la labor', () => {
+  const rubros = [{ id: 'r1', nombre: 'Ensilado', orden: 1, activo: false }];
+  const activa = { activo: true, rubroId: 'r1' };
+
+  it('solo al activar la labor y con su rubro inactivo', () => {
+    expect(rubroPorActivar(activa, false, rubros)?.nombre).toBe('Ensilado');
+    expect(rubroPorActivar(activa, true, rubros)).toBeNull();
+    expect(rubroPorActivar({ ...activa, activo: false }, false, rubros)).toBeNull();
+    expect(rubroPorActivar(activa, false, [{ ...rubros[0]!, activo: true }])).toBeNull();
   });
 });

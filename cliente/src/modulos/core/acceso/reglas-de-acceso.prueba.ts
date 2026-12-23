@@ -45,6 +45,25 @@ describe('reglas de acceso', () => {
     expect(resolverAcceso(ir({ requiereModulo: 'libro-de-compras' }), sesion())).toBe(true);
   });
 
+  it('una ruta que pide otro módulo revisa también el suyo', () => {
+    const modulos = new Set(['inventarios', 'libro-de-compras']);
+    const meta = { permiso: 'inventarios.existencias.ver', requiereModulo: 'libro-de-compras' };
+    const sin = (apagado: string) => sesion({ moduloActivo: (clave) => clave !== apagado });
+    const rechazo = { name: 'sin-permiso', query: { motivo: 'modulo' } };
+
+    expect(resolverAcceso(ir(meta), sin('inventarios'), modulos)).toEqual(rechazo);
+    expect(resolverAcceso(ir(meta), sin('libro-de-compras'), modulos)).toEqual(rechazo);
+    expect(resolverAcceso(ir(meta), sesion(), modulos)).toBe(true);
+  });
+
+  it('`conAlgunModulo` deja entrar con cualquiera y rechaza sin ninguno', () => {
+    const meta = { conAlgunModulo: ['bancos', 'cuentas-por-pagar'] };
+    const con = (...activos: string[]) => sesion({ moduloActivo: (clave) => activos.includes(clave) });
+
+    expect(resolverAcceso(ir(meta), con('cuentas-por-pagar'))).toBe(true);
+    expect(resolverAcceso(ir(meta), con('planilla'))).toEqual({ name: 'sin-permiso', query: { motivo: 'modulo' } });
+  });
+
   it('una ruta con permiso de un módulo apagado dice «módulo apagado», aunque falte el permiso', () => {
     const modulos = new Set(['ganaderia', 'cultivos']);
     const apagada = sesion({ moduloActivo: (clave) => clave !== 'ganaderia', puede: () => false });

@@ -59,6 +59,8 @@ export interface CatalogosDeCultivos {
   cultivos: Cultivo[];
   variedades: Variedad[];
   destinos: Destino[];
+  /** Los cultivos con productos ligados a un destino: en ellos se muestra el «Destino» del ciclo. */
+  cultivosConDestino: string[];
   rubros: Rubro[];
   tiposDeLabor: TipoDeLabor[];
   ciclosParaLabor: CicloParaLabor[];
@@ -79,6 +81,11 @@ export class ApiCatalogosDeCultivos {
   /** Las listas de las ventanas de ciclos, plantaciones y presupuesto, sin pedir permisos de Parcelas ni de los catálogos. */
   obtener() {
     return this.http.obtener<CatalogosDeCultivos>('/cultivos/catalogos');
+  }
+
+  /** La línea de lo que se activó al encender Ganadería; el servidor la entrega una sola vez. */
+  avisoDeGanado() {
+    return this.http.crear<{ aviso: string | null }>('/cultivos/catalogos/aviso-de-ganado');
   }
 }
 

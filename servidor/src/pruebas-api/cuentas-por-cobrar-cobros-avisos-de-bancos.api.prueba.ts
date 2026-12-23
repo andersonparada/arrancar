@@ -135,12 +135,12 @@ describe('reporte de anticipos de servicio vencidos', () => {
     const reporte = await e.propietario.get(RUTA_REPORTE);
 
     expect(reporte.estado, JSON.stringify(reporte.cuerpo)).toBe(200);
-    const ids = reporte.cuerpo.cobros.map((c: { id: string }) => c.id);
+    const ids = reporte.cuerpo.filas.map((fila: { id: string }) => fila.id);
     expect(ids).toContain(vencido);
     expect(ids).not.toContain(futuro);
     expect(ids).not.toContain(deBien);
     expect(reporte.cuerpo.hoy).toBe(HOY);
-    expect(Number(reporte.cuerpo.totalSinFacturar)).toBeGreaterThanOrEqual(250);
+    expect(Number(reporte.cuerpo.total)).toBeGreaterThanOrEqual(250);
   });
 
   it('sin el permiso de reportes de cartera no se ve', async () => {

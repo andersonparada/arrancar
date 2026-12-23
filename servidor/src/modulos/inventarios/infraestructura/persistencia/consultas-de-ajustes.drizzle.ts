@@ -6,8 +6,8 @@ import type { SoporteYFacturaDeLineaDto } from '../../aplicacion/dto/soporte-y-f
 import { soporteYFacturaDeAjuste, soporteYFacturaDeLinea } from '../../aplicacion/dto/soporte-y-factura.dto.js';
 import type { ConsultasDeAjustes, DatosFiscalesParaIva } from '../../aplicacion/puertos/entorno-de-ajustes.js';
 import type { CostoDeFaltante, LineaConFactura } from '../../aplicacion/puertos/soporte-y-factura.js';
-import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { ajustes } from './ajustes.tablas.js';
+import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { articulos } from './articulos.tablas.js';
 import { bodegas } from './bodegas.tablas.js';
 import { documentos } from './documentos.tablas.js';
@@ -37,10 +37,17 @@ function condiciones(filtros: FiltrosDeAjustes): SQL[] {
 
 const cabeceras = () =>
   transaccionEnCurso()
-    .select({ ajuste: ajustes, bodegaNombre: bodegas.nombre, documentoId: documentos.id })
+    .select({
+      ajuste: ajustes,
+      bodegaNombre: bodegas.nombre,
+      documentoId: documentos.id,
+      nombres: usuarios.nombres,
+      apellidos: usuarios.apellidos,
+    })
     .from(ajustes)
     .innerJoin(bodegas, eq(bodegas.id, ajustes.bodegaId))
-    .leftJoin(documentos, eq(documentos.ajusteId, ajustes.id));
+    .leftJoin(documentos, eq(documentos.ajusteId, ajustes.id))
+    .leftJoin(usuarios, eq(usuarios.id, ajustes.aprobadoPor));
 
 type Cabecera = Awaited<ReturnType<typeof cabeceras>>[number];
 
@@ -86,6 +93,13 @@ function datosDeLaLinea({ linea, resueltaPorNombre: _quien, ...nombres }: FilaDe
   };
 }
 
+/** Quién aprobó y si fue la misma persona que anuló la venta. */
+const aprobacionDe = ({ ajuste, nombres, apellidos }: Cabecera) => ({
+  aprobadoEn: ajuste.aprobadoEn?.toISOString() ?? null,
+  aprobadoPorNombre: nombres ? `${nombres} ${apellidos ?? ''}`.trim() : null,
+  autoaprobada: ajuste.origen === 'venta_anulada' && ajuste.aprobadoPor === ajuste.creadoPor,
+});
+
 /** Lo que se necesita de todo el ajuste para armar cada una de sus líneas. */
 interface DatosDelAjuste {
   regimenDeIva: string | null;
@@ -111,6 +125,7 @@ function lineasDto({ ajuste }: Cabecera, filas: readonly FilaDeLinea[], datos: D
 function aAjusteDto(cabecera: Cabecera, { lineas, delAjuste }: ReturnType<typeof lineasDto>): AjusteDto {
   const { ajuste, bodegaNombre, documentoId } = cabecera;
   return {
+    ...aprobacionDe(cabecera),
     id: ajuste.id,
     numero: ajuste.numero,
     fecha: ajuste.fecha,
@@ -120,7 +135,6 @@ function aAjusteDto(cabecera: Cabecera, { lineas, delAjuste }: ReturnType<typeof
     conteoId: ajuste.conteoId,
     estado: ajuste.estado,
     observaciones: ajuste.observaciones,
-    aprobadoEn: ajuste.aprobadoEn?.toISOString() ?? null,
     rechazadoEn: ajuste.rechazadoEn?.toISOString() ?? null,
     motivoDeRechazo: ajuste.motivoDeRechazo,
     motivoDeAnulacion: ajuste.motivoDeAnulacion,

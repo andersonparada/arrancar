@@ -144,3 +144,14 @@ export class PeriodoDeAplicacionDeclarado extends ReglaDeNegocioInfringida {
 export class PeriodoDeAplicacionInvalido extends DatoInvalido {
   readonly codigo = 'periodo_de_aplicacion_invalido';
 }
+
+/** Al ingresar la factura a la cartera, el cargo entró ya sin esta retención: subirla dejaría a la cartera de más. */
+export class RetencionDescontadaAlIngresar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'retencion_descontada_al_ingresar';
+
+  constructor() {
+    super(
+      'Esta retención ya se descontó al ingresar la factura a la cartera y no se puede subir: anúlela, ingrese lo que vuelve a «Por cobrar sin cartera» e infórmela de nuevo.',
+    );
+  }
+}

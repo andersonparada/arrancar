@@ -23,7 +23,7 @@ const { deshacer } = props.divisiones;
     v-else-if="!divisiones.divisiones.value.length"
     :icono="Scissors"
     titulo="Este ciclo no se ha dividido"
-    descripcion="Cuando una parte del ciclo cambia de destino (por ejemplo, silo y grano), use «Dividir» para pasarla a un ciclo nuevo con su parte del costo."
+    descripcion="Cuando una parte del ciclo cambia de destino (por ejemplo, elote y grano), use «Dividir» para pasarla a un ciclo nuevo con su parte del costo."
   />
   <ul v-else class="grid gap-3 md:grid-cols-2">
     <li v-for="division in divisiones.divisiones.value" :key="division.id">

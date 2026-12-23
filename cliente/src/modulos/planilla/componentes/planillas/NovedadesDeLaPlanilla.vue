@@ -8,6 +8,7 @@ import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/cor
 import type { Intercambio } from '@/modulos/core/composables/intercambio/usar-intercambio';
 import { novedadesVigentes, textoDeNovedad } from '../../composables/novedades/texto-de-novedad';
 import type { Novedad } from '../../servicios/novedades.api';
+import EtiquetaDeCuadrilla from '../novedades/EtiquetaDeCuadrilla.vue';
 import ExcelDeNovedades from './ExcelDeNovedades.vue';
 
 /**
@@ -61,9 +62,10 @@ const cifra = (valor: string | null): string => (valor === null ? '' : formatear
           <span class="block text-tierra-600 dark:text-tierra-300">
             {{ textoDeNovedad(novedad, novedad.clase === 'monto' ? formatearMonto : cifra) }}
           </span>
+          <EtiquetaDeCuadrilla v-if="novedad.jornadaDeCuadrillaId" :jornada-id="novedad.jornadaDeCuadrillaId" />
         </span>
         <BotonBase
-          v-if="puedeAnular"
+          v-if="puedeAnular && !novedad.jornadaDeCuadrillaId"
           variante="fantasma"
           pequeno
           :icono="X"

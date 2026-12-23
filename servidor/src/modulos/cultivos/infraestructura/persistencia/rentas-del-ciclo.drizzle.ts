@@ -1,15 +1,21 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { DevengoDeRenta, RentasDelCiclo } from '../../aplicacion/puertos/renta-en-especie.js';
+import type { DevengoDeRenta, ProductoDelCultivo, RentasDelCiclo } from '../../aplicacion/puertos/renta-en-especie.js';
 import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
 import { unidades } from '../../../inventarios/infraestructura/persistencia/unidades.tablas.js';
 import { asignaciones } from './asignaciones.tablas.js';
+import { bloquearRentasDeUnContrato } from './repositorio-de-asignaciones.drizzle.js';
 import { productosDeCultivo } from './productos-de-cultivo.tablas.js';
 import { rubros } from './rubros.tablas.js';
+import { ultimoArticuloDeRentaDelContrato } from './ultima-renta-del-contrato.drizzle.js';
 
 /** La renta en especie vigente de un ciclo, por contrato, con la seguridad por localidad de quien consulta. */
 export class RentasDelCicloDrizzle implements RentasDelCiclo {
+  bloquearRentasDelContrato(contratoId: string): Promise<void> {
+    return bloquearRentasDeUnContrato(contratoId);
+  }
+
   async contratosConDevengos(cicloId: string): Promise<string[]> {
     const filas = await transaccionEnCurso()
       .selectDistinct({ contratoId: asignaciones.contratoId })
@@ -41,13 +47,20 @@ export class RentasDelCicloDrizzle implements RentasDelCiclo {
     );
   }
 
-  async principalDelCultivo(cultivoId: string) {
-    const [fila] = await transaccionEnCurso()
-      .select({ articuloId: productosDeCultivo.articuloId, precioDeReferencia: productosDeCultivo.precioDeReferencia })
+  productosDelCultivo(cultivoId: string): Promise<ProductoDelCultivo[]> {
+    return transaccionEnCurso()
+      .select({
+        articuloId: productosDeCultivo.articuloId,
+        papel: productosDeCultivo.papel,
+        destinoId: productosDeCultivo.destinoId,
+        precioDeReferencia: productosDeCultivo.precioDeReferencia,
+      })
       .from(productosDeCultivo)
-      .where(and(eq(productosDeCultivo.cultivoId, cultivoId), eq(productosDeCultivo.papel, 'principal')))
-      .limit(1);
-    return fila ?? null;
+      .where(eq(productosDeCultivo.cultivoId, cultivoId));
+  }
+
+  ultimoArticuloDelContrato(contratoId: string): Promise<string | null> {
+    return ultimoArticuloDeRentaDelContrato(contratoId);
   }
 
   async rubroDeArrendamiento(): Promise<string | null> {

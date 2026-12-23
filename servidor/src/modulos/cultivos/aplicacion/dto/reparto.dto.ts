@@ -7,7 +7,8 @@ export interface VistaDeRepartos {
 
 /** Una recomendación o dato que no impide repartir. */
 export interface AvisoDeReparto {
-  codigo: 'base_fuera_de_niif' | 'fecha_movida_a_periodo_abierto' | 'reparto_manual';
+  codigo:
+    'base_fuera_de_niif' | 'fecha_movida_a_periodo_abierto' | 'reparto_manual' | 'divisiones_mayores_que_el_terreno';
   mensaje: string;
   /** La fecha antes de moverla al primer período abierto. */
   fechaOriginal?: string;

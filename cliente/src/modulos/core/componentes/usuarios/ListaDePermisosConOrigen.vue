@@ -69,7 +69,7 @@ const sinEditables = (grupo: GrupoConOrigen) => props.deshabilitado || grupo.per
                 <InsigniaBase v-for="(origen, i) in permiso.origenes" :key="i" :tono="tonoDe(origen.tipo)">{{
                   textoDeOrigen(origen)
                 }}</InsigniaBase>
-                <InsigniaBase v-if="!permiso.moduloActivo" tono="rojo">Módulo inactivo</InsigniaBase>
+                <InsigniaBase v-if="!permiso.moduloActivo" tono="rojo">Falta un módulo</InsigniaBase>
               </span>
             </span>
           </label>

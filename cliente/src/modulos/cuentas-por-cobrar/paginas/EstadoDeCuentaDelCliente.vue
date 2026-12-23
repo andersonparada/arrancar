@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FileMinus2, PiggyBank, Wallet } from 'lucide-vue-next';
+import { FileMinus2, PiggyBank, ScrollText, Wallet } from 'lucide-vue-next';
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
@@ -67,6 +67,20 @@ const volver = {
         @click="router.push({ name: 'cuentas-por-cobrar.saldos-a-favor', query: { clienteId: props.clienteId } })"
       >
         Saldo a favor
+      </BotonBase>
+      <BotonBase
+        v-permiso="'cuentas-por-cobrar.reportes-de-cartera.ver'"
+        variante="secundario"
+        :icono="ScrollText"
+        @click="
+          router.push({
+            name: 'cuentas-por-cobrar.reportes-de-cartera',
+            params: { reporte: 'estado-de-cuenta' },
+            query: { clienteId: props.clienteId },
+          })
+        "
+      >
+        Imprimir o exportar
       </BotonBase>
       <BotonBase
         v-if="conApertura"

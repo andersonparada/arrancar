@@ -1,6 +1,7 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearFechaHora, formatearTexto } from '@/modulos/core/utilidades/formato';
 import type { Ajuste, LineaDeAjuste } from '../../servicios/ajustes.api';
+import { avisoAlAnularUnaReclasificacion } from '../compartido/reclasificacion-anulable';
 import {
   AVISO_SIN_DATOS_FISCALES,
   esCausaExceptuada,
@@ -23,11 +24,25 @@ export function resumenDeLineas(lineas: Pick<LineaDeAjuste, 'cantidad'>[]): stri
   return partes.join(' y ');
 }
 
+const ETIQUETAS_DE_ORIGEN: Record<Ajuste['origen'], string> = {
+  manual: 'Manual',
+  conteo: 'Inventario físico',
+  venta_anulada: 'Por venta anulada',
+};
+
+/** Quien lo aprobó; en una venta anulada es quien autorizó la anulación. */
+function detalleDeLaAprobacion({ origen, aprobadoPorNombre, autoaprobada }: Ajuste): [string, string | null] {
+  const etiqueta = origen === 'venta_anulada' ? 'Autorizó' : 'Aprobado por';
+  if (!aprobadoPorNombre) return [etiqueta, null];
+  return [etiqueta, autoaprobada ? `${aprobadoPorNombre} (autoaprobada)` : aprobadoPorNombre];
+}
+
 /** Lo que muestra la tarjeta de la lista. */
 export const detallesDeLaTarjetaDeAjuste = (ajuste: Ajuste): DetalleDeRegistro[] => [
   { etiqueta: 'Fecha', valor: formatearFecha(ajuste.fecha) },
   { etiqueta: 'Bodega', valor: formatearTexto(ajuste.bodegaNombre) },
   { etiqueta: 'Contenido', valor: resumenDeLineas(ajuste.lineas) },
+  ...(ajuste.origen === 'manual' ? [] : [{ etiqueta: 'Origen', valor: ETIQUETAS_DE_ORIGEN[ajuste.origen] }]),
   ...(ajuste.facturasPendientes ? [{ etiqueta: 'Facturas pendientes', valor: String(ajuste.facturasPendientes) }] : []),
 ];
 
@@ -39,6 +54,8 @@ export function detallesDeLaFichaDeAjuste(ajuste: Ajuste): DetalleDeRegistro[] {
     { etiqueta: 'Estado', valor: ETIQUETAS_DE_ESTADO_DE_AJUSTE[ajuste.estado] },
   ];
   const opcionales: [string, string | null, boolean?][] = [
+    ['Origen', ajuste.origen === 'manual' ? null : ETIQUETAS_DE_ORIGEN[ajuste.origen]],
+    detalleDeLaAprobacion(ajuste),
     ['Aprobado el', ajuste.aprobadoEn ? formatearFechaHora(ajuste.aprobadoEn) : null],
     ['Rechazado el', ajuste.rechazadoEn ? formatearFechaHora(ajuste.rechazadoEn) : null],
     ['Motivo del rechazo', ajuste.motivoDeRechazo, true],
@@ -108,11 +125,17 @@ export function resumenDeSoportes({ faltantesConSoporte, faltantesSinSoporte }: 
   return `Faltantes con soporte: ${con}; sin soporte: ${sin}.`;
 }
 
-/** Lo que se confirma al anular; con factura anotada avisa antes de que la corrección tiene plazo. */
-export function resumenDeAnulacion(ajuste: Ajuste): string {
+/**
+ * Lo que se confirma al anular: el de una venta anulada vuelve a subir la existencia (J-P1) y, con factura anotada, la
+ * corrección tiene plazo.
+ */
+export function resumenDeAnulacionDeAjuste(ajuste: Ajuste): string {
+  const { origen, bodegaNombre: bodega, fecha } = ajuste;
+  const resumen =
+    origen === 'venta_anulada' ? avisoAlAnularUnaReclasificacion({ bodega, fecha }) : RESUMEN_DE_ANULACION;
   const facturadas = ajuste.lineas.filter((linea) => linea.factura.estado === 'anotada').length;
-  if (!facturadas) return RESUMEN_DE_ANULACION;
-  return `${RESUMEN_DE_ANULACION} Tiene factura anotada en ${facturadas} línea(s). Consulte pronto a su contador: la corrección tiene plazo.`;
+  if (!facturadas) return resumen;
+  return `${resumen} Tiene factura anotada en ${facturadas} línea(s). Consulte pronto a su contador: la corrección tiene plazo.`;
 }
 
 /** Los avisos del servidor, el de los faltantes sin número y el de que no hay datos fiscales. */

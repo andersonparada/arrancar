@@ -31,7 +31,13 @@ const PERMISOS_DE_EXCEL = { exportar: 'ganaderia.potreros.exportar' };
     <EstadoVacio
       v-else-if="!p.registros.value.length"
       :icono="Fence"
-      :titulo="p.hayPotreros.value ? 'Esa finca no tiene potreros' : 'Todavía no hay potreros'"
+      :titulo="
+        p.demas.value
+          ? 'Ninguna parcela de pastoreo'
+          : p.hayPotreros.value
+            ? 'Esa finca no tiene potreros'
+            : 'Todavía no hay potreros'
+      "
       descripcion="Los potreros son parcelas de pastoreo: se crean en Parcelas y aquí se anota su pasto, su agua y su capacidad."
     />
     <ul v-else class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -52,6 +58,12 @@ const PERMISOS_DE_EXCEL = { exportar: 'ganaderia.potreros.exportar' };
         </TarjetaDeRegistro>
       </li>
     </ul>
+
+    <div v-if="p.demas.value" class="mt-4 flex justify-center">
+      <BotonBase variante="secundario" :aria-expanded="p.verDemas.value" @click="p.verDemas.value = !p.verDemas.value">
+        {{ p.verDemas.value ? 'Ocultar las demás parcelas' : `Ver las demás parcelas (${p.demas.value})` }}
+      </BotonBase>
+    </div>
 
     <VentanaDePotrero
       v-model="edicion"

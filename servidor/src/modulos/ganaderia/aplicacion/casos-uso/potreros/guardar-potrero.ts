@@ -24,7 +24,10 @@ export class GuardarPotrero {
       await repositorio.guardar({ parcelaId, localidadId: parcela.localidadId, datos });
       const fila = await consultas.obtener(parcelaId);
       const grupos = (await consultas.gruposActuales(parcelaId)).get(parcelaId) ?? [];
-      return conCarga(fila, grupos, await configuracion.kgPorUnidadAnimal(operador));
+      return conCarga(fila, grupos, {
+        kgPorUnidadAnimal: await configuracion.kgPorUnidadAnimal(operador),
+        dePastoreo: await consultas.parcelasDePastoreo(await reloj.hoy(operador)),
+      });
     });
   }
 }

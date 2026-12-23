@@ -1,3 +1,6 @@
+import { ConsultarJornadasDeLaPlanilla } from '../aplicacion/casos-uso/planillas/consultar-jornadas-de-la-planilla.js';
+import { rutasDeJornadasDeLaPlanilla } from '../http/jornadas-de-la-planilla.rutas.js';
+import { JornadasAlAprobarDrizzle } from '../infraestructura/persistencia/jornadas-al-aprobar.drizzle.js';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { ConsultasDeDescuentosDrizzle } from '../infraestructura/persistencia/consultas-de-descuentos.drizzle.js';
 import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/repositorio-de-descuentos.drizzle.js';
@@ -64,9 +67,11 @@ export function rutasDeLasPlanillas(): FastifyPluginAsyncZod {
   const dependencias = dependenciasDeCalculo(planillas);
   const rutasBase = rutasDePlanillasYNovedades(controladorDePlanillas(dependencias), controladorDeNovedades(planillas));
   const rutasDelCalculo = rutasDeCalculo(controladorDeCalculo(dependencias));
+  const rutasDeJornadas = rutasDeJornadasDeLaPlanilla(new ConsultarJornadasDeLaPlanilla(dependencias));
   return async (app) => {
     await app.register(rutasBase);
     await app.register(rutasDelCalculo);
+    await app.register(rutasDeJornadas);
     await app.register(rutasDeNovedadesEnExcelComponidas(planillas));
   };
 }
@@ -131,6 +136,7 @@ function dependenciasDeCalculo(planillas: RepositorioDePlanillasDrizzle): Depend
     provisiones: new RepositorioDeProvisionesDrizzle(),
     politicasContables: new PoliticasContablesEnConfiguracion(new VigenciasDeProvisionesDrizzle()),
     ...cierreDeDescuentos(),
+    jornadas: new JornadasAlAprobarDrizzle(),
   };
 }
 

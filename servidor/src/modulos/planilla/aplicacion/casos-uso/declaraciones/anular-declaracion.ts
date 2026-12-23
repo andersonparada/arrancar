@@ -6,11 +6,8 @@ import { exigirMotivoDePago } from '../../../dominio/pagos/reglas-de-pago.js';
 import type { DeclaracionDto } from '../../dto/declaracion.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import { exigirMontosParaPagar, fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
-import {
-  declaracionParaModificar,
-  RECURSO_DE_DECLARACIONES,
-  type DependenciasDeDeclaraciones,
-} from './dependencias-de-declaraciones.js';
+import { RECURSO_DE_DECLARACIONES, type DependenciasDeDeclaraciones } from './dependencias-de-declaraciones.js';
+import { declaracionParaActuar } from './alcance-de-declaraciones.js';
 import { datosDelEventoDeDeclaracion } from './pagar-declaracion.js';
 import { fichaDeLaDeclaracion, fichaDeLaDeclaracionPorId } from './ficha-de-la-declaracion.js';
 
@@ -41,7 +38,7 @@ export class AnularDeclaracion {
     const motivo = exigirMotivoDePago(datos.solicitud.motivo);
     const { unidadDeTrabajo, declaraciones, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const declaracion = await declaracionParaModificar(declaraciones, datos.declaracionId);
+      const declaracion = await declaracionParaActuar(this.dependencias, operador, datos.declaracionId);
       exigirAnulable(declaracion);
       const fecha = await fechaDeOperacion(this.dependencias, operador, datos.solicitud.fecha);
       const antes = await fichaDeLaDeclaracion(this.dependencias, declaracion, { vista: datos.vista });

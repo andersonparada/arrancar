@@ -6,6 +6,7 @@ import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { usarEliminacion } from '../usar-eliminacion';
 import { apiDestinos, type Destino } from '../../servicios/destinos.api';
 import { datosDeDestino, edicionDe, type EdicionDeDestino } from './edicion-de-destino';
+import { usarAvisoDeGanado } from './usar-aviso-de-ganado';
 
 const SIN_REGISTROS: Destino[] = [];
 
@@ -42,6 +43,7 @@ export function usarDestinos() {
     cargar,
   } = usarCarga(() => apiDestinos.listar(), SIN_REGISTROS, 'No se pudieron cargar los destinos.');
   const ventana = usarVentanaDeDestinos(cargar);
+  usarAvisoDeGanado(cargar);
 
   const { eliminar } = usarEliminacion<Destino>({
     descripcion: (registro) => `el destino «${registro.nombre}»`,

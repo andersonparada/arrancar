@@ -2,6 +2,7 @@ import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import type { ClienteDeCaja } from '../../servicios/pagos-en-caja.api';
+import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
 import { aplicarAlMasViejo } from '../cobros/edicion-de-cobro';
 import { edicionInicialDePago, resumenDelPago, type EdicionDePago, type ResumenDelPago } from './edicion-de-pago';
 import {
@@ -10,6 +11,7 @@ import {
   usarOpcionesDelPago,
   usarPagosDelTurno,
 } from './usar-datos-del-pago';
+import { repartoAutomatico } from './reparto-automatico';
 import { usarEnvioDelPago } from './usar-envio-del-pago';
 
 type Opciones = ReturnType<typeof usarOpcionesDelPago>;
@@ -22,6 +24,32 @@ function elegirPorOmision(edicion: Ref<EdicionDePago>, opciones: Opciones, turno
     edicion.value.turnoId = (pedido ?? (turnos.length === 1 ? turnos[0] : undefined))?.turnoId ?? null;
     edicion.value.medioId = medios.find(({ medio }) => medio === 'efectivo')?.id ?? null;
   });
+}
+
+const paraRepartir = (deuda: Deuda) =>
+  (deuda.deuda.value?.cargos ?? []).map(({ id, fecha, saldo }) => ({ id, fechaEmision: fecha, saldo }));
+
+/** Al escribir cuánto se recibió, se abona por omisión a lo más viejo; lo que el cajero cambia a mano se respeta. */
+function repartirPorOmision(edicion: Ref<EdicionDePago>, deuda: Deuda): void {
+  let anterior: Record<string, string> = {};
+  watch(
+    () => edicion.value.clienteId,
+    () => (anterior = {}),
+  );
+  watch([() => edicion.value.monto, deuda.deuda], ([monto]) => {
+    const nuevo = aplicarAlMasViejo(paraRepartir(deuda), aCentavos(monto) ?? 0);
+    const reparto = repartoAutomatico(edicion.value.aplicado, anterior, nuevo);
+    if (!reparto) return;
+    edicion.value.aplicado = reparto;
+    anterior = reparto;
+  });
+}
+
+/** Lo que debe el cliente elegido, con el abono repartido por omisión. */
+function usarDeudaConReparto(edicion: Ref<EdicionDePago>): Deuda {
+  const deuda = usarDeudaDelCliente(() => edicion.value.clienteId);
+  repartirPorOmision(edicion, deuda);
+  return deuda;
 }
 
 interface DeLaPantalla {
@@ -45,12 +73,7 @@ function accionesDelPago({ edicion, busqueda, deuda, resumen, envio }: DeLaPanta
   }
 
   function repartir(): void {
-    const cargos = (deuda.deuda.value?.cargos ?? []).map(({ id, fecha, saldo }) => ({
-      id,
-      fechaEmision: fecha,
-      saldo,
-    }));
-    edicion.value.aplicado = aplicarAlMasViejo(cargos, resumen.value.recibidoCentavos);
+    edicion.value.aplicado = aplicarAlMasViejo(paraRepartir(deuda), resumen.value.recibidoCentavos);
   }
 
   return { empezarDeNuevo, repartir, elegirCliente: (cliente: ClienteDeCaja) => empezarDeNuevo(cliente.id) };
@@ -84,7 +107,7 @@ export function usarCobroEnCaja(turnoPedido: string | null = null) {
   const opciones = usarOpcionesDelPago();
   elegirPorOmision(edicion, opciones, turnoPedido);
   const busqueda = usarBusquedaDeCliente();
-  const deuda = usarDeudaDelCliente(() => edicion.value.clienteId);
+  const deuda = usarDeudaConReparto(edicion);
   const delTurno = usarPagosDelTurno(() => edicion.value.turnoId);
   const medio = computed(() => opciones.datos.value.medios.find(({ id }) => id === edicion.value.medioId) ?? null);
   const resumen = computed(() => resumenDelPago(edicion.value, deuda.deuda.value?.cargos ?? []));

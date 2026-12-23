@@ -45,9 +45,8 @@ export const retencionesAplicadas = esquemaCuentasPorCobrar.table(
     uniqueIndex('retenciones_aplicadas_retencion_unica')
       .on(t.retencionRecibidaId)
       .where(sql`${t.vigente}`),
-    index('retenciones_aplicadas_cargo_idx')
-      .on(t.cargoId)
-      .where(sql`${t.vigente}`),
+    // Completo: un reporte a una fecha también lee lo que ya no está vigente.
+    index('retenciones_aplicadas_cargo_idx').on(t.cargoId),
     index('retenciones_aplicadas_cobro_idx').on(t.cobroId),
     check('retenciones_aplicadas_monto_positivo', sql`${t.monto} > 0`),
     soloQuetzales('retenciones_aplicadas_solo_quetzales', t),

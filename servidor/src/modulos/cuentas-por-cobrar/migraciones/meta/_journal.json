@@ -134,6 +134,34 @@
       "when": 1798013608289,
       "tag": "0018_cxc_6_turnos_abiertos",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798034912815,
+      "tag": "0019_cxc_7_indices_por_cargo",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798043534978,
+      "tag": "0020_vcj_4j_destino_de_la_mercaderia",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798045602008,
+      "tag": "0021_cxc_1s_origen_sin_auxiliar",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798048824519,
+      "tag": "0022_vcj_8_venta_del_recibo_y_entrega",
+      "breakpoints": true
     }
   ]
 }

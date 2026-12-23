@@ -43,6 +43,10 @@ export class ProductosDeCultivoEnMemoria
     return porCultivo.flat();
   }
 
+  async cultivosConDestino() {
+    return this.productos.some((producto) => producto.destinoId !== null) ? [...this.cultivosExistentes] : [];
+  }
+
   async articulos(ids: readonly string[]) {
     return this.articulosExistentes.filter((articulo) => ids.includes(articulo.id));
   }

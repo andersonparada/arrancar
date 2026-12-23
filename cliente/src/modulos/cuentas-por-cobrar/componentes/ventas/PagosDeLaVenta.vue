@@ -1,0 +1,48 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { Plus } from 'lucide-vue-next';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import type { MedioParaCobrar, PagoEnEdicion } from '../../composables/edicion-de-cobro';
+import FilaDePago from '../FilaDePago.vue';
+
+/**
+ * Las filas de pago, con «otro medio» para repartir. `tope` es lo más que se puede pagar; `exacto` obliga a cubrirlo y
+ * avisa lo que falta.
+ */
+const props = defineProps<{ medios: MedioParaCobrar[]; tope: number; pagado: number; exacto: boolean }>();
+const pagos = defineModel<PagoEnEdicion[]>({ required: true });
+const emit = defineEmits<{ agregar: [monto: number] }>();
+const restante = computed(() => props.tope - props.pagado);
+const enMonto = (centavos: number) => formatearMonto(centavosATexto(Math.abs(centavos)));
+</script>
+
+<template>
+  <div class="space-y-3">
+    <FilaDePago
+      v-for="(pago, indice) in pagos"
+      :key="pago.clave"
+      v-model="pagos[indice]!"
+      :medios="medios"
+      :puede-quitar="pagos.length > 1"
+      @quitar="pagos.splice(indice, 1)"
+    />
+    <BotonBase
+      variante="secundario"
+      class="w-full"
+      :icono="Plus"
+      :deshabilitado="restante <= 0"
+      @click="emit('agregar', restante)"
+    >
+      Agregar otro medio
+    </BotonBase>
+    <p v-if="exacto && restante !== 0" role="status" class="text-sm font-medium text-red-700 dark:text-red-400">
+      {{
+        restante > 0
+          ? `Faltan ${enMonto(restante)} por cubrir.`
+          : `Se pasa por ${enMonto(restante)}: ajuste los montos.`
+      }}
+    </p>
+  </div>
+</template>

@@ -6,6 +6,7 @@ import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opcio
 import { formasDePagoDisponibles, type EdicionDelPago } from '../../composables/descuentos/edicion-de-anticipo';
 import { NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO } from '../../composables/descuentos/textos-de-descuentos';
 import { fechaDeHoy } from '../../composables/cifras/fecha-de-hoy';
+import ElegirConstancia from './ElegirConstancia.vue';
 
 /**
  * De dónde sale el dinero del anticipo. Con transferencia o cheque Bancos lleva el movimiento; en efectivo sin banco solo
@@ -71,8 +72,15 @@ const sinOpciones = computed(
       etiqueta="Quién entrega el efectivo"
       requerido
       :longitud-maxima="150"
-      ayuda="Su nombre queda en el anticipo. Sin banco no hay otro control: pida que la persona firme o ponga huella."
+      ayuda="Su nombre queda en el anticipo."
       :error="errores.pagador"
+    />
+    <ElegirConstancia
+      v-if="pago.forma === 'efectivo_sin_banco'"
+      v-model="pago.constancia"
+      etiqueta="Al recibir el efectivo, la persona"
+      ayuda="Sin banco no hay otro control: guarde el papel firmado o con huella."
+      :error="errores.constancia"
     />
     <CampoTexto
       v-if="pago.forma !== 'efectivo_sin_banco'"

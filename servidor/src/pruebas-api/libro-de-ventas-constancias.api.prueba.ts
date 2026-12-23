@@ -119,7 +119,7 @@ describe('registrar una constancia', () => {
       periodoDeAplicacion: HOY,
       motivoDelPeriodo: 'Lo indicó el contador',
     });
-    await apagarElBloqueo(propietario());
+    await apagarElBloqueo(propietario(), 'Fin de la prueba');
     await reabrir(propietario(), MES_PASADO);
 
     expect(rechazada.cuerpo.error.codigo).toBe('periodo_de_aplicacion_declarado');

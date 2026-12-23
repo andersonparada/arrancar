@@ -155,3 +155,33 @@ describe('entradas_del_articulo', () => {
     expect(sinContexto).toEqual([]);
   });
 });
+
+describe('lo que reemplaza la salida de una venta anulada (VCJ-4j)', () => {
+  const origen = {
+    modulo_de_origen: 'cuentas-por-cobrar',
+    documento_de_origen_id: '6f1e2b0a-1111-4222-8333-944455566677',
+  };
+  const especial = { causa: 'donacion', soporte: 'Acta' };
+
+  it('un documento con origen dice qué salida reemplaza, y uno solo por origen', async () => {
+    await rechaza(
+      insertarDocumento('salida_especial', { ...especial, ...origen }),
+      'documentos_reclasificacion_ligada',
+    );
+    const [relacionado] = await comoPropietario<{ id: string }>(
+      `select id from inventarios.documentos where empresa_id = $1 limit 1`,
+      [e.cuenta.empresaId],
+    );
+    const ligado = { ...especial, ...origen, documento_relacionado_id: relacionado!.id };
+    await insertarDocumento('salida_especial', ligado);
+    const otroAjuste = (await insertarAjuste())[0]!.id;
+    await rechaza(
+      insertarDocumento('ajuste', { ...origen, documento_relacionado_id: relacionado!.id, ajuste_id: otroAjuste }),
+      'documentos_reclasificacion_unica',
+    );
+  });
+
+  it('un ajuste de una venta anulada nunca queda por aprobar', async () => {
+    await rechaza(insertarAjuste({ origen: 'venta_anulada' }), 'ajustes_venta_anulada_aprobado');
+  });
+});

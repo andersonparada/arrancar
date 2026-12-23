@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
-import type { DatosDeDescuento } from './datos-de-descuento.js';
+import type { CierreDelDescuento, DatosDeDescuento } from './datos-de-descuento.js';
 import { propioDeLaClase } from './datos-de-descuento.soporte.js';
 import { DescuentoProgramado } from './descuento-programado.js';
 import {
@@ -15,8 +15,6 @@ import {
   MontoTotalNoSeQuita,
   MontoTotalObligatorio,
 } from './errores-de-descuento.js';
-
-import type { CierreDelDescuento } from './datos-de-descuento.js';
 
 const A_MANO: CierreDelDescuento = { causa: 'manual', abonoId: null };
 const UBICACION = { localidadId: 'loc', grupoDePagoId: 'grupo' };
@@ -56,6 +54,7 @@ const embargo = (cambios: Partial<DatosDeDescuento> = {}): DatosDeDescuento =>
   });
 
 const crear = (datos: DatosDeDescuento) => DescuentoProgramado.crear(EMPRESA, { datos, ubicacion: UBICACION });
+const ANULACION = { fecha: '2026-03-01', usuarioId: 'quien-anula' };
 
 describe('descuento programado: lo escrito', () => {
   it('nace vigente, con la ubicación de la persona', () => {
@@ -66,7 +65,7 @@ describe('descuento programado: lo escrito', () => {
 
   it('un voluntario exige la autorización escrita del trabajador', () => {
     expect(() => crear(prestamo({ autorizacionEscrita: false }))).toThrow(DescuentoSinAutorizacion);
-    expect(() => crear(prestamo({ clase: 'cuota_sindical', autorizacionEscrita: false }))).toThrow(
+    expect(() => crear(prestamo({ clase: 'otro_voluntario', autorizacionEscrita: false }))).toThrow(
       DescuentoSinAutorizacion,
     );
   });
@@ -173,17 +172,16 @@ describe('descuento programado: su ciclo de vida', () => {
 
   it('se anula una vez', () => {
     const descuento = crear(prestamo());
-    descuento.anular('Se capturó por error');
-
+    descuento.anular('Se capturó por error', ANULACION);
     expect(descuento.instantanea().estado).toBe('anulado');
-    expect(() => descuento.anular('Otra vez sin razón')).toThrow(DescuentoYaAnulado);
+    expect(() => descuento.anular('Otra vez sin razón', ANULACION)).toThrow(DescuentoYaAnulado);
   });
 
   it('un descuento terminado es un estado de cierre: no se anula y queda como estaba', () => {
     const descuento = crear(prestamo());
     descuento.terminar('Se pagó por otro medio', A_MANO);
 
-    expect(() => descuento.anular('Se capturó por error')).toThrow(DescuentoYaTerminado);
+    expect(() => descuento.anular('Se capturó por error', ANULACION)).toThrow(DescuentoYaTerminado);
     expect(descuento.instantanea()).toMatchObject({ estado: 'terminado', motivo: 'Se pagó por otro medio' });
   });
 
@@ -200,7 +198,8 @@ describe('descuento programado: su ciclo de vida', () => {
 
   it('al corregir no cambian la persona ni la clase', () => {
     const descuento = crear(prestamo());
-    descuento.corregir(prestamo({ trabajadorId: 'otro', clase: 'cuota_sindical', cuotaCentavos: 30_000 }));
+    const { constancia } = descuento.instantanea();
+    descuento.corregir(prestamo({ trabajadorId: 'otro', clase: 'cuota_sindical', cuotaCentavos: 30_000, constancia }));
 
     expect(descuento.instantanea()).toMatchObject({
       trabajadorId: 't1',
@@ -285,7 +284,7 @@ describe('descuento programado: su ciclo de vida', () => {
 
     it('un anticipo por pagar se puede anular', () => {
       const anticipo = porPagar();
-      anticipo.anular('Se registró por error');
+      anticipo.anular('Se registró por error', ANULACION);
 
       expect(anticipo.instantanea().estado).toBe('anulado');
     });

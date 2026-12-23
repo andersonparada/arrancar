@@ -23,17 +23,6 @@ export class SaldoInicialConCargaCerrada extends ReglaDeNegocioInfringida {
   }
 }
 
-/** El ciclo ya tiene movimientos que no son de su saldo inicial: el saldo de antes se carga primero. */
-export class SaldoInicialConMovimientos extends ReglaDeNegocioInfringida {
-  readonly codigo = 'saldo_inicial_con_movimientos';
-
-  constructor() {
-    super(
-      'El ciclo ya tiene movimientos propios del sistema: el saldo inicial se carga antes que cualquier otro costo.',
-    );
-  }
-}
-
 /** Ya hay saldo del rubro en el ciclo: un rubro se carga una sola vez. */
 export class SaldoInicialDelRubroRepetido extends ReglaDeNegocioInfringida {
   readonly codigo = 'saldo_inicial_del_rubro_repetido';
@@ -49,7 +38,7 @@ export class FechaDeInicioConSaldosDeCultivos extends ReglaDeNegocioInfringida {
 
   constructor(cantidad: number) {
     super(
-      `${cantidad} ciclos de Cultivos tienen saldo inicial con fecha de corte igual o posterior a esa fecha de inicio: corrija esos saldos antes de cambiarla.`,
+      `${cantidad === 1 ? '1 ciclo de Cultivos tiene' : `${cantidad} ciclos de Cultivos tienen`} saldo inicial con fecha de corte igual o posterior a esa fecha de inicio: corrija esos saldos antes de cambiarla.`,
       { cantidad },
     );
   }
@@ -92,7 +81,7 @@ export class CorreccionConCargaCerrada extends ReglaDeNegocioInfringida {
 
   constructor() {
     super(
-      'La carga inicial de la empresa ya se cerró: lo cargado no se corrige desde Cultivos. El ajuste se hace en Contabilidad con una partida.',
+      'La carga inicial de la empresa ya se cerró: lo cargado no se corrige desde Cultivos. El ajuste se hace en la contabilidad con una partida.',
     );
   }
 }
@@ -112,7 +101,7 @@ export class PlantacionNoLigadaALaCarga extends ReglaDeNegocioInfringida {
 
   constructor() {
     super(
-      'Esta plantación pasó a producción desde Cultivos. Si fue un error, use «anular inicio de producción»; si ya no se puede, la corrección es la baja o el ajuste en Activos fijos y una partida en Contabilidad.',
+      'Esta plantación pasó a producción desde Cultivos. Si fue un error, use «anular inicio de producción»; si ya no se puede, la corrección es la baja o el ajuste en Activos fijos y una partida en la contabilidad.',
     );
   }
 }

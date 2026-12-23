@@ -6,6 +6,7 @@ import {
   daAccesoTotal,
   edicionDePermisos,
   gruposConOrigen,
+  catalogoConGuardados,
   hayCambios,
   marcarGrupo,
   origenesDe,
@@ -80,10 +81,26 @@ describe('grupos de permisos', () => {
   });
 
   it('un módulo inactivo se marca para verse en gris y no cuenta en el total', () => {
-    const grupos = gruposConOrigen(catalogo, { roles, edicion, inactivos: new Set(['terceros']) });
+    const grupos = gruposConOrigen(catalogo, { roles, edicion, inactivos: new Set(['terceros.ver']) });
 
     expect(grupos[1]?.permisos[0]?.moduloActivo).toBe(false);
     expect(totalDePermisos(grupos)).toBe(1);
+  });
+
+  it('un permiso guardado al que le falta un módulo se suma a su grupo y «marcar todos» no lo quita', () => {
+    const guardado = { clave: 'bancos.extra', descripcion: 'Extra', modulo: 'bancos', moduloActivo: false };
+    const datos = { roles: [], directos: ['bancos.extra'], efectivos: [{ ...guardado, origenes: [] }] };
+    const conGuardado = { rolIds: [], directos: ['bancos.extra'] };
+
+    const [bancos] = gruposConOrigen(catalogoConGuardados(catalogo, datos), {
+      roles,
+      edicion: conGuardado,
+      inactivos: new Set(['bancos.extra']),
+    });
+    if (!bancos) throw new Error('falta el grupo');
+
+    expect(bancos.permisos.at(-1)).toMatchObject({ clave: 'bancos.extra', marcado: true, moduloActivo: false });
+    expect(marcarGrupo(conGuardado, bancos, false)).toEqual(['bancos.extra']);
   });
 
   it('marcar todos agrega solo los editables y desmarcar quita solo los directos', () => {

@@ -5,8 +5,11 @@ import { entradasDeAplicaciones, rutasDeAplicaciones } from './aplicaciones-del-
 import { entradasDeCobros, rutasDeCobros } from './cobros-del-modulo';
 import { ENTRADAS_DE_PAGOS_EN_CAJA, RUTAS_DE_PAGOS_EN_CAJA } from './pagos-en-caja-del-modulo';
 import { entradasDeSaldos, rutasDeSaldos } from './saldos-del-modulo';
+import { entradasDeReportesDeCartera, rutasDeReportesDeCartera } from './reportes-del-modulo';
+import { ENTRADAS_DE_SIN_CARTERA, RUTAS_DE_SIN_CARTERA } from './sin-cartera-del-modulo';
 import { entradasDeSaldosIniciales, rutasDeSaldosIniciales } from './saldos-iniciales-del-modulo';
 import { ENTRADAS_DE_CAJAS, RUTAS_DE_CAJAS } from './rutas-de-cajas';
+import { ENTRADAS_DE_PEDIDOS, RUTAS_DE_PEDIDOS } from './rutas-de-pedidos';
 import { ENTRADAS_DE_TURNOS, RUTAS_DE_TURNOS } from './rutas-de-turnos';
 import { ENTRADAS_DE_VENTAS, RUTAS_DE_VENTAS } from './rutas-de-ventas';
 import { NOMBRE_CUENTAS_POR_COBRAR, TITULO_SECCION_DE_CREDITO, VENTANAS_CUENTAS_POR_COBRAR } from './textos';
@@ -24,12 +27,15 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
       meta: { permiso: 'cuentas-por-cobrar.turnos.ver', titulo: VENTANAS_CUENTAS_POR_COBRAR.caja.titulo },
     },
     ...RUTAS_DE_VENTAS,
+    ...RUTAS_DE_PEDIDOS,
     ...RUTAS_DE_CAJAS,
     ...RUTAS_DE_TURNOS,
     ...rutasDeCobros,
     ...RUTAS_DE_PAGOS_EN_CAJA,
     ...rutasDeAplicaciones,
     ...rutasDeSaldos,
+    ...rutasDeReportesDeCartera,
+    ...RUTAS_DE_SIN_CARTERA,
     ...rutasDeSaldosIniciales,
     {
       path: '/cuentas-por-cobrar/documentos',
@@ -70,6 +76,7 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
       icono: ShoppingCart,
       entradas: [
         ...ENTRADAS_DE_VENTAS,
+        ...ENTRADAS_DE_PEDIDOS,
         ...ENTRADAS_DE_TURNOS,
         ...ENTRADAS_DE_CAJAS,
         {
@@ -91,6 +98,8 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
           seccion: 'operacion',
           permiso: 'cuentas-por-cobrar.documentos.ver',
         },
+        ...entradasDeReportesDeCartera,
+        ...ENTRADAS_DE_SIN_CARTERA,
         // generador: menu
       ],
     },

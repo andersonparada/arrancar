@@ -21,5 +21,7 @@ export const ENTRADAS_DE_SUMINISTROS: EntradaMenu[] = [
     icono: Wheat,
     seccion: 'operacion',
     permiso: 'ganaderia.suministros.ver',
+    // El alimento sale de una bodega: sin Inventarios no hay qué dar (lo ya anotado se ve por su ruta).
+    requiereModulo: 'inventarios',
   },
 ];

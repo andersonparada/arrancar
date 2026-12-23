@@ -12,7 +12,7 @@ export class ApiFunciones {
   }
 
   cambiar(cambio: CambioDeFunciones) {
-    return this.http.reemplazar<Funciones>(RUTA, cambio);
+    return this.http.reemplazar<Funciones & { avisos?: string[] }>(RUTA, cambio);
   }
 }
 

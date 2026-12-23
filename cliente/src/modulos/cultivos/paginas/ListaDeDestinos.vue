@@ -27,6 +27,13 @@ const { registros, cargando, intercambio, edicion, enviando, errores, abrir, gua
       <BotonBase v-permiso="'cultivos.cultivos.crear'" :icono="Plus" @click="abrir()">{{ ventana.nuevo }}</BotonBase>
     </EncabezadoPagina>
 
+    <p
+      v-if="registros.some(({ activo }) => !activo)"
+      v-permiso="'cultivos.cultivos.editar'"
+      class="mb-4 text-sm text-tierra-600 dark:text-tierra-300"
+    >
+      ¿Corta para silo o forraje? Active ese destino: ábralo con «Editar» y encienda «Activo».
+    </p>
     <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
     <EstadoVacio
       v-else-if="!registros.length"

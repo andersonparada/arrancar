@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, getTableColumns, gte, isNull, lt, lte, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, getTableColumns, gte, isNull, lte, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -176,16 +176,6 @@ export class ConsultasDeCobrosDrizzle implements ConsultasDeCobros {
 
   origenDeVentaDe(cobroIds: readonly string[]): Promise<Map<string, OrigenDeVentaDelCobro>> {
     return origenDeVentaDeLosCobros(cobroIds);
-  }
-
-  async anticiposDeServicioVencidos(hoy: string): Promise<FilaDeCobro[]> {
-    const donde = and(
-      eq(cobros.estado, 'vigente'),
-      eq(cobros.naturalezaDeAnticipo, 'servicio'),
-      lt(cobros.fechaPactadaDePrestacion, hoy),
-    );
-    const filas = await this.seleccionar(donde).orderBy(asc(cobros.fechaPactadaDePrestacion), asc(cobros.numero));
-    return filas.map(aFila).filter(({ saldoAFavorCentavos }) => saldoAFavorCentavos > 0);
   }
 
   private seleccionar(donde: SQL | undefined) {

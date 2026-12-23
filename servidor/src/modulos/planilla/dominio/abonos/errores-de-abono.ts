@@ -88,8 +88,14 @@ export class AnulaQuienAbono extends ReglaDeNegocioInfringida {
 export class PlanillaConDescuentoCondonado extends ReglaDeNegocioInfringida {
   readonly codigo = 'planilla_con_descuento_condonado';
 
-  constructor() {
-    super('Un descuento de esta planilla se condonó después, por eso no se puede anular. Consulte a su contador');
+  constructor(causa: 'condonacion' | 'anulacion') {
+    super(
+      causa === 'condonacion'
+        ? 'Un descuento de esta planilla se condonó después, por eso no se puede anular. Si se condonó por error, anule ' +
+            'primero la condonación, en el descuento de la persona; si otra planilla aprobada ya la tomó, anule antes esa ' +
+            'planilla. Si de verdad se le perdonó, deje la condonación como está y consulte a su contador'
+        : 'Un descuento de esta planilla se anuló después, por eso la planilla no se puede anular. Consulte a su contador',
+    );
   }
 }
 
@@ -148,8 +154,11 @@ export class ReintegroInvalido extends DatoInvalido {
 export class ReintegroExcedeLoDescontado extends ReglaDeNegocioInfringida {
   readonly codigo = 'reintegro_excede_lo_descontado';
 
-  constructor(maximo: string) {
-    super(`Solo se pueden reintegrar Q${maximo} de este descuento. Para más, anule la planilla que lo descontó.`);
+  constructor(maximo: string, condonado = false) {
+    const antes = condonado ? ' Si se condonó por error, anule primero la condonación.' : '';
+    super(
+      `Solo se pueden reintegrar Q${maximo} de este descuento. Para más, anule la planilla que lo descontó.${antes}`,
+    );
   }
 }
 
@@ -169,12 +178,16 @@ export class PlanillaConReintegro extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Quien registra no paga en el acto cuando la empresa bloquea la separación de funciones. */
+export const MENSAJE_DE_SEPARACION_DEL_REINTEGRO =
+  'Quien registra un reintegro no lo paga: elija «Dejarlo por pagar» para que lo pague otra persona.';
+
 /** La empresa pidió una segunda persona para ese pago: el reintegro no sale al momento. */
 export class ReintegroRequiereAprobacion extends ReglaDeNegocioInfringida {
   readonly codigo = 'reintegro_requiere_aprobacion_en_bancos';
 
-  constructor() {
-    super('Bancos pide aprobación para este pago. Puede devolverlo con la próxima planilla');
+  constructor(mensaje = 'Bancos pide aprobación para este pago. Puede devolverlo con la próxima planilla') {
+    super(mensaje);
   }
 }
 

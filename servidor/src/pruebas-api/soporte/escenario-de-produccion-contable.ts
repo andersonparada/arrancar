@@ -130,6 +130,6 @@ export async function armarProduccionContable(entorno: EntornoApi, sufijo: strin
 
   return {
     ...{ e, propietario, cuentas, bodegaId, insumoId, maizId, enlazar, nuevoCiclo, aplicar, anular, saldos },
-    ...{ hechosDe, hechosConErrorDeActivos, plantacionConCosto },
+    ...{ hechosDe, hechosConErrorDeActivos, plantacionConCosto, referencias, rubroId },
   };
 }

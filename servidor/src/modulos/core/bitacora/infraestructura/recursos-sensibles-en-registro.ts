@@ -10,4 +10,8 @@ export class RecursosSensiblesEnRegistro implements RecursosSensibles {
   ocultaExistencia(recurso: string): boolean {
     return obtenerRegistroModulos().ocultaLaExistenciaDelRecurso(recurso);
   }
+
+  exigeVerTodo(recurso: string): boolean {
+    return obtenerRegistroModulos().recursoExigeVerTodo(recurso);
+  }
 }

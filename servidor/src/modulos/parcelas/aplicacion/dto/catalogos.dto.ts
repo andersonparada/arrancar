@@ -21,6 +21,22 @@ export interface CatalogosDeContratosDto {
   localidades: OpcionDeCatalogoDto[];
   contrapartes: OpcionDeCatalogoDto[];
   parcelas: ParcelaParaElegirDto[];
+  articulos: ArticuloParaElegirDto[];
+  unidades: UnidadParaElegirDto[];
+}
+
+/** Un artículo de Inventarios para la renta en especie: su unidad base es la que se propone. */
+export interface ArticuloParaElegirDto {
+  id: string;
+  codigo: string;
+  nombre: string;
+  unidadBaseId: string;
+}
+
+export interface UnidadParaElegirDto {
+  id: string;
+  nombre: string;
+  simbolo: string;
 }
 
 /** Una parcela activa para marcarla en un contrato, sin pedir el permiso de ver parcelas. */

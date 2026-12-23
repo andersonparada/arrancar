@@ -7,7 +7,7 @@ import { CancelarAperturas } from '../aplicacion/casos-uso/apertura/cancelar-ape
 import type { DependenciasDeApertura } from '../aplicacion/casos-uso/apertura/dependencias-de-apertura.js';
 import { RevisarCierreDeCarga } from '../aplicacion/casos-uso/apertura/revisar-cierre-de-carga.js';
 import { VistaPreviaDeAperturas } from '../aplicacion/casos-uso/apertura/vista-previa-de-aperturas.js';
-import { AperturasEnMemoria, SaldosDeModulosFijos } from './dobles-de-apertura.js';
+import { AperturasEnMemoria, ModulosApagadosFijos, SaldosDeModulosFijos } from './dobles-de-apertura.js';
 import { CuentasDeLineasEnMemoria } from './dobles-de-partidas.js';
 import { armarEscenarioDeHechos, operador } from './escenario-de-hechos.soporte.js';
 
@@ -40,6 +40,7 @@ export const saldosDeCuentasPorPagar = (): SaldosDeAuxiliares => ({
 export async function armarEscenarioDeApertura() {
   const base = await armarEscenarioDeHechos();
   const saldos = new SaldosDeModulosFijos();
+  const modulosApagados = new ModulosApagadosFijos();
   const puente = await base.crearDetalle({ codigo: '1.4', nombre: 'Puente de apertura' });
   const retenciones = await base.crearDetalle({ codigo: '1.6', nombre: 'Retenciones de apertura' });
   const capital = await base.crearDetalle({ codigo: '1.9', nombre: 'Capital' });
@@ -60,6 +61,7 @@ export async function armarEscenarioDeApertura() {
     enlaces: base.enlaces,
     saldos,
     apertura,
+    modulosApagados,
   };
   const armar = new ArmarAperturas(dependencias);
   const cancelar = new CancelarAperturas(dependencias);
@@ -67,6 +69,7 @@ export async function armarEscenarioDeApertura() {
     ...base,
     saldos,
     apertura,
+    modulosApagados,
     cuentasDeApertura: { puente, retenciones, capital },
     armar,
     cancelar,

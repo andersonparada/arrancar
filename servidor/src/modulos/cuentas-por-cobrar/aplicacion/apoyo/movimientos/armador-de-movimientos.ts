@@ -9,7 +9,7 @@ import type { Turno } from '../../../dominio/turno.js';
 import type { SolicitudDeMovimiento } from '../../dto/movimiento.dto.js';
 import { datosDeLaCompra } from './compra-desde-caja.js';
 import { CORRELATIVO_DE_MOVIMIENTOS, type DependenciasDeMovimientos } from './dependencias-de-movimientos.js';
-import { hashDeMovimiento } from './hash-de-operaciones-de-caja.js';
+import { hashDeMovimiento, hashDelContenidoDelMovimiento } from './hash-de-operaciones-de-caja.js';
 
 /** Lo que ya se calculó de la solicitud antes de crear el movimiento. */
 interface Preparado {
@@ -46,6 +46,7 @@ function datosDelMovimiento(
     fotoArchivoId,
     movimientoRelacionadoId: null,
     claveDeIdempotencia,
+    hashDelContenido: claveDeIdempotencia ? hashDelContenidoDelMovimiento(solicitud) : null,
     topeDeGastoEnCentavos: tope,
   };
 }

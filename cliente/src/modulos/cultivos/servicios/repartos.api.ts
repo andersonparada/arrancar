@@ -4,7 +4,8 @@ export type BaseDeReparto = 'superficie_util_por_dias' | 'solo_sembrado' | 'manu
 
 /** Una recomendación del servidor que no impide repartir. */
 export interface AvisoDeReparto {
-  codigo: 'base_fuera_de_niif' | 'fecha_movida_a_periodo_abierto' | 'reparto_manual';
+  codigo:
+    'base_fuera_de_niif' | 'fecha_movida_a_periodo_abierto' | 'reparto_manual' | 'divisiones_mayores_que_el_terreno';
   mensaje: string;
   fechaOriginal?: string;
 }

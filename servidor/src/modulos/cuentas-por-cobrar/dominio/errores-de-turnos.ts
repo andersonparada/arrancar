@@ -36,8 +36,8 @@ export class ResponsableSinAccesoALaCaja extends ReglaDeNegocioInfringida {
 export class AutorizacionRequerida extends ReglaDeNegocioInfringida {
   readonly codigo = 'autorizacion_requerida';
 
-  constructor() {
-    super('Abrir el turno a nombre de otra persona exige que ella acepte con su usuario y contraseña.');
+  constructor(mensaje = 'Abrir el turno a nombre de otra persona exige que ella acepte con su usuario y contraseña.') {
+    super(mensaje);
   }
 }
 
@@ -45,8 +45,12 @@ export class AutorizacionRequerida extends ReglaDeNegocioInfringida {
 export class AutorizacionInvalida extends ReglaDeNegocioInfringida {
   readonly codigo = 'autorizacion_invalida';
 
-  constructor() {
-    super('La autorización no es válida para esta operación, ya se usó o venció: pídala de nuevo.');
+  /** Con `accion`, la pantalla sabe cuál descartar y volver a pedir. */
+  constructor(accion?: string) {
+    super(
+      'La autorización no es válida para esta operación, ya se usó o venció: pídala de nuevo.',
+      accion ? { accion } : undefined,
+    );
   }
 }
 

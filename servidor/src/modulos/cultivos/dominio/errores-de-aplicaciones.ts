@@ -36,15 +36,3 @@ export class AplicacionYaAnulada extends ReglaDeNegocioInfringida {
     super('La aplicación ya está anulada.');
   }
 }
-
-/**
- * Un recálculo de la aplicación llegó con su ciclo cerrado y pasó desde la variación a un ciclo que salió de él: anularla
- * descuadraría el auxiliar. Rechazo temporal (respuesta del 2026-12-22); CU-CT-c lo quita.
- */
-export class AplicacionConRecalculoRepartido extends ReglaDeNegocioInfringida {
-  readonly codigo = 'aplicacion_con_recalculo_repartido';
-
-  constructor() {
-    super('Un recálculo de esta aplicación ya se repartió a otro ciclo. Todavía no se puede anular.');
-  }
-}

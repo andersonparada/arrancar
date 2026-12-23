@@ -97,9 +97,10 @@ export class PlanillasEnMemoria implements RepositorioDePlanillas, ConsultasDePl
 }
 
 function novedadADto(novedad: Novedad): NovedadDto {
-  const { id, empresaId, documentoDeOrigenId, ...datos } = novedad.instantanea();
+  const { id, empresaId, documentoDeOrigenId, asistenteId, ...datos } = novedad.instantanea();
   return {
     ...datos,
+    jornadaDeCuadrillaId: null,
     id: id.valor,
     localidadId: datos.localidadId,
     periodoDePrestacion: datos.periodoDePrestacion ?? null,
@@ -120,6 +121,8 @@ export class NovedadesEnMemoria implements RepositorioDeNovedades, ConsultasDeNo
   async agregarVarias(novedades: Novedad[]): Promise<void> {
     for (const novedad of novedades) this.registros.set(novedad.id.valor, novedad);
   }
+
+  async bloquearPersonas(): Promise<void> {}
 
   async guardar(novedad: Novedad): Promise<void> {
     this.registros.set(novedad.id.valor, novedad);

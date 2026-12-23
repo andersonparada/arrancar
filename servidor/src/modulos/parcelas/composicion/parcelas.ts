@@ -2,6 +2,7 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import { opcionesDe } from '../../core/intercambio/aplicacion/columnas.js';
 import { crearIntercambio } from '../../core/intercambio/contexto.js';
 import { validadorDeZod } from '../../core/intercambio/http/rutas-de-intercambio.js';
+import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
 import { rutasDelModulo } from '../../core/modulos-sistema/rutas-del-modulo.js';
 import { AbrirPlanoDeMedicion, SubirPlanoDeMedicion } from '../aplicacion/casos-uso/mediciones/archivo-de-medicion.js';
 import { AnularMedicion } from '../aplicacion/casos-uso/mediciones/anular-medicion.js';
@@ -27,6 +28,7 @@ import { ParcelasControlador } from '../http/parcelas.controlador.js';
 import { columnasDeParcelas } from '../http/parcelas.columnas.js';
 import { esquemaParcelaEnExcel } from '../http/parcelas.esquemas-excel.js';
 import { rutasParcelas } from '../http/parcelas.rutas.js';
+import { ArbolDeSuperficieDrizzle } from '../infraestructura/persistencia/arbol-de-superficie.drizzle.js';
 import { AvisosDeParcelaEnMediador } from '../infraestructura/avisos-de-parcela-en-mediador.js';
 import { ConfiguracionDeParcelasEnConfiguracion } from '../infraestructura/configuracion-de-parcelas-en-configuracion.js';
 import { ConsultasDeCatalogosDrizzle } from '../infraestructura/persistencia/consultas-de-catalogos.drizzle.js';
@@ -60,6 +62,7 @@ export const dependenciasDeParcelas = () => ({
   usos: new RepositorioUsosDrizzle(),
   consultasDeUsos: new ConsultasUsosDrizzle(),
   consultasDeContratos: new ConsultasContratosDrizzle(),
+  arbolDeSuperficie: new ArbolDeSuperficieDrizzle(),
   configuracion: new ConfiguracionDeParcelasEnConfiguracion(),
   avisos: new AvisosDeParcelaEnMediador(),
 });
@@ -112,7 +115,12 @@ function rutasDeCatalogosDeParcelas(dependencias: ReturnType<typeof dependencias
       consultasDeTipos: new ConsultasTiposDeParcelaDrizzle(),
       repositorioDeTipos: new RepositorioTiposDeParcelaDrizzle(),
     }),
-    new ObtenerCatalogosDeContratos({ unidadDeTrabajo, consultas }),
+    new ObtenerCatalogosDeContratos({
+      unidadDeTrabajo,
+      consultas,
+      configuracion: dependencias.configuracion,
+      modulosActivos: new ModulosActivosDeLaCuentaEnRegistro(),
+    }),
     new ObtenerLocalidadesDeReportes({ unidadDeTrabajo, consultas }),
   );
 }

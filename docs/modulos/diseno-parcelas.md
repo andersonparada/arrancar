@@ -146,7 +146,10 @@ localidad (empresas.localidades: «Finca El Carmen»)
 - **Superficie de la madre**: la suma de la superficie total de las hijas activas que pase la de la madre es un
   **aviso, no un bloqueo** (dictamen §2). Una madre sin medición propia muestra la suma de sus hijas.
 - **Uso en varios niveles**: se permite, pero los reportes de superficie por uso cuentan solo las **hojas** (parcelas
-  sin hijas activas) para no contar dos veces; si una madre con hijas tiene uso vigente, la ficha lo avisa.
+  sin hijas activas) para no contar dos veces; si una madre con hijas tiene uso vigente, la ficha lo avisa. Ese uso no
+  sobra: en la superficie cultivable con la que se reparten los costos comunes de la finca
+  (`diseno-centros-de-costo.md` §4.1) vale para la tierra sin dividir y lo heredan las hijas sin período propio, así que
+  el aviso no pide cerrarlo ni pasarlo a las hijas.
 
 ### 3.3 Superficie y unidades (dictamen §2)
 
@@ -523,6 +526,10 @@ regla de §3.5 **[C-5]**: `not inscrito and (clase = 'usufructo' or (clase in ('
 (art. 1576) salen del mismo cálculo (`dominio/aviso-de-inscripcion.ts`), que en SQL se repite solo para filtrar la lista
 y el reporte.
 
+**CU-5de (hecho, 2026-12-22):** se suman `articulo_id` y `unidad_de_especie_id`, los dos nulos y con llave compuesta a
+`inventarios.articulos` e `inventarios.unidades`. Acompañan a `producto` y `unidad_de_especie`, que se quedan, y sirven para que
+Cultivos compare al devengar. Detalle en `diseno-cultivos.md`, «CU-5de: diseño de datos (2026-12-22)».
+
 ### 5.9 `parcelas.parcelas_de_contratos`
 
 `(contrato_id, parcela_id)` PK; `empresa_id`, `localidad_id`; FK compuestas `(contrato_id, empresa_id, localidad_id) →
@@ -570,6 +577,8 @@ traslapan (aviso, no bloqueo: puede haber subarriendos o contratos sobre porcion
 - **Sin datos que convertir** (tablas nuevas; la base de desarrollo no tiene nada que migrar) y **sin migración de
   permisos** (todos nuevos: el rol con acceso total los recibe solo). Los correlativos no necesitan fila previa.
 - La prueba `llaves-entre-esquemas` acepta las llaves de Parcelas a `empresas` (esencial), `core` y `terceros` (directo).
+- **CU-5de (hecho, 2026-12-22):** `0007_cu5de_articulo_y_unidad`. Parcelas declara `usaTablasDe: ['inventarios']` para las dos llaves
+  nuevas del contrato; eso no obliga a activar Inventarios.
 
 ## 6. Reglas (un caso de uso por acción)
 
@@ -761,6 +770,7 @@ de Activos fijos (AF-P23).
 | `parcelas.contratos.meses_para_inscribir` | instalación | `36` | Aviso de inscripción; se suma a la fecha de inicio y se compara por fecha (V-3) |
 | `parcelas.contratos.meses_de_anticipo_para_inscribir` | instalación | `12` | Idem |
 | `parcelas.contratos.dias_de_aviso_de_renta` | empresa, instalación | `15` | «Por vencer» en la lista y el reporte |
+| `parcelas.contratos.pedir_articulo` (CU-5de) | empresa, instalación | `opcional` | Si un contrato con renta en especie pide el artículo y la unidad de Inventarios (`opcional`, `obligatorio`, `no_pedir`); `publica: true` |
 
 Los factores de unidades son también `publica: true` para que el cliente convierta en vivo con la misma lógica (la
 función pura se comparte copiándola en `cliente/.../edicion-de-superficie.ts` con las mismas pruebas).
@@ -819,7 +829,7 @@ Respetan el alcance por localidad; el encabezado dice «Solo las localidades asi
 | Tipos de parcela | Administración | Sí | Sí |
 | Parcelas | Administración | Sí: una fila por parcela con localidad (nombre), código de la madre (en el mismo archivo, ordenado por nivel, o ya cargada), tipo, tenencia, cifra y unidad de la medición inicial, útil, uso vigente con su fecha, punto, inmuebles por nombre separados por «;» | Sí |
 | Usos históricos | Administración (desde Parcelas) | Sí: código de parcela, uso, detalle, desde, hasta | Con el de Parcelas no (el historial va en el reporte) |
-| Contratos de tenencia | Administración | Sí: una fila por contrato; contraparte por NIT o nombre; parcelas por código separadas por «;»; el calendario se genera | Sí |
+| Contratos de tenencia | Administración | Sí: una fila por contrato; contraparte por NIT o nombre; parcelas por código separadas por «;»; el calendario se genera. CU-5de suma dos columnas opcionales: el artículo y la unidad de Inventarios | Sí |
 | Rentas | Operación | No | No (va en el reporte) |
 | Reportes | Reportes | No | Sí |
 
@@ -877,6 +887,12 @@ nulas se crean igual en su tabla).
 PA-0ac, PA-0b (cuando lleguen PA-20 y PA-21) y PA-1 (cuando llegue PA-23). AF-P23 tiene que entrar **antes que AF-5**
 (el cierre de Activos fijos es el primero que lee el tope del inmueble). Ningún pendiente de §18.1 bloquea un paso: todos
 afectan textos de aviso o umbrales configurables.
+
+**MOD-VIS-2 (servidor, 2026-12-23; dictamen del agrónomo).** Los tipos de parcela se ofrecen en el orden Lote, Parcela,
+Tablón, Cuadro, Potrero, Bosque (los que agregue la empresa van después, por nombre; las ya sembradas también), y el
+módulo se describe «Las fincas y sus parcelas», sin nombrar potreros. «Potrero», «Pastoreo» y los contratos otorgados se
+quedan aunque no haya Ganadería. **Cliente (2026-12-23):** textos «Las fincas y sus parcelas» y neutros en contratos y
+cuotas; el selector de tipo del formulario de parcela usa el mismo orden sugerido.
 
 ## 17. Preguntas para el usuario
 

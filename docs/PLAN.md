@@ -348,6 +348,10 @@ copiarse fuera. Lo mínimo es copiar `mensuales/` cada mes (los diarios, si se p
 Cada cierto tiempo hay que **probar una restauración**
 (`pg_restore -d <base> archivo.dump`) y comprobar que la copia externa abre.
 
+**Nunca restaure con `--no-privileges` ni `-x`**: las funciones que corren como el dueño quedarían abiertas a cualquiera y la
+aplicación perdería sus permisos. El rol `arrancar_app` debe existir antes de restaurar. **Después de restaurar, corra el
+migrador antes de abrir la app** (el contenedor `app` lo hace al arrancar; `docs/modulos/diseno-rls-de-core.md`, R-6 §7).
+
 **Restaurar solo los datos** en una base ya migrada (no un `pg_restore` completo) hace correr los disparadores: por
 ejemplo `cuentas_por_cobrar.preparar_empresa` crearía la fila de funciones y la caja directa antes del `COPY` y este
 chocaría con su llave primaria. Se hace como dueño de la base y con `pg_restore --data-only --disable-triggers`, o se
@@ -1238,8 +1242,8 @@ and idp = 0)`). `tipo_dte_de_la_familia` y `muestra_segun_motivo` ya servían ta
   rectificación con su foto de totales en jsonb y la diferencia). Cambios al diseño por lo que decidió el usuario: el
   número del formulario y la fecha de presentación son **opcionales** (sin fecha vale hoy; sin formulario se propone el del
   régimen del período) y el bloqueo es **por empresa**. **Dónde vive el ajuste:** en la configuración
-  `libro-de-compras.periodos.control_de_declarados` (niveles empresa e instalación, pública), como decía el diseño: así soporte
-  puede fijarlo para todas las empresas y no hace falta una tabla más; quién y cuándo salen de `core.configuraciones`
+  `libro-de-compras.periodos.control_de_declarados` (solo empresa, `auditada` desde AUD-1, 2026-12-23; pública): no hace
+  falta una tabla más; quién y cuándo salen de `core.configuraciones`
   (`actualizado_por`/`actualizado_en`) y el motivo, de la auditoría `corregir`. `ControlDePeriodos` ya bloquea (`estadoDe(periodo,
 'consultar' | 'bloquear')`, `bloqueados()`): registrar con el período pedido (también lo de la bandeja), anular, eliminar y
   cambiar o quitar una vigencia del régimen que cubra un período declarado (`vigencia_fiscal_en_periodo_declarado`) responden
@@ -1250,7 +1254,7 @@ and idp = 0)`). `tipo_dte_de_la_familia` y `muestra_segun_motivo` ya servían ta
   alternativa. Con el bloqueo apagado, el aviso genérico «puede estar declarado» se reemplaza por «se declaró el … (SAT-2237 nº …)».
   Rutas en `/api/libro-de-compras/periodos`: `GET ?anio=` (12 meses con estado, última declaración y `control`), `GET :periodo`
   (historial con foto y diferencia, `cambioDesdeLaDeclaracion` y `revision`), `POST :periodo/declarar` (`periodos.declarar`),
-  `POST :periodo/reabrir {motivo}` (`periodos.reabrir`, auditoría `reabrir`), `POST control/encender` (`periodos.declarar`) y
+  `POST :periodo/reabrir {motivo}` (`periodos.reabrir`, auditoría `reabrir`), `POST control/encender {motivo}` (`periodos.declarar`) y
   `POST control/apagar {motivo}` (`periodos.reabrir`, auditoría `corregir`). Declarar funciona siempre; con el bloqueo
   apagado, declarar un período ya declarado es una rectificación sin reabrir. La foto es el resumen del libro (mismo código del
   libro) con la huella; los rubros del SAT-2237 se suman cuando exista L5-2a. Avisos al declarar: los DTE pendientes en la
@@ -4073,7 +4077,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cero no se mandan. Orden `emitir_cheque_de_origen` (a nombre del custodio vigente u otro, nunca al portador, no negociable
   por omisión) o `registrar_nota_de_origen` (débito), con la reposición como origen (su `id` se genera antes); número
   `caja-chica.reposiciones`; `libro-de-compras.marcar_procesado(true)` por cada documento. Separación de funciones (CC-k):
-  variable nueva `caja-chica.control.separacion_de_funciones` (`avisar` por omisión | `bloquear`, empresa e instalación);
+  variable nueva `caja-chica.control.separacion_de_funciones` (`avisar` por omisión | `bloquear`; desde AUD-1, solo empresa y con motivo);
   si quien repone es el custodio vigente, `avisar` lo deja marcado (`la_hizo_el_custodio`) y lo avisa en la respuesta, y
   `bloquear` lo rechaza (`separacion_de_funciones`, 422). *Anular*: fondo abierto, reposición vigente y no la del cierre
   (`reposicion_ya_anulada`, `reposicion_del_cierre`), `reposicion_cobrada` si el movimiento está conciliado (se revisa en
@@ -7553,6 +7557,18 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, revisiones pesadas por turno.** Con varios agentes a la vez, el sistema mató tres veces a `tsc` por falta de memoria
   (la máquina tiene 15 GB y `tsc` del servidor sin caché ocupa casi 5). `herramientas/con-memoria.sh` corre ESLint y los tipos de uno
   en uno en toda la máquina y espera a que haya 5.5 GB libres; lo usan `revisar` y `revisar:rapido`.
+- **2026-12-23, PL-8g: quinta revisión (`diseno-planilla.md` §37.31 y §37.32).** Pruebas que faltaban; corregir un anticipo
+  anterior al inicio contable antes del primer reproceso ya deja las dos partidas; «Devolverlo con el finiquito» también
+  para la persona recontratada. Falta `pruebas-qa`.
+- **2026-12-22, PL-8g: tercera y cuarta revisión (`diseno-planilla.md` §37.27 a §37.30).** Tope y separación de funciones al
+  asignar y entregar, finiquito con reintegro por pagar, anulación con su propia fecha y sus dos partidas o ninguna,
+  bancarización y reportes. Dictamen de `seguridad` recibido; falta `pruebas-qa`.
+- **2026-12-22, PL-8g: segunda revisión (`diseno-planilla.md` §37.25 y §37.26).** Anticipo anterior al inicio contable (partida
+  automática o pendiente que el contador marca resuelto, permiso `contabilidad.hechos.resolver`), tope del monto del anticipo
+  correcto, reporte de novedades en dos secciones y cuota del IGSS sin cifra en el texto. Sigue faltando `seguridad`.
+- **2026-12-22, PL-8g: hallazgos de la revisión y preguntas PG-1 a PG-8 (`diseno-planilla.md` §37.23 y §37.24).** Programado en
+  servidor y pantallas. Faltan la revisión de `seguridad` y `pruebas-qa`; filas nuevas PL-8g-D y PL-8g-R, antes del primer
+  cliente.
 - **2026-12-22, PL-8d: hallazgos de la revisión (`diseno-planilla.md` §37.18 y §37.19).** Las condonaciones y reintegros sin tomar
   siguen a la persona al terminar; lo que cerró un finiquito solo se reabre anulándolo (no existe la causa `finiquito`);
   la cuota laboral que no cabe en el finiquito la asume el patrono (y no rebaja el embargo); la deuda por daños lleva el plazo
@@ -7664,6 +7680,17 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   «Vender sin control de existencia» en lote y «Vincular a un artículo»; bodega de la caja directa (nota «VCJ-4i: pantallas» en
   `diseno-ventas-y-caja.md` §24.5). Pendiente del servidor: aviso `usuario_sin_bodega_de_la_caja` al asignar y la ruta del mostrador para
   quien solo tiene `ventas.crear`.
+- **2026-12-22 — VCJ-8 (Ventas y cobros, servidor).** Venta al crédito y mixta con límite de crédito, pedidos con anticipo y
+  su entrega, anulación de una venta fiada y de recibos de caja por grupo, clientes y crédito en el mostrador, y huella del
+  contenido en los movimientos de caja. Sin migraciones. Rutas, decisiones y pendientes en `diseno-ventas-y-caja.md`
+  («VCJ-8: servidor», §24.5). Faltan las pantallas.
+- **2026-12-22 — VCJ-8 (Ventas y cobros, pantallas).** Cliente, crédito, mixto y pedido en la ventana de cobro; pedidos por entregar y
+  su entrega; recibos de la venta y anulación del pago; abono a lo más viejo por omisión (`diseno-ventas-y-caja.md` §24.5, «VCJ-8: pantallas»).
+- **2026-12-23 — VCJ-8, correcciones de la revisión de Opus.** Respuesta del representante del usuario aplicada: se anula una venta
+  de un turno cerrado (la plata sale como devolución del turno de hoy, con `aceptar_devolucion`); la venta directa sigue §24.3; la
+  entrega toma el régimen, la inscripción y el motivo de ese día (`ventas.fecha_de_entrega`, que usan Cultivos y VCJ-7); el anticipo
+  de un pedido queda reservado; eventos y auditoría completos; migración `0022`. Quedan VCJ-8a y VCJ-8b
+  (`diseno-ventas-y-caja.md` §24.5).
 - **2026-12-22 — VCJ-4i, correcciones de la revisión.** Lote vencido: no se preselecciona ni se vende (`lote_vencido`). Anular sin que
   vuelva la mercadería pide la causa concreta y avisa que la salida por venta sigue en Inventarios hasta **VCJ-4j** (nuevo; antes de la
   primera empresa en producción). Se corrigió la devolución de quien no ve la bodega (`usuario_sin_bodega_de_la_caja`). Respuesta del
@@ -7724,6 +7751,27 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, CT-ORI-ec hecho (cliente).** La pestaña Mejoras de Activos fijos muestra el exceso sobre el valor en libros, avisa al
   anular una nota de crédito y trae la ayuda de C-1 a C-4 y C-6; se agregó la prueba del texto del exceso en el reporte de movimientos.
   Falta probarlo en el navegador. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-ec hecho».
+- **2026-12-22, CXC-7 (Ventas y cobros, servidor).** Reportes de cartera a una fecha de corte, con la columna «Clase» y Excel: antigüedad,
+  saldos por cliente, estado de cuenta, documentos por vencer, cobros realizados, saldos a favor y castigos. La devolución ya no admite una
+  fecha anterior al día en que su saldo quedó libre. Faltan las pantallas (CXC-7c). Detalle en `diseno-ventas-y-caja.md`, «CXC-7».
+- **2026-12-22, CXC-7c (Ventas y cobros, cliente).** Pantallas de los siete reportes de cartera en la sección Reportes, con filtros,
+  tarjetas en el celular, imprimir y «Exportar a Excel». Falta probarlas en el navegador. Detalle en `diseno-ventas-y-caja.md`, «CXC-7c: pantallas».
+- **2026-12-22, revisión de CXC-7 y CXC-7c (Ventas y cobros).** Los reportes filtran por la clase del cargo pagado (con el par «Cruce de
+  saldo» en el estado de cuenta), no ocultan saldos negativos, dicen sus filtros y lo excluido, y sale el octavo: anticipos con servicio
+  vencido sin factura. Aplicar, cruzar o aplicar una nota ya no admite una fecha anterior a la liberación del dinero; índices completos por
+  cargo (`0019`). Detalle en `diseno-ventas-y-caja.md`, «revisión de CXC-7 y CXC-7c».
+- **2026-12-22, CXC-1s (bandeja «Por cobrar sin cartera»), correcciones de la revisión.** La anulación revierte solo lo no
+  ingresado; lo ingresado cuenta desde el día en que entra; anular una factura cobrada deja el dinero a favor con su rastro;
+  la bandeja dice lo que deja fuera y lo pagado con la cartera apagada, y se publica el evento del ingreso. Pasos nuevos antes
+  del primer cliente: VYC-0Lb, CXC-1n y CXC-1d. Detalle en `diseno-ventas-y-caja.md`, «CXC-1s: Respuesta del representante».
+- **2026-12-22, PL-CU y PL-CUc (cuadrillas): diseño de datos.** Tres tablas (cuadrillas, jornadas y asistentes) y una columna en las
+  novedades: se anota la jornada, se reparte entre personas con nombre (con alta rápida) y cada una cobra en su recibo. La planilla no se
+  aprueba con jornadas sin repartir, salvo que la empresa lo configure. Sirve a cualquier rubro. Trae el SQL ya comprobado en una base
+  temporal y el orden en diez commits; siete preguntas con recomendación, que no detienen el primero. Detalle en
+  `docs/modulos/diseno-planilla.md`, §39.
+- **2026-12-22, PL-CU hecho (servidor de cuadrillas).** Catálogo, jornadas, reparto con alta rápida, bloqueo al aprobar, reporte y
+  contingencia, con la recomendación en las preguntas de §39.21. Faltan las pantallas (PL-CUc) y la revisión de `seguridad`.
+  Migraciones de Planilla 0084 y 0085, que chocan en número con las de PL-8g. Detalle en `docs/modulos/diseno-planilla.md`, §39.22.
 - **2026-12-22, CT-ORI-d: respuesta del representante (P-1, P-2, C-1 a C-3 y desviaciones) y ajustes programados.** Los descartes y
   bienes de control cuentan como estén al armar la apertura, el aviso al devolver depende de cuándo se armó, la vista previa gana dos
   textos y la puente solo admite dos rubros. `contador-guatemala`: correcto con ajustes. Pasos nuevos: **CT-ORI-g** (la puente se salda
@@ -7755,10 +7803,25 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, Ventas y cobros y Bancos: visto bueno del contador y de seguridad a las devoluciones de saldos.** Pasos nuevos **CXC-4d** (constancia
   firmada y conteo mensual) y **AB-8** (motivo al cambiar las aprobaciones de Bancos), antes del primer cliente. Queda una pregunta para el
   dueño. Detalle al final de `docs/modulos/diseno-ventas-y-caja.md`.
+- **2026-12-23, Bancos AB-8 (servidor).** Las variables de aprobación de Bancos, el sobregiro, el estado de cuenta obligatorio y la fecha de las
+  anulaciones son solo de la empresa, se cambian con motivo y su rastro es permanente. En el núcleo, el rastro de toda variable auditada guarda ahora el
+  valor que regía (también el de omisión o el de otro nivel). Falta la pantalla. Detalle en `docs/modulos/diseno-bancos-aprobaciones-tarjeta-y-cp-ap.md`.
+- **2026-12-23, Bancos AB-8 (cliente): paso completo.** La bandeja de Solicitudes muestra a quien puede aprobar el último cambio de cada control
+  de las aprobaciones (abierto y en ámbar si alguno quedó desactivado). La pantalla de Configuración ya enviaba el motivo, también con el editor de
+  niveles y al volver a heredar.
+- **2026-12-23, Bancos AB-8: correcciones de la revisión y respuesta del representante.** Quien aprueba ve el último cambio que modificó lo que rige
+  (volver a guardar lo mismo ya no lo tapa) y solo los de la empresa activa; los montos de los niveles se guardan sin ceros a la izquierda y en
+  Configuración un doble clic no guarda dos veces. Paso nuevo **AB-9** (reducciones recientes de los controles de aprobación, con desde y hasta
+  cuándo, quién y por qué), obligatorio antes del primer cliente. Pendientes: el aviso en Inicio y la separación por empresa de `core.auditoria` en la
+  base. Detalle en `docs/modulos/diseno-bancos-aprobaciones-tarjeta-y-cp-ap.md`.
 - **2026-12-23, Libro de ventas: en qué mes se resta la retención de IVA que le hacen al vendedor (dos dictámenes de `contador-guatemala` y respuesta del
   representante).** Con clientes privados la ley pide el mes de la factura (Decreto 20-2006, art. 8, leído en el Diario Oficial), no el de la constancia,
   como decía VC-P8; el Estado y el 5 % siguen en el de la constancia. El paso **LV-9** deja elegirlo por empresa y se programa sin esperar al dueño, a quien
   solo le queda el valor por omisión. Detalle al final de `docs/modulos/diseno-cuentas-por-cobrar-y-ventas.md`.
+- **2026-12-23, AUD-1: motivo al cambiar los controles (servidor y pantallas).** Las variables de control de Inventarios, Caja chica,
+  Contabilidad y Libro de compras de la primera fila son `auditada`, solo del nivel empresa y con rastro permanente. Detalle y
+  pendientes en `docs/modulos/diseno-ventas-y-caja.md`, «AUD-1: decisiones y pendientes». En pantalla, «Períodos» pide el motivo
+  también al encender el bloqueo.
 - **2026-12-23, pruebas y revisiones más rápidas.** (1) Las 1,136 pruebas que cargan la aplicación entera la toman ya empaquetada en un solo archivo
   (`pruebas-api/empaquetado/`): cargarla baja de decenas de segundos a unos 3. (2) Las demás no preparan bases de datos. (3) `vaciarTablas` reemplaza al `truncate`
   en cascada. (4) `probar:cola` y `revisar:rapido` siguen solos si pasan de 9 minutos y se retoman con el mismo comando. (5) La revisión rápida usa
@@ -7785,3 +7848,125 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, Inventarios INV-SF: correcciones de la revisión del código.** Vaciar el número del soporte mientras el ajuste espera ya no da error; dejar sin soporte una línea sin salida
   conocida responde 409; el costo por facturar toma los repartos en proporción a lo que sigue faltando; y la ayuda y el aviso de la obra en uso dependen de los módulos activos.
   Paso nuevo **INV-OBR** («Costo de una obra en uso»), antes de la primera empresa en producción con Inventarios y Activos fijos. Detalle en `docs/modulos/diseno-inventarios.md`.
+
+- **2026-12-22, CT-ORI-f (la carga inicial, los costos anulados y los módulos apagados frente a la apertura): diseño de datos.** Un disparador
+  diferido de Contabilidad (`0028`) impide reabrir la carga inicial con la apertura armada y el módulo apagado; no se elimina un activo si un costo
+  suyo se anuló en otra fecha; y la apertura no se cancela con un módulo apagado que tiene saldos en ella. Además, avisos cuando falta armarla.
+  Sin tablas nuevas ni pantallas. Quedan P-5 a P-8 para el representante (P-5 a P-7 las ve antes `contador-guatemala`); ninguna frena el paso.
+  Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-f: diseño de datos (2026-12-22)».
+- **2026-12-22, CT-ORI-f hecho (servidor).** Pasos 1 a 4 y 6 a 8 del diseño (migración `0028` de Contabilidad). El paso 5
+  (P-5: la regla de los costos anulados al eliminar un saldo inicial y al anular una división) queda sin programar hasta
+  que se responda; P-6 a P-8 se programaron como recomienda el diseño. Detalle en `docs/modulos/diseno-contabilidad.md`,
+  «CT-ORI-f hecho».
+- **2026-12-22, CT-ORI-f: respuesta del representante a P-5 a P-8.** P-5, P-6 y P-7 = a; P-8 aprobado con textos corregidos (el módulo se
+  pide a soporte y las fechas van dd/mm/aaaa). No se elimina un saldo inicial ni se anula una división con un costo anulado en otra fecha.
+  Tres pasos nuevos: **AF-3e** (fichas que quedan solo por su historial; antes del primer cliente con Activos fijos), **CT-ORI-i** (sin
+  apertura armada no se imprime ningún libro en definitivo, y dos avisos de módulos apagados; antes del primer cliente en producción) y
+  **CT-ORI-j** (salida de Inventarios a una obra anulada en otro mes; antes del primer cliente con Inventarios, Activos fijos y
+  Contabilidad). Detalle en `docs/modulos/diseno-contabilidad.md`, «Respuesta del representante del usuario (2026-12-22): CT-ORI-f, P-5 a P-8».
+- **2026-12-22, CT-ORI-f: paso 5 y textos programados (servidor).** Revisión de Opus corregida; sin migración nueva.
+- **2026-12-23, CXC-7 (Ventas y cobros).** Unido con la base de CXC-6: los índices por cargo quedan en la migración `0019`. Sin filtros, el
+  estado de cuenta y los cobros realizados ya no dicen «Fuera de los filtros: Q0.00»; el estado de cuenta usa los índices por cliente. `arquitecto-de-datos`
+  confirmó los índices con 50,000 cargos. Detalle en `diseno-ventas-y-caja.md`, «CXC-7».
+- **2026-12-23, CXC-7: la cuenta de apertura y la prescripción (respuesta del representante, con `contador-guatemala`).** Lo aplicado a la
+  cuenta de apertura no es cobrado: «Cobros realizados» lo pone en su propia sección (y hoja de Excel) con su cifra. Para el aviso de
+  prescripción solo cuenta el dinero que entregó el cliente, en la fecha del recibo (no la apertura, ni aplicar o cruzar un saldo), y los años
+  admiten de 1 a 5. Sigue pendiente el dictamen de `arquitecto-de-datos` antes de unir. Detalle en `diseno-ventas-y-caja.md`.
+- **2026-12-23 — VCJ-4j, hallazgos de la revisión:** el ajuste y la salida especial de una venta anulada se anulan desde Inventarios (segunda excepción a S-21) y nadie anula solo un ajuste que registró; nacen VCJ-4k e INV-PD. Detalle en `docs/modulos/diseno-ventas-y-caja.md`.
+- **2026-12-23 — VCJ-4j, segunda revisión:** los avisos de la muestra y de la donación ya no citan la ley (en la venta anulada y en la pantalla de salidas especiales), la instrucción de Ventas pide la factura con base no menor que el costo, y quedan las pruebas de las partidas y de «con una corrección vigente no se anula». Las demás citas de la pantalla pasan a INV-SF. Detalle en `docs/modulos/diseno-ventas-y-caja.md`.
+- **2026-12-23 — CU-JOR:** mientras no exista el enlace con Planilla (PL-11), la variable `cultivos.jornales.origen` no se lista ni se puede fijar (ofrecía «De Planilla» sin que nada la leyera) y un `planilla` ya guardado rige como «De Cultivos». La clave se conserva. Detalle en `docs/modulos/diseno-cultivos.md` §16.
+- **2026-12-23 — Núcleo R-6, diseño corregido; nace R-7.** R-6 (que un tipo temporal no pueda correr código como el dueño de la base) queda listo para programar: toda función
+  de disparador fija su ruta (dos migraciones cortas, `core` y `planilla`), el migrador se detiene si una función `security definer` está abierta a `public`, y nunca se
+  restaura con `--no-privileges`. Paso nuevo **R-7**, obligatorio antes del primer cliente: el dueño de la base deja de ser superusuario y su credencial no llega a la app.
+  Aparte, un paso pequeño para la prueba «el plan de R1» de Cuentas por pagar. Detalle en `docs/modulos/diseno-rls-de-core.md`, «Respuesta del representante del usuario
+  (2026-12-23): R-6».
+- **2026-12-23 — Núcleo R-6 programado.** La aplicación ya no puede crear tablas ni tipos temporales, el migrador deja en cada
+  corrida toda ruta de función terminada en `pg_temp` (y se detiene, sin arrancar la app, si no puede) y una prueba de inventario
+  nombra la función que no cumpla o cuyo permiso no esté declarado. Migraciones: `core/0042` y `planilla/0095`. Antes de unir:
+  revisión de `seguridad` y suite completa (`docs/modulos/diseno-rls-de-core.md`, «R-6: lo programado»).
+- **2026-12-22, CU-5de (Cultivos y Parcelas, renta en especie): diseño de datos.** Cada renta guarda lo pactado al devengarla, y con eso la
+  base exige el ciclo cuando depende de la cosecha. El único por contrato y ciclo rige solo sobre las rentas que son una por ciclo, para no
+  rechazar los cortes de CU-7. El contrato suma el artículo y la unidad de Inventarios, opcionales, con la variable
+  `parcelas.contratos.pedir_articulo`. Migraciones previstas: Cultivos `0062` y Parcelas `0007`. Quedan P-1 a P-4 por confirmar y el paso
+  nuevo CU-5dec (pantallas). Detalle en `docs/modulos/diseno-cultivos.md`, «CU-5de: diseño de datos (2026-12-22)».
+- **2026-12-22, CU-5de hecho (servidor).** Programado el diseño de datos con las opciones recomendadas: Parcelas `0007` (artículo y
+  unidad del contrato) y Cultivos `0062` (lo pactado en cada renta). Faltan las pantallas (CU-5dec, en la misma tanda) y confirmar P-1 a
+  P-4. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-5de hecho».
+- **2026-12-22, CU-5de: respuesta del representante a P-1 a P-4 y a la revisión.** La unidad del contrato con renta devengada no se
+  cambia (un texto que no coincide se confirma) y la renta guarda su unidad de Inventarios; al cerrar, el porcentaje sale del artículo
+  del contrato si se cosechó y, si es otro, no se devenga sin confirmar. Pasos nuevos CU-5dp y CU-5dpc. CU-5dec obligatorio antes del
+  primer cliente que use Parcelas o Cultivos. Detalle en `docs/modulos/diseno-cultivos.md`.
+- **2026-12-23, CU-5de: segunda revisión (servidor).** El precio de la renta es el del destino del ciclo; la última renta del contrato cuenta
+  lo que devengaron los cierres, que además protege la unidad, la forma, las parcelas y la anulación del contrato; y lo cosechado sale de
+  las cosechas y no del catálogo (Cultivos `0063`). `arquitecto-de-datos` ya la revisó y CU-5de está unido. Detalle en
+  `docs/modulos/diseno-cultivos.md`, respuesta del representante del 2026-12-23.
+
+- **2026-12-23, CU-9d (saldo inicial de un ciclo con cargos y fecha de inicio de la empresa): diseño de datos.** El saldo se carga, corrige y
+  quita aunque el ciclo ya tenga cargos, si todavía no ha salido costo. Cultivos rechaza la fecha de inicio que deje costos antes de ella, y lo
+  anulado de antes del inicio deja de contar en la apertura, los reportes y el costeo de cosechas. La revisión del cierre avisa de las compras
+  anteriores cargadas aparte y de los cortes distintos, y pide motivo si quedan costos de antes del inicio. Una migración solo de funciones, ya
+  comprobada en una base temporal; cuatro commits. Corregido el mismo día con el dictamen de `contador-guatemala` y la respuesta del
+  representante: al mover la fecha, el saldo se corrige a lo que el ciclo llevaba en proceso, sin las compras, que se asignan otra vez.
+  `seguridad` confirmó P-7. Encontró que una compra puede quedar fuera de la contabilidad si cambia la fecha de inicio: pasos
+  nuevos **CT-FI-a**, **CT-FI-b**, **CT-FI-c**, **EM-2.14** y **EM-2.15**, obligatorios antes del primer cliente en producción. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-9d: diseño de datos (2026-12-23)».
+- **2026-12-23, CU-9d hecho (servidor).** Migración de Cultivos `0064`, solo funciones. CU-5f aún no está programado: hasta
+  entonces no se puede cargar aparte una compra anterior al inicio. `seguridad` confirmó P-7; lo que deja (detalle de la bolsa con la carga cerrada, descripción del permiso y una prueba) va en CU-5f y CU-9c. Pendientes: CU-9c y los pasos CT-FI y
+  EM-2.14 y 2.15. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-9d hecho».
+
+- **2026-12-23, CU-CT-c (Cultivos, Inventarios y Contabilidad, servidor), corregido tras la revisión.** Se reabre completo sin ver
+  la bodega, `insumos_recalculados` lleva `renglones[]`, `ciclo_reabierto` ya no repite el desglose y se agregan las pruebas con
+  PostgreSQL. **Falta la medición de volumen antes de unir.** Nuevo paso **CU-CT-d** (fecha de las anulaciones), obligatorio antes
+  del primer cliente que use Cultivos, Inventarios y Contabilidad. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-CT-c:
+  respuesta del representante a la revisión».
+- **2026-12-23 — PL-MIN27 (Planilla):** cargados los salarios mínimos de 2027 (Acuerdo Gubernativo 244-2026), pendientes de cotejar con el DCA. Un período que cruza el año se compara con una sola cifra (PL-DIA). Detalle en `docs/modulos/diseno-planilla.md` §39.
+- **2026-12-23 — VCJ-8, segunda revisión:** la devolución de una anulación no se anula desde Caja, la entrega de un mixto no propone cobro, la ficha dice qué pasó con el dinero, la venta directa autoriza lo recibido y la migración (`0022`) suma restricciones; visto bueno de `seguridad` a la política de la venta directa.
+- **2026-12-23 — VCJ-8:** cobrar un pedido en la venta directa pide `ventas.vender-sin-turno`; entregarlo sin recibir dinero, no.
+- **2026-12-23 — VCJ-8, tercera revisión:** no se registran ventas entregadas ni anticipos anteriores a la fecha de inicio; los eventos de venta llevan cliente y cargo; se completan las pruebas de anulación, anticipo reservado y venta directa.
+- **2026-12-23 — VCJ-8:** el superacceso no registra ventas ni entrega pedidos (`superacceso_no_vende`); SOP-1 revisa lo demás que mueve dinero.
+- **2026-12-23 — PL-CU y PL-CUc corregidos.** Con la revisión de Opus, la respuesta del representante y la de `seguridad`
+  (`docs/modulos/diseno-planilla.md` §39.24 y §39.25). Pendientes: dictamen del contador sobre dos preguntas, prueba en el
+  navegador a 360 px y el paso PL-CU-FI («Corregir fecha de inicio»), obligatorio antes de ofrecer cuadrillas a clientes.
+- **2026-12-23 — PL-CU unido** (Planilla `0097` a `0099`). El encargado de una cuadrilla propia deja de ser obligatorio (`planilla.cuadrillas.encargado_obligatorio` en `false`; decisión del
+  representante, porque el dueño que anota no es trabajador) y sale el aviso «Falta decir quién la dirige». Con «avisar», lo repartido tras aprobar se paga una sola vez en una complementaria (§39.28).
+- **2026-12-23, INV-5d (la causa del descarte y la lista de descartadas): diseño de datos.** Una columna (`causa`), un índice y un disparador en
+  `inventarios.descartes_de_lineas` (migración `0037`, sin relleno). El paso se parte en **INV-5d** (servidor) e **INV-5dc** (pantallas), con el
+  mismo plazo. También se corrigen tres huecos que dejaban saldo en la puente o contaban el costo dos veces: el descarte hecho antes del inicio,
+  la nota de crédito que ninguna pantalla mostraba y la línea registrada con Inventarios apagado. Detalle en
+  `docs/modulos/diseno-inventarios.md`, «INV-5d: diseño de datos (2026-12-23)».
+- **2026-12-23, INV-5d: diseño corregido con los dictámenes de `contador-guatemala` y `arquitecto-de-datos` y la respuesta del representante.**
+  Validado; se puede programar. En una compra posterior al inicio la causa es opcional (una casilla sin marcar), con la clave nueva
+  `inventarios.recepciones.meses_para_preguntar_saldo_inicial` (3). La bandeja muestra también la nota de un flete ya repartido. Avisos nuevos, sin
+  bloquear, y la ayuda para saldar «Apertura por regularizar» deja de proponer Proveedores. Se corrige la tabla de CT-ORI-h. Pasos nuevos:
+  **INV-5e**, **INV-5f**, **CT-ORI-k** y uno de Cuentas por pagar («Cuenta de apertura» acepta una factura anterior ya pagada). Detalle en
+  `docs/modulos/diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d».
+- **2026-12-23 — INV-5d programado (servidor).** El descarte guarda su causa (migración `0037` de Inventarios), Contabilidad mueve la
+  transitoria o el gasto según dónde estaba el costo, Cultivos no ofrece la línea que ya está en los saldos iniciales, y «Por recibir»
+  gana la lista de lo descartado y las notas que antes no salían. Falta INV-5dc; salen juntos a producción. Detalle en
+  `docs/modulos/diseno-inventarios.md`, «INV-5d programado (2026-12-23)».
+- **2026-12-23 — INV-5dc programado (pantallas).** «Por recibir» tiene las pestañas «Por recibir» y «Descartadas» (filtros, páginas y
+  «Devolver a la bandeja»), la causa o la casilla del saldo inicial al descartar y la ayuda para el contador. INV-5d e INV-5dc salen juntos
+  cuando INV-5d tenga sus pruebas; falta revisarlo en el navegador. Detalle en `docs/modulos/diseno-inventarios.md`, «INV-5dc programado (2026-12-23)».
+- **2026-12-23 — INV-5d, pruebas que pidió la revisión.** Escritas y en verde las pruebas con PostgreSQL y montos en el mayor (sin crédito
+  fiscal, Contabilidad apagada y reproceso, apertura a mitad de año, notas de crédito con la puente en cero, casilla y plazo con saldos
+  iniciales reales, Cultivos). No cambió el código de la aplicación. Queda una cifra por confirmar con `contador-guatemala`: la nota de una
+  factura del sistema anterior del mismo año va hoy a otros ingresos y no al gasto (queda en CT-ORI-k). Detalle en
+  `docs/modulos/diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d, pruebas que faltan».
+- **2026-12-23 — INV-5d, nota de una factura del sistema anterior del mismo año.** Decidido (`contador-guatemala`, `arquitecto-de-datos` y
+  representante): rebaja el gasto. Una nota va a otros ingresos solo si el ejercicio de su factura está cerrado o su **año** es anterior al
+  del inicio contable; antes se comparaba la fecha completa. No cambia partidas ya hechas; lo que está en el Libro de compras con fecha
+  anterior sigue en CT-ORI-k. Pruebas 49 a 54 en verde; INV-5d queda hecho y se une con INV-5dc. Detalle en
+  `docs/modulos/diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d, nota de una factura del sistema anterior del mismo año».
+- **2026-12-23 — Cultivos CC-1 unido.** La superficie cultivable la calcula Parcelas (`parcelas.superficie_cultivable_de_la_finca`): cada división cuenta por sí misma y del terreno solo lo que queda sin dividir.
+
+- **2026-12-23 — MOD-VIS-1 (lo que se ve con un módulo apagado, base).** Permisos, variables, menú y rutas pueden pedir
+  otros módulos (`requiereModulo`, `conAlgunModulo`) y no se ofrecen con ellos apagados; lo guardado no se pierde y
+  ninguna guardia se relaja. Marcado solo lo de Ganadería, Multimoneda y Correos enviados; lo demás va en MOD-VIS-2 a 7.
+  Decisiones del representante en `docs/modulos/estudio-modulos-apagados.md`; regla en `docs/ARQUITECTURA.md` §4.9.
+  Pasos nuevos anotados: CU-SEM y LC-DP.
+- **2026-12-23 — MOD-VIS-2, servidor (Cultivos y Parcelas).** Sin Ganadería, silo, forraje verde, picado y ensilado
+  nacen inactivos y se activan una sola vez al encenderla; la rentabilidad sin Ventas y cobros no muestra ingresos ni
+  margen; no se ofrece lo que pide Activos fijos; orden de los tipos de parcela y marca de pastoreo en Potreros. Sin
+  migración. Faltan las pantallas y la revisión de `agronomo-guatemala`. Detalle en `diseno-cultivos.md` §16.
+- **2026-12-23 — MOD-VIS-2, pantallas (Cultivos, Parcelas y Potreros).** Destino solo donde aplica, campaña solo con
+  plantación en producción, lo inactivo en uso con su nombre, aviso de Ganadería, filtro de Potreros y textos neutros. La
+  lista de excepciones de nombres baja de 154 a 149. Falta la revisión de `agronomo-guatemala`.

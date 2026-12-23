@@ -17,6 +17,7 @@ import { CuentasParaPartidasDrizzle } from '../infraestructura/persistencia/cuen
 import { NumeracionDelDiarioDrizzle } from '../infraestructura/persistencia/numeracion-del-diario.drizzle.js';
 import { PartidasAutomaticasDelPeriodoDrizzle } from '../infraestructura/persistencia/partidas-automaticas-del-periodo.drizzle.js';
 import { PeriodosDelCierreDrizzle } from '../infraestructura/persistencia/periodos-del-cierre.drizzle.js';
+import { AvisosDeLosModulosEnMediador } from '../infraestructura/avisos-de-modulos-en-mediador.js';
 import { RepositorioIniciosDrizzle } from '../infraestructura/persistencia/repositorio-inicios.drizzle.js';
 import { ResolutorDeEnlacesDrizzle } from '../infraestructura/persistencia/resolutor-de-enlaces.drizzle.js';
 import { SaldosDePeriodoDrizzle } from '../infraestructura/persistencia/saldos-de-periodo.drizzle.js';
@@ -35,6 +36,7 @@ function dependenciasDeCierre() {
     diario: new NumeracionDelDiarioDrizzle(),
     consultas: new ConsultasDelCierreDrizzle(),
     modulos: new SaldosDeLosModulosEnMediador(),
+    avisosDeModulos: new AvisosDeLosModulosEnMediador(),
     enlaces: new ResolutorDeEnlacesDrizzle(),
     cuentas: new CuentasParaPartidasDrizzle(),
     reprocesador: new ReprocesarHechos(hechos),

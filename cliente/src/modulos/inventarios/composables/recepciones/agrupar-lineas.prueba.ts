@@ -22,6 +22,10 @@ const linea = (datos: Partial<LineaPorRecibir>): LineaPorRecibir => ({
   articuloSugeridoNombre: null,
   esInventario: true,
   anteriorALaFechaDeInicio: false,
+  preguntaDeCausa: 'no_se_ofrece',
+  facturaConEntradas: null,
+  facturaConRepartos: null,
+  facturaPorRecibir: null,
   ...datos,
 });
 

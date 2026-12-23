@@ -5,7 +5,9 @@ import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-int
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { usarEliminacion } from '../usar-eliminacion';
 import { apiTiposDeLabor, type TipoDeLabor } from '../../servicios/tipos-de-labor.api';
-import { datosDeTipoDeLabor, edicionDe, type EdicionDeTipoDeLabor } from './edicion-de-tipo-de-labor';
+import { usarAvisoDeGanado } from '../destinos/usar-aviso-de-ganado';
+import { datosDeTipoDeLabor, edicionDe, rubroPorActivar, type EdicionDeTipoDeLabor } from './edicion-de-tipo-de-labor';
+import { usarActivacionDelRubro } from './usar-activacion-del-rubro';
 import { usarReferenciasDeTipoDeLabor } from './referencias-de-tipo-de-labor';
 
 const SIN_REGISTROS: TipoDeLabor[] = [];
@@ -17,12 +19,16 @@ const guardarTipoDeLabor = (edicion: EdicionDeTipoDeLabor) =>
 
 /** La ventana de los tipos de labor: abrirla y guardar lo escrito, avisando y recargando la lista. */
 function usarVentanaDeTiposDeLabor(cargar: () => Promise<void>) {
+  const { referencias, rubros, recargarRubros } = usarReferenciasDeTipoDeLabor();
+  const ofrecerRubro = usarActivacionDelRubro(recargarRubros);
+  let estabaActiva = false;
   const avisos = usarAvisos();
   const { enviando, errores, enviar } = usarFormulario();
   const edicion = ref<EdicionDeTipoDeLabor>({ ...edicionDe(), abierta: false });
 
   function abrir(tipoDeLabor?: TipoDeLabor): void {
     edicion.value = edicionDe(tipoDeLabor);
+    estabaActiva = tipoDeLabor?.activo ?? false;
     errores.value = {};
   }
 
@@ -32,9 +38,10 @@ function usarVentanaDeTiposDeLabor(cargar: () => Promise<void>) {
     avisos.exito(esNuevo ? 'Tipo de labor registrado.' : 'Tipo de labor actualizado.');
     edicion.value.abierta = false;
     await cargar();
+    await ofrecerRubro(rubroPorActivar(edicion.value, estabaActiva, rubros.value));
   }
 
-  return { edicion, enviando, errores, abrir, guardar };
+  return { referencias, edicion, enviando, errores, abrir, guardar };
 }
 
 /** Los tipos de labor de la empresa: listarlos, registrarlos y editarlos en una ventana. */
@@ -44,7 +51,7 @@ export function usarTiposDeLabor() {
     cargando,
     cargar,
   } = usarCarga(() => apiTiposDeLabor.listar(), SIN_REGISTROS, 'No se pudieron cargar los tipos de labor.');
-  const referencias = usarReferenciasDeTipoDeLabor();
+  usarAvisoDeGanado(cargar);
   const ventana = usarVentanaDeTiposDeLabor(cargar);
 
   const { eliminar } = usarEliminacion<TipoDeLabor>({
@@ -56,5 +63,5 @@ export function usarTiposDeLabor() {
   });
   const intercambio = usarIntercambio(apiTiposDeLabor.intercambio, cargar);
 
-  return { registros, cargando, cargar, intercambio, referencias, eliminar, ...ventana };
+  return { registros, cargando, cargar, intercambio, eliminar, ...ventana };
 }

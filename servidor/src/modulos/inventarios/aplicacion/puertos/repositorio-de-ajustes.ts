@@ -19,6 +19,8 @@ export interface LineaDeAjusteGuardada {
   costoTotal: bigint | null;
   requiereFactura: boolean;
   observacion: string | null;
+  /** Solo para el `insert` de un faltante que nace aprobado con su acta: así varias líneas comparten el archivo. */
+  conSoporte?: boolean;
 }
 
 export interface AjusteGuardado {
@@ -34,6 +36,8 @@ export interface AjusteGuardado {
   creadoPor: string | null;
   observaciones: string | null;
   lineas: LineaDeAjusteGuardada[];
+  /** Solo para el `insert` de un ajuste que nace aprobado (venta anulada): la base no admite que espere (S-01). */
+  aprobacion?: CambioDeEstadoDeAjuste;
 }
 
 export interface CambioDeEstadoDeAjuste {

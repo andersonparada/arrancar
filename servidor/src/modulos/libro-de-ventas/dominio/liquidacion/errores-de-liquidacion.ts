@@ -142,3 +142,21 @@ export class EleccionDeAnulacionInvalida extends DatoInvalido {
     super('Escoja si lo recibido se devuelve o queda como saldo a favor del cliente.');
   }
 }
+
+/** El documento ya no tiene nada fuera de la cartera (otro usuario lo ingresó, se anuló o se cobró). */
+export class SinSaldoSinCartera extends ReglaDeNegocioInfringida {
+  readonly codigo = 'sin_saldo_sin_cartera';
+
+  constructor() {
+    super('El documento ya no tiene saldo fuera de la cartera: vuelva a cargar la bandeja.');
+  }
+}
+
+/** Lo pendiente no puede pasar a la cartera (sin cliente, o de un tipo que no es cartera). */
+export class NoPuedeEntrarALaCartera extends ReglaDeNegocioInfringida {
+  readonly codigo = 'no_puede_entrar_a_la_cartera';
+
+  constructor(impedimento: string) {
+    super(impedimento);
+  }
+}

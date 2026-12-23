@@ -11,7 +11,8 @@ const retiro = (cambios: FilaDeReporte = {}): FilaDeReporte => ({
   fecha: '2026-12-10',
   custodio: 'Don Pedro',
   monto: '1000.00',
-  repartido: '600.00',
+  repartido: '450.00',
+  anticipos: '150.00',
   entregado: '250.00',
   dias: 5,
   ...cambios,
@@ -32,7 +33,12 @@ describe('retiros de efectivo abiertos', () => {
   it('con alcance parcial solo muestra lo repartido a lo que ve, sin el monto ni lo que falta repartir, y lo dice', () => {
     const seccion = seccionDeRetirosAbiertos([retiro()], { entera: false, diasParaAviso: 3 });
 
-    expect(seccion.filas[0]).toMatchObject({ monto: null, sinRepartir: null, repartido: '600.00' });
+    expect(seccion.filas[0]).toMatchObject({
+      monto: null,
+      sinRepartir: null,
+      repartido: '450.00',
+      anticipos: '150.00',
+    });
     expect(seccion.notas.join(' ')).toContain('Parcial');
     expect(seccion.notas.join(' ')).toContain('no es salario pagado');
   });

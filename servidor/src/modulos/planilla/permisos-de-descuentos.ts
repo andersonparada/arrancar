@@ -40,6 +40,10 @@ export const permisosDeDescuentos: DefinicionPermiso[] = [
       'Registrar y anular los reintegros de lo que se le descontó de más a un trabajador (también pide ver montos)',
   },
   {
+    clave: 'planilla.descuentos.pagar_reintegros',
+    descripcion: 'Pagar por Bancos los reintegros a los trabajadores (también pide ver montos)',
+  },
+  {
     clave: 'planilla.anticipos.condonar',
     descripcion:
       'Terminar un anticipo o una deuda con el patrono que todavía tiene saldo (condonarlo; también pide ver montos y editar descuentos)',

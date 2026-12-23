@@ -76,7 +76,7 @@ describe('reportes por el lote del ciclo', () => {
         costoVendido: '8.00',
         margen: '42.00',
         existenciaEstimada: '62.50',
-        deterioro: '0.00',
+        deterioroOtros: '0.00',
       }),
     ]);
     expect(rentabilidad.totales).toMatchObject({ ingresos: '50.00', margen: '42.00' });

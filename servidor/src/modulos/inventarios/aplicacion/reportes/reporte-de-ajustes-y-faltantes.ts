@@ -2,6 +2,7 @@ import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import {
   ETIQUETA_DE_CAUSA_DE_AJUSTE,
   ETIQUETA_DE_ESTADO_DE_AJUSTE,
+  ETIQUETA_DE_ORIGEN_DE_AJUSTE,
   etiquetaDe,
 } from '../../dominio/etiquetas-de-reportes.js';
 import type { EstadoDeFactura } from '../../dominio/factura-del-faltante.js';
@@ -32,7 +33,12 @@ const COLUMNAS = [
   columnaDe('requiereFactura', 'Requiere factura', 'texto'),
   columnaDe('fel', 'Factura (FEL)', 'texto'),
   columnaDe('facturaNumero', 'Factura n.º', 'texto'),
+  columnaDe('origen', 'Origen', 'texto'),
+  columnaDe('autorizo', 'Autorizó', 'texto'),
 ];
+
+const quienAutorizo = ({ aprobadoPorNombre, autoaprobada }: LineaDeAjusteDelReporte): string =>
+  autoaprobada ? `${aprobadoPorNombre ?? ''} (autoaprobada)`.trim() : (aprobadoPorNombre ?? '');
 
 const ETIQUETA_DE_FACTURA: Record<EstadoDeFactura, string> = {
   anotada: 'Anotada',
@@ -52,9 +58,11 @@ const filaDeLaLinea = (linea: LineaDeAjusteDelReporte): FilaDeReporte =>
       articulo: linea.articuloNombre,
       cantidad: textoDeCantidad(linea.cantidad),
       soporte: siONo(linea.tieneSoporte),
-      requiereFactura: siONo(linea.requiereFactura),
+      requiereFactura: siONo(linea.requiereFactura && linea.estado !== 'anulado'),
       fel: ETIQUETA_DE_FACTURA[linea.factura],
       facturaNumero: linea.facturaNumero,
+      origen: etiquetaDe(ETIQUETA_DE_ORIGEN_DE_AJUSTE, linea.origen),
+      autorizo: quienAutorizo(linea),
     },
     etiquetaDe(ETIQUETA_DE_CAUSA_DE_AJUSTE, linea.causa),
   );

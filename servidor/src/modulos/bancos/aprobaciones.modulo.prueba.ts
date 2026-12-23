@@ -7,7 +7,7 @@ const variable = (nombre: string) =>
 const acepta = (nombre: string, valor: unknown) => variable(nombre).esquema.safeParse(valor).success;
 
 describe('las variables de aprobación', () => {
-  it('declara las seis, todas de instalación y empresa', () => {
+  it('declara las seis', () => {
     expect(configuracionDeAprobaciones.map((v) => v.clave)).toEqual([
       'bancos.aprobaciones.cheques',
       'bancos.aprobaciones.notas_de_debito',
@@ -16,7 +16,14 @@ describe('las variables de aprobación', () => {
       'bancos.aprobaciones.acumular_por',
       'bancos.aprobaciones.dias_sin_referencia',
     ]);
-    expect(configuracionDeAprobaciones.every((v) => v.niveles.join() === 'instalacion,empresa')).toBe(true);
+  });
+
+  it('las cinco que controlan el pago son de la empresa y auditadas; el aviso de la referencia no cambia', () => {
+    for (const nombre of ['cheques', 'notas_de_debito', 'transferencias', 'niveles', 'acumular_por']) {
+      expect(variable(nombre)).toMatchObject({ niveles: ['empresa'], auditada: true });
+    }
+    expect(variable('dias_sin_referencia').niveles).toEqual(['instalacion', 'empresa']);
+    expect(variable('dias_sin_referencia').auditada).toBeUndefined();
   });
 
   it('por omisión nada pide aprobación, se junta por día y todo pasa con una persona', () => {
@@ -52,6 +59,17 @@ describe('las variables de aprobación', () => {
     expect(acepta('niveles', [nivel('1.00', 1), nivel('2.00', 1), nivel('3.00', 2)])).toBe(false);
     expect(acepta('niveles', [nivel('50.00', 1), nivel('50.00', 2)])).toBe(false);
     expect(acepta('niveles', [nivel('50.00', 2), nivel('500.00', 1)])).toBe(false);
+  });
+
+  it('los montos de los niveles quedan sin ceros a la izquierda', () => {
+    const niveles = [
+      { desde: '000.50', aprobadores: 1 },
+      { desde: '0500.00', aprobadores: 2 },
+    ];
+    expect(variable('niveles').esquema.parse(niveles)).toEqual([
+      { desde: '0.50', aprobadores: 1 },
+      { desde: '500.00', aprobadores: 2 },
+    ]);
   });
 
   it('los niveles rechazan tres aprobadores y montos sin dos decimales', () => {

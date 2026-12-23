@@ -12,10 +12,10 @@ const conPermisos =
     permisos.includes(permiso);
 
 describe('catálogo de reportes de planilla', () => {
-  it('tiene los diez reportes del servidor, sin claves repetidas', () => {
+  it('tiene los dieciséis reportes del servidor, sin claves repetidas', () => {
     const claves = CATALOGO_DE_REPORTES_DE_PLANILLA.map((r) => r.clave);
-    expect(claves).toHaveLength(10);
-    expect(new Set(claves).size).toBe(10);
+    expect(claves).toHaveLength(16);
+    expect(new Set(claves).size).toBe(16);
   });
 
   it('una clave desconocida no existe', () => {
@@ -23,10 +23,10 @@ describe('catálogo de reportes de planilla', () => {
     expect(reporteDeLaClave('no-existe')).toBeUndefined();
   });
 
-  it('sin ver montos solo se ofrecen los dos que salen sin dinero', () => {
+  it('sin ver montos solo se ofrecen los tres que salen sin dinero', () => {
     const claves = reportesVisibles(conPermisos()).map((r) => r.clave);
-    expect(claves).toEqual(['datos-incompletos', 'contingencia-laboral']);
-    expect(reportesVisibles(conPermisos('planilla.montos.ver'))).toHaveLength(10);
+    expect(claves).toEqual(['datos-incompletos', 'cuadrillas', 'contingencia-laboral']);
+    expect(reportesVisibles(conPermisos('planilla.montos.ver'))).toHaveLength(16);
   });
 
   it('exportar pide su permiso y, en el libro y el IGSS, también ver trabajadores', () => {

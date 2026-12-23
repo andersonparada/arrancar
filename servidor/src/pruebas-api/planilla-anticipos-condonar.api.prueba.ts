@@ -55,6 +55,7 @@ async function anticipoRegistradoPor(cliente: ClienteApi): Promise<string> {
     trabajadorId: escenario.trabajadorId,
     monto: '300.00',
     forma: 'efectivo_sin_banco',
+    constancia: 'firma',
     pagador: 'Caja de la finca',
   });
   if (registrado.estado !== 201) throw new Error(JSON.stringify(registrado.cuerpo));

@@ -11,6 +11,7 @@ import { animales } from './animales.tablas.js';
 import { categoriasDeAnimales, ubicaciones } from './historiales-de-animales.tablas.js';
 import { pesajes } from './pesajes.tablas.js';
 import { potreros } from './potreros.tablas.js';
+import { parcelasDePastoreo } from './parcelas-de-pastoreo.js';
 
 const columnas = {
   parcelaId: parcelas.id,
@@ -49,6 +50,10 @@ const conPeso = <Fila extends { pesoKg: string | null }>(
 export class ConsultasPotrerosDrizzle implements ConsultasPotreros {
   listar(): Promise<FilaDePotrero[]> {
     return this.consulta().orderBy(asc(parcelas.codigo));
+  }
+
+  parcelasDePastoreo(fecha: string): Promise<Set<string>> {
+    return parcelasDePastoreo(fecha);
   }
 
   async obtener(parcelaId: string): Promise<FilaDePotrero> {

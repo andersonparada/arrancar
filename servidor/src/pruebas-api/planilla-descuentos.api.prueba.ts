@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { RUTA_DE_DESCUENTOS as RUTA, VOLUNTARIO } from './planilla-descuentos.soporte.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
@@ -13,7 +14,6 @@ import {
 import { rastroDe } from './planilla-trabajadores.soporte.js';
 
 const entorno = usarEntornoApi();
-const RUTA = '/api/planilla/descuentos';
 let cuenta: CuentaDePrueba;
 let escenario: EscenarioDePlanilla;
 let aprobador: ClienteApi;
@@ -67,7 +67,7 @@ const prestamo = (cambios: Record<string, unknown> = {}) => ({
   cuota: '10.00',
   montoTotal: '100.00',
   fechaDeInicio: '2026-03-02',
-  autorizacionEscrita: true,
+  ...VOLUNTARIO,
   ...cambios,
 });
 

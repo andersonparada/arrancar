@@ -5,15 +5,21 @@ import {
   CAUSAS_CONCRETAS,
   conCausa,
   resumenDeMercaderia,
+  seReclasifica,
   type RespuestaDeMercaderia,
 } from '../composables/mercaderia-de-anulacion';
+import type { ArchivoSubido } from '../composables/usar-soporte-de-merma';
 import type { Venta } from '../servicios/ventas.api';
+import SoporteDeLaMerma from './SoporteDeLaMerma.vue';
+import SoporteDeLaSalidaEspecial from './SoporteDeLaSalidaEspecial.vue';
 
 /** «¿Volvió la mercadería?», por qué no, y qué pasará con el inventario. */
-const props = defineProps<{ venta: Venta }>();
+const props = defineProps<{ venta: Venta; archivo: ArchivoSubido | null; subiendo: boolean }>();
+const emit = defineEmits<{ subir: [archivo: File]; quitar: [] }>();
 const respuesta = defineModel<RespuestaDeMercaderia>({ required: true });
 const concretas = computed(() => (respuesta.value.causa ? CAUSAS_CONCRETAS[respuesta.value.causa] : []));
 const resumen = computed(() => resumenDeMercaderia(props.venta, respuesta.value));
+const reclasifica = computed(() => seReclasifica(props.venta, respuesta.value));
 
 const opcion =
   'flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 ring-1 ring-tierra-200 dark:ring-tierra-700';
@@ -66,6 +72,15 @@ const opcion =
         {{ concreta.texto }}
       </label>
     </fieldset>
+    <SoporteDeLaMerma
+      v-if="reclasifica === 'merma'"
+      v-model="respuesta"
+      :archivo="archivo"
+      :subiendo="subiendo"
+      @subir="emit('subir', $event)"
+      @quitar="emit('quitar')"
+    />
+    <SoporteDeLaSalidaEspecial v-if="reclasifica === 'salida_especial'" v-model="respuesta" />
     <p v-if="resumen" role="status" class="text-sm text-tierra-700 dark:text-tierra-200">{{ resumen }}</p>
   </div>
 </template>

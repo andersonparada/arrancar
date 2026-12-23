@@ -250,8 +250,29 @@
     {
       "idx": 35,
       "version": "7",
-      "when": 1798038365023,
-      "tag": "0035_inv_sf_soporte_y_factura_del_faltante",
+      "when": 1798011358033,
+      "tag": "0035_aud1_configuracion_permanente",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798043541791,
+      "tag": "0036_vcj_4j_reclasificacion",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798050212361,
+      "tag": "0037_inv5d_causa_del_descarte",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798051731227,
+      "tag": "0038_inv_sf_soporte_y_factura_del_faltante",
       "breakpoints": true
     }
   ]

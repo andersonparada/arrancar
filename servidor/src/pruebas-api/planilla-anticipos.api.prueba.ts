@@ -1,3 +1,4 @@
+import { cargarAnticipo, importarAnticipo } from './planilla-anticipos-cargados.soporte.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
@@ -29,6 +30,7 @@ describe('anticipos de salario', () => {
       trabajadorId: escenario.trabajadorId,
       monto: '300.00',
       forma: 'efectivo_sin_banco',
+      constancia: 'firma',
       pagador: 'Caja de la finca',
       cuota: '60.00',
     });
@@ -65,11 +67,13 @@ describe('anticipos de salario', () => {
     const sinPagador = await cuenta.propietario.post('/api/planilla/anticipos', {
       ...base,
       forma: 'efectivo_sin_banco',
+      constancia: 'firma',
     });
     const sinMontoValido = await cuenta.propietario.post('/api/planilla/anticipos', {
       ...base,
       monto: '0',
       forma: 'efectivo_sin_banco',
+      constancia: 'firma',
       pagador: 'Caja de la finca',
     });
 
@@ -83,6 +87,7 @@ describe('anticipos de salario', () => {
       trabajadorId: escenario.trabajadorId,
       monto: '50.00',
       forma: 'efectivo_sin_banco',
+      constancia: 'firma',
       pagador: 'Caja de la finca',
       autorizacionEscrita: true,
       claveDeIdempotencia: '7f1c6a52-3b0e-4a43-9d7c-2f6f5f0d8a11',
@@ -101,6 +106,7 @@ describe('anticipos de salario', () => {
       trabajadorId: escenario.trabajadorId,
       monto: '500.00',
       forma: 'efectivo_sin_banco',
+      constancia: 'firma',
       pagador: 'Caja de la finca',
     });
 
@@ -115,6 +121,7 @@ describe('anticipos de salario', () => {
       trabajadorId: escenario.trabajadorId,
       monto: '500.00',
       forma: 'efectivo_sin_banco',
+      constancia: 'firma',
       pagador: 'Caja de la finca',
     };
 
@@ -137,6 +144,7 @@ describe('anticipos de salario', () => {
       trabajadorId: escenario.trabajadorId,
       monto: '100.00',
       forma: 'efectivo_sin_banco',
+      constancia: 'firma',
       pagador: 'Caja de la finca',
       porcentaje: '20',
     });
@@ -153,14 +161,13 @@ describe('anticipos de salario', () => {
       montoTotal: '500.00',
       fechaDeInicio: '2026-03-02',
     };
-    const corto = await cuenta.propietario.post(RUTA, anticipo);
-    const creado = await cuenta.propietario.post(RUTA, { ...anticipo, cuota: '100.00' });
-    const editado = await cuenta.propietario.put(`${RUTA}/${creado.cuerpo.id}`, anticipo);
+    const corto = await importarAnticipo(cuenta.propietario, anticipo);
+    const creado = await cargarAnticipo(cuenta.propietario, { ...anticipo, cuota: '100.00' });
+    const editado = await cuenta.propietario.put(`${RUTA}/${creado.id}`, anticipo);
 
-    expect(corto.cuerpo.error.codigo).toBe('anticipo_invalido');
-    expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
+    expect(corto.cuerpo.errores[0].mensaje).toContain('períodos');
     expect(editado.cuerpo.error.codigo).toBe('anticipo_invalido');
-    await anular(creado.cuerpo.id);
+    await anular(creado.id);
   });
 
   it('un anticipo ya pagado no se corrige: solo se termina o se anula', async () => {
@@ -168,6 +175,7 @@ describe('anticipos de salario', () => {
       trabajadorId: escenario.trabajadorId,
       monto: '500.00',
       forma: 'efectivo_sin_banco',
+      constancia: 'firma',
       pagador: 'Caja de la finca',
     });
     const { descuento } = pagado.cuerpo;

@@ -165,12 +165,14 @@ export class ConsultasParaCerrarDrizzle implements ConsultasParaCerrar {
     return fila?.cuantas ?? 0;
   }
 
-  async cultivoConSubproductos(cultivoId: string): Promise<boolean> {
-    const [fila] = await transaccionEnCurso()
-      .select({ cuantos: count() })
+  async subproductosDelCultivo(cultivoId: string): Promise<string[]> {
+    const filas = await transaccionEnCurso()
+      .selectDistinct({ nombre: articulos.nombre })
       .from(productosDeCultivo)
-      .where(and(eq(productosDeCultivo.cultivoId, cultivoId), eq(productosDeCultivo.papel, 'subproducto')));
-    return (fila?.cuantos ?? 0) > 0;
+      .innerJoin(articulos, eq(productosDeCultivo.articuloId, articulos.id))
+      .where(and(eq(productosDeCultivo.cultivoId, cultivoId), eq(productosDeCultivo.papel, 'subproducto')))
+      .orderBy(articulos.nombre);
+    return filas.map(({ nombre }) => nombre);
   }
 
   movimientosDespuesDe(cicloId: string, fecha: string) {

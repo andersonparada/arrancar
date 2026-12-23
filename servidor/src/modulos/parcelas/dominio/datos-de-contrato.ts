@@ -45,6 +45,10 @@ export interface RentaDeContrato {
   unidadDeEspecie: string | null;
   porcentajeDeCosecha: string | null;
   producto: string | null;
+  /** El artículo de Inventarios que se entrega; solo en especie y opcional. */
+  articuloId: string | null;
+  /** La unidad de Inventarios de la cantidad; solo en `especie_cantidad` y opcional. */
+  unidadDeEspecieId: string | null;
   diaDeVencimiento: number | null;
   mesesDeRentaAnticipada: number;
 }

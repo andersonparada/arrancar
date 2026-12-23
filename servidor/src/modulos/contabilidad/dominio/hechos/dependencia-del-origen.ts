@@ -33,4 +33,6 @@ export interface DependenciaDelOrigen {
   conservarBalance?: boolean;
   ejercicioAnterior: LineaPlanificada[];
   recogidoPorLaApertura: LineaPlanificada[];
+  /** Si la apertura recogió el origen y la partida se compensa: lo que queda escrito en el hecho sin partida. */
+  motivoSiLaRecogioLaApertura?: string;
 }

@@ -6,6 +6,7 @@ import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import OrigenEnVentaAnulada from '../componentes/ajustes/OrigenEnVentaAnulada.vue';
 import DiferenciasDelAjuste from '../componentes/ajustes/DiferenciasDelAjuste.vue';
 import AyudaDeCausaEquivocada from '../componentes/ajustes/AyudaDeCausaEquivocada.vue';
 import SeccionDeFactura from '../componentes/ajustes/SeccionDeFactura.vue';
@@ -16,7 +17,7 @@ import {
   avisoDeSoporteSinArchivo,
   avisosDeLaFicha,
   detallesDeLaFichaDeAjuste,
-  resumenDeAnulacion,
+  resumenDeAnulacionDeAjuste,
   tituloDeAjuste,
 } from '../composables/ajustes/detalles-de-ajuste';
 import {
@@ -70,6 +71,7 @@ const volver = {
     >
       {{ avisoDeSoporteSinArchivo(ajuste) }}
     </p>
+    <OrigenEnVentaAnulada v-if="ajuste.origen === 'venta_anulada'" :anulado="ajuste.estado === 'anulado'" />
     <DatosDelRegistro :detalles="detallesDeLaFichaDeAjuste(ajuste)" />
     <RouterLink
       v-if="ajuste.documentoId"
@@ -102,7 +104,7 @@ const volver = {
     <VentanaDeMotivo
       v-model="anulacion.edicion.value"
       :titulo="`Anular ${tituloDeAjuste(ajuste)}`"
-      :resumen="resumenDeAnulacion(ajuste)"
+      :resumen="resumenDeAnulacionDeAjuste(ajuste)"
       texto-del-boton="Anular"
       :enviando="anulacion.enviando.value"
       :errores="anulacion.errores.value"

@@ -1,4 +1,5 @@
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import type { AvisoDeCierreDeModulo } from '../../../../core/contratos/contabilidad.contratos.js';
 import { etiquetaDeClave } from '../../../dominio/cierre/calendario-de-cierre.js';
 import type { HallazgoDeCierre } from '../../../dominio/cierre/revision-de-cierre.js';
 import { MES_DE_CIERRE, type ClaveDePeriodo } from '../../../dominio/periodo.js';
@@ -125,6 +126,13 @@ export function hallazgosDePendientes(respuestas: ReadonlyArray<{ nombre: string
       mensaje: `${nombre}: ${pendiente}`,
     })),
   );
+}
+
+/** Lo que otro módulo tiene pendiente: solo el conteo, sin montos. */
+export function hallazgosDeAvisos(avisos: readonly AvisoDeCierreDeModulo[]): HallazgoDeCierre[] {
+  return avisos
+    .filter(({ cantidad }) => cantidad > 0)
+    .map(({ codigo, etiqueta, cantidad }) => ({ codigo, nivel: 'aviso', mensaje: `${etiqueta}: ${cantidad}` }));
 }
 
 /** C. Trib. art. 94 num. 4 (P-5): solo aviso; es responsabilidad de la empresa. */

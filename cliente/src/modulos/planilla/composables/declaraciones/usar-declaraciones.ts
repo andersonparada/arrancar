@@ -1,4 +1,4 @@
-import { ref, type Ref } from 'vue';
+import { computed, ref, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
@@ -11,6 +11,7 @@ import type {
   VistaPreviaDeDeclaracion,
 } from '../../servicios/declaraciones.tipos';
 import { fechaDeHoy } from '../cifras/fecha-de-hoy';
+import { veSoloUnaParte } from './acciones-de-declaracion';
 import { entradaDelMes, mesAnteriorA, mesDesdeLaEntrada } from './mes-de-declaracion';
 import { usarPermisosDeDeclaraciones } from './usar-permisos-de-declaraciones';
 
@@ -74,8 +75,10 @@ export function usarDeclaraciones() {
   return {
     declaraciones: lista.datos,
     avisos: avisos.datos,
-    cargando: lista.cargando,
-    puedePreparar: permisos.preparar && permisos.verMontos,
+    cargando: computed(() => lista.cargando.value || avisos.cargando.value),
+    puedePreparar: computed(
+      () => permisos.preparar && permisos.verMontos && !veSoloUnaParte(avisos.datos.value, lista.datos.value),
+    ),
     preparacion: usarPreparacion(() => lista.datos.value, recargar),
   };
 }

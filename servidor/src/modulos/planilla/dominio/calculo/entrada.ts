@@ -208,6 +208,8 @@ export interface EntradaDeCalculo {
   suspension: SuspensionDeCalculo;
   /** Salario mínimo diario de la actividad y la circunscripción, en centavos; nulo si no se sabe (no se adivina). */
   minimoDiario: number | null;
+  /** El mensual publicado de esa misma fila, en centavos: contra él se compara a quien cobra por mes o quincena. */
+  minimoMensual: number | null;
   localidadSinDepartamento: boolean;
   /**
    * Lo aplicado por las otras planillas del mismo mes que estén calculadas o aprobadas (no anuladas), por id de concepto

@@ -18,6 +18,7 @@ const potrero: Potrero = {
   cabezas: 8,
   unidadesAnimal: 8,
   cargaUaPorHa: 4,
+  dePastoreo: true,
 };
 
 describe('edición de potreros', () => {

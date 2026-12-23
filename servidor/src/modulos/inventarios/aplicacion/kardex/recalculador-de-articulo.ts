@@ -29,6 +29,7 @@ import { recalcularPorTramos, type TramoDeMetodo } from '../../dominio/costeo/tr
 import type { CausaDeRecalculo } from '../../dominio/costeo/recalculo.js';
 import type { Capa, MetodoDeCosteo, ResultadoDeMovimiento } from '../../dominio/costeo/tipos.js';
 import type { AlmacenDelKardex } from '../puertos/almacen-del-kardex.js';
+import { tramosDelMetodo } from './tramos-del-metodo.js';
 import type { RepositorioDeMetodos } from '../puertos/repositorio-de-metodos.js';
 
 export type { DiferenciaDeRepartoGuardado, DiferenciaDeSalida };
@@ -86,7 +87,8 @@ export class RecalculadorDeArticulo {
   async recalcular(pedido: PedidoDeRecalculo): Promise<CambiosDelRecalculo> {
     const { articuloId } = pedido;
     const guardados = await this.almacen.movimientosVigentes(articuloId);
-    const tramos = await this.tramosDelMetodo(pedido.metodo);
+    const historia = this.metodos ? await this.metodos.listar() : [];
+    const tramos = tramosDelMetodo(historia, pedido.metodo);
     const { resultados, capas } = this.calcular({ guardados, tramos, articuloId });
     const diferencias = diferenciasDeSalidas(guardados, resultados, pedido.movimientosNuevos);
     await this.rechazarSiTocaUnaSalidaDeObra(diferencias);
@@ -129,12 +131,6 @@ export class RecalculadorDeArticulo {
     const nuevos = repartosPorSalidaDelRecorrido(guardados, resultados);
     await this.almacen.guardarRepartosPorSalida(cambiosPorSalida(anteriores, nuevos, vigentes));
     return { anteriores, actuales: nuevos };
-  }
-
-  private async tramosDelMetodo(metodo: MetodoDeCosteo): Promise<TramoDeMetodo[]> {
-    const historia = this.metodos ? await this.metodos.listar() : [];
-    if (historia.length < 2) return [{ desde: '0000-01-01', metodo: metodo }];
-    return historia.map((fila) => ({ desde: fila.desde, metodo: fila.metodo }));
   }
 
   private calcular(datos: {

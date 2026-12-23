@@ -55,11 +55,18 @@ export interface CierreDeDescuentos {
   /** Devuelve a vigente los que esa planilla había cubierto, al anularla; devuelve cada uno con cómo estaba antes. */
   reabrirCubiertosPor(planillaId: string): Promise<DescuentoCambiado[]>;
   /** ¿Algún descuento con líneas de esa planilla se cerró después por condonación, anulación o finiquito (§37.14)? */
-  hayCerradosDespuesDe(planillaId: string): Promise<boolean>;
+  causaDeLoCerradoDespuesDe(planillaId: string): Promise<'condonacion' | 'anulacion' | null>;
   /** ¿Algún descuento con líneas de esa planilla lo cerró un finiquito que no es ella (§37.18, decisión 3)? */
   hayEnFiniquitoDe(planillaId: string): Promise<boolean>;
   /** ¿Anular la planilla dejaría reintegrado más de lo que las demás planillas descontaron? */
   hayReintegrosSinRespaldo(planillaId: string): Promise<boolean>;
+  /** Los reintegros por pagar de la persona de un finiquito; 0 en las demás planillas. */
+  reintegrosPorPagarEnElFiniquito(planillaId: string): Promise<number>;
+  /**
+   * De quién son los reintegros por pagar de las personas de un finiquito, según si su descuento sigue vigente (bloquea) o
+   * ya terminó (solo avisa). Solo los nombres que el usuario puede ver.
+   */
+  personasConReintegroPorPagar(planillaId: string): Promise<{ vigentes: string[]; terminados: string[] }>;
   /** Cuántos descuentos cambiaron después de calcular la planilla, entre los que tomó o los que le tocaban. */
   cambiadosTrasCalcular(planillaId: string): Promise<number>;
   /** De quién es la condonación o el reintegro que la planilla calculada no tiene al día, hasta donde llega el alcance. */
@@ -103,7 +110,27 @@ export interface OrdenAnteLosFiniquitos {
   descuentoId: string | null;
 }
 
+export interface DocumentoBuscado {
+  clase: ClaseDeDescuento;
+  subtipo: string | null;
+  numero: string;
+  excluido: string;
+  /** Si viene, solo cuentan los de esa persona (cuota sindical o de cooperativa). */
+  trabajadorId: string | null;
+}
+
+/** Un concepto que se puede elegir al registrar o corregir un descuento de esa clase. */
+export interface ConceptoElegible {
+  id: string;
+  nombre: string;
+  clase: ClaseDeDescuento;
+}
+
 export interface ConsultasDeDescuentos {
+  /** De cuáles se puede devolver un reintegro con el finiquito; `liquidaAqui`: `planilla.finiquito.habilitado`. */
+  seDevuelvenConElFiniquito(ids: string[], liquidaAqui: boolean): Promise<Set<string>>;
+  /** Cuántos descuentos no anulados repiten el documento y los nombres de las personas que el usuario alcanza a ver. */
+  documentosRepetidos(documento: DocumentoBuscado): Promise<{ total: number; visibles: string[] }>;
   listar(filtro: FiltroDeDescuentos): Promise<DescuentoDto[]>;
   /** @throws RecursoNoEncontrado si no existe o el usuario no lo ve. */
   obtener(descuentoId: string): Promise<DescuentoDto>;
@@ -121,11 +148,20 @@ export interface ConsultasDeDescuentos {
   /** El tercero (Terceros) de la persona, el auxiliar de lo que debe al patrono; `null` si no existe o no la ve. */
   terceroDelTrabajador(trabajadorId: string): Promise<string | null>;
   concepto(conceptoId: string): Promise<ConceptoDelDescuento | null>;
+  /** Los conceptos activos que se pueden elegir en cada clase de descuento. */
+  conceptosElegibles(): Promise<ConceptoElegible[]>;
   /** El concepto activo de esa naturaleza (el de sistema primero); `null` si la empresa no tiene ninguno. */
   conceptoDeLaClase(clase: ClaseDeDescuento): Promise<string | null>;
   terceroExiste(terceroId: string): Promise<boolean>;
   /** ¿Alguna planilla aprobada o pagada ya descontó este descuento? */
   tieneAplicaciones(descuentoId: string): Promise<boolean>;
+  /** ¿El anticipo publicó la salida de su dinero (`planilla.anticipo_pagado`)? */
+  publicoSuSalida(descuentoId: string): Promise<boolean>;
   /** Los anticipos que respaldan ese movimiento de Bancos. */
   delMovimiento(movimientoId: string): Promise<{ id: string; estado: string }[]>;
+}
+
+/** Desde cuándo lleva la empresa su contabilidad en el sistema; `null` sin Contabilidad o sin inicio. */
+export interface InicioContable {
+  fecha(operador: Operador): Promise<string | null>;
 }

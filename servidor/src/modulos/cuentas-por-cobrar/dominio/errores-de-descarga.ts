@@ -70,6 +70,15 @@ export class FaltaSaberSiVolvio extends DatoInvalido {
   }
 }
 
+/** La salida especial necesita su soporte escrito, como ya lo pide Inventarios. */
+export class FaltaElSoporte extends DatoInvalido {
+  readonly codigo = 'falta_el_soporte';
+
+  constructor() {
+    super('Escriba el soporte de la salida (acta de donación, autorización del retiro…).');
+  }
+}
+
 /** Pasar productos a «sin control de existencia» solo aplica con el control de existencias apagado. */
 export class ControlDeExistenciasEncendido extends ReglaDeNegocioInfringida {
   readonly codigo = 'control_de_existencias_encendido';

@@ -7,18 +7,24 @@ import {
   CAUSAS_DE_ANULACION,
   TEXTOS_DE_CIERRE,
   pideCausa,
+  preguntaPorLaCaja,
   ayudaDelCierre,
   type EdicionDeCierre,
 } from '../../composables/descuentos/cierre-de-descuento';
 import type { TratamientosDeCondonacion } from '../../composables/descuentos/condonacion-de-descuento';
 import { resumenDelCierre } from '../../composables/descuentos/resumen-del-cierre';
 import { NOMBRES_DE_CLASE } from '../../composables/descuentos/textos-de-descuentos';
+import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
+import CamposDeAnulacionPorError from './CamposDeAnulacionPorError.vue';
 
 /** Terminar o anular un descuento: dice qué va a pasar (también con el saldo) y pide el motivo. */
 const props = defineProps<{
   errores: Record<string, string>;
   enviando: boolean;
   tratamientos: TratamientosDeCondonacion;
+  opcionesDePersonas: OpcionDeRegistro[];
+  /** Puede registrar y entregar el anticipo correcto. */
+  puedeEntregar: boolean;
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeCierre>({ required: true });
@@ -30,6 +36,9 @@ const resumen = computed(() =>
     ? resumenDelCierre(edicion.value.descuento, edicion.value.accion, {
         tratamientos: props.tratamientos,
         causa: edicion.value.causa,
+        porError: edicion.value.porError,
+        persona: edicion.value.persona,
+        bancosActivo: edicion.value.bancosActivo,
       })
     : [],
 );
@@ -49,6 +58,14 @@ const resumen = computed(() =>
         </label>
         <p v-if="errores.causa" class="text-sm text-red-600" role="alert">{{ errores.causa }}</p>
       </fieldset>
+      <CamposDeAnulacionPorError
+        v-if="preguntaPorLaCaja(edicion)"
+        v-model="edicion.porError"
+        :errores="errores"
+        :tope-de-la-fecha="edicion.descuento?.diaDeRegistroDeLaEntrega ?? null"
+        :opciones-de-personas="opcionesDePersonas.filter((p) => p.valor !== edicion.descuento?.trabajadorId)"
+        :puede-entregar="puedeEntregar"
+      />
       <ul class="list-disc space-y-1 pl-5 text-sm text-tierra-700 dark:text-tierra-200">
         <li v-for="linea in resumen" :key="linea">{{ linea }}</li>
       </ul>

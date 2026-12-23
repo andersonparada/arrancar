@@ -7,6 +7,7 @@ import { AbrirUso } from '../usos/abrir-uso.js';
 import { CLAVE_DE_CONTRATOS, type DependenciasDeContratos } from './dependencias-de-contratos.js';
 import { generarElCalendario } from './calendario-de-rentas.js';
 import { publicarContratoRegistrado } from './eventos-de-contratos.js';
+import { especieDelContrato } from './especie-del-contrato.js';
 import { fichaDelContrato } from './ficha-del-contrato.js';
 import { exigirParcelasDelContrato } from './parcelas-del-contrato.js';
 import { abrirElUsoCedido } from './usos-del-contrato.js';
@@ -25,6 +26,7 @@ export class RegistrarContrato {
    * @throws RecursoNoEncontrado si una parcela no existe o el operador no la ve.
    * @throws ParcelaDeContratoDeOtraLocalidad o ParcelasDeContratoInvalidas si las parcelas no sirven.
    * @throws ContratoInvalido o RentaIncoherenteConLaClase si los datos no sirven.
+   * @throws RequiereInventarios, EleccionDeInventariosInvalida o FaltaElegirDeInventarios por el artículo o la unidad.
    * @throws UsosTraslapados si el uso cedido choca con otro uso de la parcela.
    */
   ejecutar(
@@ -38,7 +40,9 @@ export class RegistrarContrato {
       await exigirParcelasDelContrato(this.dependencias, { localidadId: datos.localidadId, parcelas });
       const { numero, anio } = await correlativos.siguiente(CLAVE_DE_CONTRATOS, datos.fechaDeInicio);
       const empresaId = Identificador.desde<'Empresa'>(operador.empresaId);
-      const contrato = Contrato.registrar({ empresaId, numero, anioDeNumero: anio }, datos, contraparte);
+      const especie = await especieDelContrato(this.dependencias, operador, { datos, anterior: null });
+      const identidad = { empresaId, numero, anioDeNumero: anio };
+      const contrato = Contrato.registrar(identidad, { ...datos, ...especie }, contraparte);
       await contratos.agregar(contrato, parcelas);
       const cuotas = await generarElCalendario(this.dependencias, operador, contrato);
       if (datos.lado === 'otorgado' && abrirUsoCedido)

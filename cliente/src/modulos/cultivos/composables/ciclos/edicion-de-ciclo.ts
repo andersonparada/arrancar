@@ -37,6 +37,14 @@ export const AYUDA_DE_CLASE_DE_CICLO: Record<ClaseDeCiclo | 'sinElegir', string>
   sinElegir: 'Elija la clase para ver qué significa. El cultivo decide cuáles admite.',
 };
 
+/** Las clases que se ofrecen: «Campaña» solo con una plantación en producción (o si el ciclo ya lo es). */
+export function clasesQueSeOfrecen(hayEnProduccion: boolean, actual: ClaseDeCiclo | null) {
+  const todas = Object.entries(OPCIONES_DE_CLASE_DE_CICLO) as [ClaseDeCiclo, string][];
+  return todas
+    .filter(([clase]) => clase !== 'campana' || hayEnProduccion || actual === 'campana')
+    .map(([valor, texto]) => ({ valor, texto }));
+}
+
 /** Las clases que pide una plantación: la formación y la campaña cuelgan de una. */
 export const llevaPlantacion = (clase: ClaseDeCiclo | null): boolean => clase === 'formacion' || clase === 'campana';
 

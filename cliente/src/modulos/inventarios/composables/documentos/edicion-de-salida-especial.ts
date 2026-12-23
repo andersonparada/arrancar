@@ -74,6 +74,11 @@ export function erroresDeSalidaEspecial(edicion: EdicionDeSalidaEspecial): Recor
   return { ...errores, ...erroresDeFel(edicion) };
 }
 
+/** Los mismos textos que manda el servidor al guardar y al anular una venta: no citan la ley (VCJ-4j). */
+const AVISO_DE_MUESTRA = 'La muestra se entrega gratis, pero se trata como una donación: también requiere factura.';
+const AVISO_DE_DONACION =
+  'Algunas donaciones entre familiares pueden estar exentas del IVA: consulte a su contador antes de emitir la factura.';
+
 /**
  * El aviso del IVA según la causa, con las palabras del diseño (§6.6). No decide nada: el servidor calcula si
  * requiere factura y avisa el costo al guardar.
@@ -82,14 +87,9 @@ export function avisoDeIvaDeSalidaEspecial(causa: CausaDeSalidaEspecial | null):
   if (!causa) return null;
   const factura =
     'Emita la factura con base no menor que el costo y anote su número en esta pantalla o después, en la ficha.';
-  if (causa === 'muestra') {
-    return `La muestra sale a título gratuito y se trata como la donación: es un hecho generador del IVA (Ley del IVA, art. 3). ${factura}`;
-  }
+  if (causa === 'muestra') return `${AVISO_DE_MUESTRA} ${factura}`;
   const hecho = `${causa === 'donacion' ? 'La donación' : 'El retiro'} es un hecho generador del IVA (Ley del IVA, art. 3).`;
-  const consulta =
-    causa === 'donacion'
-      ? ' Algunas donaciones entre familiares de una persona individual podrían quedar exentas por el Decreto 6-2026: consulte a su contador.'
-      : '';
+  const consulta = causa === 'donacion' ? ` ${AVISO_DE_DONACION}` : '';
   return `${hecho} ${factura}${consulta}`;
 }
 

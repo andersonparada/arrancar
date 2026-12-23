@@ -19,6 +19,9 @@ export interface ContratoDeRenta {
   periodicidad: string | null;
   producto: string | null;
   unidadDeEspecie: string | null;
+  /** El artículo y la unidad de Inventarios del contrato; nulos si no se eligieron. */
+  articuloId: string | null;
+  unidadDeEspecieId: string | null;
   cantidadPorPeriodo: string | null;
   /** El porcentaje de la cosecha que se paga como renta (con `especie_porcentaje`), hasta 2 decimales. */
   porcentajeDeCosecha: string | null;
@@ -41,6 +44,11 @@ export interface ContratoQueQuedara {
   fechaDeInicio: string;
   /** El último día en que regirá: el menor entre su fin pactado y su terminación; nulo si es indefinido. */
   ultimoDia: string | null;
+  /**
+   * La unidad con que quedará la cantidad, cuando la edición cambia la unidad o la forma de la renta; nula si no hay que
+   * compararla con la de lo ya devengado. `confirmada`: quien edita dice que es la misma unidad escrita de otro modo.
+   */
+  nuevaUnidad: { texto: string | null; id: string | null; confirmada: boolean } | null;
   parcelaIds: string[];
 }
 
@@ -65,6 +73,17 @@ declare module './mediador.contratos.js' {
         detalleDeUso: string | null;
         formaDeTenencia: string;
         cedidaATerceros: boolean;
+      };
+    };
+    /**
+     * La tierra cultivable de una finca en una fecha, sin contar dos veces un terreno y sus divisiones
+     * (`diseno-centros-de-costo.md` §4.1). Los avisos no bloquean.
+     */
+    'parcelas.superficie_cultivable_de_la_finca': {
+      datos: { localidadId: string; fecha: string };
+      respuesta: {
+        superficieM2: string;
+        avisos: Array<{ codigo: 'divisiones_mayores_que_el_terreno'; mensaje: string }>;
       };
     };
     /**

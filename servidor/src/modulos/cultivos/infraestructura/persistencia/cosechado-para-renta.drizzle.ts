@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { CosechadoParaRenta } from '../../aplicacion/puertos/renta-en-especie.js';
 import type { CosechaDelDia } from '../../dominio/cosechas-por-contrato.js';
+import type { RenglonCosechado } from '../../dominio/lo-cosechado.js';
 
 /** Lee lo cosechado con funciones `security definer` limitadas a la empresa activa (sin el alcance de bodegas). */
 export class CosechadoParaRentaDrizzle implements CosechadoParaRenta {
@@ -29,5 +30,13 @@ export class CosechadoParaRentaDrizzle implements CosechadoParaRenta {
       fecha: fecha.slice(0, 10),
       cantidad,
     }));
+  }
+
+  async delCiclo(cicloId: string): Promise<RenglonCosechado[]> {
+    const resultado = await transaccionEnCurso().execute(
+      sql`select articulo_id as "articuloId", papel, fecha::text as fecha, cantidad::text as cantidad
+            from cultivos.renglones_cosechados_del_ciclo(${cicloId}::uuid)`,
+    );
+    return resultado.rows as unknown as RenglonCosechado[];
   }
 }

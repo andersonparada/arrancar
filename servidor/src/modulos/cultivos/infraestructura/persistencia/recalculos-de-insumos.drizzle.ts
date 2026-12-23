@@ -1,9 +1,16 @@
-import { sql } from 'drizzle-orm';
-import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { sql, type SQL } from 'drizzle-orm';
+import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { AjusteAVariacion, InsumoAfectado, RecalculosDeInsumos } from '../../aplicacion/puertos/aplicaciones.js';
+import type {
+  AjusteAVariacion,
+  AjusteDeRecalculo,
+  PedidoDeRecalculos,
+  RecalculoHecho,
+  RecalculoPorRegistrar,
+  RecalculosDeInsumos,
+} from '../../aplicacion/puertos/aplicaciones.js';
 
-type FilaAfectada = {
+type FilaPorRegistrar = {
   movimiento_id: string;
   articulo_id: string;
   aplicacion_id: string;
@@ -11,6 +18,8 @@ type FilaAfectada = {
   localidad_id: string;
   cultivo_id: string;
   clase_de_ciclo: string;
+  documento_de_costo_id: string | null;
+  fecha: string;
 };
 
 export type FilaDeAjuste = {
@@ -45,7 +54,7 @@ export const aAjuste = (fila: FilaDeAjuste): AjusteAVariacion => ({
   montoCentavos: Number(fila.centavos),
 });
 
-const aInsumoAfectado = (fila: FilaAfectada): InsumoAfectado => ({
+const aPorRegistrar = (fila: FilaPorRegistrar): RecalculoPorRegistrar => ({
   movimientoId: fila.movimiento_id,
   articuloId: fila.articulo_id,
   aplicacionId: fila.aplicacion_id,
@@ -53,7 +62,15 @@ const aInsumoAfectado = (fila: FilaAfectada): InsumoAfectado => ({
   localidadId: fila.localidad_id,
   cultivoId: fila.cultivo_id,
   claseDeCiclo: fila.clase_de_ciclo,
+  documentoDeCostoId: fila.documento_de_costo_id,
+  fecha: fila.fecha,
 });
+
+const listaDeIds = (ids: readonly string[]): SQL =>
+  sql`array[${sql.join(
+    ids.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  )}]::uuid[]`;
 
 /**
  * Lee y escribe el recálculo de los insumos aplicados por funciones `security definer` acotadas a la empresa de la
@@ -61,43 +78,47 @@ const aInsumoAfectado = (fila: FilaAfectada): InsumoAfectado => ({
  * tablas no vería nada (S-1, `diseno-cultivos.md` §5.17).
  */
 export class RecalculosDeInsumosDrizzle implements RecalculosDeInsumos {
-  async aplicacionesDe(movimientoIds: readonly string[]): Promise<InsumoAfectado[]> {
-    if (movimientoIds.length === 0) return [];
-    const ids = sql.join(
-      movimientoIds.map((id) => sql`${id}::uuid`),
-      sql`, `,
+  async porRegistrar({ movimientos, documentos }: PedidoDeRecalculos): Promise<RecalculoPorRegistrar[]> {
+    const resultado = await transaccionEnCurso().execute<FilaPorRegistrar>(
+      sql`select movimiento_id, articulo_id, aplicacion_id, ciclo_id, localidad_id, cultivo_id, clase_de_ciclo,
+                 documento_de_costo_id, fecha::text as fecha
+            from cultivos.recalculos_por_registrar(${listaDeIds(movimientos)}, ${listaDeIds(documentos)})`,
     );
-    const resultado = await transaccionEnCurso().execute<FilaAfectada>(
-      sql`select movimiento_id, articulo_id, aplicacion_id, ciclo_id, localidad_id, cultivo_id, clase_de_ciclo
-            from cultivos.aplicaciones_de_movimientos(array[${ids}]::uuid[])`,
-    );
-    return resultado.rows.map(aInsumoAfectado);
+    return resultado.rows.map(aPorRegistrar);
   }
 
   async registrar(entrada: {
-    aplicacionId: string;
     movimientoId: string;
-    eventoId: string;
+    documentoDeCostoId: string | null;
+    eventoId: string | null;
     fecha: string;
-    diferenciaCentavos: number;
-  }): Promise<'al_ciclo' | 'a_variacion' | null> {
-    const { aplicacionId, movimientoId, eventoId, fecha, diferenciaCentavos } = entrada;
-    const resultado = await transaccionEnCurso().execute<{ resultado: string }>(
-      sql`select cultivos.registrar_recalculo_de_insumo(
-            ${aplicacionId}::uuid, ${movimientoId}::uuid, ${eventoId}::uuid, ${fecha}::date,
-            ${deCentavos(diferenciaCentavos)}::numeric) as resultado`,
+  }): Promise<RecalculoHecho | null> {
+    const { movimientoId, documentoDeCostoId, eventoId, fecha } = entrada;
+    const resultado = await transaccionEnCurso().execute<{
+      recalculo_id: string;
+      tratamiento: RecalculoHecho['tratamiento'];
+      diferencia: string;
+    }>(
+      sql`select recalculo_id, tratamiento, diferencia::text as diferencia
+            from cultivos.registrar_recalculo_de_insumo(
+              ${movimientoId}::uuid, ${documentoDeCostoId}::uuid, ${eventoId}::uuid, ${fecha}::date)`,
     );
-    const tratamiento = resultado.rows[0]?.resultado;
-    return tratamiento === 'al_ciclo' || tratamiento === 'a_variacion' ? tratamiento : null;
+    const fila = resultado.rows[0];
+    if (!fila) return null;
+    return {
+      recalculoId: fila.recalculo_id,
+      tratamiento: fila.tratamiento,
+      diferenciaCentavos: aCentavos(fila.diferencia),
+    };
   }
 
-  async ajustesAVariacion(movimientoId: string, eventoId: string): Promise<AjusteAVariacion[]> {
-    const resultado = await transaccionEnCurso().execute<FilaDeAjuste>(
-      sql`select ajuste_id, division_id, ciclo_de_origen_id, ciclo_nuevo_id, localidad_id, fecha::text as fecha,
-                 (monto * 100)::bigint::text as centavos, tratamiento, cultivo_de_origen_id, clase_de_origen,
-                 cultivo_nuevo_id, clase_nueva, destino_nuevo_id
-            from cultivos.ajustes_a_variacion_del_recalculo(${movimientoId}::uuid, ${eventoId}::uuid)`,
+  async ajustesDe(recalculoIds: readonly string[]): Promise<AjusteDeRecalculo[]> {
+    const resultado = await transaccionEnCurso().execute<FilaDeAjuste & { recalculo_id: string }>(
+      sql`select recalculo_id, ajuste_id, division_id, ciclo_de_origen_id, ciclo_nuevo_id, localidad_id,
+                 fecha::text as fecha, (monto * 100)::bigint::text as centavos, tratamiento, cultivo_de_origen_id,
+                 clase_de_origen, cultivo_nuevo_id, clase_nueva, destino_nuevo_id
+            from cultivos.ajustes_de_recalculos(${listaDeIds(recalculoIds)})`,
     );
-    return resultado.rows.map(aAjuste);
+    return resultado.rows.map((fila) => ({ recalculoId: fila.recalculo_id, ...aAjuste(fila) }));
   }
 }

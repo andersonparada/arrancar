@@ -15,6 +15,7 @@ import {
   inscribirEnElIgss,
   planillaDeMarzo,
 } from './planilla-declaraciones.soporte.js';
+import { fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
 
 /**
  * PL-10, lo más delicado: las funciones `security definer` suman solo la empresa de la sesión, la declaración trae el total
@@ -139,7 +140,14 @@ describe('las funciones de la declaración y del ISR', () => {
   });
 });
 
-describe('quien ve una sola localidad prepara la declaración de toda la empresa', () => {
+describe('con `permitir`, quien ve una sola localidad prepara la declaración de toda la empresa', () => {
+  beforeAll(async () => {
+    await fijarVariableDePlanilla(entorno, propia.empresaId, {
+      clave: 'planilla.declaraciones.con_alcance_parcial',
+      valor: 'permitir',
+    });
+  });
+
   it('no ve las planillas, pero el total es el de las dos', async () => {
     const lista = await restringido.get(RUTA_DE_PLANILLAS);
     const ids = ((lista.cuerpo as Array<{ id: string }>) ?? []).map(({ id }) => id);

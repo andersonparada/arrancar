@@ -6,6 +6,8 @@ import type { PropiedadesDeForma } from '../../../dominio/forma-de-venta.js';
 import type { FechaDeVenta, MotivoDeControlPedido } from '../../../dominio/motivo-y-fecha-de-venta.js';
 import type { PagoCalculado } from '../../../dominio/pagos-de-venta.js';
 import type { SolicitudDeVenta } from '../../dto/venta.dto.js';
+import type { DatosDeAnticipo } from '../../../dominio/cobros/anticipos.js';
+import type { CondicionDeVenta, EntregaDeVenta } from '../../../dominio/condicion-de-venta.js';
 import type { FotoFiscalDeLaEmpresa } from '../../puertos/puertos-de-ventas.js';
 
 /** Lo que ya se sabe de quién vende y dónde antes de revisar la venta. */
@@ -39,6 +41,22 @@ export interface CobroDirecto {
   autoaprobado: boolean;
 }
 
+/** Quién dejó pasar la deuda; nulo si la empresa solo avisa. */
+export interface QuienPermite {
+  autorizadoPor: string | null;
+  autoaprobado: boolean;
+}
+
+/** Lo que queda de rastro de una venta fiada sobre el límite del cliente (§14.2); el dinero como texto. */
+export interface LimiteExcedido extends QuienPermite {
+  clienteId: string;
+  limite: string;
+  saldoAntes: string;
+  montoFiado: string;
+  exceso: string;
+  modo: string;
+}
+
 /** Todo lo revisado y calculado de una venta, a falta de su número: lista para guardarse. */
 export interface VentaPreparada {
   caja: Caja;
@@ -59,4 +77,13 @@ export interface VentaPreparada {
   descuentoAutorizado: DescuentoAutorizado | null;
   /** Solo en la caja directa. */
   cobroDirecto: CobroDirecto | null;
+  condicion: CondicionDeVenta;
+  entrega: EntregaDeVenta;
+  /** Lo pagado al vender, en centavos. */
+  pagadoEnCentavos: number;
+  /** Solo un pedido con pago. */
+  anticipo: DatosDeAnticipo | null;
+  /** Cuándo se pasó el límite de crédito y quién lo autorizó; nulo si no se pasó. */
+  limiteExcedido: LimiteExcedido | null;
+  avisos: string[];
 }

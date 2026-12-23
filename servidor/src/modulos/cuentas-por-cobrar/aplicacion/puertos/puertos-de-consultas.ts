@@ -33,4 +33,6 @@ export interface ConsultasDeDocumentos {
     hoy: string,
   ): Promise<{ filas: FilaDeDocumento[]; total: number }>;
   buscar(id: string): Promise<FilaDeDocumento | null>;
+  /** Los cargos vigentes de ese documento de Libro de ventas, del más antiguo al más nuevo, sin bloquear. */
+  cargosVigentesDelDocumento(documentoId: string): Promise<FilaDeDocumento[]>;
 }

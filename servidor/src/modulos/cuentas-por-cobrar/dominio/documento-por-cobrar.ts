@@ -17,6 +17,8 @@ export interface DocumentoPorCobrar {
   numero: string;
   documentoAfectadoId: string | null;
   fechaEmision: string;
+  /** El día en que entró desde la bandeja «Por cobrar sin cartera»; solo en lo de origen `sin_auxiliar`. */
+  ingresadoEl: string | null;
   /** Solo los cargos vencen. */
   vencimiento: string | null;
   totalCentavos: number;
@@ -24,6 +26,30 @@ export interface DocumentoPorCobrar {
   fechaDeContrasena: string | null;
   fechaProbableDePago: string | null;
   estado: EstadoDeDocumento;
+}
+
+type EntradaDeDocumento = Pick<DocumentoPorCobrar, 'fechaEmision' | 'ingresadoEl'>;
+
+/** Desde qué día existe el documento en la cartera: su emisión o, si vino de la bandeja, el día en que se ingresó. */
+export const diaDeEntrada = ({ fechaEmision, ingresadoEl }: EntradaDeDocumento): string => ingresadoEl ?? fechaEmision;
+
+/**
+ * La fecha con que cuenta lo que nace de un cobro o de una nota recibida (su aplicación y lo perdonado al cobrar): la del
+ * hecho o, si es anterior, el día de entrada del último documento que toca. Hasta entonces ese dinero es saldo a favor.
+ */
+export function fechaDeEfecto(fechaDelHecho: string, ...documentos: readonly EntradaDeDocumento[]): string {
+  return documentos.map(diaDeEntrada).reduce((mayor, dia) => (dia > mayor ? dia : mayor), fechaDelHecho);
+}
+
+/** Por qué no se puede antes de `minima`, si es el día en que algo entró desde la bandeja. */
+export function porqueNoAntes(
+  minima: string,
+  documentos: ReadonlyArray<EntradaDeDocumento & Pick<DocumentoPorCobrar, 'clase'>>,
+): string | null {
+  const ingresado = documentos.find(({ ingresadoEl }) => ingresadoEl === minima);
+  if (!ingresado) return null;
+  const que = ingresado.clase === 'cargo' ? 'la factura' : 'el saldo a favor';
+  return `${que} entró a la cartera el ${minima.split('-').reverse().join('/')}`;
 }
 
 /** Cómo se nombra el documento en los mensajes: `A-123` o solo el número. */

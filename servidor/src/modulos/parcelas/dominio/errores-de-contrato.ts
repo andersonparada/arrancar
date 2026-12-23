@@ -79,3 +79,44 @@ export class CambioQueDescuadraElUsoCedido extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** Elegir el artículo o la unidad de la renta en especie necesita Inventarios activo. */
+export class RequiereInventarios extends ReglaDeNegocioInfringida {
+  readonly codigo = 'requiere_inventarios';
+
+  constructor() {
+    super(
+      'Para elegir el artículo o la unidad, active Inventarios. También puede dejar solo el producto y la unidad escritos.',
+    );
+  }
+}
+
+type CampoDeInventarios = 'articuloId' | 'unidadDeEspecieId';
+
+const FALTA: Readonly<Record<CampoDeInventarios, string>> = {
+  articuloId: 'Su empresa pide el artículo de Inventarios en los contratos con renta en especie: elíjalo.',
+  unidadDeEspecieId: 'Su empresa pide la unidad de Inventarios en los contratos con renta en especie: elíjala.',
+};
+
+const INVALIDA: Readonly<Record<CampoDeInventarios, string>> = {
+  articuloId: 'Elija un artículo activo de Inventarios.',
+  unidadDeEspecieId: 'Elija una unidad activa de Inventarios.',
+};
+
+/** La empresa exige el artículo (y la unidad) y el contrato no los trae. */
+export class FaltaElegirDeInventarios extends DatoInvalido {
+  readonly codigo = 'falta_elegir_de_inventarios';
+
+  constructor(campo: CampoDeInventarios) {
+    super(FALTA[campo], { campo });
+  }
+}
+
+/** Lo elegido no existe, está inactivo o es de otra empresa. */
+export class EleccionDeInventariosInvalida extends DatoInvalido {
+  readonly codigo = 'eleccion_de_inventarios_invalida';
+
+  constructor(campo: CampoDeInventarios) {
+    super(INVALIDA[campo], { campo });
+  }
+}

@@ -11,4 +11,8 @@ export const ETIQUETAS_DE_CONTABILIDAD: EtiquetasDeConfiguracion = {
     segun_destino: 'Según el destino de cada salida',
     costo_de_ventas: 'Todo a costo de ventas',
   },
+  'contabilidad.inventarios.ajuste_de_lo_producido': {
+    variacion: 'A la variación de quien lo produjo',
+    cuenta_del_destino: 'A la cuenta con que el otro módulo lo sacó',
+  },
 };

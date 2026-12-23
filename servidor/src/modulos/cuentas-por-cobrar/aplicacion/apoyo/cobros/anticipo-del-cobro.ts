@@ -27,6 +27,18 @@ export interface CobroConPosibleAnticipo {
   fecha: string;
 }
 
+/** Cada naturaleza pregunta solo lo que su aviso necesita. */
+async function avisosDe(
+  entorno: EntornoDelCobro,
+  anticipo: DatosDeAnticipo,
+  { operador, fecha }: { operador: Operador; fecha: string },
+): Promise<string[]> {
+  const deServicio = anticipo.naturaleza === 'servicio';
+  const regimenGeneral = deServicio && (await entorno.regimenGeneral(operador, fecha));
+  const inscrita = !deServicio && (await entorno.inscrita(operador));
+  return avisosDeAnticipo(anticipo, { regimenGeneral, inscrita });
+}
+
 /**
  * Los datos del anticipo, sus avisos (de dos ramas en servicios), que su recibo no esté en otro cobro y el aviso de lo
  * que queda a favor. Vale igual para el cobro de oficina y para el pago en caja (§24.10-F).
@@ -44,8 +56,7 @@ export async function revisarElAnticipo(
   if (anticipo?.dte && (await cobros.dteDeAnticipoUsado(anticipo.dte.autorizacionFel))) {
     throw new DteDeAnticipoRepetido();
   }
-  const regimenGeneral = anticipo?.naturaleza === 'servicio' && (await entorno.regimenGeneral(operador, cobro.fecha));
-  const avisos = anticipo ? avisosDeAnticipo(anticipo, { regimenGeneral }) : [];
+  const avisos = anticipo ? await avisosDe(entorno, anticipo, { operador, fecha: cobro.fecha }) : [];
   const aFavor = saldoAFavorDelCobro(cobro.montoCentavos, cobro.lineas);
   if (aFavor > 0) avisos.push(`Quedan Q${deCentavos(aFavor)} a favor del cliente.`);
   return { anticipo, avisos };

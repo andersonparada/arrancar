@@ -20,7 +20,7 @@ export class EliminarParcela {
       const parcela = await parcelaExistente(repositorio, parcelaId);
       if (await this.tieneRegistros(parcelaId)) throw new ParcelaConRegistros();
       await avisos.porEliminar(operador, { parcelaId });
-      const anterior = await fichaDeParcela(this.dependencias, parcelaId);
+      const anterior = await fichaDeParcela(this.dependencias, operador, parcelaId);
       const planos = await mediciones.eliminarAnuladasDe(parcelaId);
       await repositorio.eliminar(parcela);
       for (const archivoId of planos) await documentos.eliminar(archivoId, RECURSO_DE_MEDICIONES);

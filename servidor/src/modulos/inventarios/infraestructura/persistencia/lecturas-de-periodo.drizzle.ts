@@ -171,6 +171,9 @@ type FilaDeAjuste = {
   corregido: boolean;
   sin_costo: boolean;
   factura_numero: string;
+  origen: string;
+  aprobado_por_nombre: string | null;
+  autoaprobada: boolean;
 };
 
 // La factura se dice por línea, con los mismos fragmentos que la lista y el cierre.
@@ -180,11 +183,14 @@ const consultaDeAjustes = ({ desde, hasta, bodegaId }: FiltrosDePeriodo): SQL =>
     l.factura_resolucion as resolucion, l.sin_factura_por,
     coalesce(${CORREGIDO_POR_COMPLETO}, false) as corregido,
     coalesce(${COSTO_POR_FACTURAR} = 0, false) as sin_costo,
-    concat_ws('-', l.serie_fel, l.numero_fel) as factura_numero
+    concat_ws('-', l.serie_fel, l.numero_fel) as factura_numero,
+    a.origen, nullif(btrim(concat_ws(' ', u.nombres, u.apellidos)), '') as aprobado_por_nombre,
+    a.origen = 'venta_anulada' and a.aprobado_por is not distinct from a.creado_por as autoaprobada
   from inventarios.lineas_de_ajuste l
   join inventarios.ajustes a on a.id = l.ajuste_id
   join inventarios.bodegas b on b.id = a.bodega_id
   join inventarios.articulos ar on ar.id = l.articulo_id
+  left join core.usuarios u on u.id = a.aprobado_por
   where a.fecha between ${desde}::date and ${hasta}::date ${y(bodegaDe(sql`a.bodega_id`, bodegaId))}
   order by l.causa, a.fecha, a.numero, l.orden`;
 
@@ -208,6 +214,9 @@ const aLineaDeAjuste = (fila: FilaDeAjuste): LineaDeAjusteDelReporte => ({
     sinCostoPorFacturar: fila.sin_costo,
   }),
   facturaNumero: fila.factura_numero,
+  origen: fila.origen,
+  aprobadoPorNombre: fila.aprobado_por_nombre,
+  autoaprobada: fila.autoaprobada,
 });
 
 /** Las líneas de los ajustes del período, unidas a su ajuste (la seguridad por bodega las protege). */

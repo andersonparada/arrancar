@@ -1,36 +1,72 @@
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { fechaDeEfecto } from '../../dominio/documento-por-cobrar.js';
 import type { DatosDeLaBaja, RepositorioDeAnulacionDeCobros } from '../../aplicacion/puertos/puertos-de-anulacion.js';
+import type { ReciboPorAnular, RecibosDelPago } from '../../aplicacion/puertos/puertos-de-venta-en-cartera.js';
 import { aplicacionesDeCobros } from './aplicaciones.tablas.js';
 import { cobros } from './cobros.tablas.js';
+import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
 import { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
 
-/** Las líneas vigentes de un cobro y su anulación (RLS por empresa). Nada se borra. */
-export class AnulacionDeCobrosDrizzle implements RepositorioDeAnulacionDeCobros {
+/** Las líneas vigentes de un cobro, los recibos de un pago y su anulación (RLS por empresa). Nada se borra. */
+export class AnulacionDeCobrosDrizzle implements RepositorioDeAnulacionDeCobros, RecibosDelPago {
+  /** Bloqueados en orden de id: dos anulaciones a la vez del mismo pago hacen cola. */
+  async delPago(cobroId: string): Promise<ReciboPorAnular[]> {
+    const [cobro] = await transaccionEnCurso()
+      .select({ grupo: cobros.grupoDePagoId })
+      .from(cobros)
+      .where(eq(cobros.id, cobroId));
+    if (!cobro) return [];
+    const filas = await transaccionEnCurso()
+      .select({
+        cobroId: cobros.id,
+        clienteId: cobros.clienteId,
+        numeroImpreso: cobros.numeroImpreso,
+        estado: cobros.estado,
+        monto: cobros.monto,
+        movimientoDeCajaId: cobros.movimientoDeCajaId,
+        ventaId: cobros.ventaId,
+      })
+      .from(cobros)
+      .where(cobro.grupo ? eq(cobros.grupoDePagoId, cobro.grupo) : eq(cobros.id, cobroId))
+      .orderBy(asc(cobros.id))
+      .for('update');
+    return filas.map(({ monto, ...fila }) => ({ ...fila, montoCentavos: aCentavos(monto) }));
+  }
+
   async aplicacionesVigentes(cobroId: string) {
     const filas = await transaccionEnCurso()
       .select()
       .from(aplicacionesDeCobros)
       .where(and(eq(aplicacionesDeCobros.cobroId, cobroId), eq(aplicacionesDeCobros.vigente, true)));
-    return filas.map(({ id, cargoId, monto, cruceId }) => ({
+    return filas.map(({ id, cargoId, monto, cruceId, fecha }) => ({
       id,
       cargoId,
       cruceId,
+      fecha,
       montoCentavos: aCentavos(monto),
     }));
   }
 
+  /** Una retención no guarda su fecha: se deduce con la misma regla que las aplicaciones. */
   async retencionesVigentes(cobroId: string) {
     const filas = await transaccionEnCurso()
-      .select()
+      .select({
+        linea: retencionesAplicadas,
+        fechaDelCobro: cobros.fecha,
+        cargo: { fechaEmision: documentosDeCartera.fechaEmision, ingresadoEl: documentosDeCartera.ingresadoEl },
+      })
       .from(retencionesAplicadas)
+      .innerJoin(cobros, eq(cobros.id, retencionesAplicadas.cobroId))
+      .innerJoin(documentosDeCartera, eq(documentosDeCartera.id, retencionesAplicadas.cargoId))
       .where(and(eq(retencionesAplicadas.cobroId, cobroId), eq(retencionesAplicadas.vigente, true)));
-    return filas.map(({ id, cargoId, monto, retencionRecibidaId }) => ({
-      id,
-      cargoId,
-      retencionRecibidaId,
-      montoCentavos: aCentavos(monto),
+    return filas.map(({ linea, fechaDelCobro, cargo }) => ({
+      id: linea.id,
+      cargoId: linea.cargoId,
+      retencionRecibidaId: linea.retencionRecibidaId,
+      montoCentavos: aCentavos(linea.monto),
+      fecha: fechaDeEfecto(fechaDelCobro, cargo),
     }));
   }
 

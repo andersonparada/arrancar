@@ -4,9 +4,8 @@ import { motivoValido } from '../../../dominio/aplicacion-de-abono.js';
 import { exigirCobroAnulable } from '../../../dominio/cobros/anulacion.js';
 import { ACCION_DE_ANULAR_DIRECTO, hashDeAnulacionDeCobro } from '../../../dominio/devolucion.js';
 import { AnulacionDirectaSinSegundaPersona } from '../../../dominio/errores-de-saldos.js';
-import { CobroAnulado } from '../../../dominio/eventos-de-saldo.js';
 import type { CobroConSaldo } from '../../../dominio/saldo-a-favor.js';
-import { DeshacerElCobro } from '../../apoyo/cobros/deshacer-el-cobro.js';
+import { deshacerYAvisar } from '../../apoyo/cobros/anular-un-recibo.js';
 import type { DependenciasDeAnularCobro } from '../../apoyo/cobros/dependencias-de-anulacion.js';
 import { detalleDelCobro } from '../../apoyo/cobros/detalle-del-cobro.js';
 import type { CobroConDetalleDto } from '../../dto/cobro.dto.js';
@@ -29,11 +28,8 @@ export interface PeticionDeAnulacionDeCobro {
 export class AnularCobro extends CasoDeUsoConFuncion<PeticionDeAnulacionDeCobro, CobroConDetalleDto> {
   readonly requisito = requiere('cartera');
 
-  private readonly deshacer: DeshacerElCobro;
-
   constructor(private readonly dependencias: DependenciasDeAnularCobro) {
     super(dependencias.guardia);
-    this.deshacer = new DeshacerElCobro(dependencias);
   }
 
   /**
@@ -45,9 +41,9 @@ export class AnularCobro extends CasoDeUsoConFuncion<PeticionDeAnulacionDeCobro,
     const fecha = await this.dependencias.reloj.hoy(operador);
     const cobro = await this.anulable(pedido, fecha);
     const autorizacionId = await this.exigirSegundaPersona(operador, cobro, pedido.autorizacionId);
-    const colgado = await this.deshacer.cargar(cobro.id);
-    const eventos = await this.deshacer.ejecutar(operador, { cobro, motivo, fecha, autorizacionId }, colgado);
-    await this.dependencias.publicadorEventos.publicar([evento(operador, cobro, fecha), ...eventos]);
+    const anulacion = { cobro, motivo, fecha, autorizacionId };
+    const eventos = await deshacerYAvisar(this.dependencias, operador, anulacion);
+    await this.dependencias.publicadorEventos.publicar(eventos);
     return detalleDelCobro(this.dependencias.lecturas, cobro.id);
   }
 
@@ -77,12 +73,3 @@ export class AnularCobro extends CasoDeUsoConFuncion<PeticionDeAnulacionDeCobro,
     return autorizacionId;
   }
 }
-
-const evento = (operador: Operador, cobro: CobroConSaldo, fechaDeAnulacion: string): CobroAnulado =>
-  new CobroAnulado({
-    cobroId: cobro.id,
-    empresaId: operador.empresaId,
-    clienteId: cobro.clienteId,
-    montoCentavos: cobro.montoCentavos,
-    fechaDeAnulacion,
-  });

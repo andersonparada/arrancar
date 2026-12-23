@@ -11,6 +11,8 @@ import { FechasAbiertasEnContabilidadEInventarios } from '../infraestructura/fec
 import { ActivosExistentesDrizzle } from '../infraestructura/persistencia/activos-existentes.drizzle.js';
 import { AuxiliarDeCostosDrizzle } from '../infraestructura/persistencia/auxiliar-de-costos.drizzle.js';
 import { ConsultasParaCerrarDrizzle } from '../infraestructura/persistencia/consultas-para-cerrar.drizzle.js';
+import { DevolucionesDeVariacionDrizzle } from '../infraestructura/persistencia/devoluciones-de-variacion.drizzle.js';
+import { ReferenciasDeAplicacionesDrizzle } from '../infraestructura/persistencia/referencias-de-aplicaciones.drizzle.js';
 import { ConsultasPlantacionesDrizzle } from '../infraestructura/persistencia/consultas-plantaciones.drizzle.js';
 import { RepartosSinElCicloDrizzle } from '../infraestructura/persistencia/repartos-sin-el-ciclo.drizzle.js';
 import { RepositorioCiclosDrizzle } from '../infraestructura/persistencia/repositorio-ciclos.drizzle.js';
@@ -32,6 +34,8 @@ function dependenciasDeProduccion(): DependenciasDeProduccion {
     activos: new ActivosDePlantacionesEnMediador(),
     activosExistentes: new ActivosExistentesDrizzle(),
     repartos: new RepartosSinElCicloDrizzle(),
+    devoluciones: new DevolucionesDeVariacionDrizzle(),
+    referencias: new ReferenciasDeAplicacionesDrizzle(),
   };
 }
 

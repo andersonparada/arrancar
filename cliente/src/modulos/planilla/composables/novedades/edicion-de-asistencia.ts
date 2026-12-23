@@ -22,6 +22,8 @@ export interface FilaDeAsistencia {
   cobraPorDia: boolean;
   /** Las horas extra y unidades que ya tiene anotadas ese día. */
   extrasRegistrados: ExtrasDelDia;
+  /** La jornada de cuadrilla de la que salió lo registrado ese día: se corrige desde ella. */
+  jornadaDeCuadrillaId: string | null;
 }
 
 export interface FiltroDeCuadrilla {
@@ -37,17 +39,32 @@ function marcaDeLaNovedad(novedad: Novedad): Marca | null {
   return Number(novedad.cantidad) === 0.5 ? 'medio' : 'dia';
 }
 
+/** La jornada de cuadrilla de la que salió lo registrado de cada persona. */
+export const jornadasPorPersona = (registradas: Novedad[]): Map<string, string> =>
+  new Map(
+    registradas.flatMap((n) =>
+      n.estado === 'vigente' && n.jornadaDeCuadrillaId ? [[n.trabajadorId, n.jornadaDeCuadrillaId] as const] : [],
+    ),
+  );
+
+/** La marca del día o la falta que ya tiene cada persona. */
+function marcasRegistradas(registradas: Novedad[]): Map<string, Marca> {
+  const marcas = new Map<string, Marca>();
+  for (const novedad of registradas) {
+    const marca = marcaDeLaNovedad(novedad);
+    if (marca) marcas.set(novedad.trabajadorId, marca);
+  }
+  return marcas;
+}
+
 /** Las personas activas del grupo (y la localidad, si se eligió), por nombre, con lo que ya se registró ese día. */
 export function filasDeAsistencia(
   datos: { trabajadores: Trabajador[]; registradas: Novedad[] },
   filtro: FiltroDeCuadrilla,
 ): FilaDeAsistencia[] {
-  const yaMarcadas = new Map<string, Marca>();
+  const yaMarcadas = marcasRegistradas(datos.registradas);
   const extrasPorPersona = extrasYaRegistrados(datos.registradas);
-  for (const novedad of datos.registradas) {
-    const marca = marcaDeLaNovedad(novedad);
-    if (marca) yaMarcadas.set(novedad.trabajadorId, marca);
-  }
+  const deCuadrilla = jornadasPorPersona(datos.registradas);
   return datos.trabajadores
     .filter((t) => t.activo && t.grupoDePagoId === filtro.grupoDePagoId)
     .filter((t) => !filtro.localidadId || t.localidadId === filtro.localidadId)
@@ -60,6 +77,7 @@ export function filasDeAsistencia(
       yaRegistrado: yaMarcadas.get(t.id) ?? null,
       cobraPorDia: cobraPorDia(t),
       extrasRegistrados: extrasPorPersona[t.id] ?? { ...SIN_EXTRAS },
+      jornadaDeCuadrillaId: deCuadrilla.get(t.id) ?? null,
     }));
 }
 

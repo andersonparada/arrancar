@@ -1,12 +1,20 @@
 import { foreignKey, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
+import { asistentesDeJornada } from './asistentes-de-jornada.tablas.js';
 import { conceptos } from './conceptos.tablas.js';
 import { gruposDePago } from './grupos-de-pago.tablas.js';
 import { planillas } from './planillas.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
 
 type Columnas = Record<
-  'empresaId' | 'trabajadorId' | 'localidadId' | 'grupoDePagoId' | 'conceptoId' | 'planillaId',
+  | 'empresaId'
+  | 'trabajadorId'
+  | 'localidadId'
+  | 'grupoDePagoId'
+  | 'conceptoId'
+  | 'planillaId'
+  | 'asistenteId'
+  | 'documentoDeOrigenId',
   AnyPgColumn
 >;
 
@@ -17,6 +25,16 @@ export function llavesDeNovedad(t: Columnas) {
       name: 'novedades_trabajador_fk',
       columns: [t.trabajadorId, t.empresaId],
       foreignColumns: [trabajadores.id, trabajadores.empresaId],
+    }),
+    foreignKey({
+      name: 'novedades_asistente_fk',
+      columns: [t.asistenteId, t.documentoDeOrigenId, t.trabajadorId, t.empresaId],
+      foreignColumns: [
+        asistentesDeJornada.id,
+        asistentesDeJornada.jornadaId,
+        asistentesDeJornada.trabajadorId,
+        asistentesDeJornada.empresaId,
+      ],
     }),
     ...llavesDeUbicacionDeNovedad(t),
   ];

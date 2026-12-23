@@ -1,3 +1,5 @@
+import { UNICOS_DE_CUADRILLAS } from './errores-de-cuadrillas.js';
+
 /** Un valor repetido en una columna única: lo que se le dice al usuario y el campo del formulario que lo causó. */
 interface UnicoRepetido {
   mensaje: string;
@@ -6,6 +8,7 @@ interface UnicoRepetido {
 
 /** Únicos de Inventarios y de las clases de activos: el mensaje y el campo dicen qué columna choca. */
 export const UNICOS_DE_CATALOGOS: Readonly<Record<string, UnicoRepetido>> = {
+  ...UNICOS_DE_CUADRILLAS,
   articulos_codigo_unico: { mensaje: 'Ya existe un artículo con ese código.', campo: 'codigo' },
   articulos_nombre_unico: { mensaje: 'Ya existe un artículo con ese nombre.', campo: 'nombre' },
   articulos_codigo_de_barras_unico: {

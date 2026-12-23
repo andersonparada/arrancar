@@ -273,7 +273,7 @@ describe('conversiones y lotes', () => {
 });
 
 describe('migraciones de datos', () => {
-  it('la auditoría permanente de los tres recursos del diseño cita la ley', async () => {
+  it('la auditoría permanente de los recursos del diseño cita la ley', async () => {
     const filas = await comoPropietario<{ recurso: string; motivo: string }>(
       "select recurso, motivo from core.recursos_de_auditoria_permanente where recurso like 'inventarios.%' order by recurso",
     );
@@ -281,6 +281,7 @@ describe('migraciones de datos', () => {
     expect(filas.map((fila) => fila.recurso)).toEqual([
       'inventarios.ajustes',
       'inventarios.cierres',
+      'inventarios.configuracion',
       'inventarios.metodos-de-costeo',
     ]);
     expect(filas.map((fila) => fila.motivo).join(' ')).toContain('art. 41');

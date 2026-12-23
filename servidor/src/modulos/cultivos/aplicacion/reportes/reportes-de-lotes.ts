@@ -59,7 +59,7 @@ const seccionDeVentasDeControl = (filas: FilaDeReporte[], permitido: boolean): S
   notas: [
     permitido
       ? 'Ventas de control de producto cosechado que siguen sin su factura desde el día siguiente.'
-      : 'No incluye Ventas y cobros: no está activo o usted no lo puede ver.',
+      : 'No incluye Ventas y cobros: usted no lo puede ver.',
   ],
 });
 
@@ -89,7 +89,7 @@ export const salidasSinDocumento: DefinicionDeReporte = {
     const sinRegularizar = permitido ? await consultas.ventasDeControlSinRegularizar(filtro) : [];
     return {
       filas: await consultas.salidasSinDocumento(filtro),
-      secciones: [seccionDeVentasDeControl(sinRegularizar, permitido)],
+      secciones: vista.ventas === 'modulo_apagado' ? [] : [seccionDeVentasDeControl(sinRegularizar, permitido)],
     };
   },
 };

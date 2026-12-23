@@ -1,0 +1,77 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AperturaDeModuloApagado, InicioInvalido } from '../../../dominio/errores.js';
+import {
+  armarEscenarioDeApertura,
+  operador,
+  saldosDeBancos,
+  saldosDeCuentasPorPagar,
+} from '../../../pruebas/escenario-de-apertura.soporte.js';
+import type { RegistradaTarde } from '../../puertos/puertos-de-apertura.js';
+import { aperturasQueNoSeArmaran, exigirModulosActivos } from './modulos-apagados.js';
+
+type Escenario = Awaited<ReturnType<typeof armarEscenarioDeApertura>>;
+let e: Escenario;
+
+beforeEach(async () => {
+  e = await armarEscenarioDeApertura();
+  e.saldos.respuestas = [
+    { modulo: 'bancos', saldos: saldosDeBancos() },
+    { modulo: 'cuentas-por-pagar', saldos: saldosDeCuentasPorPagar() },
+  ];
+  await e.alCerrar.ejecutar(operador, { fechaDeInicio: '2026-01-01' });
+});
+
+const apagar = (...claves: string[]) => {
+  for (const clave of claves) e.modulosApagados.apagados.set(clave, clave === 'bancos' ? 'Bancos' : 'Libro');
+};
+
+describe('cancelar la apertura con un módulo apagado', () => {
+  it('se rechaza antes de anular ninguna', async () => {
+    apagar('bancos');
+
+    await expect(e.alReabrir.ejecutar(operador)).rejects.toThrow(AperturaDeModuloApagado);
+    expect(e.aperturasDeModulos().map((p) => p.instantanea().estado)).toEqual(['contabilizada', 'contabilizada']);
+  });
+
+  it('cuenta también el módulo que solo tiene un registro tardío', async () => {
+    apagar('caja-chica');
+    const tardias = [{ moduloQueInforma: 'caja-chica' }] as RegistradaTarde[];
+
+    await expect(
+      exigirModulosActivos({ modulosApagados: e.modulosApagados }, operador, { vigentes: [], tardias }),
+    ).rejects.toThrow(AperturaDeModuloApagado);
+  });
+
+  it('un módulo apagado sin saldos en la apertura no estorba', async () => {
+    apagar('planilla');
+
+    await e.alReabrir.ejecutar(operador);
+
+    expect(
+      await aperturasQueNoSeArmaran({ modulosApagados: e.modulosApagados, apertura: e.apertura }, operador),
+    ).toEqual([]);
+  });
+
+  it('después de cancelada, nombra el módulo apagado que no se volverá a armar', async () => {
+    await e.alReabrir.ejecutar(operador);
+    apagar('bancos');
+
+    const perdidas = await aperturasQueNoSeArmaran(
+      { modulosApagados: e.modulosApagados, apertura: e.apertura },
+      operador,
+    );
+
+    expect(perdidas).toEqual([{ modulo: 'bancos', nombreDelModulo: 'Bancos' }]);
+  });
+});
+
+describe('cerrar la carga con un inicio «posterior» que la carga alcanzó', () => {
+  it('se rechaza y explica la salida', async () => {
+    await e.alReabrir.ejecutar(operador);
+    const inicio = await e.inicio();
+    inicio.cambiarDatos({ ...inicio.instantanea(), fecha: '2026-07-01', caso: 'posterior' });
+    await e.inicios.guardar(inicio);
+
+    await expect(e.alCerrar.ejecutar(operador, { fechaDeInicio: '2026-07-01' })).rejects.toThrow(InicioInvalido);
+  });
+});

@@ -47,6 +47,7 @@ function armar(
     },
     consultas: { obtener: async () => ({ ...dto, ...estado.descuento }), tieneAplicaciones: async () => false },
     condonaciones: { hayDe: async () => estado.condonado ?? false },
+    entregas: { vigenteDe: async () => null },
     bancos: { anularMovimiento: bancos },
     reloj: { hoy: async () => '2026-12-15' },
     periodos: { estadoDe: async () => ({ abierta: true, primerDiaAbierto: null, definitiva: false }) },

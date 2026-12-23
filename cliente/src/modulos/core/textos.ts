@@ -67,8 +67,7 @@ export const VENTANAS_CORE = {
   },
   correos: {
     titulo: 'Correos enviados',
-    descripcion:
-      'Lo que esta empresa ha mandado por correo (por ejemplo, avisos de pago a proveedores): a quién, cómo salió y el texto enviado durante 30 días.',
+    descripcion: 'Lo que esta empresa ha mandado por correo: a quién, cómo salió y el texto enviado durante 30 días.',
   },
   cuentas: {
     titulo: 'Cuentas suscriptoras',

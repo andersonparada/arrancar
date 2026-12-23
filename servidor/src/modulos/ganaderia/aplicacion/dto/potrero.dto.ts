@@ -17,6 +17,8 @@ export interface PotreroDto extends FilaDePotrero {
   unidadesAnimal: number;
   /** UA por hectárea de superficie útil; nula si la parcela no la tiene medida. */
   cargaUaPorHa: number | null;
+  /** Con uso Pastoreo vigente hoy, con animales o con datos de potrero: la lista muestra estas primero (MOD-VIS-2). */
+  dePastoreo: boolean;
 }
 
 /** Lo que se recibe para guardar los datos ganaderos de una parcela, ya validado en su forma. */

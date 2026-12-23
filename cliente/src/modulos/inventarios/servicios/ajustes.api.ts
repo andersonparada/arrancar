@@ -29,6 +29,8 @@ export interface LineaDeAjuste extends SoporteYFacturaDeLinea {
   observacion: string | null;
 }
 
+export type OrigenDeAjuste = 'manual' | 'conteo' | 'venta_anulada';
+
 export interface Ajuste extends SoporteYFacturaDeAjuste {
   id: string;
   numero: number;
@@ -36,10 +38,13 @@ export interface Ajuste extends SoporteYFacturaDeAjuste {
   bodegaId: string;
   bodegaNombre: string;
   /** `conteo`: nació de un inventario físico y sus faltantes se reclasifican antes de aprobar. */
-  origen: 'manual' | 'conteo';
+  origen: OrigenDeAjuste;
   estado: EstadoDeAjuste;
   observaciones: string | null;
   aprobadoEn: string | null;
+  aprobadoPorNombre: string | null;
+  /** En una venta anulada: una sola persona anuló y autorizó. */
+  autoaprobada: boolean;
   rechazadoEn: string | null;
   motivoDeRechazo: string | null;
   motivoDeAnulacion: string | null;

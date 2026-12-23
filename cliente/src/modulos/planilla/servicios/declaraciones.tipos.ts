@@ -12,7 +12,9 @@ export interface Declaracion {
   id: string;
   mes: string;
   estado: EstadoDeDeclaracion;
-  trabajadores: number;
+  /** Quien ve solo una parte de la empresa la recibe sin dinero, conteos ni textos libres, y no puede actuar. */
+  cifrasOcultas: boolean;
+  trabajadores: number | null;
   base: string | null;
   laboral: string | null;
   patronal: string | null;
@@ -55,6 +57,7 @@ export interface PagoDeIsr {
   monto: string | null;
   fecha: string;
   estado: EstadoDelPagoDeIsr;
+  cifrasOcultas: boolean;
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
   avisos: AvisoDeDeclaracion[];
@@ -64,6 +67,7 @@ export interface PagoDeIsr {
 export interface IsrDelMes {
   mes: string;
   retenido: string | null;
+  cifrasOcultas: boolean;
   pago: PagoDeIsr | null;
   avisos: AvisoDeDeclaracion[];
 }

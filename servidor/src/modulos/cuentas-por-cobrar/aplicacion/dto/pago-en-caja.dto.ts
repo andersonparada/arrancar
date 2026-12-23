@@ -70,3 +70,14 @@ export interface DeudaDelClienteDto {
   saldo: string;
   cargos: CargoPendienteDto[];
 }
+
+/** El crédito de un cliente visto desde el mostrador; `limite` y `disponible` nulos si no tiene límite. */
+export interface CreditoDelClienteDto {
+  saldo: string;
+  limite: string | null;
+  disponible: string | null;
+  /** Nulo usa el plazo por omisión de la empresa. */
+  diasDeCredito: number | null;
+  /** Dinero a favor del cliente sin aplicar ni reservado para un pedido. */
+  saldoAFavor: string;
+}

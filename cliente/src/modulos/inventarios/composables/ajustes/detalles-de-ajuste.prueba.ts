@@ -11,7 +11,7 @@ import {
   avisosDeLaFicha,
   avisoDeSoporteSinArchivo,
   mensajeDeAprobacion,
-  resumenDeAnulacion,
+  resumenDeAnulacionDeAjuste,
   resumenDeLineas,
   resumenDeSoportes,
   tituloDeAjuste,
@@ -62,12 +62,14 @@ const ajuste = (datos: Partial<Ajuste> = {}): Ajuste => ({
   estado: 'por_aprobar',
   observaciones: null,
   aprobadoEn: null,
+  origen: 'manual',
+  aprobadoPorNombre: null,
+  autoaprobada: false,
   rechazadoEn: null,
   motivoDeRechazo: null,
   motivoDeAnulacion: null,
   documentoId: null,
   requiereFactura: false,
-  origen: 'manual',
   generaDebitoFiscal: true,
   sinDatosFiscales: false,
   facturasPendientes: 0,
@@ -104,6 +106,30 @@ describe('detalles de un ajuste', () => {
       largo: true,
     });
     expect(detallesDeLaFichaDeAjuste(rechazado)).toContainEqual({ etiqueta: 'Estado', valor: 'Rechazado' });
+  });
+
+  it('el de una venta anulada dice su origen y quién autorizó, y avisa antes de anularlo', () => {
+    const porVenta = ajuste({
+      estado: 'aprobado',
+      origen: 'venta_anulada',
+      aprobadoPorNombre: 'Ana Paz',
+      autoaprobada: true,
+    });
+    expect(detallesDeLaFichaDeAjuste(porVenta)).toContainEqual({ etiqueta: 'Origen', valor: 'Por venta anulada' });
+    expect(detallesDeLaFichaDeAjuste(porVenta)).toContainEqual({
+      etiqueta: 'Autorizó',
+      valor: 'Ana Paz (autoaprobada)',
+    });
+    const aviso = resumenDeAnulacionDeAjuste(porVenta);
+    expect(aviso).toContain('vuelve a contar como existencia');
+    expect(aviso).toContain('La venta sigue anulada.');
+    expect(resumenDeAnulacionDeAjuste(ajuste({ estado: 'aprobado' }))).not.toContain('La venta');
+  });
+
+  it('un ajuste anulado ya no pide factura', () => {
+    const anulado = ajuste({ estado: 'anulado', requiereFactura: true });
+    const etiquetas = [...detallesDeLaFichaDeAjuste(anulado), ...detallesDeLaTarjetaDeAjuste(anulado)];
+    expect(etiquetas.map((detalle) => detalle.etiqueta)).not.toContain('Requiere factura');
   });
 
   it('solo mientras espera aprobación se adjuntan soportes', () => {
@@ -184,8 +210,8 @@ describe('detalles de un ajuste', () => {
 
   it('antes de anular avisa de la factura anotada', () => {
     const facturada = linea({ factura: { ...linea().factura, estado: 'anotada' } });
-    expect(resumenDeAnulacion(ajuste({ lineas: [facturada] }))).toContain('tiene plazo');
-    expect(resumenDeAnulacion(ajuste())).toBe(RESUMEN_DE_ANULACION);
+    expect(resumenDeAnulacionDeAjuste(ajuste({ lineas: [facturada] }))).toContain('tiene plazo');
+    expect(resumenDeAnulacionDeAjuste(ajuste())).toBe(RESUMEN_DE_ANULACION);
   });
 
   it('dice que se asumió el régimen general cuando no hay datos fiscales', () => {
