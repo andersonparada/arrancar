@@ -7778,3 +7778,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, Bancos QA-R2: Caja chica, Cuentas por liquidar y documentos ya cobrados.** Caja chica y Cuentas por liquidar
   también dicen qué cheques y notas no se anulan y por qué; el retiro y el anticipo ya pagados por el banco tienen su propio
   texto. Queda **CC-COB** (apertura o aumento ya pagado), antes del primer cliente. Detalle en `docs/modulos/bancos.md`.
+- **2026-12-23, Bancos QA-R2: textos que prometían una salida que no existe.** Cuatro casos nuevos (depósito de caja, pago
+  sustituto, retiro de Planilla liquidado y revisar en Planilla) y con el módulo apagado ningún caso manda a anular desde él.
+  Pasos nuevos antes del primer cliente: PL-COB, VCJ-DEP y PL-REAB. Detalle en `docs/modulos/bancos.md`.

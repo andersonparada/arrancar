@@ -25,11 +25,25 @@ export const TEXTOS_DE_ORIGEN: Record<CasoDeOrigen, string> = {
   reposicion_cobrada: `${MARCADO}: su reposición de Caja chica no se anula. Si sobra dinero en el fondo, disminúyalo en Caja chica. ${DESMARQUE}`,
   reposicion_sin_efectivo:
     'Es una reposición de Caja chica: no se anula, porque el efectivo del fondo no alcanza para cubrir sus comprobantes. Revíselo en Caja chica.',
+  deposito_de_caja:
+    'Confirmó el depósito de una caja de Ventas y cobros: no se anula. Si el depósito está dos veces en Bancos, anule la nota que no confirmó ninguna caja.',
+  pago_sustituto:
+    'Es el pago que sustituyó a un cheque de apertura anulado. Para cambiarlo, deshaga primero la decisión en «Cheques de apertura anulados», de Cuentas por pagar.',
+  retiro_de_planilla_liquidado: 'Es de un retiro de efectivo de Planilla ya liquidado: no se anula.',
+  revisar_en_planilla:
+    'Lo generó Planilla: aquí no se cambia. Si hay un error, pida a quien lleva la planilla que lo revise en Planilla.',
 };
 
+/** Con el módulo apagado, lo que no tiene nada que pedir a soporte: su texto ya dice que no se anula. */
+export const SIN_PEDIR_A_SOPORTE: ReadonlySet<CasoDeOrigen> = new Set([
+  'fondo_cerrado',
+  'deposito_de_caja',
+  'retiro_de_planilla_liquidado',
+]);
+
 /**
- * Lo que ya pagó el banco conserva su texto con el módulo apagado y agrega qué pedir a soporte. Los demás casos solo dicen
- * que lo activen.
+ * Con el módulo apagado, estos casos conservan su texto y agregan para qué pedir a soporte que lo active. Los que no
+ * están aquí ni en `SIN_PEDIR_A_SOPORTE` solo llevan el aviso general.
  */
 export const PARA_QUE_ACTIVAR: Partial<Record<CasoDeOrigen, string>> = {
   pago_cobrado: 'Para «Reaplicar»',
@@ -37,4 +51,11 @@ export const PARA_QUE_ACTIVAR: Partial<Record<CasoDeOrigen, string>> = {
   retiro_cobrado_liquidado: 'Para reabrirlo',
   anticipo_cobrado: 'Para liquidarlo',
   anticipo_cobrado_liquidado: 'Para reabrirlo',
+  fondo_disminucion: 'Para corregirla',
+  fondo_usado: 'Para disminuirlo o cerrarlo',
+  reposicion_cobrada: 'Para disminuir el fondo',
+  fondo_aumento_sin_saldo: 'Para revisarlo',
+  reposicion_sin_efectivo: 'Para revisarlo',
+  pago_sustituto: 'Para deshacerla',
+  revisar_en_planilla: 'Para revisarlo',
 };

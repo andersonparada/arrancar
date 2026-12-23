@@ -158,11 +158,11 @@ describe('ya pagada con un pago de Bancos', () => {
 
     const anulada = await e.propietario().post(`/api/bancos/notas/${pagoId}/anular`, { motivo: 'Error', fecha: HOY });
 
-    expect(anulada.estado).toBeGreaterThanOrEqual(400);
+    expect(anulada.cuerpo.error.codigo).toBe('pago_sustituto_ligado_a_decision');
     expect((await origenDelMovimiento(pagoId)).modulo_de_origen).toBe('cuentas-por-pagar');
     expect((await e.propietario().get(`/api/bancos/notas/${pagoId}`)).cuerpo).toMatchObject({
       puedeAnular: false,
-      ligas: [{ modulo: 'cuentas-por-pagar', clase: 'origen', situacion: 'vigente' }],
+      ligas: [{ modulo: 'cuentas-por-pagar', clase: 'origen', situacion: 'vigente', caso: 'pago_sustituto' }],
     });
   });
 

@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { esperarLigaDeOrigen } from './soporte/ligas-de-bancos.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { auditoriaDe, cuentaConChequera, desgloseDe, operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
 import { RUTA_DE_PLANILLAS, prepararPlanilla, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
@@ -125,6 +126,7 @@ describe('pagar una planilla por transferencia', () => {
 
     const motivo = { motivo: 'Se pagó a otra cuenta' };
 
+    await esperarLigaDeOrigen(cuenta.propietario, pago.movimientoId, { modulo: 'planilla' });
     const sinPermiso = await pagador.post(`${RUTA_DE_PAGOS}/${pago.id}/anular`, motivo);
     const anulado = await cuenta.propietario.post(`${RUTA_DE_PAGOS}/${pago.id}/anular`, motivo);
 

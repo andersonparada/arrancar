@@ -89,13 +89,19 @@ function escucharCambiosDeBancos(guardia: ReturnType<typeof guardiaDeFunciones>)
   mediador.escuchar('cuentas-por-cobrar', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
     atender.ejecutar(operador, aviso),
   );
-  mediador.responder('cuentas-por-cobrar', 'bancos.movimientos_ligados', async ({ movimientoIds, generadosPor }) => [
-    ...movimientosLigadosACobros(await cobrosDeLasNotas(movimientoIds)),
-    ...ligadosPorSuOrigen(
-      'cuentas-por-cobrar',
-      await movimientosDeVentasEnPie(generadosPor['cuentas-por-cobrar'] ?? []),
-    ),
-  ]);
+  responderMovimientosLigados();
+}
+
+/** La pregunta de Bancos por los movimientos con cobros o que generó Ventas y cobros. */
+function responderMovimientosLigados(): void {
+  mediador.responder('cuentas-por-cobrar', 'bancos.movimientos_ligados', async ({ movimientoIds, generadosPor }) => {
+    const { deCaja, enPie } = await movimientosDeVentasEnPie(generadosPor['cuentas-por-cobrar'] ?? []);
+    return [
+      ...movimientosLigadosACobros(await cobrosDeLasNotas(movimientoIds)),
+      ...ligadosPorSuOrigen('cuentas-por-cobrar', deCaja, 'deposito_de_caja'),
+      ...ligadosPorSuOrigen('cuentas-por-cobrar', enPie),
+    ];
+  });
 }
 
 /**

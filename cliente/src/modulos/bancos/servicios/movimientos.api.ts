@@ -24,7 +24,11 @@ export type CasoDeOrigen =
   | 'fondo_usado'
   | 'fondo_aumento_sin_saldo'
   | 'reposicion_cobrada'
-  | 'reposicion_sin_efectivo';
+  | 'reposicion_sin_efectivo'
+  | 'deposito_de_caja'
+  | 'pago_sustituto'
+  | 'retiro_de_planilla_liquidado'
+  | 'revisar_en_planilla';
 
 /** Lo que un módulo dice de un movimiento que tiene ligado; con ello la pantalla explica por qué no se cambia. */
 export interface LigaDeMovimiento {

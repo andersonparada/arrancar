@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { esperarLigaDeOrigen } from './soporte/ligas-de-bancos.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { auditoriaDe, cuentaConChequera } from './soporte/ordenes-de-bancos.js';
 import { RUTA_DE_PLANILLAS } from './planilla-planillas.soporte.js';
@@ -191,6 +192,7 @@ describe('pagar y anular', () => {
     });
 
     expect(intento.cuerpo.error.codigo).toBe('movimiento_de_planilla');
+    await esperarLigaDeOrigen(cuenta.propietario, movimientoId, { modulo: 'planilla' });
   });
 
   it('anular la declaración pagada anula la nota, libera el mes y deja el rastro', async () => {

@@ -27,6 +27,7 @@ import {
   sembrarPagoDelRetiro,
 } from './soporte/cuentas-por-pagar-retiros.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { esperarLigaDeOrigen } from './soporte/ligas-de-bancos.js';
 import { consultar, haceDias, HOY } from './soporte/escenario-de-documentos.js';
 import { saldoDe } from './soporte/escenarios-de-bancos.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
@@ -157,6 +158,11 @@ describe('lo que impide anular', () => {
       expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(422);
       expect(respuesta.cuerpo.error.codigo).toBe('retiro_liquidado');
     }
+    // Sin cobrar, la salida existe: se reabre y se anula desde Cuentas por pagar.
+    await esperarLigaDeOrigen(e.propietario(), retiro.movimiento.id, { modulo: 'cuentas-por-pagar' });
+    const reabierto = await e.propietario().post(`${RUTA_DE_RETIROS}/${retiro.id}/reabrir`, { motivo: 'Se anulará' });
+    expect(reabierto.estado, JSON.stringify(reabierto.cuerpo)).toBe(200);
+    expect((await anular(retiro.id)).estado).toBe(200);
   });
 
   it('con el cheque ya conciliado (cobrado) se rechaza aquí y en Bancos', async () => {

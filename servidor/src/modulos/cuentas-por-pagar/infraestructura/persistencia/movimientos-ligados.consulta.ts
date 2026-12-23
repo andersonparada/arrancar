@@ -59,13 +59,14 @@ const esPagoSustituto = sql`exists (select 1 from cuentas_por_pagar.cheques_de_a
 /** Los movimientos de pagos que no se anulan, según por qué; cada uno sale en una sola lista. */
 export interface MovimientosQueNoSeAnulan {
   cobrados: string[];
-  enPie: string[];
+  /** El pago que sustituyó a un cheque de apertura anulado, con la decisión vigente. */
+  sustitutos: string[];
 }
 
 export async function movimientosDePagarQueNoSeAnulan(
   movimientoIds: readonly string[],
 ): Promise<MovimientosQueNoSeAnulan> {
-  if (movimientoIds.length === 0) return { cobrados: [], enPie: [] };
+  if (movimientoIds.length === 0) return { cobrados: [], sustitutos: [] };
   const { rows } = await transaccionEnCurso().execute<{ id: string; cobrado: boolean }>(
     sql`select pedido.id::text as id, ${esDeUnCobrado} as cobrado
           from unnest(${sql.param([...movimientoIds])}::uuid[]) as pedido(id)
@@ -73,7 +74,7 @@ export async function movimientosDePagarQueNoSeAnulan(
   );
   return {
     cobrados: rows.filter(({ cobrado }) => cobrado).map((fila) => fila.id),
-    enPie: rows.filter(({ cobrado }) => !cobrado).map((fila) => fila.id),
+    sustitutos: rows.filter(({ cobrado }) => !cobrado).map((fila) => fila.id),
   };
 }
 

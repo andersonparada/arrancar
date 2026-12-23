@@ -2,7 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
 import '../../core/contratos/bancos.contratos.js';
-import { ligadosPorSuOrigen } from '../../core/contratos/bancos-movimientos-ligados.contratos.js';
+import { ligadoPorSuOrigen } from '../../core/contratos/bancos-movimientos-ligados.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
 import { movimientosDePlanillaEnPie } from '../infraestructura/persistencia/movimientos-ligados.consulta.js';
@@ -58,7 +58,9 @@ export function rutasDePagosComponidas(): FastifyPluginAsyncZod {
   );
   // Vale también para lo de las declaraciones: es una sola respuesta por módulo.
   mediador.responder('planilla', 'bancos.movimientos_ligados', async ({ generadosPor }) =>
-    ligadosPorSuOrigen('planilla', await movimientosDePlanillaEnPie(generadosPor.planilla ?? [])),
+    (await movimientosDePlanillaEnPie(generadosPor.planilla ?? [])).map(({ id, caso }) =>
+      ligadoPorSuOrigen('planilla', id, caso ?? undefined),
+    ),
   );
   return rutasDePagos(controladorDePagos(dependencias), controladorDeRetiros(dependencias));
 }

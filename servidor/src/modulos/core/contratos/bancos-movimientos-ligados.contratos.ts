@@ -23,7 +23,11 @@ export type CasoDeOrigen =
   | 'fondo_usado'
   | 'fondo_aumento_sin_saldo'
   | 'reposicion_cobrada'
-  | 'reposicion_sin_efectivo';
+  | 'reposicion_sin_efectivo'
+  | 'deposito_de_caja'
+  | 'pago_sustituto'
+  | 'retiro_de_planilla_liquidado'
+  | 'revisar_en_planilla';
 
 /** Los casos en que el banco ya pagó (está marcado en una conciliación). */
 const CASOS_COBRADOS: readonly CasoDeOrigen[] = [

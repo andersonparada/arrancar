@@ -75,11 +75,11 @@ function atenderABancos(paraCambiar: DependenciasDeCambiarPagos): void {
 function responderMovimientosLigados(): void {
   mediador.responder('cuentas-por-pagar', 'bancos.movimientos_ligados', async ({ movimientoIds, generadosPor }) => {
     const suyos = generadosPor['cuentas-por-pagar'] ?? [];
-    const { cobrados, enPie } = await movimientosDePagarQueNoSeAnulan(suyos);
+    const { cobrados, sustitutos } = await movimientosDePagarQueNoSeAnulan(suyos);
     const pagos = await pagosDeLosMovimientos(movimientoIds);
     return [
       ...movimientosLigadosAPagos(pagos, await decisionesQueCitan(movimientoIds)),
-      ...ligadosPorSuOrigen('cuentas-por-pagar', enPie),
+      ...ligadosPorSuOrigen('cuentas-por-pagar', sustitutos, 'pago_sustituto'),
       ...ligadosPorSuOrigen('cuentas-por-pagar', cobrados, 'pago_cobrado'),
       ...movimientosLigadosARetiros(await retirosDeLosMovimientos(suyos)),
     ];
