@@ -792,6 +792,13 @@
       "when": 1798066964685,
       "tag": "0112_pl_desc_a_dias_del_septimo_ya_pagado",
       "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1798067865060,
+      "tag": "0113_pl_rango_parametros_de_fechas",
+      "breakpoints": true
     }
   ]
 }
