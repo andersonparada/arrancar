@@ -27,17 +27,27 @@ export const TONO_DE_ESTADO_DE_AJUSTE: Record<EstadoDeAjuste, 'campo' | 'trigo' 
   anulado: 'tierra',
 };
 
+/** Las causas que la ley del IVA exceptúa cuando hay soporte; la marca «Requiere factura» la pone el servidor. */
+export const esCausaExceptuada = (causa: CausaDeAjuste): boolean =>
+  causa === 'perecedero_o_vencimiento' || causa === 'caso_fortuito' || causa === 'robo_o_hurto';
+
 /** Lo que ayuda a elegir la causa, mostrado debajo del selector. */
 export const AYUDA_DE_CAUSA: Partial<Record<CausaDeAjuste, string>> = {
   perecedero_o_vencimiento:
-    'Anote el número del acta y, después de registrar, adjunte su archivo: sin ellos lleva IVA.',
-  caso_fortuito: 'Anote el número del acta y, después de registrar, adjunte su archivo: sin ellos lleva IVA.',
+    'Anote el número del acta y, después de registrar, adjunte su archivo antes de la aprobación. En el régimen general del IVA, si falta uno queda marcado «Requiere factura».',
+  caso_fortuito:
+    'Anote el número del acta y, después de registrar, adjunte su archivo antes de la aprobación. En el régimen general del IVA, si falta uno queda marcado «Requiere factura».',
   robo_o_hurto:
-    'Anote el número de la certificación de la denuncia y, después de registrar, adjunte su archivo: sin ellos lleva IVA.',
-  sin_causa_exceptuada: 'Una pérdida sin acta ni denuncia se factura: el sistema lo marca y avisa.',
+    'Anote el número de la certificación de la denuncia ratificada y, después de registrar, adjunte su archivo antes de la aprobación. En el régimen general del IVA, si falta uno queda marcado «Requiere factura».',
+  sin_causa_exceptuada:
+    'En el régimen general del IVA esta pérdida se factura, aunque tenga acta: queda marcada «Requiere factura».',
   error_de_registro:
     'Corrige una salida que se registró de más. Solo se corrigen salidas de un mes ya cerrado; si su mes sigue abierto, anúlela y regístrela bien.',
 };
+
+/** La ayuda del número del acta o la denuncia de un faltante. */
+export const AYUDA_DEL_NUMERO_DE_SOPORTE =
+  'Con el número y el archivo, el faltante queda «con soporte»; si falta uno, «sin soporte». En el régimen general del IVA, un faltante por vencimiento, caso fortuito o robo que se aprueba sin soporte queda marcado «Requiere factura». Escriba aquí el número: mientras el ajuste espera su aprobación, solo se puede adjuntar el archivo.';
 
 const lineas = (n: number) => (n === 1 ? '1 línea' : `${n} líneas`);
 

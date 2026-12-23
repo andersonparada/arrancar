@@ -8,6 +8,12 @@ import {
   AprobarLoPropio,
 } from '../../../dominio/errores-de-ajuste.js';
 import { MesCerrado } from '../../../dominio/errores-de-kardex.js';
+import {
+  AVISO_APROBADO_CON_IVA_POR_SU_CAUSA,
+  AVISO_APROBADO_SIN_SOPORTE,
+  AVISO_DE_SOPORTE_ANTES_DE_APROBAR,
+  AVISO_SIN_DATOS_FISCALES,
+} from '../../../dominio/regla-de-iva.js';
 import { EscenarioDeAjustes } from '../../../pruebas/escenario-de-ajustes.js';
 import { ARTICULO, BODEGA } from '../../../pruebas/escenario-del-kardex.js';
 
@@ -29,10 +35,10 @@ describe('RegistrarAjuste', () => {
     expect(e.publicador.publicados).toEqual([]);
   });
 
-  it('avisa que un faltante exceptuado sin soporte genera IVA', async () => {
+  it('avisa qué soporte necesita un faltante exceptuado antes de aprobarlo', async () => {
     const ajuste = await e.registrarAjuste([e.linea('-10', { causa: 'caso_fortuito' })]);
 
-    expect(ajuste.avisos[0]).toContain('genera IVA');
+    expect(ajuste.avisos).toEqual([AVISO_DE_SOPORTE_ANTES_DE_APROBAR]);
   });
 
   it('rechaza una causa que no corresponde al signo y el ajuste vacío', async () => {
@@ -142,6 +148,57 @@ describe('AprobarAjuste: reglas de la aprobación', () => {
     await expect(e.aprobarAjuste(registrado.id)).rejects.toThrow(AjusteNoPorAprobar);
     await expect(e.aprobarAjuste(crypto.randomUUID())).rejects.toThrow(RecursoNoEncontrado);
     expect(e.ajustes.bloqueados).toContain(registrado.id);
+  });
+});
+
+describe('avisos del IVA al aprobar', () => {
+  const avisosAlAprobarLineas = async (...lineas: ReturnType<EscenarioDeAjustes['linea']>[]) =>
+    (await e.aprobarAjuste((await e.registrarAjuste(lineas)).id)).avisos;
+
+  it.each(['perecedero_o_vencimiento', 'caso_fortuito', 'robo_o_hurto'] as const)(
+    '%s sin soporte: manda a facturar',
+    async (causa) => {
+      expect(await avisosAlAprobarLineas(e.linea('-1', { causa }))).toEqual([AVISO_APROBADO_SIN_SOPORTE]);
+    },
+  );
+
+  it('con número y sin archivo también manda a facturar', async () => {
+    const linea = e.linea('-1', { causa: 'robo_o_hurto', soporteNumero: 'Denuncia 1' });
+
+    expect(await avisosAlAprobarLineas(linea)).toEqual([AVISO_APROBADO_SIN_SOPORTE]);
+  });
+
+  it('sin causa que lo exceptúe lo dice, y una sola vez con varias líneas', async () => {
+    const avisos = await avisosAlAprobarLineas(e.linea('-1'), e.linea('-2'));
+
+    expect(avisos).toEqual([AVISO_APROBADO_CON_IVA_POR_SU_CAUSA]);
+  });
+
+  it('sin datos fiscales lo dice una vez, junto a cada aviso', async () => {
+    e.fiscal.regimen = null;
+    const lineas = [e.linea('-1', { causa: 'caso_fortuito' }), e.linea('-1', { causa: 'robo_o_hurto' })];
+
+    expect(await avisosAlAprobarLineas(...lineas)).toEqual([AVISO_SIN_DATOS_FISCALES, AVISO_APROBADO_SIN_SOPORTE]);
+  });
+
+  it('no avisa de IVA con el soporte completo ni en un régimen sin débito', async () => {
+    const linea = e.linea('-1', { causa: 'robo_o_hurto', soporteNumero: 'Denuncia 2' });
+    const registrado = await e.registrarAjuste([linea]);
+    await e.subirSoporte(registrado.id, registrado.lineas[0]!.id);
+
+    expect((await e.aprobarAjuste(registrado.id)).avisos).toEqual([]);
+    e.fiscal.regimen = 'pequeno_contribuyente';
+    expect(await avisosAlAprobarLineas(e.linea('-1'))).toEqual([]);
+  });
+
+  it('con la aprobación apagada cada texto sale una sola vez', async () => {
+    e.politica.politica.requiereAprobacion = false;
+    e.fiscal.regimen = null;
+
+    const ajuste = await e.registrarAjuste([e.linea('-1'), e.linea('-2')]);
+
+    expect(ajuste.estado).toBe('aprobado');
+    expect(ajuste.avisos).toEqual([AVISO_SIN_DATOS_FISCALES, AVISO_APROBADO_CON_IVA_POR_SU_CAUSA]);
   });
 });
 

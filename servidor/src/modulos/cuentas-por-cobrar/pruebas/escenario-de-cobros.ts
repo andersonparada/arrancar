@@ -6,7 +6,7 @@ import {
 import type { RetencionDelClienteParaDestino } from '../../core/contratos/libro-de-ventas.contratos.js';
 import { RegistrarCobro } from '../aplicacion/casos-uso/cobros/registrar-cobro.js';
 import type { PeticionDeCobro } from '../aplicacion/apoyo/cobros/peticion-de-cobro.js';
-import { AjustesEnMemoria } from './dobles-de-saldos.js';
+import { AjustesEnMemoria, CargaInicialEnMemoria } from './dobles-de-saldos.js';
 import { LibroEnMemoria } from './dobles-de-aplicaciones.js';
 import { ConsultasEnMemoria, DocumentosEnMemoria } from './dobles-de-cartera.js';
 import {
@@ -42,6 +42,9 @@ export class EscenarioDeCobros {
   readonly auditoria = new AuditoriaEnMemoria();
   readonly publicador = new PublicadorEventosEnMemoria();
   readonly ajustes = new AjustesEnMemoria();
+  readonly cargaInicial = new CargaInicialEnMemoria();
+  /** Lo que se cargó como saldo al inicio de cada saldo inicial (por id). */
+  readonly saldosAlInicio = new Map<string, number>();
 
   constructor() {
     this.cobros.clientes.set(this.cliente, 'Distribuidora Quiroa');
@@ -63,6 +66,8 @@ export class EscenarioDeCobros {
       notas: this.notas,
       banco: this.banco,
       retenciones: this.retenciones,
+      cargaInicial: this.cargaInicial,
+      saldosIniciales: this.saldosIniciales(),
       libro: this.libro,
       entorno: this.entorno,
       configuracion: this.configuracion,
@@ -70,6 +75,13 @@ export class EscenarioDeCobros {
       ajustes: this.ajustes,
       tope: { topeDeDiferenciaMenorCentavos: async () => 100 },
     });
+  }
+
+  private saldosIniciales() {
+    return {
+      buscar: async (id: string) =>
+        this.saldosAlInicio.has(id) ? ({ saldoAlInicioCentavos: this.saldosAlInicio.get(id)! } as never) : null,
+    };
   }
 
   /** Una factura por cobrar de este cliente. */
@@ -99,6 +111,7 @@ export class EscenarioDeCobros {
     return {
       retencionId: crypto.randomUUID(),
       documentoId,
+      referenciaDeSaldoInicial: null,
       regla: 'iva_otro_agente',
       impuesto: 'iva',
       montoCentavos,

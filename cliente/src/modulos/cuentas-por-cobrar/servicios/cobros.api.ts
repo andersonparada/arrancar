@@ -29,6 +29,7 @@ interface TerceroConCliente {
 interface RetencionDeLibro {
   id: string;
   documentoId: string | null;
+  referenciaDeSaldoInicial: string | null;
   nombreDeLaRegla: string;
   monto: string;
   descontadaEn: string | null;
@@ -108,7 +109,13 @@ export class ApiCobros {
     });
     return retenciones
       .filter(({ descontadaEn, cobroId }) => descontadaEn === null && cobroId === null)
-      .map(({ id, documentoId, nombreDeLaRegla, monto }) => ({ id, documentoId, nombreDeLaRegla, monto }));
+      .map(({ id, documentoId, referenciaDeSaldoInicial, nombreDeLaRegla, monto }) => ({
+        id,
+        documentoId,
+        referenciaDeSaldoInicial,
+        nombreDeLaRegla,
+        monto,
+      }));
   }
 
   /** Las cuentas bancarias donde se puede depositar (solo con Bancos activo). */

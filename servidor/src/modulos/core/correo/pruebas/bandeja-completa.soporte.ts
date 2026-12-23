@@ -22,6 +22,7 @@ import { TransporteEnMemoria } from '../infraestructura/transporte-en-memoria.js
 import type { TopesDeCorreo } from '../dominio/cupos-de-correo.js';
 import { ParametrosFijos, RegistroEnMemoria, TOPES_DE_PRUEBA } from './dobles-de-la-bandeja.js';
 import { prepararBandeja, type BandejaDePrueba } from './bandeja.soporte.js';
+import { vaciarTablas } from '../../base-datos/vaciar-tablas.soporte.js';
 
 export type OperadorDePrueba = Operador;
 export type MontajeDeBandeja = ReturnType<typeof armarBandejaCompleta>;
@@ -139,7 +140,7 @@ export function usarBandejaCompleta(): BandejaCompleta {
     bandeja.operador = bandeja.operadorDe(bandeja.escenario.empresaA1, bandeja.escenario.cuentaA);
   });
   beforeEach(async () => {
-    await bandeja.propietario.query('truncate core.correos_salientes, core.archivos cascade');
+    await vaciarTablas(bandeja.propietario, ['core.correos_salientes', 'core.archivos']);
     await bandeja.propietario.query('delete from core.servidor_de_correo');
     bandeja.montaje = armarBandejaCompleta();
     await activarServidor(bandeja.montaje, usuarioId);

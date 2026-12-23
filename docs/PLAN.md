@@ -7697,6 +7697,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cargan la puente por el costo completo y devolver una línea descartada antes del inicio avisa que quedó fuera de la puente (también en la
   bandeja). Migración `0046` de Libro de compras. Falta `contador-guatemala` (C-1 a C-3); quedan C-2, P-1 y P-2 como pasos propios.
 
+- **2026-12-22, CT-INV-bc (pantallas de CT-INV-b).** Completar el soporte de un faltante aprobado, aviso y ayuda del costo de una
+  obra en uso, cuentas que admiten «Otros ingresos» y la recuperación de costos, ayuda de `ajuste_de_lo_salido` y aviso de
+  «sigue trabajando». Sin migraciones. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-INV-bc: hecho».
 - **2026-12-22, CT-INV-b (Contabilidad e Inventarios, servidor).** Reparto por salida de fletes, rebajas y recálculos, soporte
   posterior de un faltante, arrastre al cambiar el tipo del artículo, llave `recuperacion_de_costos` y puentes con el módulo
   apagado. El representante respondió B-P1 a B-P7. Quedan CT-INV-bc (pantallas) y CU-CT-c, que va **antes del primer
@@ -7736,3 +7739,37 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   preguntará la causa («Ya está en los saldos iniciales», propuesta, a la transitoria; o «Es un gasto»: **CT-ORI-g** e **INV-5d**). Lo hecho
   antes de armar la apertura no lleva partida solo si ella recogió la compra. Detalle en `docs/modulos/diseno-contabilidad.md`, «Respuesta del
   representante del usuario (2026-12-22): CT-ORI-d, prueba de la fecha de efecto y compras anteriores al inicio de la empresa».
+- **2026-12-22, QA-R (tres errores viejos de las QA de Bancos, Cuentas por pagar y Multimoneda).** Bancos no ofrece en una nota
+  ligada lo que otro módulo rechazaría (pregunta `bancos.movimientos_ligados` del mediador, que con
+  `preguntarATodosLosInstalados` alcanza también a los módulos apagados); el tipo de cambio manual no acepta una compra mayor que la
+  venta; y cheques caducos dice qué módulo emitió cada cheque. Sin migraciones.
+- **2026-12-22, QA-R: correcciones de la revisión y respuesta del representante.** La pantalla tampoco ofrece «Editar» ni «Anular»
+  en lo ligado y dice qué módulo lo tiene ligado y cómo salir; las listas aguantan más de 65,535 movimientos; la ficha del pago con
+  nota ligada ya no dice «Cobrado» y el lote de caducos avisa lo que anula en otros módulos. Quedan **QA-R2** (antes del primer
+  cliente) y **QA-R3**. Detalle en `docs/modulos/bancos.md`, «QA-R».
+- **2026-12-22, QA-R: la nota que sigue marcada con todo anulado.** Con el módulo apagado la tarjeta ya no dice «se puede
+  anular»: avisa una sola vez que sigue marcada y que se pida a soporte activarlo; las notas anuladas o revertidas no
+  llevan esos avisos. Se suman a **QA-R2** los cheques y notas de un módulo no activo y los textos que mandan a activar un
+  módulo. Detalle en `docs/modulos/bancos.md`, «Nota que sigue marcada».
+- **2026-12-23, Cultivos: gasto de una compra emitida antes del inicio de la empresa (respuesta del representante, con `contador-guatemala` y
+  `arquitecto-de-datos`).** Entra al ciclo con la fecha de efecto del Libro de compras y, si el ciclo trae saldo inicial, se pregunta si ya está
+  contado ahí. Los pagos, labores y rentas de antes del inicio se rechazan por su fecha real. Pasos nuevos **CU-5f**, **CU-5g** (la partida del
+  «Sí, ya está contado») y **CU-9d** (corregir el saldo inicial de un ciclo con cargos), antes del primer cliente que use Cultivos. Detalle al
+  final de `docs/modulos/diseno-cultivos.md`.
+- **2026-12-23, Ventas y cobros y Bancos: visto bueno del contador y de seguridad a las devoluciones de saldos.** Pasos nuevos **CXC-4d** (constancia
+  firmada y conteo mensual) y **AB-8** (motivo al cambiar las aprobaciones de Bancos), antes del primer cliente. Queda una pregunta para el
+  dueño. Detalle al final de `docs/modulos/diseno-ventas-y-caja.md`.
+- **2026-12-23, Libro de ventas: en qué mes se resta la retención de IVA que le hacen al vendedor (dos dictámenes de `contador-guatemala` y respuesta del
+  representante).** Con clientes privados la ley pide el mes de la factura (Decreto 20-2006, art. 8, leído en el Diario Oficial), no el de la constancia,
+  como decía VC-P8; el Estado y el 5 % siguen en el de la constancia. El paso **LV-9** deja elegirlo por empresa y se programa sin esperar al dueño, a quien
+  solo le queda el valor por omisión. Detalle al final de `docs/modulos/diseno-cuentas-por-cobrar-y-ventas.md`.
+- **2026-12-23, pruebas y revisiones más rápidas.** (1) Las 1,136 pruebas que cargan la aplicación entera la toman ya empaquetada en un solo archivo
+  (`pruebas-api/empaquetado/`): cargarla baja de decenas de segundos a unos 3. (2) Las demás no preparan bases de datos. (3) `vaciarTablas` reemplaza al `truncate`
+  en cascada. (4) `probar:cola` y `revisar:rapido` siguen solos si pasan de 9 minutos y se retoman con el mismo comando. (5) La revisión rápida usa
+  TypeScript 7 (`herramientas/tipos`) en el servidor: 12 segundos en lugar de hasta 3 minutos; al construir y en la revisión completa sigue mandando el 5.9.
+- **2026-12-22, CT-INV-bc: correcciones de la revisión y respuesta del representante.** Los avisos del IVA del faltante tienen un
+  texto para cada momento y hablan de la marca «Requiere factura»; la ventana del soporte avisa que no se puede corregir.
+  Paso nuevo **INV-SF / INV-SFc** («Soporte y factura del faltante»), antes de la primera empresa en producción con
+  Inventarios: recoge la factura del faltante emitida afuera, pendiente desde INV-9 e INV-9c. Detalle en
+  `docs/modulos/diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante (2026-12-22)».
+- **2026-12-23 — CXC-6, segunda revisión: nace CXC-3f (cobro directo en «Cobrar»), que recoge el pendiente del «Cobro directo» de CXC-3c.** En CXC-6: «Solo retenciones» pide Libro de ventas, «Cobrar» avisa sin Bancos, una sola tabla de nombres de documentos y anular un cobro con retenciones sin Libro de ventas responde `libro_de_ventas_necesario` (`diseno-ventas-y-caja.md`, «segunda revisión de CXC-6»).

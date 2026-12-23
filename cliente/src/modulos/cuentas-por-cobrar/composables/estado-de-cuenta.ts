@@ -68,3 +68,10 @@ export function detallesDeTotales(totales: TotalesDelEstadoDeCuenta): DetalleDeR
 /** El aviso cuando hay más documentos que los que caben en la pantalla. */
 export const AVISO_DE_TOTALES_PARCIALES =
   'Hay más documentos de los que caben en esta pantalla: los totales no se muestran para no dar una suma incompleta. Use los filtros para acotar.';
+
+/** Si queda algo de saldo inicial por cobrar, que se puede dar por cobrado con la cuenta de apertura. */
+export const hayCargosDeApertura = (documentos: readonly DocumentoPorCobrar[]): boolean =>
+  documentos.some(
+    ({ origen, clase, estado, saldo }) =>
+      origen === 'saldo_inicial' && clase === 'cargo' && estado === 'vigente' && centavosDe(saldo) > 0,
+  );

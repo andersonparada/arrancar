@@ -9,6 +9,7 @@ import { migrarModulos } from '../../../base-datos/migrador.js';
 import { definicionesModulos } from '../../../../indice.js';
 import { DepuradorDeAuditoriaDrizzle } from './depurador-de-auditoria.drizzle.js';
 import { bd, grupoConexiones } from '../../../base-datos/conexion.js';
+import { vaciarTablas } from '../../../base-datos/vaciar-tablas.soporte.js';
 
 let propietario: pg.Client;
 let aplicacion: pg.Client;
@@ -39,7 +40,7 @@ beforeAll(async () => {
   aplicacion = new pg.Client({ connectionString: configuracion.DATABASE_URL });
   await propietario.connect();
   await aplicacion.connect();
-  await propietario.query('truncate core.cuentas, core.usuarios cascade');
+  await vaciarTablas(propietario, ['core.cuentas', 'core.usuarios']);
   cuentaId = (await propietario.query('insert into core.cuentas (nombre) values ($1) returning id', ['C'])).rows[0].id;
   empresaId = (
     await propietario.query('insert into core.empresas (cuenta_id, nombre) values ($1, $2) returning id', [
@@ -56,7 +57,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await propietario.query('delete from core.recursos_de_auditoria_permanente where recurso = $1', [RECURSO_PERMANENTE]);
   await propietario.query('delete from core.auditoria where cuenta_id = $1', [cuentaId]);
-  await propietario.query('truncate core.cuentas, core.usuarios cascade');
+  await vaciarTablas(propietario, ['core.cuentas', 'core.usuarios']);
   await propietario.end();
   await aplicacion.end();
   await grupoConexiones.end();

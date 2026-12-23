@@ -3,6 +3,7 @@ import { Ban, Printer } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import type { usarRechazoDeCheque } from '../../composables/cobros/usar-rechazo-de-cheque';
+import { tieneRecibo } from '../../composables/cobros/lista-de-cobros';
 import { sePuedeAnular } from '../../composables/saldos/reglas-de-saldos';
 import type { AccionesDelCobro } from '../../composables/saldos/usar-acciones-del-cobro';
 import type { CobroConDetalle } from '../../servicios/tipos-de-cobros';
@@ -27,7 +28,7 @@ const puedeRechazar = props.rechazo.puede;
   <BotonBase v-if="puedeRechazar" variante="secundario" :icono="Ban" @click="rechazo.abrir">
     Cheque rechazado
   </BotonBase>
-  <BotonBase :icono="Printer" @click="$emit('recibo')">Imprimir el recibo</BotonBase>
+  <BotonBase v-if="tieneRecibo(cobro)" :icono="Printer" @click="$emit('recibo')">Imprimir el recibo</BotonBase>
   <BotonBase
     v-if="permisos.anularCobro.value && sePuedeAnular(cobro)"
     variante="peligro"

@@ -7,11 +7,14 @@ import {
   exigirMontoDelCobro,
   exigirQueCabenEnCadaCargo,
   fechaMinimaDelCobro,
+  sumaDe,
   type CargoParaCobrar,
   type RetencionPorAplicar,
 } from '../../../dominio/cobros/lineas-del-cobro.js';
 import { exigirDatosDelMedio, exigirMedio, type DatosDelMedio } from '../../../dominio/cobros/medios-del-cobro.js';
+import { hayDeSaldoInicial } from '../../../dominio/fecha-de-inicio.js';
 import type { AplicacionACargo } from '../../../dominio/reparto-de-abono.js';
+import { exigirDesdeElInicio } from '../fecha-desde-el-inicio.js';
 import { revisarElAnticipo } from './anticipo-del-cobro.js';
 import { CargosDelCobro } from './cargos-del-cobro.js';
 import type { DependenciasDeCobrar } from './dependencias-de-cobros.js';
@@ -34,10 +37,14 @@ export interface CobroRevisado {
   avisos: string[];
 }
 
+interface DatosDeLaFecha extends Pick<CobroRevisado, 'fecha' | 'cargos' | 'lineas' | 'dinero'> {
+  hoy: string;
+}
+
 /** En qué línea del cobro vino cada cargo (las retenciones de un cargo sin línea señalan la primera). */
 function indicesDe(
   lineas: readonly AplicacionACargo[],
-  retenciones: readonly RetencionPorAplicar[],
+  retenciones: ReadonlyArray<Pick<RetencionPorAplicar, 'cargoId'>>,
 ): Map<string, number> {
   const indices = new Map(lineas.map(({ cargoId }, indice) => [cargoId, indice]));
   for (const { cargoId } of retenciones) if (!indices.has(cargoId)) indices.set(cargoId, 0);
@@ -68,12 +75,12 @@ export class RevisorDelCobro {
     const clienteNombre = await this.nombreDelCliente(pedido.clienteId);
     const medio = await this.medio(operador, pedido);
     const dinero = await this.origen.preparar(pedido);
-    const { retenciones, avisos: avisosFiscales } = await this.retenciones.resolver(operador, pedido);
-    exigirMontoDelCobro(pedido.forma, dinero.montoCentavos, { lineas, retenciones });
-    const cargos = await this.cargos.cargar(pedido.clienteId, indicesDe(lineas, retenciones));
-    exigirQueCabenEnCadaCargo(cargos, { lineas, retenciones });
-    const fechas = [...[...cargos.values()].map(({ documento }) => documento.fechaEmision), dinero.nota?.fecha ?? null];
-    exigirFechaDelCobro(fecha, { hoy, minima: fechaMinimaDelCobro(fechas.filter((f): f is string => f !== null)) });
+    const plan = await this.retenciones.planear(operador, pedido);
+    exigirMontoDelCobro(pedido.forma, dinero.montoCentavos, { lineas, retenciones: plan.lineas });
+    const cargos = await this.cargos.cargar(pedido.clienteId, indicesDe(lineas, plan.lineas));
+    exigirQueCabenEnCadaCargo(cargos, { lineas, retenciones: plan.lineas });
+    await this.exigirFecha(operador, { fecha, hoy, cargos, lineas, dinero });
+    const resueltas = await this.retenciones.registrar(operador, pedido, { plan, cargos });
     const { anticipo, avisos } = await revisarElAnticipo(this.dependencias, operador, {
       forma: pedido.forma,
       anticipo: pedido.anticipo,
@@ -83,8 +90,20 @@ export class RevisorDelCobro {
     });
     const documentos = [...cargos.values()].map(({ documento }) => documento);
     const clase = claseUnicaDeRecibo(documentos, pedido.claseDelSaldoAFavor);
-    const avisosTodos = [...avisosFiscales, ...avisos];
-    return { fecha, clienteNombre, medio, dinero, lineas, retenciones, cargos, clase, anticipo, avisos: avisosTodos };
+    const conRetenciones = { retenciones: resueltas.retenciones, avisos: [...resueltas.avisos, ...avisos] };
+    return { fecha, clienteNombre, medio, dinero, lineas, cargos, clase, anticipo, ...conRetenciones };
+  }
+
+  /** Ni futura, ni anterior a lo que toca, ni (si mueve la carga o entra dinero suelto) anterior al inicio. */
+  private async exigirFecha(operador: Operador, { fecha, hoy, cargos, lineas, dinero }: DatosDeLaFecha): Promise<void> {
+    const documentos = [...cargos.values()].map(({ documento }) => documento);
+    const fechas = [...documentos.map(({ fechaEmision }) => fechaEmision), dinero.nota?.fecha ?? null];
+    exigirFechaDelCobro(fecha, { hoy, minima: fechaMinimaDelCobro(fechas.filter((f): f is string => f !== null)) });
+    await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, {
+      fecha,
+      deudaInicial: hayDeSaldoInicial(documentos),
+      dineroSinDocumento: dinero.montoCentavos > sumaDe(lineas),
+    });
   }
 
   private async nombreDelCliente(clienteId: string): Promise<string> {

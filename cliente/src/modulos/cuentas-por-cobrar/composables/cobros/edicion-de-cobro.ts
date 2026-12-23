@@ -45,6 +45,8 @@ export interface EdicionDeCobro extends CamposDelAnticipo {
   /** Lo que se cobra a cada cargo (por id del cargo); solo están los que se marcaron. */
   aplicado: Record<string, string>;
   retencionesElegidas: string[];
+  /** De qué saldo inicial es cada retención que no trae documento (por id de la retención). */
+  cargosDeRetencion: Record<string, string | null>;
   /** Los cargos cuyo pequeño faltante se perdona como diferencia menor. */
   perdonadas: string[];
   retencionesNuevas: RetencionNuevaEditada[];
@@ -64,6 +66,7 @@ export function edicionInicialDeCobro(clienteId: string | null = null): EdicionD
     bancoDelCheque: '',
     aplicado: {},
     retencionesElegidas: [],
+    cargosDeRetencion: {},
     retencionesNuevas: [],
     claseDelSaldo: null,
     perdonadas: [],
@@ -193,7 +196,10 @@ export function solicitudDeCobro(edicion: EdicionDeCobro): SolicitudDeCobro {
       cargoId,
       monto: edicion.aplicado[cargoId]!.trim(),
     })),
-    retenciones: edicion.retencionesElegidas.map((retencionId) => ({ retencionId })),
+    retenciones: edicion.retencionesElegidas.map((retencionId) => {
+      const cargoId = edicion.cargosDeRetencion[retencionId];
+      return cargoId ? { retencionId, cargoId } : { retencionId };
+    }),
     retencionesNuevas: edicion.retencionesNuevas.map(retencionSolicitada),
   };
   if (edicion.fecha) solicitud.fecha = edicion.fecha;

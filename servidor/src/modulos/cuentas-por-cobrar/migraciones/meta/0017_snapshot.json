@@ -1,5 +1,5 @@
 {
-  "id": "5d87306f-f69d-43d0-a8ee-8f4f7771f7e7",
+  "id": "e3cf009c-d84b-4d1c-89a0-4b00b7a831ef",
   "prevId": "01051a0b-2518-44b4-94ad-87472c8af9b3",
   "version": "7",
   "dialect": "postgresql",
@@ -4201,7 +4201,7 @@
         },
         "cobros_movimiento_de_rechazo": {
           "name": "cobros_movimiento_de_rechazo",
-          "value": "case when \"cuentas_por_cobrar\".\"cobros\".\"movimiento_id\" is not null then (\"cuentas_por_cobrar\".\"cobros\".\"movimiento_de_rechazo_id\" is not null) = (\"cuentas_por_cobrar\".\"cobros\".\"estado\" = 'rechazado') else \"cuentas_por_cobrar\".\"cobros\".\"movimiento_de_rechazo_id\" is null or (\"cuentas_por_cobrar\".\"cobros\".\"estado\" = 'rechazado' and \"cuentas_por_cobrar\".\"cobros\".\"forma\" in ('caja', 'directo')) end"
+          "value": "(\"cuentas_por_cobrar\".\"cobros\".\"movimiento_de_rechazo_id\" is not null) = (\"cuentas_por_cobrar\".\"cobros\".\"estado\" = 'rechazado' and \"cuentas_por_cobrar\".\"cobros\".\"movimiento_id\" is not null)"
         },
         "cobros_motivo_de_rechazo_largo": {
           "name": "cobros_motivo_de_rechazo_largo",
@@ -10993,27 +10993,6 @@
         }
       },
       "indexes": {
-        "retenciones_aplicadas_retencion_idx": {
-          "name": "retenciones_aplicadas_retencion_idx",
-          "columns": [
-            {
-              "expression": "retencion_recibida_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "retenciones_aplicadas_retencion_unica": {
           "name": "retenciones_aplicadas_retencion_unica",
           "columns": [
@@ -11123,22 +11102,6 @@
             "id",
             "empresa_id",
             "cliente_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "retenciones_aplicadas_retencion_fk": {
-          "name": "retenciones_aplicadas_retencion_fk",
-          "tableFrom": "retenciones_aplicadas",
-          "tableTo": "retenciones_recibidas",
-          "schemaTo": "libro_de_ventas",
-          "columnsFrom": [
-            "retencion_recibida_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -11263,27 +11226,6 @@
         }
       },
       "indexes": {
-        "retenciones_de_venta_retencion_idx": {
-          "name": "retenciones_de_venta_retencion_idx",
-          "columns": [
-            {
-              "expression": "retencion_recibida_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "retenciones_de_venta_retencion_unica": {
           "name": "retenciones_de_venta_retencion_unica",
           "columns": [
@@ -11363,22 +11305,6 @@
             "id",
             "empresa_id",
             "clase"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "retenciones_de_venta_retencion_fk": {
-          "name": "retenciones_de_venta_retencion_fk",
-          "tableFrom": "retenciones_de_venta",
-          "tableTo": "retenciones_recibidas",
-          "schemaTo": "libro_de_ventas",
-          "columnsFrom": [
-            "retencion_recibida_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"

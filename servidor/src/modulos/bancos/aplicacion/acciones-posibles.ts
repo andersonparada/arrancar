@@ -1,3 +1,4 @@
+import type { CambioDeMovimiento } from '../../core/contratos/bancos.contratos.js';
 import type { EstadoDelCheque } from '../dominio/cheque.js';
 import { moduloQueMarca } from '../dominio/conceptos-reservados.js';
 import type { ParteDeApertura } from '../dominio/partes-de-apertura.js';
@@ -21,10 +22,16 @@ export interface HechosDeUnMovimiento {
   mesConciliado: boolean;
   /** Su cuenta tiene alguna conciliación, de cualquier estado. */
   cuentaConConciliaciones: boolean;
+  /**
+   * Los cambios que otro módulo rechaza porque lo tiene ligado, o porque lo marcó y está apagado (ver
+   * `LigasDeMovimientos`). Sin dato, ninguno.
+   */
+  impedidos?: readonly CambioDeMovimiento[];
 }
 
 /** Lo que la pantalla puede ofrecer de una nota o de un saldo inicial. */
 export interface AccionesDeMovimiento {
+  puedeCorregir: boolean;
   puedeAnular: boolean;
   puedeEliminar: boolean;
   puedeReclasificar: boolean;
@@ -69,10 +76,34 @@ export function estaLimpio(hechos: HechosDeUnMovimiento): boolean {
  */
 export function accionesDeMovimiento(hechos: HechosDeUnMovimiento): AccionesDeMovimiento {
   if (hechos.saldoInicial) {
-    const sinAcciones = { puedeAnular: false, puedeReclasificar: false, puedeMarcar: false, puedeDesmarcar: false };
+    const sinAcciones = {
+      puedeCorregir: false,
+      puedeAnular: false,
+      puedeReclasificar: false,
+      puedeMarcar: false,
+      puedeDesmarcar: false,
+    };
     return { ...sinAcciones, puedeEliminar: !hechos.cuentaConConciliaciones };
   }
-  return { ...accionesDeBaja(hechos), puedeReclasificar: sePuedeReclasificar(hechos), ...accionesDeMarca(hechos) };
+  const acciones = {
+    puedeCorregir: esNotaSuelta(hechos) && esVigente(hechos) && hechos.parteDeApertura === null,
+    ...accionesDeBaja(hechos),
+    puedeReclasificar: sePuedeReclasificar(hechos),
+    ...accionesDeMarca(hechos),
+  };
+  return sinLoImpedido(acciones, hechos.impedidos ?? []);
+}
+
+/** Lo que otro módulo rechazaría no se ofrece; marcar avisa a los módulos como `reclasificar`. */
+function sinLoImpedido(acciones: AccionesDeMovimiento, impedidos: readonly CambioDeMovimiento[]): AccionesDeMovimiento {
+  return {
+    puedeCorregir: acciones.puedeCorregir && !impedidos.includes('corregir'),
+    puedeAnular: acciones.puedeAnular && !impedidos.includes('anular'),
+    puedeMarcar: acciones.puedeMarcar && !impedidos.includes('reclasificar'),
+    puedeEliminar: acciones.puedeEliminar && !impedidos.includes('eliminar'),
+    puedeReclasificar: acciones.puedeReclasificar && !impedidos.includes('reclasificar'),
+    puedeDesmarcar: acciones.puedeDesmarcar && !impedidos.includes('desmarcar'),
+  };
 }
 
 /** Anular y eliminar: solo notas sueltas; lo que generó otro módulo se anula, pero no se elimina. */

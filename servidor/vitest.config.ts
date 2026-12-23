@@ -1,9 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 import { configDefaults, defineConfig } from 'vitest/config';
 import { leerCodigo, repartirPruebas } from './src/pruebas-api/empaquetado/codigo-del-servidor.js';
-import { carpetaDelPaquete, RUTA_EMPAQUETADA, usarPaquete } from './src/pruebas-api/empaquetado/paquete.js';
+import {
+  carpetaDeLoCompilado,
+  carpetaDelPaquete,
+  RUTA_EMPAQUETADA,
+  usarPaquete,
+} from './src/pruebas-api/empaquetado/paquete.js';
 import { trabajadoresPorOmision, validarCantidadDeWorkers } from './src/pruebas-api/paralelo/nombres-de-bases.js';
 
 /** Con `--maxWorkers` manda la línea de órdenes; `globalSetup` crea tantas bases como workers resueltos. */
@@ -21,7 +25,7 @@ const codigo = leerCodigo();
 const paquete = carpetaDelPaquete(codigo);
 process.env.PAQUETE_DE_LA_APLICACION = paquete;
 // Node guarda ahí lo ya compilado del paquete y de las dependencias: cada proceso de pruebas arranca antes.
-process.env.NODE_COMPILE_CACHE ??= join(paquete, 'compilado');
+process.env.NODE_COMPILE_CACHE ??= carpetaDeLoCompilado(paquete);
 
 /** Lo de todos los grupos. Cada uno lleva su `maxWorkers`: con `extends: false` no hereda el de la raíz. */
 const comun = {

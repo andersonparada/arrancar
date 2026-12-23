@@ -2,29 +2,35 @@
 import { Plus } from 'lucide-vue-next';
 import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
-import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { EdicionDeCobro } from '../../composables/cobros/edicion-de-cobro';
+import {
+  admiteRetencion,
+  admiteRetencionInicial,
+  retencionesCobrables,
+} from '../../composables/cobros/retenciones-iniciales';
 import type { CargoParaCobrar, RetencionPorDescontar } from '../../servicios/tipos-de-cobros';
-import { nombreDelTipo } from '../../textos-de-cobros';
+import { nombreDelTipo } from '../../textos';
 import FilaDeRetencionNueva from './FilaDeRetencionNueva.vue';
+import RetencionInformada from './RetencionInformada.vue';
 
 /**
  * Las retenciones que el cliente descontó: las que ya están informadas en Libro de ventas se marcan, y las que no se
  * informan aquí. Una retención no es dinero: rebaja lo que el cliente debe, igual que un pago.
  */
-const props = defineProps<{ cargos: CargoParaCobrar[]; disponibles: RetencionPorDescontar[] }>();
+const props = defineProps<{ cargos: CargoParaCobrar[]; disponibles: RetencionPorDescontar[]; error?: string }>();
 const edicion = defineModel<EdicionDeCobro>({ required: true });
 defineEmits<{ agregar: []; quitar: [indice: number] }>();
-const facturas = computed(() => [
+
+const opcionesDe = (cargos: CargoParaCobrar[]) => [
   { valor: null as string | null, texto: 'Elija la factura' },
-  ...props.cargos.map(({ id, tipo, serie, numero }) => ({
+  ...cargos.map(({ id, tipo, serie, numero }) => ({
     valor: id as string | null,
     texto: `${nombreDelTipo(tipo)} ${serie ? `${serie}-${numero}` : numero}`,
   })),
-]);
-const cobrables = computed(() =>
-  props.disponibles.filter(({ documentoId }) => props.cargos.some((cargo) => cargo.documentoId === documentoId)),
-);
+];
+const facturas = computed(() => opcionesDe(props.cargos.filter(admiteRetencion)));
+const iniciales = computed(() => opcionesDe(props.cargos.filter(admiteRetencionInicial)));
+const cobrables = computed(() => retencionesCobrables(props.disponibles, props.cargos));
 </script>
 
 <template>
@@ -32,18 +38,15 @@ const cobrables = computed(() =>
     <h2 class="font-semibold">Retenciones del cliente</h2>
     <fieldset v-if="cobrables.length > 0" class="space-y-2">
       <legend class="text-sm text-tierra-600 dark:text-tierra-300">Ya informadas, todavía sin descontar</legend>
-      <label v-for="retencion in cobrables" :key="retencion.id" class="flex items-start gap-3 text-sm">
-        <input
-          v-model="edicion.retencionesElegidas"
-          type="checkbox"
-          class="mt-0.5 size-5 accent-campo-700"
-          :value="retencion.id"
-        />
-        <span
-          >{{ retencion.nombreDeLaRegla }} · <strong>{{ formatearMonto(retencion.monto) }}</strong></span
-        >
-      </label>
+      <RetencionInformada
+        v-for="retencion in cobrables"
+        :key="retencion.id"
+        v-model="edicion"
+        :retencion="retencion"
+        :documentos="iniciales"
+      />
     </fieldset>
+    <p v-if="error" class="text-sm text-red-700 dark:text-red-300">{{ error }}</p>
     <ul v-if="edicion.retencionesNuevas.length > 0" class="space-y-3">
       <FilaDeRetencionNueva
         v-for="(retencion, indice) in edicion.retencionesNuevas"
@@ -58,13 +61,13 @@ const cobrables = computed(() =>
       variante="secundario"
       pequeno
       :icono="Plus"
-      :deshabilitado="cargos.length === 0"
+      :deshabilitado="facturas.length === 1"
       @click="$emit('agregar')"
     >
       Informar una retención
     </BotonBase>
-    <p v-if="cargos.length === 0" class="text-xs text-tierra-500">
-      Hace falta una factura con saldo para informar una retención.
+    <p v-if="facturas.length === 1" class="text-xs text-tierra-500">
+      Hace falta una factura o una nota de débito con saldo para informar una retención.
     </p>
   </div>
 </template>

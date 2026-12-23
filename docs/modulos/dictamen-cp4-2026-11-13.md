@@ -5,7 +5,7 @@ cambiar conclusiones). Marcas: **[Ley]**, **[SAT]**, **[Práctica]**, **[Opinió
 
 **Verificación (2026-11-13):** con fuentes secundarias; Código de Comercio arts. 501–502 y Código Penal art. 268,
 certeza media-alta; Decreto 20-2006 art. 20, media-alta; AG 425-2006 art. 32 reformado por AG 125-2022, solo la
-existencia de la reforma (texto por confirmar); suma de pagos por mes calendario, media. Lo marcado «confirmar» se
+existencia de la reforma (texto por confirmar; **Corregido el 2026-12-23:** ese art. 32 trata de autorizar la impresión de documentos; la constancia de IVA se emite al recibir la factura (art. 10 del mismo acuerdo y art. 46 del AG 5-2013)); suma de pagos por mes calendario, media. Lo marcado «confirmar» se
 coteja con el texto oficial antes de ponerlo en la ayuda.
 
 ## Resumen

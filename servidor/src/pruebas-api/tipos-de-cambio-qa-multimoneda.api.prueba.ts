@@ -34,7 +34,7 @@ describe('POST /api/tipos-de-cambio: ingreso manual (hallazgos de la QA)', () =>
     expect(respuesta.cuerpo.error.codigo).toBe('fecha_de_tipo_futura');
   });
 
-  it.fails('rechaza una compra mayor que la venta', async () => {
+  it('rechaza una compra mayor que la venta, en el campo de la compra', async () => {
     const respuesta = await entorno.soporte.post('/api/tipos-de-cambio', {
       ...base,
       fecha: '2026-01-06',
@@ -43,5 +43,22 @@ describe('POST /api/tipos-de-cambio: ingreso manual (hallazgos de la QA)', () =>
       venta: '5',
     });
     expect(respuesta.estado).toBe(400);
+    expect(respuesta.cuerpo.error).toMatchObject({ codigo: 'compra_mayor_que_venta', detalles: { campo: 'compra' } });
+    expect(respuesta.cuerpo.error.mensaje).toContain('mayor que la venta');
+  });
+
+  it.each([
+    ['iguales', '2026-01-07', { compra: '7.7', venta: '7.70' }],
+    ['solo la compra', '2026-01-08', { compra: '9' }],
+    ['solo la venta', '2026-01-09', { venta: '5' }],
+  ])('acepta %s', async (_caso, fecha, valores) => {
+    const respuesta = await entorno.soporte.post('/api/tipos-de-cambio', {
+      ...base,
+      fecha,
+      referencia: '7.7',
+      ...valores,
+    });
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
   });
 });

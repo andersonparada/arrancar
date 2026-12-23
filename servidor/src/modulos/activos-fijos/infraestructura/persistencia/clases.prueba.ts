@@ -18,6 +18,7 @@ import { definicionesModulos } from '../../../indice.js';
 import { conceptosDeGasto } from '../../../libro-de-compras/infraestructura/persistencia/conceptos-de-gasto.tablas.js';
 import { clases } from './clases.tablas.js';
 import { clasesPorConcepto } from './clases-por-concepto.tablas.js';
+import { vaciarTablas } from '../../../core/base-datos/vaciar-tablas.soporte.js';
 
 let usuarioId: string;
 let cuentaA: string;
@@ -77,7 +78,7 @@ const ligar = (claseId: string, conceptoDeGastoId: string, contexto = enA1()) =>
 
 beforeAll(async () => {
   await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
-  await comoPropietario('truncate core.cuentas, core.usuarios cascade');
+  await vaciarTablas(bdPropietario.$client, ['core.cuentas', 'core.usuarios']);
   const [cuenta] = await bd.insert(cuentas).values({ nombre: 'Cuenta A' }).returning();
   const [usuario] = await bd
     .insert(usuarios)

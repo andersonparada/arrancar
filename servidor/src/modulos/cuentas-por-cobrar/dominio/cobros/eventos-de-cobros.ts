@@ -33,6 +33,8 @@ export class CobroRegistrado extends EventoDominio<DatosDelCobroRegistrado> {
 }
 
 const SE_QUEDA_EN_CAJA: readonly (string | null)[] = ['efectivo', 'cheque'];
+/** Las formas en que no entra dinero nuevo. */
+const SIN_DINERO: readonly string[] = ['solo_retenciones', 'cuenta_de_apertura'];
 
 /**
  * Dónde queda el dinero: lo depositado o transferido va a Bancos; el efectivo y los cheques cobrados sin caja esperan
@@ -40,7 +42,7 @@ const SE_QUEDA_EN_CAJA: readonly (string | null)[] = ['efectivo', 'cheque'];
  * en la caja siguen en ella hasta el depósito del turno.
  */
 export function destinoDelDinero(cobro: Pick<Cobro, 'forma' | 'medio'>): DestinoDelDineroDeUnCobro {
-  if (cobro.forma === 'solo_retenciones') return 'sin_dinero';
+  if (SIN_DINERO.includes(cobro.forma)) return 'sin_dinero';
   if (cobro.forma === 'caja' && SE_QUEDA_EN_CAJA.includes(cobro.medio)) return 'caja';
   if (cobro.forma !== 'directo' && cobro.forma !== 'caja') return 'banco';
   if (cobro.medio === 'tarjeta') return 'tarjeta_por_liquidar';

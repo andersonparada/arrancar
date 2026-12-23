@@ -1,13 +1,14 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
-import type { RetencionDelClienteParaDestino } from '../../core/contratos/libro-de-ventas.contratos.js';
+import type {
+  ReglaDeRetencionRecibida,
+  RetencionDelClienteParaDestino,
+} from '../../core/contratos/libro-de-ventas.contratos.js';
 import type {
   AplicacionLeida,
   AutorizacionesDeOperacion,
   AutorizacionPorConsumir,
   CobroDeUnMovimiento,
-  ConfiguracionDeCobros,
   ConsultasDeCobros,
-  EntornoDelCobro,
   FilaDeCobro,
   LineaLeida,
   NuevaAplicacionDeCobro,
@@ -17,12 +18,12 @@ import type {
   RetencionesDelLibro,
   RetencionPorInformar,
 } from '../aplicacion/puertos/puertos-de-cobros.js';
-import type { TratamientoDeAnticipos } from '../dominio/cobros/anticipos.js';
 import type { Cobro, CobroNuevo } from '../dominio/cobros/cobro.js';
 import type { RetencionPorAplicar } from '../dominio/cobros/lineas-del-cobro.js';
 import { etiquetaDe } from '../dominio/documento-por-cobrar.js';
 export { BancoEnMemoria, NotasEnMemoria } from './dobles-de-bancos-del-cobro.js';
 export { DeudaEnMemoria, NumeradorEnMemoria } from './dobles-de-recibos.js';
+export { ConfiguracionEnMemoria, EntornoEnMemoria } from './dobles-del-entorno-del-cobro.js';
 import type { DocumentosEnMemoria } from './dobles-de-cartera.js';
 import type { CobroDirectoDelRango } from '../aplicacion/puertos/puertos-del-efectivo-directo.js';
 
@@ -132,6 +133,10 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
 
   origenDeVentaDe = async (): Promise<Map<string, OrigenDeVentaDelCobro>> => new Map();
 
+  async retencionesDelCargo(cargoId: string): Promise<string[]> {
+    return this.retenciones.filter((r) => r.cargoId === cargoId).map(({ retencionId }) => retencionId);
+  }
+
   async delMovimiento(movimientoId: string): Promise<CobroDeUnMovimiento[]> {
     return this.cobros
       .filter((cobro) => cobro.movimientoId === movimientoId)
@@ -180,43 +185,18 @@ export class RetencionesEnMemoria implements RetencionesDelLibro {
     return { retencionId: crypto.randomUUID(), avisos: this.avisosAlInformar };
   }
 
+  reglas = new Map<string, ReglaDeRetencionRecibida>();
+
+  async reglasDe(_operador: Operador, retencionIds: readonly string[]) {
+    return new Map([...this.reglas].filter(([id]) => retencionIds.includes(id)));
+  }
+
   async marcarDescontada(
     _operador: Operador,
     retencion: { retencionId: string; cobroId: string | null; fecha: string | null },
   ) {
     this.descontadas.push(retencion);
     return { mesDeclarado: this.mesDeclarado };
-  }
-}
-
-export class EntornoEnMemoria implements EntornoDelCobro {
-  caja = false;
-  bancos = true;
-  general = true;
-
-  async cajaEncendida(): Promise<boolean> {
-    return this.caja;
-  }
-
-  async bancosActivo(): Promise<boolean> {
-    return this.bancos;
-  }
-
-  async regimenGeneral(): Promise<boolean> {
-    return this.general;
-  }
-}
-
-export class ConfiguracionEnMemoria implements ConfiguracionDeCobros {
-  tope = 0;
-  tratamiento: TratamientoDeAnticipos = 'aviso';
-
-  async topeDelDirectoCentavos(): Promise<number> {
-    return this.tope;
-  }
-
-  async tratamientoDeAnticipos(): Promise<TratamientoDeAnticipos> {
-    return this.tratamiento;
   }
 }
 

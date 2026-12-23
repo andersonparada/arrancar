@@ -112,7 +112,8 @@ la contabilidad.
     suma debe dar el total (`constancia_no_cuadra`, con la diferencia). Fijan el período de aplicación: las de IVA, el mes
     de la constancia; el ISR, el de su factura. Si ese mes está declarado y el control encendido, se rechaza con
     `periodo_de_aplicacion_declarado`; el usuario puede escoger otro período sin declarar, con motivo (auditoría
-    `corregir` con el período propuesto). Anular una constancia suelta sus retenciones (auditoría `anular` con ellas). El
+    `corregir` con el período propuesto). **LV-9** (diseño del 2026-12-23) lo cambia: con clientes privados, el mes de la factura si la empresa
+    así lo elige, y se pregunta siempre que el mes ya esté declarado. Anular una constancia suelta sus retenciones (auditoría `anular` con ellas). El
     archivo (PDF o foto, dueño `libro-de-ventas.constancias`) se sube aparte, con `retenciones.constancias`, y se abre con
     `retenciones.ver`; al reemplazarlo el anterior se borra.
   - **Anular un documento**: sus retenciones se anulan con él; una **con constancia** queda «por resolver» (vigente, con

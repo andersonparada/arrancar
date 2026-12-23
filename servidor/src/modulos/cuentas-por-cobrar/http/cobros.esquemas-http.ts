@@ -59,7 +59,7 @@ export const esquemaRegistrarCobro = z.object({
     .max(MAXIMO_DE_LINEAS)
     .default([]),
   retenciones: z
-    .array(z.object({ retencionId: z.uuid() }))
+    .array(z.object({ retencionId: z.uuid(), cargoId: z.uuid().optional() }))
     .max(MAXIMO_DE_LINEAS)
     .default([]),
   retencionesNuevas: z.array(esquemaRetencionNueva).max(MAXIMO_DE_LINEAS).default([]),
@@ -87,7 +87,7 @@ export const esquemaParamsDeRetencionAplicada = z.object({ retencionAplicadaId: 
 
 export const esquemaListarCobros = z.object({
   clienteId: z.uuid().optional(),
-  forma: z.enum([...FORMAS_QUE_SE_REGISTRAN, 'caja']).optional(),
+  forma: z.enum([...FORMAS_QUE_SE_REGISTRAN, 'caja', 'saldo_inicial', 'cuenta_de_apertura']).optional(),
   medio: z.enum(MEDIOS_DE_COBRO).optional(),
   estado: z.enum(['vigente', 'anulado', 'rechazado']).optional(),
   desde: fechaObligatoria().optional(),

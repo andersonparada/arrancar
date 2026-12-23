@@ -1,3 +1,5 @@
+import { movimientosLigadosACobros } from '../dominio/cobros/cobros-que-ligan.js';
+import { cobrosDeLasNotas } from '../infraestructura/persistencia/movimientos-ligados.consulta.js';
 import { ReporteDeCobrosDirectos } from '../aplicacion/casos-uso/cobros/reporte-de-cobros-directos.js';
 import { ConsultasDelEfectivoDirectoDrizzle } from '../infraestructura/persistencia/consultas-del-efectivo-directo.drizzle.js';
 import type { FastifyPluginAsync } from 'fastify';
@@ -23,7 +25,9 @@ import {
   EntornoDelCobroEnElSistema,
   ConfiguracionDeCobrosEnElSistema,
 } from '../infraestructura/entorno-y-configuracion-del-cobro.js';
+import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { LibroDeVentasEnMediador } from '../infraestructura/libro-de-ventas-en-mediador.js';
+import { SaldosInicialesDrizzle } from '../infraestructura/persistencia/saldos-iniciales.drizzle.js';
 import {
   BancoDelRechazoEnMediador,
   OrdenesAlBancoEnMediador,
@@ -45,6 +49,13 @@ import { MovimientosDeDocumentosDrizzle } from '../infraestructura/persistencia/
 import { RepositorioDeRechazosDrizzle } from '../infraestructura/persistencia/repositorio-de-rechazos.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
 
+/** Las retenciones del cliente y lo que el cobro lee de la carga inicial (la fecha de inicio y lo que se cargó). */
+const deRetencionesYCarga = () => ({
+  retenciones: new RetencionesDelLibroEnMediador(),
+  saldosIniciales: new SaldosInicialesDrizzle(),
+  cargaInicial: new CargaInicialEnMediador(),
+});
+
 /** Lo que necesita registrar un cobro, con las implementaciones reales. */
 function dependenciasDeCobrar(lecturas: ConsultasDeCobrosDrizzle) {
   const guardia = guardiaDeFunciones();
@@ -62,7 +73,7 @@ function dependenciasDeCobrar(lecturas: ConsultasDeCobrosDrizzle) {
     deudas: new DeudaPorClaseDrizzle(),
     notas: new NotasDeBancosDrizzle(),
     banco: new OrdenesAlBancoEnMediador(),
-    retenciones: new RetencionesDelLibroEnMediador(),
+    ...deRetencionesYCarga(),
     libro: new LibroDeVentasEnMediador(),
     entorno: new EntornoDelCobroEnElSistema(),
     configuracion: new ConfiguracionDeCobrosEnElSistema(),
@@ -119,6 +130,9 @@ function escucharCambiosDeBancos(guardia: ReturnType<typeof guardiaDeFunciones>)
   });
   mediador.escuchar('cuentas-por-cobrar', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
     atender.ejecutar(operador, aviso),
+  );
+  mediador.responder('cuentas-por-cobrar', 'bancos.movimientos_ligados', async ({ movimientoIds }) =>
+    movimientosLigadosACobros(await cobrosDeLasNotas(movimientoIds)),
   );
 }
 

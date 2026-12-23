@@ -88,6 +88,7 @@ export class MarcarRetencionDescontada {
 const paraLaCartera = (retencion: RetencionRecibida): RetencionDelClienteParaDestino => ({
   retencionId: retencion.id,
   documentoId: retencion.documentoId,
+  referenciaDeSaldoInicial: retencion.referenciaDeSaldoInicial,
   regla: retencion.regla,
   impuesto: retencion.impuesto,
   montoCentavos: retencion.monto,
@@ -106,6 +107,23 @@ export class RetencionesDelCliente {
     const { unidadDeTrabajo, retenciones } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () =>
       (await retenciones.vigentesDelCliente(pedido.clienteId, pedido.documentoIds)).map(paraLaCartera),
+    );
+  }
+}
+
+/** La orden `reglas_de_retenciones`: la clase de las que siguen vigentes, para no registrar dos iguales. */
+export class ReglasDeRetenciones {
+  constructor(private readonly dependencias: Pick<DependenciasDeRetenciones, 'unidadDeTrabajo' | 'retenciones'>) {}
+
+  ejecutar(
+    operador: Operador,
+    { retencionIds }: { retencionIds: string[] },
+  ): Promise<Array<{ retencionId: string; regla: ReglaDeRetencionRecibida }>> {
+    const { unidadDeTrabajo, retenciones } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () =>
+      (await retenciones.buscarVarias(retencionIds, false))
+        .filter(({ estado }) => estado === 'vigente')
+        .map(({ id, regla }) => ({ retencionId: id, regla: regla as ReglaDeRetencionRecibida })),
     );
   }
 }

@@ -109,10 +109,14 @@ export const NOMBRES_DE_TIPO: Record<string, string> = {
   nota_de_credito: 'Nota de crédito',
   nota_de_debito: 'Nota de débito',
   nota_de_abono: 'Nota de abono',
+  otro_cargo: 'Otro cargo',
   recibo: 'Recibo',
   saldo_inicial: 'Saldo inicial',
   comprobante_interno: 'Comprobante de venta',
 };
+
+/** El nombre de un tipo de documento; uno que no se conozca es «Documento», nunca su código. */
+export const nombreDelTipo = (tipo: string): string => NOMBRES_DE_TIPO[tipo] ?? 'Documento';
 
 export const NOMBRES_DE_ORIGEN: Record<string, string> = {
   libro_de_ventas: 'Libro de ventas',

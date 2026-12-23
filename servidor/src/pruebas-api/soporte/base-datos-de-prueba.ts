@@ -2,6 +2,7 @@ import { hash } from '@node-rs/argon2';
 import pg from 'pg';
 import { configuracion } from '../../configuracion.js';
 import { migrarModulos } from '../../modulos/core/base-datos/migrador.js';
+import { vaciarTablas } from '../../modulos/core/base-datos/vaciar-tablas.soporte.js';
 import { definicionesModulos } from '../../modulos/indice.js';
 
 export const CREDENCIALES_SOPORTE = { usuario: 'supergod', contrasena: 'contrasena-de-soporte' } as const;
@@ -44,7 +45,7 @@ async function crearUsuarioDeSoporte(conexion: pg.Client): Promise<void> {
 export async function prepararBaseDeDatos(): Promise<void> {
   await migrarModulos(urlPropietario(), definicionesModulos);
   await comoPropietario(async (conexion) => {
-    await conexion.query(`truncate ${TABLAS_CON_DATOS.join(', ')} cascade`);
+    await vaciarTablas(conexion, TABLAS_CON_DATOS);
     await crearUsuarioDeSoporte(conexion);
   });
 }

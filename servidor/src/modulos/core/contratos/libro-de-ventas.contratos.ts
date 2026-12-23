@@ -71,6 +71,8 @@ export type ReglaDeRetencionRecibida =
 export interface RetencionDelClienteParaDestino {
   retencionId: string;
   documentoId: string | null;
+  /** Solo en las de un saldo inicial, que no traen documento. */
+  referenciaDeSaldoInicial: string | null;
   regla: ReglaDeRetencionRecibida;
   impuesto: 'iva' | 'isr';
   montoCentavos: number;
@@ -131,6 +133,11 @@ declare module './mediador.contratos.js' {
       datos: { retencionId: string; cobroId: string | null; fecha: string | null };
       /** `mesDeclarado`: al devolverla a pendiente, su mes está declarado y el control impide anularla sin reabrirlo. */
       respuesta: { mesDeclarado: boolean };
+    };
+    /** La regla de las retenciones pedidas que siguen vigentes (descontadas o no). */
+    'libro-de-ventas.reglas_de_retenciones': {
+      datos: { retencionIds: string[] };
+      respuesta: Array<{ retencionId: string; regla: ReglaDeRetencionRecibida }>;
     };
     /** Las retenciones vigentes y sin descontar del cliente (de esos documentos, o todas si la lista va vacía). */
     'libro-de-ventas.retenciones_del_cliente': {

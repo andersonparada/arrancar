@@ -17,7 +17,7 @@ const { permisos, quitar, retencion, ajuste } = props.acciones;
       titulo="Facturas que cubrió con dinero"
       :lineas="cobro.aplicaciones"
       vacio="Este cobro no cubrió ninguna factura."
-      :quitable="permisos.aplicar.value && cobro.estado === 'vigente'"
+      :quitable="permisos.aplicar.value && cobro.estado === 'vigente' && cobro.forma !== 'cuenta_de_apertura'"
       @quitar="quitar.pedir"
     />
     <LineasDelCobro

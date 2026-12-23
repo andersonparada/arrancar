@@ -22,6 +22,8 @@ function movimiento(datos: Partial<MovimientoDto> & Pick<MovimientoDto, 'tipo' |
     isrRetenido: null,
     isrConstanciaEnQuetzales: null,
     puedeReclasificar: true,
+    puedeCorregir: false,
+    ligas: [],
     anuladoEn: null,
     motivoDeAnulacion: null,
     cuentaBancariaNombre: null,

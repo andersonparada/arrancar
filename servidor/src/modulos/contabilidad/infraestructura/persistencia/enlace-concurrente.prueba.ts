@@ -25,6 +25,7 @@ import { cuentas } from './cuentas.tablas.js';
 import { enlaces } from './enlaces.tablas.js';
 import { RepositorioCuentasDrizzle } from './repositorio-cuentas.drizzle.js';
 import { RepositorioEnlacesDrizzle } from './repositorio-enlaces.drizzle.js';
+import { vaciarTablas } from '../../../core/base-datos/vaciar-tablas.soporte.js';
 
 let operador: Operador;
 let cuentaId: string;
@@ -47,7 +48,7 @@ beforeAll(async () => {
   await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
   const propietario = new pg.Client({ connectionString: configuracion.DATABASE_URL_PROPIETARIO });
   await propietario.connect();
-  await propietario.query('truncate core.cuentas, core.usuarios cascade');
+  await vaciarTablas(propietario, ['core.cuentas', 'core.usuarios']);
   await propietario.end();
   const [suscriptor] = await bd.insert(cuentasDeSuscriptor).values({ nombre: 'Cuenta E' }).returning();
   const [usuario] = await bd
