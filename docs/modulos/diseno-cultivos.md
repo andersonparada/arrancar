@@ -344,7 +344,8 @@ Anular un origen agrega la **fila contraria** (no borra), con la fecha de la anu
    (`recalculo_de_insumos`) y la absorbe la liquidación.
 6. **Reabrir** (`ReabrirCiclo`, permiso propio): solo si la fecha del cierre está en un período contable abierto
    (`contabilidad.estado_de_la_fecha`, si Contabilidad está activa) y el mes de Inventarios está abierto; revierte el ajuste
-   con `inventarios.anular_documento_de_origen`.
+   con `inventarios.anular_documento_de_origen`. Lo que llegó a variación mientras estuvo cerrado vuelve al ciclo
+   («CU-CT-c: diseño de datos», §7.4).
 
 ### 3.7 Plantación: de la formación a Activos fijos (C3 b)
 
@@ -822,6 +823,9 @@ numeric(14,2)`; `diferencia numeric(14,2)` (con signo; check `diferencia = costo
 `a_resultados numeric(14,2)` (lo que respondió Inventarios); `estado in ('vigente','revertido')` + anulación (la reapertura).
 Único parcial `(ciclo_id) where estado = 'vigente'`.
 
+> **CU-CT-c:** suma el único `(id, empresa_id, localidad_id)` y la tabla `cultivos.deterioro_por_salida`, con la parte del
+> deterioro que toca a cada salida ya hecha («CU-CT-c: diseño de datos», §4).
+
 ### 5.16 `cultivos.costos_del_ciclo` (el auxiliar)
 
 > Excepción: la reapertura de un cierre y la anulación del inicio de producción revierten en la fecha del hecho revertido, no en la de la anulación (CU-8, cuarta revisión y revisión del 2026-12-16).
@@ -855,6 +859,10 @@ acotada a `app.empresa_id`, sin `execute` para `public`: inserta solo la fila de
 auxiliar con origen `recalculo_de_insumos` (si el ciclo está abierto) y actualiza `aplicaciones.costo_total`; nada más.
 Pruebas con un operador sin la localidad: la anulación de la factura se rechaza y el recálculo llega al auxiliar.
 
+> **CU-CT-c** (migraciones `0062` a `0065`): suma `documento_de_costo_id` (el flete, la rebaja o el ajuste de un cierre),
+> `restituye_a_id` y el tratamiento `desde_variacion`; el monto lo calcula la base («objetivo menos lo ya registrado») y las dos
+> funciones de arriba se reemplazan («CU-CT-c: diseño de datos», §4 y §5).
+
 ### 5.18 Privilegios (`RESTRICCIONES_DE_PRIVILEGIOS`, nuevo `restricciones-de-cultivos.ts`)
 
 El módulo **clasifica todas sus tablas** (regla de `CLAUDE.md`):
@@ -862,6 +870,7 @@ El módulo **clasifica todas sus tablas** (regla de `CLAUDE.md`):
 | Tablas | Sin | `update` solo en |
 |---|---|---|
 | `costos_del_ciclo`, `recalculos_de_insumos`, `lineas_de_reparto`, `renglones_de_aplicacion`, `renglones_de_cosecha`, `trabajadores_de_labor`, `perdidas_de_parcelas` | `update`, `delete` | — |
+| `deterioro_por_salida` (CU-CT-c; ese paso también le quita `insert` a `recalculos_de_insumos`) | `update`, `delete` | — |
 | `labores`, `aplicaciones`, `asignaciones`, `cargos_por_depreciacion`, `repartos`, `cosechas`, `perdidas`, `cierres_de_ciclo` | `delete` | columnas de anulación (y `archivo_id`, `archivo_sha256` en pérdidas). `aplicaciones.costo_total` **no**: solo lo cambia la función del recálculo (S-10 d) |
 | `ciclos`, `plantaciones` | **`delete`** | todas salvo `id`, `empresa_id`, `codigo`, `clase`, `localidad_id`, `cultivo_id` |
 | Catálogos, `renglones_de_presupuesto`, `parcelas_de_ciclos`, `parcelas_de_plantaciones`, `datos_de_insumos` | — | — |
@@ -996,7 +1005,8 @@ cosecha del cierre),
 | `inventarios.registrar_salida_a_produccion`, `registrar_entrada_de_produccion`, `anular_documento_de_origen` | orden | pide | Aplicaciones y cosechas (VCJ-3, REC-2) |
 | `inventarios.ajustar_costo_de_origen` | orden | pide | Cierre (nueva, CU-0a) |
 | `inventarios.documento_por_anular` | aviso | escucha | Mensaje claro («Anúlelo desde Cultivos»); la regla no depende de él (S-21) |
-| `core.eventos_registrados` | aviso | escucha | Toma `inventarios.costo_recalculado` de documentos con origen `cultivos` **dentro** de la transacción (no se pierde): al ciclo si está abierto, a variación si está cerrado; publica `cultivos.insumos_recalculados`. Lee y escribe por funciones `security definer` (§5.17, S-1), no con la RLS del operador |
+| `core.eventos_registrados` | aviso | escucha | Toma `inventarios.costo_recalculado` de documentos con origen `cultivos` **dentro** de la transacción (no se pierde): al ciclo si está abierto, a variación si está cerrado; publica `cultivos.insumos_recalculados`. Lee y escribe por funciones `security definer` (§5.17, S-1), no con la RLS del operador. Desde CU-CT-c, también `inventarios.costo_ajustado` y `inventarios.documento_anulado` de un flete o una rebaja |
+| `inventarios.desglosar_por_salida` | orden de solo lectura | pide (CU-CT-c) | Qué parte del deterioro del cierre toca a cada salida ya hecha |
 | `activos-fijos.recibir_activo_de_origen`, `anular_activo_de_origen`, `dar_de_baja` | orden | pide | Plantaciones (CU-0b) |
 | `activos-fijos.depreciacion_del_mes` | orden | pide | Cargos por depreciación (CU-0b, corrección 4) |
 | `libro-de-compras.documento_por_anular`, `documento_por_eliminar` | aviso | escucha | Rechaza con asignaciones vigentes, leyendo por la función `security definer` (S-1) |
@@ -1021,12 +1031,12 @@ Todos llevan `empresaId`, `localidadId`, `cicloId`, `cultivoId`, `claseDeCiclo` 
 | `cultivos.jornales_devengados` / `jornales_anulados` | `laborId`, `montoCentavos` (sin la carga), `jornalesSinIgssCentavos`, `prestacionesCentavos`, `cuotasPatronalesCentavos`, `cargaLaboralCentavos` |
 | `cultivos.depreciacion_cargada` / `cargo_de_depreciacion_anulado` | `cargoId`, `activoFijoId`, `claseDeActivoId`, `aBolsa`, `montoCentavos` |
 | `cultivos.insumos_aplicados` / `aplicacion_anulada` | `aplicacionId`, `documentoDeInventarioId`, renglones `{ movimientoId, articuloId, tipoDeInventario, costoCentavos, variacionCentavos }` |
-| `cultivos.insumos_recalculados` | `aplicacionId`, `diferenciaCentavos`, `tratamiento` (`al_ciclo` / `a_variacion`) |
+| `cultivos.insumos_recalculados` | `aplicacionId`, `diferenciaCentavos`, `tratamiento` (`al_ciclo` / `a_variacion`). Versión 2 (CU-CT-c): `desde_variacion`, `recalculoId`, `contrapartida`, `documentoDeCostoId`, `restituyeAId` |
 | `cultivos.costo_asignado` / `asignacion_anulada` | `asignacionId`, `origen`, `conceptoDeGastoId` o `conceptoBancarioId`, `fechaDelOrigen`, `aBolsa`, `montoCentavos`, `baseCentavos`, `ivaNoAcreditableCentavos` |
 | `cultivos.reparto_registrado` / `reparto_anulado` | `repartoId`, `mes`, `deCierre`, `noAbsorbidoCentavos`, líneas `{ cicloId, cultivoId, claseDeCiclo, montoCentavos }` |
 | `cultivos.cosecha_registrada` / `cosecha_anulada` | `cosechaId`, `documentoDeInventarioId`, `valuacion`, renglones con tipo de inventario y costo |
 | `cultivos.perdida_registrada` / `perdida_anulada` | `perdidaId`, `causa`, `soporte`, `conActa`, `montoCentavos` |
-| `cultivos.ciclo_cerrado` / `ciclo_reabierto` | `cierreId`, `diferenciaCentavos`, `absorbidoCentavos`, `aResultadosCentavos`, `documentoDeInventarioId` |
+| `cultivos.ciclo_cerrado` / `ciclo_reabierto` | `cierreId`, `diferenciaCentavos`, `absorbidoCentavos`, `aResultadosCentavos`, `documentoDeInventarioId`. `ciclo_cerrado` versión 2 (CU-CT-c): `entradas[]`, `salidas[]` y lo que la empresa decidió sobre lo ya salido |
 | `cultivos.plantacion_en_produccion` / `inicio_de_produccion_anulado` | `plantacionId`, `activoFijoId`, `claseDeActivoId`, `montoCentavos` |
 | `cultivos.plantacion_retirada` | `plantacionId`, `activoFijoId`, `causa` |
 
@@ -1043,10 +1053,10 @@ Todos llevan `empresaId`, `localidadId`, `cicloId`, `cultivoId`, `claseDeCiclo` 
 | Cosecha | Inventario `producto_terminado` | `cultivos_en_proceso` |
 | Cosecha de un ciclo de formación (si CU-P13 = a) | Inventario `producto_terminado` (valor de referencia − costos de venta) | `ingresos_por_produccion_en_formacion` |
 | Pérdida | `perdidas_agricolas` (llave `con_acta` o `sin_acta`; por omisión la misma cuenta) | En proceso / en formación. Siempre a gasto; nunca genera sola un débito de IVA (queda como aviso). **Hecho en CU-CT-a** |
-| Cierre con diferencia positiva | Inventario (absorbido) y, por lo salido (a resultados), **la cuenta del destino de cada salida**: costo de ventas por lo vendido; gasto o costo del destino por consumo interno o autoconsumo (corrección 18) | `cultivos_en_proceso` (al revés si es negativa) |
+| Cierre con diferencia positiva | Inventario (absorbido) y, por lo salido (a resultados), **la cuenta del destino de cada salida**: costo de ventas por lo vendido; gasto o costo del destino por consumo interno o autoconsumo (corrección 18). Lo que consumió otro módulo, a variación o a su cuenta, según la empresa; el deterioro, a `deterioro_de_produccion_agricola` («CU-CT-c: diseño de datos», §9.2 y §9.3) | `cultivos_en_proceso` (al revés si es negativa) |
 | Aplicación anulada | Inventario del tipo del insumo, por costo más variación | «En proceso» por el costo y variación por la variación; con variación negativa, al Debe («CU-CT: respuesta del representante»). **Hecho en CU-CT-b** |
 | Cosecha con valuación `otros_ingresos` | Inventario del tipo del producto | `otros_ingresos_de_subproductos` (sin enlace, `otros_ingresos`). **Hecho en CU-CT-b**, con las otras dos valuaciones de la cosecha |
-| Recálculo a variación | `variacion_de_produccion_agricola` | Inventario **del tipo del insumo recalculado** (no el de la cosecha; corrección 18), o al revés. En espera hasta CU-CT-c |
+| Recálculo a variación | `variacion_de_produccion_agricola` | Inventario **del tipo del insumo recalculado** (no el de la cosecha; corrección 18), o al revés. En espera hasta CU-CT-c. La parte de un flete ya está en variación: sin partida con el ciclo cerrado, y «en proceso» contra variación si está abierto o se reabre («CU-CT-c: diseño de datos», §9.1) |
 | Ajuste de división a variación / desde variación | Variación y «en proceso» del ciclo que cede, o «en proceso» del que recibe y variación; con monto negativo, al revés. **Hecho en CU-CT-a** | |
 | Plantación en producción | `activo_fijo` (clase Plantaciones) | `plantaciones_en_formacion`. Es la única partida del traslado: la puesta en uso de Activos fijos de un activo con módulo de origen no lleva partida. **Hecho en CU-CT-b** |
 | Plantación retirada | **Cultivos no hace partida**: la baja la contabiliza Activos fijos | — |
@@ -1317,7 +1327,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-CT-a** | **Hecho (servidor, 2026-12-21; «CU-CT-a hecho» al final, con decisiones y pendientes; migración de Cultivos `0056` (renumerada al traer CU-9, CU-8c y CU-10) y de Contabilidad `0019`).** Reglas de Contabilidad de §9.3 que no dependen de Inventarios: jornales con `prestaciones_por_pagar` y `cuotas_patronales_por_pagar` (sin `cargas_laborales_por_pagar`) y `jornalesSinIgssCentavos`; depreciación con `localidadId` en el Haber y, al anular por la reapertura de Activos fijos, con la fecha del cargo; asignaciones con la partición del IVA no acreditable y la regla del ejercicio cerrado; reparto de la bolsa; renta en especie con el arrendador; pérdida con llave por soporte (`con_acta` / `sin_acta`); ajustes de división a y desde variación. Corrige CU-7f (P2): el rol `otros_ingresos_de_subproductos` reemplaza la cuenta configurada. **Corregido (2026-12-21, «CU-CT: hallazgos de la revisión»):** el Haber del costo asignado sigue la regla A/B/C con la partida real del origen (evento con `origenDocumentoId`, sin `fechaDelOrigen`). **Segunda revisión (2026-12-21, «CU-CT: segunda revisión hecho»):** el ejercicio se compara con la fecha de efecto de las partidas, el estado del origen se busca por la llave exacta, `sin_partida` va a la transitoria, pruebas de API con PostgreSQL y el aviso de servidor (pregunta `contabilidad.fecha_de_inicio` y clave `cultivos.asignaciones.avisar_origen_anterior_al_inicio`, empresa e instalación, `true`). **Tercera revisión (2026-12-21, «CU-CT: tercera revisión hecho»):** el replaneo respeta el inicio de la contabilidad y los roles `otros_ingresos` y `apertura_por_regularizar` salen en la pantalla de enlaces con sus módulos. **Cuarta revisión (2026-12-21, «CU-CT: cuarta revisión hecho»):** el Haber de la depreciación cargada sigue la regla A/B/C con el cierre del mes, una cancelación anterior al inicio deshace la partida vigente, el aviso de anterior al inicio cubre los cargos por depreciación y el cliente ya no pide la cuenta de otros ingresos. **Pendiente:** CT-ORI; al volver a encender Cultivos, avisar de las asignaciones vigentes con el origen anulado; en los reportes fiscales, el abono a `otros_ingresos` por un gasto de un ejercicio anterior (depreciación y costo asignado) es reclasificación, no venta ni renta bruta, sin IVA ni FEL; cotejar los artículos 21, 23, 25 y 35 del Decreto 10-2012 y las secciones 13.8 y 17.18 de la NIIF para las Pymes con el texto oficial (`contador-guatemala`; mientras tanto no se muestran en pantalla); la anulación o eliminación del origen con Cultivos apagado quedó decidida (se bloquea; paso CT-ORI) | backend | CU-0c, CU-6f, CU-7f | — |
 | **CT-INV** | **CT-INV-a hecho 2026-12-22 (servidor), validado por `contador-guatemala`; CT-INV-b hecho 2026-12-22 (servidor; ver «CT-INV-b: hecho»)** (`diseno-contabilidad.md`, «CT-INV-a: hecho» y «CT-INV-b: diseño de datos»; el contrato de `porSalida` que usa CU-CT-b está en §CT-INV-b.5). Se parte en CT-INV-a (compra, puente, recepción, entradas, salidas, faltantes, deterioro y anulaciones), CT-INV-b (reparto por salida, costos adicionales y recálculos) y CT-INV-c (sistema periódico). Dependen de él cinco filas de §9.3 más las dos agregadas (aplicación anulada y cosecha a otros ingresos); «plantación en producción» no depende | backend | — | — |
 | **CU-CT-b** | **Hecho (servidor, 2026-12-22; «CU-CT-b hecho» «CU-CT-b: respuesta del representante a la revisión» y «CU-CT-b: segunda respuesta» al final, con decisiones y pendientes; migraciones de Cultivos `0059` a `0061`).** Insumos aplicados y `aplicacion_anulada`, las tres valuaciones de la cosecha, plantación en producción y su anulación, ajuste de la renta en porcentaje al cierre y columna «Deterioro del cierre»; con la revisión, el ajuste (b) (al reabrir vuelve lo llevado a variación por divisiones), el rechazo temporal `aplicacion_con_recalculo_repartido`, el cierre con diferencia 0 en espera y sus pruebas; con la segunda revisión, lo recibido desde variación no cuenta como trasladado, los textos del aviso de la reapertura y la puesta en uso sin partida para activos de otro módulo. El cierre, la reapertura y el recálculo quedan visibles en espera: pasan a CU-CT-c | backend | CT-INV-a, CU-8, CU-CT-a | — |
-| **CU-CT-c** | **Pendiente (después de CT-INV-b, ya hecho). Antes del primer cliente que use Cultivos, Inventarios y Contabilidad.** Partidas del cierre y la reapertura (contrato con `entradas[]`, `salidas[]` y deterioro, separando lo ya salido), del deterioro (`deterioro_de_produccion_agricola`) y del recálculo de insumos; reparto exacto por salida para la rentabilidad. De la respuesta a la revisión de CU-CT-b: el caso inverso del ajuste (b) (al reabrir X vuelve su recálculo llegado con él cerrado, menos lo que ya recibieron los ciclos nuevos) y quitar el rechazo temporal `aplicacion_con_recalculo_repartido`; reabrir solo Z con Y cerrado: su parte vuelve de variación, sin dársela otra vez al reabrir Y; al reprocesar un cierre en espera se **vuelve a planear** la partida (la de hoy solo lleva el deterioro); `ciclo_cerrado` sube a la versión 2 con `entradas[]` y `salidas[]`, el hecho de versión 1 sigue `en_espera` con un detalle que pide reabrir y volver a cerrar (si el mes ya cerró, Inventarios calcula el reparto de esos documentos), sin copiar `ReglaDeInventarios` para la versión 1. La parte ya vendida del cierre espera a VCJ-12. **Flete de un insumo ya aplicado (B-P7 de CT-INV-b):** Cultivos toma `porSalida` de `costo_ajustado` y de los repartos recalculados (con el ciclo abierto, al ciclo o a la plantación en formación; con el ciclo cerrado, a variación) y Contabilidad cambia en el mismo paso; regla fija; lo planifica `arquitecto-de-datos`. Mientras tanto, aviso sin bloqueo si el ciclo sigue abierto: «Parte de este flete es de insumos ya aplicados a una siembra. No sumará al costo de la siembra», con la ayuda «Si el insumo ya se aplicó, asigne el flete directo al ciclo desde el Libro de compras; no lo registre también como costo adicional». Los textos los declara Cultivos: Inventarios no supone siembras | backend | CT-INV-b, CU-CT-b | — |
+| **CU-CT-c** | **Pendiente (después de CT-INV-b, ya hecho). Diseñado el 2026-12-22 («CU-CT-c: diseño de datos», al final); falta programar, en los pasos de su §16. Antes del primer cliente que use Cultivos, Inventarios y Contabilidad.** Partidas del cierre y la reapertura (contrato con `entradas[]`, `salidas[]` y deterioro, separando lo ya salido), del deterioro (`deterioro_de_produccion_agricola`) y del recálculo de insumos; reparto exacto por salida para la rentabilidad. De la respuesta a la revisión de CU-CT-b: el caso inverso del ajuste (b) (al reabrir X vuelve su recálculo llegado con él cerrado, menos lo que ya recibieron los ciclos nuevos) y quitar el rechazo temporal `aplicacion_con_recalculo_repartido`; reabrir solo Z con Y cerrado: su parte vuelve de variación, sin dársela otra vez al reabrir Y; al reprocesar un cierre en espera se **vuelve a planear** la partida (la de hoy solo lleva el deterioro); `ciclo_cerrado` sube a la versión 2 con `entradas[]` y `salidas[]`, el hecho de versión 1 sigue `en_espera` con un detalle que pide reabrir y volver a cerrar (si el mes ya cerró, Inventarios calcula el reparto de esos documentos), sin copiar `ReglaDeInventarios` para la versión 1. La parte ya vendida del cierre espera a VCJ-12. **Flete de un insumo ya aplicado (B-P7 de CT-INV-b):** Cultivos toma `porSalida` de `costo_ajustado` y de los repartos recalculados (con el ciclo abierto, al ciclo o a la plantación en formación; con el ciclo cerrado, a variación) y Contabilidad cambia en el mismo paso; regla fija; lo planifica `arquitecto-de-datos`. Mientras tanto, aviso sin bloqueo si el ciclo sigue abierto: «Parte de este flete es de insumos ya aplicados a una siembra. No sumará al costo de la siembra», con la ayuda «Si el insumo ya se aplicó, asigne el flete directo al ciclo desde el Libro de compras; no lo registre también como costo adicional». Los textos los declara Cultivos: Inventarios no supone siembras | backend | CT-INV-b, CU-CT-b | — |
 | **CT-ORI** | **Hecho (servidor, 2026-12-22; «CT-ORI hecho» en `diseno-contabilidad.md`, con decisiones y pendientes; migraciones de Cultivos `0057` y `0058` y de Contabilidad `0020`; validado por `contador-guatemala`; pendientes: ayuda en pantalla de la partida de ajuste y cotejo del Decreto 10-2012, art. 25).** Protección del origen contable: no se anula, elimina ni reabre un origen con costo asignado o cargo vigente aunque Cultivos esté apagado; segunda defensa con error propio en la bandeja y en el cierre; no se reabre un mes de depreciación que recogió la apertura; aviso al apagar Cultivos. Ver «CU-CT: cuarta revisión», decisiones 5 y 6. Lo planifica `arquitecto-de-datos` y lo valida `contador-guatemala`. Incluye comprobar que el error `23503`, al eliminar un origen con asignaciones y Cultivos apagado, salga con un mensaje entendible | backend | CU-CT-a | — |
 | **CT-ORI-b** | **Hecho (2026-12-22; «CT-ORI-b hecho» en `diseno-contabilidad.md`, con la respuesta del representante a los hallazgos de la revisión; migraciones de Contabilidad `0023` y `0024`; validado por `contador-guatemala`, correcto con ajustes, ya aplicados); obligatorio antes del primer cliente en producción.** Apertura de Activos fijos con el auxiliar completo: costo, construcciones en curso y depreciación acumulada al día anterior al inicio, con el mismo criterio que la cuadratura. No cuenta dos veces lo que ya tiene partida propia vigente (un cierre registrado tarde). La vista previa separa «carga inicial» de «movimientos posteriores». Pruebas: el mayor iguala al auxiliar el día del inicio con meses cerrados antes, activos comprados antes, un cierre tardío y apertura armada de nuevo, y un activo dado de baja antes. Al terminar se revisa si el mensaje de `mes_en_la_apertura` puede ser más preciso. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala` | backend + frontend chico | CT-ORI | — |
 | **CT-ORI-c** | **Hecho (servidor, 2026-12-22; «CT-ORI-c hecho» en `diseno-contabilidad.md`, con decisiones y pendientes; migración de Contabilidad `0027`; C-1 y C-2 validadas por `contador-guatemala`, con el ajuste de C-1 programado); obligatorio antes del primer cliente en producción.** No se deshace una baja, una venta, una puesta en uso ni un alta de origen que recogió la apertura, por cualquier camino y con Contabilidad activa o apagada. Pruebas: cada camino bloqueado con su mensaje (incluye un terreno y un activo anulado desde su módulo de origen), sin que cambie el activo ni queden auditoría o evento; una baja anterior al inicio sin partida de apertura del módulo, también bloqueada; permitido lo registrado tarde, el bien de control y el activo cuyo costo se capitalizó todo después del corte; el borrado completo de una empresa sigue funcionando; la salida completa (reabrir la carga, corregir, cerrar) cuadra. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-b, hallazgos de la revisión», decisión 4 | backend | CT-ORI-b | — |
@@ -6264,3 +6274,889 @@ Con estos dictámenes se cumple la confirmación pendiente de las decisiones (a)
   `contabilidad-hechos-cultivos-produccion` y `contabilidad-hechos-cultivos-plantacion-y-obras`. El rechazo de «quitar de
   uso» ya estaba probado en `activos-fijos-origen.api.prueba.ts`. La capitalización no cambió: el costo `de_otro_modulo` ya
   no llevaba partida.
+
+### CU-CT-c: diseño de datos (2026-12-22)
+
+Diseño de `arquitecto-de-datos` para la fila CU-CT-c de §16: las partidas del cierre, la reapertura y el deterioro; el
+recálculo de insumos y el flete de un insumo ya aplicado (B-P7 de CT-INV-b); lo que vuelve de variación al reabrir; y el
+reparto exacto por salida en la rentabilidad. Aplica las decisiones 3 a 5 de «CU-CT: respuesta del representante», lo que
+CU-CT-b dejó para este paso y el contrato de §CT-INV-b.5 (`docs/modulos/diseno-contabilidad.md`). Donde hay que elegir, se dice la
+opción tomada y queda la pregunta en §19.
+
+**Se aparta de lo ya decidido en tres puntos, y los tres esperan respuesta del representante:** no programar el aviso temporal del
+flete (P9), no programar todavía los cierres de la versión 1 con el mes cerrado (P10) y no mandar `entradas[]` ni `salidas[]` en
+`ciclo_reabierto` (P11). Mientras no responda, rige lo que dice la fila.
+
+- **Depende de** CT-INV-b y CU-CT-b, que ya están en `main`.
+- **No entra** la partida de lo ya vendido: espera a VCJ-12. El contrato y las tablas ya la dejan lista.
+- **Migraciones nuevas:** Cultivos `0062` a `0065`. Inventarios y Contabilidad, ninguna. Si CU-5de toma la `0062`, quien se
+  una después vuelve a generar las suyas detrás.
+
+Siglas de esta sección:
+
+| Sigla | Qué es |
+|---|---|
+| **EP** | «En proceso»: `cultivos_en_proceso` o `plantaciones_en_formacion`, según la clase del ciclo, con llave por cultivo |
+| **I(t)** y **CV(t)** | `inventario` y `costo_de_ventas` del tipo de inventario `t` |
+| **V** | `variacion_de_produccion_agricola` |
+| **P** | `puente_compras_de_inventario` |
+| **Costo propio** | El costo con que salió el insumo de la bodega (el de su movimiento en el kardex) |
+| **Reparto** | Lo que un documento de valor (flete, rebaja o ajuste de un cierre) le carga a una salida ya hecha |
+| **X → Y → Z** | Una cadena de divisiones: Y salió de X (división D1) y Z salió de Y (división D2) |
+
+#### 1. Resumen
+
+1. **Un solo registro de recálculos.** Cultivos compara lo que cada insumo aplicado debe costar hoy (según Inventarios) con lo
+   que ya registró, y anota la diferencia. Sirve igual para el costo propio, un flete, una rebaja, su anulación y el ajuste de
+   otro cierre (§3 D-1).
+2. **El flete llega a la siembra.** Inventarios lo deja en V, como hoy; Cultivos lo pasa de V al ciclo si está abierto. Con el
+   ciclo cerrado se queda en V, y vuelve si el ciclo se reabre.
+3. **Al reabrir vuelve todo lo que estaba en variación**: los recálculos propios del ciclo, lo que ya volvía por divisiones
+   (CU-CT-b) y la parte de un origen que sigue cerrado. Se quita el rechazo `aplicacion_con_recalculo_repartido`.
+4. **El cierre se contabiliza** con `ciclo_cerrado` versión 2, que dice por entrada y por salida a dónde fue cada centavo.
+5. **El deterioro se separa** entre lo ya vendido y lo demás, con el motor de Inventarios y sin mover costos.
+6. **La rentabilidad usa el mismo reparto por salida que el mayor**, y deja de calcularlo por cantidad.
+7. **Una variable nueva por empresa**: a dónde va la diferencia de lo que otro módulo ya consumió (la decisión 3 la pedía para
+   cuando existiera Ganadería, que ya saca alimento de la bodega).
+
+#### 2. Lo que se encontró en el código
+
+| N.º | Hallazgo | Consecuencia | Dónde se corrige |
+|---|---|---|---|
+| H-1 | `AtenderRecalculoDeInsumos` solo lee `diferencias[]` de `costo_recalculado` | El flete de un insumo aplicado se queda en V para siempre. La anulación de un flete solo se sabe por `documento_anulado` | §7.1 |
+| H-2 | `RegistrarAplicacion` saca de la bodega **antes** de guardar la aplicación, y ahí mismo Inventarios publica `costo_recalculado` | Una aplicación con fecha anterior a un flete ya registrado pierde su parte: cuando llega el evento, la aplicación no existe | §7.2 |
+| H-3 | El recálculo se fecha con `reloj.hoy` | I(t) no es igual al kardex en las fechas de corte entre la salida y hoy (lo que CT-INV-b sí garantiza en lo suyo) | §7.1 |
+| H-4 | Tres casos de uso reabren un ciclo (`ReabrirCiclo`, `AnularInicioDeProduccion` y `DesligarActivoDePlantacion`) y solo el primero devuelve la variación | Una formación reabierta deja en V lo que le toca | §7.4 |
+| H-5 | `aplicaciones` y sus renglones llevan el alcance por bodega | Quien reabre puede no ver la bodega: lo pendiente no se puede consultar con su RLS | §5, `0064` |
+| H-6 | `CerrarCiclo` marca el ciclo como cerrado al final, después de pedir el ajuste a Inventarios | Si el ciclo usó su propia cosecha como insumo, su parte del ajuste entraría a su costo cuando el saldo ya se calculó, y el auxiliar no quedaría en cero | §7.3 |
+| H-7 | El adaptador de Cultivos descarta los `repartos` que responde `inventarios.ajustar_costo_de_origen`, y a esa respuesta le faltan `tipoDeLaEntrada`, `ajusteDeLoSalido` y `obrasEnUso` | El evento del cierre no alcanza para la partida | §6 y §8 |
+| H-8 | El hecho `ciclo_cerrado` versión 1 con documentos queda `en_espera` y su reapertura espera a que se resuelva | Los dos se quedan en la bandeja para siempre | §10 |
+| H-9 | El reparto lee el estado del ciclo nuevo **sin** candado | Si ese ciclo se cierra o se reabre a la vez, el costo puede entrar a un ciclo ya cerrado | §5, `0064` |
+| H-10 | Registrar dos veces el mismo flete (como costo adicional y como costo directo del ciclo) ya se impide en los dos sentidos cuando viene de una línea del Libro de compras | Solo queda posible con un costo adicional de soporte escrito: basta una ayuda en pantalla | §19, P9 |
+| H-11 | En desarrollo no hay recálculos, cierres, divisiones ni eventos de esos tipos (revisado con `select`) | No hay datos que convertir | §15 |
+| H-12 | Con Cultivos apagado nadie asienta el cambio del costo propio de sus insumos: Inventarios lo excluye porque es de Cultivos | I(t) se separa del kardex hasta el siguiente recálculo de ese insumo | §12 y §19, P14 |
+
+#### 3. Decisiones de diseño
+
+**D-1. Qué monto se registra.**
+- (a) Leer los montos de cada evento de Inventarios. Pide un camino por evento (`costo_ajustado`, `costo_recalculado`,
+  `documento_anulado`), pierde lo que ocurre antes de guardar la aplicación (H-2) o con Cultivos apagado, y un evento repetido
+  suma dos veces.
+- (b) **Objetivo menos lo ya registrado.** El evento solo dice **qué revisar**; el monto lo calcula la base.
+
+  | | Objetivo (lo que dice Inventarios) | Ya registrado (lo que dice Cultivos) |
+  |---|---|---|
+  | Costo propio | `−movimientos.costo_total` de la salida vigente | `renglones_de_aplicacion.costo` |
+  | Reparto (documento, salida) | Σ `repartos_por_salida.monto` de ese par, si el documento está `vigente`; si no, 0 | Σ `recalculos_de_insumos.diferencia` de ese par, sin contar las devoluciones |
+
+- **Se toma (b).** Una diferencia de 0 no escribe nada, así que se puede repetir sin riesgo; ningún monto entra por parámetro
+  (S-1); y el siguiente evento recupera lo que se haya perdido.
+
+**D-2. V como cuenta de paso.** Inventarios carga a V la parte del flete de un insumo aplicado y Cultivos la pasa de V a EP.
+- (a) **Asentar cada lado cuando ocurre.** Si el hecho del flete está en espera (por ejemplo, porque una parte se vendió), V
+  queda con saldo contrario hasta que se asiente; la bandeja muestra ese hecho.
+- (b) Que Cultivos espere al flete. EP dejaría de ser igual al auxiliar de los ciclos en cada fecha, que es la cuadratura que
+  sí se revisa.
+- **Se toma (a).** Pregunta P1.
+
+**D-3. Qué vuelve al reabrir.** Vuelven **todos** los recálculos pendientes, uno por uno, aunque entre ellos se compensen (un
+flete y su anulación, llegados con el ciclo cerrado). Netearlos dejaría sin rastro a cuál corresponde cada fila, y un ciclo
+nuevo pudo haber recibido solo uno de los dos.
+
+**D-4. Una sola regla de redondeo y de cadena, en SQL.** El reparto por áreas de un monto que está en variación se escribe hoy
+dos veces (`repartir_desde_variacion` y `devolver_un_ajuste`). Este paso necesitaría dos copias más; se saca a
+`partes_por_division` y `regularizar_divisiones`, y todas las usan.
+
+**D-5. El ciclo se cierra antes de pedir el ajuste** (H-6). Es el mismo caso de uso y la misma transacción: si algo falla
+después, se deshace todo. Lo que el ciclo se aplicó de su propia cosecha queda en V, como todo lo que llega a un ciclo cerrado.
+
+**D-6. Cómo se separa el deterioro de lo ya vendido.**
+- (a) Por cantidad, en el reporte, como hace hoy CU-10 con el ajuste. No siempre da lo mismo que Inventarios, y el mayor necesita
+  el dato por salida.
+- (b) Un documento de deterioro en Inventarios. Movería el costo del kardex, y el deterioro no es costo de esas entradas.
+- (c) **Pedir a Inventarios el desglose sin registrar nada** (orden nueva de solo lectura, §8) y guardar en Cultivos lo que
+  tocó a cada salida (`deterioro_por_salida`).
+- **Se toma (c):** el mismo motor que el ajuste, sin mover costos, y una foto que explica la partida.
+
+**D-7. A dónde va la diferencia de lo que otro módulo ya consumió.** La decisión 3 de CU-CT dice: por omisión a V, con su cuenta
+configurable; cuando exista Ganadería, con la opción de que la absorba la cuenta que declare el módulo destino; nunca a costo de
+ventas. Ganadería ya existe y manda el concepto de gasto en cada salida, así que la opción entra en este paso.
+- (a) Una llave opcional en el rol V. Solo permite **una** cuenta para todo, no la que declara cada salida.
+- (b) Una variable de Cultivos. No alcanza a los repartos recalculados: esos eventos son de Inventarios y no la conocen.
+- (c) **Una variable de Contabilidad**, junto a `ajuste_de_lo_salido`, que viaja congelada en los mismos eventos y por el mismo
+  camino. Su texto es general: no habla de siembras.
+- **Se toma (c):** `contabilidad.inventarios.ajuste_de_lo_producido`, `variacion` (predeterminado) o `cuenta_del_destino`
+  (§13). Pregunta P7.
+
+#### 4. Tablas (migración `0062`)
+
+##### 4.1 `cultivos.recalculos_de_insumos` (cambia)
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `documento_de_costo_id` | uuid | sí | **Nueva.** El documento de Inventarios cuyo reparto se registró (flete, rebaja o ajuste de un cierre). Nulo = costo propio. FK `recalculos_de_insumos_documento_fk (documento_de_costo_id, empresa_id)` → `inventarios.documentos (id, empresa_id)` |
+| `restituye_a_id` | uuid | sí | **Nueva.** El recálculo que esta fila devuelve de variación al ciclo. FK `recalculos_de_insumos_restituye_fk (restituye_a_id, empresa_id, localidad_id)` → la misma tabla `(id, empresa_id, localidad_id)` |
+| `evento_id` | uuid | **sí** (era no) | El evento de Inventarios que hizo revisar el insumo. Nulo si lo registró la propia aplicación (§7.2) y en toda devolución |
+| `tratamiento` | text | no | Suma el valor `desde_variacion` (una devolución) |
+
+Restricciones e índices:
+
+| Nombre | Regla |
+|---|---|
+| `recalculos_de_insumos_tratamiento_valido` (cambia) | `tratamiento in ('al_ciclo', 'a_variacion', 'desde_variacion')` |
+| `recalculos_de_insumos_restitucion_valida` (check nuevo) | `(restituye_a_id is not null) = (tratamiento = 'desde_variacion')` |
+| `recalculos_de_insumos_evento_valido` (check nuevo) | `restituye_a_id is null or evento_id is null` |
+| `recalculos_de_insumos_evento_unico` | **Se quita**: un evento puede traer el costo propio y varios repartos de la misma salida |
+| `recalculos_de_insumos_costo_unico` (único parcial nuevo) | `(movimiento_id, evento_id) where documento_de_costo_id is null and restituye_a_id is null` |
+| `recalculos_de_insumos_restituye_unico` (único parcial nuevo) | `(restituye_a_id) where restituye_a_id is not null`: un recálculo se devuelve una sola vez |
+| `recalculos_de_insumos_documento_idx` (nuevo) | `(documento_de_costo_id, movimiento_id) where documento_de_costo_id is not null` |
+| `recalculos_de_insumos_movimiento_idx` (nuevo) | `(movimiento_id)` |
+
+- Quedan igual `…_diferencia_valida` (`diferencia <> 0`), `…_id_empresa_localidad_unico`, `…_aplicacion_idx`, las demás llaves y
+  la RLS (`politicaPorEmpresa()` y `politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id')`).
+- **Un reparto = una fila por (documento, salida)**, con la suma de sus entradas: a Cultivos no le importa de qué entrada vino.
+- `renglones_de_aplicacion.costo` y `aplicaciones.costo_total` llevan **solo el costo propio**: tienen que seguir siendo
+  comparables con el kardex. El flete está en el auxiliar del ciclo, con origen `recalculo_de_insumos`.
+
+##### 4.2 `cultivos.deterioro_por_salida` (nueva)
+
+La parte del deterioro del cierre que toca a cada salida ya hecha. Lo que sigue en bodega no se guarda: es
+`cierres_de_ciclo.deterioro` menos la suma de estas filas.
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `id` | uuid | no | `idPrimario()` |
+| `empresa_id` | uuid | no | → `core.empresas`, `on delete cascade` |
+| `localidad_id` | uuid | no | Alcance; la del cierre |
+| `cierre_id` | uuid | no | FK `deterioro_por_salida_cierre_fk (cierre_id, empresa_id, localidad_id)` → `cierres_de_ciclo` |
+| `movimiento_de_entrada_id` | uuid | no | FK `deterioro_por_salida_entrada_fk (movimiento_de_entrada_id, empresa_id)` → `inventarios.movimientos` |
+| `movimiento_de_salida_id` | uuid | no | FK `deterioro_por_salida_salida_fk (movimiento_de_salida_id, empresa_id)` → `inventarios.movimientos` |
+| `monto` | numeric(14,2) | no | Check `deterioro_por_salida_monto_valido`: `monto > 0` |
+| marcas y autoría | | | `...marcasDeTiempo`, `...autoria` |
+
+- Check `deterioro_por_salida_distintos`: `movimiento_de_entrada_id <> movimiento_de_salida_id`.
+- Único `deterioro_por_salida_unico (cierre_id, movimiento_de_entrada_id, movimiento_de_salida_id)`. Índices
+  `deterioro_por_salida_entrada_idx` y `deterioro_por_salida_salida_idx`, cada uno por su llave.
+- RLS: `politicaPorEmpresa()` y `politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id')`.
+- La escribe la aplicación al cerrar, con la RLS de quien cierra (que ve la localidad del ciclo), en tandas de 1,000 filas.
+- Es una **foto** a la fecha del cierre: no se recalcula. Al reabrir queda como historia; quien la lee pide el cierre `vigente` y
+  la salida `vigente`.
+
+##### 4.3 `cultivos.cierres_de_ciclo` (cambia)
+
+Único nuevo `cierres_de_ciclo_id_empresa_localidad_unico (id, empresa_id, localidad_id)`, destino de la llave de 4.2. En la
+migración va **antes** de esa llave.
+
+##### 4.4 Lo que no cambia
+
+- **`ajustes_de_division` y sus renglones**: sin columnas nuevas. `recalculo_id` guarda siempre el recálculo **original**, nunca
+  el de la devolución; así «este ciclo nuevo ya recibió lo de este recálculo» se comprueba igual en todos los casos.
+- **El reparto del ajuste del cierre no se copia en Cultivos**: ya está en `inventarios.repartos_por_salida`, que se actualiza
+  con cada recálculo. Dos copias darían dos cifras.
+- `diferencias_de_la_division` sigue siendo la de la `0028` (segunda respuesta de CU-CT-b, punto 1).
+
+##### 4.5 Privilegios (`restricciones-de-cultivos.ts`)
+
+| Tabla | Restricción |
+|---|---|
+| `cultivos.recalculos_de_insumos` | `{ sin: ['insert', 'update', 'delete'] }` (hoy permite `insert`): solo escriben las funciones de §5 |
+| `cultivos.deterioro_por_salida` | `{ sin: ['update', 'delete'] }` |
+
+Cambian `cultivos/pruebas/privilegios-de-cultivos.prueba.ts` (la tabla sale de «solo admite insert», entra la nueva y cambian
+las firmas de las funciones) y `privilegios-de-ajustes-de-division.prueba.ts`.
+
+#### 5. Funciones SQL
+
+Reglas de todas: `security definer`, `set search_path = ''`, la empresa de `nullif(current_setting('app.empresa_id', true),
+'')::uuid` y filtrada **en cada tabla** (las tablas no usan `force row level security`), `revoke all … from public` y
+`grant execute … to arrancar_app` solo en las de **entrada**. Las internas no llevan `grant`. En `plpgsql`, califique siempre
+las columnas con el alias de su tabla: los nombres de `returns table` chocan con los de las columnas. Los errores `40P01` y
+`55P03` ya salen como «vuelva a intentar».
+
+| Función | Migración | Clase | Reemplaza |
+|---|---|---|---|
+| `diferencia_por_registrar(uuid, uuid)` | `0063` | interna | — |
+| `recalculos_por_registrar(uuid[], uuid[])` | `0063` | entrada | `aplicaciones_de_movimientos(uuid[])` |
+| `registrar_recalculo_de_insumo(uuid, uuid, uuid, date)` | `0063` | entrada | la de 5 parámetros (`0029`) |
+| `ajustes_de_recalculos(uuid[])` | `0063` | entrada | `ajustes_a_variacion_del_recalculo(uuid, uuid)` |
+| `partes_por_division(uuid, date, bigint[])` | `0064` | interna | — |
+| `regularizar_divisiones(uuid, date, date, uuid, uuid, uuid[], bigint[])` | `0064` | interna | el ciclo final de `devolver_un_ajuste` |
+| `detalle_de_ajustes(uuid[])` | `0064` | interna | la consulta final de `devolver_ajuste_de_variacion` |
+| `variacion_pendiente_del_ciclo(uuid)` | `0064` | entrada | la consulta de `pendientesDe` |
+| `devolver_recalculo_de_variacion(uuid, date)` | `0064` | entrada | — |
+| `parte_de_la_division(uuid, uuid)` | `0065` | interna | — |
+| `devolver_parte_del_origen_cerrado(uuid, uuid, date)` | `0065` | entrada | — |
+
+##### 5.1 Migración `0063`: registrar los recálculos
+
+**`cultivos.diferencia_por_registrar(movimiento uuid, documento_de_costo uuid) returns numeric`** (`stable`). El objetivo menos lo
+ya registrado (D-1):
+- `documento_de_costo` nulo: `−m.costo_total − r.costo` del renglón de aplicación con ese `movimiento_id`; 0 si el movimiento no
+  está `vigente` (al anular, el costo propio lo saca `aplicacion_anulada`).
+- Con documento: la suma de `repartos_por_salida.monto` de ese documento y esa salida, si el documento está `vigente` y es
+  `costo_adicional` o `rebaja_de_costo` (si no, 0), menos la suma de `recalculos_de_insumos.diferencia` del mismo par con
+  `restituye_a_id is null`. **No** pide que la salida siga vigente: así el flete sale del ciclo cuando se anula la aplicación. Las
+  filas de un documento anulado quedan en Inventarios como historia; por eso se mira el estado del documento.
+
+**`cultivos.recalculos_por_registrar(movimientos uuid[], documentos uuid[])`** devuelve `movimiento_id, articulo_id,
+aplicacion_id, ciclo_id, localidad_id, cultivo_id, clase_de_ciclo, documento_de_costo_id, fecha` (`stable`, **sin montos**):
+1. Junta con `union` tres listas de pares (movimiento, documento): los `movimientos` recibidos con documento nulo; las filas de
+   `inventarios.repartos_por_salida` con `documento_id` en `documentos` o `movimiento_de_salida_id` en `movimientos`; y los pares
+   ya registrados en `recalculos_de_insumos` con `documento_de_costo_id` no nulo y el mismo filtro (cubre lo que Inventarios ya
+   borró o anuló).
+2. Deja los que son de un renglón de una aplicación **vigente** de la empresa, y quita los de `diferencia_por_registrar` = 0.
+3. `fecha`: la del movimiento (costo propio) o la del documento (reparto).
+4. Orden: `aplicacion_id, movimiento_id, documento_de_costo_id nulls first`, para tomar los candados siempre igual.
+
+**`cultivos.registrar_recalculo_de_insumo(movimiento uuid, documento_de_costo uuid, evento uuid, fecha_del_recalculo date)`**
+devuelve `recalculo_id uuid, tratamiento text, diferencia numeric` (una fila, o ninguna):
+1. Bloquea la aplicación del renglón (`movimiento_id` es único) `for update`; si no existe o no está `vigente`, no devuelve nada.
+2. Bloquea su ciclo `for update`.
+3. Calcula `diferencia_por_registrar` **con los candados tomados**. Si es 0, no devuelve nada.
+4. `tratamiento`: `al_ciclo` si el ciclo está `planificado` o `en_curso`; si no, `a_variacion`.
+5. `hecho := least(aplicacion.fecha, fecha_del_recalculo)` (como hoy).
+6. Inserta la fila de `recalculos_de_insumos` con su `documento_de_costo_id` y su `evento_id`.
+7. `al_ciclo`: inserta la fila del auxiliar (origen `recalculo_de_insumos`, rubro y parcela de la aplicación) y llama
+   `repartir_costo_tardio`. `a_variacion`: llama `repartir_desde_variacion`. Las dos, sin cambios.
+8. **Solo si es costo propio**, suma la diferencia a `renglones_de_aplicacion.costo` y a `aplicaciones.costo_total`.
+
+El monto que devuelve va solo al evento: nunca a una respuesta http, porque quien registró el flete puede no ver costos de Cultivos.
+
+**`cultivos.ajustes_de_recalculos(recalculos uuid[])`** (`stable`): `recalculo_id` y las 13 columnas de hoy, para varios recálculos
+a la vez, con los tratamientos `a_variacion` y `desde_variacion`; orden `recalculo_id, fecha, id`.
+
+Al final de la `0063`, `drop function` de las tres firmas viejas, en el mismo commit que cambia el código que las usa.
+
+##### 5.2 Migración `0064`: lo que vuelve al reabrir
+
+**`cultivos.partes_por_division(ciclo uuid, hecho date, centavos bigint[])`** devuelve `division_id uuid, partes bigint[]`. Recorre
+las divisiones del ciclo `vigente`, con política `repartir` y `fecha >= hecho`, en orden `fecha, creado_en, id`, `for update`. En
+cada una, `partes[n] = round(lo_que_queda[n] × area_trasladada_m_2 / area_del_origen_m_2)` y resta lo repartido. Es la cuenta de la
+`0029` y la `0061`, en un solo lugar.
+
+**`cultivos.regularizar_divisiones(ciclo uuid, hecho date, fecha_pedida date, recalculo uuid, anterior uuid, rubros uuid[],
+centavos bigint[]) returns setof uuid`**. Un monto que estaba en variación acaba de entrar a `ciclo`; a cada ciclo que salió de él
+le toca su parte. Por cada fila de `partes_por_division`:
+1. Busca `for update` lo que esa división ya recibió de ese recálculo: el `desde_variacion` con `recalculo_id = recalculo`,
+   `restituye_a_id` nulo y sin otro ajuste que lo compense.
+2. Si lo hay: `anotar_ajuste_por_variacion(…, 'a_variacion')` con `compensa` = ese ajuste y **sus mismos rubros y montos**. El ciclo
+   nuevo ya tiene lo suyo; solo sale del que se reabrió.
+3. Si no lo hay y alguna parte es distinta de 0: `a_variacion` por las áreas, y enseguida `devolver_un_ajuste` sobre él, que se lo
+   da al ciclo nuevo si está abierto.
+4. Fecha de lo que crea: `greatest(fecha_pedida, division.fecha, hecho)`. Devuelve los ids creados, en orden.
+
+**`cultivos.devolver_un_ajuste(uuid, date)`** (se reemplaza): igual que en la `0061` hasta crear el `desde_variacion`; el ciclo final
+se cambia por `return query select * from cultivos.regularizar_divisiones(…)`.
+
+**`cultivos.detalle_de_ajustes(ajustes uuid[])`** (interna): las 14 columnas que hoy arma `devolver_ajuste_de_variacion`, en el orden
+de la lista.
+
+**`cultivos.variacion_pendiente_del_ciclo(ciclo uuid)`** devuelve `clase text, ajuste_id uuid, recalculo_id uuid, division_id uuid,
+fecha date` (sin montos). Vacía si el operador no ve la localidad del ciclo (`ve_la_localidad`). Orden `fecha, creado_en, id`. No
+la declare `stable`: desde la `0065` llega a `partes_por_division`, que toma candados, y PostgreSQL no admite `for update` en una
+función `stable`:
+
+| `clase` | Qué lista | Lleva |
+|---|---|---|
+| `ajuste_de_division` | Los `a_variacion` sin compensar de la división de la que salió el ciclo (lo de CU-CT-b) | `ajuste_id` |
+| `recalculo_propio` | Los `recalculos_de_insumos` `a_variacion` sin devolver de las aplicaciones vigentes del ciclo | `recalculo_id` |
+| `parte_del_origen` (desde la `0065`) | La parte de un recálculo cuyo ciclo de origen sigue cerrado (§5.3) | `division_id`, `recalculo_id` |
+
+**`cultivos.devolver_recalculo_de_variacion(recalculo uuid, fecha_de_la_devolucion date)`** devuelve `recalculo_id` y las 14
+columnas de `detalle_de_ajustes`: una fila por ajuste creado o, si no hubo ninguno, una sola con las 14 en nulo:
+1. Bloquea el recálculo `for update`: `a_variacion`, `restituye_a_id` nulo, sin devolución y de una aplicación vigente. Si no,
+   nada.
+2. Exige `ve_la_localidad` y el ciclo abierto (`planificado` o `en_curso`, `for update`). Si no, nada.
+3. `la_fecha := greatest(fecha_de_la_devolucion, hecho)`, con el `hecho` del original.
+4. Inserta la fila `desde_variacion`: mismos aplicación, movimiento, artículo, documento y diferencia; `evento_id` nulo;
+   `restituye_a_id` = el original.
+5. Inserta `+diferencia` en el auxiliar (origen `recalculo_de_insumos`, `origen_id` = la fila nueva; rubro, parcela y
+   `fecha_del_hecho` originales).
+6. Llama `regularizar_divisiones` con el id del recálculo **original**. **Nunca** `repartir_costo_tardio`: volvería a darle su parte
+   a un ciclo nuevo que ya la recibió.
+
+**Cambios menores de la `0064`:**
+- `devolver_ajuste_de_variacion` también exige `ve_la_localidad` y usa `detalle_de_ajustes`.
+- `repartir_desde_variacion` usa `partes_por_division`.
+- `repartir_desde_variacion`, `repartir_en_divisiones` y `devolver_un_ajuste` leen el estado del ciclo nuevo `for share` (H-9). Los
+  candados van de la raíz a las hojas de la cadena.
+
+##### 5.3 Migración `0065`: reabrir solo Z con Y cerrado
+
+**`cultivos.parte_de_la_division(division uuid, recalculo uuid)`** devuelve `hecho date, rubros uuid[], centavos bigint[]`
+(interna, recursiva, tampoco `stable`): lo que a esa división le toca de un recálculo que sigue en variación. Sea O su ciclo de
+origen.
+1. Nada si la división no está `vigente`, no es `repartir` o su fecha es anterior al hecho; si ya tiene un ajuste de ese recálculo
+   con `restituye_a_id` nulo (por `recalculo_id` o por el `origen_id` de su `fila_causante_id`); o si O está abierto (entonces su
+   parte ya llegó, o es un `ajuste_de_division`).
+2. Lo que llegó a O: el propio recálculo, si es de una aplicación de O, está `a_variacion` y no se ha devuelto; si no, los
+   renglones del `a_variacion` de ese recálculo, sin compensar, en la división que creó a O; si no, `parte_de_la_division` de esa
+   división.
+3. Reparte eso con `partes_por_division(O, …)` y toma lo de esta división.
+
+**La clase `parte_del_origen`** de `variacion_pendiente_del_ciclo`: sube por la cadena mientras el ciclo de origen esté cerrado;
+junta los recálculos sin devolver de esos ciclos y los de sus `a_variacion` sin compensar; y deja los que dan una parte distinta
+de 0 en la división de la que salió el ciclo pedido. `fecha` = `greatest(recalculo.fecha, division.fecha)`.
+
+**`cultivos.devolver_parte_del_origen_cerrado(division uuid, recalculo uuid, fecha_de_la_devolucion date)`** devuelve las 14
+columnas:
+1. Bloquea la división y el recálculo; exige `ve_la_localidad` y el ciclo nuevo abierto. Vuelve a pedir `parte_de_la_division`
+   con los candados; si no hay parte, nada.
+2. `anotar_ajuste_por_variacion(division, null, recalculo, null, null, la_fecha, hecho, 'desde_variacion', rubros, centavos)`.
+3. `regularizar_divisiones` del ciclo nuevo, con ese ajuste como `anterior`.
+
+Como el ajuste queda con `restituye_a_id` nulo y el recálculo original, reabrir Y (o X) después encuentra que Z **ya recibió** y no
+se lo da otra vez: solo lo saca de quien se reabre.
+
+##### 5.4 Comprobación del algoritmo
+
+Se simularon estas funciones fuera de la base, con un rubro y centavos enteros:
+- **X, Y y Z cerrados**, un recálculo de +10.00 en X, D1 = 1/4 y D2 = 1/2: en los seis órdenes de reapertura terminan X 7.50, Y 1.25,
+  Z 1.25 y V 0. Abriendo primero Z, luego Y y luego X, V pasa por 8.75, 7.50 y 0.
+- **100,000 secuencias al azar** de recálculos (con signo), cierres, reaperturas y divisiones, con hasta seis ciclos: en cada paso, el
+  costo de los ciclos más V suma lo registrado; con todo abierto, V es 0; ningún ajuste viola los únicos de `ajustes_de_division`.
+- **5,760 órdenes de reapertura** sobre otros 2,440 casos, también con divisiones `al_origen`: cada ciclo termina con el mismo costo, al
+  centavo. Cerrar y volver a reabrir no mueve nada.
+- **El redondeo se acumula.** Cada recálculo que pasa por variación se reparte por separado, así que entre un ciclo y el que salió de
+  él puede quedar hasta medio centavo por recálculo: diez de un centavo, con un tercio del área, dejan 3 centavos. El siguiente costo
+  tardío que llega con los dos abiertos lo corrige completo (0 pendientes en 4,000 casos con hasta 80 recálculos cada uno).
+- Si el costo neto de un rubro del ciclo de origen llega a cero o menos, su objetivo es 0 (regla de la `0028`) y lo pendiente puede ser
+  mayor. La suma de los ciclos y V siguen exactas.
+
+La simulación no reemplaza las pruebas con PostgreSQL de §17: no cubre candados, RLS ni varios rubros.
+
+#### 6. Contratos
+
+El dinero va en centavos enteros. En todos, **positivo = sube el costo**. Los campos nuevos de un evento van opcionales, como en
+CT-INV-b, porque la versión anterior no los trae.
+
+##### 6.1 `cultivos.insumos_recalculados`, versión 2 (`core/contratos/cultivos.contratos.ts`)
+
+```ts
+export interface DatosDeInsumosRecalculados extends BaseDeEventoDeCultivos {
+  aplicacionId: string;
+  movimientoId: string;
+  articuloId: string;
+  tipoDeInventario: string;
+  /** Lo que se registró, con signo. */
+  diferenciaCentavos: number;
+  /** `desde_variacion` (versión 2): lo que vuelve al ciclo cuando se reabre. */
+  tratamiento: 'al_ciclo' | 'a_variacion' | 'desde_variacion';
+  /** Desde la versión 2: la fila de `cultivos.recalculos_de_insumos`. */
+  recalculoId?: string;
+  /** De dónde sale el monto: del inventario (costo propio) o de la variación (reparto o devolución). La versión 1 siempre era del inventario. */
+  contrapartida?: 'inventario' | 'variacion';
+  /** El flete, la rebaja o el ajuste de un cierre; nulo si es el costo propio. */
+  documentoDeCostoId?: string | null;
+  /** El recálculo que esta devolución compensa. */
+  restituyeAId?: string | null;
+}
+```
+
+`fecha` es la de la fila del auxiliar (§7.1). Los dos eventos de los ajustes de división no cambian.
+
+##### 6.2 `cultivos.ciclo_cerrado`, versión 2 (`core/contratos/cultivos-cierres.contratos.ts`)
+
+```ts
+/** Una entrada de la cosecha a la que el cierre le cambió el costo o le tocó deterioro. */
+export interface EntradaDelCierre {
+  movimientoDeEntradaId: string;
+  /** El costo adicional o la rebaja que la ajustó; nulo si solo lleva deterioro. */
+  documentoDeAjusteId: string | null;
+  /** El del movimiento de valor: a esa cuenta de inventario va lo absorbido. */
+  tipoDeInventario: string;
+  /** El tipo con que entró: el de lo que no tiene salida. */
+  tipoDeLaEntrada: string;
+  absorbidoCentavos: number;
+  sinSalidaCentavos: number;
+  /** El deterioro de lo que sigue en bodega. */
+  deterioroCentavos: number;
+}
+
+/** Una salida ya hecha de esa entrada: su destino, y lo que le toca del ajuste (`montoCentavos`) y del deterioro. */
+export type SalidaDelCierre = PorSalida & { movimientoDeEntradaId: string; deterioroCentavos: number };
+
+export interface DatosDeCicloCerrado extends DatosDeCierreDeCiclo, PoliticaDelCostoEnEvento {
+  /** Desde la versión 2. Vacías si el ciclo cerró sin entradas que ajustar (pérdida total, formación, sin cantidades). */
+  entradas?: EntradaDelCierre[];
+  salidas?: SalidaDelCierre[];
+}
+```
+
+**Cada centavo aparece una sola vez.** Si algo no cumple, la regla lanza `HechoIncompleto`:
+- Σ `entradas.absorbidoCentavos` = `absorbidoCentavos`.
+- Σ `salidas.montoCentavos` + Σ `entradas.sinSalidaCentavos` = `aResultadosCentavos`.
+- Con entradas, Σ de los dos `deterioroCentavos` = `deterioroCentavos` del evento.
+- `absorbidoCentavos + aResultadosCentavos + deterioroCentavos = diferenciaCentavos`.
+
+`cultivos.ciclo_reabierto` **sigue en la versión 1**: la partida contraria se arma con lo que el cierre asentó, no con el evento.
+Precisa la decisión 4, que pedía mandarle lo mismo (P11). `entradas[]` y `salidas[]` viajan solo en el evento: pueden nombrar
+salidas de bodegas que quien cierra no ve, así que **no** van en la respuesta http ni en la auditoría.
+
+##### 6.3 Inventarios y Contabilidad
+
+| Contrato | Cambio |
+|---|---|
+| `RepartoDeAjusteDeCosto` | Suma `tipoDeLaEntrada: string` |
+| Respuesta de `inventarios.ajustar_costo_de_origen` | `{ documentoId, repartos } & PoliticaDelCostoEnEvento`: suma `ajusteDeLoSalido`, `ajusteDeLoProducido` y `obrasEnUso` |
+| `PoliticaDelCostoEnEvento` | Suma `ajusteDeLoProducido?: 'variacion' \| 'cuenta_del_destino' \| null`. Nulo con Contabilidad apagada: rige el valor vigente al contabilizar. No sube la versión de los eventos de Inventarios |
+| Respuesta de `contabilidad.politica_de_inventarios` | Suma `ajusteDeLoProducido` |
+| Orden nueva `inventarios.desglosar_por_salida` | §8 |
+
+#### 7. Casos de uso de Cultivos
+
+##### 7.1 `RegistradorDeRecalculos` y la escucha
+
+Clase nueva en `aplicacion/casos-uso/aplicaciones/registrador-de-recalculos.ts`. `registrar(operador, { movimientos, documentos,
+eventoId })`:
+1. `recalculos.porRegistrar({ movimientos, documentos })`; vacío, termina.
+2. La fecha de cada uno: la que devuelve la función o, con ese mes cerrado en Contabilidad, `fechas.primerDiaAbierto`. Una consulta
+   por mes distinto, no por recálculo. Ya no se usa `reloj.hoy` (H-3). La fila del auxiliar y el evento llevan la misma fecha.
+3. `recalculos.registrar(…)` uno por uno, en el orden recibido. Los que no devuelven fila se saltan.
+4. Una sola vez para todos: `recalculos.ajustesDe(ids)` y `referencias.insumos(articulos)`.
+5. **Una** publicación con cada `InsumosRecalculados` seguido de sus ajustes de división. `contrapartida` = `inventario` si no hay
+   documento de costo; `variacion` si lo hay.
+
+`AtenderRecalculoDeInsumos` solo traduce el evento a qué revisar (D-1):
+
+| Evento | `movimientos` | `documentos` |
+|---|---|---|
+| `inventarios.costo_recalculado` | Los de `diferencias[]` con `moduloDeOrigen = 'cultivos'` | Los `repartos[].documentoId`, sin repetir |
+| `inventarios.costo_ajustado` | — | `documentoId`, **también** el que ordenó un cierre de Cultivos: la cosecha pudo usarse como semilla |
+| `inventarios.documento_anulado` de clase `costo_adicional` o `rebaja_de_costo` | — | `documentoId` |
+
+El puerto `RecalculosDeInsumos` queda con `porRegistrar`, `registrar` (devuelve lo registrado o `null`) y `ajustesDe`.
+`composicion/aplicaciones.ts` suma `fechas` (`FechasAbiertas`).
+
+##### 7.2 `RegistrarAplicacion`
+
+Después de publicar `InsumosAplicados`, llama al registrador con los movimientos de la aplicación, `documentos: []` y
+`eventoId: null` (H-2). Casi siempre no hay nada que registrar.
+
+##### 7.3 `CerrarCiclo`
+
+1. Justo después de `preparar`: `ciclo.cerrar(fecha)` y `ciclos.guardar(ciclo)`. Salen de `guardarElCierre` (D-5).
+2. `InventarioParaCerrar.ajustar` deja de descartar el reparto: `AjusteHecho` suma `repartos`, `ajusteDeLoSalido`,
+   `ajusteDeLoProducido` y `obrasEnUso`. Si el cierre pide costo adicional y rebaja, `ajustarEnInventarios` junta los repartos de
+   los dos y las obras sin repetir.
+3. **Deterioro por entrada.** `LiquidacionDelCierre` suma `deterioros: Array<{ renglon, deterioroCentavos }>`: el sobrante repartido
+   con los mismos dos niveles y **sin topes** (sin cantidades, vacío). `repartirEnDosNiveles` pasa a
+   `dominio/reparto-en-dos-niveles.ts` y recibe los topes por parámetro; `liquidacion-del-cierre.ts` ya está cerca de 200 líneas.
+4. **Deterioro por salida.** Solo si hay `deterioros`, pide `inventarios.desglosar_por_salida` después de los ajustes, con la fecha
+   del cierre.
+5. `dominio/desglose-del-cierre.ts` (pura) arma `entradas[]` y `salidas[]` uniendo por entrada, y por entrada y salida, los repartos
+   del ajuste y los del deterioro. El deterioro de una entrada es lo absorbido más lo que no tiene salida.
+6. `guardarElCierre` guarda además las filas de `deterioro_por_salida` (las salidas con deterioro mayor que 0).
+7. Publica `CicloCerrado` con `override readonly version = 2`.
+
+##### 7.4 Los tres caminos que reabren un ciclo
+
+`devolverLaVariacion` sale de `casos-uso/cierres/` a `casos-uso/variacion/` y recibe solo lo que usa (`devoluciones`, `fechas` y
+`referencias`). Se llama **después** de `ciclos.guardar(ciclo)`. Devuelve `{ recalculos, ajustes, eventos }`. El puerto:
+
+```ts
+export type PendienteDeVariacion =
+  | { clase: 'ajuste_de_division'; ajusteId: string; fecha: string }
+  | { clase: 'recalculo_propio'; recalculoId: string; fecha: string }
+  | { clase: 'parte_del_origen'; divisionId: string; recalculoId: string; fecha: string };
+
+export interface DevolucionesDeVariacion {
+  pendientesDe(cicloId: string): Promise<PendienteDeVariacion[]>;
+  /** Devuelve uno y regulariza la cadena. Todo vacío si otro ya lo devolvió. */
+  devolver(pendiente: PendienteDeVariacion, fecha: string): Promise<{ recalculo: RecalculoDevuelto | null; ajustes: AjusteDevuelto[] }>;
+}
+```
+
+- `RecalculoDevuelto` se lee por su id en `recalculos_de_insumos` (la localidad se ve; esa tabla no lleva el alcance por bodega).
+- La fecha de cada devolución es la del pendiente o, con ese mes cerrado, el primer día abierto (como hoy).
+- `ReabrirCiclo` anula el ajuste en Inventarios con el ciclo todavía cerrado. Si el ciclo se aplicó su propia cosecha, su parte sale de V
+  en ese momento y enseguida vuelven las dos filas: su costo queda igual.
+- Eventos por pendiente: el `InsumosRecalculados` con `desde_variacion`, `contrapartida: 'variacion'` y `restituyeAId`, y después sus
+  ajustes.
+
+| Camino | Qué cambia |
+|---|---|
+| `ReabrirCiclo` | Usa lo nuevo; el resto queda igual |
+| `AnularInicioDeProduccion` | Suma `devoluciones` y `referencias`. Devuelve entre `ciclos.guardar` y la auditoría. Los eventos de la devolución van **antes** de `InicioDeProduccionAnulado`. Su entrada suma `vista: { verCostos }` y el aviso va en `avisos`, que ya existe |
+| `DesligarActivoDePlantacion` | Suma `devoluciones`, `fechas`, `referencias` y `publicadorDeEventos`. Solo publica si algo volvió; su respuesta no cambia. Se corrige su TSDoc, que dice que nunca publica |
+
+- **Auditoría** de los tres: `anterior` suma `variacionDevuelta: { recalculos, ajustes }`.
+- **Prueba de arquitectura nueva:** todo archivo de `cultivos/aplicacion` que llame `ciclo.reabrir(` llama también a
+  `devolverLaVariacion(`.
+
+**Aviso `variacion_devuelta_al_ciclo`** (P8). El monto es el neto del ciclo reabierto: lo que volvió a él menos lo que salió hacia
+los ciclos nuevos. «subió» o «bajó», sin signo:
+
+| Qué volvió | Texto |
+|---|---|
+| Solo recálculos propios | «El costo de este ciclo subió Q 7.50: volvió de variación de producción agrícola lo que llegó mientras estaba cerrado.» |
+| Solo ajustes o partes de una división | El de hoy: «…volvió de variación de producción agrícola lo que le tocaba por una división.» |
+| Los dos | «…volvió de variación de producción agrícola lo que llegó mientras estaba cerrado y lo que le tocaba por una división.» |
+| Neto cero con recálculos propios | «Se registraron movimientos con la variación de producción; el costo de este ciclo no cambió.» |
+| Sin `cultivos.costos.ver` | «Se registraron en este ciclo recálculos de insumos que estaban en variación de producción agrícola.» Con los dos: «…recálculos de insumos y ajustes de una división que estaban…» |
+
+La frase «También cambió el costo de otro ciclo que salió de este.» se mantiene. El aviso nunca bloquea.
+
+##### 7.5 `AnularAplicacion`
+
+- Se quitan `tieneRecalculoRepartido`, el error `AplicacionConRecalculoRepartido` y sus pruebas: al reabrir ya volvió todo.
+- `variacionesDe` cuenta **solo el costo propio** (`documento_de_costo_id is null`) y como neto: `a_variacion` menos
+  `desde_variacion`.
+- **No cambie el orden**: `inventario.anular` va antes de `guardarAnulacion`. Mientras Inventarios anula la salida, la aplicación
+  sigue vigente y la escucha saca del ciclo la parte del flete; después `revertirCosto` saca el costo propio.
+
+#### 8. Órdenes de Inventarios
+
+1. **`ajustar_costo_de_origen`** completa su respuesta (§6.3). Si el ajuste ya existía (`yaAjustado`), responde la política vigente y
+   `obrasEnUso: []`, sin volver a mandar el costo a las obras.
+2. **`inventarios.desglosar_por_salida`** (nueva, **solo lectura**), en `inventarios-produccion.contratos.ts`:
+
+```ts
+/**
+ * Qué parte de un monto por entrada toca a lo que sigue en bodega y qué parte a cada salida ya hecha, a una fecha. No registra nada:
+ * es el mismo cálculo de `ajustar_costo_de_origen`, para que quien produjo sepa a qué corresponde un valor que no va al inventario.
+ */
+'inventarios.desglosar_por_salida': {
+  datos: {
+    modulo: string;
+    origenDeLasEntradas: string[];
+    fecha: string;
+    /** Los documentos `entrada_de_produccion`. */
+    entradas: string[];
+    /** Centavos enteros distintos de cero, todos del mismo signo, sin repetir la entrada. */
+    partes: Array<{ movimientoDeEntradaId: string; montoCentavos: number }>;
+  };
+  respuesta: { repartos: RepartoDeAjusteDeCosto[] };
+};
+```
+
+- Caso de uso `DesglosarPorSalida` junto a `AjustarCostoDeOrigen`, registrado en `composicion/produccion.ts`. Comparten
+  `entradasDe` y `partesDe` (la misma falla cerrada S-7: `entradas_de_origen_invalidas`), que salen a un archivo común.
+- **Cómo calcula:**
+  1. `almacen.bloquear(articulos)` y el plan de `planDeAjusteDeCostoDeOrigen`, con la suma de las partes como monto y un id al azar como
+     documento. Así valida las partes y la fecha igual que el ajuste.
+  2. Por artículo, `almacen.movimientosVigentes` más, **en memoria**, un movimiento `valor` por renglón: cantidad y costos en 0,
+     `movimientoDeOrigenId` = la entrada, `parteDeReparto` = su parte y una `secuencia` mayor que todas las del artículo.
+  3. `recalcularPorTramos(aMovimientosDeCosto(…), tramos)`. Los tramos salen de `metodos.listar()`: `tramosDelMetodo`, hoy privado en
+     `RecalculadorDeArticulo`, pasa a una función común. No llame `MetodoDeLaEmpresa.usarParaMover`: puede escribir.
+  4. En el resultado de cada movimiento en memoria, `costo` es lo absorbido, `aResultados` lo demás y `porSalida` su desglose. El
+     contrato lo arma `repartoAjustado` de `emisor-de-costos.ts`, que se exporta: los destinos de la entrada y las salidas los da
+     `almacen.destinosDeMovimientos`; el tipo del movimiento en memoria, que no existe en la base, es el del artículo.
+- **No** usa `RecalculadorDeArticulo` ni `RegistradorDeDocumento`: no guarda, no toca obras y no publica.
+- No exige el mes abierto ni pide permiso propio: solo calcula. Un cierre que solo tiene deterioro no toca Inventarios hoy, y así
+  sigue.
+
+#### 9. Partidas
+
+##### 9.1 `cultivos.insumos_recalculados` (versión 2)
+
+Partida `accesoria`, con origen `cultivos.aplicaciones` y la aplicación. Con monto negativo, al revés:
+
+| `contrapartida` | `tratamiento` | Debe | Haber |
+|---|---|---|---|
+| `inventario` (costo propio) | `al_ciclo` | EP | I(t) |
+| `inventario` | `a_variacion` | V | I(t) |
+| `variacion` (flete, rebaja o ajuste) | `al_ciclo` | EP | V |
+| `variacion` | `a_variacion` | `sin_partida`: Inventarios ya lo dejó en V | |
+| `variacion` | `desde_variacion` | EP | V |
+
+- `inventario` con `desde_variacion` es `HechoIncompleto`. Una versión mayor que 2, `VersionNoSoportada`.
+- La versión 1 se lee como `contrapartida: 'inventario'`. Desaparece la espera `recalculo_pendiente_de_inventarios`: los hechos que
+  estén así se asientan al reprocesar.
+- La regla va en su archivo, `cultivos-insumos-recalculados.ts`.
+
+**Ejemplo.** Entran 100 lb a Q2.00 y se aplican 40 lb (Q80.00). Después llega un flete de Q30.00:
+
+| Hecho | Debe | Haber | I | EP | V |
+|---|---|---|---|---|---|
+| Antes del flete | | | 120 | 80 | 0 |
+| `costo_ajustado` (Inventarios, sin cambios) | I 18, V 12 | P 30 | 138 | 80 | 12 |
+| `insumos_recalculados`, ciclo abierto | EP 12 | V 12 | 138 | 92 | 0 |
+
+- **Ciclo cerrado:** la tercera línea no lleva partida y V queda en 12. Al reabrir: EP 12 / V 12.
+- **Se anula el flete:** se deshace la segunda línea y Cultivos hace V 12 / EP 12. Todo vuelve a como estaba.
+- **Se anula la aplicación:** Inventarios I 12 / V 12, Cultivos V 12 / EP 12, y `aplicacion_anulada` I 80 / EP 80. I queda en 230
+  (100 lb a Q2.30), EP y V en 0.
+
+##### 9.2 `cultivos.ciclo_cerrado` (versión 2)
+
+**Una** partida, con la fecha del cierre y origen `cultivos.cierres`:
+
+| Línea | Cuenta | Monto |
+|---|---|---|
+| Por cada entrada | Debe I(`tipoDeInventario`) | `absorbidoCentavos` |
+| | Debe CV(`tipoDeLaEntrada`) | `sinSalidaCentavos` |
+| Por cada salida | Debe la cuenta de su destino (§9.3) | `montoCentavos` |
+| Deterioro de las salidas de clase `salida_por_venta` | Debe CV(tipo de la salida) (P3) | `deterioroCentavos` |
+| El resto del deterioro (en bodega y en las demás salidas; todo, si no hay entradas) | Debe `deterioro_de_produccion_agricola`, con la localidad | `deterioroCentavos` |
+| El ciclo | Haber EP | `diferenciaCentavos` |
+
+- Con `conSigno`: una diferencia negativa invierte los lados.
+- Todo pasa por `planDeCambioDeCosto`, con las clases de las salidas, `obrasEnUso` y los importes: si algo se vendió, la partida
+  **completa** espera a VCJ-12 (`regla_de_venta_pendiente`), y si hay una obra en uso, `obra_en_uso`. Un hecho en espera se vuelve a
+  planear cada vez que se reprocesa.
+
+**Ejemplo.** 100 unidades entraron a Q10.00 y el ciclo costó Q1,500.00 (diferencia Q500.00). Su valor neto es de Q12.00 por unidad,
+así que caben Q200.00 y Q300.00 son deterioro. Ya habían salido 60:
+
+| Caso | Debe | Haber |
+|---|---|---|
+| Las 60 se vendieron (espera a VCJ-12) | I 80; CV 300 (120 del ajuste y 180 del deterioro); deterioro 120 | EP 500 |
+| Las 60 las consumió otro módulo (se asienta hoy) | I 80; V 120; deterioro 300 | EP 500 |
+| Costó Q800.00 y las 60 se vendieron | EP 200 | I 80; CV 120 |
+
+Con la opción `cuenta_del_destino`, los Q120.00 del segundo caso van al gasto con que el otro módulo sacó las 60.
+
+**La cosecha de C1 se usó como semilla en C2.** El cierre de C1 sube Q200.00 y el 40 % está sembrado en C2: Cultivos hace EP(C2) 80
+/ V 80, y el cierre, I 120 y V 80 / EP(C1) 200. V queda en 0. Al reabrir C1 se deshacen las dos. Pregunta P6.
+
+##### 9.3 A dónde va lo ya salido
+
+Rige `cuentaDelDestino` de CT-INV-b, con `ajuste: datos.ajusteDeLoSalido ?? contexto.ajusteDeLoSalido` (P4). `OpcionesDelDestino`
+suma `moduloQueAjusta` y `ajusteDeLoProducido`. Los pasan `ciclo_cerrado` (`'cultivos'`) y el reparto recalculado de
+`costo_recalculado` (`r.moduloDeOrigen`); el flete que registra el usuario no los pasa y no cambia. `cuentaDelOtroModulo` decide en
+este orden:
+
+1. **La salida es de un módulo de `CUENTA_POR_MODULO`** (hoy, Cultivos): V, siempre. Cultivos la toma de ahí con
+   `insumos_recalculados`; otra cuenta dejaría V con saldo.
+2. **Ajusta un módulo productor y la opción es `variacion`**: la cuenta de quien produjo, V. Es la decisión 3.
+3. **La salida trae concepto**: su gasto.
+4. **Sin concepto**: la cuenta de quien ajusta; si no ajusta un módulo productor, el error `SalidaSinReglaDelModulo` de hoy.
+
+Nunca va a costo de ventas, con ninguna opción: `cuentaFija` se evalúa antes que `costo_de_ventas`.
+
+##### 9.4 `cultivos.ciclo_reabierto`
+
+Sin cambios: la partida contraria de lo que el cierre asentó, por su origen y con la fecha del cierre. Lo que los repartos del
+ajuste hayan cambiado **después** del cierre tiene como origen el documento de Inventarios, y lo deshace `documento_anulado`.
+
+##### 9.5 Lo que siempre debe cumplirse
+
+1. EP por cultivo = el auxiliar de sus ciclos, en **cada** fecha.
+2. I(t) = el kardex por tipo, en cada fecha de corte, con aplicaciones, fletes y cierres de Cultivos.
+3. V = 0 si todos los ciclos están abiertos, ningún hecho espera y nada de una cosecha ajustada salió a otro módulo.
+
+#### 10. Hechos `ciclo_cerrado` de la versión 1
+
+| Hecho versión 1 | Plan |
+|---|---|
+| Todos los montos en 0 y sin documentos | `sin_partida` (igual que hoy) |
+| Sin documentos y con deterioro | La partida: Debe `deterioro_de_produccion_agricola`, Haber EP |
+| Con documentos | `en_espera` con código `cierre_pendiente_de_inventarios` y **`accesoria: true`** |
+
+- Detalle nuevo: «Este cierre se hizo antes de que Inventarios dijera a qué salidas fue su ajuste. Reabra el ciclo y vuelva a
+  cerrarlo.»
+- `accesoria: true` corrige H-8: al reabrir, el cierre y la reapertura quedan `sin_partida` en vez de esperarse uno al otro.
+- **Con el mes ya cerrado no se puede reabrir.** Para ese caso, la fila pide que Inventarios calcule el reparto: sería una orden de
+  solo lectura sobre `EmisorDeCostos.repartosDelDocumento`, que Contabilidad pide al reprocesar. Hoy no existe ningún cierre así; se
+  recomienda no programarla mientras no aparezca uno (P10).
+
+#### 11. Rentabilidad y deterioro
+
+##### 11.1 El ajuste del cierre, con el reparto exacto (`ajuste-del-cierre.sql.ts`)
+
+Cumple el punto 2 de la sexta revisión de CU-10: «cuando exista, este reporte usa ese mismo cálculo, para que no haya dos cifras».
+
+| Pieza | Cómo queda |
+|---|---|
+| `ajuste_p` | Suma `documento_id`. Se quitan `es_peps` y los datos de la posición de la entrada: el método de costeo ya lo resolvió Inventarios |
+| `salida_del_ajuste_p` | Lee `inventarios.repartos_por_salida` por documento y entrada. `vendido` = `monto × (1 − devuelto antes del ajuste ÷ cantidad de la salida)` si es una `salida_por_venta` vigente **del mismo lote**; si no, 0. `se_ve`, igual |
+| `ajuste_del_lote_p` | `vendido` = Σ de lo que el usuario ve. `otras` = `monto_a_resultados` − Σ de **todo** lo vendido, se vea o no |
+
+- Las devoluciones, las ventas que no se ven y la leyenda de bodegas siguen como las decidió esa revisión.
+- La nota «El ajuste del cierre se reparte por cantidad entre lo vendido y las demás salidas.» pasa a «El ajuste del cierre se reparte
+  salida por salida, con el mismo cálculo de Inventarios.»
+
+##### 11.2 El deterioro, en dos columnas
+
+«Deterioro reconocido en el período» se separa (P3 y P12):
+
+| Columna | Cálculo | Margen |
+|---|---|---|
+| «Deterioro de lo vendido» (`deterioroVendido`) | Σ `deterioro_por_salida.monto` de los cierres vigentes con fecha en el período: ventas vigentes del mismo lote, con la misma rebaja por devoluciones y solo las que el usuario ve | **Se resta** |
+| «Deterioro de lo demás» (`deterioroOtros`) | Lo reconocido en el período (el auxiliar, como hoy) − Σ de todo lo vendido, se vea o no | Aparte |
+
+- Aquí no hay movimiento de valor que ubique el ajuste en el kardex: una devolución es «anterior al cierre» si su fecha es menor o,
+  con la misma fecha, si se registró antes que el cierre.
+- **Margen realizado** = ingresos − costo de lo vendido − ajuste del cierre sobre lo vendido − deterioro de lo vendido.
+- **Por parcela** entra solo «Deterioro de lo vendido», con los mismos pesos del ingreso y el resto mayor en centavos, para que las
+  parcelas sumen el margen del ciclo. Cambian `cifras_p`, `parte_pp`, `total_p`, `cifra_entera_pp` y `venta_pp`
+  (`rentabilidad-por-parcela.sql.ts`), `CIFRAS` y `SIN_PARCELA` (`filas-por-parcela.sql.ts`), y `COLUMNAS_POR_PARCELA` y
+  `TOTALES_POR_PARCELA`.
+- `conAjusteEnElPeriodo` suma `or k.deterioro > 0`: un ciclo que solo tuvo deterioro también sale. Las columnas nuevas entran a
+  `sinAjustesParciales`: sin todas las bodegas, vacías.
+- Notas: «El margen no incluye el deterioro…» pasa a «El margen resta el deterioro de lo ya vendido. El de lo que sigue en bodega o
+  salió por otra causa va aparte.», y la fórmula de las dos secciones suma ese término.
+- La columna «Deterioro del cierre» de la hoja de costo (CU-CT-b) no cambia: sigue siendo el total.
+
+#### 12. Con un módulo apagado
+
+| Apagado | Qué pasa |
+|---|---|
+| Contabilidad | Los eventos quedan en el registro y se contabilizan al activarla. Las dos opciones van nulas y rige el valor de la empresa al contabilizar. Toda fecha se toma por abierta |
+| Inventarios | No se puede apagar con Cultivos activo (`dependeDe`) |
+| Planilla | Sin efecto |
+| Activos fijos | Sin efecto: `obrasEnUso` llega vacío |
+| Ganadería | Sin efecto: sus salidas ya hechas conservan su concepto |
+| Cultivos | El flete se queda en V y el cambio del costo propio no se asienta (H-12). Al encenderlo, el siguiente recálculo de ese insumo lo recupera completo (D-1). Ponerse al día de una sola vez queda como paso aparte (P14) |
+
+#### 13. Configuración, permisos, Excel y auditoría
+
+**Variable nueva**, en `contabilidad/configuracion.ts`, junto a `ajuste_de_lo_salido`:
+
+| | |
+|---|---|
+| Clave | `contabilidad.inventarios.ajuste_de_lo_producido` |
+| Descripción | «A dónde va la diferencia de costo de lo producido que otro módulo ya sacó de la bodega: a la cuenta de variación de quien lo produjo o a la cuenta con que el otro módulo lo sacó. Nunca va a costo de ventas.» |
+| Opciones | `variacion` (**predeterminado**): «A la variación de quien lo produjo». `cuenta_del_destino`: «A la cuenta con que el otro módulo lo sacó». Los dos nombres, en `contabilidad/etiquetas-de-configuracion.ts` |
+| Nivel | Empresa, `auditada: true` (pide motivo). `contabilidad.configuracion` ya es permanente en la auditoría (Contabilidad `0025`): no hace falta migración |
+| Cómo viaja | Contabilidad la responde en `contabilidad.politica_de_inventarios`; Inventarios la congela en `costo_ajustado`, `costo_recalculado` y la respuesta del ajuste; Cultivos la copia a `ciclo_cerrado`. Cambiarla no toca lo ya contabilizado. `ContextoDeReglas` suma el valor vigente, para los eventos que no la traen |
+
+**Ya configurable por empresa, sin cambios:** la cuenta de cada rol (EP, V, `deterioro_de_produccion_agricola`, CV(t), I(t)),
+`contabilidad.inventarios.ajuste_de_lo_salido` y `cultivos.divisiones.costo_anterior_a_la_division`.
+
+**Fijo**, porque protege la cuadratura o lo pide la norma, y no es una preferencia de la empresa: el flete de un insumo aplicado va al
+ciclo abierto o a V (B-P7); lo que usa otro ciclo pasa siempre por V; todo lo pendiente vuelve al reabrir; el deterioro se reconoce
+al cerrar y el de lo ya vendido es costo de esa venta (P3).
+
+- **Permisos:** ninguno nuevo. Los montos siguen pidiendo `cultivos.costos.ver`.
+- **Excel:** los reportes de Cultivos ya imprimen y exportan; las columnas nuevas salen con las mismas reglas de vacío. No hay nada que
+  importar.
+- **Auditoría:** `reabrir` y `corregir` de §7.4 suman `variacionDevuelta`. Los recálculos no llevan entrada propia: su tabla solo se
+  agrega y ya es su historia. Nada borra auditoría.
+- **Para `seguridad`, no frena:** Cultivos no declara `recursosSensibles`, y sus entradas de auditoría ya llevan costos (ciclos,
+  aplicaciones). Conviene decidir si se ven sin `cultivos.costos.ver`; este paso solo suma montos a las de plantaciones.
+
+**En pantalla, para un paso posterior** (P13): decir «flete» o «rebaja» en las filas de recálculo de la hoja de costo, y mostrar en la
+ficha de la aplicación los fletes que llegaron después.
+
+#### 14. Concurrencia y volumen
+
+- **Orden de los candados en Cultivos:** aplicación → ciclo → divisiones, de la raíz a las hojas → ciclo nuevo `for share`.
+- **Con Inventarios** hay un cruce posible: un recálculo toma el artículo y luego la aplicación; anular una aplicación, al revés. Ya
+  pasa hoy con el costo propio y ahora también con los fletes. PostgreSQL corta uno de los dos y el usuario ve «vuelva a intentar».
+- **Volumen.** Cada recálculo de Cultivos es un evento y un hecho contable. Se mide con
+  `contabilidad-volumen-de-recalculo.api.prueba.ts` (`MEDIR_SALIDAS=1000`), con 200 de esas salidas como aplicaciones en 200 ciclos,
+  contra la meta de B-P6: 3 s con el candado y 6 s en total.
+- **La medición va antes de unir el paso 6.** Si no se cumple, `insumos_recalculados` pasa a llevar `renglones[]` (un evento por
+  publicación) y la regla da una partida por aplicación, como `costo_recalculado`. Decidirlo después obligaría a una versión 3.
+
+#### 15. Migraciones
+
+| Migración | Cómo se hace | Contenido |
+|---|---|---|
+| `cultivos/0062_cu_ct_c_recalculos_y_deterioro` | `bd:generar -- cultivos …` | §4. Revise que el único de `cierres_de_ciclo` quede antes de la llave que lo usa |
+| `cultivos/0063_cu_ct_c_registrar_recalculos` | `--custom` | §5.1 y el `drop` de las tres firmas viejas |
+| `cultivos/0064_cu_ct_c_devolver_recalculos` | `--custom` | §5.2 |
+| `cultivos/0065_cu_ct_c_parte_del_origen` | `--custom` | §5.3 |
+
+**Datos existentes:** no hay que convertir nada (H-11). Una fila anterior queda con `documento_de_costo_id` nulo, que es lo que era:
+costo propio. Un flete que se hubiera quedado en V llega al ciclo la siguiente vez que se revise ese insumo.
+
+#### 16. Orden de implementación (un commit cada uno)
+
+1. **Contratos e Inventarios:** la respuesta completa del ajuste y `inventarios.desglosar_por_salida` (§6.3, §8).
+2. **Tablas:** `0062`, privilegios y pruebas de RLS (§4).
+3. **Cierre:** cerrar antes de ajustar, deterioro por entrada y por salida, y `ciclo_cerrado` versión 2 (§7.3, §6.2).
+4. **Contabilidad, cierre:** `ReglaDeCicloCerrado` para las versiones 1 y 2, `moduloQueAjusta` y deterioro (§9.2 a §9.4, §10).
+5. **Contabilidad, variable** `ajuste_de_lo_producido`, de punta a punta (§9.3, §13).
+6. **Recálculos:** `0063`, `RegistradorDeRecalculos`, la escucha, `RegistrarAplicacion` y la regla de `insumos_recalculados`, **en el
+   mismo commit** (el evento y su regla cambian a la vez). Medición de §14.
+7. **Reapertura:** `0064`, los tres caminos, el aviso y quitar el rechazo temporal (§5.2, §7.4, §7.5).
+8. **Origen cerrado:** `0065` (§5.3).
+9. **Rentabilidad:** §11.
+10. **Documentos y ayuda:** este documento, `diseno-contabilidad.md` (§CT-INV-b.5, B-P7 y su lista de variables),
+    `diseno-inventarios.md` (la orden nueva) y la ayuda del costo adicional (P9).
+11. **Solo si aparece un caso:** hechos de la versión 1 con el mes cerrado (§10).
+
+Dependencias: el 3 necesita el 1 y el 2; el 4 y el 9, el 3; el 5, el 4; el 6, el 2; el 7 y el 8, el 6. Se unen todos juntos: con el
+cierre contabilizado y sin los recálculos, lo que se usó como semilla quedaría en V.
+
+#### 17. Pruebas
+
+**Que cambian de resultado**, en `cultivos-reapertura-orden.api.prueba.ts` (centavos por ciclo y variación):
+
+| Caso | Hoy | Queda |
+|---|---|---|
+| Un segundo recálculo tras reabrir X | `[2250, 1000]` y V 750 | Tras reabrir, `[2250, 750]` y V 0; al final, `[3000, 1000]` y V 0 |
+| Anular otro costo de X tras reabrirlo | `[3000, 1250]`; después `[1500, 750]` y V 750 | Tras reabrir, `[3750, 1250]` y V 0; después, `[2250, 750]` y V 0 |
+| X e Y cerrados, Z abierto, y se reabre Y | `[250, 375]` y `[1250, 1375]` | `[375, 375]` y `[1375, 1375]` |
+| El orden en que se reabren Y y Z | igual | igual |
+
+`variacionDelAuxiliar` tiene que restar los `desde_variacion` de `recalculos_de_insumos`. También cambian
+`atender-recalculo-de-insumos.prueba.ts`, `casos-uso-de-aplicaciones.prueba.ts` (el rechazo que se quita),
+`casos-uso-de-hechos-de-cierre-de-ciclo.prueba.ts`, `casos-uso-de-hechos-de-costos.prueba.ts`, `inventarios-destinos.prueba.ts`,
+`cultivos-produccion.prueba.ts`, `cultivos-reparto-renta-y-perdidas.prueba.ts`, las dos de privilegios,
+`cultivos-divisiones-desde-variacion`, `cultivos-divisiones-recalculo`, `cultivos-reapertura-devolucion` y las
+`cultivos-reportes-margen-*` y `cultivos-reportes-deterioro*`.
+
+**Nuevas, con PostgreSQL:**
+1. Un flete, una rebaja y su anulación sobre un insumo aplicado, con el ciclo abierto, cerrado y reabierto; los montos de §9.1.
+2. Una aplicación con fecha anterior a un flete ya registrado recibe su parte (H-2).
+3. Anular una aplicación con flete, y una con un recálculo devuelto: EP y V en 0.
+4. Un flete y su anulación llegados con el ciclo cerrado, con un ciclo nuevo que recibió solo uno: al reabrir, los dos vuelven y nadie
+   recibe dos veces.
+5. Los tres caminos que reabren, y la prueba de arquitectura de §7.4.
+6. X → Y → Z cerrados: los seis órdenes de reapertura terminan igual, con V en 0. Y dividido **después** de recibir su parte. Una
+   división `al_origen` no recibe nada.
+7. Montos que no dividen exacto, también diez recálculos de un centavo: la suma de los ciclos es siempre lo recalculado, y el siguiente
+   costo tardío corrige el redondeo acumulado (§5.4).
+8. El ciclo que se aplicó su propia cosecha cierra con su auxiliar en 0 (H-6). La cosecha de C1 como semilla en C2: §9.2.
+9. Cierre v2: las cuatro igualdades de §6.2, con costo promedio y PEPS; subida, bajada, los dos a la vez y solo deterioro; pérdida total y
+   formación con `entradas: []`.
+10. Lo que otro módulo consumió, con las dos opciones, con concepto y sin él; nunca en CV. Cambiar la opción y reprocesar conserva la
+    que viajó en el evento.
+11. Un cierre v2 en espera por una venta y su reapertura: quedan resueltos al activar la regla de venta (VCJ-12).
+12. Un cierre v1 con documentos y su reapertura: `sin_partida` los dos.
+13. En **cada** fecha de corte: I(t) = kardex y EP = auxiliar, con recálculos en meses cerrados de Contabilidad.
+14. Un operador sin la localidad ni la bodega registra el flete y el costo llega al ciclo; las funciones de entrada no le dan montos ni
+    filas de otra empresa; nadie inserta directo en `recalculos_de_insumos`.
+15. El mismo evento dos veces, y Cultivos apagado y vuelto a encender: ningún monto se duplica ni se pierde.
+16. Reabrir y recalcular a la vez, y cerrar el ciclo nuevo mientras se reparte al origen (H-9).
+17. Rentabilidad: `ajuste vendido + otras` = a resultados y `deterioro vendido + lo demás` = reconocido; por parcela, igual al ciclo;
+    ventas de otro lote, devoluciones antes y después, y sin todas las bodegas.
+
+**Revisar las pruebas que cuentan o listan** variables de Contabilidad, órdenes del mediador, versiones de eventos y tablas
+clasificadas.
+
+#### 18. Límites que se aceptan
+
+- **Una división que ya movió variación no se puede anular** (ya era así desde CU-CT-b).
+- **`deterioro_por_salida` es una foto.** Si después del cierre se anula una venta, la partida del cierre no cambia y el reporte deja de
+  contar esa salida. Para corregir las dos, se reabre el ciclo y se vuelve a cerrar.
+- **«Lo vendido» puede no dar lo mismo en el reporte y en la partida**, además del caso anterior:
+  - una venta devuelta antes del cierre: el reporte la descuenta y la partida deja su parte en CV;
+  - una venta de otro lote del mismo artículo: el reporte la cuenta en lo demás (así lo decidió CU-10) y la partida la lleva a CV;
+  - lo del ajuste que no tiene salida: el reporte lo cuenta en «otras salidas» y la partida lo lleva a CV.
+- **Cerrar con fecha anterior a la de un flete ya cargado al ciclo** deja EP negativo entre las dos fechas. La fecha sugerida ya lo evita.
+- **Pueden quedar unos centavos de redondeo** entre un ciclo y el que salió de él (§5.4). Los corrige el siguiente costo tardío, y V no
+  los nota.
+
+#### 19. Preguntas
+
+El diseño ya usa la recomendación. Si una respuesta la cambia, solo cambia lo que dice la última columna. P9, P10 y P11 se apartan de
+algo ya decidido: sin respuesta, no se aplican.
+
+**Para `contador-guatemala`:**
+
+| N.º | Pregunta | Opciones | Recomendación | Frena / qué cambia |
+|---|---|---|---|---|
+| P1 | ¿V puede quedar con saldo contrario mientras el hecho del flete está en espera? | (a) sí; (b) Cultivos espera al flete | (a): con (b), EP deja de ser igual al costo de los ciclos | Paso 6; la regla de §9.1 |
+| P2 | ¿Qué fecha llevan el recálculo y las anulaciones de Cultivos? | (a) la del hecho o el primer día abierto, en el recálculo **y** en `aplicacion_anulada` y `cosecha_anulada`; (b) hoy | (a): con (b), I(t) no es igual al kardex en las fechas intermedias. Las anulaciones usan hoy la fecha de hoy | El recálculo, paso 6. Las anulaciones **no frenan**: si se aprueba, un commit aparte |
+| P3 | ¿El deterioro de lo ya vendido va a costo de ventas y se resta en el margen? | (a) sí; (b) todo a `deterioro_de_produccion_agricola` y fuera del margen | (a): lo vendido ya no está en bodega y no puede deteriorarse; es costo de esa venta | Paso 9 y una línea del 4 (que de todos modos espera a VCJ-12) |
+| P4 | ¿`ajuste_de_lo_salido` rige también lo que el cierre encuentra ya salido a gasto? | (a) sí; (b) el cierre siempre sigue el destino | (a): una sola regla para todo cambio de costo. Su predeterminado ya es «según el destino», como dice la decisión 3 | Paso 4; un parámetro |
+| P5 | Con `cuenta_del_destino`, ¿la diferencia va al mismo gasto con que el otro módulo sacó el producto? | (a) sí; (b) solo a una cuenta de costo de ese módulo | (a): es el costo que faltó de ese mismo consumo | Paso 5 |
+| P6 | La cosecha de un ciclo usada como semilla en otro: ¿la diferencia del cierre del primero sube el costo del segundo si está abierto? | (a) sí; (b) se queda en V | (a): es el costo real de ese insumo, igual que un flete | Paso 6 |
+
+**Para `representante-del-usuario`:**
+
+| N.º | Pregunta | Opciones | Recomendación | Frena / qué cambia |
+|---|---|---|---|---|
+| P7 | La opción para lo que otro módulo ya consumió | (a) entra ahora, con la variable de §13; (b) esperar a que Ganadería capitalice (GA-2) | (a): la decisión 3 la pidió «cuando exista Ganadería», y ya saca alimento con su concepto. Confirmar también los textos | Paso 5; con (b), se quita el paso |
+| P8 | Textos del aviso al reabrir (§7.4) | Los propuestos u otros | Los propuestos | No frena |
+| P9 | El aviso temporal de B-P7 («Parte de este flete… No sumará al costo de la siembra») | (a) no programarlo y dejar una ayuda; (b) programarlo mientras tanto | (a): con el paso 6 deja de ser cierto. Ayuda en el costo adicional con soporte escrito: «Si este costo ya se asignó directo a una producción, no lo registre también aquí» (texto general, de Inventarios) | No frena |
+| P10 | Cierre de la versión 1 con el mes ya cerrado | (a) no programarlo hasta que exista uno; (b) programarlo ahora | (a): hoy no hay ninguno, y los nuevos nacen en la versión 2 | Paso 11 |
+| P11 | `ciclo_reabierto` sin `entradas[]` ni `salidas[]` (precisa la decisión 4) | (a) sin ellos; (b) con ellos | (a): la partida contraria sale de lo asentado; repetirlos abre la puerta a que no coincidan | No frena |
+| P12 | Nombres «Deterioro de lo vendido» y «Deterioro de lo demás», y sus notas | Los propuestos u otros | Los propuestos | Paso 9 |
+| P13 | Mostrar en pantalla qué parte del recálculo es de un flete | (a) paso corto de pantalla después; (b) no mostrarlo | (a): el dueño ve subir el costo y va a preguntar por qué | No frena |
+| P14 | Ponerse al día al encender Cultivos después de tenerlo apagado | (a) paso aparte, con aviso; (b) dejar que se recupere solo con el siguiente recálculo | (a), sin prisa: hoy nadie lo tiene apagado con datos | No frena |
