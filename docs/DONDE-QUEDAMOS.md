@@ -118,8 +118,9 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - Se corrige y valida el diseño de CXC-4d, CU-5g y CU-9d; este último se programa enseguida.
   - **Al unir:** condiciones de `seguridad` con código ya probado en `herramientas/al-unir/` (`vcj-8.md`, `cxc-5.md`, `vcj-4j.md`). CU-CT-c: correr antes la medición de volumen
     (`MEDIR_SALIDAS=1000`). CU-CT-c (`0062` a `0066`) y CU-5de (`0062`) chocan en Cultivos.
-  - **Herramientas de pruebas:** la revisión independiente terminó; falta aplicar sus arreglos (`al-unir/herramientas-revision.json`). El más importante: una ruta de prueba mal
-    escrita no se corre y la corrida sale en verde.
+  - **Ya unido en `integracion-b`, falta la suite s43:** CT-ORI-f (Contabilidad `0028`) y los arreglos de las herramientas de pruebas (`29471b80`): una ruta de prueba mal escrita da
+    error, las trazas se traducen en el proceso que falla, y las colas ya no pierden una corrida cortada con `| head`, no aceptan un resultado si el código cambió mientras corría y
+    detienen a la hora lo que se queda dando vueltas. No se repartieron a los worktrees en marcha: los reciben al unirse.
   - **Paso nuevo CXC-4g:** dar salida al dinero guardado sin caja ni banco (al banco, a un gasto, al dueño, a un fondo de caja, otra). Lo pidió el diseño de
     CXC-4d; necesita su propio diseño con contador y seguridad, va detrás de CXC-3e y antes o junto con CXC-4e.
   - **Para retomar si se corta:** ver con `herramientas/avance.py <flujo>` en qué quedó cada paso, guardar lo de sus worktrees y escribir una tanda
