@@ -166,7 +166,7 @@ total menos retención (Decreto 20-2006; Decreto 10-2012 art. 48) [M-A].
 Mantener las retenciones aplicadas y soltar solo el dinero (§8.5) es lo correcto.
 
 **Detalle de práctica:** si la retención era solo **esperada** (sin constancia), sigue igual: esperada y aplicada. Si el
-cliente después dice que no retendrá, el usuario la quita con la acción que ya existe (auditoría `quitar`).
+cliente después dice que no retendrá, el usuario la quita con «Quitar», en la ficha del recibo (CXC-5) (auditoría `quitar`).
 
 ### V-8. Liquidación de tarjeta. **Corregir**
 

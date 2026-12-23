@@ -847,7 +847,7 @@ Solo `medio = 'cheque'`, vigente. Orden `bancos.registrar_nota_de_origen` (débi
 fecha del banco). Las aplicaciones **de dinero** pasan a `false` (el cargo vuelve a deber); las **retenciones aplicadas se
 quedan** (validado 2026-11-19, V-7: la retención nace al pagar o acreditar, no al cobrar el cheque; el cliente solo debe
 el neto). Una retención solo esperada también se queda; si el cliente después dice que no retendrá, el usuario la quita
-con la acción que ya existe (auditoría `quitar`). Estado `rechazado`. El recargo al cliente, si se cobra, es una
+con «Quitar», en la ficha del recibo (CXC-5; auditoría `quitar`). Estado `rechazado`. El recargo al cliente, si se cobra, es una
 **nota de débito** que se emite y se registra en Libro de ventas (VC-P11), no un ajuste. Auditoría `anular` con causa
 «rechazo». El cargo bancario por el rechazo (comisión) lo registra Bancos aparte.
 
@@ -941,11 +941,17 @@ DTO.
 | `libro-de-ventas.retencion_registrada` / `…_anulada` / `…_ajustada` | Regla, impuesto, monto, período de aplicación | (Se contabiliza al aplicarse en la cartera o, sin cartera, contra Caja/Bancos) |
 | `libro-de-ventas.constancia_registrada` / `…_anulada` | Retenciones que ampara | Sin asiento (control) |
 | `cuentas-por-cobrar.cobro_registrado` | Forma, medio, movimiento, aplicaciones, retenciones aplicadas, comisión, saldo a favor | Bancos + IVA/ISR retenido por aplicar + comisión / Clientes + Anticipos de clientes |
-| `cuentas-por-cobrar.cobro_anulado` / `…_rechazado` | Lo que revierte, `fechaDeAnulacion` o `fechaDeRechazo` | Reverso; rechazo: Clientes / Bancos |
+| `cuentas-por-cobrar.cobro_anulado` / `…_rechazado` | Lo que revierte, `fechaDeAnulacion` o `fechaDeRechazo` | Reverso; rechazo: Clientes / Bancos (ver abajo) |
 | `cuentas-por-cobrar.saldo_a_favor_aplicado` / `…_desaplicado` | Cobro o abono, cargo, monto | Anticipos de clientes / Clientes |
 | `cuentas-por-cobrar.devolucion_registrada` / `…_anulada` | Movimiento, saldos de los que sale | Anticipos de clientes / Bancos |
 | `cuentas-por-cobrar.ajuste_registrado` / `…_anulado` | Causa, monto | Según la causa |
 | `cuentas-por-cobrar.castigo_registrado` / `…_anulado`, `…recuperacion_registrada` / `…_anulada` | Cargo, monto, causa, régimen | Estimación o gasto / Clientes; recuperación: ingreso |
+
+**Qué revierte cada evento del rechazo** (CXC-5, respuesta del representante del 2026-12-23). En `cobro_rechazado`, `aplicaciones`: lo que
+nació con el cobro y sigue vigente, en su cargo actual. `saldoAFavorCentavos`: el resto del recibo, incluido lo que después se aplicó o
+cruzó. Cada una de esas aplicaciones vuelve en su propio `saldo_a_favor_desaplicado`. Las aplicaciones y `saldoAFavorCentavos` suman
+siempre `montoCentavos`. `cobro_rechazado` lleva la fecha del banco; cada una de sus `aplicaciones`, `saldo_a_favor_desaplicado` y
+`ajuste_anulado`, la mayor entre esa y la de lo que revierten (CXC-1s: un cargo puede entrar a la cartera después del cobro). Al quitar una aplicación, `saldo_a_favor_desaplicado` lleva el día en que se quitó.
 
 ## 11. Permisos, auditoría, errores y configuración
 

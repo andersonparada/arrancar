@@ -5,8 +5,11 @@ import type { ArticuloDelMostrador, LoteDelMostrador, ProductoDelMostrador } fro
 import type { Venta } from '../../servicios/ventas.api';
 import { lotesVigentes } from '../lotes-vencidos';
 
+/** Lo que ya entró del pedido: un cheque rechazado no cuenta. */
 export function anticipado(venta: Pick<Venta, 'pagos'>): number {
-  return venta.pagos.filter((pago) => pago.vigente).reduce((suma, pago) => suma + (aCentavos(pago.monto) ?? 0), 0);
+  return venta.pagos
+    .filter((pago) => pago.vigente && !pago.chequeRechazado)
+    .reduce((suma, pago) => suma + (aCentavos(pago.monto) ?? 0), 0);
 }
 
 export const faltaPorCubrir = (venta: Pick<Venta, 'pagos' | 'total'>): number =>

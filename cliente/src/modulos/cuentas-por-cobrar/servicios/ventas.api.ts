@@ -132,6 +132,8 @@ export interface PagoDeVenta {
   /** Solo en la venta directa anulada. */
   referenciaDeDevolucion?: string | null;
   recibioLaDevolucion?: string | null;
+  /** El cheque de este pago fue rechazado: no cuenta como pagado ni se devuelve. */
+  chequeRechazado?: boolean;
 }
 
 export interface NumeroDeTurno {

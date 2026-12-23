@@ -23,6 +23,16 @@ function detallesDelAnticipo({ anticipo }: Pick<CobroResumen, 'anticipo'>): Deta
   return detalles;
 }
 
+/** Cuándo y por qué se rechazó el cheque, y si quedó un débito en Bancos. */
+function detallesDelRechazo({ rechazo }: Pick<CobroResumen, 'rechazo'>): DetalleDeRegistro[] {
+  if (!rechazo) return [];
+  return [
+    { etiqueta: 'Rechazado el', valor: formatearFecha(rechazo.fecha) },
+    { etiqueta: 'Motivo del rechazo', valor: rechazo.motivo },
+    { etiqueta: 'Débito en Bancos', valor: rechazo.movimientoId ? 'Anotado' : 'No se anotó' },
+  ];
+}
+
 /** Los datos de la ficha de un cobro, ya con formato. */
 export function detallesDeLaFicha(cobro: CobroResumen): DetalleDeRegistro[] {
   const detalles: DetalleDeRegistro[] = [
@@ -41,5 +51,5 @@ export function detallesDeLaFicha(cobro: CobroResumen): DetalleDeRegistro[] {
     detalles.push({ etiqueta: 'Queda a favor', valor: formatearMonto(cobro.saldoAFavor) });
   if (cobro.bancoDelCheque) detalles.push({ etiqueta: 'Banco del cheque', valor: cobro.bancoDelCheque });
   if (cobro.registradoPor) detalles.push({ etiqueta: 'Registrado por', valor: cobro.registradoPor });
-  return [...detalles, ...detallesDelAnticipo(cobro)];
+  return [...detalles, ...detallesDelRechazo(cobro), ...detallesDelAnticipo(cobro)];
 }

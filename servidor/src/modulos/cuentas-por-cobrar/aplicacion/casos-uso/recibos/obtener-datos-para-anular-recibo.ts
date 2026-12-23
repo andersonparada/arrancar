@@ -18,7 +18,7 @@ export interface DatosParaAnularReciboDto {
   /** Lo que sale de cada medio si el turno del pago ya se cerró. */
   salidas: { medioId: string; esEfectivo: boolean; monto: string }[];
   /** Por qué no se anula desde el recibo; nulo si se puede. */
-  impedimento: 'de_una_venta' | 'ya_anulado' | 'sin_caja' | null;
+  impedimento: 'de_una_venta' | 'ya_anulado' | 'cheque_rechazado' | 'sin_caja' | null;
 }
 
 type Dependencias = DependenciasDeAnularRecibo & {
@@ -74,6 +74,7 @@ function impedimentoDe(
 ): DatosParaAnularReciboDto['impedimento'] {
   if (grupo.some((recibo) => recibo.ventaId)) return 'de_una_venta';
   const vigentes = grupo.filter((recibo) => recibo.estado === 'vigente');
+  if (grupo.every((recibo) => recibo.estado === 'rechazado')) return 'cheque_rechazado';
   if (vigentes.length === 0) return 'ya_anulado';
   return vigentes.some((recibo) => !recibo.movimientoDeCajaId) ? 'sin_caja' : null;
 }

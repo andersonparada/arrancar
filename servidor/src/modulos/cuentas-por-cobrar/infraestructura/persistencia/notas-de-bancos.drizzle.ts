@@ -25,6 +25,14 @@ const esLigable = sql<boolean>`(
  * que se va a ligar, para que dos cobros a la vez no usen la misma nota.
  */
 export class NotasDeBancosDrizzle implements NotasDeBancos {
+  async cuentaDe(movimientoId: string): Promise<string | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ cuentaBancariaId: movimientos.cuentaBancariaId })
+      .from(movimientos)
+      .where(eq(movimientos.id, movimientoId));
+    return fila?.cuentaBancariaId ?? null;
+  }
+
   async bloquear(movimientoId: string): Promise<NotaParaCobrar | null> {
     const [fila] = await transaccionEnCurso()
       .select({

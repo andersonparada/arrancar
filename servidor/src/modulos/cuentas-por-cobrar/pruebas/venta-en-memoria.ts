@@ -59,5 +59,6 @@ export const aDto = (venta: VentaParaGuardar, anulada: DatosDeAnulacion | null):
     devuelto: null,
     referenciaDeDevolucion: null,
     recibioLaDevolucion: null,
+    chequeRechazado: false,
   })),
 });

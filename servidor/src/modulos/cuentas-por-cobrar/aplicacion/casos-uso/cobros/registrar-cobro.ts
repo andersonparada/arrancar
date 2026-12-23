@@ -26,7 +26,7 @@ function conFechaDeEfecto<L extends { cargoId: string }>(
   return lineas.map((linea) => ({ ...linea, fecha: fechaDeEfecto(fecha, cargos.get(linea.cargoId)!.documento) }));
 }
 
-type CobroSinEstado = Omit<Cobro, 'estado' | 'depositoDeEfectivoId'>;
+type CobroSinEstado = Omit<Cobro, 'estado' | 'depositoDeEfectivoId' | 'rechazo'>;
 type CobroPorGuardar = CobroRevisado & { diferencias: DiferenciaRevisada[] };
 
 /**
@@ -115,7 +115,9 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
       fecha: cobro.fecha,
     };
     await this.directo.exigirSegundaPersona(operador, { operacion, autorizacionId: pedido.autorizacionId });
-    await this.directo.auditarLaCreacion(datosDeCobroDto({ ...cobro, estado: 'vigente', depositoDeEfectivoId: null }));
+    await this.directo.auditarLaCreacion(
+      datosDeCobroDto({ ...cobro, estado: 'vigente', depositoDeEfectivoId: null, rechazo: null }),
+    );
   }
 
   /** Cada cargo cobrado ya tiene aplicaciones (no se puede eliminar en el libro) y cada retención queda descontada. */

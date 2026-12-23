@@ -13,6 +13,7 @@ import type {
 import type { PagoParaGuardar } from '../../aplicacion/puertos/puertos-de-ventas.js';
 import type { MotivoAdmitido } from '../../dominio/motivo-y-fecha-de-venta.js';
 import { lineasDeVenta } from './lineas-de-venta.tablas.js';
+import { conChequeRechazado } from './pago-con-cheque-rechazado.sql.js';
 import { pagosDeVenta } from './pagos-de-venta.tablas.js';
 import { ventas } from './ventas.tablas.js';
 
@@ -126,11 +127,18 @@ export class RepositorioDePedidosDrizzle implements RepositorioDePedidos {
       .orderBy(asc(lineasDeVenta.orden));
   }
 
+  /** Lo anticipado que todavía cuenta: un cheque rechazado deja de contar y al entregar se cobra completo. */
   private async pagado(ventaId: string): Promise<number> {
     const [fila] = await transaccionEnCurso()
       .select({ total: sql<string>`coalesce(sum(${pagosDeVenta.monto}), 0)::text` })
       .from(pagosDeVenta)
-      .where(and(eq(pagosDeVenta.ventaId, ventaId), eq(pagosDeVenta.vigente, true)));
+      .where(
+        and(
+          eq(pagosDeVenta.ventaId, ventaId),
+          eq(pagosDeVenta.vigente, true),
+          sql`not ${conChequeRechazado('pagos_de_venta')}`,
+        ),
+      );
     return aCentavos(fila?.total ?? '0');
   }
 }

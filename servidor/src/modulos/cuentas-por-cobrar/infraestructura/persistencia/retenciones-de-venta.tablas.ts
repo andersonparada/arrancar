@@ -2,18 +2,40 @@ import { sql } from 'drizzle-orm';
 import { boolean, check, foreignKey, index, numeric, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { politicaPorAlcanceOSi } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
+import { retencionesRecibidas } from '../../../libro-de-ventas/infraestructura/persistencia/retenciones-recibidas.tablas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { ALCANCE_DE_CAJAS } from './alcance-de-cajas.js';
 import { cajas, type ClaseDeCaja } from './cajas.tablas.js';
+import type { Cols } from './compartido.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
 import { firmaPropia } from './firma-propia.js';
 import { seVeSiSeVeSuVenta, ventas } from './ventas.tablas.js';
 
+type T = Cols<'ventaId' | 'cajaId' | 'empresaId' | 'claseDeCaja' | 'retencionRecibidaId'>;
+
+const llaves = (t: T) => [
+  foreignKey({
+    name: 'retenciones_de_venta_venta_fk',
+    columns: [t.ventaId, t.cajaId, t.empresaId],
+    foreignColumns: [ventas.id, ventas.cajaId, ventas.empresaId],
+  }),
+  foreignKey({
+    name: 'retenciones_de_venta_caja_fk',
+    columns: [t.cajaId, t.empresaId, t.claseDeCaja],
+    foreignColumns: [cajas.id, cajas.empresaId, cajas.clase],
+  }),
+  foreignKey({
+    name: 'retenciones_de_venta_retencion_fk',
+    columns: [t.retencionRecibidaId, t.empresaId],
+    foreignColumns: [retencionesRecibidas.id, retencionesRecibidas.empresaId],
+  }),
+];
+
 /**
  * Retención recibida en una venta formal de contado, mixta o en caja (§24.8-C): el contado no tiene cargo, así que
  * `retenciones_aplicadas` no sirve. Una retención en caja baja el efectivo esperado del turno, por eso lleva su
- * permiso y su reporte. `retencion_recibida_id` apunta a `libro_de_ventas.retenciones_recibidas`, sin llave por ahora
- * (esa tabla llega con LV-3). Nunca se borra: `vigente` pasa a falso al anular la venta. Con RLS por caja.
+ * permiso y su reporte. `retencion_recibida_id` apunta a `libro_de_ventas.retenciones_recibidas` con su empresa.
+ * Nunca se borra: `vigente` pasa a falso al anular la venta. Con RLS por caja.
  */
 export const retencionesDeVenta = esquemaCuentasPorCobrar.table(
   'retenciones_de_venta',
@@ -32,16 +54,8 @@ export const retencionesDeVenta = esquemaCuentasPorCobrar.table(
     ...autoria,
   },
   (t) => [
-    foreignKey({
-      name: 'retenciones_de_venta_venta_fk',
-      columns: [t.ventaId, t.cajaId, t.empresaId],
-      foreignColumns: [ventas.id, ventas.cajaId, ventas.empresaId],
-    }),
-    foreignKey({
-      name: 'retenciones_de_venta_caja_fk',
-      columns: [t.cajaId, t.empresaId, t.claseDeCaja],
-      foreignColumns: [cajas.id, cajas.empresaId, cajas.clase],
-    }),
+    ...llaves(t),
+    index('retenciones_de_venta_retencion_idx').on(t.retencionRecibidaId, t.empresaId),
     uniqueIndex('retenciones_de_venta_retencion_unica')
       .on(t.retencionRecibidaId)
       .where(sql`${t.vigente}`),

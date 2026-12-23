@@ -115,6 +115,8 @@ describe('AnularPorAviso', () => {
       'anular cuentas-por-cobrar.documentos',
     ]);
     expect(publicador.publicados.map(({ nombre }) => nombre)).toEqual(['cuentas-por-cobrar.saldo_a_favor_desaplicado']);
+    // Con el día en que se quita, no con el de la aplicación: el período en que se aplicó no cambia.
+    expect(publicador.publicados[0]!.datos).toMatchObject({ cargoId: cargo.id, fecha: new RelojFijo().fecha });
     expect(resultado).toEqual({
       avisos: ['Quedaron Q50.00 a favor de Distribuidora: aplíquelos a otra factura o devuélvalos.'],
       quedoDineroAFavor: true,

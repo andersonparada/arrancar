@@ -100,6 +100,8 @@ export interface PagoDeVentaDto {
   /** Solo en la venta directa anulada: con qué se devolvió y quién recibió el dinero. */
   referenciaDeDevolucion: string | null;
   recibioLaDevolucion: string | null;
+  /** El cheque de este pago fue rechazado: no cuenta como pagado ni se devuelve al anular. */
+  chequeRechazado: boolean;
 }
 
 /** Un turno como lo nombra la pantalla: «15/2026». */

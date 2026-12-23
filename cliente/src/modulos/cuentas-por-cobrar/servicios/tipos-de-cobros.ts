@@ -42,6 +42,33 @@ export interface CobroResumen {
   /** Lo que ya se le devolvió al cliente de lo que quedó a favor. */
   devuelto: string;
   saldoAFavor: string;
+  /** Une los dos recibos de un mismo pago en caja; nulo si fue uno solo. */
+  grupoDePagoId: string | null;
+  /** Solo un cobro rechazado: cuándo, por qué y el débito de Bancos, si lo hubo. */
+  rechazo: RechazoDeCobro | null;
+}
+
+export interface RechazoDeCobro {
+  fecha: string;
+  motivo: string;
+  movimientoId: string | null;
+}
+
+/** Lo que se envía para registrar el rechazo de un cheque. */
+export interface SolicitudDeRechazo {
+  motivo: string;
+  fecha: string;
+  cuentaBancariaId?: string;
+  sinDebitoEnElBanco?: boolean;
+  /** Solo si el cheque era de un turno que sigue abierto: ya salió con un depósito o un traslado registrado. */
+  yaSalioDeLaCaja?: boolean;
+}
+
+/** Lo que hay que preguntar antes de rechazar el cheque de un turno abierto: quién responde por él. */
+export interface PreparacionDelRechazo {
+  preguntaPorLaCaja: { responsable: string } | null;
+  /** En cuántos recibos salió el cheque: se rechazan todos. */
+  recibos: number;
 }
 
 /** Lo que un cobro rebajó de un cargo (dinero o retención). */
@@ -59,12 +86,17 @@ export interface RetencionDeCobro extends LineaDeCobro {
   retencionRecibidaId: string;
 }
 
+/** En la ficha, además, el número de la constancia que ampara la retención, si ya llegó. */
+export interface RetencionDeFicha extends RetencionDeCobro {
+  constancia: string | null;
+}
+
 /** El cobro con sus líneas y los avisos que no bloquearon el registro. */
 export interface CobroConDetalle extends CobroResumen {
   /** La venta de la que nació: se anula anulando la venta. */
   ventaId?: string | null;
   aplicaciones: LineaDeCobro[];
-  retenciones: RetencionDeCobro[];
+  retenciones: RetencionDeFicha[];
   /** Las diferencias menores que se perdonaron al cobrar (también las anuladas). */
   ajustes: AjusteDeSaldo[];
   avisos: string[];
@@ -100,6 +132,7 @@ export interface ReciboDeCobro {
   saldoAFavor: string;
   anticipo: AnticipoDeCobro | null;
   estado: EstadoDeCobro;
+  rechazo: { fecha: string; motivo: string } | null;
   leyenda: string;
 }
 

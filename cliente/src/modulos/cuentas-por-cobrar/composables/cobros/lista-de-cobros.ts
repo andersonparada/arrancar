@@ -101,6 +101,10 @@ export function detallesDelCobro(cobro: CobroResumen): DetalleDeRegistro[] {
   if ((aCentavos(cobro.saldoAFavor) ?? 0) > 0) {
     detalles.push({ etiqueta: 'Queda a favor', valor: formatearMonto(cobro.saldoAFavor) });
   }
+  if (cobro.rechazo) {
+    const { fecha, motivo } = cobro.rechazo;
+    detalles.push({ etiqueta: 'Rechazado', valor: `${formatearFecha(fecha)}: ${motivo}` });
+  }
   return detalles;
 }
 

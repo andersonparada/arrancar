@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { fechaDeEfecto } from '../../dominio/documento-por-cobrar.js';
@@ -8,6 +8,21 @@ import { aplicacionesDeCobros } from './aplicaciones.tablas.js';
 import { cobros } from './cobros.tablas.js';
 import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
 import { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
+
+/**
+ * La aplicación de la que viene (siguiendo `trasladada_de_id` hasta la primera) no se registró con el cobro: es de un
+ * cruce o de otra transacción. El traslado por sí solo no la convierte en saldo a favor.
+ */
+const delSaldoAFavor = sql<boolean>`exists (
+  with recursive cadena as (
+    select o.trasladada_de_id, o.cruce_id, o.creado_en from cuentas_por_cobrar.aplicaciones_de_cobros o
+      where o.id = cuentas_por_cobrar.aplicaciones_de_cobros.id
+    union all
+    select p.trasladada_de_id, p.cruce_id, p.creado_en from cuentas_por_cobrar.aplicaciones_de_cobros p
+      join cadena h on p.id = h.trasladada_de_id
+  )
+  select 1 from cadena r where r.trasladada_de_id is null
+    and (r.cruce_id is not null or r.creado_en <> cuentas_por_cobrar.cobros.creado_en))`;
 
 /** Las líneas vigentes de un cobro, los recibos de un pago y su anulación (RLS por empresa). Nada se borra. */
 export class AnulacionDeCobrosDrizzle implements RepositorioDeAnulacionDeCobros, RecibosDelPago {
@@ -37,14 +52,16 @@ export class AnulacionDeCobrosDrizzle implements RepositorioDeAnulacionDeCobros,
 
   async aplicacionesVigentes(cobroId: string) {
     const filas = await transaccionEnCurso()
-      .select()
+      .select({ ...getTableColumns(aplicacionesDeCobros), delSaldoAFavor })
       .from(aplicacionesDeCobros)
+      .innerJoin(cobros, eq(cobros.id, aplicacionesDeCobros.cobroId))
       .where(and(eq(aplicacionesDeCobros.cobroId, cobroId), eq(aplicacionesDeCobros.vigente, true)));
-    return filas.map(({ id, cargoId, monto, cruceId, fecha }) => ({
+    return filas.map(({ id, cargoId, monto, cruceId, fecha, delSaldoAFavor: delSaldo }) => ({
       id,
       cargoId,
       cruceId,
       fecha,
+      delSaldoAFavor: delSaldo,
       montoCentavos: aCentavos(monto),
     }));
   }

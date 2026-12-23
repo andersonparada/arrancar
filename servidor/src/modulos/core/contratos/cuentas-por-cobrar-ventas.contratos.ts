@@ -65,7 +65,10 @@ declare module '../eventos/bus-eventos.js' {
       cargoId: string | null;
       /** Lo que queda fiado después de la entrega. */
       porCobrarCentavos: number;
-      /** Lo que de cada recibo de anticipo se aplicó al cargo. */
+      /**
+       * Lo que de cada recibo de anticipo se aplicó al cargo. Cada uno publica además su `saldo_a_favor_aplicado`:
+       * quien lo contabilice lo hace por uno solo de los dos.
+       */
       anticiposAplicados: { cobroId: string; montoCentavos: number }[];
       /** Lo cobrado al entregar; el anticipo ya se informó al registrarse. */
       pagos: PagoDeVentaEnEvento[];

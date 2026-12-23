@@ -10,6 +10,12 @@ import type { DocumentoDeVentaParaDestino } from './libro-de-ventas.contratos.js
 export type DestinoDelDineroDeUnCobro =
   'banco' | 'caja' | 'valores_por_depositar' | 'tarjeta_por_liquidar' | 'sin_dinero';
 
+/**
+ * Dónde estaba el dinero de un cheque al rebotar; `sin_identificar` es un cheque de caja que ya salió del turno sin
+ * que el banco lo debitara.
+ */
+export type DestinoDelDineroAlRechazar = DestinoDelDineroDeUnCobro | 'sin_identificar';
+
 /** Lo que un cobro rebaja de un cargo, en centavos. */
 export interface AplicacionDeCobroRegistrada {
   cargoId: string;
@@ -103,6 +109,43 @@ declare module '../eventos/bus-eventos.js' {
       saldoAFavorCentavos: number;
       esAnticipo: boolean;
     };
+    /**
+     * El cheque de un cobro fue rechazado: lo aplicado vuelve a Clientes (las retenciones se quedan) contra donde estaba
+     * el dinero. Sale uno por recibo, con el mismo movimiento de rechazo. Se publica dentro de su transacción.
+     *
+     * `aplicaciones`: lo que nació con el cobro y sigue vigente, en su cargo actual. `saldoAFavorCentavos`: el resto del
+     * recibo, incluido lo que después se aplicó o cruzó. Cada una de esas aplicaciones vuelve en su propio
+     * `saldo_a_favor_desaplicado`. Las aplicaciones y `saldoAFavorCentavos` suman siempre `montoCentavos`.
+     * `fechaDeRechazo` es la del banco. La `fecha` de cada aplicación es desde cuándo vuelve a deberse: la mayor entre la
+     * del rechazo y la que tenía, porque ninguna reversa sale antes de lo que revierte. En la fecha del rechazo sale de
+     * Anticipos `saldoAFavorCentavos` más las aplicaciones con `fecha` posterior, como en `cobro_registrado`.
+     */
+    'cuentas-por-cobrar.cobro_rechazado': {
+      cobroId: string;
+      empresaId: string;
+      clienteId: string;
+      forma: string;
+      medio: string | null;
+      /** La venta cuyo pago originó el recibo; nula en un cobro de oficina o de cartera. */
+      ventaId: string | null;
+      fechaDeRechazo: string;
+      montoCentavos: number;
+      movimientoDeRechazoId: string | null;
+      destinoDelDinero: DestinoDelDineroAlRechazar;
+      aplicaciones: AplicacionDeCobroRegistrada[];
+      saldoAFavorCentavos: number;
+      esAnticipo: boolean;
+    };
+    /** Se quitó una retención ya aplicada: el cargo vuelve a deber ese monto desde `fecha`. */
+    'cuentas-por-cobrar.retencion_desaplicada': {
+      empresaId: string;
+      clienteId: string;
+      cobroId: string;
+      cargoId: string;
+      retencionRecibidaId: string;
+      montoCentavos: number;
+      fecha: string;
+    };
     'cuentas-por-cobrar.cobro_anulado': {
       cobroId: string;
       empresaId: string;
@@ -121,8 +164,13 @@ declare module '../eventos/bus-eventos.js' {
     };
     'cuentas-por-cobrar.documento_ingresado_sin_auxiliar': DocumentoIngresadoSinAuxiliarRegistrado;
     'cuentas-por-cobrar.saldo_a_favor_aplicado': MovimientoDeSaldoAFavor;
+    /**
+     * Revierte un `saldo_a_favor_aplicado` (o una aplicación quitada). `fecha` es el día en que se quitó; en un cheque
+     * rechazado, la mayor entre la del rechazo y la de esa aplicación.
+     */
     'cuentas-por-cobrar.saldo_a_favor_desaplicado': MovimientoDeSaldoAFavor;
     'cuentas-por-cobrar.ajuste_registrado': AjusteRegistrado;
+    /** En un cheque rechazado, `fechaDeAnulacion` es la mayor entre la del rechazo y la del ajuste. */
     'cuentas-por-cobrar.ajuste_anulado': AjusteRegistrado & { fechaDeAnulacion: string };
     'cuentas-por-cobrar.devolucion_registrada': DevolucionRegistrada;
     'cuentas-por-cobrar.devolucion_anulada': DevolucionRegistrada & { fechaDeAnulacion: string };
