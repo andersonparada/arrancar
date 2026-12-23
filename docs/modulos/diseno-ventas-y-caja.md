@@ -1974,6 +1974,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 
 **Cliente (2026-12-22).**
 - «Cobro en caja» (`/cuentas-por-cobrar/cobro-en-caja`, permiso `pagos.recibir`; el menú pide la cartera encendida y la pantalla explica si la caja o la cartera están apagadas). Se entra también desde Caja. Orden: cliente, dinero y medio, lo que abona, y confirmación con resumen. La caja (si es una) y el efectivo vienen elegidos.
+- Si el envío no tiene respuesta definitiva (sin conexión, tiempo agotado, fallo 5xx, `operacion_ocupada` o 429), se conservan la solicitud y la clave: la pantalla se bloquea y «Reintentar el pago» reenvía exactamente lo mismo; la deuda solo se vuelve a pedir ante un rechazo, y los pagos del turno después de cualquier envío. «Dejarlo así» pide confirmación. Lo guardado vive en la pantalla: si se recarga o se sale, el cajero revisa los pagos del turno.
 - El sobrante pide la clase del recibo solo cuando no se puede deducir; sin abonos pide los datos del anticipo.
 - Recibos: se imprimen juntos los de un mismo pago (original y copia) y se reimprimen desde los pagos del turno. La hoja es la misma de la oficina, con monto en letras, saldo anterior y nuevo y quién recibió; el recibo de pago no lleva el NIT del emisor y cita la venta solo por su número.
 - En Caja, el movimiento `abono_de_cartera` ya no ofrece «Anular».

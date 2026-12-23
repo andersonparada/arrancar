@@ -10,6 +10,7 @@ import type { ReciboDeCobro } from '../../servicios/tipos-de-cobros';
 
 /** Lo ya cobrado en este turno, para reimprimir sus recibos. */
 const props = defineProps<{ recibos: ReciboDeCobro[]; fallo: boolean }>();
+defineEmits<{ reintentar: [] }>();
 const pagos = computed(() => pagosDelTurno(props.recibos));
 </script>
 
@@ -17,7 +18,8 @@ const pagos = computed(() => pagosDelTurno(props.recibos));
   <section aria-labelledby="titulo-de-pagos-del-turno" class="space-y-2">
     <h2 id="titulo-de-pagos-del-turno" class="font-semibold">Pagos recibidos en este turno</h2>
     <p v-if="fallo" class="text-sm text-red-700 dark:text-red-400" role="alert">
-      No se pudieron traer los pagos del turno. Vuelva a abrir la pantalla.
+      No se pudieron traer los pagos del turno.
+      <button type="button" class="font-medium underline" @click="$emit('reintentar')">Volver a traerlos</button>
     </p>
     <p v-else-if="pagos.length === 0" class="text-sm text-tierra-600 dark:text-tierra-300">
       Todavía no ha recibido pagos en este turno.

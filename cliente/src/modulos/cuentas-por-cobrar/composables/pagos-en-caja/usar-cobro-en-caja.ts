@@ -1,26 +1,16 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
-import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
-import { apiPagosEnCaja } from '../../servicios/pagos-en-caja.api';
-import type { ClienteDeCaja, MedioParaCobrar, PagoEnCaja } from '../../servicios/pagos-en-caja.api';
+import type { ClienteDeCaja } from '../../servicios/pagos-en-caja.api';
 import { aplicarAlMasViejo } from '../cobros/edicion-de-cobro';
-import { crearClaveDeIdempotencia } from './clave-de-idempotencia';
-import {
-  edicionInicialDePago,
-  erroresDelPago,
-  resumenDelPago,
-  solicitudDePago,
-  type EdicionDePago,
-  type ResumenDelPago,
-} from './edicion-de-pago';
-import { confirmacionDelPago } from './textos-del-pago';
+import { edicionInicialDePago, resumenDelPago, type EdicionDePago, type ResumenDelPago } from './edicion-de-pago';
 import {
   usarBusquedaDeCliente,
   usarDeudaDelCliente,
   usarOpcionesDelPago,
   usarPagosDelTurno,
 } from './usar-datos-del-pago';
+import { usarEnvioDelPago } from './usar-envio-del-pago';
 
 type Opciones = ReturnType<typeof usarOpcionesDelPago>;
 type Deuda = ReturnType<typeof usarDeudaDelCliente>;
@@ -32,49 +22,6 @@ function elegirPorOmision(edicion: Ref<EdicionDePago>, opciones: Opciones, turno
     edicion.value.turnoId = (pedido ?? (turnos.length === 1 ? turnos[0] : undefined))?.turnoId ?? null;
     edicion.value.medioId = medios.find(({ medio }) => medio === 'efectivo')?.id ?? null;
   });
-}
-
-interface Envio {
-  edicion: Ref<EdicionDePago>;
-  deuda: Deuda;
-  medio: ComputedRef<MedioParaCobrar | null>;
-  resumen: ComputedRef<ResumenDelPago>;
-  alRegistrar: () => void;
-}
-
-/** Muestra lo que va a pasar y espera el sí del cajero. */
-function usarConfirmacionDelPago({ deuda, medio, resumen }: Envio) {
-  const avisos = usarAvisos();
-  return (): Promise<boolean> => {
-    const texto = { cliente: deuda.deuda.value?.clienteNombre ?? '', medio: medio.value!.nombre };
-    const mensaje = confirmacionDelPago(resumen.value, texto);
-    return avisos.confirmar({ titulo: 'Confirmar el pago', mensaje, textoConfirmar: 'Recibir el pago' });
-  };
-}
-
-/** Revisar, confirmar con el resumen y enviar; los errores del servidor vuelven a su campo. */
-function usarEnvioDelPago(envio: Envio) {
-  const { edicion, deuda, medio, alRegistrar } = envio;
-  const { enviando, errores, enviar } = usarFormulario();
-  const confirmar = usarConfirmacionDelPago(envio);
-  const clave = crearClaveDeIdempotencia();
-  const resultado = ref<PagoEnCaja | null>(null);
-
-  async function registrar(): Promise<void> {
-    const cargos = deuda.deuda.value?.cargos ?? [];
-    errores.value = erroresDelPago(edicion.value, cargos, medio.value);
-    if (Object.keys(errores.value).length > 0 || !(await confirmar())) return;
-    const solicitud = solicitudDePago(edicion.value, cargos, medio.value!);
-    const bien = await enviar(async () => {
-      resultado.value = await apiPagosEnCaja.registrar({ ...solicitud, claveDeIdempotencia: clave.para(solicitud) });
-    });
-    // Si el servidor lo rechazó, lo que se debe pudo cambiar (otra caja cobró): se vuelve a pedir.
-    if (!bien) return void deuda.cargar();
-    clave.olvidar();
-    alRegistrar();
-  }
-
-  return { registrar, resultado, errores, enviando };
 }
 
 interface DeLaPantalla {
@@ -92,6 +39,7 @@ function accionesDelPago({ edicion, busqueda, deuda, resumen, envio }: DeLaPanta
     edicion.value = { ...edicionInicialDePago(edicion.value.turnoId, edicion.value.medioId), clienteId };
     envio.errores.value = {};
     envio.resultado.value = null;
+    envio.sinConfirmar.value = null;
     busqueda.texto.value = '';
     busqueda.resultados.value = [];
   }
@@ -106,6 +54,19 @@ function accionesDelPago({ edicion, busqueda, deuda, resumen, envio }: DeLaPanta
   }
 
   return { empezarDeNuevo, repartir, elegirCliente: (cliente: ClienteDeCaja) => empezarDeNuevo(cliente.id) };
+}
+
+/** Deja un pago que no se sabe si entró, solo si el cajero lo pide a sabiendas. */
+function usarDescarte(empezarDeNuevo: () => void) {
+  const avisos = usarAvisos();
+  return async function descartar(): Promise<void> {
+    const seguro = await avisos.confirmar({
+      titulo: '¿Dejar este pago sin confirmar?',
+      mensaje: 'El pago pudo haber entrado. Revise los pagos del turno antes de cobrar de nuevo.',
+      textoConfirmar: 'Dejarlo',
+    });
+    if (seguro) empezarDeNuevo();
+  };
 }
 
 /** Qué funciones de la empresa hacen falta para cobrar en caja. */
@@ -127,7 +88,9 @@ export function usarCobroEnCaja(turnoPedido: string | null = null) {
   const delTurno = usarPagosDelTurno(() => edicion.value.turnoId);
   const medio = computed(() => opciones.datos.value.medios.find(({ id }) => id === edicion.value.medioId) ?? null);
   const resumen = computed(() => resumenDelPago(edicion.value, deuda.deuda.value?.cargos ?? []));
-  const envio = usarEnvioDelPago({ edicion, deuda, medio, resumen, alRegistrar: () => void delTurno.cargar() });
+  const envio = usarEnvioDelPago({ edicion, deuda, medio, resumen, alEnviar: () => void delTurno.cargar() });
+
+  const acciones = accionesDelPago({ edicion, busqueda, deuda, resumen, envio });
 
   return {
     edicion,
@@ -138,7 +101,8 @@ export function usarCobroEnCaja(turnoPedido: string | null = null) {
     medio,
     resumen,
     ...envio,
-    ...accionesDelPago({ edicion, busqueda, deuda, resumen, envio }),
+    ...acciones,
+    descartar: usarDescarte(() => acciones.empezarDeNuevo()),
     ...usarFuncionesDelCobro(),
   };
 }

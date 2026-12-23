@@ -168,6 +168,22 @@ describe('pago en caja (§6.3)', () => {
     expect(movimientos.registros).toHaveLength(1);
   });
 
+  it('reenviar lo mismo cuando un cargo ya quedó pagado y el turno cerrado devuelve los recibos', async () => {
+    const [pagado, abonado] = [deControl(), deControl()];
+    const solicitud = pedido(
+      [
+        [pagado.id, '50.00'],
+        [abonado.id, '10.00'],
+      ],
+      '60.00',
+    );
+    const primero = await caso().ejecutar(operador, solicitud);
+    turnos.registros[0]!.cerrar();
+    const segundo = await caso().ejecutar(operador, solicitud);
+    expect(segundo.recibos).toEqual(primero.recibos);
+    expect(movimientos.registros).toHaveLength(1);
+  });
+
   it('no cobra sin la cartera o la caja, ni en un turno cerrado', async () => {
     const solicitud = pedido([[deControl().id, '10.00']], '10.00');
     const sinCartera = { ...TODO_ENCENDIDO, cartera: false };

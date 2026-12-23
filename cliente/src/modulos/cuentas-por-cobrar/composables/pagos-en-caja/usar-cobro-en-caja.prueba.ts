@@ -28,6 +28,11 @@ const deuda = {
   ],
 };
 
+const deudaDe = (...cargos: Array<[string, string]>) => ({
+  ...deuda,
+  cargos: cargos.map(([id, saldo]) => ({ ...deuda.cargos[0]!, id, saldo })),
+});
+
 async function pantallaConCliente() {
   const pantalla = usarCobroEnCaja();
   pantalla.opciones.datos.value = {
@@ -61,8 +66,58 @@ describe('cobro en caja', () => {
     await pantalla.registrar();
     await pantalla.registrar();
     const [primero, segundo] = api.registrar.mock.calls;
-    expect(primero![0].claveDeIdempotencia).toBe(segundo![0].claveDeIdempotencia);
+    expect(segundo![0]).toEqual(primero![0]);
     expect(pantalla.resultado.value).not.toBeNull();
+    expect(pantalla.sinConfirmar.value).toBeNull();
+  });
+
+  it.each([
+    ['sin conexión', new ErrorApi(0, { codigo: 'sin_conexion', mensaje: 'Sin conexión' })],
+    ['ocupado', new ErrorApi(409, { codigo: 'operacion_ocupada', mensaje: 'Intente de nuevo' })],
+    ['una respuesta ilegible', new TypeError('respuesta cortada')],
+  ])('si el pago entró y la respuesta se perdió (%s), reenvía lo mismo sin preguntar', async (_caso, fallo) => {
+    const antes = deudaDe(['a', '50.00'], ['b', '100.00']);
+    api.deuda.mockResolvedValue(antes as never);
+    const pantalla = await pantallaConCliente();
+    expect(pantalla.edicion.value.aplicado).toEqual({ a: '50.00', b: '10.00' });
+    api.deuda.mockResolvedValue(deudaDe(['b', '90.00']) as never);
+    api.registrar.mockRejectedValueOnce(fallo);
+    await pantalla.registrar();
+    expect(pantalla.sinConfirmar.value).not.toBeNull();
+    api.registrar.mockResolvedValueOnce({ recibos: [], avisos: [] });
+    await pantalla.registrar();
+    const [primero, segundo] = api.registrar.mock.calls;
+    expect(segundo![0]).toEqual(primero![0]);
+    expect(api.deuda).toHaveBeenCalledTimes(1);
+    expect(usarAvisos().confirmar).toHaveBeenCalledTimes(1);
+    expect(pantalla.resultado.value).not.toBeNull();
+  });
+
+  it('tras cualquier fallo vuelve a traer los pagos del turno; la deuda, solo si fue un rechazo', async () => {
+    const pantalla = await pantallaConCliente();
+    pantalla.edicion.value.turnoId = 't';
+    await vi.waitFor(() => expect(api.delTurno).toHaveBeenCalledTimes(1));
+    api.registrar.mockRejectedValueOnce(new ErrorApi(503, { codigo: 'error', mensaje: 'Caído' }));
+    await pantalla.registrar();
+    expect(api.delTurno).toHaveBeenCalledTimes(2);
+    expect(api.deuda).toHaveBeenCalledTimes(1);
+    api.registrar.mockRejectedValueOnce(new ErrorApi(422, { codigo: 'aplicacion_mayor', mensaje: 'Ya no debe' }));
+    await pantalla.registrar();
+    expect(api.delTurno).toHaveBeenCalledTimes(3);
+    expect(api.deuda).toHaveBeenCalledTimes(2);
+    expect(pantalla.sinConfirmar.value).toBeNull();
+  });
+
+  it('un pago sin confirmar solo se deja si el cajero lo pide a sabiendas', async () => {
+    const pantalla = await pantallaConCliente();
+    api.registrar.mockRejectedValueOnce(new ErrorApi(0, { codigo: 'sin_conexion', mensaje: 'Sin conexión' }));
+    await pantalla.registrar();
+    vi.mocked(usarAvisos().confirmar).mockResolvedValueOnce(false);
+    await pantalla.descartar();
+    expect(pantalla.sinConfirmar.value).not.toBeNull();
+    await pantalla.descartar();
+    expect(pantalla.sinConfirmar.value).toBeNull();
+    expect(pantalla.edicion.value.clienteId).toBeNull();
   });
 
   it('no envía nada si falta algo ni si el cajero no confirma', async () => {
