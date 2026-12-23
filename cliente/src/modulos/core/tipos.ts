@@ -1,12 +1,13 @@
 import type { Component } from 'vue';
 import type { RouteRecordRaw } from 'vue-router';
+import type { RequisitoDeModulos } from './acceso/requisito-de-modulos';
 import type { ClaveDeGlosario } from './ayuda/glosario';
 
 /** Dónde va cada opción dentro de su módulo, siempre en este orden. */
 export type SeccionMenu = 'operacion' | 'administracion' | 'reportes';
 
-/** Opción del menú lateral. Solo se muestra si el usuario tiene `permiso`. */
-export interface EntradaMenu {
+/** Opción del menú lateral. Solo se muestra si el usuario tiene `permiso` y se cumplen sus módulos. */
+export interface EntradaMenu extends RequisitoDeModulos {
   titulo: string;
   ruta: string;
   icono: Component;
@@ -16,8 +17,6 @@ export interface EntradaMenu {
   ademasPermisos?: string[];
   /** Basta con uno de estos permisos (además de los anteriores): la entrada se oculta si no tiene ninguno. */
   algunPermiso?: string[];
-  /** La entrada solo se muestra si este módulo está activo en la empresa (p. ej. `libro-de-compras`). */
-  requiereModulo?: string;
   /** Clave de configuración booleana (p. ej. `cuentas-por-cobrar.funciones.caja`): la entrada solo se muestra si está encendida. */
   requiereFuncion?: string;
 }
@@ -104,7 +103,7 @@ export interface AyudaDePantalla {
 export type GrupoDeGuia = 'configurar-empresa';
 
 /** Un paso de la guía «Primeros pasos». */
-export interface PasoDeGuia {
+export interface PasoDeGuia extends RequisitoDeModulos {
   /** Nombre del paso en el cliente. */
   clave: string;
   /** Pasos del servidor: hecho si todos lo están, desconocido si alguno es `null`; sin claves es `informativo`. */
@@ -129,8 +128,6 @@ export interface PasoDeGuia {
   fijo?: boolean;
   /** El paso solo sale si este módulo NO está activo. */
   sinModulo?: string;
-  /** El paso solo sale si alguno de estos módulos está activo. */
-  conAlgunModulo?: string[];
 }
 
 declare module 'vue-router' {
@@ -144,8 +141,10 @@ declare module 'vue-router' {
     ademasPermisos?: string[];
     /** Basta con uno de estos permisos (además de los anteriores); si no tiene ninguno, la ruta lleva a «sin permiso». */
     algunPermiso?: string[];
-    /** Clave de un módulo que debe estar activo; si no, la ruta lleva a «sin permiso». */
-    requiereModulo?: string;
+    /** Módulos que deben estar activos (todos); si falta alguno, la ruta lleva a «sin permiso». */
+    requiereModulo?: RequisitoDeModulos['requiereModulo'];
+    /** Basta con que uno de estos módulos esté activo; si no hay ninguno, la ruta lleva a «sin permiso». */
+    conAlgunModulo?: RequisitoDeModulos['conAlgunModulo'];
     /** Clave de configuración booleana que debe estar encendida (función de la empresa); si no, lleva a «sin permiso». */
     requiereFuncion?: string;
     soloSuperacceso?: boolean;

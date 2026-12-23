@@ -123,6 +123,8 @@ export const moduloCore: DefinicionModuloCliente = {
           icono: Mail,
           seccion: 'administracion',
           permiso: 'correos.ver',
+          // Hoy solo Cuentas por pagar manda correos. La ruta queda: lo enviado se sigue pudiendo consultar.
+          requiereModulo: 'cuentas-por-pagar',
         },
         {
           titulo: VENTANAS_CORE.configuracion.titulo,

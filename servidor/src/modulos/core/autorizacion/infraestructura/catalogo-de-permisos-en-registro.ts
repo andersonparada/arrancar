@@ -1,4 +1,5 @@
 import { obtenerRegistroModulos } from '../../modulos-sistema/registro-global.js';
+import { cumpleModulos } from '../../modulos-sistema/requisito-de-modulos.js';
 import type { GrupoDePermisosDto } from '../aplicacion/dto/rol.dto.js';
 import type { CatalogoDePermisos } from '../aplicacion/puertos/catalogo-de-permisos.js';
 
@@ -18,7 +19,7 @@ export class CatalogoDePermisosEnRegistro implements CatalogoDePermisos {
         modulo: modulo.clave,
         nombre: modulo.nombre,
         permisos: modulo.permisos
-          .filter((permiso) => !permiso.soloSuperacceso)
+          .filter((permiso) => !permiso.soloSuperacceso && cumpleModulos(permiso, (m) => modulosActivos.has(m)))
           .map(({ clave, descripcion }) => ({ clave, descripcion })),
       }))
       .filter((grupo) => grupo.permisos.length > 0);

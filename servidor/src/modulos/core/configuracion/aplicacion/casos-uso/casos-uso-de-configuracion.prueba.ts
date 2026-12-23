@@ -9,6 +9,7 @@ import {
   RepositorioConfiguracionesEnMemoria,
 } from '../../pruebas/dobles-de-configuracion.js';
 import { LectorDeConfiguracion } from '../lector-de-configuracion.js';
+import type { CatalogoDeVariables } from '../puertos/catalogo-de-variables.js';
 import { EstablecerValor } from './establecer-valor.js';
 import { ListarVariablesEditables } from './listar-variables-editables.js';
 import { RestablecerValor } from './restablecer-valor.js';
@@ -78,6 +79,23 @@ describe('valor efectivo', () => {
     const publicos = await lector.valoresPublicos(alcance);
 
     expect(publicos).toEqual({ 'ganado.avisos.dias': 15 });
+  });
+});
+
+describe('variables que piden otro módulo', () => {
+  it('su valor público se sigue enviando aunque no se ofrezca para configurar', async () => {
+    const sinOfrecerla: CatalogoDeVariables = {
+      definiciones: (modulosActivos) => (modulosActivos ? [] : [diasDeAviso]),
+    };
+    const otro = new LectorDeConfiguracion({
+      repositorio,
+      catalogo: sinOfrecerla,
+      instalacion: new InstalacionFija({ [diasDeAviso.clave]: 9 }),
+    });
+
+    expect(await otro.listar(alcance)).toEqual([]);
+    expect(await otro.valoresPublicos(alcance)).toEqual({ [diasDeAviso.clave]: 9 });
+    expect(await otro.valoresPublicos({ ...alcance, modulosActivos: new Set(['core']) })).toEqual({});
   });
 });
 

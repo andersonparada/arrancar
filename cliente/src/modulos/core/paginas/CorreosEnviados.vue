@@ -30,7 +30,7 @@ const limpiarFiltros = () => Object.assign(filtros, filtrosVacios());
       :descripcion="
         hayFiltros(filtros)
           ? 'Cambie o quite los filtros.'
-          : 'Aquí aparecen los avisos que la empresa manda por correo, por ejemplo los avisos de pago a proveedores.'
+          : 'Aquí aparecen los avisos que la empresa manda por correo.'
       "
     />
     <ul v-else class="grid grid-cols-1 gap-3 lg:grid-cols-2">

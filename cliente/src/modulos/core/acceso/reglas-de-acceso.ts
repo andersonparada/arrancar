@@ -1,4 +1,5 @@
 import type { RouteLocationNormalized, RouteLocationRaw } from 'vue-router';
+import { cumpleModulos } from './requisito-de-modulos';
 
 /** Lo que las reglas necesitan saber de la sesión. */
 export interface SesionParaAcceso {
@@ -39,17 +40,17 @@ const exigePermiso: Regla = ({ meta }, sesion) => {
   return faltaAlguno || sinNinguno ? { name: 'sin-permiso' } : undefined;
 };
 
-/** El módulo sale de `requiereModulo` o del prefijo del permiso; solo cuentan las claves del registro. */
-function moduloDeLaRuta(meta: Destino['meta'], modulos: Modulos): string | undefined {
-  const clave = meta.requiereModulo ?? meta.permiso?.split('.')[0];
+/** El módulo dueño de la ruta sale del prefijo de su permiso; solo cuentan las claves del registro. */
+function moduloDuenoDeLaRuta(meta: Destino['meta'], modulos: Modulos): string | undefined {
+  const clave = meta.permiso?.split('.')[0];
   return clave && modulos.has(clave) ? clave : undefined;
 }
 
+/** Deben estar activos el módulo dueño **y** los que la ruta pida (`requiereModulo`, `conAlgunModulo`). */
 const exigeModulo: Regla = ({ meta }, sesion, modulos) => {
-  const clave = moduloDeLaRuta(meta, modulos);
-  const apagado = clave
-    ? !sesion.moduloActivo(clave)
-    : meta.requiereModulo && !sesion.moduloActivo(meta.requiereModulo);
+  const activo = (clave: string) => sesion.moduloActivo(clave);
+  const dueno = moduloDuenoDeLaRuta(meta, modulos);
+  const apagado = (dueno !== undefined && !activo(dueno)) || !cumpleModulos(meta, activo);
   return apagado ? { name: 'sin-permiso', query: { motivo: 'modulo' } } : undefined;
 };
 
