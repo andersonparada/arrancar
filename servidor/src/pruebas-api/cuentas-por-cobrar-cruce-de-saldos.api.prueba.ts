@@ -82,6 +82,7 @@ describe('cruzar un recibo con un documento de control', () => {
       medio: 'efectivo',
       monto: '50.00',
       anticipo: { naturaleza: 'bien' },
+      claseDelSaldoAFavor: 'cobro',
     });
     expect(cobro.estado, JSON.stringify(cobro.cuerpo)).toBe(201);
     const cruzar = () =>
