@@ -23,8 +23,11 @@ export const ESTADOS_DE_AJUSTE = ['por_aprobar', 'aprobado', 'rechazado', 'anula
 
 export type EstadoDeAjuste = (typeof ESTADOS_DE_AJUSTE)[number];
 
-/** De dónde viene un ajuste: lo escribió alguien (`manual`) o nació al cerrar un inventario físico (`conteo`, INV-10). */
-export const ORIGENES_DE_AJUSTE = ['manual', 'conteo'] as const;
+/**
+ * De dónde viene un ajuste: lo escribió alguien (`manual`), nació al cerrar un inventario físico (`conteo`, INV-10) o al
+ * anular una venta cuya mercadería no volvió (`venta_anulada`, VCJ-4j), que nace ya aprobado.
+ */
+export const ORIGENES_DE_AJUSTE = ['manual', 'conteo', 'venta_anulada'] as const;
 
 export type OrigenDeAjuste = (typeof ORIGENES_DE_AJUSTE)[number];
 

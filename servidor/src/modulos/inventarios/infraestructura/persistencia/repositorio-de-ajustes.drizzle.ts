@@ -53,10 +53,11 @@ function filaDeLinea(ajusteId: string, linea: LineaDeAjusteGuardada) {
  */
 export class RepositorioDeAjustesDrizzle implements RepositorioDeAjustes {
   async agregar(ajuste: AjusteGuardado): Promise<void> {
-    const { lineas, creadoPor: _creadoPor, ...cabecera } = ajuste;
+    const { lineas, creadoPor: _creadoPor, aprobacion, ...cabecera } = ajuste;
+    const aprobado = aprobacion && { aprobadoEn: aprobacion.ahora, aprobadoPor: aprobacion.usuarioId };
     await transaccionEnCurso()
       .insert(ajustes)
-      .values({ ...cabecera, empresaId: deLaTransaccion.empresa() });
+      .values({ ...cabecera, ...aprobado, empresaId: deLaTransaccion.empresa() });
     await transaccionEnCurso()
       .insert(lineasDeAjuste)
       .values(lineas.map((linea) => filaDeLinea(ajuste.id, linea)));

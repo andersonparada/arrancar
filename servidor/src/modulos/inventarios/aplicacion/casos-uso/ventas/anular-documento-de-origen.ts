@@ -9,7 +9,7 @@ import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
 type Orden = OrdenesEntreModulos['inventarios.anular_documento_de_origen'];
 
 /** La salida de una venta con devoluciones vigentes no se anula: primero se anulan ellas. */
-const sinDevoluciones =
+export const sinDevoluciones =
   ({ ventas }: DependenciasDeVentas): GuardiaDeAnulacion =>
   async (documento) => {
     const numeros = await ventas.devolucionesVigentesDe(documento.id);

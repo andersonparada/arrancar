@@ -17,6 +17,8 @@ import type { KardexEnMemoria } from './dobles-del-kardex.js';
 import { conSoporteDeLaLinea } from '../dominio/soporte-de-faltante.js';
 
 /** Los ajustes en memoria: guardan y cambian de estado igual que la base, y arman su DTO con el kardex en memoria. */
+const SIN_APROBACION = { aprobadoEn: null, aprobadoPorNombre: null, autoaprobada: false };
+
 export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjustes {
   readonly guardados = new Map<string, AjusteGuardado>();
   readonly bloqueados: string[] = [];
@@ -112,7 +114,7 @@ export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjuste
       conteoId: a.conteoId,
       estado: a.estado,
       observaciones: a.observaciones,
-      aprobadoEn: null,
+      ...SIN_APROBACION,
       rechazadoEn: null,
       motivoDeRechazo: a.estado === 'rechazado' ? (this.motivos.get(id) ?? null) : null,
       motivoDeAnulacion: a.estado === 'anulado' ? (this.motivos.get(id) ?? null) : null,

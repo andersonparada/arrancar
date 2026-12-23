@@ -1,19 +1,39 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
-import type { PlanDeDocumento } from '../../../dominio/plan-de-documento.js';
+import type { OrigenDelDocumento, PlanDeDocumento } from '../../../dominio/plan-de-documento.js';
 import { conSoporteDeLaLinea } from '../../../dominio/soporte-de-faltante.js';
 import { MetodoDeLaEmpresa } from '../../kardex/metodo-de-la-empresa.js';
 import { RegistradorDeDocumento, type ResultadoDeRegistro } from '../../kardex/registrador-de-documento.js';
 import type { AjusteGuardado } from '../../puertos/repositorio-de-ajustes.js';
 import { ArmadorDeRenglonesDeAjuste, comoEscrita, type RenglonArmado } from './armador-de-renglones-de-ajuste.js';
 import { RECURSO_DE_AJUSTES, type DependenciasDeAjustes } from './dependencias-de-ajustes.js';
-import { eventoDeAjusteAprobado } from './evento-de-ajuste.js';
+import { eventoDeAjusteAprobado, type DatosDelEventoDeAjuste } from './evento-de-ajuste.js';
 import { ResolutorDeLineasDeAjuste } from './resolutor-de-lineas-de-ajuste.js';
 
 const magnitud = (valor: bigint): bigint => (valor < 0n ? -valor : valor);
 
-function planDelAjuste(ajuste: AjusteGuardado, armados: readonly RenglonArmado[]): PlanDeDocumento {
+/** Lo que trae un ajuste que ordena otro módulo al anular su venta (VCJ-4j): ya nació aprobado por quien autorizó. */
+export interface AprobacionPorOrden {
+  aprobadoPor: string;
+  origen: OrigenDelDocumento;
+  documentoRelacionadoId: string;
+  /** Con qué documento del otro módulo se le reconoce («Venta CV-000123»): queda en la auditoría. */
+  referencia: string;
+}
+
+const vinculosDeLaOrden = (orden?: AprobacionPorOrden) => ({
+  moduloDeOrigen: orden?.origen.modulo ?? null,
+  documentoDeOrigenId: orden?.origen.documentoId ?? null,
+  documentoRelacionadoId: orden?.documentoRelacionadoId ?? null,
+});
+
+function planDelAjuste(
+  ajuste: AjusteGuardado,
+  armados: readonly RenglonArmado[],
+  orden?: AprobacionPorOrden,
+): PlanDeDocumento {
   return {
+    ...vinculosDeLaOrden(orden),
     clase: 'ajuste',
     fecha: ajuste.fecha,
     bodegaId: ajuste.bodegaId,
@@ -62,19 +82,38 @@ export class AprobadorDeAjuste {
    * @throws MesCerrado, FechaAnteriorAlInicio, ExistenciaNegativa, CostoManualRequerido y los errores de registro
    * (`ErrorDeRegistro…`) si algo cambió desde que se registró.
    */
-  async aprobar(operador: Operador, ajuste: AjusteGuardado): Promise<AjusteAprobadoEnElKardex> {
-    const { almacen, consultasDeAjustes, politica } = this.dependencias;
+  async aprobar(
+    operador: Operador,
+    ajuste: AjusteGuardado,
+    orden?: AprobacionPorOrden,
+  ): Promise<AjusteAprobadoEnElKardex> {
+    const { almacen, consultasDeAjustes } = this.dependencias;
     await almacen.bloquear(ajuste.lineas.map((linea) => linea.articuloId));
     const anterior = await consultasDeAjustes.obtener(ajuste.id);
     const { armados, articulos } = await this.prepararRenglones(operador, ajuste);
-    const registro = await this.registrador.registrar(operador, { plan: planDelAjuste(ajuste, armados), articulos });
+    const plan = planDelAjuste(ajuste, armados, orden);
+    const registro = await this.registrador.registrar(operador, { plan, articulos });
     await this.completarLineas(armados, registro);
-    await this.dejarAprobado(operador, { ajuste, anterior });
-    const { destinoDelSobrante } = await politica.paraEmpresa(operador);
+    await this.dejarAprobado(operador, { ajuste, anterior, orden });
+    const evento = await this.eventoDe(operador, { ajuste, armados, articulos, registro });
+    return { eventos: [evento, ...registro.eventosDeRecalculo], avisos: armados.flatMap((armado) => armado.avisos) };
+  }
+
+  private async eventoDe(
+    operador: Operador,
+    datos: {
+      ajuste: AjusteGuardado;
+      armados: readonly RenglonArmado[];
+      articulos: DatosDelEventoDeAjuste['articulos'];
+      registro: ResultadoDeRegistro;
+    },
+  ) {
+    const { ajuste, armados, articulos, registro } = datos;
+    const { destinoDelSobrante } = await this.dependencias.politica.paraEmpresa(operador);
     const movimientos = registro.nuevos.map((nuevo) => registro.movimientos.find((m) => m.id === nuevo.id)!);
+    const { documento } = registro;
     const empresaId = operador.empresaId;
-    const documento = registro.documento;
-    const evento = eventoDeAjusteAprobado({
+    return eventoDeAjusteAprobado({
       empresaId,
       documento,
       movimientos,
@@ -83,7 +122,6 @@ export class AprobadorDeAjuste {
       ajuste,
       destinoDelSobrante,
     });
-    return { eventos: [evento, ...registro.eventosDeRecalculo], avisos: armados.flatMap((armado) => armado.avisos) };
   }
 
   /** Revisa de nuevo las correcciones (algo pudo cambiar desde que se registró) y arma los renglones con su costo. */
@@ -112,14 +150,19 @@ export class AprobadorDeAjuste {
     }
   }
 
-  private async dejarAprobado(operador: Operador, datos: { ajuste: AjusteGuardado; anterior: unknown }): Promise<void> {
+  /** El que nació aprobado no se vuelve a aprobar; su auditoría dice quién autorizó y por qué venta. */
+  private async dejarAprobado(
+    operador: Operador,
+    datos: { ajuste: AjusteGuardado; anterior: object; orden?: AprobacionPorOrden },
+  ): Promise<void> {
     const { ajustes, auditoria } = this.dependencias;
-    await ajustes.aprobar(datos.ajuste.id, { usuarioId: operador.usuarioId, ahora: new Date() });
+    const { ajuste, anterior, orden } = datos;
+    if (!ajuste.aprobacion) await ajustes.aprobar(ajuste.id, { usuarioId: operador.usuarioId, ahora: new Date() });
     await auditoria.registrar({
       recurso: RECURSO_DE_AJUSTES,
-      registroId: datos.ajuste.id,
+      registroId: ajuste.id,
       accion: 'autorizar',
-      anterior: datos.anterior,
+      anterior: orden ? { ...anterior, autorizadoPor: orden.aprobadoPor, referencia: orden.referencia } : anterior,
     });
   }
 }

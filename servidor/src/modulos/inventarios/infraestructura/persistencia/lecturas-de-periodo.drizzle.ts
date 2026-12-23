@@ -160,16 +160,22 @@ type FilaDeAjuste = {
   con_soporte: boolean;
   requiere_factura: boolean;
   fel_anotada: boolean;
+  origen: string;
+  aprobado_por_nombre: string | null;
+  autoaprobada: boolean;
 };
 
 const consultaDeAjustes = ({ desde, hasta, bodegaId }: FiltrosDePeriodo): SQL => sql`
   select a.numero, a.fecha::text, a.estado, b.nombre as bodega, ar.codigo, ar.nombre, l.causa, l.cantidad,
     coalesce(l.con_soporte, l.soporte_numero is not null and l.soporte_archivo_id is not null) as con_soporte, l.requiere_factura,
-    exists (select 1 from inventarios.documentos d where d.ajuste_id = a.id and d.numero_fel is not null) as fel_anotada
+    exists (select 1 from inventarios.documentos d where d.ajuste_id = a.id and d.numero_fel is not null) as fel_anotada,
+    a.origen, nullif(btrim(concat_ws(' ', u.nombres, u.apellidos)), '') as aprobado_por_nombre,
+    a.origen = 'venta_anulada' and a.aprobado_por is not distinct from a.creado_por as autoaprobada
   from inventarios.lineas_de_ajuste l
   join inventarios.ajustes a on a.id = l.ajuste_id
   join inventarios.bodegas b on b.id = a.bodega_id
   join inventarios.articulos ar on ar.id = l.articulo_id
+  left join core.usuarios u on u.id = a.aprobado_por
   where a.fecha between ${desde}::date and ${hasta}::date ${y(bodegaDe(sql`a.bodega_id`, bodegaId))}
   order by l.causa, a.fecha, a.numero, l.orden`;
 
@@ -185,6 +191,9 @@ const aLineaDeAjuste = (fila: FilaDeAjuste): LineaDeAjusteDelReporte => ({
   tieneSoporte: fila.con_soporte,
   requiereFactura: fila.requiere_factura,
   felAnotada: fila.fel_anotada,
+  origen: fila.origen,
+  aprobadoPorNombre: fila.aprobado_por_nombre,
+  autoaprobada: fila.autoaprobada,
 });
 
 /** Las líneas de los ajustes del período, unidas a su ajuste (la seguridad por bodega las protege). */

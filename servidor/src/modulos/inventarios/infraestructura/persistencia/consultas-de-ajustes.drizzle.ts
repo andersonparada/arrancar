@@ -4,6 +4,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type { AjusteDto, FiltrosDeAjustes, LineaDeAjusteDto } from '../../aplicacion/dto/ajuste.dto.js';
 import type { ConsultasDeAjustes } from '../../aplicacion/puertos/entorno-de-ajustes.js';
 import { ajustes } from './ajustes.tablas.js';
+import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { articulos } from './articulos.tablas.js';
 import { bodegas } from './bodegas.tablas.js';
 import { documentos } from './documentos.tablas.js';
@@ -26,10 +27,17 @@ function condiciones(filtros: FiltrosDeAjustes): SQL[] {
 
 const cabeceras = () =>
   transaccionEnCurso()
-    .select({ ajuste: ajustes, bodegaNombre: bodegas.nombre, documentoId: documentos.id })
+    .select({
+      ajuste: ajustes,
+      bodegaNombre: bodegas.nombre,
+      documentoId: documentos.id,
+      nombres: usuarios.nombres,
+      apellidos: usuarios.apellidos,
+    })
     .from(ajustes)
     .innerJoin(bodegas, eq(bodegas.id, ajustes.bodegaId))
-    .leftJoin(documentos, eq(documentos.ajusteId, ajustes.id));
+    .leftJoin(documentos, eq(documentos.ajusteId, ajustes.id))
+    .leftJoin(usuarios, eq(usuarios.id, ajustes.aprobadoPor));
 
 type Cabecera = Awaited<ReturnType<typeof cabeceras>>[number];
 
@@ -71,8 +79,17 @@ function aLineaDto({ linea, ...nombres }: FilaDeLinea): LineaDeAjusteDto {
   };
 }
 
-function aAjusteDto({ ajuste, bodegaNombre, documentoId }: Cabecera, lineas: LineaDeAjusteDto[]): AjusteDto {
+/** Quién aprobó y si fue la misma persona que anuló la venta. */
+const aprobacionDe = ({ ajuste, nombres, apellidos }: Cabecera) => ({
+  aprobadoEn: ajuste.aprobadoEn?.toISOString() ?? null,
+  aprobadoPorNombre: nombres ? `${nombres} ${apellidos ?? ''}`.trim() : null,
+  autoaprobada: ajuste.origen === 'venta_anulada' && ajuste.aprobadoPor === ajuste.creadoPor,
+});
+
+function aAjusteDto(cabecera: Cabecera, lineas: LineaDeAjusteDto[]): AjusteDto {
+  const { ajuste, bodegaNombre, documentoId } = cabecera;
   return {
+    ...aprobacionDe(cabecera),
     id: ajuste.id,
     numero: ajuste.numero,
     fecha: ajuste.fecha,
@@ -82,7 +99,6 @@ function aAjusteDto({ ajuste, bodegaNombre, documentoId }: Cabecera, lineas: Lin
     conteoId: ajuste.conteoId,
     estado: ajuste.estado,
     observaciones: ajuste.observaciones,
-    aprobadoEn: ajuste.aprobadoEn?.toISOString() ?? null,
     rechazadoEn: ajuste.rechazadoEn?.toISOString() ?? null,
     motivoDeRechazo: ajuste.motivoDeRechazo,
     motivoDeAnulacion: ajuste.motivoDeAnulacion,

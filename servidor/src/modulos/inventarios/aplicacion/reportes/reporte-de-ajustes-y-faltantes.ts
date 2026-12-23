@@ -2,6 +2,7 @@ import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import {
   ETIQUETA_DE_CAUSA_DE_AJUSTE,
   ETIQUETA_DE_ESTADO_DE_AJUSTE,
+  ETIQUETA_DE_ORIGEN_DE_AJUSTE,
   etiquetaDe,
 } from '../../dominio/etiquetas-de-reportes.js';
 import type { VistaDelKardex } from '../dto/documento.dto.js';
@@ -30,7 +31,12 @@ const COLUMNAS = [
   columnaDe('soporte', 'Con soporte', 'texto'),
   columnaDe('requiereFactura', 'Requiere factura', 'texto'),
   columnaDe('fel', 'Factura (FEL)', 'texto'),
+  columnaDe('origen', 'Origen', 'texto'),
+  columnaDe('autorizo', 'Autorizó', 'texto'),
 ];
+
+const quienAutorizo = ({ aprobadoPorNombre, autoaprobada }: LineaDeAjusteDelReporte): string =>
+  autoaprobada ? `${aprobadoPorNombre ?? ''} (autoaprobada)`.trim() : (aprobadoPorNombre ?? '');
 
 /** Si el ajuste pide factura (IVA de un faltante sin causa exceptuada o con soporte): si ya se anotó o falta. */
 const estadoDeLaFactura = (linea: LineaDeAjusteDelReporte): string => {
@@ -51,6 +57,8 @@ const filaDeLaLinea = (linea: LineaDeAjusteDelReporte): FilaDeReporte =>
       soporte: siONo(linea.tieneSoporte),
       requiereFactura: siONo(linea.requiereFactura),
       fel: estadoDeLaFactura(linea),
+      origen: etiquetaDe(ETIQUETA_DE_ORIGEN_DE_AJUSTE, linea.origen),
+      autorizo: quienAutorizo(linea),
     },
     etiquetaDe(ETIQUETA_DE_CAUSA_DE_AJUSTE, linea.causa),
   );

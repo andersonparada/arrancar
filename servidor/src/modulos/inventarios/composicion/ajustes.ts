@@ -16,7 +16,7 @@ import { DatosFiscalesParaIvaDrizzle } from '../infraestructura/persistencia/dat
 import { RepositorioDeAjustesDrizzle } from '../infraestructura/persistencia/repositorio-de-ajustes.drizzle.js';
 import { dependenciasDelKardex } from './movimientos.js';
 
-function dependenciasDeAjustes(): DependenciasDeAjustes {
+export function dependenciasDeAjustes(): DependenciasDeAjustes {
   return {
     ...dependenciasDelKardex(),
     ajustes: new RepositorioDeAjustesDrizzle(),
