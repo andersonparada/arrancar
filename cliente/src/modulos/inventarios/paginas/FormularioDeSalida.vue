@@ -6,6 +6,7 @@ import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import AvisoDeReferencias from '../componentes/compartido/AvisoDeReferencias.vue';
 import CamposDeSalida from '../componentes/documentos/CamposDeSalida.vue';
 import SeccionDeRenglones from '../componentes/documentos/SeccionDeRenglones.vue';
+import AvisoDeTrabajando from '../componentes/compartido/AvisoDeTrabajando.vue';
 import { usarFormularioDeSalida } from '../composables/documentos/usar-formulario-de-salida';
 import { VENTANAS_INVENTARIOS } from '../textos';
 
@@ -50,6 +51,7 @@ const volver = {
         @leer="renglones.leerCodigo"
       />
     </TarjetaBase>
+    <AvisoDeTrabajando :activo="enviando" />
     <div class="flex justify-end gap-2">
       <BotonBase variante="secundario" @click="router.push(volver.ruta)">Cancelar</BotonBase>
       <BotonBase tipo="submit" :cargando="enviando">Registrar salida</BotonBase>

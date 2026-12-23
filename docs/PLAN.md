@@ -7690,6 +7690,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   contable o fiscal (`mejora_anterior_a_una_nota`); sin exceso, con la misma fecha o con la nota anulada, se acepta. Sin migración ni
   configuración. Pendiente, antes del primer cliente en producción: el paso 6 (pantalla, con la nota de ayuda de C-6).
 
+- **2026-12-22, CT-INV-bc (pantallas de CT-INV-b).** Completar el soporte de un faltante aprobado, aviso y ayuda del costo de una
+  obra en uso, cuentas que admiten «Otros ingresos» y la recuperación de costos, ayuda de `ajuste_de_lo_salido` y aviso de
+  «sigue trabajando». Sin migraciones. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-INV-bc: hecho».
 - **2026-12-22, CT-INV-b (Contabilidad e Inventarios, servidor).** Reparto por salida de fletes, rebajas y recálculos, soporte
   posterior de un faltante, arrastre al cambiar el tipo del artículo, llave `recuperacion_de_costos` y puentes con el módulo
   apagado. El representante respondió B-P1 a B-P7. Quedan CT-INV-bc (pantallas) y CU-CT-c, que va **antes del primer

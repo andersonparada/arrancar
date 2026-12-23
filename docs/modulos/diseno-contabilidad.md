@@ -1314,7 +1314,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-INV-a** (**hecho** 2026-12-22, servidor; ver «CT-INV-a: hecho» al final) | Validado por `contador-guatemala` el 2026-12-22 (C-1 a C-8), con las correcciones de la revisión ya hechas. Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios (incluida la `0031`) y Contabilidad | backend | — | C-1 a C-7 |
 | **CT-INV-ac** (**hecho** 2026-12-22; ver «CT-INV-ac: hecho» al final) | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño. De la segunda revisión: la ayuda de la carga inicial («Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales») y el motivo visible de la marca `sin_partida` («La compra ya está anulada») | frontend | CT-INV-a | — |
 | **CT-INV-b** (**hecho** 2026-12-22, servidor; ver «CT-INV-b: hecho» y «CT-INV-b: respuesta del representante» al final) | **Obligatorio, junto con CT-INV-a, antes del primer cliente con Inventarios y Contabilidad.** Reparto por salida, costos adicionales, rebajas y recálculos, clave `ajuste_de_lo_salido` y reclasificación por soporte posterior. Además: la rebaja usa la cuenta y el aviso de la nota sin marca; aviso del cierre por la nota de un ejercicio anterior; anular después de cambiar el tipo del artículo (con `arquitecto-de-datos`); llave `recuperacion_de_costos` de `otros_ingresos`. De la segunda revisión (decisión 5): que el puente con saldo salga en el cierre con Inventarios apagado después de usarlo, revisando también el puente de activos; lo confirma y propone `arquitecto-de-datos` | backend | CT-INV-a | — |
-| CT-INV-bc | Pantallas de CT-INV-b: completar el soporte de un faltante aprobado, la clave `ajuste_de_lo_salido`, la llave `recuperacion_de_costos` y los hallazgos nuevos del cierre. De la respuesta del representante: ayuda de la clave (B-P1: «Si tiene rentas exentas o gastos no deducibles, use “Según el destino de cada salida”»); aviso y ayuda del flete de una obra en uso (B-P3, decisión 5); ayuda del soporte tardío («Un acta hecha después puede no servir para el ISR. Consulte a su contador»; «con soporte» nunca se muestra como «deducible»); aviso de la factura del faltante si la empresa genera débito fiscal y `requiere_factura` (B-P5, decisión 7); la pantalla muestra que sigue trabajando y no deja enviar dos veces (B-P6); la fila de recuperación solo ofrece cuentas de ingresos. Mejora posterior, no frena: guardar la fecha del soporte | frontend | CT-INV-b | — |
+| **CT-INV-bc** (**hecho** 2026-12-22; ver «CT-INV-bc: hecho» al final) | Pantallas de CT-INV-b: completar el soporte de un faltante aprobado, la clave `ajuste_de_lo_salido`, la llave `recuperacion_de_costos` y los hallazgos nuevos del cierre. De la respuesta del representante: ayuda de la clave (B-P1: «Si tiene rentas exentas o gastos no deducibles, use “Según el destino de cada salida”»); aviso y ayuda del flete de una obra en uso (B-P3, decisión 5); ayuda del soporte tardío («Un acta hecha después puede no servir para el ISR. Consulte a su contador»; «con soporte» nunca se muestra como «deducible»); aviso de la factura del faltante si la empresa genera débito fiscal y `requiere_factura` (B-P5, decisión 7); la pantalla muestra que sigue trabajando y no deja enviar dos veces (B-P6); la fila de recuperación solo ofrece cuentas de ingresos. Mejora posterior, no frena: guardar la fecha del soporte | frontend | CT-INV-b | — |
 | Regla de venta | Activar `salida_por_venta` y `devolucion_de_venta`, que esperan desde CT-INV-a | backend | CT-INV-a, junto con VCJ-12 | — |
 | CT-INV-c | Sistema `periodico` y reclasificación del tipo de un artículo; diseño propio | backend y frontend | CT-INV-b; antes del primer cliente que lo pida | — |
 | CT-14 | Fase 2: impuesto diferido | backend y frontend | CT-9 | Diseño propio |
@@ -5118,3 +5118,43 @@ La validación de `contador-guatemala` que pide la fila CT-ORI-c queda cumplida 
 - «Con módulos apagados»: la salida «Si la carga se reabrió con el módulo apagado» queda solo para datos anteriores a CT-ORI-f.
 - `diseno-activos-fijos.md` §6.3 («Eliminar») y el TSDoc de `EliminarActivo`: la regla de P-3, al programar CT-ORI-f.
 - Bitácora de `docs/PLAN.md`: esta respuesta y el paso CT-ORI-f.
+
+## CT-INV-bc: hecho (2026-12-22)
+
+**Qué quedó en pantalla.**
+
+- **Ficha del ajuste:** cada faltante aprobado «Sin soporte» ofrece «Completar soporte» (permiso `inventarios.ajustes.aprobar`).
+  La ventana pide número y archivo, avisa «Un acta hecha después puede no servir para el ISR. Consulte a su contador» y, si la
+  línea tiene `requiere_factura`, el aviso de la factura (B-P5). Los avisos del servidor (faltante de un año anterior) salen al
+  guardar y quedan en la ficha.
+- **Obra en uso (B-P3):** el costo adicional y la rebaja avisan al guardar «Parte de este costo es de una obra que ya está en
+  uso. Se guarda, pero su contador debe hacer la partida», y sus formularios traen la ayuda desplegable de las tres cosas (solo
+  con Contabilidad y Activos fijos activos).
+- **Enlaces:** «Otros ingresos» y la llave «Recuperación de costos de años anteriores» ofrecen solo cuentas de ingresos, y los
+  roles de faltantes, donaciones, consumo sin concepto y deterioro dejan de ofrecerlas (era un pendiente de CT-INV-ac).
+- **Clave `ajuste_de_lo_salido`:** sale sola en Configuración, con sus etiquetas y su motivo; la ayuda de B-P1 está en su
+  descripción.
+- **Trabajos largos (B-P6):** los registros, las notas, las anulaciones y la aprobación dicen «Sigue trabajando…» si tardan más
+  de 1.5 s, y no envían dos veces.
+- **Cierre:** los hallazgos nuevos (`puente_sin_modulo`, notas y soportes de un año anterior) se muestran con la lista que ya
+  había; el servidor manda el texto y no hizo falta cambiarla.
+
+**Cambios al servidor que pidieron las pantallas** (sin migraciones ni permisos nuevos):
+
+1. El costo adicional y la rebaja devuelven el aviso de la obra en `avisos` si alguna obra ya no admite el costo y Contabilidad
+   está activa.
+2. Los roles de enlace llevan `soloIngresos` y `sinIngresos`.
+3. La llave `recuperacion_de_costos` trae `siFalta` («usa la cuenta general de Otros ingresos»): la pantalla no la cuenta como
+   faltante y, con solo ella enlazada, sigue pidiendo la general.
+
+**Decisiones de interfaz.** Completar el soporte no pide una segunda confirmación: la ventana ya dice qué va a pasar. «Con
+soporte» nunca se muestra como «deducible».
+
+**Pendiente.**
+
+- Prueba en el navegador (CT-QA): la ventana del soporte y los avisos en celular y modo oscuro.
+- El aviso de la obra sale al guardar y no queda en la ficha del documento. Con Activos fijos apagado dice «en uso», que es el
+  texto acordado.
+- El aviso y la ayuda del flete de un insumo ya aplicado (B-P7) van con CU-CT-c: los declara Cultivos.
+- Mejora posterior, no frena: guardar la fecha del soporte.
+- Cotejar con los textos oficiales los artículos de los dictámenes antes de citarlos en pantalla.

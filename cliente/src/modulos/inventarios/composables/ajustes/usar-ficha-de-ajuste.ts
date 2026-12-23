@@ -5,6 +5,7 @@ import { apiAjustes, type Ajuste } from '../../servicios/ajustes.api';
 import { usarVentanaDeMotivo } from '../compartido/usar-ventana-de-motivo';
 import { tituloDeAjuste } from './detalles-de-ajuste';
 import { RESUMEN_DE_APROBACION } from './textos-de-ajuste';
+import { usarSoportePosterior } from './usar-soporte-posterior';
 import { usarSoportesDeAjuste } from './usar-soportes-de-ajuste';
 
 /** Aprobar: confirma diciendo qué cambia y, si el servidor la rechaza (mes cerrado, aprobar lo propio), muestra por qué. */
@@ -66,5 +67,6 @@ export function usarFichaDeAjuste(ajusteId: string) {
     ...usarAprobacion(ajusteId, datos),
     ...usarCierresDelAjuste(ajusteId, datos),
     soportes: usarSoportesDeAjuste(datos),
+    soportePosterior: usarSoportePosterior(datos),
   };
 }
