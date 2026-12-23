@@ -2264,9 +2264,12 @@ calcula la huella (lotes y cantidades, cliente, motivo y la clave de la venta, e
 `GET /cuentas-por-cobrar/mostrador` y `GET …/mostrador/menu` sirven con solo `ventas.crear`; `GET …/cajas/accesos/:usuarioId/avisos` da
 `usuario_sin_bodega_de_la_caja`.
 
-Migraciones: `0018` (menú, documento de salida por línea, lotes de la línea y fecha de entrega obligatoria en lo entregado), `0019` (llena
-el documento de las líneas anteriores y crea las funciones `security definer` de pendientes, ventas de un menú y lo que impide desactivar
-los módulos) y `0020` (el check del documento en las líneas que salieron).
+Migraciones de Ventas y cobros: `0020` (menú, documento de salida por línea y lotes de la línea), `0021` (llena el documento de las líneas
+anteriores y crea las funciones `security definer` de pendientes, ventas de un menú y lo que impide desactivar los módulos) y `0022` (el
+check del documento en las líneas que salieron).
+
+**Pruebas del punto 12.** Las pide la respuesta del representante. Un combo no puede llevar artículos con lotes (hasta VCJ-6b), así que lo
+cosechado solo se prueba suelto en los reportes de Cultivos.
 
 **Pendiente:** **VCJ-4j** sigue pendiente. Lo demás de la revisión quedó resuelto (ver «VCJ-6: Respuesta del representante del usuario»).
 

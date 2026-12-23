@@ -98,7 +98,9 @@ interface Contexto {
 
 /** «12 lb disponibles», o para un combo cuántos combos alcanzan. */
 function estadoPorExistencia({ producto, requisitos, existencias, esPedido }: Contexto): EstadoDeProducto {
-  const alcanza = Math.min(...requisitos.map((r) => hayDe(existencias, r.articuloId) / r.porUnidad));
+  const razon = Math.min(...requisitos.map((r) => hayDe(existencias, r.articuloId) / r.porUnidad));
+  // Cuatro decimales, como el inventario: de 0.3 alcanzan 3 de 0.1, no 2.
+  const alcanza = Math.round(razon * 10_000) / 10_000;
   if (alcanza <= 0 || (producto.tipo === 'combo' && alcanza < 1)) {
     if (existencias.sinExistencia === 'bloquear') return faltaExistencia('Sin existencia.', esPedido);
     return { ...LIBRE, nota: 'Sin existencia: quedará por descargar', alerta: true };

@@ -148,13 +148,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     de `parte-del-iva.ts` con muchas partes mínimas; pruebas de «Deterioro del cierre» en 0.00 y de volver a cerrar con fecha anterior;
     `deterioro_de_produccion_agricola` como tarea explícita de CU-CT-c.
   - Navegador (pruebas-qa): hoja de costo con la columna nueva, y enlaces en celular y modo oscuro.
-- **Menor de VCJ-4i (lo recoge VCJ-6):**
-  - Servidor: un `loteId` enviado en un servicio, un bien sin existencia o un combo se ignora en silencio (`calculo-de-lineas.ts`); conviene rechazarlo.
-    `lotesDe` recorre todos los lotes por cada artículo (`existencias-del-mostrador.drizzle.ts`).
-  - Pantallas: las existencias del mostrador se calculan con punto flotante (0.1 × 3 > 0.3 da un «No alcanza» falso); con merma o salida especial, el
-    aviso al anular dice «figurará en Inventarios como salida» aunque nada salió; no se pueden vender dos lotes del mismo artículo en una venta; con más
-    de 500 productos, «Vender sin control» queda apagado hasta desmarcar uno por uno; falta la prueba de la respuesta de otra caja y del producto bloqueado.
-  - Sin paso que los recoja en §24.5: el aviso `usuario_sin_bodega_de_la_caja` al asignar una caja y la ruta del mostrador con solo `ventas.crear`.
+- **Menor de VCJ-4i:** recogido en VCJ-6 (2026-12-23). Vender dos lotes del mismo artículo en una venta quedó en **VCJ-6b**.
 - **Menor de CXC-3b (paso nuevo CXC-3b-R, cuando VCJ-8 esté en `main`; toca los mismos archivos):**
   - Si el primer envío de un pago quedó sin respuesta y el reintento recibe 401 o 403, la pantalla se desbloquea aunque el pago pudo entrar
     (`usar-envio-del-pago.ts`). Es lo más importante de la lista.
