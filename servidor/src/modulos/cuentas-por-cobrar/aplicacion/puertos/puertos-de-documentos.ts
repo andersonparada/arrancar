@@ -54,7 +54,7 @@ export interface DatosDelLibro {
 /** Lo que cuelga de un documento y le impide darse de baja. */
 export interface MovimientosDeDocumentos {
   /**
-   * En un cargo: cobros, notas aplicadas, castigos o ajustes vigentes. En un abono: devoluciones vigentes de su saldo
+   * En un cargo: cobros, notas o retenciones aplicadas, castigos o ajustes vigentes. En un abono: devoluciones vigentes de su saldo
    * a favor (sus aplicaciones se sueltan aparte).
    */
   tieneMovimientosVigentes(documento: Pick<DocumentoPorCobrar, 'id' | 'clase'>): Promise<boolean>;

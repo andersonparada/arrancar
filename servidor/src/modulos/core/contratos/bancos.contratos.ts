@@ -36,6 +36,7 @@ export type ClaveDeConceptoDeSistema =
   | 'devolucion_de_anticipo'
   | 'cobro_a_cliente'
   | 'cobro_a_cliente_de_activo'
+  | 'devolucion_a_cliente'
   | 'deposito_de_efectivo_cobrado'
   | ClaveDeConceptoDePlanilla;
 

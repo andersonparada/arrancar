@@ -6,6 +6,7 @@ import { ajustesDeSaldo } from './ajustes-de-saldo.tablas.js';
 import { aplicacionesDeAbonos, aplicacionesDeCobros } from './aplicaciones.tablas.js';
 import { castigos } from './castigos.tablas.js';
 import { devolucionesDeSaldo } from './devoluciones.tablas.js';
+import { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
 
 /** Lo que cuelga de un documento de la cartera y le impide darse de baja. La seguridad por empresa (RLS) limita las filas. */
 export class MovimientosDeDocumentosDrizzle implements MovimientosDeDocumentos {
@@ -26,16 +27,7 @@ export class MovimientosDeDocumentosDrizzle implements MovimientosDeDocumentos {
   private deUnCargo(cargoId: string) {
     const tx = transaccionEnCurso();
     return Promise.all([
-      tx
-        .select({ id: aplicacionesDeCobros.id })
-        .from(aplicacionesDeCobros)
-        .where(and(eq(aplicacionesDeCobros.cargoId, cargoId), eq(aplicacionesDeCobros.vigente, true)))
-        .limit(1),
-      tx
-        .select({ id: aplicacionesDeAbonos.id })
-        .from(aplicacionesDeAbonos)
-        .where(and(eq(aplicacionesDeAbonos.cargoId, cargoId), eq(aplicacionesDeAbonos.vigente, true)))
-        .limit(1),
+      ...this.pagosDeUnCargo(cargoId),
       tx
         .select({ id: castigos.id })
         .from(castigos)
@@ -47,6 +39,28 @@ export class MovimientosDeDocumentosDrizzle implements MovimientosDeDocumentos {
         .where(and(eq(ajustesDeSaldo.documentoId, cargoId), eq(ajustesDeSaldo.estado, 'vigente')))
         .limit(1),
     ]);
+  }
+
+  /** Lo que ya le bajó el saldo: cobros, notas y retenciones aplicadas. */
+  private pagosDeUnCargo(cargoId: string) {
+    const tx = transaccionEnCurso();
+    return [
+      tx
+        .select({ id: aplicacionesDeCobros.id })
+        .from(aplicacionesDeCobros)
+        .where(and(eq(aplicacionesDeCobros.cargoId, cargoId), eq(aplicacionesDeCobros.vigente, true)))
+        .limit(1),
+      tx
+        .select({ id: aplicacionesDeAbonos.id })
+        .from(aplicacionesDeAbonos)
+        .where(and(eq(aplicacionesDeAbonos.cargoId, cargoId), eq(aplicacionesDeAbonos.vigente, true)))
+        .limit(1),
+      tx
+        .select({ id: retencionesAplicadas.id })
+        .from(retencionesAplicadas)
+        .where(and(eq(retencionesAplicadas.cargoId, cargoId), eq(retencionesAplicadas.vigente, true)))
+        .limit(1),
+    ];
   }
 
   private deUnAbono(abonoId: string) {

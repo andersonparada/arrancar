@@ -34,6 +34,7 @@ const cobro = (cambios: Partial<CobroResumen> = {}): CobroResumen => ({
   registradoPor: null,
   aplicado: '850.00',
   retenido: '0.00',
+  devuelto: '0.00',
   saldoAFavor: '0.00',
   ...cambios,
 });
