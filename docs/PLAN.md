@@ -7877,3 +7877,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, CU-9d hecho (servidor).** Migración de Cultivos `0064`, solo funciones. CU-5f aún no está programado: hasta
   entonces no se puede cargar aparte una compra anterior al inicio. `seguridad` ya confirmó P-7. Pendientes: CU-9c y los pasos CT-FI y
   EM-2.14 y 2.15. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-9d hecho».
+
+- **2026-12-23, CU-CT-c (Cultivos, Inventarios y Contabilidad, servidor), corregido tras la revisión.** Se reabre completo sin ver
+  la bodega, `insumos_recalculados` lleva `renglones[]`, `ciclo_reabierto` ya no repite el desglose y se agregan las pruebas con
+  PostgreSQL. **Falta la medición de volumen antes de unir.** Nuevo paso **CU-CT-d** (fecha de las anulaciones), obligatorio antes
+  del primer cliente que use Cultivos, Inventarios y Contabilidad. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-CT-c:
+  respuesta del representante a la revisión».

@@ -1509,3 +1509,11 @@ el que **Inventarios es opcional**. Producción sigue aparte y depende de Invent
 `registrar_devolucion_de_venta` y `anular_documento_de_origen`, el costo de la devolución que sigue el de su salida (el motor, §7.1) y
 la regla de que un documento con origen solo se anula desde ese origen. La devolución de venta es una entrada que dentro del día se
 ordena con las salidas. Detalle y pendientes en la bitácora de `PLAN.md`.
+
+## Órdenes que sumó CU-CT-c de Cultivos (2026-12-22)
+
+Las dos son de solo lectura, sin ruta HTTP, y no suponen quién las pide (`diseno-cultivos.md`, «CU-CT-c hecho»):
+
+- `inventarios.desglosar_por_salida`: qué parte de un monto por entrada sigue en bodega y qué parte se fue en cada salida, con el
+  mismo motor del ajuste de costo de origen.
+- `inventarios.repartos_de_documentos`: lo que hoy dice el reparto de costos adicionales y rebajas ya registrados.

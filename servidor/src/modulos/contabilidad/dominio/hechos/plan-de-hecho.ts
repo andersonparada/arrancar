@@ -142,9 +142,12 @@ export interface ContextoDeReglas {
   comisionesConFactura: ComisionesConFactura;
   /** A dónde va la parte ya salida de un costo adicional o rebaja, para el evento que no la trae congelada. */
   ajusteDeLoSalido: AjusteDeLoSalido;
+  /** Sin él, la variación de quien lo produjo (su predeterminado). */
+  ajusteDeLoProducido?: AjusteDeLoProducido;
 }
 
 export type AjusteDeLoSalido = 'segun_destino' | 'costo_de_ventas';
+export type AjusteDeLoProducido = 'variacion' | 'cuenta_del_destino';
 
 /** `por_libro_de_compras`: la nota se liga a la factura y esta hace la partida; `por_bancos`: la nota hace su partida sin crédito fiscal. */
 export type ComisionesConFactura = 'por_libro_de_compras' | 'por_bancos';

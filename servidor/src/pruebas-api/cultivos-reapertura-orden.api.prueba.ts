@@ -9,6 +9,7 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { RUTA_DE_APLICACIONES, armarDevoluciones, type CicloAplicado } from './soporte/escenario-de-devolucion.js';
+import { variacionDelAuxiliar } from './soporte/variacion-del-auxiliar.js';
 
 const entorno = usarEntornoApi();
 let e: Awaited<ReturnType<typeof armarDevoluciones>>;
@@ -43,21 +44,6 @@ const comprar = (articuloId: string, costoTotal: string, fecha = '2026-04-01') =
 
 const centavosDe = (...cicloIds: string[]) => Promise.all(cicloIds.map((id) => e.centavos(id)));
 
-/** Lo que de estos ciclos sigue en variación de producción según el auxiliar, en centavos. */
-async function variacionDelAuxiliar(cicloIds: string[]): Promise<number> {
-  const [fila] = await comoPropietario<{ total: string }>(
-    `select (coalesce((select sum(r.diferencia) from cultivos.recalculos_de_insumos r
-                        join cultivos.aplicaciones a on a.id = r.aplicacion_id
-                       where r.tratamiento = 'a_variacion' and a.ciclo_id = any($1::uuid[])), 0)
-           + coalesce((select sum(case aj.tratamiento when 'a_variacion' then aj.monto else -aj.monto end)
-                         from cultivos.ajustes_de_division aj
-                         join cultivos.divisiones_de_ciclo d on d.id = aj.division_id
-                        where aj.tratamiento <> 'al_ciclo' and d.ciclo_de_origen_id = any($1::uuid[])), 0)) * 100 as total`,
-    [cicloIds],
-  );
-  return Math.round(Number(fila!.total));
-}
-
 const porRubro = async (cicloIds: string[]) => {
   const filas = await comoPropietario<{ ciclo_id: string; rubro_id: string; centavos: string }>(
     `select ciclo_id, rubro_id, (sum(monto) * 100)::bigint::text as centavos from cultivos.costos_del_ciclo
@@ -83,11 +69,13 @@ describe('costo tardío después de reabrir un ciclo con lo recibido desde varia
     expect(await centavosDe(x, y)).toEqual([1500, 750]);
     expect(await variacionDelAuxiliar([x])).toBe(750);
     await e.reabrir(x);
+    expect(await centavosDe(x, y)).toEqual([2250, 750]);
+    expect(await variacionDelAuxiliar([x])).toBe(0);
 
     await comprar(articuloId, '600.00', '2026-04-02');
 
-    expect(await centavosDe(x, y)).toEqual([2250, 1000]);
-    expect(await variacionDelAuxiliar([x])).toBe(750);
+    expect(await centavosDe(x, y)).toEqual([3000, 1000]);
+    expect(await variacionDelAuxiliar([x])).toBe(0);
   });
 
   it('anular otro costo de X tras reabrirlo no le quita a Y lo que recibió desde variación', async () => {
@@ -98,15 +86,16 @@ describe('costo tardío después de reabrir un ciclo con lo recibido desde varia
     await e.cerrar(x.cicloId);
     await comprar(x.articuloId, '400.00');
     await e.reabrir(x.cicloId);
-    expect(await centavosDe(x.cicloId, y)).toEqual([3000, 1250]);
+    expect(await centavosDe(x.cicloId, y)).toEqual([3750, 1250]);
+    expect(await variacionDelAuxiliar([x.cicloId])).toBe(0);
 
     const anulada = await e.propietario.post(`${RUTA_DE_APLICACIONES}/${otra.aplicacionId}/anular`, {
       motivo: 'Se anotó dos veces',
     });
 
     expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
-    expect(await centavosDe(x.cicloId, y)).toEqual([1500, 750]);
-    expect(await variacionDelAuxiliar([x.cicloId])).toBe(750);
+    expect(await centavosDe(x.cicloId, y)).toEqual([2250, 750]);
+    expect(await variacionDelAuxiliar([x.cicloId])).toBe(0);
   });
 
   it('con X e Y cerrados y Z abierto, un costo tardío a Y reabierto no le descuenta a Z lo que ya recibió', async () => {
@@ -116,11 +105,15 @@ describe('costo tardío después de reabrir un ciclo con lo recibido desde varia
     await e.cerrar(c.y);
     await comprar(c.articuloId, '400.00');
     await e.reabrir(c.y);
-    expect(await centavosDe(c.y, z)).toEqual([250, 375]);
+    // X sigue cerrado: a Y le vuelve de variación su parte y Z conserva la que ya había recibido.
+    expect(await centavosDe(c.y, z)).toEqual([375, 375]);
 
     await e.aplicar(c.y, semillaId, '2026-07-15');
 
-    expect(await centavosDe(c.y, z)).toEqual([1250, 1375]);
+    expect(await centavosDe(c.y, z)).toEqual([1375, 1375]);
+    await e.reabrir(c.cicloId);
+    expect(await variacionDelAuxiliar([c.cicloId, c.y, z])).toBe(0);
+    expect((await centavosDe(c.cicloId, c.y, z)).reduce((suma, valor) => suma + valor, 0)).toBe(5000);
   });
 });
 

@@ -5,6 +5,7 @@
 import { performance } from 'node:perf_hooks';
 import pg from 'pg';
 import { expect, vi } from 'vitest';
+import { AtenderRecalculoDeInsumos } from '../../modulos/cultivos/aplicacion/casos-uso/aplicaciones/atender-recalculo-de-insumos.js';
 import { ProcesarEventos } from '../../modulos/contabilidad/aplicacion/casos-uso/hechos/procesar-eventos.js';
 import { haceDias } from './escenario-de-documentos.js';
 import type { EscenarioDeHechosDeInventarios } from './escenario-de-hechos-de-inventarios.js';
@@ -17,6 +18,8 @@ export interface Medicion {
   /** Desde que Contabilidad empieza (toma el candado) hasta que la operación termina y lo suelta. */
   msConElCandado: number;
   msEnContabilidad: number;
+  /** Lo que tarda Cultivos en registrar sus recálculos, sin la parte de Contabilidad que dispara. */
+  msEnCultivos: number;
 }
 
 const creado = (respuesta: { estado: number; cuerpo: unknown }) =>
@@ -42,8 +45,22 @@ function entradaConFecha(
   return entrada(h.propietario, datos);
 }
 
-/** Cuenta las consultas y toma el tiempo de Contabilidad mientras corre `trabajo`. */
-async function medir(trabajo: () => Promise<unknown>): Promise<Medicion> {
+/** El tiempo de Cultivos, restando lo que Contabilidad tardó dentro de él. */
+function medirCultivos(medicion: Medicion) {
+  const atender = AtenderRecalculoDeInsumos.prototype.ejecutar;
+  return vi.spyOn(AtenderRecalculoDeInsumos.prototype, 'ejecutar').mockImplementation(async function (
+    this: AtenderRecalculoDeInsumos,
+    ...args
+  ) {
+    const desde = performance.now();
+    const contabilidadAntes = medicion.msEnContabilidad;
+    await atender.apply(this, args);
+    medicion.msEnCultivos += performance.now() - desde - (medicion.msEnContabilidad - contabilidadAntes);
+  });
+}
+
+/** Cuenta las consultas y toma el tiempo de Contabilidad y de Cultivos mientras corre `trabajo`. */
+export async function medir(trabajo: () => Promise<unknown>): Promise<Medicion> {
   let dentro = false;
   let inicio = 0;
   const medicion = {
@@ -52,6 +69,7 @@ async function medir(trabajo: () => Promise<unknown>): Promise<Medicion> {
     msEnTotal: 0,
     msConElCandado: 0,
     msEnContabilidad: 0,
+    msEnCultivos: 0,
   };
   const consultar = pg.Client.prototype.query as (...args: unknown[]) => unknown;
   const consultas = vi.spyOn(pg.Client.prototype, 'query').mockImplementation(function (this: pg.Client, ...args) {
@@ -71,12 +89,14 @@ async function medir(trabajo: () => Promise<unknown>): Promise<Medicion> {
     medicion.msEnContabilidad += performance.now() - desde;
     dentro = false;
   });
+  const cultivos = medirCultivos(medicion);
   const desde = performance.now();
   await trabajo();
   medicion.msEnTotal = performance.now() - desde;
   medicion.msConElCandado = performance.now() - inicio;
   consultas.mockRestore();
   hechos.mockRestore();
+  cultivos.mockRestore();
   return medicion;
 }
 

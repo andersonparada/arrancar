@@ -3,7 +3,6 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Aplicacion } from '../../../dominio/aplicacion.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
-import { AplicacionConRecalculoRepartido } from '../../../dominio/errores-de-aplicaciones.js';
 import { AplicacionAnulada } from '../../../dominio/eventos.js';
 import type { AplicacionDto, VistaDeAplicaciones } from '../../dto/aplicacion.dto.js';
 import { datosDeEventoDeInsumos, filaDeInsumos, tiposDeInventarioDe } from './datos-de-aplicacion-para-otros.js';
@@ -21,8 +20,6 @@ export class AnularAplicacion {
    * @throws AplicacionDeCicloCerrado si el ciclo está cerrado o anulado.
    * @throws AplicacionYaAnulada si ya estaba anulada.
    * @throws AplicacionInvalida si falta el motivo.
-   * @throws AplicacionConRecalculoRepartido si un recálculo hecho con el ciclo cerrado ya pasó a un ciclo que salió de
-   * él (mientras CU-CT-c no lo devuelva al reabrir).
    * @throws MesCerrado, ExistenciaNegativa… los que responde Inventarios; nada queda a medias.
    */
   ejecutar(
@@ -38,7 +35,6 @@ export class AnularAplicacion {
       const anterior = await consultas.obtener(aplicacionId);
       const hoy = await reloj.hoy(operador);
       aplicacion.anular({ fecha: hoy, motivo });
-      if (await repositorio.tieneRecalculoRepartido(aplicacionId)) throw new AplicacionConRecalculoRepartido();
       await inventario.anular(operador, { aplicacionId, motivo: motivo.trim() });
       await repositorio.guardarAnulacion(aplicacion);
       await this.revertirCosto(operador, { ciclo, aplicacion, fecha: hoy });

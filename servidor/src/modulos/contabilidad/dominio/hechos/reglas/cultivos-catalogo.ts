@@ -4,15 +4,16 @@ import {
   ReglaDeAjusteDeDivisionDesdeVariacion,
 } from './cultivos-ajustes-de-division.js';
 import { ReglaDeAsignacionAnulada, ReglaDeCostoAsignado } from './cultivos-asignaciones.js';
+import { ReglaDeCicloCerrado } from './cultivos-ciclo-cerrado.js';
 import {
-  ReglaDeCicloCerrado,
   ReglaDeCicloReabierto,
   ReglaDeInicioDeProduccionAnulado,
   ReglaDePlantacionEnProduccion,
 } from './cultivos-cierres.js';
 import { ReglaDeCosechaAnulada, ReglaDeCosechaRegistrada } from './cultivos-cosechas.js';
 import { ReglaDeCargoDeDepreciacionAnulado, ReglaDeDepreciacionCargada } from './cultivos-depreciacion.js';
-import { ReglaDeAplicacionAnulada, ReglaDeInsumosAplicados, ReglaDeInsumosRecalculados } from './cultivos-insumos.js';
+import { ReglaDeInsumosRecalculados } from './cultivos-insumos-recalculados.js';
+import { ReglaDeAplicacionAnulada, ReglaDeInsumosAplicados } from './cultivos-insumos.js';
 import { ReglaDeJornalesAnulados, ReglaDeJornalesDevengados } from './cultivos-jornales.js';
 import { ReglaDePerdidaAnulada, ReglaDePerdidaRegistrada } from './cultivos-perdidas.js';
 import {

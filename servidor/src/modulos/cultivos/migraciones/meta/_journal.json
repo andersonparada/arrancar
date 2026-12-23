@@ -456,6 +456,34 @@
       "when": 1798047402246,
       "tag": "0064_cu9d_saldo_inicial_y_fecha_de_inicio",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1798048110754,
+      "tag": "0065_cu_ct_c_recalculos_y_deterioro",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1798048111754,
+      "tag": "0066_cu_ct_c_registrar_recalculos",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1798048112754,
+      "tag": "0067_cu_ct_c_devolver_recalculos",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1798048113754,
+      "tag": "0068_cu_ct_c_parte_del_origen",
+      "breakpoints": true
     }
   ]
 }

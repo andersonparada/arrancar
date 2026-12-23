@@ -7,9 +7,11 @@ import {
 } from '../../../dominio/errores-de-cierres.js';
 import { CicloInvalido } from '../../../dominio/errores-de-ciclos.js';
 import { InicioDeProduccionAnulado } from '../../../dominio/eventos-de-cierres.js';
-import type { AvisoDeCierre } from '../../dto/cierre.dto.js';
+import type { AvisoDeCierre, VistaDeCierres } from '../../dto/cierre.dto.js';
 import type { PlantacionDto } from '../../dto/plantacion.dto.js';
 import { avisoDeRepartosSinLaPlantacion } from '../cierres/aviso-de-repartos-sin-la-plantacion.js';
+import { avisoDeLoDevuelto } from '../variacion/aviso-de-lo-devuelto.js';
+import { devolverLaVariacion, paraAuditar, type VariacionDevuelta } from '../variacion/devolver-la-variacion.js';
 import { plantacionExistente } from './dependencias-de-plantaciones.js';
 import {
   baseDeEventoDeProduccion,
@@ -19,7 +21,7 @@ import {
   type DependenciasDeProduccion,
 } from './dependencias-de-produccion.js';
 
-type Entrada = { plantacionId: string; motivo: string };
+type Entrada = { plantacionId: string; motivo: string; vista: VistaDeCierres };
 
 /** La plantación en formación y, si hubo repartos de la bolsa sin ella, el aviso `repartos_sin_la_plantacion`. */
 export interface PlantacionSinInicioDto {
@@ -45,13 +47,11 @@ export class AnularInicioDeProduccion {
   ejecutar(operador: Operador, entrada: Entrada): Promise<PlantacionSinInicioDto> {
     const motivo = entrada.motivo.trim();
     if (!motivo || motivo.length > 300) throw new CicloInvalido('El motivo lleva de 1 a 300 caracteres.');
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () =>
-      this.anular(operador, { plantacionId: entrada.plantacionId, motivo }),
-    );
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () => this.anular(operador, { ...entrada, motivo }));
   }
 
   private async anular(operador: Operador, entrada: Entrada): Promise<PlantacionSinInicioDto> {
-    const { plantaciones, consultasDePlantaciones, auditoria, ciclos, activos } = this.dependencias;
+    const { plantaciones, consultasDePlantaciones, ciclos, activos } = this.dependencias;
     const { plantacionId, motivo } = entrada;
     const plantacion = await plantacionExistente(plantaciones, plantacionId);
     const anterior = await consultasDePlantaciones.obtener(plantacionId);
@@ -63,11 +63,24 @@ export class AnularInicioDeProduccion {
     const { fecha, traslado } = await this.devolverElTraslado(operador, { ciclo, anterior });
     ciclo.reabrir({ conCorte: false });
     await ciclos.guardar(ciclo);
-    const accion = { recurso: 'cultivos.plantaciones', registroId: plantacionId, accion: 'reabrir' } as const;
-    await auditoria.registrar({ ...accion, anterior, motivo });
-    await this.anunciar(ciclo, { anterior, fecha, traslado });
-    const avisos = await this.avisos(operador, { ciclo, desde: fecha });
+    const devuelta = await devolverLaVariacion(this.dependencias, operador, ciclo);
+    await this.auditar(plantacionId, { anterior, devuelta, motivo });
+    await this.anunciar(ciclo, { anterior, fecha, traslado, devuelta });
+    const delCiclo = { cicloId: ciclo.id.valor, verCostos: entrada.vista.verCostos };
+    const avisos = [
+      ...(await this.avisos(operador, { ciclo, desde: fecha })),
+      ...avisoDeLoDevuelto(devuelta, delCiclo),
+    ];
     return { plantacion: await consultasDePlantaciones.obtener(plantacionId), avisos };
+  }
+
+  private auditar(
+    plantacionId: string,
+    { anterior, devuelta, motivo }: { anterior: PlantacionDto; devuelta: VariacionDevuelta; motivo: string },
+  ): Promise<void> {
+    const accion = { recurso: 'cultivos.plantaciones', registroId: plantacionId, accion: 'reabrir' } as const;
+    const antes = { ...anterior, variacionDevuelta: paraAuditar(devuelta) };
+    return this.dependencias.auditoria.registrar({ ...accion, anterior: antes, motivo });
   }
 
   private async avisos(operador: Operador, entrada: { ciclo: Ciclo; desde: string }): Promise<AvisoDeCierre[]> {
@@ -96,10 +109,11 @@ export class AnularInicioDeProduccion {
 
   private async anunciar(
     ciclo: Ciclo,
-    entrada: { anterior: PlantacionDto; fecha: string; traslado: number },
+    entrada: { anterior: PlantacionDto; fecha: string; traslado: number; devuelta: VariacionDevuelta },
   ): Promise<void> {
-    const { anterior, fecha, traslado } = entrada;
+    const { anterior, fecha, traslado, devuelta } = entrada;
     await this.dependencias.publicadorDeEventos.publicar([
+      ...devuelta.eventos,
       new InicioDeProduccionAnulado({
         ...baseDeEventoDeProduccion(ciclo, fecha),
         ...{ plantacionId: anterior.id, claseDeActivoId: null, montoCentavos: traslado },

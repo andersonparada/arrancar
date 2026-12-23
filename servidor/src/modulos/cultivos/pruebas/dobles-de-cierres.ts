@@ -1,6 +1,5 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../core/compartido/dominio/centavos.js';
-import type { ContratoDeRenta } from '../../core/contratos/parcelas.contratos.js';
 import type { AjusteDeRentaDto, CierreDeCicloDto } from '../aplicacion/dto/cierre.dto.js';
 import type {
   AjustePedido,
@@ -10,17 +9,12 @@ import type {
   ConsultasDeCierres,
   ConsultasParaCerrar,
   InventarioParaCerrar,
+  PedidoDeDesglose,
   MovimientoDelCiclo,
   RenglonDeCosechaParaCerrar,
   RepositorioDeCierres,
   TotalesDelCiclo,
 } from '../aplicacion/puertos/cierres.js';
-import type {
-  ContratosDeRenta,
-  DevengoDeRenta,
-  ProductoDelCultivo,
-  RentasDelCiclo,
-} from '../aplicacion/puertos/renta-en-especie.js';
 import type { Plantacion, PlantacionId } from '../dominio/plantacion.js';
 import type { RepositorioPlantaciones } from '../aplicacion/puertos/repositorio-plantaciones.js';
 import type { AuxiliarEnMemoria } from './dobles-de-labores.js';
@@ -160,6 +154,15 @@ export class CierresEnMemoria implements RepositorioDeCierres, ConsultasDeCierre
   }
 }
 
+/** Todo sigue en bodega: la entrada absorbe su parte completa. */
+function repartoEnMemoria(parte: { movimientoDeEntradaId: string }, centavos: number) {
+  return {
+    movimientoDeEntradaId: parte.movimientoDeEntradaId,
+    ...{ absorbidoCentavos: centavos, aResultadosCentavos: 0, sinSalidaCentavos: 0, porSalida: [] },
+    ...{ tipoDeInventario: 'producto_terminado', tipoDeLaEntrada: 'producto_terminado' },
+  };
+}
+
 /** Inventarios en memoria: guarda lo que se le pide y todo entra al valor de las existencias. */
 export class InventarioParaCerrarEnMemoria implements InventarioParaCerrar {
   readonly pedidos: AjustePedido[] = [];
@@ -168,56 +171,15 @@ export class InventarioParaCerrarEnMemoria implements InventarioParaCerrar {
   async ajustar(_operador: Operador, pedido: AjustePedido) {
     this.pedidos.push(pedido);
     const monto = pedido.partes.reduce((suma, parte) => suma + parte.montoCentavos, 0);
-    return { documentoId: crypto.randomUUID(), absorbidoCentavos: monto, aResultadosCentavos: 0 };
+    const repartos = pedido.partes.map((parte) => repartoEnMemoria(parte, parte.montoCentavos));
+    return { documentoId: crypto.randomUUID(), absorbidoCentavos: monto, aResultadosCentavos: 0, repartos };
+  }
+  readonly desgloses: PedidoDeDesglose[] = [];
+  async desglosar(_operador: Operador, pedido: PedidoDeDesglose) {
+    this.desgloses.push(pedido);
+    return pedido.partes.map((parte) => repartoEnMemoria(parte, parte.montoCentavos));
   }
   async anular(_operador: Operador, entrada: { cierreId: string; clase: string }) {
     this.anulados.push({ cierreId: entrada.cierreId, clase: entrada.clase });
-  }
-}
-
-/** Las rentas de un ciclo que cada prueba ponga: los devengos por contrato y lo que el cultivo ofrece. */
-export class RentasDelCicloEnMemoria implements RentasDelCiclo {
-  devengos = new Map<string, DevengoDeRenta[]>();
-  /** Los productos de cada cultivo; `''` vale para cualquiera. */
-  productos = new Map<string, ProductoDelCultivo[]>();
-  /** El artículo de la última renta de cada contrato. */
-  ultimos = new Map<string, string>();
-  arrendamiento: string | null = null;
-  articulos = new Map<string, { nombre: string; unidad: string }>();
-  bloquearRentasDelContrato: RentasDelCiclo['bloquearRentasDelContrato'] = async () => undefined;
-
-  /** El único producto, principal y sin destino, para cualquier cultivo. */
-  principal(articuloId: string, precioDeReferencia: string | null) {
-    this.productos.set('', [{ articuloId, papel: 'principal', destinoId: null, precioDeReferencia }]);
-  }
-  async contratosConDevengos() {
-    return [...this.devengos.keys()];
-  }
-  async devengosDelContrato(entrada: { contratoId: string }) {
-    return this.devengos.get(entrada.contratoId) ?? [];
-  }
-  async productosDelCultivo(cultivoId: string) {
-    return this.productos.get(cultivoId) ?? this.productos.get('') ?? [];
-  }
-  async ultimoArticuloDelContrato(contratoId: string) {
-    return this.ultimos.get(contratoId) ?? null;
-  }
-  async rubroDeArrendamiento() {
-    return this.arrendamiento;
-  }
-  async descripcionDeArticulo(articuloId: string) {
-    return this.articulos.get(articuloId) ?? { nombre: 'Maíz', unidad: 'quintal' };
-  }
-}
-
-/** Los contratos de renta de las parcelas del ciclo, fijos por prueba. */
-export class ContratosDeRentaFijos implements ContratosDeRenta {
-  contratos: ContratoDeRenta[] = [];
-
-  async obtener(_operador: Operador, contratoId: string) {
-    return this.contratos.find((contrato) => contrato.contratoId === contratoId)!;
-  }
-  async enEspecieDeParcelas() {
-    return this.contratos;
   }
 }

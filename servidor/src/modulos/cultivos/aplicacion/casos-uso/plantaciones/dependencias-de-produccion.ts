@@ -14,6 +14,8 @@ import type { FechasAbiertas } from '../../puertos/asignaciones.js';
 import type { ConsultasParaCerrar } from '../../puertos/cierres.js';
 import type { AuxiliarDeCostos } from '../../puertos/labores.js';
 import type { RepartosSinElCiclo } from '../../puertos/repartos.js';
+import type { ReferenciasDeAplicaciones } from '../../puertos/aplicaciones.js';
+import type { DevolucionesDeVariacion } from '../../puertos/devoluciones-de-variacion.js';
 import type { RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
 import type { ConsultasPlantaciones, RepositorioPlantaciones } from '../../puertos/repositorio-plantaciones.js';
 import { cicloExistente } from '../ciclos/dependencias-de-ciclos.js';
@@ -34,6 +36,8 @@ export interface DependenciasDeProduccion {
   /** Lectura de los activos de Activos fijos: dice si el de una plantación ya existía al empezar (carga inicial). */
   activosExistentes: ActivosExistentes;
   repartos: RepartosSinElCiclo;
+  devoluciones: DevolucionesDeVariacion;
+  referencias: Pick<ReferenciasDeAplicaciones, 'insumos'>;
 }
 
 /** La fecha del paso (hoy por omisión): ni futura ni en un período cerrado. */

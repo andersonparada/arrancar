@@ -98,7 +98,7 @@ export class EscenarioDelKardex {
       libroDeCompras: this.libroDeCompras,
       politicasDeObra: this.politicasDeObra,
       activosFijos: this.activosFijos,
-      politicaContable: { ajusteDeLoSalido: async () => null },
+      politicaContable: { deAjustes: async () => ({ ajusteDeLoSalido: null, ajusteDeLoProducido: null }) },
     };
   }
 

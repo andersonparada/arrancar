@@ -12,11 +12,6 @@ export interface RepositorioDeAplicaciones {
   guardarAnulacion(aplicacion: Aplicacion): Promise<void>;
   /** Lo recalculado que se llevó a variación (ciclo ya cerrado) y no está en el auxiliar, por movimiento, en centavos con signo. */
   variacionesDe(aplicacionId: string): Promise<Map<string, number>>;
-  /**
-   * Si un recálculo hecho con su ciclo cerrado pasó desde la variación a un ciclo que salió de él y nada lo ha
-   * regularizado. No cuentan las filas que compensan un ajuste ni las ya compensadas.
-   */
-  tieneRecalculoRepartido(aplicacionId: string): Promise<boolean>;
 }
 
 /** Lecturas para pantallas: devuelven datos planos con el dinero completo (el caso de uso lo recorta). */
@@ -111,17 +106,39 @@ export interface AjusteAVariacion {
   montoCentavos: number;
 }
 
+/** Qué revisar: el costo propio de unos movimientos y los repartos de unos documentos de costo. */
+export interface PedidoDeRecalculos {
+  movimientos: string[];
+  documentos: string[];
+}
+
+/** Algo que falta registrar, sin su monto: quien lo causó puede no ver los costos de Cultivos. */
+export interface RecalculoPorRegistrar extends InsumoAfectado {
+  /** El flete, la rebaja o el ajuste de un cierre; nulo si es el costo propio. */
+  documentoDeCostoId: string | null;
+  /** La del movimiento o la del documento. */
+  fecha: string;
+}
+
+export interface RecalculoHecho {
+  recalculoId: string;
+  tratamiento: 'al_ciclo' | 'a_variacion';
+  /** Solo para el evento. */
+  diferenciaCentavos: number;
+}
+
+export type AjusteDeRecalculo = AjusteAVariacion & { recalculoId: string };
+
 /** El recálculo de los insumos aplicados, que corre con funciones acotadas y no con la RLS del operador (S-1). */
 export interface RecalculosDeInsumos {
-  aplicacionesDe(movimientoIds: readonly string[]): Promise<InsumoAfectado[]>;
-  /** @returns cómo se trató la diferencia, o `null` si ya estaba registrada o la aplicación ya no existe. */
+  porRegistrar(pedido: PedidoDeRecalculos): Promise<RecalculoPorRegistrar[]>;
+  /** @returns lo registrado, o `null` si ya no falta nada o la aplicación ya no existe. */
   registrar(entrada: {
-    aplicacionId: string;
     movimientoId: string;
-    eventoId: string;
+    documentoDeCostoId: string | null;
+    eventoId: string | null;
     fecha: string;
-    diferenciaCentavos: number;
-  }): Promise<'al_ciclo' | 'a_variacion' | null>;
-  /** Lo que el recálculo `(movimiento, evento)` movió de la variación por ciclos nuevos de divisiones (a ella o desde ella). */
-  ajustesAVariacion(movimientoId: string, eventoId: string): Promise<AjusteAVariacion[]>;
+  }): Promise<RecalculoHecho | null>;
+  /** Lo que esos recálculos movieron de la variación por ciclos nuevos de divisiones (a ella o desde ella). */
+  ajustesDe(recalculoIds: readonly string[]): Promise<AjusteDeRecalculo[]>;
 }

@@ -115,6 +115,8 @@ export const cierresDeCiclo = esquemaCultivos.table('cierres_de_ciclo', columnas
   ...llaves(t),
   ...reglas(t),
   unique('cierres_de_ciclo_id_empresa_unico').on(t.id, t.empresaId),
+  // Destino de la llave de `deterioro_por_salida`.
+  unique('cierres_de_ciclo_id_empresa_localidad_unico').on(t.id, t.empresaId, t.localidadId),
   uniqueIndex('cierres_de_ciclo_uno_vigente_por_ciclo')
     .on(t.cicloId)
     .where(sql`${t.estado} = 'vigente'`),
