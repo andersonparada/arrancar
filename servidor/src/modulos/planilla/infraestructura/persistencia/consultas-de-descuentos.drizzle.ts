@@ -1,4 +1,5 @@
-import { and, asc, eq, or, isNull, lte, gte, sql } from 'drizzle-orm';
+import { documentosRepetidos } from './documentos-repetidos.drizzle.js';
+import { and, asc, eq, inArray, or, isNull, lte, gte, sql } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -7,6 +8,7 @@ import type { DescuentoDto, FiltroDeDescuentos } from '../../aplicacion/dto/desc
 import type {
   CasoDelFiniquito,
   ConceptoDelDescuento,
+  ConceptoElegible,
   ConsultasDeDescuentos,
   OrdenAnteLosFiniquitos,
   RelacionAnteElEmbargo,
@@ -14,6 +16,8 @@ import type {
 import { NATURALEZA_DE_CLASE, type ClaseDeDescuento } from '../../dominio/datos-de-descuento.js';
 import type { UbicacionDeDescuento } from '../../dominio/descuento-programado.js';
 import { sumasDeAbonosPorDescuento } from './abonos-de-descuentos.drizzle.js';
+import { diasDeRegistroDeLaEntrega, publicoSuSalida } from './correccion-de-anticipos.drizzle.js';
+import { condonados, entregasVigentes, seDevuelvenConElFiniquito } from './anexos-de-descuentos.drizzle.js';
 import { conceptos } from './conceptos.tablas.js';
 import { mapeadorDeDescuento } from './descuento.mapeador.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
@@ -37,15 +41,49 @@ async function descontadoPorDescuento(filas: readonly Fila[]): Promise<Map<strin
   return new Map(rows.map((fila) => [fila.descuento_id, aCentavos(fila.aprobado)]));
 }
 
+/** El beneficiario por su nombre; `null` sin él o si no se encontró. */
+function beneficiarioDe({ beneficiarioTerceroId: id }: Fila, nombres: ReadonlyMap<string, string>) {
+  const nombre = id ? nombres.get(id) : undefined;
+  return id && nombre ? { id, nombre } : null;
+}
+
+/** El nombre de cada beneficiario, de Terceros. */
+async function nombresDeBeneficiarios(filas: readonly Fila[]): Promise<Map<string, string>> {
+  const ids = filas.flatMap((fila) => (fila.beneficiarioTerceroId ? [fila.beneficiarioTerceroId] : []));
+  if (ids.length === 0) return new Map();
+  const encontrados = await transaccionEnCurso()
+    .select({ id: terceros.id, nombre: terceros.nombreMostrar })
+    .from(terceros)
+    .where(inArray(terceros.id, [...new Set(ids)]));
+  return new Map(encontrados.map(({ id, nombre }) => [id, nombre]));
+}
+
 async function aDtos(filas: readonly Fila[]): Promise<DescuentoDto[]> {
   const descontado = await descontadoPorDescuento(filas);
-  const abonos = await sumasDeAbonosPorDescuento(filas.map((fila) => fila.id));
-  return filas.map((fila) =>
-    mapeadorDeDescuento.aDto(fila, { descontado: descontado.get(fila.id) ?? 0, ...abonos.get(fila.id) }),
-  );
+  const ids = filas.map((fila) => fila.id);
+  const abonos = await sumasDeAbonosPorDescuento(ids);
+  const entregas = await entregasVigentes(ids);
+  const nombres = await nombresDeBeneficiarios(filas);
+  const dias = await diasDeRegistroDeLaEntrega(filas);
+  const conCondonacion = await condonados(ids);
+  return filas.map((fila) => {
+    const entrega = entregas.get(fila.id);
+    return {
+      ...mapeadorDeDescuento.aDto(fila, { descontado: descontado.get(fila.id) ?? 0, ...abonos.get(fila.id) }),
+      entregadoPor: entrega?.entregadoPor ?? null,
+      entregaPendiente: entrega !== undefined && entrega.entregadoPor === null,
+      beneficiario: beneficiarioDe(fila, nombres),
+      diaDeRegistroDeLaEntrega: dias.get(fila.id) ?? null,
+      condonado: conCondonacion.has(fila.id),
+    };
+  });
 }
 
 export class ConsultasDeDescuentosDrizzle implements ConsultasDeDescuentos {
+  documentosRepetidos = documentosRepetidos;
+  publicoSuSalida = publicoSuSalida;
+  seDevuelvenConElFiniquito = seDevuelvenConElFiniquito;
+
   async listar(filtro: FiltroDeDescuentos): Promise<DescuentoDto[]> {
     const filas = await transaccionEnCurso()
       .select()
@@ -119,6 +157,18 @@ export class ConsultasDeDescuentosDrizzle implements ConsultasDeDescuentos {
       .from(trabajadores)
       .where(eq(trabajadores.id, trabajadorId));
     return fila?.terceroId ?? null;
+  }
+
+  async conceptosElegibles(): Promise<ConceptoElegible[]> {
+    const naturalezas = Object.entries(NATURALEZA_DE_CLASE) as [ClaseDeDescuento, string][];
+    const filas = await transaccionEnCurso()
+      .select({ id: conceptos.id, nombre: conceptos.nombre, naturaleza: conceptos.naturaleza })
+      .from(conceptos)
+      .where(and(eq(conceptos.tipo, 'descuento'), eq(conceptos.activo, true)))
+      .orderBy(asc(conceptos.ordenEnRecibo), asc(conceptos.nombre));
+    return filas.flatMap(({ id, nombre, naturaleza }) =>
+      naturalezas.filter(([, deLaClase]) => deLaClase === naturaleza).map(([clase]) => ({ id, nombre, clase })),
+    );
   }
 
   async concepto(conceptoId: string): Promise<ConceptoDelDescuento | null> {

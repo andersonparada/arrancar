@@ -2,6 +2,7 @@ import { boolean, date, numeric, text, unique, uuid } from 'drizzle-orm/pg-core'
 import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
+import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import type { EstadoDeAbono, FormaDeAbono, TipoDeAbono } from '../../dominio/abonos/datos-de-abono.js';
 import { ALCANCE_DE_GRUPOS } from './alcance-de-grupos.js';
@@ -41,6 +42,9 @@ export const abonosYReintegros = esquemaPlanilla.table(
     estado: text().$type<EstadoDeAbono>().notNull().default('vigente'),
     fechaDeAnulacion: date({ mode: 'string' }),
     motivoDeAnulacion: text(),
+    /** Quién y cuándo pagó el reintegro por Bancos; en los anteriores a PL-8g los pagó quien los registró (§37.20). */
+    pagadoPor: uuid().references(() => usuarios.id),
+    fechaDePago: date({ mode: 'string' }),
     ...marcasDeTiempo,
     ...autoria,
   },

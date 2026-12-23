@@ -1,6 +1,8 @@
+import { ReintegroSinPermisoDePagar } from '../descuentos/errores-de-anticipos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import {
+  MENSAJE_DE_SEPARACION_DEL_REINTEGRO,
   ReintegroRequiereAprobacion,
   ReintegroSinAprobacionPendiente,
   ReintegroSinMedio,
@@ -9,6 +11,7 @@ import type { FormaDeAbono } from '../../../dominio/abonos/datos-de-abono.js';
 import type { DescuentoDto } from '../../dto/descuento.dto.js';
 import type { SolicitudDeReintegro } from '../../dto/reintegro.dto.js';
 import type { MovimientoCreado } from '../../puertos/puertos-de-pagos.js';
+import { losQueSeDevuelvenConElFiniquito } from '../descuentos/devolucion-con-el-finiquito.js';
 import type { DependenciasDeReintegros } from './dependencias-de-abonos.js';
 
 export interface PagoDelReintegro {
@@ -17,21 +20,26 @@ export interface PagoDelReintegro {
   novedadId: string | null;
   /** Lo que Bancos avisa sin bloquear. */
   avisos: string[];
+  /** Quien lo registra también lo pagó y la empresa solo avisa: queda el aviso y la auditoría. */
+  registraYPaga?: boolean;
 }
 
-interface Pedido {
+export interface Pedido {
   antes: DescuentoDto;
   solicitud: SolicitudDeReintegro;
   reintegroId: string;
   montoCentavos: number;
   fecha: string;
+  /** Tiene `planilla.descuentos.pagar_reintegros`: sin él solo puede dejarlo «por banco». */
+  puedePagar?: boolean;
 }
 
 /**
  * Cómo sale el dinero del reintegro, según `planilla.descuentos.forma_de_reintegro`: con la siguiente planilla (una novedad
  * que no es salario) o por Bancos (nota de débito o cheque no negociable con el concepto `reintegro_a_trabajador`). Sin
  * Bancos activo, siempre con la planilla. Si Bancos aplica su aprobación al pago, no se paga al momento: quien registra
- * puede elegir devolverlo con la planilla, que ya tiene su propia segunda persona.
+ * puede elegir devolverlo con la planilla, que ya tiene su propia segunda persona. Pagarlo en el acto es registrar y pagar:
+ * con la separación de funciones en `bloquear` solo queda «por banco».
  * @throws ReintegroSinMedio, ReintegroRequiereAprobacion o ReintegroSinAprobacionPendiente
  */
 export async function pagarElReintegro(
@@ -65,7 +73,13 @@ async function porLosBancos(
   pedido: Pedido,
 ): Promise<PagoDelReintegro> {
   const { forma, conLaPlanilla: pideLaPlanilla } = pedido.solicitud;
-  if (forma === undefined) throw new ReintegroSinMedio('Elija transferencia o cheque.', { campo: 'forma' });
+  // Donde se puede devolver con el finiquito, «con la planilla» se acepta siempre (§37.31, 4): lo controla su aprobación.
+  if (pideLaPlanilla && (await vaConElFiniquito(dependencias, operador, pedido.antes.id))) {
+    return conLaPlanilla(dependencias, operador, pedido);
+  }
+  exigirForma(forma);
+  if (forma === 'por_banco') return { forma, movimientoId: null, novedadId: null, avisos: [] };
+  if (pedido.puedePagar === false) throw new ReintegroSinPermisoDePagar();
   const orden = await ordenDelReintegro(dependencias, pedido);
   const tipo = forma === 'cheque' ? ('cheque' as const) : ('nota_de_debito' as const);
   const { beneficiario, montoCentavos, fecha } = orden;
@@ -75,12 +89,45 @@ async function porLosBancos(
     if (!aplica) throw new ReintegroSinAprobacionPendiente();
     return conLaPlanilla(dependencias, operador, pedido);
   }
-  if (aplica) throw new ReintegroRequiereAprobacion();
-  const salida =
-    forma === 'transferencia'
-      ? await transferir(dependencias, operador, { pedido, orden })
-      : await emitir(dependencias, operador, { pedido, orden });
-  return { forma, movimientoId: salida.movimientoId, novedadId: null, avisos: salida.avisos };
+  await exigirPagoEnElActo(dependencias, operador, aplica);
+  const salida = await ordenarElPago(dependencias, operador, { pedido, forma });
+  return { forma, movimientoId: salida.movimientoId, novedadId: null, avisos: salida.avisos, registraYPaga: true };
+}
+
+async function vaConElFiniquito(
+  dependencias: DependenciasDeReintegros,
+  operador: Operador,
+  descuentoId: string,
+): Promise<boolean> {
+  return (await losQueSeDevuelvenConElFiniquito(dependencias, operador, [descuentoId])).has(descuentoId);
+}
+
+function exigirForma<F extends string>(forma: F | undefined): asserts forma is F {
+  if (forma === undefined) throw new ReintegroSinMedio('Elija transferencia o cheque.', { campo: 'forma' });
+}
+
+/** Si Bancos aplica su aprobación manda ella; si no, la separación de funciones de la empresa. */
+async function exigirPagoEnElActo(
+  { politicas }: DependenciasDeReintegros,
+  operador: Operador,
+  aplicaBancos: boolean,
+): Promise<void> {
+  if (aplicaBancos) throw new ReintegroRequiereAprobacion();
+  if ((await politicas.separacionDeFunciones(operador)) === 'bloquear') {
+    throw new ReintegroRequiereAprobacion(MENSAJE_DE_SEPARACION_DEL_REINTEGRO);
+  }
+}
+
+/** La nota de débito o el cheque no negociable en Bancos. */
+export async function ordenarElPago(
+  dependencias: DependenciasDeReintegros,
+  operador: Operador,
+  { pedido, forma }: { pedido: Pedido; forma: 'transferencia' | 'cheque' },
+): Promise<MovimientoCreado> {
+  const orden = await ordenDelReintegro(dependencias, pedido);
+  return forma === 'transferencia'
+    ? transferir(dependencias, operador, { pedido, orden })
+    : emitir(dependencias, operador, { pedido, orden });
 }
 
 async function ordenDelReintegro({ consultas }: DependenciasDeReintegros, pedido: Pedido) {

@@ -1,3 +1,4 @@
+import { cargarAnticipo } from './planilla-anticipos-cargados.soporte.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import type { CuentaDePrueba } from './soporte/escenarios.js';
 import {
@@ -21,6 +22,22 @@ export const CONSTANCIA_DE_PRESTAMO = {
   constanciaNumero: 'P-001',
 };
 
+/** El papel que pide cada clase (§37.20, punto 11). */
+function constanciaDe(clase: string): Record<string, unknown> {
+  if (clase === 'deuda_con_el_patrono') return CONSTANCIA_DE_PRESTAMO;
+  if (clase.startsWith('embargo')) return {};
+  if (clase === 'anticipo') return {};
+  const constanciaTipo = clase === 'cuota_sindical' ? 'solicitud_del_sindicato' : 'autorizacion_del_trabajador';
+  return { constanciaTipo, constanciaFecha: '2026-03-01' };
+}
+
+/** Lo que un préstamo de tercero lleva siempre: la autorización escrita y su constancia. */
+export const VOLUNTARIO = {
+  autorizacionEscrita: true,
+  constanciaTipo: 'autorizacion_del_trabajador',
+  constanciaFecha: '2026-03-01',
+};
+
 export const prestamoDe = (escenario: EscenarioDePlanilla, cambios: Record<string, unknown> = {}) => ({
   trabajadorId: escenario.trabajadorId,
   clase: 'prestamo_de_tercero',
@@ -29,7 +46,7 @@ export const prestamoDe = (escenario: EscenarioDePlanilla, cambios: Record<strin
   montoTotal: '100.00',
   fechaDeInicio: '2026-03-02',
   autorizacionEscrita: true,
-  ...(cambios.clase === 'deuda_con_el_patrono' ? CONSTANCIA_DE_PRESTAMO : {}),
+  ...constanciaDe(String(cambios.clase ?? 'prestamo_de_tercero')),
   ...cambios,
 });
 
@@ -48,6 +65,7 @@ export const embargoDe = (escenario: EscenarioDePlanilla, cambios: Record<string
 });
 
 export async function crearDescuento(cliente: ClienteApi, cuerpo: Record<string, unknown>) {
+  if (cuerpo.clase === 'anticipo') return cargarAnticipo(cliente, cuerpo);
   const respuesta = await cliente.post(RUTA_DE_DESCUENTOS, cuerpo);
   if (respuesta.estado !== 201) throw new Error(`Descuento: ${respuesta.estado} ${JSON.stringify(respuesta.cuerpo)}`);
   return respuesta.cuerpo as { id: string; [campo: string]: unknown };

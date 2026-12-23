@@ -1,5 +1,5 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
-import type { FiltroDeReporte, FilaDeReporte } from '../dto/reporte.dto.js';
+import type { FiltroDeReporte, FiltroReservado, FilaDeReporte } from '../dto/reporte.dto.js';
 import type {
   PersonaDeContingencia,
   PoliticaDeContingencia,
@@ -50,6 +50,24 @@ export interface ConsultasDeReportes {
   veLaEmpresaEntera(): Promise<boolean>;
   isrRetenidoPorMes(filtro: FiltroDeReporte, criterio: CriterioDelMesDelIsr): Promise<LecturaDelIsr>;
   finiquitosDelPeriodo(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
+  descuentosCondonados(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
+  /** Condonaciones anuladas y descuentos anulados por error: se muestran aparte y no suman. */
+  anuladosPorError(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
+  registradoYPagadoPorLaMisma(filtro: FiltroReservado): Promise<FilaDeReporte[]>;
+  perdonadoOAnuladoPorLaMisma(filtro: FiltroReservado): Promise<FilaDeReporte[]>;
+  /** Anticipos entregados sin firma ni huella en el sistema (anteriores o cargados por Excel). */
+  anticiposSinConstancia(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
+  /** Reintegros y condonaciones sin pagar o sin tomar de personas con la relación terminada. */
+  deudasDeDescuentosDeQuienSeFue(filtro: FiltroReservado): Promise<FilaDeReporte[]>;
+  anticiposPorPagar(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
+  reintegrosPorPagar(filtro: FiltroReservado): Promise<FilaDeReporte[]>;
+  reintegrosSinTomar(filtro: FiltroReservado): Promise<FilaDeReporte[]>;
+  condonacionesSinTomar(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
+}
+
+export interface LectorDePoliticaDeAnticipos {
+  /** `planilla.anticipos.dias_por_pagar_para_avisar`. */
+  diasPorPagarParaAvisar(operador: Operador): Promise<number>;
 }
 
 /** Lee de la configuración el criterio del mes del ISR. */

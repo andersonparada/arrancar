@@ -3,18 +3,28 @@ import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/p
 import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import type { FormaDePagoDeAnticipo } from '../../../dominio/datos-de-descuento.js';
+import type { FormaDePagoDirecto } from '../../../dominio/datos-de-descuento.js';
 import { DescuentoProgramado } from '../../../dominio/descuento-programado.js';
-import { proyectarDescuento, type SolicitudDeAnticipo, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
-import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
+import {
+  proyectarDescuento,
+  type DescuentoDto,
+  type SolicitudDeAnticipo,
+  type VistaDeDescuentos,
+} from '../../dto/descuento.dto.js';
+import type { ConstanciaDeEntrega } from '../../../dominio/pagos/datos-de-pago.js';
+import type { InicioContable, PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
 import type { RegistroDeOperaciones } from '../../puertos/registro-de-operaciones.js';
 import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
 import { fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
-import { PagadorDeAnticipos } from './pagador-de-anticipos.js';
+import { registrarEntregaEnElActo } from './entrega-en-el-acto.js';
+import type { RepositorioDeEntregas } from '../../puertos/puertos-de-entregas.js';
+import { PagadorDeAnticipos, type AnticipoPagadoPor } from './pagador-de-anticipos.js';
+import type { PoliticasDePagos } from '../../puertos/puertos-de-pagos.js';
 import { exigirValesActivados } from './avisos-de-descuento.js';
 import { ejecutarUnaVez } from '../../operacion-idempotente.js';
 import { ubicacionDelDescuento } from './ubicacion-del-descuento.js';
 import { datosDeAnticipo, laCuota, montoDelAnticipo } from './datos-de-anticipo.js';
+import { fechasDeLaCorreccion } from './fechas-de-la-correccion.js';
 import { publicarAnticipoPagado } from './eventos-de-anticipos.js';
 import {
   dejarRastroDeRegistroYPago,
@@ -36,10 +46,21 @@ export interface DependenciasDeAnticipos extends DependenciasDeDescuentos {
   eventos: PublicadorEventos;
   operaciones: RegistroDeOperaciones;
   politicas: PoliticasDeAnticipos;
+  entregas: RepositorioDeEntregas;
+  inicioContable: InicioContable;
+  bancarizacion: Pick<PoliticasDePagos, 'umbralDeBancarizacion'>;
 }
 
 type Datos = { solicitud: SolicitudDeAnticipo; vista: VistaDeDescuentos };
-type Caso = Datos & { montoCentavos: number; fecha: string };
+type Caso = Datos & {
+  montoCentavos: number;
+  fecha: string;
+  fechaContable?: string;
+  entregadoEn?: Date;
+  /** Corrección de un anticipo cuyo efectivo ya salió de la caja: no se exige que Bancos esté apagado. */
+  salioDeLaCajaGeneral?: boolean;
+  corrigeDescuentoId?: string;
+};
 
 export class RegistrarAnticipo {
   constructor(private readonly dependencias: DependenciasDeAnticipos) {}
@@ -72,6 +93,27 @@ export class RegistrarAnticipo {
     );
   }
 
+  /**
+   * El anticipo correcto cuando el dinero de uno mal registrado salió a esta persona: se registra ya entregado, con su
+   * constancia, dentro de la transacción en curso. La separación de funciones no lo deja «por pagar»: el dinero ya salió;
+   * queda el aviso y el rastro `autorizar`. Guarda la fecha real de la entrega aunque su mes esté cerrado; la partida la
+   * lleva solo si es del mismo mes que la corrección y no es anterior al inicio contable (§37.23, 6; §37.25, 5). Si el
+   * original salió de la caja general se guarda en efectivo sin banco aunque Bancos ya esté activo (§37.27, 3): lo decide
+   * el caso de uso de la anulación, no viaja en la solicitud.
+   */
+  async entregarEnLaTransaccion(
+    operador: Operador,
+    datos: Datos & { salioDeLaCajaGeneral: boolean; corrigeDescuentoId: string },
+  ) {
+    const { solicitud, vista, salioDeLaCajaGeneral, corrigeDescuentoId } = datos;
+    const montoCentavos = montoDelAnticipo(solicitud.monto);
+    const hoy = await this.dependencias.reloj.hoy(operador);
+    const inicio = await this.dependencias.inicioContable.fecha(operador);
+    const fechas = fechasDeLaCorreccion(solicitud.fecha ?? hoy, { hoy, inicio });
+    const caso = { solicitud, vista, montoCentavos, salioDeLaCajaGeneral, corrigeDescuentoId, ...fechas };
+    return this.registrarYPagar(operador, caso, 'efectivo_sin_banco');
+  }
+
   private async registrar(operador: Operador, { solicitud, vista }: Datos) {
     const montoCentavos = montoDelAnticipo(solicitud.monto);
     const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
@@ -100,28 +142,50 @@ export class RegistrarAnticipo {
   }
 
   /** Con `avisar`: se registra y se paga en el mismo acto, con el aviso y el rastro `autorizar`. */
-  private async registrarYPagar(operador: Operador, caso: Caso, forma: FormaDePagoDeAnticipo) {
+  private async registrarYPagar(operador: Operador, caso: Caso, forma: FormaDePagoDirecto) {
     const { descuentos, consultas, auditoria, bancos } = this.dependencias;
     const nuevo = await this.armar(operador, { ...caso, porPagar: false });
-    const pagado = await new PagadorDeAnticipos(bancos, consultas).pagar(
+    const pagado = await new PagadorDeAnticipos(bancos, consultas, this.dependencias.bancarizacion).pagar(
       operador,
       ordenDe({ ...caso, forma }, nuevo.id.valor),
     );
     await descuentos.agregar(DescuentoProgramado.reconstruir({ ...nuevo.instantanea(), pago: pagado.pago }));
     const creado = await consultas.obtener(nuevo.id.valor);
-    await auditoria.registrar({
-      recurso: RECURSO_DE_DESCUENTOS,
-      registroId: creado.id,
-      accion: 'pagar',
-      anterior: creado,
-    });
-    const aviso = await dejarRastroDeRegistroYPago(auditoria, { operador, creado, motivo: caso.solicitud.motivo });
-    await publicarAnticipoPagado(this.dependencias, { operador, creado, pagado, montoCentavos: caso.montoCentavos });
+    await this.dejarLaEntrega(operador, { caso, creado, constancia: pagado.constancia });
+    const conBancosActivo = caso.salioDeLaCajaGeneral === true && (await bancos.estaActivo(operador));
+    const rastro = { operador, creado, motivo: caso.solicitud.motivo, conBancosActivo };
+    const aviso = await dejarRastroDeRegistroYPago(auditoria, rastro);
+    await this.informarElPago(operador, { caso, creado, pagado });
     return {
       descuento: proyectarDescuento(creado, caso.vista),
       avisos: pagado.avisos,
       advertencias: [aviso, ...pagado.advertencias],
     };
+  }
+
+  private informarElPago(
+    operador: Operador,
+    { caso, creado, pagado }: { caso: Caso; creado: DescuentoDto; pagado: AnticipoPagadoPor },
+  ): Promise<void> {
+    const { montoCentavos, fechaContable, corrigeDescuentoId } = caso;
+    const correccion = { ...(fechaContable && { fechaContable }), ...(corrigeDescuentoId && { corrigeDescuentoId }) };
+    return publicarAnticipoPagado(this.dependencias, { operador, creado, pagado, montoCentavos, ...correccion });
+  }
+
+  /** La entrega del efectivo, si lo hubo, y el pago en la auditoría. */
+  private async dejarLaEntrega(
+    operador: Operador,
+    { caso, creado, constancia }: { caso: Caso; creado: DescuentoDto; constancia: ConstanciaDeEntrega | null },
+  ): Promise<void> {
+    const { montoCentavos, entregadoEn } = caso;
+    const entrega = { operador, creado, montoCentavos, constancia, ...(entregadoEn && { entregadoEn }) };
+    await registrarEntregaEnElActo(this.dependencias.entregas, entrega);
+    await this.dependencias.auditoria.registrar({
+      recurso: RECURSO_DE_DESCUENTOS,
+      registroId: creado.id,
+      accion: 'pagar',
+      anterior: creado,
+    });
   }
 
   /** El descuento del anticipo, con la ubicación de la ficha y el concepto de anticipos. */
@@ -149,10 +213,8 @@ export class RegistrarAnticipo {
 }
 
 /** Lo que se le pide al pagador: el anticipo, su monto y fecha, y el descuento como documento de origen. */
-const ordenDe = (
-  caso: { solicitud: SolicitudDeAnticipo; forma: FormaDePagoDeAnticipo; montoCentavos: number; fecha: string },
-  documentoId: string,
-) => ({
+const ordenDe = (caso: Caso & { forma: FormaDePagoDirecto }, documentoId: string) => ({
+  dineroYaSalio: caso.salioDeLaCajaGeneral === true,
   solicitud: { ...caso.solicitud, forma: caso.forma },
   monto: caso.montoCentavos,
   fecha: caso.fecha,

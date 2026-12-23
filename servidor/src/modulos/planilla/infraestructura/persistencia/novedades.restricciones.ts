@@ -36,6 +36,12 @@ export function indicesDeNovedad(t: Columnas) {
       .where(sql`${t.estado} = 'vigente' and ${t.documentoDeOrigenId} is not null`),
     index('novedades_trabajador_idx').on(t.trabajadorId, t.fecha),
     index('novedades_grupo_idx').on(t.grupoDePagoId, t.fecha),
+    index('novedades_de_descuentos_vigentes_idx')
+      .on(t.empresaId, t.trabajadorId)
+      .where(sql`${t.origen} = 'descuentos' and ${t.estado} = 'vigente'`),
+    index('novedades_documento_de_origen_idx')
+      .on(t.documentoDeOrigenId)
+      .where(sql`${t.origen} = 'descuentos'`),
     index('novedades_planilla_idx')
       .on(t.planillaId)
       .where(sql`${t.planillaId} is not null`),

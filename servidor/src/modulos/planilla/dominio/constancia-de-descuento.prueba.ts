@@ -90,10 +90,21 @@ describe('subtipo, constancia y plan en las demás clases', () => {
   const otro = (cambios: Partial<DatosDeDescuento>) =>
     deuda({ clase: 'otro_voluntario', subtipoDeDeuda: null, constancia: null, ...cambios });
 
-  it('solo la deuda lleva subtipo, y las demás clases no llevan constancia', () => {
-    expect(() => validarConstanciaYPlan(otro({}))).not.toThrow();
+  it('solo la deuda lleva subtipo, y el embargo no lleva constancia', () => {
+    const embargo = otro({ clase: 'embargo_comun' });
+    expect(() => validarConstanciaYPlan(embargo)).not.toThrow();
+    expect(() => validarConstanciaYPlan({ ...embargo, constancia: constancia() })).toThrow(DescuentoInvalido);
     expect(() => validarConstanciaYPlan(otro({ subtipoDeDeuda: 'danos' }))).toThrow(DescuentoInvalido);
-    expect(() => validarConstanciaYPlan(otro({ constancia: constancia() }))).toThrow(DescuentoInvalido);
+  });
+
+  it.each([
+    ['cuota_sindical', 'solicitud_del_sindicato'],
+    ['prestamo_de_tercero', 'autorizacion_del_trabajador'],
+    ['otro_voluntario', 'autorizacion_del_trabajador'],
+  ] as const)('%s exige su constancia', (clase, tipo) => {
+    expect(() => validarConstanciaYPlan(otro({ clase, constancia: constancia({ tipo }) }))).not.toThrow();
+    expect(() => validarConstanciaYPlan(otro({ clase }))).toThrow(ConstanciaObligatoria);
+    expect(() => validarConstanciaYPlan(otro({ clase, constancia: constancia() }))).toThrow(ConstanciaObligatoria);
   });
 
   it('el anticipo puede llevar el documento firmado y siempre lleva los períodos de su plan (5 o más)', () => {

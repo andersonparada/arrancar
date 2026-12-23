@@ -1,3 +1,4 @@
+import { avisoDeDocumentoRepetido } from './avisos-de-documento.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
@@ -16,8 +17,8 @@ import {
 } from '../../dto/descuento.dto.js';
 import { avisoDeInicioLejano, exigirValesActivados } from './avisos-de-descuento.js';
 import { informarDeudaPorDanos, type DependenciasDeDeudaPorDanos } from './deuda-por-danos.js';
-import { publicarAnticipoYaEntregado, type DependenciasDeEventosDeAnticipos } from './eventos-de-anticipos.js';
-import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
+import { AVISO_DE_CARGA_INICIAL, entregaAnteriorDe } from './carga-inicial.js';
+import type { InicioContable, PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
 import {
   conceptoDelDescuento,
   datosDeDescuento,
@@ -29,14 +30,14 @@ import {
 } from './dependencias-de-descuentos.js';
 
 /**
- * Lo que crear un descuento necesita además de lo común: informar a Contabilidad los anticipos que ya estaban entregados y
- * la política de los anticipos (períodos mínimos del plan).
+ * Lo que crear un descuento necesita además de lo común: la política de los anticipos (períodos mínimos del plan), el
+ * inicio de la contabilidad (carga de saldos) y lo de las deudas por daños.
  */
 export type DependenciasDeCreacionDeDescuentos = DependenciasDeDescuentos &
-  DependenciasDeEventosDeAnticipos &
   DependenciasDeDeudaPorDanos & {
     politicas: Pick<PoliticasDeAnticipos, 'periodosMinimos' | 'diasDeInicioLejano' | 'valesDelPeriodo'>;
     reloj: Reloj;
+    inicioContable: InicioContable;
   };
 
 /** El descuento creado y, si hace falta, lo que quien lo registra debe tener presente. */
@@ -46,10 +47,12 @@ export class CrearDescuento {
   constructor(private readonly dependencias: DependenciasDeCreacionDeDescuentos) {}
 
   /**
-   * Registra un descuento programado (embargo, anticipo ya entregado, préstamo de tercero, cuota sindical u otro
-   * voluntario). La localidad y el grupo salen de la ficha de la persona. Queda en la auditoría.
+   * Registra un descuento programado (embargo, préstamo de tercero, cuota sindical u otro voluntario). Un anticipo ya
+   * entregado solo entra como carga de saldos, con la fecha de su entrega (Excel), y no publica salida de dinero. La
+   * localidad y el grupo salen de la ficha de la persona. Queda en la auditoría.
    * @throws MontosSinPermiso, EmbargosSinPermiso, EmbargoSinBeneficiario (todo embargo nuevo lo exige), ConceptoNoSirveParaElDescuento, TrabajadorSinCondicionParaElDescuento,
-   *   RecursoNoEncontrado (persona o beneficiario), DescuentoInvalido o DescuentoSinAutorizacion.
+   *   RecursoNoEncontrado (persona o beneficiario), AnticipoSoloDesdeAnticipos, DescuentoInvalido o
+   *   DescuentoSinAutorizacion.
    */
   ejecutar(
     operador: Operador,
@@ -80,12 +83,13 @@ export class CrearDescuento {
     });
     await this.informar(operador, creado);
     const lejano = await avisoDeInicioLejano(this.dependencias, operador, creado.fechaDeInicio);
-    return { ...proyectarDescuento(creado, vista), advertencias: [...avisos, ...lejano] };
+    const repetido = await avisoDeDocumentoRepetido(consultas, creado);
+    const carga = creado.fechaDeEntregaAnterior ? [AVISO_DE_CARGA_INICIAL] : [];
+    return { ...proyectarDescuento(creado, vista), advertencias: [...avisos, ...lejano, ...repetido, ...carga] };
   }
 
-  /** Lo que Contabilidad debe saber: el anticipo ya entregado y la deuda por daños. */
+  /** Lo que Contabilidad debe saber: la deuda por daños. El anticipo cargado como saldo entra en la apertura. */
   private async informar(operador: Operador, creado: DescuentoDto): Promise<void> {
-    await publicarAnticipoYaEntregado(this.dependencias, { operador, creado });
     const montoCentavos = aCentavos(creado.montoTotal ?? '0');
     await informarDeudaPorDanos(this.dependencias, { operador, descuento: creado, montoCentavos });
   }
@@ -95,7 +99,8 @@ export class CrearDescuento {
     operador: Operador,
     { solicitud, hoy }: { solicitud: SolicitudDeDescuento; hoy: string },
   ): Promise<DescuentoProgramado> {
-    const { consultas, politicas } = this.dependencias;
+    const { consultas, politicas, inicioContable } = this.dependencias;
+    const entregaAnterior = await entregaAnteriorDe(inicioContable, { operador, solicitud, hoy });
     await exigirValesActivados(politicas, operador, solicitud.forma === 'vale_del_periodo');
     const conceptoId = await conceptoDelDescuento(consultas, solicitud);
     const ubicacion = await this.ubicar(solicitud, hoy);
@@ -107,6 +112,7 @@ export class CrearDescuento {
     return DescuentoProgramado.crear(Identificador.desde(operador.empresaId), {
       datos: datosDeDescuento(solicitud, conceptoId, periodos),
       ubicacion,
+      entregaAnterior,
     });
   }
 

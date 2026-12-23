@@ -1,3 +1,7 @@
+import { PoliticasDePagosEnConfiguracion } from '../infraestructura/politicas-de-pagos-en-configuracion.js';
+import { lectorDeCifras } from './cifras.js';
+import { PagarReintegro } from '../aplicacion/casos-uso/abonos/pagar-reintegro.js';
+import type { Reloj } from '../../core/compartido/aplicacion/reloj.js';
 export { permisosDeDescuentos } from '../permisos-de-descuentos.js';
 import { PoliticaDeTrabajadoresEnConfiguracion } from '../infraestructura/politica-de-trabajadores-en-configuracion.js';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -10,13 +14,19 @@ import { AnularAbono } from '../aplicacion/casos-uso/abonos/anular-abono.js';
 import { ListarAbonos } from '../aplicacion/casos-uso/abonos/listar-abonos.js';
 import { RegistrarAbono } from '../aplicacion/casos-uso/abonos/registrar-abono.js';
 import { AnularDescuento } from '../aplicacion/casos-uso/descuentos/anular-descuento.js';
+import { InicioContableEnMediador } from '../infraestructura/inicio-contable-en-mediador.js';
 import { CrearDescuento } from '../aplicacion/casos-uso/descuentos/crear-descuento.js';
-import type { DependenciasDeDescuentos } from '../aplicacion/casos-uso/descuentos/dependencias-de-descuentos.js';
 import { ListarDescuentosParaExcel } from '../aplicacion/casos-uso/descuentos/listar-descuentos-para-excel.js';
 import { EditarDescuento } from '../aplicacion/casos-uso/descuentos/editar-descuento.js';
-import { ListarDescuentos, ObtenerDescuento } from '../aplicacion/casos-uso/descuentos/listar-y-obtener-descuentos.js';
+import {
+  ListarConceptosElegibles,
+  ListarDescuentos,
+  ObtenerDescuento,
+} from '../aplicacion/casos-uso/descuentos/listar-y-obtener-descuentos.js';
 import { RegistrarAnticipo } from '../aplicacion/casos-uso/descuentos/registrar-anticipo.js';
 import { PlanDelAnticipo } from '../aplicacion/casos-uso/descuentos/plan-del-anticipo.js';
+import { AnularCondonacion } from '../aplicacion/casos-uso/descuentos/anular-condonacion.js';
+import { ListarCondonaciones } from '../aplicacion/casos-uso/descuentos/listar-condonaciones.js';
 import { PagarAnticipo } from '../aplicacion/casos-uso/descuentos/pagar-anticipo.js';
 import { TerminarDescuento } from '../aplicacion/casos-uso/descuentos/terminar-descuento.js';
 import { intercambioDeDescuentos } from './descuentos-excel.js';
@@ -35,9 +45,21 @@ import { ConsultasDeDescuentosDrizzle } from '../infraestructura/persistencia/co
 import { PoliticasDeAnticiposEnConfiguracion } from '../infraestructura/politicas-de-anticipos-en-configuracion.js';
 import { RepositorioDeAbonosDrizzle } from '../infraestructura/persistencia/repositorio-de-abonos.drizzle.js';
 import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/registro-de-operaciones.drizzle.js';
+import { RepositorioDeEntregasDrizzle } from '../infraestructura/persistencia/repositorio-de-entregas.drizzle.js';
 import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/repositorio-de-descuentos.drizzle.js';
 
 type ConBancos = ReturnType<typeof dependenciasDeDescuentos>['conBancos'];
+type Comunes = ReturnType<typeof dependenciasDeDescuentos>['comunes'];
+
+/** Las novedades que Planilla pone al condonar o reintegrar. */
+function novedadesDeDescuentos(reloj: Reloj) {
+  const sembrar = new SembrarConceptosDeLey(new RepositorioConceptosDrizzle());
+  return new NovedadesDeDescuentosDrizzle(
+    reloj,
+    (operador) => sembrar.ejecutar(operador),
+    (operador) => new PoliticaDeTrabajadoresEnConfiguracion().finiquitoHabilitado(operador),
+  );
+}
 
 /** Lo que comparten todos los casos de uso de los descuentos: la base y, para los que pagan o informan, Bancos y los eventos. */
 function dependenciasDeDescuentos() {
@@ -47,21 +69,20 @@ function dependenciasDeDescuentos() {
     auditoria: compartidas.auditoria,
     descuentos: new RepositorioDeDescuentosDrizzle(),
     consultas: new ConsultasDeDescuentosDrizzle(),
+    finiquito: new PoliticaDeTrabajadoresEnConfiguracion(),
   };
-  const sembrar = new SembrarConceptosDeLey(new RepositorioConceptosDrizzle());
   const conBancos = {
     ...comunes,
     condonaciones: new RepositorioDeCondonacionesDrizzle(),
-    novedadesDeDescuentos: new NovedadesDeDescuentosDrizzle(
-      compartidas.reloj,
-      (operador) => sembrar.ejecutar(operador),
-      (operador) => new PoliticaDeTrabajadoresEnConfiguracion().finiquitoHabilitado(operador),
-    ),
+    entregas: new RepositorioDeEntregasDrizzle(),
+    novedadesDeDescuentos: novedadesDeDescuentos(compartidas.reloj),
+    bancarizacion: new PoliticasDePagosEnConfiguracion(lectorDeCifras),
     bancos: new OrdenesABancosEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
     reloj: compartidas.reloj,
     periodos: new PeriodosContablesEnMediador(),
     eventos: compartidas.publicadorDeEventos,
     politicas: new PoliticasDeAnticiposEnConfiguracion(),
+    inicioContable: new InicioContableEnMediador(),
   };
   return { comunes, conBancos };
 }
@@ -77,9 +98,9 @@ export function rutasDeDescuentosComponidas(): FastifyPluginAsyncZod {
   };
 }
 
-function rutasDeLosDescuentos(comunes: DependenciasDeDescuentos, conBancos: ConBancos) {
-  const { eventos, bancos, politicas, reloj } = conBancos;
-  const crear = new CrearDescuento({ ...comunes, eventos, bancos, politicas, reloj });
+function rutasDeLosDescuentos(comunes: Comunes, conBancos: ConBancos) {
+  const { eventos, politicas, reloj, inicioContable } = conBancos;
+  const crear = new CrearDescuento({ ...comunes, eventos, politicas, reloj, inicioContable });
   const listar = new ListarDescuentosParaExcel({
     ...comunes,
     personas: new ConsultasDeTrabajadoresParaExcel(),
@@ -100,19 +121,27 @@ function controladorDeAbonos(conBancos: ConBancos) {
     anular: new AnularAbono(dependencias),
     registrarReintegro: new RegistrarReintegro(dependencias),
     anularReintegro: new AnularReintegro(dependencias),
+    pagarReintegro: new PagarReintegro({ ...dependencias, separacion: new PoliticasDeAnticiposEnConfiguracion() }),
   });
 }
 
-function controladorDeDescuentos(comunes: DependenciasDeDescuentos, conBancos: ConBancos, crear: CrearDescuento) {
+function controladorDeDescuentos(comunes: Comunes, conBancos: ConBancos, crear: CrearDescuento) {
+  const registrar = new RegistrarAnticipo({ ...conBancos, operaciones: new RegistroDeOperacionesDrizzle() });
   return new DescuentosControlador({
     listar: new ListarDescuentos(comunes),
     obtener: new ObtenerDescuento(comunes),
+    conceptosElegibles: new ListarConceptosElegibles(comunes),
     crear,
     editar: new EditarDescuento({ ...conBancos }),
     terminar: new TerminarDescuento({ ...conBancos }),
-    anular: new AnularDescuento(conBancos),
+    anular: new AnularDescuento({
+      ...conBancos,
+      entregarAnticipo: (operador, datos) => registrar.entregarEnLaTransaccion(operador, datos),
+    }),
+    anularCondonacion: new AnularCondonacion(conBancos),
+    condonaciones: new ListarCondonaciones(conBancos),
     plan: new PlanDelAnticipo(conBancos),
-    anticipo: new RegistrarAnticipo({ ...conBancos, operaciones: new RegistroDeOperacionesDrizzle() }),
+    anticipo: registrar,
     pagarAnticipo: new PagarAnticipo({ ...conBancos, operaciones: new RegistroDeOperacionesDrizzle() }),
   });
 }

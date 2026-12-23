@@ -1,3 +1,4 @@
+import { anticiposPorPagarSinAsignar } from './anticipos-sin-asignar.drizzle.js';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -15,6 +16,14 @@ import { planillas } from './planillas.tablas.js';
 import { recibos } from './recibos.tablas.js';
 import { retirosDeEfectivo } from './retiros-de-efectivo.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
+
+/** Lo repartido de un retiro, de toda la empresa (`planilla.repartido_del_retiro`). */
+async function repartidoEnElRetiro(retiroId: string) {
+  const { rows } = await transaccionEnCurso().execute<{ a_recibos: string; a_anticipos: string }>(
+    sql`select a_recibos, a_anticipos from planilla.repartido_del_retiro(${retiroId}::uuid)`,
+  );
+  return { recibos: aCentavos(rows[0]?.a_recibos ?? '0'), anticipos: aCentavos(rows[0]?.a_anticipos ?? '0') };
+}
 
 /** Lee pagos, retiros y recibos con la seguridad por empresa, localidad y grupo (RLS) de la base. */
 export class ConsultasDePagosDrizzle implements ConsultasDePagos {
@@ -162,26 +171,34 @@ export class ConsultasDePagosDrizzle implements ConsultasDePagos {
          where r.vigente and r.estado_de_pago = 'pendiente' and r.neto > 0 and p.estado = 'aprobada'
            for update of r
       ) pendientes`);
+    return aCentavos(respuesta.rows[0]?.total ?? '0') + (await anticiposPorPagarSinAsignar());
+  }
+
+  anticiposPorPagarRegistradosPor(usuarioIds: readonly string[]): Promise<number> {
+    return anticiposPorPagarSinAsignar(usuarioIds);
+  }
+
+  /** Lo apartado se mide de toda la empresa (`repartido_del_retiro`): las entregas solo muestran lo que la persona ve. */
+  async sinRepartirEnRetirosAbiertos(): Promise<number> {
+    const respuesta = await transaccionEnCurso().execute<{ total: string }>(sql`
+      select coalesce(sum(e.monto - r.a_recibos - r.a_anticipos), 0)::numeric(14,2)::text as total
+        from planilla.retiros_de_efectivo e
+        cross join lateral planilla.repartido_del_retiro(e.id) r
+       where e.estado = 'abierto'`);
     return aCentavos(respuesta.rows[0]?.total ?? '0');
   }
 
-  async sinRepartirEnRetirosAbiertos(): Promise<number> {
-    const respuesta = await transaccionEnCurso().execute<{ total: string }>(sql`
-      select coalesce(sum(e.monto - coalesce((
-        select sum(pg.monto) from planilla.pagos pg where pg.retiro_id = e.id and pg.estado = 'vigente'), 0)), 0)
-        ::numeric(14,2)::text as total
-      from planilla.retiros_de_efectivo e where e.estado = 'abierto'`);
-    return aCentavos(respuesta.rows[0]?.total ?? '0');
+  async anticiposDelRetiro(retiroId: string): Promise<number> {
+    return (await repartidoEnElRetiro(retiroId)).anticipos;
   }
 
   async repartidoDe(retiroIds: readonly string[]): Promise<Map<string, number>> {
-    if (retiroIds.length === 0) return new Map();
-    const filas = await transaccionEnCurso()
-      .select({ retiroId: pagos.retiroId, total: sql<string>`sum(${pagos.monto})::numeric(14,2)::text` })
-      .from(pagos)
-      .where(and(inArray(pagos.retiroId, [...retiroIds]), eq(pagos.estado, 'vigente')))
-      .groupBy(pagos.retiroId);
-    return new Map(filas.map(({ retiroId, total }) => [retiroId ?? '', aCentavos(total)]));
+    const totales = new Map<string, number>();
+    for (const retiroId of retiroIds) {
+      const { recibos: aRecibos, anticipos } = await repartidoEnElRetiro(retiroId);
+      totales.set(retiroId, aRecibos + anticipos);
+    }
+    return totales;
   }
 
   /** Los trabajadores que comparten banco y cuenta con otro de la empresa (`planilla.trabajadores_con_cuenta_repetida`). */

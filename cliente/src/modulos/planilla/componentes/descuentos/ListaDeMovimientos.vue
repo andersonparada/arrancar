@@ -1,16 +1,16 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends Movimiento">
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
-import type { Abono } from '../../servicios/descuentos.tipos';
+import type { Movimiento } from '../../composables/descuentos/movimiento';
 
-/** Los abonos o los reintegros de un descuento, con la anulación (y su motivo) dentro de la fila. */
+/** Los abonos, los reintegros o las condonaciones de un descuento, con la anulación (y su motivo) dentro de la fila. */
 defineProps<{
-  movimientos: Abono[];
+  movimientos: T[];
   etiqueta: string;
   /** Lo que dice cada fila: fecha, monto y por dónde se movió el dinero. */
-  textoDe: (movimiento: Abono) => string;
+  textoDe: (movimiento: T) => string;
   puedeAnular: boolean;
   anulando: string | null;
   /** Qué pasa al anular, para que se sepa antes. */
@@ -41,7 +41,7 @@ const motivo = defineModel<string>({ required: true });
       </div>
       <p class="text-xs text-tierra-600 dark:text-tierra-300">
         {{
-          movimiento.estado === 'anulado'
+          movimiento.estado === 'anulado' && movimiento.motivoDeAnulacion
             ? `Anulado el ${formatearFecha(movimiento.fechaDeAnulacion)}: ${movimiento.motivoDeAnulacion}`
             : movimiento.motivo
         }}

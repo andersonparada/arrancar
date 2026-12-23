@@ -11,13 +11,16 @@ import {
   REINTEGRO_PIDE_APROBACION,
   datosDelReintegro,
   erroresDeReintegro,
+  exitoAlAnularReintegro,
   reintegroCerrado,
   reintegroNuevo,
   resumenDelReintegro,
+  sePuedePasarAlFiniquito,
   type EdicionDeReintegro,
 } from './reintegro-de-descuento';
 import { usarAnulacionDeAbono } from './usar-anulacion-de-abono';
 import { usarListaDeAbonos } from './usar-lista-de-abonos';
+import { usarPagoDeReintegro } from './usar-pago-de-reintegro';
 
 type Medios = ReturnType<typeof usarMediosDePago>;
 
@@ -34,7 +37,10 @@ const medioElegido = (medios: Medios, edicion: EdicionDeReintegro): string | und
   return opciones.find((opcion) => opcion.valor === elegido)?.texto;
 };
 
-const nuevoPara = (medios: Medios, datos: { descuento: Descuento; persona: string; porBancos: boolean }) =>
+const nuevoPara = (
+  medios: Medios,
+  datos: { descuento: Descuento; persona: string; porBancos: boolean; puedePagar: boolean },
+) =>
   reintegroNuevo({
     ...datos,
     cuentaBancariaId: unicaOpcion(medios.opcionesDeCuentas.value),
@@ -74,21 +80,29 @@ function usarRegistro(edicion: Ref<EdicionDeReintegro>, medios: Medios, alTermin
   return { formulario, guardar };
 }
 
-function usarAnulacion(edicion: Ref<EdicionDeReintegro>, alTerminar: (exito: string) => Promise<void>) {
+function usarAnulacion(
+  edicion: Ref<EdicionDeReintegro>,
+  estadoDe: (id: string) => string | undefined,
+  alTerminar: (exito: string) => Promise<void>,
+) {
   const avisos = usarAvisos();
+  let estado: string | undefined;
   return usarAnulacionDeAbono({
     edicion,
-    anularEnElServidor: (descuentoId, id, motivo) => apiDescuentos.anularReintegro(descuentoId, id, motivo),
+    anularEnElServidor: (descuentoId, id, motivo) => {
+      estado = estadoDe(id);
+      return apiDescuentos.anularReintegro(descuentoId, id, motivo);
+    },
     alTerminar: async (respuesta) => {
       mostrarAdvertencias(avisos, respuesta?.advertencias);
-      await alTerminar('Reintegro anulado: el saldo del descuento volvió a bajar.');
+      await alTerminar(exitoAlAnularReintegro(estado, sePuedePasarAlFiniquito(edicion.value)));
     },
   });
 }
 
 /** Abrir la ventana limpia, con el medio de la empresa ya elegido si hay uno solo. */
 function usarApertura(
-  contexto: Pick<Contexto, 'nombreDe'>,
+  contexto: Pick<Contexto, 'nombreDe'> & { puedePagar: boolean },
   medios: Medios,
   ventana: { edicion: Ref<EdicionDeReintegro>; limpiar: () => void; cargar: () => Promise<void> },
 ) {
@@ -97,13 +111,35 @@ function usarApertura(
     ventana.limpiar();
     const persona = contexto.nombreDe(descuento.trabajadorId) || 'la persona';
     const porBancos = medios.bancosActivo && reintegroPorBancos;
-    ventana.edicion.value = nuevoPara(medios, { descuento, persona, porBancos });
+    const { puedePagar } = contexto;
+    ventana.edicion.value = nuevoPara(medios, { descuento, persona, porBancos, puedePagar });
     await ventana.cargar();
   };
 }
 
+/** Lo de anular un reintegro, con los nombres que usa la ventana. */
+const deAnulacion = (anulacion: ReturnType<typeof usarAnulacion>) => ({
+  anulacion: anulacion.formulario,
+  anulando: anulacion.anulando,
+  motivoDeAnulacion: anulacion.motivo,
+  anular: anulacion.anular,
+  empezarAnulacion: anulacion.empezar,
+  cancelarAnulacion: anulacion.cancelar,
+});
+
+/** Deja la ventana como recién abierta. */
+function limpiarVentana(partes: {
+  registro: ReturnType<typeof usarRegistro>;
+  anulacion: ReturnType<typeof usarAnulacion>;
+  lista: ReturnType<typeof usarListaDeAbonos>;
+}): void {
+  partes.registro.formulario.errores.value = {};
+  partes.anulacion.cancelar();
+  partes.lista.abonos.value = [];
+}
+
 /** Los reintegros de un descuento: ver los que hay, registrar otro y anular uno con su motivo. */
-export function usarReintegros({ nombreDe, recargar }: Contexto, medios: Medios) {
+export function usarReintegros({ nombreDe, recargar, puedePagar }: Contexto & { puedePagar: boolean }, medios: Medios) {
   const avisos = usarAvisos();
   const edicion = ref<EdicionDeReintegro>(reintegroCerrado());
   const lista = usarListaDeAbonos(edicion, 'reintegro');
@@ -113,20 +149,17 @@ export function usarReintegros({ nombreDe, recargar }: Contexto, medios: Medios)
     await recargar();
     await lista.cargar();
   }
-  const anulacion = usarAnulacion(edicion, despues);
+  const estadoDe = (id: string) => lista.abonos.value.find((abono) => abono.id === id)?.estado;
+  const anulacion = usarAnulacion(edicion, estadoDe, despues);
   const registro = usarRegistro(edicion, medios, despues);
-  const limpiar = (): void => {
-    registro.formulario.errores.value = {};
-    anulacion.cancelar();
-    lista.abonos.value = [];
-  };
-  const abrir = usarApertura({ nombreDe }, medios, { edicion, limpiar, cargar: lista.cargar });
+  const limpiar = (): void => limpiarVentana({ registro, anulacion, lista });
+  const abrir = usarApertura({ nombreDe, puedePagar }, medios, { edicion, limpiar, cargar: lista.cargar });
+  const pago = usarPagoDeReintegro({ ventana: edicion, medios, alTerminar: despues });
 
   return {
-    ...{ edicion, reintegros: lista.abonos, cargando: lista.cargando, registro: registro.formulario, abrir },
-    ...{ anulacion: anulacion.formulario, anulando: anulacion.anulando, motivoDeAnulacion: anulacion.motivo },
-    ...{ guardar: registro.guardar, anular: anulacion.anular, empezarAnulacion: anulacion.empezar },
-    cancelarAnulacion: anulacion.cancelar,
+    ...{ pago, puedePagar, edicion, abrir, reintegros: lista.abonos, cargando: lista.cargando },
+    ...{ registro: registro.formulario, guardar: registro.guardar },
+    ...deAnulacion(anulacion),
     cerrar: () => (edicion.value = reintegroCerrado()),
   };
 }

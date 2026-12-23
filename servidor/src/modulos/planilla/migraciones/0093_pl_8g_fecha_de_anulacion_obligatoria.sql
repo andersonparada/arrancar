@@ -1,0 +1,1 @@
+ALTER TABLE "planilla"."descuentos_programados" ADD CONSTRAINT "descuentos_fecha_de_anulacion" CHECK (("planilla"."descuentos_programados"."estado" = 'anulado') = ("planilla"."descuentos_programados"."fecha_de_anulacion" is not null));

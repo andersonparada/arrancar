@@ -79,6 +79,8 @@ export interface AvisoDeRecibo {
   causa?: string;
   /** Con `cuota_del_mes_con_faltante`: lo que falta de la cuota; no llega sin ver embargos o montos. */
   monto?: string;
+  /** A qué ficha ir para corregir lo que dice el aviso. */
+  enlace?: { trabajadorId: string };
 }
 
 /** Lo que un embargo del finiquito tomó de cada fuente, en texto de dinero. */
@@ -168,6 +170,8 @@ export interface PersonaSinRecibo {
   codigo: string;
   /** La fecha que explica el motivo: la de fin de la relación que hay que liquidar primero. */
   fecha?: string;
+  /** Por qué quedó fuera y qué hacer; sin él, no tenía nada que pagar. */
+  aviso?: string;
 }
 
 /** Lo que responde calcular: la planilla con sus totales y quienes quedaron sin recibo. */
@@ -190,6 +194,8 @@ export interface DatosDeAnulacion {
 export interface DatosDeAjusteDeLinea {
   monto: string;
   motivo: string;
+  /** Número o fecha del papel en que la persona pidió pagar antes de su plan. */
+  peticionDePagoAnticipado?: string;
 }
 
 /** La planilla de finiquito recién creada y lo que la empresa debe tener presente al liquidar (el embargo judicial). */

@@ -1,6 +1,13 @@
 import { computed, type Ref } from 'vue';
 import { apiPlanillas, type FichaDeAprobacion, type Planilla } from '../../servicios/planillas.api';
-import { ajusteCerrado, datosDeAjuste, problemasDeAjuste } from './edicion-de-ajuste';
+import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
+import {
+  AJUSTE_SOBRE_EL_PLAN,
+  ajusteCerrado,
+  datosDeAjuste,
+  problemasDeAjuste,
+  type EdicionDeAjuste,
+} from './edicion-de-ajuste';
 import {
   anulacionCerrada,
   aprobacionCerrada,
@@ -42,16 +49,23 @@ export function usarAnulacion(planilla: Ref<Planilla | null>, recargar: () => Pr
   return { ...accion, abrir: () => accion.abrir({ ...anulacionCerrada(), abierta: true }) };
 }
 
+/** Manda el ajuste; si sube sobre la cuota del plan, la ventana pasa a pedir el papel que lo permite. */
+async function ajustarLinea(planillaId: string, edicion: EdicionDeAjuste) {
+  try {
+    const { reciboId, lineaId } = edicion;
+    return await apiPlanillas.ajustarLinea({ planillaId, reciboId, lineaId }, datosDeAjuste(edicion));
+  } catch (error) {
+    if (error instanceof ErrorApi && error.codigo === AJUSTE_SOBRE_EL_PLAN) edicion.pidePeticion = true;
+    throw error;
+  }
+}
+
 /** Ajustar el monto de una línea de un recibo (solo en una planilla calculada), con su motivo. */
 export function usarAjusteDeLinea(planilla: Ref<Planilla | null>, recargar: () => Promise<void>) {
   return usarAccionConVentana({
     cerrada: ajusteCerrado,
     validar: problemasDeAjuste,
-    enviar: (edicion) =>
-      apiPlanillas.ajustarLinea(
-        { planillaId: planilla.value?.id ?? '', reciboId: edicion.reciboId, lineaId: edicion.lineaId },
-        datosDeAjuste(edicion),
-      ),
+    enviar: (edicion) => ajustarLinea(planilla.value?.id ?? '', edicion),
     exito: () => 'Línea ajustada: se recalcularon los aportes y el neto de esa persona.',
     alTerminar: recargar,
   });

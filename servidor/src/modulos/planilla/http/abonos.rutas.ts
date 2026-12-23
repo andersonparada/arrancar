@@ -7,6 +7,7 @@ import {
   esquemaParamsDeAbono,
   esquemaParamsDeAbonos,
   esquemaParamsDeReintegro,
+  esquemaPagoDeReintegro,
   esquemaReintegro,
 } from './abonos.esquemas-http.js';
 
@@ -42,6 +43,11 @@ function rutasDeReintegros(controlador: AbonosControlador): FastifyPluginAsyncZo
       schema: { tags, params: esquemaParamsDeAbonos, body: esquemaReintegro },
       preHandler: proteger({ permiso: 'planilla.descuentos.reintegrar' }),
       handler: controlador.registrarReintegro,
+    });
+    app.post(`${RUTA_DE_REINTEGROS}/:reintegroId/pagar`, {
+      schema: { tags, params: esquemaParamsDeReintegro, body: esquemaPagoDeReintegro },
+      preHandler: proteger({ permiso: 'planilla.descuentos.pagar_reintegros' }),
+      handler: controlador.pagarReintegro,
     });
     app.post(`${RUTA_DE_REINTEGROS}/:reintegroId/anular`, {
       schema: { tags, params: esquemaParamsDeReintegro, body: esquemaAnulacionDeAbono },

@@ -132,6 +132,9 @@ export interface LectorDeHistorialDeFiniquito {
     planilla: PlanillaParaLeer,
     personas: readonly { trabajadorId: string; fechaDeFin: string }[],
   ): Promise<Map<string, PendientesDeLaPersona>>;
+  /** Las personas a quienes se les debe un reintegro de un descuento vigente que entra en esa relación. */
+  conReintegroPorPagar(personas: readonly { trabajadorId: string; fechaDeFin: string }[]): Promise<Set<string>>;
+  nombres(trabajadorIds: readonly string[]): Promise<Map<string, string>>;
 }
 
 /** Las reglas de la empresa para liquidar (`planilla.finiquito.*` y `planilla.vacaciones.*`). */

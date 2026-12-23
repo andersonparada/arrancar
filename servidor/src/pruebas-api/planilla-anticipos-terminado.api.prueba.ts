@@ -55,6 +55,7 @@ describe('un descuento terminado no se anula', () => {
       trabajadorId: escenario.trabajadorId,
       monto: '300.00',
       forma: 'efectivo_sin_banco',
+      constancia: 'firma',
       pagador: 'Caja de la finca',
     });
     const id = registrado.cuerpo.descuento.id;
@@ -76,6 +77,7 @@ describe('toda condonación sale por condonacion_registrada', () => {
       trabajadorId: escenario.trabajadorId,
       monto: '300.00',
       forma: 'efectivo_sin_banco',
+      constancia: 'firma',
       pagador: 'Caja de la finca',
     });
     const id = registrado.cuerpo.descuento.id;

@@ -44,4 +44,11 @@ export class PoliticasDeAnticiposEnConfiguracion implements PoliticasDeAnticipos
   periodosMinimos({ cuentaId, empresaId }: Operador): Promise<number> {
     return configuracion.lector.obtener('planilla.anticipos.periodos_minimos', { cuentaId, empresaId });
   }
+
+  diasPorPagarParaAvisar({ cuentaId, empresaId }: Operador): Promise<number> {
+    return configuracion.lector.obtener<number>('planilla.anticipos.dias_por_pagar_para_avisar', {
+      cuentaId,
+      empresaId,
+    });
+  }
 }

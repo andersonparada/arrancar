@@ -1,3 +1,4 @@
+import type { ErrorEsperado } from '../../../core/compartido/dominio/errores.js';
 import type { ReservaDeLecturaEnLinea, RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
 import type { CostoDependiente } from './costo-dependiente.js';
 import type { DependenciaDelOrigen } from './dependencia-del-origen.js';
@@ -27,6 +28,8 @@ export interface LineaPlanificada {
   departamentoId?: string | null;
   /** Una lectura reservada: sin el permiso, el tercero de la línea se oculta y se muestra la referencia (P-14). */
   reserva?: ReservaDeLecturaEnLinea | null;
+  /** Una cuenta ya decidida; el enlace del rol debe existir igual. */
+  cuentaId?: string;
   /** La cuenta general del rol no sirve para esta llave: sin enlace propio se usa la alternativa o falta el enlace. */
   soloLlavePropia?: boolean;
   /** Si el enlace del rol no existe (ni el general), la línea usa este rol: así `iva_no_acreditable` va al costo. */
@@ -50,6 +53,8 @@ export interface PartidaPlanificada {
   soloConPartidaVigente?: boolean;
   /** Corrige o completa su origen, no es su alta: quien busca el alta de un documento la ignora. */
   accesoria?: boolean;
+  /** El Haber por rol de caja usa la cuenta que abonó la partida vigente de ese origen; sin ella, la del enlace. */
+  cajaDelOrigen?: OrigenDePartida;
   /** El Haber depende de dónde quedó contabilizado el documento de origen (costo asignado a Cultivos): lo decide el procesador. */
   segunElOrigen?: DependenciaDelOrigen;
   /** Lo pone quien completa la partida según el origen. */
@@ -77,14 +82,39 @@ export interface CancelacionPlanificada {
   motivo: string;
   /** Lo que, si sigue vigente, impide deshacer (CT-ORI). */
   costoDependiente?: CostoDependiente;
+  /** Qué hacer si no hay partida que deshacer porque el alta la recogió la apertura. */
+  siLoRecogioLaApertura?: SiLoRecogioLaApertura;
+  /** Un evento que debe estar ya resuelto antes de deshacer: si no, este espera (las dos partidas o ninguna). */
+  requiereAntes?: { evento: string; llave: string; valor: string };
+}
+
+/**
+ * El alta quedó `anterior_al_inicio` (sin partida): deshacerla no es «nada», porque sus saldos están en la apertura. O se
+ * hace una partida que la corrige, o queda un pendiente visible para el contador (`porRevisar`).
+ */
+export interface SiLoRecogioLaApertura {
+  alta: { evento: string; llave: string; valor: string };
+  salida: { partida: PartidaPlanificada } | { porRevisar: () => ErrorEsperado };
 }
 
 /** Lo que el contador debe revisar de un hecho y el cierre de mes recuerda. */
 export type AvisoDelHecho = 'nota_de_ejercicio_anterior' | 'soporte_de_ejercicio_anterior';
 
+/**
+ * El hecho pendiente que otro evento deja sin efecto sin partida de por medio: el evento de ese nombre cuyos datos llevan
+ * `valor` en `llave`. Si aún no se procesó, quien lo resuelve queda con error y se reprocesa.
+ */
+export interface PendienteQueResuelve {
+  nombre: string;
+  llave: string;
+  valor: string;
+  /** Lo que queda anotado en el hecho resuelto, que conserva su fecha. */
+  nota: string;
+}
+
 /** Lo que una regla decide hacer con un evento. */
 export type PlanDeHecho =
-  | { tipo: 'sin_partida'; fechaDelHecho: string; aviso?: AvisoDelHecho }
+  | { tipo: 'sin_partida'; fechaDelHecho: string; resuelve?: PendienteQueResuelve; aviso?: AvisoDelHecho }
   | { tipo: 'partida'; partida: PartidaPlanificada }
   | { tipo: 'cancelacion'; cancelacion: CancelacionPlanificada }
   /** Corregir un hecho: se deshace lo anterior (anulando o reversando, sin veto) y se contabiliza como quedó. */

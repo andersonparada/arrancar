@@ -17,6 +17,7 @@ import {
   hallazgoDePartidasSinContabilizar,
   hallazgoDeRegistrosTardios,
   hallazgoDelCorteDeProveedores,
+  hallazgosDeAvisos,
 } from './hallazgos-del-mes.js';
 import { hallazgoDeAperturaSinArmar } from './hallazgo-de-apertura-sin-armar.js';
 import { huellaDeLaRevision } from './huella-de-la-revision.js';
@@ -71,6 +72,7 @@ export class ArmadorDeRevision {
       periodo: clave,
       hallazgos: [
         ...(await this.delMes(clave)),
+        ...hallazgosDeAvisos(await this.dependencias.avisosDeModulos.delMes(operador, fechasDeClave(clave))),
         ...(await this.cuentas.revisar(operador, clave)),
         ...(await this.delCalendario(operador, { clave, inicio })),
         ...hallazgoDeAperturaSinArmar(inicio),

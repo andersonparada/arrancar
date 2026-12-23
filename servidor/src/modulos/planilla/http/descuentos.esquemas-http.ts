@@ -1,5 +1,7 @@
 import { CAUSAS_DE_ANULACION } from '../aplicacion/casos-uso/descuentos/anulacion-por-error.js';
 import { z } from 'zod';
+import { RESPUESTAS_SOBRE_LA_CAJA } from '../aplicacion/casos-uso/descuentos/anticipo-por-error.js';
+import { CONSTANCIAS } from '../dominio/pagos/datos-de-pago.js';
 import {
   decimalOpcional,
   fechaObligatoria,
@@ -15,7 +17,7 @@ import {
   CLASES_DE_DESCUENTO,
   ESTADOS_DE_DESCUENTO,
   FORMAS_DE_DESCUENTO,
-  FORMAS_DE_PAGO_DE_ANTICIPO,
+  FORMAS_DE_PAGO_DIRECTO,
   MEDIDAS_EN_LA_LIQUIDACION,
   SUBTIPOS_DE_DEUDA,
   TIPOS_DE_CONSTANCIA,
@@ -53,17 +55,23 @@ export const esquemaDescuento = z.object({
 export const esquemaEdicionDeDescuento = esquemaDescuento.extend({ motivo: textoOpcional(300) });
 
 /** Lo que trae una fila del Excel: el concepto es el de sistema de la clase y el beneficiario se elige por su nombre. */
-export const esquemaDescuentoEnExcel = esquemaDescuento.omit({ conceptoId: true });
+export const esquemaDescuentoEnExcel = esquemaDescuento.omit({ conceptoId: true }).extend({
+  /** Solo los anticipos que se cargan como saldo inicial. */
+  fechaDeEntregaAnterior: fechaOpcional(),
+  valeDeEntregaAnterior: textoOpcional(60),
+});
 
 /** Cómo sale el dinero de un anticipo: Bancos pone el resto. */
 const camposDelPago = {
   fecha: fechaOpcional(),
-  forma: opcionObligatoria(FORMAS_DE_PAGO_DE_ANTICIPO),
+  forma: opcionObligatoria(FORMAS_DE_PAGO_DIRECTO),
   cuentaBancariaId: idOpcional(),
   chequeraId: idOpcional(),
   chequeId: idOpcional(),
   referencia: textoOpcional(60),
   pagador: textoOpcional(150),
+  /** Con efectivo sin banco: la persona firmó o puso su huella al recibir. */
+  constancia: z.enum(CONSTANCIAS).optional(),
 };
 
 /** Pagar un anticipo que quedó «por pagar». */
@@ -73,7 +81,7 @@ export const esquemaPagoDeAnticipo = z.object({ ...camposDelPago, claveDeIdempot
 export const esquemaAnticipo = z.object({
   ...camposDelPago,
   /** Sin forma de pago, el anticipo queda «por pagar» para que lo entregue otra persona. */
-  forma: opcionObligatoria(FORMAS_DE_PAGO_DE_ANTICIPO).optional(),
+  forma: opcionObligatoria(FORMAS_DE_PAGO_DIRECTO).optional(),
   trabajadorId: idObligatorio(),
   monto: z.string().trim().min(1, 'Campo obligatorio.').max(15),
   cuota: decimalOpcional(2),
@@ -101,6 +109,19 @@ export const esquemaMotivoDeDescuento = z.object({ motivo: textoObligatorio(300)
 /** Anular una deuda con el patrono además dice por qué: se registró por error o se perdona (sin valor propuesto). */
 export const esquemaAnulacionDeDescuento = esquemaMotivoDeDescuento.extend({
   causa: z.enum(CAUSAS_DE_ANULACION).optional(),
+  /** Solo al anular por error un anticipo entregado sin Bancos ni retiro: «¿Salió el dinero de la caja?». */
+  dineroDeLaCaja: z.enum(RESPUESTAS_SOBRE_LA_CAJA).optional(),
+  correcto: z
+    .object({
+      trabajadorId: idObligatorio(),
+      monto: z.string().trim().min(1, 'Campo obligatorio.').max(15),
+      pagador: z.string().trim().min(3).max(150),
+      constancia: z.enum(CONSTANCIAS),
+      fecha: fechaOpcional(),
+      cuota: decimalOpcional(2),
+      autorizacionEscrita: z.boolean().default(false),
+    })
+    .optional(),
 });
 
 export const esquemaParamsDescuento = z.object({ descuentoId: z.uuid() });
@@ -120,3 +141,6 @@ export type MotivoDeDescuentoSolicitado = z.infer<typeof esquemaMotivoDeDescuent
 export type AnulacionDeDescuentoSolicitada = z.infer<typeof esquemaAnulacionDeDescuento>;
 export type ParamsDescuento = z.infer<typeof esquemaParamsDescuento>;
 export type ConsultaDeDescuentos = z.infer<typeof esquemaConsultaDeDescuentos>;
+
+export const esquemaParamsDeCondonacion = z.object({ descuentoId: z.uuid(), condonacionId: z.uuid() });
+export type ParamsDeCondonacion = z.infer<typeof esquemaParamsDeCondonacion>;
