@@ -30,6 +30,20 @@ export class NotaAnteriorAUnaMejora extends ReglaDeNegocioInfringida {
   }
 }
 
+/** El caso inverso: la nota que ya pasó del valor en libros se midió sin la mejora fechada antes que ella. */
+export class MejoraAnteriorAUnaNota extends ReglaDeNegocioInfringida {
+  readonly codigo = 'mejora_anterior_a_una_nota';
+
+  constructor(fechaDeLaNota: string) {
+    const fecha = fechaDeLaNota.split('-').reverse().join('/');
+    super(
+      `El activo tiene una nota de crédito del ${fecha} que pasó de su valor en libros, contable o fiscal. ` +
+        'Anule esa nota, registre la mejora y vuelva a aplicar la nota. La fecha del documento no cambia.',
+      { fecha: fechaDeLaNota },
+    );
+  }
+}
+
 /** La mejora ya está anulada. */
 export class MejoraNoAnulable extends ReglaDeNegocioInfringida {
   readonly codigo = 'mejora_no_anulable';

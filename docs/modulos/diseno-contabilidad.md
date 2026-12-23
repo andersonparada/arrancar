@@ -1134,7 +1134,8 @@ y vuelva a cerrar la carga. Si el mes de la apertura ya está cerrado en Contabi
 período abierto.»
 
 De Activos fijos (CT-ORI-e): `nota_anterior_a_una_mejora`, «El activo tiene una mejora del dd/mm/aaaa. Escriba para la nota de
-crédito esa fecha o una posterior.», y el aviso del cierre `residual_por_revisar`.
+crédito esa fecha o una posterior.», `mejora_anterior_a_una_nota` (una mejora que suma con fecha anterior a una nota que pasó del valor en
+libros; «CT-ORI-e, C-6») y el aviso del cierre `residual_por_revisar`.
 
 ### 9.4 Configuración (solo `empresa` e `instalacion`)
 
@@ -1307,7 +1308,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-ORI-b** | **Hecho (2026-12-22; «CT-ORI-b hecho» al final, con la respuesta del representante a los hallazgos de la revisión; migraciones de Contabilidad `0023` y `0024`; validado por `contador-guatemala`, correcto con ajustes, ya aplicados); obligatorio antes del primer cliente en producción.** Apertura de Activos fijos con el auxiliar completo: costo, construcciones en curso y depreciación acumulada al día anterior al inicio, con el mismo criterio que la cuadratura. No cuenta dos veces lo que ya tiene partida propia vigente (un cierre registrado tarde). La vista previa separa «carga inicial» de «movimientos posteriores». Pruebas: el mayor iguala al auxiliar el día del inicio con meses cerrados antes, activos comprados antes, un cierre tardío y apertura armada de nuevo, y un activo dado de baja antes. Al terminar se revisa si el mensaje de `mes_en_la_apertura` puede ser más preciso. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala` | backend + frontend chico | CT-ORI | — |
 | **CT-ORI-c** | **Pendiente; obligatorio antes del primer cliente en producción.** No se deshace una baja, una venta, una puesta en uso ni un alta de origen que recogió la apertura, por cualquier camino y con Contabilidad activa o apagada. Pruebas: cada camino bloqueado con su mensaje (incluye un terreno y un activo anulado desde su módulo de origen), sin que cambie el activo ni queden auditoría o evento; una baja anterior al inicio sin partida de apertura del módulo, también bloqueada; permitido lo registrado tarde, el bien de control y el activo cuyo costo se capitalizó todo después del corte; el borrado completo de una empresa sigue funcionando; la salida completa (reabrir la carga, corregir, cerrar) cuadra. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-b, hallazgos de la revisión», decisión 4 | backend | CT-ORI-b | — |
 | **CT-ORI-d** | **Pendiente; obligatorio antes del primer cliente en producción.** Activos fijos informa en la apertura las compras por capitalizar (`puente_compras_de_activos`), y la línea de activo fijo carga la puente por el costo completo en la compra y en la nota. La cuadratura mensual de la puente sigue diferida. Pruebas: factura anterior capitalizada después (la puente termina en cero), capitalizada en parte, nota de crédito pendiente, línea descartada, bien de control, pequeño contribuyente sin crédito fiscal, IVA no acreditable con y sin cuenta propia, factura registrada tarde con la apertura rearmada, y carga sin movimientos posteriores (cero). Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 5 | backend | CT-ORI-b | — |
-| **CT-ORI-e** | **Hecho (2026-12-22), sin pantallas; obligatorio antes del primer cliente en producción.** Migración de Activos fijos `0016`; Contabilidad sin migración. Decisiones en «CT-ORI-e: diseño de datos (2026-12-22)», «Cómo quedó»; validado por `contador-guatemala`; pendientes, los dos antes del primer cliente en producción: el paso 6 (pantalla: línea del exceso, aviso al anular una nota y ayuda de C-1 a C-4) y la pregunta C-6 para `contador-guatemala`. Exceso contable de una nota de crédito (Activos fijos y Contabilidad): se mide contra cero, rebaja la acumulada contable del auxiliar y se devuelve al anular la nota. Pruebas: el valor en libros nunca es negativo; nota y luego baja (la partida cuadra); nota y luego anulación; nota antes y después del inicio contable; valor en libros entre cero y el residual, sin ingreso. Se corrige la prueba de `tramos-de-cambio.prueba.ts` que espera un exceso contra el residual. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 3 | backend | CT-ORI-b | — |
+| **CT-ORI-e** | **Hecho (2026-12-22), sin pantallas; obligatorio antes del primer cliente en producción.** Migración de Activos fijos `0016`; Contabilidad sin migración. Decisiones en «CT-ORI-e: diseño de datos (2026-12-22)», «Cómo quedó»; validado por `contador-guatemala`; C-6 respondida (la mejora que suma con fecha anterior a una nota con exceso se rechaza); pendiente, antes del primer cliente en producción: el paso 6 (pantalla: línea del exceso, aviso al anular una nota y ayuda de C-1 a C-4 y C-6). Exceso contable de una nota de crédito (Activos fijos y Contabilidad): se mide contra cero, rebaja la acumulada contable del auxiliar y se devuelve al anular la nota. Pruebas: el valor en libros nunca es negativo; nota y luego baja (la partida cuadra); nota y luego anulación; nota antes y después del inicio contable; valor en libros entre cero y el residual, sin ingreso. Se corrige la prueba de `tramos-de-cambio.prueba.ts` que espera un exceso contra el residual. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 3 | backend | CT-ORI-b | — |
 | **CT-INV-a** (**hecho** 2026-12-22, servidor; ver «CT-INV-a: hecho» al final) | Validado por `contador-guatemala` el 2026-12-22 (C-1 a C-8), con las correcciones de la revisión ya hechas. Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios (incluida la `0031`) y Contabilidad | backend | — | C-1 a C-7 |
 | **CT-INV-ac** (**hecho** 2026-12-22; ver «CT-INV-ac: hecho» al final) | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño. De la segunda revisión: la ayuda de la carga inicial («Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales») y el motivo visible de la marca `sin_partida` («La compra ya está anulada») | frontend | CT-INV-a | — |
 | **CT-INV-b** | **Obligatorio, junto con CT-INV-a, antes del primer cliente con Inventarios y Contabilidad.** Reparto por salida, costos adicionales, rebajas y recálculos, clave `ajuste_de_lo_salido` y reclasificación por soporte posterior. Además: la rebaja usa la cuenta y el aviso de la nota sin marca; aviso del cierre por la nota de un ejercicio anterior; anular después de cambiar el tipo del artículo (con `arquitecto-de-datos`); llave `recuperacion_de_costos` de `otros_ingresos`. De la segunda revisión (decisión 5): que el puente con saldo salga en el cierre con Inventarios apagado después de usarlo, revisando también el puente de activos; lo confirma y propone `arquitecto-de-datos` | backend | CT-INV-a | — |
@@ -3628,7 +3629,7 @@ El dueño puede revisar esta respuesta y cambiarla. No cambia ninguna decisión 
 
 | **CT-ORI-c** | **Pendiente; obligatorio antes del primer cliente en producción.** No se deshace una baja, una venta, una puesta en uso ni un alta de origen que recogió la apertura, por cualquier camino y con Contabilidad activa o apagada. Pruebas: cada camino bloqueado con su mensaje (incluye un terreno y un activo anulado desde su módulo de origen), sin que cambie el activo ni queden auditoría o evento; una baja anterior al inicio sin partida de apertura del módulo, también bloqueada; permitido lo registrado tarde, el bien de control y el activo cuyo costo se capitalizó todo después del corte; el borrado completo de una empresa sigue funcionando; la salida completa (reabrir la carga, corregir, cerrar) cuadra. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-b, hallazgos de la revisión», decisión 4 | backend | CT-ORI-b | — |
 | **CT-ORI-d** | **Pendiente; obligatorio antes del primer cliente en producción.** Activos fijos informa en la apertura las compras por capitalizar (`puente_compras_de_activos`), y la línea de activo fijo carga la puente por el costo completo en la compra y en la nota. La cuadratura mensual de la puente sigue diferida. Pruebas: factura anterior capitalizada después (la puente termina en cero), capitalizada en parte, nota de crédito pendiente, línea descartada, bien de control, pequeño contribuyente sin crédito fiscal, IVA no acreditable con y sin cuenta propia, factura registrada tarde con la apertura rearmada, y carga sin movimientos posteriores (cero). Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 5 | backend | CT-ORI-b | — |
-| **CT-ORI-e** | **Hecho (2026-12-22), sin pantallas; obligatorio antes del primer cliente en producción.** Migración de Activos fijos `0016`; Contabilidad sin migración. Decisiones en «CT-ORI-e: diseño de datos (2026-12-22)», «Cómo quedó»; validado por `contador-guatemala`; pendientes, los dos antes del primer cliente en producción: el paso 6 (pantalla: línea del exceso, aviso al anular una nota y ayuda de C-1 a C-4) y la pregunta C-6 para `contador-guatemala`. Exceso contable de una nota de crédito (Activos fijos y Contabilidad): se mide contra cero, rebaja la acumulada contable del auxiliar y se devuelve al anular la nota. Pruebas: el valor en libros nunca es negativo; nota y luego baja (la partida cuadra); nota y luego anulación; nota antes y después del inicio contable; valor en libros entre cero y el residual, sin ingreso. Se corrige la prueba de `tramos-de-cambio.prueba.ts` que espera un exceso contra el residual. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 3 | backend | CT-ORI-b | — |
+| **CT-ORI-e** | **Hecho (2026-12-22), sin pantallas; obligatorio antes del primer cliente en producción.** Migración de Activos fijos `0016`; Contabilidad sin migración. Decisiones en «CT-ORI-e: diseño de datos (2026-12-22)», «Cómo quedó»; validado por `contador-guatemala`; C-6 respondida (la mejora que suma con fecha anterior a una nota con exceso se rechaza); pendiente, antes del primer cliente en producción: el paso 6 (pantalla: línea del exceso, aviso al anular una nota y ayuda de C-1 a C-4 y C-6). Exceso contable de una nota de crédito (Activos fijos y Contabilidad): se mide contra cero, rebaja la acumulada contable del auxiliar y se devuelve al anular la nota. Pruebas: el valor en libros nunca es negativo; nota y luego baja (la partida cuadra); nota y luego anulación; nota antes y después del inicio contable; valor en libros entre cero y el residual, sin ingreso. Se corrige la prueba de `tramos-de-cambio.prueba.ts` que espera un exceso contra el residual. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 3 | backend | CT-ORI-b | — |
 
 **Otros textos por corregir**
 
@@ -3737,7 +3738,7 @@ El dueño puede revisar esta respuesta y cambiarla. No cambia ninguna decisión 
 ## CT-ORI-e: diseño de datos (2026-12-22)
 
 Diseño de `arquitecto-de-datos` para el paso CT-ORI-e (§15). Cumple la decisión 3 de la «Respuesta del representante del usuario (2026-12-22):
-CT-ORI-b, hallazgos de la revisión». Validado por `contador-guatemala` (correcto con ajustes; queda C-6). **Servidor hecho el 2026-12-22**
+CT-ORI-b, hallazgos de la revisión». Validado por `contador-guatemala` (correcto con ajustes; C-6 respondida). **Servidor hecho el 2026-12-22**
 («Cómo quedó», más abajo).
 
 En esta sección, **nota** es el costo posterior que resta (la nota de crédito aplicada a un activo en uso) y **exceso**, el contable, salvo
@@ -3864,6 +3865,18 @@ SELECT t.empresa_id, t.activo_id, t.mejora_id, t.exceso_de_nota_de_credito
  WHERE t.libro = 'contable' AND t.exceso_de_nota_de_credito > 0 AND m.estado = 'vigente';
 ```
 
+Para C-6, además: mejoras vigentes que suman, registradas después de una nota vigente con exceso contable o fiscal y con fecha anterior a ella.
+Lo que aparezca se revisa a mano; no se corrige solo.
+
+```sql
+SELECT DISTINCT m.empresa_id, m.activo_id, m.id AS mejora_id, n.id AS nota_id
+  FROM activos_fijos.mejoras m
+  JOIN activos_fijos.mejoras n ON n.activo_id = m.activo_id AND n.estado = 'vigente' AND n.fecha > m.fecha AND n.creado_en < m.creado_en
+  JOIN activos_fijos.tramos t ON t.mejora_id = n.id AND t.exceso_de_nota_de_credito > 0
+ WHERE m.estado = 'vigente'
+   AND (SELECT sum(c.monto) FROM activos_fijos.costos c WHERE c.mejora_id = m.id AND c.estado = 'vigente') > 0;
+```
+
 ### Activos fijos: código
 
 **Paso 1. Dominio**
@@ -3908,6 +3921,13 @@ notas.
 | Código | Mensaje |
 |---|---|
 | `nota_anterior_a_una_mejora` (nuevo, `ReglaDeNegocioInfringida`) | «El activo tiene una mejora del dd/mm/aaaa. Aplique la nota de crédito al activo con esa fecha o una posterior. La fecha del documento no cambia.» |
+
+- `RegistrarMejora` (C-6): si el neto suma y hay una nota vigente, de fecha posterior, con exceso contable o fiscal (`excesosDeMejora`), se
+  rechaza. La regla y la de P-1 viven en `orden-de-mejoras-y-notas.ts`.
+
+| Código | Mensaje |
+|---|---|
+| `mejora_anterior_a_una_nota` (nuevo, `ReglaDeNegocioInfringida`) | «El activo tiene una nota de crédito del dd/mm/aaaa que pasó de su valor en libros, contable o fiscal. Anule esa nota, registre la mejora y vuelva a aplicar la nota. La fecha del documento no cambia.» |
 
 - `AnularMejora` lee los dos excesos de sus tramos **antes** de apagarlos (`RepositorioTramos.excesosDeMejora(mejoraId)`, sin filtrar por
   `vigente`) y publica, después de los `costo_anulado`, `mejora_anulada`. Usa un solo `ahora` para la mejora y sus costos: el costo y el exceso
@@ -3987,6 +4007,7 @@ Nada depende del rubro, del régimen de IVA o ISR ni de ser agente de retención
 - `mensajeDeAnulacionDeMejora` agrega el aviso de P-2 (texto en la decisión 2 de la respuesta del representante, al final) solo si el monto
   es negativo. Prueba: sale al anular una nota y no sale al anular una mejora que suma.
 - Las notas de ayuda de C-1 a C-4 (tabla de la decisión 3 de la misma respuesta).
+- La nota de ayuda de C-6 («[CT-ORI-e, C-6](#respuesta-del-representante-del-usuario-2026-12-22-ct-ori-e-c-6)», «Nota de ayuda»), obligatoria antes del primer cliente en producción.
 - Los avisos y errores llegan del servidor.
 
 ### Pasos (un commit cada uno)
@@ -4050,6 +4071,12 @@ El paso 3 va antes que el 4 para que ningún evento quede sin regla.
 20. La base rechaza dos tramos del mismo libro para una mejora y un exceso contable en otra causa.
 21. Otra empresa de la cuenta y una de otra cuenta no suman excesos ajenos.
 22. Anular una mejora que suma: `mejora_anulada` sin partida, y solo se deshace el costo.
+23. **Rechazo.** Escenario base con la nota de Q11,500.00 del 10 de abril; mejora de Q3,000.00 del 5 de abril: `mejora_anterior_a_una_nota`, sin costos, tramos, evento ni auditoría.
+24. **Remedio en el mismo mes.** Anular la nota, registrar la mejora del 5 y aplicar la nota del 10: costo Q3,500.00, acumulada contable Q3,000.00, excesos contable y fiscal en cero, `otros_ingresos` en cero y cuota contable de abril Q55.56. El mayor y el auxiliar cuadran al 30 de abril.
+25. **Sin exceso.** Nota de Q5,000.00 del 10 de abril y mejora de Q3,000.00 del 5: se acepta. Costo Q10,000.00 y cuota contable Q777.78, igual que en orden de fecha.
+26. **Misma fecha.** La mejora del 10 de abril se acepta y el exceso contable sigue en Q2,500.00.
+27. **Solo exceso fiscal.** Escenario base con 120 meses de vida contable (acumulada contable Q300.00 y fiscal Q600.00) y nota de Q11,500.00: exceso contable cero y fiscal Q100.00. La mejora del 5 de abril se rechaza.
+28. **Nota anulada.** La mejora con fecha anterior se acepta.
 
 *Cliente:* la línea del exceso sale con monto y no sale en cero.
 
@@ -4069,14 +4096,11 @@ factura vieja y las que listan las reglas o los eventos de Contabilidad.
    saltados puede no ser deducible después. Si la vida ya terminó, se usa «Revisar estimación».
 4. **Aviso del exceso.** Si otro cambio del mismo mes sustituye el tramo de la nota, el cierre no repite el aviso. El monto sigue en la ficha y en el
    reporte de movimientos.
-5. **Mejora registrada después de la nota, con fecha anterior (C-6).** Se acepta: `RegistrarMejora` solo revisa la fecha cuando el neto resta. En el
-   escenario base, con una mejora de Q3,000.00 fechada el 5 de abril, el exceso queda en Q2,500.00 (en orden de fecha sería cero); el ingreso se
-   compensa con más depreciación después y el valor en libros no queda negativo. Para el orden correcto se anula la nota, se registra la mejora y se
-   vuelve a registrar la nota.
+5. **Límite conocido de C-6.** Si después de la nota se hizo «Revisar estimación» o un cambio del valor fiscal, que no se anulan, la nota tampoco se puede anular y la mejora con fecha anterior queda rechazada. Lo resuelve el contador de la empresa. El sistema no propone fechar la mejora el día de la nota.
 
 ### Por confirmar
 
-C-1 a C-4, P-1 y P-2 quedaron **respondidas** el 2026-12-22, todas con lo recomendado: ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-e, hallazgos de la revisión», al final. Solo C-6 sigue abierta.
+C-1 a C-4, P-1 y P-2 quedaron **respondidas** el 2026-12-22, todas con lo recomendado: ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-e, hallazgos de la revisión», al final. C-6 quedó respondida el mismo día: ver «[CT-ORI-e, C-6](#respuesta-del-representante-del-usuario-2026-12-22-ct-ori-e-c-6)».
 
 **`contador-guatemala`**
 
@@ -4087,8 +4111,8 @@ C-1 a C-4, P-1 y P-2 quedaron **respondidas** el 2026-12-22, todas con lo recome
 - **C-4.** ¿Los reportes al corte cuentan el costo de una mejora desde la fecha de la mejora, también en el libro fiscal? Recomendado: sí. Es la fecha
   de su partida y no cambia meses cerrados.
 
-- **C-6 (abierta).** Mejora que suma registrada después de la nota pero con una fecha anterior: ¿se acepta, se avisa o se rechaza? Por ahora se
-  acepta (desviación 5). Se responde antes del primer cliente en producción.
+- **C-6 (respondida).** Mejora que suma registrada después de la nota pero con una fecha anterior: se rechaza si la nota dejó exceso. Ver
+  «[CT-ORI-e, C-6](#respuesta-del-representante-del-usuario-2026-12-22-ct-ori-e-c-6)».
 
 **`representante-del-usuario`**
 
@@ -4111,11 +4135,13 @@ Hechos los pasos 1 a 5 y 7. Lo programado sigue el diseño; C-1 a C-4, P-1 y P-2
   hallazgos de la revisión, junto con la prueba del remedio de P-2 (en `…-variantes`) y el mensaje nuevo de P-1.
 - **Prueba 21** (aislamiento de la consulta de excesos): no se escribió; la consulta corre en la unidad de trabajo con la RLS de `tramos` y `mejoras` y agrupa por activo.
 
+- **C-6:** el rechazo se revisa después de planear los tramos, para que `cambio_anterior_al_ultimo_tramo` siga saliendo como hoy. Pruebas 23 a 28 en
+  `contabilidad-mejora-anterior-a-una-nota.api.prueba.ts` y `orden-de-mejoras-y-notas.prueba.ts`.
+
 **Pendiente**
 
 - Paso 6 (`programador-frontend`), antes del primer cliente en producción: `excesoContable` en `Mejora` de `mejoras.api.ts` y la línea «Exceso sobre
-  el valor en libros» en `PanelDeMejoras.vue`, el aviso de P-2 y las notas de ayuda de C-1 a C-4, con sus pruebas.
-- `contador-guatemala`, antes del primer cliente en producción: C-6.
+  el valor en libros» en `PanelDeMejoras.vue`, el aviso de P-2 y las notas de ayuda de C-1 a C-4 y de C-6, con sus pruebas.
 - Si la nota es anterior al inicio de la contabilidad, su hecho no se resuelve hasta que la bandeja se reprocesa; la anulación queda «esperando» y se contabiliza al
   reprocesar (comportamiento de todos los hechos anteriores al inicio, no de este paso).
 - Los `costo_anulado` de una mejora se contabilizan aunque la partida de la nota esté en error: comportamiento anterior a este paso, conviene revisarlo.
@@ -4140,7 +4166,7 @@ El dueño puede revisar esta respuesta y cambiarla. No cambia ninguna decisión 
 | P-2. Anular la nota con meses cerrados sin cuota | **a.** Se permite, con aviso | Se permite y se avisa | Nada |
 | C-1 a C-4 | **Validadas** por `contador-guatemala` | Como están programadas | Solo las cuentas enlazadas |
 | C-5. Efecto fiscal de P-2 | **Respondida:** basta el aviso | Aviso | Nada |
-| C-6. Mejora registrada después de la nota, con fecha anterior | Se acepta por ahora; la responde el contador | Se acepta | Por definir |
+| C-6. Mejora registrada después de la nota, con fecha anterior | **Respondida:** se rechaza con exceso («[CT-ORI-e, C-6](#respuesta-del-representante-del-usuario-2026-12-22-ct-ori-e-c-6)») | Se rechaza | Nada |
 
 **1. P-1 = a. Se rechaza la nota de crédito con fecha anterior a una mejora vigente que suma, del mismo activo.** Con la misma fecha se acepta. El mensaje de `nota_anterior_a_una_mejora` pasa a ser:
 
@@ -4180,12 +4206,8 @@ El dueño puede revisar esta respuesta y cambiarla. No cambia ninguna decisión 
 
 **4. C-5 (efecto fiscal de P-2). Respondida con el mismo dictamen.** Basta el aviso de la decisión 2. El sistema no marca la cuota como no deducible: lo decide el contador en la declaración. Ningún texto en pantalla cita el art. 25 mientras no se coteje con el texto oficial y sus reformas.
 
-**5. C-6 (nueva, para `contador-guatemala`). Mejora que suma, registrada después de la nota pero con una fecha anterior.** `RegistrarMejora` solo revisa la fecha cuando el neto resta, así que hoy se acepta.
-
-- **Ejemplo**, con el escenario base: nota de Q11,500.00 del 10 de abril y luego una mejora de Q3,000.00 con fecha 5 de abril. El exceso queda en Q2,500.00. Registradas en orden de fecha sería cero.
-- **Efecto:** el ingreso queda mayor y se compensa con más depreciación en los meses siguientes. El valor en libros no queda negativo.
-- **Decisión por ahora:** se acepta y se anota en «Desviaciones aceptadas». Quien quiera el orden correcto anula la nota, registra la mejora y vuelve a registrar la nota.
-- **Pregunta:** ¿se acepta, se avisa o se rechaza? Se responde antes del primer cliente en producción. Si pide un cambio, va en un paso propio. No frena la unión.
+**5. C-6. Respondida: se rechaza con exceso.** Mejora que suma, registrada después de la nota pero con una fecha anterior. Configurable: nada. Ver
+«[CT-ORI-e, C-6](#respuesta-del-representante-del-usuario-2026-12-22-ct-ori-e-c-6)».
 
 **6. Antes de unir**
 
@@ -4213,3 +4235,74 @@ El dueño puede revisar esta respuesta y cambiarla. No cambia ninguna decisión 
 - **Fila CT-ORI-e** (aquí y en `diseno-cultivos.md`) **y bitácora de `docs/PLAN.md`:** quitar de lo pendiente C-1 a C-4, P-1 y P-2. Queda pendiente el paso 6 y C-6, los dos antes del primer cliente en producción.
 
 **Configuración:** no se crean claves nuevas. Las cuentas se eligen en los enlaces contables. Nada depende del rubro, del régimen de IVA o ISR ni de ser agente de retención. Las respuestas CU-CT y §9.3 de Cultivos no cambian.
+
+### Respuesta del representante del usuario (2026-12-22): CT-ORI-e, C-6
+
+El dueño puede revisar esta respuesta y cambiarla. No cambia ninguna decisión suya y no se le escala nada. Reemplaza la decisión 5 de «CT-ORI-e, hallazgos de la revisión» («se acepta por ahora» y «va en un paso propio»).
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `contador-guatemala` | **Correcto con ajustes.** Aceptar siempre es incorrecto si la nota dejó exceso, y un aviso no basta. Se rechaza si hay exceso contable **o fiscal**; sin exceso se acepta. No conoce una ley que lo imponga. No pudo cotejar el texto oficial del Decreto 10-2012, del Código de Comercio ni de la NIIF para las PYMES: no se citan en pantalla |
+| `arquitecto-de-datos` | Rechazar solo con exceso contable. La cuadratura no detecta el error, porque el auxiliar y el mayor coinciden entre sí. El caso solo se da con las dos fechas en el mismo mes abierto. Sin migración |
+| `representante-del-usuario` (primera revisión) | Rechazar solo con exceso contable, en este mismo paso. Si el contador difiere, prevalece su criterio |
+
+**Decisión**
+
+| Pregunta | Decisión | Predeterminado | Configurable |
+|---|---|---|---|
+| C-6. Mejora que suma, registrada después de la nota y con fecha anterior | **Se rechaza** si hay una nota vigente, de fecha posterior, con exceso contable o fiscal | Se rechaza | Nada |
+
+Se acepta, sin aviso, con la misma fecha de la nota (vale el orden de registro, como en P-1), si la nota no dejó exceso en ningún libro, si está anulada o si su fecha es anterior a la de la mejora.
+
+- **Por qué:**
+  - En el escenario base, aceptar la mejora de Q3,000.00 del 5 de abril deja Q2,500.00 en `otros_ingresos` que en orden de fecha serían cero. CT-ORI-b ya decidió que un activo no puede generar un ingreso que no existe.
+  - Los mismos hechos con las mismas fechas dan las mismas cifras, sin importar qué se registró primero.
+  - Sin exceso, los dos órdenes dan el mismo costo, la misma acumulada y la misma cuota: rechazar estorbaría sin proteger nada.
+  - El exceso fiscal no genera partida, pero se informa para la conciliación del ISR.
+- **Por qué es fijo:** no lo impone una ley. Protege que las cifras del activo sean correctas, igual que P-1. No depende del rubro, del régimen de IVA o ISR ni de ser agente de retención. La cuenta del exceso se sigue eligiendo en el enlace `otros_ingresos`.
+
+**Regla para programar (servidor, en este paso, sin migración)**
+
+- En `RegistrarMejora`, cuando el neto suma; vale para `mejora` y `costo_posterior`.
+- Se buscan las mejoras vigentes del activo con monto negativo y `fecha` mayor que la solicitada. Se rechaza si alguna tiene exceso contable o fiscal mayor que cero.
+- Los dos excesos se leen con `excesosDeMejora`, que también cuenta los tramos ya sustituidos. `MejoraDto` solo trae el contable y no basta.
+- Siguen los errores de hoy: `mes_cerrado` y `cambio_anterior_al_ultimo_tramo`.
+
+| Código | Mensaje |
+|---|---|
+| `mejora_anterior_a_una_nota` (nuevo, `ReglaDeNegocioInfringida`) | «El activo tiene una nota de crédito del dd/mm/aaaa que pasó de su valor en libros, contable o fiscal. Anule esa nota, registre la mejora y vuelva a aplicar la nota. La fecha del documento no cambia.» |
+
+Si hay varias notas con exceso, nombra la de fecha más reciente. El mensaje no sugiere cambiar la fecha de la mejora: según C-4, es el día en que quedó incorporada al bien.
+
+**Nota de ayuda (paso 6, cliente; obligatoria antes del primer cliente en producción)**
+
+- Si anula la nota en su mismo mes, vuelva a aplicarla con su fecha original.
+- Si la anula en un mes posterior, aplíquela con la fecha de la anulación. Con la fecha original, el balance de fin de mes mostraría la nota dos veces. Puede quedar un exceso menor, que se compensa con la depreciación de esos meses; el contador lo considera aceptable.
+- Si el activo tiene cambios posteriores, anúlelos antes, del último al primero.
+- Si la nota ya no se puede anular, consulte a su contador. No cambie la fecha real de la mejora solo para poder guardarla.
+
+**Límite conocido (reemplaza la desviación 5).** Si después de la nota se hizo «Revisar estimación» o un cambio del valor fiscal, que no se anulan, la nota tampoco se puede anular y la mejora con fecha anterior queda rechazada. Lo resuelve el contador de la empresa. El sistema no propone fechar la mejora el día de la nota.
+
+**Pruebas**
+
+23. **Rechazo.** Escenario base con la nota de Q11,500.00 del 10 de abril; mejora de Q3,000.00 del 5 de abril: `mejora_anterior_a_una_nota`, sin costos, tramos, evento ni auditoría.
+24. **Remedio en el mismo mes.** Anular la nota, registrar la mejora del 5 y aplicar la nota del 10: costo Q3,500.00, acumulada contable Q3,000.00, excesos contable y fiscal en cero, `otros_ingresos` en cero y cuota contable de abril Q55.56. El mayor y el auxiliar cuadran al 30 de abril.
+25. **Sin exceso.** Nota de Q5,000.00 del 10 de abril y mejora de Q3,000.00 del 5: se acepta. Costo Q10,000.00 y cuota contable Q777.78, igual que en orden de fecha.
+26. **Misma fecha.** La mejora del 10 de abril se acepta y el exceso contable sigue en Q2,500.00.
+27. **Solo exceso fiscal.** Escenario base con 120 meses de vida contable (acumulada contable Q300.00 y fiscal Q600.00) y nota de Q11,500.00: exceso contable cero y fiscal Q100.00. La mejora del 5 de abril se rechaza.
+28. **Nota anulada.** La mejora con fecha anterior se acepta.
+
+**Datos existentes.** No hay clientes. Antes de instalar en una base con datos, una consulta de lectura busca mejoras vigentes que suman, registradas después de una nota vigente con exceso contable o fiscal y con fecha anterior a ella. Lo que aparezca se revisa a mano; no se corrige solo.
+
+**Textos por corregir**
+
+- **«Registrar y anular» (paso 4):** agregar `mejora_anterior_a_una_nota` junto a `nota_anterior_a_una_mejora`. **«Pruebas»:** agregar de la 23 a la 28.
+- **«Desviaciones aceptadas»:** reemplazar la 5 por el límite conocido.
+- **«Por confirmar»:** C-6 pasa a respondida, con enlace a esta respuesta; quitar «Solo C-6 sigue abierta».
+- **Respuesta anterior:** en su tabla y en su decisión 5, C-6 queda «Respondida: se rechaza con exceso», configurable «Nada», con enlace a esta respuesta.
+- **«Cliente (paso 6)»:** agregar la nota de ayuda.
+- **«Pendiente», filas CT-ORI-e (aquí y en `diseno-cultivos.md`) y bitácora de `docs/PLAN.md`:** quitar C-6. De las validaciones y preguntas no queda ninguna; sigue pendiente el paso 6, antes del primer cliente en producción, y las demás notas de «Pendiente» no cambian.
+
+**Configuración:** no se crean claves nuevas. Permisos, Excel, eventos y reglas de Contabilidad no cambian. Las respuestas CU-CT y §9.3 de Cultivos siguen iguales.

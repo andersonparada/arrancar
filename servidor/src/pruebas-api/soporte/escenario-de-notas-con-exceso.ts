@@ -96,7 +96,7 @@ const total = (costo: string): string => (Number(costo) * 1.12).toFixed(2);
 export async function activoFacturado(
   { bandeja, claseId }: EmpresaConNotas,
   fecha: string,
-  { costo = '12000.00', cantidad = 1 } = {},
+  { costo = '12000.00', cantidad = 1, meses = 12 } = {},
 ): Promise<ActivoConFactura> {
   return enElDia(fecha, async () => {
     const fechas = { fechaEmision: fecha, fechaRecepcion: fecha };
@@ -112,7 +112,7 @@ export async function activoFacturado(
       `${fecha}T18:00:00Z`,
     ]);
     await comoPropietario('update activos_fijos.activos set cantidad = $2 where id = $1', [activoId, cantidad]);
-    const uso = { fechaDeInicioDeUso: fecha, porcentajeFiscal: '20.00', vidaUtilContableMeses: 12 };
+    const uso = { fechaDeInicioDeUso: fecha, porcentajeFiscal: '20.00', vidaUtilContableMeses: meses };
     const ruta = `${ACTIVOS}/${activoId}/poner-en-uso`;
     exigir(await bandeja.cuenta.propietario.post(ruta, { ...uso, valorResidual: '0.00' }));
     return { activoId, facturaId: factura.documentoId };
@@ -125,12 +125,29 @@ interface NotaPedida {
   fechaDelDocumento?: string;
 }
 
-/** Registra la nota de crédito de la factura en el libro y la aplica al activo como costo posterior. */
-export async function aplicarNota(
+/** Aplica al activo, como costo posterior, una línea de nota de crédito que ya está en el libro. */
+export const aplicarLinea = (
   { bandeja }: EmpresaConNotas,
-  { activoId, facturaId }: ActivoConFactura,
+  activoId: string,
+  { lineaId, costo, fecha }: NotaPedida & { lineaId: string },
+) =>
+  enElDia(fecha, () =>
+    bandeja.cuenta.propietario.post(MEJORAS, {
+      activoId,
+      clase: 'costo_posterior',
+      fecha,
+      descripcion: 'Rebaja del proveedor',
+      lineas: [{ lineaId, monto: `-${costo}` }],
+      costosManuales: [],
+    }),
+  );
+
+/** Registra la nota de crédito de la factura en el libro; devuelve su línea. */
+export async function registrarNota(
+  { bandeja }: EmpresaConNotas,
+  { facturaId }: ActivoConFactura,
   { costo, fecha, fechaDelDocumento = fecha }: NotaPedida,
-) {
+): Promise<string> {
   return enElDia(fecha, async () => {
     const nota = await registrarDocumento(bandeja, {
       tipo: 'nota_de_credito',
@@ -140,15 +157,14 @@ export async function aplicarNota(
       fechaRecepcion: fechaDelDocumento,
       lineas: [lineaDeActivo(bandeja, total(costo), { esActivoFijo: false })],
     });
-    return bandeja.cuenta.propietario.post(MEJORAS, {
-      activoId,
-      clase: 'costo_posterior',
-      fecha,
-      descripcion: 'Rebaja del proveedor',
-      lineas: [{ lineaId: nota.lineaIds[0], monto: `-${costo}` }],
-      costosManuales: [],
-    });
+    return nota.lineaIds[0]!;
   });
+}
+
+/** Registra la nota de crédito de la factura en el libro y la aplica al activo. */
+export async function aplicarNota(empresa: EmpresaConNotas, activo: ActivoConFactura, pedida: NotaPedida) {
+  const lineaId = await registrarNota(empresa, activo, pedida);
+  return aplicarLinea(empresa, activo.activoId, { ...pedida, lineaId });
 }
 
 /** Lo mismo, exigiendo que se guarde; devuelve la mejora. */
