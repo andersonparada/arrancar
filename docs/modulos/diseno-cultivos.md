@@ -1293,8 +1293,8 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-5** | Asignaciones y bandeja (`0004`) con fecha del origen, misma localidad, sin pagos de jornales, permisos del módulo dueño; avisos del libro y de Bancos por funciones `security definer` (prueba con un operador sin la localidad); `requiere_*` con los módulos apagados | backend | CU-3 | CU-P20 |
 | **CU-5d** | **Hecho (servidor, 2026-12-09; decisiones al final).** Renta en especie (CU-P14 = a): origen `renta_en_especie` en `asignaciones` (`contrato_id` FK compuesta a `parcelas.contratos`, `cantidad`, `articulo_id`, `valor_unitario`), devengo mensual valuado a mercado, `renta_en_especie_por_pagar` y el aviso de R-11 en los costos del ciclo mientras no esté (parcela con contrato en especie: «el costo de este ciclo no incluye la renta en especie») | backend | CU-5, CU-0c | CU-P14 |
 | **CU-5dc** | **Hecho (2026-12-14; decisiones al final).** Pantalla de la renta en especie, corregida con la respuesta del 2026-12-14 (vida del ciclo, porcentaje y «por cosecha» por ciclo, artículo, prórroga) | frontend | CU-5d, CU-5c | CU-P14 |
-| CU-5de | **Hecho (servidor, 2026-12-22; decisiones al final, «CU-5de hecho» y la respuesta del representante del 2026-12-22 a P-1 a P-4).** Renta en especie, lo que falta de la respuesta del 2026-12-14: en la base, el check «ciclo obligatorio» con porcentaje y `por_cosecha` y el único `(contrato_id, ciclo_id)` en porcentaje con `a_la_cosecha` (hoy lo hace el dominio bajo el candado del contrato, porque `asignaciones` no guarda la forma de renta; lo planifica `arquitecto-de-datos`); `parcelas.contratos.articulo_id` (v2) con llave a `inventarios.articulos` en `usaTablasDe` para comparar unidad y artículo sin depender del texto. Diseño de datos: «CU-5de: diseño de datos (2026-12-22)» | backend | CU-5dc | — |
-| CU-5dec | Pantallas de CU-5de, **en la misma tanda que el servidor**. Contrato: elegir el artículo y la unidad de Inventarios según `parcelas.contratos.pedir_articulo` (el artículo propone el producto y la unidad base; sin Inventarios, solo el texto; el formulario manda siempre lo que el contrato ya tenía, aunque esté inactivo o no se muestre) y verlos en la ficha. Devengar: propone el artículo del contrato antes que el de la última renta, pide confirmar si es otro y, en porcentaje, nombra la unidad base del artículo en vez de «unidades». Asignaciones: la cantidad y el valor con su unidad, y el porcentaje pactado. Además (respuesta del 2026-12-22): confirmar la misma unidad al editar el contrato (`confirmarMismaUnidad`); en el cierre, el producto usado, la confirmación por contrato (`confirmarArticuloDistinto`) y la salida cuando la empresa bloquea; en un contrato en porcentaje, la ayuda «Si no elige, la renta se calcula con el producto principal de cada siembra»; y en el servidor, que `unidad_de_renta_distinta` salga solo en la primera renta del contrato con ese artículo y no cada mes. Obligatorio antes del primer cliente que use Parcelas o Cultivos | frontend | CU-5de | — |
+| CU-5de | **En corrección: falta la revisión de `arquitecto-de-datos` (punto 5 de la respuesta del 2026-12-23) antes de unir.** Programado en el servidor (2026-12-23; «CU-5de hecho» y las respuestas del representante del 2026-12-22 y 2026-12-23). Renta en especie, lo que falta de la respuesta del 2026-12-14: en la base, el check «ciclo obligatorio» con porcentaje y `por_cosecha` y el único `(contrato_id, ciclo_id)` en porcentaje con `a_la_cosecha` (hoy lo hace el dominio bajo el candado del contrato, porque `asignaciones` no guarda la forma de renta; lo planifica `arquitecto-de-datos`); `parcelas.contratos.articulo_id` (v2) con llave a `inventarios.articulos` en `usaTablasDe` para comparar unidad y artículo sin depender del texto. Diseño de datos: «CU-5de: diseño de datos (2026-12-22)» | backend | CU-5dc | — |
+| CU-5dec | Pantallas de CU-5de, **en la misma tanda que el servidor**. Contrato: elegir el artículo y la unidad de Inventarios según `parcelas.contratos.pedir_articulo` (el artículo propone el producto y la unidad base; sin Inventarios, solo el texto; el formulario manda siempre lo que el contrato ya tenía, aunque esté inactivo o no se muestre) y verlos en la ficha. Devengar: propone el artículo del contrato antes que el de la última renta, pide confirmar si es otro y, en porcentaje, nombra la unidad base del artículo en vez de «unidades». Asignaciones: la cantidad y el valor con su unidad, y el porcentaje pactado. Además (respuesta del 2026-12-22): confirmar la misma unidad al editar el contrato (`confirmarMismaUnidad`); en el cierre, el producto usado, la confirmación por contrato (`confirmarArticuloDistinto`) y la salida cuando la empresa bloquea; en un contrato en porcentaje, la ayuda «Si no elige, la renta se calcula con el producto principal de cada siembra»; y en el servidor, que `unidad_de_renta_distinta` salga solo en la primera renta del contrato con ese artículo y no cada mes. Además (respuesta del 2026-12-23, punto 7): el cierre registra el mismo precio que propone (también sin `cultivos.costos.ver`, sin mostrarlo), y quitar del catálogo un producto con cosechas en ciclos abiertos avisa. Obligatorio antes del primer cliente que use Parcelas o Cultivos | frontend | CU-5de | — |
 | **CU-5dp** | **Pendiente. Obligatorio antes del primer cliente con renta en porcentaje.** Calidades y varios productos (el contrato dice si paga de un producto o de toda la cosecha; las calidades de un mismo producto cuentan juntas; tope, saldo y único por contrato, ciclo y artículo; valuación por promedio ponderado o por calidad, la elige el diseño); lo que falta de renta al cerrar con `a_la_cosecha` lo propone el cierre y se puede bajar con motivo (`ajuste_al_cerrar`); e Inventarios deja de cambiar la unidad base de un artículo con renta devengada. Lo diseña `arquitecto-de-datos` y lo validan `contador-guatemala` y `agronomo-guatemala`; después de CU-7h y CU-5f | backend | CU-5de, CU-7h | — |
 | **CU-5dpc** | **Pendiente.** Pantallas de CU-5dp | frontend | CU-5dp | — |
 | CU-5c | **Hecho (2026-12-09; decisiones al final).** Asignar costos (bandeja) con los avisos | frontend | CU-5 | — |
@@ -3150,7 +3150,7 @@ Dictámenes. Los dos especialistas dan el veredicto «correcto con ajustes» y c
    - En `POST .../cerrar` y `.../cierre/propuesta`, si quien cierra no tiene `cultivos.costos.ver` y manda `ajustesDeRenta[].valorUnitario` o `preciosEnFinca[].precio`, se responde 400 `monto_sin_permiso`.
    - La propuesta y la respuesta de cerrar muestran vacíos `valorUnitario` y los precios de referencia y en finca. Así no se puede deducir el monto que `cierreParaVer` oculta.
    - Bajar la **cantidad** de renta con motivo solo exige `cultivos.ciclos.cerrar`.
-   - Sin el permiso se aplican solas las reglas acordadas. Para el valor de la renta: el del último devengo; si no hay, el precio de referencia. Para los precios: el del catálogo, con el aviso `precio_de_referencia_del_catalogo`.
+   - Sin el permiso se aplican solas las reglas acordadas. Para el valor de la renta: el del último devengo; si no hay, el precio de referencia (cambia en CU-5dec: punto 7 de la respuesta de CU-5de del 2026-12-23). Para los precios: el del catálogo, con el aviso `precio_de_referencia_del_catalogo`.
    - Si aun así falta un valor, se rechaza con este mensaje: «Falta el precio de referencia de X; lo debe anotar quien tenga permiso de ver costos».
    - Es una regla de permisos fija, sin configuración.
    - Pruebas de API: el rechazo y la vista vacía.
@@ -4299,7 +4299,7 @@ Dictámenes: el contador y el agrónomo dicen «correcto con ajustes» y coincid
    - No se configura.
 4. **Vista sin valores ni precios.**
    - Sin `cultivos.costos.ver` se ocultan el valor de mercado y el precio en finca.
-   - Ese usuario sí puede cerrar: el servidor valúa con último devengo y luego precio de referencia.
+   - Ese usuario sí puede cerrar: el servidor valúa con último devengo y luego precio de referencia (cambia en CU-5dec: punto 7 de la respuesta de CU-5de del 2026-12-23).
    - También puede bajar la renta hasta 0 con motivo, porque es una cantidad y queda auditada.
    - No se exige `costos.ver` para cerrar.
    - No se configura: lo decide el permiso de cada rol.
@@ -6798,11 +6798,11 @@ El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada s
 | Caso | De dónde sale el porcentaje | Qué pasa |
 |---|---|---|
 | Se cosechó el artículo del contrato | De ese artículo | Se devenga, como hoy |
-| El contrato pide un artículo y se cosechó otro | Del principal del destino del ciclo | No se devenga sin confirmar |
-| El contrato no tiene artículo | Del principal del destino del ciclo | Se dice qué producto se usó, junto al texto del contrato. Si su última renta fue de otro producto, pide confirmar, como al devengar |
+| El contrato pide un artículo y se cosechó otro | Ver el punto 3 de la respuesta del 2026-12-23 | No se devenga sin confirmar |
+| El contrato no tiene artículo | Ver el punto 3 de la respuesta del 2026-12-23 | Se dice qué producto se usó, junto al texto del contrato. Si su última renta fue de otro producto, pide confirmar, como al devengar |
 | No se cosechó nada | Cero | Como hoy, sin preguntar |
 
-Si el principal tampoco se cosechó, se usa el otro producto cosechado. Si hay varios, la renta queda en cero y el aviso los nombra: nunca un cero sin explicación.
+(Cómo se elige, hoy: punto 3 de la respuesta del 2026-12-23.) Si el principal tampoco se cosechó, se usa el otro producto cosechado. Si hay varios, la renta queda en cero y el aviso los nombra: nunca un cero sin explicación.
 
 *Un producto que no es el pactado.* Rige la misma regla que al devengar (apartado 6):
 - `avisar`: quien cierra confirma, contrato por contrato, que eso es lo que se entrega, o baja la renta a cero con su motivo. Si ese producto ya es el de la última renta del contrato, pasa con aviso y sin volver a preguntar.
@@ -6913,10 +6913,148 @@ Se compara la unidad con que quedará el contrato con la de **cada renta vigente
 
 **Cómo se programó la respuesta**
 
-- La cosecha de cada producto se lee por producto del cultivo y artículo del contrato (`cosechado_del_articulo_por_fecha`); no hubo
-  función SQL nueva para el cierre.
+- ~~La cosecha de cada producto se lee por producto del cultivo y artículo del contrato; no hubo función SQL nueva para el cierre.~~
+  Ya no vale: ver el punto 3 de la respuesta del 2026-12-23, más abajo.
 - Lo que la tabla de avisos no dice se escribió con su misma forma: sin artículo y con la última renta de otro producto («no tiene
   artículo (dice «…») y su última renta fue de otro producto…»); con `a_la_cosecha` y `bloquear`, «…: revise si falta devengar»; y con
   el producto ya confirmado, «…: paga maíz y este ciclo no lo cosechó. La renta se calculó sobre Silo.»
 - La propuesta marca la fila con `articuloDistinto` = `por_confirmar` | `bloqueado` (nulo en los cierres ya hechos).
 - El motivo de la auditoría se escribe cuando llega `confirmarMismaUnidad` y la edición cambia la unidad o la forma.
+
+### Respuesta del representante del usuario (2026-12-23): CU-5de, segunda revisión (precio por destino, última renta y lo cosechado)
+
+El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada se le escala. Sale de los dictámenes de `agronomo-guatemala` y `contador-guatemala` y de leer el diseño y el código; el representante no ejecutó pruebas. Completa P-3 y P-4 de la respuesta del 2026-12-22.
+
+| Asunto | Decisión | Configurable por empresa | ¿Frena la unión? |
+|---|---|---|---|
+| 1. Precio de la renta con el artículo en varios destinos | El del destino del ciclo; si no hay, el de la fila sin destino; nunca el de otro | Los precios del catálogo | **Sí** |
+| 2. Qué cuenta como última renta del contrato | También lo que devengó un cierre vigente | `cultivos.renta_en_especie.articulo_distinto` (`avisar` de fábrica) | **Sí** |
+| 3. Revisión de datos de la `0062` | Sigue pendiente y se amplía | Nada | **Sí** |
+| 4. De dónde sale lo cosechado | De las cosechas vigentes del ciclo, no del catálogo | Nada | **Sí** |
+| 5. Contrato sin artículo cuando cambió el principal | El que se cosechó como principal | Nada | **Sí** |
+| 6. La renta del cierre al cambiar el contrato (P-4) | Cuenta para la unidad, la forma, las parcelas y la anulación | Nada | **Sí** |
+| 7. Precio que se registra si nadie lo anota | El mismo que se propone | `cultivos.renta_en_especie.dias_para_devengo_antiguo` (90) | No: CU-5dec |
+| 8. Quitar del catálogo un producto ya cosechado | Se permite, con aviso | Nada | No: CU-5dec |
+
+**Por qué**
+- La deuda con el arrendante nace del contrato y de lo que se cosechó. Ni el orden de las filas ni un cambio posterior del catálogo pueden cambiarla.
+- El punto 1 repite la regla ya decidida para el deterioro: «Nunca se toma el principal de otro destino ni el precio más alto».
+- El punto 2 hace cumplir P-3: «pide confirmar» y «sin volver a preguntar».
+- No se escala al dueño: no hay gasto, nada irreversible ni cambio a una decisión suya. Los especialistas coinciden en el fondo.
+
+**Resumen de los dictámenes**
+- **`agronomo-guatemala`: correcto con ajustes.** El mismo maíz vale distinto según sea grano, semilla o elote. Para el dueño de la tierra, lo que se le liquida al cerrar es la renta del año. El catálogo se arregla entre temporadas y eso no cambia lo que salió de la parcela. Advirtió que `renglones_para_cierre` deja fuera cosechas de las que el arrendante sí cobra. Es experiencia de campo y reglas ya decididas, no norma.
+- **`contador-guatemala`: correcto con ajustes.** Con 10 quintales, el precio equivocado (Q120.00 en vez de Q175.00) baja Q550.00 el costo y la deuda. Un ajuste positivo del cierre crea la misma deuda que un devengo mensual. Se apoya en el Código Civil (arts. 1386, 1519 y 1880), leído en una copia no oficial, y en la NIIF para las Pymes (2.36, 13.10 y 21.7), citada según este diseño. El orden de los precios, qué es «la última renta» y qué principal se usa son opinión profesional: ninguna ley los fija.
+- **Diferencias, y qué queda:**
+
+| Punto | Agrónomo | Contador | Queda |
+|---|---|---|---|
+| Contrato sin artículo y principal cambiado | Primero el principal de hoy, si se cosechó | Primero el que se cosechó como principal | **El que se cosechó como principal.** El catálogo de hoy solo desempata |
+| Devengo y ajuste del mismo mes | Gana el ajuste | Por fecha: el devengo, al último día de su mes | **Gana el ajuste**, porque liquida la temporada |
+| Ajuste negativo | No cuenta | No cuenta, y si deja la renta en cero, los devengos revertidos tampoco | **Lo del contador** |
+
+**1. Precio de catálogo de la renta**
+
+| Caso | Precio |
+|---|---|
+| El artículo tiene fila en el destino del ciclo | El de esa fila |
+| No la tiene, pero hay fila sin destino | El de la fila sin destino |
+| El ciclo no tiene destino | Solo el de la fila sin destino |
+| La fila que toca no tiene precio, o el artículo solo está en otros destinos | Ninguno: se pide con `renta_sin_valor_para_ajustar`, como hoy |
+
+- Si la fila del destino existe sin precio, no se salta a otra.
+- Bajar la renta a cero con motivo sigue sin pedir precio.
+
+**2. La última renta del contrato**
+
+| Registro | ¿Cuenta? |
+|---|---|
+| Devengo vigente | Sí, salvo que el cierre haya dejado en cero la renta de ese contrato, ciclo y artículo |
+| Ajuste con cantidad positiva de un cierre vigente | Sí |
+| Ajuste en cero con motivo | No: no se entregó nada |
+| Ajuste negativo | No |
+| Ajuste de un cierre revertido | No |
+
+- **Cuál es la última:** el devengo se ubica por su mes, y el ajuste, por el mes de la fecha del cierre. En el mismo mes gana el ajuste. Entre dos ajustes, el de fecha de cierre posterior; si el empate sigue, el que se registró después.
+- Rige igual al cerrar y al devengar a mano.
+- Es una lectura aparte, solo para saber el último artículo. Los ajustes no se suman a `rentasVigentesDelContrato`, que alimenta otras revisiones al devengar.
+
+| Contrato | Año pasado | Este año | `avisar` | `bloquear` |
+|---|---|---|---|---|
+| Sin artículo | Cerró con maíz | Tabaco | Pide confirmar | No devenga |
+| Maíz | Cerró con silo confirmado | Silo | Pasa con aviso | No devenga |
+| Maíz | Cerró con silo confirmado | Maíz | Pasa: es lo pactado | Pasa |
+| Maíz | Silo bajado a cero con motivo | Silo | Pide confirmar | No devenga |
+
+**3. Lo cosechado del ciclo**
+- Qué se cosechó, cuánto y hasta cuándo sale de los renglones de **todas las cosechas vigentes del ciclo**, sin mirar cómo se valuaron, si se recibieron tras el cierre ni si quien cierra ve la bodega. Es el alcance de `cosechado_del_articulo_por_fecha`.
+- **No se usa `cultivos.renglones_para_cierre`:** solo trae cosechas con `valuacion = 'costo'` y no recibidas tras el cierre. Hace falta otra lectura, con artículo, papel, fecha y cantidad, acotada a la empresa activa. Su forma la decide `arquitecto-de-datos`; puede ir en la `0062`, que todavía no está en `main`.
+- El papel es el guardado en el renglón. Si un artículo tiene varios en el ciclo, vale como principal si alguno lo es, y como subproducto solo si todos lo son.
+- Del catálogo de hoy salen solo el precio de referencia y el principal del destino.
+- Si el artículo del contrato está entre lo cosechado para ese contrato, es el pactado, aunque ya no esté en el catálogo.
+- La vida del ciclo, los avisos y la renta ya devengada (`usadoSinCosecha`) usan esta misma lectura.
+
+*Sin artículo en el contrato, o si el pactado no se cosechó.* De lo cosechado para ese contrato, sin subproductos:
+1. El que se cosechó como principal, si es uno solo.
+2. Si hay varios cosechados como principal, el que hoy es principal del destino. Si ninguno lo es, la renta queda en cero y el aviso los nombra.
+3. Si ninguno se cosechó como principal: el principal de hoy, si se cosechó; si no, el único otro producto; si hay varios, cero con el aviso que los nombra.
+
+Los avisos, la confirmación y el bloqueo de P-3 no cambian.
+
+**4. La renta del cierre al cambiar el contrato (completa P-4)**
+- Un ajuste positivo de un cierre vigente cuenta como renta devengada al comparar la unidad y la forma de renta, al quitar parcelas y al anular el contrato. Su unidad es la unidad base de su artículo.
+- **No cuenta** para «cada mes cae dentro de la vigencia» ni para el tope por período. Un ciclo puede cerrarse después de vencido el contrato, y contar el mes del cierre impediría editarlo o terminarlo.
+- Una renta hecha al cerrar no se anula: se reabre el ciclo. Si la que impide el cambio es de un cierre, `contrato_con_renta_devengada` dice, por la unidad: «El contrato ya tiene renta en {unidad}, devengada al cerrar un ciclo. Si la unidad se anotó mal, reabra ese ciclo, corrija el contrato y ciérrelo de nuevo. Si el trato cambió, termine este contrato y registre otro.» No nombra el ciclo, porque quien edita puede no verlo.
+- `arquitecto-de-datos` decide si `rentas_vigentes_de_contrato` marca de dónde viene cada renta o si va otra lectura.
+
+**5. Revisión de `arquitecto-de-datos`, antes de unir.** No hay constancia de ella y ningún otro dictamen la reemplaza. Se hace cuando estén los cambios de arriba y se anota aquí. Cubre:
+- `asignaciones.unidad_id`, con su llave, índice y relleno;
+- `rentas_vigentes_de_contrato`;
+- la lectura nueva de lo cosechado;
+- la lectura de la última renta;
+- el número de la migración: CU-CT-c también trae una `0062` en Cultivos.
+
+**6. Pruebas (se escriben antes de unir)**
+- **Precio:** maíz a Q175.00 en Grano y a Q120.00 en otro destino, con las filas insertadas en los dos órdenes: siempre Q175.00. La fila de Grano sin precio y la otra a Q120.00: pide el valor. Artículo solo en otro destino: pide el valor.
+- **Última renta, con la base real y dos ciclos seguidos del mismo contrato:** los cuatro casos de la tabla del punto 2, uno con el primer cierre reabierto, uno con los devengos revertidos hasta cero, y el mismo contrato al devengar a mano.
+- **Cosechado, quitando del catálogo un producto ya cosechado:** contrato de maíz con maíz y frijol cosechados; contrato sin artículo con el principal cambiado; última cosecha del producto quitado; renta ya devengada de ese producto, sin aviso falso.
+- **Alcance:** una cosecha `valor_de_referencia`, una `otros_ingresos`, una recibida tras el cierre en un ciclo reabierto y una en una bodega que quien cierra no ve. Todas cuentan.
+- **Principal:** el principal de hoy se cosechó como coproducto y otro como principal: manda el que se cosechó como principal.
+- **Contrato:** con toda su renta en ajustes del cierre, cambiar la unidad o la forma y anularlo se rechazan; cerrar después de vencido el contrato no impide editar otro dato.
+
+**7. Pasan a CU-5dec (no frenan)**
+- **El precio que se propone es el que se registra.** Si quien cierra no anota el valor, el cierre usa el mismo orden de la propuesta: último devengo; si es antiguo, o no hay, la cosecha más reciente; si no hay cosecha que sirva, el último devengo; al final, el catálogo.
+  - Cambia lo que dijo el representante el 2026-12-15 y el 2026-12-21 («último devengo y luego precio de referencia»), no una decisión del dueño.
+  - Vale también para quien no tiene `cultivos.costos.ver`: el servidor aplica el precio y no lo muestra.
+  - Va con la pantalla para que el valor que se ve y el que se guarda cambien a la vez. Los cierres ya hechos no cambian.
+- **Quitar del catálogo un producto con cosechas en ciclos abiertos** se permite, con este aviso: «Este producto tiene cosechas en ciclos abiertos. Esas cosechas siguen contando para la renta y el cierre.» No se bloquea porque ya no cambia ninguna cifra y estorbaría el arreglo entre temporadas.
+
+**8. Qué queda fijo, y por qué**
+- El precio del destino, lo cosechado y la última renta son hechos, no preferencias. Lo que varía entre empresas (aceptar o no otro producto, los días del devengo antiguo, los precios) ya se configura.
+- Nada depende del rubro, del régimen de IVA o ISR ni de ser agente de retención.
+
+**9. Otros textos por corregir**
+- **«Cómo se programó la respuesta»:** la línea «La cosecha de cada producto se lee por producto del cultivo…; no hubo función SQL nueva para el cierre» deja de valer.
+- **P-3 del 2026-12-22:** donde dice «Del principal del destino del ciclo», remitir al punto 3 de esta respuesta.
+- **Respuestas del 2026-12-15 (CU-8, segunda revisión, punto 1) y del 2026-12-21 (vista sin valores ni precios, punto 4):** remitir al punto 7.
+- **Fila CU-5de de §16:** de «Hecho» a «En corrección», hasta que estén los puntos 1 a 6.
+- **Fila CU-5dec:** sumar las dos tareas del punto 7.
+- **`docs/PLAN.md` (bitácora) y `docs/DONDE-QUEDAMOS.md`:** CU-5de no se une hasta la revisión del punto 5.
+
+**10. Pendiente que no frena**
+- `contador-guatemala`: cotejar con el texto oficial los artículos citados y la NIIF para las Pymes, incluida la Sección 20. Mientras tanto no se citan en pantalla.
+
+**Cómo se programó (2026-12-23)**
+
+- Precio: `precioDeCatalogo` (`dominio/producto-principal.ts`).
+- Última renta: `ultimoArticuloEntregado` (`dominio/ultima-renta-entregada.ts`) sobre devengos y ajustes de cierres vigentes, leídos con la
+  seguridad por localidad (`ultima-renta-del-contrato.drizzle.ts`). La usan el cierre y el devengo a mano.
+- Lo cosechado: función nueva `cultivos.renglones_cosechados_del_ciclo` y `cosechadoPorArticulo` (`dominio/lo-cosechado.ts`).
+- Contrato: `cultivos.rentas_vigentes_de_contrato` suma los ajustes positivos de cierres vigentes y los marca con `del_cierre`.
+- Las dos funciones van en la migración `0063_cu5de_cosechado_y_renta_del_cierre`; la `0062`, ya escrita, no se tocó.
+- Con un producto quitado del catálogo ya no hay precio de referencia: si tampoco hay devengo, se pide el valor
+  (`renta_sin_valor_para_ajustar`, también en la propuesta) hasta que CU-5dec aplique el punto 7.
+
+**Pendiente antes de unir: punto 5.** La revisión de `arquitecto-de-datos` **no se ha hecho**. Además de su lista, que mire la
+migración `0063` y el candado: el cierre no toma el candado de las rentas del contrato, así que editar el contrato a la vez que
+se cierra su ciclo puede no ver el ajuste que se está guardando.

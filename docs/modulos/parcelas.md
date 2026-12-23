@@ -65,4 +65,5 @@ Ninguno todavía (los de §9.2 del diseño llegan con sus pasos). Por el mediado
 (`core/contratos/parcelas.contratos.ts`).
 
 Con renta en especie ya devengada en Cultivos, la unidad del contrato no se cambia: otra unidad de Inventarios se rechaza, y un
-texto que no coincide pide `confirmarMismaUnidad` al editar (queda en la auditoría).
+texto que no coincide pide `confirmarMismaUnidad` al editar (queda en la auditoría). Cuenta también la renta que devengó el cierre de
+un ciclo (no para la vigencia ni el tope): esa se corrige reabriendo el ciclo.

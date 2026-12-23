@@ -7718,4 +7718,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cambia (un texto que no coincide se confirma) y la renta guarda su unidad de Inventarios; al cerrar, el porcentaje sale del artículo
   del contrato si se cosechó y, si es otro, no se devenga sin confirmar. Pasos nuevos CU-5dp y CU-5dpc. CU-5dec obligatorio antes del
   primer cliente que use Parcelas o Cultivos. Detalle en `docs/modulos/diseno-cultivos.md`.
+- **2026-12-23, CU-5de: segunda revisión (servidor).** El precio de la renta es el del destino del ciclo; la última renta del contrato cuenta
+  lo que devengaron los cierres, que además protege la unidad, la forma, las parcelas y la anulación del contrato; y lo cosechado sale de
+  las cosechas y no del catálogo (Cultivos `0063`). **CU-5de no se une hasta la revisión de `arquitecto-de-datos`.** Detalle en
+  `docs/modulos/diseno-cultivos.md`, respuesta del representante del 2026-12-23.
 

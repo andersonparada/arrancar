@@ -12,7 +12,9 @@ adenda de la finca de §22). Este documento resume lo que ya está programado.
   porcentaje y unidad); la base exige el ciclo cuando depende de la cosecha. El artículo y la unidad se comparan con los del
   contrato. Con renta vigente la unidad no se cambia (un texto que no coincide se confirma) y, al cerrar sin devengos, el porcentaje
   sale del artículo del contrato si se cosechó; si es otro producto, no se devenga sin confirmar (con `a_la_cosecha` solo se avisa).
-  Faltan las pantallas (CU-5dec) y CU-5dp.
+  Lo cosechado sale de las cosechas del ciclo y no del catálogo de hoy; el precio de catálogo es el del destino; la última renta del
+  contrato y la protección al editarlo cuentan lo que devengaron los cierres (2026-12-23, migración `0063`). Falta la revisión de
+  `arquitecto-de-datos` antes de unir, las pantallas (CU-5dec) y CU-5dp.
 - Falta, en pasos siguientes: pantallas (CU-1c), plantaciones y ciclos (CU-2), labores (CU-3), etc.
 
 ## Recursos de CU-1
