@@ -68,6 +68,7 @@ const MENSAJES_POR_RESTRICCION: Readonly<Record<string, string>> = {
   documentos_autorizacion_fel_unica: MENSAJE_DOCUMENTO_DE_LA_CUENTA,
   documentos_del_proveedor_unico: 'Ese documento ya está registrado.',
   documentos_documento_unico: 'Ese documento ya está en Cuentas por pagar.',
+  documentos_saldo_inicial_unico: 'Ese documento de ese cliente ya está cargado como saldo inicial.',
   documentos_numero_por_proveedor_unico:
     'Ese documento ya está en Cuentas por pagar (como saldo inicial o desde el libro de compras).',
   contrasena_documentos_vigente_unico: 'Ese documento ya está en otra contraseña vigente.',

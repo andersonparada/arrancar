@@ -150,6 +150,7 @@ const AJENOS_AL_SALDO_A_FAVOR = [
   'vencimiento',
   'contrasenaDelCliente',
   'fechaDeContrasena',
+  'fechaProbableDePago',
 ] as const;
 
 function saldoAFavor(solicitud: SolicitudDeSaldoInicial): SaldoAFavorInicial {

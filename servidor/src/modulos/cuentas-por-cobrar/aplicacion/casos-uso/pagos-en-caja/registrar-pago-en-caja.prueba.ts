@@ -185,6 +185,30 @@ describe('pago en caja (§6.3)', () => {
     expect(movimientos.registros).toHaveLength(1);
   });
 
+  it('con la fecha de inicio por llegar solo cobra lo del libro: ni saldos iniciales ni dinero sin documento', async () => {
+    e.cargaInicial.fechaDeInicio = '2026-04-01';
+    const inicial = e.documentos.sembrar({
+      clienteId: e.cliente,
+      origen: 'saldo_inicial',
+      documentoId: null,
+      totalCentavos: 5000,
+    });
+    const delLibro = e.factura();
+    const sobrante = { anticipo: { naturaleza: 'bien' as const }, claseDelSaldoAFavor: 'cobro' as const };
+    const antes = { codigo: 'fecha_anterior_al_inicio' };
+    await expect(caso().ejecutar(operador, pedido([[inicial.id, '10.00']], '10.00'))).rejects.toMatchObject(antes);
+    await expect(caso().ejecutar(operador, pedido([], '10.00', sobrante))).rejects.toMatchObject(antes);
+    const conSobrante = pedido([[delLibro.id, '10.00']], '15.00', sobrante);
+    await expect(caso().ejecutar(operador, conSobrante)).rejects.toMatchObject(antes);
+    expect(movimientos.registros).toHaveLength(0);
+
+    await caso().ejecutar(operador, pedido([[delLibro.id, '10.00']], '10.00'));
+    expect(movimientos.registros).toHaveLength(1);
+    e.cargaInicial.fechaDeInicio = HOY_DE_PRUEBA;
+    await caso().ejecutar(operador, pedido([[inicial.id, '10.00']], '10.00'));
+    expect(movimientos.registros).toHaveLength(2);
+  });
+
   it('no cobra sin la cartera o la caja, ni en un turno cerrado', async () => {
     const solicitud = pedido([[deControl().id, '10.00']], '10.00');
     const sinCartera = { ...TODO_ENCENDIDO, cartera: false };

@@ -49,6 +49,15 @@ describe('saldo inicial de clientes', () => {
       expect.objectContaining({ codigo: 'dato_de_saldo_inicial_invalido' }),
     );
   });
+
+  it.each(['fechaDeContrasena', 'fechaProbableDePago', 'vencimiento'] as const)(
+    'un saldo a favor con %s se rechaza en ese campo en vez de ignorarlo',
+    (campo) => {
+      expect(() => preparar({ ...favor, claseDelSaldoAFavor: 'cobro', [campo]: '2025-12-20' })).toThrow(
+        expect.objectContaining({ codigo: 'dato_de_saldo_inicial_invalido', detalles: { campo } }),
+      );
+    },
+  );
 });
 
 describe('cuenta de apertura', () => {

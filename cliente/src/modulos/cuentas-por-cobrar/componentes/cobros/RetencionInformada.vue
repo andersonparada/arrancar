@@ -27,10 +27,11 @@ const edicion = defineModel<EdicionDeCobro>({ required: true });
     </label>
     <CampoSelector
       v-if="!retencion.documentoId && edicion.retencionesElegidas.includes(retencion.id)"
-      v-model="edicion.cargosDeRetencion[retencion.id]"
+      :model-value="edicion.cargosDeRetencion[retencion.id] ?? null"
       etiqueta="¿De qué documento es esta retención?"
       :opciones="documentos"
       requerido
+      @update:model-value="edicion.cargosDeRetencion[retencion.id] = $event ?? null"
     />
   </div>
 </template>
