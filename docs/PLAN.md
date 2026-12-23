@@ -7694,3 +7694,15 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   posterior de un faltante, arrastre al cambiar el tipo del artículo, llave `recuperacion_de_costos` y puentes con el módulo
   apagado. El representante respondió B-P1 a B-P7. Quedan CT-INV-bc (pantallas) y CU-CT-c, que va **antes del primer
   cliente que use Cultivos, Inventarios y Contabilidad**. Detalle en `docs/modulos/diseno-contabilidad.md`.
+- **2026-12-22, CT-ORI-c: correcciones de la revisión y respuesta del representante.** El alta de origen lleva su propio mensaje
+  (P-1 = b); la excepción del costo posterior al corte exige además que no haya depreciación acumulada recogida (C-1, validada
+  por `contador-guatemala`; C-2 sin cambios); pruebas de C-1 y de concurrencia. P-2, P-3 y P-4 (nueva) van en el paso nuevo
+  **CT-ORI-f**, obligatorio antes del primer cliente. Detalle en `diseno-contabilidad.md`, «Respuesta del representante del
+  usuario (2026-12-22): CT-ORI-c».
+- **2026-12-22, CT-ORI-c hecho (servidor).** Programado el diseño de abajo, con las respuestas recomendadas de C-1 y C-2; faltan la
+  validación de `contador-guatemala` y las respuestas del representante a P-1, P-2 y P-3. Detalle en `diseno-contabilidad.md`,
+  «CT-ORI-c hecho».
+- **2026-12-22, CT-ORI-c (no se deshace lo que recogió la apertura): diseño de datos.** Tres disparadores de Contabilidad sobre las bajas
+  y los activos de Activos fijos (migración `0027`), sin tablas nuevas, que valen con Contabilidad apagada. Además, al rearmar la
+  apertura se anula la reversa de una puesta en uso registrada tarde, que hoy descuadra. Falta la validación de
+  `contador-guatemala`. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-c: diseño de datos (2026-12-22)».

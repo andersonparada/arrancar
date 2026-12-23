@@ -156,6 +156,49 @@ describe('errores de PostgreSQL que en realidad son esperados', () => {
     );
   });
 
+  it('AR011 de un movimiento que la apertura ya incluye trae su día y dice cómo corregirlo', () => {
+    const error = errorDePostgres('AR011', undefined, 'movimiento_incluido_en_la_apertura');
+    error.detail = '20/03/2026';
+
+    const traducido = interpretarErrorDePostgres(envueltoPorDrizzle(error));
+
+    expect(traducido).toMatchObject({ codigo: 'movimiento_incluido_en_la_apertura' });
+    expect(traducido?.message).toBe(
+      'La apertura de la contabilidad ya incluye este movimiento del 20/03/2026, por eso no se puede deshacer. Para ' +
+        'corregirlo, con el módulo Contabilidad activo, reabra la carga inicial, corrija el activo en Activos fijos y ' +
+        'vuelva a cerrar la carga. Si el mes de la apertura ya está cerrado en Contabilidad, consulte al contador cómo ' +
+        'corregirlo en el período abierto.',
+    );
+  });
+
+  it('AR011 de un alta de origen que la apertura incluye manda al módulo que registró el activo', () => {
+    const error = errorDePostgres('AR011', undefined, 'alta_incluida_en_la_apertura');
+    error.detail = '10/04/2026';
+
+    const traducido = interpretarErrorDePostgres(error);
+
+    expect(traducido).toMatchObject({ codigo: 'alta_incluida_en_la_apertura' });
+    expect(traducido?.message).toBe(
+      'La apertura de la contabilidad ya incluye este activo del 10/04/2026, por eso no se puede deshacer su ' +
+        'registro. Para corregirlo, con el módulo Contabilidad activo, reabra la carga inicial, corríjalo en el módulo ' +
+        'que lo registró y vuelva a cerrar la carga. Si el mes de la apertura ya está cerrado en Contabilidad, ' +
+        'consulte al contador cómo corregirlo en el período abierto.',
+    );
+  });
+
+  it('AR011 de un movimiento anterior al inicio sin apertura del módulo remite al contador', () => {
+    const error = errorDePostgres('AR011', undefined, 'movimiento_en_la_apertura');
+    error.detail = '05/04/2026';
+
+    const traducido = interpretarErrorDePostgres(error);
+
+    expect(traducido).toMatchObject({ codigo: 'movimiento_en_la_apertura' });
+    expect(traducido?.message).toBe(
+      'Este movimiento del 05/04/2026 es anterior al inicio de la contabilidad y la apertura ya se armó, por eso no ' +
+        'se puede deshacer. Consulte al contador cómo corregirlo.',
+    );
+  });
+
   it.each(['documento_con_asignaciones', 'movimiento_con_asignaciones', 'linea_con_asignaciones'])(
     'AR011 %s dice que hay un costo asignado a un cultivo',
     (codigo) => {
