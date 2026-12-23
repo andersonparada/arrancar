@@ -25,6 +25,7 @@ export function resumenDePerdida(perdida: Perdida): DetalleDeRegistro[] {
     { etiqueta: 'Parcelas', valor: perdida.parcelas.map(({ parcelaCodigo }) => parcelaCodigo).join(', '), largo: true },
     { etiqueta: 'Soporte', valor: SOPORTES_DE_PERDIDA[perdida.soporte] },
   ];
+  detalles.push({ etiqueta: 'Documento escaneado', valor: perdida.tieneActa ? 'Sí' : 'No' });
   const perdido = loPerdido(perdida);
   if (perdido) detalles.push({ etiqueta: 'Perdido', valor: perdido });
   if (perdida.detalle) detalles.push({ etiqueta: 'Qué pasó', valor: perdida.detalle, largo: true });
@@ -39,6 +40,7 @@ export function resumenDeAnulacionDePerdida(perdida: Perdida): string {
   return (
     `La pérdida ${numeroDePerdida(perdida)} del ${formatearFecha(perdida.fecha)}` +
     `${perdido ? ` (${perdido})` : ''} queda anulada: el costo que se había dado de baja vuelve al ciclo. ` +
-    'No se borra: sigue en el historial con su motivo.'
+    'No se borra: sigue en el historial con su motivo' +
+    `${perdida.tieneActa ? ' y su documento escaneado' : ''}.`
   );
 }

@@ -36,6 +36,8 @@ export interface Perdida {
   referenciaDelSoporte: string | null;
   estado: 'vigente' | 'anulada';
   motivoDeAnulacion: string | null;
+  /** Tiene escaneada el acta u otro documento del soporte. */
+  tieneActa: boolean;
   parcelas: ParcelaAfectada[];
   avisos: AvisoDePerdida[];
 }
@@ -51,6 +53,12 @@ export interface DatosDePerdida {
   monto: string | null;
   soporte: SoporteDePerdida;
   referenciaDelSoporte: string | null;
+}
+
+/** Lo que documenta el archivo que se sube; lo que no viaja se queda como estaba. */
+export interface DeclaracionDeActa {
+  soporte?: Exclude<SoporteDePerdida, 'ninguno'>;
+  referencia?: string;
 }
 
 /** Los filtros de la lista; solo viaja lo que tiene valor. */
@@ -82,6 +90,16 @@ export class ApiPerdidas {
 
   anular(id: string, motivo: string) {
     return this.http.crear<Perdida>(`${RUTA}/${id}/anular`, { motivo });
+  }
+
+  /** Sube el acta (PDF o foto) de una pérdida, o reemplaza la que tenía; la anterior se conserva. */
+  subirActa(id: string, archivo: File, declaracion: DeclaracionDeActa = {}) {
+    return this.http.subir<Perdida>(`${RUTA}/${id}/acta`, archivo, { ...declaracion });
+  }
+
+  /** Desde donde se abre el acta en otra pestaña. */
+  direccionDelActa(id: string): string {
+    return `/api${RUTA}/${id}/acta`;
   }
 }
 
