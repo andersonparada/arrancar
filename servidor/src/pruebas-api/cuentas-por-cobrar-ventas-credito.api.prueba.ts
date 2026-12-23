@@ -183,6 +183,8 @@ describe('pedido con anticipo', () => {
 
     const entregar = () =>
       vendedor.post(`${VENTAS}/${pedido.id}/entregar`, { pagos: [{ medioId: e.medios.efectivo, monto: '30.00' }] });
+    const pedidos = await vendedor.get(`${MOSTRADOR}/pedidos`);
+    expect(pedidos.cuerpo).toContainEqual(expect.objectContaining({ id: pedido.id, total: pedido.total }));
     const entregada = await entregar();
     expect(entregada.estado, JSON.stringify(entregada.cuerpo)).toBe(200);
     expect(entregada.cuerpo).toMatchObject({ entrega: 'entregada' });
@@ -246,6 +248,9 @@ describe('anular un recibo de la caja', () => {
       `update cuentas_por_cobrar.turnos set estado = 'cerrado', cerrado_en = now(), foto_de_cierre = '{}' where id = $1`,
       [e.turnoId],
     );
+
+    const datos = await vendedor.get(`${PAGOS}/${cobroId}/anulacion`);
+    expect(datos.cuerpo).toMatchObject({ cajaId: e.cajaId, monto: '10.00', turnoCerrado: true, impedimento: null });
 
     const sinTurno = await anular(cobroId);
     expect(sinTurno.cuerpo.error.codigo).toBe('turno_de_devolucion_requerido');

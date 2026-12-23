@@ -67,7 +67,9 @@ export class CreditoDeVenta {
       return { autorizadoPor: operador.usuarioId, autoaprobado: false };
     }
     if (!autorizacionId) {
-      throw new LimiteDeCreditoExcedido('El cliente pasa su límite de crédito: pida la autorización de un encargado.');
+      throw new LimiteDeCreditoExcedido('El cliente pasa su límite de crédito: pida la autorización de un encargado.', {
+        autorizable: true,
+      });
     }
     const consumida = await this.autorizaciones.gastar(operador, {
       autorizacionId,

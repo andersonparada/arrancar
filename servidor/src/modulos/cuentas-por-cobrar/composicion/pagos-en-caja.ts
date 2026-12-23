@@ -31,6 +31,8 @@ import { RepositorioDeTurnosDrizzle } from '../infraestructura/persistencia/repo
 import { SaldosAlCorteDrizzle } from '../infraestructura/persistencia/saldos-al-corte.drizzle.js';
 import { ObtenerCreditoDelCliente } from '../aplicacion/casos-uso/pagos-en-caja/obtener-credito-del-cliente.js';
 import { AnularRecibo } from '../aplicacion/casos-uso/recibos/anular-recibo.js';
+import { ObtenerDatosParaAnularRecibo } from '../aplicacion/casos-uso/recibos/obtener-datos-para-anular-recibo.js';
+import { ConsultasParaVenderDrizzle } from '../infraestructura/persistencia/consultas-para-vender.drizzle.js';
 import { AnulacionDeCobrosDrizzle } from '../infraestructura/persistencia/anulacion-de-cobros.drizzle.js';
 import { AutorizacionesDeCajaDrizzle } from '../infraestructura/persistencia/autorizaciones-de-caja.drizzle.js';
 import { CondicionesDeClientesDrizzle } from '../infraestructura/persistencia/condiciones-de-clientes.drizzle.js';
@@ -101,6 +103,19 @@ function registroDelLimiteSuperado(): RegistrarLimiteDeConsultasSuperado {
   });
 }
 
+/** Anular un recibo y lo que la pantalla necesita saber antes. */
+function casosDeAnulacion() {
+  const dependencias = dependenciasDeAnular();
+  const paraVender = new ConsultasParaVenderDrizzle();
+  return {
+    anular: new AnularRecibo(dependencias),
+    paraAnular: new ObtenerDatosParaAnularRecibo({
+      ...dependencias,
+      turnoAbierto: (cajaId) => paraVender.turnoAbierto(cajaId),
+    }),
+  };
+}
+
 /** Raíz de composición del pago en caja: registrarlo, sus recibos y lo mínimo que el cajero consulta. */
 export function rutasDePagosEnCajaComponidas(): FastifyPluginAsync {
   const lecturas = new ConsultasDeCobrosDrizzle();
@@ -122,7 +137,7 @@ export function rutasDePagosEnCajaComponidas(): FastifyPluginAsync {
       deuda: new ObtenerDeudaDelCliente(paraLeer),
       delTurno: new ListarPagosDelTurno(paraLeer),
       recibos: new ObtenerRecibosDelPago(paraLeer),
-      anular: new AnularRecibo(dependenciasDeAnular()),
+      ...casosDeAnulacion(),
       credito: new ObtenerCreditoDelCliente({ ...paraLeer, condiciones: new CondicionesDeClientesDrizzle() }),
     }),
   });

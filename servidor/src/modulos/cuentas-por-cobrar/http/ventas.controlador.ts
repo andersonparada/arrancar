@@ -5,6 +5,7 @@ import type { ObtenerExistenciasDelMostrador } from '../aplicacion/casos-uso/ven
 import type { ObtenerVenta } from '../aplicacion/casos-uso/ventas/obtener-venta.js';
 import type { EntregarVenta } from '../aplicacion/casos-uso/ventas/entregar-venta.js';
 import type { ObtenerRecibosDeVenta } from '../aplicacion/casos-uso/ventas/obtener-recibos-de-venta.js';
+import type { ListarPedidosPendientes } from '../aplicacion/casos-uso/ventas/listar-pedidos-pendientes.js';
 import type { RegistrarVenta } from '../aplicacion/casos-uso/ventas/registrar-venta.js';
 import type {
   AnularVentaSolicitada,
@@ -16,6 +17,7 @@ import type {
 
 export interface CasosDeUsoDeVentas {
   registrar: RegistrarVenta;
+  pedidos: ListarPedidosPendientes;
   entregar: EntregarVenta;
   recibos: ObtenerRecibosDeVenta;
   anular: AnularVenta;
@@ -31,6 +33,8 @@ export class VentasControlador {
     const venta = await this.casosDeUso.registrar.ejecutar(operadorDe(solicitud), solicitud.body);
     return respuesta.status(201).send(venta);
   };
+
+  pedidos = (solicitud: FastifyRequest) => this.casosDeUso.pedidos.ejecutar(operadorDe(solicitud), undefined);
 
   obtener = (solicitud: FastifyRequest<{ Params: ParamsVenta }>) =>
     this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.ventaId);

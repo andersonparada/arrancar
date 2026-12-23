@@ -21,6 +21,11 @@ function lecturas(controlador: VentasControlador): FastifyPluginAsyncZod {
       preHandler: permiso('crear'),
       handler: controlador.existencias,
     });
+    app.get('/cuentas-por-cobrar/mostrador/pedidos', {
+      schema: { tags: etiquetas },
+      preHandler: permiso('crear'),
+      handler: controlador.pedidos,
+    });
     app.get(`${RUTA}/:ventaId`, {
       schema: { tags: etiquetas, params: esquemaParamsVenta },
       preHandler: permiso('ver'),

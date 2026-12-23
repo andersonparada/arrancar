@@ -37,7 +37,21 @@ export interface DatosDeLaEntrega {
   lineas: { id: string; estado: 'hecha' | 'pendiente'; costo: string | null }[];
 }
 
+/** Un pedido que todavía no se entrega, para encontrarlo en el mostrador. */
+export interface PedidoPendiente {
+  id: string;
+  cajaId: string;
+  numeroImpreso: string | null;
+  fecha: string;
+  nombreDelCliente: string;
+  condicion: 'contado' | 'credito' | 'mixto';
+  total: string;
+  anticipado: string;
+}
+
 export interface RepositorioDePedidos {
+  /** Los pedidos vigentes sin entregar de las cajas que ve el usuario, el más antiguo primero. */
+  pendientes(): Promise<PedidoPendiente[]>;
   bloquear(ventaId: string): Promise<PedidoPorEntregar | null>;
   entregar(ventaId: string, datos: DatosDeLaEntrega): Promise<void>;
   /** Los pagos que se reciben al entregar, en el turno abierto de la caja del pedido. */

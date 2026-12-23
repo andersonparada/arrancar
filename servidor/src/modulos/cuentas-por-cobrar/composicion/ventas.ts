@@ -22,6 +22,7 @@ import { ConsultasDeAutorizantesDrizzle } from '../infraestructura/persistencia/
 import { RepositorioDeCajasDrizzle } from '../infraestructura/persistencia/repositorio-de-cajas.drizzle.js';
 import { RepositorioDeVentasDrizzle } from '../infraestructura/persistencia/repositorio-de-ventas.drizzle.js';
 import { RepositorioFormasDrizzle } from '../infraestructura/persistencia/repositorio-formas.drizzle.js';
+import { ListarPedidosPendientes } from '../aplicacion/casos-uso/ventas/listar-pedidos-pendientes.js';
 import { EntregarVenta } from '../aplicacion/casos-uso/ventas/entregar-venta.js';
 import { ObtenerRecibosDeVenta } from '../aplicacion/casos-uso/ventas/obtener-recibos-de-venta.js';
 import {
@@ -95,9 +96,11 @@ function dependenciasDeVentas(): DependenciasDeVentas {
 /** Raíz de composición de las ventas de control. */
 export function rutasDeVentas() {
   const dependencias = dependenciasDeVentas();
+  const conPedidos = { ...dependencias, pedidos: new RepositorioDePedidosDrizzle() };
   const casos = {
+    pedidos: new ListarPedidosPendientes(conPedidos),
     registrar: new RegistrarVenta(dependencias),
-    entregar: new EntregarVenta({ ...dependencias, pedidos: new RepositorioDePedidosDrizzle() }),
+    entregar: new EntregarVenta(conPedidos),
     recibos: new ObtenerRecibosDeVenta(dependencias),
     anular: new AnularVenta(dependencias),
     obtener: new ObtenerVenta(dependencias),

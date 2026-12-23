@@ -82,6 +82,11 @@ export function rutasDePagosEnCaja(piezas: PiezasDeLasRutas): FastifyPluginAsync
     await app.register(consultasParaCobrar(piezas));
     await app.register(clientesDelMostrador(piezas));
     await app.register(recibosDeLosPagos(controlador));
+    app.get(`${RUTA}/:cobroId/anulacion`, {
+      schema: { tags, params: esquemaCobroDelPago },
+      preHandler: proteger({ permiso: 'cuentas-por-cobrar.pagos.anular' }),
+      handler: controlador.paraAnular,
+    });
     app.post(`${RUTA}/:cobroId/anular`, {
       schema: { tags, params: esquemaCobroDelPago, body: esquemaAnularRecibo },
       preHandler: proteger({ permiso: 'cuentas-por-cobrar.pagos.anular' }),

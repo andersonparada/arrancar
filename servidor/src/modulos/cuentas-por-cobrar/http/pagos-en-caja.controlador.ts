@@ -8,6 +8,7 @@ import type {
 } from '../aplicacion/casos-uso/pagos-en-caja/consultar-pagos-en-caja.js';
 import type { ObtenerDeudaDelCliente } from '../aplicacion/casos-uso/pagos-en-caja/obtener-deuda-del-cliente.js';
 import type { ObtenerCreditoDelCliente } from '../aplicacion/casos-uso/pagos-en-caja/obtener-credito-del-cliente.js';
+import type { ObtenerDatosParaAnularRecibo } from '../aplicacion/casos-uso/recibos/obtener-datos-para-anular-recibo.js';
 import type { AnularRecibo } from '../aplicacion/casos-uso/recibos/anular-recibo.js';
 import type { RegistrarPagoEnCaja } from '../aplicacion/casos-uso/pagos-en-caja/registrar-pago-en-caja.js';
 import type {
@@ -27,6 +28,7 @@ export interface CasosDeUsoDePagosEnCaja {
   delTurno: ListarPagosDelTurno;
   recibos: ObtenerRecibosDelPago;
   anular: AnularRecibo;
+  paraAnular: ObtenerDatosParaAnularRecibo;
   credito: ObtenerCreditoDelCliente;
 }
 
@@ -49,6 +51,9 @@ export class PagosEnCajaControlador {
     });
     return respuesta.code(204).send();
   };
+
+  paraAnular = (solicitud: FastifyRequest<{ Params: CobroDelPago }>) =>
+    this.casosDeUso.paraAnular.ejecutar(operadorDe(solicitud), solicitud.params.cobroId);
 
   credito = (solicitud: FastifyRequest<{ Params: ClienteDelPago }>) =>
     this.casosDeUso.credito.ejecutar(operadorDe(solicitud), solicitud.params.clienteId);
