@@ -7060,6 +7060,10 @@ la decisión 1 de «Respuesta del representante del usuario (2026-12-21) a los h
 **Corregido el mismo día** con el dictamen de `contador-guatemala` y la «Respuesta del representante del usuario (2026-12-23): CU-9d», que
 está al final, tal cual, y ya está aplicada en los puntos 1 a 13. Las siete preguntas tienen respuesta (punto 13). Falta que `seguridad`
 confirme P-7 (**ya la confirmó:** respuesta «P-7 cerrada», al final).
+
+está al final, tal cual, y ya está aplicada en los puntos 1 a 13. Las siete preguntas tienen respuesta (punto 13). `seguridad`
+confirmó P-7: ver «Respuesta del representante del usuario (2026-12-23): P-7 cerrada con el dictamen de `seguridad`», al final.
+
 El SQL se probó en una base propia con el esquema completo (PostgreSQL 16) y con el papel `arrancar_app`: lo comprobado ahí dice
 «(probado)». `CU/` es `servidor/src/modulos/cultivos/` y `CARGA/` es `CU/aplicacion/casos-uso/carga-inicial/`. «Compra anterior»,
 «fecha de efecto» y los datos comunes de las pruebas son los de la respuesta de CU-5f.
@@ -7458,6 +7462,9 @@ select hallazgo, registro_id, nombre, cantidad, corte, total from numerados wher
   solo las de la localidad del ciclo, que esa persona ya ve, y no dicen proveedor ni documento. `seguridad` ya lo confirmó (respuesta «P-7 cerrada», al final). **Si no lo acepta,** a quien no tenga ese
   permiso `comprasAnteriores` le llega sin las de destino `bolsa`, al leer y al guardar, y recibe solo su cantidad y su total: el texto de `compras_anteriores_en_bolsa_comun`, que la
   lectura agrega entonces en un campo `avisos`.
+
+  solo las de la localidad del ciclo, que esa persona ya ve, y no dicen proveedor ni documento. `seguridad` lo confirmó; con la carga cerrada solo saldrán la cantidad y el total (CU-9c). Ver
+  «Respuesta del representante del usuario (2026-12-23): P-7 cerrada con el dictamen de `seguridad`».
 - **Configuración:** ninguna clave nueva. No hay una elección de negocio: son reglas para que el mismo costo no cuente dos veces ni quede fuera, y el control de carga
   abierta que ya es fijo (EM-2). Las dos respuestas del representante, la de CU-5f y la de este paso, dicen «Nada». Vale igual para cualquier rubro y régimen.
 - **Auditoría:** los mismos recursos y acciones (`crear`, `corregir` y `anular` en `cultivos.ciclos`). Un cambio de fecha rechazado no deja nada, porque la transacción se
@@ -7619,6 +7626,9 @@ CU-9c. CU-9d no los espera. Su alcance y sus pruebas están en la respuesta del 
   Casi no pasará, porque (b) ya no deja mover la fecha con costos vigentes; quedan los dos casos de «Lo que no cubre» (punto 6).
 #### 13. Preguntas y respuestas
 Todas tienen respuesta del representante del 2026-12-23, que está abajo. Ninguna queda abierta; `seguridad` confirmó P-7 (respuesta «P-7 cerrada», al final).
+
+Todas tienen respuesta del representante del 2026-12-23, que está abajo. Ninguna queda abierta; P-7 se cerró en «Respuesta del representante del usuario (2026-12-23): P-7 cerrada con el dictamen de `seguridad`».
+
 | # | Pregunta | Respuesta | Dónde se aplicó |
 | P-1 | Al cargar o corregir el saldo de un ciclo con compras anteriores ya cargadas, ¿basta con mostrarlas o el servidor exige una confirmación, como en CU-5f? | Basta con mostrarlas. Si un cliente pide la confirmación: campo `comprasAnterioresRevisadas` y error `compras_anteriores_sin_revisar`, sin migración | Punto 5 |
 | P-2 | ¿Una cosecha en Q0.00, o la de una plantación en formación, permite cambiar el saldo? | Sí, con el aviso `cosechas_sin_costo` para la de Q0.00 | Puntos 4, 5 y 9 |
@@ -7627,6 +7637,7 @@ Todas tienen respuesta del representante del 2026-12-23, que está abajo. Ningun
 | P-5 | ¿Se crean los pasos de Contabilidad, del Libro de compras y de Empresas? | Sí, los cinco, antes del primer cliente en producción | Punto 12 |
 | P-6 | ¿El saldo inicial puede quedar por debajo de lo marcado «ya está contado»? | No: primero se deshacen las marcas | Punto 5 |
 | P-7 | ¿Quien carga saldos y ve costos puede ver las compras de la bolsa común, aunque no tenga `cultivos.asignaciones.ver`? | Sí, con la carga abierta; `seguridad` lo confirmó (respuesta «P-7 cerrada», al final) | Punto 8 |
+
 #### Respuesta del representante del usuario (2026-12-23): CU-9d
 El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada se le escala. Sale de este diseño, del dictamen de `contador-guatemala` (corregir antes, con tres hallazgos medios) y de leer el código citado; el representante no ejecutó pruebas. `seguridad` opinó después y confirmó P-7.
 **CU-9d se programa cuando el diseño tenga las correcciones de los puntos 1, 2, 4 y 5.** No espera a los cinco pasos nuevos del punto 3.
@@ -7638,6 +7649,8 @@ El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada s
 | P-5. Los cinco pasos del punto 12 | **Se crean ya**, antes del primer cliente en producción | Nada |
 | P-6. Saldo por debajo de lo marcado «ya está contado» | **No se permite**: primero se deshacen las marcas | Aquí, nada; al marcar decide la clave de CU-5g |
 | P-7. Compras de la bolsa común a quien carga saldos | **Sí**, con la carga abierta; confirmado por `seguridad` | Quién tiene cada permiso |
+
+| P-7. Compras de la bolsa común a quien carga saldos | **Sí**; `seguridad` lo confirmó (ver «Respuesta del representante del usuario (2026-12-23): P-7 cerrada con el dictamen de `seguridad`») | Quién tiene cada permiso |
 | Costos anteriores al inicio, en la revisión del cierre | **Pide motivo**, sin bloquear | Nada |
 **1. Textos y camino completo.** Se acepta la corrección del contador. «Sume su costo» duplica las compras, que se asignan otra vez, y suma las cosechas y pérdidas, que se restan. El saldo se corrige a lo que el ciclo llevaba en proceso el día anterior al inicio nuevo, sin esas compras.
 *Ejemplo, que también es una prueba nueva.* Saldo de Q25,000.00 al 31/12/2026. En enero: labor de Q800.00, insumos por Q500.00, compra de Q300.00 y una cosecha que sacó Q5,000.00. El inicio pasa al 01/02/2027. El saldo correcto al 31/01/2027 es Q21,300.00, y eso lleva la apertura. Con la compra asignada otra vez, con fecha 01/02/2027, el ciclo queda en Q21,600.00. Sumando todo quedaría en Q31,900.00.
@@ -7683,6 +7696,9 @@ Vale para el detalle visible que CT-ORI-h deja en Cultivos y para la fila que le
 - **P-3:** la apertura trae solo lo que existe, e Inventarios ya lo hace así. No cambia meses cerrados de la contabilidad: lo anulado después lleva su partida con la fecha de la anulación.
 - **P-4:** son los mismos destinos en que CU-5f pregunta.
 - **P-7:** quien carga el saldo necesita verlas para no contarlas dos veces. La lectura pide `cultivos.costos.ver`, solo da la bolsa de la localidad del ciclo, que esa persona ya ve, y no dice proveedor ni documento. CU-5f hace lo mismo al revés: muestra el saldo a quien asigna. `seguridad` lo confirma junto con lo que le falta revisar de CU-9. Si no lo acepta, quien no tenga `cultivos.asignaciones.ver` recibe solo la cantidad y el total.
+
+- **P-7:** quien carga el saldo necesita verlas para no contarlas dos veces. La lectura pide `cultivos.costos.ver`, solo da la bolsa de la localidad del ciclo, que esa persona ya ve, y no dice proveedor ni documento. CU-5f hace lo mismo al revés: muestra el saldo a quien asigna. `seguridad` ya dio su dictamen: ver «Respuesta del representante del usuario (2026-12-23): P-7 cerrada con el dictamen de `seguridad`».
+
 **Predeterminado, configurable y fijo.** Ninguna clave nueva. Lo fijo no lo impone una ley: son reglas para que un costo no cuente dos veces ni quede fuera, más el control de carga abierta de EM-2. Valen igual en cualquier rubro y régimen. La carga inicial se hace una vez por empresa; si un cliente pide la confirmación de P-1, el campo y el error ya están descritos y no llevan migración.
 **Diferencias y quién manda**
 | Punto | `contador-guatemala` | `arquitecto-de-datos` | Queda, y por qué |
@@ -7727,6 +7743,9 @@ permisos ni claves de configuración nuevas.
   unidad), 22 (primera captura, por la ruta) y 26 (lo cuida Activos fijos).
 - **Con CU-5g** (no está en la base): el tope del punto 5 y los casos 35 a 37 los programa CU-5g.
 - **P-7, cerrada:** `seguridad` la confirmó el 2026-12-23 (respuesta «P-7 cerrada», al final).
+
+- **P-7:** confirmada por `seguridad`. Lo que deja para CU-5f y CU-9c (prueba, detalle con la carga cerrada y descripción del
+  permiso) está en sus filas de §16 y en «Respuesta del representante del usuario (2026-12-23): P-7 cerrada con el dictamen de `seguridad`».
 - **Cliente:** CU-9c (lectura nueva, avisos y ayuda del punto 12). Hoy el cliente no usa el código que se quitó. En CU-9d
   solo cambió la ventana de la empresa: `fecha_de_inicio_con_costos_de_cultivos` queda marcado en el campo de la fecha. La
   revisión del cierre y la ventana de importación ya muestran los hallazgos y avisos nuevos sin cambios.
@@ -7734,15 +7753,23 @@ permisos ni claves de configuración nuevas.
 #### Respuesta del representante del usuario (2026-12-23): hallazgos de la revisión de CU-9d
 El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada se le escala. Sale de leer el diseño, parte del código y los dictámenes de abajo; el representante no ejecutó pruebas.
 **Ya se unió:** `seguridad` confirmó P-7 (respuesta «P-7 cerrada», al final) y las pruebas de los puntos 3 y 4 están escritas.
+
+*(P-7 se cerró después: ver «Respuesta del representante del usuario (2026-12-23): P-7 cerrada con el dictamen de `seguridad`».)*
+
+Cuando se escribió, antes de unir faltaban las pruebas de los puntos 3 y 4, que ya están.
+
 | Pregunta | Decisión (predeterminado) | Configurable por empresa | Estado |
 | P-7, producto: ¿quien carga saldos y ve costos ve las compras anteriores de la bolsa común sin `cultivos.asignaciones.ver`? | **Sí**, como está programado | Quién tiene cada permiso, por roles y permisos directos. Ninguna clave nueva | Decidida |
 | P-7, seguridad | Confirmada (respuesta «P-7 cerrada», al final) | — | Decidida |
 | ¿Se sigue mostrando ese detalle con la carga cerrada? | **Cambió:** solo la cantidad y el total (respuesta «P-7 cerrada», al final, punto 2) | Nada | Decidida; en CU-9c |
+
+| P-7, seguridad | La dio `seguridad`: ver «Respuesta del representante del usuario (2026-12-23): P-7 cerrada con el dictamen de `seguridad`» | — | Confirmada |
+| ¿Se sigue mostrando ese detalle con la carga cerrada? | Reemplazada por el punto 2 de «Respuesta del representante del usuario (2026-12-23): P-7 cerrada con el dictamen de `seguridad`» | Nada | Decidida |
 | ¿Dónde se prueba el caso 38? | Se parte entre CU-9d y CU-5f | No aplica | Decidida |
 **1. P-7**
 - **Por qué sí:** sin ver esas compras, quien escribe el saldo puede contarlas dos veces, y ese error pasa a la apertura contable. Es la misma respuesta de P-7 de este día.
 - **No contradice CU-P20 = a:** la lectura da número y año de la asignación, fechas, rubro, monto y destino. No da proveedor, número de factura ni enlace al documento. Si un paso posterior los agrega, debe exigir `libro-de-compras.documentos.ver`.
-- **La confirmación de `seguridad` sigue pendiente.** El dictamen de `arquitecto-de-datos` y esta respuesta no la reemplazan. Cuando llegue se anota aquí.
+- **`seguridad` ya confirmó P-7:** ver «Respuesta del representante del usuario (2026-12-23): P-7 cerrada con el dictamen de `seguridad`».
 - **Si `seguridad` lo acepta,** no se cambia código por este punto.
 - **Si no lo acepta,** se programa la alternativa del punto 8, ya aprobada como producto, con estas precisiones de `arquitecto-de-datos`:
   - El recorte va en el caso de uso, según `cultivos.asignaciones.ver`, y no en la RLS.
@@ -7754,6 +7781,9 @@ El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada s
 **2. Detalle de la bolsa con la carga cerrada**
 - **Predeterminado:** se deja como está. Es más simple, sirve para consultar y exige los mismos dos permisos.
 - **Si `seguridad` prefiere el mínimo privilegio,** queda aprobado desde ahora: con la carga cerrada, quien no tenga `cultivos.asignaciones.ver` recibe solo la cantidad y el total. Con la carga abierta el detalle sale siempre, aunque haya otro impedimento, salvo que `seguridad` no acepte P-7; en ese caso manda la alternativa del punto 1.
+
+Lo decide el punto 2 de «Respuesta del representante del usuario (2026-12-23): P-7 cerrada con el dictamen de `seguridad`».
+
 **3. Pruebas que faltan de reglas ya decididas.** No abren preguntas de producto y se escriben antes de unir:
 - **Caso 19, en `aLaFecha`:** saldo de Q25,000.00, un cargo anterior al inicio nuevo anulado después, y una cosecha o una pérdida con fecha entre el inicio nuevo y esa anulación, costeada sin ese cargo.
 - **Caso 27:** la compra anulada y la del 05/01/2027 no cuentan.
@@ -7773,10 +7803,16 @@ Por qué antes de unir: cuidan con cuánto costo entra una cosecha a la bodega y
 - **`arquitecto-de-datos`:** favorable a P-7 en datos y RLS; aclara que no reemplaza a `seguridad`. No ve fuga entre empresas ni entre localidades: `cultivos.asignaciones` tiene política por empresa y otra, restrictiva, por localidad; el ciclo se comprueba antes (404) y la localidad sale del ciclo, no de la solicitud. Los índices actuales alcanzan y no hace falta migración. Deja a `seguridad` el detalle con la carga cerrada. Sobre las pruebas que faltan, nada de su materia.
 - **`representante-del-usuario`:** P-7 se mantiene como producto, con la condición de no mostrar proveedor ni factura; no reemplaza a `seguridad`. El caso 38 se parte. Los hallazgos de pruebas no cambian ninguna decisión.
 - **`seguridad`:** la confirmó después (respuesta «P-7 cerrada», al final).
+
+- **`seguridad`:** su dictamen está en «Respuesta del representante del usuario (2026-12-23): P-7 cerrada con el dictamen de `seguridad`».
+
 **Textos por corregir**
 - Fila CU-5f de §16: agregar los casos 15 y 38 (último tramo), si no están.
 - «CU-9d hecho», pendientes: quitar los casos de los puntos 3 y 4 cuando tengan prueba, y dejar en CU-5f solo el último tramo del 38 y el caso 15.
 - Fila CU-9d, encabezado del diseño, punto 8 y tabla de preguntas (P-7): cambiar «`seguridad` confirma P-7 antes de unir» solo cuando exista su dictamen.
+
+- Fila CU-9d, encabezado del diseño, punto 8 y tabla de preguntas (P-7): corregidos al existir el dictamen de `seguridad`.
+
 **No se escala al dueño:** no hay gasto, nada es irreversible, no cambia una decisión suya y los especialistas que opinaron no se contradicen.
 **Pruebas escritas (2026-12-23).** Caso 19 en el costeo: `cultivos-costeo-a-la-fecha-de-inicio.api.prueba.ts` (con la regla
 quitada del costeo da Q25,800.00). Casos 27 a 29: `cultivos/pruebas/revision-de-saldos-iniciales.prueba.ts` (el 27,
@@ -7794,6 +7830,28 @@ El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada s
 - Sin ver esas compras, quien escribe el saldo puede contarlas dos veces, y ese error pasa a la apertura contable.
 - No contradice CU-P20 = a: la respuesta da número y año de la asignación, destino, fechas, rubro y monto. No da proveedor, número de factura ni enlace al documento. Si un paso posterior los agrega, debe exigir `libro-de-compras.documentos.ver`.
 **2. Con la carga cerrada (en CU-9c, servidor y pantalla)**
+
+01/07/2026 al 01/08/2026 y la apertura es al 31/07/2026). El dictamen de `seguridad` sobre P-7 está en la respuesta que sigue.
+
+#### Respuesta del representante del usuario (2026-12-23): P-7 cerrada con el dictamen de `seguridad`
+
+El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada se le escala. Sale de leer el diseño, el código de la rama y los dictámenes de abajo; el representante no ejecutó pruebas.
+
+**P-7 ya no frena la unión de CU-9d.** `seguridad` la confirmó el 2026-12-23 sobre bae880a8. Su dictamen estaba en las notas del coordinador (`herramientas/al-unir/cu-9d.md`) y no se había anotado aquí; por eso la revisión no lo encontró.
+
+| Pregunta | Decisión (predeterminado) | Configurable por empresa | Estado |
+|---|---|---|---|
+| P-7, carga abierta: ¿quien tiene `cultivos.costos.ver` y `cultivos.ciclos.cargar-saldo-inicial`, sin `cultivos.asignaciones.ver`, ve el detalle de las compras anteriores de la bolsa común de la localidad del ciclo? | **Sí**, como está programado | Quién tiene cada permiso, por roles y permisos directos. Ninguna clave nueva | Decidida; confirmada por `seguridad` |
+| ¿Y con la carga cerrada? | **Solo la cantidad y el total**, para todos. Reemplaza el «Sí» de la respuesta anterior | Nada | Decidida; se programa en CU-9c |
+| ¿Frena la unión de CU-9d? | **No** | No aplica | Decidida |
+
+**1. Con la carga abierta**
+
+- Sin ver esas compras, quien escribe el saldo puede contarlas dos veces, y ese error pasa a la apertura contable.
+- No contradice CU-P20 = a: la respuesta da número y año de la asignación, destino, fechas, rubro y monto. No da proveedor, número de factura ni enlace al documento. Si un paso posterior los agrega, debe exigir `libro-de-compras.documentos.ver`.
+
+**2. Con la carga cerrada (en CU-9c, servidor y pantalla)**
+
 - `GET /cultivos/ciclos/:cicloId/saldo-inicial` no entrega la lista a nadie. Entrega la cantidad y el total, separados por destino (ciclo y bolsa común), calculados antes de quitar las filas.
 - **Por qué:** lo pide `seguridad`, y la respuesta anterior ya aceptaba un recorte. El saldo ya no se puede cambiar, así que el detalle no evita ningún error. Quien lo necesite lo ve en las asignaciones, con `cultivos.asignaciones.ver`.
 - **Precisión sobre lo que propone `seguridad`** (lista vacía): se agregan la cantidad y el total, porque una lista vacía sola haría creer que no hubo compras anteriores. Es menos de lo que `seguridad` ya aceptó mostrar; lo comprueba al revisar CU-9c.
@@ -7805,12 +7863,29 @@ El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada s
 - **Fijo:** la cantidad y el total nunca se quitan, y el detalle no sale con la carga cerrada. No lo impone una ley: lo primero evita que el saldo se cargue a ciegas; lo segundo es mínimo privilegio. Valen igual en cualquier rubro y régimen.
 **4. Pendientes que no frenan la unión**
 | Pendiente | Paso |
+
+**3. Predeterminado, configurable y fijo**
+
+- **Configurable:** solo quién tiene cada permiso.
+- **Fijo:** la cantidad y el total nunca se quitan, y el detalle no sale con la carga cerrada. No lo impone una ley: lo primero evita que el saldo se cargue a ciegas; lo segundo es mínimo privilegio. Valen igual en cualquier rubro y régimen.
+
+**4. Pendientes que no frenan la unión**
+
+| Pendiente | Paso |
+|---|---|
 | Prueba en `cultivos-carga-inicial-con-cargos.api.prueba.ts`: usuario con solo los dos permisos y la localidad A, con compras anteriores en las bolsas de A y de B. Leer y cargar responden 200 y dan solo la de A, con las llaves exactas `asignacionId`, `anio`, `numero`, `destino`, `fechaDelOrigen`, `fecha`, `rubroId`, `rubroNombre` y `monto`; `GET /cultivos/asignaciones` y su ficha responden 403; sin `cultivos.costos.ver`, 403 | Antes de unir CU-5f o CU-9c, el que llegue primero |
 | El punto 2 de esta respuesta, con su prueba | CU-9c |
 | Descripción del permiso `cultivos.ciclos.cargar-saldo-inicial`: «Cargar el costo acumulado de los ciclos al corte de la carga inicial (crea costo sin documento y muestra las compras anteriores de la bolsa común de su localidad)» | CU-9c |
 | Decidir si los cierres guardados ocultan también los nombres de ciclos y localidades que quien consulta no ve | Empresas, «filtro de cifras de los cierres guardados» |
 **5. Comprobación del coordinador antes de unir**
 El dictamen es sobre bae880a8 y la rama tiene dos commits posteriores (b91448f9, pruebas; 8f68d00d, documentos). Comprobar con `git diff --stat bae880a8 8f68d00d` que no tocan la migración 0062, `referencias-de-saldo-inicial.drizzle.ts` ni las rutas de carga inicial. Si alguno cambió, `seguridad` vuelve a mirar antes de unir.
+
+**5. Comprobación del coordinador antes de unir**
+
+El dictamen es sobre bae880a8 y la rama tiene dos commits posteriores (b91448f9, pruebas; 8f68d00d, documentos). Comprobar con `git diff --stat bae880a8 8f68d00d` que no tocan la migración 0062, `referencias-de-saldo-inicial.drizzle.ts` ni las rutas de carga inicial. Si alguno cambió, `seguridad` vuelve a mirar antes de unir.
+
+**Dictámenes**
+
 - **`seguridad` (2026-12-23, sobre bae880a8): confirma P-7; nada impide unir.**
   - La consulta corre con la RLS de empresa y de localidad, y la localidad sale del ciclo, no de la solicitud. No se ve proveedor, documento ni observaciones.
   - Las funciones `security definer` de la 0062 se limitan a la empresa activa, llevan `search_path` vacío y PUBLIC no las ejecuta. Entre localidades, las nuevas solo cruzan conteos y fechas, sin montos ni nombres.
@@ -7819,6 +7894,9 @@ El dictamen es sobre bae880a8 y la rama tiene dos commits posteriores (b91448f9,
   - Deja para después los cuatro pendientes del punto 4.
 - **`arquitecto-de-datos`: favorable en datos y RLS, sin cambios.** `cultivos.asignaciones` tiene política por empresa y por localidad; los índices alcanzan y no hace falta migración. Aclara que su texto no reemplaza a `seguridad`. Pide que el recorte vaya en el caso de uso y no en la RLS, y que no quede una lista vacía sin la cantidad y el total. El punto 2 sigue las dos cosas.
 - **`representante-del-usuario` (respuesta anterior de este día):** P-7 se mantiene como producto. Cambia solo el detalle con la carga cerrada, por el dictamen de `seguridad`.
+
+**Textos por corregir**
+
 - Este diseño: quitar «`seguridad` confirma P-7 antes de unir» y lo que diga que falta su dictamen, y remitir a esta respuesta. Está en la fila CU-9d de §16, el encabezado del diseño de CU-9d, el punto 8, la introducción y la fila P-7 de la tabla de preguntas, las dos respuestas anteriores del representante, los pendientes de «CU-9d hecho» y el final de «Pruebas escritas».
 - Respuesta a los hallazgos de la revisión de CU-9d, punto 2 y su fila de la tabla: remitir al punto 2 de esta.
 - Fila CU-9c de §16: agregar el punto 2 y la descripción del permiso, con su parte de servidor. Filas CU-5f y CU-9c: la prueba del punto 4.
@@ -8678,3 +8756,4 @@ Con ellos queda cumplida la consulta a los especialistas que faltaba.
 - Los avisos son claros y no bloquean, porque ahí el riesgo es bajo. Los textos de Inventarios y Contabilidad no suponen ningún rubro.
 - No hay clientes todavía: lo que solo importa en un cierre anual o con datos reales va en pasos aparte, con su plazo.
 - No se escala al dueño: no hay gasto, nada irreversible sobre datos reales, riesgo legal en duda ni cambio a una decisión suya. Las decisiones que se precisan (3, 4 y 5 de CU-CT, y 9 de CT-INV-b) eran del representante.
+
