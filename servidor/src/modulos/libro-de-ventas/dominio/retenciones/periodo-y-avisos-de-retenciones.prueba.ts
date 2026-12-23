@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RegimenDelMes } from '../regimen-de-la-empresa.js';
-import { AVISO_ENTRE_AGENTES, valorarRetencionInformada } from './avisos-de-retenciones.js';
+import { AVISO_DEL_ESTADO_ENTRE_AGENTES, valorarRetencionInformada } from './avisos-de-retenciones.js';
 import { PeriodoDeAplicacionInvalido } from './errores-de-retenciones.js';
 import { periodoEscogido, periodoPropuestoAlNacer } from './periodo-de-aplicacion.js';
 import { estadoVisibleDe } from './retencion-recibida.js';
@@ -45,19 +45,24 @@ describe('retención informada: indebida y avisos', () => {
     expect(valorarRetencionInformada('iva_pequeno_contribuyente', pequeno).esIndebida).toBe(false);
   });
 
-  it('entre agentes: el sector público y la tarjeta solo llevan el aviso (V-3), las demás son indebidas', () => {
+  it('25 y 26: entre agentes, la del Estado es indebida con su aviso y la de la tarjeta no lleva nada (V-3)', () => {
     const agente = regimen({ esAgenteDeRetencionIva: true });
 
     expect(valorarRetencionInformada('iva_sector_publico', agente)).toEqual({
-      esIndebida: false,
-      avisos: [AVISO_ENTRE_AGENTES],
+      esIndebida: true,
+      avisos: [AVISO_DEL_ESTADO_ENTRE_AGENTES],
     });
-    expect(valorarRetencionInformada('iva_tarjeta', agente)).toEqual({
-      esIndebida: false,
-      avisos: [AVISO_ENTRE_AGENTES],
-    });
+    expect(valorarRetencionInformada('iva_tarjeta', agente)).toEqual({ esIndebida: false, avisos: [] });
     expect(valorarRetencionInformada('iva_otro_agente', agente).esIndebida).toBe(true);
     expect(valorarRetencionInformada('isr_opcional_simplificado', agente).esIndebida).toBe(true);
+  });
+
+  it('una empresa agente y pequeño contribuyente recibe primero el aviso de su régimen', () => {
+    const pequeno = regimen({ regimenIva: 'pequeno_contribuyente', regimenIsr: null, esAgenteDeRetencionIva: true });
+
+    expect(valorarRetencionInformada('iva_sector_publico', pequeno).avisos).toEqual([
+      expect.stringContaining('solo sufre la retención del 5 %'),
+    ]);
   });
 });
 
