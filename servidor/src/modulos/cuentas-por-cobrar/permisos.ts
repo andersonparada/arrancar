@@ -29,6 +29,10 @@ const PERMISOS_DE_VENTA: DefinicionPermiso[] = [
     clave: `${P}.ventas.descargar-pendientes`,
     descripcion: 'Descargar de Inventarios lo que se vendió sin existencia',
   },
+  {
+    clave: `${P}.ventas.autorizar-vencido`,
+    descripcion: 'Autorizar que salga un lote vencido (desecho, reproceso o uso interno)',
+  },
   { clave: `${P}.ventas.importar`, descripcion: 'Importar ventas ya certificadas en otro sistema' },
   {
     clave: `${P}.dte.transcribir`,

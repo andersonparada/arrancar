@@ -61,6 +61,46 @@ export class LoteVencido extends ReglaDeNegocioInfringida {
   }
 }
 
+/** La empresa deja sacar un lote vencido, pero solo con la autorización de otra persona. */
+export class AutorizacionDeLoteVencidoRequerida extends ReglaDeNegocioInfringida {
+  readonly codigo = 'autorizacion_de_lote_vencido_requerida';
+
+  constructor(producto: string, codigoDelLote: string) {
+    super(
+      `El lote ${codigoDelLote} de «${producto}» está vencido: solo sale para desecho, reproceso o uso interno, con la autorización de otra persona.`,
+    );
+  }
+}
+
+export class FaltaMotivoDeLoteVencido extends DatoInvalido {
+  readonly codigo = 'falta_motivo_de_lote_vencido';
+
+  constructor() {
+    super('Escriba para qué sale el lote vencido (desecho, reproceso o uso interno).');
+  }
+}
+
+/** Al descargar lo pendiente no alcanzó: se dice hasta qué fecha debe estar la existencia (§7.4, CV-6). */
+export class SinExistenciaAlDescargar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'sin_existencia';
+
+  constructor(producto: string, fecha: string) {
+    const dia = fecha.split('-').reverse().join('/');
+    super(
+      `No hay existencia suficiente de «${producto}» al ${dia}. Registre la compra real con fecha del ${dia} o anterior, o un ajuste o conteo con su soporte; si la venta fue un error, anúlela. Nunca cambie la fecha de una compra para que cuadre.`,
+    );
+  }
+}
+
+/** La línea ya no está por descargar: otra persona la descargó o se anuló la venta. */
+export class LineaNoPendiente extends ReglaDeNegocioInfringida {
+  readonly codigo = 'linea_no_pendiente';
+
+  constructor() {
+    super('La línea ya no está por descargar: actualice la bandeja.');
+  }
+}
+
 /** Al anular una venta con mercadería siempre se pregunta si volvió y, si no, por qué (§11.2). */
 export class FaltaSaberSiVolvio extends DatoInvalido {
   readonly codigo = 'falta_saber_si_volvio';

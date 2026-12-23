@@ -1,4 +1,5 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { CalculoDeLineas, type CalculoDeVenta, type ProductoParaVender } from '../../../dominio/calculo-de-lineas.js';
 import type { Caja } from '../../../dominio/caja.js';
@@ -11,6 +12,7 @@ import {
   TurnoNoAbierto,
   VentaInvalida,
 } from '../../../dominio/errores-de-ventas.js';
+import type { MenusDelDia } from '../../../dominio/precio-del-menu.js';
 import type { PropiedadesDeForma } from '../../../dominio/forma-de-venta.js';
 import { motivoDeControl } from '../../../dominio/motivo-y-fecha-de-venta.js';
 import { revisarPagos, type PagoCalculado } from '../../../dominio/pagos-de-venta.js';
@@ -41,7 +43,7 @@ export class PrepararVenta {
     const funciones = await this.funcionesDe(caja);
     const turnoId = await this.turnoDe(caja);
     const forma = await this.formaDe(entrada);
-    const { calculo, sinExistencia } = await this.calcular(entrada, funciones);
+    const { calculo, sinExistencia, loteVencido } = await this.calcular(entrada, funciones);
     const pagos = await this.pagosDe(solicitud, calculo);
     const inscrita = await this.dependencias.paraVender.estaInscrita(operador.empresaId);
     const motivo = motivoDeControl(
@@ -54,7 +56,8 @@ export class PrepararVenta {
     const cliente = await this.clienteDe(solicitud.clienteId);
     const cobroDirecto = await this.resolutores.cobrosDirectos.resolver({ entrada, calculo });
     return {
-      ...{ caja, turnoId, forma, calculo, sinExistencia, pagos, fecha, retrofecha, motivo, inscrita, fiscal, cliente },
+      ...{ caja, turnoId, forma, calculo, sinExistencia, loteVencido, pagos, fecha, retrofecha },
+      ...{ motivo, inscrita, fiscal, cliente },
       descuentoAutorizado,
       cobroDirecto,
     };
@@ -97,16 +100,26 @@ export class PrepararVenta {
     const productos = await paraVender.productos(ids);
     const controlaExistencias =
       funciones.controlDeExistencias && (await paraVender.inventariosContratados(operador.cuentaId));
-    const { topeDeDescuentoSinPermiso, topeMaximoDeDescuento, sinExistencia } = await controles.de(operador);
+    const { topeDeDescuentoSinPermiso, topeMaximoDeDescuento, sinExistencia, loteVencido } =
+      await controles.de(operador);
     const calculadora = new CalculoDeLineas({
       controlaExistencias,
+      menus: await this.menusDe(operador, solicitud),
       topes: {
         sinPermisoEnCentesimas: Math.round(topeDeDescuentoSinPermiso * 100),
         maximoEnCentesimas: Math.round(topeMaximoDeDescuento * 100),
       },
     });
     const porId = new Map<string, ProductoParaVender>(productos.map((p) => [p.id, p]));
-    return { calculo: calculadora.calcular(solicitud.lineas, porId), sinExistencia };
+    return { calculo: calculadora.calcular(solicitud.lineas, porId), sinExistencia, loteVencido };
+  }
+
+  /** Los menús nombrados que están activos el día de la venta. */
+  private async menusDe(operador: Operador, { lineas, fecha }: SolicitudDeVenta): Promise<MenusDelDia> {
+    const ids = [...new Set(lineas.flatMap((linea) => (linea.menuId ? [linea.menuId] : [])))];
+    if (ids.length === 0) return new Map();
+    const dia = fecha ?? (await this.dependencias.reloj.hoy(operador));
+    return this.dependencias.paraVender.menus(ids, dia);
   }
 
   private async pagosDe(solicitud: SolicitudDeVenta, calculo: CalculoDeVenta): Promise<PagoCalculado[]> {

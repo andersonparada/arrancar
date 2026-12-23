@@ -99,17 +99,24 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
     if (!fila) return null;
     const { turnoId, ...resto } = fila;
     const estadoDelTurno = turnoId ? await this.estadoDelTurno(turnoId) : null;
-    return { ...resto, estadoDelTurno, descargas: await this.descargasDe(ventaId) };
+    return { ...resto, estadoDelTurno, ...(await this.descargasDe(ventaId)) };
   }
 
-  private async descargasDe(ventaId: string): Promise<VentaParaAnular['descargas']> {
+  private async descargasDe(ventaId: string): Promise<Pick<VentaParaAnular, 'descargas' | 'salidasPosteriores'>> {
     const filas = await transaccionEnCurso()
-      .select({ estado: lineasDeVenta.estadoDeDescarga })
+      .select({
+        lineaId: lineasDeVenta.id,
+        estado: lineasDeVenta.estadoDeDescarga,
+        documentoId: lineasDeVenta.documentoDeInventarioId,
+      })
       .from(lineasDeVenta)
       .where(eq(lineasDeVenta.ventaId, ventaId));
     return {
-      hechas: filas.filter((fila) => fila.estado === 'hecha').length,
-      pendientes: filas.filter((fila) => fila.estado === 'pendiente').length,
+      descargas: {
+        hechas: filas.filter((fila) => fila.estado === 'hecha').length,
+        pendientes: filas.filter((fila) => fila.estado === 'pendiente').length,
+      },
+      salidasPosteriores: filas.flatMap(({ lineaId, documentoId }) => (documentoId ? [{ lineaId, documentoId }] : [])),
     };
   }
 

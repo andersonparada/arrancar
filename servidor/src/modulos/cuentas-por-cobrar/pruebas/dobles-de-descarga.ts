@@ -58,6 +58,10 @@ export class InventariosEnMemoria implements OrdenesDeInventarios, LecturasDeInv
     return this.articulos;
   }
 
+  async existenciasDe(_bodegaId: string, ids: readonly string[]): Promise<ArticuloDelMostradorDto[]> {
+    return this.articulos.filter((articulo) => ids.includes(articulo.articuloId));
+  }
+
   async lotes(ids: readonly string[]): Promise<LoteDeVenta[]> {
     return this.lotesGuardados.filter((lote) => ids.includes(lote.id));
   }

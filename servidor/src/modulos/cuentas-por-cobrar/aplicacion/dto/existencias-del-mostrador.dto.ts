@@ -28,6 +28,8 @@ export interface ExistenciasDelMostradorDto {
   /** Con cuántos días de anticipación un lote está «por vencer». */
   diasDeAviso: number;
   sinExistencia: 'bloquear' | 'descarga_pendiente';
+  /** Con `autorizar`, un lote vencido puede salir con la autorización de otra persona (nunca para venta al público). */
+  loteVencido: 'bloquear' | 'autorizar';
   problema: ProblemaDeDescarga | null;
   bodega: { id: string; nombre: string } | null;
   articulos: ArticuloDelMostradorDto[];

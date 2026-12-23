@@ -22,6 +22,8 @@ import { impedimentoDeBancos } from './infraestructura/impedimentos-al-desactiva
 import { ALCANCE_DE_CAJAS } from './infraestructura/persistencia/alcance-de-cajas.js';
 import { PERMISOS_DE_CUENTAS_POR_COBRAR } from './permisos.js';
 import { rutasDeCatalogosDeVenta } from './composicion/catalogos-de-venta.js';
+import { rutasDelMostrador } from './composicion/mostrador.js';
+import { responderElCierreDeInventarios, rutasDeLoPorDescargar } from './composicion/por-descargar.js';
 // generador: importaciones
 
 /**
@@ -62,6 +64,9 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     rutasDeMovimientos(),
     rutasDeAutorizaciones(),
     rutasDeVentas(),
+    rutasDelMostrador(),
+    rutasDeLoPorDescargar(),
+    responderElCierreDeInventarios(),
     atenderOrdenesDeGanaderia(),
     rutasDeDocumentosComponidas(),
     rutasDeCondicionesComponidas(),

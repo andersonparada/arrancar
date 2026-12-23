@@ -9,7 +9,8 @@ export interface RenglonPorDescargar {
 }
 
 export interface PedidoDeSalida {
-  ventaId: string;
+  /** La venta o, en la descarga posterior, la línea. */
+  origenId: string;
   bodegaId: string;
   fecha: string;
   renglones: RenglonPorDescargar[];
@@ -21,12 +22,12 @@ export type ResultadoDeSalida =
   | { tipo: 'sin_existencia'; articuloId: string | null };
 
 export interface AnulacionDeSalida {
-  ventaId: string;
+  origenId: string;
   motivo: string;
 }
 
 export interface DevolucionDeSalida {
-  ventaId: string;
+  origenId: string;
   fecha: string;
   motivo: string;
   renglones: { movimientoDeSalidaId: string; cantidad: string }[];
@@ -60,6 +61,8 @@ export interface LecturasDeInventarios {
   bodega(bodegaId: string): Promise<{ id: string; nombre: string } | null>;
   /** Lo que hay en la bodega de cada artículo de los productos activos que se venden. */
   existenciasParaVender(bodegaId: string): Promise<ArticuloDelMostradorDto[]>;
+  /** Lo que hay en la bodega de esos artículos, con sus lotes. */
+  existenciasDe(bodegaId: string, articuloIds: readonly string[]): Promise<ArticuloDelMostradorDto[]>;
   lotes(ids: readonly string[]): Promise<LoteDeVenta[]>;
   /** `inventarios.vencimientos.dias_de_aviso` de la empresa. */
   diasDeAvisoDeVencimiento(operador: Operador): Promise<number>;

@@ -1,6 +1,7 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { LineaCalculada, ProductoParaVender } from '../../dominio/calculo-de-lineas.js';
 import type { ClaseDeCaja } from '../../dominio/caja.js';
+import type { MenusDelDia } from '../../dominio/precio-del-menu.js';
 import type { MotivoAdmitido } from '../../dominio/motivo-y-fecha-de-venta.js';
 import type { PropiedadesDeMedioDePago } from '../../dominio/medio-de-pago.js';
 import type { EstadoDeDescarga } from '../../dominio/descarga-de-venta.js';
@@ -81,6 +82,8 @@ export interface VentaParaAnular {
   total: string;
   vendidaPor: string;
   documentoDeInventarioId: string | null;
+  /** Las líneas que se descargaron después de la venta, cada una con su propia salida. */
+  salidasPosteriores: { lineaId: string; documentoId: string }[];
   /** Cuántas líneas salieron del kardex y cuántas están por descargar. */
   descargas: { hechas: number; pendientes: number };
   /** El estado del turno de la venta; nulo en la caja directa. */
@@ -145,6 +148,8 @@ export interface ConsultasParaVender {
   turnoAbierto(cajaId: string): Promise<string | null>;
   /** Los productos pedidos con sus componentes; los que no existen no vienen. */
   productos(ids: readonly string[]): Promise<ProductoParaVender[]>;
+  /** De esos menús, los activos de esa fecha, con el precio del día de cada producto. */
+  menus(ids: readonly string[], fecha: string): Promise<MenusDelDia>;
   mediosDePago(ids: readonly string[]): Promise<PropiedadesDeMedioDePago[]>;
   /** §3.9: la empresa tiene NIT de contribuyente o historial fiscal. */
   estaInscrita(empresaId: string): Promise<boolean>;

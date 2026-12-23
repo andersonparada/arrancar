@@ -18,6 +18,7 @@ const MAXIMO_DE_PAGOS_POR_VENTA = 20;
 const esquemaDeLinea = z.object({
   productoId: idObligatorio(),
   loteId: idOpcional(),
+  menuId: idOpcional(),
   cantidad: decimalObligatorio(4),
   descuento: z
     .object({ tipo: z.enum(['monto', 'porcentaje']), valor: decimalObligatorio(2) })
@@ -51,6 +52,8 @@ export const esquemaRegistrarVenta = z.object({
   autorizacionDeDescuentoId: idOpcional(),
   autorizacionDeRetrofechaId: idOpcional(),
   autorizacionDeCobroDirectoId: idOpcional(),
+  autorizacionDeLoteVencidoId: idOpcional(),
+  motivoDeLoteVencido: textoOpcional(200),
 });
 
 export const esquemaAnularVenta = z.object({

@@ -1,3 +1,4 @@
+import type { MenusDelDia } from '../dominio/precio-del-menu.js';
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import type { PoliticaDeReinicioAnual } from '../../core/compartido/aplicacion/correlativos.js';
@@ -75,6 +76,7 @@ export class VentasEnMemoria implements RepositorioDeVentas, ConsultasDeVentas {
         hechas: venta.lineas.filter((l) => l.estadoDeDescarga === 'hecha').length,
         pendientes: venta.lineas.filter((l) => l.estadoDeDescarga === 'pendiente').length,
       },
+      salidasPosteriores: [],
       ...this.paraAnular,
     };
   }
@@ -144,6 +146,12 @@ export class ParaVenderEnMemoria implements ConsultasParaVender {
     return ids.flatMap((id) => this.catalogo.get(id) ?? []);
   }
 
+  menusDelDia: MenusDelDia = new Map();
+
+  async menus(): Promise<MenusDelDia> {
+    return this.menusDelDia;
+  }
+
   async mediosDePago(ids: readonly string[]): Promise<PropiedadesDeMedioDePago[]> {
     return ids.flatMap((id) => this.medios.get(id) ?? []);
   }
@@ -184,6 +192,7 @@ export class ControlesEnMemoria implements ConfiguracionDeControles {
     topeDeGasto: '0.00',
     minutosDeBloqueo: 5,
     sinExistencia: 'descarga_pendiente',
+    loteVencido: 'bloquear',
     alExcederElLimiteDeCredito: 'pedir_permiso',
     arqueoCiego: 'segun_usuarios',
     toleranciaDeCierre: '0.00',

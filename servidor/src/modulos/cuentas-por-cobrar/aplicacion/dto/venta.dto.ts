@@ -24,6 +24,9 @@ export interface SolicitudDeVenta {
   autorizacionDeRetrofechaId: string | null;
   /** La autorización de una segunda persona para una venta de la caja directa sobre el tope (`cobro_directo_sobre_tope`). */
   autorizacionDeCobroDirectoId: string | null;
+  /** Con `inventario.lote_vencido = autorizar`: la segunda persona y el motivo para sacar un lote vencido. */
+  autorizacionDeLoteVencidoId?: string | null;
+  motivoDeLoteVencido?: string | null;
 }
 
 /** Lo que se recibe para anular una venta. */

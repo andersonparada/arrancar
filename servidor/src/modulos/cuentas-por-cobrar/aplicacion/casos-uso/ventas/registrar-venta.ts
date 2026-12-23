@@ -20,6 +20,7 @@ import { hashDelContenido } from '../../apoyo/ventas/hashes-de-venta.js';
 import { PrepararVenta } from '../../apoyo/ventas/preparar-venta.js';
 import {
   auditarLoExcepcional,
+  auditarVencidos,
   eventoDeVentaRegistrada,
   type VentaGuardada,
 } from '../../apoyo/ventas/rastro-de-venta.js';
@@ -49,7 +50,7 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
       cobrosDirectos: new ResolutorDeCobroDirecto(dependencias, autorizaciones),
     });
     this.numeraciones = new ElegirNumeracion(dependencias.numeraciones);
-    this.descargas = new DescargaDeVenta(dependencias);
+    this.descargas = new DescargaDeVenta(dependencias, autorizaciones);
   }
 
   /**
@@ -147,14 +148,7 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
   private async guardar(datos: { entrada: EntradaDeVenta; preparada: VentaPreparada; hash: string }): Promise<string> {
     const { entrada, preparada, hash } = datos;
     const ventaId = randomUUID();
-    const descarga = await this.descargas.descargar({
-      operador: entrada.operador,
-      ventaId,
-      caja: preparada.caja,
-      fecha: preparada.fecha.fecha,
-      lineas: preparada.calculo.lineas,
-      sinExistencia: preparada.sinExistencia,
-    });
+    const descarga = await this.descargar(entrada, preparada, ventaId);
     const venta = armarVentaParaGuardar({
       entrada,
       preparada,
@@ -165,7 +159,25 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
       descarga,
     });
     if (!(await this.dependencias.ventas.agregar(venta))) throw new ClaveYaGuardada();
+    await auditarVencidos(this.dependencias.auditoria, venta.id, descarga.vencidos);
     return venta.id;
+  }
+
+  private descargar({ operador, solicitud }: EntradaDeVenta, preparada: VentaPreparada, ventaId: string) {
+    return this.descargas.descargar({
+      operador,
+      origenId: ventaId,
+      caja: preparada.caja,
+      fecha: preparada.fecha.fecha,
+      lineas: preparada.calculo.lineas,
+      sinExistencia: preparada.sinExistencia,
+      vencidos: {
+        politica: preparada.loteVencido,
+        autorizacionId: solicitud.autorizacionDeLoteVencidoId,
+        motivo: solicitud.motivoDeLoteVencido,
+        referencia: solicitud.claveDeIdempotencia,
+      },
+    });
   }
 
   private async numerar({ forma, fecha }: VentaPreparada, cajaId: string) {

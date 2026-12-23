@@ -11,7 +11,9 @@ import type {
   FuncionesDeLaEmpresa,
 } from '../../aplicacion/puertos/puertos-de-ventas.js';
 import type { ProductoParaVender } from '../../dominio/calculo-de-lineas.js';
+import type { MenusDelDia } from '../../dominio/precio-del-menu.js';
 import type { PropiedadesDeMedioDePago } from '../../dominio/medio-de-pago.js';
+import { menusActivos } from './menus-para-vender.drizzle.js';
 import { mediosDePago } from './catalogos-de-caja.tablas.js';
 import { mapeadorDeMedioDePago } from './medio-de-pago.mapeador.js';
 import { FotoFiscalDeLaEmpresaDrizzle } from './foto-fiscal-de-la-empresa.drizzle.js';
@@ -75,6 +77,10 @@ export class ConsultasParaVenderDrizzle implements ConsultasParaVender {
 
   productos(ids: readonly string[]): Promise<ProductoParaVender[]> {
     return this.productosLeidos.leer(ids);
+  }
+
+  menus(ids: readonly string[], fecha: string): Promise<MenusDelDia> {
+    return menusActivos(ids, fecha);
   }
 
   async mediosDePago(ids: readonly string[]): Promise<PropiedadesDeMedioDePago[]> {

@@ -99,6 +99,20 @@
       "when": 1797989022909,
       "tag": "0013_cxc_3b_pago_en_caja",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797995568452,
+      "tag": "0014_vcj_6_menu_y_descarga_posterior",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797995569830,
+      "tag": "0015_vcj_6_ventas_de_menu_y_pendientes_sin_alcance",
+      "breakpoints": true
     }
   ]
 }

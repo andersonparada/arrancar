@@ -6,6 +6,10 @@ export const ETIQUETAS_DE_CUENTAS_POR_COBRAR: EtiquetasDeConfiguracion = {
     bloquear: 'Bloquear la venta',
     descarga_pendiente: 'Dejar por descargar',
   },
+  'cuentas-por-cobrar.inventario.lote_vencido': {
+    bloquear: 'Bloquearlo',
+    autorizar: 'Salir con autorización',
+  },
   'cuentas-por-cobrar.credito.al_exceder_limite': {
     avisar: 'Avisar y dejar seguir',
     pedir_permiso: 'Pedir permiso',

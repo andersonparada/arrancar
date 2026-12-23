@@ -15,6 +15,7 @@ export const ACCIONES_AUTORIZABLES = [
   'devolver_saldo_directo',
   'apagar_funcion',
   'retrofechar_a_anio_cerrado',
+  'vender_lote_vencido',
 ] as const;
 export type AccionAutorizable = (typeof ACCIONES_AUTORIZABLES)[number];
 
@@ -37,6 +38,7 @@ export const ACCIONES_SOLICITABLES = [
   'devolver_saldo_directo',
   'apagar_funcion',
   'retrofechar_a_anio_cerrado',
+  'vender_lote_vencido',
 ] as const satisfies readonly AccionAutorizable[];
 export type AccionSolicitable = (typeof ACCIONES_SOLICITABLES)[number];
 
@@ -75,6 +77,8 @@ export const REGLAS_DE_ACCION: Readonly<Record<AccionSolicitable, ReglaDeAccion>
   cobro_directo_sobre_tope: regla(`${P}.cobros.directo`),
   apagar_funcion: regla(`${P}.funciones.configurar`),
   retrofechar_a_anio_cerrado: regla(`${P}.ventas.retrofechar`),
+  // Vender vencido siempre lo autoriza otra persona: la ley prohíbe venderlo al público.
+  vender_lote_vencido: regla(`${P}.ventas.autorizar-vencido`, { soloOtraPersona: true }),
   devolver_saldo_directo: regla(`${P}.devoluciones.crear`, { soloOtraPersona: true }),
   aceptar_turno: regla(null, { soloOtraPersona: true }),
 };

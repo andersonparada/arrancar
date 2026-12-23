@@ -12,6 +12,7 @@ const lineasCanonicas = ({ lineas }: SolicitudDeVenta) =>
     linea.cantidad.trim(),
     linea.descuento ? [linea.descuento.tipo, linea.descuento.valor.trim()] : null,
     ...(linea.loteId ? [linea.loteId] : []),
+    ...(linea.menuId ? [{ menu: linea.menuId }] : []),
   ]);
 
 const pagosCanonicos = ({ pagos }: SolicitudDeVenta) =>
@@ -44,15 +45,16 @@ export function hashDelContenido(solicitud: SolicitudDeVenta): string {
 }
 
 /** Las acciones de una venta que autoriza una segunda persona. */
-export type AccionDeVenta = 'descuento' | 'retrofechar_a_anio_cerrado' | 'anular_venta' | 'cobro_directo_sobre_tope';
+export type AccionDeVenta =
+  'descuento' | 'retrofechar_a_anio_cerrado' | 'anular_venta' | 'cobro_directo_sobre_tope' | 'vender_lote_vencido';
 
 /** A qué se liga la autorización: la acción, la caja y la venta (la clave al registrar, el id al anular) y el monto. */
 export interface OperacionDeVenta {
   accion: AccionDeVenta;
   cajaId: string;
-  /** `claveDeIdempotencia` al registrar; `ventaId` al anular. */
+  /** `claveDeIdempotencia` al registrar; `ventaId` al anular; `lineaId` al descargar lo pendiente. */
   referencia: string;
-  /** El descuento en centavos (`descuento`) o el total de la venta en centavos (`anular_venta`, `cobro_directo_sobre_tope`); nulo en la retrofecha. */
+  /** El descuento en centavos (`descuento`) o el total de la venta en centavos (`anular_venta`, `cobro_directo_sobre_tope`); nulo en la retrofecha y en el lote vencido. */
   montoEnCentavos: number | null;
 }
 
