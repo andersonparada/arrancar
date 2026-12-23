@@ -157,13 +157,17 @@ export function partidaDeVuelta(vuelta: VueltaDeCompra): PartidaPlanificada {
   };
 }
 
-/** Deshacer la partida de una nota sin marca: sigue la regla de fechas de siempre. */
+/**
+ * Deshacer la partida de una nota sin marca: sigue la regla de fechas de siempre. Si quedó antes del inicio, la apertura
+ * trae el activo ya rebajado sin nada en la puente, y la vuelta deja el importe en la transitoria.
+ */
 export function vueltaDeNotaSinMarca(
   compra: CompraDelCosto,
   { fecha, clave, salida }: { fecha: string; clave: string; salida: HallazgoDeSalida },
 ): PartidaPlanificada {
   const origen = origenDeLaClasificacion(clave);
   const deLaCompra = { documentoId: compra.documentoId, lineaId: compra.lineaId, esNota: false };
+  const monto = compra.costoCentavos;
   return {
     fechaDelHecho: fecha,
     glosa: glosaDe('Nota de crédito quitada de un activo'),
@@ -176,7 +180,7 @@ export function vueltaDeNotaSinMarca(
       compra: deLaCompra,
       decideLaFecha: false,
       lado: 'debe',
-      sinPartida: null,
+      sinPartida: [puente('debe', monto), transitoria('haber', monto)],
     },
   };
 }

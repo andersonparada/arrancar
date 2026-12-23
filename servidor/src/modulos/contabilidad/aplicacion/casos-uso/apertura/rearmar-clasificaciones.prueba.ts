@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EventoRegistrado } from '../../../../core/contratos/core.contratos.js';
 import { armarEscenarioDeApertura } from '../../../pruebas/escenario-de-apertura.soporte.js';
 import { datosDeFactura, eventoRegistrado, operador } from '../../../pruebas/escenario-de-hechos.soporte.js';
+import { notaAplicada, notaQuitada, notaSinMarca } from '../../../pruebas/escenario-de-salidas-de-la-puente.soporte.js';
 
 /** CT-ORI-g: al rearmar, lo que la apertura ya trae no se cuenta dos veces. */
 let e: Awaited<ReturnType<typeof armarEscenarioDeApertura>>;
@@ -99,3 +100,31 @@ describe('el rearme de la apertura con salidas de la puente', () => {
     expect(e.hechos.de(salida.id)!.estado).toBe('contabilizado');
   });
 });
+
+describe('el rearme con una nota sin marca aplicada y quitada', () => {
+  it('aplicada tarde, al rearmar queda antes del inicio y la vuelta se rehace contra la transitoria', async () => {
+    const activo = (await e.crearDetalle({ codigo: '1.2', nombre: 'Vehículos' })).id;
+    e.enlaces.enlazar('activo_fijo', activo, 'clase-1');
+    await avisar(notaSinMarca('2025-11-12'));
+    await e.armar.ejecutar(operador, await e.inicio());
+    const aplicada = despuesDeArmar(notaAplicada({ fecha: '2025-12-15' }));
+    await avisar(aplicada, despuesDeArmar(notaQuitada({ fecha: '2026-02-10' })));
+
+    await rearmar();
+
+    expect(e.hechos.de(aplicada.id)!.estado).toBe('anterior_al_inicio');
+    const cuentas = await Promise.all(
+      (['puente_compras_de_activos', 'apertura_por_regularizar'] as const).map((rol) => e.enlaces.cuentaDe(rol, null)),
+    );
+    expect([activo, ...cuentas].map((cuenta) => saldoVigente(cuenta!))).toEqual([100_000, 0, -100_000]);
+  });
+});
+
+/** Debe menos Haber de la cuenta en las partidas automáticas que siguen contabilizadas. */
+const saldoVigente = (cuentaId: string) =>
+  e
+    .partidasAutomaticas()
+    .filter((partida) => partida.instantanea().estado === 'contabilizada')
+    .flatMap((partida) => partida.instantanea().lineas)
+    .filter((linea) => linea.cuentaId === cuentaId)
+    .reduce((suma, linea) => suma + linea.debe - linea.haber, 0);

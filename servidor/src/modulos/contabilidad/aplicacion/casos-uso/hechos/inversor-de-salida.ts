@@ -128,8 +128,8 @@ export class InversorDeSalida {
     if (errorCodigo === 'concepto_de_gasto_pendiente') return { ...sinPartida, reprocesar: inversa.salida };
     if (estado === null || estado === 'pendiente' || estado === 'con_error')
       throw new AltaPorContabilizar(hecho.evento.nombre);
-    // Un costo manual de antes del inicio lo trae la apertura: su vuelta va contra la transitoria.
-    if (inversa.compra === null && estado === 'anterior_al_inicio') return this.contraLaTransitoria(vuelta);
+    // Un costo manual o una nota sin marca de antes del inicio los trae la apertura: su vuelta va contra la transitoria.
+    if (!inversa.decideLaFecha && estado === 'anterior_al_inicio') return this.contraLaTransitoria(vuelta);
     return sinPartida;
   }
 

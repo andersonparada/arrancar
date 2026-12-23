@@ -1,0 +1,154 @@
+/**
+ * El escenario de CT-ORI-g sobre dobles en memoria: las cuentas de la puente y los eventos de compras, notas, descartes y
+ * costos de activos fijos. La contabilidad empieza el 2026-01-01.
+ */
+import type { EventoRegistrado } from '../../core/contratos/core.contratos.js';
+import { armarEscenarioDeHechos, datosDeFactura, eventoRegistrado, operador } from './escenario-de-hechos.soporte.js';
+
+export { operador };
+
+export type CuentaDeLaPuente =
+  'puente' | 'transitoria' | 'ajustes' | 'activo' | 'importacion' | 'gasto' | 'recuperacion' | 'ivaNoAcreditable';
+
+export async function armarEscenarioDeLaPuente() {
+  const e = await armarEscenarioDeHechos();
+  const crear = async (codigo: string, nombre: string) => (await e.crearDetalle({ codigo, nombre })).id;
+  const deResultados = async (codigo: string, nombre: string) =>
+    (await e.crearDetalle({ codigo, nombre, ...RESULTADOS })).id;
+  const cuentas: Record<CuentaDeLaPuente, string> = {
+    puente: await crear('1.8', 'Compras de activos por capitalizar'),
+    transitoria: await crear('1.9', 'Apertura por regularizar'),
+    ajustes: e.cuentasDeHechos.reversa.id,
+    activo: await crear('1.6', 'Vehículos'),
+    importacion: await crear('1.4', 'Proveedores del exterior'),
+    gasto: e.cuentasDeHechos.gasto.id,
+    recuperacion: await deResultados('2.3', 'Recuperación de costos'),
+    ivaNoAcreditable: await deResultados('2.4', 'IVA no acreditable'),
+  };
+  e.enlaces.enlazar('puente_compras_de_activos', cuentas.puente);
+  e.enlaces.enlazar('apertura_por_regularizar', cuentas.transitoria);
+  e.enlaces.enlazar('ajustes_de_ejercicios_anteriores', cuentas.ajustes);
+  e.enlaces.enlazar('activo_fijo', cuentas.activo, 'clase-1');
+  e.enlaces.enlazar('costos_manuales_de_activos', cuentas.importacion, 'importacion');
+  e.enlaces.enlazar('otros_ingresos', cuentas.recuperacion);
+  let numero = 0;
+  return {
+    ...e,
+    cuentas,
+    avisar: (...eventos: EventoRegistrado[]) =>
+      e.avisar(...eventos.map((evento) => Object.assign(evento, { numero: ++numero }))),
+    /** Lo que queda en la cuenta (Debe menos Haber) con las partidas automáticas vigentes y anuladas sin contar. */
+    saldo: (cuentaId: string, ejercicio?: number) =>
+      e
+        .partidasAutomaticas()
+        .filter((partida) => partida.instantanea().estado === 'contabilizada')
+        .filter((partida) => !ejercicio || partida.ejercicio === ejercicio)
+        .flatMap((partida) => partida.instantanea().lineas)
+        .filter((linea) => linea.cuentaId === cuentaId)
+        .reduce((suma, linea) => suma + linea.debe - linea.haber, 0),
+  };
+}
+
+export type EscenarioDeLaPuente = Awaited<ReturnType<typeof armarEscenarioDeLaPuente>>;
+
+const RESULTADOS = {
+  tipo: 'resultados',
+  claseDeFlujo: 'operacion',
+  naturaleza: 'deudora',
+  rubro: 'gastos_de_administracion',
+} as const;
+
+/** Una factura de activo fijo de Q1,000.00 más IVA (`doc-1`, `linea-1`). */
+export const facturaDeActivo = (fecha = '2026-03-10') => {
+  const datos = datosDeFactura({ fechaEmision: fecha, fechaDeEfecto: fecha, ...periodoDe(fecha) });
+  const lineas = [{ ...datos.lineas[0]!, id: 'linea-1', esActivoFijo: true }];
+  return eventoRegistrado('libro-de-compras.documento_registrado', { ...datos, tieneActivoFijo: true, lineas }, 3);
+};
+
+const periodoDe = (fecha: string) => ({ periodoDelLibro: `${fecha.slice(0, 7)}-01` });
+
+/** La nota de crédito sin marca de Q1,000.00 más IVA sobre `doc-1` (`doc-nc`, `linea-nc`). */
+export const notaSinMarca = (fecha = '2026-03-12', { ivaNoAcreditableCentavos = 0 } = {}) => {
+  const datos = datosDeFactura({ fechaEmision: fecha, fechaDeEfecto: fecha, ...periodoDe(fecha) });
+  const lineas = [{ ...datos.lineas[0]!, id: 'linea-nc', ivaNoAcreditableCentavos }];
+  return eventoRegistrado(
+    'libro-de-compras.documento_registrado',
+    {
+      ...datos,
+      documentoId: 'doc-nc',
+      tipo: 'nota_de_credito',
+      documentoAfectadoId: 'doc-1',
+      documentoAfectado: { fechaDeEfecto: fecha },
+      lineas,
+    },
+    3,
+  );
+};
+
+export const compraDeLaNota = (cambios: Record<string, unknown> = {}) => ({
+  documentoId: 'doc-nc',
+  lineaId: 'linea-nc',
+  conceptoDeCompraId: 'concepto-1',
+  esNotaDeCredito: true,
+  enPuente: false,
+  costoCentavos: 100_000,
+  ivaNoAcreditableCentavos: 0,
+  emisionDeLaFacturaAfectada: '2026-03-10',
+  ...cambios,
+});
+
+interface CostoDeNota {
+  clave?: string;
+  fecha: string;
+  compra?: ReturnType<typeof compraDeLaNota>;
+  enMejora?: boolean;
+  enConstruccion?: boolean;
+  esReclasificacion?: boolean;
+}
+
+const delActivo = {
+  empresaId: operador.empresaId,
+  activoId: 'activo-1',
+  claseId: 'clase-1',
+  tipoDeRegistro: 'activo',
+};
+
+/** El costo de la nota tal como va en `activo_capitalizado` y `mejora_capitalizada`. */
+const costoDeLaNota = ({ clave = 'costo-nc', compra = compraDeLaNota() }: CostoDeNota) => ({
+  costoId: clave,
+  origen: 'linea_de_compra',
+  claseDeCosto: 'nota_de_credito',
+  documentoDeCompraId: compra.documentoId,
+  lineaDeDocumentoId: compra.lineaId,
+  montoCentavos: -compra.costoCentavos,
+  aplicaAlLibroFiscal: true,
+  noEsEdificacion: false,
+  compra,
+  conceptoDeGastoId: null,
+  contrapartida: null,
+  clasificacionId: clave,
+});
+
+/** La nota aplicada a un activo (o en una mejora, con `enMejora`). */
+export function notaAplicada(datos: CostoDeNota): EventoRegistrado {
+  const { fecha, enMejora = false, enConstruccion = false, esReclasificacion = false } = datos;
+  const costo = costoDeLaNota(datos);
+  const comunes = { ...delActivo, fecha, enConstruccion, esReclasificacion, costos: [costo] };
+  if (!enMejora) return eventoRegistrado('activos-fijos.activo_capitalizado', comunes, 2);
+  const mejora = { mejoraId: `mejora-${costo.costoId}`, clase: 'mejora', montoCentavos: costo.montoCentavos };
+  return eventoRegistrado('activos-fijos.mejora_capitalizada', { ...comunes, ...mejora, excesoContableCentavos: 0 }, 2);
+}
+
+/** Se anuló el costo de la nota. */
+export function notaQuitada(datos: CostoDeNota): EventoRegistrado {
+  const { fecha, enMejora = false, enConstruccion = false, esReclasificacion = false } = datos;
+  const costo = costoDeLaNota(datos);
+  const salida = enMejora
+    ? { evento: 'activos-fijos.mejora_capitalizada', llave: 'mejoraId', valor: `mejora-${costo.costoId}` }
+    : { evento: 'activos-fijos.activo_capitalizado', llave: 'activoId', valor: 'activo-1' };
+  return eventoRegistrado(
+    'activos-fijos.costo_anulado',
+    { ...delActivo, ...costo, fecha, enConstruccion, esReclasificacion, salida },
+    2,
+  );
+}
