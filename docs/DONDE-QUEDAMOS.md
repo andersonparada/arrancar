@@ -123,6 +123,9 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     registró el ajuste, y probar que quien no ve la bodega recibe vacíos los documentos de la venta.
   - **Ya unidos en `integracion-b`, falta la suite s45:** CXC-1s («Por cobrar sin cartera»; Ventas y cobros `0021`, Libro de ventas `0009`), CU-5de (renta que se paga con cosecha; Cultivos `0062` y `0063`, Parcelas `0007`; faltan sus pantallas, CU-5dec), CU-JOR («De Planilla» ya no se ofrece) y R-6 (Core
     `0042`, Planilla `0095`). Al unir CXC-1s se corrigieron los reportes de CXC-7: lo ingresado después de emitido contaba desde su emisión y el estado de cuenta no cuadraba con el saldo.
+    **CU-9d** (saldo inicial de un ciclo con cargos y cambio de la fecha de inicio; Cultivos `0064`) va detrás, en la suite s46.
+    De CU-9d salieron cinco pasos: **CT-FI-a, CT-FI-b y CT-FI-c** entran en la lista cerrada como uno solo (al cambiar la fecha de inicio, una deuda puede quedar fuera de la contabilidad);
+    EM-2.14 (rastro del cambio) y EM-2.15 (aviso) van a «Después», aunque antes del primer cliente en producción.
     PL-MIN27 y PL-CU van desde Planilla `0096`; LV-9, desde Libro de ventas `0010`.
   - **Menor de CXC-7 (a CXC-6d o CXC-5):** el saldo a favor inicial sale como «Pago de más» y la cuenta de apertura como «Cobro» en el estado de cuenta; «Sin factura» debe decir «Por
     liquidar» en empresas no inscritas; el Excel de «Cobros realizados» y «Castigos» muestra claves internas; un cheque rechazado se describe como «anulado»; el filtro de cliente vuelve
@@ -133,7 +136,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - **CXC-7:** `arquitecto-de-datos` confirmó sus índices con volumen (`al-unir/cxc-7.md`). Dos pasos nuevos, sin prisa: **BD-JIT**, medir y decidir si se apaga el JIT de PostgreSQL
     para la aplicación (se lleva más de la mitad del tiempo de los reportes de empresa entera); **CXC-7r**, calcular el saldo una sola vez por documento en `documentosConSaldoAl`.
   - **Al unir:** condiciones de `seguridad` con código ya probado en `herramientas/al-unir/` (`vcj-8.md`, `cxc-5.md`, `vcj-4j.md`). CU-CT-c: correr antes la medición de volumen
-    (`MEDIR_SALIDAS=1000`). CU-CT-c (`0062` a `0066`) y CU-5de (`0062`) chocan en Cultivos.
+    (`MEDIR_SALIDAS=1000`). Las de CU-CT-c (`0062` a `0066` en su rama) pasan a ir desde la `0065`.
   - **En `main` (2026-12-23, suite s43: servidor 2,466 archivos / 20,597 pruebas, cliente 855 / 6,134, generador 6 / 55; una prueba de tiempo de Bancos,
     `bancos-saldos-por-cuenta-rendimiento`, dio 1,527 ms de 1,500 con la máquina cargada y pasó las cuatro veces que se corrió sola):** CT-ORI-f (Contabilidad `0028`), AB-8 (controles de Bancos con motivo y rastro permanente, Bancos `0052`), AUD-1 (lo mismo en Inventarios `0035`,
     Caja chica `0009` y Libro de compras `0047`) y los arreglos de las herramientas de pruebas (`29471b80`, `013f3919`): una ruta de prueba mal escrita da

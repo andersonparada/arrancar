@@ -987,7 +987,8 @@ cosecha del cierre),
 - **Jornales por pagar al corte**: Contabilidad (apertura); Cultivos no los guarda.
 - Cultivos **responde** `empresas.revisar_cierre_de_carga` (avisos: ciclos en curso sin saldo inicial, plantaciones en
   producción sin activo) y `contabilidad.saldos_de_auxiliares` (saldo por rol y llave a la fecha), y **escucha**
-  `empresas.fecha_de_inicio_por_cambiar` (rechaza si hay saldos iniciales con otra fecha).
+  `empresas.fecha_de_inicio_por_cambiar` (rechaza si un saldo inicial queda con un corte que no es anterior a la fecha nueva o
+  si quedan registros vigentes con costo antes de ella; CU-9d).
 
 ## 9. Integración (`core/contratos/cultivos.contratos.ts`)
 
@@ -1142,7 +1143,8 @@ contable) y `cultivos.aplicaciones` (registro fitosanitario para BPA) (S-11 e).
 `formacion_ya_abierta`, `asignacion_mayor_que_la_linea`, `linea_no_asignable` (inventariada o capitalizada),
 `documento_con_asignaciones`, `movimiento_con_asignaciones`, `reparto_repetido`, `bolsa_sin_saldo`, `perdida_mayor_que_saldo`,
 `activo_de_otro_modulo` (Activos fijos), `requiere_activos_fijos`, `requiere_libro_de_compras`, `requiere_bancos`,
-`cultivo_en_uso`, `rubro_en_uso`, `tipo_de_labor_en_uso`.
+`cultivo_en_uso`, `rubro_en_uso`, `tipo_de_labor_en_uso`. De CU-9d: `saldo_inicial_con_costo_salido` (reemplaza a
+`saldo_inicial_con_movimientos`) y `fecha_de_inicio_con_costos_de_cultivos`.
 
 ### 10.4 Configuración (`configuracion.ts`; solo `empresa` e `instalacion`)
 
@@ -1165,6 +1167,7 @@ contable) y `cultivos.aplicaciones` (registro fitosanitario para BPA) (S-11 e).
 | CRUD y Excel de `/cultivos/cultivos` (con `…/:id/variedades`, `…/:id/productos`), `/cultivos/rubros`, `/cultivos/tipos-de-labor`, `/cultivos/datos-de-insumos` | `cultivos.<plural>.*` |
 | `GET/POST /cultivos/plantaciones`, `GET/PUT/DELETE …/:id`, `POST …/:id/iniciar-produccion`, `…/:id/anular-inicio`, `…/:id/retirar`, Excel | `cultivos.plantaciones.*` |
 | `GET/POST /cultivos/ciclos` (filtros: localidad, cultivo, clase, estado, parcela, año), `GET/PUT/DELETE …/:id`, `POST …/:id/siembra`, `/anular`, `/cerrar`, `/reabrir`; `GET …/:id/costos` (auxiliar), `GET/POST/DELETE …/:id/presupuesto[/:renglonId]`, `POST …/:id/presupuesto/copiar`, `…/presupuesto/importar`; Excel de ciclos con saldo inicial | `cultivos.ciclos.*` (montos con `costos.ver`) |
+| `GET /cultivos/ciclos/:cicloId/saldo-inicial` (CU-9d), `POST …/saldo-inicial`, `/corregir` y `/anular` | `cultivos.ciclos.cargar-saldo-inicial` y `cultivos.costos.ver` |
 | `GET/POST /cultivos/labores`, `POST …/:id/anular`; `GET /cultivos/campo/recientes` (ciclos, tipos de labor y bodegas usados por el usuario en los últimos 30 días) | `cultivos.labores.*` |
 | `GET/POST /cultivos/aplicaciones`, `POST …/:id/anular` | `cultivos.aplicaciones.*` |
 | `GET /cultivos/por-asignar` (bandeja), `GET/POST /cultivos/asignaciones`, `POST …/:id/anular` | `cultivos.asignaciones.*` (+ `costos.ver` y el `.ver` del módulo dueño en el caso de uso, S-2) |
@@ -1294,7 +1297,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-5d** | **Hecho (servidor, 2026-12-09; decisiones al final).** Renta en especie (CU-P14 = a): origen `renta_en_especie` en `asignaciones` (`contrato_id` FK compuesta a `parcelas.contratos`, `cantidad`, `articulo_id`, `valor_unitario`), devengo mensual valuado a mercado, `renta_en_especie_por_pagar` y el aviso de R-11 en los costos del ciclo mientras no esté (parcela con contrato en especie: «el costo de este ciclo no incluye la renta en especie») | backend | CU-5, CU-0c | CU-P14 |
 | **CU-5dc** | **Hecho (2026-12-14; decisiones al final).** Pantalla de la renta en especie, corregida con la respuesta del 2026-12-14 (vida del ciclo, porcentaje y «por cosecha» por ciclo, artículo, prórroga) | frontend | CU-5d, CU-5c | CU-P14 |
 | CU-5de | **Hecho en el servidor.** La revisión de `arquitecto-de-datos` (punto 5 de la respuesta del 2026-12-23) salió «unir», sin nada alto ni medio; sus migraciones quedan como `0062`, `0063` y Parcelas `0007`. A CU-5dp: índice por `contrato_id` en `ajustes_de_renta_al_cerrar` y quitar `cosechado_del_articulo_por_fecha`, sin uso. Programado en el servidor (2026-12-23; «CU-5de hecho» y las respuestas del representante del 2026-12-22 y 2026-12-23). Renta en especie, lo que falta de la respuesta del 2026-12-14: en la base, el check «ciclo obligatorio» con porcentaje y `por_cosecha` y el único `(contrato_id, ciclo_id)` en porcentaje con `a_la_cosecha` (hoy lo hace el dominio bajo el candado del contrato, porque `asignaciones` no guarda la forma de renta; lo planifica `arquitecto-de-datos`); `parcelas.contratos.articulo_id` (v2) con llave a `inventarios.articulos` en `usaTablasDe` para comparar unidad y artículo sin depender del texto. Diseño de datos: «CU-5de: diseño de datos (2026-12-22)» | backend | CU-5dc | — |
-| **CU-5f** | **Pendiente.** El gasto de una compra emitida antes del inicio de la empresa entra al ciclo o a la bolsa común con la fecha de efecto (la mayor entre emisión e inicio) y, si ese mes ya cerró en Contabilidad o Inventarios, con el primer día abierto contado desde ella; la emisión queda en `fecha_del_origen`. Se rechazan por su fecha real, con el mes abierto o cerrado, los pagos de Bancos anteriores al inicio (la bandeja y los reportes dejan de ofrecerlos) y la renta en especie de un mes terminado antes; la labor solo cambia de mensaje. Si el destino trae saldo inicial, o la línea está apartada en Inventarios, la ventana pregunta si el gasto ya está contado ahí y el servidor exige la respuesta (`compra_anterior_sin_respuesta`); clave `cultivos.asignaciones.respuesta_en_compra_anterior` (`ninguna` predeterminado o `faltaba`; empresa e instalación). Aviso `compra_anterior_al_inicio`, marca «Anterior a la fecha de inicio» en la bandeja y «Líneas del período sin asignar» por fecha de efecto. Sin migración. Tres commits que se unen juntos: fecha y rechazos; pregunta, clave, aviso, bandeja y reportes; cliente. Pruebas: los 30 casos de la respuesta (enero abierto y cerrado en cada módulo, ciclo y bolsa, monto parcial, carga preparada antes del inicio, anulación, ciclo sin saldo, división, línea apartada, sin respuesta no se guarda nada, los tres rechazos, renta del mes de inicio, asientos con PostgreSQL con la contabilidad desde el mismo día y después, cambio de año, pequeño contribuyente, bandeja y reportes por rango, permisos y ventana). Ver «Respuesta del representante del usuario (2026-12-22): CU-5f, fecha del gasto de una compra anterior al inicio de la empresa». **Antes del primer cliente que use Cultivos** | backend + frontend | CU-5, CU-5d, CU-9 y CT-ORI-d (hechos). Se programa después de unir CU-5de, que toca los mismos archivos; no espera a INV-5d, CU-5g ni CU-9d | — |
+| **CU-5f** | **Pendiente.** El gasto de una compra emitida antes del inicio de la empresa entra al ciclo o a la bolsa común con la fecha de efecto (la mayor entre emisión e inicio) y, si ese mes ya cerró en Contabilidad o Inventarios, con el primer día abierto contado desde ella; la emisión queda en `fecha_del_origen`. Se rechazan por su fecha real, con el mes abierto o cerrado, los pagos de Bancos anteriores al inicio (la bandeja y los reportes dejan de ofrecerlos) y la renta en especie de un mes terminado antes; la labor solo cambia de mensaje. Si el destino trae saldo inicial, o la línea está apartada en Inventarios, la ventana pregunta si el gasto ya está contado ahí y el servidor exige la respuesta (`compra_anterior_sin_respuesta`); clave `cultivos.asignaciones.respuesta_en_compra_anterior` (`ninguna` predeterminado o `faltaba`; empresa e instalación). Aviso `compra_anterior_al_inicio`, marca «Anterior a la fecha de inicio» en la bandeja y «Líneas del período sin asignar» por fecha de efecto. Sin migración. Tres commits que se unen juntos: fecha y rechazos; pregunta, clave, aviso, bandeja y reportes; cliente. Pruebas: los 30 casos de la respuesta (enero abierto y cerrado en cada módulo, ciclo y bolsa, monto parcial, carga preparada antes del inicio, anulación, ciclo sin saldo, división, línea apartada, sin respuesta no se guarda nada, los tres rechazos, renta del mes de inicio, asientos con PostgreSQL con la contabilidad desde el mismo día y después, cambio de año, pequeño contribuyente, bandeja y reportes por rango, permisos y ventana). Ver «Respuesta del representante del usuario (2026-12-22): CU-5f, fecha del gasto de una compra anterior al inicio de la empresa». **Antes del primer cliente que use Cultivos** Además, de CU-9d (respuesta del 2026-12-23 a los hallazgos de su revisión): su caso 15 (saldo y asignación a la vez) y el último tramo de su caso 38 (asignar otra vez la compra con «No, faltaba», con fecha 01/02/2027, hasta que el ciclo quede en Q21,600.00). | backend + frontend | CU-5, CU-5d, CU-9 y CT-ORI-d (hechos). Se programa después de unir CU-5de, que toca los mismos archivos; no espera a INV-5d, CU-5g ni CU-9d | — |
 | **CU-5g** | **Pendiente; antes del primer cliente que use Cultivos.** «Sí, ya está contado»: registra que toda o parte de una línea de compra ya está en el saldo inicial y la saca del gasto. Guarda monto, destino, quién y cuándo; se deshace con motivo y auditoría; sale de la bandeja y de «Líneas del período sin asignar»; no suma en el ciclo, la bolsa ni la apertura; mientras esté vigente, la compra no se anula ni se elimina. En compras posteriores al inicio se puede marcar, sin obligar (flete de diciembre con factura del 05/01/2027). Partida con la fecha de CU-5f: Debe `apertura_por_regularizar`; Haber gasto del concepto e `iva_no_acreditable`, u `otros_ingresos` si la compra es de un ejercicio anterior; sin partida si la apertura recogió la compra; en espera si la compra está pendiente. Agrega `ya_contado` a la clave y quita el «avise a su contador». Pruebas: Q800.00 completos (el ciclo sigue en Q25,000.00; Debe la transitoria 800.00, Haber gasto 800.00); Q700.00 ya contados y Q100.00 al ciclo (Q25,100.00); deshacer deja cada cuenta en cero; otro ejercicio; recogida por la apertura; compra pendiente; pequeño contribuyente; mes cerrado; Contabilidad apagada y reproceso. Lo diseña `arquitecto-de-datos` (lleva migración) y lo valida `contador-guatemala` | backend + frontend | CU-5f | — |
 | CU-5dec | Pantallas de CU-5de, **en la misma tanda que el servidor**. Contrato: elegir el artículo y la unidad de Inventarios según `parcelas.contratos.pedir_articulo` (el artículo propone el producto y la unidad base; sin Inventarios, solo el texto; el formulario manda siempre lo que el contrato ya tenía, aunque esté inactivo o no se muestre) y verlos en la ficha. Devengar: propone el artículo del contrato antes que el de la última renta, pide confirmar si es otro y, en porcentaje, nombra la unidad base del artículo en vez de «unidades». Asignaciones: la cantidad y el valor con su unidad, y el porcentaje pactado. Además (respuesta del 2026-12-22): confirmar la misma unidad al editar el contrato (`confirmarMismaUnidad`); en el cierre, el producto usado, la confirmación por contrato (`confirmarArticuloDistinto`) y la salida cuando la empresa bloquea; en un contrato en porcentaje, la ayuda «Si no elige, la renta se calcula con el producto principal de cada siembra»; y en el servidor, que `unidad_de_renta_distinta` salga solo en la primera renta del contrato con ese artículo y no cada mes. Además (respuesta del 2026-12-23, punto 7): el cierre registra el mismo precio que propone (también sin `cultivos.costos.ver`, sin mostrarlo), y quitar del catálogo un producto con cosechas en ciclos abiertos avisa. Obligatorio antes del primer cliente que use Parcelas o Cultivos | frontend | CU-5de | — |
 | **CU-5dp** | **Pendiente. Obligatorio antes del primer cliente con renta en porcentaje.** Calidades y varios productos (el contrato dice si paga de un producto o de toda la cosecha; las calidades de un mismo producto cuentan juntas; tope, saldo y único por contrato, ciclo y artículo; valuación por promedio ponderado o por calidad, la elige el diseño); lo que falta de renta al cerrar con `a_la_cosecha` lo propone el cierre y se puede bajar con motivo (`ajuste_al_cerrar`); e Inventarios deja de cambiar la unidad base de un artículo con renta devengada. Lo diseña `arquitecto-de-datos` y lo validan `contador-guatemala` y `agronomo-guatemala`; después de CU-7h y CU-5f | backend | CU-5de, CU-7h | — |
@@ -1315,9 +1318,9 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-7g** | **Hecho (cliente, 2026-12-21): los puntos (1), (2) y (3) los hizo CU-8c; el (5) y las descripciones, CU-7g; el (4) se decidió no programarlo (ver «CU-7g hecho» al final).** Cliente de CU-7f, en paralelo con el servidor de CU-8 y sin detenerlo; **condición: se une antes de que una empresa real registre cosechas (la (a) se quitó en la respuesta del 2026-12-21 a los hallazgos de CU-8)** (hasta entonces no hay riesgo: el predeterminado es `rechazar` y no hay clientes). Contenido: (1) en el selector de ciclo de Registrar cosecha, el grupo «Cerrados (solo subproductos)», que lee `ciclosCerradosParaSubproductos` y `productosDeCiclosCerrados`; cada ciclo muestra «se puede anotar hasta el {fecha}» y al elegir uno solo se ofrecen productos con papel de subproducto; con `rechazar` queda la guía actual; (2) la pantalla de la cuenta de otros ingresos: solo ofrece cuentas de resultados, de detalle, activas y acreedoras, no deja elegir `otros_ingresos` sin esa cuenta y muestra la ayuda con la advertencia del 31 de diciembre; (3) el aviso, sin bloquear, en la configuración cuando `subproducto_aparte = rechazar` y `subproducto_tras_cierre` es distinto de `rechazar`; (4) opcional: si el producto no tiene precio de referencia, Registrar cosecha lo pide en un solo campo en Q por unidad (respuesta del 2026-12-21, decisión 1); (5) mostrar el texto de `subproducto_fuera_de_ventana` y de `subproducto_importante_tras_cierre` tal como lo manda el servidor. En el servidor basta el rechazo al cosechar (`cuenta_de_otros_ingresos_invalida`); si el core permite algún día validar una clave contra la base al guardarla, se suma esa validación **[Corregido por CU-CT-a (P2) al integrar: ya no hay editor de la cuenta; la empresa la elige con el enlace del rol `otros_ingresos_de_subproductos` en Contabilidad; ver «CU-CT: cuarta revisión», decisión 3]** | frontend | CU-7f, CU-7c | — |
 | **CU-8** | **Hecho (servidor, 2026-12-15; «CU-8 hecho» al final; migraciones `0042` a `0045`; cuarta revisión (reapertura) en «CU-8: cuarta revisión, reapertura»; hallazgos de la revisión del 2026-12-16 en «CU-8: hallazgos de la revisión de Opus (2026-12-16)»; revisión del 2026-12-16 (tope del principal, fecha de la reversa del inicio, cuadre del cierre; sin migraciones) en «CU-8: revisión del 2026-12-16»; correcciones de la revisión en «CU-8: hallazgos de la revisión» y «CU-8: segunda revisión» al final; migraciones `0046` y `0047` de la segunda revisión; tercera revisión en «CU-8: tercera revisión», migración `0048`; pendientes de la segunda revisión: CU-CT (destino contable de la renta bajada a 0, gasto de la pérdida parcial en formación, cuenta del deterioro y acta de CU-AR ligada al cierre), CU-8c (fecha sugerida, baja de la renta a 0 y vista sin valores) y el paso de Compras y Planilla: que la asignación al ciclo lleve la fecha en que se prestó el servicio).** Cierre y reapertura (`0007`), con el ajuste de la renta en porcentaje estimada por mes contra la cosecha real (`estimado_mensual_con_ajuste`) y la revisión de anular una cosecha de la que ya se devengó renta; con `costo_real` sin restar pérdidas (y con `traslado_entre_ciclos`), ajuste de la diferencia entre las entradas de principal y coproductos por su valor de referencia copiado (no por su costo provisional; las de subproducto no se tocan, respuesta del 2026-12-14, CU-7 punto 8). **Criterio de aceptación (respuestas del 2026-12-15, CU-7 y confirmación del contador; corrige la decisión 8 del 2026-12-14):** costo conjunto final = costo real − pérdidas − valor neto de los subproductos; se reparte entre todas las entradas de principal y coproductos por su valor de referencia copiado (cantidad × precio); a Inventarios va, por entrada, la diferencia entre el costo final y el provisional; los subproductos no se tocan. **Requisito:** el tope del principal en su valor neto realizable (ajuste A): el tope de cada renglón es su valor neto realizable, sin piso en el costo provisional: si el costo final queda por debajo del provisional sale como `rebaja_de_costo` y lo que no cabe se suma al deterioro del ciclo (`deterioro_del_ciclo`, origen propio del auxiliar; CU-CT lo llevará a un gasto configurado por empresa). **Aviso al cerrar** si el cultivo tiene subproductos y el ciclo no tiene cosechas de ellos: «¿Ya salió el rastrojo? Si lo va a vender, regístrelo antes de cerrar» (no bloquea; se apaga por empresa con `cultivos.cierre.avisar_subproducto_pendiente`, encendido por omisión), cierre del ciclo `productivo` sin Activos fijos, fecha de la última cosecha, deterioro; plantación en producción con aviso de `meses_de_formacion`, anular el inicio y retiro | backend | CU-7, CU-7f (**rebasado sobre CU-7f el 2026-12-21; orden de unión: primero CU-7f y después este paso**; migraciones `0042` a `0050`, detrás de las `0038` a `0041` de CU-7f; ver «CU-8: rebasado sobre CU-7f (2026-12-21)» al final: el cierre lee la configuración copiada en el ciclo o la copia, ajuste A comprobado, lo recibido tras el cierre fuera del costo conjunto, mensaje con «reabra el ciclo», `0049` con relleno de los cierres existentes y `0050`; **pendientes:** la deducibilidad del `deterioro_del_ciclo` para ISR se decide en CU-CT, tras cotejar el Decreto 10-2012 (decisión 8); el tope por renglón del cierre queda anotado para CU-CT y para quien audite (decisión 7); hallazgos de la revisión de Opus aplicados el 2026-12-21, ver «CU-8: hallazgos de la revisión de CU-8 rebasado»: journal en orden (`0050` con `when` mayor), disparador de las tres columnas del ciclo (`0051`), aviso al reabrir `cosechas_tras_cierre_fuera_del_costo`, pruebas del siniestro total; **pendientes:** CU-8c (marca «Recibida tras el cierre» en la pestaña Cosechas, y mostrar el aviso de reabrir), CU-10 y CU-10c (peso de lo recibido tras el cierre sobre lo cosechado, solo con `cultivos.costos.ver`)), CU-0a, CU-0b | CU-P3, CU-P23 |
 | CU-8c | **Hecho (cliente, 2026-12-21; «CU-8c hecho» al final, con decisiones y pendientes).** Cerrar y reabrir el ciclo desde su ficha (propuesta en vivo, fecha sugerida, precios en finca, ajuste de la renta con baja y motivo, avisos), pestaña «Cierre», marca «Recibida tras el cierre» en Cosechas, iniciar producción, anular el inicio y retirar la plantación, grupo «Cerrados (solo subproductos)» en Registrar cosecha, editor de la cuenta de otros ingresos y de `subproducto_tras_cierre` con la advertencia del 31 de diciembre, y el camino «reabrir el ciclo» de la guía del subproducto. **Pendientes:** `sin_precio_para_valor_neto` solo se muestra como aviso del servidor; hallazgos de la revisión de Opus aplicados el 2026-12-21 (fecha del último devengo, precio propuesto, número de contrato, reversiones, vista sin `costos.ver`, campos que pide el error; ver «CU-8c: hallazgos de la revisión de Opus»), y la segunda vuelta de la revisión (no cerrar con propuesta vieja y precios de la cosecha con su unidad; ver «CU-8c: hallazgos de la revisión de Opus, segunda vuelta»), con pendiente para Parcelas (precio pactado de la renta en especie); tercera vuelta aplicada el 2026-12-21 (rótulos del cierre, porcentaje congelado con la migración `0054`, precio propuesto, mes del devengo, arrendante, «Reintentar»; ver «CU-8c: hallazgos de la revisión de Opus, tercera vuelta») | frontend | CU-8, CU-7c, CU-7f | — |
-| **CU-9** | **Hecho (servidor, 2026-12-21; «CU-9 hecho» al final, con decisiones y pendientes; migraciones `0052` y `0053`). Con la respuesta del 2026-12-21 a los hallazgos de la revisión: corregir y quitar el saldo inicial, desligar el activo, montos reservados en la revisión y en la apertura, avisos sin el recorte de localidad y pruebas de la bolsa común y del Excel sin permisos. **Pendiente de otros pasos:** el filtro de cifras de los cierres guardados (paso de Empresas, compartido con Planilla PL-13); el rol sugerido de contador con `cultivos.costos.ver` (cuando se definan los roles de fábrica); `seguridad` revisa las rutas nuevas y `arquitecto-de-datos` confirma el estado del ciclo al quitar el saldo y la regla de reabrir la carga con un período contable cerrado; el cliente de la carga inicial; la acción «revertir inicio de producción» (no entra en CU-9).** Carga inicial: saldo inicial en el Excel de ciclos y en `POST …/ciclos/:id/saldo-inicial`, plantaciones con activo existente (`POST …/plantaciones/:id/ligar-activo`), `revisar_cierre_de_carga`, `saldos_de_auxiliares`, `llaves_de_enlace`, `fecha_de_inicio_por_cambiar` | backend | CU-8 | — |
-| **CU-9c** | **Antes del primer cliente que use Cultivos; se programa después de CU-9d.** Cliente de la carga inicial (respuesta del 2026-12-21 a los hallazgos de CU-8c, decisión 9): saldo inicial del ciclo con fecha de corte, renglones por rubro y total (los montos solo con `costos.ver`); corregir el saldo con motivo y quitarlo; ligar y desligar el activo en la plantación, con la advertencia de que el costo queda en Activos fijos y no se duplica en Cultivos; las columnas nuevas del Excel de ciclos. **Pendiente:** sale después del filtro de cifras de los cierres guardados (Empresas, compartido con PL-13) y de las revisiones pendientes de `seguridad` y `arquitecto-de-datos` de CU-9 | frontend | CU-9 | — |
-| **CU-9d** | **Pendiente; antes del primer cliente que use Cultivos.** (a) Cargar, corregir y quitar el saldo inicial de un ciclo que ya tiene cargos, con la carga abierta y si todavía no ha salido costo (cosecha, pérdida, división, cierre o inicio de producción); la respuesta lista las compras anteriores ya cargadas, para no sumarlas otra vez. (b) Rechazar la captura o el cambio de la fecha de inicio de la empresa si dejaría costos de Cultivos antes de ella; lo anulado que suma cero no cuenta. (c) La revisión del cierre de la carga lista, sin bloquear, las compras anteriores cargadas a ciclos con saldo y los cortes que no son el día anterior al inicio; ese corte también se avisa al cargarlo. Pruebas: ciclo de Q25,000.00 con un cargo de Q300.00, corregido a Q25,800.00 (queda en Q26,100.00); ciclo sin saldo con un cargo de Q800.00, al que se le cargan Q25,000.00 (Q25,800.00); con una cosecha y con la carga cerrada, rechazado; inicio del 01/01/2027 al 01/02/2027 con un costo del 01/01/2027, rechazado, y permitido si está anulado; usuario de una sola localidad. Lo diseña `arquitecto-de-datos` (lleva migración) y lo valida `contador-guatemala` | backend | CU-5f, CU-9 | — |
+| **CU-9** | **Hecho (servidor, 2026-12-21; «CU-9 hecho» al final, con decisiones y pendientes; migraciones `0052` y `0053`). Con la respuesta del 2026-12-21 a los hallazgos de la revisión: corregir y quitar el saldo inicial, desligar el activo, montos reservados en la revisión y en la apertura, avisos sin el recorte de localidad y pruebas de la bolsa común y del Excel sin permisos. **Pendiente de otros pasos:** el filtro de cifras de los cierres guardados (paso de Empresas, compartido con Planilla PL-13); el rol sugerido de contador con `cultivos.costos.ver` (cuando se definan los roles de fábrica); `seguridad` revisa las rutas nuevas; el cliente de la carga inicial; la acción «revertir inicio de producción» (no entra en CU-9). El estado del ciclo al quitar el saldo y la reapertura de la carga con un mes cerrado: «CU-9d: diseño de datos (2026-12-23)», puntos 5 y 12.** Carga inicial: saldo inicial en el Excel de ciclos y en `POST …/ciclos/:id/saldo-inicial`, plantaciones con activo existente (`POST …/plantaciones/:id/ligar-activo`), `revisar_cierre_de_carga`, `saldos_de_auxiliares`, `llaves_de_enlace`, `fecha_de_inicio_por_cambiar` | backend | CU-8 | — |
+| **CU-9c** | **Antes del primer cliente que use Cultivos; se programa después de CU-9d.** Cliente de la carga inicial (respuesta del 2026-12-21 a los hallazgos de CU-8c, decisión 9): saldo inicial del ciclo con fecha de corte, renglones por rubro y total (los montos solo con `costos.ver`); corregir el saldo con motivo y quitarlo; ligar y desligar el activo en la plantación, con la advertencia de que el costo queda en Activos fijos y no se duplica en Cultivos; las columnas nuevas del Excel de ciclos. **Pendiente:** sale después del filtro de cifras de los cierres guardados (Empresas, compartido con PL-13) y de la revisión pendiente de `seguridad` de CU-9. Abre con la lectura nueva de CU-9d y muestra sus avisos, también `cosechas_sin_costo` (cosechas que entraron en Q0.00). Ayuda: el ajuste que se pide al contador no toca los cultivos en proceso, va contra la existencia, el costo de ventas o el resultado; y al mover la fecha de inicio con aplicaciones o cosechas se revisa también el saldo inicial de la bodega («CU-9d: diseño de datos (2026-12-23)», punto 12). Con su parte de servidor (P-7 cerrada): con la carga cerrada, la lectura del saldo inicial da solo la cantidad y el total de las compras anteriores, por destino; la descripción del permiso `cultivos.ciclos.cargar-saldo-inicial` dice que muestra las compras anteriores de la bolsa común de su localidad; y la prueba del punto 4 si CU-5f no la trajo. De preferencia, después de CT-FI-b y CT-FI-c | frontend | CU-9, CU-9d | — |
+| **CU-9d** | **Hecho (servidor, 2026-12-23; «CU-9d hecho», al final, con decisiones y pendientes; migración `0064`).** Antes del primer cliente que use Cultivos. Migración solo de funciones. (a) Cargar, corregir y quitar el saldo inicial de un ciclo que ya tiene cargos, con la carga abierta y si todavía no ha salido costo (cosecha, pérdida, división, cierre o inicio de producción); `GET /cultivos/ciclos/:cicloId/saldo-inicial` y la respuesta muestran las compras anteriores ya cargadas, para no sumarlas otra vez; aviso si hay cosechas que entraron en Q0.00. (b) Rechazar la captura o el cambio de la fecha de inicio de la empresa si deja antes de ella un registro vigente con costo, por su fecha real; el mensaje dice cómo corregir el saldo y, si la contabilidad ya empezó, que se hable antes con el contador; lo anulado no cuenta, tampoco en la apertura, los reportes ni el costeo de cosechas. (c) La revisión del cierre de la carga avisa, sin bloquear, de las compras anteriores cargadas aparte del saldo y de los cortes que no son el día anterior al inicio, y pide motivo si quedan costos anteriores al inicio; el corte también se avisa al cargarlo, corregirlo e importarlo. Con CU-5g, el saldo no baja de lo marcado «ya está contado»: lo programa el que se una de segundo. Cuatro commits y 42 casos de prueba, entre ellos: el camino completo de mover el inicio al 01/02/2027 (saldo de Q21,300.00 al 31/01/2027 y ciclo en Q21,600.00 con la compra asignada otra vez); ciclo de Q25,000.00 con un cargo de Q300.00, corregido a Q25,800.00 (queda en Q26,100.00); ciclo sin saldo con un cargo de Q800.00, al que se le cargan Q25,000.00 (Q25,800.00); con una cosecha y con la carga cerrada, rechazado; inicio del 01/01/2027 al 01/02/2027 con un costo del 01/01/2027, rechazado, y permitido si está anulado; usuario de una sola localidad. Validado por `contador-guatemala`, con sus correcciones ya aplicadas; `seguridad` confirma P-7 antes de unir | backend | CU-5f, CU-9 | — |
 | **CU-AR** | Acta de la pérdida con `AdjuntadorDeDocumento`, llave compuesta a `core.archivos`, `sha256`, sin borrar el anterior si CU-P25 = a | backend + frontend | CU-7 | CU-P25 |
 | **CU-10** | **Hecho (servidor, 2026-12-21; «CU-10 hecho» al final, con decisiones y pendientes; migración `0055`, la parcela de la cosecha). Hallazgos de la revisión de Opus corregidos el 2026-12-21 (tercera revisión: corte por bodegas y rentabilidad por parcela con el costo de lo vendido, ver «CU-10: hallazgos de la tercera revisión»; pendiente: CU-10c muestra leyendas y columnas de gestión; cuarta revisión, la pérdida restada del costo de cada parcela, en «CU-10: hallazgos de la cuarta revisión»; pendiente: CU-10c muestra «Pérdida registrada», «Costo neto» y «Pérdida total»; confirmado en «CU-10: confirmación del corte por bodegas y de la rentabilidad por parcela»); quinta revisión corregida (pérdidas y traslados fuera del deterioro, aviso tras pérdida, tope común de reportes, exportar pide ver y ventas de control pide `ventas.ver`; ver «CU-10: hallazgos de la quinta revisión»; pendiente de `seguridad`: el límite por reporte de Planilla y si exportar pide ver en los demás módulos): ver «CU-10: hallazgos de la revisión de Opus» y «CU-10: hallazgos de la segunda revisión de Opus» (deterioro con el principal del destino, parcelas con cosechas, conciliación por localidad y «Otras salidas de estos insumos»; pendiente: ajustes y conteos en esa sección): ingresos de la rentabilidad sin IVA y en quetzales, devoluciones, superficie en la unidad de la empresa, rendimientos y rentabilidad por parcela, ciclos abiertos con cosecha vendida, conciliación solo de Cultivos, deterioro posible y sus pruebas. sexta revisión corregida (la diferencia del cierre sobre lo vendido entra al margen; ver «CU-10: hallazgos de la sexta revisión»; pendientes: CU-10c y CU-CT-b). Pendientes de este paso: la rentabilidad resta las notas de crédito sin devolución cuando llegue VCJ-14; la prueba con un tipo de cambio distinto de 1 cuando Ventas acepte otra moneda; la pantalla de la cosecha con su parcela (CU-7c/CU-8c).**  Reportes de §13 (rentabilidad lee `cuentas_por_cobrar.lineas_de_venta` por el lote), con las líneas sin asignar y el deterioro, más «Jornales sin IGSS», «Balance de producción» y «Salidas de cosecha sin documento» (§22.1, §22.7); prueba de cada reporte con un usuario de una sola localidad **Pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8:** el reporte da, solo con `cultivos.costos.ver`, el peso neto de cada cosecha recibida tras el cierre sobre lo cosechado del ciclo y señala las que pasan `cultivos.cosechas.umbral_subproducto_importante` (pueden ser en realidad un coproducto); sin configuración nueva. Séptima revisión corregida (sin «Deterioro posible» en ciclos cerrados a `hasta`, migración `0055`; ver «CU-10: hallazgos de la séptima revisión»; pendientes: CU-10c y la columna «Deterioro del cierre» en CU-CT-b). Octava revisión corregida (en tránsito interno en el balance y en la existencia estimada, «Cosecha sin parcela», ciclos que salen, deterioro del período, totales de las secciones, notas sin números de norma; ver «CU-10: hallazgos de la octava revisión»; pendientes: CU-10c, CU-7h e Inventarios). | backend | CU-9 | CU-P26, CU-P30 |
 | **CU-10c** | **Hecho (cliente y subtotal del servidor, 2026-12-22; «CU-10c hecho» al final, con decisiones y pendientes; sin migraciones).** Pantallas de reportes; muestra lo recibido tras el cierre que pasa del umbral (pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8) y, en la rentabilidad por parcela, las columnas «Pérdida registrada» y «Costo neto» y la marca «Pérdida total»; además, los avisos de alcance, las leyendas de las cifras vacías, las columnas de gestión y la marca «Sin cosecha» (ver «CU-10: confirmación del corte por bodegas y de la rentabilidad por parcela»); de la quinta revisión: la nota de pérdidas y la leyenda nueva del deterioro, la ayuda del campo de producción esperada («Después de una pérdida, corríjala con lo que espera cosechar del área que quedó»), la sección de ventas de control sin permiso y ofrecer exportar solo con `.ver` y `.exportar`; de la sexta revisión: las dos columnas de ajuste del cierre, la marca «Costo provisional», las notas y las leyendas, y en la ayuda «Para ver el resultado completo de un ciclo, elija un período que incluya sus ventas y su cierre»; de la séptima revisión: la celda vacía y la nota de cerrados, y en la ayuda de «Deterioro posible» «Si ya no va a gastar más, cierre el ciclo o corrija el presupuesto»; de la octava revisión: la columna «En tránsito interno» con sus notas y leyenda, la marca «Cosecha sin parcela», el título «Deterioro reconocido en el período», la fila de total de las secciones con su rótulo (la API ya trae `totales` y `rotuloDeTotales` por sección) y el subtotal por ciclo en la sección por parcela, solo para ciclos con más de una parcela (servidor, pantalla y Excel) | frontend + backend (subtotal) | CU-10 | — |
@@ -1338,7 +1341,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CT-ORI-e** | **Hecho (2026-12-22), sin pantallas; obligatorio antes del primer cliente en producción.** Sin cambios en Cultivos; detalle en `diseno-contabilidad.md`; validado por `contador-guatemala`; C-6 respondida (la mejora que suma con fecha anterior a una nota con exceso se rechaza); pendiente, antes del primer cliente en producción: el paso 6 (pantalla: línea del exceso, aviso al anular una nota y ayuda de C-1 a C-4 y C-6). Exceso contable de una nota de crédito (Activos fijos y Contabilidad): se mide contra cero, rebaja la acumulada contable del auxiliar y se devuelve al anular la nota. Pruebas: el valor en libros nunca es negativo; nota y luego baja (la partida cuadra); nota y luego anulación; nota antes y después del inicio contable; valor en libros entre cero y el residual, sin ingreso. Se corrige la prueba de `tramos-de-cambio.prueba.ts` que espera un exceso contra el residual. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 3 | backend | CT-ORI-b | — |
 | **CT-ORI-f** | **Hecho (servidor, 2026-12-22; «CT-ORI-f hecho» en `diseno-contabilidad.md`, con decisiones y pendientes; migración de Contabilidad `0028`), con el paso 5 (P-5); obligatorio antes del primer cliente en producción.** Sin pantallas. Sin cambios en Cultivos. No se reabre la carga inicial con la apertura armada y Contabilidad apagada (P-2); no se elimina un activo con un costo anulado en un día distinto del que contó (P-3); no se cancela ni se rearma la apertura si un módulo que la tiene vigente está apagado (P-4). P-3 vale también al eliminar un saldo inicial y al anular una división (P-5), con los costos en la auditoría; los textos piden el módulo a soporte. Pruebas. P-2: rechazada con su mensaje sin que cambien la carga, la auditoría ni los eventos; permitida sin contabilidad iniciada, con la apertura cancelada y con Contabilidad activa; la salida completa cuadra; Contabilidad apagada con la carga ya reabierta y vuelta a activar. P-3: anulado el mismo día se elimina; anulado otro día se rechaza con la apertura armada, con la carga reabierta, sin contabilidad iniciada y con Contabilidad apagada; al rearmar, construcciones en curso queda en cero. P-4: rechazo que nombra el módulo al reabrir la carga y al cambiar la fecha o el caso del inicio; permitido con el módulo activo; aviso en el cierre si se apagó con la carga reabierta. Además, el borrado completo de una empresa sigue funcionando. Ver en `diseno-contabilidad.md` «Respuesta del representante del usuario (2026-12-22): CT-ORI-c, P-1 a P-4, C-1 y C-2» y, en `diseno-contabilidad.md`, «Respuesta del representante del usuario (2026-12-22): CT-ORI-f, P-5 a P-8» | backend | CT-ORI-c | — |
 | **CT-ORI-g** | **Pendiente; obligatorio antes del primer cliente en producción.** La puente de compras de activos se salda sola: aplicar a un activo una nota de crédito sin marca, descartar una línea, devolverla, llevarla a bien de control y deshacerlo llevan su partida (regla A/B/C); lo hecho antes de armar la apertura no, si ella recogió la compra; si la compra tiene partida propia, sí. Los eventos de capitalización, mejora y costo anulado dicen de qué documento y línea viene cada costo. Concepto de gasto en las ventanas de descarte y de bien de control; causa al descartar una compra emitida antes del inicio de la empresa, con su clave (`activos-fijos.bandeja.causa_al_descartar_compra_anterior`); aviso de la nota sin marca con su clave; el Libro de compras propone en la nota la marca de su factura; se retira el aviso al devolver. Definidos los costos manuales, la puente entra en la cuadratura mensual; al entrar, la puente cuenta el bien de control por sus fechas (`creado_en` y `anulado_en`); la apertura lo sigue contando como esté al armar. Pruebas: nota sin marca del mismo ejercicio, de otro, recogida por la apertura y pendiente; aplicar y anular la nota; descartar y devolver antes y después de armar, y con la apertura rearmada; bien de control que se deshace; ida y vuelta con cada cuenta en cero; sin crédito fiscal; IVA no acreditable con cuenta propia; aviso encendido y apagado; cuadratura sin diferencia con compras por capitalizar y con una diferencia real; Activos fijos apagado; Contabilidad apagada y reproceso. Además: con la contabilidad desde el inicio de la empresa, descartar antes de armar con cada causa (la puente queda en cero y, con «Ya está en los saldos iniciales», el gasto no cambia) y devolver (la cuenta que cargó el descarte vuelve a cero); nota de crédito con cada causa; los tres valores de la clave. Además: bien de control con un costo anulado en otro mes: no se elimina, y ni la puente ni el gasto de un mes pasado cambian. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-d, P-1, P-2, C-1 a C-3 y desviaciones», decisión 2. Ver también la respuesta sobre compras anteriores al inicio de la empresa, decisiones 3 y 4 (`diseno-contabilidad.md`, «Respuesta del representante del usuario (2026-12-22): CT-ORI-d, prueba de la fecha de efecto y compras anteriores al inicio de la empresa») | backend + frontend chico | CT-ORI-d | — |
-| **CT-ORI-h** | **Pendiente; obligatorio antes del primer cliente en producción.** Anular lo que recogió la apertura lleva su partida con la fecha de la anulación: compras y notas de crédito, lo que se anula antes o junto con ellas, y Bancos. Eliminar la compra se rechaza. Las dos puentes cuentan el documento por la fecha de su anulación. Detalle visible en los demás módulos y tabla de lo que falta. Pruebas con PostgreSQL: las tres causas; gasto, activo sin capitalizar, activo con el costo anulado después del inicio, mercadería sin recibir y nota de crédito; línea descartada o llevada a control antes y después de armar; marca de inventario cambiada; con pago, recepción, comprobante de Caja chica o gasto de Cuentas por liquidar de antes del corte; cheque de antes del inicio anulado después; período declarado o no; con y sin crédito fiscal; con y sin retenciones; mes cerrado; anulada antes y después de armar; apertura rearmada sin contar dos veces; registrada tarde, anulada y luego rearmada; enlace faltante visible; Contabilidad apagada y reproceso; eliminar rechazado con Contabilidad activa y apagada, y permitido sin apertura armada; el borrado completo de una empresa sigue funcionando. En cada anulación el mayor coincide con el auxiliar. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 3 | backend | CT-ORI-f, CT-ORI-g | — |
+| **CT-ORI-h** | **Pendiente; obligatorio antes del primer cliente en producción.** Anular lo que recogió la apertura lleva su partida con la fecha de la anulación: compras y notas de crédito, lo que se anula antes o junto con ellas, y Bancos. Eliminar la compra se rechaza. Las dos puentes cuentan el documento por la fecha de su anulación. Detalle visible en los demás módulos y tabla de lo que falta. Pruebas con PostgreSQL: las tres causas; gasto, activo sin capitalizar, activo con el costo anulado después del inicio, mercadería sin recibir y nota de crédito; línea descartada o llevada a control antes y después de armar; marca de inventario cambiada; con pago, recepción, comprobante de Caja chica o gasto de Cuentas por liquidar de antes del corte; cheque de antes del inicio anulado después; período declarado o no; con y sin crédito fiscal; con y sin retenciones; mes cerrado; anulada antes y después de armar; apertura rearmada sin contar dos veces; registrada tarde, anulada y luego rearmada; enlace faltante visible; Contabilidad apagada y reproceso; eliminar rechazado con Contabilidad activa y apagada, y permitido sin apertura armada; el borrado completo de una empresa sigue funcionando. En cada anulación el mayor coincide con el auxiliar. **De CU-9d (respuesta del 2026-12-23, punto 2, en `diseno-cultivos.md`):** un hecho de Cultivos anterior al inicio de la empresa, anulado antes de armar la apertura, no lleva partida; anulado con ella armada, sí, con la fecha de la anulación; si la apertura se cancela y se arma otra vez, esa partida se anula, y en los documentos de los demás módulos se conserva. Vale para el detalle visible en Cultivos y para la fila que le toque después. Tres pruebas más, con saldo de Q25,000.00, labor de Q800.00 del 10/01/2027 e inicio el 01/02/2027: anulada antes de armar (apertura de Q25,000.00, sin partida); anulada el 05/03/2027 con la apertura armada en Q25,800.00 (partida por Q800.00); y con la apertura armada otra vez (Q25,000.00, con esa partida anulada). Su diseño dice qué muestra la cuadratura de un mes intermedio que siga abierto (febrero, en el ejemplo). Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 3 | backend | CT-ORI-f, CT-ORI-g | — |
 | **CT-ORI-i** | **Pendiente; obligatorio antes del primer cliente en producción.** Con la apertura sin armar no se imprime ningún libro en definitivo (`apertura_sin_armar`, 422); la copia sí, con una leyenda. El cierre del ejercicio, cuando se programe, lleva la misma regla. La revisión del cierre de la carga y la vista previa nombran también al módulo apagado que solo tenía registros tardíos, y avisan, con el módulo y el monto, de la compra tardía con líneas de activo fijo o de inventario de un módulo apagado. Pruebas: los cuatro libros rechazados con la carga abierta, con la apertura cancelada y por falta de enlaces, sin gastar folios ni dejar meses definitivos; permitidos al armarla, también sin saldos que llevar; la copia con su leyenda; los dos avisos cuando salen y cuando no. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-f, P-5 a P-8», decisiones 3 y 5 | backend | CT-ORI-f | — |
 | **CT-ORI-j** | **Pendiente; antes del primer cliente con Inventarios, Activos fijos y Contabilidad.** Salida de Inventarios a una obra, anulada en otro mes: el auxiliar sigue contando el costo hasta el día antes de anularlo y el mayor ya no lo tiene. El auxiliar debe seguir al mayor: si la partida se anuló, el costo no cuenta en ningún corte; si se reversó porque el mes estaba cerrado, cuenta hasta el día antes de la reversa (`costoSql` y su copia en la `0027`, con una migración nueva). Pruebas: primero, una que reproduzca el descuadre; anulada dos meses después, con el mes de la salida abierto y cerrado en Contabilidad; la cuadratura de cada mes sin diferencias; salida anterior al inicio de la contabilidad, con la apertura rearmada y sin rearmar; eliminar el activo. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 6 | backend | CT-ORI-f | — |
 | **CU-JOR** | **Hecho (servidor, 2026-12-23).** `cultivos.jornales.origen` ofrecía «De Planilla» y ningún código la leía: elegirla no hacía nada y, si además se registraba el jornal, el costo se contaba dos veces. Queda declarada sin niveles: no se lista ni se puede fijar (`nivel_no_permitido`), y un `planilla` ya guardado se ignora y rige `cultivos`. La clave, sus opciones y sus etiquetas se conservan; PL-DIA y PL-11 la usan y PL-11 le devuelve el nivel `empresa`. Reemplaza lo que dicen §3.9 y §10.4 mientras no exista PL-11 | backend | — | — |
@@ -4877,14 +4880,14 @@ Paso de la carga inicial (EM-2, §8). Migraciones `0052` (dos funciones `securit
 
 **Qué se programó**
 - **Permiso** `cultivos.ciclos.cargar-saldo-inicial` (S-3: crea costo contable sin documento). La ruta lo exige junto con `cultivos.costos.ver` y el caso de uso los vuelve a comprobar (`SinPermisoDeCostos`, `SinPermisoParaCargarSaldoInicial`), así que vale también para el Excel.
-- **`CargarSaldoInicialDelCiclo`** (`POST /cultivos/ciclos/:cicloId/saldo-inicial`, cuerpo `fechaDeCorte` y `renglones` de rubro y monto). Una fila `saldo_inicial` del auxiliar por rubro (fecha = el corte), `ciclos.saldo_inicial_en` y el ciclo pasa a «en curso». Reglas: la empresa tiene fecha de inicio y su carga sigue abierta; el corte es anterior a la fecha de inicio (`saldo_inicial_invalido`, 400); rubros activos, sin repetir y con monto mayor que cero; el ciclo está abierto y no tiene otros movimientos que su propio saldo inicial (`saldo_inicial_con_movimientos`); un rubro ya cargado no se repite y todos los renglones de un ciclo comparten el corte. Deja `crear` en la auditoría (`cultivos.ciclos`, con lo cargado) en la misma transacción. Sirve igual para el ciclo de formación de una plantación (así se carga una plantación en formación con su costo).
+- **`CargarSaldoInicialDelCiclo`** (`POST /cultivos/ciclos/:cicloId/saldo-inicial`, cuerpo `fechaDeCorte` y `renglones` de rubro y monto). Una fila `saldo_inicial` del auxiliar por rubro (fecha = el corte), `ciclos.saldo_inicial_en` y el ciclo pasa a «en curso». Reglas: la empresa tiene fecha de inicio y su carga sigue abierta; el corte es anterior a la fecha de inicio (`saldo_inicial_invalido`, 400); rubros activos, sin repetir y con monto mayor que cero; el ciclo está abierto y no ha salido costo de él (desde CU-9d; antes, no tenía que haber otros movimientos; vale igual para corregir y quitar, y al quitar, un ciclo con registros propios sigue «en curso»); un rubro ya cargado no se repite y todos los renglones de un ciclo comparten el corte. Deja `crear` en la auditoría (`cultivos.ciclos`, con lo cargado) en la misma transacción. Sirve igual para el ciclo de formación de una plantación (así se carga una plantación en formación con su costo).
 - **Excel de ciclos**: columnas nuevas «Siembra real (carga inicial)», «Fecha de corte del costo», «Rubro del costo acumulado» y «Costo acumulado al corte». La primera fila de un código trae la siembra real (el ciclo entra «en curso») y su primer rubro; otra fila del mismo código con una parcela que el ciclo ya tiene solo suma su rubro; con otra parcela suma la parcela (y el rubro, si lo trae). Rubro y costo se escriben juntos; las filas siguientes pueden dejar el corte en blanco. Todo o nada, por el mismo caso de uso que la ruta. Al exportar las columnas salen vacías (el costo acumulado no se exporta); por eso lo exportado vuelve a entrar.
 - **Plantación con activo existente** (`POST /cultivos/plantaciones/:plantacionId/ligar-activo`, `activoFijoId` y `fechaDeInicioDeProduccion`; permiso `.iniciar-produccion` y Activos fijos activo): la plantación pasa a producción desde esa fecha (anterior a la fecha de inicio de la empresa) ligada a un activo de balance que ya estaba en Activos fijos (no de otro módulo, no dado de baja y no ligado a otra plantación) y su ciclo de formación se cierra **sin mover costo ni publicar evento** (la apertura ya lleva el activo). Si la formación ya tiene costos en el sistema se rechaza (`plantacion_con_costo_de_formacion`): esos pasan con «iniciar producción». Audita `cerrar` en `cultivos.plantaciones`.
 - **Lo que pasa después con esa plantación** (decisión del programador): el activo no nació en Cultivos, así que `anular-inicio` se rechaza (`plantacion_de_la_carga_inicial`) y `retirar` solo se permite cuando el activo ya está dado de baja en Activos fijos (no pide otra baja y **no publica** `PlantacionRetirada`: la baja y su partida son de Activos fijos).
 - **`empresas.revisar_cierre_de_carga`** (`RevisarCierreDeCargaEnCultivos`): avisos (nunca piden motivo) `ciclo_sin_saldo_inicial` (ciclo abierto que empezó antes de la fecha de inicio y no trae su costo al corte) y `plantacion_en_produccion_sin_activo`, hasta 100; cifras de monto con lo que Contabilidad recibirá al corte (cultivo en proceso, plantaciones en formación, bolsa común). Sin nada que decir responde `null`.
 - **`contabilidad.saldos_de_auxiliares`** (`cultivos.saldos_de_auxiliares(fecha)`, `security definer`, acotada a `app.empresa_id`): `cultivos_en_proceso` y `plantaciones_en_formacion` por cultivo (suma del auxiliar hasta la fecha: los ciclos de clase formación van al segundo) y `costos_agricolas_por_distribuir` por localidad (asignado y cargado sin ciclo menos repartido, vigentes). Se lee sin la RLS de localidad (S-1): la apertura no queda corta si quien la arma no ve todas las localidades. **Los otros roles (`jornales_por_pagar`, `cargas_laborales_por_pagar`, `renta_en_especie_por_pagar`) no los responde Cultivos**: los cancela Bancos, Caja chica, Ventas y cobros o una partida manual, y el pasivo al corte lo apertura Contabilidad (§8).
 - **`contabilidad.llaves_de_enlace`**: los cultivos para `cultivos_en_proceso` y `plantaciones_en_formacion`, las localidades para `costos_agricolas_por_distribuir` y `costos_agricolas_no_absorbidos`; de los demás roles, nada.
-- **`empresas.fecha_de_inicio_por_cambiar`**: se rechaza (`fecha_de_inicio_con_saldos_de_cultivos`, 422) si algún ciclo de la empresa tiene un corte igual o posterior a la fecha nueva (`cultivos.ciclos_con_corte_desde`, `security definer`); un corte anterior sigue valiendo.
+- **`empresas.fecha_de_inicio_por_cambiar`**: se rechaza (`fecha_de_inicio_con_saldos_de_cultivos`, 422) si algún ciclo de la empresa tiene un corte igual o posterior a la fecha nueva (`cultivos.ciclos_con_corte_desde`, `security definer`); un corte anterior sigue valiendo. Desde CU-9d se rechaza además si quedan costos antes de la fecha nueva.
 
 **Pruebas**: unidad (`saldo-inicial-del-ciclo.prueba.ts`, `ciclo.prueba.ts`, `cargar-saldo-inicial-del-ciclo.prueba.ts`) y API (`cultivos-carga-inicial.api.prueba.ts`, `cultivos-carga-inicial-excel-y-plantaciones.api.prueba.ts`).
 
@@ -6494,12 +6497,9 @@ Diseño de `arquitecto-de-datos` para la fila CU-5de de §16. Lleva a la base lo
 2026-12-14 («CU-5dc corregido», decisiones 2, 3 y 5 y «Cambios de datos»), con la tercera corrección de CU-7, que permite una renta en
 cada corte. No cambia nada de lo decidido. Donde hay que elegir algo nuevo se dice la opción tomada y la pregunta queda en el
 apartado 15; ninguna frena el paso.
-
 El SQL se probó en una base temporal con todas las migraciones de hoy (Cultivos hasta la `0061` y Parcelas hasta la `0006`,
 PostgreSQL 16.15), ya borrada. Lo comprobado ahí lleva «(probado)». No se escribió código ni se corrieron las pruebas de la app.
-
 #### 1. En breve
-
 - **Cultivos, migración `0062`.** Cada renta guarda lo pactado al devengarla: forma, periodicidad, porcentaje y unidad. Con eso la
   base exige el ciclo cuando la renta depende de la cosecha.
 - **El único no puede ser `(contrato_id, ciclo_id)` a secas.** Rechazaría la renta por corte que CU-7 ya permite (café en tres
@@ -6512,9 +6512,7 @@ PostgreSQL 16.15), ya borrada. Lo comprobado ahí lleva «(probado)». No se esc
 - **Configuración nueva:** `parcelas.contratos.pedir_articulo` = `opcional` (predeterminado) | `obligatorio` | `no_pedir`.
 - **No cambian** la RLS, los privilegios, los permisos, los eventos ni las partidas contables.
 - Las pantallas van en un paso nuevo, **CU-5dec**, en la misma tanda (apartado 16).
-
 #### 2. Lo encontrado en el código y en la base
-
 | # | Hallazgo | Consecuencia en el diseño |
 |---|---|---|
 | 1 | Solo `RegistrarRentaEnEspecie` inserta rentas en `asignaciones`; ninguna función SQL lo hace. Los ajustes del cierre van en `ajustes_de_renta_al_cerrar` | Las columnas nuevas se llenan en un solo lugar |
@@ -6527,24 +6525,17 @@ PostgreSQL 16.15), ya borrada. Lo comprobado ahí lleva «(probado)». No se esc
 | 8 | Unos comentarios dicen que la cantidad va «en la unidad del contrato» y otros «en la unidad base» | Las dos cosas son ciertas, según la forma de renta. La columna `unidad` lo deja escrito y se corrigen los comentarios |
 | 9 | Al cerrar un ciclo sin rentas devengadas, `principalDelCultivo` toma el primer producto principal que encuentra, sin mirar el destino del ciclo, aunque un cultivo puede tener uno por destino. Si toma el de otro destino no encuentra cosecha, la cuenta da cero y esa renta no se devenga (leído en el código, no probado) | Se corrige en el paso 6 con la regla que ya usa la cosecha |
 | 10 | Base de desarrollo: 0 asignaciones, 0 contratos y 0 artículos | El relleno es teórico; igual queda escrito y probado |
-
 #### 3. Opciones y elección
-
 | Tema | Opción elegida | Descartadas |
-|---|---|---|
 | Cómo sabe la base que la renta depende de la cosecha | Copiar en la renta la forma y la periodicidad | Un sí/no «depende de la cosecha»: no dice por qué ni sirve en pantalla. Una llave al contrato con la forma y `on update cascade`: editar el contrato reescribiría rentas ya hechas. Un disparador que lea el contrato: miraría el de hoy, no lo que se pactó |
 | El único por ciclo | La marca `una_vez_por_ciclo` y un único parcial sobre ella | Un único en todo porcentaje, o en todo `a_la_cosecha`: rechaza los cortes de CU-7. Ligar la renta a una cosecha: el tope es sobre lo acumulado, y una renta puede cubrir varios cortes |
 | La unidad del contrato | `unidad_de_especie_id` opcional, junto al texto | Solo `articulo_id`: la unidad seguiría dependiendo del texto. Obligar a pactar en la unidad base del artículo: cambia lo que dice el papel |
 | Con qué se compara el artículo | Con el del contrato; sin él, con la última renta vigente, como hoy | Solo con el del contrato: los contratos sin artículo perderían el control que ya tienen |
 | De Parcelas a Inventarios | `usaTablasDe: ['inventarios']`, como dice la respuesta | `dependeDe`: obligaría a encender Inventarios para usar Parcelas. El mediador: no da llave |
-
 Copiar lo pactado sigue dos precedentes: `parcelas.cuotas_de_renta` (`0006`) y el porcentaje que guarda el cierre (`0054`), pedido
 por contador y agrónomo como pista de auditoría.
-
 #### 4. `cultivos.asignaciones` (migración `0062`)
-
 Columnas nuevas, junto a las demás de la renta. En las compras y los movimientos, las cuatro primeras son nulas y la marca es falsa.
-
 | Columna | Tipo | Nulo | Regla |
 |---|---|---|---|
 | `forma_de_renta` | text | sí | Copia del contrato: `especie_cantidad` o `especie_porcentaje` |
@@ -6553,9 +6544,7 @@ Columnas nuevas, junto a las demás de la renta. En las compras y los movimiento
 | `unidad_id` | uuid | sí | La unidad de Inventarios de `cantidad`: en `especie_cantidad`, la del contrato (nula si solo tiene texto); en porcentaje, la base del artículo. Llave `asignaciones_unidad_fk (unidad_id, empresa_id)` a `inventarios.unidades` y su índice `asignaciones_unidad_idx` |
 | `unidad` | text | sí | La unidad en que está escrita `cantidad`, y por la que se da `valor_unitario`. En `especie_cantidad`, la del contrato; en `especie_porcentaje`, el nombre de la unidad base del artículo. De 1 a 40 caracteres, sin espacios en los extremos (el nombre de la unidad se recorta al copiarlo) |
 | `una_vez_por_ciclo` | boolean | no | `default false`. Verdadera si, al devengar, la renta era en porcentaje, la empresa usaba `a_la_cosecha` y el ciclo aún no tenía cosechas |
-
 Restricciones:
-
 | Nombre | Qué exige |
 |---|---|
 | `asignaciones_datos_de_renta` (se rehace con el mismo nombre: lo busca una prueba de API) | Una renta lleva contrato, artículo, mes en día 1, y cantidad y valor mayores que cero. Si está vigente, también forma, periodicidad y unidad. Los demás orígenes no llevan nada de eso |
@@ -6564,10 +6553,8 @@ Restricciones:
 | `asignaciones_unidad_valida` | `textoRecortado(unidad, 40)` |
 | **`asignaciones_ciclo_de_la_renta`** | El «ciclo obligatorio»: una renta vigente en porcentaje o `por_cosecha` lleva ciclo |
 | `asignaciones_una_vez_por_ciclo_valida` | La marca exige porcentaje y ciclo |
-
 Las rentas **anuladas** quedan fuera de dos reglas (la copia obligatoria y el ciclo), porque puede haber anuladas de antes que no las
 cumplen y ya no se pueden corregir.
-
 ```sql
 -- asignaciones_datos_de_renta
 coalesce(
@@ -6576,123 +6563,80 @@ coalesce(
   and (estado = 'anulada' or (forma_de_renta is not null and periodicidad is not null and unidad is not null)), false)
 or (origen <> 'renta_en_especie' and contrato_id is null and mes is null and cantidad is null and articulo_id is null
   and valor_unitario is null and forma_de_renta is null and periodicidad is null and unidad is null and unidad_id is null)
-
 -- asignaciones_forma_de_renta_valida
 forma_de_renta is null or forma_de_renta in ('especie_cantidad', 'especie_porcentaje')
-
 -- asignaciones_periodicidad_valida
 periodicidad is null
 or periodicidad in ('mensual', 'bimestral', 'trimestral', 'semestral', 'anual', 'por_cosecha', 'unica')
-
 -- asignaciones_porcentaje_de_la_renta
 coalesce(forma_de_renta = 'especie_porcentaje', false) = (porcentaje_de_cosecha is not null)
 and (porcentaje_de_cosecha is null or (porcentaje_de_cosecha > 0 and porcentaje_de_cosecha <= 100))
-
 -- asignaciones_ciclo_de_la_renta
 estado = 'anulada' or ciclo_id is not null
 or not coalesce(forma_de_renta = 'especie_porcentaje' or periodicidad = 'por_cosecha', false)
-
 -- asignaciones_una_vez_por_ciclo_valida
 not una_vez_por_ciclo or (ciclo_id is not null and coalesce(forma_de_renta = 'especie_porcentaje', false))
 ```
-
 Índices nuevos:
-
 | Índice | Para qué |
-|---|---|
 | Único `asignaciones_una_vez_por_ciclo (contrato_id, ciclo_id) where estado = 'vigente' and una_vez_por_ciclo` | El único que pide la fila |
 | `asignaciones_contrato_idx (contrato_id, mes) where contrato_id is not null` | Las dos consultas del hallazgo 6 y la llave al eliminar un contrato (cuenta también las anuladas) |
 | `asignaciones_articulo_idx (articulo_id) where articulo_id is not null` | La llave al eliminar un artículo |
-
 `asignaciones_renta_unica` (contrato, mes y destino) sigue igual: es la que cuida los cortes.
-
 **El único nunca rechaza algo que el dominio acepta.** Una renta solo se marca cuando el dominio ya comprobó que el contrato no tiene
 otra vigente en ese ciclo. Casos comprobados:
-
 | Caso | Resultado |
-|---|---|
 | Dos rentas marcadas en el mismo ciclo, en meses distintos | Se rechaza la segunda (probado) |
 | Primera renta marcada y las siguientes sin marca, porque ya hay cosecha | Pasan (probado) |
 | Anular la marcada y volver a devengar | Pasa (probado) |
 | Dos sesiones a la vez, sin el candado del contrato | La segunda espera y se rechaza (probado) |
-
 #### 5. `parcelas.contratos` (migración `0007`)
-
-| Columna | Tipo | Nulo | Regla |
-|---|---|---|---|
 | `articulo_id` | uuid | sí | Llave `contratos_articulo_fk (articulo_id, empresa_id)` → `inventarios.articulos (id, empresa_id)`, `no action`. Solo en las dos formas en especie |
 | `unidad_de_especie_id` | uuid | sí | Llave `contratos_unidad_de_especie_fk (unidad_de_especie_id, empresa_id)` → `inventarios.unidades (id, empresa_id)`, `no action`. Solo en `especie_cantidad` |
-
-```sql
 -- contratos_articulo_de_la_especie
 articulo_id is null or coalesce(forma_de_renta in ('especie_cantidad', 'especie_porcentaje'), false)
-
 -- contratos_unidad_de_la_especie
 unidad_de_especie_id is null or coalesce(forma_de_renta = 'especie_cantidad', false)
-```
-
 Índices `contratos_articulo_idx (articulo_id) where articulo_id is not null` y `contratos_unidad_de_especie_idx
 (unidad_de_especie_id) where unidad_de_especie_id is not null`.
-
 La llave compuesta con la empresa impide apuntar a un artículo o una unidad de otra (probado). Un artículo o una unidad ligados a un
 contrato no se eliminan, aunque quien los borra no vea la localidad del contrato (probado): se quitan del contrato o se inactivan.
 Borrar la empresa entera sigue funcionando (probado).
-
 **`producto` y `unidad_de_especie` se quedan y siguen siendo obligatorios.** Son lo que dice el papel, los copian las cuotas y sirven
 cuando no hay Inventarios.
-
 Las reglas al registrar y editar van en un archivo nuevo, `aplicacion/casos-uso/contratos/especie-del-contrato.ts`:
-
 ```ts
 especieDelContrato(dependencias, operador, { datos, anterior }):
   Promise<Pick<RentaDeContrato, 'articuloId' | 'unidadDeEspecieId' | 'unidadDeEspecie'>>
-```
-
 `anterior` es el contrato como estaba (nulo al registrar). Lo que devuelve reemplaza esos tres datos antes de `Contrato.registrar` o
 `contrato.corregir`. `EditarContrato.ejecutar` está en el límite de 25 líneas: la llamada va junto a la de la contraparte, en una
 función privada.
-
 | Caso | Qué hace |
-|---|---|
 | La renta no es en especie | No lee nada; los dos campos quedan nulos |
 | Artículo o unidad **igual** al que ya tenía | Lo conserva sin mirar Inventarios, aunque esté inactivo o el módulo apagado. La unidad conserva también su texto |
 | Artículo o unidad **nuevo o distinto** | Exige Inventarios activo (`requiere_inventarios`), y que exista y esté activo (`eleccion_de_inventarios_invalida`) |
 | Unidad nueva o distinta | Además, `unidad_de_especie` pasa a ser el nombre de la unidad o, si tiene más de 30 caracteres, su símbolo. Se ignora el texto recibido |
 | Sin unidad de Inventarios | El texto es obligatorio, como hoy |
 | `pedir_articulo` = `obligatorio` | Exige el artículo y, en `especie_cantidad`, también la unidad (`falta_elegir_de_inventarios`). Solo con Inventarios activo y en los contratos que Cultivos devenga: recibidos, en especie y que no sean aparcería |
-
 Editar el artículo de un contrato con renta devengada se acepta: cada renta conserva el suyo.
-
 #### 6. Cómo se compara al devengar
-
 **Artículo.** Se compara con el del contrato; si no tiene, con el de la renta vigente más reciente, como hoy.
-
 | Artículo elegido | Con `articulo_distinto` = `avisar` | Con `bloquear` |
-|---|---|---|
 | El mismo, o no hay con qué comparar | Pasa | Pasa |
 | Distinto al del contrato, pero igual al de la última renta vigente | Pasa con aviso, sin volver a pedir confirmación | Se rechaza |
 | Distinto, en los demás casos | Pide confirmar; confirmado, pasa con aviso | Se rechaza |
-
 La segunda fila cumple el ajuste del 2026-12-14: tras confirmar un cambio, los meses siguientes no lo vuelven a pedir. Con `bloquear`,
 la salida es corregir el artículo en el contrato.
-
 **Unidad.** Nunca bloquea, como ya se decidió.
-
 | Contrato | Con qué se compara la unidad base del artículo |
-|---|---|
 | Con `unidad_de_especie_id` | Con ese identificador. Si es otro, sale el aviso `unidad_de_renta_distinta`, con su texto de hoy |
 | Solo con el texto | Con el texto, como hoy |
 | En porcentaje | No se compara: la cantidad ya va en la unidad base del artículo |
-
 Tampoco se convierte: la cantidad va en la unidad del contrato (así funciona el tope por período) y el valor de mercado es por esa
 misma unidad.
-
 #### 7. Qué cambia en el servidor
-
 **Parcelas**
-
 | Archivo | Cambio |
-|---|---|
 | `modulo.ts` | `usaTablasDe: ['inventarios']`, con un comentario: Parcelas funciona igual con Inventarios apagado. No crea una dependencia circular ni cambia el orden del migrador (comprobado) |
 | `contratos.tablas.ts` y `renta-de-contratos.restricciones.ts` | Las columnas, llaves, checks e índices del apartado 5 |
 | `datos-de-contrato.ts` y `renta-de-contrato.ts` | `articuloId` y `unidadDeEspecieId` en `RentaDeContrato`, `SIN_RENTA`, `rentaEnCantidad` (los dos) y `rentaEnPorcentaje` (solo el artículo). Si falta en alguna, `rentaValida` pierde el dato |
@@ -6704,11 +6648,7 @@ misma unidad.
 | `obtener-catalogos-de-contratos.ts`, `consultas-de-catalogos` (puerto y Drizzle), `catalogos.dto.ts` y `composicion/parcelas.ts` | Los artículos y las unidades para elegir (apartado 8) |
 | `contratos.columnas.ts`, `composicion/contratos.ts` y dos consultas nuevas, `ConsultasArticulosParaExcel` y `ConsultasUnidadesParaExcel` | Las dos columnas del Excel (apartado 8) |
 | `contratos-de-renta-para-cultivos.ts` | Pasa `articuloId` y `unidadDeEspecieId` a Cultivos (`ContratoDeRenta`, en `core/contratos/parcelas.contratos.ts`) |
-
 **Cultivos**
-
-| Archivo | Cambio |
-|---|---|
 | `dominio/unidad-de-renta.ts`, `reglas-de-cambio-de-contrato.ts` | La unidad con que quedará el contrato se compara con la de cada renta vigente; `rentas_vigentes_de_contrato` devuelve la unidad (texto e identificador) y la base del artículo |
 | `dominio/producto-de-la-renta.ts`, `avisos-de-renta-al-cerrar.ts` | De qué producto sale el porcentaje al cerrar y qué se dice (respuesta del 2026-12-22, P-3) |
 | `dominio/renta-en-especie.ts` | `RentaEnEspecie` suma `formaDeRenta`, `unidadId`, `periodicidad`, `porcentajeDeCosecha` y `unidad` (nulos solo en anuladas de antes) y `unaVezPorCiclo`. Aquí se muda `dependeDeLaCosecha`, que pasa a recibir solo la forma y la periodicidad, para que la usen la regla y la entidad. `exigirRentaValida` recibe también el ciclo y repite los checks del apartado 4: sin ciclo, `RentaRequiereCiclo`; lo demás, `AsignacionInvalida` |
@@ -6719,60 +6659,41 @@ misma unidad.
 | `asignaciones.tablas.ts`, `renta-de-asignaciones.restricciones.ts` y `asignacion.mapeador.ts` | Lo del apartado 4. `SIN_RENTA` lleva `unaVezPorCiclo: false` |
 | `repositorio-de-asignaciones.drizzle.ts` | `agregar` traduce los dos únicos con `violoLaUnicidadDe`: `asignaciones_una_vez_por_ciclo` a `PorcentajeYaDevengadoEnElCiclo` y `asignaciones_renta_unica` a `RentaYaDevengada`. Hoy saldría «El registro ya existe» |
 | `asignacion.dto.ts` y `consultas-de-asignaciones.drizzle.ts` | El DTO suma `formaDeRenta`, `periodicidad`, `porcentajeDeCosecha` y `unidad`. La marca es interna, como el arrendador |
-
 #### 8. Configuración, permisos, Excel, auditoría y seguridad
-
 **Configuración.** Una variable nueva en el grupo `contratos` de `parcelas/configuracion.ts`:
-
 | Clave | Predeterminado | Niveles | Opciones y su etiqueta |
-|---|---|---|---|
 | `parcelas.contratos.pedir_articulo` (`publica: true`) | `opcional` | empresa, instalación | `opcional` «Se puede elegir», `obligatorio` «Se exige», `no_pedir` «No se pide» |
-
 Con `no_pedir`, los catálogos del formulario salen vacíos y los campos no se muestran. Lo que un contrato ya tenga se conserva y se
 sigue comparando, y el servidor no rechaza lo que llegue por Excel.
-
 | Regla | ¿Configurable? |
-|---|---|
 | Pedir el artículo y la unidad en el contrato | Sí, la variable nueva |
 | Devengar con otro artículo | Sí, ya existe: `cultivos.renta_en_especie.articulo_distinto` |
 | Una vez por ciclo, o estimada por mes | Sí, ya existe: `cultivos.renta_en_especie.porcentaje`. La marca la sigue |
 | El ciclo obligatorio | No: la respuesta del 2026-12-14 lo dejó fijo («sin cosecha no hay renta») |
 | Cambiar la unidad con renta devengada (P-4) | No: protege la suma del tope. Un texto que no coincide se confirma (`confirmarMismaUnidad`) |
 | El producto con que se calcula el porcentaje al cerrar (P-3) | No: lo dice el contrato. Qué pasa si es otro, con `articulo_distinto` |
-
 **Catálogo del formulario.** `GET /api/parcelas/contratos/catalogos` suma `articulos` (`id`, `codigo`, `nombre`, `unidadBaseId`) y
 `unidades` (`id`, `nombre`, `simbolo`): solo los activos, por nombre, sin costos ni existencias. También salen vacíos con Inventarios
 apagado. No pide permisos de Inventarios, igual que hoy no los pide de Terceros.
-
 **Permisos.** Ninguno nuevo: `parcelas.contratos.crear`, `.editar` e `.importar`, y `cultivos.asignaciones.crear`.
-
 **Excel.** Contratos está en Administración, así que importa y exporta. Suma dos columnas opcionales de referencia, junto a «Producto»
 y «Unidad de la especie»:
-
 | Columna | Clave y nombre | Se escribe |
-|---|---|---|
 | Artículo de Inventarios | `articuloId`, `articuloNombre` | Por nombre o código |
 | Unidad de Inventarios (nombre o símbolo) | `unidadDeEspecieId`, `unidadDeEspecieNombre` | Por nombre o símbolo (el símbolo va como código en `opcionesDe`) |
-
 - Las columnas y sus opciones están siempre, sin depender de `pedir_articulo` ni de que Inventarios esté activo, y listan también lo
   inactivo, como en Ganadería. El caso de uso decide qué se acepta, y su mensaje sale en la fila (y en la columna, si marca
   el campo).
 - Si vienen la unidad de Inventarios y el texto, manda la de Inventarios.
 - Las asignaciones son Operación: no llevan Excel.
-
 **Auditoría.** Sin recursos nuevos. `corregir` guarda el contrato como estaba, ahora con su artículo y su unidad. `anular` guarda la
 renta con lo pactado.
-
 **RLS.** Sin tablas ni políticas nuevas. Las dos tablas siguen con empresa y localidad, y los artículos y las unidades, con empresa.
-
 **Privilegios.** `cultivos.asignaciones` solo deja actualizar las columnas de la anulación, así que las cinco nuevas quedan fijas
 solas (probado). Solo se agregan a la lista de `privilegios-de-cultivos.prueba.ts`. Parcelas no tiene tablas clasificadas y sigue
 igual.
-
 #### 9. Mensajes
-
 | Código | Dónde | Mensaje |
-|---|---|---|
 | `requiere_inventarios` | Contratos (422) | Para elegir el artículo o la unidad, active Inventarios. También puede dejar solo el producto y la unidad escritos. |
 | `falta_elegir_de_inventarios` | Contratos, sin artículo (400, marca el campo) | Su empresa pide el artículo de Inventarios en los contratos con renta en especie: elíjalo. |
 | `falta_elegir_de_inventarios` | Contratos, sin unidad (400, marca el campo) | Su empresa pide la unidad de Inventarios en los contratos con renta en especie: elíjala. |
@@ -6788,39 +6709,26 @@ igual.
 | `articulo_de_renta_distinto` | Devengar, contra el contrato, bloqueado (422) | El artículo no es el del contrato y la empresa no lo permite: use el del contrato o corríjalo en Parcelas. |
 | `articulo_de_renta_distinto` | Devengar, contra el contrato, aviso ya confirmado | El artículo no es el del contrato; quedó confirmado. |
 | `articulo_de_renta_distinto` | Devengar, contra el contrato, aviso si es el de la última renta | El artículo no es el del contrato, pero es el mismo de la última renta devengada. |
-
 Los códigos de devengar son los de hoy. Cuando se compara con la última renta, también los textos. Los errores que marcan el campo
 llevan `{ campo: 'articuloId' }` o `{ campo: 'unidadDeEspecieId' }` en sus detalles. Los mensajes de `en_uso` van en
 `MENSAJES_DE_LLAVE` y no dicen qué contrato es, porque quien elimina puede no verlo.
-
 #### 10. Con módulos apagados
-
 | Módulo apagado | Qué pasa |
-|---|---|
 | Inventarios | Solo puede estarlo con Cultivos apagado. Los contratos se registran como hoy, con el producto y la unidad escritos. No se ofrece ni se exige el artículo, y lo que un contrato ya tenía se conserva. Apagarlo no necesita impedimento |
 | Cultivos | El contrato puede guardar su artículo y su unidad; nadie devenga ni compara |
 | Contabilidad, Planilla y Activos fijos | Sin efecto: los eventos no cambian |
-
 #### 11. Concurrencia
-
 | Caso | Quién lo cuida |
-|---|---|
 | Dos personas devengan el mismo contrato | El candado del contrato, como hoy; si algún camino no lo tomara, los dos únicos |
 | Devengar mientras se edita el contrato | Quien toma el candado después ve lo que dejó el otro. Si se cruzan, PostgreSQL detiene a uno, que recibe `operacion_ocupada` y debe intentarlo de nuevo; el otro termina bien (probado; ya pasa hoy) |
 | Eliminar un artículo o una unidad mientras se liga a un contrato | La llave |
-
 #### 12. Migraciones y datos existentes
-
 | Orden | Migración | Contenido |
-|---|---|---|
 | 1 | Parcelas `0007_cu5de_articulo_y_unidad` | Generada. Solo agrega; los contratos de antes quedan sin artículo ni unidad de Inventarios (no se adivinan por el texto) |
 | 2 | Cultivos `0062_cu5de_pacto_de_la_renta` | Generada, con el bloque de abajo agregado a mano (que además pone `unidad_id` en las de porcentaje) y la función `rentas_vigentes_de_contrato` borrada y creada de nuevo con sus permisos |
-
 Ninguna depende de la otra. Se generan con `npm run bd:generar -w servidor -- <modulo> <nombre>`; si otro paso ya tomó el número, se
 vuelven a generar detrás. En la `0062`, este bloque va **después del último `ADD COLUMN` y antes de crear los checks y los índices**
 (si drizzle-kit los escribe en otro orden, se mueven):
-
-```sql
 -- Las rentas que ya existen toman lo pactado de su contrato como está hoy: no se guardó de otro modo.
 UPDATE "cultivos"."asignaciones" AS a
 SET "forma_de_renta" = c."forma_de_renta",
@@ -6844,17 +6752,13 @@ BEGIN
 		RAISE EXCEPTION 'No se puede aplicar la migración: hay % rentas en especie vigentes en la bolsa común que dependen de la cosecha, o de un contrato que ya no paga en especie. Anúlelas en Cultivos con la versión anterior y vuelva a migrar.', cuantas;
 	END IF;
 END $$;--> statement-breakpoint
-```
-
 - **La guardia** detiene la migración con un mensaje claro si queda una renta vigente que la regla nueva no admite (probado). CU-5d la
   dejaba registrar; hoy no hay ninguna. No se reescribe sola: «las rentas ya registradas no se reescriben».
 - **La marca** queda en `false` en las rentas de antes, porque no se sabe qué política regía. El dominio las sigue contando, así que
   tampoco se podría devengar otra.
 - **Volver a la versión anterior** del servidor después de migrar haría fallar el devengo, porque no llenaría lo pactado. Migración y
   servidor van juntos, como siempre.
-
 #### 13. Pasos (un commit cada uno)
-
 1. **Parcelas, datos:** `usaTablasDe`, columnas, migración `0007`, entidad, DTO con nombres y `ContratoDeRenta` (con los soportes de
    Cultivos que lo arman). La API todavía no recibe los dos campos. Prueba 9.
 2. **Parcelas, reglas:** el esquema HTTP junto con `especie-del-contrato.ts` (nunca uno sin el otro), los mensajes de las llaves, la
@@ -6869,14 +6773,10 @@ END $$;--> statement-breakpoint
    - si `articuloId` (el del contrato) es un producto del cultivo que sale en el destino del ciclo, ese;
    - si no, el principal, con la regla de la cosecha (`principalDelDestino`, en `preparar-cosecha.ts`): el del destino del ciclo o, si
      no hay, el que no tiene destino.
-
    `cuentaDe` sigue prefiriendo el artículo del último devengo. `vidaDelCiclo` lo llama con `articuloId` nulo. Prueba 16.
 7. **Documentos:** «CU-5de hecho», `docs/modulos/parcelas.md`, `docs/modulos/cultivos.md` y la bitácora.
-
 #### 14. Pruebas
-
 Cultivos:
-
 1. `Asignacion.registrar` rechaza: porcentaje o `por_cosecha` sin ciclo; la marca sin porcentaje o sin ciclo; una renta sin forma,
    periodicidad o unidad. `reconstruir` acepta una anulada de antes, sin lo pactado.
 2. `seDevengaUnaVezPorCiclo` solo es verdadera con porcentaje, `a_la_cosecha` y sin cosechas.
@@ -6893,9 +6793,7 @@ Cultivos:
 7. Relleno y guardia, leídos del archivo de la migración (como `ganaderia-conteos-migracion-de-alcance.api.prueba.ts`). Van en una
    transacción que se deshace: se quitan los checks, se borra lo copiado y se corre el bloque. Para la guardia, antes se inserta una
    renta vigente en porcentaje en la bolsa.
-
 Parcelas:
-
 8. Registrar con artículo y unidad: el texto sale del nombre de la unidad; con un nombre de más de 30 caracteres, del símbolo.
 9. En la base (en `parcelas-contratos-tablas.api.prueba.ts`): los dos checks, y un artículo o una unidad de otra empresa.
 10. Editar sin tocar el artículo, con Inventarios apagado o con el artículo inactivo: se conserva. Cambiarlo con el módulo apagado:
@@ -6906,14 +6804,10 @@ Parcelas:
     fila y columna.
 13. Eliminar un artículo o una unidad ligados: 409 con su mensaje, también con un usuario que no ve la localidad del contrato.
 14. Catálogos: solo activos; vacíos con Inventarios apagado o con `no_pedir`; sin permisos de Inventarios.
-
 De los pasos con pregunta:
-
 15 y 16. Reemplazadas por las pruebas de unidad y de cierre de la respuesta del 2026-12-22 (punto 4):
     `cultivos-renta-unidad.api.prueba.ts`, `cultivos-renta-una-vez.api.prueba.ts` y `cultivos-cierres-renta-producto.api.prueba.ts`.
-
 Además:
-
 - **Revisar las pruebas que recorren claves, llaves y migraciones:** `etiquetas-de-configuracion.prueba.ts`,
   `configuracion.api.prueba.ts`, `llaves-entre-esquemas.prueba.ts`, `orden-de-migraciones.prueba.ts`, `migrador.prueba.ts` y
   `parcelas-catalogos.api.prueba.ts`.
@@ -6921,22 +6815,16 @@ Además:
   `escenario-de-renta.soporte.ts`, `armar-cierres.soporte.ts`, `dobles-de-cierres.ts`, `dobles-de-asignaciones.ts` (repite
   `SIN_RENTA`), `armar-contratos.soporte.ts`, `dobles-de-contratos.ts` y los demás que marque TypeScript.
 - Ninguna prueba de hoy siembra por SQL una renta o un contrato que choque con los checks nuevos (revisado en el código).
-
 #### 15. Por confirmar
-
 **Respondido** en «Respuesta del representante del usuario (2026-12-22): CU-5de, P-1 a P-4 y hallazgos de la revisión», más abajo.
-
 El diseño está escrito con la opción recomendada. Si la respuesta es otra, solo cambia lo que dice la última columna.
-
 | Pregunta | Va a | Opciones | Recomendada y por qué | Si no |
 |---|---|---|---|---|
 | **P-1.** La fila solo nombra `articulo_id`. ¿Se agrega también la unidad de Inventarios al contrato? | Representante | a) Sí, opcional y junto al texto. b) No: la unidad se sigue comparando por el texto | **a)** La fila pide comparar unidad y artículo sin depender del texto, y con el artículo solo no se logra | Se quitan `unidad_de_especie_id` con su llave, índice, check, catálogo y columna de Excel, y el paso 5 |
 | **P-2.** ¿Se pide el artículo al registrar un contrato con renta en especie? | Representante | a) `opcional` de fábrica, y cada empresa puede ponerlo en `obligatorio` o `no_pedir`. b) `obligatorio` de fábrica | **a)** Registrar un contrato no debe frenarse porque falte crear un artículo; al devengar igual se elige | Cambia el predeterminado |
 | **P-3.** Al cerrar un ciclo sin rentas devengadas, ¿de qué producto sale el porcentaje? | `agronomo-guatemala` y `contador-guatemala`; luego, representante | a) Del artículo del contrato, si es un producto del cultivo en ese destino; si no, del principal. b) Siempre del principal, como hoy | **a)** Si el contrato paga maíz y el principal es el silo, hoy la cuenta sale del silo | Del paso 6 solo queda corregir el hallazgo 9 |
 | **P-4.** ¿Se puede cambiar la unidad de un contrato que ya tiene renta devengada? | `contador-guatemala`; luego, representante | a) No, si pasa de una unidad de Inventarios a otra: antes se anula la renta. b) Sí, con un aviso. c) Sí, como hoy | **a)** El tope por período sumaría quintales con libras. Corregir el texto, o pasar del texto a una unidad de Inventarios, sigue permitido | Se quita el paso 5; con b) queda el aviso |
-
 #### 16. Fuera de este paso
-
 - **Pantallas: CU-5dec, en la misma tanda.** Mientras no estén:
   - editar desde la pantalla un contrato importado con artículo se lo quitaría, porque el formulario no lo manda;
   - la ventana de devengar no ofrece confirmar un artículo distinto al del contrato: solo lo compara con la última renta.
@@ -6945,15 +6833,11 @@ El diseño está escrito con la opción recomendada. Si la respuesta es otra, so
 - **Convertir** entre la unidad del contrato y la del artículo: la conversión es de Inventarios.
 - **El cruce de candados** entre editar y devengar (apartado 11). Se evitaría si `RepositorioContratosDrizzle` bloqueara la fila con
   `for no key update`.
-
 ### CU-5de hecho (servidor, 2026-12-22)
-
 Programado el diseño de datos tal como está, con la opción recomendada en P-1 a P-4. Migraciones: Parcelas
 `0007_cu5de_articulo_y_unidad` y Cultivos `0062_cu5de_pacto_de_la_renta` (el relleno y la guardia, agregados a mano antes de los
 índices y los `check`).
-
 **Decisiones del programador**
-
 1. `dependeDeLaCosecha` vive en `dominio/renta-en-especie.ts`; `principalDelDestino` salió de `preparar-cosecha.ts` a
    `dominio/producto-principal.ts`, junto a `productoDeLaRenta`, para que la cosecha y el cierre usen la misma regla.
 2. La unidad con que quedará el contrato se compara con la de **cada renta vigente** (respuesta del 2026-12-22); el aviso a
@@ -6963,22 +6847,16 @@ Programado el diseño de datos tal como está, con la opción recomendada en P-1
    estaba en el límite de líneas.
 5. El paso quedó en cuatro commits (Parcelas; lo pactado y la comparación; unidad y cierre; documentos) y no en uno por cada paso del
    apartado 13.
-
 **Pendiente**
-
 - **CU-5dec (pantallas), en la misma tanda.** Mientras falte, editar desde la pantalla un contrato importado con artículo o unidad se
   los quita, y la ventana de devengar no deja confirmar un artículo distinto al del contrato.
 - **P-1 a P-4, el rodeo en dos ediciones y las pruebas que faltaban:** resueltos (respuesta del 2026-12-22, abajo).
 - **`arquitecto-de-datos`** revisa `unidad_id` y la función de la `0062` antes de unir.
 - **CU-5dp y CU-5dpc** (§16): calidades y varios productos, y lo que falta de renta al cerrar con `a_la_cosecha`.
 - **`contador-guatemala`:** cotejar con el texto oficial los artículos citados y la Sección 20 de la NIIF para las Pymes.
-
 ### Respuesta del representante del usuario (2026-12-22): CU-5de, P-1 a P-4 y hallazgos de la revisión
-
 El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada se le escala. Sale de los dictámenes de `agronomo-guatemala` y `contador-guatemala` y de leer el diseño y el código; el representante no ejecutó pruebas. Con esos dictámenes quedan cumplidas las confirmaciones que pedía el apartado 15.
-
 | Asunto | Decisión | Configurable por empresa | ¿Frena la unión? |
-|---|---|---|---|
 | P-1. Guardar también la unidad de Inventarios en el contrato | **a) Sí**, opcional y junto al texto | Con la clave de P-2 | No, ya está hecho |
 | P-2. Pedir el artículo al registrar el contrato | **a) `opcional`** de fábrica | `parcelas.contratos.pedir_articulo` (también por instalación) | No, ya está hecho |
 | P-3. De qué producto sale el porcentaje al cerrar | **a) Del artículo del contrato, si se cosechó.** Si se cosechó otro, no se devenga sin confirmar | Qué pasa con otro producto: `cultivos.renta_en_especie.articulo_distinto` (`avisar` de fábrica) | **Sí** |
@@ -6986,40 +6864,29 @@ El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada s
 | Pruebas que faltan (hallazgos 4 y 5) | Se escriben en este paso | Nada | **Sí** |
 | Renta que falta al cerrar con `a_la_cosecha` | El cierre la devenga, salvo que quien cierra la baje con motivo | `cultivos.renta_en_especie.ajuste_al_cerrar` (`automatico` de fábrica) | No: paso nuevo CU-5dp |
 | Porcentaje con calidades o varios productos | Paso nuevo | Se define al diseñarlo | No: paso nuevo CU-5dp |
-
 **Por qué**
 - P-1 y P-2 no frenan el registro de un contrato y dejan que cada empresa elija cuánto control quiere.
 - P-3 sigue la decisión del 2026-12-14 («% del contrato × cosecha del ciclo») y usa al cerrar la misma regla que ya rige al devengar.
 - P-4 bloquea porque ahí se pierde dinero. Las rentas ya hechas no se reescriben: se anulan y se registran bien.
 - Lo que viene de pasos anteriores va aparte para no alargar este, pero con plazo.
 - No se escala al dueño: no hay gasto, nada irreversible ni cambio a una decisión suya, y los especialistas coinciden en el fondo.
-
 **Resumen de los dictámenes**
 - **`agronomo-guatemala`: correcto con ajustes.** El dueño de la tierra cobra del producto pactado, y debe mandar lo que el ciclo cosechó, no lo que dice el catálogo. Encontró tres fallas en el cierre: devenga un producto que nadie pactó cuando la parcela rota (el contrato paga maíz y se cierra un ciclo de tabaco); se salta `articulo_distinto`; y da cero sin avisar si todo se cortó para silo. Además, el aviso de faltante no dice contrato, producto ni unidad, y la vida del ciclo termina antes de tiempo. No halló una fuente guatemalteca sobre renta en porcentaje: lo de rotación, tratos de palabra y unidades es experiencia de campo.
 - **`contador-guatemala` (2026-12-23): correcto con ajustes.** La unidad es parte del precio pactado y lo programado deja cambiarla por cuatro caminos. Ejemplo: un contrato de 12 quintales al año con 6 devengados que pasa a 1,200 libras deja llegar a 17.94 quintales; a Q175.00, son Q1,039.50 de costo y deuda de más. En P-3, si el contrato paga maíz, la deuda es de maíz. Señaló también que con `a_la_cosecha` lo que falta de renta solo se avisa, sin que nadie lo hubiera decidido. Se apoya en el Código Civil (arts. 1386, 1519 y 1880), el Código de Comercio (art. 373), el Decreto 10-2012 (arts. 21, 22 y 52), el Decreto 27-92 (art. 3) y la NIIF 16 (párr. 38 b). Leyó las leyes en copias no oficiales.
 - **Coinciden** en la opción a) de las cuatro preguntas, en que `articulo_distinto` rija también al cerrar y en que las calidades vienen de antes y van en otro paso.
 - **Diferencias, y qué queda:**
-
 | Punto | Agrónomo | Contador | Queda |
-|---|---|---|---|
 | Se cosechó otro producto que el pactado | No devengar sin confirmar | Devengar del principal, con aviso | **Confirmar.** Es deuda con un tercero en un producto que nadie pactó, y al devengar a mano ya se pide |
 | Quitar la unidad de Inventarios del contrato | Cuenta como cambio y se rechaza | Pasa si el texto coincide | **Pasa.** Comparar con cada renta ya cierra el rodeo, y la pantalla de hoy quita la unidad sola al editar |
-
 **1. P-1 y P-2.** Quedan como están programadas. El texto se conserva porque es lo que dice el papel; con la unidad de Inventarios, P-4 no depende de comparar palabras. Quien quiera más control pone `obligatorio`, y quien no lo use, `no_pedir`.
-
 **2. P-3: de qué producto sale el porcentaje al cerrar**
-
 «Se cosechó» es lo que cuenta para ese contrato: en sus parcelas y en su vigencia, con la regla de CU-8. Un subproducto solo cuenta si es el artículo del contrato. Si el contrato ya tiene renta vigente en el ciclo, manda el artículo de la última, como hoy. Si no la tiene:
-
 | Caso | De dónde sale el porcentaje | Qué pasa |
-|---|---|---|
 | Se cosechó el artículo del contrato | De ese artículo | Se devenga, como hoy |
 | El contrato pide un artículo y se cosechó otro | Ver el punto 3 de la respuesta del 2026-12-23 | No se devenga sin confirmar |
 | El contrato no tiene artículo | Ver el punto 3 de la respuesta del 2026-12-23 | Se dice qué producto se usó, junto al texto del contrato. Si su última renta fue de otro producto, pide confirmar, como al devengar |
 | No se cosechó nada | Cero | Como hoy, sin preguntar |
-
 (Cómo se elige, hoy: punto 3 de la respuesta del 2026-12-23.) Si el principal tampoco se cosechó, se usa el otro producto cosechado. Si hay varios, la renta queda en cero y el aviso los nombra: nunca un cero sin explicación.
-
 *Un producto que no es el pactado.* Rige la misma regla que al devengar (apartado 6):
 - `avisar`: quien cierra confirma, contrato por contrato, que eso es lo que se entrega, o baja la renta a cero con su motivo. Si ese producto ya es el de la última renta del contrato, pasa con aviso y sin volver a preguntar.
 - `bloquear`: no se devenga. Se corrige el artículo en Parcelas o se baja la renta a cero con su motivo.
@@ -7028,11 +6895,8 @@ El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada s
 - La confirmación viaja en `ajustesDeRenta[]` como `confirmarArticuloDistinto` y pide el mismo permiso de cerrar. No necesita columna: el ajuste ya guarda su artículo, y el cierre, quién lo hizo.
 - Lo que sobra se revierte como hoy, sin preguntar. Con `exigir_manual` tampoco cambia nada: se confirma al devengar a mano.
 - Con `a_la_cosecha`, que es lo de fábrica, el cierre no devenga: en este paso solo cambian los avisos.
-
 *Avisos.* Empiezan con «[Arrendante], contrato [número]», como se decidió para CU-8c el 2026-12-21.
-
 | Cuándo | Texto |
-|---|---|
 | Falta devengar (`renta_por_debajo_de_la_cosecha`) | «Julio Pérez, contrato 12: faltan 12.5 quintales de maíz (25 % de 50). Revise si falta devengar.» |
 | Se cosechó otro producto, con `avisar` | «…: paga maíz y este ciclo no lo cosechó. El 20 % de Tabaco primera son 80 libras: confirme que eso es lo que se entrega o baje la renta a cero con su motivo.» |
 | Se cosechó otro producto, con `bloquear` | «…: paga maíz, este ciclo no lo cosechó y la empresa no permite otro producto. Corrija el artículo en Parcelas o baje la renta a cero con su motivo.» |
@@ -7040,29 +6904,22 @@ El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada s
 | El ciclo cosechó también otros productos | Se agrega al final: «Este ciclo también cosechó Tabaco segunda, que no entra en esta renta.» |
 | No se cosechó el pactado ni el principal, y sí varios otros | «…: paga maíz y este ciclo cosechó frijol y ayote. La renta quedó en cero: si debe pagarse, devénguela antes de cerrar.» |
 | Lo ya devengado es de un producto que el ciclo no cosechó, y sí cosechó otro | «…: tiene renta devengada de maíz y este ciclo cosechó silo. Si se paga de silo, anule esa renta y devénguela de silo antes de cerrar.» |
-
 - El rechazo al cerrar usa el mismo texto. Con `a_la_cosecha`, donde no hay nada que confirmar, terminan en «revise si falta devengar».
 - La unidad va como está escrita en Inventarios. Ningún aviso lleva precios ni montos.
 - `renta_ajustada_al_cerrar` y `renta_no_devengada` dicen también arrendante, producto y unidad.
 - La vida del ciclo llega a la última cosecha de **cualquier** producto. Ya estaba decidido («CU-8: segunda revisión», punto 3); el código usa la del principal.
-
 **3. P-4: la unidad de un contrato con renta devengada**
-
 Se compara la unidad con que quedará el contrato con la de **cada renta vigente**:
-
 | Cómo están las dos unidades | Qué hace |
-|---|---|
 | Las dos son de Inventarios y es la misma | Pasa |
 | Las dos son de Inventarios y son distintas | Se rechaza |
 | Alguna solo tiene texto, y coincide con el texto, el nombre o el símbolo de la otra (sin mirar tildes ni mayúsculas) | Pasa |
 | Alguna solo tiene texto, y no coincide («quintales» y «Quintal») | Pide confirmar que es la misma unidad |
-
 - Si el contrato pasa a porcentaje, cada renta se compara con la unidad base de su artículo, con la misma tabla: el cierre no puede sumar quintales con libras.
 - Solo se revisa si la edición cambia la unidad o la forma de la renta. Editar otra cosa o terminar el contrato no pregunta nada.
 - Sin renta vigente se permite todo. Una renta anulada no cuenta.
 - **Confirmar:** campo `confirmarMismaUnidad` al editar. Sin él, `unidad_de_renta_por_confirmar` (422): «El contrato tiene renta devengada en «quintales» y quedaría en «Quintal». Confirme que es la misma unidad.» La confirmación queda escrita en el motivo de la entrada `corregir` de la auditoría. Hasta CU-5dec la pantalla no puede confirmar, así que ese texto no se cambia mientras haya renta vigente.
 - **Rechazo:** `contrato_con_renta_devengada`, con este texto cuando es por la unidad: «El contrato ya tiene renta devengada en {unidad}. Si la unidad se anotó mal, anule esa renta, corrija el contrato y devénguela de nuevo. Si el trato cambió, termine este contrato y registre otro.»
-
 *Datos, en la `0062`, que todavía no está en `main`.* `arquitecto-de-datos` los revisa antes de unir; no frena programarlos.
 - `cultivos.asignaciones.unidad_id`: opcional, con llave `(unidad_id, empresa_id)` a `inventarios.unidades` y su índice. En cantidad es la del contrato (nula si solo tiene texto); en porcentaje, la unidad base del artículo.
 - Solo la lleva la renta en especie, así que entra en `asignaciones_datos_de_renta`. No se puede actualizar, como las demás de lo pactado; se suma a la prueba de privilegios.
@@ -7070,51 +6927,41 @@ Se compara la unidad con que quedará el contrato con la de **cada renta vigente
 - `cultivos.rentas_vigentes_de_contrato` devuelve además la unidad de cada renta (texto e identificador) y la unidad base de su artículo. Como cambia lo que devuelve, se borra y se crea de nuevo, con sus permisos.
 - `parcelas.contrato_por_cambiar` lleva la unidad con que quedará el contrato (texto e identificador) y la confirmación, en lugar de `cambiaLaUnidad`.
 - Eliminar una unidad que usa una renta se rechaza con su mensaje: «Alguna renta en especie de Cultivos usa esta unidad: inactívela en lugar de eliminarla.»
-
 **4. Pruebas (se escriben antes de unir)**
-
 *Unidad* (reemplaza la prueba 15):
 - Los cuatro caminos: quitar la unidad y después poner otra; del texto «quintales» a la unidad Libra; pasar a porcentaje y volver con otra unidad; cambiar un texto por otro.
 - Del texto a la misma unidad: «Quintal» pasa y «quintales» pide confirmar; confirmado, pasa y queda en la auditoría.
 - Una renta anulada no cuenta. Editar otra cosa y terminar el contrato no preguntan.
 - Guardar sin mandar la unidad, como hace hoy la pantalla, pasa; elegir otra después se rechaza.
 - Se corrige la de `cultivos-renta-pacto.api.prueba.ts` (líneas 171 a 196), que acepta pasar del texto a cualquier unidad.
-
 *Una vez por ciclo* (pruebas 4 y 5):
 - La primera renta en porcentaje, sin cosecha, se guarda con la marca.
 - La base rechaza dos marcadas en el mismo ciclo y en meses distintos.
 - Café en tres cortes: con cosecha registrada, las siguientes entran sin marca y rige el tope duro. También varios cortes en un mismo mes, con un solo devengo.
 - `RepositorioDeAsignacionesDrizzle.agregar`, sin el candado, da los dos errores propios.
-
 *Cierre* (reemplaza la prueba 16, por API). Se quita «silo principal y maíz coproducto», que contradice §22.3: el surco cortado para silo ya no da grano. Milpa con destino Grano (maíz principal), destino Silo (silo principal) y frijol sin destino, al 20 % y con `estimado_mensual_con_ajuste`:
-
 | Contrato | Ciclo | Debe quedar |
-|---|---|---|
 | Maíz | Grano, 50 quintales a Q175.00 | 10 quintales, Q1,750.00 |
 | Sin artículo | Silo, 30 toneladas a Q450.00 | 6 toneladas de silo, Q2,700.00, con su aviso |
 | Maíz | Silo | La propuesta trae silo por confirmar y no se rechaza. Sin confirmar no cierra; confirmado, devenga silo; a cero con motivo, cierra. Con `bloquear`, solo cierra a cero |
 | Frijol | Grano, con frijol cosechado | Sale del frijol |
 | Maíz | Tabaco | No se devenga sin confirmar |
 | Maíz | Maíz y silo sin destino, todo cortado para silo | Propone silo por confirmar, no cero |
-
 - Con `a_la_cosecha`, los mismos casos no devengan y sale el aviso con contrato, producto y unidad.
 - Un contrato de frijol que empieza después de la última cosecha de maíz entra al cierre. Uno que empieza después de toda cosecha queda en cero y no pregunta.
 - El doble `RentasDelCicloEnMemoria` deja de ignorar lo que recibe: lo guarda y responde según eso.
-
 **5. Pasos nuevos: CU-5dp (servidor) y CU-5dpc (pantallas). Obligatorios antes del primer cliente con renta en porcentaje**
 - **Calidades y varios productos.** Hoy el tope mira un solo artículo: de 1,000 libras de tabaco (400 de primera y 600 de otras clases), el 20 % son 200 libras, y el sistema topa en 80. El contrato dirá si paga de un producto o de toda la cosecha (maíz y frijol); las calidades de un mismo producto (§22.4) contarán juntas, y el tope, el saldo y el único irán por contrato, ciclo y artículo.
 - **Cómo se valúa.** El agrónomo propone el promedio ponderado, y el contador, cada calidad a su precio. El total es el mismo; lo elige el diseño.
 - **Lo que falta de renta al cerrar con `a_la_cosecha`.** El cierre lo propone, y quien cierra puede bajarlo, hasta cero, con motivo. Ya es así con la renta estimada por mes («CU-8: hallazgos de la revisión», decisión 4: «No hay «solo avisar»»). Que aquí solo avisara fue decisión del programador, sin confirmar. No hay clave nueva: `ajuste_al_cerrar` pasa a regir lo que falta en las dos políticas. Lo que sobra sigue rechazando el cierre, y los cierres ya hechos no cambian.
 - **Unidad base del artículo.** Inventarios deja cambiarla mientras el artículo no tenga movimientos, aunque ya haya renta devengada en ella. El paso lo corrige.
 - Lo diseña `arquitecto-de-datos` y lo validan `contador-guatemala` y `agronomo-guatemala`. Conviene después de CU-7h, que revisa la renta por parcela, y de CU-5f, que toca los mismos archivos.
-
 **6. Qué queda fijo, y por qué**
 - Manda el artículo del contrato si se cosechó: es lo pactado.
 - La unidad no se cambia con renta vigente. No lo impone una ley: el tope sumaría unidades distintas, y ninguna empresa trabaja así.
 - Un texto que no coincide se confirma: solo quien conoce el trato sabe si es la misma unidad. Con la unidad de Inventarios en los dos lados no se pregunta.
 - No hay claves nuevas. La descripción de `articulo_distinto` pasa a decir que compara con el artículo del contrato (o con sus rentas, si no tiene) y que también rige al cerrar.
 - Nada depende del régimen de IVA o ISR ni de ser agente de retención.
-
 **7. Otros textos por corregir**
 - **Este diseño:** el apartado 15 queda respondido aquí. Cambian los apartados 4, 7, 8, 9, 12, 13 y 14 (la columna, la comparación, los mensajes y las pruebas) y el 16 (se quita «Un contrato solo con texto que cambia su unidad… sigue como hoy»). En «CU-5de hecho», la decisión 2 y los pendientes de P-1 a P-4, del rodeo y de las pruebas.
 - **Fila CU-5de de §16:** pasa a «Hecho» cuando estén P-3, P-4 y las pruebas.
@@ -7122,13 +6969,10 @@ Se compara la unidad con que quedará el contrato con la de **cada renta vigente
 - **Filas nuevas:** CU-5dp y CU-5dpc.
 - **`docs/PLAN.md`:** bitácora.
 - **`docs/DONDE-QUEDAMOS.md`:** no nombra CU-5dec en la tanda en marcha, y hay que lanzarla. Mientras falte, editar un contrato en pantalla le quita el artículo y la unidad. En lo obligatorio: CU-5dec antes del primer cliente que use Parcelas o Cultivos, y CU-5dp con CU-5dpc antes del primero con renta en porcentaje.
-
 **8. Pendientes que no frenan**
 - `contador-guatemala`: cotejar con el texto oficial los artículos citados y la Sección 20 de la NIIF para las Pymes, que no pudo abrir. Mientras tanto no se citan en pantalla.
 - El Código Civil (art. 1880) pide que la renta sea «cierta y determinada». Si un porcentaje lo cumple, lo revisa cada empresa con su abogado: el sistema solo registra lo pactado.
-
 **Cómo se programó la respuesta**
-
 - ~~La cosecha de cada producto se lee por producto del cultivo y artículo del contrato; no hubo función SQL nueva para el cierre.~~
   Ya no vale: ver el punto 3 de la respuesta del 2026-12-23, más abajo.
 - Lo que la tabla de avisos no dice se escribió con su misma forma: sin artículo y con la última renta de otro producto («no tiene
@@ -7136,13 +6980,8 @@ Se compara la unidad con que quedará el contrato con la de **cada renta vigente
   el producto ya confirmado, «…: paga maíz y este ciclo no lo cosechó. La renta se calculó sobre Silo.»
 - La propuesta marca la fila con `articuloDistinto` = `por_confirmar` | `bloqueado` (nulo en los cierres ya hechos).
 - El motivo de la auditoría se escribe cuando llega `confirmarMismaUnidad` y la edición cambia la unidad o la forma.
-
 ### Respuesta del representante del usuario (2026-12-23): CU-5de, segunda revisión (precio por destino, última renta y lo cosechado)
-
 El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada se le escala. Sale de los dictámenes de `agronomo-guatemala` y `contador-guatemala` y de leer el diseño y el código; el representante no ejecutó pruebas. Completa P-3 y P-4 de la respuesta del 2026-12-22.
-
-| Asunto | Decisión | Configurable por empresa | ¿Frena la unión? |
-|---|---|---|---|
 | 1. Precio de la renta con el artículo en varios destinos | El del destino del ciclo; si no hay, el de la fila sin destino; nunca el de otro | Los precios del catálogo | **Sí** |
 | 2. Qué cuenta como última renta del contrato | También lo que devengó un cierre vigente | `cultivos.renta_en_especie.articulo_distinto` (`avisar` de fábrica) | **Sí** |
 | 3. Revisión de datos de la `0062` | Sigue pendiente y se amplía | Nada | **Sí** |
@@ -7151,57 +6990,38 @@ El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada s
 | 6. La renta del cierre al cambiar el contrato (P-4) | Cuenta para la unidad, la forma, las parcelas y la anulación | Nada | **Sí** |
 | 7. Precio que se registra si nadie lo anota | El mismo que se propone | `cultivos.renta_en_especie.dias_para_devengo_antiguo` (90) | No: CU-5dec |
 | 8. Quitar del catálogo un producto ya cosechado | Se permite, con aviso | Nada | No: CU-5dec |
-
-**Por qué**
 - La deuda con el arrendante nace del contrato y de lo que se cosechó. Ni el orden de las filas ni un cambio posterior del catálogo pueden cambiarla.
 - El punto 1 repite la regla ya decidida para el deterioro: «Nunca se toma el principal de otro destino ni el precio más alto».
 - El punto 2 hace cumplir P-3: «pide confirmar» y «sin volver a preguntar».
 - No se escala al dueño: no hay gasto, nada irreversible ni cambio a una decisión suya. Los especialistas coinciden en el fondo.
-
-**Resumen de los dictámenes**
 - **`agronomo-guatemala`: correcto con ajustes.** El mismo maíz vale distinto según sea grano, semilla o elote. Para el dueño de la tierra, lo que se le liquida al cerrar es la renta del año. El catálogo se arregla entre temporadas y eso no cambia lo que salió de la parcela. Advirtió que `renglones_para_cierre` deja fuera cosechas de las que el arrendante sí cobra. Es experiencia de campo y reglas ya decididas, no norma.
 - **`contador-guatemala`: correcto con ajustes.** Con 10 quintales, el precio equivocado (Q120.00 en vez de Q175.00) baja Q550.00 el costo y la deuda. Un ajuste positivo del cierre crea la misma deuda que un devengo mensual. Se apoya en el Código Civil (arts. 1386, 1519 y 1880), leído en una copia no oficial, y en la NIIF para las Pymes (2.36, 13.10 y 21.7), citada según este diseño. El orden de los precios, qué es «la última renta» y qué principal se usa son opinión profesional: ninguna ley los fija.
-- **Diferencias, y qué queda:**
-
-| Punto | Agrónomo | Contador | Queda |
-|---|---|---|---|
 | Contrato sin artículo y principal cambiado | Primero el principal de hoy, si se cosechó | Primero el que se cosechó como principal | **El que se cosechó como principal.** El catálogo de hoy solo desempata |
 | Devengo y ajuste del mismo mes | Gana el ajuste | Por fecha: el devengo, al último día de su mes | **Gana el ajuste**, porque liquida la temporada |
 | Ajuste negativo | No cuenta | No cuenta, y si deja la renta en cero, los devengos revertidos tampoco | **Lo del contador** |
-
 **1. Precio de catálogo de la renta**
-
 | Caso | Precio |
-|---|---|
 | El artículo tiene fila en el destino del ciclo | El de esa fila |
 | No la tiene, pero hay fila sin destino | El de la fila sin destino |
 | El ciclo no tiene destino | Solo el de la fila sin destino |
 | La fila que toca no tiene precio, o el artículo solo está en otros destinos | Ninguno: se pide con `renta_sin_valor_para_ajustar`, como hoy |
-
 - Si la fila del destino existe sin precio, no se salta a otra.
 - Bajar la renta a cero con motivo sigue sin pedir precio.
-
 **2. La última renta del contrato**
-
 | Registro | ¿Cuenta? |
-|---|---|
 | Devengo vigente | Sí, salvo que el cierre haya dejado en cero la renta de ese contrato, ciclo y artículo |
 | Ajuste con cantidad positiva de un cierre vigente | Sí |
 | Ajuste en cero con motivo | No: no se entregó nada |
 | Ajuste negativo | No |
 | Ajuste de un cierre revertido | No |
-
 - **Cuál es la última:** el devengo se ubica por su mes, y el ajuste, por el mes de la fecha del cierre. En el mismo mes gana el ajuste. Entre dos ajustes, el de fecha de cierre posterior; si el empate sigue, el que se registró después.
 - Rige igual al cerrar y al devengar a mano.
 - Es una lectura aparte, solo para saber el último artículo. Los ajustes no se suman a `rentasVigentesDelContrato`, que alimenta otras revisiones al devengar.
-
 | Contrato | Año pasado | Este año | `avisar` | `bloquear` |
-|---|---|---|---|---|
 | Sin artículo | Cerró con maíz | Tabaco | Pide confirmar | No devenga |
 | Maíz | Cerró con silo confirmado | Silo | Pasa con aviso | No devenga |
 | Maíz | Cerró con silo confirmado | Maíz | Pasa: es lo pactado | Pasa |
 | Maíz | Silo bajado a cero con motivo | Silo | Pide confirmar | No devenga |
-
 **3. Lo cosechado del ciclo**
 - Qué se cosechó, cuánto y hasta cuándo sale de los renglones de **todas las cosechas vigentes del ciclo**, sin mirar cómo se valuaron, si se recibieron tras el cierre ni si quien cierra ve la bodega. Es el alcance de `cosechado_del_articulo_por_fecha`.
 - **No se usa `cultivos.renglones_para_cierre`:** solo trae cosechas con `valuacion = 'costo'` y no recibidas tras el cierre. Hace falta otra lectura, con artículo, papel, fecha y cantidad, acotada a la empresa activa. Su forma la decide `arquitecto-de-datos`; puede ir en la `0062`, que todavía no está en `main`.
@@ -7209,27 +7029,22 @@ El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada s
 - Del catálogo de hoy salen solo el precio de referencia y el principal del destino.
 - Si el artículo del contrato está entre lo cosechado para ese contrato, es el pactado, aunque ya no esté en el catálogo.
 - La vida del ciclo, los avisos y la renta ya devengada (`usadoSinCosecha`) usan esta misma lectura.
-
 *Sin artículo en el contrato, o si el pactado no se cosechó.* De lo cosechado para ese contrato, sin subproductos:
 1. El que se cosechó como principal, si es uno solo.
 2. Si hay varios cosechados como principal, el que hoy es principal del destino. Si ninguno lo es, la renta queda en cero y el aviso los nombra.
 3. Si ninguno se cosechó como principal: el principal de hoy, si se cosechó; si no, el único otro producto; si hay varios, cero con el aviso que los nombra.
-
 Los avisos, la confirmación y el bloqueo de P-3 no cambian.
-
 **4. La renta del cierre al cambiar el contrato (completa P-4)**
 - Un ajuste positivo de un cierre vigente cuenta como renta devengada al comparar la unidad y la forma de renta, al quitar parcelas y al anular el contrato. Su unidad es la unidad base de su artículo.
 - **No cuenta** para «cada mes cae dentro de la vigencia» ni para el tope por período. Un ciclo puede cerrarse después de vencido el contrato, y contar el mes del cierre impediría editarlo o terminarlo.
 - Una renta hecha al cerrar no se anula: se reabre el ciclo. Si la que impide el cambio es de un cierre, `contrato_con_renta_devengada` dice, por la unidad: «El contrato ya tiene renta en {unidad}, devengada al cerrar un ciclo. Si la unidad se anotó mal, reabra ese ciclo, corrija el contrato y ciérrelo de nuevo. Si el trato cambió, termine este contrato y registre otro.» No nombra el ciclo, porque quien edita puede no verlo.
 - `arquitecto-de-datos` decide si `rentas_vigentes_de_contrato` marca de dónde viene cada renta o si va otra lectura.
-
 **5. Revisión de `arquitecto-de-datos`, antes de unir.** No hay constancia de ella y ningún otro dictamen la reemplaza. Se hace cuando estén los cambios de arriba y se anota aquí. Cubre:
 - `asignaciones.unidad_id`, con su llave, índice y relleno;
 - `rentas_vigentes_de_contrato`;
 - la lectura nueva de lo cosechado;
 - la lectura de la última renta;
 - el número de la migración: CU-CT-c también trae una `0062` en Cultivos.
-
 **6. Pruebas (se escriben antes de unir)**
 - **Precio:** maíz a Q175.00 en Grano y a Q120.00 en otro destino, con las filas insertadas en los dos órdenes: siempre Q175.00. La fila de Grano sin precio y la otra a Q120.00: pide el valor. Artículo solo en otro destino: pide el valor.
 - **Última renta, con la base real y dos ciclos seguidos del mismo contrato:** los cuatro casos de la tabla del punto 2, uno con el primer cierre reabierto, uno con los devengos revertidos hasta cero, y el mismo contrato al devengar a mano.
@@ -7237,18 +7052,15 @@ Los avisos, la confirmación y el bloqueo de P-3 no cambian.
 - **Alcance:** una cosecha `valor_de_referencia`, una `otros_ingresos`, una recibida tras el cierre en un ciclo reabierto y una en una bodega que quien cierra no ve. Todas cuentan.
 - **Principal:** el principal de hoy se cosechó como coproducto y otro como principal: manda el que se cosechó como principal.
 - **Contrato:** con toda su renta en ajustes del cierre, cambiar la unidad o la forma y anularlo se rechazan; cerrar después de vencido el contrato no impide editar otro dato.
-
 **7. Pasan a CU-5dec (no frenan)**
 - **El precio que se propone es el que se registra.** Si quien cierra no anota el valor, el cierre usa el mismo orden de la propuesta: último devengo; si es antiguo, o no hay, la cosecha más reciente; si no hay cosecha que sirva, el último devengo; al final, el catálogo.
   - Cambia lo que dijo el representante el 2026-12-15 y el 2026-12-21 («último devengo y luego precio de referencia»), no una decisión del dueño.
   - Vale también para quien no tiene `cultivos.costos.ver`: el servidor aplica el precio y no lo muestra.
   - Va con la pantalla para que el valor que se ve y el que se guarda cambien a la vez. Los cierres ya hechos no cambian.
 - **Quitar del catálogo un producto con cosechas en ciclos abiertos** se permite, con este aviso: «Este producto tiene cosechas en ciclos abiertos. Esas cosechas siguen contando para la renta y el cierre.» No se bloquea porque ya no cambia ninguna cifra y estorbaría el arreglo entre temporadas.
-
 **8. Qué queda fijo, y por qué**
 - El precio del destino, lo cosechado y la última renta son hechos, no preferencias. Lo que varía entre empresas (aceptar o no otro producto, los días del devengo antiguo, los precios) ya se configura.
 - Nada depende del rubro, del régimen de IVA o ISR ni de ser agente de retención.
-
 **9. Otros textos por corregir**
 - **«Cómo se programó la respuesta»:** la línea «La cosecha de cada producto se lee por producto del cultivo…; no hubo función SQL nueva para el cierre» deja de valer.
 - **P-3 del 2026-12-22:** donde dice «Del principal del destino del ciclo», remitir al punto 3 de esta respuesta.
@@ -7256,12 +7068,9 @@ Los avisos, la confirmación y el bloqueo de P-3 no cambian.
 - **Fila CU-5de de §16:** de «Hecho» a «En corrección», hasta que estén los puntos 1 a 6.
 - **Fila CU-5dec:** sumar las dos tareas del punto 7.
 - **`docs/PLAN.md` (bitácora) y `docs/DONDE-QUEDAMOS.md`:** CU-5de no se une hasta la revisión del punto 5.
-
 **10. Pendiente que no frena**
 - `contador-guatemala`: cotejar con el texto oficial los artículos citados y la NIIF para las Pymes, incluida la Sección 20. Mientras tanto no se citan en pantalla.
-
 **Cómo se programó (2026-12-23)**
-
 - Precio: `precioDeCatalogo` (`dominio/producto-principal.ts`).
 - Última renta: `ultimoArticuloEntregado` (`dominio/ultima-renta-entregada.ts`) sobre devengos y ajustes de cierres vigentes, leídos con la
   seguridad por localidad (`ultima-renta-del-contrato.drizzle.ts`). La usan el cierre y el devengo a mano.
@@ -7270,17 +7079,812 @@ Los avisos, la confirmación y el bloqueo de P-3 no cambian.
 - Las dos funciones van en la migración `0063_cu5de_cosechado_y_renta_del_cierre`; la `0062`, ya escrita, no se tocó.
 - Con un producto quitado del catálogo ya no hay precio de referencia: si tampoco hay devengo, se pide el valor
   (`renta_sin_valor_para_ajustar`, también en la propuesta) hasta que CU-5dec aplique el punto 7.
-
 **Corregido tras la revisión de Opus (2026-12-23)**
-
 - **Candado al cerrar** (sin migración): `CerrarCiclo` toma `renta-del-contrato:<id>` de cada contrato del ciclo, en orden de
   identificador, y vuelve a leer los contratos, los devengos y la última renta antes de calcular (`contratos-del-cierre.ts`). La
   propuesta no lo toma. Si el cierre se cruza con quien edita o anula el contrato, una de las dos operaciones recibe
   `operacion_ocupada` o la regla del contrato (apartado 11 del diseño de datos); nunca pasan ambas.
 - **Aislamiento:** `renglones_cosechados_del_ciclo` y `rentas_vigentes_de_contrato` tienen prueba con otra empresa activa, sin
   empresa y sin `execute` para `public`.
-
 **Punto 5, hecho el 2026-12-23: la revisión de `arquitecto-de-datos` salió «unir», sin nada alto ni medio.** Lo que se le pidió mirar, además de su lista: que la
 migración `0063` y el candado del cierre. El número: CU-CT-c (`8d556063`) y CU-9d (`db720aee`) también traen una `0062` en
 Cultivos; lo que se una después borra sus migraciones, las vuelve a generar detrás (la `0063` de este paso se corre con ellas)
 y actualiza los números citados aquí.
+### CU-9d: diseño de datos (2026-12-23)
+Diseño de `arquitecto-de-datos` para la fila CU-9d de §16. Cumple las decisiones de «Respuesta del representante del usuario
+(2026-12-22): CU-5f, fecha del gasto de una compra anterior al inicio de la empresa» (en adelante, «la respuesta de CU-5f») y amplía
+la decisión 1 de «Respuesta del representante del usuario (2026-12-21) a los hallazgos de la revisión de CU-9». No cambia ninguna.
+**Corregido el mismo día** con el dictamen de `contador-guatemala` y la «Respuesta del representante del usuario (2026-12-23): CU-9d», que
+está al final, tal cual, y ya está aplicada en los puntos 1 a 13. Las siete preguntas tienen respuesta (punto 13). Falta que `seguridad`
+confirme P-7 (**ya la confirmó:** respuesta «P-7 cerrada», al final).
+El SQL se probó en una base propia con el esquema completo (PostgreSQL 16) y con el papel `arrancar_app`: lo comprobado ahí dice
+«(probado)». `CU/` es `servidor/src/modulos/cultivos/` y `CARGA/` es `CU/aplicacion/casos-uso/carga-inicial/`. «Compra anterior»,
+«fecha de efecto» y los datos comunes de las pruebas son los de la respuesta de CU-5f.
+- **Una migración, solo de funciones.** No hay tablas, columnas, checks, llaves, índices, políticas RLS ni privilegios nuevos, ni datos
+  que migrar. Hace falta por dos razones: quien cambia la fecha de inicio o cierra la carga puede no ver todas las localidades, y con su
+  RLS el sistema aceptaría el cambio sin avisar (S-1); y el saldo que recibe la apertura se calcula en una función de la base.
+- **(a)** Los cargos ya no impiden cargar, corregir ni quitar el saldo inicial. Lo impide que ya haya salido costo del ciclo. Una cosecha
+  que entró en Q0.00 no lo impide, pero se avisa.
+- **(b)** Cultivos rechaza la fecha de inicio que deje antes de ella un registro vigente con costo. Un pago o una renta se compara por su
+  fecha real, aunque un mes cerrado la haya movido. Lo anulado no cuenta, aunque se anule después.
+- **Al mover la fecha, lo anulado no se suma al saldo.** El saldo nuevo es lo que el ciclo llevaba en proceso el día anterior al inicio
+  nuevo: las cosechas y las pérdidas se restan, y las compras quedan fuera porque se asignan otra vez (punto 6, «El camino completo»).
+- **Regla de la fecha.** Para que lo anterior también sea cierto en la apertura, lo que nace de un hecho anterior al inicio de la empresa
+  cuenta en la fecha de ese hecho, con su anulación y sus recálculos. Sin esta regla, la apertura al 31/01/2027 del ejemplo traería
+  Q25,800.00 en vez de Q25,000.00 (probado).
+- **(c)** La revisión del cierre avisa, sin bloquear ni mostrar montos, de las compras anteriores cargadas aparte del saldo y de los cortes
+  que no son el día anterior al inicio. Si todavía quedan costos anteriores al inicio, **pide motivo** para cerrar.
+- **Una lectura nueva** dice, antes de escribir el monto, qué compras anteriores ya están cargadas y si el saldo se puede cambiar. La usa
+  CU-9c.
+- **El Libro de compras no debe rechazar el cambio de fecha** por las compras ya registradas; solo avisar. El hueco está en Contabilidad.
+  Eso y lo demás que salió de aquí son cinco pasos que ya tienen fila (punto 12). CU-9d no los espera.
+- **Lo que CU-9 dejó por confirmar:** el estado del ciclo al quitar el saldo está en el punto 5; reabrir la carga con un mes posterior
+  cerrado, en CT-FI-c (punto 12).
+#### 2. Lo encontrado en el código
+| # | Hallazgo | Consecuencia |
+| 1 | Lo único que impide (a) es `CARGA/filas-del-saldo-inicial.ts:114`: rechaza si hay cualquier fila que no sea `saldo_inicial`, aunque esté anulada | Se cambia esa guarda. Lo demás de los tres casos de uso sirve |
+| 2 | Al quitar el saldo, un ciclo sin siembra real vuelve a «planificado» (`CU/dominio/ciclo.ts:198`). Con cargos sería falso: pasar a «en curso» no se deshace (`:153-157`), y un ciclo planificado no recibe la bolsa común (`CU/infraestructura/persistencia/ciclos-para-repartir.drizzle.ts:63`) ni se divide (`CU/aplicacion/casos-uso/divisiones/planear-division.ts:24`) | El estado al quitar cambia (punto 5) |
+| 3 | El saldo de un ciclo a una fecha suma por `fecha` (migración `0052`, línea 22), y la fila contraria lleva el día en que se anuló | Regla de la fecha (punto 4) |
+| 4 | Al cambiar la fecha, Cultivos solo mira los cortes (`CARGA/validar-fecha-de-inicio.ts:26-29`) | (b), en el punto 6 |
+| 5 | Empresas avisa en la primera captura y en cada cambio, dentro de su transacción y antes de guardar (`servidor/src/modulos/empresas/aplicacion/casos-uso/datos-de-empresa/establecer-fecha-de-inicio.ts:25-30`). El error de quien escucha deshace el cambio, y su texto sale en el campo de la fecha | (b) cubre los dos casos sin tocar Empresas |
+| 6 | Un inicio de producción anterior al inicio de la empresa ya lo rechaza Activos fijos, en la misma transacción (`servidor/src/modulos/activos-fijos/aplicacion/casos-uso/activos/comprobaciones-de-activo.ts:84`) | No hay hueco; solo una prueba que lo cuide |
+| 7 | El Excel carga saldo solo a ciclos que crea el mismo archivo (`CU/aplicacion/casos-uso/ciclos/crear-ciclo-de-excel.ts:73`) | (a) no pasa por Excel. El aviso del corte, sí |
+| 8 | El cliente muestra cada hallazgo como «Aviso: **nombre**. mensaje» (`cliente/src/modulos/empresas/componentes/RevisionDeModulos.vue:60-62`) | Los mensajes no repiten el nombre del registro |
+| 9 | Con el mes cerrado, una asignación se mueve al primer día abierto (`CU/dominio/fecha-de-asignacion.ts:23-30`): un pago del 10/01/2027 asignado con enero cerrado queda con `fecha` 01/02/2027. Una renta guarda en `fecha_del_origen` el día 1 de su mes (`CU/aplicacion/casos-uso/asignaciones/preparar-renta-en-especie.ts:79`) | (b) compara la fecha real: en el pago, `fecha_del_origen`; en la renta, `mes` (punto 6) |
+| 10 | Los hallazgos de Cultivos solo saben ser `aviso` (`CARGA/hallazgos-de-carga-inicial.ts:7-12`). Empresas ya exige el motivo si algún módulo lo pide (`servidor/src/modulos/empresas/aplicacion/casos-uso/datos-de-empresa/cerrar-carga-inicial.ts:89`), y el cliente ya muestra esos hallazgos en rojo y como «Diferencia:» | `costos_anteriores_al_inicio` pide motivo sin tocar Empresas ni el cliente (punto 7) |
+| 11 | Al cambiar la fecha responde el primer módulo que la rechaza, en el orden en que se registran (`servidor/src/modulos/core/mediador/aplicacion/mediador.ts:142-151` y `servidor/src/modulos/indice.ts:23-43`). Inventarios y Contabilidad van antes que Cultivos | Con una aplicación o una cosecha vigente, la persona ve primero el mensaje de Inventarios. Lo que hay que corregir en la bodega va también en la ayuda (CU-9c) |
+| Tema | Elegida | Descartadas |
+| (a) Qué impide cambiar el saldo | Que hoy haya costo fuera del ciclo: una salida que no suma cero o una división vigente | Cualquier cosecha o pérdida registrada: una cosecha en Q0.00 no sacó costo, y lo anulado dejaría el ciclo atrapado |
+| (a) Cosecha en Q0.00 | Dejar cambiar el saldo y avisar (P-2) | Rechazarlo: no sacó costo. No decir nada: lo que ya se vendió de ella queda sin costo hasta cerrar el ciclo |
+| (a) Compras anteriores ya cargadas | Mostrarlas antes de escribir el monto y otra vez al guardar (P-1) | Exigir una confirmación, como en CU-5f |
+| (b) Qué cuenta | El registro vigente con fecha anterior a la nueva | Que las filas sumen cero antes de esa fecha: quien decide en febrero empezar en febrero anula con fecha de febrero, y esa suma nunca daría cero |
+| (b) Con qué fecha se compara | La real: en un pago, la del movimiento; en una renta, la suya o el último día de su mes, la que sea menor; en lo demás, `fecha` | Solo `fecha`: un mes cerrado puede haberla movido. `fecha_del_origen` también en la renta: guarda el día 1, y la del mes en que empieza la empresa contaría sin deber |
+| (b) Dónde se revisa | En el aviso de Empresas, como los demás módulos | Un disparador en `empresas.cargas_iniciales`: cubriría Cultivos apagado, pero pediría anular registros de un módulo que no se puede abrir |
+| (b) Los cortes | Se avisan; no se mueven | Moverlos solos, como hace Inventarios: el monto es «al 31/12/2026», y moverlo diría que ya incluye enero |
+| Regla de la fecha | Una función en la base, que usan la apertura, dos reportes y el costeo de cosechas y pérdidas | Repetir la condición en cada consulta; o cambiar la `fecha` de la fila contraria, porque el auxiliar no se edita (§5.16) |
+| (c) Cómo se cuenta | Una función con lo de toda la empresa; la consulta del servidor le pone nombre a lo que ve quien revisa | Dos consultas, una que nombra y otra que cuenta: podrían no coincidir |
+| (c) Costos anteriores al inicio | Pedir motivo, sin bloquear | Solo avisar: es el estado que (b) no deja crear, y el costo puede contar dos veces |
+#### 4. Migración y regla de la fecha
+Se genera con `npm run bd:generar -w servidor -- cultivos cu9d_saldo_inicial_y_fecha_de_inicio --custom`, que al unir quedó como `0064`
+(la `0062` y la `0063` son de CU-5de). Seis funciones: cinco nuevas y una que se reemplaza.
+| Función | Qué da | Quién la usa |
+| `cultivos.fecha_para_saldos(date, date, date)` | La fecha con que una fila cuenta en un saldo | La siguiente, dos reportes y el costeo de cosechas y pérdidas |
+| `cultivos.saldos_de_auxiliares(date)` | La de la `0052`, con la regla de la fecha | Contabilidad y la revisión del cierre, como hoy |
+| `cultivos.costos_antes_de(date)` | Por tipo, cuántos registros vigentes con costo hay antes de la fecha, por su fecha real, y la del primero | (b) y (c) |
+| `cultivos.revision_de_saldos_iniciales(date)` | Compras anteriores y cortes por revisar, un renglón por registro | (c) |
+| `cultivos.ciclo_con_registros_propios(uuid)` | Si el ciclo tuvo algo más que su saldo inicial | Quitar el saldo |
+| `cultivos.cosechas_sin_costo(uuid)` | Cuántas cosechas vigentes del ciclo entraron a la bodega en Q0.00 | El aviso al cargar y al corregir |
+**La regla.** En un saldo a una fecha, la fila cuyo hecho es anterior al inicio de la empresa cuenta en la fecha del hecho; las demás, en su
+`fecha`, como hoy. El auxiliar ya guarda las dos fechas («CU-6e: diseño de datos», punto 1). Si no hay hechos anteriores al inicio no cambia
+nada, y el saldo inicial queda igual, porque su hecho es el corte. La bolsa común no la necesita: solo suma lo vigente. Hay tres precedentes:
+en Cultivos, la reapertura de un cierre ya se revierte en la fecha del hecho (§5.16); en Inventarios lo anulado no cuenta en ningún corte (`servidor/src/modulos/inventarios/infraestructura/persistencia/lecturas-para-contabilidad.drizzle.ts:56`)
+y en Activos fijos, el costo de una división anulada tampoco (`diseno-contabilidad.md`, respuesta de CT-ORI-b del 2026-12-22, decisión 2).
+Al 31/01/2027, con un saldo de Q25,000.00, una labor de Q800.00 del 01/01/2027 anulada el 05/02/2027 y la empresa movida al 01/02/2027
+(probado):
+| Lectura | Hoy | Con la regla |
+| Apertura y «Cultivos en proceso» al 31/01/2027 | Q25,800.00 | Q25,000.00 |
+| «Movimiento de activos biológicos» de febrero, con otra labor de Q300.00 en ese mes | Inicial Q25,800.00, cargos −Q500.00, final Q25,300.00 | Inicial Q25,000.00, cargos Q300.00, final Q25,300.00 |
+El archivo va así (probado). `saldos_de_auxiliares` se copia entera de la `0052` con los dos cambios que se indican:
+-- CU-9d: saldo inicial de un ciclo con cargos y fecha de inicio de la empresa (`diseno-cultivos.md`, «CU-9d: diseño de datos»).
+-- Solo funciones. Las que leen tablas son `security definer`, acotadas a `app.empresa_id` y con `search_path` vacío: quien cambia la
+-- fecha de inicio o cierra la carga puede no ver todas las localidades (S-1).
+-- La fecha con que una fila del auxiliar cuenta en un saldo: si su hecho es anterior al inicio de la empresa, la del hecho (así lo anulado
+-- suma cero en todo corte); si no, su fecha contable. No lee tablas ni fija `search_path`: así PostgreSQL la integra en la consulta. Sin
+-- `STRICT`: si la empresa no tiene fecha de inicio, debe devolver la fecha contable y no un nulo.
+CREATE FUNCTION cultivos.fecha_para_saldos(p_fecha date, p_hecho date, p_inicio date)
+RETURNS date
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+  SELECT CASE WHEN p_hecho < p_inicio THEN p_hecho ELSE p_fecha END
+$$;--> statement-breakpoint
+REVOKE ALL ON FUNCTION cultivos.fecha_para_saldos(date, date, date) FROM PUBLIC;--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION cultivos.fecha_para_saldos(date, date, date) TO arrancar_app;--> statement-breakpoint
+-- CREATE OR REPLACE FUNCTION cultivos.saldos_de_auxiliares(p_fecha date): igual que en la `0052`, más
+--   1) después de `empresa`:
+--        inicio AS (
+--          SELECT i.fecha_de_inicio AS dia FROM empresas.cargas_iniciales i WHERE i.empresa_id = (SELECT id FROM empresa)
+--        ),
+--   2) en `de_ciclos`, en lugar de `k.fecha <= p_fecha`:
+--        cultivos.fecha_para_saldos(k.fecha, k.fecha_del_hecho, (SELECT dia FROM inicio)) <= p_fecha
+-- Los registros vigentes de Cultivos con costo y fecha anterior a la dada, por tipo, con la fecha del primero. Manda la fecha real, que un mes
+-- cerrado puede haber movido: en un pago de Bancos, la del movimiento; en una renta, la suya o el último día de su mes, la que sea menor. Una
+-- compra va por su fecha de efecto: emitirla antes del inicio es válido.
+CREATE FUNCTION cultivos.costos_antes_de(p_fecha date)
+RETURNS TABLE (tipo text, cantidad integer, primera date)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  WITH empresa AS (
+    SELECT nullif(current_setting('app.empresa_id', true), '')::uuid AS id
+  ),
+  registros AS (
+    SELECT 'labor'::text AS tipo, l.fecha FROM cultivos.labores l
+     WHERE l.empresa_id = (SELECT id FROM empresa) AND l.estado = 'vigente' AND l.fecha < p_fecha
+       AND l.costo_de_jornales + l.carga_laboral > 0
+    UNION ALL
+    SELECT 'aplicacion', a.fecha FROM cultivos.aplicaciones a
+     WHERE a.empresa_id = (SELECT id FROM empresa) AND a.estado = 'vigente' AND a.fecha < p_fecha
+    SELECT s.tipo, s.fecha FROM (
+      SELECT CASE g.origen WHEN 'linea_de_compra' THEN 'compra' WHEN 'movimiento_bancario' THEN 'pago' ELSE 'renta' END AS tipo,
+             CASE g.origen WHEN 'movimiento_bancario' THEN g.fecha_del_origen
+                           WHEN 'renta_en_especie' THEN least(g.fecha, (g.mes + interval '1 month' - interval '1 day')::date)
+                           ELSE g.fecha END AS fecha
+        FROM cultivos.asignaciones g
+       WHERE g.empresa_id = (SELECT id FROM empresa) AND g.estado = 'vigente'
+    ) s WHERE s.fecha < p_fecha
+    SELECT 'depreciacion', d.fecha FROM cultivos.cargos_por_depreciacion d
+     WHERE d.empresa_id = (SELECT id FROM empresa) AND d.estado = 'vigente' AND d.fecha < p_fecha
+    SELECT 'reparto', r.fecha FROM cultivos.repartos r
+     WHERE r.empresa_id = (SELECT id FROM empresa) AND r.estado = 'vigente' AND r.fecha < p_fecha
+    SELECT 'cosecha', c.fecha FROM cultivos.cosechas c
+     WHERE c.empresa_id = (SELECT id FROM empresa) AND c.estado = 'vigente' AND c.fecha < p_fecha
+    SELECT 'perdida', p.fecha FROM cultivos.perdidas p
+     WHERE p.empresa_id = (SELECT id FROM empresa) AND p.estado = 'vigente' AND p.fecha < p_fecha
+    SELECT 'division', v.fecha FROM cultivos.divisiones_de_ciclo v
+     WHERE v.empresa_id = (SELECT id FROM empresa) AND v.estado = 'vigente' AND v.fecha < p_fecha
+    SELECT 'cierre', z.fecha FROM cultivos.cierres_de_ciclo z
+     WHERE z.empresa_id = (SELECT id FROM empresa) AND z.estado = 'vigente' AND z.fecha < p_fecha
+    SELECT 'inicio_de_produccion', t.fecha FROM cultivos.costos_del_ciclo t
+     WHERE t.empresa_id = (SELECT id FROM empresa) AND t.origen = 'traslado_a_activo' AND NOT t.es_reversa AND t.fecha < p_fecha
+       AND NOT EXISTS (SELECT 1 FROM cultivos.costos_del_ciclo x
+                        WHERE x.origen = t.origen AND x.origen_id = t.origen_id AND x.ciclo_id = t.ciclo_id AND x.es_reversa)
+  )
+  SELECT g.tipo, count(*)::integer, min(g.fecha) FROM registros g GROUP BY g.tipo
+REVOKE ALL ON FUNCTION cultivos.costos_antes_de(date) FROM PUBLIC;--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION cultivos.costos_antes_de(date) TO arrancar_app;--> statement-breakpoint
+-- Lo que la revisión del cierre lista de los saldos iniciales, con un renglón por ciclo o por localidad:
+--   compras_en_ciclo: compras anteriores cargadas a un ciclo con saldo, o nacido de una división en una localidad con saldos;
+--   compras_en_bolsa: compras anteriores en la bolsa común de una localidad con saldos;
+--   corte_distinto: ciclos cuyo corte no es el día anterior al inicio.
+CREATE FUNCTION cultivos.revision_de_saldos_iniciales(p_inicio date)
+RETURNS TABLE (hallazgo text, registro_id uuid, cantidad integer, corte date)
+  WITH de_la_empresa AS (
+    SELECT c.id, c.localidad_id, c.saldo_inicial_en, c.dividido_de_ciclo_id FROM cultivos.ciclos c
+     WHERE c.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid AND c.estado <> 'anulado'
+  con_saldo AS (
+    SELECT DISTINCT e.localidad_id FROM de_la_empresa e WHERE e.saldo_inicial_en IS NOT NULL
+  compras AS (
+    SELECT a.ciclo_id, a.localidad_id FROM cultivos.asignaciones a
+     WHERE a.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid
+       AND a.estado = 'vigente' AND a.origen = 'linea_de_compra' AND a.fecha_del_origen < p_inicio
+       AND a.localidad_id IN (SELECT s.localidad_id FROM con_saldo s)
+  SELECT 'compras_en_ciclo'::text, e.id, count(*)::integer, NULL::date
+    FROM compras a JOIN de_la_empresa e ON e.id = a.ciclo_id
+   WHERE e.saldo_inicial_en IS NOT NULL OR e.dividido_de_ciclo_id IS NOT NULL
+   GROUP BY e.id
+  UNION ALL
+  SELECT 'compras_en_bolsa', a.localidad_id, count(*)::integer, NULL FROM compras a WHERE a.ciclo_id IS NULL
+   GROUP BY a.localidad_id
+  SELECT 'corte_distinto', e.id, NULL, e.saldo_inicial_en FROM de_la_empresa e WHERE e.saldo_inicial_en <> p_inicio - 1
+REVOKE ALL ON FUNCTION cultivos.revision_de_saldos_iniciales(date) FROM PUBLIC;--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION cultivos.revision_de_saldos_iniciales(date) TO arrancar_app;--> statement-breakpoint
+-- Si el ciclo tuvo algo más que su saldo inicial, vigente o anulado. Una labor, una aplicación o una cosecha sin costo no deja fila en el
+-- auxiliar: por eso se miran sus tablas. `security definer`: quien quita el saldo puede no ver la bodega de una cosecha.
+CREATE FUNCTION cultivos.ciclo_con_registros_propios(p_ciclo uuid)
+RETURNS boolean
+  SELECT EXISTS (SELECT 1 FROM cultivos.costos_del_ciclo k
+                  WHERE k.ciclo_id = p_ciclo AND k.empresa_id = (SELECT id FROM empresa) AND k.origen <> 'saldo_inicial')
+      OR EXISTS (SELECT 1 FROM cultivos.labores l WHERE l.ciclo_id = p_ciclo AND l.empresa_id = (SELECT id FROM empresa))
+      OR EXISTS (SELECT 1 FROM cultivos.aplicaciones a WHERE a.ciclo_id = p_ciclo AND a.empresa_id = (SELECT id FROM empresa))
+      OR EXISTS (SELECT 1 FROM cultivos.cosechas c WHERE c.ciclo_id = p_ciclo AND c.empresa_id = (SELECT id FROM empresa))
+REVOKE ALL ON FUNCTION cultivos.ciclo_con_registros_propios(uuid) FROM PUBLIC;--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION cultivos.ciclo_con_registros_propios(uuid) TO arrancar_app;--> statement-breakpoint
+-- Cuántas cosechas vigentes del ciclo entraron a la bodega en Q0.00. No cuentan las de formación, que van a valor de referencia, ni las de solo
+-- subproductos. `security definer`: quien carga el saldo puede no ver la bodega de una cosecha.
+CREATE FUNCTION cultivos.cosechas_sin_costo(p_ciclo uuid)
+RETURNS integer
+  SELECT count(*)::integer FROM cultivos.cosechas c
+   WHERE c.ciclo_id = p_ciclo AND c.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid
+     AND c.estado = 'vigente' AND c.valuacion = 'costo' AND c.costo_total = 0
+     AND EXISTS (SELECT 1 FROM cultivos.renglones_de_cosecha r WHERE r.cosecha_id = c.id AND r.papel <> 'subproducto')
+REVOKE ALL ON FUNCTION cultivos.cosechas_sin_costo(uuid) FROM PUBLIC;--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION cultivos.cosechas_sin_costo(uuid) TO arrancar_app;
+- **En el servidor, tres consultas suman por `fecha`** y pasan a la regla: los reportes «Movimiento de activos biológicos» y «Cultivos en proceso»
+  (`CU/infraestructura/persistencia/consultas-de-reportes-de-costos.drizzle.ts:69-74` y `:100-101`) y `aLaFecha`, que costea cosechas y pérdidas
+  (`CU/infraestructura/persistencia/consultas-para-costear.drizzle.ts:68`). Sin ella, una cosecha fechada entre el inicio nuevo y la anulación
+  tomaría un costo que ya no existe.
+- En las tres, `fecha` se cambia por
+  `cultivos.fecha_para_saldos(k.fecha, k.fecha_del_hecho, (select i.fecha_de_inicio from empresas.cargas_iniciales i))`, escrita una sola vez en
+  `fecha-para-saldos.sql.ts` (nuevo). La tabla es del módulo base, así que la infraestructura la puede leer (`docs/PLAN.md` §3.2), y la RLS deja ver
+  solo la carga de la empresa activa (probado con dos empresas).
+- No se tocan los reportes del deterioro ni de rentabilidad, que miden lo ocurrido en el período, ni lo que ya usa `fecha_del_hecho`.
+- **Índices.** Bastan los que hay. Con 240,000 filas del auxiliar, 120,000 labores, 40,000 asignaciones y 1,200 ciclos en una empresa, cada
+  función tarda menos de 0.2 segundos (probado), y solo corren al cambiar la fecha, revisar el cierre, armar la apertura, cuadrar un mes o quitar
+  un saldo.
+- **`privilegios-restringidos.ts`** no cambia: no hay tablas nuevas y `costos_del_ciclo` sigue sin `update` ni `delete`
+  (`servidor/src/modulos/core/base-datos/restricciones-de-cultivos.ts:75`). El permiso sobre las funciones lo da la migración; se agregan sus firmas a
+  la lista de `CU/pruebas/privilegios-de-cultivos.prueba.ts:213-226`.
+- **`cultivos.ciclo_con_movimientos` (`0014`) no sirve** para el estado al quitar: cuenta también el saldo y el presupuesto.
+**Cada origen del auxiliar, clasificado.** Una prueba recorre `ORIGENES_DE_COSTO` y falla si aparece uno que no esté en esta tabla, para que
+un paso futuro no lo olvide:
+| Origen | (a) ¿Saca costo del ciclo? | (b) Tipo con que cuenta |
+| `saldo_inicial` | No | No cuenta: su corte lo cuida la regla de hoy |
+| `jornales` | No | `labor` |
+| `insumos`, `recalculo_de_insumos` | No | `aplicacion` |
+| `asignacion` | No | `compra`, por su `fecha`, o `pago`, por la del movimiento |
+| `renta_en_especie` | No | `renta`, por su `fecha` o el último día de su mes, la que sea menor |
+| `depreciacion` | No | `depreciacion` |
+| `reparto` | No | `reparto` |
+| `ajuste_de_renta` | No | `cierre` |
+| `cosecha` | Sí | `cosecha` |
+| `perdida` | Sí | `perdida` |
+| `liquidacion`, `deterioro_del_ciclo` | Sí | `cierre` |
+| `traslado_a_activo` | Sí | `inicio_de_produccion` |
+| `traslado_entre_ciclos` | Lo decide la división vigente | `division` |
+#### 5. (a) Cargar, corregir y quitar con cargos
+**Orden** de los tres casos de uso. Lo nuevo va marcado; lo demás es lo de hoy:
+```text
+1. Permisos: cultivos.costos.ver y cultivos.ciclos.cargar-saldo-inicial
+2. Renglones válidos y, al corregir o quitar, motivo
+3. Fecha de inicio y carga abierta (toma `for share` de la carga)
+4. Corte anterior al inicio
+5. El ciclo, con su fila bloqueada
+6. Que esté abierto (hoy, al final, en el dominio)      -> ciclo_no_abierto
+7. NUEVO: que no haya salido costo                      -> saldo_inicial_con_costo_salido
+8. Al cargar, rubros sin repetir; al corregir o quitar, que haya saldo vigente.
+   Con CU-5g, al bajar o quitar el saldo: que no quede
+   por debajo de lo marcado «ya está contado»           -> saldo_inicial_con_compras_ya_contadas
+9. Rubros activos
+10. Cambia el ciclo, agrega las filas y deja la auditoría
+11. NUEVO, al cargar y corregir: compras anteriores y avisos en la respuesta
+El paso 7 va antes de tocar el auxiliar: si no, en un ciclo dividido respondería `movimiento_anterior_a_la_division`
+(`CU/infraestructura/persistencia/guardas-de-division.drizzle.ts:29-35`), que no explica qué hacer.
+**Cuándo ya salió costo.** Una de estas dos:
+1. Las filas `cosecha`, `perdida`, `liquidacion`, `deterioro_del_ciclo` o `traslado_a_activo` del ciclo no suman cero, cada origen por
+   separado. Lo anulado y lo reabierto suma cero. En la práctica, en un ciclo abierto solo quedan cosechas y pérdidas.
+2. El ciclo está en una división vigente, como origen o como ciclo nuevo, aunque haya pasado Q0.00. Ya existe la consulta:
+   `estaEnDivisionVigente` (`CU/infraestructura/persistencia/referencias-de-siembras.drizzle.ts:124-136`).
+Una cosecha en Q0.00, o la de una plantación en formación, no deja fila en el auxiliar
+(`CU/aplicacion/casos-uso/cosechas/registrar-cosecha.ts:130-131`): no sacó costo y no impide el cambio (P-2). El auxiliar se lee sin el
+recorte por bodega, así que una cosecha en una bodega que el usuario no ve también cuenta.
+**La cosecha en Q0.00 se avisa.** Lo que ya se vendió de ella queda sin costo de ventas hasta cerrar el ciclo, que puede caer en otro año. Por
+eso, al cargar y al corregir sale el aviso `cosechas_sin_costo`, con la cantidad que da `cultivos.cosechas_sin_costo`: las vigentes con
+`valuacion = 'costo'` y `costo_total` en cero. No cuenta las de formación, que van a valor de referencia, ni las de solo subproductos.
+**Error nuevo** `SaldoInicialConCostoSalido`, código `saldo_inicial_con_costo_salido` (422). Sus `detalles` llevan `causas` (`cosecha`, `perdida`,
+`cierre`, `inicio_de_produccion`, `division`), sin montos. Reemplaza a `SaldoInicialConMovimientos`, que se borra de Cultivos; el cliente no usa
+ese código y Cuentas por pagar tiene su propia clase, que no se toca. Si se juntan causas, el texto es el de la primera de estas: ciclo nacido de
+una división, salida de costo, ciclo dividido.
+**El saldo y lo marcado «ya está contado»** (P-6). Si un saldo baja y queda menor que lo marcado, ese gasto no estaría en ningún lado. Hace falta la
+tabla de CU-5g, así que esto lo programa, de los dos pasos, **el que se una de segundo**. Al corregir, si el total nuevo es menor que el de antes, y al
+quitar, que es dejarlo en cero, se rechaza cuando alguna de estas dos sumas queda por debajo de lo marcado y vigente:
+| Suma de saldos, ya con el cambio | Lo marcado |
+| El saldo del ciclo | Como `ciclo`, en ese ciclo |
+| Los saldos de todos los ciclos de su localidad | Como `ciclo` o `localidad`, en esa localidad |
+- Se comparan totales, no rubros, y lo marcado como `bodega` no entra. Son las dos sumas del punto 7 de CU-5g.
+- Una corrección que no baja el total pasa, aunque ya hubiera más marcado que saldo.
+- El error es el de CU-5g, `saldo_inicial_con_compras_ya_contadas`, con su texto. Al quitar, estas dos sumas ya incluyen lo que rechaza CU-5g.
+- No depende de `cultivos.asignaciones.ya_contado_mayor_que_el_saldo`: esa clave decide al marcar, con la compra y el saldo a la vista.
+- Antes de leer las marcas se toma el candado de CU-5g, `cultivos.saldos-iniciales:<localidadId>`, siempre después del ciclo.
+- Si el saldo más bajo es el correcto, se deshacen las marcas, se corrige y se marca otra vez.
+**Estado del ciclo al quitar el saldo** (lo que pedía confirmar la respuesta del 2026-12-21). `Ciclo.quitarSaldoInicial({ conRegistrosPropios })`:
+| El ciclo | Queda |
+| Tiene siembra real | «En curso», como hoy |
+| Sin siembra real, con algún registro propio, aunque esté anulado o sin costo | «En curso»: el primer registro lo había puesto en curso y eso no se deshace al anular |
+| Sin siembra real y con solo su saldo | «Planificado», como hoy |
+**Respuesta.** Cargar y corregir agregan a la de hoy, en la raíz, dos listas. Quitar no cambia. La auditoría guarda lo mismo que hoy, sin ellas.
+/** Una compra anterior al inicio de la empresa ya cargada aparte del saldo, al ciclo o a la bolsa común de su localidad. */
+interface CompraAnteriorDto {
+  asignacionId: string;
+  anio: number;
+  numero: number;
+  destino: 'ciclo' | 'bolsa';
+  fechaDelOrigen: string; // la de la compra
+  fecha: string; // con la que entró su costo
+  rubroId: string;
+  rubroNombre: string;
+  monto: string;
+}
+// { …lo de hoy, avisos: { codigo: string; mensaje: string }[], comprasAnteriores: CompraAnteriorDto[] }
+- Son las asignaciones `vigente` de origen `linea_de_compra` con `fecha_del_origen` anterior al inicio, del ciclo o de la bolsa de su localidad,
+  ordenadas por `fecha_del_origen`, año y número (probado). No llevan proveedor ni documento. No se pagina: son pocas.
+- No se sabe si ya estaban en el monto escrito: por eso se listan y no se restan. No se pide confirmar (P-1).
+- `avisos` lleva, en este orden y solo si aplican, `compras_anteriores_en_ciclo_con_saldo`, `compras_anteriores_en_bolsa_comun`,
+  `corte_distinto_del_dia_anterior` y `cosechas_sin_costo`. Los textos están en el punto 9.
+**Lectura nueva, `GET /cultivos/ciclos/:cicloId/saldo-inicial`** (`ObtenerSaldoInicialDelCiclo`):
+{
+  cicloId: string;
+  fechaDeInicio: string | null;
+  corteEsperado: string | null; // el día anterior al inicio: CU-9c lo propone
+  saldo: { fechaDeCorte: string; total: string; renglones: { rubroId: string; rubroNombre: string; monto: string }[] } | null;
+  comprasAnteriores: CompraAnteriorDto[];
+  impedimento: { codigo: string; mensaje: string } | null;
+- `impedimento` es el mismo error que daría la acción, sin lanzarlo, en este orden: `saldo_inicial_sin_fecha_de_inicio`; carga cerrada
+  (`saldo_inicial_con_carga_cerrada` si no hay saldo, `correccion_con_carga_cerrada` si lo hay); `ciclo_no_abierto`; `saldo_inicial_con_costo_salido`.
+  Los pasos 6 y 7 salen de una sola función, `impedimentoDelCiclo`, en las acciones y en la lectura, para que no se contradigan.
+- Sin fecha de inicio, `corteEsperado` va nulo y `comprasAnteriores`, vacía.
+- Lee el ciclo sin bloquearlo (`cicloParaLeer`). No reutiliza la lectura de CU-5f: aquella pide otro permiso y también responde por localidad.
+**Candados.** No hay nuevos.
+| Al mismo tiempo | Qué pasa |
+| Saldo y cargo al mismo ciclo | Los dos bloquean la fila del ciclo: el segundo ve al primero. Si va primero el saldo, CU-5f pregunta; si va primero la compra, la respuesta la lista |
+| Saldo y compra a la bolsa común | No comparten candado: la compra puede no salir en la respuesta. La recoge la revisión del cierre |
+| Saldo y una marca de CU-5g | Los dos toman el candado de la localidad: el segundo ve al primero |
+| Saldo y cierre de la carga, o cambio de fecha | `for share` contra `for update` de la carga: uno espera al otro |
+#### 6. (b) La fecha de inicio no deja costos antes de ella
+**Cómo responden hoy los módulos** a `empresas.fecha_de_inicio_por_cambiar`. Contabilidad, Ventas y cobros, Caja chica, Cuentas por liquidar, Ganadería y Parcelas no
+escuchan:
+| Módulo | Rechaza si | Si acepta |
+| Bancos | Hay saldo del estado de cuenta, o uno global con fecha posterior a la nueva | No mueve nada |
+| Libro de compras | Una nota sobre una factura del sistema anterior quedaría del lado equivocado de la fecha | No mira las compras (punto 12) |
+| Cuentas por pagar | Un saldo inicial quedaría emitido desde la fecha nueva | No mueve nada |
+| Activos fijos | Hay meses de depreciación cerrados, saldos adquiridos o en uso desde esa fecha, saldos divididos u otros activos adquiridos antes | Mueve el corte de sus saldos |
+| Inventarios | Hay meses cerrados, **movimientos vigentes anteriores que no son saldo inicial** o capas que chocarían | Mueve la fecha de sus saldos |
+| Planilla | Un saldo es de una relación que empezó desde esa fecha | Mueve el corte de sus saldos |
+| Cultivos | Un corte es igual o posterior a la fecha nueva | No mueve nada |
+**Regla nueva**, la misma que ya sigue Inventarios. Después de revisar los cortes, `ValidarFechaDeInicioEnCultivos` llama a `costosAntesDe(fechaNueva)`; si hay
+alguno, lanza `FechaDeInicioConCostosDeCultivos`, código `fecha_de_inicio_con_costos_de_cultivos` (422). Los `detalles` llevan `cantidad`, `primera` y
+`porTipo`, de toda la empresa, sin montos ni nombres.
+- **Cuenta:** lo vigente con costo y con fecha anterior a la nueva, de los tipos de la tabla del punto 4. Las aplicaciones, las cosechas, las pérdidas y las divisiones
+  cuentan aunque estén en Q0.00: las dos primeras movieron inventario y su costo puede llegar después, y a las otras dos les tocaría parte del saldo ya corregido.
+- **Se compara la fecha real,** como en CU-5f. Es la `fecha` del registro, menos en dos tipos:
+  - *Pago de Bancos:* la del movimiento, `fecha_del_origen`. Uno del 10/01/2027 asignado con enero cerrado entró con fecha 01/02/2027, y aun así cuenta al pasar el inicio
+    al 01/02/2027.
+  - *Renta en especie:* cuenta si su `fecha` o el último día de su mes es anterior a la nueva. La renta de enero no cuenta con inicio el 15/01/2027 y sí con inicio el
+    01/02/2027.
+  - Una compra sigue por su `fecha`, que es la de efecto: emitirla antes del inicio es válido (C-U8-1).
+- **No cuenta:** lo anulado, sin importar cuándo se anuló; las labores sin costo; el saldo inicial; ni ligar un activo que ya existía. La fila decía «lo anulado que
+  suma cero»: con la regla de la fecha, todo lo anulado de antes del inicio suma cero en cualquier corte.
+- **Si la contabilidad ya empezó, el mensaje lo dice primero.** Solo cuando hay costos que rechazar, `ValidarFechaDeInicioEnCultivos` pregunta la fecha con
+  `FechaDeInicioContable`, el puerto que Cultivos ya tiene (`CU/aplicacion/puertos/asignaciones.ts:103-105`, `CU/infraestructura/fecha-de-inicio-contable-en-mediador.ts:10-15`),
+  con el operador en la empresa del aviso. Si es anterior a la nueva, agrega la frase del punto 9. Con la contabilidad apagada, sin iniciar o con inicio en la fecha nueva o
+  después, no la agrega. El rechazo de la propia Contabilidad es CT-FI-b (punto 12).
+- **Vale en la primera captura y en cada cambio.** Hacia atrás nunca deja costos antes; ahí solo frena la regla de los cortes.
+- **No abren hueco** los demás registros, aunque no lean la fecha de inicio: un reparto exige saldo en la bolsa de ese mes y un cierre exige cosecha o pérdida, que
+  ya cuentan; un cargo por depreciación exige el mes cerrado en Activos fijos, que rechaza antes; y un recálculo cuenta con su aplicación.
+- **El orden importa en las pruebas:** los módulos responden en el orden en que se registran, así que con Inventarios activo una aplicación o una cosecha las
+  rechaza primero él, con `inventario_con_fecha_fuera_de_la_carga`.
+**Candados.** El cambio toma `for update` de la carga. Labores, aplicaciones, asignaciones, cosechas, pérdidas y divisiones leen la fecha con `for share` en su
+transacción. Se esperan, y al seguir ven lo ya guardado. Quien llega después del cambio compara con la fecha nueva. No hay interbloqueo: el cambio no pide filas de
+ciclos.
+**Lo que no cubre:** la primera captura al mismo tiempo que un registro (todavía no hay fila que bloquear) y Cultivos apagado (el aviso no le llega, igual que a los demás
+módulos). Lo recoge `costos_anteriores_al_inicio` en la revisión del cierre, que pide motivo.
+**El camino completo** de quien decide en febrero empezar el 01/02/2027, que hoy no existe:
+1. **Si la contabilidad ya tiene partidas, primero lo ve el contador:** con ellas, su inicio no se puede mover (`inicio_con_partidas`) y el camino no termina. Si no tiene, se sigue.
+2. Anula lo de enero (las compras vuelven a «Asignar costos») y cambia la fecha. Si la contabilidad empezaba el mismo día que la empresa, mueve también su inicio: si no, la carga
+   no cierra (`servidor/src/modulos/contabilidad/aplicacion/casos-uso/apertura/armar-al-cerrar-la-carga.ts:24-28`). La revisión avisa que el corte sigue al 31/12/2026.
+3. Corrige el saldo al 31/01/2027 con lo que el ciclo **llevaba en proceso** ese día. Lo permite (a), aunque el ciclo tenga registros anulados.
+   - Suma labores, insumos, pagos, rentas, depreciación y su parte de la bolsa común que no venga de compras.
+   - Resta lo que salió en cosechas y pérdidas.
+   - Deja fuera las compras, que van en el paso 4.
+   - Si hubo aplicaciones o cosechas, corrige también el saldo inicial de la bodega: al anularlas cambió la existencia, e Inventarios movió su saldo con las cantidades de antes
+     (`servidor/src/modulos/inventarios/aplicacion/casos-uso/saldos-iniciales/validar-fecha-de-inicio-en-inventarios.ts:45`).
+4. Asigna otra vez las compras: entran con fecha 01/02/2027. CU-5f pregunta si ya están en el saldo; la respuesta es «No, faltaba».
+*Ejemplo* (probado; es el caso 38):
+| Movimiento | En el ciclo, antes de mover la fecha | En el saldo al 31/01/2027 |
+| Saldo inicial al 31/12/2026 | Q25,000.00 | Q25,000.00 |
+| Labor de enero | + Q800.00 | + Q800.00 |
+| Insumos de enero | + Q500.00 | + Q500.00 |
+| Compra de enero | + Q300.00 | No va: se asigna otra vez |
+| Cosecha de enero que sacó costo | − Q5,000.00 | − Q5,000.00 |
+| **Total** | **Q21,600.00** | **Q21,300.00** |
+La apertura al 31/01/2027 lleva Q21,300.00 y, con la compra asignada otra vez, el ciclo vuelve a Q21,600.00. Sumar al saldo todo lo anulado daría Q31,600.00 y dejaría el ciclo en
+Q31,900.00: la compra contaría dos veces y la cosecha sumaría en lugar de restar.
+#### 7. (c) La revisión del cierre de la carga
+| Código | Nivel | Registro | Cuándo |
+| `costos_anteriores_al_inicio` | `pide_motivo` | Ninguno | Hay registros vigentes con costo antes del inicio: los mismos de (b) |
+| `compras_anteriores_en_ciclo_con_saldo` | `aviso` | El ciclo | Tiene compras anteriores y saldo inicial, o nació de una división en una localidad con saldos |
+| `compras_anteriores_en_bolsa_comun` | `aviso` | La localidad | A su bolsa entraron compras anteriores y algún ciclo de la localidad trae saldo |
+| `corte_distinto_del_dia_anterior` | `aviso` | El ciclo | Su corte no es el día anterior al inicio |
+- **Ninguno bloquea.** El primero obliga a escribir por qué se cierra así: es el mismo estado que (b) no deja crear, y el costo puede quedar dos veces, en el saldo y aparte. Los
+  otros tres solo avisan, igual que los dos que ya dejó CU-9.
+- Ninguno lleva montos, tampoco para quien tiene `costos.ver`, porque la revisión se guarda con el cierre.
+- La función que arma los hallazgos recibe el nivel; hoy solo sabe armar avisos. Empresas y el cliente no cambian (punto 2, hallazgo 10).
+- El destino «con saldo inicial» es el de la decisión 3 de la respuesta de CU-5f. Si esa definición cambia, cambia aquí.
+- Salen los ciclos abiertos y los cerrados; los anulados, no. No importa qué se respondió en CU-5f: la lista sirve para revisar.
+- Se nombran hasta 100 por código y el resto se cuenta en `<código>_sin_nombrar`, con el patrón de `avisosDe` (`CARGA/hallazgos-de-carga-inicial.ts:21-31`).
+- El orden es: los costos anteriores, los dos avisos de hoy, las compras, los cortes y, al final, el de cifras reservadas. Debe salir siempre igual, porque Empresas firma la
+  revisión con una huella: si entra otra compra anterior entre revisar y cerrar, pide revisar otra vez.
+- Cultivos responde `null` solo si tampoco hay hallazgos nuevos.
+La consulta del servidor nombra con la RLS de quien revisa y cuenta el total en una sola pasada (probado con un usuario de una localidad y 600 ciclos). El resto es
+`total` menos los que tienen `nombre`:
+with nombrados as (
+  select r.*, coalesce(c.codigo || ' (' || c.nombre || ')', l.nombre) as nombre
+    from cultivos.revision_de_saldos_iniciales($1::date) r
+    left join cultivos.ciclos c on c.id = r.registro_id and r.hallazgo <> 'compras_en_bolsa'
+    left join empresas.localidades l on l.id = r.registro_id and r.hallazgo = 'compras_en_bolsa'),
+numerados as (
+  select n.*, count(*) over (partition by n.hallazgo)::int as total,
+         row_number() over (partition by n.hallazgo order by n.nombre nulls last, n.registro_id) as orden
+    from nombrados n)
+select hallazgo, registro_id, nombre, cantidad, corte, total from numerados where orden <= 100 order by hallazgo, orden
+**El corte también se avisa al cargar, al corregir y al importar,** con el mismo código y texto. No se rechaza: hay quien solo tiene sus cuentas hasta otra fecha.
+#### 8. Rutas, permisos, configuración, auditoría y Excel
+| Ruta | Permiso | Cambio |
+| `GET /cultivos/ciclos/:cicloId/saldo-inicial` | `cultivos.ciclos.cargar-saldo-inicial` y `cultivos.costos.ver`, en la ruta y en el caso de uso | Nueva |
+| `POST …/saldo-inicial` y `POST …/saldo-inicial/corregir` | Los mismos, como hoy | `avisos` y `comprasAnteriores` en la respuesta |
+| `POST …/saldo-inicial/anular` | Los mismos, como hoy | Solo la regla |
+| `GET /cultivos/por-asignar/saldo-inicial` (de CU-5f) | Los suyos | Deja de responder `faltaCargarlo` |
+- Sin ver la localidad del ciclo, 404. Sin alguno de los permisos, 403.
+- **Permisos nuevos:** ninguno.
+- **Compras de la bolsa común a quien carga saldos (P-7):** se le muestran aunque no tenga `cultivos.asignaciones.ver`, porque sin verlas no puede evitar contarlas dos veces. Son
+  solo las de la localidad del ciclo, que esa persona ya ve, y no dicen proveedor ni documento. `seguridad` ya lo confirmó (respuesta «P-7 cerrada», al final). **Si no lo acepta,** a quien no tenga ese
+  permiso `comprasAnteriores` le llega sin las de destino `bolsa`, al leer y al guardar, y recibe solo su cantidad y su total: el texto de `compras_anteriores_en_bolsa_comun`, que la
+  lectura agrega entonces en un campo `avisos`.
+- **Configuración:** ninguna clave nueva. No hay una elección de negocio: son reglas para que el mismo costo no cuente dos veces ni quede fuera, y el control de carga
+  abierta que ya es fijo (EM-2). Las dos respuestas del representante, la de CU-5f y la de este paso, dicen «Nada». Vale igual para cualquier rubro y régimen.
+- **Auditoría:** los mismos recursos y acciones (`crear`, `corregir` y `anular` en `cultivos.ciclos`). Un cambio de fecha rechazado no deja nada, porque la transacción se
+  deshace. El aceptado hoy tampoco deja entrada: solo se guarda quién lo hizo de último. La agrega EM-2.14 (punto 12).
+- **Excel de ciclos:** sin columnas nuevas y solo para ciclos nuevos. El motor ya admite avisos por fila (`avisarDeFila`) y el cliente ya los muestra. `CargarFilaDeCiclo` y
+  `CrearCicloDeExcel` devuelven `{ ciclo, avisos }`. El del corte sale en la columna `fechaDeCorte` y el de la bolsa común en `costoAcumulado`, una sola vez por ciclo: en su
+  primera fila con costo, cuando el ciclo todavía no tiene `saldoInicialEn`. Los otros dos avisos no salen, porque el ciclo es nuevo.
+#### 9. Textos
+Fechas en dd/mm/aaaa, con `enDiaMesAnio` (`CU/dominio/subproducto-tras-cierre.ts:14`); montos con `montoLegible` (`core/compartido/dominio/monto-legible.ts`), que
+escribe «Q 800.00»; «1 compra» o «2 compras», según la cantidad.
+| Código | Texto |
+| `saldo_inicial_con_costo_salido`, salida de costo | «Ya salió costo de este ciclo (cosecha, pérdida). Anule primero esos registros y después cambie el saldo inicial. Si ya no se pueden anular, pida a su contador el ajuste en Contabilidad.» Entre paréntesis van solo las que haya |
+| El mismo, ciclo dividido | «Este ciclo ya se dividió y parte de su costo pasó al otro. Anule primero la división, cambie el saldo inicial y vuelva a dividir. Si ya no se puede anular, pida a su contador el ajuste en Contabilidad.» |
+| El mismo, ciclo nacido de una división | «Este ciclo nació de una división y su costo de antes viene del ciclo de origen. Para cambiarlo, anule la división, corrija el saldo del ciclo de origen y vuelva a dividir.» |
+| `fecha_de_inicio_con_costos_de_cultivos` | «Cultivos ya tiene registros de antes del 01/02/2027: 1 labor y 1 pago asignado. El primero es del 01/01/2027. Elija esa fecha o una anterior. Si de verdad empieza el 01/02/2027, anule esos registros, cambie la fecha y corrija el saldo inicial de cada ciclo a lo que llevaba en proceso al 31/01/2027.» Se le agregan las frases de la tabla de abajo |
+| `compras_anteriores_en_ciclo_con_saldo`, al cargar o corregir | «Este ciclo ya tiene 1 compra de antes del 01/01/2027 cargada aparte, por Q800.00. No la sume también en el saldo inicial.» |
+| El mismo, en la revisión | «Tiene 2 compras de antes del 01/01/2027 cargadas aparte de su saldo inicial. Revise que no estén contadas también en ese saldo.» |
+| `compras_anteriores_en_bolsa_comun`, al cargar o corregir | «A la bolsa común de la localidad entraron 2 compras de antes del 01/01/2027, por Q1,100.00. No las sume también en el saldo inicial.» |
+| El mismo, en la revisión | «A su bolsa común entró 1 compra de antes del 01/01/2027, y en esa localidad hay ciclos con saldo inicial. Revise que no esté contada también en esos saldos.» |
+| `corte_distinto_del_dia_anterior` | «El saldo inicial es al 15/12/2026 y la empresa empieza el 01/01/2027. Si del 16/12/2026 al 31/12/2026 el ciclo tuvo gastos, cosechas o pérdidas, corrija el saldo; no sume las compras que ya cargó aparte. Si el ciclo ya no lo permite, pida el ajuste a su contador.» Si falta un solo día: «Si el 31/12/2026 el ciclo tuvo gastos, cosechas o pérdidas, …» |
+| `cosechas_sin_costo` | «Este ciclo ya tiene 2 cosechas que entraron a la bodega en Q0.00. Para que lleven su parte del costo, anúlelas y regístrelas otra vez; si no, la diferencia se reparte al cerrar el ciclo.» Con una: «… 1 cosecha que entró a la bodega en Q0.00. Para que lleve su parte del costo, anúlela y regístrela otra vez; …» |
+| `costos_anteriores_al_inicio` | «Hay registros de Cultivos de antes del 01/02/2027: 1 labor. El primero es del 01/01/2027. Antes de cerrar la carga, anúlelos y corrija el saldo inicial de sus ciclos a lo que llevaban en proceso al 31/01/2027, o corrija la fecha de inicio.» Se le agregan las frases de la tabla de abajo, menos la del contador |
+| `<código>_sin_nombrar` | «Hay 3 ciclos más con compras de antes del inicio que no se nombran aquí (no los ve o pasan de 100).», y lo mismo con «localidades más» y «ciclos más con otro corte» |
+**Frases que se agregan a `fecha_de_inicio_con_costos_de_cultivos` y a `costos_anteriores_al_inicio`,** cada una solo si aplica y en este orden:
+| Si hay | Frase | Dónde va |
+| Contabilidad empezada antes de la fecha nueva (solo en el primero) | «La contabilidad ya empezó el 01/01/2027: antes de anular algo, hable con su contador.» | Antes de «Si de verdad empieza el…» |
+| Cierres | «reabra los ciclos cerrados» | «…, reabra los ciclos cerrados, anule esos registros, cambie la fecha y…». En el segundo: «Antes de cerrar la carga, reabra los ciclos cerrados, anule esos registros y corrija…» |
+| Compras | «No sume las compras: asígnelas otra vez y entrarán con fecha del 01/02/2027.» | Al final |
+| Cosechas o pérdidas | «Reste lo que ya había salido en cosechas y pérdidas.» | Al final |
+| Aplicaciones o cosechas | «Revise también el saldo inicial de la bodega.» | Al final |
+Por ejemplo, el camino completo del punto 6, con la contabilidad iniciada y sin partidas: «Cultivos ya tiene registros de antes del 01/02/2027: 1 labor, 1 aplicación de insumos, 1 compra
+asignada y 1 cosecha. El primero es del 05/01/2027. Elija esa fecha o una anterior. La contabilidad ya empezó el 01/01/2027: antes de anular algo, hable con su contador. Si de verdad
+empieza el 01/02/2027, anule esos registros, cambie la fecha y corrija el saldo inicial de cada ciclo a lo que llevaba en proceso al 31/01/2027. No sume las compras: asígnelas otra vez y
+entrarán con fecha del 01/02/2027. Reste lo que ya había salido en cosechas y pérdidas. Revise también el saldo inicial de la bodega.»
+**Nombres de los tipos** en los dos textos de (b), siempre en este orden: labor/labores; aplicación/aplicaciones de insumos; compra asignada/compras asignadas; pago
+asignado/pagos asignados; renta/rentas en especie; cargo/cargos por depreciación; reparto/repartos de la bolsa común; cosecha/cosechas; pérdida/pérdidas; división/divisiones de
+ciclo; cierre/cierres de ciclo; inicio/inicios de producción. Van en `TIPOS_DE_COSTO_ANTERIOR`, en el dominio.
+**De paso, a dd/mm/aaaa y sin repetir el nombre:** `exigirCorteAnteriorAlInicio` (`CU/dominio/saldo-inicial-del-ciclo.ts:29`), `registrarSaldoInicial` (`CU/dominio/ciclo.ts:169`),
+los dos avisos de `hallazgosDeCarga` y el resumen de la revisión (`CARGA/revisar-cierre-de-carga.ts:50`), que pasa a «3 ciclos con saldo inicial. El corte esperado es el 31/12/2026.»:
+hoy dice «al 31/12/2026» aunque un ciclo tenga otro corte. `FechaDeInicioConSaldosDeCultivos` dice «1 ciclo tiene» cuando es uno.
+#### 10. Casos de prueba
+*Datos comunes.* Empresa desde el 01/01/2027, carga abierta, corte al 31/12/2026 y hoy 20/01/2027 (`vi.useFakeTimers`, como en CU-5f). El flete es la compra del 20/12/2026 por
+Q800.00, asignada con fecha 01/01/2027. «Nada guardado» es: sin filas nuevas en el auxiliar, sin auditoría y el ciclo igual.
+*Montos de la fila, rehechos (probado).* Q25,800.00 de saldo más Q300.00 de cargo dan Q26,100.00, y Q25,000.00 de saldo más Q800.00 de cargo dan Q25,800.00. El segundo solo es
+correcto si el saldo no incluía ese cargo; si lo incluía, el saldo debe ser Q24,200.00 (caso 3).
+*(a) Saldo con cargos*
+| # | Caso | Debe quedar |
+| 1 | Saldo de Q25,000.00 (Jornales Q23,500.00 y Fletes Q1,500.00) y una labor de Q300.00 del 05/01/2027. Se corrige a Q25,800.00 (Fletes, Q2,300.00) | Ciclo en Q26,100.00; Q25,800.00 al 31/12/2026. En el auxiliar, 7 filas: 2 originales, sus 2 contrarias, 2 nuevas y la labor |
+| 2 | Ciclo sin saldo con el flete de Q800.00; se le cargan Q25,000.00 | Ciclo en Q25,800.00; Q25,000.00 al 31/12/2026. La respuesta lista el flete (destino `ciclo`, Q800.00) y trae `compras_anteriores_en_ciclo_con_saldo` |
+| 3 | El caso 2, si los Q25,000.00 ya incluían el flete: se corrige a Q24,200.00 | Ciclo en Q25,000.00 |
+| 4 | El caso 2, y se quita el saldo | Ciclo en Q800.00, sin corte y «en curso», aunque no tenga siembra real |
+| 5 | Quitar un saldo que era lo único del ciclo: sin siembra real, con siembra real y con una labor sin costo ya anulada | «Planificado», «en curso» y «en curso» |
+| 6 | Cosecha del 10/01/2027 que sacó Q5,000.00: cargar, corregir y quitar | Los tres, `saldo_inicial_con_costo_salido` con causa `cosecha`; nada guardado. Al anularla, se aceptan |
+| 7 | Cosecha en Q0.00, en un ciclo sin costos; se cargan Q25,000.00 | Se acepta: ciclo en Q25,000.00, con el aviso `cosechas_sin_costo` de 1 cosecha. Al corregir el saldo, sale otra vez |
+| 8 | Pérdida de Q1,000.00, vigente y anulada | Rechazado; aceptado |
+| 9 | División vigente: en el ciclo de origen y en el nuevo; después, anulada | Rechazados, cada uno con su texto; en el de origen se acepta |
+| 10 | Ciclo cerrado; formación con la producción iniciada; con el inicio anulado | `ciclo_no_abierto` en los dos primeros; en el último se acepta |
+| 11 | Ciclo con cargos y la carga cerrada; después, reabierta | Cargar, `saldo_inicial_con_carga_cerrada`; corregir y quitar, `correccion_con_carga_cerrada`. Al reabrir, se aceptan |
+| 12 | Corte al 15/12/2026, por la ruta y por Excel con dos rubros | Se acepta con `corte_distinto_del_dia_anterior`; en el Excel sale una vez por ciclo, también en el ensayo |
+| 13 | Usuario de una sola localidad: ciclo de otra; ciclo suyo con una cosecha en una bodega que no ve | 404; `saldo_inicial_con_costo_salido` |
+| 14 | La lectura: sin saldo, con saldo, con el flete en el ciclo y otra compra de Q300.00 en la bolsa, y con cada impedimento | Lo que dice el punto 5; con impedimento responde 200. Sin uno de los permisos, 403 |
+| 15 | Asignar el flete y cargar el saldo a la vez, 15 rondas | El ciclo queda bien sumado, y en cada ronda la respuesta del saldo lista el flete o la asignación responde `compra_anterior_sin_respuesta`. Nunca 500 |
+| 34 | Un ciclo con dos cosechas en Q0.00, una de ellas en una bodega que el usuario no ve, y además una de solo subproductos, una a valor de referencia, una anulada y una con costo | `cultivos.cosechas_sin_costo` da 2 (probado) |
+*(a) Con CU-5g. Los programa el paso que se una de segundo; el resultado es igual con la clave de CU-5g en `avisar` y en `bloquear`*
+| 35 | Saldo de Q1,500.00 con Q800.00 marcados como `ciclo`: corregirlo a Q900.00 y a Q600.00; quitarlo | Se acepta; los otros dos, `saldo_inicial_con_compras_ya_contadas` y nada guardado |
+| 36 | Dos ciclos de Q1,000.00 en una localidad con Q1,500.00 marcados como `localidad`: corregir uno a Q600.00 y a Q400.00; quitarlo | Se acepta (suman Q1,600.00); los otros dos se rechazan (Q1,400.00 y Q1,000.00) |
+| 37 | Saldo de Q1,500.00 con Q2,000.00 ya marcados: subirlo a Q1,700.00, pasar Q200.00 de un rubro a otro y bajarlo a Q1,400.00 | Se aceptan los dos primeros; el último se rechaza |
+*(b) Fecha de inicio*
+| 16 | Labor de Q800.00 del 01/01/2027; la fecha pasa del 01/01/2027 al 01/02/2027 | `fecha_de_inicio_con_costos_de_cultivos`; la fecha sigue en 01/01/2027 |
+| 17 | La misma labor anulada: el 20/01/2027, y el 05/02/2027 siendo ese día | Se acepta en los dos. Con un saldo de Q25,000.00, la apertura y los dos reportes al 31/01/2027 dan Q25,000.00 |
+| 18 | Después del 17, se corrige el saldo a Q25,800.00 al 31/01/2027 | Se acepta, y el aviso del corte desaparece; Q25,800.00 al 31/01/2027 |
+| 19 | Aplicación de Q500.00 del 01/01/2027, recálculo de Q20.00 el 05/02/2027 y anulación por −Q520.00 el 06/02/2027, con inicio el 01/02/2027 | Q25,000.00 al 31/01/2027 y al 05/02/2027, también en `aLaFecha`. Hoy daría Q25,500.00 y Q25,520.00 (probado). Sin fecha de inicio, nada cambia |
+| 20 | Un registro de cada uno de los 12 tipos, de enero de 2027, con la aplicación, la cosecha, la pérdida y la división en Q0.00 | `costos_antes_de` del 01/02/2027 los da todos; del 01/01/2027, ninguno |
+| 21 | Labor sin costo, saldo inicial, activo ligado y costos de otra empresa | No cuentan |
+| 22 | Primera captura, con una compra asignada con fecha 20/05/2026 | Inicio el 01/06/2026, rechazado; el 20/05/2026 y el 01/05/2026, aceptados |
+| 23 | Usuario de una localidad cambia la fecha; el costo es de otra | Rechazado igual, sin nombrarla |
+| 24 | Del 01/02/2027 al 01/01/2027, con costos de febrero: corte al 31/12/2026 y corte al 31/01/2027 | Se acepta; `fecha_de_inicio_con_saldos_de_cultivos` |
+| 25 | Registrar una labor del 10/01/2027 y pasar la fecha al 01/02/2027 a la vez, 15 rondas | Nunca quedan los dos; nunca 500 |
+| 26 | Inicio de producción del 28/12/2026 | `fecha_anterior_al_inicio`, de Activos fijos; la plantación sigue en formación |
+| 38 | El camino completo del punto 6, con Inventarios activo y sin partidas contables; hoy es 05/02/2027 | Mientras haya registros vigentes no se acepta la fecha: con la aplicación o la cosecha responde Inventarios y, sin ellas, `fecha_de_inicio_con_costos_de_cultivos`. Con todo anulado, se acepta. El saldo se corrige a Q21,300.00 al 31/01/2027, sin avisos; la compra se asigna otra vez con «No, faltaba», con fecha 01/02/2027, y el ciclo queda en Q21,600.00. La apertura al 31/01/2027 lleva Q21,300.00 |
+| 39 | Pago de Bancos del 10/01/2027, asignado con enero cerrado: `fecha` 01/02/2027 | `costos_antes_de` del 01/02/2027 lo da, con primera fecha 10/01/2027; del 10/01/2027, no (probado) |
+| 40 | Renta de enero: con enero cerrado (`fecha` 01/02/2027); con `fecha` 31/01/2027; y con `primer_dia` (`fecha` 01/01/2027) | La primera cuenta con inicio el 01/02/2027. Con inicio el 15/01/2027, la segunda no cuenta y la tercera sí (probado) |
+| 41 | El rechazo del caso 16 con la contabilidad iniciada el 01/01/2027, sin iniciar, apagada y con inicio el 01/02/2027 | La frase del contador sale solo en la primera, antes de «Si de verdad empieza el…» |
+| 42 | El mensaje con un solo tipo: labor, compra, cosecha, pérdida, aplicación y cierre; y con todos | La labor no agrega nada; cada uno de los demás, solo lo suyo; con todos, el orden del punto 9 |
+*(c) Revisión del cierre*
+| 27 | Ciclo con saldo y compras de Q800.00 y Q300.00 anteriores, otra anulada y otra del 05/01/2027 | `compras_anteriores_en_ciclo_con_saldo` con «2 compras»; ningún monto en la revisión |
+| 28 | Una compra anterior en la bolsa de una localidad con saldos y otra en la de una sin saldos; un ciclo nacido de una división, con una compra | Sale la primera y sale el ciclo; la segunda, no |
+| 29 | Corte al 15/12/2026 en un ciclo abierto y en uno cerrado; corte al 30/12/2026 | Sale en los tres; el último, con el texto de un solo día |
+| 30 | Usuario de una localidad, con hallazgos en dos | Nombra los suyos y cuenta los demás en `…_sin_nombrar` |
+| 31 | Labor vigente del 28/12/2026, puesta directo en la base | `costos_anteriores_al_inicio`, de nivel `pide_motivo` |
+| 32 | Cerrar la carga con los avisos de los casos 27 a 30, sin motivo | Cierra |
+| 33 | Cerrar la carga con el hallazgo del caso 31, sin motivo y con motivo | `motivo_de_cierre_requerido` y la carga sigue abierta; con motivo, cierra y el motivo queda en el historial |
+- **Los casos 33 a 42 salieron de la corrección:** por eso no van en orden dentro de las tablas.
+- **Dónde va cada una.** En unidad: 1 a 11, 41, 42 y los textos. En `cultivos-carga-inicial-con-cargos.api.prueba.ts` (nuevo): 1, 2, 4, 6, 7, 9 y 11 a 15. En
+  `cultivos-fecha-de-inicio-con-costos.api.prueba.ts` (nuevo): 16 a 18, 22 a 26, 38 y, del 41, con la contabilidad iniciada y sin iniciar. En
+  `cultivos-carga-inicial-revision.api.prueba.ts` (nuevo): 27 a 33. En `CU/pruebas/funciones-de-la-carga-inicial.prueba.ts` (nuevo, con SQL): 19 a 21, 34, 39 y 40. Los casos 35 a 37
+  van con el paso que se una de segundo, en unidad y por la API. Sirven de modelo `cultivos-carga-inicial-localidades-y-costos.api.prueba.ts:151-166` y
+  `inventarios-cierres-fecha-de-inicio-concurrencia.api.prueba.ts`; el escenario es `soporte/escenario-de-carga-inicial-de-cultivos.ts`.
+- **Pruebas que cambian.** Las cuatro que esperan `saldo_inicial_con_movimientos` con una fila `jornales`: ahora se acepta, y el rechazo se prueba con una cosecha
+  (`servidor/src/pruebas-api/cultivos-carga-inicial.api.prueba.ts:97-108`, `servidor/src/pruebas-api/cultivos-carga-inicial-correcciones.api.prueba.ts:96-112`,
+  `CARGA/cargar-saldo-inicial-del-ciclo.prueba.ts:137-147` y `CARGA/corregir-y-quitar-saldo-inicial.prueba.ts:104-111`). También `CU/dominio/ciclo.prueba.ts:233-246`, por la firma
+  de `quitarSaldoInicial`, y las que miran los textos de «De paso».
+- `cultivos-carga-inicial-localidades-y-costos.api.prueba.ts:110` busca «350» en toda la revisión, y un UUID puede traerlo. Ahora habrá más registros: que mire solo los
+  textos.
+- `cultivos-carga-inicial.api.prueba.ts:191-202` (mover el inicio al 01/02/2027) debe seguir pasando sin cambios.
+#### 11. Orden de implementación
+Un solo paso con cuatro commits, en este orden: el cuarto usa las lecturas y los textos de los dos anteriores.
+1. **Base:** la migración, las firmas en la prueba de privilegios, la regla en los dos reportes y en el costeo, y `funciones-de-la-carga-inicial.prueba.ts`.
+2. **(a):**
+   - Dominio: `costo-salido-del-ciclo.ts` (qué orígenes sacan costo), `avisos-de-saldo-inicial.ts`, `SaldoInicialConCostoSalido` y `quitarSaldoInicial({ conRegistrosPropios })`.
+   - Aplicación: `impedimento-del-saldo-inicial.ts`, `obtener-saldo-inicial-del-ciclo.ts` y los tres casos de uso. `FilasDelSaldoInicial.vigentes` pasa a `delCiclo`, que da las filas y
+     los renglones vigentes en una sola lectura. `soloSaldoInicialQuitado`, que usa ligar un activo, no cambia.
+   - `ReferenciasDeSaldoInicial` suma `estaEnDivisionVigente`, `conRegistrosPropios`, `comprasAnteriores` y `cosechasSinCosto`, con implementación propia
+     (`referencias-de-saldo-inicial.drizzle.ts`, que delega las consultas que ya existen). La ruta y el Excel.
+   - En CU-5f, se quitan `faltaCargarlo`, su texto y sus pruebas, en el servidor y en el cliente. Es lo único del cliente en este paso.
+3. **(b):** `costos-antes-del-inicio.ts` en el dominio (tipos, nombres, texto y las frases que se agregan), `FechaDeInicioConCostosDeCultivos`, `costosAntesDe` en
+   `ConsultasDeCargaInicial` y `ValidarFechaDeInicioEnCultivos`, que recibe además el puerto `FechaDeInicioContable`.
+4. **(c):** `revisionDeSaldosIniciales` en `ConsultasDeCargaInicial`, `CARGA/hallazgos-de-compras-y-cortes.ts`, el nivel como parámetro de la función que arma los hallazgos, la
+   revisión y los textos de «De paso». Usa el texto y las frases del commit 3, sin la del contador. `revisar` ya casi llega a las 25 líneas: los hallazgos se arman en un método aparte.
+Lo que cruza con CU-5g (el tope del punto 5 y los casos 35 a 37) no va en estos commits si CU-9d se une primero: lo agrega CU-5g. Si se une de segundo, es un quinto commit.
+**Textos por corregir en este diseño al programarlo:** §8 (qué rechaza Cultivos al cambiar la fecha), §10.3 (los códigos), §11 (la ruta), «CU-9 hecho» (condiciones de corregir y quitar, y
+estado al quitar), la decisión 1 de la respuesta del 2026-12-21 (enlace aquí) y la respuesta de CU-5f (`faltaCargarlo`, ya quitado).
+#### 12. El Libro de compras, Contabilidad y otros pasos
+**¿El Libro de compras debe revisar las compras ya registradas cuando cambia la fecha de inicio?** Sí, pero solo para avisar. No debe rechazar: una compra emitida antes del inicio es
+válida (C-U8-1), y mover la fecha no la vuelve falsa. Lo que queda mal está en Contabilidad:
+- El Libro guarda la fecha de efecto en el evento, con el inicio de ese día (`servidor/src/modulos/libro-de-compras/dominio/datos-del-evento-de-registro.ts:79`), y Contabilidad usa la guardada
+  (`servidor/src/modulos/contabilidad/dominio/hechos/reglas/libro-de-compras-registrado.ts:64`). Cuentas por pagar la calcula con el inicio vigente
+  (`servidor/src/modulos/cuentas-por-pagar/infraestructura/persistencia/saldos-al-corte.sql.ts:30-31`).
+- **Ejemplo:** compra al crédito del 20/12/2026 por Q896.00, registrada con inicio el 01/01/2027 y la contabilidad sin iniciar. La empresa pasa al 01/02/2027 y la contabilidad empieza ese día.
+  Para Contabilidad el hecho es del 01/01/2027: no lleva partida, porque supone que la apertura lo trae. Para Cuentas por pagar la deuda cuenta desde el 01/02/2027: no entra en la
+  apertura al 31/01/2027. Los Q896.00 no quedan ni en la apertura ni en una partida: solo se verían como diferencia en la cuadratura de febrero. Lo mismo pasa con una compra
+  del 10/01/2027.
+**Los cinco pasos que salieron de aquí** (P-5) ya tienen fila. Son obligatorios antes del primer cliente en producción y van en este orden; CT-FI-b y CT-FI-c, de preferencia antes de
+CU-9c. CU-9d no los espera. Su alcance y sus pruebas están en la respuesta del representante de abajo, punto 3, y en estas filas:
+| Paso | Fila | Por qué |
+| **CT-FI-a.** Contabilidad calcula la fecha de efecto de una compra con su emisión, que ya viene en el evento (`fechaEmision`), y el inicio vigente | `diseno-contabilidad.md` | El ejemplo de arriba |
+| **CT-FI-b.** Contabilidad rechaza el cambio de fecha si ya hay partidas y su inicio no puede seguir a la fecha nueva, o si la contabilidad empieza en una fecha posterior y la nueva de la empresa la iguala o la pasa. Responde antes que los demás módulos | `diseno-contabilidad.md` | Hoy no escucha el aviso (§3.6, nota 4). Solo sale `inicio_distinto_de_la_carga`, que con partidas no se arregla sin regresar la fecha (`inicio_con_partidas`). Y si la contabilidad empieza en una fecha «posterior», nadie compara las fechas al cerrar la carga |
+| **CT-FI-c.** Al reabrir la carga, Contabilidad rechaza si hay **cualquier** mes no abierto desde el de la apertura (`ultimoNoAbierto`, que ya existe) | `diseno-contabilidad.md` | Lo que dejó por confirmar CU-9. Hoy solo mira el mes de la apertura (`servidor/src/modulos/contabilidad/aplicacion/casos-uso/apertura/cancelar-aperturas.ts:51-52`), y los meses se cierran en orden solo dentro del mismo ejercicio (`servidor/src/modulos/contabilidad/infraestructura/persistencia/periodos-del-cierre.drizzle.ts:69-77`). Con inicio el 01/12/2026, diciembre abierto y enero cerrado, la carga se reabre y cambian los saldos con que se cerró enero; con (a), también los de ciclos con cargos |
+| **EM-2.14.** Empresas audita el cambio de la fecha de inicio | `diseno-em2-cierre-de-la-carga.md` §9 | `diseno-u8-saldos-iniciales-cuentas-por-pagar.md` §6.2 lo daba por hecho, pero el código solo audita cerrar y reabrir la carga. De esa fecha dependen los saldos de todos los módulos y, con la regla del punto 4, también lo que dicen dos reportes de Cultivos |
+| **EM-2.15.** El Libro de compras avisa en la revisión del cierre cuántas compras emitidas antes del inicio hay | `diseno-em2-cierre-de-la-carga.md` §9 | Las que se volvieron anteriores al mover la fecha nunca mostraron el aviso de que podían estar en el libro del sistema anterior |
+**Lo que deben saber los otros pasos de esta serie**
+- **CU-9c:** abre con la lectura nueva. Muestra `comprasAnteriores` junto al campo del monto, propone `corteEsperado` y, con `impedimento`, muestra su mensaje en lugar del formulario.
+  Muestra los `avisos` al guardar, entre ellos `cosechas_sin_costo`. Lleva dos textos de ayuda:
+  - El ajuste que se pide al contador no toca los cultivos en proceso: va contra la existencia, el costo de ventas o el resultado. Si los tocara, el auxiliar del ciclo no se movería y
+    cada cierre de mes mostraría una diferencia.
+  - Al mover la fecha de inicio con aplicaciones o cosechas, hay que revisar también el saldo inicial de la bodega. Inventarios las rechaza antes que Cultivos, así que el mensaje de
+    Cultivos casi nunca alcanza a decirlo.
+- **CU-5g** (su diseño, punto 17): lo programa, de los dos pasos, el que se una de segundo.
+  - Su punto (a) se cambia por el tope del punto 5: el saldo no baja de lo marcado, sin depender de la clave (P-6).
+  - Su punto (b) queda: una marca vigente con `fecha` anterior a la fecha nueva cuenta en `costos_antes_de`, como un tipo más. Hay que darle nombre en `TIPOS_DE_COSTO_ANTERIOR` y sumarla al caso 20.
+  - Su punto (c) queda: la revisión del cierre lista las marcas junto con las compras anteriores.
+- **CT-ORI-h:** manda si la apertura armada traía ese costo. Para un hecho de Cultivos anterior al inicio de la **empresa**:
+  | Se anula | Partida |
+  |---|---|
+  | Antes de armar la apertura | No se pide: con la regla de la fecha, la apertura ya no lo trae |
+  | Con la apertura armada | Sí, con la fecha de la anulación |
+  | Con la apertura armada, y después se cancela y se arma otra vez | La partida de la anulación se anula, porque la apertura nueva ya no trae el costo. En los documentos de los demás módulos se conserva |
+  *Ejemplo:* saldo de Q25,000.00, labor vigente de Q800.00 del 10/01/2027 e inicio el 01/02/2027. La apertura lleva Q25,800.00. Si la labor se anula el 05/03/2027, Cultivos queda en
+  Q25,000.00 en todos los cortes, y el mayor necesita la partida por Q800.00 para quedar igual. Los hechos entre el inicio de la empresa y el de la contabilidad siguen como dice ese paso.
+  Casi no pasará, porque (b) ya no deja mover la fecha con costos vigentes; quedan los dos casos de «Lo que no cubre» (punto 6).
+#### 13. Preguntas y respuestas
+Todas tienen respuesta del representante del 2026-12-23, que está abajo. Ninguna queda abierta; `seguridad` confirmó P-7 (respuesta «P-7 cerrada», al final).
+| # | Pregunta | Respuesta | Dónde se aplicó |
+| P-1 | Al cargar o corregir el saldo de un ciclo con compras anteriores ya cargadas, ¿basta con mostrarlas o el servidor exige una confirmación, como en CU-5f? | Basta con mostrarlas. Si un cliente pide la confirmación: campo `comprasAnterioresRevisadas` y error `compras_anteriores_sin_revisar`, sin migración | Punto 5 |
+| P-2 | ¿Una cosecha en Q0.00, o la de una plantación en formación, permite cambiar el saldo? | Sí, con el aviso `cosechas_sin_costo` para la de Q0.00 | Puntos 4, 5 y 9 |
+| P-3 | ¿Lo registrado antes del inicio de la empresa y anulado después deja de contar en todos los cortes? | Sí. Si la apertura armada lo traía, su anulación lleva partida (CT-ORI-h) | Puntos 4 y 12 |
+| P-4 | ¿La lista incluye también las compras de la bolsa común y las de ciclos nacidos de una división? | Sí, las dos | Puntos 5 y 7 |
+| P-5 | ¿Se crean los pasos de Contabilidad, del Libro de compras y de Empresas? | Sí, los cinco, antes del primer cliente en producción | Punto 12 |
+| P-6 | ¿El saldo inicial puede quedar por debajo de lo marcado «ya está contado»? | No: primero se deshacen las marcas | Punto 5 |
+| P-7 | ¿Quien carga saldos y ve costos puede ver las compras de la bolsa común, aunque no tenga `cultivos.asignaciones.ver`? | Sí, con la carga abierta; `seguridad` lo confirmó (respuesta «P-7 cerrada», al final) | Punto 8 |
+#### Respuesta del representante del usuario (2026-12-23): CU-9d
+El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada se le escala. Sale de este diseño, del dictamen de `contador-guatemala` (corregir antes, con tres hallazgos medios) y de leer el código citado; el representante no ejecutó pruebas. `seguridad` opinó después y confirmó P-7.
+**CU-9d se programa cuando el diseño tenga las correcciones de los puntos 1, 2, 4 y 5.** No espera a los cinco pasos nuevos del punto 3.
+| Duda | Decisión, que es el predeterminado | Configurable por empresa |
+| P-1. Compras anteriores ya cargadas | **Basta con mostrarlas**, sin pedir confirmación | Nada |
+| P-2. Cosecha en Q0.00 o de una plantación en formación | **Permite cambiar el saldo**, con un aviso nuevo para la de Q0.00 | Nada |
+| P-3. Lo de antes del inicio de la empresa, anulado después | **Deja de contar en todos los cortes** | Nada |
+| P-4. Compras de la bolsa común y de ciclos nacidos de una división | **Entran en la lista** | Nada |
+| P-5. Los cinco pasos del punto 12 | **Se crean ya**, antes del primer cliente en producción | Nada |
+| P-6. Saldo por debajo de lo marcado «ya está contado» | **No se permite**: primero se deshacen las marcas | Aquí, nada; al marcar decide la clave de CU-5g |
+| P-7. Compras de la bolsa común a quien carga saldos | **Sí**, con la carga abierta; confirmado por `seguridad` | Quién tiene cada permiso |
+| Costos anteriores al inicio, en la revisión del cierre | **Pide motivo**, sin bloquear | Nada |
+**1. Textos y camino completo.** Se acepta la corrección del contador. «Sume su costo» duplica las compras, que se asignan otra vez, y suma las cosechas y pérdidas, que se restan. El saldo se corrige a lo que el ciclo llevaba en proceso el día anterior al inicio nuevo, sin esas compras.
+*Ejemplo, que también es una prueba nueva.* Saldo de Q25,000.00 al 31/12/2026. En enero: labor de Q800.00, insumos por Q500.00, compra de Q300.00 y una cosecha que sacó Q5,000.00. El inicio pasa al 01/02/2027. El saldo correcto al 31/01/2027 es Q21,300.00, y eso lleva la apertura. Con la compra asignada otra vez, con fecha 01/02/2027, el ciclo queda en Q21,600.00. Sumando todo quedaría en Q31,900.00.
+| Código | Texto corregido |
+| `fecha_de_inicio_con_costos_de_cultivos` | «… Elija esa fecha o una anterior. Si de verdad empieza el 01/02/2027, anule esos registros, cambie la fecha y corrija el saldo inicial de cada ciclo a lo que llevaba en proceso al 31/01/2027.» |
+| `costos_anteriores_al_inicio` | «… Antes de cerrar la carga, anúlelos y corrija el saldo inicial de sus ciclos a lo que llevaban en proceso al 31/01/2027, o corrija la fecha de inicio.» |
+| Los dos anteriores, cada frase solo si aplica | Compras: «No sume las compras: asígnelas otra vez y entrarán con fecha del 01/02/2027.» Cosechas o pérdidas: «Reste lo que ya había salido en cosechas y pérdidas.» Aplicaciones o cosechas: «Revise también el saldo inicial de la bodega.» Cierres: «reabra los ciclos cerrados», junto a «anule esos registros» |
+| El primero, si `contabilidad.fecha_de_inicio` es anterior a la fecha nueva | «La contabilidad ya empezó el 01/01/2027: antes de anular algo, hable con su contador.» Va antes de la instrucción de anular. Se prueba con la contabilidad iniciada y sin iniciar |
+| `compras_anteriores_en_bolsa_comun` | «A la bolsa común de la localidad entraron 2 compras de antes del 01/01/2027, por Q1,100.00. No las sume también en el saldo inicial.» En la revisión del cierre, la misma idea sin monto |
+| `cosechas_sin_costo`, nuevo (P-2) | «Este ciclo ya tiene 2 cosechas que entraron a la bodega en Q0.00. Para que lleven su parte del costo, anúlelas y regístrelas otra vez; si no, la diferencia se reparte al cerrar el ciclo.» |
+El camino completo queda así:
+1. Si la contabilidad ya tiene partidas, primero lo ve el contador. Si no, se sigue.
+2. Anula lo de enero (las compras vuelven a «Asignar costos») y cambia la fecha. La revisión avisa que el corte sigue al 31/12/2026.
+3. Corrige el saldo al 31/01/2027 con lo que el ciclo llevaba en proceso ese día: suma labores, insumos, pagos, rentas, depreciación y su parte de la bolsa común que no venga de compras; resta cosechas y pérdidas. Si hubo aplicaciones o cosechas, corrige también el saldo inicial de la bodega.
+4. Asigna otra vez las compras, que no van en el paso 3. CU-5f pregunta si ya están en el saldo; la respuesta es que no.
+**2. Nota para CT-ORI-h (punto 12).** Manda si la apertura armada traía ese costo. Para un hecho de Cultivos anterior al inicio de la **empresa**:
+- *Anulado antes de armar la apertura:* no se pide partida. Con la regla de la fecha, la apertura ya no lo trae.
+- *Anulado con la apertura armada:* sí se pide, con la fecha de la anulación. Ejemplo: saldo de Q25,000.00, labor vigente de Q800.00 del 10/01/2027 e inicio el 01/02/2027. La apertura lleva Q25,800.00. Si la labor se anula el 05/03/2027, Cultivos queda en Q25,000.00 en todos los cortes y el mayor, sin partida, con Q800.00 de más.
+- *Si la apertura se cancela y se arma otra vez:* esa partida se anula, porque la nueva ya no trae el costo. En los documentos de los demás módulos se conserva, como dice ese paso.
+- *Hechos entre el inicio de la empresa y el de la contabilidad:* queda la frase del diseño, «como dice ese paso». El contador escribió «se pide siempre», pero CT-ORI-h solo la pide si la anulación es del inicio contable en adelante.
+Vale para el detalle visible que CT-ORI-h deja en Cultivos y para la fila que le toque después. Se agregan a CT-ORI-h tres pruebas: anulado antes de armar, después, y con la apertura armada otra vez. Su diseño dice además qué muestra la cuadratura de un mes intermedio que siga abierto (febrero, en el ejemplo), donde se verán esos Q800.00. Casi no pasará: (b) ya no deja mover la fecha con costos vigentes.
+**3. Pasos nuevos (P-5).** Todos: pendientes, obligatorios antes del primer cliente en producción, backend; los diseña `arquitecto-de-datos` y los valida `contador-guatemala`. Van en este orden; CT-FI-b y CT-FI-c, de preferencia antes de CU-9c.
+| Paso | Qué | Depende de |
+| **CT-FI-a** (Contabilidad) | La fecha de efecto de una compra sale de su emisión y del inicio vigente, al contabilizar y al reprocesar. No mueve partidas ya hechas. Es el que más importa: sin él, una deuda puede quedar fuera de la contabilidad. Pruebas: la compra de Q896.00 del punto 12 lleva partida del 01/02/2027 (Debe gasto 800.00 e IVA crédito 96.00; Haber Proveedores 896.00), no está en la apertura al 31/01/2027 y febrero cuadra; igual con una del 10/01/2027; sin crédito fiscal, todo va al gasto | — |
+| **CT-FI-b** (Contabilidad) | Escucha `empresas.fecha_de_inicio_por_cambiar` y rechaza el cambio si ya hay partidas y su inicio no puede seguir a la fecha nueva, o si la contabilidad empieza en una fecha posterior y la nueva de la empresa la iguala o la pasa. El mensaje dice cómo salir. **Su rechazo sale antes que el de los demás módulos.** Pruebas: con partidas; sin partidas, se acepta; empresa desde el 01/01/2027, contabilidad desde el 01/02/2027 sin partidas, carga reabierta y empresa al 01/03/2027, que hoy cierra sin aviso | — |
+| **CT-FI-c** (Contabilidad) | Al reabrir la carga, rechaza si hay cualquier mes no abierto desde el de la apertura, y dice cuál. Pruebas: inicio el 01/12/2026 con diciembre abierto y enero cerrado, se rechaza; con los dos abiertos, se reabre | CT-ORI-f (mismo archivo; ya programado en su rama, sin esta regla) |
+| **EM-2.14** (Empresas) | Cambiar la fecha de inicio deja `corregir` en `empresas.cargas-iniciales`, que ya es permanente, con la fecha de antes. Sale también en el historial de la carga, que hoy filtra por acción. No pide motivo: solo se puede con la carga abierta. Pruebas: cambio aceptado, cambio rechazado, misma fecha y primera captura | — |
+| **EM-2.15** (Libro de compras) | En la revisión del cierre avisa, sin bloquear, cuántas compras emitidas antes del inicio hay, para revisar que no estén también en el libro del sistema anterior. Pruebas: ninguna, una, varias y anuladas | — |
+*Por qué Contabilidad responde de primero.* El mediador pregunta en el orden en que se registran los módulos y el primer rechazo corta. Bancos, Libro de compras, Cuentas por pagar, Activos fijos e Inventarios van antes que Contabilidad: la persona anularía todo enero y hasta entonces sabría que la contabilidad no la deja. Cómo se logra lo define el arquitecto.
+**4. Otras correcciones aceptadas**
+- **Revisión del cierre.** `costos_anteriores_al_inicio` pasa a `pide_motivo`. Es el mismo estado que (b) no deja crear, y el costo puede quedar dos veces: en el saldo y aparte. Los otros tres siguen como `aviso`, igual que los dos que ya dejó CU-9. El caso 32 se parte: con los avisos, cierra sin motivo; con este, lo pide.
+- **Qué fecha compara (b).** Un pago de Bancos, por `fecha_del_origen`; una renta cuenta también si el último día de su mes es anterior a la fecha nueva. Es la regla de CU-5f: la fecha real. Prueba: un pago del 10/01/2027 asignado con enero cerrado, que entró con fecha 01/02/2027, cuenta al pasar el inicio al 01/02/2027. Las compras quedan como están.
+- **Qué cuenta (b).** El texto dice que las pérdidas y las divisiones en Q0.00 también cuentan.
+- **`cosechas_sin_costo`.** Sale al cargar y al corregir, solo por cosechas vigentes con `valuacion = 'costo'` y costo cero; no por las de formación ni por las de solo subproductos. Sin el aviso, lo ya vendido queda sin costo hasta cerrar el ciclo, que puede caer en otro año. El caso 7 lo espera.
+- **Ayuda, en CU-9c.** El ajuste del contador no toca los cultivos en proceso: va contra la existencia, el costo de ventas o el resultado. También lo de la bodega, porque Inventarios rechaza las aplicaciones y las cosechas antes que Cultivos.
+**5. P-6: el saldo y las marcas de CU-5g.** Se rechaza la corrección que **baja** el saldo y lo deja menor que lo marcado, con el error que ya trae CU-5g (`saldo_inicial_con_compras_ya_contadas`).
+- Se comparan totales, no rubros, y las dos sumas del punto 7 de CU-5g: la del ciclo y la de su localidad.
+- Ejemplo: con Q800.00 marcados, un saldo de Q1,500.00 puede bajar a Q900.00, pero no a Q600.00.
+- No depende de `cultivos.asignaciones.ya_contado_mayor_que_el_saldo`. Esa clave decide al marcar, con la compra y el saldo a la vista, y ahí el contador ya confirmó `avisar`. Al bajar el saldo nadie vuelve a ver las marcas, y ese gasto quedaría fuera de todo sin que se note.
+- En el punto 17 de CU-5g, (a) se cambia por esta regla; (b) y (c) quedan. Lo programa el paso que se una de segundo.
+**6. Por qué, en las demás**
+- **P-1:** las compras se ven antes de escribir el monto, al guardar y al revisar el cierre, y el saldo se corrige mientras la carga siga abierta.
+- **P-3:** la apertura trae solo lo que existe, e Inventarios ya lo hace así. No cambia meses cerrados de la contabilidad: lo anulado después lleva su partida con la fecha de la anulación.
+- **P-4:** son los mismos destinos en que CU-5f pregunta.
+- **P-7:** quien carga el saldo necesita verlas para no contarlas dos veces. La lectura pide `cultivos.costos.ver`, solo da la bolsa de la localidad del ciclo, que esa persona ya ve, y no dice proveedor ni documento. CU-5f hace lo mismo al revés: muestra el saldo a quien asigna. `seguridad` lo confirma junto con lo que le falta revisar de CU-9. Si no lo acepta, quien no tenga `cultivos.asignaciones.ver` recibe solo la cantidad y el total.
+**Predeterminado, configurable y fijo.** Ninguna clave nueva. Lo fijo no lo impone una ley: son reglas para que un costo no cuente dos veces ni quede fuera, más el control de carga abierta de EM-2. Valen igual en cualquier rubro y régimen. La carga inicial se hace una vez por empresa; si un cliente pide la confirmación de P-1, el campo y el error ya están descritos y no llevan migración.
+**Diferencias y quién manda**
+| Punto | `contador-guatemala` | `arquitecto-de-datos` | Queda, y por qué |
+| Qué saldo escribir al mover la fecha | Lo que el ciclo llevaba en proceso | «Sume su costo» | El contador: lo otro da un saldo equivocado |
+| Anular un costo de antes del inicio | Depende de si la apertura armada lo traía | No se pide partida | El contador: sin partida, el mayor queda con Q800.00 de más |
+| `costos_anteriores_al_inicio` | Convendría pedir motivo; lo deja al representante | Solo aviso | Pide motivo: es un control roto, no un riesgo bajo |
+| Saldo por debajo de las marcas | No se permite | En CU-9d, no; en CU-5g, según la clave | El contador: es doble conteo. CU-5g deja a este paso la corrección del saldo |
+| Cambio de fecha con la contabilidad empezada | Contabilidad lo rechaza | Igual | Coinciden; el representante agrega que ese rechazo salga de primero |
+**Textos por corregir y pendientes**
+- Este diseño: puntos 5 a 10, 12 y 13 de CU-9d; filas CU-9d y CU-9c de §16 (en CU-9c, los avisos y la ayuda de los puntos 1 y 4).
+- Fila CT-ORI-h, en los dos diseños: la regla y las pruebas del punto 2.
+- `diseno-contabilidad.md`: filas CT-FI-a, CT-FI-b y CT-FI-c; §3.6, nota 4, remite a CT-FI-b.
+- `diseno-em2-cierre-de-la-carga.md` §9: filas EM-2.14 y EM-2.15. En `diseno-u8-saldos-iniciales-cuentas-por-pagar.md` §6.2, «se auditan en Empresas, como hoy» remite a EM-2.14.
+- Diseño de CU-5g: punto 17 (a).
+- El coordinador: bitácora de `docs/PLAN.md` y, en `docs/DONDE-QUEDAMOS.md`, los cinco pasos en lo obligatorio antes del primer cliente.
+- `contador-guatemala`, sin frenar: cotejar con el texto oficial el Código de Comercio (art. 373) y la NIIF para las Pymes (10.21 y sección 35). Mientras tanto no se citan en pantalla.
+**No se escala al dueño:** no hay gasto, nada es irreversible, no cambia una decisión suya y no hay desacuerdo legal entre los especialistas.
+### CU-9d hecho (2026-12-23, servidor)
+Cuatro commits. Migración `0064_cu9d_saldo_inicial_y_fecha_de_inicio`: solo funciones, con el SQL del punto 4. Sin tablas,
+permisos ni claves de configuración nuevas.
+**Qué se programó**
+- **Regla de la fecha:** `cultivos.fecha_para_saldos` en la apertura (`saldos_de_auxiliares`), en los reportes «Movimiento de
+  activos biológicos» y «Cultivos en proceso» y en el costeo de cosechas y pérdidas.
+- **(a)** `saldo_inicial_con_costo_salido` reemplaza a `saldo_inicial_con_movimientos`; `GET /cultivos/ciclos/:cicloId/saldo-inicial`;
+  cargar y corregir responden además `avisos` y `comprasAnteriores`; el Excel de ciclos avisa del corte y de la bolsa común
+  una vez por ciclo. La clasificación de cada origen del auxiliar está en `dominio/costo-salido-del-ciclo.ts` y una prueba
+  falla si aparece uno sin clasificar.
+- **(b)** `fecha_de_inicio_con_costos_de_cultivos`, con `cantidad`, `primera` y `porTipo`, y la frase del contador.
+- **(c)** `costos_anteriores_al_inicio` (pide motivo), `compras_anteriores_en_ciclo_con_saldo`,
+  `compras_anteriores_en_bolsa_comun`, `corte_distinto_del_dia_anterior` y sus `_sin_nombrar`; textos con `dd/mm/aaaa` y sin
+  repetir el nombre del registro.
+- **CU-5f todavía no está programado.** Por eso no había `faltaCargarlo` que quitar y la asignación sigue rechazando una
+  compra anterior al inicio: una compra anterior cargada aparte solo puede existir cuando entre CU-5f. Las pruebas la simulan
+  cambiando `fecha_del_origen` en la base. Una compra asignada antes de mover la fecha cuenta en (b) por su `fecha`.
+- Las firmas de las funciones se comprueban en `funciones-de-la-carga-inicial.prueba.ts` y no en
+  `privilegios-de-cultivos.prueba.ts`, que pasaba del máximo de líneas.
+**Pendientes**
+- **Al unir CU-5f:** correr el caso 15 (saldo y asignación a la vez) y el último tramo del 38 (asignar otra vez la compra
+  con «No, faltaba», con fecha 01/02/2027, hasta que el ciclo quede en Q21,600.00); quitar
+  `faltaCargarlo` de su servidor y su cliente si CU-5f lo trae; y quitar de `asignarCompraAnterior`
+  (`pruebas-api/soporte/escenario-de-costos-con-saldo.ts`) el cambio directo en la base.
+- **Casos sin prueba propia:** 8, 10 y 11 por la API (la pérdida, los ciclos cerrados y la carga cerrada tienen prueba de
+  unidad), 22 (primera captura, por la ruta) y 26 (lo cuida Activos fijos).
+- **Con CU-5g** (no está en la base): el tope del punto 5 y los casos 35 a 37 los programa CU-5g.
+- **P-7, cerrada:** `seguridad` la confirmó el 2026-12-23 (respuesta «P-7 cerrada», al final).
+- **Cliente:** CU-9c (lectura nueva, avisos y ayuda del punto 12). Hoy el cliente no usa el código que se quitó. En CU-9d
+  solo cambió la ventana de la empresa: `fecha_de_inicio_con_costos_de_cultivos` queda marcado en el campo de la fecha. La
+  revisión del cierre y la ventana de importación ya muestran los hallazgos y avisos nuevos sin cambios.
+- Los cinco pasos del punto 12: CT-FI-a, CT-FI-b, CT-FI-c, EM-2.14 y EM-2.15.
+#### Respuesta del representante del usuario (2026-12-23): hallazgos de la revisión de CU-9d
+El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada se le escala. Sale de leer el diseño, parte del código y los dictámenes de abajo; el representante no ejecutó pruebas.
+**Ya se unió:** `seguridad` confirmó P-7 (respuesta «P-7 cerrada», al final) y las pruebas de los puntos 3 y 4 están escritas.
+| Pregunta | Decisión (predeterminado) | Configurable por empresa | Estado |
+| P-7, producto: ¿quien carga saldos y ve costos ve las compras anteriores de la bolsa común sin `cultivos.asignaciones.ver`? | **Sí**, como está programado | Quién tiene cada permiso, por roles y permisos directos. Ninguna clave nueva | Decidida |
+| P-7, seguridad | Confirmada (respuesta «P-7 cerrada», al final) | — | Decidida |
+| ¿Se sigue mostrando ese detalle con la carga cerrada? | **Cambió:** solo la cantidad y el total (respuesta «P-7 cerrada», al final, punto 2) | Nada | Decidida; en CU-9c |
+| ¿Dónde se prueba el caso 38? | Se parte entre CU-9d y CU-5f | No aplica | Decidida |
+**1. P-7**
+- **Por qué sí:** sin ver esas compras, quien escribe el saldo puede contarlas dos veces, y ese error pasa a la apertura contable. Es la misma respuesta de P-7 de este día.
+- **No contradice CU-P20 = a:** la lectura da número y año de la asignación, fechas, rubro, monto y destino. No da proveedor, número de factura ni enlace al documento. Si un paso posterior los agrega, debe exigir `libro-de-compras.documentos.ver`.
+- **La confirmación de `seguridad` sigue pendiente.** El dictamen de `arquitecto-de-datos` y esta respuesta no la reemplazan. Cuando llegue se anota aquí.
+- **Si `seguridad` lo acepta,** no se cambia código por este punto.
+- **Si no lo acepta,** se programa la alternativa del punto 8, ya aprobada como producto, con estas precisiones de `arquitecto-de-datos`:
+  - El recorte va en el caso de uso, según `cultivos.asignaciones.ver`, y no en la RLS.
+  - Se aplica igual al leer, al cargar y al corregir.
+  - La cantidad y el total se calculan antes de quitar las filas de destino `bolsa`, para que no desaparezca `compras_anteriores_en_bolsa_comun`.
+  - Las filas de destino `ciclo` se conservan.
+  - No lleva migración ni permiso nuevo, ni cambia el Excel o la revisión del cierre.
+- **Fijo:** nunca se quitan también la cantidad y el total. No lo impone una ley: sin ellos, el saldo se carga a ciegas y el mismo costo puede contar dos veces, en cualquier rubro o régimen.
+**2. Detalle de la bolsa con la carga cerrada**
+- **Predeterminado:** se deja como está. Es más simple, sirve para consultar y exige los mismos dos permisos.
+- **Si `seguridad` prefiere el mínimo privilegio,** queda aprobado desde ahora: con la carga cerrada, quien no tenga `cultivos.asignaciones.ver` recibe solo la cantidad y el total. Con la carga abierta el detalle sale siempre, aunque haya otro impedimento, salvo que `seguridad` no acepte P-7; en ese caso manda la alternativa del punto 1.
+**3. Pruebas que faltan de reglas ya decididas.** No abren preguntas de producto y se escriben antes de unir:
+- **Caso 19, en `aLaFecha`:** saldo de Q25,000.00, un cargo anterior al inicio nuevo anulado después, y una cosecha o una pérdida con fecha entre el inicio nuevo y esa anulación, costeada sin ese cargo.
+- **Caso 27:** la compra anulada y la del 05/01/2027 no cuentan.
+- **Caso 28:** sale el ciclo sin saldo nacido de una división en una localidad con saldos; no sale la bolsa común de una localidad sin saldos.
+- **Caso 29:** el corte distinto en un ciclo cerrado.
+- **Caso 32:** con solo avisos, la carga cierra sin motivo. Solo `costos_anteriores_al_inicio` lo pide.
+Por qué antes de unir: cuidan con cuánto costo entra una cosecha a la bodega y qué se le avisa a quien cierra la carga.
+**4. Caso 38: se parte**
+- **En CU-9d, antes de unir:**
+  - Con saldo de Q25,000.00, labor, aplicación, compra y cosecha del primer mes, Inventarios rechaza primero la fecha nueva.
+  - Sin la aplicación ni la cosecha, y sin sus movimientos de bodega en el período, rechaza Cultivos.
+  - Con todo anulado, la fecha se acepta.
+  - El saldo se corrige a Q21,300.00 sin avisos, y la apertura al 31/01/2027 lleva Q21,300.00.
+- **En CU-5f:** asignar otra vez la compra con «No, faltaba», con fecha 01/02/2027, hasta que el ciclo quede en Q21,600.00; y el caso 15.
+- **Por qué:** la fila CU-9d nombra esta prueba de forma expresa y es el camino real de quien se equivocó de fecha de inicio. Solo el último paso depende de código que todavía no existe.
+**Dictámenes**
+- **`arquitecto-de-datos`:** favorable a P-7 en datos y RLS; aclara que no reemplaza a `seguridad`. No ve fuga entre empresas ni entre localidades: `cultivos.asignaciones` tiene política por empresa y otra, restrictiva, por localidad; el ciclo se comprueba antes (404) y la localidad sale del ciclo, no de la solicitud. Los índices actuales alcanzan y no hace falta migración. Deja a `seguridad` el detalle con la carga cerrada. Sobre las pruebas que faltan, nada de su materia.
+- **`representante-del-usuario`:** P-7 se mantiene como producto, con la condición de no mostrar proveedor ni factura; no reemplaza a `seguridad`. El caso 38 se parte. Los hallazgos de pruebas no cambian ninguna decisión.
+- **`seguridad`:** la confirmó después (respuesta «P-7 cerrada», al final).
+**Textos por corregir**
+- Fila CU-5f de §16: agregar los casos 15 y 38 (último tramo), si no están.
+- «CU-9d hecho», pendientes: quitar los casos de los puntos 3 y 4 cuando tengan prueba, y dejar en CU-5f solo el último tramo del 38 y el caso 15.
+- Fila CU-9d, encabezado del diseño, punto 8 y tabla de preguntas (P-7): cambiar «`seguridad` confirma P-7 antes de unir» solo cuando exista su dictamen.
+**No se escala al dueño:** no hay gasto, nada es irreversible, no cambia una decisión suya y los especialistas que opinaron no se contradicen.
+**Pruebas escritas (2026-12-23).** Caso 19 en el costeo: `cultivos-costeo-a-la-fecha-de-inicio.api.prueba.ts` (con la regla
+quitada del costeo da Q25,800.00). Casos 27 a 29: `cultivos/pruebas/revision-de-saldos-iniciales.prueba.ts` (el 27,
+además, por la API). Caso 32, y la lectura sin proveedor ni factura con la carga abierta y cerrada:
+`cultivos-carga-inicial-revision.api.prueba.ts`. Caso 38 hasta corregir el saldo:
+`cultivos-fecha-de-inicio-camino-completo.api.prueba.ts`, con las fechas del escenario de costos (la empresa pasa del
+01/07/2026 al 01/08/2026 y la apertura es al 31/07/2026). `seguridad` ya confirmó P-7 (respuesta «P-7 cerrada», al final).
+
+#### Respuesta del representante del usuario (2026-12-23): P-7 cerrada con el dictamen de `seguridad`
+
+El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada se le escala. Sale de leer el diseño, el código de la rama y los dictámenes de abajo; el representante no ejecutó pruebas.
+
+**P-7 ya no frena la unión de CU-9d.** `seguridad` la confirmó el 2026-12-23 sobre bae880a8. Su dictamen estaba en las notas del coordinador (`herramientas/al-unir/cu-9d.md`) y no se había anotado aquí; por eso la revisión no lo encontró.
+
+| Pregunta | Decisión (predeterminado) | Configurable por empresa | Estado |
+|---|---|---|---|
+| P-7, carga abierta: ¿quien tiene `cultivos.costos.ver` y `cultivos.ciclos.cargar-saldo-inicial`, sin `cultivos.asignaciones.ver`, ve el detalle de las compras anteriores de la bolsa común de la localidad del ciclo? | **Sí**, como está programado | Quién tiene cada permiso, por roles y permisos directos. Ninguna clave nueva | Decidida; confirmada por `seguridad` |
+| ¿Y con la carga cerrada? | **Solo la cantidad y el total**, para todos. Reemplaza el «Sí» de la respuesta anterior | Nada | Decidida; se programa en CU-9c |
+| ¿Frena la unión de CU-9d? | **No** | No aplica | Decidida |
+
+**1. Con la carga abierta**
+
+- Sin ver esas compras, quien escribe el saldo puede contarlas dos veces, y ese error pasa a la apertura contable.
+- No contradice CU-P20 = a: la respuesta da número y año de la asignación, destino, fechas, rubro y monto. No da proveedor, número de factura ni enlace al documento. Si un paso posterior los agrega, debe exigir `libro-de-compras.documentos.ver`.
+
+**2. Con la carga cerrada (en CU-9c, servidor y pantalla)**
+
+- `GET /cultivos/ciclos/:cicloId/saldo-inicial` no entrega la lista a nadie. Entrega la cantidad y el total, separados por destino (ciclo y bolsa común), calculados antes de quitar las filas.
+- **Por qué:** lo pide `seguridad`, y la respuesta anterior ya aceptaba un recorte. El saldo ya no se puede cambiar, así que el detalle no evita ningún error. Quien lo necesite lo ve en las asignaciones, con `cultivos.asignaciones.ver`.
+- **Precisión sobre lo que propone `seguridad`** (lista vacía): se agregan la cantidad y el total, porque una lista vacía sola haría creer que no hubo compras anteriores. Es menos de lo que `seguridad` ya aceptó mostrar; lo comprueba al revisar CU-9c.
+- Vale para todos y no según `cultivos.asignaciones.ver`: es una sola regla, más simple de programar y de probar.
+- La prueba de `cultivos-carga-inicial-revision.api.prueba.ts` que hoy espera las compras con la carga cerrada se cambia en ese paso.
+- Mientras tanto, la lectura queda como está programada.
+
+**3. Predeterminado, configurable y fijo**
+
+- **Configurable:** solo quién tiene cada permiso.
+- **Fijo:** la cantidad y el total nunca se quitan, y el detalle no sale con la carga cerrada. No lo impone una ley: lo primero evita que el saldo se cargue a ciegas; lo segundo es mínimo privilegio. Valen igual en cualquier rubro y régimen.
+
+**4. Pendientes que no frenan la unión**
+
+| Pendiente | Paso |
+|---|---|
+| Prueba en `cultivos-carga-inicial-con-cargos.api.prueba.ts`: usuario con solo los dos permisos y la localidad A, con compras anteriores en las bolsas de A y de B. Leer y cargar responden 200 y dan solo la de A, con las llaves exactas `asignacionId`, `anio`, `numero`, `destino`, `fechaDelOrigen`, `fecha`, `rubroId`, `rubroNombre` y `monto`; `GET /cultivos/asignaciones` y su ficha responden 403; sin `cultivos.costos.ver`, 403 | Antes de unir CU-5f o CU-9c, el que llegue primero |
+| El punto 2 de esta respuesta, con su prueba | CU-9c |
+| Descripción del permiso `cultivos.ciclos.cargar-saldo-inicial`: «Cargar el costo acumulado de los ciclos al corte de la carga inicial (crea costo sin documento y muestra las compras anteriores de la bolsa común de su localidad)» | CU-9c |
+| Decidir si los cierres guardados ocultan también los nombres de ciclos y localidades que quien consulta no ve | Empresas, «filtro de cifras de los cierres guardados» |
+
+**5. Comprobación del coordinador antes de unir**
+
+El dictamen es sobre bae880a8 y la rama tiene dos commits posteriores (b91448f9, pruebas; 8f68d00d, documentos). Comprobar con `git diff --stat bae880a8 8f68d00d` que no tocan la migración 0062, `referencias-de-saldo-inicial.drizzle.ts` ni las rutas de carga inicial. Si alguno cambió, `seguridad` vuelve a mirar antes de unir.
+
+**Dictámenes**
+
+- **`seguridad` (2026-12-23, sobre bae880a8): confirma P-7; nada impide unir.**
+  - La consulta corre con la RLS de empresa y de localidad, y la localidad sale del ciclo, no de la solicitud. No se ve proveedor, documento ni observaciones.
+  - Las funciones `security definer` de la 0062 se limitan a la empresa activa, llevan `search_path` vacío y PUBLIC no las ejecuta. Entre localidades, las nuevas solo cruzan conteos y fechas, sin montos ni nombres.
+  - Lo comprobó en la base de pruebas, en solo lectura y con `arrancar_app`: con otra empresa no devuelven nada, y un usuario sin localidades no ve asignaciones ni ciclos.
+  - No ejecutó una respuesta con compras de bolsa de dos localidades; de ahí la prueba del punto 4.
+  - Deja para después los cuatro pendientes del punto 4.
+- **`arquitecto-de-datos`: favorable en datos y RLS, sin cambios.** `cultivos.asignaciones` tiene política por empresa y por localidad; los índices alcanzan y no hace falta migración. Aclara que su texto no reemplaza a `seguridad`. Pide que el recorte vaya en el caso de uso y no en la RLS, y que no quede una lista vacía sin la cantidad y el total. El punto 2 sigue las dos cosas.
+- **`representante-del-usuario` (respuesta anterior de este día):** P-7 se mantiene como producto. Cambia solo el detalle con la carga cerrada, por el dictamen de `seguridad`.
+
+**Textos por corregir**
+
+- Este diseño: quitar «`seguridad` confirma P-7 antes de unir» y lo que diga que falta su dictamen, y remitir a esta respuesta. Está en la fila CU-9d de §16, el encabezado del diseño de CU-9d, el punto 8, la introducción y la fila P-7 de la tabla de preguntas, las dos respuestas anteriores del representante, los pendientes de «CU-9d hecho» y el final de «Pruebas escritas».
+- Respuesta a los hallazgos de la revisión de CU-9d, punto 2 y su fila de la tabla: remitir al punto 2 de esta.
+- Fila CU-9c de §16: agregar el punto 2 y la descripción del permiso, con su parte de servidor. Filas CU-5f y CU-9c: la prueba del punto 4.
+- `docs/PLAN.md`, bitácora de CU-9d: `seguridad` ya confirmó P-7.
+
+**No se escala al dueño:** no hay gasto, nada es irreversible, no cambia una decisión suya y los especialistas no se contradicen.
