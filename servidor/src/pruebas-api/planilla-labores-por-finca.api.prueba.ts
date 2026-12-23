@@ -15,6 +15,8 @@ let sur: string;
 let formaId: string;
 
 const HOY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guatemala' }).format(Date.now());
+const fecha = (dias: number) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guatemala' }).format(Date.now() + dias * 86_400_000);
 const precio = (cambios: Record<string, unknown>) => ({
   formaDeLaborId: formaId,
   localidadId: null,
@@ -42,8 +44,8 @@ async function crearFinca(codigo: string): Promise<string> {
   return creada.cuerpo.id as string;
 }
 
-async function crearForma(): Promise<string> {
-  const labor = { nombre: 'Corte por finca', destinoDelCosto: null, actividad: 'agricola' };
+async function crearForma(nombre = 'Corte por finca'): Promise<string> {
+  const labor = { nombre, destinoDelCosto: null, actividad: 'agricola' };
   const creada = await cuenta.propietario.post(LABORES, labor);
   const forma = { forma: 'destajo', unidad: 'caja' };
   const conFormas = await cuenta.propietario.post(`${LABORES}/${creada.cuerpo.id}/formas`, forma);
@@ -94,5 +96,39 @@ describe('precios por finca', () => {
     expect((await cuenta.propietario.get(PRECIOS)).cuerpo).toContainEqual(
       expect.objectContaining({ id: puesto.id, estado: 'vigente' }),
     );
+  });
+
+  it('un general que haría bajar después a una finca se rechaza, con el código, el mensaje y los datos', async () => {
+    formaId = await crearForma('Alza');
+    expect((await cuenta.propietario.post(PRECIOS, precio({ precio: '10' }))).estado).toBe(201);
+    const desde = fecha(20);
+    const deSur = await cuenta.propietario.post(
+      PRECIOS,
+      precio({ precio: '12', localidadId: sur, vigenteDesde: desde }),
+    );
+    expect(deSur.estado).toBe(201);
+    const rechazo = await cuenta.propietario.post(PRECIOS, precio({ precio: '15', vigenteDesde: fecha(10) }));
+
+    expect(rechazo.estado).toBe(422);
+    expect(rechazo.cuerpo.error).toMatchObject({
+      codigo: 'precio_posterior_menor',
+      detalles: { fincas: [{ localidadId: sur, finca: 'Finca ANU-2', precio: '12.0000', desde }] },
+    });
+    expect(rechazo.cuerpo.error.mensaje).toContain('Finca ANU-2 bajaría de Q15.00 a Q12.00');
+  });
+
+  it('quien solo anula no recibe la cifra, y el motivo pide al menos 10 letras', async () => {
+    formaId = await crearForma('Anulada');
+    const puesto = (await cuenta.propietario.post(PRECIOS, precio({ precio: '14' }))).cuerpo.precio;
+    const anulador = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Solo',
+      apellidos: 'Anula',
+      permisos: ['planilla.precios-de-labor.anular'],
+    });
+    const corto = await anulador.post(`${PRECIOS}/${puesto.id}/anular`, { motivo: 'error' });
+    const anulado = await anulador.post(`${PRECIOS}/${puesto.id}/anular`, { motivo: 'mal escrito' });
+
+    expect(corto.estado).toBe(400);
+    expect(anulado.cuerpo).toMatchObject({ estado: 'anulado', precio: null });
   });
 });

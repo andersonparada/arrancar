@@ -354,8 +354,12 @@ general con la misma regla. Lo resuelve **una** consulta para todas las formas d
 **Reglas al agregar**
 - Subir: desde cualquier fecha posterior a lo ya anotado con precio. Bajar: solo desde hoy, con motivo; si no hay fecha de
   acuerdo, guarda y avisa.
-- **Qué es bajar:** se compara con el precio que regía **para esa finca**, incluido el general. Un precio de finca menor que el general es
-  una baja. También lo es una forma nueva de la misma labor y unidad con precio menor que otra que se inactivó: pide el mismo motivo.
+- **Qué es bajar:** es rebaja si a esa finca se le paga menos de lo que ya se le paga **o de lo que alcanzaría a cobrar**. Se mira la
+  línea de precios de cada finca: el general hasta su primer precio propio y, desde ahí, los propios. Un precio con fecha futura se compara
+  con lo que rige **la víspera**; uno desde hoy o hacia atrás, con lo que rige en su fecha y los generales que empezaron después, hasta hoy.
+  Un general futuro que no le llegará a la finca solo se avisa. No se guarda, ni se anula, nada que deje a una finca con una baja sin
+  motivo (`precio_posterior_menor`). También es rebaja una forma nueva de la misma labor y unidad con precio menor que otra que se inactivó.
+  Detalle: «Respuesta del representante del usuario (2026-12-23): precio de finca frente a un alza general», al final.
 - Si ya hay renglones con precio en esa forma y finca desde la fecha pedida (`ultimo_dia_con_precio`, sobre toda la empresa), se rechaza y
   se propone el día siguiente al último anotado. Aplicar un alza hacia atrás es PL-DIA-15.
 - **Completa lo pendiente:** en la misma transacción pone el precio y crea las novedades de los renglones sin precio (§8.4).
@@ -1598,14 +1602,19 @@ Migraciones Planilla `0102` (las tres tablas) y `0103` (funciones, disparador, p
 - Una forma **con precios** tampoco cambia de forma, unidad ni «usa el jornal» (`forma_de_labor_con_precios`), aunque nadie la haya usado: el precio por caja
   pasaría a ser por quintal.
 - Dos cambios de precio a la vez: la forma se toma (`for update`) antes de medirlos.
-- No se admite poner antes un precio mayor que uno ya cargado para después sin motivo (`precio_posterior_menor`): lo convertiría en una rebaja sin motivo.
+- No se admite poner antes un precio mayor que el **siguiente** del mismo destino si ese no tiene motivo (`precio_posterior_menor`): lo
+  convertiría en una rebaja sin motivo. Al poner un general se revisa además el primer precio propio de cada finca, y anular un precio repite
+  la revisión.
 - Motivo y fecha del acuerdo se guardan solo en las rebajas. El motivo va de 10 a 300 letras.
 - La «forma nueva más barata que la que se inactivó» compara formas de la misma labor, forma y unidad, y vale para cada finca y fecha en que la nueva no
   tenga un precio propio que rija. Un precio general se mide también contra los de finca de la inactivada, y a la inactivada se la mira desde hoy aunque el
   precio nuevo se ponga hacia atrás.
-- Un precio de finca es rebaja también si es menor que un general que le taparía: el que empieza después de su fecha y antes del siguiente precio propio de
-  esa finca (puesto hacia atrás, el que rige hoy; hacia adelante, un alza ya cargada). La auditoría guarda el mayor. Queda por confirmar con el representante
-  del usuario si el alza futura debería solo avisar.
+- Precio de finca frente a un alza general: ver la respuesta del representante al final. La auditoría guarda como `precioAnterior` el precio
+  comparado, con su fecha y si era general, y aparte los generales que no le llegan a la finca.
+- La unidad de una forma sustituida se compara sin tildes, como `core.nombre_normalizado`, y también cuentan las alzas que la inactivada
+  dejó cargadas para después.
+- La labor se toma siempre antes que la forma, en todos los casos de uso.
+- Sin `montos.ver` ni `precios-de-labor.ver`, poner y anular devuelven `precio: null`. El motivo de anulación pide al menos 10 letras.
 - Poner o anular el precio de una finca pide tenerla asignada (404 si no); el general no.
 - «Precios que ya no alcanzan» da una fila por precio corto, con el primer día en que lo es; revisa hoy, los cambios del mínimo y los inicios de cada precio.
 - El mínimo de un aviso es el de la actividad de la labor (o la predeterminada de la empresa) en la finca del precio; para el general, el mayor de las
@@ -1920,3 +1929,69 @@ No se recortan el motor de pago, los complementos, el piso de la hora extra ni l
 
 **4. Sin prisa: ¿el plátano que dura más de 3 años viene propuesto como plantación?** El contador lo recomienda (estudio 7), pero cambia su respuesta CU-P27, donde aceptó «ciclo productivo» para plátano.
 - *Recomiendo:* sí, antes del primer cliente de plátano. Cada empresa puede cambiarlo.
+
+---
+
+### Respuesta del representante del usuario (2026-12-23): precio de finca frente a un alza general (PL-DIA-3, §5.3 y L5)
+
+**Pregunta.** Un precio de finca que sube lo que hoy se paga ahí, pero es menor que un general ya cargado para después, ¿pide motivo o solo avisa? Y al revés: ¿se rechaza un general mayor cuando una finca ya tiene para después un precio propio menor y sin motivo?
+
+**Decisión.** Es rebaja si a esa finca se le paga menos de lo que ya se le paga **o de lo que alcanzaría a cobrar**. Se mira la línea de precios de cada finca: el general hasta su primer precio propio y, desde ahí, los propios.
+
+| Caso | Qué hace |
+|---|---|
+| Precio de finca que sube, menor que un general futuro que empieza el mismo día o después | Guarda **con aviso**, sin motivo; no es rebaja |
+| Precio de finca menor que el que regirá la víspera de su inicio | Pide motivo |
+| General mayor, y el primer precio propio de la finca empieza **después**, es menor y no tiene motivo | **Rechaza** (`precio_posterior_menor`) y no guarda nada |
+| General mayor, y la finca ya tiene precio propio menor desde ese día o antes | Guarda **con aviso** |
+| Anular un precio dejaría al siguiente como rebaja sin motivo | **Rechaza** |
+
+**Reglas**
+
+1. Precio con fecha futura: se compara con lo que rige para la finca **el día anterior** a su inicio. Si no rige nada, con las formas inactivadas que sustituye, como hasta ahora.
+2. Precio desde hoy o hacia atrás: se compara con lo que rige en su fecha y con los generales que empezaron después de ella, hasta hoy inclusive.
+3. Un general que empieza después de hoy, el mismo día del precio de finca o más tarde, no es referencia. Si es mayor y empieza antes del siguiente precio propio, solo se avisa.
+4. Al poner un general se revisa cada finca cuyo **primer** precio propio empieza después. Se rechaza si el general nuevo es el que regiría la víspera, el propio es menor y no tiene motivo. Si hay otro general en medio, cuenta ese.
+5. Entre precios del mismo destino, la revisión de `precio_posterior_menor` mira solo el **siguiente**, no cualquiera posterior.
+6. Al anular se repite la revisión sobre el precio que sigue en cada finca afectada, también cuando se anula un general.
+7. La auditoría guarda como `precioAnterior` el precio realmente comparado, con su fecha y si era general o de finca. El general futuro que no le llega a la finca se anota aparte.
+8. Se conserva el aviso de rebaja sin acuerdo firmado: el motivo que escribe la oficina no sustituye el acuerdo del trabajador.
+
+**Orden de escritura.** Con fechas futuras, el orden no cambia el resultado final. Un paso intermedio sí puede rechazarse si en ese momento crea una baja; se resuelve escribiendo antes el precio que falta. Única excepción, aceptada: un general que **ya empezó a regir** cuenta como referencia. Por eso, con fecha de hoy o anterior, poner primero el general y luego el de finca puede pedir motivo o rechazarse, y al revés solo avisar.
+
+**Mensajes.** Siempre dicen finca, precio, fecha y si es general. Si son varias fincas, se nombran todas.
+
+| Caso | Texto |
+|---|---|
+| Falta el motivo | «Sur baja de Q15.00 (precio general desde el 01/01/2027) a Q12.00 desde el 15/01/2027: escriba el motivo de la rebaja (de 10 a 300 letras).» |
+| Aviso al poner el de finca | «Sur queda en Q12.00: el precio general de Q15.00 desde el 01/01/2027 no le aplicará. Si ya se lo ofreció a esa gente o hace el mismo trabajo que las demás fincas, revíselo.» |
+| Aviso al poner el general | «Este precio general no cambia el de Sur, que tiene uno propio de Q12.00 desde el 23/12/2026.» |
+| Rechazo del general | «Con este precio general, Sur bajaría de Q15.00 a Q12.00 el 15/01/2027, y ese precio no tiene motivo. Si Sur no va a cobrar Q15.00, póngale antes su precio propio desde el 01/01/2027. Si sí lo va a cobrar, anule el de Q12.00, ponga el general y vuelva a poner el de Sur con su motivo.» |
+| Rechazo al anular | «Si anula este precio, Sur bajaría de Q15.00 (precio general desde el 01/01/2027) a Q13.00 el 15/01/2027, y ese precio no tiene motivo. Anule primero el de Q13.00 y, después de anular este, vuelva a ponerlo con su motivo.» |
+| Rebaja hacia atrás | «Sur ya tiene Q15.00 (precio general desde el 23/12/2026): solo se baja desde hoy en adelante.» |
+
+A quien no tiene asignada la finca se le dice «una finca que usted no tiene asignada», sin nombre ni precio, y que pida el cambio a quien la tenga. Los montos salen solo con `montos.ver` o `precios-de-labor.ver`.
+
+**Por qué.**
+- L5 pide motivo cuando se baja. Pasar de Q10 a Q12 no es bajar, y anotarlo como rebaja dejaría una constancia falsa que se puede usar contra la empresa.
+- Aceptar el general en el orden inverso dejaría una rebaja real sin constancia.
+- Criterio del dueño: aviso cuando el riesgo es bajo, bloqueo cuando se rompe un control.
+
+**Sin interruptor por empresa.** Es la definición de rebaja, no una práctica que cambie entre empresas, y apagar el rechazo sería apagar L5. El dueño puede cambiarlo después.
+
+**Resumen del dictamen** (abogado-laboral-guatemala, 2026-12-23: correcto con ajustes)
+- **Ley:** las retribuciones no se alteran fundamental o permanentemente sin acuerdo expreso o autorización del Ministerio de Trabajo (CT art. 20). La falta del contrato hace presumir cierto lo que diga el trabajador, salvo prueba en contrario (art. 30). A trabajo igual, salario igual en la misma empresa (art. 89). Ni motivo ni acuerdo validan un pago bajo el mínimo (arts. 12 y 103).
+- **Opinión:** un precio futuro solo cargado en el sistema, sin comunicarlo, no es todavía condición de trabajo. Si ya se ofreció, puede reclamarse; por eso el aviso lo menciona. Aplicar el art. 89 entre fincas también es opinión.
+- **Pendiente:** cotejar las citas con el texto oficial vigente; se leyeron extractos de una edición anotada de 2008.
+
+**Pruebas que se piden**
+- Las del dictamen, con estos cambios: `precios-por-finca.prueba.ts:125` pasa a aviso con Q10 como anterior; `:149` pasa a aviso y se agrega Sur Q8, que sí pide motivo.
+- Una de API para el rechazo del general, con código, mensaje y datos.
+- Anular un precio de finca y anular un general, cuando cada uno deja una rebaja sin motivo.
+- El mensaje sin permiso de montos y con una finca no asignada.
+- Permutaciones con fechas futuras: (a) ningún orden termina con una baja sin motivo; (b) un juego sin bajas llega en todos los órdenes a las mismas filas vigentes, con motivo nulo, **reintentando lo rechazado**. No se exige que cada escritura se acepte a la primera. Ejemplo: general Q10 vigente, general Q15 desde el 5-ene, Sur Q11 desde el 1-ene y Sur Q13 desde el 15-ene.
+- Un precio posterior que no es el siguiente no causa rechazo: general Q12 con motivo desde el 5-ene y Q13 desde el 10-ene, y se agrega Q15 desde el 1-ene.
+
+**Cambios en este documento:** §5.3 («Qué es bajar») y §19.3 (lo de `precio_posterior_menor` y lo del general que le taparía, que deja de estar por confirmar). Sin tablas ni columnas nuevas. Entra en PL-DIA-3, antes de unir.
+
+**Estado:** decidida; no se escala.

@@ -56,7 +56,9 @@ export const esquemaPrecio = z.strictObject({
   acuerdoFirmadoEn: fechaOpcional(),
 });
 
-export const esquemaAnulacionDePrecio = z.object({ motivo: textoObligatorio(300) });
+export const esquemaAnulacionDePrecio = z.object({
+  motivo: textoObligatorio(300).refine((valor) => valor.length >= 10, 'Explique el motivo con al menos 10 letras.'),
+});
 export const esquemaParamsLabor = z.object({ laborId: z.uuid() });
 export const esquemaParamsForma = z.object({ laborId: z.uuid(), formaId: z.uuid() });
 export const esquemaParamsPrecio = z.object({ precioId: z.uuid() });

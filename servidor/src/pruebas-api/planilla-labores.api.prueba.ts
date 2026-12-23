@@ -134,7 +134,7 @@ describe('labores y formas de pago por API', () => {
     expect((await ajeno.get(`${LABORES}/${laborId}`)).estado).toBe(404);
     expect((await ajeno.post(`${LABORES}/${laborId}/formas`, forma())).estado).toBe(404);
     expect((await ajeno.post(PRECIOS, precio(formaId))).estado).toBe(404);
-    expect((await ajeno.post(`${PRECIOS}/${puesto.id}/anular`, { motivo: 'no es mío' })).estado).toBe(404);
+    expect((await ajeno.post(`${PRECIOS}/${puesto.id}/anular`, { motivo: 'no es de mi cuenta' })).estado).toBe(404);
     expect((await ajeno.get(PRECIOS)).cuerpo).toEqual([]);
     expect((await ajeno.get(LABORES)).cuerpo).toEqual([]);
   });

@@ -1,5 +1,6 @@
 import type { FormaDePagoDeLabor } from './datos-de-labor.js';
-import { enDiezmilesimas } from './reglas-de-precio.js';
+import { enDiezmilesimas, type PrecioVigente } from './reglas-de-precio.js';
+import { enQuetzales, fechaLegible, type RelatoDePrecios } from './relato-de-precios.js';
 
 export interface AvisoDeLabor {
   codigo: string;
@@ -40,12 +41,6 @@ const enPalabras = (unidad: string, cuantas: bigint) => {
   return /[aeiouáéíóú]$/i.test(unidad) ? `${unidad}s` : `${unidad}es`;
 };
 
-/** El precio para leer: al menos dos decimales. */
-const enQuetzales = (precio: string) => {
-  const [entero, decimales = ''] = precio.split('.');
-  return `Q${entero}.${decimales.replace(/0+$/, '').padEnd(2, '0')}`;
-};
-
 /** Lo que conviene saber de un precio frente al mínimo; nunca impide guardarlo (§5.3). */
 export function avisoDelMinimo(datos: PrecioContraElMinimo): AvisoDeLabor | null {
   if (datos.forma === 'destajo') {
@@ -67,3 +62,40 @@ export const AVISO_DE_REBAJA_SIN_ACUERDO: AvisoDeLabor = {
   codigo: 'rebaja_sin_acuerdo_firmado',
   mensaje: 'Anotó una rebaja sin fecha de acuerdo firmado: conviene tener la constancia con las personas.',
 };
+
+/** El precio de finca queda por debajo de un general que ya está cargado para después. */
+function avisoDelGeneralQueNoAplica(relato: RelatoDePrecios, propio: PrecioVigente, general: PrecioVigente) {
+  const suyo = relato.monto(propio);
+  const delGeneral = relato.monto(general);
+  const queda = suyo === null ? 'con su precio propio' : `en ${suyo}`;
+  const elGeneral = `el precio general ${delGeneral === null ? '' : `de ${delGeneral} `}desde el ${fechaLegible(general.vigenteDesde)}`;
+  return {
+    codigo: 'general_que_no_le_aplica',
+    mensaje: `${relato.sujeto(propio.localidadId)} queda ${queda}: ${elGeneral} no le aplicará. Si ya se lo ofreció a esa gente o hace el mismo trabajo que las demás fincas, revíselo.`,
+  };
+}
+
+/** La finca que sigue con su precio propio, menor que el general que se pone. */
+function avisoDeFincaQueNoCambia(relato: RelatoDePrecios, propio: PrecioVigente): AvisoDeLabor {
+  const monto = relato.monto(propio);
+  const suPrecio = `uno propio ${monto === null ? '' : `de ${monto} `}desde el ${fechaLegible(propio.vigenteDesde)}`;
+  return {
+    codigo: 'finca_con_precio_propio',
+    mensaje: `Este precio general no cambia el de ${relato.quien(propio.localidadId)}, que tiene ${suPrecio}.`,
+  };
+}
+
+export interface AlcanceDelPrecio {
+  nuevo: PrecioVigente;
+  generalesQueNoLeAplican: readonly PrecioVigente[];
+  fincasQueNoCambian: readonly PrecioVigente[];
+}
+
+/** A quién no le llega un precio: la finca no recibe el general que viene, o el general no cambia el de una finca. */
+export function avisosDeAlcance(relato: RelatoDePrecios, alcance: AlcanceDelPrecio): AvisoDeLabor[] {
+  const { nuevo, generalesQueNoLeAplican, fincasQueNoCambian } = alcance;
+  return [
+    ...generalesQueNoLeAplican.map((general) => avisoDelGeneralQueNoAplica(relato, nuevo, general)),
+    ...fincasQueNoCambian.map((propio) => avisoDeFincaQueNoCambia(relato, propio)),
+  ];
+}

@@ -63,7 +63,7 @@ const precio = (formaDeLaborId: string, cambios: Partial<SolicitudDePrecio> = {}
 });
 
 const agregar = (solicitud: SolicitudDePrecio) =>
-  new AgregarPrecioDeLabor(mundo.dependencias).ejecutar(operador, solicitud);
+  new AgregarPrecioDeLabor(mundo.dependencias).ejecutar(operador, solicitud, vista);
 
 beforeEach(() => {
   mundo = escenarioDeLabores();
@@ -146,7 +146,11 @@ describe('precios', () => {
     const { formaId } = await conForma();
     const { precio: puesto } = await agregar(precio(formaId));
     mundo.escenario.usadas.add(puesto.id);
-    const anular = new AnularPrecioDeLabor(mundo.dependencias).ejecutar(operador, puesto.id, 'mal escrito');
+    const anular = new AnularPrecioDeLabor(mundo.dependencias).ejecutar(
+      operador,
+      { precioId: puesto.id, motivo: 'mal escrito' },
+      vista,
+    );
     await expect(anular).rejects.toThrow('ya se usó');
   });
 

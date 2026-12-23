@@ -7993,3 +7993,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   hora o destajo) y sus precios con vigencia, generales o por finca. Bajar un precio pide motivo y solo vale desde hoy; sin permiso de montos o de precios el
   precio no sale. Las funciones de «ya se usó» responden «no» hasta que PL-DIA-5a cree los días. Sin Excel ni pantallas. Detalle en
   `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.3.
+- **2026-12-23 — Planilla PL-DIA-3, correcciones de la revisión.** Precio de finca frente a un alza general, según el representante del
+  usuario: es rebaja si a la finca se le paga menos de lo que se le paga o alcanzaría a cobrar; subir por debajo de un general futuro
+  solo avisa; no entra un general (ni se anula un precio) que deje a una finca con una baja sin motivo. Anular no devuelve la cifra sin
+  permiso de verla y pide 10 letras de motivo; `precio` no sale en los registros. Detalle al final de
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md`.

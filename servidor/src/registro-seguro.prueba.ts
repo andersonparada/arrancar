@@ -46,6 +46,11 @@ describe('redacción de los registros', () => {
     }
   });
 
+  it('oculta el precio de una labor', () => {
+    const salida = registrar({ req: { body: { precio: 'din-1' } }, respuesta: { datos: { precio: 'din-2' } } });
+    for (const secreto of ['din-1', 'din-2']) expect(salida).not.toContain(secreto);
+  });
+
   it('no toca el resto de los datos', () => {
     expect(registrar({ servidor: 'smtp.proveedor.com' })).toContain('smtp.proveedor.com');
   });

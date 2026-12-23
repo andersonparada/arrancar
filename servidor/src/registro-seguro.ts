@@ -61,7 +61,16 @@ const CAMPOS_PERSONALES = [
 ];
 
 /** Dinero de los cuerpos de solicitud registrados: salarios y montos en centavos o en texto. */
-const CAMPOS_DE_DINERO = ['salario', 'salarioBase', 'salario_base', 'sueldo', 'monto', 'montoEnCentavos', 'centavos'];
+const CAMPOS_DE_DINERO = [
+  'salario',
+  'salarioBase',
+  'salario_base',
+  'sueldo',
+  'monto',
+  'montoEnCentavos',
+  'centavos',
+  'precio',
+];
 
 /** El campo en la raíz y hasta dos niveles adentro (un asterisco de pino cubre un solo nivel). */
 const enTresNiveles = (campos: readonly string[]) => campos.flatMap((campo) => [campo, `*.${campo}`, `*.*.${campo}`]);

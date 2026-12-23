@@ -4,6 +4,7 @@ import type { AgregarPrecioDeLabor } from '../aplicacion/casos-uso/precios-de-la
 import type { AnularPrecioDeLabor } from '../aplicacion/casos-uso/precios-de-labor/anular-precio.js';
 import type { ListarPreciosQueNoAlcanzan } from '../aplicacion/casos-uso/precios-de-labor/listar-precios-que-no-alcanzan.js';
 import type { ListarPreciosDeLabor } from '../aplicacion/casos-uso/precios-de-labor/listar-precios.js';
+import { vistaDeLabores } from './labores.controlador.js';
 import type * as http from './labores.esquemas-http.js';
 
 export interface CasosDeUsoDePrecios {
@@ -22,10 +23,18 @@ export class PreciosDeLaborControlador {
   queNoAlcanzan = (solicitud: FastifyRequest) => this.casos.queNoAlcanzan.ejecutar(operadorDe(solicitud));
 
   agregar = async (solicitud: FastifyRequest<{ Body: http.PrecioSolicitado }>, respuesta: FastifyReply) => {
-    const resultado = await this.casos.agregar.ejecutar(operadorDe(solicitud), solicitud.body);
+    const resultado = await this.casos.agregar.ejecutar(
+      operadorDe(solicitud),
+      solicitud.body,
+      vistaDeLabores(solicitud),
+    );
     return respuesta.status(201).send(resultado);
   };
 
   anular = (solicitud: FastifyRequest<{ Params: http.ParamsPrecio; Body: http.AnulacionDePrecio }>) =>
-    this.casos.anular.ejecutar(operadorDe(solicitud), solicitud.params.precioId, solicitud.body.motivo);
+    this.casos.anular.ejecutar(
+      operadorDe(solicitud),
+      { precioId: solicitud.params.precioId, motivo: solicitud.body.motivo },
+      vistaDeLabores(solicitud),
+    );
 }

@@ -64,6 +64,9 @@ export interface PrecioDeLaborDto {
   motivoDeAnulacion: string | null;
 }
 
+/** El precio como lo ve quien pregunta: sin permiso de ver montos, la cifra va en `null`. */
+export type PrecioDeLaborVisibleDto = Omit<PrecioDeLaborDto, 'precio'> & { precio: string | null };
+
 export interface SolicitudDePrecio {
   formaDeLaborId: string;
   localidadId: string | null;
@@ -74,7 +77,7 @@ export interface SolicitudDePrecio {
 }
 
 export interface PrecioConAvisos {
-  precio: PrecioDeLaborDto;
+  precio: PrecioDeLaborVisibleDto;
   avisos: AvisoDeLabor[];
 }
 

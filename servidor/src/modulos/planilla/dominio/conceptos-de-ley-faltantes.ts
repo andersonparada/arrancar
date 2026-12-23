@@ -1,4 +1,5 @@
 import { CONCEPTOS_DE_LEY, type ConceptoDeLey } from './conceptos-de-ley.js';
+import { textoNormalizado as normalizar } from './texto-normalizado.js';
 
 /** Lo que identifica a un concepto que la empresa ya tiene. */
 export interface IdentidadDeConcepto {
@@ -6,10 +7,6 @@ export interface IdentidadDeConcepto {
   codigo: string;
   nombre: string;
 }
-
-/** Como lo compara la base (`core.nombre_normalizado`): sin tildes, mayúsculas ni espacios de más. */
-const normalizar = (texto: string) =>
-  texto.normalize('NFD').replace(/\p{M}/gu, '').trim().replace(/\s+/g, ' ').toLowerCase();
 
 const LARGO_DEL_CODIGO = 16;
 const LARGO_DEL_NOMBRE = 80;

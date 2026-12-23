@@ -44,20 +44,13 @@ export class FormaDeLaborInactiva extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Los errores de rebaja llevan el texto armado según quién lo lee (`mensajes-de-rebaja.ts`). */
 export class MotivoDeRebajaObligatorio extends ReglaDeNegocioInfringida {
   readonly codigo = 'falta_motivo_de_la_rebaja';
-
-  constructor() {
-    super('Este precio es menor que el que regía: escriba el motivo de la rebaja (de 10 a 300 letras).');
-  }
 }
 
 export class RebajaHaciaAtras extends ReglaDeNegocioInfringida {
   readonly codigo = 'rebaja_hacia_atras';
-
-  constructor() {
-    super('Un precio solo se baja desde hoy en adelante.');
-  }
 }
 
 export class PrecioConTrabajoAnotado extends ReglaDeNegocioInfringida {
@@ -70,10 +63,6 @@ export class PrecioConTrabajoAnotado extends ReglaDeNegocioInfringida {
 
 export class PrecioPosteriorMenor extends ReglaDeNegocioInfringida {
   readonly codigo = 'precio_posterior_menor';
-
-  constructor(desde: string) {
-    super(`Hay un precio menor desde el ${desde}, puesto sin motivo de rebaja: anúlelo primero.`, { desde });
-  }
 }
 
 export class PrecioRepetido extends ReglaDeNegocioInfringida {

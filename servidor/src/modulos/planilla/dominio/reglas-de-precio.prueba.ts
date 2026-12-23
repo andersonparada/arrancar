@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { precioQueRige, revisarPrecioNuevo, type LoQueHayDelPrecio, type PrecioVigente } from './reglas-de-precio.js';
+import { precioQueRige, type PrecioVigente } from './reglas-de-precio.js';
+import { RelatoDePrecios } from './relato-de-precios.js';
+import { revisarPrecioNuevo, type LoQueHayDelPrecio } from './revision-de-precio.js';
 
 const precio = (valor: string, desde: string, cambios: Partial<PrecioVigente> = {}): PrecioVigente => ({
   id: `${valor}-${desde}`,
@@ -13,17 +15,15 @@ const precio = (valor: string, desde: string, cambios: Partial<PrecioVigente> = 
 
 const hay = (cambios: Partial<LoQueHayDelPrecio> = {}): LoQueHayDelPrecio => ({
   hoy: '2026-12-23',
-  referencia: '10.0000',
+  propios: [precio('10.0000', '2026-01-01')],
+  sustituidos: [],
   ultimoDiaConPrecio: null,
-  mismos: [],
+  relato: new RelatoDePrecios(new Map([['finca', 'Sur']]), true),
   ...cambios,
 });
 
-const nuevo = (valor: string, vigenteDesde = '2027-01-01', motivo: string | null = null) => ({
-  precio: valor,
-  vigenteDesde,
-  motivo,
-});
+const nuevo = (valor: string, vigenteDesde = '2027-01-01', motivo: string | null = null) =>
+  precio(valor, vigenteDesde, { id: 'nuevo', motivo });
 
 describe('el precio que rige', () => {
   const precios = [
@@ -45,13 +45,15 @@ describe('el precio que rige', () => {
 
 describe('las reglas de un precio nuevo', () => {
   it('subir se puede desde cualquier fecha libre, también hacia atrás', () => {
-    expect(revisarPrecioNuevo(nuevo('12', '2026-01-01'), hay())).toEqual({ esRebaja: false });
+    expect(revisarPrecioNuevo(nuevo('12', '2026-06-01'), hay())).toMatchObject({ esRebaja: false });
   });
 
   it('bajar pide motivo y solo desde hoy', () => {
     expect(() => revisarPrecioNuevo(nuevo('9.9999'), hay())).toThrow('motivo');
     expect(() => revisarPrecioNuevo(nuevo('9', '2026-12-22', 'acordado con la gente'), hay())).toThrow('desde hoy');
-    expect(revisarPrecioNuevo(nuevo('9', '2026-12-23', 'acordado con la gente'), hay())).toEqual({ esRebaja: true });
+    expect(revisarPrecioNuevo(nuevo('9', '2026-12-23', 'acordado con la gente'), hay())).toMatchObject({
+      esRebaja: true,
+    });
   });
 
   it('rechaza una fecha con trabajo anotado y propone el día siguiente', () => {
@@ -60,12 +62,21 @@ describe('las reglas de un precio nuevo', () => {
   });
 
   it('no deja esconder una rebaja poniendo antes un precio más alto', () => {
-    const mismos = [precio('12', '2027-02-01')];
-    expect(() => revisarPrecioNuevo(nuevo('15'), hay({ mismos }))).toThrow('2027-02-01');
+    const propios = [precio('10', '2026-01-01'), precio('12', '2027-02-01')];
+    expect(() => revisarPrecioNuevo(nuevo('15'), hay({ propios }))).toThrow('01/02/2027');
+  });
+
+  it('solo mira el siguiente: un precio posterior que no lo es no rechaza', () => {
+    const propios = [
+      precio('14', '2026-01-01'),
+      precio('12', '2027-01-05', { motivo: 'acordado con la gente' }),
+      precio('13', '2027-01-10'),
+    ];
+    expect(revisarPrecioNuevo(nuevo('15'), hay({ propios }))).toMatchObject({ esRebaja: false });
   });
 
   it('no admite dos precios desde el mismo día', () => {
-    const mismos = [precio('12', '2027-01-01')];
-    expect(() => revisarPrecioNuevo(nuevo('15'), hay({ mismos }))).toThrow('desde esa fecha');
+    const propios = [precio('12', '2027-01-01')];
+    expect(() => revisarPrecioNuevo(nuevo('15'), hay({ propios }))).toThrow('desde esa fecha');
   });
 });
