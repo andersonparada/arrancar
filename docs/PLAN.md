@@ -7711,3 +7711,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   devuelve con la autorización de otra persona; anular nunca cambia los saldos de fechas anteriores. Migraciones `0014` a `0016`. Al unir con
   CXC-3b, el saldo nuevo del recibo descuenta también lo perdonado. La devolución en efectivo desde un turno abierto pasa a **CXC-3b-R**.
   Detalle en `diseno-ventas-y-caja.md`, «CXC-4: decisiones» y «CXC-4c: pantallas».
+- **2026-12-22, CT-ORI-ec hecho (cliente).** La pestaña Mejoras de Activos fijos muestra el exceso sobre el valor en libros, avisa al
+  anular una nota de crédito y trae la ayuda de C-1 a C-4 y C-6; se agregó la prueba del texto del exceso en el reporte de movimientos.
+  Falta probarlo en el navegador. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-ec hecho».

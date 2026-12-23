@@ -22,7 +22,7 @@ const motivo = defineModel<string>('motivo', { required: true });
 <template>
   <VentanaModal :abierta="abierta" :titulo="titulo" @cerrar="emit('cerrar')">
     <form id="form-de-motivo" class="space-y-4" @submit.prevent="emit('confirmar')">
-      <p class="text-sm text-tierra-600 dark:text-tierra-300">{{ texto }}</p>
+      <p class="text-sm whitespace-pre-line text-tierra-600 dark:text-tierra-300">{{ texto }}</p>
       <CampoTexto
         v-model="motivo"
         etiqueta="Motivo"
