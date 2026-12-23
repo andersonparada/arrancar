@@ -31,6 +31,7 @@ import {
   VentasEnMemoria,
 } from './dobles-de-ventas.js';
 import { InventariosEnMemoria } from './dobles-de-descarga.js';
+import { CargaInicialEnMemoria } from './dobles-de-saldos.js';
 import { guardiaDePrueba } from '../aplicacion/funciones/dobles-de-funciones.soporte.js';
 
 export const P = 'cuentas-por-cobrar';
@@ -72,7 +73,9 @@ export class EscenarioDeVentasEnMemoria {
     movimientos: this.movimientos,
     catalogo: new CatalogoEnMemoria(),
   };
+  readonly cargaInicial = new CargaInicialEnMemoria();
   readonly vecinos = {
+    cargaInicial: this.cargaInicial,
     autorizantes: this.autorizantes,
     accesos: this.accesos,
     avisos: this.avisos,

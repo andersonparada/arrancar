@@ -46,7 +46,11 @@ describe('plantación en producción con obras propias', () => {
 
   beforeAll(async () => {
     construcciones = await crearCuentaDeDetalle(propietario, { codigo: '1.6', nombre: 'Construcciones en curso' });
-    const puente = await crearCuentaDeDetalle(propietario, { codigo: '1.7', nombre: 'Puente de activos' });
+    const puente = await crearCuentaDeDetalle(propietario, {
+      codigo: '1.7',
+      nombre: 'Puente de activos',
+      rubro: 'otros_activos',
+    });
     await enlazar('construcciones_en_curso', construcciones);
     await enlazar('puente_compras_de_activos', puente);
   });

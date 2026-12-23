@@ -6,7 +6,7 @@ import type {
   CobroResumen,
   ConsultaDeCobros,
   EstadoDeCobro,
-  FormaDeCobro,
+  FormaDeCobroGuardado,
   MedioDeCobro,
 } from '../../servicios/tipos-de-cobros';
 
@@ -15,7 +15,7 @@ export const COBROS_POR_PAGINA = 50;
 /** Lo que se escoge en la lista; el texto vacío es «todos». */
 export interface FiltrosDeCobros {
   clienteId: string;
-  forma: FormaDeCobro | 'caja' | '';
+  forma: FormaDeCobroGuardado | '';
   medio: MedioDeCobro | '';
   estado: EstadoDeCobro | '';
   desde: string;
@@ -52,10 +52,9 @@ const OPCION_TODOS = (texto: string) => ({ valor: '', texto });
 
 export const OPCIONES_DE_FORMA_EN_LISTA = [
   OPCION_TODOS('Todas las formas'),
-  ...(['deposito', 'nota_ligada', 'solo_retenciones', 'directo', 'caja'] as const).map((valor) => ({
-    valor,
-    texto: NOMBRES_DE_FORMA[valor],
-  })),
+  ...(Object.keys(NOMBRES_DE_FORMA) as FormaDeCobroGuardado[])
+    .map((valor) => ({ valor, texto: NOMBRES_DE_FORMA[valor] }))
+    .sort((a, b) => a.texto.localeCompare(b.texto, 'es')),
 ];
 
 export const OPCIONES_DE_MEDIO_EN_LISTA = [
@@ -68,9 +67,18 @@ export const OPCIONES_DE_ESTADO_EN_LISTA = [
   ...(Object.keys(NOMBRES_DE_ESTADO) as EstadoDeCobro[]).map((valor) => ({ valor, texto: NOMBRES_DE_ESTADO[valor] })),
 ];
 
+/** Los cobros de la carga inicial no se entregan a nadie: no tienen recibo. */
+const TITULOS_SIN_RECIBO: Partial<Record<FormaDeCobroGuardado, string>> = {
+  saldo_inicial: 'Saldo a favor inicial',
+  cuenta_de_apertura: 'Cuenta de apertura',
+};
+
+export const tieneRecibo = ({ forma }: Pick<CobroResumen, 'forma'>): boolean => !(forma in TITULOS_SIN_RECIBO);
+
 /** El título de la tarjeta de un cobro: su número de recibo, o el correlativo si aún no lo tiene. */
-export const tituloDelCobro = (cobro: Pick<CobroResumen, 'numero' | 'numeroImpreso'>): string =>
-  `Recibo ${cobro.numeroImpreso ?? cobro.numero}`;
+export const tituloDelCobro = (
+  cobro: Pick<CobroResumen, 'numero' | 'numeroImpreso'> & { forma?: FormaDeCobroGuardado },
+): string => `${(cobro.forma && TITULOS_SIN_RECIBO[cobro.forma]) || 'Recibo'} ${cobro.numeroImpreso ?? cobro.numero}`;
 
 /** El medio con su referencia, p. ej. «Cheque 4521». */
 export function textoDelMedioConReferencia(cobro: Pick<CobroResumen, 'medio' | 'referencia'>): string {

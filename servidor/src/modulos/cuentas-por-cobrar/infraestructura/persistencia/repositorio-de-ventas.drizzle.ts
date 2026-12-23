@@ -22,6 +22,7 @@ const COLUMNAS_PARA_ANULAR = {
   clase: ventas.clase,
   estado: ventas.estado,
   condicion: ventas.condicion,
+  clienteId: ventas.clienteId,
   cargoId: ventas.cargoId,
   cajaId: ventas.cajaId,
   claseDeCaja: ventas.claseDeCaja,

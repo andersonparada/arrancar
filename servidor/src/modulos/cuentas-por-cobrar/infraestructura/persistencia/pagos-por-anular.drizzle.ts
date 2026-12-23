@@ -43,7 +43,11 @@ export async function anularPagos(
     .update(pagosDeVenta)
     .set({
       vigente: false,
-      referenciaDeDevolucion: devolucionDirecta?.referencia ?? null,
+      // La referencia describe cómo se devolvió lo que no era efectivo.
+      referenciaDeDevolucion: devolucionDirecta?.referencia
+        ? sql`case when exists (select 1 from ${mediosDePago} m where m.id = pagos_de_venta.medio_id and m.es_efectivo)
+            then null else ${devolucionDirecta.referencia} end`
+        : null,
       recibioLaDevolucion: devolucionDirecta?.recibio ?? null,
     })
     .where(

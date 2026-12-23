@@ -106,24 +106,25 @@ const lineasDelEvento = ({ calculo }: VentaPreparada) =>
     esComponenteDeCombo: linea.ordenDelCombo !== null,
   }));
 
+/** Lo que la venta ya guardada añade a lo preparado. */
+interface LoGuardado {
+  fiscal: { regimenIva: string | null; regimenIsr: string | null };
+  cargoId: string | null;
+  pagos: PagoDeVentaEnEvento[];
+}
+
 /** El evento que Contabilidad y los demás escuchan: dinero en centavos. */
 export function eventoDeVentaRegistrada(
   { ventaId, empresaId, preparada }: VentaGuardada,
-  { fiscal, pagos }: { fiscal: { regimenIva: string | null; regimenIsr: string | null }; pagos: PagoDeVentaEnEvento[] },
+  { fiscal, cargoId, pagos }: LoGuardado,
 ): VentaRegistrada {
-  const { calculo, forma, cliente, motivo } = preparada;
+  const { calculo, forma, cliente, motivo, condicion, entrega, inscrita } = preparada;
   return new VentaRegistrada({
-    empresaId,
-    fecha: preparada.fecha.fecha,
-    ventaId,
-    clase: 'control',
-    formaId: forma.id.valor,
-    condicion: preparada.condicion,
-    entrega: preparada.entrega,
-    clienteId: cliente.id,
+    ...{ empresaId, fecha: preparada.fecha.fecha, ventaId, clase: 'control', formaId: forma.id.valor },
+    ...{ condicion, entrega, clienteId: cliente.id, cargoId },
     totalCentavos: calculo.totalEnCentavos,
     descuentoCentavos: calculo.descuentoEnCentavos,
-    inscrita: preparada.inscrita,
+    inscrita,
     motivoDeControl: motivo.motivo,
     ...fiscal,
     lineas: lineasDelEvento(preparada),

@@ -12,7 +12,7 @@ import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicaci
 import { tienePermiso } from '../../tiene-permiso.js';
 import { armarVentaParaGuardar } from '../../apoyo/ventas/armar-venta-para-guardar.js';
 import { AutorizacionesDeVenta } from '../../apoyo/ventas/autorizaciones-de-venta.js';
-import { cajaParaVender } from '../../apoyo/ventas/caja-de-la-venta.js';
+import { cajaParaVender, PERMISO_VENDER_SIN_TURNO } from '../../apoyo/ventas/caja-de-la-venta.js';
 import { pagosDelEvento } from '../../apoyo/ventas/pagos-de-los-eventos.js';
 import { CarteraAlVender, type VentaEnCartera } from '../../apoyo/ventas/cartera-al-vender.js';
 import { recibosDeLaVenta } from '../../apoyo/ventas/cartera-de-venta.js';
@@ -36,7 +36,6 @@ import { ResolutorDeFecha } from '../../apoyo/ventas/resolutor-de-fecha.js';
 import type { EntradaDeVenta, VentaPreparada } from '../../apoyo/ventas/venta-preparada.js';
 
 export const PERMISO_VENDER_CONTROL = 'cuentas-por-cobrar.ventas.vender-control';
-export const PERMISO_VENDER_SIN_TURNO = 'cuentas-por-cobrar.ventas.vender-sin-turno';
 
 interface VentaPorGuardar {
   entrada: EntradaDeVenta;
@@ -223,6 +222,7 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
     await publicadorDeEventos.publicar([
       eventoDeVentaRegistrada(guardada, {
         fiscal: { regimenIva: venta.regimenIva, regimenIsr: venta.regimenIsr },
+        cargoId: cartera.cargoId,
         pagos,
       }),
     ]);

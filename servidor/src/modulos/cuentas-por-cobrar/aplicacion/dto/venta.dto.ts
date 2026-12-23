@@ -102,8 +102,19 @@ export interface PagoDeVentaDto {
   referencia: string | null;
   bancoDelCheque: string | null;
   vigente: boolean;
-  /** Devuelto desde otro turno al anular la venta: cuándo y en cuál. */
-  devuelto: { fecha: string; turnoId: string } | null;
+  /** El turno donde entró; nulo en la venta directa. */
+  turno: NumeroDeTurnoDto | null;
+  /** Devuelto desde otro turno al anular la venta: cuándo, en cuál y con qué referencia. */
+  devuelto: { fecha: string; turnoId: string; turno: NumeroDeTurnoDto; referencia: string | null } | null;
+  /** Solo en la venta directa anulada: con qué se devolvió y quién recibió el dinero. */
+  referenciaDeDevolucion: string | null;
+  recibioLaDevolucion: string | null;
+}
+
+/** Un turno como lo nombra la pantalla: «15/2026». */
+export interface NumeroDeTurnoDto {
+  numero: number;
+  anioDeNumero: number;
 }
 
 /** Una venta tal como la ve el usuario; el dinero viaja como texto. */

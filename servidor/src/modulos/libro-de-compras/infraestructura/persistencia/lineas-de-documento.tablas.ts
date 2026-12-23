@@ -159,6 +159,9 @@ export const lineasDeDocumento = esquemaLibroDeCompras.table(
     index('lineas_de_documento_en_puente_idx')
       .on(t.empresaId, t.documentoId)
       .where(sql`${t.enPuenteDeInventario}`),
+    index('lineas_de_documento_activo_fijo_idx')
+      .on(t.empresaId, t.documentoId)
+      .where(sql`${t.esActivoFijo}`),
     politicaPorEmpresa(),
   ],
 );

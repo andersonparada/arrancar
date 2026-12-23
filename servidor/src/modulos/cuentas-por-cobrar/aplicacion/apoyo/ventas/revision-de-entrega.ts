@@ -7,13 +7,14 @@ import { exigirPagosDeEntrega } from '../../../dominio/condicion-de-venta.js';
 import { lineasConDescarga } from '../../../dominio/descarga-de-venta.js';
 import { CreditoNoDisponible, PedidoNoEntregable } from '../../../dominio/errores-de-credito.js';
 import { RequiereInventarios } from '../../../dominio/errores-de-descarga.js';
-import { TurnoNoAbierto } from '../../../dominio/errores-de-ventas.js';
+import { FuncionApagada, TurnoNoAbierto } from '../../../dominio/errores-de-ventas.js';
 import { revisarCadaPago, sumaDePagos, type PagoCalculado } from '../../../dominio/pagos-de-venta.js';
 import type { SolicitudDeEntrega } from '../../dto/venta.dto.js';
 import type { PedidoPorEntregar, RepositorioDePedidos } from '../../puertos/puertos-de-pedidos.js';
 import type { FuncionesDeLaEmpresa } from '../../puertos/puertos-de-ventas.js';
 import { tienePermiso } from '../../tiene-permiso.js';
-import { cajaParaVender } from './caja-de-la-venta.js';
+import { exigirDesdeElInicio } from '../fecha-desde-el-inicio.js';
+import { cajaParaVender, PERMISO_VENDER_SIN_TURNO } from './caja-de-la-venta.js';
 import { PERMISO_DE_CREDITO } from './condiciones-de-la-venta.js';
 import type { CreditoDeVenta, CreditoRevisado } from './credito-de-venta.js';
 import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
@@ -55,6 +56,15 @@ interface Cobro {
   pagos: PagoCalculado[];
 }
 
+/** En la venta directa el permiso ocupa el lugar del turno abierto: se pide solo si se recibe dinero. */
+function exigirPermisoDeCobroSinTurno(asignaciones: AsignacionesDelUsuario, { caja, pagos }: Cobro): void {
+  if (!caja.esDirecta || pagos.length === 0 || tienePermiso(asignaciones, PERMISO_VENDER_SIN_TURNO)) return;
+  throw new AccesoDenegado(
+    'Cobrar este pedido en la venta directa, sin turno, exige un permiso especial. Pida a alguien con ese permiso ' +
+      'que lo entregue y lo cobre',
+  );
+}
+
 /** Comprueba que un pedido se pueda entregar: estado, caja, funciones, permisos, pagos, motivo y límite. */
 export class RevisorDeEntrega {
   constructor(
@@ -64,13 +74,15 @@ export class RevisorDeEntrega {
 
   async revisar(entrada: EntregaPorRevisar): Promise<EntregaRevisada> {
     const pedido = await this.pedidoPendiente(entrada.solicitud.ventaId);
+    await this.exigirElInicio(entrada);
     // Los recibos del anticipo antes que el turno: nadie los usa ni los anula mientras se entrega.
     await this.dependencias.cartera.ventas.bloquearCobros(pedido.id);
     const caja = await cajaParaVender(this.dependencias.cajas, pedido.cajaId);
     const pagos = await this.pagosDe(entrada, pedido);
+    exigirPermisoDeCobroSinTurno(entrada.asignaciones, { pedido, caja, pagos });
     const porCobrar = porCobrarDe(pedido, sumaDePagos(pagos));
     const funciones = await this.funciones(entrada, { pedido, porCobrar });
-    const turnoId = await this.turnoDe({ pedido, caja, pagos });
+    const turnoId = await this.turnoDe({ pedido, caja, pagos }, funciones);
     const fiscal = await fiscalDeLaEntrega(this.dependencias.paraVender, { ...entrada, pedido });
     const credito = await this.creditoDe(entrada, { pedido, porCobrar });
     const cobroDirecto = await this.cobroDirectoDe(entrada, { pedido, caja, pagos });
@@ -80,6 +92,12 @@ export class RevisorDeEntrega {
       ...{ pedido, caja, turnoId, pagos, fiscal, credito, cobroDirecto, controlaExistencias, avisos },
       porCobrarEnCentavos: porCobrar,
     };
+  }
+
+  /** La entrega es de hoy: con la fecha de inicio en el futuro, todavía no se entrega nada. */
+  private exigirElInicio({ operador, fecha }: EntregaPorRevisar): Promise<void> {
+    const venta = { clase: 'entrega', hoy: fecha } as const;
+    return exigirDesdeElInicio(this.dependencias.cargaInicial, operador, { fecha, venta });
   }
 
   private async pedidoPendiente(ventaId: string): Promise<PedidoPorEntregar> {
@@ -124,8 +142,13 @@ export class RevisorDeEntrega {
   }
 
   /** Lo cobrado al entregar entra al turno abierto de la caja del pedido; la venta directa no tiene turno. */
-  private async turnoDe({ caja, pagos }: Cobro): Promise<string | null> {
+  private async turnoDe({ caja, pagos }: Cobro, funciones: FuncionesDeLaEmpresa | null): Promise<string | null> {
     if (caja.esDirecta || pagos.length === 0) return null;
+    if (!funciones?.caja) {
+      throw new FuncionApagada(
+        'Este pedido se tomó con turno y la caja está apagada: para cobrarlo hay que encenderla y abrir un turno.',
+      );
+    }
     const turnoId = await this.dependencias.paraVender.turnoAbierto(caja.id.valor);
     if (!turnoId) throw new TurnoNoAbierto('La caja no tiene un turno abierto: ábralo para cobrar.');
     return turnoId;

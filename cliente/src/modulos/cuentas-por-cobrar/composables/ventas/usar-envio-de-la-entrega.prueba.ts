@@ -63,4 +63,24 @@ describe('enviar la entrega de un pedido', () => {
 
     expect(alYaNoEstar).toHaveBeenCalledOnce();
   });
+
+  it('descarta la autorización que ya no sirve, la vuelve a pedir y entrega', async () => {
+    const entregar = vi
+      .spyOn(apiVentas, 'entregar')
+      .mockRejectedValueOnce(error('autorizacion_requerida'))
+      .mockRejectedValueOnce(error('autorizacion_invalida', { accion: 'cobro_directo_sobre_tope' }))
+      .mockResolvedValueOnce(venta);
+    vi.spyOn(apiAutorizaciones, 'solicitar')
+      .mockResolvedValueOnce({ autorizacionId: 'vieja' } as never)
+      .mockResolvedValueOnce({ autorizacionId: 'nueva' } as never);
+    const envio = nueva();
+
+    await envio.entregar();
+    await envio.autorizar({ usuario: 'ana', contrasena: 'x' });
+    expect(envio.autorizacionPedida.value).toBe('cobro_directo_sobre_tope');
+    await envio.autorizar({ usuario: 'ana', contrasena: 'x' });
+
+    expect(entregar).toHaveBeenLastCalledWith('v1', expect.objectContaining({ autorizacionDeCobroDirectoId: 'nueva' }));
+    expect(alEntregar).toHaveBeenCalledOnce();
+  });
 });

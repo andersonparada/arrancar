@@ -32,7 +32,8 @@ export interface PeticionDeCobro {
   bancoDelCheque?: string | undefined;
   aplicaciones: Array<{ cargoId: string; monto: string }>;
   /** Retenciones que Libro de ventas ya tiene registradas y sin descontar. */
-  retenciones: Array<{ retencionId: string }>;
+  /** `cargoId` dice de qué documento es la que no trae uno (saldo inicial). */
+  retenciones: Array<{ retencionId: string; cargoId?: string | undefined }>;
   retencionesNuevas: RetencionNuevaPedida[];
   anticipo?: AnticipoPedido | undefined;
   /** En qué recibo queda un anticipo: obligatoria si no abona ningún cargo. */

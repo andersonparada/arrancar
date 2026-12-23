@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { avisosDeObraEnUso } from '../../../dominio/aviso-de-obra-en-uso.js';
 import { aCentavosEnteros } from '../../../dominio/decimales.js';
 import { LineaNoRecibible } from '../../../dominio/errores-de-recepcion.js';
 import { exigirCapacidadDeLinea, exigirNotaAplicable, type LineaDeCompra } from '../../../dominio/linea-de-compra.js';
@@ -34,18 +35,19 @@ export class RegistrarRebajaDeCosto {
       const avisos = await this.avisos(operador, { lineasDeCompra, entradas });
       const registro = await this.registrador.registrar(operador, { plan, articulos });
       const { documento, movimientos } = registro;
+      const desglose = await new EmisorDeCostos(this.dependencias).ajuste(operador, {
+        documentoId: documento.id,
+        fecha: documento.fecha,
+        movimientos,
+      });
       await publicadorEventos.publicar([
         eventoDeCostoAjustado(
           { empresaId: operador.empresaId, documento, movimientos, articulos, lineasDeCompra },
-          await new EmisorDeCostos(this.dependencias).ajuste(operador, {
-            documentoId: documento.id,
-            fecha: documento.fecha,
-            movimientos,
-          }),
+          desglose,
         ),
         ...registro.eventosDeRecalculo,
       ]);
-      return { ...(await consultas.documento(documento.id)), avisos };
+      return { ...(await consultas.documento(documento.id)), avisos: [...avisos, ...avisosDeObraEnUso(desglose)] };
     });
     return documentoSegunLaVista(dto, vista);
   }

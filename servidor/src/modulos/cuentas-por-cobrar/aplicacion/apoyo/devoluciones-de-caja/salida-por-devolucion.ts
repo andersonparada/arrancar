@@ -53,6 +53,8 @@ export interface Contramovimientos {
   salidas: readonly DineroPorDevolver[];
   motivo: string;
   fecha: string;
+  /** La aceptación del responsable del turno; nula si no hizo falta pedirla. */
+  aceptacionId: string | null;
 }
 
 /** Lo que se firma al aceptar: el turno, lo que se anula y cuánto sale de cada medio. */
@@ -86,11 +88,14 @@ export class SalidaPorDevolucion {
     throw new TurnoDeDevolucionRequerido('El turno del pago ya se cerró: abra uno en la misma caja para devolverlo.');
   }
 
-  /** Nadie carga una salida sobre el turno de un compañero sin que la acepte (S-10). */
-  async exigirAceptacion(aceptacion: AceptacionDeDevolucion): Promise<void> {
+  /**
+   * Nadie carga una salida sobre el turno de un compañero sin que la acepte (S-10).
+   * @returns la aceptación gastada, o nulo si el responsable es quien anula o quien autoriza.
+   */
+  async exigirAceptacion(aceptacion: AceptacionDeDevolucion): Promise<string | null> {
     const { operador, turno, documentoId, salidas, autorizadorDeLaAnulacion } = aceptacion;
     const { responsableId, cajaId } = turno.instantanea();
-    if (responsableId === operador.usuarioId || responsableId === autorizadorDeLaAnulacion) return;
+    if (responsableId === operador.usuarioId || responsableId === autorizadorDeLaAnulacion) return null;
     if (!aceptacion.autorizacionId) {
       throw new AutorizacionRequerida(
         'La devolución sale del turno de otra persona: ella debe aceptarla con su usuario.',
@@ -108,6 +113,7 @@ export class SalidaPorDevolucion {
     if (consumida.autorizadaPor !== responsableId) {
       throw new TurnoDeDevolucionRequerido('La devolución la acepta quien responde por el turno abierto.');
     }
+    return aceptacion.autorizacionId;
   }
 
   /** Con lo que ya se anuló, el cajón debe alcanzar para lo que sale. @throws EfectivoInsuficienteParaDevolver */
@@ -118,7 +124,7 @@ export class SalidaPorDevolucion {
     }
   }
 
-  async registrar({ turno, salidas, motivo, fecha }: Contramovimientos): Promise<void> {
+  async registrar({ turno, salidas, motivo, fecha, aceptacionId }: Contramovimientos): Promise<void> {
     const { catalogo, correlativos, movimientos } = this.dependencias;
     const { empresaId, cajaId } = turno.instantanea();
     for (const { medioId, montoCentavos, referencia, ...salida } of salidas) {
@@ -132,7 +138,7 @@ export class SalidaPorDevolucion {
           movimientoRelacionadoId: salida.movimientoRelacionadoId ?? null,
           pagoDeVentaId: salida.pagoDeVentaId ?? null,
           ...{ conceptoId: null, tipoDelConcepto: null, descripcion: motivo.slice(0, 200) },
-          ...{ fotoArchivoId: null, autorizacionId: null, claveDeIdempotencia: null, topeDeGastoEnCentavos: 0 },
+          ...{ fotoArchivoId: null, autorizacionId: aceptacionId, claveDeIdempotencia: null, topeDeGastoEnCentavos: 0 },
         }),
       );
     }

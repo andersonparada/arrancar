@@ -8,17 +8,19 @@ interface Dependencias {
 }
 
 /**
- * Responde la pregunta de Cultivos al asignar un costo (`contabilidad.fecha_de_inicio`): la fecha de inicio de la
- * contabilidad de la empresa, o `null` si todavía no la tiene. Solo lee.
+ * Responde a Cultivos y a Activos fijos (`contabilidad.fecha_de_inicio`): la fecha de inicio de la contabilidad de la
+ * empresa y, si las aperturas están armadas, cuándo se armaron; `null` si todavía no tiene inicio. Solo lee.
  */
 export class ResponderFechaDeInicio {
   constructor(private readonly dependencias: Dependencias) {}
 
-  ejecutar(operador: Operador): Promise<{ fecha: string } | null> {
+  ejecutar(operador: Operador): Promise<{ fecha: string; aperturaArmadaEn?: string } | null> {
     const { unidadDeTrabajo, inicios } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const inicio = await inicios.obtener();
-      return inicio ? { fecha: inicio.fecha } : null;
+      if (!inicio) return null;
+      const armada = inicio.armadaEn;
+      return { fecha: inicio.fecha, ...(armada ? { aperturaArmadaEn: armada.toISOString() } : {}) };
     });
   }
 }

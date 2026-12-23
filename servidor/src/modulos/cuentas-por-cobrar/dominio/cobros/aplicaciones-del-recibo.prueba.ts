@@ -1,17 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { aplicacionesComoSeEmitieron } from './aplicaciones-del-recibo.js';
+import { aplicacionesComoSeEmitieron, comoSeEntregaron } from './aplicaciones-del-recibo.js';
 
-describe('aplicacionesComoSeEmitieron', () => {
-  it('muestra lo que nació con el recibo, aunque ya no esté vigente, y nada de lo posterior', () => {
+describe('las aplicaciones como salieron en el recibo (§24.8-I)', () => {
+  it('son las que nacieron con el cobro, en su orden, aunque ya no estén vigentes', () => {
     const emitidas = aplicacionesComoSeEmitieron([
-      { id: 'uno', vigente: false, alEmitirse: true },
-      { id: 'uno-b', vigente: true, alEmitirse: false, trasladadaDeId: 'uno' },
-      { id: 'dos', vigente: true, alEmitirse: true },
-      { id: 'despues', vigente: true, alEmitirse: false },
+      { cargo: 'CV-1 (trasladada)', vigente: false, nacioConElCobro: true },
+      { cargo: 'CV-2 (quitada)', vigente: false, nacioConElCobro: true },
+      { cargo: 'CV-3', vigente: true, nacioConElCobro: true },
+      { cargo: 'A-1 (del traslado)', vigente: true, nacioConElCobro: false },
+      { cargo: 'A-2 (aplicada después)', vigente: true, nacioConElCobro: false },
     ]);
-    expect(emitidas.map(({ id, vigente }) => [id, vigente])).toEqual([
-      ['uno', true],
-      ['dos', true],
+    expect(emitidas.map(({ cargo, vigente }) => [cargo, vigente])).toEqual([
+      ['CV-1 (trasladada)', true],
+      ['CV-2 (quitada)', true],
+      ['CV-3', true],
     ]);
+  });
+
+  it('las retenciones y las diferencias se muestran como se entregaron', () => {
+    expect(comoSeEntregaron([{ monto: 5, vigente: false }])).toEqual([{ monto: 5, vigente: true }]);
   });
 });

@@ -9,6 +9,7 @@ import { mediosDePago } from './catalogos-de-caja.tablas.js';
 import { largoOpcional, type Cols } from './compartido.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
 import { turnos } from './turnos.tablas.js';
+import { firmaPropia } from './firma-propia.js';
 import { seVeSiSeVeSuVenta, ventas } from './ventas.tablas.js';
 
 type T = Cols<
@@ -63,6 +64,10 @@ const checks = (t: T) => [
   largoOpcional('pagos_de_venta_banco_del_cheque_largo', t.bancoDelCheque, 60),
   largoOpcional('pagos_de_venta_referencia_de_devolucion_larga', t.referenciaDeDevolucion, 60),
   largoOpcional('pagos_de_venta_recibio_la_devolucion_largo', t.recibioLaDevolucion, 100),
+  check(
+    'pagos_de_venta_devolucion_solo_de_la_directa',
+    sql`num_nonnulls(${t.referenciaDeDevolucion}, ${t.recibioLaDevolucion}) = 0 or (${t.claseDeCaja} = 'directa' and not ${t.vigente})`,
+  ),
 ];
 
 /**
@@ -107,5 +112,6 @@ export const pagosDeVenta = esquemaCuentasPorCobrar.table(
     ...checks(t),
     politicaPorEmpresa(),
     politicaPorAlcanceOSi(ALCANCE_DE_CAJAS, 'caja_id', seVeSiSeVeSuVenta('pagos_de_venta')),
+    firmaPropia(),
   ],
 );

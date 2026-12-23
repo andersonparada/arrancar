@@ -19,6 +19,7 @@ import type {
 import type { ConsultasDeDocumentos } from '../../puertos/puertos-de-consultas.js';
 import type { RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
+import type { CargaInicial, RepositorioDeSaldosIniciales } from '../../puertos/puertos-de-saldos-iniciales.js';
 
 /** El recurso con que se auditan los cobros. */
 export const RECURSO_DE_COBROS = 'cuentas-por-cobrar.cobros';
@@ -38,6 +39,8 @@ export interface DependenciasDeCobrar {
   notas: NotasDeBancos;
   banco: OrdenesAlBanco;
   retenciones: RetencionesDelLibro;
+  saldosIniciales: Pick<RepositorioDeSaldosIniciales, 'buscar'>;
+  cargaInicial: CargaInicial;
   libro: LibroDeVentasProcesado;
   entorno: EntornoDelCobro;
   configuracion: ConfiguracionDeCobros;

@@ -56,19 +56,4 @@ export const NOMBRES_DE_REGLA: Record<ReglaDeRetencionInformada, string> = {
   isr_opcional_simplificado: 'ISR del régimen opcional simplificado',
 };
 
-export const NOMBRES_DE_TIPO_DE_DOCUMENTO: Record<string, string> = {
-  FACT: 'Factura',
-  FCAM: 'Factura cambiaria',
-  FPEQ: 'Factura de pequeño contribuyente',
-  FESP: 'Factura especial',
-  NDEB: 'Nota de débito',
-  NABN: 'Nota de abono',
-  RECI: 'Recibo',
-  SALDO_INICIAL: 'Saldo inicial',
-  comprobante_interno: 'Comprobante de venta',
-};
-
 export const NOMBRES_DE_NATURALEZA = { bien: 'Un bien', servicio: 'Un servicio' } as const;
-
-/** El texto de un tipo de documento; si no se conoce, el código tal cual. */
-export const nombreDelTipo = (tipo: string): string => NOMBRES_DE_TIPO_DE_DOCUMENTO[tipo] ?? tipo;

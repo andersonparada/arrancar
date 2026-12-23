@@ -18,7 +18,7 @@ const PERMISOS_DE_VENTA: DefinicionPermiso[] = [
   { clave: `${P}.ventas.crear`, descripcion: 'Registrar ventas' },
   { clave: `${P}.ventas.crear-pedido`, descripcion: 'Registrar pedidos y apartados con la entrega pendiente' },
   { clave: `${P}.ventas.vender-control`, descripcion: 'Vender con una forma de control (sin FEL)' },
-  { clave: `${P}.ventas.vender-sin-turno`, descripcion: 'Vender en la caja directa, sin turno' },
+  { clave: `${P}.ventas.vender-sin-turno`, descripcion: 'Vender y cobrar pedidos en la caja directa, sin turno' },
   { clave: `${P}.ventas.credito`, descripcion: 'Vender a crédito o con pago mixto' },
   { clave: `${P}.ventas.descontar`, descripcion: 'Dar descuentos hasta el tope máximo' },
   { clave: `${P}.ventas.exceder-limite`, descripcion: 'Vender a crédito por encima del límite del cliente' },

@@ -1265,7 +1265,7 @@ El usuario aceptó todas las recomendaciones, con las correcciones del contador.
 
 Dictamen `dictamen-cp4-2026-11-13.md`: **correcto con ajustes**, ya aplicados (los once «Cambios que el diseño debe
 recibir»). Los textos marcados «confirmar» (Código de Comercio arts. 501–502, Código Penal art. 268, Decreto 20-2006
-art. 20, AG 425-2006 art. 32 reformado) se cotejan con el texto oficial antes de ponerlos en la ayuda.
+art. 20, AG 425-2006 art. 32 reformado) se cotejan con el texto oficial antes de ponerlos en la ayuda. **Corregido el 2026-12-23:** ese art. 32 trata de autorizar la impresión de documentos; la constancia de IVA se emite al recibir la factura (art. 10 del mismo acuerdo y art. 46 del AG 5-2013).
 
 - **C-CP4-1.** Retención completa en el primer pago, correcto; aviso de entero por mes de retención (§5.5); posfechado
   comprometido y pagado en su fecha, aviso de fondos en Bancos (§2.4, §6.3).

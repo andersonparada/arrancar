@@ -45,7 +45,7 @@ export class AutorizacionesDeVenta {
       hashDeOperacion: hash,
       monto: montoEnCentavos === null ? null : deCentavos(montoEnCentavos),
     });
-    if (!consumida) throw new AutorizacionInvalida();
+    if (!consumida) throw new AutorizacionInvalida(accion);
     return consumida;
   }
 }

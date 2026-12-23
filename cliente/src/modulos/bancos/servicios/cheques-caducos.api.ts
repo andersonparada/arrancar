@@ -20,7 +20,9 @@ export interface ChequeCaduco {
   montoEnQuetzales: string;
   /** Si el mes del cheque ya está conciliado: anularlo exige una nota inversa. */
   mesConciliado: boolean;
-  origen: 'cuentas_por_pagar' | 'apertura' | 'suelto';
+  /** `apertura`, `suelto` o la clave del módulo que lo emitió con guiones bajos. */
+  origen: string;
+  moduloDeOrigen: string | null;
   /** La parte de la carga inicial que es; `null` si se emitió en Arrancar. */
   parteDeApertura: ParteDeApertura | null;
 }

@@ -72,7 +72,8 @@ export function textoDelComprobante(datos: DatosDelComprobante, formato: Formato
     ...venta.lineas.filter((linea) => linea.lineaDeComboId === null).map((linea) => lineaDeDetalle(linea, formato)),
     ...descuento,
     `Total: ${formato.monto(venta.total)}`,
-    ...venta.pagos.filter((pago) => pago.vigente).map((pago) => lineaDePago(pago, formato)),
+    // Todos, como se recibieron: la anulación solo agrega «ANULADO».
+    ...venta.pagos.map((pago) => lineaDePago(pago, formato)),
     LEYENDA_DE_CONTROL,
   ];
 }

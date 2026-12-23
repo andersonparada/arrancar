@@ -83,11 +83,11 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
     const delPasado = this.exigirPermisoDelMomento(anulacion, asignaciones);
     const anterior = await this.dependencias.consultas.obtener(anulacion.venta.id);
     const autorizadorId = await this.autorizar(anulacion, delPasado);
-    await this.devolucion.exigir({ ...anulacion, autorizadorId });
+    const aceptacionId = await this.devolucion.exigir({ ...anulacion, autorizadorId });
     const { avisos, mercaderia } = await this.revertir(anulacion);
     await this.cartera.revertir(anulacion, anulacion.recibos);
     await this.anular(anulacion, { ...anterior, ...(mercaderia ? { mercaderia } : {}) });
-    await this.devolucion.sacar({ ...anulacion, autorizadorId }, anulacion);
+    await this.devolucion.sacar({ ...anulacion, autorizadorId }, { ...anulacion, aceptacionId });
     await this.publicar(anulacion);
     return { ...(await this.dependencias.consultas.obtener(anulacion.venta.id)), avisos };
   }

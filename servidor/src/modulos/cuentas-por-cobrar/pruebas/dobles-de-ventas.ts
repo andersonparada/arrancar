@@ -31,6 +31,11 @@ const entregaYRegimen = ({ entrega, fechaDeEntrega, regimenIva, regimenIsr }: Ve
   regimenIsr,
 });
 
+const descargasDe = (venta: VentaParaGuardar) => ({
+  hechas: venta.lineas.filter((l) => l.estadoDeDescarga === 'hecha').length,
+  pendientes: venta.lineas.filter((l) => l.estadoDeDescarga === 'pendiente').length,
+});
+
 /** Las ventas guardadas en memoria; la clave de idempotencia repetida no se guarda, como hace la base de datos. */
 export class VentasEnMemoria implements RepositorioDeVentas, ConsultasDeVentas {
   readonly guardadas: VentaParaGuardar[] = [];
@@ -72,6 +77,7 @@ export class VentasEnMemoria implements RepositorioDeVentas, ConsultasDeVentas {
       clase: 'control',
       estado: this.anuladas.has(ventaId) ? 'anulada' : 'vigente',
       condicion: 'contado',
+      clienteId: venta.clienteId,
       cargoId: null,
       cajaId: venta.cajaId,
       claseDeCaja: venta.claseDeCaja,
@@ -81,10 +87,7 @@ export class VentasEnMemoria implements RepositorioDeVentas, ConsultasDeVentas {
       estadoDelTurno: venta.turnoId ? 'abierto' : null,
       ...entregaYRegimen(venta),
       documentoDeInventarioId: venta.documentoDeInventarioId,
-      descargas: {
-        hechas: venta.lineas.filter((l) => l.estadoDeDescarga === 'hecha').length,
-        pendientes: venta.lineas.filter((l) => l.estadoDeDescarga === 'pendiente').length,
-      },
+      descargas: descargasDe(venta),
       salidasPosteriores: [],
       ...this.paraAnular,
     } as VentaParaAnular;

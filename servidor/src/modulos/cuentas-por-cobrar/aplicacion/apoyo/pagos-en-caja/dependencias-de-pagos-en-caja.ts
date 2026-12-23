@@ -15,6 +15,7 @@ import type { ConsultasDeDocumentos } from '../../puertos/puertos-de-consultas.j
 import type { RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
 import type { CatalogoDeCaja, RepositorioDeMovimientos } from '../../puertos/puertos-de-movimientos.js';
 import type { ConsultasDePagosEnCaja } from '../../puertos/puertos-de-pagos-en-caja.js';
+import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
 import type { RepositorioDeTurnos } from '../../puertos/puertos-de-turnos.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
@@ -37,6 +38,7 @@ export interface DependenciasDePagoEnCaja {
   libro: LibroDeVentasProcesado;
   entorno: EntornoDelCobro;
   configuracion: ConfiguracionDeCobros;
+  cargaInicial: CargaInicial;
 }
 
 /** Lo que necesita leer pagos, recibos y la deuda de un cliente en el mostrador. */

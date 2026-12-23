@@ -6,7 +6,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { usarPapelImpreso } from '@/modulos/core/composables/usar-papel-impreso';
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
-import { formatearFecha, formatearFechaHora, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearFechaHora, formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
   atendio,
   clienteDelComprobante,
@@ -38,9 +38,8 @@ usarPapelImpreso(() => PAPEL[props.plantilla]);
 
 const anulada = computed(() => props.venta.estado === 'anulada');
 const lineasDelDetalle = computed(() => props.venta.lineas.filter((linea) => linea.lineaDeComboId === null));
-const pagosVigentes = computed(() => props.venta.pagos.filter((pago) => pago.vigente));
 const vuelto = computed(() =>
-  centavosATexto(pagosVigentes.value.reduce((suma, pago) => suma + (aCentavos(pago.vuelto ?? '0') ?? 0), 0)),
+  centavosATexto(props.venta.pagos.reduce((suma, pago) => suma + (aCentavos(pago.vuelto ?? '0') ?? 0), 0)),
 );
 const ancho = computed(() => (props.plantilla === 'media_carta' ? 'max-w-xl' : 'max-w-sm'));
 
@@ -96,11 +95,8 @@ async function compartir(): Promise<void> {
           <dt>Total</dt>
           <dd class="tabular-nums">{{ formatearMonto(venta.total) }}</dd>
         </div>
-        <div v-for="pago in pagosVigentes" :key="pago.id" class="flex justify-between text-xs">
-          <dt>
-            {{ pago.medio }}{{ pago.recibido ? ` (recibido ${formatearMonto(pago.recibido)})` : '' }}
-            <span v-if="pago.devuelto">· devuelto el {{ formatearFecha(pago.devuelto.fecha) }}</span>
-          </dt>
+        <div v-for="pago in venta.pagos" :key="pago.id" class="flex justify-between text-xs">
+          <dt>{{ pago.medio }}{{ pago.recibido ? ` (recibido ${formatearMonto(pago.recibido)})` : '' }}</dt>
           <dd class="tabular-nums">{{ formatearMonto(pago.monto) }}</dd>
         </div>
         <div v-if="Number(vuelto) > 0" class="flex justify-between text-xs font-semibold">

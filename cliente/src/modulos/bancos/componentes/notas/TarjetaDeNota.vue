@@ -8,18 +8,14 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { RouterLink } from 'vue-router';
 import { destinoDeOrigenDelPago } from '../../composables/movimientos/origen-y-causa';
 import { esDeSoloLectura } from '../../composables/movimientos/estado-de-reversion';
-import {
-  insigniaDeNota,
-  moduloInactivoQueEspera,
-  ofreceMarcar,
-  sePuedeCorregir,
-} from '../../composables/notas/marca-de-nota';
+import { insigniaDeNota, moduloInactivoQueEspera, ofreceMarcar } from '../../composables/notas/marca-de-nota';
+import { destinosDeLigas } from '../../composables/movimientos/ligas-de-movimiento';
 import type { Movimiento } from '../../servicios/movimientos.api';
 
 /**
- * La tarjeta de una nota. «Anular», «Eliminar», «Marcar» y «Desmarcar» aparecen solo si el servidor dice que se
- * puede; lo revertido y los inversos se ven, con su marca, pero ya no se tocan, y lo que generó otro módulo no
- * se corrige (la tarjeta lo explica).
+ * La tarjeta de una nota. «Editar», «Anular», «Eliminar», «Marcar» y «Desmarcar» aparecen solo si el servidor dice
+ * que se puede; lo revertido y los inversos se ven, con su marca, pero ya no se tocan. Lo que generó o tiene ligado
+ * otro módulo se explica, con la salida y el enlace a su ficha si el usuario la puede ver.
  */
 const props = defineProps<{ registro: Movimiento }>();
 const emit = defineEmits<{ editar: []; anular: []; eliminar: []; marcar: []; desmarcar: [] }>();
@@ -27,17 +23,19 @@ const emit = defineEmits<{ editar: []; anular: []; eliminar: []; marcar: []; des
 const sesion = usarSesion();
 const insignia = computed(() => insigniaDeNota(props.registro));
 const bloqueada = computed(() => moduloInactivoQueEspera(props.registro, sesion.moduloActivo) !== null);
+const acceso = { moduloActivo: sesion.moduloActivo, puede: sesion.puede };
+const destinos = computed(() => destinosDeLigas(props.registro.ligas, acceso));
 const conMarcar = computed(() => ofreceMarcar(props.registro, sesion.moduloActivo('cuentas-por-pagar')));
 </script>
 
 <template>
   <TarjetaDeRegistro
     :titulo="tituloDeNota(registro)"
-    :detalles="detallesDeNota(registro, sesion.moduloActivo)"
+    :detalles="detallesDeNota(registro, acceso)"
     permiso="bancos.notas.editar"
     :insignia="insignia"
     :solo-lectura="esDeSoloLectura(registro)"
-    :sin-editar="!sePuedeCorregir(registro) || bloqueada"
+    :sin-editar="!registro.puedeCorregir || bloqueada"
     @editar="emit('editar')"
   >
     <template #destacado>
@@ -50,6 +48,14 @@ const conMarcar = computed(() => ofreceMarcar(props.registro, sesion.moduloActiv
         class="text-xs font-medium underline underline-offset-2"
       >
         Ver en Cuentas por pagar
+      </RouterLink>
+      <RouterLink
+        v-for="destino in destinos"
+        :key="destino.texto"
+        :to="destino.to"
+        class="mr-3 inline-block text-xs font-medium underline underline-offset-2"
+      >
+        {{ destino.texto }}
       </RouterLink>
     </template>
     <template #acciones-extra>

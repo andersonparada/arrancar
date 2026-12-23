@@ -2,6 +2,7 @@ import { computed, type Ref } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import type { FormaDelMostrador } from '../../servicios/mostrador.api';
 import type { PermisosDeVenta } from './condicion-de-venta';
+import type { PermisosDeLaEntrega } from './edicion-de-entrega';
 
 interface Puesto {
   forma: Ref<FormaDelMostrador | null>;
@@ -23,4 +24,16 @@ export function usarPermisosDeVenta({ forma, esDirecta }: Puesto) {
       pedidos: sesion.config('cuentas-por-cobrar.pedidos.habilitados', true),
     };
   });
+}
+
+/** Qué puede hacer quien entrega un pedido: cobrarlo en la directa y dejarlo fiado. */
+export function usarPermisosDeEntrega() {
+  const sesion = usarSesion();
+  return computed<PermisosDeLaEntrega>(() => ({
+    cobrarSinTurno: sesion.puede('cuentas-por-cobrar.ventas.vender-sin-turno'),
+    fiar:
+      sesion.config('cuentas-por-cobrar.funciones.cartera', false) &&
+      sesion.config('cuentas-por-cobrar.funciones.credito', false) &&
+      sesion.puede('cuentas-por-cobrar.ventas.credito'),
+  }));
 }

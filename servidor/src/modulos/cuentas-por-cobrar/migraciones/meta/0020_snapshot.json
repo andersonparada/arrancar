@@ -1,6 +1,6 @@
 {
-  "id": "1dae8ce8-1f9b-40c7-bd6e-0244df20f70a",
-  "prevId": "fc3648a9-96a9-49f1-bf16-eabd9dc9a130",
+  "id": "eec21d72-7f37-40e4-b526-90a474135383",
+  "prevId": "d9b5e62e-8ed9-42e2-86e6-8c71fd85c48a",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3297,8 +3297,7 @@
           "name": "clase_de_recibo",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
-          "default": "'cobro'"
+          "notNull": true
         },
         "numeracion_id": {
           "name": "numeracion_id",
@@ -3755,6 +3754,22 @@
           ],
           "isUnique": false,
           "where": "\"cuentas_por_cobrar\".\"cobros\".\"forma\" = 'directo' and \"cuentas_por_cobrar\".\"cobros\".\"medio\" = 'efectivo' and \"cuentas_por_cobrar\".\"cobros\".\"estado\" = 'vigente' and \"cuentas_por_cobrar\".\"cobros\".\"deposito_de_efectivo_id\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cobros_autorizacion_de_anulacion_idx": {
+          "name": "cobros_autorizacion_de_anulacion_idx",
+          "columns": [
+            {
+              "expression": "autorizacion_de_anulacion_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"cuentas_por_cobrar\".\"cobros\".\"autorizacion_de_anulacion_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -6706,6 +6721,46 @@
           "method": "btree",
           "with": {}
         },
+        "documentos_saldo_inicial_unico": {
+          "name": "documentos_saldo_inicial_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "cliente_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tipo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "coalesce(\"serie\", '')",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "numero",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"cuentas_por_cobrar\".\"documentos\".\"origen\" = 'saldo_inicial' and \"cuentas_por_cobrar\".\"documentos\".\"estado\" = 'vigente'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "documentos_cliente_idx": {
           "name": "documentos_cliente_idx",
           "columns": [
@@ -8746,15 +8801,11 @@
           "to": [
             "arrancar_app"
           ],
-          "using": "('cuentas-por-cobrar.cajas' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or caja_id in (\n      select a.caja_id from cuentas_por_cobrar.accesos_a_cajas a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )) or (caja_id in (select c.id from cuentas_por_cobrar.cajas c where c.clase = 'directa') and creado_por = (select nullif(current_setting('app.usuario_id', true), '')::uuid))",
-          "withCheck": "('cuentas-por-cobrar.cajas' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or caja_id in (\n      select a.caja_id from cuentas_por_cobrar.accesos_a_cajas a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )) or (caja_id in (select c.id from cuentas_por_cobrar.cajas c where c.clase = 'directa') and creado_por = (select nullif(current_setting('app.usuario_id', true), '')::uuid))"
+          "using": "('cuentas-por-cobrar.cajas' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or caja_id in (\n      select a.caja_id from cuentas_por_cobrar.accesos_a_cajas a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )) or (exists (select 1 from cuentas_por_cobrar.ventas v where v.id = lineas_de_venta.venta_id and v.clase_de_caja = 'directa'))",
+          "withCheck": "('cuentas-por-cobrar.cajas' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or caja_id in (\n      select a.caja_id from cuentas_por_cobrar.accesos_a_cajas a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )) or (exists (select 1 from cuentas_por_cobrar.ventas v where v.id = lineas_de_venta.venta_id and v.clase_de_caja = 'directa'))"
         }
       },
       "checkConstraints": {
-        "lineas_de_venta_salida_con_documento": {
-          "name": "lineas_de_venta_salida_con_documento",
-          "value": "\"cuentas_por_cobrar\".\"lineas_de_venta\".\"estado_de_descarga\" not in ('hecha', 'revertida') or \"cuentas_por_cobrar\".\"lineas_de_venta\".\"documento_de_inventario_id\" is not null"
-        },
         "lineas_de_venta_descripcion_larga": {
           "name": "lineas_de_venta_descripcion_larga",
           "value": "char_length(btrim(\"cuentas_por_cobrar\".\"lineas_de_venta\".\"descripcion\")) between 1 and 200"
@@ -9230,6 +9281,22 @@
           "method": "btree",
           "with": {}
         },
+        "movimientos_de_caja_devolucion_de_recibo_unica": {
+          "name": "movimientos_de_caja_devolucion_de_recibo_unica",
+          "columns": [
+            {
+              "expression": "movimiento_relacionado_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"cuentas_por_cobrar\".\"movimientos_de_caja\".\"tipo\" = 'devolucion' and \"cuentas_por_cobrar\".\"movimientos_de_caja\".\"estado\" = 'vigente'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "movimientos_de_caja_turno_tipo_idx": {
           "name": "movimientos_de_caja_turno_tipo_idx",
           "columns": [
@@ -9659,6 +9726,10 @@
         "movimientos_de_caja_pago_solo_en_devolucion": {
           "name": "movimientos_de_caja_pago_solo_en_devolucion",
           "value": "\"cuentas_por_cobrar\".\"movimientos_de_caja\".\"pago_de_venta_id\" is null or \"cuentas_por_cobrar\".\"movimientos_de_caja\".\"tipo\" = 'devolucion'"
+        },
+        "movimientos_de_caja_devolucion_de_anulacion_firme": {
+          "name": "movimientos_de_caja_devolucion_de_anulacion_firme",
+          "value": "\"cuentas_por_cobrar\".\"movimientos_de_caja\".\"tipo\" <> 'devolucion' or \"cuentas_por_cobrar\".\"movimientos_de_caja\".\"estado\" = 'vigente' or num_nonnulls(\"cuentas_por_cobrar\".\"movimientos_de_caja\".\"pago_de_venta_id\", \"cuentas_por_cobrar\".\"movimientos_de_caja\".\"movimiento_relacionado_id\") = 0"
         },
         "movimientos_de_caja_inventario_solo_en_compra": {
           "name": "movimientos_de_caja_inventario_solo_en_compra",
@@ -10333,6 +10404,15 @@
           ],
           "using": "('cuentas-por-cobrar.cajas' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or caja_id in (\n      select a.caja_id from cuentas_por_cobrar.accesos_a_cajas a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )) or (clase_de_caja = 'directa' and exists (select 1 from cuentas_por_cobrar.ventas v where v.id = pagos_de_venta.venta_id))",
           "withCheck": "('cuentas-por-cobrar.cajas' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or caja_id in (\n      select a.caja_id from cuentas_por_cobrar.accesos_a_cajas a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )) or (clase_de_caja = 'directa' and exists (select 1 from cuentas_por_cobrar.ventas v where v.id = pagos_de_venta.venta_id))"
+        },
+        "firma_propia": {
+          "name": "firma_propia",
+          "as": "RESTRICTIVE",
+          "for": "INSERT",
+          "to": [
+            "arrancar_app"
+          ],
+          "withCheck": "creado_por = (select nullif(current_setting('app.usuario_id', true), '')::uuid)"
         }
       },
       "checkConstraints": {
@@ -10363,6 +10443,10 @@
         "pagos_de_venta_recibio_la_devolucion_largo": {
           "name": "pagos_de_venta_recibio_la_devolucion_largo",
           "value": "\"cuentas_por_cobrar\".\"pagos_de_venta\".\"recibio_la_devolucion\" is null or char_length(btrim(\"cuentas_por_cobrar\".\"pagos_de_venta\".\"recibio_la_devolucion\")) between 1 and 100"
+        },
+        "pagos_de_venta_devolucion_solo_de_la_directa": {
+          "name": "pagos_de_venta_devolucion_solo_de_la_directa",
+          "value": "num_nonnulls(\"cuentas_por_cobrar\".\"pagos_de_venta\".\"referencia_de_devolucion\", \"cuentas_por_cobrar\".\"pagos_de_venta\".\"recibio_la_devolucion\") = 0 or (\"cuentas_por_cobrar\".\"pagos_de_venta\".\"clase_de_caja\" = 'directa' and not \"cuentas_por_cobrar\".\"pagos_de_venta\".\"vigente\")"
         }
       },
       "isRLSEnabled": false
@@ -11700,6 +11784,15 @@
           ],
           "using": "('cuentas-por-cobrar.cajas' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or caja_id in (\n      select a.caja_id from cuentas_por_cobrar.accesos_a_cajas a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )) or (clase_de_caja = 'directa' and exists (select 1 from cuentas_por_cobrar.ventas v where v.id = retenciones_de_venta.venta_id))",
           "withCheck": "('cuentas-por-cobrar.cajas' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or caja_id in (\n      select a.caja_id from cuentas_por_cobrar.accesos_a_cajas a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )) or (clase_de_caja = 'directa' and exists (select 1 from cuentas_por_cobrar.ventas v where v.id = retenciones_de_venta.venta_id))"
+        },
+        "firma_propia": {
+          "name": "firma_propia",
+          "as": "RESTRICTIVE",
+          "for": "INSERT",
+          "to": [
+            "arrancar_app"
+          ],
+          "withCheck": "creado_por = (select nullif(current_setting('app.usuario_id', true), '')::uuid)"
         }
       },
       "checkConstraints": {

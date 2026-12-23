@@ -41,6 +41,21 @@ describe('cuentas que admite cada fila', () => {
     expect(codigos(entradas, 'otra')).toHaveLength(cuentas.length);
   });
 
+  it('la que solo admite ingresos, en el rol o en la llave, deja las de resultados acreedoras', () => {
+    const otros = rolDePrueba('otros_ingresos', {
+      admiteLlave: true,
+      soloIngresos: true,
+      cuentasPorLlave: { recuperacion_de_costos: { soloRubros: null, sinIngresos: false, soloIngresos: true } },
+    });
+    expect(codigos(otros, null)).toEqual(['4.1']);
+    expect(codigos(otros, 'recuperacion_de_costos')).toEqual(['4.1']);
+    expect(textoDeCuentasAdmitidas(otros, 'recuperacion_de_costos')).toBe('Solo cuentas de ingresos.');
+  });
+
+  it('un rol que no admite ingresos los quita también de su cuenta general', () => {
+    expect(codigos(rolDePrueba('faltantes', { sinIngresos: true }), null)).not.toContain('4.1');
+  });
+
   it('la que no admite ingresos deja el resto', () => {
     expect(codigos(entradas, 'existencia_inicial')).toEqual(['1.1', '1.2', '3.1', '5.1', '9.1']);
     expect(textoDeCuentasAdmitidas(entradas, 'existencia_inicial')).toBe('No admite cuentas de ingresos.');

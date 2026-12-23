@@ -14,7 +14,7 @@ import VentanasDelAvisoDePago from '../componentes/VentanasDelAvisoDePago.vue';
 import VentanaDeAnulacionDePago from '../componentes/VentanaDeAnulacionDePago.vue';
 import VentanaDeReaplicacion from '../componentes/VentanaDeReaplicacion.vue';
 import {
-  AVISO_DE_COBRADO,
+  avisoDeConciliado,
   detallesDeAnulacionDePago,
   detallesDeFichaDePago,
   estaCobrado,
@@ -46,8 +46,12 @@ const comprobante = () => router.push({ name: 'cuentas-por-pagar.pagos.comproban
       />
     </EncabezadoPagina>
 
-    <p v-if="estaCobrado(ficha)" class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10" role="status">
-      {{ AVISO_DE_COBRADO }}
+    <p
+      v-if="avisoDeConciliado(ficha)"
+      class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10"
+      role="status"
+    >
+      {{ avisoDeConciliado(ficha) }}
     </p>
     <SeccionDeFicha v-if="ficha.anulacion" titulo="Anulación">
       <DatosDelRegistro :detalles="detallesDeAnulacionDePago(ficha)" />

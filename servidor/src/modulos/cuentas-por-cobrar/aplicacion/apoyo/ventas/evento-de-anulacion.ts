@@ -33,6 +33,7 @@ export async function eventoDeVentaAnulada(
   const { operador, venta, recibos, hoy } = anulada;
   return new VentaAnulada({
     ...{ empresaId: operador.empresaId, fecha: hoy, ventaId: venta.id, fechaDeLaVenta: venta.fecha },
+    ...{ clienteId: venta.clienteId, cargoId: venta.cargoId },
     ...{ clase: venta.clase, totalCentavos: aCentavos(venta.total), entregada: venta.fechaDeEntrega !== null },
     ...{ regimenIva: venta.regimenIva, regimenIsr: venta.regimenIsr },
     recibosAnulados: recibos.map((recibo) => recibo.cobroId),

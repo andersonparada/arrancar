@@ -122,11 +122,19 @@ const indicesDeDeposito = (t: T) => [
     ),
 ];
 
-export const indicesDeCobro = (t: T) => [
-  ...indicesDeDeposito(t),
+/** La anulación autorizada y la venta del recibo, cuando las hay. */
+const indicesDeVenta = (t: T) => [
+  index('cobros_autorizacion_de_anulacion_idx')
+    .on(t.autorizacionDeAnulacionId)
+    .where(sql`${t.autorizacionDeAnulacionId} is not null`),
   index('cobros_venta_idx')
     .on(t.ventaId)
     .where(sql`${t.ventaId} is not null`),
+];
+
+export const indicesDeCobro = (t: T) => [
+  ...indicesDeDeposito(t),
+  ...indicesDeVenta(t),
   index('cobros_cliente_fecha_idx').on(t.empresaId, t.clienteId, t.fecha),
   index('cobros_fecha_idx').on(t.empresaId, t.fecha),
   index('cobros_movimiento_idx')

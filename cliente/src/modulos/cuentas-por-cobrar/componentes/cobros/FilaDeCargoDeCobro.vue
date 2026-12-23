@@ -5,7 +5,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
-import { nombreDelTipo } from '../../textos-de-cobros';
+import { nombreDelTipo } from '../../textos';
 import type { CargoParaCobrar } from '../../servicios/tipos-de-cobros';
 
 /** Una factura con saldo: se marca para cobrarla o se escribe cuánto se le cobra. Vacío o cero es «no cobrar». */

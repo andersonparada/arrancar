@@ -13,6 +13,8 @@ export interface AnulacionEnCartera {
   venta: VentaParaAnular;
   motivo: string;
   hoy: string;
+  /** Quién autorizó queda en cada recibo que se anula. */
+  solicitud: { autorizacionId: string };
 }
 
 /** Los recibos vigentes de la venta, ya bloqueados junto con su cargo. */
@@ -56,10 +58,11 @@ export class ReversionDeCartera {
     await exigirDineroSinMover(deshacer, cobroIds);
   }
 
-  private async anularRecibos({ operador, motivo, hoy }: AnulacionEnCartera, recibos: RecibosDeLaVenta) {
+  private async anularRecibos({ operador, motivo, hoy, solicitud }: AnulacionEnCartera, recibos: RecibosDeLaVenta) {
+    const { autorizacionId } = solicitud;
     const { cartera, publicadorDeEventos } = this.dependencias;
     for (const { cobroId } of recibos) {
-      const eventos = await anularUnRecibo(cartera.deshacer, operador, { cobroId, motivo, fecha: hoy });
+      const eventos = await anularUnRecibo(cartera.deshacer, operador, { cobroId, motivo, fecha: hoy, autorizacionId });
       await publicadorDeEventos.publicar(eventos);
     }
   }

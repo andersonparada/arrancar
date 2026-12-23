@@ -8,11 +8,17 @@ import { ETIQUETAS_DE_CAUSA_DE_AJUSTE, TIPOS_DE_SOPORTE } from '../../composable
 import type { LineaDeAjuste } from '../../servicios/ajustes.api';
 
 /**
- * Una línea de la ficha del ajuste: lo que falta o sobra, su causa, el soporte (número y archivo) y, mientras el
- * ajuste espera su aprobación, el botón para adjuntarlo.
+ * Una línea de la ficha del ajuste: lo que falta o sobra, su causa, el soporte (número y archivo), el botón para
+ * adjuntarlo mientras el ajuste espera su aprobación y el de completarlo si se aprobó sin él.
  */
-const props = defineProps<{ linea: LineaDeAjuste; admiteSoporte: boolean; ocupada: boolean }>();
-const emit = defineEmits<{ subir: [archivo: File | undefined]; abrir: [] }>();
+const props = defineProps<{
+  linea: LineaDeAjuste;
+  admiteSoporte: boolean;
+  /** Faltante aprobado sin soporte: se puede completar. */
+  completable: boolean;
+  ocupada: boolean;
+}>();
+const emit = defineEmits<{ subir: [archivo: File | undefined]; abrir: []; completar: [] }>();
 const entrada = ref<HTMLInputElement | null>(null);
 
 function alElegirArchivo(evento: Event): void {
@@ -54,6 +60,17 @@ const esFaltante = () => props.linea.cantidad.startsWith('-');
       <BotonBase v-if="linea.tieneArchivo" variante="secundario" :icono="FileText" @click="emit('abrir')">
         Ver soporte
       </BotonBase>
+      <span v-if="completable" v-permiso="'inventarios.ajustes.aprobar'" class="contents">
+        <BotonBase
+          variante="secundario"
+          :icono="Paperclip"
+          class="print:hidden"
+          :aria-label="`Completar el soporte de ${linea.articuloNombre}`"
+          @click="emit('completar')"
+        >
+          Completar soporte
+        </BotonBase>
+      </span>
       <template v-if="admiteSoporte">
         <span v-permiso="'inventarios.ajustes.crear'" class="contents">
           <BotonBase

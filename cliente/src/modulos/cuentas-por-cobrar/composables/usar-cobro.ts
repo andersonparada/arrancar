@@ -7,7 +7,7 @@ import type { AccionAAutorizar, AutorizacionConcedida } from '../servicios/autor
 import type { Venta } from '../servicios/ventas.api';
 import type { CredencialesDeVencido } from './autorizacion-de-vencido';
 import { CobroEnCurso, type Credenciales, type DatosDelCobro, type EntornoDeCobro } from './cobro-en-curso';
-import { autorizacionQuePide, esMotivoDeControlPedido } from './reglas-del-mostrador';
+import { autorizacionQuePide, autorizacionQueYaNoSirve, esMotivoDeControlPedido } from './reglas-del-mostrador';
 
 export type { Credenciales, DatosDelCobro, EntornoDeCobro } from './cobro-en-curso';
 
@@ -24,10 +24,19 @@ interface Contexto {
   avisar: (mensaje: string) => void;
 }
 
+/** Descarta la autorización que ya no sirve y vuelve a abrir la ventana, sin perder lo escrito. */
+function volverAPedir(contexto: Contexto, accion: AccionAAutorizar, error: unknown): void {
+  contexto.cobro.descartarAutorizacion(accion);
+  contexto.autorizacionPedida.value = accion;
+  contexto.avisar(error instanceof Error ? error.message : 'Pida la autorización de nuevo.');
+}
+
 /** Lo que el servidor respondió: pide una autorización, pide el motivo, o es un error para mostrar tal cual. */
 function reaccionar(contexto: Contexto, error: unknown): void {
   const codigo = error instanceof ErrorApi ? error.codigo : undefined;
   const detalles = error instanceof ErrorApi ? error.detalles : undefined;
+  const vencida = autorizacionQueYaNoSirve(codigo, detalles);
+  if (vencida) return volverAPedir(contexto, vencida, error);
   const accion = autorizacionQuePide(codigo, contexto.entorno.esDirecta(), detalles);
   if (accion) return void (contexto.autorizacionPedida.value = accion);
   if (esMotivoDeControlPedido(codigo)) contexto.motivoPedido.value = true;

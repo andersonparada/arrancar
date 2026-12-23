@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { formatearFecha, formatearMonto, formatearNit } from '@/modulos/core/utilidades/formato';
 import {
   formaDeRecibirElDinero,
+  seccionesDelRecibo,
   textoDeLoQueAmpara,
   textoDelAnticipo,
   totalesDelRecibo,
@@ -12,14 +13,15 @@ import type { ReciboDeCobro } from '../../servicios/tipos-de-cobros';
 
 /**
  * Una hoja carta del recibo de cobro o de pago. Siempre blanca con letra negra (también en modo oscuro); «ANULADO» es texto, no
- * color. No es un documento tributario: la leyenda es la que manda el servidor, y las retenciones van en línea aparte,
- * nunca como descuento.
+ * color. No es un documento tributario: la leyenda es la que manda el servidor, y las retenciones y las diferencias
+ * perdonadas van aparte, nunca como descuento.
  */
 const props = defineProps<{
   recibo: ReciboDeCobro;
   empresa: { nombre: string; nit: string | null } | null;
   rotulo: string;
 }>();
+const secciones = computed(() => seccionesDelRecibo(props.recibo));
 const totales = computed(() => totalesDelRecibo(props.recibo));
 const anticipo = computed(() => (props.recibo.anticipo ? textoDelAnticipo(props.recibo.anticipo) : []));
 const linea = 'mt-8 border-t border-black pt-1 text-xs';
@@ -70,30 +72,16 @@ const linea = 'mt-8 border-t border-black pt-1 text-xs';
       </div>
     </dl>
 
-    <section v-if="recibo.aplicaciones.length > 0" class="space-y-1">
-      <h3 class="text-sm font-bold">Ampara el pago de</h3>
+    <section v-for="{ titulo, lineas } in secciones" :key="titulo" class="space-y-1">
+      <h3 class="text-sm font-bold">{{ titulo }}</h3>
       <ul class="text-sm">
         <li
-          v-for="aplicacion in recibo.aplicaciones"
-          :key="aplicacion.id"
+          v-for="renglon in lineas"
+          :key="renglon.id"
           class="flex justify-between gap-4 border-b border-black/30 py-1"
         >
-          <span class="min-w-0 break-words">{{ textoDeLoQueAmpara(aplicacion) }}</span>
-          <span class="shrink-0">{{ formatearMonto(aplicacion.monto) }}</span>
-        </li>
-      </ul>
-    </section>
-
-    <section v-if="recibo.retenciones.length > 0" class="space-y-1">
-      <h3 class="text-sm font-bold">Retenciones que el cliente descontó (no es dinero recibido)</h3>
-      <ul class="text-sm">
-        <li
-          v-for="retencion in recibo.retenciones"
-          :key="retencion.id"
-          class="flex justify-between gap-4 border-b border-black/30 py-1"
-        >
-          <span class="min-w-0 break-words">{{ textoDeLoQueAmpara(retencion) }}</span>
-          <span class="shrink-0">{{ formatearMonto(retencion.monto) }}</span>
+          <span class="min-w-0 break-words">{{ textoDeLoQueAmpara(renglon) }}</span>
+          <span class="shrink-0">{{ formatearMonto(renglon.monto) }}</span>
         </li>
       </ul>
     </section>

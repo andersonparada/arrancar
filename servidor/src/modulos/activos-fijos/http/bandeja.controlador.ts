@@ -43,8 +43,6 @@ export class BandejaControlador {
       motivo: solicitud.body.motivo,
     });
 
-  devolver = async (solicitud: FastifyRequest<{ Params: ParamsLinea }>, respuesta: FastifyReply) => {
-    await this.casosDeUso.devolver.ejecutar(operadorDe(solicitud), solicitud.params.lineaId);
-    return respuesta.status(204).send();
-  };
+  devolver = (solicitud: FastifyRequest<{ Params: ParamsLinea }>) =>
+    this.casosDeUso.devolver.ejecutar(operadorDe(solicitud), solicitud.params.lineaId);
 }

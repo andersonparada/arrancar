@@ -67,13 +67,14 @@ export class DineroDelRecibo {
   private async contramovimientos(devolucion: DevolucionDelDinero): Promise<void> {
     const turno = await this.turnoDeDevolucion(devolucion);
     const salidas = await this.salidasDe(devolucion);
-    await this.salida.exigirAceptacion({
+    const aceptacionId = await this.salida.exigirAceptacion({
       ...{ operador: devolucion.operador, turno, documentoId: devolucion.cobroId, salidas },
       autorizacionId: devolucion.autorizacionDeDevolucionId,
       autorizadorDeLaAnulacion: devolucion.autorizadorId,
     });
     await this.salida.exigirEfectivo(turno, salidas);
-    await this.salida.registrar({ turno, salidas, motivo: devolucion.motivo, fecha: devolucion.fecha });
+    const { motivo, fecha } = devolucion;
+    await this.salida.registrar({ turno, salidas, motivo, fecha, aceptacionId });
   }
 
   private async turnoDeDevolucion({ turnoId, dinero }: DevolucionDelDinero): Promise<Turno> {

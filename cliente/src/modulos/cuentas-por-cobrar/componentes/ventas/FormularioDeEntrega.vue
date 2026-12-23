@@ -17,6 +17,8 @@ const props = defineProps<{
   lineas: LineaConLote[];
   medios: MedioParaCobrar[];
   seCobra: boolean;
+  /** Por qué no se puede cobrar aquí, si es el caso. */
+  avisoDeCobro: string | null;
   falta: number;
   cobrado: number;
   motivoPedido: boolean;
@@ -42,6 +44,9 @@ const elegir = (lineaId: string, loteId: string | null | undefined): void =>
 </script>
 
 <template>
+  <p v-if="avisoDeCobro" role="alert" class="rounded-lg bg-trigo-100 p-3 text-sm dark:bg-tierra-800">
+    {{ avisoDeCobro }}
+  </p>
   <TarjetaBase class="space-y-2">
     <ul class="divide-y divide-tierra-100 text-sm dark:divide-tierra-700">
       <li v-for="linea in venta.lineas" :key="linea.id" class="flex justify-between gap-2 py-1.5">

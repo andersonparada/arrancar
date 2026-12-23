@@ -94,3 +94,9 @@ diseño con el euro en 28, el relleno que guarda el cruce tal cual, y el reporte
 - `cliente/src/modulos/core/composables/usar-error-descartable-repetido.prueba.ts` (E-4).
 
 No se corrigió código de la aplicación.
+
+## Corregido en QA-R (2026-12-22)
+
+**E-8:** el ingreso manual rechaza con 400 en el campo «Compra» (`compra_mayor_que_venta`) una compra mayor que la venta, y la
+ventana lo avisa antes de enviar. Iguales, o sin una de las dos, se aceptan. La carga del Banguat conserva su regla
+(`revisarCompraYVenta`). La prueba quedó sin `.fails`.

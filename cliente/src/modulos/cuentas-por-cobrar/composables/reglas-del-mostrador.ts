@@ -60,6 +60,20 @@ export function productoPorCodigo(productos: readonly ProductoDelMostrador[], co
   return productos.find((producto) => producto.activo && producto.codigo?.toLowerCase() === buscado) ?? null;
 }
 
+const ACCIONES_QUE_SE_REPITEN = [
+  'descuento',
+  'exceder_limite',
+  'cobro_directo_sobre_tope',
+  'vender_lote_vencido',
+] as const;
+
+/** La autorización que ya no sirve (venció, se usó o cambió el monto) y hay que descartar y volver a pedir. */
+export function autorizacionQueYaNoSirve(codigo: string | undefined, detalles?: unknown) {
+  if (codigo !== 'autorizacion_invalida') return null;
+  const accion = (detalles as { accion?: string } | null | undefined)?.accion;
+  return ACCIONES_QUE_SE_REPITEN.find((conocida) => conocida === accion) ?? null;
+}
+
 /** La autorización que el servidor pide con este error, o `null` si el error es de otra cosa. */
 export function autorizacionQuePide(
   codigo: string | undefined,

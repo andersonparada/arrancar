@@ -6,7 +6,7 @@ import type { SaldosDeLaCartera } from '../../dominio/errores-de-funciones.js';
  */
 export interface ConsultasParaApagar {
   turnosAbiertos(): Promise<number>;
-  /** Pedidos sin entregar de cajas con turno a los que les falta cobro: con la caja apagada se cobran sin turno. */
+  /** Pedidos sin entregar de cajas con turno a los que les falta cobro: para cobrarlos hay que encenderla y abrir un turno. */
   pedidosPorCobrarEnTurno(): Promise<number>;
   /** Depósitos y traslados vigentes que todavía no se confirman ni se rechazan. */
   movimientosEnTransito(): Promise<number>;

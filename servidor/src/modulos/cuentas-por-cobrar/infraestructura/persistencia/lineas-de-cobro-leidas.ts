@@ -1,15 +1,12 @@
-import { sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
-import type { AplicacionLeida } from '../../aplicacion/puertos/puertos-de-cobros.js';
+import type { LineaLeida } from '../../aplicacion/puertos/puertos-de-cobros.js';
 import { etiquetaDe } from '../../dominio/documento-por-cobrar.js';
 import type { aplicacionesDeCobros } from './aplicaciones.tablas.js';
-import { cobros } from './cobros.tablas.js';
 import type { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
 
 /** Lo común de una aplicación o una retención de cobro. */
 export function columnasLeidas(tabla: typeof aplicacionesDeCobros | typeof retencionesAplicadas) {
-  const alEmitirse = sql<boolean>`${tabla.creadoEn} = (select c.creado_en from ${cobros} c where c.id = ${tabla.cobroId})`;
-  return { id: tabla.id, cargoId: tabla.cargoId, monto: tabla.monto, vigente: tabla.vigente, alEmitirse };
+  return { id: tabla.id, cargoId: tabla.cargoId, monto: tabla.monto, vigente: tabla.vigente };
 }
 
 export function aLineaLeida(fila: {
@@ -21,9 +18,7 @@ export function aLineaLeida(fila: {
   numero: string;
   tipo: string;
   autorizacionFel: string | null;
-  trasladadaDeId?: string | null;
-  alEmitirse: boolean;
-}): AplicacionLeida {
+}): LineaLeida {
   return {
     id: fila.id,
     cargoId: fila.cargoId,
@@ -32,7 +27,5 @@ export function aLineaLeida(fila: {
     autorizacionFel: fila.autorizacionFel,
     montoCentavos: aCentavos(fila.monto),
     vigente: fila.vigente,
-    alEmitirse: fila.alEmitirse,
-    ...(fila.trasladadaDeId ? { trasladadaDeId: fila.trasladadaDeId } : {}),
   };
 }

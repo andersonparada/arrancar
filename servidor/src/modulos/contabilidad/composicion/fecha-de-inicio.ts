@@ -5,7 +5,7 @@ import { mediador } from '../../core/mediador/contexto.js';
 import { ResponderFechaDeInicio } from '../aplicacion/casos-uso/inicio/responder-fecha-de-inicio.js';
 import { RepositorioIniciosDrizzle } from '../infraestructura/persistencia/repositorio-inicios.drizzle.js';
 
-/** Raíz de composición de la respuesta a Cultivos: desde cuándo lleva la empresa su contabilidad (`contabilidad.fecha_de_inicio`); sin rutas propias. */
+/** Raíz de composición de la respuesta a Cultivos y Activos fijos: desde cuándo lleva la empresa su contabilidad (`contabilidad.fecha_de_inicio`); sin rutas propias. */
 export function respuestaDeFechaDeInicio(): FastifyPluginAsync {
   const responder = new ResponderFechaDeInicio({
     unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,

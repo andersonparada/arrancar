@@ -26,10 +26,17 @@ export interface RolDeEnlaceDto {
   generalObligatoria: boolean;
   segunOperacion: boolean;
   soloRubros: readonly string[] | null;
+  /** Solo cuentas de ingresos (de resultados y acreedoras). */
+  soloIngresos: boolean;
+  /** Nunca una cuenta de ingresos. */
+  sinIngresos: boolean;
   llaveObligatoria: boolean;
   /** Las llaves con cuentas propias, para que la pantalla filtre las que ofrece. */
   cuentasPorLlave: Readonly<
-    Record<string, { soloRubros: readonly string[] | null; sinIngresos: boolean; siFalta?: string }>
+    Record<
+      string,
+      { soloRubros: readonly string[] | null; sinIngresos: boolean; soloIngresos?: boolean; siFalta?: string }
+    >
   > | null;
   enlaces: EnlaceDto[];
 }

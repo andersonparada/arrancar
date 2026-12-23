@@ -93,6 +93,7 @@ export interface VentaParaAnular {
   clase: 'formal' | 'control';
   estado: 'vigente' | 'anulada';
   condicion: 'contado' | 'credito' | 'mixto';
+  clienteId: string | null;
   cargoId: string | null;
   cajaId: string;
   claseDeCaja: ClaseDeCaja;
