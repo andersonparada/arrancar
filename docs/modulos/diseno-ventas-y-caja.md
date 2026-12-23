@@ -1923,7 +1923,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-3** | Cobros: depósito, nota ligada, solo retenciones y **`directo` con §24.8-E**; anticipos con §24.8-F **corregida en §24.10-F** (aviso de dos ramas, régimen, fecha pactada, reporte de vencidos; **tras cotejar S-a y S-b**); recibo, anular, escucha de Bancos unida | backend | CXC-2, LV-3, VC-0b | VCJ-5 | P-L4 (VU-P2 y VU-P6 respondidas) |
 | CXC-3c | Cobrar, cobros, recibo | frontend | CXC-3 | — | — |
 | **CXC-3b** | Cobro `caja`, recibo de pago, `grupo_de_pago_id`, `sustituido` | backend | CXC-3, VCJ-5 | CXC-4, CXC-5 | — |
-| **CXC-4** / CXC-4c | Saldo a favor, devolución, diferencia menor | backend / frontend | CXC-3 | CXC-5, CXC-6, CXC-8 | — |
+| **CXC-4** / CXC-4c | Saldo a favor, devolución, diferencia menor, anular cobro. **CXC-4 hecho** (servidor, 2026-12-22; ver «CXC-4: decisiones» al final); **CXC-4c pendiente** (pantallas) | backend / frontend | CXC-3 | CXC-5, CXC-6, CXC-8 | — |
 | **CXC-5** / CXC-5c | Cheque rechazado | backend / frontend | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
 | CXC-5t | Tarjeta (solo si VC-P27 dice que sí) | backend + frontend | CXC-5 | — | VC-P27 |
 | **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos** | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
@@ -4398,3 +4398,31 @@ con la barra pegada abajo (cuánto rebaja, cuánto le queda libre a la nota), «
   `aplicaciones.N.monto|cargoId` vuelven a la fila de su factura). La fecha es hoy (el servidor la acepta distinta, la pantalla no la pide).
 - **Quitar:** ventana con motivo obligatorio que dice qué va a pasar; queda en la auditoría (`quitar`).
 - **Corrección de revisión:** tras aplicar y agotar una nota, la pantalla no suelta la nota elegida. El selector sigue mostrando solo las notas con saldo, pero «Lo que esta nota ya rebajó» (con «Quitar») queda a la vista para cualquier nota elegida, y cada fila dice «nota → factura». Una nota se elige sola únicamente si no había ninguna y queda una (`notaTrasRecargar`).
+
+### CXC-4: decisiones (servidor, 2026-12-22)
+
+| Tema | Cómo quedó |
+|---|---|
+| Aplicar y quitar | `POST /cobros/:id/aplicar` y `POST /aplicaciones-de-cobros/:id/quitar`. Quitar deja la aplicación sin vigencia, anula con ella su cruce y la diferencia menor que ese cobro perdonó en el mismo cargo, y avisa a Libro de ventas si el cargo quedó sin movimientos. Un recibo sin nada libre responde `cobro_sin_saldo_a_favor` |
+| Cruce entre clases | `POST /cobros/:id/cruzar` con `cobros.cruzar-clases`; entre la misma clase responde `cruce_innecesario` |
+| Devolver | De recibos con sobrante y de notas sin aplicar. Con Bancos, cheque o nota de débito con el concepto `devolucion_a_cliente`; sin Bancos, sin movimiento (el motivo dice cómo se entregó). Lo de un cobro `directo` pide la autorización de **otra** persona (`devolver_saldo_directo`) |
+| Efectivo devuelto de la mano | Lo devuelto sin movimiento de Bancos se resta de «Valores por depositar», de los recibos pendientes y del depósito; un recibo devuelto por completo ya no se puede depositar |
+| Diferencia menor | Al cobrar (`diferenciasMenores`, con `ajustes.crear`) o sola (`POST /ajustes`). El tope de `ajustes.tope_diferencia_menor` es **por documento**, sumando las que ya tiene. Solo la causa `diferencia_menor` |
+| Anular cobro | `POST /cobros/:id/anular` (§8.4 de cartera): no si es de caja, de carga inicial o de un grupo, si ya se depositó o si de él se devolvió algo. Un `directo` pide la autorización `anular_cobro_directo` y, si es de un día anterior, `pagos.anular-turno-cerrado` |
+| Bancos | El aviso `bancos.movimiento_por_cambiar` rechaza cambiar el cheque o la nota de una devolución vigente (`movimiento_de_una_devolucion`) |
+| Funciones | Todo lo que escribe pide `cartera`; las lecturas están exentas. No pide caja, Inventarios, Bancos ni Contabilidad |
+| Migraciones | Ninguna: las tablas venían de VYC-E2 |
+
+**Huellas para autorizar** (la pantalla calcula el mismo sha-256 en hexadecimal, con las partes unidas por `|`):
+devolver = `devolver_saldo_directo|clienteId|fecha|totalEnCentavos|id:centavos…` (orígenes ordenados); anular =
+`anular_cobro_directo|cobroId`.
+
+**Pendiente:**
+
+1. **CXC-4c:** saldo a favor del cliente (aplicar, quitar, cruzar), devoluciones (lista, ficha, registrar, anular), diferencia menor al cobrar y en el documento, anular cobro y pedir las dos autorizaciones; ofrecer cada cosa según permisos y función `cartera`.
+2. **Caja encendida sin Bancos:** la devolución en efectivo no crea movimiento de turno, así que el arqueo saldría con faltante. Falta decidir si la devolución genera el movimiento `devolucion` en el turno abierto (con CXC-3b).
+3. Sin Bancos, la devolución no guarda medio ni referencia en columnas propias.
+4. Si una cuenta apaga Bancos, devuelve en efectivo lo de un recibo ya depositado y después anula la devolución, el depósito ya hecho no se recalcula.
+5. La causa `baja_de_abono` de `ajustes_de_saldo` (§6.8 de cartera) no tiene todavía caso de uso.
+6. Los eventos nuevos (`saldo_a_favor_aplicado` y `_desaplicado`, `ajuste_registrado` y `_anulado`, `devolucion_registrada` y `_anulada`, `cobro_anulado`) no tienen regla contable: entran con VCJ-12.
+7. CXC-5 (cheque rechazado) debe tratar lo ya devuelto y las diferencias menores del cobro; «Saldo a favor por clase de recibo» es de CXC-7.

@@ -35,9 +35,13 @@ export interface CobroConSaldo extends Pick<
 export const esCargoDeControl = (documento: Pick<DocumentoPorCobrar, 'origen'>): boolean =>
   documento.origen === 'venta_de_control';
 
-/** @throws CobroSinSaldoAFavor si el recibo no está vigente o es de la cuenta de apertura (no entró dinero). */
+/**
+ * El recibo tiene algo a favor que usar. @throws CobroSinSaldoAFavor si no está vigente, es de la cuenta de apertura (no
+ * entró dinero) o no le queda nada libre.
+ */
 export function exigirCobroConSaldo(cobro: CobroConSaldo): void {
-  if (cobro.estado !== 'vigente' || cobro.forma === 'cuenta_de_apertura') {
+  const sinDinero = cobro.estado !== 'vigente' || cobro.forma === 'cuenta_de_apertura';
+  if (sinDinero || cobro.libreCentavos <= 0) {
     throw new CobroSinSaldoAFavor(cobro.numeroImpreso);
   }
 }

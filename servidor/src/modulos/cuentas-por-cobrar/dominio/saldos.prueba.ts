@@ -36,9 +36,7 @@ describe('saldo a favor de un recibo', () => {
     const cargos = new Map([[documento.id, { documento, saldoCentavos: 4000 }]]);
     const linea = (montoCentavos: number) => [{ cargoId: documento.id, montoCentavos }];
     expect(() => exigirQueCabeElSaldoAFavor(cobro, cargos, linea(4000))).not.toThrow();
-    expect(() => exigirQueCabeElSaldoAFavor(cobro, cargos, linea(4001))).toThrow(
-      codigo('aplicacion_mayor_que_el_saldo'),
-    );
+    expect(() => exigirQueCabeElSaldoAFavor(cobro, cargos, linea(4001))).toThrow(codigo('aplicacion_excede_el_saldo'));
     cargos.set(documento.id, { documento, saldoCentavos: 9000 });
     expect(() => exigirQueCabeElSaldoAFavor(cobro, cargos, linea(5001))).toThrow(codigo('saldo_a_favor_insuficiente'));
   });
@@ -62,7 +60,7 @@ describe('diferencia menor', () => {
   it('cabe dentro del saldo y del tope, contando lo ya perdonado', () => {
     expect(probar({})).not.toThrow();
     expect(probar({ montoCentavos: 0 })).toThrow(codigo('monto_de_ajuste_invalido'));
-    expect(probar({ montoCentavos: 51 })).toThrow(codigo('ajuste_mayor_que_el_saldo'));
+    expect(probar({ montoCentavos: 51 })).toThrow(codigo('ajuste_excede_el_saldo'));
     expect(probar({ ajustadoCentavos: 60 })).toThrow(codigo('diferencia_menor_sobre_el_tope'));
   });
 });

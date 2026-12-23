@@ -11,6 +11,7 @@ import type {
 import type { DepositoDeEfectivo, ReciboPorDepositar } from '../../dominio/cobros/deposito-de-efectivo.js';
 import { cobros } from './cobros.tablas.js';
 import { depositosDeEfectivo } from './depositos-de-efectivo.tablas.js';
+import { devueltoEnEfectivoDe, porDepositar } from './efectivo-por-depositar.sql.js';
 import { depositosDeEfectivoRecibos } from './depositos-de-efectivo-recibos.tablas.js';
 
 /** El depósito en el dominio (el dinero en centavos enteros); `cobroIds` se lee aparte. */
@@ -43,6 +44,8 @@ export class RepositorioDeDepositosDeEfectivoDrizzle implements RepositorioDeDep
       .where(inArray(cobros.id, [...cobroIds]))
       .orderBy(asc(cobros.id))
       .for('update');
+    // Con los recibos ya bloqueados: lo devuelto en efectivo ya salió de la mano y no se deposita.
+    const devueltos = await devueltoEnEfectivoDe(cobroIds);
     return filas.map((fila) => ({
       id: fila.id,
       numeroImpreso: fila.numeroImpreso,
@@ -50,7 +53,7 @@ export class RepositorioDeDepositosDeEfectivoDrizzle implements RepositorioDeDep
       medio: fila.medio,
       estado: fila.estado,
       fecha: fila.fecha,
-      montoCentavos: aCentavos(fila.monto),
+      montoCentavos: aCentavos(fila.monto) - (devueltos.get(fila.id) ?? 0),
       moneda: fila.moneda,
       depositoDeEfectivoId: fila.depositoDeEfectivoId,
     }));
@@ -81,7 +84,7 @@ export class RepositorioDeDepositosDeEfectivoDrizzle implements RepositorioDeDep
       .update(cobros)
       .set({ depositoDeEfectivoId: depositoId })
       .where(and(inArray(cobros.id, [...cobroIds]), isNull(cobros.depositoDeEfectivoId), eq(cobros.estado, 'vigente')))
-      .returning({ id: cobros.id, monto: cobros.monto });
+      .returning({ id: cobros.id, monto: porDepositar });
     if (ligados.length === 0) return 0;
     await tx
       .insert(depositosDeEfectivoRecibos)
