@@ -153,7 +153,10 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   que calcula el pago y devuelve el costo a la siembra; sin Cultivos (construcción, limpieza, carga), se anota en Planilla con la misma pantalla. Se abre desde los dos menús.
   **Precios por labor, requisito del dueño (mismo día):** «las labores se pagan por hora, día, o por destajo. todo esos precios los deben configurar antes para decidir como pagarlos». Hoy Planilla
   tiene las tres formas, pero el precio va en la persona o el puesto, y Cultivos tiene una sola tarifa diaria por empresa. Falta el precio por labor, con su forma, unidad y vigencia;
-  el caporal no escribe precios. Orden: práctica (`agronomo-guatemala`, pedido), diseño de datos y de
+  el caporal no escribe precios.
+  **Centros de costo, requisito del dueño (mismo día):** «por favor tomar mucho en cuenta el tema de los centros de costos en el tema de los cultivos, regularmente las fincas tienen cables, y pantes
+  (en el caso de banano y platano)». Parcelas ya admite el árbol finca, cable y pante (hasta 5 niveles, tipos configurables) y la labor lleva una parcela opcional, pero el costo se acumula por
+  siembra. En estudio: costo y reportes por cada nivel. Orden: práctica (`agronomo-guatemala`, pedido), diseño de datos y de
   pantalla, visto bueno de `abogado-laboral-guatemala` y `seguridad`, y programar tras PL-CU. La fecha de la demo se vuelve a estimar con el diseño.
 - **La suite en enero de 2027:** varias pruebas usan fechas fijas de 2026 junto con la fecha de hoy. Antes del 31 de diciembre hay que correr la suite con el reloj en enero y corregir las
   que fallen (una ya se corrigió al unir VCJ-4j).
