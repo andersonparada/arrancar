@@ -10,13 +10,7 @@ import { modulosNombrados, type RequisitoDeModulos } from './requisito-de-modulo
 
 /** `<clave del permiso o variable> -> <módulo nombrado>`, agrupadas por el paso que las resuelve. */
 const EXCEPCIONES: Record<string, string[]> = {
-  'MOD-VIS-2: Cultivos (`jornales.origen` lo cambia otro paso)': [
-    'cultivos.plantaciones.iniciar-produccion -> activos-fijos',
-    'cultivos.asignaciones.crear -> bancos',
-    'cultivos.jornales.origen -> planilla',
-    'cultivos.cosechas.subproducto_tras_cierre -> contabilidad',
-    'cultivos.depreciacion.al_reabrir_activos_fijos -> activos-fijos',
-  ],
+  'Cultivos: `jornales.origen` lo cambia otro paso': ['cultivos.jornales.origen -> planilla'],
   'MOD-VIS-3: Planilla': [
     'planilla.declaraciones.pagar -> bancos',
     'planilla.anticipos.pagar -> bancos',
@@ -84,6 +78,6 @@ describe('permisos y variables que nombran otro módulo', () => {
   });
 
   it('la lista de excepciones solo puede encoger', () => {
-    expect(exceptuadas.length).toBeLessThanOrEqual(30);
+    expect(exceptuadas.length).toBeLessThanOrEqual(26);
   });
 });

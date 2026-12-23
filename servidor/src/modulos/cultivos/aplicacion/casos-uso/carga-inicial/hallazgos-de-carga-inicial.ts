@@ -48,7 +48,7 @@ export function hallazgosDeCarga(entrada: {
     ...avisosDe({
       registros: sinActivo,
       codigo: 'plantacion_en_produccion_sin_activo',
-      mensajeDe: (nombre) => `La plantación ${nombre} está en producción y no tiene activo ligado en Activos fijos.`,
+      mensajeDe: (nombre) => `La plantación ${nombre} está en producción y no tiene ligado su activo fijo.`,
       resto: (n) =>
         `Hay ${n} ${plural(n, 'plantación más', 'plantaciones más')} en producción sin activo que no se nombran aquí (no ${plural(n, 'la', 'las')} ve o pasan de 100).`,
     }),

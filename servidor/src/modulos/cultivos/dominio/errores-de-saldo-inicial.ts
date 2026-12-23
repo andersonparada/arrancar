@@ -92,7 +92,7 @@ export class CorreccionConCargaCerrada extends ReglaDeNegocioInfringida {
 
   constructor() {
     super(
-      'La carga inicial de la empresa ya se cerró: lo cargado no se corrige desde Cultivos. El ajuste se hace en Contabilidad con una partida.',
+      'La carga inicial de la empresa ya se cerró: lo cargado no se corrige desde Cultivos. El ajuste se hace en la contabilidad con una partida.',
     );
   }
 }
@@ -112,7 +112,7 @@ export class PlantacionNoLigadaALaCarga extends ReglaDeNegocioInfringida {
 
   constructor() {
     super(
-      'Esta plantación pasó a producción desde Cultivos. Si fue un error, use «anular inicio de producción»; si ya no se puede, la corrección es la baja o el ajuste en Activos fijos y una partida en Contabilidad.',
+      'Esta plantación pasó a producción desde Cultivos. Si fue un error, use «anular inicio de producción»; si ya no se puede, la corrección es la baja o el ajuste en Activos fijos y una partida en la contabilidad.',
     );
   }
 }

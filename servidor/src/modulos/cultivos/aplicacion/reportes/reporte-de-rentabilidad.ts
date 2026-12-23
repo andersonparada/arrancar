@@ -2,10 +2,11 @@ import type { FilaDeReporte, VistaDeReporte } from '../dto/reporte.dto.js';
 import type { UnidadDeReporte } from '../../dominio/unidad-de-reporte.js';
 import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
 import type { SeccionLeida } from './lectura-de-reporte.js';
-import { seccionDeLineasSinAsignar } from './secciones-comunes.js';
+import { lineasQueSeOfrecen, seccionesDeLineasSinAsignar } from './secciones-comunes.js';
 import { leyendaDeBodegas, sinAjustesParciales, sinRazonesParciales } from './cifras-por-bodega.js';
 import { subtotalesPorCiclo } from './subtotales-por-ciclo.js';
 import { columnasConUnidad } from './superficie-de-reporte.js';
+import { columnasSegunVentas, ventasDelReporte, type VentasDelReporte } from './ventas-de-la-rentabilidad.js';
 
 const COLUMNAS_POR_PARCELA = [
   columna('ciclo', 'Ciclo'),
@@ -38,25 +39,30 @@ const TOTALES_POR_PARCELA = [
   'costoNeto',
 ];
 
+const NOTA_DEL_MARGEN_POR_PARCELA =
+  'Es información de gestión, no contable. El margen realizado de cada parcela es su ingreso del período menos el costo de lo vendido del período y menos el ajuste del cierre sobre lo vendido, repartidos con los mismos pesos: la parcela de la cosecha del lote y, si no se sabe, la superficie sembrada (marca «repartido por superficie»). La suma por parcela es el margen del ciclo de este reporte.';
+
 const NOTAS_POR_PARCELA = [
-  'Es información de gestión, no contable. El margen realizado de cada parcela es su ingreso del período menos el costo de lo vendido del período y menos el ajuste del cierre sobre lo vendido, repartidos con los mismos pesos: la parcela de la cosecha del lote y, si no se sabe, la superficie sembrada (marca «repartido por superficie»). La suma por parcela es el margen del ciclo de este reporte.',
   'Información de gestión: compara el costo de cada parcela con lo que cosechó; no es margen del período. El costo acumulado llega hasta «hasta»: lo directo es lo que el origen (labores, jornales, aplicaciones) ligó a la parcela y el resto del ciclo se reparte por superficie. Una parcela con costo y sin cosecha (granizo, plantación perdida) sale marcada «Sin cosecha», sin margen del período: la que perdió toda su superficie sale marcada «Pérdida total». El costo neto de cada parcela, es decir su costo menos lo registrado como pérdida (repartida por la superficie de cada parcela en la pérdida), va dentro del costo de los lotes del ciclo. Lo perdido se reconoció como gasto al registrar la pérdida. El costo por unidad cosechada se calcula sobre el costo neto. Lo cosechado sin parcela sale en «Sin parcela».',
   '«Cosecha sin parcela»: el ciclo tiene cosecha anotada sin decir de qué parcela salió.',
 ];
 
 /** La rentabilidad por parcela: el margen reparte el costo de lo vendido con los pesos del ingreso (opción C del contador). */
-function seccionPorParcela(porParcela: FilaDeReporte[], unidad: UnidadDeReporte, vista: VistaDeReporte): SeccionLeida {
+function seccionPorParcela(
+  porParcela: FilaDeReporte[],
+  { unidad, vista, ventas }: { unidad: UnidadDeReporte; vista: VistaDeReporte; ventas: VentasDelReporte },
+): SeccionLeida {
   const { filas, vaciadas } = sinAjustesParciales(porParcela, ['ajusteVendido', 'margen'], vista);
   const ciclosVaciados = new Set(porParcela.filter((fila) => fila.conAjuste === 'si').map((fila) => fila.ciclo));
   return {
     clave: 'por-parcela',
     titulo: 'Rentabilidad por parcela',
-    columnas: columnasConUnidad(COLUMNAS_POR_PARCELA, unidad),
+    columnas: columnasSegunVentas(columnasConUnidad(COLUMNAS_POR_PARCELA, unidad), ventas),
     filas: sinRazonesParciales(filas, ['costoPorUnidad'], vista),
     sumar: TOTALES_POR_PARCELA,
     sinTotal: vaciadas,
     subtotales: subtotalesPorCiclo({ filas, sumar: TOTALES_POR_PARCELA, vaciadas, ciclosVaciados }),
-    notas: NOTAS_POR_PARCELA,
+    notas: ventas.seMuestran ? [NOTA_DEL_MARGEN_POR_PARCELA, ...NOTAS_POR_PARCELA] : NOTAS_POR_PARCELA,
   };
 }
 
@@ -64,54 +70,53 @@ function seccionPorParcela(porParcela: FilaDeReporte[], unidad: UnidadDeReporte,
 const sinTransito = (vista: VistaDeReporte): string[] =>
   vista.veTodasLasBodegas ? [] : ['No incluye lo que viaja entre bodegas.'];
 
+const COLUMNAS_POR_CICLO = [
+  columna('ciclo', 'Ciclo'),
+  columna('cultivo', 'Cultivo'),
+  columna('localidad', 'Localidad'),
+  columna('ingresos', 'Ingresos realizados', 'dinero'),
+  columna('costoVendido', 'Costo de lo vendido', 'dinero'),
+  columna('ajusteVendido', 'Ajuste del cierre sobre lo vendido', 'dinero'),
+  columna('margen', 'Margen realizado', 'dinero'),
+  columna('existenciaEstimada', 'Existencia al precio de referencia, sin IVA (estimado)', 'dinero'),
+  columna('ajusteOtras', 'Ajuste del cierre en otras salidas', 'dinero'),
+  columna('deterioro', 'Deterioro reconocido en el período', 'dinero'),
+  columna('marca', 'Observación'),
+];
+
 /** Rentabilidad por ciclo: lo vendido de los lotes del ciclo contra su costo, con lo que sigue en bodega aparte. */
 export const rentabilidad: DefinicionDeReporte = {
   clave: 'rentabilidad',
   titulo: 'Rentabilidad por ciclo',
   conMontos: true,
   alcances: ['bodegas', 'cajas'],
-  columnas: [
-    columna('ciclo', 'Ciclo'),
-    columna('cultivo', 'Cultivo'),
-    columna('localidad', 'Localidad'),
-    columna('ingresos', 'Ingresos realizados', 'dinero'),
-    columna('costoVendido', 'Costo de lo vendido', 'dinero'),
-    columna('ajusteVendido', 'Ajuste del cierre sobre lo vendido', 'dinero'),
-    columna('margen', 'Margen realizado', 'dinero'),
-    columna('existenciaEstimada', 'Existencia al precio de referencia, sin IVA (estimado)', 'dinero'),
-    columna('ajusteOtras', 'Ajuste del cierre en otras salidas', 'dinero'),
-    columna('deterioro', 'Deterioro reconocido en el período', 'dinero'),
-    columna('marca', 'Observación'),
-  ],
+  columnas: COLUMNAS_POR_CICLO,
   sumar: ['ingresos', 'costoVendido', 'ajusteVendido', 'margen', 'ajusteOtras', 'deterioro'],
   notas: [
     NOTA_DE_ALCANCE,
-    'Ingresos: las ventas vigentes del período de lo que salió de los lotes del ciclo, en quetzales y sin IVA, con la regla de Ventas y cobros (régimen copiado en la venta: con el general se quita el IVA de las líneas gravadas; con el pequeño contribuyente y los demás regímenes cuenta el total; se convierte con el tipo de cambio de la venta). Restan las devoluciones de venta, con su costo, en la fecha de la devolución. Las notas de crédito sin devolución se restarán cuando llegue VCJ-14. La retención de IVA del comprador no rebaja el ingreso.',
     'La existencia estimada no es ingreso: es lo que sigue en bodega o en camino entre bodegas por el precio de referencia, que no lleva IVA.',
     'No salen los ciclos cerrados antes del período que no tuvieron movimiento en él ni tienen existencia.',
-    'Margen realizado: ingresos menos el costo de lo vendido (al costo de su salida) y menos el ajuste del cierre sobre lo vendido, en la fecha del ajuste.',
-    'Mientras el ciclo está abierto, el costo de lo vendido es provisional. Al cerrarlo, la diferencia con el costo real que toca a lo ya vendido sale en "Ajuste del cierre sobre lo vendido", en la fecha del ajuste. Lo que toca a consumos, retiros y otras salidas no entra en este margen.',
-    'El ajuste del cierre se reparte por cantidad entre lo vendido y las demás salidas.',
-    'El margen no incluye el deterioro; si la cosecha ya se vendió, parte de él corresponde a lo vendido.',
   ],
   async leer({ consultas, parametros }, { operador, filtro, vista }) {
     const unidad = await parametros.unidadDeSuperficie(operador);
     const tasaDeIva = await parametros.tasaDeIva(operador);
     const pedido = { ...filtro, unidad, tasaDeIva, incluyeTransito: vista.veTodasLasBodegas };
-    const ofrece = { libro: vista.libro === 'permitido', bancos: vista.bancos === 'permitido' };
     const [filas, porParcela, sinAsignar] = await Promise.all([
       consultas.rentabilidad(pedido),
       consultas.rentabilidadPorParcela(pedido),
-      consultas.lineasSinAsignar(filtro, ofrece),
+      consultas.lineasSinAsignar(filtro, lineasQueSeOfrecen(vista)),
     ]);
-    const notas =
-      vista.ventas === 'modulo_apagado' ? ['Sin Ventas y cobros solo se muestra la rentabilidad estimada.'] : [];
+    const ventas = ventasDelReporte(vista, [...filas, ...porParcela]);
     const delCiclo = sinAjustesParciales(filas, ['ajusteVendido', 'margen', 'ajusteOtras'], vista);
     return {
+      columnas: columnasSegunVentas(COLUMNAS_POR_CICLO, ventas),
       filas: delCiclo.filas,
       sinTotal: delCiclo.vaciadas,
-      notas: [...notas, ...sinTransito(vista), ...leyendaDeBodegas(vista), ...delCiclo.leyenda],
-      secciones: [seccionPorParcela(porParcela, unidad, vista), seccionDeLineasSinAsignar(sinAsignar, ofrece)],
+      notas: [...ventas.notas, ...sinTransito(vista), ...leyendaDeBodegas(vista), ...delCiclo.leyenda],
+      secciones: [
+        seccionPorParcela(porParcela, { unidad, vista, ventas }),
+        ...seccionesDeLineasSinAsignar(sinAsignar, vista),
+      ],
     };
   },
 };

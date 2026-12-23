@@ -265,7 +265,7 @@ describe('siniestro total: ciclo cerrado sin cosecha del principal', () => {
     parametros({ subproductoTrasCierre: 'costo_cero' });
 
     await expect(rastrojoCerrado()).rejects.toThrow(SubproductoImportanteTrasCierre);
-    await expect(rastrojoCerrado()).rejects.toThrow('Véndalo directo en Ventas');
+    await expect(rastrojoCerrado()).rejects.toThrow('Véndalo directo como otro ingreso');
   });
 
   it('con otros_ingresos entra normal, porque no depende del umbral', async () => {

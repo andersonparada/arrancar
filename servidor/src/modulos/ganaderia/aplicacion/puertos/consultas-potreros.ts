@@ -5,6 +5,8 @@ import type { FilaDePotrero } from '../dto/potrero.dto.js';
 export interface ConsultasPotreros {
   /** Las parcelas que el operador ve, con sus datos ganaderos (vacíos si nunca se editaron), por código. */
   listar(): Promise<FilaDePotrero[]>;
+  /** Las parcelas con uso Pastoreo vigente en la fecha, con animales o con datos de potrero escritos. */
+  parcelasDePastoreo(fecha: string): Promise<Set<string>>;
   /** @throws RecursoNoEncontrado si la parcela no existe o no es de una finca que el operador ve. */
   obtener(parcelaId: string): Promise<FilaDePotrero>;
   /** Los animales en el hato hoy, por parcela, agrupados por especie y categoría. */

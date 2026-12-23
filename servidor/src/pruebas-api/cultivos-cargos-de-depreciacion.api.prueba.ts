@@ -276,7 +276,7 @@ describe('sin Activos fijos y sin permisos', () => {
     expect(respuestas.map((r) => r.estado)).toEqual([403, 403, 403]);
   });
 
-  it('con Activos fijos apagado, proponer y cargar responden requiere_activos_fijos; listar sigue', async () => {
+  it('con Activos fijos apagado, proponer dice requiere_activos_fijos, cargar no se ofrece y listar sigue', async () => {
     const sin = await armarEscenarioDeSiembras(entorno, 'cargossinactivos');
     const raiz = sin.cuenta.propietario;
 
@@ -286,8 +286,7 @@ describe('sin Activos fijos y sin permisos', () => {
       raiz.get(RUTA),
     ]);
 
-    expect(respuestas.map((r) => r.estado)).toEqual([422, 422, 200]);
+    expect(respuestas.map((r) => r.estado)).toEqual([422, 403, 200]);
     expect(respuestas[0]?.cuerpo.error.codigo).toBe('requiere_activos_fijos');
-    expect(respuestas[1]?.cuerpo.error.codigo).toBe('requiere_activos_fijos');
   });
 });

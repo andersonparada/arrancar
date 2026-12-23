@@ -203,7 +203,7 @@ describe('con la carga cerrada', () => {
     expect(cerradas.map((r) => [r.estado, r.cuerpo.error.codigo])).toEqual(
       Array(3).fill([422, 'correccion_con_carga_cerrada']),
     );
-    expect(cerradas[0]!.cuerpo.error.mensaje).toContain('Contabilidad');
+    expect(cerradas[0]!.cuerpo.error.mensaje).toContain('en la contabilidad');
     expect(reabierta.estado, JSON.stringify(reabierta.cuerpo)).toBe(200);
     expect(ciclo.saldoInicialEn).toBe(CORTE);
     expect(quitado.estado, JSON.stringify(quitado.cuerpo)).toBe(200);

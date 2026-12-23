@@ -1222,6 +1222,13 @@ cajas** del usuario y advierte «Solo incluye las ventas de las cajas que usted 
 trabajador», «Conciliación de insumos» y «Registro de aplicaciones» no muestran otras localidades aunque no unan al padre;
 igual cada uno tiene su prueba con un usuario de una sola localidad.
 
+**Respuesta del representante del usuario (2026-12-23), MOD-VIS punto 5 (hecho en MOD-VIS-2).** Con Ventas y cobros
+apagado y sin ventas registradas, «Rentabilidad» no lleva «Ingresos realizados», «Costo de lo vendido», «Ajuste del cierre
+sobre lo vendido» ni «Margen realizado» (ni sus notas), y explica por qué. Con ventas de cuando estuvo activo, las
+columnas se quedan con la nota «Solo incluye las ventas registradas mientras Ventas y cobros estuvo activo». Ningún
+cálculo cambia. Queda pendiente la salida de bodega por venta sin Ventas y cobros (`arquitecto-de-datos` y
+`contador-guatemala`, antes del primer cliente que use Cultivos).
+
 ## 14. Excel (según la sección del menú)
 
 - **Administración** (importa y exporta, con permisos `.importar`/`.exportar`): cultivos (con productos por nombre de
@@ -1258,6 +1265,14 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | R-9 | Dos empresas de la cuenta con la misma finca | Cada una sus ciclos (como Parcelas PA-14) |
 
 ## 16. Pasos (un commit cada uno; servidor y cliente por separado, con pruebas)
+
+**MOD-VIS-2 (servidor, 2026-12-23): lo que depende de un módulo apagado.** Sin migración. Semilla de forraje y su
+activación (arriba, §22.3); `POST /api/cultivos/catalogos/aviso-de-ganado` entrega una sola vez «Se activaron los
+destinos…»; los catálogos traen `cultivosConDestino`; la rentabilidad sigue §13; las secciones y notas de módulos apagados
+no salen en los reportes; `plantaciones.iniciar-produccion`, `.retirar` y `cargos-por-depreciacion.crear` piden Activos
+fijos, y las variables de reapertura y de origen anterior al inicio piden Activos fijos y Contabilidad. El aviso al cerrar
+nombra el subproducto en vez de «rastrojo». `asignaciones.crear` **no** se marca: también registra la renta en especie,
+que no necesita Libro de compras ni Bancos. `cultivos.jornales.origen` queda para otro paso.
 
 **«Depende de»** = pasos que deben estar en `main`. **«Espera»** = respuesta del usuario (§17) o validación del contador
 (§18) sin la cual el paso no se cierra.
@@ -1767,6 +1782,14 @@ Por qué: se acepta la recomendación argumentada del contador. Es lo contableme
 
 - **Hecho en CU-6d (2026-12-14)**: fecha (futura, anterior a la siembra del origen o al inicio de la empresa: `division_invalida`); `AnularDivision` rechaza asociados abiertos; el ciclo nuevo rechaza costos con fecha anterior a su división (`movimiento_anterior_a_la_division`, en `AuxiliarDeCostosDrizzle` con `GuardasDeDivision`); el origen rechaza una anulación que deje un rubro negativo (`rubro_del_origen_negativo`); el reparto de la bolsa no incluye al ciclo nuevo en meses anteriores a su división. Lo que queda para CU-6e: el reparto del costo tardío, la configuración, el recálculo de Inventarios (que escribe en SQL y no pasa por esas guardas) y el ciclo ya cerrado.
 - **Hecho en CU-6e (2026-12-14)**: el reparto completo de los puntos 1 a 3 (ajustes por anulaciones, recálculos y registros con fecha anterior a la división; política `repartir` o `al_origen` fijada en cada división; ciclo nuevo cerrado), con la salvaguarda del rubro negativo solo con `al_origen`. Ver «CU-6e hecho».
+
+**Respuesta del representante del usuario (2026-12-23), MOD-VIS puntos 1 y 2 (hecho en MOD-VIS-2).** Sin Ganadería se
+siembran **inactivos** los destinos «Silo» y «Forraje verde», la labor «Picado y ensilado» y el rubro «Ensilado»; «Grano»
+y «Elote» nacen activos. Al encender Ganadería se activan una sola vez por empresa (marca `ganado` en
+`siembras_de_catalogos`), solo los que nadie ha editado; lo eliminado no se recrea y apagarla no inactiva nada. El campo
+«Destino» del ciclo se ve si el cultivo tiene productos ligados a un destino o el ciclo ya tiene uno; en los demás
+anuales, tras el enlace «Elegir destino»; dividir siempre lo pide. CU-SEM (maicillo activo y pasto de corte inactivo) va
+en otro paso.
 
 ### 22.4 Tabaco: curado, peso seco y calidades (cambia §3.6 punto 3, §5.3, §5.4 y §5.11 b)
 

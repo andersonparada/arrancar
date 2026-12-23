@@ -47,6 +47,23 @@ export const TIPOS_DE_LABOR_INICIALES: readonly TipoDeLaborInicial[] = [
 /** Los destinos con que arranca cada empresa (§22.3). */
 export const DESTINOS_INICIALES: readonly string[] = ['Grano', 'Silo', 'Forraje verde', 'Elote'];
 
+/**
+ * Lo que sin Ganadería se siembra inactivo: queda en su catálogo, pero no se propone al anotar (MOD-VIS-2). Si la
+ * cuenta enciende Ganadería después, se activa una sola vez lo que nadie haya editado.
+ */
+export const CATALOGOS_DE_GANADO = {
+  rubros: ['Ensilado'],
+  tiposDeLabor: ['Picado y ensilado'],
+  destinos: ['Silo', 'Forraje verde'],
+} as const satisfies Record<string, readonly string[]>;
+
+/** La línea que avisa de los destinos que se activaron al encender Ganadería; sin ninguno, no hay aviso. */
+export function avisoDeDestinosActivados(nombres: readonly string[]): string | null {
+  if (nombres.length === 0) return null;
+  if (nombres.length === 1) return `Se activó el destino ${nombres[0]}`;
+  return `Se activaron los destinos ${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}`;
+}
+
 type CultivoInicial = Pick<DatosDeCultivo, 'nombre' | 'clase'> & Partial<DatosDeCultivo>;
 
 const anual = (nombre: string, diasDeCiclo: number, extra: Partial<DatosDeCultivo> = {}): CultivoInicial => ({

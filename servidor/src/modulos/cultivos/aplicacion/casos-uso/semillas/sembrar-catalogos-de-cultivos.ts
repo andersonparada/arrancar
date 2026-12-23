@@ -1,6 +1,8 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { ModulosActivosDeLaCuenta } from '../../../../core/mediador/aplicacion/puertos/modulos-activos-de-la-cuenta.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import {
+  CATALOGOS_DE_GANADO,
   CULTIVOS_INICIALES,
   DESTINOS_INICIALES,
   RUBROS_INICIALES,
@@ -15,43 +17,70 @@ import type { SemillasDeCultivos } from '../../puertos/semillas-de-cultivos.js';
 
 type EmpresaId = Identificador<'Empresa'>;
 
+/** Un destino, labor o rubro de ganado nace activo solo si la cuenta lleva Ganadería. */
+const naceActivo = (nombre: string, deGanado: readonly string[], conGanado: boolean) =>
+  conGanado || !deGanado.includes(nombre);
+
 /**
  * Da a la empresa del operador sus catálogos sugeridos: rubros con sus tipos de labor, destinos y cultivos con sus
  * tiempos y rendimientos. Cada catálogo se siembra una sola vez por empresa (queda una marca); después la empresa
  * manda y nada se vuelve a agregar ni a pisar, ni siquiera si elimina todo el catálogo (§22.11).
  *
+ * Sin Ganadería, lo del silo y el forraje nace inactivo; la primera vez que se ve la cuenta con Ganadería se activa lo
+ * que nadie ha editado (MOD-VIS-2). Apagar Ganadería no inactiva nada.
+ *
  * Corre dentro de la unidad de trabajo de quien la llama.
  */
 export class SembrarCatalogosDeCultivos {
-  constructor(private readonly semillas: SemillasDeCultivos) {}
+  constructor(
+    private readonly semillas: SemillasDeCultivos,
+    private readonly modulosActivos: ModulosActivosDeLaCuenta,
+  ) {}
 
   async ejecutar(operador: Operador): Promise<void> {
     const empresaId = Identificador.desde<'Empresa'>(operador.empresaId);
-    if (await this.semillas.reclamar('rubros')) await this.sembrarRubros(empresaId);
-    if (await this.semillas.reclamar('destinos')) await this.sembrarDestinos(empresaId);
+    const conGanado = (await this.modulosActivos.activosPara(operador.cuentaId)).has('ganaderia');
+    if (await this.semillas.reclamar('rubros')) await this.sembrarRubros(empresaId, conGanado);
+    if (await this.semillas.reclamar('destinos')) await this.sembrarDestinos(empresaId, conGanado);
     if (await this.semillas.reclamar('cultivos')) await this.sembrarCultivos(empresaId);
+    if (conGanado && (await this.semillas.reclamar('ganado'))) await this.activarDeGanado();
   }
 
-  private async sembrarRubros(empresaId: EmpresaId): Promise<void> {
-    const rubros = RUBROS_INICIALES.map((nombre, orden) =>
-      Rubro.crear(empresaId, { nombre, orden: orden + 1, activo: true }),
-    );
+  private async activarDeGanado(): Promise<void> {
+    const destinos = await this.semillas.activarDeGanado(CATALOGOS_DE_GANADO);
+    if (destinos.length > 0) await this.semillas.dejarAviso(destinos);
+  }
+
+  private async sembrarRubros(empresaId: EmpresaId, conGanado: boolean): Promise<void> {
+    const rubros = RUBROS_INICIALES.map((nombre, orden) => {
+      const activo = naceActivo(nombre, CATALOGOS_DE_GANADO.rubros, conGanado);
+      return Rubro.crear(empresaId, { nombre, orden: orden + 1, activo });
+    });
+    await this.semillas.sembrarRubros(rubros, this.tiposDeLabor(rubros, { empresaId, conGanado }));
+  }
+
+  private tiposDeLabor(
+    rubros: readonly Rubro[],
+    { empresaId, conGanado }: { empresaId: EmpresaId; conGanado: boolean },
+  ): TipoDeLabor[] {
     const porNombre = new Map(rubros.map((rubro) => [rubro.instantanea().nombre, rubro.id.valor]));
-    const tipos = TIPOS_DE_LABOR_INICIALES.map(({ rubro, ...tipo }) =>
+    return TIPOS_DE_LABOR_INICIALES.map(({ rubro, ...tipo }) =>
       TipoDeLabor.crear(empresaId, {
         aplicaInsumos: false,
         esCosecha: false,
         esTransformacion: false,
         ...tipo,
         rubroId: porNombre.get(rubro)!,
-        activo: true,
+        activo: naceActivo(tipo.nombre, CATALOGOS_DE_GANADO.tiposDeLabor, conGanado),
       }),
     );
-    await this.semillas.sembrarRubros(rubros, tipos);
   }
 
-  private async sembrarDestinos(empresaId: EmpresaId): Promise<void> {
-    const destinos = DESTINOS_INICIALES.map((nombre) => Destino.crear(empresaId, { nombre, activo: true }));
+  private async sembrarDestinos(empresaId: EmpresaId, conGanado: boolean): Promise<void> {
+    const destinos = DESTINOS_INICIALES.map((nombre) => {
+      const activo = naceActivo(nombre, CATALOGOS_DE_GANADO.destinos, conGanado);
+      return Destino.crear(empresaId, { nombre, activo });
+    });
     await this.semillas.sembrarDestinos(destinos);
   }
 

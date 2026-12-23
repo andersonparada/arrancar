@@ -162,11 +162,13 @@ export class PreparadorDelCierre {
     const { configuracion, costos } = this.dependencias;
     if (entrada.renglones.some((renglon) => renglon.papel === 'subproducto')) return [];
     if (!(await configuracion.avisarSubproductoPendiente(operador))) return [];
-    if (!(await costos.cultivoConSubproductos(entrada.ciclo.instantanea().cultivoId))) return [];
+    const nombres = await costos.subproductosDelCultivo(entrada.ciclo.instantanea().cultivoId);
+    if (nombres.length === 0) return [];
+    const cuales = nombres.map((nombre) => `«${nombre}»`).join(' o ');
     return [
       {
         codigo: 'subproducto_pendiente',
-        mensaje: '¿Ya salió el rastrojo? Si lo va a vender, regístrelo antes de cerrar.',
+        mensaje: `¿Ya salió ${cuales}? Si lo va a vender, regístrelo antes de cerrar.`,
       },
     ];
   }
@@ -189,6 +191,6 @@ function avisoDeDeterioro(deterioroCentavos: number, verCostos: boolean): AvisoD
   const monto = verCostos ? ` de Q ${deCentavos(deterioroCentavos)}` : '';
   return {
     codigo: 'deterioro_posible',
-    mensaje: `Deterioro posible${monto}: el costo del ciclo pasa del valor neto de lo cosechado. Sale del ciclo como deterioro del ciclo, una partida de Contabilidad.`,
+    mensaje: `Deterioro posible${monto}: el costo del ciclo pasa del valor neto de lo cosechado. Sale del ciclo como deterioro del ciclo.`,
   };
 }

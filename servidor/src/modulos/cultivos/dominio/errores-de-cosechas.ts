@@ -52,7 +52,7 @@ export class SubproductoDeCicloCerrado extends ReglaDeNegocioInfringida {
 
   constructor() {
     super(
-      'El ciclo ya está cerrado y la empresa no recibe subproductos después del cierre. Véndalo directo en Ventas como otro ingreso o, si el período lo permite, reabra el ciclo (o pida que lo reabran) para incluirlo en su costo.',
+      'El ciclo ya está cerrado y la empresa no recibe subproductos después del cierre. Véndalo directo como otro ingreso, sin pasarlo por la bodega o, si el período lo permite, reabra el ciclo (o pida que lo reabran) para incluirlo en su costo.',
     );
   }
 }
@@ -115,7 +115,7 @@ export class SubproductoFueraDeVentana extends ReglaDeNegocioInfringida {
 
   constructor(fechaLimite: string) {
     super(
-      `El ciclo ya no recibe subproductos: se podía anotar hasta el ${fechaLimite}. Véndalo directo en Ventas como otro ingreso.`,
+      `El ciclo ya no recibe subproductos: se podía anotar hasta el ${fechaLimite}. Véndalo directo como otro ingreso, sin pasarlo por la bodega.`,
     );
   }
 }
@@ -135,7 +135,7 @@ export class SubproductoImportanteTrasCierre extends ReglaDeNegocioInfringida {
 
   constructor(umbral: number) {
     super(
-      `Este subproducto vale más del ${umbral} % de lo cosechado en el ciclo y no puede entrar a costo cero con el ciclo cerrado. Véndalo directo en Ventas como otro ingreso o, si el período lo permite, reabra el ciclo (o pida que lo reabran).`,
+      `Este subproducto vale más del ${umbral} % de lo cosechado en el ciclo y no puede entrar a costo cero con el ciclo cerrado. Véndalo directo como otro ingreso, sin pasarlo por la bodega o, si el período lo permite, reabra el ciclo (o pida que lo reabran).`,
     );
   }
 }

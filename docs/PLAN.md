@@ -7837,3 +7837,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   ninguna guardia se relaja. Marcado solo lo de Ganadería, Multimoneda y Correos enviados; lo demás va en MOD-VIS-2 a 7.
   Decisiones del representante en `docs/modulos/estudio-modulos-apagados.md`; regla en `docs/ARQUITECTURA.md` §4.9.
   Pasos nuevos anotados: CU-SEM y LC-DP.
+- **2026-12-23 — MOD-VIS-2, servidor (Cultivos y Parcelas).** Sin Ganadería, silo, forraje verde, picado y ensilado
+  nacen inactivos y se activan una sola vez al encenderla; la rentabilidad sin Ventas y cobros no muestra ingresos ni
+  margen; no se ofrece lo que pide Activos fijos; orden de los tipos de parcela y marca de pastoreo en Potreros. Sin
+  migración. Faltan las pantallas y la revisión de `agronomo-guatemala`. Detalle en `diseno-cultivos.md` §16.
+

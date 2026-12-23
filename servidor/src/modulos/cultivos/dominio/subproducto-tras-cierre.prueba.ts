@@ -34,7 +34,7 @@ describe('exigirDentroDeLaVentana', () => {
 
   it('el mensaje dice hasta cuándo se podía anotar y ofrece la venta directa', () => {
     expect(() => exigirDentroDeLaVentana({ ...base, hoy: '2026-08-31' })).toThrow(
-      /se podía anotar hasta el 30\/08\/2026.*Ventas/,
+      /se podía anotar hasta el 30\/08\/2026.*Véndalo directo como otro ingreso/,
     );
   });
 });

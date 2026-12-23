@@ -37,7 +37,7 @@ describe('el aviso al reabrir con cosechas recibidas tras el cierre (decisión 2
     expect(avisos).toContainEqual({
       codigo: 'cosechas_tras_cierre_fuera_del_costo',
       mensaje:
-        'Este ciclo tiene 2 cosechas anotadas después del cierre (rastrojo, descarte…). Quedan fuera del costo del ciclo. Si quiere incluirlas, anúlelas y vuelva a anotarlas con el ciclo abierto.',
+        'Este ciclo tiene 2 cosechas anotadas después del cierre (subproductos, descarte…). Quedan fuera del costo del ciclo. Si quiere incluirlas, anúlelas y vuelva a anotarlas con el ciclo abierto.',
     });
   });
 

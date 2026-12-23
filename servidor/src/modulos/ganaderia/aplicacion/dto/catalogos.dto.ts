@@ -12,6 +12,8 @@ export interface ArticuloParaElegirDto extends OpcionDeCatalogoDto {
 /** Un potrero (parcela de Parcelas) que se puede elegir como ubicación del animal; `localidadId` es su finca. */
 export interface PotreroParaElegirDto extends OpcionDeCatalogoDto {
   localidadId: string;
+  /** De pastoreo hoy (uso, animales o datos de potrero): se ofrece antes que las demás (MOD-VIS-2). */
+  dePastoreo: boolean;
 }
 
 /** Una raza activa; `especie` permite ofrecer solo las de la especie del animal. */

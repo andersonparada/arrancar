@@ -76,6 +76,8 @@ export interface CatalogosDeCultivosDto {
   cultivos: CultivoDto[];
   variedades: VariedadConCultivoDto[];
   destinos: DestinoDto[];
+  /** Los cultivos con productos ligados a un destino: en ellos se muestra el «Destino» del ciclo (MOD-VIS-2). */
+  cultivosConDestino: string[];
   rubros: RubroDto[];
   tiposDeLabor: TipoDeLaborDto[];
   /** Los ciclos abiertos de las localidades del usuario, solo para quien ve o registra labores. */
