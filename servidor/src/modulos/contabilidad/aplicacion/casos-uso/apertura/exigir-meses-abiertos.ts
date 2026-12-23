@@ -10,10 +10,13 @@ const nombreDe = ({ ejercicio, mes }: PeriodoListado): string =>
 
 const orden = ({ ejercicio, mes }: { ejercicio: number; mes: number }): number => ejercicio * 100 + mes;
 
+/** El mes 13 ya se llama «cierre»: decir además que está cerrado repetiría la palabra. */
+const estadoDe = ({ mes }: PeriodoListado): string => (mes === MES_DEL_CIERRE ? 'ya está hecho' : 'está cerrado');
+
 function textoDeCerrados(cerrados: readonly PeriodoListado[]): string {
   const ultimo = cerrados.at(-1)!;
   if (cerrados.length === 1)
-    return `${ENCABEZADO}${nombreDe(ultimo)} está cerrado y sus saldos la incluyen. Reábralo en «Cierre de mes» y vuelva a intentarlo.`;
+    return `${ENCABEZADO}${nombreDe(ultimo)} ${estadoDe(ultimo)} y sus saldos la incluyen. Reábralo en «Cierre de mes» y vuelva a intentarlo.`;
   return (
     `${ENCABEZADO}hay ${cerrados.length} meses cerrados desde que empieza y sus saldos la incluyen. ` +
     `Reábralos en «Cierre de mes», del último al primero, empezando por ${nombreDe(ultimo)}, y vuelva a intentarlo.`

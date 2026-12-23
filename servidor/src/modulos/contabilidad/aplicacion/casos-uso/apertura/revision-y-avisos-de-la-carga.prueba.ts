@@ -102,6 +102,20 @@ describe('revisión del cierre de la carga', () => {
     expect(codigos((await e.revisar.ejecutar(operador, CARGA))?.hallazgos)).toEqual(['sin_partida_de_apertura']);
   });
 
+  it('avisa que con su usuario no se arma si un módulo no se ve completo', async () => {
+    const alcanceIncompleto = 'Pida a un usuario que vea todos los fondos.';
+    const saldos = { nombreDelModulo: 'Caja chica', lineas: [], pendientes: [], alcanceIncompleto };
+    e.saldos.respuestas.push({ modulo: 'caja-chica', saldos });
+
+    const revision = await e.revisar.ejecutar(operador, CARGA);
+
+    expect(revision?.hallazgos[0]).toMatchObject({
+      codigo: 'apertura_sin_alcance_total',
+      nivel: 'aviso',
+      mensaje: alcanceIncompleto,
+    });
+  });
+
   it('avisa qué roles no tienen cuenta enlazada', async () => {
     e.enlaces.quitar('puente_de_apertura');
 

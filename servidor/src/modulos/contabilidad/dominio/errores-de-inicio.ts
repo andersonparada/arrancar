@@ -20,3 +20,12 @@ export class MesesCerradosDesdeLaApertura extends ReglaDeNegocioInfringida {
     super(mensaje, detalles);
   }
 }
+
+/** La apertura lleva los saldos de toda la empresa: quien no ve todos los registros de un módulo la dejaría incompleta. */
+export class AperturaSinAlcanceTotal extends ReglaDeNegocioInfringida {
+  readonly codigo = 'apertura_sin_alcance_total';
+
+  constructor(mensajes: readonly string[]) {
+    super(mensajes.join(' '));
+  }
+}

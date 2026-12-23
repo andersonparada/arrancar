@@ -8119,3 +8119,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   base del séptimo (solo lo bajan las faltas y los permisos sin goce), el asueto ya no baja del mínimo de su fecha y dos avisos temporales
   señalan el sueldo de un mixto y la comisión con sueldo mensual, que todavía no traen el descanso. Variable
   `planilla.septimo.permiso_con_goce_acredita`. Sin migraciones. Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §25.
+  En el cierre de la revisión: armar la apertura contable exige ver todos los fondos de Caja chica (las cifras saldrían de menos).

@@ -2,6 +2,7 @@ import { ConceptoDeGastoPendiente } from '../../../dominio/hechos/errores-de-hec
 import type { LineaPlanificada, PartidaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { DependenciaDelOrigen } from '../../../dominio/hechos/dependencia-del-origen.js';
 import type { HistoriaPedida, SalidaDePuente } from '../../../dominio/hechos/salidas-de-la-puente.js';
+import { fechaDeEfectoDeLaCompra } from '../../../dominio/hechos/reglas/fecha-de-efecto-de-la-compra.js';
 import type { Partida } from '../../../dominio/partida.js';
 import { BuscadorDelOrigen } from './buscador-del-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
@@ -17,6 +18,15 @@ const sinConcepto = (linea: LineaPlanificada) =>
 function conConcepto(linea: LineaPlanificada, llave: string): LineaPlanificada {
   if (!esDeGasto(linea)) return linea;
   return linea.alternativa ? { ...linea, alternativa: { ...linea.alternativa, llave } } : { ...linea, llave };
+}
+
+/**
+ * El año en que se cargó la factura que corrige una nota: el de su fecha de efecto (CT-FI, A6), no el de su emisión. Aquí
+ * la emisión solo llega si la factura está en el libro.
+ */
+function ejercicioDeLaFactura({ emisionDeLaFactura }: HistoriaPedida, { contexto }: Hecho): number {
+  if (!emisionDeLaFactura) return Infinity;
+  return Number(fechaDeEfectoDeLaCompra(emisionDeLaFactura, contexto.inicioDeLaEmpresa).slice(0, 4));
 }
 
 /** El lado de la partida reemplazado, con el Debe primero. */
@@ -66,7 +76,7 @@ export class ResolutorDeSalidas {
   ): Promise<LineaPlanificada[] | null> {
     const dia = await this.dependencias.calendario.primerDiaAbierto(plan.fechaDelHecho);
     const ejercicio = Number(dia.slice(0, 4));
-    const deLaFactura = pedida.emisionDeLaFactura ? Number(pedida.emisionDeLaFactura.slice(0, 4)) : Infinity;
+    const deLaFactura = ejercicioDeLaFactura(pedida, hecho);
     const ejercicioDeLaCompra = Math.min(deLaFactura, ...partidas.map((partida) => partida.ejercicio));
     if (ejercicioDeLaCompra >= ejercicio) return null;
     return lineasPorHistoria(this.historia, { plan, historia: pedida, hecho, ejercicio, ejercicioDeLaCompra });
