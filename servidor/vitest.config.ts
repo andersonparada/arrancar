@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { configDefaults, defineConfig } from 'vitest/config';
-import { leerCodigo, repartirPruebas } from './src/pruebas-api/empaquetado/codigo-del-servidor.js';
+import { leerCodigo, pruebasQueNoExisten, repartirPruebas } from './src/pruebas-api/empaquetado/codigo-del-servidor.js';
 import {
   carpetaDeLoCompilado,
   carpetaDelPaquete,
@@ -22,6 +22,8 @@ const archivoEnv = new URL('../.env', import.meta.url);
 const rutaQpdf = existsSync(archivoEnv) ? parseEnv(readFileSync(archivoEnv, 'utf8')).RUTA_QPDF : undefined;
 
 const codigo = leerCodigo();
+const perdidas = pruebasQueNoExisten(codigo, process.argv.slice(2), process.cwd());
+if (perdidas.length > 0) throw new Error(`No existen estas pruebas: ${perdidas.join(', ')}`);
 const paquete = carpetaDelPaquete(codigo);
 process.env.PAQUETE_DE_LA_APLICACION = paquete;
 // Node guarda ahí lo ya compilado del paquete y de las dependencias: cada proceso de pruebas arranca antes.
@@ -77,6 +79,8 @@ export default defineConfig({
         extends: false,
         test: {
           ...comun,
+          // Si una prueba con base cayera aquí por error, falla al conectarse en vez de usar bases sin preparar.
+          env: { ...comun.env, SERVIDOR_BD_PRUEBAS: '127.0.0.1:9' },
           name: 'modulos',
           include: ['src/**/*.prueba.ts'],
           exclude: [...configDefaults.exclude, ...enFuentes([...empaquetadas, ...conSustitutos])],

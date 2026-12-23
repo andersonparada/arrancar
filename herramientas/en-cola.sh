@@ -10,6 +10,16 @@ carpeta=${CARPETA_DE_LA_COLA:-/tmp/arrancar-cola-de-pruebas}
 mkdir -p "$carpeta"
 # Pocos workers por corrida: hay hasta tres a la vez, además de la suite del coordinador.
 export VITEST_MAX_WORKERS=${VITEST_MAX_WORKERS:-3}
+source "$(dirname "${BASH_SOURCE[0]}")/arbol.sh"
+
+# Si el código cambió mientras hacía fila, el resultado sería de otro código que el que se pidió probar.
+mismo_codigo() {
+  local pedido
+  pedido=$(cat "${ARRANCAR_CORRIDA:-}/arbol" 2>/dev/null)
+  [ -z "$pedido" ] || [ "$pedido" = "$(arbol_de_trabajo)" ] && return
+  echo "El código cambió mientras esperaba turno (error): no se corrió nada, repita el comando."
+  return 1
+}
 
 avisado=0
 avisar() {
@@ -26,8 +36,12 @@ while :; do
       # Deja pasar al siguiente de la fila antes de correr; el puesto se libera al terminar.
       exec {turno}>&-
       [ "$avisado" = 1 ] && echo "Turno conseguido (puesto $puesto)."
-      "$@"
-      exit $?
+      mismo_codigo || exit 1
+      # Con tope: ya nadie corta una corrida que se quedó dando vueltas, y conservaría el puesto.
+      timeout -k 30 "${LIMITE_DE_CORRIDA:-3600}" "$@"
+      codigo=$?
+      [ $codigo = 124 ] && echo "La corrida pasó del límite de tiempo y se detuvo (error)."
+      exit $codigo
     fi
     exec {candado}>&-
   done
