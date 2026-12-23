@@ -8,6 +8,7 @@ import type {
   SolicitudDeCastigo,
   SolicitudDeRecuperacion,
 } from '../../servicios/tipos-de-castigos';
+import { fechaDeHoy } from '../reglas-de-acciones';
 import type { DocumentoPorCobrar } from '../../servicios/tipos';
 
 export const NOMBRES_DE_CAUSA: Record<CausaDeCastigo, string> = {
@@ -38,7 +39,7 @@ export interface EdicionDeCastigo {
 export interface EdicionDeRecuperacion {
   monto: string;
   motivo: string;
-  /** Vacía es hoy. */
+  /** Propone hoy; vacía también es hoy. */
   fecha: string;
 }
 
@@ -73,8 +74,8 @@ function errorDelMonto(monto: string, maximo: number, sobra: string): string | u
   return centavos > maximo ? `${sobra} ${dinero(maximo)}.` : undefined;
 }
 
-const errorDeFecha = (fecha: string, minima: string): string | undefined =>
-  fecha && fecha < minima ? `No puede ser antes del ${formatearFecha(minima)}.` : undefined;
+const errorDeFecha = (fecha: string, minima: string, motivo?: string): string | undefined =>
+  fecha && fecha < minima ? (motivo ?? `No puede ser antes del ${formatearFecha(minima)}.`) : undefined;
 
 const errorDeTexto = (texto: string, falta: string): string | undefined => (texto.trim() ? undefined : falta);
 
@@ -85,7 +86,7 @@ export function erroresDelCastigo(edicion: EdicionDeCastigo, propuesta: Propuest
     causa: causa ? undefined : 'Elija por qué se da por incobrable.',
     motivo: errorDeTexto(motivo, 'Escriba qué pasó: queda registrado en la auditoría.'),
     respaldo: errorDeTexto(respaldo, 'Diga qué documento lo respalda (cartas de cobro, demanda, acta…).'),
-    fecha: errorDeFecha(fecha, propuesta.fechaMinima),
+    fecha: errorDeFecha(fecha, propuesta.fechaMinima, propuesta.motivoDeFechaMinima),
     archivo: archivo ? (problemaDelDocumento(archivo, PDF_O_FOTO) ?? undefined) : undefined,
   });
 }
@@ -111,11 +112,24 @@ export function resumenDelCastigo(propuesta: PropuestaDeCastigo, monto: string):
 export const disponibleParaRecuperar = ({ monto, recuperado }: Pick<Castigo, 'monto' | 'recuperado'>): number =>
   Math.max(centavosDe(monto) - centavosDe(recuperado), 0);
 
-export const recuperacionNueva = (castigo: Pick<Castigo, 'monto' | 'recuperado'>): EdicionDeRecuperacion => ({
+export const recuperacionNueva = (
+  castigo: Pick<Castigo, 'monto' | 'recuperado'>,
+  hoy: string = fechaDeHoy(),
+): EdicionDeRecuperacion => ({
   monto: centavosATexto(disponibleParaRecuperar(castigo)),
   motivo: '',
-  fecha: '',
+  fecha: hoy,
 });
+
+/** El monto para el que se pide de nuevo la propuesta: solo uno que se pueda castigar. */
+export function montoParaProponer(monto: string, saldo: string): string | null {
+  const centavos = centavosDe(monto);
+  return centavos > 0 && centavos <= centavosDe(saldo) ? monto.trim() : null;
+}
+
+/** El aviso del servidor manda a registrar el régimen al editar la empresa: la pantalla pone el enlace. */
+export const pideRegistrarElRegimen = (avisos: readonly string[]): boolean =>
+  avisos.some((aviso) => aviso.includes('Regístrelo al editar la empresa'));
 
 export function erroresDeLaRecuperacion(
   { monto, motivo, fecha }: EdicionDeRecuperacion,

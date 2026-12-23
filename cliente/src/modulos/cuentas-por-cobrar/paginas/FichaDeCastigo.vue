@@ -7,6 +7,7 @@ import BotonesDeDocumento from '@/modulos/core/componentes/archivos/BotonesDeDoc
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import EnlaceDeDatosFiscales from '../componentes/castigos/EnlaceDeDatosFiscales.vue';
 import ListaDeRecuperaciones from '../componentes/castigos/ListaDeRecuperaciones.vue';
 import VentanasDelCastigo from '../componentes/castigos/VentanasDelCastigo.vue';
 import AvisosDelCobro from '../componentes/cobros/AvisosDelCobro.vue';
@@ -64,6 +65,7 @@ const cobrar = () =>
       {{ noAnulable }}
     </p>
     <AvisosDelCobro :avisos="castigo.avisos" />
+    <EnlaceDeDatosFiscales :avisos="castigo.avisos" />
     <DatosDelRegistro :detalles="detallesDeLaFicha(castigo)" />
     <RouterLink
       v-permiso="'cuentas-por-cobrar.documentos.ver'"

@@ -5,11 +5,12 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { ACEPTAR_PDF_O_FOTO } from '@/modulos/core/utilidades/documentos';
-import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { OPCIONES_DE_CAUSA, resumenDelCastigo } from '../../composables/castigos/edicion-de-castigo';
 import type { Castigar } from '../../composables/castigos/usar-castigar';
+import { montoEscrito } from '../../composables/monto-escrito';
 import { VENTANAS_DE_CASTIGOS } from '../../textos-de-castigos';
 import AvisosDelCobro from '../cobros/AvisosDelCobro.vue';
+import EnlaceDeDatosFiscales from './EnlaceDeDatosFiscales.vue';
 
 /** Castigar el saldo incobrable de un documento: lo que va a pasar, lo que advierte el servidor y el respaldo. */
 const props = defineProps<{ castigar: Castigar }>();
@@ -26,14 +27,16 @@ function alElegirArchivo(evento: Event): void {
     <form v-if="propuesta" id="form-de-castigo" class="space-y-4" novalidate @submit.prevent="guardar">
       <p class="text-sm font-medium" role="status">{{ resumenDelCastigo(propuesta, edicion.monto) }}</p>
       <AvisosDelCobro :avisos="propuesta.avisos" />
+      <EnlaceDeDatosFiscales :avisos="propuesta.avisos" />
       <CampoTexto
-        v-model="edicion.monto"
+        :model-value="edicion.monto"
         etiqueta="Monto que se castiga"
         tipo="number"
         paso="0.01"
         modo-de-entrada="decimal"
         requerido
         :error="errores.monto"
+        @update:model-value="edicion.monto = montoEscrito($event)"
       />
       <CampoSelector
         v-model="edicion.causa"
@@ -76,7 +79,7 @@ function alElegirArchivo(evento: Event): void {
         v-model="edicion.fecha"
         etiqueta="Fecha del castigo"
         tipo="date"
-        :ayuda="`Vacía es hoy. No antes del ${formatearFecha(propuesta.fechaMinima)}.`"
+        :ayuda="`Vacía es hoy. ${propuesta.motivoDeFechaMinima}`"
         :error="errores.fecha"
       />
     </form>

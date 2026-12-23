@@ -5,12 +5,17 @@ import {
   castigoNuevo,
   erroresDeLaRecuperacion,
   erroresDelCastigo,
+  montoParaProponer,
   OPCIONES_DE_CAUSA,
+  pideRegistrarElRegimen,
   recuperacionNueva,
   resumenDelCastigo,
   sePuedeCastigar,
   solicitudDeCastigo,
 } from './edicion-de-castigo';
+import { montoEscrito } from '../monto-escrito';
+import { NOMBRES_DE_REGIMEN } from '../reportes-de-cartera/tabla-de-castigos';
+import { avisoDeCobradoDeMas } from '../reportes-de-cartera/avisos-de-cartera';
 import { consultaDeCastigos, detallesDeLaFicha, motivoDeNoAnularCastigo, sePuedeRecuperar } from './fichas-de-castigo';
 
 const propuesta: PropuestaDeCastigo = {
@@ -19,6 +24,7 @@ const propuesta: PropuestaDeCastigo = {
   clienteNombre: 'Ana',
   saldo: '100.00',
   fechaMinima: '2026-03-10',
+  motivoDeFechaMinima: 'No antes del 10/03/2026: es la fecha del documento.',
   avisos: [],
 };
 
@@ -113,5 +119,38 @@ describe('recuperar y anular', () => {
       estado: 'anulado',
     });
     expect(detallesDeLaFicha(castigo).map(({ etiqueta }) => etiqueta)).toContain('Causa');
+  });
+});
+
+describe('el monto que entrega un campo numérico', () => {
+  it('se guarda como texto y se puede castigar y recuperar en parte', () => {
+    const edicion = { ...completa, monto: montoEscrito(40) };
+    expect(resumenDelCastigo(propuesta, edicion.monto)).toContain('quedará debiendo');
+    expect(erroresDelCastigo(edicion, propuesta)).toEqual({});
+    expect(solicitudDeCastigo('c1', edicion).monto).toBe('40');
+    const recuperacion = { ...recuperacionNueva(castigo, '2026-05-02'), monto: montoEscrito(12.5), motivo: 'Pagó' };
+    expect(erroresDeLaRecuperacion(recuperacion, castigo)).toEqual({});
+    expect(montoEscrito(null)).toBe('');
+  });
+});
+
+describe('fecha mínima y régimen', () => {
+  it('el error de fecha lleva el motivo del servidor y la recuperación propone hoy', () => {
+    const errores = erroresDelCastigo({ ...completa, fecha: '2026-03-09' }, propuesta);
+    expect(errores.fecha).toBe(propuesta.motivoDeFechaMinima);
+    expect(recuperacionNueva(castigo, '2026-05-02').fecha).toBe('2026-05-02');
+  });
+
+  it('pide otra propuesta solo con un monto que se pueda castigar', () => {
+    expect(montoParaProponer('40', '100.00')).toBe('40');
+    expect(montoParaProponer('101', '100.00')).toBeNull();
+    expect(montoParaProponer('', '100.00')).toBeNull();
+  });
+
+  it('nombra el régimen que no aplica o no se registró, y enlaza solo cuando el aviso lo pide', () => {
+    expect([NOMBRES_DE_REGIMEN.no_aplica, NOMBRES_DE_REGIMEN.sin_datos]).toEqual(['No aplica', 'Sin registrar']);
+    expect(pideRegistrarElRegimen(['Regístrelo al editar la empresa, en «Datos fiscales».'])).toBe(true);
+    expect(pideRegistrarElRegimen(['Pida a soporte que lo active.'])).toBe(false);
+    expect(avisoDeCobradoDeMas({ documentos: 1, monto: '3.00' })[0]).toContain('o por una recuperación');
   });
 });

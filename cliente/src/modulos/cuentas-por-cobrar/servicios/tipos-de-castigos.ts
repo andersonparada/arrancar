@@ -39,6 +39,8 @@ export interface PropuestaDeCastigo {
   clienteNombre: string;
   saldo: string;
   fechaMinima: string;
+  /** La frase que explica la fecha mínima para el monto pedido. */
+  motivoDeFechaMinima: string;
   avisos: string[];
 }
 

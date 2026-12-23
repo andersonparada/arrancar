@@ -19,7 +19,8 @@ const sinMotivo = ({ motivo }: ConMotivo): Record<string, string> =>
 
 function usarRecuperar(castigo: () => Castigo, alTerminar: () => Promise<unknown>) {
   return usarVentanaDeAccion<EdicionDeRecuperacion, Castigo>({
-    inicial: () => recuperacionNueva(castigo()),
+    // La ventana se arma antes de que llegue el castigo; al abrirla se propone de nuevo.
+    inicial: () => (castigo() ? recuperacionNueva(castigo()) : { monto: '', motivo: '', fecha: '' }),
     validar: (edicion) => erroresDeLaRecuperacion(edicion, castigo()),
     enviar: (edicion) => apiCastigos.recuperar(castigo().id, solicitudDeRecuperacion(edicion)),
     exito: 'Recuperación anotada: la deuda vuelve a estar por cobrar.',

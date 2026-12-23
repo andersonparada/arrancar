@@ -24,8 +24,10 @@ export class ApiCastigos {
     return this.http.obtener<Castigo>(`${RUTA}/castigos/${id}`);
   }
 
-  proponer(cargoId: string) {
-    return this.http.obtener<PropuestaDeCastigo>(`${RUTA}/castigos/propuesta`, { cargoId });
+  /** Sin monto, la propuesta es por todo lo que se debe. */
+  proponer(cargoId: string, monto?: string) {
+    const consulta = { cargoId, ...(monto ? { monto } : {}) };
+    return this.http.obtener<PropuestaDeCastigo>(`${RUTA}/castigos/propuesta`, consulta);
   }
 
   registrar(solicitud: SolicitudDeCastigo) {
