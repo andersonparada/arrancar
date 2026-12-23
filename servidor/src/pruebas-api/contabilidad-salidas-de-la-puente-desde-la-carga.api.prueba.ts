@@ -53,8 +53,8 @@ describe('las causas antes de armar la apertura', () => {
 
   it.each([
     ['saldos_iniciales' as const, [200_000, 0, -200_000, 0]],
-    // La factura que corrige es del año anterior: como gasto va a otros ingresos.
-    ['gasto' as const, [200_000, 0, 0, -200_000]],
+    // La factura es del año anterior, pero su gasto entró el día del inicio de la empresa: la nota lo rebaja (CT-FI, A6).
+    ['gasto' as const, [200_000, -200_000, 0, 0]],
   ])('la nota de crédito marcada, con la causa %s, y su devolución', async (causa, esperado) => {
     const factura = await comprar(p);
     const notaId = await notaDeCredito(p, factura.documentoId);
