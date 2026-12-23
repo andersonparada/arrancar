@@ -27,6 +27,14 @@ const tarea = (id: string, monto: string) =>
     monto,
   });
 
+const horaExtra = (id: string, monto: string) => ({
+  ...tarea(id, monto),
+  conceptoId: 'horas',
+  nombreDelConcepto: 'Horas extra',
+  naturaleza: 'salario_extraordinario' as const,
+  cantidad: '2.00',
+});
+
 const complemento = (id: string, fecha: string) =>
   lineaDePrueba({
     id,
@@ -65,7 +73,7 @@ describe('el recibo con el detalle de lo trabajado', () => {
 
   it('suma los días y las horas, y una novedad de varias labores lleva los nombres juntos', () => {
     const dias = { ...tarea('d', '80.00'), conceptoId: 'jornal', cantidad: '0.50' };
-    const horas = { ...tarea('h', '32.00'), conceptoId: 'horas', cantidad: '2.00' };
+    const horas = { ...horaExtra('h', '48.00'), valor: '16.0000' };
 
     const { ingresos, trabajado } = boleta(
       [dias, horas],
@@ -80,6 +88,39 @@ describe('el recibo con el detalle de lo trabajado', () => {
       [['Ensarte', 'Limpia'], 'día'],
       [[], 'hora extra'],
     ]);
+  });
+
+  it('el precio de la hora extra lleva el recargo, también si la base sale del salario', () => {
+    const { trabajado } = boleta(
+      [
+        { ...horaExtra('a', '48.00'), valor: '16.0000' },
+        { ...horaExtra('b', '48.75'), valor: null },
+      ],
+      ['a', 'b'].map((novedadId) => detalleDe({ novedadId, clase: 'horas', labores: [], unidad: null })),
+    );
+
+    expect(trabajado?.filas.map(({ cantidad, precio, importe }) => [cantidad, precio, importe])).toEqual([
+      ['2', '24.00', '48.00'],
+      ['2', '24.3750', '48.75'],
+    ]);
+    expect(trabajado?.notas).toEqual(['El precio de la hora extra ya incluye su recargo.']);
+  });
+
+  it('una hora que no es extraordinaria no se llama extra y dice su concepto', () => {
+    const nocturna = {
+      ...horaExtra('n', '32.00'),
+      nombreDelConcepto: 'Hora nocturna',
+      naturaleza: 'salario_ordinario' as const,
+      valor: '16.0000',
+    };
+
+    const { trabajado } = boleta(
+      [nocturna],
+      [detalleDe({ novedadId: 'n', clase: 'horas', labores: [], unidad: null })],
+    );
+
+    expect(trabajado?.filas[0]).toMatchObject({ labores: ['Hora nocturna'], sePagaPor: 'hora', precio: '16.00' });
+    expect(trabajado?.notas).toEqual([]);
   });
 
   it('los complementos salen en una línea con sus días', () => {

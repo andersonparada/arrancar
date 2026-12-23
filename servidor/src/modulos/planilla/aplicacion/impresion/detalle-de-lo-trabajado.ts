@@ -1,5 +1,8 @@
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { MESES, montoParaElPdf } from '../../../core/impresion/pdf/monto-del-pdf.js';
+import { deCentavosEnteros, numeroDeTexto } from '../../dominio/calculo/dinero.js';
+import { entre } from '../../dominio/calculo/fraccion.js';
+import { textoDePrecio } from '../../dominio/calculo/piso-de-la-hora-extra.js';
 import type { DetalleDeNovedad, LineaImprimible } from '../dto/impresion.dto.js';
 import { filaDe, sinCerosDeSobra, type FilaDeBoleta } from './fila-de-boleta.js';
 import { ddmmaaaa } from './marcas-del-impreso.js';
@@ -17,7 +20,7 @@ export interface FilaTrabajada {
 
 export interface LoTrabajado {
   filas: FilaTrabajada[];
-  /** Los días que la empresa o la lluvia cortaron y se pagan completos. */
+  /** Que el precio de la hora extra lleva el recargo, y los días que la empresa o la lluvia cortaron. */
   notas: string[];
 }
 
@@ -100,25 +103,45 @@ export function ingresosAgrupados(lineas: LineaImprimible[], detalle: DetalleDeN
 /** «Corte · por caja» → «Corte»: cómo se paga ya lo dice su columna. */
 const nombreDeLaLabor = (descripcion: string): string => descripcion.replace(/ · por [^·]*$/, '');
 
-/** Las que no son una tarea; la tarea se paga por su unidad. */
+/** Las que no son una tarea ni horas; la tarea se paga por su unidad. */
 const SE_PAGA_POR: Partial<Record<DetalleDeNovedad['clase'], string>> = {
   dias: 'día',
-  horas: 'hora extra',
   horas_ordinarias: 'hora',
 };
 
-function filaTrabajada({ linea, detalle }: LineaConDetalle): FilaTrabajada {
+/** La misma regla con que el motor pone el recargo: las demás horas (nocturnas…) no son extraordinarias (CT art. 121). */
+const esHoraExtra = ({ linea, detalle }: LineaConDetalle): boolean =>
+  detalle.clase === 'horas' && linea.naturaleza === 'salario_extraordinario';
+
+/** Las horas que no son extra dicen además su concepto: la tabla no tiene otra columna que lo aclare. */
+function comoSeDice(par: LineaConDetalle): Pick<FilaTrabajada, 'labores' | 'sePagaPor'> {
+  const { linea, detalle } = par;
+  const labores = [...new Set(detalle.labores.map(nombreDeLaLabor))];
+  if (esHoraExtra(par)) return { labores, sePagaPor: 'hora extra' };
+  if (detalle.clase === 'horas') return { labores: [...labores, linea.nombreDelConcepto], sePagaPor: 'hora' };
+  return { labores, sePagaPor: SE_PAGA_POR[detalle.clase] ?? detalle.unidad ?? 'unidad' };
+}
+
+/**
+ * El precio de la línea es el de la hora sin recargo (o ninguno, si sale del salario): el de la hora extra es lo que de
+ * verdad se pagó por cada una, para que cantidad por precio dé el importe.
+ */
+function precioDe(par: LineaConDetalle): string {
+  const { monto, cantidad, valor } = par.linea;
+  if (!esHoraExtra(par) || cantidad === null) return valor === null ? '' : sinCerosDeSobra(valor);
+  const porHora = entre(deCentavosEnteros(aCentavos(monto ?? '0')), numeroDeTexto(cantidad));
+  return sinCerosDeSobra(textoDePrecio(porHora));
+}
+
+function filaTrabajada(par: LineaConDetalle): FilaTrabajada {
+  const { linea, detalle } = par;
   const comun = { fecha: ddmmaaaa(detalle.fecha), importe: montoParaElPdf(aCentavos(linea.monto ?? '0')) };
   if (detalle.pagadaAparte) return { ...comun, labores: [PAGADA_APARTE], sePagaPor: '', cantidad: '', precio: '' };
-  const { clase } = detalle;
-  return {
-    ...comun,
-    labores: [...new Set(detalle.labores.map(nombreDeLaLabor))],
-    sePagaPor: SE_PAGA_POR[clase] ?? detalle.unidad ?? 'unidad',
-    cantidad: linea.cantidad === null ? '' : sinCerosDeSobra(linea.cantidad).replace(/\.00$/, ''),
-    precio: linea.valor === null ? '' : sinCerosDeSobra(linea.valor),
-  };
+  const cantidad = linea.cantidad === null ? '' : sinCerosDeSobra(linea.cantidad).replace(/\.00$/, '');
+  return { ...comun, ...comoSeDice(par), cantidad, precio: precioDe(par) };
 }
+
+const CON_RECARGO = 'El precio de la hora extra ya incluye su recargo.';
 
 const CORTES = { lluvia: 'por lluvia', empresa: 'porque la empresa cortó el día' } as const;
 
@@ -137,5 +160,9 @@ function notasDeLosCortes(detalle: readonly DetalleDeNovedad[]): string[] {
 export function loTrabajado(lineas: LineaImprimible[], detalle: DetalleDeNovedad[]): LoTrabajado | undefined {
   const pares = conDetalle(lineas, detalle).sort((a, b) => a.detalle.fecha.localeCompare(b.detalle.fecha));
   if (pares.length === 0) return undefined;
-  return { filas: pares.map(filaTrabajada), notas: notasDeLosCortes(pares.map((par) => par.detalle)) };
+  const notas = [
+    ...(pares.some(esHoraExtra) ? [CON_RECARGO] : []),
+    ...notasDeLosCortes(pares.map((par) => par.detalle)),
+  ];
+  return { filas: pares.map(filaTrabajada), notas };
 }

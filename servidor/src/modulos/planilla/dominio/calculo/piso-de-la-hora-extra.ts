@@ -21,7 +21,7 @@ export interface ReferenciaDeLaHora {
 }
 
 /** Centavos exactos como quetzales con cuatro decimales, para anotar el precio que se usó. */
-function textoDePrecio(centavos: Fraccion): string {
+export function textoDePrecio(centavos: Fraccion): string {
   const diezmilesimas = aEntero(por(centavos, fraccion(100)));
   return `${Math.trunc(diezmilesimas / 10_000)}.${String(diezmilesimas % 10_000).padStart(4, '0')}`;
 }

@@ -1817,6 +1817,8 @@ Decisiones:
   unidades pueden ser distintas.
 - Los complementos salen en una línea con sus fechas debajo. El día que cortaron la lluvia o la empresa se dice aparte («Medio día
   pagado completo por lluvia»; con otra parte, «Día incompleto»).
+- El precio de la hora extra sale ya con su recargo (lo pagado entre las horas), con una nota que lo dice. «Hora extra» es solo
+  la de un concepto de salario extraordinario; las demás (nocturnas…) salen como «hora» con el nombre de su concepto (CT art. 121).
 - **Por confirmar:** «Se pagó aparte» va en su propio renglón del detalle, sin atribuirlo a ninguna labor.
 - La constancia de liquidación no cambia: sus líneas y sus versiones de texto quedan como estaban.
 - «Sube la versión del formato del recibo»: el recibo de pago no tiene número de versión (solo lo tiene la constancia) y no se
