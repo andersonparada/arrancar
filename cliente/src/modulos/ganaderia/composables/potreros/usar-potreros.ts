@@ -5,6 +5,7 @@ import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-int
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiPotreros, type Potrero } from '../../servicios/potreros.api';
 import { datosDePotrero, edicionDePotrero, potreroCerrado, type EdicionDePotrero } from './edicion-de-potrero';
+import { vistaDePotreros } from './vista-de-potreros';
 
 /** Las fincas que tienen potreros, por nombre, para filtrar la lista. */
 export function opcionesDeFincas(potreros: readonly Potrero[]): { valor: string | null; texto: string }[] {
@@ -43,11 +44,13 @@ export function usarPotreros() {
     cargar,
   } = usarCarga(() => apiPotreros.listar(), [] as Potrero[], 'No se pudieron cargar los potreros.');
   const fincaElegida = ref<string | null>(null);
+  const verDemas = ref(false);
+  const vista = computed(() => vistaDePotreros(todos.value, fincaElegida.value, verDemas.value));
 
   return {
-    registros: computed(() =>
-      todos.value.filter((potrero) => fincaElegida.value === null || potrero.localidadId === fincaElegida.value),
-    ),
+    registros: computed(() => vista.value.visibles),
+    demas: computed(() => vista.value.demas),
+    verDemas,
     hayPotreros: computed(() => todos.value.length > 0),
     cargando,
     fincaElegida,

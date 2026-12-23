@@ -1,0 +1,37 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { EVENTOS_DE_CLASIFICACION } from '../../../dominio/hechos/movimientos-de-la-linea.js';
+import { cargarContextoDeReglas } from './contexto-de-reglas.js';
+import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
+import { ProcesadorDeEvento } from './procesador-de-evento.js';
+
+/** Cuántos eventos se leen por página. */
+const PAGINA = 200;
+
+/**
+ * Vuelve a contabilizar las salidas de la puente que un rearme de la apertura dejó pendientes, en la misma transacción y
+ * ya con la hora nueva de armado: lo que la apertura trae sale sin partida y lo que conserva la suya no se repite.
+ */
+export class ReprocesarClasificaciones {
+  private readonly procesador: ProcesadorDeEvento;
+
+  constructor(private readonly dependencias: DependenciasDeHechos) {
+    this.procesador = new ProcesadorDeEvento(dependencias);
+  }
+
+  async ejecutar(operador: Operador): Promise<void> {
+    const contexto = await cargarContextoDeReglas(this.dependencias, operador);
+    if (!contexto) return;
+    let despuesDe = 0;
+    for (;;) {
+      const pagina = { limite: PAGINA, despuesDe };
+      const eventos = await this.dependencias.pendientes.pendientes(EVENTOS_DE_CLASIFICACION, pagina);
+      if (eventos.length === 0) return;
+      for (const evento of eventos) {
+        const hecho = await this.dependencias.hechos.buscarBloqueando(evento.id);
+        if (hecho?.estado !== 'pendiente') continue;
+        await this.procesador.procesar(operador, evento, { reproceso: true, contexto });
+      }
+      despuesDe = eventos.at(-1)!.numero ?? Number.MAX_SAFE_INTEGER;
+    }
+  }
+}

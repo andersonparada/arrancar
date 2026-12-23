@@ -9,6 +9,8 @@ import {
   textoDelOrigen,
   textoDeAntiguedad,
 } from '../../composables/cheques-caducos/antiguedad-de-cheques';
+import { motivoSinCasilla } from '../../composables/cheques/avisos-de-cheque';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import type { ChequeCaduco } from '../../servicios/cheques-caducos.api';
 
 /**
@@ -22,12 +24,18 @@ const alMarcar = (evento: Event): void => emit('marcar', (evento.target as HTMLI
 const TONO = { vencido: 'trigo', 'muy-vencido': 'rojo' } as const;
 const antiguedad = computed(() => textoDeAntiguedad(props.cheque.diasDeAntiguedad));
 const tono = computed(() => TONO[nivelDeAntiguedad(props.cheque.diasDeAntiguedad)]);
+const sesion = usarSesion();
+const porQueNo = computed(() =>
+  motivoSinCasilla(props.cheque, { moduloActivo: sesion.moduloActivo, puede: sesion.puede }),
+);
 </script>
 
 <template>
   <tr :class="{ 'bg-campo-50 dark:bg-campo-900/20': marcado }">
     <td v-if="seleccionable" class="px-4 py-2.5 print:hidden">
+      <span v-if="porQueNo" class="sr-only">Sin casilla: no se puede anular</span>
       <input
+        v-else
         type="checkbox"
         class="size-4 rounded"
         :aria-label="`Seleccionar el cheque ${numeroDeChequeConSerie(cheque)} de ${cheque.cuentaBancariaNombre}`"
@@ -49,9 +57,10 @@ const tono = computed(() => TONO[nivelDeAntiguedad(props.cheque.diasDeAntiguedad
         {{ cheque.mesConciliado ? 'Conciliado' : 'Abierto' }}
       </InsigniaBase>
     </td>
-    <td class="px-4 py-2.5 whitespace-nowrap">
+    <td class="px-4 py-2.5">
       <InsigniaBase v-if="cheque.origen === 'apertura'" tono="campo">{{ INSIGNIA_DE_APERTURA }}</InsigniaBase>
-      <template v-else>{{ textoDelOrigen(cheque) }}</template>
+      <span v-else class="whitespace-nowrap">{{ textoDelOrigen(cheque) }}</span>
+      <p v-if="porQueNo" class="mt-1 w-64 text-xs text-amber-700 dark:text-amber-400">{{ porQueNo }}</p>
     </td>
   </tr>
 </template>

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { esperarLigaDeOrigen } from './soporte/ligas-de-bancos.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { auditoriaDe, cuentaConChequera } from './soporte/ordenes-de-bancos.js';
 import { fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
@@ -133,6 +134,7 @@ describe('pagar el ISR retenido', () => {
       motivo: 'Intento desde Bancos',
       fecha: new Date().toISOString().slice(0, 10),
     });
+    await esperarLigaDeOrigen(cuenta.propietario, lista[0]!.movimientoId, { modulo: 'planilla' });
     const anulado = await pagador.post(`${RUTA_DEL_ISR}/${pagoId}/anular`, { motivo: 'Se pagó con otra cuenta' });
     const otraVez = await pagar(pagador);
 

@@ -1,5 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
-import { diaDeGuatemala } from './saldos.sql.js';
+import { diaDeBajaDelAjuste, diaDeGuatemala } from './saldos.sql.js';
 
 /**
  * Los pares de renglones del estado de cuenta que pasan dinero de una clase a otra: cuando un recibo o una nota paga un
@@ -58,8 +58,9 @@ const ajustesTrasladados = (clienteId: string): SQL => sql`
   select j.id, 'traslado', 'diferencia menor' || ${sql.raw(DEL_COMPROBANTE('o'))},
     ${sql.raw(CLASE_DEL_DOCUMENTO('o'))}, ${sql.raw(CLASE_DEL_DOCUMENTO('d'))}, j.monto,
     greatest(j.fecha, ${sql.raw(DIA_DE_ENTRADA('d'))}),
-    least(case j.estado when 'anulado' then ${sql.raw(diaDeGuatemala('j.anulado_en'))} end, ${sql.raw(BAJA_DEL_CARGO)})
+    least(case j.estado when 'anulado' then ${sql.raw(diaDeBajaDelAjuste('j', 'c'))} end, ${sql.raw(BAJA_DEL_CARGO)})
   from cuentas_por_cobrar.ajustes_de_saldo j
+  left join cuentas_por_cobrar.cobros c on c.id = j.cobro_id
   join cuentas_por_cobrar.documentos d on d.id = j.documento_id
   join cuentas_por_cobrar.ajustes_de_saldo t on t.id = j.trasladado_de_id
   join cuentas_por_cobrar.documentos o on o.id = t.documento_id

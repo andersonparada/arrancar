@@ -189,7 +189,7 @@ describe('concurrencia y reversión', () => {
     try {
       respuesta = await propietario.subirImagen('POST', rutaDelArchivo(id), await crearImagenPng(61, 61));
     } finally {
-      await comoPropietario('drop trigger falla_h2b on bancos.conciliaciones', []);
+      await comoPropietario('drop function bancos.falla_h2b() cascade', []);
     }
 
     expect(respuesta.estado).toBe(500);

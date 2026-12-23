@@ -3,7 +3,6 @@
  * cruces, un traslado, un cobro anulado y vuelto a registrar, retenciones solas y anticipos de servicio (casos A a D
  * de la revisión de CXC-7).
  */
-import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { grupoConexiones } from '../../../core/base-datos/conexion.js';
 import { enTransaccionSegura } from '../../../core/compartido/pruebas/en-transaccion-segura.js';
@@ -21,7 +20,14 @@ import {
   trasladar,
 } from './clases-de-cartera.soporte.js';
 import { ConsultasDeReportesDeCarteraDrizzle } from './consultas-de-reportes-de-cartera.drizzle.js';
-import { armarEscenario, comoPropietario, contextoDe, limpiarEscenario, type Escenario } from './escenario.soporte.js';
+import {
+  armarEscenario,
+  comoPropietario,
+  contextoDe,
+  insertarRetencionRecibida,
+  limpiarEscenario,
+  type Escenario,
+} from './escenario.soporte.js';
 import { cobradoPorClase, esperarPorClase } from './reportes-de-cartera.soporte.js';
 import { origenDeVentaDeLosCobros } from './origen-de-venta-de-cobros.drizzle.js';
 import { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
@@ -101,13 +107,14 @@ async function casoDeRetenciones() {
   const cargoId = await factura(e, { clienteId, total: '100.00', fecha: '2026-02-01' });
   const cambios = { forma: 'solo_retenciones' as const, medio: null };
   const cobroId = await recibo(e, { clienteId, monto: '0', fecha: '2026-02-10', cambios });
+  const retencionRecibidaId = await insertarRetencionRecibida({ empresaId: e.empresaId, clienteId });
   await enTransaccionSegura(contextoDe(e, e.usuarioA), (tx) =>
     tx.insert(retencionesAplicadas).values({
       empresaId: e.empresaId,
       clienteId,
       cobroId,
       cargoId,
-      retencionRecibidaId: randomUUID(),
+      retencionRecibidaId,
       monto: '5.00',
     }),
   );

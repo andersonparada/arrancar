@@ -2,6 +2,7 @@
 import { FileClock, KeyRound } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
+import { sePuedeCastigar } from '../composables/castigos/edicion-de-castigo';
 import type { usarContrasenaDelCliente } from '../composables/usar-contrasena-del-cliente';
 import type { usarListaDeDocumentos } from '../composables/usar-lista-de-documentos';
 import BarraDeSeleccion from './BarraDeSeleccion.vue';
@@ -16,7 +17,9 @@ const props = defineProps<{
   contrasena: ReturnType<typeof usarContrasenaDelCliente>;
   puedeAnotar: boolean;
   mostrarCliente: boolean;
+  puedeCastigar?: boolean;
 }>();
+const emit = defineEmits<{ castigar: [documentoId: string] }>();
 const { lista, contrasena } = props;
 </script>
 
@@ -51,7 +54,9 @@ const { lista, contrasena } = props;
           :marcado="contrasena.seleccion.value.includes(documento.id)"
           :motivo-sin-casilla="puedeAnotar ? contrasena.motivoSinCasilla(documento) : null"
           :mostrar-cliente="mostrarCliente"
+          :puede-castigar="puedeCastigar && sePuedeCastigar(documento)"
           @alternar="contrasena.alternar(documento.id)"
+          @castigar="emit('castigar', documento.id)"
         />
       </li>
     </ul>

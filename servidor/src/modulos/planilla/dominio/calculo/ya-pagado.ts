@@ -6,6 +6,16 @@ export interface SeptimoYaPagado {
   laborados: string;
 }
 
+/** Lo que otras planillas aprobadas ya pagaron de complementos en una fecha (centavos), y cuánto fue tiempo perdido. */
+export interface ComplementoPagado {
+  minimo: number;
+  jornal: number;
+  perdidoMinimo: number;
+  perdidoJornal: number;
+}
+
+export const SIN_COMPLEMENTOS: ComplementoPagado = { minimo: 0, jornal: 0, perdidoMinimo: 0, perdidoJornal: 0 };
+
 /**
  * Lo que las otras planillas aprobadas o pagadas del mismo período ya pagaron a la persona (`docs/modulos/diseno-planilla.md`
  * §24). Solo lo llena el lector para una complementaria: el séptimo y el asueto de un jornalero dependen de toda la semana,
@@ -18,9 +28,11 @@ export interface YaPagado {
   septimo: ReadonlyMap<string, SeptimoYaPagado>;
   /** El asueto ya pagado (centavos), por inicio de la semana de trabajo. */
   asueto: ReadonlyMap<string, number>;
+  /** Los complementos ya pagados, por fecha trabajada. */
+  complementos: ReadonlyMap<string, ComplementoPagado>;
 }
 
-export const NADA_PAGADO: YaPagado = { novedades: [], septimo: new Map(), asueto: new Map() };
+export const NADA_PAGADO: YaPagado = { novedades: [], septimo: new Map(), asueto: new Map(), complementos: new Map() };
 
 /**
  * Lleva la cuenta de lo ya pagado por semana para restarlo del monto calculado: lo que se resta una vez no se resta de

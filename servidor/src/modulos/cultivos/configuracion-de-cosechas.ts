@@ -28,7 +28,7 @@ export const COSECHAS_APARTE: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'cultivos.cosechas.subproducto_tras_cierre',
     descripcion:
-      'Subproducto que llega con el ciclo ya cerrado: «rechazar» no lo recibe (véndalo directo en Ventas como otro ingreso); «costo_cero» lo recibe en la bodega a costo cero, solo si es de poca importancia; «otros_ingresos» lo recibe a su valor neto realizable contra el rol «Otros ingresos: subproductos de ciclos cerrados» de Contabilidad (la empresa elige su cuenta con el enlace del rol; sin enlace va a «Otros ingresos»). Con Contabilidad activa, «otros_ingresos» exige que el rol «otros_ingresos_de_subproductos» o el rol «otros_ingresos» tenga enlace; sin ninguno de los dos, la cosecha se rechaza y se avisa al administrador. Con «costo_cero» y con el ciclo cerrado rige solo esta clave; «subproducto_aparte» rige con el ciclo abierto. Advertencia: en el régimen sobre las utilidades, «otros_ingresos» puede adelantar renta si hay un 31 de diciembre entre la cosecha y la venta; confírmelo con el contador de la empresa.',
+      'Subproducto que llega con el ciclo ya cerrado: «rechazar» no lo recibe (véndalo directo como otro ingreso, sin pasarlo por la bodega); «costo_cero» lo recibe en la bodega a costo cero, solo si es de poca importancia; «otros_ingresos» lo recibe a su valor neto realizable contra el rol contable «Otros ingresos: subproductos de ciclos cerrados» (la empresa elige su cuenta con el enlace del rol; sin enlace va a «Otros ingresos»). Si la empresa lleva contabilidad, «otros_ingresos» exige que el rol «otros_ingresos_de_subproductos» o el rol «otros_ingresos» tenga enlace; sin ninguno de los dos, la cosecha se rechaza y se avisa al administrador. Con «costo_cero» y con el ciclo cerrado rige solo esta clave; «subproducto_aparte» rige con el ciclo abierto. Advertencia: en el régimen sobre las utilidades, «otros_ingresos» puede adelantar renta si hay un 31 de diciembre entre la cosecha y la venta; confírmelo con el contador de la empresa.',
     esquema: z.enum(['rechazar', 'costo_cero', 'otros_ingresos']),
     predeterminado: 'rechazar',
     niveles: ['cuenta', 'empresa'],
@@ -38,7 +38,7 @@ export const COSECHAS_APARTE: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'cultivos.cosechas.dias_subproducto_tras_cierre',
     descripcion:
-      'Hasta cuántos días después del cierre del ciclo se reciben subproductos suyos con «costo_cero» u «otros_ingresos». Pasado ese plazo, el subproducto se vende directo en Ventas.',
+      'Hasta cuántos días después del cierre del ciclo se reciben subproductos suyos con «costo_cero» u «otros_ingresos». Pasado ese plazo, el subproducto se vende directo como otro ingreso, sin pasarlo por la bodega.',
     esquema: z.number().int().min(1).max(730),
     predeterminado: 90,
     niveles: ['cuenta', 'empresa'],

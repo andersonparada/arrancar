@@ -1,5 +1,6 @@
 import type { DestinoDeSalidaEnEvento } from '../../../../core/contratos/inventarios.contratos.js';
 import { SalidaSinReglaDelModulo } from '../errores-de-hechos.js';
+import { MARCAS_DE_LINEA } from '../haber-del-origen.js';
 import type { EventoParaRegla, LineaPlanificada } from '../plan-de-hecho.js';
 import { gastoDelConcepto } from './inventarios-comunes.js';
 
@@ -45,6 +46,7 @@ export function cuentaDelFaltante(conSoporte: boolean | null | undefined): Omit<
   return {
     rol: 'faltantes_de_inventario',
     llave: 'sin_soporte',
+    descripcion: MARCAS_DE_LINEA.faltanteSinSoporte,
     soloLlavePropia: true,
     alternativa: { rol: 'perdidas_no_deducibles' },
   };

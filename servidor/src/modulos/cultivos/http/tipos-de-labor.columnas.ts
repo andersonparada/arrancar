@@ -13,6 +13,7 @@ export const columnasDeTiposDeLabor = (opciones: Record<'rubroId', () => Promise
   },
   { clave: 'aplicaInsumos', titulo: 'Aplica insumos', requerido: true, tipo: 'siNo' },
   { clave: 'esCosecha', titulo: 'Es cosecha', requerido: true, tipo: 'siNo' },
-  { clave: 'esTransformacion', titulo: 'Es transformación (curado, ensilado)', requerido: true, tipo: 'siNo' },
+  { clave: 'esTransformacion', titulo: 'Es transformación (curado, secado, ensilado)', requerido: true, tipo: 'siNo' },
+  { clave: 'unidadSugerida', titulo: 'Unidad de pago sugerida', requerido: false, tipo: 'texto' },
   { clave: 'activo', titulo: 'Activo', requerido: true, tipo: 'siNo' },
 ];

@@ -13,7 +13,8 @@ import { RepositorioDeDatosFiscalesDeClienteDrizzle } from '../infraestructura/p
 import { RepositorioDeDocumentosDeVentaDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos-de-venta.drizzle.js';
 import { RepositorioSinCarteraDrizzle } from '../infraestructura/persistencia/repositorio-sin-cartera.drizzle.js';
 import { RepositorioDeRetencionesDrizzle } from '../infraestructura/persistencia/repositorio-de-retenciones.drizzle.js';
-import { DestinosDeVentaEnMediador } from '../infraestructura/vecinos-en-mediador.js';
+import { MesDeAplicacionEnConfiguracion } from '../infraestructura/mes-de-aplicacion-en-configuracion.js';
+import { DatosDeLaEmpresaEnMediador, DestinosDeVentaEnMediador } from '../infraestructura/vecinos-en-mediador.js';
 
 /** Las implementaciones concretas de lo que usan las retenciones y las constancias: se eligen aquí y en ningún otro lado. */
 export function dependenciasDeRetenciones(): DependenciasDeRetenciones {
@@ -32,6 +33,8 @@ export function dependenciasDeRetenciones(): DependenciasDeRetenciones {
     control: new ControlDePeriodosParaVentasDrizzle(),
     sinCartera: new RepositorioSinCarteraDrizzle(),
     destinos: new DestinosDeVentaEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
+    datosDeLaEmpresa: new DatosDeLaEmpresaEnMediador(),
+    mesDeAplicacion: new MesDeAplicacionEnConfiguracion(),
   };
 }
 

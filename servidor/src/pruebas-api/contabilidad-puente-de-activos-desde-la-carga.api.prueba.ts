@@ -47,16 +47,16 @@ async function mayor() {
 
 describe('compras anteriores, con la contabilidad desde el inicio de la empresa', () => {
   it('la puente del mayor las lleva una sola vez y la apertura no trae la línea', async () => {
-    expect(await mayor()).toEqual({ puente: 1_800_000, iva: 216_000, proveedores: -2_016_000 });
+    // La línea descartada ya salió de la puente a gasto.
+    expect(await mayor()).toEqual({ puente: 800_000, iva: 216_000, proveedores: -2_016_000 });
     expect(await lineasDeAperturaEn(p.cuentas.puente)).toBe(0);
     expect(await puenteEnLaPrevia(p)).toBe(0);
   });
 
-  it('devolver la línea descartada no avisa ni cambia la puente', async () => {
+  it('devolver la línea descartada la regresa a la puente', async () => {
     const respuesta = await devolver(p, descartada);
 
     exigir(respuesta);
-    expect(respuesta.cuerpo.avisos).toEqual([]);
     expect(await puente(p)).toBe(1_800_000);
     expect(await puenteEnLaPrevia(p)).toBe(0);
   });

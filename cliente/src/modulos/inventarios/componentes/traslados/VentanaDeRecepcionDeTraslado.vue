@@ -2,6 +2,7 @@
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
+import AvisoDeTrabajando from '../compartido/AvisoDeTrabajando.vue';
 import type { EdicionDeRecepcion } from '../../composables/traslados/edicion-de-traslado';
 
 /** Recibir un traslado: dice qué pasará (entra completo al destino) y pide la fecha y una nota opcional. */
@@ -34,6 +35,7 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
         :longitud-maxima="500"
         :error="errores.observaciones"
       />
+      <AvisoDeTrabajando :activo="enviando" />
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Controles } from '../../servicios/controles.api';
-import { datosDeControles, edicionDe } from './edicion-de-controles';
+import { datosDeControles, edicionDe, OPCIONES_DE_LOTE_VENCIDO } from './edicion-de-controles';
 
 const controles: Controles = {
   topeDeDescuentoSinPermiso: 5,
@@ -8,6 +8,7 @@ const controles: Controles = {
   topeDeGasto: '100.00',
   minutosDeBloqueo: 5,
   sinExistencia: 'descarga_pendiente',
+  loteVencido: 'bloquear',
   alExcederElLimiteDeCredito: 'pedir_permiso',
   arqueoCiego: 'segun_usuarios',
   toleranciaDeCierre: '2.50',
@@ -31,5 +32,15 @@ describe('pantalla de controles de ventas y caja', () => {
   it('un porcentaje vacío no se manda como cero: queda sin número para que el servidor lo señale', () => {
     const edicion = { ...edicionDe(controles), topeMaximoDeDescuento: '' };
     expect(datosDeControles(edicion).topeMaximoDeDescuento).toBeNaN();
+  });
+});
+
+describe('las opciones de «Lotes vencidos»', () => {
+  it('solo hablan de vender: nunca de botar el lote ni de usarlo en la empresa', () => {
+    expect(OPCIONES_DE_LOTE_VENCIDO).toEqual({
+      bloquear: 'No dejar vender lotes vencidos',
+      autorizar:
+        'Dejar venderlos con la autorización de otra persona (alimento para animales, reproceso o reciclaje; nunca al público)',
+    });
   });
 });

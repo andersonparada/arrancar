@@ -17,6 +17,8 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-cobros.js';
 import type { CobroDirectoDelRango } from '../../aplicacion/puertos/puertos-del-efectivo-directo.js';
 import { documentos as documentosDeLibroDeVentas } from '../../../libro-de-ventas/infraestructura/persistencia/documentos.tablas.js';
+import { constanciasRecibidas } from '../../../libro-de-ventas/infraestructura/persistencia/constancias-recibidas.tablas.js';
+import { retencionesRecibidas } from '../../../libro-de-ventas/infraestructura/persistencia/retenciones-recibidas.tablas.js';
 import type { AjusteDeSaldo } from '../../dominio/ajuste-de-saldo.js';
 import { ajustesDeSaldo } from './ajustes-de-saldo.tablas.js';
 import { aplicacionesDeCobros } from './aplicaciones.tablas.js';
@@ -118,7 +120,11 @@ export class ConsultasDeCobrosDrizzle implements ConsultasDeCobros {
 
   async aplicacionesDe(cobroId: string): Promise<AplicacionLeida[]> {
     const filas = await transaccionEnCurso()
-      .select({ ...columnasLeidas(aplicacionesDeCobros), nacioConElCobro, ...columnasDelDocumento })
+      .select({
+        ...columnasLeidas(aplicacionesDeCobros),
+        nacioConElCobro,
+        ...columnasDelDocumento,
+      })
       .from(aplicacionesDeCobros)
       .innerJoin(cobros, eq(cobros.id, aplicacionesDeCobros.cobroId))
       .innerJoin(documentosDeCartera, eq(documentosDeCartera.id, aplicacionesDeCobros.cargoId))
@@ -133,14 +139,23 @@ export class ConsultasDeCobrosDrizzle implements ConsultasDeCobros {
       .select({
         ...columnasLeidas(retencionesAplicadas),
         retencionRecibidaId: retencionesAplicadas.retencionRecibidaId,
+        regla: retencionesRecibidas.regla,
+        constancia: constanciasRecibidas.numero,
         ...columnasDelDocumento,
       })
       .from(retencionesAplicadas)
       .innerJoin(documentosDeCartera, eq(documentosDeCartera.id, retencionesAplicadas.cargoId))
       .leftJoin(documentosDelLibro, eq(documentosDelLibro.id, documentosDeCartera.documentoId))
+      .innerJoin(retencionesRecibidas, eq(retencionesRecibidas.id, retencionesAplicadas.retencionRecibidaId))
+      .leftJoin(constanciasRecibidas, eq(constanciasRecibidas.id, retencionesRecibidas.constanciaId))
       .where(eq(retencionesAplicadas.cobroId, cobroId))
       .orderBy(asc(retencionesAplicadas.creadoEn), asc(retencionesAplicadas.id));
-    return filas.map((fila) => ({ ...aLineaLeida(fila), retencionRecibidaId: fila.retencionRecibidaId }));
+    return filas.map((fila) => ({
+      ...aLineaLeida(fila),
+      retencionRecibidaId: fila.retencionRecibidaId,
+      regla: fila.regla,
+      constancia: fila.constancia,
+    }));
   }
 
   async ajustesDe(cobroId: string): Promise<AjusteDeSaldo[]> {

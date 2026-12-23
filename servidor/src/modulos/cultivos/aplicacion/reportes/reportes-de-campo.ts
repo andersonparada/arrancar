@@ -38,7 +38,7 @@ export const conciliacionDeInsumos: DefinicionDeReporte = {
   sumar: ['costoAplicado', 'costoSalido'],
   notas: [
     NOTA_DE_ALCANCE,
-    'Una diferencia distinta de cero es insumo que salió a producción desde Cultivos sin aplicarse a un ciclo, o al revés. Las salidas son las de clase «salida a producción» de las bodegas que usted ve cuyo documento nació en Cultivos; las de otros módulos (Ganadería, Maquinaria, Producción) no cuentan.',
+    'Una diferencia distinta de cero es insumo que salió a producción desde Cultivos sin aplicarse a un ciclo, o al revés. Las salidas son las de clase «salida a producción» de las bodegas que usted ve cuyo documento nació en Cultivos; las salidas de insumos hechas fuera de Cultivos no cuentan.',
   ],
   async leer({ consultas }, { filtro }) {
     const [filas, otras] = await Promise.all([
@@ -67,7 +67,7 @@ export const jornales: DefinicionDeReporte = {
   sumar: ['costo', 'cargaLaboral', 'devengado'],
   notas: [
     NOTA_DE_ALCANCE,
-    'Es lo devengado en las labores vigentes. Lo pagado y el saldo de jornales por pagar quedan pendientes hasta que Contabilidad lleve ese rol (CU-CT).',
+    'Es lo devengado en las labores vigentes. Lo pagado y el saldo de jornales por pagar no salen en este reporte.',
   ],
   leer: async ({ consultas }, { filtro }) => ({ filas: await consultas.jornales(filtro) }),
 };
@@ -111,11 +111,12 @@ export const perdidas: DefinicionDeReporte = {
     columna('soporte', 'Soporte'),
     columna('referencia', 'Referencia del soporte'),
     columna('sinActa', '¿Sin acta ni denuncia?'),
+    columna('actaAdjunta', '¿Documento escaneado?'),
   ],
   sumar: ['monto'],
   notas: [
     NOTA_DE_ALCANCE,
-    'Sin acta, denuncia o dictamen válido la pérdida puede no ser deducible. «Informe técnico» y «ninguno» se marcan como sin acta. El acta escaneada llega con CU-AR.',
+    'Sin acta, denuncia o dictamen válido la pérdida puede no ser deducible. «Informe técnico» y «ninguno» se marcan como sin acta.',
   ],
   leer: async ({ consultas }, { filtro }) => ({ filas: await consultas.perdidas(filtro) }),
 };

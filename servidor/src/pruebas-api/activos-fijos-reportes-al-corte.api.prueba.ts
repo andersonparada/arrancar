@@ -26,6 +26,7 @@ async function obraEnConstruccion(): Promise<string> {
   expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
   const id = creado.cuerpo.id as string;
   const costo = {
+    contrapartida: 'compra_sin_factura',
     claseDeCosto: 'adquisicion',
     fecha: '2026-09-05',
     monto: '90000.00',

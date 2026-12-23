@@ -61,8 +61,8 @@ export class RevisorDeRentaEnEspecie {
     const { solicitud, mes, ciclo, localidadId, politica } = renta;
     const { repositorio, contratos } = this.dependencias;
     await repositorio.bloquearRentasDelContrato(solicitud.contratoId);
-    const contrato = await contratos.obtener(operador, solicitud.contratoId);
     const parcelasDelCiclo = ciclo ? ciclo.instantanea().parcelas.map(({ parcelaId }) => parcelaId) : null;
+    const contrato = await contratos.obtener(operador, solicitud.contratoId, parcelasDelCiclo ?? undefined);
     exigirContratoDeRenta(contrato, { mes, destino: { localidadId, parcelasDelCiclo } });
     await this.exigirSinDevengar({ contrato, renta });
     const rentas = await repositorio.rentasDelContrato(contrato.contratoId);
@@ -107,7 +107,11 @@ export class RevisorDeRentaEnEspecie {
       cierre: fechaDeCierre,
       primerCosto: await this.dependencias.auxiliar.primerCostoVigente(propiedades.id.valor),
       produccionEsperada: propiedades.produccionEsperada,
-      cosechado: cosechadoEnLasParcelasDelContrato(cosechado, { contrato, parcelas: propiedades.parcelas }),
+      cosechado: cosechadoEnLasParcelasDelContrato(cosechado, {
+        contrato,
+        parcelas: propiedades.parcelas,
+        vida: { desde: fechaDeSiembra ?? fechaDeSiembraPlaneada, hasta: fechaDeCierre },
+      }),
     };
   }
 

@@ -27,6 +27,7 @@ async function activoEnUso(monto: string, fechaDeUso: string): Promise<string> {
   );
   const id = creado.cuerpo.id as string;
   await cuenta.propietario.post(`${ACTIVOS}/${id}/costos`, {
+    contrapartida: 'compra_sin_factura',
     claseDeCosto: 'adquisicion',
     fecha: '2026-09-05',
     monto,

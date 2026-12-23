@@ -74,8 +74,9 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
   },
   'cuentas_por_cobrar.lineas_de_venta': {
     sin: ['delete'],
-    actualizarSolo: ['estado_de_descarga', 'costo_al_registrar', ...SELLO],
+    actualizarSolo: ['estado_de_descarga', 'costo_al_registrar', 'documento_de_inventario_id', ...SELLO],
   },
+  'cuentas_por_cobrar.lotes_de_linea_de_venta': { sin: ['update', 'delete'] },
   'cuentas_por_cobrar.pagos_de_venta': {
     sin: ['delete'],
     actualizarSolo: ['vigente', 'referencia_de_devolucion', 'recibio_la_devolucion', ...SELLO],
@@ -160,7 +161,7 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
   'cuentas_por_cobrar.devoluciones': { sin: ['delete'], actualizarSolo: ['movimiento_id', ...ANULACION, ...SELLO] },
   'cuentas_por_cobrar.devoluciones_de_saldo': { sin: ['delete'], actualizarSolo: ['vigente', ...SELLO] },
   'cuentas_por_cobrar.ajustes_de_saldo': { sin: ['delete'], actualizarSolo: [...ANULACION, ...SELLO] },
-  'cuentas_por_cobrar.castigos': { sin: ['delete'], actualizarSolo: [...ANULACION, ...SELLO] },
+  'cuentas_por_cobrar.castigos': { sin: ['delete'], actualizarSolo: ['archivo_id', ...ANULACION, ...SELLO] },
   'cuentas_por_cobrar.recuperaciones': { sin: ['delete'], actualizarSolo: [...ANULACION, ...SELLO] },
   'cuentas_por_cobrar.regularizaciones': {
     sin: ['delete'],
@@ -184,5 +185,21 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
   'libro_de_ventas.lineas_de_documento': null,
   'libro_de_ventas.lotes_de_dte': null,
   'libro_de_ventas.pagos_de_isr_mensual': null,
-  'libro_de_ventas.retenciones_recibidas': null,
+  // Nadie cambia después el cliente, el documento, la regla, la base ni la fecha de la que sale el mes (LV-9).
+  'libro_de_ventas.retenciones_recibidas': {
+    sin: [],
+    actualizarSolo: [
+      'monto',
+      'monto_propuesto',
+      'monto_antes_de_notas',
+      'motivo_del_ajuste',
+      'constancia_id',
+      'periodo_de_aplicacion',
+      'descontada_en',
+      'cobro_id',
+      'baja_sin_cartera_id',
+      ...ANULACION,
+      ...SELLO,
+    ],
+  },
 };

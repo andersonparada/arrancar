@@ -4,6 +4,7 @@ import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { formatearCantidad } from '@/modulos/core/utilidades/formato';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { apiLabores, type CamposRecientes } from '../../servicios/labores.api';
+import { usarAvisoDeGanado } from '../destinos/usar-aviso-de-ganado';
 
 const SIN_RECIENTES: CamposRecientes = { ciclos: [], tiposDeLabor: [], bodegas: [] };
 
@@ -22,5 +23,6 @@ export function usarCampo() {
     SIN_RECIENTES,
     'No se pudo cargar lo que usó hace poco.',
   );
+  usarAvisoDeGanado();
   return { ciclos: computed(() => datos.value.ciclos), cargando };
 }

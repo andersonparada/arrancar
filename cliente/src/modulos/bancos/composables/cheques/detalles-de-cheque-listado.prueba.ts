@@ -34,6 +34,8 @@ const base: ChequeListado = {
   puedeReimprimir: false,
   puedePasarAOtroFormulario: false,
   puedeDeclararExtraviado: false,
+  puedeCorregirCondiciones: false,
+  ligas: [],
 };
 
 describe('título del cheque listado', () => {
@@ -116,5 +118,16 @@ describe('insignia del cheque listado', () => {
   it('el aviso del extraviado sale en los detalles, a lo ancho', () => {
     const detalles = detallesDeChequeListado({ ...base, aviso: 'Avise al banco por escrito.' });
     expect(detalles).toContainEqual({ etiqueta: 'Aviso', valor: 'Avise al banco por escrito.', largo: true });
+  });
+});
+
+describe('lo que otro módulo tiene ligado', () => {
+  it('sale en los detalles de la tarjeta', () => {
+    const origen = { modulo: 'planilla', clase: 'origen' as const, situacion: 'vigente' as const, documentos: [] };
+    expect(detallesDeChequeListado({ ...base, ligas: [origen] })).toContainEqual({
+      etiqueta: 'Aviso',
+      valor: 'Lo generó Planilla: aquí no se cambia; se anula desde Planilla.',
+      largo: true,
+    });
   });
 });

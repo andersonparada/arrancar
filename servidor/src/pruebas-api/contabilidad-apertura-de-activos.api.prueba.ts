@@ -4,7 +4,7 @@
  * la carga inicial de lo posterior. Las pruebas van en orden y comparten la empresa.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { crearCuentaDeDetalle, saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
+import { crearCuentaDeDetalle, saldoDeLaCuenta, enlazarCostosManuales } from './soporte/contabilidad-de-modulos.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { claseDe, datosDeActivo } from './soporte/escenario-de-activos.js';
@@ -40,7 +40,13 @@ async function comprar(claseId: string, monto: string, enUsoDesde: string | null
   const creado = await propietario().post(ACTIVOS, datosDeActivo(claseId, { fechaDeAdquisicion: '2026-04-05' }));
   exigir(creado, 201);
   const id = creado.cuerpo.id as string;
-  const costo = { claseDeCosto: 'adquisicion', fecha: '2026-04-05', monto, documentoDeSoporte: 'Factura 4' };
+  const costo = {
+    contrapartida: 'compra_sin_factura',
+    claseDeCosto: 'adquisicion',
+    fecha: '2026-04-05',
+    monto,
+    documentoDeSoporte: 'Factura 4',
+  };
   exigir(await propietario().post(`${ACTIVOS}/${id}/costos`, costo), 201);
   await comoPropietario(`update activos_fijos.costos set creado_en = '2026-04-05T12:00:00Z' where activo_id = $1`, [
     id,
@@ -82,6 +88,7 @@ async function crearCuentasYEnlaces(): Promise<void> {
   ];
   for (const [rol, llave, cuentaId] of enlaces)
     exigir(await propietario().put(`${CONTABILIDAD}/enlaces/${rol}`, { llave, cuentaId }));
+  await enlazarCostosManuales(propietario());
 }
 
 const vistaPrevia = async () => {

@@ -24,7 +24,13 @@ describe('en bodega desde que quedó disponible', () => {
     const creado = await cuenta.propietario.post(RUTA, datos);
     expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
     const id = creado.cuerpo.id as string;
-    const costo = { claseDeCosto: 'adquisicion', fecha: '2025-01-12', monto: '1000.00', documentoDeSoporte: 'F-1' };
+    const costo = {
+      contrapartida: 'compra_sin_factura',
+      claseDeCosto: 'adquisicion',
+      fecha: '2025-01-12',
+      monto: '1000.00',
+      documentoDeSoporte: 'F-1',
+    };
     expect((await cuenta.propietario.post(`${RUTA}/${id}/costos`, costo)).estado).toBe(201);
     const uso = { activoIds: [id], fechaDeInicioDeUso: '2026-11-02' };
     const ubicacion = { localidadId, departamentoId: null, responsable: null };

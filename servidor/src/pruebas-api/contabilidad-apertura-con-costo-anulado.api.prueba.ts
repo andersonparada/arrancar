@@ -64,12 +64,12 @@ describe.each([
     expect(await diferencias(empresa, '2026-11-01')).toEqual([]);
   });
 
-  it('la partida de la anulación lo abona el 8 de noviembre contra la puente y la cuenta queda en cero', async () => {
-    const { obra, puente } = empresa.cuentas;
+  it('la partida de la anulación lo abona el 8 de noviembre contra la cuenta de su procedencia y la cuenta queda en cero', async () => {
+    const { obra, manuales } = empresa.cuentas;
 
     expect(await lineasDeLaAnulacion(empresa)).toEqual([
       { fecha: '2026-11-08', cuenta: obra, monto: -100_000 },
-      { fecha: '2026-11-08', cuenta: puente, monto: 100_000 },
+      { fecha: '2026-11-08', cuenta: manuales, monto: 100_000 },
     ]);
     expect(await saldoAl(obra, '2026-11-08')).toBe(0);
     expect(await diferencias(empresa, '2026-11-08')).toEqual([]);

@@ -2,8 +2,10 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
 import '../../core/contratos/bancos.contratos.js';
+import { ligadoPorSuOrigen } from '../../core/contratos/bancos-movimientos-ligados.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
+import { movimientosDePlanillaEnPie } from '../infraestructura/persistencia/movimientos-ligados.consulta.js';
 import { AnularPago } from '../aplicacion/casos-uso/pagos/anular-pago.js';
 import { AtenderMovimientoPorCambiar } from '../aplicacion/casos-uso/pagos/atender-movimiento-por-cambiar.js';
 import {
@@ -61,6 +63,12 @@ export function rutasDePagosComponidas(): FastifyPluginAsyncZod {
   });
   mediador.escuchar('planilla', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
     atender.ejecutar(operador, aviso),
+  );
+  // Vale también para lo de las declaraciones: es una sola respuesta por módulo.
+  mediador.responder('planilla', 'bancos.movimientos_ligados', async ({ generadosPor }) =>
+    (await movimientosDePlanillaEnPie(generadosPor.planilla ?? [])).map(({ id, caso }) =>
+      ligadoPorSuOrigen('planilla', id, caso ?? undefined),
+    ),
   );
   const anticipos = controladorDeAnticiposDeRetiro(dependencias);
   return async (app, opciones) => {

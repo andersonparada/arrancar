@@ -9,6 +9,7 @@ import type {
 import { SELECCION_DE_RETENCIONES, VENTANA_DE_RETENCIONES } from '../../textos-de-retenciones';
 import { etiquetaDePeriodo } from '../documentos/filtros-de-documentos';
 import { sumarMontos } from '../comunes/dinero';
+import { cuentaSoloConConstancia, esDeFacturaEspecial } from './mes-de-la-retencion';
 
 /** Lo que el usuario escoge en la lista; el texto vacío significa «todos». El período va como `AAAA-MM`. */
 export interface FiltrosDeRetenciones {
@@ -47,13 +48,17 @@ const ESTADOS_EDITABLES: readonly EstadoVisibleDeRetencion[] = ['esperada', 'inf
 const ESTADOS_CON_CONSTANCIA_POSIBLE: readonly EstadoVisibleDeRetencion[] = [...ESTADOS_EDITABLES, 'descontada'];
 
 /** Qué acciones muestra una retención, según el estado que deduce el servidor. */
-export function accionesDeLaRetencion(retencion: Pick<RetencionRecibida, 'estadoVisible'>) {
+export function accionesDeLaRetencion(
+  retencion: Pick<RetencionRecibida, 'estadoVisible' | 'regla' | 'constanciaId' | 'estado'>,
+) {
   const sinTocar = ESTADOS_EDITABLES.includes(retencion.estadoVisible);
   return {
     ajustar: sinTocar,
     anular: sinTocar,
     constancia: ESTADOS_CON_CONSTANCIA_POSIBLE.includes(retencion.estadoVisible),
-    periodo: retencion.estadoVisible !== 'anulada',
+    // En el IVA sin constancia el cambio no tendría efecto: el mes se calcula de nuevo al anotarla.
+    periodo:
+      retencion.estadoVisible !== 'anulada' && !esDeFacturaEspecial(retencion.regla) && !esperaConstancia(retencion),
   };
 }
 
@@ -99,12 +104,21 @@ export function periodoEnLetras(periodo: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
+export const SIN_CONSTANCIA_NO_SE_RESTA = 'Sin constancia: todavía no se resta';
+
+/** El IVA sin constancia no entra en ninguna declaración: no se le anuncia un mes. */
+export const esperaConstancia = (retencion: Pick<RetencionRecibida, 'regla' | 'constanciaId' | 'estado'>): boolean =>
+  retencion.estado === 'vigente' && retencion.constanciaId === null && cuentaSoloConConstancia(retencion.regla);
+
 /** Lo que muestra cada tarjeta, además del cliente y la regla. */
 export function detallesDeRetencion(retencion: RetencionRecibida): DetalleDeRegistro[] {
   const detalles: DetalleDeRegistro[] = [
     { etiqueta: 'Retenido', valor: formatearMonto(retencion.monto) },
     { etiqueta: 'Base', valor: formatearMonto(retencion.base) },
-    { etiqueta: 'Cuenta en', valor: periodoEnLetras(retencion.periodoDeAplicacion) },
+    {
+      etiqueta: 'Cuenta en',
+      valor: esperaConstancia(retencion) ? SIN_CONSTANCIA_NO_SE_RESTA : periodoEnLetras(retencion.periodoDeAplicacion),
+    },
   ];
   if (retencion.porcentaje) detalles.splice(2, 0, { etiqueta: 'Porcentaje', valor: `${retencion.porcentaje} %` });
   if (retencion.descontadaEn) {

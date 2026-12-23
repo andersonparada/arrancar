@@ -11,6 +11,7 @@ import { FaltaElSoporte, UsuarioSinBodegaDeLaCaja } from '../../../dominio/error
 import type { LecturasDeInventarios } from '../../puertos/puertos-de-descarga.js';
 import type { OrdenesDeReclasificacion } from '../../puertos/puertos-de-reclasificacion.js';
 import type { PedidoDeReversion } from './reversion-de-descarga.js';
+import { salidasDeLaVenta } from './salidas-de-la-venta.js';
 
 interface Dependencias {
   inventarios: LecturasDeInventarios;
@@ -57,14 +58,14 @@ function avisoDelDocumento(documento: DocumentoDeReemplazo, requiereFactura: boo
 }
 
 /**
- * La salida por venta de una anulación por merma o salida especial se reemplaza en Inventarios, en la misma
+ * Cada salida por venta de una anulación por merma o salida especial se reemplaza en Inventarios, en la misma
  * transacción, por el documento que corresponde. El costo de ventas de una venta anulada no puede quedarse como venta.
  */
 export class ReclasificacionDeMercaderia {
   constructor(private readonly dependencias: Dependencias) {}
 
   /**
-   * @throws UsuarioSinBodegaDeLaCaja si quien anula no ve la bodega de la salida.
+   * @throws UsuarioSinBodegaDeLaCaja si quien anula no ve la bodega de alguna salida.
    * @throws FaltaElSoporte en una salida especial sin soporte.
    * @throws RequiereInventarios y lo que Inventarios rechace (permiso, archivo, mes, bodega).
    */
@@ -75,10 +76,13 @@ export class ReclasificacionDeMercaderia {
     const destino = reclasificacionDe(mercaderia)!;
     const hecho = hechoDe(mercaderia, destino);
     const { inventarios, reclasificacion } = this.dependencias;
-    const salida = venta.documentoDeInventarioId ? await inventarios.salida(venta.documentoDeInventarioId) : null;
-    if (!salida) throw new UsuarioSinBodegaDeLaCaja();
+    const salidas = salidasDeLaVenta(venta);
+    for (const { documentoId } of salidas) {
+      const visible = documentoId ? await inventarios.salida(documentoId) : null;
+      if (!visible) throw new UsuarioSinBodegaDeLaCaja();
+    }
     const resultado = await reclasificacion.reclasificar(operador, {
-      origenes: [venta.id],
+      origenes: salidas.map(({ origenId }) => origenId),
       fecha: hoy,
       motivo,
       referencia: `Venta ${venta.numeroImpreso ?? ''}`.trim(),

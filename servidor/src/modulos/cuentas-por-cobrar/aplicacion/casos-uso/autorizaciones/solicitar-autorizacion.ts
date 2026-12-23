@@ -16,6 +16,7 @@ import {
   type DependenciasDeAutorizaciones,
 } from '../../apoyo/autorizaciones/dependencias-de-autorizaciones.js';
 import { hashDeLaOperacion } from '../../apoyo/autorizaciones/hash-de-la-operacion.js';
+import { conLoVencido } from '../../apoyo/autorizaciones/operacion-con-vencidos.js';
 
 type Rechazo = Error & { codigo?: string };
 
@@ -51,7 +52,8 @@ export class SolicitarAutorizacion extends CasoDeUsoConFuncion<SolicitudDeAutori
     }
   }
 
-  protected async correr(operador: Operador, solicitud: SolicitudDeAutorizacion): Promise<AutorizacionConcedidaDto> {
+  protected async correr(operador: Operador, pedida: SolicitudDeAutorizacion): Promise<AutorizacionConcedidaDto> {
+    const solicitud = await conLoVencido(this.dependencias.vencidos, operador, pedida);
     const { cajas, verificador } = this.dependencias;
     const caja = await cajas.obtener(solicitud.cajaId);
     const autorizadorId = await verificador.verificar({

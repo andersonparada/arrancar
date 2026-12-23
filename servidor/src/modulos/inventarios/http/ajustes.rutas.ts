@@ -4,12 +4,10 @@ import { proteger } from '../../core/compartido/http/guardias.js';
 import type { AjustesControlador } from './ajustes.controlador.js';
 import {
   esquemaAjuste,
-  esquemaCorreccionDeLinea,
   esquemaFiltrosDeAjustes,
   esquemaMotivoDeAjuste,
   esquemaParamsAjuste,
   esquemaParamsLineaDeAjuste,
-  esquemaSoportePosterior,
 } from './ajustes.esquemas-http.js';
 
 const tags = ['Inventarios'];
@@ -40,15 +38,6 @@ function rutasDeLasAcciones(app: Aplicacion, controlador: AjustesControlador) {
   });
 }
 
-/** Quien aprueba reclasifica las líneas del ajuste que nació de un inventario físico. */
-function rutaDeLaCorreccion(app: Aplicacion, controlador: AjustesControlador) {
-  app.put('/inventarios/ajustes/:ajusteId/lineas/:lineaId', {
-    schema: { tags, params: esquemaParamsLineaDeAjuste, body: esquemaCorreccionDeLinea },
-    preHandler: proteger({ permiso: 'inventarios.ajustes.aprobar' }),
-    handler: controlador.corregirLinea,
-  });
-}
-
 /** El soporte de cada línea (acta o denuncia, PDF o foto): se sube con `ajustes.crear` y se abre con `ajustes.ver`. */
 function rutasDeLosSoportes(app: Aplicacion, controlador: AjustesControlador) {
   const ruta = '/inventarios/ajustes/:ajusteId/lineas/:lineaId/soporte';
@@ -56,17 +45,6 @@ function rutasDeLosSoportes(app: Aplicacion, controlador: AjustesControlador) {
     schema: { tags, params: esquemaParamsLineaDeAjuste, consumes: ['multipart/form-data'] },
     preHandler: [proteger({ permiso: 'inventarios.ajustes.crear' }), limitarSubidas(app)],
     handler: controlador.subirSoporte,
-  });
-  // Lo que llega después de aprobar lo pone quien aprueba: cambia la contabilidad del faltante.
-  app.post(`${ruta}-posterior`, {
-    schema: {
-      tags,
-      params: esquemaParamsLineaDeAjuste,
-      querystring: esquemaSoportePosterior,
-      consumes: ['multipart/form-data'],
-    },
-    preHandler: [proteger({ permiso: 'inventarios.ajustes.aprobar' }), limitarSubidas(app)],
-    handler: controlador.completarSoporte,
   });
   app.get(ruta, {
     schema: { tags, params: esquemaParamsLineaDeAjuste },
@@ -78,7 +56,6 @@ function rutasDeLosSoportes(app: Aplicacion, controlador: AjustesControlador) {
 export function rutasAjustes(controlador: AjustesControlador): FastifyPluginAsyncZod {
   return async (app) => {
     rutasDeLasAcciones(app, controlador);
-    rutaDeLaCorreccion(app, controlador);
     rutasDeLosSoportes(app, controlador);
     const ver = proteger({ permiso: 'inventarios.ajustes.ver' });
     app.get('/inventarios/ajustes', {

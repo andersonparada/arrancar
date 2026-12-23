@@ -24,6 +24,11 @@ describe('qué pasó con el dinero de una venta anulada', () => {
     );
   });
 
+  it('el de un cheque rechazado no se devuelve, aunque siga vigente', () => {
+    const rechazado = pago({ medio: 'Cheque', vigente: true, turno: turno(15), chequeRechazado: true });
+    expect(destinoDelPago(rechazado, anulacion)).toBe('Cheque rechazado: no se devuelve');
+  });
+
   it('de la venta directa dice quién lo recibió, y no inventa lo que no se guardó', () => {
     const directo = pago({ recibioLaDevolucion: 'Don Chepe', referenciaDeDevolucion: null });
     expect(destinoDelPago(directo, anulacion)).toBe('Devuelto el 22/12/2026 a Don Chepe');

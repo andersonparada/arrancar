@@ -8,10 +8,15 @@ import type {
   DescarteDeLinea,
   NuevoDescarte,
   RepositorioDescartes,
+  ClasificacionDeDescarte,
 } from '../aplicacion/puertos/repositorio-descartes.js';
 import type { RepositorioCostos } from '../aplicacion/puertos/repositorio-costos.js';
 import type { Costo, CostoId } from '../dominio/costo.js';
 import type { ActivosEnMemoria } from './dobles-de-activos.js';
+
+function clasificacionDe({ descripcion, contrapartida, conceptoDeGastoId }: ReturnType<Costo['instantanea']>) {
+  return { descripcion, contrapartida, conceptoDeGastoId };
+}
 
 function aDto(costo: Costo): CostoDto {
   const c = costo.instantanea();
@@ -31,7 +36,7 @@ function aDto(costo: Costo): CostoDto {
     motivoFueraDelLibroFiscal: c.motivoFueraDelLibroFiscal,
     noEsEdificacion: c.noEsEdificacion,
     documentoDeSoporte: c.documentoDeSoporte,
-    descripcion: c.descripcion,
+    ...clasificacionDe(c),
     estado: c.estado,
     anuladoEn: c.anuladoEn?.toISOString() ?? null,
     motivoDeAnulacion: c.motivoDeAnulacion,
@@ -131,11 +136,13 @@ export class CostosEnMemoria implements RepositorioCostos, ConsultasCostos {
   }
 }
 
-type LineaSembrada = Omit<LineaConReferencia, 'capitalizadoCentavos' | 'descartada'>;
+type CamposDeCompra = 'conceptoId' | 'ivaNoAcreditableCentavos' | 'emisionDeLaFacturaAfectada';
+type LineaSembrada = Omit<LineaConReferencia, 'capitalizadoCentavos' | 'descartada' | CamposDeCompra> &
+  Partial<Pick<LineaConReferencia, CamposDeCompra>>;
 
 /** Las líneas del libro en memoria; lo capitalizado sale de los costos y lo descartado, de los descartes. */
 export class LineasEnMemoria implements LineasDelLibro {
-  private readonly lineas = new Map<string, LineaSembrada>();
+  private readonly lineas = new Map<string, Required<LineaSembrada>>();
 
   constructor(
     private readonly costos: CostosEnMemoria,
@@ -143,7 +150,13 @@ export class LineasEnMemoria implements LineasDelLibro {
   ) {}
 
   sembrar(linea: LineaSembrada): void {
-    this.lineas.set(linea.lineaId, linea);
+    const completa = {
+      conceptoId: 'concepto-1',
+      ivaNoAcreditableCentavos: 0,
+      emisionDeLaFacturaAfectada: null,
+      ...linea,
+    };
+    this.lineas.set(linea.lineaId, completa);
   }
 
   async buscar(lineaIds: readonly string[]): Promise<LineaConReferencia[]> {
@@ -158,17 +171,27 @@ export class LineasEnMemoria implements LineasDelLibro {
 
 /** Los descartes en memoria. */
 export class DescartesEnMemoria implements RepositorioDescartes {
-  readonly registros = new Map<string, DescarteDeLinea & { vigente: boolean }>();
+  readonly registros = new Map<string, DescarteDeLinea>();
   /** El instante con que quedan los descartes que se agreguen. */
   ahora = new Date('2026-11-18T18:00:00.000Z');
 
   async vigente(lineaId: string): Promise<DescarteDeLinea | null> {
-    return [...this.registros.values()].find((d) => d.lineaId === lineaId && d.vigente) ?? null;
+    const encontrado = [...this.registros.values()].find((d) => d.lineaId === lineaId && d.vigente);
+    return encontrado ? { ...encontrado } : null;
   }
 
-  async agregar({ lineaId, documentoId, motivo }: NuevoDescarte): Promise<void> {
-    const id = crypto.randomUUID();
-    this.registros.set(id, { id, lineaId, documentoId, motivo, descartadaEn: this.ahora, vigente: true });
+  async porId(descarteId: string): Promise<DescarteDeLinea | null> {
+    const encontrado = this.registros.get(descarteId);
+    return encontrado ? { ...encontrado } : null;
+  }
+
+  async agregar({ empresaId: _empresa, ...descarte }: NuevoDescarte): Promise<void> {
+    const guardado = { ...descarte, descartadaEn: this.ahora, vigente: true, eventoPublicado: true };
+    this.registros.set(descarte.id, guardado);
+  }
+
+  async completar(descarteId: string, clasificacion: ClasificacionDeDescarte): Promise<void> {
+    Object.assign(this.registros.get(descarteId)!, clasificacion, { eventoPublicado: true });
   }
 
   async devolver(descarteId: string): Promise<void> {

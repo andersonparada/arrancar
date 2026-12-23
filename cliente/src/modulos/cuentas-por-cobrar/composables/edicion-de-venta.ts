@@ -20,12 +20,15 @@ export interface LineaDelCarrito {
   descuento: DescuentoEnEdicion | null;
   /** El lote que se vende, si el artículo maneja lotes. */
   loteId?: string | null;
+  /** El menú del día del que sale el precio. */
+  menuId?: string;
 }
 
 export interface ProductoParaAgregar {
   id: string;
   nombre: string;
   precioEnCentavos: number;
+  menuId?: string;
 }
 
 const FORMATO_DE_CANTIDAD = /^\d{1,10}(\.\d{1,4})?$/;
@@ -102,6 +105,7 @@ export function agregarAlCarrito(lineas: readonly LineaDelCarrito[], producto: P
     precioEnCentavos: producto.precioEnCentavos,
     cantidad: '1',
     descuento: null,
+    ...(producto.menuId ? { menuId: producto.menuId } : {}),
   };
   return [...lineas, nueva];
 }
@@ -170,9 +174,10 @@ function problemaDelDescuento(linea: LineaDelCarrito): string | null {
 
 /** Lo que se manda: producto, cantidad y descuento; nunca el precio. */
 export function lineasPedidas(lineas: readonly LineaDelCarrito[]): LineaPedida[] {
-  return lineas.map(({ productoId, cantidad, descuento, loteId }) => ({
+  return lineas.map(({ productoId, cantidad, descuento, loteId, menuId }) => ({
     productoId,
     ...(loteId ? { loteId } : {}),
+    ...(menuId ? { menuId } : {}),
     cantidad: cantidad.trim(),
     descuento: descuento ? { tipo: descuento.tipo, valor: descuento.valor.trim() } : null,
   }));

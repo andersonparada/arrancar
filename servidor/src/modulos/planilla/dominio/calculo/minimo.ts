@@ -1,17 +1,63 @@
 import type { ContextoDeCalculo } from './contexto.js';
 import type { DiasDelTramo } from './dias.js';
 import { deCentavosEnteros } from './dinero.js';
-import { aEntero, entre, fraccion, menor, por, sumaDe, type Fraccion } from './fraccion.js';
-import { salarioYEspecie, totalParaElMinimo, type LineaParaElMinimo } from './salario-por-jornada.js';
+import type { TramoDeCalculo } from './entrada.js';
+import { minimoDeLaFecha } from './dia-por-completar.js';
+import { aEntero, aEnteroHaciaAbajo, entre, fraccion, por, sumaDe, type Fraccion } from './fraccion.js';
+import { diasDelPeriodo } from '../periodos-de-planilla.js';
+import { proporcionDeLaJornada } from './jornada-parcial.js';
+import { salarioYEspecie, topeDeLaEspecie, totalParaElMinimo, type LineaParaElMinimo } from './salario-por-jornada.js';
 import type { LineaCalculada } from './salida.js';
-
-/** Horas semanales de la jornada diurna: contra ellas se prorratea la jornada parcial. */
-const HORAS_SEMANALES_DE_REFERENCIA = 44;
 
 const paraElMinimo = (linea: LineaCalculada): LineaParaElMinimo => ({
   ...linea,
   cuentaParaMinimo: linea.afectaciones.cuentaParaMinimo,
 });
+
+/** Los días de calendario de los tramos que traen el concepto y, de esos, los que ya estaban consentidos. */
+function diasConsentidos(conceptoId: string, tramos: readonly TramoDeCalculo[]) {
+  const dias = { asignados: 0, consentidos: 0 };
+  for (const { desde, hasta, asignados } of tramos) {
+    const consentimiento = asignados.find(({ concepto }) => concepto.id === conceptoId)?.consentimientoEn;
+    if (!consentimiento) continue;
+    dias.asignados += diasDelPeriodo({ desde, hasta });
+    if (consentimiento > hasta) continue;
+    dias.consentidos += diasDelPeriodo({ desde: consentimiento > desde ? consentimiento : desde, hasta });
+  }
+  return dias;
+}
+
+/**
+ * Qué parte de lo que paga ese concepto ya estaba consentida. Se mide solo dentro de los días en que estuvo asignado: la
+ * línea ya paga solo esos, así que contar los anteriores (un alta a mitad de período) la rebajaría dos veces.
+ */
+function parteConsentida(conceptoId: string, { entrada }: ContextoDeCalculo): Fraccion {
+  const { asignados, consentidos } = diasConsentidos(conceptoId, entrada.tramos);
+  return asignados === 0 ? fraccion(1) : fraccion(consentidos, asignados);
+}
+
+/** El dinero y la especie del recibo que se comparan con el mínimo; la especie, solo desde que se consintió. */
+function partesDelRecibo(contexto: ContextoDeCalculo, lineas: readonly LineaCalculada[]) {
+  const consentidas = lineas.map((linea) =>
+    linea.naturaleza === 'especie_alimentos_campo'
+      ? { ...linea, monto: aEnteroHaciaAbajo(por(fraccion(linea.monto), parteConsentida(linea.conceptoId, contexto))) }
+      : linea,
+  );
+  return salarioYEspecie(consentidas.map(paraElMinimo));
+}
+
+const esAgricola = (dias: readonly DiasDelTramo[]): boolean =>
+  dias.some(({ tramo }) => tramo.condicion.actividad === 'agricola');
+
+/** ¿Los alimentos en especie pasan de lo que cuenta para el mínimo? Solo se avisa: el exceso no se descuenta. */
+export function especieSobreElTope(
+  contexto: ContextoDeCalculo,
+  dias: readonly DiasDelTramo[],
+  lineas: readonly LineaCalculada[],
+): boolean {
+  const partes = partesDelRecibo(contexto, lineas);
+  return esAgricola(dias) && partes.especie > 0 && partes.especie > topeDeLaEspecie(partes);
+}
 /**
  * El mínimo por día del último tramo. A quien cobra por mes o quincena se le compara con el mensual publicado, repartido
  * entre los días del mes (30 o los reales); a los demás, con el diario. `null` si no se sabe.
@@ -29,11 +75,38 @@ function minimoPorDia(dias: readonly DiasDelTramo[], contexto: ContextoDeCalculo
 
 /** El mínimo por día, proporcional a las horas de la jornada parcial del último tramo. */
 function minimoDeLaJornada(dias: readonly DiasDelTramo[], contexto: ContextoDeCalculo): Fraccion | null {
-  const condicion = dias[dias.length - 1]?.tramo.condicion;
   const completo = minimoPorDia(dias, contexto);
-  if (completo === null || condicion?.jornada !== 'parcial' || condicion.horasSemanales === null) return completo;
-  const horas = fraccion(Math.round(Number(condicion.horasSemanales) * 10), 10);
-  return por(completo, menor(fraccion(1), entre(horas, fraccion(HORAS_SEMANALES_DE_REFERENCIA))));
+  return completo === null ? null : por(completo, proporcionDeLaJornada(dias[dias.length - 1]?.tramo.condicion));
+}
+
+/**
+ * Lo que exige el mínimo a un jornalero, cada día con el mínimo de SU fecha (una semana que cruza el año usa los dos);
+ * `null` si algún día no lo trae y hay que comparar con el de la planilla.
+ */
+function exigidoPorFecha(contexto: ContextoDeCalculo, dias: readonly DiasDelTramo[]): number | null {
+  const { novedades, yaPagado } = contexto.entrada;
+  const todas = [...novedades, ...yaPagado.novedades];
+  if (dias.some((tramo) => !tramo.esJornalero)) return null;
+  let exigido = 0;
+  for (const { tramo, porFecha } of dias) {
+    for (const [fecha, cuenta] of porFecha) {
+      const minimo = minimoDeLaFecha(todas.filter((novedad) => novedad.fecha === fecha));
+      if (minimo === null) return null;
+      const delDia = por(deCentavosEnteros(minimo), proporcionDeLaJornada(tramo.condicion));
+      exigido += aEntero(por(delDia, cuenta));
+    }
+  }
+  return exigido;
+}
+
+/** Lo que exige el mínimo por los días laborados; `null` si no se sabe. */
+function exigidoDe(contexto: ContextoDeCalculo, dias: readonly DiasDelTramo[]): number | null {
+  const trabajados = sumaDe(dias.map((tramo) => (tramo.esJornalero ? tramo.laborados : tramo.pagados)));
+  if (trabajados.num === 0n) return null;
+  const porFecha = exigidoPorFecha(contexto, dias);
+  if (porFecha !== null) return porFecha;
+  const minimo = minimoDeLaJornada(dias, contexto);
+  return minimo === null ? null : aEntero(por(minimo, trabajados));
 }
 
 /**
@@ -45,12 +118,9 @@ function contraElMinimo(
   dias: readonly DiasDelTramo[],
   lineas: readonly LineaCalculada[],
 ): 'menor' | 'igual' | 'mayor' | null {
-  const trabajados = sumaDe(dias.map((tramo) => (tramo.esJornalero ? tramo.laborados : tramo.pagados)));
-  const minimo = minimoDeLaJornada(dias, contexto);
-  if (minimo === null || trabajados.num === 0n) return null;
-  const agricola = dias.some(({ tramo }) => tramo.condicion.actividad === 'agricola');
-  const total = totalParaElMinimo(salarioYEspecie(lineas.map(paraElMinimo)), agricola);
-  const exigido = aEntero(por(minimo, trabajados));
+  const exigido = exigidoDe(contexto, dias);
+  if (exigido === null) return null;
+  const total = totalParaElMinimo(partesDelRecibo(contexto, lineas), esAgricola(dias));
   if (total < exigido) return 'menor';
   return total > exigido ? 'mayor' : 'igual';
 }

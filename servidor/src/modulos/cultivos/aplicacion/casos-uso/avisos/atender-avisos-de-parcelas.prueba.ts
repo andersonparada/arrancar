@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { TierraSembrada } from '../../../dominio/tierra-sembrada.js';
 import type { OcupacionDeParcelas } from '../../puertos/siembras.js';
 import { AtenderAvisosDeParcelas } from './atender-avisos-de-parcelas.js';
 
@@ -20,6 +21,8 @@ function avisos(tomados: string[][]) {
       },
     },
     candados: { tomar: async (ids) => void tomados.push([...ids]) },
+    tierra: { de: async () => new TierraSembrada([]) },
+    superficies: { paraMostrar: async (_operador, centesimas) => String(centesimas) },
   });
 }
 

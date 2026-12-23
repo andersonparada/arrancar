@@ -133,6 +133,7 @@ export async function prepararAjustes(entorno: EntornoApi, nombre: string): Prom
     'inventarios.ajustes.ver',
     'inventarios.ajustes.aprobar',
     'inventarios.ajustes.anular',
+    'inventarios.ajustes.facturar',
     'inventarios.existencias.ver',
     'inventarios.costos.ver',
     'inventarios.bodegas.ver-todas',

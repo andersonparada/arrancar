@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  char,
   check,
   date,
   foreignKey,
@@ -10,6 +11,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
@@ -21,6 +23,7 @@ import {
   restriccionesDeAnulacion,
   textoRecortado,
 } from '../../../core/base-datos/restricciones.js';
+import { archivos } from '../../../core/archivos/infraestructura/persistencia/archivos.tablas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/accesos-a-localidades.tablas.js';
 import {
@@ -54,6 +57,9 @@ const columnas = {
   anuladoEn: timestamp({ withTimezone: true }),
   anuladoPor: uuid(),
   motivoDeAnulacion: text(),
+  /** El acta escaneada y la huella del archivo recibido (la de lo guardado está en `core.archivos.sha256`). */
+  archivoId: uuid(),
+  archivoSha256: char({ length: 64 }),
   ...marcasDeTiempo,
   ...autoria,
 };
@@ -71,13 +77,14 @@ const reglas = (t: Columnas) => [
   check('perdidas_monto_valido', sql`${t.monto} > 0`),
   check('perdidas_detalle_valido', textoRecortado(t.detalle, 300)),
   check('perdidas_referencia_valida', textoRecortado(t.referenciaDelSoporte, 120)),
+  check('perdidas_acta_completa', sql`(${t.archivoId} is null) = (${t.archivoSha256} is null)`),
   ...restriccionesDeAnulacion('perdidas', t, 'anulada'),
   fechaDeAnulacionPosterior('perdidas', t),
 ];
 
 /**
- * Lo que se perdió del cultivo en pie de un ciclo (`diseno-cultivos.md` §3.8 y §5.14): sale del ciclo a gasto. El acta
- * llega en CU-AR. Además de la empresa (RLS), cada usuario solo ve las de las localidades que ve. Sin `delete`: se anula.
+ * Lo que se perdió del cultivo en pie de un ciclo (`diseno-cultivos.md` §3.8 y §5.14): sale del ciclo a gasto. El
+ * acta es un documento del core de este recurso (lo exige un disparador). Además de la empresa (RLS), cada usuario solo ve las de las localidades que ve. Sin `delete`: se anula.
  */
 export const perdidas = esquemaCultivos.table('perdidas', columnas, (t) => [
   foreignKey({
@@ -85,6 +92,14 @@ export const perdidas = esquemaCultivos.table('perdidas', columnas, (t) => [
     columns: [t.cicloId, t.empresaId, t.localidadId],
     foreignColumns: [ciclos.id, ciclos.empresaId, ciclos.localidadId],
   }),
+  foreignKey({
+    name: 'perdidas_archivo_fk',
+    columns: [t.archivoId, t.empresaId],
+    foreignColumns: [archivos.id, archivos.empresaId],
+  }),
+  uniqueIndex('perdidas_archivo_unico')
+    .on(t.archivoId)
+    .where(sql`${t.archivoId} is not null`),
   ...reglas(t),
   unique('perdidas_numero_unico').on(t.empresaId, t.anio, t.numero),
   unique('perdidas_id_empresa_localidad_unico').on(t.id, t.empresaId, t.localidadId),

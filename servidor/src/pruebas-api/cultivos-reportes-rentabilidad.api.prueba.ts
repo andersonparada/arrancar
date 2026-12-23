@@ -119,7 +119,7 @@ describe('ingresos sin IVA según el régimen de la venta', () => {
 
     expect(notas).toContain('sin IVA');
     expect(notas).toContain('devoluciones de venta');
-    expect(notas).toContain('VCJ-14');
+    expect(notas).toContain('todavía no se restan');
     expect(notas).not.toContain('sin IVA descontado de la línea');
   });
 });
@@ -282,7 +282,8 @@ describe('devoluciones de venta', () => {
   });
 
   it('una devolución fuera del período no resta de él, y la venta sí cuenta', async () => {
-    const pedido = await propietario.get('/api/cultivos/reportes/rentabilidad?desde=2026-12-01&hasta=2026-12-31');
+    // El ingreso y el costo entran con la fecha de la salida (2026-10-05); las devoluciones son del 10 y del 20.
+    const pedido = await propietario.get('/api/cultivos/reportes/rentabilidad?desde=2026-10-01&hasta=2026-10-09');
 
     expect(pedido.cuerpo.filas[0]).toMatchObject({ ingresos: '50.00', costoVendido: '4.00' });
   });

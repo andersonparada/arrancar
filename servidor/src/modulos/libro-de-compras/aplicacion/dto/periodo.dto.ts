@@ -47,7 +47,7 @@ export interface ControlDto {
 }
 
 export interface AvisoDeRevisionDto {
-  codigo: 'bandeja_pendiente' | 'anulacion_de_dte';
+  codigo: 'bandeja_pendiente' | 'anulacion_de_dte' | 'constancias_por_pedir';
   mensaje: string;
   cantidad?: number;
 }

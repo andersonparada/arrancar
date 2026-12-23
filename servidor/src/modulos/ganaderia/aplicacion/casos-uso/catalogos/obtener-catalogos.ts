@@ -1,3 +1,4 @@
+import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { CatalogosDeGanaderiaDto } from '../../dto/catalogos.dto.js';
@@ -25,11 +26,15 @@ export interface ListasPedidas {
  */
 export class ObtenerCatalogosDeGanaderia {
   constructor(
-    private readonly dependencias: { unidadDeTrabajo: UnidadDeTrabajo; consultas: ConsultasDeCatalogosDeGanaderia },
+    private readonly dependencias: {
+      unidadDeTrabajo: UnidadDeTrabajo;
+      consultas: ConsultasDeCatalogosDeGanaderia;
+      reloj: Reloj;
+    },
   ) {}
 
   ejecutar(operador: Operador, pedidas: ListasPedidas): Promise<CatalogosDeGanaderiaDto> {
-    const { unidadDeTrabajo, consultas } = this.dependencias;
+    const { unidadDeTrabajo, consultas, reloj } = this.dependencias;
     const {
       establecimientos,
       productosSanitarios,
@@ -45,7 +50,7 @@ export class ObtenerCatalogosDeGanaderia {
         consultas.terceros(),
       ),
       articulos: await siSePidio(productosSanitarios, () => consultas.articulos()),
-      parcelas: await siSePidio(animales, () => consultas.parcelas()),
+      parcelas: await siSePidio(animales, async () => consultas.parcelas(await reloj.hoy(operador))),
       razas: await siSePidio(altaDeAnimales, () => consultas.razas()),
       fierros: await siSePidio(altaDeAnimales, () => consultas.fierros()),
       productosSanitarios: await siSePidio(aplicaciones, () => consultas.productosSanitarios()),

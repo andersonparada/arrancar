@@ -17,10 +17,11 @@ function devueltoEnLaDirecta(pago: PagoDeVenta, fecha: string | null): string {
 
 /**
  * Lo que pasó con un pago al anular su venta: devuelto desde otro turno, anulado porque su turno seguía abierto, o
- * devuelto en la venta directa. Vacío si no se sabe.
+ * devuelto en la venta directa. El de un cheque rechazado nunca entró. Vacío si no se sabe.
  */
 export function destinoDelPago(pago: PagoDeVenta, { fechaDeAnulacion }: Pick<Venta, 'fechaDeAnulacion'>): string {
   const { devuelto, turno, vigente } = pago;
+  if (pago.chequeRechazado) return 'Cheque rechazado: no se devuelve';
   if (devuelto) {
     const texto = `Devuelto${elDia(devuelto.fecha)} en el ${elTurno(devuelto.turno)}`;
     return conReferencia(texto, devuelto.referencia);

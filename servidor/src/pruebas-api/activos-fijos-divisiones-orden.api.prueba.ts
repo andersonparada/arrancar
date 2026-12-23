@@ -30,6 +30,7 @@ async function grupoEnConstruccion(monto: string): Promise<string> {
   const creado = await cuenta.propietario.post(ACTIVOS, datosDeActivo(claseId, { cantidad: 4 }));
   expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
   const costo = await cuenta.propietario.post(`${ACTIVOS}/${creado.cuerpo.id}/costos`, {
+    contrapartida: 'compra_sin_factura',
     claseDeCosto: 'adquisicion',
     fecha: '2026-09-05',
     monto,
@@ -81,6 +82,7 @@ describe('costos posteriores a la división', () => {
     const origen = await grupoEnConstruccion('400.00');
     const hecha = (await dividir(cuenta, origen, { cantidad: 2 })).cuerpo;
     const costo = await cuenta.propietario.post(`${ACTIVOS}/${hecha.activoNuevoId}/costos`, {
+      contrapartida: 'compra_sin_factura',
       claseDeCosto: 'flete',
       fecha: '2026-11-12',
       monto: '77.00',

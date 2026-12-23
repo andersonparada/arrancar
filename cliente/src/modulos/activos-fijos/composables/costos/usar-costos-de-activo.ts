@@ -6,6 +6,7 @@ import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiCostos, type Costo, type CostosDeActivo } from '../../servicios/costos.api';
 import { fechaDeHoyEn } from '../activos/fecha-de-hoy';
 import { datosDeCosto, edicionDeCostoNueva, erroresDeCosto } from './edicion-de-costo';
+import { usarPropuestaDeCosto } from './usar-propuesta-de-costo';
 
 const SIN_COSTOS: CostosDeActivo = { costos: [], total: '0.00' };
 
@@ -17,15 +18,17 @@ function usarRegistroDeCosto(activoId: string, esEdificio: () => boolean, alRegi
   const hoy = () => fechaDeHoyEn(config('core.regional.zona_horaria', 'America/Guatemala'));
   const edicion = ref(edicionDeCostoNueva(hoy()));
   const ventanaAbierta = ref(false);
+  const { propuesta, limpiar } = usarPropuestaDeCosto(activoId, edicion, ventanaAbierta);
 
   function abrir(): void {
+    limpiar();
     edicion.value = edicionDeCostoNueva(hoy());
     errores.value = {};
     ventanaAbierta.value = true;
   }
 
   async function registrar(): Promise<void> {
-    errores.value = erroresDeCosto(edicion.value);
+    errores.value = erroresDeCosto(edicion.value, propuesta.value.pideConcepto);
     if (Object.keys(errores.value).length > 0) return;
     const datos = datosDeCosto(edicion.value, esEdificio());
     if (!(await enviar(() => apiCostos.registrarManual(activoId, datos)))) return;
@@ -34,7 +37,7 @@ function usarRegistroDeCosto(activoId: string, esEdificio: () => boolean, alRegi
     await alRegistrar();
   }
 
-  return { edicion, ventanaAbierta, enviando, errores, abrir, registrar, enviar };
+  return { edicion, ventanaAbierta, propuesta, enviando, errores, abrir, registrar, enviar };
 }
 
 /**

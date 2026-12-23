@@ -15,12 +15,10 @@ import {
 import { archivos } from '../../../core/archivos/infraestructura/persistencia/archivos.tablas.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
+import { CAUSAS_DE_CASTIGO, type CausaDeCastigo } from '../../dominio/causas-de-castigo.js';
 import { columnasDeAnulacion, largo, lista, restriccionesDeAnulacion } from './compartido.js';
 import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
-
-export const CAUSAS_DE_CASTIGO = ['gestion_agotada', 'cobro_judicial', 'prescripcion', 'insolvencia', 'otra'] as const;
-export type CausaDeCastigo = (typeof CAUSAS_DE_CASTIGO)[number];
 
 const columnasCastigos = {
   id: idPrimario(),

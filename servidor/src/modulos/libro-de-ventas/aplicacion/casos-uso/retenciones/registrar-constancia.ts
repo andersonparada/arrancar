@@ -16,15 +16,15 @@ import { periodosDeLaConstancia, type PeriodosDeLaConstancia } from './periodos-
 
 /**
  * Registra una constancia y la liga a las retenciones que ampara (§7.5): del mismo cliente e impuesto, vigentes y sin
- * constancia, y su suma debe dar el total. Les fija el período de aplicación de §3.5 (el mes de la constancia en las de
- * IVA). Si el usuario escoge a mano otro período, la auditoría `corregir` deja el propuesto. El archivo se sube aparte.
+ * constancia, y su suma debe dar el total. Les fija el período de aplicación de §3.5 (en las de IVA, el que diga la
+ * opción de la empresa). Si queda en un mes distinto, la auditoría `corregir` deja el propuesto. El archivo se sube aparte.
  */
 export class RegistrarConstancia {
   constructor(private readonly dependencias: DependenciasDeRetenciones) {}
 
   /**
    * @throws RecursoNoEncontrado, ConstanciaInvalida, RetencionesDeLaConstanciaInvalidas, ConstanciaNoCuadra,
-   *   ConstanciaRepetida, PeriodoDeAplicacionDeclarado, PeriodoDeclarado, MotivoDelAjusteObligatorio.
+   *   ConstanciaRepetida, PeriodoDeAplicacionDeclarado, PeriodoDeAplicacionInvalido, MotivoDelAjusteObligatorio.
    */
   ejecutar(
     operador: Operador,
@@ -34,7 +34,7 @@ export class RegistrarConstancia {
   }
 
   private async registrar(operador: Operador, solicitud: SolicitudDeConstancia) {
-    const { constancias, reloj, control } = this.dependencias;
+    const { constancias, reloj } = this.dependencias;
     const encontradas = await this.retencionesDe(solicitud);
     const total = aCentavos(solicitud.total);
     if (!Number.isSafeInteger(total)) throw new ConstanciaInvalida('El total de la constancia no es válido.');
@@ -44,8 +44,13 @@ export class RegistrarConstancia {
     );
     const { clienteId, impuesto, numero } = constancia;
     if (await constancias.existeVigente({ clienteId, impuesto, numero })) throw new ConstanciaRepetida();
-    const escogido = { periodo: solicitud.periodoDeAplicacion, motivo: solicitud.motivoDelPeriodo };
-    const plan = await periodosDeLaConstancia(control, { retenciones: encontradas, fecha: solicitud.fecha, escogido });
+    const { mesElegido: mes, periodoDeAplicacion: periodo, motivoDelPeriodo: motivo, fecha } = solicitud;
+    const escogido = { mes, periodo, motivo };
+    const plan = await periodosDeLaConstancia(this.dependencias, operador, {
+      retenciones: encontradas,
+      fecha,
+      escogido,
+    });
     await constancias.agregar(constancia);
     const ligadas = await this.ligar(constancia.id, encontradas, plan);
     return { resultado: constanciaConRetenciones(constancia, ligadas), avisos: plan.avisos };

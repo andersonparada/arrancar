@@ -26,7 +26,14 @@ beforeEach(() => setActivePinia(createPinia()));
 const llena = (): EdicionDeMejora => {
   const edicion = edicionDeMejoraNueva('2026-11-20');
   edicion.descripcion = ' Cambio de techo ';
-  edicion.renglones = [{ ...renglonDeMejoraNuevo(1), monto: '1500.50', documentoDeSoporte: ' Factura 9 ' }];
+  edicion.renglones = [
+    {
+      ...renglonDeMejoraNuevo(1),
+      monto: '1500.50',
+      documentoDeSoporte: ' Factura 9 ',
+      contrapartida: 'planilla_de_obra' as const,
+    },
+  ];
   return edicion;
 };
 
@@ -41,6 +48,7 @@ describe('mejora', () => {
     expect(erroresDeMejora(llena())).toEqual({});
     const errores = erroresDeMejora(edicionDeMejoraNueva('2026-11-20'));
     expect(Object.keys(errores).sort()).toEqual([
+      'costosManuales.0.contrapartida',
       'costosManuales.0.documentoDeSoporte',
       'costosManuales.0.monto',
       'descripcion',

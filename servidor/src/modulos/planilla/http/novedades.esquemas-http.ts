@@ -8,19 +8,21 @@ import {
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
 import { TOPE_DE_NOVEDADES_POR_LOTE } from '../aplicacion/dto/novedad.dto.js';
-import { CLASES_DE_NOVEDAD, MOTIVOS_DE_AUSENCIA } from '../dominio/datos-de-novedad.js';
+import { CLASES_QUE_SE_ESCRIBEN, MOTIVOS_DE_AUSENCIA } from '../dominio/datos-de-novedad.js';
 
 /** Forma de una novedad; los topes (días, horas, concepto, condición vigente) los revisa el dominio. */
 const esquemaNovedad = z.object({
   trabajadorId: idObligatorio(),
   fecha: fechaObligatoria(),
-  clase: z.enum(CLASES_DE_NOVEDAD),
+  clase: z.enum(CLASES_QUE_SE_ESCRIBEN),
   motivoDeAusencia: z.enum(MOTIVOS_DE_AUSENCIA).nullish(),
   conceptoId: idOpcional(),
   cantidad: decimalOpcional(2),
   monto: decimalOpcional(2),
   observaciones: textoOpcional(300),
   periodoDePrestacion: fechaOpcional(),
+  // El precio lo copia solo El día de la cuadrilla: quien lo mande aquí recibe un rechazo, no un silencio.
+  precio: z.never({ error: 'El precio no se escribe en «Novedades».' }).optional(),
 });
 
 /** Un lote de novedades, para la grilla de la planilla y para el celular del campo. Todo o nada. */

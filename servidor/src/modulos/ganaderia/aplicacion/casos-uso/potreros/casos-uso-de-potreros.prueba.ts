@@ -60,6 +60,10 @@ class PotrerosEnMemoria implements RepositorioPotreros, ConsultasPotreros {
     if (parcelaId !== PARCELA) throw new RecursoNoEncontrado('El potrero');
     return this.fila;
   }
+  dePastoreo = new Set([PARCELA]);
+  async parcelasDePastoreo() {
+    return this.dePastoreo;
+  }
   async gruposActuales() {
     return new Map([[PARCELA, this.grupos]]);
   }
@@ -95,6 +99,14 @@ beforeEach(() => {
 });
 
 describe('potreros', () => {
+  it('marca como de pastoreo solo las parcelas que las consultas dicen', async () => {
+    const [de] = await new ListarPotreros(dependencias()).ejecutar(operador);
+    potreros.dePastoreo = new Set();
+    const [sin] = await new ListarPotreros(dependencias()).ejecutar(operador);
+
+    expect([de!.dePastoreo, sin!.dePastoreo]).toEqual([true, false]);
+  });
+
   it('la lista trae la carga: solo pastorean las vacas, 20 × 450 kg ÷ 450 en 4 ha', async () => {
     const [potrero] = await new ListarPotreros(dependencias()).ejecutar(operador);
 

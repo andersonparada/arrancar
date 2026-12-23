@@ -1,4 +1,4 @@
-import { numeroONulo, textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
+import { numeroONulo, textoDeEdicion, textoONulo, type OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import type { Ciclo } from '../../servicios/ciclos.api';
 import type { DatosDeDivision, DatosDeParcelaQuePasa } from '../../servicios/divisiones.api';
 import {
@@ -114,6 +114,24 @@ export const datosDeDivision = (edicion: EdicionDeDivision, puedeCopiar = true):
   observaciones: textoONulo(edicion.observaciones),
   copiarPresupuesto: edicion.copiarPresupuesto && puedeCopiar,
 });
+
+/** El destino se exige solo donde aplica: el cultivo tiene productos ligados a uno, o el ciclo de origen ya lo tiene. */
+export const exigeDestino = (ciclo: Ciclo | null, cultivosConDestino: readonly string[]): boolean =>
+  ciclo !== null && (Boolean(ciclo.destinoId) || cultivosConDestino.includes(ciclo.cultivoId));
+
+/** Cuando se exige, la opción vacía dice «Elija el destino». */
+export const opcionesDeDestinoDelNuevo = (destinos: OpcionDeRegistro[], exigido: boolean): OpcionDeRegistro[] =>
+  destinos.map((opcion) => (exigido && opcion.valor === null ? { ...opcion, texto: 'Elija el destino' } : opcion));
+
+/** Lo que falta antes de dividir: el destino, si se exige y hay alguno que elegir. */
+export function faltaElDestino(
+  destinoId: string | null,
+  destinos: OpcionDeRegistro[],
+  exigido: boolean,
+): Record<string, string> {
+  const hayQueElegir = exigido && destinos.some((opcion) => opcion.valor !== null);
+  return !destinoId && hayQueElegir ? { destinoId: 'Elija el destino del ciclo nuevo.' } : {};
+}
 
 /** Lo que pasa y lo que queda, para decírselo al operador antes de confirmar. */
 export interface ResumenDeDivision {

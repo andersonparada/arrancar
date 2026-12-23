@@ -22,6 +22,8 @@ export function lineaDesdeSolicitud(linea: LineaDeSolicitudDeDte): LineaEnEdicio
     tipo: linea.tipo ?? 'bien',
     esActivoFijo: linea.esActivoFijo ?? false,
     esInventario: linea.esInventario ?? false,
+    // Si el servidor ya trae la marca, se respeta.
+    marcaTocada: linea.esActivoFijo !== null && linea.esActivoFijo !== undefined,
     esCombustible: linea.combustibleId !== null,
     combustibleId: linea.combustibleId,
     galones: textoDeEdicion(linea.galones),

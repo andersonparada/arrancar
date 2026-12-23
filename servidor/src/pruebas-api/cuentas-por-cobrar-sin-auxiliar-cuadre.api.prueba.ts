@@ -181,12 +181,14 @@ describe('anular la factura ingresada', () => {
     });
     expect(ajuste.estado, JSON.stringify(ajuste.cuerpo)).toBe(201);
     const castigada = await ingresada('X3');
-    await comoPropietario(
-      `insert into cuentas_por_cobrar.castigos (empresa_id, numero, anio_de_numero, cliente_id, cargo_id, fecha, monto,
-         causa, motivo, respaldo, regimen_isr_de_la_empresa)
-       values ($1, 1, 0, $2, $3, $4, 100, 'otra', 'Prueba', 'Acta', 'utilidades')`,
-      [s.escenario().cuenta.empresaId, s.escenario().clienteId, castigada.cargo.id, HOY],
-    );
+    const castigo = await propietario().post(`${RUTA}/castigos`, {
+      cargoId: castigada.cargo.id,
+      monto: '100.00',
+      causa: 'otra',
+      motivo: 'Prueba',
+      respaldo: 'Acta',
+    });
+    expect(castigo.estado, JSON.stringify(castigo.cuerpo)).toBe(201);
 
     for (const { id } of [perdonada, castigada]) {
       const respuesta = await anular(id);

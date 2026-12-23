@@ -14,11 +14,13 @@ import type {
   FiltroDeConstancias,
   FiltroDeRetenciones,
   LectorDeConfiguracionDeRetenciones,
+  LectorDelMesDeAplicacion,
   RepositorioDeConstancias,
   RepositorioDeRetenciones,
 } from '../aplicacion/puertos/puertos-de-retenciones.js';
 import type { ConstanciaRecibida } from '../dominio/retenciones/constancia-recibida.js';
 import { configuracionDeRetenciones } from '../dominio/retenciones/configuracion-de-retenciones.js';
+import type { ReglasDelMes } from '../dominio/retenciones/mes-de-aplicacion.js';
 import type { ImpuestoRetenido, ReglaDeRetencion } from '../dominio/retenciones/reglas-de-retencion.js';
 import type { RetencionRecibida } from '../dominio/retenciones/retencion-recibida.js';
 
@@ -47,6 +49,15 @@ export const configuracionPorOmision = () => configuracionDeRetenciones((clave) 
 export class ConfiguracionDeRetencionesEnMemoria implements LectorDeConfiguracionDeRetenciones {
   async paraEmpresa(_operador: Operador) {
     return configuracionPorOmision();
+  }
+}
+
+/** La opción de la empresa sobre el mes de aplicación; cada prueba pone la que prueba. */
+export class MesDeAplicacionEnMemoria implements LectorDelMesDeAplicacion {
+  reglas: ReglasDelMes = { privados: 'constancia', sectorPublico: 'constancia' };
+
+  async paraEmpresa(_operador: Operador) {
+    return { ...this.reglas };
   }
 }
 

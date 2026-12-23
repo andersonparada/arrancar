@@ -1,4 +1,6 @@
-import type { RequisitoDeAyuda, RutaInterna } from '../tipos';
+import { cumpleModulos } from '../acceso/requisito-de-modulos';
+import type { AyudaDePantalla, RequisitoDeAyuda, RutaInterna } from '../tipos';
+import { entradaDeGlosario } from './glosario';
 
 /** Lo que dice el contacto de soporte cuando soporte todavía no lo ha configurado. */
 export const CONTACTO_POR_OMISION = 'Comuníquese con quien le vendió el servicio';
@@ -67,4 +69,13 @@ export function resolverRequisitos(
     const apagado = requisito.modulo !== undefined && !capacidades.moduloActivo(requisito.modulo);
     return { texto: requisito.texto, pedirA: requisito.quien ?? (apagado ? 'soporte' : 'cuenta') };
   });
+}
+
+/** La ayuda sin las preguntas ni las palabras que piden un módulo apagado. */
+export function ayudaSegunModulos(ayuda: AyudaDePantalla, moduloActivo: (clave: string) => boolean): AyudaDePantalla {
+  return {
+    ...ayuda,
+    preguntas: ayuda.preguntas?.filter((pregunta) => cumpleModulos(pregunta, moduloActivo)),
+    terminos: ayuda.terminos?.filter((clave) => cumpleModulos(entradaDeGlosario(clave), moduloActivo)),
+  };
 }

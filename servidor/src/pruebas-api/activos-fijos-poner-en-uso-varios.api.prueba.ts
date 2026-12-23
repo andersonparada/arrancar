@@ -22,7 +22,13 @@ async function activoConCosto(monto: string | null = '1000.00') {
   expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
   const id = creado.cuerpo.id as string;
   if (monto) {
-    const costo = { claseDeCosto: 'adquisicion', fecha: '2026-11-05', monto, documentoDeSoporte: 'Factura 1' };
+    const costo = {
+      contrapartida: 'compra_sin_factura',
+      claseDeCosto: 'adquisicion',
+      fecha: '2026-11-05',
+      monto,
+      documentoDeSoporte: 'Factura 1',
+    };
     expect((await cuenta.propietario.post(`${RUTA}/${id}/costos`, costo)).estado).toBe(201);
   }
   return id;

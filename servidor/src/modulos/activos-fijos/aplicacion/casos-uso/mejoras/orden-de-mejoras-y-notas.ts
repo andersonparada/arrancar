@@ -1,3 +1,7 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { FechaAnteriorALaNota } from '../../../dominio/errores-de-salida.js';
+import { fechaDeEfectoDeNota } from '../../../dominio/fecha-de-efecto-de-nota.js';
+import type { LineaCapitalizable } from '../../../dominio/linea-capitalizable.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { MejoraAnteriorAUnaNota, NotaAnteriorAUnaMejora } from '../../../dominio/errores-de-mejora.js';
 import type { MejoraDto } from '../../dto/mejora.dto.js';
@@ -33,6 +37,24 @@ export async function exigirMejoraAntesDeLasNotas(dependencias: DependenciasDeMe
   }
   const ultima = fechaMasReciente(conExceso);
   if (ultima) throw new MejoraAnteriorAUnaNota(ultima);
+}
+
+/**
+ * Una mejora o rebaja que junta notas de crédito no se fecha antes de la fecha de efecto de ninguna: la mayor entre su
+ * emisión y el inicio de la empresa (CT-ORI-g, C-7).
+ * @throws FechaAnteriorALaNota con la de la nota más reciente.
+ */
+export async function exigirFechaDesdeLasNotas(
+  { cargaInicial }: DependenciasDeMejoras,
+  operador: Operador,
+  { fecha, lineas }: { fecha: string; lineas: Iterable<LineaCapitalizable> },
+) {
+  const notas = [...lineas].filter((linea) => linea.tipoDeDocumento === 'nota_de_credito');
+  if (notas.length === 0) return;
+  const { fechaDeInicio } = await cargaInicial.obtener(operador);
+  const efectos = notas.map(({ fechaEmision }) => fechaDeEfectoDeNota(fechaEmision, fechaDeInicio).fecha);
+  const ultima = efectos.sort().at(-1)!;
+  if (fecha < ultima) throw new FechaAnteriorALaNota(ultima);
 }
 
 async function vigentesPosteriores({ consultasDeMejoras }: DependenciasDeMejoras, { activoId, fecha }: Pedida) {

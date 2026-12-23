@@ -1,3 +1,4 @@
+import type { MotivoDeVencido } from '../../dominio/lotes-vencidos.js';
 import type { CausaConcreta, DestinoGuardado, MercaderiaDeAnulacion } from '../../dominio/descarga-de-venta.js';
 import type { LineaPedida } from '../../dominio/calculo-de-lineas.js';
 import type { MotivoAdmitido } from '../../dominio/motivo-y-fecha-de-venta.js';
@@ -27,6 +28,11 @@ export interface SolicitudDeVenta {
   autorizacionDeRetrofechaId: string | null;
   /** La autorización de una segunda persona para una venta de la caja directa sobre el tope (`cobro_directo_sobre_tope`). */
   autorizacionDeCobroDirectoId: string | null;
+  /** Con `inventario.lote_vencido = autorizar`: la segunda persona y para qué sale el lote vencido. */
+  autorizacionDeLoteVencidoId?: string | null;
+  motivoDeLoteVencido?: MotivoDeVencido | null;
+  /** La explicación, obligatoria con el motivo «otro». */
+  motivoDeLoteVencidoTexto?: string | null;
   /** Sin decir nada, `contado`. */
   condicion?: CondicionDeVenta;
   /** `pendiente` es un pedido: no descarga, no es ingreso y no crea cargo hasta entregarse. */
@@ -47,6 +53,9 @@ export interface SolicitudDeEntrega {
   /** El lote que se entrega de cada línea que maneja lotes. */
   lotes: { lineaId: string; loteId: string }[];
   autorizacionDeLimiteId: string | null;
+  autorizacionDeLoteVencidoId?: string | null;
+  motivoDeLoteVencido?: MotivoDeVencido | null;
+  motivoDeLoteVencidoTexto?: string | null;
   /** La autorización de una segunda persona para cobrar al entregar sobre el tope en la venta directa. */
   autorizacionDeCobroDirectoId?: string | null;
 }
@@ -100,6 +109,8 @@ export interface PagoDeVentaDto {
   /** Solo en la venta directa anulada: con qué se devolvió y quién recibió el dinero. */
   referenciaDeDevolucion: string | null;
   recibioLaDevolucion: string | null;
+  /** El cheque de este pago fue rechazado: no cuenta como pagado ni se devuelve al anular. */
+  chequeRechazado: boolean;
 }
 
 /** Un turno como lo nombra la pantalla: «15/2026». */

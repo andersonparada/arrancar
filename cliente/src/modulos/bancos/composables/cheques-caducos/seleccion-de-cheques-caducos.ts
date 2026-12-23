@@ -62,8 +62,7 @@ export function avisosDeModulosDelLote(cheques: ChequeCaduco[], seleccion: strin
     const cuantos = `${cantidad}${indice === 0 ? ' de estos cheques' : ''} ${cantidad === 1 ? 'es' : 'son'} de ${nombreDeModuloDeOrigen(modulo)}`;
     return modulo === 'cuentas-por-pagar' ? fraseDePagos(cuantos, cantidad) : fraseDeOtro(cuantos, cantidad);
   });
-  const hayOtro = [...cantidades.keys()].some((modulo) => modulo !== 'cuentas-por-pagar');
-  return hayOtro ? [...frases, 'Si alguno no se puede, no se anula ninguno y aquí se dice cuál.'] : frases;
+  return frases.length ? [...frases, 'Si alguno no se puede, no se anula ninguno y aquí se dice cuál.'] : frases;
 }
 
 const fraseDePagos = (cuantos: string, cantidad: number): string =>
@@ -74,13 +73,22 @@ const fraseDePagos = (cuantos: string, cantidad: number): string =>
 const fraseDeOtro = (cuantos: string, cantidad: number): string =>
   `${cuantos}: ese módulo revisa si se ${cantidad === 1 ? 'puede' : 'pueden'} anular.`;
 
-/** Deja solo lo seleccionado que sigue en la lista: al filtrar o recargar, no se anula lo que ya no se ve. */
-export const seleccionVigente = (cheques: ChequeCaduco[], seleccion: string[]): string[] =>
-  seleccion.filter((id) => cheques.some((cheque) => cheque.chequeId === id));
+/** Los que se pueden anular: los demás van sin casilla. */
+export const anulables = (cheques: ChequeCaduco[]): ChequeCaduco[] => cheques.filter((cheque) => cheque.puedeAnular);
 
-/** Marca o desmarca todos los cheques de la lista (todo lo filtrado). */
+/** Deja solo lo seleccionado que sigue en la lista y se puede anular: al filtrar o recargar, no se anula lo demás. */
+export const seleccionVigente = (cheques: ChequeCaduco[], seleccion: string[]): string[] =>
+  seleccion.filter((id) => anulables(cheques).some((cheque) => cheque.chequeId === id));
+
+/** Marca o desmarca todos los cheques anulables de la lista (todo lo filtrado). */
 export const seleccionDeTodos = (cheques: ChequeCaduco[], marcar: boolean): string[] =>
-  marcar ? cheques.map((cheque) => cheque.chequeId) : [];
+  marcar ? anulables(cheques).map((cheque) => cheque.chequeId) : [];
+
+/** Si todo lo que se puede anular está marcado. */
+export const estanTodosMarcados = (cheques: ChequeCaduco[], seleccion: string[]): boolean => {
+  const posibles = anulables(cheques).length;
+  return posibles > 0 && seleccion.length === posibles;
+};
 
 /** Agrega o quita un cheque de la selección sin repetirlo. */
 export const conCheque = (seleccion: string[], chequeId: string, marcado: boolean): string[] =>

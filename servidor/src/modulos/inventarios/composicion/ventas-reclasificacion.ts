@@ -1,6 +1,6 @@
 import { ReclasificarSalidaPorVenta } from '../aplicacion/casos-uso/ventas/reclasificar-salida-por-venta.js';
+import { ArchivosDeSoporteDrizzle } from '../infraestructura/persistencia/archivos-de-soporte.drizzle.js';
 import { ConsultasDeVentasDrizzle } from '../infraestructura/persistencia/consultas-de-ventas.drizzle.js';
-import { SoportesPorReclamarDrizzle } from '../infraestructura/persistencia/soportes-por-reclamar.drizzle.js';
 import { dependenciasDeAjustes } from './ajustes.js';
 import { tienePermisoEnLaCuenta } from './permisos.js';
 
@@ -10,6 +10,6 @@ export function reclasificarSalidaPorVenta(): ReclasificarSalidaPorVenta {
     ...dependenciasDeAjustes(),
     ventas: new ConsultasDeVentasDrizzle(),
     permisos: { tiene: tienePermisoEnLaCuenta },
-    soportesPorReclamar: new SoportesPorReclamarDrizzle(),
+    archivos: new ArchivosDeSoporteDrizzle(),
   });
 }

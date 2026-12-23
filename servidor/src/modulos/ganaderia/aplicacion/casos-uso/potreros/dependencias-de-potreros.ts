@@ -18,12 +18,17 @@ export interface DependenciasDePotreros {
 }
 
 /** La fila de la parcela con los animales que tiene, la carga que le pesan y la carga por hectárea. */
-export function conCarga(fila: FilaDePotrero, grupos: GrupoDeAnimales[], kgPorUnidadAnimal: number): PotreroDto {
+export function conCarga(
+  fila: FilaDePotrero,
+  grupos: GrupoDeAnimales[],
+  { kgPorUnidadAnimal, dePastoreo }: { kgPorUnidadAnimal: number; dePastoreo: Set<string> },
+): PotreroDto {
   const { cabezas, unidadesAnimal: unidades } = unidadesAnimal({ grupos, kgPorUnidadAnimal });
   return {
     ...fila,
     cabezas,
     unidadesAnimal: unidades,
     cargaUaPorHa: cargaPorHectarea(unidades, fila.superficieUtilM2),
+    dePastoreo: dePastoreo.has(fila.parcelaId),
   };
 }

@@ -1,0 +1,2 @@
+ALTER TABLE "planilla"."lineas_de_recibo" DROP CONSTRAINT "lineas_de_recibo_tiempo_perdido_de_complemento";--> statement-breakpoint
+ALTER TABLE "planilla"."lineas_de_recibo" ADD CONSTRAINT "lineas_de_recibo_tiempo_perdido_de_complemento" CHECK ("planilla"."lineas_de_recibo"."tiempo_perdido" is null or ("planilla"."lineas_de_recibo"."fecha" is not null and "planilla"."lineas_de_recibo"."tiempo_perdido" > 0 and "planilla"."lineas_de_recibo"."tiempo_perdido" <= "planilla"."lineas_de_recibo"."monto"));

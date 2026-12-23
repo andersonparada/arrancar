@@ -28,7 +28,7 @@ const bandeja = usarBandejaDeSinClasificar();
     </p>
     <p v-if="bandeja.cargando.value" class="text-sm text-tierra-500">Cargando…</p>
     <EstadoVacio
-      v-else-if="!bandeja.filas.value.length"
+      v-else-if="!bandeja.hayPendientes.value"
       :icono="CircleCheckBig"
       titulo="No hay nada sin clasificar"
       descripcion="Todas las notas y cheques de este filtro ya tienen su concepto."
@@ -50,6 +50,9 @@ const bandeja = usarBandejaDeSinClasificar();
           class="gap-3"
         />
       </div>
+      <p v-if="!bandeja.filas.value.length" class="text-sm text-tierra-600 dark:text-tierra-300" role="status">
+        Ningún pendiente de este filtro tiene sugerencia. Apague «Solo con sugerencia» para verlos todos.
+      </p>
       <ul class="grid grid-cols-1 gap-3 md:grid-cols-2">
         <li v-for="fila in bandeja.filas.value" :key="fila.id">
           <TarjetaDePendiente

@@ -56,7 +56,7 @@ function aCostoCero(
 export function exigirPrecioParaMedirLaImportancia(productos: readonly ProductoParaRepartir[]): void {
   if (productos.some((producto) => producto.precioMicro === null))
     throw new PrecioDeReferenciaFaltante(
-      'Para recibir este subproducto a costo cero hace falta su precio de referencia, aunque sea estimado: con él se comprueba que es de poca importancia. Póngalo en el producto del cultivo o véndalo directo en Ventas como otro ingreso.',
+      'Para recibir este subproducto a costo cero hace falta su precio de referencia, aunque sea estimado: con él se comprueba que es de poca importancia. Póngalo en el producto del cultivo o véndalo directo como otro ingreso, sin pasarlo por la bodega.',
     );
 }
 

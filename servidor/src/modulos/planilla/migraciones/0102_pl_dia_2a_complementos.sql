@@ -1,0 +1,4 @@
+ALTER TABLE "planilla"."lineas_de_recibo" ADD COLUMN "fecha" date;--> statement-breakpoint
+ALTER TABLE "planilla"."lineas_de_recibo" ADD COLUMN "tiempo_perdido" numeric(14, 2);--> statement-breakpoint
+ALTER TABLE "planilla"."lineas_de_recibo" ADD CONSTRAINT "lineas_de_recibo_fecha_de_complemento" CHECK ("planilla"."lineas_de_recibo"."fecha" is null or ("planilla"."lineas_de_recibo"."naturaleza" = 'salario_ordinario' and "planilla"."lineas_de_recibo"."origen" in ('sistema', 'ajuste_manual')));--> statement-breakpoint
+ALTER TABLE "planilla"."lineas_de_recibo" ADD CONSTRAINT "lineas_de_recibo_tiempo_perdido_de_complemento" CHECK ("planilla"."lineas_de_recibo"."tiempo_perdido" is null or ("planilla"."lineas_de_recibo"."fecha" is not null and "planilla"."lineas_de_recibo"."tiempo_perdido" > 0));

@@ -14,6 +14,7 @@ import {
 } from '../siembra/opciones-de-siembra';
 import { usarReferenciasDeCiclo } from '../siembra/usar-referencias-de-siembra';
 import { usarAjustesDeSuperficie } from '../superficie/usar-ajustes-de-superficie';
+import { modoDelDestino } from './campo-de-destino';
 import {
   cambioDeCiclo,
   datosDeCiclo,
@@ -72,6 +73,19 @@ function usarGuardadoDeCiclo(cicloId: string | null, edicion: Ref<EdicionDeCiclo
   return { enviando, errores, guardar };
 }
 
+/** El «Destino» según el cultivo y la «Campaña» según haya una plantación en producción. */
+function usarLoCondicionado(edicion: Ref<EdicionDeCiclo>, referencias: ReturnType<typeof usarReferenciasDeCiclo>) {
+  const modoDestino = computed(() => {
+    const cultivo = referencias.cultivos.value.find(({ id }) => id === edicion.value.cultivoId);
+    return modoDelDestino(cultivo, referencias.catalogos.value.cultivosConDestino);
+  });
+  const conCampana = computed(() => referencias.plantaciones.value.some(({ estado }) => estado === 'en_produccion'));
+  watch(conCampana, (hay) => {
+    if (!hay && !edicion.value.id && edicion.value.clase === 'campana') edicion.value.clase = null;
+  });
+  return { modoDestino, conCampana };
+}
+
 /** Lo que se ofrece en los selectores y los nombres que se ven cuando el registro ya existe (campos fijos). */
 function usarOpciones(edicion: Ref<EdicionDeCiclo>) {
   const eleccion = computed(() => ({ localidadId: edicion.value.localidadId, cultivoId: edicion.value.cultivoId }));
@@ -93,7 +107,7 @@ function usarOpciones(edicion: Ref<EdicionDeCiclo>) {
     localidad: referencias.localidades.value.find(({ id }) => id === edicion.value.localidadId)?.nombre ?? '',
     cultivo: cultivoNombre() ?? '',
   }));
-  return { opciones, nombres, parcelas: referencias.parcelas };
+  return { opciones, nombres, parcelas: referencias.parcelas, ...usarLoCondicionado(edicion, referencias) };
 }
 
 /** Registrar un ciclo o editarlo en página completa; sin id es nuevo y puede venir con la localidad de la dirección. */

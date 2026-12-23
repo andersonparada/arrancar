@@ -196,8 +196,13 @@ function lineaAjustada(
     origen: 'ajuste_manual',
     motivoDeAjuste: motivo,
     repartoPorFuente: null,
+    tiempoPerdido: tiempoPerdidoHasta(actual.tiempoPerdido, ajuste.monto),
   };
 }
+
+/** De un complemento ajustado, el tiempo perdido no pasa de lo que la línea paga ahora. */
+const tiempoPerdidoHasta = (perdido: number | null | undefined, monto: number): number | null =>
+  Math.min(perdido ?? 0, monto) || null;
 
 /**
  * Vuelve a medir un recibo sin cambiar nada a mano: el de la relación posterior de la misma persona cuando se ajusta el

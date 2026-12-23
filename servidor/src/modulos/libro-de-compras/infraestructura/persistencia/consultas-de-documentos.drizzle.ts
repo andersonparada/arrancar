@@ -1,3 +1,4 @@
+import type { MarcaDeLineaDeFactura } from '../../dominio/marca-de-la-nota.js';
 import { and, desc, eq, gt, or, sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -10,6 +11,7 @@ import type { DestinoDeDocumento } from '../../dominio/destinos-de-documento.js'
 import type { DocumentoAnuladoConRetenciones } from '../../dominio/retencion-practicada.js';
 import type { ReglaDeRetencion } from '../../dominio/retencion-propuesta.js';
 import type { MotivoSinCredito } from '../../dominio/tipos-de-documento.js';
+import { lineasDeDocumento } from './lineas-de-documento.tablas.js';
 import { documentos } from './documentos.tablas.js';
 import { retenciones } from './retenciones.tablas.js';
 
@@ -81,6 +83,13 @@ function columnasDeLaSuma() {
 
 /** La tabla tiene seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
 export class ConsultasDeDocumentosDrizzle implements ConsultasDeDocumentos {
+  async marcasDeLaFactura(id: string): Promise<MarcaDeLineaDeFactura[]> {
+    return transaccionEnCurso()
+      .select({ conceptoId: lineasDeDocumento.conceptoId, esActivoFijo: lineasDeDocumento.esActivoFijo })
+      .from(lineasDeDocumento)
+      .where(eq(lineasDeDocumento.documentoId, id));
+  }
+
   async buscarFacturaParaNota(id: string, bloquear: boolean): Promise<FacturaParaNota | null> {
     const consulta = transaccionEnCurso().select().from(documentos).where(eq(documentos.id, id));
     const [factura] = await (bloquear ? consulta.for('update') : consulta);

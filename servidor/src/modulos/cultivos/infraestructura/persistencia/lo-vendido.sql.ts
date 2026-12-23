@@ -1,8 +1,12 @@
 import { sql, type SQL } from 'drizzle-orm';
 
-/** Si el usuario ve la venta de la salida `s`, anulada o no (Ventas y cobros aplica su alcance por caja). */
-export const SE_VE_LA_VENTA = sql`exists (select 1 from cuentas_por_cobrar.ventas v
-  where v.documento_de_inventario_id = s.documento_id)`;
+/**
+ * Si el usuario ve la venta de la salida `s`, anulada o no (Ventas y cobros aplica su alcance por caja). Se une por el
+ * documento de la línea: lo descargado después no lleva el de la venta.
+ */
+export const SE_VE_LA_VENTA = sql`exists (select 1 from cuentas_por_cobrar.lineas_de_venta l
+  join cuentas_por_cobrar.ventas v on v.id = l.venta_id
+  where l.documento_de_inventario_id = s.documento_id)`;
 
 interface Reparto {
   monto: SQL;

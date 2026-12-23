@@ -70,6 +70,15 @@ export const VENTANAS_CUENTAS_POR_COBRAR = {
     titulo: 'Estado de cuenta',
     descripcion: 'Lo que este cliente debe, lo vencido y las notas que le quedan sin aplicar.',
   },
+  menus: {
+    titulo: 'Menú del día',
+    descripcion: 'Lo que se ofrece cada día, con su precio y su cupo.',
+    nuevo: 'Nuevo menú',
+  },
+  porDescargar: {
+    titulo: 'Por descargar',
+    descripcion: 'Lo vendido sin existencia: descárguelo cuando ya esté en el inventario.',
+  },
   // generador: ventanas
 } as const;
 

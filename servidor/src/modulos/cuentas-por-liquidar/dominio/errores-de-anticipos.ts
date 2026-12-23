@@ -122,8 +122,12 @@ export class AnticipoConGastos extends ReglaDeNegocioInfringida {
 export class AnticipoCobrado extends ReglaDeNegocioInfringida {
   readonly codigo = 'anticipo_cobrado';
 
-  constructor(numero: string) {
-    super(`El banco ya pagó el cheque del anticipo ${numero}: no se puede anular, liquídelo.`);
+  constructor(numero: string, liquidado = false) {
+    super(
+      liquidado
+        ? `El banco ya pagó el cheque del anticipo ${numero} y ya está liquidado: no se anula. Si la liquidación tiene un error, reabra el anticipo.`
+        : `El banco ya pagó el cheque del anticipo ${numero}: no se puede anular, liquídelo.`,
+    );
   }
 }
 

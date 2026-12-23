@@ -23,6 +23,8 @@ export interface Potrero extends DatosDePotrero {
   unidadesAnimal: number;
   /** UA por hectárea de superficie útil; nula si la parcela no la tiene medida. */
   cargaUaPorHa: number | null;
+  /** Con uso Pastoreo vigente, con animales o con datos de potrero: la lista muestra estas primero. */
+  dePastoreo: boolean;
 }
 
 const RUTA = '/ganaderia/potreros';

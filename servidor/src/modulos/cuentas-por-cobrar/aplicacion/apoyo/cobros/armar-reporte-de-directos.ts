@@ -31,6 +31,8 @@ export interface CobroDirectoDelReporteDto extends CobroDto {
   clases: Array<'formal' | 'control'>;
   /** Con la fecha de anulación se marca en la lista, aunque sea posterior al período. */
   anulacion: AnulacionLeida | null;
+  /** Junto a `rechazo`: quién registró que el banco devolvió el cheque. */
+  rechazadoPor: string | null;
 }
 
 export interface DevolucionDelReporteDto extends Omit<LineaDeDevolucionDelReporte, 'montoCentavos' | 'cobroId'> {
@@ -43,10 +45,12 @@ export interface DevolucionDelReporteDto extends Omit<LineaDeDevolucionDelReport
 export interface ReporteDeCobrosDirectosDto {
   desde: string;
   hasta: string;
-  /** Los cobrados en el período, también los anulados. */
+  /** Los cobrados en el período, también los anulados y los rechazados. */
   cobros: CobroDirectoDelReporteDto[];
   /** «Anulados de períodos anteriores»: cobrados antes y anulados dentro de este. */
   anuladosDePeriodosAnteriores: CobroDirectoDelReporteDto[];
+  /** «Rechazados de períodos anteriores»: cobrados antes y con el cheque rechazado dentro de este. */
+  rechazadosDePeriodosAnteriores: CobroDirectoDelReporteDto[];
   /** Lo cobrado por cada medio dentro del período que contaba al `hasta`. */
   totalesPorMedio: Record<MedioDeCobro, string>;
   totalesPorClase: TotalesPorClaseDto;
@@ -92,6 +96,10 @@ const bajaValores = ({ cobro }: CobroDirectoDelRango) => cobro.medio === 'efecti
 const sumaDe = (filas: readonly CobroDirectoDelRango[]) =>
   filas.reduce((suma, { cobro }) => suma + cobro.montoCentavos, 0);
 
+/** Lo que aún contaba en «Valores por depositar»: lo depositado antes ya salió y no se resta otra vez. */
+const seguiaPorDepositar = (fila: CobroDirectoDelRango) =>
+  bajaValores(fila) && fila.cobro.depositoDeEfectivoId === null;
+
 function totalesDe(filas: CobroDirectoDelRango[]) {
   const porMedio = new Map<string, number>(MEDIOS_DE_COBRO.map((medio) => [medio, 0]));
   for (const { cobro } of filas) porMedio.set(cobro.medio!, (porMedio.get(cobro.medio!) ?? 0) + cobro.montoCentavos);
@@ -129,6 +137,7 @@ const cobroDelReporte = (fila: CobroDirectoDelRango, origenes: DatosDelReporte['
   vendedores: origenes.get(fila.cobro.id)?.vendedores ?? [],
   clases: origenes.get(fila.cobro.id)?.clases ?? [],
   anulacion: fila.anulacion,
+  rechazadoPor: fila.rechazadoPor,
 });
 
 const lineaDto = (
@@ -159,11 +168,22 @@ function avisosDe({ alFinal, parcial }: DatosDelReporte, cuadre: CuadreDeValores
   ];
 }
 
-const devueltasDe = ({ devoluciones, origenes }: DatosDelReporte, hasta: string) => ({
+const devueltasDe = ({ devoluciones, origenes, alFinal }: DatosDelReporte, hasta: string) => ({
   devoluciones: devoluciones.map((linea) => lineaDto(linea, origenes)),
   totalDevueltoEnEfectivo: devueltoPor(devoluciones, hasta, true),
   totalDevueltoPorOtrosMedios: devueltoPor(devoluciones, hasta, false),
+  devueltoSinReciboPorDepositar: deCentavos(alFinal.sinReciboCentavos),
 });
+
+/** Las filas del período y las anteriores que se dieron de baja en él, anuladas o rechazadas. */
+function separar(filas: CobroDirectoDelRango[], desde: string) {
+  const anteriores = filas.filter(({ cobro }) => cobro.fecha < desde);
+  return {
+    delRango: filas.filter(({ cobro }) => cobro.fecha >= desde),
+    anulados: anteriores.filter(({ cobro }) => cobro.estado !== 'rechazado'),
+    rechazados: anteriores.filter(({ cobro }) => cobro.estado === 'rechazado'),
+  };
+}
 
 /** El reporte «Cobrado sin caja ni banco» a partir de lo leído. */
 export function armarReporteDeDirectos(
@@ -171,18 +191,22 @@ export function armarReporteDeDirectos(
   datos: DatosDelReporte,
 ): ReporteDeCobrosDirectosDto {
   const { filas, devoluciones, origenes, alFinal, diferencias } = datos;
-  const delRango = filas.filter(({ cobro }) => cobro.fecha >= rango.desde);
-  const anteriores = filas.filter(({ cobro }) => cobro.fecha < rango.desde);
+  const { delRango, anulados, rechazados } = separar(filas, rango.desde);
   const { delPeriodo, ...cobrado } = cobradoDe(delRango, datos, rango);
-  const anuladoCentavos = sumaDe(anteriores.filter(bajaValores));
-  const cuadre = cuadreDe({ ...datos, cobradoCentavos: delPeriodo, anuladoCentavos });
+  const lineas = (lista: CobroDirectoDelRango[]) => lista.map((fila) => cobroDelReporte(fila, origenes));
+  const cuadre = cuadreDe({
+    ...datos,
+    cobradoCentavos: delPeriodo,
+    anuladoCentavos: sumaDe(anulados.filter(bajaValores)),
+    rechazadoCentavos: sumaDe(rechazados.filter(seguiaPorDepositar)),
+  });
   return {
     ...rango,
-    cobros: delRango.map((fila) => cobroDelReporte(fila, origenes)),
-    anuladosDePeriodosAnteriores: anteriores.map((fila) => cobroDelReporte(fila, origenes)),
+    cobros: lineas(delRango),
+    anuladosDePeriodosAnteriores: lineas(anulados),
+    rechazadosDePeriodosAnteriores: lineas(rechazados),
     ...cobrado,
     ...devueltasDe(datos, rango.hasta),
-    devueltoSinReciboPorDepositar: deCentavos(alFinal.sinReciboCentavos),
     cuadre,
     valoresPorDepositar: deCentavos(alFinal.porDepositarCentavos),
     contadoSinCaja: contadoDe(datos.contado, rango, datos.parcial),

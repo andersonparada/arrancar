@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { decimalOpcional, textoObligatorio } from '../../core/compartido/http/esquemas-comunes.js';
+import { esquemaSalidaConVencidos } from './lotes-vencidos.esquemas-http.js';
 import { ACCIONES_SOLICITABLES } from '../dominio/acciones-autorizables.js';
 
 /** Forma de lo que llega al pedir la autorización de otra persona; los permisos los revisa el caso de uso. */
@@ -16,6 +17,7 @@ export const esquemaSolicitarAutorizacion = z.object({
     .transform((valor) => valor ?? null),
   fondoInicial: decimalOpcional(2),
   delPasado: z.boolean().optional(),
+  vencidos: esquemaSalidaConVencidos.optional(),
 });
 
 export type SolicitarAutorizacionSolicitado = z.infer<typeof esquemaSolicitarAutorizacion>;

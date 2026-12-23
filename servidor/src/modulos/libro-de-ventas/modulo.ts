@@ -7,6 +7,7 @@ import { rutasDeCuadreComponidas } from './composicion/cuadre.js';
 import { atenderOrdenesDeGanaderia } from './composicion/ganaderia.js';
 import { rutasDeDocumentosComponidas } from './composicion/documentos.js';
 import { rutasDeDteEmitidosComponidas } from './composicion/dte-emitidos.js';
+import { escuchasDeFechaDeInicioComponidas } from './composicion/fecha-de-inicio.js';
 import { rutasDeIsrMensualComponidas } from './composicion/isr-mensual.js';
 import { rutasDeLibroComponidas } from './composicion/libro.js';
 import { rutasDeReportesComponidas } from './composicion/reportes.js';
@@ -98,6 +99,7 @@ export const moduloLibroDeVentas: DefinicionModulo = {
     rutasDeCuadreComponidas(),
     rutasDeIsrMensualComponidas(),
     rutasDeReportesComponidas(),
+    escuchasDeFechaDeInicioComponidas(),
     // generador: rutas
   ]),
 };

@@ -92,7 +92,10 @@ export const RESTRICCIONES_DE_CULTIVOS: Readonly<Record<string, RestriccionDePri
   // Las cosechas y las pérdidas se anulan, y sus renglones y parcelas solo se agregan.
   'cultivos.cosechas': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
   'cultivos.renglones_de_cosecha': { sin: ['update', 'delete'] },
-  'cultivos.perdidas': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
+  'cultivos.perdidas': {
+    sin: ['delete'],
+    actualizarSolo: [...COLUMNAS_DE_ANULACION, 'archivo_id', 'archivo_sha256', 'soporte', 'referencia_del_soporte'],
+  },
   'cultivos.perdidas_de_parcelas': { sin: ['update', 'delete'] },
   // Los ajustes de una división (el costo que llega tarde) solo los escribe la función `security definer` del reparto.
   'cultivos.ajustes_de_division': { sin: ['insert', 'update', 'delete'] },

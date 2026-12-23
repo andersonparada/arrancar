@@ -81,17 +81,73 @@ export interface AsignacionDeLinea {
   altaConjuntaId: string | null;
   claseDeCosto: ClaseDeCostoElegible | null;
   noEsEdificacion: boolean;
+  /** Solo si el destino es un bien de control. */
+  conceptoDeGastoId?: string | null;
 }
 
 export interface Capitalizacion {
   activos: { id: string; codigo: string; costo: string }[];
   costos: number;
   altaConjuntaIds: string[];
+  /** Lo que conviene revisar; no bloquea. */
+  avisos?: string[];
 }
 
 export interface Descarte {
   lineaId: string;
   avisos: string[];
+}
+
+export type CausaDeDescarte = 'saldos_iniciales' | 'gasto';
+
+export interface ConceptoOfrecido {
+  id: string;
+  nombre: string;
+}
+
+/** Lo que la ventana de descarte (o la de un bien de control) necesita saber de una línea. */
+export interface PropuestaDeGasto {
+  /** La compra es anterior al inicio de la empresa: hay que decir por qué se descarta. */
+  pideCausa: boolean;
+  causaPropuesta: CausaDeDescarte | null;
+  /** Hay que decir a qué gasto va (salvo con «ya está en los saldos iniciales»). */
+  pideConcepto: boolean;
+  conceptoPropuestoId: string | null;
+  conceptos: ConceptoOfrecido[];
+}
+
+/** Lo que se manda al descartar o completar; la causa y el concepto van solo si aplican. */
+export interface DatosDeSalida {
+  causa?: CausaDeDescarte;
+  conceptoDeGastoId?: string;
+}
+
+export interface DescartePorCompletar {
+  descarteId: string;
+  lineaId: string;
+  documento: string;
+  numeroDeLinea: number;
+  fechaEmision: string;
+  monto: string;
+  motivo: string;
+  pideCausa: boolean;
+  causaPropuesta: CausaDeDescarte | null;
+  conceptoPropuestoId: string | null;
+}
+
+export interface CostoPorCompletar {
+  costoId: string;
+  activoId: string;
+  codigoDelActivo: string;
+  fecha: string;
+  monto: string;
+  conceptoPropuestoId: string | null;
+}
+
+export interface PorCompletar {
+  descartes: DescartePorCompletar[];
+  costos: CostoPorCompletar[];
+  conceptos: ConceptoOfrecido[];
 }
 
 const RUTA = '/activos-fijos/bandeja';
@@ -107,8 +163,20 @@ export class ApiBandeja {
     return this.http.crear<Capitalizacion>(`${RUTA}/capitalizar`, { asignaciones });
   }
 
-  descartar(lineaId: string, motivo: string) {
-    return this.http.crear<Descarte>(`${RUTA}/${lineaId}/descartar`, { motivo });
+  propuestaDeGasto(lineaId: string) {
+    return this.http.obtener<PropuestaDeGasto>(`${RUTA}/${lineaId}/propuesta-de-gasto`);
+  }
+
+  descartar(lineaId: string, datos: DatosDeSalida & { motivo: string }) {
+    return this.http.crear<Descarte>(`${RUTA}/${lineaId}/descartar`, datos);
+  }
+
+  porCompletar() {
+    return this.http.obtener<PorCompletar>(`${RUTA}/por-completar`);
+  }
+
+  completar(descarteId: string, datos: DatosDeSalida) {
+    return this.http.crear<Descarte>(`${RUTA}/descartes/${descarteId}/completar`, datos);
   }
 
   devolver(lineaId: string) {

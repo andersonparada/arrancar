@@ -13,6 +13,7 @@ import type { Mejora, MejoraId } from '../../../dominio/mejora.js';
 import type { MejoraDto } from '../../dto/mejora.dto.js';
 import type { DependenciasDeMejoras } from './dependencias-de-mejoras.js';
 import { aplicarEstimacion, eventoDeMejoraAnulada } from './eventos-de-mejoras.js';
+import { datosDeAnulacion } from '../costos/datos-de-anulacion.js';
 import { eventoDeCostoAnulado } from '../costos/eventos-de-costos.js';
 
 interface AnulacionPedida {
@@ -111,7 +112,7 @@ export class AnularMejora {
     for (const costo of await costos.vigentesDeMejora(mejora.id.valor)) {
       costo.anular({ motivo, usuarioId: operador.usuarioId, ahora });
       await costos.guardar(costo);
-      eventos.push(eventoDeCostoAnulado(contexto, costo, hoy));
+      eventos.push(eventoDeCostoAnulado(contexto, costo, await datosDeAnulacion(this.dependencias, costo, hoy)));
     }
     return eventos;
   }

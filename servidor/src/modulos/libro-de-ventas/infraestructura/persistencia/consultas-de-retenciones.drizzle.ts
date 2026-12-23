@@ -8,7 +8,7 @@ import type {
 import type { ConstanciaRecibida } from '../../dominio/retenciones/constancia-recibida.js';
 import type { RetencionRecibida } from '../../dominio/retenciones/retencion-recibida.js';
 import { constanciasRecibidas } from './constancias-recibidas.tablas.js';
-import { constanciaDeFila, retencionDeFila } from './retencion-recibida.mapeador.js';
+import { COLUMNAS_DE_RETENCION, constanciaDeFila, retencionDeFila } from './retencion-recibida.mapeador.js';
 import { retencionesRecibidas } from './retenciones-recibidas.tablas.js';
 
 const LIMITE = 500;
@@ -42,7 +42,7 @@ export class ConsultasDeRetencionesDrizzle implements ConsultasDeRetenciones {
   async listar(filtro: FiltroDeRetenciones): Promise<RetencionRecibida[]> {
     const t = retencionesRecibidas;
     const filas = await transaccionEnCurso()
-      .select()
+      .select(COLUMNAS_DE_RETENCION)
       .from(t)
       .where(and(...condicionesDeRetenciones(filtro)))
       .orderBy(desc(t.periodoDeAplicacion), desc(t.creadoEn), desc(t.id))

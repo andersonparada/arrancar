@@ -94,7 +94,7 @@ export interface RetencionesDelLibro {
   marcarDescontada(
     operador: Operador,
     retencion: { retencionId: string; cobroId: string | null; fecha: string | null },
-  ): Promise<void>;
+  ): Promise<{ mesDeclarado: boolean }>;
 }
 
 /** Lo de la empresa que decide cómo se cobra. */
@@ -187,6 +187,10 @@ export interface AplicacionLeida extends LineaLeida {
 
 export interface RetencionLeida extends LineaLeida {
   retencionRecibidaId: string;
+  /** La regla de Libro de ventas (IVA o ISR). */
+  regla: string;
+  /** El número de la constancia que el cliente ya entregó; nulo si no la hay. */
+  constancia: string | null;
 }
 
 /** De qué ventas viene lo que abonó un cobro directo: quién vendió y si fue venta formal o de control. */

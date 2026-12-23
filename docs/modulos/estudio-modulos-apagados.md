@@ -358,3 +358,146 @@ Uso tres salidas:
 - Conviene confirmarlo con el dueño, que conoce la finca de referencia.
 
 Solo leí código y documentos; no modifiqué nada ni corrí pruebas.
+
+### Respuesta del representante del usuario (2026-12-23): MOD-VIS
+
+El dueño puede revisarla y cambiarla. Parte de su pedido de hoy: no mostrar en Cultivos ni en ningún módulo lo que depende de un módulo apagado, y consultar siempre al agrónomo en lo de campo.
+
+**Regla general**
+- Lo que solo sirve con otro módulo no se muestra si ese módulo está apagado.
+- Lo que sirve sin él se queda, sin nombrar módulos que la empresa no tiene.
+- Lo ya registrado se sigue viendo siempre.
+- Módulo apagado no significa que la finca no tenga ese negocio. Por eso, lo que algunas fincas usan sin el módulo queda **disponible en su catálogo, pero no propuesto**.
+- Se aceptan las tablas 1 a 4 del dictamen de campo, con los ajustes de abajo.
+
+**1. Silo, forraje verde y ensilado sin Ganadería: opción a)**
+
+*Por qué:* cumple el pedido del dueño, porque dejan de salir al anotar. Tampoco deja fuera a quien vende silo sin llevar Ganadería; la finca de referencia corta milpa para silo (§22 de `diseno-cultivos.md`).
+
+*Regla*
+- Sin Ganadería se siembran inactivos los destinos «Silo» y «Forraje verde», la labor «Picado y ensilado» y el rubro «Ensilado». «Grano» y «Elote» nacen activos.
+- Al activar la labor se ofrece activar su rubro.
+- Si la cuenta activa Ganadería después, se activan una sola vez por empresa, y solo los que nadie ha editado. No se recrea lo eliminado. Se avisa con una línea: «Se activaron los destinos Silo y Forraje verde».
+- Eso no contradice «la semilla no se vuelve a pisar» (respuesta del dueño, CU-P27), porque no toca nada que la empresa haya cambiado.
+- Apagar Ganadería no inactiva nada. Las empresas ya sembradas quedan como están.
+- **Condición previa:** un destino, labor, rubro o artículo inactivo que ya está en uso debe seguir viéndose con su nombre en el selector de ese registro. Hoy falla en `opciones-de-productos.ts` y hay que revisarlo en `opciones-de-labor.ts:25`. Sin ese arreglo no se siembra nada inactivo.
+- **Ajuste al texto del agrónomo:** al dividir un ciclo no se nombra el silo a quien no lo usa. Dice «¿No está el destino que busca? Active otros en Destinos», y solo si hay destinos inactivos y el usuario puede editarlos. La frase que nombra silo y forraje va solo en la pantalla Destinos.
+
+*Configurable:* el propio catálogo de cada empresa. No hace falta otra variable.
+
+**2. «Destino» solo en los cultivos donde aplica: opción a), con ajuste**
+
+*Por qué:* quita más estorbo que la regla del módulo. Pero la condición propuesta («si el cultivo es anual») lo dejaría en tabaco, tomate, chile y papa, que están sembrados como anuales, y el propio dictamen dice que solo sirve en maíz, milpa, sorgo y similares.
+
+*Regla*
+- El campo se ve si el cultivo tiene productos ligados a un destino, o si el ciclo ya tiene uno.
+- En los demás cultivos anuales sale solo un enlace, «Elegir destino», que abre el campo.
+- En los que no son anuales no sale, salvo que cumplan la primera condición.
+- Dividir un ciclo siempre pide el destino. Ajuste de la revisión (2026-12-23): el campo sale siempre, pero solo se exige si el cultivo tiene productos ligados a un destino o el ciclo de origen ya lo tiene; en los demás es opcional.
+- No se comparan nombres de cultivos en el código, y no pide migración.
+- `agronomo-guatemala` confirma este ajuste antes de programar y al revisar la pantalla.
+
+**3. Maicillo y pasto de corte: opción a), en el paso nuevo CU-SEM**
+
+*Por qué:* el dueño pidió que la lista inicial traiga los cultivos comunes de Guatemala, con valores sugeridos y editables (CU-P27). No da cifras malas, así que no entra en la lista cerrada de la demo.
+
+*Regla*
+- «Maicillo (sorgo)» nace activo y «Pasto de corte», inactivo.
+- El agrónomo da tiempos, unidad y rendimiento sugeridos. `contador-guatemala` define antes el tratamiento del pasto de corte.
+- Solo llega a las empresas nuevas. Las ya sembradas lo agregan a mano.
+- Después de la demo y antes del primer cliente que use Cultivos.
+
+**4. Potreros muestra solo lo de pastoreo: opción a)**
+
+*Por qué:* la pantalla ya dice «parcelas de pastoreo», pero trae también el tabacal y la papaya. Es un estorbo, no una cifra mala.
+
+*Regla*
+- De entrada salen las parcelas con uso Pastoreo vigente hoy, con animales hoy o con datos de potrero ya escritos.
+- El resto queda tras «Ver las demás parcelas (12)», con el número a la vista. Si no hay ninguna de pastoreo, la pantalla lo dice y ofrece ese botón.
+- En altas y traslados van primero las de pastoreo, sin quitar las otras.
+- Meter ganado en una parcela de otro uso sigue siendo un aviso, nunca un bloqueo. Se agrega: «Si solo entran a comer rastrojo, puede seguir».
+- No cambian los permisos ni el alcance por parcela.
+- Va en MOD-VIS-7, antes del primer cliente que use Ganadería. Se adelanta si una empresa de la demo la lleva.
+
+**5. Rentabilidad sin Ventas y cobros: se queda, sin las columnas de venta**
+
+*Por qué:* ya estaba acordado que sin Ventas y cobros «solo sale la estimada» (`diseno-cultivos.md` §13). Hoy lo avisa, pero deja a la vista ingresos y margen en 0.00, que se leen como si la siembra no hubiera dado nada.
+
+*Regla*
+- Con el módulo apagado y sin ventas registradas, no salen «Ingresos realizados», «Costo de lo vendido», «Ajuste del cierre sobre lo vendido» ni «Margen realizado». Vale para las dos secciones, la impresión y el Excel. Tampoco salen las notas que los explican.
+- Quedan la existencia al precio de referencia, el deterioro y el costo por parcela.
+- Nota: «Aquí no salen ingresos ni margen porque la empresa no lleva sus ventas en Arrancar. La existencia es una estimación al precio de referencia: lo que ya vendió sigue contado mientras no salga de la bodega.»
+- Si hay ventas de cuando el módulo estaba activo, las columnas se quedan, con la nota: «Solo incluye las ventas registradas mientras Ventas y cobros estuvo activo».
+- No cambia ningún cálculo.
+- Se quita «VCJ-14» de la nota: «Las notas de crédito sin devolución todavía no se restan».
+
+*Queda anotado:* en el código, Inventarios no tiene salida manual por venta (`documento.ts:32` y `:42`). Una empresa con Cultivos y sin Ventas y cobros no tiene cómo sacar de la bodega lo que vendió. `arquitecto-de-datos` y `contador-guatemala` dicen si basta con recomendar Ventas y cobros al activar Cultivos o si hace falta esa salida. Antes del primer cliente que use Cultivos.
+
+**6. Libro de compras sin ningún destino de pago**
+
+*Por qué:* ya estaba acordado que este módulo acompaña a Cuentas por pagar, Caja chica o Cuentas por liquidar (`libro-de-compras.md`, «Módulos separados»). Aun así puede quedar sin ellos, porque Libro de ventas y Activos fijos también lo exigen. Hoy se llena la factura entera para no poder guardarla.
+
+*Antes de la demo (MOD-VIS-5)*
+- Sin ningún destino activo no se ofrecen «Registrar factura», importar documentos ni confirmar los de la SAT. Se usa `conAlgunModulo` con los tres.
+- Siguen a la vista los documentos ya registrados, los libros, los reportes y los datos fiscales de la empresa y de los proveedores.
+- En la lista y al entrar por enlace directo, un solo aviso: «Para registrar facturas hace falta Cuentas por pagar, Caja chica o Cuentas por liquidar. Lo activa soporte: [contacto]». Se quita «Pídale al administrador», que no puede activarlo.
+- El servidor sigue rechazando igual que hoy.
+
+*Después de la demo*
+- Al activar o apagar módulos, soporte ve un aviso si Libro de compras queda sin destino. No bloquea: tener solo Libro de ventas o Activos fijos es válido.
+- **Paso nuevo LC-DP, «Factura pagada fuera del sistema».** Un destino propio para quien solo lleva los libros, como una oficina contable con facturas que su cliente ya pagó. Hoy tendría que pasarlas por Cuentas por pagar y quedarían como deuda. Lo diseña `arquitecto-de-datos`; `contador-guatemala` define la contrapartida, cómo se dice con qué se pagó, y las retenciones. Apagado o encendido por empresa. Antes del primer cliente que lleve solo los libros.
+
+**7. Para `contador-guatemala` (el representante no las decide)**
+
+| Tema | Qué debe responder | ¿Frena la demo? |
+|---|---|---|
+| Plantaciones y «Campaña» sin Activos fijos | Cómo queda el costo. El dueño ya respondió CU-P3 = a: si el contador recomienda cambiarlo, **se escala al dueño**. Pesa en café, aguacate, caña y cardamomo; plátano, piña y papaya nacen como ciclo productivo y no lo necesitan | No |
+| Pago de ISR e IGSS sin Bancos | Cómo se anota. Es una función que falta: paso aparte | No: finca y oficina llevan Bancos |
+| Mano de obra por asignar sin módulo de rubro; clases Plantaciones y Semovientes | Si se dejan. Mientras tanto no se tocan | No |
+| Textos de aprobaciones de Bancos | Visto bueno antes de cambiarlos: salen de un dictamen | No |
+| `puente-sin-modulo.ts` | Qué debe hacer el usuario primero, antes de quitar «Enciéndalo» | No |
+| `especie_con_iva` de Planilla | Si también avisa sin Contabilidad. Hasta saberlo, no se oculta | No |
+| Pasto de corte | Tratamiento (punto 3) | No |
+| LC-DP | Contrapartida, forma de pago y retenciones (punto 6) | No |
+
+Mientras responde sobre las plantaciones, solo va el mínimo del plan: no ofrecer «Campaña» si no hay una plantación en producción.
+
+**8. Qué entra antes de la demo**
+
+| Paso | Antes de la demo | Después |
+|---|---|---|
+| MOD-VIS-1 | Todo. Incluye la prueba B con su lista de excepciones, que solo puede encogerse | — |
+| MOD-VIS-2 | Todo, con los puntos 1, 2 y 5 y los textos de campo del dictamen (subproducto en vez de «rastrojo», «Las fincas y sus parcelas») | — |
+| MOD-VIS-3 | Pestañas, botones y variables que no hacen nada sin Bancos o Contabilidad | Textos |
+| MOD-VIS-4 | Menús de caja y depósitos, interruptores que no se pueden encender, y «Cobrar» cuando no hay forma de cobro | Textos y columnas de Excel |
+| MOD-VIS-5 | Nombres y grupos de `edicion-de-enlaces.ts`, y el aviso del punto 6 | Lo demás, con el contador |
+| MOD-VIS-6 y 7 | Solo lo que estorbe en el recorrido | Todo; Ganadería, antes de su primer cliente |
+| MOD-VIS-8 | Recorrido en el navegador de las tres empresas | Prueba D y pintado por perfil |
+
+- El agrónomo revisa las pantallas de MOD-VIS-2 antes de unir.
+- MOD-VIS-2 se coordina con PL-DIA, que rehace las pantallas de labores.
+- Un hallazgo nuevo entra solo si da cifras malas, pierde datos o abre un hueco de seguridad (la regla de la lista cerrada).
+
+**9. Módulos de las empresas de la demo** (corrige los supuestos del plan; se suman las dependencias)
+
+| Empresa | Módulos |
+|---|---|
+| Finca, sin Ganadería | Parcelas, Inventarios, Cultivos, Planilla, Bancos, Libro de compras, **Cuentas por pagar** y **Ventas y cobros** |
+| Comercio | Los del plan |
+| Oficina contable | Los del plan |
+
+- Sin los dos que se agregan, la finca no podría registrar facturas ni vender a un intermediario, que es el caso de la finca de referencia.
+- Se deja sin Ganadería y con el silo inactivo para que el dueño vea lo que pidió.
+
+**Qué se configura:** los catálogos de cada empresa y el destino nuevo de LC-DP. Ocultar lo que depende de un módulo apagado no es una opción: es el pedido del dueño y sigue a los módulos activos de la cuenta.
+
+**Se escala al dueño, sin prisa (no frena la demo)**
+- **¿Se venderá Libro de compras a quien no tenga Cuentas por pagar, Caja chica ni Cuentas por liquidar?** Es decisión suya porque define a quién se vende y con qué planes.
+- **Recomendación:** no, hasta que exista LC-DP. Después sí, pensando en oficinas contables que solo llevan los libros de sus clientes.
+
+## MOD-VIS-1: hecho (2026-12-23)
+
+- **Forma común:** `requiereModulo` (uno o varios, todos) y `conAlgunModulo` (basta uno), con la función pura `cumpleModulos`, en el servidor (`core/modulos-sistema/requisito-de-modulos.ts`) y en el cliente (`core/acceso/requisito-de-modulos.ts`). Regla para módulos nuevos en `docs/ARQUITECTURA.md` §4.9.
+- **Marcado** (solo módulos sin ramas abiertas): permisos `ganaderia.sanidad.anular`, `ganaderia.suministros.crear` y `.anular`; menús de alimento del ganado, del diferencial y «por revisar» de Multimoneda y de Correos enviados (sin marcar sus permisos, para que un correo pendiente se pueda seguir cancelando). El resto lo marca cada paso.
+- **Valores públicos:** un requisito oculta la variable en Configuración, pero su valor vigente sigue viajando en la sesión.
+- **Excepciones de las pruebas B** (`cliente/src/modulos/nombres-de-modulos.excepciones.ts`) **y C** (`servidor/.../modulos-sistema/nombres-de-modulos.prueba.ts`): solo pueden encoger; cada paso quita las suyas y baja el tope.

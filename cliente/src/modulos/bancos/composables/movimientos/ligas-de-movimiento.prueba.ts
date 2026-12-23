@@ -140,10 +140,52 @@ describe('la etiqueta, el reporte y «Sin clasificar»', () => {
     ]);
   });
 
+  it('el reporte no presenta como vigente el cobro de un cheque rechazado', () => {
+    expect(textosDelReporte([cobro('rechazada')])).toEqual([
+      'Respalda el cobro RC-000015 de Ventas y cobros, cuyo cheque fue rechazado',
+    ]);
+  });
+
   it('un pendiente con costos dice cómo clasificarlo', () => {
     expect(textoDePendienteConCostos(costos, () => true)).toBe(
       'Tiene costos asignados en Cultivos. Para clasificarlo, anule primero la asignación.',
     );
     expect(textoDePendienteConCostos(costos, () => false)).toContain('que hoy no está activo');
+  });
+});
+
+describe('lo que se anula desde el módulo que lo generó', () => {
+  const origen = liga({ modulo: 'planilla', clase: 'origen', documentos: [] });
+  const cobrado: LigaDeMovimiento = {
+    ...origen,
+    modulo: 'cuentas-por-pagar',
+    situacion: 'cobrado',
+    caso: 'pago_cobrado',
+  };
+
+  it('lo dice con y sin el módulo', () => {
+    expect(explicacionDeLiga(origen, SUELTA, TODO)).toBe(
+      'Lo generó Planilla: aquí no se cambia; se anula desde Planilla.',
+    );
+    expect(explicacionDeLiga(origen, SUELTA, APAGADO)).toBe(
+      'Lo generó Planilla, que hoy no está activo. Para cambiarla, pida a soporte que lo active. Después anúlela desde Planilla.',
+    );
+  });
+
+  it('lo ya cobrado no dice «se anula desde» y, sin el módulo, pide a soporte para reaplicar', () => {
+    expect(explicacionDeLiga(cobrado, SUELTA, TODO)).not.toContain('se anula desde');
+    expect(explicacionDeLiga(cobrado, SUELTA, APAGADO)).toContain('pida a soporte que active Cuentas por pagar');
+  });
+
+  it('no lleva etiqueta, enlace ni frase en el reporte', () => {
+    expect(insigniaDeLigas([origen, cobrado])).toBeUndefined();
+    expect(destinosDeLigas([origen], TODO)).toEqual([]);
+    expect(textosDelReporte([origen, cobrado])).toEqual([]);
+  });
+
+  it('en el reporte, de un cobro rechazado se dice que lo fue', () => {
+    expect(textosDelReporte([cobro('rechazada')])).toEqual([
+      'Respalda el cobro RC-000015 de Ventas y cobros, cuyo cheque fue rechazado',
+    ]);
   });
 });

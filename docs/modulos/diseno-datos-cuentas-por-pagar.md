@@ -135,7 +135,7 @@ RLS: `politicaPorEmpresa()`. Sin alcance.
 
 Mensajes (`MENSAJES_POR_RESTRICCION`): `documentos_documento_unico` → «Ese documento ya está en Cuentas por pagar.»
 (error de programación si ocurre: la orden llega una vez por registro); `documentos_documento_fk` al borrar desde Libro
-de compras → «El documento está en Cuentas por pagar: dé la baja desde allí o active el módulo.» (ver pregunta U6).
+de compras → «El documento está en Cuentas por pagar: dé la baja desde allí o pida a soporte que active el módulo.» (ver pregunta U6).
 
 **Estados:**
 
@@ -534,8 +534,8 @@ Cada commit corre `npm run revisar` y sus pruebas y actualiza la bitácora de `P
   autorizar, motivo obligatorio y auditoría, solo sin pagos; Contabilidad revierte la provisión.
 - **U6. Bajas con Cuentas por pagar desactivado.** Si el módulo se desactiva, Libro de compras anularía sin avisarle (los
   avisos no llegan a módulos inactivos) y no podría eliminar (la llave lo impide). Recomendado: Libro de compras
-  **rechaza** las bajas de documentos cuyo destino no está activo, con el mensaje «Active Cuentas por pagar para dar de
-  baja este documento».
+  **rechaza** las bajas de documentos cuyo destino no está activo, con el mensaje «Para dar de baja este documento, pida a
+  soporte que active Cuentas por pagar».
 - **U7. Nota de crédito sin autorizar.** ¿Rebaja el saldo desde que se recibe (recomendado: lo que se debe ya cambió y el
   crédito fiscal también) o solo al autorizarla?
 - **U8. Saldos iniciales.** ¿La carga justo después de CP1 (recomendado) y sus formas de pago extra con CP4?

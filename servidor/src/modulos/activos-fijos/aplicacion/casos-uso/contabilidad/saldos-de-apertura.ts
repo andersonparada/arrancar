@@ -1,6 +1,10 @@
 import type { LineaDeSaldoDeAuxiliar } from '../../../../core/contratos/contabilidad.contratos.js';
 import { montoLegible } from '../../../../core/compartido/dominio/monto-legible.js';
-import type { BajasConDepreciacion, CargaInicialDeUnaClase } from '../../puertos/consultas-para-contabilidad.js';
+import type {
+  BajasConDepreciacion,
+  CargaInicialDeUnaClase,
+  CostosPosteriores,
+} from '../../puertos/consultas-para-contabilidad.js';
 
 const claveDe = (rol: string, llave: string | null) => `${rol}|${llave ?? ''}`;
 
@@ -38,13 +42,23 @@ export const avisoDeDepreciacionSinCerrar = (periodo: string) =>
   'cierra después, quedará como gasto con la fecha de inicio de la contabilidad; si es de un año anterior, pida al ' +
   'contador que la reclasifique.';
 
-export function avisoDeCostosPosteriores(cantidad: number): string {
-  const activos =
-    cantidad === 1 ? 'Hay 1 activo en uso o dado de baja' : `Hay ${cantidad} activos en uso o dados de baja`;
-  return (
-    `${activos} antes del inicio cuyo costo se capitalizó después. Ese costo no está en la apertura y puede quedar en ` +
-    'construcciones en curso: pida al contador que lo revise y lo reclasifique.'
-  );
+const ACTIVOS_POSTERIORES = (cantidad: number) =>
+  cantidad === 1 ? 'Hay 1 activo en uso o dado de baja' : `Hay ${cantidad} activos en uso o dados de baja`;
+
+/** El costo que ya trae la puente no se vuelve a sumar; el demás no está en la apertura. */
+export function avisosDeCostosPosteriores({ yaEnLaPuente, fueraDeLaPuente }: CostosPosteriores): string[] {
+  const aviso = (cantidad: number, donde: string) =>
+    cantidad === 0
+      ? []
+      : [`${ACTIVOS_POSTERIORES(cantidad)} antes del inicio cuyo costo se capitalizó después. ${donde}`];
+  return [
+    ...aviso(yaEnLaPuente, 'Ese costo ya está en «Compras de activos por capitalizar»: no lo sume otra vez.'),
+    ...aviso(
+      fueraDeLaPuente,
+      'Ese costo no está en la apertura y puede quedar en construcciones en curso: pida al contador que lo revise y ' +
+        'lo reclasifique.',
+    ),
+  ];
 }
 
 export const avisoDeInicioAMitadDeMes = (periodo: string) =>

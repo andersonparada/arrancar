@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ayudaSegunModulos,
   CONTACTO_POR_OMISION,
   contactoDeSoporte,
   esRutaInterna,
@@ -90,5 +91,29 @@ describe('fraseDeQuien y textoDelEnlace', () => {
   it('el enlace dice su destino', () => {
     expect(textoDelEnlace('Roles')).toBe('Ir a Roles');
     expect(textoDelEnlace(undefined)).toBe('Abrir');
+  });
+});
+
+describe('ayudaSegunModulos', () => {
+  const ayuda = {
+    para: 'Para',
+    preguntas: [
+      { pregunta: 'Siempre', respuesta: 'r' },
+      { pregunta: 'Con bancos', respuesta: 'r', requiereModulo: 'bancos' },
+      { pregunta: 'Con alguno', respuesta: 'r', conAlgunModulo: ['bancos', 'planilla'] },
+    ],
+    terminos: ['empresa' as const],
+  };
+  const preguntas = (...activos: string[]) =>
+    ayudaSegunModulos(ayuda, (clave) => activos.includes(clave)).preguntas?.map((p) => p.pregunta);
+
+  it('omite las preguntas que piden un módulo apagado', () => {
+    expect(preguntas()).toEqual(['Siempre']);
+    expect(preguntas('planilla')).toEqual(['Siempre', 'Con alguno']);
+    expect(preguntas('bancos')).toEqual(['Siempre', 'Con bancos', 'Con alguno']);
+  });
+
+  it('conserva lo demás y las palabras sin requisito', () => {
+    expect(ayudaSegunModulos(ayuda, () => false)).toMatchObject({ para: 'Para', terminos: ['empresa'] });
   });
 });

@@ -135,6 +135,7 @@ describe('concurrencia del total del activo', () => {
     const { cuerpo } = await capitalizar(e, [asignacionNueva(e, { lineaId: factura.lineaIds[0]!, monto: '500.00' })]);
     const activoId = cuerpo.activos[0].id as string;
     const manual = await e.cuenta.propietario.post(`/api/activos-fijos/activos/${activoId}/costos`, {
+      contrapartida: 'compra_sin_factura',
       claseDeCosto: 'importacion',
       fecha: '2026-11-05',
       monto: '300.00',

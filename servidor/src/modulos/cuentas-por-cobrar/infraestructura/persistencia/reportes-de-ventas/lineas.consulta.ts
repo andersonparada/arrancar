@@ -5,18 +5,19 @@ import { centavos, filasDe, nombreDeUsuario } from './comunes.sql.js';
 import { FILTROS_DE_VENTA, NUMERO_DE_VENTA } from './ventas.consulta.js';
 
 /**
- * El costo vigente del kardex (CV-14) que le toca a la línea `alias`: el de la salida por venta en su artículo, repartido
- * por cantidad entre las líneas que salieron. Si la anulación quitó la salida, el que tenía. Los documentos llevan la
+ * El costo vigente del kardex (CV-14) que le toca a la línea `alias`: el de su artículo en el documento con el que salió (al
+ * vender, al entregar o desde «Por descargar»), repartido por cantidad entre las líneas de ese mismo documento. Si la anulación quitó la salida, el que tenía. Los documentos llevan la
  * seguridad de bodegas: de una que quien pide no ve, queda nulo.
  */
 const costoDelKardex = (alias: string) =>
   sql.raw(`(case when ${alias}.estado_de_descarga in ('hecha', 'revertida') then
     (select round(-sum(m.costo_total) * ${alias}.cantidad / nullif((select sum(x.cantidad)
           from cuentas_por_cobrar.lineas_de_venta x
-         where x.venta_id = ${alias}.venta_id and x.articulo_id = ${alias}.articulo_id
+         where x.documento_de_inventario_id = ${alias}.documento_de_inventario_id
+           and x.articulo_id = ${alias}.articulo_id
            and x.estado_de_descarga in ('hecha', 'revertida')), 0), 2)
        from inventarios.movimientos m join inventarios.documentos d on d.id = m.documento_id
-      where d.id = v.documento_de_inventario_id and m.articulo_id = ${alias}.articulo_id and m.tipo = 'salida'
+      where d.id = ${alias}.documento_de_inventario_id and m.articulo_id = ${alias}.articulo_id and m.tipo = 'salida'
         and ((m.vigente and d.estado = 'vigente') or (v.estado = 'anulada' and d.estado <> 'vigente'))) end)`);
 
 /** El de la línea o, en un combo, el de sus componentes; nulo si a alguno le falta. */

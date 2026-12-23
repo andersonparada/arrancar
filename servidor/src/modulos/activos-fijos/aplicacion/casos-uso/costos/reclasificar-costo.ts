@@ -11,7 +11,8 @@ import {
 } from '../../../dominio/errores-de-costo.js';
 import type { CostoDto } from '../../dto/costo.dto.js';
 import type { DependenciasDeCostos } from './dependencias-de-costos.js';
-import { eventoDeCapitalizacion, eventoDeCostoAnulado } from './eventos-de-costos.js';
+import { datosDeAnulacion } from './datos-de-anulacion.js';
+import { costosDeEvento, eventoDeCapitalizacion, eventoDeCostoAnulado } from './eventos-de-costos.js';
 
 interface ReclasificacionPedida {
   costoId: string;
@@ -73,12 +74,22 @@ export class ReclasificarCosto {
   ): Promise<void> {
     const { activos, original, nuevo } = datos;
     const hoy = await this.dependencias.reloj.hoy(operador);
+    const anulacion = await datosDeAnulacion(this.dependencias, original, hoy);
+    // El costo nuevo ya está guardado: la línea lo cuenta, así que su IVA es el de lo que había antes de él.
+    const { linea } = anulacion;
+    const antes = linea && {
+      ...linea,
+      capitalizadoCentavos: linea.capitalizadoCentavos - nuevo.instantanea().montoCentavos,
+    };
     await this.dependencias.publicadorEventos.publicar([
-      eventoDeCostoAnulado({ activo: activos.origen, incisoFiscal: await this.inciso(activos.origen) }, original, hoy),
+      eventoDeCostoAnulado({ activo: activos.origen, incisoFiscal: await this.inciso(activos.origen) }, original, {
+        ...anulacion,
+        esReclasificacion: true,
+      }),
       eventoDeCapitalizacion(
         { activo: activos.destino, incisoFiscal: await this.inciso(activos.destino) },
-        [nuevo],
-        hoy,
+        costosDeEvento([nuevo], antes ? new Map([[antes.lineaId, antes]]) : new Map()),
+        { hoy, esReclasificacion: true },
       ),
     ]);
   }

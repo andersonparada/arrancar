@@ -9,7 +9,8 @@ export interface RenglonPorDescargar {
 }
 
 export interface PedidoDeSalida {
-  ventaId: string;
+  /** La venta o, en la descarga posterior, la línea. */
+  origenId: string;
   bodegaId: string;
   fecha: string;
   renglones: RenglonPorDescargar[];
@@ -21,12 +22,12 @@ export type ResultadoDeSalida =
   | { tipo: 'sin_existencia'; articuloId: string | null };
 
 export interface AnulacionDeSalida {
-  ventaId: string;
+  origenId: string;
   motivo: string;
 }
 
 export interface DevolucionDeSalida {
-  ventaId: string;
+  origenId: string;
   fecha: string;
   motivo: string;
   renglones: { movimientoDeSalidaId: string; cantidad: string }[];
@@ -39,6 +40,21 @@ export interface OrdenesDeInventarios {
   /** @returns `false` si el mes de la salida ya está cerrado: hay que devolver con fecha de hoy. */
   anularSalida(operador: Operador, anulacion: AnulacionDeSalida): Promise<boolean>;
   devolverSalida(operador: Operador, devolucion: DevolucionDeSalida): Promise<void>;
+  /**
+   * Exige que el mes de la fecha siga abierto y no deja que se cierre hasta que termine la transacción.
+   * @throws MesCerrado
+   */
+  exigirMesAbierto(operador: Operador, fecha: string): Promise<void>;
+}
+
+/** Los módulos de los que depende vender mercadería. */
+export interface ModulosDeLaVenta {
+  /**
+   * Toma el candado compartido de los módulos de la cuenta hasta el fin de la transacción y vuelve a comprobar que
+   * Ventas y cobros e Inventarios sigan activos: no se desactivan a mitad de una venta.
+   * @throws RequiereInventarios o ModuloNoDisponible
+   */
+  exigirActivos(operador: Operador): Promise<void>;
 }
 
 /** Una salida guardada tal como se necesita para devolverla. */
@@ -60,6 +76,8 @@ export interface LecturasDeInventarios {
   bodega(bodegaId: string): Promise<{ id: string; nombre: string } | null>;
   /** Lo que hay en la bodega de cada artículo de los productos activos que se venden. */
   existenciasParaVender(bodegaId: string): Promise<ArticuloDelMostradorDto[]>;
+  /** Lo que hay en la bodega de esos artículos, con sus lotes. */
+  existenciasDe(bodegaId: string, articuloIds: readonly string[]): Promise<ArticuloDelMostradorDto[]>;
   lotes(ids: readonly string[]): Promise<LoteDeVenta[]>;
   /** `inventarios.vencimientos.dias_de_aviso` de la empresa. */
   diasDeAvisoDeVencimiento(operador: Operador): Promise<number>;

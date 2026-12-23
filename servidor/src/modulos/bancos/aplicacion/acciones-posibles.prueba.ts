@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   moduloMarcado,
-  accionesDeCheque,
   accionesDeMovimiento,
   accionesDeTransferencia,
   estaLimpio,
   estaMarcada,
   type HechosDeUnMovimiento,
 } from './acciones-posibles.js';
+import { accionesDeCheque } from './acciones-de-cheque.js';
 
 const limpia = (cambios: Partial<HechosDeUnMovimiento> = {}): HechosDeUnMovimiento => ({
   tipo: 'credito',
@@ -134,6 +134,7 @@ describe('accionesDeCheque', () => {
     expect(accionesDeCheque('disponible', null)).toEqual({
       puedeAnular: true,
       puedeBlanquear: false,
+      puedeCorregirCondiciones: false,
       ...sinImpresion,
     });
   });
@@ -142,6 +143,7 @@ describe('accionesDeCheque', () => {
     expect(accionesDeCheque('emitido', limpia({ tipo: 'cheque' }))).toEqual({
       puedeAnular: true,
       puedeBlanquear: true,
+      puedeCorregirCondiciones: true,
       puedeImprimir: true,
       puedeReimprimir: false,
       puedePasarAOtroFormulario: false,
@@ -150,7 +152,13 @@ describe('accionesDeCheque', () => {
   });
 
   it('emitido con movimiento en un mes conciliado o marcado: se anula e imprime, no se blanquea', () => {
-    const esperado = { puedeAnular: true, puedeBlanquear: false, ...sinImpresion, puedeImprimir: true };
+    const esperado = {
+      puedeAnular: true,
+      puedeBlanquear: false,
+      puedeCorregirCondiciones: true,
+      ...sinImpresion,
+      puedeImprimir: true,
+    };
 
     expect(accionesDeCheque('emitido', limpia({ tipo: 'cheque', mesConciliado: true }))).toEqual(esperado);
     expect(accionesDeCheque('emitido', limpia({ tipo: 'cheque', marcadoEnConciliacion: true }))).toEqual(esperado);
@@ -168,6 +176,7 @@ describe('accionesDeCheque', () => {
     expect(accionesDeCheque('anulado', limpia({ tipo: 'cheque', anulado: true }))).toEqual({
       puedeAnular: false,
       puedeBlanquear: false,
+      puedeCorregirCondiciones: false,
       ...sinImpresion,
     });
   });
@@ -176,6 +185,7 @@ describe('accionesDeCheque', () => {
     expect(accionesDeCheque('emitido', limpia({ tipo: 'cheque' }), true)).toEqual({
       puedeAnular: true,
       puedeBlanquear: false,
+      puedeCorregirCondiciones: false,
       puedeImprimir: false,
       puedeReimprimir: true,
       puedePasarAOtroFormulario: true,

@@ -10,7 +10,8 @@ import { ValorDeConceptoFaltante } from './errores-de-calculo.js';
 import { aEntero, aTexto, entre, fraccion, por, type Fraccion } from './fraccion.js';
 import { lineaDe } from './lineas.js';
 import type { LineaCalculada } from './salida.js';
-import { valorPactado } from './tarifas.js';
+import { baseDeLaHoraExtra } from './piso-de-la-hora-extra.js';
+import { precioEscrito, valorPactado } from './tarifas.js';
 
 /** Los días de base de un tramo: los pagados por el calendario (sueldo) o los laborados y con goce (jornalero). */
 type Dias = DiasDelTramo;
@@ -53,7 +54,7 @@ function montoFijo(asignado: ConceptoAsignado, dias: Dias, contexto: ContextoDeC
 }
 
 /** Los días que reparten el monto mensual: 30 con el mes comercial; con días reales, los del mes en que termina el período. */
-const diasQueRepartenElMes = ({ convencion }: ContextoDeCalculo, hasta: string): number =>
+export const diasQueRepartenElMes = ({ convencion }: ContextoDeCalculo, hasta: string): number =>
   convencion.comercial ? convencion.divisorMensual : Number(ultimoDiaDelMes(hasta).slice(8));
 
 /** Un monto por mes calendario repartido por los días en la relación; el tope y el cierre del mes los pone el motor (C10). */
@@ -75,15 +76,24 @@ function cantidadDeLaLinea(asignado: ConceptoAsignado, dias: Dias): Fraccion | n
   return formaDeCalculo === 'por_dia' && !dias.esJornalero ? dias.pagados : null;
 }
 
+/** La tarifa de un concepto por cantidad; la hora extra nunca baja de su piso, con el mínimo de la planilla. */
+function tarifaDeLaCantidad(asignado: ConceptoAsignado, dias: Dias, contexto: ContextoDeCalculo) {
+  const { concepto } = asignado;
+  const { convencion, entrada } = contexto;
+  const esHoraExtra = concepto.naturaleza === 'salario_extraordinario' && concepto.formaDeCalculo === 'por_hora';
+  if (!esHoraExtra) return { ...valorPactado(concepto, dias.tramo, convencion), factor: fraccion(1) };
+  const referencia = { condicion: dias.tramo.condicion, minimoDiario: entrada.minimoDiario, convencion };
+  const base = baseDeLaHoraExtra(precioEscrito(concepto, dias.tramo), referencia);
+  if (base === null) throw new ValorDeConceptoFaltante(concepto.codigo);
+  return { ...base, factor: contexto.recargoDeHorasExtra };
+}
+
 function porCantidad(asignado: ConceptoAsignado, dias: Dias, contexto: ContextoDeCalculo): LineaCalculada | null {
   const cantidad = cantidadDeLaLinea(asignado, dias);
   if (cantidad === null) return null;
-  const tarifa = valorPactado(asignado.concepto, dias.tramo, contexto.convencion);
-  const extra =
-    asignado.concepto.naturaleza === 'salario_extraordinario' && asignado.concepto.formaDeCalculo === 'por_hora';
-  const bruto = por(tarifa.centavos, cantidad);
+  const tarifa = tarifaDeLaCantidad(asignado, dias, contexto);
   return lineaDe(asignado.concepto, {
-    monto: aEntero(extra ? por(bruto, contexto.recargoDeHorasExtra) : bruto),
+    monto: aEntero(por(por(tarifa.centavos, cantidad), tarifa.factor)),
     origen: 'condicion',
     valor: tarifa.texto,
     cantidad: aTexto(cantidad),
@@ -108,7 +118,7 @@ function lineaDelAsignado(asignado: ConceptoAsignado, dias: Dias, contexto: Cont
 }
 
 /** Un monto fijo sin proporcionalidad se paga o descuenta una sola vez por recibo, con el valor del último tramo. */
-const esUnicoPorRecibo = ({ concepto }: ConceptoAsignado): boolean =>
+export const esUnicoPorRecibo = ({ concepto }: ConceptoAsignado): boolean =>
   concepto.formaDeCalculo === 'monto_fijo' && !concepto.proporcional;
 
 /** Los conceptos únicos por recibo con el último tramo en que están asignados. */

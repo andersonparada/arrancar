@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { RolDeCuenta } from '../../../../core/contratos/contabilidad.contratos.js';
+import { exigirCuentaAparte } from '../../../dominio/cuenta-cuadrada-por-otro.js';
 import type { Cuenta } from '../../../dominio/cuenta.js';
 import { Enlace, type DatosDeEnlace } from '../../../dominio/enlace.js';
 import { EnlaceInvalido } from '../../../dominio/errores.js';
@@ -28,6 +29,7 @@ export class GuardarEnlace {
     const { unidadDeTrabajo, repositorio, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const cuenta = await this.cuentaBloqueada(solicitud.cuentaId);
+      exigirCuentaAparte(rol, await repositorio.rolesDeLaCuenta(cuenta.id.valor));
       const datos = { rol, cuenta, llave: await this.llaveDe(operador, rol, solicitud.llave) };
       const existente = await repositorio.buscarParaCambiar(rol, solicitud.llave);
       const id = existente

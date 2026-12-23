@@ -71,6 +71,17 @@ export interface NovedadDeCalculo {
   cantidad: string | null;
   /** Monto único de la clase `monto`, en quetzales. */
   monto: string | null;
+  /** Precio copiado al guardar (El día de la cuadrilla): con valor, manda sobre el pactado. */
+  precio?: string | null;
+  /** Fracción de día que aporta una tarea o unas horas ordinarias. */
+  parteDelDia?: string | null;
+  /** Parte del día que se debe aunque no se trabajara, porque la cortó la empresa. */
+  parteGarantizada?: string | null;
+  /**
+   * Salario mínimo diario (centavos) que rige en la fecha trabajada, según la actividad y el lugar; `null` si no se sabe
+   * (no se adivina). Sin el dato no se completa nada.
+   */
+  minimoDiario?: number | null;
   /** Con un monto de aguinaldo o Bono 14: el primer día del período que paga. */
   periodoDePrestacion?: string | null;
 }
@@ -102,6 +113,13 @@ export interface ReglasDeEmbargo {
   fueraDeLoPermitido: boolean;
 }
 
+/**
+ * A qué fechas se les completa el salario mínimo (`planilla.minimo.complemento`): todas, solo las de tareas u horas, o
+ * ninguna. El tiempo que cortó la empresa se paga siempre.
+ */
+export const COMPLEMENTOS_AL_MINIMO = ['todos', 'destajo_y_horas', 'apagado'] as const;
+export type ComplementoAlMinimo = (typeof COMPLEMENTOS_AL_MINIMO)[number];
+
 /** La configuración de la empresa (§10.4). */
 export interface ConfiguracionDeCalculo {
   /** 30 (por omisión) o `null` para los días reales del mes. */
@@ -114,6 +132,9 @@ export interface ConfiguracionDeCalculo {
   cuotasOmitidas: 'revelar' | 'provisionar';
   diasSinDpiPorAnio: number;
   embargos: ReglasDeEmbargo;
+  complementoAlMinimo: ComplementoAlMinimo;
+  /** Quien tiene jornal pactado no gana menos por una tarea, por ir por hora o por una labor por día más barata. */
+  pisoDelJornal: boolean;
 }
 
 /** Un descuento programado vigente de la persona, con lo que ya se descontó (§3.10 y §5.18). */

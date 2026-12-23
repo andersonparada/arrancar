@@ -9,6 +9,7 @@ import {
   novedadDeDias,
   prepararPlanilla,
   type EscenarioDePlanilla,
+  apagarElComplemento,
 } from './planilla-planillas.soporte.js';
 import { rastroDe } from './planilla-trabajadores.soporte.js';
 
@@ -37,6 +38,7 @@ beforeAll(async () => {
     modulos: ['terceros', 'planilla'],
   });
   escenario = await prepararPlanilla(cuenta);
+  await apagarElComplemento(entorno, cuenta);
   aprobador = await crearUsuarioConPermisos(entorno, cuenta, {
     nombres: 'Aprobador',
     apellidos: 'De planilla',

@@ -31,6 +31,9 @@ const paraElMotor = (fila: Fila): NovedadDeCalculo => ({
   conceptoId: fila.conceptoId,
   cantidad: fila.cantidad,
   monto: fila.monto,
+  precio: fila.precio,
+  parteDelDia: fila.parteDelDia,
+  parteGarantizada: fila.parteGarantizada,
   periodoDePrestacion: fila.periodoDePrestacion,
 });
 

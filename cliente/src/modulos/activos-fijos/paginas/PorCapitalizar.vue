@@ -8,22 +8,27 @@ import DescartadasDeLaSesion from '../componentes/bandeja/DescartadasDeLaSesion.
 import FiltrosDeBandeja from '../componentes/bandeja/FiltrosDeBandeja.vue';
 import GrupoDeDocumento from '../componentes/bandeja/GrupoDeDocumento.vue';
 import VentanaDeCapitalizar from '../componentes/bandeja/VentanaDeCapitalizar.vue';
-import VentanaDeMotivo from '../componentes/comunes/VentanaDeMotivo.vue';
+import VentanaDeDescarte from '../componentes/bandeja/VentanaDeDescarte.vue';
+import SalidasPorCompletar from '../componentes/salidas/SalidasPorCompletar.vue';
 import { usarBandeja } from '../composables/bandeja/usar-bandeja';
 import { usarCapitalizacion } from '../composables/bandeja/usar-capitalizacion';
 import { usarDescartes } from '../composables/bandeja/usar-descartes';
+import { usarPorCompletar } from '../composables/salidas/usar-por-completar';
 import { VENTANAS_ACTIVOS_FIJOS } from '../textos';
 
 const ventana = VENTANAS_ACTIVOS_FIJOS.porCapitalizar;
 const bandeja = usarBandeja();
-const descartes = usarDescartes(bandeja.cargar);
-const capitalizacion = usarCapitalizacion(bandeja.cargar);
+const completar = usarPorCompletar();
+const recargar = async () => void (await Promise.all([bandeja.cargar(), completar.cargar()]));
+const descartes = usarDescartes(recargar);
+const capitalizacion = usarCapitalizacion(recargar);
 </script>
 
 <template>
   <div>
     <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion" />
     <AvisoDeSoftware />
+    <SalidasPorCompletar :completar="completar" />
     <DescartadasDeLaSesion :lineas="descartes.descartadas" @devolver="descartes.devolver" />
     <FiltrosDeBandeja v-model="bandeja.filtros" v-model:texto="bandeja.texto" />
 
@@ -71,13 +76,14 @@ const capitalizacion = usarCapitalizacion(bandeja.cargar);
       @repartir="capitalizacion.repartir"
       @quitar="capitalizacion.quitar"
     />
-    <VentanaDeMotivo
+    <VentanaDeDescarte
+      v-model="descartes.edicion"
       v-model:motivo="descartes.motivo"
       :abierta="descartes.linea !== null"
-      titulo="Descartar línea"
       :texto="descartes.texto"
-      accion="Descartar línea"
+      :pedido="descartes.propuesta"
       :errores="descartes.errores"
+      :cargando="descartes.cargando"
       :enviando="descartes.enviando"
       @cerrar="descartes.cerrar"
       @confirmar="descartes.confirmar"

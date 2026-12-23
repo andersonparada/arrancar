@@ -13,6 +13,12 @@ export interface ParcelaDeCicloDto {
   factorDeOcupacion: string;
 }
 
+/** Algo de la ficha del ciclo que conviene revisar; no bloquea. */
+export interface AvisoDeCiclo {
+  codigo: 'tierra_sembrada_dos_veces';
+  mensaje: string;
+}
+
 /** Ciclo tal como lo ve el usuario en pantalla. */
 export interface CicloDto {
   id: string;
@@ -42,6 +48,8 @@ export interface CicloDto {
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
   parcelas: ParcelaDeCicloDto[];
+  /** Solo en la ficha, y solo si hay alguno. */
+  avisos?: AvisoDeCiclo[];
 }
 
 /** Una parcela como se escribe: la cantidad en la unidad elegida (la calculadora de superficie). */

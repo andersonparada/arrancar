@@ -13,6 +13,8 @@ export interface ConsultasDeProductosDeCultivo {
   listar(cultivoId: string): Promise<ProductoDeCultivoDto[]>;
   /** Los productos de todos los cultivos de la empresa, con el nombre de su cultivo (para exportar). */
   listarTodos(): Promise<ProductoConCultivoDto[]>;
+  /** Los cultivos que tienen algún producto ligado a un destino: solo en ellos se propone el destino del ciclo. */
+  cultivosConDestino(): Promise<string[]>;
 }
 
 /** Lo que Cultivos necesita saber de Inventarios y de sus destinos para validar productos, siempre con la RLS. */

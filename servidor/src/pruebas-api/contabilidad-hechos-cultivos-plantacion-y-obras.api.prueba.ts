@@ -3,7 +3,7 @@
  * Activos fijos no asienta la puesta en uso de un activo con módulo de origen; el de una obra propia sí.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { crearCuentaDeDetalle, saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
+import { crearCuentaDeDetalle, saldoDeLaCuenta, enlazarCostosManuales } from './soporte/contabilidad-de-modulos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { claseDe, datosDeActivo } from './soporte/escenario-de-activos.js';
 import { armarProduccionContable } from './soporte/escenario-de-produccion-contable.js';
@@ -53,12 +53,19 @@ describe('plantación en producción con obras propias', () => {
     });
     await enlazar('construcciones_en_curso', construcciones);
     await enlazar('puente_compras_de_activos', puente);
+    await enlazarCostosManuales(propietario);
   });
 
   it('con «construcciones en curso» de otra obra no la toca, y el mayor cuadra con Activos fijos', async () => {
     const otraObra = await obraPropia();
     const costo = await propietario.post(`/api/activos-fijos/activos/${otraObra}/costos`, {
-      ...{ claseDeCosto: 'adquisicion', fecha: '2026-09-01', monto: '4000.00', documentoDeSoporte: 'Factura 9' },
+      ...{
+        contrapartida: 'compra_sin_factura',
+        claseDeCosto: 'adquisicion',
+        fecha: '2026-09-01',
+        monto: '4000.00',
+        documentoDeSoporte: 'Factura 9',
+      },
     });
     expect(costo.estado, JSON.stringify(costo.cuerpo)).toBe(201);
     const ruta = await plantacionConCosto('PL-OT');

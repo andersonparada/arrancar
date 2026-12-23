@@ -5,7 +5,10 @@ import type { DescuentoEnEdicion, LineaDelCarrito } from '../composables/edicion
 import type { MedioParaCobrar } from '../composables/edicion-de-cobro';
 import type { AccionAAutorizar } from '../servicios/autorizaciones.api';
 import type { PermisosDeVenta } from '../composables/ventas/condicion-de-venta';
+import type { CredencialesDeVencido } from '../composables/autorizacion-de-vencido';
+import type { SalidaConVencidos } from '../servicios/lotes-vencidos.api';
 import VentanaDeAutorizacion from './VentanaDeAutorizacion.vue';
+import VentanaDeLoteVencido from './VentanaDeLoteVencido.vue';
 import VentanaDeCobro from './VentanaDeCobro.vue';
 import VentanaDeDescuento from './VentanaDeDescuento.vue';
 
@@ -20,6 +23,8 @@ const props = defineProps<{
   problemaSinPedido: string | null;
   autorizacion: AccionAAutorizar | null;
   montoAutorizado: string;
+  /** Lo que se vendería, cuando lo que se pide es autorizar un lote vencido. */
+  salidaConVencidos: SalidaConVencidos | null;
   autorizando: boolean;
   erroresDeAutorizacion: Record<string, string>;
 }>();
@@ -30,6 +35,7 @@ const productoConDescuento = defineModel<string | null>('productoConDescuento', 
 const emit = defineEmits<{
   cobrar: [datos: DatosDelCobro];
   autorizar: [credenciales: Credenciales];
+  autorizarLoteVencido: [credenciales: CredencialesDeVencido];
   cancelarAutorizacion: [];
   descontar: [productoId: string, descuento: DescuentoEnEdicion | null];
 }>();
@@ -59,11 +65,18 @@ function descontar(descuento: DescuentoEnEdicion | null): void {
   />
   <VentanaDeDescuento :linea="lineaConDescuento" @guardar="descontar" @cerrar="productoConDescuento = null" />
   <VentanaDeAutorizacion
-    :accion="autorizacion"
+    :accion="autorizacion === 'vender_lote_vencido' ? null : autorizacion"
     :monto="montoAutorizado"
     :enviando="autorizando"
     :errores="erroresDeAutorizacion"
     @autorizar="emit('autorizar', $event)"
+    @cerrar="emit('cancelarAutorizacion')"
+  />
+  <VentanaDeLoteVencido
+    :salida="salidaConVencidos"
+    :enviando="autorizando"
+    :errores="erroresDeAutorizacion"
+    @autorizar="emit('autorizarLoteVencido', $event)"
     @cerrar="emit('cancelarAutorizacion')"
   />
 </template>

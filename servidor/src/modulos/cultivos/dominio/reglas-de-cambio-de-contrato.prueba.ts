@@ -24,6 +24,7 @@ const quedara = (cambios: Partial<ContratoQueQuedara> = {}): ContratoQueQuedara 
   ultimoDia: '2026-12-31',
   nuevaUnidad: null,
   parcelaIds: ['p1', 'p2'],
+  divisiones: [],
   ...cambios,
 });
 

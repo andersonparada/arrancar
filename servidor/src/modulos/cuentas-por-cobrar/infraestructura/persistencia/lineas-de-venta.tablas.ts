@@ -1,11 +1,9 @@
 import { sql } from 'drizzle-orm';
-import { check, foreignKey, index, numeric, smallint, text, unique, uuid } from 'drizzle-orm/pg-core';
+import { check, index, numeric, smallint, text, unique, uuid } from 'drizzle-orm/pg-core';
 import { politicaPorAlcanceOSi } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
-import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
-import { conceptosDeIngreso } from '../../../libro-de-ventas/infraestructura/persistencia/conceptos-de-ingreso.tablas.js';
 import { ALCANCE_DE_CAJAS } from './alcance-de-cajas.js';
 import { largo, lista, type Cols } from './compartido.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
@@ -13,17 +11,16 @@ import {
   CLASES_FISCALES,
   DESCARGAS_DE_PRODUCTO,
   TIPOS_DE_PRODUCTO,
-  productos,
   type ClaseFiscal,
   type DescargaDeProducto,
   type TipoDeProducto,
 } from './productos.tablas.js';
-import { ventas } from './ventas.tablas.js';
+import { llavesDeCatalogo, llavesDeVenta } from './lineas-de-venta.llaves.js';
 
 export const ESTADOS_DE_DESCARGA = ['no_aplica', 'pendiente', 'hecha', 'revertida'] as const;
 export type EstadoDeDescarga = (typeof ESTADOS_DE_DESCARGA)[number];
 
-type T = Cols<
+export type ColumnasDeLinea = Cols<
   | 'id'
   | 'empresaId'
   | 'ventaId'
@@ -43,38 +40,10 @@ type T = Cols<
   | 'claseFiscal'
   | 'conceptoDeIngresoId'
   | 'estadoDeDescarga'
+  | 'menuId'
+  | 'documentoDeInventarioId'
 >;
-
-const llaves = (t: T) => [
-  foreignKey({
-    name: 'lineas_de_venta_venta_fk',
-    columns: [t.ventaId, t.cajaId, t.empresaId],
-    foreignColumns: [ventas.id, ventas.cajaId, ventas.empresaId],
-  }),
-  foreignKey({
-    name: 'lineas_de_venta_producto_fk',
-    columns: [t.productoId, t.empresaId],
-    foreignColumns: [productos.id, productos.empresaId],
-  }),
-];
-
-const llavesDeCatalogo = (t: T) => [
-  foreignKey({
-    name: 'lineas_de_venta_articulo_fk',
-    columns: [t.articuloId, t.empresaId],
-    foreignColumns: [articulos.id, articulos.empresaId],
-  }),
-  foreignKey({
-    name: 'lineas_de_venta_concepto_de_ingreso_fk',
-    columns: [t.conceptoDeIngresoId, t.empresaId],
-    foreignColumns: [conceptosDeIngreso.id, conceptosDeIngreso.empresaId],
-  }),
-  foreignKey({
-    name: 'lineas_de_venta_combo_fk',
-    columns: [t.lineaDeComboId, t.empresaId],
-    foreignColumns: [t.id, t.empresaId],
-  }),
-];
+type T = ColumnasDeLinea;
 
 const unicosEIndices = (t: T) => [
   unique('lineas_de_venta_id_empresa_unico').on(t.id, t.empresaId),
@@ -89,12 +58,22 @@ const unicosEIndices = (t: T) => [
   index('lineas_de_venta_concepto_de_ingreso_idx')
     .on(t.conceptoDeIngresoId)
     .where(sql`${t.conceptoDeIngresoId} is not null`),
+  index('lineas_de_venta_menu_idx')
+    .on(t.menuId)
+    .where(sql`${t.menuId} is not null`),
+  index('lineas_de_venta_documento_de_inventario_idx')
+    .on(t.documentoDeInventarioId)
+    .where(sql`${t.documentoDeInventarioId} is not null`),
   index('lineas_de_venta_combo_idx')
     .on(t.lineaDeComboId)
     .where(sql`${t.lineaDeComboId} is not null`),
 ];
 
 const checksDeCopias = (t: T) => [
+  check(
+    'lineas_de_venta_salida_con_documento',
+    sql`${t.estadoDeDescarga} not in ('hecha', 'revertida') or ${t.documentoDeInventarioId} is not null`,
+  ),
   largo('lineas_de_venta_descripcion_larga', t.descripcion, 200),
   check('lineas_de_venta_tipo_valido', sql`${t.tipo} in (${lista(TIPOS_DE_PRODUCTO)})`),
   check('lineas_de_venta_descarga_valida', sql`${t.descarga} in (${lista(DESCARGAS_DE_PRODUCTO)})`),
@@ -124,7 +103,7 @@ const SI_SE_VE_SU_VENTA = `exists (select 1 from cuentas_por_cobrar.ventas v whe
 /**
  * Las líneas de una venta (§9.9): lo que se vendió, con la descripción, el tipo, la descarga y la clase fiscal
  * copiados del producto, para que el pasado no cambie. Nunca se borran (`no action` hacia la venta). Solo se actualizan
- * el estado de la descarga y el costo, que Inventarios responde después.
+ * el estado de la descarga, el costo y la salida de la descarga posterior, que Inventarios responde después.
  */
 export const lineasDeVenta = esquemaCuentasPorCobrar.table(
   'lineas_de_venta',
@@ -138,6 +117,10 @@ export const lineasDeVenta = esquemaCuentasPorCobrar.table(
     orden: smallint().notNull(),
     productoId: uuid().notNull(),
     lineaDeComboId: uuid(),
+    /** El menú del día del que salió el precio; nulo si se vendió fuera de un menú. */
+    menuId: uuid(),
+    /** El documento de Inventarios con el que salió esta línea: al vender, al entregar o desde la bandeja. */
+    documentoDeInventarioId: uuid(),
     descripcion: text().notNull(),
     tipo: text().$type<TipoDeProducto>().notNull(),
     descarga: text().$type<DescargaDeProducto>().notNull(),
@@ -155,7 +138,7 @@ export const lineasDeVenta = esquemaCuentasPorCobrar.table(
     ...autoria,
   },
   (t) => [
-    ...llaves(t),
+    ...llavesDeVenta(t),
     ...llavesDeCatalogo(t),
     ...unicosEIndices(t),
     ...checksDeCopias(t),

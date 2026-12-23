@@ -3,13 +3,18 @@ import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 
 /**
- * El rastrojo (o cualquier subproducto) a veces sale semanas después de la tapisca, con el ciclo ya cerrado. Con la
+ * Un subproducto a veces sale semanas después de la cosecha principal, con el ciclo ya cerrado. Con la
  * configuración `rechazar` no entra como cosecha: se dice qué caminos hay y se ofrecen los enlaces. Nunca lleva a la
  * entrada manual de Inventarios (el costo 0 a mano es solo para la donación recibida; respuesta del 2026-12-15). Reabrir
  * el ciclo es el segundo camino: dentro de la ficha del ciclo (`enFicha`) es un botón que emite `reabrir`; fuera de ella
  * es un enlace a la lista de ciclos, donde se busca el cerrado.
  */
-defineProps<{ alerta?: boolean; enFicha?: boolean }>();
+defineProps<{
+  alerta?: boolean;
+  enFicha?: boolean;
+  /** Los subproductos del cultivo por su nombre, si se sabe de qué ciclo se habla. */
+  cuales?: string;
+}>();
 const emit = defineEmits<{ reabrir: [] }>();
 const ESTILO_DE_ENLACE =
   'rounded font-medium underline focus-visible:ring-2 focus-visible:ring-campo-500 focus-visible:outline-none';
@@ -21,15 +26,15 @@ const ESTILO_DE_ENLACE =
     :role="alerta ? 'alert' : 'region'"
     aria-label="Subproducto con el ciclo ya cerrado"
   >
-    <h3 class="font-medium">¿Salió el rastrojo después del cierre?</h3>
+    <h3 class="font-medium">¿Salió {{ cuales ?? 'un subproducto' }} después del cierre?</h3>
     <p class="mt-1">
       Un ciclo cerrado ya repartió su costo, así que un subproducto que sale después no se registra como cosecha. Tiene
       dos caminos:
     </p>
     <ol class="mt-2 list-decimal space-y-2 pl-5">
       <li>
-        <strong>Véndalo directo en Ventas</strong> como otro ingreso, sin pasarlo por la bodega. Esa venta lleva IVA
-        según el régimen de su empresa y va gravada con ISR.
+        <strong>Véndalo directo como otro ingreso</strong>, sin pasarlo por la bodega. Esa venta lleva IVA según el
+        régimen de su empresa y va gravada con ISR.
         <RouterLink
           v-permiso="'cuentas-por-cobrar.ventas.crear'"
           :to="{ name: 'cuentas-por-cobrar.mostrador' }"
@@ -40,8 +45,8 @@ const ESTILO_DE_ENLACE =
         </RouterLink>
       </li>
       <li>
-        <strong>Reabra el ciclo</strong>, anote el rastrojo como una cosecha más y ciérrelo de nuevo. El rastrojo entra
-        entonces al costo del ciclo.
+        <strong>Reabra el ciclo</strong>, anote el subproducto como una cosecha más y ciérrelo de nuevo. Entra entonces
+        al costo del ciclo.
         <span v-permiso="'cultivos.ciclos.reabrir'" class="mt-1 block">
           <BotonBase v-if="enFicha" variante="secundario" pequeno @click="emit('reabrir')"
             >Reabrir este ciclo</BotonBase
@@ -54,8 +59,8 @@ const ESTILO_DE_ENLACE =
     </ol>
     <p class="mt-3 font-medium">No la registre como donación recibida en Inventarios.</p>
     <p class="mt-2">
-      Si este rastrojo sale seguido, su contador o administrador puede activar en la configuración de Cultivos que entre
-      a la bodega a costo cero.
+      Si este subproducto sale seguido, su contador o administrador puede activar en la configuración de Cultivos que
+      entre a la bodega a costo cero.
       <RouterLink
         v-permiso="'configuracion.ver'"
         :to="{ name: 'configuracion' }"

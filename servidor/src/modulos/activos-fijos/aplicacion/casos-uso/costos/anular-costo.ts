@@ -6,6 +6,7 @@ import type { Costo, CostoId } from '../../../dominio/costo.js';
 import { CostoAnteriorADivision, CostoDeActivoNegativo } from '../../../dominio/errores-de-costo.js';
 import type { CostoDto } from '../../dto/costo.dto.js';
 import type { DependenciasDeCostos } from './dependencias-de-costos.js';
+import { datosDeAnulacion } from './datos-de-anulacion.js';
 import { eventoDeCostoAnulado } from './eventos-de-costos.js';
 import { exigirSinOrigenAjeno } from '../../../dominio/origen-de-activo.js';
 
@@ -73,8 +74,9 @@ export class AnularCosto {
 
   private async evento(operador: Operador, { activo, costo }: { activo: Activo; costo: Costo }) {
     const { clases, reloj } = this.dependencias;
+    const datos = await datosDeAnulacion(this.dependencias, costo, await reloj.hoy(operador));
     const clase = await clases.buscar(Identificador.desde(activo.instantanea().claseId));
     const incisoFiscal = clase!.instantanea().incisoFiscal;
-    return eventoDeCostoAnulado({ activo, incisoFiscal }, costo, await reloj.hoy(operador));
+    return eventoDeCostoAnulado({ activo, incisoFiscal }, costo, datos);
   }
 }

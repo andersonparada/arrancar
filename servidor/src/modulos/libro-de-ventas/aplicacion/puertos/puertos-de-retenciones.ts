@@ -1,6 +1,7 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { ConstanciaRecibida } from '../../dominio/retenciones/constancia-recibida.js';
 import type { ConfiguracionDeRetenciones } from '../../dominio/retenciones/configuracion-de-retenciones.js';
+import type { ReglasDelMes } from '../../dominio/retenciones/mes-de-aplicacion.js';
 import type { ImpuestoRetenido, ReglaDeRetencion } from '../../dominio/retenciones/reglas-de-retencion.js';
 import type { RetencionRecibida } from '../../dominio/retenciones/retencion-recibida.js';
 
@@ -78,4 +79,9 @@ export interface ConsultasDeRetenciones {
 /** Las tasas y mínimos de las retenciones, leídos de la configuración de Libro de compras. */
 export interface LectorDeConfiguracionDeRetenciones {
   paraEmpresa(operador: Operador): Promise<ConfiguracionDeRetenciones>;
+}
+
+/** En qué mes resta la empresa el IVA retenido, según su configuración; se lee en la transacción de quien pregunta. */
+export interface LectorDelMesDeAplicacion {
+  paraEmpresa(operador: Operador): Promise<ReglasDelMes>;
 }

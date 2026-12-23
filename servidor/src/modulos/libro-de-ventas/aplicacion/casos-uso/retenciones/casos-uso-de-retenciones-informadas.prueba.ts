@@ -12,7 +12,7 @@ import {
   RetencionInvalida,
   RetencionRepetida,
 } from '../../../dominio/retenciones/errores-de-retenciones.js';
-import { AVISO_ENTRE_AGENTES } from '../../../dominio/retenciones/avisos-de-retenciones.js';
+import { AVISO_DEL_ESTADO_ENTRE_AGENTES } from '../../../dominio/retenciones/avisos-de-retenciones.js';
 import {
   facturaConRetencion,
   LINEA_GRANDE,
@@ -74,14 +74,14 @@ describe('informar una retención', () => {
     expect(avisos).toEqual([expect.stringContaining('Retención indebida')]);
   });
 
-  it('una empresa agente de IVA que informa la del sector público lleva el aviso, no la marca', async () => {
+  it('25: una empresa agente que informa la del Estado la guarda como indebida, con su aviso', async () => {
     e.historial.regimen = { regimenIva: 'general', regimenIsr: 'utilidades', esAgenteDeRetencionIva: true };
     const factura = (await e.registrar.ejecutar(e.operador, solicitudDeVenta({ lineas: [LINEA_GRANDE] }))).documento;
 
     const { resultado, avisos } = await e.informar.ejecutar(e.operador, informada(factura.id));
 
-    expect(resultado.esIndebida).toBe(false);
-    expect(avisos).toEqual([AVISO_ENTRE_AGENTES]);
+    expect(resultado.esIndebida).toBe(true);
+    expect(avisos).toEqual([AVISO_DEL_ESTADO_ENTRE_AGENTES]);
   });
 
   it('rechaza lo repetido, las reglas que calcula el sistema, los montos fuera de rango y los documentos que no sirven', async () => {

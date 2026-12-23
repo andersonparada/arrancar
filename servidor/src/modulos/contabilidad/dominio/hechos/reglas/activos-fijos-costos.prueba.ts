@@ -4,8 +4,8 @@ import {
   ReglaDeActivoDevueltoAConstruccion,
   ReglaDeActivoPuestoEnUso,
   ReglaDeCostoAnulado,
-  ReglaDeMejoraCapitalizada,
 } from './activos-fijos-costos.js';
+import { ReglaDeMejoraCapitalizada } from './activos-fijos-mejoras.js';
 import { descuadre, evento, lineasDe } from './pruebas-de-reglas.soporte.js';
 
 const activo = {

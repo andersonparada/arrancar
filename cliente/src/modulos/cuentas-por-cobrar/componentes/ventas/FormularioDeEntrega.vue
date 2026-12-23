@@ -32,10 +32,12 @@ defineEmits<{ agregar: [monto: number] }>();
 
 const enMonto = (centavos: number) => formatearMonto(centavosATexto(centavos));
 const quedaDebiendo = computed(() => (props.venta.condicion === 'contado' ? 0 : props.falta - props.cobrado));
+const vence = (fecha: string | null, vencido: boolean) =>
+  fecha ? ` · ${vencido ? 'Vencido el' : 'vence'} ${formatearFecha(fecha)}` : '';
 const opcionesDe = (linea: LineaConLote) =>
   linea.lotes.map((lote) => ({
     valor: lote.id,
-    texto: `${lote.codigo}${lote.fechaDeVencimiento ? ` · vence ${formatearFecha(lote.fechaDeVencimiento)}` : ''}`,
+    texto: `${lote.codigo}${vence(lote.fechaDeVencimiento, lote.vencido)}`,
   }));
 const elegir = (lineaId: string, loteId: string | null | undefined): void =>
   void (elegidos.value = { ...elegidos.value, [lineaId]: loteId ?? '' });
@@ -63,7 +65,7 @@ const elegir = (lineaId: string, loteId: string | null | undefined): void =>
       :model-value="elegidos[linea.lineaId] ?? null"
       :etiqueta="linea.descripcion"
       :opciones="opcionesDe(linea)"
-      :error="linea.lotes.length === 0 ? 'No hay un lote vigente en la bodega: revise Inventarios.' : undefined"
+      :error="linea.lotes.length === 0 ? 'No hay un lote vigente en la bodega: revise sus existencias.' : undefined"
       requerido
       @update:model-value="elegir(linea.lineaId, $event)"
     />

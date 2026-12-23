@@ -8,12 +8,12 @@ import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
   ayudaDeAnulacionDeConstancia,
+  lineaDelMes,
   resumenDeAnulacionDeConstancia,
   textoDeSubir,
   textoDelArchivo,
   tituloDeConstancia,
 } from '../../composables/retenciones/datos-de-constancias';
-import { periodoEnLetras } from '../../composables/retenciones/datos-de-retenciones';
 import { MAXIMO_DEL_MOTIVO_DE_RETENCION } from '../../composables/retenciones/acciones-de-retencion';
 import type { ConstanciaConRetenciones } from '../../servicios/constancias.api';
 import {
@@ -158,7 +158,7 @@ function alElegirArchivo(): void {
               <span class="min-w-0">
                 {{ retencion.nombreDeLaRegla }}
                 <span class="block text-xs text-tierra-500">
-                  Cuenta en {{ periodoEnLetras(retencion.periodoDeAplicacion) }} ·
+                  {{ lineaDelMes(retencion, constancia.fecha) }}
                   {{ ESTADOS_DE_RETENCION[retencion.estadoVisible].texto }}
                 </span>
               </span>

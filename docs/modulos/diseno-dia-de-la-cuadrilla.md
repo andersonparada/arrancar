@@ -5,11 +5,11 @@ distintas. Guarda la asistencia, lo que se paga y dónde se trabajó, **una sola
 
 **Estado:** diseño de `arquitecto-de-datos`, sin programar. Lo revisaron `agronomo-guatemala`, `abogado-laboral-guatemala`,
 `contador-guatemala` y `seguridad`: **correcto con ajustes** los cuatro (§22). El `representante-del-usuario` respondió las
-preguntas de producto y escaló cuatro al dueño, tres de este documento (§23). Este texto ya trae sus correcciones; lo que se aplicó de otra forma
-está en §21.
+preguntas de producto y escaló cuatro al dueño, tres de este documento (§18 y §23). Este texto ya trae sus correcciones y las de la última lectura
+(estudio 12); lo que se aplicó de otra forma está en §21.
 
 **Marcas:** [C] comprobado leyendo el código, con archivo y línea. [D] deducido de lo comprobado. Los estudios se citan
-como «E1» a «E10» (`docs/modulos/estudios-dia-de-la-cuadrilla/`); **manda E1**, las respuestas del dueño. «Demo» es antes de
+como «E1» a «E12» (`docs/modulos/estudios-dia-de-la-cuadrilla/`); **manda E1**, las respuestas del dueño. «Demo» es antes de
 la demo; «cliente», obligatorio antes del primer cliente al que le toque.
 
 **Rutas:** `P` = `servidor/src/modulos/planilla`, `K` = `servidor/src/modulos/cultivos`, `CO` = `servidor/src/modulos/core`,
@@ -81,7 +81,7 @@ E5 trae la lista completa. Aquí, lo que obliga a cambiar algo:
 | 10 | El cálculo no siembra conceptos | no hay llamada en `P/aplicacion/casos-uso/planillas` | Una empresa vieja calcularía sin el concepto del complemento |
 | 11 | Ninguna clase de novedad paga el trabajo en asueto o descanso, aunque PE-4 está aprobada desde el 2026-12-09 (`diseno-planilla.md` §22.13 y §23) | `P/dominio/reglas-de-novedad.ts:90-96`; `calculo/asuetos.ts` paga el asueto y no mira si se trabajó | Se pagaría como día común: §6.7 y PL-ASU |
 | 12 | Tres consultas repiten montos si un recibo tiene más de una fila de costo | `consultas-de-recibos.drizzle.ts:79-87`, `repositorio-de-recibos.drizzle.ts:135-145`, `reportes-de-dinero.drizzle.ts:19-22` | Se corrigen **antes** de repartir el costo por labor (PL-11a) |
-| 13 | `cultivos.jornales.origen` se puede elegir y nadie la lee; registrar una labor siempre carga el costo | `K/configuracion.ts:24-30`, `K/aplicacion/casos-uso/labores/registrar-labor.ts:63-85` | Elegir «De Planilla» duplicaría el costo |
+| 13 | Nadie lee `cultivos.jornales.origen`, y registrar una labor siempre carga el costo. CU-JOR ya la dejó con `niveles: []`: no se ve, no se puede fijar y un `planilla` guardado se ignora | `K/configuracion.ts:24-32`, `K/configuracion.prueba.ts`, `K/aplicacion/casos-uso/labores/registrar-labor.ts:63-85` | Escribirla en la base no hace nada: la demo necesita el cambio de §10.3 |
 | 14 | El menú ya sabe ocultar una entrada por otro módulo | `cliente/src/modulos/core/tipos.ts` (`requiereModulo`), `core/menu/construir-menu.ts` | La pantalla se abre desde los dos menús sin que un módulo importe al otro |
 | 15 | El migrador rechaza llaves en los dos sentidos | `CO/base-datos/migrador.ts:36-62` | Corregir el comentario de `P/modulo.ts:33-34`, que anuncia el sentido contrario |
 | 16 | `trabajadores_de_labor` no admite `update` ni `delete`, y de `labores` y `aplicaciones` solo se actualiza la anulación | `CO/base-datos/restricciones-de-cultivos.ts:76-83` | Corregir la gente sin anular la labor necesita una función propia (§10.2) |
@@ -117,7 +117,7 @@ Las contradicciones de E5 §3 quedan como allí se ordenaron: prevalecen el due�
 | **P9** Cables y pantes | El día guarda la lista de lugares del contrato común; las zonas llegan con el otro documento | La pantalla sirve con cualquiera de las dos divisiones |
 | **P10** Cultivos sin Planilla | Sin cambios para la demo | Hora y destajo ahí, después |
 | **P11** «De Planilla» en Cultivos | No se ve ni se elige en ninguna empresa real hasta unir PL-11b y PL-11c; solo la activa el guion de la demo (§10.3) | Sin eso, la cosecha entra barata y la ganancia sale inflada |
-| **L1** Complemento | Resuelto por el dueño para destajo y horas. Para el jornal bajo el mínimo, **lo decide el dueño** (§18); el motor ya lo admite | E1, 7 y 10 |
+| **L1** Complemento | Resuelto por el dueño (2026-12-23): cubre el destajo, las horas **y también a quien cobra solo por jornal**; cada empresa puede apagarlo con motivo | E1, 7, 10 y 11 |
 | **L2** Jornal como piso | Sí: quien tiene jornal pactado no baja de él. Quien aceptó por escrito cobrar solo por tarea se registra a **destajo** | E10, 2 (CT art. 20) |
 | **L3** Día y tarea a la vez | No se suman. Si una labor se paga **además** del día, se configura en la labor (`se_suma_al_dia`) | Lo decide la oficina, no el caporal |
 | **L4** Horas de un día | Las de la jornada de la persona (8, 7 o 6; parcial, las suyas) | Ya las calcula `horasOrdinariasDelDia` [C] |
@@ -212,18 +212,24 @@ Cada monto se redondea una vez, al centavo. Una línea por fecha y por complemen
 
 | Valor | Fechas que completa |
 |---|---|
-| `todos` | Todas |
-| `destajo_y_horas` (predeterminado **mientras el dueño responde**) | Las que tienen tareas u horas ordinarias que ocupan parte del día. Una fecha pagada solo por día conserva el aviso, el motivo y la contingencia de hoy |
+| `todos` (**predeterminado**, dueño, 2026-12-23) | Todas |
+| `destajo_y_horas` (la empresa puede elegirlo) | Las que tienen tareas u horas ordinarias que ocupan parte del día. Una fecha pagada solo por día conserva el aviso, el motivo y la contingencia de hoy |
 | `apagado` | Ninguna |
 
 **Cuándo se paga `faltaAlJornal`:** con `planilla.minimo.piso_del_jornal` encendida (predeterminado), a quien tiene jornal
 pactado. Cubre también la labor **por día** con precio menor que su jornal: jornal de Q130.00 en una labor de Q100.00 cobra Q130.00. Es
-el contrato de cada persona y no depende de la respuesta del dueño.
+el contrato de cada persona.
 
-**Lo que cortó la empresa se paga siempre.** De cada falta, la parte del tiempo perdido es
-`falta − máx(0, base × trabajada − ganado)`, con `base` el mínimo o el jornal. Esa parte se paga aunque las dos variables estén
-apagadas: no es un complemento por poco rendimiento, es tiempo que se debe (CT art. 61 g, según el abogado). La misma cuenta separa el
-costo (§13).
+**Lo que cortó la empresa se paga siempre.** De cada falta, la parte del tiempo perdido es:
+
+```
+perdidoMínimo = mín(faltaAlMínimo, mínimo × (cuenta − trabajada))
+perdidoJornal = mín(faltaAlJornal, máx(0, jornal × (cuenta − trabajada) − perdidoMínimo))
+```
+
+Esa parte se paga aunque las dos variables estén apagadas: no es un complemento por poco rendimiento, es tiempo que se debe (CT art. 61 g, según
+el abogado). Con el complemento al mínimo apagado, «ya pagado en la fecha» es solo `perdidoMínimo`. Ninguna de las dos puede ser negativa ni pasar de su
+falta (caso 35). La misma cuenta separa el costo (§13).
 
 - **Qué mínimo:** el de la **fecha**, el departamento del **lugar de trabajo** y la actividad de la labor (o la de la
   condición si la labor no dice). Con varias labores en la fecha, el mayor. Si falta una cifra, no se adivina: aviso
@@ -348,8 +354,12 @@ general con la misma regla. Lo resuelve **una** consulta para todas las formas d
 **Reglas al agregar**
 - Subir: desde cualquier fecha posterior a lo ya anotado con precio. Bajar: solo desde hoy, con motivo; si no hay fecha de
   acuerdo, guarda y avisa.
-- **Qué es bajar:** se compara con el precio que regía **para esa finca**, incluido el general. Un precio de finca menor que el general es
-  una baja. También lo es una forma nueva de la misma labor y unidad con precio menor que otra que se inactivó: pide el mismo motivo.
+- **Qué es bajar:** es rebaja si a esa finca se le paga menos de lo que ya se le paga **o de lo que alcanzaría a cobrar**. Se mira la
+  línea de precios de cada finca: el general hasta su primer precio propio y, desde ahí, los propios. Un precio con fecha futura se compara
+  con lo que rige **la víspera**; uno desde hoy o hacia atrás, con lo que rige en su fecha y los generales que empezaron después, hasta hoy.
+  Un general futuro que no le llegará a la finca solo se avisa. No se guarda, ni se anula, nada que deje a una finca con una baja sin
+  motivo (`precio_posterior_menor`). También es rebaja una forma nueva de la misma labor y unidad con precio menor que otra que se inactivó.
+  Detalle: «Respuesta del representante del usuario (2026-12-23): precio de finca frente a un alza general», al final.
 - Si ya hay renglones con precio en esa forma y finca desde la fecha pedida (`ultimo_dia_con_precio`, sobre toda la empresa), se rechaza y
   se propone el día siguiente al último anotado. Aplicar un alza hacia atrás es PL-DIA-15.
 - **Completa lo pendiente:** en la misma transacción pone el precio y crea las novedades de los renglones sin precio (§8.4).
@@ -426,7 +436,7 @@ escribiría menos y quedaría un registro falso. Quedan `horas_por_revisar`:
 | Extra en una labor `peligrosa` | Lo ordinario | Todas las extra |
 | Extra de quien tiene ese día una tarea que ocupa parte del día | La tarea | Todas las extra, hasta PL-DIA-13 |
 
-La oficina las atiende con motivo: «Pagar como horas extra» (las dos primeras) o «Se pagó aparte», con una novedad de monto. Mientras falte,
+La oficina las atiende con motivo: «Pagar como horas extra» (las dos primeras) o «Se pagó aparte», siempre con su novedad de monto (§7.5). Mientras falte,
 no se aprueba la planilla.
 
 ### 6.4 Día incompleto
@@ -498,7 +508,7 @@ horas son Q195.00; pagarlo como día común daría Q130.00.
 
 El día se guarda completo, con su labor en Cultivos, pero **no nace ninguna novedad** de esa persona. La pantalla dice: «Es día de descanso o
 asueto: se paga con recargo. Quedó anotado y lo revisa la oficina». La planilla se puede calcular, pero **no aprobar** hasta que la oficina lo
-atienda con motivo: registra una novedad de monto y marca «Se pagó aparte». El guion evita domingos, 24, 25 y 31 de diciembre y 1 de enero.
+atienda con motivo: «Se pagó aparte», que crea la novedad de monto o señala la que ya existe (§7.5). El guion evita domingos, 24, 25 y 31 de diciembre y 1 de enero.
 
 **PL-ASU (cliente).** Programa PE-4 como la dejó `diseno-planilla.md` §23.3: clase `horas_en_descanso_o_asueto` y concepto
 `TRAB_DESCANSO`; las horas del día (por omisión, su jornada) × la base de §4.5 × 1.5; entran en la base del séptimo de su semana y no dan
@@ -613,7 +623,7 @@ where vigente` y `(forma_de_labor_id)`.
 | `precio` | numeric(14,4) | sí | Copia; nulo si usa el jornal o está pendiente |
 | `precio_de_labor_id` | uuid | sí | De dónde se copió |
 | `precio_pendiente` | boolean | no | |
-| `importe_estimado` | numeric(14,2) | sí | Pago directo de este renglón, calculado al guardar; nulo si falta precio o cantidad. Con sueldo: salario ÷ 30 × parte |
+| `importe_estimado` | numeric(14,2) | sí | Pago directo de este renglón, calculado al guardar. Incluye la hora extra que §6.3 carga a esa tarjeta. Nulo si falta precio o cantidad, y mientras la persona tenga una revisión `descanso_o_asueto` vigente, atendida o no. Con sueldo: salario ÷ 30 × parte |
 | `complemento_estimado` | numeric(14,2) | sí | Lo que de §4.4 le toca a este renglón, sin el tiempo perdido |
 | `novedad_id` | uuid | sí | La que lo paga; varias tarjetas por día comparten una |
 | `vigente` | boolean | no | |
@@ -636,12 +646,20 @@ null)`); índices `(asistencia_id)`, `(precio_de_labor_id) where precio_de_labor
 | `estado` | text | no | `pendiente` o `atendida` |
 | `atencion` | text | sí | `pagada_como_extra` o `pagada_aparte`. PL-ASU y PL-DIA-13 suman las suyas |
 | `atendida_en`, `atendida_por`, `motivo` | timestamptz, uuid, text | sí | Los tres juntos; motivo de 10 a 300 |
-| `novedad_id` | uuid | sí | La que nació al atenderla, si nació |
+| `novedad_id` | uuid | sí | La que la paga: nació al atenderla o ya existía. Nula solo mientras está pendiente |
 | `vigente` | boolean | no | Al corregir a la persona, la anterior deja de valer y nace otra |
 
-Restricciones: único parcial `revisiones_del_dia_unica (asistencia_id, causa) where vigente`; `revisiones_del_dia_atencion_completa`;
-`revisiones_del_dia_atencion_segun_causa` (`pagada_como_extra` solo con las dos primeras causas de horas); índice
+Restricciones: único parcial `revisiones_del_dia_unica (asistencia_id, causa) where vigente`; `revisiones_del_dia_atencion_completa` (atendida, con su
+atención, quién, cuándo, motivo y `novedad_id`; pendiente, sin ninguno); único parcial `revisiones_del_dia_novedad_unica (novedad_id) where vigente and
+novedad_id is not null`; `revisiones_del_dia_atencion_segun_causa` (`pagada_como_extra` solo con las dos primeras causas de horas); índice
 `revisiones_del_dia_pendientes_idx (empresa_id, dia_id) where vigente and estado = 'pendiente'`.
+
+**No se marca «Se pagó aparte» sin el pago.** Con `pagada_aparte`, `novedad_id` es obligatoria: una novedad de monto vigente, de la misma persona y sin
+usar en otra revisión. El `check` exige que haya una y el único que no se repita; que sea de monto, vigente y de esa persona está en otra tabla, así que lo
+revisan el caso de uso y `verificar_dia_de_cuadrilla` (§7.8), que corre también al anular una novedad: si no, bastaría anularla después para volver al mismo
+hueco. La que nace al atender lleva la revisión como documento de origen; si la persona tiene dos causas el
+mismo día, lleva dos novedades. Al corregir a la persona, la novedad que creó la revisión se anula con ella; la que ya
+existía queda libre para la nueva.
 
 Una tabla y no columnas en la asistencia: una persona puede tener dos causas el mismo día y cada una dice quién la atendió.
 
@@ -693,7 +711,7 @@ Todas las funciones: `security definer`, `search_path = pg_catalog, planilla, pg
 | `depurar_borradores_del_dia(dias integer)` | §7.6. Solo borra; devuelve cuántos |
 | `proteger_forma_de_labor` (antes de actualizar) | §5.2 |
 | `proteger_dia_de_cuadrilla`, `proteger_detalle_del_dia` (antes de actualizar) | Lo anulado o no vigente no revive (`dia_no_editable`); nada cambia si su novedad está en una planilla aprobada o pagada (`dia_en_planilla_cerrada`) |
-| `verificar_dia_de_cuadrilla` (diferido, al confirmar) | Las partes de una persona no pasan de su asistencia; ninguna novedad vigente de algo no vigente; cada renglón que debe pagarse tiene su novedad con la fecha, la cantidad y el precio que le tocan (§6.5), y el que espera algo **no** la tiene (`dia_sin_sus_novedades`); no hay jornada vigente de la misma cuadrilla, finca y fecha (`cuadrilla_con_dos_registros`) |
+| `verificar_dia_de_cuadrilla` (diferido, al confirmar) | Las partes de una persona no pasan de su asistencia; ninguna novedad vigente de algo no vigente; cada renglón que debe pagarse tiene su novedad con la fecha, la cantidad y el precio que le tocan (§6.5), y el que espera algo, o es de un asueto pagado aparte, **no** la tiene (`dia_sin_sus_novedades`); toda revisión atendida y vigente tiene su novedad vigente, de esa persona y, si se pagó aparte, de monto (`revision_sin_su_pago`; también se dispara al anular la novedad); no hay jornada vigente de la misma cuadrilla, finca y fecha (`cuadrilla_con_dos_registros`) |
 
 La revisión diferida es la última red contra lo que la RLS oculta: si al corregir hay una novedad de alguien que quien corrige ya no ve, la
 actualización afecta cero filas sin avisar, y este disparador detiene la transacción. No basta sola: a quien tiene sueldo o un pendiente no le nació
@@ -761,7 +779,7 @@ lo nuevo. A quien no cambió no se le toca nada.
 |---|---|
 | `PrepararDiaDeCuadrilla` | Todo lo de la pantalla en **una** petición: personas, propuesta, formas, lugares, borrador, lo ya registrado, si es asueto o descanso, si hay una jornada de PL-CU y la tira de la semana |
 | `AnularDiaDeCuadrilla` | Con motivo; se rechaza si alguna persona está en una planilla |
-| `AtenderRevisionDelDia` | Motivo y forma de atenderla (§7.5). Crea la novedad si se paga como extra. Pide `dias-de-cuadrilla.editar` y `planilla.montos.ver`. Quien atiende queda como interviniente |
+| `AtenderRevisionDelDia` | Motivo y forma de atenderla (§7.5). Con «Pagar como horas extra» crea la novedad de horas; con «Se pagó aparte» crea la de monto **en la misma transacción** (concepto y monto) o recibe la que ya existe (`novedadId`). Pide `dias-de-cuadrilla.editar` y `planilla.montos.ver`. Quien atiende queda como interviniente |
 | `MarcarSinTrabajo` | «No se le dio trabajo»: crea la novedad de §6.5. Mismos permisos |
 | `GuardarBorrador`, `DescartarBorrador` | Sin auditoría |
 | `ListarDias`, `ObtenerDia` | Con los pendientes. **Importes solo con `planilla.montos.ver`**; el precio de una labor, con ese o con `precios-de-labor.ver` |
@@ -871,12 +889,15 @@ Los que lee el caporal no usan palabras de oficina («complementaria», «borrad
 | `falta_el_lugar` | Falta decir dónde se hizo Deshije. |
 | `siembra_no_disponible` | «Papaya 2026» se cerró el 10 de enero. Elija otra o déjelo como trabajo general. — Desde PL-11c, una fecha anterior al cierre sí se admite |
 | `labor_no_es_de_campo` | «Limpieza de oficina» no se anota en una siembra. Déjela como trabajo general. |
+| `siembra_se_anota_en_cultivos` | Las labores de esta siembra se anotan en Cultivos. Déjela como trabajo general o avise a la oficina. |
 | `labor_sin_enlace_con_cultivos` | «Limpia» no está enlazada con Cultivos. Avise a la oficina, o anótela como trabajo general. |
 | `cultivos_apagado` | Esta labor es de una siembra y Cultivos está apagado. Actívelo para corregirla. |
 | `dias_por_completar` | No se puede calcular: faltan 2 precios, 1 cantidad y 1 persona sin labor. (Con la lista y su enlace.) |
 | `revisiones_sin_atender` | No se puede aprobar: falta revisar el trabajo en asueto de 12 personas. (Con la lista y su enlace.) |
+| `novedad_no_sirve_para_la_revision` | Esa novedad no sirve: debe ser un monto vigente de Juan Pérez que no pague otra revisión. |
+| `novedad_de_una_revision` | Esta novedad paga lo que la oficina revisó de Juan Pérez el 12 de enero. Corríjalo en El día de la cuadrilla. |
 | `precio_con_trabajo_anotado` | Ya hay trabajo anotado con el precio anterior hasta el 14 de enero. Ponga el precio nuevo desde el 15. |
-| `precio_baja_sin_motivo` | El precio baja de Q12.00 a Q10.00: escriba el motivo. |
+| `falta_motivo_de_la_rebaja` | El precio baja de Q12.00 a Q10.00: escriba el motivo. |
 | `motivo_de_correccion_requerido` | Este día lo anotó otra persona: escriba por qué lo cambia. |
 | `dia_fuera_de_alcance` | Este día tiene personas que usted no puede ver. Pida que lo corrija alguien con acceso a su grupo. |
 
@@ -938,6 +959,11 @@ existe) y PL-DIA-8a crea `cultivos.lugares_para_labores` con siembras y lotes. C
   aplicaciones vigentes pasan a la nueva **si es la misma siembra**; si la siembra cambió, no se mueven solas: se avisa cuáles revisar, porque su costo
   está en la otra.
 
+**Quién puede anotar en una siembra.** `cultivos.registrar_labores_del_dia` responde `siembra_se_anota_en_cultivos` si el origen no es `planilla`, si no hay
+`origen_desde` o si la fecha es anterior a ella. No basta que la pantalla deje de ofrecer siembras: una petición directa crearía labores sin costo en una empresa
+real. Se revisa al registrar una labor, también la que reemplaza a otra; `cambiarGente` y `retirar` siempre se admiten. Con el mismo criterio, `cultivos.lugares_para_labores` responde
+sin siembras.
+
 **Permiso:** la orden no exige `cultivos.labores.crear`; basta `planilla.dias-de-cuadrilla.crear`, y su descripción lo dice (aceptado por `seguridad`).
 Cultivos aplica la seguridad por fila del operador: una siembra que no ve no existe.
 
@@ -961,8 +987,12 @@ un cable cruza dos (CC-12); `trabajadores_de_labor_una_persona` (no jornalero y 
 null or dpi is null`). El DPI no debe llegar a quien tiene `cultivos.jornaleros.ver`.
 
 Se **relajan** solo para `planilla`: `labores_jornales_en_medios` y `labores_tarifa_de_jornales` (hoy, con jornales exige
-tarifa [C], `labores.tablas.ts:117-121`), y `trabajadores_de_labor_jornales_validos` (admite 0 en lo que se suma al día). `jornales` guarda la suma de
-partes, para que los reportes de jornales sigan leyendo lo mismo.
+tarifa [C], `labores.tablas.ts:117-121`), y `trabajadores_de_labor_jornales_validos` (hoy pide medios mayores que cero [C]; admite 0 en lo que se suma al
+día y cualquier parte).
+
+**Partes que se redondean.** `labores.jornales` y `trabajadores_de_labor.jornales` son `numeric(8,2)` [C]: 5 de 8 horas (0.625) queda en 0.63. `jornales` guarda
+la parte redondeada; en la labor, la suma exacta de las partes, redondeada una vez. Los reportes leen `coalesce(t.parte, t.jornales)` y redondean al final; si la labor no
+tiene detalle de trabajadores, siguen leyendo `l.jornales`, como hoy [C] (`consultas-de-reportes-de-campo.drizzle.ts:12`).
 
 **Privilegios.** `trabajadores_de_labor` pasa a `sin: ['delete']` y solo actualiza `vigente`. `labores` y `aplicaciones` siguen solo con su anulación; lo
 demás lo hacen dos funciones acotadas a la empresa y a la localidad visible, que solo tocan labores de origen `planilla`:
@@ -980,20 +1010,24 @@ se anota al corregir no incluye el estimado.
 
 ### 10.3 Una sola puerta de costo
 
-- **«De Planilla» queda bloqueada en toda empresa real hasta unir PL-11b y PL-11c.** `cultivos.jornales.origen` no se muestra (lo oculta CC-3) y la API rechaza el valor
-  `planilla`; solo lo escribe el guion de la demo, con la conexión del dueño de la base. Sin PL-11 no habría doble costo, pero **tampoco costo**: el
+- **«De Planilla» queda bloqueada en toda empresa real hasta unir PL-11b y PL-11c.** Ya lo hizo CU-JOR, con `niveles: []` [C]: también se ignora lo que se escriba en la
+  base. PL-DIA-8a cambia `cultivos.jornales.origen` a `niveles: ['instalacion']` y crea `cultivos.jornales.origen_desde` con el mismo nivel. Ninguna empresa lo ve ni lo puede
+  fijar; solo lo pone la instalación de la demo. Rige solo con Planilla activa. PL-11c lo pasa a `empresa`. La lista de configuración solo muestra lo de cuenta y empresa [C]
+  (`listar-variables-editables.ts`), así que no sale en ninguna pantalla. En `K/configuracion.prueba.ts` cambia el nivel esperado; que un `planilla` guardado en una empresa se ignore, y
+  la prueba de la API, siguen iguales. Sin PL-11 no habría doble costo, pero **tampoco costo**: el
   provisional de la cosecha tiene como tope el saldo del auxiliar [C] (`K/dominio/costo-provisional.ts:43-47`). Ejemplo del
   contador: Q100,000 presupuestados, de ellos Q45,000 de mano de obra, y 8,000 de 10,000 cajas cortadas. De lo demás van gastados Q44,000 (80 % de
   Q55,000): la fruta entra a bodega con Q44,000 en vez de Q80,000 y la ganancia sale Q36,000 más alta.
-- Al desbloquearse se muestra **solo con Planilla activa**, junto con `cultivos.jornales.origen_desde` (fecha, nivel empresa). Ambas pasan a auditadas. La
+- Al desbloquearse (PL-11c), las dos pasan a nivel `empresa`, se muestran **solo con Planilla activa** y quedan auditadas. Lo que la demo tenía por instalación deja de regir y se vuelve a
+  poner por empresa; si estaba en el archivo JSON, se quita antes, porque la aplicación no arranca con una clave que ya no admite ese nivel [C] (`archivo-de-instalacion.ts`). La
   fecha no puede ser anterior al día siguiente del último período aprobado sin costo asignado: lo aprobado antes nunca llegaría a la siembra.
-- Antes de esa fecha, el día no ofrece siembras y las labores se registran en Cultivos, como hoy. Desde esa fecha, el
+- Antes de esa fecha, el día no ofrece siembras, el servidor las rechaza (`siembra_se_anota_en_cultivos`, §10.1) y las labores se registran en Cultivos, como hoy. Desde esa fecha, el
   formulario de Cultivos no admite jornales («Los jornales se anotan en El día de la cuadrilla»), pero sí máquina y área, y
   el día sí ofrece siembras.
 - Una labor de Planilla no escribe en `costos_del_ciclo` ni publica `cultivos.jornales_devengados`.
 - **El cierre se impide desde PL-DIA-8b:** «A esta siembra le falta la mano de obra de 12 labores», mientras haya renglones pendientes (§10.4)
   o falte el séptimo de una semana con labores de esa siembra.
-- **En la demo,** la siembra que enseña **ganancia** lleva sus jornales con origen Cultivos. En las que usan esta pantalla, la rentabilidad dice «No
+- **En la demo,** la siembra que enseña **ganancia** lleva sus jornales con origen Cultivos, anotados antes de `origen_desde`, que es una sola para toda la instalación. En las que usan esta pantalla, la rentabilidad dice «No
   incluye la mano de obra anotada en El día de la cuadrilla».
 - No se anula desde Cultivos: «Esta labor se anotó en El día de la cuadrilla: corríjala allí.» Con esto ya no hace falta el
   aviso `cultivos.labor_por_anular` de `diseno-planilla.md` §4.2.
@@ -1016,18 +1050,20 @@ dos veces:
 | Respuesta de `planilla.costo_estimado_de_labores`, por labor | Cómo |
 |---|---|
 | `laborDelDiaId` | |
-| `salarialCentavos` | Pago directo + complemento + séptimo (la suma ÷ el divisor de la empresa; sin él para quien tiene sueldo) |
+| `salarialCentavos` | Pago directo pendiente + complementos (sin el tiempo que cortó la empresa) + séptimo (la suma ÷ el divisor de la empresa; sin él para quien tiene sueldo) |
 | `salarialConIgssCentavos` | La parte de quienes cotizan |
 | `bonificacionCentavos` | Mensual ÷ 30 × parte del día × (1 + 1 ÷ divisor); con sueldo, sin el descanso |
-| `renglonesPendientes`, `renglonesSinPrecio` | Conteos |
+| `renglonesPendientes`, `renglonesIncompletos` | Conteos: los que faltan de aprobar, y los que están sin precio o sin cantidad |
 
 Cultivos suma `salarial × factor_de_prestaciones + salarialConIgss × factor_de_cuotas_patronales`. **Si un factor está en 0**, dice «Faltan las cargas: póngalas en la
-configuración» y no da costo por caja. Con precio pendiente dice «sin precio», no Q0.00.
+configuración» y no da costo por caja. Con algún renglón incompleto dice «Faltan precios o cantidades en 2 labores», nunca Q0.00, y tampoco hay costo por caja.
+
+**Lo que no trae**, y la pantalla lo dice: las horas extra por revisar y el trabajo en asueto o descanso.
 
 - **Se pregunta y no se copia:** al completar un precio, el estimado queda al día sin otra orden.
 - **Lo pendiente se mide por renglón, no por labor.** Una labor se puede pagar en dos planillas (gente de dos grupos, o una complementaria). Hasta PL-11b, todo
   renglón está pendiente. Desde PL-11b, mientras su novedad no esté en una planilla aprobada o pagada; el de quien tiene sueldo, mientras no haya
-  recibo aprobado de ese período. La función devuelve **solo lo pendiente**, así el estimado baja a medida que entra el costo real.
+  recibo aprobado de ese período. Un renglón en asueto pagado aparte, que no tiene novedad propia, deja de estar pendiente cuando la de su revisión está en una planilla aprobada (§7.5). La función devuelve **solo lo pendiente**, así el estimado baja a medida que entra el costo real.
 - **Quién lo ve.** En la siembra, el total, con `cultivos.costos.ver`. **En la labor no se muestra:** con una sola persona sería su pago del día, y con
   varias a destajo saldría el de todas. Después podrá salir con `cultivos.costos.ver` **y** `planilla.montos.ver`; sin los dos la API responde `null`. La misma
   regla vale para el costo real de PL-11 y para `GET /cultivos/ciclos/:id/costos`.
@@ -1174,18 +1210,22 @@ roles. El caporal no recibe el de ver precios.
 
 | Clave | Valor por omisión | Niveles | Auditada | Qué hace |
 |---|---|---|---|---|
-| `planilla.minimo.complemento` | `destajo_y_horas`; pasa a `todos` si el dueño dice que sí (§18) | cuenta, empresa | Sí | `todos`, `destajo_y_horas` o `apagado` (§4.4). Apagarlo pide motivo y deja quién y cuándo |
+| `planilla.minimo.complemento` | `todos` (dueño, 2026-12-23) | cuenta, empresa | Sí | `todos`, `destajo_y_horas` o `apagado` (§4.4). Apagarlo pide motivo y deja quién y cuándo |
 | `planilla.minimo.piso_del_jornal` | `true` | cuenta, empresa | Sí | Quien tiene jornal pactado no gana menos por hacer una tarea, ir por hora o estar en una labor por día más barata. Apagarla deja aviso, motivo al aprobar y contingencia |
 | `planilla.dias.pago_por_lluvia` (PL-DIA-20) | `dia_completo` | cuenta, empresa | Sí | `dia_completo` o `lo_trabajado`, con motivo y el aviso que dicte el abogado |
 | `planilla.dias.sin_labor` | `avisar` | empresa, instalación | No | `avisar` o `impedir` guardar con presentes sin labor |
 | `planilla.dias.dias_de_borrador` | `15` | instalación | No | Cuándo se descarta un borrador |
 | `planilla.jornada.limite_semanal` (PL-DIA-13) | `48` | empresa, instalación | Sí | 44, 45 o 48 horas. El abogado confirma el predeterminado |
 
+**Nombres confirmados (2026-12-23):** `planilla.dias.pago_por_lluvia` y los tres valores de `planilla.minimo.complemento` (`todos`, `destajo_y_horas`, `apagado`) son los que dio
+el representante (§23), siguen `<modulo>.<grupo>.<nombre>` y no chocan con ninguna clave de hoy, de PL-CU ni de PL-MIN27 [C]. Cada valor lleva su etiqueta en
+`P/etiquetas-de-configuracion.ts`: la pantalla nunca muestra `destajo_y_horas`.
+
 Las tres de pago van por **cuenta y empresa** porque así lo decidió el dueño para el complemento (E1, 10), y manda la empresa. El patrón ya
 existe [C] (`K/configuracion-de-cosechas.ts:16`). **No** se configura: la cifra legal (una para toda la instalación, por fecha, y ninguna empresa la
 aplaza), el piso de la hora extra, el recargo de asueto y descanso, ni el pago del tiempo que corta la empresa.
 
-De Cultivos: `cultivos.jornales.origen`, `…origen_desde` (§10.3) y los dos factores de carga (§10.4). Se reutilizan de PL-CU
+De Cultivos: `cultivos.jornales.origen`, `…origen_desde` (solo por instalación hasta PL-11c, §10.3) y los dos factores de carga (§10.4). Se reutilizan de PL-CU
 `personas_de_otro_grupo`, `jornadas_en_otra_localidad`, `reparto_de_unidades`, `altas_con_jornadas_anteriores` y `dias_para_avisar_jornada_antigua`;
 `encargado_obligatorio` cambia a `false` (§6.1). **No** aplica `mixto_con_tareas`: aquí manda la labor (E10, 8a).
 
@@ -1222,13 +1262,14 @@ Orden obligatorio: primero corregir, después encender.
 2. **Reparto por línea** (E10, 7a). Tabla `planilla.repartos_de_linea`: `linea_id` (en cascada con la línea), `recibo_id`,
    `localidad_id`, `grupo_de_pago_id`, `tarjeta_id` null, `destino`, `localidad_de_destino_id`, `departamento_id` null,
    `modulo_de_rubro` null, `monto numeric(14,2)`; único `(linea_id, coalesce(tarjeta_id, uuid cero))`. `costos_de_recibo`
-   queda como su resumen, una fila por tarjeta.
+   queda como su resumen, una fila por tarjeta. Esa tabla ya tiene `labor_id` y `jornales`, que nadie llena [C] (`costos-de-recibo.tablas.ts:34-35`): PL-11a **quita `labor_id`**, con su índice
+   y su `check`, porque Planilla no puede apuntar a Cultivos, y usa `tarjeta_id` con llave a `tarjetas_del_dia`. `jornales` se queda, con la suma de partes de esa tarjeta.
 
 | Línea | Se reparte según |
 |---|---|
-| Jornal, hora, destajo, extra | Directo a su labor; el jornal compartido, por partes del día |
+| Jornal, hora, destajo, extra | Directo a su labor; el jornal compartido, por partes del día. Si la `dias` paga más que la suma de partes de sus renglones, la diferencia es tiempo perdido y va al destino de la persona: medio día en Limpia, cortado por lluvia, con jornal de Q130.00, son Q65.00 a la labor y Q65.00 al destino |
 | Sueldo | Importe del período ÷ días pagados × parte del día de cada tarjeta; el resto, al destino de la persona |
-| Complemento de una fecha | A la labor, hasta `base × parte trabajada` y según lo que faltó en cada una; lo demás es tiempo perdido (§4.4). Caso 11: Q13.18 y Q63.18 |
+| Complemento de una fecha | `perdidoMínimo` y `perdidoJornal` (§4.4) son tiempo perdido; lo demás, a la labor, según lo que faltó en cada una. Caso 11: Q13.18 y Q63.18. Caso 35: Q15.00 y Q65.00 |
 | Séptimo | Lo que cada labor ganó en **esa semana** |
 | Asueto | Lo ganado en la semana que dio su promedio |
 | Bonificación | Por día y, dentro del día, por lo ganado en cada labor. La del descanso sigue el reparto del séptimo; la del asueto, el del asueto |
@@ -1313,10 +1354,10 @@ valor por omisión que significa «como hoy».
 | Con | Cuidado |
 |---|---|
 | PL-CU | Requisito. Se amplían sus funciones. **Conviene que se una ya con `encargado_obligatorio` en `false`** y con los nombres de menú de §11.1 |
-| CU-CT-c y CU-5de | Unirlas antes: sus migraciones de Cultivos chocan entre sí |
-| Centros de costo | **PL-DIA-8a va antes que CC-7 y CC-8**, que amplían sus órdenes. Donde aquel dice «PL-DIA-8» son 8a y 8b. CC-8b (selector) va antes que PL-DIA-9b; CC-10a, después de PL-DIA-8b |
+| CU-CT-c | Unirla antes: reescribe el cierre de siembra y sus migraciones pasan a ir desde Cultivos `0065`. CU-5de y CU-9d ya están en `integracion-b` |
+| Centros de costo | **PL-DIA-8a va antes que CC-7 y CC-8**, que amplían sus órdenes. CC-8b (selector) va antes que PL-DIA-9b; CC-10a, después de PL-DIA-8b |
 | PL-MIN27 | Requisito para calcular enero de 2027 |
-| CC-3, MOD-VIS | CC-3 oculta `cultivos.jornales.origen`; se vuelve a mostrar en PL-11c |
+| CU-JOR, CC-3, MOD-VIS-2 | Ocultar `cultivos.jornales.origen` ya lo hizo CU-JOR; se vuelve a mostrar en PL-11c. MOD-VIS-2 toca menú y configuración de Cultivos: no se une a la vez que CC-3 |
 | PL-8b, PL-8f-B | Tocan descuentos, no lo devengado. Coinciden en `motor.ts` y en los conceptos de ley: unir de uno en uno |
 | «Asistencia» en Novedades | Se conserva para gente sin cuadrilla. Su texto dirá: «Si anota labores, use El día de la cuadrilla» |
 
@@ -1378,6 +1419,7 @@ del séptimo: 6. Jornada de 8 horas y sin asuetos, salvo que se diga. Cifras rec
 | 32 | Asueto del 1-1-2027 de quien va a destajo, sin semana anterior (PL-DIA-14) | **Q126.36**; hoy, cero |
 | 33 | Estimado de una semana al mínimo en 2027, factores 30.55 y 12.67 | Q758.16 + Q126.36 + bonificación Q58.33 + cuotas Q112.07 + prestaciones Q270.22 = **Q1,325.14** |
 | 34 | Persona con destino administración, en una siembra (PL-11b) | Gasto de administración Q0; transitoria Q0; todo en la siembra |
+| 35 | 2027: jornal de Q130, medio día por lluvia, Q50 a destajo | Con todo encendido, **Q130.00** (tiempo perdido Q63.18 + Q1.82); con el piso apagado, **Q128.18**; con los dos apagados, **Q115.00** |
 
 **De base y de punta a punta**
 
@@ -1394,6 +1436,10 @@ del séptimo: 6. Jornada de 8 horas y sin asuetos, salvo que se diga. Cifras rec
   traen precios, jornales o importes.
 - El costo estimado de una finca que el usuario no ve devuelve cero filas.
 - Una petición con medio día y sin causa se guarda como `empresa`.
+- «Se pagó aparte» sin novedad, con la de otra persona, con una anulada o con la de otra revisión: se rechaza. Anular después esa novedad, también. Al aprobarse la planilla que la paga, el
+  renglón deja de estar pendiente y la siembra se puede cerrar.
+- Con el origen en `cultivos`, o con una fecha anterior a `origen_desde`, una petición directa con siembra se rechaza y no queda labor en Cultivos.
+- 5 de 8 horas en ocho días: el reporte de jornales suma 5.00, no 5.04.
 - Corregir solo la gente conserva la labor y sus aplicaciones; cambiar el lote pasa las aplicaciones; cambiar la siembra avisa cuáles revisar.
 - Nadie de Planilla sale en «Jornales sin IGSS», y su DPI no está en Cultivos.
 - Si Cultivos rechaza la siembra, no queda nada guardado en Planilla.
@@ -1406,21 +1452,23 @@ Más los 12 casos de campo de E2 §6 y los 9 de E3.
 
 ## 18. Preguntas
 
-Las seis de la primera versión quedaron respondidas (§22 y §23). Siguen abiertas:
+Las seis de la primera versión quedaron respondidas (§22 y §23). **El dueño respondió el 2026-12-23 tres de los cuatro puntos que el representante le escaló** (queda la 2, la hoja real de un día) (estudio 11, «Escalar al dueño»): son las preguntas 1, 2, 3 y 10 de esta
+tabla. Ninguna frena el bloque 1. Siguen abiertas:
 
 | # | Para | Pregunta | Recomendación | ¿Frena? |
 |---|---|---|---|---|
-| 1 | **Dueño** | ¿El complemento cubre también a quien cobra **solo por jornal** con un jornal bajo el mínimo? Cambia lo que queda de P-12. Desde el 1 de enero, un jornal de Q119.21 queda Q7.15 por día debajo | Sí, encendido, y que cada empresa pueda apagarlo con motivo | No. El motor sale con los tres valores; si dice que sí, cambia el predeterminado |
+| 1 | Dueño | ¿El complemento cubre también a quien cobra **solo por jornal** con un jornal bajo el mínimo? | **Respondida (2026-12-23): sí.** El predeterminado es `todos`; cada empresa puede apagarlo con motivo | No |
 | 2 | **Dueño** | ¿Puede conseguir la hoja real de un día (bananera o el cuaderno de la finca) y un caporal por 20 minutos? ¿El sábado se trabaja medio día, y se paga medio o completo? | Sí, antes de cerrar PL-DIA-7b, tapando nombres y DPI | No |
-| 3 | **Dueño** | ¿La primera demo espera a cables y pantes? | Ver primero el bloque 1; cables y pantes, en una segunda vuelta | No: el bloque 1 hace falta en los dos casos |
+| 3 | Dueño | ¿La primera demo espera a cables y pantes? | **Respondida (2026-12-23): no.** Primero el bloque 1; cables y pantes, en una segunda vuelta, antes de enseñárselo a un bananero | No |
 | 4 | `abogado-laboral-guatemala` | Para PL-ASU: ¿cuál es el día de descanso cuando rota, y cómo se recarga el destajo? | El último día de su semana de trabajo o el séptimo trabajado, el que llegue primero. Lo producido más la mitad del promedio por hora | Solo a PL-ASU |
 | 5 | `abogado-laboral-guatemala` | Para PL-DIA-13 y 20: ¿límite semanal predeterminado, 48 o 44? ¿Qué debe decir el aviso de pagar solo lo trabajado por lluvia? ¿Qué puestos no tienen límite de jornada? | 48 con aviso | Solo a esos pasos |
 | 6 | `agronomo-guatemala` | ¿Ayuda la barra «28 presentes, igual que el sábado 9»? ¿El sábado es de medio día? | Sí a la barra. Lo confirma al revisar pantallas | No |
 | 7 | `contador-guatemala` | Cotejar el Acuerdo 244-2026 con el texto oficial antes del 1 de enero | PL-MIN27 se carga con la fuente «por cotejar» | No |
 | 8 | `contador-guatemala` | La novedad de monto con que la oficina paga aparte un asueto trabajado (demo), ¿con qué concepto va para que entre al IGSS y al séptimo? | Uno salarial extraordinario con base de IGSS; se reemplaza con PL-ASU | No: el guion no usa asuetos |
 | 9 | `seguridad` | «Enfermo o en el IGSS» en la pantalla del caporal: ¿se admite un dato de salud ahí? | No; el caporal marca «Faltó» o «Pidió permiso» y la oficina clasifica | No |
+| 10 | Dueño | ¿El plátano que dura más de 3 años viene propuesto como plantación? | **Respondida (2026-12-23): sí**, y cada empresa puede cambiarlo. Paso CU-PLAT, antes del primer cliente de plátano | No |
 
-La cuarta pregunta que el representante escaló, sobre el plátano, y la de «Cada uno en lo suyo» contra el mínimo de 3 personas son del documento de centros.
+La de «Cada uno en lo suyo» contra el mínimo de 3 personas, para `seguridad`, está en el documento de centros.
 
 ---
 
@@ -1431,19 +1479,19 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | Id | Qué | Lado | Depende de | Cuándo |
 |---|---|---|---|---|
 | PL-MIN27 | Cifras del salario mínimo de 2027, con la fuente «por cotejar» (en curso, fuera de este diseño) | Servidor | Ninguno | Demo, bloque 1 |
-| PL-DIA-1 | Motor: `precio`, `parte_del_dia`, `parte_garantizada` y `horas_ordinarias` en novedades; días que cuentan; concepto HORA_ORD; siembra de conceptos al calcular; `precio` oculto sin permiso. Casos 5 a 7, 13, 14, 17 y 18 | Servidor | PL-CU unido | Demo, bloque 1 |
-| PL-DIA-2a | Complementos al mínimo (tres valores) y al jornal por fecha, tiempo perdido por la empresa, complementaria. Casos 1 a 4, 9 a 11, 15, 16, 20 a 24 y 26 | Servidor | PL-DIA-1, PL-MIN27 | Demo, bloque 1 |
-| PL-DIA-2b | Piso de la hora extra para toda hora, avisos de complemento y jornal sin pagar con motivo y contingencia, y las dos variables. Casos 19 y 27 | Servidor | PL-DIA-2a | Demo, bloque 1 |
-| PL-DIA-3 | Labores, formas y precios: tablas, permisos, auditoría, funciones de «ya se usó» y reglas de rebaja; sin Excel | Servidor | PL-DIA-1 | Demo, bloque 1 |
-| PL-DIA-4 | Pantallas «Labores y precios», con «Precios que ya no alcanzan» y «hacen falta 11 cajas» | Cliente | PL-DIA-3 | Demo, bloque 1 |
-| PL-DIA-5a | Las seis tablas del día con sus funciones y disparadores; preparar y guardar, con causa por persona, horas extra, total del grupo y cruce con jornadas. Casos 25 y 28 | Servidor | PL-DIA-2a, PL-DIA-3 | Demo, bloque 1 |
-| PL-DIA-5b | Clave con contenido, borrador, alta de personas desde el día, pendientes (también la cantidad en blanco) y revisiones; bloqueo al calcular y aprobar; los dos papeles de intervinientes. Casos 29 a 31, sin el recargo | Servidor | PL-DIA-5a | Demo, bloque 1 |
+| PL-DIA-1 | **Hecho (2026-12-23), ver §19.2.** Motor: `precio`, `parte_del_dia`, `parte_garantizada` y `horas_ordinarias` en novedades; días que cuentan; concepto HORA_ORD; siembra de conceptos al calcular; `precio` oculto sin permiso. Casos 5 a 7, 13, 14, 17 y 18 | Servidor | PL-CU unido | Demo, bloque 1 |
+| PL-DIA-2a | **Hecho (2026-12-23), ver §19.3.** Complementos al mínimo (tres valores) y al jornal por fecha, tiempo perdido por la empresa, complementaria. Casos 1 a 4, 9 a 11, 15, 16, 20 a 24, 26 y 35 | Servidor | PL-DIA-1, PL-MIN27 | Demo, bloque 1 |
+| PL-DIA-2b | **Hecho (2026-12-23), ver §19.5.** Piso de la hora extra para toda hora, avisos de complemento y jornal sin pagar con motivo y contingencia, y las dos variables. Casos 19 y 27 | Servidor | PL-DIA-2a | Demo, bloque 1 |
+| PL-DIA-3 | **Hecho (2026-12-23), ver §19.4.** Labores, formas y precios: tablas, permisos, auditoría, funciones de «ya se usó» y reglas de rebaja; sin Excel | Servidor | PL-DIA-1 | Demo, bloque 1 |
+| PL-DIA-4 | **Hecho (2026-12-23), ver §19.5.** Pantallas «Labores y precios», con «Precios que ya no alcanzan» y «hacen falta 11 cajas» | Cliente | PL-DIA-3 | Demo, bloque 1 |
+| PL-DIA-5a (se une con 5b) | Las seis tablas del día con sus funciones y disparadores; preparar y guardar, con causa por persona, horas extra, total del grupo y cruce con jornadas. Casos 25 y 28 | Servidor | PL-DIA-2a, PL-DIA-3 | Demo, bloque 1 |
+| PL-DIA-5b (se une con 5a) | Clave con contenido, borrador, alta de personas desde el día, pendientes (también la cantidad en blanco) y revisiones; bloqueo al calcular y aprobar; los dos papeles de intervinientes. Casos 29 a 31, sin el recargo | Servidor | PL-DIA-5a | Demo, bloque 1 |
 | PL-DIA-6a | Corregir y anular, con las personas que no se ven y el motivo solo cuando toca | Servidor | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-6b | Completar precios pendientes, atender revisiones y «No se le dio trabajo» | Servidor | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-7a | Pantalla del día en celular y escritorio, sin Cultivos: quién vino, causa, horas de más, labores, «Total del grupo» y sumas | Cliente | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-7b | Envío, reintento, borrador, tira de la semana, corregir, alta de personas; pendientes y su atención en la planilla; precios pendientes; menú del caporal | Cliente | PL-DIA-4, PL-DIA-6a, PL-DIA-6b, PL-DIA-7a | Demo, bloque 1 |
-| PL-DIA-8a | Cultivos: columnas, orden de lugares (siembra y un lote), orden de registrar labores, cambiar gente conservando la labor, enlace de tipos de labor, reportes de jornales y DPI fuera | Servidor | PL-DIA-6a, CC-3, CU-CT-c, CU-5de | Demo, bloque 1 |
-| PL-DIA-8b | Costo estimado con cargas por renglón pendiente, «De Planilla» bloqueada en empresas reales, rechazo del cierre de siembra e impedimento al apagar Planilla. Caso 33 | Servidor | PL-DIA-8a | Demo, bloque 1 |
+| PL-DIA-8a | Cultivos: columnas, orden de lugares (siembra y un lote), orden de registrar labores, cambiar gente conservando la labor, enlace de tipos de labor, reportes de jornales y DPI fuera; «De Planilla» y su fecha solo por instalación, y el rechazo `siembra_se_anota_en_cultivos` | Servidor | PL-DIA-6a, CC-3, CU-CT-c, CU-5de | Demo, bloque 1 |
+| PL-DIA-8b | Costo estimado con cargas por renglón pendiente, rechazo del cierre de siembra e impedimento al apagar Planilla. Caso 33 | Servidor | PL-DIA-8a | Demo, bloque 1 |
 | PL-DIA-9 | Siembra y lote en la pantalla, entrada en el menú de Cultivos y las tres cifras de costo en la siembra | Cliente | PL-DIA-7b, PL-DIA-8b | Demo, bloque 1 |
 | PL-DIA-11 | Recibo con detalle por fecha y labor; horas en el libro de salarios. Primero en recortarse de la demo; obligatorio antes del cliente | Servidor | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-10 | Medición en celular, diez cuadrillas a la vez y revisión de pantallas por el agrónomo | Pruebas | PL-DIA-9 | Demo, bloque 1 |
@@ -1459,7 +1507,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-21 | Señales contra personas inventadas en la ficha de aprobación y borrado diario de borradores | Servidor y cliente | PL-DIA-5b | Cliente con Planilla |
 | PL-IGSS-MIN | Cuota mínima del IGSS por mes al preparar la declaración, a cargo del patrono y proporcional; con diseño propio y el acuerdo cotejado | Servidor y cliente | Dictamen del contador | Cliente con jornaleros afiliados |
 | PL-JC | Vincular jornaleros de Cultivos con trabajadores | Servidor y cliente | PL-DIA-8a | Cliente con Cultivos y Planilla |
-| PL-11a | Corregir las tres consultas; módulo de rubro por parte de costo; `repartos_de_linea` | Servidor | PL-DIA-8b | Cliente con Cultivos y Planilla |
+| PL-11a | Corregir las tres consultas; módulo de rubro por parte de costo; `repartos_de_linea`; `tarjeta_id` en lugar de `labor_id` en `costos_de_recibo` | Servidor | PL-DIA-8b, PL-DIA-11 | Cliente con Cultivos y Planilla |
 | PL-11b | Asignar y anular el costo en Cultivos, con trabajo común, formación y liberaciones; transitoria en cero. Casos 8, 11 y 34 | Servidor | PL-11a | Cliente con Cultivos y Planilla |
 | PL-11c | Trabajo que llega con la siembra cerrada, aviso de fin de mes, las tres salidas del 31 de diciembre y desbloqueo de «De Planilla» con su fecha | Servidor y cliente | PL-11b | Cliente con Cultivos y Planilla |
 | PL-DIA-16 | Excepciones de precio por siembra, lote y persona | Servidor y cliente | PL-DIA-9 | Después |
@@ -1469,7 +1517,219 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 **Si hay que recortar la demo, en este orden** (§23): PL-DIA-11 (se muestra el recibo de hoy); el costo por caja; y el bloque 2 completo, solo si el dueño lo acepta.
 **No se recortan** el motor, los complementos, el piso de la hora extra ni las causas por persona: sin ellos la propia demo paga mal.
 
-**Camino más largo:** PL-DIA-1 → 2a → 5a → 5b → 6a → 8a → 8b → 9 → 10. En paralelo: 3 y 4 con 2a y 2b; 6b, 7a y 7b con 6a y 8a.
+**PL-DIA-5a y PL-DIA-5b se unen juntas a `main`:** con 5a sola no hay revisiones, y un asueto se pagaría como día común.
+
+### 19.1 Lista única de pasos, por olas
+
+Es **la misma lista en los dos documentos** (este y `diseno-centros-de-costo.md`): si cambia, se cambia en ambos. Sale de la última lectura (estudio 12, D) y manda sobre
+cualquier otro orden escrito aquí. Los pasos de una misma ola van en paralelo sin compartir archivos, salvo lo anotado. Siempre se unen de uno en uno, porque chocan las migraciones y su índice,
+`modulo.ts` y `configuracion`.
+
+**Demo, bloque 1 (finca, comercio y oficina)**
+
+| Ola | Pasos | Cuidado |
+|---|---|---|
+| 0. Unir | PL-CU (con `encargado_obligatorio` en `false` y los nombres de menú), PL-MIN27, CU-CT-c | CU-CT-c reescribe el cierre de siembra: va antes de 8a y 8b. PL-MIN27 trae Planilla `0095`, que ya ocupó R-6: se renumera. CU-5de, CU-9d, CU-JOR y R-6 ya están en `integracion-b` |
+| 1 | **PL-DIA-1** · **CC-1** · **CC-3** | MOD-VIS-2 también toca menú y configuración de Cultivos: unir antes o después de CC-3, no a la vez |
+| 2 | **PL-DIA-2a** · **PL-DIA-3** · **CC-2** | 1, 2a y 2b tocan el motor: nunca a la vez |
+| 3 | **PL-DIA-2b** · **PL-DIA-4** · **PL-DIA-5a** · **PA-DIVa** | Unir 2b antes de 5b: las dos tocan aprobar la planilla |
+| 4 | **PL-DIA-5b** (se une con 5a) · **PA-DIVb** | CU-5dec toca la misma ficha de contrato que PA-DIVb |
+| 5 | **PL-DIA-6a** · **PL-DIA-6b** · **PL-DIA-7a** · **PL-DIA-11** (primera en recortarse) | 6a y 6b comparten rutas, controlador y repositorio del día: unir 6a primero |
+| 6 | **PL-DIA-7b** · **PL-DIA-8a** | Cliente y servidor |
+| 7 | **PL-DIA-8b** | Después de PA-DIVa: las dos tocan el cierre |
+| 8 | **PL-DIA-9** | |
+| 9 | **PL-DIA-10**: medir y revisar con el agrónomo | |
+
+**Camino más largo:** PL-CU → 1 → 2a → 5a → 5b → 6a → 8a → 8b → 9 → 10.
+
+**Demo, bloque 2 (bananera; segunda vuelta, decidido por el dueño el 2026-12-23)**
+
+| Orden | Pasos | Cuidado |
+|---|---|---|
+| 1 | **CC-4** | Puede adelantarse desde la ola 1: solo Parcelas |
+| 2 | **CC-5** · **CC-6** | CC-6 no a la vez que CC-3 ni PL-DIA-8a: misma tabla `tipos_de_labor` |
+| 3 | **CC-7** y luego **CC-8**, unidas juntas | Necesitan PL-DIA-8a; se hacen después de PL-DIA-8b, que toca lo mismo |
+| 4 | **CC-8b** · **CC-10a** | CC-10a necesita PL-DIA-8b |
+| 5 | **CC-10b** · **PL-DIA-9b** | 9b, después de PL-DIA-10 |
+
+**Obligatorio antes del primer cliente**
+
+| Para quién | Pasos |
+|---|---|
+| Todo cliente con Planilla | En serie, por el motor: PL-DIA-14 → PL-DIA-13 → PL-ASU → PL-DIA-20. PL-DIA-11, si se recortó. En paralelo: PL-DIA-12, 18 y 21. Uno tras otro, por la pantalla y los precios: PL-DIA-19 y 15 |
+| Con jornaleros afiliados | PL-IGSS-MIN |
+| Con Cultivos y Planilla | PL-JC. PL-11a → 11b → 11c (después de PL-DIA-11). CC-10c, tras la respuesta de `seguridad` |
+| Con Cultivos | CC-1b, CC-18, y CU-TXT al final, porque toca todos los textos |
+| Con cables o pantes | CC-4x · CC-14 · CC-9 → CC-11 (las dos tocan «Costo por centro») → CC-13. CC-12, después de CC-11 y antes del primer bananero |
+
+**Después:** PL-DIA-16, 17 y 22; CC-15 → CC-17; CC-16.
+
+### 19.2 PL-DIA-1, hecho (2026-12-23)
+
+Migraciones Planilla `0100` (columnas, reglas e índice de `novedades`) y `0101` (conceptos en las empresas que ya existen).
+
+**Decisiones**
+
+- `asistencia_del_dia_id` y `novedades_del_dia_validas` entran ya, **sin la llave**: la tabla a la que apunta nace en PL-DIA-5a.
+- Se siembran **los tres** conceptos de §4.3, no solo HORA_ORD, para que el caso 17 valga con `COMPL_MINIMO`. Los dos complementos no calculan nada hasta PL-DIA-2a.
+- El `_2` vale para todo concepto de ley, y lo mismo el nombre ocupado («Horas ordinarias 2»). Antes, un concepto propio con el código dejaba a la empresa sin el de ley.
+- Calcular siembra los conceptos en la misma transacción: si el cálculo falla, la siembra también se deshace y se repite la vez siguiente.
+- Los días que cuentan salen de `dominio/calculo/dias-por-fecha.ts`, que ya entrega por fecha `trabajada` y `cuenta`, lo que pide §4.4. El recibo guarda en
+  `dias_laborados` los que **cuentan**.
+- HORA_ORD no se admite ni se ofrece como «horas extra» en «Novedades».
+- Una novedad de origen `dia_de_cuadrilla` no se anula desde «Novedades» (`novedad_del_dia_de_cuadrilla`).
+- El precio sale en `null` sin `planilla.montos.ver` en las novedades y, como «valor», en los recibos; la auditoría ya era sensible con ese permiso. El Excel de
+  «Novedades» solo lleva montos y no tiene columna de precio.
+- Caso 14: el motor paga una novedad de un día. Juntar las tarjetas en esa novedad es de PL-DIA-5a (§6.5).
+
+**Pendientes para los pasos que siguen**
+
+- PL-DIA-2a: `minimoDiario` por novedad, los complementos y `complementos_ya_pagados`.
+- PL-DIA-5a: la llave de `asistencia_del_dia_id`, la fábrica de la novedad del día y `registrado_en_la_fecha` con las asistencias (hoy no cuenta
+  `horas_ordinarias` ni la parte de las tareas; nada las crea todavía).
+- PL-DIA-11: las horas del libro de salarios deben salir de las partes **trabajadas**; `dias_laborados` incluye lo que cortó la empresa.
+
+### 19.3 PL-DIA-2a, hecho (2026-12-23)
+
+Migraciones Planilla `0102` (`lineas_de_recibo.fecha` y `tiempo_perdido` con sus reglas) y `0103` (`planilla.complementos_ya_pagados`, declarada con las demás funciones).
+
+**Decisiones**
+
+- `planilla.minimo.complemento` (`todos` por omisión, `destajo_y_horas`, `apagado`) y `planilla.minimo.piso_del_jornal` (encendida), por **cuenta y empresa** y auditadas. La segunda entra ya, aunque
+  la fila de PL-DIA-2b hablaba de «las dos variables»: los casos 26 y 35 la necesitan.
+- **Con el complemento apagado y sin labores, nada cambia**: el piso del jornal se aplica a una fecha si el complemento no está apagado **o** si algo de la fecha nació de una labor (precio, parte u horas
+  ordinarias). Queda fuera un caso que §4.4 cubriría: complemento apagado, piso encendido y un mixto que solo hizo tareas anotadas en «Novedades».
+- **Con `todos` (predeterminado) el piso del jornal también cambia lo de hoy**: un mixto que solo hizo tareas cobra al menos su jornal.
+- Solo se completan fechas con trabajo pagado como **salario ordinario** (días, horas ordinarias o tareas).
+- La comparación «bajo el mínimo» del jornalero usa el mínimo de **la fecha de cada día** (antes, el del último día del período). El de sueldo, como estaba.
+- El promedio del asueto y el séptimo suman los complementos. En la complementaria, de una fecha sin novedades nuevas cuenta **lo pagado**, no lo recalculado; en una planilla ordinaria, los días previos se recalculan.
+- La complementaria cuenta solo los días que faltaban (lo de todas las novedades menos lo ya contado), para el día, la bonificación y el mínimo.
+- El salario diario equivalente del finiquito incluye los complementos.
+- HORA_ORD no se admite con cantidad fija en un puesto ni en una condición; su precio por hora sí.
+- Avisos nuevos: `complemento_ya_pagado` (con la fecha y la cifra) y `sin_minimo_para_la_fecha`.
+
+**Correcciones de la revisión (2026-12-23)**
+
+- **Lo ya pagado se compara por el total de la fecha** (mínimo más jornal): lo que sobra de un complemento cubre al otro, también en el tiempo perdido y en lo que queda sin pagar. Así una complementaria no
+  paga dos veces cuando antes se pagó como complemento al jornal y ahora parte es del mínimo (o al revés).
+- **Lo que ya paga la condición cuenta como ganado del día**: el sueldo de la condición (salario base por concepto ordinario sin valor propio) cuenta, por día, para el mínimo y para el jornal; los demás
+  montos ordinarios de la condición cuentan para el mínimo, pero **no rebajan el jornal pactado**. En la complementaria, de un día que ninguna planilla había contado la condición no pagó nada. No se
+  cuentan los porcentajes ni las fórmulas sobre otras líneas.
+
+**Validado por `contador-guatemala` (2026-12-23), con ajustes, programados en PL-DIA-2b.**
+
+- **Especie:** los alimentos que recibe el trabajador del campo, por su voluntad y a precio no mayor que su costo, son salario y cuentan para el mínimo de cada día (Constitución art. 102 d). Solo con
+  actividad agrícola en la condición de la fecha y con consentimiento vigente ese día. No rebajan el jornal pactado, que se registra en dinero. La vivienda y las demás ventajas no cuentan.
+- **Tope:** 30 % del salario ordinario **en dinero** del día, **antes** de complementos. Es política prudente del sistema: la Constitución permite el 30 % del salario total. El exceso no cuenta y se
+  avisa (`especie_sobre_el_tope`), sin descontarlo. La misma base se usa en el complemento, el aviso «bajo el mínimo» y la comparación para embargos.
+- **Monto fijo no proporcional:** se paga completo una vez por recibo, con el valor del último tramo. Para el complemento, ese valor pagado se divide entre los días del período, no entre los
+  trabajados. La parte de los días no trabajados no se usa para cubrir el mínimo de los demás.
+- **Regla general:** lo contado por la condición en un período nunca pasa de lo que el recibo paga por ella; la parte diaria se redondea hacia abajo.
+
+Cómo quedó programado: el divisor son los días nominales del período o, si tiene más de calendario (día 31 con mes comercial), esos; el monto mensual no cuenta más de lo que falta del mes; la especie
+de un recibo entero cuenta en proporción a los días desde el consentimiento, medidos solo dentro de los días en que el concepto estuvo asignado (un alta a mitad de período no la rebaja dos veces).
+
+Quedan, sin frenar: el **representante** confirma el 30 % sobre el dinero (no el literal) y que el exceso solo se avise (así quedó, como recomienda el contador); el **abogado**, si en el embargo quien fue
+completado justo al mínimo «gana el mínimo o menos» aunque reciba comida (así quedó) y si la comida cuenta el día de una labor no agrícola (PL-DIA-5a; mientras tanto, rige la actividad de la
+condición). **Paso propio por proponer** (hallazgo aparte del contador, con `abogado-laboral-guatemala`): un monto proporcional de la condición no paga el día de descanso; antes de ofrecer el pago
+mixto con sueldo mensual.
+
+**Pendientes para los pasos que siguen**
+
+- PL-DIA-2b (hecho, §19.5) guarda y avisa lo que quedó sin pagar (caso 16: Q39.21; caso 26: Q13.18), con motivo al aprobar y contingencia.
+- PL-DIA-5a: la actividad de cada labor para el mínimo (hoy, la de la condición de la fecha y el departamento de la localidad de la condición).
+- PL-DIA-11: el recibo en pantalla y en PDF todavía no muestra la fecha de cada complemento (sale una línea por día).
+- PL-11: `lineas_de_recibo.tiempo_perdido` separa el costo.
+
+### 19.4 PL-DIA-3, hecho (2026-12-23)
+
+Migraciones Planilla `0104` (las tres tablas) y `0105` (funciones, disparador, permisos y auditoría permanente). Rutas de §9.1 para
+`/labores`, `/labores/:id/formas` y `/precios-de-labor`, más `GET /precios-de-labor/que-no-alcanzan` (la lista de §5.3, con `precios-de-labor.ver`).
+
+**Decisiones**
+
+- Se escribió a mano con la forma de `puestos`: el generador trae Excel y pantallas, que aquí no van. Sin `labores.importar` ni `.exportar`: llegan con PL-DIA-18.
+- Las tres funciones de «ya se usó» (`forma_de_labor_en_uso`, `precio_de_labor_en_uso`, `ultimo_dia_con_precio`) ya existen y se llaman, pero responden «no» y
+  «nunca»: todavía no hay tablas del día. Las pruebas las sustituyen un momento para probar qué hace el sistema con la respuesta.
+- Una forma **con precios** tampoco cambia de forma, unidad ni «usa el jornal» (`forma_de_labor_con_precios`), aunque nadie la haya usado: el precio por caja
+  pasaría a ser por quintal.
+- Dos cambios de precio a la vez: la forma se toma (`for update`) antes de medirlos.
+- No se admite poner antes un precio mayor que el **siguiente** del mismo destino si ese no tiene motivo (`precio_posterior_menor`): lo
+  convertiría en una rebaja sin motivo. Al poner un general se revisa además el primer precio propio de cada finca, y anular un precio repite
+  la revisión.
+- Motivo y fecha del acuerdo se guardan solo en las rebajas. El motivo va de 10 a 300 letras.
+- La «forma nueva más barata que la que se inactivó» compara formas de la misma labor, forma y unidad, y vale para cada finca y fecha en que la nueva no
+  tenga un precio propio que rija. Un precio general se mide también contra los de finca de la inactivada, y a la inactivada se la mira desde hoy aunque el
+  precio nuevo se ponga hacia atrás.
+- Precio de finca frente a un alza general: ver la respuesta del representante al final. La auditoría guarda como `precioAnterior` el precio
+  comparado, con su fecha y si era general, y aparte los generales que no le llegan a la finca.
+- La unidad de una forma sustituida se compara sin tildes, como `core.nombre_normalizado`, y también cuentan las alzas que la inactivada
+  dejó cargadas para después.
+- La labor se toma siempre antes que la forma, en todos los casos de uso.
+- Sin `montos.ver` ni `precios-de-labor.ver`, poner y anular devuelven `precio: null`. El motivo de anulación pide al menos 10 letras.
+- Poner o anular el precio de una finca pide tenerla asignada (404 si no); el general no.
+- «Precios que ya no alcanzan» da una fila por precio corto, con el primer día en que lo es; revisa hoy, los cambios del mínimo y los inicios de cada precio.
+- El mínimo de un aviso es el de la actividad de la labor (o la predeterminada de la empresa) en la finca del precio; para el general, el mayor de las
+  fincas activas sin precio propio. Sin departamento o sin cifra no se avisa. Por hora se compara con 8 horas.
+- Precio a la vista con `montos.ver` o `precios-de-labor.ver`; sin ellos sale en `null`. El historial y la lista de cortos piden `precios-de-labor.ver`.
+- La medida es solo de las formas por día. El concepto debe ser de ingreso, salario ordinario, activo y de la forma de cálculo que toca.
+- Sin Cultivos no se admite `comun_del_campo` ni `m2_por_unidad`, no salen en la respuesta y al editar no se borra lo que ya había.
+
+**Pendientes para los pasos que siguen**
+
+- PL-DIA-5a: poner la consulta a las tres funciones (`CREATE OR REPLACE`, filtradas por `app.empresa_id`; `ultimo_dia_con_precio` sin finca mira las fincas
+  que usan el general) y la llave de las tarjetas a `formas_de_labor`, con su mensaje al eliminar. Guardar un día debe tomar la forma (`for share`) antes de
+  leer sus precios, para no cruzarse con un precio que entra a la vez.
+- PL-DIA-6b: completar los pendientes al poner un precio (§8.4), con su auditoría `corregir` y el conteo de renglones (hoy siempre 0).
+- PL-DIA-4: pantallas; la respuesta de poner un precio trae `avisos`.
+
+### 19.5 PL-DIA-2b, hecho (2026-12-23)
+
+Migración Planilla `0106` (`tiempo_perdido` no pasa del monto de su línea). Las dos variables (`planilla.minimo.complemento` y `…piso_del_jornal`) ya las declaró PL-DIA-2a.
+
+**Decisiones**
+
+- El piso de la hora extra vale para las novedades de horas (del día o de «Novedades») y para las horas extra fijas de la condición (estas, con el mínimo de la planilla). La línea anota como valor la
+  base que se usó; si sale del jornal o sueldo y no había precio escrito, queda sin valor, como antes. Sin precio, salario ni mínimo conocido, se sigue rechazando.
+- Sube lo que se pagaba: con un jornal de Q130, una hora extra de una labor a Q16 se paga sobre Q16.25 (la hora del jornal).
+- Lo que quedó sin pagar se avisa **por fecha** (`complemento_no_pagado`, `jornal_no_completado`), con la cifra en `monto` (solo la ve quien ve montos). El del jornal dice solo lo que pasa del mínimo,
+  para no contar dos veces (Q36.36 y Q3.64 en el caso 9 con todo apagado).
+- Sin mínimo cargado para la fecha se avisa también con el complemento apagado: sin la cifra no se sabe lo que faltó.
+- Al aprobar, los dos avisos piden el mismo motivo que «bajo el mínimo» (`planilla.aprobacion.exigir_motivo_bajo_minimo`) y cuentan en `recibosBajoElMinimo`.
+- Contingencia: los dos son `obligacion`. Una fila por persona con los días y el importe: de cada fecha rige lo que dijo la última planilla aprobada que la calculó (la ordinaria o complementaria que
+  tomó alguna novedad de la persona en esa fecha), que ya descuenta lo pagado antes; si no dejó aviso, la fecha sale del reporte. El finiquito no cuenta:
+  toma novedades de monto, pero no calcula días, y la deuda sigue en el reporte.
+- Al ajustar a mano una línea de complemento, el tiempo perdido baja hasta el monto nuevo (también con regla en la base). Subirlo de nuevo no lo recupera: lo hace recalcular.
+
+**Pendientes**
+
+- Bajar a mano un complemento no genera el aviso de lo no pagado; el promedio «bajo el mínimo» sí se vuelve a medir. Antes del primer cliente.
+- PL-DIA-13: la mitad del promedio por hora de quien va por tarea no está en este piso.
+
+### 19.5 PL-DIA-4, hecho (2026-12-23)
+
+`/planilla/labores` (administración, `planilla.labores.ver`) y la ficha `/planilla/labores/:laborId`. Sin migraciones.
+
+**Decisiones**
+
+- La labor se crea y se edita en una ventana; sus formas de pago y precios se manejan en la ficha. Al agregar una forma que lleva precio, se abre de una vez
+  «Poner precio».
+- «Precios que ya no alcanzan» va arriba de la lista (con `precios-de-labor.ver`), con «Poner precio» en cada fila, ya con la forma y la localidad.
+- La ventana del precio no pide motivo ni acuerdo hasta que el servidor responde `falta_motivo_de_la_rebaja`: el cliente no decide qué es una rebaja. Sus
+  rechazos quedan dentro de la ventana, tal cual, y sus avisos («hacen falta 11 cajas», el general que no le aplica, la rebaja sin acuerdo) se leen
+  antes de cerrarla con «Entendido».
+- El concepto no se pregunta: el servidor pone el de ley o conserva el que tenía. `m2_por_unidad` no se muestra y se conserva.
+- En pantalla se dice «localidad», porque sirve a cualquier rubro.
+- El servidor suma `preciosProximos` a cada forma (el siguiente precio ya cargado, general y por localidad): sin él, un precio puesto para enero se
+  veía como «Sin precio».
+
+**Pendientes**
+
+- PL-DIA-7b: «Precios pendientes», arriba de esta lista y en la planilla (no hay tablas del día todavía).
+- PL-DIA-9b: la cantidad por área (`m2_por_unidad`) en el formulario. PL-DIA-18: Excel.
+- Los mensajes de rebaja del servidor dicen «finca»; conviene que digan «localidad» (o que dependa del rubro).
+- La cuenta «hacen falta N» solo sale al poner el precio; la tarjeta de la forma no la repite.
+- Revisar las pantallas en el navegador y en celular (no se levantó la aplicación).
 
 ---
 
@@ -1478,9 +1738,8 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 - Solo se leyó código y documentos, y se recalcularon las cifras de §17 con un guion aparte. No se corrieron pruebas, `tsc` ni consultas a la base; lo marcado [D] hay que probarlo.
 - Los toques y minutos son cálculos del agrónomo. Se miden en PL-DIA-10.
 - PL-CU se leyó en su rama, sin unir: las líneas y los nombres pueden moverse.
-- `diseno-centros-de-costo.md` se corrigió a la vez que este. Se cotejaron su §7.1, §9, §10.1, §15 y §17 en la versión de las 11:29 del 2026-12-23: coinciden la orden de lugares, los
-  campos del costo estimado, el tope de 400 y las tres cifras. **Un solo punto por precisar allá:** dice «las tablas no cambian» en «Cada uno en lo suyo»; aquí la tarjeta suma `orden`
-  compartido y una marca, para volver a juntarlas en pantalla (§7.3).
+- `diseno-centros-de-costo.md` se corrigió a la vez que este, y la última lectura cotejó los dos: coinciden la orden de lugares, los campos del costo estimado y lo que no trae, el tope de 400,
+  las tablas de «Cada uno en lo suyo», la cantidad por área, las tres cifras y la lista de pasos.
 - Ni el Acuerdo 244-2026 ni los artículos citados se cotejaron con el texto oficial: **ninguna pantalla los cita**.
 - `diseno-planilla.md` §3.14 (reparto por jornales) y §4.2 (`jornales_del_periodo`, `labor_por_anular`) quedan reemplazados
   por §10 y §13 cuando este diseño se apruebe.
@@ -1516,7 +1775,7 @@ Numerados como en cada dictamen. Los que son solo del documento de centros no fi
 | Agrónomo 8: «Enfermo o en el IGSS» | **No se aplica.** Es un dato de salud; el representante lo dejó fuera hasta que lo vea `seguridad` |
 | Agrónomo 8: «código o apodo» | Solo el código: hoy no existe un campo de apodo |
 | Agrónomo 18: cambiar «ciclo» por «siembra» en todo Cultivos | Va en CU-TXT, de una sola vez. Aquí se muestra el nombre |
-| Abogado 2: complementos en toda fecha | El motor lo hace, pero sale en `destajo_y_horas`: cambiarlo es dinero y lo decide el dueño |
+| Abogado 2: complementos en toda fecha | El dueño lo aceptó el 2026-12-23: el predeterminado es `todos` |
 | Abogado 8: calcular desde la asistencia aunque no haya novedad | Se crea una novedad `dias` con el mínimo como precio. Da lo mismo (Q126.36, un día), y evita que el motor lea otra tabla y que una planilla tome a alguien sin nada que tomar |
 | Abogado 1: llevar el asueto a PL-DIA-1 | Paso propio, PL-ASU. En la demo queda pendiente, como él admite y el representante decidió |
 | Agrónomo 5: «las tablas no cambian» | Necesita una marca y compartir `orden`; sin eso, al volver a abrir se verían veinte tarjetas |
@@ -1527,6 +1786,17 @@ Numerados como en cada dictamen. Los que son solo del documento de centros no fi
 - El caso 3 usaba el 31 de diciembre, que es medio asueto. Cambió de fecha.
 - `trabajadores_de_labor` no admite actualizar ni borrar: conservar la labor al corregir exige una columna y dos funciones (§10.2).
 - Lo que cortó la empresa se paga aunque los complementos estén apagados; el texto anterior lo perdía (caso 26).
+
+**Última lectura (estudio 12), todo aplicado**
+
+| Punto | Dónde quedó |
+|---|---|
+| A1 tiempo perdido negativo | §4.4, §13, caso 35. Se precisa qué es «ya pagado» con el complemento apagado |
+| A2 «De Planilla» en la demo y rechazo del servidor | §2 (13), §9.2, §10.1, §10.3, §15.2, PL-DIA-8a. Se agregan qué pasa sin `origen_desde` y al llegar PL-11c |
+| A3 estimado igual en los dos | §10.4 |
+| A4 «Se pagó aparte» con su pago | §6.3, §6.7, §7.5, §7.8, §8.3, §9.2, §10.4. **Con un ajuste:** un `check` no mira otra tabla, así que él exige la novedad y el disparador revisa que sea de monto, vigente y de esa persona, también al anularla |
+| B1 a B5 | §7.4 y §10.4 · §10.2 · §19 · §13 · §13. **En B2 se agrega** que la regla de medios de `trabajadores_de_labor` también se relaja; sin eso, 0.63 no se podría guardar |
+| B6 y lista de pasos | Documento de centros · §19.1 |
 
 ---
 
@@ -1746,7 +2016,7 @@ No se recortan el motor de pago, los complementos, el piso de la hora extra ni l
 **1. ¿El complemento al salario mínimo cubre también a quien cobra solo por jornal, si su jornal está bajo el mínimo?**
 - *Por qué le toca:* es dinero y cambia lo que queda de P-12. Usted decidió pagar la diferencia en destajo y horas; para el jornal sigue vigente «avisar y pedir motivo». El abogado dice que la ley no distingue. Desde el 1 de enero, un jornal de Q119.21 queda Q7.15 por día debajo del mínimo agrícola del resto del país.
 - *Recomiendo:* **sí, encendido**, y que cada empresa pueda apagarlo con motivo, igual que lo ya decidido.
-- *Mientras responde, no se frena nada:* el motor se programa para los tres casos. `planilla.minimo.complemento` pasa a tener tres valores: `todos`, `destajo_y_horas` y `apagado`. Queda en `destajo_y_horas`, y el jornal bajo el mínimo conserva su aviso, su motivo y su contingencia. Si dice que sí, solo cambia el predeterminado. La demo usa jornales de Q126.36 o más, o de Q132.12 o más si la finca está en el departamento de Guatemala.
+- *Mientras responde, no se frena nada:* el motor se programa para los tres casos. `planilla.minimo.complemento` pasa a tener tres valores: `todos`, `destajo_y_horas` y `apagado`. **(El dueño respondió que sí el 2026-12-23: el predeterminado es `todos`.)** Antes de su respuesta: queda en `destajo_y_horas`, y el jornal bajo el mínimo conserva su aviso, su motivo y su contingencia. Si dice que sí, solo cambia el predeterminado. La demo usa jornales de Q126.36 o más, o de Q132.12 o más si la finca está en el departamento de Guatemala.
 
 **2. ¿Puede conseguir la hoja real de un día de una bananera (la del caporal y la de la empacadora) y a un caporal por 20 minutos?**
 - *Recomiendo:* sí, antes de cerrar PL-DIA-7, y tapando nombres y DPI. Si la bananera tarda, sirven una hoja del cuaderno de su papá y un caporal suyo.
@@ -1759,3 +2029,69 @@ No se recortan el motor de pago, los complementos, el piso de la hora extra ni l
 
 **4. Sin prisa: ¿el plátano que dura más de 3 años viene propuesto como plantación?** El contador lo recomienda (estudio 7), pero cambia su respuesta CU-P27, donde aceptó «ciclo productivo» para plátano.
 - *Recomiendo:* sí, antes del primer cliente de plátano. Cada empresa puede cambiarlo.
+
+---
+
+### Respuesta del representante del usuario (2026-12-23): precio de finca frente a un alza general (PL-DIA-3, §5.3 y L5)
+
+**Pregunta.** Un precio de finca que sube lo que hoy se paga ahí, pero es menor que un general ya cargado para después, ¿pide motivo o solo avisa? Y al revés: ¿se rechaza un general mayor cuando una finca ya tiene para después un precio propio menor y sin motivo?
+
+**Decisión.** Es rebaja si a esa finca se le paga menos de lo que ya se le paga **o de lo que alcanzaría a cobrar**. Se mira la línea de precios de cada finca: el general hasta su primer precio propio y, desde ahí, los propios.
+
+| Caso | Qué hace |
+|---|---|
+| Precio de finca que sube, menor que un general futuro que empieza el mismo día o después | Guarda **con aviso**, sin motivo; no es rebaja |
+| Precio de finca menor que el que regirá la víspera de su inicio | Pide motivo |
+| General mayor, y el primer precio propio de la finca empieza **después**, es menor y no tiene motivo | **Rechaza** (`precio_posterior_menor`) y no guarda nada |
+| General mayor, y la finca ya tiene precio propio menor desde ese día o antes | Guarda **con aviso** |
+| Anular un precio dejaría al siguiente como rebaja sin motivo | **Rechaza** |
+
+**Reglas**
+
+1. Precio con fecha futura: se compara con lo que rige para la finca **el día anterior** a su inicio. Si no rige nada, con las formas inactivadas que sustituye, como hasta ahora.
+2. Precio desde hoy o hacia atrás: se compara con lo que rige en su fecha y con los generales que empezaron después de ella, hasta hoy inclusive.
+3. Un general que empieza después de hoy, el mismo día del precio de finca o más tarde, no es referencia. Si es mayor y empieza antes del siguiente precio propio, solo se avisa.
+4. Al poner un general se revisa cada finca cuyo **primer** precio propio empieza después. Se rechaza si el general nuevo es el que regiría la víspera, el propio es menor y no tiene motivo. Si hay otro general en medio, cuenta ese.
+5. Entre precios del mismo destino, la revisión de `precio_posterior_menor` mira solo el **siguiente**, no cualquiera posterior.
+6. Al anular se repite la revisión sobre el precio que sigue en cada finca afectada, también cuando se anula un general.
+7. La auditoría guarda como `precioAnterior` el precio realmente comparado, con su fecha y si era general o de finca. El general futuro que no le llega a la finca se anota aparte.
+8. Se conserva el aviso de rebaja sin acuerdo firmado: el motivo que escribe la oficina no sustituye el acuerdo del trabajador.
+
+**Orden de escritura.** Con fechas futuras, el orden no cambia el resultado final. Un paso intermedio sí puede rechazarse si en ese momento crea una baja; se resuelve escribiendo antes el precio que falta. Única excepción, aceptada: un general que **ya empezó a regir** cuenta como referencia. Por eso, con fecha de hoy o anterior, poner primero el general y luego el de finca puede pedir motivo o rechazarse, y al revés solo avisar.
+
+**Mensajes.** Siempre dicen finca, precio, fecha y si es general. Si son varias fincas, se nombran todas.
+
+| Caso | Texto |
+|---|---|
+| Falta el motivo | «Sur baja de Q15.00 (precio general desde el 01/01/2027) a Q12.00 desde el 15/01/2027: escriba el motivo de la rebaja (de 10 a 300 letras).» |
+| Aviso al poner el de finca | «Sur queda en Q12.00: el precio general de Q15.00 desde el 01/01/2027 no le aplicará. Si ya se lo ofreció a esa gente o hace el mismo trabajo que las demás fincas, revíselo.» |
+| Aviso al poner el general | «Este precio general no cambia el de Sur, que tiene uno propio de Q12.00 desde el 23/12/2026.» |
+| Rechazo del general | «Con este precio general, Sur bajaría de Q15.00 a Q12.00 el 15/01/2027, y ese precio no tiene motivo. Si Sur no va a cobrar Q15.00, póngale antes su precio propio desde el 01/01/2027. Si sí lo va a cobrar, anule el de Q12.00, ponga el general y vuelva a poner el de Sur con su motivo.» |
+| Rechazo al anular | «Si anula este precio, Sur bajaría de Q15.00 (precio general desde el 01/01/2027) a Q13.00 el 15/01/2027, y ese precio no tiene motivo. Anule primero el de Q13.00 y, después de anular este, vuelva a ponerlo con su motivo.» |
+| Rebaja hacia atrás | «Sur ya tiene Q15.00 (precio general desde el 23/12/2026): solo se baja desde hoy en adelante.» |
+
+A quien no tiene asignada la finca se le dice «una finca que usted no tiene asignada», sin nombre ni precio, y que pida el cambio a quien la tenga. Los montos salen solo con `montos.ver` o `precios-de-labor.ver`.
+
+**Por qué.**
+- L5 pide motivo cuando se baja. Pasar de Q10 a Q12 no es bajar, y anotarlo como rebaja dejaría una constancia falsa que se puede usar contra la empresa.
+- Aceptar el general en el orden inverso dejaría una rebaja real sin constancia.
+- Criterio del dueño: aviso cuando el riesgo es bajo, bloqueo cuando se rompe un control.
+
+**Sin interruptor por empresa.** Es la definición de rebaja, no una práctica que cambie entre empresas, y apagar el rechazo sería apagar L5. El dueño puede cambiarlo después.
+
+**Resumen del dictamen** (abogado-laboral-guatemala, 2026-12-23: correcto con ajustes)
+- **Ley:** las retribuciones no se alteran fundamental o permanentemente sin acuerdo expreso o autorización del Ministerio de Trabajo (CT art. 20). La falta del contrato hace presumir cierto lo que diga el trabajador, salvo prueba en contrario (art. 30). A trabajo igual, salario igual en la misma empresa (art. 89). Ni motivo ni acuerdo validan un pago bajo el mínimo (arts. 12 y 103).
+- **Opinión:** un precio futuro solo cargado en el sistema, sin comunicarlo, no es todavía condición de trabajo. Si ya se ofreció, puede reclamarse; por eso el aviso lo menciona. Aplicar el art. 89 entre fincas también es opinión.
+- **Pendiente:** cotejar las citas con el texto oficial vigente; se leyeron extractos de una edición anotada de 2008.
+
+**Pruebas que se piden**
+- Las del dictamen, con estos cambios: `precios-por-finca.prueba.ts:125` pasa a aviso con Q10 como anterior; `:149` pasa a aviso y se agrega Sur Q8, que sí pide motivo.
+- Una de API para el rechazo del general, con código, mensaje y datos.
+- Anular un precio de finca y anular un general, cuando cada uno deja una rebaja sin motivo.
+- El mensaje sin permiso de montos y con una finca no asignada.
+- Permutaciones con fechas futuras: (a) ningún orden termina con una baja sin motivo; (b) un juego sin bajas llega en todos los órdenes a las mismas filas vigentes, con motivo nulo, **reintentando lo rechazado**. No se exige que cada escritura se acepte a la primera. Ejemplo: general Q10 vigente, general Q15 desde el 5-ene, Sur Q11 desde el 1-ene y Sur Q13 desde el 15-ene.
+- Un precio posterior que no es el siguiente no causa rechazo: general Q12 con motivo desde el 5-ene y Q13 desde el 10-ene, y se agrega Q15 desde el 1-ene.
+
+**Cambios en este documento:** §5.3 («Qué es bajar») y §19.4 (lo de `precio_posterior_menor` y lo del general que le taparía, que deja de estar por confirmar). Sin tablas ni columnas nuevas. Entra en PL-DIA-3, antes de unir.
+
+**Estado:** decidida; no se escala.

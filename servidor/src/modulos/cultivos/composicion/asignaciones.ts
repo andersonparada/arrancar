@@ -1,5 +1,6 @@
 import '../../core/contratos/bancos-movimientos-ligados.contratos.js';
-import { movimientosConAsignaciones } from '../infraestructura/persistencia/movimientos-ligados.consulta.js';
+import { movimientosLigadosACostos } from '../dominio/ligas-de-asignaciones.js';
+import { asignacionesDeLosMovimientos } from '../infraestructura/persistencia/movimientos-ligados.consulta.js';
 import '../../core/contratos/bancos.contratos.js';
 import '../../core/contratos/cultivos.contratos.js';
 import '../../core/contratos/libro-de-compras.contratos.js';
@@ -80,17 +81,10 @@ export function escucharAvisosDeOrigenes(dependencias: DependenciasDeAsignacione
   responderMovimientosConAsignaciones();
 }
 
-/**
- * Lo que Bancos no debe ofrecer de un movimiento con costos asignados (lo que rechaza el aviso de arriba y, con el
- * módulo apagado, la base). `desmarcar` no toca lo asignado.
- */
+/** Con qué costos está ligado un movimiento, para que Bancos no ofrezca lo que aquí o en la base se rechaza. */
 function responderMovimientosConAsignaciones(): void {
   mediador.responder('cultivos', 'bancos.movimientos_ligados', async ({ movimientoIds }) =>
-    (await movimientosConAsignaciones(movimientoIds)).map((movimientoId) => ({
-      movimientoId,
-      impide: ['anular', 'corregir', 'eliminar', 'reclasificar'] as const,
-      liga: { modulo: 'cultivos', clase: 'costos', situacion: 'vigente', documentos: [] } as const,
-    })),
+    movimientosLigadosACostos(await asignacionesDeLosMovimientos(movimientoIds)),
   );
 }
 

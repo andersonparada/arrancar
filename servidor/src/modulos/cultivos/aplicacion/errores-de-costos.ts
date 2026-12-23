@@ -35,3 +35,12 @@ export class SinPermisoParaCargarSaldoInicial extends AccesoDenegado {
     super('Cargar el costo acumulado de un ciclo al corte pide el permiso de cargar saldos iniciales.');
   }
 }
+
+/** Poner la unidad a una labor que ya existe es editarla. */
+export class SinPermisoParaPonerUnidad extends AccesoDenegado {
+  override readonly codigo = 'sin_permiso_para_poner_unidad';
+
+  constructor() {
+    super('Para ponerle unidad a una labor que ya existe necesita permiso para editar tipos de labor.');
+  }
+}

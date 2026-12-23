@@ -115,5 +115,11 @@ export const VENTANAS_PLANILLA = {
     nueva: 'Anotar jornada',
     repartir: 'Repartir la jornada',
   },
+  labores: {
+    titulo: 'Labores y precios',
+    descripcion: 'El precio es solo salario. El séptimo día y la bonificación se suman aparte.',
+    nuevo: 'Nueva labor',
+    editar: 'Editar labor',
+  },
   // generador: ventanas
 } as const;

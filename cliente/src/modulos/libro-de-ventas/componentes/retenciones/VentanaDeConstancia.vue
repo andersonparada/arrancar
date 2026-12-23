@@ -2,18 +2,16 @@
 import { computed, ref, useId } from 'vue';
 import { TriangleAlert } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
-import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { opcionesDePeriodo } from '../../composables/documentos/filtros-de-documentos';
 import {
-  MAXIMO_DEL_MOTIVO_DEL_PERIODO,
   MAXIMO_DEL_NUMERO_DE_CONSTANCIA,
   type EdicionDeConstancia,
 } from '../../composables/retenciones/edicion-de-constancia';
 import { textoDeCantidad } from '../../composables/retenciones/datos-de-retenciones';
 import { IMPUESTOS, VENTANA_DE_CONSTANCIA as textos } from '../../textos-de-retenciones';
+import OpcionesDelMes from './OpcionesDelMes.vue';
 
 /** Registrar la constancia de las retenciones marcadas, con su archivo si ya lo tiene a mano. */
 const props = defineProps<{
@@ -31,12 +29,6 @@ const edicion = defineModel<EdicionDeConstancia>({ required: true });
 const formulario = 'form-constancia';
 const idDelArchivo = useId();
 const selector = ref<HTMLInputElement | null>(null);
-const periodos = computed(() =>
-  opcionesDePeriodo(new Date(), edicion.value.periodo).filter((opcion) => opcion.valor !== ''),
-);
-const textoDelPeriodo = computed(() =>
-  edicion.value.impuesto === 'iva' ? textos.periodoAplicaIva : textos.periodoAplicaIsr,
-);
 const resumen = computed(
   () =>
     `${textoDeCantidad(edicion.value.retenciones.length, 'retención', 'retenciones')} de ${IMPUESTOS[edicion.value.impuesto]} ` +
@@ -87,40 +79,10 @@ function alElegirArchivo(): void {
         </span>
       </p>
 
-      <div class="space-y-2">
-        <p class="text-sm text-tierra-600 dark:text-tierra-300">{{ textoDelPeriodo }}</p>
-        <p
-          v-if="edicion.eligePeriodo"
-          class="rounded-lg bg-trigo-300/40 p-3 text-sm text-tierra-800 dark:bg-trigo-500/20 dark:text-trigo-300"
-          role="status"
-        >
-          {{ textos.periodoDeclarado }}
-        </p>
-        <BotonBase v-if="!edicion.eligePeriodo" variante="fantasma" pequeno @click="edicion.eligePeriodo = true">
-          {{ textos.elegirOtro }}
-        </BotonBase>
-        <template v-else>
-          <CampoSelector
-            v-model="edicion.periodo"
-            :etiqueta="textos.periodo"
-            requerido
-            :opciones="[{ valor: '', texto: 'Escoja el mes' }, ...periodos]"
-            :error="errores.periodoDeAplicacion"
-          />
-          <CampoTexto
-            v-model="edicion.motivoDelPeriodo"
-            :etiqueta="textos.motivoDelPeriodo"
-            requerido
-            multilinea
-            contar
-            :longitud-maxima="MAXIMO_DEL_MOTIVO_DEL_PERIODO"
-            :error="errores.motivoDelPeriodo"
-          />
-          <BotonBase variante="fantasma" pequeno @click="edicion.eligePeriodo = false">
-            {{ textos.usarElPropuesto }}
-          </BotonBase>
-        </template>
-      </div>
+      <p v-if="edicion.impuesto === 'isr'" class="text-sm text-tierra-600 dark:text-tierra-300">
+        {{ textos.periodoAplicaIsr }}
+      </p>
+      <OpcionesDelMes v-else v-model="edicion" :errores="errores" />
 
       <div class="flex flex-col gap-1.5">
         <label :for="idDelArchivo" class="text-sm font-medium text-tierra-700 dark:text-tierra-200">

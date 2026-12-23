@@ -5,12 +5,13 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import CamposDePerdida from '../componentes/perdidas/CamposDePerdida.vue';
 import PerdidaRegistrada from '../componentes/perdidas/PerdidaRegistrada.vue';
+import VentanaDeActaDePerdida from '../componentes/perdidas/VentanaDeActaDePerdida.vue';
 import { usarRegistroDePerdida } from '../composables/perdidas/usar-registro-de-perdida';
 import { VENTANAS_CULTIVOS } from '../textos';
 
 const ventana = VENTANAS_CULTIVOS.registrarPerdida;
 const registro = usarRegistroDePerdida();
-const { registrada, enviando, errores } = registro;
+const { registrada, enviando, errores, acta } = registro;
 const router = useRouter();
 const sesion = usarSesion();
 const campo = { texto: 'Volver a Campo', ruta: { name: 'cultivos.campo' } };
@@ -30,6 +31,7 @@ const volverACampo = () => router.push(campo.ruta);
       @otra="registro.otra"
       @ir-a-la-lista="irALaLista"
       @volver-a-campo="volverACampo"
+      @adjuntar="registrada && acta.abrir(registrada)"
     />
     <form v-else class="space-y-5" novalidate @submit.prevent="registro.guardar">
       <CamposDePerdida :registro="registro" />
@@ -41,5 +43,12 @@ const volverACampo = () => router.push(campo.ruta);
         <BotonBase variante="secundario" @click="irALaLista">Cancelar</BotonBase>
       </div>
     </form>
+    <VentanaDeActaDePerdida
+      v-model="acta.edicion.value"
+      :errores="acta.errores.value"
+      :enviando="acta.enviando.value"
+      @cerrar="acta.cerrar"
+      @guardar="acta.guardar"
+    />
   </div>
 </template>

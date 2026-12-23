@@ -10,14 +10,16 @@ import type {
 } from '../../puertos/puertos-del-efectivo-directo.js';
 
 /**
- * Saldo anterior + cobrado − anulado de recibos anteriores − devuelto en efectivo + devoluciones anteriores anuladas
- * − depositado + depósitos anteriores anulados = «Valores por depositar» a la fecha. Si no cierra, la diferencia se ve.
+ * Saldo anterior + cobrado − anulado y rechazado de recibos anteriores − devuelto en efectivo + devoluciones anteriores
+ * anuladas − depositado + depósitos anteriores anulados = «Valores por depositar» a la fecha. Si no cierra, la diferencia se ve.
  */
 export interface CuadreDeValoresDto {
   saldoAnterior: string;
   cobrado: string;
   /** Efectivo y cheques de recibos anteriores al período anulados dentro de él. */
   anuladoDeRecibosAnteriores: string;
+  /** Cheques de recibos anteriores rechazados dentro del período que seguían por depositar. */
+  rechazadoDeRecibosAnteriores: string;
   devueltoEnEfectivo: string;
   devolucionesAnterioresAnuladas: string;
   /** Desde los depósitos, por el monto de los recibos ligados. */
@@ -33,15 +35,18 @@ export interface DatosDelCuadre {
   movimientos: MovimientosDelEfectivoDirecto;
   cobradoCentavos: number;
   anuladoCentavos: number;
+  rechazadoCentavos: number;
 }
 
-export function cuadreDe({ antes, alFinal, movimientos, cobradoCentavos, anuladoCentavos }: DatosDelCuadre) {
+export function cuadreDe({ antes, alFinal, movimientos, ...datos }: DatosDelCuadre) {
+  const { cobradoCentavos, anuladoCentavos, rechazadoCentavos } = datos;
   const { depositadoCentavos, depositosAnterioresAnuladosCentavos } = movimientos;
   const { devueltoCentavos, devolucionesAnterioresAnuladasCentavos } = movimientos;
   const esperado =
     antes.porDepositarCentavos +
     cobradoCentavos -
     anuladoCentavos -
+    rechazadoCentavos -
     devueltoCentavos +
     devolucionesAnterioresAnuladasCentavos -
     depositadoCentavos +
@@ -50,6 +55,7 @@ export function cuadreDe({ antes, alFinal, movimientos, cobradoCentavos, anulado
     saldoAnterior: deCentavos(antes.porDepositarCentavos),
     cobrado: deCentavos(cobradoCentavos),
     anuladoDeRecibosAnteriores: deCentavos(anuladoCentavos),
+    rechazadoDeRecibosAnteriores: deCentavos(rechazadoCentavos),
     devueltoEnEfectivo: deCentavos(devueltoCentavos),
     devolucionesAnterioresAnuladas: deCentavos(devolucionesAnterioresAnuladasCentavos),
     depositado: deCentavos(depositadoCentavos),

@@ -12,10 +12,10 @@ import {
   montosDe,
   pendientesDe,
   ultimosArqueosDe,
-  usoDe,
   valesAbiertosDe,
   valesMasViejosDe,
 } from './cifras-de-fondos.drizzle.js';
+import { usosDe } from './usos-de-fondos.drizzle.js';
 import { fondos } from './fondos.tablas.js';
 import { aFondo } from './repositorio-de-fondos.drizzle.js';
 
@@ -95,7 +95,7 @@ export class ConsultasDeFondosDrizzle implements ConsultasDeFondos {
   }
 
   usoDelFondo(id: string): Promise<UsoDelFondo> {
-    return usoDe(id);
+    return usosDe([id]).then((usos) => usos.get(id)!);
   }
 
   private async nombresDeLocalidad(ids: readonly string[]): Promise<Map<string, string>> {

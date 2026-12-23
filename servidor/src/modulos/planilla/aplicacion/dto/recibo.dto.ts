@@ -41,6 +41,10 @@ export interface LineaDeReciboDto {
   /** Préstamo de tercero u otro voluntario sin monto total: la ventana de ajuste pide confirmar el saldo con el acreedor. */
   sinSaldoConocido?: boolean;
   semanaDesde: string | null;
+  /** La fecha trabajada que completa; solo la llevan los dos complementos. */
+  fecha: string | null;
+  /** De un complemento, lo que se paga porque la empresa cortó el día; `null` sin permiso de montos. */
+  tiempoPerdido: string | null;
   /** Primer día del período de aguinaldo o Bono 14 que paga la línea. */
   periodoDePrestacion: string | null;
   /** Solo en los embargos del finiquito: lo que tomaron de cada fuente (texto con dos decimales); `null` sin permiso. */
@@ -156,7 +160,14 @@ const DINERO_DEL_RECIBO = [
   'provisiones',
 ] as const;
 
-const DINERO_DE_LA_LINEA = ['base', 'monto', 'pendienteNoDescontado', 'montoAjustado', 'valor'] as const;
+const DINERO_DE_LA_LINEA = [
+  'base',
+  'monto',
+  'pendienteNoDescontado',
+  'montoAjustado',
+  'valor',
+  'tiempoPerdido',
+] as const;
 
 /** El único lugar donde se decide qué cifras de un recibo ve cada quien: sin `montos.ver`, el dinero sale en `null`. */
 export function proyectarMontosDeRecibo(recibo: ReciboDto, vista: VistaDeMontos): ReciboDto {

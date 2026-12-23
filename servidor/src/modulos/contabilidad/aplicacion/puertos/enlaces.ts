@@ -7,6 +7,8 @@ import type { EnlaceDto } from '../dto/enlace.dto.js';
 export interface RepositorioEnlaces {
   buscar(id: EnlaceId): Promise<Enlace | null>;
   /** El enlace del rol con esa llave (nula = el del rol sin llave), bloqueado hasta el fin de la transacción. */
+  /** Los roles que ya usan la cuenta. */
+  rolesDeLaCuenta(cuentaId: string): Promise<RolDeCuenta[]>;
   buscarParaCambiar(rol: RolDeCuenta, llave: string | null): Promise<Enlace | null>;
   /** El enlace por su id, bloqueado hasta el fin de la transacción: quien lo quita audita lo que de verdad borra. */
   buscarParaQuitar(id: EnlaceId): Promise<Enlace | null>;

@@ -5,7 +5,7 @@ import { configuracion } from '../../../core/configuracion/contexto.js';
 import { bodegas } from '../../../inventarios/infraestructura/persistencia/bodegas.tablas.js';
 import { lotes } from '../../../inventarios/infraestructura/persistencia/lotes.tablas.js';
 import { movimientos } from '../../../inventarios/infraestructura/persistencia/movimientos.tablas.js';
-import { existenciasDelMostrador } from './existencias-del-mostrador.drizzle.js';
+import { existenciasDeArticulos, existenciasDelMostrador } from './existencias-del-mostrador.drizzle.js';
 import type {
   LecturasDeInventarios,
   LoteDeVenta,
@@ -27,6 +27,8 @@ export class LecturasDeInventariosDrizzle implements LecturasDeInventarios {
   }
 
   existenciasParaVender = existenciasDelMostrador;
+
+  existenciasDe = existenciasDeArticulos;
 
   async lotes(ids: readonly string[]): Promise<LoteDeVenta[]> {
     return transaccionEnCurso()

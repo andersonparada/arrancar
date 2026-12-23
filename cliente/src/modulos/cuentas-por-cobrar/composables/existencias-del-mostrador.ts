@@ -77,7 +77,16 @@ function bloqueoPorLotes(
   if (producto.tipo === 'combo') return COMBO_CON_LOTES;
   const { lotes } = conLotes[0]!;
   if (lotes.length === 0) return 'No hay lotes con existencia.';
-  return lotesVigentes(lotes, existencias.hoy).length === 0 ? SOLO_QUEDA_VENCIDO : null;
+  const soloVencidos = lotesVigentes(lotes, existencias.hoy).length === 0;
+  return soloVencidos && existencias.loteVencido !== 'autorizar' ? SOLO_QUEDA_VENCIDO : null;
+}
+
+/** Con `autorizar`: lo único que queda de algún artículo con lotes está vencido. */
+function soloHayVencidos(requisitos: Requisito[], existencias: ExistenciasDelMostrador): boolean {
+  return requisitos.some((r) => {
+    const articulo = articuloDe(existencias, r.articuloId);
+    return !!articulo?.manejaLotes && articulo.lotes.length > 0 && hayDe(existencias, r.articuloId) === 0;
+  });
 }
 
 interface Contexto {
@@ -89,7 +98,9 @@ interface Contexto {
 
 /** «12 lb disponibles», o para un combo cuántos combos alcanzan. */
 function estadoPorExistencia({ producto, requisitos, existencias, esPedido }: Contexto): EstadoDeProducto {
-  const alcanza = Math.min(...requisitos.map((r) => hayDe(existencias, r.articuloId) / r.porUnidad));
+  const razon = Math.min(...requisitos.map((r) => hayDe(existencias, r.articuloId) / r.porUnidad));
+  // Cuatro decimales, como el inventario: de 0.3 alcanzan 3 de 0.1, no 2.
+  const alcanza = Math.round(razon * 10_000) / 10_000;
   if (alcanza <= 0 || (producto.tipo === 'combo' && alcanza < 1)) {
     if (existencias.sinExistencia === 'bloquear') return faltaExistencia('Sin existencia.', esPedido);
     return { ...LIBRE, nota: 'Sin existencia: quedará por descargar', alerta: true };
@@ -114,6 +125,9 @@ function estadoConControl(contexto: Omit<Contexto, 'requisitos'> & { catalogo: C
   const porLotes = bloqueoPorLotes(producto, requisitos, existencias);
   if (porLotes === COMBO_CON_LOTES) return bloqueado(porLotes);
   if (porLotes) return faltaExistencia(porLotes, esPedido);
+  if (soloHayVencidos(requisitos, existencias)) {
+    return { ...LIBRE, nota: 'Solo hay lotes vencidos: pide autorización', alerta: true };
+  }
   return estadoPorExistencia({ producto, requisitos, existencias, esPedido });
 }
 

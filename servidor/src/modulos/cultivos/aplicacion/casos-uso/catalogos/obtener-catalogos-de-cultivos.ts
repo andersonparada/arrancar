@@ -146,9 +146,18 @@ export class ObtenerCatalogosDeCultivos {
       parcelas: lista.parcelas ? await d.referencias.parcelas() : [],
       cultivos: lista.cultivos ? await d.cultivos.listar() : [],
       variedades: lista.variedades ? await d.variedades.listarTodas() : [],
-      destinos: lista.destinos ? await d.destinos.listar() : [],
+      ...(await this.deDestinos(lista.destinos)),
       rubros: lista.rubros ? await d.rubros.listar() : [],
       tiposDeLabor: lista.tiposDeLabor ? await d.tiposDeLabor.listar() : [],
+    };
+  }
+
+  /** Los destinos y los cultivos con productos ligados a alguno: solo en ellos se muestra el campo «Destino». */
+  private async deDestinos(pedidos: boolean) {
+    const { destinos, productos } = this.dependencias;
+    return {
+      destinos: pedidos ? await destinos.listar() : [],
+      cultivosConDestino: pedidos ? await productos.cultivosConDestino() : [],
     };
   }
 

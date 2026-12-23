@@ -1,6 +1,6 @@
 import type { Readable } from 'node:stream';
 import type { Auditoria } from './auditoria.js';
-import type { DocumentosProtegidos } from './documentos-protegidos.js';
+import type { DocumentoGuardado, DocumentosProtegidos } from './documentos-protegidos.js';
 import { RecursoNoEncontrado } from './errores.js';
 import type { Operador } from './operador.js';
 import type { UnidadDeTrabajo } from './unidad-de-trabajo.js';
@@ -30,7 +30,12 @@ export interface DestinoDeDocumento<Resultado> {
    */
   cargar(bloqueando: boolean): Promise<string | null>;
   /** Deja el archivo nuevo en el registro (el anterior ya no se usa). */
-  poner(archivoId: string): Promise<void>;
+  poner(archivoId: string, documento: DocumentoGuardado): Promise<void>;
+  /**
+   * El archivo reemplazado sostiene algo (p. ej. una deducción): no se borra, queda desligado del registro y con su
+   * dueño. La auditoría que da `describir` debe decir cuál era.
+   */
+  conservaElAnterior?: boolean;
   /** Qué documento es, para la auditoría (`anterior` lo recibe junto con `habiaArchivo`). */
   describir(): Record<string, unknown>;
   /** Lo que devuelve el caso de uso, ya con el archivo puesto. */
@@ -46,7 +51,7 @@ export interface DependenciasDelAdjuntador {
 /**
  * Guarda o reemplaza el documento (PDF o foto) de un registro. Va en tres tiempos para no retener una conexión
  * mientras qpdf revisa el PDF: (a) una unidad corta que falla rápido, (b) la revisión fuera de toda transacción y
- * (c) la unidad que bloquea el registro, guarda y borra el archivo anterior. La auditoría `adjuntar` deja el documento
+ * (c) la unidad que bloquea el registro, guarda y borra el archivo anterior (salvo que el destino lo conserve). La auditoría `adjuntar` deja el documento
  * como estaba, con `habiaArchivo`.
  */
 export class AdjuntadorDeDocumento {
@@ -67,8 +72,8 @@ export class AdjuntadorDeDocumento {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const anterior = await destino.cargar(true);
       const guardado = await documentos.guardarRevisado(operador, revisado, { recursoDueno: destino.recurso });
-      await destino.poner(guardado.id);
-      if (anterior) await documentos.eliminar(anterior, destino.recurso);
+      await destino.poner(guardado.id, guardado);
+      if (anterior && !destino.conservaElAnterior) await documentos.eliminar(anterior, destino.recurso);
       await this.dependencias.auditoria.registrar({
         recurso: destino.recurso,
         registroId: destino.registroId,

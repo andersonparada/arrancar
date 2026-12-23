@@ -3,7 +3,13 @@ import { formatearCantidadDeInventario, formatearFecha } from '@/modulos/core/ut
 import type { ExistenciasDelMostrador, LoteDelMostrador } from '../servicios/mostrador.api';
 import type { LineaDelCarrito } from './edicion-de-venta';
 import { articuloDe, hayDe, requisitosDe, type Catalogo } from './existencias-del-mostrador';
-import { avisoPorVencer, estaVencido, lotesVigentes, SOLO_QUEDA_VENCIDO } from './lotes-vencidos';
+import {
+  avisoPorVencer,
+  estaVencido,
+  lotesVigentes,
+  SOLO_QUEDA_VENCIDO,
+  VENCIDO_CON_AUTORIZACION,
+} from './lotes-vencidos';
 
 /** Los lotes entre los que elegir en la línea de este producto; `null` si no lleva lote. */
 export function lotesDeProducto(
@@ -17,9 +23,23 @@ export function lotesDeProducto(
   return articulo?.manejaLotes ? articulo.lotes : null;
 }
 
+const autorizaVencidos = (existencias: ExistenciasDelMostrador | null): boolean =>
+  existencias?.loteVencido === 'autorizar';
+
+/** El lote que queda en la línea: el elegido si se puede, o el primero sin vencer. */
+function loteDeLaLinea(
+  elegidoId: string | null | undefined,
+  lotes: LoteDelMostrador[],
+  existencias: ExistenciasDelMostrador,
+): string | null {
+  const vigentes = lotesVigentes(lotes, existencias.hoy);
+  const elegibles = autorizaVencidos(existencias) ? lotes : vigentes;
+  return (elegibles.find((lote) => lote.id === elegidoId) ?? vigentes[0])?.id ?? null;
+}
+
 /**
  * El lote elegido se conserva si sigue ahí y no venció; si no, el primero sin vencer (el que vence antes; los sin fecha
- * van al final). Con solo lotes vencidos no queda ninguno. Devuelve la misma lista si no cambia nada.
+ * van al final). Un vencido solo se conserva si la persona lo eligió y la empresa deja autorizarlo; nunca se propone. Devuelve la misma lista si no cambia nada.
  */
 export function ajustarLotes(
   lineas: LineaDelCarrito[],
@@ -29,10 +49,8 @@ export function ajustarLotes(
   if (!existencias) return lineas;
   let cambio = false;
   const ajustadas = lineas.map((linea) => {
-    const lotes = lotesDeProducto(linea.productoId, catalogo, existencias);
-    const vigentes = lotesVigentes(lotes ?? [], existencias.hoy);
-    const elegido = vigentes.find((lote) => lote.id === linea.loteId) ?? vigentes[0];
-    const loteId = elegido?.id ?? null;
+    const lotes = lotesDeProducto(linea.productoId, catalogo, existencias) ?? [];
+    const loteId = loteDeLaLinea(linea.loteId, lotes, existencias);
     if (loteId === (linea.loteId ?? null)) return linea;
     cambio = true;
     return { ...linea, loteId };
@@ -49,7 +67,8 @@ export function problemaDeLotes(
   const sinLote = lineas.find((l) => !l.loteId && lotesDeProducto(l.productoId, catalogo, existencias));
   if (!sinLote) return null;
   const lotes = lotesDeProducto(sinLote.productoId, catalogo, existencias)!;
-  if (lotes.length > 0 && lotesVigentes(lotes, existencias!.hoy).length === 0) {
+  const soloVencidos = lotes.length > 0 && lotesVigentes(lotes, existencias!.hoy).length === 0;
+  if (soloVencidos && !autorizaVencidos(existencias)) {
     return `«${sinLote.nombre}»: ${SOLO_QUEDA_VENCIDO}`;
   }
   return `Elija el lote de «${sinLote.nombre}».`;
@@ -61,7 +80,9 @@ function pedidoPorArticulo(lineas: readonly LineaDelCarrito[], catalogo: Catalog
   for (const linea of lineas) {
     const producto = catalogo.get(linea.productoId);
     for (const { articuloId, porUnidad } of producto ? requisitosDe(producto, catalogo) : []) {
-      pedido.set(articuloId, (pedido.get(articuloId) ?? 0) + Number(linea.cantidad || 0) * porUnidad);
+      const suma = (pedido.get(articuloId) ?? 0) + Number(linea.cantidad || 0) * porUnidad;
+      // Cuatro decimales, como el inventario: 0.1 × 3 no es «más que 0.3».
+      pedido.set(articuloId, Math.round(suma * 10_000) / 10_000);
     }
   }
   return pedido;
@@ -95,26 +116,51 @@ interface Contexto {
 function problemaDelLote(
   linea: LineaDelCarrito,
   lotes: LoteDelMostrador[],
-  { unidad, hoy }: { unidad: string; hoy: string },
+  { unidad, hoy, autoriza }: { unidad: string; hoy: string; autoriza: boolean },
 ): string | null {
-  if (lotes.length > 0 && lotesVigentes(lotes, hoy).length === 0) return SOLO_QUEDA_VENCIDO;
+  if (!autoriza && lotes.length > 0 && lotesVigentes(lotes, hoy).length === 0) return SOLO_QUEDA_VENCIDO;
   return avisoDeLote(linea, lotes, unidad);
 }
 
-/** Lo que se advierte de una línea: el lote elegido manda sobre el total del artículo. */
-function avisoDeLinea(linea: LineaDelCarrito, { catalogo, existencias, pedido }: Contexto): string | null {
-  const producto = catalogo.get(linea.productoId);
-  const requisitos = producto ? requisitosDe(producto, catalogo) : [];
+/** El problema del lote elegido en la línea de un producto que lleva lotes. */
+function avisoDelLoteDeLinea(
+  linea: LineaDelCarrito,
+  requisitos: ReturnType<typeof requisitosDe>,
+  { catalogo, existencias }: Contexto,
+): string | null {
   const lotes = lotesDeProducto(linea.productoId, catalogo, existencias);
-  if (lotes) {
-    const { unidad } = articuloDe(existencias, requisitos[0]!.articuloId)!;
-    const deLote = problemaDelLote(linea, lotes, { unidad, hoy: existencias.hoy });
-    if (deLote) return deLote;
-  }
+  if (!lotes) return null;
+  const { unidad } = articuloDe(existencias, requisitos[0]!.articuloId)!;
+  const autoriza = autorizaVencidos(existencias);
+  return problemaDelLote(linea, lotes, { unidad, hoy: existencias.hoy, autoriza });
+}
+
+/** Sin problema de lote: lo que falta del total del artículo, o que el lote está por vencer. */
+function avisoDeExistencia(
+  requisitos: ReturnType<typeof requisitosDe>,
+  elegido: LoteDelMostrador | undefined,
+  { existencias, pedido }: Contexto,
+): string | null {
+  // Lo vencido no cuenta como disponible: con un vencido elegido no se compara contra el total.
+  if (elegido && estaVencido(elegido, existencias.hoy)) return VENCIDO_CON_AUTORIZACION;
   const falta = requisitos.find((r) => (pedido.get(r.articuloId) ?? 0) > hayDe(existencias, r.articuloId));
   if (falta) return avisoDeFalta(existencias, falta.articuloId);
-  const elegido = lotes?.find((lote) => lote.id === linea.loteId);
   return elegido ? avisoPorVencer(elegido, existencias) : null;
+}
+
+/** Lo que se advierte de una línea: el lote elegido manda sobre el total del artículo. */
+function avisoDeLinea(linea: LineaDelCarrito, contexto: Contexto): string | null {
+  const { catalogo, existencias } = contexto;
+  const producto = catalogo.get(linea.productoId);
+  const requisitos = producto ? requisitosDe(producto, catalogo) : [];
+  const deLote = avisoDelLoteDeLinea(linea, requisitos, contexto);
+  if (deLote) return deLote;
+  const lotes = lotesDeProducto(linea.productoId, catalogo, existencias);
+  return avisoDeExistencia(
+    requisitos,
+    lotes?.find((lote) => lote.id === linea.loteId),
+    contexto,
+  );
 }
 
 /** Lo que conviene advertir en cada línea de la venta, por producto. */
@@ -135,9 +181,12 @@ export function avisosDeLineas(
 
 /**
  * «L-001 · 5 lb · vence 01/02/2027», en el orden del servidor: primero el que vence antes. El vencido se ve apagado y no
- * se puede elegir.
+ * se puede elegir, salvo que la empresa deje sacarlo con autorización.
  */
-export function opcionesDeLotes(lotes: readonly LoteDelMostrador[], { unidad, hoy }: { unidad: string; hoy: string }) {
+export function opcionesDeLotes(
+  lotes: readonly LoteDelMostrador[],
+  { unidad, hoy, autoriza = false }: { unidad: string; hoy: string; autoriza?: boolean },
+) {
   return lotes.map((lote) => {
     const vencido = estaVencido(lote, hoy);
     const fecha = lote.fechaDeVencimiento ? formatearFecha(lote.fechaDeVencimiento) : null;
@@ -145,7 +194,7 @@ export function opcionesDeLotes(lotes: readonly LoteDelMostrador[], { unidad, ho
     return {
       valor: lote.id,
       texto: `${lote.codigo} · ${formatearCantidadDeInventario(lote.disponible, unidad)}${vence}`,
-      deshabilitada: vencido,
+      deshabilitada: vencido && !autoriza,
     };
   });
 }
@@ -167,7 +216,8 @@ export function detallesDeLineas(
       const lotes = lotesDeProducto(productoId, catalogo, existencias);
       const articuloId = catalogo.get(productoId)?.articuloId ?? '';
       const unidad = (existencias && articuloDe(existencias, articuloId)?.unidad) || '';
-      const opciones = lotes && opcionesDeLotes(lotes, { unidad, hoy: existencias!.hoy });
+      const autoriza = autorizaVencidos(existencias);
+      const opciones = lotes && opcionesDeLotes(lotes, { unidad, hoy: existencias!.hoy, autoriza });
       return [productoId, { lotes: opciones, aviso: avisos[productoId] ?? null }];
     }),
   );

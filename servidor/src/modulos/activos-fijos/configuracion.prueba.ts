@@ -4,7 +4,7 @@ import { configuracionDeActivosFijos } from './configuracion.js';
 import { INCISOS_CON_TOPE } from './dominio/incisos-fiscales.js';
 import { moduloActivosFijos } from './modulo.js';
 
-const PREDETERMINADOS: Record<string, number | string> = {
+const PREDETERMINADOS: Record<string, number | string | boolean> = {
   'activos-fijos.isr.maximo.edificios': 5,
   'activos-fijos.isr.maximo.plantaciones': 15,
   'activos-fijos.isr.maximo.instalaciones_y_mobiliario': 20,
@@ -21,12 +21,17 @@ const PREDETERMINADOS: Record<string, number | string> = {
   'activos-fijos.construccion.meses_de_aviso': 12,
   'activos-fijos.documentos.nombre_de_responsiva': 'Responsiva de bienes',
   'activos-fijos.bodega.meses_de_aviso': 6,
+  'activos-fijos.bandeja.avisar_nota_sin_marca': true,
+  'activos-fijos.bandeja.causa_al_descartar_compra_anterior': 'saldos_iniciales',
+  'activos-fijos.costos.procedencia_propuesta': 'segun_clase',
+  'activos-fijos.bandeja.avisar_nota_de_factura_capitalizada': true,
 };
 
+const deSalidas = (clave: string) => clave.includes('.bandeja.') || clave.endsWith('.procedencia_propuesta');
 const definicion = (clave: string) => configuracionDeActivosFijos.find((c) => c.clave === clave)!;
 
 describe('configuración de activos fijos (§10.4)', () => {
-  it('declara los diez topes de ley y las cuatro variables del módulo con sus valores por omisión', () => {
+  it('declara los diez topes de ley y las demás variables del módulo con sus valores por omisión', () => {
     const declaradas = Object.fromEntries(configuracionDeActivosFijos.map((c) => [c.clave, c.predeterminado]));
 
     expect(declaradas).toEqual(PREDETERMINADOS);
@@ -40,13 +45,21 @@ describe('configuración de activos fijos (§10.4)', () => {
     }
   });
 
+  it('las de las salidas de la puente van en cuenta y empresa, y no son públicas (CT-ORI-g)', () => {
+    for (const variable of configuracionDeActivosFijos.filter((c) => deSalidas(c.clave))) {
+      expect(variable.niveles).toEqual(['cuenta', 'empresa']);
+      expect(variable.publica).toBe(false);
+    }
+  });
+
   it('las demás variables van en los niveles empresa e instalación que dice el diseño, sin cuenta', () => {
     expect(definicion('activos-fijos.depreciacion.primer_mes').niveles).toEqual(['empresa', 'instalacion']);
     expect(definicion('activos-fijos.capitalizacion.umbral').niveles).toEqual(['empresa']);
     expect(definicion('activos-fijos.codigos.prefijo').niveles).toEqual(['empresa']);
     expect(definicion('activos-fijos.construccion.meses_de_aviso').niveles).toEqual(['empresa', 'instalacion']);
     expect(definicion('activos-fijos.bodega.meses_de_aviso').niveles).toEqual(['empresa', 'instalacion']);
-    for (const variable of configuracionDeActivosFijos) expect(variable.niveles).not.toContain('cuenta');
+    for (const variable of configuracionDeActivosFijos.filter((c) => !deSalidas(c.clave)))
+      expect(variable.niveles).not.toContain('cuenta');
   });
 
   it('el prefijo del código y el título de la responsiva llegan al cliente', () => {
@@ -87,7 +100,7 @@ describe('configuración de activos fijos (§10.4)', () => {
     ]);
 
     expect(moduloActivosFijos.dependeDe).toEqual(['libro-de-compras']);
-    expect(registro.configuracionesDe(['activos-fijos'])).toHaveLength(16);
+    expect(registro.configuracionesDe(['activos-fijos'])).toHaveLength(20);
     expect(registro.definicionConfiguracion('activos-fijos.isr.maximo.edificios')?.predeterminado).toBe(5);
   });
 });

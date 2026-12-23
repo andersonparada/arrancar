@@ -68,10 +68,22 @@ export interface ContratoDto {
   debeInscribirse: boolean;
 }
 
+/** Una división que el contrato cubre por incluir completo a su terreno («Lotes que cubre»). */
+export interface DivisionCubiertaDto {
+  parcelaId: string;
+  madreId: string;
+  codigo: string;
+  nombre: string;
+  /** El contrato más cercano que hoy manda en ella en vez de este; nulo si manda este. */
+  mandaOtro: { contratoId: string; numero: number; hasta: string | null } | null;
+}
+
 /** La ficha: el contrato con sus avisos y las notas fijas. */
 export interface FichaDeContratoDto extends ContratoDto {
   /** Avisos que no bloquean: la inscripción, la escritura pública, otro contrato recibido sobre la misma parcela. */
   avisos: string[];
+  /** Las divisiones activas que cubre un contrato recibido y no anulado. */
+  divisiones: DivisionCubiertaDto[];
   /** Las notas fijas fiscales y de ayuda. */
   notas: string[];
   /** El calendario de rentas, en orden. */

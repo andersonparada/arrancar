@@ -48,7 +48,7 @@ export interface ConsultasParaCerrar {
   /** Cuántas cosechas vigentes del ciclo se recibieron tras el cierre (marca `recibida_tras_cierre`). */
   cosechasRecibidasTrasElCierre(cicloId: string): Promise<number>;
   /** Si el cultivo tiene subproductos entre sus productos. */
-  cultivoConSubproductos(cultivoId: string): Promise<boolean>;
+  subproductosDelCultivo(cultivoId: string): Promise<string[]>;
   /** Las labores y aplicaciones (con o sin costo), cargos, asignaciones, repartos, rentas en especie, traslados entre ciclos, saldo inicial y cosechas vigentes del ciclo con fecha del hecho posterior a `fecha`. */
   movimientosDespuesDe(cicloId: string, fecha: string): Promise<MovimientoDelCiclo[]>;
   /** Los precios de referencia vigentes del catálogo de productos del cultivo (los que tienen precio). */

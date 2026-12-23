@@ -3,7 +3,7 @@ import { AbrirConteo } from '../aplicacion/casos-uso/conteos/abrir-conteo.js';
 import { CerrarConteo } from '../aplicacion/casos-uso/conteos/cerrar-conteo.js';
 import { ContarArticulo } from '../aplicacion/casos-uso/conteos/contar-articulo.js';
 import type { DependenciasDeConteos } from '../aplicacion/casos-uso/conteos/dependencias-de-conteos.js';
-import { CorregirLineaDeAjuste } from '../aplicacion/casos-uso/ajustes/corregir-linea-de-ajuste.js';
+import { CorregirLineaDeAjuste } from '../aplicacion/casos-uso/soporte-y-factura/corregir-linea-de-ajuste.js';
 import type { SolicitudDeConteo, SolicitudDeConteoDeArticulo } from '../aplicacion/dto/conteo.dto.js';
 import type { SolicitudDeCorreccionDeLinea } from '../aplicacion/dto/ajuste.dto.js';
 import { BodegasEnLosConteos } from './dobles-de-bodegas-en-conteo.js';
@@ -71,6 +71,6 @@ export class EscenarioDeConteos extends EscenarioDeAjustes {
   }
 
   corregirLinea(cambios: SolicitudDeCorreccionDeLinea) {
-    return new CorregirLineaDeAjuste(this.dependenciasDeAjustes).ejecutar(this.aprobador, cambios, this.vista);
+    return new CorregirLineaDeAjuste(this.dependenciasDeSoporteYFactura).ejecutar(this.aprobador, cambios, this.vista);
   }
 }

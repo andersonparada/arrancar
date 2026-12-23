@@ -8,6 +8,8 @@ import {
   textoObligatorio,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
+import { esquemaDeLinea } from './lineas.esquemas-http.js';
+import { camposDeLoteVencido } from './lotes-vencidos.esquemas-http.js';
 import { esquemaAnticipo } from './cobros.esquemas-http.js';
 import { CAUSAS_CONCRETAS, CAUSAS_SIN_DEVOLUCION } from '../dominio/descarga-de-venta.js';
 import { MOTIVOS_ADMITIDOS } from '../dominio/motivo-y-fecha-de-venta.js';
@@ -15,16 +17,6 @@ import { MOTIVOS_ADMITIDOS } from '../dominio/motivo-y-fecha-de-venta.js';
 /** Hasta cuántas líneas lleva una venta: acota el trabajo que se hace con el número ya tomado (NC-P12, §25.4). */
 export const MAXIMO_DE_LINEAS_POR_VENTA = 500;
 const MAXIMO_DE_PAGOS_POR_VENTA = 20;
-
-const esquemaDeLinea = z.object({
-  productoId: idObligatorio(),
-  loteId: idOpcional(),
-  cantidad: decimalObligatorio(4),
-  descuento: z
-    .object({ tipo: z.enum(['monto', 'porcentaje']), valor: decimalObligatorio(2) })
-    .nullish()
-    .transform((descuento) => descuento ?? null),
-});
 
 const esquemaDePago = z.object({
   medioId: idObligatorio(),
@@ -57,6 +49,7 @@ export const esquemaRegistrarVenta = z.object({
   autorizacionDeDescuentoId: idOpcional(),
   autorizacionDeRetrofechaId: idOpcional(),
   autorizacionDeCobroDirectoId: idOpcional(),
+  ...camposDeLoteVencido,
 });
 
 export const esquemaEntregarVenta = z.object({
@@ -72,6 +65,7 @@ export const esquemaEntregarVenta = z.object({
     .default([]),
   autorizacionDeLimiteId: idOpcional(),
   autorizacionDeCobroDirectoId: idOpcional(),
+  ...camposDeLoteVencido,
 });
 
 export const esquemaAnularVenta = z.object({

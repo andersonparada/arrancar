@@ -45,7 +45,8 @@ describe('las cifras de ventas en la foto de la declaración', () => {
 
     expect(declarada.estado, JSON.stringify(declarada.cuerpo)).toBe(200);
     expect(declarada.cuerpo.declaracion.foto.ventas).toBeUndefined();
-    expect(PREGUNTADOS).toEqual([P]);
+    // Una vez por las cifras de la foto y otra por lo que hay que mirar antes de declarar.
+    expect(PREGUNTADOS).toEqual([P, P]);
   });
 
   it('declarar guarda en la foto lo que responde el módulo de ventas', async () => {

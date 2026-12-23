@@ -1,3 +1,4 @@
+import type { EleccionDeMes } from '../../dominio/retenciones/plan-de-la-constancia.js';
 import type { ImpuestoRetenido, ReglaDeRetencion } from '../../dominio/retenciones/reglas-de-retencion.js';
 
 /** Una retención que el cliente practicó y la empresa informa: sobre un documento o, desde la cartera, sobre un saldo inicial. */
@@ -42,7 +43,9 @@ export interface SolicitudDeConstancia {
   fecha: string;
   total: string;
   retencionIds: string[];
-  /** Un período que el usuario escoge en vez del propuesto (de un mes declarado); pide `motivoDelPeriodo`. */
+  /** En qué mes restarla; nulo: el de la regla de la empresa. */
+  mesElegido?: EleccionDeMes | null | undefined;
+  /** El mes escrito, solo con `otro` (o sin `mesElegido`, que se toma como `otro`). */
   periodoDeAplicacion?: string | null;
   motivoDelPeriodo?: string | null;
 }

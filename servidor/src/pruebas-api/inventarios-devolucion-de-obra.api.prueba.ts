@@ -131,6 +131,7 @@ describe('devolución de obra', () => {
 describe('reclasificar costo', () => {
   const costoManual = (activoId: string) =>
     propietario().post(`${RUTA_ACTIVOS}/${activoId}/costos`, {
+      contrapartida: 'compra_sin_factura',
       claseDeCosto: 'importacion',
       fecha: '2026-02-05',
       monto: '800.00',

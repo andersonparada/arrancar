@@ -71,7 +71,7 @@ const parcelas = computed(() => parcelasParaElegir(props.referencias.parcelas, p
         v-if="esNuevo && edicion.lado === 'otorgado'"
         v-model="edicion.abrirUsoCedido"
         etiqueta="Marcar las parcelas como «cedidas a terceros» desde el inicio"
-        descripcion="Así Ganadería y Cultivos saben que no se programa nada allí. Se cierra solo al terminar el contrato."
+        descripcion="Así queda claro que no se programa nada allí. Se cierra solo al terminar el contrato."
       />
     </section>
 

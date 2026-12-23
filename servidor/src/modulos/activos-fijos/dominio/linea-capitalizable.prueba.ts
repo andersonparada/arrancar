@@ -26,6 +26,9 @@ const linea = (cambios: Partial<LineaCapitalizable> = {}): LineaCapitalizable =>
   descartada: false,
   facturaCapitalizada: false,
   capitalizadoCentavos: 0,
+  conceptoId: 'concepto-1',
+  ivaNoAcreditableCentavos: 0,
+  emisionDeLaFacturaAfectada: null,
   ...cambios,
 });
 

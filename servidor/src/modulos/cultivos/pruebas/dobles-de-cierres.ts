@@ -99,8 +99,8 @@ export class CostosParaCerrarFijos implements ConsultasParaCerrar {
   async cosechasRecibidasTrasElCierre() {
     return this.trasElCierre;
   }
-  async cultivoConSubproductos() {
-    return this.conSubproductos;
+  async subproductosDelCultivo() {
+    return this.conSubproductos ? ['Rastrojo'] : [];
   }
   async movimientosDespuesDe(_cicloId: string, fecha: string) {
     return this.posteriores.filter((movimiento) => movimiento.fecha > fecha);

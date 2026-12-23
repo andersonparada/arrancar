@@ -1,5 +1,9 @@
+import type { MotivoDeVencido } from '../composables/lotes-vencidos';
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type { AnticipoSolicitado, ReciboDeCobro } from './tipos-de-cobros';
+import type { DestinoDeLaMercaderia, DocumentoDeInventarioDeVenta, MercaderiaDeAnulacion } from './tipos-de-mercaderia';
+
+export type * from './tipos-de-mercaderia';
 
 export type TipoDeDescuento = 'monto' | 'porcentaje';
 export type MotivoDeControl = 'contingencia' | 'pendiente_de_fel' | 'otro' | 'pedido_sin_entrega';
@@ -12,6 +16,8 @@ export interface LineaPedida {
   productoId: string;
   /** Solo si el artículo maneja lotes. */
   loteId?: string;
+  /** El menú del día con cuyo precio se vende; sin él se cobra el precio del producto. */
+  menuId?: string;
   cantidad: string;
   descuento: { tipo: TipoDeDescuento; valor: string } | null;
 }
@@ -36,6 +42,9 @@ export interface VentaPedida {
   motivoDeControlTexto?: string | null;
   autorizacionDeDescuentoId?: string | null;
   autorizacionDeCobroDirectoId?: string | null;
+  autorizacionDeLoteVencidoId?: string | null;
+  motivoDeLoteVencido?: MotivoDeVencido | null;
+  motivoDeLoteVencidoTexto?: string | null;
   /** Sin él, «Cliente de mostrador». */
   clienteId?: string;
   condicion?: CondicionDeVenta;
@@ -52,6 +61,9 @@ export interface EntregaPedida {
   motivoDeControlTexto: string | null;
   lotes: { lineaId: string; loteId: string }[];
   autorizacionDeLimiteId: string | null;
+  autorizacionDeLoteVencidoId?: string | null;
+  motivoDeLoteVencido?: MotivoDeVencido | null;
+  motivoDeLoteVencidoTexto?: string | null;
   /** Solo en la venta directa: lo que se cobra al entregar sobre el tope. */
   autorizacionDeCobroDirectoId?: string | null;
 }
@@ -82,41 +94,6 @@ export interface LineaDeVenta {
   estadoDeDescarga: 'no_aplica' | 'pendiente' | 'hecha' | 'revertida';
 }
 
-/** La respuesta a «¿Volvió la mercadería?» al anular; la causa solo cuenta si no volvió. */
-export interface DestinoDeLaMercaderia {
-  volvio: boolean;
-  causa: 'error_de_registro' | 'merma' | 'salida_especial' | null;
-  causaConcreta:
-    | 'perecedero_o_vencimiento'
-    | 'caso_fortuito'
-    | 'robo_o_hurto'
-    | 'sin_causa_exceptuada'
-    | 'retiro_del_dueno'
-    | 'donacion'
-    | 'muestra'
-    | null;
-}
-
-/** La respuesta que se manda al anular: con su soporte si la salida por venta se reemplaza en Inventarios. */
-export interface MercaderiaDeAnulacion extends DestinoDeLaMercaderia {
-  /** El número y el archivo del acta o la denuncia de una merma. */
-  soporteNumero?: string | null;
-  soporteArchivoId?: string | null;
-  /** El soporte escrito de una salida especial, obligatorio en ella. */
-  soporte?: string | null;
-  entregadoA?: string | null;
-}
-
-/** El ajuste o la salida especial que reemplazó la salida de una venta anulada; sin costos. */
-export interface DocumentoDeInventarioDeVenta {
-  documentoId: string;
-  clase: 'ajuste' | 'salida_especial';
-  numero: number;
-  estado: 'vigente' | 'anulado';
-  ajusteId: string | null;
-  requiereFactura: boolean;
-}
-
 export interface PagoDeVenta {
   id: string;
   medio: string;
@@ -132,6 +109,8 @@ export interface PagoDeVenta {
   /** Solo en la venta directa anulada. */
   referenciaDeDevolucion?: string | null;
   recibioLaDevolucion?: string | null;
+  /** El cheque de este pago fue rechazado: no cuenta como pagado ni se devuelve. */
+  chequeRechazado?: boolean;
 }
 
 export interface NumeroDeTurno {

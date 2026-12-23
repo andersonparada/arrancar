@@ -1,6 +1,6 @@
 import { numeroONulo, textoONulo } from '@/modulos/core/utilidades/edicion';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import type { ClaseDeCostoElegible } from '../../servicios/costos.api';
+import type { ClaseDeCostoElegible, ContrapartidaDeCosto } from '../../servicios/costos.api';
 import type { ClaseDeMejora, DatosDeMejora, Mejora } from '../../servicios/mejoras.api';
 import { centavosDeTexto, textoDeCentavos } from '../bandeja/montos-de-bandeja';
 
@@ -23,6 +23,7 @@ export interface RenglonDeMejora {
   descripcion: string;
   aplicaAlLibroFiscal: boolean;
   motivoFueraDelLibroFiscal: string;
+  contrapartida: ContrapartidaDeCosto | null;
 }
 
 /** Lo que se escribe al registrar una mejora o un costo posterior. */
@@ -45,6 +46,7 @@ export const renglonDeMejoraNuevo = (clave: number): RenglonDeMejora => ({
   descripcion: '',
   aplicaAlLibroFiscal: true,
   motivoFueraDelLibroFiscal: '',
+  contrapartida: null,
 });
 
 /** El formulario vacío, con un renglón; `hoy` (`AAAA-MM-DD`) es la fecha que se propone. */
@@ -79,6 +81,7 @@ function erroresDeRenglon(clase: ClaseDeMejora, renglon: RenglonDeMejora, indice
   const prefijo = `costosManuales.${indice}`;
   const monto = errorDeMonto(clase, renglon.monto);
   if (monto) errores[`${prefijo}.monto`] = monto;
+  if (!renglon.contrapartida) errores[`${prefijo}.contrapartida`] = 'Elija de dónde sale este costo.';
   if (!renglon.documentoDeSoporte.trim())
     errores[`${prefijo}.documentoDeSoporte`] = 'Escriba el documento que respalda el costo (por ejemplo: factura 123).';
   if (!renglon.aplicaAlLibroFiscal && !renglon.motivoFueraDelLibroFiscal.trim())
@@ -118,6 +121,7 @@ export function datosDeMejora(activoId: string, edicion: EdicionDeMejora, esEdif
       descripcion: textoONulo(renglon.descripcion),
       aplicaAlLibroFiscal: renglon.aplicaAlLibroFiscal,
       motivoFueraDelLibroFiscal: renglon.aplicaAlLibroFiscal ? null : textoONulo(renglon.motivoFueraDelLibroFiscal),
+      contrapartida: renglon.contrapartida,
     })),
   };
 }

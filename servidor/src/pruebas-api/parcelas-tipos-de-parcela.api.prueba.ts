@@ -29,12 +29,14 @@ describe('tipos de parcela por API', () => {
       'Bosque',
       'Cuadro',
       'Lote',
+      'Pante',
       'Parcela',
       'Potrero',
+      'Sección',
       'Tablón',
     ]);
     expect(despues.map(({ nombre }) => nombre)).not.toContain('Cuadro');
-    expect(despues).toHaveLength(5);
+    expect(despues).toHaveLength(7);
   });
 
   it('se registran, se listan y se cambian', async () => {

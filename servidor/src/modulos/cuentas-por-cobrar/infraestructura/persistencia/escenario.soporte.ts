@@ -250,8 +250,9 @@ export async function insertarRetencionRecibida(e: Pick<Escenario, 'empresaId' |
   const [fila] = await comoPropietario<{ id: string }>(
     `insert into libro_de_ventas.retenciones_recibidas
        (empresa_id, cuenta_id, cliente_id, regla, impuesto, origen, referencia_de_saldo_inicial, base, monto_propuesto,
-        monto, monto_antes_de_notas, periodo_de_aplicacion)
-     select e.id, e.cuenta_id, $2, 'iva_otro_agente', 'iva', 'saldo_inicial', $3, 1000, 10, 10, 10, date '2026-01-01'
+        monto, monto_antes_de_notas, periodo_de_aplicacion, fecha_de_saldo_inicial)
+     select e.id, e.cuenta_id, $2, 'iva_otro_agente', 'iva', 'saldo_inicial', $3, 1000, 10, 10, 10, date '2026-01-01',
+       date '2026-01-01'
        from core.empresas e where e.id = $1 returning id`,
     [e.empresaId, e.clienteId, `R-${correlativoDeRetencion}`],
   );

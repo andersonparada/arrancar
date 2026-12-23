@@ -52,4 +52,7 @@ export class ContratosDeRentaFijos implements ContratosDeRenta {
   async enEspecieDeParcelas() {
     return this.contratos;
   }
+  async deDivisiones() {
+    return [];
+  }
 }

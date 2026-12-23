@@ -24,6 +24,7 @@ export interface ConceptoDeNovedad {
   tipo: string;
   activo: boolean;
   naturaleza?: string;
+  claveDeSistema?: string | null;
 }
 
 const CENTESIMAS_DE_DIA = 100;
@@ -95,6 +96,9 @@ function cantidadYMonto(
     dias: () => validarDias(datos, limites),
     horas: () => validarHoras(datos, limites),
     unidades: () => centesimas(datos.cantidad, 'Unidades'),
+    horas_ordinarias: () => {
+      throw new NovedadInvalida('Las horas ordinarias solo se anotan en El día de la cuadrilla.');
+    },
   };
   return { cantidad: deCentavos(porClase[datos.clase]()), monto: null };
 }
@@ -118,15 +122,25 @@ export function validarNovedad(datos: DatosDeNovedad, limites: LimitesDeNovedad)
   return { ...datos, periodoDePrestacion: datos.periodoDePrestacion ?? null, ...cantidadYMonto(datos, limites) };
 }
 
+/** Los conceptos que solo pone el sistema, o que solo nacen de El día de la cuadrilla. @throws ConceptoNoSirveParaLaNovedad */
+function exigirConceptoQueSeEscribe(clase: ClaseDeNovedad, concepto: ConceptoDeNovedad): void {
+  if (concepto.naturaleza !== undefined && DE_SOLO_EL_SISTEMA.has(concepto.naturaleza)) {
+    throw new ConceptoNoSirveParaLaNovedad('Ese concepto lo pone Arrancar al condonar o reintegrar un descuento.');
+  }
+  if (clase === 'horas' && concepto.claveDeSistema === 'hora_ordinaria') {
+    throw new ConceptoNoSirveParaLaNovedad(
+      'Las horas ordinarias se anotan en El día de la cuadrilla. Para horas de más elija otro concepto.',
+    );
+  }
+}
+
 /**
  * El concepto debe ser un ingreso activo con la forma de cálculo de la clase: por día, por hora, por unidad o monto fijo.
  * @throws ConceptoNoSirveParaLaNovedad
  */
 export function exigirConceptoDeLaClase(clase: ClaseDeNovedad, concepto: ConceptoDeNovedad): void {
   if (clase === 'ausencia') return;
-  if (concepto.naturaleza !== undefined && DE_SOLO_EL_SISTEMA.has(concepto.naturaleza)) {
-    throw new ConceptoNoSirveParaLaNovedad('Ese concepto lo pone Arrancar al condonar o reintegrar un descuento.');
-  }
+  exigirConceptoQueSeEscribe(clase, concepto);
   const forma = FORMA_DE_CALCULO_POR_CLASE[clase];
   if (concepto.formaDeCalculo !== forma || concepto.tipo !== 'ingreso') {
     throw new ConceptoNoSirveParaLaNovedad(

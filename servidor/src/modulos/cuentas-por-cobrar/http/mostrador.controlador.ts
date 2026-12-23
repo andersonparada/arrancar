@@ -1,0 +1,36 @@
+import type { FastifyRequest } from 'fastify';
+import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { ListarCajas } from '../aplicacion/casos-uso/cajas/listar-cajas.js';
+import type { ListarFormas } from '../aplicacion/casos-uso/formas/listar-formas.js';
+import type { ListarMediosDePago } from '../aplicacion/casos-uso/medios-de-pago/listar-medios-de-pago.js';
+import type { ListarProductos } from '../aplicacion/casos-uso/productos/listar-productos.js';
+import type { ListarTurnos } from '../aplicacion/casos-uso/turnos/listar-turnos.js';
+import type { ObtenerMenuDelMostrador } from '../aplicacion/casos-uso/ventas/obtener-menu-del-mostrador.js';
+
+export interface CasosDeUsoDelMostrador {
+  cajas: ListarCajas;
+  turnos: ListarTurnos;
+  formas: ListarFormas;
+  productos: ListarProductos;
+  medios: ListarMediosDePago;
+  menu: ObtenerMenuDelMostrador;
+}
+
+/** Lo que el mostrador lee con solo `ventas.crear`: reúne las listas; no contiene reglas de negocio. */
+export class MostradorControlador {
+  constructor(private readonly casosDeUso: CasosDeUsoDelMostrador) {}
+
+  catalogo = async (solicitud: FastifyRequest) => {
+    const operador = operadorDe(solicitud);
+    const { cajas, turnos, formas, productos, medios } = this.casosDeUso;
+    return {
+      cajas: (await cajas.ejecutar(operador)).filter((caja) => caja.activa),
+      turnosAbiertos: await turnos.ejecutar(operador, { cajaId: null, estado: 'abierto' }),
+      formas: (await formas.ejecutar(operador)).filter((forma) => forma.activa),
+      productos: (await productos.ejecutar(operador)).filter((producto) => producto.activo),
+      medios: (await medios.ejecutar(operador)).filter((medio) => medio.activo),
+    };
+  };
+
+  menu = (solicitud: FastifyRequest) => this.casosDeUso.menu.ejecutar(operadorDe(solicitud));
+}

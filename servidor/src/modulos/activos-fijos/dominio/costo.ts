@@ -1,70 +1,18 @@
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
+import type { CostoId, DatosDeCostoManual, PropiedadesDeCosto } from './propiedades-de-costo.js';
 import { CostoInvalido, CostoNoAnulable } from './errores-de-costo.js';
 import type { LineaCapitalizable } from './linea-capitalizable.js';
-import type { ClaseDeCosto, EstadoDeCosto, OrigenDeCosto } from './tipos-de-costo.js';
+import {
+  contrapartidaValida,
+  datosFiscalesValidos,
+  MOTIVO_MAXIMO,
+  SOPORTE_MAXIMO,
+  textoLimitado,
+} from './validaciones-de-costo.js';
+import type { ClaseDeCosto } from './tipos-de-costo.js';
 
-export type CostoId = Identificador<'Costo'>;
-
-/** El costo con el que se guarda. El monto va en centavos enteros: nunca se calcula con decimales. */
-export interface PropiedadesDeCosto {
-  id: CostoId;
-  empresaId: Identificador<'Empresa'>;
-  activoId: string;
-  origen: OrigenDeCosto;
-  claseDeCosto: ClaseDeCosto;
-  documentoDeCompraId: string | null;
-  lineaDeDocumentoId: string | null;
-  /** La mejora o el costo posterior que lo agrupa (activo en uso); nulo si es de la capitalización. */
-  mejoraId: string | null;
-  /** La división que lo creó (AFI-5); nulo en los demás. */
-  divisionId: string | null;
-  /** El documento de Inventarios (salida a obra) que lo creó; solo con `origen = 'inventario'`, sin llave (INV-AF). */
-  referenciaDeOrigen: string | null;
-  fecha: string;
-  montoCentavos: number;
-  aplicaAlLibroFiscal: boolean;
-  motivoFueraDelLibroFiscal: string | null;
-  noEsEdificacion: boolean;
-  documentoDeSoporte: string | null;
-  archivoId: string | null;
-  descripcion: string | null;
-  estado: EstadoDeCosto;
-  anuladoEn: Date | null;
-  anuladoPor: string | null;
-  motivoDeAnulacion: string | null;
-}
-
-/** Lo que dice quien registra un costo a mano (E3): su soporte y, si no va al libro fiscal, el porqué (V-8). */
-export interface DatosDeCostoManual {
-  claseDeCosto: ClaseDeCosto;
-  fecha: string;
-  montoCentavos: number;
-  documentoDeSoporte: string;
-  descripcion: string | null;
-  aplicaAlLibroFiscal: boolean;
-  motivoFueraDelLibroFiscal: string | null;
-  noEsEdificacion: boolean;
-  /** La mejora o el costo posterior al que pertenece. */
-  mejoraId?: string | null;
-}
-
-const MOTIVO_MAXIMO = 300;
-const SOPORTE_MAXIMO = 150;
-
-function textoLimitado(valor: string | null, etiqueta: string, maximo: number): string | null {
-  const limpio = valor?.trim() ?? '';
-  if (limpio.length > maximo) throw new CostoInvalido(`"${etiqueta}" no puede pasar de ${maximo} caracteres.`);
-  return limpio || null;
-}
-
-/** El costo que sale fuera del libro fiscal lleva su motivo; el que va, no (V-8). */
-function datosFiscalesValidos({ aplicaAlLibroFiscal, motivoFueraDelLibroFiscal }: DatosDeCostoManual) {
-  const motivo = textoLimitado(motivoFueraDelLibroFiscal, 'Motivo', MOTIVO_MAXIMO);
-  if (!aplicaAlLibroFiscal && !motivo)
-    throw new CostoInvalido('Escriba por qué el costo queda fuera del libro fiscal.');
-  return { aplicaAlLibroFiscal, motivoFueraDelLibroFiscal: aplicaAlLibroFiscal ? null : motivo };
-}
+export type { CostoId, DatosDeCostoManual, PropiedadesDeCosto };
 
 const PROPIEDADES_INICIALES = {
   mejoraId: null,
@@ -74,6 +22,9 @@ const PROPIEDADES_INICIALES = {
   documentoDeSoporte: null,
   archivoId: null,
   descripcion: null,
+  conceptoDeGastoId: null,
+  contrapartida: null,
+  costoRaizId: null,
   estado: 'vigente',
   anuladoEn: null,
   anuladoPor: null,
@@ -95,6 +46,7 @@ export class Costo extends Entidad<CostoId> {
     montoCentavos: number;
     noEsEdificacion: boolean;
     mejoraId?: string;
+    conceptoDeGastoId?: string | null;
   }): Costo {
     const { linea, ...resto } = entrada;
     return new Costo({
@@ -133,6 +85,8 @@ export class Costo extends Entidad<CostoId> {
       montoCentavos: datos.montoCentavos,
       noEsEdificacion: datos.noEsEdificacion,
       mejoraId: datos.mejoraId ?? null,
+      contrapartida: contrapartidaValida(datos.contrapartida),
+      conceptoDeGastoId: datos.conceptoDeGastoId ?? null,
       documentoDeSoporte: soporte,
       descripcion: textoLimitado(datos.descripcion, 'Descripción', MOTIVO_MAXIMO),
     });
@@ -192,6 +146,18 @@ export class Costo extends Entidad<CostoId> {
     if (this.propiedades.origen !== 'saldo_inicial')
       throw new CostoInvalido('Solo el costo de un saldo inicial se corrige así.');
     this.propiedades = { ...this.propiedades, montoCentavos, fecha };
+  }
+
+  /**
+   * Dice a qué gasto va un costo de bien de control que aún no lo tiene (CT-ORI-g); para cambiarlo se anula y se registra
+   * otra vez.
+   * @throws CostoInvalido si no es vigente o ya tiene concepto.
+   */
+  completarConcepto(conceptoDeGastoId: string): void {
+    const { estado, origen, conceptoDeGastoId: actual } = this.propiedades;
+    if (estado !== 'vigente' || !['linea_de_compra', 'manual'].includes(origen) || actual)
+      throw new CostoInvalido('Solo se completa el concepto de un costo vigente que no lo tiene.');
+    this.propiedades = { ...this.propiedades, conceptoDeGastoId };
   }
 
   /**

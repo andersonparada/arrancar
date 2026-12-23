@@ -37,7 +37,14 @@ const sumar = (activoId: string, fecha: string) =>
   enElDia(fecha, () =>
     e.cuenta.propietario.post(MEJORAS, {
       ...{ activoId, clase: 'mejora', fecha, descripcion: 'Ampliación', lineas: [] },
-      costosManuales: [{ claseDeCosto: 'otro', monto: '900.00', documentoDeSoporte: 'Factura 55' }],
+      costosManuales: [
+        {
+          contrapartida: 'compra_sin_factura',
+          claseDeCosto: 'otro',
+          monto: '900.00',
+          documentoDeSoporte: 'Factura 55',
+        },
+      ],
     }),
   );
 

@@ -83,6 +83,7 @@ export class EscenarioDeVentasEnMemoria {
     avisos: this.avisos,
     ordenes: this.inventarios,
     inventarios: this.inventarios,
+    modulos: { exigirActivos: async () => undefined },
   };
   readonly controles = new ControlesEnMemoria();
   readonly reinicio = new ReinicioAnualEnMemoria();

@@ -81,3 +81,18 @@ describe('conceptos que admite un puesto', () => {
     );
   });
 });
+
+describe('horas ordinarias en un puesto (PL-DIA: solo nacen del día)', () => {
+  const horas = catalogo.get('id-hora_ordinaria')!;
+  const exigirCon = (cantidad: string | null) => () =>
+    exigirConceptosAdmitidos(
+      [{ conceptoId: horas.id, valor: null, cantidad }],
+      new Map([[horas.id, horas]]),
+      sinPrevios,
+    );
+
+  it('no se proponen con cantidad fija', () => {
+    expect(exigirCon('8.00')).toThrow(ConceptoNoAdmitidoEnPuesto);
+    expect(exigirCon(null)).not.toThrow();
+  });
+});

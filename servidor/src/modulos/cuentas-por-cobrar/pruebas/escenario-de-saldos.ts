@@ -92,7 +92,9 @@ export class EscenarioDeSaldos {
       devoluciones: this.devoluciones,
       anulaciones: {
         aplicacionesVigentes: async (cobroId: string) =>
-          this.saldos.aplicaciones.filter((a) => a.vigente && a.cobroId === cobroId),
+          this.saldos.aplicaciones
+            .filter((a) => a.vigente && a.cobroId === cobroId)
+            .map((a) => ({ ...a, delSaldoAFavor: a.cruceId !== null })),
         retencionesVigentes: async () => this.retencionesAplicadas,
         anular: async (cobroId: string) => {
           const cobro = this.saldos.cobros.get(cobroId)!;

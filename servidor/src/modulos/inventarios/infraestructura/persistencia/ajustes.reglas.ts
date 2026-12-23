@@ -33,9 +33,9 @@ type ColumnasDeLinea = Record<
   AnyPgColumn
 >;
 
-const enSql = (valores: readonly string[]) => sql.raw(valores.map((valor) => `'${valor}'`).join(', '));
+export const enSql = (valores: readonly string[]) => sql.raw(valores.map((valor) => `'${valor}'`).join(', '));
 
-const largo = (columna: AnyPgColumn, maximo: number) =>
+export const largo = (columna: AnyPgColumn, maximo: number) =>
   sql`${columna} is null or char_length(btrim(${columna})) between 1 and ${sql.raw(String(maximo))}`;
 
 /** De dónde viene: el conteo lleva su conteo y el de una venta anulada nunca queda por aprobar (S-01). */

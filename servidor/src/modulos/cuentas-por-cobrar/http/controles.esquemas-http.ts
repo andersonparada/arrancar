@@ -7,13 +7,14 @@ import { CLAVES_DE_CONTROLES } from '../dominio/controles-de-ventas.js';
 const esquemaDe = (clave: string) =>
   configuracionDeCuentasPorCobrar.find((variable) => variable.clave === clave)!.esquema;
 
-/** Los ocho controles; los montos llegan como texto con dos decimales y los demás con el esquema de su variable. */
+/** Los nueve controles; los montos llegan como texto con dos decimales y los demás con el esquema de su variable. */
 export const esquemaControles = z.object({
   topeDeDescuentoSinPermiso: esquemaDe(CLAVES_DE_CONTROLES.topeDeDescuentoSinPermiso),
   topeMaximoDeDescuento: esquemaDe(CLAVES_DE_CONTROLES.topeMaximoDeDescuento),
   topeDeGasto: decimalObligatorio(2),
   minutosDeBloqueo: esquemaDe(CLAVES_DE_CONTROLES.minutosDeBloqueo),
   sinExistencia: esquemaDe(CLAVES_DE_CONTROLES.sinExistencia),
+  loteVencido: esquemaDe(CLAVES_DE_CONTROLES.loteVencido),
   alExcederElLimiteDeCredito: esquemaDe(CLAVES_DE_CONTROLES.alExcederElLimiteDeCredito),
   arqueoCiego: esquemaDe(CLAVES_DE_CONTROLES.arqueoCiego),
   toleranciaDeCierre: decimalObligatorio(2),

@@ -120,6 +120,20 @@
       "when": 1797975166901,
       "tag": "0016_ct_ori_e_exceso_contable",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798040068988,
+      "tag": "0017_ct_ori_g_salidas_de_la_puente",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798040073043,
+      "tag": "0018_ct_ori_g_auditoria_de_la_bandeja",
+      "breakpoints": true
     }
   ]
 }

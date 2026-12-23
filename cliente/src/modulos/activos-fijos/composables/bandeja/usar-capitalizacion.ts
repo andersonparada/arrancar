@@ -1,8 +1,9 @@
-import { computed, reactive, ref, type Ref } from 'vue';
+import { computed, reactive, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiBandeja, type Capitalizacion, type LineaDeBandeja } from '../../servicios/bandeja.api';
+import { lineasConBienDeControl } from './bienes-de-control';
 import { asignacionAdicional, asignacionInicial, sinRepartirDeLaLinea } from './edicion-de-capitalizacion';
 import type { EdicionDeAsignacion } from './edicion-de-capitalizacion';
 import { solicitudDeCapitalizacion, type ContextoDeSolicitud } from './solicitud-de-capitalizacion';
@@ -66,6 +67,12 @@ function repartirErroresDelServidor(errores: ErroresRef, partes: EdicionDeAsigna
   errores.value = traducidos;
 }
 
+/** Dice lo que se hizo y repite los avisos del servidor. */
+function anunciar(avisos: Avisos, resultado: Capitalizacion): void {
+  avisos.exito(mensajeDeCapitalizado(resultado));
+  for (const aviso of resultado.avisos ?? []) avisos.info(aviso);
+}
+
 /** Revisa antes de mandar, manda y reparte los errores del servidor entre los campos y los renglones. */
 function usarEnvio(lineas: Ref<LineaDeBandeja[]>, partes: Ref<EdicionDeAsignacion[]>, catalogos: Catalogos) {
   const avisos = usarAvisos();
@@ -73,7 +80,8 @@ function usarEnvio(lineas: Ref<LineaDeBandeja[]>, partes: Ref<EdicionDeAsignacio
 
   /** @returns `true` si el servidor capitalizó. */
   async function confirmar(): Promise<boolean> {
-    const contexto = { lineas: lineas.value, clases: catalogos.clases, activos: catalogos.activos };
+    const { clases, activos, gastos } = catalogos;
+    const contexto = { lineas: lineas.value, clases, activos, gastos };
     errores.value = erroresDeCapitalizacion(partes.value, contexto);
     if (Object.keys(errores.value).length > 0) {
       avisos.error('Revise los campos marcados antes de capitalizar.');
@@ -85,11 +93,28 @@ function usarEnvio(lineas: Ref<LineaDeBandeja[]>, partes: Ref<EdicionDeAsignacio
       repartirErroresDelServidor(errores, partes.value, avisos);
       return false;
     }
-    if (resultado) avisos.exito(mensajeDeCapitalizado(resultado));
+    if (resultado) anunciar(avisos, resultado);
     return true;
   }
 
   return { enviando, errores, confirmar };
+}
+
+/** Al mandar una parte a un bien de control, trae qué gasto pide su línea y propone el concepto. */
+function usarConceptosDeControl(partes: Ref<EdicionDeAsignacion[]>, catalogos: Catalogos): void {
+  const pendientes = computed(() => lineasConBienDeControl(partes.value, catalogos.activos));
+  watch(
+    () => pendientes.value.join(),
+    () => void proponer(),
+  );
+
+  async function proponer(): Promise<void> {
+    for (const lineaId of pendientes.value) await catalogos.cargarGasto(lineaId);
+    for (const parte of partes.value) {
+      const gasto = catalogos.gastos[parte.lineaId];
+      if (gasto) parte.conceptoDeGastoId ??= gasto.conceptoPropuestoId;
+    }
+  }
 }
 
 /**
@@ -101,6 +126,7 @@ export function usarCapitalizacion(alTerminar: () => Promise<void>) {
   const { lineas, partes, empezar, ...edicion } = usarPartesDeCapitalizacion();
   const { enviando, errores, confirmar: enviar } = usarEnvio(lineas, partes, catalogos);
   const abierta = ref(false);
+  usarConceptosDeControl(partes, catalogos);
   const resumen = computed(() => resumenDeCapitalizacion(partes.value, lineas.value));
 
   async function abrir(elegidas: LineaDeBandeja[]): Promise<void> {

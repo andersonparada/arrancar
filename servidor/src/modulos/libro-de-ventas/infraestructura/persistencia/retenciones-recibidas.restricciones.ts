@@ -19,6 +19,7 @@ export type ColumnasDeRetencion = Record<
   | 'impuesto'
   | 'origen'
   | 'referenciaDeSaldoInicial'
+  | 'fechaDeSaldoInicial'
   | 'base'
   | 'porcentaje'
   | 'montoPropuesto'
@@ -58,6 +59,18 @@ export const restriccionesDeValores = (t: T) => [
   ),
   check('retenciones_recibidas_periodo_primer_dia', sql`extract(day from ${t.periodoDeAplicacion}) = 1`),
   check('retenciones_recibidas_descontada_con_cobro', sql`(${t.descontadaEn} is null) = (${t.cobroId} is null)`),
+];
+
+/** La fecha del documento de saldo inicial: solo ellas la llevan y nunca cuentan antes de su mes. */
+export const restriccionesDeSaldoInicial = (t: T) => [
+  check(
+    'retenciones_recibidas_fecha_de_saldo_inicial',
+    sql`(${t.origen} = 'saldo_inicial') = (${t.fechaDeSaldoInicial} is not null)`,
+  ),
+  check(
+    'retenciones_recibidas_saldo_inicial_no_antes',
+    sql`${t.fechaDeSaldoInicial} is null or ${t.periodoDeAplicacion} >= date_trunc('month', ${t.fechaDeSaldoInicial}::timestamp)::date`,
+  ),
 ];
 
 /** Rangos de los montos y reglas del ajuste (como compras: el monto cambia solo con motivo). */

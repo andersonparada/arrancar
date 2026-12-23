@@ -168,17 +168,26 @@ describe('cosechadoEnLasParcelasDelContrato', () => {
     { parcelaId: 'p3', areaSembradaCentesimas: 1000 },
   ];
 
+  const vida = { desde: '2026-05-01', hasta: null };
+
   it('toma la parte del área del ciclo que ocupan las parcelas del contrato', () => {
-    expect(cosechadoEnLasParcelasDelContrato('400.0000', { contrato: contrato(), parcelas })).toBe('300.0000');
+    expect(cosechadoEnLasParcelasDelContrato('400.0000', { contrato: contrato(), parcelas, vida })).toBe('300.0000');
   });
 
   it('nulo si no hay cosechas, y todo si el ciclo no tiene área sembrada', () => {
-    expect(cosechadoEnLasParcelasDelContrato(null, { contrato: contrato(), parcelas })).toBeNull();
+    expect(cosechadoEnLasParcelasDelContrato(null, { contrato: contrato(), parcelas, vida })).toBeNull();
     expect(
       cosechadoEnLasParcelasDelContrato('400.0000', {
         contrato: contrato(),
+        vida,
         parcelas: [{ parcelaId: 'p1', areaSembradaCentesimas: 0 }],
       }),
     ).toBe('400.0000');
+  });
+
+  it('no cuenta la parcela en que el contrato solo mandó antes de la siembra', () => {
+    const antes = contrato({ cubiertas: [{ parcelaId: 'p1', desde: '2026-01-01', hasta: '2026-04-30' }] });
+
+    expect(cosechadoEnLasParcelasDelContrato('400.0000', { contrato: antes, parcelas, vida })).toBe('0.0000');
   });
 });

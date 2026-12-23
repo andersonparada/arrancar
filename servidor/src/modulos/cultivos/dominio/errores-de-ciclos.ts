@@ -63,13 +63,25 @@ export class ParcelaNoDisponible extends ReglaDeNegocioInfringida {
 export class AreaSembradaMayorQueUtil extends ReglaDeNegocioInfringida {
   readonly codigo = 'area_sembrada_mayor_que_util';
 
-  constructor(parcela: string, detalles: { utilM2: string; ocupadaM2: string }) {
+  /** La parcela que se pasa, si quien la recibe necesita saber cuál es. */
+  readonly parcelaId: string | null;
+
+  constructor(
+    parcela: string,
+    detalles: { utilM2: string; ocupadaM2: string },
+    opciones: { parcelaId?: string; mensaje?: string } = {},
+  ) {
     super(
-      `El área sembrada en la parcela ${parcela} (${detalles.ocupadaM2} m²) pasa de su superficie útil (${detalles.utilM2} m²).`,
+      opciones.mensaje ??
+        `El área sembrada en la parcela ${parcela} (${detalles.ocupadaM2} m²) pasa de su superficie útil (${detalles.utilM2} m²).`,
       detalles,
     );
+    this.parcelaId = opciones.parcelaId ?? null;
   }
 }
+
+/** Lo que no cabe es la suma de un terreno con sus divisiones, que comparten la superficie. */
+export class AreaSembradaEntreDivisiones extends AreaSembradaMayorQueUtil {}
 
 /** La parcela tiene un ciclo abierto o una plantación vigente: no se inactiva, no se elimina ni se le cierra el uso. */
 export class ParcelaConCicloAbierto extends ReglaDeNegocioInfringida {

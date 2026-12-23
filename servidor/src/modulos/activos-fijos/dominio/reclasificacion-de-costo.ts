@@ -17,5 +17,11 @@ export function costoReclasificado(original: Costo, activoDestinoId: string): Co
     throw new CostoNoReclasificable(
       'El costo tiene un archivo adjunto: anúlelo y regístrelo de nuevo en el otro activo.',
     );
-  return Costo.reconstruir({ ...propiedades, id: Identificador.nuevo() as CostoId, activoId: activoDestinoId });
+  return Costo.reconstruir({
+    ...propiedades,
+    id: Identificador.nuevo() as CostoId,
+    activoId: activoDestinoId,
+    // Contabilidad busca por la raíz la partida del costo, aunque haya pasado por varias obras (CT-ORI-g).
+    costoRaizId: propiedades.costoRaizId ?? propiedades.id.valor,
+  });
 }

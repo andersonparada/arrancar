@@ -4,7 +4,7 @@ import { novedadesFueraDeLaRelacion } from './dias.js';
 import { numeroDeTexto } from './dinero.js';
 import { esMenor, fraccion, sumar, type Fraccion } from './fraccion.js';
 import { avisosDeEmbargos } from './avisos-de-embargos.js';
-import { estaBajoElMinimo } from './minimo.js';
+import { especieSobreElTope, estaBajoElMinimo } from './minimo.js';
 import { sinMontoTotal } from './descuentos-programados.js';
 import { hayPermisoSinTarifa } from './permisos-con-goce.js';
 import type { AvisoDeRecibo, LineaCalculada } from './salida.js';
@@ -73,6 +73,18 @@ function avisosDeDescuentos(
   return [...sinMonto, ...avisosDeVales(contexto, datos.lineas), ...avisosDeEmbargos(contexto, datos)];
 }
 
+/** Lo que se avisa al comparar con el mínimo: que no se pudo, que queda bajo o que los alimentos pasan del tope. */
+function avisosDelMinimo(
+  contexto: ContextoDeCalculo,
+  { dias, lineas }: { dias: readonly DiasDelTramo[]; lineas: readonly LineaCalculada[] },
+): AvisoDeRecibo[] {
+  const avisos: AvisoDeRecibo[] = [];
+  if (contexto.entrada.localidadSinDepartamento) avisos.push(aviso('localidad_sin_departamento'));
+  else if (estaBajoElMinimo(contexto, dias, lineas)) avisos.push(aviso('salario_bajo_el_minimo'));
+  if (especieSobreElTope(contexto, dias, lineas)) avisos.push(aviso('especie_sobre_el_tope'));
+  return avisos;
+}
+
 /**
  * Los avisos del recibo (§3.9, paso 11): no bloquean y no llevan cifras. Los de la ficha de la persona (datos
  * incompletos, permiso de trabajo, menor con jornada completa) y los del puesto (plazo de pago) los suma `CalcularPlanilla`.
@@ -83,8 +95,7 @@ export function avisosDelRecibo(
 ): AvisoDeRecibo[] {
   const { dias, lineas, diasPagados } = datos;
   const avisos = [...avisosDelIgss(contexto), ...avisosDeLaPrestacionMensualizada(lineas)];
-  if (contexto.entrada.localidadSinDepartamento) avisos.push(aviso('localidad_sin_departamento'));
-  else if (estaBajoElMinimo(contexto, dias, lineas)) avisos.push(aviso('salario_bajo_el_minimo'));
+  avisos.push(...avisosDelMinimo(contexto, { dias, lineas }));
   if (hayPermisoSinTarifa(dias)) avisos.push(aviso('permiso_con_goce_sin_tarifa'));
   if (haySeptimoEntrePeriodos(contexto, dias)) avisos.push(aviso('septimo_entre_periodos'));
   if (suspensionesSinCobertura(contexto).length > 0) avisos.push(aviso('suspension_sin_cobertura_igss'));

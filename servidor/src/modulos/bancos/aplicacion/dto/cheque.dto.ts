@@ -1,3 +1,4 @@
+import type { LigaDeMovimiento } from '../../../core/contratos/bancos-movimientos-ligados.contratos.js';
 import type { AvisoDeBancos, LineaDeConcepto } from '../../../core/contratos/bancos.contratos.js';
 import type { CausaDeAnulacion, EstadoDelCheque } from '../../dominio/cheque.js';
 import type { OrigenDeMovimiento } from '../../dominio/origen-de-movimiento.js';
@@ -35,6 +36,10 @@ export interface ChequeDto {
   puedeReimprimir: boolean;
   puedePasarAOtroFormulario: boolean;
   puedeDeclararExtraviado: boolean;
+  /** Lo calcula el servidor: si se pueden corregir «No negociable» y «Para abono en cuenta». */
+  puedeCorregirCondiciones: boolean;
+  /** Con qué lo tiene ligado otro módulo: la pantalla explica con ello lo que no ofrece y cómo salir. */
+  ligas: readonly LigaDeMovimiento[];
 }
 
 /** Lo que se recibe para emitir un cheque, ya validado en su forma. */
@@ -104,6 +109,8 @@ export interface ChequeListadoDto {
   puedeReimprimir: boolean;
   puedePasarAOtroFormulario: boolean;
   puedeDeclararExtraviado: boolean;
+  puedeCorregirCondiciones: boolean;
+  ligas: readonly LigaDeMovimiento[];
 }
 
 /** Qué cheques listar: emitidos o anulados de una cuenta, entre dos fechas; lo que falte no filtra. */

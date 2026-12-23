@@ -122,6 +122,7 @@ describe('reporte «Cobrado sin caja ni banco»', () => {
       saldoAnterior: '70.00',
       cobrado: '70.00',
       anuladoDeRecibosAnteriores: '0.00',
+      rechazadoDeRecibosAnteriores: '0.00',
       devueltoEnEfectivo: '0.00',
       devolucionesAnterioresAnuladas: '0.00',
       depositado: '0.00',

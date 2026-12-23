@@ -60,7 +60,12 @@ export function productoPorCodigo(productos: readonly ProductoDelMostrador[], co
   return productos.find((producto) => producto.activo && producto.codigo?.toLowerCase() === buscado) ?? null;
 }
 
-const ACCIONES_QUE_SE_REPITEN = ['descuento', 'exceder_limite', 'cobro_directo_sobre_tope'] as const;
+const ACCIONES_QUE_SE_REPITEN = [
+  'descuento',
+  'exceder_limite',
+  'cobro_directo_sobre_tope',
+  'vender_lote_vencido',
+] as const;
 
 /** La autorización que ya no sirve (venció, se usó o cambió el monto) y hay que descartar y volver a pedir. */
 export function autorizacionQueYaNoSirve(codigo: string | undefined, detalles?: unknown) {
@@ -76,6 +81,7 @@ export function autorizacionQuePide(
   detalles?: unknown,
 ): AccionAAutorizar | null {
   if (codigo === 'descuento_sin_permiso') return 'descuento';
+  if (codigo === 'autorizacion_de_lote_vencido_requerida') return 'vender_lote_vencido';
   const autorizable = (detalles as { autorizable?: boolean } | null | undefined)?.autorizable === true;
   if (codigo === 'limite_de_credito_excedido' && autorizable) return 'exceder_limite';
   if (codigo === 'autorizacion_requerida' && cajaEsDirecta) return 'cobro_directo_sobre_tope';

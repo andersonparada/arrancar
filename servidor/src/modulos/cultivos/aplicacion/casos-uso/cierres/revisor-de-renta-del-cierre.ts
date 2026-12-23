@@ -77,7 +77,7 @@ export class RevisorDeRentaDelCierre {
     const ciclo = await this.loCosechado(entrada.ciclo);
     const contratos = await this.delCierre.enPorcentaje(operador, { ...entrada, cosechas: ciclo.cosechas });
     for (const contrato of contratos) {
-      const cuenta = await this.cuentaDe(operador, { ...entrada, ...ciclo, contrato, contratos, politica });
+      const cuenta = await this.cuentaDe(operador, { ...entrada, ...ciclo, contrato, politica });
       if (cuenta === null) continue;
       resultado.cuentas.push(cuenta.paraAjustar);
       resultado.hechos.push(cuenta.hechos);
@@ -181,7 +181,6 @@ interface EntradaDeCuenta {
   ciclo: Ciclo;
   fecha: string;
   contrato: ContratoDeRenta;
-  contratos: readonly ContratoDeRenta[];
   delCultivo: readonly ProductoDelCultivo[];
   cosechas: ReadonlyMap<string, ArticuloCosechado>;
   politica: PoliticaDeRenta;

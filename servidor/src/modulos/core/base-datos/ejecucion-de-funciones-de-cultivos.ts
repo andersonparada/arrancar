@@ -1,6 +1,7 @@
 /** Funciones `security definer` de Cultivos; la regla para agregar una está en `ejecucion-de-funciones.ts`. */
 export const DE_LA_APLICACION_DE_CULTIVOS: readonly string[] = [
   'cultivos.ajustes_de_recalculos(uuid[])',
+  'cultivos.asignaciones_de_movimientos(uuid[])',
   'cultivos.asignaciones_vigentes_de_documento(uuid)',
   'cultivos.asignaciones_vigentes_de_linea(uuid)',
   'cultivos.asignaciones_vigentes_de_movimiento(uuid)',

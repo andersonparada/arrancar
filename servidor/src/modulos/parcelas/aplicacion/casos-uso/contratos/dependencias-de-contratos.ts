@@ -4,6 +4,7 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import type { ModulosActivosDeLaCuenta } from '../../../../core/mediador/aplicacion/puertos/modulos-activos-de-la-cuenta.js';
 import type { Contrato } from '../../../dominio/contrato.js';
 import type { ConsultasContratos, ReferenciasDeContratos, RepositorioContratos } from '../../puertos/contratos.js';
+import type { LecturaDeRamas } from '../../puertos/ramas-de-parcelas.js';
 import type { ConsultasCuotas, RepositorioCuotas } from '../../puertos/cuotas.js';
 import type { DependenciasDeParcelas } from '../parcelas/dependencias-de-parcelas.js';
 
@@ -12,6 +13,8 @@ export interface DependenciasDeContratos extends DependenciasDeParcelas {
   contratos: RepositorioContratos;
   consultasDeContratos: ConsultasContratos;
   referencias: ReferenciasDeContratos;
+  /** Los árboles de parcelas: un contrato de un terreno cubre sus divisiones. */
+  ramas: LecturaDeRamas;
   cuotas: RepositorioCuotas;
   consultasDeCuotas: ConsultasCuotas;
   correlativos: Correlativos;

@@ -1,3 +1,4 @@
+import { avisoDePorDescargar } from './aviso-de-por-descargar.js';
 import type { FilaDeReporte } from '../dto/reporte.dto.js';
 import { leyendaDeBodegas, sinRazonesParciales } from './cifras-por-bodega.js';
 import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
@@ -59,7 +60,7 @@ const seccionDeVentasDeControl = (filas: FilaDeReporte[], permitido: boolean): S
   notas: [
     permitido
       ? 'Ventas de control de producto cosechado que siguen sin su factura desde el día siguiente.'
-      : 'No incluye Ventas y cobros: no está activo o usted no lo puede ver.',
+      : 'No incluye Ventas y cobros: usted no lo puede ver.',
   ],
 });
 
@@ -87,9 +88,11 @@ export const salidasSinDocumento: DefinicionDeReporte = {
   async leer({ consultas }, { filtro, vista }) {
     const permitido = vista.ventas === 'permitido';
     const sinRegularizar = permitido ? await consultas.ventasDeControlSinRegularizar(filtro) : [];
+    const pendientes = permitido ? await consultas.ventasPorDescargar(filtro) : null;
     return {
       filas: await consultas.salidasSinDocumento(filtro),
-      secciones: [seccionDeVentasDeControl(sinRegularizar, permitido)],
+      notas: avisoDePorDescargar(pendientes),
+      secciones: vista.ventas === 'modulo_apagado' ? [] : [seccionDeVentasDeControl(sinRegularizar, permitido)],
     };
   },
 };

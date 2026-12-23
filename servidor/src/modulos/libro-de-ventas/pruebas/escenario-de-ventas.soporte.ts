@@ -39,6 +39,7 @@ import {
   ConfiguracionDeRetencionesEnMemoria,
   ConsultasDeRetencionesEnMemoria,
   DocumentosEnMemoria,
+  MesDeAplicacionEnMemoria,
   RepositorioDeConstanciasEnMemoria,
   RepositorioDeRetencionesEnMemoria,
 } from './dobles-de-retenciones.soporte.js';
@@ -118,6 +119,8 @@ export function armarEscenarioDeVentas() {
     ...dependencias,
     consultas: new ConsultasDeRetencionesEnMemoria(retenciones, constancias),
     documentos: new DocumentosEnMemoria(),
+    datosDeLaEmpresa: dependencias.empresa,
+    mesDeAplicacion: new MesDeAplicacionEnMemoria(),
   };
   const informar = new RegistrarRetencionInformada(deRetenciones);
   return {

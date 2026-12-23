@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, isNotNull, isNull, lte } from 'drizzle-orm';
+import { and, asc, eq, gte, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { clientes } from '../../../terceros/infraestructura/persistencia/clientes.tablas.js';
@@ -29,21 +29,27 @@ const columnasDeLaRetencion = {
   origen: retenciones.origen,
   serie: documentos.serie,
   numero: documentos.numero,
+  referenciaDeSaldoInicial: retenciones.referenciaDeSaldoInicial,
+  fechaDelDocumento: sql<string | null>`coalesce(${retenciones.fechaDeSaldoInicial}, ${documentos.fechaEmision})::text`,
   constancia: constanciasRecibidas.numero,
+  fechaDeLaConstancia: constanciasRecibidas.fecha,
   descontadaEn: retenciones.descontadaEn,
   base: retenciones.base,
   monto: retenciones.monto,
 };
 
 type FilaDeRetencion = Record<'serie' | 'numero' | 'constancia' | 'descontadaEn', string | null> &
+  Record<'referenciaDeSaldoInicial' | 'fechaDelDocumento' | 'fechaDeLaConstancia', string | null> &
   Pick<
     RetencionDelReporte,
     'periodoDeAplicacion' | 'clienteId' | 'cliente' | 'nitDelCliente' | 'regla' | 'impuesto' | 'origen'
   > &
   Record<'base' | 'monto', string>;
 
-function retencionDeFila({ serie, numero, descontadaEn, ...fila }: FilaDeRetencion): RetencionDelReporte {
-  const documento = numero === null ? null : serie ? `${serie}-${numero}` : numero;
+function retencionDeFila(crudo: FilaDeRetencion): RetencionDelReporte {
+  const { serie, numero, descontadaEn, referenciaDeSaldoInicial, ...fila } = crudo;
+  const delLibro = numero === null ? null : serie ? `${serie}-${numero}` : numero;
+  const documento = delLibro ?? referenciaDeSaldoInicial;
   return {
     ...fila,
     documento,

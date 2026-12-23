@@ -102,3 +102,7 @@ export class DocumentoConCorrecciones extends ReglaDeNegocioInfringida {
     super('Un ajuste de error de registro corrige este documento: anule primero ese ajuste.');
   }
 }
+
+export class FechaDeSoporteNoValida extends DatoInvalido {
+  readonly codigo = 'fecha_de_soporte_no_valida';
+}

@@ -25,13 +25,13 @@ function condicionesDeIgualdad(filtros: FiltrosDeContratos): Array<SQL | undefin
   ];
 }
 
-const contratosDeLaParcela = (parcelaId: string) =>
+const contratosDeLasParcelas = (parcelaIds: readonly string[]) =>
   inArray(
     contratos.id,
     transaccionEnCurso()
       .select({ id: parcelasDeContratos.contratoId })
       .from(parcelasDeContratos)
-      .where(eq(parcelasDeContratos.parcelaId, parcelaId)),
+      .where(inArray(parcelasDeContratos.parcelaId, [...parcelaIds])),
   );
 
 /** El texto busca en el nombre de la contraparte y, si es un número entero, también en el número del contrato. */
@@ -46,7 +46,7 @@ function condicionDeTexto(texto: string): SQL | undefined {
 function condicionesDe(filtros: FiltrosDeContratos): SQL[] {
   const condiciones = [
     ...condicionesDeIgualdad(filtros),
-    filtros.parcelaId ? contratosDeLaParcela(filtros.parcelaId) : undefined,
+    filtros.parcelaId ? contratosDeLasParcelas([filtros.parcelaId]) : undefined,
     filtros.texto ? condicionDeTexto(filtros.texto) : undefined,
   ];
   return condiciones.filter((condicion): condicion is SQL => condicion !== undefined);
@@ -54,9 +54,22 @@ function condicionesDe(filtros: FiltrosDeContratos): SQL[] {
 
 /** Los contratos solo se leen por esta tabla, que lleva el alcance por localidad: las parcelas y los usos cuelgan de ella. */
 export class ConsultasContratosDrizzle implements ConsultasContratos {
-  async listar(filtros: FiltrosDeContratos): Promise<ContratoDto[]> {
+  listar(filtros: FiltrosDeContratos): Promise<ContratoDto[]> {
+    return this.listarDonde(condicionesDe(filtros));
+  }
+
+  async recibidosSobre(parcelaIds: readonly string[]): Promise<ContratoDto[]> {
+    if (parcelaIds.length === 0) return [];
+    return this.listarDonde([
+      eq(contratos.lado, 'recibido'),
+      ne(contratos.estado, 'anulado'),
+      contratosDeLasParcelas(parcelaIds),
+    ]);
+  }
+
+  private async listarDonde(condiciones: SQL[]): Promise<ContratoDto[]> {
     const filas = await this.consulta()
-      .where(and(...condicionesDe(filtros)))
+      .where(and(...condiciones))
       .orderBy(desc(contratos.fechaDeInicio), desc(contratos.numero));
     const parcelasPorContrato = await this.parcelasDe(filas.map(({ fila }) => fila.id));
     return filas.map(({ fila, ...nombres }) =>

@@ -24,6 +24,8 @@ const puedeCopiar = computed(() => usarSesion().puede('cultivos.ciclos.editar'))
     :ajustes="ajustes"
     :mostrar="mostrar"
     :puede-copiar-presupuesto="puedeCopiar"
+    :destino-exigido="divisiones.destinoExigido.value"
+    :hay-destinos-por-activar="divisiones.hayDestinosPorActivar.value"
     @cerrar="dividir.cerrar"
     @guardar="dividir.guardar"
   />

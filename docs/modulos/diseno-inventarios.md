@@ -602,6 +602,10 @@ anterior al inicio de la empresa y opcional en una posterior; no cambia una vez 
 
 Índice `(ajuste_id)`. RLS de las líneas: empresa (se leen unidas al ajuste).
 
+CT-INV-b agregó `con_soporte`, `movimiento_id` y `soporte_completado_el` (`diseno-contabilidad.md`, §CT-INV-b.3). **INV-SF** agregará la fecha
+del soporte, la respuesta a «Requiere factura» y el soporte que tenía el faltante al corregirlo con un error de registro (`origen_con_soporte`), dejará
+corregir el soporte y creará `inventarios.archivos_desligados`: «INV-SF: diseño de datos (2026-12-23)», al final, apartado C.
+
 ### 5.18 `inventarios.conteos` y `inventarios.lineas_de_conteo`
 
 **`conteos`** (alcance por bodega): `id`; `numero` (correlativo); `bodega_id`; `categoria_id` nula (conteo parcial por
@@ -777,7 +781,7 @@ la tabla. **Régimen con débito (V-3)**: la regla pregunta por la lista de reg�
 |---|---|
 | Faltante `sin_causa_exceptuada` | Sí |
 | Faltante `perecedero_o_vencimiento`, `caso_fortuito`, `robo_o_hurto` **sin** soporte (número y archivo) | Sí, con su aviso (ver «Avisos», abajo) |
-| Los mismos **con** soporte | No. Completarlo después de aprobar no quita la marca (la resolverá una persona, INV-SF) |
+| Los mismos **con** soporte | No. Completarlo después de aprobar no quita la marca (la resolverá una persona: INV-SF, apartado H) |
 | `error_de_registro` | No (no hubo pérdida física: corrige un registro, V-6). Solo es sobrante y siempre referido a la salida que corrige (§6.9) |
 | Salida especial (retiro, donación) | Sí; muestra: V-7 |
 
@@ -795,7 +799,7 @@ debe emitir la factura. Textos en `diseno-contabilidad.md`, «CT-INV-bc: respues
   `ajuste` (faltantes al costo del método, sobrantes según §7.4), copia costos y `requiere_factura` a las líneas, y
   publica `inventarios.ajuste_aprobado`. Con `aprobar_lo_propio = false`, quien registró no aprueba.
   Lo que quede marcado «Requiere factura» se resolverá con **INV-SF** (factura anotada o «No se factura»), que también
-  permitirá corregir o quitar el soporte.
+  permitirá corregir o quitar el soporte («INV-SF: diseño de datos», apartados G y H).
 - Rechazar con motivo. Anular uno aprobado: mes abierto, anula su documento, audita `anular`.
 - **Anular lo propio (VCJ-4j):** quien registró un ajuste aprobado no lo anula (`anular_lo_propio`), en todos los ajustes; se permite
   con `aprobar_lo_propio = true`, con `requiere_aprobacion = false` o si lo registró y lo aprobó la misma persona. El de una venta
@@ -833,7 +837,8 @@ debe emitir la factura. Textos en `diseno-contabilidad.md`, «CT-INV-bc: respues
 - Cerrar (`conteos.cerrar`): los no contados se confirman como 0 (con confirmación); las diferencias crean un **ajuste
   `por_aprobar`** con `origen = 'conteo'`, con causa `sin_causa_exceptuada` por omisión en los faltantes (quien aprueba
   la cambia y adjunta el soporte) y `sobrante` en los sobrantes. Acta imprimible con participantes y firmas. *La pantalla
-  para cambiar la causa todavía no existe (el servidor sí lo permite): llega con **INV-SFc**.*
+  para cambiar la causa todavía no existe (el servidor sí lo permite): llega con **INV-SFc**. Adjuntar el acta pide hoy, además,
+  el permiso de registrar ajustes; con **INV-SF** bastará el de aprobar («INV-SF: diseño de datos», apartado I).*
 - Anular un conteo en curso audita `anular`.
 
 ### 6.11 Cierre mensual (`RevisarCierre`, `CerrarMes`, `ReabrirMes`)
@@ -844,7 +849,7 @@ debe emitir la factura. Textos en `diseno-contabilidad.md`, «CT-INV-bc: respues
   de documentos del libro **anulados** (R-1). `aviso`: líneas en la bandeja con emisión del mes o anterior; ajustes por
   aprobar; conteos en curso; traslados en tránsito (quedan como «En tránsito interno» en la foto); lotes vencidos con existencia; en diciembre, ningún conteo cerrado
   en el año («art. 42 num. 3: levante el inventario al 31 de diciembre») y deterioros sin revisar. Con **INV-SF**, además:
-  faltantes del mes o anteriores «Pendiente» de factura.
+  faltantes del mes o anteriores «Pendiente» de factura (su apartado L).
 - **Cerrar**: candado exclusivo; guarda `existencias_al_cierre` (por artículo y bodega, valor repartido como en §3.2,
   con un renglón `en_transito_interno` por bodega de origen para lo que viaja), el método y el régimen; publica
   `inventarios.mes_cerrado`.
@@ -1051,6 +1056,7 @@ Se publican en el bus **después de confirmar**. Todos llevan `empresaId`, `docu
 | `inventarios.salida_especial` | Retiro, donación, muestra | `causa`, `requiereFactura`, FEL |
 | `inventarios.traslado_registrado` | Salida y recepción de traslado (informativo; sin dinero: el traslado es neutro, §7.2) | Origen, destino, `enTransito`, `recibido` |
 | `inventarios.ajuste_aprobado` | Aprobar ajuste | Por línea: `causa`, `requiereFactura`; en los sobrantes, `destinoDelSobrante` (la variable de la empresa, INV-P11); en `error_de_registro` (V-6), `movimientoDeOrigenId` y el **destino original** de esa salida (`destino`, `conceptoDeGastoId`, `localidadId`, `departamentoId`, `activoFijoId`) para revertirlo, **sin** `destinoDelSobrante` |
+| `inventarios.soporte_de_faltante_completado` (CT-INV-b) y `inventarios.soporte_de_faltante_retirado` (con **INV-SF**) | Completar, o dejar sin soporte, un faltante ya aprobado; con **INV-SF**, también anular un error de registro si el soporte del faltante cambió después | `ajusteId`, `movimientoId`, `tipoDeInventario`, `fecha` (el día en que se hizo), `fechaDelFaltante`, `costoCentavos` (lo que cambia de cuenta) y, con INV-SF, `ajusteDeCorreccionId` opcional. No llevan los datos comunes de arriba |
 | `inventarios.costo_recalculado` | Recálculo con diferencias | `causa`; `diferencias: [{ movimientoId, documentoId, diferenciaCentavos }]`; `repartos: [{ documentoId, movimientoDeEntradaId, diferenciaAbsorbidoCentavos, diferenciaAResultadosCentavos }]` (V-2) |
 | `inventarios.documento_anulado` | Anular cualquier documento | `documentoId`, `clase` (Contabilidad revierte lo suyo) |
 | `inventarios.deterioro_registrado` / `deterioro_revertido` / `deterioro_anulado` | Deterioro | `articuloId`, `montoCentavos`, `noDeducible: true` |
@@ -1104,7 +1110,8 @@ publica `ajuste_aprobado` o `salida_especial`).
 | Inactivar, reactivar, eliminar unidad, categoría, artículo, bodega | `inventarios.<plural>` | `inactivar` / `reactivar` / `eliminar` | DTO |
 | Asignar y quitar usuarios de una bodega | `inventarios.bodegas` | `asignar` / `quitar` | Usuario y bodega |
 | Anular cualquier documento (recepción, entrada, salida, traslado, costo adicional) | `inventarios.<plural del documento>` | `anular` | DTO con sus renglones y costos |
-| Anotar o corregir la FEL de una salida especial o de un ajuste | `inventarios.salidas-especiales` / `.ajustes` | `corregir` | DTO anterior |
+| Anotar o corregir la FEL de una salida especial | `inventarios.salidas-especiales` | `corregir` | DTO anterior |
+| Completar, corregir o dejar sin soporte un faltante aprobado, y responder por su factura (con **INV-SF**; hoy solo completar) | `inventarios.ajustes` | `corregir` / `quitar` | Las líneas como estaban y la huella del archivo que se desliga («INV-SF: diseño de datos», apartado N) |
 | Descartar y devolver línea de la bandeja | `inventarios.recepciones` | `descartar` / `devolver` | Línea (documento, número, costo) y la causa (`causa` al descartar, `causaDelDescarte` al devolver); el libro audita aparte `corregir` de la marca (V-8) |
 | Aprobar, rechazar, anular ajuste | `inventarios.ajustes` | `aprobar` (o `autorizar`) / `descartar` / `anular` | DTO con líneas, causas y soportes |
 | Anular conteo | `inventarios.conteos` | `anular` | DTO con lo contado |
@@ -1130,7 +1137,7 @@ los meses; reemplaza a `cambio_de_metodo_con_movimientos`, V-1), `error_de_regis
 `fecha_anterior_al_inicio`, `carga_inicial_cerrada`, `saldos_con_cierres`, `inventario_con_fecha_fuera_de_la_carga`,
 `documento_con_recepciones` (el que recibe Libro de compras al anular o eliminar), `activo_fijo_no_disponible`,
 `linea_con_dos_destinos_del_costo` (en Libro de compras), `causa_de_descarte_obligatoria` y
-`causa_de_descarte_no_aplica` (INV-5d, 400 con `campo: causa`).
+`causa_de_descarte_no_aplica` (INV-5d, 400 con `campo: causa`). Con **INV-SF** se suman los de su apartado M.
 
 ### 10.4 Configuración (`configuracion.ts`; solo niveles `instalacion` y `empresa`)
 
@@ -1161,7 +1168,7 @@ los meses; reemplaza a `cambio_de_metodo_con_movimientos`, V-1), `error_de_regis
 | `POST /inventarios/entradas`, `POST /inventarios/salidas`, `POST /inventarios/salidas-especiales` (y `PUT …/:id/fel`), cada uno con `POST …/:id/anular` | `entradas.*`, `salidas.*`, `salidas-especiales.*` |
 | `GET /inventarios/documentos` (lista de todos con filtros), `GET …/:id` (con renglones), `GET …/:id/boleta` | `existencias.ver` |
 | `POST /inventarios/traslados`, `POST …/:id/recibir`, `POST …/:id/anular` | `traslados.*` |
-| `GET/POST /inventarios/ajustes`, `POST …/:id/aprobar`, `/rechazar`, `/anular`, `POST …/lineas/:lineaId/soporte` (multipart) | `ajustes.*` |
+| `GET/POST /inventarios/ajustes`, `POST …/:id/aprobar`, `/rechazar`, `/anular`, `POST …/lineas/:lineaId/soporte` (multipart); las demás del soporte y las de la factura, en «INV-SF: diseño de datos», apartado M | `ajustes.*` |
 | `GET/POST /inventarios/conteos`, `GET …/:id`, `POST …/:id/contar` (`{ articuloId | codigo, loteId?, contado }`), `POST …/:id/cerrar`, `/anular`, `GET …/:id/acta` | `conteos.*` |
 | `GET /inventarios/cierres`, `GET …/:periodo/revision`, `POST …/:periodo/cerrar` (con la huella de la revisión, como EM-2), `POST …/:periodo/reabrir` | `cierres.*` |
 | `GET/POST /inventarios/deterioros`, `POST …/:id/anular` | `deterioros.*` |
@@ -1212,7 +1219,7 @@ dependencia que elija Activos fijos (AF-12c), revisada por `seguridad`.
 | **Cuadre del kardex** | Existencias de la caché contra la suma de movimientos; valor de `saldos_de_articulos` contra el último saldo; capas contra saldo. Debe salir vacío (control técnico para soporte y auditoría) | — |
 | Documentos | Boleta de traslado, comprobante de entrada y de salida, acta de ajuste, acta de inventario físico | Desde su pantalla |
 
-*Con **INV-SF**, el reporte «Ajustes y faltantes» dice de la factura: «Anotada», «Pendiente», «No se factura» o «No aplica».*
+*Con **INV-SF**, el reporte «Ajustes y faltantes» dice de la factura de cada línea: «Anotada», «Pendiente», «No se factura» o «No aplica», y su número.*
 
 Los reportes respetan el alcance por bodega: quien no ve todas lo dice el encabezado («Solo las bodegas asignadas»). El
 reporte semestral y el Libro de inventarios exigen alcance total (si no, saldrían incompletos).
@@ -1317,8 +1324,9 @@ texto.
 | INV-8c | Cierre de inventario | frontend — **hecho** (2026-11-24; ver la bitácora de `PLAN.md`) |
 | **INV-9** | Ajustes con aprobación, soportes (archivos), regla de IVA (§6.8, **régimen con débito = solo `general`**, V-3), `error_de_registro` referido a la salida que corrige (V-6), sobrante (V-5), salidas especiales (avisos de V-7) | backend |
 | INV-9c | Ajustes y salida especial | frontend |
-| **INV-SF** | Soporte y factura del faltante: resolver la marca «Requiere factura», corregir o quitar el soporte, número mientras espera, fecha del acta, aviso del cierre y reporte; además (VCJ-4j) qué se avisa al anular un ajuste con la factura ya anotada, «No aplica» en un faltante anulado o corregido por completo y «Dejar sin soporte» vaciando `soporte_archivo_id` (ajusta `lineas_de_ajuste_soporte_firme`) (`diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante»). Lo planifica `arquitecto-de-datos`; revisan `seguridad` y `contador-guatemala`. **Antes de la primera empresa en producción que use Inventarios**; y (VCJ-4j) las citas de ley que quedan en la pantalla de salidas especiales (`avisosDeSalidaEspecial` y `avisoDeIvaDeSalidaEspecial`) | backend — pendiente |
-| INV-SFc | Pantallas de INV-SF, incluida la causa y el soporte de un faltante de conteo, y los textos de IVA solo con débito fiscal | frontend — pendiente |
+| **INV-SF** | Soporte y factura del faltante: resolver la marca «Requiere factura», corregir o quitar el soporte, número mientras espera, fecha del acta, aviso del cierre y reporte; además (VCJ-4j) qué se avisa al anular un ajuste con la factura ya anotada, «No aplica» en un faltante anulado o corregido por completo y «Dejar sin soporte» vaciando `soporte_archivo_id` (`diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante»). **Diseñado y corregido (2026-12-23), con los dictámenes de los especialistas y la respuesta del representante: se puede programar.** Incluye la tabla `archivos_desligados`, el permiso `ajustes.facturar` y la partida al anular un error de registro. Diseño, pruebas y orden de los commits: «INV-SF: diseño de datos (2026-12-23)», al final. **Antes de la primera empresa en producción que use Inventarios** | backend — **hecho** (2026-12-23, unido con VCJ-4j y con las correcciones de su revisión; migraciones de Inventarios `0038` y de Contabilidad `0030`; ver «Hecho al programar» y «Unión con VCJ-4j», al final de INV-SF). **Pendiente**, de VCJ-4j: las citas de ley de la pantalla de salidas especiales (`avisosDeSalidaEspecial` y `avisoDeIvaDeSalidaEspecial`) y la marca de una donación entre familiares | Lo planifica `arquitecto-de-datos`; revisan `seguridad` y `contador-guatemala`. **Antes de la primera empresa en producción que use Inventarios** |
+| INV-SFc | Pantallas de INV-SF, con el costo por facturar y el recordatorio de las causas antes de aprobar un inventario físico, incluida la causa y el soporte de un faltante de conteo, y los textos de IVA solo con débito fiscal. Lista completa: «INV-SF: diseño de datos», apartado S | frontend — **hecho** (2026-12-23; ver «Pantallas hechas») |
+| **INV-OBR** | Costo de una obra en uso: restar en Activos fijos la rebaja, deshacer un costo posterior ya depreciado, el «nota de crédito» de «Costo posterior», el monto de la obra en el aviso y evaluar proponer el costo posterior («Respuesta del representante del usuario (2026-12-23): INV-SF, revisión del código», punto 9). **Antes de la primera empresa en producción con Inventarios y Activos fijos** | diseño (`contador-guatemala`, `arquitecto-de-datos`), después backend y frontend — pendiente |
 | **INV-PD** (nuevo, VCJ-4j) | Quitar a la aplicación el privilegio `delete` en documentos, ajustes y movimientos de Inventarios. No frena; se recomienda antes de producción | backend — pendiente |
 | **INV-10** | Inventario físico (bloqueo de bodega, cierre con ajuste) | backend — **hecho** (2026-11-24, migraciones `0014_inv10_conteos` y `0015_inv10_bodega_en_conteo`; con la corrección de líneas del ajuste de conteo y los avisos del cierre: ver la bitácora de `PLAN.md`) |
 | INV-10c | Conteo desde el teléfono con lector (dependencia compartida con AF-12c) | frontend |
@@ -1525,6 +1533,952 @@ el que **Inventarios es opcional**. Producción sigue aparte y depende de Invent
 `registrar_devolucion_de_venta` y `anular_documento_de_origen`, el costo de la devolución que sigue el de su salida (el motor, §7.1) y
 la regla de que un documento con origen solo se anula desde ese origen. La devolución de venta es una entrada que dentro del día se
 ordena con las salidas. Detalle y pendientes en la bitácora de `PLAN.md`.
+
+## INV-SF: diseño de datos (2026-12-23)
+
+_Lo escribió `arquitecto-de-datos`. Baja a tablas, reglas y rutas las decisiones 3 a 6 de «CT-INV-bc: respuesta del representante (2026-12-22)» y los dos vacíos que sumó: la causa de un faltante de inventario físico y el aviso del cierre mensual. Esa respuesta está en `diseno-contabilidad.md`; donde se contradigan, manda ella. Se leyó el código de `8e26324a`: las rutas de archivo son de `servidor/src/modulos/inventarios/`, salvo que se diga otra. El SQL se probó en una base propia, ya borrada, también el de la corrección. **Corregido el mismo día** con los dictámenes de `contador-guatemala`, `seguridad` y `arquitecto-de-datos` y la respuesta del representante, que va al final: **ya se puede programar**; antes de unir se revisa el código, como siempre. T-1 a T-9 son los textos de esa respuesta (punto 5). Los nombres de restricciones, índices y disparadores que empiezan con «…» llevan delante `lineas_de_ajuste_`._
+
+**Lo esencial**
+
+- **La respuesta a «Requiere factura» se guarda en la misma línea del ajuste** que lleva la marca. La línea gana diez columnas (nueve del soporte y la factura, y `origen_con_soporte`), trece restricciones, un índice, una llave única y un disparador nuevo.
+- **Una tabla nueva, `inventarios.archivos_desligados`,** de solo agregar: impide borrar o volver a ligar un archivo que respaldó una línea aprobada.
+- **«Pendiente» no se guarda, se deduce:** es una línea marcada sin respuesta, o una respondida «No se factura» por no tener costo a la que después le llegó uno. Nada la responde sola, y la marca nunca se quita.
+- **El soporte se corrige o se retira, siempre con motivo.** El archivo anterior no se borra: queda guardado, con su huella en la auditoría permanente.
+- **«Dejar sin soporte» hace la partida contraria a completarlo,** con su propio evento. Si el faltante es de un año anterior no hay partida: se avisa.
+- **Anular un error de registro corrige la partida** si el soporte del faltante cambió después de aprobarlo (apartado G.5).
+- **Quien aprueba podrá adjuntar el acta de un faltante de inventario físico.** Hoy no puede si no tiene también el permiso de registrar (H-6).
+- **Sin clave de configuración nueva y con un permiso nuevo,** `inventarios.ajustes.facturar`, para anotar la factura. Sirve a cualquier rubro y régimen: a una empresa que, según sus datos fiscales, no genera débito fiscal no le aparece marca, aviso de IVA ni pendiente.
+- Son nueve commits en el servidor (apartado R). Las pantallas van en INV-SFc (apartado S).
+
+### A. Lo que se encontró en el código
+
+| | Qué pasa hoy | Dónde | Qué implica |
+|---|---|---|---|
+| H-1 | La marca «Requiere factura» no tiene dónde anotar la factura. El reporte la busca en el documento del ajuste, y una restricción impide guardarla ahí | `infraestructura/persistencia/lecturas-de-periodo.drizzle.ts:168`; `infraestructura/persistencia/documentos.reglas.ts:169` | Todo faltante marcado sale «Pendiente» para siempre, aunque el ajuste se anule |
+| H-2 | Completar el soporte borra el archivo que la línea ya tenía | `aplicacion/casos-uso/ajustes/completar-soporte-de-ajuste.ts:59` | Se pierde una prueba. La decisión 4 pide conservarla |
+| H-3 | Completar lee el costo del faltante sin tomar el candado del artículo | el mismo archivo, líneas 95-97 y 115 | Si a la vez se recalcula el costo, la partida puede salir con el costo anterior |
+| H-4 | Una línea aprobada sin `movimiento_id` (lo que la migración `0033` no pudo emparejar) responde 500 al completarla | `infraestructura/persistencia/soporte-posterior.consultas.ts:17` | Hace falta un error con su texto |
+| H-5 | Cambiar la causa de un faltante de inventario físico no deja rastro | `aplicacion/casos-uso/ajustes/corregir-linea-de-ajuste.ts:41` | La causa decide si lleva IVA: va a la auditoría |
+| H-6 | Subir el archivo pide `inventarios.ajustes.crear`; corregir la línea de un inventario físico pide `inventarios.ajustes.aprobar` | `http/ajustes.rutas.ts:45` y `57` | Quien solo aprueba cambia la causa, pero no puede adjuntar el acta, aunque §6.10 dice que sí |
+| H-7 | Un disparador impide tocar un soporte ya dado | `migraciones/0033_ct_inv_movimiento_y_soporte_del_ajuste.sql:27-29` | Hay que quitarlo (apartado C) |
+| H-8 | `documentos.requiere_factura` solo se escribe al aprobar | `aplicacion/casos-uso/ajustes/aprobador-de-ajuste.ts:30` | Si una línea se marca después, hay que marcar también su documento |
+| H-9 | Los ajustes aprobados antes de la migración `0030` tienen `con_soporte` nulo | `migraciones/0030_ct_inv_soporte_del_faltante.sql` | Las lecturas lo deducen; la migración de este paso lo escribe |
+| H-10 | Anular un ajuste no devuelve avisos | `aplicacion/casos-uso/ajustes/rechazar-y-anular-ajuste.ts:59` | Hace falta para avisar de la factura ya anotada |
+| H-11 | Al subir un archivo solo se acepta la parte `archivo`; un texto ahí se rechaza | `../core/archivos/http/leer-documento.ts:57` | El motivo de una corrección no cabe en esa solicitud, y en la dirección quedaría en los registros. Primero se sube el archivo y después se manda la corrección |
+| H-12 | El Libro de ventas ya sabe registrar una factura por un faltante | `../libro-de-ventas/dominio/liquidacion/clases-de-liquidacion.ts:46` (`faltante_de_inventario`) | La factura se declara allí. Aquí solo se dice qué factura cubre qué faltante |
+| H-13 | El error de registro abona la cuenta que el faltante tenía al aprobarse, y ese dato solo queda en el evento | `aplicacion/casos-uso/ajustes/evento-de-ajuste.ts` (`destinoOriginal.conSoporte`) | Si el soporte cambia y luego se anula el error, el monto vuelve a la cuenta equivocada. Hay que guardarlo en la línea (`origen_con_soporte`) |
+
+### B. Dónde se guarda la respuesta
+
+| Opción | A favor | En contra |
+|---|---|---|
+| **a) Columnas en la línea (recomendada)** | La recomienda el representante. Marca, causa, soporte y respuesta quedan en la misma fila, y la base impide las combinaciones inválidas con restricciones simples. Mismo candado, misma seguridad y ninguna unión más al leer | La línea crece en nueve columnas, casi siempre nulas (la décima, `origen_con_soporte`, es de otro asunto) |
+| b) Tabla propia, una fila por línea | La línea no crece | Cruzar respuesta, marca y soporte pediría disparadores, y habría otra política, otra llave y otra unión en la ficha, el cierre y el reporte |
+| c) Una cabecera de factura con sus líneas | La factura se escribe una sola vez | Puede cubrir ajustes de bodegas distintas, y no todos los usuarios las ven. Repite el Libro de ventas |
+| d) En `documentos`, como la salida especial | Las columnas ya existen | La factura es de cada línea y no del ajuste: en uno mismo, unas se facturan y otras no |
+
+- «Una factura para varias líneas» se resuelve al escribir: la ruta recibe la lista de líneas y guarda lo mismo en cada una. **No es única:** la misma factura puede cubrir faltantes de varios ajustes.
+- La historia no lleva tabla: `inventarios.ajustes` ya es un recurso permanente de la auditoría (§4.2) y cada cambio deja cómo estaba la línea.
+
+### C. Tablas
+
+#### C.1 `inventarios.lineas_de_ajuste`
+
+**Columnas nuevas** (todas admiten nulo y ninguna tiene valor por omisión):
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| `soporte_fecha` | date | Fecha del acta o de la denuncia, opcional. Solo en un faltante que ya tiene número. No puede ser futura (dominio) |
+| `factura_resolucion` | text | `facturado` o `no_se_factura`. Nula en una línea marcada = «Pendiente» |
+| `serie_fel` | text | 1–60, opcional |
+| `numero_fel` | text | 1–60. Va junto con la autorización |
+| `autorizacion_fel` | uuid | La de la SAT. Los tres llevan el mismo tipo que en `documentos` |
+| `sin_factura_por` | text | En qué se apoya «No se factura»: `sin_debito_fiscal`, `causa_exceptuada` o `sin_costo`. La pone el servidor, no quien decide |
+| `motivo_sin_factura` | text | 1–300. Lo escribe quien decide |
+| `factura_resuelta_en` | timestamptz | Cuándo se respondió |
+| `factura_resuelta_por` | uuid | Quién respondió. Sin llave, como las demás columnas `*_por` |
+| `origen_con_soporte` | boolean | Solo en un `error_de_registro` aprobado que corrige un faltante: el `con_soporte` que tenía el faltante **al aprobar el error**. Nula si corrige otra clase de salida o si la línea no es un error de registro. La escribe `completarLinea`, en el mismo `update` que `movimiento_id`, con el valor que ya va en el evento (`armado.salidaCorregida.conSoporte`) |
+
+**Columnas que ya existen y cambian de regla:**
+
+| Columna | Hoy | Con INV-SF |
+|---|---|---|
+| `con_soporte` | Una vez en sí, no cambia | Cambia en los dos sentidos. Nunca es nula en un faltante aprobado |
+| `soporte_numero`, `soporte_archivo_id` | Fijos cuando hay soporte | Se corrigen o se vacían, con motivo |
+| `soporte_completado_el` | Fija | Se vacía al dejar sin soporte |
+| `requiere_factura` | Solo se escribe al aprobar | También puede pasar a sí al dejar sin soporte. **Nunca pasa de sí a no** |
+| `causa` | La base no la protege | Fija desde que la línea se aprueba |
+
+**Restricciones** (en un archivo propio, `infraestructura/persistencia/factura-del-faltante.reglas.ts`; `enSql` y `largo` se exportan de `ajustes.reglas.ts`):
+
+| Nombre | Condición | Qué evita |
+|---|---|---|
+| `…soporte_al_aprobar` | `movimiento_id is null or cantidad > 0 or con_soporte is not null` | Un faltante aprobado que no dice si tiene soporte |
+| `…soporte_segun_sus_datos` | `con_soporte is null or con_soporte = (soporte_numero is not null and soporte_archivo_id is not null)` | «Con soporte» sin número o sin archivo, y lo contrario |
+| `…soporte_fecha` | `soporte_fecha is null or (cantidad < 0 and soporte_numero is not null)` | Una fecha sin documento, o en un sobrante |
+| `…marca_solo_faltante` | `not requiere_factura or cantidad < 0` | Un sobrante marcado |
+| `…factura_resolucion` | `factura_resolucion is null or (requiere_factura and factura_resolucion in ('facturado', 'no_se_factura'))` | Responder una línea sin marca, u otro valor |
+| `…factura_anotada` | `coalesce(factura_resolucion = 'facturado', false) = (numero_fel is not null) and (numero_fel is null) = (autorizacion_fel is null) and (serie_fel is null or numero_fel is not null)` | «Facturado» sin número o sin autorización, y datos de factura sueltos |
+| `…sin_factura_con_motivo` | `coalesce(factura_resolucion = 'no_se_factura', false) = (sin_factura_por is not null) and (sin_factura_por is null) = (motivo_sin_factura is null)` | «No se factura» sin motivo o sin decir en qué se apoya |
+| `…sin_factura_admitida` | `sin_factura_por is null or sin_factura_por in ('sin_debito_fiscal', 'sin_costo') or (sin_factura_por = 'causa_exceptuada' and causa in ('perecedero_o_vencimiento', 'caso_fortuito', 'robo_o_hurto') and con_soporte is true)` | «No se factura» por una causa que no exceptúa o sin su soporte. Que cueste Q0.00 no lo comprueba la base, porque puede cambiar después: lo hace el caso de uso (apartado H) |
+| `…factura_resuelta` | `(factura_resolucion is null) = (factura_resuelta_en is null) and (factura_resuelta_en is null) = (factura_resuelta_por is null)` | Una respuesta sin fecha o sin autor |
+| `…serie_fel_largo`, `…numero_fel_largo`, `…motivo_sin_factura_largo` | `largo(…)` de 60, 60 y 300 | Textos vacíos o demasiado largos |
+| `…origen_con_soporte` | `origen_con_soporte is null or causa = 'error_de_registro'` | El dato en una línea que no corrige nada |
+
+Los `coalesce` y el `is true` no sobran: una restricción que da nulo se da por cumplida. Las causas salen de `CAUSAS_EXCEPTUADAS` (`dominio/ajuste.ts`), no se escriben de nuevo.
+
+**Llave única nueva:** `…id_empresa_unico (id, empresa_id)`, para la llave foránea de C.2.
+
+**Índice:** `…por_facturar_idx (empresa_id, ajuste_id) where requiere_factura and (factura_resolucion is null or sin_factura_por = 'sin_costo')`. Es chico y sirve al cierre y al filtro de la lista. Las `sin_costo` entran porque pueden volver a «Pendiente». Lo que devolvió un error de registro se suma con el índice que ya existe, `movimientos_origen_idx`; los repartos, con `repartos_por_salida_salida_idx`; y el faltante que corrigió un error se busca con `…movimiento_unico`. **`…soporte_unico` no se toca:** lo cambia VCJ-4j.
+
+**Descartado:** guardar el dato de `origen_con_soporte` en `con_soporte` de la línea del error. Rompería `…soporte_segun_sus_datos` y cambiaría lo que devuelve `inventarios.destinos_de_movimientos`.
+
+**Disparadores** (van a mano en la migración, con `core.proteger_columnas`):
+
+| Disparador | Qué se hace | Por qué |
+|---|---|---|
+| `…soporte_firme` | Se quita | El soporte ya se puede corregir. Lo que protegía lo cubren `…soporte_segun_sus_datos`, la auditoría permanente y el archivo que no se borra |
+| `…movimiento_fijo` | Se vuelve a crear **con el mismo nombre** y además protege `causa` y `origen_con_soporte` | Cambiar la causa de una línea aprobada cambiaría el IVA sin dejar rastro, y el soporte de origen es un dato congelado. Una prueba de Contabilidad lo desactiva por su nombre |
+| `…marca_firme` (nuevo) | Impide que `requiere_factura` pase de sí a no | La marca no se borra: se responde |
+
+#### C.2 `inventarios.archivos_desligados` (nueva)
+
+Los archivos que estuvieron ligados a una línea **aprobada** y se le quitaron o reemplazaron (A-1). Mientras un archivo esté aquí, no se borra ni se vuelve a ligar. Va en `infraestructura/persistencia/archivos-desligados.tablas.ts`.
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `empresa_id` | uuid | no | → `core.empresas (id)`, `on delete cascade`, como todas |
+| `archivo_id` | uuid | no | El archivo |
+| `linea_de_ajuste_id` | uuid | no | La línea a la que respaldaba |
+| `...marcasDeTiempo`, `...autoria` | | | `creado_en` y `creado_por` dicen cuándo y quién lo desligó |
+
+- **Llave primaria** `archivos_desligados_pk (archivo_id, linea_de_ajuste_id)`: con VCJ-4j, un mismo archivo puede desligarse de varias líneas. Empieza por `archivo_id`, así que también sirve para preguntar si un archivo fue desligado.
+- **Llaves foráneas**, sin acción al borrar: `archivos_desligados_archivo_fk (archivo_id, empresa_id)` → `core.archivos (id, empresa_id)`, que es la que **impide borrar el archivo**; y `archivos_desligados_linea_fk (linea_de_ajuste_id, empresa_id)` → `lineas_de_ajuste (id, empresa_id)`.
+- **Índice** `archivos_desligados_linea_idx (linea_de_ajuste_id)`, para la llave y para abrir los documentos anteriores en el paso posterior de P-1.
+- El motivo, el número, la fecha y la huella no se repiten: están en la auditoría permanente.
+- **Descartado:** una marca en `core.archivos`. Obliga a cambiar el core y no impide el borrado por sí sola.
+
+### D. RLS y privilegios
+
+**`archivos_desligados`** lleva `politicaPorEmpresa()`, sin alcance por bodega: al reclamar un archivo hay que ver los de toda la empresa. Solo se escribe después de tomar el ajuste, y ninguna ruta la lista. `arrancar_app` **no puede cambiarla ni borrarla**: `{ sin: ['update', 'delete'] }`. Para eso se crea `../core/base-datos/restricciones-de-inventarios.ts`, como el de Ganadería. Clasificar una tabla obliga a clasificarlas todas, así que las demás del esquema van con `null` («sin restricción, a propósito») y no cambian de comportamiento. Desde aquí, toda tabla nueva de Inventarios se clasifica ahí; `seguridad-de-core.prueba.ts` lo exige.
+
+**`lineas_de_ajuste`** no cambia. La tabla conserva `politicaPorEmpresa()` y `arrancar_app` ya puede leerla y escribirla. El alcance por bodega está en `ajustes`, así que **toda** escritura de este paso cumple tres cosas:
+
+1. Primero toma el ajuste con `buscarBloqueando`: si el usuario no ve su bodega, responde 404.
+2. Cada `update` filtra por `ajuste_id` además del `id` de la línea. Una línea de otro ajuste responde 404.
+3. Se comprueba que cambiaron tantas filas como líneas se pidieron.
+
+Quitar el `delete` a las demás tablas de Inventarios sigue siendo un paso aparte (apartado Q).
+
+### E. Migraciones y datos existentes
+
+**`inventarios/0038_inv_sf_soporte_y_factura_del_faltante`.** Se genera con `bd:generar` y se completa a mano, en este orden:
+
+1. Quitar los disparadores `…soporte_firme` y `…movimiento_fijo`.
+2. Crear `archivos_desligados` y agregar las diez columnas.
+3. Rellenar `con_soporte` donde quedó nulo (H-9):
+
+   ```sql
+   update inventarios.lineas_de_ajuste l
+      set con_soporte = (l.soporte_numero is not null and l.soporte_archivo_id is not null)
+     from inventarios.ajustes a
+    where a.id = l.ajuste_id and a.estado in ('aprobado', 'anulado') and l.cantidad < 0 and l.con_soporte is null;
+   ```
+
+4. Rellenar `origen_con_soporte`. Va después del paso 3, porque lo lee, y antes de crear los disparadores, que lo protegen:
+
+   ```sql
+   update inventarios.lineas_de_ajuste e
+      set origen_con_soporte = case
+            when f.con_soporte and (a.aprobado_en at time zone 'America/Guatemala')::date < f.soporte_completado_el
+            then false else f.con_soporte end
+     from inventarios.lineas_de_ajuste f, inventarios.ajustes a
+    where a.id = e.ajuste_id and a.estado in ('aprobado', 'anulado') and e.causa = 'error_de_registro'
+      and f.movimiento_id = e.movimiento_de_origen_id and f.cantidad < 0;
+   ```
+
+   Si el error se aprobó el mismo día en que se completó el soporte, no se sabe cuál fue primero: queda en sí, que es lo conservador, porque nunca pasa gasto de más a «con soporte».
+5. Agregar la llave única, las restricciones, las llaves foráneas y los índices.
+6. Dar el permiso nuevo a quien ya aprueba:
+
+   ```sql
+   insert into core.rol_permisos (rol_id, permiso)
+   select distinct rol_id, 'inventarios.ajustes.facturar' from core.rol_permisos where permiso = 'inventarios.ajustes.aprobar'
+   on conflict do nothing;
+
+   insert into core.usuario_permisos (cuenta_id, usuario_id, permiso)
+   select distinct cuenta_id, usuario_id, 'inventarios.ajustes.facturar' from core.usuario_permisos where permiso = 'inventarios.ajustes.aprobar'
+   on conflict do nothing;
+   ```
+
+7. Crear los dos disparadores:
+
+   ```sql
+   create trigger lineas_de_ajuste_movimiento_fijo before update on inventarios.lineas_de_ajuste
+   for each row when (old.movimiento_id is not null) execute function core.proteger_columnas('movimiento_id', 'causa', 'origen_con_soporte');
+
+   create trigger lineas_de_ajuste_marca_firme before update on inventarios.lineas_de_ajuste
+   for each row when (old.requiere_factura and not new.requiere_factura) execute function core.proteger_columnas('requiere_factura');
+   ```
+
+**`contabilidad/00NN_inv_sf_aviso_del_soporte_retirado`,** con el número que siga al unir (`0028` ya es de CT-ORI-f). Vuelve a crear `hechos_aviso_valido` con el código nuevo (apartado K).
+
+- **Lo existente:** las líneas ya marcadas quedan «Pendiente». No se inventa ninguna respuesta ni fecha. `archivos_desligados` nace vacía: hasta hoy, el archivo reemplazado se borraba. Si alguna fila no cumple una restricción, la migración falla completa y no cambia nada.
+- **La versión anterior de la aplicación** sigue funcionando con estas restricciones: completa número, archivo y `con_soporte` en un solo `update`. No debe quedar corriendo a la par: un error de registro aprobado con ella deja `origen_con_soporte` nulo, y anularlo después no corrige la partida.
+- **Números de migración:** otros pasos en marcha también traen `inventarios/0035` (VCJ-4j y AUD-1) y `contabilidad/0028` (CT-ORI-f, ya en `integracion-b`, y PL-8g). Quien se una después vuelve a generar la suya detrás y copia lo escrito a mano, que `bd:generar` no produce: los dos rellenos, los permisos y los disparadores. No basta con renumerar el archivo.
+
+### F. Qué dice cada línea sobre su factura
+
+Se mira en este orden:
+
+| Estado | Cuándo |
+|---|---|
+| **Anotada** | `factura_resolucion = 'facturado'`, aunque el ajuste se haya anulado después |
+| **No aplica** | La línea no está marcada; el ajuste no está aprobado; o los errores de registro vigentes devolvieron toda la cantidad, porque entonces la pérdida no existió |
+| **No se factura** | `factura_resolucion = 'no_se_factura'`, salvo que se apoye en `sin_costo` y el costo por facturar ya no sea Q0.00 |
+| **Pendiente** | Todo lo demás. Un faltante corregido solo en parte sigue «Pendiente» (C-3) |
+
+- Es una función pura en `dominio/factura-del-faltante.ts`: recibe el estado del ajuste, la marca, la respuesta con su razón, si el faltante se corrigió por completo y si el costo por facturar es cero. Ahí van también los valores de las columnas y la regla de «No se factura» (apartado H).
+- La línea `sin_costo` a la que le llega un costo (un recálculo o un flete) vuelve a leerse «Pendiente» **sin borrar su respuesta**. Si el costo vuelve a Q0.00, se lee otra vez «No se factura».
+
+**Costo por facturar** = costo vigente del movimiento del faltante − costo de los errores de registro vigentes que lo corrigen + sus repartos vigentes (fletes y rebajas, con su signo) × (cantidad que sigue faltando ÷ cantidad del faltante), con los repartos redondeados a centavos (corregido en la revisión del código: «Respuesta del representante del usuario (2026-12-23): INV-SF, revisión del código», punto 3).
+
+- No sirve `lineas_de_ajuste.costo_total`: queda como estaba al aprobar.
+- Un reparto está vigente si lo está su movimiento de valor. `repartos_por_salida` conserva como historia los anulados: sumar solo por `movimiento_de_salida_id` los contaría. Se mira en `movimientos` y no en `documentos`, que tiene alcance por bodega y podría esconder un flete.
+- Es **una sola consulta** (`costosDeFaltantes`, en `infraestructura/persistencia/costos-del-faltante.consulta.ts`), que da por línea `costoQueFalta` (sin los repartos) y `repartosVigentes`. La usan completar y dejar sin soporte (`costoQueFalta`), «No se factura» y la ficha (la suma de los dos) y el aviso T-3 (`repartosVigentes`). Quien vaya a escribir la llama **después** del candado del artículo.
+- El cierre, el filtro de la lista y el reporte comparten un solo fragmento de SQL para «Pendiente» (apartado L). Una prueba compara el fragmento con la función.
+- Solo se calcula en las líneas marcadas, y en las que se completan o se dejan sin soporte.
+
+### G. El soporte: completar, corregir y dejar sin soporte
+
+Reglas comunes:
+
+- Se permiten con el mes de Inventarios cerrado, porque no mueven el kardex. En un ajuste anulado, no.
+- Orden de los candados: el ajuste, el archivo y los artículos. Ninguna ruta los toma al revés.
+- **Completar y dejar sin soporte toman el candado del artículo siempre, y antes de escribir `con_soporte`,** no solo antes de leer el costo. Así, anular o aprobar un error de registro a la vez da el mismo resultado en cualquier orden (G.5).
+- **Desligar** un archivo de una línea aprobada (al completar, corregir o dejar sin soporte) siempre agrega su fila en `archivos_desligados`, en la misma transacción. Nunca se llama a `soportes.eliminar` en un ajuste aprobado.
+- `soporteFecha` futura, o sin número, responde 400 `fecha_de_soporte_no_valida`.
+- Una línea aprobada sin `movimiento_id` responde 409 `linea_sin_movimiento` al completar y al dejar sin soporte.
+
+**G.1 Completar** (`CompletarSoporteDeAjuste`, ya existe). Cambia así:
+
+1. Ya no borra el archivo anterior: lo desliga y anota su huella en la auditoría.
+2. Se suma `PUT …/soporte-posterior` con JSON. Si la línea ya tiene archivo, basta el número; si no, o para cambiarlo, lleva `soporteArchivoId`, un archivo subido antes con G.2 (B-3): así el número y la fecha no viajan en la dirección. La forma con archivo (multipart) sigue igual y acepta además `soporteFecha`. Un dato que no se manda conserva el que ya tenía la línea. Sin número o sin archivo responde 409 `soporte_no_completable`, como hoy.
+3. Toma el candado del artículo **antes** de escribir `con_soporte` y de leer el costo (H-3). El costo que falta sale de `costosDeFaltantes` (apartado F).
+4. No pide otra persona: completar no quita la marca.
+
+**G.2 Subir el archivo antes de ligarlo** (`GuardarArchivoDeSoporte`). `POST /inventarios/ajustes/:ajusteId/soportes`, con las mismas tres fases y el mismo límite que hoy: revisa el ajuste, revisa el archivo fuera de la transacción y lo guarda. Devuelve `{ archivoId }`. Sirve en un ajuste aprobado y en uno de inventario físico que espera aprobación; en uno escrito a mano que espera responde 400 `ajuste_invalido`, porque ahí ya está la ruta de quien lo registra. En uno rechazado o anulado, 409 `soporte_no_corregible`.
+
+El archivo se liga después con `ArchivosDeSoporte.reclamar(archivoId, usuarioId)`. Lo lee con `for update` y, **en otra consulta posterior al candado**, exige que sea un documento de `inventarios.ajustes`, que lo haya subido **el mismo usuario**, que ninguna línea lo use y que **no esté en `archivos_desligados`** (A-1): si un archivo desligado hace falta en otra línea, se sube de nuevo. Si no cumple, 400 `soporte_no_valido`, sin decir cuál condición falló. Es la forma de los comprobantes de caja (`../cuentas-por-cobrar/infraestructura/persistencia/comprobantes-de-movimientos.drizzle.ts`).
+
+Descartado: aceptar textos junto con el archivo (cambia el core para todos los módulos) y mandar el motivo en la dirección.
+
+**G.3 Corregir soporte** (`CorregirSoporteDeFaltante`):
+
+1. Toma el ajuste. Tiene que estar aprobado y la línea, con soporte. Si no, 409 `soporte_no_corregible`. Lo hace una persona **distinta de quien registró** el ajuste, con la condición de `AprobarAjuste` (`aprobarLoPropio || !requiereAprobacion`): si no, 422 `soporte_de_lo_propio` (A-2).
+2. Reúne las líneas: solo esa o, con `tambienLasQueLoComparten`, todas las del mismo ajuste que usan el mismo archivo.
+3. Si viene un archivo nuevo, lo reclama. `soporteArchivoId` nulo conserva el actual; el número y la fecha son los que quedan.
+4. Si nada cambia, 400 `soporte_sin_cambios`.
+5. Cambia número, fecha y archivo, y desliga el anterior si cambió. **No toca** `con_soporte`, la marca, la respuesta ni `soporte_completado_el`: una línea en «No se factura» sigue así.
+6. Audita `corregir` con su motivo. Sin evento y sin partida.
+
+**G.4 Dejar sin soporte** (`DejarFaltanteSinSoporte`):
+
+1. Como los pasos 1 y 2 de G.3, pero **sin pedir otra persona**: es conservador y lleva motivo. Después toma el candado de los artículos.
+2. Calcula la marca con `reglaDeIva`, el régimen **a la fecha del ajuste** y `conSoporte: false`.
+3. En un solo `update` por línea: vacía número, archivo, fecha y `soporte_completado_el`; pone `con_soporte = false`; `requiere_factura` queda en sí si ya lo estaba o si lo pide la regla. Desliga el archivo.
+4. Si la línea estaba en «No se factura» por `causa_exceptuada`, borra la respuesta y vuelve a «Pendiente». Si se apoyaba en `sin_debito_fiscal` o en `sin_costo`, o estaba en «Facturado», se conserva: no dependía del soporte.
+5. Si alguna línea quedó marcada, pone `documentos.requiere_factura = true` en el documento del ajuste (H-8).
+6. Audita `quitar` con su motivo y publica un `inventarios.soporte_de_faltante_retirado` por línea con costo mayor que cero (apartado K).
+7. Devuelve los avisos que correspondan, cada uno una sola vez aunque se dejen varias líneas:
+
+| Aviso | Cuándo sale |
+|---|---|
+| T-1, IVA | Alguna de las líneas que se dejaron sin soporte queda **«Pendiente»** según el apartado F, **y** la empresa genera débito fiscal a la fecha del faltante o no tiene datos fiscales. No sale si todas quedan «Anotada», «No se factura» o «No aplica» |
+| T-6, año anterior | El faltante es de un año anterior a hoy y lo que falta no cuesta Q0.00 |
+| T-3, flete o rebaja | Hubo evento, el faltante es de este año y sus repartos **vigentes** no suman cero. Positivo, texto del flete; negativo, el de la rebaja, con el monto sin signo. Con varias líneas se suman aparte las de cada signo. El monto, solo con `inventarios.costos.ver` |
+| Sin datos fiscales | Como hoy, cuando se asumió el régimen general para la marca |
+
+Inventarios no sabe si Contabilidad está activa ni si hizo la partida. Por eso T-3 mira el evento y el año.
+
+El archivo desligado conserva su fila en `core.archivos`. La depuración de huérfanos solo borra del disco lo que no tiene fila, así que no lo toca.
+
+**G.5 Anular un error de registro después de cambiar el soporte** (`AnularAjuste`, ya existe). El error abonó la cuenta que el faltante tenía al aprobarse; completar o retirar el soporte mueve solo lo que sigue faltando. Por eso, al anularlo, basta comparar el soporte de entonces con el de hoy: los cambios intermedios no importan.
+
+1. Después de `anularEnLaTransaccion`, que ya toma el candado del artículo, lee el faltante de cada línea `error_de_registro` (por `movimiento_de_origen_id` = `movimiento_id`). No bloquea el ajuste del faltante, para no invertir el orden de los candados.
+2. Publica un evento por línea si se cumple todo:
+   - se encuentra el faltante. El de un ajuste antiguo sin `movimiento_id` no se encuentra, pero su `con_soporte` tampoco puede cambiar (409 `linea_sin_movimiento`);
+   - `origen_con_soporte` no es nulo y es distinto del `con_soporte` actual del faltante;
+   - el error y el faltante son del **mismo año**. Si el error es de un año posterior, su abono fue a la recuperación de costos, y mover el monto crearía otro descuadre;
+   - el costo del movimiento del error es mayor que cero.
+3. El evento es `soporte_de_faltante_retirado` si hoy el faltante está sin soporte, y `soporte_de_faltante_completado` si hoy lo tiene. Lleva el ajuste, el documento, el movimiento y la fecha **del faltante**; `fecha`, hoy; `costoCentavos`, el costo del error anulado; y `ajusteDeCorreccionId`, el ajuste que se anula. Va **después** de `documento_anulado` en la misma lista.
+4. Si el faltante es de un año anterior a hoy, el evento se publica igual, la regla no hace partida (apartado K) y la respuesta lleva T-2. Con `inventarios.costos.ver` se le agrega al final « Monto: Q80.00.».
+
+### H. La factura: «Facturado» y «No se factura»
+
+Son dos rutas, no una con una opción, porque llevan permisos distintos (S-1): «Facturado» pide `ajustes.facturar` y «No se factura», `ajustes.aprobar`. Las dos reciben de 1 a `MAXIMO_DE_LINEAS_DE_AJUSTE` líneas de **un** ajuste, sin repetir, y son todo o nada:
+
+1. Toman el ajuste, que tiene que estar aprobado. Todas las líneas tienen que ser suyas (404) y estar marcadas (409 `factura_no_aplica`).
+2. Guardan lo mismo en todas las líneas, con la hora y quién lo hizo.
+3. Dejan **una** entrada `corregir` en la auditoría, con las líneas como estaban. Si nada cambia, responden igual y no auditan.
+4. No mueven existencias ni hacen partidas. Se permiten con el mes cerrado y se pueden cambiar cuando haga falta; una respuesta reemplaza a la otra.
+
+**«Facturado»** (`AnotarFacturaDeFaltantes`). Usa `felValida`, la validación de la salida especial. Con los tres datos vacíos, las líneas vuelven a «Pendiente», también las que estaban en «No se factura». **Pide `motivo` si alguna línea ya tenía respuesta y cambia o se vacía** (A-3), también si era una `sin_costo` que volvió a «Pendiente»: si falta, 400 `documento_invalido`. La primera anotación no lo pide. El motivo va a la auditoría, no a la línea. Como `felValida` no se queja de una serie sola, aquí se revisa antes: serie sin número responde 400 `documento_invalido`, para que no se borre la respuesta por un descuido.
+
+**«No se factura»** (`IndicarQueNoSeFactura`). Pide motivo. Para cada línea, el servidor decide en qué se apoya, con la primera razón que se cumpla:
+
+| Orden | Condición | `sin_factura_por` |
+|---|---|---|
+| 1 | El régimen a la fecha del ajuste se conoce y no genera débito fiscal | `sin_debito_fiscal` |
+| 2 | Causa exceptuada con soporte completo | `causa_exceptuada` |
+| 3 | El costo por facturar es Q0.00 (apartado F) **y** quien responde tiene `inventarios.costos.ver` | `sin_costo` |
+| — | Ninguna | No se admite: 422 `sin_factura_no_admitida` |
+
+- La tercera solo se mira si faltan las otras dos: entonces se toma el candado de los artículos y después se lee el costo. Una línea sin `movimiento_id` no la cumple, porque su costo no se puede comprobar.
+- Sin el permiso de costos responde el mismo 422 que cualquier línea no admitida: no se revela que el costo es cero.
+- Que no haya base que facturar si no costó nada es opinión del contador, no texto de ley. Por eso la línea nace «Pendiente» y responde una persona.
+- La primera razón es la de la marca que nació cuando la empresa no tenía datos fiscales y se asumió el régimen general. Al registrar sus datos, el régimen a esa fecha ya se conoce (C-2).
+- Si los errores de registro devolvieron toda la cantidad, responde 409 `factura_no_aplica`: no hay nada que decidir. «Facturado» sí se admite, porque la factura pudo salir antes de la corrección.
+- Si la empresa pide que otra persona apruebe, quien registró el ajuste no puede indicar «No se factura»: 422 `sin_factura_de_lo_propio`. Es la misma condición de `AprobarAjuste` y de «Corregir soporte», en una sola función del dominio que recibe el error que debe lanzar (`exigirOtraPersona`; `exigirOtroAprobador` pasa a usarla). Una empresa de una sola persona no se queda sin salida: activa `aprobar_lo_propio` (S-2).
+
+### I. Mientras el ajuste espera, y el inventario físico
+
+| Quién | Ruta | Qué permite |
+|---|---|---|
+| Quien registra (`ajustes.crear`) | `PUT …/lineas/:lineaId/soporte` (nueva) | Anotar, cambiar o borrar el número y la fecha del soporte de un faltante, sin rechazar el ajuste. Sirve para uno escrito a mano y para uno de inventario físico. Es el mismo permiso que ya sube el archivo |
+| Quien aprueba (`ajustes.aprobar`) | `PUT …/lineas/:lineaId` (ya existe, solo inventario físico) | Cambiar la causa y el número, que se mandan siempre, como hoy; y además `soporteFecha` y `soporteArchivoId`, que se conservan si no se mandan |
+
+- El acta de un inventario físico se adjunta con G.2: quien aprueba sube el archivo y lo liga al corregir la línea. Así ya no necesita el permiso de registrar (H-6).
+- Si el número queda vacío, la fecha se borra con él. Un sobrante no lleva fecha ni archivo: 400 `ajuste_invalido`.
+- Las dos auditan `corregir` con la línea como estaba. Hoy el cambio de causa no deja rastro (H-5).
+- El archivo que se reemplaza **mientras el ajuste espera** se borra, como hoy: todavía no respaldaba nada. No puede ser uno que respaldó algo aprobado, porque `reclamar` no deja ligar un desligado y la llave de `archivos_desligados` impide borrarlo. Desde que se aprueba, ninguno se borra.
+- Registrar un ajuste acepta también `soporteFecha` en cada línea.
+- **Al aprobar,** la respuesta dice cuántos faltantes quedaron con y sin soporte (`faltantesConSoporte` y `faltantesSinSoporte`, apartado M), porque alguien pudo cambiar un número o un archivo entre que se revisó y se aprobó (B-1). Vale también cuando se aprueba al registrar.
+- El faltante de un inventario físico sigue naciendo «sin causa que la exceptúe». La causa la cambia una persona antes de aprobar; después ya no (apartado Q).
+
+### J. Cómo sabe la pantalla si hay débito fiscal
+
+| Opción | Resultado |
+|---|---|
+| **a) El ajuste lo dice y una consulta corta lo dice para una fecha (recomendada)** | Usa la misma regla y la misma fecha que la marca. Una empresa que cambió de régimen ve bien los ajustes de antes y los de después |
+| b) `valoresDeSesion` | Solo sabe el régimen de hoy: se equivoca en un ajuste con otra fecha |
+| c) Que la pantalla lo pida al Libro de compras | Un módulo leyendo de otro en el cliente, con otro permiso |
+
+- El ajuste trae `generaDebitoFiscal` y `sinDatosFiscales`, calculados con el régimen a **su** fecha.
+- Para el formulario, antes de que exista el ajuste: `GET /inventarios/ajustes/debito-fiscal?fecha=aaaa-mm-dd` → `{ generaDebitoFiscal, sinDatosFiscales }`. Es una ruta fija y convive con `/:ajusteId`.
+- Sin datos fiscales se asume el régimen general, como en §6.8: `generaDebitoFiscal` es verdadero y `sinDatosFiscales` también, para que la pantalla lo explique.
+- Solo viajan los dos booleanos: nunca el régimen, el NIT ni la fecha de vigencia (S-5).
+
+### K. Contabilidad
+
+**Evento nuevo:** `inventarios.soporte_de_faltante_retirado`, versión 1, con los mismos campos que `soporte_de_faltante_completado`. `fecha` es el día en que se retiró y `costoCentavos`, **lo que cambia de cuenta**: lo que sigue faltando (G.4) o el costo del error de registro anulado (G.5). Se declara en `../core/contratos/inventarios.contratos.ts` y en `dominio/eventos.ts`.
+
+**Los dos eventos** suman un campo opcional, `ajusteDeCorreccionId?: string | null`, que solo viene al anular un error de registro. Como es opcional, `completado` sigue en la versión 1. En el contrato se corrige la descripción de `costoCentavos` de los dos.
+
+**Regla** (`ReglaDeSoporteRetirado`, en `../contabilidad/dominio/hechos/reglas/inventarios-soporte.ts`, con una base común a `ReglaDeSoporteCompletado`; se registra en `inventarios-catalogo.ts`):
+
+| Faltante | Partida |
+|---|---|
+| Del mismo año | Debe `faltantes_de_inventario` `sin_soporte` (o `perdidas_no_deducibles`, su alternativa) / Haber `con_soporte`, con fecha de hoy. Origen, el documento del ajuste; `accesoria`, `soloSiCambiaDeCuenta` y `soloConPartidaVigente`, igual que al completar |
+| De un año anterior | Sin partida, con el aviso nuevo `soporte_retirado_de_ejercicio_anterior` |
+
+- Sirve igual en cualquier régimen del ISR: mueve el monto entre las dos cuentas de faltantes y no cambia la utilidad contable. Si la empresa enlazó las dos a la misma cuenta, no hay partida.
+- Anular el ajuste deshace también estas partidas, porque son accesorias. Un recálculo posterior ya va a la cuenta correcta, porque lee el `con_soporte` vigente (`inventarios.destinos_de_movimientos`).
+- **Glosa** de la partida contraria: «Faltante de inventario que quedó sin soporte», distinta de «Soporte de un faltante de inventario», para que el contador las distinga en el libro diario. Con `ajusteDeCorreccionId`, cualquiera de las dos termina en «, al anular una corrección».
+- **Anular un error de registro** (G.5): `documento_anulado` devuelve el monto a la cuenta que el error había abonado, y este evento lo pasa a la que hoy le toca al faltante. La regla es la misma en los dos casos.
+- **Un faltante anterior al inicio de la contabilidad** no tiene partida que mover: `soloConPartidaVigente` deja el hecho sin partida y sin aviso, igual que al completar.
+- **La parte de un flete o de una rebaja** no entra en `costoCentavos`: no se mueve y se avisa con T-3 (apartado Q).
+- Completar, retirar y volver a completar son hechos distintos y no chocan: la llave es el evento.
+- **Aviso nuevo:** se agrega a `AvisoDelHecho` (`plan-de-hecho.ts`), a `AVISOS` (`hechos.tablas.ts`) y a la restricción `hechos_aviso_valido`. No sirve reusar el que hay: su texto en el cierre dice que el faltante **recibió** su soporte.
+- **Hallazgo nuevo** en el cierre contable, `soportes_retirados_de_ejercicio_anterior`, de nivel aviso: «{n} faltantes de un año anterior quedaron sin soporte: no se movió la contabilidad. Revise con su contador si corrige la contabilidad de ese año o rectifica su declaración.» (T-6 en plural). No cuenta los que no tienen costo, porque de esos no hay evento.
+- Contabilidad apagada: el evento queda en el registro y se procesa si se activa, como los demás.
+
+### L. Cierre, lista, reporte y anulación
+
+**Cierre mensual de Inventarios.** Hallazgo `faltantes_por_facturar`, de nivel aviso: no impide cerrar.
+
+- Cuenta las **líneas** «Pendiente» con fecha del mes o anterior y muestra hasta 10 ajustes: «Ajuste n.º 12».
+- «{n} faltantes con fecha de este mes o anterior siguen «Pendiente» de factura: anote su factura o indique en el ajuste que no se factura.»
+- `DatosParaHallazgos` suma `faltantesPorFacturar: GrupoDeReferencias`. La función `aviso()` deja vacío el detalle, así que este hallazgo se arma completo, como el de las recepciones.
+- Entra en la huella de la revisión, como los demás: si alguien responde entre revisar y cerrar, hay que revisar de nuevo.
+
+```sql
+select a.numero, count(*) as lineas
+  from inventarios.lineas_de_ajuste l
+  join inventarios.ajustes a on a.id = l.ajuste_id and a.empresa_id = l.empresa_id
+  left join inventarios.movimientos f on f.id = l.movimiento_id
+ cross join lateral (
+       select coalesce(sum(c.cantidad), 0) as cantidad, coalesce(sum(c.costo_total), 0) as costo
+         from inventarios.movimientos c
+        where c.movimiento_de_origen_id = l.movimiento_id and c.tipo = 'entrada' and c.vigente) devuelto
+ where l.requiere_factura and (l.factura_resolucion is null or l.sin_factura_por = 'sin_costo')
+   and a.estado = 'aprobado' and a.fecha <= :fin
+   and devuelto.cantidad < -l.cantidad
+   and (l.factura_resolucion is null
+        or -f.costo_total - devuelto.costo + coalesce((
+             select sum(r.monto) from inventarios.repartos_por_salida r
+              where r.movimiento_de_salida_id = l.movimiento_id
+                and exists (select 1 from inventarios.movimientos v
+                             where v.documento_id = r.documento_id and v.movimiento_de_origen_id = r.movimiento_de_entrada_id
+                               and v.tipo = 'valor' and v.vigente)), 0) <> 0)
+ group by a.numero order by a.numero;
+```
+
+La última condición es la que devuelve a «Pendiente» una línea `sin_costo` a la que le llegó un costo.
+
+**Lista de ajustes.** Filtro `factura=pendiente`, para llegar a ellos desde el aviso.
+
+**Reporte «Ajustes y faltantes».** La columna «Factura (FEL)» dice «Anotada», «Pendiente», «No se factura» o «No aplica» **por línea** (en un ajuste
+anulado que pedía factura, «No aplica (anulado)», VCJ-4j); hoy lo dice por documento. Se suma la columna «Factura n.º», con serie y número; vacía si no hay factura anotada (P-3). Las dos salen también en el Excel. Ninguna revela costos.
+
+**Anular un ajuste con la factura anotada.** Se permite y avisa: «Este ajuste tenía anotada la factura A-123. Anularlo no anula la factura: consulte a su contador qué hacer con ella. Consulte pronto a su contador: la corrección tiene plazo.» (T-9) La respuesta queda como historia. Con varias facturas, las nombra todas en un solo aviso.
+
+**Aprobar un error de registro que corrige un faltante ya facturado.** También avisa: «El faltante que corrige ya tenía anotada la factura A-123: consulte a su contador si necesita una nota de crédito. Consulte pronto a su contador: la corrección tiene plazo.» (T-9) Va en `AprobarAjuste` y en `RegistrarAjuste`, no en `AprobadorDeAjuste`, que VCJ-4j está cambiando.
+
+**Anular un error de registro** devuelve, si toca, T-2 (G.5). `AnularAjuste` pasa a devolver `avisos` (H-10).
+
+### M. Rutas, DTO y errores
+
+Lo nuevo va en piezas propias: `aplicacion/casos-uso/soporte-y-factura/`, `aplicacion/puertos/soporte-y-factura.ts` (`RepositorioDeSoporteYFactura` y `ArchivosDeSoporte`), `aplicacion/dto/soporte-y-factura.dto.ts`, `infraestructura/persistencia/soporte-y-factura.drizzle.ts`, `http/soporte-y-factura.*` y `composicion/soporte-y-factura.ts`, con una sola línea nueva en `modulo.ts` (y la del permiso). Para armarlas, `composicion/ajustes.ts` exporta `dependenciasDeAjustes`, igual que en VCJ-4j.
+
+| Método y ruta (`/inventarios/ajustes…`) | Permiso | Recibe |
+|---|---|---|
+| `PUT /:ajusteId/lineas/:lineaId/soporte` | `ajustes.crear` | `{ soporteNumero, soporteFecha }`; los dos admiten nulo |
+| `PUT /:ajusteId/lineas/:lineaId` (existe) | `ajustes.aprobar` | Lo de hoy, más `soporteFecha` y `soporteArchivoId`, opcionales |
+| `POST /:ajusteId/soportes` | `ajustes.aprobar`, con `limitarSubidas` | El archivo. Devuelve 201 `{ archivoId }` |
+| `POST /:ajusteId/lineas/:lineaId/soporte-posterior` (existe) | `ajustes.aprobar`, con `limitarSubidas` | El archivo, y en la dirección `soporteNumero` y `soporteFecha` |
+| `PUT /:ajusteId/lineas/:lineaId/soporte-posterior` | `ajustes.aprobar` | `{ soporteNumero, soporteFecha, soporteArchivoId }`; el archivo es opcional si la línea ya tiene uno |
+| `POST /:ajusteId/lineas/:lineaId/corregir-soporte` | `ajustes.aprobar` | `{ motivo, soporteNumero, soporteFecha, soporteArchivoId, tambienLasQueLoComparten }` |
+| `POST /:ajusteId/lineas/:lineaId/dejar-sin-soporte` | `ajustes.aprobar` | `{ motivo, tambienLasQueLoComparten }` |
+| `PUT /:ajusteId/factura` | **`ajustes.facturar`** (S-1) | `{ lineas, serieFel, numeroFel, autorizacionFel, motivo }`; `motivo`, obligatorio solo si cambia o vacía una respuesta (A-3) |
+| `PUT /:ajusteId/sin-factura` | `ajustes.aprobar`; además `costos.ver` para apoyarse en `sin_costo` | `{ lineas, motivo }` |
+| `GET /debito-fiscal?fecha=` | `ajustes.crear` | Apartado J |
+| `POST /inventarios/ajustes` (existe) | `ajustes.crear` | Cada línea suma `soporteFecha`, opcional |
+| `GET /inventarios/ajustes` (existe) | `ajustes.ver` | Suma el filtro `factura=pendiente` |
+
+Todas las que cambian un ajuste devuelven el `AjusteDto` completo con sus `avisos`, menos la que sube el archivo.
+
+| DTO | Campo nuevo |
+|---|---|
+| `AjusteDto` | `generaDebitoFiscal`, `sinDatosFiscales`, `facturasPendientes` (cuántas líneas están «Pendiente»); `faltantesConSoporte` y `faltantesSinSoporte` (cuántos; nulos mientras espera) |
+| `LineaDeAjusteDto` | `soporteFecha`; `comparteArchivoCon` (el `orden` de las otras líneas **del mismo ajuste** con ese archivo); `admiteNoFacturarse` (la tabla del apartado H; no mira si quien pregunta registró el ajuste, pero sin `costos.ver` no cuenta la razón `sin_costo`); `costoPorFacturar` (apartado F; texto con 2 decimales, solo en líneas marcadas de un ajuste aprobado que no se corrigieron por completo y solo con `costos.ver`; si no, nulo); y `factura` |
+| `factura` | `estado` (`anotada`, `pendiente`, `no_se_factura`, `no_aplica`), `serieFel`, `numeroFel`, `autorizacionFel`, `porque` (`sin_factura_por`; nulo si es `sin_costo` y falta `costos.ver`), `motivo`, `resueltaEn`, `resueltaPorNombre` (quién la anotó, B-2) |
+
+`ajusteSegunLaVista` es quien quita lo que depende de `costos.ver`: hoy `costoTotal` y, desde aquí, también `costoPorFacturar`, `porque` y la razón `sin_costo` de `admiteNoFacturarse`. Una prueba compara la respuesta con y sin el permiso.
+
+| Código | HTTP | Cuándo y texto |
+|---|---|---|
+| `soporte_no_corregible` | 409 | «Solo se corrige o se retira el soporte de un faltante aprobado que lo tiene.» |
+| `soporte_sin_cambios` | 400 | «No cambió nada: escriba otro número, otra fecha o elija otro archivo.» |
+| `soporte_no_valido` | 400 | «El archivo del soporte no sirve: súbalo de nuevo.» Es el mismo código y texto de VCJ-4j |
+| `fecha_de_soporte_no_valida` | 400 | «La fecha del documento no puede ser futura.» o «Para anotar la fecha, escriba también el número del documento.» |
+| `linea_sin_movimiento` | 409 | «Esta línea es de un ajuste antiguo y no se sabe cuál es su salida. Pida a su contador que revise la cuenta del faltante, o ayuda a soporte.» |
+| `factura_no_aplica` | 409 | «Solo se responde por la factura de los faltantes aprobados que quedaron marcados «Requiere factura».» |
+| `sin_factura_no_admitida` | 422 | «Solo se puede indicar que no se factura un faltante por vencimiento, caso fortuito o fuerza mayor, robo o hurto con su soporte completo; el de una empresa que no generaba débito fiscal en esa fecha; o el que tiene costo Q0.00, si responde quien puede ver los costos.» Trae en `detalles` las líneas |
+| `sin_factura_de_lo_propio` | 422 | «Otra persona debe indicar que no se factura: quien registró el ajuste no puede hacerlo.» |
+| `soporte_de_lo_propio` | 422 | Al corregir (A-2): «Otra persona debe corregir el soporte: quien registró el ajuste no puede hacerlo.» |
+| `documento_invalido` (existe) | 400 | Falta el motivo: el de `textoObligatorio` |
+
+`AjusteNoAprobado` no sirve para estas rutas: su texto solo habla de anular.
+
+### N. Permisos, auditoría, Excel y configuración
+
+**Permisos.** Uno nuevo, `inventarios.ajustes.facturar`: «Anotar la factura de los faltantes que la requieren». Protege solo `PUT …/factura` (S-1): aprobar mueve existencias y contabilidad; anotar una factura emitida afuera, no.
+
+- Lo recibe quien hoy tiene `ajustes.aprobar`, en `core.rol_permisos` **y** en `core.usuario_permisos` (paso 6 de la migración). Hay que revisar las pruebas que listan o cuentan permisos.
+- Quien factura necesita además `ajustes.ver` y la bodega asignada. El costo por facturar lo ve solo con `costos.ver`.
+- Descripciones: `ajustes.crear` suma «y anotar y subir sus soportes mientras esperan aprobación»; `ajustes.aprobar` suma «, corregir su soporte e indicar que no se factura». Esta última conserva su comienzo, «Aprobar o rechazar los ajustes de faltantes y sobrantes», porque VCJ-4j lo cita en un mensaje.
+
+| Acción sobre un ajuste aprobado | Permiso | ¿Distinta de quien lo registró? |
+|---|---|---|
+| Completar el soporte | `ajustes.aprobar` | No |
+| Corregir el soporte | `ajustes.aprobar` | **Sí** (A-2) |
+| Dejar sin soporte | `ajustes.aprobar` | No |
+| «Facturado» | `ajustes.facturar` | No |
+| «No se factura» | `ajustes.aprobar` y, si es por costo cero, `costos.ver` | **Sí** (S-2) |
+
+«Sí» quiere decir salvo que la empresa permita aprobar lo propio o no pida aprobación.
+
+**Auditoría.** Todo va al recurso `inventarios.ajustes`, que ya es permanente, en la misma transacción:
+
+| Qué se hizo | `accion` | `operacion`, dentro de `anterior` | Motivo |
+|---|---|---|---|
+| Completar el soporte | `corregir` | `completar_soporte` | — |
+| Corregir el soporte | `corregir` | `corregir_soporte` | Sí |
+| Dejar sin soporte | `quitar` | `dejar_sin_soporte` | Sí |
+| «Facturado», o volver a «Pendiente» | `corregir` | `factura` | Solo si cambia o vacía una respuesta (A-3) |
+| «No se factura» | `corregir` | `sin_factura` | Sí, el mismo que se guarda |
+| Número o fecha mientras espera | `corregir` | `soporte_por_aprobar` | — |
+| Causa o soporte de un inventario físico | `corregir` | `linea_de_conteo` | — |
+
+`anterior` lleva siempre la misma forma, también al completar, que hoy guarda solo la línea: `{ operacion, lineas, archivoAnterior }`. `lineas` son las líneas como estaban y `archivoAnterior`, `{ archivoId, sha256, sha256Recibido }` si se desligó uno. La huella se lee de `core.archivos` sin abrir el archivo. Anular un error de registro no agrega otra entrada: ya deja la de `anular`.
+
+**Excel.** Ajustes es de Operación: ni importa ni exporta. El reporte sí se exporta, con sus dos columnas.
+
+**Configuración.** Ninguna clave nueva (decisión 8). Lo que cada empresa ya puede elegir y este paso respeta:
+
+| Qué | Dónde se elige | Valor por omisión |
+|---|---|---|
+| Si genera débito fiscal, y desde cuándo | Datos fiscales de la empresa | Sin datos, se asume el régimen general y se avisa |
+| Si otra persona aprueba, corrige el soporte e indica «No se factura», y si se puede hacer lo propio | `inventarios.ajustes.requiere_aprobacion` y `aprobar_lo_propio` | Otra persona, y no. La descripción de `aprobar_lo_propio` suma «, corregir su soporte e indicar que no se factura» |
+| A qué cuentas van los faltantes con y sin soporte | Enlaces contables | Los del catálogo |
+| Quién registra, aprueba y anula | Roles y permisos | — |
+
+No se configura lo que fija la ley o cuida la prueba: qué causas se exceptúan y con qué documento, que el sistema no decida la exención, que responda una persona, el motivo, el rastro, la conservación y que los costos solo los vea quien tiene permiso. Tampoco hace falta una clave para el aviso del cierre: no impide cerrar y desaparece al responder.
+
+### O. Textos
+
+Los confirmó `contador-guatemala` (C-5). **El texto exacto de T-1 a T-9 está en la respuesta del representante, punto 5;** aquí solo se dice dónde va cada uno. Ninguno cita artículos de ley, porque falta cotejarlos con el texto oficial. Los que no están aquí no cambian; tampoco el de aprobar sin soporte.
+
+| Texto | Dónde y cuándo | Paso |
+|---|---|---|
+| T-1, IVA al dejar sin soporte | Aviso de G.4, paso 7 | INV-SF |
+| T-2, anular el error de registro de un faltante de un año anterior | Aviso de G.5, paso 4 | INV-SF |
+| T-3, flete o rebaja | Aviso de G.4, paso 7 | INV-SF |
+| T-6, año anterior | Aviso de G.4, paso 7, y hallazgo del cierre contable (apartado K) | INV-SF |
+| T-7, al registrar | Reemplaza `AVISO_DE_SOPORTE_ANTES_DE_APROBAR` (`dominio/regla-de-iva.ts`). Dice **qué acta hace falta**, obligatorio según `DONDE-QUEDAMOS.md`. Sale con toda causa exceptuada, en cualquier régimen, porque el soporte también importa para el ISR. La última frase, «Si falta uno, quedará marcado «Requiere factura».», solo con débito fiscal o sin datos fiscales: `avisosAlRegistrar` ya no puede depender solo de `requiereFactura` | INV-SF |
+| T-9, factura ya anotada | Final de los dos avisos del apartado L | INV-SF |
+| «con base en su costo» | Reemplaza «con base no menor que su costo» en `AVISO_APROBADO_CON_IVA_POR_SU_CAUSA`. Va aquí porque es el mismo archivo que T-7 | INV-SF |
+| T-8, ayudas de la causa | `AYUDA_DE_CAUSA` (`cliente/src/modulos/inventarios/composables/ajustes/textos-de-ajuste.ts`), abajo | INV-SF, solo la constante |
+| T-4, costo cero | Antes de guardar «No se factura», si `costoPorFacturar` es `0.00` | INV-SFc |
+| T-5, régimen corregido | Ficha, si `factura.porque` es `sin_debito_fiscal`, `generaDebitoFiscal` es verdadero y `sinDatosFiscales`, falso | INV-SFc |
+
+Ayudas de la causa, con la forma de T-8:
+
+| Causa | Texto |
+|---|---|
+| Vencimiento | «Para quedar «con soporte» lleva el acta de un auditor de la SAT o un acta notarial. Anote su número y, después de registrar, adjunte su archivo antes de la aprobación. En el régimen general del IVA, si falta uno queda marcado «Requiere factura».» |
+| Caso fortuito | «Para quedar «con soporte» lleva un acta notarial. Anote su número y, después de registrar, adjunte su archivo antes de la aprobación. En el régimen general del IVA, si falta uno queda marcado «Requiere factura».» |
+| Robo o hurto | «Para quedar «con soporte» lleva la certificación de la denuncia ratificada y, si estaba asegurado, la liquidación de la aseguradora, en un solo PDF. Anote su número y, después de registrar, adjunte su archivo antes de la aprobación. En el régimen general del IVA, si falta uno queda marcado «Requiere factura».» |
+
+Ventana de completar (INV-SFc; texto de la decisión 2 del 2026-12-22): «Si se equivoca, podrá corregirlo con un motivo; lo anterior se conserva. Si son varios documentos, únalos en un solo PDF.» No debe dar a entender que lo anterior se puede abrir (P-1).
+
+### P. Convivencia con otros pasos
+
+Este paso no depende de ninguno de estos. Quien se una después hace lo que dice la tabla:
+
+| Paso | En qué se cruzan | Qué hacer al unir |
+|---|---|---|
+| VCJ-4j | Su `0035` cambia `…soporte_unico` para que varias líneas compartan un acta | Volver a generar la migración del segundo. Agregar entonces la prueba del archivo compartido con la base real: corregir una línea no cambia las otras y `tambienLasQueLoComparten` las cambia todas. Antes no se puede probar, porque la base todavía lo impide |
+| VCJ-4j | Reclama el archivo con una pieza propia (`SoportesPorReclamar.exigirNuevo`), que no revisa quién lo subió ni si fue desligado, y trae su propia clase de `soporte_no_valido` | Dejar **una** pieza y **una** clase, con la regla estricta de G.2: mismo usuario, recurso `inventarios.ajustes`, sin usar y nunca desligado |
+| VCJ-4j | Varias líneas comparten un archivo | Ningún reemplazo borra un archivo que otra línea use, tampoco mientras espera: antes de `soportes.eliminar` se comprueba. Al desligarlo de una línea, las otras lo conservan, pero ya no se liga a ninguna nueva |
+| VCJ-4j y todo paso con tablas nuevas de Inventarios | `restricciones-de-inventarios.ts` | Clasificar ahí sus tablas, con `null` si no llevan restricción |
+| VCJ-4j | Su J.4 (`diseno-ventas-y-caja.md`) dice que el soporte es firme y que nadie reemplaza el archivo compartido | Corregir ese texto: la línea puede cambiar de archivo; el archivo no se borra |
+| VCJ-4j | `regla-de-iva.ts`, `dependenciasDeAjustes`, el DTO del ajuste y el reporte | Conservar lo de ambos. Se quita `AVISO_DE_MERMA_SIN_SOPORTE` (decisión 6). Revisar el ancho del reporte: son dos columnas suyas y una de aquí |
+| AUD-1 | Trae otra `inventarios/0035` y pide motivo al cambiar `requiere_aprobacion` y `aprobar_lo_propio` | Volver a generar la migración. Las pruebas nuevas cambian esas variables con `fijarVariable`, que ya manda motivo |
+| CT-ORI-f (ya en `integracion-b`) y PL-8g | Traen otra `contabilidad/0028`; PL-8g también toca `hallazgos-del-mes.ts` | Volver a generar la migración y conservar los hallazgos de ambos |
+| INV-5d y CU-CT-c | Recepciones y kardex | Nada |
+
+**Libro de ventas.** Ya sabe registrar la factura de un faltante (H-12). Este paso no la busca ni la crea ahí: los dos módulos se pueden usar por separado. INV-SFc lo recuerda en pantalla.
+
+### Q. Límites conocidos y fuera de alcance
+
+- **La parte de un flete o de una rebaja no se mueve.** Al completar, dejar un flete en «sin soporte» es conservador. **Al dejar sin soporte no lo es:** puede quedar en «con soporte» un gasto que se deduciría sin prueba (con una rebaja es al revés). Se acepta en la v1 porque, si se moviera y luego se anulara el flete, su reverso volvería a la cuenta vieja y habría otro descuadre. Por eso se avisa con T-3. El aviso dice «revise en qué cuenta quedaron» porque `repartos_por_salida` no guarda la cuenta.
+- **Anular un error de registro después de cambiar el soporte** corrige la partida (G.5). Solo si el faltante es de un año anterior queda en manos del contador, y se avisa con T-2.
+- **Un faltante anterior al inicio de la contabilidad** no lleva partida, ni al completar ni al dejar sin soporte.
+- **Corregir después los datos fiscales** no cambia las marcas ni las respuestas ya dadas. Si sobra una marca, para eso está «No se factura». Si una respuesta se apoyó en que no había débito fiscal y hoy los datos dicen que sí, la ficha lo avisa con T-5.
+- **Una causa equivocada no se cambia en la línea aprobada.**
+  - Con el mes abierto, se anula el ajuste y se registra de nuevo.
+  - Con el mes cerrado hacen falta **dos** registros: un error de registro por toda la cantidad **y** un faltante nuevo igual, con su causa y su soporte, cuya observación diga a cuál reemplaza. El error de registro solo no sirve: devolvería al inventario unidades que no existen y dejaría la línea en «No aplica» sin que nadie responda por el IVA. El IVA sigue siendo del mes en que se descubrió.
+  - Si el faltante es de un año anterior, lo revisa el contador.
+- Una marca que nació de un «Dejar sin soporte» por error no se quita: se completa el soporte y se responde «No se factura».
+- En un ajuste anulado no se anota ni se cambia la factura.
+- Un archivo desligado queda guardado mientras exista la empresa y ninguna ruta lo abre. Abrir los documentos anteriores, solo para leer, es un paso posterior común con Cultivos (P-1): la ruta pasa por el ajuste, lleva permiso propio y nunca recibe un `archivoId` suelto.
+- Un archivo subido y nunca ligado también queda guardado. Lo borrará un paso aparte de core (M-1), **antes del primer cliente**: a los 7 días por omisión, con un tope de documentos sin ligar por usuario, los dos configurables por instalación. No debe tomar por «nunca ligado» uno desligado; si lo intentara, la llave de `archivos_desligados` lo impide.
+- Que aprobar reciba la versión que se vio y responda 409 si el ajuste cambió (B-1) es otro paso de Inventarios, también antes del primer cliente. Mientras tanto, la respuesta dice cuántos faltantes quedaron con y sin soporte.
+- Quedan para otro paso: completar el soporte de varias líneas a la vez, anotar una factura en varios ajustes a la vez (P-2) y quitar el `delete` a las demás tablas de Inventarios, que es de `seguridad` y toca todo el módulo.
+
+### R. Pasos y pruebas
+
+Un commit cada uno, en este orden. Las pruebas sin extensión son archivos de `servidor/src/pruebas-api/`:
+
+| N.º | Qué | Pruebas |
+|---|---|---|
+| 1 | Dominio (`factura-del-faltante.ts`), columnas, tabla `archivos_desligados`, restricciones, disparadores, `restricciones-de-inventarios.ts`, declaración del permiso `ajustes.facturar`, `origen_con_soporte` en `completarLinea` y la migración de Inventarios | `factura-del-faltante.prueba.ts`: los estados del apartado F y la tabla del apartado H, con su orden. En `inventarios-ajustes-tablas`: cada restricción rechaza lo suyo, la marca no se quita, y ni la causa ni `origen_con_soporte` cambian después de aprobar. Los rellenos: aprobado y anulado con y sin soporte; un sobrante, uno por aprobar y uno rechazado siguen nulos; un error aprobado antes, el mismo día y después de completar el soporte, y uno que corrige un consumo (nulo). El permiso nuevo llega a roles y a permisos directos. `archivos_desligados`: `arrancar_app` no la cambia ni la borra, otra empresa no la ve y el archivo no se puede borrar de `core.archivos` |
+| 2 | DTO, `costosDeFaltantes`, `debito-fiscal` y filtro de la lista | `inventarios-factura-del-faltante`: régimen general, pequeño contribuyente, sin datos fiscales y cambio de régimen con ajustes de antes y de después. El filtro y la función dicen lo mismo, también con `sin_costo`. `costoPorFacturar` con error de registro, flete vigente, flete anulado y rebaja; nulo sin `costos.ver` |
+| 3 | Completar: no borra, fecha, solo el número, candado y línea sin movimiento | `inventarios-soporte-posterior` y la unitaria: el archivo anterior sigue en `core.archivos` y su huella está en la auditoría; con archivo ya puesto basta el número; con `soporteArchivoId` en JSON; 409 en la línea sin movimiento; quien registró el ajuste sí puede completar |
+| 4 | Subir, corregir, dejar sin soporte y su evento | `inventarios-soporte-corregido`: cada paso de G.2 a G.4; mes cerrado sí, anulado no; archivo de otro usuario, de otra empresa, ya usado o de otro recurso; dos a la vez, pasa una; la marca según el régimen; «No se factura» que vuelve a «Pendiente» y la que se conserva. **A-1:** un archivo desligado no se reclama (400) y sigue en `core.archivos` y en el disco después de reemplazar el de una línea que espera. **A-2:** quien registró no corrige el soporte con los valores predeterminados, y sí con cada una de las dos claves cambiada; dejar sin soporte sí puede. **T-1:** una sola vez con varias líneas; sí cuando vuelve de «No se factura» a «Pendiente»; no si queda «Anotada», «No se factura» por `sin_debito_fiscal` o «No aplica», ni sin débito fiscal; sí sin datos fiscales. **T-3:** flete vigente, flete anulado, rebaja, faltante de un año anterior y sin `costos.ver`. **T-6:** no sale con costo Q0.00 |
+| 5 | Contabilidad: regla, aviso, migración y hallazgo; y el evento al anular un error de registro (G.5) | `contabilidad-hechos-inventarios-soporte-retirado`: los ejemplos 1 y 2 de abajo, con todos los casos de la tabla del 2; anular después y Contabilidad apagada con reproceso; un faltante anterior al inicio de la contabilidad queda sin partida; las dos glosas |
+| 6 | «Facturado» y «No se factura», y la descripción de `aprobar_lo_propio` | `inventarios-factura-del-faltante`: varias líneas con una factura; una inválida no guarda ninguna; vaciar, cambiar de respuesta, serie sola; quien registró no puede indicar «No se factura», y sí con cada variable que lo permite. **S-1:** solo con `facturar`, `factura` responde 200 y `sin-factura`, 403; solo con `aprobar`, al revés. **A-3:** cambiar o vaciar una respuesta sin motivo responde 400; la primera anotación no lo pide. **Costo cero:** el ejemplo 3; sin `costos.ver`, 422, y `porque` nulo |
+| 7 | Número mientras espera, y causa y soporte del inventario físico | `inventarios-faltantes-del-conteo`: un usuario **solo** con `ajustes.aprobar` cambia la causa, sube el acta, la liga y aprueba: la línea queda sin marca. Un ajuste a mano anota el número sin rechazarse. Las dos dejan auditoría |
+| 8 | Cierre, reporte, avisos T-9 al anular y al corregir, T-7, «con base en su costo» y T-8 (la constante del cliente) | `inventarios-cierres-hallazgos`: cuenta líneas, nombra ajustes, no bloquea y desaparece al responder y vuelve si a una línea `sin_costo` le llega un costo. T-7 con y sin su última frase, según el régimen. `inventarios-reportes`: las cuatro palabras, también en un ajuste anulado con y sin factura |
+| 9 | Documentos: este diseño, `PLAN.md` y `DONDE-QUEDAMOS.md` | — |
+
+Además, en cada ruta nueva: sin el permiso, 403; quien no ve la bodega y otra empresa, 404. De lo que hay hoy cambian los dobles `pruebas/dobles-de-cierres.ts` y `pruebas/dobles-de-reportes.ts` y la prueba del reporte, que lee la factura por documento. La que comprueba que un archivo reemplazado **mientras espera** se borra sigue igual.
+
+**Ejemplo 1** (régimen general; el artículo cuesta Q20.00). Ajuste n.º 12 del 10/12/2026 con tres faltantes: línea 1, robo de 10 unidades con denuncia y archivo; línea 2, caso fortuito de 5 con acta sin archivo; línea 3, otra pérdida de 2.
+
+| Día | Qué se hace | Con soporte | Sin soporte | Factura de las líneas 1, 2 y 3 |
+|---|---|---|---|---|
+| 10/12 | Se aprueba | Q200.00 | Q140.00 | No aplica · Pendiente · Pendiente |
+| 12/12 | Se completa la 2 | Q300.00 | Q40.00 | No aplica · Pendiente · Pendiente |
+| 13/12 | «No se factura» en la 2 | Q300.00 | Q40.00 | No aplica · No se factura · Pendiente |
+| 14/12 | La 2 se deja sin soporte | Q200.00 | Q140.00 | No aplica · Pendiente · Pendiente |
+| 15/12 | La 1 se deja sin soporte: queda marcada | Q0.00 | Q340.00 | Pendiente · Pendiente · Pendiente |
+| 16/12 | Factura A-123 en la 1 y la 3 | Q0.00 | Q340.00 | Anotada · Pendiente · Anotada |
+| 31/12 | Se revisa diciembre | — | — | El cierre avisa «1 faltante», «Ajuste n.º 12» |
+| 05/01/2027 | Se completa la 2 | — | — | No hay partida: se avisa. Anotada · Pendiente · Anotada |
+
+El 13/12, intentar «No se factura» en la línea 3 responde 422. Si la empresa fuera pequeño contribuyente, las tres dirían «No aplica» todo el tiempo y las cuentas se moverían igual.
+
+**Ejemplo 2.** Faltante por robo del 10/11/2026, 10 unidades, Q200.00, con soporte y noviembre cerrado. El 05/12 un error de registro corrige 4 unidades (Q80.00). El 06/12 se deja sin soporte: la partida es de Q120.00, no de Q200.00. Si se corrigen las 10, no hay partida y la línea dice «No aplica». El costo por facturar es de Q120.00.
+
+Anular después el error de registro (G.5). Saldos finales de las cuentas:
+
+| Caso | Con soporte | Sin soporte |
+|---|---|---|
+| Error de Q80.00, se deja sin soporte (pasan Q120.00) y se anula el error (pasan Q80.00) | Q0.00 | Q200.00 |
+| Lo anterior, y se completa otra vez (pasan Q200.00) | Q200.00 | Q0.00 |
+| Error por las 10 unidades, se deja sin soporte (sin partida) y se anula el error (pasan Q200.00) | Q0.00 | Q200.00 |
+| Aprobado sin soporte, error de Q80.00, se completa (pasan Q120.00) y se anula el error (pasan Q80.00) | Q200.00 | Q0.00 |
+| Dos errores, Q50.00 antes de dejarlo sin soporte y Q30.00 después; se anulan los dos | Q0.00 | Q200.00. Solo el primero mueve monto |
+| El soporte no cambió y se anula el error de Q80.00 | Q200.00 | Q0.00. Sin evento |
+| Error de 2027 sobre un faltante de 2026 | — | Sin evento |
+| Faltante y error de 2026, y el error se anula en 2027 | — | Evento sin partida, y T-2 |
+| Anular el error y dejar sin soporte a la vez | Q0.00 | Q200.00, en cualquier orden |
+
+**Ejemplo 3** (régimen general). Faltan 3 bolsas de semilla donada, sin causa que las exceptúe, con costo Q0.00. La línea nace «Pendiente».
+
+| Qué se hace | Factura | Costo por facturar |
+|---|---|---|
+| Sin `costos.ver`, se intenta «No se factura» | 422; sigue «Pendiente» | No lo ve |
+| Con `costos.ver` y motivo | No se factura (`sin_costo`) | Q0.00 |
+| Llega un flete que le reparte Q15.00 | Pendiente, con la respuesta guardada | Q15.00 |
+| Se anula el flete | No se factura | Q0.00 |
+| Llega otro flete de Q15.00 y se anota la factura A-130, con motivo | Anotada | Q15.00 |
+
+### S. Pantallas (INV-SFc)
+
+Van en su propio paso, con lo que este deja listo:
+
+1. **Ficha del ajuste:** el estado de la factura de cada línea; «Anotar factura» y «No se factura» para una o varias líneas; «Corregir soporte» y «Dejar sin soporte», con motivo y, si se comparte el archivo, la pregunta de si cambia en las demás. Muestra quién anotó la factura, el costo por facturar (con `costos.ver`), T-4 antes de guardar y T-5. «Anotar factura» se muestra con `ajustes.facturar` y pide motivo si cambia o vacía una respuesta.
+2. **Inventario físico:** causa, número, fecha y acta de cada faltante antes de aprobar. Antes de confirmar recuerda: «Revise la causa de cada faltante: después de aprobar ya no se puede cambiar.»
+3. **Causa equivocada en una línea aprobada:** la ficha explica el procedimiento del apartado Q, con sus dos registros si el mes está cerrado.
+4. **Al aprobar:** muestra cuántos faltantes quedaron con y sin soporte.
+5. **Subir con JSON:** completar usa `POST …/soportes` y después `PUT …/soporte-posterior`, para no mandar datos en la dirección (B-3).
+6. **Ayudas:** en los motivos, «No escriba DPI ni datos personales.» (B-4); y donde se pide otra persona, que una empresa de una sola persona puede permitir aprobar lo propio.
+7. **Mientras espera:** anotar el número en la ficha. Cambian `avisoDeSoporteSinNumero`, que hoy manda a rechazar el ajuste, y `AYUDA_DEL_NUMERO_DE_SOPORTE`.
+8. **Textos de IVA** solo si `generaDebitoFiscal`; con `sinDatosFiscales`, la pantalla dice que se asumió el régimen general.
+9. **Lista:** filtro de pendientes. **Ficha del movimiento** de un ajuste: enlace a su ajuste. **Anular** con factura anotada: lo dice antes de confirmar.
+10. Con el Libro de ventas activo, recordar que la factura también se registra ahí.
+11. Lo menor de CT-INV-bc que sigue en `DONDE-QUEDAMOS.md`, salvo qué acta hace falta, que va en el commit 8.
+
+### T. Preguntas respondidas (2026-12-23)
+
+No queda nada por decidir. Lo resuelto ya está en los apartados anteriores; el detalle, en la respuesta de abajo.
+
+| | Pregunta | Resultado |
+|---|---|---|
+| C-1 | ¿Marcar «Requiere factura» la línea que se deja sin soporte? | Sí, con la regla de §6.8 y el régimen a la fecha del faltante |
+| C-2 | ¿Admitir «No se factura» si no había débito fiscal a la fecha del faltante? | Sí |
+| C-3 | ¿Qué dice un faltante corregido con errores de registro? | Por completo, «No aplica»; en parte, «Pendiente», con su costo por facturar |
+| C-4 | ¿Un faltante con costo Q0.00 sigue «Pendiente»? | Sí, hasta que alguien responda; se admite «No se factura» por `sin_costo` |
+| C-5 | Textos y documento de cada causa | T-1 a T-9 (apartado O) |
+| C-6 | ¿Avisar si el documento tiene fecha posterior al faltante? | No: puede ser normal. La fecha se guarda y se muestra |
+| C-7 | Fecha de la partida de «Dejar sin soporte», y el flete o la rebaja | Fecha de hoy. El flete no se mueve y se avisa con T-3: aquí el efecto **no** es conservador, como sí lo es al completar |
+| S-1 | ¿Permiso propio para anotar la factura? | Sí, `inventarios.ajustes.facturar` |
+| S-2 | ¿«No se factura» la indica otra persona? | Sí, y también «Corregir soporte» (A-2) |
+| S-3 | ¿Se conservan los archivos desligados? | Sí, y no se borran ni se vuelven a ligar (A-1, apartado C.2). Los nunca ligados se borrarán en un paso de core |
+| S-4 | ¿Anotar número y fecha mientras espera con `ajustes.crear`? | Sí |
+| S-5 | ¿Decir si la empresa genera débito fiscal? | Sí, solo los dos booleanos |
+| P-1 | ¿Abrir los documentos anteriores? | Por ahora no; paso posterior |
+| P-2 | ¿Una factura para varios ajustes a la vez? | Se anota en cada ajuste y se puede repetir |
+| P-3 | ¿Columna «Factura n.º»? | Sí, también en el Excel |
+
+**Pendiente, sin frenar:** falta cotejar los artículos de ley con el texto oficial antes de citarlos en pantalla.
+
+### Respuesta del representante del usuario (2026-12-23): INV-SF
+
+_El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y no se le escala nada. Donde contradiga los apartados A a T, manda esta respuesta._
+
+**Dictámenes recibidos**
+
+| Especialista | Resultado | Lo esencial |
+|---|---|---|
+| `contador-guatemala` | Correcto con ajustes | C-1 a C-7 contestadas. Corregir los cuatro hallazgos medios, admitir «No se factura» con costo Q0.00 y usar los textos T-1 a T-9. El cotejo con el texto oficial de la ley sigue pendiente; no frena mientras ningún texto cite artículos |
+| `arquitecto-de-datos` | Viable en este paso | Corregir la partida al anular un error de registro (`origen_con_soporte`), forma de `sin_costo` y condiciones del aviso del flete |
+| `seguridad` | Visto bueno al diseño | S-1 a S-5 contestadas. A-1, A-2 y A-3 son obligatorios antes de unir |
+
+Con esto queda cumplida la confirmación de los especialistas que pedía el apartado T. La revisión del código antes de unir se hace como siempre.
+
+**1. Preguntas de producto**
+
+| | Decisión | Por qué |
+|---|---|---|
+| P-1 | No se abren los documentos anteriores desde la ficha. Se conservan y la auditoría dice cuáles son. Queda anotado un paso posterior, común a Inventarios y Cultivos: abrirlos solo para leer, pasando por el ajuste, con permiso propio y nunca con un `archivoId` suelto | Criterio de CU-P25 = a, del dueño. Son pocos casos |
+| P-2 | La factura se anota en cada ajuste. La misma se puede repetir en varios, sin bloqueo ni aviso. Una pantalla con los pendientes de todos los ajustes se evalúa si una empresa la necesita | INV-P7 = a: se emite afuera y se anota |
+| P-3 | Sí: columna «Factura n.º», también en el Excel | Sirve al contador externo para cotejar con el Libro de ventas |
+
+**2. Factura del faltante**
+
+- **C-1, C-2, C-3, C-6 y C-7:** como los dictaminó el contador.
+- **C-4 (amplía la decisión 3 del 2026-12-22):** se admite «No se factura», con motivo, si lo que falta cuesta Q0.00. El valor es `sin_factura_por = 'sin_costo'`.
+  - La línea nace «Pendiente»: el sistema no la responde solo.
+  - El servidor comprueba el costo con el candado del artículo: costo vigente del movimiento, menos lo corregido, más sus repartos vigentes.
+  - Si después le llega un costo, la línea vuelve a leerse «Pendiente» en la ficha, el filtro, el reporte y el cierre, sin borrar la respuesta. El índice `…por_facturar_idx` se ajusta como indicó el arquitecto.
+  - «Dejar sin soporte» conserva esta respuesta. Orden de las razones: `sin_debito_fiscal`, `causa_exceptuada`, `sin_costo`.
+  - Rige la misma segunda persona que en los demás casos.
+  - **Pide también `inventarios.costos.ver`** (INV-A7 = a): nadie puede confirmar un costo que no ve. Sin ese permiso, `admiteNoFacturarse` no cuenta esta razón, `porque` no la muestra y la respuesta es el mismo 422 de cualquier línea no admitida.
+  - Que no haya base que facturar es opinión del contador, no texto de ley. Por eso responde una persona.
+- **Costo por facturar:** el ajuste devuelve, por línea, el costo de lo que sigue faltando, solo con `inventarios.costos.ver`. Usa la misma función que comprueba el costo cero, así que incluye los repartos vigentes. El contador confirma esto último al revisar el código; no frena.
+- **Texto de `sin_factura_no_admitida`:** «Solo se puede indicar que no se factura un faltante por vencimiento, caso fortuito o fuerza mayor, robo o hurto con su soporte completo; el de una empresa que no generaba débito fiscal en esa fecha; o el que tiene costo Q0.00, si responde quien puede ver los costos.»
+
+**3. Permisos y controles**
+
+| | Decisión |
+|---|---|
+| S-1 | Permiso nuevo `inventarios.ajustes.facturar`, solo para `PUT …/factura`: «Anotar la factura de los faltantes que la requieren». Lo recibe quien hoy tiene `ajustes.aprobar`, en `core.rol_permisos` y en `core.usuario_permisos`. `PUT …/sin-factura` sigue con `ajustes.aprobar`, cuya descripción dice «indicar que no se factura» |
+| S-2 y A-2 | «No se factura» y «Corregir soporte» los hace otra persona, con la condición de `AprobarAjuste`. Completar y dejar sin soporte no lo piden. Texto (422): «Otra persona debe corregir el soporte: quien registró el ajuste no puede hacerlo.» La ayuda explica que una empresa de una sola persona puede permitir aprobar lo propio |
+| S-3 y A-1 | Un archivo que respaldó una línea aprobada **no se borra ni se vuelve a ligar**: si hace falta en otra línea, se sube de nuevo. Se guarda en una tabla de solo agregar con llave a `core.archivos`; `arquitecto-de-datos` define sus columnas, RLS y privilegios antes del commit 1. El archivo que se reemplaza mientras el ajuste espera, si nunca respaldó nada aprobado, se borra como hoy |
+| S-4 | Sí: anotar número y fecha mientras espera, con `ajustes.crear` |
+| S-5 | Sí: solo los dos booleanos, nunca el régimen, el NIT ni la fecha de vigencia |
+| A-3 | `PUT …/factura` exige `motivo` si alguna línea ya tenía respuesta y cambia o se vacía. La primera anotación no lo pide. El motivo va a la auditoría |
+
+De lo que no frena:
+
+- **B-1:** al aprobar, la respuesta dice cuántas líneas quedaron con y sin soporte.
+- **B-2:** la ficha muestra quién anotó la factura.
+- **B-3:** `PUT …/soporte-posterior` acepta también `soporteArchivoId`, para que INV-SFc no mande datos en la dirección.
+- **B-4:** la ayuda de los motivos dice «No escriba DPI ni datos personales.»
+
+**4. Los cuatro hallazgos medios**
+
+1. **Aviso de IVA al dejar sin soporte.** Sale una vez por ajuste, solo si alguna línea queda «Pendiente» según el apartado F y la empresa genera débito fiscal a la fecha del faltante o no tiene datos fiscales. Texto T-1.
+2. **Anular un error de registro después de cambiar el soporte.** Se corrige en este paso y reemplaza la 2.ª viñeta del apartado Q.
+   - La línea guarda `origen_con_soporte` al aprobar el error, con la restricción, la protección y el relleno que definió el arquitecto.
+   - Al anular, si ese dato es distinto del soporte actual, el error y el faltante son del mismo año y el costo es mayor que cero, se publica después de `documento_anulado` el evento de soporte retirado o completado por el monto anulado.
+   - Si el faltante es de un año anterior a hoy, no hay partida y se avisa con T-2.
+   - Completar y dejar sin soporte toman el candado del artículo siempre, y antes de escribir `con_soporte`.
+   - Se agregan las pruebas con montos del contador y del arquitecto.
+3. **Parte de un flete o de una rebaja.** No se mueve y se avisa con T-3, solo si hubo partida y la suma de los repartos **vigentes** no es cero. En los apartados Q y T (C-7) se corrige el motivo: aquí el efecto no es conservador, como sí lo es al completar.
+4. **Causa equivocada después de aprobar.** No se cambia en la línea aprobada. Reemplaza la 4.ª viñeta del apartado Q:
+   - Con el mes abierto, se anula el ajuste y se registra de nuevo.
+   - Con el mes cerrado hacen falta dos registros: un error de registro por toda la cantidad **y** un faltante nuevo igual, con su causa y su soporte, cuya observación diga a cuál reemplaza. El IVA sigue siendo del mes en que se descubrió.
+   - Si es de un año anterior, lo revisa el contador.
+   - INV-SFc lo explica en la ficha y, antes de aprobar un inventario físico, recuerda: «Revise la causa de cada faltante: después de aprobar ya no se puede cambiar.»
+
+**5. Textos** (reemplazan los del apartado O que traten lo mismo; ninguno cita artículos de ley)
+
+| | Texto |
+|---|---|
+| T-1, dejar sin soporte | «Lo que quedó sin soporte está «Pendiente» de factura. El IVA corresponde al mes en que se descubrió el faltante: consulte a su contador si debe facturarlo y, si ya declaró ese mes, si debe rectificar la declaración.» |
+| T-2, anular el error de registro, año anterior | «El soporte de este faltante cambió después de la corrección que está anulando, y el faltante es de un año anterior: no se reclasificó la contabilidad. Revíselo con su contador.» El monto, solo con permiso de costos |
+| T-3, flete | «Este faltante tiene además Q15.00 de costos adicionales que no se movieron: pida a su contador que revise en qué cuenta quedaron.» Sin permiso de costos, sin el monto |
+| T-3, rebaja | «Este faltante tiene además una rebaja de Q15.00 que no se movió: pida a su contador que revise en qué cuenta quedó.» Sin permiso de costos, sin el monto |
+| T-4, costo cero, antes de guardar | «Este faltante tiene costo Q0.00. Confirme que el producto no costó nada; si falta anotar su costo, anótelo antes de responder.» |
+| T-5, régimen corregido (ficha, INV-SFc) | «Se indicó que no se factura porque la empresa no generaba débito fiscal, pero sus datos fiscales de hoy dicen que sí en esa fecha. Revíselo con su contador.» |
+| T-6, año anterior (también en el cierre contable) | «El faltante es de un año anterior y quedó sin soporte: no se movió la contabilidad. Revise con su contador si corrige la contabilidad de ese año o rectifica su declaración.» No sale si lo que falta cuesta Q0.00 |
+| T-7, al registrar | «Para quedar «con soporte», un faltante por vencimiento, caso fortuito o fuerza mayor, robo o hurto lleva el número y el archivo de su documento antes de aprobarse: en un vencimiento, el acta de un auditor de la SAT o un acta notarial; en un caso fortuito o de fuerza mayor, el acta notarial; en un robo o hurto, la certificación de la denuncia ratificada y, si estaba asegurado, la liquidación de la aseguradora. Únalos en un solo PDF. Si falta uno, quedará marcado «Requiere factura».» La última frase, solo con débito fiscal o sin datos fiscales |
+| T-8, ayudas de la causa | «Para quedar «con soporte» lleva…» en vez de «Necesita…». La de robo suma la liquidación de la aseguradora |
+| T-9, anular o corregir con factura anotada | Se agrega al final: «Consulte pronto a su contador: la corrección tiene plazo.» |
+
+- Glosa de la partida contraria: «Faltante de inventario que quedó sin soporte».
+- El texto vigente «con base no menor que su costo» pasa a «con base en su costo». Puede ir en INV-SFc.
+
+**6. Límites que se escriben en el apartado Q**
+
+- Un faltante anterior al inicio de la contabilidad no lleva partida.
+- Corregir después los datos fiscales no cambia las respuestas ya dadas; la ficha lo avisa con T-5.
+
+**7. Pasos aparte, antes del primer cliente**
+
+- **Core (M-1):** borrar los documentos nunca ligados (7 días por omisión) y poner un tope de documentos sin ligar por usuario. Los dos valores, configurables por instalación. Respeta los archivos desligados de A-1.
+- **Inventarios (B-1):** que aprobar reciba la versión que se vio y responda 409 si el ajuste cambió.
+
+**8. Configurable y fijo**
+
+- **Ninguna clave nueva en INV-SF.** Ya dependen de cada empresa el régimen de IVA por fecha (sin datos fiscales se asume el general y se avisa), `requiere_aprobacion` (sí por omisión), `aprobar_lo_propio` (no por omisión), los enlaces contables y los roles y permisos.
+- **Fijo:** las causas exceptuadas y sus documentos, por ley. También que responda una persona, el motivo, el rastro, la conservación de la prueba y que los costos solo los vea quien tiene permiso: son la prueba ante la SAT o controles que no conviene poder apagar.
+- El cierre mensual avisa y no bloquea.
+
+**9. Antes de programar y al unir**
+
+- **Antes del commit 1,** `arquitecto-de-datos` lleva a los apartados C, D, E, F, G, H, I, K, L, M, N, Q y R lo de esta respuesta que toca datos: `origen_con_soporte`, `sin_costo` y la tabla de archivos desligados. «Sin tablas nuevas» y «sin permiso nuevo» dejan de ser ciertos.
+- **Al unir con VCJ-4j:** una sola pieza para reclamar el archivo y una sola clase `soporte_no_valido`, con la regla estricta: mismo usuario, recurso `inventarios.ajustes`, sin usar y nunca desligado. Ningún reemplazo borra un archivo que otra línea use.
+- **Migraciones:** quien se una después vuelve a generar la suya y copia lo escrito a mano.
+
+**Por qué.** Se sigue a los especialistas, se es conservador con los impuestos, no se tocan registros hechos, se avisa sin bloquear cuando el riesgo es bajo y se pide segunda persona donde se cierra una obligación.
+
+**Para que el dueño lo sepa.** «Dejar sin soporte» es distinto de Cultivos, donde el acta se reemplaza y no se quita (CU-P25 = a). Ya estaba anotado en la decisión 4 del 2026-12-22 y puede cambiarlo.
+
+### Hecho al programar (2026-12-23)
+
+El servidor quedó hecho: apartado R, pasos 1 a 9, y la constante `AYUDA_DE_CAUSA` del cliente (T-8). Las pantallas son **INV-SFc**, ya hechas (ver «Pantallas hechas»).
+Al unir con integración, las migraciones quedaron en Inventarios `0038` y Contabilidad `0030`.
+
+**Decisiones al programar**
+
+- Los permisos de ajustes pasaron de `modulo.ts` a `permisos-de-ajustes.ts`, por el límite de 200 líneas.
+- Completar el soporte y corregir una línea de un inventario físico se movieron a `aplicacion/casos-uso/soporte-y-factura/`; sus rutas están en `http/soporte-y-factura.*`.
+- `DependenciasDeAjustes` incluye el repositorio del soporte y la factura, porque anular y aprobar lo necesitan.
+- Algunos pasos del apartado R van juntos en un commit (2 con 3 y 4 con 5).
+- El reporte «Ajustes y faltantes» saca el estado de cada línea de `estadoDeLaFactura`, la misma función de la ficha, y gana la columna «Factura n.º».
+- El hallazgo `faltantes_por_facturar` cuenta líneas y nombra hasta diez ajustes; su consulta va en `faltantes-por-facturar.consulta.ts`.
+- En una línea de un inventario físico, la fecha y el archivo del soporte se conservan si no se mandan; sin número no queda fecha.
+
+**Pendiente**
+
+- **Quedan de VCJ-4j, asignados a INV-SF y sin programar:** quitar las citas de ley de la pantalla de salidas especiales (`avisosDeSalidaEspecial` y
+  `avisoDeIvaDeSalidaEspecial`) y que una persona resuelva la marca de una donación entre familiares (`diseno-ventas-y-caja.md`, fila INV-SF).
+- **Pasos sin número, antes del primer cliente:** borrar los documentos nunca ligados (M-1, core) y que aprobar reciba la versión que se vio (B-1).
+- **Después:** abrir solo para leer los documentos anteriores (P-1).
+- El contador tiene pendiente cotejar con el texto oficial de la ley, antes del primer cliente.
+- Toda tabla nueva de Inventarios que traigan otros pasos se clasifica en `core/base-datos/restricciones-de-inventarios.ts`.
+
+### Unión con VCJ-4j y correcciones de su revisión (2026-12-23)
+
+- **Una sola pieza para reclamar el archivo** (`ArchivosDeSoporte.reclamar`) y **una sola clase** `soporte_no_valido`, con la regla estricta de G.2.
+  En la merma de una venta anulada **lo sube quien anula** (`POST /cuentas-por-cobrar/ventas/soportes-de-merma`) y la orden corre con ese usuario,
+  así que se reclama a su nombre y no al de quien autoriza.
+- **Ningún reemplazo borra un archivo que otra línea use** o que haya sido desligado (`ArchivosDeSoporte.sigueRespaldando`), tampoco mientras espera.
+- La factura se anota solo en las líneas que cambian: las que ya decían lo mismo conservan quién y cuándo.
+- Al anular un error de registro, el costo del movimiento se lee ya con el candado de los artículos (mismo orden: ajuste y luego artículos).
+- El reporte «Ajustes y faltantes» vuelve a decir «No aplica (anulado)» del faltante de un ajuste anulado que pedía factura (VCJ-4j, respuesta del
+  representante, punto 5); la unión lo había perdido.
+- En un inventario físico por aprobar, quien registra también puede anotar el número del soporte desde la ficha.
+
+### Pantallas hechas (INV-SFc, 2026-12-23)
+
+- **Ficha del ajuste:** estado de la factura por línea (quién, cuándo, costo por facturar y T-5); «Anotar factura» y «No se factura» para varias líneas a la vez, con los pendientes ya elegidos; «Corregir soporte», «Dejar sin soporte», «Completar soporte» (sube primero y liga con JSON), «Anotar número» y, si nació de un inventario físico, «Causa y soporte».
+- **Avisos:** causas antes de aprobar un inventario físico, faltantes con y sin soporte al aprobar, factura anotada antes de anular, procedimiento de causa equivocada y textos de IVA solo con débito fiscal (con aviso cuando no hay datos fiscales).
+- **Lista:** filtro «Con factura pendiente». El enlace desde el movimiento al ajuste ya existía.
+- **De lo menor de CT-INV-bc:** «Sigue trabajando» en el formulario del ajuste, la recepción de un traslado, la devolución de obra y los saldos iniciales; los grupos de ingresos ya no se nombran cuando el rol no los admite; completar el soporte no se cierra mientras envía.
+- Lo que quedaba de CT-INV-bc se resolvió en la revisión del código (respuesta de abajo); el costo de una obra en uso sigue en **INV-OBR**.
+
+### Respuesta del representante del usuario (2026-12-23): INV-SF, revisión del código
+
+_El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya. Precisa la decisión 5 (B-P3) de «CT-INV-b: respuesta del representante» y la fórmula del costo por facturar (apartado F). Reemplaza la viñeta «Quedan» de «Pantallas hechas (INV-SFc)»._
+
+**Dictámenes**
+
+| Especialista | Resultado | Resumen |
+|---|---|---|
+| `contador-guatemala` | Correcto con ajustes | El texto de `AyudaDeObraEnUso.vue` puede duplicar el activo. El 409 de la línea sin movimiento es correcto. Confirma T-3 y que el costo por facturar incluya los repartos vigentes, prorrateados si el faltante se corrigió en parte. El cotejo con el texto oficial de la ley sigue pendiente |
+| `arquitecto-de-datos` | Correcto con ajustes | La restricción de la fecha está bien: se escribe todo en un solo `update`. 409 antes de escribir. Pruebas obligatorias de `sin_costo`, permisos y rellenos. INV-SF vuelve a generar sus migraciones al unir |
+| `representante-del-usuario` | Decidido | Textos de la obra en uso, de los enlaces y de `ajuste_de_lo_salido`; paso nuevo INV-OBR |
+
+Con esto quedan cumplidas las confirmaciones del contador sobre T-3 y el costo por facturar. El cotejo de ley no (punto 7).
+
+**1. Vaciar el número del soporte mientras el ajuste espera**
+
+- Causa, costo, número, fecha y archivo se guardan en **un solo `update`**, que filtra por `id` y `ajuste_id`. La restricción `lineas_de_ajuste_soporte_fecha` no cambia.
+- Al vaciar el número se borra la fecha y **se conserva el archivo**. Si se aprueba así, la línea queda «sin soporte».
+- Prueba de API con la base real: línea con número y fecha, se vacían los dos y responde bien.
+
+**2. Dejar sin soporte una línea sin `movimiento_id`**
+
+- Responde 409 `linea_sin_movimiento`. Se revisan **todas** las líneas afectadas antes de escribir: si a una le falta el movimiento, no cambia ninguna.
+- Se quita el `?? 0n`: un costo desconocido no es Q0.00. Después de esa revisión, que falte un costo es un error interno.
+- «Corregir soporte» sí se permite en esas líneas, porque no cambia `con_soporte` ni hace partida.
+- En G.5, «su soporte tampoco se puede cambiar» pasa a «su `con_soporte` tampoco puede cambiar».
+- Mensaje nuevo (reemplaza el del apartado M): «Esta línea es de un ajuste antiguo y no se sabe cuál es su salida. Pida a su contador que revise la cuenta del faltante, o ayuda a soporte.»
+
+**3. Costo por facturar (corrige el apartado F)**
+
+Costo por facturar = costo vigente del movimiento del faltante − costo de los errores de registro vigentes que lo corrigen + sus repartos vigentes × (cantidad que sigue faltando ÷ cantidad del faltante), con los repartos redondeados a centavos.
+
+- Por qué: el reparto de una salida no baja cuando se corrige parte del faltante. Sin el prorrateo se facturaría IVA de más con un flete y de menos con una rebaja.
+- Ejemplo: faltan 10 unidades a Q20.00, se corrigen 4 y llega un flete que le reparte Q30.00. El costo por facturar es Q120.00 + Q18.00 = **Q138.00**, no Q150.00. Con una rebaja de Q30.00 es Q102.00.
+- La misma regla se usa en la ficha, «No se factura», el filtro, el cierre y el reporte.
+- **T-3 no se prorratea:** dice lo que quedó en la cuenta del faltante, que es el reparto completo.
+
+**4. Obra que ya está en uso o se dio de baja**
+
+La parte de la obra **se reconoce una sola vez**: se suma al activo o va a gasto. Un costo posterior ya hace su propia partida (Debe activo, Haber puente de compras de activos). Por eso, en la partida a mano esa parte va al **puente**, no a la cuenta del activo.
+
+Ejemplo con un flete de Q30.00, Q12.00 de lo que sigue en bodega y Q18.00 de la obra:
+
+| Registro | Debe | Haber |
+|---|---|---|
+| Partida a mano, por todo el documento | Inventario Q12.00; Puente de compras de activos Q18.00 | Puente de compras de inventario Q30.00 (o la cuenta donde quedó la factura) |
+| Costo posterior en Activos fijos (automática) | Activo fijo Q18.00 | Puente de compras de activos Q18.00 |
+
+**Ayuda (`AyudaDeObraEnUso.vue`).** Sale si Activos fijos está activo, con o sin Contabilidad. Recibe si es costo o rebaja. Título: «¿Y si parte fue a una obra que ya está en uso o se dio de baja?»
+
+Costo adicional:
+
+| | Con Contabilidad | Sin Contabilidad |
+|---|---|---|
+| 1 | «El costo se guarda, pero no entra solo al activo ni a la contabilidad. Su contador debe hacer una partida a mano por todo el documento.» | «El costo se guarda, pero no entra solo al activo.» |
+| 2 | «La parte de la obra se cuenta una sola vez. Si se suma al activo, regístrela en Activos fijos como «Costo posterior» del activo que ya existe, sin crear otro. En la partida a mano, esa parte va a «Puente de compras de activos», no a la cuenta del activo: si no, quedaría dos veces.» | «Si corresponde sumarlo, regístrelo en Activos fijos como «Costo posterior» del activo que ya existe, sin crear otro.» |
+| 3 | «Si su contador la lleva a gasto, o el activo ya se dio de baja, no la registre en Activos fijos.» | «Si el activo ya se dio de baja, no lo registre en Activos fijos.» |
+| 4 | «Si después anula este costo, hay que reversar esa partida y anular también el costo posterior, si lo registró.» | «Si después anula este costo, anule también el costo posterior, si lo registró.» |
+
+Rebaja:
+
+| | Con Contabilidad | Sin Contabilidad |
+|---|---|---|
+| 1 | «La rebaja se guarda, pero no baja sola el costo del activo ni entra a la contabilidad. Su contador debe hacer una partida a mano por todo el documento.» | «La rebaja se guarda, pero no baja sola el costo del activo.» |
+| 2 | «No la registre en Activos fijos como un costo: ahí se sumaría en vez de restarse. Consulte a su contador.» | Igual |
+| 3 | «Si después anula la rebaja, hay que reversar esa partida.» | No sale |
+
+El contador propuso registrar la rebaja como costo posterior negativo. Hoy no se puede: `Costo.manual` solo admite montos mayores que cero. Queda para INV-OBR.
+
+**Aviso al guardar (`avisosDeObraEnUso`):**
+
+| Módulos activos | Costo adicional | Rebaja |
+|---|---|---|
+| Contabilidad, con o sin Activos fijos | «Parte de este costo es de una obra que ya está en uso o se dio de baja. Se guarda, pero su contador debe hacer la partida.» | «Parte de esta rebaja es de una obra que ya está en uso o se dio de baja. Se guarda, pero su contador debe hacer la partida.» |
+| Solo Activos fijos | «Parte de este costo es de una obra que ya está en uso o se dio de baja. Se guarda, pero no se sumó al activo: revise si debe registrarlo en Activos fijos.» | «Parte de esta rebaja es de una obra que ya está en uso o se dio de baja. Se guarda, pero el costo del activo no bajó: consulte a su contador.» |
+| Ninguno de los dos | No sale | No sale |
+
+- `obrasEnUso` también trae las obras con Activos fijos apagado. El aviso mira qué módulos están activos y **no** cambia el contenido del evento, que Contabilidad necesita.
+- Solo con Contabilidad no sale la ayuda. Basta el aviso, y el cierre contable vuelve a mostrar el documento con el monto de la obra. Así no se habla de obras a una empresa que no usa Activos fijos.
+- En `diseno-contabilidad.md`, B-P3, decisión 5:
+  - «si la parte de la obra es importante, se registra también en Activos fijos» pasa a «la parte de la obra se reconoce una sola vez: si se suma al activo, se registra como costo posterior y la partida manual la lleva al puente de compras de activos».
+  - El texto del aviso se cambia por el de la tabla.
+
+**5. Los otros dos textos de CT-INV-bc**
+
+- **`edicion-de-enlaces.ts`:** en los dos lugares, «No se detiene nada.» pasa a «Si la cuenta que se usa en su lugar tampoco está enlazada, lo que llegue quedará por contabilizar hasta que la enlace.» Se actualiza su prueba.
+- **`contabilidad.inventarios.ajuste_de_lo_salido`:** la segunda frase de la descripción pasa a «El retiro del dueño, las donaciones, el faltante sin soporte, las obras y lo que va a otro módulo siguen siempre su cuenta.» No cambia ningún cálculo.
+
+**6. Pruebas obligatorias antes de unir**
+
+1. «No se factura» por `causa_exceptuada` vuelve a «Pendiente» al dejar sin soporte; `sin_debito_fiscal`, `sin_costo` y «Facturado» se conservan.
+2. T-3: flete, rebaja, flete anulado, año anterior y sin `costos.ver`.
+3. T-2 al anular un error de registro de un año anterior; T-6 no sale con costo Q0.00.
+4. `tambienLasQueLoComparten`: ahora con los dobles y, al unir con VCJ-4j, con la base real (dos líneas con el mismo archivo dejan dos filas en `archivos_desligados`).
+5. G.5: aprobado sin soporte y después completado; soporte que no cambió (sin evento); error de otro año.
+6. `FACTURA_PENDIENTE` comparada con `estadoDeLaFactura`: `sin_costo` en Q0.00, con un flete posterior, con ese flete anulado y corregido por completo. Se revisa en el filtro, el cierre y el reporte.
+7. La migración da `ajustes.facturar` a quien tenía `ajustes.aprobar`, en roles y en permisos directos; no lo da a los demás ni duplica al repetirse.
+8. Relleno de `origen_con_soporte`: error aprobado antes, el mismo día y después de completar el soporte. Esperado: no, sí y sí.
+9. Cambio de régimen con ajustes de antes y de después.
+10. Lo de esta respuesta:
+    - línea sin movimiento, sola y junto a otra que sí lo tiene;
+    - prorrateo con flete y con rebaja;
+    - ayuda y aviso, en costo y en rebaja, según los módulos activos.
+
+Con esto se quita la nota «Cobertura parcial de las pruebas del apartado R».
+
+**7. Cotejo con la ley.** Sigue pendiente y no frena, mientras ninguna pantalla cite artículos. `contador-guatemala` lo hace con el texto oficial **antes del primer cliente**. Empieza por el acta de un auditor de la SAT en un vencimiento, que T-7 menciona y no se pudo verificar esta vez. Si no coincide, se corrigen T-7 y T-8.
+
+**8. Al unir**
+
+- **INV-SF vuelve a generar sus migraciones** de Inventarios y de Contabilidad con el número que siga. Copia lo escrito a mano: rellenos, permisos y disparadores.
+- `lineas_de_ajuste_soporte_unico` conserva la forma de VCJ-4j.
+- Queda una sola pieza para reclamar el archivo, con la regla estricta: mismo usuario, sin usar y nunca desligado.
+- `tambienLasQueLoComparten` sigue limitado al mismo ajuste, y la pantalla dice «en este ajuste».
+- Se agrega una prueba de que la merma por venta anulada pide número cuando lleva archivo.
+
+**9. Paso nuevo INV-OBR, «Costo de una obra en uso»**
+
+Va antes de la primera empresa en producción con Inventarios y Activos fijos. No frena INV-SF. Lo diseñan `contador-guatemala` y `arquitecto-de-datos`:
+
+- cómo restar en Activos fijos la rebaja de una obra en uso y con qué cuentas;
+- cómo deshacer un costo posterior que un cierre ya depreció, sin tener que reabrir el mes. El contador propone otro costo por el mismo monto y signo contrario, que hoy no se admite;
+- la pantalla de mejoras ofrece «nota de crédito» en «Costo posterior», pero un monto negativo escrito a mano se rechaza: corregir uno de los dos;
+- decir en el aviso cuánto es de la obra, solo con `inventarios.costos.ver`;
+- evaluar que el sistema proponga el costo posterior, para no escribirlo dos veces.
+
+**10. Configurable y fijo**
+
+- **Ninguna clave nueva.** Ya dependen de cada empresa: los módulos activos, el régimen de IVA por fecha, los enlaces contables, `ajuste_de_lo_salido`, `activos-fijos.capitalizacion.umbral`, la segunda persona y los permisos.
+- **Fijo:**
+  - que la parte de la obra se reconozca una sola vez y que un costo desconocido no se tome como Q0.00: lo contrario descuadra la contabilidad;
+  - que el sistema no cree otro activo ni lleve la parte de la obra sola a gasto: lo decide el contador.
+
+**Por qué.** Se sigue a los especialistas, se es conservador con los impuestos, se avisa sin bloquear cuando el riesgo es bajo y se bloquea cuando se descuadra la contabilidad. No se tocan registros ya hechos.
 
 ## Órdenes que sumó CU-CT-c de Cultivos (2026-12-22)
 

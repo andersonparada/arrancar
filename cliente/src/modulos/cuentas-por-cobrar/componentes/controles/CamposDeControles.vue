@@ -6,6 +6,7 @@ import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import {
   OPCIONES_AL_EXCEDER_EL_LIMITE,
   OPCIONES_DE_ARQUEO_CIEGO,
+  OPCIONES_DE_LOTE_VENCIDO,
   OPCIONES_SIN_EXISTENCIA,
   type EdicionDeControles,
 } from '../../composables/controles/edicion-de-controles';
@@ -93,6 +94,14 @@ const edicion = defineModel<EdicionDeControles>({ required: true });
         :opciones="opcionesDeLista(OPCIONES_SIN_EXISTENCIA, false)"
         requerido
         :error="errores.sinExistencia"
+      />
+      <CampoSelector
+        v-model="edicion.loteVencido"
+        etiqueta="Lotes vencidos"
+        :opciones="opcionesDeLista(OPCIONES_DE_LOTE_VENCIDO, false)"
+        requerido
+        ayuda="Un lote vencido no se vende al público, ni con autorización. Solo puede venderse como alimento para animales, para reproceso o para reciclaje. Si se va a botar o lo usará la empresa, regístrelo en Inventarios."
+        :error="errores.loteVencido"
       />
       <CampoSelector
         v-model="edicion.alExcederElLimiteDeCredito"

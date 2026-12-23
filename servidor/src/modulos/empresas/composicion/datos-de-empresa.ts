@@ -46,7 +46,7 @@ function dependenciasDe(
 function atenderOrdenes(dependencias: DependenciasDeDatosDeEmpresa): void {
   const ordenes = new AtenderOrdenesDeDatosDeEmpresa(dependencias);
   mediador.atender('empresas', 'empresas.obtener_carga_inicial', (datos, operador) =>
-    ordenes.obtenerCargaInicial(operador, datos.empresaId),
+    ordenes.obtenerCargaInicial(operador, datos),
   );
   mediador.atender('empresas', 'empresas.obtener_datos_de_empresa', (datos, operador) =>
     ordenes.obtenerDatosDeEmpresa(operador, datos.empresaId),

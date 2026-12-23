@@ -31,6 +31,7 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
         ayuda="Por qué se hace; queda registrado en la auditoría."
         :error="errores.motivo"
       />
+      <slot />
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>

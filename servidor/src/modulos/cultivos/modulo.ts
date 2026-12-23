@@ -4,6 +4,7 @@ import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeRubros } from './composicion/rubros.js';
 import { rutasDeTiposDeLabor } from './composicion/tipos-de-labor.js';
+import { rutasDeLaboresSugeridas } from './composicion/labores-sugeridas.js';
 import { rutasDeDestinos } from './composicion/destinos.js';
 import { rutasDeJornaleros } from './composicion/jornaleros.js';
 import { rutasDeCultivos } from './composicion/cultivos.js';
@@ -28,6 +29,7 @@ import { rutasDeCargosDeDepreciacion } from './composicion/cargos-de-depreciacio
 import { rutasDeCargaInicial } from './composicion/carga-inicial.js';
 import { rutasDeLosReportesDeCultivos } from './composicion/reportes.js';
 import { configuracionDeCultivos } from './configuracion.js';
+import { PERMISOS_DE_PERDIDAS } from './permisos-de-perdidas.js';
 // generador: importaciones
 
 /** Siembras, ciclos, labores, cosechas y costos por cultivo Ver `docs/modulos/cultivos.md`. */
@@ -81,8 +83,13 @@ export const moduloCultivos: DefinicionModulo = {
     {
       clave: 'cultivos.plantaciones.iniciar-produccion',
       descripcion: 'Pasar una plantación a producción (su costo pasa a Activos fijos) y deshacerlo',
+      requiereModulo: 'activos-fijos',
     },
-    { clave: 'cultivos.plantaciones.retirar', descripcion: 'Retirar plantaciones (renovación, zoca, plaga)' },
+    {
+      clave: 'cultivos.plantaciones.retirar',
+      descripcion: 'Retirar plantaciones (renovación, zoca, plaga)',
+      requiereModulo: 'activos-fijos',
+    },
     { clave: 'cultivos.ciclos.ver', descripcion: 'Ver ciclos de cultivo' },
     { clave: 'cultivos.ciclos.crear', descripcion: 'Registrar ciclos de cultivo' },
     { clave: 'cultivos.ciclos.editar', descripcion: 'Editar ciclos, registrar la siembra y llevar el presupuesto' },
@@ -122,7 +129,7 @@ export const moduloCultivos: DefinicionModulo = {
     },
     {
       clave: 'cultivos.asignaciones.crear',
-      descripcion: 'Asignar a ciclos o a la bolsa costos de compras y de Bancos',
+      descripcion: 'Asignar a ciclos o a la bolsa costos de compras, de pagos y de la renta en especie',
     },
     { clave: 'cultivos.asignaciones.anular', descripcion: 'Anular asignaciones de costos' },
     { clave: 'cultivos.repartos.ver', descripcion: 'Ver los repartos de la bolsa común y su propuesta' },
@@ -137,12 +144,7 @@ export const moduloCultivos: DefinicionModulo = {
       clave: 'cultivos.cosechas.anular',
       descripcion: 'Anular cosechas (salen de la bodega y su costo vuelve al ciclo)',
     },
-    { clave: 'cultivos.perdidas.ver', descripcion: 'Ver las pérdidas del cultivo en pie' },
-    {
-      clave: 'cultivos.perdidas.crear',
-      descripcion: 'Registrar pérdidas del cultivo en pie (dan de baja costo del ciclo)',
-    },
-    { clave: 'cultivos.perdidas.anular', descripcion: 'Anular pérdidas del cultivo en pie' },
+    ...PERMISOS_DE_PERDIDAS,
     {
       clave: 'cultivos.cargos-por-depreciacion.ver',
       descripcion: 'Ver la depreciación de activos que se carga a los ciclos y a la bolsa, y su propuesta',
@@ -150,6 +152,7 @@ export const moduloCultivos: DefinicionModulo = {
     {
       clave: 'cultivos.cargos-por-depreciacion.crear',
       descripcion: 'Cargar a las campañas, a los ciclos o a la bolsa la depreciación del mes de los activos',
+      requiereModulo: 'activos-fijos',
     },
     { clave: 'cultivos.cargos-por-depreciacion.anular', descripcion: 'Anular cargos por depreciación' },
     { clave: 'cultivos.costos.ver', descripcion: 'Ver el dinero de los ciclos: presupuesto y costos' },
@@ -167,6 +170,7 @@ export const moduloCultivos: DefinicionModulo = {
   rutas: rutasDelModulo([
     rutasDeRubros(),
     rutasDeTiposDeLabor(),
+    rutasDeLaboresSugeridas(),
     rutasDeDestinos(),
     rutasDeJornaleros(),
     rutasDeCultivos(),

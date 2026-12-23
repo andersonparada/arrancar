@@ -44,10 +44,12 @@ export class ConsultasDeReportesDrizzle implements ConsultasDeReportes {
   cultivosEnProceso = this.costos.cultivosEnProceso;
   rentabilidad = this.ganancia.rentabilidad;
   rentabilidadPorParcela = this.ganancia.rentabilidadPorParcela;
+  hayVentasDeLotes = this.ganancia.hayVentasDeLotes;
   ciclosAbiertosConCosechaVendida = this.lotes.ciclosAbiertosConCosechaVendida;
   balanceDeProduccion = this.lotes.balanceDeProduccion;
   salidasSinDocumento = this.lotes.salidasSinDocumento;
   ventasDeControlSinRegularizar = this.lotes.ventasDeControlSinRegularizar;
+  ventasPorDescargar = this.lotes.ventasPorDescargar;
   recibidoTrasElCierre = this.lotes.recibidoTrasElCierre;
   conciliacionDeInsumos = this.campo.conciliacionDeInsumos;
   jornales = this.campo.jornales;

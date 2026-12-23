@@ -47,3 +47,39 @@ export interface DescarteDto {
   lineaId: string;
   avisos: string[];
 }
+
+/** Lo que la ventana de descarte necesita para una línea. */
+export interface PropuestaDeGastoDto {
+  /** La compra es anterior al inicio de la empresa: hay que decir por qué se descarta. */
+  pideCausa: boolean;
+  causaPropuesta: 'saldos_iniciales' | 'gasto' | null;
+  /** Hay que decir a qué gasto va (salvo con «ya está en los saldos iniciales»). */
+  pideConcepto: boolean;
+  conceptoPropuestoId: string | null;
+  conceptos: { id: string; nombre: string }[];
+}
+
+/** Una salida de la puente a la que le falta la causa o el concepto de gasto. Los montos, en texto. */
+export interface PorCompletarDto {
+  descartes: {
+    descarteId: string;
+    lineaId: string;
+    documento: string;
+    numeroDeLinea: number;
+    fechaEmision: string;
+    monto: string;
+    motivo: string;
+    pideCausa: boolean;
+    causaPropuesta: 'saldos_iniciales' | 'gasto' | null;
+    conceptoPropuestoId: string | null;
+  }[];
+  costos: {
+    costoId: string;
+    activoId: string;
+    codigoDelActivo: string;
+    fecha: string;
+    monto: string;
+    conceptoPropuestoId: string | null;
+  }[];
+  conceptos: { id: string; nombre: string }[];
+}

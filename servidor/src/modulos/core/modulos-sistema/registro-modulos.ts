@@ -2,6 +2,7 @@ import { FaltanDependenciasDelModulo, ModuloDesconocido, ModuloEnUso, ModuloEsen
 import { verificarDeclaracion } from './declaracion-de-modulos.js';
 import { verificarPuestaEnMarcha } from './declaracion-de-puesta-en-marcha.js';
 import type { DefinicionConfiguracion, DefinicionModulo, DefinicionPermiso } from './definicion-modulo.js';
+import { cumpleModulos, type RequisitoDeModulos } from './requisito-de-modulos.js';
 
 /**
  * Catálogo de los módulos disponibles y sus reglas de activación.
@@ -36,11 +37,12 @@ export class RegistroModulos {
     return activos;
   }
 
-  /** Permisos que aportan los módulos indicados. */
+  /**
+   * Permisos que ofrecen los módulos indicados, tomados como **los activos**: quedan fuera los que piden un módulo
+   * que no está entre ellos.
+   */
   permisosDe(clavesModulos: Iterable<string>): DefinicionPermiso[] {
-    const permisos: DefinicionPermiso[] = [];
-    for (const clave of clavesModulos) permisos.push(...(this.modulos.get(clave)?.permisos ?? []));
-    return permisos;
+    return this.ofrecidos(clavesModulos, (modulo) => modulo.permisos);
   }
 
   /** De los permisos de esos módulos, los que solo puede tener el superacceso (soporte). */
@@ -80,10 +82,13 @@ export class RegistroModulos {
     return recursos;
   }
 
-  /** Variables de configuración de los módulos indicados (todos los instalados si se omite). */
+  /**
+   * Variables que ofrecen los módulos indicados, tomados como los activos (igual que `permisosDe`). Sin claves, todas
+   * las declaradas: así se sigue leyendo lo ya guardado.
+   */
   configuracionesDe(clavesModulos?: Iterable<string>): DefinicionConfiguracion[] {
-    const claves = clavesModulos ? [...clavesModulos] : [...this.modulos.keys()];
-    return claves.flatMap((clave) => [...(this.modulos.get(clave)?.configuracion ?? [])]);
+    if (!clavesModulos) return this.listar().flatMap((modulo) => [...(modulo.configuracion ?? [])]);
+    return this.ofrecidos(clavesModulos, (modulo) => modulo.configuracion ?? []);
   }
 
   /** Las variables marcadas `requeridaParaOperar` de los módulos indicados (la guía de alta de soporte). */
@@ -177,6 +182,19 @@ export class RegistroModulos {
       const motivo = revisar ? await revisar(cuentaId) : null;
       if (motivo) throw new ModuloEnUso(`No se puede desactivar ${modulo.nombre}: ${motivo}`, { modulo: otro.clave });
     }
+  }
+
+  private ofrecidos<T extends RequisitoDeModulos>(
+    clavesModulos: Iterable<string>,
+    de: (modulo: DefinicionModulo) => readonly T[],
+  ): T[] {
+    const activos = new Set(clavesModulos);
+    return [...activos]
+      .flatMap((clave) => {
+        const modulo = this.modulos.get(clave);
+        return modulo ? de(modulo) : [];
+      })
+      .filter((declarado) => cumpleModulos(declarado, (clave) => activos.has(clave)));
   }
 
   private registrar(definicion: DefinicionModulo): void {

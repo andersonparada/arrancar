@@ -185,6 +185,7 @@ describe('salida a obra o uso propio', () => {
   it('rechaza un activo que no existe, que ya está en uso o una salida sin activo', async () => {
     const enUso = await activoEnConstruccion();
     await propietario().post(`/api/activos-fijos/activos/${enUso}/costos`, {
+      contrapartida: 'compra_sin_factura',
       claseDeCosto: 'importacion',
       fecha: '2026-11-05',
       monto: '2500.00',

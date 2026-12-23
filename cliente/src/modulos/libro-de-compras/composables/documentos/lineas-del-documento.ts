@@ -15,6 +15,8 @@ export interface LineaEnEdicion {
   /** Entra a una bodega: excluyente con `esActivoFijo` y siempre un bien. */
   esInventario: boolean;
   esCombustible: boolean;
+  /** El usuario (o lo ya escrito) decidió la marca de activo fijo: la nota de crédito no la propone más. */
+  marcaTocada: boolean;
   combustibleId: string | null;
   galones: Valor;
   total: Valor;
@@ -37,6 +39,7 @@ export function lineaVacia(): LineaEnEdicion {
     esActivoFijo: false,
     esInventario: false,
     esCombustible: false,
+    marcaTocada: false,
     combustibleId: null,
     galones: '',
     total: '',
@@ -65,6 +68,7 @@ export function aplicarConcepto(linea: LineaEnEdicion, concepto: ConceptoDeGasto
   linea.tipo = concepto.tipoPorOmision;
   linea.esActivoFijo = concepto.esActivoFijo;
   linea.esInventario = concepto.esInventario;
+  linea.marcaTocada = false;
   if (concepto.esActivoFijo) linea.esCombustible = false;
 }
 
@@ -76,6 +80,7 @@ export function elegirDestinoDelCosto(
 ): void {
   linea.esActivoFijo = destino === 'activoFijo' ? marcado : linea.esActivoFijo && !marcado;
   linea.esInventario = destino === 'inventario' ? marcado : linea.esInventario && !marcado;
+  linea.marcaTocada = true;
   ajustarTipoDeLinea(linea);
 }
 

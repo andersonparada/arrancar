@@ -120,6 +120,7 @@ export async function prepararVentas(
     `${P}.ventas.descontar`,
     `${P}.ventas.retrofechar`,
     `${P}.ventas.anular-turno-cerrado`,
+    `${P}.ventas.autorizar-vencido`,
     `${P}.cobros.directo`,
   ]);
   const asignador = await nuevo('Asigna', [`${P}.cajas.asignar`]);

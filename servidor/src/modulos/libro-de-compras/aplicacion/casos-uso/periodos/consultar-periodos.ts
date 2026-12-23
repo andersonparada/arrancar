@@ -45,7 +45,7 @@ export class ObtenerPeriodo {
 
   ejecutar(operador: Operador, periodo: string): Promise<DetalleDePeriodoDto> {
     const primerDia = periodoDelLibro(periodo);
-    const { unidadDeTrabajo, periodos, ajuste, reloj, consultasDelPeriodo } = this.dependencias;
+    const { unidadDeTrabajo, periodos, ajuste, reloj } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const historial = await periodos.historial(primerDia);
       const ultima = historial.filter((declaracion) => declaracion.evento !== 'reapertura').at(-1) ?? null;
@@ -58,7 +58,7 @@ export class ObtenerPeriodo {
         control: dtoDelControl(await ajuste.detalle()),
         historial: historial.map((declaracion) => dtoDeDeclaracion(declaracion, true)),
         cambioDesdeLaDeclaracion: ultima ? await this.cambios(operador, ultima) : null,
-        revision: await revisionDelPeriodo(consultasDelPeriodo, primerDia),
+        revision: await revisionDelPeriodo(this.dependencias, operador, primerDia),
       };
     });
   }

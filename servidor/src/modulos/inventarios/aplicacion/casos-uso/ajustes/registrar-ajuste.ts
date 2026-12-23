@@ -4,6 +4,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { esSobrante, pideSoporte, type LineaDeAjusteEscrita } from '../../../dominio/ajuste.js';
 import { DocumentoInvalido, ElementoInactivo, FechaAnteriorAlInicio } from '../../../dominio/errores-de-kardex.js';
 import { textoOpcional } from '../../../dominio/plan-de-documento.js';
+import { revisarFechaDeSoporte } from '../../../dominio/soporte-de-faltante.js';
 import { avisosAlRegistrar } from '../../../dominio/regla-de-iva.js';
 import {
   ajusteSegunLaVista,
@@ -12,6 +13,7 @@ import {
   type VistaDelAjuste,
 } from '../../dto/ajuste.dto.js';
 import type { AjusteGuardado, LineaDeAjusteGuardada } from '../../puertos/repositorio-de-ajustes.js';
+import { avisosDeLoYaFacturado } from '../soporte-y-factura/avisos-al-corregir-facturado.js';
 import { AprobadorDeAjuste } from './aprobador-de-ajuste.js';
 import { CORRELATIVO_DE_AJUSTES, type DependenciasDeAjustes } from './dependencias-de-ajustes.js';
 import { ResolutorDeLineasDeAjuste } from './resolutor-de-lineas-de-ajuste.js';
@@ -47,6 +49,7 @@ const lineaNueva = ({ costoManual, ...linea }: LineaDeAjusteEscrita, indice: num
   id: randomUUID(),
   orden: indice + 1,
   soporteArchivoId: null,
+  soporteFecha: linea.soporteFecha ?? null,
   costoTotal: costoManual,
   requiereFactura: false,
 });
@@ -76,7 +79,8 @@ export class RegistrarAjuste {
       const aprobado = await this.aprobarSiCorresponde(operador, ajuste, requiereAprobacion);
       const dto = await consultasDeAjustes.obtener(ajuste.id);
       await publicadorEventos.publicar(aprobado?.eventos ?? []);
-      return { ...dto, avisos: [...new Set([...avisos, ...(aprobado?.avisos ?? [])])] };
+      const facturado = aprobado ? await avisosDeLoYaFacturado(this.dependencias, ajuste.lineas) : [];
+      return { ...dto, avisos: [...new Set([...avisos, ...(aprobado?.avisos ?? []), ...facturado])] };
     });
     return ajusteSegunLaVista(dto, vista);
   }
@@ -94,6 +98,10 @@ export class RegistrarAjuste {
     const { correlativos, ajustes, fiscal } = this.dependencias;
     await this.revisarBodegaYFecha(operador, solicitud);
     const { lineas } = await this.resolutor.resolver(solicitud.lineas, solicitud.bodegaId);
+    const hoy = await this.dependencias.reloj.hoy(operador);
+    for (const linea of lineas) {
+      revisarFechaDeSoporte({ numero: linea.soporteNumero, fecha: linea.soporteFecha ?? null }, hoy);
+    }
     const { numero } = await correlativos.siguiente(CORRELATIVO_DE_AJUSTES, solicitud.fecha);
     const ajuste = ajusteNuevo({ numero, solicitud, lineas, creadoPor: operador.usuarioId });
     await ajustes.agregar(ajuste);

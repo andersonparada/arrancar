@@ -91,6 +91,14 @@ describe('los totales de las secciones de dinero', () => {
     }
   });
 
+  it('con el Libro de compras y Bancos apagados no hay sección de líneas sin asignar', async () => {
+    for (const clave of ['rentabilidad', 'cultivos-en-proceso']) {
+      const reporte = await consultar(clave, { libro: 'modulo_apagado', bancos: 'modulo_apagado' });
+
+      expect(reporte.secciones.map((s) => s.clave)).not.toContain('sin-asignar');
+    }
+  });
+
   it('una sección sin filas no lleva total', async () => {
     expect((await seccion('cultivos-en-proceso', 'bolsas')).totales).toBeNull();
   });

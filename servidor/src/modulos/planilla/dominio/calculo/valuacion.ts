@@ -1,9 +1,10 @@
 import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
 import { centavosDeTexto, numeroDeTexto } from './dinero.js';
 import type { ConceptoDeCalculo, NovedadDeCalculo, TramoDeCalculo } from './entrada.js';
-import { ConceptoSinCalcular } from './errores-de-calculo.js';
+import { ConceptoSinCalcular, ValorDeConceptoFaltante } from './errores-de-calculo.js';
 import { aEntero, aTexto, por, type Fraccion } from './fraccion.js';
-import { valorPactado } from './tarifas.js';
+import { baseDeLaHoraExtra } from './piso-de-la-hora-extra.js';
+import { precioEscrito, valorPactado } from './tarifas.js';
 
 /** Una novedad ya valuada con la tarifa de la condición que regía en su fecha. */
 export interface NovedadValuada {
@@ -17,16 +18,36 @@ export interface NovedadValuada {
 }
 
 /** Las horas extra pagan el recargo del parámetro `recargo_hora_extra_pct`; otras horas (nocturnas) no. */
-const pagaRecargo = (concepto: ConceptoDeCalculo): boolean => concepto.naturaleza === 'salario_extraordinario';
+const esHoraExtra = (novedad: NovedadDeCalculo, concepto: ConceptoDeCalculo): boolean =>
+  novedad.clase === 'horas' && concepto.naturaleza === 'salario_extraordinario';
+
+/**
+ * El precio copiado en la novedad manda sobre el pactado y sobre el salario (PL-DIA); la hora extra, además, nunca baja de
+ * su piso.
+ */
+function tarifaDe(
+  { novedad, concepto, tramo }: { novedad: NovedadDeCalculo; concepto: ConceptoDeCalculo; tramo: TramoDeCalculo },
+  { convencion }: ContextoDeCalculo,
+) {
+  const copiado = novedad.precio || null;
+  if (esHoraExtra(novedad, concepto)) {
+    const referencia = { condicion: tramo.condicion, minimoDiario: novedad.minimoDiario ?? null, convencion };
+    const base = baseDeLaHoraExtra(copiado ?? precioEscrito(concepto, tramo), referencia);
+    if (base === null) throw new ValorDeConceptoFaltante(concepto.codigo);
+    return base;
+  }
+  return copiado === null
+    ? valorPactado(concepto, tramo, convencion)
+    : { texto: copiado, centavos: centavosDeTexto(copiado) };
+}
 
 function montoPorCantidad(novedad: NovedadDeCalculo, concepto: ConceptoDeCalculo, contexto: ContextoDeCalculo) {
   const tramo = tramoDeLaFecha(contexto.entrada.tramos, novedad.fecha);
   if (tramo === undefined) throw new ConceptoSinCalcular(concepto.codigo);
-  const tarifa = valorPactado(concepto, tramo, contexto.convencion);
+  const tarifa = tarifaDe({ novedad, concepto, tramo }, contexto);
   const cantidad: Fraccion = numeroDeTexto(novedad.cantidad ?? '0');
-  const recargo = novedad.clase === 'horas' && pagaRecargo(concepto) ? contexto.recargoDeHorasExtra : undefined;
   const bruto = por(tarifa.centavos, cantidad);
-  const monto = aEntero(recargo === undefined ? bruto : por(bruto, recargo));
+  const monto = aEntero(esHoraExtra(novedad, concepto) ? por(bruto, contexto.recargoDeHorasExtra) : bruto);
   return { tramo, monto, valor: tarifa.texto, cantidad: aTexto(cantidad) };
 }
 

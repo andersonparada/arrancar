@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import type { FilaDeReporte, FiltroDeReporte } from '../../aplicacion/dto/reporte.dto.js';
-import type { FiltroConParametro } from '../../aplicacion/puertos/reportes.js';
+import type { FiltroConParametro, VentasPorDescargar } from '../../aplicacion/puertos/reportes.js';
 import { filasDe, periodoDe } from './lectura-de-reportes.js';
 import { A_OTRO_MODULO, CON_LOTES, OTRAS_SALIDAS } from './lotes-del-ciclo.sql.js';
 
@@ -49,10 +49,30 @@ const ventasDeControlSinRegularizar = (filtro: FiltroDeReporte) => sql`
          v.total::text as total, coalesce(v.motivo_de_control, '') as motivo, (p.hasta - v.fecha_de_entrega)::text as dias
     from cuentas_por_cobrar.ventas v cross join p
    where v.clase = 'control' and v.estado = 'vigente' and v.fecha_de_entrega < p.hasta and v.fecha_de_entrega >= p.desde
-     and exists (select 1 from mov_p m where m.documento_id = v.documento_de_inventario_id)
+     and exists (select 1 from cuentas_por_cobrar.lineas_de_venta l
+                   join mov_p m on m.documento_id = l.documento_de_inventario_id
+                  where l.venta_id = v.id)
      and not exists (select 1 from cuentas_por_cobrar.regularizacion_ventas rv
                       where rv.venta_id = v.id and rv.vigente)
    order by v.fecha_de_entrega, v.numero`;
+
+/**
+ * Las ventas que todavía no salen del inventario y que, al salir, entrarán en estos reportes: las reconoce por el lote
+ * guardado en la línea o, si no tiene, por el artículo. Cuenta solo las cajas que el usuario ve.
+ */
+const ventasPorDescargar = (filtro: FiltroDeReporte) => sql`
+  with ${periodoDe(filtro)}, ${CON_LOTES},
+  pendiente_p as (
+    select v.id, l.total * v.tipo_de_cambio as monto
+      from cuentas_por_cobrar.lineas_de_venta l
+      join cuentas_por_cobrar.ventas v on v.id = l.venta_id cross join p
+     where v.estado = 'vigente' and l.estado_de_descarga = 'pendiente'
+       and v.fecha_de_entrega between p.desde and p.hasta
+       and case when exists (select 1 from cuentas_por_cobrar.lotes_de_linea_de_venta t where t.linea_id = l.id)
+                then exists (select 1 from cuentas_por_cobrar.lotes_de_linea_de_venta t
+                               join lotes_p lp on lp.lote_id = t.lote_id where t.linea_id = l.id)
+                else l.articulo_id in (select articulo_id from lotes_p) end)
+  select count(distinct id)::text as ventas, coalesce(round(sum(monto), 2), 0)::text as total from pendiente_p`;
 
 /** Los ciclos que siguen abiertos a `hasta` con ventas de sus lotes en el período: su costo provisional ya salió. */
 const ciclosAbiertosConCosechaVendida = (filtro: FiltroDeReporte) => sql`
@@ -103,6 +123,10 @@ export class ConsultasDeReportesDeLotes {
   salidasSinDocumento = (filtro: FiltroDeReporte): Promise<FilaDeReporte[]> => filasDe(salidasSinDocumento(filtro));
   ventasDeControlSinRegularizar = (filtro: FiltroDeReporte): Promise<FilaDeReporte[]> =>
     filasDe(ventasDeControlSinRegularizar(filtro));
+  ventasPorDescargar = async (filtro: FiltroDeReporte): Promise<VentasPorDescargar> => {
+    const [fila] = await filasDe(ventasPorDescargar(filtro));
+    return { ventas: Number(fila?.ventas ?? 0), total: String(fila?.total ?? '0') };
+  };
   ciclosAbiertosConCosechaVendida = (filtro: FiltroDeReporte): Promise<FilaDeReporte[]> =>
     filasDe(ciclosAbiertosConCosechaVendida(filtro));
   recibidoTrasElCierre = (filtro: FiltroConParametro): Promise<FilaDeReporte[]> =>

@@ -60,7 +60,7 @@ describe('catálogos de parcelas por API', () => {
     const nombres = respuesta.cuerpo.tipos.map(({ nombre }: { nombre: string }) => nombre);
 
     expect(nombres.length).toBeGreaterThan(0);
-    expect(nombres).toEqual([...nombres].sort((a, b) => a.localeCompare(b, 'es')));
+    expect(nombres).toEqual(['Lote', 'Parcela', 'Tablón', 'Cuadro', 'Sección', 'Pante', 'Potrero', 'Bosque']);
     expect(respuesta.cuerpo.tipos[0]).toEqual({ id: expect.any(String), nombre: expect.any(String), activo: true });
     expect((await encargado.get('/api/parcelas/tipos-de-parcela')).estado).toBe(403);
   });

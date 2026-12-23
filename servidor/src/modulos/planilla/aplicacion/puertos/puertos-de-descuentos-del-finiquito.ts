@@ -44,6 +44,8 @@ export interface OrdinarioDeLaVentana {
   dinero: number;
   /** Centavos de la especie de alimentos del campo, sin tope. */
   especie: number;
+  /** De `dinero`, lo que son complementos al mínimo y al jornal: el tope de la especie no los cuenta. */
+  complementos?: number;
   /** Los días efectivamente trabajados en esos recibos, en texto con dos decimales. */
   diasTrabajados: string;
 }

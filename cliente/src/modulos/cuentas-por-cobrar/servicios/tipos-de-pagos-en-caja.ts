@@ -77,7 +77,7 @@ export interface DatosParaAnularRecibo {
   responsable: { id: string; nombre: string } | null;
   /** Lo que sale de cada medio si el turno del pago ya se cerró. */
   salidas: { medioId: string; esEfectivo: boolean; monto: string }[];
-  impedimento: 'de_una_venta' | 'ya_anulado' | 'sin_caja' | null;
+  impedimento: 'de_una_venta' | 'ya_anulado' | 'cheque_rechazado' | 'sin_caja' | null;
 }
 
 export interface AnulacionDeRecibo {

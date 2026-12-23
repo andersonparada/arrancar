@@ -39,11 +39,11 @@ export class ObtenerExistenciasDelMostrador extends CasoDeUsoConFuncion<string, 
     const caja = await cajas.buscar(Identificador.desde<'Caja'>(cajaId));
     if (!caja) throw new RecursoNoEncontrado('La caja');
     const controlaExistencias = await control.activo(operador.cuentaId);
-    const { sinExistencia } = await controles.de(operador);
+    const { sinExistencia, loteVencido } = await controles.de(operador);
     const descarga = controlaExistencias ? await this.descargaDe(caja.instantanea().bodegaId) : NADA;
     const hoy = await this.dependencias.reloj.hoy(operador);
     const diasDeAviso = await this.dependencias.inventarios.diasDeAvisoDeVencimiento(operador);
-    return { cajaId, controlaExistencias, sinExistencia, hoy, diasDeAviso, ...descarga };
+    return { cajaId, controlaExistencias, sinExistencia, loteVencido, hoy, diasDeAviso, ...descarga };
   }
 
   private async descargaDe(bodegaId: string | null): Promise<Descarga> {

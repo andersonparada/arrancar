@@ -14,6 +14,7 @@ defineProps<{
   bodegaId: string | null;
   errores: Record<string, string>;
   verCostos: boolean;
+  conIva: boolean;
 }>();
 const emit = defineEmits<{
   agregar: [];
@@ -41,6 +42,7 @@ const emit = defineEmits<{
           :maneja-lotes="catalogo.articuloDe(linea.articuloId)?.manejaLotes ?? false"
           :ver-costos="verCostos"
           :puede-ver-salidas="salidas.puedeVer"
+          :con-iva="conIva"
           @elegir-articulo="emit('elegirArticulo', linea)"
           @cambiar-tipo="(tipo) => emit('cambiarTipo', linea, tipo)"
           @cambiar-causa="emit('cambiarCausa', linea)"

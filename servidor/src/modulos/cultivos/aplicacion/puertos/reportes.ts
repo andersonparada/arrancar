@@ -20,6 +20,12 @@ export interface FiltroDeRentabilidad extends FiltroConSuperficie {
   incluyeTransito: boolean;
 }
 
+/** Lo vendido de los lotes que todavía no sale del inventario. */
+export interface VentasPorDescargar {
+  ventas: number;
+  total: string;
+}
+
 /** Las lecturas de cada reporte de §13: filas planas, en la transacción del operador y con su seguridad (RLS). */
 export interface ConsultasDeReportes {
   hojaPorRubro(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
@@ -36,6 +42,8 @@ export interface ConsultasDeReportes {
   perdidas(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   rentabilidad(filtro: FiltroDeRentabilidad): Promise<FilaDeReporte[]>;
   rentabilidadPorParcela(filtro: FiltroDeRentabilidad): Promise<FilaDeReporte[]>;
+  /** Si algún lote cosechado tiene una salida por venta, de cualquier fecha y sin importar la caja (solo las bodegas). */
+  hayVentasDeLotes(): Promise<boolean>;
   rendimientos(filtro: FiltroConSuperficie): Promise<FilaDeReporte[]>;
   rendimientosPorParcela(filtro: FiltroConSuperficie): Promise<FilaDeReporte[]>;
   registroDeAplicaciones(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
@@ -43,6 +51,7 @@ export interface ConsultasDeReportes {
   balanceDeProduccion(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   salidasSinDocumento(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   ventasDeControlSinRegularizar(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
+  ventasPorDescargar(filtro: FiltroDeReporte): Promise<VentasPorDescargar>;
   recibidoTrasElCierre(filtro: FiltroConParametro): Promise<FilaDeReporte[]>;
 }
 

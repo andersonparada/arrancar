@@ -3,10 +3,11 @@ import type { ZodType } from 'zod';
 import type { AlcanceDeRegistros } from '../base-datos/alcance.js';
 import type { ContextoEmpresa } from '../compartido/aplicacion/contexto-empresa.js';
 import type { DefinicionPasoDePuestaEnMarcha } from './definicion-paso-de-puesta-en-marcha.js';
+import type { RequisitoDeModulos } from './requisito-de-modulos.js';
 
 export type { DefinicionPasoDePuestaEnMarcha };
 
-export interface DefinicionPermiso {
+export interface DefinicionPermiso extends RequisitoDeModulos {
   /** Clave con forma `<modulo>.<recurso>.<accion>` o `<modulo>.<accion>`. */
   clave: string;
   descripcion: string;
@@ -46,7 +47,7 @@ export type NivelConfiguracion = 'instalacion' | 'cuenta' | 'empresa';
  * Variable de configuración de un módulo. El valor efectivo se resuelve de la
  * más específica a la más general: empresa → cuenta → instalación → predeterminado.
  */
-export interface DefinicionConfiguracion<T = unknown> {
+export interface DefinicionConfiguracion<T = unknown> extends RequisitoDeModulos {
   /** Clave con forma `<modulo>.<grupo>.<nombre>`, p. ej. `ganado.identificacion.formato_arete`. */
   clave: string;
   descripcion: string;
@@ -142,10 +143,10 @@ export interface DefinicionModulo {
    */
   usaTablasDe?: readonly string[];
   /**
-   * Impedimentos por datos para desactivar **otro** módulo que este usa de forma opcional (`usaTablasDe`): la clave es
-   * el módulo que se quiere desactivar y la función recibe la cuenta y devuelve el motivo si alguna empresa de ella
-   * todavía lo necesita, o `null`. Solo se consulta con este módulo activo y no puede leer filas de otras empresas:
-   * va por una función `security definer` que devuelva un conteo.
+   * Impedimentos por datos para desactivar un módulo: **otro** que este usa de forma opcional (`usaTablasDe`) o este
+   * mismo. La clave es el módulo que se quiere desactivar y la función recibe la cuenta y devuelve el motivo si alguna
+   * empresa de ella todavía lo necesita, o `null`. Se consulta a todos los módulos instalados, estén o no activos, y no
+   * puede leer filas de otras empresas: va por una función `security definer` que devuelva un conteo.
    */
   impedimentosAlDesactivar?: Readonly<Record<string, (cuentaId: string) => Promise<string | null>>>;
   permisos: readonly DefinicionPermiso[];

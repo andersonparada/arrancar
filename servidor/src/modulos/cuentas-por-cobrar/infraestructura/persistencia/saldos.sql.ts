@@ -12,7 +12,6 @@ const ZONA = "'America/Guatemala'";
 
 /** El día de Guatemala de una marca de tiempo. */
 const diaTexto = (columna: string): string => `(${columna} at time zone ${ZONA})::date`;
-const dia = (columna: string): SQL => sql.raw(diaTexto(columna));
 
 /** La zona con la que se lee el día de una marca de tiempo en los saldos. */
 export const diaDeGuatemala = diaTexto;
@@ -39,11 +38,29 @@ export function vigenteAlCorte(origen: OrigenDeVigencia, corte: CorteSql): SQL {
   return sql`${sql.raw(`${fecha} <= `)}${corte}::date and (${sql.raw(`${alias}.vigente or `)}${baja} > ${corte}::date)`;
 }
 
-/** Un registro con `estado` (ajuste, castigo, recuperación, devolución) cuenta si está vigente o se anuló después del corte. */
-export function estadoAlCorte(alias: string, corte: CorteSql): SQL {
+/**
+ * Un registro con `estado` (ajuste, castigo, recuperación, devolución) cuenta si está vigente o se anuló después del
+ * corte. `diaDeBaja` es la expresión SQL del día desde el que deja de contar; sin ella, el de su anulación.
+ */
+export function estadoAlCorte(alias: string, corte: CorteSql, diaDeBaja?: string): SQL {
   if (corte === null) return sql.raw(`${alias}.estado = 'vigente'`);
-  return sql`${sql.raw(`${alias}.fecha <= `)}${corte}::date and (${sql.raw(`${alias}.estado = 'vigente' or `)}${dia(`${alias}.anulado_en`)} > ${corte}::date)`;
+  const baja = sql.raw(diaDeBaja ?? diaTexto(`${alias}.anulado_en`));
+  return sql`${sql.raw(`${alias}.fecha <= `)}${corte}::date and (${sql.raw(`${alias}.estado = 'vigente' or `)}${baja} > ${corte}::date)`;
 }
+
+/** Los ajustes con su cobro: la unión es externa para no perder los que no nacieron de uno. */
+export const AJUSTES_CON_SU_COBRO = `cuentas_por_cobrar.ajustes_de_saldo a
+  left join cuentas_por_cobrar.cobros c on c.id = a.cobro_id`;
+
+/**
+ * El día desde el que deja de contar un ajuste anulado, para saldos y estado de cuenta: si nació de un cobro, desde que
+ * ese cobro se rechazó o se anuló, aunque se haya registrado después (`anulado_en` dice solo cuándo se registró); si no,
+ * el de su anulación. `cobro` es la unión externa por el `cobro_id` del ajuste.
+ */
+export const diaDeBajaDelAjuste = (ajuste: string, cobro: string): string =>
+  `least(${cobro}.fecha_de_rechazo, ${cobro}.fecha_de_anulacion, ${diaTexto(`${ajuste}.anulado_en`)})`;
+
+export const ajusteAlCorte = (corte: CorteSql): SQL => estadoAlCorte('a', corte, diaDeBajaDelAjuste('a', 'c'));
 
 /** La suma de los montos de una tabla ligada al documento por `llave`. */
 function sumaDe(origen: { desde: string; llave: string; cuenta: SQL }): SQL {
@@ -69,7 +86,7 @@ function movimientosDeUnCargo(corte: CorteSql): SQL {
     llave: 'a.cargo_id',
     cuenta: vigenteAlCorte({ alias: 'a', fecha: 'c.fecha', baja: 'c.fecha_de_anulacion' }, corte),
   });
-  const ajustes = sumaDe({ desde: DE('ajustes_de_saldo'), llave: 'a.documento_id', cuenta: estadoAlCorte('a', corte) });
+  const ajustes = sumaDe({ desde: AJUSTES_CON_SU_COBRO, llave: 'a.documento_id', cuenta: ajusteAlCorte(corte) });
   const castigos = sumaDe({ desde: DE('castigos'), llave: 'a.cargo_id', cuenta: estadoAlCorte('a', corte) });
   const recuperaciones = sumaDe({
     desde: `${DE('recuperaciones')} join cuentas_por_cobrar.castigos k on k.id = a.castigo_id`,
@@ -115,7 +132,7 @@ export function saldoSql(corte: CorteSql = null): SQL {
  * Desde qué día existe el documento en la cartera (`diaDeEntrada`): su emisión, salvo el que vino de «Clientes sin
  * auxiliar», que hasta el día en que se ingresó contaba allá (si no, un corte anterior lo sumaría dos veces).
  */
-const desdeCuando = sql`coalesce(${documentos.ingresadoEl}, ${documentos.fechaEmision})`;
+export const desdeCuando = sql`coalesce(${documentos.ingresadoEl}, ${documentos.fechaEmision})`;
 
 /** Los documentos que existen y cuentan al corte: emitidos hasta él y no anulados ni sustituidos todavía. */
 export function documentoCuentaAlCorte(corte: string | SQL | null): SQL {
@@ -123,4 +140,65 @@ export function documentoCuentaAlCorte(corte: string | SQL | null): SQL {
   return sql`${desdeCuando} <= ${corte}::date and (${documentos.estado} = 'vigente'
     or (${documentos.estado} = 'anulado' and (${documentos.anuladoEn} at time zone ${sql.raw(ZONA)})::date > ${corte}::date)
     or (${documentos.estado} = 'sustituido' and ${documentos.sustituidoEl} > ${corte}::date))`;
+}
+
+/** Un `select` de los días (con nulos) en que un movimiento de `desde` ligado a `id` por `llave` puede cambiar un saldo. */
+function diasDe(origen: { desde: string; llave: string; fechas: string[] }, id: string): SQL {
+  const dias = sql.raw(`unnest(array[${origen.fechas.join(', ')}])`);
+  return sql`select ${dias} as dia from ${sql.raw(origen.desde)} where ${sql.raw(origen.llave)} = ${id}`;
+}
+
+const ALTA_Y_ANULACION = ['a.fecha', diaTexto('a.anulado_en')];
+const COBROS_DE_LA_APLICACION = 'join cuentas_por_cobrar.cobros c on c.id = a.cobro_id';
+/** Externa: no todo ajuste nace de un cobro, y el que sí puede dejar de contar desde que este se rechazó o anuló. */
+const COBRO_DEL_AJUSTE = `left ${COBROS_DE_LA_APLICACION}`;
+
+/** Los días de una tabla de movimientos de cargos; sin `llave`, el cargo está en su `cargo_id`. */
+function diasDelCargo(
+  cargoId: string,
+  {
+    tabla,
+    fechas,
+    union = '',
+    llave = 'a.cargo_id',
+  }: { tabla: string; fechas: string[]; union?: string; llave?: string },
+): SQL {
+  return diasDe({ desde: `${DE(tabla)} ${union}`, llave, fechas }, cargoId);
+}
+
+/**
+ * Los días en que puede cambiar el saldo de un cargo, como columna `dia`: el de entrada y, de cada movimiento de los
+ * mismos seis grupos de `movimientosDeUnCargo`, su alta y todas sus posibles bajas. Una fecha de más no cambia el
+ * resultado y una de menos sí: ante la duda, se incluye. **Quien agregue un tipo de movimiento cambia las dos.**
+ */
+export function diasDeCambioDelCargo(cargoId: string): SQL {
+  const actualizada = diaTexto('a.actualizado_en');
+  const porCobro = (fechas: string[]) => ({ fechas: [...fechas, actualizada], union: COBROS_DE_LA_APLICACION });
+  const movimientos = [
+    { tabla: 'aplicaciones_de_cobros', ...porCobro(['a.fecha', 'c.fecha_de_rechazo', 'c.fecha_de_anulacion']) },
+    { tabla: 'aplicaciones_de_abonos', fechas: ['a.fecha', actualizada] },
+    { tabla: 'retenciones_aplicadas', ...porCobro(['c.fecha', 'c.fecha_de_anulacion']) },
+    {
+      tabla: 'ajustes_de_saldo',
+      fechas: [...ALTA_Y_ANULACION, 'c.fecha_de_rechazo', 'c.fecha_de_anulacion'],
+      union: COBRO_DEL_AJUSTE,
+      llave: 'a.documento_id',
+    },
+    { tabla: 'castigos', fechas: ALTA_Y_ANULACION },
+    {
+      tabla: 'recuperaciones',
+      fechas: ALTA_Y_ANULACION,
+      union: 'join cuentas_por_cobrar.castigos k on k.id = a.castigo_id',
+      llave: 'k.cargo_id',
+    },
+  ];
+  const entrada = sql`select ${desdeCuando} as dia from ${documentos} where ${documentos.id} = ${cargoId}`;
+  return sql.join([entrada, ...movimientos.map((origen) => diasDelCargo(cargoId, origen))], sql` union all `);
+}
+
+/** Los días en que puede cambiar lo que falta por recuperar de un castigo: el suyo y los de sus recuperaciones. */
+export function diasDeCambioDelCastigo(castigoId: string): SQL {
+  const castigo = { desde: 'cuentas_por_cobrar.castigos a', llave: 'a.id', fechas: ['a.fecha'] };
+  const recuperaciones = { desde: DE('recuperaciones'), llave: 'a.castigo_id', fechas: ALTA_Y_ANULACION };
+  return sql`${diasDe(castigo, castigoId)} union all ${diasDe(recuperaciones, castigoId)}`;
 }

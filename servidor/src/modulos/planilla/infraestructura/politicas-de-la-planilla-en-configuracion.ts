@@ -6,6 +6,7 @@ import type {
   PoliticaDeCalculo,
   PoliticasDeLaPlanilla,
 } from '../aplicacion/puertos/puertos-de-calculo.js';
+import type { ComplementoAlMinimo } from '../dominio/calculo/entrada.js';
 
 /** Lee de la configuración (empresa, instalación o predeterminado) las reglas con que la planilla calcula y aprueba. */
 export class PoliticasDeLaPlanillaEnConfiguracion implements PoliticasDeLaPlanilla {
@@ -23,6 +24,8 @@ export class PoliticasDeLaPlanillaEnConfiguracion implements PoliticasDeLaPlanil
         cuotasOmitidas: await leer<'revelar' | 'provisionar'>('contingencia.cuotas_omitidas'),
         diasSinDpiPorAnio: await leer<number>('sin_dpi.dias_por_anio'),
         embargos: await reglasDeEmbargoDe(destino),
+        complementoAlMinimo: await leer<ComplementoAlMinimo>('minimo.complemento'),
+        pisoDelJornal: await leer<boolean>('minimo.piso_del_jornal'),
       },
       diasDeLaMismaSuspension: await leer<number>('suspension.dias_de_la_misma_suspension'),
     };

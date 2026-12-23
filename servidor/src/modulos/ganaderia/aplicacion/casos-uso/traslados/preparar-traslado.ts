@@ -93,7 +93,7 @@ export class PrepararTraslado {
     if (!potrero.activa) throw new ParcelaInactiva('El potrero elegido está inactivo.');
     if (clase === 'interno') exigirQueCambienDePotrero(animales, parcelaDeDestinoId);
     if (potrero.uso === 'pastoreo') return [];
-    const mensaje = `El potrero «${potrero.nombre}» no está dedicado al pastoreo en esa fecha.`;
+    const mensaje = `El potrero «${potrero.nombre}» no está dedicado al pastoreo en esa fecha. Si solo entran a comer rastrojo, puede seguir.`;
     return [{ codigo: 'potrero_sin_pastoreo', mensaje }];
   }
 }

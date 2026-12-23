@@ -1,3 +1,4 @@
+import type { OperacionConVencidos } from './lotes-vencidos.dto.js';
 import type { AccionSolicitable } from '../../dominio/acciones-autorizables.js';
 
 /** Lo que escribe quien pide la autorización de otra persona: la operación y las credenciales de esa persona. */
@@ -16,6 +17,8 @@ export interface SolicitudDeAutorizacion {
    * `ventas.anular-turno-cerrado`. Quien anula lo revisa de nuevo al gastar la autorización.
    */
   delPasado?: boolean;
+  /** Solo para `vender_lote_vencido`: lo que se quiere sacar; con ello el servidor calcula la huella y el monto. */
+  vencidos?: OperacionConVencidos;
 }
 
 export interface AutorizacionConcedidaDto {

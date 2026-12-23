@@ -6,6 +6,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { esperarLigaDeOrigen } from './soporte/ligas-de-bancos.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 import { armarEscenarioDeCaja, cajaConTurno, MOVIMIENTOS, type EscenarioDeCaja } from './soporte/escenario-de-caja.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
@@ -13,6 +14,7 @@ import { conceptoGeneral, crearCuentaBancaria, saldoDe } from './soporte/escenar
 import { crearImagenPng } from './soporte/imagenes.js';
 
 const entorno = usarEntornoApi();
+const DEPOSITO_DE_CAJA = { modulo: 'cuentas-por-cobrar', caso: 'deposito_de_caja' };
 let e: EscenarioDeCaja;
 let cuentaBancariaId: string;
 let turnoId: string;
@@ -82,6 +84,7 @@ describe('confirmar el depósito registrando la nota de Bancos', () => {
 
     expect(anulada.cuerpo.error.codigo).toBe('movimiento_de_un_deposito_de_caja');
     expect(eliminada.cuerpo.error.codigo).toBe('movimiento_de_un_deposito_de_caja');
+    await esperarLigaDeOrigen(e.cuenta.propietario, movimientoDeBancoId, DEPOSITO_DE_CAJA);
   });
 
   it('quien lo registró no lo confirma solo si hay otra persona que pueda', async () => {
@@ -130,6 +133,7 @@ describe('confirmar el depósito con una nota que ya existe', () => {
     expect(anulada.cuerpo.error.codigo).toBe('movimiento_de_un_deposito_de_caja');
     expect(eliminada.cuerpo.error.codigo).toBe('movimiento_de_un_deposito_de_caja');
     expect(corregida.cuerpo.error.codigo).toBe('movimiento_de_un_deposito_de_caja');
+    await esperarLigaDeOrigen(e.cuenta.propietario, nota, DEPOSITO_DE_CAJA);
   });
 
   it('la nota ligada toma el concepto del depósito de efectivo', async () => {

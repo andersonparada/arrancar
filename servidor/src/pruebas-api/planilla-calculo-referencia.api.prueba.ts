@@ -10,6 +10,7 @@ import {
   prepararPlanilla,
   semana,
   type EscenarioDePlanilla,
+  apagarElComplemento,
 } from './planilla-planillas.soporte.js';
 
 /**
@@ -38,6 +39,7 @@ beforeAll(async () => {
     modulos: ['terceros', 'planilla'],
   });
   escenario = await prepararPlanilla(cuenta);
+  await apagarElComplemento(entorno, cuenta);
   aprobador = await crearUsuarioConPermisos(entorno, cuenta, {
     nombres: 'Aprobador',
     apellidos: 'De referencia',

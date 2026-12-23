@@ -25,7 +25,13 @@ async function enUsoCon(
   const creado = await propietario.post(ACTIVOS, datosDeActivo(empresa.claseId, { fechaDeAdquisicion: datos.fecha }));
   exigir(creado, 201);
   const id = creado.cuerpo.id as string;
-  const costo = { claseDeCosto: 'adquisicion', fecha: datos.fecha, monto: datos.monto, documentoDeSoporte: 'Factura' };
+  const costo = {
+    contrapartida: 'compra_sin_factura',
+    claseDeCosto: 'adquisicion',
+    fecha: datos.fecha,
+    monto: datos.monto,
+    documentoDeSoporte: 'Factura',
+  };
   for (const dia of capitalizados) {
     const nuevo = await propietario.post(`${ACTIVOS}/${id}/costos`, costo);
     exigir(nuevo, 201);

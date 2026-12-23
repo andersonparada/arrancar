@@ -33,12 +33,12 @@ export class AnuladorDelAnticipo {
     this.lector = new LectorDelAnticipo(dependencias);
   }
 
-  /** @throws AnticipoYaAnulado, AnticipoLiquidado, AnticipoConGastos, AnticipoCobrado */
+  /** @throws AnticipoYaAnulado, AnticipoCobrado, AnticipoLiquidado, AnticipoConGastos */
   async revisar(anticipo: Anticipo): Promise<void> {
     const { consultas, movimientos } = this.dependencias;
     exigirAnticipoAnulable(anticipo, {
       gastosVigentes: (await consultas.gastadoDe(anticipo.id)).cantidad,
-      conciliado: anticipo.estado === 'abierto' && (await movimientos.estaConciliado(anticipo.movimientoId)),
+      conciliado: anticipo.estado !== 'anulado' && (await movimientos.estaConciliado(anticipo.movimientoId)),
     });
   }
 

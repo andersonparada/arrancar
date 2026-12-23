@@ -12,12 +12,16 @@ export const nombreDe = (usuarioId: SQL | SQLWrapper) =>
     string | null
   >`(select nullif(trim(u.nombres || ' ' || u.apellidos), '') from ${usuarios} u where u.id = ${usuarioId})`;
 
-/** Los directos con fecha en el rango y los anteriores anulados dentro de él. */
+/** Los directos con fecha en el rango y los anteriores anulados o rechazados dentro de él. */
 export const directosDelPeriodo = ({ desde, hasta }: { desde: string; hasta: string }) =>
   and(
     eq(cobros.forma, 'directo'),
     lte(cobros.fecha, hasta),
-    or(gte(cobros.fecha, desde), between(cobros.fechaDeAnulacion, desde, hasta)),
+    or(
+      gte(cobros.fecha, desde),
+      between(cobros.fechaDeAnulacion, desde, hasta),
+      between(cobros.fechaDeRechazo, desde, hasta),
+    ),
   );
 
 const columnasDeLaBaja = (corte: string) => ({
@@ -26,12 +30,13 @@ const columnasDeLaBaja = (corte: string) => ({
   fecha: cobros.fechaDeAnulacion,
   motivo: cobros.motivoDeAnulacion,
   anuladoPor: nombreDe(cobros.anuladoPor),
+  rechazadoPor: nombreDe(cobros.rechazadoPor),
   autorizadoPor: nombreDe(sql`cuentas_por_cobrar.autorizadora_de_operacion(${cobros.autorizacionDeAnulacionId})`),
   sinOtraPersona: sql<boolean>`coalesce(cuentas_por_cobrar.autorizadora_de_operacion(${cobros.autorizacionDeAnulacionId})
     = ${cobros.anuladoPor}, true)`,
 });
 
-/** A cada cobro le suma si contaba al corte y, si está anulado, los datos de su anulación. */
+/** A cada cobro le suma si contaba al corte, los datos de su anulación y quién rechazó su cheque. */
 export async function conSuBaja(filas: FilaDeCobro[], corte: string): Promise<CobroDirectoDelRango[]> {
   const bajas = await transaccionEnCurso()
     .select(columnasDeLaBaja(corte))
@@ -44,8 +49,9 @@ export async function conSuBaja(filas: FilaDeCobro[], corte: string): Promise<Co
     );
   const porId = new Map(bajas.map((baja) => [baja.id, baja]));
   return filas.map((fila) => {
-    const { contabaAlHasta, fecha, motivo, anuladoPor, autorizadoPor, sinOtraPersona } = porId.get(fila.cobro.id)!;
+    const { contabaAlHasta, fecha, motivo, rechazadoPor, ...quienes } = porId.get(fila.cobro.id)!;
+    const { anuladoPor, autorizadoPor, sinOtraPersona } = quienes;
     const anulacion = fecha ? { fecha, motivo: motivo!, anuladoPor, autorizadoPor, sinOtraPersona } : null;
-    return { ...fila, contabaAlHasta, anulacion };
+    return { ...fila, contabaAlHasta, anulacion, rechazadoPor };
   });
 }

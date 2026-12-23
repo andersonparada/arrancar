@@ -2,6 +2,11 @@ import type { EtiquetasDeConfiguracion } from '../core/modulos-sistema/etiquetas
 
 /** Cómo se lee en pantalla cada opción de las variables de opciones fijas. */
 export const ETIQUETAS_DE_PLANILLA: EtiquetasDeConfiguracion = {
+  'planilla.minimo.complemento': {
+    todos: 'A todos los días',
+    destajo_y_horas: 'Solo a los días de tareas u horas',
+    apagado: 'No pagarlo',
+  },
   'planilla.cuadrillas.jornadas_sin_repartir_al_aprobar': {
     bloquear: 'Bloquear',
     avisar: 'Avisar y dejar seguir',

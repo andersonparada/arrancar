@@ -1,3 +1,4 @@
+import type { LigasDeMovimientos, LigasDeUnMovimiento } from '../aplicacion/puertos/ligas-de-movimientos.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import type {
   ChequeEnCirculacionCrudo,
@@ -27,5 +28,14 @@ export class PoliticaDeVencimientoFija implements PoliticaDeVencimientoDeCheques
 
   async mesesDeVencimiento(_operador: Operador): Promise<number> {
     return this.meses;
+  }
+}
+
+/** Lo que otros módulos dicen de los movimientos, fijo para la prueba; por omisión, nada. */
+export class LigasDeMovimientosFijas implements LigasDeMovimientos {
+  constructor(private readonly ligadas: ReadonlyMap<string, LigasDeUnMovimiento> = new Map()) {}
+
+  async de(): Promise<ReadonlyMap<string, LigasDeUnMovimiento>> {
+    return this.ligadas;
   }
 }

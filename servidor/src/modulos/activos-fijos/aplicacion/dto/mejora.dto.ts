@@ -16,6 +16,8 @@ export interface MejoraDto {
   estado: EstadoDeMejora;
   anuladaEn: string | null;
   motivoDeAnulacion: string | null;
+  /** Solo al registrarla: lo que conviene revisar; no bloquea. */
+  avisos?: string[];
   monto: string;
   cantidadDeCostos: number;
   /** Lo que la nota bajó de la depreciación acumulada contable; `'0.00'` si no hubo exceso o está anulada. */

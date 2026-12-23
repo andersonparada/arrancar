@@ -39,14 +39,17 @@ function salarioParaElConcepto(concepto: ConceptoDeCalculo, tramo: TramoDeCalcul
   return null;
 }
 
+/** El precio escrito en la condición o en el concepto; `null` si no hay ninguno. */
+export const precioEscrito = (concepto: ConceptoDeCalculo, tramo: TramoDeCalculo): string | null =>
+  tramo.asignados.find((a) => a.concepto.id === concepto.id)?.valor ?? concepto.valor;
+
 /** El valor pactado en la condición, o el del concepto, o (para el jornal y las horas) el salario de la persona. */
 export function valorPactado(
   concepto: ConceptoDeCalculo,
   tramo: TramoDeCalculo,
   convencion: Convencion,
 ): { texto: string | null; centavos: Fraccion } {
-  const asignado = tramo.asignados.find((a) => a.concepto.id === concepto.id);
-  const texto = asignado?.valor ?? concepto.valor;
+  const texto = precioEscrito(concepto, tramo);
   if (texto !== null) return { texto, centavos: centavosDeTexto(texto) };
   const salario = salarioParaElConcepto(concepto, tramo, convencion);
   if (salario === null) throw new ValorDeConceptoFaltante(concepto.codigo);

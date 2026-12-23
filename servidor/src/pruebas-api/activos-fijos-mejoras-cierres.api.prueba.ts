@@ -20,7 +20,13 @@ let edificio: string;
 async function activoEnUso(claseId: string, monto: string): Promise<string> {
   const creado = await cuenta.propietario.post(RUTA, datosDeActivo(claseId, { fechaDeAdquisicion: '2026-09-01' }));
   const id = creado.cuerpo.id as string;
-  const costo = { claseDeCosto: 'adquisicion', fecha: '2026-09-05', monto, documentoDeSoporte: 'Escritura 15' };
+  const costo = {
+    contrapartida: 'compra_sin_factura',
+    claseDeCosto: 'adquisicion',
+    fecha: '2026-09-05',
+    monto,
+    documentoDeSoporte: 'Escritura 15',
+  };
   await cuenta.propietario.post(`${RUTA}/${id}/costos`, costo);
   const puesto = await cuenta.propietario.post(`${RUTA}/${id}/poner-en-uso`, { fechaDeInicioDeUso: '2026-09-10' });
   expect(puesto.estado, JSON.stringify(puesto.cuerpo)).toBe(200);
@@ -114,7 +120,14 @@ describe('con septiembre y octubre cerrados', () => {
       clase: 'mejora',
       fecha: '2026-10-20',
       descripcion: 'Motor nuevo',
-      costosManuales: [{ claseDeCosto: 'otro', monto: '1000.00', documentoDeSoporte: 'Factura 1' }],
+      costosManuales: [
+        {
+          contrapartida: 'compra_sin_factura',
+          claseDeCosto: 'otro',
+          monto: '1000.00',
+          documentoDeSoporte: 'Factura 1',
+        },
+      ],
     });
 
     expect(respuesta.estado).toBe(422);
@@ -129,7 +142,14 @@ describe('una mejora y el cierre de noviembre', () => {
       clase: 'mejora',
       fecha: '2026-11-10',
       descripcion: 'Motor nuevo',
-      costosManuales: [{ claseDeCosto: 'otro', monto: '50000.00', documentoDeSoporte: 'Factura 55' }],
+      costosManuales: [
+        {
+          contrapartida: 'compra_sin_factura',
+          claseDeCosto: 'otro',
+          monto: '50000.00',
+          documentoDeSoporte: 'Factura 55',
+        },
+      ],
     });
     expect(registrada.estado, JSON.stringify(registrada.cuerpo)).toBe(201);
     expect((await tramos(vehiculo)).map((t) => t.causa)).toEqual([

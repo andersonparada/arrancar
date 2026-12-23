@@ -1,3 +1,4 @@
+import type { MenusDelDia } from '../dominio/precio-del-menu.js';
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import type { PoliticaDeReinicioAnual } from '../../core/compartido/aplicacion/correlativos.js';
@@ -88,6 +89,7 @@ export class VentasEnMemoria implements RepositorioDeVentas, ConsultasDeVentas {
       ...entregaYRegimen(venta),
       documentoDeInventarioId: venta.documentoDeInventarioId,
       descargas: descargasDe(venta),
+      salidasPosteriores: [],
       ...this.paraAnular,
     } as VentaParaAnular;
   }
@@ -103,10 +105,10 @@ export class VentasEnMemoria implements RepositorioDeVentas, ConsultasDeVentas {
     this.anuladas.set(ventaId, datos);
   }
 
-  async cerrarDescargas(ventaId: string, { revertirLoHecho }: { revertirLoHecho: boolean }): Promise<void> {
+  async cerrarDescargas(ventaId: string): Promise<void> {
     const venta = this.guardadas.find((v) => v.id === ventaId)!;
     for (const linea of venta.lineas) {
-      if (linea.estadoDeDescarga === 'hecha' && revertirLoHecho) linea.estadoDeDescarga = 'revertida';
+      if (linea.estadoDeDescarga === 'hecha') linea.estadoDeDescarga = 'revertida';
       if (linea.estadoDeDescarga === 'pendiente') linea.estadoDeDescarga = 'no_aplica';
     }
   }
@@ -170,6 +172,12 @@ export class ParaVenderEnMemoria implements ConsultasParaVender {
     return ids.flatMap((id) => this.catalogo.get(id) ?? []);
   }
 
+  menusDelDia: MenusDelDia = new Map();
+
+  async menus(): Promise<MenusDelDia> {
+    return this.menusDelDia;
+  }
+
   async mediosDePago(ids: readonly string[]): Promise<PropiedadesDeMedioDePago[]> {
     return ids.flatMap((id) => this.medios.get(id) ?? []);
   }
@@ -210,6 +218,7 @@ export class ControlesEnMemoria implements ConfiguracionDeControles {
     topeDeGasto: '0.00',
     minutosDeBloqueo: 5,
     sinExistencia: 'descarga_pendiente',
+    loteVencido: 'bloquear',
     alExcederElLimiteDeCredito: 'pedir_permiso',
     arqueoCiego: 'segun_usuarios',
     toleranciaDeCierre: '0.00',

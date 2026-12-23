@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.js';
 import { CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { lineasConDescarga } from '../../../dominio/descarga-de-venta.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { VentaParaGuardar } from '../../puertos/puertos-de-ventas.js';
 import { SinExistencia } from '../../../dominio/errores-de-descarga.js';
@@ -26,6 +27,7 @@ import { hashDelContenido } from '../../apoyo/ventas/hashes-de-venta.js';
 import { PrepararVenta } from '../../apoyo/ventas/preparar-venta.js';
 import {
   auditarLoExcepcional,
+  auditarVencidos,
   eventoDeVentaRegistrada,
   type VentaGuardada,
 } from '../../apoyo/ventas/rastro-de-venta.js';
@@ -68,7 +70,7 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
     });
     this.carteras = new CarteraAlVender(dependencias);
     this.numeraciones = new ElegirNumeracion(dependencias.numeraciones);
-    this.descargas = new DescargaDeVenta(dependencias);
+    this.descargas = new DescargaDeVenta(dependencias, autorizaciones);
   }
 
   /**
@@ -112,6 +114,7 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
     const previa = await this.ventaPrevia(entrada, hash);
     if (previa) return previa;
     const preparada = await this.preparador.preparar(entrada);
+    await this.exigirModulos(operador, preparada);
     const guardada = await this.guardar({ entrada, preparada, hash });
     await this.dejarRastro({ ventaId: guardada.venta.id, empresaId: operador.empresaId, preparada }, guardada);
     return { ...(await this.responder(guardada.venta.id)), avisos: preparada.avisos };
@@ -161,15 +164,7 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
   private async guardar(datos: VentaPorGuardar): Promise<VentaEnEspera> {
     const { entrada, preparada, hash } = datos;
     const ventaId = randomUUID();
-    const descarga = await this.descargas.descargar({
-      operador: entrada.operador,
-      ventaId,
-      caja: preparada.caja,
-      fecha: preparada.fecha.fecha,
-      // Un pedido no descarga hasta entregarse (§4.5).
-      lineas: preparada.entrega === 'entregada' ? preparada.calculo.lineas : [],
-      sinExistencia: preparada.sinExistencia,
-    });
+    const descarga = await this.descargar(entrada, preparada, ventaId);
     const venta = armarVentaParaGuardar({
       entrada,
       preparada,
@@ -180,8 +175,36 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
       descarga,
     });
     if (!(await this.dependencias.ventas.agregar(venta))) throw new ClaveYaGuardada();
+    await auditarVencidos(this.dependencias.auditoria, venta.id, descarga.vencidos);
     const cartera = await this.carteras.registrar(entrada.operador, { venta, preparada });
     return { venta, cartera };
+  }
+
+  private descargar({ operador, solicitud }: EntradaDeVenta, preparada: VentaPreparada, ventaId: string) {
+    return this.descargas.descargar({
+      operador,
+      origenId: ventaId,
+      caja: preparada.caja,
+      fecha: preparada.fecha.fecha,
+      // Un pedido no descarga hasta entregarse (§4.5).
+      lineas: preparada.entrega === 'entregada' ? preparada.calculo.lineas : [],
+      sinExistencia: preparada.sinExistencia,
+      vencidos: {
+        politica: preparada.loteVencido,
+        autorizacionId: solicitud.autorizacionDeLoteVencidoId,
+        motivo: solicitud.motivoDeLoteVencido,
+        motivoTexto: solicitud.motivoDeLoteVencidoTexto,
+        referencia: solicitud.claveDeIdempotencia,
+        clienteId: preparada.cliente.id,
+        vendidoPor: operador.usuarioId,
+      },
+    });
+  }
+
+  /** Con mercadería, aunque todavía no salga, el módulo Inventarios no se desactiva a la vez. */
+  private async exigirModulos(operador: Operador, preparada: VentaPreparada): Promise<void> {
+    if (lineasConDescarga(preparada.calculo.lineas).length === 0) return;
+    await this.dependencias.modulos.exigirActivos(operador);
   }
 
   private async numerar({ forma, fecha }: VentaPreparada, cajaId: string) {
