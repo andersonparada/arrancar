@@ -8123,3 +8123,13 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, CT-LOC: el gasto conserva su localidad y su departamento.** Las partidas automáticas juntaban (y compensaban) las líneas de la
   misma cuenta aunque fueran de centros de costo distintos: el total era correcto y el gasto por localidad, no. Ahora quedan en líneas separadas.
   Sin migración; es el primer commit del diseño de CT-ORI-m. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-LOC hecho».
+- **2026-12-23 — Activos fijos AF-3d (servidor).** Lista «Descartadas» con «Devolver a la bandeja» y sus avisos (índice
+  parcial, migración `0019`), y capitalizar en activos nuevos o bienes de control una compra anterior al inicio de la
+  empresa: uso y mejoras desde el inicio, y el cambio de la fecha de inicio solo lo estorban el uso, las mejoras y los
+  activos sin compra que los respalde. Faltan las pantallas; contrato en `docs/modulos/diseno-activos-fijos.md`, «AF-3d en
+  el servidor».
+- **2026-12-23 — Activos fijos AF-3d (pantallas).** «Por capitalizar» con la pestaña «Descartadas» (filtros, páginas y
+  «Devolver a la bandeja» con los avisos del servidor), la nota de crédito que aún no se puede aplicar sin casilla y con su
+  fecha, y las explicaciones para capitalizar una compra anterior al inicio de la empresa. El servidor agrega `proveedores`
+  a la lista de descartadas, para el filtro. Decisiones y pendientes en `docs/modulos/diseno-activos-fijos.md`, «AF-3d en
+  las pantallas».

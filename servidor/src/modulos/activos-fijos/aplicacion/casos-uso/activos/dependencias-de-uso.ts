@@ -14,7 +14,15 @@ import type { DependenciasDeActivos } from './dependencias-de-activos.js';
  */
 export interface DependenciasDeUso extends Pick<
   DependenciasDeActivos,
-  'unidadDeTrabajo' | 'repositorio' | 'consultas' | 'clases' | 'auditoria' | 'ubicaciones' | 'correlativos' | 'reloj'
+  | 'unidadDeTrabajo'
+  | 'repositorio'
+  | 'consultas'
+  | 'clases'
+  | 'auditoria'
+  | 'ubicaciones'
+  | 'correlativos'
+  | 'reloj'
+  | 'cargaInicial'
 > {
   costos: RepositorioCostos;
   tramos: RepositorioTramos;

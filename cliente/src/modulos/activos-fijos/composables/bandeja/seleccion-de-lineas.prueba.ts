@@ -32,6 +32,15 @@ describe('selección de líneas de la bandeja', () => {
     expect(podarSeleccion(['a', 'z'], grupo.lineas)).toEqual(['a']);
   });
 
+  it('no elige la nota que todavía no se puede aplicar a un activo', () => {
+    const espera = { lineaId: 'n', aplicableAActivoDesde: '2027-01-01' } as LineaDeBandeja;
+    const conNota = { lineas: [linea('a'), espera] };
+
+    expect(alternarDocumento([], conNota)).toEqual(['a']);
+    expect(estadoDelDocumento(conNota, ['a'])).toBe('todas');
+    expect(podarSeleccion(['a', 'n'], conNota.lineas)).toEqual(['a']);
+  });
+
   it('las elegidas salen en el orden de la bandeja', () => {
     expect(lineasElegidas(grupo.lineas, ['c', 'a']).map((l) => l.lineaId)).toEqual(['a', 'c']);
   });

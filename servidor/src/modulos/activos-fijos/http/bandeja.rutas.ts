@@ -7,6 +7,7 @@ import {
   esquemaDescarte,
   esquemaParamsDescarte,
   esquemaFiltrosDeBandeja,
+  esquemaFiltrosDeDescartadas,
   esquemaParamsLinea,
 } from './bandeja.esquemas-http.js';
 
@@ -45,13 +46,18 @@ function rutaDeCapitalizar(app: Parameters<FastifyPluginAsyncZod>[0], controlado
   });
 }
 
-/** CT-ORI-g: lo que pide un descarte y las salidas a las que les falta algo. */
+/** Lo que pide un descarte, lo descartado (AF-3d) y las salidas a las que les falta algo (CT-ORI-g). */
 function rutasDeSalidas(app: Parameters<FastifyPluginAsyncZod>[0], controlador: BandejaControlador): void {
   const ver = proteger({ permiso: 'activos-fijos.bandeja.ver' });
   app.get(`${RUTA}/:lineaId/propuesta-de-gasto`, {
     schema: { tags: etiquetas, params: esquemaParamsLinea },
     preHandler: ver,
     handler: controlador.proponerGasto,
+  });
+  app.get(`${RUTA}/descartadas`, {
+    schema: { tags: etiquetas, querystring: esquemaFiltrosDeDescartadas },
+    preHandler: ver,
+    handler: controlador.descartadas,
   });
   app.get(`${RUTA}/por-completar`, { schema: { tags: etiquetas }, preHandler: ver, handler: controlador.porCompletar });
   app.post(`${RUTA}/descartes/:descarteId/completar`, {

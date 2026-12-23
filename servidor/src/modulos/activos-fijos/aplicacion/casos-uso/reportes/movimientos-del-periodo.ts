@@ -33,10 +33,12 @@ export class MovimientosDelPeriodo {
 
   /** @throws RangoDeReporteInvalido si `desde` es posterior a `hasta`. */
   ejecutar(operador: Operador, filtro: FiltroDeMovimientos): Promise<MovimientosDelPeriodoDto> {
-    const { unidadDeTrabajo, consultas } = this.dependencias;
+    const { unidadDeTrabajo, consultas, cargaInicial } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       if (filtro.desde > filtro.hasta) throw new RangoDeReporteInvalido();
-      const movimientos = await consultas.movimientos(filtro, filtro.tipo);
+      const { fechaDeInicio } = await cargaInicial.obtener(operador);
+      const periodo = { desde: filtro.desde, hasta: filtro.hasta, fechaDeInicio };
+      const movimientos = await consultas.movimientos(periodo, filtro.tipo);
       return { desde: filtro.desde, hasta: filtro.hasta, filas: movimientos.map(movimientoADto) };
     });
   }

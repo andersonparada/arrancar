@@ -28,6 +28,7 @@ export interface PedidoDeActivar {
 interface ReglasDeLaEmpresa {
   topes: TopesPorInciso;
   primerMes: PrimerMes;
+  fechaDeInicio: string | null;
 }
 
 interface ContextoDeActivar {
@@ -80,9 +81,14 @@ export class ActivadorDeActivos {
 
   /** @returns las fichas en el orden pedido; publica `activo_trasladado` de los traslados al confirmar. */
   async ejecutar(operador: Operador, pedido: PedidoDeActivar): Promise<ActivoFichaDto[]> {
-    const { unidadDeTrabajo, topes, primerMes, publicadorEventos } = this.dependencias;
-    const reglas = { topes: await topes.paraEmpresa(operador), primerMes: await primerMes.paraEmpresa(operador) };
+    const { unidadDeTrabajo, topes, primerMes, publicadorEventos, cargaInicial } = this.dependencias;
+    const deConfiguracion = {
+      topes: await topes.paraEmpresa(operador),
+      primerMes: await primerMes.paraEmpresa(operador),
+    };
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { fechaDeInicio } = await cargaInicial.obtener(operador);
+      const reglas = { ...deConfiguracion, fechaDeInicio };
       const { fichas, eventos } = await this.activar({ operador, pedido, reglas });
       await publicadorEventos.publicar(eventos);
       return fichas;
@@ -129,6 +135,7 @@ export class ActivadorDeActivos {
       primerMes: reglas.primerMes,
       porcentajeMaximo: reglas.topes[incisoFiscal].porcentajeMaximo,
       ultimoMesCerrado: await cierres.ultimoMesCerrado(),
+      fechaDeInicioDeLaEmpresa: reglas.fechaDeInicio,
     });
     activo.ponerEnUso(plan.datos);
     await repositorio.guardar(activo);

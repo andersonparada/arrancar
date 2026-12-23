@@ -71,15 +71,25 @@ export async function validarUbicacion(
   await departamentoCoherente(comprobador, ubicacion);
 }
 
+/** @throws ActivoInvalido si es posterior a hoy. */
+export async function exigirAdquisicionNoFutura(
+  { reloj }: Pick<Comprobador, 'reloj'>,
+  { operador, fecha }: { operador: Operador; fecha: string },
+): Promise<void> {
+  if (fecha > (await reloj.hoy(operador))) throw new ActivoInvalido('La fecha de adquisición no puede ser futura.');
+}
+
 /**
+ * La del alta sin compra que la respalde; una línea del libro anterior al inicio sí se capitaliza (AF-3d).
  * @throws FechaAnteriorAlInicio si es anterior a la fecha de inicio de la empresa (va como saldo inicial).
  * @throws ActivoInvalido si es posterior a hoy.
  */
 export async function validarFechaDeAdquisicion(
-  { cargaInicial, reloj }: Comprobador,
+  comprobador: Comprobador,
   { operador, fecha }: { operador: Operador; fecha: string },
 ): Promise<void> {
-  if (fecha > (await reloj.hoy(operador))) throw new ActivoInvalido('La fecha de adquisición no puede ser futura.');
+  await exigirAdquisicionNoFutura(comprobador, { operador, fecha });
+  const { cargaInicial } = comprobador;
   const { fechaDeInicio } = await cargaInicial.obtener(operador);
   if (fechaDeInicio && fecha < fechaDeInicio) throw new FechaAnteriorAlInicio(fechaDeInicio);
 }

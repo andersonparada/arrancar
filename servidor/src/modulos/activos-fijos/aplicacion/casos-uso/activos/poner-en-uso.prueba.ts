@@ -214,3 +214,17 @@ describe('PonerEnUso: fechas y estados', () => {
     expect(e.tramosDe(activo)).toEqual(antes);
   });
 });
+
+describe('PonerEnUso: nada antes del inicio de la empresa (AF-3d)', () => {
+  it('rechaza un uso anterior al inicio y acepta el mismo día del inicio', async () => {
+    const activo = await e.activoConCosto(await e.claseDe('maquinaria_y_vehiculos', '20.00'), '1000.00');
+    e.dependencias.cargaInicial.estado = { fechaDeInicio: '2027-03-11', cerrada: false };
+
+    await expect(e.poner(activo, uso({ fechaDeInicioDeUso: '2027-03-10' }))).rejects.toThrow(
+      'La fecha de inicio de uso no puede ser anterior al inicio de la empresa (11/03/2027).',
+    );
+    await expect(e.poner(activo, uso({ fechaDeInicioDeUso: '2027-03-11' }))).resolves.toMatchObject({
+      estado: 'en_uso',
+    });
+  });
+});

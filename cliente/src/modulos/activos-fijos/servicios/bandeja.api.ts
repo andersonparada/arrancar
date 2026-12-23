@@ -22,6 +22,8 @@ export interface LineaDeBandeja {
   claseSugeridaNombre: string | null;
   bajoElUmbral: boolean;
   anteriorALaFechaDeInicio: boolean;
+  /** Nota de crédito sin marca que todavía no llega a su fecha de efecto: desde cuándo se puede aplicar a un activo. */
+  aplicableAActivoDesde: string | null;
   activoSugeridoId: string | null;
   activoSugeridoCodigo: string | null;
 }
@@ -29,6 +31,8 @@ export interface LineaDeBandeja {
 export interface Bandeja {
   /** El umbral de la empresa en quetzales, o `null` si no tiene. */
   umbral: string | null;
+  /** El inicio de la empresa (`aaaa-mm-dd`), o `null` si no lo tiene. */
+  fechaDeInicio: string | null;
   lineas: LineaDeBandeja[];
 }
 
@@ -100,6 +104,45 @@ export interface Descarte {
 
 export type CausaDeDescarte = 'saldos_iniciales' | 'gasto';
 
+/** Una línea apartada de la bandeja, con quién la descartó y por qué. */
+export interface LineaDescartada {
+  descarteId: string;
+  lineaId: string;
+  documentoId: string;
+  documento: string;
+  numeroDeLinea: number;
+  tipoDeDocumento: string;
+  fechaEmision: string;
+  proveedorNombre: string;
+  conceptoId: string;
+  conceptoNombre: string;
+  descripcion: string | null;
+  /** Con dos decimales; negativo en una nota de crédito. */
+  costo: string;
+  motivo: string;
+  /** Solo en una compra anterior al inicio de la empresa. */
+  causa: CausaDeDescarte | null;
+  conceptoDeGastoNombre: string | null;
+  descartadaPorNombre: string | null;
+  descartadaEn: string;
+}
+
+export interface Descartadas {
+  lineas: LineaDescartada[];
+  total: number;
+  pagina: number;
+  porPagina: number;
+  /** Los proveedores con algo descartado, para el filtro. */
+  proveedores: { id: string; nombre: string }[];
+}
+
+export type ConsultaDeDescartadas = {
+  desde?: string | undefined;
+  hasta?: string | undefined;
+  proveedorId?: string | undefined;
+  pagina: number;
+};
+
 export interface ConceptoOfrecido {
   id: string;
   nombre: string;
@@ -161,6 +204,10 @@ export class ApiBandeja {
 
   capitalizar(asignaciones: AsignacionDeLinea[]) {
     return this.http.crear<Capitalizacion>(`${RUTA}/capitalizar`, { asignaciones });
+  }
+
+  listarDescartadas(consulta: ConsultaDeDescartadas) {
+    return this.http.obtener<Descartadas>(`${RUTA}/descartadas`, { ...consulta });
   }
 
   propuestaDeGasto(lineaId: string) {

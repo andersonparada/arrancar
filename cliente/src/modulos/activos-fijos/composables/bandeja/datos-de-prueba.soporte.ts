@@ -21,6 +21,7 @@ export const linea = (cambios: Partial<LineaDeBandeja> = {}): LineaDeBandeja => 
   claseSugeridaNombre: 'Maquinaria',
   bajoElUmbral: false,
   anteriorALaFechaDeInicio: false,
+  aplicableAActivoDesde: null,
   activoSugeridoId: null,
   activoSugeridoCodigo: null,
   ...cambios,

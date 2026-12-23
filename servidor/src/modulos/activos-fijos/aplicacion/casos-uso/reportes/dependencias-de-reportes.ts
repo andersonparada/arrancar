@@ -1,5 +1,6 @@
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import type { CargaInicial } from '../../puertos/carga-inicial.js';
 import type { Cierres } from '../../puertos/cierres.js';
 import type { ConsultasDeReportes } from '../../puertos/consultas-de-reportes.js';
 import type { LectorDeMesesDeBodega } from '../../puertos/lector-de-meses-de-bodega.js';
@@ -11,6 +12,7 @@ export interface DependenciasDeReportes {
   reloj: Reloj;
   cierres: Pick<Cierres, 'ultimoMesCerrado' | 'primerMesCerrado'>;
   consultas: ConsultasDeReportes;
+  cargaInicial: CargaInicial;
   mesesDeBodega: LectorDeMesesDeBodega;
   nombreDeResponsiva: LectorDeNombreDeResponsiva;
 }

@@ -91,11 +91,21 @@ export interface MovimientoDeActivo {
 }
 
 /** Las lecturas de los reportes (§13). La seguridad por empresa (RLS) limita lo que se ve. */
+export interface PeriodoDeMovimientos {
+  desde: string;
+  hasta: string;
+  fechaDeInicio: string | null;
+}
+
 export interface ConsultasDeReportes {
   activos(criterios: CriteriosDeActivos): Promise<FilaDeActivoParaReporte[]>;
   /** Las cuotas vigentes de los meses `desde` a `hasta` (ambos `aaaa-mm-01`), del libro pedido o de los dos. */
   cuotas(periodos: { desde: string; hasta: string }, libro?: 'contable' | 'fiscal'): Promise<CuotaParaReporte[]>;
-  movimientos(periodo: { desde: string; hasta: string }, tipo?: TipoDeMovimiento): Promise<MovimientoDeActivo[]>;
+  /**
+   * Con `fechaDeInicio`, el alta y los costos de una compra anterior al inicio de la empresa cuentan desde ese día (su
+   * detalle dice la fecha de la factura): antes no hay meses que informar.
+   */
+  movimientos(periodo: PeriodoDeMovimientos, tipo?: TipoDeMovimiento): Promise<MovimientoDeActivo[]>;
   /** El régimen de ISR con que se cerró el mes, o `null` si el cierre no lo supo. */
   regimenDelCierre(periodo: string): Promise<string | null>;
   /** El mes (`aaaa-mm-01`) en que se cargaron los saldos iniciales (el de su fecha de corte), o `null` si no hay. */

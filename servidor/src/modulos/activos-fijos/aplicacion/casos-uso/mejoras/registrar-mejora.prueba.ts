@@ -233,3 +233,15 @@ describe('RegistrarMejora: lo que se rechaza', () => {
     await expect(registrar).rejects.toBeInstanceOf(MejoraInvalida);
   });
 });
+
+describe('RegistrarMejora: nada antes del inicio de la empresa (AF-3d)', () => {
+  it('rechaza una mejora anterior al inicio aunque sea posterior al uso', async () => {
+    const activo = await e.activoEnUso();
+    e.dependencias.cargaInicial.estado = { fechaDeInicio: '2027-06-13', cerrada: false };
+
+    const registrar = e.registrar(activo.id.valor, solicitudDeMejora({ fecha: '2027-06-12' }));
+
+    await expect(registrar).rejects.toThrow('La fecha no puede ser anterior al inicio de la empresa (13/06/2027).');
+    expect(e.publicador.publicados).toEqual([]);
+  });
+});

@@ -76,6 +76,10 @@ export const descartesDeLineas = esquemaActivosFijos.table(
       .on(t.lineaDeDocumentoId)
       .where(sql`${t.vigente}`),
     index('descartes_de_lineas_documento_idx').on(t.documentoDeCompraId),
+    /** «Descartadas»: las vigentes de la empresa, las más recientes primero (se recorre al revés). */
+    index('descartes_de_lineas_recientes_idx')
+      .on(t.empresaId, t.creadoEn, t.id)
+      .where(sql`${t.vigente}`),
     check('descartes_de_lineas_motivo_largo', sql`char_length(btrim(${t.motivo})) between 1 and 300`),
     check('descartes_de_lineas_devolucion', sql`(not ${t.vigente}) = (${t.devueltoEn} is not null)`),
     politicaPorEmpresa(),

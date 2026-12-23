@@ -23,3 +23,7 @@ export const SIN_USO = {
   vidaUtilContableMeses: null,
   valorResidual: null,
 } as const;
+
+/** Desde cuándo se usa lo que nace en uso: su adquisición, o el inicio de la empresa si es posterior (AF-3d). */
+export const primerDiaDeUso = (adquisicion: string, usoDesde: string | null): string =>
+  usoDesde && usoDesde > adquisicion ? usoDesde : adquisicion;

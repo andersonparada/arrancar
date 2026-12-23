@@ -1,3 +1,4 @@
+import { CargaInicialDePrueba } from './dobles-de-activos.js';
 import {
   RelojFijo,
   UnidadDeTrabajoEnMemoria,
@@ -73,6 +74,7 @@ export function armarReportes(
     reloj: new RelojFijo('2026-10-15'),
     cierres: { ultimoMesCerrado: async () => ultimoMesCerrado, primerMesCerrado: async () => primerMesCerrado },
     consultas,
+    cargaInicial: new CargaInicialDePrueba({ fechaDeInicio: null, cerrada: true }),
     mesesDeBodega: { paraEmpresa: async () => 6 },
     nombreDeResponsiva: { paraEmpresa: async () => 'Constancia de entrega' },
   };

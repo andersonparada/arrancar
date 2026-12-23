@@ -6,6 +6,7 @@ import type {
   FilaDeActivoParaReporte,
   MovimientoDeActivo,
   TipoDeMovimiento,
+  PeriodoDeMovimientos,
 } from '../../aplicacion/puertos/consultas-de-reportes.js';
 import type { CuotaParaReporte } from '../../dominio/reportes/totales-de-cuotas.js';
 import { activosParaReporte } from './activos-de-reporte.drizzle.js';
@@ -24,7 +25,7 @@ export class ConsultasDeReportesDrizzle implements ConsultasDeReportes {
     return cuotasParaReporte(periodos, libro);
   }
 
-  movimientos(periodo: { desde: string; hasta: string }, tipo?: TipoDeMovimiento): Promise<MovimientoDeActivo[]> {
+  movimientos(periodo: PeriodoDeMovimientos, tipo?: TipoDeMovimiento): Promise<MovimientoDeActivo[]> {
     return movimientosParaReporte(periodo, tipo);
   }
 

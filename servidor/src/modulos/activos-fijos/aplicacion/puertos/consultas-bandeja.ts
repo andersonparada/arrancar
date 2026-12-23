@@ -13,6 +13,7 @@ export interface FilaDeBandeja {
   conceptoNombre: string;
   descripcion: string | null;
   tipoDeLinea: 'bien' | 'servicio';
+  esActivoFijo: boolean;
   costoCentavos: number;
   capitalizadoCentavos: number;
   claseSugeridaId: string | null;
