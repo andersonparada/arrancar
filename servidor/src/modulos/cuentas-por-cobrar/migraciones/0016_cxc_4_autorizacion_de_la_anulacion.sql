@@ -1,0 +1,3 @@
+ALTER TABLE "cuentas_por_cobrar"."cobros" ADD COLUMN "autorizacion_de_anulacion_id" uuid;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."cobros" ADD CONSTRAINT "cobros_autorizacion_de_anulacion_fk" FOREIGN KEY ("autorizacion_de_anulacion_id","empresa_id") REFERENCES "cuentas_por_cobrar"."autorizaciones_de_caja"("id","empresa_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."cobros" ADD CONSTRAINT "cobros_autorizacion_solo_al_anular" CHECK ("cuentas_por_cobrar"."cobros"."autorizacion_de_anulacion_id" is null or "cuentas_por_cobrar"."cobros"."estado" = 'anulado');

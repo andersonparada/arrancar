@@ -4,6 +4,7 @@ import { aplicacionesComoSeEmitieron } from '../../dominio/cobros/aplicaciones-d
 import type { Cobro } from '../../dominio/cobros/cobro.js';
 import type { ClaseDeRecibo } from '../../dominio/cobros/clases-de-recibo.js';
 import { TEXTOS_DEL_RECIBO } from '../../dominio/cobros/numero-del-recibo.js';
+import type { AjusteDto } from './ajuste.dto.js';
 import type { AplicacionLeida, FilaDeCobro, RetencionLeida } from '../puertos/puertos-de-cobros.js';
 
 export interface AnticipoDto {
@@ -41,6 +42,8 @@ export interface CobroDto extends DatosDeCobroDto {
   registradoPor: string | null;
   aplicado: string;
   retenido: string;
+  /** Lo devuelto al cliente de lo que quedó a favor. */
+  devuelto: string;
   saldoAFavor: string;
 }
 
@@ -63,6 +66,8 @@ export interface RetencionDeCobroDto extends LineaDeCobroDto {
 export interface CobroConDetalleDto extends CobroDto {
   aplicaciones: LineaDeCobroDto[];
   retenciones: RetencionDeCobroDto[];
+  /** Las diferencias menores que se perdonaron al cobrar (también las anuladas). */
+  ajustes: AjusteDto[];
   avisos: string[];
 }
 
@@ -137,6 +142,7 @@ export function cobroDto(fila: FilaDeCobro): CobroDto {
     registradoPor: fila.registradoPor,
     aplicado: deCentavos(fila.aplicadoCentavos),
     retenido: deCentavos(fila.retenidoCentavos),
+    devuelto: deCentavos(fila.devueltoCentavos),
     saldoAFavor: deCentavos(fila.saldoAFavorCentavos),
   };
 }

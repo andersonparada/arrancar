@@ -1,7 +1,9 @@
+import type { ConsultasDelEfectivoDirecto } from '../../puertos/puertos-del-efectivo-directo.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { LibroDeVentasProcesado } from '../../puertos/puertos-de-aplicaciones.js';
+import type { RepositorioDeAjustes, TopeDeAjustes } from '../../puertos/puertos-de-ajustes.js';
 import type {
   AutorizacionesDeOperacion,
   ConfiguracionDeCobros,
@@ -40,6 +42,8 @@ export interface DependenciasDeCobrar {
   entorno: EntornoDelCobro;
   configuracion: ConfiguracionDeCobros;
   autorizaciones: AutorizacionesDeOperacion;
+  ajustes: RepositorioDeAjustes;
+  tope: TopeDeAjustes;
 }
 
 /** Lo que necesita leer cobros y recibos. */
@@ -47,4 +51,10 @@ export interface DependenciasDeLeerCobros {
   guardia: GuardiaDeFunciones;
   cobros: ConsultasDeCobros;
   reloj: Reloj;
+}
+
+export interface DependenciasDelReporteDeDirectos {
+  guardia: GuardiaDeFunciones;
+  cobros: Pick<ConsultasDeCobros, 'directosDelRango' | 'origenDeVentaDe'>;
+  efectivo: ConsultasDelEfectivoDirecto;
 }

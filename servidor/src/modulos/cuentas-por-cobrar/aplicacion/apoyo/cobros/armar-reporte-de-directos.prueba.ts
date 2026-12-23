@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import type { CobroDirectoDelRango } from '../../puertos/puertos-del-efectivo-directo.js';
+import { armarReporteDeDirectos } from './armar-reporte-de-directos.js';
+
+const RANGO = { desde: '2026-02-01', hasta: '2026-02-28' };
+const SIN_SALDO = { porDepositarCentavos: 0, devueltoEnEfectivoCentavos: 0, sinReciboCentavos: 0 };
+const ANULACION = { fecha: '2026-02-02', motivo: 'Error', anuladoPor: 'Ana', autorizadoPor: 'Berta' };
+
+function fila(
+  { fecha, medio, montoCentavos }: { fecha: string; medio: 'efectivo' | 'transferencia'; montoCentavos: number },
+  baja: Pick<CobroDirectoDelRango, 'contabaAlHasta' | 'anulacion'> = { contabaAlHasta: false, anulacion: ANULACION },
+): CobroDirectoDelRango {
+  return {
+    cobro: {
+      id: crypto.randomUUID(),
+      clienteId: 'cliente',
+      numeracionId: null,
+      numero: 1,
+      anioDeNumero: 2026,
+      numeroImpreso: null,
+      forma: 'directo',
+      medio,
+      fecha,
+      montoCentavos,
+      movimientoId: null,
+      referencia: null,
+      bancoDelCheque: null,
+      estado: baja.anulacion ? 'anulado' : 'vigente',
+      anticipo: null,
+      depositoDeEfectivoId: null,
+      claseDeRecibo: 'cobro',
+      grupoDePagoId: null,
+      saldoAnteriorCentavos: null,
+      saldoNuevoCentavos: null,
+    },
+    clienteNombre: 'Cliente',
+    registradoPor: 'Ana',
+    aplicadoCentavos: 0,
+    retenidoCentavos: 0,
+    devueltoCentavos: 0,
+    saldoAFavorCentavos: 0,
+    ...baja,
+  };
+}
+
+describe('reporte de cobros directos con anulados', () => {
+  it('separa lo de períodos anteriores y solo su efectivo y cheques bajan el cuadre', () => {
+    const vigente = { contabaAlHasta: true, anulacion: null };
+    const reporte = armarReporteDeDirectos(RANGO, {
+      filas: [
+        fila({ fecha: '2026-01-31', medio: 'efectivo', montoCentavos: 100000 }),
+        fila({ fecha: '2026-01-31', medio: 'transferencia', montoCentavos: 7000 }),
+        fila({ fecha: '2026-02-05', medio: 'efectivo', montoCentavos: 2000 }),
+        fila({ fecha: '2026-02-06', medio: 'efectivo', montoCentavos: 3000 }, vigente),
+      ],
+      devoluciones: [],
+      origenes: new Map(),
+      antes: { ...SIN_SALDO, porDepositarCentavos: 100000 },
+      alFinal: { ...SIN_SALDO, porDepositarCentavos: 3000 },
+    });
+    expect(reporte.cuadre).toMatchObject({
+      saldoAnterior: '1000.00',
+      cobrado: '30.00',
+      anuladoDeRecibosAnteriores: '1000.00',
+      depositado: '0.00',
+      valoresPorDepositar: '30.00',
+    });
+    expect(reporte.cobros.map(({ monto }) => monto)).toEqual(['20.00', '30.00']);
+    expect(reporte.anuladosDePeriodosAnteriores.map(({ monto }) => monto)).toEqual(['1000.00', '70.00']);
+    expect(reporte.anuladosDePeriodosAnteriores[0]!.anulacion).toEqual(ANULACION);
+  });
+});
