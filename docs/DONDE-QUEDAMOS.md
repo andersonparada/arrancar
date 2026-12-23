@@ -116,6 +116,14 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - Se corrigen y revisan: PL-8g, VCJ-8, VCJ-6, CXC-5, VCJ-4j, CXC-7, CXC-1s, PL-CU, AB-8 y AUD-1. Solo se revisan: CU-CT-c, CU-5de y CT-ORI-f. Se termina QA-R2.
   - Se programan: INV-5d e INV-SF (diseño ya validado), CT-ORI-g y luego AF-3d, LV-9, CP-FI y R-6; y, al aprobarse su anterior, PL-10d, VCJ-7, CXC-8, CU-7h y CU-AR.
   - Se corrige y valida el diseño de CXC-4d, CU-5g y CU-9d; este último se programa enseguida.
+  - **Ya unidos en `integracion-b`, falta la suite s44:** CXC-7 (reportes de cartera; Ventas y cobros `0019`) y PL-8g parte A (anticipos, entregas y reintegros de Planilla; Planilla `0084` a
+    `0094` y Contabilidad `0029`).
+  - **Menor de CXC-7 (a CXC-6d o CXC-5):** el saldo a favor inicial sale como «Pago de más» y la cuenta de apertura como «Cobro» en el estado de cuenta; «Sin factura» debe decir «Por
+    liquidar» en empresas no inscritas; el Excel de «Cobros realizados» y «Castigos» muestra claves internas; un cheque rechazado se describe como «anulado»; el filtro de cliente vuelve
+    al cambiar de reporte; probar el tope de 2,000 líneas y las liberaciones por nota con PostgreSQL.
+  - **Menor de PL-8g (a PL-8g-R):** proteger también `anulado_por` en el disparador; `pg_temp` en las funciones de `0085`, `0086` y `0090` (lo cubre R-6); el reintegro de un
+    recontratado no sale en «Novedades de descuentos sin tomar» ni en «Contingencia laboral» hasta su finiquito; textos de la lista de reintegros y de «Devolverlo con el finiquito»;
+    prueba de `avisosDeQuienQuedaFuera`; borrar `planilla.hay_descuentos_cerrados_despues_de`, sin uso; prueba en el navegador con y sin Bancos.
   - **CXC-7:** `arquitecto-de-datos` confirmó sus índices con volumen (`al-unir/cxc-7.md`). Dos pasos nuevos, sin prisa: **BD-JIT**, medir y decidir si se apaga el JIT de PostgreSQL
     para la aplicación (se lleva más de la mitad del tiempo de los reportes de empresa entera); **CXC-7r**, calcular el saldo una sola vez por documento en `documentosConSaldoAl`.
   - **Al unir:** condiciones de `seguridad` con código ya probado en `herramientas/al-unir/` (`vcj-8.md`, `cxc-5.md`, `vcj-4j.md`). CU-CT-c: correr antes la medición de volumen

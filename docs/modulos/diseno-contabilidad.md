@@ -6563,7 +6563,7 @@ Decisiones:
 2. El fragmento común del día en que contó un costo y el aviso al apagar Contabilidad («Fuera de este paso», 2 y 5).
 3. `contador-guatemala` coteja con el texto oficial el Código de Comercio (arts. 373, 374, 378, 379, 381 y 382) y el
    Código Tributario (arts. 47 y 112 «A»); mientras tanto no se citan en pantalla.
-4. Quien una después de PL-8g: la migración `0028` de Contabilidad se vuelve a generar detrás de la otra.
+4. Quien una después de PL-8g: la migración `0028` de Contabilidad se vuelve a generar detrás de la otra. **Hecho (2026-12-23):** CT-ORI-f quedó con la `0028` y PL-8g con la `0029`.
 
 ### Respuesta del representante del usuario (2026-12-22): CT-ORI-f, P-5 a P-8
 
