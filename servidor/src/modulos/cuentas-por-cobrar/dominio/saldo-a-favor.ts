@@ -6,7 +6,12 @@ import {
   ClasesDistintasSinCruce,
   FechaDeAplicacionInvalida,
 } from './errores-de-aplicaciones.js';
-import { CobroSinSaldoAFavor, CruceInnecesario, SaldoAFavorInsuficiente } from './errores-de-saldos.js';
+import {
+  AnticipoReservado,
+  CobroSinSaldoAFavor,
+  CruceInnecesario,
+  SaldoAFavorInsuficiente,
+} from './errores-de-saldos.js';
 import type { AplicacionACargo } from './reparto-de-abono.js';
 
 /** Un recibo con lo que le queda a favor del cliente y lo que las reglas de saldo necesitan saber de él. */
@@ -30,6 +35,10 @@ export interface CobroConSaldo extends Pick<
   /** El recibo es parte de un pago de dos clases (se anula por grupo). */
   enGrupo: boolean;
   creadoPor: string | null;
+  /** La venta de la que nació el recibo, si nació de una. */
+  ventaId?: string | null;
+  /** El número del pedido sin entregar que reserva este anticipo; nulo si está libre. */
+  reservadoPara?: string | null;
 }
 
 /** Un recibo directo en efectivo, vigente y sin depositar: su efectivo está guardado, fuera de la caja y del banco. */
@@ -47,6 +56,7 @@ export const esCargoDeControl = (documento: Pick<DocumentoPorCobrar, 'origen'>):
  * entró dinero) o no le queda nada libre.
  */
 export function exigirCobroConSaldo(cobro: CobroConSaldo): void {
+  if (cobro.reservadoPara) throw new AnticipoReservado(cobro.reservadoPara);
   const sinDinero = cobro.estado !== 'vigente' || cobro.forma === 'cuenta_de_apertura';
   if (sinDinero || cobro.libreCentavos <= 0) {
     throw new CobroSinSaldoAFavor(cobro.numeroImpreso);

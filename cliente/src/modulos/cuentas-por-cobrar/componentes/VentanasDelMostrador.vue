@@ -4,6 +4,7 @@ import type { Credenciales, DatosDelCobro } from '../composables/usar-cobro';
 import type { DescuentoEnEdicion, LineaDelCarrito } from '../composables/edicion-de-venta';
 import type { MedioParaCobrar } from '../composables/edicion-de-cobro';
 import type { AccionAAutorizar } from '../servicios/autorizaciones.api';
+import type { PermisosDeVenta } from '../composables/ventas/condicion-de-venta';
 import VentanaDeAutorizacion from './VentanaDeAutorizacion.vue';
 import VentanaDeCobro from './VentanaDeCobro.vue';
 import VentanaDeDescuento from './VentanaDeDescuento.vue';
@@ -15,12 +16,15 @@ const props = defineProps<{
   medios: MedioParaCobrar[];
   motivoPedido: boolean;
   cobrando: boolean;
+  permisos: PermisosDeVenta;
+  problemaSinPedido: string | null;
   autorizacion: AccionAAutorizar | null;
   montoAutorizado: string;
   autorizando: boolean;
   erroresDeAutorizacion: Record<string, string>;
 }>();
 const cobroAbierto = defineModel<boolean>('cobroAbierto', { required: true });
+const esPedido = defineModel<boolean>('esPedido', { required: true });
 /** El producto de la línea cuyo descuento se edita. */
 const productoConDescuento = defineModel<string | null>('productoConDescuento', { required: true });
 const emit = defineEmits<{
@@ -42,11 +46,14 @@ function descontar(descuento: DescuentoEnEdicion | null): void {
 
 <template>
   <VentanaDeCobro
+    v-model:es-pedido="esPedido"
     :abierta="cobroAbierto"
     :total-en-centavos="totalEnCentavos"
     :medios="medios"
     :motivo-pedido="motivoPedido"
     :cobrando="cobrando"
+    :permisos="permisos"
+    :problema-sin-pedido="problemaSinPedido"
     @cobrar="emit('cobrar', $event)"
     @cerrar="cobroAbierto = false"
   />

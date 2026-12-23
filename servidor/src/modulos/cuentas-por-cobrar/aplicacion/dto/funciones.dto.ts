@@ -6,6 +6,8 @@ export interface FuncionesDto {
   credito: boolean;
   cartera: boolean;
   controlDeExistencias: boolean;
+  /** Solo en la respuesta al cambiarlas. */
+  avisos?: string[];
 }
 
 /** El conteo valuado de la mercadería, que se pide al apagar el control de existencias si la hay. */

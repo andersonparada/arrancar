@@ -103,6 +103,8 @@ export interface EntornoDelCobro {
   bancosActivo(operador: Operador): Promise<boolean>;
   /** Si el régimen del mes es el general (dato de Libro de compras); sin ese módulo, `false`. */
   regimenGeneral(operador: Operador, fecha: string): Promise<boolean>;
+  /** Si la empresa está inscrita en IVA: solo a ella se le habla de factura. */
+  inscrita(operador: Operador): Promise<boolean>;
 }
 
 export interface ConfiguracionDeCobros {

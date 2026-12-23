@@ -14,12 +14,20 @@ import type {
   NumeracionesParaVender,
   RepositorioDeVentas,
 } from '../../puertos/puertos-de-ventas.js';
+import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
 import type { LecturasDeInventarios, OrdenesDeInventarios } from '../../puertos/puertos-de-descarga.js';
 import type { OrdenesDeReclasificacion } from '../../puertos/puertos-de-reclasificacion.js';
+import type { DependenciasDeCarteraDeVenta } from './dependencias-de-cartera-de-venta.js';
+import type { ConsultasDeTurnos } from '../../puertos/puertos-de-turnos.js';
+import type { DependenciasDeDevolucionDeCaja } from '../devoluciones-de-caja/salida-por-devolucion.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 /** El recurso con que se auditan y se publican las ventas. */
 export const RECURSO_DE_VENTAS = 'cuentas-por-cobrar.ventas';
+
+/** Anular una venta además puede devolver dinero desde el turno de hoy. */
+export type DependenciasDeAnularVenta = DependenciasDeVentas &
+  DependenciasDeDevolucionDeCaja & { consultasDeTurnos: ConsultasDeTurnos };
 
 /** Lo que usan los casos de uso de las ventas. */
 export interface DependenciasDeVentas {
@@ -27,6 +35,8 @@ export interface DependenciasDeVentas {
   auditoria: Auditoria;
   publicadorDeEventos: PublicadorEventos;
   reloj: Reloj;
+  /** Nada se vende ni se entrega antes de la fecha de inicio. */
+  cargaInicial: CargaInicial;
   /** La hora exacta de la venta: la pone el servidor (S-24). */
   ahora: () => Date;
   correlativos: Correlativos;
@@ -50,4 +60,6 @@ export interface DependenciasDeVentas {
   inventarios: LecturasDeInventarios;
   /** La orden que reemplaza la salida de una venta anulada cuya mercadería no volvió (VCJ-4j). */
   reclasificacion: OrdenesDeReclasificacion;
+  /** La cartera de clientes: crédito, mixto y anticipos de pedidos. */
+  cartera: DependenciasDeCarteraDeVenta;
 }

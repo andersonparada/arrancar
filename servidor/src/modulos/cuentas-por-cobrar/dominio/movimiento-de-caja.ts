@@ -40,6 +40,8 @@ export interface PropiedadesDeMovimiento {
   /** La nota de Bancos que confirmó el depósito (VCJ-10); solo un depósito la lleva. */
   movimientoDeBancoId: string | null;
   movimientoRelacionadoId: string | null;
+  /** El pago de venta que esta devolución saca del turno de hoy. */
+  pagoDeVentaId?: string | null;
   claveDeIdempotencia: string | null;
   /** La huella de lo pedido con esa clave; hoy solo la llevan los pagos en caja. */
   hashDelContenido: string | null;
@@ -169,7 +171,8 @@ export class MovimientoDeCaja extends Entidad<MovimientoDeCajaId> {
   /**
    * Un movimiento se anula mientras su turno siga abierto (lo revisa el caso de uso). Un depósito o traslado no se
    * anula: se rechaza mientras está en tránsito. Lo que nació de otro movimiento (el reflejo de un traslado o su
-   * contramovimiento) tampoco se anula por separado, ni el pago de un cliente: se anula desde su recibo.
+   * contramovimiento) tampoco se anula por separado, ni el pago de un cliente: se anula desde su recibo. Una
+   * devolución nace al anular una venta o un recibo y ya no se deshace desde Caja.
    * @throws MovimientoYaAnulado, MovimientoNoSeAnula
    */
   anular(): void {
@@ -183,8 +186,25 @@ export class MovimientoDeCaja extends Entidad<MovimientoDeCajaId> {
     if (this.propiedades.tipo === 'abono_de_cartera') {
       throw new MovimientoNoSeAnula('El pago de un cliente se anula desde su recibo, no desde la caja.');
     }
+    if (this.propiedades.tipo === 'devolucion') {
+      throw new MovimientoNoSeAnula(
+        'Esta devolución nació al anular una venta o un recibo: no se anula aparte. Si el dinero no salió de la caja, registre de nuevo la venta o el pago del cliente.',
+      );
+    }
     if (this.propiedades.movimientoRelacionadoId) {
       throw new MovimientoNoSeAnula('Este movimiento nació de otro: no se anula por separado.');
+    }
+    this.propiedades = { ...this.propiedades, estado: 'anulada' };
+  }
+
+  /**
+   * El pago de un cliente se anula junto con su recibo, mientras su turno siga abierto (lo revisa el caso de uso).
+   * @throws MovimientoYaAnulado, MovimientoNoSeAnula si no es un pago de cliente.
+   */
+  anularDesdeElRecibo(): void {
+    if (this.propiedades.estado === 'anulada') throw new MovimientoYaAnulado();
+    if (this.propiedades.tipo !== 'abono_de_cartera') {
+      throw new MovimientoNoSeAnula('Solo el pago de un cliente se anula desde su recibo.');
     }
     this.propiedades = { ...this.propiedades, estado: 'anulada' };
   }

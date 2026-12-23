@@ -23,6 +23,7 @@ const reciboDto = (cobro: CobroConSaldo): ReciboConSaldoDto => ({
   pideSegundaPersona: cobro.forma === 'directo',
   efectivoPorDepositar: esEfectivoPorDepositar(cobro),
   libre: deCentavos(cobro.libreCentavos),
+  reservadoPara: cobro.reservadoPara ?? null,
 });
 
 const notaDto = ({ documento, saldoCentavos }: DocumentoConSaldo): NotaConSaldoDto => ({

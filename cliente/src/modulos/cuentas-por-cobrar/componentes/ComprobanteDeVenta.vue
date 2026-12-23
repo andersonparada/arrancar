@@ -7,7 +7,13 @@ import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { usarPapelImpreso } from '@/modulos/core/composables/usar-papel-impreso';
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearFechaHora, formatearMonto } from '@/modulos/core/utilidades/formato';
-import { atendio, LEYENDA_DE_CONTROL, textoDelComprobante } from '../composables/comprobante-de-venta';
+import {
+  atendio,
+  clienteDelComprobante,
+  LEYENDA_DE_CONTROL,
+  marcasDeLaVenta,
+  textoDelComprobante,
+} from '../composables/comprobante-de-venta';
 import type { Venta } from '../servicios/ventas.api';
 
 /**
@@ -32,9 +38,8 @@ usarPapelImpreso(() => PAPEL[props.plantilla]);
 
 const anulada = computed(() => props.venta.estado === 'anulada');
 const lineasDelDetalle = computed(() => props.venta.lineas.filter((linea) => linea.lineaDeComboId === null));
-const pagosVigentes = computed(() => props.venta.pagos.filter((pago) => pago.vigente));
 const vuelto = computed(() =>
-  centavosATexto(pagosVigentes.value.reduce((suma, pago) => suma + (aCentavos(pago.vuelto ?? '0') ?? 0), 0)),
+  centavosATexto(props.venta.pagos.reduce((suma, pago) => suma + (aCentavos(pago.vuelto ?? '0') ?? 0), 0)),
 );
 const ancho = computed(() => (props.plantilla === 'media_carta' ? 'max-w-xl' : 'max-w-sm'));
 
@@ -65,6 +70,8 @@ async function compartir(): Promise<void> {
         <p class="text-base font-bold">{{ empresa }}</p>
         <p class="font-semibold">{{ titulo }} No. {{ venta.numeroImpreso ?? venta.numero }}</p>
         <p class="text-xs">{{ formatearFechaHora(venta.vendidaEn) }} · {{ atendio(venta) }}</p>
+        <p v-if="clienteDelComprobante(venta)" class="break-words">{{ clienteDelComprobante(venta) }}</p>
+        <p v-for="marca in marcasDeLaVenta(venta)" :key="marca" class="font-semibold">{{ marca }}</p>
         <p v-if="reimpresion" class="font-semibold uppercase">Reimpresión</p>
         <InsigniaBase v-if="anulada" tono="rojo" class="print:border print:border-black">ANULADO</InsigniaBase>
       </header>
@@ -88,7 +95,7 @@ async function compartir(): Promise<void> {
           <dt>Total</dt>
           <dd class="tabular-nums">{{ formatearMonto(venta.total) }}</dd>
         </div>
-        <div v-for="pago in pagosVigentes" :key="pago.id" class="flex justify-between text-xs">
+        <div v-for="pago in venta.pagos" :key="pago.id" class="flex justify-between text-xs">
           <dt>{{ pago.medio }}{{ pago.recibido ? ` (recibido ${formatearMonto(pago.recibido)})` : '' }}</dt>
           <dd class="tabular-nums">{{ formatearMonto(pago.monto) }}</dd>
         </div>

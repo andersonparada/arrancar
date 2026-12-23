@@ -50,6 +50,32 @@ function efectivoRecibido(pedido: PagoPedido, medio: PropiedadesDeMedioDePago, m
 }
 
 /**
+ * Revisa cada pago: medio activo con sus datos y monto mayor que cero.
+ * @throws VentaInvalida si un pago no cumple sus reglas.
+ */
+export function revisarCadaPago(
+  pagos: readonly PagoPedido[],
+  medios: ReadonlyMap<string, PropiedadesDeMedioDePago>,
+): PagoCalculado[] {
+  return pagos.map((pedido) => {
+    const medio = medios.get(pedido.medioId);
+    if (!medio?.activo) throw new VentaInvalida('Un medio de pago no existe o está inactivo.');
+    const monto = montoEnCentavos(pedido.monto, 'Monto');
+    if (monto <= 0) throw new VentaInvalida('Cada pago es mayor que cero.');
+    return {
+      medioId: pedido.medioId,
+      monto: deCentavos(monto),
+      ...efectivoRecibido(pedido, medio, monto),
+      ...datosDeReferencia(pedido, medio),
+    };
+  });
+}
+
+/** Lo que suman los pagos revisados, en centavos. */
+export const sumaDePagos = (pagos: readonly Pick<PagoCalculado, 'monto'>[]): number =>
+  pagos.reduce((suma, pago) => suma + montoEnCentavos(pago.monto, 'Monto'), 0);
+
+/**
  * Revisa los pagos de una venta de contado: cada medio activo con sus datos, y la suma exactamente igual al total.
  * @throws VentaInvalida si un pago no cumple sus reglas, o PagoNoCuadra si la suma no es el total.
  */
@@ -58,20 +84,7 @@ export function revisarPagos(
   medios: ReadonlyMap<string, PropiedadesDeMedioDePago>,
 ): PagoCalculado[] {
   if (pagos.length === 0) throw new PagoNoCuadra('Una venta de contado lleva al menos un pago.');
-  let suma = 0;
-  const revisados = pagos.map((pedido) => {
-    const medio = medios.get(pedido.medioId);
-    if (!medio?.activo) throw new VentaInvalida('Un medio de pago no existe o está inactivo.');
-    const monto = montoEnCentavos(pedido.monto, 'Monto');
-    if (monto <= 0) throw new VentaInvalida('Cada pago es mayor que cero.');
-    suma += monto;
-    return {
-      medioId: pedido.medioId,
-      monto: deCentavos(monto),
-      ...efectivoRecibido(pedido, medio, monto),
-      ...datosDeReferencia(pedido, medio),
-    };
-  });
-  if (suma !== totalEnCentavos) throw new PagoNoCuadra('Lo pagado no es el total de la venta.');
+  const revisados = revisarCadaPago(pagos, medios);
+  if (sumaDePagos(revisados) !== totalEnCentavos) throw new PagoNoCuadra('Lo pagado no es el total de la venta.');
   return revisados;
 }

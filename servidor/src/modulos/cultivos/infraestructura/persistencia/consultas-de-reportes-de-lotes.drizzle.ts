@@ -45,14 +45,14 @@ const salidasSinDocumento = (filtro: FiltroDeReporte) => sql`
 
 const ventasDeControlSinRegularizar = (filtro: FiltroDeReporte) => sql`
   with ${periodoDe(filtro)}, ${CON_LOTES}
-  select v.fecha::text as fecha, coalesce(v.numero_impreso, v.numero::text) as numero, v.nombre_del_cliente as cliente,
-         v.total::text as total, coalesce(v.motivo_de_control, '') as motivo, (p.hasta - v.fecha)::text as dias
+  select v.fecha_de_entrega::text as fecha, coalesce(v.numero_impreso, v.numero::text) as numero, v.nombre_del_cliente as cliente,
+         v.total::text as total, coalesce(v.motivo_de_control, '') as motivo, (p.hasta - v.fecha_de_entrega)::text as dias
     from cuentas_por_cobrar.ventas v cross join p
-   where v.clase = 'control' and v.estado = 'vigente' and v.fecha < p.hasta and v.fecha >= p.desde
+   where v.clase = 'control' and v.estado = 'vigente' and v.fecha_de_entrega < p.hasta and v.fecha_de_entrega >= p.desde
      and exists (select 1 from mov_p m where m.documento_id = v.documento_de_inventario_id)
      and not exists (select 1 from cuentas_por_cobrar.regularizacion_ventas rv
                       where rv.venta_id = v.id and rv.vigente)
-   order by v.fecha, v.numero`;
+   order by v.fecha_de_entrega, v.numero`;
 
 /** Los ciclos que siguen abiertos a `hasta` con ventas de sus lotes en el período: su costo provisional ya salió. */
 const ciclosAbiertosConCosechaVendida = (filtro: FiltroDeReporte) => sql`

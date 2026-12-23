@@ -1,5 +1,6 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import type { PagoDeVentaEnEvento } from '../../../../core/contratos/cuentas-por-cobrar-ventas.contratos.js';
 import { VentaRegistrada } from '../../../dominio/eventos-de-ventas.js';
 import { RECURSO_DE_VENTAS } from './dependencias-de-ventas.js';
 import type { VentaPreparada } from './venta-preparada.js';
@@ -19,6 +20,18 @@ export async function auditarLoExcepcional(auditoria: Auditoria, guardada: Venta
   await auditarRetrofecha(auditoria, guardada);
   await auditarCobroDirecto(auditoria, guardada);
   await auditarDescuento(auditoria, guardada);
+  await auditarLimiteExcedido(auditoria, guardada);
+}
+
+async function auditarLimiteExcedido(auditoria: Auditoria, { ventaId, preparada }: VentaGuardada) {
+  if (!preparada.limiteExcedido) return;
+  await auditoria.registrar({
+    recurso: RECURSO_DE_VENTAS,
+    registroId: ventaId,
+    accion: 'ajustar',
+    motivo: 'Venta sobre el límite de crédito del cliente',
+    anterior: preparada.limiteExcedido,
+  });
 }
 
 async function auditarRetrofecha(auditoria: Auditoria, { ventaId, preparada }: VentaGuardada) {
@@ -79,23 +92,28 @@ const lineasDelEvento = ({ calculo }: VentaPreparada) =>
     esComponenteDeCombo: linea.ordenDelCombo !== null,
   }));
 
+/** Lo que la venta ya guardada añade a lo preparado. */
+interface LoGuardado {
+  fiscal: { regimenIva: string | null; regimenIsr: string | null };
+  cargoId: string | null;
+  pagos: PagoDeVentaEnEvento[];
+}
+
 /** El evento que Contabilidad y los demás escuchan: dinero en centavos. */
-export function eventoDeVentaRegistrada({ ventaId, empresaId, preparada }: VentaGuardada): VentaRegistrada {
-  const { calculo, forma, cliente, motivo } = preparada;
+export function eventoDeVentaRegistrada(
+  { ventaId, empresaId, preparada }: VentaGuardada,
+  { fiscal, cargoId, pagos }: LoGuardado,
+): VentaRegistrada {
+  const { calculo, forma, cliente, motivo, condicion, entrega, inscrita } = preparada;
   return new VentaRegistrada({
-    empresaId,
-    fecha: preparada.fecha.fecha,
-    ventaId,
-    clase: 'control',
-    formaId: forma.id.valor,
-    condicion: 'contado',
-    entrega: 'entregada',
-    clienteId: cliente.id,
+    ...{ empresaId, fecha: preparada.fecha.fecha, ventaId, clase: 'control', formaId: forma.id.valor },
+    ...{ condicion, entrega, clienteId: cliente.id, cargoId },
     totalCentavos: calculo.totalEnCentavos,
     descuentoCentavos: calculo.descuentoEnCentavos,
-    inscrita: preparada.inscrita,
+    inscrita,
     motivoDeControl: motivo.motivo,
+    ...fiscal,
     lineas: lineasDelEvento(preparada),
-    pagos: preparada.pagos.map((pago) => ({ medioId: pago.medioId, montoCentavos: aCentavos(pago.monto) })),
+    pagos,
   });
 }

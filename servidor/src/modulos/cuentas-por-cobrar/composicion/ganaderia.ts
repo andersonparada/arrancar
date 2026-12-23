@@ -24,6 +24,8 @@ function ventasConEseNumero({ numero, fecha }: { numero: string; fecha: string }
         or(eq(ventas.numeroImpreso, numero), eq(ventas.numero, correlativo)),
         eq(ventas.fecha, fecha),
         eq(ventas.estado, 'vigente'),
+        // Un pedido no se liga a una venta de ganado hasta entregarlo.
+        eq(ventas.entrega, 'entregada'),
       ),
     )
     .limit(2);

@@ -7680,6 +7680,17 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   «Vender sin control de existencia» en lote y «Vincular a un artículo»; bodega de la caja directa (nota «VCJ-4i: pantallas» en
   `diseno-ventas-y-caja.md` §24.5). Pendiente del servidor: aviso `usuario_sin_bodega_de_la_caja` al asignar y la ruta del mostrador para
   quien solo tiene `ventas.crear`.
+- **2026-12-22 — VCJ-8 (Ventas y cobros, servidor).** Venta al crédito y mixta con límite de crédito, pedidos con anticipo y
+  su entrega, anulación de una venta fiada y de recibos de caja por grupo, clientes y crédito en el mostrador, y huella del
+  contenido en los movimientos de caja. Sin migraciones. Rutas, decisiones y pendientes en `diseno-ventas-y-caja.md`
+  («VCJ-8: servidor», §24.5). Faltan las pantallas.
+- **2026-12-22 — VCJ-8 (Ventas y cobros, pantallas).** Cliente, crédito, mixto y pedido en la ventana de cobro; pedidos por entregar y
+  su entrega; recibos de la venta y anulación del pago; abono a lo más viejo por omisión (`diseno-ventas-y-caja.md` §24.5, «VCJ-8: pantallas»).
+- **2026-12-23 — VCJ-8, correcciones de la revisión de Opus.** Respuesta del representante del usuario aplicada: se anula una venta
+  de un turno cerrado (la plata sale como devolución del turno de hoy, con `aceptar_devolucion`); la venta directa sigue §24.3; la
+  entrega toma el régimen, la inscripción y el motivo de ese día (`ventas.fecha_de_entrega`, que usan Cultivos y VCJ-7); el anticipo
+  de un pedido queda reservado; eventos y auditoría completos; migración `0022`. Quedan VCJ-8a y VCJ-8b
+  (`diseno-ventas-y-caja.md` §24.5).
 - **2026-12-22 — VCJ-4i, correcciones de la revisión.** Lote vencido: no se preselecciona ni se vende (`lote_vencido`). Anular sin que
   vuelva la mercadería pide la causa concreta y avisa que la salida por venta sigue en Inventarios hasta **VCJ-4j** (nuevo; antes de la
   primera empresa en producción). Se corrigió la devolución de quien no ve la bodega (`usuario_sin_bodega_de_la_caja`). Respuesta del
@@ -7884,3 +7895,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   del primer cliente que use Cultivos, Inventarios y Contabilidad. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-CT-c:
   respuesta del representante a la revisión».
 - **2026-12-23 — PL-MIN27 (Planilla):** cargados los salarios mínimos de 2027 (Acuerdo Gubernativo 244-2026), pendientes de cotejar con el DCA. Un período que cruza el año se compara con una sola cifra (PL-DIA). Detalle en `docs/modulos/diseno-planilla.md` §39.
+- **2026-12-23 — VCJ-8, segunda revisión:** la devolución de una anulación no se anula desde Caja, la entrega de un mixto no propone cobro, la ficha dice qué pasó con el dinero, la venta directa autoriza lo recibido y la migración (`0019`) suma restricciones; visto bueno de `seguridad` a la política de la venta directa.
+- **2026-12-23 — VCJ-8:** cobrar un pedido en la venta directa pide `ventas.vender-sin-turno`; entregarlo sin recibir dinero, no.
+- **2026-12-23 — VCJ-8, tercera revisión:** no se registran ventas entregadas ni anticipos anteriores a la fecha de inicio; los eventos de venta llevan cliente y cargo; se completan las pruebas de anulación, anticipo reservado y venta directa.
+- **2026-12-23 — VCJ-8:** el superacceso no registra ventas ni entrega pedidos (`superacceso_no_vende`); SOP-1 revisa lo demás que mueve dinero.

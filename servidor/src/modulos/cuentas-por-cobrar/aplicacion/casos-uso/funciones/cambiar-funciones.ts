@@ -98,7 +98,7 @@ export class CambiarFunciones extends CasoDeUsoConFuncion<
     const constancias = await this.dejarConstancias({ operador, solicitud, cambios, autorizante }, revision.pideConteo);
     await funciones.guardar(despues);
     await this.auditar({ operador, solicitud, antes, cambios, constancias });
-    return despues;
+    return revision.avisos.length > 0 ? { ...despues, avisos: revision.avisos } : despues;
   }
 
   private async autorizante(

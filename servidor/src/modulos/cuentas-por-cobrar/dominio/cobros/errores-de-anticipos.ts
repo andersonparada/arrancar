@@ -55,7 +55,7 @@ export class AnticipoSinFactura extends ReglaDeNegocioInfringida {
 
   constructor() {
     super(
-      'Su empresa pide facturar los anticipos por bienes antes de cobrarlos: registre primero la factura y cobre sobre ella.',
+      'Su empresa pide factura para recibir el anticipo de un bien. Emítala primero o tome el pedido sin anticipo.',
     );
   }
 }

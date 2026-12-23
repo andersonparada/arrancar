@@ -38,8 +38,10 @@ function columnasDelAnticipo(anticipo: CobroNuevo['anticipo']) {
 }
 
 /** Las columnas de la caja: solo un pago en caja las lleva. */
-const columnasDeCaja = (caja: CobroNuevo['caja']) =>
-  caja ? { ...caja, tipoDeMovimientoDeCaja: 'abono_de_cartera' } : {};
+const columnasDeCaja = (caja: CobroNuevo['caja']) => {
+  if (!caja) return {};
+  return 'movimientoDeCajaId' in caja ? { ...caja, tipoDeMovimientoDeCaja: 'abono_de_cartera' } : caja;
+};
 
 const textoONulo = (centavos: number | null): string | null => (centavos === null ? null : deCentavos(centavos));
 

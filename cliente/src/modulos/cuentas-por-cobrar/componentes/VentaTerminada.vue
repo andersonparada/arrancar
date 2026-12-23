@@ -3,6 +3,7 @@ import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import type { FormaDelMostrador } from '../servicios/mostrador.api';
 import type { Venta } from '../servicios/ventas.api';
+import AvisosDelCobro from './cobros/AvisosDelCobro.vue';
 import ComprobanteDeVenta from './ComprobanteDeVenta.vue';
 
 /** La venta recién registrada en el mostrador: su comprobante y a dónde seguir. */
@@ -11,6 +12,7 @@ defineEmits<{ nueva: [] }>();
 </script>
 
 <template>
+  <AvisosDelCobro class="print:hidden" :avisos="venta.avisos ?? []" />
   <ComprobanteDeVenta
     :venta="venta"
     :empresa="empresa"
@@ -20,6 +22,14 @@ defineEmits<{ nueva: [] }>();
   >
     <template #acciones>
       <BotonBase @click="$emit('nueva')">Nueva venta</BotonBase>
+      <RouterLink
+        v-if="venta.recibos?.length"
+        v-permiso="'cuentas-por-cobrar.ventas.ver'"
+        class="inline-flex items-center rounded-lg px-4 py-2.5 text-sm font-medium ring-1 ring-tierra-200 dark:ring-tierra-700"
+        :to="{ name: 'cuentas-por-cobrar.venta.recibos', params: { ventaId: venta.id } }"
+      >
+        Imprimir {{ venta.recibos.length > 1 ? 'los recibos' : 'el recibo' }} de pago
+      </RouterLink>
       <RouterLink
         v-permiso="'cuentas-por-cobrar.ventas.ver'"
         class="inline-flex items-center rounded-lg px-4 py-2.5 text-sm font-medium ring-1 ring-tierra-200 dark:ring-tierra-700"

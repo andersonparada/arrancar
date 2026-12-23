@@ -1,7 +1,8 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 
 /** Las acciones que el mostrador pide autorizar a otra persona. */
-export type AccionAAutorizar = 'descuento' | 'anular_venta' | 'cobro_directo_sobre_tope';
+export type AccionAAutorizar =
+  'descuento' | 'anular_venta' | 'anular_recibo' | 'exceder_limite' | 'cobro_directo_sobre_tope' | 'aceptar_devolucion';
 
 export interface SolicitudDeAutorizacion {
   cajaId: string;

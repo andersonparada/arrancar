@@ -36,9 +36,9 @@ beforeAll(async () => {
   x = await armarEscenarioDeMargen(entorno, 'Margen tras el cierre');
 });
 
-/** Ciclo con Q1,000 cargados antes de la cosecha de 100; devuelve el lote. */
-async function cosechado(costo = '1000') {
-  const caso = await nuevoCaso(x);
+/** Ciclo con Q1,000 cargados antes de la cosecha de 100, con su precio de venta si importa; devuelve el lote. */
+async function cosechado(costo = '1000', precio?: string) {
+  const caso = await nuevoCaso(x, precio ? [{ papel: 'principal', precio }] : undefined);
   await gastar(x, caso, { monto: costo });
   const [loteId] = await cosechar(x, caso);
   return { caso, lote: { articuloId: caso.articulos[0]!, loteId: loteId! } };
@@ -243,10 +243,8 @@ describe('períodos', () => {
   });
 
   it('un cierre que solo deja deterioro también lleva la marca en el período siguiente a la venta', async () => {
-    const caso = await nuevoCaso(x, [{ papel: 'principal', precio: '10.00' }]);
-    await gastar(x, caso, { monto: '1000' });
-    const [loteId] = await cosechar(x, caso);
-    await vender(x, { articuloId: caso.articulos[0]!, loteId: loteId!, cantidad: '100', ingreso: '2000.00' });
+    const { caso, lote } = await cosechado('1000', '10.00');
+    await vender(x, { ...lote, cantidad: '100', ingreso: '2000.00' });
     await subirYCerrar(caso);
 
     expect(await filaDe(x, caso, { desde: '2026-11-01' })).toMatchObject({
@@ -277,26 +275,19 @@ describe('por parcela y valor neto', () => {
   });
 
   it('el exceso sobre el valor neto realizable sale en deterioro, no en el ajuste', async () => {
-    const caso = await nuevoCaso(x, [{ papel: 'principal', precio: '12.00' }]);
-    await gastar(x, caso, { monto: '1000' });
-    const [loteId] = await cosechar(x, caso);
-    await vender(x, { articuloId: caso.articulos[0]!, loteId: loteId!, cantidad: '100', ingreso: '2000.00' });
+    const { caso, lote } = await cosechado('1000', '12.00');
+    await vender(x, { ...lote, cantidad: '100', ingreso: '2000.00' });
 
     await subirYCerrar(caso);
 
     expect(await filaDe(x, caso)).toMatchObject({
-      ajusteVendido: '200.00',
-      deterioroVendido: '300.00',
-      deterioroOtros: '0.00',
-      margen: '500.00',
+      ...{ ajusteVendido: '200.00', deterioroVendido: '300.00', deterioroOtros: '0.00', margen: '500.00' },
     });
   });
 
   it('vendida la mitad, su parte del deterioro resta el margen de la parcela y el resto va aparte', async () => {
-    const caso = await nuevoCaso(x, [{ papel: 'principal', precio: '12.00' }]);
-    await gastar(x, caso, { monto: '1000' });
-    const [loteId] = await cosechar(x, caso);
-    await vender(x, { articuloId: caso.articulos[0]!, loteId: loteId!, cantidad: '50', ingreso: '1000.00' });
+    const { caso, lote } = await cosechado('1000', '12.00');
+    await vender(x, { ...lote, cantidad: '50', ingreso: '1000.00' });
 
     await subirYCerrar(caso);
 

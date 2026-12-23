@@ -10,6 +10,15 @@ export class CobroSinSaldoAFavor extends ReglaDeNegocioInfringida {
   }
 }
 
+/** El anticipo de un pedido sin entregar queda reservado para él: no se aplica, no se cruza ni se devuelve. */
+export class AnticipoReservado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'anticipo_reservado';
+
+  constructor(numeroDelPedido: string) {
+    super(`Ese dinero es el anticipo del pedido ${numeroDelPedido}: se libera al entregarlo o al anularlo.`);
+  }
+}
+
 export class SaldoAFavorInsuficiente extends ReglaDeNegocioInfringida {
   readonly codigo = 'saldo_a_favor_insuficiente';
 
@@ -49,9 +58,7 @@ export class CobroDeCaja extends ReglaDeNegocioInfringida {
   readonly codigo = 'cobro_de_caja';
 
   constructor() {
-    super(
-      'Ese cobro entró por la caja y todavía no se puede anular. Puede quitar lo que pagó o devolver lo que sobró.',
-    );
+    super('Ese cobro entró por la caja: se anula desde su recibo.');
   }
 }
 

@@ -91,6 +91,8 @@ declare module '../eventos/bus-eventos.js' {
       fecha: string;
       montoCentavos: number;
       movimientoId: string | null;
+      /** La venta de la que nace el recibo (§13.3); ausente o nulo en un cobro suelto. */
+      ventaId?: string | null;
       destinoDelDinero: DestinoDelDineroDeUnCobro;
       aplicaciones: AplicacionDeCobroRegistrada[];
       retenciones: RetencionDeCobroRegistrada[];
@@ -107,6 +109,15 @@ declare module '../eventos/bus-eventos.js' {
       clienteId: string;
       montoCentavos: number;
       fechaDeAnulacion: string;
+      /** La venta de la que nació el recibo; nulo en un cobro suelto. */
+      ventaId: string | null;
+      /** Lo que se revierte: con qué se recibió, dónde quedó, qué abonaba y lo que seguía a favor. */
+      medio: string | null;
+      destinoDelDinero: DestinoDelDineroDeUnCobro;
+      aplicaciones: AplicacionDeCobroRegistrada[];
+      retenciones: RetencionDeCobroRegistrada[];
+      saldoAFavorCentavos: number;
+      esAnticipo: boolean;
     };
     'cuentas-por-cobrar.documento_ingresado_sin_auxiliar': DocumentoIngresadoSinAuxiliarRegistrado;
     'cuentas-por-cobrar.saldo_a_favor_aplicado': MovimientoDeSaldoAFavor;

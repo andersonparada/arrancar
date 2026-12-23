@@ -189,7 +189,7 @@ describe('pedir la autorización de otra persona', () => {
       pedir({ accion: 'regalar' }),
       pedir({ hashDeOperacion: 'abc' }),
       pedir({ monto: '1.234' }),
-      pedir({ accion: 'aceptar_devolucion' }),
+      pedir({ accion: 'aceptar_otra_cosa' }),
     ]);
 
     expect(respuestas.map((r) => r.estado)).toEqual([400, 400, 400, 400]);

@@ -125,3 +125,13 @@ describe('qué cobros se anulan', () => {
     expect(anular({ forma: 'directo', fecha: '2026-03-20' })).not.toThrow();
   });
 });
+
+describe('anticipo reservado', () => {
+  it('el anticipo de un pedido sin entregar no se usa para otra cosa', () => {
+    const saldos = new SaldosDeCobrosEnMemoria();
+
+    expect(() => exigirCobroConSaldo(saldos.sembrar({ reservadoPara: 'CV-000001' }))).toThrow(
+      codigo('anticipo_reservado'),
+    );
+  });
+});

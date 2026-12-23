@@ -155,6 +155,13 @@
       "when": 1798045602008,
       "tag": "0021_cxc_1s_origen_sin_auxiliar",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798048824519,
+      "tag": "0022_vcj_8_venta_del_recibo_y_entrega",
+      "breakpoints": true
     }
   ]
 }
