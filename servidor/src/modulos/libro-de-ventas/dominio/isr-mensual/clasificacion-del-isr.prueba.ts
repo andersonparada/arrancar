@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { configuracionPorOmision } from '../../pruebas/dobles-de-retenciones.soporte.js';
-import { AVISO_DE_POSIBLE_PAGO_DOBLE, AVISO_DE_RETENCION_SIN_CONSTANCIA, avisosDelIsr } from './avisos-del-isr.js';
+import {
+  AVISO_DE_FALTA_PAGAR,
+  AVISO_DE_POSIBLE_PAGO_DOBLE,
+  AVISO_DE_RETENCION_SIN_CONSTANCIA,
+  avisosDelIsr,
+} from './avisos-del-isr.js';
 import {
   isrMensualDelPeriodo,
   type DocumentoParaElIsr,
@@ -145,5 +150,15 @@ describe('avisos del ISR mensual', () => {
     const { filas } = calcular([f], [[f.id, 'con_constancia']]);
 
     expect(avisosDelIsr({ filas, mesCerrado: true, pagado: null })).toEqual([]);
+  });
+
+  it('avisa que falta pagar si lo que contaba con retención ahora es de pago directo, en un mes pagado', () => {
+    const filas = [
+      { documentoId: 'a', clasificacion: 'pago_directo' as const, retencion: null, base: 100 },
+    ] as unknown as Parameters<typeof avisosDelIsr>[0]['filas'];
+    const pagado = [{ documentoId: 'a', clasificacion: 'sujeta_a_retencion' as const }];
+
+    expect(avisosDelIsr({ filas, mesCerrado: false, pagado })).toEqual([AVISO_DE_FALTA_PAGAR]);
+    expect(avisosDelIsr({ filas, mesCerrado: false, pagado: null })).toEqual([]);
   });
 });

@@ -52,7 +52,9 @@ describe('rechazar un cheque depositado', () => {
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
     expect(respuesta.cuerpo).toMatchObject({ estado: 'rechazado', aplicado: '0.00', retenido: retenido });
-    expect(respuesta.cuerpo.avisos).toEqual(['Las retenciones del recibo se mantienen: el cliente debe solo el neto.']);
+    expect(respuesta.cuerpo.avisos).toEqual([
+      'Las retenciones se mantienen: el cliente debe solo el neto. Si no le va a retener, quítelas en la ficha de este recibo.',
+    ]);
     expect((await e.documento(factura.id)).saldo).toBe(neto);
     expect(Number(await saldoDe(e.propietario, e.cuentaBancariaId))).toBe(saldoConElCheque - Number(neto));
 

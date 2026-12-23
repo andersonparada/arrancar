@@ -1,6 +1,9 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
+import type { RepositorioDeAjustes } from '../../puertos/puertos-de-ajustes.js';
+import type { RepositorioDeAnulacionDeCobros } from '../../puertos/puertos-de-anulacion.js';
+import type { RepositorioDeCruces } from '../../puertos/puertos-de-saldo-a-favor.js';
 import type { LibroDeVentasProcesado } from '../../puertos/puertos-de-aplicaciones.js';
 import type { ConsultasDeCobros, EntornoDelCobro } from '../../puertos/puertos-de-cobros.js';
 import type { MovimientosDeDocumentos, RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
@@ -16,7 +19,10 @@ export interface DependenciasDeRechazar {
   rechazos: RepositorioDeRechazos;
   lecturas: ConsultasDeCobros;
   documentos: RepositorioDeDocumentos;
-  movimientos: Pick<MovimientosDeDocumentos, 'tieneMovimientosVigentes'>;
+  movimientos: MovimientosDeDocumentos;
+  anulaciones: Pick<RepositorioDeAnulacionDeCobros, 'aplicacionesVigentes'>;
+  ajustes: RepositorioDeAjustes;
+  cruces: RepositorioDeCruces;
   banco: BancoDelRechazo;
   libro: LibroDeVentasProcesado;
   entorno: Pick<EntornoDelCobro, 'bancosActivo'>;

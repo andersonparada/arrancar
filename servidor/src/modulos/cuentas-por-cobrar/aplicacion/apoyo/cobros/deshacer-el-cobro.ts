@@ -7,7 +7,7 @@ import { datosDeCobroDto } from '../../dto/cobro.dto.js';
 import type { LineaPorAnular, RetencionPorDevolver } from '../../puertos/puertos-de-anulacion.js';
 import type { AjusteDeSaldo } from '../../../dominio/ajuste-de-saldo.js';
 import { anularElAjuste } from '../ajustes/anular-el-ajuste.js';
-import { RECURSO_DE_CRUCES } from '../saldo-a-favor/dependencias-de-saldo-a-favor.js';
+import { anularElCruce } from '../saldo-a-favor/anular-el-cruce.js';
 import { soltarCargo } from '../saldo-a-favor/soltar-cargo.js';
 import { RECURSO_DE_COBROS } from './dependencias-de-cobros.js';
 import type { DependenciasDeAnularCobro } from './dependencias-de-anulacion.js';
@@ -105,19 +105,8 @@ export class DeshacerElCobro {
   }
 
   private async anularCruces(operador: Operador, motivo: string, colgado: LoQueColgaDelCobro): Promise<void> {
-    const { cruces, auditoria } = this.dependencias;
     for (const { cruceId } of colgado.aplicaciones) {
-      const cruce = cruceId ? await cruces.buscar(cruceId) : null;
-      if (cruce?.estado !== 'vigente') continue;
-      const { montoCentavos, ...datos } = cruce;
-      await auditoria.registrar({
-        recurso: RECURSO_DE_CRUCES,
-        registroId: cruce.id,
-        accion: 'anular',
-        anterior: { ...datos, monto: deCentavos(montoCentavos) },
-        motivo,
-      });
-      await cruces.anular(cruce.id, { anuladoPor: operador.usuarioId, motivo });
+      if (cruceId) await anularElCruce(this.dependencias, operador, { cruceId, motivo });
     }
   }
 

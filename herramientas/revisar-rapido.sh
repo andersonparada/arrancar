@@ -30,21 +30,36 @@ fi
 arbol=$(arbol_de_trabajo)
 contenido() { git rev-parse "$1:$2" "$1:package.json" "$1:package-lock.json" | tr '\n' ' '; }
 
+# TypeScript 7 (compilador nativo) revisa el servidor en 12 segundos y 3 GB; el 5.9 tarda hasta 3 minutos y pide 4.2 GB. Vive
+# aparte, en herramientas/tipos, porque el 5.9 manda al construir y en la revisión completa, y vue-tsc todavía lo necesita.
+principal=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
+nativo=$principal/herramientas/tipos/node_modules/.bin/tsc
+if [ ! -x "$nativo" ] && [ -f "$principal/herramientas/tipos/package-lock.json" ]; then
+  npm ci --silent --ignore-scripts --no-audit --no-fund --workspaces=false --prefix "$principal/herramientas/tipos" || true
+fi
+
 # Los proyectos no se importan entre sí. Si la rama no tocó uno, sus tipos son los de `main`, ya revisados; y si no cambió
 # desde su última revisión en verde, repetirla daría lo mismo.
-revisar_tipos() { # <proyecto> <tsc | vue-tsc> <memoria libre que pide, en MB>
-  local ahora verde=$cache/$1.verde
-  ahora=$(contenido "$arbol" "$1")
-  if [ "$ahora" = "$(contenido "$base" "$1")" ]; then
-    echo "Tipos de $1: esta rama no lo cambia"
+revisar_tipos() { # <proyecto> <memoria libre que pide, en MB> <compilador...>
+  local proyecto=$1 memoria=$2 ahora verde=$cache/$1.verde
+  shift 2
+  ahora=$(contenido "$arbol" "$proyecto")
+  if [ "$ahora" = "$(contenido "$base" "$proyecto")" ]; then
+    echo "Tipos de $proyecto: esta rama no lo cambia"
   elif [ "$ahora" = "$(cat "$verde" 2>/dev/null)" ]; then
-    echo "Tipos de $1: sin cambios desde su última revisión en verde"
+    echo "Tipos de $proyecto: sin cambios desde su última revisión en verde"
   else
-    MEMORIA_LIBRE_MB=$3 bash herramientas/con-memoria.sh npx "$2" --noEmit -p "$1" --incremental --tsBuildInfoFile "$cache/$1.tsbuildinfo"
+    MEMORIA_LIBRE_MB=$memoria bash herramientas/con-memoria.sh \
+      "$@" --noEmit -p "$proyecto" --incremental --tsBuildInfoFile "$cache/$proyecto-$(basename "$2").tsbuildinfo"
     echo "$ahora" >"$verde"
   fi
 }
-revisar_tipos servidor tsc 5500
-revisar_tipos cliente vue-tsc 3500
-revisar_tipos generador tsc 1000
+if [ -x "$nativo" ]; then
+  revisar_tipos servidor 4300 env "$nativo"
+  revisar_tipos generador 1000 env "$nativo"
+else
+  revisar_tipos servidor 5500 npx tsc
+  revisar_tipos generador 1000 npx tsc
+fi
+revisar_tipos cliente 4500 npx vue-tsc
 echo "Revisión rápida en verde"

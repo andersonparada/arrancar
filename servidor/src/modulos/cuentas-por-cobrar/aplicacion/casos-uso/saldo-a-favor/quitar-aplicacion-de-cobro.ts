@@ -9,9 +9,9 @@ import { SaldoAFavorDesaplicado } from '../../../dominio/eventos-de-saldo.js';
 import { anularElAjuste } from '../../apoyo/ajustes/anular-el-ajuste.js';
 import {
   RECURSO_DE_APLICACIONES_DE_COBROS,
-  RECURSO_DE_CRUCES,
   type DependenciasDeSaldoAFavor,
 } from '../../apoyo/saldo-a-favor/dependencias-de-saldo-a-favor.js';
+import { anularElCruce } from '../../apoyo/saldo-a-favor/anular-el-cruce.js';
 import { soltarCargo } from '../../apoyo/saldo-a-favor/soltar-cargo.js';
 import type { AplicacionDeSaldo } from '../../puertos/puertos-de-saldo-a-favor.js';
 import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
@@ -74,7 +74,7 @@ export class QuitarAplicacionDeCobro extends CasoDeUsoConFuncion<PeticionParaQui
   private async deshacerLoLigado(operador: Operador, retiro: Retiro): Promise<EventoDominio[]> {
     const { aplicacion, motivo } = retiro;
     const { ajustes, reloj } = this.dependencias;
-    if (aplicacion.cruceId) await this.anularElCruce(operador, aplicacion.cruceId, motivo);
+    if (aplicacion.cruceId) await anularElCruce(this.dependencias, operador, { cruceId: aplicacion.cruceId, motivo });
     const delCobro = await ajustes.vigentesDelCobro(aplicacion.cobroId);
     const fecha = await reloj.hoy(operador);
     const eventos: EventoDominio[] = [];
@@ -82,20 +82,5 @@ export class QuitarAplicacionDeCobro extends CasoDeUsoConFuncion<PeticionParaQui
       eventos.push(await anularElAjuste(this.dependencias, operador, { ajuste, motivo, fecha }));
     }
     return eventos;
-  }
-
-  private async anularElCruce(operador: Operador, cruceId: string, motivo: string): Promise<void> {
-    const { cruces, auditoria } = this.dependencias;
-    const cruce = await cruces.buscar(cruceId);
-    if (!cruce || cruce.estado !== 'vigente') return;
-    const { montoCentavos, ...datos } = cruce;
-    await auditoria.registrar({
-      recurso: RECURSO_DE_CRUCES,
-      registroId: cruceId,
-      accion: 'anular',
-      anterior: { ...datos, monto: deCentavos(montoCentavos) },
-      motivo,
-    });
-    await cruces.anular(cruceId, { anuladoPor: operador.usuarioId, motivo });
   }
 }

@@ -9,6 +9,12 @@ import type { DocumentoDeVentaParaDestino } from './libro-de-ventas.contratos.js
 export type DestinoDelDineroDeUnCobro =
   'banco' | 'caja' | 'valores_por_depositar' | 'tarjeta_por_liquidar' | 'sin_dinero';
 
+/**
+ * Dónde estaba el dinero de un cheque al rebotar; `sin_identificar` es un cheque de caja que ya salió del turno sin
+ * que el banco lo debitara.
+ */
+export type DestinoDelDineroAlRechazar = DestinoDelDineroDeUnCobro | 'sin_identificar';
+
 /** Lo que un cobro rebaja de un cargo, en centavos. */
 export interface AplicacionDeCobroRegistrada {
   cargoId: string;
@@ -81,19 +87,35 @@ declare module '../eventos/bus-eventos.js' {
       esAnticipo: boolean;
     };
     /**
-     * El cheque de un cobro fue rechazado: lo aplicado vuelve a Clientes (las retenciones se quedan) contra Bancos o
-     * Valores por depositar. Se publica dentro de su transacción.
+     * El cheque de un cobro fue rechazado: lo aplicado vuelve a Clientes (las retenciones se quedan) contra donde estaba
+     * el dinero. Sale uno por recibo, con el mismo movimiento de rechazo. Se publica dentro de su transacción.
      */
     'cuentas-por-cobrar.cobro_rechazado': {
       cobroId: string;
       empresaId: string;
       clienteId: string;
       forma: string;
+      medio: string | null;
+      /** La venta cuyo pago originó el recibo; nula en un cobro de oficina o de cartera. */
+      ventaId: string | null;
       fechaDeRechazo: string;
       montoCentavos: number;
       movimientoDeRechazoId: string | null;
-      destinoDelDinero: DestinoDelDineroDeUnCobro;
+      destinoDelDinero: DestinoDelDineroAlRechazar;
       aplicaciones: AplicacionDeCobroRegistrada[];
+      /** Lo que había quedado a favor del cliente y deja de contar. */
+      saldoAFavorCentavos: number;
+      esAnticipo: boolean;
+    };
+    /** Se quitó una retención ya aplicada: el cargo vuelve a deber ese monto desde `fecha`. */
+    'cuentas-por-cobrar.retencion_desaplicada': {
+      empresaId: string;
+      clienteId: string;
+      cobroId: string;
+      cargoId: string;
+      retencionRecibidaId: string;
+      montoCentavos: number;
+      fecha: string;
     };
     'cuentas-por-cobrar.cobro_anulado': {
       cobroId: string;

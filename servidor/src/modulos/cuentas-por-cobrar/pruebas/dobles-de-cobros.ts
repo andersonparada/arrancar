@@ -105,6 +105,8 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
         id: retencion.id,
         montoCentavos: retencion.montoCentavos,
         retencionRecibidaId: retencion.retencionId,
+        regla: 'iva_otro_agente',
+        constancia: null,
       }));
   }
 
@@ -120,7 +122,12 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
     const filas = (await this.listar()).filas;
     return filas
       .filter(({ cobro }) => cobro.forma === 'directo' && cobro.fecha >= desde && cobro.fecha <= hasta)
-      .map((fila) => ({ ...fila, contabaAlHasta: fila.cobro.estado === 'vigente', anulacion: null }));
+      .map((fila) => ({
+        ...fila,
+        contabaAlHasta: fila.cobro.estado === 'vigente',
+        anulacion: null,
+        rechazadoPor: null,
+      }));
   }
 
   origenDeVentaDe = async (): Promise<Map<string, OrigenDeVentaDelCobro>> => new Map();
@@ -159,6 +166,7 @@ export class RetencionesEnMemoria implements RetencionesDelLibro {
   informadas: RetencionPorInformar[] = [];
   avisosAlInformar: string[] = [];
   descontadas: Array<{ retencionId: string; cobroId: string | null; fecha: string | null }> = [];
+  mesDeclarado = false;
 
   async delCliente(): Promise<RetencionDelClienteParaDestino[]> {
     return this.disponibles;
@@ -177,6 +185,7 @@ export class RetencionesEnMemoria implements RetencionesDelLibro {
     retencion: { retencionId: string; cobroId: string | null; fecha: string | null },
   ) {
     this.descontadas.push(retencion);
+    return { mesDeclarado: this.mesDeclarado };
   }
 }
 

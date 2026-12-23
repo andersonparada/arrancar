@@ -2,7 +2,6 @@
  * Prueba de integración contra PostgreSQL: el saldo derivado de un cargo y de un abono a distintas fechas de corte
  * (§3.6 de cartera). Cada movimiento cuenta desde su fecha y deja de contar el día en que se anuló o se desactivó.
  */
-import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { grupoConexiones } from '../../../core/base-datos/conexion.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
@@ -12,7 +11,13 @@ import { ajustesDeSaldo } from './ajustes-de-saldo.tablas.js';
 import { aplicacionesDeAbonos, aplicacionesDeCobros } from './aplicaciones.tablas.js';
 import { cobroDeCartera, documentoDeCartera, insertarCobro, insertarDocumento } from './cartera.soporte.js';
 import { castigos, recuperaciones } from './castigos.tablas.js';
-import { armarEscenario, contextoDe, limpiarEscenario, type Escenario } from './escenario.soporte.js';
+import {
+  armarEscenario,
+  contextoDe,
+  insertarRetencionRecibida,
+  limpiarEscenario,
+  type Escenario,
+} from './escenario.soporte.js';
 import { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
 import { SaldosAlCorteDrizzle } from './saldos-al-corte.drizzle.js';
 
@@ -134,7 +139,11 @@ async function sembrarCobrosYRetencion(): Promise<void> {
   const [cobro] = await insertarCobro(e, cobroDeCartera(e, { fecha: '2026-02-01', monto: '300.00' }));
   const comun = { empresaId: e.empresaId, clienteId: e.clienteId, cobroId: cobro!.id, cargoId };
   await meter(aplicacionesDeCobros, { ...comun, monto: '300.00', fecha: '2026-02-01' });
-  await meter(retencionesAplicadas, { ...comun, retencionRecibidaId: randomUUID(), monto: '10.00' });
+  await meter(retencionesAplicadas, {
+    ...comun,
+    retencionRecibidaId: await insertarRetencionRecibida(e),
+    monto: '10.00',
+  });
 }
 
 /** El abono de 100 se aplicó al cargo el 10 de febrero y se quitó el 15 de marzo. */

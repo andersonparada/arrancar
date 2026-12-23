@@ -6,16 +6,10 @@ import type { ClaseDeRecibo } from '../../dominio/cobros/clases-de-recibo.js';
 import { saldoAFavorDelCobro } from '../../dominio/cobros/lineas-del-cobro.js';
 import { TEXTOS_DEL_RECIBO } from '../../dominio/cobros/numero-del-recibo.js';
 import type { AjusteDto } from './ajuste.dto.js';
+import { anticipoDto, type AnticipoDto } from './anticipo.dto.js';
 import type { AplicacionLeida, FilaDeCobro, LineaLeida, RetencionLeida } from '../puertos/puertos-de-cobros.js';
 
-export interface AnticipoDto {
-  naturaleza: string;
-  referenciaDeContrato: string | null;
-  fechaPactadaDePrestacion: string | null;
-  autorizacionFel: string | null;
-  serie: string | null;
-  numero: string | null;
-}
+export type { AnticipoDto };
 
 /** El cobro como viaja en la API y en la auditoría; el dinero va como texto con dos decimales. */
 export interface DatosDeCobroDto {
@@ -65,10 +59,15 @@ export interface RetencionDeCobroDto extends LineaDeCobroDto {
   retencionRecibidaId: string;
 }
 
+/** La retención como la ve la ficha; el recibo entregado no lleva la constancia, que puede llegar después. */
+export interface RetencionDeFichaDto extends RetencionDeCobroDto {
+  constancia: string | null;
+}
+
 /** El cobro con lo que rebajó y los avisos que no bloquearon el registro. */
 export interface CobroConDetalleDto extends CobroDto {
   aplicaciones: LineaDeCobroDto[];
-  retenciones: RetencionDeCobroDto[];
+  retenciones: RetencionDeFichaDto[];
   /** Las diferencias menores que se perdonaron al cobrar (también las anuladas). */
   ajustes: AjusteDto[];
   avisos: string[];
@@ -107,19 +106,6 @@ export interface ReciboDeCobroDto {
   /** Solo un recibo de cheque rechazado: la fecha y el motivo que se imprimen. */
   rechazo: { fecha: string; motivo: string } | null;
   leyenda: string;
-}
-
-function anticipoDto(cobro: Cobro): AnticipoDto | null {
-  const { anticipo } = cobro;
-  if (anticipo === null) return null;
-  return {
-    naturaleza: anticipo.naturaleza,
-    referenciaDeContrato: anticipo.referenciaDeContrato,
-    fechaPactadaDePrestacion: anticipo.fechaPactadaDePrestacion,
-    autorizacionFel: anticipo.dte?.autorizacionFel ?? null,
-    serie: anticipo.dte?.serie ?? null,
-    numero: anticipo.dte?.numero ?? null,
-  };
 }
 
 export function datosDeCobroDto(cobro: Cobro): DatosDeCobroDto {
@@ -177,6 +163,11 @@ export const lineaDeCobroDto = ({
 export const retencionDeCobroDto = (retencion: RetencionLeida): RetencionDeCobroDto => ({
   ...lineaDeCobroDto(retencion),
   retencionRecibidaId: retencion.retencionRecibidaId,
+});
+
+export const retencionDeFichaDto = (retencion: RetencionLeida): RetencionDeFichaDto => ({
+  ...retencionDeCobroDto(retencion),
+  constancia: retencion.constancia,
 });
 
 const saldoDto = (centavos: number | null): string | null => (centavos === null ? null : deCentavos(centavos));

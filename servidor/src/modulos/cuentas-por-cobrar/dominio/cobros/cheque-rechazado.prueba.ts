@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { debitoDelRechazo, fechaDelRechazo, recibosDelCheque } from './cheque-rechazado.js';
+import {
+  debitoDelRechazo,
+  fechaDelRechazo,
+  recibosDelCheque,
+  destinoAlRechazar,
+  exigirSalidaDeLaCaja,
+} from './cheque-rechazado.js';
 import type { Cobro } from './cobro.js';
 
 const recibo = (cambios: Partial<Cobro> = {}): Cobro =>
@@ -61,5 +67,38 @@ describe('débito del banco', () => {
   it('sin Bancos se rechaza sin movimiento y no admite cuenta', () => {
     expect(debitoDelRechazo(recibo(), {}, false)).toEqual({ tipo: 'sin_debito' });
     expect(() => debitoDelRechazo(recibo(), { cuentaBancariaId: 'c' }, false)).toThrow('Bancos');
+  });
+});
+
+describe('el cheque que puede seguir en la caja', () => {
+  it('sin turno abierto con cheques suficientes no pregunta nada', () => {
+    expect(() => exigirSalidaDeLaCaja(null, undefined)).not.toThrow();
+  });
+
+  it('con el turno abierto exige la respuesta y solo acepta que ya salió', () => {
+    expect(() => exigirSalidaDeLaCaja('Ana', undefined)).toThrow('Ana');
+    expect(() => exigirSalidaDeLaCaja('Ana', false)).toThrow('cierre el turno');
+    expect(() => exigirSalidaDeLaCaja('Ana', true)).not.toThrow();
+  });
+});
+
+describe('dónde estaba el dinero al rebotar', () => {
+  const cobro = (cambios: Partial<Parameters<typeof destinoAlRechazar>[0]> = {}) => ({
+    forma: 'caja' as const,
+    medio: 'cheque' as const,
+    movimientoId: null,
+    depositoDeEfectivoId: null,
+    ...cambios,
+  });
+
+  it('en el banco si entró por él, se depositó o lo debitaron', () => {
+    expect(destinoAlRechazar(cobro({ forma: 'deposito', movimientoId: 'm' }), null)).toBe('banco');
+    expect(destinoAlRechazar(cobro(), 'debito')).toBe('banco');
+    expect(destinoAlRechazar(cobro({ forma: 'directo', depositoDeEfectivoId: 'd' }), null)).toBe('banco');
+  });
+
+  it('si no, el directo en valores por depositar y el de caja sin identificar', () => {
+    expect(destinoAlRechazar(cobro({ forma: 'directo' }), null)).toBe('valores_por_depositar');
+    expect(destinoAlRechazar(cobro(), null)).toBe('sin_identificar');
   });
 });

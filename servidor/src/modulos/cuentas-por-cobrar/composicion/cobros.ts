@@ -10,6 +10,12 @@ import { AtenderMovimientoPorCambiar } from '../aplicacion/casos-uso/cobros/aten
 import { ReporteDeAnticiposDeServicioVencidos } from '../aplicacion/casos-uso/cobros/reporte-de-anticipos-vencidos.js';
 import { ObtenerClaseDeReciboSugerida } from '../aplicacion/casos-uso/cobros/obtener-clase-de-recibo-sugerida.js';
 import { RegistrarChequeRechazado } from '../aplicacion/casos-uso/cobros/registrar-cheque-rechazado.js';
+import { PrepararRechazo } from '../aplicacion/casos-uso/cobros/preparar-rechazo.js';
+import { QuitarRetencionDeCobro } from '../aplicacion/casos-uso/cobros/quitar-retencion-de-cobro.js';
+import { AnulacionDeCobrosDrizzle } from '../infraestructura/persistencia/anulacion-de-cobros.drizzle.js';
+import { RepositorioDeCrucesDrizzle } from '../infraestructura/persistencia/repositorio-de-cruces.drizzle.js';
+import { RetencionesAplicadasDrizzle } from '../infraestructura/persistencia/retenciones-aplicadas.drizzle.js';
+import { SaldosDeCobrosDrizzle } from '../infraestructura/persistencia/saldos-de-cobros.drizzle.js';
 import { RegistrarCobro } from '../aplicacion/casos-uso/cobros/registrar-cobro.js';
 import { CobrosControlador } from '../http/cobros.controlador.js';
 import { rutasDeCobros } from '../http/cobros.rutas.js';
@@ -78,9 +84,27 @@ function dependenciasDeRechazar(lecturas: ConsultasDeCobrosDrizzle) {
     rechazos: new RepositorioDeRechazosDrizzle(),
     documentos: new RepositorioDeDocumentosDrizzle(),
     movimientos: new MovimientosDeDocumentosDrizzle(),
+    anulaciones: new AnulacionDeCobrosDrizzle(),
+    ajustes: new RepositorioDeAjustesDrizzle(),
+    cruces: new RepositorioDeCrucesDrizzle(),
     banco: new BancoDelRechazoEnMediador(),
     libro: new LibroDeVentasEnMediador(),
     entorno: new EntornoDelCobroEnElSistema(),
+  };
+}
+
+/** El rechazo de un cheque y lo que se puede quitar después. */
+function correccionesDeCobros(lecturas: ConsultasDeCobrosDrizzle) {
+  const rechazar = dependenciasDeRechazar(lecturas);
+  return {
+    rechazar: new RegistrarChequeRechazado(rechazar),
+    prepararRechazo: new PrepararRechazo(rechazar),
+    quitarRetencion: new QuitarRetencionDeCobro({
+      ...rechazar,
+      saldos: new SaldosDeCobrosDrizzle(),
+      aplicadas: new RetencionesAplicadasDrizzle(),
+      retenciones: new RetencionesDelLibroEnMediador(),
+    }),
   };
 }
 
@@ -112,7 +136,7 @@ export function rutasDeCobrosComponidas(): FastifyPluginAsync {
   return rutasDeCobros(
     new CobrosControlador({
       registrar: new RegistrarCobro(dependenciasDeCobrar(lecturas)),
-      rechazar: new RegistrarChequeRechazado(dependenciasDeRechazar(lecturas)),
+      ...correccionesDeCobros(lecturas),
       listar: new ListarCobros(paraLeer),
       obtener: new ObtenerCobro(paraLeer),
       recibo: new ObtenerReciboDeCobro(paraLeer),

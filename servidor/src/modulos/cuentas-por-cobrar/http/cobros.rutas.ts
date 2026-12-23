@@ -4,6 +4,8 @@ import type { CobrosControlador } from './cobros.controlador.js';
 import {
   esquemaListarCobros,
   esquemaParamsDeCobro,
+  esquemaParamsDeRetencionAplicada,
+  esquemaQuitarRetencion,
   esquemaRangoDelReporte,
   esquemaRechazarCheque,
   esquemaRegistrarCobro,
@@ -17,6 +19,7 @@ export function rutasDeCobros(controlador: CobrosControlador): FastifyPluginAsyn
     await app.register(lecturas(controlador));
     await app.register(reportes(controlador));
     await app.register(acciones(controlador));
+    await app.register(correcciones(controlador));
   };
 }
 
@@ -69,10 +72,27 @@ function acciones(controlador: CobrosControlador): FastifyPluginAsyncZod {
       preHandler: proteger({ permiso: 'cuentas-por-cobrar.cobros.crear' }),
       handler: controlador.registrar,
     });
+  };
+}
+
+/** Lo que deshace parte de un cobro ya registrado: el cheque que rebotó y la retención que al final no hubo. */
+function correcciones(controlador: CobrosControlador): FastifyPluginAsyncZod {
+  return async (app) => {
+    const rechazar = proteger({ permiso: 'cuentas-por-cobrar.cobros.rechazar' });
+    app.get('/cuentas-por-cobrar/cobros/:id/rechazo', {
+      schema: { tags, params: esquemaParamsDeCobro },
+      preHandler: rechazar,
+      handler: controlador.prepararRechazo,
+    });
     app.post('/cuentas-por-cobrar/cobros/:id/rechazar', {
       schema: { tags, params: esquemaParamsDeCobro, body: esquemaRechazarCheque },
-      preHandler: proteger({ permiso: 'cuentas-por-cobrar.cobros.rechazar' }),
+      preHandler: rechazar,
       handler: controlador.rechazar,
+    });
+    app.post('/cuentas-por-cobrar/retenciones-de-cobros/:retencionAplicadaId/quitar', {
+      schema: { tags, params: esquemaParamsDeRetencionAplicada, body: esquemaQuitarRetencion },
+      preHandler: proteger({ permiso: 'cuentas-por-cobrar.cobros.aplicar' }),
+      handler: controlador.quitarRetencion,
     });
   };
 }

@@ -1,5 +1,9 @@
+import type { DestinoDelDineroAlRechazar } from '../../../core/contratos/cuentas-por-cobrar.contratos.js';
 import type { Cobro } from './cobro.js';
+import { destinoDelDinero } from './eventos-de-cobros.js';
 import {
+  ChequeEnTurnoSinRespuesta,
+  ChequeSigueEnLaCaja,
   CobroNoEsCheque,
   CobroNoVigente,
   DebitoDelRechazoSinIndicar,
@@ -64,4 +68,25 @@ function debitoQueSeElige(pedido: DebitoPedido, bancosActivo: boolean): DebitoDe
   if (cuentaBancariaId && !sinDebitoEnElBanco) return { tipo: 'de_la_cuenta', cuentaBancariaId };
   if (cuentaBancariaId || (bancosActivo && !sinDebitoEnElBanco)) throw new DebitoDelRechazoSinIndicar();
   return { tipo: 'sin_debito' };
+}
+
+/**
+ * Con el turno abierto y cheques suficientes en él no se supone que el cheque ya salió: se pregunta, y hoy solo se
+ * acepta que sí (§24.8, respuesta del 2026-12-22). `responsable` es nulo si no hay nada que preguntar.
+ * @throws ChequeEnTurnoSinRespuesta, ChequeSigueEnLaCaja
+ */
+export function exigirSalidaDeLaCaja(responsable: string | null, yaSalio: boolean | undefined): void {
+  if (responsable === null) return;
+  if (yaSalio === undefined) throw new ChequeEnTurnoSinRespuesta(responsable);
+  if (!yaSalio) throw new ChequeSigueEnLaCaja();
+}
+
+/** Dónde estaba el dinero al rebotar: es de donde sale en el reverso contable. */
+export function destinoAlRechazar(
+  cobro: Pick<Cobro, 'forma' | 'medio' | 'movimientoId' | 'depositoDeEfectivoId'>,
+  movimientoDeRechazoId: string | null,
+): DestinoDelDineroAlRechazar {
+  if (cobro.movimientoId ?? movimientoDeRechazoId ?? cobro.depositoDeEfectivoId) return 'banco';
+  const destino = destinoDelDinero(cobro);
+  return destino === 'caja' ? 'sin_identificar' : destino;
 }

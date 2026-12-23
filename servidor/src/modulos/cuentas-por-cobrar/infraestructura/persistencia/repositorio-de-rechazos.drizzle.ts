@@ -1,44 +1,13 @@
-import { and, asc, eq, inArray, or } from 'drizzle-orm';
+import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type {
-  ConcesionDeUnCobro,
-  ConcesionesAnuladas,
-  RechazoPorGuardar,
-  RepositorioDeRechazos,
-} from '../../aplicacion/puertos/puertos-de-rechazos.js';
+import type { RechazoPorGuardar, RepositorioDeRechazos } from '../../aplicacion/puertos/puertos-de-rechazos.js';
 import type { Cobro } from '../../dominio/cobros/cobro.js';
-import { ajustesDeSaldo } from './ajustes-de-saldo.tablas.js';
 import { aplicacionesDeCobros } from './aplicaciones.tablas.js';
 import { cobroDeFila } from './cobro.mapeador.js';
 import { cobros } from './cobros.tablas.js';
-import { crucesDeSaldo } from './cruces-de-saldo.tablas.js';
 import { devoluciones, devolucionesDeSaldo } from './devoluciones.tablas.js';
-
-/** Las columnas con que un ajuste o un cruce queda anulado. */
-const anulacion = (operador: Operador, motivo: string) =>
-  ({ estado: 'anulado', anuladoEn: new Date(), anuladoPor: operador.usuarioId, motivoDeAnulacion: motivo }) as const;
-
-async function anularPorCobro(
-  tabla: typeof ajustesDeSaldo | typeof crucesDeSaldo,
-  operador: Operador,
-  { cobroIds, motivo }: RechazoPorGuardar,
-): Promise<ConcesionDeUnCobro[]> {
-  const suyos = and(inArray(tabla.cobroId, [...cobroIds]), eq(tabla.estado, 'vigente'));
-  const vigentes = await transaccionEnCurso()
-    .select({
-      id: tabla.id,
-      cobroId: tabla.cobroId,
-      monto: tabla.monto,
-      fecha: tabla.fecha,
-      motivo: tabla.motivo,
-    })
-    .from(tabla)
-    .where(suyos)
-    .for('update');
-  if (vigentes.length > 0) await transaccionEnCurso().update(tabla).set(anulacion(operador, motivo)).where(suyos);
-  return vigentes;
-}
+import { pagosDeVenta } from './pagos-de-venta.tablas.js';
 
 /** Lo que escribe el rechazo de un cheque. La tabla tiene RLS por empresa: ninguna consulta filtra por empresa. */
 export class RepositorioDeRechazosDrizzle implements RepositorioDeRechazos {
@@ -94,10 +63,23 @@ export class RepositorioDeRechazosDrizzle implements RepositorioDeRechazos {
       .where(and(inArray(aplicacionesDeCobros.cobroId, [...cobroIds]), eq(aplicacionesDeCobros.vigente, true)));
   }
 
-  async anularConcesiones(operador: Operador, rechazo: RechazoPorGuardar): Promise<ConcesionesAnuladas> {
-    return {
-      ajustes: await anularPorCobro(ajustesDeSaldo, operador, rechazo),
-      cruces: await anularPorCobro(crucesDeSaldo, operador, rechazo),
-    };
+  async responsableDelTurnoConElCheque(cobroIds: readonly string[]): Promise<string | null> {
+    const ids = sql`array[${sql.join(
+      cobroIds.map((id) => sql`${id}::uuid`),
+      sql`, `,
+    )}]`;
+    const { rows } = await transaccionEnCurso().execute<{ responsable: string }>(
+      sql`select responsable from cuentas_por_cobrar.turno_con_el_cheque(${ids})`,
+    );
+    return rows[0]?.responsable ?? null;
+  }
+
+  async ventaDe(cobroId: string): Promise<string | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ ventaId: pagosDeVenta.ventaId })
+      .from(cobros)
+      .innerJoin(pagosDeVenta, eq(pagosDeVenta.id, cobros.pagoDeVentaId))
+      .where(eq(cobros.id, cobroId));
+    return fila?.ventaId ?? null;
   }
 }

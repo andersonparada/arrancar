@@ -1,6 +1,7 @@
 import { EventoDominio } from '../../../core/compartido/dominio/evento-dominio.js';
 import type {
   AplicacionDeCobroRegistrada,
+  DestinoDelDineroAlRechazar,
   DestinoDelDineroDeUnCobro,
   RetencionDeCobroRegistrada,
 } from '../../../core/contratos/cuentas-por-cobrar.contratos.js';
@@ -51,14 +52,19 @@ export interface DatosDelCobroRechazado {
   empresaId: string;
   clienteId: string;
   forma: string;
+  medio: string | null;
+  /** La venta cuyo pago originó el recibo; nula en un cobro de oficina o de cartera. */
+  ventaId: string | null;
   fechaDeRechazo: string;
   montoCentavos: number;
   /** El débito de Bancos; nulo si el banco no lo debitó o no hay Bancos. */
   movimientoDeRechazoId: string | null;
-  /** Dónde había quedado el dinero: de ahí sale en el reverso. */
-  destinoDelDinero: DestinoDelDineroDeUnCobro;
+  /** Dónde estaba el dinero al rebotar: de ahí sale en el reverso. */
+  destinoDelDinero: DestinoDelDineroAlRechazar;
   /** Lo que vuelve a deberse; las retenciones del cobro se quedan. */
   aplicaciones: AplicacionDeCobroRegistrada[];
+  saldoAFavorCentavos: number;
+  esAnticipo: boolean;
 }
 
 /** El cheque de un cobro fue rechazado. Se publica dentro de su transacción. */
@@ -66,6 +72,25 @@ export class CobroRechazado extends EventoDominio<DatosDelCobroRechazado> {
   readonly nombre = 'cuentas-por-cobrar.cobro_rechazado';
 
   constructor(datos: DatosDelCobroRechazado) {
+    super(datos);
+  }
+}
+
+export interface DatosDeLaRetencionDesaplicada {
+  empresaId: string;
+  clienteId: string;
+  cobroId: string;
+  cargoId: string;
+  retencionRecibidaId: string;
+  montoCentavos: number;
+  /** El día en que se quitó: desde él la factura vuelve a deber ese monto. */
+  fecha: string;
+}
+
+export class RetencionDesaplicada extends EventoDominio<DatosDeLaRetencionDesaplicada> {
+  readonly nombre = 'cuentas-por-cobrar.retencion_desaplicada';
+
+  constructor(datos: DatosDeLaRetencionDesaplicada) {
     super(datos);
   }
 }

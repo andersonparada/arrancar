@@ -14,6 +14,8 @@ export interface CobroDirectoDelRango extends FilaDeCobro {
   /** Contaba al `hasta`: vigente o dado de baja después. */
   contabaAlHasta: boolean;
   anulacion: AnulacionLeida | null;
+  /** Quién registró el rechazo de su cheque. */
+  rechazadoPor: string | null;
 }
 
 /** El efectivo de los cobros directos visto a una fecha (§24.8-E.5). */

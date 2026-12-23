@@ -1,7 +1,12 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { motivoValido } from '../../../dominio/aplicacion-de-abono.js';
-import { debitoDelRechazo, fechaDelRechazo, recibosDelCheque } from '../../../dominio/cobros/cheque-rechazado.js';
+import {
+  debitoDelRechazo,
+  exigirSalidaDeLaCaja,
+  fechaDelRechazo,
+  recibosDelCheque,
+} from '../../../dominio/cobros/cheque-rechazado.js';
 import type { Cobro } from '../../../dominio/cobros/cobro.js';
 import { CobroConDevoluciones } from '../../../dominio/cobros/errores-de-rechazo.js';
 import type { CobroConDetalleDto } from '../../dto/cobro.dto.js';
@@ -10,6 +15,8 @@ import { detalleDelCobro } from '../../apoyo/cobros/detalle-del-cobro.js';
 import type { DependenciasDeRechazar } from '../../apoyo/cobros/dependencias-de-rechazos.js';
 import { RastroDelRechazo } from '../../apoyo/cobros/rastro-del-rechazo.js';
 import { avisosDelRechazo } from '../../apoyo/cobros/avisos-del-rechazo.js';
+import { anularLoConcedido, type ReciboConSusCruces } from '../../apoyo/cobros/concesiones-del-rechazo.js';
+import { soltarCargo } from '../../apoyo/saldo-a-favor/soltar-cargo.js';
 import type { RechazoPorGuardar } from '../../puertos/puertos-de-rechazos.js';
 import { documentoBloqueado } from '../../apoyo/documentos/dependencias-de-documentos.js';
 import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
@@ -21,6 +28,8 @@ export interface PeticionDeRechazo {
   fecha?: string | undefined;
   cuentaBancariaId?: string | undefined;
   sinDebitoEnElBanco?: boolean | undefined;
+  /** Con el turno del cheque abierto: si ya salió de la caja con un depósito o un traslado. */
+  yaSalioDeLaCaja?: boolean | undefined;
 }
 
 type Recibos = [Cobro, ...Cobro[]];
@@ -48,6 +57,8 @@ export class RegistrarChequeRechazado extends CasoDeUsoConFuncion<PeticionDeRech
     const motivo = motivoValido(pedido.motivo);
     const recibos = await this.recibosBloqueados(pedido.cobroId);
     const fecha = fechaDelRechazo(recibos, pedido.fecha, await this.dependencias.reloj.hoy(operador));
+    const responsable = await this.dependencias.rechazos.responsableDelTurnoConElCheque(recibos.map(({ id }) => id));
+    exigirSalidaDeLaCaja(responsable, pedido.yaSalioDeLaCaja);
     const movimientoDeRechazoId = await this.debitar(operador, { pedido, recibos, fecha });
     const rechazo = { cobroIds: recibos.map(({ id }) => id), fecha, motivo, movimientoDeRechazoId };
     await this.revertir(operador, recibos, rechazo);
@@ -78,23 +89,24 @@ export class RegistrarChequeRechazado extends CasoDeUsoConFuncion<PeticionDeRech
 
   /** Bloquea los cargos, deja rastro de cómo estaba todo, revierte y avisa a Libro de ventas. */
   private async revertir(operador: Operador, recibos: Recibos, rechazo: RechazoPorGuardar): Promise<void> {
-    const { rechazos, documentos } = this.dependencias;
+    const { rechazos, documentos, publicadorEventos } = this.dependencias;
     const cargoIds = (await rechazos.cargosPagados(rechazo.cobroIds)).sort();
     for (const cargoId of cargoIds) await documentoBloqueado(documentos, cargoId);
+    const conSusCruces = await this.conSusCruces(recibos);
     const eventos = await this.rastro.dejar(operador, recibos, rechazo);
     await rechazos.rechazar(operador, rechazo);
-    await this.rastro.auditarConcesiones(await rechazos.anularConcesiones(operador, rechazo), rechazo.motivo);
-    await this.soltarLosCargos(operador, cargoIds);
-    await this.dependencias.publicadorEventos.publicar(eventos);
+    const { motivo, fecha } = rechazo;
+    const concedido = await anularLoConcedido(this.dependencias, operador, { recibos: conSusCruces, motivo, fecha });
+    for (const cargoId of cargoIds) await soltarCargo(this.dependencias, operador, cargoId);
+    await publicadorEventos.publicar([...eventos, ...concedido]);
   }
 
-  /** Un cargo que se quedó sin movimientos vuelve a estar pendiente en Libro de ventas. */
-  private async soltarLosCargos(operador: Operador, cargoIds: readonly string[]): Promise<void> {
-    const { documentos, movimientos, libro } = this.dependencias;
-    for (const cargoId of cargoIds) {
-      const cargo = await documentoBloqueado(documentos, cargoId);
-      if (cargo.estado !== 'vigente' || !cargo.documentoId) continue;
-      if (!(await movimientos.tieneMovimientosVigentes(cargo))) await libro.marcar(operador, cargo.documentoId, false);
+  /** Lo que cada recibo tiene vigente, con el cruce que lo autorizó; se lee antes de darlo de baja. */
+  private async conSusCruces(recibos: Recibos): Promise<ReciboConSusCruces[]> {
+    const conCruces: ReciboConSusCruces[] = [];
+    for (const recibo of recibos) {
+      conCruces.push({ recibo, aplicaciones: await this.dependencias.anulaciones.aplicacionesVigentes(recibo.id) });
     }
+    return conCruces;
   }
 }

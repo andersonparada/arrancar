@@ -9,6 +9,7 @@ import {
   RetencionAplicada,
   RetencionInvalida,
 } from '../../../dominio/retenciones/errores-de-retenciones.js';
+import { periodoQueBloquea } from '../../../dominio/retenciones/periodo-de-aplicacion.js';
 import type { RetencionRecibida } from '../../../dominio/retenciones/retencion-recibida.js';
 import type { RegistrarRetencionInformada } from './registrar-retencion-informada.js';
 import { retencionBloqueada, type DependenciasDeRetenciones } from './dependencias-de-retenciones.js';
@@ -47,6 +48,14 @@ export class RegistrarRetencionRecibidaPorOrden {
   }
 }
 
+/** @throws RetencionInvalida si llega el cobro sin la fecha o la fecha sin el cobro. */
+function descuentoDe({ cobroId, fecha }: { cobroId: string | null; fecha: string | null }) {
+  if ((cobroId === null) !== (fecha === null)) {
+    throw new RetencionInvalida('El cobro y la fecha del descuento van juntos.');
+  }
+  return cobroId && fecha ? { cobroId, fecha } : null;
+}
+
 /**
  * La cartera marca la retención como descontada en un cobro (con `cobroId` y `fecha`) o la devuelve a pendiente
  * (`null` en los dos). Es la orden `marcar_retencion_descontada`.
@@ -58,18 +67,21 @@ export class MarcarRetencionDescontada {
   ejecutar(
     operador: Operador,
     pedido: { retencionId: string; cobroId: string | null; fecha: string | null },
-  ): Promise<void> {
+  ): Promise<{ mesDeclarado: boolean }> {
     const { unidadDeTrabajo, retenciones } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      if ((pedido.cobroId === null) !== (pedido.fecha === null)) {
-        throw new RetencionInvalida('El cobro y la fecha del descuento van juntos.');
-      }
+      const descuento = descuentoDe(pedido);
       const retencion = await retencionBloqueada(retenciones, pedido.retencionId);
-      const descuento = pedido.cobroId && pedido.fecha ? { cobroId: pedido.cobroId, fecha: pedido.fecha } : null;
       if (descuento && retencion.estado === 'anulada') throw new RetencionAnulada();
       if (descuento && retencion.descontadaEn !== null) throw new RetencionAplicada();
       await retenciones.marcarDescontada(retencion.id, descuento);
+      return { mesDeclarado: descuento === null && (await this.mesDeclarado(retencion)) };
     });
+  }
+
+  private async mesDeclarado(retencion: RetencionRecibida): Promise<boolean> {
+    const periodo = periodoQueBloquea(retencion);
+    return periodo !== null && (await this.dependencias.control.estadoDe(periodo, false)).bloquea;
   }
 }
 

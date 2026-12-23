@@ -120,6 +120,20 @@
       "when": 1797997575968,
       "tag": "0016_cxc_4_autorizacion_de_la_anulacion",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798009763388,
+      "tag": "0017_cxc_5_cheque_rechazado",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798009765267,
+      "tag": "0018_cxc_5_turno_y_auditoria",
+      "breakpoints": true
     }
   ]
 }

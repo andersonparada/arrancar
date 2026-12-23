@@ -1,20 +1,6 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { Cobro } from '../../dominio/cobros/cobro.js';
 
-/** Un ajuste o un cruce que se concedió por un cobro, tal como estaba antes de anularse (para la auditoría). */
-export interface ConcesionDeUnCobro {
-  id: string;
-  cobroId: string | null;
-  monto: string;
-  fecha: string;
-  motivo: string;
-}
-
-export interface ConcesionesAnuladas {
-  ajustes: ConcesionDeUnCobro[];
-  cruces: ConcesionDeUnCobro[];
-}
-
 export interface RechazoPorGuardar {
   cobroIds: readonly string[];
   fecha: string;
@@ -34,8 +20,13 @@ export interface RepositorioDeRechazos {
    * las sigue mostrando). Las retenciones aplicadas se quedan (V-7).
    */
   rechazar(operador: Operador, rechazo: RechazoPorGuardar): Promise<void>;
-  /** Anula los ajustes de diferencia menor y los cruces vigentes de esos cobros y devuelve cómo estaban. */
-  anularConcesiones(operador: Operador, rechazo: RechazoPorGuardar): Promise<ConcesionesAnuladas>;
+  /**
+   * El responsable del turno abierto donde siguen esperados cheques por ese monto o más; nulo si el cheque no es de la
+   * caja, su turno cerró o ya salió. No muestra montos: quien no ve esa caja también debe poder preguntar.
+   */
+  responsableDelTurnoConElCheque(cobroIds: readonly string[]): Promise<string | null>;
+  /** La venta cuyo pago originó el recibo; nulo si no viene de una venta. */
+  ventaDe(cobroId: string): Promise<string | null>;
 }
 
 export interface DebitoPorRegistrar {

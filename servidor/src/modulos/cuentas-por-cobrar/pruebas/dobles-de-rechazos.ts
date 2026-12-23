@@ -1,7 +1,7 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
+import type { RepositorioDeAnulacionDeCobros } from '../aplicacion/puertos/puertos-de-anulacion.js';
 import type {
   BancoDelRechazo,
-  ConcesionesAnuladas,
   DebitoPorRegistrar,
   RechazoPorGuardar,
   RepositorioDeRechazos,
@@ -12,7 +12,8 @@ import type { CobrosEnMemoria } from './dobles-de-cobros.js';
 /** El rechazo sobre los mismos cobros en memoria con que se registraron. */
 export class RechazosEnMemoria implements RepositorioDeRechazos {
   conDevoluciones = false;
-  concesiones: ConcesionesAnuladas = { ajustes: [], cruces: [] };
+  responsableDelTurno: string | null = null;
+  ventaId: string | null = null;
 
   constructor(private readonly cobros: CobrosEnMemoria) {}
 
@@ -44,8 +45,30 @@ export class RechazosEnMemoria implements RepositorioDeRechazos {
     this.cobros.aplicaciones = this.cobros.aplicaciones.filter(({ cobroId }) => !cobroIds.includes(cobroId));
   }
 
-  async anularConcesiones(): Promise<ConcesionesAnuladas> {
-    return this.concesiones;
+  async responsableDelTurnoConElCheque(): Promise<string | null> {
+    return this.responsableDelTurno;
+  }
+
+  async ventaDe(): Promise<string | null> {
+    return this.ventaId;
+  }
+}
+
+/** Las aplicaciones vigentes de los cobros en memoria; `cruces` dice cuál autorizó la de cada cargo. */
+export class AplicacionesVigentesEnMemoria implements Pick<RepositorioDeAnulacionDeCobros, 'aplicacionesVigentes'> {
+  cruces = new Map<string, string>();
+
+  constructor(private readonly cobros: CobrosEnMemoria) {}
+
+  async aplicacionesVigentes(cobroId: string) {
+    return this.cobros.aplicaciones
+      .filter((linea) => linea.cobroId === cobroId)
+      .map(({ id, cargoId, montoCentavos }) => ({
+        id,
+        cargoId,
+        montoCentavos,
+        cruceId: this.cruces.get(cargoId) ?? null,
+      }));
   }
 }
 

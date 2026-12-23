@@ -129,7 +129,8 @@ declare module './mediador.contratos.js' {
     /** La cartera marca la retención como descontada en un cobro (`cobroId` y `fecha`) o la devuelve a pendiente (`null`). */
     'libro-de-ventas.marcar_retencion_descontada': {
       datos: { retencionId: string; cobroId: string | null; fecha: string | null };
-      respuesta: void;
+      /** `mesDeclarado`: al devolverla a pendiente, su mes está declarado y el control impide anularla sin reabrirlo. */
+      respuesta: { mesDeclarado: boolean };
     };
     /** Las retenciones vigentes y sin descontar del cliente (de esos documentos, o todas si la lista va vacía). */
     'libro-de-ventas.retenciones_del_cliente': {

@@ -22,3 +22,11 @@ export interface RepositorioDeAnulacionDeCobros {
   /** Deja sin vigencia sus aplicaciones y retenciones y marca el cobro como anulado. */
   anular(cobroId: string, anulacion: DatosDeLaBaja): Promise<void>;
 }
+
+/** Las retenciones aplicadas, una por una. */
+export interface RetencionesAplicadas {
+  /** El recibo que la aplicó; nulo si no existe en la empresa. */
+  cobroDe(retencionAplicadaId: string): Promise<string | null>;
+  /** La deja sin vigencia; no se borra. */
+  desactivar(retencionAplicadaId: string): Promise<void>;
+}
