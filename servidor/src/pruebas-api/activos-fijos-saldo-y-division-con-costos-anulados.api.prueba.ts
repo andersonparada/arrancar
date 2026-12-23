@@ -4,6 +4,7 @@
  * compras, y otra sin iniciar.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
+import { enlazarCostosManuales } from './soporte/contabilidad-de-modulos.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { datosDeActivo } from './soporte/escenario-de-activos.js';
@@ -35,7 +36,13 @@ const auditorias = async (empresaId: string) =>
 const cargaDeLaPuente = async (accion: 'cerrar' | 'reabrir') => puentes.exigir(await puentes.carga(p, accion));
 
 async function costoManual(propietario: typeof s.cuenta.propietario, activoId: string, fecha: string) {
-  const costo = { claseDeCosto: 'adquisicion', fecha, monto: '500.00', documentoDeSoporte: 'Factura' };
+  const costo = {
+    contrapartida: 'compra_sin_factura',
+    claseDeCosto: 'adquisicion',
+    fecha,
+    monto: '500.00',
+    documentoDeSoporte: 'Factura',
+  };
   puentes.exigir(await propietario.post(`${ACTIVOS}/${activoId}/costos`, costo), 201);
 }
 
@@ -83,6 +90,8 @@ async function saldoDeObra(cambios: Record<string, unknown> = {}): Promise<strin
 beforeAll(async () => {
   instalarDestinoFalso();
   p = await puentes.prepararPuente(entorno, 'saldoconanulados', { sinCompraPrevia: true });
+  // Un costo manual no pasa por la puente de compras: sale de la cuenta de su procedencia (CT-ORI-g).
+  await enlazarCostosManuales(usuario());
   s = await apertura.empresaDesdeMarzo(entorno, 'saldosininiciar');
 });
 
@@ -110,7 +119,7 @@ describe('un saldo inicial de obra, con la contabilidad iniciada', () => {
   it('al rearmar, construcciones en curso queda en el saldo, la puente en lo comprado y cuadra', async () => {
     await cargaDeLaPuente('cerrar');
 
-    expect(await contabilidad()).toEqual({ obra: 100_000, puente: 1_050_000, diferencias: [] });
+    expect(await contabilidad()).toEqual({ obra: 100_000, puente: 1_000_000, diferencias: [] });
   });
 
   it('se elimina el saldo sin otros costos y el que tuvo uno anulado el mismo día, con sus costos en la auditoría', async () => {
