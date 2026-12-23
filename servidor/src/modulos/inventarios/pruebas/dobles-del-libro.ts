@@ -100,6 +100,7 @@ export class LibroEnMemoria
         movimientoId: m.id,
         articuloId: m.articuloId,
         fecha: m.fecha,
+        lineaDeCompraId: m.lineaDeCompraId,
         cantidad: m.cantidad,
         costoTotal: m.costoTotal,
       }));

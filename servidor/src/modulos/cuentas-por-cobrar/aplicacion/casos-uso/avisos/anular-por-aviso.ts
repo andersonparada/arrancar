@@ -1,9 +1,13 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { etiquetaDe } from '../../../dominio/documento-por-cobrar.js';
-import { CargoConMovimientos } from '../../../dominio/errores.js';
+import { CargoConMovimientos, CargoRegularizado } from '../../../dominio/errores.js';
 import { datosDeDocumentoDto } from '../../dto/documento-por-cobrar.dto.js';
-import type { MovimientosDeDocumentos, RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
+import type {
+  MovimientosDeDocumentos,
+  RepositorioDeDocumentos,
+  TrasladosDeDeuda,
+} from '../../puertos/puertos-de-documentos.js';
 import { DESTINO_PROPIO } from '../../apoyo/avisos/destino-propio.js';
 import { CasoDeUsoConFuncion, segunLaOperacion, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
@@ -11,6 +15,7 @@ interface Dependencias {
   guardia: GuardiaDeFunciones;
   documentos: RepositorioDeDocumentos;
   movimientos: MovimientosDeDocumentos;
+  traslados: Pick<TrasladosDeDeuda, 'sustituyeCargos'>;
   auditoria: Auditoria;
 }
 
@@ -49,6 +54,9 @@ export class AnularPorAviso extends CasoDeUsoConFuncion<AvisoDeAnulacion, void> 
     const { documentos, movimientos, auditoria } = this.dependencias;
     const documento = await documentos.buscarPorDocumentoDeLibro(aviso.documentoId, true);
     if (!documento || documento.estado !== 'vigente') return;
+    if (await this.dependencias.traslados.sustituyeCargos(documento.id)) {
+      throw new CargoRegularizado(etiquetaDe(documento));
+    }
     if (await movimientos.tieneMovimientosVigentes(documento)) throw new CargoConMovimientos(etiquetaDe(documento));
     if (documento.clase === 'abono') await movimientos.soltarAplicacionesDelAbono(documento.id);
     const motivo = aviso.motivo.trim().slice(0, LARGO_MAXIMO_DEL_MOTIVO) || 'Anulado en Libro de ventas';

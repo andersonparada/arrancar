@@ -8,7 +8,7 @@ decisiones e investigación con Opus).
 
 ## Estado para retomar (se actualiza en cada unión a `main`)
 
-Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra sesión o cuenta retoma, empiece aquí.
+Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aquí y siga con la entrada «En marcha» más abajo.
 
 **Cómo se trabaja:**
 - **Agentes:** cada paso lo programa Sonnet (`programador-backend`/`-frontend`) en su worktree, con revisión adversarial de Opus
@@ -98,23 +98,27 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **También en `main`: PL-8d** (Planilla `0077` a `0083`, Bancos `0051`, Contabilidad `0021`), **GAN-12e** y **CT-INV-a** (Contabilidad
   `0022`, Inventarios `0029` a `0031`, Libro de compras `0045`). Suite s37 (35 min con 8 workers): servidor 2355 archivos / 19915 pruebas,
   cliente 830 / 5969, generador 6 / 55; sus dos fallos eran pruebas de Bancos que no conocían los dos conceptos nuevos de PL-8d.
-- **CT-INV-b y CT-INV-c siguen pendientes; la b es obligatoria antes del primer cliente con Inventarios y Contabilidad.** Que recoja lo menor
-  de la revisión de CT-INV-a: `sinIngresos` en los roles de faltantes, donaciones, consumo sin concepto y deterioro; nota de crédito cuya
-  marca cambia con el ejercicio cerrado (comparar con el cambio previo) o que recogió la apertura; «más de N días» del aviso del puente
-  (sobra un día); línea del faltante corregido elegida sin orden cuando hay dos iguales; versión del evento en la regla de la marca. Con
-  VCJ-12, la venta en espera con fecha anterior al inicio contable.
+- **CT-INV-c sigue pendiente** (sistema periódico; antes del primer cliente que lo pida). Con VCJ-12, la venta en espera con fecha anterior
+  al inicio contable.
 - **También en `main`: CU-CT-b** (Cultivos `0059` a `0061`), **CT-INV-ac** y **CT-ORI-b** (Contabilidad `0023` y `0024`). Suite s38, en verde
   a la primera (6 workers): servidor 2372 archivos / 20019 pruebas, cliente 833 / 5983, generador 6 / 55.
-- **En marcha (tanda `arrancar-tanda-2026-12-22j.js`, copia en `herramientas/`, base `bfd71d09`):** CT-ORI-c, CT-ORI-e y luego CT-ORI-d
-  (obligatorios antes del primer cliente); Ventas y cobros VCJ-4i, CXC-3b, CXC-4 y luego CXC-6 y VCJ-8. Después: VCJ-7, CXC-5, CXC-8, VCJ-6.
-- **Avance al 2026-12-22, 15:00: unos 408 de 515 pasos (79 %).** Lo que más falta: Ventas y cobros (54 %).
-- **Corte del 2026-12-22, 15:50 (reinicio de WSL para activar los 22 GB, pedido por el dueño).** Las tandas 22h, 22i y 22j se detuvieron con
-  todo guardado en git. **Para retomar:** copiar `herramientas/arrancar-tanda-2026-12-22k.js` al scratchpad de la sesión y lanzarla con
-  Workflow; lleva PL-8g, PL-10d, CT-INV-b, CT-ORI-c, e y d, VCJ-4i, CXC-3b, CXC-4, CXC-6 y VCJ-8, y su estado está en
-  `herramientas/estado-2026-12-22k.json`. No hay nada aprobado sin unir.
-- La memoria es común con Ubuntu-24.04 (web-laravel), que se cerró a las 14:39 por falta de memoria: `suite.sh` usa 4 workers y exige 8 GB
-  disponibles; con 22 GB se puede subir con `TRABAJADORES`.
-- **En marcha (tanda 22h, `wf_23d9d4fa-5a6`):** PL-8g; PL-10d espera a PL-8g.
+- **También en `main`: VCJ-4i, CXC-3b, CT-INV-b, CT-ORI-c y CT-ORI-e** (Ventas y cobros `0013`, Contabilidad `0025` a `0027`, Inventarios
+  `0032` a `0034`, Activos fijos `0016`). Suite s39: en verde a la primera (56 min con 6 workers y los agentes trabajando): servidor 2416 archivos / 20263 pruebas, cliente 839 / 6025, generador 6 / 55. Quedan 3 pruebas `it.fails` (errores conocidos de antes) y 2 saltadas a propósito.
+- **En marcha (2026-12-22, noche): tres tandas a la vez**, copias en `herramientas/`:
+  - `arrancar-tanda-2026-12-22k.js` (flujo `wf_00747ea5-627`, base `bfd71d09`): VCJ-8, CXC-4, CT-ORI-d y luego CXC-6. PL-8g agotó ahí sus
+    tres rondas de corrección y pasó a la 22l.
+  - `arrancar-tanda-2026-12-22l.js` (flujo `wf_91a848cf-77d`, base `b739265d`, estado en `estado-2026-12-22l.json`): PL-8g (cuarta ronda) y
+    luego PL-10d; CT-ORI-f, CT-ORI-ec y CT-INV-bc; CXC-5 y luego CXC-8; VCJ-6 y luego VCJ-7; CU-CT-c; CU-5de, luego CU-7h y luego CU-AR.
+  - `arrancar-tanda-2026-12-22m.js` (flujo `wf_4416cf58-c62`, base `87ec78fb`): QA-R, un paso corto que corrige los tres errores conocidos de las
+    pruebas `it.fails` (acciones de una nota ligada a pagos, compra mayor que la venta en el tipo de cambio manual y origen de los cheques caducos).
+  - **Para retomar si se corta:** ver con `herramientas/avance.py <flujo>` en qué quedó cada paso, guardar lo de sus worktrees y escribir una tanda
+    de continuación (`resumeFromRunId` repite pasos terminados).
+- **Después:** VCJ-9, VCJ-11, VCJ-12 y siguientes, CXC-7, CT-INV-c, PL-8b, las filas PL-8f-*, PL-FTa, PL-0c, CU-9c y las pruebas en el navegador
+  (CU-QA, CT-QA, PL-QA, VC-QA y VCJ-QA).
+- **Obligatorio antes del primer cliente:** CT-ORI-d, CT-ORI-f, CT-ORI-ec, PL-8g (parte A), PL-8b, PL-8f-B y PL-10d; con Cultivos, Inventarios y Contabilidad, también CU-CT-c.
+- **Avance al 2026-12-22, 21:00: unos 413 de 516 pasos (80 %).** Lo que más falta: Ventas y cobros.
+- La memoria es común con Ubuntu-24.04 (web-laravel), que se cerró el 2026-12-22 a las 14:39 por falta de memoria. WSL tiene ahora 22 GB; `suite.sh`
+  usa 4 workers por omisión y exige 8 GB disponibles; con los agentes trabajando, 6 han ido bien (`TRABAJADORES=6`).
 - **Menor, sin paso todavía (revisiones de CU-CT-b y CT-INV-ac):**
   - Inventarios: el reporte «Ajustes y faltantes» da por soportado un faltante con número **o** archivo; la ficha y la partida exigen los dos
     (`lecturas-de-periodo.drizzle.ts`). Los `siFalta` de los roles no tienen prueba que los ligue con la regla.
@@ -125,7 +129,31 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
     de `parte-del-iva.ts` con muchas partes mínimas; pruebas de «Deterioro del cierre» en 0.00 y de volver a cerrar con fecha anterior;
     `deterioro_de_produccion_agricola` como tarea explícita de CU-CT-c.
   - Navegador (pruebas-qa): hoja de costo con la columna nueva, y enlaces en celular y modo oscuro.
-- **También en marcha (tanda `arrancar-tanda-2026-12-22i.js`, copia en `herramientas/`, base `df4f3404`):** CT-INV-b.
+- **Menor de VCJ-4i (lo recoge VCJ-6):**
+  - Servidor: un `loteId` enviado en un servicio, un bien sin existencia o un combo se ignora en silencio (`calculo-de-lineas.ts`); conviene rechazarlo.
+    `lotesDe` recorre todos los lotes por cada artículo (`existencias-del-mostrador.drizzle.ts`).
+  - Pantallas: las existencias del mostrador se calculan con punto flotante (0.1 × 3 > 0.3 da un «No alcanza» falso); con merma o salida especial, el
+    aviso al anular dice «figurará en Inventarios como salida» aunque nada salió; no se pueden vender dos lotes del mismo artículo en una venta; con más
+    de 500 productos, «Vender sin control» queda apagado hasta desmarcar uno por uno; falta la prueba de la respuesta de otra caja y del producto bloqueado.
+  - Sin paso que los recoja en §24.5: el aviso `usuario_sin_bodega_de_la_caja` al asignar una caja y la ruta del mostrador con solo `ventas.crear`.
+- **Menor de CXC-3b (paso nuevo CXC-3b-R, cuando VCJ-8 esté en `main`; toca los mismos archivos):**
+  - Si el primer envío de un pago quedó sin respuesta y el reintento recibe 401 o 403, la pantalla se desbloquea aunque el pago pudo entrar
+    (`usar-envio-del-pago.ts`). Es lo más importante de la lista.
+  - La reimpresión sale como «ORIGINAL: CLIENTE» sin la marca «Reimpresión»; un anticipo con recibo FEL y clase `pago_de_control` imprime serie y
+    autorización, que §4.6 y CV-18 prohíben; la caja acepta por la API otra clase para el sobrante (`clases-de-recibo.ts`).
+  - Los pagos del turno se leen con tres consultas por recibo y la lista se corta en 200 sin avisar; el orden de los candados al numerar dos recibos no es
+    el de §25.4; un medio propio que no es efectivo no se ofrece y no se explica; comentario viejo de `RegularizacionConCastigo`; prueba del servidor de
+    `pideReferencia` en efectivo. Para VCJ-9: la factura no puede ser anterior a los comprobantes que sustituye (`traslado-de-deuda.ts`).
+- **Menor de CT-INV-b, CT-ORI-c y CT-ORI-e:**
+  - Inventarios: completar el soporte de una línea antigua sin `movimientoId` daría un 500 (`soporte-posterior.consultas.ts`; solo datos previos).
+  - Contabilidad: un flete en espera por `obra_en_uso` que se anula deja dos hechos en error (anotarlo en §CT-INV-b.8); `contarHechosConAviso` cuenta
+    hechos con la partida anulada; la descripción de `ajuste_de_lo_salido` no dice que la donación y lo de otro módulo no cambian; comentario de
+    `volverAPendiente` fuera de lugar; falta la prueba de que Cultivos ignora las diferencias nuevas de `costo_recalculado` v2.
+  - El aviso de B-P7 (flete de un insumo ya aplicado con el ciclo abierto) no está programado: va en CU-CT-c.
+  - CT-ORI-c: la prueba «registradas tarde se deshacen» busca el alta por un campo que no es el de la partida; falta la del límite `cerrado_en <`
+    `iniciada_en`; textos viejos en la introducción de su diseño.
+  - CT-ORI-e: faltan la prueba 21 (otra empresa), la variante de la 15 con inicio el 16 de abril y la cuadratura tras dividir; al dividir un activo con
+    exceso fiscal el cierre repite el aviso; la constante `dejaron` de `hallazgos-del-cierre.ts` tiene un nombre que no dice lo que guarda.
 - **Worktrees:** el 2026-12-22 se borraron 311 que ya estaban en `main` (pedido del dueño); los otros 22 ya se revisaron: son versiones
   anteriores de pasos rehechos en `main` y archivos de prueba; también se borraron, con su permiso (sus ramas siguen).
 - **Paso nuevo PL-10d** (decidido por el representante el 2026-12-22, `diseno-planilla.md` §32): quien ve solo parte del personal no ve los

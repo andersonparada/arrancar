@@ -18,6 +18,7 @@ import type { SolicitudDeAnulacion, VentaDto } from '../../dto/venta.dto.js';
 import type { VentaParaAnular } from '../../puertos/puertos-de-ventas.js';
 import { tienePermiso } from '../../tiene-permiso.js';
 import { AutorizacionesDeVenta } from '../../apoyo/ventas/autorizaciones-de-venta.js';
+import { ReversionDeDescarga, type PedidoDeReversion } from '../../apoyo/ventas/reversion-de-descarga.js';
 import { RECURSO_DE_VENTAS, type DependenciasDeVentas } from '../../apoyo/ventas/dependencias-de-ventas.js';
 import { CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
 
@@ -41,21 +42,24 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
   );
 
   private readonly autorizaciones: AutorizacionesDeVenta;
+  private readonly reversion: ReversionDeDescarga;
 
   constructor(private readonly dependencias: DependenciasDeVentas) {
     super(dependencias.guardia);
     this.autorizaciones = new AutorizacionesDeVenta(dependencias.autorizaciones);
+    this.reversion = new ReversionDeDescarga(dependencias);
   }
 
   /**
    * Anula una venta de contado de control: queda con su número y su motivo, y sus pagos dejan de contar. Nadie la
    * anula solo: una segunda persona la autoriza (§4.8), salvo en un negocio de una sola persona. La mercadería no se
-   * revierte porque esta venta no descargó nada.
+   * revierte por omisión: se dice si volvió (§11.2).
    * @throws RecursoNoEncontrado si no existe o el operador no la ve.
    * @throws VentaYaAnulada, AnulacionSoloDesdeElOrigen, VentaConCargo o VentaRegularizada según su estado.
    * @throws AccesoDenegado si es de un turno cerrado o de un día anterior y falta el permiso.
    * @throws AnulacionDeTurnoCerradoNoDisponible si es de un turno cerrado: la devolución llega con los movimientos de caja.
    * @throws VentaInvalida si el motivo falta o es demasiado largo.
+   * @throws FaltaSaberSiVolvio, UsuarioSinBodegaDeLaCaja o RequiereInventarios según la mercadería.
    * @throws AutorizacionRequerida o AutorizacionInvalida si la autorización falta o no sirve.
    */
   protected override antesDeAbrir(operador: Operador): Promise<AsignacionesDelUsuario> {
@@ -84,8 +88,19 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
     const delPasado = this.exigirPermisoDelMomento({ venta, hoy, asignaciones });
     const anterior = await consultas.obtener(venta.id);
     await this.autorizar({ operador, venta, solicitud, delPasado });
-    await this.anular({ operador, venta, anterior }, { motivo, hoy, autorizacionId: solicitud.autorizacionId });
-    return consultas.obtener(venta.id);
+    const { avisos, mercaderia } = await this.revertir({ operador, venta, solicitud, motivo, hoy });
+    await this.anular(
+      { operador, venta, anterior: mercaderia ? { ...anterior, mercaderia } : anterior },
+      { motivo, hoy, autorizacionId: solicitud.autorizacionId },
+    );
+    return { ...(await consultas.obtener(venta.id)), avisos };
+  }
+
+  private revertir({
+    solicitud,
+    ...pedido
+  }: Omit<PedidoDeReversion, 'mercaderia'> & { solicitud: SolicitudDeAnulacion }) {
+    return this.reversion.revertir({ ...pedido, mercaderia: solicitud.mercaderia ?? null });
   }
 
   private motivoValido(texto: string): string {
@@ -161,7 +176,7 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
   }
 
   private async anular(
-    { operador, venta, anterior }: { operador: Operador; venta: VentaParaAnular; anterior: VentaDto },
+    { operador, venta, anterior }: { operador: Operador; venta: VentaParaAnular; anterior: object },
     { motivo, hoy, autorizacionId }: { motivo: string; hoy: string; autorizacionId: string },
   ): Promise<void> {
     const { ventas, auditoria, publicadorDeEventos, avisos } = this.dependencias;

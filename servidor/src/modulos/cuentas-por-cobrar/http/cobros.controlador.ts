@@ -8,6 +8,7 @@ import type {
   ReporteDeCobrosDirectos,
 } from '../aplicacion/casos-uso/cobros/leer-cobros.js';
 import type { ReporteDeAnticiposDeServicioVencidos } from '../aplicacion/casos-uso/cobros/reporte-de-anticipos-vencidos.js';
+import type { ObtenerClaseDeReciboSugerida } from '../aplicacion/casos-uso/cobros/obtener-clase-de-recibo-sugerida.js';
 import type { RegistrarCobro } from '../aplicacion/casos-uso/cobros/registrar-cobro.js';
 import type {
   ListarCobrosSolicitado,
@@ -23,6 +24,7 @@ export interface CasosDeUsoDeCobros {
   listar: ListarCobros;
   obtener: ObtenerCobro;
   recibo: ObtenerReciboDeCobro;
+  claseSugerida: ObtenerClaseDeReciboSugerida;
   reporteDeDirectos: ReporteDeCobrosDirectos;
   reporteDeAnticiposVencidos: ReporteDeAnticiposDeServicioVencidos;
 }
@@ -50,6 +52,8 @@ export class CobrosControlador {
 
   recibo = (solicitud: FastifyRequest<{ Params: ParamsDeCobro }>) =>
     this.casosDeUso.recibo.ejecutar(operadorDe(solicitud), solicitud.params.id);
+
+  claseSugerida = (solicitud: FastifyRequest) => this.casosDeUso.claseSugerida.ejecutar(operadorDe(solicitud));
 
   reporteDeDirectos = (solicitud: FastifyRequest<{ Querystring: RangoDelReporteSolicitado }>) =>
     this.casosDeUso.reporteDeDirectos.ejecutar(operadorDe(solicitud), solicitud.query);

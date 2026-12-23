@@ -149,6 +149,7 @@ describe('permisos', () => {
       medio: 'efectivo',
       monto: '10.00',
       anticipo: { naturaleza: 'bien' },
+      claseDelSaldoAFavor: 'cobro',
     };
     expect((await sinDirecto.post(`${RUTA}/cobros`, cuerpo)).estado).toBe(403);
     const soloVer = await crearUsuarioConPermisos(entorno, cuenta, {

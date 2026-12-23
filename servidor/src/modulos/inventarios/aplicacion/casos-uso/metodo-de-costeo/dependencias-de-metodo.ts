@@ -1,3 +1,5 @@
+import type { ActivosFijosDeInventarios } from '../../puertos/activos-fijos-de-inventarios.js';
+import type { PoliticaContableDeInventarios } from '../../puertos/politica-contable-de-inventarios.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
@@ -20,4 +22,6 @@ export interface DependenciasDeCambioDeMetodo extends DependenciasDeMetodo {
   almacen: AlmacenDelKardex;
   cierres: MesesCerrados;
   publicadorEventos: PublicadorEventos;
+  activosFijos: ActivosFijosDeInventarios;
+  politicaContable: PoliticaContableDeInventarios;
 }

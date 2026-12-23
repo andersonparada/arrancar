@@ -12,6 +12,7 @@ import {
   sumarCantidad,
   totalesDelCarrito,
   type LineaDelCarrito,
+  ponerLote,
 } from './edicion-de-venta';
 
 const gaseosa = { id: 'g', nombre: 'Gaseosa', precioEnCentavos: 750 };
@@ -96,5 +97,13 @@ describe('lo que se manda', () => {
     expect(lineasPedidas(carrito)).toEqual([
       { productoId: 'g', cantidad: '1', descuento: { tipo: 'monto', valor: '1' } },
     ]);
+  });
+});
+
+describe('lote de la línea', () => {
+  it('se manda solo cuando la línea lo tiene', () => {
+    const lineas = agregarAlCarrito([], { id: 'p', nombre: 'Queso', precioEnCentavos: 100 });
+    expect(lineasPedidas(lineas)[0]).not.toHaveProperty('loteId');
+    expect(lineasPedidas(ponerLote(lineas, 'p', 'l1'))[0]).toMatchObject({ loteId: 'l1' });
   });
 });

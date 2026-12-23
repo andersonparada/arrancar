@@ -5,12 +5,12 @@ export class CajaInvalida extends DatoInvalido {
   readonly codigo = 'caja_invalida';
 }
 
-/** La caja directa es de sistema: no se edita, no se inactiva y no se elimina (§24.3). */
+/** La caja directa es de sistema: no cambia de nombre, no se inactiva y no se elimina (§24.3). */
 export class CajaDirectaIntocable extends ReglaDeNegocioInfringida {
   readonly codigo = 'caja_directa_intocable';
 
   constructor() {
-    super('La caja «Venta directa» es de sistema: no se edita, no se inactiva y no se elimina.');
+    super('La caja «Venta directa» es de sistema: no cambia de nombre, no se inactiva y no se elimina.');
   }
 }
 

@@ -11,6 +11,7 @@ import {
 import { origenDelCierre } from './activos-fijos-depreciacion.js';
 import { haber, lineaDelDestino, ORIGENES_DE_CULTIVOS, reversaDeCultivos } from './cultivos-comunes.js';
 import { glosaDe } from './glosas.js';
+import { LLAVE_DE_RECUPERACION } from './recuperacion-de-costos.js';
 
 type Cargo = EventosDominio['cultivos.depreciacion_cargada'];
 
@@ -33,7 +34,7 @@ function haberDeLaDepreciacion(datos: Cargo): Pick<PartidaPlanificada, 'lineas' 
     segunElOrigen: {
       origen: origenDelCierre(empresaId, mes),
       altaPorDato: { evento: 'activos-fijos.depreciacion_cerrada', llave: 'periodo', valor: mes },
-      ejercicioAnterior: [haber('otros_ingresos', monto, { localidadId })],
+      ejercicioAnterior: [haber('otros_ingresos', monto, { llave: LLAVE_DE_RECUPERACION, localidadId })],
       recogidoPorLaApertura: [haber('apertura_por_regularizar', monto, { localidadId })],
     },
   };

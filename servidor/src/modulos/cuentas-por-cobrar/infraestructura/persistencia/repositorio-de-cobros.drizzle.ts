@@ -37,9 +37,23 @@ function columnasDelAnticipo(anticipo: CobroNuevo['anticipo']) {
   };
 }
 
-/** Las columnas del cobro: dinero como texto y las del anticipo, en plano. */
-export function columnasDelCobro({ montoCentavos, anticipo, ...cobro }: CobroNuevo) {
-  return { ...cobro, monto: deCentavos(montoCentavos), ...columnasDelAnticipo(anticipo) };
+/** Las columnas de la caja: solo un pago en caja las lleva. */
+const columnasDeCaja = (caja: CobroNuevo['caja']) =>
+  caja ? { ...caja, tipoDeMovimientoDeCaja: 'abono_de_cartera' } : {};
+
+const textoONulo = (centavos: number | null): string | null => (centavos === null ? null : deCentavos(centavos));
+
+/** Las columnas del cobro: dinero como texto y las del anticipo y de la caja, en plano. */
+export function columnasDelCobro(nuevo: CobroNuevo) {
+  const { montoCentavos, anticipo, caja, saldoAnteriorCentavos, saldoNuevoCentavos, ...cobro } = nuevo;
+  return {
+    ...cobro,
+    ...columnasDelAnticipo(anticipo),
+    ...columnasDeCaja(caja),
+    monto: deCentavos(montoCentavos),
+    saldoAnterior: textoONulo(saldoAnteriorCentavos),
+    saldoNuevo: textoONulo(saldoNuevoCentavos),
+  };
 }
 
 /** La tabla tiene seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */

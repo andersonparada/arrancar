@@ -29,6 +29,12 @@ const deUnHechoAnterior = (fechaDeInicio: string) =>
     eq(hechos.estado, 'contabilizado'),
   );
 
+/**
+ * Al quitar de uso, el activo no guarda que estuvo en uso: la apertura nueva ya lo trae en construcción y la reversa de
+ * una puesta en uso tardía sobra aunque su fecha sea posterior al inicio.
+ */
+const DEVUELTO_A_CONSTRUCCION = 'activos-fijos.activo_devuelto_a_construccion';
+
 const conSuHecho = and(eq(hechos.empresaId, partidas.empresaId), eq(hechos.eventoId, partidas.hechoEventoId));
 
 /** Las automáticas que se contabilizaron en el inicio (aunque su fecha contable pasara a otro mes), sin las reversas. */
@@ -45,6 +51,20 @@ const idsDeLasTardias = (fechaDeInicio: string) =>
         eq(partidas.fechaDelHecho, fechaDeInicio),
       ),
     );
+
+/** Las tardías anteriores al inicio y las reversas de ellas que sobran al armar otra vez. */
+function loRegistradoTarde(fechaDeInicio: string) {
+  const tardias = idsDeLasTardias(fechaDeInicio);
+  const anterior = lt(hechos.fechaDelHecho, fechaDeInicio);
+  return and(
+    eq(partidas.estado, 'contabilizada'),
+    eq(hechos.estado, 'contabilizado'),
+    or(
+      and(inArray(partidas.id, tardias), anterior),
+      and(inArray(partidas.reversaDeId, tardias), or(anterior, eq(hechos.nombre, DEVUELTO_A_CONSTRUCCION))),
+    ),
+  );
+}
 
 /** Las tablas tienen seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
 export class ConsultasDeAperturaDrizzle implements ConsultasDeApertura {
@@ -96,17 +116,11 @@ export class ConsultasDeAperturaDrizzle implements ConsultasDeApertura {
   }
 
   async registradasTarde(fechaDeInicio: string): Promise<RegistradaTarde[]> {
-    const tardias = idsDeLasTardias(fechaDeInicio);
     const filas = await transaccionEnCurso()
       .select({ id: partidas.id, hecho: hechos })
       .from(partidas)
       .innerJoin(hechos, conSuHecho)
-      .where(
-        and(
-          deUnHechoAnterior(fechaDeInicio),
-          or(inArray(partidas.id, tardias), inArray(partidas.reversaDeId, tardias)),
-        ),
-      )
+      .where(loRegistradoTarde(fechaDeInicio))
       // Las reversas primero, como al regenerar un período.
       .orderBy(desc(sql`${partidas.reversaDeId} is not null`), asc(partidas.numero));
     const encontradas: RegistradaTarde[] = [];

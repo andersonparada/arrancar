@@ -11,6 +11,18 @@ export class RepositorioDeMovimientosDrizzle implements RepositorioDeMovimientos
     await transaccionEnCurso().insert(movimientosDeCaja).values(mapeadorDeMovimiento.aFila(movimiento));
   }
 
+  async agregarSiLaClaveEsNueva(movimiento: MovimientoDeCaja): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .insert(movimientosDeCaja)
+      .values(mapeadorDeMovimiento.aFila(movimiento))
+      .onConflictDoNothing({
+        target: [movimientosDeCaja.empresaId, movimientosDeCaja.claveDeIdempotencia],
+        where: sql`clave_de_idempotencia is not null`,
+      })
+      .returning({ id: movimientosDeCaja.id });
+    return filas.length === 1;
+  }
+
   async bloquear(id: string): Promise<MovimientoDeCaja | null> {
     const [fila] = await transaccionEnCurso()
       .select()

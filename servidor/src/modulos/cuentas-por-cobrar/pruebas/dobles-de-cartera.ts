@@ -28,8 +28,9 @@ export class DocumentosEnMemoria implements RepositorioDeDocumentos {
   anulados: Array<{ id: string } & AnulacionDeDocumento> = [];
 
   async agregar(nuevo: DocumentoNuevo): Promise<DocumentoPorCobrar> {
+    const { heredaVencimiento: _hereda, ...datos } = nuevo;
     const documento: DocumentoPorCobrar = {
-      ...nuevo,
+      ...datos,
       id: crypto.randomUUID(),
       origen: 'libro_de_ventas',
       contrasenaDelCliente: null,

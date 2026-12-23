@@ -58,6 +58,11 @@ function reportes(controlador: CobrosControlador): FastifyPluginAsyncZod {
 
 function acciones(controlador: CobrosControlador): FastifyPluginAsyncZod {
   return async (app) => {
+    app.get('/cuentas-por-cobrar/cobros/clase-sugerida', {
+      schema: { tags },
+      preHandler: proteger({ permiso: 'cuentas-por-cobrar.cobros.crear' }),
+      handler: controlador.claseSugerida,
+    });
     app.post('/cuentas-por-cobrar/cobros', {
       schema: { tags, body: esquemaRegistrarCobro },
       preHandler: proteger({ permiso: 'cuentas-por-cobrar.cobros.crear' }),

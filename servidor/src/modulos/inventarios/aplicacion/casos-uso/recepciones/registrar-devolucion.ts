@@ -2,17 +2,14 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { planDeDevolucion, type EntradaDevolvible, type RenglonDevuelto } from '../../../dominio/devolucion.js';
 import { LineaNoRecibible } from '../../../dominio/errores-de-recepcion.js';
-import {
-  AVISO_DE_NOTA_SIN_MARCA,
-  notaSinMarcaDescuadra,
-  type LineaDeCompra,
-} from '../../../dominio/linea-de-compra.js';
+import { type LineaDeCompra } from '../../../dominio/linea-de-compra.js';
 import type { DocumentoDto, RenglonSolicitado, VistaDelKardex } from '../../dto/documento.dto.js';
 import type { SolicitudDeDevolucion } from '../../dto/por-recibir.dto.js';
 import { eventoDeDevolucion } from '../../kardex/eventos-de-recepciones.js';
 import { RegistradorDeDocumento } from '../../kardex/registrador-de-documento.js';
 import { ResolutorDeRenglones } from '../../kardex/resolutor-de-renglones.js';
 import { documentoSegunLaVista } from '../../kardex/vista-del-kardex.js';
+import { avisosDeNotaSinMarca } from './aviso-de-nota.js';
 import type { DependenciasDeRecepciones } from './dependencias-de-recepciones.js';
 
 export class RegistrarDevolucionAProveedor {
@@ -36,7 +33,10 @@ export class RegistrarDevolucionAProveedor {
     const { unidadDeTrabajo, publicadorEventos, consultas } = this.dependencias;
     const dto = await unidadDeTrabajo.ejecutar(operador, async () => {
       const { plan, articulos, lineasDeCompra, entradas } = await this.planear(solicitud);
-      const avisos = [...plan.avisos, ...(await this.avisosDeLaNota(operador, { lineasDeCompra, entradas }))];
+      const [nota] = lineasDeCompra.values();
+      const lineaIds = entradas.map(({ lineaDeCompraId }) => lineaDeCompraId);
+      const deLaNota = await avisosDeNotaSinMarca(this.dependencias, operador, { nota: nota!, lineaIds });
+      const avisos = [...plan.avisos, ...deLaNota];
       const registro = await this.registrador.registrar(operador, { plan, articulos });
       const { documento, movimientos } = registro;
       await publicadorEventos.publicar([
@@ -63,23 +63,6 @@ export class RegistrarDevolucionAProveedor {
     const plan = planDeDevolucion({ ...solicitud, nota, renglones: devueltos });
     const lineasDeCompra = new Map([[nota.lineaId, nota]]);
     return { plan, articulos: resueltos.articulos, lineasDeCompra, entradas: [...entradas.values()] };
-  }
-
-  /** El aviso de la nota sin marca (no bloquea). */
-  private async avisosDeLaNota(
-    operador: Operador,
-    datos: { lineasDeCompra: ReadonlyMap<string, LineaDeCompra>; entradas: readonly EntradaDevolvible[] },
-  ): Promise<string[]> {
-    const [nota] = datos.lineasDeCompra.values();
-    if (nota!.enPuente || !(await this.dependencias.avisoDeNota.avisa(operador))) return [];
-    const ids = datos.entradas.map(({ lineaDeCompraId }) => lineaDeCompraId ?? '');
-    const deLaFactura = await this.dependencias.lineas.buscar([...new Set(ids.filter(Boolean))]);
-    const porId = new Map(deLaFactura.map((linea) => [linea.lineaId, linea]));
-    const descuadra = notaSinMarcaDescuadra(
-      nota!,
-      ids.map((id) => porId.get(id)),
-    );
-    return descuadra ? [AVISO_DE_NOTA_SIN_MARCA] : [];
   }
 
   private async entradas(ids: readonly string[]): Promise<EntradaDevolvible[]> {

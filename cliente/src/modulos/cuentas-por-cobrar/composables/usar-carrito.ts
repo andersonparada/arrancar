@@ -5,6 +5,7 @@ import {
   agregarAlCarrito,
   ponerCantidad,
   ponerDescuento,
+  ponerLote,
   problemaDelCarrito,
   sumarCantidad,
   totalesDelCarrito,
@@ -33,6 +34,8 @@ export function usarCarrito() {
       (lineas.value = ponerCantidad(lineas.value, productoId, cantidad)),
     descontar: (productoId: string, descuento: DescuentoEnEdicion | null) =>
       (lineas.value = ponerDescuento(lineas.value, productoId, descuento)),
+    cambiarLote: (productoId: string, loteId: string | null) =>
+      (lineas.value = ponerLote(lineas.value, productoId, loteId)),
     quitar: (productoId: string) => (lineas.value = lineas.value.filter((linea) => linea.productoId !== productoId)),
     vaciar: () => (lineas.value = []),
   };

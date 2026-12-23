@@ -52,6 +52,7 @@ describe('un documento por cobrar', () => {
   it.each([
     ['con un origen desconocido', { origen: 'otro' }, 'documentos_origen_valido'],
     ['del libro sin su documento', { origen: 'libro_de_ventas', saldoAlInicio: null }, 'documentos_libro_segun_origen'],
+    ['que hereda un vencimiento sin venir del libro', { heredaVencimiento: true }, 'documentos_vencimiento_heredado'],
     [
       'de una venta de control sin la venta',
       { origen: 'venta_de_control', tipo: 'comprobante_interno', saldoAlInicio: null },

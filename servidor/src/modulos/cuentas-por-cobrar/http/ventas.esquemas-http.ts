@@ -8,6 +8,7 @@ import {
   textoObligatorio,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
+import { CAUSAS_CONCRETAS, CAUSAS_SIN_DEVOLUCION } from '../dominio/descarga-de-venta.js';
 import { MOTIVOS_ADMITIDOS } from '../dominio/motivo-y-fecha-de-venta.js';
 
 /** Hasta cuántas líneas lleva una venta: acota el trabajo que se hace con el número ya tomado (NC-P12, §25.4). */
@@ -16,6 +17,7 @@ const MAXIMO_DE_PAGOS_POR_VENTA = 20;
 
 const esquemaDeLinea = z.object({
   productoId: idObligatorio(),
+  loteId: idOpcional(),
   cantidad: decimalObligatorio(4),
   descuento: z
     .object({ tipo: z.enum(['monto', 'porcentaje']), valor: decimalObligatorio(2) })
@@ -54,10 +56,27 @@ export const esquemaRegistrarVenta = z.object({
 export const esquemaAnularVenta = z.object({
   motivo: textoObligatorio(300),
   autorizacionId: idObligatorio(),
+  /** «¿Volvió la mercadería?»: obligatoria si la venta lleva mercadería (§11.2). */
+  mercaderia: z
+    .object({
+      volvio: z.boolean(),
+      causa: z
+        .enum(CAUSAS_SIN_DEVOLUCION)
+        .nullish()
+        .transform((causa) => causa ?? null),
+      causaConcreta: z
+        .enum(CAUSAS_CONCRETAS)
+        .nullish()
+        .transform((causa) => causa ?? null),
+    })
+    .nullish()
+    .transform((mercaderia) => mercaderia ?? null),
 });
 
+export const esquemaParamsMostrador = z.object({ cajaId: z.uuid() });
 export const esquemaParamsVenta = z.object({ ventaId: z.uuid() });
 
 export type RegistrarVentaSolicitada = z.infer<typeof esquemaRegistrarVenta>;
 export type AnularVentaSolicitada = z.infer<typeof esquemaAnularVenta>;
+export type ParamsMostrador = z.infer<typeof esquemaParamsMostrador>;
 export type ParamsVenta = z.infer<typeof esquemaParamsVenta>;

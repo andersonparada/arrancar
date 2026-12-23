@@ -8,10 +8,18 @@ import {
   diferenciasDeRepartos,
   diferenciasDeSalidas,
   type DiferenciaDeRepartoGuardado,
+  type DesglosePorSalida,
   type DiferenciaDeSalida,
 } from '../../dominio/costeo/diferencias-de-salidas.js';
 import { RecalculoCambiaSalidaDeObra } from '../../dominio/errores-de-activo-fijo.js';
+import { arrastresDelRecorrido, type ArrastreEntreTipos } from '../../dominio/costeo/arrastres.js';
 import { ExistenciaNegativa } from '../../dominio/costeo/errores.js';
+import { esDeObra } from '../../dominio/costeo/destino-de-movimiento.js';
+import {
+  cambiosPorSalida,
+  repartosPorSalidaDelRecorrido,
+  repartosVigentes,
+} from '../../dominio/costeo/repartos-por-salida.js';
 import {
   aMovimientoDeCantidad,
   aMovimientosDeCosto,
@@ -35,12 +43,17 @@ export interface PedidoDeRecalculo {
   metodoDeCosteoId?: string;
   /** Los movimientos que este documento acaba de agregar: su costo se calcula por primera vez. */
   movimientosNuevos: ReadonlySet<string>;
+  /** Los que la operación acaba de quitar del artículo (una anulación o un saldo inicial corregido). */
+  movimientosQuitados?: readonly MovimientoDelKardex[];
 }
 
 /** Lo que el recálculo cambió de lo ya registrado: el costo de salidas y lo absorbido de los repartos. */
 export interface CambiosDelRecalculo {
   diferencias: DiferenciaDeSalida[];
   repartos: DiferenciaDeRepartoGuardado[];
+  arrastres: ArrastreEntreTipos[];
+  /** El rastro que se guardó; nulo si nada cambió. */
+  recalculoId: string | null;
 }
 
 interface Calculado {
@@ -77,12 +90,17 @@ export class RecalculadorDeArticulo {
     const { resultados, capas } = this.calcular({ guardados, tramos, articuloId });
     const diferencias = diferenciasDeSalidas(guardados, resultados, pedido.movimientosNuevos);
     await this.rechazarSiTocaUnaSalidaDeObra(diferencias);
+    const desglose = await this.guardarPorSalida(articuloId, guardados, resultados);
     await this.almacen.actualizarMovimientos(cambiosDelRecorrido(guardados, resultados));
     if (capas) await this.almacen.reemplazarCapas(articuloId, capasDelRecorrido(guardados, resultados, capas));
     await this.almacen.guardarSaldo(articuloId, saldoDelRecorrido(resultados));
-    const repartos = diferenciasDeRepartos(guardados, resultados, pedido.movimientosNuevos);
-    if (diferencias.length > 0 || repartos.length > 0) await this.guardarRastro(pedido, { diferencias, repartos });
-    return { diferencias, repartos };
+    const nuevos = pedido.movimientosNuevos;
+    const repartos = diferenciasDeRepartos(guardados, resultados, { nuevos, desglose });
+    const quitados = (pedido.movimientosQuitados ?? []).filter((m) => m.articuloId === articuloId);
+    const arrastres = arrastresDelRecorrido({ guardados, resultados, nuevos, quitados });
+    const hayCambios = diferencias.length > 0 || repartos.length > 0 || arrastres.length > 0;
+    const cambios = { diferencias, repartos, arrastres };
+    return { ...cambios, recalculoId: hayCambios ? await this.guardarRastro(pedido, cambios) : null };
   }
 
   /**
@@ -90,9 +108,27 @@ export class RecalculadorDeArticulo {
    * activo quedarían descuadrados. Se rechaza todo el registro y se pide anular esa salida primero.
    */
   private async rechazarSiTocaUnaSalidaDeObra(diferencias: readonly DiferenciaDeSalida[]): Promise<void> {
-    const ids = [...new Set(diferencias.map((d) => d.documentoId))];
-    const deObra = await this.almacen.documentosDeObraDeActivo(ids);
-    if (deObra.length > 0) throw new RecalculoCambiaSalidaDeObra(deObra);
+    if (diferencias.length === 0) return;
+    const salidas = diferencias.filter((d) => d.delMetodo).map((d) => d.movimientoId);
+    const destinos = await this.almacen.destinosDeMovimientos(salidas);
+    const deObra = [...new Set(destinos.filter(esDeObra).map((d) => d.documentoId))];
+    if (deObra.length === 0) return;
+    const visibles = await this.almacen.documentosVisibles(deObra);
+    throw new RecalculoCambiaSalidaDeObra(visibles, visibles.length < deObra.length);
+  }
+
+  /** Qué parte de cada reparto se llevó cada salida: se compara y se escribe solo lo que cambió. */
+  private async guardarPorSalida(
+    articuloId: string,
+    guardados: readonly MovimientoDelKardex[],
+    resultados: readonly ResultadoDeMovimiento[],
+  ): Promise<DesglosePorSalida> {
+    const vigentes = repartosVigentes(guardados);
+    if (vigentes.size === 0) return { anteriores: [], actuales: [] };
+    const anteriores = await this.almacen.repartosPorSalida(articuloId);
+    const nuevos = repartosPorSalidaDelRecorrido(guardados, resultados);
+    await this.almacen.guardarRepartosPorSalida(cambiosPorSalida(anteriores, nuevos, vigentes));
+    return { anteriores, actuales: nuevos };
   }
 
   private async tramosDelMetodo(metodo: MetodoDeCosteo): Promise<TramoDeMetodo[]> {
@@ -115,12 +151,16 @@ export class RecalculadorDeArticulo {
     }
   }
 
-  private async guardarRastro(pedido: PedidoDeRecalculo, cambios: CambiosDelRecalculo): Promise<void> {
-    const { diferencias, repartos } = cambios;
-    const desdeFecha = [...diferencias, ...repartos].map((d) => d.fecha).sort()[0]!;
+  private async guardarRastro(
+    pedido: PedidoDeRecalculo,
+    cambios: Omit<CambiosDelRecalculo, 'recalculoId'>,
+  ): Promise<string> {
+    const { repartos, arrastres } = cambios;
+    const diferencias = cambios.diferencias.filter((d) => d.delMetodo);
+    const desdeFecha = [...cambios.diferencias, ...repartos, ...arrastres].map((d) => d.fecha).sort()[0]!;
     const suma = diferencias.reduce((total, d) => total + BigInt(d.diferenciaCentavos), 0n);
     const aResultados = repartos.reduce((total, d) => total + BigInt(d.diferenciaAResultadosCentavos), 0n);
-    await this.almacen.agregarRecalculo({
+    return this.almacen.agregarRecalculo({
       articuloId: pedido.articuloId,
       desdeFecha,
       documentoCausaId: pedido.documentoCausaId ?? null,

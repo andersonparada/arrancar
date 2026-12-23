@@ -41,7 +41,7 @@ export class PrepararVenta {
     const funciones = await this.funcionesDe(caja);
     const turnoId = await this.turnoDe(caja);
     const forma = await this.formaDe(entrada);
-    const calculo = await this.calcular(entrada, funciones);
+    const { calculo, sinExistencia } = await this.calcular(entrada, funciones);
     const pagos = await this.pagosDe(solicitud, calculo);
     const inscrita = await this.dependencias.paraVender.estaInscrita(operador.empresaId);
     const motivo = motivoDeControl(
@@ -54,7 +54,7 @@ export class PrepararVenta {
     const cliente = await this.clienteDe(solicitud.clienteId);
     const cobroDirecto = await this.resolutores.cobrosDirectos.resolver({ entrada, calculo });
     return {
-      ...{ caja, turnoId, forma, calculo, pagos, fecha, retrofecha, motivo, inscrita, fiscal, cliente },
+      ...{ caja, turnoId, forma, calculo, sinExistencia, pagos, fecha, retrofecha, motivo, inscrita, fiscal, cliente },
       descuentoAutorizado,
       cobroDirecto,
     };
@@ -97,7 +97,7 @@ export class PrepararVenta {
     const productos = await paraVender.productos(ids);
     const controlaExistencias =
       funciones.controlDeExistencias && (await paraVender.inventariosContratados(operador.cuentaId));
-    const { topeDeDescuentoSinPermiso, topeMaximoDeDescuento } = await controles.de(operador);
+    const { topeDeDescuentoSinPermiso, topeMaximoDeDescuento, sinExistencia } = await controles.de(operador);
     const calculadora = new CalculoDeLineas({
       controlaExistencias,
       topes: {
@@ -105,7 +105,8 @@ export class PrepararVenta {
         maximoEnCentesimas: Math.round(topeMaximoDeDescuento * 100),
       },
     });
-    return calculadora.calcular(solicitud.lineas, new Map<string, ProductoParaVender>(productos.map((p) => [p.id, p])));
+    const porId = new Map<string, ProductoParaVender>(productos.map((p) => [p.id, p]));
+    return { calculo: calculadora.calcular(solicitud.lineas, porId), sinExistencia };
   }
 
   private async pagosDe(solicitud: SolicitudDeVenta, calculo: CalculoDeVenta): Promise<PagoCalculado[]> {

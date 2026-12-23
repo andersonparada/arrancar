@@ -1,6 +1,7 @@
 import { ROLES_DE_CUENTA, type RolDeCuenta } from '../../core/contratos/contabilidad.contratos.js';
 import { rol, type DefinicionDeRol } from './definicion-de-rol.js';
 import { ROLES_DE_INVENTARIOS } from './roles-de-inventarios.js';
+import { LLAVE_DE_RECUPERACION } from './hechos/reglas/recuperacion-de-costos.js';
 import { ROLES_DE_PLANILLA } from './roles-de-planilla.js';
 
 export type { DefinicionDeRol } from './definicion-de-rol.js';
@@ -93,6 +94,11 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   perdidas_no_deducibles: rol('Pérdidas no deducibles', [CAJA, LIQUIDAR, PAGAR, PLANILLA, INVENTARIOS]),
   otros_ingresos: rol('Otros ingresos', [CAJA, LIQUIDAR, PAGAR, PLANILLA, COMPRAS, ACTIVOS, INVENTARIOS, ...CULTIVOS], {
     soloIngresos: true,
+    // Llave opcional: sin enlace propio, lo recuperado de años anteriores usa la cuenta general (decisión 10).
+    llave: 'Recuperación de costos',
+    cuentasPorLlave: {
+      [LLAVE_DE_RECUPERACION]: { soloRubros: null, sinIngresos: false, soloIngresos: true },
+    },
   }),
   puente_de_apertura: rol('Puente de apertura', PROPIOS),
   activo_fijo: rol('Activo fijo', [ACTIVOS], { llave: 'Clase de activo', auxiliar: true }),

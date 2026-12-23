@@ -1,3 +1,4 @@
+import type { MovimientoDelKardex } from '../../../dominio/costeo/movimientos-del-kardex.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import type { SaldoInicialDto, SolicitudDeSaldoInicial } from '../../dto/saldo-inicial.dto.js';
@@ -48,13 +49,13 @@ export class CorregirSaldoInicial {
       articulos: [solicitud.articuloId],
       bodegas: [solicitud.bodegaId],
     });
-    await this.retirador.desactivar(anterior);
+    const quitados = await this.retirador.desactivar(anterior);
     const causa = 'saldo_inicial_corregido';
-    const registro = await this.registrador.registrar(operador, { solicitud, fechaDeInicio, causa });
+    const registro = await this.registrador.registrar(operador, { solicitud, fechaDeInicio, causa, quitados });
     const eventos = [
       this.eventoDeCorreccion(operador, { registro, anterior }),
       ...registro.eventosDeRecalculo,
-      ...(await this.completar(operador, anterior, solicitud)),
+      ...(await this.completar(operador, { anterior, solicitud, quitados })),
     ];
     const { auditoria, saldos } = this.dependencias;
     await auditoria.registrar({
@@ -78,13 +79,17 @@ export class CorregirSaldoInicial {
   /** Si el artículo cambió, el anterior también se vuelve a costear; luego se devuelve su existencia a la bodega. */
   private async completar(
     operador: Operador,
-    anterior: SaldoInicialDto,
-    solicitud: SolicitudDeSaldoInicial,
+    datos: {
+      anterior: SaldoInicialDto;
+      solicitud: SolicitudDeSaldoInicial;
+      quitados: readonly MovimientoDelKardex[];
+    },
   ): Promise<EventoDominio[]> {
+    const { anterior, solicitud, quitados } = datos;
     const eventos: EventoDominio[] = [];
     if (anterior.articuloId !== solicitud.articuloId) {
       const metodo = await this.metodo.usarParaMover(operador, anterior.fechaDeCapa);
-      eventos.push(...(await this.retirador.recalcular(operador, { anterior, metodo })));
+      eventos.push(...(await this.retirador.recalcular(operador, { anterior, metodo, quitados })));
     }
     await this.retirador.cerrar(operador, anterior);
     return eventos;

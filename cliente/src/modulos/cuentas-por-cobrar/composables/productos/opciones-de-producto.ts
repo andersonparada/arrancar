@@ -60,19 +60,19 @@ export function filtrarProductos(productos: Producto[], filtro: FiltroDeProducto
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 }
 
-/** Los tipos que dependen de Inventarios: sin ese módulo no se ofrecen. */
+/** Los tipos que descargan existencia: sin control de existencias no se venden. */
 const TIPOS_DE_INVENTARIOS: TipoDeProducto[] = ['articulo', 'platillo'];
 
 /**
- * Los tipos de producto que la empresa puede usar. Sin Inventarios no se ofrecen artículo ni platillo, salvo el tipo
- * que el producto ya tiene al editarlo.
+ * Los tipos de producto que se pueden vender en la empresa (§24.2): sin control de existencias no se ofrecen artículo ni
+ * platillo, y con control no se ofrece el bien sin existencia. Al editar se conserva el tipo que ya tiene.
  */
-export function tiposDisponibles(conInventarios: boolean, actual: TipoDeProducto): Record<string, string> {
+export function tiposDisponibles(controla: boolean, actual: TipoDeProducto): Record<string, string> {
   const tipos = Object.keys(OPCIONES_DE_TIPO) as TipoDeProducto[];
+  const sirve = (tipo: TipoDeProducto) =>
+    controla ? tipo !== 'bien_sin_existencia' : !TIPOS_DE_INVENTARIOS.includes(tipo);
   return Object.fromEntries(
-    tipos
-      .filter((tipo) => conInventarios || tipo === actual || !TIPOS_DE_INVENTARIOS.includes(tipo))
-      .map((tipo) => [tipo, OPCIONES_DE_TIPO[tipo]]),
+    tipos.filter((tipo) => tipo === actual || sirve(tipo)).map((tipo) => [tipo, OPCIONES_DE_TIPO[tipo]]),
   );
 }
 

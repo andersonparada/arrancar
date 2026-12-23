@@ -1,0 +1,66 @@
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
+import { existencias } from '../../../inventarios/infraestructura/persistencia/existencias.tablas.js';
+import { lotes } from '../../../inventarios/infraestructura/persistencia/lotes.tablas.js';
+import { unidades } from '../../../inventarios/infraestructura/persistencia/unidades.tablas.js';
+import type {
+  ArticuloDelMostradorDto,
+  LoteDelMostradorDto,
+} from '../../aplicacion/dto/existencias-del-mostrador.dto.js';
+import { productos } from './productos.tablas.js';
+
+const cantidad = sql<string>`coalesce(sum(${existencias.cantidad}), 0)::numeric(16,4)::text`;
+
+/** Los artículos de los productos activos que se venden, con su unidad base. */
+const articulosALaVenta = () =>
+  transaccionEnCurso()
+    .selectDistinct({ articuloId: articulos.id, unidad: unidades.simbolo, manejaLotes: articulos.manejaLotes })
+    .from(productos)
+    .innerJoin(articulos, eq(articulos.id, productos.articuloId))
+    .innerJoin(unidades, eq(unidades.id, articulos.unidadBaseId))
+    .where(eq(productos.activo, true))
+    .orderBy(asc(articulos.id));
+
+async function disponibles(bodegaId: string, ids: string[]): Promise<Map<string, string>> {
+  const filas = await transaccionEnCurso()
+    .select({ articuloId: existencias.articuloId, disponible: cantidad })
+    .from(existencias)
+    .where(and(eq(existencias.bodegaId, bodegaId), inArray(existencias.articuloId, ids)))
+    .groupBy(existencias.articuloId);
+  return new Map(filas.map((fila) => [fila.articuloId, fila.disponible]));
+}
+
+/** Los lotes con existencia, primero el que vence antes. */
+async function lotesConExistencia(bodegaId: string, ids: string[]) {
+  return transaccionEnCurso()
+    .select({
+      articuloId: existencias.articuloId,
+      id: lotes.id,
+      codigo: lotes.codigo,
+      fechaDeVencimiento: lotes.fechaDeVencimiento,
+      disponible: sql<string>`${existencias.cantidad}::text`,
+    })
+    .from(existencias)
+    .innerJoin(lotes, eq(lotes.id, existencias.loteId))
+    .where(
+      and(eq(existencias.bodegaId, bodegaId), inArray(existencias.articuloId, ids), sql`${existencias.cantidad} > 0`),
+    )
+    .orderBy(asc(lotes.fechaDeVencimiento), asc(lotes.codigo));
+}
+
+/** La existencia de la bodega para quien vende, sin costos y con la seguridad por bodega. */
+export async function existenciasDelMostrador(bodegaId: string): Promise<ArticuloDelMostradorDto[]> {
+  const aLaVenta = await articulosALaVenta();
+  if (aLaVenta.length === 0) return [];
+  const ids = aLaVenta.map((articulo) => articulo.articuloId);
+  const porArticulo = await disponibles(bodegaId, ids);
+  const deLotes = await lotesConExistencia(bodegaId, ids);
+  const lotesDe = (id: string): LoteDelMostradorDto[] =>
+    deLotes.filter((lote) => lote.articuloId === id).map(({ articuloId: _articulo, ...lote }) => lote);
+  return aLaVenta.map((articulo) => ({
+    ...articulo,
+    disponible: porArticulo.get(articulo.articuloId) ?? '0.0000',
+    lotes: lotesDe(articulo.articuloId),
+  }));
+}

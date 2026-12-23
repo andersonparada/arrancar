@@ -44,6 +44,8 @@ const contiene = (texto: string) => `%${texto.trim().replace(COMODINES, '\\$&')}
  * una línea del libro) cuenta desde la fecha de la mejora, que es la de su partida, con cualquiera de las dos fechas: así
  * una factura vieja aplicada hoy no cambia meses cerrados (CT-ORI-e). El de una división anulada no cuenta en ningún
  * corte: ni ella ni su anulación llevan partida y el activo nuevo se borra.
+ * La migración `0027` de Contabilidad repite en SQL la regla de `del_asiento`: un cambio aquí se hace allá con una
+ * migración nueva.
  */
 function costoSql(corte: CriteriosDeActivos['corte'], soloFiscal: boolean, fechas: FechasDeCostos): SQL<string> {
   const hasta = corte?.ultimoDia;

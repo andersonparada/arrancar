@@ -93,9 +93,9 @@ describe('inventarios.ajustar_costo_de_origen', () => {
       moduloDeOrigen: MODULO,
       documentoDeOrigenId: 'cierre-1',
     });
-    expect(respuesta.repartos).toEqual([
-      { movimientoDeEntradaId: expect.any(String), absorbidoCentavos: 1_800, aResultadosCentavos: 1_200 },
-    ]);
+    expect(respuesta.repartos).toMatchObject([{ absorbidoCentavos: 1_800, aResultadosCentavos: 1_200 }]);
+    expect(respuesta.repartos[0]!.porSalida).toMatchObject([{ montoCentavos: 1_200 }]);
+    expect(respuesta.repartos[0]!.sinSalidaCentavos).toBe(0);
     expect(e.kardex.saldos.get(ARTICULO)).toMatchObject({ cantidad: 60_0000n, valor: 13_800n });
   });
 

@@ -20,43 +20,7 @@ import type {
 import type { ProductoParaVender } from '../dominio/calculo-de-lineas.js';
 import type { ControlesDeVentas } from '../dominio/controles-de-ventas.js';
 import type { PropiedadesDeMedioDePago } from '../dominio/medio-de-pago.js';
-
-const cabecera = (venta: VentaParaGuardar) => ({
-  id: venta.id,
-  cajaId: venta.cajaId,
-  turnoId: venta.turnoId,
-  formaId: venta.formaId,
-  clase: 'control' as const,
-  numero: venta.numero,
-  anioDeNumero: venta.anioDeNumero,
-  numeroImpreso: venta.numeroImpreso,
-  vendidaEn: venta.vendidaEn.toISOString(),
-  fecha: venta.fecha,
-  entrega: 'entregada' as const,
-  clienteId: venta.clienteId,
-  nombreDelCliente: venta.nombreDelCliente,
-  condicion: 'contado' as const,
-  vendidaPor: venta.vendidaPor,
-  vendidaPorUsuario: `usuario-${venta.vendidaPor.slice(0, 4)}`,
-});
-
-const importes = (venta: VentaParaGuardar) => ({
-  subtotal: venta.subtotal,
-  descuento: venta.descuento,
-  total: venta.total,
-  motivoDeControl: venta.motivoDeControl,
-  motivoDeControlTexto: venta.motivoDeControlTexto,
-});
-
-const aDto = (venta: VentaParaGuardar, anulada: DatosDeAnulacion | null): VentaDto => ({
-  ...cabecera(venta),
-  ...importes(venta),
-  estado: anulada ? 'anulada' : 'vigente',
-  fechaDeAnulacion: anulada?.fechaDeAnulacion ?? null,
-  motivoDeAnulacion: anulada?.motivo ?? null,
-  lineas: venta.lineas.map((linea) => ({ ...linea })),
-  pagos: venta.pagos.map((pago) => ({ ...pago, medio: 'Medio', vigente: !anulada })),
-});
+import { aDto } from './venta-en-memoria.js';
 
 /** Las ventas guardadas en memoria; la clave de idempotencia repetida no se guarda, como hace la base de datos. */
 export class VentasEnMemoria implements RepositorioDeVentas, ConsultasDeVentas {
@@ -106,12 +70,25 @@ export class VentasEnMemoria implements RepositorioDeVentas, ConsultasDeVentas {
       total: venta.total,
       vendidaPor: venta.vendidaPor,
       estadoDelTurno: venta.turnoId ? 'abierto' : null,
+      documentoDeInventarioId: venta.documentoDeInventarioId,
+      descargas: {
+        hechas: venta.lineas.filter((l) => l.estadoDeDescarga === 'hecha').length,
+        pendientes: venta.lineas.filter((l) => l.estadoDeDescarga === 'pendiente').length,
+      },
       ...this.paraAnular,
     };
   }
 
   async anular(ventaId: string, datos: DatosDeAnulacion): Promise<void> {
     this.anuladas.set(ventaId, datos);
+  }
+
+  async cerrarDescargas(ventaId: string, { revertirLoHecho }: { revertirLoHecho: boolean }): Promise<void> {
+    const venta = this.guardadas.find((v) => v.id === ventaId)!;
+    for (const linea of venta.lineas) {
+      if (linea.estadoDeDescarga === 'hecha' && revertirLoHecho) linea.estadoDeDescarga = 'revertida';
+      if (linea.estadoDeDescarga === 'pendiente') linea.estadoDeDescarga = 'no_aplica';
+    }
   }
 
   async estaRegularizada(ventaId: string): Promise<boolean> {

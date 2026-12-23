@@ -5,6 +5,13 @@
  * salidas por consumo, salidas especiales, ajustes aprobados, traslados, anulaciones, recálculos y cierres de mes.
  */
 import type { DatosDeDocumentoAnuladoDeInventario } from './inventarios-contabilidad.contratos.js';
+import type {
+  ArrastreEnEvento,
+  DiferenciaDeRepartoEnEvento,
+  DiferenciaDeSalidaEnEvento,
+  PoliticaDelCostoEnEvento,
+  RepartoAjustadoEnEvento,
+} from './inventarios-costos.contratos.js';
 
 type TipoDeInventario = string;
 
@@ -67,8 +74,8 @@ declare module '../eventos/bus-eventos.js' {
       soporte: string | null;
       /** Si el ajuste lo ordenó otro módulo (el cierre de un ciclo), quién: ese módulo lo contabiliza, no el evento. */
       moduloDeOrigen: string | null;
-      repartos: { movimientoDeEntradaId: string; absorbidoCentavos: number; aResultadosCentavos: number }[];
-    };
+      repartos: RepartoAjustadoEnEvento[];
+    } & PoliticaDelCostoEnEvento;
     /** Salió mercadería por consumo, con su destino. */
     'inventarios.salida_registrada': DatosComunes & {
       destino: string;
@@ -134,13 +141,24 @@ declare module '../eventos/bus-eventos.js' {
       causa: string;
       /** El documento que lo causó; nulo en un cambio de método (`causa: 'cambio_de_metodo'`). */
       documentoId: string | null;
-      diferencias: { movimientoId: string; documentoId: string; diferenciaCentavos: number }[];
-      repartos: {
-        documentoId: string;
-        movimientoDeEntradaId: string;
-        diferenciaAbsorbidoCentavos: number;
-        diferenciaAResultadosCentavos: number;
-      }[];
+      /** La del documento que lo causa; en un cambio de método, desde cuándo rige. */
+      fecha?: string;
+      recalculoId?: string;
+      diferencias: DiferenciaDeSalidaEnEvento[];
+      repartos: DiferenciaDeRepartoEnEvento[];
+      arrastres?: ArrastreEnEvento[];
+    } & PoliticaDelCostoEnEvento;
+    /** Se completó el soporte de un faltante ya aprobado (CT-INV-b). */
+    'inventarios.soporte_de_faltante_completado': {
+      empresaId: string;
+      ajusteId: string;
+      documentoId: string;
+      movimientoId: string;
+      tipoDeInventario: TipoDeInventario;
+      /** El día en que se completó. */
+      fecha: string;
+      fechaDelFaltante: string;
+      costoCentavos: number;
     };
     /**
      * La SAT autorizó otro método de costeo (ISR art. 41, V-1). Rige desde `desde` (1 de enero del año siguiente a la
@@ -222,6 +240,7 @@ export interface HallazgoDeOtroModuloEnElCierre {
   mensaje: string;
 }
 
+export * from './inventarios-costos.contratos.js';
 export * from './inventarios-ordenes.contratos.js';
 
 export {};

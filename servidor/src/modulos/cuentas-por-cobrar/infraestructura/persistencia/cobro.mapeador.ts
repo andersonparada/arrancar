@@ -35,5 +35,9 @@ export function cobroDeFila(fila: Fila): Cobro {
     estado: fila.estado,
     anticipo: anticipoDeFila(fila),
     depositoDeEfectivoId: fila.depositoDeEfectivoId,
+    claseDeRecibo: fila.claseDeRecibo,
+    grupoDePagoId: fila.grupoDePagoId,
+    saldoAnteriorCentavos: fila.saldoAnterior === null ? null : aCentavos(fila.saldoAnterior),
+    saldoNuevoCentavos: fila.saldoNuevo === null ? null : aCentavos(fila.saldoNuevo),
   };
 }

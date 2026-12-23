@@ -13,6 +13,8 @@ const props = defineProps<{ movimiento: Movimiento; puedeAnular: boolean }>();
 const emit = defineEmits<{ anular: [] }>();
 
 const anulado = computed(() => props.movimiento.estado === 'anulada');
+/** El pago de un cliente tiene recibo: se anula desde él, no desde Caja. */
+const conRecibo = computed(() => props.movimiento.tipo === 'abono_de_cartera');
 const marca = computed(() => {
   if (anulado.value) return { tono: 'rojo' as const, texto: 'Anulado' };
   const { confirmacion } = props.movimiento;
@@ -65,10 +67,13 @@ const detalles = computed(() =>
         Ver comprobante
         <span class="sr-only">(se abre en otra pestaña)</span>
       </a>
-      <BotonBase v-if="puedeAnular && !anulado" variante="secundario" pequeno @click="emit('anular')">
+      <BotonBase v-if="puedeAnular && !anulado && !conRecibo" variante="secundario" pequeno @click="emit('anular')">
         Anular
         <span class="sr-only">{{ ETIQUETA_DEL_MOVIMIENTO[movimiento.tipo] }} {{ movimiento.numero }}</span>
       </BotonBase>
+      <p v-if="conRecibo && !anulado" class="text-xs text-tierra-500">
+        Tiene recibo entregado al cliente: no se anula desde Caja.
+      </p>
     </div>
   </TarjetaBase>
 </template>

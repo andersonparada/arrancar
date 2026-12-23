@@ -4,6 +4,7 @@ import { ExistenciaNegativa } from './errores.js';
 import { costoUnitarioDe, proporcion, valorDe } from './escalas.js';
 import { SeguimientoDeFactores, multiplicarFactores } from './factores.js';
 import { ordenarKardex } from './orden.js';
+import { Trayectorias, repartirPorSalida } from './trayectorias.js';
 import type {
   EstadoDePromedio,
   Factor,
@@ -11,6 +12,7 @@ import type {
   Recorrido,
   RepartoDeCosto,
   ResultadoDeMovimiento,
+  PorSalidaDelReparto,
 } from './tipos.js';
 
 /** Costo de una salida de `cantidad`: si vacía la existencia se lleva el residuo del redondeo (§7.1). */
@@ -21,6 +23,7 @@ export function costoDeSalidaPromedio(estado: EstadoDePromedio, cantidad: bigint
 interface Paso {
   readonly costo: bigint;
   readonly aResultados: bigint;
+  readonly porSalida?: PorSalidaDelReparto[];
 }
 
 /** Estado móvil del promedio ponderado; cada movimiento lo hace avanzar y devuelve lo que calculó. */
@@ -29,14 +32,18 @@ class CalculadorDePromedio {
   private valor: bigint;
   private readonly factores: SeguimientoDeFactores;
 
+  private readonly costos: CostosDeSalidas;
+  private readonly trayectorias: Trayectorias;
+
   constructor(
     inicial: EstadoDePromedio,
     objetivos: ReadonlySet<string>,
-    private readonly costos: CostosDeSalidas,
+    memoria: { costos: CostosDeSalidas; trayectorias: Trayectorias },
   ) {
+    ({ costos: this.costos, trayectorias: this.trayectorias } = memoria);
     this.cantidad = inicial.cantidad;
     this.valor = inicial.valor;
-    this.factores = new SeguimientoDeFactores(objetivos, inicial.factores);
+    this.factores = new SeguimientoDeFactores(objetivos, inicial.factores, memoria.trayectorias);
   }
 
   estado(): EstadoDePromedio {
@@ -53,6 +60,7 @@ class CalculadorDePromedio {
       saldoCantidad: this.cantidad,
       saldoValor: this.valor,
       consumos: [],
+      ...(paso.porSalida ? { porSalida: paso.porSalida } : {}),
     };
   }
 
@@ -79,7 +87,9 @@ class CalculadorDePromedio {
     const factor = this.cantidad === 0n ? { numerador: 0n, denominador: 1n } : this.factorDe(m.reparto);
     const a = absorberConFactor(m.reparto.parte, factor, this.valor);
     this.valor += a.absorbido;
-    return { costo: a.absorbido, aResultados: a.aResultados };
+    const puntos = this.trayectorias.completa(m.reparto.entradaId, m.reparto);
+    const porSalida = repartirPorSalida(m.reparto.parte, puntos);
+    return { costo: a.absorbido, aResultados: a.aResultados, porSalida };
   }
 
   private factorDe(reparto: RepartoDeCosto): Factor {
@@ -91,7 +101,7 @@ class CalculadorDePromedio {
     if (m.cantidad > this.cantidad)
       throw new ExistenciaNegativa(m.fecha, m.cantidad - this.cantidad, { movimientoId: m.id });
     const costo = this.costoDeSalida(m);
-    this.factores.alSalir(this.cantidad, m.cantidad);
+    this.factores.alSalir(this.cantidad, m.cantidad, m.id);
     this.cantidad -= m.cantidad;
     this.valor -= costo;
     return { costo, aResultados: this.vaciarResiduo() };
@@ -128,6 +138,8 @@ export interface OpcionesDelPromedio {
   entradasSeguidas?: readonly string[];
   /** Lo que costaron las salidas de los tramos anteriores (para el valor de las devoluciones de venta). */
   costos?: CostosDeSalidas;
+  /** Las trayectorias de los tramos anteriores. */
+  trayectorias?: Trayectorias;
 }
 
 /**
@@ -144,7 +156,8 @@ export function recalcularPromedio(
 ): Recorrido<EstadoDePromedio> {
   const objetivos = objetivosDeReparto(movimientos);
   for (const id of opciones.entradasSeguidas ?? []) objetivos.add(id);
-  const calculador = new CalculadorDePromedio(inicial, objetivos, opciones.costos ?? new CostosDeSalidas());
+  const { costos = new CostosDeSalidas(), trayectorias = new Trayectorias() } = opciones;
+  const calculador = new CalculadorDePromedio(inicial, objetivos, { costos, trayectorias });
   const resultados = ordenarKardex(movimientos).map((m) => calculador.aplicar(m));
   return { resultados, estado: calculador.estado() };
 }

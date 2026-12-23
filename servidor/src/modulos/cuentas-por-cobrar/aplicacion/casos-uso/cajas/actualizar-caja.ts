@@ -24,13 +24,12 @@ export class ActualizarCaja extends CasoDeUsoConFuncion<CambioDeCaja, CajaDto> {
    * Inactivar o reactivar queda en la auditoría. La fila de la caja se bloquea mientras se decide, así nadie abre un
    * turno en el medio.
    * @throws RecursoNoEncontrado si no existe o el operador no la ve, o si la localidad o la bodega no existen.
-   * @throws CajaDirectaIntocable si es la caja directa.
+   * @throws CajaDirectaIntocable si se cambia el nombre o se inactiva la caja directa.
    * @throws CajaConTurnoAbierto si tiene un turno abierto y se inactiva.
    */
   protected async correr(operador: Operador, { cajaId, solicitud }: CambioDeCaja): Promise<CajaDto> {
     const { repositorio, consultas, auditoria, turnos } = this.dependencias;
     const caja = await cajaExistente(repositorio, { id: cajaId, modo: 'actualizar' });
-    caja.exigirQueSeaEditable();
     const anterior = await consultas.obtener(cajaId);
     await consultas.exigirReferencias(solicitud);
     if (anterior.activa && !solicitud.activa && (await turnos.hayAbierto(cajaId))) throw new CajaConTurnoAbierto();

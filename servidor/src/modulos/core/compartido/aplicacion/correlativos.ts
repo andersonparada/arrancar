@@ -20,6 +20,12 @@ export interface Correlativos {
   siguiente(clave: string, fecha: string): Promise<NumeroAsignado>;
 
   /**
+   * Toma `cantidad` números seguidos de una vez, sin huecos, y devuelve el primero. Para quien crea muchos comprobantes
+   * en una sola transacción.
+   */
+  reservar(clave: string, fecha: string, cantidad: number): Promise<NumeroAsignado>;
+
+  /**
    * El número que entregaría `siguiente`, sin bloquear ni consumir nada (1 si aún no hay fila). Sirve
    * para la vista previa; otra operación puede tomarlo antes.
    */

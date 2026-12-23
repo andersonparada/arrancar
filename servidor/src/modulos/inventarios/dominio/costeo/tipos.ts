@@ -28,6 +28,20 @@ export interface RepartoDeCosto {
    * apertura PEPS; se multiplica por la fracción restante de la apertura.
    */
   readonly factorPrevio?: Factor;
+  /** Con `factorPrevio`: lo que la entrada llevaba de salidas antes de pasar a la capa de apertura. */
+  readonly trayectoriaPrevia?: readonly PuntoDeTrayectoria[];
+}
+
+/** La fracción de una entrada que queda después de una salida. */
+export interface PuntoDeTrayectoria {
+  readonly salidaId: string;
+  readonly factor: Factor;
+}
+
+/** La parte de un reparto que se llevó una salida (con el signo del reparto). */
+export interface PorSalidaDelReparto {
+  readonly salidaId: string;
+  readonly monto: bigint;
 }
 
 /** Devolución a proveedor: sale al costo unitario (millonésimas) de la entrada que devuelve (§7.4). */
@@ -83,6 +97,8 @@ export interface ResultadoDeMovimiento {
   readonly saldoCantidad: bigint;
   readonly saldoValor: bigint;
   readonly consumos: readonly ConsumoDeCapa[];
+  /** Solo en un movimiento de reparto: lo que de su parte ya se había ido en cada salida. */
+  readonly porSalida?: readonly PorSalidaDelReparto[];
 }
 
 /** Fracción `numerador / denominador` de una entrada que sigue en existencia (promedio, §7.5). */

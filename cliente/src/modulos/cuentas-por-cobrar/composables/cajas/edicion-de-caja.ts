@@ -8,17 +8,20 @@ export interface EdicionDeCaja {
   localidadId: string | null;
   bodegaId: string | null;
   activa: boolean;
+  /** La caja de venta directa: solo se le cambian la bodega y la localidad. */
+  directa: boolean;
 }
 
 /** El formulario con los datos de la caja, o vacío si es nueva. */
 export function edicionDe(caja?: Caja): EdicionDeCaja {
-  if (!caja) return { id: null, nombre: '', localidadId: null, bodegaId: null, activa: true };
+  if (!caja) return { id: null, nombre: '', localidadId: null, bodegaId: null, activa: true, directa: false };
   return {
     id: caja.id,
     nombre: textoDeEdicion(caja.nombre),
     localidadId: caja.localidadId,
     bodegaId: caja.bodegaId,
     activa: caja.activa,
+    directa: caja.clase === 'directa',
   };
 }
 
