@@ -4,10 +4,9 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import type { LineaDeVentaDto, PagoDeVentaDto, VentaDto } from '../../aplicacion/dto/venta.dto.js';
 import type { ConsultasDeVentas } from '../../aplicacion/puertos/puertos-de-ventas.js';
-import { mediosDePago } from './catalogos-de-caja.tablas.js';
 import { lineasDeVenta } from './lineas-de-venta.tablas.js';
 import { documentosDeReemplazo } from './documentos-de-reemplazo.drizzle.js';
-import { pagosDeVenta } from './pagos-de-venta.tablas.js';
+import { leerPagosDeLaVenta } from './pagos-de-la-venta.drizzle.js';
 import { ventas } from './ventas.tablas.js';
 
 type Fila = typeof ventas.$inferSelect;
@@ -99,22 +98,6 @@ export class ConsultasDeVentasDrizzle implements ConsultasDeVentas {
   }
 
   private async pagos(ventaId: string): Promise<PagoDeVentaDto[]> {
-    const filas = await transaccionEnCurso()
-      .select({ pago: pagosDeVenta, medio: mediosDePago.nombre })
-      .from(pagosDeVenta)
-      .innerJoin(mediosDePago, eq(mediosDePago.id, pagosDeVenta.medioId))
-      .where(eq(pagosDeVenta.ventaId, ventaId))
-      .orderBy(asc(pagosDeVenta.creadoEn), asc(pagosDeVenta.id));
-    return filas.map(({ pago, medio }) => ({
-      id: pago.id,
-      medioId: pago.medioId,
-      medio,
-      monto: pago.monto,
-      recibido: pago.recibido,
-      vuelto: pago.vuelto,
-      referencia: pago.referencia,
-      bancoDelCheque: pago.bancoDelCheque,
-      vigente: pago.vigente,
-    }));
+    return leerPagosDeLaVenta(ventaId);
   }
 }

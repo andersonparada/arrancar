@@ -15,6 +15,8 @@ export interface ReciboConSaldo {
   /** Recibo directo en efectivo sin depositar. */
   efectivoPorDepositar: boolean;
   libre: string;
+  /** Anticipo guardado para un pedido (su número): no se aplica ni se devuelve aparte. */
+  reservadoPara?: string | null;
 }
 
 export interface NotaConSaldo {

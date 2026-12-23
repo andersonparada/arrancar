@@ -4,7 +4,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoAplicacion } from './soporte/consultas-de-aplicacion.js';
-import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import { comoPropietario, funcionInterna } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
@@ -192,7 +192,8 @@ describe('las funciones sin alcance, con datos reales y desde una empresa ajena'
     const tomo = `select planilla.finiquito_tomo_la_relacion_del_descuento($1::uuid) as r`;
     const vaAlFiniquito = `select planilla.descuentos_que_se_devuelven_con_el_finiquito(array[$1]::uuid[], true) as r`;
 
-    expect(await enLasDos(tomo, [deB])).toEqual([true, false]);
+    expect(await funcionInterna(cuenta.empresaId, tomo, [deB])).toBe(true);
+    expect(await funcionInterna(ajena.empresaId, tomo, [deB])).toBe(false);
     // C sigue recontratada y su relación anterior ya tiene finiquito aprobado; A no tiene relación abierta.
     expect(await enLasDos(vaAlFiniquito, [deA])).toEqual([deA, undefined]);
   });

@@ -8,6 +8,8 @@ export class ObtenerParcela {
 
   /** @throws RecursoNoEncontrado si no existe o el operador no la ve. */
   ejecutar(operador: Operador, parcelaId: string): Promise<FichaDeParcelaDto> {
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () => fichaDeParcela(this.dependencias, parcelaId));
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () =>
+      fichaDeParcela(this.dependencias, operador, parcelaId),
+    );
   }
 }

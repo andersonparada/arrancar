@@ -23,7 +23,8 @@ const REGLAS_DE_SALDO = [
   {
     codigo: 'apertura_por_regularizar_con_saldo',
     clave: 'porRegularizar',
-    motivo: 'Es lo que el contador debe regularizar contra su causa (error del año, de años anteriores o condonación).',
+    motivo:
+      'Es lo que el contador debe regularizar contra su causa (una compra que ya estaba en los saldos iniciales, un error del año o de años anteriores, o una condonación).',
   },
   {
     codigo: 'retenciones_de_apertura_con_saldo',

@@ -197,7 +197,10 @@ declare module './mediador.contratos.js' {
      */
     'contabilidad.politica_de_inventarios': {
       datos: Record<string, never>;
-      respuesta: { ajusteDeLoSalido: 'segun_destino' | 'costo_de_ventas' } | null;
+      respuesta: {
+        ajusteDeLoSalido: 'segun_destino' | 'costo_de_ventas';
+        ajusteDeLoProducido: 'variacion' | 'cuenta_del_destino';
+      } | null;
     };
     /** Los saldos de cada módulo por rol y llave, a una fecha, para la apertura y las cuadraturas. */
     'contabilidad.saldos_de_auxiliares': {

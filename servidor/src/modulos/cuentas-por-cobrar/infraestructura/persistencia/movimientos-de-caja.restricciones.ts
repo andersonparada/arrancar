@@ -37,6 +37,7 @@ export type ColumnasDeMovimiento = Cols<
   | 'movimientoDeBancoId'
   | 'documentoDeInventarioId'
   | 'movimientoRelacionadoId'
+  | 'pagoDeVentaId'
   | 'claveDeIdempotencia'
   | 'hashDelContenido'
   | 'creadoEn'
@@ -47,6 +48,15 @@ export type ColumnasDeMovimiento = Cols<
 >;
 
 type T = ColumnasDeMovimiento;
+
+const checksDeDevolucion = (t: T) => [
+  check('movimientos_de_caja_pago_solo_en_devolucion', sql`${t.pagoDeVentaId} is null or ${t.tipo} = 'devolucion'`),
+  // La devolución de una venta o de un recibo queda firme; la de un saldo a favor no lleva ninguno de los dos enlaces.
+  check(
+    'movimientos_de_caja_devolucion_de_anulacion_firme',
+    sql`${t.tipo} <> 'devolucion' or ${t.estado} = 'vigente' or num_nonnulls(${t.pagoDeVentaId}, ${t.movimientoRelacionadoId}) = 0`,
+  ),
+];
 
 export const checksDeTipo = (t: T) => [
   check('movimientos_de_caja_tipo_valido', sql`${t.tipo} in (${lista(TIPOS_DE_MOVIMIENTO_DE_CAJA)})`),
@@ -65,6 +75,7 @@ export const checksDeTipo = (t: T) => [
     sql`${t.tipo} not in ('ingreso', 'gasto') or ${t.conceptoId} is not null`,
   ),
   check('movimientos_de_caja_banco_solo_en_deposito', sql`${t.movimientoDeBancoId} is null or ${t.tipo} = 'deposito'`),
+  ...checksDeDevolucion(t),
   check(
     'movimientos_de_caja_inventario_solo_en_compra',
     sql`${t.documentoDeInventarioId} is null or ${t.tipo} = 'compra_de_inventario'`,

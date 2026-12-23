@@ -2,6 +2,8 @@ export interface LineaPorAnular {
   id: string;
   cargoId: string;
   montoCentavos: number;
+  /** Desde cuándo cuenta en su cargo: la del cobro o, si es posterior, el día en que entró el cargo. */
+  fecha: string;
 }
 
 export interface RetencionPorDevolver extends LineaPorAnular {

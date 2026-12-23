@@ -21,13 +21,17 @@ export const mapeadorDeContrato = {
   },
 
   /** Sin banderas de inscripción: las calcula el caso de uso con la fecha de hoy y los umbrales de la configuración. */
-  aDto(fila: Fila, extras: { localidadNombre: string; parcelas: ParcelaDeContratoDto[] }): ContratoDto {
+  aDto(
+    fila: Fila,
+    extras: Pick<ContratoDto, 'localidadNombre' | 'articuloNombre' | 'unidadDeEspecieNombre'> & {
+      parcelas: ParcelaDeContratoDto[];
+    },
+  ): ContratoDto {
     const { empresaId, creadoEn, actualizadoEn, creadoPor, actualizadoPor, anuladoPor, anuladoEn, ...campos } = fila;
     return {
       ...campos,
       anuladoEn: anuladoEn?.toISOString() ?? null,
-      localidadNombre: extras.localidadNombre,
-      parcelas: extras.parcelas,
+      ...extras,
       debeInscribirse: false,
     };
   },

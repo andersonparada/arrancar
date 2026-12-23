@@ -67,7 +67,7 @@ describe('lotes vencidos en el mostrador', () => {
       texto: 'ayer · 3 lb · Vencido el 2026-12-21',
       deshabilitada: true,
     });
-    expect(estadoDeProducto(queso, catalogo, datos).nota).toBe('Hay 3 lb');
+    expect(estadoDeProducto(queso, catalogo, { existencias: datos }).nota).toBe('Hay 3 lb');
   });
 
   it('con solo vencidos no elige ninguno y lo dice', () => {
@@ -76,7 +76,7 @@ describe('lotes vencidos en el mostrador', () => {
     expect(ajustarLotes([linea('ayer')], catalogo, datos)[0]!.loteId).toBeNull();
     expect(problemaDeLotes([linea()], catalogo, datos)).toContain('Solo queda producto vencido');
     expect(avisosDeLineas([linea()], catalogo, datos).queso).toContain('Solo queda producto vencido');
-    expect(estadoDeProducto(queso, catalogo, datos).bloqueo).toContain('Solo queda producto vencido');
+    expect(estadoDeProducto(queso, catalogo, { existencias: datos }).bloqueo).toContain('Solo queda producto vencido');
   });
 
   it('avisa del que está por vencer', () => {

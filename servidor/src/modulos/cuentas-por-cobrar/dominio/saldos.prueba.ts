@@ -1,3 +1,4 @@
+import { fechaDeEfecto, porqueNoAntes } from './documento-por-cobrar.js';
 import { describe, expect, it } from 'vitest';
 import { exigirDiferenciaMenor } from './ajuste-de-saldo.js';
 import { exigirCobroAnulable } from './cobros/anulacion.js';
@@ -14,6 +15,21 @@ import { SaldosDeCobrosEnMemoria } from '../pruebas/dobles-de-saldos.js';
 const saldos = new SaldosDeCobrosEnMemoria();
 const documentos = new DocumentosEnMemoria();
 const codigo = (nombre: string) => expect.objectContaining({ codigo: nombre });
+
+describe('fechas de lo ingresado desde «sin auxiliar»', () => {
+  const factura = { fechaEmision: '2026-12-01', ingresadoEl: '2027-01-05', clase: 'cargo' as const };
+
+  it('lo que nace de un cobro cuenta desde el día de entrada; antes es saldo a favor', () => {
+    expect(fechaDeEfecto('2026-12-10', factura)).toBe('2027-01-05');
+    expect(fechaDeEfecto('2027-02-01', factura)).toBe('2027-02-01');
+    expect(fechaDeEfecto('2026-12-10', { fechaEmision: '2026-12-01', ingresadoEl: null })).toBe('2026-12-10');
+  });
+
+  it('lo que el usuario fecha aparte no puede ser antes, y se dice por qué', () => {
+    expect(porqueNoAntes('2027-01-05', [factura])).toBe('la factura entró a la cartera el 05/01/2027');
+    expect(porqueNoAntes('2026-12-10', [factura])).toBeNull();
+  });
+});
 
 describe('saldo a favor de un recibo', () => {
   it('solo un recibo vigente con sobrante, y nunca el de la cuenta de apertura', () => {
@@ -42,9 +58,9 @@ describe('saldo a favor de un recibo', () => {
   });
 
   it('la fecha no es futura ni anterior a los hechos', () => {
-    expect(() => exigirFechaDeSaldo('2026-03-15', '2026-03-20', ['2026-03-12'])).not.toThrow();
+    expect(() => exigirFechaDeSaldo('2026-03-15', '2026-03-20', { hechos: ['2026-03-12'] })).not.toThrow();
     for (const fecha of ['2026-03-21', '2026-03-11']) {
-      expect(() => exigirFechaDeSaldo(fecha, '2026-03-20', ['2026-03-12'])).toThrow(
+      expect(() => exigirFechaDeSaldo(fecha, '2026-03-20', { hechos: ['2026-03-12'] })).toThrow(
         codigo('fecha_de_aplicacion_invalida'),
       );
     }
@@ -107,5 +123,15 @@ describe('qué cobros se anulan', () => {
     expect(anular({ forma: 'directo' })).toThrow(codigo('anulacion_de_un_dia_anterior'));
     expect(anular({ forma: 'directo' }, { puedeAnularDelPasado: true })).not.toThrow();
     expect(anular({ forma: 'directo', fecha: '2026-03-20' })).not.toThrow();
+  });
+});
+
+describe('anticipo reservado', () => {
+  it('el anticipo de un pedido sin entregar no se usa para otra cosa', () => {
+    const saldos = new SaldosDeCobrosEnMemoria();
+
+    expect(() => exigirCobroConSaldo(saldos.sembrar({ reservadoPara: 'CV-000001' }))).toThrow(
+      codigo('anticipo_reservado'),
+    );
   });
 });

@@ -10,7 +10,7 @@ import type { CobroDelPeriodo } from '../../dominio/reportes-de-cartera/cobros-r
 import { cobros } from './cobros.tablas.js';
 import { documentosDeCartera as documentos } from './documentos-de-cartera.tablas.js';
 import { columnasDeApertura } from './detalle-de-apertura.sql.js';
-import { documentoCuentaAlCorte, vigenteAlCorte } from './saldos.sql.js';
+import { diaDeGuatemala, documentoCuentaAlCorte, vigenteAlCorte } from './saldos.sql.js';
 
 const fechaDeBaja = sql<string | null>`coalesce(${cobros.fechaDeAnulacion}, ${cobros.fechaDeRechazo})`;
 
@@ -27,8 +27,15 @@ const aplicadoA = (clase: 'formal' | 'control', corte: SQL) => sql<string>`coale
     and ${sql.raw(clase === 'control' ? '' : 'not ')}(${documentos.origen} = 'venta_de_control')
     and ${vigenteAlCorte({ alias: 'a', fecha: 'a.fecha', baja: BAJA_DEL_COBRO }, corte)}), 0)::text`;
 
-const retenido = sql<string>`coalesce((select sum(r.monto) from cuentas_por_cobrar.retenciones_aplicadas r
-  where r.cobro_id = ${cobros.id} and (r.vigente or ${cobros.estado} <> 'vigente')), 0)::text`;
+/**
+ * Lo retenido al mismo día que lo aplicado: cuenta lo vigente y lo que se quitó, o se anuló con el recibo, después de él.
+ * El rechazo del cheque no la da de baja (V-7).
+ */
+const retenido = (
+  corte: SQL,
+) => sql<string>`coalesce((select sum(r.monto) from cuentas_por_cobrar.retenciones_aplicadas r
+  where r.cobro_id = ${cobros.id} and (r.vigente or
+    least(${cobros.fechaDeAnulacion}, ${sql.raw(diaDeGuatemala('r.actualizado_en'))}) > ${corte})), 0)::text`;
 
 const devuelto = (corte: SQL) => sql<string>`coalesce((
   select sum(v.monto) from cuentas_por_cobrar.devoluciones_de_saldo v
@@ -49,7 +56,7 @@ const columnas = (corte: SQL) => ({
   cuentaBancariaId: movimientos.cuentaBancariaId,
   cuentaBancaria: cuentasBancarias.nombre,
   monto: cobros.monto,
-  retenido,
+  retenido: retenido(corte),
   aplicadoFormal: aplicadoA('formal', corte),
   aplicadoControl: aplicadoA('control', corte),
   devuelto: devuelto(corte),

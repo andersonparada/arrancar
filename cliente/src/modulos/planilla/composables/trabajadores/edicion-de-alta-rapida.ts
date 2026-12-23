@@ -77,7 +77,7 @@ export const personasPorMandar = (edicion: EdicionDeAltaRapida): PersonaEnEdicio
 
 const dpiSinEspacios = (texto: string): string | null => textoONulo(texto.replaceAll(/[\s-]/g, ''));
 
-const personaAEnviar = (persona: PersonaEnEdicion): PersonaDeAltaRapida => {
+export const personaAEnviar = (persona: PersonaEnEdicion): PersonaDeAltaRapida => {
   const conFecha = persona.fechaDeNacimiento.trim() !== '';
   return {
     nombres: persona.nombres.trim(),

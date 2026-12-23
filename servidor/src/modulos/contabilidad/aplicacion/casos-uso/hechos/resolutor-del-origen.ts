@@ -43,16 +43,16 @@ export class ResolutorDelOrigen {
     const resuelto = await this.lineasSegun(plan, { segun: segunElOrigen, hecho });
     if (!resuelto.lineas) return plan;
     const completa = conElLado(plan, segunElOrigen.lado ?? 'haber', resuelto.lineas);
-    return { ...completa, aviso: resuelto.aviso };
+    return { ...completa, aviso: resuelto.aviso, motivoSinPartida: resuelto.motivoSinPartida };
   }
 
   /** Las líneas que reemplazan al lado que depende del origen; `null` si queda el de la regla. */
   private async lineasSegun(
     plan: PartidaPlanificada,
     { segun, hecho }: { segun: DependenciaDelOrigen; hecho: HechoQueDepende },
-  ): Promise<{ lineas: LineaPlanificada[] | null; aviso?: AvisoDelHecho }> {
+  ): Promise<{ lineas: LineaPlanificada[] | null; aviso?: AvisoDelHecho; motivoSinPartida?: string }> {
     const partidas = await this.buscador.partidas(segun, hecho);
-    if (!partidas) return { lineas: segun.recogidoPorLaApertura };
+    if (!partidas) return { lineas: segun.recogidoPorLaApertura, motivoSinPartida: segun.motivoSiLaRecogioLaApertura };
     const delOrigen = Math.min(...partidas.map((partida) => partida.ejercicio));
     if (delOrigen < (await this.ejercicioDondeQueda(plan.fechaDelHecho))) {
       return { lineas: await this.deEjercicioAnterior(plan, segun), aviso: segun.avisoDeEjercicioAnterior };

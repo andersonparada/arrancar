@@ -61,6 +61,7 @@ export type ColumnasDeCobro = Cols<
   | 'movimientoDeCajaId'
   | 'tipoDeMovimientoDeCaja'
   | 'pagoDeVentaId'
+  | 'ventaId'
   | 'depositoDeEfectivoId'
   | 'naturalezaDeAnticipo'
   | 'referenciaDeContrato'
@@ -164,6 +165,8 @@ export const restriccionesDeCaja = (t: T) => [
     'cobros_movimiento_de_caja_con_tipo',
     sql`(${t.movimientoDeCajaId} is null) = (${t.tipoDeMovimientoDeCaja} is null)`,
   ),
+  check('cobros_venta_con_pago', sql`${t.pagoDeVentaId} is null or ${t.ventaId} is not null`),
+  check('cobros_venta_segun_forma', sql`${t.ventaId} is null or ${t.forma} in ('caja', 'directo')`),
   check(
     'cobros_una_referencia_de_caja',
     sql`case when ${t.forma} = 'caja' then num_nonnulls(${t.movimientoDeCajaId}, ${t.pagoDeVentaId}) = 1 else num_nonnulls(${t.movimientoDeCajaId}, ${t.pagoDeVentaId}) = 0 end`,

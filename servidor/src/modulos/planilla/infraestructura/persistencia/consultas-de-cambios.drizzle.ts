@@ -17,6 +17,7 @@ import {
 import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
 import { novedades } from './novedades.tablas.js';
 import { planillas } from './planillas.tablas.js';
+import { repartosDeCuadrillas } from './repartos-de-la-planilla.drizzle.js';
 import { recibos } from './recibos.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
 
@@ -130,7 +131,11 @@ export class ConsultasDeCambiosDrizzle implements ConsultasDeCambios {
       .innerJoin(trabajadores, eq(trabajadores.id, recibos.trabajadorId))
       .innerJoin(terceros, eq(terceros.id, trabajadores.terceroId))
       .where(and(eq(recibos.planillaId, planillaId), eq(lineasDeRecibo.origen, 'ajuste_manual')));
-    return [...montos.flatMap(alFinalDeLaFicha('novedad_de_monto')), ...ajustes.flatMap(alFinalDeLaFicha('ajuste'))];
+    return [
+      ...montos.flatMap(alFinalDeLaFicha('novedad_de_monto')),
+      ...ajustes.flatMap(alFinalDeLaFicha('ajuste')),
+      ...(await repartosDeCuadrillas(planillaId)),
+    ];
   }
 
   private async conNombres(cambios: CambioDeLaFicha[]): Promise<CambioDeLaFicha[]> {

@@ -53,14 +53,23 @@ function lineasDeLaDiferencia(d: DiferenciaDeSalidaEnEvento, evento: EventoParaR
   return [cargo(cuentaDelDestino(d, { evento, ajuste: 'segun_destino' }), monto), cargo(inventarioDe(tipo), -monto)];
 }
 
+interface PoliticasDelReparto {
+  evento: EventoParaRegla;
+  ajuste: Ajuste;
+  producido: ContextoDeReglas['ajusteDeLoProducido'];
+}
+
 /** El cambio de un reparto: lo absorbido contra lo que ahora les toca a las salidas. */
-function lineasDelReparto(
-  r: DiferenciaDeRepartoEnEvento,
-  { evento, ajuste }: { evento: EventoParaRegla; ajuste: Ajuste },
-) {
+function lineasDelReparto(r: DiferenciaDeRepartoEnEvento, { evento, ajuste, producido }: PoliticasDelReparto) {
   const tipo = tipoDe(r.tipoDeInventario, evento);
   const salidas = (r.porSalida ?? []).map((salida) =>
-    cargo(cuentaDelDestino(salida, { evento, ajuste }), salida.montoCentavos),
+    cargo(
+      cuentaDelDestino(salida, {
+        ...{ evento, ajuste, ajusteDeLoProducido: producido },
+        moduloQueAjusta: r.moduloDeOrigen ?? undefined,
+      }),
+      salida.montoCentavos,
+    ),
   );
   return [
     cargo(inventarioDe(tipo), r.diferenciaAbsorbidoCentavos),
@@ -118,9 +127,10 @@ export class ReglaDeCostoRecalculado extends ReglaDeInventarios<DatosDeRecalculo
     { evento, contexto }: { evento: EventoParaRegla; contexto: ContextoDeReglas },
   ): PlanDeHecho {
     const ajuste = datos.ajusteDeLoSalido ?? contexto.ajusteDeLoSalido;
+    const producido = datos.ajusteDeLoProducido ?? contexto.ajusteDeLoProducido;
     const partidas = [
       ...porDocumento(propias(datos.diferencias), (d) => lineasDeLaDiferencia(d, evento)),
-      ...porDocumento(datos.repartos, (r) => lineasDelReparto(r, { evento, ajuste })),
+      ...porDocumento(datos.repartos, (r) => lineasDelReparto(r, { evento, ajuste, producido })),
       ...(datos.arrastres ?? []).map((arrastre) => partidaDelArrastre(datos.recalculoId, arrastre, evento)),
     ];
     const obrasEnUso = datos.obrasEnUso ?? [];

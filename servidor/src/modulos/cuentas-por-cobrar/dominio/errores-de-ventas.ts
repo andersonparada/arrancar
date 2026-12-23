@@ -100,20 +100,6 @@ export class VentaRegularizada extends ReglaDeNegocioInfringida {
   readonly codigo = 'venta_regularizada';
 }
 
-/** Una venta con cargo en la cartera no se anula aquí mientras la cartera no lo permita (llega con CXC-3). */
-export class VentaConCargo extends ReglaDeNegocioInfringida {
-  readonly codigo = 'venta_con_cargo';
-}
-
-/** Anular una venta de un turno cerrado o de un día anterior devuelve dinero con un movimiento (llega con VCJ-5). */
-export class AnulacionDeTurnoCerradoNoDisponible extends ReglaDeNegocioInfringida {
-  readonly codigo = 'anulacion_de_turno_cerrado_no_disponible';
-
-  constructor() {
-    super('Anular una venta de un turno cerrado o de un día anterior todavía no está disponible.');
-  }
-}
-
 /** Más de una venta vigente tiene ese número en esa fecha (dos cajas o numeraciones): no se puede elegir una sola. */
 export class VentaAmbigua extends ReglaDeNegocioInfringida {
   readonly codigo = 'venta_ambigua';

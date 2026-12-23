@@ -145,7 +145,7 @@ describe('registrar un cheque rechazado', () => {
 
   it('el evento dice el medio, la venta, dónde estaba el dinero y lo que vuelve a deberse', async () => {
     const { factura, cobro } = await chequeDepositado();
-    rechazos.ventaId = 'venta-1';
+    escenario.cobros.cobros[0]!.ventaId = 'venta-1';
 
     await caso().ejecutar(operador, { cobroId: cobro.id, motivo: 'Sin fondos' });
 
@@ -156,7 +156,7 @@ describe('registrar un cheque rechazado', () => {
         ventaId: 'venta-1',
         destinoDelDinero: 'banco',
         montoCentavos: 11200,
-        aplicaciones: [{ cargoId: factura.id, montoCentavos: 11200 }],
+        aplicaciones: [{ cargoId: factura.id, montoCentavos: 11200, fecha: HOY_DE_PRUEBA }],
         saldoAFavorCentavos: 0,
         esAnticipo: false,
       },

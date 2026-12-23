@@ -7,6 +7,7 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import AvisosDelCobro from '../componentes/cobros/AvisosDelCobro.vue';
 import BotonesDeLaFicha from '../componentes/cobros/BotonesDeLaFicha.vue';
+import EnlacesDelRecibo from '../componentes/cobros/EnlacesDelRecibo.vue';
 import LineasDeLaFicha from '../componentes/cobros/LineasDeLaFicha.vue';
 import NotasDeLaFicha from '../componentes/cobros/NotasDeLaFicha.vue';
 import VentanaDeRechazoDeLaFicha from '../componentes/cobros/VentanaDeRechazoDeLaFicha.vue';
@@ -38,6 +39,7 @@ const verRecibo = () => router.push({ name: 'cuentas-por-cobrar.cobros.recibo', 
     <AvisosDelCobro :avisos="acciones.retencion.avisos.value" titulo="Después de quitar la retención" />
     <VentanaDeRechazoDeLaFicha :rechazo="rechazo" />
     <DatosDelRegistro :detalles="[...detallesDeLaFicha(cobro), ...(renglonDelDeposito ? [renglonDelDeposito] : [])]" />
+    <EnlacesDelRecibo :cobro="cobro" />
     <NotasDeLaFicha :cobro="cobro" :deposito="deposito" :puede-anular="permisos.anularCobro.value" />
     <LineasDeLaFicha :cobro="cobro" :acciones="acciones" />
     <VentanasDelCobro :acciones="acciones" :cobro="cobro" />

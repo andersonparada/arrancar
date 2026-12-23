@@ -5,8 +5,6 @@ import type {
 } from '../../core/contratos/libro-de-ventas.contratos.js';
 import type {
   AplicacionLeida,
-  AutorizacionesDeOperacion,
-  AutorizacionPorConsumir,
   CobroDeUnMovimiento,
   ConsultasDeCobros,
   FilaDeCobro,
@@ -21,6 +19,7 @@ import type {
 import type { Cobro, CobroNuevo } from '../dominio/cobros/cobro.js';
 import type { RetencionPorAplicar } from '../dominio/cobros/lineas-del-cobro.js';
 import { etiquetaDe } from '../dominio/documento-por-cobrar.js';
+export { AutorizacionesEnMemoria } from './dobles-de-operacion.js';
 export { BancoEnMemoria, NotasEnMemoria } from './dobles-de-bancos-del-cobro.js';
 export { DeudaEnMemoria, NumeradorEnMemoria } from './dobles-de-recibos.js';
 export { ConfiguracionEnMemoria, EntornoEnMemoria } from './dobles-del-entorno-del-cobro.js';
@@ -186,17 +185,5 @@ export class RetencionesEnMemoria implements RetencionesDelLibro {
   ) {
     this.descontadas.push(retencion);
     return { mesDeclarado: this.mesDeclarado };
-  }
-}
-
-/** Autorizaciones de un solo uso: se siembran con su acción y su hash y se consumen una vez. */
-export class AutorizacionesEnMemoria implements AutorizacionesDeOperacion {
-  vigentes = new Map<string, { accion: string; hash: string }>();
-
-  async consumir(_operador: Operador, { autorizacionId, accion, hash }: AutorizacionPorConsumir): Promise<boolean> {
-    const autorizacion = this.vigentes.get(autorizacionId);
-    if (autorizacion?.accion !== accion || autorizacion.hash !== hash) return false;
-    this.vigentes.delete(autorizacionId);
-    return true;
   }
 }

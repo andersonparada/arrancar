@@ -11,6 +11,7 @@ import type { SolicitudDeBajaDeRetencion } from '../../dto/solicitud-de-retencio
 import { motivoValido } from './ajustar-retencion.js';
 import {
   RECURSO_DE_RETENCIONES,
+  avisosDeLoQueVuelve,
   retencionBloqueada,
   revisarElPeriodoDeLaRetencion,
   type DependenciasDeRetenciones,
@@ -52,6 +53,7 @@ export class AnularRetencion {
       anterior: retencionADto(retencion),
       motivo,
     });
+    avisos.push(...(await avisosDeLoQueVuelve(this.dependencias.sinCartera, retencion.documentoId)));
     return { resultado: retencionADto({ ...retencion, estado: 'anulada' }), avisos };
   }
 

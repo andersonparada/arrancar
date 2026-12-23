@@ -7,6 +7,12 @@ import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { GeneradorDePartida } from './generador-de-partida.js';
 import { ResolutorDelOrigen } from './resolutor-del-origen.js';
 
+/** En qué quedó el hecho y, si quedó sin partida y hay algo que revisar, por qué. */
+export interface ResultadoDelHecho {
+  estado: EstadoDeHecho;
+  motivo?: string;
+}
+
 /** Arma las partidas de un hecho (completando lo que depende de su origen) y dice en qué estado queda. */
 export class PartidasDelHecho {
   private readonly generador: GeneradorDePartida;
@@ -24,7 +30,7 @@ export class PartidasDelHecho {
   async generar(
     operador: Operador,
     datos: { evento: EventoParaRegla; plan: PartidaPlanificada; contexto: ContextoDeReglas },
-  ): Promise<EstadoDeHecho> {
+  ): Promise<ResultadoDelHecho> {
     const { evento, plan, contexto } = datos;
     return this.generarTodas(operador, { evento, partidas: [plan], contexto });
   }
@@ -33,7 +39,7 @@ export class PartidasDelHecho {
   async generarTodas(
     operador: Operador,
     datos: { evento: EventoParaRegla; partidas: PartidaPlanificada[]; contexto: ContextoDeReglas },
-  ): Promise<EstadoDeHecho> {
+  ): Promise<ResultadoDelHecho> {
     const { evento, partidas, contexto } = datos;
     const planes: PartidaPlanificada[] = [];
     for (const plan of partidas)
@@ -41,7 +47,8 @@ export class PartidasDelHecho {
     const hechas = await this.generador.generar(operador, { eventoId: evento.id, planes });
     for (const [indice, plan] of planes.entries())
       await this.despuesDeGenerar(plan, { ...datos, hecha: hechas[indice]! });
-    return hechas.includes(true) ? 'contabilizado' : 'sin_partida';
+    const motivo = planes.map((plan) => plan.motivoSinPartida).find(Boolean);
+    return { estado: hechas.includes(true) ? 'contabilizado' : 'sin_partida', motivo };
   }
 
   /** La línea de caja del Haber lleva la cuenta que abonó el origen indicado, si tiene partida vigente. */

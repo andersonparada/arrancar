@@ -1,5 +1,5 @@
 {
-  "id": "cfcb01d9-6851-43dd-b00d-a25ead727487",
+  "id": "982f9b1f-d3ce-47f5-b0c3-0e91bc4fb0e8",
   "prevId": "e56bde03-c915-44f8-be7e-abd4cf66611e",
   "version": "7",
   "dialect": "postgresql",
@@ -4198,7 +4198,7 @@
         },
         "cobros_movimiento_de_rechazo": {
           "name": "cobros_movimiento_de_rechazo",
-          "value": "case when \"cuentas_por_cobrar\".\"cobros\".\"movimiento_id\" is not null then (\"cuentas_por_cobrar\".\"cobros\".\"movimiento_de_rechazo_id\" is not null) = (\"cuentas_por_cobrar\".\"cobros\".\"estado\" = 'rechazado') else \"cuentas_por_cobrar\".\"cobros\".\"movimiento_de_rechazo_id\" is null or (\"cuentas_por_cobrar\".\"cobros\".\"estado\" = 'rechazado' and \"cuentas_por_cobrar\".\"cobros\".\"forma\" in ('caja', 'directo')) end"
+          "value": "(\"cuentas_por_cobrar\".\"cobros\".\"movimiento_de_rechazo_id\" is not null) = (\"cuentas_por_cobrar\".\"cobros\".\"estado\" = 'rechazado' and \"cuentas_por_cobrar\".\"cobros\".\"movimiento_id\" is not null)"
         },
         "cobros_motivo_de_rechazo_largo": {
           "name": "cobros_motivo_de_rechazo_largo",
@@ -6503,6 +6503,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "ingresado_el": {
+          "name": "ingresado_el",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
         "vencimiento": {
           "name": "vencimiento",
           "type": "date",
@@ -6633,6 +6639,22 @@
         }
       },
       "indexes": {
+        "documentos_documento_unico": {
+          "name": "documentos_documento_unico",
+          "columns": [
+            {
+              "expression": "documento_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"cuentas_por_cobrar\".\"documentos\".\"origen\" = 'libro_de_ventas'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "documentos_venta_vigente_unico": {
           "name": "documentos_venta_vigente_unico",
           "columns": [
@@ -6691,6 +6713,22 @@
           ],
           "isUnique": true,
           "where": "\"cuentas_por_cobrar\".\"documentos\".\"origen\" = 'saldo_inicial' and \"cuentas_por_cobrar\".\"documentos\".\"estado\" = 'vigente'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "documentos_documento_idx": {
+          "name": "documentos_documento_idx",
+          "columns": [
+            {
+              "expression": "documento_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"cuentas_por_cobrar\".\"documentos\".\"documento_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -6944,13 +6982,6 @@
             "empresa_id",
             "cliente_id"
           ]
-        },
-        "documentos_documento_unico": {
-          "name": "documentos_documento_unico",
-          "nullsNotDistinct": false,
-          "columns": [
-            "documento_id"
-          ]
         }
       },
       "policies": {
@@ -6972,7 +7003,11 @@
         },
         "documentos_libro_segun_origen": {
           "name": "documentos_libro_segun_origen",
-          "value": "(\"cuentas_por_cobrar\".\"documentos\".\"origen\" = 'libro_de_ventas') = (\"cuentas_por_cobrar\".\"documentos\".\"documento_id\" is not null)"
+          "value": "(\"cuentas_por_cobrar\".\"documentos\".\"origen\" in ('libro_de_ventas', 'sin_auxiliar')) = (\"cuentas_por_cobrar\".\"documentos\".\"documento_id\" is not null)"
+        },
+        "documentos_ingresado_segun_origen": {
+          "name": "documentos_ingresado_segun_origen",
+          "value": "(\"cuentas_por_cobrar\".\"documentos\".\"origen\" = 'sin_auxiliar') = (\"cuentas_por_cobrar\".\"documentos\".\"ingresado_el\" is not null)"
         },
         "documentos_venta_segun_origen": {
           "name": "documentos_venta_segun_origen",
@@ -11030,27 +11065,6 @@
         }
       },
       "indexes": {
-        "retenciones_aplicadas_retencion_idx": {
-          "name": "retenciones_aplicadas_retencion_idx",
-          "columns": [
-            {
-              "expression": "retencion_recibida_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "retenciones_aplicadas_retencion_unica": {
           "name": "retenciones_aplicadas_retencion_unica",
           "columns": [
@@ -11159,22 +11173,6 @@
             "id",
             "empresa_id",
             "cliente_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "retenciones_aplicadas_retencion_fk": {
-          "name": "retenciones_aplicadas_retencion_fk",
-          "tableFrom": "retenciones_aplicadas",
-          "tableTo": "retenciones_recibidas",
-          "schemaTo": "libro_de_ventas",
-          "columnsFrom": [
-            "retencion_recibida_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -11299,27 +11297,6 @@
         }
       },
       "indexes": {
-        "retenciones_de_venta_retencion_idx": {
-          "name": "retenciones_de_venta_retencion_idx",
-          "columns": [
-            {
-              "expression": "retencion_recibida_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "retenciones_de_venta_retencion_unica": {
           "name": "retenciones_de_venta_retencion_unica",
           "columns": [
@@ -11399,22 +11376,6 @@
             "id",
             "empresa_id",
             "clase"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "retenciones_de_venta_retencion_fk": {
-          "name": "retenciones_de_venta_retencion_fk",
-          "tableFrom": "retenciones_de_venta",
-          "tableTo": "retenciones_recibidas",
-          "schemaTo": "libro_de_ventas",
-          "columnsFrom": [
-            "retencion_recibida_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"

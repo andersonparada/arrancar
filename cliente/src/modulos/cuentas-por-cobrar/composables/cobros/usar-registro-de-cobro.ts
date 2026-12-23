@@ -11,6 +11,7 @@ import type {
 } from '../../servicios/tipos-de-cobros';
 import type { EdicionDeCobro, ResumenDelCobro } from './edicion-de-cobro';
 import { solicitudDeCobro } from './edicion-de-cobro';
+import { conCargosDeRetencion } from './cargo-de-la-retencion';
 import { erroresDelCobro } from './errores-del-cobro';
 import { resumenDeConfirmacion } from './resumen-del-cobro';
 
@@ -59,7 +60,7 @@ export function usarRegistroDeCobro(edicion: EdicionDeCobro, elegibles: Elegible
     return enviar(async () => {
       const diferenciasMenores = elegibles.diferencias.value;
       resultado.value = await apiCobros.registrar({
-        ...solicitudDeCobro(edicion),
+        ...solicitudDeCobro(conCargosDeRetencion(edicion, elegibles.retenciones.value, elegibles.cargos.value)),
         ...(diferenciasMenores.length > 0 ? { diferenciasMenores } : {}),
       });
     });

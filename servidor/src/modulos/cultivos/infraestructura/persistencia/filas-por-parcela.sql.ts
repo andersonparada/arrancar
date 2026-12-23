@@ -37,7 +37,8 @@ const MARCA_DE_REPARTO = sql`concat_ws('; ',
        when ${SIN_COSECHA} then 'Sin cosecha' end)`;
 
 const CIFRAS = sql`${deLaVenta('i.ingreso')} as ingresos, ${deLaVenta('i.costo')} as costo_vendido,
-  ${deLaVenta('i.ajuste')} as ajuste_vendido, ${deLaVenta('i.ingreso - i.costo - i.ajuste')} as margen,
+  ${deLaVenta('i.ajuste')} as ajuste_vendido, ${deLaVenta('i.deterioro')} as deterioro_vendido,
+  ${deLaVenta('i.ingreso - i.costo - i.ajuste - i.deterioro')} as margen,
   round(${COSTO_DIRECTO}, 2)::text as costo_directo, round(${COSTO_REPARTIDO}, 2)::text as costo_repartido,
   round(${COSTO_ACUMULADO}, 2)::text as costo_acumulado,
   round(coalesce(pp.monto, 0), 2)::text as perdida_registrada, round(${COSTO_NETO}, 2)::text as costo_neto`;
@@ -60,6 +61,6 @@ export const filasPorParcela = (m2PorUnidad: string) => sql`
 
 /** Lo cosechado sin decir de qué parcela salió: va en «Sin parcela» y no se reparte. */
 export const SIN_PARCELA = sql`
-  select ci.codigo, 'Sin parcela', 1, null, null, null, null, null, null, null, null, null, null,
+  select ci.codigo, 'Sin parcela', 1, null, null, null, null, null, null, null, null, null, null, null,
          round(co.cantidad, 4)::text, null, 'Lo cosechado sin parcela no se reparte', null
     from cosecha_pp co join cultivos.ciclos ci on ci.id = co.ciclo_id where co.parcela_id is null`;

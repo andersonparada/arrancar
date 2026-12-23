@@ -91,27 +91,35 @@ describe('aprobación', () => {
   });
 
   it('pide solo los motivos que la ficha encontró', () => {
-    expect(motivosPedidos(ficha(0, 0))).toEqual({ bajoMinimo: false, sinDocumento: false });
-    expect(motivosPedidos(ficha(2, 0))).toEqual({ bajoMinimo: true, sinDocumento: false });
-    expect(motivosPedidos(ficha(2, 3, false))).toEqual({ bajoMinimo: false, sinDocumento: false });
-    expect(motivosPedidos(null)).toEqual({ bajoMinimo: false, sinDocumento: false });
+    expect(motivosPedidos(ficha(0, 0))).toEqual({ bajoMinimo: false, sinDocumento: false, jornadasSinRepartir: false });
+    expect(motivosPedidos(ficha(2, 0))).toEqual({ bajoMinimo: true, sinDocumento: false, jornadasSinRepartir: false });
+    expect(motivosPedidos(ficha(2, 3, false))).toEqual({
+      bajoMinimo: false,
+      sinDocumento: false,
+      jornadasSinRepartir: false,
+    });
+    expect(motivosPedidos(null)).toEqual({ bajoMinimo: false, sinDocumento: false, jornadasSinRepartir: false });
   });
 
   it('el motivo pedido necesita 10 letras; el no pedido no se revisa ni se manda', () => {
     const edicion = { ...aprobacionCerrada(), motivoBajoMinimo: 'corto', motivoSinDocumento: 'x' };
-    const pedidos = { bajoMinimo: true, sinDocumento: false };
+    const pedidos = { bajoMinimo: true, sinDocumento: false, jornadasSinRepartir: false };
     expect(Object.keys(problemasDeAprobacion(edicion, pedidos))).toEqual(['motivoBajoMinimo']);
     const completa = { ...edicion, motivoBajoMinimo: '  Trabaja medio tiempo  ' };
     expect(problemasDeAprobacion(completa, pedidos)).toEqual({});
     expect(datosDeAprobacion(completa, pedidos)).toEqual({
       motivoBajoMinimo: 'Trabaja medio tiempo',
+      motivoJornadasSinRepartir: null,
       motivoSinDocumento: null,
     });
   });
 
   it('el motivo de más de 300 letras se rechaza', () => {
     const edicion = { ...aprobacionCerrada(), motivoSinDocumento: 'a'.repeat(301) };
-    expect(problemasDeAprobacion(edicion, { bajoMinimo: false, sinDocumento: true }).motivoSinDocumento).toMatch(/300/);
+    expect(
+      problemasDeAprobacion(edicion, { bajoMinimo: false, sinDocumento: true, jornadasSinRepartir: false })
+        .motivoSinDocumento,
+    ).toMatch(/300/);
   });
 });
 

@@ -8,7 +8,13 @@ import type { ConsultasPorRecibir, FilaPorRecibir } from '../../aplicacion/puert
 import { aCentavosEnteros } from '../../dominio/decimales.js';
 import { articulos } from './articulos.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
-import { aplicadoSql, costoDeLineaSql, descartadaSql, entraALaBandejaSql } from './sql-de-lineas-de-compra.js';
+import {
+  aplicadoSql,
+  costoDeLineaSql,
+  descartadaSql,
+  entraALaBandejaSql,
+  facturaDeLaNotaSql,
+} from './sql-de-lineas-de-compra.js';
 
 /** El artículo que se recibió la última vez con ese concepto de gasto y ese proveedor: el que se propone. */
 const articuloSugeridoSql = sql<string | null>`(select ${movimientos.articuloId} from ${movimientos}
@@ -54,9 +60,12 @@ const columnas = {
   recibido: aplicadoSql,
   articuloSugeridoId: articuloSugeridoSql,
   esInventario: lineasDeDocumento.esInventario,
+  facturaConEntradas: facturaDeLaNotaSql.conEntradas,
+  facturaConRepartos: facturaDeLaNotaSql.conRepartos,
+  facturaPorRecibir: facturaDeLaNotaSql.porRecibir,
 };
 
-/** La bandeja «Por recibir»: lo que el libro marcó como inventario (y las notas de facturas recibidas) y falta aplicar. */
+/** La bandeja «Por recibir»: lo que el libro marcó como inventario (y las notas de crédito) y falta aplicar. */
 export class ConsultasPorRecibirDrizzle implements ConsultasPorRecibir {
   async listar(filtros: FiltrosDePorRecibir): Promise<FilaPorRecibir[]> {
     const filas = await transaccionEnCurso()

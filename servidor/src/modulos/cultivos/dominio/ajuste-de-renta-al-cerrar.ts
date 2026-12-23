@@ -4,6 +4,7 @@ import {
   RentaSinValorParaAjustar,
 } from './errores-de-ajuste-de-renta.js';
 import type { PrecioPropuesto } from './precio-propuesto-de-renta.js';
+import type { EstadoDelArticulo } from './reglas-de-articulo-de-renta.js';
 import type { CuentaConDiferencia } from './reglas-de-renta-al-cerrar.js';
 import { aTexto } from './reglas-de-renta-por-cosecha.js';
 import { cantidadEnDiezmilesimas } from './renta-en-especie.js';
@@ -28,7 +29,11 @@ export interface CuentaParaAjustar {
   ultimoValorUnitario: string | null;
   /** El precio de referencia del catálogo para el artículo; nulo si no tiene. */
   valorDeCatalogo: string | null;
+  /** Si el artículo no es el pactado y devengarlo pide confirmarlo o la empresa no lo permite; nulo si no hay objeción. */
+  articuloDistinto: ArticuloPorResolver | null;
 }
+
+export type ArticuloPorResolver = Extract<EstadoDelArticulo, 'por_confirmar' | 'bloqueado'>;
 
 /** Lo que quien cierra pide cambiar de un ajuste propuesto. */
 export interface PedidoDeAjuste {
@@ -38,6 +43,8 @@ export interface PedidoDeAjuste {
   /** El valor de mercado a la fecha del cierre, si no se quiere el del último devengo. */
   valorUnitario?: string | undefined;
   motivo?: string | undefined;
+  /** Confirma que el producto, distinto del pactado, es el que se entrega. */
+  confirmarArticuloDistinto?: boolean | undefined;
 }
 
 /** El devengo de ajuste de un contrato: con signo, positivo suma renta al ciclo y negativo la revierte. */
@@ -61,6 +68,8 @@ export interface AjusteDeRentaPropuesto {
   valorUnitario: string;
   montoCentavos: number;
   motivo: string | null;
+  /** Lo que falta resolver del artículo para poder cerrar; nulo si no falta nada. */
+  articuloDistinto: ArticuloPorResolver | null;
 }
 
 const MILLONESIMAS = 6;
@@ -104,6 +113,7 @@ function datosComunes(entrada: CuentaParaAjustar) {
   return {
     ...{ contratoId: cuenta.contratoId, numeroDeContrato, arrendante, articuloId, rubroId },
     ...{ articuloNombre, unidad, mesDelUltimoDevengo, precioPropuesto: null, porcentaje: cuenta.porcentaje },
+    articuloDistinto: null,
   };
 }
 
@@ -140,6 +150,15 @@ function valorDelAjuste(entrada: CuentaParaAjustar, pedido: PedidoDeAjuste | und
   return valorEnMillonesimas(texto);
 }
 
+/** Confirmado deja de estar pendiente; bloqueado no se confirma, y lo bajado a cero no entrega nada. */
+function articuloSinResolver(
+  estado: ArticuloPorResolver | null,
+  { cantidad, confirmado }: { cantidad: bigint; confirmado: boolean },
+): ArticuloPorResolver | null {
+  if (cantidad === 0n || (estado === 'por_confirmar' && confirmado)) return null;
+  return estado;
+}
+
 /** Lo que falta de renta se devenga al valor de mercado del cierre (el pedido, el último devengo o el catálogo). */
 function devengo(entrada: CuentaParaAjustar, pedido: PedidoDeAjuste | undefined): AjusteDeRentaPropuesto | null {
   const faltante = entrada.cuenta.diferenciaEnDiezmilesimas;
@@ -152,6 +171,10 @@ function devengo(entrada: CuentaParaAjustar, pedido: PedidoDeAjuste | undefined)
     ...datosComunes(entrada),
     ...{ sentido: 'devengar', cantidad: conSigno(cantidad), cantidadPropuesta: conSigno(faltante) },
     ...{ valorUnitario: textoDelValor(valor, { permitirCero: cantidad === 0n }), montoCentavos: Number(monto), motivo },
+    articuloDistinto: articuloSinResolver(entrada.articuloDistinto, {
+      cantidad,
+      confirmado: pedido?.confirmarArticuloDistinto === true,
+    }),
   };
 }
 

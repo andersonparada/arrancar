@@ -113,6 +113,11 @@ export class RegistroModulos {
     return false;
   }
 
+  /** Si el contenido del recurso sensible pide además ver por entero lo que resume. */
+  recursoExigeVerTodo(recurso: string): boolean {
+    return this.listar().some((m) => m.recursosSensibles?.some((r) => r.recurso === recurso && r.exigeVerTodo));
+  }
+
   /** Módulo al que pertenece un permiso, o `undefined` si ningún módulo lo declara. */
   moduloDelPermiso(permiso: string): string | undefined {
     return this.listar().find((m) => m.permisos.some((p) => p.clave === permiso))?.clave;

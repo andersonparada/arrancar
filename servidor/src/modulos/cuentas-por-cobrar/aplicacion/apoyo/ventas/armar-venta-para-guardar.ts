@@ -90,6 +90,10 @@ function contextoDeLaVenta({ entrada, preparada, vendidaEn }: DatosParaArmar) {
     nombreDelCliente: cliente.nombre,
     vendidaEn,
     fecha: preparada.fecha.fecha,
+    condicion: preparada.condicion,
+    entrega: preparada.entrega,
+    entregadaEn: preparada.entrega === 'entregada' ? vendidaEn : null,
+    fechaDeEntrega: preparada.entrega === 'entregada' ? preparada.fecha.fecha : null,
     vendidaPor: entrada.operador.usuarioId,
   };
 }

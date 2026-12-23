@@ -11,6 +11,7 @@ import type { OrigenDeCompra } from '../../dominio/asignacion.js';
 import {
   costoDeLineaSql,
   egresoAsignableSql,
+  enSaldosInicialesSql,
   lineaAsignableSql,
   pagaJornalesSql,
   sinFacturaSql,
@@ -18,6 +19,8 @@ import {
 
 const NO_ASIGNABLE_LINEA =
   'La línea no se puede asignar: ya entró a Inventarios o a Activos fijos, o es de un documento anulado o de una nota de crédito.';
+const YA_EN_LOS_SALDOS_INICIALES =
+  'La línea no se puede asignar: se descartó en «Por recibir» de Inventarios porque ya está en los saldos iniciales, así que su costo ya está contado. Si fue un error, devuélvala a esa bandeja y descártela como gasto.';
 const NO_ASIGNABLE_MOVIMIENTO =
   'El movimiento no se puede asignar: no es un egreso sin factura vigente (transferencia, pago de otro módulo, anulado o revertido).';
 
@@ -28,6 +31,7 @@ const COLUMNAS_DE_LINEA = {
   costo: costoDeLineaSql,
   ivaNoAcreditable: lineasDeDocumento.ivaNoAcreditable,
   asignable: lineaAsignableSql,
+  enSaldosIniciales: enSaldosInicialesSql,
   noAsignableAProduccion: conceptosDeGasto.noAsignableAProduccion,
   sinFactura: sinFacturaSql,
 };
@@ -40,6 +44,11 @@ const COLUMNAS_DE_MOVIMIENTO = {
   noAsignableAProduccion: conceptos.noAsignableAProduccion,
   pagaJornales: pagaJornalesSql,
 };
+
+function motivoDeLaLinea({ asignable, enSaldosIniciales }: { asignable: boolean; enSaldosIniciales: boolean }) {
+  if (enSaldosIniciales) return YA_EN_LOS_SALDOS_INICIALES;
+  return asignable ? null : NO_ASIGNABLE_LINEA;
+}
 
 /** Lee la línea o el movimiento como lo deja ver la RLS de la empresa; Cultivos no escribe en esas tablas. */
 export class OrigenesDeCostoDrizzle implements OrigenesDeCosto {
@@ -100,7 +109,7 @@ export class OrigenesDeCostoDrizzle implements OrigenesDeCosto {
       fecha: fila.fecha,
       costoCentavos: aCentavos(fila.costo),
       ivaNoAcreditableCentavos: aCentavos(fila.ivaNoAcreditable),
-      noAsignableMotivo: fila.asignable ? null : NO_ASIGNABLE_LINEA,
+      noAsignableMotivo: motivoDeLaLinea(fila),
       conceptoNoAsignable: fila.noAsignableAProduccion,
       pagaJornales: false,
       // El documento de compra todavía no tiene localidad: la regla de §3.4 queda lista para cuando la tenga.

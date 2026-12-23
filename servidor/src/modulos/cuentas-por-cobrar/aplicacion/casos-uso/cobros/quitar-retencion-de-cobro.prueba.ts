@@ -59,7 +59,9 @@ async function reciboConRetencion(cambios: Parameters<SaldosDeCobrosEnMemoria['s
   );
   saldos.sembrar({ id: cobro.id, clienteId: cobro.clienteId, ...cambios });
   const [linea] = escenario.cobros.retenciones;
-  vigentes = [{ id: linea!.id, cargoId: factura.id, retencionRecibidaId: retencionId, montoCentavos: 1200 }];
+  vigentes = [
+    { id: linea!.id, cargoId: factura.id, retencionRecibidaId: retencionId, montoCentavos: 1200, fecha: '2026-01-15' },
+  ];
   escenario.libro.ordenes = [];
   escenario.retenciones.descontadas = [];
   return { factura, cobro, retencionAplicadaId: linea!.id, retencionId };

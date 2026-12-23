@@ -1,5 +1,10 @@
 import { computed, type Ref } from 'vue';
-import { apiPlanillas, type FichaDeAprobacion, type Planilla } from '../../servicios/planillas.api';
+import {
+  apiPlanillas,
+  type FichaDeAprobacion,
+  type JornadasDeLaPlanilla,
+  type Planilla,
+} from '../../servicios/planillas.api';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import {
   AJUSTE_SOBRE_EL_PLAN,
@@ -22,10 +27,10 @@ import { usarAccionConVentana } from './usar-accion-con-ventana';
 /** Aprobar: la ventana resume la planilla y pide solo los motivos que la ficha de aprobación encontró. */
 export function usarAprobacion(
   planilla: Ref<Planilla | null>,
-  cambios: Ref<FichaDeAprobacion | null>,
+  ficha: { cambios: Ref<FichaDeAprobacion | null>; jornadas: Ref<JornadasDeLaPlanilla | null> },
   recargar: () => Promise<void>,
 ) {
-  const pedidos = computed(() => motivosPedidos(cambios.value));
+  const pedidos = computed(() => motivosPedidos(ficha.cambios.value, ficha.jornadas.value));
   const accion = usarAccionConVentana({
     cerrada: aprobacionCerrada,
     validar: (edicion) => problemasDeAprobacion(edicion, pedidos.value),

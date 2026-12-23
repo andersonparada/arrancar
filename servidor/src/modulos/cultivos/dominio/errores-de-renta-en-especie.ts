@@ -55,9 +55,31 @@ export class RentaYaDevengada extends ReglaDeNegocioInfringida {
 export class ContratoConRentaDevengada extends ReglaDeNegocioInfringida {
   readonly codigo = 'contrato_con_renta_devengada';
 
-  constructor() {
+  /**
+   * Con la unidad en que está devengada cuando lo que cambia es la unidad; `delCierre`, si la devengó el cierre de un
+   * ciclo (no se anula: se reabre). No nombra el ciclo, porque quien edita puede no verlo.
+   */
+  constructor(unidad?: string, delCierre = false) {
+    super(mensajeDeRentaDevengada(unidad, delCierre));
+  }
+}
+
+function mensajeDeRentaDevengada(unidad: string | undefined, delCierre: boolean): string {
+  if (unidad === undefined)
+    return 'El contrato tiene renta en especie devengada en Cultivos que este cambio dejaría sin sustento; anule primero esa renta.';
+  const otroTrato = 'Si el trato cambió, termine este contrato y registre otro.';
+  return delCierre
+    ? `El contrato ya tiene renta en ${unidad}, devengada al cerrar un ciclo. Si la unidad se anotó mal, reabra ese ciclo, corrija el contrato y ciérrelo de nuevo. ${otroTrato}`
+    : `El contrato ya tiene renta devengada en ${unidad}. Si la unidad se anotó mal, anule esa renta, corrija el contrato y devénguela de nuevo. ${otroTrato}`;
+}
+
+/** La unidad del contrato cambia de texto y no se puede saber si es la misma en que está devengada la renta. */
+export class UnidadDeRentaPorConfirmar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'unidad_de_renta_por_confirmar';
+
+  constructor({ devengada, pactada }: { devengada: string; pactada: string }) {
     super(
-      'El contrato tiene renta en especie devengada en Cultivos que este cambio dejaría sin sustento; anule primero esa renta.',
+      `El contrato tiene renta devengada en «${devengada}» y quedaría en «${pactada}». Confirme que es la misma unidad.`,
     );
   }
 }
@@ -115,16 +137,29 @@ export class RentaMezclaCicloYBolsa extends ReglaDeNegocioInfringida {
   }
 }
 
-/** El artículo es distinto al de las rentas vigentes del contrato y hay que confirmarlo (o la empresa no lo permite). */
+/** Contra qué se comparó el artículo de la renta. */
+export type ComparacionDeArticulo = 'contrato' | 'renta_anterior';
+
+const ARTICULO_DISTINTO: Readonly<Record<ComparacionDeArticulo, { bloqueado: string; porConfirmar: string }>> = {
+  contrato: {
+    bloqueado:
+      'El artículo no es el del contrato y la empresa no lo permite: use el del contrato o corríjalo en Parcelas.',
+    porConfirmar: 'El artículo no es el del contrato: confirme que es el producto que se entrega.',
+  },
+  renta_anterior: {
+    bloqueado:
+      'El artículo es distinto al de las rentas vigentes de este contrato y la empresa no lo permite: use el mismo artículo.',
+    porConfirmar:
+      'El artículo es distinto al de las rentas vigentes de este contrato: confirme que es el producto que se entrega.',
+  },
+};
+
+/** El artículo es distinto al del contrato (o al de sus rentas) y hay que confirmarlo, o la empresa no lo permite. */
 export class ArticuloDeRentaDistinto extends ReglaDeNegocioInfringida {
   readonly codigo: string;
 
-  constructor(entrada: { bloqueado: boolean }) {
-    super(
-      entrada.bloqueado
-        ? 'El artículo es distinto al de las rentas vigentes de este contrato y la empresa no lo permite: use el mismo artículo.'
-        : 'El artículo es distinto al de las rentas vigentes de este contrato: confirme que es el producto que se entrega.',
-    );
-    this.codigo = entrada.bloqueado ? 'articulo_de_renta_distinto' : 'articulo_de_renta_por_confirmar';
+  constructor({ bloqueado, contra }: { bloqueado: boolean; contra: ComparacionDeArticulo }) {
+    super(ARTICULO_DISTINTO[contra][bloqueado ? 'bloqueado' : 'porConfirmar']);
+    this.codigo = bloqueado ? 'articulo_de_renta_distinto' : 'articulo_de_renta_por_confirmar';
   }
 }

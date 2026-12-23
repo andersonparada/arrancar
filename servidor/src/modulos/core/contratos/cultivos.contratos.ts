@@ -64,10 +64,40 @@ export interface DatosDeInsumosDeAplicacion extends BaseDeEventoDeCultivos {
   renglones: RenglonDeInsumoAplicado[];
 }
 
-/** Inventarios recosteó un insumo aplicado; `diferenciaCentavos` lleva signo. */
-export interface DatosDeInsumosRecalculados extends BaseDeEventoDeCultivos {
+/** Un insumo ya aplicado cuyo costo cambió: una fila de `cultivos.recalculos_de_insumos`, con su ciclo y su localidad. */
+export interface RenglonDeInsumoRecalculado extends Omit<BaseDeEventoDeCultivos, 'empresaId'> {
+  recalculoId: string;
   aplicacionId: string;
   /** El renglón recosteado y su artículo con el tipo de inventario: Contabilidad usa el inventario de ese tipo (§9.3). */
+  movimientoId: string;
+  articuloId: string;
+  tipoDeInventario: string;
+  /** Lo que se registró, con signo. */
+  diferenciaCentavos: number;
+  /** `desde_variacion`: lo que vuelve al ciclo cuando se reabre. */
+  tratamiento: 'al_ciclo' | 'a_variacion' | 'desde_variacion';
+  /** Del inventario (costo propio) o de la variación (reparto o devolución). */
+  contrapartida: 'inventario' | 'variacion';
+  /** El flete, la rebaja o el ajuste de un cierre; nulo si es el costo propio. */
+  documentoDeCostoId: string | null;
+  /** El recálculo que esta devolución compensa. */
+  restituyeAId: string | null;
+}
+
+/**
+ * Cambió el costo de insumos ya aplicados (versión 2): un evento por cada registro o reapertura, con todos sus
+ * recálculos. Así Contabilidad recorre el registro de eventos una vez y da una partida por aplicación y fecha.
+ */
+export interface DatosDeInsumosRecalculados {
+  empresaId: string;
+  /** La menor de las fechas de los renglones. */
+  fecha: string;
+  renglones: RenglonDeInsumoRecalculado[];
+}
+
+/** La versión 1: un solo insumo en la raíz, siempre contra el inventario. Contabilidad la sigue leyendo. */
+export interface DatosDeInsumosRecalculadosV1 extends BaseDeEventoDeCultivos {
+  aplicacionId: string;
   movimientoId: string;
   articuloId: string;
   tipoDeInventario: string;

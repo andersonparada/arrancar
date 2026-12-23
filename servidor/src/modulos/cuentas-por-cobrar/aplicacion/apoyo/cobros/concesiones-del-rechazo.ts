@@ -18,7 +18,7 @@ export interface BajaDeConcesiones {
 }
 
 /** Ninguna reversa sale antes de lo que revierte. */
-const laMayor = (una: string, otra: string) => (una > otra ? una : otra);
+export const laMayor = (una: string, otra: string) => (una > otra ? una : otra);
 
 /**
  * Deshace lo que cada recibo concedió o aplicó después de registrado (diferencias menores, cruces y saldo a favor),

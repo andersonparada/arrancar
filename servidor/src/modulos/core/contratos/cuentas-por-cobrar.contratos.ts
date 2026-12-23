@@ -1,3 +1,4 @@
+import type { ClaseSinCartera } from './libro-de-ventas.contratos.js';
 import type { DocumentoDeVentaParaDestino } from './libro-de-ventas.contratos.js';
 
 /**
@@ -19,6 +20,8 @@ export type DestinoDelDineroAlRechazar = DestinoDelDineroDeUnCobro | 'sin_identi
 export interface AplicacionDeCobroRegistrada {
   cargoId: string;
   montoCentavos: number;
+  /** Desde cuándo cuenta en Clientes: la del cobro o, si es posterior, el día en que entró el cargo. */
+  fecha: string;
 }
 
 /** Una retención recibida que el cobro descontó de un cargo, en centavos. */
@@ -26,6 +29,8 @@ export interface RetencionDeCobroRegistrada {
   retencionRecibidaId: string;
   cargoId: string;
   montoCentavos: number;
+  /** Su fecha de efecto en Clientes, con la misma regla que las aplicaciones. No se guarda: se deduce. */
+  fecha: string;
 }
 
 /** Saldo a favor de un recibo que se aplica (o se quita) de un cargo, en centavos; `cruceId` si cruzó clases. */
@@ -65,6 +70,18 @@ export interface DevolucionRegistrada {
 }
 
 /** Eventos de después de confirmar, para Contabilidad y quien quiera escucharlos. */
+/** Algo que estaba en «Clientes sin auxiliar» (o a favor sin cartera) pasó a la cartera: pasa a Clientes en su fecha. */
+export interface DocumentoIngresadoSinAuxiliarRegistrado {
+  empresaId: string;
+  /** El id del cargo o abono que nació en la cartera. */
+  idEnCartera: string;
+  /** El documento de Libro de ventas. */
+  documentoId: string;
+  clase: ClaseSinCartera;
+  montoCentavos: number;
+  fecha: string;
+}
+
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
     /**
@@ -80,9 +97,15 @@ declare module '../eventos/bus-eventos.js' {
       fecha: string;
       montoCentavos: number;
       movimientoId: string | null;
+      /** La venta de la que nace el recibo (§13.3); ausente o nulo en un cobro suelto. */
+      ventaId?: string | null;
       destinoDelDinero: DestinoDelDineroDeUnCobro;
       aplicaciones: AplicacionDeCobroRegistrada[];
       retenciones: RetencionDeCobroRegistrada[];
+      /**
+       * Lo que sobra después de aplicar todo. El saldo a favor en la fecha del cobro es este sobrante más las
+       * aplicaciones con `fecha` posterior a la del cobro.
+       */
       saldoAFavorCentavos: number;
       esAnticipo: boolean;
     };
@@ -93,7 +116,9 @@ declare module '../eventos/bus-eventos.js' {
      * `aplicaciones`: lo que nació con el cobro y sigue vigente, en su cargo actual. `saldoAFavorCentavos`: el resto del
      * recibo, incluido lo que después se aplicó o cruzó. Cada una de esas aplicaciones vuelve en su propio
      * `saldo_a_favor_desaplicado`. Las aplicaciones y `saldoAFavorCentavos` suman siempre `montoCentavos`.
-     * `fechaDeRechazo` es la del banco.
+     * `fechaDeRechazo` es la del banco. La `fecha` de cada aplicación es desde cuándo vuelve a deberse: la mayor entre la
+     * del rechazo y la que tenía, porque ninguna reversa sale antes de lo que revierte. En la fecha del rechazo sale de
+     * Anticipos `saldoAFavorCentavos` más las aplicaciones con `fecha` posterior, como en `cobro_registrado`.
      */
     'cuentas-por-cobrar.cobro_rechazado': {
       cobroId: string;
@@ -127,7 +152,17 @@ declare module '../eventos/bus-eventos.js' {
       clienteId: string;
       montoCentavos: number;
       fechaDeAnulacion: string;
+      /** La venta de la que nació el recibo; nulo en un cobro suelto. */
+      ventaId: string | null;
+      /** Lo que se revierte: con qué se recibió, dónde quedó, qué abonaba y lo que seguía a favor. */
+      medio: string | null;
+      destinoDelDinero: DestinoDelDineroDeUnCobro;
+      aplicaciones: AplicacionDeCobroRegistrada[];
+      retenciones: RetencionDeCobroRegistrada[];
+      saldoAFavorCentavos: number;
+      esAnticipo: boolean;
     };
+    'cuentas-por-cobrar.documento_ingresado_sin_auxiliar': DocumentoIngresadoSinAuxiliarRegistrado;
     'cuentas-por-cobrar.saldo_a_favor_aplicado': MovimientoDeSaldoAFavor;
     /**
      * Revierte un `saldo_a_favor_aplicado` (o una aplicación quitada). `fecha` es el día en que se quitó; en un cheque

@@ -15,7 +15,10 @@ defineProps<{ cobro: CobroConDetalle; deposito: { id: string } | null; puedeAnul
   >
     Ver el depósito y sus recibos
   </RouterLink>
-  <p v-if="puedeAnular && motivoDeNoAnular(cobro)" class="text-sm text-tierra-600 dark:text-tierra-300">
+  <p
+    v-if="!cobro.ventaId && puedeAnular && motivoDeNoAnular(cobro)"
+    class="text-sm text-tierra-600 dark:text-tierra-300"
+  >
     {{ motivoDeNoAnular(cobro) }}
   </p>
   <RouterLink

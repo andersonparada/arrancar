@@ -142,14 +142,19 @@ export interface Recibo {
 
 export interface CambioDeLaFicha {
   papel: PapelDeInterviniente;
-  trabajadorId: string;
+  /** `null` en el reparto de una cuadrilla: es de varias personas. */
+  trabajadorId: string | null;
+  /** En un reparto, el nombre de la cuadrilla. */
   nombreDelTrabajador: string;
   localidadId: string | null;
   usuarioId: string;
   nombreDelUsuario: string;
   en: string;
   referenciaId: string | null;
+  reparto?: { cuadrilla: string; fecha: string; personas: number; altas: number };
 }
+
+export type { JornadaPendiente, JornadasDeLaPlanilla } from './jornadas.tipos';
 
 /** La ficha de aprobación: qué cambió desde la última planilla aprobada y qué pide revisar. */
 export interface FichaDeAprobacion {
@@ -183,6 +188,7 @@ export interface ResultadoDelCalculo {
 
 export interface DatosDeAprobacion {
   motivoBajoMinimo?: string | null;
+  motivoJornadasSinRepartir?: string | null;
   motivoSinDocumento?: string | null;
 }
 

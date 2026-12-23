@@ -70,6 +70,7 @@ export class RegistrarNovedades {
     if (planilla?.tipo === 'finiquito' && novedades.some(({ clase }) => clase !== 'monto')) {
       throw new NovedadNoAdmitidaEnFiniquito();
     }
+    await this.dependencias.novedades.bloquearPersonas(novedades.map(({ trabajadorId }) => trabajadorId));
     const creadas = await this.prepararTodas(novedades, { empresaId: operador.empresaId, planilla, vista });
     await this.dependencias.novedades.agregarVarias(creadas);
     await this.anotarYAuditar(operador, { creadas, planillaId });

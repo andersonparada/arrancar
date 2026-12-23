@@ -6,8 +6,9 @@ export const MOTIVOS_DE_AUSENCIA = [
   'suspension_sin_cobertura_igss',
   'permiso_con_goce',
 ] as const;
-/** `descuentos`: lo que genera Planilla misma al condonar una deuda o reintegrar un descuento (PL-8d, §37.5). */
-export const ORIGENES_DE_NOVEDAD = ['manual', 'cultivos', 'ganaderia', 'descuentos'] as const;
+/** `descuentos`: lo que genera Planilla misma al condonar una deuda o reintegrar un descuento (PL-8d, §37.5); `cuadrilla`: el
+ * reparto de una jornada (§39.11). */
+export const ORIGENES_DE_NOVEDAD = ['manual', 'cultivos', 'ganaderia', 'descuentos', 'cuadrilla'] as const;
 export const ESTADOS_DE_NOVEDAD = ['vigente', 'anulada'] as const;
 
 export type ClaseDeNovedad = (typeof CLASES_DE_NOVEDAD)[number];

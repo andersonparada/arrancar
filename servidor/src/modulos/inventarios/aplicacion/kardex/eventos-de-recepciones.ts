@@ -38,7 +38,7 @@ export function eventoDeDevolucion(datos: DatosParaEventos): DevolucionAProveedo
  */
 export function eventoDeCostoAjustado(
   datos: DatosParaEventos,
-  desglose: Pick<DatosDeCostoAjustado, 'repartos' | 'ajusteDeLoSalido' | 'obrasEnUso'>,
+  desglose: Pick<DatosDeCostoAjustado, 'repartos' | 'ajusteDeLoSalido' | 'ajusteDeLoProducido' | 'obrasEnUso'>,
 ): CostoAjustado {
   return new CostoAjustado({
     ...comunes(datos),

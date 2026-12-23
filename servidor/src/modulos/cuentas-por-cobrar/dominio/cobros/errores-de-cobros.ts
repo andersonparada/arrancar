@@ -73,6 +73,17 @@ export class RetencionDeOtroCargo extends DatoInvalido {
   }
 }
 
+export class RetencionNoCabeEnNingunCargo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'retencion_no_cabe_en_un_cargo';
+
+  constructor(montoCentavos: number) {
+    super(
+      `La retención de Q${deCentavos(montoCentavos)} no cabe completa en ninguno de los cargos de esta factura. ` +
+        'Quite parte de lo cobrado de uno y aplíquelo al otro para dejarle lugar.',
+    );
+  }
+}
+
 export class CargoSinDocumentoDeLibro extends DatoInvalido {
   readonly codigo = 'cargo_sin_documento_de_libro';
 

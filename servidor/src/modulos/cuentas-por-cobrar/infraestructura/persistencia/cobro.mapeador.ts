@@ -21,6 +21,13 @@ function rechazoDeFila({ fechaDeRechazo, motivoDeRechazo, movimientoDeRechazoId 
   return { fecha: fechaDeRechazo, motivo: motivoDeRechazo, movimientoId: movimientoDeRechazoId };
 }
 
+function fotoDeSaldosDeFila({ saldoAnterior, saldoNuevo }: Fila) {
+  return {
+    saldoAnteriorCentavos: saldoAnterior === null ? null : aCentavos(saldoAnterior),
+    saldoNuevoCentavos: saldoNuevo === null ? null : aCentavos(saldoNuevo),
+  };
+}
+
 /** Convierte la fila al dominio (el dinero en centavos enteros); la anulación y el rechazo se ven en el estado. */
 export function cobroDeFila(fila: Fila): Cobro {
   return {
@@ -43,7 +50,7 @@ export function cobroDeFila(fila: Fila): Cobro {
     depositoDeEfectivoId: fila.depositoDeEfectivoId,
     claseDeRecibo: fila.claseDeRecibo,
     grupoDePagoId: fila.grupoDePagoId,
-    saldoAnteriorCentavos: fila.saldoAnterior === null ? null : aCentavos(fila.saldoAnterior),
-    saldoNuevoCentavos: fila.saldoNuevo === null ? null : aCentavos(fila.saldoNuevo),
+    ventaId: fila.ventaId,
+    ...fotoDeSaldosDeFila(fila),
   };
 }

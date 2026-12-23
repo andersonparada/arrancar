@@ -15,6 +15,7 @@ import type { DocumentoPorCobrar } from '../documento-por-cobrar.js';
 const documento = (cambios: Partial<DocumentoPorCobrar> = {}): DocumentoPorCobrar => ({
   id: crypto.randomUUID(),
   origen: 'libro_de_ventas',
+  ingresadoEl: null,
   documentoId: crypto.randomUUID(),
   clase: 'cargo',
   tipo: 'factura',
@@ -181,13 +182,15 @@ describe('anticipos (§24.10-F)', () => {
 
   it('el aviso de servicios tiene dos ramas y la de eventos solo se ofrece en el régimen general (F1 y F2)', () => {
     const datos = revisarAnticipo(servicio, como(true))!;
-    expect(avisosDeAnticipo(datos, { regimenGeneral: true })).toHaveLength(2);
-    const otros = avisosDeAnticipo(datos, { regimenGeneral: false });
+    expect(avisosDeAnticipo(datos, { regimenGeneral: true, inscrita: true })).toHaveLength(2);
+    const otros = avisosDeAnticipo(datos, { regimenGeneral: false, inscrita: true });
     expect(otros).toHaveLength(1);
     expect(otros[0]).toContain('Consulte a su contador');
-    expect(avisosDeAnticipo(revisarAnticipo({ naturaleza: 'bien' }, como(true))!, { regimenGeneral: true })).toEqual([
-      expect.stringContaining('la ley pide la factura al entregar'),
+    const bien = revisarAnticipo({ naturaleza: 'bien' }, como(true))!;
+    expect(avisosDeAnticipo(bien, { regimenGeneral: true, inscrita: true })).toEqual([
+      expect.stringContaining('se emite al entregarlo'),
     ]);
+    expect(avisosDeAnticipo(bien, { regimenGeneral: false, inscrita: false })).toEqual([]);
   });
 });
 

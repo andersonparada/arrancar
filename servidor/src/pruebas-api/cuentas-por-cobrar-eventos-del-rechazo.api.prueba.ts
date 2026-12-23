@@ -100,7 +100,7 @@ describe('los eventos del rechazo sumados', () => {
     const suma = await rechazarYSumar(cobro, 15_000);
 
     expect(suma).toMatchObject(completo(15_000));
-    expect(suma.rechazado.aplicaciones).toEqual([{ cargoId: fiscal, montoCentavos: 10_000 }]);
+    expect(suma.rechazado.aplicaciones).toEqual([{ cargoId: fiscal, montoCentavos: 10_000, fecha: HOY }]);
     expect(suma.desaplicados).toEqual([expect.objectContaining({ cargoId: control, montoCentavos: 5000 })]);
   });
 
@@ -123,7 +123,7 @@ describe('los eventos del rechazo sumados', () => {
     const suma = await rechazarYSumar(cobro, 10_000);
 
     expect(suma).toMatchObject(completo(10_000));
-    expect(suma.rechazado.aplicaciones).toEqual([{ cargoId: factura, montoCentavos: 10_000 }]);
+    expect(suma.rechazado.aplicaciones).toEqual([{ cargoId: factura, montoCentavos: 10_000, fecha: HOY }]);
     expect(suma.desaplicados).toEqual([]);
   });
 

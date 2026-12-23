@@ -30,7 +30,7 @@ const puedeRechazar = props.rechazo.puede;
   </BotonBase>
   <BotonBase v-if="tieneRecibo(cobro)" :icono="Printer" @click="$emit('recibo')">Imprimir el recibo</BotonBase>
   <BotonBase
-    v-if="permisos.anularCobro.value && sePuedeAnular(cobro)"
+    v-if="!cobro.ventaId && permisos.anularCobro.value && sePuedeAnular(cobro)"
     variante="peligro"
     :icono="Ban"
     @click="anulacion.abrir()"

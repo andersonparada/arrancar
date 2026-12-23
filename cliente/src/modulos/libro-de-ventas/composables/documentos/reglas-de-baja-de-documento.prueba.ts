@@ -98,8 +98,10 @@ describe('anular un documento', () => {
   });
 
   it('el resumen dice qué se anula y avisa de la cartera solo si la tiene', () => {
-    expect(resumenDeAnulacion(fichaDeDocumento())).toContain('cuentas por cobrar');
-    expect(resumenDeAnulacion(fichaDeDocumento({ destino: null }))).not.toContain('cuentas por cobrar');
+    expect(resumenDeAnulacion(fichaDeDocumento({ liquidaciones: [] }))).toContain('primero quítelos o anúlelos');
+    expect(resumenDeAnulacion(fichaDeDocumento({ destino: null }))).not.toContain('cartera');
+    const ingresada = fichaDeDocumento({ liquidaciones: [{ clase: 'por_cobrar_sin_cartera' } as never] });
+    expect(resumenDeAnulacion(ingresada)).toContain('queda a favor del cliente');
     expect(resumenDeAnulacion(fichaDeDocumento())).toContain('Factura A-100');
   });
 

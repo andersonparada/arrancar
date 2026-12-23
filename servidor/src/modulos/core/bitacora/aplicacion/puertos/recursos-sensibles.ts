@@ -4,4 +4,6 @@ export interface RecursosSensibles {
   permisoDe(recurso: string): string | undefined;
   /** Si el recurso oculta hasta la existencia de sus entradas a quien no tiene el permiso. */
   ocultaExistencia(recurso: string): boolean;
+  /** Si el contenido pide, además del permiso, ver por entero lo que resume. */
+  exigeVerTodo(recurso: string): boolean;
 }

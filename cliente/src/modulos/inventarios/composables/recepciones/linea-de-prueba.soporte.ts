@@ -1,0 +1,28 @@
+import type { LineaPorRecibir } from '../../servicios/recepciones.api';
+
+export const lineaDePrueba = (cambios: Partial<LineaPorRecibir> = {}): LineaPorRecibir => ({
+  lineaId: 'l1',
+  documentoId: 'd1',
+  numeroDeLinea: 1,
+  tipoDeDocumento: 'factura',
+  documentoAfectadoId: null,
+  documento: 'A-1',
+  fechaEmision: '2026-03-01',
+  proveedorNombre: 'Agro',
+  conceptoId: 'c1',
+  conceptoNombre: 'Insumos',
+  descripcion: null,
+  costo: '100.00',
+  recibido: '0.00',
+  pendiente: '100.00',
+  articuloSugeridoId: null,
+  articuloSugeridoCodigo: null,
+  articuloSugeridoNombre: null,
+  esInventario: true,
+  anteriorALaFechaDeInicio: false,
+  preguntaDeCausa: 'no_se_ofrece',
+  facturaConEntradas: null,
+  facturaConRepartos: null,
+  facturaPorRecibir: null,
+  ...cambios,
+});

@@ -10,7 +10,7 @@ export async function exigirDesdeElInicio(
   operador: Operador,
   { fecha, ...mueve }: LoQueSeMueve & { fecha: string },
 ): Promise<void> {
-  if (!mueve.deudaInicial && !mueve.favorInicial && !mueve.dineroSinDocumento) return;
+  if (!mueve.deudaInicial && !mueve.favorInicial && !mueve.dineroSinDocumento && !mueve.venta) return;
   exigirFechaDesdeElInicio(fecha, await cargaInicial.obtener(operador), mueve);
 }
 

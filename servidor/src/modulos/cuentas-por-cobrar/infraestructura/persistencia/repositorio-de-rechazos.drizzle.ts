@@ -7,7 +7,6 @@ import { aplicacionesDeCobros } from './aplicaciones.tablas.js';
 import { cobroDeFila } from './cobro.mapeador.js';
 import { cobros } from './cobros.tablas.js';
 import { devoluciones, devolucionesDeSaldo } from './devoluciones.tablas.js';
-import { pagosDeVenta } from './pagos-de-venta.tablas.js';
 
 /** Lo que escribe el rechazo de un cheque. La tabla tiene RLS por empresa: ninguna consulta filtra por empresa. */
 export class RepositorioDeRechazosDrizzle implements RepositorioDeRechazos {
@@ -72,14 +71,5 @@ export class RepositorioDeRechazosDrizzle implements RepositorioDeRechazos {
       sql`select responsable from cuentas_por_cobrar.turno_con_el_cheque(${ids})`,
     );
     return rows[0]?.responsable ?? null;
-  }
-
-  async ventaDe(cobroId: string): Promise<string | null> {
-    const [fila] = await transaccionEnCurso()
-      .select({ ventaId: pagosDeVenta.ventaId })
-      .from(cobros)
-      .innerJoin(pagosDeVenta, eq(pagosDeVenta.id, cobros.pagoDeVentaId))
-      .where(eq(cobros.id, cobroId));
-    return fila?.ventaId ?? null;
   }
 }

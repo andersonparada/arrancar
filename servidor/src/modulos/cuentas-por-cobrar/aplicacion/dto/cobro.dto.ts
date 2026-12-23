@@ -32,6 +32,8 @@ export interface DatosDeCobroDto {
   grupoDePagoId: string | null;
   /** Solo un cobro rechazado: cuándo, por qué y el débito de Bancos, si lo hubo. */
   rechazo: RechazoDeCobro | null;
+  /** La venta de la que nació el recibo: se anula anulando la venta. */
+  ventaId: string | null;
 }
 
 export interface CobroDto extends DatosDeCobroDto {
@@ -127,6 +129,7 @@ export function datosDeCobroDto(cobro: Cobro): DatosDeCobroDto {
     claseDeRecibo: cobro.claseDeRecibo,
     grupoDePagoId: cobro.grupoDePagoId,
     rechazo: cobro.rechazo,
+    ventaId: cobro.ventaId ?? null,
   };
 }
 

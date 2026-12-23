@@ -6,10 +6,12 @@ import { AtenderRecalculoDeInsumos } from '../aplicacion/casos-uso/aplicaciones/
 import type { DependenciasDeAplicaciones } from '../aplicacion/casos-uso/aplicaciones/dependencias-de-aplicaciones.js';
 import { ListarAplicaciones } from '../aplicacion/casos-uso/aplicaciones/listar-aplicaciones.js';
 import { ObtenerAplicacion } from '../aplicacion/casos-uso/aplicaciones/obtener-aplicacion.js';
+import { RegistradorDeRecalculos } from '../aplicacion/casos-uso/aplicaciones/registrador-de-recalculos.js';
 import { RegistrarAplicacion } from '../aplicacion/casos-uso/aplicaciones/registrar-aplicacion.js';
 import { AplicacionesControlador } from '../http/aplicaciones.controlador.js';
 import { rutasAplicaciones } from '../http/aplicaciones.rutas.js';
 import { FechaDeInicioEnMediador } from '../infraestructura/fecha-de-inicio-en-mediador.js';
+import { FechasAbiertasEnContabilidadEInventarios } from '../infraestructura/fechas-abiertas.js';
 import { InventarioEnMediador } from '../infraestructura/inventario-en-mediador.js';
 import { AuxiliarDeCostosDrizzle } from '../infraestructura/persistencia/auxiliar-de-costos.drizzle.js';
 import { ConsultasDeAplicacionesDrizzle } from '../infraestructura/persistencia/consultas-de-aplicaciones.drizzle.js';
@@ -33,21 +35,17 @@ function dependenciasDeAplicaciones(): DependenciasDeAplicaciones {
     referencias: new ReferenciasDeAplicacionesDrizzle(),
     inventario: new InventarioEnMediador(),
     fechaDeInicio: new FechaDeInicioEnMediador(),
+    recalculos: new RecalculosDeInsumosDrizzle(),
+    fechas: new FechasAbiertasEnContabilidadEInventarios(),
   };
 }
 
 /**
- * Cultivos escucha `core.eventos_registrados` para tomar `inventarios.costo_recalculado` de las salidas de sus
- * aplicaciones **dentro** de la transacción de quien lo causó: el recálculo no se pierde.
+ * Cultivos escucha `core.eventos_registrados` para tomar los cambios de costo de las salidas de sus aplicaciones
+ * **dentro** de la transacción de quien los causó: el recálculo no se pierde.
  */
 function escucharRecalculos(dependencias: DependenciasDeAplicaciones): void {
-  const { reloj, publicadorDeEventos, referencias } = dependencias;
-  const atender = new AtenderRecalculoDeInsumos({
-    recalculos: new RecalculosDeInsumosDrizzle(),
-    referencias,
-    reloj,
-    publicadorDeEventos,
-  });
+  const atender = new AtenderRecalculoDeInsumos(new RegistradorDeRecalculos(dependencias));
   mediador.escuchar('cultivos', 'core.eventos_registrados', (aviso, operador) =>
     atender.ejecutar(operador, aviso.eventos),
   );

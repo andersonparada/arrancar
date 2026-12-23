@@ -1,9 +1,12 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { AjusteDeRenglon } from '../../../dominio/liquidacion-del-cierre.js';
-import type { AjustePedido, InventarioParaCerrar } from '../../puertos/cierres.js';
+import type { PoliticaDelCostoEnEvento } from '../../../../core/contratos/inventarios-costos.contratos.js';
+import type { RepartoDeAjusteDeCosto } from '../../../../core/contratos/inventarios-produccion.contratos.js';
+import type { AjusteHecho, AjustePedido, InventarioParaCerrar } from '../../puertos/cierres.js';
 
 /** Lo que Inventarios dejó al ajustar: los documentos (el costo adicional y la rebaja, si hubo) y a dónde fue el valor. */
-export interface AjusteEnInventarios {
+export interface AjusteEnInventarios extends PoliticaDelCostoEnEvento {
+  repartos: Array<RepartoDeAjusteDeCosto & { documentoId: string }>;
   documentoAdicionalId: string | null;
   documentoDeRebajaId: string | null;
   absorbidoCentavos: number;
@@ -49,7 +52,17 @@ export async function ajustarEnInventarios(
   return {
     documentoAdicionalId: adicional?.documentoId ?? null,
     documentoDeRebajaId: rebaja?.documentoId ?? null,
+    ...sumarHechos(hechos),
+  };
+}
+
+function sumarHechos(hechos: readonly AjusteHecho[]) {
+  return {
     absorbidoCentavos: hechos.reduce((suma, hecho) => suma + hecho.absorbidoCentavos, 0),
     aResultadosCentavos: hechos.reduce((suma, hecho) => suma + hecho.aResultadosCentavos, 0),
+    repartos: hechos.flatMap((hecho) => hecho.repartos.map((r) => ({ ...r, documentoId: hecho.documentoId }))),
+    ajusteDeLoSalido: hechos[0]?.ajusteDeLoSalido ?? null,
+    ajusteDeLoProducido: hechos[0]?.ajusteDeLoProducido ?? null,
+    obrasEnUso: [...new Set(hechos.flatMap((hecho) => hecho.obrasEnUso ?? []))],
   };
 }

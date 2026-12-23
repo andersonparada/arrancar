@@ -1,6 +1,7 @@
 import './entorno-de-la-preparacion.js';
 import pg from 'pg';
 import type { TestProject } from 'vitest/node';
+import { crearBase } from './crear-base.js';
 import { baseConHistorialIncompatible } from './historial-de-migraciones.js';
 import { BD_PLANTILLA, bdDelWorker, urlDelPropietario, validarCantidadDeWorkers } from './nombres-de-bases.js';
 
@@ -19,12 +20,6 @@ async function comoAdministrador<T>(trabajo: (conexion: pg.Client) => Promise<T>
 async function existeLaBase(conexion: pg.Client, base: string): Promise<boolean> {
   const resultado = await conexion.query('select 1 from pg_database where datname = $1', [base]);
   return resultado.rowCount === 1;
-}
-
-async function crearBase(conexion: pg.Client, base: string, plantilla?: string): Promise<void> {
-  const clon = plantilla ? ` template ${identificador(plantilla)}` : '';
-  await conexion.query(`create database ${identificador(base)} owner arrancar${clon}`);
-  await conexion.query(`grant connect on database ${identificador(base)} to arrancar_app`);
 }
 
 async function modulosConMigraciones(): Promise<string[]> {

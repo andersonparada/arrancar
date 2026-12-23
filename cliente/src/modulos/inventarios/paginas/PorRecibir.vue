@@ -1,12 +1,9 @@
 <script setup lang="ts">
-import { Inbox } from 'lucide-vue-next';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
-import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
-import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
-import VentanaDeMotivo from '../componentes/compartido/VentanaDeMotivo.vue';
-import BarraDeSeleccion from '../componentes/recepciones/BarraDeSeleccion.vue';
-import PanelDeDescartadas from '../componentes/recepciones/PanelDeDescartadas.vue';
-import TarjetaDeDocumentoPorRecibir from '../componentes/recepciones/TarjetaDeDocumentoPorRecibir.vue';
+import ListaDeDescartadas from '../componentes/recepciones/ListaDeDescartadas.vue';
+import ListaPorRecibir from '../componentes/recepciones/ListaPorRecibir.vue';
+import PestanasDePorRecibir from '../componentes/recepciones/PestanasDePorRecibir.vue';
+import VentanaDeDescarte from '../componentes/recepciones/VentanaDeDescarte.vue';
 import VentanaDeDevolucion from '../componentes/recepciones/VentanaDeDevolucion.vue';
 import VentanaDeRebaja from '../componentes/recepciones/VentanaDeRebaja.vue';
 import VentanaDeRecepcion from '../componentes/recepciones/VentanaDeRecepcion.vue';
@@ -14,48 +11,46 @@ import { usarBandejaPorRecibir } from '../composables/recepciones/usar-bandeja-p
 import { VENTANAS_INVENTARIOS } from '../textos';
 
 const ventana = VENTANAS_INVENTARIOS.porRecibir;
-const { lista, recepcion, devolucion, rebaja, descarte } = usarBandejaPorRecibir();
+const { pestana, lista, recepcion, devolucion, rebaja, descarte, descartadas } = usarBandejaPorRecibir();
 </script>
 
 <template>
   <div>
     <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion" />
-    <PanelDeDescartadas :lineas="descarte.descartadas.value" @devolver="descarte.devolverALaBandeja" />
+    <PestanasDePorRecibir v-model="pestana" />
 
-    <CampoTexto
-      v-if="lista.hayLineas.value"
-      v-model="lista.busqueda.value"
-      etiqueta="Buscar"
-      tipo="search"
-      placeholder="Documento, proveedor o concepto"
-      class="mb-4 max-w-md"
-    />
-    <p v-if="lista.cargando.value" class="text-sm text-tierra-500">Cargando…</p>
-    <EstadoVacio
-      v-else-if="!lista.hayLineas.value"
-      :icono="Inbox"
-      titulo="No hay nada por recibir"
-      descripcion="Las compras del Libro de compras marcadas como inventario aparecen aquí hasta que se reciben completas."
-    />
-    <EstadoVacio v-else-if="!lista.documentos.value.length" :icono="Inbox" titulo="Nada coincide con la búsqueda" />
-    <ul v-else class="space-y-3">
-      <li v-for="documento in lista.documentos.value" :key="documento.documentoId">
-        <TarjetaDeDocumentoPorRecibir
-          :documento="documento"
-          :seleccion="lista.seleccion.value"
-          @alternar="lista.alternar"
-          @marcar-todo="(marcar) => lista.marcarDocumento(documento, marcar)"
-          @descartar="descarte.abrir"
-          @devolver="devolucion.abrir"
-          @rebajar="rebaja.abrir"
-        />
-      </li>
-    </ul>
-    <BarraDeSeleccion
-      :cantidad="lista.elegidas.value.length"
-      @recibir="recepcion.abrir(lista.elegidas.value)"
-      @quitar="lista.limpiarSeleccion"
-    />
+    <div id="panel-de-por-recibir" role="tabpanel" :aria-labelledby="`pestana-${pestana}`">
+      <ListaPorRecibir
+        v-if="pestana === 'por-recibir'"
+        v-model:busqueda="lista.busqueda.value"
+        :documentos="lista.documentos.value"
+        :seleccion="lista.seleccion.value"
+        :elegidas="lista.elegidas.value.length"
+        :cargando="lista.cargando.value"
+        :hay-lineas="lista.hayLineas.value"
+        @alternar="lista.alternar"
+        @marcar-documento="lista.marcarDocumento"
+        @descartar="descarte.abrir"
+        @devolver="devolucion.abrir"
+        @rebajar="rebaja.abrir"
+        @recibir="recepcion.abrir(lista.elegidas.value)"
+        @quitar-seleccion="lista.limpiarSeleccion"
+      />
+      <ListaDeDescartadas
+        v-else
+        v-model:filtros="descartadas.filtros.value"
+        v-model:pagina="descartadas.pagina.value"
+        :respuesta="descartadas.respuesta.value"
+        :proveedores="descartadas.proveedores.value"
+        :error-de-fechas="descartadas.errorDeFechas.value"
+        :cargando="descartadas.cargando.value"
+        :fallo="descartadas.fallo.value"
+        :devolviendo="descartadas.devolviendo.value"
+        @devolver="descartadas.devolver"
+        @quitar-filtros="descartadas.quitarFiltros"
+        @reintentar="descartadas.cargar"
+      />
+    </div>
 
     <VentanaDeRecepcion
       v-model="recepcion.edicion.value"
@@ -84,11 +79,10 @@ const { lista, recepcion, devolucion, rebaja, descarte } = usarBandejaPorRecibir
       @cerrar="rebaja.edicion.value.abierta = false"
       @guardar="rebaja.guardar"
     />
-    <VentanaDeMotivo
+    <VentanaDeDescarte
       v-model="descarte.edicion.value"
-      titulo="Descartar la línea"
-      :resumen="descarte.aviso.value"
-      texto-del-boton="Descartar"
+      :linea="descarte.objetivo.value"
+      :resumen="descarte.resumen.value"
       :enviando="descarte.enviando.value"
       :errores="descarte.errores.value"
       @cerrar="descarte.edicion.value.abierta = false"

@@ -10,7 +10,7 @@ import { anularElAjuste } from '../ajustes/anular-el-ajuste.js';
 import { anularElCruce } from '../saldo-a-favor/anular-el-cruce.js';
 import { soltarCargo } from '../saldo-a-favor/soltar-cargo.js';
 import { RECURSO_DE_COBROS } from './dependencias-de-cobros.js';
-import type { DependenciasDeAnularCobro } from './dependencias-de-anulacion.js';
+import type { DependenciasDeDeshacerCobro } from './dependencias-de-anulacion.js';
 
 /** Todo lo que cuelga de un cobro y se deshace al anularlo. */
 export interface LoQueColgaDelCobro {
@@ -32,7 +32,7 @@ export interface AnulacionDelCobro {
  * sin movimientos.
  */
 export class DeshacerElCobro {
-  constructor(private readonly dependencias: DependenciasDeAnularCobro) {}
+  constructor(private readonly dependencias: DependenciasDeDeshacerCobro) {}
 
   async cargar(cobroId: string): Promise<LoQueColgaDelCobro> {
     const { anulaciones, ajustes } = this.dependencias;
@@ -68,7 +68,8 @@ export class DeshacerElCobro {
     return eventos;
   }
 
-  private async auditar({ cobro, motivo }: AnulacionDelCobro, colgado: LoQueColgaDelCobro): Promise<void> {
+  private async auditar(anulacion: AnulacionDelCobro, colgado: LoQueColgaDelCobro): Promise<void> {
+    const { cobro, motivo, autorizacionId } = anulacion;
     const { lecturas, auditoria } = this.dependencias;
     const fila = await lecturas.buscar(cobro.id);
     const lineas = (filas: readonly LineaPorAnular[]) =>
@@ -80,6 +81,7 @@ export class DeshacerElCobro {
       anterior: {
         ...datosDeCobroDto(fila!.cobro),
         causa: 'anulacion',
+        autorizacionId,
         aplicaciones: lineas(colgado.aplicaciones),
         retenciones: lineas(colgado.retenciones),
         ajustes: colgado.ajustes.map(ajusteDto),

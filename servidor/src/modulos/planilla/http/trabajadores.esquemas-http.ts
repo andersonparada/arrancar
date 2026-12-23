@@ -139,7 +139,7 @@ export const esquemaCompletar = z
   })
   .partial();
 
-const esquemaPersonaRapida = z.object({
+export const esquemaPersonaRapida = z.object({
   nombres: textoObligatorio(80),
   apellidos: z.string().trim().max(80).default(''),
   dpi: z

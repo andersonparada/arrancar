@@ -1,5 +1,12 @@
 import { sql, type SQL } from 'drizzle-orm';
-import { CLASE_DEL_DOCUMENTO, CLASE_DEL_RECIBO, ETIQUETA, paresEntreClases, RECIBO } from './pares-entre-clases.sql.js';
+import {
+  CLASE_DEL_DOCUMENTO,
+  CLASE_DEL_RECIBO,
+  DIA_DE_ENTRADA,
+  ETIQUETA,
+  paresEntreClases,
+  RECIBO,
+} from './pares-entre-clases.sql.js';
 import { diaDeBajaDelAjuste, diaDeGuatemala } from './saldos.sql.js';
 
 /**
@@ -15,7 +22,7 @@ const BASE = 'coalesce(d.saldo_al_inicio, d.total)';
 const BAJA_DE_DOCUMENTO = `case d.estado when 'anulado' then ${diaDeGuatemala('d.anulado_en')} end`;
 
 const documentos = (clienteId: string): SQL => sql`
-  select 'd' || d.id as llave, d.fecha_emision as fecha,
+  select 'd' || d.id as llave, ${sql.raw(DIA_DE_ENTRADA('d'))} as fecha,
     case d.clase when 'cargo' then 'documento' else 'nota' end as concepto,
     ${sql.raw(ETIQUETA('d'))} as documento, ${sql.raw(CLASE_DEL_DOCUMENTO('d'))} as clase,
     case d.clase when 'cargo' then ${sql.raw(BASE)} else -${sql.raw(BASE)} end as monto,
@@ -29,15 +36,20 @@ const documentos = (clienteId: string): SQL => sql`
 
 const BAJA_DEL_COBRO = 'coalesce(c.fecha_de_anulacion, c.fecha_de_rechazo)';
 
+/** La retención baja un cargo: cuenta desde que ese cargo está en la cartera, aunque el recibo sea anterior. */
+const INICIO_DE_RETENCION = `greatest(c.fecha, ${DIA_DE_ENTRADA('d')})`;
+const BAJA_DE_RETENCION = `greatest(least(c.fecha_de_anulacion, ${diaDeGuatemala('r.actualizado_en')}), ${INICIO_DE_RETENCION})`;
+
 const cobrosYRetenciones = (clienteId: string): SQL => sql`
   select 'c' || c.id, c.fecha, 'cobro', ${sql.raw(RECIBO)}, ${sql.raw(CLASE_DEL_RECIBO)}, -c.monto,
     case when c.estado <> 'vigente' then ${sql.raw(BAJA_DEL_COBRO)} end
   from cuentas_por_cobrar.cobros c where c.cliente_id = ${clienteId} and c.monto > 0
   union all
-  select 'r' || r.id, c.fecha, 'retencion', ${sql.raw(RECIBO)}, 'formal', -r.monto,
-    case when not r.vigente then least(c.fecha_de_anulacion, ${sql.raw(diaDeGuatemala('r.actualizado_en'))}) end
+  select 'r' || r.id, ${sql.raw(INICIO_DE_RETENCION)}, 'retencion', ${sql.raw(RECIBO)}, 'formal', -r.monto,
+    case when not r.vigente then ${sql.raw(BAJA_DE_RETENCION)} end
   from cuentas_por_cobrar.retenciones_aplicadas r
   join cuentas_por_cobrar.cobros c on c.id = r.cobro_id
+  join cuentas_por_cobrar.documentos d on d.id = r.cargo_id
   where c.cliente_id = ${clienteId}`;
 
 const BAJA = (alias: string) => `case ${alias}.estado when 'anulado' then ${diaDeGuatemala(`${alias}.anulado_en`)} end`;

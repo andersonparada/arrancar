@@ -15,10 +15,7 @@ export const mapeadorDeMovimiento = {
   aEntidad(fila: Fila): MovimientoDeCaja {
     return MovimientoDeCaja.reconstruir({
       ...identidadDe(fila),
-      turnoId: fila.turnoId,
-      cajaId: fila.cajaId,
-      numero: fila.numero,
-      anioDeNumero: fila.anioDeNumero,
+      ...{ turnoId: fila.turnoId, cajaId: fila.cajaId, numero: fila.numero, anioDeNumero: fila.anioDeNumero },
       tipo: fila.tipo,
       confirmacion: fila.confirmacion,
       confirmadoPor: fila.confirmadoPor,
@@ -32,6 +29,7 @@ export const mapeadorDeMovimiento = {
       documentoDeInventarioId: fila.documentoDeInventarioId,
       movimientoDeBancoId: fila.movimientoDeBancoId,
       movimientoRelacionadoId: fila.movimientoRelacionadoId,
+      pagoDeVentaId: fila.pagoDeVentaId,
       claveDeIdempotencia: fila.claveDeIdempotencia,
       hashDelContenido: fila.hashDelContenido,
       estado: fila.estado,

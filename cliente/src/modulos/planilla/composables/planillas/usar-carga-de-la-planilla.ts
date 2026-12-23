@@ -7,6 +7,7 @@ import {
   apiPlanillas,
   type ComputoDeFiniquito,
   type FichaDeAprobacion,
+  type JornadasDeLaPlanilla,
   type Planilla,
   type Recibo,
 } from '../../servicios/planillas.api';
@@ -21,11 +22,17 @@ export interface DatosDeLaFicha {
   pagos: Pago[] | null;
   /** El detalle de cada prestación de un finiquito; `null` en las demás planillas. */
   computos: ComputoDeFiniquito[] | null;
+  /** Jornadas de cuadrilla sin pagar; `null` en un finiquito o una planilla ya cerrada. */
+  jornadas: JornadasDeLaPlanilla | null;
 }
 
 /** La ficha de cambios solo tiene sentido mientras la planilla espera o ya tuvo aprobación. */
 const conFichaDeCambios = (planilla: Planilla): boolean =>
   planilla.estado === 'calculada' || planilla.estado === 'aprobada';
+
+/** Un finiquito no paga días, y en una planilla cerrada ya no hay nada que repartir para ella. */
+const conJornadas = (planilla: Planilla): boolean =>
+  planilla.tipo !== 'finiquito' && (planilla.estado === 'borrador' || planilla.estado === 'calculada');
 
 /** Trae la planilla con sus recibos, sus cambios y sus novedades; estos dos últimos pueden faltar sin romper la ficha. */
 async function traerLaFicha(
@@ -33,14 +40,15 @@ async function traerLaFicha(
   puede: { novedades: boolean; pagos: boolean },
 ): Promise<DatosDeLaFicha> {
   const planilla = await apiPlanillas.obtener(planillaId);
-  const [recibos, cambios, novedades, pagos, computos] = await Promise.all([
+  const [recibos, cambios, novedades, pagos, computos, jornadas] = await Promise.all([
     apiPlanillas.recibos(planillaId),
     conFichaDeCambios(planilla) ? apiPlanillas.cambios(planillaId).catch(() => null) : null,
     puede.novedades ? apiNovedades.deLaPlanilla(planillaId).catch(() => []) : [],
     puede.pagos ? apiPagos.listar({ planillaId }).catch(() => null) : null,
     planilla.tipo === 'finiquito' ? apiPlanillas.computos(planillaId).catch(() => []) : null,
+    conJornadas(planilla) ? apiPlanillas.jornadasDeCuadrilla(planillaId).catch(() => null) : null,
   ]);
-  return { planilla, recibos, cambios, novedades, pagos, computos };
+  return { planilla, recibos, cambios, novedades, pagos, computos, jornadas };
 }
 
 /** La ficha de una planilla, que se vuelve a traer entera después de cada acción. */

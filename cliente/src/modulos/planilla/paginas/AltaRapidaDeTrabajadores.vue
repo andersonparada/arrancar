@@ -11,7 +11,7 @@ import { TOPE_DE_PERSONAS, erroresDelLote } from '../composables/trabajadores/ed
 import { usarAltaRapida } from '../composables/trabajadores/usar-alta-rapida';
 import { VENTANAS_PLANILLA } from '../textos';
 
-/** Dar de alta a varias personas a la vez (una cuadrilla de temporada): lo del lote una vez y una tarjeta por persona. */
+/** Dar de alta a varias personas a la vez (las que empiezan juntas): lo del lote una vez y una tarjeta por persona. */
 const router = useRouter();
 const ventana = VENTANAS_PLANILLA.trabajadores;
 const alta = usarAltaRapida();
@@ -24,7 +24,7 @@ const irALaLista = (): Promise<unknown> => router.push(volver.ruta);
   <div class="space-y-4">
     <EncabezadoPagina
       :titulo="ventana.altaRapida"
-      descripcion="Para la cosecha o una cuadrilla: nombre, sexo y vecindad de cada persona. El puesto pone el pago y el contrato."
+      descripcion="Para varias personas que empiezan juntas: nombre, sexo y vecindad de cada persona. El puesto pone el pago y el contrato."
       :volver="volver"
     />
     <p v-if="alta.cargando.value" class="text-sm text-tierra-500" role="status">Cargando…</p>

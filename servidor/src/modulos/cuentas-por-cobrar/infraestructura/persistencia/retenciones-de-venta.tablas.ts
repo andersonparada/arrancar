@@ -6,12 +6,30 @@ import { retencionesRecibidas } from '../../../libro-de-ventas/infraestructura/p
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { ALCANCE_DE_CAJAS } from './alcance-de-cajas.js';
 import { cajas, type ClaseDeCaja } from './cajas.tablas.js';
-import { usuarioActual } from './compartido.js';
+import type { Cols } from './compartido.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
-import { ventas } from './ventas.tablas.js';
+import { firmaPropia } from './firma-propia.js';
+import { seVeSiSeVeSuVenta, ventas } from './ventas.tablas.js';
 
-/** En la caja directa cada quien ve las retenciones de sus ventas (§24.8-M): `creado_por` no se puede actualizar. */
-const LAS_PROPIAS_EN_LA_DIRECTA = `clase_de_caja = 'directa' and creado_por = ${usuarioActual}`;
+type T = Cols<'ventaId' | 'cajaId' | 'empresaId' | 'claseDeCaja' | 'retencionRecibidaId'>;
+
+const llaves = (t: T) => [
+  foreignKey({
+    name: 'retenciones_de_venta_venta_fk',
+    columns: [t.ventaId, t.cajaId, t.empresaId],
+    foreignColumns: [ventas.id, ventas.cajaId, ventas.empresaId],
+  }),
+  foreignKey({
+    name: 'retenciones_de_venta_caja_fk',
+    columns: [t.cajaId, t.empresaId, t.claseDeCaja],
+    foreignColumns: [cajas.id, cajas.empresaId, cajas.clase],
+  }),
+  foreignKey({
+    name: 'retenciones_de_venta_retencion_fk',
+    columns: [t.retencionRecibidaId, t.empresaId],
+    foreignColumns: [retencionesRecibidas.id, retencionesRecibidas.empresaId],
+  }),
+];
 
 /**
  * Retención recibida en una venta formal de contado, mixta o en caja (§24.8-C): el contado no tiene cargo, así que
@@ -36,21 +54,7 @@ export const retencionesDeVenta = esquemaCuentasPorCobrar.table(
     ...autoria,
   },
   (t) => [
-    foreignKey({
-      name: 'retenciones_de_venta_venta_fk',
-      columns: [t.ventaId, t.cajaId, t.empresaId],
-      foreignColumns: [ventas.id, ventas.cajaId, ventas.empresaId],
-    }),
-    foreignKey({
-      name: 'retenciones_de_venta_caja_fk',
-      columns: [t.cajaId, t.empresaId, t.claseDeCaja],
-      foreignColumns: [cajas.id, cajas.empresaId, cajas.clase],
-    }),
-    foreignKey({
-      name: 'retenciones_de_venta_retencion_fk',
-      columns: [t.retencionRecibidaId, t.empresaId],
-      foreignColumns: [retencionesRecibidas.id, retencionesRecibidas.empresaId],
-    }),
+    ...llaves(t),
     index('retenciones_de_venta_retencion_idx').on(t.retencionRecibidaId, t.empresaId),
     uniqueIndex('retenciones_de_venta_retencion_unica')
       .on(t.retencionRecibidaId)
@@ -58,6 +62,7 @@ export const retencionesDeVenta = esquemaCuentasPorCobrar.table(
     index('retenciones_de_venta_venta_idx').on(t.ventaId),
     check('retenciones_de_venta_monto_positivo', sql`${t.monto} > 0`),
     politicaPorEmpresa(),
-    politicaPorAlcanceOSi(ALCANCE_DE_CAJAS, 'caja_id', LAS_PROPIAS_EN_LA_DIRECTA),
+    politicaPorAlcanceOSi(ALCANCE_DE_CAJAS, 'caja_id', seVeSiSeVeSuVenta('retenciones_de_venta')),
+    firmaPropia(),
   ],
 );

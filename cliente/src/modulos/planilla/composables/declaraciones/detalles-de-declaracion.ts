@@ -12,10 +12,18 @@ export function tituloDeLaDeclaracion(mes: string): string {
   return `${nombre.charAt(0).toUpperCase()}${nombre.slice(1)}`;
 }
 
+const conConteo = (etiqueta: string, conteo: number | null): DetalleDeRegistro[] =>
+  conteo === null ? [] : [{ etiqueta, valor: String(conteo) }];
+
+/** En lugar de las cifras, cuando quien mira ve solo una parte de la empresa. */
+const sinCifras = (declaracion: Declaracion): DetalleDeRegistro[] =>
+  declaracion.cifrasOcultas ? [{ etiqueta: 'Cifras', valor: 'No se muestran' }] : [];
+
 /** Lo que dice la tarjeta de una declaración en la lista. */
 export function detallesDeLaTarjetaDeDeclaracion(declaracion: Declaracion): DetalleDeRegistro[] {
   return [
-    { etiqueta: 'Personas', valor: String(declaracion.trabajadores) },
+    ...sinCifras(declaracion),
+    ...conConteo('Personas', declaracion.trabajadores),
     ...conMonto('Total a pagar', declaracion.total),
     ...(declaracion.numeroDePlanillaIgss
       ? [{ etiqueta: 'Planilla del IGSS', valor: declaracion.numeroDePlanillaIgss }]
@@ -34,8 +42,6 @@ function detallesDeLasCifras(cifras: Declaracion | VistaPreviaDeDeclaracion): De
     ...conMonto('Total a pagar', cifras.total),
   ];
 }
-
-const personas = (n: number | null): string => (n === null ? '' : String(n));
 
 /** Cuándo se presentó, se pagó o se anuló, y el motivo de anular. */
 function detallesDeLasFechas(declaracion: Declaracion): DetalleDeRegistro[] {
@@ -56,9 +62,10 @@ function detallesDeLasFechas(declaracion: Declaracion): DetalleDeRegistro[] {
 /** Los datos de la ficha de una declaración: cifras, fechas y, si se anuló, el motivo. */
 export function detallesDeLaFichaDeDeclaracion(declaracion: Declaracion): DetalleDeRegistro[] {
   const detalles: DetalleDeRegistro[] = [
-    { etiqueta: 'Personas declaradas', valor: String(declaracion.trabajadores) },
-    ...(declaracion.altas === null ? [] : [{ etiqueta: 'Altas del mes', valor: personas(declaracion.altas) }]),
-    ...(declaracion.bajas === null ? [] : [{ etiqueta: 'Bajas del mes', valor: personas(declaracion.bajas) }]),
+    ...sinCifras(declaracion),
+    ...conConteo('Personas declaradas', declaracion.trabajadores),
+    ...conConteo('Altas del mes', declaracion.altas),
+    ...conConteo('Bajas del mes', declaracion.bajas),
     ...detallesDeLasCifras(declaracion),
     ...detallesDeLasFechas(declaracion),
   ];
@@ -76,7 +83,9 @@ function detallesDeLaAnulacion(registro: {
       etiqueta: 'Fecha de anulación',
       valor: registro.fechaDeAnulacion ? formatearFecha(registro.fechaDeAnulacion) : '',
     },
-    { etiqueta: 'Motivo de la anulación', valor: registro.motivoDeAnulacion ?? '', largo: true },
+    ...(registro.motivoDeAnulacion
+      ? [{ etiqueta: 'Motivo de la anulación', valor: registro.motivoDeAnulacion, largo: true }]
+      : []),
   ];
 }
 

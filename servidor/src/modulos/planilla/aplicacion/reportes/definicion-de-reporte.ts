@@ -9,6 +9,7 @@ import type {
   TipoDeColumna,
 } from '../dto/reporte.dto.js';
 import type { LectorDeCifras } from '../lector-de-cifras.js';
+import type { ConsultasDeReportesDeCuadrillas } from '../puertos/puertos-de-reportes-de-cuadrillas.js';
 import type {
   ConsultasDeReportes,
   LectorDePoliticaDeAnticipos,
@@ -19,6 +20,7 @@ import type {
 /** Lo que un reporte necesita para leer sus filas. */
 export interface FuentesDeReporte {
   consultas: ConsultasDeReportes;
+  cuadrillas: ConsultasDeReportesDeCuadrillas;
   politicaDelIsr: PoliticaDelMesDelIsr;
   politicaDeContingencia: LectorDePoliticaDeContingencia;
   politicaDeAnticipos: LectorDePoliticaDeAnticipos;

@@ -1,5 +1,6 @@
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { opcionesDe } from '../../core/intercambio/aplicacion/columnas.js';
+import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
 import { crearIntercambio } from '../../core/intercambio/contexto.js';
 import { validadorDeZod } from '../../core/intercambio/http/rutas-de-intercambio.js';
 import { AnularContrato } from '../aplicacion/casos-uso/contratos/anular-contrato.js';
@@ -22,6 +23,8 @@ import { columnasDeContratos } from '../http/contratos.columnas.js';
 import { ContratosControlador } from '../http/contratos.controlador.js';
 import { esquemaContratoEnExcel } from '../http/contratos.esquemas-http.js';
 import { rutasContratos } from '../http/contratos.rutas.js';
+import { ConsultasArticulosParaExcel } from '../infraestructura/persistencia/consultas-articulos-para-excel.drizzle.js';
+import { ConsultasUnidadesParaExcel } from '../infraestructura/persistencia/consultas-unidades-para-excel.drizzle.js';
 import { ConsultasContratosDrizzle } from '../infraestructura/persistencia/consultas-contratos.drizzle.js';
 import { ConsultasCuotasDrizzle } from '../infraestructura/persistencia/consultas-cuotas.drizzle.js';
 import { ConsultasLocalidadesParaExcel } from '../infraestructura/persistencia/consultas-localidades-para-excel.drizzle.js';
@@ -39,6 +42,7 @@ export function dependenciasDeContratos(base: DependenciasDeParcelas): Dependenc
     cuotas: new RepositorioCuotasDrizzle(),
     consultasDeCuotas: new ConsultasCuotasDrizzle(),
     correlativos: dependenciasCompartidas().correlativos,
+    modulosActivos: new ModulosActivosDeLaCuentaEnRegistro(),
   };
 }
 
@@ -48,7 +52,11 @@ function intercambioDeContratos(dependencias: DependenciasDeContratos, registrar
   const registrarDeExcel = new RegistrarContratoDeExcel(dependencias, registrar);
   return crearIntercambio<FilaDeContratoEnExcel, SolicitudDeContratoEnExcel>({
     nombre: 'Contratos de tenencia',
-    columnas: columnasDeContratos(opcionesDe(new ConsultasLocalidadesParaExcel(), 'nombre', 'codigo')),
+    columnas: columnasDeContratos({
+      localidadId: opcionesDe(new ConsultasLocalidadesParaExcel(), 'nombre', 'codigo'),
+      articuloId: opcionesDe(new ConsultasArticulosParaExcel(), 'nombre', 'codigo'),
+      unidadDeEspecieId: opcionesDe(new ConsultasUnidadesParaExcel(), 'nombre', 'simbolo'),
+    }),
     validar: validadorDeZod(esquemaContratoEnExcel),
     listar: (operador) => listar.ejecutar(operador),
     crear: (operador, solicitud) => registrarDeExcel.ejecutar(operador, solicitud),

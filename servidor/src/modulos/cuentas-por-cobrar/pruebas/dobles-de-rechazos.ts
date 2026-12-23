@@ -13,7 +13,6 @@ import type { CobrosEnMemoria } from './dobles-de-cobros.js';
 export class RechazosEnMemoria implements RepositorioDeRechazos {
   conDevoluciones = false;
   responsableDelTurno: string | null = null;
-  ventaId: string | null = null;
 
   constructor(private readonly cobros: CobrosEnMemoria) {}
 
@@ -47,10 +46,6 @@ export class RechazosEnMemoria implements RepositorioDeRechazos {
 
   async responsableDelTurnoConElCheque(): Promise<string | null> {
     return this.responsableDelTurno;
-  }
-
-  async ventaDe(): Promise<string | null> {
-    return this.ventaId;
   }
 }
 

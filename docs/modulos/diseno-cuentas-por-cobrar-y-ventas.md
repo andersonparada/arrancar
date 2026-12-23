@@ -943,8 +943,8 @@ DTO.
 **Qué revierte cada evento del rechazo** (CXC-5, respuesta del representante del 2026-12-23). En `cobro_rechazado`, `aplicaciones`: lo que
 nació con el cobro y sigue vigente, en su cargo actual. `saldoAFavorCentavos`: el resto del recibo, incluido lo que después se aplicó o
 cruzó. Cada una de esas aplicaciones vuelve en su propio `saldo_a_favor_desaplicado`. Las aplicaciones y `saldoAFavorCentavos` suman
-siempre `montoCentavos`. `cobro_rechazado` lleva la fecha del banco; `saldo_a_favor_desaplicado` y `ajuste_anulado`, la mayor entre esa y
-la de lo que revierten. Al quitar una aplicación, `saldo_a_favor_desaplicado` lleva el día en que se quitó.
+siempre `montoCentavos`. `cobro_rechazado` lleva la fecha del banco; cada una de sus `aplicaciones`, `saldo_a_favor_desaplicado` y
+`ajuste_anulado`, la mayor entre esa y la de lo que revierten (CXC-1s: un cargo puede entrar a la cartera después del cobro). Al quitar una aplicación, `saldo_a_favor_desaplicado` lleva el día en que se quitó.
 
 ## 11. Permisos, auditoría, errores y configuración
 

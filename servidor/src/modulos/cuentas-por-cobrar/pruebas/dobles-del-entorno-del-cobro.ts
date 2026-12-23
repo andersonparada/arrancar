@@ -5,6 +5,11 @@ export class EntornoEnMemoria implements EntornoDelCobro {
   caja = false;
   bancos = true;
   general = true;
+  estaInscrita = true;
+
+  async inscrita(): Promise<boolean> {
+    return this.estaInscrita;
+  }
 
   async cajaEncendida(): Promise<boolean> {
     return this.caja;

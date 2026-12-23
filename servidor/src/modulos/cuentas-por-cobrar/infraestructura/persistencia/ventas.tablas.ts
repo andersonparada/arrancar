@@ -43,6 +43,13 @@ import {
 const LAS_PROPIAS_EN_LA_DIRECTA = `clase_de_caja = 'directa' and vendida_por = ${usuarioActual}`;
 
 /**
+ * Lo que cuelga de una venta de la caja directa (sus pagos y retenciones) lo ve quien ve la venta, aunque lo haya
+ * cobrado otra persona (§24.8-M). La subconsulta pasa por la política de `ventas`.
+ */
+export const seVeSiSeVeSuVenta = (tabla: 'pagos_de_venta' | 'retenciones_de_venta'): string =>
+  `clase_de_caja = 'directa' and exists (select 1 from cuentas_por_cobrar.ventas v where v.id = ${tabla}.venta_id)`;
+
+/**
  * Una venta (§9.8, §24, §25): de contado, a crédito o mixta, formal (con FEL) o de control. Nunca se borra: se anula con
  * motivo y conserva su número y su DTE. Los datos del DTE viven en `certificaciones_fel`; la venta solo apunta a ella,
  * y la base garantiza que una venta formal certificada la tenga y una pendiente no. El `cargo_id` apunta al cargo
@@ -71,6 +78,8 @@ export const ventas = esquemaCuentasPorCobrar.table(
     fecha: date().notNull(),
     entrega: text().$type<EntregaDeVenta>().notNull(),
     entregadaEn: timestamp({ withTimezone: true }),
+    /** El día de Guatemala en que se entregó: el de la venta, o el de la entrega si fue un pedido. */
+    fechaDeEntrega: date(),
     cuentaId: uuid().notNull().default(deLaTransaccion.cuenta()),
     clienteId: uuid(),
     nombreDelCliente: text().notNull(),

@@ -34,6 +34,8 @@ export interface RepositorioDeRetenciones {
   cambiarPeriodo(retencionId: string, periodo: string): Promise<void>;
   ponerConstancia(retencionId: string, datos: { constanciaId: string; periodo: string }): Promise<void>;
   soltarDeLaConstancia(constanciaId: string): Promise<void>;
+  /** Si el cargo de la factura entró a la cartera ya sin ella (§24.10-L1). */
+  seDescontoAlIngresar(retencionId: string): Promise<boolean>;
   marcarDescontada(retencionId: string, descuento: { cobroId: string; fecha: string } | null): Promise<void>;
   /** Borra las del documento (en cascada ya se borran con él; así queda a la vista de la auditoría). */
   eliminarDelDocumento(documentoId: string): Promise<void>;

@@ -42,10 +42,14 @@ export interface ConsultasContratos {
   }): Promise<ContratoQueTraslapa[]>;
 }
 
-/** Lo que el contrato lee de los terceros (que son de la cuenta). */
+/** Lo que el contrato lee de los terceros (que son de la cuenta) y de Inventarios (de la empresa). */
 export interface ReferenciasDeContratos {
   /** El nombre del tercero activo de la cuenta, o `null` si no existe o es de otra cuenta. */
   nombreDelTercero(terceroId: string): Promise<string | null>;
   /** El tercero activo cuyo NIT o nombre es ese texto (para importar), o `null` si no hay uno solo. */
   terceroPorNitONombre(texto: string): Promise<string | null>;
+  /** Si el artículo de Inventarios existe en la empresa y está activo. */
+  articuloActivo(articuloId: string): Promise<boolean>;
+  /** La unidad activa de la empresa; `null` si no existe, está inactiva o es de otra. */
+  unidadActiva(unidadId: string): Promise<{ nombre: string; simbolo: string } | null>;
 }

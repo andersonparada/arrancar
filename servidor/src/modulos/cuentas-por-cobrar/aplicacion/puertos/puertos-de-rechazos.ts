@@ -27,8 +27,6 @@ export interface RepositorioDeRechazos {
    * compara montos ni los muestra: quien no ve esa caja también debe poder preguntar.
    */
   responsableDelTurnoConElCheque(cobroIds: readonly string[]): Promise<string | null>;
-  /** La venta cuyo pago originó el recibo; nulo si no viene de una venta. */
-  ventaDe(cobroId: string): Promise<string | null>;
 }
 
 export interface DebitoPorRegistrar {

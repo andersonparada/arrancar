@@ -1,5 +1,6 @@
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { CifraDelCuadre, HallazgoDeCierre } from '../../../../core/contratos/empresas.contratos.js';
+import { enDiaMesAnio } from '../../../dominio/subproducto-tras-cierre.js';
 import type { RegistroDeCarga, SaldoDeCultivos } from '../../puertos/carga-inicial.js';
 
 const plural = (cantidad: number, singular: string, varios: string): string => (cantidad === 1 ? singular : varios);
@@ -21,11 +22,11 @@ export interface RegistrosDelAviso {
 function avisosDe(entrada: {
   registros: RegistrosDelAviso;
   codigo: string;
-  mensajeDe: (nombre: string) => string;
+  mensajeDe: () => string;
   resto: (cantidad: number) => string;
 }): HallazgoDeCierre[] {
   const { registros, codigo, mensajeDe, resto } = entrada;
-  const avisos = registros.nombrados.map((registro) => aviso(codigo, mensajeDe(registro.nombre), registro));
+  const avisos = registros.nombrados.map((registro) => aviso(codigo, mensajeDe(), registro));
   const faltan = registros.totalDeLaEmpresa - registros.nombrados.length;
   return faltan > 0 ? [...avisos, aviso(`${codigo}_sin_nombrar`, resto(faltan), null)] : avisos;
 }
@@ -41,14 +42,14 @@ export function hallazgosDeCarga(entrada: {
     ...avisosDe({
       registros: sinSaldo,
       codigo: 'ciclo_sin_saldo_inicial',
-      mensajeDe: (nombre) => `El ciclo ${nombre} empezó antes del ${antesDe} y no trae su costo acumulado al corte.`,
+      mensajeDe: () => `Empezó antes del ${enDiaMesAnio(antesDe)} y no trae su costo acumulado al corte.`,
       resto: (n) =>
         `Hay ${n} ${plural(n, 'ciclo más', 'ciclos más')} sin costo acumulado al corte que no se nombran aquí (no ${plural(n, 'lo', 'los')} ve o pasan de 100).`,
     }),
     ...avisosDe({
       registros: sinActivo,
       codigo: 'plantacion_en_produccion_sin_activo',
-      mensajeDe: (nombre) => `La plantación ${nombre} está en producción y no tiene activo ligado en Activos fijos.`,
+      mensajeDe: () => 'Está en producción y no tiene activo ligado en Activos fijos.',
       resto: (n) =>
         `Hay ${n} ${plural(n, 'plantación más', 'plantaciones más')} en producción sin activo que no se nombran aquí (no ${plural(n, 'la', 'las')} ve o pasan de 100).`,
     }),

@@ -97,6 +97,7 @@ export function ventaDeControl(escenario: Escenario, cambios: Partial<Venta> = {
     fecha: HOY,
     entrega: 'entregada',
     entregadaEn: new Date(`${HOY}T15:00:00Z`),
+    fechaDeEntrega: HOY,
     nombreDelCliente: 'Cliente de mostrador',
     condicion: 'contado',
     subtotal: '100.00',

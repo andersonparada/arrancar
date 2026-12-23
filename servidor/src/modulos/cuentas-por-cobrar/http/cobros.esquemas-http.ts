@@ -34,7 +34,7 @@ const esquemaRetencionNueva = z.object({
 });
 
 /** El anticipo (§24.10-F): naturaleza, contrato, fecha pactada y el recibo de anticipo por autorización, serie y número. */
-const esquemaAnticipo = z.object({
+export const esquemaAnticipo = z.object({
   naturaleza: z.enum(NATURALEZAS_DE_ANTICIPO),
   referenciaDeContrato: textoCorto(100).optional(),
   fechaPactadaDePrestacion: fechaObligatoria().optional(),

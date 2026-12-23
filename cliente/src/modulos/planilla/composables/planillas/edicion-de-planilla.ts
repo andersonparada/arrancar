@@ -3,6 +3,7 @@ import type {
   DatosDePlanillaNueva,
   EstadoDePlanilla,
   FichaDeAprobacion,
+  JornadasDeLaPlanilla,
   Planilla,
   SugerenciaDePlanilla,
 } from '../../servicios/planillas.api';
@@ -116,12 +117,19 @@ const LARGO_MAXIMO_DEL_MOTIVO = 300;
 export interface MotivosPedidos {
   bajoMinimo: boolean;
   sinDocumento: boolean;
+  /** La empresa deja aprobar con jornadas sin repartir, explicándolo. */
+  jornadasSinRepartir: boolean;
 }
 
 const pide = (hallazgos: number | undefined, exige: boolean | undefined): boolean =>
   (hallazgos ?? 0) > 0 && exige === true;
 
-export const motivosPedidos = (ficha: FichaDeAprobacion | null): MotivosPedidos => ({
+export const motivosPedidos = (
+  ficha: FichaDeAprobacion | null,
+  jornadas: JornadasDeLaPlanilla | null = null,
+): MotivosPedidos => ({
+  jornadasSinRepartir:
+    jornadas?.alAprobar === 'avisar' && jornadas.jornadas.some((j) => j.pendiente === 'sin_repartir'),
   bajoMinimo: pide(ficha?.recibosBajoElMinimo, ficha?.exigeMotivoBajoMinimo),
   sinDocumento: pide(ficha?.recibosSinDocumentoExcedido, ficha?.exigeMotivoSinDocumento),
 });
@@ -137,12 +145,14 @@ export interface EdicionDeAprobacion {
   abierta: boolean;
   motivoBajoMinimo: string;
   motivoSinDocumento: string;
+  motivoJornadasSinRepartir: string;
 }
 
 export const aprobacionCerrada = (): EdicionDeAprobacion => ({
   abierta: false,
   motivoBajoMinimo: '',
   motivoSinDocumento: '',
+  motivoJornadasSinRepartir: '',
 });
 
 /** Los motivos que faltan o son muy cortos, solo de los que la planilla pide. */
@@ -152,6 +162,8 @@ export function problemasDeAprobacion(edicion: EdicionDeAprobacion, pedidos: Mot
   const sinDocumento = pedidos.sinDocumento ? problemaDelMotivo(edicion.motivoSinDocumento) : null;
   if (bajo) problemas.motivoBajoMinimo = bajo;
   if (sinDocumento) problemas.motivoSinDocumento = sinDocumento;
+  const jornadas = pedidos.jornadasSinRepartir ? problemaDelMotivo(edicion.motivoJornadasSinRepartir) : null;
+  if (jornadas) problemas.motivoJornadasSinRepartir = jornadas;
   return problemas;
 }
 
@@ -160,6 +172,7 @@ export function datosDeAprobacion(edicion: EdicionDeAprobacion, pedidos: Motivos
   return {
     motivoBajoMinimo: pedidos.bajoMinimo ? edicion.motivoBajoMinimo.trim() : null,
     motivoSinDocumento: pedidos.sinDocumento ? edicion.motivoSinDocumento.trim() : null,
+    motivoJornadasSinRepartir: pedidos.jornadasSinRepartir ? edicion.motivoJornadasSinRepartir.trim() : null,
   };
 }
 

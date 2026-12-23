@@ -14,14 +14,10 @@ import {
 } from '../../../dominio/declaraciones/reglas-de-declaracion.js';
 import { proyectarPagoDeIsr, type PagoDeIsrDto } from '../../dto/declaracion.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
-import {
-  ejecutarUnaVezEnPagos,
-  exigirBancos,
-  exigirMontosParaPagar,
-  fechaDeOperacion,
-} from '../pagos/dependencias-de-pagos.js';
+import { exigirBancos, exigirMontosParaPagar, fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
 import { avisosDeBancos } from '../pagos/pagar-por-transferencia.js';
 import { RECURSO_DE_ISR, type DependenciasDeDeclaraciones } from './dependencias-de-declaraciones.js';
+import { ejecutarUnaVezConAlcance } from './alcance-de-declaraciones.js';
 
 export interface SolicitudDePagoDeIsr {
   /** Primer día del mes en que se devengaron las planillas que retuvieron. */
@@ -70,7 +66,7 @@ export class PagarIsrRetenido {
     const { solicitud, vista } = datos;
     const mes = exigirMesDeDeclaracion(solicitud.mes);
     const clave = { operador, clave: solicitud.claveDeIdempotencia, operacion: `pagar_isr:${mes}` };
-    return ejecutarUnaVezEnPagos(this.dependencias, clave, async () => {
+    return ejecutarUnaVezConAlcance(this.dependencias, clave, async () => {
       await exigirBancos(this.dependencias.bancos, operador);
       const antes = await this.exigirMesPagable(operador, mes);
       if (await this.dependencias.pagosDeIsr.vigenteDelMes(mes)) throw new IsrYaPagado();

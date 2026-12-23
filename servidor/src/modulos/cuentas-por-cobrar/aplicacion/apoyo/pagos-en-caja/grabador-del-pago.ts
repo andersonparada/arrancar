@@ -163,7 +163,7 @@ export class GrabadorDelPago {
       montoCentavos: cobro.montoCentavos,
       movimientoId: null,
       destinoDelDinero: destinoDelDinero(cobro),
-      aplicaciones: parte.lineas.map(({ cargoId, montoCentavos }) => ({ cargoId, montoCentavos })),
+      aplicaciones: parte.lineas.map(({ cargoId, montoCentavos }) => ({ cargoId, montoCentavos, fecha: cobro.fecha })),
       retenciones: [],
       saldoAFavorCentavos: saldoAFavorDelCobro(cobro.montoCentavos, parte.lineas),
       esAnticipo: cobro.anticipo !== null,
