@@ -19,11 +19,16 @@ interface Elegibles {
   cargos: Ref<CargoParaCobrar[]>;
   fallo: Ref<string | null>;
   resumen: ComputedRef<ResumenDelCobro>;
+  diferencias: ComputedRef<{ cargoId: string; monto: string }[]>;
 }
 
 /** El texto de confirmación con los nombres que el usuario eligió (cliente y cuenta). */
-function mensajeDeConfirmacion(edicion: EdicionDeCobro, { clientes, cuentas, resumen }: Elegibles): string {
+function mensajeDeConfirmacion(
+  edicion: EdicionDeCobro,
+  { clientes, cuentas, resumen, diferencias }: Elegibles,
+): string {
   return resumenDeConfirmacion(edicion, resumen.value, {
+    diferencias: diferencias.value,
     cliente: clientes.value.find(({ id }) => id === edicion.clienteId)?.nombre ?? '',
     cuenta: cuentas.value.find(({ id }) => id === edicion.cuentaBancariaId)?.nombre ?? null,
     facturas: Object.keys(edicion.aplicado).filter((id) => edicion.aplicado[id]).length,
@@ -47,7 +52,11 @@ export function usarRegistroDeCobro(edicion: EdicionDeCobro, elegibles: Elegible
     });
     if (!aceptado) return false;
     return enviar(async () => {
-      resultado.value = await apiCobros.registrar(solicitudDeCobro(edicion));
+      const diferenciasMenores = elegibles.diferencias.value;
+      resultado.value = await apiCobros.registrar({
+        ...solicitudDeCobro(edicion),
+        ...(diferenciasMenores.length > 0 ? { diferenciasMenores } : {}),
+      });
     });
   }
 

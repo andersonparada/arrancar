@@ -151,6 +151,19 @@ describe('con abril cerrado', () => {
     });
   });
 
+  it('el reporte de movimientos dice el exceso de la nota y nada en la mejora que suma', async () => {
+    const periodo = 'desde=2026-04-01&hasta=2026-04-30&tipo=mejora';
+    const respuesta = await e.cuenta.propietario.get(`/api/activos-fijos/reportes/movimientos-del-periodo?${periodo}`);
+    exigir(respuesta);
+    const filas = respuesta.cuerpo.filas as Array<{ activoId: string; detalle: string }>;
+    const detalles = filas.filter((f) => f.activoId === activos.sustituido.activoId).map((f) => f.detalle);
+
+    expect(detalles.sort()).toEqual([
+      'Ampliación',
+      'Rebaja del proveedor (exceso sobre el valor en libros: Q 2500.00)',
+    ]);
+  });
+
   it('la segunda nota solo lleva su propio exceso y se anulan de la última a la primera', async () => {
     expect(notas.segunda.excesoContable).toBe('200.00');
     expect(await cifrasAl(e, activos.doble.activoId, '2026-04-01')).toMatchObject({

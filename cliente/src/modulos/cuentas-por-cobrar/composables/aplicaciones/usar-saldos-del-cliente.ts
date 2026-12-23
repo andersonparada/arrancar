@@ -14,7 +14,7 @@ interface Lectura<T> {
  * Trae algo que depende de un id (el cliente, la nota): al cambiar el id lo vuelve a traer, solo vale la respuesta de la
  * última petición y `fallo` dice por qué no se pudo.
  */
-function usarLecturaPorId<T>(id: Ref<string | null>, { vacio, leer, respaldo }: Lectura<T>) {
+export function usarLecturaPorId<T>(id: Ref<string | null>, { vacio, leer, respaldo }: Lectura<T>) {
   const datos = ref(vacio) as Ref<T>;
   const cargando = ref(false);
   const fallo = ref<string | null>(null);

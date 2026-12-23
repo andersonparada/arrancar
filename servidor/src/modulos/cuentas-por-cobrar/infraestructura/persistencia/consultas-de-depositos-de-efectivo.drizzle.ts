@@ -14,6 +14,7 @@ import type {
 import { cobros } from './cobros.tablas.js';
 import { depositosDeEfectivo } from './depositos-de-efectivo.tablas.js';
 import { depositosDeEfectivoRecibos } from './depositos-de-efectivo-recibos.tablas.js';
+import { porDepositar, quedaPorDepositar } from './efectivo-por-depositar.sql.js';
 import { depositoDeFila } from './repositorio-de-depositos-de-efectivo.drizzle.js';
 
 const quien = (usuario: typeof depositosDeEfectivo.creadoPor | typeof cobros.creadoPor) =>
@@ -46,7 +47,7 @@ export class ConsultasDeDepositosDeEfectivoDrizzle implements ConsultasDeDeposit
         numeroImpreso: cobros.numeroImpreso,
         fecha: cobros.fecha,
         clienteNombre: terceros.nombreMostrar,
-        monto: cobros.monto,
+        monto: depositosDeEfectivoRecibos.monto,
       })
       .from(depositosDeEfectivoRecibos)
       .innerJoin(cobros, eq(cobros.id, depositosDeEfectivoRecibos.cobroId))
@@ -64,7 +65,7 @@ export class ConsultasDeDepositosDeEfectivoDrizzle implements ConsultasDeDeposit
         numeroImpreso: cobros.numeroImpreso,
         fecha: cobros.fecha,
         clienteNombre: terceros.nombreMostrar,
-        monto: cobros.monto,
+        monto: porDepositar,
         registradoPor: quien(cobros.creadoPor),
       })
       .from(cobros)
@@ -76,6 +77,7 @@ export class ConsultasDeDepositosDeEfectivoDrizzle implements ConsultasDeDeposit
           eq(cobros.medio, 'efectivo'),
           eq(cobros.estado, 'vigente'),
           isNull(cobros.depositoDeEfectivoId),
+          quedaPorDepositar,
         ),
       )
       .orderBy(asc(cobros.fecha), asc(cobros.numero));
