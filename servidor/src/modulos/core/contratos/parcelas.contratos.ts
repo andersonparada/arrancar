@@ -32,7 +32,30 @@ export interface ContratoDeRenta {
   prorrogaAutomatica: boolean;
   /** El día en que se terminó antes de tiempo; nulo si no se ha terminado. Desde ahí ya no se devenga renta. */
   fechaDeTerminacion: string | null;
+  /** Lo que dice el papel: las parcelas del contrato. */
   parcelaIds: string[];
+  /**
+   * De las parcelas pedidas, los días en que este contrato es el que manda (los dos extremos incluidos; `hasta` nulo, sin
+   * fin). Vacío si no se pidió ninguna parcela (`diseno-centros-de-costo.md` §5.1).
+   */
+  cubiertas: CubiertaDeParcela[];
+  /** Las divisiones, de cualquier nivel, bajo las parcelas completas del contrato. */
+  divisiones: DivisionDeContrato[];
+}
+
+export interface CubiertaDeParcela {
+  parcelaId: string;
+  desde: string;
+  hasta: string | null;
+}
+
+export interface DivisionDeContrato {
+  parcelaId: string;
+  madreId: string;
+  activa: boolean;
+  superficieUtilM2: string | null;
+  /** La útil de la madre, para saber si queda tierra suya sin dividir. */
+  madreSuperficieUtilM2: string | null;
 }
 
 /** Cómo quedará un contrato después de terminarlo o editarlo: lo que decide si la renta devengada sigue teniendo sustento. */
@@ -50,6 +73,8 @@ export interface ContratoQueQuedara {
    */
   nuevaUnidad: { texto: string | null; id: string | null; confirmada: boolean } | null;
   parcelaIds: string[];
+  /** Las divisiones bajo las parcelas completas con que quedará. */
+  divisiones: DivisionDeContrato[];
 }
 
 declare module './mediador.contratos.js' {
@@ -104,21 +129,30 @@ declare module './mediador.contratos.js' {
     };
     /**
      * Lo que Cultivos necesita de un contrato para devengar su renta en especie (`diseno-cultivos.md` §5.11). Lanza
-     * `RecursoNoEncontrado` si no existe o el operador no lo ve. Las cantidades van como texto.
+     * `RecursoNoEncontrado` si no existe o el operador no lo ve. Las cantidades van como texto. Con `parcelaIds` (las
+     * de la siembra) llena `cubiertas`.
      */
     'parcelas.obtener_contrato_de_renta': {
-      datos: { contratoId: string };
+      datos: { contratoId: string; parcelaIds?: string[] };
       respuesta: ContratoDeRenta;
     };
     /**
-     * Los contratos recibidos, vigentes en la fecha y con renta en especie (cantidad o porcentaje) que cubren alguna de
-     * las parcelas: Cultivos avisa en los costos del ciclo si su renta no está devengada. Con `hasta`, los que rigieron
+     * Los contratos recibidos, vigentes en la fecha y con renta en especie (cantidad o porcentaje) que mandan en alguna
+     * de las parcelas, propios o de un terreno del que son división: Cultivos avisa en los costos del ciclo si su renta no está devengada. Con `hasta`, los que rigieron
      * algún día entre `fecha` y `hasta`, aunque ya hayan vencido o terminado: el cierre de un ciclo los usa para
      * ajustar la renta en porcentaje.
      */
     'parcelas.contratos_en_especie_de_parcelas': {
       datos: { parcelaIds: string[]; fecha: string; hasta?: string };
       respuesta: ContratoDeRenta[];
+    };
+    /**
+     * Los contratos recibidos con renta, vigentes en la fecha, sobre divisiones de las parcelas pedidas que no estén entre
+     * ellas: Cultivos avisa cuando se siembra el terreno y una división tiene su contrato.
+     */
+    'parcelas.contratos_de_divisiones': {
+      datos: { parcelaIds: string[]; fecha: string };
+      respuesta: Array<{ contratoId: string; numero: number; parcelaId: string; parcelaNombre: string }>;
     };
   }
   interface AvisosEntreModulos {

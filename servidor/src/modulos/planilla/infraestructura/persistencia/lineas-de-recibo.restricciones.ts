@@ -20,7 +20,7 @@ export function reglasDeLaPrestacion(t: Columnas) {
   ];
 }
 
-type ColumnasDelComplemento = Record<'naturaleza' | 'origen' | 'fecha' | 'tiempoPerdido', AnyPgColumn>;
+type ColumnasDelComplemento = Record<'naturaleza' | 'origen' | 'fecha' | 'tiempoPerdido' | 'monto', AnyPgColumn>;
 
 /** La fecha y el tiempo perdido son de los complementos: salario ordinario que pone el sistema (o se ajustó a mano). */
 export function reglasDelComplemento(t: ColumnasDelComplemento) {
@@ -31,7 +31,7 @@ export function reglasDelComplemento(t: ColumnasDelComplemento) {
     ),
     check(
       'lineas_de_recibo_tiempo_perdido_de_complemento',
-      sql`${t.tiempoPerdido} is null or (${t.fecha} is not null and ${t.tiempoPerdido} > 0)`,
+      sql`${t.tiempoPerdido} is null or (${t.fecha} is not null and ${t.tiempoPerdido} > 0 and ${t.tiempoPerdido} <= ${t.monto})`,
     ),
   ];
 }

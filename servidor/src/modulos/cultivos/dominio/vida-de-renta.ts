@@ -1,6 +1,7 @@
 import type { ContratoDeRenta } from '../../core/contratos/parcelas.contratos.js';
 import { RentaMezclaCicloYBolsa } from './errores-de-renta-en-especie.js';
 import type { AvisoDeRenta } from './politica-de-renta.js';
+import { ocupaTodoElContrato } from './tierra-del-contrato.js';
 
 /** Una renta en especie vigente de un contrato con lo del ciclo donde cayó (vacío en la bolsa común). */
 export interface RentaDelContrato {
@@ -62,7 +63,7 @@ export function revisarMezclaDeDestinos(
   const contrarias = delMes.filter((renta) => (renta.cicloId === null) !== (cicloDestino === null));
   if (contrarias.length === 0) return [];
   const ocupadas = new Set([...(cicloDestino?.parcelas ?? []), ...delMes.flatMap((renta) => renta.parcelasDelCiclo)]);
-  if (contrato.parcelaIds.every((parcela) => ocupadas.has(parcela))) throw new RentaMezclaCicloYBolsa();
+  if (ocupaTodoElContrato(contrato, ocupadas)) throw new RentaMezclaCicloYBolsa();
   return [
     {
       codigo: 'renta_mezcla_ciclo_y_bolsa',

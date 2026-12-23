@@ -24,7 +24,12 @@ const viejo = () => ({ ...contratoEnPorcentaje(), fechaDeFin: '2026-10-31' });
 const nuevo = () => ({
   ...{ ...contratoEnPorcentaje(), contratoId: 'c2', numero: 2 },
   ...{ fechaDeInicio: '2026-11-01', fechaDeFin: '2027-10-31' },
+  cubiertas: tramos([PARCELA_1, PARCELA_2], '2026-11-01'),
 });
+/** Los dos contratos de las mismas parcelas: con el nuevo, el viejo manda solo hasta el 31 de octubre. */
+const seguidos = () => [{ ...viejo(), cubiertas: tramos([PARCELA_1, PARCELA_2], '2026-01-01', '2026-10-31') }, nuevo()];
+const tramos = (parcelaIds: string[], desde: string, hasta: string | null = null) =>
+  parcelaIds.map((parcelaId) => ({ parcelaId, desde, hasta }));
 
 beforeEach(() => {
   a = armarCierres();
@@ -37,7 +42,7 @@ beforeEach(() => {
 
 describe('los contratos de renta en porcentaje al cerrar', () => {
   it('un contrato nuevo que empieza después de la cosecha no la cobra; el vencido sin devengos sí genera faltante', async () => {
-    a.contratos.contratos = [viejo(), nuevo()];
+    a.contratos.contratos = seguidos();
 
     const { cierre } = await cerrar();
 
@@ -48,7 +53,7 @@ describe('los contratos de renta en porcentaje al cerrar', () => {
   });
 
   it('el contrato nuevo solo cuenta las cosechas que caen dentro de su vigencia', async () => {
-    a.contratos.contratos = [viejo(), nuevo()];
+    a.contratos.contratos = seguidos();
     a.cosechado.dias = [
       { fecha: '2026-09-15', cantidad: '50.0000' },
       { fecha: '2026-11-10', cantidad: '30.0000' },
@@ -77,8 +82,9 @@ describe('los contratos de renta en porcentaje al cerrar', () => {
   });
 
   it('con dos parcelas, la de contrato vencido recibe su parte y su aviso aunque la otra siga vigente', async () => {
-    const vigente = { ...viejo(), contratoId: 'c1', parcelaIds: [PARCELA_1], fechaDeFin: '2027-12-31' };
-    const vencido = { ...viejo(), contratoId: 'c2', numero: 2, parcelaIds: [PARCELA_2], fechaDeFin: '2026-10-31' };
+    const deLa = (parcelaId: string) => ({ parcelaIds: [parcelaId], cubiertas: tramos([parcelaId], '2026-01-01') });
+    const vigente = { ...viejo(), contratoId: 'c1', ...deLa(PARCELA_1), fechaDeFin: '2027-12-31' };
+    const vencido = { ...viejo(), contratoId: 'c2', numero: 2, ...deLa(PARCELA_2), fechaDeFin: '2026-10-31' };
     a.contratos.contratos = [vigente, vencido];
     a.cosechado.dias = [{ fecha: '2026-11-15', cantidad: '50.0000' }];
     a.dependencias.reloj = { hoy: async () => '2026-12-01' };

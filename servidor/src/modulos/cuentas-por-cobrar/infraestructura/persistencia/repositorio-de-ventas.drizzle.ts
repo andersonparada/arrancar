@@ -11,6 +11,7 @@ import type { PagoPorAnular } from '../../dominio/anulacion-de-venta.js';
 import type { EstadoDeDescarga } from '../../dominio/descarga-de-venta.js';
 import { anularPagos, leerPagosPorAnular } from './pagos-por-anular.drizzle.js';
 import { lineasDeVenta } from './lineas-de-venta.tablas.js';
+import { lotesDeLineaDeVenta } from './lotes-de-linea-de-venta.tablas.js';
 import { pagosDeVenta } from './pagos-de-venta.tablas.js';
 import { regularizacionVentas } from './regularizaciones.tablas.js';
 import { turnos } from './turnos.tablas.js';
@@ -59,7 +60,7 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
 
   /** Con `on conflict do nothing` sobre la clave: el reintento a la vez espera a quien la guarda y no guarda nada. */
   async agregar(venta: VentaParaGuardar): Promise<boolean> {
-    const { lineas, pagos, ...cabecera } = venta;
+    const { lineas, lotes, pagos, ...cabecera } = venta;
     const guardada = await transaccionEnCurso()
       .insert(ventas)
       .values({
@@ -74,6 +75,7 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
     if (guardada.length === 0) return false;
     await this.agregarLineas(venta);
     await this.agregarPagos(venta);
+    await this.agregarLotes(venta, lotes);
     return true;
   }
 
@@ -90,6 +92,13 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
       );
   }
 
+  private async agregarLotes({ empresaId, cajaId }: VentaParaGuardar, lotes: VentaParaGuardar['lotes']) {
+    if (lotes.length === 0) return;
+    await transaccionEnCurso()
+      .insert(lotesDeLineaDeVenta)
+      .values(lotes.map((lote) => ({ ...lote, empresaId, cajaId })));
+  }
+
   private async agregarPagos({ id: ventaId, empresaId, cajaId, turnoId, claseDeCaja, pagos }: VentaParaGuardar) {
     // Al crédito y en un pedido sin anticipo no hay pagos.
     if (pagos.length === 0) return;
@@ -104,28 +113,41 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
     if (!fila) return null;
     const { turnoId, ...resto } = fila;
     const estadoDelTurno = turnoId ? await this.estadoDelTurno(turnoId) : null;
-    return { ...resto, estadoDelTurno, descargas: await this.descargasDe(ventaId) };
+    return { ...resto, estadoDelTurno, ...(await this.descargasDe(ventaId, resto.documentoDeInventarioId)) };
   }
 
-  private async descargasDe(ventaId: string): Promise<VentaParaAnular['descargas']> {
+  /** Una salida posterior es la que no comparte el documento de la venta: la de la entrega o la de la bandeja. */
+  private async descargasDe(
+    ventaId: string,
+    documentoDeLaVenta: string | null,
+  ): Promise<Pick<VentaParaAnular, 'descargas' | 'salidasPosteriores'>> {
     const filas = await transaccionEnCurso()
-      .select({ estado: lineasDeVenta.estadoDeDescarga })
+      .select({
+        lineaId: lineasDeVenta.id,
+        estado: lineasDeVenta.estadoDeDescarga,
+        documentoId: lineasDeVenta.documentoDeInventarioId,
+      })
       .from(lineasDeVenta)
       .where(eq(lineasDeVenta.ventaId, ventaId));
     return {
-      hechas: filas.filter((fila) => fila.estado === 'hecha').length,
-      pendientes: filas.filter((fila) => fila.estado === 'pendiente').length,
+      descargas: {
+        hechas: filas.filter((fila) => fila.estado === 'hecha').length,
+        pendientes: filas.filter((fila) => fila.estado === 'pendiente').length,
+      },
+      salidasPosteriores: filas.flatMap(({ lineaId, documentoId }) =>
+        documentoId && documentoId !== documentoDeLaVenta ? [{ lineaId, documentoId }] : [],
+      ),
     };
   }
 
-  async cerrarDescargas(ventaId: string, { revertirLoHecho }: { revertirLoHecho: boolean }): Promise<void> {
+  async cerrarDescargas(ventaId: string): Promise<void> {
     const cambiar = async (de: EstadoDeDescarga, a: EstadoDeDescarga) => {
       await transaccionEnCurso()
         .update(lineasDeVenta)
         .set({ estadoDeDescarga: a })
         .where(and(eq(lineasDeVenta.ventaId, ventaId), eq(lineasDeVenta.estadoDeDescarga, de)));
     };
-    if (revertirLoHecho) await cambiar('hecha', 'revertida');
+    await cambiar('hecha', 'revertida');
     await cambiar('pendiente', 'no_aplica');
   }
 

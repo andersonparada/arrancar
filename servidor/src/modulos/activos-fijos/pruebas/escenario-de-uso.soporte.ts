@@ -141,6 +141,7 @@ export function armarUso() {
       aplicaAlLibroFiscal: true,
       motivoFueraDelLibroFiscal: null,
       noEsEdificacion: false,
+      contrapartida: 'importacion',
       ...cambios,
     });
     await costos.agregarVarios([costo]);

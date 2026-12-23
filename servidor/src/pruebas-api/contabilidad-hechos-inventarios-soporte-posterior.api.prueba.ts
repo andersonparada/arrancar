@@ -122,7 +122,10 @@ describe('un año anterior', () => {
     expect(cambios).toEqual([0, 0]);
     expect(avisos).toEqual([expect.stringContaining('año anterior')]);
     expect(await hallazgosDeSoporte()).toMatchObject([
-      { nivel: 'aviso', mensaje: expect.stringContaining('1 faltante de un año anterior recibió su soporte') },
+      {
+        nivel: 'aviso',
+        mensaje: expect.stringContaining('1 faltante o pérdida de un año anterior recibió su soporte'),
+      },
     ]);
   });
 });

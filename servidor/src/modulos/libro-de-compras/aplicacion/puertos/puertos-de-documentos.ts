@@ -1,3 +1,4 @@
+import type { MarcaDeLineaDeFactura } from '../../dominio/marca-de-la-nota.js';
 import type { LineasGuardadas } from '../../dominio/datos-del-evento-de-registro.js';
 import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
@@ -105,6 +106,8 @@ export interface RepositorioDeDocumentos {
 export interface ConsultasDeDocumentos {
   /** La factura vigente o no; con `bloquear` la fila queda bloqueada hasta el fin de la transacción. */
   buscarFacturaParaNota(id: string, bloquear: boolean): Promise<FacturaParaNota | null>;
+  /** El concepto y la marca de activo fijo de cada línea de una factura del libro. */
+  marcasDeLaFactura(id: string): Promise<MarcaDeLineaDeFactura[]>;
   /** El destino del último documento que la empresa registró con ese proveedor. */
   ultimoDestinoDelProveedor(proveedorId: string): Promise<DestinoDeDocumento | null>;
   /**

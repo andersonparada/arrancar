@@ -8,7 +8,7 @@ import { INCISOS_FISCALES, type IncisoFiscal } from '../../../dominio/incisos-fi
 import { validarFechaDeAdquisicion, validarUbicacion } from '../activos/comprobaciones-de-activo.js';
 import { SembrarClases } from '../clases/sembrar-clases.js';
 import { proponerCodigo } from '../activos/proponer-codigo.js';
-import { eventoDeCapitalizacion } from '../costos/eventos-de-costos.js';
+import { costosDeEvento, eventoDeCapitalizacion } from '../costos/eventos-de-costos.js';
 import type { DependenciasDeRecibirDeOrigen } from './dependencias-de-origen.js';
 
 /** Lo que manda el módulo de origen (la orden `activos-fijos.recibir_activo_de_origen`). */
@@ -65,7 +65,9 @@ export class RecibirActivoDeOrigen {
     const costo = await this.guardarCosto(operador, { pedido, activoId: activo.id.valor });
     await this.ponerDisponible(operador, { activoId: activo.id.valor, fecha: pedido.fechaDisponible });
     const incisoFiscal = clase.instantanea().incisoFiscal;
-    const evento = eventoDeCapitalizacion({ activo, incisoFiscal }, [costo], await reloj.hoy(operador));
+    const evento = eventoDeCapitalizacion({ activo, incisoFiscal }, costosDeEvento([costo]), {
+      hoy: await reloj.hoy(operador),
+    });
     return { activoId: activo.id.valor, claseDeActivoId: clase.id.valor, evento };
   }
 

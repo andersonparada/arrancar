@@ -38,13 +38,17 @@ export const nuevaCuadrilla = (cuenta: CuentaDePrueba, escenario: EscenarioDePla
 export async function crearForma(
   cuenta: CuentaDePrueba,
   forma: Record<string, unknown>,
-  { precio, peligrosa = false }: { precio?: string; peligrosa?: boolean } = {},
+  {
+    precio,
+    peligrosa = false,
+    actividad = 'agricola',
+  }: { precio?: string; peligrosa?: boolean; actividad?: string } = {},
 ): Promise<string> {
   consecutivo += 1;
   const labor = await cuenta.propietario.post('/api/planilla/labores', {
     nombre: `Faena ${consecutivo}`,
     destinoDelCosto: null,
-    actividad: 'agricola',
+    actividad,
     peligrosa,
   });
   expect(labor.estado, JSON.stringify(labor.cuerpo)).toBe(201);

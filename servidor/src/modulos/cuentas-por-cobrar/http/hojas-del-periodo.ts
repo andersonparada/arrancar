@@ -1,5 +1,7 @@
 import type { CastigosDto, CobrosRealizadosDto } from '../aplicacion/dto/reportes-de-cartera-del-periodo.dto.js';
 import type { EstadoDeCuentaDto } from '../aplicacion/dto/reportes-de-cartera.dto.js';
+import { NOMBRES_DE_REGIMEN } from '../dominio/avisos-de-castigo.js';
+import { NOMBRES_DE_CAUSA, type CausaDeCastigo } from '../dominio/causas-de-castigo.js';
 import type { Columna } from '../../core/intercambio/aplicacion/columnas.js';
 import { columnasDelCliente, conClase, dinero, fecha, notasDelReporte, texto } from './columnas-de-cartera.js';
 import type { HojaDeReporte } from './excel-de-reporte-de-cartera.js';
@@ -17,6 +19,8 @@ const CONCEPTOS = {
   castigo: 'Castigo',
   recuperacion: 'Recuperación',
 };
+
+const causaEnPalabras = (causa: string): string => NOMBRES_DE_CAUSA[causa as CausaDeCastigo] ?? causa;
 
 const NOTA_DE_PARES =
   'Los renglones «Cruce de saldo» y «Abono trasladado del comprobante» pasan dinero de una clase a otra: no son dinero nuevo.';
@@ -151,7 +155,12 @@ export function hojaDeCastigos(reporte: CastigosDto): HojaDeReporte {
   const fuera = excluido && `Q ${excluido.castigado} castigados y Q ${excluido.recuperado} recuperados`;
   return {
     columnas: COLUMNAS_DE_CASTIGOS,
-    filas: filas.map((fila) => ({ ...conClase(fila), tipo: TIPOS[fila.tipo] })),
+    filas: filas.map((fila) => ({
+      ...conClase(fila),
+      tipo: TIPOS[fila.tipo],
+      causa: causaEnPalabras(fila.causa),
+      regimenIsr: NOMBRES_DE_REGIMEN[fila.regimenIsr] ?? fila.regimenIsr,
+    })),
     notas: [
       ...notasDelReporte(`Del ${desde} al ${hasta}.`, reporte, fuera),
       `Castigado: Q ${totales.castigado}. Recuperado: Q ${totales.recuperado}.`,

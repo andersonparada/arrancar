@@ -3,6 +3,7 @@ import { ETIQUETAS_DE_CUENTAS_POR_COBRAR } from './etiquetas-de-configuracion.js
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeAplicacionesComponidas } from './composicion/aplicaciones.js';
+import { rutasDeCastigosComponidas } from './composicion/castigos.js';
 import { rutasDeCobrosComponidas } from './composicion/cobros.js';
 import { rutasDeDepositosDeEfectivoComponidas } from './composicion/depositos-de-efectivo.js';
 import { rutasDePagosEnCajaComponidas } from './composicion/pagos-en-caja.js';
@@ -22,11 +23,18 @@ import { rutasDeVentas } from './composicion/ventas.js';
 import { atenderOrdenesDeGanaderia } from './composicion/ganaderia.js';
 import { rutasDeArqueos } from './composicion/arqueos.js';
 import { rutasDeMovimientos } from './composicion/movimientos.js';
-import { impedimentoDeBancos } from './infraestructura/impedimentos-al-desactivar.js';
+import {
+  impedimentoDeBancos,
+  impedimentoDeInventarios,
+  impedimentoDeVentas,
+} from './infraestructura/impedimentos-al-desactivar.js';
 import { ALCANCE_DE_CAJAS } from './infraestructura/persistencia/alcance-de-cajas.js';
 import { PERMISOS_DE_CUENTAS_POR_COBRAR } from './permisos.js';
 import { rutasDeReportesDeCarteraComponidas } from './composicion/reportes-de-cartera.js';
 import { rutasDeCatalogosDeVenta } from './composicion/catalogos-de-venta.js';
+import { rutasDelMostrador } from './composicion/mostrador.js';
+import { rutasDeLotesVencidos } from './composicion/lotes-vencidos.js';
+import { responderElCierreDeInventarios, rutasDeLoPorDescargar } from './composicion/por-descargar.js';
 // generador: importaciones
 
 /**
@@ -41,7 +49,11 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
   descripcion: 'Ventas de mostrador y de control, caja, crédito y cartera de clientes',
   dependeDe: ['terceros'],
   usaTablasDe: ['inventarios', 'libro-de-ventas', 'libro-de-compras', 'bancos'],
-  impedimentosAlDesactivar: { bancos: impedimentoDeBancos },
+  impedimentosAlDesactivar: {
+    bancos: impedimentoDeBancos,
+    'cuentas-por-cobrar': impedimentoDeVentas,
+    inventarios: impedimentoDeInventarios,
+  },
   permisos: [
     ...PERMISOS_DE_CUENTAS_POR_COBRAR,
     // generador: permisos
@@ -67,6 +79,10 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     rutasDeMovimientos(),
     rutasDeAutorizaciones(),
     rutasDeVentas(),
+    rutasDelMostrador(),
+    rutasDeLoPorDescargar(),
+    rutasDeLotesVencidos(),
+    responderElCierreDeInventarios(),
     atenderOrdenesDeGanaderia(),
     rutasDeDocumentosComponidas(),
     rutasSinCarteraComponidas(),
@@ -77,6 +93,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     rutasDeDepositosDeEfectivoComponidas(),
     ...rutasDeSaldosComponidas(),
     rutasDeDevolucionesComponidas(),
+    rutasDeCastigosComponidas(),
     rutasDeReportesDeCarteraComponidas(),
     rutasDeSaldosInicialesComponidas(),
     // generador: rutas

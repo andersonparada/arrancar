@@ -30,6 +30,7 @@ const nuevoActivo = async (cambios: Record<string, unknown> = {}): Promise<strin
 async function activoEnUso(): Promise<string> {
   const id = await nuevoActivo({ fechaDeAdquisicion: '2026-09-01' });
   await e.cuenta.propietario.post(`${RUTA}/${id}/costos`, {
+    contrapartida: 'compra_sin_factura',
     claseDeCosto: 'adquisicion',
     fecha: '2026-09-05',
     monto: '250000.00',

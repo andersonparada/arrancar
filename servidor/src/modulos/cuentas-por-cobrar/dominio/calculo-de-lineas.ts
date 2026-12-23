@@ -17,6 +17,7 @@ import {
   porcentajeDe,
   porcentajeEnCentesimas,
 } from './importes-de-venta.js';
+import { conElPrecioDelMenu, type MenusDelDia } from './precio-del-menu.js';
 import { repartirCombo } from './reparto-de-combo.js';
 import type { ClaseFiscalDeProducto, DescargaDeProducto, TipoDeProducto } from './producto.js';
 
@@ -48,6 +49,8 @@ export interface LineaPedida {
   descuento: DescuentoPedido | null;
   /** El lote que se vende, si el artículo maneja lotes. */
   loteId?: string | null;
+  /** El menú del día del que se toma el precio. */
+  menuId?: string | null;
 }
 
 /** Los topes de descuento de la empresa, en centésimas de punto porcentual (10 % = 1000). */
@@ -67,6 +70,8 @@ export interface LineaCalculada {
   articuloId: string | null;
   /** Solo de la línea pedida; no se guarda en la venta. */
   loteId: string | null;
+  /** El menú del que salió el precio; los componentes de un combo no lo llevan. */
+  menuId: string | null;
   cantidad: string;
   precioUnitario: string;
   descuento: string;
@@ -93,6 +98,8 @@ export interface OpcionesDeCalculo {
    * vincularse a un artículo antes de venderse. Sin control, lo que descarga no se ofrece (§24.2).
    */
   controlaExistencias: boolean;
+  /** Los menús activos del día de la venta que se nombran en las líneas. */
+  menus?: MenusDelDia;
 }
 
 /** Revisa que el producto (y los componentes de un combo) se pueda vender según lo que la empresa usa. */
@@ -107,6 +114,13 @@ export function exigirVendible(
     throw new ProductoPorVincular(`«${producto.nombre}» debe vincularse a un artículo antes de venderse.`);
   }
   producto.componentes.forEach(({ producto: componente }) => exigirVendible(componente, { controlaExistencias }));
+}
+
+/** Solo lo que sale de la bodega lleva lote: en un servicio, un bien sin existencia o un combo no se ignora, se rechaza. */
+function exigirLoteSoloConExistencia(producto: ProductoParaVender, { loteId }: LineaPedida): void {
+  if (loteId && producto.descarga !== 'existencia') {
+    throw new VentaInvalida(`«${producto.nombre}» no lleva lote.`);
+  }
 }
 
 /** El descuento de una línea, en centavos, y si pasa del tope sin permiso; rechaza lo que pasa del máximo o deja el total en cero. */
@@ -135,6 +149,7 @@ function lineaDe(producto: ProductoParaVender, cantidad: number, totalEnCentavos
     descarga: producto.descarga,
     articuloId: producto.articuloId,
     loteId: null,
+    menuId: null,
     cantidad: cantidadComoTexto(cantidad),
     precioUnitario: deCentavos(producto.precioEnCentavos),
     total: deCentavos(totalEnCentavos),
@@ -176,8 +191,9 @@ export class CalculoDeLineas {
     let descuento = 0;
     let sobreElTope = 0;
     for (const pedida of pedidas) {
-      const producto = productos.get(pedida.productoId);
-      if (!producto) throw new ProductoNoVendible('Un producto de la venta no existe.');
+      const pedido = productos.get(pedida.productoId);
+      if (!pedido) throw new ProductoNoVendible('Un producto de la venta no existe.');
+      const producto = conElPrecioDelMenu(pedido, pedida.menuId, this.opciones.menus);
       const armada = this.armarLinea(producto, pedida);
       subtotal += armada.bruto;
       descuento += armada.descuento;
@@ -195,6 +211,7 @@ export class CalculoDeLineas {
 
   private armarLinea(producto: ProductoParaVender, pedida: LineaPedida) {
     exigirVendible(producto, this.opciones);
+    exigirLoteSoloConExistencia(producto, pedida);
     if (producto.precioEnCentavos <= 0) throw new LineaSinPrecio(`«${producto.nombre}» no tiene precio.`);
     const cantidad = cantidadEnDiezmilesimas(pedida.cantidad);
     const bruto = importeBruto(producto.precioEnCentavos, cantidad);
@@ -203,6 +220,7 @@ export class CalculoDeLineas {
     const padre = {
       ...lineaDe(producto, cantidad, total),
       loteId: pedida.loteId ?? null,
+      menuId: pedida.menuId ?? null,
       descuentoEnCentavos: enCentavos,
     };
     const hijos = producto.tipo === 'combo' ? componentesDelCombo(producto, cantidad, total) : [];

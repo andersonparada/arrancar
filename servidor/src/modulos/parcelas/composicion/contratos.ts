@@ -28,6 +28,7 @@ import { ConsultasUnidadesParaExcel } from '../infraestructura/persistencia/cons
 import { ConsultasContratosDrizzle } from '../infraestructura/persistencia/consultas-contratos.drizzle.js';
 import { ConsultasCuotasDrizzle } from '../infraestructura/persistencia/consultas-cuotas.drizzle.js';
 import { ConsultasLocalidadesParaExcel } from '../infraestructura/persistencia/consultas-localidades-para-excel.drizzle.js';
+import { RamasDeParcelasDrizzle } from '../infraestructura/persistencia/ramas-de-parcelas.drizzle.js';
 import { ReferenciasDeContratosDrizzle } from '../infraestructura/persistencia/referencias-de-contratos.drizzle.js';
 import { RepositorioContratosDrizzle } from '../infraestructura/persistencia/repositorio-contratos.drizzle.js';
 import { RepositorioCuotasDrizzle } from '../infraestructura/persistencia/repositorio-cuotas.drizzle.js';
@@ -39,6 +40,7 @@ export function dependenciasDeContratos(base: DependenciasDeParcelas): Dependenc
     contratos: new RepositorioContratosDrizzle(),
     consultasDeContratos: new ConsultasContratosDrizzle(),
     referencias: new ReferenciasDeContratosDrizzle(),
+    ramas: new RamasDeParcelasDrizzle(),
     cuotas: new RepositorioCuotasDrizzle(),
     consultasDeCuotas: new ConsultasCuotasDrizzle(),
     correlativos: dependenciasCompartidas().correlativos,

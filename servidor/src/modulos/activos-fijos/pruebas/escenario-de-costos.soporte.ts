@@ -14,8 +14,10 @@ import type { IncisoFiscal } from '../dominio/incisos-fiscales.js';
 import type { LineaConReferencia } from '../aplicacion/puertos/lineas-del-libro.js';
 import { ActivosEnMemoria, CargaInicialDePrueba, PrefijoFijo, UbicacionesEnMemoria } from './dobles-de-activos.js';
 import { ClasesEnMemoria } from './dobles-de-clases.js';
+import { ConceptosEnMemoria, PreferenciasFijas } from './dobles-de-salidas.js';
 import { CostosEnMemoria, DescartesEnMemoria, LineasEnMemoria, UmbralFijo } from './dobles-de-costos.js';
 import type { AsignacionDeLinea, SolicitudDeActivoNuevo } from '../aplicacion/dto/capitalizacion.dto.js';
+import { CompletarDescarte } from '../aplicacion/casos-uso/bandeja/completar-descarte.js';
 import { DescartarLinea } from '../aplicacion/casos-uso/bandeja/descartar-linea.js';
 import { DevolverLineaALaBandeja } from '../aplicacion/casos-uso/bandeja/devolver-linea.js';
 import { AnularCosto } from '../aplicacion/casos-uso/costos/anular-costo.js';
@@ -55,6 +57,8 @@ export async function armarCostos() {
   ubicaciones.localidades.set(LOCALIDAD, { id: LOCALIDAD, codigo: 'L1', nombre: 'Finca', activo: true });
   const publicador = new PublicadorEventosEnMemoria();
   const auditoria = new AuditoriaEnMemoria();
+  const inicioContable = { actual: null as InicioDeLaContabilidad | null };
+  const conceptos = new ConceptosEnMemoria();
   const dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     repositorio: activos,
@@ -69,14 +73,16 @@ export async function armarCostos() {
     consultasDeCostos: costos,
     lineas,
     publicadorEventos: publicador,
+    conceptos,
+    preferencias: new PreferenciasFijas(),
+    inicioContable: { obtener: async () => inicioContable.actual },
   };
-  const inicioContable = { actual: null as InicioDeLaContabilidad | null };
   const deBandeja = {
     ...dependencias,
     bandeja: { listar: async () => [] },
     umbral: new UmbralFijo(),
     descartes,
-    inicioContable: { obtener: async () => inicioContable.actual },
+    porCompletar: { descartes: async () => [], costos: async () => [] },
   };
   return {
     dependencias,
@@ -86,6 +92,8 @@ export async function armarCostos() {
     costos,
     descartes,
     inicioContable,
+    conceptos,
+    preferencias: dependencias.preferencias,
     lineas,
     publicador,
     auditoria,
@@ -95,6 +103,7 @@ export async function armarCostos() {
     rechazar: new RechazarDocumentoConCostos(dependencias),
     descartar: new DescartarLinea(deBandeja),
     devolver: new DevolverLineaALaBandeja(deBandeja),
+    completar: new CompletarDescarte(deBandeja),
   };
 }
 

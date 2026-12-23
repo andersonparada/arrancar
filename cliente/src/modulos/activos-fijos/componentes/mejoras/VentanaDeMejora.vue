@@ -18,7 +18,13 @@ import CamposDeCostoDeMejora from './CamposDeCostoDeMejora.vue';
 import SugerenciaDeComponente from './SugerenciaDeComponente.vue';
 
 /** Registrar una mejora o un costo posterior de un activo en uso, con los costos que agrupa. */
-defineProps<{ abierta: boolean; errores: Record<string, string>; enviando: boolean; esEdificio: boolean }>();
+defineProps<{
+  abierta: boolean;
+  errores: Record<string, string>;
+  enviando: boolean;
+  esEdificio: boolean;
+  proponeProcedencia: boolean;
+}>();
 const emit = defineEmits<{ cerrar: []; guardar: []; agregar: []; quitar: [clave: number]; componente: [] }>();
 const edicion = defineModel<EdicionDeMejora>({ required: true });
 </script>
@@ -76,6 +82,7 @@ const edicion = defineModel<EdicionDeMejora>({ required: true });
         :indice="indice"
         :errores="errores"
         :puede-quitar="edicion.renglones.length > 1"
+        :propone-procedencia="proponeProcedencia"
         @quitar="emit('quitar', renglon.clave)"
       />
       <div class="flex flex-wrap items-center justify-between gap-3">

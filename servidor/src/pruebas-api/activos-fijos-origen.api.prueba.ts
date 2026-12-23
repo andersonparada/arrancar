@@ -189,11 +189,19 @@ describe('lo que Activos fijos no hace con un activo de otro módulo', () => {
       cuenta.propietario.delete(`${ACTIVOS}/${id}`),
       cuenta.propietario.post(`${ACTIVOS}/${id}/quitar-de-uso`),
       cuenta.propietario.post(`${ACTIVOS}/${id}/costos`, {
-        ...{ claseDeCosto: 'otro', fecha: '2026-09-20', monto: '10.00', documentoDeSoporte: 'Recibo 1' },
+        ...{
+          contrapartida: 'compra_sin_factura',
+          claseDeCosto: 'otro',
+          fecha: '2026-09-20',
+          monto: '10.00',
+          documentoDeSoporte: 'Recibo 1',
+        },
       }),
       cuenta.propietario.post('/api/activos-fijos/mejoras', {
         ...{ activoId: id, clase: 'mejora', fecha: '2026-09-20', descripcion: 'Riego', lineas: [] },
-        costosManuales: [{ claseDeCosto: 'otro', monto: '10.00', documentoDeSoporte: 'Recibo 2' }],
+        costosManuales: [
+          { contrapartida: 'compra_sin_factura', claseDeCosto: 'otro', monto: '10.00', documentoDeSoporte: 'Recibo 2' },
+        ],
       }),
       cuenta.propietario.post('/api/activos-fijos/bajas', {
         ...{ activoId: id, fecha: '2026-10-01', causa: 'destruccion', descripcion: 'Plaga' },

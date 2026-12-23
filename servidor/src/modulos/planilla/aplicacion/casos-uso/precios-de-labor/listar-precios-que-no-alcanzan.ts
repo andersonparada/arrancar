@@ -1,5 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { noAlcanzaElMinimo } from '../../../dominio/avisos-de-precio.js';
+import { equivalenciaPorHora, noAlcanzaElMinimo } from '../../../dominio/avisos-de-precio.js';
 import { precioQueRige, type PrecioVigente } from '../../../dominio/reglas-de-precio.js';
 import type { FormaDeLaborDto, LaborDto, PrecioQueNoAlcanzaDto } from '../../dto/labor.dto.js';
 import type { LocalidadDeLabores } from '../../puertos/puertos-de-labores.js';
@@ -111,6 +111,7 @@ function filaDe({ labor, forma, localidadId }: Caso, hallazgo: Hallazgo): Precio
     localidadNombre: localidadId === null ? null : (hallazgo.donde[0]?.nombre ?? null),
     precio,
     minimoDiario,
+    porHora: forma.forma === 'hora' ? equivalenciaPorHora(precio, minimoDiario) : null,
     desde,
   };
 }

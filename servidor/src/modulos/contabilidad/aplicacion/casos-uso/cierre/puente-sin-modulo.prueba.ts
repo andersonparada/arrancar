@@ -16,13 +16,18 @@ describe('el puente que ningún módulo informó', () => {
     );
   });
 
-  it('Activos fijos encendido solo avisa; Inventarios encendido y los saldos en cero no dicen nada', () => {
-    const avisa = hallazgoDePuenteSinModulo({ puente: activos!, encendido: true, ...saldo });
+  it('encendido no dice nada (lo dice la cuadratura), ni con saldo cero', () => {
+    for (const puente of [inventario!, activos!]) {
+      expect(hallazgoDePuenteSinModulo({ puente, encendido: true, ...saldo })).toEqual([]);
+      expect(hallazgoDePuenteSinModulo({ puente, encendido: false, ...saldo, saldoCentavos: 0 })).toEqual([]);
+    }
+  });
 
-    expect(avisa).toMatchObject([{ nivel: 'aviso' }]);
-    expect(hallazgoDePuenteSinModulo({ puente: inventario!, encendido: true, ...saldo })).toEqual([]);
-    expect(hallazgoDePuenteSinModulo({ puente: inventario!, encendido: false, ...saldo, saldoCentavos: 0 })).toEqual(
-      [],
+  it('Activos fijos apagado pide primero capitalizar o descartar', () => {
+    const [hallazgo] = hallazgoDePuenteSinModulo({ puente: activos!, encendido: false, ...saldo });
+
+    expect(hallazgo!.mensaje).toContain(
+      'Pida a soporte que lo active y, en «Por capitalizar», capitalice o descarte cada compra',
     );
   });
 
@@ -32,7 +37,7 @@ describe('el puente que ningún módulo informó', () => {
   });
 });
 
-describe('los faltantes de un año anterior que recibieron su soporte', () => {
+describe('los faltantes y pérdidas de un año anterior que recibieron su soporte', () => {
   it('se recuerdan en el cierre como aviso aparte', () => {
     expect(hallazgoDeSoportesAntiguos(0)).toEqual([]);
     expect(hallazgoDeSoportesAntiguos(1)).toEqual([
@@ -40,7 +45,8 @@ describe('los faltantes de un año anterior que recibieron su soporte', () => {
         codigo: 'soportes_de_ejercicio_anterior',
         nivel: 'aviso',
         mensaje:
-          '1 faltante de un año anterior recibió su soporte: revise con su contador si rectifica la declaración de ese año.',
+          '1 faltante o pérdida de un año anterior recibió su soporte: revise con su contador si cambia lo deducible ' +
+          'de ese año y si debe rectificar la declaración',
       },
     ]);
   });

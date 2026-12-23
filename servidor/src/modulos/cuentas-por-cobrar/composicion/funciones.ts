@@ -31,9 +31,9 @@ const PERMISO_PARA_CONFIGURAR = 'cuentas-por-cobrar.funciones.configurar';
 const limiteDeFallos = new LimiteDeFallosPorUsuario();
 
 /** El guardia que todo caso de uso de Ventas y cobros recibe: comprueba su función antes de hacer nada. */
-export function guardiaDeFunciones(): GuardiaDeFunciones {
+export function guardiaDeFunciones(unidadDeTrabajo = dependenciasCompartidas().unidadDeTrabajo): GuardiaDeFunciones {
   return new GuardiaDeFunciones({
-    unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
+    unidadDeTrabajo,
     funciones: new FuncionesDeLaEmpresaDrizzle(),
     candado: new CandadoDeFuncionesDrizzle(),
   });

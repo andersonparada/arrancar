@@ -19,13 +19,28 @@ const TEXTOS: Record<string, TextoDeAviso> = {
       'Gana menos del mínimo de ley. Corrija el salario de la persona; si es correcto, al aprobar se le pedirá el motivo solo si la empresa lo exige.',
     gravedad: 'revisar',
   },
+  complemento_no_pagado: {
+    texto:
+      'Hay días que no llegan al salario mínimo y no se completaron. Si es correcto, al aprobar se le pedirá el motivo solo si la empresa lo exige.',
+    gravedad: 'revisar',
+  },
+  jornal_no_completado: {
+    texto:
+      'Hay días que no llegan al jornal pactado y no se completaron. Si es correcto, al aprobar se le pedirá el motivo solo si la empresa lo exige.',
+    gravedad: 'revisar',
+  },
+  especie_sobre_el_tope: {
+    texto:
+      'Los alimentos pasan del 30 % del salario en dinero: el exceso no cuenta para el mínimo ni se descuenta del pago.',
+    gravedad: 'informativo',
+  },
   complemento_ya_pagado: {
     texto: 'Ese día ya se había pagado un complemento. No se descuenta.',
     gravedad: 'informativo',
   },
   sin_minimo_para_la_fecha: {
     texto:
-      'No hay salario mínimo cargado para uno de sus días, así que ese día no se completó. Avise a soporte y vuelva a calcular.',
+      'No hay salario mínimo cargado para uno de sus días, así que ese día no se pudo revisar ni completar. Avise a soporte y vuelva a calcular.',
     gravedad: 'revisar',
   },
   dias_sin_dpi_excedidos: {

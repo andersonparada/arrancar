@@ -7,7 +7,11 @@ import {
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { CuotasEnMemoria } from '../../../pruebas/dobles-de-cuotas.js';
-import { ContratosEnMemoria, ReferenciasDeContratosEnMemoria } from '../../../pruebas/dobles-de-contratos.js';
+import {
+  ContratosEnMemoria,
+  RamasEnMemoria,
+  ReferenciasDeContratosEnMemoria,
+} from '../../../pruebas/dobles-de-contratos.js';
 import {
   AvisosDeParcelaEnMemoria,
   ConfiguracionDeParcelasFija,
@@ -112,6 +116,7 @@ export async function armarCasosDeContratos() {
     contratos,
     consultasDeContratos: contratos,
     referencias,
+    ramas: new RamasEnMemoria(parcelas),
     cuotas,
     consultasDeCuotas: cuotas,
     correlativos: new CorrelativosEnMemoria(),

@@ -39,6 +39,7 @@ describe('CorregirSaldoInicial: lo que el activo recibió después de la carga',
       aplicaAlLibroFiscal: true,
       motivoFueraDelLibroFiscal: null,
       noEsEdificacion: false,
+      contrapartida: 'importacion',
     });
     await e.costos.agregarVarios([manual]);
 

@@ -73,7 +73,7 @@ describe('RegistrarVenta con descarga', () => {
 
     expect(e.inventarios.salidas).toEqual([
       {
-        ventaId: venta.id,
+        origenId: venta.id,
         bodegaId: BODEGA,
         fecha: '2026-11-20',
         renglones: [
@@ -162,7 +162,7 @@ describe('AnularVenta con mercadería', () => {
 
     const anulada = await anular(venta.id, { volvio: true, causa: null });
 
-    expect(e.inventarios.anulaciones).toEqual([{ ventaId: venta.id, motivo: 'Error' }]);
+    expect(e.inventarios.anulaciones).toEqual([{ origenId: venta.id, motivo: 'Error' }]);
     expect(estados(anulada)).toEqual(['revertida']);
     expect(anulada.avisos).toEqual([]);
   });
@@ -173,7 +173,7 @@ describe('AnularVenta con mercadería', () => {
 
     await anular(venta.id, { volvio: true, causa: null });
 
-    expect(e.inventarios.devoluciones).toMatchObject([{ ventaId: venta.id, fecha: '2026-11-20' }]);
+    expect(e.inventarios.devoluciones).toMatchObject([{ origenId: venta.id, fecha: '2026-11-20' }]);
   });
 
   it('una merma reemplaza la salida por un ajuste aprobado por quien autorizó', async () => {

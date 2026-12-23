@@ -33,7 +33,7 @@ export function notasDelReporte(
 export function avisoDeCobradoDeMas({ documentos, monto }: { documentos: number; monto: string }): string[] {
   if (documentos === 0) return [];
   return [
-    `A esta fecha hay ${documentos} documentos cobrados de más por Q ${monto}. Pasa cuando un cobro se anuló después y se registró otro con fecha anterior. Revise sus cobros; no es dinero por devolver.`,
+    `A esta fecha hay ${documentos} documentos cobrados de más por Q ${monto}. Pasa cuando un movimiento se registró con fecha anterior al día en que se reabrió el saldo: al anular un cobro o un castigo, o por una recuperación. Revise sus movimientos; no es dinero por devolver.`,
   ];
 }
 

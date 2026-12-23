@@ -3,7 +3,7 @@
  * su partida de fin de mes (queda una sola vez en el mayor) y los avisos del mes del inicio salen solo cuando toca.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { crearCuentaDeDetalle } from './soporte/contabilidad-de-modulos.js';
+import { crearCuentaDeDetalle, enlazarCostosManuales } from './soporte/contabilidad-de-modulos.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { claseDe, datosDeActivo } from './soporte/escenario-de-activos.js';
@@ -40,7 +40,13 @@ async function comprarVehiculo({ cuenta }: Escenario, vehiculosId: string): Prom
   const creado = await propietario.post(ACTIVOS, datosDeActivo(vehiculosId, { fechaDeAdquisicion: '2026-01-05' }));
   exigir(creado, 201);
   const id = creado.cuerpo.id as string;
-  const costo = { claseDeCosto: 'adquisicion', fecha: '2026-01-05', monto: '60000.00', documentoDeSoporte: 'Factura' };
+  const costo = {
+    contrapartida: 'compra_sin_factura',
+    claseDeCosto: 'adquisicion',
+    fecha: '2026-01-05',
+    monto: '60000.00',
+    documentoDeSoporte: 'Factura',
+  };
   exigir(await propietario.post(`${ACTIVOS}/${id}/costos`, costo), 201);
   await comoPropietario(`update activos_fijos.costos set creado_en = '2026-01-05T12:00:00Z' where activo_id = $1`, [
     id,
@@ -78,6 +84,7 @@ async function crearCuentasYEnlaces({ cuenta }: Escenario, vehiculosId: string) 
   ];
   for (const [rol, llave, cuentaId] of enlaces)
     exigir(await propietario.put(`${CONTABILIDAD}/enlaces/${rol}`, { llave, cuentaId }));
+  await enlazarCostosManuales(propietario);
   return { acumulada, gasto };
 }
 

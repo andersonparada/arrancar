@@ -20,6 +20,12 @@ export class EnlacesEnMemoria implements RepositorioEnlaces, ConsultasEnlaces {
     return this.registros.get(id.valor) ?? null;
   }
 
+  async rolesDeLaCuenta(cuentaId: string): Promise<RolDeCuenta[]> {
+    return [...this.registros.values()]
+      .filter((enlace) => enlace.cuentaId.valor === cuentaId)
+      .map((enlace) => enlace.rol);
+  }
+
   async buscarParaCambiar(rol: RolDeCuenta, llave: string | null): Promise<Enlace | null> {
     const coincide = (enlace: Enlace) => enlace.rol === rol && enlace.instantanea().llave === llave;
     return [...this.registros.values()].find(coincide) ?? null;

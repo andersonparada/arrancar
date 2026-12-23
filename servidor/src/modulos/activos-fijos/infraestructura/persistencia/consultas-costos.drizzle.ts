@@ -25,6 +25,8 @@ const columnas = {
   noEsEdificacion: costos.noEsEdificacion,
   documentoDeSoporte: costos.documentoDeSoporte,
   descripcion: costos.descripcion,
+  contrapartida: costos.contrapartida,
+  conceptoDeGastoId: costos.conceptoDeGastoId,
   estado: costos.estado,
   anuladoEn: costos.anuladoEn,
   motivoDeAnulacion: costos.motivoDeAnulacion,

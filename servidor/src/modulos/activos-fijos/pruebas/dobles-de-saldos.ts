@@ -52,6 +52,7 @@ export class SaldosEnMemoria implements RepositorioSaldosIniciales, ConsultasSal
     saldosConFechaPosterior: 0,
     otrosConAdquisicionAnterior: 0,
     saldosConDivisiones: 0,
+    notasSinMarcaAnteriores: 0,
     hayCierres: false,
   };
 

@@ -33,6 +33,8 @@ export interface OrdinarioDeLaVentanaDelSalario {
   dinero: number;
   /** Centavos de la especie de alimentos del campo, sin el tope del 30 %. */
   especie: number;
+  /** De `dinero`, los complementos: el tope de la especie se mide sin ellos. */
+  complementos?: number;
   diasTrabajados: string;
 }
 

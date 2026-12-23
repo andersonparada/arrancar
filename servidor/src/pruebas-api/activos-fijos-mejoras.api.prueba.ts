@@ -24,6 +24,7 @@ let e: EscenarioDeBandeja;
 let ajena: CuentaDePrueba;
 
 const costoManual = (monto: string) => ({
+  contrapartida: 'compra_sin_factura',
   claseDeCosto: 'adquisicion',
   fecha: '2026-09-05',
   monto,
@@ -49,7 +50,9 @@ const mejora = (activoId: string, cambios: Record<string, unknown> = {}) => ({
   fecha: '2026-11-10',
   descripcion: 'Motor nuevo',
   lineas: [],
-  costosManuales: [{ claseDeCosto: 'otro', monto: '50000.00', documentoDeSoporte: 'Factura 55' }],
+  costosManuales: [
+    { contrapartida: 'compra_sin_factura', claseDeCosto: 'otro', monto: '50000.00', documentoDeSoporte: 'Factura 55' },
+  ],
   ...cambios,
 });
 
@@ -115,7 +118,14 @@ describe('registrar una mejora a mano', () => {
       MEJORAS,
       mejora(id, {
         clase: 'costo_posterior',
-        costosManuales: [{ claseDeCosto: 'flete', monto: '5000.00', documentoDeSoporte: 'Flete 8' }],
+        costosManuales: [
+          {
+            contrapartida: 'compra_sin_factura',
+            claseDeCosto: 'flete',
+            monto: '5000.00',
+            documentoDeSoporte: 'Flete 8',
+          },
+        ],
       }),
     );
 

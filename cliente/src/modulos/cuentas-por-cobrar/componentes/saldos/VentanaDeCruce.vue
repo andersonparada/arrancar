@@ -6,6 +6,7 @@ import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { tituloDeDocumento } from '../../composables/detalles-de-documento';
 import { tituloDelRecibo } from '../../composables/saldos/edicion-de-recibo';
+import { montoEscrito } from '../../composables/monto-escrito';
 import type { Cruce } from '../../composables/saldos/usar-cruce';
 import { MAXIMO_DEL_MOTIVO } from '../../textos';
 
@@ -34,7 +35,15 @@ const { abierta, edicion, errores, enviando, recibo, facturas, cerrar, guardar }
           })),
         ]"
       />
-      <CampoTexto v-model="edicion.monto" etiqueta="Monto" tipo="number" paso="0.01" requerido :error="errores.monto" />
+      <CampoTexto
+        :model-value="edicion.monto"
+        etiqueta="Monto"
+        tipo="number"
+        paso="0.01"
+        requerido
+        :error="errores.monto"
+        @update:model-value="edicion.monto = montoEscrito($event)"
+      />
       <CampoTexto
         v-model="edicion.motivo"
         etiqueta="Motivo"

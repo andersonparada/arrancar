@@ -1,18 +1,31 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import type { OperacionConVencidos } from './lotes-vencidos.api';
 
 /** Las acciones que el mostrador pide autorizar a otra persona. */
 export type AccionAAutorizar =
-  'descuento' | 'anular_venta' | 'anular_recibo' | 'exceder_limite' | 'cobro_directo_sobre_tope' | 'aceptar_devolucion';
+  | 'descuento'
+  | 'anular_venta'
+  | 'anular_recibo'
+  | 'exceder_limite'
+  | 'aceptar_devolucion'
+  | 'cobro_directo_sobre_tope'
+  | 'vender_lote_vencido';
+
+/** Las que autorizan un monto; el lote vencido tiene su propia ventana. */
+export type AccionConMonto = Exclude<AccionAAutorizar, 'vender_lote_vencido'>;
 
 export interface SolicitudDeAutorizacion {
   cajaId: string;
   accion: AccionAAutorizar;
   usuario: string;
   contrasena: string;
-  monto: string;
+  /** Nulo al sacar un lote vencido: el monto lo calcula el servidor. */
+  monto: string | null;
   /** sha-256 de `accion|cajaId|referencia|centavos`, el mismo que el servidor calcula al gastarla. */
-  hashDeOperacion: string;
+  hashDeOperacion?: string;
   delPasado?: boolean;
+  /** Solo para un lote vencido: lo que se quiere sacar. */
+  vencidos?: OperacionConVencidos;
 }
 
 export interface AutorizacionConcedida {

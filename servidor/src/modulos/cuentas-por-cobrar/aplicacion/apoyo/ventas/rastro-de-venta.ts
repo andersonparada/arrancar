@@ -3,6 +3,7 @@ import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { PagoDeVentaEnEvento } from '../../../../core/contratos/cuentas-por-cobrar-ventas.contratos.js';
 import { VentaRegistrada } from '../../../dominio/eventos-de-ventas.js';
 import { RECURSO_DE_VENTAS } from './dependencias-de-ventas.js';
+import type { VencidoAutorizado } from './revision-de-lotes-vencidos.js';
 import type { VentaPreparada } from './venta-preparada.js';
 
 /** La venta ya guardada con lo que hace falta para dejar su rastro. */
@@ -31,6 +32,19 @@ async function auditarLimiteExcedido(auditoria: Auditoria, { ventaId, preparada 
     accion: 'ajustar',
     motivo: 'Venta sobre el límite de crédito del cliente',
     anterior: preparada.limiteExcedido,
+  });
+}
+
+/** Lo vencido que salió queda con quién lo autorizó, para qué y cuáles lotes. */
+export async function auditarVencidos(auditoria: Auditoria, ventaId: string, vencidos: VencidoAutorizado | null) {
+  if (!vencidos) return;
+  const { motivo, ...anterior } = vencidos;
+  await auditoria.registrar({
+    recurso: RECURSO_DE_VENTAS,
+    registroId: ventaId,
+    accion: 'ajustar',
+    motivo,
+    anterior: { loteVencido: anterior },
   });
 }
 

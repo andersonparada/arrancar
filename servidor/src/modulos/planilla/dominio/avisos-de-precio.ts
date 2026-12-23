@@ -22,6 +22,27 @@ export interface PrecioContraElMinimo extends FormaQueSeCompara {
 
 const HORAS_DEL_DIA = 8n;
 
+const deDiezmilesimas = (valor: bigint) => `${valor / 10_000n}.${String(valor % 10_000n).padStart(4, '0')}`;
+
+/** Un precio por hora contra el mínimo del día. */
+export interface EquivalenciaPorHora {
+  horas: number;
+  /** Lo que da ese precio en las horas del día. */
+  enElDia: string;
+  /** El precio por hora que alcanza el mínimo, hacia arriba al centavo. */
+  haceFalta: string;
+}
+
+export function equivalenciaPorHora(precio: string, minimoDiario: string): EquivalenciaPorHora {
+  const porCentavo = HORAS_DEL_DIA * 100n;
+  const centavos = (enDiezmilesimas(minimoDiario) + porCentavo - 1n) / porCentavo;
+  return {
+    horas: Number(HORAS_DEL_DIA),
+    enElDia: deDiezmilesimas(enDiezmilesimas(precio) * HORAS_DEL_DIA),
+    haceFalta: deDiezmilesimas(centavos * 100n),
+  };
+}
+
 /** ¿El precio por día o por hora queda bajo el mínimo del día? A destajo depende de cuánto se haga. */
 export function noAlcanzaElMinimo({ forma, precio, minimoDiario }: PrecioContraElMinimo): boolean {
   if (forma === 'destajo') return false;
@@ -52,10 +73,15 @@ export function avisoDelMinimo(datos: PrecioContraElMinimo): AvisoDeLabor | null
     };
   }
   if (!noAlcanzaElMinimo(datos)) return null;
-  return {
-    codigo: 'precio_bajo_el_minimo',
-    mensaje: `El precio queda bajo el salario mínimo del día (${enQuetzales(datos.minimoDiario)}).`,
-  };
+  return { codigo: 'precio_bajo_el_minimo', mensaje: mensajeBajoElMinimo(datos) };
+}
+
+function mensajeBajoElMinimo({ forma, precio, minimoDiario }: PrecioContraElMinimo): string {
+  const minimo = enQuetzales(minimoDiario);
+  if (forma !== 'hora') return `El precio queda bajo el salario mínimo del día (${minimo}).`;
+  const { horas, enElDia, haceFalta } = equivalenciaPorHora(precio, minimoDiario);
+  const cuenta = `${enQuetzales(precio)} por hora son ${enQuetzales(enElDia)} en ${horas} horas`;
+  return `${cuenta}; el mínimo del día es ${minimo}: hacen falta ${enQuetzales(haceFalta)} por hora.`;
 }
 
 export const AVISO_DE_REBAJA_SIN_ACUERDO: AvisoDeLabor = {

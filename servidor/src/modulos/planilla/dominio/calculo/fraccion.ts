@@ -46,6 +46,9 @@ export const sumaDe = (valores: readonly Fraccion[]): Fraccion => valores.reduce
 /** Entero más cercano (la mitad se aleja del cero). */
 export const aEntero = (a: Fraccion): number => Number(dividirRedondeando(a.num, a.den));
 
+/** El entero sin pasarse (para fracciones no negativas): lo contado nunca pasa de lo pagado. */
+export const aEnteroHaciaAbajo = (a: Fraccion): number => Number(a.num / a.den);
+
 /** Centésimas (dos decimales), para guardar días en `numeric(5,2)`. */
 export const aCentesimas = (a: Fraccion): number => Number(dividirRedondeando(a.num * 100n, a.den));
 

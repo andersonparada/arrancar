@@ -32,6 +32,8 @@ const costo = (cambios: Partial<Costo> = {}): Costo => ({
   noEsEdificacion: false,
   documentoDeSoporte: 'DUCA 26-0000123',
   descripcion: null,
+  contrapartida: null,
+  conceptoDeGastoId: null,
   estado: 'vigente',
   anuladoEn: null,
   motivoDeAnulacion: null,
@@ -43,6 +45,7 @@ describe('costo manual', () => {
     ...edicionDeCostoNueva('2026-11-19'),
     monto: '250.50',
     documentoDeSoporte: ' DUCA 1 ',
+    contrapartida: 'importacion' as const,
   });
 
   it('empieza con la fecha dada, como adquisición y dentro del libro fiscal', () => {
@@ -56,9 +59,11 @@ describe('costo manual', () => {
   it('pide monto, soporte y, fuera del libro fiscal, el motivo, diciendo cómo corregir', () => {
     expect(erroresDeCosto(llena())).toEqual({});
     expect(Object.keys(erroresDeCosto(edicionDeCostoNueva('2026-11-19'))).sort()).toEqual([
+      'contrapartida',
       'documentoDeSoporte',
       'monto',
     ]);
+    expect(erroresDeCosto(llena(), true).conceptoDeGastoId).toBeDefined();
     expect(erroresDeCosto({ ...llena(), monto: '0' }).monto).toMatch(/mayor que cero/);
     expect(erroresDeCosto({ ...llena(), monto: '-5' }).monto).toMatch(/mayor que cero/);
     expect(erroresDeCosto({ ...llena(), monto: '10.123' }).monto).toBeDefined();

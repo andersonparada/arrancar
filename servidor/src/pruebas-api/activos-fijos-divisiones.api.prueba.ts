@@ -189,6 +189,7 @@ describe('reglas, permisos y aislamiento', () => {
     });
     const id = creado.cuerpo.id as string;
     await cuenta.propietario.post(`${ACTIVOS}/${id}/costos`, {
+      contrapartida: 'compra_sin_factura',
       claseDeCosto: 'adquisicion',
       fecha: '2026-11-02',
       monto: '4000.00',

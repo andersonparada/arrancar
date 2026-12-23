@@ -14,14 +14,19 @@ export interface BajasConDepreciacion {
 }
 
 /** Las lecturas que Contabilidad pide a Activos fijos. Las tablas tienen seguridad por empresa (RLS). */
+export interface CostosPosteriores {
+  yaEnLaPuente: number;
+  fueraDeLaPuente: number;
+}
+
 export interface ConsultasParaContabilidad {
   /** Los saldos iniciales de los activos cuyo corte es igual o anterior a la fecha, por clase. */
   cargaInicialAl(fecha: string): Promise<CargaInicialDeUnaClase[]>;
   /**
-   * Cuántos activos en uso o dados de baja hasta la fecha tienen un costo capitalizado después: ese costo no está en el
-   * auxiliar a la fecha y su cuenta puede quedar con diferencia.
+   * Cuántos activos ya en uso o dados de baja a la fecha recibieron un costo después: por un lado los de una compra
+   * marcada y anterior a la fecha (su costo está en la puente) y por otro los demás. Un activo puede salir en los dos.
    */
-  activosConCostoPosterior(fecha: string): Promise<number>;
+  activosConCostoPosterior(corte: { fecha: string; fechaDeInicio: string | null }): Promise<CostosPosteriores>;
   /** Si hay activos en uso con libros a esa fecha y el mes de la fecha no tiene su depreciación cerrada. */
   depreciacionPendienteDelMes(fecha: string): Promise<boolean>;
   /** Si algún activo tiene depreciación contable en el mes `aaaa-mm-01`, esté cerrado o no. */

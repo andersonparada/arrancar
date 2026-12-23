@@ -5,6 +5,7 @@ import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiPerdidas, type FiltrosDePerdidas, type Perdida } from '../../servicios/perdidas.api';
 import { usarOpcionesDeFiltros } from '../aplicaciones/usar-aplicaciones';
 import { numeroDePerdida, resumenDeAnulacionDePerdida } from './detalles-de-perdida';
+import { usarActaDePerdida } from './usar-acta-de-perdida';
 
 const SIN_PERDIDAS: Perdida[] = [];
 const SIN_FILTROS = { cicloId: null, localidadId: null, desde: null, hasta: null };
@@ -43,7 +44,7 @@ function usarAnulacionDePerdida(recargar: () => Promise<void>) {
 }
 
 /**
- * Las pérdidas con sus filtros (ciclo, localidad y fechas) y su anulación. Con `cicloFijo` la lista es la de ese ciclo
+ * Las pérdidas con sus filtros (ciclo, localidad y fechas), su anulación y su acta escaneada. Con `cicloFijo` la lista es la de ese ciclo
  * y el filtro de ciclo no se ofrece.
  */
 export function usarPerdidas(cicloFijo: string | null = null) {
@@ -68,5 +69,6 @@ export function usarPerdidas(cicloFijo: string | null = null) {
     hayFiltros,
     limpiar,
     anulacion: usarAnulacionDePerdida(cargar),
+    acta: usarActaDePerdida(cargar),
   };
 }

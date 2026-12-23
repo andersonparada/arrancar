@@ -75,7 +75,7 @@ export class EditarCiclo {
     const { referencias, contratos } = this.dependencias;
     const quedan = parcelas.map((parcela) => parcela.parcelaId);
     for (const contratoId of await referencias.contratosConRentaEnCiclo(cicloId))
-      exigirParcelaDelContrato(await contratos.obtener(operador, contratoId), quedan);
+      exigirParcelaDelContrato(await contratos.obtener(operador, contratoId, quedan), quedan);
   }
 
   private async comprobar(operador: Operador, ciclo: Ciclo, parcelas: ParcelaDeCiclo[]): Promise<void> {

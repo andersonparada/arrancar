@@ -74,8 +74,9 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
   },
   'cuentas_por_cobrar.lineas_de_venta': {
     sin: ['delete'],
-    actualizarSolo: ['estado_de_descarga', 'costo_al_registrar', ...SELLO],
+    actualizarSolo: ['estado_de_descarga', 'costo_al_registrar', 'documento_de_inventario_id', ...SELLO],
   },
+  'cuentas_por_cobrar.lotes_de_linea_de_venta': { sin: ['update', 'delete'] },
   'cuentas_por_cobrar.pagos_de_venta': {
     sin: ['delete'],
     actualizarSolo: ['vigente', 'referencia_de_devolucion', 'recibio_la_devolucion', ...SELLO],
@@ -160,7 +161,7 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
   'cuentas_por_cobrar.devoluciones': { sin: ['delete'], actualizarSolo: ['movimiento_id', ...ANULACION, ...SELLO] },
   'cuentas_por_cobrar.devoluciones_de_saldo': { sin: ['delete'], actualizarSolo: ['vigente', ...SELLO] },
   'cuentas_por_cobrar.ajustes_de_saldo': { sin: ['delete'], actualizarSolo: [...ANULACION, ...SELLO] },
-  'cuentas_por_cobrar.castigos': { sin: ['delete'], actualizarSolo: [...ANULACION, ...SELLO] },
+  'cuentas_por_cobrar.castigos': { sin: ['delete'], actualizarSolo: ['archivo_id', ...ANULACION, ...SELLO] },
   'cuentas_por_cobrar.recuperaciones': { sin: ['delete'], actualizarSolo: [...ANULACION, ...SELLO] },
   'cuentas_por_cobrar.regularizaciones': {
     sin: ['delete'],

@@ -168,6 +168,7 @@ describe('catálogo de roles', () => {
       'proveedores',
       'retencion_por_pagar',
       'gasto_por_concepto',
+      'costos_manuales_de_activos',
       'cuenta_bancaria',
       'concepto_bancario',
       'caja_chica',

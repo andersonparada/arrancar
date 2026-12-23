@@ -3,6 +3,7 @@ import type { EventosDominio } from '../../core/eventos/bus-eventos.js';
 import '../../core/contratos/activos-fijos.contratos.js';
 import '../../core/contratos/activos-fijos-divisiones.contratos.js';
 import '../../core/contratos/activos-fijos-mejoras.contratos.js';
+import '../../core/contratos/activos-fijos-puente.contratos.js';
 
 export type DatosDeActivoCapitalizado = EventosDominio['activos-fijos.activo_capitalizado'];
 export type DatosDeActivoDividido = EventosDominio['activos-fijos.activo_dividido'];
@@ -25,6 +26,8 @@ export type DatosDeDepreciacionReabierta = EventosDominio['activos-fijos.depreci
 export class ActivoCapitalizado extends EventoDominio<DatosDeActivoCapitalizado> {
   readonly nombre = 'activos-fijos.activo_capitalizado';
 
+  override readonly version = 2;
+
   constructor(datos: DatosDeActivoCapitalizado) {
     super(datos);
   }
@@ -33,6 +36,8 @@ export class ActivoCapitalizado extends EventoDominio<DatosDeActivoCapitalizado>
 /** Se anuló un costo de un activo. Se publica tras confirmar. */
 export class CostoAnulado extends EventoDominio<DatosDeCostoAnulado> {
   readonly nombre = 'activos-fijos.costo_anulado';
+
+  override readonly version = 2;
 
   constructor(datos: DatosDeCostoAnulado) {
     super(datos);
@@ -60,6 +65,8 @@ export class DepreciacionReabierta extends EventoDominio<DatosDeDepreciacionReab
 /** Se registró una mejora o un costo posterior de un activo en uso. Se publica tras confirmar. */
 export class MejoraCapitalizada extends EventoDominio<DatosDeMejoraCapitalizada> {
   readonly nombre = 'activos-fijos.mejora_capitalizada';
+
+  override readonly version = 2;
 
   constructor(datos: DatosDeMejoraCapitalizada) {
     super(datos);
@@ -161,6 +168,35 @@ export class ActivoDevueltoAConstruccion extends EventoDominio<DatosDeActivoDevu
   readonly nombre = 'activos-fijos.activo_devuelto_a_construccion';
 
   constructor(datos: DatosDeActivoDevueltoAConstruccion) {
+    super(datos);
+  }
+}
+
+/** Se descartó una línea de la bandeja: Contabilidad saca su costo de la puente. Se publica tras confirmar. */
+export class LineaDescartada extends EventoDominio<EventosDominio['activos-fijos.linea_descartada']> {
+  readonly nombre = 'activos-fijos.linea_descartada';
+
+  constructor(datos: EventosDominio['activos-fijos.linea_descartada']) {
+    super(datos);
+  }
+}
+
+/** Se devolvió a la bandeja una línea descartada. Se publica tras confirmar. */
+export class LineaDevuelta extends EventoDominio<EventosDominio['activos-fijos.linea_devuelta']> {
+  readonly nombre = 'activos-fijos.linea_devuelta';
+
+  constructor(datos: EventosDominio['activos-fijos.linea_devuelta']) {
+    super(datos);
+  }
+}
+
+/** Se dijo a qué gasto va una salida que no lo tenía. Se publica tras confirmar. */
+export class ConceptoDeGastoCompletado extends EventoDominio<
+  EventosDominio['activos-fijos.concepto_de_gasto_completado']
+> {
+  readonly nombre = 'activos-fijos.concepto_de_gasto_completado';
+
+  constructor(datos: EventosDominio['activos-fijos.concepto_de_gasto_completado']) {
     super(datos);
   }
 }

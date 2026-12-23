@@ -26,6 +26,7 @@ const perdida = (cambios: Partial<Perdida> = {}): Perdida => ({
   referenciaDelSoporte: null,
   estado: 'vigente',
   motivoDeAnulacion: null,
+  tieneActa: false,
   parcelas: [{ parcelaId: 'x', parcelaCodigo: 'A-1', superficieM2: '6988.00' }],
   avisos: [],
   ...cambios,
@@ -53,7 +54,15 @@ describe('detalles de la pérdida', () => {
     );
   });
 
+  it('dice si tiene documento escaneado', () => {
+    const escaneado = (tieneActa: boolean) =>
+      resumenDePerdida(perdida({ tieneActa })).find(({ etiqueta }) => etiqueta === 'Documento escaneado')?.valor;
+    expect(escaneado(true)).toBe('Sí');
+    expect(escaneado(false)).toBe('No');
+  });
+
   it('antes de anular dice que el costo vuelve al ciclo', () => {
     expect(resumenDeAnulacionDePerdida(perdida())).toMatch(/vuelve al ciclo/);
+    expect(resumenDeAnulacionDePerdida(perdida({ tieneActa: true }))).toMatch(/documento escaneado\.$/);
   });
 });

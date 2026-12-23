@@ -9,6 +9,8 @@ import { dejarRastroDeLaEntrega } from '../../apoyo/ventas/rastro-de-entrega.js'
 import { exigirQuienVende } from '../../apoyo/ventas/exigir-quien-vende.js';
 import { ResolutorDeCobroDirecto } from '../../apoyo/ventas/resolutor-de-cobro-directo.js';
 import { DescargaDeVenta, type DescargaHecha } from '../../apoyo/ventas/descarga-de-venta.js';
+import { lineasDeLaEntrega, lotesDeLaEntrega } from '../../apoyo/ventas/lineas-de-la-entrega.js';
+import { auditarVencidos } from '../../apoyo/ventas/rastro-de-venta.js';
 import {
   RevisorDeEntrega,
   type DependenciasDeEntrega,
@@ -41,7 +43,7 @@ export class EntregarVenta extends CasoDeUsoConFuncion<SolicitudDeEntrega, Venta
       credito: new CreditoDeVenta(dependencias, autorizaciones),
       cobrosDirectos: new ResolutorDeCobroDirecto(dependencias, autorizaciones),
     });
-    this.descargas = new DescargaDeVenta(dependencias);
+    this.descargas = new DescargaDeVenta(dependencias, autorizaciones);
     this.cartera = new CarteraAlEntregar(dependencias);
   }
 
@@ -74,6 +76,7 @@ export class EntregarVenta extends CasoDeUsoConFuncion<SolicitudDeEntrega, Venta
     const pagos = await this.cobrar(revisada);
     const descarga = await this.descargar(entrega);
     await this.entregar(entrega, descarga);
+    await auditarVencidos(this.dependencias.auditoria, entrega.solicitud.ventaId, descarga.vencidos);
     const cartera = await this.cartera.registrar(operador, {
       ...{ pedido: revisada.pedido, fecha, pagos },
       esDirecta: revisada.caja.esDirecta,
@@ -87,19 +90,31 @@ export class EntregarVenta extends CasoDeUsoConFuncion<SolicitudDeEntrega, Venta
     return nuevos;
   }
 
-  private async descargar({ operador, solicitud, revisada, fecha }: Entrega): Promise<DescargaHecha> {
-    const { pedido, caja, controlaExistencias } = revisada;
-    const lotes = new Map(solicitud.lotes.map((lote) => [lote.lineaId, lote.loteId]));
-    const { sinExistencia } = await this.dependencias.controles.de(operador);
+  private lineas({ solicitud, revisada }: Entrega) {
+    return revisada.controlaExistencias ? lineasDeLaEntrega(revisada.pedido, solicitud.lotes) : [];
+  }
+
+  private async descargar(entrega: Entrega): Promise<DescargaHecha> {
+    const { operador, solicitud, revisada, fecha } = entrega;
+    const { pedido, caja } = revisada;
+    const { sinExistencia, loteVencido } = await this.dependencias.controles.de(operador);
     return this.descargas.descargar({
-      ...{ operador, ventaId: pedido.id, caja, fecha, sinExistencia },
-      lineas: controlaExistencias
-        ? pedido.lineas.map((linea) => ({ ...linea, loteId: lotes.get(linea.id) ?? null }))
-        : [],
+      ...{ operador, origenId: pedido.id, caja, fecha, sinExistencia },
+      lineas: this.lineas(entrega),
+      vencidos: {
+        politica: loteVencido,
+        autorizacionId: solicitud.autorizacionDeLoteVencidoId,
+        motivo: solicitud.motivoDeLoteVencido,
+        motivoTexto: solicitud.motivoDeLoteVencidoTexto,
+        referencia: pedido.id,
+        clienteId: pedido.clienteId,
+        vendidoPor: pedido.vendidaPor,
+      },
     });
   }
 
-  private entregar({ revisada, fecha }: Entrega, descarga: DescargaHecha): Promise<void> {
+  private entregar(entrega: Entrega, descarga: DescargaHecha): Promise<void> {
+    const { revisada, fecha } = entrega;
     const { pedido } = revisada;
     const { motivo, ...fiscal } = revisada.fiscal;
     return this.dependencias.pedidos.entregar(pedido.id, {
@@ -110,9 +125,12 @@ export class EntregarVenta extends CasoDeUsoConFuncion<SolicitudDeEntrega, Venta
       motivoDeControlTexto: motivo.texto,
       documentoDeInventarioId: descarga.documentoId,
       costoAlRegistrar: descarga.costo,
+      lotes: lotesDeLaEntrega(this.lineas(entrega)),
       lineas: pedido.lineas.flatMap((linea) => {
         const hecha = descarga.lineas.get(linea.orden);
-        return hecha ? [{ id: linea.id, ...hecha }] : [];
+        if (!hecha) return [];
+        const { estado, costo, documentoId } = hecha;
+        return [{ id: linea.id, estado, costo, documentoDeInventarioId: documentoId }];
       }),
     });
   }

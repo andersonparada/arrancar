@@ -61,6 +61,69 @@ export class LoteVencido extends ReglaDeNegocioInfringida {
   }
 }
 
+/** La empresa deja sacar un lote vencido, pero solo con la autorización de otra persona. */
+export class AutorizacionDeLoteVencidoRequerida extends ReglaDeNegocioInfringida {
+  readonly codigo = 'autorizacion_de_lote_vencido_requerida';
+
+  constructor(producto: string, codigoDelLote: string) {
+    super(
+      `El lote ${codigoDelLote} de «${producto}» está vencido: no se vende al público, ni con autorización. Solo puede venderse como alimento para animales, para reproceso o para reciclaje, y con la autorización de otra persona.`,
+    );
+  }
+}
+
+export class FaltaMotivoDeLoteVencido extends DatoInvalido {
+  readonly codigo = 'falta_motivo_de_lote_vencido';
+
+  constructor() {
+    super(
+      'Elija para qué sale el lote vencido: alimento para animales, reproceso, reciclaje u otro, con su explicación.',
+    );
+  }
+}
+
+/** Un lote vencido sale completo o no sale: nunca queda por descargar. */
+export class LoteVencidoInsuficiente extends ReglaDeNegocioInfringida {
+  readonly codigo = 'lote_vencido_insuficiente';
+
+  constructor(lote: { codigo: string; fechaDeVencimiento: string; disponible: string; unidad: string }) {
+    const vencimiento = lote.fechaDeVencimiento.split('-').reverse().join('/');
+    super(
+      `Del lote ${lote.codigo}, vencido el ${vencimiento}, solo hay ${lote.disponible} ${lote.unidad}. Baje la cantidad o quite el producto.`,
+    );
+  }
+}
+
+/** Lo repartido entre lotes debe sumar exactamente lo vendido: no hay descargas parciales. */
+export class RepartoDeLotesIncorrecto extends DatoInvalido {
+  readonly codigo = 'reparto_de_lotes_incorrecto';
+
+  constructor(vendido: string) {
+    super(`Las cantidades de los lotes deben sumar exactamente lo vendido: ${vendido}.`);
+  }
+}
+
+/** Al descargar lo pendiente no alcanzó: se dice hasta qué fecha debe estar la existencia (§7.4, CV-6). */
+export class SinExistenciaAlDescargar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'sin_existencia';
+
+  constructor(producto: string, fecha: string) {
+    const dia = fecha.split('-').reverse().join('/');
+    super(
+      `No hay existencia suficiente de «${producto}» al ${dia}. Registre la compra real con fecha del ${dia} o anterior, o un ajuste o conteo con su soporte; si la venta fue un error, anúlela. Nunca cambie la fecha de una compra para que cuadre.`,
+    );
+  }
+}
+
+/** La línea ya no está por descargar: otra persona la descargó o se anuló la venta. */
+export class LineaNoPendiente extends ReglaDeNegocioInfringida {
+  readonly codigo = 'linea_no_pendiente';
+
+  constructor() {
+    super('La línea ya no está por descargar: actualice la bandeja.');
+  }
+}
+
 /** Al anular una venta con mercadería siempre se pregunta si volvió y, si no, por qué (§11.2). */
 export class FaltaSaberSiVolvio extends DatoInvalido {
   readonly codigo = 'falta_saber_si_volvio';

@@ -3,6 +3,8 @@
  * Contabilidad y quien quiera escucharlos. El dinero va en centavos enteros (quetzales). Todos llevan la clase, el inciso
  * fiscal, la ubicación del activo y el período (primer día del mes `aaaa-mm-01`).
  */
+import type { CompraDelCosto, CostoDeEvento, HallazgoDeSalida } from './activos-fijos-puente.contratos.js';
+
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
     /** Se guardaron costos de un activo (alta o suma a uno existente, también en construcción). */
@@ -28,16 +30,9 @@ declare module '../eventos/bus-eventos.js' {
       moduloDeOrigen: string | null;
       /** El id del registro de origen (la plantación…) cuando hay módulo de origen; `null` si no. */
       origenId: string | null;
-      costos: {
-        costoId: string;
-        origen: 'linea_de_compra' | 'manual' | 'saldo_inicial' | 'division' | 'de_otro_modulo' | 'inventario';
-        claseDeCosto: string;
-        documentoDeCompraId: string | null;
-        lineaDeDocumentoId: string | null;
-        montoCentavos: number;
-        aplicaAlLibroFiscal: boolean;
-        noEsEdificacion: boolean;
-      }[];
+      /** Pasaron de otra obra (reclasificación): la compra ya estaba clasificada. */
+      esReclasificacion: boolean;
+      costos: CostoDeEvento[];
     };
     /** Se anuló un costo de un activo. */
     'activos-fijos.costo_anulado': {
@@ -56,6 +51,14 @@ declare module '../eventos/bus-eventos.js' {
       /** El activo estaba en construcción al anular el costo. */
       enConstruccion: boolean;
       tipoDeRegistro: 'activo' | 'bien_de_control' | 'de_terceros';
+      /** Los datos del costo (versión 2), como en `CostoDeEvento`. */
+      compra: CompraDelCosto | null;
+      conceptoDeGastoId: string | null;
+      contrapartida: string | null;
+      clasificacionId: string;
+      esReclasificacion: boolean;
+      /** Con qué evento se halla la partida de su salida (el del costo raíz). */
+      salida: HallazgoDeSalida;
     };
     /** Cambió la matrícula o el catastro de un edificio: la base fiscal se recalcula hacia adelante. */
     'activos-fijos.base_fiscal_cambiada': {
@@ -207,5 +210,3 @@ declare module '../eventos/bus-eventos.js' {
     };
   }
 }
-
-export {};

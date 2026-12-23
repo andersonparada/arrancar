@@ -5,10 +5,11 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import { resumenDePerdida, tituloDePerdida } from '../../composables/perdidas/detalles-de-perdida';
 import type { Perdida } from '../../servicios/perdidas.api';
+import AccionesDelActa from './AccionesDelActa.vue';
 
-/** Las pérdidas como tarjetas (aptas para el celular), con «Anular» a quien puede y mientras la pérdida siga vigente. */
+/** Las pérdidas como tarjetas (aptas para el celular), con su documento escaneado y «Anular» mientras sigan vigentes. */
 defineProps<{ perdidas: Perdida[]; cargando: boolean; hayFiltros: boolean }>();
-const emit = defineEmits<{ anular: [perdida: Perdida] }>();
+const emit = defineEmits<{ anular: [perdida: Perdida]; adjuntar: [perdida: Perdida] }>();
 </script>
 
 <template>
@@ -33,8 +34,9 @@ const emit = defineEmits<{ anular: [perdida: Perdida] }>();
         :insignia="perdida.estado === 'anulada' ? 'Anulada' : undefined"
         sin-editar
       >
-        <template v-if="perdida.estado === 'vigente'" #acciones-extra>
-          <span v-permiso="'cultivos.perdidas.anular'" class="contents">
+        <template v-if="perdida.estado === 'vigente' || perdida.tieneActa" #acciones-extra>
+          <AccionesDelActa :perdida="perdida" @adjuntar="emit('adjuntar', perdida)" />
+          <span v-if="perdida.estado === 'vigente'" v-permiso="'cultivos.perdidas.anular'" class="contents">
             <BotonBase variante="fantasma" pequeno :icono="Ban" @click="emit('anular', perdida)">Anular</BotonBase>
           </span>
         </template>

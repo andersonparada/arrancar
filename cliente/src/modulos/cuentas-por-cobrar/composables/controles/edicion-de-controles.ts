@@ -6,6 +6,12 @@ export const OPCIONES_SIN_EXISTENCIA = {
   descarga_pendiente: 'Dejar vender y descargar después de Inventarios',
 };
 
+export const OPCIONES_DE_LOTE_VENCIDO = {
+  bloquear: 'No dejar vender lotes vencidos',
+  autorizar:
+    'Dejar venderlos con la autorización de otra persona (alimento para animales, reproceso o reciclaje; nunca al público)',
+};
+
 export const OPCIONES_AL_EXCEDER_EL_LIMITE = {
   avisar: 'Solo avisar',
   pedir_permiso: 'Pedir autorización de un encargado',
@@ -26,6 +32,7 @@ export interface EdicionDeControles {
   topeDeGasto: string | number;
   minutosDeBloqueo: string;
   sinExistencia: Controles['sinExistencia'];
+  loteVencido: Controles['loteVencido'];
   alExcederElLimiteDeCredito: Controles['alExcederElLimiteDeCredito'];
   arqueoCiego: Controles['arqueoCiego'];
   toleranciaDeCierre: string | number;

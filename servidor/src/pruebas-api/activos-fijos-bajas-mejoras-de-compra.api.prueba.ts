@@ -27,6 +27,7 @@ async function vehiculoEnUso(): Promise<string> {
   );
   const id = creado.cuerpo.id as string;
   await e.cuenta.propietario.post(`${ACTIVOS}/${id}/costos`, {
+    contrapartida: 'compra_sin_factura',
     claseDeCosto: 'adquisicion',
     fecha: '2026-09-05',
     monto: '250000.00',

@@ -2,6 +2,7 @@ import type { PagoPorAnular } from '../../dominio/anulacion-de-venta.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { LineaCalculada, ProductoParaVender } from '../../dominio/calculo-de-lineas.js';
 import type { ClaseDeCaja } from '../../dominio/caja.js';
+import type { MenusDelDia } from '../../dominio/precio-del-menu.js';
 import type { MotivoAdmitido } from '../../dominio/motivo-y-fecha-de-venta.js';
 import type { PropiedadesDeMedioDePago } from '../../dominio/medio-de-pago.js';
 import type { CausaConcreta, DestinoGuardado, EstadoDeDescarga } from '../../dominio/descarga-de-venta.js';
@@ -14,10 +15,19 @@ export interface LineaParaGuardar extends Omit<LineaCalculada, 'loteId'> {
   descuentoDadoPor: string | null;
   estadoDeDescarga: EstadoDeDescarga;
   costoAlRegistrar: string | null;
+  /** El documento de Inventarios con el que salió; nulo si no ha salido. */
+  documentoDeInventarioId: string | null;
 }
 
 export interface PagoParaGuardar extends PagoCalculado {
   id: string;
+}
+
+/** El lote que se eligió para una línea, salga ya o quede por descargar. */
+export interface LoteParaGuardar {
+  lineaId: string;
+  loteId: string;
+  cantidad: string;
 }
 
 /** Una venta de control lista para guardarse, con sus líneas y sus pagos. */
@@ -58,6 +68,8 @@ export interface VentaParaGuardar {
   documentoDeInventarioId: string | null;
   costoAlRegistrar: string | null;
   lineas: LineaParaGuardar[];
+  /** Los lotes elegidos de lo entregado. */
+  lotes: LoteParaGuardar[];
   pagos: PagoParaGuardar[];
 }
 
@@ -91,6 +103,8 @@ export interface VentaParaAnular {
   /** «CV-000123»; nulo en una formal. */
   numeroImpreso: string | null;
   documentoDeInventarioId: string | null;
+  /** Las líneas que se descargaron después de la venta, cada una con su propia salida. */
+  salidasPosteriores: { lineaId: string; documentoId: string }[];
   /** Cuántas líneas salieron del kardex y cuántas están por descargar. */
   descargas: { hechas: number; pendientes: number };
   /** El estado del turno de la venta; nulo en la caja directa. */
@@ -130,7 +144,7 @@ export interface RepositorioDeVentas {
   /** Anula la venta. Sus pagos dejan de contar, salvo los de un turno cerrado, cuyo cierre no se toca. */
   anular(ventaId: string, datos: DatosDeAnulacion): Promise<void>;
   /** Cierra las descargas de una venta anulada: lo hecho queda `revertida` si volvió; lo pendiente, `no_aplica`. */
-  cerrarDescargas(ventaId: string, datos: { revertirLoHecho: boolean }): Promise<void>;
+  cerrarDescargas(ventaId: string): Promise<void>;
   /** Si la venta ya forma parte de una regularización vigente. */
   estaRegularizada(ventaId: string): Promise<boolean>;
 }
@@ -169,6 +183,8 @@ export interface ConsultasParaVender {
   turnoAbierto(cajaId: string): Promise<string | null>;
   /** Los productos pedidos con sus componentes; los que no existen no vienen. */
   productos(ids: readonly string[]): Promise<ProductoParaVender[]>;
+  /** De esos menús, los activos de esa fecha, con el precio del día de cada producto. */
+  menus(ids: readonly string[], fecha: string): Promise<MenusDelDia>;
   mediosDePago(ids: readonly string[]): Promise<PropiedadesDeMedioDePago[]>;
   /** §3.9: la empresa tiene NIT de contribuyente o historial fiscal. */
   estaInscrita(empresaId: string): Promise<boolean>;

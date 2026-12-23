@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import * as dias from './planilla-dias.soporte.js';
+import { RUTA_DE_PLANILLAS, crearPlanillaDeLaSemana } from './planilla-planillas.soporte.js';
 
 /** PL-DIA-5a: lo que la pantalla recibe al abrir, cuánto cuesta guardar 30 personas y lo que la base no deja hacer. */
 const entorno = usarEntornoApi();
@@ -65,6 +66,32 @@ describe('preparar y medir', () => {
   });
 });
 
+describe('el cálculo de lo anotado en el día', () => {
+  it('mide el mínimo con la actividad de la labor, no con la de la condición de la persona (§4.4)', async () => {
+    const { cuenta, escenario } = de;
+    const persona = de.gente[29]!;
+    const forma = { forma: 'destajo', unidad: 'bulto' };
+    const noAgricola = await dias.crearForma(cuenta, forma, { precio: '2', actividad: 'no_agricola' });
+    const fecha = '2026-03-23';
+    const tarjetas = [dias.tarjeta(noAgricola, [persona], { renglones: [{ persona, cantidad: '10' }] })];
+    const cuadrillaId = await dias.nuevaCuadrilla(cuenta, escenario);
+    const personas = [dias.presente(persona)];
+    await guardar(dias.cuerpoDelDia(escenario, { cuadrillaId, fecha, personas, tarjetas }));
+    const planilla = await crearPlanillaDeLaSemana(cuenta, escenario, 3);
+    const calculo = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/calcular`, {});
+    expect(calculo.estado, JSON.stringify(calculo.cuerpo)).toBeLessThan(300);
+    const recibos = (await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${planilla.id}/recibos`)).cuerpo as Array<{
+      trabajadorId: string;
+      avisos: Array<{ codigo: string; detalle: string; monto?: string }>;
+    }>;
+    const aviso = recibos
+      .find((r) => r.trabajadorId === persona)!
+      .avisos.find((a) => a.codigo === 'complemento_no_pagado' && a.detalle === fecha);
+    // Guatemala en 2026: el jornal de Q130.00 ya pasa del agrícola de su condición (Q124.64), no del no agrícola (Q131.58).
+    expect(aviso?.monto).toBe('1.58');
+  }, 60_000);
+});
+
 describe('la base cuida el día', () => {
   const delDia = async () =>
     (
@@ -88,7 +115,7 @@ describe('la base cuida el día', () => {
     };
     const todo = await rol('Jornadas completo', ['ver', 'repartir', 'anular']);
     const reparte = await rol('Solo reparte', ['repartir']);
-    const archivo = new URL('../modulos/planilla/migraciones/0107_pl_dia_5a_funciones_del_dia.sql', import.meta.url);
+    const archivo = new URL('../modulos/planilla/migraciones/0108_pl_dia_5a_funciones_del_dia.sql', import.meta.url);
     const inserciones = (await readFile(archivo, 'utf8'))
       .split('--> statement-breakpoint')
       .filter((parte) => parte.includes('core.rol_permisos'));

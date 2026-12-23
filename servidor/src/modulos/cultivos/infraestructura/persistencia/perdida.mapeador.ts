@@ -23,6 +23,7 @@ export const mapeadorDePerdida = {
         fila.estado === 'anulada' && fila.fechaDeAnulacion && fila.motivoDeAnulacion
           ? { fecha: fila.fechaDeAnulacion, motivo: fila.motivoDeAnulacion }
           : null,
+      acta: fila.archivoId && fila.archivoSha256 ? { archivoId: fila.archivoId, sha256: fila.archivoSha256 } : null,
     });
   },
 

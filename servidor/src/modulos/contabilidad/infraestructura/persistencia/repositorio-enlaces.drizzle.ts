@@ -13,6 +13,14 @@ export class RepositorioEnlacesDrizzle implements RepositorioEnlaces {
     return fila ? mapeadorDeEnlace.aEntidad(fila) : null;
   }
 
+  async rolesDeLaCuenta(cuentaId: string): Promise<RolDeCuenta[]> {
+    const filas = await transaccionEnCurso()
+      .select({ rol: enlaces.rol })
+      .from(enlaces)
+      .where(eq(enlaces.cuentaId, cuentaId));
+    return filas.map(({ rol }) => rol);
+  }
+
   async buscarParaCambiar(rol: RolDeCuenta, llave: string | null): Promise<Enlace | null> {
     const igualLlave = llave === null ? isNull(enlaces.llave) : eq(enlaces.llave, llave);
     const [fila] = await transaccionEnCurso()

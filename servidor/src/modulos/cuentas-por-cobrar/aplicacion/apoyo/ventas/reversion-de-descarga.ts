@@ -9,6 +9,7 @@ import {
 import { FaltaSaberSiVolvio, UsuarioSinBodegaDeLaCaja } from '../../../dominio/errores-de-descarga.js';
 import type { OrdenesDeReclasificacion } from '../../puertos/puertos-de-reclasificacion.js';
 import { ReclasificacionDeMercaderia, type Reemplazo } from './reclasificacion-de-mercaderia.js';
+import { salidasDeLaVenta, type SalidaDeLaVenta } from './salidas-de-la-venta.js';
 import type { LecturasDeInventarios, OrdenesDeInventarios } from '../../puertos/puertos-de-descarga.js';
 import type { RepositorioDeVentas, VentaParaAnular } from '../../puertos/puertos-de-ventas.js';
 
@@ -73,7 +74,7 @@ export class ReversionDeDescarga {
     const destino = destinoCompleto(pedido.mercaderia);
     if (!destino) throw new FaltaSaberSiVolvio();
     const reemplazo = venta.descargas.hechas > 0 ? await this.sacarDelKardex(pedido, destino) : null;
-    await this.dependencias.ventas.cerrarDescargas(venta.id, { revertirLoHecho: true });
+    await this.dependencias.ventas.cerrarDescargas(venta.id);
     const avisos = [...(reemplazo?.avisos ?? []), ...avisosDeLaMercaderia(destino, venta.descargas)];
     return { avisos, destino, mercaderia: paraLaAuditoria(pedido, destino, reemplazo) };
   }
@@ -86,12 +87,19 @@ export class ReversionDeDescarga {
     return this.reclasificador.reclasificar({ ...pedido, mercaderia: { ...pedido.mercaderia!, ...destino } });
   }
 
+  private async devolverAlKardex(pedido: PedidoDeReversion): Promise<void> {
+    for (const salida of salidasDeLaVenta(pedido.venta)) await this.devolverSalida(pedido, salida);
+  }
+
   /** Anula la salida; con el mes ya cerrado, entra como devolución con fecha de hoy. */
-  private async devolverAlKardex({ operador, venta, motivo, hoy }: PedidoDeReversion): Promise<void> {
+  private async devolverSalida(
+    { operador, motivo, hoy }: PedidoDeReversion,
+    { origenId, documentoId }: SalidaDeLaVenta,
+  ): Promise<void> {
     const { inventarios, ordenes } = this.dependencias;
-    const salida = venta.documentoDeInventarioId ? await inventarios.salida(venta.documentoDeInventarioId) : null;
+    const salida = documentoId ? await inventarios.salida(documentoId) : null;
     if (!salida) throw new UsuarioSinBodegaDeLaCaja();
-    if (await ordenes.anularSalida(operador, { ventaId: venta.id, motivo })) return;
-    await ordenes.devolverSalida(operador, { ventaId: venta.id, fecha: hoy, motivo, renglones: salida.renglones });
+    if (await ordenes.anularSalida(operador, { origenId, motivo })) return;
+    await ordenes.devolverSalida(operador, { origenId, fecha: hoy, motivo, renglones: salida.renglones });
   }
 }

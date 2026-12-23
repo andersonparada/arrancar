@@ -120,9 +120,12 @@ const EFECTO_DE_LA_RECLASIFICACION: Record<CausaQueReclasifica, string> = {
 };
 
 function efectoEnElInventario(venta: Venta, { volvio, causa }: DestinoDeLaMercaderia): string {
+  const salioAlgo = conEstado(venta, 'hecha').length > 0;
+  if (!salioAlgo && (volvio || causa === 'error_de_registro'))
+    return 'Nada ha salido todavía del inventario: la respuesta solo queda anotada.';
   if (volvio) return 'La mercadería vuelve a la existencia (con el mes ya cerrado, como devolución con fecha de hoy).';
   if (causa === 'error_de_registro') return 'La salida se quita del inventario: la mercadería nunca salió.';
-  if (!causa || conEstado(venta, 'hecha').length === 0)
+  if (!causa || !salioAlgo)
     return 'La causa queda anotada; no se registra nada en Inventarios porque la mercadería todavía no había salido.';
   return EFECTO_DE_LA_RECLASIFICACION[causa];
 }

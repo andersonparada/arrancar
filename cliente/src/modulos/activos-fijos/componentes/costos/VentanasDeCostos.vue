@@ -23,6 +23,7 @@ const { costos, anulacion, reclasificacion } = props;
     :errores="costos.errores.value"
     :enviando="costos.enviando.value"
     :es-edificio="esEdificio"
+    :propuesta="costos.propuesta.value"
     @cerrar="costos.ventanaAbierta.value = false"
     @guardar="costos.registrar"
   />

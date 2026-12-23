@@ -162,12 +162,34 @@ describe('precios', () => {
     expect(sinPermiso!.formas[0]!.preciosVigentes).toMatchObject([{ precio: null, vigenteDesde: '2026-12-01' }]);
   });
 
+  it('además del que rige, trae el siguiente precio ya cargado para después', async () => {
+    const { formaId } = await conForma();
+    await agregar(precio(formaId, { precio: '10', vigenteDesde: '2026-12-01' }));
+    await agregar(precio(formaId, { precio: '12', vigenteDesde: '2099-01-01' }));
+    await agregar(precio(formaId, { precio: '14', vigenteDesde: '2099-06-01' }));
+    const [con] = await new ListarLabores(mundo.dependencias).ejecutar(operador, vista);
+    const [sin] = await new ListarLabores(mundo.dependencias).ejecutar(operador, { verPrecios: false });
+
+    expect(con!.formas[0]!.preciosVigentes).toMatchObject([{ precio: '10' }]);
+    expect(con!.formas[0]!.preciosProximos).toMatchObject([{ precio: '12', vigenteDesde: '2099-01-01' }]);
+    expect(sin!.formas[0]!.preciosProximos).toMatchObject([{ precio: null }]);
+  });
+
   it('avisa los que se quedan cortos con el mínimo ya cargado para después', async () => {
     mundo.escenario.minimos = { hoy: '119.21', futuro: { desde: '2027-01-01', diario: '126.36' } };
     const { formaId } = await conForma({ forma: 'dia', unidad: null, usaJornalDeLaPersona: false });
     await agregar(precio(formaId, { precio: '120', vigenteDesde: '2026-12-01' }));
 
     const cortos = await new ListarPreciosQueNoAlcanzan(mundo.dependencias).ejecutar(operador);
-    expect(cortos).toMatchObject([{ precio: '120', minimoDiario: '126.36', desde: '2027-01-01' }]);
+    expect(cortos).toMatchObject([{ precio: '120', minimoDiario: '126.36', porHora: null, desde: '2027-01-01' }]);
+  });
+
+  it('un precio por hora corto trae lo que da en el día y el que haría falta', async () => {
+    mundo.escenario.minimos = { hoy: '126.36' };
+    const { formaId } = await conForma({ forma: 'hora', unidad: null, usaJornalDeLaPersona: false });
+    await agregar(precio(formaId, { precio: '15', vigenteDesde: '2026-12-01' }));
+
+    const cortos = await new ListarPreciosQueNoAlcanzan(mundo.dependencias).ejecutar(operador);
+    expect(cortos).toMatchObject([{ porHora: { horas: 8, enElDia: '120.0000', haceFalta: '15.8000' } }]);
   });
 });

@@ -65,6 +65,7 @@ export interface VentaPreparada {
   calculo: CalculoDeVenta;
   /** Qué hacer con lo que no tenga existencia. */
   sinExistencia: 'bloquear' | 'descarga_pendiente';
+  loteVencido: 'bloquear' | 'autorizar';
   pagos: PagoCalculado[];
   fecha: FechaDeVenta;
   retrofecha: RetrofechaDeVenta | null;

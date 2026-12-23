@@ -1,0 +1,18 @@
+ALTER TABLE "activos_fijos"."costos" ADD COLUMN "concepto_de_gasto_id" uuid;--> statement-breakpoint
+ALTER TABLE "activos_fijos"."costos" ADD COLUMN "contrapartida" text;--> statement-breakpoint
+ALTER TABLE "activos_fijos"."costos" ADD COLUMN "costo_raiz_id" uuid;--> statement-breakpoint
+ALTER TABLE "activos_fijos"."descartes_de_lineas" ADD COLUMN "causa" text;--> statement-breakpoint
+ALTER TABLE "activos_fijos"."descartes_de_lineas" ADD COLUMN "concepto_de_gasto_id" uuid;--> statement-breakpoint
+ALTER TABLE "activos_fijos"."descartes_de_lineas" ADD COLUMN "evento_publicado" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "activos_fijos"."costos" ADD CONSTRAINT "costos_concepto_fk" FOREIGN KEY ("concepto_de_gasto_id","empresa_id") REFERENCES "libro_de_compras"."conceptos_de_gasto"("id","empresa_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "activos_fijos"."costos" ADD CONSTRAINT "costos_raiz_fk" FOREIGN KEY ("costo_raiz_id","empresa_id") REFERENCES "activos_fijos"."costos"("id","empresa_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "activos_fijos"."descartes_de_lineas" ADD CONSTRAINT "descartes_de_lineas_concepto_fk" FOREIGN KEY ("concepto_de_gasto_id","empresa_id") REFERENCES "libro_de_compras"."conceptos_de_gasto"("id","empresa_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "costos_concepto_idx" ON "activos_fijos"."costos" USING btree ("concepto_de_gasto_id") WHERE "activos_fijos"."costos"."concepto_de_gasto_id" is not null;--> statement-breakpoint
+CREATE INDEX "costos_raiz_idx" ON "activos_fijos"."costos" USING btree ("costo_raiz_id") WHERE "activos_fijos"."costos"."costo_raiz_id" is not null;--> statement-breakpoint
+CREATE INDEX "descartes_de_lineas_concepto_idx" ON "activos_fijos"."descartes_de_lineas" USING btree ("concepto_de_gasto_id") WHERE "activos_fijos"."descartes_de_lineas"."concepto_de_gasto_id" is not null;--> statement-breakpoint
+CREATE INDEX "descartes_de_lineas_linea_idx" ON "activos_fijos"."descartes_de_lineas" USING btree ("linea_de_documento_id");--> statement-breakpoint
+ALTER TABLE "activos_fijos"."costos" ADD CONSTRAINT "costos_concepto_segun_origen" CHECK ("activos_fijos"."costos"."concepto_de_gasto_id" is null or "activos_fijos"."costos"."origen" in ('linea_de_compra', 'manual'));--> statement-breakpoint
+ALTER TABLE "activos_fijos"."costos" ADD CONSTRAINT "costos_contrapartida" CHECK ("activos_fijos"."costos"."contrapartida" is null or ("activos_fijos"."costos"."origen" = 'manual' and "activos_fijos"."costos"."contrapartida" in ('importacion', 'planilla_de_obra', 'compra_sin_factura', 'aporte', 'donacion_recibida', 'desmantelamiento', 'otra')));--> statement-breakpoint
+ALTER TABLE "activos_fijos"."costos" ADD CONSTRAINT "costos_raiz_no_es_el_mismo" CHECK ("activos_fijos"."costos"."costo_raiz_id" is null or "activos_fijos"."costos"."costo_raiz_id" <> "activos_fijos"."costos"."id");--> statement-breakpoint
+ALTER TABLE "activos_fijos"."descartes_de_lineas" ADD CONSTRAINT "descartes_de_lineas_causa" CHECK ("activos_fijos"."descartes_de_lineas"."causa" is null or "activos_fijos"."descartes_de_lineas"."causa" in ('saldos_iniciales', 'gasto'));--> statement-breakpoint
+ALTER TABLE "activos_fijos"."descartes_de_lineas" ADD CONSTRAINT "descartes_de_lineas_concepto_segun_causa" CHECK ("activos_fijos"."descartes_de_lineas"."concepto_de_gasto_id" is null or "activos_fijos"."descartes_de_lineas"."causa" is distinct from 'saldos_iniciales');

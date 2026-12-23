@@ -69,6 +69,25 @@ $$;--> statement-breakpoint
 REVOKE EXECUTE ON FUNCTION planilla.personas_del_dia(uuid) FROM PUBLIC;--> statement-breakpoint
 GRANT EXECUTE ON FUNCTION planilla.personas_del_dia(uuid) TO arrancar_app;--> statement-breakpoint
 
+-- La actividad de la labor de cada renglón, para el mínimo del cálculo (§4.4), aunque quien calcula no vea ese día.
+CREATE FUNCTION planilla.actividades_de_las_asistencias(asistencias uuid[])
+RETURNS TABLE (asistencia_id uuid, actividad text)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, planilla, pg_temp
+AS $$
+  SELECT DISTINCT r.asistencia_id, l.actividad
+    FROM planilla.renglones_del_dia r
+    JOIN planilla.tarjetas_del_dia t ON t.id = r.tarjeta_id
+    JOIN planilla.formas_de_labor f ON f.id = t.forma_de_labor_id
+    JOIN planilla.labores l ON l.id = f.labor_id
+   WHERE r.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid
+     AND r.asistencia_id = ANY (asistencias) AND r.vigente;
+$$;--> statement-breakpoint
+REVOKE EXECUTE ON FUNCTION planilla.actividades_de_las_asistencias(uuid[]) FROM PUBLIC;--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION planilla.actividades_de_las_asistencias(uuid[]) TO arrancar_app;--> statement-breakpoint
+
 -- Los borradores viejos se borran cada día (§7.6; lo llama PL-DIA-21).
 CREATE FUNCTION planilla.depurar_borradores_del_dia(dias integer)
 RETURNS integer

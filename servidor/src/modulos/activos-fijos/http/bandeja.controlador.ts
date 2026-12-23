@@ -1,6 +1,9 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { aCentavos } from '../../core/compartido/dominio/centavos.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { CompletarDescarte } from '../aplicacion/casos-uso/bandeja/completar-descarte.js';
+import type { ListarPorCompletar } from '../aplicacion/casos-uso/bandeja/listar-por-completar.js';
+import type { ProponerGastoDeLinea } from '../aplicacion/casos-uso/bandeja/proponer-gasto.js';
 import type { DescartarLinea } from '../aplicacion/casos-uso/bandeja/descartar-linea.js';
 import type { DevolverLineaALaBandeja } from '../aplicacion/casos-uso/bandeja/devolver-linea.js';
 import type { ListarBandeja } from '../aplicacion/casos-uso/bandeja/listar-bandeja.js';
@@ -9,7 +12,9 @@ import type { SolicitudDeCapitalizacion } from '../aplicacion/dto/capitalizacion
 import type {
   CapitalizacionSolicitada,
   DescarteSolicitado,
+  CompletarSolicitado,
   FiltrosDeBandejaSolicitados,
+  ParamsDescarte,
   ParamsLinea,
 } from './bandeja.esquemas-http.js';
 
@@ -18,6 +23,9 @@ export interface CasosDeUsoDeBandeja {
   capitalizar: CapitalizarLineas;
   descartar: DescartarLinea;
   devolver: DevolverLineaALaBandeja;
+  proponerGasto: ProponerGastoDeLinea;
+  porCompletar: ListarPorCompletar;
+  completar: CompletarDescarte;
 }
 
 /** El monto llega como texto con dos decimales y los casos de uso trabajan en centavos enteros. */
@@ -40,7 +48,18 @@ export class BandejaControlador {
   descartar = (solicitud: FastifyRequest<{ Params: ParamsLinea; Body: DescarteSolicitado }>) =>
     this.casosDeUso.descartar.ejecutar(operadorDe(solicitud), {
       lineaId: solicitud.params.lineaId,
-      motivo: solicitud.body.motivo,
+      ...solicitud.body,
+    });
+
+  proponerGasto = (solicitud: FastifyRequest<{ Params: ParamsLinea }>) =>
+    this.casosDeUso.proponerGasto.ejecutar(operadorDe(solicitud), solicitud.params.lineaId);
+
+  porCompletar = (solicitud: FastifyRequest) => this.casosDeUso.porCompletar.ejecutar(operadorDe(solicitud));
+
+  completar = (solicitud: FastifyRequest<{ Params: ParamsDescarte; Body: CompletarSolicitado }>) =>
+    this.casosDeUso.completar.ejecutar(operadorDe(solicitud), {
+      descarteId: solicitud.params.descarteId,
+      ...solicitud.body,
     });
 
   devolver = (solicitud: FastifyRequest<{ Params: ParamsLinea }>) =>

@@ -7,6 +7,7 @@ import {
 import { notasDeContrato } from '../../../dominio/notas-de-contrato.js';
 import type { ContratoDto, FichaDeContratoDto } from '../../dto/contrato.dto.js';
 import type { DependenciasDeContratos } from './dependencias-de-contratos.js';
+import { lotesDelContrato } from './lotes-del-contrato.js';
 
 /** Un contrato terminado o anulado no avisa nada. */
 function avisoDelContrato(contrato: ContratoDto, umbrales: UmbralesDeInscripcion): AvisoDeInscripcion {
@@ -30,7 +31,7 @@ export async function conBanderasDeInscripcion(
 
 /**
  * La ficha del contrato: sus banderas y avisos de inscripción, otro contrato recibido vigente sobre la misma parcela,
- * las notas fijas y el calendario de rentas.
+ * las divisiones que cubre, las notas fijas y el calendario de rentas.
  */
 export async function fichaDelContrato(
   dependencias: DependenciasDeContratos,
@@ -42,10 +43,12 @@ export async function fichaDelContrato(
   const { debeInscribirse, mensajes } = avisoDelContrato(dto, umbrales);
   const traslapes =
     dto.estado === 'vigente' && dto.lado === 'recibido' ? await avisosDeTraslape(dependencias, dto) : [];
+  const lotes = await lotesDelContrato(dependencias, operador, dto);
   return {
     ...dto,
     debeInscribirse,
-    avisos: [...mensajes, ...traslapes],
+    avisos: [...mensajes, ...traslapes, ...lotes.avisos],
+    divisiones: lotes.divisiones,
     notas: notasDeContrato(dto),
     cuotas: await dependencias.consultasDeCuotas.delContrato(contratoId),
   };

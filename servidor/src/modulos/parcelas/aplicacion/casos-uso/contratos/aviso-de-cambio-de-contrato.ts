@@ -2,14 +2,19 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { ContratoQueQuedara } from '../../../../core/contratos/parcelas.contratos.js';
 import type { Contrato } from '../../../dominio/contrato.js';
 import { ultimoDiaDelContrato } from '../../../dominio/vigencia-de-contrato.js';
+import type { ParcelaDelContrato } from '../../../dominio/datos-de-contrato.js';
 import type { ContratoDto, SolicitudDeTerminacion } from '../../dto/contrato.dto.js';
+import { divisionesDelContrato } from './contratos-de-renta-para-cultivos.js';
 import type { DependenciasDeContratos } from './dependencias-de-contratos.js';
+
+type Parcelas = Array<Pick<ParcelaDelContrato, 'parcelaId' | 'superficieM2'>>;
+type DependenciasDelAviso = Pick<DependenciasDeContratos, 'avisos' | 'ramas' | 'reloj'>;
 
 interface CambioAvisado {
   contrato: Contrato;
   cambio: 'terminar' | 'editar';
   /** Las parcelas con que quedará el contrato. */
-  parcelaIds: string[];
+  parcelas: Parcelas;
   nuevaUnidad?: ContratoQueQuedara['nuevaUnidad'];
 }
 
@@ -32,22 +37,18 @@ export function avisarAnulacionDeContrato(
  * @throws ErrorEsperado de un módulo de rubro si no deja la terminación.
  */
 export function terminarYAvisar(
-  dependencias: Pick<DependenciasDeContratos, 'avisos'>,
+  dependencias: DependenciasDelAviso,
   operador: Operador,
-  entrada: { contrato: Contrato; solicitud: SolicitudDeTerminacion; parcelas: Array<{ parcelaId: string }> },
+  entrada: { contrato: Contrato; solicitud: SolicitudDeTerminacion; parcelas: Parcelas },
 ): Promise<void> {
   const { contrato, solicitud, parcelas } = entrada;
   contrato.terminar({ fecha: solicitud.fecha, motivo: solicitud.motivo });
-  return avisarCambioDeContrato(dependencias, operador, {
-    contrato,
-    cambio: 'terminar',
-    parcelaIds: parcelas.map(({ parcelaId }) => parcelaId),
-  });
+  return avisarCambioDeContrato(dependencias, operador, { contrato, cambio: 'terminar', parcelas });
 }
 
 interface EdicionAvisada {
   contrato: Contrato;
-  parcelas: Array<{ parcelaId: string }>;
+  parcelas: Parcelas;
   /** El contrato como estaba antes de la edición. */
   anterior: ContratoDto;
   confirmarMismaUnidad: boolean;
@@ -68,18 +69,13 @@ function unidadPorComparar({ contrato, anterior, confirmarMismaUnidad }: Edicion
  * @returns el motivo que queda en la auditoría cuando quien edita confirmó que la unidad es la misma; si no, nulo.
  */
 export async function avisarEdicionDeContrato(
-  dependencias: Pick<DependenciasDeContratos, 'avisos'>,
+  dependencias: DependenciasDelAviso,
   operador: Operador,
   edicion: EdicionAvisada,
 ): Promise<string | null> {
   const { contrato, parcelas } = edicion;
   const nuevaUnidad = unidadPorComparar(edicion);
-  await avisarCambioDeContrato(dependencias, operador, {
-    contrato,
-    cambio: 'editar',
-    parcelaIds: parcelas.map(({ parcelaId }) => parcelaId),
-    nuevaUnidad,
-  });
+  await avisarCambioDeContrato(dependencias, operador, { contrato, cambio: 'editar', parcelas, nuevaUnidad });
   if (!nuevaUnidad?.confirmada) return null;
   const texto = nuevaUnidad.texto === null ? '' : ` («${nuevaUnidad.texto}»)`;
   return `Se confirmó que la unidad de la renta${texto} es la misma de lo ya devengado.`;
@@ -89,12 +85,14 @@ export async function avisarEdicionDeContrato(
  * Avisa que el contrato, ya con los cambios aplicados en memoria y sin guardar, se va a terminar o editar.
  * @throws ErrorEsperado de un módulo de rubro si no deja el cambio.
  */
-function avisarCambioDeContrato(
-  { avisos }: Pick<DependenciasDeContratos, 'avisos'>,
+async function avisarCambioDeContrato(
+  { avisos, ramas, reloj }: DependenciasDelAviso,
   operador: Operador,
-  { contrato, cambio, parcelaIds, nuevaUnidad = null }: CambioAvisado,
+  { contrato, cambio, parcelas, nuevaUnidad = null }: CambioAvisado,
 ): Promise<void> {
   const c = contrato.instantanea();
+  const parcelaIds = parcelas.map(({ parcelaId }) => parcelaId);
+  const arbol = await ramas.de(parcelaIds, await reloj.hoy(operador));
   return avisos.contratoPorCambiar(operador, {
     contratoId: contrato.id.valor,
     cambio,
@@ -107,6 +105,7 @@ function avisarCambioDeContrato(
       ultimoDia: ultimoDiaDelContrato(c),
       nuevaUnidad,
       parcelaIds,
+      divisiones: divisionesDelContrato(parcelas, arbol),
     },
   });
 }

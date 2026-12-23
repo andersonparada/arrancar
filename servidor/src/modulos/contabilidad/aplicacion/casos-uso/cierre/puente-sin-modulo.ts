@@ -2,11 +2,22 @@ import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { RolDeCuenta } from '../../../../core/contratos/contabilidad.contratos.js';
 import type { HallazgoDeCierre } from '../../../dominio/cierre/revision-de-cierre.js';
 
-/** Los puentes de compras y el módulo que las termina de recibir. */
-export const PUENTES: readonly { rol: RolDeCuenta; modulo: string; nombre: string; avisaEncendido: boolean }[] = [
-  { rol: 'puente_compras_de_inventario', modulo: 'inventarios', nombre: 'Inventarios', avisaEncendido: false },
-  // Activos fijos todavía no informa su puente.
-  { rol: 'puente_compras_de_activos', modulo: 'activos-fijos', nombre: 'Activos fijos', avisaEncendido: true },
+/** Los puentes de compras, el módulo que los termina de recibir y qué hacer si está apagado. */
+export const PUENTES: readonly { rol: RolDeCuenta; modulo: string; nombre: string; siApagado: string }[] = [
+  {
+    rol: 'puente_compras_de_inventario',
+    modulo: 'inventarios',
+    nombre: 'Inventarios',
+    siApagado: 'Pida a soporte que lo active para recibirlas, o reclasifique el saldo con una partida manual.',
+  },
+  {
+    rol: 'puente_compras_de_activos',
+    modulo: 'activos-fijos',
+    nombre: 'Activos fijos',
+    siApagado:
+      'Pida a soporte que lo active y, en «Por capitalizar», capitalice o descarte cada compra; si no lo usará, reclasifique el saldo ' +
+      'con una partida manual.',
+  },
 ];
 
 export interface SaldoDePuente {
@@ -16,23 +27,20 @@ export interface SaldoDePuente {
   saldoCentavos: number;
 }
 
-const MOTIVOS = {
-  apagado: (nombre: string) =>
-    `el módulo ${nombre} está apagado. Pida a soporte que lo active para recibirlas, o reclasifique el saldo con una partida manual.`,
-  encendido: (nombre: string) =>
-    `el módulo ${nombre} todavía no las informa. Revise o reclasifique el saldo con una partida manual.`,
-};
-
-/** El saldo de un puente que ningún módulo informó (decisión 5). No bloquea el cierre. */
+/**
+ * El saldo de un puente cuyo módulo está apagado (decisión 5): pide motivo. Encendido, el módulo informa su puente y la
+ * cuadratura dice la diferencia.
+ */
 export function hallazgoDePuenteSinModulo(saldo: SaldoDePuente): HallazgoDeCierre[] {
   const { puente, encendido, cuenta, saldoCentavos } = saldo;
-  if (saldoCentavos === 0 || (encendido && !puente.avisaEncendido)) return [];
-  const motivo = MOTIVOS[encendido ? 'encendido' : 'apagado'](puente.nombre);
+  if (saldoCentavos === 0 || encendido) return [];
   return [
     {
       codigo: 'puente_sin_modulo',
-      nivel: encendido ? 'aviso' : 'pide_motivo',
-      mensaje: `La cuenta ${cuenta} tiene Q${deCentavos(saldoCentavos)} de compras que nadie terminó de recibir y ${motivo}`,
+      nivel: 'pide_motivo',
+      mensaje:
+        `La cuenta ${cuenta} tiene Q${deCentavos(saldoCentavos)} de compras que nadie terminó de recibir y ` +
+        `el módulo ${puente.nombre} está apagado. ${puente.siApagado}`,
     },
   ];
 }

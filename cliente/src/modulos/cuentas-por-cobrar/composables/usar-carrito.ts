@@ -25,10 +25,8 @@ export function usarCarrito() {
     totales,
     problema,
     unidades,
-    agregar: (producto: ProductoDelMostrador) => {
-      const precioEnCentavos = aCentavos(producto.precio) ?? 0;
-      lineas.value = agregarAlCarrito(lineas.value, { id: producto.id, nombre: producto.nombre, precioEnCentavos });
-    },
+    agregar: ({ id, nombre, precio, menuId }: ProductoDelMostrador) =>
+      (lineas.value = agregarAlCarrito(lineas.value, { id, nombre, menuId, precioEnCentavos: aCentavos(precio) ?? 0 })),
     sumar: (productoId: string, delta: number) => (lineas.value = sumarCantidad(lineas.value, productoId, delta)),
     cambiarCantidad: (productoId: string, cantidad: string) =>
       (lineas.value = ponerCantidad(lineas.value, productoId, cantidad)),

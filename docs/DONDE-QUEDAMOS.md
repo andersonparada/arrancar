@@ -114,7 +114,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
 - **En marcha (2026-12-23, 08:20): una sola tanda, `herramientas/arrancar-tanda-2026-12-23s.js`** (flujo `wf_b1f4f159-003`, estado en `estado-2026-12-23.json`). Continúa lo que
   cortó el límite semanal de uso a las 02:40; lo que estaba sin confirmar quedó en commits «WIP a media corrección» de cada rama:
   - Se corrigen y revisan: PL-8g, VCJ-8, VCJ-6, CXC-5, VCJ-4j, CXC-7, CXC-1s, PL-CU, AB-8 y AUD-1. Solo se revisan: CU-CT-c, CU-5de y CT-ORI-f. Se termina QA-R2.
-  - Se programan: INV-5d e INV-SF (diseño ya validado), CT-ORI-g y luego AF-3d, LV-9, CP-FI y R-6; y, al aprobarse su anterior, PL-10d, VCJ-7, CXC-8, CU-7h y CU-AR.
+  - Se programan: INV-5d e INV-SF (diseño ya validado), AF-3d (CT-ORI-g ya está hecho), LV-9, CP-FI y R-6; y, al aprobarse su anterior, PL-10d, VCJ-7, CXC-8, CU-7h y CU-AR.
   - Se corrige y valida el diseño de CXC-4d, CU-5g y CU-9d; este último se programa enseguida.
   - **En `main` (2026-12-23, suite s44: servidor 2,526 archivos / 20,926 pruebas, cliente 865 / 6,198, generador 6 / 55; la de rendimiento de pagos no
     alcanzó a sembrar en 2 minutos y pasó sola; ya se arregló, de 140 a 39 s):** CXC-7 (reportes de cartera; Ventas y cobros `0019`) y PL-8g parte A (anticipos, entregas y reintegros de Planilla; Planilla `0084` a
@@ -177,6 +177,10 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   salen juntos a producción.
 - **Después:** CXC-3b-R (tras VCJ-8), VCJ-9, VCJ-11 a VCJ-15, CT-INV-c, PL-8b, las filas PL-8f-*, PL-FTa, PL-0c con PL-JC, PL-11 y PL-GA, CU-9c y las pruebas en el navegador
   (CU-QA, CT-QA, PL-QA, VC-QA y VCJ-QA).
+- **De la revisión de CXC-8 (2026-12-23), entran en lo que se termina antes de la demo:** **CXC-3b-R** (los movimientos sobre un
+  saldo reabierto cuentan desde el día en que caben; da cifras malas) y **ARC-1** (nuevo, core: firma de la imagen antes de sharp,
+  por el SVG que agota la memoria; obligatorio antes del primer cliente). Detalle en `diseno-ventas-y-caja.md`, «revisión de CXC-8
+  y CXC-8c».
 - **Rumbo a la demo (el dueño, 2026-12-23):** «si no queda nada mas por terminar pasamos a la demo, si no terminemos los procesos por favor»; la quiere para finca, comercio y oficina
   contable. **Decidido (2026-12-23): la primera demo no espera a cables y pantes.** Estimado: del **2 al 4 de enero** la primera; cables y pantes, del 5 al 7. Primero se cierran **44 pasos**: los 34 que quedan de «Obligatorio antes del primer cliente» y 10 en marcha (VCJ-8, VCJ-6, CXC-5, CXC-8, CXC-7, CXC-1s, PL-CU, CU-5de, CU-7h y
   CU-AR). El estimado del 30 de diciembre **ya no vale** (lo sabe el dueño): entraron PL-DIA, los
@@ -219,7 +223,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     cerrada (C-1, requisito de PL-DIA); cierre por año en banano y plátano (C-2); notas del reporte por parcela (C-3).
 - **La suite en enero de 2027:** varias pruebas usan fechas fijas de 2026 junto con la fecha de hoy. Antes del 31 de diciembre hay que correr la suite con el reloj en enero y corregir las
   que fallen (una ya se corrigió al unir VCJ-4j).
-- **Obligatorio antes del primer cliente:** SOP-1 (soporte solo consulta y configura en lo que mueve dinero; VCJ-8, punto 33. Con el inventario de `seguridad` se le pregunta al dueño si soporte deja de autorizar en Cuentas por pagar), LV-9 (mes en que se resta la retención de IVA; hecho el 2026-12-23, servidor y pantallas, falta unirlo), VCJ-4j, VCJ-7 (reporte «Cobrado sin caja ni banco»), CXC-3e (el dinero de contado sin caja no sale en «Valores por depositar» ni se deposita; hallado al diseñar CXC-4d), CXC-4d, CXC-4e, CXC-4g (dar salida al dinero guardado; clientes sin Bancos), CXC-3f (cobro directo en «Cobrar»), CXC-6d («Otro cargo» es una deuda sin factura, y el punto 28 de VCJ-8: mover la fecha de inicio con ventas fiadas con saldo), CP-FI (Cuentas por pagar: que mover la fecha de inicio no deje pagos, notas aplicadas o ajustes de un saldo inicial antes de la fecha nueva), AB-8, R-6 (núcleo: que un tipo temporal no pueda correr código como el dueño de la base; `diseno-rls-de-core.md`), CT-ORI-f, CT-ORI-g, CT-ORI-h, CT-ORI-i, CT-ORI-k (la nota de una compra anterior rebaja el gasto), QA-R2, PL-8g (parte A), PL-8b, PL-8f-B, PL-10d y CXC-5d; el nombre del cliente y de
+- **Obligatorio antes del primer cliente:** VCJ-6b (vender y entregar de varios lotes en una línea; antes del primero que venda artículos con lotes), CXC-FE (fechas improbables en saldos iniciales y ventas; después de la demo y fuera de la lista que se cierra antes de ella), SOP-1 (soporte solo consulta y configura en lo que mueve dinero; VCJ-8, punto 33. Con el inventario de `seguridad` se le pregunta al dueño si soporte deja de autorizar en Cuentas por pagar), LV-9 (mes en que se resta la retención de IVA; hecho el 2026-12-23, servidor y pantallas, falta unirlo), VCJ-4j, VCJ-7 (reporte «Cobrado sin caja ni banco»), CXC-3e (el dinero de contado sin caja no sale en «Valores por depositar» ni se deposita; hallado al diseñar CXC-4d), CXC-4d, CXC-4e, CXC-4g (dar salida al dinero guardado; clientes sin Bancos), CXC-3f (cobro directo en «Cobrar»), CXC-6d («Otro cargo» es una deuda sin factura, y el punto 28 de VCJ-8: mover la fecha de inicio con ventas fiadas con saldo), CP-FI (Cuentas por pagar: que mover la fecha de inicio no deje pagos, notas aplicadas o ajustes de un saldo inicial antes de la fecha nueva), AB-8, R-6 (núcleo: que un tipo temporal no pueda correr código como el dueño de la base; `diseno-rls-de-core.md`), CT-ORI-f, CT-ORI-g, CT-ORI-h, CT-ORI-i, CT-ORI-k (la nota de una compra anterior rebaja el gasto), QA-R2, PL-8g (parte A), PL-8b, PL-8f-B, PL-10d y CXC-5d; el nombre del cliente y de
   quien recibió guardados en el recibo (CXC-3b-R). Antes del primero que reciba cheques en caja o mostrador, CXC-5v. Antes del primero que use Activos fijos, AF-3d y AF-3e; Inventarios, INV-5d, INV-5dc (INV-SF e INV-SFc, soporte y factura del faltante, hechos el 2026-12-23 en su rama, ya con integración unida y las correcciones de la revisión; de INV-SF quedan las citas de ley de las salidas especiales y la marca de una donación entre familiares, de VCJ-4j) y que aprobar un ajuste reciba la versión que se vio y responda 409 si cambió (B-1 de INV-SF, sin paso todavía); Inventarios con Activos fijos, INV-OBR (costo de una obra en uso); INV-5d e INV-5dc (juntos a producción), INV-5e (nota de crédito sobre mercadería del saldo inicial o un flete repartido), INV-5f (descartar el resto de una línea), lo que queda de INV-SF; Inventarios con Activos fijos y Contabilidad, CT-ORI-j; Cultivos, CU-5f, CU-5g, CU-5gc, CU-9d, CU-9c, INV-5d e INV-5dc; Caja chica, AUD-1b (motivo obligatorio al cambiar el tope de un fondo); del primero con historia, el paso de Cuentas por pagar, todavía sin clave, para que «Cuenta de apertura» acepte una factura del Libro anterior al inicio y ya pagada (`diseno-inventarios.md`, respuesta de INV-5d, punto 7); de cada módulo, el motivo al cambiar sus variables de control (AUD-1 y CXC-3b-R; tabla del visto bueno en `diseno-ventas-y-caja.md`); y con
   Cultivos, Inventarios y Contabilidad, también CU-CT-c. Antes de la primera que cobre con tarjeta y esté en el régimen general del IVA, CXC-5t (hasta entonces su IVA por pagar sale en Arrancar más alto que el real; en la demo de comercio, o se dice que la retención de IVA de una venta con tarjeta todavía no se anota, o no se muestra esa declaración).
   Cultivos, Inventarios y Contabilidad, también CU-CT-c. De core, antes del primer cliente y sin paso todavía: borrar los documentos subidos y nunca ligados (7 días por
@@ -244,13 +248,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     de `parte-del-iva.ts` con muchas partes mínimas; pruebas de «Deterioro del cierre» en 0.00 y de volver a cerrar con fecha anterior;
     `deterioro_de_produccion_agricola` como tarea explícita de CU-CT-c.
   - Navegador (pruebas-qa): hoja de costo con la columna nueva, y enlaces en celular y modo oscuro.
-- **Menor de VCJ-4i (lo recoge VCJ-6):**
-  - Servidor: un `loteId` enviado en un servicio, un bien sin existencia o un combo se ignora en silencio (`calculo-de-lineas.ts`); conviene rechazarlo.
-    `lotesDe` recorre todos los lotes por cada artículo (`existencias-del-mostrador.drizzle.ts`).
-  - Pantallas: las existencias del mostrador se calculan con punto flotante (0.1 × 3 > 0.3 da un «No alcanza» falso); con merma o salida especial, el
-    aviso al anular dice «figurará en Inventarios como salida» aunque nada salió; no se pueden vender dos lotes del mismo artículo en una venta; con más
-    de 500 productos, «Vender sin control» queda apagado hasta desmarcar uno por uno; falta la prueba de la respuesta de otra caja y del producto bloqueado.
-  - Sin paso que los recoja en §24.5: el aviso `usuario_sin_bodega_de_la_caja` al asignar una caja y la ruta del mostrador con solo `ventas.crear`.
+- **Menor de VCJ-4i:** recogido en VCJ-6 (2026-12-23). Vender dos lotes del mismo artículo en una venta quedó en **VCJ-6b**.
 - **Menor de CXC-3b (paso nuevo CXC-3b-R, cuando VCJ-8 esté en `main`; toca los mismos archivos):**
   - Si el primer envío de un pago quedó sin respuesta y el reintento recibe 401 o 403, la pantalla se desbloquea aunque el pago pudo entrar
     (`usar-envio-del-pago.ts`). Es lo más importante de la lista.
@@ -319,15 +317,9 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     `Movimiento` quedó encima de `LigaDeMovimiento` (`movimientos.api.ts` del cliente).
   - Medir el reporte grande de movimientos: la pregunta va a todos los módulos y Cultivos consulta una vez por movimiento.
   - Navegador: tarjeta de la nota, «Sin clasificar», lote de cheques caducos, ficha del pago con nota conciliada y quitar la marca, a 390 px y en modo oscuro.
-- **Menor de CT-ORI-d (lo recoge CT-ORI-g):**
-  - `avisoDeCostosPosteriores` (`saldos-de-apertura.ts`) dice «Ese costo no está en la apertura» también cuando viene de una compra marcada y anterior al
-    inicio, que sí está en «Compras de activos por capitalizar»: el contador podría sumarlo dos veces.
-  - El aviso al devolver una línea solo mira el descarte vigente: descartada, devuelta, descartada y devuelta otra vez ya no avisa. Y una nota de crédito sin
-    marca muestra «por eso su costo no está en la puente», aunque nunca iba a estar.
-  - `puente-sin-modulo.ts`: con Activos fijos encendido, el cierre mensual invita a reclasificar a mano lo que la apertura dejó en la puente. Debe pedir
-    primero capitalizar o descartar en «Por capitalizar».
-  - El caso 18 (otra empresa de la misma cuenta) no tiene prueba propia. Libro de compras: el texto que explica la anulación en FEL omite la vía
-    extemporánea (`textos-de-documentos.ts` del cliente), tras el cotejo de `contador-guatemala`.
+- **CT-ORI-g hecho (2026-12-23), servidor y pantallas.** Ver «CT-ORI-g: servidor programado» y «CT-ORI-g: pantallas programadas» en
+  `diseno-contabilidad.md`. Falta probarlo en el navegador (390 px y modo oscuro). Corregidos los hallazgos de la revisión con C-8 (se rechaza), A-1 y A-2; el aviso
+  «Se puede aplicar a un activo desde…» queda para AF-3d.
 - **Menor de CT-INV-b, CT-ORI-c y CT-ORI-e:**
   - Inventarios: completar el soporte de una línea antigua sin `movimientoId` daría un 500 (`soporte-posterior.consultas.ts`; solo datos previos).
   - Contabilidad: un flete en espera por `obra_en_uso` que se anula deja dos hechos en error (anotarlo en §CT-INV-b.8); `contarHechosConAviso` cuenta

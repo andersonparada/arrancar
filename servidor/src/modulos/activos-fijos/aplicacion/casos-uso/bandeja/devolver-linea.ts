@@ -1,52 +1,59 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { AVISO_DE_DEVOLUCION_FUERA_DE_LA_PUENTE, quedoFueraDeLaPuente } from '../../../dominio/descarte.js';
 import { DescarteNoVigente } from '../../../dominio/errores-de-costo.js';
 import type { DescarteDto } from '../../dto/bandeja.dto.js';
 import type { LineaConReferencia } from '../../puertos/lineas-del-libro.js';
 import type { DescarteDeLinea } from '../../puertos/repositorio-descartes.js';
 import { lineaParaAuditoria } from './descartar-linea.js';
 import type { DependenciasDeBandeja } from './dependencias-de-bandeja.js';
+import { eventoDeDevolucion } from './eventos-de-salidas.js';
 
 export class DevolverLineaALaBandeja {
   constructor(private readonly dependencias: DependenciasDeBandeja) {}
 
   /**
    * Devuelve a la bandeja una línea descartada; el descarte queda como historia (con quien lo devolvió) y la acción en
-   * la auditoría (`devolver`) con la línea y el motivo del descarte. Avisa si la línea quedó fuera de la puente de
-   * compras de activos que armó la apertura.
+   * la auditoría (`devolver`) con la línea y lo que decía el descarte. Publica `linea_devuelta` si su salida había
+   * llegado a Contabilidad.
    * @throws DescarteNoVigente si la línea no está descartada.
    */
   ejecutar(operador: Operador, lineaId: string): Promise<DescarteDto> {
-    const { unidadDeTrabajo, costos, lineas, descartes, auditoria } = this.dependencias;
+    const { unidadDeTrabajo, costos, lineas, descartes } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await costos.bloquearLineas([lineaId]);
       const descarte = await descartes.vigente(lineaId);
       const [linea] = await lineas.buscar([lineaId]);
       if (!descarte || !linea) throw new DescarteNoVigente('La línea no está descartada.');
       await descartes.devolver(descarte.id, operador.usuarioId, new Date());
-      await auditoria.registrar({
-        recurso: 'activos-fijos.bandeja',
-        registroId: lineaId,
-        accion: 'devolver',
-        anterior: { ...lineaParaAuditoria(linea), motivoDelDescarte: descarte.motivo },
-      });
-      return { lineaId, avisos: await this.avisos(operador, { descarte, linea }) };
+      await this.dejarRastro({ descarte, linea });
+      if (descarte.eventoPublicado) await this.publicar(operador, { descarte, linea });
+      return { lineaId, avisos: [] };
     });
   }
 
-  private async avisos(
-    operador: Operador,
-    { descarte, linea }: { descarte: DescarteDeLinea; linea: LineaConReferencia },
-  ): Promise<string[]> {
-    const { inicioContable, cargaInicial } = this.dependencias;
-    const inicio = await inicioContable.obtener(operador);
-    if (!inicio) return [];
-    const { fechaDeInicio } = await cargaInicial.obtener(operador);
-    const fueraDeLaPuente = quedoFueraDeLaPuente({
-      descartadaEn: descarte.descartadaEn,
-      inicio,
-      fechaDeEfecto: fechaDeInicio && fechaDeInicio > linea.fechaEmision ? fechaDeInicio : linea.fechaEmision,
+  private async dejarRastro({ descarte, linea }: Devolucion): Promise<void> {
+    const { auditoria, conceptos } = this.dependencias;
+    const concepto = descarte.conceptoDeGastoId ? await conceptos.nombre(descarte.conceptoDeGastoId) : null;
+    await auditoria.registrar({
+      recurso: 'activos-fijos.bandeja',
+      registroId: linea.lineaId,
+      accion: 'devolver',
+      anterior: {
+        ...lineaParaAuditoria(linea),
+        motivoDelDescarte: descarte.motivo,
+        causa: descarte.causa,
+        conceptoDeGasto: concepto,
+      },
     });
-    return fueraDeLaPuente ? [AVISO_DE_DEVOLUCION_FUERA_DE_LA_PUENTE] : [];
   }
+
+  private async publicar({ empresaId, ...operador }: Operador, { descarte, linea }: Devolucion): Promise<void> {
+    const { publicadorEventos, reloj } = this.dependencias;
+    const fecha = await reloj.hoy({ empresaId, ...operador });
+    await publicadorEventos.publicar([eventoDeDevolucion({ empresaId, descarteId: descarte.id, fecha, linea })]);
+  }
+}
+
+interface Devolucion {
+  descarte: DescarteDeLinea;
+  linea: LineaConReferencia;
 }

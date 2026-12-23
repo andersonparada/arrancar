@@ -14,6 +14,11 @@ export interface ControlesDeVentas {
   topeDeGasto: string;
   minutosDeBloqueo: number;
   sinExistencia: 'bloquear' | 'descarga_pendiente';
+  /**
+   * Vender producto vencido al público está prohibido: `autorizar` es solo para venderlo como alimento para animales,
+   * para reproceso o para reciclaje. Botarlo o usarlo en la empresa va en Inventarios.
+   */
+  loteVencido: 'bloquear' | 'autorizar';
   alExcederElLimiteDeCredito: 'avisar' | 'pedir_permiso' | 'bloquear';
   arqueoCiego: 'segun_usuarios' | 'siempre' | 'nunca';
   /** Diferencia de caja que se acepta sin pedir motivo; máximo Q100. */
@@ -27,6 +32,7 @@ export const CLAVES_DE_CONTROLES = {
   topeDeGasto: 'cuentas-por-cobrar.movimientos.tope_de_gasto',
   minutosDeBloqueo: 'cuentas-por-cobrar.mostrador.minutos_de_bloqueo',
   sinExistencia: 'cuentas-por-cobrar.inventario.sin_existencia',
+  loteVencido: 'cuentas-por-cobrar.inventario.lote_vencido',
   alExcederElLimiteDeCredito: 'cuentas-por-cobrar.credito.al_exceder_limite',
   arqueoCiego: 'cuentas-por-cobrar.cierre.arqueo_ciego',
   toleranciaDeCierre: 'cuentas-por-cobrar.cierre.tolerancia',

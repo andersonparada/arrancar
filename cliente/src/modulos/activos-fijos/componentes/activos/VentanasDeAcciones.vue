@@ -47,6 +47,7 @@ const {
     :errores="mejoras.errores.value"
     :enviando="mejoras.enviando.value"
     :es-edificio="esEdificio"
+    :propone-procedencia="mejoras.proponeProcedencia.value"
     @cerrar="mejoras.ventanaAbierta.value = false"
     @guardar="mejoras.registrar"
     @agregar="mejoras.agregarRenglon"

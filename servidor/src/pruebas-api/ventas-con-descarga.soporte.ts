@@ -4,6 +4,7 @@ import {
   type DestinoDeLaMercaderia,
 } from '../modulos/cuentas-por-cobrar/dominio/descarga-de-venta.js';
 import {
+  AUTORIZACIONES,
   autorizarVenta,
   CAJAS,
   P,
@@ -15,6 +16,7 @@ import {
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import type { EntornoApi } from './soporte/entorno-api.js';
+import { CONTRASENA_DE_PRUEBA } from './soporte/escenarios.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 import { crearArticulo, crearBodega, entrada } from './soporte/escenario-de-kardex.js';
 import { crearReferencias, type ReferenciasDeArticulo } from './inventarios.soporte.js';
@@ -144,6 +146,21 @@ export async function anular(
   return quien.post(`${VENTAS}/${venta.id}/anular`, { motivo: 'Se cobró mal', autorizacionId, mercaderia });
 }
 
+/** Pide a la encargada que autorice sacar un lote vencido: el servidor calcula la huella y el monto. */
+export async function autorizarVencido(
+  e: EscenarioConDescarga,
+  vencidos: Record<string, unknown>,
+  { quien = e.vendedor, cajaId = e.cajaId }: { quien?: ClienteApi; cajaId?: string } = {},
+) {
+  return quien.post(AUTORIZACIONES, {
+    cajaId,
+    accion: 'vender_lote_vencido',
+    usuario: e.usuarioDelEncargado,
+    contrasena: CONTRASENA_DE_PRUEBA,
+    monto: null,
+    vencidos,
+  });
+}
 /** Permisos directos de la cuenta, para quien anula o autoriza una venta con merma o salida especial. */
 export const darPermiso = (e: EscenarioConDescarga, usuarioId: string, permiso: string) =>
   comoPropietario('insert into core.usuario_permisos (cuenta_id, usuario_id, permiso) values ($1, $2, $3)', [
@@ -165,7 +182,8 @@ export const anuladasConSalidaVigente = (empresaId: string) =>
     `select v.id, d.numero from cuentas_por_cobrar.ventas v
        join inventarios.documentos d
          on d.empresa_id = v.empresa_id and d.clase = 'salida_por_venta' and d.estado = 'vigente'
-        and d.modulo_de_origen = 'cuentas-por-cobrar' and d.documento_de_origen_id = v.id
+        and d.modulo_de_origen = 'cuentas-por-cobrar' and (d.documento_de_origen_id = v.id or d.documento_de_origen_id in
+              (select l.id from cuentas_por_cobrar.lineas_de_venta l where l.venta_id = v.id))
       where v.empresa_id = $1 and v.estado = 'anulada' and exists (
         select 1 from inventarios.movimientos m
          where m.documento_id = d.id and m.vigente and m.tipo = 'salida'

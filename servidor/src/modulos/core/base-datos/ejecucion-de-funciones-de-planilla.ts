@@ -1,5 +1,6 @@
 /** Funciones `security definer` de Planilla; la regla para agregar una está en `ejecucion-de-funciones.ts`. */
 export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
+  'planilla.actividades_de_las_asistencias(uuid[])',
   'planilla.aplicado_en_el_mes(uuid,uuid[],date,date)',
   'planilla.cadena_para_finiquito(uuid[])',
   'planilla.causa_de_lo_cerrado_despues_de(uuid)',

@@ -16,10 +16,13 @@ export interface DependenciasDeApertura extends Pick<
   | 'inicios'
   | 'hechos'
   | 'enlaces'
+  | 'pendientes'
 > {
   saldos: SaldosDeLosModulos;
   apertura: ConsultasDeApertura;
   modulosApagados: ModulosApagados;
+  /** Vuelve a contabilizar las salidas de la puente que un rearme dejó pendientes (`ReprocesarClasificaciones`). */
+  clasificaciones: { ejecutar(operador: Operador): Promise<void> };
 }
 
 /**

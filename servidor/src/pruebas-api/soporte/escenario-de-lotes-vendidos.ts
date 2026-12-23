@@ -78,10 +78,10 @@ async function venderDelLote(base: Pick<EscenarioDeLotes, 'ventas' | 'operador' 
     salida.documentoId,
     ventaId,
   ]);
-  await comoPropietario('update cuentas_por_cobrar.lineas_de_venta set articulo_id = $1 where venta_id = $2', [
-    maizId,
-    ventaId,
-  ]);
+  await comoPropietario(
+    'update cuentas_por_cobrar.lineas_de_venta set articulo_id = $1, documento_de_inventario_id = $2 where venta_id = $3',
+    [maizId, salida.documentoId, ventaId],
+  );
   return { ventaId, salida: { documentoId: salida.documentoId, movimientoId: salida.porLinea[0]!.movimientoId } };
 }
 

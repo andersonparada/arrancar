@@ -13,6 +13,7 @@ import {
 import { proponerConceptoDeIntereses } from './notas-de-debito';
 import { llevaFacturaAfectada } from './tipos-de-documento-sat';
 import { usarDestinoDeLaRuta } from './usar-destino-de-la-ruta';
+import { usarMarcaDeLaNota } from './usar-marca-de-la-nota';
 import type { SaltosDeLaPrecarga } from './usar-precarga-desde-dte';
 
 interface Datos {
@@ -143,6 +144,7 @@ export function usarProveedorDelDocumento(datos: Datos) {
   const { edicion, destinos, conceptos, nitDeLaEmpresa } = datos;
   const facturas = usarFacturasDeLaNota(edicion);
   elegirElUnicoDestino(edicion, destinos);
+  usarMarcaDeLaNota(edicion, conceptos);
   proponerElGastoFinanciero(edicion, conceptos);
   vigilarElProveedor({ ...datos, destinoFijo: usarDestinoDeLaRuta(edicion, destinos) }, facturas);
   vigilarElTipo(datos, facturas);

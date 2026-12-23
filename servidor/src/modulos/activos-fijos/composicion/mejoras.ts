@@ -6,6 +6,9 @@ import { RegistrarMejora } from '../aplicacion/casos-uso/mejoras/registrar-mejor
 import { RevisarEstimacion } from '../aplicacion/casos-uso/mejoras/revisar-estimacion.js';
 import { MejorasControlador } from '../http/mejoras.controlador.js';
 import { rutasMejoras } from '../http/mejoras.rutas.js';
+import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
+import { FechaDeInicioContableEnMediador } from '../infraestructura/fecha-de-inicio-contable-en-mediador.js';
+import { PreferenciasDeSalidasEnConfiguracion } from '../infraestructura/preferencias-de-salidas-en-configuracion.js';
 import { CierresDrizzle } from '../infraestructura/persistencia/cierres.drizzle.js';
 import { ConsultasActivosDrizzle } from '../infraestructura/persistencia/consultas-activos.drizzle.js';
 import { ConsultasMejorasDrizzle } from '../infraestructura/persistencia/consultas-mejoras.drizzle.js';
@@ -39,6 +42,9 @@ function dependenciasDeMejoras() {
     mejoras: new RepositorioMejorasDrizzle(),
     consultasDeMejoras: new ConsultasMejorasDrizzle(),
     lineas: new LineasDelLibroDrizzle(),
+    cargaInicial: new CargaInicialEnMediador(),
+    inicioContable: new FechaDeInicioContableEnMediador(),
+    preferencias: new PreferenciasDeSalidasEnConfiguracion(),
   };
 }
 

@@ -1,3 +1,4 @@
+import { avisoDePorDescargar } from './aviso-de-por-descargar.js';
 import type { FilaDeReporte } from '../dto/reporte.dto.js';
 import { leyendaDeBodegas, sinRazonesParciales } from './cifras-por-bodega.js';
 import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
@@ -87,8 +88,10 @@ export const salidasSinDocumento: DefinicionDeReporte = {
   async leer({ consultas }, { filtro, vista }) {
     const permitido = vista.ventas === 'permitido';
     const sinRegularizar = permitido ? await consultas.ventasDeControlSinRegularizar(filtro) : [];
+    const pendientes = permitido ? await consultas.ventasPorDescargar(filtro) : null;
     return {
       filas: await consultas.salidasSinDocumento(filtro),
+      notas: avisoDePorDescargar(pendientes),
       secciones: vista.ventas === 'modulo_apagado' ? [] : [seccionDeVentasDeControl(sinRegularizar, permitido)],
     };
   },

@@ -27,6 +27,7 @@ async function bienDeControl(monto: string | null = '800.00'): Promise<string> {
   expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
   if (monto) {
     const costo = await cuenta.propietario.post(`${ACTIVOS}/${creado.cuerpo.id}/costos`, {
+      contrapartida: 'compra_sin_factura',
       claseDeCosto: 'adquisicion',
       fecha: '2026-09-05',
       monto,
@@ -139,6 +140,7 @@ describe('el costo fiscal que escribe el contador', () => {
       datosDeActivo(vehiculosId, { fechaDeAdquisicion: '2026-09-01' }),
     );
     await cuenta.propietario.post(`${ACTIVOS}/${creado.cuerpo.id}/costos`, {
+      contrapartida: 'compra_sin_factura',
       claseDeCosto: 'adquisicion',
       fecha: '2026-09-05',
       monto: '250000.00',

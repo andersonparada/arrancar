@@ -26,7 +26,7 @@ export function usarMejorasDeActivo(activo: ActivoDeMejoras, alCambiar: () => Pr
     await Promise.all([cargar(), alCambiar()]);
   };
   const formulario = usarFormulario();
-  const ventana = usarEdicionDeMejora(formulario.errores);
+  const ventana = usarEdicionDeMejora(activo.activoId, formulario.errores);
   const contexto = { ...activo, ...ventana, errores: formulario.errores };
   const registro = usarRegistroDeMejora(contexto, formulario.enviar, refrescar);
   const anulacion = usarAnulacionDeMejora(formulario, refrescar);

@@ -1,3 +1,4 @@
+import type { MarcaDeLineaDeFactura } from '../dominio/marca-de-la-nota.js';
 import type { LineasGuardadas } from '../dominio/datos-del-evento-de-registro.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import type { DocumentoParaDestino } from '../../core/contratos/libro-de-compras.contratos.js';
@@ -61,6 +62,12 @@ export class ConsultasDeDocumentosEnMemoria implements ConsultasDeDocumentos {
   /** El documento anulado con la misma FEL que ya retuvo algo; `null`: ninguno. */
   anuladoConRetenciones: DocumentoAnuladoConRetenciones | null = null;
   readonly clavesBuscadas: ClaveDeDocumento[] = [];
+
+  readonly marcas = new Map<string, MarcaDeLineaDeFactura[]>();
+
+  async marcasDeLaFactura(id: string): Promise<MarcaDeLineaDeFactura[]> {
+    return this.marcas.get(id) ?? [];
+  }
 
   async buscarFacturaParaNota(id: string, _bloquear: boolean): Promise<FacturaParaNota | null> {
     return this.facturas.get(id) ?? null;

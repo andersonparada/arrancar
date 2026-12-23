@@ -56,7 +56,8 @@ declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     /** La fecha de inicio de la empresa y si su carga inicial ya se cerró (`null` si aún no tiene fecha). */
     'empresas.obtener_carga_inicial': {
-      datos: { empresaId: string };
+      /** `sinBloqueo`: para una consulta de solo lectura, que no puede ni necesita hacer esperar al cierre. */
+      datos: { empresaId: string; sinBloqueo?: boolean };
       respuesta: { fechaDeInicio: string | null; cerrada: boolean };
     };
     /** Los datos de identificación de la empresa: los de `core.empresas` y los fiscales. */

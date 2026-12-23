@@ -57,7 +57,11 @@ export const EXCEPCIONES: Record<string, Record<string, string[]>> = {
     'cuentas-por-cobrar/composables/saldos/usar-quitar-retencion.ts': ['libro-de-ventas'],
     'cuentas-por-cobrar/composables/cobros/formas-del-cobro.ts': ['bancos', 'libro-de-ventas'],
     'cuentas-por-cobrar/composables/cobros/usar-datos-del-cobro.ts': ['bancos'],
+    // «Lotes vencidos» se esconde sin Inventarios en este paso.
+    'cuentas-por-cobrar/componentes/controles/CamposDeControles.vue': ['inventarios'],
     'cuentas-por-cobrar/composables/controles/edicion-de-controles.ts': ['inventarios'],
+    // Legítima: la bandeja pide Inventarios.
+    'cuentas-por-cobrar/composables/por-descargar/logica-por-descargar.ts': ['inventarios'],
     'cuentas-por-cobrar/composables/destino-de-la-venta.ts': ['inventarios'],
     'cuentas-por-cobrar/composables/edicion-de-deposito-en-bancos.ts': ['bancos'],
     'cuentas-por-cobrar/composables/funciones/edicion-de-funciones.ts': ['bancos'],
@@ -91,6 +95,11 @@ export const EXCEPCIONES: Record<string, Record<string, string[]>> = {
     'activos-fijos/componentes/bajas/VentanaDeResultadoDeBaja.vue': ['bancos'],
     'activos-fijos/componentes/costos/VentanaDeCosto.vue': ['planilla'],
     'activos-fijos/composables/costos/edicion-de-costo.ts': ['inventarios'],
+    // Legítima: «Planilla de obra» es la procedencia de un costo, no el módulo.
+    'activos-fijos/composables/costos/procedencia-de-costo.ts': ['planilla'],
+    'contabilidad/composables/ayudas-de-enlaces.ts': ['libro-de-compras'],
+    // Legítima: rotula un hecho que ese módulo ya registró.
+    'contabilidad/composables/reportes/hechos-sin-partida.ts': ['activos-fijos'],
     'contabilidad/componentes/CamposDeCuenta.vue': ['multimoneda'],
     'contabilidad/componentes/CamposDelInicio.vue': ['inventarios'],
     'contabilidad/componentes/SolicitudDeImpresion.vue': ['inventarios'],

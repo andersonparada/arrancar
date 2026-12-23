@@ -2,7 +2,7 @@ import type { CondicionDeVenta } from '../../dominio/condicion-de-venta.js';
 import type { LineaPorDescargar } from '../../dominio/descarga-de-venta.js';
 import type { MotivoAdmitido } from '../../dominio/motivo-y-fecha-de-venta.js';
 import type { ClaseDeCaja } from '../../dominio/caja.js';
-import type { PagoParaGuardar } from './puertos-de-ventas.js';
+import type { LoteParaGuardar, PagoParaGuardar } from './puertos-de-ventas.js';
 
 export interface LineaDePedido extends Omit<LineaPorDescargar, 'loteId'> {
   id: string;
@@ -23,6 +23,7 @@ export interface PedidoPorEntregar {
   condicion: CondicionDeVenta;
   cajaId: string;
   claseDeCaja: ClaseDeCaja;
+  vendidaPor: string;
   clienteId: string | null;
   numeroImpreso: string;
   formaId: string;
@@ -56,7 +57,8 @@ export interface DatosDeLaEntrega extends DatosFiscalesDeLaEntrega {
   motivoDeControlTexto: string | null;
   documentoDeInventarioId: string | null;
   costoAlRegistrar: string | null;
-  lineas: { id: string; estado: 'hecha' | 'pendiente'; costo: string | null }[];
+  lineas: { id: string; estado: 'hecha' | 'pendiente'; costo: string | null; documentoDeInventarioId: string | null }[];
+  lotes: LoteParaGuardar[];
 }
 
 /** Un pedido que todavía no se entrega, para encontrarlo en el mostrador. */

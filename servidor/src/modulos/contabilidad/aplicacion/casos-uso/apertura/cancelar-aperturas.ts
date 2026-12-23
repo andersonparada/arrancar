@@ -6,6 +6,7 @@ import { RECURSO_DE_PARTIDAS } from '../partidas/dependencias-de-partidas.js';
 import type { RegistradaTarde } from '../../puertos/puertos-de-apertura.js';
 import type { DependenciasDeApertura } from './dependencias-de-apertura.js';
 import { exigirModulosActivos } from './modulos-apagados.js';
+import { ClasificacionesDeCompras, esClasificacion } from './rearmar-clasificaciones.js';
 
 /**
  * Cancela (anula, con su rastro en la auditoría) las partidas de apertura de los módulos y deja el inicio por armar
@@ -16,7 +17,11 @@ import { exigirModulosActivos } from './modulos-apagados.js';
  * anulan sus reversas anteriores al inicio y la de una puesta en uso que se quitó, aunque sea posterior.
  */
 export class CancelarAperturas {
-  constructor(private readonly dependencias: DependenciasDeApertura) {}
+  private readonly clasificaciones: ClasificacionesDeCompras;
+
+  constructor(private readonly dependencias: DependenciasDeApertura) {
+    this.clasificaciones = new ClasificacionesDeCompras(dependencias);
+  }
 
   /**
    * @returns cuántas partidas se anularon.
@@ -33,20 +38,31 @@ export class CancelarAperturas {
       await exigirModulosActivos(this.dependencias, operador, { vigentes, tardias });
       for (const partida of vigentes) await this.anular(operador, { partida, motivo: datos.motivo });
       await this.anularTardias(operador, { tardias, motivo: datos.motivo });
+      await this.anularLasClasificaciones(operador, datos.motivo);
       datos.inicio.desmarcarIniciada();
       await inicios.guardar(datos.inicio);
       return vigentes.length;
     });
   }
 
+  /** Un hecho de salida de la puente que pierde alguna partida queda pendiente: puede tener otras que se conservan. */
   private async anularTardias(
     operador: Operador,
     { tardias, motivo }: { tardias: readonly RegistradaTarde[]; motivo: string },
   ): Promise<void> {
-    for (const { partida, hecho } of tardias) {
+    const { hechos } = this.dependencias;
+    for (const { partida, hecho } of await this.clasificaciones.sinLasClasificaciones(tardias)) {
       await this.anular(operador, { partida, motivo });
-      await this.dependencias.hechos.resolver(hecho);
+      if (esClasificacion(hecho.nombre)) await hechos.volverAPendiente([hecho.eventoId]);
+      else await hechos.resolver(hecho);
     }
+  }
+
+  private async anularLasClasificaciones(operador: Operador, motivo: string): Promise<void> {
+    const partidas = await this.clasificaciones.porAnular();
+    for (const partida of partidas) await this.anular(operador, { partida, motivo });
+    const eventos = partidas.flatMap((partida) => partida.instantanea().hechoEventoId ?? []);
+    await this.dependencias.hechos.volverAPendiente([...new Set(eventos)]);
   }
 
   private async anular(operador: Operador, datos: { partida: Partida; motivo: string }): Promise<void> {

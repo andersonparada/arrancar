@@ -7,9 +7,12 @@ import { ArmarAperturas } from '../aplicacion/casos-uso/apertura/armar-aperturas
 import { CancelarAperturasAlReabrirLaCarga } from '../aplicacion/casos-uso/apertura/cancelar-al-reabrir-la-carga.js';
 import { CancelarAperturas } from '../aplicacion/casos-uso/apertura/cancelar-aperturas.js';
 import type { DependenciasDeApertura } from '../aplicacion/casos-uso/apertura/dependencias-de-apertura.js';
+import { ReprocesarClasificaciones } from '../aplicacion/casos-uso/hechos/reprocesar-clasificaciones.js';
 import { RevisarCierreDeCarga } from '../aplicacion/casos-uso/apertura/revisar-cierre-de-carga.js';
 import { VistaPreviaDeAperturas } from '../aplicacion/casos-uso/apertura/vista-previa-de-aperturas.js';
 import { ModulosApagadosEnRegistro } from '../infraestructura/modulos-apagados-en-registro.js';
+import { EventosPorProcesarDrizzle } from '../infraestructura/persistencia/eventos-por-procesar.drizzle.js';
+import { dependenciasDeHechos } from './hechos.js';
 import { SaldosDeLosModulosEnMediador } from '../infraestructura/saldos-de-los-modulos-en-mediador.js';
 import { ConsultasDeAperturaDrizzle } from '../infraestructura/persistencia/consultas-de-apertura.drizzle.js';
 import { ConsultasPartidasDrizzle } from '../infraestructura/persistencia/consultas-partidas.drizzle.js';
@@ -39,6 +42,8 @@ export function dependenciasDeApertura(): DependenciasDeApertura {
     saldos: new SaldosDeLosModulosEnMediador(),
     apertura: new ConsultasDeAperturaDrizzle(partidas),
     modulosApagados: new ModulosApagadosEnRegistro(),
+    pendientes: new EventosPorProcesarDrizzle(),
+    clasificaciones: new ReprocesarClasificaciones(dependenciasDeHechos()),
   };
 }
 

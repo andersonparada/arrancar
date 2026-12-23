@@ -5,7 +5,8 @@ import { Costo } from '../../../dominio/costo.js';
 import { CostoInvalido } from '../../../dominio/errores-de-costo.js';
 import type { CostoDto, SolicitudDeCostoManual } from '../../dto/costo.dto.js';
 import type { DependenciasDeCostos } from './dependencias-de-costos.js';
-import { eventoDeCapitalizacion } from './eventos-de-costos.js';
+import { conceptoDelCosto } from './concepto-del-bien-de-control.js';
+import { costosDeEvento, eventoDeCapitalizacion } from './eventos-de-costos.js';
 import { exigirSinOrigenAjeno } from '../../../dominio/origen-de-activo.js';
 
 interface CostoManualPedido {
@@ -44,8 +45,17 @@ export class RegistrarCostoManual {
     const incisoFiscal = clase!.instantanea().incisoFiscal;
     if (solicitud.noEsEdificacion && incisoFiscal !== 'edificios')
       throw new CostoInvalido('"No es edificación" solo se marca en los activos de la clase Edificios.');
-    const costo = Costo.manual(Identificador.desde(operador.empresaId), activoId, solicitud);
+    const conceptoDeGastoId = await conceptoDelCosto(this.dependencias, operador, {
+      activo,
+      conceptoDeGastoId: solicitud.conceptoDeGastoId ?? null,
+      necesitaConcepto: true,
+    });
+    const datos = { ...solicitud, conceptoDeGastoId };
+    const costo = Costo.manual(Identificador.desde(operador.empresaId), activoId, datos);
     await costos.agregarVarios([costo]);
-    return { costoId: costo.id.valor, evento: eventoDeCapitalizacion({ activo, incisoFiscal }, [costo], hoy) };
+    return {
+      costoId: costo.id.valor,
+      evento: eventoDeCapitalizacion({ activo, incisoFiscal }, costosDeEvento([costo]), { hoy }),
+    };
   }
 }

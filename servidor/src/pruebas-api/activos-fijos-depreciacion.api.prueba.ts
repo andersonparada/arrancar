@@ -21,6 +21,7 @@ async function activoEnUso(monto: string, fechaDeUso: string | null): Promise<st
   expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
   const id = creado.cuerpo.id as string;
   const costo = await cuenta.propietario.post(`${RUTA}/${id}/costos`, {
+    contrapartida: 'compra_sin_factura',
     claseDeCosto: 'adquisicion',
     fecha: '2026-09-05',
     monto,

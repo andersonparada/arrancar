@@ -3,6 +3,9 @@ import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import type { CargaInicial } from '../../puertos/carga-inicial.js';
+import type { FechaDeInicioContable } from '../../puertos/fecha-de-inicio-contable.js';
+import type { PreferenciasDeSalidas } from '../../puertos/preferencias-de-salidas.js';
 import type { Cierres } from '../../puertos/cierres.js';
 import type { ConsultasActivos } from '../../puertos/consultas-activos.js';
 import type { ConsultasMejoras } from '../../puertos/consultas-mejoras.js';
@@ -40,4 +43,7 @@ export interface DependenciasDeMejoras extends DependenciasDeCambioDeLibros {
   consultasDeMejoras: ConsultasMejoras;
   correlativos: Correlativos;
   lineas: LineasDelLibro;
+  cargaInicial: CargaInicial;
+  inicioContable: FechaDeInicioContable;
+  preferencias: PreferenciasDeSalidas;
 }

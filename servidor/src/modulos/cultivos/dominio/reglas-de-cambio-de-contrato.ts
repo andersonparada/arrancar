@@ -2,6 +2,7 @@ import type { ContratoQueQuedara } from '../../core/contratos/parcelas.contratos
 import { ContratoConRentaDevengada, UnidadDeRentaPorConfirmar } from './errores-de-renta-en-especie.js';
 import { periodicidadConTope, periodoDeRenta } from './periodo-de-renta.js';
 import { cantidadEnDiezmilesimas } from './renta-en-especie.js';
+import { tieneTierraDe } from './tierra-del-contrato.js';
 import { compararUnidades, type UnidadPactada } from './unidad-de-renta.js';
 
 /** Una renta en especie vigente de un contrato: el mes (día 1), la cantidad y las parcelas de su ciclo (vacío en la bolsa). */
@@ -39,7 +40,7 @@ function mesFueraDelContrato(renta: RentaVigenteDeContrato, quedara: ContratoQue
 }
 
 function cicloSinParcelasDelContrato(renta: RentaVigenteDeContrato, quedara: ContratoQueQuedara): boolean {
-  return renta.cicloId !== null && !renta.parcelasDelCiclo.some((parcela) => quedara.parcelaIds.includes(parcela));
+  return renta.cicloId !== null && !tieneTierraDe(quedara, renta.parcelasDelCiclo);
 }
 
 function pasaDeLoPactado(rentas: readonly RentaVigenteDeContrato[], quedara: ContratoQueQuedara): boolean {

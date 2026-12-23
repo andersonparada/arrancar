@@ -3,8 +3,8 @@ import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
 import { diasPorFecha, type DiaDeLaFecha } from './dias-por-fecha.js';
 import { deCentavosEnteros } from './dinero.js';
 import type { NovedadDeCalculo, TramoDeCalculo } from './entrada.js';
-import { CERO, aEntero, por, type Fraccion } from './fraccion.js';
-import { parteDiariaDeLaCondicion } from './lineas-de-condicion.js';
+import { CERO, aEnteroHaciaAbajo, por, type Fraccion } from './fraccion.js';
+import { parteDiariaDeLaCondicion } from './parte-diaria-de-la-condicion.js';
 import { proporcionDeLaJornada } from './jornada-parcial.js';
 import { totalParaElMinimo } from './salario-por-jornada.js';
 import { salarioDiario } from './tarifas.js';
@@ -61,11 +61,11 @@ function diasQuePagaLaCondicion(contexto: ContextoDeCalculo): (fecha: string, di
 
 /** Lo que la condición ya le paga a un día: el dinero y, de la especie de alimentos, lo que cuenta para el mínimo. */
 function conLaCondicion(
-  { tramo, dinero }: { tramo: TramoDeCalculo; dinero: number },
+  { tramo, fecha, dinero }: { tramo: TramoDeCalculo; fecha: string; dinero: number },
   { parte, contexto }: { parte: Fraccion; contexto: ContextoDeCalculo },
 ): Pick<DiaPorCompletar, 'ganado' | 'aparte'> {
-  const diaria = parteDiariaDeLaCondicion(tramo, contexto);
-  const delDia = (monto: Fraccion) => aEntero(por(monto, parte));
+  const diaria = parteDiariaDeLaCondicion({ tramo, fecha }, contexto);
+  const delDia = (monto: Fraccion) => aEnteroHaciaAbajo(por(monto, parte));
   const otros = delDia(diaria.otros);
   const enDinero = dinero + delDia(diaria.salario) + otros;
   const agricola = tramo.condicion.actividad === 'agricola';
@@ -74,13 +74,14 @@ function conLaCondicion(
 }
 
 function diaDe({ propias, dia, pagadaPorLaCondicion }: Propias, contexto: ContextoDeCalculo): DiaPorCompletar | null {
-  const tramo = tramoDeLaFecha(contexto.entrada.tramos, propias[0]?.fecha ?? '');
+  const fecha = propias[0]?.fecha ?? '';
+  const tramo = tramoDeLaFecha(contexto.entrada.tramos, fecha);
   if (tramo === undefined || tramo.condicion.tipoDePago === 'sueldo') return null;
   const ordinario = trabajoOrdinario(propias, contexto);
   if (ordinario.length === 0) return null;
   const suma = (lista: NovedadValuada[]) => lista.reduce((total, { monto }) => total + monto, 0);
   const { ganado, aparte } = conLaCondicion(
-    { tramo, dinero: suma(ordinario) },
+    { tramo, fecha, dinero: suma(ordinario) },
     { parte: pagadaPorLaCondicion, contexto },
   );
   return {

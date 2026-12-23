@@ -34,6 +34,7 @@ const controles = (cambios: Record<string, unknown>) => ({
   topeDeGasto: '0.00',
   minutosDeBloqueo: 5,
   sinExistencia: 'descarga_pendiente',
+  loteVencido: 'bloquear',
   alExcederElLimiteDeCredito: 'pedir_permiso',
   arqueoCiego: 'segun_usuarios',
   toleranciaDeCierre: '0.00',

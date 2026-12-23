@@ -98,7 +98,14 @@ describe('una baja no precede a una mejora', () => {
       fecha: '2026-10-15',
       descripcion: 'Motor nuevo',
       lineas: [],
-      costosManuales: [{ claseDeCosto: 'otro', monto: '50000.00', documentoDeSoporte: 'Factura 55' }],
+      costosManuales: [
+        {
+          contrapartida: 'compra_sin_factura',
+          claseDeCosto: 'otro',
+          monto: '50000.00',
+          documentoDeSoporte: 'Factura 55',
+        },
+      ],
     });
     expect(mejora.estado, JSON.stringify(mejora.cuerpo)).toBe(201);
 

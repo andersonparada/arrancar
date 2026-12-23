@@ -64,6 +64,11 @@ export interface ConsultasDeApertura {
    * construcción). Las reversas van primero. Con su hecho; bloqueadas hasta el fin de la transacción.
    */
   registradasTarde(fechaDeInicio: string): Promise<RegistradaTarde[]>;
+  /**
+   * Las partidas vigentes de los eventos que sacan costo de la puente de compras de activos o lo devuelven, bloqueadas
+   * hasta el fin de la transacción.
+   */
+  clasificacionesDeCompras(): Promise<Partida[]>;
 }
 
 /** Una partida de un hecho anterior al inicio que se contabilizó con la fecha del inicio, y ese hecho. */

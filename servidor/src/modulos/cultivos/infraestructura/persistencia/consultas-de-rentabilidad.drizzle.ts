@@ -19,7 +19,7 @@ const existenciaEstimada = (incluyeTransito: boolean) => sql`estimado_p as (
 const MARCA_DEL_CICLO = sql`concat_ws('; ',
   case when ${esCostoProvisional(sql`c.id`)} then 'Costo provisional' end,
   case when (coalesce(j.vendido, 0) <> 0 or coalesce(q.vendido, 0) <> 0)
-        and exists (select 1 from salida_p s, p where s.ciclo_id = c.id and s.fecha_de_venta < p.desde)
+        and exists (select 1 from salida_p s, p where s.ciclo_id = c.id and s.fecha_de_salida < p.desde)
        then 'Incluye la diferencia del cierre sobre ventas de períodos anteriores' end)`;
 
 const INGRESOS = sql`coalesce(v.ingresos, 0)`;

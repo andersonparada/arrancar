@@ -101,7 +101,7 @@ describe('menú y rutas con módulos apagados', () => {
     const deInventarios = ['/inventarios/autorizaciones-del-libro', '/inventarios/por-recibir'];
 
     expect(porModulo).toEqual({
-      'cuentas-por-cobrar': ['/cuentas-por-cobrar/sin-cartera'],
+      'cuentas-por-cobrar': ['/cuentas-por-cobrar/por-descargar', '/cuentas-por-cobrar/sin-cartera'],
       cultivos: ['/cultivos/asignar-costos', '/cultivos/depreciacion', ...deInventarios],
       ganaderia: ['/ganaderia/alimento'],
       inventarios: deInventarios,

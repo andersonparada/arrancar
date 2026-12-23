@@ -10,6 +10,7 @@ const VACIA: EdicionDeControles = {
   topeDeGasto: '',
   minutosDeBloqueo: '',
   sinExistencia: 'descarga_pendiente',
+  loteVencido: 'bloquear',
   alExcederElLimiteDeCredito: 'pedir_permiso',
   arqueoCiego: 'segun_usuarios',
   toleranciaDeCierre: '',

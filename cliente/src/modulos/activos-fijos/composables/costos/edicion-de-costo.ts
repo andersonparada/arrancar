@@ -4,11 +4,13 @@ import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import type {
   ClaseDeCosto,
   ClaseDeCostoElegible,
+  ContrapartidaDeCosto,
   Costo,
   DatosDeCostoManual,
   OrigenDeCosto,
 } from '../../servicios/costos.api';
 import { centavosDeTexto, textoDeCentavos } from '../bandeja/montos-de-bandeja';
+import { OPCIONES_DE_PROCEDENCIA } from './procedencia-de-costo';
 
 export const OPCIONES_DE_CLASE_DE_COSTO_MANUAL: Record<ClaseDeCostoElegible, string> = {
   adquisicion: 'Adquisición, aporte o donación',
@@ -47,6 +49,10 @@ export interface EdicionDeCosto {
   aplicaAlLibroFiscal: boolean;
   motivoFueraDelLibroFiscal: string;
   noEsEdificacion: boolean;
+  /** De dónde sale el costo. */
+  contrapartida: ContrapartidaDeCosto | null;
+  /** Solo en un bien de control. */
+  conceptoDeGastoId: string | null;
 }
 
 /** El formulario vacío; `hoy` (`AAAA-MM-DD`) es la fecha que se propone. */
@@ -59,11 +65,21 @@ export const edicionDeCostoNueva = (hoy: string): EdicionDeCosto => ({
   aplicaAlLibroFiscal: true,
   motivoFueraDelLibroFiscal: '',
   noEsEdificacion: false,
+  contrapartida: null,
+  conceptoDeGastoId: null,
 });
 
-/** Lo que falla antes de mandar, por campo y con cómo corregirlo; el servidor revisa igual. */
-export function erroresDeCosto(edicion: EdicionDeCosto): Record<string, string> {
+/** De dónde sale el costo y, en un bien de control, a qué gasto va. */
+function erroresDeProcedencia(edicion: EdicionDeCosto, pideConcepto: boolean): Record<string, string> {
   const errores: Record<string, string> = {};
+  if (!edicion.contrapartida) errores.contrapartida = 'Elija de dónde sale este costo.';
+  if (pideConcepto && !edicion.conceptoDeGastoId) errores.conceptoDeGastoId = 'Elija a qué concepto de gasto va.';
+  return errores;
+}
+
+/** Lo que falla antes de mandar, por campo y con cómo corregirlo; el servidor revisa igual. */
+export function erroresDeCosto(edicion: EdicionDeCosto, pideConcepto = false): Record<string, string> {
+  const errores = erroresDeProcedencia(edicion, pideConcepto);
   const centavos = centavosDeTexto(edicion.monto);
   if (centavos === null || centavos <= 0) errores.monto = 'Escriba un monto mayor que cero, con hasta dos decimales.';
   if (!edicion.documentoDeSoporte.trim())
@@ -84,6 +100,8 @@ export function datosDeCosto(edicion: EdicionDeCosto, esEdificio: boolean): Dato
     aplicaAlLibroFiscal: edicion.aplicaAlLibroFiscal,
     motivoFueraDelLibroFiscal: edicion.aplicaAlLibroFiscal ? null : textoONulo(edicion.motivoFueraDelLibroFiscal),
     noEsEdificacion: esEdificio && edicion.noEsEdificacion,
+    contrapartida: edicion.contrapartida,
+    conceptoDeGastoId: edicion.conceptoDeGastoId,
   };
 }
 
@@ -101,6 +119,8 @@ export function detallesDeCosto(costo: Costo): DetalleDeRegistro[] {
     { etiqueta: 'Fecha', valor: formatearFecha(costo.fecha) },
     { etiqueta: 'Procedencia', valor: procedenciaDeCosto(costo), largo: true },
   ];
+  if (costo.contrapartida)
+    detalles.push({ etiqueta: 'De dónde sale', valor: OPCIONES_DE_PROCEDENCIA[costo.contrapartida], largo: true });
   if (costo.mejoraId)
     detalles.push({ etiqueta: 'Agrupado en', valor: 'Una mejora o costo posterior (pestaña Mejoras)', largo: true });
   if (costo.descripcion) detalles.push({ etiqueta: 'Descripción', valor: costo.descripcion, largo: true });

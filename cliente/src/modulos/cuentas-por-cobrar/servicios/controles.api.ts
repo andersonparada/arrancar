@@ -10,6 +10,8 @@ export interface Controles {
   topeDeGasto: string;
   minutosDeBloqueo: number;
   sinExistencia: 'bloquear' | 'descarga_pendiente';
+  /** Qué pasa con un lote vencido: nunca sale, o sale con la autorización de otra persona. */
+  loteVencido: 'bloquear' | 'autorizar';
   alExcederElLimiteDeCredito: 'avisar' | 'pedir_permiso' | 'bloquear';
   arqueoCiego: 'segun_usuarios' | 'siempre' | 'nunca';
   /** Diferencia de caja que se acepta sin pedir motivo; máximo Q100. */

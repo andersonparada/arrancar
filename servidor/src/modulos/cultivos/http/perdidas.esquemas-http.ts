@@ -40,6 +40,17 @@ export const esquemaFiltrosDePerdidas = z.object({
 
 export const esquemaParamsPerdida = z.object({ perdidaId: z.uuid() });
 
+/** Lo que documenta el acta que se sube: nulo deja el soporte y la referencia como estaban. */
+export const esquemaDeclaracionDeActa = z.object({
+  soporte: z
+    .enum(SOPORTES_DE_PERDIDA)
+    .exclude(['ninguno'])
+    .optional()
+    .transform((valor) => valor ?? null),
+  referencia: textoOpcional(120),
+});
+
+export type DeclaracionDeActaSolicitada = z.infer<typeof esquemaDeclaracionDeActa>;
 export type PerdidaSolicitada = z.infer<typeof esquemaPerdida>;
 export type AnulacionDePerdidaSolicitada = z.infer<typeof esquemaAnulacionDePerdida>;
 export type FiltrosDePerdidasSolicitados = z.infer<typeof esquemaFiltrosDePerdidas>;

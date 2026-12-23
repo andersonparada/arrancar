@@ -4,6 +4,7 @@ import { operadorParaAsignar } from '../../core/compartido/http/operador-para-as
 import type { ListarCajasParaAsignar } from '../aplicacion/casos-uso/accesos-a-cajas/listar-cajas-para-asignar.js';
 import type { ListarUsuariosDeCaja } from '../aplicacion/casos-uso/accesos-a-cajas/listar-usuarios-de-caja.js';
 import type { ListarUsuariosParaAccesos } from '../aplicacion/casos-uso/accesos-a-cajas/listar-usuarios-para-accesos.js';
+import type { ObtenerAvisosDeAccesos } from '../aplicacion/casos-uso/accesos-a-cajas/obtener-avisos-de-accesos.js';
 import type { ObtenerAccesosDeUsuario } from '../aplicacion/casos-uso/accesos-a-cajas/obtener-accesos-de-usuario.js';
 import type { ReemplazarAccesosDeUsuario } from '../aplicacion/casos-uso/accesos-a-cajas/reemplazar-accesos-de-usuario.js';
 import type { AccesosDeUsuarioSolicitado, ParamsUsuarioDeAccesos } from './accesos-a-cajas.esquemas-http.js';
@@ -15,6 +16,7 @@ export interface CasosDeUsoDeAccesos {
   obtenerAccesos: ObtenerAccesosDeUsuario;
   reemplazarAccesos: ReemplazarAccesosDeUsuario;
   listarUsuariosDeCaja: ListarUsuariosDeCaja;
+  avisos: ObtenerAvisosDeAccesos;
 }
 
 const RECURSO = 'cuentas-por-cobrar.cajas';
@@ -30,6 +32,9 @@ export class AccesosACajasControlador {
 
   obtenerAccesos = (solicitud: FastifyRequest<{ Params: ParamsUsuarioDeAccesos }>) =>
     this.casosDeUso.obtenerAccesos.ejecutar(paraAsignar(solicitud), solicitud.params.usuarioId);
+
+  avisos = (solicitud: FastifyRequest<{ Params: ParamsUsuarioDeAccesos }>) =>
+    this.casosDeUso.avisos.ejecutar(paraAsignar(solicitud), solicitud.params.usuarioId);
 
   reemplazarAccesos = async (
     solicitud: FastifyRequest<{ Params: ParamsUsuarioDeAccesos; Body: AccesosDeUsuarioSolicitado }>,
