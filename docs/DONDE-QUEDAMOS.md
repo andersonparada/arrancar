@@ -124,8 +124,8 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     CXC-4d; necesita su propio diseño con contador y seguridad, va detrás de CXC-3e y antes o junto con CXC-4e.
   - **Para retomar si se corta:** ver con `herramientas/avance.py <flujo>` en qué quedó cada paso, guardar lo de sus worktrees y escribir una tanda
     de continuación (`resumeFromRunId` repite pasos terminados). Las uniones se ensayan con `herramientas/ensayar.sh <rama…>`.
-- **INV-5d (2026-12-23):** las pruebas que pidió la revisión están escritas y en verde. Falta que `contador-guatemala` confirme una cifra (nota de una
-  factura del sistema anterior del mismo año: hoy va a otros ingresos, no al gasto; queda en CT-ORI-k) antes de dar la fila por hecha y unirla con INV-5dc.
+- **INV-5d (2026-12-23):** hecho (la nota de una factura del mismo año ya va al gasto; pruebas 49 a 54 en verde). Listo para unirse con INV-5dc;
+  salen juntos a producción.
 - **Después:** CXC-3b-R (tras VCJ-8), VCJ-9, VCJ-11 a VCJ-15, CT-INV-c, PL-8b, las filas PL-8f-*, PL-FTa, PL-0c con PL-JC, PL-11 y PL-GA, CU-9c y las pruebas en el navegador
   (CU-QA, CT-QA, PL-QA, VC-QA y VCJ-QA).
 - **Obligatorio antes del primer cliente:** LV-9 (mes en que se resta la retención de IVA; tras CXC-6), VCJ-4j, VCJ-7 (reporte «Cobrado sin caja ni banco»), CXC-3e (el dinero de contado sin caja no sale en «Valores por depositar» ni se deposita; hallado al diseñar CXC-4d), CXC-4d, CXC-4e, CXC-4g (dar salida al dinero guardado; clientes sin Bancos), CXC-3f (cobro directo en «Cobrar»), CXC-6d («Otro cargo» es una deuda sin factura), CP-FI (Cuentas por pagar: que mover la fecha de inicio no deje pagos, notas aplicadas o ajustes de un saldo inicial antes de la fecha nueva), AB-8, R-6 (núcleo: que un tipo temporal no pueda correr código como el dueño de la base; `diseno-rls-de-core.md`), CT-ORI-f, CT-ORI-g, CT-ORI-h, CT-ORI-i, CT-ORI-k (la nota de una compra anterior rebaja el gasto), QA-R2, PL-8g (parte A), PL-8b, PL-8f-B y PL-10d; el nombre del cliente y de

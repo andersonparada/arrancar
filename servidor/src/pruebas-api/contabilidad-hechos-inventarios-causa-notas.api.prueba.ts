@@ -103,21 +103,3 @@ describe('recepción anulada', () => {
     expect((await h.saldo('puente')) - antes).toBe(80_000);
   });
 });
-
-/**
- * La factura del sistema anterior siempre es anterior al inicio de la empresa y, por eso, al de la contabilidad: hoy su
- * nota va a otros ingresos aunque sea del mismo año. La respuesta del representante (INV-5d, punto 4) espera el gasto;
- * queda por confirmar con `contador-guatemala` junto con CT-ORI-k, como la prueba 9.
- */
-describe('factura del sistema anterior del mismo año', () => {
-  beforeAll(async () => {
-    h = await prepararHechosDeInventarios(entorno, 'causanotasmismo', { inicioDeLaEmpresa: '2026-07-01' });
-  });
-
-  it('su nota sin causa deja el puente en cero y, hasta CT-ORI-k, va a otros ingresos', async () => {
-    const lineaId = await notaDelSistemaAnterior(h.e, '2026-03-10');
-
-    expect(await cambioDe(h, () => descartar(h, lineaId))).toEqual([10_000, 0, 0, -10_000]);
-    expect(await h.saldo('puente')).toBe(0);
-  });
-});

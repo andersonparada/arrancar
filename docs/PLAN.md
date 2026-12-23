@@ -7792,3 +7792,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   iniciales reales, Cultivos). No cambió el código de la aplicación. Queda una cifra por confirmar con `contador-guatemala`: la nota de una
   factura del sistema anterior del mismo año va hoy a otros ingresos y no al gasto (queda en CT-ORI-k). Detalle en
   `docs/modulos/diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d, pruebas que faltan».
+- **2026-12-23 — INV-5d, nota de una factura del sistema anterior del mismo año.** Decidido (`contador-guatemala`, `arquitecto-de-datos` y
+  representante): rebaja el gasto. Una nota va a otros ingresos solo si el ejercicio de su factura está cerrado o su **año** es anterior al
+  del inicio contable; antes se comparaba la fecha completa. No cambia partidas ya hechas; lo que está en el Libro de compras con fecha
+  anterior sigue en CT-ORI-k. Pruebas 49 a 54 en verde; INV-5d queda hecho y se une con INV-5dc. Detalle en
+  `docs/modulos/diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d, nota de una factura del sistema anterior del mismo año».

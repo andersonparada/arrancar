@@ -47,10 +47,14 @@ export function lineasDeCostoDeLaCompra(lineas: readonly LineaDeDocumentoRegistr
   });
 }
 
-/** Si el ejercicio de una factura ya cerró (o es anterior al inicio): una nota que la corrige no rebaja el gasto. */
+/**
+ * Si el ejercicio de una factura ya cerró, o es de un año anterior al del inicio contable: una nota que la corrige no
+ * rebaja el gasto. Empezar a mitad de año no cierra el ejercicio.
+ */
 export function esDeEjercicioCerrado(fecha: string | null | undefined, contexto: ContextoDeReglas): boolean {
   if (!fecha) return false;
-  return contexto.ejerciciosCerrados.has(Number(fecha.slice(0, 4))) || fecha < contexto.fechaDeInicio;
+  const ejercicio = Number(fecha.slice(0, 4));
+  return contexto.ejerciciosCerrados.has(ejercicio) || ejercicio < Number(contexto.fechaDeInicio.slice(0, 4));
 }
 
 /**

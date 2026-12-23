@@ -1280,7 +1280,7 @@ texto.
 | INV-4c | Existencias, ficha con kardex, Movimientos (entrada y salida), Política de costeo | frontend — **hecho** (2026-11-23; el kardex es una pantalla propia por artículo, no una pestaña de la ficha; salidas a obra de activos fijos y salidas especiales quedan para sus pasos) |
 | **INV-5** | Bandeja por recibir, recepciones, devoluciones (PEPS sobre su capa), rebajas, descartes **con la orden `libro-de-compras.cambiar_marca_de_inventario`** (V-8; la orden la programa el libro en este mismo paso, con su auditoría y su prueba), avisos del libro (R-1) y mensaje del error de llave en el libro | backend — **hecho** (2026-11-19, migración `0005_inv5_recepciones`, con la columna `quito_la_marca` en los descartes; la devolución valida su costo contra la línea de la nota y su fecha contra las entradas; quedan los costos adicionales, el aviso del umbral de Activos fijos y el bloqueo del cierre: ver la bitácora de `PLAN.md`) |
 | INV-5c | Por recibir | frontend — **hecho** (2026-11-23, con recepción en lote, descartar, devolución y rebaja; falta filtrar por proveedor y listar lo descartado, que va en INV-5d e INV-5dc; correcciones de la revisión aplicadas el mismo día) |
-| INV-5d | Causa del descarte en una compra emitida antes del inicio de la empresa: «Ya está en los saldos iniciales» va a `apertura_por_regularizar` y no al gasto, y Cultivos no ofrece ni acepta esa línea para un ciclo ni para la bolsa común. En una compra posterior la causa es opcional, con avisos y un plazo por empresa. Lista de lo descartado en «Por recibir», con filtros, y avisos al devolver a la bandeja; índice parcial. Además, lo que el diseño encontró: la fecha de efecto en el cambio de marca, las notas de crédito marcadas que hoy no salen en la bandeja y la línea que se registró con Inventarios apagado. Migración `0035`. Pruebas: las dos causas, en compra y en nota de crédito, con la puente en cero y el gasto sin cambio en la primera; ida y vuelta con cada cuenta en cero; IVA no acreditable; los tres valores de la clave; la línea rechazada en Cultivos antes y después de cerrar un mes de Inventarios; Contabilidad apagada y reproceso; en la lista, otro día y otro usuario, sin permiso, documento anulado, paginación y otra empresa; y las demás del diseño | backend — **programado; falta confirmar una cifra** (2026-12-23; servidor, migración `0035`; las pruebas de «Respuesta del representante del usuario (2026-12-23): INV-5d, pruebas que faltan» están en verde, menos la nota de una factura del sistema anterior del mismo año: ver «INV-5d programado», «Pendiente»; sale a producción junto con INV-5dc; antes del primer cliente que use Inventarios o Cultivos). Decisiones y pendientes en «INV-5d programado (2026-12-23)», al final. Reemplaza la pregunta que CU-5f hace en toda línea apartada: con «Ya está en los saldos iniciales» no se ofrece ni se acepta, con «Es un gasto» sigue la regla de CU-5f, y en los descartes sin causa la pregunta sigue. Ver `diseno-contabilidad.md`, las dos respuestas de CT-ORI-d, y `diseno-cultivos.md`, «Respuesta del representante del usuario (2026-12-22): CU-5f» |
+| INV-5d | Causa del descarte en una compra emitida antes del inicio de la empresa: «Ya está en los saldos iniciales» va a `apertura_por_regularizar` y no al gasto, y Cultivos no ofrece ni acepta esa línea para un ciclo ni para la bolsa común. En una compra posterior la causa es opcional, con avisos y un plazo por empresa. Lista de lo descartado en «Por recibir», con filtros, y avisos al devolver a la bandeja; índice parcial. Además, lo que el diseño encontró: la fecha de efecto en el cambio de marca, las notas de crédito marcadas que hoy no salen en la bandeja y la línea que se registró con Inventarios apagado. Migración `0035`. Pruebas: las dos causas, en compra y en nota de crédito, con la puente en cero y el gasto sin cambio en la primera; ida y vuelta con cada cuenta en cero; IVA no acreditable; los tres valores de la clave; la línea rechazada en Cultivos antes y después de cerrar un mes de Inventarios; Contabilidad apagada y reproceso; en la lista, otro día y otro usuario, sin permiso, documento anulado, paginación y otra empresa; y las demás del diseño | backend — **hecho** (2026-12-23; servidor, migración `0035`; sale a producción junto con INV-5dc; antes del primer cliente que use Inventarios o Cultivos). Decisiones y pendientes en «INV-5d programado (2026-12-23)», al final. Reemplaza la pregunta que CU-5f hace en toda línea apartada: con «Ya está en los saldos iniciales» no se ofrece ni se acepta, con «Es un gasto» sigue la regla de CU-5f, y en los descartes sin causa la pregunta sigue. Ver `diseno-contabilidad.md`, las dos respuestas de CT-ORI-d, y `diseno-cultivos.md`, «Respuesta del representante del usuario (2026-12-22): CU-5f» |
 | INV-5dc | Pestaña «Descartadas» en «Por recibir», con filtros, páginas y «Devolver a la bandeja»; la causa en la ventana de descarte, ya marcada según la clave, y la casilla sin marcar en una compra posterior; textos y ayuda para el contador. Pruebas: cuándo se pide la causa y cuál viene marcada, `ninguna` obliga a elegir, los botones de la nota de crédito, la página que se vacía al devolver, sin permiso, y en el teléfono | frontend — **hecho** (2026-12-23; espera a INV-5d y sale a producción junto con él; falta revisarlo en el navegador). Ver «INV-5dc programado (2026-12-23)», al final |
 | INV-5e | Aplica una nota de crédito a mercadería del saldo inicial, como devolución o como rebaja: factura del sistema anterior, factura descartada con «Ya está en los saldos iniciales» y nota sin marca. También la nota de un flete u otro costo adicional, entre las mismas entradas que lo recibieron. Usa la absorción de §7.5 y lleva su propio movimiento: no modifica el saldo inicial | por diseñar (`arquitecto-de-datos`, valida `contador-guatemala`) — **pendiente**; antes del primer cliente que use Inventarios. Ver «Respuesta del representante del usuario (2026-12-23): INV-5d», punto 7 |
 | INV-5f | Descarta el resto de una línea recibida o repartida en parte, que hoy se rechaza (`LineaConRecepciones`) y deja saldo en la puente. Va aparte porque pide un monto en el descarte y cambia el cálculo de lo pendiente | por diseñar (`arquitecto-de-datos`, valida `contador-guatemala`) — **pendiente**; el mismo plazo. Ver la misma respuesta |
@@ -1648,7 +1648,7 @@ otros ingresos (en una nota, el gasto con su aviso); recogido por la apertura, l
 - Las filas valen igual en una compra anterior y en una posterior con la casilla: la regla mira la causa, no la fecha.
 - La transitoria y la puente van por el costo completo, en una sola línea, también con IVA no acreditable. El gasto lo separa a su cuenta,
   como hoy.
-- En la nota de una factura anterior al inicio contable, «el gasto» es la recuperación de costos (`otros_ingresos`), como hoy.
+- En la nota de una factura de un ejercicio cerrado o de un año anterior al del inicio contable, «el gasto» es la recuperación de costos (`otros_ingresos`).
 - Todas son accesorias de la compra: si la compra se anula, se deshacen con ella.
 - **La espera, sin tocar el motor** (filas 2, 3 y 7): `segunElOrigen` con `origenDe(datos)`, el lado de la puente (siempre es una sola
   línea) y `ejercicioAnterior` y `recogidoPorLaApertura` iguales a esa línea. La partida no cambia, pero espera (caso C).
@@ -2250,7 +2250,7 @@ Para programarlo:
 |---|---|---|
 | **INV-5e** (`diseno-inventarios.md`) | Aplica una nota de crédito a mercadería del saldo inicial, como devolución o como rebaja: factura del sistema anterior, factura descartada con «Ya está en los saldos iniciales» y nota sin marca. También la nota de un flete u otro costo adicional, entre las mismas entradas que lo recibieron. Usa la absorción de §7.5 y lleva su propio movimiento: no modifica el saldo inicial | Antes del primer cliente que use Inventarios |
 | **INV-5f** (`diseno-inventarios.md`) | Descarta el resto de una línea recibida o repartida en parte, que hoy se rechaza (`LineaConRecepciones`) y deja saldo en la puente. Va aparte porque pide un monto en el descarte y cambia el cálculo de lo pendiente | El mismo |
-| **CT-ORI-k** (`diseno-contabilidad.md`) | La nota de una compra anterior que está en el Libro rebaja el gasto, y no va a otros ingresos, si las dos partidas son del mismo ejercicio. Compara la fecha de efecto de la factura; si es del sistema anterior, su emisión, como hoy. Vale para toda nota. La prueba 9 cambia ahí: gasto 800.00 y otros ingresos 0.00. Decide además la nota de una factura del sistema anterior del mismo año (ver «INV-5d programado», «Pendiente») | Antes del primer cliente en producción |
+| **CT-ORI-k** (`diseno-contabilidad.md`) | La nota de una compra anterior que está en el Libro rebaja el gasto, y no va a otros ingresos, si el ejercicio de la factura no está cerrado (E-2). Compara la fecha de efecto de la factura; si es del sistema anterior, su emisión; se compara el **año** con el del inicio contable (ya hecho en INV-5d). Vale para toda nota. La prueba 9 cambia ahí: gasto 800.00 y otros ingresos 0.00. Falta un dato en el evento (ver «Respuesta del representante del usuario (2026-12-23): INV-5d, nota de una factura del sistema anterior del mismo año», punto 4) | Antes del primer cliente en producción |
 | **Cuentas por pagar** (el coordinador le pone clave) | «Cuenta de apertura» acepta una factura del Libro emitida antes del inicio y ya pagada, siempre contra la transitoria, con su permiso y su motivo de hoy | Antes del primer cliente con historia |
 
 - **Aviso de «Cuenta de apertura»:** «Use esta forma solo si el documento ya se había pagado antes de la fecha de inicio o si su deuda está dos veces.» Lo cambia el primero que llegue, CU-5gc o el paso de Cuentas por pagar, en el servidor y en el cliente. Es el texto del contador y reemplaza el de CU-5g.
@@ -2381,7 +2381,7 @@ Al devolver, en los cuatro: puente 1,120.00 y las demás cuentas de costo en 0.0
 | Flete de 200.00 repartido **completo**, nota de 100.00, mismo ejercicio, sin causa | Puente −100.00 | Puente **0.00**, gasto −100.00 |
 | Nota de 100.00 de 2026 sobre una factura de 2025 del sistema anterior, sin causa | Puente −100.00 | Puente **0.00**, otros ingresos −100.00 |
 | La misma nota, con la casilla | Puente −100.00 | Puente **0.00**, transitoria −100.00 |
-| Nota de una factura del sistema anterior del **mismo** ejercicio, sin causa | Puente −100.00 | Puente **0.00**, gasto −100.00 |
+| Nota de una factura del sistema anterior del **mismo** ejercicio, sin causa | Puente −100.00 | Puente **0.00**, gasto −100.00 (confirmado por `contador-guatemala`, 2026-12-23) |
 
 - **La factura del flete lleva solo esa línea.** Con otra línea por recibir, la puente conserva el costo de esa otra, y es correcto.
 - **Con el reparto parcial no se exige cero:** repartidos 50.00 de 200.00 y descartada la nota, quedan 150.00 por repartir. Descartar ese resto es INV-5f. La prueba de hoy, que solo reparte en parte, cambia su nombre.
@@ -2418,6 +2418,97 @@ Al devolver, en los cuatro: puente 1,120.00 y las demás cuentas de costo en 0.0
 
 **No se escala al dueño:** no hay gasto, nada es irreversible, no cambia una decisión suya y no hay desacuerdo entre la revisión y el contador.
 
+### Respuesta del representante del usuario (2026-12-23): INV-5d, nota de una factura del sistema anterior del mismo año
+
+El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada se le escala. Cierra la cifra que quedaba abierta en «INV-5d, pruebas que faltan», punto 4, cuarta fila. Sale de los dictámenes de `contador-guatemala` y `arquitecto-de-datos` y de leer el diseño, el código y la prueba; no se ejecutaron pruebas.
+
+| Asunto | Decisión | Dónde |
+|---|---|---|
+| Nota de crédito de una factura del sistema anterior del **mismo** ejercicio, sin causa | Al **gasto**: puente 0.00, gasto −100.00, otros ingresos 0.00. La cuarta fila no cambia | INV-5d |
+| Código, que hoy la lleva a otros ingresos | Se corrige **ahora**: se compara el año, no la fecha completa | INV-5d, antes de unir |
+| Prueba que espera otros ingresos | Se corrige junto con el código | INV-5d, antes de unir |
+| Factura anterior que está en el Libro de compras (prueba 9) | Sigue en otros ingresos hasta su paso | CT-ORI-k |
+| Año anterior todavía sin cerrar | Se mantiene E-2: rebaja el gasto, como hoy | CT-ORI-k lo dice así |
+
+**Cuándo se une.** Con el cambio revisado, las pruebas de abajo en verde y esta respuesta anotada. INV-5dc se une con él. No espera a CT-ORI-k. No hace falta otra validación: la de `contador-guatemala` queda cumplida con su dictamen.
+
+**Resumen de los dictámenes**
+- **`contador-guatemala`: va al gasto; correcto con ajustes.**
+  - Lo que decide es si el ejercicio de la factura está cerrado (E-2, 2026-11-19). Empezar en Arrancar a mitad de año no cierra el ejercicio. «Anterior al inicio contable» generalizó de más.
+  - Si la contabilidad empieza a mitad de año, los resultados que trae la apertura son del ejercicio (dictamen del 2026-11-30). La compra ya está en el gasto de este año y su nota lo rebaja.
+  - Una rebaja del proveedor reduce el costo; no es un ingreso. La utilidad no cambia, pero los ingresos brutos sí. Según su interpretación, en el régimen sobre ingresos eso puede llevar a pagar ISR de más.
+  - El IVA no cambia: se rebaja del crédito fiscal en el período de la nota.
+  - **Sin cotejar con el texto oficial:** Ley del IVA (arts. 17 y 29 d), Decreto 10-2012 (arts. 20, 21 y 43) y NIIF para las PYMES, párr. 13.6. No se citan en pantalla hasta cotejarlos. El dictamen no depende de ellos.
+- **`arquitecto-de-datos`: corregirlo ya en INV-5d.**
+  - El código cumplía el diseño escrito; la contradicción estaba entre E-2 y la respuesta del representante.
+  - Es una condición en una función que comparten el registro y el descarte. No lleva migración, tablas, RLS, permisos ni auditoría nuevos.
+  - A CT-ORI-k le falta un dato en el evento (ver «Para CT-ORI-k»).
+
+**1. La regla.** Una nota de crédito va a otros ingresos (`recuperacion_de_costos`) solo si se cumple una de estas dos:
+1. el ejercicio de su factura está cerrado en Contabilidad, como hoy; o
+2. el **año** de su factura es anterior al **año** del inicio contable.
+
+En lo demás rebaja el gasto del concepto. Se cambia en `esDeEjercicioCerrado` (`libro-de-compras-lineas.ts`), que usan `libro-de-compras-registrado.ts` y `libro-de-compras-marca.ts`.
+
+| Inicio contable | Factura afectada | La nota va a | ¿Cambia? |
+|---|---|---|---|
+| 01/07/2026 | 10/03/2026, sistema anterior | **Gasto** | **Sí** |
+| 01/07/2026, empresa desde el 01/01/2026 | 10/03/2026, en el Libro y recogida por la apertura | **Gasto** | **Sí** |
+| 01/07/2026 | 10/12/2025, sistema anterior | Otros ingresos | No |
+| 01/01/2026 | 10/12/2025, sistema anterior | Otros ingresos | No |
+| 01/07/2026 | 10/03/2026, con 2026 ya cerrado al llegar la nota | Otros ingresos | No |
+| 01/01/2026 | 20/12/2025, en el Libro (prueba 9) | Otros ingresos | No aquí; lo cambia CT-ORI-k |
+
+- Con inicio contable el 1 de enero no cambia nada.
+- Con la casilla «La mercadería ya estaba contada en el saldo inicial», la nota sigue yendo a la transitoria.
+- La nota de una línea que está en una puente sigue abonando la puente al registrarse.
+- Las partidas ya hechas no se reescriben. Si una nota descartada con la regla anterior vuelve a la bandeja, sale de la cuenta que de verdad abonó (`siElOrigenAbono`).
+- Si la apertura trajo el resultado del año en una sola cifra, la cuenta de gasto puede quedar con saldo acreedor. No es un error: el resultado del año es correcto y el contador puede reclasificar.
+- **Sigue provisional en mercadería:** si estaba en el saldo inicial, lo correcto es rebajar su costo. Lo resuelve INV-5e.
+
+**2. Pruebas, antes de unir.** Nota con costo de 100.00. Saldo deudor positivo, acreedor con signo menos.
+
+| # | Caso | Debe quedar |
+|---|---|---|
+| 49 | Último caso de `contabilidad-hechos-inventarios-causa-notas.api.prueba.ts`: inicio 01/07/2026, factura del sistema anterior del 10/03/2026, nota marcada descartada sin causa | Al descartar, cambio de `[10_000, 0, -10_000, 0]` (puente, transitoria, gasto, otros ingresos) y puente en 0.00 |
+| 50 | La 49, devuelta a la bandeja | Puente −100.00; gasto y otros ingresos en 0.00 |
+| 51 | La misma factura, con nota **sin marca** | Al registrarla, gasto −100.00 y otros ingresos 0.00 |
+| 52 | Empresa desde el 01/01/2026 y contabilidad desde el 01/07/2026; factura del 10/03/2026 en el Libro, recogida por la apertura; nota de julio sin marca | Gasto −100.00 y otros ingresos 0.00 |
+| 53 | Inicio 01/07/2026, factura del sistema anterior del 10/12/2025, nota con marca y sin ella | Otros ingresos −100.00 y gasto 0.00 |
+| 54 | Unitaria: inicio 01/07/2026, factura del 10/03/2026, con 2026 cerrado | Otros ingresos |
+
+- De la 49 a la 53, por la API y con PostgreSQL, medidas en el mayor. En la 49 cambian también el nombre y el comentario, que hoy remiten a CT-ORI-k.
+- La prueba 9 y las demás de E-2 deben seguir en verde **sin cambiarles los montos**. Si alguna falla, no se ajusta: se consulta a `contador-guatemala`.
+
+**3. Predeterminado, configurable y fijo.** No hay claves nuevas.
+- **Predeterminado:** el gasto del concepto; el IVA no acreditable, a su cuenta si está enlazada.
+- **Configurable por empresa (ya existe):** la cuenta de gasto de cada concepto, la del IVA no acreditable y la de «Recuperación de costos de años anteriores», en Enlaces.
+- **Fijo:** que decida el ejercicio. No es una preferencia: si se eligiera, dos empresas iguales mostrarían ingresos distintos, y el costo y su rebaja podrían quedar en renglones distintos. Nada depende del rubro, del régimen de IVA o ISR ni de ser agente de retención.
+
+**4. Para CT-ORI-k (no frena INV-5d)**
+- **Qué le queda:** la nota de una factura anterior que está en el Libro usa la fecha de efecto de la factura, es decir, la mayor entre su emisión y el inicio de la empresa. Si la factura es del sistema anterior, usa su emisión. En los dos casos se compara el **año** con el del inicio contable.
+- **Se mantiene E-2, según `contador-guatemala`:** decide si el ejercicio de la factura está **cerrado**, no si las dos partidas son del mismo ejercicio. Una nota de enero de 2027 sobre una factura de diciembre de 2026, con 2026 sin cerrar, rebaja el gasto, como hoy. `arquitecto-de-datos` advierte que así el resultado depende de cuándo se procese la nota; el contador lo tiene en cuenta al validar el diseño de ese paso.
+- **Dato que falta:** el evento `marca_de_inventario_cambiada` solo trae la emisión y no dice si la factura está en el Libro o es del sistema anterior. El arquitecto propone un campo opcional con la fecha de efecto ya resuelta por el Libro de compras, también en `documentoAfectado` de `documento_registrado`. Los eventos guardados sin él usan la emisión.
+
+**5. Al anotar**
+- **Este diseño:**
+  - **Punto 4 de «INV-5d, pruebas que faltan», cuarta fila:** no cambia; agregar «(confirmado por `contador-guatemala`, 2026-12-23)».
+  - **Regla de INV-5d, «En la nota de una factura anterior al inicio contable…»:** pasa a «En la nota de una factura de un ejercicio cerrado o de un año anterior al del inicio contable, «el gasto» es la recuperación de costos (`otros_ingresos`)».
+  - **Fila INV-5d (§16):** hasta corregir el código, «**programado; falta corregir la condición del año** (ver «Respuesta del representante del usuario (2026-12-23): INV-5d, nota de una factura del sistema anterior del mismo año»)». Con las pruebas 49 a 54 en verde, «**hecho** (2026-12-23; servidor, migración `0035`; sale a producción junto con INV-5dc; antes del primer cliente que use Inventarios o Cultivos)». Lo demás de la fila no cambia.
+  - **«INV-5d programado», «Pendiente»:** «Una cifra no sale…» se reemplaza por «Decidido: va al gasto y se corrige en este paso», con enlace aquí.
+  - **Punto 7 de la respuesta de INV-5d, fila CT-ORI-k:** los mismos cambios que en `diseno-contabilidad.md`.
+- **`diseno-contabilidad.md`:**
+  - **§7, «Nota de crédito del proveedor»:** «o anterior al inicio contable» pasa a «o de un año anterior al del inicio contable».
+  - **«E-2 y facturas anteriores al inicio»:** «así la nota sobre una factura del sistema anterior va a `otros_ingresos`» pasa a «así la nota va a `otros_ingresos` solo si la factura es de un ejercicio cerrado o de un año anterior al del inicio contable; si es del mismo año, rebaja el gasto».
+  - **Fila CT-ORI-k:** «si las dos partidas son del mismo ejercicio» pasa a «si el ejercicio de la factura no está cerrado (E-2)». «Si la factura es del sistema anterior, su emisión, como hoy» pasa a «si es del sistema anterior, su emisión; se compara el **año** con el del inicio contable (ya hecho en INV-5d)». Se quita «Decide también…» y se agrega el dato que falta en el evento, con enlace al punto 4.
+- **Código:** el comentario de `esDeEjercicioCerrado` y el nombre de la prueba «una factura anterior al inicio contable también cuenta como ejercicio cerrado» dicen «de un año anterior al del inicio contable». Igual el encabezado y los nombres de `contabilidad-hechos-factura-anterior.api.prueba.ts`.
+- **`docs/PLAN.md`:** entrada de bitácora con esta decisión.
+- **`docs/DONDE-QUEDAMOS.md`:** se quita «Falta que `contador-guatemala` confirme una cifra». Hasta corregirlo, INV-5d queda con la condición del año y las pruebas 49 a 54 pendientes; después, listo para unirse con INV-5dc. CT-ORI-k sigue en lo obligatorio antes del primer cliente.
+
+**Por qué.** Los dos especialistas recomiendan lo mismo, con argumentos. La regla anterior ya decía que, si una cifra no sale, se corrige el código y no la prueba. Es un caso común: quien empieza en julio recibe notas de facturas de mayo y junio. El cambio es pequeño, no toca registros ya hechos y evita mostrar como ingreso lo que no lo es. Dejarlo para CT-ORI-k también era tolerable, pero mantendría una prueba con una cifra que ya se sabe incorrecta.
+
+**No se escala al dueño:** no hay gasto, es reversible, todavía no hay clientes, no cambia una decisión suya y los especialistas coinciden en la cuenta y en dónde corregirla.
+
 ## INV-5d programado (2026-12-23)
 
 Servidor completo en la migración `0035` de Inventarios. Contrato para las pantallas (INV-5dc):
@@ -2442,11 +2533,10 @@ Servidor completo en la migración `0035` de Inventarios. Contrato para las pant
 
 - Las pruebas que faltaban (12, 13, 15 a 19, 30 a 32, 41, 42, 44, 46 y 48) están escritas y en verde: ver «Respuesta del representante
   del usuario (2026-12-23): INV-5d, pruebas que faltan».
-- **Una cifra no sale (su punto 4, cuarta fila):** la nota de una factura del sistema anterior del mismo año, descartada sin causa, va
-  a **otros ingresos** y no al gasto. Esa factura siempre es anterior al inicio de la empresa y, por eso, al de la contabilidad, y
-  `esDeEjercicioCerrado` la trata como de un ejercicio cerrado (igual que la nota sin marca al registrarse, E-2). La puente sí queda en
-  0.00. No se cambió la regla: es la de toda nota y la decide **CT-ORI-k**, con `contador-guatemala`. La prueba deja escrito el
-  comportamiento de hoy, como la 9.
+- **Decidido: va al gasto y se corrige en este paso** (ver «Respuesta del representante del usuario (2026-12-23): INV-5d, nota de una
+  factura del sistema anterior del mismo año»). Hecho: `esDeEjercicioCerrado` compara el año, con las pruebas 49 a 54 en verde
+  (49 a 53 en `contabilidad-hechos-inventarios-causa-notas-del-ejercicio.api.prueba.ts`, a donde pasó el último caso de
+  `…-causa-notas`; la 54, en `libro-de-compras-puente.prueba.ts`).
 - Antes de producción: INV-5d e INV-5dc salen juntos.
 
 ## INV-5dc programado (2026-12-23)
