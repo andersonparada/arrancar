@@ -449,6 +449,20 @@
       "when": 1798037968654,
       "tag": "0063_cu5de_cosechado_y_renta_del_cierre",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1798053008703,
+      "tag": "0064_cu_ar_acta_de_la_perdida",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1798053011434,
+      "tag": "0065_cu_ar_archivo_de_la_perdida",
+      "breakpoints": true
     }
   ]
 }

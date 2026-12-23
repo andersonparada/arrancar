@@ -111,11 +111,12 @@ export const perdidas: DefinicionDeReporte = {
     columna('soporte', 'Soporte'),
     columna('referencia', 'Referencia del soporte'),
     columna('sinActa', '¿Sin acta ni denuncia?'),
+    columna('actaAdjunta', '¿Acta escaneada?'),
   ],
   sumar: ['monto'],
   notas: [
     NOTA_DE_ALCANCE,
-    'Sin acta, denuncia o dictamen válido la pérdida puede no ser deducible. «Informe técnico» y «ninguno» se marcan como sin acta. El acta escaneada llega con CU-AR.',
+    'Sin acta, denuncia o dictamen válido la pérdida puede no ser deducible. «Informe técnico» y «ninguno» se marcan como sin acta.',
   ],
   leer: async ({ consultas }, { filtro }) => ({ filas: await consultas.perdidas(filtro) }),
 };

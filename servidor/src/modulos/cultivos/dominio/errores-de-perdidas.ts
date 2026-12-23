@@ -54,3 +54,12 @@ export class PerdidaYaAnulada extends ReglaDeNegocioInfringida {
     super('La pérdida ya está anulada.');
   }
 }
+
+/** Una pérdida anulada conserva el acta que tenía y no recibe otra. */
+export class ActaDePerdidaAnulada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'perdida_anulada';
+
+  constructor() {
+    super('La pérdida está anulada: conserva el acta que tenía y no admite otra.');
+  }
+}

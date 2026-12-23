@@ -142,7 +142,10 @@ export const moduloCultivos: DefinicionModulo = {
       clave: 'cultivos.perdidas.crear',
       descripcion: 'Registrar pérdidas del cultivo en pie (dan de baja costo del ciclo)',
     },
-    { clave: 'cultivos.perdidas.anular', descripcion: 'Anular pérdidas del cultivo en pie' },
+    {
+      clave: 'cultivos.perdidas.anular',
+      descripcion: 'Anular pérdidas del cultivo en pie y adjuntar o reemplazar su acta',
+    },
     {
       clave: 'cultivos.cargos-por-depreciacion.ver',
       descripcion: 'Ver la depreciación de activos que se carga a los ciclos y a la bolsa, y su propuesta',

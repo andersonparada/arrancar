@@ -14,7 +14,7 @@ import { ReglaDeCosechaAnulada, ReglaDeCosechaRegistrada } from './cultivos-cose
 import { ReglaDeCargoDeDepreciacionAnulado, ReglaDeDepreciacionCargada } from './cultivos-depreciacion.js';
 import { ReglaDeAplicacionAnulada, ReglaDeInsumosAplicados, ReglaDeInsumosRecalculados } from './cultivos-insumos.js';
 import { ReglaDeJornalesAnulados, ReglaDeJornalesDevengados } from './cultivos-jornales.js';
-import { ReglaDePerdidaAnulada, ReglaDePerdidaRegistrada } from './cultivos-perdidas.js';
+import { ReglaDePerdidaAnulada, ReglaDePerdidaReclasificada, ReglaDePerdidaRegistrada } from './cultivos-perdidas.js';
 import {
   ReglaDeAjusteDeRentaAnulado,
   ReglaDeRentaAjustadaAlCerrar,
@@ -41,6 +41,7 @@ const reglasDeCostos = (): ReglaDeHecho[] => [
   new ReglaDeRentaAjustadaAlCerrar(),
   new ReglaDeAjusteDeRentaAnulado(),
   new ReglaDePerdidaRegistrada(),
+  new ReglaDePerdidaReclasificada(),
   new ReglaDePerdidaAnulada(),
   new ReglaDeAjusteDeDivisionAVariacion(),
   new ReglaDeAjusteDeDivisionDesdeVariacion(),

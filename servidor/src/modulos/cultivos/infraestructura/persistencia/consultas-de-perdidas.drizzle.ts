@@ -27,6 +27,7 @@ function aDto({ perdida, cicloCodigo }: FilaDePerdida, deParcelas: ParcelaAfecta
   return {
     ...{ id, anio, numero, cicloId, cicloCodigo, localidadId, fecha, causa, detalle, superficieAfectadaM2 },
     ...{ porcentaje, monto, soporte, referenciaDelSoporte, estado, fechaDeAnulacion, motivoDeAnulacion },
+    tieneActa: perdida.archivoId !== null,
     parcelas: deParcelas,
     avisos: [],
   };

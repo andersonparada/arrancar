@@ -4,6 +4,7 @@
  * pérdida sin acta usa su propia llave (que la empresa puede enlazar a otra cuenta).
  */
 import { beforeAll, describe, expect, it } from 'vitest';
+import { crearImagenPng } from './soporte/imagenes.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { crearCuentaDeDetalle, fijarElInicioDeLaEmpresa, saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
@@ -153,5 +154,25 @@ describe('las pérdidas agrícolas', () => {
 
     expect(await saldoDeLaCuenta(cuentas.sinActa)).toBe(Math.round(Number(sinActa.monto) * 100));
     expect(await saldoDeLaCuenta(cuentas.perdidas)).toBe(generales + Math.round(Number(conActa.monto) * 100));
+  });
+
+  it('al adjuntar después el acta, el gasto pasa de la cuenta sin acta a la de con acta, y anular deshace las dos', async () => {
+    await enlazar('perdidas_agricolas', 'sin_acta', cuentas.sinActa);
+    const antes = await Promise.all([cuentas.perdidas, cuentas.sinActa].map(saldoDeLaCuenta));
+    const perdida = await perder('ninguno');
+    const pesos = Math.round(Number(perdida.monto) * 100);
+
+    const subida = await propietario.subirImagen(
+      'POST',
+      `/api/cultivos/perdidas/${perdida.id}/acta?soporte=acta_notarial`,
+      await crearImagenPng(40, 40),
+    );
+
+    expect(subida.estado, JSON.stringify(subida.cuerpo)).toBe(200);
+    expect(await saldoDeLaCuenta(cuentas.perdidas)).toBe(antes[0]! + pesos);
+    expect(await saldoDeLaCuenta(cuentas.sinActa)).toBe(antes[1]);
+    const anulada = await propietario.post(`/api/cultivos/perdidas/${perdida.id}/anular`, { motivo: 'error' });
+    expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
+    expect(await Promise.all([cuentas.perdidas, cuentas.sinActa].map(saldoDeLaCuenta))).toEqual(antes);
   });
 });

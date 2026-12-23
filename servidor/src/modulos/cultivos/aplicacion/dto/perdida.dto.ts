@@ -32,6 +32,8 @@ export interface PerdidaDto {
   estado: 'vigente' | 'anulada';
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
+  /** Tiene el acta (o el documento del soporte) escaneada. */
+  tieneActa: boolean;
   parcelas: ParcelaAfectadaDto[];
   avisos: AvisoDePerdida[];
 }

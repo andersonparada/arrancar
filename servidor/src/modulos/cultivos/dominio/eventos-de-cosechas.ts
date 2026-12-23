@@ -41,3 +41,12 @@ export class PerdidaAnulada extends EventoDominio<DatosDePerdidaRegistrada> {
     super(datos);
   }
 }
+
+/** La pérdida que no tenía acta ya la tiene: Contabilidad mueve su gasto a la llave `con_acta`. */
+export class PerdidaReclasificada extends EventoDominio<DatosDePerdidaRegistrada> {
+  readonly nombre = 'cultivos.perdida_reclasificada';
+
+  constructor(datos: DatosDePerdidaRegistrada) {
+    super(datos);
+  }
+}

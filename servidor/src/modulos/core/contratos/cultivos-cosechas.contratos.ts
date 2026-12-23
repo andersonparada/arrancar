@@ -50,5 +50,10 @@ declare module '../eventos/bus-eventos.js' {
     'cultivos.perdida_registrada': DatosDePerdidaEvento;
     /** Se anuló la pérdida: compensa a `perdida_registrada`. */
     'cultivos.perdida_anulada': DatosDePerdidaEvento;
+    /**
+     * A una pérdida sin acta se le adjuntó después: su gasto pasa de la llave `sin_acta` a `con_acta`. `fecha` es la del
+     * día en que se adjuntó; `conActa` es `true`.
+     */
+    'cultivos.perdida_reclasificada': DatosDePerdidaEvento;
   }
 }

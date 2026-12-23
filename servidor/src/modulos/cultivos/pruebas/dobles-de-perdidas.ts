@@ -6,7 +6,7 @@ import type { Perdida, PerdidaId } from '../dominio/perdida.js';
 
 function aDto(perdida: Perdida): PerdidaDto {
   const p = perdida.instantanea();
-  const { id, empresaId, parcelas, montoCentavos, porcentajeCentesimas, anulacion, ...resto } = p;
+  const { id, empresaId, parcelas, montoCentavos, porcentajeCentesimas, anulacion, acta, ...resto } = p;
   return {
     ...resto,
     id: id.valor,
@@ -21,6 +21,7 @@ function aDto(perdida: Perdida): PerdidaDto {
       parcelaCodigo: 'P-1',
       superficieM2: deCentavos(parcela.superficieCentesimas),
     })),
+    tieneActa: acta !== null,
     avisos: [],
   } as unknown as PerdidaDto;
 }
@@ -34,6 +35,10 @@ export class PerdidasEnMemoria implements RepositorioDePerdidas, ConsultasDePerd
   }
 
   async agregar(perdida: Perdida): Promise<void> {
+    this.registros.set(perdida.id.valor, perdida);
+  }
+
+  async guardarActa(perdida: Perdida): Promise<void> {
     this.registros.set(perdida.id.valor, perdida);
   }
 

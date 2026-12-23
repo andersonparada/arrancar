@@ -1,6 +1,9 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { leerDocumentoDeSolicitud } from '../../core/archivos/http/leer-documento.js';
 import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
+import { enviarDocumento } from '../../core/compartido/http/enviar-documento.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { AbrirActaDePerdida, SubirActaDePerdida } from '../aplicacion/casos-uso/perdidas/acta-de-perdida.js';
 import type { AnularPerdida } from '../aplicacion/casos-uso/perdidas/anular-perdida.js';
 import type { ListarPerdidas } from '../aplicacion/casos-uso/perdidas/listar-perdidas.js';
 import type { ObtenerPerdida } from '../aplicacion/casos-uso/perdidas/obtener-perdida.js';
@@ -8,6 +11,7 @@ import type { RegistrarPerdida } from '../aplicacion/casos-uso/perdidas/registra
 import type { VistaDePerdidas } from '../aplicacion/dto/perdida.dto.js';
 import type {
   AnulacionDePerdidaSolicitada,
+  DeclaracionDeActaSolicitada,
   FiltrosDePerdidasSolicitados,
   ParamsPerdida,
   PerdidaSolicitada,
@@ -19,6 +23,8 @@ export interface CasosDeUsoDePerdidas {
   obtener: ObtenerPerdida;
   registrar: RegistrarPerdida;
   anular: AnularPerdida;
+  subirActa: SubirActaDePerdida;
+  abrirActa: AbrirActaDePerdida;
 }
 
 /** Sin `cultivos.costos.ver` la pérdida sale sin monto. */
@@ -53,4 +59,21 @@ export class PerdidasControlador {
       motivo: solicitud.body.motivo,
       vista: vistaDe(solicitud),
     });
+
+  subirActa = async (
+    solicitud: FastifyRequest<{ Params: ParamsPerdida; Querystring: DeclaracionDeActaSolicitada }>,
+  ) => {
+    const { contenido, nombre } = await leerDocumentoDeSolicitud(solicitud);
+    return this.casosDeUso.subirActa.ejecutar(operadorDe(solicitud), {
+      ...{ contenido, nombre, declaracion: solicitud.query },
+      perdidaId: solicitud.params.perdidaId,
+      vista: vistaDe(solicitud),
+    });
+  };
+
+  abrirActa = async (solicitud: FastifyRequest<{ Params: ParamsPerdida }>, respuesta: FastifyReply) =>
+    enviarDocumento(
+      respuesta,
+      await this.casosDeUso.abrirActa.ejecutar(operadorDe(solicitud), solicitud.params.perdidaId),
+    );
 }

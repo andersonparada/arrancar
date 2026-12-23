@@ -3,7 +3,7 @@ import {
   ReglaDeAjusteDeDivisionAVariacion,
   ReglaDeAjusteDeDivisionDesdeVariacion,
 } from './cultivos-ajustes-de-division.js';
-import { ReglaDePerdidaAnulada, ReglaDePerdidaRegistrada } from './cultivos-perdidas.js';
+import { ReglaDePerdidaAnulada, ReglaDePerdidaReclasificada, ReglaDePerdidaRegistrada } from './cultivos-perdidas.js';
 import { ReglaDeRentaEnEspecieDevengada } from './cultivos-renta-en-especie.js';
 import { ReglaDeRepartoAnulado, ReglaDeRepartoRegistrado } from './cultivos-repartos.js';
 import { descuadre, evento, lineasDe } from './pruebas-de-reglas.soporte.js';
@@ -116,6 +116,34 @@ describe('pérdidas agrícolas (§9.3)', () => {
     const anulada = new ReglaDePerdidaAnulada().planear(evento('cultivos.perdida_anulada', perdida));
 
     expect(anulada).toMatchObject({ tipo: 'cancelacion', cancelacion: { origen: { modulo: 'cultivos.perdidas' } } });
+  });
+});
+
+describe('pérdida a la que se le adjunta el acta después', () => {
+  const planear = (montoCentavos: number) =>
+    new ReglaDePerdidaReclasificada().planear(
+      evento('cultivos.perdida_reclasificada', { ...base, perdidaId: 'p-1', conActa: true, montoCentavos }),
+    );
+
+  it('mueve el gasto de la llave sin acta a la de con acta, solo si la pérdida tiene partida', () => {
+    const plan = planear(90_000);
+
+    expect(lineasDe(plan)).toMatchObject([
+      { rol: 'perdidas_agricolas', llave: 'con_acta', debe: 90_000 },
+      { rol: 'perdidas_agricolas', llave: 'sin_acta', haber: 90_000 },
+    ]);
+    expect(plan).toMatchObject({
+      partida: {
+        accesoria: true,
+        soloConPartidaVigente: true,
+        soloSiCambiaDeCuenta: true,
+        origen: { modulo: 'cultivos.perdidas', documentoId: 'p-1' },
+      },
+    });
+  });
+
+  it('sin monto no hay partida', () => {
+    expect(planear(0)).toMatchObject({ tipo: 'sin_partida' });
   });
 });
 

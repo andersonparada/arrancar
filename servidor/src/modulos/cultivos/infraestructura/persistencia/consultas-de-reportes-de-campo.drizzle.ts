@@ -47,7 +47,8 @@ const perdidas = (filtro: FiltroDeReporte) => sql`
   with ${periodoDe(filtro)}
   select pe.fecha::text as fecha, ci.codigo as ciclo, pe.causa, pe.monto::text as monto, pe.soporte,
          coalesce(pe.referencia_del_soporte, '') as referencia,
-         case when pe.soporte in ('ninguno', 'informe_tecnico') then 'Sí' else 'No' end as sin_acta
+         case when pe.soporte in ('ninguno', 'informe_tecnico') then 'Sí' else 'No' end as sin_acta,
+         case when pe.archivo_id is null then 'No' else 'Sí' end as acta_adjunta
     from cultivos.perdidas pe join cultivos.ciclos ci on ci.id = pe.ciclo_id, p
    where pe.estado = 'vigente' and pe.fecha between p.desde and p.hasta
    order by pe.fecha, ci.codigo`;
