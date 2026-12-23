@@ -107,6 +107,8 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
   a la primera (6 workers): servidor 2372 archivos / 20019 pruebas, cliente 833 / 5983, generador 6 / 55.
 - **CT-ORI-c, CT-ORI-d y CT-ORI-e: obligatorios antes del primer cliente; por lanzar.**
 - **Avance al 2026-12-22, 15:00: unos 408 de 515 pasos (79 %).** Lo que más falta: Ventas y cobros (54 %).
+- **CT-INV-b programado** (rama `worktree-wf_fde7aed4-d5f-5`, por unir; Inventarios `0032` a `0034`, Contabilidad `0025` y `0026`).
+  Quedan CT-INV-bc y CU-CT-c; **CU-CT-c va antes del primer cliente que use Cultivos, Inventarios y Contabilidad**.
 - **En marcha (tanda 22h, `wf_23d9d4fa-5a6`):** PL-8g; PL-10d espera a PL-8g.
 - **Menor, sin paso todavía (revisiones de CU-CT-b y CT-INV-ac):**
   - Inventarios: el reporte «Ajustes y faltantes» da por soportado un faltante con número **o** archivo; la ficha y la partida exigen los dos
