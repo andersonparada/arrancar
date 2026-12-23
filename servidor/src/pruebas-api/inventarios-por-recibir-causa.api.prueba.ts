@@ -85,7 +85,7 @@ describe('notas de crédito cuya factura no tiene entradas', () => {
     expect(await lineaDe(await nota(factura.documentoId))).toBeDefined();
   });
 
-  it('sale la de un flete repartido, en parte o completo, también con otra línea por recibir', async () => {
+  it('sale la de un flete repartido en parte, también con otra línea por recibir', async () => {
     const mercaderia = await registrarDocumento(e);
     const recepcion = await recibir(e, [
       renglonDeRecepcion(e, mercaderia.lineaIds[0]!, { cantidad: '10', monto: '1000.00' }),

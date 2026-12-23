@@ -5,15 +5,16 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  anularDocumento,
   cambioDe,
   descartar,
   devolver,
+  documentoDeLaLinea,
   hechoDeLaMarca,
   registradaSinInventarios,
 } from './soporte/escenario-de-causa-del-descarte.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { RUTA_DOCUMENTOS } from './soporte/escenario-de-documentos.js';
 import {
   enlazar,
   prepararHechosDeInventarios,
@@ -34,17 +35,6 @@ const CONTADA = 'saldos_iniciales';
 const NADA = [0, 0, 0, 0];
 
 const comprar = () => comprarAntesDelInicio(h.e, { conNota: true });
-
-const anularCompra = (documentoId: string) =>
-  h.propietario.post(`${RUTA_DOCUMENTOS}/${documentoId}/anular`, { causa: 'error_de_captura', motivo: 'Prueba' });
-
-const documentoDeLaLinea = async (lineaId: string) =>
-  (
-    await comoPropietario<{ documento_id: string }>(
-      'select documento_id from libro_de_compras.lineas_de_documento where id = $1',
-      [lineaId],
-    )
-  )[0]!.documento_id;
 
 beforeAll(async () => {
   h = await prepararHechosDeInventarios(entorno, 'causadescarte');
@@ -101,8 +91,7 @@ describe('factura y nota emitidas antes del inicio', () => {
       const total = await cambioDe(h, async () => {
         const { lineaId } = await comprarAntesDelInicio(h.e);
         await descartar(h, lineaId, causa);
-        const anulada = await anularCompra(await documentoDeLaLinea(lineaId));
-        expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBeLessThan(300);
+        await anularDocumento(h.propietario, await documentoDeLaLinea(lineaId));
       });
 
       expect(total, causa).toEqual(NADA);

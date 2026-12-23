@@ -1,6 +1,9 @@
 /** Los pasos de las pruebas de la causa del descarte (INV-5d): descartar, devolver y medir las cuentas en el mayor. */
 import { expect } from 'vitest';
+import type { ClienteApi } from './cliente-api.js';
 import { comoPropietario } from './consultas-de-propietario.js';
+import type { EntornoApi } from './entorno-api.js';
+import { RUTA_DOCUMENTOS } from './escenario-de-documentos.js';
 import type { EscenarioDeHechosDeInventarios } from './escenario-de-hechos-de-inventarios.js';
 import { lineaDeInventario, registrarDocumento, RUTA_POR_RECIBIR } from './escenario-de-recepciones.js';
 
@@ -48,4 +51,31 @@ export async function hechoDeLaMarca(lineaId: string) {
     [lineaId],
   );
   return fila;
+}
+
+/** Fija una clave en el nivel dado, como soporte dentro de la empresa. */
+export async function configurarClave(
+  entorno: EntornoApi,
+  empresaId: string,
+  { clave, nivel, valor }: { clave: string; nivel: 'cuenta' | 'empresa'; valor: unknown },
+) {
+  await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId });
+  const respuesta = await entorno.soporte.put(`/api/configuracion/${clave}`, { nivel, valor });
+  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(204);
+}
+
+/** Anula un documento del Libro de compras y exige que se acepte. */
+export async function anularDocumento(cliente: ClienteApi, documentoId: string) {
+  const cuerpo = { causa: 'error_de_captura', motivo: 'Prueba' };
+  const respuesta = await cliente.post(`${RUTA_DOCUMENTOS}/${documentoId}/anular`, cuerpo);
+  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBeLessThan(300);
+}
+
+/** El documento del libro al que pertenece la línea. */
+export async function documentoDeLaLinea(lineaId: string): Promise<string> {
+  const [fila] = await comoPropietario<{ documento_id: string }>(
+    'select documento_id from libro_de_compras.lineas_de_documento where id = $1',
+    [lineaId],
+  );
+  return fila!.documento_id;
 }

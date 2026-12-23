@@ -7785,5 +7785,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   gana la lista de lo descartado y las notas que antes no salían. Falta INV-5dc; salen juntos a producción. Detalle en
   `docs/modulos/diseno-inventarios.md`, «INV-5d programado (2026-12-23)».
 - **2026-12-23 — INV-5dc programado (pantallas).** «Por recibir» tiene las pestañas «Por recibir» y «Descartadas» (filtros, páginas y
-  «Devolver a la bandeja»), la causa o la casilla del saldo inicial al descartar y la ayuda para el contador. INV-5d e INV-5dc ya pueden
-  salir juntos; falta revisarlo en el navegador. Detalle en `docs/modulos/diseno-inventarios.md`, «INV-5dc programado (2026-12-23)».
+  «Devolver a la bandeja»), la causa o la casilla del saldo inicial al descartar y la ayuda para el contador. INV-5d e INV-5dc salen juntos
+  cuando INV-5d tenga sus pruebas; falta revisarlo en el navegador. Detalle en `docs/modulos/diseno-inventarios.md`, «INV-5dc programado (2026-12-23)».
+- **2026-12-23 — INV-5d, pruebas que pidió la revisión.** Escritas y en verde las pruebas con PostgreSQL y montos en el mayor (sin crédito
+  fiscal, Contabilidad apagada y reproceso, apertura a mitad de año, notas de crédito con la puente en cero, casilla y plazo con saldos
+  iniciales reales, Cultivos). No cambió el código de la aplicación. Queda una cifra por confirmar con `contador-guatemala`: la nota de una
+  factura del sistema anterior del mismo año va hoy a otros ingresos y no al gasto (queda en CT-ORI-k). Detalle en
+  `docs/modulos/diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d, pruebas que faltan».
