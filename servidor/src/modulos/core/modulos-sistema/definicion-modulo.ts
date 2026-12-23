@@ -75,7 +75,10 @@ export interface DefinicionConfiguracion<T = unknown> {
   alCambiar?: (cambio: CambioDeVariable) => Promise<void>;
 }
 
-/** El cambio de una variable de configuración: el valor guardado en el nivel antes y después (`null` = sin valor). */
+/**
+ * El cambio de una variable de configuración: el valor que regía para la empresa antes y el que rige después (el
+ * guardado, el heredado de otro nivel o el predeterminado).
+ */
 export interface CambioDeVariable {
   nivel: NivelConfiguracion;
   valorAnterior: unknown;

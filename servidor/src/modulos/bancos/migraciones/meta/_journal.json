@@ -365,6 +365,13 @@
       "when": 1797908568457,
       "tag": "0051_conceptos_de_cobro_y_reintegro_al_personal",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1798011427451,
+      "tag": "0052_ab8_configuracion_permanente",
+      "breakpoints": true
     }
   ]
 }

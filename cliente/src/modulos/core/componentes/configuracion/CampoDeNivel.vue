@@ -9,14 +9,19 @@ import BotonBase from '../BotonBase.vue';
 import ControlDeNivel from './ControlDeNivel.vue';
 
 /** El valor de una variable en un nivel (cuenta o empresa), con guardar (también con Intro) y volver a heredar. */
-const props = defineProps<{ variable: VariableConfiguracion; nivel: NivelEditable }>();
+const props = defineProps<{
+  variable: VariableConfiguracion;
+  nivel: NivelEditable;
+  /** Hay un cambio enviándose: no se admite otro. */
+  ocupado?: boolean;
+}>();
 const emit = defineEmits<{ guardar: []; restablecer: [] }>();
 const valor = defineModel<unknown>({ required: true });
 
 const editable =
   props.variable.control.tipo !== 'otro' || !!editorDeConfiguracion(modulosCliente, props.variable.clave);
 const sePuedeGuardar = computed(() => hayAlgoQueGuardar(props.variable, valor.value));
-const guardar = () => sePuedeGuardar.value && emit('guardar');
+const guardar = () => !props.ocupado && sePuedeGuardar.value && emit('guardar');
 </script>
 
 <template>
@@ -27,7 +32,7 @@ const guardar = () => sePuedeGuardar.value && emit('guardar');
       tipo="submit"
       variante="secundario"
       :icono="Save"
-      :deshabilitado="!sePuedeGuardar"
+      :deshabilitado="ocupado || !sePuedeGuardar"
       :aria-label="`Guardar por ${nivel}`"
       :title="sePuedeGuardar ? 'Guardar' : 'Cambie el valor para guardarlo'"
     />
@@ -37,6 +42,7 @@ const guardar = () => sePuedeGuardar.value && emit('guardar');
       :icono="RotateCcw"
       :aria-label="`Quitar valor por ${nivel}`"
       title="Volver a heredar"
+      :deshabilitado="ocupado"
       @click="emit('restablecer')"
     />
   </form>

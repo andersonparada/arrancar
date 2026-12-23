@@ -26,3 +26,11 @@ describe('niveles de aprobación', () => {
     expect(formatoDeNiveles([{ desde: '5000.00', aprobadores: 2 }])).toMatch(/^Desde .*5,000\.00: 2 aprobadores$/);
   });
 });
+
+describe('montoNormalizado y los ceros a la izquierda', () => {
+  it('los quita: el mismo monto escrito de otra forma no es un cambio', () => {
+    expect(montoNormalizado('0500.00')).toBe('500.00');
+    expect(montoNormalizado('000')).toBe('0.00');
+    expect(montoNormalizado('00.5')).toBe('0.50');
+  });
+});

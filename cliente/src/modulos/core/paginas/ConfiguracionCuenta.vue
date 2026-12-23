@@ -13,7 +13,7 @@ import { usarVistaDeConfiguracion } from '../composables/configuracion/usar-vist
 import { TEXTOS_CONFIGURACION, VENTANAS_CORE } from '../textos';
 
 const sesion = usarSesion();
-const { variables, borradores, guardar, restablecer } = usarConfiguracion();
+const { variables, borradores, guardando, guardar, restablecer } = usarConfiguracion();
 const { busqueda, modulos, coincidencias, visibles, moduloActual, elegirModulo, verTodos } =
   usarVistaDeConfiguracion(variables);
 const puedeGestionar = sesion.puede('configuracion.gestionar');
@@ -58,6 +58,7 @@ const cuentas = computed(() => Object.fromEntries(coincidencias.value.map((m) =>
           v-model="borradores"
           :modulos="visibles"
           :puede-gestionar="puedeGestionar"
+          :ocupado="guardando"
           @guardar="guardar"
           @restablecer="restablecer"
         />

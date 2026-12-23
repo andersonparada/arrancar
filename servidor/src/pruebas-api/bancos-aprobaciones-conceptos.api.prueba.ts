@@ -97,7 +97,7 @@ describe('las variables de aprobación', () => {
   it('rechazan niveles mal armados y aceptan los buenos', async () => {
     await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.cuenta.empresaId });
     const ruta = '/api/configuracion/bancos.aprobaciones.niveles';
-    const poner = (valor: unknown) => entorno.soporte.put(ruta, { nivel: 'empresa', valor });
+    const poner = (valor: unknown) => entorno.soporte.put(ruta, { nivel: 'empresa', valor, motivo: 'Prueba' });
 
     expect((await poner([])).estado).toBe(400);
     expect((await poner([{ desde: '10.00', aprobadores: 3 }])).estado).toBe(400);
@@ -115,6 +115,7 @@ describe('las variables de aprobación', () => {
         await entorno.soporte.put('/api/configuracion/bancos.aprobaciones.acumular_por', {
           nivel: 'empresa',
           valor: 'mes',
+          motivo: 'Prueba',
         })
       ).estado,
     ).toBe(400);

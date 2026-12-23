@@ -7755,6 +7755,17 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, Ventas y cobros y Bancos: visto bueno del contador y de seguridad a las devoluciones de saldos.** Pasos nuevos **CXC-4d** (constancia
   firmada y conteo mensual) y **AB-8** (motivo al cambiar las aprobaciones de Bancos), antes del primer cliente. Queda una pregunta para el
   dueño. Detalle al final de `docs/modulos/diseno-ventas-y-caja.md`.
+- **2026-12-23, Bancos AB-8 (servidor).** Las variables de aprobación de Bancos, el sobregiro, el estado de cuenta obligatorio y la fecha de las
+  anulaciones son solo de la empresa, se cambian con motivo y su rastro es permanente. En el núcleo, el rastro de toda variable auditada guarda ahora el
+  valor que regía (también el de omisión o el de otro nivel). Falta la pantalla. Detalle en `docs/modulos/diseno-bancos-aprobaciones-tarjeta-y-cp-ap.md`.
+- **2026-12-23, Bancos AB-8 (cliente): paso completo.** La bandeja de Solicitudes muestra a quien puede aprobar el último cambio de cada control
+  de las aprobaciones (abierto y en ámbar si alguno quedó desactivado). La pantalla de Configuración ya enviaba el motivo, también con el editor de
+  niveles y al volver a heredar.
+- **2026-12-23, Bancos AB-8: correcciones de la revisión y respuesta del representante.** Quien aprueba ve el último cambio que modificó lo que rige
+  (volver a guardar lo mismo ya no lo tapa) y solo los de la empresa activa; los montos de los niveles se guardan sin ceros a la izquierda y en
+  Configuración un doble clic no guarda dos veces. Paso nuevo **AB-9** (reducciones recientes de los controles de aprobación, con desde y hasta
+  cuándo, quién y por qué), obligatorio antes del primer cliente. Pendientes: el aviso en Inicio y la separación por empresa de `core.auditoria` en la
+  base. Detalle en `docs/modulos/diseno-bancos-aprobaciones-tarjeta-y-cp-ap.md`.
 - **2026-12-23, Libro de ventas: en qué mes se resta la retención de IVA que le hacen al vendedor (dos dictámenes de `contador-guatemala` y respuesta del
   representante).** Con clientes privados la ley pide el mes de la factura (Decreto 20-2006, art. 8, leído en el Diario Oficial), no el de la constancia,
   como decía VC-P8; el Estado y el 5 % siguen en el de la constancia. El paso **LV-9** deja elegirlo por empresa y se programa sin esperar al dueño, a quien

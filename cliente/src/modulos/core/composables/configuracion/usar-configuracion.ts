@@ -13,7 +13,7 @@ export function usarConfiguracion() {
   );
   const borradores = ref<Record<string, unknown>>({});
   watch(variables, (lista) => (borradores.value = borradoresDe(lista)));
-  const { guardar, restablecer } = usarCambiosDeConfiguracion(borradores, cargar);
+  const { guardando, guardar, restablecer } = usarCambiosDeConfiguracion(borradores, cargar);
 
-  return { variables, borradores, guardar, restablecer };
+  return { variables, borradores, guardando, guardar, restablecer };
 }

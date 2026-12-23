@@ -17,7 +17,7 @@ export class ArchivoDeInstalacion implements ValoresDeInstalacion {
 
   /**
    * @throws Error si el archivo no es un objeto JSON, si una clave no existe, si
-   *   la variable no admite el nivel de instalación o si un valor no cumple su esquema.
+   *   alguna variable no admite el nivel de instalación o si un valor no cumple su esquema.
    */
   cargar(ruta: string | undefined, registro: RegistroModulos): void {
     if (!ruta) {
@@ -29,6 +29,7 @@ export class ArchivoDeInstalacion implements ValoresDeInstalacion {
       throw new Error(`${ruta} debe contener un objeto JSON { "clave": valor }.`);
     }
     const vigentes = Object.entries(contenido).filter(([clave]) => !CLAVES_RETIRADAS.has(clave));
+    exigirClavesDeInstalacion(ruta, registro, vigentes);
     for (const entrada of vigentes) validarEntrada(ruta, registro, entrada);
     this.valores = Object.freeze(Object.fromEntries(vigentes));
   }
@@ -38,12 +39,21 @@ export class ArchivoDeInstalacion implements ValoresDeInstalacion {
   }
 }
 
+/** Nombra de una vez todas las claves que ya no se fijan en el archivo, para quitarlas sin ir de una en una. */
+function exigirClavesDeInstalacion(ruta: string, registro: RegistroModulos, entradas: [string, unknown][]): void {
+  const sobran = entradas
+    .map(([clave]) => clave)
+    .filter((clave) => registro.definicionConfiguracion(clave)?.niveles.includes('instalacion') === false);
+  if (sobran.length === 0) return;
+  const claves = sobran.map((clave) => `"${clave}"`).join(', ');
+  throw new Error(
+    `${ruta}: quite del archivo ${claves}. No se puede fijar a nivel de instalación: se fija por empresa en Configuración.`,
+  );
+}
+
 function validarEntrada(ruta: string, registro: RegistroModulos, [clave, valor]: [string, unknown]): void {
   const definicion = registro.definicionConfiguracion(clave);
   if (!definicion) throw new Error(`${ruta}: la configuración "${clave}" no existe.`);
-  if (!definicion.niveles.includes('instalacion')) {
-    throw new Error(`${ruta}: "${clave}" no se puede fijar a nivel de instalación.`);
-  }
   if (!definicion.esquema.safeParse(valor).success) {
     throw new Error(`${ruta}: el valor de "${clave}" no es válido.`);
   }
