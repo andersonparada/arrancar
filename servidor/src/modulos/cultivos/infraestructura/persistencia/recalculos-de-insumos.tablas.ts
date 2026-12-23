@@ -78,12 +78,7 @@ const unicos = (t: Columnas) => [
   index('recalculos_de_insumos_movimiento_idx').on(t.movimientoId),
 ];
 
-/**
- * Cada diferencia que llegó por `inventarios.costo_recalculado` para un insumo ya aplicado (`diseno-cultivos.md` §5.17).
- * La escriben solo las funciones `security definer`, porque quien registra la compra con fecha anterior puede no ver la
- * localidad del ciclo (S-1). Solo se agrega. Un reparto de flete o rebaja es una fila por documento y salida.
- */
-export const recalculosDeInsumos = esquemaCultivos.table('recalculos_de_insumos', columnas, (t) => [
+const llaves = (t: Columnas) => [
   foreignKey({
     name: 'recalculos_de_insumos_aplicacion_fk',
     columns: [t.aplicacionId, t.empresaId, t.localidadId],
@@ -99,6 +94,9 @@ export const recalculosDeInsumos = esquemaCultivos.table('recalculos_de_insumos'
     columns: [t.articuloId, t.empresaId],
     foreignColumns: [articulos.id, articulos.empresaId],
   }),
+];
+
+const llavesDelFlete = (t: Columnas) => [
   foreignKey({
     name: 'recalculos_de_insumos_documento_fk',
     columns: [t.documentoDeCostoId, t.empresaId],
@@ -109,6 +107,16 @@ export const recalculosDeInsumos = esquemaCultivos.table('recalculos_de_insumos'
     columns: [t.restituyeAId, t.empresaId, t.localidadId],
     foreignColumns: [t.id, t.empresaId, t.localidadId],
   }),
+];
+
+/**
+ * Cada diferencia que llegó por `inventarios.costo_recalculado` para un insumo ya aplicado (`diseno-cultivos.md` §5.17).
+ * La escriben solo las funciones `security definer`, porque quien registra la compra con fecha anterior puede no ver la
+ * localidad del ciclo (S-1). Solo se agrega. Un reparto de flete o rebaja es una fila por documento y salida.
+ */
+export const recalculosDeInsumos = esquemaCultivos.table('recalculos_de_insumos', columnas, (t) => [
+  ...llaves(t),
+  ...llavesDelFlete(t),
   ...reglas(t),
   ...unicos(t),
   // Destino de la llave de los ajustes de una división (CU-6e).

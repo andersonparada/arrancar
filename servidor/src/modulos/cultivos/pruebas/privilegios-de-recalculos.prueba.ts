@@ -1,0 +1,46 @@
+/**
+ * Prueba de integración contra PostgreSQL: los recálculos de insumos solo los escriben las funciones `security definer`
+ * (`diseno-cultivos.md`, CU-CT-c §4.5 y §5).
+ */
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { configuracion } from '../../../configuracion.js';
+import { migrarModulos } from '../../core/base-datos/migrador.js';
+import { definicionesModulos } from '../../indice.js';
+
+let conexion: pg.Client;
+
+beforeAll(async () => {
+  await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
+  conexion = new pg.Client({ connectionString: configuracion.DATABASE_URL_PROPIETARIO });
+  await conexion.connect();
+});
+
+afterAll(async () => {
+  await conexion.end();
+});
+
+describe('los recálculos de insumos', () => {
+  it.each(['INSERT', 'UPDATE', 'DELETE'])('arrancar_app no puede hacer %s', async (privilegio) => {
+    const { rows } = await conexion.query<{ ok: boolean }>(
+      `select has_table_privilege('arrancar_app', 'cultivos.recalculos_de_insumos', $1) as ok`,
+      [privilegio],
+    );
+
+    expect(rows[0]!.ok).toBe(false);
+  });
+});
+
+describe('funciones del recálculo de insumos', () => {
+  it('arrancar_app las ejecuta y public no', async () => {
+    const { rows } = await conexion.query<{ firma: string; app: boolean; publico: boolean }>(
+      `select f as firma, has_function_privilege('arrancar_app', f, 'EXECUTE') as app,
+              has_function_privilege('public', f, 'EXECUTE') as publico
+       from unnest(array['cultivos.aplicaciones_de_movimientos(uuid[])',
+                         'cultivos.registrar_recalculo_de_insumo(uuid, uuid, uuid, date, numeric)']) as f`,
+    );
+
+    expect(rows).toHaveLength(2);
+    for (const fila of rows) expect(fila, fila.firma).toMatchObject({ app: true, publico: false });
+  });
+});
