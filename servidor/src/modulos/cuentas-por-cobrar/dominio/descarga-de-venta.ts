@@ -96,15 +96,8 @@ export const devuelveAlKardex = ({ volvio, causa }: DestinoDeLaMercaderia): bool
 export const estaVencido = (fechaDeVencimiento: string | null, fecha: string): boolean =>
   fechaDeVencimiento !== null && fechaDeVencimiento < fecha;
 
-/** El numeral del art. 3 de la Ley del IVA que le toca a cada hecho. */
-export const numeralDeIva = ({ causa, causaConcreta }: Reclasificacion): number => {
-  if (causa === 'merma') return 7;
-  return causaConcreta === 'retiro_del_dueno' ? 6 : 9;
-};
-
 /** Solo cuando nada había salido del kardex y por eso no hubo documento que dijera si la requiere. */
-const avisoDeIva = (destino: Reclasificacion): string =>
-  `Según el régimen de IVA de la empresa, este hecho puede requerir factura (Ley del IVA art. 3, num. ${numeralDeIva(destino)}).`;
+const AVISO_DE_IVA = 'Según el régimen de IVA de la empresa, este hecho puede requerir factura.';
 
 const AVISO_DE_PENDIENTE =
   'Parte de la mercadería nunca se descargó del kardex y no volvió: cuando ingrese su compra, registre en Inventarios la salida que corresponda.';
@@ -117,5 +110,5 @@ export function avisosDeLaMercaderia(
 ): string[] {
   const reclasificacion = reclasificacionDe(destino);
   if (!reclasificacion) return pendientes > 0 && devuelveAlKardex(destino) ? [AVISO_DE_PENDIENTE_CERRADO] : [];
-  return [...(hechas > 0 ? [] : [avisoDeIva(reclasificacion)]), ...(pendientes > 0 ? [AVISO_DE_PENDIENTE] : [])];
+  return [...(hechas > 0 ? [] : [AVISO_DE_IVA]), ...(pendientes > 0 ? [AVISO_DE_PENDIENTE] : [])];
 }

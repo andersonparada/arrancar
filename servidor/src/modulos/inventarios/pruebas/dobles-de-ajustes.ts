@@ -37,8 +37,8 @@ export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjuste
     return ajuste ? structuredClone(ajuste) : null;
   }
 
-  async aprobar(id: string, _cambio: CambioDeEstadoDeAjuste): Promise<void> {
-    this.guardados.get(id)!.estado = 'aprobado';
+  async aprobar(id: string, cambio: CambioDeEstadoDeAjuste): Promise<void> {
+    Object.assign(this.guardados.get(id)!, { estado: 'aprobado', aprobacion: cambio });
   }
 
   async rechazar(id: string, cambio: CambioDeEstadoDeAjuste): Promise<void> {

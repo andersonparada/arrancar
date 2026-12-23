@@ -1,4 +1,4 @@
-import { AjusteInvalido, AjusteNoPorAprobar, AprobarLoPropio } from './errores-de-ajuste.js';
+import { AjusteInvalido, AjusteNoPorAprobar, AnularLoPropio, AprobarLoPropio } from './errores-de-ajuste.js';
 import { textoOpcional } from './plan-de-documento.js';
 
 /** Las causas de un faltante (cantidad negativa): `sin_causa_exceptuada` es la que lleva IVA (P-3 a). */
@@ -111,6 +111,22 @@ export function exigirPorAprobar(estado: EstadoDeAjuste): void {
  */
 export function exigirOtroAprobador(datos: { creadoPor: string | null; aprobador: string; permitido: boolean }): void {
   if (!datos.permitido && datos.creadoPor === datos.aprobador) throw new AprobarLoPropio();
+}
+
+/**
+ * Quien registró un ajuste aprobado no lo anula: desharía solo lo que otro aprobó. Se permite con las mismas
+ * variables de la aprobación y cuando lo registró y lo aprobó la misma persona. En el de una venta anulada, quien lo
+ * registró es quien anuló la venta.
+ * @throws AnularLoPropio
+ */
+export function exigirOtroAnulador(datos: {
+  ajuste: { creadoPor: string | null; aprobadoPor: string | null; origen: OrigenDeAjuste };
+  anulador: string;
+  permitido: boolean;
+}): void {
+  const { creadoPor, aprobadoPor, origen } = datos.ajuste;
+  if (datos.permitido || creadoPor !== datos.anulador || aprobadoPor === creadoPor) return;
+  throw new AnularLoPropio(origen === 'venta_anulada');
 }
 
 /** Lo que quien aprueba un ajuste de conteo puede cambiar en una línea: su causa, su soporte y, en un sobrante, su costo. */

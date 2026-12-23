@@ -12,7 +12,7 @@ import {
   avisoDeSoporteSinArchivo,
   mensajeDeAprobacion,
   resumenDeLineas,
-  sePuedeAnularElAjuste,
+  resumenDeAnulacionDeAjuste,
   tituloDeAjuste,
 } from './detalles-de-ajuste';
 import { RESUMEN_DE_APROBACION, resumenDeAjuste } from './textos-de-ajuste';
@@ -88,7 +88,7 @@ describe('detalles de un ajuste', () => {
     expect(detallesDeLaFichaDeAjuste(rechazado)).toContainEqual({ etiqueta: 'Estado', valor: 'Rechazado' });
   });
 
-  it('el de una venta anulada dice su origen y quién autorizó, y no se anula aquí', () => {
+  it('el de una venta anulada dice su origen y quién autorizó, y avisa antes de anularlo', () => {
     const porVenta = ajuste({
       estado: 'aprobado',
       origen: 'venta_anulada',
@@ -100,8 +100,16 @@ describe('detalles de un ajuste', () => {
       etiqueta: 'Autorizó',
       valor: 'Ana Paz (autoaprobada)',
     });
-    expect(sePuedeAnularElAjuste(porVenta)).toBe(false);
-    expect(sePuedeAnularElAjuste(ajuste({ estado: 'aprobado' }))).toBe(true);
+    const aviso = resumenDeAnulacionDeAjuste(porVenta);
+    expect(aviso).toContain('vuelve a contar como existencia');
+    expect(aviso).toContain('La venta sigue anulada.');
+    expect(resumenDeAnulacionDeAjuste(ajuste({ estado: 'aprobado' }))).not.toContain('La venta');
+  });
+
+  it('un ajuste anulado ya no pide factura', () => {
+    const anulado = ajuste({ estado: 'anulado', requiereFactura: true });
+    const etiquetas = [...detallesDeLaFichaDeAjuste(anulado), ...detallesDeLaTarjetaDeAjuste(anulado)];
+    expect(etiquetas.map((detalle) => detalle.etiqueta)).not.toContain('Requiere factura');
   });
 
   it('solo mientras espera aprobación se adjuntan soportes', () => {

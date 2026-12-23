@@ -1,7 +1,13 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearFechaHora, formatearSiNo, formatearTexto } from '@/modulos/core/utilidades/formato';
 import type { Ajuste, LineaDeAjuste } from '../../servicios/ajustes.api';
-import { esCausaExceptuada, ETIQUETAS_DE_ESTADO_DE_AJUSTE, RESUMEN_DE_APROBACION } from './textos-de-ajuste';
+import { avisoAlAnularUnaReclasificacion } from '../compartido/reclasificacion-anulable';
+import {
+  esCausaExceptuada,
+  ETIQUETAS_DE_ESTADO_DE_AJUSTE,
+  RESUMEN_DE_ANULACION,
+  RESUMEN_DE_APROBACION,
+} from './textos-de-ajuste';
 
 export const tituloDeAjuste = (ajuste: Pick<Ajuste, 'numero'>): string => `Ajuste n.º ${ajuste.numero}`;
 
@@ -23,9 +29,14 @@ const ETIQUETAS_DE_ORIGEN: Record<Ajuste['origen'], string> = {
   venta_anulada: 'Por venta anulada',
 };
 
-/** El de una venta anulada no se anula desde Inventarios: la venta ya terminó y no mandará otra orden. */
-export const sePuedeAnularElAjuste = (ajuste: Pick<Ajuste, 'estado' | 'origen'>): boolean =>
-  ajuste.estado === 'aprobado' && ajuste.origen !== 'venta_anulada';
+/** Lo que se lee antes de anularlo: el de una venta anulada vuelve a subir la existencia (J-P1). */
+export function resumenDeAnulacionDeAjuste({ origen, bodegaNombre, fecha }: Ajuste): string {
+  if (origen !== 'venta_anulada') return RESUMEN_DE_ANULACION;
+  return avisoAlAnularUnaReclasificacion({ bodega: bodegaNombre, fecha });
+}
+
+/** Un documento anulado ya no pide factura. */
+const pideFactura = ({ requiereFactura, estado }: Ajuste): boolean => requiereFactura && estado !== 'anulado';
 
 /** Quien lo aprobó; en una venta anulada es quien autorizó la anulación. */
 function detalleDeLaAprobacion({ origen, aprobadoPorNombre, autoaprobada }: Ajuste): [string, string | null] {
@@ -40,7 +51,7 @@ export const detallesDeLaTarjetaDeAjuste = (ajuste: Ajuste): DetalleDeRegistro[]
   { etiqueta: 'Bodega', valor: formatearTexto(ajuste.bodegaNombre) },
   { etiqueta: 'Contenido', valor: resumenDeLineas(ajuste.lineas) },
   ...(ajuste.origen === 'manual' ? [] : [{ etiqueta: 'Origen', valor: ETIQUETAS_DE_ORIGEN[ajuste.origen] }]),
-  ...(ajuste.requiereFactura ? [{ etiqueta: 'Requiere factura', valor: formatearSiNo(true) }] : []),
+  ...(pideFactura(ajuste) ? [{ etiqueta: 'Requiere factura', valor: formatearSiNo(true) }] : []),
 ];
 
 /** Lo que muestra la ficha: solo lo que el ajuste tiene. */
@@ -60,7 +71,7 @@ export function detallesDeLaFichaDeAjuste(ajuste: Ajuste): DetalleDeRegistro[] {
     ['Observaciones', ajuste.observaciones, true],
   ];
   for (const [etiqueta, valor, largo] of opcionales) if (valor) detalles.push({ etiqueta, valor, largo });
-  if (ajuste.requiereFactura) detalles.push({ etiqueta: 'Requiere factura', valor: formatearSiNo(true) });
+  if (pideFactura(ajuste)) detalles.push({ etiqueta: 'Requiere factura', valor: formatearSiNo(true) });
   return detalles;
 }
 

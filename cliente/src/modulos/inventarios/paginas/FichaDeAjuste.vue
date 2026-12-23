@@ -6,6 +6,7 @@ import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import OrigenEnVentaAnulada from '../componentes/ajustes/OrigenEnVentaAnulada.vue';
 import DiferenciasDelAjuste from '../componentes/ajustes/DiferenciasDelAjuste.vue';
 import VentanaDeSoportePosterior from '../componentes/ajustes/VentanaDeSoportePosterior.vue';
 import AvisoDeTrabajando from '../componentes/compartido/AvisoDeTrabajando.vue';
@@ -14,12 +15,11 @@ import {
   avisoDeSoporteSinArchivo,
   avisosDeLaFicha,
   detallesDeLaFichaDeAjuste,
-  sePuedeAnularElAjuste,
+  resumenDeAnulacionDeAjuste,
   tituloDeAjuste,
 } from '../composables/ajustes/detalles-de-ajuste';
 import {
   ETIQUETAS_DE_ESTADO_DE_AJUSTE,
-  RESUMEN_DE_ANULACION,
   RESUMEN_DE_RECHAZO,
   TONO_DE_ESTADO_DE_AJUSTE,
 } from '../composables/ajustes/textos-de-ajuste';
@@ -50,7 +50,7 @@ const volver = {
           <BotonBase class="print:hidden" :cargando="aprobando" @click="aprobar">Aprobar</BotonBase>
         </span>
       </template>
-      <span v-if="sePuedeAnularElAjuste(ajuste)" v-permiso="'inventarios.ajustes.anular'" class="contents">
+      <span v-if="ajuste.estado === 'aprobado'" v-permiso="'inventarios.ajustes.anular'" class="contents">
         <BotonBase variante="secundario" class="print:hidden" @click="anulacion.abrir">Anular</BotonBase>
       </span>
     </EncabezadoPagina>
@@ -69,9 +69,7 @@ const volver = {
     >
       {{ avisoDeSoporteSinArchivo(ajuste) }}
     </p>
-    <p v-if="ajuste.origen === 'venta_anulada'" class="text-sm text-tierra-600 dark:text-tierra-300 print:hidden">
-      Lo creó la anulación de una venta, así que no se anula desde Inventarios.
-    </p>
+    <OrigenEnVentaAnulada v-if="ajuste.origen === 'venta_anulada'" :anulado="ajuste.estado === 'anulado'" />
     <DatosDelRegistro :detalles="detallesDeLaFichaDeAjuste(ajuste)" />
     <RouterLink
       v-if="ajuste.documentoId"
@@ -109,7 +107,7 @@ const volver = {
     <VentanaDeMotivo
       v-model="anulacion.edicion.value"
       :titulo="`Anular ${tituloDeAjuste(ajuste)}`"
-      :resumen="RESUMEN_DE_ANULACION"
+      :resumen="resumenDeAnulacionDeAjuste(ajuste)"
       texto-del-boton="Anular"
       :enviando="anulacion.enviando.value"
       :errores="anulacion.errores.value"

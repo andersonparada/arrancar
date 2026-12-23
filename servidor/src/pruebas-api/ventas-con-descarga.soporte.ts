@@ -27,8 +27,12 @@ export interface EscenarioConDescarga extends EscenarioDeVentas {
   bodegaId: string;
 }
 
-export async function prepararDescarga(entorno: EntornoApi, nombre: string): Promise<EscenarioConDescarga> {
-  const modulos = ['terceros', 'libro-de-compras', 'inventarios', 'cuentas-por-cobrar'];
+export async function prepararDescarga(
+  entorno: EntornoApi,
+  nombre: string,
+  modulosExtra: string[] = [],
+): Promise<EscenarioConDescarga> {
+  const modulos = ['terceros', 'libro-de-compras', 'inventarios', 'cuentas-por-cobrar', ...modulosExtra];
   const ventas = await prepararVentas(entorno, nombre, modulos);
   const referencias = await crearReferencias(ventas.cuenta.propietario);
   const bodegaId = await crearBodega(ventas.cuenta.propietario);
@@ -169,3 +173,23 @@ export const anuladasConSalidaVigente = (empresaId: string) =>
                  where e.movimiento_de_origen_id = m.id and e.vigente and e.tipo = 'entrada'), 0))`,
     [empresaId],
   );
+
+/** La huella de anular por merma sin causa concreta, para pedir la autorización a mano. */
+export const huellaDeMerma = (venta: { id: string; total: string }) => ({
+  accion: 'anular_venta' as const,
+  referencia: venta.id,
+  montoEnCentavos: Math.round(Number(venta.total) * 100),
+  reclasificacion: { causa: 'merma' as const, causaConcreta: 'sin_causa_exceptuada' as const },
+});
+
+/** Anula por merma con una autorización ya pedida (no gasta otra). */
+export const anularConMerma = (
+  e: EscenarioConDescarga,
+  venta: { id: string },
+  { autorizacionId, quien = e.vendedor }: { autorizacionId: string; quien?: ClienteApi },
+) =>
+  quien.post(`${VENTAS}/${venta.id}/anular`, {
+    motivo: 'Se cobró mal',
+    autorizacionId,
+    mercaderia: { volvio: false, causa: 'merma' },
+  });

@@ -57,7 +57,9 @@ describe('mercadería al anular', () => {
 
   it('advierte que un faltante exceptuado sin acta completa puede llevar IVA', () => {
     const robo = { ...conCausa(RESPUESTA_VACIA, 'merma'), causaConcreta: 'robo_o_hurto' as const };
-    expect(avisoDeSoporte(robo, false)).toContain('IVA');
+    expect(avisoDeSoporte(robo, false)).toBe(
+      'En el régimen general del IVA, sin el número y el archivo del acta o de la certificación de la denuncia ratificada, el faltante quedará marcado «Requiere factura».',
+    );
     expect(avisoDeSoporte({ ...robo, soporteNumero: '12' }, true)).toBeNull();
     expect(avisoDeSoporte(conCausa(RESPUESTA_VACIA, 'merma'), false)).toBeNull();
   });

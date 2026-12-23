@@ -194,28 +194,25 @@ describe('AnularVenta con mercadería', () => {
     expect(e.reclasificacion.pedidos[0]!.autorizadoPor).not.toBe(e.operador.usuarioId);
     expect(estados(anulada)).toEqual(['revertida']);
     expect(anulada).toMatchObject({ destinoDeLaMercaderia: 'merma', causaDelDestino: 'sin_causa_exceptuada' });
-    expect(anulada.avisos).toEqual([
-      'Este faltante requiere factura (Ley del IVA art. 3, num. 7). Quedó en el ajuste 7 de Inventarios.',
-    ]);
+    expect(anulada.avisos).toEqual(['Quedó en el ajuste 7 de Inventarios, marcado «Requiere factura».']);
     expect(e.auditoria.entradas.at(-1)).toMatchObject({
       anterior: { mercaderia: { causa: 'merma', soporteNumero: ' Acta 5 ', documentos: [{ clase: 'ajuste' }] } },
     });
   });
 
-  it.each([
-    ['retiro_del_dueno', 'num. 6'],
-    ['donacion', 'num. 9'],
-    ['muestra', 'num. 9'],
-  ] as const)('la salida especial «%s» cita su numeral', async (causaConcreta, numeral) => {
-    const venta = await vender([refresco]);
-    const mercaderia = { volvio: false, causa: 'salida_especial', causaConcreta, soporte: 'Acta 1' } as const;
+  it.each(['retiro_del_dueno', 'donacion', 'muestra'] as const)(
+    'la salida especial «%s» pide su factura sin citar la ley',
+    async (causaConcreta) => {
+      const venta = await vender([refresco]);
+      const mercaderia = { volvio: false, causa: 'salida_especial', causaConcreta, soporte: 'Acta 1' } as const;
 
-    const anulada = await anular(venta.id, mercaderia);
+      const anulada = await anular(venta.id, mercaderia);
 
-    expect(anulada.avisos).toEqual([
-      `Requiere factura (Ley del IVA art. 3, ${numeral}). Emítala y anote su número en la salida especial 8 de Inventarios.`,
-    ]);
-  });
+      expect(anulada.avisos).toEqual([
+        'Requiere factura. Emítala y anote su número en la salida especial 8 de Inventarios.',
+      ]);
+    },
+  );
 
   it('sin factura solo dice dónde quedó', async () => {
     const venta = await vender([refresco]);

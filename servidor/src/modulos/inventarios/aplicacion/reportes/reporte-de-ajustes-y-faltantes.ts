@@ -41,7 +41,8 @@ const quienAutorizo = ({ aprobadoPorNombre, autoaprobada }: LineaDeAjusteDelRepo
 /** Si el ajuste pide factura (IVA de un faltante sin causa exceptuada o con soporte): si ya se anotó o falta. */
 const estadoDeLaFactura = (linea: LineaDeAjusteDelReporte): string => {
   if (!linea.requiereFactura) return 'No aplica';
-  return linea.felAnotada ? 'Anotada' : 'Pendiente';
+  if (linea.felAnotada) return 'Anotada';
+  return linea.estado === 'anulado' ? 'No aplica (anulado)' : 'Pendiente';
 };
 
 const filaDeLaLinea = (linea: LineaDeAjusteDelReporte): FilaDeReporte =>

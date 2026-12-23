@@ -138,7 +138,7 @@ export const AVISOS_DE_AUTORIZACION: Record<CausaQueReclasifica, string> = {
 export function avisoDeSoporte(respuesta: RespuestaDeMercaderia, hayArchivo: boolean): string | null {
   const exceptuada = respuesta.causa === 'merma' && respuesta.causaConcreta !== 'sin_causa_exceptuada';
   if (!exceptuada || (hayArchivo && respuesta.soporteNumero.trim())) return null;
-  return 'Sin el número y el archivo del acta o de la denuncia, este faltante puede generar IVA según el régimen de la empresa.';
+  return 'En el régimen general del IVA, sin el número y el archivo del acta o de la certificación de la denuncia ratificada, el faltante quedará marcado «Requiere factura».';
 }
 
 /** Qué va a pasar con el inventario según lo respondido; `null` si todavía no se sabe. */

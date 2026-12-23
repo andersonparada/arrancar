@@ -24,7 +24,7 @@ import {
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { cuadreDelKardex } from './soporte/cuadre-del-kardex.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { AJUSTES, anularAjuste, fijarRegimenDeIva } from './soporte/escenario-de-ajustes.js';
+import { AJUSTES, fijarRegimenDeIva } from './soporte/escenario-de-ajustes.js';
 import { cerrarMes } from './soporte/escenario-de-cierres.js';
 import { HOY, primerDiaDelMes } from './soporte/escenario-de-documentos.js';
 import { entrada } from './soporte/escenario-de-kardex.js';
@@ -93,8 +93,11 @@ describe('merma', () => {
       causaDelDestino: 'sin_causa_exceptuada',
       documentosDeInventario: [{ clase: 'ajuste', estado: 'vigente', requiereFactura: true }],
     });
-    expect(anulada.cuerpo.avisos.join(' ')).toContain('art. 3, num. 7');
-    expect(JSON.stringify(anulada.cuerpo)).not.toContain('costo');
+    expect(anulada.cuerpo.avisos).toContainEqual(
+      expect.stringMatching(/ajuste \d+ de Inventarios, marcado «Requiere factura»/),
+    );
+    expect(anulada.cuerpo.avisos.join(' ')).not.toContain('art. 3');
+    expect(JSON.stringify(anulada.cuerpo)).not.toMatch(/"costo/);
     expect(await salidasDe(venta.id)).toEqual([expect.objectContaining({ estado: 'anulado' })]);
     expect(await anuladasConSalidaVigente(e.cuenta.empresaId)).toEqual([]);
     const ajusteId = anulada.cuerpo.documentosDeInventario[0].ajusteId as string;
@@ -110,17 +113,14 @@ describe('merma', () => {
     expect(rastro).toEqual([{ recurso: 'inventarios.ajustes', accion: 'autorizar' }]);
   });
 
-  it('el ajuste no se anula desde Inventarios (J-P1) y el reporte dice de dónde vino', async () => {
+  it('el reporte dice que el ajuste vino de una venta anulada', async () => {
     const { venta } = await ventaConMercaderia();
-    const anulada = await anular(e, venta, { mercaderia: MERMA });
-    const { ajusteId } = anulada.cuerpo.documentosDeInventario[0];
+    await anular(e, venta, { mercaderia: MERMA });
 
-    const respuesta = await anularAjuste(e.cuenta.propietario, ajusteId);
     const reporte = await e.cuenta.propietario.get(
       `/api/inventarios/reportes/ajustes-y-faltantes?desde=${HOY}&hasta=${HOY}`,
     );
 
-    expect(respuesta.cuerpo.error.codigo).toBe('documento_de_otro_modulo');
     expect(JSON.stringify(reporte.cuerpo)).toContain('Por venta anulada');
   });
 
@@ -174,7 +174,7 @@ describe('salida especial', () => {
       causaDelDestino: 'donacion',
       documentosDeInventario: [{ clase: 'salida_especial', ajusteId: null, requiereFactura: true }],
     });
-    expect(quienAutoriza.cuerpo.avisos.join(' ')).toContain('art. 3, num. 9');
+    expect(quienAutoriza.cuerpo.avisos.join(' ')).toContain('Requiere factura. Emítala');
     expect(await existenciaDe(segunda.articuloId)).toBe(8);
     expect(eventos.map((evento) => evento.nombre)).toEqual(['inventarios.salida_especial']);
     expect(eventos[0]!.datos).not.toHaveProperty('moduloDeOrigen');

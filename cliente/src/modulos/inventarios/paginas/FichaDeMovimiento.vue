@@ -6,6 +6,7 @@ import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import OfertaDeDocumentoCorrecto from '../componentes/compartido/OfertaDeDocumentoCorrecto.vue';
 import VentanaDeMotivo from '../componentes/compartido/VentanaDeMotivo.vue';
 import AccionDeDevolucionDeObra from '../componentes/documentos/AccionDeDevolucionDeObra.vue';
 import VentanaDeFel from '../componentes/documentos/VentanaDeFel.vue';
@@ -14,7 +15,9 @@ import { sePuedeDevolver } from '../composables/documentos/edicion-de-devolucion
 import {
   detallesDeLaFicha,
   permisoParaAnularDocumento,
+  resumenDeAnulacion,
   tituloDeDocumento,
+  vieneDeUnaVentaAnulada,
 } from '../composables/documentos/detalles-de-documento';
 import { usarFichaDeDocumento } from '../composables/documentos/usar-ficha-de-documento';
 import { VENTANAS_INVENTARIOS } from '../textos';
@@ -62,6 +65,7 @@ const volver = {
     >
       <li v-for="aviso in documento.avisos" :key="aviso">{{ aviso }}</li>
     </ul>
+    <OfertaDeDocumentoCorrecto v-if="documento.estado === 'anulado' && vieneDeUnaVentaAnulada(documento)" />
     <DatosDelRegistro :detalles="detallesDeLaFicha(documento)" />
     <RouterLink
       v-if="documento.ajusteId"
@@ -69,7 +73,7 @@ const volver = {
       :to="{ name: 'inventarios.ajustes.ficha', params: { ajusteId: documento.ajusteId } }"
       class="inline-block text-sm font-medium text-campo-700 underline dark:text-campo-300 print:hidden"
     >
-      Ver el ajuste de este documento{{ documento.moduloDeOrigen ? '' : ' (desde allí se anula)' }}
+      Ver el ajuste de este documento (desde allí se anula)
     </RouterLink>
     <RenglonesDelDocumento :renglones="documento.renglones" />
     <VentanaDeFel
@@ -83,7 +87,7 @@ const volver = {
     <VentanaDeMotivo
       v-model="edicion"
       :titulo="`Anular ${tituloDeDocumento(documento)}`"
-      resumen="Se anulará el documento y sus movimientos dejarán de contar en el kardex; el costo se recalcula desde su fecha. Si al quitarlo alguna existencia quedara negativa, el sistema no lo permite y le dirá cuál. Solo se puede en un mes abierto."
+      :resumen="resumenDeAnulacion(documento)"
       texto-del-boton="Anular"
       :enviando="enviando"
       :errores="errores"

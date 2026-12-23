@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { enlaceDelDocumento, textoDelDestino } from './destino-de-la-venta';
+import { enlaceDelDocumento, notaDelDocumento, textoDelDestino } from './destino-de-la-venta';
 
 const documento = {
   documentoId: 'd1',
@@ -26,5 +26,13 @@ describe('destino de la mercadería en la ficha de la venta', () => {
     });
     const especial = { ...documento, clase: 'salida_especial' as const, ajusteId: null, estado: 'anulado' as const };
     expect(enlaceDelDocumento(especial).texto).toBe('Salida especial n.º 12 de Inventarios (anulado)');
+  });
+
+  it('un documento anulado no pide factura: dice que se anuló después', () => {
+    expect(notaDelDocumento({ ...documento, requiereFactura: true })).toBe('Requiere factura');
+    expect(notaDelDocumento({ ...documento, requiereFactura: true, estado: 'anulado' })).toBe(
+      'Se anuló después en Inventarios',
+    );
+    expect(notaDelDocumento(documento)).toBeNull();
   });
 });

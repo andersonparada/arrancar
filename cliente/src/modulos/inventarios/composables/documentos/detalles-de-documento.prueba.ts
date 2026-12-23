@@ -7,6 +7,7 @@ import {
   detallesDeLaTarjeta,
   motivoDelDocumento,
   permisoParaAnularDocumento,
+  resumenDeAnulacion,
   textoDeLaFel,
   tituloDeDocumento,
 } from './detalles-de-documento';
@@ -92,6 +93,17 @@ describe('detalles de un documento', () => {
     });
     expect(permisoParaAnularDocumento(deGanaderia)).toBeNull();
     expect(motivoDelDocumento(deGanaderia)).toBe('Otro módulo (lo ordena su módulo)');
+  });
+
+  it('la salida especial de una venta anulada se anula aquí, avisando antes, y ya anulada no pide factura', () => {
+    const porVenta = documento({ clase: 'salida_especial', moduloDeOrigen: 'cuentas-por-cobrar' });
+    expect(permisoParaAnularDocumento(porVenta)).toBe('inventarios.salidas-especiales.anular');
+    expect(resumenDeAnulacion(porVenta)).toContain('La venta sigue anulada.');
+    expect(resumenDeAnulacion(documento({ clase: 'salida_especial' }))).toContain('mes abierto');
+    expect(detallesDeLaFicha(porVenta)).toContainEqual({ etiqueta: 'Origen', valor: 'Por venta anulada' });
+    const anulado = documento({ ...porVenta, estado: 'anulado', requiereFactura: true });
+    expect(detallesDeLaFicha(anulado).map((d) => d.etiqueta)).not.toContain('Requiere factura');
+    expect(permisoParaAnularDocumento(documento({ clase: 'salida_especial', moduloDeOrigen: 'otro' }))).toBeNull();
   });
 
   it('los documentos de una venta se anulan solo desde Ventas y cobros, con su propio nombre en pantalla', () => {

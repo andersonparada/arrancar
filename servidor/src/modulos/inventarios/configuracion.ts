@@ -26,7 +26,7 @@ export const configuracionDeInventarios: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'inventarios.ajustes.requiere_aprobacion',
     descripcion:
-      'Si un ajuste de faltante o sobrante necesita que otra persona lo apruebe antes de mover el inventario.',
+      'Si un ajuste de faltante o sobrante necesita que otra persona lo apruebe antes de mover el inventario. Apagada, quien lo registra también puede anularlo.',
     esquema: z.boolean(),
     predeterminado: true,
     niveles: ['empresa'],
@@ -34,7 +34,7 @@ export const configuracionDeInventarios: DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'inventarios.ajustes.aprobar_lo_propio',
-    descripcion: 'Si quien registra un ajuste puede aprobarlo él mismo (sin segregación de funciones).',
+    descripcion: 'Si quien registra un ajuste puede aprobarlo y anularlo él mismo (sin segregación de funciones).',
     esquema: z.boolean(),
     predeterminado: false,
     niveles: ['empresa'],

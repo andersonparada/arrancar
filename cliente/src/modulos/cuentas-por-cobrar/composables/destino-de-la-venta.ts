@@ -33,3 +33,9 @@ export function enlaceDelDocumento(documento: DocumentoDeInventarioDeVenta) {
     ruta: { name: 'inventarios.movimientos.ficha', params: { documentoId: documento.documentoId } },
   };
 }
+
+/** Lo que se anota junto al documento: si se anuló después ya no pide factura. */
+export function notaDelDocumento({ estado, requiereFactura }: DocumentoDeInventarioDeVenta): string | null {
+  if (estado === 'anulado') return 'Se anuló después en Inventarios';
+  return requiereFactura ? 'Requiere factura' : null;
+}

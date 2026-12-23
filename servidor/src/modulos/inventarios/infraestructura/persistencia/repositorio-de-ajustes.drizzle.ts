@@ -47,6 +47,9 @@ function filaDeLinea(ajusteId: string, linea: LineaDeAjusteGuardada) {
   };
 }
 
+const aprobacionDe = ({ aprobadoPor, aprobadoEn }: typeof ajustes.$inferSelect) =>
+  aprobadoPor && aprobadoEn ? { usuarioId: aprobadoPor, ahora: aprobadoEn } : undefined;
+
 /**
  * Los ajustes y sus líneas. La tabla `ajustes` tiene seguridad por empresa y por bodega (RLS): `buscar` no encuentra
  * los de una bodega que el usuario no ve, y las líneas se leen siempre unidas a su ajuste.
@@ -73,8 +76,8 @@ export class RepositorioDeAjustesDrizzle implements RepositorioDeAjustes {
       .where(eq(lineasDeAjuste.ajusteId, id))
       .orderBy(asc(lineasDeAjuste.orden));
     const { numero, fecha, bodegaId, origen, conteoId, estado, creadoPor, observaciones } = fila;
-    const lineasGuardadas = lineas.map(aLinea);
-    return { id, numero, fecha, bodegaId, origen, conteoId, estado, creadoPor, observaciones, lineas: lineasGuardadas };
+    const cabecera = { id, numero, fecha, bodegaId, origen, conteoId, estado, creadoPor, observaciones };
+    return { ...cabecera, aprobacion: aprobacionDe(fila), lineas: lineas.map(aLinea) };
   }
 
   async aprobar(id: string, { usuarioId, ahora }: CambioDeEstadoDeAjuste): Promise<void> {

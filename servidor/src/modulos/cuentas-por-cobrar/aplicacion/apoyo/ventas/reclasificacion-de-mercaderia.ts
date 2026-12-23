@@ -3,7 +3,6 @@ import type {
   HechoQueReclasifica,
 } from '../../../../core/contratos/inventarios-ordenes.contratos.js';
 import {
-  numeralDeIva,
   reclasificacionDe,
   type MercaderiaDeAnulacion,
   type Reclasificacion,
@@ -45,21 +44,14 @@ function hechoDe(mercaderia: MercaderiaDeAnulacion, { causa, causaConcreta }: Re
   };
 }
 
-/** Dónde quedó y, si requiere factura, el numeral y qué hacer con ella. */
-function avisoDelDocumento(
-  documento: DocumentoDeReemplazo,
-  destino: Reclasificacion,
-  requiereFactura: boolean,
-): string {
-  const esAjuste = documento.clase === 'ajuste';
-  const donde = esAjuste
-    ? `el ajuste ${documento.numeroDeAjuste} de Inventarios`
-    : `la salida especial ${documento.numero} de Inventarios`;
-  if (!requiereFactura) return `Quedó en ${donde}.`;
-  const numeral = `Ley del IVA art. 3, num. ${numeralDeIva(destino)}`;
-  return esAjuste
-    ? `Este faltante requiere factura (${numeral}). Quedó en ${donde}.`
-    : `Requiere factura (${numeral}). Emítala y anote su número en ${donde}.`;
+/** Dónde quedó y, si requiere factura, qué hacer. Sin citar la ley: la marca no es un artículo (CT-INV-bc). */
+function avisoDelDocumento(documento: DocumentoDeReemplazo, requiereFactura: boolean): string {
+  if (documento.clase === 'ajuste') {
+    const marca = requiereFactura ? ', marcado «Requiere factura»' : '';
+    return `Quedó en el ajuste ${documento.numeroDeAjuste} de Inventarios${marca}.`;
+  }
+  const donde = `la salida especial ${documento.numero} de Inventarios`;
+  return requiereFactura ? `Requiere factura. Emítala y anote su número en ${donde}.` : `Quedó en ${donde}.`;
 }
 
 /**
@@ -91,7 +83,7 @@ export class ReclasificacionDeMercaderia {
       autorizadoPor: autorizadaPor,
       hecho,
     });
-    const propios = resultado.documentos.map((d) => avisoDelDocumento(d, destino, resultado.requiereFactura));
+    const propios = resultado.documentos.map((d) => avisoDelDocumento(d, resultado.requiereFactura));
     return { avisos: [...resultado.avisos, ...propios], documentos: resultado.documentos };
   }
 }

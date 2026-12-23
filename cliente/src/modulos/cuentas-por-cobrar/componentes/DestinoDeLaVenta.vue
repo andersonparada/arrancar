@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
-import { enlaceDelDocumento, textoDelDestino } from '../composables/destino-de-la-venta';
+import { enlaceDelDocumento, notaDelDocumento, textoDelDestino } from '../composables/destino-de-la-venta';
 import type { Venta } from '../servicios/ventas.api';
 
 /** Qué pasó con la mercadería de una venta anulada y los documentos de Inventarios que dejó. */
@@ -14,7 +14,7 @@ const documentos = computed(() =>
   props.venta.documentosDeInventario.map((documento) => ({
     ...enlaceDelDocumento(documento),
     id: documento.documentoId,
-    requiereFactura: documento.requiereFactura,
+    nota: notaDelDocumento(documento),
   })),
 );
 </script>
@@ -33,7 +33,7 @@ const documentos = computed(() =>
           {{ documento.texto }}
         </RouterLink>
         <span v-else>{{ documento.texto }}</span>
-        <span v-if="documento.requiereFactura" class="text-amber-800 dark:text-amber-200">Requiere factura</span>
+        <span v-if="documento.nota" class="text-amber-800 dark:text-amber-200">{{ documento.nota }}</span>
       </li>
     </ul>
   </TarjetaBase>
