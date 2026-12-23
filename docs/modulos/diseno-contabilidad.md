@@ -2685,7 +2685,7 @@ tipo de inventario porque el artículo tiene existencias y su valor ya está en 
 |---|---|---|---|---|
 | `contabilidad.inventarios.dias_de_aviso_del_puente` (entero, 1 a 365) | empresa | `30` | no | a |
 | `contabilidad.inventarios.ajuste_de_lo_salido` (`segun_destino`, `costo_de_ventas`) | empresa | `segun_destino` | sí | b |
-| `contabilidad.inventarios.ajuste_de_lo_producido` (`variacion`, `cuenta_del_destino`): a dónde va la diferencia de costo de lo producido que otro módulo ya sacó | empresa | `variacion` | sí | CU-CT-c |
+| `contabilidad.inventarios.ajuste_de_lo_producido` (`variacion`, `cuenta_del_destino`): a dónde va la diferencia de costo de lo producido que otro módulo ya sacó. Su descripción agrega: «Si quiere ver el costo completo de lo que consumió el otro módulo, elija la cuenta con que lo sacó.» | empresa | `variacion` | sí | CU-CT-c |
 | `contabilidad.inventarios.sistema` (`permanente`, `periodico`) | empresa | `permanente` | sí | c |
 
 `ajuste_de_lo_salido` se lee al procesar cada evento y entra en `ContextoDeReglas`. Para que rija hacia adelante, un reproceso de un
@@ -4551,7 +4551,7 @@ Van primero a `contador-guatemala` y luego a `representante-del-usuario`. El dis
    - Se corrige el fundamento en §CT-INV-b.15: no es la decisión 3 de CU-CT.
    - **Paso nuevo CU-CT-c**, después de CU-CT-b y **antes del primer cliente que use Cultivos, Inventarios y Contabilidad**. Cultivos toma `porSalida` de `costo_ajustado` y de los repartos recalculados: con el ciclo abierto, al ciclo o a la plantación en formación; con el ciclo cerrado, a variación. Contabilidad cambia en el mismo paso. Es regla fija, igual que hoy el recálculo. Lo planifica `arquitecto-de-datos`.
    - A la finca le importa el costo real de la siembra, y hoy un recálculo entra al ciclo abierto y el flete no.
-   - Mientras tanto, aviso sin bloqueo si el ciclo sigue abierto: «Parte de este flete es de insumos ya aplicados a una siembra. No sumará al costo de la siembra». Ayuda: «Si el insumo ya se aplicó, asigne el flete directo al ciclo desde el Libro de compras; no lo registre también como costo adicional». Los textos los declara Cultivos: Inventarios no supone siembras.
+   - El aviso temporal que se pidió aquí («…No sumará al costo de la siembra») y su ayuda **se retiraron** (respuesta del representante a la revisión de CU-CT-c, P9, 2026-12-23): con CU-CT-c el flete sí suma a la siembra. Queda la ayuda del costo adicional con soporte escrito (paso CU-CT-g): «Si este costo ya se asignó directo a una producción (por ejemplo, el flete de la materia prima), no lo registre también aquí.»
 10. **Llave `recuperacion_de_costos`. Frena la unión.**
     - `otros_ingresos` declara una llave **opcional**. Sin enlace propio usa la cuenta general y nunca deja un hecho en `falta_enlace`.
     - Se acepta solo esa llave conocida, no texto libre, y solo con cuentas de resultados acreedoras.

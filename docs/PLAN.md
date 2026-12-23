@@ -7706,3 +7706,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y los activos de Activos fijos (migración `0027`), sin tablas nuevas, que valen con Contabilidad apagada. Además, al rearmar la
   apertura se anula la reversa de una puesta en uso registrada tarde, que hoy descuadra. Falta la validación de
   `contador-guatemala`. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-c: diseño de datos (2026-12-22)».
+
+- **2026-12-23, CU-CT-c (Cultivos, Inventarios y Contabilidad, servidor), corregido tras la revisión.** Se reabre completo sin ver
+  la bodega, `insumos_recalculados` lleva `renglones[]`, `ciclo_reabierto` ya no repite el desglose y se agregan las pruebas con
+  PostgreSQL. **Falta la medición de volumen antes de unir.** Nuevo paso **CU-CT-d** (fecha de las anulaciones), obligatorio antes
+  del primer cliente que use Cultivos, Inventarios y Contabilidad. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-CT-c:
+  respuesta del representante a la revisión».
