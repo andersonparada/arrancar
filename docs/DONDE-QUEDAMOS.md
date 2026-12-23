@@ -126,6 +126,9 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     **CU-9d** (saldo inicial de un ciclo con cargos y cambio de la fecha de inicio; Cultivos `0064`) va detrás, en la suite s46.
     De CU-9d salieron cinco pasos: **CT-FI-a, CT-FI-b y CT-FI-c** entran en la lista cerrada como uno solo (al cambiar la fecha de inicio, una deuda puede quedar fuera de la contabilidad);
     EM-2.14 (rastro del cambio) y EM-2.15 (aviso) van a «Después», aunque antes del primer cliente en producción.
+  - **Después de la s46, en integración o en su rama (2026-12-23, 12:55):** MOD-VIS-1 y 2 ya están en `union-c`. **LV-9** (Libro de ventas `0010`; rama `wf_b1f4f159-003-140`) aprobado y con integración unida en su rama: falta que
+    pasen sus pruebas para traerlo. **CXC-5** (Ventas y cobros `0023` y `0024`; rama `wf_91a848cf-77d-8`) e **INV-SF** (Contabilidad `0030`, Inventarios `0038`; rama `wf_b1f4f159-003-101`) tienen integración unida a mano y un
+    agente cierra en cada una las reglas acordadas al juntarlas con la anulación de ventas (`wf_3c92d817-42b` y `wf_4db9a77d-136`). **CC-3** (labores por cultivo, con lo menor de MOD-VIS-2) en curso (`wf_acec70aa-91b`).
   - **Unidos el 2026-12-23 al mediodía, van en la suite s46:** CU-CT-c (Cultivos `0065` a `0068`; medido: se queda, con CU-CT-j de mejora antes del primer cliente), PL-MIN27 (Planilla `0096`) y VCJ-8 (Ventas
     y cobros `0022`; al unirla, los avisos de recibos llevan la fecha de cada aplicación, como pide CXC-1s). Menor de VCJ-8: el texto «Ver la venta» sin la parte de
     anular para quien no puede anular, que «Reintentar» conserve lo escrito y que el aviso de existencias mire los componentes de un combo.
