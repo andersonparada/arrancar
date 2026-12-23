@@ -89,15 +89,14 @@ export const lineasVendidas = (filtro: FiltroDeLineas) =>
   });
 
 /**
- * Un bien (también el que va dentro de un combo; no el combo ni un servicio) que no ha salido de Inventarios. De lo
- * anulado, lo que se entregó con existencia por descargar y nunca salió (como «Anuladas sin descargar» de la bandeja).
+ * Un bien (también el que va dentro de un combo; no el combo ni un servicio) que se entregó y no ha salido de
+ * Inventarios; lo que no se ha entregado va en «Pedidos sin entregar». De lo anulado, lo que tenía existencia por descargar y nunca salió (como «Anuladas sin descargar» de la bandeja).
  */
 export const lineasSinDescarga = (filtro: FiltroDeLineas) =>
   lineasDonde({
     tasaDeIva: filtro.tasaDeIva,
-    condicion: sql`((v.estado = 'vigente' and l.tipo in ('articulo', 'platillo', 'bien_sin_existencia')
-        and l.estado_de_descarga in ('pendiente', 'no_aplica'))
-      or (v.estado = 'anulada' and v.fecha_de_entrega is not null and l.descarga = 'existencia'
-        and l.estado_de_descarga = 'no_aplica'))
+    condicion: sql`(v.fecha_de_entrega is not null and ((v.estado = 'vigente'
+        and l.tipo in ('articulo', 'platillo', 'bien_sin_existencia') and l.estado_de_descarga in ('pendiente', 'no_aplica'))
+      or (v.estado = 'anulada' and l.descarga = 'existencia' and l.estado_de_descarga = 'no_aplica')))
       and ${enElPeriodo('v.fecha', filtro)} ${FILTROS_DE_VENTA(filtro)}`,
   });

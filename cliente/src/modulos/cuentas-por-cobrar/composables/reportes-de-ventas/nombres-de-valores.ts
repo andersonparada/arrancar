@@ -39,6 +39,7 @@ export const NOMBRES_DE_ACCION: Record<string, string> = {
   reactivar: 'Reactivó',
   retiro: 'Retiro',
   retrofechar_a_anio_cerrado: 'Registró con fecha de un año cerrado',
+  vender_lote_vencido: 'Vendió un lote vencido',
 };
 
 export const NOMBRES_DE_REGISTRO: Record<string, string> = {

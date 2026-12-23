@@ -166,7 +166,24 @@ describe('costo de una línea descargada después', () => {
   });
 });
 
-describe('lo anulado que nunca salió', () => {
+async function tomarPedido(productoId: string) {
+  const { clienteId } = await registrarCliente(e.cuenta, `Cliente ${randomUUID().slice(0, 8)}`);
+  const pedido = await vender(e, [productoId], {
+    ...{ clienteId, entrega: 'pendiente', motivoDeControl: 'pedido_sin_entrega', condicion: 'contado' },
+    pagos: [],
+  });
+  expect(pedido.estado, JSON.stringify(pedido.cuerpo)).toBe(201);
+  return pedido.cuerpo;
+}
+
+describe('lo que no ha salido', () => {
+  it('un pedido sin entregar no es un bien sin descarga', async () => {
+    const { productoId } = await articuloALaVenta(e, 5);
+    await tomarPedido(productoId);
+    const nombre = await nombreDe(productoId);
+    expect((await filasDe('ventas-sin-descarga', 'lineas')).map((fila) => fila['producto'])).not.toContain(nombre);
+  });
+
   it('va aparte en «Ventas de bienes sin descarga» y no suma con lo vigente', async () => {
     const antes = await filasDe('ventas-sin-descarga', 'lineas');
     const { productoId } = await articuloALaVenta(e, 0);
@@ -214,17 +231,12 @@ async function venderYDescargarUnVencido() {
 async function entregarUnVencido() {
   const { productoId, lote } = await articuloConLotes(e);
   const vencido = await lote(AYER, 2);
-  const { clienteId } = await registrarCliente(e.cuenta, `Cliente ${randomUUID().slice(0, 8)}`);
-  const pedido = await vender(e, [productoId], {
-    ...{ clienteId, entrega: 'pendiente', motivoDeControl: 'pedido_sin_entrega', condicion: 'contado' },
-    pagos: [],
-  });
-  expect(pedido.estado, JSON.stringify(pedido.cuerpo)).toBe(201);
-  const lotes = [{ lineaId: pedido.cuerpo.lineas[0].id, loteId: vencido }];
-  const salida = { tipo: 'entrega', ventaId: pedido.cuerpo.id, lotes, ...MOTIVO };
+  const pedido = await tomarPedido(productoId);
+  const lotes = [{ lineaId: pedido.lineas[0].id, loteId: vencido }];
+  const salida = { tipo: 'entrega', ventaId: pedido.id, lotes, ...MOTIVO };
   const autorizacion = await autorizarVencido(e, salida);
   expect(autorizacion.estado, JSON.stringify(autorizacion.cuerpo)).toBe(201);
-  const entregado = await e.vendedor.post(`${VENTAS}/${pedido.cuerpo.id}/entregar`, {
+  const entregado = await e.vendedor.post(`${VENTAS}/${pedido.id}/entregar`, {
     ...{ lotes, ...MOTIVO, autorizacionDeLoteVencidoId: autorizacion.cuerpo.autorizacionId },
     pagos: [{ medioId: e.medios.efectivo, monto: '20.00' }],
   });
