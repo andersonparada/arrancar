@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { AjustarLinea } from '../aplicacion/casos-uso/planillas/ajustar-linea.js';
 import type { AnularPlanilla } from '../aplicacion/casos-uso/planillas/anular-planilla.js';
@@ -100,5 +101,6 @@ export class CalculoControlador {
     this.casosDeUso.cambios.ejecutar(operadorDe(solicitud), {
       planillaId: solicitud.params.planillaId,
       vista: vistaDeMontosDe(solicitud),
+      puedeAprobar: contextoDe(solicitud).permisos.has('planilla.planillas.aprobar'),
     });
 }

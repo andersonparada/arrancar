@@ -68,6 +68,7 @@ const enBorrador = computed(() => planilla.value?.estado === 'borrador');
         :celdas="celdas"
         :ya-registradas="grilla.yaRegistradas.value"
         :extras-registrados="grilla.extrasRegistrados.value"
+        :de-cuadrilla="grilla.deCuadrilla.value"
         @marcar="grilla.marcar"
       />
       <ul

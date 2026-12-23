@@ -7764,6 +7764,14 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   ingresado; lo ingresado cuenta desde el día en que entra; anular una factura cobrada deja el dinero a favor con su rastro;
   la bandeja dice lo que deja fuera y lo pagado con la cartera apagada, y se publica el evento del ingreso. Pasos nuevos antes
   del primer cliente: VYC-0Lb, CXC-1n y CXC-1d. Detalle en `diseno-ventas-y-caja.md`, «CXC-1s: Respuesta del representante».
+- **2026-12-22, PL-CU y PL-CUc (cuadrillas): diseño de datos.** Tres tablas (cuadrillas, jornadas y asistentes) y una columna en las
+  novedades: se anota la jornada, se reparte entre personas con nombre (con alta rápida) y cada una cobra en su recibo. La planilla no se
+  aprueba con jornadas sin repartir, salvo que la empresa lo configure. Sirve a cualquier rubro. Trae el SQL ya comprobado en una base
+  temporal y el orden en diez commits; siete preguntas con recomendación, que no detienen el primero. Detalle en
+  `docs/modulos/diseno-planilla.md`, §39.
+- **2026-12-22, PL-CU hecho (servidor de cuadrillas).** Catálogo, jornadas, reparto con alta rápida, bloqueo al aprobar, reporte y
+  contingencia, con la recomendación en las preguntas de §39.21. Faltan las pantallas (PL-CUc) y la revisión de `seguridad`.
+  Migraciones de Planilla 0084 y 0085, que chocan en número con las de PL-8g. Detalle en `docs/modulos/diseno-planilla.md`, §39.22.
 - **2026-12-22, CT-ORI-d: respuesta del representante (P-1, P-2, C-1 a C-3 y desviaciones) y ajustes programados.** Los descartes y
   bienes de control cuentan como estén al armar la apertura, el aviso al devolver depende de cuándo se armó, la vista previa gana dos
   textos y la puente solo admite dos rubros. `contador-guatemala`: correcto con ajustes. Pasos nuevos: **CT-ORI-g** (la puente se salda
@@ -7899,3 +7907,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23 — VCJ-8:** cobrar un pedido en la venta directa pide `ventas.vender-sin-turno`; entregarlo sin recibir dinero, no.
 - **2026-12-23 — VCJ-8, tercera revisión:** no se registran ventas entregadas ni anticipos anteriores a la fecha de inicio; los eventos de venta llevan cliente y cargo; se completan las pruebas de anulación, anticipo reservado y venta directa.
 - **2026-12-23 — VCJ-8:** el superacceso no registra ventas ni entrega pedidos (`superacceso_no_vende`); SOP-1 revisa lo demás que mueve dinero.
+- **2026-12-23 — PL-CU y PL-CUc corregidos.** Con la revisión de Opus, la respuesta del representante y la de `seguridad`
+  (`docs/modulos/diseno-planilla.md` §39.24 y §39.25). Pendientes: dictamen del contador sobre dos preguntas, prueba en el
+  navegador a 360 px y el paso PL-CU-FI («Corregir fecha de inicio»), obligatorio antes de ofrecer cuadrillas a clientes.
+- **2026-12-23 — PL-CU unido** (Planilla `0097` a `0099`). El encargado de una cuadrilla propia deja de ser obligatorio (`planilla.cuadrillas.encargado_obligatorio` en `false`; decisión del
+  representante, porque el dueño que anota no es trabajador) y sale el aviso «Falta decir quién la dirige». Con «avisar», lo repartido tras aprobar se paga una sola vez en una complementaria (§39.28).

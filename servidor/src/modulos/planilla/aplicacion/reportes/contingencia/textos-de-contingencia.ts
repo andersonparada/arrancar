@@ -9,6 +9,8 @@ export const TEXTOS_DE_CONTINGENCIA: Record<AvisoDeContingencia, string> = {
   salario_bajo_el_minimo: 'Planilla aprobada con salario bajo el mínimo.',
   relacion_terminada_sin_finiquito: 'La relación terminó y no tiene un finiquito aprobado.',
   finiquito_sin_pagar: 'El finiquito está aprobado y todavía no se paga.',
+  jornadas_sin_repartir:
+    'Trabajo hecho que ninguna planilla ha pagado. El salario se debe aunque falte saber de quién es; repártalo para conocer el monto. Si el mes cierra sin repartirlo, consulte con su contador si debe registrar un estimado.',
   indemnizacion_fuera_del_sistema:
     'Puede existir una obligación por la terminación (indemnización o daños y perjuicios) que este sistema no calcula.',
   terminacion_antes_del_plazo: 'El patrono terminó un contrato a plazo u obra antes de tiempo (CT art. 84).',
@@ -22,6 +24,8 @@ export const TEXTOS_DE_CONTINGENCIA: Record<AvisoDeContingencia, string> = {
     'Se condonó un saldo y ninguna planilla lo tomó como ingreso afecto. No se le debe dinero; revíselo con su contador.',
   dias_pagados_sin_dpi: 'Días pagados a una persona sin DPI en el año.',
   altas_sin_documento: 'Personas activas sin DPI: vea el reporte «Datos incompletos».',
+  posible_intermediario:
+    'El contratista puede ser solo un intermediario: la empresa puede responder con él por salarios y prestaciones (CT art. 5).',
   bonificacion_de_productividad_documentada:
     'Pagada como bonificación de productividad documentada: la empresa debe conservar el respaldo.',
   posible_contrato_indefinido: 'El contrato a plazo u obra se tiene por indefinido (CT art. 26).',

@@ -129,7 +129,9 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - **Unidos el 2026-12-23 al mediodía, van en la suite s46:** CU-CT-c (Cultivos `0065` a `0068`; medido: se queda, con CU-CT-j de mejora antes del primer cliente), PL-MIN27 (Planilla `0096`) y VCJ-8 (Ventas
     y cobros `0022`; al unirla, los avisos de recibos llevan la fecha de cada aplicación, como pide CXC-1s). Menor de VCJ-8: el texto «Ver la venta» sin la parte de
     anular para quien no puede anular, que «Reintentar» conserve lo escrito y que el aviso de existencias mire los componentes de un combo.
-    PL-CU va desde Planilla `0097`; LV-9, desde Libro de ventas `0010`.
+    **PL-CU con PL-CUc** (cuadrillas: jornada, reparto y alta rápida; Planilla `0097` a `0099`) también va en la s46; de aquí sale toda «El día de la cuadrilla». Menor: el aviso «Falta decir quién la dirige» sale
+    también en la ficha de una cuadrilla cerrada; un NIT repetido en el alta sale como aviso general y no junto a la persona. A PL-DIA: el aviso «repartida y sin pagar».
+    La próxima migración de Planilla es `0100`; LV-9, desde Libro de ventas `0010`.
   - **Menor de CXC-7 (a CXC-6d o CXC-5):** el saldo a favor inicial sale como «Pago de más» y la cuenta de apertura como «Cobro» en el estado de cuenta; «Sin factura» debe decir «Por
     liquidar» en empresas no inscritas; el Excel de «Cobros realizados» y «Castigos» muestra claves internas; un cheque rechazado se describe como «anulado»; el filtro de cliente vuelve
     al cambiar de reporte; probar el tope de 2,000 líneas y las liberaciones por nota con PostgreSQL.

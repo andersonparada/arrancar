@@ -5,6 +5,7 @@ import { marcasQueAplican } from '../../composables/novedades/cobro-por-dia';
 import { textoDeExtrasRegistrados } from '../../composables/novedades/extras-registrados';
 import type { FilaDeAsistencia } from '../../composables/novedades/edicion-de-asistencia';
 import { NOMBRES_DE_MARCA, type Marca } from '../../composables/novedades/novedades-de-captura';
+import EtiquetaDeCuadrilla from './EtiquetaDeCuadrilla.vue';
 
 /** Una persona de la cuadrilla: tres botones grandes (día, medio día, faltó) y, aparte, horas extra y unidades. */
 const fila = defineModel<FilaDeAsistencia>({ required: true });
@@ -36,6 +37,7 @@ function elegir(marca: Marca): void {
         Ya anotado: {{ NOMBRES_DE_MARCA[fila.yaRegistrado].toLowerCase() }}
       </span>
     </div>
+    <EtiquetaDeCuadrilla v-if="fila.jornadaDeCuadrillaId" :jornada-id="fila.jornadaDeCuadrillaId" />
     <p v-if="anotados" class="mb-2 text-xs text-tierra-600 dark:text-tierra-300">Ya anotado hoy: {{ anotados }}.</p>
     <p v-if="!fila.cobraPorDia && !fila.yaRegistrado" class="mb-2 text-xs text-tierra-600 dark:text-tierra-300">
       Tiene sueldo: ya se le pagan sus días. Marque solo si faltó.

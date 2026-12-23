@@ -6,6 +6,7 @@ import {
   sueldosPagadosYPorPagar,
 } from './reportes-de-dinero.js';
 import { contingenciaLaboral } from './reportes-de-contingencia.js';
+import { cuadrillasYSusJornadas } from './reportes-de-cuadrillas.js';
 import { libroDeSalarios } from './libro-de-salarios.js';
 import { isrRetenidoPorMes } from './reporte-de-isr.js';
 import { datosIncompletos, resumenDelIgss, sueldosNoDeducibles } from './reportes-de-personal.js';
@@ -24,6 +25,7 @@ export const CATALOGO_DE_REPORTES: readonly DefinicionDeReporte[] = [
   resumenDelIgss,
   datosIncompletos,
   sueldosNoDeducibles,
+  cuadrillasYSusJornadas,
   contingenciaLaboral,
   costoDeLaManoDeObra,
   saldosDeProvisiones,

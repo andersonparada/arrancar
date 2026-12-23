@@ -34,9 +34,12 @@ export class NovedadesDespuesDelFin extends ReglaDeNegocioInfringida {
   readonly codigo = 'novedades_despues_del_fin';
 
   constructor(trabajadores: string[]) {
-    super('Hay personas con novedades posteriores a la fecha de fin: anule esas novedades o elija otra fecha.', {
-      trabajadores,
-    });
+    super(
+      'Hay personas con novedades posteriores a la fecha de fin: anule esas novedades (si una salió de una cuadrilla, corrija el reparto de esa jornada) o elija otra fecha.',
+      {
+        trabajadores,
+      },
+    );
   }
 }
 

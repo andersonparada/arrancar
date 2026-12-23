@@ -14,6 +14,7 @@ import { altaDeTrabajador, datosDePuesto, nuevaPersona, prepararEscenario } from
  */
 const SALARIO_DEL_PUESTO = '137.37';
 const SALARIO_DE_LA_PERSONA = '251.51';
+const TARIFA_DEL_CONTRATISTA = '191.93';
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
 let sinMontos: ClienteApi;
@@ -57,6 +58,20 @@ beforeAll(async () => {
     localidadId: escenario.localidadId,
     grupoDePagoId: escenario.grupoDePagoId,
   };
+  const cuadrilla = await cuenta.propietario.post('/api/planilla/cuadrillas', {
+    nombre: 'Contratista del contrato',
+    clase: 'contratista',
+    localidadId: escenario.localidadId,
+    contratistaTerceroId: await nuevaPersona(cuenta, { esProveedor: true }),
+    contratoEscrito: true,
+    mediosPropios: true,
+    empresaDirigeElTrabajo: false,
+    documentoDeCobro: 'factura',
+    tarifaDiaria: TARIFA_DEL_CONTRATISTA,
+    vigenteDesde: '2026-03-02',
+  });
+  expect(cuadrilla.estado, JSON.stringify(cuadrilla.cuerpo)).toBe(201);
+  ids.cuadrillaId = cuadrilla.cuerpo.cuadrilla?.id ?? cuadrilla.cuerpo.id;
   const permisos = (moduloPlanilla.permisos ?? [])
     .filter((permiso) => !permiso.soloSuperacceso && permiso.clave !== 'planilla.montos.ver')
     .map((permiso) => permiso.clave);
@@ -87,6 +102,7 @@ describe('contrato de planilla.montos.ver', () => {
       expect(respuesta.estado, url).toBeLessThan(500);
       expect(texto, url).not.toContain(SALARIO_DEL_PUESTO);
       expect(texto, url).not.toContain(SALARIO_DE_LA_PERSONA);
+      expect(texto, url).not.toContain(TARIFA_DEL_CONTRATISTA);
       expect(texto, url).not.toMatch(/"salarioBase":"[\d.]+"/);
     }
   });
@@ -104,12 +120,19 @@ describe('contrato de planilla.montos.ver', () => {
     );
     for (const url of exportaciones) {
       const respuesta = await sinMontos.get(concretar(url));
-      const conSalarios = ['/puestos/', '/trabajadores/', '/descuentos/', '/saldos-iniciales/', '/novedades/'].some(
-        (parte) => url.includes(parte),
-      );
+      const conSalarios = [
+        '/puestos/',
+        '/trabajadores/',
+        '/descuentos/',
+        '/saldos-iniciales/',
+        '/novedades/',
+        '/planilla/cuadrillas/',
+      ].some((parte) => url.includes(parte));
       // Los saldos iniciales y el reporte de la planilla son todo dinero: sin ver montos responde 400 `montos_sin_permiso`, nunca una cifra.
       // Los reportes de §13 que son dinero responden 400; datos incompletos y contingencia salen sin cifras.
-      const sinCifras = ['/datos-incompletos/', '/contingencia-laboral/'].some((parte) => `${url}/`.includes(parte));
+      const sinCifras = ['/datos-incompletos/', '/contingencia-laboral/', '/reportes/cuadrillas/'].some((parte) =>
+        `${url}/`.includes(parte),
+      );
       const esReporteDeDinero = url.includes('/reportes/') && !sinCifras;
       const esperado = url.includes('/planilla-del-periodo/') || esReporteDeDinero ? 400 : conSalarios ? 403 : 200;
       expect(respuesta.estado, url).toBe(esperado);

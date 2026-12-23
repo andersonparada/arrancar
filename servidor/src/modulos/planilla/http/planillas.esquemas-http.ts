@@ -30,6 +30,7 @@ export const esquemaConsultaDeSugerencia = z.object({ grupoDePagoId: z.uuid() })
 export const esquemaAprobacion = z.object({
   motivoBajoMinimo: textoOpcional(300),
   motivoSinDocumento: textoOpcional(300),
+  motivoJornadasSinRepartir: textoOpcional(300),
 });
 
 export const esquemaAnulacion = z.object({ motivo: z.string().trim().min(1).max(300), fecha: fechaOpcional() });

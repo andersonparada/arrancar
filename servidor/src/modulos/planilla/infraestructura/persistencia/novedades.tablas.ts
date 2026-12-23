@@ -18,8 +18,8 @@ import { indicesDeNovedad, reglasDeNovedad } from './novedades.restricciones.js'
  * Lo que pasó con un trabajador en una fecha y cambia lo que cobra (`docs/modulos/diseno-planilla.md` §3.8 y §5.14):
  * ausencias, días laborados, horas, unidades de destajo o un monto único. La localidad y el grupo son los de su
  * condición vigente ese día (alcance). La planilla que la calcula la toma (`planilla_id`); aprobada, ya no se edita
- * (disparador). Lo que llega de otro módulo lleva su documento de origen y no se repite. Las de cuadrilla (`origen`
- * `cuadrilla`, `asistente_id`) llegan con PL-CU.
+ * (disparador). Lo que llega de otro módulo lleva su documento de origen y no se repite. Las de cuadrilla nacen del
+ * reparto de una jornada (`documento_de_origen_id`) y apuntan a su asistente.
  */
 export const novedades = esquemaPlanilla.table(
   'novedades',
@@ -42,6 +42,8 @@ export const novedades = esquemaPlanilla.table(
     origen: text().$type<OrigenDeNovedad>().notNull().default('manual'),
     moduloDeOrigen: text(),
     documentoDeOrigenId: uuid(),
+    /** La fila del reparto de la que salió (solo las de cuadrilla, §39.6). */
+    asistenteId: uuid(),
     /** La planilla que la tomó al calcular; nula mientras nadie la usa. */
     planillaId: uuid(),
     estado: text().$type<EstadoDeNovedad>().notNull().default('vigente'),

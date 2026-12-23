@@ -44,6 +44,13 @@ const dependencias: DependenciasDeReportes = {
   reloj: { hoy: async () => '2026-12-15' },
   auditoria: { registrar: async (entrada) => void auditadas.push(entrada) },
   consultas,
+  cuadrillas: {
+    jornadas: async () => [],
+    resumenPorCuadrilla: async () => [],
+    personasDeCadaJornada: async () => [],
+    contratistasConJornadas: async () => [],
+    sinRepartir: async () => [],
+  },
   politicaDelIsr: { criterio: async () => 'devengo' },
   politicaDeAnticipos: { diasPorPagarParaAvisar: async () => 3 },
   politicaDeContingencia: {

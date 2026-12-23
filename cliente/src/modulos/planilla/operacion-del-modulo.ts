@@ -3,7 +3,7 @@ import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
 import { VENTANAS_PLANILLA } from './textos';
 
-/** Las pantallas de operación: planillas, captura de novedades y asistencia de la cuadrilla (celular). */
+/** Las pantallas de operación: planillas, captura de novedades y asistencia del día (celular). */
 export const RUTAS_DE_OPERACION: RouteRecordRaw[] = [
   {
     path: '/planilla/planillas',

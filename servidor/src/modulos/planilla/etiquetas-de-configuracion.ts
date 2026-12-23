@@ -2,6 +2,17 @@ import type { EtiquetasDeConfiguracion } from '../core/modulos-sistema/etiquetas
 
 /** Cómo se lee en pantalla cada opción de las variables de opciones fijas. */
 export const ETIQUETAS_DE_PLANILLA: EtiquetasDeConfiguracion = {
+  'planilla.cuadrillas.jornadas_sin_repartir_al_aprobar': {
+    bloquear: 'Bloquear',
+    avisar: 'Avisar y dejar seguir',
+  },
+  'planilla.cuadrillas.personas_de_otro_grupo': { avisar: 'Avisar y dejar seguir', rechazar: 'No dejar repartir' },
+  'planilla.cuadrillas.reparto_de_unidades': {
+    partes_iguales: 'En partes iguales',
+    segun_jornales: 'Según los jornales de cada persona',
+  },
+  'planilla.cuadrillas.mixto_con_tareas': { tarea: 'Solo sus tareas', dia_y_tarea: 'El día y sus tareas' },
+  'planilla.cuadrillas.altas_con_jornadas_anteriores': { avisar: 'Avisar y dejar seguir', bloquear: 'Bloquear' },
   'planilla.calculo.dias_por_mes': { '30': '30 días (mes comercial)', reales: 'Días reales del mes' },
   'planilla.provisiones.indemnizacion': { ninguna: 'No provisionar', fiscal: 'Provisión fiscal' },
   'planilla.contingencia.cuotas_omitidas': { revelar: 'Solo revelarlas', provisionar: 'Provisionarlas cada mes' },

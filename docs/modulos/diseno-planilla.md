@@ -1505,13 +1505,17 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-10** **(hecho 2026-12-14, servidor: §32)** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9). Decisiones: las cifras las suma el servidor de toda la empresa con dos funciones `security definer`; presentar revisa que las planillas no hayan cambiado; el ISR tiene su propia tabla de pagos (`pagos_de_isr_retenido`, un pago vigente por mes) y comparte los permisos `planilla.declaraciones.*`; migraciones 0031 (tablas), 0032 (funciones), 0033 (mes de retención del ISR), 0034 (el ISR por la fecha real del pago) y 0035 (el ISR de los recibos con neto 0); la auditoría permanente de `planilla.configuracion` la trae la 0029 de PL-13. **Corregido tras la revisión de Opus (2026-12-15), ver §32:** el IGSS solo se prepara, presenta y paga con el mes cerrado (`mes_no_cerrado`; el mes en curso es una vista previa), el ISR por pago cuenta por la fecha del pago vigente del recibo y pagar un mes no cerrado se configura con `planilla.isr.pago_antes_del_cierre`. Pendiente: la constancia anual con el mismo criterio de los recibos `sin_pago` (§32), el caso d de pruebas (finiquito con neto 0 por anticipo, con PL-8) y el reparto del anticipo en mínimo 5 períodos sin autorización escrita (art. 99, PL-8, revisión del abogado), el aviso `isr_retenido_con_diferencia` al aprobar en vez de solo al consultar (PL-6), PL-10c (con la vista previa del mes en curso), el aviso de pago en otro mes que `mes_de_seguridad_social` al aprobar y al pagar (§32, nota 4; PL-6 y PL-9), la constancia anual del ISR por fecha real de pago, eventos para Contabilidad (PL-CT), plazo legal y artículo del ISR y número exacto del artículo y del plazo del ISR (§18.1), pago complementario del ISR | backend | PL-6, PL-9 | — |
 | **PL-10d** | Declaraciones del IGSS e ISR retenido con alcance parcial: por omisión ocultan las cifras de toda la empresa y no dejan actuar; configurable con `planilla.declaraciones.con_alcance_parcial` (§32, respuesta del representante del 2026-12-22). Revisa `seguridad` | backend + frontend | PL-10 | — |
 | PL-10c [hecho 2026-12-15, ver §33] | Declaración del IGSS y pago del ISR retenido | frontend | PL-10 | — |
-| **PL-CU** [§21.6, §22] | `cuadrillas` (con los datos del contratista y el aviso `posible_intermediario`), `jornadas_de_cuadrilla`, **`asistentes_de_jornada`**; `novedades` suma el origen `cuadrilla` y `asistente_id`: catálogo, jornadas (celular), **`RepartirJornada`** (asistentes con nombre, alta rápida en la misma transacción, novedades individuales, interviniente `reparto_de_cuadrilla`), bloqueo de aprobar con jornadas sin repartir, disparador hermano; cuadrilla de contratista solo con cantidades; reporte de cuadrillas y contingencia. Sin liquidación ni pago al encargado (P-18) | backend | PL-6, PL-3 | Revisión de `seguridad` del paso (reparto y alta en lote) |
-| PL-CUc [§21.6, §22] | Cuadrillas (catálogo con los datos del contratista; «Jornada de la cuadrilla» y «Repartir» en el celular; jornadas sin repartir en la ficha de la planilla) | frontend | PL-CU, PL-6c | — |
+| **PL-CU** [§21.6, §22] | `cuadrillas` (con los datos del contratista y el aviso `posible_intermediario`), `jornadas_de_cuadrilla`, **`asistentes_de_jornada`**; `novedades` suma el origen `cuadrilla` y `asistente_id`: catálogo, jornadas (celular), **`RepartirJornada`** (asistentes con nombre, alta rápida en la misma transacción, novedades individuales, interviniente `reparto_de_cuadrilla`), bloqueo de aprobar con jornadas sin repartir, disparador hermano; cuadrilla de contratista solo con cantidades; reporte de cuadrillas y contingencia. Sin liquidación ni pago al encargado (P-18). **Diseño de datos en §39 (2026-12-22). Servidor hecho (2026-12-22) y corregido (2026-12-23), ver §39.22, §39.24, §39.25 y §39.27; las pantallas son PL-CUc. Preguntas 2 y 3 cerradas (§39.27). Al unir: renumerar las migraciones del paso (§39.27)** | backend | PL-6, PL-3 | Revisión de `seguridad` del paso (reparto y alta en lote) |
+| PL-CUc [§21.6, §22] | Cuadrillas (catálogo con los datos del contratista; «Jornada de la cuadrilla» y «Repartir» en el celular; jornadas sin repartir en la ficha de la planilla). **Diseño en §39.17 (2026-12-22). Hecho (2026-12-23), ver §39.23 y §39.25. Pendiente: prueba en el navegador a 360 px** | frontend | PL-CU, PL-6c | — |
+| PL-CU-FI [§39.24] | **Pendiente.** «Corregir fecha de inicio» de una relación: lo diseña `arquitecto-de-datos` y lo revisan el abogado y `seguridad`. No frena la unión; obligatorio antes de ofrecer cuadrillas a clientes | backend, frontend | PL-CU | Abogado y `seguridad` |
+| PL-DIA [§39.27] | **Pendiente.** Complemento al salario mínimo (decisión del dueño, 2026-12-23; cambia P-12 b; hasta entonces `salario_bajo_el_minimo` solo avisa), antes del primer cliente; aviso «repartida y sin pagar» en la contingencia y en la ficha de la planilla siguiente (§39.28); jornal pactado como piso cuando se hacen tareas (L2, antes de ofrecer cuadrillas a clientes); partida estimada al cierre y su reversión; segunda defensa en la base contra más de un día por persona y fecha (la diseña `arquitecto-de-datos`); toma el mismo candado y la misma suma del tope | backend, frontend | PL-CU | `arquitecto-de-datos`, abogado y contador |
+| PL-MIN27 [§39.27] | **Pendiente.** Salarios mínimos de 2027: cotejar el acuerdo con el Diario de Centro América y cargarlo como parámetro con vigencia desde el 1 de enero de 2027 | backend | PL-0 | `abogado-laboral-guatemala` |
+| Precio por labor [§39.27] | **Pendiente.** Mandará sobre `mixto_con_tareas` cuando las labores ocupen tiempos distintos del mismo día | por planificar | PL-CU | `contador-guatemala` |
 | **PL-JC** [§21.8] | Vincular jornaleros de Cultivos con trabajadores de Planilla (asistente: crea por alta rápida los que falten y manda `cultivos.vincular_jornalero`) | backend + frontend | PL-3, CU-1 con la adenda | — |
 | **PL-11** | Integración con Cultivos: traer jornales **por trabajador vinculado y por cuadrilla** [§21.8], reparto del costo por labor, órdenes de asignar y anular costo **agregadas por planilla y labor** (S7), aviso `labor_por_anular` (funciones con las reglas de S12) | backend | PL-6, CU-3 con la adenda | P-11 |
 | **PL-CT** **(hecho 2026-12-15, servidor: §34; hallazgos abiertos corregidos 2026-12-16)** | Contabilidad: roles de §9.3, reglas de los eventos de §9.2 **con el cargo a la provisión de lo pagado por prestaciones (C2)**, `llaves_de_enlace` y `saldos_de_auxiliares`. **Además, según la respuesta del representante (§29): (a)** `saldos_de_auxiliares` con `proposito = 'apertura'` trae las cuatro provisiones como saldo acreedor (caso a: los de `planilla.saldos_iniciales` al corte; caso b: el saldo del auxiliar el día anterior al inicio contable; se pasa lo cargado aunque la política de indemnización sea `ninguna`); **(b)** una sola función «saldo de provisión por relación y tipo a una fecha» = saldo inicial + provisiones de los recibos aprobados − lo cargado por `cancela_provision` − lo liberado (P-33), que usan C2, la apertura, la cuadratura mensual y `computos_de_finiquito.provisionado`; **(c)** prueba obligatoria: una relación con saldo inicial de aguinaldo y el pago de diciembre después del inicio carga primero la provisión de apertura y manda solo el exceso al gasto; **(d)** no responde `isr_retenido_en_el_anio`, y avisa en `pendientes` que sueldos por pagar, cuotas del IGSS e ISR por enterar al corte no tienen auxiliar en Planilla y van en la partida de apertura del contador; **(e)** el detalle de las líneas sigue `planilla.contabilidad.detalle_de_provisiones` (`por_trabajador` por omisión; ya declarada en PL-13); **(f)** el total de provisiones de Planilla en el desglose por módulo de la revisión de Contabilidad se muestra solo a quien tenga `planilla.montos.ver`, y sin ese permiso no se puede consultar antes y después de cada carga; si no se cumple, el desglose no se muestra (revisión de `seguridad`, §29 (b)); antes de programar, verificar el numeral del art. 21 del Decreto 10-2012 de la reserva de indemnización del 8.33 %. Debe estar en `main` antes del primer diciembre con Planilla en uso **Corregido (2026-12-21):** el embargo que llega por la condición se rechaza (422) y, si ya estaba guardado, calcular y aprobar responden 422 `embargo_sin_orden`, nunca un 500 (§33, respuesta del 2026-12-21, «embargo que llega desde la condición»). **Pendiente (§34, 2026-12-16):** el monto legal del período para «liberar al pagar» (la opción se retiró hasta tener el puerto del motor); en PL-8c, `planilla.anticipos.tratamiento_de_condonacion` y la pregunta «¿se entregó el dinero?» al anular un vale; el enmascarado del pago del embargo (Bancos y Cuentas por pagar), que define `seguridad` cuando se programe ese pago, y la subida del monto de un anticipo con un ajuste publicado, junto con `tratamiento_de_condonacion`, `reconocimiento_de_deuda` y el origen de la deuda con el patrono (PL-8c); el cotejo de LAT arts. 21 num. 20, 68, 72 y 73, CT arts. 61, 88, 96, 97 y 99, Decreto 76-78 art. 1, Decreto 42-92 arts. 2 y 3 y C. de Comercio art. 368; el punto 9 (cadena con antigüedad heredada aunque la anterior tenga finiquito, retención de la indemnización con aviso y los 30 días de P-40), en el paso dueño de la antigüedad; los bajos del punto 10 y el cotejo de los artículos. | backend | PL-6, PL-9, PL-10 | validación del contador (§18) |
 | **PL-GA** [§21.8] | Integración con Ganadería: traer días de los trabajadores y cuadrillas de las jornadas (`ganaderia.jornales_del_periodo`), costo a `mano_de_obra_por_asignar` con llave de localidad hasta GA-2 | backend | PL-6, GAN-4 con la adenda | — |
-| **PL-12** | Reportes de §13 (fase 1, con los de §21 **y «Sueldos no deducibles por falta de planilla del IGSS»** [§22]) y su exportación. **Servidor hecho (2026-12-15) y corregido tras la revisión de Opus (2026-12-16), ver §34, §34.1 y §34.2 (retiros abiertos, ISR neto, foto al corte, permisos de exportación; migración `0049`). Pendiente de otros pasos: el reporte de cuadrillas con `posible_intermediario` y las jornadas sin repartir (PL-CU); el aviso de extranjeros sin permiso de trabajo (Planilla no guarda el permiso; no hay avisos de menores porque la empresa no admite menores de 18 años, P-13); que la relación sin finiquito deje de salir al adjuntar la constancia firmada o al marcarla «liquidada fuera del sistema» (PL-FTa: la columna `constancia_firmada_archivo_id` y la marca no existen todavía); el ajuste de «Sueldos no deducibles» (LAT art. 23 f): Confirmado por contador-guatemala (2026-12-16): correcto con ajustes (A, B y C) (§36.1); falta el cotejo de los arts. 258 a 264 y 272 del CT con el texto oficial; la constancia anual de ISR (fase 2) debe usar `planilla.fecha_de_retencion_del_isr`; `relacion_sin_actividad` en la ficha; cotejar las columnas del libro con la plantilla vigente del portal del MINTRAB (quien tenga acceso de patrono)** | backend | PL-10 | — |
+| **PL-12** | Reportes de §13 (fase 1, con los de §21 **y «Sueldos no deducibles por falta de planilla del IGSS»** [§22]) y su exportación. **Servidor hecho (2026-12-15) y corregido tras la revisión de Opus (2026-12-16), ver §34, §34.1 y §34.2 (retiros abiertos, ISR neto, foto al corte, permisos de exportación; migración `0049`). Pendiente de otros pasos: ~~el reporte de cuadrillas con `posible_intermediario` y las jornadas sin repartir (PL-CU)~~ (hecho en PL-CU, §39.22); el aviso de extranjeros sin permiso de trabajo (Planilla no guarda el permiso; no hay avisos de menores porque la empresa no admite menores de 18 años, P-13); que la relación sin finiquito deje de salir al adjuntar la constancia firmada o al marcarla «liquidada fuera del sistema» (PL-FTa: la columna `constancia_firmada_archivo_id` y la marca no existen todavía); el ajuste de «Sueldos no deducibles» (LAT art. 23 f): Confirmado por contador-guatemala (2026-12-16): correcto con ajustes (A, B y C) (§36.1); falta el cotejo de los arts. 258 a 264 y 272 del CT con el texto oficial; la constancia anual de ISR (fase 2) debe usar `planilla.fecha_de_retencion_del_isr`; `relacion_sin_actividad` en la ficha; cotejar las columnas del libro con la plantilla vigente del portal del MINTRAB (quien tenga acceso de patrono)** | backend | PL-10 | — |
 | **PL-12c** | Pantallas de reportes **(hecho 2026-12-16, §36)**: lista de reportes y una página que arma cualquiera de los diez según la clave, con período, atajos, notas, secciones aparte, Excel e impresión. **Pendiente (pasada de reportes, §36.1):** leer `regimenIsr` para la nota que corresponde (arquitecto-de-datos decide `usaTablasDe: ['libro-de-compras']` o datos fiscales en core); columnas «Afecto al IGSS», «Bonificación incentivo», «Otros», prestaciones por separado y marca de meses `en_tramite` | frontend | PL-12 | — |
 | **PL-13** | Saldos iniciales (Excel) y respuesta a la carga inicial. **Servidor y cliente hechos (2026-12-14), ver §29 y §30; corregido tras la revisión de Opus (alcance de la fecha y de la revisión, llaves compuestas, personas al corte, eliminar ficha con saldo) y con la decisión del representante (§29): avisos de coherencia sin dinero, `montos_en_revision`, tope de vacaciones, `detalle_de_provisiones` declarado y totales por tipo de provisión en la pantalla y su Excel.** **Revisión de seguridad (2026-12-14, §29): `totales` no lleva mínimo de saldos, exige `planilla.montos.ver` y suma solo lo que el operador ve; el cambio de la fecha de inicio también rechaza saldos de relaciones ya terminadas al corte (migración `0030`).** Pendiente: que `seguridad` confirme el RLS de `saldos_iniciales`, las funciones `0028`, `0029` y `0030` y la exportación con montos; que Empresas filtre las cifras de tipo monto al leer los cierres guardados (hoy las lee quien tiene `empresas.carga-inicial.ver-cierres`); y la respuesta de `abogado-laboral-guatemala` (tope de vacaciones, art. 136). **Corregido en PL-FT (2026-12-15, §26.7): el formulario y el Excel piden confirmar «Pendiente del período anterior: Q0.00, pagado en su totalidad» (aguinaldo y Bono 14) y avisan si el corte cae en la época de pago.** Lo de PL-CT y PL-FT está en sus filas | backend + frontend | PL-3 | — |
 | PL-QA | Punta a punta: conceptos con un bono propio ajustado → **puestos «Secretaria» (sueldo mensual) y «Cortador» (jornal y destajo semanal)** → trabajador afiliado, uno sin IGSS, un jornalero **dado de alta solo con su nombre** y una **cuadrilla de corte** → **cambiar el puesto y aplicarlo a una condición** → planilla semanal con asistencia del celular → calcular → aprobar con otra persona → pagar por transferencia y por retiro → declaración del mes → partida → costo en un ciclo | pruebas-qa | todo lo anterior | — |
@@ -1819,6 +1823,9 @@ Lo nuevo:
 _**[§22]** Reescrita con D22-11 a D22-15 y P-18 (con nombres) y P-22 (solo aviso). Ya no hay `liquidaciones_de_cuadrilla` ni
 `pagos_de_liquidaciones`: la cuadrilla propia es una **herramienta de captura y costeo**, y quien cobra es cada persona._
 
+_**[§39]** Las tablas de abajo quedaron **reemplazadas** por el diseño de datos de PL-CU (2026-12-22). Las reglas del contador
+siguen vigentes; §39.2 dice qué cambió y por qué._
+
 - **Qué es.** Un grupo de personas que trabaja unos días (corte de café, cosecha, chapeo) con un **encargado** o un
   **contratista**. La jornada se captura rápido, por **cuántas personas** y **cuántos jornales o tareas**; en la cuadrilla
   propia, antes de aprobar la planilla, esos jornales y tareas se **reparten entre personas con nombre** (alta rápida,
@@ -1851,7 +1858,7 @@ de contratista: `politicaPorAlcanceOpcional`):
 | `nombre` | text | no | 1–80, único normalizado por empresa |
 | `clase` | text | no | `in ('propia','contratista')` |
 | `localidad_id` | uuid | no | FK compuesta; alcance |
-| `encargado_trabajador_id` | uuid | sí | FK compuesta `(…, empresa_id)` → `trabajadores`; obligatorio con `propia` |
+| `encargado_trabajador_id` | uuid | sí | FK compuesta `(…, empresa_id)` → `trabajadores`; con `propia`, obligatorio solo si `planilla.cuadrillas.encargado_obligatorio` está encendida (apagada por omisión, §39.28) |
 | `grupo_de_pago_id` | uuid | sí | FK compuesta; obligatorio con `propia`, nulo con `contratista` |
 | `puesto_id` | uuid | sí | FK compuesta; obligatorio con `propia`: da puesto, condición y contrato a quien se da de alta desde el reparto |
 | `cuenta_id`, `contratista_tercero_id` | uuid | sí | FK compuesta `(contratista_tercero_id, cuenta_id)` → `terceros.terceros` (S11); obligatorio con `contratista` |
@@ -3277,7 +3284,7 @@ Decisiones del paso:
 - **Períodos**: una planilla ordinaria es siempre un período completo del grupo (semanal y catorcenal desde el ancla; quincenal 1-15 y 16-fin; mensual). Las complementarias llevan fechas propias.
 - **Novedades**: `dias` valen 0.5 o 1 y a lo más un día por persona y fecha; las horas suman la jornada ordinaria y las extra hasta `jornada_total_max_horas`; las de monto exigen `planilla.montos.ver`. Se anotan intervinientes solo desde la ruta de la planilla; la del celular (`/campo`) no los crea.
 - **Descartar**: el caso de uso solo borra borradores; el disparador también deja borrar calculadas para el descarte de PL-6. Anular una novedad ya tomada por una planilla se rechaza (`novedad_tomada`).
-- **Pendiente de otros pasos**: agregar o quitar trabajadores (PL-5/PL-6), `origen` cuadrilla y `asistente_id` (PL-CU), llaves de `descuento_programado_id` (PL-7) y de `labor_id` (PL-CU).
+- **Pendiente de otros pasos**: agregar o quitar trabajadores (PL-5/PL-6), `origen` cuadrilla y `asistente_id` (PL-CU), llaves de `descuento_programado_id` (PL-7) y de `labor_id` (PL-11, §39.20).
 
 ### 22.18 PL-5 programado (motor de cálculo, dominio puro)
 
@@ -12709,3 +12716,1474 @@ unidad. Pruebas: `minimo-mensual-publicado.prueba.ts` (las seis filas) y `planil
 - Los avisos al guardar un puesto o una condición usan la cifra vigente el día en que se guarda: desde el 1-1-2027
   avisan con la de 2027.
 - El ISR de asalariados de 2027 (Decreto 13-2026) no entra en este paso: lo valida `contador-guatemala`.
+
+## 39. PL-CU: diseño de datos (2026-12-22)
+
+Diseño de `arquitecto-de-datos` para las filas PL-CU y PL-CUc (§16), según §21.6, el alta rápida de §21.5 y §22 (D22-11 a
+D22-15, P-18 y P-22). Se revisaron las tablas de hoy (trabajadores, relaciones, condiciones, conceptos, novedades,
+planillas, recibos e intervinientes), sus disparadores, el alcance por localidad y por grupo de pago, el alta rápida y el
+motor de cálculo, con Planilla hasta la migración `0083`. **Reemplaza las tablas de §21.6** y las filas de cuadrillas de
+§5.24, §10, §11, §13 y §14: donde difieran, vale esta sección (§39.2 dice qué cambia y por qué).
+
+**En una frase:** tres tablas nuevas (`cuadrillas`, `jornadas_de_cuadrilla` y `asistentes_de_jornada`), una columna en
+`novedades` (`asistente_id`), cuatro funciones de lectura `security definer`, tres funciones de disparador, seis claves de
+configuración y diez permisos. No se toca ninguna función ni disparador que ya exista, no cambia el motor de cálculo ni los
+eventos, y no hay datos que convertir.
+
+**Cómo funciona, en cuatro pasos:**
+
+1. La empresa registra sus **cuadrillas** (administración): las propias, con su grupo de pago y su puesto; las de
+   contratista, con sus datos y lo pactado.
+2. En el lugar de trabajo se anota la **jornada**: qué cuadrilla, qué día, cuántas personas, cuántos jornales y cuántas
+   unidades. Es rápido y no pide nombres.
+3. El mismo día, o antes de aprobar la planilla, la jornada propia se **reparte** entre personas con nombre. El reparto crea
+   sus novedades (días o unidades), y cada persona cobra con su propio recibo, como cualquier otra.
+4. La planilla **no se aprueba** si a su grupo le quedan jornadas sin repartir o un reparto que el cálculo no tomó.
+
+La cuadrilla sirve a cualquier rubro (cosecha, construcción, carga, limpieza, inventario, montaje de eventos). Ningún texto
+de la pantalla, de un error o de una ayuda supone una finca. La unidad la escribe la empresa: caja, quintal, viaje, metro.
+
+### 39.1 Convivencia con PL-8g y PL-10d (se programan en paralelo)
+
+PL-8g ya trae sus migraciones `0084` a `0090` y cambia aprobar, anular, pagar, los reportes y la contingencia. PL-10d cambia
+las declaraciones y no comparte archivos con este paso. Reglas para que la unión no tenga conflictos de lógica:
+
+1. **Nada común de la base se reescribe.** No hay `CREATE OR REPLACE` de una función existente. El disparador
+   `proteger_novedad_tomada` ya protege las novedades de cuadrilla tal como está.
+2. **Al unir (2026-12-23) quedaron como `0097`, `0098` y `0099`.** **Numeración.** Las dos migraciones son `0084` y `0085` de forma provisional. Si PL-8g entra antes a `main`, se borran las
+   dos (con sus `snapshot` y sus líneas del `_journal.json`) y se vuelven a generar detrás de la `0090`, con el mismo SQL a
+   mano en la segunda. Nunca se renumera un `snapshot` a mano: drizzle-kit compararía contra el equivocado.
+3. **Lo nuevo va en archivos propios** (§39.19 los nombra en cada paso).
+4. **De los archivos compartidos solo cambia esto:**
+
+| Archivo (en `servidor/src/modulos/`) | Único cambio | Por qué ahí |
+|---|---|---|
+| `planilla/aplicacion/casos-uso/planillas/aprobar-planilla.ts` | Un import y **una línea al principio de `decidir`** (§39.12) | `decidir` ya recibe al operador y a la planilla, y PL-8g no lo toca. No se cambian `exigirAprobable` (PL-8g agrega su última línea), `publicarLaAprobacion` ni `ejecutar`, que ya tiene 25 líneas |
+| `planilla/aplicacion/casos-uso/planillas/dependencias-de-calculo.ts` | Una propiedad `jornadas` al final de `DependenciasDeCalculo` | |
+| `planilla/composicion/planillas.ts` | Un import y la línea `jornadas: jornadasAlAprobar(),` en `dependenciasDeCalculo` | La fábrica vive en `composicion/cuadrillas.ts` |
+| `planilla/aplicacion/dto/recibo.dto.ts` | En `CambioDeLaFicha`: `trabajadorId: string \| null` y el campo opcional `reparto` (§39.12) | |
+| `planilla/infraestructura/persistencia/consultas-de-cambios.drizzle.ts` | Un import y una línea en lo que devuelve `delaPlanilla` | |
+| `planilla/aplicacion/reportes/catalogo-de-reportes.ts` | El reporte `cuadrillas` **entre `sueldosNoDeducibles` y `contingenciaLaboral`** | PL-8g agrega cinco al final |
+| `planilla/aplicacion/reportes/definicion-de-reporte.ts` y `composicion/reportes.ts` | La fuente `cuadrillas` justo después de `consultas` | PL-8g agrega la suya después de `politicaDeContingencia` |
+| `planilla/dominio/contingencia-laboral.ts` y `contingencia/textos-de-contingencia.ts` | `jornadas_sin_repartir` después de `finiquito_sin_pagar`, y `posible_intermediario` después de `altas_sin_documento` | PL-8g agrega los suyos después de `salario_retirado_sin_entregar` |
+| `planilla/aplicacion/reportes/contingencia/leer-contingencia.ts` | `...(await filasDeCuadrillas(fuentes, filtro, politica)),` como **primera** línea de lo que devuelve | PL-8g agrega la suya al final |
+| `planilla/aplicacion/reportes/reportes-de-contingencia.ts` | La nota «Pendiente: las cuadrillas de contratista…» se reduce a los extranjeros | |
+| `core/base-datos/restricciones-de-planilla.ts` | `...RESTRICCIONES_DE_CUADRILLAS,` como primera entrada del mapa | PL-8g cambia el medio y el final |
+| `core/compartido/infraestructura/errores-de-protecciones.ts` | `...PROTECCIONES_DE_CUADRILLAS,` y `...LLAVES_DE_CUADRILLAS,` como primera entrada de su mapa | Ídem |
+| `core/compartido/infraestructura/unicos-de-catalogos.ts` | `...UNICOS_DE_CUADRILLAS,` como primera entrada | |
+| `planilla/modulo.ts`, `configuracion.ts`, `etiquetas-de-configuracion.ts` y `recursos-sensibles.ts` | Una línea en cada lista | `modulo.ts` tiene 196 de 200 líneas: primero se mueven los seis permisos `planilla.saldos-iniciales.*` a `permisos-de-saldos-iniciales.ts` |
+
+Las piezas de novedades (§39.6 y §39.11) no las toca PL-8g. Cuando se unan las dos ramas se corren, además de lo propio, las
+pruebas de aprobar, de reportes y de contingencia.
+
+### 39.2 Qué cambia de §21.6 y por qué
+
+| §21.6 (2026-12-08) | Ahora | Por qué |
+|---|---|---|
+| La jornada copia la localidad y el grupo de la cuadrilla con una llave de cuatro columnas | La jornada tiene **su propia** localidad y su propio grupo, cada uno con su llave. A la cuadrilla solo la amarra la clase | PostgreSQL no revisa una llave compuesta si una columna es nula, y el grupo es nulo en las de contratista: la llave no protegía nada. Además, mover la cuadrilla no debe mover lo que ya se trabajó, y una cuadrilla de carga o de obra trabaja en varios lugares |
+| `asistentes_de_jornada` con llave primaria `(jornada_id, trabajador_id)`; volver a repartir la reemplaza | `id` propio y `vigente`. Volver a repartir deja las filas anteriores como historia | Quién puso a quién es justo lo que se revisa si aparece un trabajador que no existe (S1). Si se borra, no queda prueba |
+| `repartida boolean` | `repartida_en` y `repartida_por` | Dicen lo mismo y además quién y cuándo. La hora sirve de versión: si otra persona repartió mientras tanto, se nota |
+| `modulo_de_origen` en la jornada | Se quita | Repetía a `origen` |
+| Todo asistente recibe una novedad `dias` | La novedad depende de cómo cobra la persona (§39.11) | A quien tiene sueldo ya se le pagan sus días (`dias_no_aplican_al_sueldo`, regla vigente), y quien cobra solo por tarea no tiene tarifa de día |
+| Más de un día en la misma fecha: aviso | **Error** | Desde PL-4 ninguna novedad deja pasar de un día por persona y fecha (S14). Con un aviso, el reparto sería la puerta para saltarse el tope |
+| Repartir = `cuadrillas.crear` y `novedades.crear` | Permisos propios de la jornada (§39.13) | PLAN §3.5: cada acción con su permiso. Anotar una jornada no es crear una cuadrilla |
+| Tarifa del contratista solo en la cuadrilla | Además, copiada en cada jornada | Si la tarifa sube en marzo, lo de febrero se revisa con la de febrero |
+| Encargado obligatorio por `check` | Obligatorio según la configuración | Es una elección de la empresa: hay cuadrillas sin caporal fijo |
+| `fecha_de_anulacion` | `anulada_en`, `anulada_por` y motivo | La jornada no tiene efecto contable: basta la hora real y quién |
+| `labor_id` y las llaves con Cultivos | Pasan a PL-11 (§39.20) | |
+
+### 39.3 `planilla.cuadrillas`
+
+Archivos: `cuadrillas.tablas.ts`, `cuadrillas.llaves.ts` y `cuadrillas.restricciones.ts`, en
+`infraestructura/persistencia/`. Las listas de valores (`CLASES_DE_CUADRILLA`, `ESTADOS_DE_CUADRILLA`,
+`DOCUMENTOS_DE_COBRO`…) viven en `dominio/cuadrillas/datos-de-cuadrilla.ts`, y los `check` las usan con `enSql`.
+
+| Columna (base) | Drizzle | Tipo | Nulable | Predeterminado | Qué es |
+|---|---|---|---|---|---|
+| `id` | `idPrimario()` | `uuid` | no | aleatorio | |
+| `empresa_id` | `uuid().notNull().references(() => empresas.id, { onDelete: 'cascade' })` | `uuid` | no | — | |
+| `cuenta_id` | `uuid().notNull().default(deLaTransaccion.cuenta()).references(() => cuentas.id, { onDelete: 'cascade' })` | `uuid` | no | la de la transacción | Solo para la llave al contratista (S11), igual que en `trabajadores`. No sale en el DTO |
+| `nombre` | `text().notNull()` | `text` | no | — | De 1 a 80 letras. Único en la empresa, sin distinguir mayúsculas ni acentos |
+| `clase` | `text().$type<ClaseDeCuadrilla>().notNull()` | `text` | no | — | `propia` o `contratista`. **No se edita** |
+| `localidad_id` | `uuid().notNull()` | `uuid` | no | — | Localidad base: la que se propone en cada jornada y con la que entra quien se da de alta al repartir. Da el alcance |
+| `grupo_de_pago_id` | `uuid()` | `uuid` | sí | — | Solo `propia`, obligatorio: en qué planilla se exige el reparto |
+| `puesto_id` | `uuid()` | `uuid` | sí | — | Solo `propia`, obligatorio: con él entra quien se da de alta al repartir |
+| `encargado_trabajador_id` | `uuid()` | `uuid` | sí | — | Solo `propia`. Representa al patrono (CT art. 4); nunca cobra por los demás (P-18). Obligatorio según `planilla.cuadrillas.encargado_obligatorio` |
+| `concepto_de_unidades_id` | `uuid()` | `uuid` | sí | — | Solo `propia`: el concepto `por_unidad` con el que se pagan las tareas. Se propone en cada jornada |
+| `unidad` | `text()` | `text` | sí | — | Cómo se llama la unidad: caja, quintal, viaje, metro (1 a 30 letras) |
+| `descripcion_del_hecho` | `text()` | `text` | sí | — | Solo `propia`: lo que da fin al trabajo (10 a 300 letras). Pasa al contrato a plazo de quien se da de alta al repartir |
+| `contratista_tercero_id` | `uuid()` | `uuid` | sí | — | Solo `contratista`, obligatorio |
+| `numero_patronal_del_contratista` | `text()` | `text` | sí | — | Solo `contratista`. De 1 a 12 dígitos |
+| `contrato_escrito`, `medios_propios`, `empresa_dirige_el_trabajo` | `boolean()` | `boolean` | sí | — | Solo `contratista`, obligatorias las tres: se contestan, no se suponen |
+| `documento_de_cobro` | `text().$type<DocumentoDeCobro>()` | `text` | sí | — | Solo `contratista`, obligatorio: `factura` o `factura_especial` |
+| `tarifa_diaria` | `numeric({ precision: 14, scale: 2 })` | `numeric(14,2)` | sí | — | Solo `contratista`: lo pactado por jornal |
+| `tarifa_por_unidad` | `numeric({ precision: 14, scale: 4 })` | `numeric(14,4)` | sí | — | Solo `contratista`: lo pactado por unidad. Pide `unidad` |
+| `vigente_desde` | `date({ mode: 'string' }).notNull()` | `date` | no | — | Desde cuándo admite jornadas |
+| `vigente_hasta` | `date({ mode: 'string' })` | `date` | sí | — | Hasta cuándo. Obligatoria al cerrarla |
+| `estado` | `text().$type<EstadoDeCuadrilla>().notNull().default('abierta')` | `text` | no | `'abierta'` | `abierta` o `cerrada`. Una cerrada no admite jornadas nuevas; repartir las que ya tiene, sí |
+| `observaciones` | `text()` | `text` | sí | — | De 1 a 300 letras |
+| `...marcasDeTiempo`, `...autoria` | | | | | |
+
+**Restricciones** (los nombres son definitivos: los usan el traductor de errores y las pruebas):
+
+| Nombre | Expresión |
+|---|---|
+| `cuadrillas_nombre_rango` | `char_length(nombre) between 1 and 80 and nombre = btrim(nombre)` |
+| `cuadrillas_clase_valida` | `clase in ('propia', 'contratista')` |
+| `cuadrillas_estado_valido` | `estado in ('abierta', 'cerrada')` |
+| `cuadrillas_datos_de_propia` | `(clase = 'propia') = (grupo_de_pago_id is not null) and (clase = 'propia') = (puesto_id is not null) and (clase = 'propia' or (encargado_trabajador_id is null and concepto_de_unidades_id is null and descripcion_del_hecho is null)) and (concepto_de_unidades_id is null or unidad is not null)` |
+| `cuadrillas_datos_de_contratista` | `(clase = 'contratista') = (contratista_tercero_id is not null) and (clase = 'contratista') = (contrato_escrito is not null) and (clase = 'contratista') = (medios_propios is not null) and (clase = 'contratista') = (empresa_dirige_el_trabajo is not null) and (clase = 'contratista') = (documento_de_cobro is not null) and (clase = 'contratista' or (numero_patronal_del_contratista is null and tarifa_diaria is null and tarifa_por_unidad is null))` |
+| `cuadrillas_tarifas_validas` | `(tarifa_diaria is null or tarifa_diaria > 0) and (tarifa_por_unidad is null or (tarifa_por_unidad > 0 and unidad is not null))` |
+| `cuadrillas_numero_patronal_valido` | `numero_patronal_del_contratista is null or numero_patronal_del_contratista ~ '^[0-9]{1,12}$'` |
+| `cuadrillas_documento_de_cobro_valido` | `documento_de_cobro is null or documento_de_cobro in ('factura', 'factura_especial')` |
+| `cuadrillas_textos_validos` | `(unidad is null or (char_length(unidad) between 1 and 30 and unidad = btrim(unidad))) and (observaciones is null or (char_length(observaciones) between 1 and 300 and observaciones = btrim(observaciones))) and (descripcion_del_hecho is null or char_length(descripcion_del_hecho) between 10 and 300)` |
+| `cuadrillas_vigencia_valida` | `vigente_hasta is null or vigente_hasta >= vigente_desde` |
+| `cuadrillas_cerrada_con_fin` | `estado = 'abierta' or vigente_hasta is not null` |
+
+**Únicos y llaves:**
+
+| Nombre | Columnas | Apunta a |
+|---|---|---|
+| `cuadrillas_id_empresa_unico` | `(id, empresa_id)` | Único |
+| `cuadrillas_id_clase_empresa_unico` | `(id, clase, empresa_id)` | Único: lo usa la llave de la jornada |
+| `cuadrillas_nombre_unico` | `(empresa_id, core.nombre_normalizado(nombre))` | Índice único (`uniqueIndex` con `nombreNormalizado(t.nombre)`) |
+| `cuadrillas_localidad_fk` | `(localidad_id, empresa_id)` | `empresas.localidades (id, empresa_id)` |
+| `cuadrillas_grupo_fk` | `(grupo_de_pago_id, empresa_id)` | `planilla.grupos_de_pago (id, empresa_id)` |
+| `cuadrillas_puesto_fk` | `(puesto_id, empresa_id)` | `planilla.puestos (id, empresa_id)` |
+| `cuadrillas_encargado_fk` | `(encargado_trabajador_id, empresa_id)` | `planilla.trabajadores (id, empresa_id)` |
+| `cuadrillas_concepto_de_unidades_fk` | `(concepto_de_unidades_id, empresa_id)` | `planilla.conceptos (id, empresa_id)` |
+| `cuadrillas_contratista_fk` | `(contratista_tercero_id, cuenta_id)` | `terceros.terceros (id, cuenta_id)` |
+
+Todas las llaves son `no action`: lo que una cuadrilla usa no se elimina, se inactiva. Terceros ya está en el `dependeDe` de
+Planilla y Localidades es de `empresas`, así que `llaves-entre-esquemas.prueba.ts` las admite.
+
+**Índices:** `cuadrillas_estado_idx (empresa_id, estado)`, `cuadrillas_localidad_idx (localidad_id)` y, parciales donde la
+columna no es nula, `cuadrillas_grupo_idx`, `cuadrillas_puesto_idx`, `cuadrillas_encargado_idx`,
+`cuadrillas_concepto_de_unidades_idx` y `cuadrillas_contratista_idx`.
+
+**RLS:** `politicaPorEmpresa()`, `politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id')` y
+`politicaPorAlcanceOpcional(ALCANCE_DE_GRUPOS, 'grupo_de_pago_id')`. La del grupo es opcional porque las de contratista no
+tienen grupo.
+
+### 39.4 `planilla.jornadas_de_cuadrilla`
+
+Archivos: `jornadas-de-cuadrilla.tablas.ts`, `.llaves.ts` y `.restricciones.ts`. Una jornada es **lo que hizo una cuadrilla
+un día en un lugar**.
+
+| Columna (base) | Drizzle | Tipo | Nulable | Predeterminado | Qué es |
+|---|---|---|---|---|---|
+| `id`, `empresa_id` | como arriba | `uuid` | no | | |
+| `cuadrilla_id` | `uuid().notNull()` | `uuid` | no | — | |
+| `clase` | `text().$type<ClaseDeCuadrilla>().notNull()` | `text` | no | — | Copiada de la cuadrilla. La llave impide que difiera |
+| `localidad_id` | `uuid().notNull()` | `uuid` | no | — | Dónde se trabajó: la base de la cuadrilla u otra (§39.10). Da el alcance |
+| `grupo_de_pago_id` | `uuid()` | `uuid` | sí | — | Copiado de la cuadrilla al anotarla. Nulo en las de contratista. Dice qué planilla espera su reparto |
+| `fecha` | `date({ mode: 'string' }).notNull()` | `date` | no | — | El día trabajado; nunca futuro |
+| `personas` | `smallint().notNull()` | `smallint` | no | — | Cuántas llegaron |
+| `jornales` | `numeric({ precision: 8, scale: 2 }).notNull()` | `numeric(8,2)` | no | — | Días completos y medios días entre todos. La pantalla propone un jornal por persona |
+| `unidades` | `numeric({ precision: 12, scale: 2 })` | `numeric(12,2)` | sí | — | Lo que hicieron entre todos, si se mide |
+| `unidad` | `text()` | `text` | sí | — | Copiada de la cuadrilla al anotarla |
+| `concepto_de_unidades_id` | `uuid()` | `uuid` | sí | — | Obligatorio en una jornada propia con unidades: con qué concepto se pagan |
+| `tarifa_diaria`, `tarifa_por_unidad` | `numeric(...)` | `numeric(14,2)`, `numeric(14,4)` | sí | — | Solo `contratista`: copia de lo pactado, la pone el servidor. No se muestra sin `planilla.montos.ver` |
+| `origen` | `text().$type<OrigenDeJornada>().notNull().default('manual')` | `text` | no | `'manual'` | `manual`, `cultivos` o `ganaderia`. En este paso solo se escribe `manual` |
+| `documento_de_origen_id` | `uuid()` | `uuid` | sí | — | La labor o la jornada del otro módulo (PL-11 y PL-GA). Sin llave hasta entonces |
+| `repartida_en` | `timestamp({ withTimezone: true })` | `timestamptz` | sí | — | Cuándo se repartió por última vez. Nula: falta repartir. Es la versión del reparto (§39.11) |
+| `repartida_por` | `uuid().references(() => usuarios.id)` | `uuid` | sí | — | Quién la repartió por última vez |
+| `estado` | `text().$type<EstadoDeJornada>().notNull().default('vigente')` | `text` | no | `'vigente'` | `vigente` o `anulada` |
+| `anulada_en`, `anulada_por`, `motivo_de_anulacion` | `timestamp`, `uuid` a usuarios, `text` | `timestamptz`, `uuid`, `text` | sí | — | Las tres juntas, solo al anular |
+| `observaciones` | `text()` | `text` | sí | — | De 1 a 300 letras |
+| `...marcasDeTiempo`, `...autoria` | | | | | |
+
+| Nombre | Expresión |
+|---|---|
+| `jornadas_de_cuadrilla_clase_valida` | `clase in ('propia', 'contratista') and (clase = 'propia') = (grupo_de_pago_id is not null)` |
+| `jornadas_de_cuadrilla_cantidades_validas` | `personas between 1 and 1000 and jornales > 0 and jornales <= personas and mod(jornales, 0.5) = 0 and (unidades is null or unidades > 0)` |
+| `jornadas_de_cuadrilla_propia_repartible` | `clase <> 'propia' or (personas <= 200 and jornales >= personas * 0.5)` |
+| `jornadas_de_cuadrilla_unidades_completas` | `(unidades is null) = (unidad is null) and (unidad is null or (char_length(unidad) between 1 and 30 and unidad = btrim(unidad))) and (concepto_de_unidades_id is not null) = (clase = 'propia' and unidades is not null)` |
+| `jornadas_de_cuadrilla_tarifas_de_contratista` | `(clase = 'contratista' or (tarifa_diaria is null and tarifa_por_unidad is null)) and (tarifa_diaria is null or tarifa_diaria > 0) and (tarifa_por_unidad is null or tarifa_por_unidad > 0)` |
+| `jornadas_de_cuadrilla_origen_valido` | `origen in ('manual', 'cultivos', 'ganaderia') and (origen = 'manual') = (documento_de_origen_id is null)` |
+| `jornadas_de_cuadrilla_reparto_valido` | `(repartida_en is null) = (repartida_por is null) and (repartida_en is null or clase = 'propia')` |
+| `jornadas_de_cuadrilla_estado_valido` | `estado in ('vigente', 'anulada')` |
+| `jornadas_de_cuadrilla_anulacion_completa` | `(estado = 'anulada') = (anulada_en is not null) and (anulada_en is null) = (anulada_por is null) and (anulada_en is null) = (motivo_de_anulacion is null) and (motivo_de_anulacion is null or char_length(motivo_de_anulacion) between 1 and 300)` |
+| `jornadas_de_cuadrilla_observaciones_validas` | `observaciones is null or (char_length(observaciones) between 1 and 300 and observaciones = btrim(observaciones))` |
+
+`propia_repartible` tiene dos razones: cada persona trabaja al menos medio día, así que menos jornales no se pueden repartir;
+y 200 es el tope de un lote de novedades y del alta rápida (S14). Más gente se anota en dos jornadas.
+
+**Únicos y llaves:**
+
+| Nombre | Columnas | Apunta a |
+|---|---|---|
+| `jornadas_de_cuadrilla_ubicacion_unico` | `(id, localidad_id, grupo_de_pago_id, empresa_id)` | Único: lo usa la llave de los asistentes |
+| `jornadas_de_cuadrilla_origen_unico` | `(empresa_id, origen, documento_de_origen_id, cuadrilla_id)` donde `estado = 'vigente' and documento_de_origen_id is not null` | Índice único parcial: lo que llega de otro módulo no se repite |
+| `jornadas_de_cuadrilla_cuadrilla_fk` | `(cuadrilla_id, clase, empresa_id)` | `planilla.cuadrillas (id, clase, empresa_id)` |
+| `jornadas_de_cuadrilla_localidad_fk` | `(localidad_id, empresa_id)` | `empresas.localidades (id, empresa_id)` |
+| `jornadas_de_cuadrilla_grupo_fk` | `(grupo_de_pago_id, empresa_id)` | `planilla.grupos_de_pago (id, empresa_id)` |
+| `jornadas_de_cuadrilla_concepto_de_unidades_fk` | `(concepto_de_unidades_id, empresa_id)` | `planilla.conceptos (id, empresa_id)` |
+
+**Índices:** `jornadas_de_cuadrilla_cuadrilla_idx (cuadrilla_id, fecha)`, `jornadas_de_cuadrilla_localidad_idx (localidad_id,
+fecha)`, `jornadas_de_cuadrilla_fecha_idx (empresa_id, fecha)`; parciales: `jornadas_de_cuadrilla_grupo_idx
+(grupo_de_pago_id, fecha)` donde no es nulo, `jornadas_de_cuadrilla_concepto_de_unidades_idx` donde no es nulo y
+**`jornadas_de_cuadrilla_sin_repartir_idx (grupo_de_pago_id, fecha)` donde `clase = 'propia' and estado = 'vigente' and
+repartida_en is null`** (lo que mira cada aprobación: casi siempre está vacío). `repartida_por` y `anulada_por` van sin índice,
+como en `planillas`: los usuarios no se eliminan.
+
+**RLS:** las mismas tres políticas que `cuadrillas`, sobre las columnas de la jornada. Quien ve la jornada puede no ver la
+cuadrilla (otra localidad base): las consultas unen con `left join` y, si no llega, muestran «Cuadrilla de otra localidad».
+Para repartir hacen falta las dos.
+
+### 39.5 `planilla.asistentes_de_jornada`
+
+Archivo: `asistentes-de-jornada.tablas.ts`, con sus llaves y reglas (cabe en 200 líneas). Una fila por persona y reparto.
+
+| Columna (base) | Drizzle | Tipo | Nulable | Predeterminado | Qué es |
+|---|---|---|---|---|---|
+| `id`, `empresa_id` | como arriba | `uuid` | no | | |
+| `jornada_id` | `uuid().notNull()` | `uuid` | no | — | |
+| `localidad_id`, `grupo_de_pago_id` | `uuid().notNull()` | `uuid` | no | — | Copiados de la jornada para el alcance (S4). La llave impide que difieran |
+| `trabajador_id` | `uuid().notNull()` | `uuid` | no | — | |
+| `jornales` | `numeric({ precision: 4, scale: 2 }).notNull()` | `numeric(4,2)` | no | — | Medio día (0.5) o día (1) |
+| `unidades` | `numeric({ precision: 10, scale: 2 })` | `numeric(10,2)` | sí | — | Lo que hizo la persona |
+| `se_paga_por` | `text().$type<FormaDePagoDelAsistente>().notNull()` | `text` | no | — | `dia`, `tarea`, `dia_y_tarea` o `sueldo`: qué novedades le tocan (§39.11) |
+| `alta_en_el_reparto` | `boolean().notNull().default(false)` | `boolean` | no | `false` | La persona se dio de alta en este mismo reparto. Se le muestra a quien aprueba |
+| `vigente` | `boolean().notNull().default(true)` | `boolean` | no | `true` | Falso cuando otro reparto la reemplaza o la jornada se anula. No vuelve a ser verdadero |
+| `...marcasDeTiempo`, `...autoria` | | | | | `creado_por` es quien repartió |
+
+| Nombre | Expresión |
+|---|---|
+| `asistentes_de_jornada_cantidades_validas` | `jornales in (0.5, 1) and (unidades is null or unidades > 0)` |
+| `asistentes_de_jornada_pago_valido` | `se_paga_por in ('dia', 'tarea', 'dia_y_tarea', 'sueldo') and (se_paga_por in ('dia', 'sueldo') or unidades is not null)` |
+
+| Nombre | Columnas | Apunta a |
+|---|---|---|
+| `asistentes_de_jornada_origen_unico` | `(id, jornada_id, trabajador_id, empresa_id)` | Único: lo usa la llave de la novedad |
+| `asistentes_de_jornada_persona_unica` | `(jornada_id, trabajador_id)` donde `vigente` | Índice único parcial |
+| `asistentes_de_jornada_jornada_fk` | `(jornada_id, localidad_id, grupo_de_pago_id, empresa_id)` | `planilla.jornadas_de_cuadrilla (id, localidad_id, grupo_de_pago_id, empresa_id)` |
+| `asistentes_de_jornada_trabajador_fk` | `(trabajador_id, empresa_id)` | `planilla.trabajadores (id, empresa_id)` |
+
+Aquí la llave de cuatro columnas sí protege: ninguna es nula. **Índices:** `asistentes_de_jornada_jornada_idx (jornada_id)` y
+`asistentes_de_jornada_trabajador_idx (trabajador_id)`. **RLS:** `politicaPorEmpresa()` y `politicaPorAlcance` por localidad y
+por grupo, las dos obligatorias.
+
+### 39.6 Cambios en `planilla.novedades`
+
+La novedad ya tenía `origen`, `modulo_de_origen` y `documento_de_origen_id`. Se suma solo el asistente:
+
+- **Columna** `asistente_id` (`asistenteId: uuid()`, nula), después de `documentoDeOrigenId`.
+- **`ORIGENES_DE_NOVEDAD`** suma `'cuadrilla'` al final. El `check` `novedades_origen_valido` se rehace solo.
+- **`check` nuevo** `novedades_de_cuadrilla_validas`: `(origen = 'cuadrilla') = (asistente_id is not null) and (origen <>
+  'cuadrilla' or clase in ('dias', 'unidades'))`.
+- **Llave nueva** `novedades_asistente_fk (asistente_id, documento_de_origen_id, trabajador_id, empresa_id)` →
+  `planilla.asistentes_de_jornada (id, jornada_id, trabajador_id, empresa_id)`: la novedad es de **esa** persona, de **ese**
+  reparto y de **esa** jornada.
+- **Índice nuevo** `novedades_asistente_idx (asistente_id)` donde no es nulo.
+
+Una novedad de cuadrilla lleva `origen = 'cuadrilla'`, `modulo_de_origen = 'planilla'`, `documento_de_origen_id` = la jornada y
+`asistente_id` = la fila del reparto. Así `novedades_origen_unico` (que ya existe) impide pagarle dos veces la misma jornada a
+la misma persona, y `novedades_origen_completo` se cumple sin cambios. La localidad y el grupo de la novedad son los de la
+**condición de la persona** ese día, como en toda novedad: por eso su pago sale en la planilla de su propio grupo.
+
+Cambios de código que esto obliga:
+
+| Archivo | Cambio |
+|---|---|
+| `dominio/novedad.ts` | `asistenteId: string \| null` en `PropiedadesDeNovedad` (nulo en `crear` y en `deUnDescuento`). Fábrica `Novedad.deUnaCuadrilla(empresaId, datos)`, igual en forma a `deUnDescuento`. `anular()` rechaza el origen `cuadrilla` con `NovedadDeUnaCuadrilla`, y `anularConElReparto()` es la que usan §39.10 y §39.11 |
+| `dominio/errores-de-novedad.ts` | `NovedadDeUnaCuadrilla` (`novedad_de_una_cuadrilla`): «Esta novedad salió del reparto de una cuadrilla: corríjalo desde la jornada.» |
+| `infraestructura/persistencia/novedad.mapeador.ts` | `aDto` quita `asistenteId` y `documentoDeOrigenId`, y pone `jornadaDeCuadrillaId` (la jornada si el origen es `cuadrilla`; si no, `null`) |
+| `aplicacion/dto/novedad.dto.ts` | `jornadaDeCuadrillaId: string \| null` en `NovedadDto` |
+
+**Lo que no cambia:** `novedadesPendientes` (el cálculo toma las novedades vigentes del grupo y del período sin mirar su
+origen), `RepositorioDeRecibosDrizzle` ni `VolverABorrador` (suelta todas). El finiquito solo toma novedades de monto: los días
+y las tareas de una cuadrilla se pagan en la ordinaria o en una complementaria. Por eso las funciones de §39.7 y la regla de
+§39.12 no miran los finiquitos.
+
+### 39.7 Migraciones
+
+**`0097_pl_cu_cuadrillas`** (generada con `npm run bd:generar -w servidor -- planilla pl_cu_cuadrillas`): las tres tablas con
+sus reglas, llaves, índices y políticas, y los cambios de `novedades`. Se revisa que drizzle-kit escriba la llave
+`novedades_asistente_fk` después de crear `asistentes_de_jornada`. No hay filas que convertir: `asistente_id` nace nula y
+ninguna novedad tiene el origen nuevo.
+
+**`0098_pl_cu_protecciones_de_cuadrillas`** (`--custom`, como dueño de la base). Lleva este SQL, ya comprobado (§39.18):
+
+```sql
+-- PL-CU (§39): las planillas de esos grupos que cubren el día, bloqueadas para compartir. Quien anota o reparte una jornada
+-- espera a quien está calculando o aprobando, y ve su estado final aunque no vea la planilla.
+CREATE FUNCTION planilla.planillas_de_la_fecha(grupos uuid[], dia date)
+RETURNS TABLE (planilla_id uuid, grupo_de_pago_id uuid, numero integer, anio smallint, estado text)
+LANGUAGE sql
+VOLATILE
+SECURITY DEFINER
+SET search_path = pg_catalog, planilla
+AS $$
+  SELECT p.id, p.grupo_de_pago_id, p.numero, p.anio, p.estado
+    FROM planilla.planillas p
+   WHERE p.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid
+     AND p.grupo_de_pago_id = ANY (grupos)
+     AND p.tipo <> 'finiquito'
+     AND p.estado <> 'anulada'
+     AND dia BETWEEN p.desde AND p.hasta
+   ORDER BY p.id
+     FOR SHARE;
+$$;--> statement-breakpoint
+REVOKE EXECUTE ON FUNCTION planilla.planillas_de_la_fecha(uuid[], date) FROM PUBLIC;--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION planilla.planillas_de_la_fecha(uuid[], date) TO arrancar_app;--> statement-breakpoint
+
+-- Lo que la planilla todavía no paga: jornadas de su grupo sin repartir (del período o anteriores) y repartos que el cálculo
+-- no tomó, o que cambiaron después de calcular.
+CREATE FUNCTION planilla.jornadas_pendientes_de_la_planilla(planilla uuid)
+RETURNS TABLE (jornada_id uuid, cuadrilla text, fecha date, personas integer, pendiente text)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, planilla
+AS $$
+  WITH pedida AS (
+    SELECT p.id, p.empresa_id, p.grupo_de_pago_id, p.desde, p.hasta
+      FROM planilla.planillas p
+     WHERE p.id = planilla
+       AND p.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid
+  )
+  SELECT j.id, c.nombre, j.fecha, j.personas::integer,
+         CASE WHEN j.fecha < p.desde THEN 'sin_repartir_anterior' ELSE 'sin_repartir' END
+    FROM pedida p
+    JOIN planilla.jornadas_de_cuadrilla j ON j.grupo_de_pago_id = p.grupo_de_pago_id AND j.empresa_id = p.empresa_id
+    JOIN planilla.cuadrillas c ON c.id = j.cuadrilla_id
+   WHERE j.fecha <= p.hasta
+     AND j.clase = 'propia'
+     AND j.estado = 'vigente'
+     AND j.repartida_en IS NULL
+  UNION ALL
+  SELECT j.id, c.nombre, j.fecha, count(DISTINCT n.trabajador_id)::integer, 'sin_calcular'
+    FROM pedida p
+    JOIN planilla.novedades n ON n.empresa_id = p.empresa_id AND n.origen = 'cuadrilla'
+     AND ((n.estado = 'vigente' AND n.planilla_id IS NULL
+           AND n.grupo_de_pago_id = p.grupo_de_pago_id AND n.fecha BETWEEN p.desde AND p.hasta)
+          OR (n.estado = 'anulada' AND n.planilla_id = p.id))
+    JOIN planilla.jornadas_de_cuadrilla j ON j.id = n.documento_de_origen_id
+    JOIN planilla.cuadrillas c ON c.id = j.cuadrilla_id
+   GROUP BY j.id, c.nombre, j.fecha
+   ORDER BY 3, 2, 1;
+$$;--> statement-breakpoint
+REVOKE EXECUTE ON FUNCTION planilla.jornadas_pendientes_de_la_planilla(uuid) FROM PUBLIC;--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION planilla.jornadas_pendientes_de_la_planilla(uuid) TO arrancar_app;--> statement-breakpoint
+
+-- Quiénes repartieron las jornadas que la planilla paga (también un reparto ya reemplazado), con cuántas personas y altas.
+CREATE FUNCTION planilla.repartos_de_la_planilla(planilla uuid)
+RETURNS TABLE (jornada_id uuid, cuadrilla text, fecha date, usuario_id uuid, en timestamptz, personas integer, altas integer)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, planilla
+AS $$
+  WITH tomadas AS (
+    SELECT n.documento_de_origen_id AS jornada_id,
+           count(DISTINCT n.trabajador_id)::integer AS personas,
+           (count(DISTINCT n.trabajador_id) FILTER (WHERE a.alta_en_el_reparto))::integer AS altas
+      FROM planilla.novedades n
+      JOIN planilla.asistentes_de_jornada a ON a.id = n.asistente_id
+     WHERE n.planilla_id = planilla
+       AND n.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid
+       AND n.origen = 'cuadrilla'
+       AND n.estado = 'vigente'
+     GROUP BY n.documento_de_origen_id
+  )
+  SELECT j.id, c.nombre, j.fecha, q.creado_por, max(q.creado_en), t.personas, t.altas
+    FROM tomadas t
+    JOIN planilla.jornadas_de_cuadrilla j ON j.id = t.jornada_id
+    JOIN planilla.cuadrillas c ON c.id = j.cuadrilla_id
+    JOIN planilla.asistentes_de_jornada q ON q.jornada_id = j.id AND q.creado_por IS NOT NULL
+   GROUP BY j.id, c.nombre, j.fecha, q.creado_por, t.personas, t.altas
+   ORDER BY j.fecha, c.nombre, j.id, q.creado_por;
+$$;--> statement-breakpoint
+REVOKE EXECUTE ON FUNCTION planilla.repartos_de_la_planilla(uuid) FROM PUBLIC;--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION planilla.repartos_de_la_planilla(uuid) TO arrancar_app;--> statement-breakpoint
+
+-- En qué está el pago de cada jornada: libre, tomada por una planilla calculada o cerrada (aprobada o pagada).
+CREATE FUNCTION planilla.repartos_en_planilla(jornadas uuid[])
+RETURNS TABLE (jornada_id uuid, estado text)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, planilla
+AS $$
+  SELECT j.id,
+         CASE WHEN bool_or(p.estado IN ('aprobada', 'pagada')) THEN 'cerrada'
+              WHEN bool_or(p.estado = 'calculada') THEN 'calculada'
+              ELSE 'libre' END
+    FROM planilla.jornadas_de_cuadrilla j
+    LEFT JOIN planilla.novedades n ON n.empresa_id = j.empresa_id AND n.modulo_de_origen = 'planilla'
+          AND n.documento_de_origen_id = j.id AND n.origen = 'cuadrilla' AND n.estado = 'vigente'
+    LEFT JOIN planilla.planillas p ON p.id = n.planilla_id
+   WHERE j.id = ANY (jornadas)
+     AND j.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid
+   GROUP BY j.id;
+$$;--> statement-breakpoint
+REVOKE EXECUTE ON FUNCTION planilla.repartos_en_planilla(uuid[]) FROM PUBLIC;--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION planilla.repartos_en_planilla(uuid[]) TO arrancar_app;--> statement-breakpoint
+
+-- Una jornada anulada no cambia; una que ya pagó una planilla aprobada solo admite observaciones.
+CREATE FUNCTION planilla.proteger_jornada_de_cuadrilla()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, planilla
+AS $$
+DECLARE
+  libres text[] := ARRAY['observaciones', 'actualizado_en', 'actualizado_por'];
+BEGIN
+  IF OLD.estado = 'anulada' THEN
+    RAISE EXCEPTION 'jornada_anulada' USING ERRCODE = 'AR010';
+  END IF;
+  IF (to_jsonb(NEW) - libres) = (to_jsonb(OLD) - libres) THEN RETURN NEW; END IF;
+  IF EXISTS (
+       SELECT 1 FROM planilla.novedades n JOIN planilla.planillas p ON p.id = n.planilla_id
+        WHERE n.empresa_id = OLD.empresa_id AND n.modulo_de_origen = 'planilla' AND n.documento_de_origen_id = OLD.id
+          AND n.origen = 'cuadrilla' AND n.estado = 'vigente' AND p.estado IN ('aprobada', 'pagada')) THEN
+    RAISE EXCEPTION 'jornada_en_planilla_cerrada' USING ERRCODE = 'AR010';
+  END IF;
+  RETURN NEW;
+END;
+$$;--> statement-breakpoint
+REVOKE EXECUTE ON FUNCTION planilla.proteger_jornada_de_cuadrilla() FROM PUBLIC;--> statement-breakpoint
+CREATE TRIGGER proteger_jornada_de_cuadrilla BEFORE UPDATE ON "planilla"."jornadas_de_cuadrilla"
+  FOR EACH ROW EXECUTE FUNCTION planilla.proteger_jornada_de_cuadrilla();--> statement-breakpoint
+
+-- Un asistente reemplazado no revive, y el de una planilla aprobada no cambia.
+CREATE FUNCTION planilla.proteger_asistente_de_jornada()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, planilla
+AS $$
+BEGIN
+  IF NOT OLD.vigente THEN
+    RAISE EXCEPTION 'reparto_no_editable' USING ERRCODE = 'AR010';
+  END IF;
+  IF EXISTS (
+       SELECT 1 FROM planilla.novedades n JOIN planilla.planillas p ON p.id = n.planilla_id
+        WHERE n.asistente_id = OLD.id AND n.estado = 'vigente' AND p.estado IN ('aprobada', 'pagada')) THEN
+    RAISE EXCEPTION 'jornada_en_planilla_cerrada' USING ERRCODE = 'AR010';
+  END IF;
+  RETURN NEW;
+END;
+$$;--> statement-breakpoint
+REVOKE EXECUTE ON FUNCTION planilla.proteger_asistente_de_jornada() FROM PUBLIC;--> statement-breakpoint
+CREATE TRIGGER proteger_asistente_de_jornada BEFORE UPDATE ON "planilla"."asistentes_de_jornada"
+  FOR EACH ROW EXECUTE FUNCTION planilla.proteger_asistente_de_jornada();--> statement-breakpoint
+
+-- Al confirmar la transacción, el reparto cuadra con la jornada y cada persona tiene exactamente las novedades que le tocan.
+-- Es una revisión diferida: dentro de la transacción se puede pasar por estados intermedios.
+CREATE FUNCTION planilla.verificar_reparto_de_jornada()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, planilla
+AS $$
+DECLARE
+  revisada uuid;
+  un_asistente uuid;
+  jornada planilla.jornadas_de_cuadrilla%ROWTYPE;
+  presentes integer;
+  suma_de_jornales numeric;
+  suma_de_unidades numeric;
+BEGIN
+  IF TG_TABLE_NAME = 'jornadas_de_cuadrilla' THEN
+    revisada := NEW.id;
+  ELSIF TG_TABLE_NAME = 'asistentes_de_jornada' THEN
+    revisada := NEW.jornada_id;
+    un_asistente := NEW.id;
+  ELSE
+    revisada := NEW.documento_de_origen_id;
+    un_asistente := NEW.asistente_id;
+  END IF;
+  SELECT * INTO jornada FROM planilla.jornadas_de_cuadrilla j WHERE j.id = revisada;
+  IF NOT FOUND THEN RETURN NULL; END IF;
+
+  IF TG_TABLE_NAME <> 'novedades' THEN
+    SELECT count(*), coalesce(sum(a.jornales), 0), coalesce(sum(a.unidades), 0)
+      INTO presentes, suma_de_jornales, suma_de_unidades
+      FROM planilla.asistentes_de_jornada a
+     WHERE a.jornada_id = revisada AND a.vigente;
+    IF jornada.estado = 'anulada' OR jornada.repartida_en IS NULL THEN
+      IF presentes > 0 THEN RAISE EXCEPTION 'reparto_no_cuadra' USING ERRCODE = 'AR010'; END IF;
+    ELSIF presentes <> jornada.personas OR suma_de_jornales <> jornada.jornales
+       OR suma_de_unidades <> coalesce(jornada.unidades, 0) THEN
+      RAISE EXCEPTION 'reparto_no_cuadra' USING ERRCODE = 'AR010';
+    END IF;
+  END IF;
+
+  IF EXISTS (
+       SELECT 1 FROM planilla.asistentes_de_jornada a JOIN planilla.novedades n ON n.asistente_id = a.id
+        WHERE a.jornada_id = revisada AND (un_asistente IS NULL OR a.id = un_asistente)
+          AND NOT a.vigente AND n.estado = 'vigente') THEN
+    RAISE EXCEPTION 'reparto_fuera_de_alcance' USING ERRCODE = 'AR010';
+  END IF;
+  IF EXISTS (
+       SELECT 1 FROM planilla.asistentes_de_jornada a
+         LEFT JOIN planilla.novedades n ON n.asistente_id = a.id AND n.estado = 'vigente'
+        WHERE a.jornada_id = revisada AND (un_asistente IS NULL OR a.id = un_asistente) AND a.vigente
+        GROUP BY a.id
+       HAVING count(n.id) FILTER (WHERE n.clase = 'dias') <> (a.se_paga_por IN ('dia', 'dia_y_tarea'))::integer
+           OR count(n.id) FILTER (WHERE n.clase = 'unidades') <> (a.se_paga_por IN ('tarea', 'dia_y_tarea'))::integer
+           OR bool_or(n.fecha <> jornada.fecha
+                OR (n.clase = 'dias' AND n.cantidad <> a.jornales)
+                OR (n.clase = 'unidades' AND (n.cantidad <> a.unidades OR n.concepto_id <> jornada.concepto_de_unidades_id)))) THEN
+    RAISE EXCEPTION 'reparto_sin_sus_novedades' USING ERRCODE = 'AR010';
+  END IF;
+  RETURN NULL;
+END;
+$$;--> statement-breakpoint
+REVOKE EXECUTE ON FUNCTION planilla.verificar_reparto_de_jornada() FROM PUBLIC;--> statement-breakpoint
+CREATE CONSTRAINT TRIGGER verificar_reparto_de_jornada AFTER INSERT OR UPDATE OF "estado", "repartida_en" ON "planilla"."jornadas_de_cuadrilla"
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.clase = 'propia')
+  EXECUTE FUNCTION planilla.verificar_reparto_de_jornada();--> statement-breakpoint
+CREATE CONSTRAINT TRIGGER verificar_reparto_de_jornada AFTER INSERT OR UPDATE OF "vigente" ON "planilla"."asistentes_de_jornada"
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+  EXECUTE FUNCTION planilla.verificar_reparto_de_jornada();--> statement-breakpoint
+CREATE CONSTRAINT TRIGGER verificar_reparto_de_jornada
+  AFTER INSERT OR UPDATE OF "estado", "fecha", "clase", "concepto_id", "cantidad", "origen", "documento_de_origen_id", "asistente_id" ON "planilla"."novedades"
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.origen = 'cuadrilla')
+  EXECUTE FUNCTION planilla.verificar_reparto_de_jornada();--> statement-breakpoint
+
+-- Lo auditado de las cuadrillas y de sus jornadas no se depura mientras exista la empresa.
+INSERT INTO "core"."recursos_de_auditoria_permanente" ("recurso", "motivo")
+VALUES
+  ('planilla.cuadrillas', 'Con quién y en qué condiciones trabajó cada cuadrilla sustenta quién responde como patrono, mientras exista la empresa (Código de Trabajo, arts. 4 y 5)'),
+  ('planilla.jornadas-de-cuadrilla', 'Quién trabajó cada día, cuánto hizo y quién lo repartió sustenta lo pagado, mientras exista la empresa (Código de Trabajo, arts. 61 y 102)')
+ON CONFLICT DO NOTHING;
+```
+
+Notas para quien programa:
+
+- **Por qué `security definer`.** Quien anota en el celular no ve las planillas, y quien aprueba puede no ver la localidad
+  donde trabajó una cuadrilla. Sin estas funciones, RLS ocultaría la jornada pendiente y la planilla se aprobaría sin que
+  nadie lo note. Las cuatro toman la empresa de la transacción, devuelven lo mínimo (nunca montos, documentos ni nombres de
+  trabajadores) y no las puede ejecutar `public` (S12).
+- **Por qué `for share` en `planillas_de_la_fecha`.** Calcular, aprobar y anular toman la planilla con `for update`. Con `for
+  share`, quien anota o reparte espera a que terminen y lee el estado final; dos personas que anotan a la vez no se
+  estorban. Por eso es `volatile`.
+- **Por qué la última revisión es diferida.** Volver a repartir pasa por estados a medias (primero se retiran los asistentes
+  viejos y después entran los nuevos). La base revisa al confirmar. En el caso extremo (200 personas con 400 novedades), esa
+  revisión tardó entre 0.3 y 0.8 s con la máquina muy ocupada; con 40 personas, de 0.2 a 0.4 s.
+- **Qué no revisa la base:** que `se_paga_por` corresponda al tipo de pago de la persona ni que haya tarifa. Eso lo decide el
+  dominio (§39.11), porque depende de la condición vigente ese día.
+- Calcular solo cambia `novedades.planilla_id`, que no está en la lista del disparador diferido: el cálculo no paga ese costo.
+
+### 39.8 Privilegios, mensajes y únicos (piezas propias en el core)
+
+Un `revoke` en la migración no sirve (el migrador lo deshace con el `grant`): los privilegios van en
+`core/base-datos/restricciones-de-cuadrillas.ts`, nuevo:
+
+| Tabla | `sin` | `actualizarSolo` |
+|---|---|---|
+| `planilla.cuadrillas` | `[]` | Todas **menos** `id`, `empresa_id`, `cuenta_id`, `clase`, `creado_en` y `creado_por` |
+| `planilla.jornadas_de_cuadrilla` | `['delete']` | `estado`, `anulada_en`, `anulada_por`, `motivo_de_anulacion`, `repartida_en`, `repartida_por`, `tarifa_diaria`, `tarifa_por_unidad`, `observaciones`, `actualizado_en`, `actualizado_por` |
+| `planilla.asistentes_de_jornada` | `['delete']` | `vigente`, `actualizado_en`, `actualizado_por` |
+
+Lo demás de una jornada (fecha, lugar, personas, cantidades) **no se edita**: se corrige con otra (§39.10). Por eso los
+mapeadores de las tres tablas llevan, además de `aFila`, un `aCambios` con solo esas columnas, como
+`proteccion-de-maternidad.mapeador.ts`. Un `update` con otra columna daría un 500 (`42501`).
+
+En `core/compartido/infraestructura/errores-de-cuadrillas.ts`, nuevo, van los tres mapas que se esparcen en los existentes
+(§39.1). Un código `AR010` sin mensaje sale como `cambio_protegido`, que no explica nada: no debe faltar ninguno.
+
+| Mapa | Clave | Mensaje |
+|---|---|---|
+| `PROTECCIONES_DE_CUADRILLAS` | `jornada_anulada` | La jornada de la cuadrilla está anulada y no cambia: registre otra. |
+| | `jornada_en_planilla_cerrada` | La jornada ya se pagó en una planilla aprobada y no se puede cambiar. |
+| | `reparto_no_editable` | Ese reparto ya fue reemplazado y no cambia. |
+| | `reparto_no_cuadra` | El reparto no cuadra con la jornada: revise las personas, los jornales y las unidades. |
+| | `reparto_fuera_de_alcance` | En el reparto anterior hay personas que usted no ve: pida que lo corrija alguien con acceso a todas. |
+| | `reparto_sin_sus_novedades` | Lo que se paga no coincide con el reparto de la jornada: corríjalo desde la jornada. |
+| `LLAVES_DE_CUADRILLAS` | `cuadrillas_localidad_fk` | Alguna cuadrilla usa esta localidad: no se puede eliminar. |
+| | `cuadrillas_grupo_fk` | Alguna cuadrilla usa este grupo de pago: inactívelo en lugar de eliminarlo. |
+| | `cuadrillas_puesto_fk` | Alguna cuadrilla usa este puesto: inactívelo en lugar de eliminarlo. |
+| | `cuadrillas_encargado_fk` | El trabajador es encargado de una cuadrilla: cambie el encargado antes de eliminarlo. |
+| | `cuadrillas_concepto_de_unidades_fk` | Alguna cuadrilla paga sus tareas con este concepto: inactívelo en lugar de eliminarlo. |
+| | `cuadrillas_contratista_fk` | El tercero es contratista de una cuadrilla: inactívelo en lugar de eliminarlo. |
+| | `jornadas_de_cuadrilla_cuadrilla_fk` | La cuadrilla ya tiene jornadas y no se puede eliminar: ciérrela. |
+| | `jornadas_de_cuadrilla_localidad_fk` | La localidad ya tiene jornadas de cuadrilla y no se puede eliminar. |
+| | `jornadas_de_cuadrilla_grupo_fk` | El grupo de pago ya tiene jornadas de cuadrilla: inactívelo en lugar de eliminarlo. |
+| | `jornadas_de_cuadrilla_concepto_de_unidades_fk` | Alguna jornada de cuadrilla usa este concepto: inactívelo en lugar de eliminarlo. |
+| | `asistentes_de_jornada_trabajador_fk` | El trabajador está en jornadas de cuadrilla y no se puede eliminar: termine su relación laboral. |
+| | `novedades_asistente_fk` | La novedad no corresponde a la persona de ese reparto. |
+| `UNICOS_DE_CUADRILLAS` | `cuadrillas_nombre_unico` (campo `nombre`) | Ya existe una cuadrilla con ese nombre. Si no la ve, pida acceso a quien administra las localidades. |
+| | `asistentes_de_jornada_persona_unica` (campo `asistentes`) | Esa persona ya está en el reparto de la jornada. |
+| | `jornadas_de_cuadrilla_origen_unico` (campo `cuadrillaId`) | Esa jornada ya llegó de su origen para esa cuadrilla. |
+
+`novedades_origen_unico` ya tiene su mensaje y sirve también aquí.
+
+### 39.9 Configuración (`configuracion-de-cuadrillas.ts`, nuevo)
+
+Todas con `niveles: ['empresa', 'instalacion']`. En `configuracion.ts` se suma `...configuracionDeCuadrillas`, y las opciones
+van en `etiquetas-de-configuracion.ts`. Se amplía `configuracion.prueba.ts`.
+
+| Clave | Esquema | Predeterminado | Etiquetas | Qué decide |
+|---|---|---|---|---|
+| `planilla.cuadrillas.jornadas_sin_repartir_al_aprobar` (**auditada**, pública: las pantallas dicen lo que pasará) | `z.enum(['bloquear', 'avisar'])` | `'bloquear'` | «Bloquear», «Avisar y dejar seguir» | Si se puede aprobar una planilla con jornadas de su grupo y su período sin repartir. Con `avisar` se aprueba, queda escrito quién lo hizo, y esas personas cobran después en una complementaria. Un reparto que el cálculo no tomó bloquea siempre: basta volver a calcular |
+| `planilla.cuadrillas.encargado_obligatorio` (pública, §39.28) | `z.boolean()` | `false` | — | Si toda cuadrilla propia debe decir quién la dirige. Sin ser obligatorio, la que no lo diga avisa «Falta decir quién la dirige» (`cuadrilla_sin_encargado`) |
+| `planilla.cuadrillas.jornadas_en_otra_localidad` (pública) | `z.boolean()` | `true` | — | Si una jornada se puede anotar en una localidad distinta de la base de su cuadrilla |
+| `planilla.cuadrillas.personas_de_otro_grupo` (pública) | `z.enum(['avisar', 'rechazar'])` | `'avisar'` | «Avisar y dejar seguir», «No dejar repartir» | Qué pasa al repartir a una persona de otro grupo de pago: cobra en la planilla de su grupo, no en la de la cuadrilla |
+| `planilla.cuadrillas.reparto_de_unidades` (pública) | `z.enum(['partes_iguales', 'segun_jornales'])` | `'partes_iguales'` | «En partes iguales», «Según los jornales de cada persona» | Cómo propone la pantalla dividir las unidades. Es una propuesta: cada cifra se puede cambiar |
+| `planilla.cuadrillas.mixto_con_tareas` (pública) | `z.enum(['tarea', 'dia_y_tarea'])` | `'tarea'` | «Solo sus tareas», «El día y sus tareas» | Qué se propone pagar a quien tiene pago mixto y ese día hizo tareas. Se puede cambiar por persona |
+| `planilla.cuadrillas.altas_con_jornadas_anteriores` (pública, §39.24) | `z.enum(['avisar', 'bloquear'])` | `'avisar'` | «Avisar y dejar seguir», «No dejar dar de alta» | Qué pasa al dar de alta repartiendo si quedan jornadas anteriores de la cuadrilla sin repartir |
+| `planilla.cuadrillas.dias_para_avisar_jornada_antigua` (§39.24, §39.27) | entero de 1 a 3650 o vacío | `15` | — | Desde cuántos días de atraso, inclusive, se avisa al anotar y al repartir; vacío no avisa |
+
+El contratista sin número patronal, sin medios propios, con factura especial o dirigido por la empresa **solo avisa** (P-22,
+decidido por el usuario): no hay una clave para bloquearlo. Su naturaleza contable en la contingencia se cambia con
+`planilla.contingencia.naturaleza_de_avisos`, que ya existe.
+
+### 39.10 Reglas de la cuadrilla y de la jornada
+
+Dominio en `dominio/cuadrillas/` (`cuadrilla.ts`, `jornada-de-cuadrilla.ts`, `avisos-de-cuadrilla.ts` y sus errores). El
+dominio repite cada `check` con un error propio y su campo: un `check` violado sale como 500, porque solo es la red de
+seguridad.
+
+**Cuadrilla** (`aplicacion/casos-uso/cuadrillas/`: crear, editar, cerrar, reabrir, eliminar, listar y obtener):
+
+- El **grupo** debe estar activo y, si es de una localidad, ser de la misma que la cuadrilla. Es la regla de
+  `PreparadorDeCondicion.revisarUbicacion`: sin ella, el alta de una persona al repartir fallaría después. El **puesto** debe
+  estar activo; si se inactiva más tarde, la cuadrilla lo conserva y el alta al repartir dice que elija otro.
+- El **concepto de unidades** pasa por `exigirConceptoDeLaClase('unidades', …)` (ingreso activo, `por_unidad`). El
+  **encargado** debe tener relación vigente hoy; no hace falta que sea del mismo grupo. El **contratista** debe ser un tercero
+  activo de la cuenta.
+- Editar la localidad, el grupo, el puesto, el concepto o la unidad **no cambia las jornadas ya anotadas**. La vigencia
+  nueva debe cubrir las jornadas vigentes que ya hay.
+- Cambiar una **tarifa** del contratista cuando ya hay jornadas pide `tarifaDesde`: las jornadas vigentes desde ese día
+  reciben la tarifa nueva y las anteriores conservan la suya. La respuesta dice cuántas cambiaron.
+- Las dos revisiones alcanzan solo a las jornadas que el usuario ve. Si la cuadrilla trabajó en una localidad que él no ve,
+  esas jornadas conservan su tarifa, y la pantalla lo advierte: «se cambiaron las jornadas de las localidades que usted ve».
+- **Cerrar** pide la fecha (no anterior a su última jornada vigente) y avisa si le quedan jornadas sin repartir. **Reabrir**
+  quita la fecha o pone otra. **Eliminar** solo si nunca tuvo jornadas (la llave lo impide, aunque estén anuladas).
+- Avisos, calculados y no guardados: `posible_intermediario` con sus motivos (`sin_numero_patronal`, `sin_medios_propios`,
+  `factura_especial`, `la_empresa_dirige`), y `cuadrilla_sin_plazo`, solo si el puesto es temporal, cuando falta lo que el
+  alta al repartir necesitará (§39.24): con un hecho descrito, también la fecha estimada; sin hecho y con la modalidad de la
+  empresa en `hecho`, el hecho (y la fecha); con la modalidad en `fecha`, basta la fecha. `faltaParaElPlazo` dice qué falta.
+  No impide guardar. Un puesto permanente da contrato indefinido, sin fecha ni hecho.
+
+**Jornada** (`aplicacion/casos-uso/jornadas-de-cuadrilla/`: registrar, corregir, anular, repartir, sugerir personas, listar y
+obtener):
+
+- **Registrar:** la cuadrilla abierta y la fecha dentro de su vigencia y no futura (`reloj.hoy(operador)`). La localidad es la
+  base u otra que el usuario vea, si `jornadas_en_otra_localidad` lo permite. El servidor copia la clase, el grupo, la unidad
+  y las tarifas. `jornales` por omisión es igual a `personas`. Llama a `planillas_de_la_fecha([grupo], fecha)` y avisa
+  `fecha_de_planilla_calculada` (hay que volver a calcular) o `fecha_de_planilla_aprobada` (esas personas cobrarán en una
+  complementaria). Otra jornada vigente de la misma cuadrilla y fecha avisa `jornada_repetida`: puede ser otro turno u otro
+  lugar. Lleva clave de idempotencia (operación `jornada_de_cuadrilla`), porque en el celular se reintenta.
+- **Corregir** anula la jornada y registra otra, en una transacción y con motivo. La nueva nace sin repartir, hereda la
+  tarifa de la anterior, y la pantalla propone a las mismas personas. La anulada dice en la auditoría cuál la reemplazó
+  (`corregidaCon`).
+- **Anular** toma la jornada con `for update`. Si está repartida, anula sus novedades y retira a sus asistentes en la misma
+  transacción. `repartida_en` y `repartida_por` se conservan como historia.
+- Con novedades en una planilla **calculada**, ni se corrige, ni se anula, ni se vuelve a repartir
+  (`jornada_en_planilla_calculada`): primero la planilla vuelve a borrador, que las suelta todas. En una **aprobada o
+  pagada**, tampoco (`jornada_en_planilla_cerrada`): se anula la planilla o se corrige con una complementaria.
+- La jornada de **contratista** no se reparte. Su monto esperado (`jornales × tarifa_diaria + unidades × tarifa_por_unidad`,
+  en centavos, con la aritmética de `dominio/calculo/fraccion.ts`) se calcula al leer y sirve para revisar la factura. No se
+  guarda ni genera ningún pago: la factura va al Libro de compras (D22-14).
+
+`TerminarRelacionesEnLote` ya rechaza terminar con novedades posteriores (`NovedadesDespuesDelFin`). Si alguna es de una
+cuadrilla, su mensaje suma «si salió de una cuadrilla, corrija el reparto de esa jornada».
+
+### 39.11 Repartir la jornada (`RepartirJornada`)
+
+`PUT /planilla/jornadas-de-cuadrilla/:jornadaId/reparto`. Recibe la lista completa de personas, no cambios sueltos:
+
+```ts
+interface SolicitudDeReparto {
+  /** El `repartidaEn` que vio la pantalla (`null` si no estaba repartida): si ya cambió, `reparto_cambiado`. */
+  repartidaEn: string | null;
+  asistentes: Array<{
+    /** Uno de los dos: alguien que ya existe, o los datos del alta rápida. */
+    trabajadorId?: string;
+    personaNueva?: PersonaDeAltaRapida;
+    jornales: '0.5' | '1';
+    unidades: string | null;
+    /** Solo para quien tiene pago mixto y unidades; sin él, `planilla.cuadrillas.mixto_con_tareas`. */
+    sePagaPor?: 'dia' | 'tarea' | 'dia_y_tarea';
+  }>;
+  claveDeIdempotencia?: string;
+}
+```
+
+**Qué novedades crea cada persona** (dominio puro, `dominio/cuadrillas/pago-del-asistente.ts`, con su prueba):
+
+| Tipo de pago ese día | ¿Trae unidades? | ¿Su condición tiene asignado el concepto de la jornada? | `se_paga_por` | Novedades |
+|---|---|---|---|---|
+| `jornal` | no | — | `dia` | `dias` |
+| `jornal` | sí | no | `dia` | `dias` (las unidades quedan de control) |
+| `jornal` | sí | sí | `dia_y_tarea` | `dias` y `unidades` |
+| `destajo` | sí | — | `tarea` | `unidades` |
+| `destajo` | no | — | — | Error `asistente_sin_tareas`: no habría nada que pagarle |
+| `mixto` | no | — | `dia` | `dias` |
+| `mixto` | sí | — | Lo elegido, o la configuración | Según lo elegido |
+| `sueldo` | no | — | `sueldo` | Ninguna: el sueldo ya paga ese día |
+| `sueldo` | sí | no | `sueldo` | Ninguna (las unidades quedan de control) |
+| `sueldo` | sí | sí | `tarea` | `unidades` (el día ya lo paga el sueldo) |
+
+- **Concepto de los días:** el único concepto `por_dia` de naturaleza `salario_ordinario` que tenga asignado su condición; si no
+  tiene ninguno o tiene varios, el de sistema `jornal`.
+- **Concepto de las unidades:** el de la jornada. La tarifa es la que usará el motor (`valorPactado`): la asignada en su
+  condición o, si no, la del concepto. Si no hay ninguna, `unidad_sin_tarifa` con los nombres. Es mejor saberlo al repartir
+  que al calcular.
+- La novedad `unidades` lleva las de la persona, y la novedad `dias` lleva sus jornales. Quien hizo medio día y tareas cuenta
+  como un día trabajado para el séptimo y las prestaciones: el motor ya lo hace así (`dominio/calculo/dias.ts`).
+
+**Reglas de la lista:**
+
+1. Tantas personas como la jornada, sin repetir; la suma de jornales y la de unidades, exactas. Si no, `reparto_no_cuadra`, con
+   lo esperado y lo recibido en `detalles`. Si llegó más o menos gente de la anotada, primero se corrige la jornada.
+2. Toda persona tiene relación y condición vigentes ese día. Si no, `trabajador_sin_condicion_en_la_fecha` con los nombres y
+   «no tiene relación vigente ese día, o usted no la ve: revise su ficha o quítela del reparto».
+3. **No más de un día por persona y fecha** (S14). Se suman las novedades `dias` vigentes de esa fecha (de cualquier origen,
+   menos las de esta jornada) y los jornales de otras jornadas repartidas en las que cobró por tarea o por sueldo (esas no
+   tienen novedad `dias`). Si con esta pasa de uno, `asistente_ya_registrado`, con los nombres y dónde ya está. La captura a
+   mano usa la misma cuenta: `registradoEn` suma también esos jornales.
+4. **Persona de otro grupo:** su novedad cae en la planilla de su grupo. Según `personas_de_otro_grupo`, avisa
+   (`asistente_de_otro_grupo`) o rechaza con el mismo código.
+5. **Avisos que no detienen:** `asistente_con_ausencia` (tiene una falta anotada ese día), `unidades_ya_registradas` (ya tiene
+   unidades del mismo concepto ese día: puede ser un pago doble), `posible_duplicado` (de las altas),
+   `fecha_de_planilla_calculada` y `fecha_de_planilla_aprobada`.
+
+**Alta rápida dentro del reparto.** Quien llega sin estar registrado se da de alta en la misma transacción, con el caso de uso
+que ya existe (`AltaRapidaDeTrabajadores.ejecutar`: una `ejecutar` anidada con el mismo contexto se une a la transacción). Se
+llama una sola vez, sin clave de idempotencia (ya la lleva el reparto), con:
+
+| Dato del alta | Sale de |
+|---|---|
+| `localidadId`, `puestoId`, `grupoDePagoId` | La **cuadrilla** (su localidad base, no la de la jornada: el grupo debe ser de la misma) |
+| `fechaDeInicio` | La fecha de la jornada: la relación empieza el día que trabajó (CT arts. 18 y 19) |
+| `fechaDeFinEstimada` | `vigente_hasta` de la cuadrilla |
+| `descripcionDelHecho` | La de la cuadrilla |
+| `tipoDeContrato` | No se manda: lo propone la naturaleza del puesto, como en el alta rápida |
+
+Exige **además** `planilla.trabajadores.crear`. El controlador lo mira en `contextoDe(solicitud).permisos` y lo pasa en la
+petición, porque el `Operador` no lleva permisos. Sin él, `AccesoDenegado`: «Para dar de alta a una persona al repartir
+necesita el permiso de registrar trabajadores». Cada alta queda en la auditoría de `planilla.trabajadores`, como hoy, y su
+asistente lleva `alta_en_el_reparto = true`.
+
+**Orden de los candados.** Es el mismo en todos los casos de uso que tocan una jornada, para que nunca se bloqueen en cruz:
+
+1. la jornada (`for update`);
+2. leer las condiciones de las personas ese día;
+3. `planillas_de_la_fecha(grupos, fecha)`, con el grupo de la jornada y los de las personas (`for share`, en orden de `id`);
+4. las altas;
+5. las personas: `select id from planilla.trabajadores … order by id for no key update`;
+6. **volver a leer** condiciones y lo registrado ese día. Si alguien cambió de grupo mientras tanto, `reparto_cambiado` y se
+   vuelve a intentar. No se bloquea otra planilla en este punto: con las personas ya bloqueadas, podría cruzarse con una
+   captura a mano, que toma primero la planilla;
+7. retirar el reparto anterior, escribir el nuevo y marcar la jornada.
+
+Dos repartos a la vez con la misma persona no pueden pagarle dos días: el segundo espera en el paso 5 y ve lo que escribió el
+primero. Para que tampoco pase con la captura a mano, `RegistrarNovedades` toma el mismo candado (una línea,
+`await this.dependencias.novedades.bloquearPersonas(ids)`, antes de preparar el lote; el puerto suma ese método). Hoy esa
+carrera ya existe entre dos capturas a mano.
+
+**Volver a repartir.** Se anulan las novedades del reparto anterior, sus asistentes pasan a `vigente = false` y se agregan filas
+nuevas. No se borra nada. El `update` de las novedades lleva `where documento_de_origen_id = … and origen = 'cuadrilla' and
+estado = 'vigente' and planilla_id is null`, y se compara cuántas cambió con cuántas esperaba. Las esperadas salen de los
+asistentes vigentes, que siempre se ven con la jornada: una por `dia` o `tarea`, dos por `dia_y_tarea`, ninguna por `sueldo`.
+
+- si faltan porque una planilla las tiene (`planilla.repartos_en_planilla` dice `calculada` o `cerrada`),
+  `jornada_en_planilla_calculada` o `jornada_en_planilla_cerrada`;
+- si faltan porque son de personas que el usuario no ve, `reparto_fuera_de_alcance`. Si el código no lo notara, la base lo
+  rechaza al confirmar con el mismo código.
+
+**Lo que devuelve:** la jornada con sus asistentes y los avisos. **Consultas nuevas en lote** (`ConsultasDelReparto`, para no
+hacer 200 consultas): `condicionesDeLaFecha(ids, fecha)`, con los conceptos asignados y sus valores (el valor solo se usa para
+saber si hay tarifa; nunca sale en la respuesta), y `registradoDeVarios(ids, fecha, jornadaId)`.
+
+**Personas sugeridas** (`GET …/:jornadaId/personas-sugeridas?buscar=`): primero los asistentes vigentes de las últimas cinco
+jornadas repartidas de la cuadrilla y después los trabajadores activos del grupo, hasta 300, con el tipo de pago, lo ya
+registrado ese día, si faltó y si su condición paga las unidades de la jornada. Sin montos.
+
+### 39.12 Aprobar, ficha de aprobación e interviniente
+
+**Bloqueo al aprobar** (`aplicacion/casos-uso/planillas/jornadas-al-aprobar.ts`, nuevo):
+
+```ts
+/** Lo que una planilla no paga de sus cuadrillas detiene la aprobación (§39.12). Un finiquito no paga días: no se revisa. */
+export async function exigirJornadasRepartidas(
+  { jornadas, auditoria }: Pick<DependenciasDeCalculo, 'jornadas' | 'auditoria'>,
+  operador: Operador,
+  planilla: Readonly<PropiedadesDePlanilla>,
+): Promise<void>;
+```
+
+Va como primera línea de `AprobarPlanilla.decidir`: después de revisar el alcance de quien aprueba y de anotar los
+intervinientes, y en la misma transacción (si rechaza, no queda nada). `jornadas` es el puerto `JornadasAlAprobar`:
+`pendientes(planillaId)`, que lee `planilla.jornadas_pendientes_de_la_planilla`, y `alAprobarSinRepartir(operador)`, que lee la
+configuración.
+
+| `pendiente` | Ordinaria o complementaria | Por qué |
+|---|---|---|
+| `sin_repartir` (en el período de la planilla) | `bloquear`: error `jornadas_sin_repartir`, con cuadrilla, fecha y personas en `detalles` (hasta 50). `avisar`: sigue, y queda una entrada `confirmar` en `planilla.planillas` con la lista | Hay personas que trabajaron y no cobrarían |
+| `sin_repartir_anterior` (antes del período) | Solo aviso en la ficha | Su planilla ya pasó. Frenar la de hoy no las paga: se reparten y se pagan en una complementaria |
+| `sin_calcular` | Error `reparto_sin_calcular`, **siempre**: «vuelva a calcular la planilla; si siguen saliendo, corrija el reparto: la persona cambió de grupo o terminó su relación» | Los recibos no dicen lo que se repartió. Se arregla con un clic |
+
+La función dice el nombre de una cuadrilla que quien aprueba quizá no ve por su localidad. Se acepta a propósito: sin el
+nombre no podría resolverlo, y no lleva personas ni montos. Lo confirma `seguridad`.
+
+**Ficha de la planilla.** `GET /planilla/planillas/:planillaId/jornadas-de-cuadrilla` (`planilla.planillas.ver`) devuelve
+`{ alAprobar: 'bloquear' | 'avisar', jornadas: [...], fueraDeSuAlcance: number }`. Aquí, como solo hace falta ver planillas, las
+jornadas que RLS no deja ver **se cuentan pero no se nombran**.
+
+**Interviniente (S1).** El papel `reparto_de_cuadrilla` ya existe en el dominio, en el `check` y en el cliente. Falta quien lo
+anote. Se engancha en los cambios desde la última aprobada, que ya se anotan al calcular y otra vez al aprobar:
+
+- `ConsultasDeCambiosDrizzle.delaPlanilla` suma `...(await repartosDeCuadrillas(planillaId))`, de un archivo propio
+  (`repartos-de-la-planilla.drizzle.ts`) que lee `planilla.repartos_de_la_planilla`.
+- Cada fila es un `CambioDeLaFicha` con `papel: 'reparto_de_cuadrilla'`, `trabajadorId: null`, `nombreDelTrabajador` = el nombre
+  de la cuadrilla, `localidadId: null`, `referenciaId` = la jornada y `reparto: { cuadrilla, fecha, personas, altas }`.
+- Cuenta **cada usuario que alguna vez repartió** esa jornada, aunque otro lo haya reemplazado después. Si bastara con que un
+  segundo usuario volviera a guardar, el primero podría aprobar lo que él mismo repartió.
+- `intervencionesDeCambios` no cambia: ya usa `referenciaId ?? trabajadorId`.
+
+Quien aprueba ve en la ficha: «Ana Pérez repartió la jornada del 15/12 de Carga norte: 12 personas, 3 dadas de alta ese día».
+Si la empresa permite que apruebe quien intervino, rige la política que ya existe; este paso no agrega otra.
+
+### 39.13 Permisos, montos, Excel y auditoría
+
+**Permisos** (`permisos-de-cuadrillas.ts`, nuevo; una línea en `modulo.ts`). Sin migración de permisos: son nuevos, no hay
+clientes, y quien tiene acceso total los recibe solo.
+
+| Permiso | Qué permite |
+|---|---|
+| `planilla.cuadrillas.ver`, `.crear`, `.editar` (también cerrar y reabrir), `.eliminar` | El catálogo |
+| `planilla.cuadrillas.importar`, `.exportar` | Su Excel (también pide ver montos) |
+| `planilla.jornadas-de-cuadrilla.ver` | Ver las jornadas y sus repartos |
+| `planilla.jornadas-de-cuadrilla.crear` | Anotar una jornada |
+| `planilla.jornadas-de-cuadrilla.anular` | Anular o corregir una jornada |
+| `planilla.jornadas-de-cuadrilla.repartir` | Repartirla entre personas (con `planilla.trabajadores.crear`, además, dar de alta a quien falte) |
+
+Así, un encargado puede recibir solo «anotar» y otra persona «repartir». Repartir ya no pide `planilla.novedades.crear`: quien
+lo tiene podría cargar cualquier novedad, y no hace falta para esto.
+
+- **Anotar no pide `cuadrillas.ver`.** `GET jornadas-de-cuadrilla/opciones` (con `.crear`) da lo justo para elegir: las
+  cuadrillas abiertas y las localidades que el usuario ve. Es la misma idea de `cuentas-por-liquidar/opciones.rutas.ts`.
+- **Repartir no pide `trabajadores.ver`.** Quien reparte ve el nombre, el código y el tipo de pago de las personas de su
+  alcance: sin eso no puede repartir. No ve DPI, cuenta ni salario. Lo revisa `seguridad`.
+- El formulario de la cuadrilla es de administración: sus listas (grupos, puestos, trabajadores, conceptos y terceros) piden
+  el `.ver` de cada una, como en Puestos y en Descuentos.
+
+**Montos** (S6). Las tarifas del contratista y el monto esperado salen en `null` sin `planilla.montos.ver`, en un solo
+proyector (`proyectarMontosDeCuadrilla` y `…DeJornada`). Escribir una tarifa sin ese permiso da `montos_sin_permiso`, y editar
+la cuadrilla sin tocarla la conserva.
+
+**Excel.** El **catálogo** se importa y se exporta (sección administración): cada fila pasa por `CrearCuadrilla`. Como lleva
+tarifas, plantilla, importar y exportar piden además ver montos, con el mismo gancho que Puestos (`exigirMontosParaElExcel`):
+las columnas de un Excel no pueden depender del permiso. Las **jornadas** no tienen Excel: son operación.
+
+Columnas: Nombre, Clase, Localidad, Grupo de pago, Puesto, Encargado, Concepto de unidades, Unidad, Hecho que da fin al
+trabajo, Contratista, Número patronal del contratista, Contrato escrito, Medios propios, La empresa dirige el trabajo,
+Documento de cobro, Tarifa por día, Tarifa por unidad, Vigente desde, Vigente hasta y Observaciones. Las referencias van por su
+nombre o su código, con las consultas para Excel que ya existen (localidades, trabajadores, terceros). Al exportar se suman
+«Estado» y «Avisos», solo informativas.
+
+**Auditoría** (dentro de la unidad de trabajo; los dos recursos son permanentes, §39.7):
+
+| Recurso | Acción | Cuándo | `anterior` |
+|---|---|---|---|
+| `planilla.cuadrillas` | `corregir` | Editar | El DTO de antes y lo que cambió; con tarifa, también `tarifaDesde` y cuántas jornadas cambió |
+| | `cerrar`, `reabrir` | Cerrar o reabrir | El DTO |
+| | `eliminar` | Eliminar | El DTO |
+| `planilla.jornadas-de-cuadrilla` | `confirmar` | Repartir la primera vez | La jornada y los asistentes que quedan |
+| | `corregir` | Volver a repartir | Asistentes antes y después, con sus novedades |
+| | `anular` | Anular o corregir la jornada, con su motivo | La jornada y sus asistentes; si se corrigió, `corregidaCon` |
+| `planilla.planillas` | `confirmar` | Aprobar con jornadas sin repartir (`avisar`) | La lista de jornadas |
+
+`planilla.cuadrillas` lleva tarifas: se suma a `RECURSOS_SENSIBLES_DE_PLANILLA` con `planilla.montos.ver`. La auditoría de las
+jornadas **no guarda tarifas**, así que no hace falta. Nada se borra: ni jornadas, ni asistentes, ni novedades.
+
+### 39.14 API y DTO
+
+| Método y ruta (`/api/planilla/…`) | Permiso | Qué hace |
+|---|---|---|
+| `GET cuadrillas` (filtros `estado`, `clase`, `localidadId`, `grupoDePagoId`, `texto`) y `GET cuadrillas/:cuadrillaId` | `cuadrillas.ver` | Lista y ficha |
+| `POST cuadrillas`, `PUT cuadrillas/:cuadrillaId` | `.crear`, `.editar` | `PUT` acepta `tarifaDesde` (§39.10) y devuelve `{ cuadrilla, jornadasConTarifaNueva }` |
+| `POST cuadrillas/:cuadrillaId/cerrar`, `…/reabrir` | `.editar` | `{ vigenteHasta }` (al reabrir, puede ser `null`) |
+| `DELETE cuadrillas/:cuadrillaId` | `.eliminar` | |
+| `GET cuadrillas/exportar`, `…/plantilla`, `POST cuadrillas/importar` | `.exportar`, `.importar`, y además ver montos | El Excel del catálogo (§39.13) |
+| `GET jornadas-de-cuadrilla` | `jornadas-de-cuadrilla.ver` | Filtros `desde`, `hasta`, `cuadrillaId`, `localidadId`, `grupoDePagoId`, `clase`, `reparto` (`pendiente` o `repartida`) y `estado`. Por omisión, los últimos 31 días; máximo 366 |
+| `GET jornadas-de-cuadrilla/:jornadaId` | `.ver` | Con sus asistentes vigentes |
+| `GET jornadas-de-cuadrilla/opciones` | `.crear` | Cuadrillas abiertas (`id`, `nombre`, `clase`, localidad base, `unidad`, vigencia y última jornada) y localidades visibles. Sin tarifas |
+| `POST jornadas-de-cuadrilla` | `.crear` | Con `claveDeIdempotencia` |
+| `POST jornadas-de-cuadrilla/:jornadaId/corregir` | `.crear` y `.anular` (dos `preHandler`, como en Parcelas) | Los datos de la jornada nueva y `motivo` |
+| `POST jornadas-de-cuadrilla/:jornadaId/anular` | `.anular` | `{ motivo }` |
+| `PUT jornadas-de-cuadrilla/:jornadaId/reparto` | `.repartir` | §39.11 |
+| `GET jornadas-de-cuadrilla/:jornadaId/personas-sugeridas` | `.repartir` | §39.11 |
+| `GET planillas/:planillaId/jornadas-de-cuadrilla` | `planillas.ver` | §39.12 |
+
+```ts
+export type SituacionDeJornada =
+  | 'sin_repartir'
+  | 'repartida'
+  | 'en_planilla_calculada'
+  | 'en_planilla_cerrada'
+  | 'de_contratista'
+  | 'anulada';
+
+export interface JornadaDeCuadrillaDto {
+  id: string;
+  cuadrillaId: string;
+  /** `null` si la cuadrilla es de una localidad que el usuario no ve. */
+  cuadrilla: string | null;
+  clase: ClaseDeCuadrilla;
+  localidadId: string;
+  grupoDePagoId: string | null;
+  fecha: string;
+  personas: number;
+  jornales: string;
+  unidades: string | null;
+  unidad: string | null;
+  conceptoDeUnidadesId: string | null;
+  situacion: SituacionDeJornada;
+  /** Es también la versión del reparto (§39.11). */
+  repartidaEn: string | null;
+  repartidaPor: string | null;
+  /** Solo `contratista`; `null` sin `planilla.montos.ver`. */
+  tarifaDiaria: string | null;
+  tarifaPorUnidad: string | null;
+  montoEsperado: string | null;
+  estado: 'vigente' | 'anulada';
+  motivoDeAnulacion: string | null;
+  observaciones: string | null;
+  /** Solo en la respuesta de una jornada. */
+  asistentes?: AsistenteDeJornadaDto[];
+}
+
+export interface AsistenteDeJornadaDto {
+  trabajadorId: string;
+  nombre: string;
+  codigo: string;
+  jornales: '0.5' | '1';
+  unidades: string | null;
+  sePagaPor: FormaDePagoDelAsistente;
+  altaEnElReparto: boolean;
+}
+
+export interface PersonaSugeridaDto {
+  trabajadorId: string;
+  nombre: string;
+  codigo: string;
+  tipoDePago: TipoDePago;
+  /** Su condición tiene asignado el concepto de unidades de la jornada. */
+  cobraLasUnidades: boolean;
+  estuvoEnLaUltima: boolean;
+  /** Jornales que ya tiene ese día, `0` a `1`. */
+  registrado: string;
+  conAusencia: boolean;
+}
+
+/** Lo que devuelven registrar, corregir y repartir. */
+export interface RespuestaDeJornada {
+  jornada: JornadaDeCuadrillaDto;
+  avisos: Array<{ codigo: string; mensaje: string; personas?: string[] }>;
+}
+```
+
+`CuadrillaDto` lleva todas las columnas de §39.3 menos `cuenta_id`, más `avisos` (códigos), `jornadasSinRepartir` y
+`ultimaJornada`. La lista de jornadas devuelve además totales (personas, jornales, unidades por nombre de unidad y
+`montoEsperado`): con el filtro de una cuadrilla de contratista y las fechas de su factura, es lo que se revisa contra ella.
+La `situacion` se calcula con `repartos_en_planilla` (una consulta por página, no por fila).
+
+### 39.15 Errores y avisos
+
+Errores propios en `dominio/cuadrillas/errores-de-cuadrilla.ts` y `errores-de-jornada.ts`. Su familia decide el código HTTP:
+dato inválido, 400; regla de negocio, 422.
+
+| Código | Familia | Cuándo |
+|---|---|---|
+| `cuadrilla_invalida` | Dato inválido, con su campo | Lo que revisan los `check` de §39.3 y las reglas de §39.10 |
+| `cuadrilla_cerrada` | Regla | Anotar o corregir una jornada de una cuadrilla cerrada |
+| `fecha_fuera_de_la_cuadrilla` | Dato inválido (`fecha`) | Fuera de su vigencia, o una vigencia nueva que deja fuera jornadas ya anotadas |
+| `jornada_invalida` | Dato inválido, con su campo | Lo que revisan los `check` de §39.4 |
+| `jornada_en_fecha_futura` | Dato inválido (`fecha`) | |
+| `jornada_en_otra_localidad` | Regla | Con `jornadas_en_otra_localidad` en `false` |
+| `jornada_de_contratista` | Regla | Repartir una jornada de contratista |
+| `jornada_anulada`, `jornada_en_planilla_cerrada`, `reparto_no_editable`, `reparto_no_cuadra`, `reparto_fuera_de_alcance`, `reparto_sin_sus_novedades` | Regla | Mismos códigos y mensajes que la base (§39.8): el dominio los da antes; la base, si dos personas trabajan a la vez |
+| `jornada_en_planilla_calculada` | Regla | «La jornada ya está en la planilla N, calculada: vuélvala a borrador, corrija y vuelva a calcular.» |
+| `reparto_cambiado` | Regla | «La jornada o la ficha de alguna persona cambió mientras usted la llenaba: vuelva a abrirla.» |
+| `asistente_sin_tareas`, `asistente_ya_registrado`, `asistente_de_otro_grupo`, `unidad_sin_tarifa`, `trabajador_sin_condicion_en_la_fecha` | Dato inválido (`asistentes`), con los nombres en `detalles` | §39.11 |
+| `novedad_de_una_cuadrilla` | Regla | Anular suelta una novedad que salió de un reparto |
+| `jornadas_sin_repartir`, `reparto_sin_calcular` | Regla, con la lista en `detalles` | §39.12; con `avisar`, `jornadas_sin_repartir` pide el campo `motivoJornadasSinRepartir` |
+| `primer_dia_invalido`, `motivo_del_primer_dia_requerido` | Dato inválido | Primer día posterior a la jornada o anterior a la cuadrilla, o anterior sin motivo (§39.24) |
+| `jornadas_anteriores_sin_repartir` | Regla | Alta al repartir con jornadas anteriores y la empresa en `bloquear` |
+
+`trabajador_sin_condicion_en_la_fecha` ya existe para una persona. El del reparto es una clase propia con el mismo código y
+una lista: el cliente ya sabe mostrarlo.
+
+**Avisos** (no detienen; el texto lo arma el servidor): `posible_intermediario`, `cuadrilla_sin_plazo`, `cuadrilla_sin_encargado`,
+`jornada_repetida`, `jornada_antigua`, `asistente_de_otro_grupo`, `asistente_con_ausencia`, `unidades_ya_registradas`, `posible_duplicado`,
+`fecha_de_planilla_calculada`, `fecha_de_planilla_aprobada` y `jornadas_sin_repartir_al_cerrar`.
+
+### 39.16 Reporte y contingencia laboral
+
+**Reporte `cuadrillas`** («Cuadrillas y sus jornadas»; `conMontos: false`; sale también en Excel, como todo reporte). Una fila
+por jornada vigente del período:
+
+| Columna | Tipo |
+|---|---|
+| Fecha | `fecha` |
+| Cuadrilla, Clase, Localidad, Grupo de pago | `texto` |
+| Personas | `entero` |
+| Jornales, Unidades, Unidad | `texto` (los jornales llevan medios) |
+| Situación, Repartida por | `texto` |
+| Monto esperado del contratista | `dinero`, sumada. `armarReporte` ya la oculta sin ver montos |
+
+Dos secciones aparte, **sin dinero** (`armarReporte` no oculta columnas de dinero en las secciones): «Resumen por cuadrilla»
+(jornadas, personas, jornales y unidades) y «Personas de cada jornada» (fecha, cuadrilla, código, nombre, jornales, unidades y
+cómo cobró ese día). Lo que cobró cada persona está en su recibo; el costo por labor llega con PL-11.
+
+La fuente es `cuadrillas: ConsultasDeReportesDeCuadrillas` (archivo propio `reportes-de-cuadrillas.drizzle.ts`), con RLS: cada
+quien ve lo de sus localidades.
+
+**Contingencia laboral.** Dos avisos nuevos, en `contingencia/avisos-de-cuadrillas.ts` (`filasDeCuadrillas`), con su
+naturaleza sugerida. El contador de la empresa la puede cambiar en `planilla.contingencia.naturaleza_de_avisos`:
+
+| Aviso | Naturaleza | Fila |
+|---|---|---|
+| `posible_intermediario` | `posible` | Una por cuadrilla de contratista con jornadas en el período y algún motivo. Dice cuáles: «sin número patronal; la empresa dirige el trabajo» (CT art. 5: la empresa puede responder con él por salarios y prestaciones). El trabajador va vacío |
+| `jornadas_sin_repartir` | `obligacion` (a validar, §39.21) | Una por cuadrilla propia con jornadas vigentes sin repartir hasta el corte: cuántas y desde cuándo. Trabajo hecho que ninguna planilla ha pagado. **Sin monto**: no se sabe cuánto hasta repartir |
+
+La fila de §21.6 que además decía «y sin factura» queda fuera: el Libro de compras no ofrece hoy, por el mediador, las facturas
+de un proveedor (§39.20).
+
+### 39.17 PL-CUc: pantallas
+
+El patrón es el de Asistencia (`AsistenciaDeLaCuadrilla.vue`): una columna, botones grandes, lo importante arriba y el botón de
+guardar pegado abajo. Lo que no cabe en el celular va en la ficha. Archivos en `cliente/src/modulos/planilla/`, con las rutas y
+el menú en `cuadrillas-del-modulo.ts` (como `descuentos-del-modulo.ts`).
+
+| Pantalla | Ruta y permiso | Qué hace |
+|---|---|---|
+| **Cuadrillas** (lista, menú Administración) | `/planilla/cuadrillas`, `cuadrillas.ver` | Tarjetas con clase, localidad, encargado o contratista y sus jornadas sin repartir. Filtros, Excel (si ve montos) y «Nueva cuadrilla» |
+| **Cuadrilla** (formulario) | `…/nueva` y `…/:id/editar` | Primero se elige «Personas de la empresa» o «De un contratista» y aparecen solo sus campos. En la de contratista, las tres preguntas (contrato escrito, medios propios, quién dirige) son sí o no, sin respuesta marcada. El aviso `posible_intermediario` sale mientras se llena, con su motivo y sin impedir guardar |
+| **Ficha de la cuadrilla** | `…/:id`, `cuadrillas.ver` | Sus datos, sus avisos, cerrar o reabrir, y sus jornadas. En la de contratista, el monto esperado entre dos fechas, para revisar la factura |
+| **Jornadas** (lista, menú Operación) | `/planilla/jornadas`, `jornadas-de-cuadrilla.ver` | Las sin repartir primero, la más antigua arriba. Un botón grande: «Anotar jornada» |
+| **Anotar jornada** (celular) | `/planilla/jornadas/nueva`, `.crear` | Cuadrilla (las usadas en los últimos días, arriba), fecha (hoy), localidad (la base), personas con botones − y +, jornales (igual a personas hasta que se cambien) y unidades si la cuadrilla las tiene. Al guardar: «Repartir ahora» o «Después» |
+| **Repartir** (celular) | `/planilla/jornadas/:id/repartir`, `.repartir` | Ver abajo |
+| **Jornadas sin repartir** en la ficha de la planilla | Pestaña nueva, solo si hay | Cada una con «Repartir» si puede; las que no ve, contadas. En la ventana de aprobar, las que bloquean o el aviso |
+
+**Repartir**, en detalle:
+
+- Barra fija arriba: «Faltan 3 personas, 2.5 jornales y 14 cajas» (o «Cuadra»), siempre a la vista. Guardar solo se activa
+  cuando cuadra; el servidor decide.
+- Una tarjeta por persona sugerida, con las de la última vez marcadas. Un toque la pone con un día; otro toque, medio día; el
+  tercero la quita. Quien ya tiene el día completo sale apagado, con «ya tiene un día en…».
+- Con unidades, un campo numérico por persona y «Repartir en partes iguales» (o según los jornales, según la configuración),
+  que ajusta la última persona para que la suma dé exacta. La función es pura (`edicion-de-reparto.ts`) y tiene sus pruebas.
+- Quien tiene pago mixto muestra «Solo sus tareas», «Solo el día» o «Los dos», con lo que diga la configuración.
+- «Agregar a alguien que no está» busca por nombre o código y, si no existe y el usuario puede, abre los campos de una
+  `FilaDePersonaRapida`. Hasta guardar, la persona solo está en la pantalla.
+- Si el servidor dice que alguien cambió la jornada, la pantalla conserva lo llenado y ofrece volver a cargarla.
+- `usarClaveDeEnvio` solo acepta novedades. Se hace genérica (`<T>`) para la jornada y el reparto; su lógica no cambia.
+
+**Lo demás que se toca:** en la grilla de novedades y en Asistencia, las que vienen de una cuadrilla se ven con la etiqueta
+«Cuadrilla», no se editan y llevan a su jornada (`jornadaDeCuadrillaId`). `cambios-de-la-ficha.ts` y `CambiosDeLaFicha.vue`
+muestran el reparto con su cuadrilla, su fecha, sus personas y sus altas. En `AltaRapidaDeTrabajadores.vue`, «Para la cosecha o
+una cuadrilla» pasa a «Para varias personas que empiezan juntas». Y «Asistencia de la cuadrilla» se confunde con esto (es
+asistencia por persona, sin cuadrillas): se propone «Asistencia del día» (§39.21).
+
+### 39.18 Lo que se comprobó
+
+En una base temporal propia, en el PostgreSQL de pruebas (nunca en la de desarrollo), con las tablas de Planilla de hoy, el DDL
+de §39.3 a §39.6 y el SQL de §39.7. Todo como `arrancar_app` y con RLS. Para sembrar los casos se relajaron obligatorios y
+`check` de las tablas de apoyo. **Falta correrlo con Drizzle y con el migrador**: es lo primero del paso 1.
+
+| Caso | Resultado |
+|---|---|
+| Cuadrilla propia sin grupo, contratista sin documento, nombre repetido, jornada con clase distinta de la cuadrilla, jornales de menos | Rechazados |
+| Un reparto que cuadra | Se confirma, y la jornada deja de salir como pendiente cuando la planilla lo toma |
+| Una persona de menos; una novedad de otra persona; una novedad anulada suelta; la misma persona dos veces; otra novedad de la misma jornada | `reparto_no_cuadra`, `novedades_asistente_fk`, `reparto_sin_sus_novedades`, `asistentes_de_jornada_persona_unica` y `novedades_origen_unico` |
+| Volver a repartir, varias veces y con la misma persona | Queda un reparto vigente, la historia completa y una sola novedad vigente por persona |
+| Alguien con sueldo | Se confirma sin novedad; agregarle una se rechaza |
+| Un usuario que no ve a todas las personas del reparto anterior | `reparto_fuera_de_alcance` |
+| Con la planilla aprobada: cambiar la jornada, un asistente o una novedad | `jornada_en_planilla_cerrada` o `novedad_tomada`; las observaciones sí se cambian |
+| Anular la planilla | La jornada queda libre otra vez |
+| Borrar una jornada o un asistente, o cambiar su fecha o su clase | Permiso denegado |
+| Desde otra empresa de otra cuenta, o sin empresa en la sesión | Las cuatro funciones devuelven cero filas |
+| Anotar una jornada mientras otra sesión aprueba la planilla | Espera y después ve `aprobada` |
+| Revisión diferida de un reparto de 200 personas con 400 novedades | De 0.26 a 0.82 s, en siete corridas y con la máquina ocupada por otras pruebas |
+| Jornadas pendientes de una planilla | 10 ms |
+
+### 39.19 Orden de implementación
+
+Un commit por paso. Cada paso corre solo sus pruebas (`probar:cola`) y `revisar:rapido`. Las bases de prueba las borra el
+coordinador.
+
+| # | Paso (mensaje del commit) | Archivos propios | Pruebas |
+|---|---|---|---|
+| 1 | Planilla PL-CU: tablas, protecciones y dominio de las cuadrillas | `dominio/cuadrillas/**`; `persistencia/{cuadrillas,jornadas-de-cuadrilla,asistentes-de-jornada}.*`; columna en `novedades`; las dos migraciones; `restricciones-de-cuadrillas.ts` y `errores-de-cuadrillas.ts` en el core | Unitarias del dominio (cada regla de §39.10 y la tabla de §39.11). `planilla-funciones-de-cuadrillas.api.prueba.ts`: los casos de §39.18 como `arrancar_app` y con dos cuentas. Pasan las de llaves, políticas, orden de migraciones y seguridad del core |
+| 2 | Planilla PL-CU: catálogo de cuadrillas, permisos, configuración y Excel | `casos-uso/cuadrillas/`, `dto/cuadrilla.dto.ts`, `http/cuadrillas.*`, `composicion/cuadrillas.ts`, `permisos-de-cuadrillas.ts`, `configuracion-de-cuadrillas.ts` | `planilla-cuadrillas` y `planilla-cuadrillas-excel` (`.api.prueba.ts`). En `planilla-montos-contrato`: una cuadrilla de contratista en `ids`, con una tarifa propia que tampoco debe salir, y `'/planilla/cuadrillas/'` en `conSalarios` |
+| 3 | Planilla PL-CU: jornadas (anotar, corregir, anular y consultar) | `casos-uso/jornadas-de-cuadrilla/` (menos repartir), `http/jornadas-de-cuadrilla.*`, `dto/jornada-de-cuadrilla.dto.ts` | `planilla-jornadas-de-cuadrilla`: idempotencia, avisos de planilla y monto esperado con `tarifaDesde` |
+| 4 | Planilla PL-CU: repartir la jornada, con alta rápida y novedades | `repartir-jornada.ts`, `sugerir-personas.ts`, `consultas-del-reparto.drizzle.ts`; `Novedad.deUnaCuadrilla`; `bloquearPersonas` en `RegistrarNovedades`; `registradoEn` suma los jornales cobrados por tarea o por sueldo | `planilla-reparto-de-jornada` (todas las filas de la tabla de §39.11, altas y dos repartos a la vez) y `planilla-reparto-alcance`. Una planilla con reparto da los mismos recibos que con las novedades escritas a mano |
+| 5 | Planilla PL-CU: la planilla no se aprueba con jornadas pendientes | `jornadas-al-aprobar.ts`, `repartos-de-la-planilla.drizzle.ts`, la ruta de §39.12 | `planilla-aprobar-con-cuadrillas`: bloquear, avisar, `sin_calcular`, jornada anterior, finiquito, y quien repartió no aprueba |
+| 6 | Planilla PL-CU: reporte y contingencia de cuadrillas | `reportes-de-cuadrillas.*`, `contingencia/avisos-de-cuadrillas.ts` | `planilla-reporte-de-cuadrillas`; se amplían las unitarias de reportes y de contingencia. En `planilla-montos-contrato`, `'/reportes/cuadrillas/'` en `sinCifras` |
+| 7 | Planilla PL-CUc: catálogo y ficha de cuadrillas | `cuadrillas-del-modulo.ts`, `paginas/`, `componentes/cuadrillas/`, `composables/cuadrillas/`, `servicios/cuadrillas.api.ts` | Unitarias de las funciones puras |
+| 8 | Planilla PL-CUc: anotar y repartir jornadas en el celular | `edicion-de-jornada.ts`, `edicion-de-reparto.ts` y sus pantallas | Unitarias de los toques, las sumas y las partes iguales |
+| 9 | Planilla PL-CUc: jornadas sin repartir al aprobar, novedades y reporte | Lo de §39.17, «Lo demás que se toca» | Unitarias de pestañas y de cambios de la ficha |
+| 10 | Pruebas de Planilla PL-CU en el navegador | `pruebas-qa` | A 360 px: anotar, repartir con alta rápida, calcular, bloquear, volver a repartir y aprobar |
+
+El paso 2 se puede empezar con `npm run generar -- definicion planilla/cuadrilla` y `recurso planilla/cuadrilla` (catálogo).
+La localidad, el grupo, el puesto, el encargado, el concepto y el contratista se completan a mano, como en Puestos.
+**Las migraciones van solo en el paso 1.** Después del 4 y antes del 5, `seguridad` revisa el reparto, el alta en lote y las
+cuatro funciones (lo exige la fila de §16).
+
+### 39.20 Fuera de este paso
+
+- **PL-11 y PL-GA:** traer jornadas de Cultivos o de Ganadería. Quedan listos `origen`, `documento_de_origen_id` y su único;
+  las llaves se agregan entonces. Una jornada que llegue de otro módulo se corregirá en ese módulo, no aquí. También pasan a
+  PL-11 `costos_de_recibo.labor_id` y el costo por labor.
+- **El encargado no cobra por los demás** (P-18): no hay liquidación, ni anticipo ni pago a su nombre. Su trabajo se paga con
+  su propio recibo.
+- **La factura del contratista** se registra en el Libro de compras. La contingencia no revisa si llegó.
+- **Reparto en una planilla ya aprobada:** se corrige anulando la planilla o con una complementaria, como cualquier novedad.
+
+### 39.21 Preguntas
+
+Ninguna detiene el paso 1. Mientras no haya otra respuesta, se programa la recomendación. Cada respuesta se anota aquí.
+(2026-12-22: sin otra respuesta, el servidor se programó con la recomendación; §39.22.)
+
+| # | Pregunta | Opciones | Recomendación |
+|---|---|---|---|
+| 1 | ¿Puede una empresa aprobar una planilla con jornadas sin repartir? (`representante-del-usuario`, con `abogado-laboral-guatemala`) | **a)** Según `jornadas_sin_repartir_al_aprobar`, que por omisión bloquea. **b)** Nunca: se quita la clave | **a.** El riesgo es atrasar el salario de quien trabajó (CT art. 92), y por eso bloquea por omisión. La salida existe para un caso real: alguien que no se pudo identificar a tiempo no debe detener el pago de los demás. Queda auditado y en la contingencia. Quitarla no toca la base |
+| 2 | ¿Cómo cobra por omisión una persona de pago mixto el día que hizo tareas? (`contador-guatemala`) | **a)** Solo sus tareas. **b)** El día y sus tareas | **a**, y se puede cambiar por persona. Pagar los dos por omisión duplicaría el día en muchas empresas. Si la tarea no alcanza el mínimo, el recibo ya lo avisa (`salario_bajo_el_minimo`) |
+| 3 | ¿Las jornadas sin repartir son una obligación o una contingencia posible? (`contador-guatemala`) | **a)** Obligación. **b)** Posible | **a.** El trabajo ya se hizo y el salario ya se debe; solo falta saber de quién. Cada empresa la puede cambiar |
+| 4 | ¿Se toma el candado por persona también en la captura a mano? (`seguridad`) | **a)** Sí, una línea en `RegistrarNovedades`. **b)** Solo en el reparto | **a.** Sin él, una captura a mano y un reparto a la vez pueden dar dos días a la misma persona |
+| 5 | Al aprobar, ¿se dice el nombre de una cuadrilla que el usuario no ve? (`seguridad`) | **a)** Sí, sin personas ni montos. **b)** Solo cuántas hay | **a.** Sin el nombre no se puede resolver. La ficha, que ve más gente, solo las cuenta |
+| 6 | ¿Cómo se llama ahora la pantalla «Asistencia de la cuadrilla»? (`representante-del-usuario`) | **a)** «Asistencia del día». **b)** Igual | **a.** Es asistencia por persona y no usa las cuadrillas nuevas: con el mismo nombre se confunden |
+| 7 | ¿El aviso de contratista debe exigir algo más, como la factura al día? (`representante-del-usuario`) | **a)** No, solo avisa (P-22). **b)** Sí, cuando el Libro de compras ofrezca la consulta | **a** por ahora; **b** es un paso aparte |
+
+### 39.22 PL-CU programado: el servidor (2026-12-22)
+
+**Hecho.** Catálogo de cuadrillas (con Excel), jornadas (anotar, corregir, anular), reparto con alta rápida, personas
+sugeridas, bloqueo al aprobar, `GET /planilla/planillas/:planillaId/jornadas-de-cuadrilla`, interviniente
+`reparto_de_cuadrilla`, reporte `cuadrillas` y los dos avisos de contingencia. Migraciones `0097_pl_cu_cuadrillas` y
+`0098_pl_cu_protecciones_de_cuadrillas`. De las preguntas de §39.21 se programó la recomendación de las siete (la 6 es de
+pantalla y queda para PL-CUc).
+
+**Decisiones al programar.**
+
+- Las respuestas de cuadrillas y jornadas traen además los nombres que la pantalla muestra, y las opciones para anotar
+  incluyen lo configurado (`jornadasEnOtraLocalidad`, `repartoDeUnidades`, `mixtoConTareas`).
+- La lista de jornadas trae sus totales; sin `desde` y `hasta` toma el rango reciente, no toda la historia.
+- En la auditoría del primer reparto (`confirmar`) `anterior` es el estado que quedó; al volver a repartir (`corregir`),
+  el antes y el después.
+- El monto esperado del reporte se calcula en la consulta con el mismo redondeo que el del dominio.
+
+**Pendiente.**
+
+- **PL-CUc: las pantallas** (§39.17), pensadas para el celular.
+- Revisión de `seguridad` del reparto, el alta en lote, las funciones `security definer`, el candado por persona de la
+  captura a mano (pregunta 4) y el nombre de una cuadrilla que quien aprueba no ve (pregunta 5).
+- El aviso `cuadrilla_sin_plazo` calla si hay fecha final, pero con `planilla.contratos.modalidad_temporal_predeterminada`
+  en `hecho` (el predeterminado) el alta al repartir pide además la descripción del hecho y responde
+  `descripcion_del_hecho_requerida`. Conviene que el aviso mire también esa configuración.
+- Las unidades de quien cobra por jornal y no tiene el concepto de la cuadrilla quedan anotadas en su asistencia y no
+  generan novedad (tabla de §39.11): la pantalla debe decirlo al repartir.
+- Las migraciones 0084 y 0085 chocan en número con las de PL-8g: si esa rama entra antes, hay que borrarlas y
+  generarlas de nuevo (la 0085 es `--custom`: copiar su SQL tal cual).
+- Fuera de este paso: traer jornadas de Cultivos y Ganadería y el costo por labor (PL-11, PL-GA), y cotejar la factura
+  del contratista en la contingencia.
+
+### 39.23 PL-CUc programado: las pantallas (2026-12-23)
+
+**Hecho.** Lo de §39.17: Cuadrillas (lista con Excel, formulario y ficha), Jornadas (lista, anotar y corregir, ficha),
+Repartir (con alta rápida), la pestaña «Jornadas sin repartir» y sus avisos al aprobar, la etiqueta «Cuadrilla» en las
+novedades (lista, grilla y asistencia), el reparto en los cambios de la ficha, el reporte `cuadrillas`, el título
+«Asistencia del día» (§39.21, pregunta 6) y el texto del alta rápida.
+
+**Decisiones al programar.**
+
+- Se agregó la **ficha de la jornada** (`/planilla/jornadas/:id`): §39.17 no decía dónde anular ni corregir, y es adonde
+  lleva la etiqueta «Cuadrilla».
+- La lista de jornadas trae las del último mes **y las que siguen sin repartir de hasta un año antes**, para que una
+  olvidada no desaparezca.
+- El `estuvoEnLaUltima` del servidor mira las **últimas cinco** jornadas. Esas personas salen ya marcadas solo si caben
+  todas en las personas de la jornada; si son más, no se marca a nadie.
+- La barra de «Faltan…» queda fija arriba y el botón de guardar fijo abajo; mientras no cuadra, el botón dice lo que falta.
+- Se confirma al repartir solo si hay altas nuevas o si reemplaza un reparto anterior.
+- Al corregir una jornada repartida, sus personas pasan a la pantalla de repartir de la nueva solo mientras no se recargue
+  la página.
+- Una planilla en borrador o calculada muestra la pestaña; el botón «Aprobar» se desactiva con lo que el servidor
+  rechazaría de las jornadas que se ven.
+
+**Pendiente.** La prueba en el navegador a 360 px (paso 10 de §39.19) no se hizo.
+
+### 39.24 Decisiones sobre las preguntas de PL-CU y revisión de seguridad (2026-12-23)
+
+**Respuesta del representante del usuario (2026-12-23).** El dueño puede revisarla y cambiarla. Nada se le escala. **Pendiente antes de unir:** el dictamen de `contador-guatemala` sobre las preguntas 2 y 3, que no llegó; su predeterminado es provisional.
+
+**Resumen de los dictámenes**
+
+- **`abogado-laboral-guatemala`: correcto con ajustes.** El modelo es correcto: la empresa es patrono directo, se reparte entre personas con nombre y se bloquea al aprobar. Pide que el plazo del contrato siga la naturaleza del puesto, registrar el primer día trabajado, no perder el pago mixto elegido y exigir un motivo con `avisar`. Queda cumplida su confirmación de la pregunta 1. Falta cotejar en texto oficial los arts. 91, 92 y 94 del CT: no se citan en pantalla hasta hacerlo.
+- **`seguridad`: diseño sólido, sin acceso a datos de otra empresa o cuenta.** Responde las preguntas 4 y 5 y cumple la revisión que exige §39.19. Pide corregir S-1 a S-4 antes de unir y agregar pruebas. Revisó leyendo el código, sin correr pruebas.
+- **`contador-guatemala`: sin dictamen todavía.**
+
+**Preguntas de §39.21**
+
+| # | Decisión | Predeterminado y qué se configura | Por qué |
+|---|---|---|---|
+| 1 | **a** | `planilla.cuadrillas.jornadas_sin_repartir_al_aprobar` = `bloquear` (o `avisar`); empresa e instalación, auditada. Fijo: `reparto_sin_calcular` bloquea siempre | P-18. Se bloquea cuando alguien dejaría de cobrar |
+| 2 | **a, provisional** | `planilla.cuadrillas.mixto_con_tareas` = `tarea` (o `dia_y_tarea`); empresa e instalación, y se cambia por persona | Evita pagar dos veces el día. El abogado no objeta si es lo pactado. Falta el contador |
+| 3 | **a, provisional** | `jornadas_sin_repartir` = `obligacion`; se cambia en `planilla.contingencia.naturaleza_de_avisos` | El trabajo ya se hizo y el salario se debe (CT art. 88, según el abogado). Falta el contador en lo contable |
+| 4 | **a** | No se configura | Es integridad del pago. Todo camino futuro que cree novedades `dias` (PL-11, PL-GA) toma el mismo candado |
+| 5 | **a, acotado** | No se configura: lo deciden los permisos y el alcance | Al rechazar la aprobación se dan nombre, fecha y número de personas; nunca identidades, montos, localidad ni encargado. Corrige §39.12, que decía «sin personas». Quien solo ve planillas recibe el conteo |
+| 6 | **a** | Es un título | «Asistencia del día» sirve a cualquier rubro |
+| 7 | **a** | Solo su naturaleza contable, con la clave que ya existe | P-22: solo aviso y contingencia. Cotejar la factura es un paso aparte, también como aviso |
+
+**Aprobar con `avisar` (pregunta 1)**
+
+- Quien aprueba ve la lista (cuadrilla, fecha y personas) y escribe un **motivo obligatorio**, que queda en la auditoría con la lista. El servidor rechaza la aprobación sin motivo.
+- Texto: «Estas personas trabajaron y no cobrarán en esta planilla. Repártalas y páguelas en una complementaria dentro del plazo de pago».
+- La jornada sigue en la contingencia hasta que se reparta.
+- **Si falta identificar a alguien:** la falta de DPI no impide repartir, porque el alta rápida la admite. Si ni siquiera se sabe quién es, se corrige la jornada a las personas identificadas y se anota otra, de la misma cuadrilla y fecha, con las que faltan. Nunca se aconseja rebajar la cantidad sin anotar a los demás.
+- **Límite de esa salida:** la segunda jornada también queda sin repartir. Con `avisar`, los identificados cobran a tiempo. Con `bloquear`, la planilla sigue detenida hasta repartirla o hasta que la empresa cambie la configuración, con motivo. La pantalla y el error `jornadas_sin_repartir` lo dicen según lo configurado.
+
+**Pago mixto y unidades (pregunta 2)**
+
+- Ayuda de la configuración: «Elija lo que acordó con sus trabajadores. Si acordó pagar el día y además las tareas, escoja "El día y sus tareas"».
+- Lo elegido para una persona **se conserva** al volver a repartir o al corregir la jornada. Si la pantalla no conoce su tipo de pago, conserva y manda lo elegido. El predeterminado solo se aplica a quien no tiene nada elegido.
+- Antes de guardar, a quien cobra por jornal sin el concepto de la cuadrilla: «A estas personas se les paga el día; sus tareas quedan anotadas, pero no se pagan». Si alguna cobra sueldo, el texto dice que ya lo paga su sueldo.
+- Mejora futura, no bloquea: fijar lo pactado en la condición de cada persona.
+
+**Plazo del contrato al dar de alta (corrige §39.10, §39.11 y §39.15)**
+
+| Puesto | Qué va al contrato |
+|---|---|
+| Permanente | Indefinido, sin fecha de fin ni hecho, aunque la cuadrilla tenga fecha o esté cerrada |
+| Temporal, modalidad `hecho` | Hecho descrito y fecha de fin estimada |
+| Temporal, modalidad `fecha`, sin hecho descrito | Solo la fecha |
+| Temporal, modalidad `fecha`, con hecho descrito | Pasa a modalidad `hecho`, con su fecha, como hoy |
+
+- `cuadrilla_sin_plazo` sale solo con puesto temporal. Pide siempre la fecha y, con modalidad `hecho`, también la descripción. Dice qué dato falta y no impide guardar la cuadrilla.
+- Sale en la cuadrilla y en «Repartir», antes de llenar los datos de una persona nueva. El dato se completa sin perder lo llenado.
+- La fecha estimada con plazo por hecho es un control interno: la pantalla no dice que la pide la ley.
+- Se configura con `planilla.contratos.modalidad_temporal_predeterminada` (sigue en `hecho`). Fijo: un puesto permanente da contrato indefinido.
+- `contrato_verbal_no_permitido` alcanza también a estas altas, con una prueba de puesto no agrícola. Ningún texto dice que el contrato verbal vale para toda cuadrilla.
+
+**Fecha de inicio de quien se da de alta al repartir (antes de unir)**
+
+- Cada persona nueva lleva «Primer día que trabajó». Por omisión es la fecha de la jornada, y nunca puede ser posterior. De esa fecha salen el inicio de la relación, la antigüedad y la revisión de mayoría de edad.
+- Una fecha anterior a la jornada pide motivo y queda auditada. No puede ser anterior al `vigenteDesde` de la cuadrilla: para eso está el alta normal, y la pantalla lo dice.
+- La pantalla aclara que poner un día anterior no lo paga: hay que repartir la jornada de ese día.
+- Si hay altas y la cuadrilla tiene jornadas anteriores sin repartir, se listan y se ofrece «Repartir primero la más antigua» o «Continuar». Las que el usuario no ve solo se cuentan. **Clave nueva** `planilla.cuadrillas.altas_con_jornadas_anteriores`: `avisar` (predeterminado) o `bloquear`; empresa e instalación.
+- La búsqueda distingue, solo entre las personas que el usuario ve: «Trabaja aquí desde el…» y «Su relación terminó el…: hay que reingresarla», que se hace con `IniciarRelacion`, no con otra alta. En los demás casos: «Si ya está registrada y no la ve, pida ayuda a quien administra los accesos», sin confirmar si existe.
+- El posible duplicado se avisa **antes** de guardar y se puede continuar.
+
+**Paso aparte aprobado: «Corregir fecha de inicio»**
+
+No frena la unión, pero es **obligatorio antes de ofrecer las cuadrillas a clientes**. Lo diseña `arquitecto-de-datos` y lo revisan `abogado-laboral-guatemala` y `seguridad`.
+
+- Corrige el inicio de la relación y de su primera condición, con `planilla.trabajadores.editar`, motivo y auditoría permanente del antes y el después. Quien corrige queda como interviniente.
+- Primera versión: solo sin recibos en planillas calculadas, aprobadas o pagadas. Si está calculada, primero vuelve a borrador.
+- Adelantar la fecha se permite si no traslapa otra relación. Atrasarla, solo si no deja novedades ni jornadas antes del nuevo inicio.
+- La antigüedad se mueve solo si era igual al inicio. Avisa si hay que rehacer la constancia o el envío del contrato.
+- Ese diseño define también cómo se paga un día olvidado cuando ya hay recibos aprobados o pagados, con el abogado y el contador.
+
+**Jornada antigua (S-7)**
+
+**Clave nueva** `planilla.cuadrillas.dias_para_avisar_jornada_antigua`: 31 días por omisión; vacío la apaga; empresa e instalación. Solo avisa, al anotar y al repartir. No frena la unión: si no entra en este paso, queda como pendiente.
+
+**Seguridad: se corrige antes de unir**
+
+- **S-1:** `planilla.registrado_en_la_fecha` devuelve por persona solo la suma de días, acotada a la empresa de la transacción. La usan la captura a mano y el reparto, después de comprobar que el usuario ve a la persona. El mensaje no nombra la otra localidad.
+- **S-2:** todas las funciones `security definer` de este paso terminan su `search_path` en `pg_temp`.
+- **S-3:** en los cambios desde la última planilla, quien no ve la jornada ni puede aprobar lee «Cuadrilla de otra localidad o grupo», sin `referenciaId`. Se conservan quién repartió, la fecha y los conteos. Los intervinientes se siguen anotando completos.
+- **S-4:** antes de retirar un reparto se comparan sus asistentes con los que el usuario ve; si faltan, `reparto_fuera_de_alcance`. Al consultar la jornada: «y N personas que usted no ve».
+- **S-5:** consultar las jornadas de la planilla no la bloquea.
+- **S-6:** el aviso dice «Tiene una ausencia anotada ese día: revísela», sin mostrar el motivo a quien solo reparte.
+- **No se configuran:** el candado, el tope de un día por persona, `reparto_sin_calcular`, el recorte por alcance ni la auditoría.
+
+**Contratista (pregunta 7)**
+
+Ayuda: «Conviene pedirle su inscripción en el IGSS, su planilla del mes y constancia de que pagó a su gente». Ni la factura ni el número patronal se presentan como protección. Más adelante puede haber una lista de documentos con vencimiento, configurable y apagada por omisión.
+
+**Qué falta para dar por hechas las filas PL-CU y PL-CUc**
+
+1. El dictamen de `contador-guatemala` sobre las preguntas 2 y 3. Si cambia un predeterminado, solo cambia ese valor.
+2. Las correcciones de esta respuesta y S-1 a S-6.
+3. Los demás hallazgos de código: calificar la columna de `ultimaJornada` con su tabla, y sacar de la rama los archivos ajenos de la herramienta de pruebas.
+4. Las pruebas pendientes de §39.19 y las siete que exige `seguridad`, más una por cada combinación de puesto y plazo.
+5. La prueba en el navegador a 360 px (paso 10 de §39.19).
+
+Lo nuevo va en piezas propias, con el cambio mínimo en los archivos que comparten PL-8g y PL-10d. Traer jornadas de Cultivos o Ganadería sigue en PL-11 y PL-GA.
+
+### 39.25 Correcciones de la revisión de PL-CU y PL-CUc (2026-12-23)
+
+**Hecho.** Lo de §39.24 y los hallazgos de la revisión.
+
+- Alta al repartir: el plazo sale de la naturaleza del puesto y de los datos de la cuadrilla (§39.10); «Primer día que
+  trabajó» con motivo y auditoría; aviso o bloqueo por jornadas anteriores; búsqueda de quien no trabaja ese día y aviso de
+  posible duplicado antes de guardar. Rutas nuevas (permiso `repartir`): `GET …/:jornadaId/datos-para-altas`,
+  `GET …/:jornadaId/personas-fuera` y `POST …/:jornadaId/posibles-duplicados`.
+- Aprobar con `avisar` pide `motivoJornadasSinRepartir` (10 a 300 letras) y lo audita con la lista. Quien puede aprobar
+  recibe todas las jornadas (`seVe` dice cuáles puede repartir).
+- Se conserva la forma de pago elegida al volver a repartir y `ultimaJornada` sale con valor.
+- Migración `0099_pl_cu_funciones_de_revision`: `search_path` terminado en `pg_temp`,
+  `planilla.registrado_en_la_fecha` y `planilla.jornadas_anteriores_sin_repartir`.
+
+**Pendiente.** El dictamen de `contador-guatemala` sobre las preguntas 2 y 3; la prueba en el navegador a 360 px (paso 10 de
+§39.19); el paso «Corregir fecha de inicio» (§16), obligatorio antes de ofrecer cuadrillas a clientes; y cotejar las pruebas
+escritas con la lista de `seguridad`, que no está en este documento.
+
+### 39.26 Preguntas 2 y 3 y revisión de PL-CU (2026-12-23)
+
+**Respuesta del representante del usuario (2026-12-23), preguntas 2 y 3 y revisión de PL-CU.** El dueño puede revisarla y cambiarla. Nada se le escala. **Pendiente antes de unir:** el dictamen de `contador-guatemala` sobre las preguntas 2 y 3, que sigue sin llegar, y la corrección de la persona nueva con puesto mixto.
+
+**Resumen de los dictámenes**
+
+- **`abogado-laboral-guatemala`: correcto con ajustes.** Los dos predeterminados se sostienen en lo laboral.
+  - Pagar solo la tarea es lícito si eso se pactó y se respeta el mínimo (CT art. 88). Manda lo pactado (art. 20) y, sin contrato escrito, la duda la carga el patrono (art. 30).
+  - El salario de una jornada sin repartir ya se debe: no es una deuda «posible».
+  - Pide corregir la propuesta a la persona nueva antes de unir. Recomienda, sin bloquear, un aviso a quien reparte y un texto más claro en la contingencia.
+  - No pudo cotejar en texto oficial los arts. 91, 92 y 94 del CT: siguen sin citarse en pantalla. Tampoco verificó la redacción sobre destajo del Acuerdo Gubernativo 256-2025 ni buscó el acuerdo de salarios mínimos de 2027.
+- **`representante-del-usuario` (dictamen de producto): opción a en las dos.** No sustituye al contador.
+- **`contador-guatemala`: sin dictamen todavía.** Su confirmación no se da por cumplida.
+
+**Decisiones**
+
+| # | Decisión | Predeterminado y qué se configura | Por qué |
+|---|---|---|---|
+| 2 | **a**; provisional solo en lo contable | `planilla.cuadrillas.mixto_con_tareas` = `tarea` (o `dia_y_tarea`); empresa e instalación, y se cambia por persona en cada reparto | P-8 pide admitir el día y la tarea, no sumarlos siempre en la misma fecha (§21.3). Evita pagar dos veces el día por descuido |
+| 3 | **a**; provisional solo en lo contable | `jornadas_sin_repartir` = `obligacion`; se cambia en `planilla.contingencia.naturaleza_de_avisos`, con motivo y auditoría | El trabajo ya se hizo y el salario se debe; falta saber a quién y cuánto. Marcarlo como posible escondería una deuda con trabajadores |
+
+**Pago mixto (pregunta 2)**
+
+- **Se corrige antes de unir:** quien se da de alta al repartir recibe la misma propuesta que las demás personas. Con puesto mixto y unidades, se le propone lo que diga `mixto_con_tareas`. No hay otra clave ni excepción para personas nuevas. Lleva pruebas del cliente con puesto mixto y cada valor de la configuración.
+- Fijo: la configuración solo propone. No reemplaza lo elegido para una persona ni cambia repartos guardados.
+- **Mejora aprobada, no frena la unión:** antes de guardar, a quien tiene pago mixto y unidades y queda con «Solo sus tareas»: «A estas personas se les pagan solo sus tareas; el día queda anotado, pero no se paga». Hoy el aviso solo cubre a quien cobra por jornal o sueldo. Conviene hacerla junto con la corrección anterior.
+- `salario_bajo_el_minimo` compara el promedio por día laborado del período. Ningún texto debe decir que garantiza el mínimo de cada día.
+
+**Contingencia (pregunta 3)**
+
+- Fijo: el aviso sale mientras haya jornadas propias vigentes sin repartir, porque el trabajo ya se hizo. Va sin monto hasta repartir, para no inventar una cifra, y no genera una partida automática.
+- Texto: «Trabajo hecho que ninguna planilla ha pagado. El salario se debe aunque falte saber de quién es; repártalo para conocer el monto».
+- Ayuda de la configuración: «Cambiarlo a "posible" solo cambia cómo se presenta en la contabilidad; no quita ni reduce lo que se debe a los trabajadores».
+
+**Qué se pide a `contador-guatemala`**
+
+1. Confirmar o cambiar `mixto_con_tareas` = `tarea`.
+2. Confirmar o cambiar la naturaleza contable `obligacion` de `jornadas_sin_repartir`.
+3. Decir si el texto debe sugerir estimar y provisionar al cierre lo que quede sin repartir. Sería un cambio de texto, no de modelo.
+
+Si confirma, se anota su dictamen, se quita «provisional» y se cierra el pendiente en §39.24, §39.25 y la fila PL-CU. Si prefiere otro valor contable, manda el suyo: solo cambian ese predeterminado, sus pruebas y sus textos, y el texto sigue diciendo que el salario se debe. Vuelve al representante solo si propone quitar una opción o tocar P-8.
+
+**Programado (2026-12-23).** La persona nueva recibe la propuesta de `mixto_con_tareas`; el aviso a quien reparte (la mejora
+aprobada), el texto del aviso `jornadas_sin_repartir` y la ayuda de `naturaleza_de_avisos`. **Sigue pendiente** el dictamen
+del contador.
+
+### 39.27 Cierre de las preguntas 2 y 3, tope de un día y aviso de jornada antigua (2026-12-23)
+
+**Respuesta del representante del usuario (2026-12-23).** El dueño puede revisarla y cambiarla. Nada se le escala. Reemplaza lo «provisional» de §39.24 y §39.26 y cierra el pendiente del dictamen del contador en §39.24, §39.25, §39.26 y la fila PL-CU de §16.
+
+**Resumen de los dictámenes**
+
+- **`contador-guatemala`: acepta los dos predeterminados** (criterio profesional, no texto de ley; `docs/modulos/estudios-dia-de-la-cuadrilla/10-abogado-y-contador-pago.md`, sección «Contador», punto 8).
+  - El costo sigue lo que se pagó, y un mismo tiempo no se paga dos veces por omisión. Si el acuerdo es «día más tarea», debe estar configurado.
+  - Las jornadas sin repartir se registran como obligación, porque el trabajo ya se hizo. Pide sugerir la estimación al cierre.
+  - Con esto queda cumplida la confirmación que exigía este diseño.
+- **`abogado-laboral-guatemala`: correcto con ajustes.**
+  - Confirma las preguntas 2 y 3 y el tope de un día. Lo que pasa de la jornada es tiempo extraordinario, no otro jornal (CT arts. 116, 121, 122 y 123).
+  - Cotejó los arts. 91, 92 y 94 del CT en una compilación oficial (Oficina Nacional de Servicio Civil, publicada por AMSCLAE). No es el Diario de Centro América, su última reforma anotada es el Decreto 7-2017 y no buscó reformas posteriores. Ya se pueden citar en pantalla.
+  - Pide bajar a 15 días el aviso de jornada antigua.
+- **`seguridad`: frena la unión por el tope de un día.** La función no cuenta lo anotado a mano, y una persona podría cobrar dos jornales por la misma fecha. El candado por persona está bien puesto; falla la suma. No objeta los predeterminados de las preguntas 2 y 3. Revisó leyendo el código, sin correr pruebas.
+
+**Decisiones**
+
+| Tema | Decisión | Predeterminado y qué se configura | Por qué |
+|---|---|---|---|
+| Pregunta 2: pago mixto con tareas | **a, definitiva** | `planilla.cuadrillas.mixto_con_tareas` = `tarea` (o `dia_y_tarea`); empresa e instalación, y persona por persona en cada reparto. Solo propone: no cambia lo ya elegido ni lo guardado | P-8. Evita pagar dos veces el día por descuido |
+| Pregunta 3: jornadas sin repartir | **a, definitiva** | `jornadas_sin_repartir` = `obligacion`; se cambia en `planilla.contingencia.naturaleza_de_avisos`, con motivo y auditoría | El salario ya se debe; falta saber a quién y cuánto |
+| Estimación al cierre | **Sí, solo en el texto** | Sin clave nueva, sin monto y sin partida automática | Lo pide el contador y no cambia reportes cerrados |
+| Tope de un día por persona y fecha (S14) | **Se confirma** | Fijo. No se configuran el tope, el candado ni que el rechazo sea error | Es integridad del pago: con un aviso se podría pagar doble |
+| Aviso de jornada antigua | **Baja de 31 a 15 días** | `planilla.cuadrillas.dias_para_avisar_jornada_antigua` = `15`; empresa e instalación; vacío lo apaga. Solo avisa | Al trabajador manual se le paga a lo sumo cada quincena (CT art. 92) |
+
+**Fijo en las preguntas 2 y 3**
+
+- Aunque se pague solo la tarea, el día cuenta como trabajado, y a lo ganado por tarea se le suma el descanso semanal (CT art. 126).
+- El aviso de contingencia sale mientras haya jornadas propias sin repartir. Cambiar su naturaleza no lo quita ni permite aprobar.
+
+**Tope de un día: se corrige antes de unir**
+
+- Vale para lo anotado a mano, en el celular, por Excel o por cuadrilla, en cualquier localidad y aunque llegue en solicitudes separadas. Dos medios días se aceptan.
+- En `planilla.registrado_en_la_fecha`, si `sin_jornada` es nulo no se excluye nada: `(sin_jornada IS NULL OR n.documento_de_origen_id IS DISTINCT FROM sin_jornada)`, y lo mismo en la parte de asistentes.
+- La función se corrige en su misma migración, que todavía no se ha unido. Se conservan el `search_path` terminado en `pg_temp`, el filtro por empresa, el `REVOKE … FROM PUBLIC` y el `GRANT` a `arrancar_app`.
+- Las migraciones de este paso se renumeran al unir: `integracion-b` ya usa de la 0084 a la 0089.
+- PL-11, PL-GA y PL-DIA toman el mismo candado y usan la misma suma.
+
+**Pruebas exigidas antes de unir** (misma persona y fecha, solicitudes separadas con clave distinta). Si un caso ya está cubierto en otro archivo, basta con señalarlo.
+
+| # | Caso | Resultado |
+|---|---|---|
+| 1 | 1 día y luego 1 día | 400 `novedad_invalida`; queda una sola novedad |
+| 2 | 1 día y luego medio día | 400 |
+| 3 | Medio día, medio día y otro medio día | Los dos primeros se aceptan; el tercero, 400 |
+| 4 | 1 día, se anula y se anota de nuevo | Se acepta |
+| 5 | 1 día a mano y luego el mismo día por Excel | Se rechaza y no guarda nada |
+| 6 | 1 día a mano y luego un reparto que incluye a esa persona | `asistente_ya_registrado` |
+| 7 | Reparto de un día completo, pagado por día o por tarea, y luego 1 día a mano | 400 en los dos casos |
+| 8 | Volver a repartir la misma jornada | Se acepta: no se cuenta a sí misma |
+| 9 | Novedad a mano previa en otra localidad que quien anota no ve | 400, sin nombrar la localidad |
+| 10 | Dos capturas a mano a la vez, y una captura a la vez que un reparto | Solo una se acepta |
+| 11 | La misma clave de idempotencia dos veces | Devuelve lo ya registrado, sin duplicar |
+| 12 | 1 día a mano y horas extra, hasta `jornada_total_max_horas` | Se acepta |
+| 13 | 1 día a mano y unidades anotadas a mano | Se acepta |
+
+- Los casos 7 y 13 no se contradicen. En un reparto pagado por tarea, el día de la cuadrilla ya cuenta como trabajado. Para pagar el día y además las tareas se elige «El día y sus tareas» en el reparto.
+- La prueba S-1 actual acepta cualquier respuesta de 400 a 499: debe exigir 400 y `novedad_invalida`.
+- Falta señalar la prueba de S-6: el aviso de ausencia no muestra el motivo a quien solo reparte.
+- Esta tabla cubre S-1, S14 y la pregunta 4. Con ella y la prueba de S-6 se cierra el pendiente de §39.25 sobre la lista de `seguridad`: la lista original no se conservó y S-2 a S-5 ya tienen pruebas.
+
+**Textos**
+
+- Aviso `jornadas_sin_repartir`: «Trabajo hecho que ninguna planilla ha pagado. El salario se debe aunque falte saber de quién es; repártalo para conocer el monto. Si el mes cierra sin repartirlo, consulte con su contador si debe registrar un estimado.»
+- Rechazo por el tope: «Una persona no trabaja más de un día en la misma fecha. Si trabajó más tiempo, anótelo como horas extra.» No dice la localidad, la cuadrilla ni quién lo anotó.
+- Ayuda de `mixto_con_tareas`, se agrega al final: «Cambiar esta opción no cambia lo que ya acordó con quienes trabajan con usted.»
+- Aviso `jornada_antigua`: «Ya pasaron varios días desde esta jornada: revise que la fecha esté bien y, si falta pagarla, no la deje para después.»
+
+**Aviso de jornada antigua.** Avisa **desde** el día configurado, inclusive, como dice §39.9. Hoy `esJornadaAntigua` compara con «mayor que» y avisaría hasta el día 16: pasa a «mayor o igual», con sus pruebas y la tabla de §39.9 al día. No frena la unión; conviene hacerlo en esta misma corrección, igual que los textos.
+
+**Queda para otros pasos; no frena la unión**
+
+- **Complemento al salario mínimo:** el dueño decidió pagarlo el 2026-12-23 (cambia P-12 b). Va con el trabajo de PL-DIA y antes del primer cliente. Hasta entonces `salario_bajo_el_minimo` solo avisa.
+- **Jornal pactado como piso cuando se hacen tareas** (L2 de PL-DIA): el abogado recomienda que nadie gane menos que su jornal, salvo acuerdo escrito. Se resuelve antes de ofrecer cuadrillas a clientes.
+- **Precio por labor:** mandará sobre `mixto_con_tareas` cuando las labores ocupen tiempos distintos del mismo día (contador).
+- **Partida estimada al cierre y su reversión:** se decide en PL-DIA. El abogado no la objeta: es interna, no sustituye el pago ni limita lo que se debe.
+- **Segunda defensa en la base** (disparador que rechace más de un día por persona y fecha): mejora aprobada. La diseña `arquitecto-de-datos` junto con PL-DIA, que también creará días.
+- **Salarios mínimos de 2027 (PL-MIN27):** el abogado no encontró el acuerdo en esta ronda, pero los estudios de PL-DIA ya citan el Acuerdo Gubernativo 244-2026 por fuentes secundarias. Se coteja con el Diario de Centro América y se carga como parámetro con vigencia desde el 1 de enero de 2027.
+
+**Qué falta para dar por hecha la fila PL-CU:** la función corregida, las pruebas de la tabla en verde y las migraciones renumeradas. En §16 se cambia «Pendiente: dictamen del contador (§39.24 y §39.26)» por «Preguntas 2 y 3 cerradas (§39.27)». La prueba en el navegador a 360 px sigue pendiente en PL-CUc, y PL-CU-FI sigue siendo obligatorio antes de ofrecer cuadrillas a clientes.
+
+**Programado (2026-12-23).** La función corregida en `0099_pl_cu_funciones_de_revision`, los textos, el predeterminado de 15
+días y la comparación «desde». Pruebas de la tabla: casos 1 a 7, 8 (con pago mixto), 9 a 13 y S-6 en
+`planilla-tope-de-un-dia.api.prueba.ts`; S-1 en `planilla-cuadrillas-seguridad.api.prueba.ts`, que además pedía una ruta que no
+existe y pasaba con un 404. El Excel de novedades solo lleva aguinaldo y Bono 14: no puede anotar días, y el caso 5 prueba que
+los rechaza. Sigue pendiente renumerar las migraciones al unir.
+
+### 39.28 Hallazgos de la revisión y encargado opcional (2026-12-23)
+
+**Respuesta del representante del usuario (2026-12-23), pregunta 1 de «El día de la cuadrilla».**
+`planilla.cuadrillas.encargado_obligatorio` pasa a `false` por omisión, porque el dueño que anota no es trabajador, y la
+cuadrilla sin encargado muestra el aviso «Falta decir quién la dirige».
+
+**Corregido.**
+
+- `POST …/:jornadaId/posibles-duplicados` busca en toda la empresa: pide además `planilla.trabajadores.crear`, admite 10
+  por minuto y usuario, y la pantalla no la llama sin el permiso.
+- Candados del reparto (§39.11): las planillas del reparto anterior y del nuevo, incluido el grupo de la cuadrilla cuando
+  hay altas, se toman juntas antes que las personas.
+- Reabrir una cuadrilla exige que la fecha final cubra su última jornada, como cerrar y editar.
+- El aviso de ausencia mira todos sus días (fecha más cantidad), no solo el primero.
+- Las pantallas dicen lo que pasa según `jornadas_sin_repartir_al_aprobar`, ponen cada error `asistentes.N.*` junto a su
+  persona y muestran un enlace solo con el permiso de su destino.
+
+**Pendiente.**
+
+- **PL-DIA:** aviso «repartida y sin pagar» en la contingencia y en la ficha de la planilla siguiente. Una jornada repartida
+  después de aprobar su planilla deja de salir como sin repartir, y nada recuerda crear la complementaria.
+- Los rechazos del alta dentro del reparto (por ejemplo, un NIT ya registrado) nombran a la persona por su posición en el
+  lote de su primer día y salen como aviso general, no junto a su tarjeta.
+- La prueba en el navegador a 360 px (paso 10 de §39.19) y PL-CU-FI («Corregir fecha de inicio»).
+- Al unir, renumerar las migraciones del paso.

@@ -14,7 +14,7 @@ export const configuracionDeContingencia: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'planilla.contingencia.naturaleza_de_avisos',
     descripcion:
-      'Cómo clasifica la empresa cada aviso de la contingencia laboral según la sección 21 de la NIIF para las PYMES: «obligacion» (ya nació: se provisiona) o «posible» (solo se revela). El valor de fábrica es una sugerencia: confírmela con su contador.',
+      'Cómo clasifica la empresa cada aviso de la contingencia laboral según la sección 21 de la NIIF para las PYMES: «obligacion» (ya nació: se provisiona) o «posible» (solo se revela). El valor de fábrica es una sugerencia: confírmela con su contador. Cambiarlo a «posible» solo cambia cómo se presenta en la contabilidad; no quita ni reduce lo que se debe a los trabajadores.',
     esquema: z.partialRecord(
       z.enum(AVISOS_DE_CONTINGENCIA as [string, ...string[]]),
       z.enum(NATURALEZAS_DE_CONTINGENCIA),
