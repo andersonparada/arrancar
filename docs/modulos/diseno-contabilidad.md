@@ -896,6 +896,8 @@ Nunca se borra (políticas de agregar, leer y cambiar; sin borrar).
 - API: `GET /contabilidad/hechos` (estado, nombre, fechas, página) con `contabilidad.hechos.ver` y
   `POST /contabilidad/hechos/reprocesar` (`contabilidad.hechos.reprocesar`; hasta 2,000 eventos por pasada). La lista de
   partidas acepta `origenDocumentoId` (junto con `origenModulo`): es lo que usarán las fichas de otros módulos (CT-5c).
+- `POST /contabilidad/hechos/:eventoId/resolver` (`contabilidad.hechos.resolver`, con motivo): marca «sin partida» el pendiente
+  que el contador atendió a mano. Solo `anticipo_anterior_al_inicio_por_revisar` (`diseno-planilla.md` §37.25, 5).
 - **Medición R-3** (`contabilidad-hechos-medicion.api.prueba.ts`; 1,000 documentos en la suite, 5,000 con
   `MEDICION_DOCUMENTOS=5000`): 5,000 documentos del libro publicados uno por uno dentro de una sola transacción tardaron
   unos 130 s (≈ 26 ms por documento, con dos procesos de pruebas en la máquina). Es aceptable para una importación que
