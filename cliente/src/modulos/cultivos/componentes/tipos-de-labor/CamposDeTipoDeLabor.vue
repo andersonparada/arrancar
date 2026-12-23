@@ -20,6 +20,13 @@ const edicion = defineModel<EdicionDeTipoDeLabor>({ required: true });
       requerido
       :error="errores.rubroId"
     />
+    <CampoTexto
+      v-model="edicion.unidadSugerida"
+      etiqueta="Unidad de pago sugerida"
+      ayuda="Solo si se paga a destajo: caja, sarta, quintal. No lleva precio; puede dejarla vacía."
+      :longitud-maxima="30"
+      :error="errores.unidadSugerida"
+    />
     <CampoInterruptor v-model="edicion.aplicaInsumos" etiqueta="Aplica insumos" />
     <CampoInterruptor v-model="edicion.esCosecha" etiqueta="Es cosecha" />
     <CampoInterruptor v-model="edicion.esTransformacion" etiqueta="Es transformación (curado, secado, ensilado)" />

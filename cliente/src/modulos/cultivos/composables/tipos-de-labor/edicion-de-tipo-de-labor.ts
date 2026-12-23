@@ -1,4 +1,4 @@
-import { textoDeEdicion } from '@/modulos/core/utilidades/edicion';
+import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { Rubro } from '../../servicios/rubros.api';
 import type { DatosTipoDeLabor, TipoDeLabor } from '../../servicios/tipos-de-labor.api';
 
@@ -11,6 +11,7 @@ export interface EdicionDeTipoDeLabor {
   aplicaInsumos: boolean;
   esCosecha: boolean;
   esTransformacion: boolean;
+  unidadSugerida: string;
   activo: boolean;
 }
 
@@ -20,6 +21,7 @@ const TIPO_DE_LABOR_NUEVO: Omit<EdicionDeTipoDeLabor, 'abierta' | 'id'> = {
   aplicaInsumos: false,
   esCosecha: false,
   esTransformacion: false,
+  unidadSugerida: '',
   activo: true,
 };
 
@@ -34,6 +36,7 @@ export function edicionDe(tipoDeLabor?: TipoDeLabor): EdicionDeTipoDeLabor {
     aplicaInsumos: tipoDeLabor.aplicaInsumos,
     esCosecha: tipoDeLabor.esCosecha,
     esTransformacion: tipoDeLabor.esTransformacion,
+    unidadSugerida: textoDeEdicion(tipoDeLabor.unidadSugerida),
     activo: tipoDeLabor.activo,
   };
 }
@@ -58,5 +61,6 @@ export const datosDeTipoDeLabor = (edicion: EdicionDeTipoDeLabor): DatosTipoDeLa
   aplicaInsumos: edicion.aplicaInsumos,
   esCosecha: edicion.esCosecha,
   esTransformacion: edicion.esTransformacion,
+  unidadSugerida: textoONulo(edicion.unidadSugerida),
   activo: edicion.activo,
 });

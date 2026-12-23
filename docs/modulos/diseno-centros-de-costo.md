@@ -641,7 +641,7 @@ PL-11b **y** PL-11c: sin ellos, la siembra queda sin mano de obra y la cosecha e
 - **Ningún tipo de zona sembrado.** Al encender las zonas, la pantalla ofrece «Cable» y «Válvula» como sugerencias de un toque.
 - La semilla corre una sola vez y solo en empresas nuevas. Para las que ya existen (hoy, solo demostración) sirve el botón; no se migran catálogos que la empresa ya editó.
 
-**CC-3, servidor hecho (2026-12-23).** Falta la pantalla.
+**CC-3, hecho (2026-12-23): servidor y pantallas.**
 
 - `cultivos.tipos_de_labor.unidad_sugerida` (migración 0069, 1 a 30 caracteres o nulo). Va en el DTO, el formulario y el Excel («Unidad de pago sugerida»).
   Si al editar no se envía `unidadSugerida`, se conserva; en blanco o `null`, se quita.
@@ -652,8 +652,14 @@ PL-11b **y** PL-11c: sin ellos, la siembra queda sin mano de obra y la cosecha e
   `unidades` pide además `.editar`. Todo o nada; repetirlo no duplica.
 - Decisiones: «Corte para silo» solo se ofrece con Ganadería (como el destino Silo, MOD-VIS-2). «Ensartado» y «Corte» solo aparecen si la empresa los
   conserva, para ofrecerles la unidad. Si falta el rubro de una labor, no se crea ni se reactiva solo: se pide hacerlo antes.
-- Pendiente de la pantalla: el botón y la ventana, con el aviso de que la unidad de una labor existente vale para todos los cultivos, y el campo en el
-  formulario del tipo de labor. Banano y plátano (con lugar y vuelta) son de CC-6.
+- Pantallas: en «Tipos de labor», un botón por cultivo (por nombre; solo con `.crear`) abre la ventana con las labores nuevas y sus casillas (rubro, unidad,
+  cosecha, insumos; sin rubro, la casilla queda deshabilitada y dice cómo resolverlo), las que ya existen y pueden recibir unidad (sin marcar, solo con
+  `.editar`, con el aviso de que vale para todos los cultivos) y las que no se tocan. El botón de enviar dice cuántas; no hay segunda confirmación.
+  «Editable» es escoger cuáles y cambiarlas después con «Editar»: en la ventana no se reescriben nombre ni unidad.
+- El formulario del tipo de labor tiene «Unidad de pago sugerida» y la tarjeta la muestra si la hay.
+- Destinos: el recordatorio del silo y el forraje solo sale si «Silo» o «Forraje verde» está inactivo (se reconocen por su nombre de semilla; si la
+  empresa los renombra, no sale). Sigue saliendo sin Ganadería, porque hay quien los vende sin ganado.
+- Pendiente: banano y plátano, con lugar y vuelta, son de CC-6. Falta ver las pantallas en el navegador y la revisión de `agronomo-guatemala`.
 - Pendientes menores de MOD-VIS-2, cerrados aparte: activar lo de ganado deja `reactivar` en la auditoría por cada registro y activa también el rubro de la
   labor; un artículo inactivo que ya era producto del cultivo no impide guardar los demás; `parcelasDePastoreo` y `cultivosConDestino` tienen prueba con PostgreSQL.
 
@@ -823,7 +829,7 @@ Cada paso es un commit con sus pruebas. Caja chica ya usó `CC-1` a `CC-13`: en 
 | CC-2 | El terreno y sus divisiones comparten la superficie sembrada; candados de la rama y avisos de Parcelas (§4.2) | Servidor | CC-1, CU-5de | Demo, bloque 1 |
 | PA-DIVa | Contratos sobre divisiones: regla, órdenes y lecturas de Cultivos (§5.1 a §5.3) | Servidor | CC-2, CU-5de | Demo, bloque 1 |
 | PA-DIVb | Ficha del contrato con los lotes que cubre, ayudas y avisos (§5.4) | Cliente | PA-DIVa | Demo, bloque 1 |
-| CC-3 | Semillas: Sección, Pante, Banano; botones de labores de banano, tabaco, milpa y papaya con su unidad propuesta (§12). Ocultar `cultivos.jornales.origen` ya lo hizo CU-JOR | Servidor y cliente | Ninguno | Demo, bloque 1 |
+| CC-3 | **Hecho (2026-12-23); las listas de banano y plátano pasan a CC-6.** Semillas: Sección, Pante, Banano; botones de labores de banano, tabaco, milpa y papaya con su unidad propuesta (§12). Ocultar `cultivos.jornales.origen` ya lo hizo CU-JOR | Servidor y cliente | Ninguno | Demo, bloque 1 |
 | CC-4 | Tipos de zona y zonas: tablas, permisos, interruptor, crear en serie, «se recorre por vueltas», privilegios de Parcelas; **sin Excel** (§6) | Servidor | CU-5de | Demo, bloque 2 |
 | CC-5 | Pantallas de zonas (§10.3) | Cliente | CC-4 | Demo, bloque 2 |
 | CC-6 | Lugar y vuelta en los tipos de labor, con su formulario, y en los botones; **sin Excel** (§7.1, §12) | Servidor y cliente | CC-3, CC-4 | Demo, bloque 2 |

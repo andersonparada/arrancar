@@ -9,6 +9,7 @@ const datos: DatosTipoDeLabor = {
   esCosecha: false,
   esTransformacion: false,
   activo: true,
+  unidadSugerida: 'caja',
 };
 const tipoDeLabor: TipoDeLabor = { id: 'registro-1', ...datos, rubroNombre: null };
 
@@ -16,6 +17,10 @@ describe('ventana de tipos de labor', () => {
   it('lo que se abre para editar se manda igual si no se cambia nada', () => {
     expect(datosDeTipoDeLabor(edicionDe(tipoDeLabor))).toEqual(datos);
     expect(edicionDe(tipoDeLabor).id).toBe(tipoDeLabor.id);
+  });
+
+  it('la unidad en blanco se manda como nula, para quitarla', () => {
+    expect(datosDeTipoDeLabor({ ...edicionDe(tipoDeLabor), unidadSugerida: '  ' }).unidadSugerida).toBeNull();
   });
 
   it('un registro nuevo empieza sin id', () => {
