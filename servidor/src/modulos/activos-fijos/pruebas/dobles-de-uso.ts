@@ -1,6 +1,11 @@
 import type { Cierres } from '../aplicacion/puertos/cierres.js';
 import type { LectorDePrimerMes } from '../aplicacion/puertos/lector-de-primer-mes.js';
-import type { RepositorioTramos, TramosDeCambio, TramosNuevos } from '../aplicacion/puertos/repositorio-tramos.js';
+import type {
+  RepositorioTramos,
+  ExcesosDeMejora,
+  TramosDeCambio,
+  TramosNuevos,
+} from '../aplicacion/puertos/repositorio-tramos.js';
 import type { PrimerMes } from '../dominio/depreciacion/meses.js';
 import type { TramoCalculado, TramoGuardado } from '../dominio/depreciacion/tramo.js';
 
@@ -45,6 +50,12 @@ export class TramosEnMemoria implements RepositorioTramos {
 
   async anularDeMejora(mejoraId: string): Promise<void> {
     this.apagarYReponer((tramo) => tramo.mejoraId === mejoraId);
+  }
+
+  async excesosDeMejora(mejoraId: string): Promise<ExcesosDeMejora> {
+    const propios = [...this.porActivo.values()].flat().filter((tramo) => tramo.mejoraId === mejoraId);
+    const de = (libro: string) => propios.find((tramo) => tramo.libro === libro)?.excesoDeNotaDeCreditoCentavos ?? 0;
+    return { contableCentavos: de('contable'), fiscalCentavos: de('fiscal') };
   }
 
   async anularDeDivision(divisionId: string): Promise<void> {

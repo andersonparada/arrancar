@@ -1,7 +1,13 @@
+import type { AvisoDelHecho } from '../../dominio/hechos/plan-de-hecho.js';
 import type { RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
 import type { EstadoDeHecho } from '../../dominio/hechos/estado-de-hecho.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
-import type { ComisionesConFactura, EventoParaRegla, OrigenDePartida } from '../../dominio/hechos/plan-de-hecho.js';
+import type {
+  AjusteDeLoSalido,
+  ComisionesConFactura,
+  EventoParaRegla,
+  OrigenDePartida,
+} from '../../dominio/hechos/plan-de-hecho.js';
 import type { Partida } from '../../dominio/partida.js';
 import type { FiltroDeHechos, PaginaDeHechosDto } from '../dto/hecho.dto.js';
 
@@ -23,6 +29,7 @@ export interface HechoPorAnotar {
   estado: EstadoDeHecho;
   errorCodigo?: string | null;
   errorDetalle?: string | null;
+  avisoCodigo?: AvisoDelHecho | null;
 }
 
 /** La bandeja de hechos de la empresa. La llave `(empresa, evento)` hace idempotente el procesamiento. */
@@ -43,6 +50,8 @@ export interface RepositorioDeHechos {
   /** Cambia el estado de un hecho ya anotado en esta misma pasada (no suma intentos). */
   resolver(hecho: HechoPorAnotar): Promise<void>;
   /** Devuelve los hechos de esos eventos a `pendiente` (sin error) para que el reproceso los vuelva a contabilizar. */
+  /** Deja en el hecho lo que el contador debe revisar. */
+  ponerAviso(eventoId: string, aviso: AvisoDelHecho): Promise<void>;
   volverAPendiente(eventoIds: readonly string[]): Promise<void>;
 }
 
@@ -72,6 +81,8 @@ export const LLAVES_DEL_DOCUMENTO = [
   'cosechaId',
   'cierreId',
   'plantacionId',
+  // Activos fijos: sin ella no se halla el alta de una nota y la anulación de su exceso no la esperaría (CT-ORI-e).
+  'mejoraId',
 ] as const;
 
 /** Los eventos del registro que Contabilidad aún no resolvió, en el orden en que llegaron. */
@@ -82,6 +93,10 @@ export interface EventosPorProcesar {
   pendientesDeDocumento(nombres: readonly string[], documentoId: string): Promise<EventoParaRegla[]>;
   /** Todos los eventos de esos nombres que llevan el documento en una de `LLAVES_DEL_DOCUMENTO`, resueltos o no, con el estado de su hecho (`null` si aún no lo tiene). */
   deDocumento(nombres: readonly string[], documentoId: string): Promise<EventoConEstado[]>;
+  /** Lo mismo para varios documentos en una sola consulta. */
+  deDocumentos(nombres: readonly string[], documentoIds: readonly string[]): Promise<EventoConEstado[]>;
+  /** Los eventos con esos ids, en orden de llegada. */
+  porIds(ids: readonly string[]): Promise<EventoParaRegla[]>;
   /** Todos los eventos de esos nombres cuyo dato `llave` vale `valor`, resueltos o no, en orden de llegada. */
   conDato(nombres: readonly string[], dato: { llave: string; valor: string }): Promise<EventoConEstado[]>;
 }
@@ -120,6 +135,7 @@ export interface PartidasDeOrigen {
 /** Las decisiones de la empresa que cambian cómo se contabiliza un hecho. */
 export interface PoliticasDeContabilizacion {
   comisionesConFactura(operador: Operador): Promise<ComisionesConFactura>;
+  ajusteDeLoSalido(operador: Operador): Promise<AjusteDeLoSalido>;
 }
 
 /** Qué días admiten escribir. */

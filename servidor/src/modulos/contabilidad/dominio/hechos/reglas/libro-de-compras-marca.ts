@@ -1,4 +1,5 @@
 import type { DatosDeCambioDeMarca } from '../../../../core/contratos/libro-de-compras-inventario.contratos.js';
+import { VersionNoSoportada } from '../errores-de-hechos.js';
 import {
   datosDelEvento,
   type ContextoDeReglas,
@@ -8,6 +9,7 @@ import {
   type PlanDeHecho,
   type ReglaDeHecho,
 } from '../plan-de-hecho.js';
+import { RECUPERACION_DE_COSTOS } from './recuperacion-de-costos.js';
 import { glosaDe } from './glosas.js';
 import { esDeEjercicioCerrado } from './libro-de-compras-lineas.js';
 import { RECURSO_DE_DOCUMENTOS_DE_COMPRA } from './libro-de-compras-registrado.js';
@@ -40,7 +42,7 @@ const lineaDelPuente = (lado: Lado, monto: number): LineaPlanificada => ({
 /** La cuenta que tocó al registrarse: en una nota sobre una factura de un ejercicio cerrado, otros ingresos. */
 function cuentaDelGasto(datos: DatosDeCambioDeMarca, contexto: ContextoDeReglas): CuentaDelGasto {
   const cerrado = datos.esNotaDeCredito && esDeEjercicioCerrado(datos.emisionDeLaFacturaAfectada, contexto);
-  return cerrado ? { rol: 'otros_ingresos' } : { rol: 'gasto_por_concepto', llave: datos.conceptoId };
+  return cerrado ? RECUPERACION_DE_COSTOS : { rol: 'gasto_por_concepto', llave: datos.conceptoId };
 }
 
 /** Desde el puente la línea queda como la de una compra que nunca se marcó; no depende de cuándo fue la compra. */
@@ -50,21 +52,47 @@ function desdeElPuente(datos: DatosDeCambioDeMarca, gasto: CuentaDelGasto): Part
   return { lineas: [...lineasDelGasto(datos, { lado, gasto }), lineaDelPuente(contrario, datos.costoCentavos)] };
 }
 
+/** Dónde busca el origen de lo que se había cargado: la compra o el último cambio de marca de la línea. */
+const origenDe = ({ documentoId, lineaId }: DatosDeCambioDeMarca) => ({
+  origen: { modulo: RECURSO_DE_DOCUMENTOS_DE_COMPRA, documentoId },
+  cambioPrevio: { evento: EVENTO, llave: 'lineaId', valor: lineaId },
+});
+
+/**
+ * Una nota de crédito pasa al puente: devuelve al gasto lo que abonó. Si abonó la recuperación de costos (su factura era
+ * de un año cerrado) sale de ahí; si quedó en un año anterior, al gasto, con aviso.
+ */
+function notaHaciaElPuente(datos: DatosDeCambioDeMarca): Partida {
+  const gasto = { rol: 'gasto_por_concepto' as const, llave: datos.conceptoId };
+  return {
+    lineas: [...lineasDelGasto(datos, { lado: 'debe', gasto }), lineaDelPuente('haber', datos.costoCentavos)],
+    segunElOrigen: {
+      ...origenDe(datos),
+      lado: 'debe',
+      siElOrigenAbono: {
+        ...RECUPERACION_DE_COSTOS,
+        lineas: lineasDelGasto(datos, { lado: 'debe', gasto: RECUPERACION_DE_COSTOS }),
+      },
+      ejercicioAnterior: lineasDelGasto(datos, { lado: 'debe', gasto }),
+      avisoDeEjercicioAnterior: 'nota_de_ejercicio_anterior',
+      recogidoPorLaApertura: [{ rol: 'apertura_por_regularizar', ...enLado('debe', datos.costoCentavos) }],
+    },
+  };
+}
+
 /**
  * Hacia el puente se saca del gasto lo que se había cargado: si eso fue en un ejercicio anterior, va a otros ingresos, y
  * si lo recogió la apertura, a la transitoria (regla A/B/C). Si antes se había quitado la marca, se compara con ese
  * cambio y no con la compra. En una nota de crédito, al revés.
  */
 function haciaElPuente(datos: DatosDeCambioDeMarca, gasto: CuentaDelGasto): Partida {
-  const { costoCentavos: monto, documentoId, lineaId } = datos;
-  if (datos.esNotaDeCredito)
-    return { lineas: [...lineasDelGasto(datos, { lado: 'debe', gasto }), lineaDelPuente('haber', monto)] };
+  if (datos.esNotaDeCredito) return notaHaciaElPuente(datos);
+  const { costoCentavos: monto } = datos;
   return {
     lineas: [lineaDelPuente('debe', monto), ...lineasDelGasto(datos, { lado: 'haber', gasto })],
     segunElOrigen: {
-      origen: { modulo: RECURSO_DE_DOCUMENTOS_DE_COMPRA, documentoId },
-      cambioPrevio: { evento: EVENTO, llave: 'lineaId', valor: lineaId },
-      ejercicioAnterior: [{ rol: 'otros_ingresos', ...enLado('haber', monto) }],
+      ...origenDe(datos),
+      ejercicioAnterior: [{ ...RECUPERACION_DE_COSTOS, ...enLado('haber', monto) }],
       recogidoPorLaApertura: [{ rol: 'apertura_por_regularizar', ...enLado('haber', monto) }],
     },
   };
@@ -75,6 +103,7 @@ export class ReglaDeMarcaDeInventarioCambiada implements ReglaDeHecho {
   readonly nombres = [EVENTO] as const;
 
   planear(evento: EventoParaRegla, contexto: ContextoDeReglas): PlanDeHecho {
+    if (evento.version > 1) throw new VersionNoSoportada(evento.nombre, evento.version);
     const datos = datosDelEvento<DatosDeCambioDeMarca>(evento);
     if (datos.costoCentavos <= 0) return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
     const gasto = cuentaDelGasto(datos, contexto);

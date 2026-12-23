@@ -7,7 +7,13 @@ import type {
   PlanDeHecho,
   ReglaDeHecho,
 } from '../../../dominio/hechos/plan-de-hecho.js';
-import { fechaDeOcurrencia, fechaDelPlan, planDesdeElInicio } from '../../../dominio/hechos/plan-de-hecho.js';
+import {
+  fechaDeOcurrencia,
+  fechaDelPlan,
+  partidasDelPlan,
+  planDesdeElInicio,
+} from '../../../dominio/hechos/plan-de-hecho.js';
+import { RECURSO_DE_DOCUMENTOS_DE_COMPRA } from '../../../dominio/hechos/reglas/libro-de-compras-registrado.js';
 import type { HechoPorAnotar } from '../../puertos/puertos-de-hechos.js';
 import { AltaPorContabilizar } from '../../../dominio/hechos/errores-de-hechos.js';
 import { conError, enEspera, estadoDeLaCancelacion, hechoDe } from './anotaciones-de-hecho.js';
@@ -37,7 +43,11 @@ interface Contabilizacion {
   origenCorregido: OrigenDePartida | null;
 }
 
-const COMPRA_ANULADA = 'La compra ya está anulada.';
+/** Por qué no queda nada que asentar: la compra conserva su texto. */
+const anulado = (plan: PlanDeHecho): string =>
+  partidasDelPlan(plan).some(({ origen }) => origen.modulo === RECURSO_DE_DOCUMENTOS_DE_COMPRA)
+    ? 'La compra ya está anulada.'
+    : 'El documento ya está anulado.';
 
 /** Las cancelaciones y las correcciones (los planes en espera ya se anotaron antes de llegar aquí). */
 const deshaceAlgo = (plan: PlanDeHecho): plan is Extract<PlanDeHecho, { tipo: 'cancelacion' | 'correccion' }> =>
@@ -104,7 +114,7 @@ export class ProcesadorDeEvento {
     } catch (error) {
       return this.anotar(conError(evento, fecha, error));
     }
-    return this.anotar(hechoDe(evento, fecha, 'sin_partida'));
+    return this.anotar({ ...hechoDe(evento, fecha, 'sin_partida'), avisoCodigo: plan.aviso });
   }
 
   private async aplicar(
@@ -114,11 +124,11 @@ export class ProcesadorDeEvento {
     const { evento, opciones } = datos;
     const fecha = fechaDelPlan(datos.plan);
     if (datos.plan.tipo === 'sin_partida') return this.sinPartida(evento, datos.plan);
-    const plan = planDesdeElInicio(datos.plan, opciones.contexto, evento);
-    if (!plan) return this.anotar(hechoDe(evento, fecha, 'anterior_al_inicio'));
+    const desdeElInicio = planDesdeElInicio(datos.plan, opciones.contexto, evento);
+    if (!desdeElInicio) return this.anotar(hechoDe(evento, fecha, 'anterior_al_inicio'));
+    const plan = await this.anulaciones.sinAnulados(desdeElInicio, opciones.contexto);
+    if (!plan) return this.anotar({ ...hechoDe(evento, fecha, 'sin_partida'), errorDetalle: anulado(desdeElInicio) });
     if (plan.tipo === 'en_espera') return this.anotar(enEspera(evento, fecha, plan));
-    if (await this.anulaciones.sobra(plan, opciones.contexto))
-      return this.anotar({ ...hechoDe(evento, fecha, 'sin_partida'), errorDetalle: COMPRA_ANULADA });
     if (plan.tipo === 'cancelacion' && !opciones.reproceso)
       await this.canceladorDePartidas.exigirSinVeto(plan.cancelacion);
     await this.dependencias.hechos.anotar(hechoDe(evento, fecha, 'pendiente'));
@@ -141,7 +151,8 @@ export class ProcesadorDeEvento {
 
   private async hacer(operador: Operador, datos: Contabilizacion): Promise<EstadoDeHecho> {
     const { evento, plan, contexto } = datos;
-    if (plan.tipo === 'partida') return this.partidas.generar(operador, { evento, plan: plan.partida, contexto });
+    if (plan.tipo === 'partida')
+      return this.partidas.generarTodas(operador, { evento, partidas: [plan.partida], contexto });
     if (plan.tipo === 'partidas')
       return this.partidas.generarTodas(operador, { evento, partidas: plan.partidas, contexto });
     return deshaceAlgo(plan) ? this.deshacer(operador, { ...datos, plan }) : 'sin_partida';

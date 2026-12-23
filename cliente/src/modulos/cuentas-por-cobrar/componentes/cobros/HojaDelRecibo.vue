@@ -11,7 +11,7 @@ import { NOMBRES_DE_ESTADO } from '../../textos-de-cobros';
 import type { ReciboDeCobro } from '../../servicios/tipos-de-cobros';
 
 /**
- * Una hoja carta del recibo de cobro. Siempre blanca con letra negra (también en modo oscuro); «ANULADO» es texto, no
+ * Una hoja carta del recibo de cobro o de pago. Siempre blanca con letra negra (también en modo oscuro); «ANULADO» es texto, no
  * color. No es un documento tributario: la leyenda es la que manda el servidor, y las retenciones van en línea aparte,
  * nunca como descuento.
  */
@@ -33,7 +33,10 @@ const linea = 'mt-8 border-t border-black pt-1 text-xs';
     <header class="flex flex-wrap items-start justify-between gap-2 border-b-2 border-black pb-2">
       <div v-if="empresa">
         <p class="text-lg font-bold">{{ empresa.nombre }}</p>
-        <p v-if="empresa.nit" class="text-sm">NIT {{ formatearNit(empresa.nit) }}</p>
+        <!-- El recibo de pago es de control: como el comprobante, no lleva el NIT del emisor. -->
+        <p v-if="empresa.nit && recibo.claseDeRecibo === 'cobro'" class="text-sm">
+          NIT {{ formatearNit(empresa.nit) }}
+        </p>
       </div>
       <p class="border-2 border-black px-3 py-1 text-sm font-bold tracking-wide">{{ rotulo }}</p>
     </header>
@@ -46,7 +49,7 @@ const linea = 'mt-8 border-t border-black pt-1 text-xs';
       {{ NOMBRES_DE_ESTADO[recibo.estado].toUpperCase() }}
     </p>
 
-    <h2 class="text-xl font-bold">Recibo de cobro No. {{ recibo.numeroImpreso ?? 's/n' }}</h2>
+    <h2 class="text-xl font-bold">{{ recibo.titulo }} No. {{ recibo.numeroImpreso ?? 's/n' }}</h2>
 
     <dl class="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
       <div>
@@ -60,6 +63,10 @@ const linea = 'mt-8 border-t border-black pt-1 text-xs';
       <div class="sm:col-span-2">
         <dt class="inline font-semibold">Forma:</dt>
         <dd class="ml-1 inline">{{ formaDeRecibirElDinero(recibo) }}</dd>
+      </div>
+      <div class="sm:col-span-2">
+        <dt class="inline font-semibold">La suma de:</dt>
+        <dd class="ml-1 inline">{{ recibo.montoEnLetras }}</dd>
       </div>
     </dl>
 
@@ -101,12 +108,23 @@ const linea = 'mt-8 border-t border-black pt-1 text-xs';
         Quedan {{ formatearMonto(recibo.saldoAFavor) }} a favor del cliente.
       </p>
     </div>
+    <p v-if="recibo.esAnticipo" class="text-sm font-bold">Anticipo</p>
     <p v-for="texto in anticipo" :key="texto" class="text-sm">{{ texto }}</p>
+    <dl v-if="recibo.saldoAnterior !== null && recibo.saldoNuevo !== null" class="text-sm">
+      <div>
+        <dt class="inline font-semibold">Saldo anterior:</dt>
+        <dd class="ml-1 inline">{{ formatearMonto(recibo.saldoAnterior) }}</dd>
+      </div>
+      <div>
+        <dt class="inline font-semibold">Saldo nuevo:</dt>
+        <dd class="ml-1 inline">{{ formatearMonto(recibo.saldoNuevo) }}</dd>
+      </div>
+    </dl>
     <p class="text-sm font-bold">{{ recibo.leyenda }}</p>
 
     <div class="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">
       <p :class="linea">Entrega (cliente)</p>
-      <p :class="linea">Recibe (empresa)</p>
+      <p :class="linea">Recibe (empresa){{ recibo.recibidoPor ? `: ${recibo.recibidoPor}` : '' }}</p>
     </div>
   </article>
 </template>

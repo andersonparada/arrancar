@@ -191,6 +191,14 @@ declare module './mediador.contratos.js' {
       datos: { fecha: string };
       respuesta: { abierta: boolean; primerDiaAbierto: string | null; definitiva: boolean } | null;
     };
+    /**
+     * Lo que la empresa decidió sobre la parte ya salida de un flete o rebaja: Inventarios lo congela en su evento. Sin
+     * Contabilidad no hay respuesta.
+     */
+    'contabilidad.politica_de_inventarios': {
+      datos: Record<string, never>;
+      respuesta: { ajusteDeLoSalido: 'segun_destino' | 'costo_de_ventas' } | null;
+    };
     /** Los saldos de cada módulo por rol y llave, a una fecha, para la apertura y las cuadraturas. */
     'contabilidad.saldos_de_auxiliares': {
       /** `diasDeAvisoDelPuente`: desde cuántos días sin recibir una compra es un pendiente (Inventarios). */

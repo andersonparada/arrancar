@@ -6,10 +6,17 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import LectorDeCodigos from '@/modulos/core/componentes/LectorDeCodigos.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import type { EstadoDeProducto } from '../composables/existencias-del-mostrador';
 import type { ProductoDelMostrador } from '../servicios/mostrador.api';
 
 /** Lo que se vende: buscador, categorías, lector de códigos y un botón grande por producto. Tocar uno lo suma al carrito. */
-defineProps<{ productos: ProductoDelMostrador[]; categorias: string[]; hayProductos: boolean; pausado: boolean }>();
+defineProps<{
+  productos: ProductoDelMostrador[];
+  categorias: string[];
+  hayProductos: boolean;
+  pausado: boolean;
+  estados: ReadonlyMap<string, EstadoDeProducto>;
+}>();
 const texto = defineModel<string>('texto', { required: true });
 const categoria = defineModel<string | null>('categoria', { required: true });
 defineEmits<{ elegir: [producto: ProductoDelMostrador]; leido: [codigo: string] }>();
@@ -69,13 +76,24 @@ const claseDeCategoria = (activa: boolean) =>
       <li v-for="producto in productos" :key="producto.id">
         <button
           type="button"
-          class="flex min-h-20 w-full flex-col justify-between rounded-xl bg-white p-3 text-left ring-1 ring-tierra-200 transition active:scale-[0.98] hover:ring-campo-500 dark:bg-tierra-800 dark:ring-tierra-700"
+          class="flex min-h-20 w-full flex-col justify-between rounded-xl bg-white p-3 text-left ring-1 ring-tierra-200 transition active:scale-[0.98] hover:ring-campo-500 aria-disabled:bg-tierra-100 aria-disabled:hover:ring-tierra-200 dark:bg-tierra-800 dark:ring-tierra-700 dark:aria-disabled:bg-tierra-900"
+          :aria-disabled="!!estados.get(producto.id)?.bloqueo || undefined"
           @click="$emit('elegir', producto)"
         >
           <span class="line-clamp-2 break-words text-sm font-medium">{{ producto.nombre }}</span>
           <span class="mt-1 text-sm font-semibold tabular-nums text-campo-800 dark:text-campo-300">{{
             formatearMonto(producto.precio)
           }}</span>
+          <span
+            v-if="estados.get(producto.id)?.bloqueo ?? estados.get(producto.id)?.nota"
+            class="mt-1 text-xs"
+            :class="
+              estados.get(producto.id)?.alerta
+                ? 'text-amber-800 dark:text-amber-300'
+                : 'text-tierra-600 dark:text-tierra-300'
+            "
+            >{{ estados.get(producto.id)?.bloqueo ?? estados.get(producto.id)?.nota }}</span
+          >
         </button>
       </li>
     </ul>

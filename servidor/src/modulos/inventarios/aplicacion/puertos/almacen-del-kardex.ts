@@ -5,6 +5,8 @@ import type {
   SaldoDelArticulo,
 } from '../../dominio/costeo/cambios-del-recorrido.js';
 import type { MovimientoDelKardex } from '../../dominio/costeo/movimientos-del-kardex.js';
+import type { DestinoDeMovimiento } from '../../dominio/costeo/destino-de-movimiento.js';
+import type { CambiosPorSalida, RepartoPorSalida } from '../../dominio/costeo/repartos-por-salida.js';
 import type { CausaDeRecalculo } from '../../dominio/costeo/recalculo.js';
 import type { TipoDeMovimientoGuardado } from '../../dominio/movimiento.js';
 
@@ -71,8 +73,17 @@ export interface AlmacenDelKardex {
   bloquearTodoElKardex(): Promise<void>;
   /** Los vigentes del artículo con sus saldos, en cualquier orden (el motor los ordena). */
   movimientosVigentes(articuloId: string): Promise<MovimientoDelKardex[]>;
-  /** De esos documentos, los que son salidas a obra o uso propio de un activo fijo (su costo ya fue al activo). */
-  documentosDeObraDeActivo(documentoIds: readonly string[]): Promise<string[]>;
+  /**
+   * A dónde fue cada movimiento, también los anulados, **de todas las bodegas** (función de la base): el costeo no puede
+   * depender de lo que ve quien lo causa. No va a ninguna respuesta.
+   */
+  destinosDeMovimientos(movimientoIds: readonly string[]): Promise<DestinoDeMovimiento[]>;
+  /** De esos documentos, los que el usuario puede ver. */
+  documentosVisibles(documentoIds: readonly string[]): Promise<string[]>;
+  /** El desglose por salida de los repartos que recibieron las entradas del artículo. */
+  repartosPorSalida(articuloId: string): Promise<RepartoPorSalida[]>;
+  repartosPorSalidaDelDocumento(documentoId: string): Promise<RepartoPorSalida[]>;
+  guardarRepartosPorSalida(cambios: CambiosPorSalida): Promise<void>;
   /** Los movimientos de un documento, también los anulados. */
   movimientosDelDocumento(documentoId: string): Promise<MovimientoDelKardex[]>;
   /** Guarda y devuelve los movimientos con su `id` y su `secuencia`, en el mismo orden. */
@@ -86,7 +97,8 @@ export interface AlmacenDelKardex {
   /** Con PEPS: borra y vuelve a crear las capas y consumos derivados del artículo. */
   reemplazarCapas(articuloId: string, derivado: DerivadoDePeps): Promise<void>;
   guardarSaldo(articuloId: string, saldo: SaldoDelArticulo): Promise<void>;
-  agregarRecalculo(recalculo: NuevoRecalculo): Promise<void>;
+  /** @returns el id del rastro. */
+  agregarRecalculo(recalculo: NuevoRecalculo): Promise<string>;
   /**
    * De esos artículos, los que tienen entradas vigentes sin documento de compra (entradas manuales: producción propia,
    * donación, aporte) con fecha dentro del período; la salida a obra lo avisa porque su costo no tiene factura (U-6).

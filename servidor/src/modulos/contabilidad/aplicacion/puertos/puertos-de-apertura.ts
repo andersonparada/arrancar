@@ -52,7 +52,8 @@ export interface ConsultasDeApertura {
   /**
    * Las partidas vigentes de hechos anteriores al inicio registrados tarde (ya con la apertura armada): las automáticas
    * cuyo hecho se anotó en la fecha del inicio, aunque la partida quedara en un mes posterior, y las reversas de ellas
-   * cuyo hecho también es anterior. Las reversas van primero. Con su hecho; bloqueadas hasta el fin de la transacción.
+   * cuyo hecho también es anterior o es quitar de uso (con cualquier fecha: la apertura nueva ya trae el activo en
+   * construcción). Las reversas van primero. Con su hecho; bloqueadas hasta el fin de la transacción.
    */
   registradasTarde(fechaDeInicio: string): Promise<RegistradaTarde[]>;
 }

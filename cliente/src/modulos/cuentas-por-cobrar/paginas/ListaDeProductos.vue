@@ -7,6 +7,7 @@ import AccionesDeIntercambio from '@/modulos/core/componentes/intercambio/Accion
 import VentanaDeImportacion from '@/modulos/core/componentes/intercambio/VentanaDeImportacion.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
+import ExistenciaEnProductos from '../componentes/productos/ExistenciaEnProductos.vue';
 import FiltroDeProductos from '../componentes/productos/FiltroDeProductos.vue';
 import { detallesDeProducto } from '../composables/productos/detalles-de-producto';
 import { usarListaDeProductos } from '../composables/productos/usar-lista-de-productos';
@@ -18,7 +19,8 @@ const PERMISOS_DE_INTERCAMBIO = {
   exportar: 'cuentas-por-cobrar.productos.exportar',
 };
 const router = useRouter();
-const { registros, visibles, cargando, filtro, hayFiltro, limpiarFiltro, intercambio } = usarListaDeProductos();
+const { registros, visibles, cargando, cargar, filtro, hayFiltro, limpiarFiltro, verPorVincular, intercambio } =
+  usarListaDeProductos();
 </script>
 
 <template>
@@ -54,6 +56,7 @@ const { registros, visibles, cargando, filtro, hayFiltro, limpiarFiltro, interca
       </BotonBase>
     </EstadoVacio>
     <template v-else>
+      <ExistenciaEnProductos :productos="registros" :recargar="cargar" @ver-por-vincular="verPorVincular" />
       <FiltroDeProductos v-model="filtro" />
       <EstadoVacio
         v-if="!visibles.length"

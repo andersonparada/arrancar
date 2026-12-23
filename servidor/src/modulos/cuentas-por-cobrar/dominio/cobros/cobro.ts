@@ -1,10 +1,14 @@
 import type { DatosDeAnticipo } from './anticipos.js';
+import type { ClaseDeRecibo } from './clases-de-recibo.js';
 import type { FormaQueSeRegistra, MedioDeCobro } from './medios-del-cobro.js';
 
 export type EstadoDeCobro = 'vigente' | 'anulado' | 'rechazado';
 
 /** Todas las formas que guarda la tabla; este paso registra las de `FormaQueSeRegistra`. */
 export type FormaDeCobro = FormaQueSeRegistra | 'cuenta_de_apertura' | 'saldo_inicial' | 'tarjeta' | 'caja';
+
+/** Las formas con que se guarda un cobro nuevo: las de oficina y el pago recibido en caja. */
+export type FormaDeCobroNuevo = FormaQueSeRegistra | 'caja';
 
 /** Un cobro a un cliente: el dinero que entregó, con su recibo numerado. Dinero en centavos. */
 export interface Cobro {
@@ -27,13 +31,21 @@ export interface Cobro {
   anticipo: DatosDeAnticipo | null;
   /** El depósito de efectivo que lo ligó; nulo si está pendiente de depositar (solo el efectivo directo). */
   depositoDeEfectivoId: string | null;
+  claseDeRecibo: ClaseDeRecibo;
+  /** Une los recibos de un mismo pago de dos clases. */
+  grupoDePagoId: string | null;
+  /** La deuda de su clase antes y después de este recibo, como foto para reimprimirlo; nula en cobros viejos. */
+  saldoAnteriorCentavos: number | null;
+  saldoNuevoCentavos: number | null;
 }
 
 /** Lo que se guarda de un cobro nuevo: todo lo anterior, con su id ya decidido y sin estado. */
 export type CobroNuevo = Omit<Cobro, 'estado' | 'numeracionId' | 'numeroImpreso' | 'forma' | 'depositoDeEfectivoId'> & {
   numeracionId: string;
   numeroImpreso: string;
-  forma: FormaQueSeRegistra;
+  forma: FormaDeCobroNuevo;
+  /** Solo un pago en caja: el movimiento del que nace. */
+  caja?: { cajaId: string; movimientoDeCajaId: string };
 };
 
 /** Lo que un cobro rebaja de un cargo. */

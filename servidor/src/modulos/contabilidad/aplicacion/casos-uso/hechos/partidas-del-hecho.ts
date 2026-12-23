@@ -13,11 +13,20 @@ export class PartidasDelHecho {
   private readonly resolutor: ResolutorDelOrigen;
 
   constructor(
-    dependencias: DependenciasDeHechos,
+    private readonly dependencias: DependenciasDeHechos,
     private readonly altaPendiente: BuscadorDeAltaPendiente,
   ) {
     this.generador = new GeneradorDePartida(dependencias);
     this.resolutor = new ResolutorDelOrigen(dependencias);
+  }
+
+  /** @throws AltaPorContabilizar si la partida solo se arma sobre una vigente y el alta aún no se contabiliza. */
+  async generar(
+    operador: Operador,
+    datos: { evento: EventoParaRegla; plan: PartidaPlanificada; contexto: ContextoDeReglas },
+  ): Promise<EstadoDeHecho> {
+    const { evento, plan, contexto } = datos;
+    return this.generarTodas(operador, { evento, partidas: [plan], contexto });
   }
 
   /** Contabilizado si quedó al menos una; todas van en el mismo punto de guardado. */
@@ -26,23 +35,21 @@ export class PartidasDelHecho {
     datos: { evento: EventoParaRegla; partidas: PartidaPlanificada[]; contexto: ContextoDeReglas },
   ): Promise<EstadoDeHecho> {
     const { evento, partidas, contexto } = datos;
-    let estado: EstadoDeHecho = 'sin_partida';
-    for (const plan of partidas) {
-      if ((await this.generar(operador, { evento, plan, contexto })) === 'contabilizado') estado = 'contabilizado';
-    }
-    return estado;
+    const planes: PartidaPlanificada[] = [];
+    for (const plan of partidas) planes.push(await this.resolutor.completar(plan, { evento, contexto }));
+    const hechas = await this.generador.generar(operador, { eventoId: evento.id, planes });
+    for (const [indice, plan] of planes.entries())
+      await this.despuesDeGenerar(plan, { ...datos, hecha: hechas[indice]! });
+    return hechas.includes(true) ? 'contabilizado' : 'sin_partida';
   }
 
-  /** @throws AltaPorContabilizar si la partida solo se arma sobre una vigente y el alta aún no se contabiliza. */
-  async generar(
-    operador: Operador,
-    datos: { evento: EventoParaRegla; plan: PartidaPlanificada; contexto: ContextoDeReglas },
-  ): Promise<EstadoDeHecho> {
-    const { evento, contexto } = datos;
-    const plan = await this.resolutor.completar(datos.plan, { evento, contexto });
-    if (await this.generador.generar(operador, { eventoId: evento.id, plan })) return 'contabilizado';
-    if (plan.soloConPartidaVigente && (await this.altaPendiente.existe(plan.origen, contexto)))
+  /** El aviso de la partida hecha; sin ella, si esperaba la partida de su origen y aún está por contabilizarse, espera. */
+  private async despuesDeGenerar(
+    plan: PartidaPlanificada,
+    { evento, contexto, hecha }: { evento: EventoParaRegla; contexto: ContextoDeReglas; hecha: boolean },
+  ): Promise<void> {
+    if (hecha && plan.aviso) await this.dependencias.hechos.ponerAviso(evento.id, plan.aviso);
+    if (!hecha && plan.soloConPartidaVigente && (await this.altaPendiente.existe(plan.origen, contexto)))
       throw new AltaPorContabilizar(evento.nombre);
-    return 'sin_partida';
   }
 }

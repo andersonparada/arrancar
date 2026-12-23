@@ -192,6 +192,27 @@ describe('RegistrarMejora: lo que se rechaza', () => {
     await expect(e.registrar(activo.id.valor, soloNota)).rejects.toBeInstanceOf(MejoraSinCostoNeto);
   });
 
+  it('una nota de crédito no se fecha antes de una mejora que suma; con la misma fecha sí (CT-ORI-e)', async () => {
+    const activo = await e.activoEnUso();
+    await e.registrar(activo.id.valor, solicitudDeMejora({ fecha: '2027-06-12' }));
+    const linea = notaDeCredito(100_000);
+    e.lineas.sembrar(linea);
+    const nota = (fecha: string) =>
+      solicitudDeMejora({
+        clase: 'costo_posterior',
+        fecha,
+        costosManuales: [],
+        lineas: [{ lineaId: linea.lineaId, montoCentavos: -100_000, claseDeCosto: null }],
+      });
+    e.publicador.publicados.length = 0;
+
+    await expect(e.registrar(activo.id.valor, nota('2027-06-10'))).rejects.toThrow(
+      'El activo tiene una mejora del 12/06/2027.',
+    );
+    expect(e.publicador.publicados).toEqual([]);
+    await expect(e.registrar(activo.id.valor, nota('2027-06-12'))).resolves.toMatchObject({ monto: '-1000.00' });
+  });
+
   it('no empieza antes del último cambio de depreciación del activo', async () => {
     const activo = await e.activoEnUso();
     await e.registrar(activo.id.valor);

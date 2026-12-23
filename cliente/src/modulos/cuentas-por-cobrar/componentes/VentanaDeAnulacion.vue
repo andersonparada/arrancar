@@ -5,7 +5,14 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { DatosDeLaAnulacion } from '../composables/usar-anulacion-de-venta';
+import {
+  llevaMercaderia,
+  mercaderiaPedida,
+  RESPUESTA_VACIA,
+  type RespuestaDeMercaderia,
+} from '../composables/mercaderia-de-anulacion';
 import type { Venta } from '../servicios/ventas.api';
+import PreguntaDeMercaderia from './PreguntaDeMercaderia.vue';
 
 /**
  * Anular una venta: resumen de lo que va a pasar, el motivo y la autorización de otra persona con su usuario y
@@ -17,17 +24,20 @@ const emit = defineEmits<{ anular: [datos: DatosDeLaAnulacion]; cerrar: [] }>();
 const motivo = ref('');
 const usuario = ref('');
 const contrasena = ref('');
+const respuesta = ref<RespuestaDeMercaderia>({ ...RESPUESTA_VACIA });
 
 watch(
   () => props.abierta,
   () => {
     motivo.value = '';
     contrasena.value = '';
+    respuesta.value = { ...RESPUESTA_VACIA };
   },
 );
 
 function anular(): void {
-  emit('anular', { motivo: motivo.value, usuario: usuario.value, contrasena: contrasena.value });
+  const mercaderia = mercaderiaPedida(props.venta, respuesta.value);
+  emit('anular', { motivo: motivo.value, usuario: usuario.value, contrasena: contrasena.value, mercaderia });
   contrasena.value = '';
 }
 </script>
@@ -49,6 +59,7 @@ function anular(): void {
         multilinea
         requerido
       />
+      <PreguntaDeMercaderia v-if="llevaMercaderia(venta)" v-model="respuesta" :venta="venta" />
       <p class="text-sm text-tierra-600 dark:text-tierra-300">
         Otra persona con permiso debe autorizarla con su usuario y contraseña. Si usted es la única con ese permiso,
         escriba los suyos.

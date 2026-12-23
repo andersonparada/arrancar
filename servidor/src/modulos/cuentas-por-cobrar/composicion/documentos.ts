@@ -21,6 +21,8 @@ import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/co
 import { DatosDelLibroDrizzle } from '../infraestructura/persistencia/datos-del-libro.drizzle.js';
 import { FuncionesDeLaCarteraDrizzle } from '../infraestructura/persistencia/funciones-de-la-cartera.drizzle.js';
 import { MovimientosDeDocumentosDrizzle } from '../infraestructura/persistencia/movimientos-de-documentos.drizzle.js';
+import { TrasladosDeDeudaDrizzle } from '../infraestructura/persistencia/traslados-de-deuda.drizzle.js';
+import { TrasladoDeLaDeuda } from '../aplicacion/apoyo/documentos/traslado-de-la-deuda.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
 import { SaldosAlCorteDrizzle } from '../infraestructura/persistencia/saldos-al-corte.drizzle.js';
 import { RepositorioDeAplicacionesDrizzle } from '../infraestructura/persistencia/repositorio-de-aplicaciones.drizzle.js';
@@ -58,7 +60,7 @@ interface PiezasDeLasOrdenes {
   auditoria: Auditoria;
 }
 
-function recibirDocumento({ guardia, documentos, consultas }: PiezasDeLasOrdenes): RecibirDocumento {
+function recibirDocumento({ guardia, documentos, consultas, auditoria }: PiezasDeLasOrdenes): RecibirDocumento {
   return new RecibirDocumento({
     guardia,
     documentos,
@@ -67,6 +69,7 @@ function recibirDocumento({ guardia, documentos, consultas }: PiezasDeLasOrdenes
     funciones: new FuncionesDeLaCarteraDrizzle(),
     saldos: new SaldosAlCorteDrizzle(),
     plazo: new PlazoPorOmisionEnConfiguracion(),
+    traslado: new TrasladoDeLaDeuda({ documentos, traslados: new TrasladosDeDeudaDrizzle(), auditoria }),
     aplicador: new AplicarAbonoRecibido({
       documentos,
       consultas,
@@ -80,7 +83,13 @@ function atenderOrdenesYAvisos(piezas: PiezasDeLasOrdenes): void {
   const { guardia, documentos, auditoria } = piezas;
   const recibir = recibirDocumento(piezas);
   const movimientos = new MovimientosDeDocumentosDrizzle();
-  const anular = new AnularPorAviso({ guardia, documentos, movimientos, auditoria });
+  const anular = new AnularPorAviso({
+    guardia,
+    documentos,
+    movimientos,
+    traslados: new TrasladosDeDeudaDrizzle(),
+    auditoria,
+  });
   const eliminar = new EliminarPorAviso({ guardia, documentos });
   const modulo = 'cuentas-por-cobrar';
   mediador.atender(modulo, 'cuentas-por-cobrar.recibir_documento', (documento, operador) =>

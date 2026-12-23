@@ -11,6 +11,7 @@ const lineasCanonicas = ({ lineas }: SolicitudDeVenta) =>
     linea.productoId,
     linea.cantidad.trim(),
     linea.descuento ? [linea.descuento.tipo, linea.descuento.valor.trim()] : null,
+    ...(linea.loteId ? [linea.loteId] : []),
   ]);
 
 const pagosCanonicos = ({ pagos }: SolicitudDeVenta) =>

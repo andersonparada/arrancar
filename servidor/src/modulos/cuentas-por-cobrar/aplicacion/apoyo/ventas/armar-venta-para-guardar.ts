@@ -3,6 +3,7 @@ import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { LineaCalculada } from '../../../dominio/calculo-de-lineas.js';
 import type { NumeroAsignado } from '../../../../core/compartido/aplicacion/correlativos.js';
 import { numeroImpreso } from '../../../dominio/numero-impreso.js';
+import type { DescargaHecha } from './descarga-de-venta.js';
 import type { LineaParaGuardar, VentaParaGuardar } from '../../puertos/puertos-de-ventas.js';
 import type { EntradaDeVenta, VentaPreparada } from './venta-preparada.js';
 
@@ -13,10 +14,16 @@ export interface DatosParaArmar {
   numeracion: { id: string; prefijo: string; asignado: NumeroAsignado };
   hashDelContenido: string;
   vendidaEn: Date;
+  /** La identifica ante Inventarios antes de guardarse. */
+  ventaId: string;
+  descarga: DescargaHecha;
 }
 
 /** Quién dio el descuento de una línea: el autorizado si pasa del tope sin permiso; si no, quien vende. */
-function descuentoDadoPor(linea: LineaCalculada, { entrada, preparada }: DatosParaArmar): string | null {
+function descuentoDadoPor(
+  linea: Omit<LineaCalculada, 'loteId'>,
+  { entrada, preparada }: DatosParaArmar,
+): string | null {
   if (linea.descuento === '0.00') return null;
   const autorizado = preparada.descuentoAutorizado;
   return linea.descuentoSobreElTope && autorizado ? autorizado.usuarioId : entrada.operador.usuarioId;
@@ -24,8 +31,10 @@ function descuentoDadoPor(linea: LineaCalculada, { entrada, preparada }: DatosPa
 
 function lineasParaGuardar(datos: DatosParaArmar): LineaParaGuardar[] {
   const ids = new Map(datos.preparada.calculo.lineas.map((linea) => [linea.orden, randomUUID()]));
-  return datos.preparada.calculo.lineas.map((linea) => ({
+  return datos.preparada.calculo.lineas.map(({ loteId: _lote, ...linea }) => ({
     ...linea,
+    estadoDeDescarga: datos.descarga.lineas.get(linea.orden)?.estado ?? 'no_aplica',
+    costoAlRegistrar: datos.descarga.lineas.get(linea.orden)?.costo ?? null,
     id: ids.get(linea.orden)!,
     lineaDeComboId: linea.ordenDelCombo === null ? null : ids.get(linea.ordenDelCombo)!,
     descuentoDadoPor: descuentoDadoPor(linea, datos),
@@ -89,7 +98,9 @@ function contextoDeLaVenta({ entrada, preparada, vendidaEn }: DatosParaArmar) {
 export function armarVentaParaGuardar(datos: DatosParaArmar): VentaParaGuardar {
   const { entrada, preparada, hashDelContenido } = datos;
   return {
-    id: randomUUID(),
+    id: datos.ventaId,
+    documentoDeInventarioId: datos.descarga.documentoId,
+    costoAlRegistrar: datos.descarga.costo,
     claveDeIdempotencia: entrada.solicitud.claveDeIdempotencia,
     hashDelContenido,
     ...contextoDeLaVenta(datos),

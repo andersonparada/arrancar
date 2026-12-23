@@ -10360,7 +10360,7 @@ _No se escala al dueño: se aplican decisiones ya tomadas y los dictámenes de l
 
 ### 37.26 PL-8g: cómo quedó programado §37.25 (2026-12-22)
 
-**Hecho:** los puntos 2 a 7 con sus pruebas, incluida la partida automática del punto 5. Migración Contabilidad 0025.
+**Hecho:** los puntos 2 a 7 con sus pruebas, incluida la partida automática del punto 5. Migración Contabilidad 0028.
 
 **Decisiones del programador (revisables):**
 

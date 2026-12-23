@@ -1,10 +1,12 @@
 import type { TipoDeInventario } from '../../dominio/tipos-de-inventario.js';
-import { and, asc, between, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, between, eq, gte, inArray, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { CambioDeMovimiento, SaldoDelArticulo } from '../../dominio/costeo/cambios-del-recorrido.js';
 import type { MovimientoDelKardex } from '../../dominio/costeo/movimientos-del-kardex.js';
 import { deCentavosEnteros, deDiezmilesimas, deMillonesimas } from '../../dominio/decimales.js';
+import type { DestinoDeMovimiento } from '../../dominio/costeo/destino-de-movimiento.js';
+import type { CambiosPorSalida, RepartoPorSalida } from '../../dominio/costeo/repartos-por-salida.js';
 import type {
   AlmacenDelKardex,
   DerivadoDePeps,
@@ -16,9 +18,15 @@ import { enTandas } from './en-tandas.js';
 import { reemplazarCapasDelArticulo } from './capas-del-kardex.js';
 import { aMovimientoDelKardex, columnasConReparto } from './movimiento-del-kardex.mapeador.js';
 import { agregarRepartosDe, sincronizarRepartosDe } from './repartos-del-kardex.js';
+import { destinosDeMovimientos } from './destinos-de-movimientos.consulta.js';
+import {
+  guardarCambiosPorSalida,
+  repartosPorSalidaDe,
+  repartosPorSalidaDelArticulo,
+} from './repartos-por-salida.consultas.js';
 import { documentos } from './documentos.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
-import { recalculos } from './recalculos.tablas.js';
+import { agregarRastroDeRecalculo } from './rastro-de-recalculo.js';
 import { saldosDeArticulos } from './saldos-de-articulos.tablas.js';
 
 const filaNueva = (m: NuevoMovimiento) => ({
@@ -86,19 +94,29 @@ export class AlmacenDelKardexDrizzle implements AlmacenDelKardex {
     return filas.map(aMovimientoDelKardex);
   }
 
-  async documentosDeObraDeActivo(documentoIds: readonly string[]): Promise<string[]> {
+  destinosDeMovimientos(movimientoIds: readonly string[]): Promise<DestinoDeMovimiento[]> {
+    return destinosDeMovimientos(movimientoIds);
+  }
+
+  async documentosVisibles(documentoIds: readonly string[]): Promise<string[]> {
     if (documentoIds.length === 0) return [];
     const filas = await transaccionEnCurso()
       .select({ id: documentos.id })
       .from(documentos)
-      .where(
-        and(
-          inArray(documentos.id, [...documentoIds]),
-          eq(documentos.destino, 'obra_de_activo_fijo'),
-          isNotNull(documentos.activoFijoId),
-        ),
-      );
+      .where(inArray(documentos.id, [...documentoIds]));
     return filas.map((fila) => fila.id);
+  }
+
+  repartosPorSalida(articuloId: string): Promise<RepartoPorSalida[]> {
+    return repartosPorSalidaDelArticulo(articuloId);
+  }
+
+  repartosPorSalidaDelDocumento(documentoId: string): Promise<RepartoPorSalida[]> {
+    return repartosPorSalidaDe(documentoId);
+  }
+
+  guardarRepartosPorSalida(cambios: CambiosPorSalida): Promise<void> {
+    return guardarCambiosPorSalida(cambios);
   }
 
   async agregarMovimientos(nuevos: readonly NuevoMovimiento[]): Promise<MovimientoDelKardex[]> {
@@ -159,21 +177,8 @@ export class AlmacenDelKardexDrizzle implements AlmacenDelKardex {
       .onConflictDoUpdate({ target: [saldosDeArticulos.empresaId, saldosDeArticulos.articuloId], set: valores });
   }
 
-  async agregarRecalculo(recalculo: NuevoRecalculo): Promise<void> {
-    await transaccionEnCurso()
-      .insert(recalculos)
-      .values({
-        empresaId: deLaTransaccion.empresa(),
-        articuloId: recalculo.articuloId,
-        desdeFecha: recalculo.desdeFecha,
-        documentoCausaId: recalculo.documentoCausaId,
-        metodoDeCosteoId: recalculo.metodoDeCosteoId ?? null,
-        causa: recalculo.causa,
-        salidasAfectadas: recalculo.salidasAfectadas,
-        diferenciaDeCosto: deCentavosEnteros(recalculo.diferenciaDeCosto),
-        repartosAfectados: recalculo.repartosAfectados ?? 0,
-        diferenciaAResultados: deCentavosEnteros(recalculo.diferenciaAResultados ?? 0n),
-      });
+  agregarRecalculo(recalculo: NuevoRecalculo): Promise<string> {
+    return agregarRastroDeRecalculo(recalculo);
   }
 
   async articulosConEntradasSinDocumento(

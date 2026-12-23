@@ -48,6 +48,7 @@ async function cobroDirecto(monto: string): Promise<string> {
     medio: 'efectivo',
     monto,
     anticipo: { naturaleza: 'bien' },
+    claseDelSaldoAFavor: 'cobro',
     autorizacionId,
   });
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);

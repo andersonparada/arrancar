@@ -16,6 +16,7 @@ import type {
   MesesCerrados,
 } from '../puertos/entorno-del-kardex.js';
 import type { ExistenciasPorBodega } from '../puertos/existencias-por-bodega.js';
+import type { PoliticaContableDeInventarios } from '../puertos/politica-contable-de-inventarios.js';
 import type { RepositorioDeDocumentos } from '../puertos/repositorio-de-documentos.js';
 import type { RepositorioDeMetodos } from '../puertos/repositorio-de-metodos.js';
 
@@ -42,4 +43,6 @@ export interface DependenciasDelKardex {
   politicasDeObra: PoliticasDeObra;
   /** Activos fijos, por el mediador: destinos de obra y mantenimiento, costo a la obra y aviso del umbral (INV-AF, AFI-9). */
   activosFijos: ActivosFijosDeInventarios;
+  /** Lo que Contabilidad decidió sobre el costo ya salido; va congelado en los eventos de costo. */
+  politicaContable: PoliticaContableDeInventarios;
 }

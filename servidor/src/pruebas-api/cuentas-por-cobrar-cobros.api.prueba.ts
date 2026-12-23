@@ -102,6 +102,13 @@ describe('anticipos', () => {
     medio: 'transferencia',
     monto: '300.00',
     cuentaBancariaId: e.cuentaBancariaId,
+    claseDelSaldoAFavor: 'cobro',
+  });
+
+  it('sin cargos ni clase se rechaza, y sin formas de venta no hay ninguna propuesta', async () => {
+    const sinClase = { ...base(), claseDelSaldoAFavor: undefined, anticipo: { naturaleza: 'bien' } };
+    expect((await e.cobrar(sinClase)).cuerpo.error.codigo).toBe('clase_del_saldo_obligatoria');
+    expect((await e.propietario.get(`${RUTA}/cobros/clase-sugerida`)).cuerpo).toEqual({ claseSugerida: null });
   });
 
   it('sin cargos pide decir si es un bien o un servicio; el de servicio lleva la fecha pactada y sus dos avisos', async () => {
@@ -158,7 +165,8 @@ describe('cobro con una nota ligada', () => {
       observaciones: null,
       conceptoId: await conceptoGeneral(e.propietario),
     });
-    const cuerpo = { forma: 'nota_ligada', medio: 'transferencia', anticipo: { naturaleza: 'bien' } };
+    const anticipo = { anticipo: { naturaleza: 'bien' }, claseDelSaldoAFavor: 'cobro' };
+    const cuerpo = { forma: 'nota_ligada', medio: 'transferencia', ...anticipo };
     expect((await e.cobrar({ ...cuerpo, movimientoId: suelta.cuerpo.id })).cuerpo.error.codigo).toBe('nota_no_ligable');
     expect((await e.cobrar({ ...cuerpo, movimientoId: crypto.randomUUID() })).cuerpo.error.codigo).toBe(
       'nota_no_ligable',

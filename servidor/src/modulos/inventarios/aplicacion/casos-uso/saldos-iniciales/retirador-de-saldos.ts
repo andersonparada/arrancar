@@ -1,10 +1,11 @@
+import type { MovimientoDelKardex } from '../../../dominio/costeo/movimientos-del-kardex.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import type { MetodoDeCosteo } from '../../../dominio/costeo/tipos.js';
 import { aDiezmilesimas } from '../../../dominio/decimales.js';
 import type { SaldoInicialDto } from '../../dto/saldo-inicial.dto.js';
-import { eventoDeRecalculo } from '../../kardex/eventos-del-kardex.js';
+import { EmisorDeCostos } from '../../kardex/emisor-de-costos.js';
 import { RecalculadorDeArticulo } from '../../kardex/recalculador-de-articulo.js';
 import type { DependenciasDeSaldosIniciales } from './dependencias-de-saldos-iniciales.js';
 
@@ -47,16 +48,19 @@ export class RetiradorDeSaldos {
     return anterior;
   }
 
-  desactivar(anterior: SaldoInicialDto): Promise<void> {
-    return this.dependencias.almacen.desactivarMovimiento(anterior.id);
+  /** @returns el movimiento que quitó, como estaba. */
+  async desactivar(anterior: SaldoInicialDto): Promise<MovimientoDelKardex[]> {
+    const movimientos = await this.dependencias.almacen.movimientosDelDocumento(anterior.documentoId);
+    await this.dependencias.almacen.desactivarMovimiento(anterior.id);
+    return movimientos.filter((movimiento) => movimiento.id === anterior.id);
   }
 
   /** Vuelve a costear el artículo del renglón con causa `saldo_inicial_corregido`. */
   async recalcular(
     operador: Operador,
-    datos: { anterior: SaldoInicialDto; metodo: MetodoDeCosteo },
+    datos: { anterior: SaldoInicialDto; metodo: MetodoDeCosteo; quitados: readonly MovimientoDelKardex[] },
   ): Promise<EventoDominio[]> {
-    const { anterior, metodo } = datos;
+    const { anterior, metodo, quitados } = datos;
     const causa = 'saldo_inicial_corregido';
     const cambios = await this.recalculador.recalcular({
       articuloId: anterior.articuloId,
@@ -64,13 +68,12 @@ export class RetiradorDeSaldos {
       causa,
       documentoCausaId: anterior.documentoId,
       movimientosNuevos: new Set(),
+      movimientosQuitados: quitados,
     });
-    const evento = eventoDeRecalculo({
-      empresaId: operador.empresaId,
-      causa,
-      documentoId: anterior.documentoId,
-      ...cambios,
-    });
+    const { documentoId } = anterior;
+    const { fecha } = (await this.dependencias.documentos.buscar(documentoId))!;
+    const emisor = new EmisorDeCostos(this.dependencias);
+    const evento = await emisor.recalculo(operador, { causa, documentoId, fecha, cambios });
     return evento ? [evento] : [];
   }
 

@@ -45,6 +45,13 @@ export class HechosEnMemoria implements RepositorioDeHechos {
     this.guardados.set(hecho.eventoId, { ...hecho, intentos: previo?.intentos ?? 1 });
   }
 
+  /** Lo que el contador debe revisar, por evento. */
+  readonly avisos = new Map<string, string>();
+
+  async ponerAviso(eventoId: string, aviso: string): Promise<void> {
+    this.avisos.set(eventoId, aviso);
+  }
+
   async volverAPendiente(eventoIds: readonly string[]): Promise<void> {
     for (const eventoId of eventoIds) {
       const previo = this.guardados.get(eventoId);
@@ -136,6 +143,16 @@ export class EventosEnMemoria implements EventosPorProcesar {
 
   async deDocumento(nombres: readonly string[], documentoId: string): Promise<EventoConEstado[]> {
     return this.conEstado(nombres, (datos) => LLAVES_DEL_DOCUMENTO.some((llave) => datos[llave] === documentoId));
+  }
+
+  async deDocumentos(nombres: readonly string[], documentoIds: readonly string[]): Promise<EventoConEstado[]> {
+    return this.conEstado(nombres, (datos) =>
+      LLAVES_DEL_DOCUMENTO.some((llave) => documentoIds.includes(datos[llave] as string)),
+    );
+  }
+
+  async porIds(ids: readonly string[]): Promise<EventoParaRegla[]> {
+    return this.eventos.filter((evento) => ids.includes(evento.id));
   }
 
   async conDato(nombres: readonly string[], dato: { llave: string; valor: string }): Promise<EventoConEstado[]> {

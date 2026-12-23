@@ -7,7 +7,9 @@ const suma = (lineas: LineaDeCobro[]): number =>
 
 /** «Ampara el pago de» una factura: el tipo, la serie y el número, y la autorización cuando la tiene. */
 export function textoDeLoQueAmpara(linea: Pick<LineaDeCobro, 'tipo' | 'documento' | 'autorizacionFel'>): string {
-  const base = `${nombreDelTipo(linea.tipo)} ${linea.documento}`;
+  // Una venta de control se cita solo por su número: nunca como factura ni con serie (§25.6).
+  const tipo = linea.tipo === 'comprobante_interno' ? 'No.' : nombreDelTipo(linea.tipo);
+  const base = `${tipo} ${linea.documento}`;
   return linea.autorizacionFel ? `${base} · autorización ${linea.autorizacionFel}` : base;
 }
 

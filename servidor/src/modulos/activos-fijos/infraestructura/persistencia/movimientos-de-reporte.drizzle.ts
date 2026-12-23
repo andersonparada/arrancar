@@ -1,11 +1,12 @@
 import { and, between, eq, isNull, notExists, sql } from 'drizzle-orm';
-import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { MovimientoDeActivo, TipoDeMovimiento } from '../../aplicacion/puertos/consultas-de-reportes.js';
 import { activos } from './activos.tablas.js';
 import { bajas } from './bajas.tablas.js';
 import { costos } from './costos.tablas.js';
 import { divisiones } from './divisiones.tablas.js';
+import { excesoDeLaMejora } from './excesos-contables.js';
 import { mejoras } from './mejoras.tablas.js';
 import { nombresDeUbicaciones } from './nombres-de-ubicaciones.js';
 import { tramos } from './tramos.tablas.js';
@@ -58,6 +59,9 @@ async function costosDelPeriodo({ desde, hasta }: Fechas): Promise<MovimientoDeA
   }));
 }
 
+const conElExceso = (detalle: string, exceso: number): string =>
+  exceso > 0 ? `${detalle} (exceso sobre el valor en libros: Q ${deCentavos(exceso)})` : detalle;
+
 async function mejorasDelPeriodo({ desde, hasta }: Fechas): Promise<MovimientoDeActivo[]> {
   const total = sql<string>`(select coalesce(sum(${costos.monto}), 0)::text from ${costos}
     where ${costos.mejoraId} = ${mejoras.id} and ${costos.estado} = 'vigente')`;
@@ -67,13 +71,15 @@ async function mejorasDelPeriodo({ desde, hasta }: Fechas): Promise<MovimientoDe
       fecha: mejoras.fecha,
       detalle: mejoras.descripcion,
       monto: total,
+      exceso: excesoDeLaMejora(),
       ...delActivo,
     })
     .from(mejoras)
     .innerJoin(activos, eq(activos.id, mejoras.activoId))
     .where(and(eq(mejoras.estado, 'vigente'), between(mejoras.fecha, desde, hasta)));
-  return filas.map(({ monto, ...fila }) => ({
+  return filas.map(({ monto, exceso, ...fila }) => ({
     ...{ ...sinCifras, ...fila, tipo: 'mejora' as const },
+    detalle: conElExceso(fila.detalle, aCentavos(exceso)),
     montoCentavos: aCentavos(monto),
   }));
 }

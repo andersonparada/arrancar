@@ -1,11 +1,12 @@
 import { and, eq, lt, lte, sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { CorteDeReporte } from '../../aplicacion/puertos/consultas-de-reportes.js';
+import type { CorteDeReporte, FechasDeCostos } from '../../aplicacion/puertos/consultas-de-reportes.js';
 import { sumarMeses } from '../../dominio/depreciacion/meses.js';
 import type { LibroDeDepreciacion } from '../../dominio/depreciacion/tramo.js';
 import { cuotas } from './cuotas.tablas.js';
 import { divisiones } from './divisiones.tablas.js';
+import { excesosContables, excesosQueCuentan } from './excesos-contables.js';
 import { saldosIniciales } from './saldos-iniciales.tablas.js';
 
 export type AcumuladaPorLibro = Record<LibroDeDepreciacion, number>;
@@ -68,16 +69,30 @@ async function sumarDivisiones(porActivo: PorActivo, cuentan: SQL): Promise<void
   }
 }
 
+/** La rebaja de la acumulada contable por las notas de crédito que cuentan (CT-ORI-e). */
+async function restarExcesos(porActivo: PorActivo, cuentan: SQL | undefined): Promise<void> {
+  for (const [activoId, exceso] of await excesosContables(cuentan))
+    sumar(porActivo, { activoId, libro: 'contable' }, -exceso);
+}
+
+interface OpcionesDeAcumulada {
+  divisionesAl?: string;
+  saldosHasta?: string;
+  /** Qué notas de crédito rebajan; por omisión, las vigentes fechadas antes del mes que sigue al período. */
+  excesos?: SQL;
+}
+
 /**
  * `acumuladaAl` (§7.6) de todos los activos al cierre del mes anterior al período: la depreciación acumulada de su saldo
  * inicial (AF-6) más la suma de sus cuotas vigentes anteriores, más las acumuladas que recibió en divisiones y menos las
  * que cedió (las divisiones con `periodo` hasta ese mes; con `divisionesAl`, las de `fecha` hasta ese día, como piden los
  * cortes; con
- * `saldosHasta`, solo los saldos iniciales cuyo corte no es posterior a esa fecha). El cierre lee de aquí; las bajas y la ficha, de `HistorialDeDepreciacionDrizzle`, con la misma regla.
+ * `saldosHasta`, solo los saldos iniciales cuyo corte no es posterior a esa fecha), menos los excesos de las notas de
+ * crédito. El cierre lee de aquí; las bajas y la ficha, de `HistorialDeDepreciacionDrizzle`, con la misma regla.
  */
 export async function acumuladasAntesDe(
   periodo: string,
-  { divisionesAl, saldosHasta }: { divisionesAl?: string; saldosHasta?: string } = {},
+  { divisionesAl, saldosHasta, excesos }: OpcionesDeAcumulada = {},
 ): Promise<Map<string, AcumuladaPorLibro>> {
   const porActivo: PorActivo = new Map();
   await sumarSaldosIniciales(porActivo, saldosHasta);
@@ -86,18 +101,26 @@ export async function acumuladasAntesDe(
     porActivo,
     divisionesAl ? lte(divisiones.fecha, divisionesAl) : lte(divisiones.periodo, periodo),
   );
+  await restarExcesos(porActivo, excesos ?? excesosQueCuentan.antesDe(sumarMeses(periodo, 1)));
   return porActivo;
 }
 
 /**
  * Las cuotas hasta el mes del corte y las divisiones con fecha hasta su último día; sin corte, todo. El corte contable (con
- * `cuotasHasta`) además no cuenta lo depreciado de una carga inicial posterior a su fecha: el mayor no la tiene.
+ * `cuotasHasta`) además no cuenta lo depreciado de una carga inicial posterior a su fecha: el mayor no la tiene. Las notas
+ * de crédito cuentan como su costo: por la fecha de la mejora y, según el asiento, también las anuladas después.
  */
-export function acumuladasAlCorte(corte: CorteDeReporte | null): Promise<Map<string, AcumuladaPorLibro>> {
-  if (!corte) return acumuladasAntesDe('9999-12-01');
+export function acumuladasAlCorte(
+  corte: CorteDeReporte | null,
+  fechas: FechasDeCostos = 'del_costo',
+): Promise<Map<string, AcumuladaPorLibro>> {
+  if (!corte) return acumuladasAntesDe('9999-12-01', { excesos: excesosQueCuentan.hoy() });
   const { periodo, cuotasHasta, ultimoDia } = corte;
+  const excesos =
+    fechas === 'del_asiento' ? excesosQueCuentan.segunElAsiento(ultimoDia) : excesosQueCuentan.alDia(ultimoDia);
   return acumuladasAntesDe(sumarMeses(cuotasHasta ?? periodo, 1), {
     divisionesAl: ultimoDia,
     saldosHasta: cuotasHasta && ultimoDia,
+    excesos,
   });
 }

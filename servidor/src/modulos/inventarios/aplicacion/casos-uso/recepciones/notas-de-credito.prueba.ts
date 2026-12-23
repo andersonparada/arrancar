@@ -46,6 +46,26 @@ describe('aviso de la nota de crédito sin la marca (C-3)', () => {
   });
 });
 
+describe('el mismo aviso en una rebaja', () => {
+  const rebajar = async (avisa: boolean, facturaEnPuente = true) => {
+    e.avisaNotaSinMarca = avisa;
+    e.factura('lf', 20_000n, { enPuente: facturaEnPuente });
+    await e.recibir([e.renglon('lf', '100', '200.00')]);
+    e.nota('ln', 'lf', 3_000n);
+    return e.rebajar('ln', '30.00');
+  };
+
+  it('avisa con la variable encendida y la factura en el puente; si no, calla', async () => {
+    const texto = AVISO_DE_NOTA_SIN_MARCA.replace('la devolución', 'la rebaja');
+
+    expect((await rebajar(true)).avisos).toEqual([texto]);
+    e = new EscenarioDeRecepciones();
+    expect((await rebajar(false)).avisos).toEqual([]);
+    e = new EscenarioDeRecepciones();
+    expect((await rebajar(true, false)).avisos).toEqual([]);
+  });
+});
+
 describe('IVA no acreditable en los renglones de los eventos', () => {
   const ivaPublicado = () =>
     e.base.publicador.publicados.flatMap((evento) =>

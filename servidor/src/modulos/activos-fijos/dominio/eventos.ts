@@ -2,12 +2,14 @@ import { EventoDominio } from '../../core/compartido/dominio/evento-dominio.js';
 import type { EventosDominio } from '../../core/eventos/bus-eventos.js';
 import '../../core/contratos/activos-fijos.contratos.js';
 import '../../core/contratos/activos-fijos-divisiones.contratos.js';
+import '../../core/contratos/activos-fijos-mejoras.contratos.js';
 
 export type DatosDeActivoCapitalizado = EventosDominio['activos-fijos.activo_capitalizado'];
 export type DatosDeActivoDividido = EventosDominio['activos-fijos.activo_dividido'];
 export type DatosDeDivisionAnulada = EventosDominio['activos-fijos.division_anulada'];
 export type DatosDeCostoAnulado = EventosDominio['activos-fijos.costo_anulado'];
 export type DatosDeMejoraCapitalizada = EventosDominio['activos-fijos.mejora_capitalizada'];
+export type DatosDeMejoraAnulada = EventosDominio['activos-fijos.mejora_anulada'];
 export type DatosDeBaseFiscalCambiada = EventosDominio['activos-fijos.base_fiscal_cambiada'];
 export type DatosDeActivoTrasladado = EventosDominio['activos-fijos.activo_trasladado'];
 export type DatosDeTrasladoAnulado = EventosDominio['activos-fijos.traslado_anulado'];
@@ -60,6 +62,15 @@ export class MejoraCapitalizada extends EventoDominio<DatosDeMejoraCapitalizada>
   readonly nombre = 'activos-fijos.mejora_capitalizada';
 
   constructor(datos: DatosDeMejoraCapitalizada) {
+    super(datos);
+  }
+}
+
+/** Se anuló una mejora o un costo posterior. Se publica tras confirmar. */
+export class MejoraAnulada extends EventoDominio<DatosDeMejoraAnulada> {
+  readonly nombre = 'activos-fijos.mejora_anulada';
+
+  constructor(datos: DatosDeMejoraAnulada) {
     super(datos);
   }
 }

@@ -3,9 +3,17 @@ import { costoUnitarioDe, proporcion, valorDe } from './escalas.js';
 import { absorberConFactor } from './absorcion.js';
 import { CostosDeSalidas } from './costos-de-salidas.js';
 import { multiplicarFactores } from './factores.js';
+import { Trayectorias, repartirPorSalida } from './trayectorias.js';
 import { consumirParaDevolucion } from './devolucion-peps.js';
 import { compararCapas, ordenarKardex } from './orden.js';
-import type { Capa, ConsumoDeCapa, MovimientoDeCosto, Recorrido, ResultadoDeMovimiento } from './tipos.js';
+import type {
+  Capa,
+  ConsumoDeCapa,
+  MovimientoDeCosto,
+  PorSalidaDelReparto,
+  Recorrido,
+  ResultadoDeMovimiento,
+} from './tipos.js';
 
 /** Saldo del artículo: suma de lo que queda en las capas. */
 export function saldoDeCapas(capas: readonly Capa[]): { cantidad: bigint; valor: bigint } {
@@ -68,10 +76,11 @@ interface PasoPeps {
   readonly costo: bigint;
   readonly consumos: ConsumoDeCapa[];
   readonly aResultados: bigint;
+  readonly porSalida?: PorSalidaDelReparto[];
 }
 
 /** Reparto: absorbe lo que queda de la capa en esta posición, `cantidad restante / cantidad inicial` (§7.5). */
-function repartir(capas: readonly Capa[], m: MovimientoDeCosto): PasoPeps {
+function repartir(capas: readonly Capa[], m: MovimientoDeCosto, trayectorias: Trayectorias): PasoPeps {
   const entradaId = m.reparto?.entradaId;
   const capa = capas.find((c) => c.id === entradaId);
   if (!capa || !m.reparto) throw new CapaNoDisponible(entradaId);
@@ -79,11 +88,12 @@ function repartir(capas: readonly Capa[], m: MovimientoDeCosto): PasoPeps {
   const factor = m.reparto.factorPrevio ? multiplicarFactores(m.reparto.factorPrevio, propio) : propio;
   const a = absorberConFactor(m.reparto.parte, factor, capa.valorRestante);
   const nuevas = capas.map((c) => (c === capa ? { ...c, valorRestante: c.valorRestante + a.absorbido } : c));
-  return { capas: nuevas, costo: a.absorbido, consumos: [], aResultados: a.aResultados };
+  const porSalida = repartirPorSalida(m.reparto.parte, trayectorias.completa(capa.id, m.reparto));
+  return { capas: nuevas, costo: a.absorbido, consumos: [], aResultados: a.aResultados, porSalida };
 }
 
-function ajustarValor(capas: readonly Capa[], m: MovimientoDeCosto): PasoPeps {
-  if (m.reparto) return repartir(capas, m);
+function ajustarValor(capas: readonly Capa[], m: MovimientoDeCosto, trayectorias: Trayectorias): PasoPeps {
+  if (m.reparto) return repartir(capas, m, trayectorias);
   return { capas: sumarValor(capas, m), costo: m.valor, consumos: [], aResultados: 0n };
 }
 
@@ -101,14 +111,30 @@ function trasladar(capas: readonly Capa[], m: MovimientoDeCosto): PasoPeps {
   return { capas: [...capas], costo, consumos: [], aResultados: 0n };
 }
 
-function aplicar(capas: readonly Capa[], m: MovimientoDeCosto, costos: CostosDeSalidas): PasoPeps {
+/** Lo que comparten los tramos de un mismo recorrido. */
+export interface MemoriaDelRecorrido {
+  readonly costos: CostosDeSalidas;
+  readonly trayectorias: Trayectorias;
+}
+
+function aplicar(capas: readonly Capa[], m: MovimientoDeCosto, memoria: MemoriaDelRecorrido): PasoPeps {
+  const { costos, trayectorias } = memoria;
   if (m.tipo === 'entrada') {
     const valor = costos.valorDe(m);
     return { capas: [...capas, capaNueva(m, valor)], costo: valor, consumos: [], aResultados: 0n };
   }
-  if (m.tipo === 'valor') return ajustarValor(capas, m);
+  if (m.tipo === 'valor') return ajustarValor(capas, m, trayectorias);
   if (m.tipo === 'salida') return sacar(capas, m);
   return trasladar(capas, m);
+}
+
+/** Anota lo que queda de cada capa de la que salió algo. */
+function anotarSalida(paso: PasoPeps, salidaId: string, trayectorias: Trayectorias): void {
+  for (const { capaId } of paso.consumos) {
+    const capa = paso.capas.find((c) => c.id === capaId)!;
+    const factor = { numerador: capa.cantidadRestante, denominador: capa.cantidadInicial };
+    trayectorias.anotar(capaId, { salidaId, factor });
+  }
 }
 
 /**
@@ -118,13 +144,14 @@ function aplicar(capas: readonly Capa[], m: MovimientoDeCosto, costos: CostosDeS
 export function recalcularPeps(
   movimientos: readonly MovimientoDeCosto[],
   inicial: readonly Capa[] = [],
-  costos: CostosDeSalidas = new CostosDeSalidas(),
+  memoria: MemoriaDelRecorrido = { costos: new CostosDeSalidas(), trayectorias: new Trayectorias() },
 ): Recorrido<Capa[]> {
   let capas: Capa[] = [...inicial];
   const resultados: ResultadoDeMovimiento[] = [];
   for (const m of ordenarKardex(movimientos)) {
-    const paso = aplicar(capas, m, costos);
-    costos.anotar(m, paso.costo);
+    const paso = aplicar(capas, m, memoria);
+    memoria.costos.anotar(m, paso.costo);
+    anotarSalida(paso, m.id, memoria.trayectorias);
     capas = paso.capas;
     const saldo = saldoDeCapas(capas);
     resultados.push({
@@ -134,6 +161,7 @@ export function recalcularPeps(
       saldoCantidad: saldo.cantidad,
       saldoValor: saldo.valor,
       consumos: paso.consumos,
+      ...(paso.porSalida ? { porSalida: paso.porSalida } : {}),
     });
   }
   return { resultados, estado: capas };

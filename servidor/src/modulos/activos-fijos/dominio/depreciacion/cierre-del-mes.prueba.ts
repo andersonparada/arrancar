@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { calcularCierre, totalesDelCierre, type ActivoParaCerrar, type CuotaDelMes } from './cierre-del-mes.js';
 import { cuotaDelTramoEnElMes, tramoQueRige } from './cuota-del-mes.js';
 import { tramosDeInicioDeUso } from './inicio-de-uso.js';
+import { abrirTramoContable } from './libro-contable.js';
 import { mesesEntre, sumarMeses } from './meses.js';
 import type { LibroDeDepreciacion, TramoGuardado } from './tramo.js';
 
@@ -191,5 +192,31 @@ describe('cierre con varios activos y tramos', () => {
     ]);
     expect(calcularCierre('2027-07-01', [activo]).excesos).toEqual([]);
     expect(calcularCierre('2027-06-01', [activo]).cuotas.filter((cuota) => cuota.libro === 'fiscal')).toEqual([]);
+  });
+});
+
+describe('nota de crédito que deja el valor en libros bajo el residual (CT-ORI-e)', () => {
+  /** Costo 100.00 con 50.00 depreciados y residual 20.00; una nota de 40.00 deja el valor en libros en 10.00. */
+  const conNota = (causa: 'costo_posterior' | 'mejora'): ActivoParaCerrar => {
+    const contable = abrirTramoContable({
+      desdePeriodo: '2027-07-01',
+      causa,
+      costoCentavos: 6_000,
+      acumuladaCentavos: 5_000,
+      valorResidualCentavos: 2_000,
+      meses: 6,
+    });
+    return pickUp({ tramos: [{ ...contable, id: 'tramo-nota' }], acumuladaCentavos: { contable: 5_000, fiscal: 0 } });
+  };
+
+  it('no hay exceso ni cuota y el cierre pide revisar el residual', () => {
+    const cierre = calcularCierre('2027-07-01', [conNota('costo_posterior')]);
+
+    expect(cierre).toEqual({ cuotas: [], excesos: [], residualPorRevisar: ['AF-0001'] });
+  });
+
+  it('solo lo avisa el mes en que abre el tramo de una nota', () => {
+    expect(calcularCierre('2027-08-01', [conNota('costo_posterior')]).residualPorRevisar).toEqual([]);
+    expect(calcularCierre('2027-07-01', [conNota('mejora')]).residualPorRevisar).toEqual([]);
   });
 });

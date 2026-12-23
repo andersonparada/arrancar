@@ -1,0 +1,120 @@
+/**
+ * Lo que el mostrador muestra de la existencia: qué se ofrece, qué no se puede sumar y por qué, y qué avisar en la
+ * venta. Solo interpreta lo que el servidor declaró (`sinExistencia`, `problema`, disponibles); la venta la decide él.
+ */
+import { formatearCantidadDeInventario } from '@/modulos/core/utilidades/formato';
+import type { ArticuloDelMostrador, ExistenciasDelMostrador, ProductoDelMostrador } from '../servicios/mostrador.api';
+import { lotesVigentes, SOLO_QUEDA_VENCIDO } from './lotes-vencidos';
+
+export interface EstadoDeProducto {
+  /** No se ofrece: la empresa no controla existencias y el producto las descarga. */
+  oculto: boolean;
+  /** Se ve, pero no se puede sumar: qué hacer para venderlo. */
+  bloqueo: string | null;
+  nota: string | null;
+  alerta: boolean;
+}
+
+export type Catalogo = ReadonlyMap<string, ProductoDelMostrador>;
+
+export interface Requisito {
+  articuloId: string;
+  /** Cuánto del artículo lleva cada unidad vendida. */
+  porUnidad: number;
+}
+
+const LIBRE: EstadoDeProducto = { oculto: false, bloqueo: null, nota: null, alerta: false };
+const bloqueado = (bloqueo: string): EstadoDeProducto => ({ ...LIBRE, bloqueo, alerta: true });
+
+export const catalogoDe = (productos: readonly ProductoDelMostrador[]): Catalogo =>
+  new Map(productos.map((producto) => [producto.id, producto]));
+
+/** El producto y, si es combo, sus componentes. */
+function partesDe(producto: ProductoDelMostrador, catalogo: Catalogo) {
+  const componentes = producto.componentes.flatMap(({ productoId, cantidad }) => {
+    const parte = catalogo.get(productoId);
+    return parte ? [{ producto: parte, porUnidad: Number(cantidad) }] : [];
+  });
+  return [{ producto, porUnidad: 1 }, ...componentes];
+}
+
+/** Los artículos que salen de la bodega al vender una unidad. */
+export const requisitosDe = (producto: ProductoDelMostrador, catalogo: Catalogo): Requisito[] =>
+  partesDe(producto, catalogo).flatMap(({ producto: parte, porUnidad }) =>
+    parte.descarga === 'existencia' && parte.articuloId ? [{ articuloId: parte.articuloId, porUnidad }] : [],
+  );
+
+export const articuloDe = (existencias: ExistenciasDelMostrador, articuloId: string): ArticuloDelMostrador | null =>
+  existencias.articulos.find((articulo) => articulo.articuloId === articuloId) ?? null;
+
+/** Lo que se puede vender de un artículo: en los que llevan lotes, lo vencido no cuenta. */
+export function hayDe(existencias: ExistenciasDelMostrador, articuloId: string): number {
+  const articulo = articuloDe(existencias, articuloId);
+  if (!articulo?.manejaLotes) return Number(articulo?.disponible ?? 0);
+  const vigentes = lotesVigentes(articulo.lotes, existencias.hoy);
+  const suma = vigentes.reduce((total, lote) => total + Number(lote.disponible), 0);
+  return Math.round(suma * 10_000) / 10_000;
+}
+
+const PROBLEMAS = {
+  caja_sin_bodega: 'La caja no tiene bodega.',
+  usuario_sin_bodega_de_la_caja: 'No tiene acceso a la bodega de la caja.',
+};
+
+function bloqueoPorLotes(
+  producto: ProductoDelMostrador,
+  requisitos: Requisito[],
+  existencias: ExistenciasDelMostrador,
+): string | null {
+  const conLotes = requisitos.map((r) => articuloDe(existencias, r.articuloId)).filter((a) => a?.manejaLotes);
+  if (conLotes.length === 0) return null;
+  if (producto.tipo === 'combo') return 'Lleva artículos con lotes: véndalos por separado, no en combo.';
+  const { lotes } = conLotes[0]!;
+  if (lotes.length === 0) return 'No hay lotes con existencia.';
+  return lotesVigentes(lotes, existencias.hoy).length === 0 ? SOLO_QUEDA_VENCIDO : null;
+}
+
+/** «12 lb disponibles», o para un combo cuántos combos alcanzan. */
+function estadoPorExistencia(
+  producto: ProductoDelMostrador,
+  requisitos: Requisito[],
+  existencias: ExistenciasDelMostrador,
+): EstadoDeProducto {
+  const alcanza = Math.min(...requisitos.map((r) => hayDe(existencias, r.articuloId) / r.porUnidad));
+  if (alcanza <= 0 || (producto.tipo === 'combo' && alcanza < 1)) {
+    if (existencias.sinExistencia === 'bloquear') return bloqueado('Sin existencia.');
+    return { ...LIBRE, nota: 'Sin existencia: quedará por descargar', alerta: true };
+  }
+  if (producto.tipo === 'combo') return { ...LIBRE, nota: `Alcanza para ${Math.floor(alcanza)}` };
+  const unidad = articuloDe(existencias, requisitos[0]!.articuloId)?.unidad;
+  return { ...LIBRE, nota: `Hay ${formatearCantidadDeInventario(alcanza, unidad)}` };
+}
+
+function estadoConControl(
+  producto: ProductoDelMostrador,
+  catalogo: Catalogo,
+  existencias: ExistenciasDelMostrador,
+): EstadoDeProducto {
+  const partes = partesDe(producto, catalogo).map((parte) => parte.producto);
+  if (partes.some((parte) => parte.tipo === 'bien_sin_existencia')) {
+    return bloqueado('Vincúlelo a un artículo en Productos para venderlo.');
+  }
+  if (partes.some((parte) => parte.descarga === 'receta')) return bloqueado('Todavía no se puede vender por receta.');
+  const requisitos = requisitosDe(producto, catalogo);
+  if (requisitos.length === 0) return LIBRE;
+  if (existencias.problema) return bloqueado(PROBLEMAS[existencias.problema]);
+  const porLotes = bloqueoPorLotes(producto, requisitos, existencias);
+  return porLotes ? bloqueado(porLotes) : estadoPorExistencia(producto, requisitos, existencias);
+}
+
+/** Cómo se ofrece un producto; sin datos de existencia todavía, se ofrece tal cual y el servidor decide. */
+export function estadoDeProducto(
+  producto: ProductoDelMostrador,
+  catalogo: Catalogo,
+  existencias: ExistenciasDelMostrador | null,
+): EstadoDeProducto {
+  if (!existencias) return LIBRE;
+  if (existencias.controlaExistencias) return estadoConControl(producto, catalogo, existencias);
+  const descarga = partesDe(producto, catalogo).some((parte) => parte.producto.descarga !== 'ninguna');
+  return descarga ? { ...LIBRE, oculto: true } : LIBRE;
+}

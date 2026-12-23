@@ -72,7 +72,7 @@ export class Enlace extends Entidad<EnlaceId> {
     Enlace.exigirLlaveCoherente(definicion, llave);
     if (!cuenta.esDeDetalle) throw new CuentaNoEsDeDetalle('Solo una cuenta de detalle se enlaza a un rol.');
     if (!cuenta.activo) throw new CuentaInactiva();
-    Enlace.exigirIngresoSiAplica(definicion, cuenta);
+    Enlace.exigirIngresoSiAplica(definicion, { llave, cuenta });
     Enlace.exigirRubroSiAplica(definicion, { llave, cuenta });
   }
 
@@ -84,11 +84,10 @@ export class Enlace extends Entidad<EnlaceId> {
   }
 
   /** Un rol que solo recibe ingresos no se enlaza a una cuenta de balance ni de naturaleza deudora. */
-  private static exigirIngresoSiAplica(definicion: DefinicionDeRol, cuenta: Cuenta): void {
-    if (definicion.soloIngresos && !cuenta.esDeIngreso)
-      throw new EnlaceInvalido(
-        `El rol «${definicion.nombre}» solo admite una cuenta de ingresos (de resultados y acreedora).`,
-      );
+  private static exigirIngresoSiAplica(definicion: DefinicionDeRol, datos: Omit<DatosDeEnlace, 'rol'>): void {
+    const { nombre, soloIngresos } = Enlace.cuentasDe(definicion, datos.llave);
+    if (soloIngresos && !datos.cuenta.esDeIngreso)
+      throw new EnlaceInvalido(`El rol ${nombre} solo admite una cuenta de ingresos (de resultados y acreedora).`);
   }
 
   /** Las de la llave, si las tiene propias; si no, las del rol. */
@@ -106,8 +105,9 @@ export class Enlace extends Entidad<EnlaceId> {
   private static cuentasDe(definicion: DefinicionDeRol, llave: DatosDeEnlace['llave']) {
     const propias = llave ? definicion.cuentasPorLlave?.[llave.id] : undefined;
     const nombre = `«${definicion.nombre}»`;
-    if (!propias) return { nombre, soloRubros: definicion.soloRubros, sinIngresos: false };
-    return { ...propias, nombre: `${nombre} para «${llave!.nombre}»` };
+    const { soloRubros, sinIngresos, soloIngresos } = definicion;
+    if (!propias) return { nombre, soloRubros, sinIngresos, soloIngresos };
+    return { soloIngresos, ...propias, nombre: `${nombre} para «${llave!.nombre}»` };
   }
 
   private static esCuentaDeIngresos({ esDeIngreso, rubro }: Cuenta): boolean {

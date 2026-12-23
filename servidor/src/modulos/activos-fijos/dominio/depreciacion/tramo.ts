@@ -26,7 +26,7 @@ export interface TramoCalculado {
   porcentaje: string | null;
   baseDelPorcentajeCentavos: number | null;
   cuotaMensualCentavos: number;
-  /** Lo que una nota de crédito bajó por debajo del residual (contable) o de lo ya depreciado (fiscal), §7.4. */
+  /** Lo que una nota de crédito bajó el costo por debajo de lo ya depreciado en ese libro (§7.4). */
   excesoDeNotaDeCreditoCentavos: number;
 }
 

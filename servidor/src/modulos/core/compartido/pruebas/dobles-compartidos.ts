@@ -80,9 +80,13 @@ export class CorrelativosEnMemoria implements Correlativos {
 
   constructor(private readonly reiniciaCadaAnio = false) {}
 
-  async siguiente(clave: string, fecha: string): Promise<NumeroAsignado> {
+  siguiente(clave: string, fecha: string): Promise<NumeroAsignado> {
+    return this.reservar(clave, fecha, 1);
+  }
+
+  async reservar(clave: string, fecha: string, cantidad: number): Promise<NumeroAsignado> {
     const { numero, anio } = await this.proximo(clave, fecha);
-    this.contadores.set(`${clave}|${anio}`, numero);
+    this.contadores.set(`${clave}|${anio}`, numero + cantidad - 1);
     return { numero, anio };
   }
 

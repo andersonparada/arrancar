@@ -2,14 +2,14 @@ import { ReglaDeNegocioInfringida } from '../dominio/errores.js';
 
 /**
  * SQLSTATE con el que los disparadores que protegen el origen contable rechazan un cambio (CT-ORI): el mensaje es el
- * código del error y el detalle, cuando el rechazo es de un mes, `mm/aaaa`.
+ * código del error y el detalle, cuando el rechazo es de un mes, `mm/aaaa`, y cuando es de un hecho de un día, `dd/mm/aaaa`.
  */
 export const PROTECCION_DEL_ORIGEN = 'AR011';
 
 const SI_ESTA_APAGADO = '(si el módulo está apagado, pida activarlo al administrador de su cuenta).';
 const SALIDA = `Anule primero la asignación en Cultivos ${SI_ESTA_APAGADO}`;
 
-const MENSAJES: Readonly<Record<string, (mes: string) => string>> = {
+const MENSAJES: Readonly<Record<string, (detalle: string) => string>> = {
   documento_con_asignaciones: () => `Este documento tiene un costo asignado a un cultivo. ${SALIDA}`,
   movimiento_con_asignaciones: () => `Este movimiento tiene un costo asignado a un cultivo. ${SALIDA}`,
   linea_con_asignaciones: () => `Esta línea tiene un costo asignado a un cultivo. ${SALIDA}`,
@@ -25,15 +25,28 @@ const MENSAJES: Readonly<Record<string, (mes: string) => string>> = {
     `La depreciación de ${mes} es anterior al inicio de la contabilidad y la apertura ya se armó, por eso el mes no ` +
     'se puede reabrir. Pida al contador que revise si la apertura la incluye. Si falta o hay una diferencia, la ' +
     'corrige con una partida de ajuste en el período abierto.',
+  movimiento_incluido_en_la_apertura: (dia) =>
+    `La apertura de la contabilidad ya incluye este movimiento del ${dia}, por eso no se puede deshacer. Para ` +
+    'corregirlo, con el módulo Contabilidad activo, reabra la carga inicial, corrija el activo en Activos fijos y ' +
+    'vuelva a cerrar la carga. Si el mes de la apertura ya está cerrado en Contabilidad, consulte al contador cómo ' +
+    'corregirlo en el período abierto.',
+  alta_incluida_en_la_apertura: (dia) =>
+    `La apertura de la contabilidad ya incluye este activo del ${dia}, por eso no se puede deshacer su registro. Para ` +
+    'corregirlo, con el módulo Contabilidad activo, reabra la carga inicial, corríjalo en el módulo que lo registró y ' +
+    'vuelva a cerrar la carga. Si el mes de la apertura ya está cerrado en Contabilidad, consulte al contador cómo ' +
+    'corregirlo en el período abierto.',
+  movimiento_en_la_apertura: (dia) =>
+    `Este movimiento del ${dia} es anterior al inicio de la contabilidad y la apertura ya se armó, por eso no se ` +
+    'puede deshacer. Consulte al contador cómo corregirlo.',
 };
 
 /** Un disparador de la base rechazó anular, cambiar o reabrir algo de lo que depende otro dato. No trae montos. */
 export class OrigenProtegido extends ReglaDeNegocioInfringida {
   readonly codigo: string;
 
-  constructor(codigo: string, mes = '') {
+  constructor(codigo: string, detalle = '') {
     const mensaje = Object.hasOwn(MENSAJES, codigo) ? MENSAJES[codigo] : undefined;
-    super(mensaje ? mensaje(mes) : 'Otro dato del sistema depende de este y no se puede cambiar.');
+    super(mensaje ? mensaje(detalle) : 'Otro dato del sistema depende de este y no se puede cambiar.');
     this.codigo = mensaje ? codigo : 'origen_protegido';
   }
 }

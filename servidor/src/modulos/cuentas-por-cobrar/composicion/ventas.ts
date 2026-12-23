@@ -3,11 +3,15 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import { PoliticaDeReinicioAnualEnConfiguracion } from '../../core/compartido/infraestructura/politica-de-reinicio-anual.configuracion.js';
 import { AnularVenta } from '../aplicacion/casos-uso/ventas/anular-venta.js';
 import type { DependenciasDeVentas } from '../aplicacion/apoyo/ventas/dependencias-de-ventas.js';
+import { ObtenerExistenciasDelMostrador } from '../aplicacion/casos-uso/ventas/obtener-existencias-del-mostrador.js';
+import { ControlDeExistenciasDrizzle } from '../infraestructura/persistencia/control-de-existencias.drizzle.js';
 import { ObtenerVenta } from '../aplicacion/casos-uso/ventas/obtener-venta.js';
 import { RegistrarVenta } from '../aplicacion/casos-uso/ventas/registrar-venta.js';
 import { VentasControlador } from '../http/ventas.controlador.js';
 import { rutasVentas } from '../http/ventas.rutas.js';
 import { AvisosDeVentaEnMediador } from '../infraestructura/avisos-de-venta-en-mediador.js';
+import { OrdenesDeVentaEnMediador } from '../infraestructura/ordenes-de-venta-en-mediador.js';
+import { LecturasDeInventariosDrizzle } from '../infraestructura/persistencia/lecturas-de-inventarios.drizzle.js';
 import { ControlesEnConfiguracion } from '../infraestructura/controles-en-configuracion.js';
 import { AutorizacionesDeCajaDrizzle } from '../infraestructura/persistencia/autorizaciones-de-caja.drizzle.js';
 import { ConsultasDeVentasDrizzle } from '../infraestructura/persistencia/consultas-de-ventas.drizzle.js';
@@ -19,6 +23,12 @@ import { RepositorioDeCajasDrizzle } from '../infraestructura/persistencia/repos
 import { RepositorioDeVentasDrizzle } from '../infraestructura/persistencia/repositorio-de-ventas.drizzle.js';
 import { RepositorioFormasDrizzle } from '../infraestructura/persistencia/repositorio-formas.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
+
+const dependenciasHaciaOtrosModulos = () => ({
+  avisos: new AvisosDeVentaEnMediador(),
+  ordenes: new OrdenesDeVentaEnMediador(dependenciasCompartidas().unidadDeTrabajo),
+  inventarios: new LecturasDeInventariosDrizzle(),
+});
 
 function dependenciasDeVentas(): DependenciasDeVentas {
   const guardia = guardiaDeFunciones();
@@ -42,7 +52,7 @@ function dependenciasDeVentas(): DependenciasDeVentas {
     autorizaciones: new AutorizacionesDeCajaDrizzle(),
     autorizantes: new ConsultasDeAutorizantesDrizzle(),
     accesos: new ConsultasDeAccesosACajasDrizzle(),
-    avisos: new AvisosDeVentaEnMediador(),
+    ...dependenciasHaciaOtrosModulos(),
   };
 }
 
@@ -53,6 +63,7 @@ export function rutasDeVentas() {
     registrar: new RegistrarVenta(dependencias),
     anular: new AnularVenta(dependencias),
     obtener: new ObtenerVenta(dependencias),
+    existencias: new ObtenerExistenciasDelMostrador({ ...dependencias, control: new ControlDeExistenciasDrizzle() }),
   };
   return rutasVentas(new VentasControlador(casos));
 }

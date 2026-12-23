@@ -1,6 +1,12 @@
 import { and, asc, desc, eq, lt, sql, type SQL } from 'drizzle-orm';
+import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { RepositorioTramos, TramosDeCambio, TramosNuevos } from '../../aplicacion/puertos/repositorio-tramos.js';
+import type {
+  ExcesosDeMejora,
+  RepositorioTramos,
+  TramosDeCambio,
+  TramosNuevos,
+} from '../../aplicacion/puertos/repositorio-tramos.js';
 import type { TramoCalculado, TramoGuardado } from '../../dominio/depreciacion/tramo.js';
 import { cuotas } from './cuotas.tablas.js';
 import { divisiones } from './divisiones.tablas.js';
@@ -62,6 +68,15 @@ export class RepositorioTramosDrizzle implements RepositorioTramos {
 
   async anularDeMejora(mejoraId: string): Promise<void> {
     await this.apagarYReponer(eq(tramos.mejoraId, mejoraId));
+  }
+
+  async excesosDeMejora(mejoraId: string): Promise<ExcesosDeMejora> {
+    const filas = await transaccionEnCurso()
+      .select({ libro: tramos.libro, exceso: tramos.excesoDeNotaDeCredito })
+      .from(tramos)
+      .where(eq(tramos.mejoraId, mejoraId));
+    const de = (libro: TramoCalculado['libro']) => aCentavos(filas.find((fila) => fila.libro === libro)?.exceso ?? '0');
+    return { contableCentavos: de('contable'), fiscalCentavos: de('fiscal') };
   }
 
   async anularDeDivision(divisionId: string): Promise<void> {

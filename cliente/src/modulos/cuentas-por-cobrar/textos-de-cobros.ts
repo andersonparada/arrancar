@@ -13,7 +13,7 @@ export const VENTANAS_DE_COBROS = {
   nuevo: 'Cobrar',
   descripcionDelNuevo: 'Registre lo que un cliente pagó: elija a quién, qué facturas cubre y cómo lo recibió.',
   ficha: 'Cobro',
-  recibo: 'Recibo de cobro',
+  recibo: 'Recibo',
 } as const;
 
 export const NOMBRES_DE_FORMA: Record<FormaDeCobroGuardado, string> = {
@@ -65,6 +65,7 @@ export const NOMBRES_DE_TIPO_DE_DOCUMENTO: Record<string, string> = {
   NABN: 'Nota de abono',
   RECI: 'Recibo',
   SALDO_INICIAL: 'Saldo inicial',
+  comprobante_interno: 'Comprobante de venta',
 };
 
 export const NOMBRES_DE_NATURALEZA = { bien: 'Un bien', servicio: 'Un servicio' } as const;

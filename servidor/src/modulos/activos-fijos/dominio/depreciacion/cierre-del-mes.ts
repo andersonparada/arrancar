@@ -37,7 +37,7 @@ export interface CuotaDelMes {
   ocioso: boolean;
 }
 
-/** Lo que una nota de crédito bajó por debajo del residual (contable) o de lo ya depreciado (fiscal) en un tramo que abre el mes. */
+/** Lo que una nota de crédito bajó el costo por debajo de lo ya depreciado en un tramo que abre el mes. */
 export interface ExcesoDelMes {
   activoId: string;
   codigo: string;
@@ -48,6 +48,8 @@ export interface ExcesoDelMes {
 export interface CierreCalculado {
   cuotas: CuotaDelMes[];
   excesos: ExcesoDelMes[];
+  /** Códigos de los activos que una nota de crédito dejó este mes con valor en libros igual o menor que su residual. */
+  residualPorRevisar: string[];
 }
 
 /** El tramo que rige el mes en el libro y lo que da de cuota; `null` si el libro todavía no tiene tramo. */
@@ -75,25 +77,29 @@ function cuotaDe(
   } satisfies CuotaDelMes;
 }
 
+/** Lo que hay que avisar de un tramo que abre el mes: su exceso y, en el contable, un residual que ya no se alcanza. */
+function anotarNotaDeCredito(resultado: CierreCalculado, activo: ActivoParaCerrar, tramo: TramoGuardado): void {
+  const { activoId, codigo } = activo;
+  const { libro, causa, porDepreciarCentavos, valorResidualCentavos } = tramo;
+  const montoCentavos = tramo.excesoDeNotaDeCreditoCentavos;
+  if (montoCentavos > 0) resultado.excesos.push({ activoId, codigo, libro, montoCentavos });
+  const sinNadaPorDepreciar = causa === 'costo_posterior' && valorResidualCentavos > 0 && porDepreciarCentavos === 0;
+  if (libro === 'contable' && sinNadaPorDepreciar) resultado.residualPorRevisar.push(codigo);
+}
+
 /**
  * Calcula las cuotas del mes de cada activo y libro (§6.9): el tramo que rige el mes da la cuota (§7); una cuota en cero
  * (tramo agotado) no se guarda. La acumulada avanza igual para el activo ocioso (V-4). Puro: no toca la base y da lo
  * mismo cada vez que se repite.
  */
 export function calcularCierre(periodo: string, activos: readonly ActivoParaCerrar[]): CierreCalculado {
-  const resultado: CierreCalculado = { cuotas: [], excesos: [] };
+  const resultado: CierreCalculado = { cuotas: [], excesos: [], residualPorRevisar: [] };
   for (const activo of activos) {
     for (const libro of LIBROS) {
       const calculo = calculoDelLibro(activo, libro, periodo);
       if (!calculo) continue;
       const { tramo, montoCentavos } = calculo;
-      if (tramo.desdePeriodo === periodo && tramo.excesoDeNotaDeCreditoCentavos > 0)
-        resultado.excesos.push({
-          activoId: activo.activoId,
-          codigo: activo.codigo,
-          libro,
-          montoCentavos: tramo.excesoDeNotaDeCreditoCentavos,
-        });
+      if (tramo.desdePeriodo === periodo) anotarNotaDeCredito(resultado, activo, tramo);
       if (montoCentavos > 0) resultado.cuotas.push(cuotaDe(activo, libro, calculo));
     }
   }

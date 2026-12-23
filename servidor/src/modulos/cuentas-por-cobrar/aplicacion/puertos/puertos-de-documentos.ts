@@ -15,6 +15,8 @@ export interface DocumentoNuevo {
   /** `null` en un abono, que no vence. */
   vencimiento: string | null;
   totalCentavos: number;
+  /** El vencimiento es el de los comprobantes que sustituye y puede ser anterior a la emisión (§6.4). */
+  heredaVencimiento?: boolean;
 }
 
 /** La factura del sistema anterior que cita una nota. */
@@ -58,6 +60,30 @@ export interface MovimientosDeDocumentos {
   tieneMovimientosVigentes(documento: Pick<DocumentoPorCobrar, 'id' | 'clase'>): Promise<boolean>;
   /** Un abono que se anula suelta sus aplicaciones: los cargos vuelven a deber. Devuelve cuántas soltó. */
   soltarAplicacionesDelAbono(abonoId: string): Promise<number>;
+}
+
+/** Un ajuste de diferencia menor como estaba antes de pasar a la factura (§24.8-G); el dinero como texto. */
+export interface AjustePorTrasladar {
+  id: string;
+  documentoId: string;
+  monto: string;
+  fecha: string;
+  causa: string;
+  motivo: string;
+  cobroId: string | null;
+  estado: string;
+}
+
+/** Lo que mueve la deuda de unos comprobantes de control a la factura que los regulariza (§6.4). */
+export interface TrasladosDeDeuda {
+  /** Si alguno de los cargos tiene un castigo vigente. */
+  tienenCastigos(cargoIds: readonly string[]): Promise<boolean>;
+  /** Los ajustes de saldo vigentes de esos cargos, bloqueados. */
+  ajustesVigentes(cargoIds: readonly string[]): Promise<AjustePorTrasladar[]>;
+  /** Las aplicaciones y los ajustes vigentes pasan al destino con su fecha y los cargos quedan `sustituido`. */
+  trasladar(traslado: { cargoIds: readonly string[]; destinoId: string; sustituidoEl: string }): Promise<void>;
+  /** Si el documento reemplazó a otros cargos. */
+  sustituyeCargos(documentoId: string): Promise<boolean>;
 }
 
 /** El interruptor de la cartera de la empresa activa (`funciones_de_empresa`). */

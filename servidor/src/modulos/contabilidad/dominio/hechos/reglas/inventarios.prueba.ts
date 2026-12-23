@@ -7,6 +7,7 @@ const contexto: ContextoDeReglas = {
   aperturaArmadaEn: null,
   ejerciciosCerrados: new Set(),
   comisionesConFactura: 'por_libro_de_compras',
+  ajusteDeLoSalido: 'segun_destino',
 };
 
 const COMUNES = { empresaId: 'e', documentoId: 'd', numero: 7, fecha: '2026-03-01', clase: 'x', bodegaId: 'b' };
@@ -24,7 +25,8 @@ const planDe = (nombre: string, datos: object, version = 2): PlanDeHecho => {
 };
 
 const partidaDe = (plan: PlanDeHecho) => {
-  if (plan.tipo !== 'partida' && plan.tipo !== 'en_espera') throw new Error(`Sin partida: ${plan.tipo}`);
+  if (plan.tipo === 'en_espera') return plan.partidas[0]!;
+  if (plan.tipo !== 'partida') throw new Error(`Sin partida: ${plan.tipo}`);
   return plan.partida;
 };
 

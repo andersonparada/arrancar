@@ -8,6 +8,7 @@ const contexto = (comisionesConFactura: ContextoDeReglas['comisionesConFactura']
   aperturaArmadaEn: null,
   ejerciciosCerrados: new Set(),
   comisionesConFactura,
+  ajusteDeLoSalido: 'segun_destino',
 });
 
 const concepto = (admiteFactura: boolean) => ({

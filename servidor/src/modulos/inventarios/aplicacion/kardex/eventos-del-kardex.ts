@@ -2,7 +2,6 @@ import type { MovimientoDelKardex } from '../../dominio/costeo/movimientos-del-k
 import { deDiezmilesimas } from '../../dominio/decimales.js';
 import { ivaNoAcreditableDelTramo } from '../../dominio/linea-de-compra.js';
 import {
-  CostoRecalculado,
   DocumentoDeInventarioAnulado,
   EntradaRegistrada,
   SalidaEspecialRegistrada,
@@ -11,7 +10,6 @@ import {
 } from '../../dominio/eventos.js';
 import type { ArticuloParaMovimiento } from '../puertos/catalogos-del-kardex.js';
 import type { DocumentoGuardado } from '../puertos/repositorio-de-documentos.js';
-import type { DiferenciaDeRepartoGuardado, DiferenciaDeSalida } from './recalculador-de-articulo.js';
 
 export interface DatosParaEventos {
   empresaId: string;
@@ -43,6 +41,9 @@ function ivaDelRenglon(linea: LineaEnElPuente, tramo: { desde: bigint; monto: bi
   return Number(ivaNoAcreditableDelTramo({ costoCentavos, ivaNoAcreditableCentavos }, tramo));
 }
 
+/** Lo que un renglón carga o abona: en un reparto, toda su parte (lo absorbido más lo que fue a resultados). */
+const montoDeLaLinea = (m: MovimientoDelKardex): bigint => magnitud(m.parteDeReparto ?? m.costoTotal);
+
 /** Lo que cada renglón dice de su línea del libro; el IVA no acreditable se acumula entre renglones de una línea. */
 function datosDeLasLineas({ movimientos, lineasDeCompra }: DatosParaEventos) {
   const aplicado = new Map<string, bigint>();
@@ -51,7 +52,7 @@ function datosDeLasLineas({ movimientos, lineasDeCompra }: DatosParaEventos) {
     const linea = lineasDeCompra?.get(id);
     if (!linea) return SIN_LINEA;
     const desde = aplicado.get(id) ?? linea.aplicadoCentavos ?? 0n;
-    const monto = magnitud(movimiento.costoTotal);
+    const monto = montoDeLaLinea(movimiento);
     aplicado.set(id, desde + monto);
     return {
       lineaEnPuente: linea.enPuente ?? null,
@@ -156,28 +157,4 @@ export function eventoDeAnulacion(empresaId: string, documento: DocumentoGuardad
     moduloDeOrigen,
     destino,
   });
-}
-
-/** El evento de un recálculo, solo si alguna salida cambió de costo o algún reparto de absorbido. */
-export function eventoDeRecalculo(datos: {
-  empresaId: string;
-  causa: string;
-  documentoId: string | null;
-  diferencias: readonly DiferenciaDeSalida[];
-  repartos?: readonly DiferenciaDeRepartoGuardado[];
-}): CostoRecalculado | null {
-  const { empresaId, causa, documentoId, diferencias, repartos = [] } = datos;
-  if (diferencias.length === 0 && repartos.length === 0) return null;
-  const resumidas = diferencias.map(({ movimientoId, documentoId: deLaSalida, diferenciaCentavos }) => ({
-    movimientoId,
-    documentoId: deLaSalida,
-    diferenciaCentavos,
-  }));
-  const deRepartos = repartos.map(({ documentoId: deLaRebaja, ...reparto }) => ({
-    documentoId: deLaRebaja,
-    movimientoDeEntradaId: reparto.movimientoDeEntradaId,
-    diferenciaAbsorbidoCentavos: reparto.diferenciaAbsorbidoCentavos,
-    diferenciaAResultadosCentavos: reparto.diferenciaAResultadosCentavos,
-  }));
-  return new CostoRecalculado({ empresaId, causa, documentoId, diferencias: resumidas, repartos: deRepartos });
 }

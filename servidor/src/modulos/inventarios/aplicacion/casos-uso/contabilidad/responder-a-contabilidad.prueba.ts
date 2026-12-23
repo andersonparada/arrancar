@@ -64,7 +64,7 @@ describe('saldos de Inventarios para Contabilidad', () => {
   it('avisa las compras sin recibir desde los días configurados', async () => {
     const { pendientes } = await responder(true);
 
-    expect(cortes.at(-1)).toEqual({ alCorte: '2026-03-31', emitidasHasta: '2026-03-21' });
+    expect(cortes.at(-1)).toEqual({ alCorte: '2026-03-31', emitidasHasta: '2026-03-20' });
     expect(pendientes).toEqual(['Compras sin recibir por más de 10 días: 2, la más antigua del 05/01/2026.']);
   });
 

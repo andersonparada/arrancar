@@ -53,7 +53,10 @@ export const ROLES_DE_INVENTARIOS = {
     llaveObligatoria: true,
     cuentasPorLlave: CUENTAS_POR_CAUSA,
   }),
-  consumo_sin_concepto: rol('Consumo interno sin concepto de gasto', INVENTARIOS, { soloRubros: DE_RESULTADOS }),
+  consumo_sin_concepto: rol('Consumo interno sin concepto de gasto', INVENTARIOS, {
+    soloRubros: DE_RESULTADOS,
+    sinIngresos: true,
+  }),
   retiros_del_propietario: rol('Retiros del propietario o de los socios', INVENTARIOS, {
     soloRubros: [
       'capital',
@@ -66,19 +69,24 @@ export const ROLES_DE_INVENTARIOS = {
   donaciones_y_muestras: rol('Donaciones y muestras', INVENTARIOS, {
     llave: 'Causa de la salida',
     soloRubros: DE_RESULTADOS,
+    sinIngresos: true,
   }),
   faltantes_de_inventario: rol('Faltantes de inventario', INVENTARIOS, {
     llave: 'Soporte del faltante (con soporte o sin soporte)',
     soloRubros: DE_RESULTADOS,
+    sinIngresos: true,
     cuentasPorLlave: {
       sin_soporte: {
         soloRubros: DE_RESULTADOS,
-        sinIngresos: false,
+        sinIngresos: true,
         siFalta: 'se usa la cuenta de pérdidas no deducibles, no la cuenta general',
       },
     },
   }),
-  deterioro_de_inventarios: rol('Deterioro de inventarios (gasto)', INVENTARIOS, { soloRubros: DE_RESULTADOS }),
+  deterioro_de_inventarios: rol('Deterioro de inventarios (gasto)', INVENTARIOS, {
+    soloRubros: DE_RESULTADOS,
+    sinIngresos: true,
+  }),
   estimacion_de_deterioro_de_inventarios: rol('Estimación por deterioro de inventarios', INVENTARIOS, {
     auxiliar: true,
     soloRubros: ['inventarios'],
