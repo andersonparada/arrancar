@@ -38,6 +38,8 @@ export interface TablaDeCartera {
   secciones: SeccionDeCartera[];
   /** Totales por forma, medio o cuenta. */
   resumenes: { titulo: string; cifras: CifraDeCartera[] }[];
+  /** Una sección con sus propias columnas, al final: no se suma con las demás. */
+  aparte?: { titulo: string; notas: string[]; columnas: ColumnaDeCartera[]; filas: FilaDeCartera[] };
 }
 
 const columnaDe =

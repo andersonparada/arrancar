@@ -1,29 +1,8 @@
-import { sumar, type ClaseDeCartera, type ClienteDeCartera, type FiltroDeClase } from './cartera-al-corte.js';
+import { sumar, type ClaseDeCartera, type FiltroDeClase } from './cartera-al-corte.js';
+import { cuentaEnElPeriodo, parteDeLaClase, type CobroDelPeriodo } from './cobro-del-periodo.js';
+import { armarCuentaDeApertura, esDeLaCuentaDeApertura } from './cuenta-de-apertura.js';
 
-/**
- * Un recibo con fecha en el período, o anulado o rechazado dentro de él. Lo aplicado se mide al último día del período
- * o, si se dio de baja en él, al día anterior a la baja. Dinero en centavos.
- */
-export interface CobroDelPeriodo extends ClienteDeCartera {
-  id: string;
-  fecha: string;
-  numero: string;
-  clase: ClaseDeCartera;
-  forma: string;
-  medio: string | null;
-  cuentaBancariaId: string | null;
-  cuentaBancaria: string | null;
-  montoCentavos: number;
-  retenidoCentavos: number;
-  /** Lo aplicado a cargos de cada clase (§24.8-I: cuenta la clase del cargo). */
-  aplicadoFormalCentavos: number;
-  aplicadoControlCentavos: number;
-  devueltoCentavos: number;
-  /** La fecha de la anulación o del rechazo. */
-  fechaDeBaja: string | null;
-  estado: 'vigente' | 'anulado' | 'rechazado';
-  motivoDeBaja: string | null;
-}
+export type { CobroDelPeriodo } from './cobro-del-periodo.js';
 
 export interface FiltroDelReporteDeCobros {
   desde: string;
@@ -37,23 +16,6 @@ export interface FiltroDelReporteDeCobros {
 export interface TotalPorConcepto {
   concepto: string | null;
   montoCentavos: number;
-}
-
-/** El recibo cuenta en lo cobrado: es del período y al día final seguía vigente. */
-export const cuentaEnElPeriodo = (cobro: CobroDelPeriodo, { desde, hasta }: { desde: string; hasta: string }) =>
-  cobro.fecha >= desde && cobro.fecha <= hasta && (cobro.fechaDeBaja === null || cobro.fechaDeBaja > hasta);
-
-const sinAplicar = (c: CobroDelPeriodo): number =>
-  c.montoCentavos - c.aplicadoFormalCentavos - c.aplicadoControlCentavos - c.devueltoCentavos;
-
-/**
- * La parte del recibo que es de la clase elegida: lo aplicado a documentos de esa clase y, si el recibo es de ella, lo
- * no aplicado y lo devuelto. Así formal más control da «Todas».
- */
-export function parteDeLaClase(cobro: CobroDelPeriodo, clase: FiltroDeClase): number {
-  if (clase === 'todas') return cobro.montoCentavos;
-  const aplicado = clase === 'formal' ? cobro.aplicadoFormalCentavos : cobro.aplicadoControlCentavos;
-  return aplicado + (cobro.clase === clase ? sinAplicar(cobro) + cobro.devueltoCentavos : 0);
 }
 
 /** Lo retenido es siempre formal (§24.8-C); un recibo sin dinero ni retención queda en su propia clase. */
@@ -118,20 +80,23 @@ const hayFiltro = ({ clase, forma, medio, cuentaBancariaId }: FiltroDelReporteDe
 /**
  * Cobros realizados (§14.2): lo cobrado en el período y, aparte, los recibos anulados o rechazados dentro de él (también
  * los de períodos anteriores). Uno anulado después del día final sigue contando: anular no cambia el pasado. Lo que los
- * filtros dejan fuera es una sola cifra de lo cobrado.
+ * filtros dejan fuera es una sola cifra de lo cobrado. Lo aplicado a la cuenta de apertura no es dinero cobrado: no
+ * entra en ninguna de esas cifras y va en su propia sección.
  */
 export function armarCobrosRealizados(todos: readonly CobroDelPeriodo[], filtro: FiltroDelReporteDeCobros) {
   const { desde, hasta, clase } = filtro;
-  const delPeriodo = todos.filter((cobro) => cuentaEnElPeriodo(cobro, filtro));
+  const conDinero = todos.filter((cobro) => !esDeLaCuentaDeApertura(cobro));
+  const delPeriodo = conDinero.filter((cobro) => cuentaEnElPeriodo(cobro, filtro));
   const elegidos = (lista: readonly CobroDelPeriodo[]) =>
     lista.filter((cobro) => pasaLosFiltros(cobro, filtro)).map((cobro) => filaDe(cobro, clase));
   const cobros = elegidos(delPeriodo);
   const anulados = elegidos(
-    todos.filter((c) => c.fechaDeBaja !== null && c.fechaDeBaja >= desde && c.fechaDeBaja <= hasta),
+    conDinero.filter((c) => c.fechaDeBaja !== null && c.fechaDeBaja >= desde && c.fechaDeBaja <= hasta),
   );
   const totales = totalesDe(cobros, clase);
   const excluidoCentavos = hayFiltro(filtro)
     ? sumar(delPeriodo, (c) => c.montoCentavos) - totales.cobradoCentavos
     : null;
-  return { cobros, anulados, totales, excluidoCentavos };
+  const apertura = armarCuentaDeApertura(todos.filter(esDeLaCuentaDeApertura), filtro);
+  return { cobros, anulados, totales, excluidoCentavos, apertura };
 }

@@ -24,7 +24,6 @@ const FORMAS: Record<string, string> = {
   directo: 'directo (sin caja ni banco)',
   caja: 'en la caja',
   tarjeta: 'tarjeta',
-  cuenta_de_apertura: 'cuenta de apertura',
 };
 
 const MEDIOS: Record<string, string> = {

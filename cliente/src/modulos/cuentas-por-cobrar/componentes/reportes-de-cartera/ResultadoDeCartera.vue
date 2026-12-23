@@ -6,12 +6,14 @@ import EncabezadoDeImpresion from '@/modulos/core/componentes/reportes/Encabezad
 import NotasDelReporte from '@/modulos/core/componentes/reportes/NotasDelReporte.vue';
 import TotalesDelReporte from '@/modulos/core/componentes/reportes/TotalesDelReporte.vue';
 import { sinFilas, type TablaDeCartera } from '../../composables/reportes-de-cartera/tabla-de-cartera';
+import SeccionAparte from './SeccionAparte.vue';
 import TablaDeReporte from './TablaDeCartera.vue';
 import TarjetasDeReporte from './TarjetasDeCartera.vue';
 
 /** El reporte ya armado: encabezado de papel, totales, avisos, filas y sus resúmenes. */
 const props = defineProps<{ tabla: TablaDeCartera; titulo: string }>();
-const vacio = computed(() => sinFilas(props.tabla));
+const conFilas = computed(() => !sinFilas(props.tabla));
+const vacio = computed(() => !conFilas.value && !props.tabla.aparte);
 </script>
 
 <template>
@@ -26,7 +28,7 @@ const vacio = computed(() => sinFilas(props.tabla));
       titulo="No hay nada que mostrar con estos filtros"
       descripcion="Pruebe con otra fecha, otra clase u otro cliente."
     />
-    <template v-else>
+    <template v-if="conFilas">
       <TablaDeReporte :tabla="tabla" :titulo="titulo" />
       <TarjetasDeReporte :tabla="tabla" :titulo="titulo" />
     </template>
@@ -41,5 +43,6 @@ const vacio = computed(() => sinFilas(props.tabla));
         </dl>
       </section>
     </div>
+    <SeccionAparte v-if="tabla.aparte" :seccion="tabla.aparte" :lineas="tabla.lineas" />
   </div>
 </template>

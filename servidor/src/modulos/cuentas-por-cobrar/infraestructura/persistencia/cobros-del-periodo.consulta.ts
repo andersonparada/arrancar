@@ -9,6 +9,7 @@ import type { FiltroDeCobrosRealizados } from '../../aplicacion/puertos/puertos-
 import type { CobroDelPeriodo } from '../../dominio/reportes-de-cartera/cobros-realizados.js';
 import { cobros } from './cobros.tablas.js';
 import { documentosDeCartera as documentos } from './documentos-de-cartera.tablas.js';
+import { columnasDeApertura } from './detalle-de-apertura.sql.js';
 import { documentoCuentaAlCorte, vigenteAlCorte } from './saldos.sql.js';
 
 const fechaDeBaja = sql<string | null>`coalesce(${cobros.fechaDeAnulacion}, ${cobros.fechaDeRechazo})`;
@@ -36,6 +37,7 @@ const devuelto = (corte: SQL) => sql<string>`coalesce((
     and (d.estado = 'vigente' or (d.anulado_en at time zone 'America/Guatemala')::date > ${corte})), 0)::text`;
 
 const columnas = (corte: SQL) => ({
+  ...columnasDeApertura,
   id: cobros.id,
   fecha: cobros.fecha,
   numero: sql<string>`coalesce(${cobros.numeroImpreso}, ${cobros.numero}::text)`,

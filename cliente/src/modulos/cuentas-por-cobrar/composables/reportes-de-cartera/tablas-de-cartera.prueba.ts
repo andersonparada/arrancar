@@ -4,7 +4,8 @@ import { dinero, formatearCeldaDeCartera, sinFilas } from './tabla-de-cartera';
 import { tablaDeSaldosAFavor } from './tabla-a-favor';
 import { tablaDeAnticipos } from './tabla-de-anticipos';
 import { tablaDeAntiguedad, tablaDeSaldosPorCliente } from './tablas-al-corte';
-import { tablaDeCobrosRealizados, tablaDeEstadoDeCuenta } from './tablas-del-periodo';
+import { tablaDeCobrosRealizados } from './tabla-de-cobros';
+import { tablaDeEstadoDeCuenta } from './tablas-del-periodo';
 
 const cliente = { clienteId: 'c1', clienteNombre: 'Ana', nit: null };
 
@@ -143,6 +144,7 @@ describe('tablas de los reportes de cartera', () => {
       hasta: '2026-12-22',
       cobros: [],
       anulados: [cobro],
+      apertura: null,
       ...encabezado,
       clase: 'todas',
       excluido: null,
@@ -164,6 +166,41 @@ describe('tablas de los reportes de cartera', () => {
     expect(tabla.secciones[0]!.filas[0]!.celdas.baja).toMatch(/^Anulado el .*: error$/);
     expect(tabla.resumenes).toHaveLength(1);
     expect(tabla.resumenes[0]!.cifras[0]!.etiqueta).toBe('Sin dinero');
+  });
+
+  it('la cuenta de apertura va aparte, con su cifra, y no suma con lo cobrado', () => {
+    const fila = {
+      ...cliente,
+      id: 'r2',
+      fecha: '2026-01-15',
+      numero: '8',
+      documentos: 'V-1',
+      clase: 'formal' as const,
+      monto: '11200.00',
+      motivo: 'Cobrado antes',
+      registradoPor: 'Ana',
+      estado: 'anulado' as const,
+      fechaDeBaja: '2026-01-20',
+      motivoDeBaja: 'No era',
+      suma: false,
+    };
+    const tabla = tablaDeCobrosRealizados({
+      ...{ desde: '2026-01-01', hasta: '2026-01-31', clase: 'control', excluido: null, cobros: [], anulados: [] },
+      ...encabezado,
+      totales: {
+        ...{ cobrado: '0.00', retenido: '0.00', aplicadoFormal: '0.00', aplicadoControl: '0.00', devuelto: '0.00' },
+        ...{ saldoAFavorFormal: '0.00', saldoAFavorControl: '0.00' },
+        ...{ porForma: [], porMedio: [], porCuentaBancaria: [] },
+      },
+      apertura: { filas: [fila], total: '0.00', enOtraClase: '11200.00', notas: ['No es dinero recibido.'] },
+    });
+    expect(tabla.secciones).toEqual([]);
+    expect(tabla.aparte!.titulo).toMatch(/^Dado por cobrado con la cuenta de apertura \(sin dinero\): Q\s?0\.00$/);
+    expect(tabla.aparte!.notas).toEqual([
+      expect.stringMatching(/^En la otra clase quedaron Q\s?11,200\.00/),
+      'No es dinero recibido.',
+    ]);
+    expect(tabla.aparte!.filas[0]!.celdas.estado).toMatch(/\(no suma\)$/);
   });
 
   it('los saldos a favor avisan lo cobrado de más, con su detalle y lo que dejan fuera', () => {

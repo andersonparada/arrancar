@@ -598,7 +598,7 @@ aplicación trasladada se lee en el cargo que estaba vivo en el corte.
 - **Límite de crédito**: `condiciones_de_cliente.limite_de_credito`, que ya existe y hoy «solo avisa». Comportamiento en caja según
   VJ-P7.
 - **Antigüedad y estado de cuenta**: los de CXC-7, con la columna «Clase». Un cliente sin NIT sale por su nombre.
-- **Prescripción** (dictamen §4, CV-13): se cuenta **por cargo**, desde su vencimiento o su último abono. Aviso a los **2 años**
+- **Prescripción** (dictamen §4, CV-13): se cuenta **por cargo**, desde su vencimiento o la fecha del último recibo con dinero del cliente, lo que sea posterior (no reinician el plazo la cuenta de apertura, las notas, los ajustes, los cruces ni la regularización). Aviso a los **2 años**
   (configurable): «Esta deuda podría estar prescrita si el cliente lo alega». **Regularizar no es reconocimiento del deudor y no reinicia
   el plazo.** **Nunca cancela el saldo.** El castigo ya aprobado tiene la causa `prescripcion`.
 - **Reconocimiento de deuda**: documento imprimible opcional con el saldo, para firma (y legalización, dictamen §4). Paso VCJ-15.
@@ -1931,12 +1931,12 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | CXC-5t | Tarjeta (solo si VC-P27 dice que sí) | backend + frontend | CXC-5 | — | VC-P27 |
 | **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos**. **CXC-6 hecho** (servidor, 2026-12-22; ver «CXC-6: decisiones» al final); **CXC-6c hecho** (pantallas, 2026-12-22; ver «CXC-6c: pantallas») | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
 | CXC-6d | «Otro cargo» es una deuda sin factura (recibo de control, sin retención) y, en el saldo a favor inicial, si es anticipo de un servicio y su fecha pactada («CXC-6», respuesta del representante, puntos 5, 8 y 12). **Pendiente; antes de la primera empresa en producción** | backend + frontend | CXC-6, VCJ-8 | — | — |
-| **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b). **CXC-7 hecho** (servidor, 2026-12-22; ver «CXC-7: decisiones y pendientes» al final). **CXC-7c hecho** (pantallas, 2026-12-22; ver «CXC-7c: pantallas»). **Revisión corregida** (2026-12-22; ver «revisión de CXC-7 y CXC-7c»). **Pendiente antes de unir:** que `arquitecto-de-datos` confirme los índices (`0019`) y el filtro por cliente del estado de cuenta. **Pendiente:** probar las pantallas en el navegador | backend / frontend | CXC-4 | VCJ-7 | — |
+| **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b). **CXC-7 hecho** (servidor, 2026-12-22; ver «CXC-7: decisiones y pendientes» al final). **CXC-7c hecho** (pantallas, 2026-12-22; ver «CXC-7c: pantallas»). **Revisión corregida** (2026-12-22; ver «revisión de CXC-7 y CXC-7c»). **Cuenta de apertura y prescripción corregidas** (2026-12-23). **Pendiente antes de unir:** que `arquitecto-de-datos` confirme los índices (`0019`) y el filtro por cliente del estado de cuenta. **Pendiente:** probar las pantallas en el navegador | backend / frontend | CXC-4 | VCJ-7 | — |
 | **CXC-8** / CXC-8c | Castigos y recuperaciones; usan la función de fecha mínima de CXC-6 (se comprueba al unir) | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
 | **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento` | backend + frontend | CXC-3b, VCJ-5 | CXC-7 | — |
 | **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado; **pendiente de CXC-4:** (a) quitar una aplicación trasladada anula solo la diferencia perdonada de su mismo comprobante, no todas las de ese cobro en la factura (`quitar-aplicacion-de-cobro.ts`: CV-1 de Q600 y CV-2 de Q400 pagados con Q0.50 perdonados en cada uno; al quitar la de Q599.50 la factura debe quedar debiendo Q600.00, no Q600.50); (b) el traslado bloquea por id los cobros con aplicaciones vigentes antes que los cargos, y vuelve a leerlas, para no cruzarse con aplicar, quitar o anular; (c) al trasladar una aplicación que vino de un cruce, cerrar o trasladar también el cruce; **pendiente de CXC-6 (punto 8):** llave compuesta hacia `libro_de_ventas.retenciones_recibidas` en `retenciones_aplicadas` y `retenciones_de_venta`, y dictamen del contador sobre cómo se factura una deuda inicial sin factura; **pendiente de CXC-7:** repetir los casos A, B y C de su revisión con el traslado real desde Libro de ventas, también cuando cierra un cruce | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
 | **VCJ-10** | Depósito de turno con Bancos | backend + frontend | VCJ-5, VC-0b | VCJ-8 | — |
-| **VCJ-11** | Avisos de prescripción y estado de cuenta con clase. **Pendiente de CXC-7:** avisar de los documentos y cobros con fecha hasta el corte que se registraron después (como en CP5-b) | backend + frontend | VCJ-8, CXC-7 | VCJ-9 | — |
+| **VCJ-11** | Avisos de prescripción y estado de cuenta con clase. **Pendiente de CXC-7:** avisar de los documentos y cobros con fecha hasta el corte que se registraron después (como en CP5-b); cotejar con el texto oficial los arts. 1506, 1507, 1508 y 1514 del Código Civil y el art. 9 del Código de Comercio | backend + frontend | VCJ-8, CXC-7 | VCJ-9 | — |
 | VCJ-12 | Eventos y reglas de Contabilidad, con los roles de §24.8-B, D, E y H; **pendiente de CXC-4:** el asiento de la anulación de un cobro usa la `fechaDeAnulacion` del evento; la retención sobre un saldo inicial abona Clientes por el total y carga Bancos (neto) e «IVA retenido por compensar»; su ISR va a «ISR por pagar» o a «ISR pagado en exceso» (CXC-6, punto 8) | backend | VCJ-9, CT-3, VCJ-4j | — | Contador (S-e, S-f) |
 | VCJ-13 | Trabajadores | backend + frontend | VCJ-8 | VCJ-14, VCJ-15 | — |
 | VCJ-14 | Devolución parcial (migración propia) | backend + frontend | VCJ-9 | VCJ-13 | — |
@@ -4867,7 +4867,7 @@ _Amplía los puntos 4 y 6 de la respuesta anterior y reemplaza la fórmula del c
 | Al corte | Las piezas de `saldos.sql.ts` y `vigencia-al-corte.sql.ts`. Un recibo cuenta solo la aplicación del cargo que estaba vivo en el corte (§6.4). La suma del estado de cuenta hasta una fecha es el saldo a esa fecha, también en cada clase: el recibo que paga de la otra clase agrega un par de renglones, y un saldo negativo cuenta como a favor (con prueba) |
 | Ajustes trasladados | El ajuste que se trasladó a una factura no sale en el estado de cuenta; cuenta el nuevo, con su fecha original. Es de control desde esa fecha y pasa a formal el día de la factura |
 | Anulados | En el estado de cuenta, un hecho y su anulación dentro del rango se ocultan si no se pide `mostrarAnulados`. En cobros, lo anulado después del `hasta` sigue contando |
-| Prescripción | Por cargo, desde su vencimiento o su último abono de cobro, a los `prescripcion.anios_de_aviso`. Una nota de crédito no reinicia el plazo |
+| Prescripción | Por cargo, desde su vencimiento o la fecha del último recibo con dinero del cliente, lo que sea posterior. No reinician el plazo la cuenta de apertura, las notas, los ajustes, los cruces ni la regularización. Aviso a los `prescripcion.anios_de_aviso` |
 | Topes | Períodos de hasta 24 meses (por omisión, el mes en curso). La pantalla admite 2,000 líneas en estado de cuenta y cobros; Excel no tiene tope |
 | Excel | Antigüedad lleva una columna por tramo de la configuración; las notas (corte, excluido, aviso) van en la hoja «Notas» |
 | Devolución (pendiente de CXC-4) | Ya no admite una fecha anterior al día en que se quitó la última aplicación, o se anuló la última devolución, de sus recibos y notas (`fecha_de_aplicacion_invalida`) |
@@ -5054,9 +5054,79 @@ realizados; ahora llega nulo. El estado de cuenta filtra el cliente en el recibo
 y ya no en las tablas que cuelgan de ellos, sin índices nuevos: con 200,000 documentos, 300,000 cobros y dos empresas, con RLS, pasó de unos
 80 ms y 13,000 bloques a 23 ms y 1,000, sin recorrer ninguna tabla completa. `arquitecto-de-datos` lo mira junto con los índices de `0019`.
 
-**Unión con CXC-6 (2026-12-23).** La migración de los índices pasó a `0019_cxc_7_indices_por_cargo`. **Por decidir:** «Cobros realizados»
-suma en «Cobrado» lo aplicado a la cuenta de apertura (forma `cuenta_de_apertura`, con `destinoDelDinero: 'sin_dinero'`), y solo deja fuera
-los saldos iniciales; el filtro «Forma» permite verlo aparte. Falta decir si ese monto cuenta como cobrado.
+**Unión con CXC-6 (2026-12-23).** La migración de los índices pasó a `0019_cxc_7_indices_por_cargo`. Decidido abajo: no cuenta como cobrado y va en su propia sección.
+
+#### Respuesta del representante del usuario (2026-12-23): la cuenta de apertura y la prescripción en los reportes de cartera
+
+_Va después de «Unión con CXC-6 (2026-12-23)» y cierra su «Por decidir». Completa los puntos 2 y 5 de la respuesta del 2026-12-22 y la fila «Prescripción» de «CXC-7: decisiones y pendientes». Nada se escala al dueño, que puede revisar y cambiar estas respuestas._
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `contador-guatemala` | **Correcto con ajustes.** Lo aplicado a la cuenta de apertura no es cobrado: va en sección y cifra aparte. Es criterio contable y buena práctica; no conoce una norma tributaria que lo fije. Tampoco reinicia el plazo de prescripción. Halló dos faltas más: aplicar o cruzar un saldo a favor reinicia el plazo, y la variable de años no admite el plazo general de cinco. Leyó el Código Civil (arts. 1506, 1507, 1508 y 1514) en una transcripción, por extracto automático; falta cotejarlo con el texto oficial. Citó de memoria las NIIF para las PYMES y el art. 9 del Código de Comercio |
+| `representante-del-usuario` | **Conforme con el contador.** Había dejado para VCJ-11 el saldo a favor aplicado, hasta que el contador lo confirmara. Ya lo confirmó, así que entra en este paso (punto 3) |
+| `arquitecto-de-datos` | **Sin dictamen todavía** (punto 5) |
+
+**1. «Cobros realizados»: la cuenta de apertura no es dinero cobrado.**
+- No suma en «Cobrado», en lo aplicado formal o de control, en los totales por forma, medio y cuenta, ni en «Fuera de los filtros».
+- Va en una sección propia al final, con su cifra: **«Dado por cobrado con la cuenta de apertura (sin dinero): Q X»**. Es igual en pantalla, papel y Excel, y solo sale si hubo aplicaciones o anulaciones de esa forma en el período. En Excel no se mezcla con las filas de lo cobrado.
+- **Columnas:** fecha, número interno, cliente, documentos, clase, monto, motivo, quién la registró y estado.
+- **Ayuda:** «No es dinero recibido en este período: son saldos iniciales que ya estaban cobrados antes de empezar en Arrancar. No lo busque en el banco ni en la caja».
+- **Anuladas en el período:** salen marcadas en esta sección, sin sumar, y no en «Anulados y rechazados». Una anulada después del `hasta` sigue contando, como los demás cobros.
+- **Filtros:** le aplican el período, el cliente y la clase. La forma, el medio y la cuenta no; si uno está activo, la sección dice «No la limitan los filtros de forma, medio ni cuenta».
+- **Con filtro de clase:** suma la parte de esa clase y dice cuánto quedó en la otra. Formal + control = «Todas».
+- El filtro «Forma» de este reporte ya no ofrece ni acepta «Cuenta de apertura». El de la lista de Cobros la conserva.
+- Sus filas cuentan en el tope de 2,000 líneas de la pantalla.
+- **No cambia:** la aplicación sigue bajando lo que debe el cliente en antigüedad, saldos por cliente y estado de cuenta. «Solo retenciones» sigue con Q0.00 cobrado y su retención aparte.
+- **Por qué:** el evento ya la marca `sin_dinero`, «Cobrado» debe conciliar con el banco y la caja, y Cuentas por pagar ya la muestra aparte (R8, sección 4). No se oculta porque es una excepción con permiso propio, y va en el mismo reporte porque ahí la busca quien pregunta por qué bajó la deuda.
+
+**2. Prescripción: la cuenta de apertura no reinicia el plazo.**
+- `ultimoAbono` deja fuera la forma `cuenta_de_apertura`. Si no hay otro abono, el plazo corre desde el vencimiento (o la emisión, si no tiene).
+- **Por qué:** es una corrección de la empresa; el cliente no pagó ni reconoció nada ese día. Es la regla de §6.5 para la regularización. Como el aviso no bloquea ni cancela, es peor callarlo en las deudas viejas.
+
+**3. Prescripción: un saldo a favor aplicado o cruzado cuenta desde la fecha del recibo.**
+- `ultimoAbono` usa la fecha del recibo (`c.fecha`), no la de la aplicación. La aplicación solo cuenta si estaba vigente al corte, como hoy.
+- Si el recibo es anterior al vencimiento, manda el vencimiento (`podriaEstarPrescrita` ya toma el posterior).
+- El saldo a favor inicial no necesita excepción: ya guarda la fecha en que se recibió.
+- **Por qué:** la empresa puede aplicar o cruzar sola; el acto del cliente fue entregar el dinero. En un cobro normal no cambia nada.
+
+**4. Años para el aviso: de 1 a 5.**
+- `cuentas-por-cobrar.prescripcion.anios_de_aviso` admite hasta 5 (hoy, 4). El predeterminado sigue en 2, que avisa antes.
+- **Ayuda de la variable y del aviso:** «Es una alerta para consultar a su abogado, no una declaración de que la deuda prescribió. Arrancar no conoce las demandas notificadas ni los reconocimientos de deuda firmados, que también interrumpen el plazo».
+- **Por qué:** el plazo general es de cinco años (Código Civil, art. 1508, según el contador), y a quien no es comerciante podría no aplicarle el de dos. Arrancar es para cualquier rubro.
+
+**5. Índices de `0019` y filtro por cliente del estado de cuenta: sigue pendiente.** `arquitecto-de-datos` debe dar su dictamen antes de unir. Que la revisión de código los vea correctos no lo reemplaza. Con su visto bueno se anota aquí y se quita el pendiente de la fila CXC-7 de §24.5, de «Cómo quedó programado» y de la bitácora de `docs/PLAN.md`, sin otra consulta al representante.
+
+**Predeterminados y configuración**
+
+| Qué | Predeterminado | Configurable |
+|---|---|---|
+| Cuenta de apertura fuera de «Cobrado» y en su sección | Siempre | No: es la exactitud de un total que se concilia, igual en todo rubro y régimen |
+| Qué reinicia el plazo del aviso | Solo dinero entregado por el cliente, en la fecha del recibo | No: un acto propio de la empresa no es un pago ni un reconocimiento del deudor |
+| Años para el aviso de prescripción | 2 | Sí, de 1 a 5, por empresa e instalación: `cuentas-por-cobrar.prescripcion.anios_de_aviso` |
+| Efecto del aviso | Solo avisa; nunca cancela el saldo | No (§6.5) |
+
+**Pruebas para cerrar el paso** (por la API, con PostgreSQL real)
+1. En enero, Q5,000.00 por banco y Q11,200.00 a la cuenta de apertura: «Cobrado» Q5,000.00 y sección de apertura Q11,200.00. «Sin dinero» y «Sin cuenta bancaria» no incluyen los Q11,200.00. El Excel da lo mismo.
+2. Los mismos datos con el filtro de esa cuenta bancaria: «Fuera de los filtros» Q0.00 y la sección sigue visible.
+3. Los mismos datos con «Solo de control»: los Q11,200.00 formales no suman, y la sección dice que quedaron en la otra clase.
+4. Apertura de enero anulada en febrero: enero no cambia; en febrero sale marcada en su sección, sin sumar, y «Cobrado» no cambia. Si se anula dentro de enero, la cifra de enero es Q0.00 con su fila marcada.
+5. Factura inicial vencida el 15/03/2023, con Q200.00 a la cuenta de apertura el 01/01/2026 y aviso a 2 años: al 01/01/2026 sale en «Podría estar prescrito». Con un cobro real del cliente fechado ese día, no sale.
+6. Factura vencida el 01/02/2024 y sobrante de un recibo del 10/03/2024, aplicado en parte el 01/12/2026: al 01/12/2026 sale en «Podría estar prescrito». Igual si se cruza. Con un cobro nuevo fechado el 01/12/2026, no sale.
+7. La variable acepta 5 y rechaza 6.
+
+**Pendiente anotado (no frena CXC-7), para VCJ-11:** cotejar con el texto oficial los arts. 1506, 1507, 1508 y 1514 del Código Civil y el art. 9 del Código de Comercio. Mientras tanto, el aviso conserva «podría» y las pantallas no citan artículos.
+
+**Textos por corregir**
+- «Unión con CXC-6 (2026-12-23)»: «**Por decidir:** …» pasa a «Decidido abajo: no cuenta como cobrado y va en su propia sección».
+- §6.5 y la fila «Prescripción» de «CXC-7: decisiones y pendientes»: «Por cargo, desde su vencimiento o la fecha del último recibo con dinero del cliente, lo que sea posterior. No reinician el plazo la cuenta de apertura, las notas, los ajustes, los cruces ni la regularización».
+- `docs/PLAN.md`: una entrada nueva en la bitácora.
+- `docs/DONDE-QUEDAMOS.md`: CXC-7 espera estas correcciones y el dictamen de `arquitecto-de-datos`.
+
+**Cómo quedó programado (2026-12-23).** La sección sale de `cuenta-de-apertura.ts`; en Excel es la hoja «Cuenta de apertura» (el intercambio admite
+`hojasAdicionales` en los reportes que solo se exportan). La ayuda del aviso va dentro del propio aviso y de la descripción de la variable.
+Pruebas en `cuentas-por-cobrar-reportes-apertura.api.prueba.ts`. **Sigue pendiente** el dictamen de `arquitecto-de-datos` (punto 5).
 
 #### Respuesta del representante del usuario (2026-12-22): aprobaciones de Bancos en las devoluciones
 

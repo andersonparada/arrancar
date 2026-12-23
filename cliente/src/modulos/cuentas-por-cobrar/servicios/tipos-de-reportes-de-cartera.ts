@@ -146,51 +146,7 @@ export interface EstadoDeCuenta extends EncabezadoDeCartera {
   excluido: string | null;
 }
 
-export interface CobroDelPeriodo extends ClienteDeCartera {
-  id: string;
-  fecha: string;
-  numero: string;
-  clase: ClaseDeCartera;
-  forma: string;
-  medio: string | null;
-  cuentaBancaria: string | null;
-  monto: string;
-  /** La parte del recibo que es de la clase elegida. */
-  deLaClase: string;
-  retenido: string;
-  aplicadoFormal: string;
-  aplicadoControl: string;
-  devuelto: string;
-  fechaDeBaja: string | null;
-  estado: 'vigente' | 'anulado' | 'rechazado';
-  motivoDeBaja: string | null;
-}
-
-export interface TotalPorConcepto {
-  concepto: string | null;
-  monto: string;
-}
-
-export interface CobrosRealizados extends EncabezadoDeCartera {
-  desde: string;
-  hasta: string;
-  clase: 'todas' | ClaseDeCartera;
-  cobros: CobroDelPeriodo[];
-  anulados: CobroDelPeriodo[];
-  excluido: string | null;
-  totales: {
-    cobrado: string;
-    retenido: string;
-    aplicadoFormal: string;
-    aplicadoControl: string;
-    devuelto: string;
-    saldoAFavorFormal: string;
-    saldoAFavorControl: string;
-    porForma: TotalPorConcepto[];
-    porMedio: TotalPorConcepto[];
-    porCuentaBancaria: TotalPorConcepto[];
-  };
-}
+export type * from './tipos-de-cobros-realizados';
 
 export interface Castigos extends EncabezadoDeCartera {
   desde: string;

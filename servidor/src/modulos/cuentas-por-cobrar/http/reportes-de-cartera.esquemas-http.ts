@@ -6,8 +6,8 @@ import { FORMAS_QUE_SE_REGISTRAN, MEDIOS_DE_COBRO } from '../dominio/cobros/medi
 
 const DIAS_POR_OMISION = 30;
 const DIAS_MAXIMOS = 365;
-/** Las que se registran en la oficina y las que nacen de la caja, la tarjeta o la carga inicial. */
-const FORMAS_DEL_REPORTE = [...FORMAS_QUE_SE_REGISTRAN, 'caja', 'tarjeta', 'cuenta_de_apertura'] as const;
+/** Las que traen dinero o retención; la cuenta de apertura tiene su propia sección y no se filtra por forma. */
+const FORMAS_DEL_REPORTE = [...FORMAS_QUE_SE_REGISTRAN, 'caja', 'tarjeta'] as const;
 
 const clase = z.enum(FILTROS_DE_CLASE).default('todas');
 const clienteId = z.uuid().optional();

@@ -1,7 +1,7 @@
 import type { Castigos } from '../../servicios/tipos-de-reportes-de-cartera';
 import { cifra, dinero, fecha, filasDe, NOMBRES_DE_CLASE, texto, type TablaDeCartera } from './tabla-de-cartera';
 import { avisoDeExcluido } from './avisos-de-cartera';
-import { lineaDelPeriodo } from './tablas-del-periodo';
+import { lineaDelPeriodo } from './linea-del-periodo';
 
 export const NOMBRES_DE_CAUSA: Record<string, string> = {
   gestion_agotada: 'Gestión de cobro agotada',

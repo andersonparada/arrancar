@@ -75,7 +75,8 @@ export class ReporteDeCobrosRealizados extends CasoDeUsoConFuncion<SolicitudDeCo
     const rango = rangoDelReporte(solicitud, await reloj.hoy(operador));
     const filas = await consultas.cobrosDelPeriodo({ ...rango, clienteId });
     const reporte = armarCobrosRealizados(filas, { ...solicitud, ...rango });
-    exigirQueQuepaEnPantalla(reporte.cobros.length + reporte.anulados.length, solicitud.sinTope ?? false);
+    const lineas = reporte.cobros.length + reporte.anulados.length + (reporte.apertura?.filas.length ?? 0);
+    exigirQueQuepaEnPantalla(lineas, solicitud.sinTope ?? false);
     const filtros = await filtrosDeCobros(this.dependencias, operador, solicitud);
     const notas = clase === 'todas' ? [] : [NOTA_DE_CONCILIACION];
     return cobrosRealizadosDto({ ...reporte, ...rango, clase, filtros, notas });

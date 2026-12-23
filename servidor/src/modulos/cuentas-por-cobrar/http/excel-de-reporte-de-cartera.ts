@@ -1,5 +1,6 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import type { Columna } from '../../core/intercambio/aplicacion/columnas.js';
+import type { HojaAdicional } from '../../core/intercambio/aplicacion/intercambio-de-recurso.js';
 import { crearIntercambio } from '../../core/intercambio/contexto.js';
 import type { ReporteDeCartera } from './reportes-de-cartera.rutas.js';
 
@@ -8,6 +9,8 @@ export interface HojaDeReporte {
   columnas: Columna[];
   filas: object[];
   notas: string[];
+  /** Lo que no se puede mezclar con las filas del reporte. */
+  hojasAdicionales?: HojaAdicional[];
 }
 
 const noSeImporta = (): never => {
@@ -21,11 +24,12 @@ export function excelDeReporte<Filtro>(
 ): ReporteDeCartera['excel'] {
   return {
     async exportar(operador, filtro) {
-      const { columnas, filas, notas } = await armar(operador, filtro as Filtro);
+      const { columnas, filas, notas, hojasAdicionales = [] } = await armar(operador, filtro as Filtro);
       return crearIntercambio<object, never>({
         nombre,
         columnas,
         notasDeInstrucciones: notas,
+        hojasAdicionales,
         validar: () => ({ errores: [] }),
         listar: () => Promise.resolve(filas),
         soloExportar: true,

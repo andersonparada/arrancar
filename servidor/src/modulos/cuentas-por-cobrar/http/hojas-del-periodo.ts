@@ -91,8 +91,40 @@ const COLUMNAS_DE_CASTIGOS: Columna[] = [
 
 const ESTADOS = { vigente: 'Vigente', anulado: 'Anulado', rechazado: 'Rechazado' };
 
+const COLUMNAS_DE_APERTURA: Columna[] = [
+  fecha('fecha', 'Fecha'),
+  texto('numero', 'Número interno'),
+  ...columnasDelCliente,
+  texto('documentos', 'Documentos'),
+  texto('clase', 'Clase'),
+  dinero('monto', 'Monto'),
+  texto('motivo', 'Motivo'),
+  texto('registradoPor', 'Registrada por'),
+  texto('estado', 'Estado'),
+];
+
+type Apertura = NonNullable<CobrosRealizadosDto['apertura']>;
+
+function estadoDeApertura({ estado, fechaDeBaja, motivoDeBaja, suma }: Apertura['filas'][number]): string {
+  if (estado === 'vigente') return ESTADOS.vigente;
+  const porque = motivoDeBaja ? `: ${motivoDeBaja}` : '';
+  return `${ESTADOS[estado]} el ${fechaDeBaja}${porque}${suma ? '' : ' (no suma)'}`;
+}
+
+function notasDeApertura({ total, enOtraClase, notas }: Apertura): string[] {
+  const otra = enOtraClase === null ? [] : [`En la otra clase quedaron Q ${enOtraClase}, que este filtro no suma.`];
+  return [`Dado por cobrado con la cuenta de apertura (sin dinero): Q ${total}.`, ...otra, ...notas];
+}
+
+/** La cuenta de apertura va en su propia hoja: no se mezcla con las filas de lo cobrado. */
+const hojaDeApertura = ({ filas }: Apertura) => ({
+  nombre: 'Cuenta de apertura',
+  columnas: COLUMNAS_DE_APERTURA,
+  filas: filas.map((fila) => ({ ...conClase(fila), estado: estadoDeApertura(fila) })),
+});
+
 export function hojaDeCobrosRealizados(reporte: CobrosRealizadosDto): HojaDeReporte {
-  const { cobros, anulados, totales, desde, hasta, clase, excluido } = reporte;
+  const { cobros, anulados, totales, desde, hasta, clase, excluido, apertura } = reporte;
   const filaDe = (seccion: string) => (cobro: CobrosRealizadosDto['cobros'][number]) => ({
     ...conClase(cobro),
     seccion,
@@ -107,7 +139,9 @@ export function hojaDeCobrosRealizados(reporte: CobrosRealizadosDto): HojaDeRepo
       `Cobrado: Q ${totales.cobrado}.`,
       `Aplicado a documentos formales Q ${totales.aplicadoFormal} y de control Q ${totales.aplicadoControl}.`,
       `Saldo a favor por clase de recibo: formal Q ${totales.saldoAFavorFormal}, control Q ${totales.saldoAFavorControl}.`,
+      ...(apertura ? notasDeApertura(apertura) : []),
     ],
+    hojasAdicionales: apertura ? [hojaDeApertura(apertura)] : [],
   };
 }
 

@@ -90,6 +90,9 @@ const cobro = (cambios: Partial<CobroDelPeriodo>): CobroDelPeriodo => ({
   fechaDeBaja: null,
   estado: 'vigente',
   motivoDeBaja: null,
+  motivo: null,
+  documentos: null,
+  registradoPor: null,
   ...cambios,
 });
 

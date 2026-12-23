@@ -1,11 +1,4 @@
-import { formatearFecha } from '@/modulos/core/utilidades/formato';
-import { NOMBRES_DE_FORMA, NOMBRES_DE_MEDIO } from '../../textos-de-cobros';
-import type {
-  CobroDelPeriodo,
-  CobrosRealizados,
-  EstadoDeCuenta,
-  TotalPorConcepto,
-} from '../../servicios/tipos-de-reportes-de-cartera';
+import type { EstadoDeCuenta } from '../../servicios/tipos-de-reportes-de-cartera';
 import {
   cifra,
   dinero,
@@ -17,9 +10,7 @@ import {
   type TablaDeCartera,
 } from './tabla-de-cartera';
 import { avisoDeExcluido } from './avisos-de-cartera';
-
-export const lineaDelPeriodo = ({ desde, hasta }: { desde: string; hasta: string }): string =>
-  `Del ${formatearFecha(desde)} al ${formatearFecha(hasta)}`;
+import { lineaDelPeriodo } from './linea-del-periodo';
 
 const CONCEPTOS = {
   documento: 'Documento',
@@ -89,106 +80,5 @@ export function tablaDeEstadoDeCuenta(estado: EstadoDeCuenta): TablaDeCartera {
     columnas: COLUMNAS_DEL_ESTADO,
     secciones: [{ titulo: null, filas: filasDelEstado(estado) }],
     resumenes: resumenPorClase(estado),
-  };
-}
-
-const FORMAS: Record<string, string> = { ...NOMBRES_DE_FORMA, tarjeta: 'Tarjeta' };
-const MEDIOS: Record<string, string> = NOMBRES_DE_MEDIO;
-const ESTADOS = { vigente: 'Vigente', anulado: 'Anulado', rechazado: 'Rechazado' };
-
-const textoDeBaja = ({ estado, fechaDeBaja, motivoDeBaja }: CobroDelPeriodo): string | null => {
-  if (estado === 'vigente' || !fechaDeBaja) return null;
-  const hecho = `${ESTADOS[estado]} el ${formatearFecha(fechaDeBaja)}`;
-  return motivoDeBaja ? `${hecho}: ${motivoDeBaja}` : hecho;
-};
-
-const celdasDeCobro = (cobro: CobroDelPeriodo) => ({
-  cliente: cobro.clienteNombre,
-  numero: cobro.numero,
-  fecha: cobro.fecha,
-  clase: NOMBRES_DE_CLASE[cobro.clase],
-  forma: FORMAS[cobro.forma] ?? cobro.forma,
-  medio: cobro.medio ? (MEDIOS[cobro.medio] ?? cobro.medio) : null,
-  cuenta: cobro.cuentaBancaria,
-  monto: cobro.monto,
-  deLaClase: cobro.deLaClase,
-  retenido: cobro.retenido,
-  aplicadoFormal: cobro.aplicadoFormal,
-  aplicadoControl: cobro.aplicadoControl,
-  devuelto: cobro.devuelto,
-  baja: textoDeBaja(cobro),
-});
-
-const COLUMNAS_DE_COBROS = [
-  texto('cliente', 'Cliente'),
-  texto('numero', 'Recibo'),
-  fecha('fecha', 'Fecha'),
-  texto('clase', 'Clase'),
-  texto('forma', 'Forma'),
-  texto('medio', 'Medio'),
-  texto('cuenta', 'Cuenta bancaria'),
-  dinero('monto', 'Monto del recibo'),
-  dinero('deLaClase', 'De la clase elegida'),
-  dinero('retenido', 'Retenido'),
-  dinero('aplicadoFormal', 'Aplicado formal'),
-  dinero('aplicadoControl', 'Aplicado control'),
-  dinero('devuelto', 'Devuelto'),
-  texto('baja', 'Anulación o rechazo'),
-];
-
-interface Agrupado {
-  titulo: string;
-  totales: TotalPorConcepto[];
-  nombres: Record<string, string>;
-  /** Cómo se llama lo que no tiene concepto. */
-  vacio: string;
-}
-
-const resumen = ({ titulo, totales, nombres, vacio }: Agrupado) => ({
-  titulo,
-  cifras: totales.map(({ concepto, monto }) =>
-    cifra(concepto === null ? vacio : (nombres[concepto] ?? concepto), monto),
-  ),
-});
-
-function resumenesDeCobros({ totales }: CobrosRealizados): TablaDeCartera['resumenes'] {
-  return [
-    resumen({ titulo: 'Por forma', totales: totales.porForma, nombres: FORMAS, vacio: 'Sin forma' }),
-    resumen({ titulo: 'Por medio', totales: totales.porMedio, nombres: MEDIOS, vacio: 'Sin dinero' }),
-    resumen({
-      titulo: 'Por cuenta bancaria',
-      totales: totales.porCuentaBancaria,
-      nombres: {},
-      vacio: 'Sin cuenta bancaria',
-    }),
-  ].filter(({ cifras }) => cifras.length);
-}
-
-function cifrasDeCobros({ totales }: CobrosRealizados) {
-  return [
-    cifra('Cobrado', totales.cobrado, true),
-    cifra('Retenido', totales.retenido),
-    cifra('Aplicado formal', totales.aplicadoFormal),
-    cifra('Aplicado control', totales.aplicadoControl),
-    cifra('Devuelto', totales.devuelto),
-    cifra('A favor, recibos formales', totales.saldoAFavorFormal),
-    cifra('A favor, recibos de control', totales.saldoAFavorControl),
-  ];
-}
-
-export function tablaDeCobrosRealizados(reporte: CobrosRealizados): TablaDeCartera {
-  const { cobros, anulados, excluido, clase, filtros, notas } = reporte;
-  const fuera = excluido === null ? [] : [avisoDeExcluido(`${cifra('', excluido).valor} cobrados`)];
-  return {
-    lineas: [lineaDelPeriodo(reporte), filtros],
-    avisos: [...fuera, ...notas],
-    totales: cifrasDeCobros(reporte),
-    // Sin filtro de clase, el monto del recibo ya es lo cobrado.
-    columnas: COLUMNAS_DE_COBROS.filter(({ clave }) => clase !== 'todas' || clave !== 'deLaClase'),
-    secciones: [
-      { titulo: 'Cobrado', filas: filasDe(cobros, celdasDeCobro) },
-      { titulo: 'Anulados y rechazados en el período', filas: filasDe(anulados, celdasDeCobro) },
-    ].filter(({ filas }) => filas.length),
-    resumenes: resumenesDeCobros(reporte),
   };
 }

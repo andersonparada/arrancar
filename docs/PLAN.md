@@ -7781,3 +7781,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, CXC-7 (Ventas y cobros).** Unido con la base de CXC-6: los índices por cargo quedan en la migración `0019`. Sin filtros, el
   estado de cuenta y los cobros realizados ya no dicen «Fuera de los filtros: Q0.00»; el estado de cuenta usa los índices por cliente. Falta
   que `arquitecto-de-datos` confirme los índices antes de unir. Detalle en `diseno-ventas-y-caja.md`, «CXC-7».
+- **2026-12-23, CXC-7: la cuenta de apertura y la prescripción (respuesta del representante, con `contador-guatemala`).** Lo aplicado a la
+  cuenta de apertura no es cobrado: «Cobros realizados» lo pone en su propia sección (y hoja de Excel) con su cifra. Para el aviso de
+  prescripción solo cuenta el dinero que entregó el cliente, en la fecha del recibo (no la apertura, ni aplicar o cruzar un saldo), y los años
+  admiten de 1 a 5. Sigue pendiente el dictamen de `arquitecto-de-datos` antes de unir. Detalle en `diseno-ventas-y-caja.md`.

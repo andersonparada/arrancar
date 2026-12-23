@@ -109,6 +109,9 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   generador 6 / 55.
 - **Suite s41 (2026-12-23, 6 workers, con los agentes trabajando): 30 minutos** (la s40 tardó 77), con las herramientas nuevas. Dos fallos, los dos del cambio
   de `vaciarTablas` (dos pruebas leían la auditoría sin orden), ya corregidos en `integracion-b`. **Nada sube a `main` hasta que la s42 salga en verde.**
+- **CXC-7 (2026-12-23):** corregidos la cuenta de apertura en «Cobros realizados» y el plazo del aviso de prescripción (ver «la cuenta de
+  apertura y la prescripción en los reportes de cartera» en el diseño). **Antes de unir solo falta el dictamen de `arquitecto-de-datos`** sobre
+  los índices de `0019` y el filtro por cliente del estado de cuenta. Falta probar las pantallas en el navegador.
 - **En marcha (2026-12-23, madrugada): seis tandas, los diseños y las revisiones de seguridad a la vez**, copias en `herramientas/`:
   - `arrancar-tanda-2026-12-22k.js` (flujo `wf_00747ea5-627`): le queda VCJ-8, en su tercera y última ronda de corrección.
   - **Unidos en `integracion-b`, a la espera de la suite s42:** QA-R, CT-INV-bc, las herramientas de pruebas y **CXC-6 con CXC-6c** (saldos iniciales de

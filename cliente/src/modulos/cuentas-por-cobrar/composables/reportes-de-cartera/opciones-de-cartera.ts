@@ -35,7 +35,8 @@ export const OPCIONES_DE_BASE: OpcionBuscable<string>[] = [
   { valor: 'emision', texto: 'Fecha de emisión' },
 ];
 
-const { saldo_inicial: _saldoInicial, ...FORMAS_COBRADAS } = NOMBRES_DE_FORMA;
+/** La cuenta de apertura no trae dinero: el reporte la pone en su propia sección. */
+const { saldo_inicial: _saldoInicial, cuenta_de_apertura: _apertura, ...FORMAS_COBRADAS } = NOMBRES_DE_FORMA;
 
 export const OPCIONES_DE_FORMA_DEL_REPORTE = deTextos('Todas las formas', { ...FORMAS_COBRADAS, tarjeta: 'Tarjeta' });
 

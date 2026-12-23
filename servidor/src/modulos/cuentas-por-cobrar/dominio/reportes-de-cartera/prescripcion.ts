@@ -1,6 +1,9 @@
 import { sumarMeses } from '../vencimiento.js';
 
-export const AVISO_DE_PRESCRIPCION = 'Esta deuda podría estar prescrita si el cliente lo alega.';
+export const AYUDA_DE_PRESCRIPCION =
+  'Es una alerta para consultar a su abogado, no una declaración de que la deuda prescribió. Arrancar no conoce las demandas notificadas ni los reconocimientos de deuda firmados, que también interrumpen el plazo.';
+
+export const AVISO_DE_PRESCRIPCION = `Esta deuda podría estar prescrita si el cliente lo alega. ${AYUDA_DE_PRESCRIPCION}`;
 
 export interface DatosDePrescripcion {
   fechaEmision: string;
@@ -11,8 +14,8 @@ export interface DatosDePrescripcion {
 }
 
 /**
- * Se cuenta por cargo, desde su vencimiento o su último abono, lo que sea posterior (§6.5 de Ventas y cobros). Solo
- * avisa: nunca cancela el saldo.
+ * Se cuenta por cargo, desde su vencimiento o la fecha del último recibo con dinero del cliente, lo que sea posterior
+ * (§6.5 de Ventas y cobros). Solo avisa: nunca cancela el saldo.
  */
 export function podriaEstarPrescrita({ fechaEmision, vencimiento, ultimoAbono, corte, anios }: DatosDePrescripcion) {
   const exigible = vencimiento ?? fechaEmision;

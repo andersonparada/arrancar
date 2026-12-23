@@ -4,7 +4,8 @@ import { tablaDeSaldosAFavor } from './tabla-a-favor';
 import { tablaDeAnticipos } from './tabla-de-anticipos';
 import { tablaDeAntiguedad, tablaDePorVencer, tablaDeSaldosPorCliente } from './tablas-al-corte';
 import { tablaDeCastigos } from './tabla-de-castigos';
-import { tablaDeCobrosRealizados, tablaDeEstadoDeCuenta } from './tablas-del-periodo';
+import { tablaDeCobrosRealizados } from './tabla-de-cobros';
+import { tablaDeEstadoDeCuenta } from './tablas-del-periodo';
 
 /** La respuesta de cada reporte llega con su forma; aquí cada clave sabe cómo convertirla. */
 export const ARMADORES: Record<ClaveDeReporteDeCartera, (respuesta: never) => TablaDeCartera> = {
