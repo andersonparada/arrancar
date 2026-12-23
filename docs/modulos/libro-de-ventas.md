@@ -93,8 +93,9 @@ la contabilidad.
   - **Informadas** (`retenciones.crear`, o la orden `registrar_retencion_recibida` de la cartera): sobre un documento
     vigente del cliente o sobre un saldo inicial. Se marca **indebida** (y avisa) la que contradice el régimen de la
     empresa en el mes: ISR a quien no es opcional simplificado, el 5 % a quien no es pequeño contribuyente, el IVA general
-    a un pequeño contribuyente, o IVA de un agente a una empresa que también es agente. La del sector público y la de la
-    tarjeta a una empresa agente solo llevan el aviso «Verifique si procede» (V-3, provisional).
+    a un pequeño contribuyente, o IVA de un agente (también el Estado) a una empresa que también es agente. La de la
+    tarjeta sí procede: no lleva marca ni aviso (Decreto 20-2006, art. 9; V-3, cerrada el 2026-12-23, se programa en LV-9). La marca solo
+    avisa: no bloquea ni cambia cifras.
   - **Ajustar** el monto (`retenciones.ajustar`, con motivo y auditoría `ajustar`), **anular** (`retenciones.anular`; no
     con constancia ni descontada; avisa a la cartera con `retencion_por_anular`; auditoría `anular`) y **cambiar el
     período** (`retenciones.ajustar`, auditoría `corregir`; solo a un mes sin declarar con el control encendido).
@@ -128,7 +129,7 @@ la contabilidad.
 `.pequeno_contribuyente.limites_anuales` (`{ "2026": 500285 }`), `.destino.consumidor_final` (`sin_cartera`) y
 `.anticipos.tratamiento` (`aviso`). Las de la retención de la tarjeta se declaran en CXC-5. **LV-9** suma
 `.retenciones.mes_de_aplicacion_del_iva` y `.retenciones.mes_de_aplicacion_del_sector_publico` (`factura` o `constancia`; por empresa, públicas y
-auditadas; por omisión `constancia`, y la primera espera la respuesta del dueño).
+auditadas; por omisión `factura` para los clientes privados y `constancia` para el Estado).
 
 ## Permisos
 
@@ -278,8 +279,9 @@ descontó la retención.
 ## LV-9: diseño de datos (2026-12-23)
 
 Mes en que se resta la retención de IVA. Las decisiones de producto, los textos (punto 9) y los casos de prueba con montos (punto 10) están en
-`diseno-cuentas-por-cobrar-y-ventas.md`, «Respuesta del representante del usuario (2026-12-23): LV-9»; aquí va cómo se guardan y se programan. No queda
-ninguna pregunta que frene el paso. A la empresa que no tiene clientes que retengan no le aparece nada nuevo.
+`diseno-cuentas-por-cobrar-y-ventas.md`, «Respuesta del representante del usuario (2026-12-23): LV-9, mes en que se resta la retención de IVA (VC-P8)» («la respuesta»); lo
+que se decidió sobre este diseño (casos 19 a 28, fecha de inicio y V-3), en la sección siguiente de ese documento, «… LV-9, hallazgos del diseño de datos» («los hallazgos»).
+Aquí va cómo se guardan y se programan. No queda ninguna pregunta para el dueño. A la empresa que no tiene clientes que retengan no le aparece nada nuevo.
 
 ### 1. Qué cambia en la base
 
@@ -307,8 +309,8 @@ ninguna pregunta que frene el paso. A la empresa que no tiene clientes que reten
 El `::timestamp` es a propósito: sin él, `date_trunc` pasa por la zona horaria y deja de ser inmutable. «Nunca antes del mes de la factura» lo garantiza la base en los
 saldos iniciales y el dominio en todas.
 
-**Índices:** ninguno nuevo. El aviso al declarar entra por `documentos_libro_idx (empresa_id, periodo, estado)` y sigue por `retenciones_recibidas_documento_idx`; la revisión de la
-fecha de inicio usa el mismo `documentos_libro_idx`; la fecha del documento de cada retención se busca por la llave primaria de `documentos`.
+**Índices:** ninguno nuevo. El aviso al declarar entra por `documentos_libro_idx (empresa_id, periodo, estado)` y sigue por `retenciones_recibidas_documento_idx`; las tres revisiones de la
+fecha de inicio (§8) leen solo la empresa activa, rara vez, y no justifican un índice; la fecha del documento de cada retención se busca por la llave primaria de `documentos`.
 
 **RLS:** la misma `politicaPorEmpresa()`; la columna hereda. Las consultas nuevas corren en la transacción del caso de uso.
 
@@ -316,7 +318,7 @@ fecha de inicio usa el mismo `documentos_libro_idx`; la fecha del documento de c
 documento limpio borra las suyas) con `actualizarSolo`:
 `monto`, `monto_propuesto`, `monto_antes_de_notas`, `motivo_del_ajuste`, `constancia_id`, `periodo_de_aplicacion`, `descontada_en`, `cobro_id`, `...ANULACION`, `...SELLO`.
 Son las que hoy escribe `RepositorioDeRetencionesDrizzle`. Así nadie cambia después el cliente, el documento, la regla, la base ni la fecha de la que sale el mes. Las demás tablas del
-módulo ya están clasificadas y no cambian. Un paso que agregue una columna editable a esta tabla (LV-3b, CXC-5t) la suma a la lista.
+módulo ya están clasificadas y no cambian. Un paso que agregue una columna editable a esta tabla (LV-3b, CXC-5t) la suma a la lista; **al unir CXC-1s, `baja_sin_cartera_id`** (§11).
 
 ### 2. Migración
 
@@ -348,11 +350,11 @@ En `configuracion.ts`, las dos con `z.enum(['factura', 'constancia'])`, `niveles
 
 | Clave | Predeterminado | Constante |
 |---|---|---|
-| `libro-de-ventas.retenciones.mes_de_aplicacion_del_iva` | `constancia` | `MES_POR_OMISION_DE_LOS_PRIVADOS` |
+| `libro-de-ventas.retenciones.mes_de_aplicacion_del_iva` | `factura` (respuesta del dueño, 2026-12-23) | `MES_POR_OMISION_DE_LOS_PRIVADOS` |
 | `libro-de-ventas.retenciones.mes_de_aplicacion_del_sector_publico` | `constancia` | `MES_POR_OMISION_DEL_SECTOR_PUBLICO` |
 
-- **Un solo valor que cambiar** cuando el dueño responda: `MES_POR_OMISION_DE_LOS_PRIVADOS`. Para que sea cierto: `modulo.prueba.ts` compara con la constante, no con el texto; las demás
-  pruebas **ponen** la opción que prueban y nunca se apoyan en el predeterminado; y el cliente lee `sesion.config(clave, null)`: si el valor no llegara, no marca ninguno y pide elegir.
+- `modulo.prueba.ts` comprueba los dos predeterminados con su **texto** (`'factura'` y `'constancia'`), no con la constante: así un cambio accidental falla. Las demás
+  pruebas **ponen** la opción que prueban y nunca se apoyan en el predeterminado. El cliente lee `sesion.config(clave, null)`: si el valor no llegara, no marca ninguno y pide elegir.
 - `etiquetas-de-configuracion.ts`: `factura` → «El mes de la factura»; `constancia` → «El mes de la constancia», en las dos claves.
 - La descripción dice para quién vale, que la ley pide el mes de la factura con clientes privados y que rige para las constancias que se anoten después. No dice cuál es el valor por omisión.
 - Se leen con un puerto nuevo, `LectorDelMesDeAplicacion.paraEmpresa(operador): Promise<{ privados: 'factura' | 'constancia'; sectorPublico: 'factura' | 'constancia' }>`, dentro de la transacción de quien pregunta.
@@ -397,7 +399,7 @@ Va como subconsulta y no como `join` para que `for update` siga bloqueando solo 
 
 El mes de la fecha de inicio **sí** cuenta aunque la empresa empezara a mediados: ese mes se declara en Arrancar (con el aviso de mes incompleto), y un saldo inicial restado ahí entra en sus cifras.
 El segundo parámetro es obligatorio, para que nadie lo olvide; las bajas de documentos pasan `null`, porque un documento del libro nunca es anterior al inicio. `RegistrarRetencionInformada` cambia
-solo el nombre de la función. `DependenciasDeRetenciones` suma `datosDeLaEmpresa` (`fechaDeInicio`) y `mesDeAplicacion` (el lector de §3).
+el nombre de la función y suma la regla de la fecha del saldo inicial (§8). `DependenciasDeRetenciones` suma `datosDeLaEmpresa` (`fechaDeInicio`) y `mesDeAplicacion` (el lector de §3).
 
 ### 5. Registrar la constancia
 
@@ -479,10 +481,44 @@ pide motivo ni la deja. La forma ya existe en `RegistrarConstancia.ligar`.
 
 `libro-de-ventas` escucha `empresas.fecha_de_inicio_por_cambiar` (forma de `composicion/fecha-de-inicio.ts` y `validar-fecha-de-inicio.ts` de Libro de compras; se suma a `rutas` en `modulo.ts`).
 
+Revisa tres cosas, en este orden, y se detiene en la primera que falle. Vale aunque Ventas y cobros esté apagado. No lleva columna, índice, migración ni permiso adicional.
+
+| # | Revisión | Condición que rechaza | Código |
+|---|---|---|---|
+| 1 | Documentos antes de la fecha | `fecha_emision < fecha nueva`, y `estado = 'vigente'` o causa `fel_anulada_en_la_sat` | `documentos_antes_de_la_fecha_de_inicio` |
+| 2 | Notas sobre facturas del sistema anterior | `estado = 'vigente'` y `factura_anterior_fecha >= fecha nueva` | `notas_con_factura_desde_la_fecha_de_inicio` |
+| 3 | Retenciones de saldo inicial | `origen = 'saldo_inicial'`, `estado = 'vigente'` y `fecha_de_saldo_inicial >= fecha nueva` | `retenciones_de_saldo_inicial_desde_la_fecha_de_inicio` |
+
+**Revisión 1**
+
 - Rechaza si hay documentos con `fecha_emision` anterior a la fecha nueva, vigentes o con causa `fel_anulada_en_la_sat` (los que salen en el libro). Lo anulado por error interno no estorba.
-- Error nuevo `documentos_antes_de_la_fecha_de_inicio` (`ReglaDeNegocioInfringida`, detalles `{ cantidad, primera }`): «El Libro de ventas tiene 3 documentos emitidos antes del 01/12/2026; el primero, del
+- Error `documentos_antes_de_la_fecha_de_inicio` (`ReglaDeNegocioInfringida`, detalles `{ cantidad, primera }`): «El Libro de ventas tiene 3 documentos emitidos antes del 01/12/2026; el primero, del
   28/11/2026. Elija esa fecha o una anterior.», con su singular.
 - No hay carrera: registrar un documento lee la fecha con `obtener_carga_inicial` (`for share` sobre la empresa) y el cambio la toma para escribir.
+
+**Revisiones 2 y 3**
+
+- **Por qué:** `exigirFacturaAnteriorValida` ya pide que la factura anterior sea de antes del inicio. Si la fecha se adelanta, esa factura falta en el libro, el débito del mes queda corto y los topes de
+  las notas de crédito no la cuentan. Las anuladas no estorban, por ninguna causa.
+- Los dos errores son `ReglaDeNegocioInfringida`, con detalles `{ campo: 'fechaDeInicio', cantidad, muestra }`. La muestra trae hasta 5, de la fecha más antigua a la más reciente:
+  `{ id, serie, numero }` en las notas y `{ id, referencia, fecha }` en las retenciones.
+- La consulta es como `NotasPorFechaDeInicioDrizzle` de Libro de compras (`count(*) over ()` y `limit 5`), en la transacción de la empresa del aviso: por RLS, lo de otra empresa no cuenta. Un puerto nuevo,
+  `RegistrosPorFechaDeInicio`, con un método por revisión: `documentosAntesDe`, `notasConFacturaDesde` y `retencionesDeSaldoInicialDesde`.
+- Libro de ventas no tiene un ayudante que escriba la fecha como dd/mm/aaaa: se agrega `fechaLegible` en `dominio/fechas-del-libro.ts` (los módulos no se importan entre sí).
+
+| Error | Varias | Una |
+|---|---|---|
+| Notas | «Hay 2 notas sobre facturas del sistema anterior con fecha del 01/12/2026 o posterior. Elija una fecha de inicio posterior a esas facturas. O anule las notas aquí por error de captura, mueva la fecha, registre las facturas y vuelva a anotar las notas. No las anule en la SAT.» | «Hay 1 nota sobre una factura del sistema anterior con fecha del 01/12/2026 o posterior. Elija una fecha de inicio posterior a esa factura. O anule la nota aquí por error de captura, mueva la fecha, registre la factura y vuelva a anotar la nota. No la anule en la SAT.» |
+| Retenciones | «Hay 2 retenciones de saldos iniciales con fecha del 01/12/2026 o posterior. Elija una fecha de inicio posterior, o anúlelas antes de mover la fecha. Si tienen constancia, anule primero la constancia; si ya se descontaron en un cobro, anule primero el cobro.» | «Hay 1 retención de un saldo inicial con fecha del 01/12/2026 o posterior. Elija una fecha de inicio posterior, o anúlela antes de mover la fecha. Si tiene constancia, anule primero la constancia; si ya se descontó en un cobro, anule primero el cobro.» |
+
+La fecha del texto es la fecha nueva. La causa debe ser «error de captura»: con «anulado por el emisor» el número queda ocupado y la nota no se puede volver a registrar.
+
+**La misma regla al informar la retención**
+
+- En `RegistrarRetencionInformada.delSaldoInicial`, que recibe también el operador: si la empresa tiene fecha de inicio y la del saldo inicial es igual o posterior, `RetencionInvalida` con «La fecha del
+  saldo inicial debe ser anterior a la fecha de inicio (01/01/2027). Si la factura es de esa fecha o posterior, regístrela en el libro.». Sin fecha de inicio no se exige nada, como hoy.
+- Se lee con `datosDeLaEmpresa.fechaDeInicio(operador)` (`empresas.obtener_carga_inicial`, `for share`), dentro de la transacción: es el bloqueo que usa el registro de documentos, así que tampoco aquí hay carrera.
+- También la cumple la orden `registrar_retencion_recibida` de la cartera, que pasa por el mismo caso de uso.
 
 ### 9. Reporte y Excel
 
@@ -499,6 +535,8 @@ pide motivo ni la deja. La forma ya existe en `RegistrarConstancia.ligar`.
 - Facturas de varios meses: opción «Cada una en el mes de su factura», con el monto por mes, y «Todas en el mes de la constancia». Con ISR no se ofrece elegir.
 - **Detalle de la constancia:** «Factura: … Constancia: … Se resta en: …» por retención.
 - **Lista de retenciones:** la de IVA sin constancia dice «Sin constancia: todavía no se resta» en lugar de «Cuenta en noviembre».
+- **Datos fiscales del cliente:** con «Sector público» escogido se muestra la ayuda «Organismos del Estado, sus entidades descentralizadas y autónomas, y sus empresas. Las municipalidades no entran.»
+  (`textos-fiscales-de-cliente.ts` y `SeccionFiscalDeCliente.vue`, debajo de `agenteAyuda`).
 - **Cambiar período:** no ofrece meses anteriores al de la factura, y la acción no sale en las de factura especial.
 - Los textos nuevos van en `textos-de-retenciones.ts`; `periodoAplicaIva` y `periodoDeclarado` se reemplazan. La página y los componentes respetan el tope de líneas: las opciones del mes salen a `OpcionesDelMes.vue`.
 
@@ -507,36 +545,43 @@ pide motivo ni la deja. La forma ya existe en `RegistrarConstancia.ligar`.
 - **Permisos:** los de hoy. Escoger el mes al registrar, `retenciones.constancias`; cambiarlo después, `retenciones.ajustar`; las opciones, `configuracion.gestionar` (solo superacceso).
 - **Ventas y cobros:** no cambia. Sus órdenes conservan la forma y el aviso de CXC-6 al cobrar se queda.
 - **Contabilidad:** no cambia. El mes de aplicación es fiscal y no mueve ninguna partida.
-- **Al unir CXC-5:** su `MarcarRetencionDescontada` llama a `periodoQueBloquea` con un solo argumento; pasarle la fecha de inicio.
-- **Al unir CXC-1s:** agrega dependencias a los mismos casos de uso de retenciones; conservar lo de los dos.
+- **Al unir CXC-5:** su `MarcarRetencionDescontada` llama a `periodoQueBloquea` con un solo argumento; pasarle la fecha de inicio leída con `datosDeLaEmpresa`, nunca `null`: ahí también llegan saldos iniciales.
+- **Al unir CXC-1s:**
+  - **Privilegios:** sumar `baja_sin_cartera_id` a `actualizarSolo` de `libro_de_ventas.retenciones_recibidas` en `restricciones-de-ventas-y-cobros.ts`. Si falta, el primer ingreso a la cartera de un
+    documento con retenciones da `42501` (error 500), y Git no lo muestra como conflicto. Correr la prueba de ese ingreso.
+  - **Migración:** las dos ramas usan `0009`; la que se una segundo se regenera con el número siguiente. Si es la de LV-9, volver a poner a mano el `UPDATE` antes de los dos `check` y el `INSERT` al final (§2).
+  - **Casos de uso:** agrega dependencias a los mismos de retenciones; conservar las de los dos lados.
 - **Al unir AUD-1:** encender el control pedirá motivo. Hoy la ruta ignora el cuerpo, así que las pruebas nuevas mandan `{ motivo: '…' }` desde ya y sirven antes y después.
-- **Al unir VCJ-8:** también agrega variables a `configuracion.ts` de este módulo; se quedan todas.
+- **Al unir VCJ-8:** también agrega variables a `configuracion.ts` de este módulo; se quedan todas, y las dos partes de `restricciones-de-ventas-y-cobros.ts`.
 
 ### 12. Pruebas
 
-Los dieciocho casos del punto 10, cada uno con **las dos opciones** cuando el resultado depende de ella, sin apoyarse en el predeterminado:
+Los dieciocho casos del punto 10 de la respuesta y los diez del punto 6 de los hallazgos (19 a 28), cada uno con **las dos opciones** cuando el resultado depende de ella, sin apoyarse en el predeterminado:
 
 | Nivel | Casos |
 |---|---|
-| Dominio | 1, 2, 4, 5, 6, 7, 8, 9, 12, 13; constancia con fecha de un mes anterior al de la factura; `periodoQueBloquea` en sus tres excepciones y en el mes de la fecha de inicio |
-| Casos de uso | 3 y 14 con el control apagado y encendido; 10; 15; el motivo solo cuando el mes no es el de la regla; auditoría `corregir` con el mes propuesto; ISR sin elección; factura especial sin cambio de período |
-| API con PostgreSQL | 2, 3 (la foto queda en Q1,820.00), 11 (motivo, `configurar`, recurso permanente y nada movido), 13, 16, 17, 18; ajustar, anular y cambiar de período el **ISR de un saldo inicial** con el mes de su factura declarado y el control encendido; dos empresas de la misma cuenta con opciones distintas |
+| Dominio | 1, 2, 4, 5, 6, 7, 8, 9, 12, 13; constancia con fecha de un mes anterior al de la factura; `periodoQueBloquea` en sus tres excepciones y en el mes de la fecha de inicio; 25 y 26 (`valorarRetencionInformada`), 27 (retenciones esperadas); una empresa agente y pequeño contribuyente recibe primero el aviso de su régimen |
+| Casos de uso | 3 y 14 con el control apagado y encendido; 10; 15; el motivo solo cuando el mes no es el de la regla; auditoría `corregir` con el mes propuesto; ISR sin elección; factura especial sin cambio de período; 24, también por la orden de la cartera y sin fecha de inicio; 25 y 26 se guardan; singular y plural de los dos errores de §8 |
+| API con PostgreSQL | 2, 3 (la foto queda en Q1,820.00), 11 (motivo, `configurar`, recurso permanente y nada movido), 13, 16, 17, 18; ajustar, anular y cambiar de período el **ISR de un saldo inicial** con el mes de su factura declarado y el control encendido; 19 a 23 (el 21 completo: anular, mover la fecha, registrar la factura y repetir la nota con su número; el 22, con Ventas y cobros apagado); 28; dos empresas de la misma cuenta con opciones distintas |
 | Base | Los dos `check`; la aplicación no puede cambiar `fecha_de_saldo_inicial`, `cliente_id` ni `base` (42501); todos los métodos del repositorio siguen pasando con la restricción |
 | Libro de compras | La foto no guarda `avisos`; el aviso sale en la ficha y al declarar; un respondedor sin `avisos` funciona |
 | Cliente | La misma tabla de `mesDeLaRegla`; opción que no llega: sin marcar; los dos errores; borrar la elección al cambiar la fecha |
 
-Cambian las pruebas que fijan la regla actual (punto 8 de la respuesta), `modulo.prueba.ts`, la de reportes y `tablas-de-reportes.prueba.ts`, y los dobles de `dobles-de-retenciones.soporte.ts`.
+Cambian las pruebas que fijan la regla actual (punto 8 de la respuesta), `casos-uso-de-retenciones-informadas.prueba.ts` (V-3), `modulo.prueba.ts` (los dos predeterminados, con su texto), la de reportes y `tablas-de-reportes.prueba.ts`, y los dobles de `dobles-de-retenciones.soporte.ts`.
 
 ### 13. Orden de los commits
 
 | # | Commit | Rol |
 |---|---|---|
 | 1 | Columna, `check`, migración, privilegios y `fechaDelDocumento` en la retención y su DTO, sin cambiar ninguna regla | backend |
-| 2 | Las dos variables con sus etiquetas, el lector, y el mes según la regla al registrar la constancia (§4 y §5) | backend |
+| 2 | Las dos variables con sus etiquetas (`factura` para los privados y `constancia` para el Estado), el lector, y el mes según la regla al registrar la constancia (§4 y §5) | backend |
 | 3 | Cambiar período, anular constancia y las excepciones de `periodoQueBloquea` | backend |
 | 4 | Aviso al declarar, en el contrato, Libro de ventas y Libro de compras | backend |
-| 5 | Fecha de inicio y reporte con su Excel | backend |
-| 6 | Pantallas | frontend |
+| 5 | Fecha de inicio (las tres revisiones y la regla al informar un saldo inicial, §8) y reporte con su Excel | backend |
+| 6 | V-3: empresa que es agente de retención (§15) | backend |
+| 7 | Pantallas, con la ayuda de «Sector público» | frontend |
+
+Las correcciones a los documentos (punto 8 de los hallazgos), que iban con el commit 1, ya están hechas con este diseño.
 
 ### 14. Decisiones de este diseño
 
@@ -547,5 +592,20 @@ Cambian las pruebas que fijan la regla actual (punto 8 de la respuesta), `modulo
 | Sin ruta para consultar antes los meses | El error ya trae todo y no obliga a otra llamada en cada tecla |
 | El aviso cuenta por el mes del documento | Es el mes en que se restaría; el período de una retención sin constancia no significa nada |
 | Un documento del libro anulado por error interno no impide mover la fecha de inicio | No aparece en el libro ni en la declaración |
+| Adelantar la fecha de inicio se rechaza si deja notas o retenciones de saldo inicial mal clasificadas (respuesta del representante, 2026-12-23) | Es integridad del libro, no una opción; Libro de compras ya lo hace |
+| La marca de indebida del Estado no bloquea ni lleva opción (respuesta del representante, 2026-12-23) | El dinero ya se descontó: negarse a registrarlo dejaría la cartera descuadrada |
 
-**Queda fuera, anotado:** al **adelantar** la fecha de inicio no se revisan las notas sobre facturas del sistema anterior que quedarían emitidas desde la fecha nueva (Libro de compras sí lo hace). La respuesta no lo pide.
+### 15. V-3: empresa que es agente de retención de IVA
+
+Cambia `valorarRetencionInformada` (`dominio/retenciones/avisos-de-retenciones.ts`). Sin migración, columna ni permiso.
+
+| Quién retiene | ¿Se propone? | ¿Indebida? | Aviso |
+|---|---|---|---|
+| Tarjeta (`iva_tarjeta`) | Sí, cuando exista CXC-5t; hoy solo se informa | No | Ninguno |
+| El Estado (`iva_sector_publico`) | No | Sí | «Retención indebida: su empresa también es agente de retención del IVA y entre agentes no se retiene. Muéstrele al comprador su calidad de agente. Si ya tiene la constancia, regístrela y consulte con su contador.» |
+| Cliente privado agente | No | Sí, como hoy | El de hoy |
+
+- **Orden:** primero la contradicción con el régimen (pequeño contribuyente), como hoy; después, si la empresa es agente en ese mes, la tabla. El ISR no cambia.
+- Se quita `AVISO_ENTRE_AGENTES` y se reescribe el comentario de la función, que cita la regla provisional. `retenciones-esperadas.ts` no cambia: ya no propone IVA a una empresa agente.
+- La marca solo avisa: con constancia, la retención se resta en el mes de la regla. Lo ya registrado no se recalcula.
+- **Fundamento:** Decreto 20-2006, art. 9. El art. 52 del Acuerdo Gubernativo 5-2013 queda por cotejar y no se cita en el código ni en la pantalla.

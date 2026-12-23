@@ -7773,3 +7773,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   constancia) y la aplicación ya no podrá cambiar de quién es, su base ni esa fecha. Dos opciones por empresa, auditadas, para el mes en que se resta el IVA
   retenido. El aviso de constancias que faltan viaja con las cifras de la declaración, sin guardarse en su foto. La retención de ISR de un saldo inicial deja de quedar
   atrapada en un mes declarado. Seis commits; detalle en `docs/modulos/libro-de-ventas.md`, «LV-9: diseño de datos».
+- **2026-12-23, Libro de ventas LV-9: diseño de datos corregido (dictamen de `contador-guatemala` y respuesta del representante).** Con clientes privados el
+  predeterminado es el mes de la factura, como respondió el dueño. Adelantar la fecha de inicio se rechaza si deja notas sobre facturas del sistema anterior o
+  retenciones de saldo inicial con fecha igual o posterior a la nueva, y esa fecha se revisa también al informar la retención. V-3 cerrada: a una empresa agente
+  la tarjeta le retiene igual; la retención del Estado se registra como indebida, con aviso y sin bloquear. Siete commits. Detalle al final de
+  `docs/modulos/diseno-cuentas-por-cobrar-y-ventas.md` y en `docs/modulos/libro-de-ventas.md`, «LV-9: diseño de datos».
