@@ -1293,7 +1293,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-5d** | **Hecho (servidor, 2026-12-09; decisiones al final).** Renta en especie (CU-P14 = a): origen `renta_en_especie` en `asignaciones` (`contrato_id` FK compuesta a `parcelas.contratos`, `cantidad`, `articulo_id`, `valor_unitario`), devengo mensual valuado a mercado, `renta_en_especie_por_pagar` y el aviso de R-11 en los costos del ciclo mientras no esté (parcela con contrato en especie: «el costo de este ciclo no incluye la renta en especie») | backend | CU-5, CU-0c | CU-P14 |
 | **CU-5dc** | **Hecho (2026-12-14; decisiones al final).** Pantalla de la renta en especie, corregida con la respuesta del 2026-12-14 (vida del ciclo, porcentaje y «por cosecha» por ciclo, artículo, prórroga) | frontend | CU-5d, CU-5c | CU-P14 |
 | CU-5de | Renta en especie, lo que falta de la respuesta del 2026-12-14: en la base, el check «ciclo obligatorio» con porcentaje y `por_cosecha` y el único `(contrato_id, ciclo_id)` en porcentaje con `a_la_cosecha` (hoy lo hace el dominio bajo el candado del contrato, porque `asignaciones` no guarda la forma de renta; lo planifica `arquitecto-de-datos`); `parcelas.contratos.articulo_id` (v2) con llave a `inventarios.articulos` en `usaTablasDe` para comparar unidad y artículo sin depender del texto | backend | CU-5dc | — |
-| **CU-5f** | **Pendiente.** El gasto de una compra emitida antes del inicio de la empresa entra al ciclo o a la bolsa común con la fecha de efecto (la mayor entre emisión e inicio) y, si ese mes ya cerró en Contabilidad o Inventarios, con el primer día abierto contado desde ella; la emisión queda en `fecha_del_origen`. Se rechazan por su fecha real, con el mes abierto o cerrado, los pagos de Bancos anteriores al inicio (la bandeja y los reportes dejan de ofrecerlos) y la renta en especie de un mes terminado antes; la labor solo cambia de mensaje. Si el destino trae saldo inicial, o la línea está apartada en Inventarios, la ventana pregunta si el gasto ya está contado ahí y el servidor exige la respuesta (`compra_anterior_sin_respuesta`); clave `cultivos.asignaciones.respuesta_en_compra_anterior` (`ninguna` predeterminado o `faltaba`; empresa e instalación). Aviso `compra_anterior_al_inicio`, marca «Anterior a la fecha de inicio» en la bandeja y «Líneas del período sin asignar» por fecha de efecto. Sin migración. Tres commits que se unen juntos: fecha y rechazos; pregunta, clave, aviso, bandeja y reportes; cliente. Pruebas: los 30 casos de la respuesta (enero abierto y cerrado en cada módulo, ciclo y bolsa, monto parcial, carga preparada antes del inicio, anulación, ciclo sin saldo, división, línea apartada, sin respuesta no se guarda nada, los tres rechazos, renta del mes de inicio, asientos con PostgreSQL con la contabilidad desde el mismo día y después, cambio de año, pequeño contribuyente, bandeja y reportes por rango, permisos y ventana). Ver «Respuesta del representante del usuario (2026-12-22): CU-5f, fecha del gasto de una compra anterior al inicio de la empresa». **Antes del primer cliente que use Cultivos** | backend + frontend | CU-5, CU-5d, CU-9 y CT-ORI-d (hechos). Se programa después de unir CU-5de, que toca los mismos archivos; no espera a INV-5d, CU-5g ni CU-9d | — |
+| **CU-5f** | **Pendiente.** El gasto de una compra emitida antes del inicio de la empresa entra al ciclo o a la bolsa común con la fecha de efecto (la mayor entre emisión e inicio) y, si ese mes ya cerró en Contabilidad o Inventarios, con el primer día abierto contado desde ella; la emisión queda en `fecha_del_origen`. Se rechazan por su fecha real, con el mes abierto o cerrado, los pagos de Bancos anteriores al inicio (la bandeja y los reportes dejan de ofrecerlos) y la renta en especie de un mes terminado antes; la labor solo cambia de mensaje. Si el destino trae saldo inicial, o la línea está apartada en Inventarios, la ventana pregunta si el gasto ya está contado ahí y el servidor exige la respuesta (`compra_anterior_sin_respuesta`); clave `cultivos.asignaciones.respuesta_en_compra_anterior` (`ninguna` predeterminado o `faltaba`; empresa e instalación). Aviso `compra_anterior_al_inicio`, marca «Anterior a la fecha de inicio» en la bandeja y «Líneas del período sin asignar» por fecha de efecto. Sin migración. Tres commits que se unen juntos: fecha y rechazos; pregunta, clave, aviso, bandeja y reportes; cliente. Pruebas: los 30 casos de la respuesta (enero abierto y cerrado en cada módulo, ciclo y bolsa, monto parcial, carga preparada antes del inicio, anulación, ciclo sin saldo, división, línea apartada, sin respuesta no se guarda nada, los tres rechazos, renta del mes de inicio, asientos con PostgreSQL con la contabilidad desde el mismo día y después, cambio de año, pequeño contribuyente, bandeja y reportes por rango, permisos y ventana). Ver «Respuesta del representante del usuario (2026-12-22): CU-5f, fecha del gasto de una compra anterior al inicio de la empresa». **Antes del primer cliente que use Cultivos** Además, de CU-9d (respuesta del 2026-12-23 a los hallazgos de su revisión): su caso 15 (saldo y asignación a la vez) y el último tramo de su caso 38 (asignar otra vez la compra con «No, faltaba», con fecha 01/02/2027, hasta que el ciclo quede en Q21,600.00). | backend + frontend | CU-5, CU-5d, CU-9 y CT-ORI-d (hechos). Se programa después de unir CU-5de, que toca los mismos archivos; no espera a INV-5d, CU-5g ni CU-9d | — |
 | **CU-5g** | **Pendiente; antes del primer cliente que use Cultivos.** «Sí, ya está contado»: registra que toda o parte de una línea de compra ya está en el saldo inicial y la saca del gasto. Guarda monto, destino, quién y cuándo; se deshace con motivo y auditoría; sale de la bandeja y de «Líneas del período sin asignar»; no suma en el ciclo, la bolsa ni la apertura; mientras esté vigente, la compra no se anula ni se elimina. En compras posteriores al inicio se puede marcar, sin obligar (flete de diciembre con factura del 05/01/2027). Partida con la fecha de CU-5f: Debe `apertura_por_regularizar`; Haber gasto del concepto e `iva_no_acreditable`, u `otros_ingresos` si la compra es de un ejercicio anterior; sin partida si la apertura recogió la compra; en espera si la compra está pendiente. Agrega `ya_contado` a la clave y quita el «avise a su contador». Pruebas: Q800.00 completos (el ciclo sigue en Q25,000.00; Debe la transitoria 800.00, Haber gasto 800.00); Q700.00 ya contados y Q100.00 al ciclo (Q25,100.00); deshacer deja cada cuenta en cero; otro ejercicio; recogida por la apertura; compra pendiente; pequeño contribuyente; mes cerrado; Contabilidad apagada y reproceso. Lo diseña `arquitecto-de-datos` (lleva migración) y lo valida `contador-guatemala` | backend + frontend | CU-5f | — |
 | CU-5c | **Hecho (2026-12-09; decisiones al final).** Asignar costos (bandeja) con los avisos | frontend | CU-5 | — |
 | **CU-6** | **Hecho (servidor, 2026-12-09; decisiones al final).** Bolsa común y repartos (`0005`) sobre superficie útil, no absorbido y reparto de cierre | backend | CU-5 | CU-P5, CU-P16 |
@@ -7352,15 +7352,88 @@ permisos ni claves de configuración nuevas.
   `privilegios-de-cultivos.prueba.ts`, que pasaba del máximo de líneas.
 
 **Pendientes**
-- **Al unir CU-5f:** correr los casos 15 (saldo y asignación a la vez) y 38 (el camino completo, con «No, faltaba»); quitar
+- **Al unir CU-5f:** correr el caso 15 (saldo y asignación a la vez) y el último tramo del 38 (asignar otra vez la compra
+  con «No, faltaba», con fecha 01/02/2027, hasta que el ciclo quede en Q21,600.00); quitar
   `faltaCargarlo` de su servidor y su cliente si CU-5f lo trae; y quitar de `asignarCompraAnterior`
   (`pruebas-api/soporte/escenario-de-costos-con-saldo.ts`) el cambio directo en la base.
 - **Casos sin prueba propia:** 8, 10 y 11 por la API (la pérdida, los ciclos cerrados y la carga cerrada tienen prueba de
-  unidad), 22 (primera captura, por la ruta) y 26 (lo cuida Activos fijos); del 38 solo se prueba que Inventarios responde
-  primero.
+  unidad), 22 (primera captura, por la ruta) y 26 (lo cuida Activos fijos).
 - **Con CU-5g** (no está en la base): el tope del punto 5 y los casos 35 a 37 los programa CU-5g.
 - **`seguridad` confirma P-7** antes de unir (quien carga saldos ve las compras de la bolsa común de su localidad).
 - **Cliente:** CU-9c (lectura nueva, avisos y ayuda del punto 12). Hoy el cliente no usa el código que se quitó. En CU-9d
   solo cambió la ventana de la empresa: `fecha_de_inicio_con_costos_de_cultivos` queda marcado en el campo de la fecha. La
   revisión del cierre y la ventana de importación ya muestran los hallazgos y avisos nuevos sin cambios.
 - Los cinco pasos del punto 12: CT-FI-a, CT-FI-b, CT-FI-c, EM-2.14 y EM-2.15.
+
+#### Respuesta del representante del usuario (2026-12-23): hallazgos de la revisión de CU-9d
+
+El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada se le escala. Sale de leer el diseño, parte del código y los dictámenes de abajo; el representante no ejecutó pruebas.
+
+**CU-9d no se une todavía.** Faltan dos cosas: el dictamen de `seguridad` sobre P-7 y las pruebas de los puntos 3 y 4.
+
+| Pregunta | Decisión (predeterminado) | Configurable por empresa | Estado |
+|---|---|---|---|
+| P-7, producto: ¿quien carga saldos y ve costos ve las compras anteriores de la bolsa común sin `cultivos.asignaciones.ver`? | **Sí**, como está programado | Quién tiene cada permiso, por roles y permisos directos. Ninguna clave nueva | Decidida |
+| P-7, seguridad | La da `seguridad` | — | **Pendiente: frena la unión** |
+| ¿Se sigue mostrando ese detalle con la carga cerrada? | **Sí**, como está programado. Si `seguridad` pide recortarlo, se acepta | Nada | Decidida en producto; `seguridad` puede cambiarla |
+| ¿Dónde se prueba el caso 38? | Se parte entre CU-9d y CU-5f | No aplica | Decidida |
+
+**1. P-7**
+
+- **Por qué sí:** sin ver esas compras, quien escribe el saldo puede contarlas dos veces, y ese error pasa a la apertura contable. Es la misma respuesta de P-7 de este día.
+- **No contradice CU-P20 = a:** la lectura da número y año de la asignación, fechas, rubro, monto y destino. No da proveedor, número de factura ni enlace al documento. Si un paso posterior los agrega, debe exigir `libro-de-compras.documentos.ver`.
+- **La confirmación de `seguridad` sigue pendiente.** El dictamen de `arquitecto-de-datos` y esta respuesta no la reemplazan. Cuando llegue se anota aquí.
+- **Si `seguridad` lo acepta,** no se cambia código por este punto.
+- **Si no lo acepta,** se programa la alternativa del punto 8, ya aprobada como producto, con estas precisiones de `arquitecto-de-datos`:
+  - El recorte va en el caso de uso, según `cultivos.asignaciones.ver`, y no en la RLS.
+  - Se aplica igual al leer, al cargar y al corregir.
+  - La cantidad y el total se calculan antes de quitar las filas de destino `bolsa`, para que no desaparezca `compras_anteriores_en_bolsa_comun`.
+  - Las filas de destino `ciclo` se conservan.
+  - No lleva migración ni permiso nuevo, ni cambia el Excel o la revisión del cierre.
+- **Fijo:** nunca se quitan también la cantidad y el total. No lo impone una ley: sin ellos, el saldo se carga a ciegas y el mismo costo puede contar dos veces, en cualquier rubro o régimen.
+
+**2. Detalle de la bolsa con la carga cerrada**
+
+- **Predeterminado:** se deja como está. Es más simple, sirve para consultar y exige los mismos dos permisos.
+- **Si `seguridad` prefiere el mínimo privilegio,** queda aprobado desde ahora: con la carga cerrada, quien no tenga `cultivos.asignaciones.ver` recibe solo la cantidad y el total. Con la carga abierta el detalle sale siempre, aunque haya otro impedimento, salvo que `seguridad` no acepte P-7; en ese caso manda la alternativa del punto 1.
+
+**3. Pruebas que faltan de reglas ya decididas.** No abren preguntas de producto y se escriben antes de unir:
+
+- **Caso 19, en `aLaFecha`:** saldo de Q25,000.00, un cargo anterior al inicio nuevo anulado después, y una cosecha o una pérdida con fecha entre el inicio nuevo y esa anulación, costeada sin ese cargo.
+- **Caso 27:** la compra anulada y la del 05/01/2027 no cuentan.
+- **Caso 28:** sale el ciclo sin saldo nacido de una división en una localidad con saldos; no sale la bolsa común de una localidad sin saldos.
+- **Caso 29:** el corte distinto en un ciclo cerrado.
+- **Caso 32:** con solo avisos, la carga cierra sin motivo. Solo `costos_anteriores_al_inicio` lo pide.
+
+Por qué antes de unir: cuidan con cuánto costo entra una cosecha a la bodega y qué se le avisa a quien cierra la carga.
+
+**4. Caso 38: se parte**
+
+- **En CU-9d, antes de unir:**
+  - Con saldo de Q25,000.00, labor, aplicación, compra y cosecha del primer mes, Inventarios rechaza primero la fecha nueva.
+  - Sin la aplicación ni la cosecha, y sin sus movimientos de bodega en el período, rechaza Cultivos.
+  - Con todo anulado, la fecha se acepta.
+  - El saldo se corrige a Q21,300.00 sin avisos, y la apertura al 31/01/2027 lleva Q21,300.00.
+- **En CU-5f:** asignar otra vez la compra con «No, faltaba», con fecha 01/02/2027, hasta que el ciclo quede en Q21,600.00; y el caso 15.
+- **Por qué:** la fila CU-9d nombra esta prueba de forma expresa y es el camino real de quien se equivocó de fecha de inicio. Solo el último paso depende de código que todavía no existe.
+
+**Dictámenes**
+
+- **`arquitecto-de-datos`:** favorable a P-7 en datos y RLS; aclara que no reemplaza a `seguridad`. No ve fuga entre empresas ni entre localidades: `cultivos.asignaciones` tiene política por empresa y otra, restrictiva, por localidad; el ciclo se comprueba antes (404) y la localidad sale del ciclo, no de la solicitud. Los índices actuales alcanzan y no hace falta migración. Deja a `seguridad` el detalle con la carga cerrada. Sobre las pruebas que faltan, nada de su materia.
+- **`representante-del-usuario`:** P-7 se mantiene como producto, con la condición de no mostrar proveedor ni factura; no reemplaza a `seguridad`. El caso 38 se parte. Los hallazgos de pruebas no cambian ninguna decisión.
+- **`seguridad`:** sin dictamen todavía.
+
+**Textos por corregir**
+
+- Fila CU-5f de §16: agregar los casos 15 y 38 (último tramo), si no están.
+- «CU-9d hecho», pendientes: quitar los casos de los puntos 3 y 4 cuando tengan prueba, y dejar en CU-5f solo el último tramo del 38 y el caso 15.
+- Fila CU-9d, encabezado del diseño, punto 8 y tabla de preguntas (P-7): cambiar «`seguridad` confirma P-7 antes de unir» solo cuando exista su dictamen.
+
+**No se escala al dueño:** no hay gasto, nada es irreversible, no cambia una decisión suya y los especialistas que opinaron no se contradicen.
+
+**Pruebas escritas (2026-12-23).** Caso 19 en el costeo: `cultivos-costeo-a-la-fecha-de-inicio.api.prueba.ts` (con la regla
+quitada del costeo da Q25,800.00). Casos 27 a 29: `cultivos/pruebas/revision-de-saldos-iniciales.prueba.ts` (el 27,
+además, por la API). Caso 32, y la lectura sin proveedor ni factura con la carga abierta y cerrada:
+`cultivos-carga-inicial-revision.api.prueba.ts`. Caso 38 hasta corregir el saldo:
+`cultivos-fecha-de-inicio-camino-completo.api.prueba.ts`, con las fechas del escenario de costos (la empresa pasa del
+01/07/2026 al 01/08/2026 y la apertura es al 31/07/2026). Sigue pendiente el dictamen de `seguridad` sobre P-7.
