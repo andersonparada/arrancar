@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { EventoRegistrado } from '../../../../core/contratos/core.contratos.js';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import { InicioContable } from '../../../dominio/inicio.js';
 import {
   aControl,
   armarEscenarioDeLaPuente,
+  operador,
   compraDeActivo,
   controlAnulado,
   descarte,
@@ -106,6 +109,35 @@ describe('una nota de crédito marcada de diciembre, descartada en enero', () =>
     await e.avisar(descartada(2, '2028-02-05'));
 
     expect(resultadosDe(2028)).toEqual({ gasto: 0, recuperacion: 0, ajustes: 0 });
+  });
+});
+
+describe('la nota de una factura del libro anterior a la fecha de inicio de la empresa', () => {
+  const INICIO = '2027-02-01';
+  const datos = compraDeActivo({
+    documentoId: 'doc-nc',
+    lineaId: 'linea-nc',
+    esNotaDeCredito: true,
+    emisionDeLaFacturaAfectada: '2026-12-20',
+  });
+
+  beforeEach(async () => {
+    e.carga.estado = { fechaDeInicio: INICIO, cerrada: true };
+    const inicio = InicioContable.crear(Identificador.desde(operador.empresaId), {
+      ...(await e.inicios.obtener())!.instantanea(),
+      fecha: INICIO,
+    });
+    await e.inicios.guardar(inicio);
+    await e.avisar(notaMarcada('2027-02-10'));
+  });
+
+  it.each([
+    ['descartada como gasto', descarte({ ...datos, fecha: '2027-03-05' })],
+    ['llevada a un bien de control', aControl({ clave: 'costo-nc', fecha: '2027-03-05', compra: datos })],
+  ])('%s, rebaja el gasto: se cargó en el año de la fecha de efecto', async (_, salida) => {
+    await e.avisar(salida);
+
+    expect(resultadosDe(2027)).toEqual({ gasto: -100_000, recuperacion: 0, ajustes: 0 });
   });
 });
 

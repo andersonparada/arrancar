@@ -124,6 +124,15 @@ function hallazgoDeFechaDistinta(fechaDeInicio: string, fechaDeLaCarga: string |
   ];
 }
 
+/** Quien revisa no ve todos los registros de un módulo: las cifras salen incompletas y con su usuario no se arma. */
+function hallazgosDeAlcance(aperturas: readonly AperturaDeModulo[]): HallazgoDeCierre[] {
+  return aperturas.flatMap(({ alcanceIncompleto }) =>
+    alcanceIncompleto
+      ? [{ codigo: 'apertura_sin_alcance_total', nivel: 'aviso' as const, mensaje: alcanceIncompleto, registro: null }]
+      : [],
+  );
+}
+
 /** Lo que se avisa de un módulo apagado cuya apertura se canceló: al armar otra vez, sus saldos no entrarán. */
 export function avisoDeAperturaCancelada(antesDe: 'cerrar la carga' | 'armar la apertura'): string {
   return (
@@ -165,6 +174,7 @@ export function revisionDeLaApertura(datos: DatosDeLaRevisionDeApertura): Revisi
     resumen: `Apertura contable al ${fechaDeInicio}: ${modulosConSaldos(aperturas.filter(({ lineas }) => lineas.length > 0).length)}`,
     ruta: '/contabilidad/inicio',
     hallazgos: [
+      ...hallazgosDeAlcance(aperturas),
       ...hallazgoDeFechaDistinta(fechaDeInicio, fechaDeLaCargaSiDifiere),
       ...hallazgoDeLaPuente(cuadre),
       ...hallazgoSinPartida(cuadre),

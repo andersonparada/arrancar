@@ -35,7 +35,8 @@ function posteriorSinPartidas({ nueva, inicioContable }: CambioQueNoConcuerda): 
     `${encabezado(nueva)}la contabilidad empieza el ${fecha} y debe ser después de la fecha de la empresa. ` +
     `Elija una fecha anterior al ${fecha}. O pida a su contador que en «Inicio de la contabilidad» elija ` +
     '«Desde el inicio de la empresa en Arrancar»; después cambie esta fecha y, por último, ponga la misma en ' +
-    '«Inicio de la contabilidad».'
+    '«Inicio de la contabilidad». Entre un paso y otro no vuelva a procesar los hechos: no use «Regenerar» ni revise ' +
+    'un mes en «Cierre de mes».'
   );
 }
 

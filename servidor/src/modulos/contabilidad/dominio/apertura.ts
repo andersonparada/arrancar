@@ -36,6 +36,8 @@ export interface AperturaDeModulo {
   desglose: CuentaDelDesglose[] | null;
   /** El módulo reserva sus montos: la revisión no lo desglosa (el total y las partidas no cambian). */
   montosReservados: boolean;
+  /** El módulo respondió incompleto por el alcance de quien pregunta: el mensaje por el que no se puede armar. */
+  alcanceIncompleto?: string;
 }
 
 const LARGO_DE_LA_DESCRIPCION = 300;
@@ -88,7 +90,8 @@ function desgloseDe(lineas: SaldosDeAuxiliares['lineas']): CuentaDelDesglose[] |
 export function aperturaDeModulo(modulo: string, saldos: SaldosDeAuxiliares): AperturaDeModulo | null {
   const lineas = saldos.lineas.filter(({ montoCentavos }) => montoCentavos !== 0).map(lineaDeSaldo);
   const desglose = desgloseDe(saldos.lineas);
-  if (lineas.length === 0 && saldos.pendientes.length === 0 && !desglose) return null;
+  const { alcanceIncompleto } = saldos;
+  if (lineas.length === 0 && saldos.pendientes.length === 0 && !desglose && !alcanceIncompleto) return null;
   const neto = saldos.lineas.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0);
   return {
     modulo,
@@ -98,6 +101,7 @@ export function aperturaDeModulo(modulo: string, saldos: SaldosDeAuxiliares): Ap
     pendientes: saldos.pendientes,
     desglose,
     montosReservados: saldos.montosReservados ?? false,
+    ...(alcanceIncompleto ? { alcanceIncompleto } : {}),
   };
 }
 

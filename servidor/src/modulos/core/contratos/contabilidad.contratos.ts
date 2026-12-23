@@ -150,6 +150,11 @@ export interface SaldosDeAuxiliares {
    */
   montosReservados?: boolean;
   /**
+   * Quien pregunta no ve todos los registros del módulo (alcance por registro) y la respuesta sale incompleta. Trae el
+   * mensaje para el usuario, que dice quién puede hacerlo sin nombrar nada de lo que no ve: con él la apertura no se arma.
+   */
+  alcanceIncompleto?: string;
+  /**
    * El módulo dejó de registrar esos roles en la contabilidad (Planilla con `registrar_provisiones = no`) y sus líneas ya no
    * los incluyen: si el mayor de sus cuentas todavía tiene saldo, la revisión del cierre avisa con este mensaje que el
    * contador debe revertirlo.

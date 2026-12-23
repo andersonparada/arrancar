@@ -60,7 +60,13 @@ async function usuarioQueVeSolo(fondoId: string): Promise<ClienteApi> {
   const usuario = await crearUsuarioConPermisos(entorno, e.caja.cuenta, {
     nombres: 'Parcial',
     apellidos: 'Fondos',
-    permisos: ['contabilidad.reportes.ver', 'caja-chica.fondos.ver'],
+    permisos: [
+      'contabilidad.reportes.ver',
+      'contabilidad.inicio.ver',
+      'contabilidad.inicio.editar',
+      'empresas.carga-inicial.cerrar',
+      'caja-chica.fondos.ver',
+    ],
   });
   const [fila] = await comoPropietario<{ id: string }>(
     `select u.id from core.usuarios u join core.empresa_usuarios eu on eu.usuario_id = u.id
@@ -109,6 +115,11 @@ describe('compras emitidas antes de la fecha de inicio, con Caja chica', () => {
     expect(await diferenciaDe(e.propietario(), HOY, cuentas.sinAsignar)).toBeUndefined();
   });
 
+  it('el saldo de los fondos en el mayor es el de su auxiliar: lo asignado ya no está en la caja', async () => {
+    expect(await saldoDeLaCuenta(cuentas.caja)).toBe(376_000);
+    expect(await diferenciaDe(e.propietario(), HOY, cuentas.caja)).toBeUndefined();
+  });
+
   it('antes del inicio, quien ve todos los fondos informa lo ya asignado', async () => {
     expect(await diferenciaDe(e.propietario(), ANTES_DEL_INICIO, cuentas.sinAsignar)).toMatchObject({
       auxiliares: '2240.00',
@@ -131,5 +142,24 @@ describe('cambiar la fecha de la empresa con partidas contabilizadas', () => {
     expect(rechazo.error.codigo).toBe('fecha_de_inicio_con_contabilidad_empezada');
     expect(rechazo.error.mensaje).toContain('No anule nada en los demás módulos');
     esperar(await fechar(INICIO));
+  });
+});
+
+describe('armar la apertura sin ver todos los fondos (van después: la carga quedó reabierta)', () => {
+  const inicioContable = () => e.propietario().get('/api/contabilidad/inicio');
+
+  it('cerrar la carga se rechaza, dice quién puede y no cambia nada', async () => {
+    const rechazo = esperar(await parcial.post(carga('/cerrar'), { motivo: 'Lista' }), 422);
+
+    expect(rechazo.error.codigo).toBe('apertura_sin_alcance_total');
+    expect(rechazo.error.mensaje).toContain('un usuario que vea todos los fondos');
+    expect(rechazo.error.mensaje).not.toMatch(/Fondo dos|\d/);
+    expect(esperar(await inicioContable()).iniciadaEn).toBeNull();
+  });
+
+  it('quien ve todos los fondos sí la arma, con los dos', async () => {
+    esperar(await e.propietario().post(carga('/cerrar'), { motivo: 'Lista' }));
+
+    expect(await saldoDeLaCuenta(cuentas.caja)).toBe(376_000);
   });
 });

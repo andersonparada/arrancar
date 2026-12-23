@@ -52,6 +52,17 @@ describe('armar las aperturas de los módulos', () => {
     ]);
   });
 
+  it('con un módulo que no se ve completo no arma ninguna y dice quién puede', async () => {
+    const alcanceIncompleto = 'Pida a un usuario que vea todos los fondos.';
+    const saldos = { nombreDelModulo: 'Caja chica', lineas: [], pendientes: [], alcanceIncompleto };
+    e.saldos.respuestas.push({ modulo: 'caja-chica', saldos });
+
+    const armar = e.armar.ejecutar(operador, await e.inicio());
+
+    await expect(armar).rejects.toMatchObject({ codigo: 'apertura_sin_alcance_total', message: alcanceIncompleto });
+    expect(e.aperturasDeModulos()).toEqual([]);
+  });
+
   it('pide los saldos al día anterior al inicio con el propósito de apertura', async () => {
     await e.armar.ejecutar(operador, await e.inicio());
 
@@ -252,6 +263,13 @@ describe('quitar la apertura con meses cerrados después del suyo (CT-FI-c)', ()
     e.periodos.poner(2026, 13, 'cerrado');
 
     await expect(cancelar()).rejects.toThrow(/hay 2 meses cerrados.*empezando por el cierre del ejercicio de 2026/);
+  });
+
+  it('con solo el mes 13 cerrado no repite «cierre… cerrado»', async () => {
+    await armada();
+    e.periodos.poner(2026, 13, 'cerrado');
+
+    await expect(cancelar()).rejects.toThrow('el cierre del ejercicio de 2026 ya está hecho y sus saldos');
   });
 
   it('con un definitivo entre los cerrados, ese es el que se nombra', async () => {

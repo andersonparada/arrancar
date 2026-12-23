@@ -67,6 +67,8 @@ describe('lo que Caja chica responde a Contabilidad', () => {
 
     expect(respuesta.lineas.map(({ rol }) => rol)).toEqual(['documentos_por_asignar']);
     expect(respuesta.pendientes[0]).toContain('alcance total');
+    expect(respuesta.alcanceIncompleto).toContain('un usuario que vea todos los fondos');
+    expect(respuesta.alcanceIncompleto).not.toMatch(/Finca|Oficina/);
   });
 
   it('con un corte anterior al inicio de la empresa lleva lo ya asignado a los fondos', async () => {

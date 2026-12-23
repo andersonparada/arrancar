@@ -8088,3 +8088,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   la empresa (responde primero Contabilidad); y con un mes posterior cerrado no se quita la apertura. Incluye CT-ORI-k (la nota de crédito
   compara la fecha en que se cargó su factura). Sin migraciones ni pantallas. Detalle y pendientes en `docs/modulos/diseno-contabilidad.md`,
   «CT-FI hecho».
+  En el cierre de la revisión: armar la apertura contable exige ver todos los fondos de Caja chica (las cifras saldrían de menos).

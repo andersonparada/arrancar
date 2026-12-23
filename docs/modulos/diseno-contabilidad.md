@@ -1333,7 +1333,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-FI-a** | **Hecho (servidor, 2026-12-23; ver «CT-FI hecho», al final).** La fecha de efecto de una compra sale de su emisión (`fechaEmision`, que ya viene en el evento) y del inicio vigente de la empresa, al contabilizar y al reprocesar, no de la que guardó el evento. No mueve partidas ya hechas. Es el que más importa de los cinco que salieron de CU-9d: sin él, una deuda puede quedar fuera de la contabilidad. Pruebas: compra al crédito del 20/12/2026 por Q896.00, registrada con inicio el 01/01/2027, y la empresa y la contabilidad pasan al 01/02/2027: lleva partida del 01/02/2027 (Debe gasto 800.00 e IVA crédito 96.00; Haber Proveedores 896.00), no está en la apertura al 31/01/2027 y febrero cuadra; igual con una del 10/01/2027; sin crédito fiscal, todo va al gasto. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Diseño: «CT-FI: diseño de datos (2026-12-23)», al final; se programa junto con los otros dos. Ver «Respuesta del representante del usuario (2026-12-23): CU-9d», punto 3, en `diseno-cultivos.md` | backend | — | — |
 | **CT-FI-b** | **Hecho (servidor, 2026-12-23; ver «CT-FI hecho», al final).** Contabilidad escucha `empresas.fecha_de_inicio_por_cambiar` y rechaza el cambio si ya hay partidas y su inicio no puede seguir a la fecha nueva, o si la contabilidad empieza en una fecha posterior y la nueva de la empresa la iguala o la pasa. El mensaje dice cómo salir. Su rechazo sale antes que el de los demás módulos, para que nadie anule un mes entero y hasta entonces lo sepa; hoy el mediador pregunta en el orden en que se registran los módulos, y cómo se logra lo define el diseño de este paso. De preferencia antes de CU-9c. Pruebas: con partidas, se rechaza; sin partidas, se acepta; empresa desde el 01/01/2027, contabilidad desde el 01/02/2027 sin partidas, carga reabierta y empresa al 01/03/2027, se rechaza (hoy cierra sin aviso); con Inventarios y Cultivos activos y con registros que también rechazarían, responde primero Contabilidad. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Diseño: «CT-FI: diseño de datos (2026-12-23)», al final; se programa junto con los otros dos. Ver «Respuesta del representante del usuario (2026-12-23): CU-9d», punto 3, en `diseno-cultivos.md` | backend | — | — |
 | **CT-FI-c** | **Hecho (servidor, 2026-12-23; ver «CT-FI hecho», al final).** Al reabrir la carga inicial, rechaza si hay cualquier mes no abierto desde el de la apertura (`ultimoNoAbierto`), y dice cuál. Hoy solo mira el mes de la apertura. De preferencia antes de CU-9c. Pruebas: inicio el 01/12/2026 con diciembre abierto y enero cerrado, se rechaza; con los dos abiertos, se reabre. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Diseño: «CT-FI: diseño de datos (2026-12-23)», al final; se programa junto con los otros dos. Ver «Respuesta del representante del usuario (2026-12-23): CU-9d», punto 3, en `diseno-cultivos.md` | backend | CT-ORI-f (mismo archivo) | — |
-| **CT-ORI-k** | **Hecho dentro de CT-FI (A6, 2026-12-23; falta la validación de `contador-guatemala`, P-4).** La nota de crédito de una compra anterior que está en el Libro de compras rebaja el gasto, y no va a otros ingresos, si el ejercicio de la factura no está cerrado (E-2). Compara la fecha de efecto de la factura (la mayor entre su emisión y el inicio de la empresa); si es del sistema anterior, su emisión; se compara el **año** con el del inicio contable (ya hecho en INV-5d). Vale para toda nota, no solo de inventario (`libro-de-compras-registrado.ts`, `libro-de-compras-marca.ts`). La prueba 9 de INV-5d cambia aquí: gasto 800.00 y otros ingresos 0.00. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver `diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d», punto 7. Falta un dato en el evento: `marca_de_inventario_cambiada` solo trae la emisión y no dice si la factura está en el Libro o es del sistema anterior (`diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d, nota de una factura del sistema anterior del mismo año», punto 4). CT-ORI-i y CT-ORI-j son otros pasos | backend | INV-5d | — |
+| **CT-ORI-k** | **Hecho dentro de CT-FI (A6, 2026-12-23; validado por `contador-guatemala`, P-4).** Incluye la nota que sale de la puente de Activos fijos (descartada como gasto o llevada a bien de control). La nota de crédito de una compra anterior que está en el Libro de compras rebaja el gasto, y no va a otros ingresos, si el ejercicio de la factura no está cerrado (E-2). Compara la fecha de efecto de la factura (la mayor entre su emisión y el inicio de la empresa); si es del sistema anterior, su emisión; se compara el **año** con el del inicio contable (ya hecho en INV-5d). Vale para toda nota, no solo de inventario (`libro-de-compras-registrado.ts`, `libro-de-compras-marca.ts`). La prueba 9 de INV-5d cambia aquí: gasto 800.00 y otros ingresos 0.00. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver `diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d», punto 7. Falta un dato en el evento: `marca_de_inventario_cambiada` solo trae la emisión y no dice si la factura está en el Libro o es del sistema anterior (`diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d, nota de una factura del sistema anterior del mismo año», punto 4). CT-ORI-i y CT-ORI-j son otros pasos | backend | INV-5d | — |
 | **CT-ORI-l** | **Pendiente; obligatorio antes del primer cliente en producción que use Activos fijos con Contabilidad.** Costo manual de un **activo del balance** con contrapartida de resultados (`planilla_de_obra`, `donacion_recibida`, `otra`) de un ejercicio anterior: anularlo carga `ajustes_de_ejercicios_anteriores`, no el gasto ni el ingreso de este año; registrarlo abona ajustes, para lo que el evento lleva la fecha propia del costo; pasarlo a otra obra no cambia. Registro y anulación, en el mismo paso. Pruebas: anulado en otro año; anulado y registrado otra vez, con fecha de cada año; pasado a otra obra en otro año y anulado después; en una mejora con varias procedencias; anterior al inicio contable; contrapartida de balance, sin cambio; versión 1, sin cambio. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-23): CT-ORI-g, costos manuales de un bien de control», punto 3 | backend | CT-ORI-g | — |
 | **CT-INV-a** (**hecho** 2026-12-22, servidor; ver «CT-INV-a: hecho» al final) | Validado por `contador-guatemala` el 2026-12-22 (C-1 a C-8), con las correcciones de la revisión ya hechas. Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios (incluida la `0031`) y Contabilidad | backend | — | C-1 a C-7 |
 | **CT-INV-ac** (**hecho** 2026-12-22; ver «CT-INV-ac: hecho» al final) | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño. De la segunda revisión: la ayuda de la carga inicial («Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales») y el motivo visible de la marca `sin_partida` («La compra ya está anulada») | frontend | CT-INV-a | — |
@@ -8021,7 +8021,8 @@ Los reportes de los tres módulos no cambian: es solo la respuesta a Contabilida
 | Del sistema anterior (`documentoId` nulo) | Su emisión real, como pide E-2 |
 
 - Con esa fecha se hacen **las dos** revisiones de `esDeEjercicioCerrado`: si su ejercicio cerró y si es anterior a F. Si alguna se cumple, las líneas de gasto van a otros ingresos; si no, rebajan el gasto. El ejercicio que importa es aquel en que se cargó el gasto (P-4).
-- Con F posterior a E, una factura del libro emitida antes de F sigue siendo anterior a F: va a otros ingresos, igual que hoy, porque su gasto lo recogió la apertura.
+- Con F posterior a E, se compara el **año** y no el día: una factura del libro emitida antes de F, en el mismo año, no es de un ejercicio cerrado y su nota **rebaja el gasto**, aunque lo haya recogido la apertura. Empezar a mitad de año no cierra el ejercicio (`contador-guatemala`, 2026-12-23).
+- Lo mismo al sacar de la puente de Activos fijos una nota (descartarla como gasto o llevarla a bien de control): el año de la factura es el de su fecha de efecto, no el de su emisión.
 - Las líneas de un puente y el IVA no dependen de esto. No cambia nada para las notas de débito.
 - Hacia el puente, la marca de una nota no usa esta fecha: `segunElOrigen` ya mira qué cuenta abonó de verdad. Solo la usa al salir del puente.
 
@@ -8125,12 +8126,12 @@ En `CancelarAperturas.ejecutar`, tras el candado y **antes** de leer o anular na
 |---|---|---|
 | 1 | `fecha_de_inicio_con_contabilidad_empezada` | «No se puede cambiar la fecha de inicio al 01/02/2027: la contabilidad empieza el 01/01/2027 y ya tiene partidas contabilizadas. No anule nada en los demás módulos: hable primero con su contador. Deje la fecha en el 01/01/2027.» |
 | 2 | el mismo | «No se puede cambiar la fecha de inicio al 01/03/2027: la contabilidad empieza el 01/02/2027 y ya tiene partidas contabilizadas. No anule nada en los demás módulos: hable primero con su contador. Puede elegir una fecha anterior al 01/02/2027.» |
-| 3 | el mismo | «No se puede cambiar la fecha de inicio al 01/03/2027: la contabilidad empieza el 01/02/2027 y debe ser después de la fecha de la empresa. Elija una fecha anterior al 01/02/2027. O pida a su contador que en «Inicio de la contabilidad» elija «Desde el inicio de la empresa en Arrancar»; después cambie esta fecha y, por último, ponga la misma en «Inicio de la contabilidad».» |
+| 3 | el mismo | «No se puede cambiar la fecha de inicio al 01/03/2027: la contabilidad empieza el 01/02/2027 y debe ser después de la fecha de la empresa. Elija una fecha anterior al 01/02/2027. O pida a su contador que en «Inicio de la contabilidad» elija «Desde el inicio de la empresa en Arrancar»; después cambie esta fecha y, por último, ponga la misma en «Inicio de la contabilidad». Entre un paso y otro no vuelva a procesar los hechos: no use «Regenerar» ni revise un mes en «Cierre de mes».» |
 | 4 | `meses_cerrados_desde_la_apertura` | Uno: «No se puede quitar la apertura de la contabilidad: enero de 2027 está cerrado y sus saldos la incluyen. Reábralo en «Cierre de mes» y vuelva a intentarlo.» Varios: «No se puede quitar la apertura de la contabilidad: hay 2 meses cerrados desde que empieza y sus saldos la incluyen. Reábralos en «Cierre de mes», del último al primero, empezando por enero de 2027, y vuelva a intentarlo.» |
 | 5 | el mismo | «No se puede quitar la apertura de la contabilidad: diciembre de 2026 ya es definitivo porque se imprimió en un libro, y no se puede reabrir. Hable con su contador.» |
 | 6 | `inicio_con_partidas` (ya existe; cambia el texto) | «Ya hay partidas contabilizadas: en «Inicio de la contabilidad» ya no se cambian la fecha ni «La contabilidad empieza». Si cambió la fecha de inicio de la empresa, devuélvale en la carga inicial la que tenía.» |
 
-El texto 1 dice «Deje la fecha en el {F}» y no la de hoy de la empresa: si venían desfasadas, la que concuerda es F. Con «13» el texto 4 dice «el cierre del ejercicio de 2026». Los mensajes salen en las ventanas de hoy; no hay cambios de cliente.
+El texto 1 dice «Deje la fecha en el {F}» y no la de hoy de la empresa: si venían desfasadas, la que concuerda es F. Con «13» el texto 4 dice «el cierre del ejercicio de 2026 ya está hecho», para no repetir «cierre… cerrado». Los mensajes salen en las ventanas de hoy; no hay cambios de cliente.
 
 ### Concurrencia
 
@@ -8171,7 +8172,7 @@ Compra al crédito de Q896.00: gasto 800.00 e IVA 96.00.
 | 11 | La 9 y la 10 en Cuentas por liquidar, con un anticipo de Q2,000.00 | Lo mismo, con el anticipo en 1,104.00 |
 | 12 | Nota de crédito de Q112.00 (100.00 + 12.00) del 12/01/2027 aplicada a la compra 2; las dos en el libro, E = F = 01/02/2027 | Apertura: Proveedores 0.00. Dos partidas el 01/02. La de la nota: Debe Proveedores 112.00; Haber **gasto 100.00** e IVA crédito 12.00. Quedan gasto 700.00, IVA 84.00, otros ingresos 0.00 y Proveedores −784.00, como el auxiliar |
 | 13 | E = F = 01/02/2027. Nota de Q112.00 del 05/02/2027 sobre una factura **del sistema anterior** emitida el 15/12/2026 | El 05/02: Debe Proveedores 112.00; Haber **otros ingresos 100.00** e IVA crédito 12.00 |
-| 14 | E = 01/01, F «posterior» = 01/02. Compra del 10/01 en el libro, que recogió la apertura; nota de Q112.00 del 05/02/2027 | El 05/02: Debe Proveedores 112.00; Haber **otros ingresos 100.00** e IVA crédito 12.00. Proveedores: −896.00 de la apertura + 112.00 = −784.00 |
+| 14 | E = 01/01, F «posterior» = 01/02. Compra del 10/01 en el libro, que recogió la apertura; nota de Q112.00 del 05/02/2027 | El 05/02: Debe Proveedores 112.00; Haber **gasto 100.00** e IVA crédito 12.00 (mismo ejercicio). Proveedores: −896.00 de la apertura + 112.00 = −784.00 |
 
 Con inventario: la misma compra de Q896.00, emitida el 10/01/2027 y en la puente; E pasa del 01/01 al 01/02/2027 y F = E.
 
@@ -8206,7 +8207,7 @@ Con solo el caso del inicio:
 
 **API** (archivos nuevos `contabilidad-fecha-de-inicio-*.api.prueba.ts`)
 - Casos 1, 2, 5, 6, 8, 9, 10, 11 y 12 de punta a punta, con la cuadratura de febrero sin diferencias.
-- Casos 13 y 14: la nota sobre la factura del sistema anterior y con F posterior a E, por la cuenta de otros ingresos.
+- Casos 13 y 14: la nota sobre la factura del sistema anterior, por la cuenta de otros ingresos; la de F posterior a E en el mismo año, contra el gasto.
 - Casos 15 a 18 con Inventarios real: después de cada paso, la puente del mayor es igual a la que responde Inventarios (`saldosDeInventarios`), a E y al final del mes. Uno, además, con la nota sobre una factura del sistema anterior, para probar que el evento sale con `null`. El descarte lleva la fecha del reloj: poner E después de ese día.
 - Casos 20 y 21, con Contabilidad apagada durante el cambio de E. En los dos la compra se registra **antes** de iniciar la contabilidad: con la apertura ya armada llevaría partida en F y el cambio se rechazaría por eso. En el 20 se cuentan las partidas de la compra (una) y se compara Proveedores con Cuentas por pagar. En el 21, `rechazada(…)` prueba que nada cambió, y devolver E responde 200.
 - E cambiada y F todavía no: registrar una compra responde 201 y no hace partida; tras mover F y reprocesar, sí la hace.
@@ -8245,7 +8246,7 @@ Cada uno con sus pruebas; los casos de punta a punta van en el commit que comple
 - Juntar en un solo aviso los rechazos de todos los módulos.
 - Reabrir varios meses de una vez.
 - Que un pago por banco anterior a la E nueva impida mover la fecha: Bancos hoy lo permite, y A4 lo deja cuadrado.
-- **Factura registrada tarde con F posterior a E.** Si se registra después de armar la apertura, su partida va con fecha F y carga el gasto, pero su nota sigue yendo a otros ingresos porque la factura es anterior a F. Ya pasa hoy y no depende de mover E. Corregirlo pide mirar dónde quedó de verdad la factura, no una fecha; conviene preguntarlo a `contador-guatemala` aparte.
+- **Factura registrada tarde con F posterior a E.** Su partida va con fecha F y carga el gasto. Su nota se compara por el **año** de la fecha de efecto de la factura: en el mismo año que F rebaja el gasto; si la fecha de efecto es de un año anterior al de F, va a otros ingresos aunque el gasto se haya cargado en el año de F. Corregir este último caso pide mirar dónde quedó de verdad la factura, no una fecha; conviene preguntarlo a `contador-guatemala` aparte.
 
 ### Por confirmar
 
@@ -8258,25 +8259,39 @@ Cada uno con sus pruebas; los casos de punta a punta van en el commit que comple
 
 Si P-1 sale negativa, se detienen los commits 6 y 7 y se rediseñan; los cinco primeros no dependen de ella. P-4 solo toca el commit 4.
 
+**Respuesta de `contador-guatemala` (2026-12-23).**
+
+- **P-1, correcto:** lo pagado o asignado antes del inicio entra en la apertura como saldo deudor y se cancela con la partida del día del inicio.
+- **P-2, correcto** para la fecha contable del IVA crédito; el período en que se declara lo sigue mandando el Libro de compras.
+- **P-4, correcto:** la nota rebaja el gasto si el ejercicio en que se cargó sigue abierto.
+- **Caso 14:** es correcto lo programado, rebaja el gasto: empezar a mitad de año no cierra el ejercicio.
+
 ## CT-FI hecho (servidor, 2026-12-23)
 
 CT-FI-a, CT-FI-b y CT-FI-c, sin migración, pantallas ni permisos nuevos.
 
 **Decisiones al programarlo.**
 
-1. P-1, P-2 y P-4 se programaron con la recomendación de la tabla: en el repositorio no hay una respuesta escrita de
-   `contador-guatemala`.
+1. P-1, P-2, P-4 y el caso 14 se programaron con la recomendación de la tabla y `contador-guatemala` los confirmó
+   (ver su respuesta, arriba).
 2. El caso 14 da **gasto**, no otros ingresos. `esDeEjercicioCerrado` compara años (INV-5d): con la empresa desde el
-   01/01 y la contabilidad desde el 01/02 del mismo año, el ejercicio no está cerrado y la nota rebaja el gasto. El
-   diseño decía «igual que hoy», pero el código de hoy ya lo hacía así; se conservó.
+   01/01 y la contabilidad desde el 01/02 del mismo año, el ejercicio no está cerrado y la nota rebaja el gasto.
 3. En Caja chica, con un corte anterior al inicio de la empresa, quien no ve todos los fondos no informa la línea de
    documentos asignados, y el aviso de alcance lo dice.
 4. Las pruebas de inventarios que movían la fecha de la empresa con la contabilidad en marcha dan la apertura por armada
    en la base: ese estado ya no se alcanza por la API.
 
+**Cierre de la revisión (2026-12-23).**
+
+- La nota de crédito que sale de la puente de Activos fijos compara la fecha de efecto de su factura, no su emisión.
+- **Armar la apertura exige ver todos los fondos de Caja chica** (422 `apertura_sin_alcance_total`), al cerrar la carga, al
+  guardar el inicio y con «Armar»; la revisión del cierre lo avisa. El módulo lo declara en `alcanceIncompleto` de su
+  respuesta a `contabilidad.saldos_de_auxiliares`. Sigue a `CierreSinAlcanceTotal` de Inventarios: se exige el alcance
+  total, haya o no fondos ocultos. Los demás módulos que informan saldos no tienen el hueco: Inventarios lee movimientos
+  sin alcance por bodega, y Planilla y Cultivos suman con funciones `security definer`.
+
 **Pendiente.**
 
-- `contador-guatemala`: P-1, P-2, P-4 y el caso 14.
-- La factura registrada tarde con un inicio «posterior»: su nota sigue yendo según su fecha y no según dónde quedó su
-  gasto (ver arriba).
-- Sin prueba de API propia: la concurrencia entre el cambio de la fecha y el reproceso.
+- La factura registrada tarde con una fecha de efecto de un año anterior al del inicio contable (ver «Fuera de este paso»).
+- Sin prueba de API propia: la concurrencia entre el cambio de la fecha y el reproceso; los casos 15 a 18 contra
+  Inventarios real y el 20 y el 21 con Contabilidad apagada (sus cifras las cubren las pruebas unitarias).

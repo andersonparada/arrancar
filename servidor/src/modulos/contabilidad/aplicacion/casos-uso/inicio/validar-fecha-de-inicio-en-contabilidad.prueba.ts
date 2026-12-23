@@ -62,6 +62,11 @@ describe('cambiar la fecha de inicio de la empresa con la contabilidad iniciada'
       { fecha: '2027-02-01', caso: 'posterior', conPartidas: false, nueva: '2027-02-01' },
       'Desde el inicio de la empresa en Arrancar',
     ],
+    [
+      'posterior sin partidas, sin reprocesar entre los pasos',
+      { fecha: '2027-02-01', caso: 'posterior', conPartidas: false, nueva: '2027-03-01' },
+      'Entre un paso y otro no vuelva a procesar los hechos',
+    ],
   ] as const)('%s, rechaza con la salida', async (_, { fecha, caso, conPartidas, nueva }, salida) => {
     await iniciada(fecha, caso, conPartidas);
 

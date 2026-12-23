@@ -1,10 +1,17 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { AperturaDeModulo } from '../../../dominio/apertura.js';
+import { AperturaSinAlcanceTotal } from '../../../dominio/errores-de-inicio.js';
 import type { InicioContable } from '../../../dominio/inicio.js';
 import { partidaDeApertura } from '../../../dominio/partida-de-apertura.js';
 import { ContabilizadorDePartida } from '../partidas/contabilizador-de-partida.js';
 import { ArmadorDeLineasDeApertura } from './armador-de-lineas-de-apertura.js';
 import { aperturasDeLosModulos, type DependenciasDeApertura } from './dependencias-de-apertura.js';
+
+/** Con una respuesta incompleta la apertura quedaría con cifras de menos: no se arma ninguna. */
+function exigirAlcanceTotal(aperturas: readonly AperturaDeModulo[]): void {
+  const mensajes = aperturas.flatMap(({ alcanceIncompleto }) => alcanceIncompleto ?? []);
+  if (mensajes.length > 0) throw new AperturaSinAlcanceTotal(mensajes);
+}
 
 /**
  * Arma y contabiliza la partida de apertura de cada módulo con lo que dijo tener el día anterior al inicio contable,
@@ -23,12 +30,14 @@ export class ArmarAperturas {
    * @returns cuántas partidas de apertura se armaron (un módulo sin saldos no arma ninguna).
    * @throws AperturaSinEnlace si falta la cuenta de un rol, PeriodoContableCerrado o PeriodoDefinitivo si el mes del
    * inicio ya no admite partidas, y los errores de cuenta (inactiva, no es de detalle).
+   * @throws AperturaSinAlcanceTotal si quien arma no ve todos los registros de algún módulo.
    */
   ejecutar(operador: Operador, inicio: InicioContable): Promise<number> {
     const { unidadDeTrabajo, hechos, inicios } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await hechos.bloquearContabilizacion();
       const todas = await aperturasDeLosModulos(this.dependencias, { operador, fechaDeInicio: inicio.fecha });
+      exigirAlcanceTotal(todas);
       const aperturas = todas.filter(({ lineas }) => lineas.length > 0);
       for (const apertura of aperturas) await this.armar(operador, { inicio, apertura });
       inicio.marcarIniciada({ en: new Date(), por: operador.usuarioId });

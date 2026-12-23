@@ -19,6 +19,10 @@ const AVISO_DE_ALCANCE =
   'Quien pregunta no tiene alcance total sobre los fondos de Caja chica: no se informan los saldos por fondo ' +
   '(se cuadrarían contra una parte de la cuenta).';
 
+const APERTURA_SIN_ALCANCE =
+  'La apertura de la contabilidad lleva todos los fondos de Caja chica: para armarla, o para cerrar la carga inicial que ' +
+  'la arma, pida a un usuario que vea todos los fondos.';
+
 const AVISO_DE_ASIGNADOS_SIN_ALCANCE = ' Tampoco los documentos asignados a un fondo antes del inicio de la empresa.';
 
 function avisoDeAtrasados({ atrasados }: DocumentosSinAsignarAlCorte): string[] {
@@ -73,6 +77,7 @@ export class ResponderAContabilidadDeCajaChica {
       nombreDelModulo: 'Caja chica',
       lineas,
       pendientes: [...(alcanceTotal ? [] : [aviso]), ...(porAsignar?.atrasados ?? [])],
+      ...(alcanceTotal ? {} : { alcanceIncompleto: APERTURA_SIN_ALCANCE }),
     };
   }
 
