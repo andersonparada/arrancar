@@ -9580,7 +9580,7 @@ ofrece «informe técnico». La tarjeta muestra «Documento escaneado: Sí/No».
 - `cultivos.perdida_reclasificada` lleva `fechaDeLaPerdida`. Se compara su año con el de la fecha en que se adjunta.
 - **Mismo año:** partida con fecha de hoy o, si el mes está cerrado, del primer día abierto.
 - **Año anterior:** `sin_partida` con el aviso `soporte_de_ejercicio_anterior`. Lo informan la respuesta al subir el acta y el cierre. Si el contador aún tiene abierto ese año, puede hacer ahí una partida manual; el sistema no la hace solo.
-- Se compara la fecha de la pérdida, no la de su partida: una pérdida de diciembre asentada en enero también queda solo con aviso.
+- Se compara la fecha de la pérdida, no la de su partida: una pérdida de diciembre asentada en enero también queda solo con aviso. **CT-ORI-m (H1, `diseno-contabilidad.md`) lo cambia, por confirmar por el representante:** manda el ejercicio de la partida, y el texto de la ventana para un año anterior pasa a condicional.
 
 | Dónde | Texto |
 |---|---|
