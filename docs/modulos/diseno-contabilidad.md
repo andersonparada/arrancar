@@ -1329,9 +1329,9 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-ORI-h** | **Pendiente; obligatorio antes del primer cliente en producción.** Anular lo que recogió la apertura lleva su partida con la fecha de la anulación: compras y notas de crédito, lo que se anula antes o junto con ellas, y Bancos. Eliminar la compra se rechaza. Las dos puentes cuentan el documento por la fecha de su anulación. Detalle visible en los demás módulos y tabla de lo que falta. Pruebas con PostgreSQL: las tres causas; gasto, activo sin capitalizar, activo con el costo anulado después del inicio, mercadería sin recibir y nota de crédito; línea descartada o llevada a control antes y después de armar; marca de inventario cambiada; con pago, recepción, comprobante de Caja chica o gasto de Cuentas por liquidar de antes del corte; cheque de antes del inicio anulado después; período declarado o no; con y sin crédito fiscal; con y sin retenciones; mes cerrado; anulada antes y después de armar; apertura rearmada sin contar dos veces; registrada tarde, anulada y luego rearmada; enlace faltante visible; Contabilidad apagada y reproceso; eliminar rechazado con Contabilidad activa y apagada, y permitido sin apertura armada; el borrado completo de una empresa sigue funcionando. En cada anulación el mayor coincide con el auxiliar. **De CU-9d (respuesta del 2026-12-23, punto 2, en `diseno-cultivos.md`):** un hecho de Cultivos anterior al inicio de la empresa, anulado antes de armar la apertura, no lleva partida; anulado con ella armada, sí, con la fecha de la anulación; si la apertura se cancela y se arma otra vez, esa partida se anula, y en los documentos de los demás módulos se conserva. Vale para el detalle visible en Cultivos y para la fila que le toque después. Tres pruebas más, con saldo de Q25,000.00, labor de Q800.00 del 10/01/2027 e inicio el 01/02/2027: anulada antes de armar (apertura de Q25,000.00, sin partida); anulada el 05/03/2027 con la apertura armada en Q25,800.00 (partida por Q800.00); y con la apertura armada otra vez (Q25,000.00, con esa partida anulada). Su diseño dice qué muestra la cuadratura de un mes intermedio que siga abierto (febrero, en el ejemplo). Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 3, con la tabla del Haber corregida el 2026-12-23; `contador-guatemala` confirma su tercera fila antes de diseñarlo | backend | CT-ORI-f, CT-ORI-g | — |
 | **CT-ORI-i** | **Pendiente; obligatorio antes del primer cliente en producción.** Con la apertura sin armar no se imprime ningún libro en definitivo (`apertura_sin_armar`, 422); la copia sí, con una leyenda. El cierre del ejercicio, cuando se programe, lleva la misma regla. La revisión del cierre de la carga y la vista previa nombran también al módulo apagado que solo tenía registros tardíos, y avisan, con el módulo y el monto, de la compra tardía con líneas de activo fijo o de inventario de un módulo apagado. Pruebas: los cuatro libros rechazados con la carga abierta, con la apertura cancelada y por falta de enlaces, sin gastar folios ni dejar meses definitivos; permitidos al armarla, también sin saldos que llevar; la copia con su leyenda; los dos avisos cuando salen y cuando no. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-f, P-5 a P-8», decisiones 3 y 5 | backend | CT-ORI-f | — |
 | **CT-ORI-j** | **Pendiente; antes del primer cliente con Inventarios, Activos fijos y Contabilidad.** Salida de Inventarios a una obra, anulada en otro mes: el auxiliar sigue contando el costo hasta el día antes de anularlo y el mayor ya no lo tiene. El auxiliar debe seguir al mayor: si la partida se anuló, el costo no cuenta en ningún corte; si se reversó porque el mes estaba cerrado, cuenta hasta el día antes de la reversa (`costoSql` y su copia en la `0027`, con una migración nueva). Pruebas: primero, una que reproduzca el descuadre; anulada dos meses después, con el mes de la salida abierto y cerrado en Contabilidad; la cuadratura de cada mes sin diferencias; salida anterior al inicio de la contabilidad, con la apertura rearmada y sin rearmar; eliminar el activo. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 6 | backend | CT-ORI-f | — |
-| **CT-FI-a** | **Pendiente; obligatorio antes del primer cliente en producción.** La fecha de efecto de una compra sale de su emisión (`fechaEmision`, que ya viene en el evento) y del inicio vigente de la empresa, al contabilizar y al reprocesar, no de la que guardó el evento. No mueve partidas ya hechas. Es el que más importa de los cinco que salieron de CU-9d: sin él, una deuda puede quedar fuera de la contabilidad. Pruebas: compra al crédito del 20/12/2026 por Q896.00, registrada con inicio el 01/01/2027, y la empresa y la contabilidad pasan al 01/02/2027: lleva partida del 01/02/2027 (Debe gasto 800.00 e IVA crédito 96.00; Haber Proveedores 896.00), no está en la apertura al 31/01/2027 y febrero cuadra; igual con una del 10/01/2027; sin crédito fiscal, todo va al gasto. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-23): CU-9d», punto 3, en `diseno-cultivos.md` | backend | — | — |
-| **CT-FI-b** | **Pendiente; obligatorio antes del primer cliente en producción.** Contabilidad escucha `empresas.fecha_de_inicio_por_cambiar` y rechaza el cambio si ya hay partidas y su inicio no puede seguir a la fecha nueva, o si la contabilidad empieza en una fecha posterior y la nueva de la empresa la iguala o la pasa. El mensaje dice cómo salir. Su rechazo sale antes que el de los demás módulos, para que nadie anule un mes entero y hasta entonces lo sepa; hoy el mediador pregunta en el orden en que se registran los módulos, y cómo se logra lo define el diseño de este paso. De preferencia antes de CU-9c. Pruebas: con partidas, se rechaza; sin partidas, se acepta; empresa desde el 01/01/2027, contabilidad desde el 01/02/2027 sin partidas, carga reabierta y empresa al 01/03/2027, se rechaza (hoy cierra sin aviso); con Inventarios y Cultivos activos y con registros que también rechazarían, responde primero Contabilidad. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-23): CU-9d», punto 3, en `diseno-cultivos.md` | backend | — | — |
-| **CT-FI-c** | **Pendiente; obligatorio antes del primer cliente en producción.** Al reabrir la carga inicial, rechaza si hay cualquier mes no abierto desde el de la apertura (`ultimoNoAbierto`), y dice cuál. Hoy solo mira el mes de la apertura. De preferencia antes de CU-9c. Pruebas: inicio el 01/12/2026 con diciembre abierto y enero cerrado, se rechaza; con los dos abiertos, se reabre. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-23): CU-9d», punto 3, en `diseno-cultivos.md` | backend | CT-ORI-f (mismo archivo) | — |
+| **CT-FI-a** | **Pendiente; obligatorio antes del primer cliente en producción.** La fecha de efecto de una compra sale de su emisión (`fechaEmision`, que ya viene en el evento) y del inicio vigente de la empresa, al contabilizar y al reprocesar, no de la que guardó el evento. No mueve partidas ya hechas. Es el que más importa de los cinco que salieron de CU-9d: sin él, una deuda puede quedar fuera de la contabilidad. Pruebas: compra al crédito del 20/12/2026 por Q896.00, registrada con inicio el 01/01/2027, y la empresa y la contabilidad pasan al 01/02/2027: lleva partida del 01/02/2027 (Debe gasto 800.00 e IVA crédito 96.00; Haber Proveedores 896.00), no está en la apertura al 31/01/2027 y febrero cuadra; igual con una del 10/01/2027; sin crédito fiscal, todo va al gasto. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Diseño: «CT-FI: diseño de datos (2026-12-23)», al final; se programa junto con los otros dos. Ver «Respuesta del representante del usuario (2026-12-23): CU-9d», punto 3, en `diseno-cultivos.md` | backend | — | — |
+| **CT-FI-b** | **Pendiente; obligatorio antes del primer cliente en producción.** Contabilidad escucha `empresas.fecha_de_inicio_por_cambiar` y rechaza el cambio si ya hay partidas y su inicio no puede seguir a la fecha nueva, o si la contabilidad empieza en una fecha posterior y la nueva de la empresa la iguala o la pasa. El mensaje dice cómo salir. Su rechazo sale antes que el de los demás módulos, para que nadie anule un mes entero y hasta entonces lo sepa; hoy el mediador pregunta en el orden en que se registran los módulos, y cómo se logra lo define el diseño de este paso. De preferencia antes de CU-9c. Pruebas: con partidas, se rechaza; sin partidas, se acepta; empresa desde el 01/01/2027, contabilidad desde el 01/02/2027 sin partidas, carga reabierta y empresa al 01/03/2027, se rechaza (hoy cierra sin aviso); con Inventarios y Cultivos activos y con registros que también rechazarían, responde primero Contabilidad. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Diseño: «CT-FI: diseño de datos (2026-12-23)», al final; se programa junto con los otros dos. Ver «Respuesta del representante del usuario (2026-12-23): CU-9d», punto 3, en `diseno-cultivos.md` | backend | — | — |
+| **CT-FI-c** | **Pendiente; obligatorio antes del primer cliente en producción.** Al reabrir la carga inicial, rechaza si hay cualquier mes no abierto desde el de la apertura (`ultimoNoAbierto`), y dice cuál. Hoy solo mira el mes de la apertura. De preferencia antes de CU-9c. Pruebas: inicio el 01/12/2026 con diciembre abierto y enero cerrado, se rechaza; con los dos abiertos, se reabre. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Diseño: «CT-FI: diseño de datos (2026-12-23)», al final; se programa junto con los otros dos. Ver «Respuesta del representante del usuario (2026-12-23): CU-9d», punto 3, en `diseno-cultivos.md` | backend | CT-ORI-f (mismo archivo) | — |
 | **CT-ORI-k** | **Pendiente; obligatorio antes del primer cliente en producción.** La nota de crédito de una compra anterior que está en el Libro de compras rebaja el gasto, y no va a otros ingresos, si el ejercicio de la factura no está cerrado (E-2). Compara la fecha de efecto de la factura (la mayor entre su emisión y el inicio de la empresa); si es del sistema anterior, su emisión; se compara el **año** con el del inicio contable (ya hecho en INV-5d). Vale para toda nota, no solo de inventario (`libro-de-compras-registrado.ts`, `libro-de-compras-marca.ts`). La prueba 9 de INV-5d cambia aquí: gasto 800.00 y otros ingresos 0.00. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver `diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d», punto 7. Falta un dato en el evento: `marca_de_inventario_cambiada` solo trae la emisión y no dice si la factura está en el Libro o es del sistema anterior (`diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d, nota de una factura del sistema anterior del mismo año», punto 4). CT-ORI-i y CT-ORI-j son otros pasos | backend | INV-5d | — |
 | **CT-INV-a** (**hecho** 2026-12-22, servidor; ver «CT-INV-a: hecho» al final) | Validado por `contador-guatemala` el 2026-12-22 (C-1 a C-8), con las correcciones de la revisión ya hechas. Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios (incluida la `0031`) y Contabilidad | backend | — | C-1 a C-7 |
 | **CT-INV-ac** (**hecho** 2026-12-22; ver «CT-INV-ac: hecho» al final) | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño. De la segunda revisión: la ayuda de la carga inicial («Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales») y el motivo visible de la marca `sin_partida` («La compra ya está anulada») | frontend | CT-INV-a | — |
@@ -6762,3 +6762,317 @@ No espera a AF-3e, CT-ORI-g, CT-ORI-h, CT-ORI-i ni CT-ORI-j. Lo que el diseño p
 **Pendiente que no frena.** `contador-guatemala` coteja con el texto oficial el Código de Comercio (arts. 373, 374, 378, 379, 381 y 382) y el Código Tributario (arts. 47 y 112 "A"). Mientras tanto no se citan en pantalla.
 
 **No se escala al dueño:** no hay gasto, nada es irreversible, no cambia una decisión suya y no hay desacuerdo legal entre los especialistas.
+
+## CT-FI: diseño de datos (2026-12-23)
+
+Reúne CT-FI-a, CT-FI-b y CT-FI-c en un solo paso de backend. Sale de «CU-9d: diseño de datos (2026-12-23)», punto 12 y «Pasos nuevos (P-5)», de `diseno-cultivos.md`. Se hizo leyendo el código y los diseños: no se corrieron pruebas ni consultas. Lo contable (P-1, P-2 y P-4 del final) lo valida `contador-guatemala` antes de programar. Corregido el mismo día con tres hallazgos de la revisión: la nota de crédito (A6), el cambio de marca de inventario (A5) y el cambio de solo el caso del inicio (A3).
+
+Letras: **E**, fecha de inicio de la empresa (carga inicial); **F**, fecha de inicio de la contabilidad. «Desde la carga» exige F = E; «posterior», F después de E. Rutas desde `servidor/src/modulos/`; `C/` es `contabilidad/` y `C/casos/`, `contabilidad/aplicacion/casos-uso/`.
+
+### En breve
+
+1. **CT-FI-a.** La partida de una compra lleva la mayor entre su emisión y la E vigente, no la `fechaDeEfecto` que guardó el evento.
+2. Para que eso alcance hacen falta cinco piezas más; sin ellas la deuda seguiría perdida o quedaría dos veces, o el gasto y la puente quedarían mal:
+   - al cambiar F, o solo el caso del inicio, se vuelven a evaluar los hechos que quedaron fuera (A3);
+   - mientras E y F no concuerden, Contabilidad espera (A2);
+   - Cuentas por pagar, Caja chica y Cuentas por liquidar responden bien a la apertura cuando su corte es anterior a E (A4);
+   - el cambio de marca de inventario lleva la misma regla de fecha que su compra (A5);
+   - una nota de crédito compara la fecha en que se contabilizó su factura, no su emisión, si la factura está en el libro (A6).
+3. **CT-FI-b.** Contabilidad revisa el cambio de E antes que los demás módulos y lo rechaza con la salida.
+4. **CT-FI-c.** No se cancela la apertura si hay algún mes no abierto desde el mes de F, aunque el de la apertura esté abierto.
+5. Un campo opcional nuevo en un evento de Libro de compras (A6). **Sin migración**, tablas, columnas, índices, RLS, privilegios, permisos, configuración, Excel ni pantallas nuevas.
+
+### Lo encontrado en el código
+
+1. `C/dominio/hechos/reglas/libro-de-compras-registrado.ts` usa `datos.fechaDeEfecto`, la foto del día del registro. Las versiones 2 y 3 del evento traen también `fechaEmision`: no hace falta otra versión.
+2. Un hecho `anterior_al_inicio` o `sin_partida` **no se vuelve a evaluar nunca**: `ProcesadorDeEvento` solo repite los que no tienen hecho, `pendiente` y `con_error`. La salida que da CT-FI-b («posterior», luego «desde la carga», luego mover) dejaría la compra fuera otra vez, aun con la regla nueva.
+3. Entre el cambio de E y el de F, un evento puede contabilizarse con las dos fechas cruzadas. Esa partida impide mover F, y si se devuelve E, queda con una fecha que ya no es la de su auxiliar.
+4. Las filas dicen que hoy la carga «cierra sin aviso» con el inicio «posterior» alcanzado. Desde CT-ORI-f ya no: `exigirInicioSegunLaCarga` lo rechaza **al cerrar**. CT-FI-b lo adelanta al momento de cambiar la fecha.
+5. **Con corte anterior a E**, que solo pasa en la apertura «desde la carga», tres módulos no concuerdan con la partida de la compra. Es un defecto de hoy para toda compra emitida antes de E, y CT-FI-a lo haría más frecuente:
+   - Cuentas por pagar deja fuera el documento sin efecto **junto con sus pagos**, y Bancos sí resta el pago.
+   - Caja chica y Cuentas por liquidar cuentan los documentos por su emisión, sin mirar E: uno sin asignar sale en la apertura y otra vez en su partida.
+6. Al cancelar la apertura solo se revisa que esté abierto **su** mes (`CancelarAperturas.anular`).
+7. `libro-de-compras-marca.ts` fecha el cambio de marca el día en que se hizo (`datos.fecha`). Inventarios deja mover E aunque haya descartes, porque solo mira cierres, movimientos y saldos iniciales. Su auxiliar (`pendienteEnElPuente`) sí queda bien: deja fuera la compra hasta E y desde ahí aplica todos los cambios hechos hasta el corte.
+8. `esDeEjercicioCerrado` compara con F la emisión real de la factura que corrige una nota. Con A1, una factura del libro emitida antes de E tiene partida en E, y la nota no la reconoce como propia.
+9. `GuardarInicio` deja cambiar **solo el caso** aunque haya partidas; `InicioConPartidas` solo mira la fecha.
+
+### CT-FI-a: reglas
+
+**A1. Fecha de efecto.** `fechaDelHecho` = la mayor de `fechaEmision` y E; sin E, la emisión. Es E, **no** F: con un inicio «posterior», la compra emitida antes de F sigue siendo anterior y la recoge la apertura. Vale para todos los tipos de documento y destinos. De los demás eventos solo cambia de fecha el cambio de marca de inventario (A5). El campo `documentoAfectado.fechaDeEfecto` sigue trayendo la emisión real; lo que cambia es con qué se compara (A6).
+
+**A2. Contabilidad espera mientras E y F no concuerden** (`inicioDesfasadoDeLaCarga`; sin E, no hay desfase).
+- `ProcesarEventos`: no hace nada, igual que sin contabilidad iniciada. Los eventos quedan en el registro y se ven en «Hechos sin partida». La operación del otro módulo no se frena.
+- `ReprocesarHechos`, y con él la revisión del mes: rechaza con el `inicio_invalido` que ya existe (`exigirInicioSegunLaCarga`), que dice qué corregir.
+- Vale también con partidas, para las empresas que hayan quedado desfasadas con el módulo apagado. Una anulación recibida en la espera no veta; al reprocesar se anula o, con el mes cerrado, se reversa: es la regla de hoy del reproceso.
+
+**A3. Al cambiar la fecha o el caso del inicio se evalúa todo de nuevo.** Los hechos `anterior_al_inicio` y `sin_partida` vuelven a `pendiente`, menos los resueltos a mano. Es la misma condición que ya usa `cambiaLaFecha`; se renombra `cambiaElInicio`.
+- **Se exige que no haya partidas en los dos casos**, no solo al cambiar la fecha: `InicioConPartidas`, texto 6. Así es seguro reabrir: es empezar de nuevo, en el orden de llegada.
+- **Por qué también con solo el caso.** «Desde la carga» exige F = E y «posterior», F después de E: con la misma F, el caso solo puede cambiar si antes se movió E. Es, entonces, el mismo cambio de fecha visto desde el otro lado, y reabrir con partidas sí daña (caso 21). En el uso normal esta exigencia no estorba.
+- **La salida con partidas** es devolver a E la fecha que tenía. CT-FI-b la acepta con partidas (fila 2 de su tabla).
+- Van los dos estados juntos: la anulación de una compra anterior al inicio pudo quedar `sin_partida`, y si solo volviera la compra, tendría partida viva un documento anulado.
+- `contabilizado`, `con_error` y `pendiente` no se tocan. Los que sigan siendo anteriores vuelven a `anterior_al_inicio` al reprocesar.
+- No se reprocesa solo: lo hace «Reprocesar» o la revisión del mes, como al iniciar la contabilidad.
+- El cambio de solo el caso deja también la auditoría `corregir` en `contabilidad.inicio`: ahora cambia qué se contabiliza.
+- Cambiar firmantes, máscara o plantilla no reabre nada ni exige que no haya partidas.
+
+**A4. Saldos con corte anterior a E.** Regla común: la apertura no lleva la deuda de la compra (la pone su partida, con fecha E), pero sí **lo que ya se le rebajó** hasta el corte. Con corte igual o posterior a E, o sin E, nada cambia.
+
+| Módulo | Respuesta con corte < E |
+|---|---|
+| Cuentas por pagar (`proveedores`) | El documento del libro emitido hasta el corte y con efecto posterior entra con `neto` y `base` en **cero**; sus pagos, notas, ajustes y reintegros hasta el corte cuentan como siempre |
+| Caja chica (`documentos_por_asignar`) | Los documentos sin asignar, cero. Los asignados a un fondo con `fecha` hasta el corte y vigentes al corte, con el signo **contrario** al de hoy: la factura `+monto`, la nota de crédito `−monto`. Repuestos o no |
+| Cuentas por liquidar (`documentos_por_asignar`) | Lo mismo, con los asignados a un anticipo |
+
+Los reportes de los tres módulos no cambian: es solo la respuesta a Contabilidad.
+
+**A5. Cambio de marca de inventario.** `fechaDelHecho` = la mayor de `datos.fecha` y E; sin E, `datos.fecha`. Es la misma función de A1, en los dos sentidos (descartar y devolver), en facturas y en notas, y también en la salida `sin_partida`.
+- **Es E y no F**, como la compra a la que acompaña: con un inicio «posterior», los dos quedan antes de F y los recoge la apertura.
+- **La puente cuadra con su auxiliar en cualquier corte.** Antes de E, el auxiliar deja fuera la compra. Desde E, un cambio cuenta en el auxiliar si su día es igual o anterior al corte, que equivale a que la mayor entre su día y E lo sea. Inventarios no cambia.
+- **El orden se conserva:** la compra y sus cambios caen el mismo día E y se reprocesan en el orden de llegada; `cambioPrevio` busca por orden de llegada, no por fecha. La regla del origen (A/B/C) no cambia.
+- **Inventarios sigue dejando mover E** con descartes hechos. Rechazarlo obligaría a deshacerlos sin necesidad.
+- **La puente de activos fijos no lo necesita.** Activos fijos rechaza mover E si un activo quedaría con adquisición anterior, y su respuesta a la apertura ya resta lo capitalizado antes del corte aunque la factura entre después.
+
+**A6. Con qué fecha se compara la factura que corrige una nota.** Vale para `documento_registrado` y para `marca_de_inventario_cambiada`:
+
+| Factura que corrige | Fecha con que se compara |
+|---|---|
+| Está en el libro (`documentoId` no nulo) | La mayor entre su emisión y E: la de su partida (A1) |
+| Del sistema anterior (`documentoId` nulo) | Su emisión real, como pide E-2 |
+
+- Con esa fecha se hacen **las dos** revisiones de `esDeEjercicioCerrado`: si su ejercicio cerró y si es anterior a F. Si alguna se cumple, las líneas de gasto van a otros ingresos; si no, rebajan el gasto. El ejercicio que importa es aquel en que se cargó el gasto (P-4).
+- Con F posterior a E, una factura del libro emitida antes de F sigue siendo anterior a F: va a otros ingresos, igual que hoy, porque su gasto lo recogió la apertura.
+- Las líneas de un puente y el IVA no dependen de esto. No cambia nada para las notas de débito.
+- Hacia el puente, la marca de una nota no usa esta fecha: `segunElOrigen` ya mira qué cuenta abonó de verdad. Solo la usa al salir del puente.
+
+**Cómo llega el dato al evento de la marca.** Hoy solo trae `emisionDeLaFacturaAfectada`. `MarcasDeInventarioDrizzle` ya lee `documentoAfectadoId`: se lleva al evento.
+
+| Opción | Veredicto |
+|---|---|
+| **Campo opcional `documentoAfectadoId?: string \| null`, sin subir la versión** | **Elegida.** Mismo nombre y sentido que en `DocumentoParaDestino`; así se agregó `emisionDeLaFacturaAfectada`. La regla decide sin consultar la base |
+| Versión 2 del evento | La regla tendría que aceptar las dos y tratar la 1 igual que hoy: el mismo resultado, con más código |
+| Que Libro de compras mande la fecha ya calculada con E | Sería otra foto que envejece al mover E: el defecto que CT-FI-a quita |
+| Que Contabilidad busque el evento de la nota | Las reglas no consultan la base |
+
+**Eventos ya guardados.** `documento_registrado` 2 y 3 ya traen `documentoAfectado.documentoId`: no les falta nada. Un evento de marca sin el campo (`undefined`) se trata como hoy, con la emisión real. No se reescribe: el registro de eventos solo se agrega. Solo quedaría distinto si es una nota sacada del puente, sobre una factura del libro emitida antes de E, y su hecho no se ha contabilizado. Su salida: en Inventarios, devolver la línea a la bandeja y descartarla otra vez; la devolución toma de otros ingresos lo que el primer descarte abonó, y el descarte nuevo ya trae el campo. No hay clientes, y en la base de desarrollo no hay ningún evento de estos dos tipos (consulta del 2026-12-23).
+
+#### Archivos de CT-FI-a
+
+| Archivo | Cambio |
+|---|---|
+| `C/dominio/hechos/reglas/fecha-de-efecto-de-la-compra.ts` (nuevo) | `fechaDeEfectoDeLaCompra(fecha: string, inicioDeLaEmpresa: string \| null): string`, la mayor de las dos. `interface FacturaAfectada { documentoId?: string \| null; fechaEmision: string }` y `fechaDeLaFacturaAfectada(factura: FacturaAfectada, inicioDeLaEmpresa: string \| null): string`: con `documentoId`, la mayor; nulo o ausente, la emisión |
+| `C/dominio/hechos/plan-de-hecho.ts` | `ContextoDeReglas.inicioDeLaEmpresa: string \| null` |
+| `C/dominio/hechos/reglas/libro-de-compras-registrado.ts` | `fechaDelHecho: fechaDeEfectoDeLaCompra(datos.fechaEmision, contexto.inicioDeLaEmpresa)`. En la nota pasa a `esDeEjercicioCerrado` la factura: `documentoAfectado && { documentoId: documentoAfectado.documentoId, fechaEmision: documentoAfectado.fechaDeEfecto }` |
+| `C/dominio/hechos/reglas/libro-de-compras-lineas.ts` | `esDeEjercicioCerrado(factura: FacturaAfectada \| null \| undefined, contexto): boolean`: sin factura, `false`; si no, sus dos revisiones con `fechaDeLaFacturaAfectada(factura, contexto.inicioDeLaEmpresa)`. Recibe la factura y no una fecha, para que nadie se salte la regla |
+| `C/dominio/hechos/reglas/libro-de-compras-marca.ts` | En `planear`, una sola `fechaDelHecho: fechaDeEfectoDeLaCompra(datos.fecha, contexto.inicioDeLaEmpresa)` para la partida y para `sin_partida`. `cuentaDelGasto` pasa `{ documentoId: datos.documentoAfectadoId, fechaEmision: datos.emisionDeLaFacturaAfectada }`, o `null` sin emisión |
+| `core/contratos/libro-de-compras-inventario.contratos.ts` | `DatosDeCambioDeMarca.documentoAfectadoId?: string \| null`: «en una nota, la factura del libro que corrige; nulo si es del sistema anterior; ausente en los eventos de antes de CT-FI». TSDoc de `fecha`: Contabilidad la sube a la fecha de inicio de la empresa |
+| `libro-de-compras/dominio/marca-de-inventario.ts` | `LineaParaMarcar.documentoAfectadoId?: string \| null` |
+| `libro-de-compras/infraestructura/persistencia/marcas-de-inventario.drizzle.ts` | `comoLineaParaMarcar` lo pone: en una nota de crédito, `documento.documentoAfectadoId`; en lo demás, `null`. La consulta ya lo trae |
+| `libro-de-compras/aplicacion/casos-uso/documentos/cambiar-marca-de-inventario.ts` | `publicar` lo pasa al evento (`documentoAfectadoId = null` si falta). Cuidar el límite de 25 líneas: si no cabe, armar los datos en una función aparte |
+| `C/casos/hechos/dependencias-de-hechos.ts`, `C/composicion/hechos.ts` | `cargaInicial: CargaInicial`; se inyecta `new CargaInicialEnMediador()` |
+| `C/casos/hechos/contexto-de-reglas.ts` | `cargarContextoDeReglas(dependencias, operador, carga)`. Pone `inicioDeLaEmpresa: carga.fechaDeInicio`. Devuelve `{ inicio, contexto }`, o `null` si no hay inicio: quien llama mira el desfase con ese `inicio` |
+| `C/casos/hechos/procesar-eventos.ts` | Tras ver que algún evento tiene regla: lee la carga, **después** toma el candado y carga el contexto; si no hay inicio o hay desfase, termina |
+| `C/casos/hechos/reprocesar-hechos.ts` | Lee la carga, toma el candado, carga el contexto; con desfase, `exigirInicioSegunLaCarga` |
+| `C/aplicacion/puertos/puertos-de-hechos.ts`, `C/infraestructura/persistencia/repositorio-de-hechos.drizzle.ts` | `RepositorioDeHechos.reabrirLosSinPartida(): Promise<void>`: `update … set estado = 'pendiente', error_codigo = null, error_detalle = null, aviso_codigo = null where estado in ('anterior_al_inicio', 'sin_partida') and coalesce(error_detalle, '') not like 'Resuelto a mano: %'`. RLS limita a la empresa |
+| `C/dominio/hechos/estado-de-hecho.ts`, `C/casos/hechos/resolver-hecho.ts` | Constante `RESUELTO_A_MANO = 'Resuelto a mano: '`, que usan `ResolverHecho` y el repositorio |
+| `C/casos/inicio/guardar-inicio.ts`, `dependencias-de-inicio.ts`, `C/composicion/inicio.ts` | Dependencia `hechos: Pick<RepositorioDeHechos, 'reabrirLosSinPartida'>`. `cambiaLaFecha` pasa a `cambiaElInicio` (fecha o caso). En `ejecutar`: con inicio guardado y `cambiaElInicio`, `exigirSinPartidas()` y después la validación contra la carga. En `cambiar`, si cambió (`carga` no es nula): cancelar la apertura armada, `repositorio.guardar(inicio)`, `reabrirLosSinPartida()` y, por último, `armarSiSePuede`. La auditoría `corregir` va con la misma condición, en un método privado para no pasar de 25 líneas. Actualizar el TSDoc de `@throws InicioConPartidas` |
+| `C/dominio/errores.ts` | `InicioConPartidas`: mismo código `inicio_con_partidas`, texto 6 |
+| `core/contratos/libro-de-compras.contratos.ts` | Solo TSDoc: `fechaDeEfecto` es la foto del registro; Contabilidad usa la emisión y la E vigente |
+| `cuentas-por-pagar/infraestructura/persistencia/saldos-al-corte.sql.ts` | `ParametrosDeCorte.conLosSinEfecto?: boolean`. Con él, `documentosAlCorte` quita la condición de fecha de efecto y pone `neto` y `base` en 0 cuando la fecha de efecto pasa del corte |
+| `cuentas-por-pagar/infraestructura/persistencia/saldos-para-contabilidad.drizzle.ts` | `saldosAlCorte({ ...corte, conLosSinEfecto: true })` |
+| `caja-chica/` y `cuentas-por-liquidar/`: `aplicacion/puertos/consultas-para-contabilidad.ts`, `infraestructura/persistencia/saldos-para-contabilidad.drizzle.ts`, `aplicacion/casos-uso/contabilidad/responder-a-contabilidad.ts`, `composicion/contabilidad.ts` | Puerto `CargaInicial` y `CargaInicialEnMediador` propios (copiar los de Bancos). Consulta nueva `documentosYaAsignados(corte)` con la misma forma que `documentosSinAsignar` y `atrasados` en cero. El respondedor lee E: si `corte < E`, usa la nueva, con la etiqueta «Documentos asignados antes del inicio de la empresa (n)»; si no, la de hoy |
+
+### CT-FI-b: reglas
+
+Contabilidad escucha `empresas.fecha_de_inicio_por_cambiar`, dentro de la transacción de Empresas y con la empresa del aviso. En este orden:
+
+| # | Situación (N: fecha nueva de la empresa) | Resultado |
+|---|---|---|
+| 1 | Sin contabilidad iniciada | Acepta |
+| 2 | N concuerda con F: «desde la carga» con N = F, o «posterior» con N antes de F | Acepta, **también con partidas**. Es la salida para volver a la fecha de antes |
+| 3 | No concuerda, «desde la carga», sin partidas | Acepta. Después se mueve F; hasta entonces, A2 |
+| 4 | No concuerda, «desde la carga», con partidas | Rechaza, texto 1 |
+| 5 | «Posterior», N igual o después de F, con partidas | Rechaza, texto 2 |
+| 6 | «Posterior», N igual o después de F, sin partidas | Rechaza, texto 3 |
+
+«Con partidas» es `hayPartidasContabilizadas()`: no cuenta las aperturas de los módulos ni las anuladas; sí las reversadas y las escritas a mano.
+
+**F no sigue sola a E.** Moverla cambia un dato contable que tiene su propio permiso y su auditoría, y el representante ya describió ese cambio a mano (P-3).
+
+**Orden de los avisos.** Hoy responden en el orden de `indice.ts`, y Contabilidad va después de Inventarios.
+
+| Opción | Veredicto |
+|---|---|
+| **`Mediador.escucharPrimero(modulo, aviso, manejador)`** | **Elegida.** Se pone delante de los registrados con `escuchar`; entre varios, por orden de registro. No cambia ningún otro aviso |
+| Mover Contabilidad en `indice.ts` | Cambia el orden de todos los avisos, preguntas y migraciones |
+| Cuarto parámetro en `escuchar` | Pasa del máximo de 3 |
+| Juntar todos los rechazos en una respuesta | Mejor para el usuario, pero cambia el contrato de todos los avisos; fuera de este paso |
+
+#### Archivos de CT-FI-b
+
+| Archivo | Cambio |
+|---|---|
+| `core/mediador/aplicacion/mediador.ts` | `escucharPrimero`. Cada escucha guarda `primero: boolean`; se inserta tras la última con `primero`. `retirarManejadoresDe` no cambia |
+| `C/casos/inicio/validar-fecha-de-inicio-en-contabilidad.ts` (nuevo) | Clase `ValidarFechaDeInicioEnContabilidad` con `{ unidadDeTrabajo, inicios }`; `ejecutar(operador, aviso)`. Abre `unidadDeTrabajo.ejecutar({ ...operador, empresaId: aviso.empresaId }, …)`, lee `inicios.obtener('exclusivo')` (toma el candado) y aplica la tabla. Modelo: `bancos/…/validar-fecha-de-inicio-en-bancos.ts` |
+| `C/casos/inicio/textos-de-fecha-de-inicio.ts` (nuevo) | Los tres textos, con `fechaCorta` |
+| `C/dominio/errores-de-inicio.ts` (nuevo) | `FechaDeInicioConContabilidadEmpezada` (`ReglaDeNegocioInfringida`, 422): recibe el texto y `detalles: { inicioContable, caso, fechaDeInicio, conPartidas }` |
+| `C/composicion/fecha-de-inicio.ts` | `mediador.escucharPrimero('contabilidad', 'empresas.fecha_de_inicio_por_cambiar', …)`, junto a la respuesta que ya tiene |
+
+### CT-FI-c: reglas
+
+En `CancelarAperturas.ejecutar`, tras el candado y **antes** de leer o anular nada: se toman de `periodos.listar()` los no abiertos (`cerrado` o `definitivo`) cuyo ejercicio y mes sean iguales o posteriores al mes de `inicio.fecha`. Si hay alguno, se rechaza.
+
+- **Alguno es definitivo:** texto 5, con el más antiguo de ellos. No tiene salida reabriendo, y así nadie reabre los demás en vano.
+- **Todos cerrados:** texto 4, con **el último**, que es el primero que se puede reabrir (`ReabrirPeriodo` va del último hacia atrás). Si hay varios, dice cuántos.
+- El mes 13 cuenta después de diciembre y se nombra «cierre del ejercicio de 2026».
+- Los meses anteriores al de F no cuentan.
+- Se usa `listar()` y no `ultimoNoAbierto()`, que solo da el último y no su estado: no permite distinguir los dos textos.
+- Cubre reabrir la carga y cambiar la fecha o el caso de F. Sin apertura armada no se cancela nada y no aplica.
+- El `exigirAbierto()` de `anular` se queda como defensa.
+
+#### Archivos de CT-FI-c
+
+| Archivo | Cambio |
+|---|---|
+| `C/casos/apertura/dependencias-de-apertura.ts`, `C/composicion/apertura.ts` | `periodosDelCierre: Pick<PeriodosDelCierre, 'listar'>`; se inyecta `new PeriodosDelCierreDrizzle()` |
+| `C/casos/apertura/exigir-meses-abiertos.ts` (nuevo) | `exigirMesesAbiertosDesde(periodos, fechaDeInicio)`: `periodos` es ese puerto; arma los textos con `nombreDelMes` |
+| `C/casos/apertura/cancelar-aperturas.ts` | La llama tras `bloquearContabilizacion()`. TSDoc de `@throws`, también en `cancelar-al-reabrir-la-carga.ts` |
+| `C/dominio/errores-de-inicio.ts` | `MesesCerradosDesdeLaApertura` (422), con el texto y `detalles: { ejercicio, mes, estado, cantidad }` |
+
+### Mensajes
+
+| # | Código | Texto |
+|---|---|---|
+| 1 | `fecha_de_inicio_con_contabilidad_empezada` | «No se puede cambiar la fecha de inicio al 01/02/2027: la contabilidad empieza el 01/01/2027 y ya tiene partidas contabilizadas. No anule nada en los demás módulos: hable primero con su contador. Deje la fecha en el 01/01/2027.» |
+| 2 | el mismo | «No se puede cambiar la fecha de inicio al 01/03/2027: la contabilidad empieza el 01/02/2027 y ya tiene partidas contabilizadas. No anule nada en los demás módulos: hable primero con su contador. Puede elegir una fecha anterior al 01/02/2027.» |
+| 3 | el mismo | «No se puede cambiar la fecha de inicio al 01/03/2027: la contabilidad empieza el 01/02/2027 y debe ser después de la fecha de la empresa. Elija una fecha anterior al 01/02/2027. O pida a su contador que en «Inicio de la contabilidad» elija «Desde el inicio de la empresa en Arrancar»; después cambie esta fecha y, por último, ponga la misma en «Inicio de la contabilidad».» |
+| 4 | `meses_cerrados_desde_la_apertura` | Uno: «No se puede quitar la apertura de la contabilidad: enero de 2027 está cerrado y sus saldos la incluyen. Reábralo en «Cierre de mes» y vuelva a intentarlo.» Varios: «No se puede quitar la apertura de la contabilidad: hay 2 meses cerrados desde que empieza y sus saldos la incluyen. Reábralos en «Cierre de mes», del último al primero, empezando por enero de 2027, y vuelva a intentarlo.» |
+| 5 | el mismo | «No se puede quitar la apertura de la contabilidad: diciembre de 2026 ya es definitivo porque se imprimió en un libro, y no se puede reabrir. Hable con su contador.» |
+| 6 | `inicio_con_partidas` (ya existe; cambia el texto) | «Ya hay partidas contabilizadas: en «Inicio de la contabilidad» ya no se cambian la fecha ni «La contabilidad empieza». Si cambió la fecha de inicio de la empresa, devuélvale en la carga inicial la que tenía.» |
+
+El texto 1 dice «Deje la fecha en el {F}» y no la de hoy de la empresa: si venían desfasadas, la que concuerda es F. Con «13» el texto 4 dice «el cierre del ejercicio de 2026». Los mensajes salen en las ventanas de hoy; no hay cambios de cliente.
+
+### Concurrencia
+
+- **Orden de candados: carga → candado de contabilizar.** Es el de cambiar E, cerrar y reabrir la carga (la toman `for update` y luego avisan). Por eso `ProcesarEventos` y `ReprocesarHechos` leen la carga (`for share`) antes del candado: mientras E cambia, el evento espera y ve la fecha nueva; mientras el evento termina, el cambio de E espera y ve su partida.
+- Las lecturas `for share` no se estorban entre sí: registrar compras a la vez sigue igual.
+- Quedan cruces posibles y raros en lo que ya toma el candado primero (guardar el inicio, revisar o cerrar un mes) si alguien cambia E al mismo tiempo. PostgreSQL corta uno con `40P01`, que ya sale como «operación ocupada»; nada queda a medias.
+- Cerrar un mes toma el mismo candado: no se cierra entre la revisión de CT-FI-c y la anulación.
+
+### Con módulos apagados
+
+- **Contabilidad apagada:** no recibe el aviso y el cambio pasa. Con la apertura armada la carga no se puede reabrir (CT-ORI-f). Sin ella, al encenderla A2 espera, y cerrar o armar lo rechaza con su salida. Si E alcanzó un inicio «posterior», esa salida es elegir «Desde el inicio de la empresa en Arrancar» con la misma fecha: cambia solo el caso, y A3 reabre los hechos (caso 20). Con partidas, la salida es devolver E (texto 6).
+- **Un módulo auxiliar apagado:** sin cambios; lo cubre CT-ORI-f.
+
+### RLS, permisos, Excel y auditoría
+
+Todo corre con las políticas por empresa que ya hay; la aplicación ya puede hacer `update` en `contabilidad.hechos`. Los permisos son los de cambiar E, cambiar F, reabrir la carga y reprocesar. Auditoría: el cambio de F ya deja `corregir`, y ahora también el de solo el caso, en `contabilidad.inicio`, y cada partida anulada, su `anular`; volver a `pendiente` no borra ni anula un registro, así que no lleva entrada propia. Nada depende del rubro, del régimen ni de ser agente de retención.
+
+### Migración y datos existentes
+
+Ninguna. No se mueve ninguna partida hecha. Los hechos que hoy estén mal en `anterior_al_inicio` se corrigen al volver a guardar F con otra fecha u otro caso. Los eventos de marca guardados sin `documentoAfectadoId` se quedan como están (A6). No hay clientes en producción, así que no se arregla nada en bloque.
+
+### Casos con cifras
+
+Compra al crédito de Q896.00: gasto 800.00 e IVA 96.00.
+
+| # | Caso | Debe quedar |
+|---|---|---|
+| 1 | Emitida el 20/12/2026 y registrada con E = 01/01/2027, antes de iniciar la contabilidad. E pasa al 01/02/2027 y F = 01/02/2027 | Partida del 01/02/2027: Debe gasto 800.00, Debe IVA crédito 96.00, Haber Proveedores 896.00. Nada en la apertura al 31/01/2027. Al 28/02, mayor y auxiliar en −896.00 |
+| 2 | Lo mismo, emitida el 10/01/2027 | Igual |
+| 3 | La 1 sin crédito fiscal | Debe gasto 896.00, Haber Proveedores 896.00 |
+| 4 | Q11,200.00 (10,000.00 + 1,200.00) con ISR retenido de 500.00 | Debe gasto 10,000.00 e IVA 1,200.00; Haber retenciones 500.00 y Proveedores 10,700.00, el 01/02/2027 |
+| 5 | F «posterior» = 01/02/2027, E = 01/01/2027, compra del 10/01/2027: `anterior_al_inicio`. F pasa a «desde la carga» (01/01), E al 01/02 y F al 01/02; se reprocesa | Partida del 01/02/2027 por 896.00. Hoy quedaría fuera |
+| 6 | La 5, con la compra anulada por error de captura el 05/02/2027, antes de mover F | Al reprocesar, ninguna partida vigente; Proveedores en cero |
+| 7 | E = 01/01, F «posterior» = 01/02, compra del 10/01, sin mover nada | Sigue `anterior_al_inicio`; la apertura al 31/01 lleva Proveedores −896.00 |
+| 8 | La 2, pagada por banco el 15/01/2027 | Apertura al 31/01: Bancos −896.00 en su saldo y Proveedores **+896.00**. Partida del 01/02: Proveedores −896.00. Queda en cero, como el auxiliar |
+| 9 | La 2, por Caja chica y sin asignar | Apertura: `documentos_por_asignar` **0.00**. Al 28/02, −896.00 en mayor y auxiliar (hoy, −1,792.00 en el mayor) |
+| 10 | La 9, asignada a un fondo de Q2,000.00 el 15/01/2027 | Apertura: fondo 1,104.00 y `documentos_por_asignar` **+896.00**. Tras la partida del 01/02, cero |
+| 11 | La 9 y la 10 en Cuentas por liquidar, con un anticipo de Q2,000.00 | Lo mismo, con el anticipo en 1,104.00 |
+| 12 | Nota de crédito de Q112.00 (100.00 + 12.00) del 12/01/2027 aplicada a la compra 2; las dos en el libro, E = F = 01/02/2027 | Apertura: Proveedores 0.00. Dos partidas el 01/02. La de la nota: Debe Proveedores 112.00; Haber **gasto 100.00** e IVA crédito 12.00. Quedan gasto 700.00, IVA 84.00, otros ingresos 0.00 y Proveedores −784.00, como el auxiliar |
+| 13 | E = F = 01/02/2027. Nota de Q112.00 del 05/02/2027 sobre una factura **del sistema anterior** emitida el 15/12/2026 | El 05/02: Debe Proveedores 112.00; Haber **otros ingresos 100.00** e IVA crédito 12.00 |
+| 14 | E = 01/01, F «posterior» = 01/02. Compra del 10/01 en el libro, que recogió la apertura; nota de Q112.00 del 05/02/2027 | El 05/02: Debe Proveedores 112.00; Haber **otros ingresos 100.00** e IVA crédito 12.00. Proveedores: −896.00 de la apertura + 112.00 = −784.00 |
+
+Con inventario: la misma compra de Q896.00, emitida el 10/01/2027 y en la puente; E pasa del 01/01 al 01/02/2027 y F = E.
+
+| # | Caso | Debe quedar |
+|---|---|---|
+| 15 | Descartada en Inventarios el 20/01/2027 | Apertura al 31/01: puente 0.00. El 01/02, la compra: Debe puente 800.00 e IVA 96.00, Haber Proveedores 896.00; y la marca: Debe gasto 800.00, Haber puente 800.00. Puente **0.00**, como el auxiliar; gasto 800.00. Hoy: puente 800.00 y gasto 0.00 |
+| 16 | La 15, devuelta a la bandeja el 10/02/2027 | Se agrega el 10/02: Debe puente 800.00, Haber gasto 800.00. Puente **800.00**, como el auxiliar; gasto 0.00. Hoy: puente 1,600.00. Devuelta el 25/01, queda igual, con las tres partidas el 01/02 |
+| 17 | La 15, con una nota de Q112.00 del 12/01/2027, también en la puente y descartada el 20/01 | La nota el 01/02: Debe Proveedores 112.00; Haber puente 100.00 e IVA 12.00. Su marca: Debe puente 100.00, Haber **gasto** 100.00. Puente 0.00, como el auxiliar; gasto 700.00; Proveedores −784.00 |
+| 18 | La 17, con solo la nota devuelta a la bandeja el 10/02/2027 | Se agrega: Debe gasto 100.00, Haber puente 100.00. Puente **−100.00**, como el auxiliar; gasto 800.00 |
+| 19 | La 15 sin crédito fiscal | Compra: Debe puente 896.00, Haber Proveedores 896.00. Marca: Debe gasto 896.00, Haber puente 896.00; si `iva_no_acreditable` está enlazado, de ese Debe van 96.00 a su cuenta. Puente 0.00 |
+
+Con solo el caso del inicio:
+
+| # | Caso | Debe quedar |
+|---|---|---|
+| 20 | E = 01/01/2027 y F «posterior» = 01/02/2027. La compra del 10/01 queda `anterior_al_inicio`. Se reabre la carga, se apaga Contabilidad, E pasa al 01/02 y se cierra la carga; se enciende y se guarda «desde la carga» con la misma F; se reprocesa | Al guardar, el hecho vuelve a `pendiente` y la apertura se arma con Proveedores 0.00 por esa compra. Al reprocesar, **una sola** partida, del 01/02, por 896.00; Proveedores −896.00, como el auxiliar. Reprocesar otra vez no agrega nada |
+| 21 | E = 01/01, F «posterior» = 01/02. Compra del 10/01 descartada el 20/01 (las dos las recogió la apertura) y devuelta el 10/02: Debe puente 800.00, Haber `apertura_por_regularizar` 800.00. Con Contabilidad apagada, E pasa al 01/02 | Cambiar a «desde la carga» se rechaza con el texto 6 y nada cambia. Al devolver E al 01/01, todo sigue como estaba. **Si se permitiera**, la compra y el descarte entrarían el 01/02 y la devolución ya hecha no: puente 800.00, pero gasto 800.00 que no existe y −800.00 en `apertura_por_regularizar` que nada cancela |
+
+### Pruebas
+
+**Unitarias**
+- `fecha-de-efecto-de-la-compra.prueba.ts`: fecha antes, igual y después de E; sin E. Factura afectada con id, con `null` y sin el campo.
+- `libro-de-compras.prueba.ts`: la regla no usa `fechaDeEfecto` del evento (poner una distinta a propósito); versiones 2 y 3; casos 3, 4, 12, 13 y 14, con sus cuentas. Además, factura del libro del 20/12/2026 con E = F = 01/02/2027: la nota de 2027 rebaja el gasto; con el ejercicio 2027 cerrado, la nota de 2028 va a otros ingresos.
+- `libro-de-compras-puente.prueba.ts`: la marca antes, igual y después de E, sin E, y con F posterior a E (queda en su día o en E, nunca en F), en los dos sentidos y en factura y nota; con costo cero, la fecha de `sin_partida`. La nota sacada del puente: factura del libro, del sistema anterior, con F posterior a E, y evento sin `documentoAfectadoId`.
+- `cambiar-marca-de-inventario.prueba.ts`: el evento lleva `documentoAfectadoId` en la nota sobre una factura del libro, y `null` en la nota sobre una del sistema anterior y en la factura.
+- `casos-uso-de-hechos-de-inventarios.prueba.ts`: casos 15 a 19 con el reproceso completo; el saldo de la puente es el esperado en cada uno.
+- `ProcesarEventos` y `ReprocesarHechos`: con desfase, el primero no anota nada y el segundo da `inicio_invalido`; la carga se pide antes que el candado; sin E funcionan.
+- `GuardarInicio`: con otra fecha, o con solo otro caso en los dos sentidos, reabre los hechos después de cancelar y antes de armar, y audita `corregir`. Con partidas, los dos dan `InicioConPartidas` con el texto 6, sin cancelar, reabrir ni auditar. Con otros firmantes no reabre nada, haya o no partidas.
+- `mediador.prueba.ts`: `escucharPrimero` va delante aunque se registre al final; dos, en su orden; módulo inactivo; `retirarManejadoresDe`.
+- `ValidarFechaDeInicioEnContabilidad`: las seis filas de la tabla, con sus textos; la fila 2, con partidas en los dos casos.
+- `CancelarAperturas`: 01/12/2026 con diciembre abierto y enero cerrado, rechazo que nombra enero y **ninguna partida anulada**; los dos abiertos, se cancela; dos cerrados; el 13; uno definitivo entre cerrados; un mes cerrado anterior al de F no estorba.
+
+**API** (archivos nuevos `contabilidad-fecha-de-inicio-*.api.prueba.ts`)
+- Casos 1, 2, 5, 6, 8, 9, 10, 11 y 12 de punta a punta, con la cuadratura de febrero sin diferencias.
+- Casos 13 y 14: la nota sobre la factura del sistema anterior y con F posterior a E, por la cuenta de otros ingresos.
+- Casos 15 a 18 con Inventarios real: después de cada paso, la puente del mayor es igual a la que responde Inventarios (`saldosDeInventarios`), a E y al final del mes. Uno, además, con la nota sobre una factura del sistema anterior, para probar que el evento sale con `null`. El descarte lleva la fecha del reloj: poner E después de ese día.
+- Casos 20 y 21, con Contabilidad apagada durante el cambio de E. En los dos la compra se registra **antes** de iniciar la contabilidad: con la apertura ya armada llevaría partida en F y el cambio se rechazaría por eso. En el 20 se cuentan las partidas de la compra (una) y se compara Proveedores con Cuentas por pagar. En el 21, `rechazada(…)` prueba que nada cambió, y devolver E responde 200.
+- E cambiada y F todavía no: registrar una compra responde 201 y no hace partida; tras mover F y reprocesar, sí la hace.
+- Un hecho resuelto a mano sigue igual después de mover F.
+- CT-FI-b: con partidas, 422 y E no cambia; al volver a la fecha de F, 200; la salida completa del texto 3; con Inventarios y Cultivos activos y registros que también rechazarían, el código es el de Contabilidad.
+- CT-FI-c: por la reapertura de la carga y por el cambio de F, con las aperturas intactas después del rechazo.
+- Concurrencia, 5 rondas: registrar una compra y cambiar E a la vez nunca deja una partida con otra fecha que la vigente ni responde 500.
+- RLS: el aviso de una empresa no mira las partidas de otra de la misma cuenta.
+
+**Pruebas de hoy que cambian**
+- `contabilidad-carga-fecha-con-partidas.api.prueba.ts`: cambiar la fecha con partidas ahora da 422. La salida de P-8 se prueba con Contabilidad apagada durante el cambio.
+- `contabilidad-carga-con-apertura-apagada.api.prueba.ts`, «con Contabilidad activa e inicio «posterior»…»: el cambio se rechaza antes; el recorrido pasa por la salida del texto 3.
+- `casos-uso-de-apertura.prueba.ts` y `revision-y-avisos-de-la-carga.prueba.ts`: donde esperan `PeriodoContableCerrado` al **cancelar**, ahora `MesesCerradosDesdeLaApertura`. Al armar no cambia.
+- Las que solo ponen `fechaDeEfecto` en el evento de compra deben poner `fechaEmision`; los contextos literales de las reglas llevan `inicioDeLaEmpresa`.
+- `libro-de-compras.prueba.ts` y `casos-uso-de-hechos-de-inventarios.prueba.ts`: las notas sobre una factura **con** `documentoId` emitida en 2025 que esperan otros ingresos necesitan una E anterior a esa factura (o `null`); con E = 01/01/2026 ahora rebajan el gasto. La del sistema anterior (`documentoId: null`) no cambia.
+- `contabilidad-carga-con-apertura-apagada.api.prueba.ts`: el paso que cambia solo el caso sigue aceptándose, porque esa empresa no tiene partidas aparte de las aperturas; si las tuviera, usar una empresa sin ellas.
+- Revisar las que cambian E con la contabilidad iniciada: `cultivos-fecha-de-inicio-con-costos`, `cultivos-carga-inicial-localidades-y-costos`, `contabilidad-hechos-antes-del-inicio` y `contabilidad-apertura-posterior`.
+
+### Orden de los commits
+
+1. `escucharPrimero` en el mediador, y CT-FI-b.
+2. CT-FI-c.
+3. A1, A2 y A5: contexto, reglas de la compra y de la marca, y espera. A5 va con A1: si no, la puente queda descuadrada entre los dos commits.
+4. A6: el campo del evento en Libro de compras y las dos reglas de Contabilidad.
+5. A3: volver a evaluar al cambiar la fecha o el caso.
+6. A4: Cuentas por pagar.
+7. A4: Caja chica y Cuentas por liquidar.
+
+Cada uno con sus pruebas; los casos de punta a punta van en el commit que completa lo que necesitan. Al terminar:
+- quitar «Pendiente» de las tres filas;
+- corregir en `diseno-cultivos.md` que la carga ya no «cierra sin aviso»;
+- en este archivo, «E-2 y facturas anteriores al inicio», la fila «Nota de crédito del proveedor» y las dos de `marca_de_inventario_cambiada` (datos del evento y regla): decir la fecha de A5 y la comparación de A6.
+
+### Fuera de este paso
+
+- Juntar en un solo aviso los rechazos de todos los módulos.
+- Reabrir varios meses de una vez.
+- Que un pago por banco anterior a la E nueva impida mover la fecha: Bancos hoy lo permite, y A4 lo deja cuadrado.
+- **Factura registrada tarde con F posterior a E.** Si se registra después de armar la apertura, su partida va con fecha F y carga el gasto, pero su nota sigue yendo a otros ingresos porque la factura es anterior a F. Ya pasa hoy y no depende de mover E. Corregirlo pide mirar dónde quedó de verdad la factura, no una fecha; conviene preguntarlo a `contador-guatemala` aparte.
+
+### Por confirmar
+
+| # | Para | Pregunta | Recomendación |
+|---|---|---|---|
+| P-1 | `contador-guatemala` | Lo ya pagado o asignado de una compra cuya partida va con fecha E entra en la apertura como saldo deudor de Proveedores o de documentos por asignar, y se cancela ese mismo día con la partida (casos 8 y 10). ¿Es correcto? | Sí. Es la única que cuadra sin tocar Bancos ni el fondo. La otra, fechar la compra en su emisión, la metería antes de empezar la contabilidad |
+| P-2 | `contador-guatemala` | ¿Es correcto fechar en E el IVA crédito de una compra emitida antes de E? | Sí; es la regla vigente de la fecha de efecto. El período en que se declara lo lleva el Libro de compras y no cambia |
+| P-3 | `representante-del-usuario` | ¿F «desde la carga» debe seguir sola a E cuando no hay partidas? | No en este paso: son dos permisos y dos rastros. Con A2, olvidar el segundo cambio no daña nada: queda a la vista y no deja cerrar la carga |
+| P-4 | `contador-guatemala` | Factura del 20/12/2026 en el libro, con E = F = 01/02/2027: su gasto se carga en 2027. ¿Su nota de 2027 rebaja ese gasto, aunque la factura sea de 2026 (A6)? | Sí: la nota corrige el gasto del ejercicio en que se cargó. Mandarla a otros ingresos infla los ingresos, que pesan en el régimen que tributa sobre ellos |
+
+Si P-1 sale negativa, se detienen los commits 6 y 7 y se rediseñan; los cinco primeros no dependen de ella. P-4 solo toca el commit 4.

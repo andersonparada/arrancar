@@ -2,9 +2,9 @@
 
 Diseño del 2026-12-23, corregido el mismo día con los dictámenes de `agronomo-guatemala`, `abogado-laboral-guatemala`,
 `contador-guatemala` y `seguridad` (los cuatro, «correcto con ajustes») y con la respuesta del representante del usuario
-(§20). **Lo que espera al dueño está en el §18; nada de eso frena el bloque 1.**
+(§20), y con las de la última lectura (estudio 12). **Lo que espera al dueño está en el §18; nada de eso frena el bloque 1.**
 
-Manda `estudios-dia-de-la-cuadrilla/1-respuestas-del-dueno.md`. Los demás estudios se citan como E2 a E10 y no se
+Manda `estudios-dia-de-la-cuadrilla/1-respuestas-del-dueno.md`. Los demás estudios se citan como E2 a E12 y no se
 repiten aquí. `[C]` es comprobado en el código o en la base (solo lectura); `[R]`, leído en una rama sin unir; sin marca,
 es propuesta. Rutas desde `servidor/src/modulos/`.
 
@@ -40,8 +40,8 @@ Planilla y Cultivos. Lo que aquí se le pide está en §9.
 cantidad o área opcional. Ninguno significa «toda la siembra» o «toda la finca», según diga la labor. La labor decide qué
 división se propone. Las llaves entre esquemas van de Cultivos hacia Planilla, nunca al revés. Dos precisiones:
 
-- **«Falta decir dónde» no es «toda la siembra».** Lo primero es un dato pendiente; lo segundo, una respuesta. En el envío, `lugares` nulo es
-  pendiente y la lista vacía es «toda la siembra».
+- **«Falta decir dónde» no es «toda la siembra».** Lo primero es un dato que falta; lo segundo, una respuesta. `lugares` nulo existe solo
+  en la pantalla y el borrador; al guardar se rechaza con `falta_el_lugar`. La lista vacía es «toda la siembra».
 - En una misma labor, **cada persona puede llevar sus propios lugares** (§9, punto 7).
 
 **Unidad de superficie.** La base guarda m². Selector, reportes, avisos y cantidades por área usan la unidad de la empresa,
@@ -154,7 +154,7 @@ Lo que ya se pasa no se toca: la ficha de la siembra avisa «Esta tierra está s
 
 ## 5. Contratos sobre divisiones (PA-DIV)
 
-La regla la decidió el representante (E8). Va **después de unir CU-5de**, que reescribe estos archivos.
+La regla la decidió el representante (E8). Parte de CU-5de, que reescribió estos archivos y ya está en `integracion-b`.
 
 ### 5.1 Regla exacta
 
@@ -497,12 +497,12 @@ la empacadora. Los días sin contar no se reparten, salvo que la empresa enciend
 ## 9. Lo que se acuerda con «El día de la cuadrilla»
 
 1. **Forma común**, en `core/contratos/cultivos.contratos.ts`: `LugarDeLabor = { tipo: 'parcela' | 'zona'; id: string; areaM2: string | null; cantidad: string | null }`. Planilla la pasa y no la interpreta.
-2. **La orden `cultivos.lugares_para_labores` nace en PL-DIA-8 y CC-8 la amplía.** El bloque 1 va antes que el 2, así que no puede esperar a CC-8:
+2. **La orden `cultivos.lugares_para_labores` nace en PL-DIA-8a y CC-8 la amplía.** El bloque 1 va antes que el 2, así que no puede esperar a CC-8:
 
-   | | Bloque 1 (PL-DIA-8) | Lo que suma CC-8 |
+   | | Bloque 1 (PL-DIA-8a) | Lo que suma CC-8 |
    |---|---|---|
    | Datos | `localidadId`, `fecha` | `trabajadorIds[]` opcional |
-   | Respuesta | Siembras abiertas (código, nombre, cultivo) y sus parcelas (id, código, sección, área sembrada en m²) | Por parcela, si se recorre por vueltas; zonas activas por tipo; por tipo de labor: lugar propuesto, si permite otro, lugares y fecha de la última vez, y hasta 30 pantes **atrasados** con sus días; por trabajador, los últimos lugares suyos |
+   | Respuesta | Siembras abiertas (código, nombre, cultivo) y sus parcelas (id, código, sección, área sembrada en m²), y los tipos de labor enlazados | Por parcela, si se recorre por vueltas; zonas activas por tipo; por tipo de labor: lugar propuesto, si permite otro, lugares y fecha de la última vez, y hasta 30 pantes **atrasados** con sus días; por trabajador, los últimos lugares suyos |
 
    Sin dinero, con el alcance por localidad de quien captura. En el bloque 1 cada labor lleva **ninguna** parcela («toda la siembra») o **una**, que va a `labores.parcela_id`.
 3. La orden con que Planilla envía las labores del día trae `lugares` y `cicloId | null`. Cultivos valida con §7.4, fija pesos y guarda en la misma transacción. Si falla una, no se guarda ninguna y el error dice cuál.
@@ -513,20 +513,20 @@ la empacadora. Los días sin contar no se reparten, salvo que la empresa enciend
    | Campo | Qué trae |
    |---|---|
    | `laborDelDiaId` | La labor |
-   | `salarialCentavos` | Pago directo **pendiente**, más su séptimo (un sexto) |
+   | `salarialCentavos` | Pago directo pendiente + complementos (sin el tiempo que cortó la empresa) + séptimo (la suma ÷ el divisor de la empresa; sin él para quien tiene sueldo) |
    | `salarialConIgssCentavos` | La parte de afiliados: solo a ella le toca la cuota patronal |
-   | `bonificacionCentavos` | Q250 ÷ 30 por día pagado, con la parte del descanso (7 ÷ 6 por día trabajado) |
-   | `renglonesPendientes`, `renglonesSinPrecio` | Cuántos faltan de aprobar y cuántos no tienen precio |
+   | `bonificacionCentavos` | Mensual ÷ 30 × parte del día × (1 + 1 ÷ divisor); con sueldo, sin el descanso |
+   | `renglonesPendientes`, `renglonesIncompletos` | Cuántos faltan de aprobar, y cuántos están sin precio o sin cantidad. Con alguno incompleto no hay costo por caja |
 
    - Las cargas las pone Cultivos con sus factores de hoy, `cultivos.jornales.factor_de_prestaciones` y `…factor_de_cuotas_patronales`: así no se piden dos veces ni Planilla lee configuración ajena.
    - **Lo pendiente se mide por renglón, no por labor.** Una labor puede pagarse en dos planillas; mientras un renglón no esté en una aprobada, su parte sigue como estimada.
    - Responde completo aunque quien consulta no vea todos los grupos de pago; si no, el total cambiaría según quien mire. A cambio, **la función misma comprueba que el usuario ve la localidad** (la expresión de `cultivos.ve_la_localidad` [C],
      escrita en Planilla) y, si no la ve, devuelve cero filas. El mediador no revisa permisos: el de costos lo exige la ruta.
    - Lo mismo vale para el costo real de PL-11b.
-7. **«Cada uno en lo suyo».** Una sola tarjeta en pantalla; cada persona manda sus `lugares`. Planilla agrupa por lugares iguales y crea por dentro una tarjeta por grupo; cada una es una labor en Cultivos. Las tablas no cambian. Cambia el tope: la orden de Cultivos acepta
+7. **«Cada uno en lo suyo».** Una sola tarjeta en pantalla; cada persona manda sus `lugares`. Planilla agrupa por lugares iguales y crea por dentro una tarjeta por grupo; cada una es una labor en Cultivos. La tarjeta suma `orden` compartido y `cada_uno_en_lo_suyo`, para volver a juntarlas en pantalla. Cambia el tope: la orden de Cultivos acepta
    hasta 400 labores por día de cuadrilla, que es el tope de renglones de aquel documento, y sigue el máximo de 200 lugares por labor. Entre pantes de una misma persona, el costo se parte por área.
-8. **«La cantidad sale del área del lugar».** Marca de la forma de la labor (en Planilla) para lo que se paga por superficie. Cantidad = Σ de las áreas de los lugares de la persona, a dos decimales.
-   - La unidad **se copia a la forma al crearla**, tomada de la unidad de la empresa. Si se leyera cada vez, cambiar cómo se *muestran* las superficies cambiaría lo que se *paga*.
+8. **«La cantidad sale del área del lugar».** Marca de la forma de la labor (en Planilla) para lo que se paga por superficie. La forma guarda `m2_por_unidad`; cantidad = Σ de áreas en m² ÷ `m2_por_unidad`, a dos decimales.
+   - Ese factor lo llena el formulario al crear la forma, con la unidad de la empresa. Si se leyera cada vez, cambiar cómo se *muestran* las superficies cambiaría lo que se *paga*.
    - Si alguien no terminó, se corrige el **pante** («No terminó P-08: ¿cuánto hizo?»), no la suma: queda en `areaM2` y sirve a la vez para el pago, el costo y la vuelta a medias.
    - Con una zona, solo si tiene superficie; si no, se escribe.
 9. **Trabajo en domingo, descanso o asueto:** no cambia nada aquí. El lugar y el costo se guardan igual; lo que se paga es del otro documento.
@@ -540,7 +540,7 @@ Celular de 360 px, a pleno sol, botones de 48 px. Vocabulario de E8 y del §2. N
 
 ### 10.1 Selector de lugares (componente común)
 
-Va en `cliente/src/modulos/core/componentes/`, porque lo usan pantallas de Planilla y de Cultivos y los módulos del cliente no se importan (`cliente/eslint.config.js:129-140` [C]). Recibe opciones y `v-model`; no llama a la API.
+Va en `cliente/src/modulos/core/componentes/`, porque lo usan pantallas de Planilla y de Cultivos y los módulos del cliente no se importan (`eslint.config.js:129-140`, en la raíz [C]). Recibe opciones y `v-model`; no llama a la API.
 
 1. Título según la labor: **«¿En qué pantes?»** o **«¿En qué cables?»**. Nunca las dos listas a la vez.
 2. **Pantes y cables no vienen marcados** (el agrónomo corrigió aquí su E4 §5.7). Arriba dice «Ayer: P-01, P-02 y P-03», o la fecha si no fue ayer, con el botón **«Los mismos»**. Una parcela que no se recorre por vueltas (§7.1) sí viene marcada.
@@ -602,14 +602,15 @@ Con `parcelas.zonas.activas` en no: sin menú de zonas, sin cables en tipos de l
 | Contabilidad apagada | Nada cambia: estos reportes no la leen |
 | Sin `cultivos.costos.ver` | No ve «Costo por centro»; sí «Vuelta de labores» y racimos |
 
-`cultivos.jornales.origen` (`cultivos/configuracion.ts:25`), que nadie lee [C], se oculta en CC-3. En una empresa real no se ve ni se elige «De Planilla» hasta unir
-PL-11b **y** PL-11c: sin ellos, la siembra queda sin mano de obra y la cosecha entra barata a bodega. En la demo la activa el script.
+Ocultar `cultivos.jornales.origen` ya lo hizo CU-JOR [C] (`cultivos/configuracion.ts:24-32`). En una empresa real no se ve ni se elige «De Planilla» hasta unir
+PL-11b **y** PL-11c: sin ellos, la siembra queda sin mano de obra y la cosecha entra barata a bodega. Solo la pone la instalación de la demo, desde PL-DIA-8a (`diseno-dia-de-la-cuadrilla.md` §10.3).
 
 ## 12. Semillas (CC-3 y CC-6)
 
 - **Tipos de parcela:** suman Sección y Pante. CC-4 marca Pante como «se recorre por vueltas».
 - **Banano**, como `plantacion` y con la caja como unidad de cosecha. CC-9 les pone a Banano y a Plátano la palabra «racimo» para contar.
-- **Plátano no se toca aquí.** El dueño aceptó `ciclo_productivo` por omisión el 2026-12-02 (CU-P27 = c, `diseno-cultivos.md` §22.11). Proponerlo como plantación cuando dura más de 3 años cambia esa respuesta: está escalado (§18).
+- **Plátano no se toca aquí.** CU-P27 no está abierta: el dueño la respondió el 2026-12-02 con la opción **c** (los dos tratamientos disponibles por cultivo, y `ciclo_productivo` por omisión en papaya, piña y plátano; `diseno-cultivos.md` §22.11), y eso rige. Lo que se le escala es otra cosa:
+  si quiere cambiar esa respuesta para el plátano que dura más de 3 años (§18).
 - **Labores por cultivo, con botón.** En la lista de tipos de labor, «Agregar las labores de…» **banano y plátano**, **tabaco**, **milpa** y **papaya**. No entran a la semilla general: una finca de milpa no debe ver nueve labores de banano.
 
 | Botón | Crea (lo que ya existe con ese nombre se salta) |
@@ -653,12 +654,12 @@ declarar filtros propios (`localidadId`, `cicloId`, `rubroId`, `verPor`, `tipoDe
 | **Mano de obra estimada, por confirmar** | Lo de Planilla que aún no está en una planilla aprobada, **ya con séptimo, bonificación, prestaciones y cuotas** (§9, punto 6). Se mide por renglón: una labor puede tener una parte registrada y otra estimada |
 | **Total con lo estimado** | La suma de las dos |
 
-El pago directo solo sería el 57 % del costo de un jornal al mínimo (Q758.16 de Q1,325.14 por semana): sin las cargas, un pante con planilla aprobada parecería 75 % más caro que otro igual sin aprobar. Lo que el estimado **no** trae: el complemento al mínimo, las horas
-extra por revisar y el asueto. La ayuda lo dice.
+El pago directo solo sería el 57 % del costo de un jornal al mínimo (Q758.16 de Q1,325.14 por semana): sin las cargas, un pante con planilla aprobada parecería 75 % más caro que otro igual sin aprobar. Trae los complementos, menos el tiempo que cortó la empresa. No trae
+las horas extra por revisar ni el trabajo en asueto o descanso. La ayuda lo dice.
 
 - Cada fila con algo estimado lleva la marca «por confirmar».
 - **Si faltan los factores** (prestaciones en 0, o cuotas en 0 con afiliados): «A la mano de obra estimada le faltan las prestaciones y las cuotas: pídale los porcentajes a su contador», con el enlace a la configuración, y **no se da costo por caja**.
-- Con renglones sin precio: «Faltan precios de 2 labores», nunca Q0.00.
+- Con renglones incompletos (sin precio o sin cantidad): «Faltan precios o cantidades en 2 labores», nunca Q0.00.
 - Si para la demo no alcanza el cálculo con cargas, sale el pago directo en renglón aparte, sin sumarlo y sin costo por caja (representante, punto 7).
 
 **De dónde sale el lugar de cada fila:** jornales → lugares de la labor; insumos → `parcela_id`, y si no trae, los de su labor vigente; las demás → `parcela_id` si la trae; si no, «toda la siembra». Los recálculos de insumos siguen a su aplicación. El costo de PL-11 llega con la labor en
@@ -685,7 +686,7 @@ Las primeras columnas desglosan solo lo registrado. «Desde los cables» y «Est
 
 - La formación y los demás cultivos van en líneas aparte, fuera del divisor. En formación: siembras de clase `formacion`, y las `productivo` hasta su primera cosecha.
 - Con Q150,000 de costo, Q50,000 de ellos en un lote en formación, y 2,000 cajas: **Q50.00** por caja, no Q75.00.
-- No sale si faltan los factores, si hay renglones sin precio o si el cultivo tiene más de un producto principal con unidades distintas.
+- No sale si faltan los factores, si hay renglones incompletos o si el cultivo tiene más de un producto principal con unidades distintas.
 - En un cultivo anual, si el período empieza después de la siembra: «No incluye lo gastado antes del {desde}».
 
 Una siembra en formación y otra en producción se muestran por separado, nunca repartidas entre sí: ahí el reparto sí es contable (E7 §3).
@@ -695,7 +696,7 @@ Una siembra en formación y otra en producción se muestran por separado, nunca 
 | Cuándo | Texto |
 |---|---|
 | Siempre | «Información de gestión; no sustituye los estados financieros.» · «Por fecha del trabajo; Contabilidad lo registra en la fecha de la planilla.» |
-| Hay mano de obra estimada | «Mano de obra estimada, por confirmar al aprobar la planilla. No trae el complemento al salario mínimo ni las horas extra por revisar.» |
+| Hay mano de obra estimada | «Mano de obra estimada, por confirmar al aprobar la planilla. No trae las horas extra por revisar ni el trabajo en asueto o descanso.» |
 | Hay algo repartido de toda la siembra o traído de los cables (hasta CC-15) | «Lo repartido y lo traído de los cables usa el área de hoy: se recalcula si cambia el área o el cruce. El total no cambia.» |
 | Zonas sin racimos ni superficie | «Partido en partes iguales: los cables {lista} no tienen racimos ni superficie. No sirve para comparar cables.» |
 | Pasa del umbral repartido | «El {n} % de este costo está repartido: tómelo como orientación, no para comparar pantes.» |
@@ -705,7 +706,7 @@ Una siembra en formación y otra en producción se muestran por separado, nunca 
 
 `cultivos.costos.ver` abre los totales, y su descripción pasa a decir «Ver el dinero de los ciclos: presupuesto y costos, **incluida la mano de obra**». Pero con un pante, un día y una persona, el costo es su pago. **Sin `planilla.montos.ver`:**
 
-1. Se cuentan las personas distintas (`trabajadores_de_labor.trabajador_id`) de la mano de obra de Planilla, registrada y estimada, **de cada lugar donde se anotó** (pante, cable, toda la siembra), antes de repartir o traer nada de otra vista. Si se contara después, la parte
+1. Se cuentan las personas distintas (`trabajadores_de_labor.trabajador_id`, solo renglones `vigente`) de la mano de obra de Planilla, registrada y estimada, **de cada lugar donde se anotó** (pante, cable, toda la siembra), antes de repartir o traer nada de otra vista. Si se contara después, la parte
    repartida dejaría sacar el pago con una regla de tres.
 2. Donde haya menos de 3, esa mano de obra no se suma a su fila: va junta a **«Mano de obra de grupos pequeños»**. Los insumos, la máquina y lo demás se quedan en su fila.
 3. Si aun junta no llega a 3 personas, se le suma la mano de obra de la fila siguiente **de menor monto**, hasta llegar.
@@ -735,7 +736,7 @@ CC-10a mide también ese caso. La consulta corre con
 
 ## 15. Migraciones y convivencia
 
-Los números se asignan al unir, porque hay ramas que chocan: CU-5de trae Parcelas `0007` y Cultivos `0062`-`0063`; CU-CT-c y CU-9d también usan `0062` [R]; PL-CU debe renumerar desde `0095`.
+Los números se asignan al unir, porque hay ramas que chocan. En `integracion-b` ya están Parcelas `0007`, Cultivos hasta `0064` (CU-5de y CU-9d) y Planilla `0095` (R-6) [C]; CU-CT-c pasa a ir desde Cultivos `0065`, y PL-MIN27 y PL-CU, desde Planilla `0096`.
 
 | Orden | Módulo | Migración |
 |---|---|---|
@@ -748,8 +749,8 @@ Los números se asignan al unir, porque hay ramas que chocan: CU-5de trae Parcel
 
 - **Permisos existentes:** quien tenía `parcelas.parcelas.X` recibe `parcelas.zonas.X` y `parcelas.tipos-de-zona.X`; quien tenía `cultivos.cosechas.crear` y `.anular` recibe los de conteos (`.editar` va a quien tenía los dos). En `core.rol_permisos` **y** `core.usuario_permisos`. Los de importar y exportar, en CC-4x.
 - `cultivos/modulo.ts` suma `planilla` a `usaTablasDe` si el otro documento no lo hizo ya. **Planilla no puede sumar `cultivos`:** el migrador rechaza el ciclo (`core/base-datos/migrador.ts:36-62` [C]). El comentario de `planilla/modulo.ts:33-37`, que lo anuncia, se corrige.
-- CC-2 y PA-DIV van **después** de CU-5de. CC-8 y CC-10, después de CU-CT-c, que reescribe los reportes de rentabilidad.
-- **PL-DIA-8 va antes que CC-7 y CC-8**, no después: el bloque 1 se enseña con la siembra completa o un solo lote. CC-7 cambia la orden que PL-DIA-8 dejó.
+- CC-2 y PA-DIV parten de CU-5de, ya unida a `integracion-b`. CC-8 y CC-10, después de CU-CT-c, que reescribe los reportes de rentabilidad.
+- **PL-DIA-8a va antes que CC-7 y CC-8**, no después: el bloque 1 se enseña con la siembra completa o un solo lote. CC-7 cambia la orden que PL-DIA-8a dejó.
 - CC-1 puede ir ya: solo toca Parcelas y un archivo de Cultivos.
 - Activos fijos, Contabilidad, Ganadería y Ventas: sin cambios. `parcelas.zonas` queda disponible para Ganadería, que no la usa hoy.
 
@@ -804,14 +805,14 @@ Cada paso es un commit con sus pruebas. Caja chica ya usó `CC-1` a `CC-13`: en 
 | CC-2 | El terreno y sus divisiones comparten la superficie sembrada; candados de la rama y avisos de Parcelas (§4.2) | Servidor | CC-1, CU-5de | Demo, bloque 1 |
 | PA-DIVa | Contratos sobre divisiones: regla, órdenes y lecturas de Cultivos (§5.1 a §5.3) | Servidor | CC-2, CU-5de | Demo, bloque 1 |
 | PA-DIVb | Ficha del contrato con los lotes que cubre, ayudas y avisos (§5.4) | Cliente | PA-DIVa | Demo, bloque 1 |
-| CC-3 | Semillas: Sección, Pante, Banano; botones de labores de banano, tabaco, milpa y papaya con su unidad propuesta; ocultar `cultivos.jornales.origen` (§12) | Servidor y cliente | Ninguno | Demo, bloque 1 |
+| CC-3 | Semillas: Sección, Pante, Banano; botones de labores de banano, tabaco, milpa y papaya con su unidad propuesta (§12). Ocultar `cultivos.jornales.origen` ya lo hizo CU-JOR | Servidor y cliente | Ninguno | Demo, bloque 1 |
 | CC-4 | Tipos de zona y zonas: tablas, permisos, interruptor, crear en serie, «se recorre por vueltas», privilegios de Parcelas; **sin Excel** (§6) | Servidor | CU-5de | Demo, bloque 2 |
 | CC-5 | Pantallas de zonas (§10.3) | Cliente | CC-4 | Demo, bloque 2 |
 | CC-6 | Lugar y vuelta en los tipos de labor, con su formulario, y en los botones; **sin Excel** (§7.1, §12) | Servidor y cliente | CC-3, CC-4 | Demo, bloque 2 |
-| CC-7 | `lugares_de_labor`: tabla, migración, pesos, reglas, API de labores y orden del día con varios lugares (§7.2 a §7.4) | Servidor | CC-6, PL-DIA-8 | Demo, bloque 2 |
+| CC-7 | `lugares_de_labor`: tabla, migración, pesos, reglas, API de labores y orden del día con varios lugares (§7.2 a §7.4) | Servidor | CC-6, PL-DIA-8a | Demo, bloque 2 |
 | CC-8 | Lectores que miraban una sola parcela; ampliar `cultivos.lugares_para_labores` con lo último, los atrasados y lo de cada persona; candados (§7.5, §9) | Servidor | CC-7, CU-CT-c | Demo, bloque 2; se une con CC-7 |
 | CC-8b | Selector de lugares común, con «Los mismos» y «Cada uno en lo suyo», y su uso en «Registrar labor» (§10.1) | Cliente | CC-8 | Demo, bloque 2 |
-| CC-10a | «Costo por centro» con las tres cifras, resumen, costo por caja «provisional» y «Vuelta de labores»; filtros propios y medición (§13, §14) | Servidor | CC-8, PL-DIA-8 (costo estimado con cargas) | Demo, bloque 2 |
+| CC-10a | «Costo por centro» con las tres cifras, resumen, costo por caja «provisional» y «Vuelta de labores»; filtros propios y medición (§13, §14) | Servidor | CC-8, PL-DIA-8b (costo estimado con cargas) | Demo, bloque 2 |
 | CC-10b | Pantallas e impresión de los dos reportes | Cliente | CC-10a | Demo, bloque 2 |
 | CC-1b | Aviso de tierra sin dividir, en la ficha y en el reparto (§4.1) | Servidor y cliente | CC-1 | Primer cliente con Cultivos |
 | CC-4x | Excel de tipos de zona y zonas, y columnas nuevas en los de tipos de labor y de parcela | Servidor y cliente | CC-5, CC-6 | Primer cliente con cables o pantes |
@@ -847,25 +848,71 @@ script lo cubre y exigirlo en la aplicación es CC-18), y sin cruce ni racimos, 
 CC-12 no cabe en la demo porque una labor solo admite medios jornales (`labores_jornales_en_medios` [C]): partir un día entre dos siembras exige que el enlace con Planilla relaje esa regla. Es obligatorio antes del primer bananero: lo usual es sembrar por sección o por fecha, y
 entonces un cable cruza dos siembras.
 
+### 17.1 Lista única de pasos, por olas
+
+Es **la misma lista en los dos documentos** (este y `diseno-dia-de-la-cuadrilla.md`): si cambia, se cambia en ambos. Sale de la última lectura (estudio 12, D) y manda sobre
+cualquier otro orden escrito aquí. Los pasos de una misma ola van en paralelo sin compartir archivos, salvo lo anotado. Siempre se unen de uno en uno, porque chocan las migraciones y su índice,
+`modulo.ts` y `configuracion`.
+
+**Demo, bloque 1 (finca, comercio y oficina)**
+
+| Ola | Pasos | Cuidado |
+|---|---|---|
+| 0. Unir | PL-CU (con `encargado_obligatorio` en `false` y los nombres de menú), PL-MIN27, CU-CT-c | CU-CT-c reescribe el cierre de siembra: va antes de 8a y 8b. PL-MIN27 trae Planilla `0095`, que ya ocupó R-6: se renumera. CU-5de, CU-9d, CU-JOR y R-6 ya están en `integracion-b` |
+| 1 | **PL-DIA-1** · **CC-1** · **CC-3** | MOD-VIS-2 también toca menú y configuración de Cultivos: unir antes o después de CC-3, no a la vez |
+| 2 | **PL-DIA-2a** · **PL-DIA-3** · **CC-2** | 1, 2a y 2b tocan el motor: nunca a la vez |
+| 3 | **PL-DIA-2b** · **PL-DIA-4** · **PL-DIA-5a** · **PA-DIVa** | Unir 2b antes de 5b: las dos tocan aprobar la planilla |
+| 4 | **PL-DIA-5b** (se une con 5a) · **PA-DIVb** | CU-5dec toca la misma ficha de contrato que PA-DIVb |
+| 5 | **PL-DIA-6a** · **PL-DIA-6b** · **PL-DIA-7a** · **PL-DIA-11** (primera en recortarse) | 6a y 6b comparten rutas, controlador y repositorio del día: unir 6a primero |
+| 6 | **PL-DIA-7b** · **PL-DIA-8a** | Cliente y servidor |
+| 7 | **PL-DIA-8b** | Después de PA-DIVa: las dos tocan el cierre |
+| 8 | **PL-DIA-9** | |
+| 9 | **PL-DIA-10**: medir y revisar con el agrónomo | |
+
+**Camino más largo:** PL-CU → 1 → 2a → 5a → 5b → 6a → 8a → 8b → 9 → 10.
+
+**Demo, bloque 2 (bananera; puede ser segunda vuelta si el dueño acepta)**
+
+| Orden | Pasos | Cuidado |
+|---|---|---|
+| 1 | **CC-4** | Puede adelantarse desde la ola 1: solo Parcelas |
+| 2 | **CC-5** · **CC-6** | CC-6 no a la vez que CC-3 ni PL-DIA-8a: misma tabla `tipos_de_labor` |
+| 3 | **CC-7** y luego **CC-8**, unidas juntas | Necesitan PL-DIA-8a; se hacen después de PL-DIA-8b, que toca lo mismo |
+| 4 | **CC-8b** · **CC-10a** | CC-10a necesita PL-DIA-8b |
+| 5 | **CC-10b** · **PL-DIA-9b** | 9b, después de PL-DIA-10 |
+
+**Obligatorio antes del primer cliente**
+
+| Para quién | Pasos |
+|---|---|
+| Todo cliente con Planilla | En serie, por el motor: PL-DIA-14 → PL-DIA-13 → PL-ASU → PL-DIA-20. PL-DIA-11, si se recortó. En paralelo: PL-DIA-12, 18 y 21. Uno tras otro, por la pantalla y los precios: PL-DIA-19 y 15 |
+| Con jornaleros afiliados | PL-IGSS-MIN |
+| Con Cultivos y Planilla | PL-JC. PL-11a → 11b → 11c (después de PL-DIA-11). CC-10c, tras la respuesta de `seguridad` |
+| Con Cultivos | CC-1b, CC-18, y CU-TXT al final, porque toca todos los textos |
+| Con cables o pantes | CC-4x · CC-14 · CC-9 → CC-11 (las dos tocan «Costo por centro») → CC-13. CC-12, después de CC-11 y antes del primer bananero |
+
+**Después:** PL-DIA-16, 17 y 22; CC-15 → CC-17; CC-16.
+
 ## 18. Preguntas
 
-Las de `agronomo-guatemala`, `contador-guatemala`, `seguridad` y `representante-del-usuario` quedaron respondidas (§20). Siguen abiertas:
+Las de `agronomo-guatemala`, `contador-guatemala`, `seguridad` y `representante-del-usuario` quedaron respondidas (§20). De los cuatro puntos que el representante escaló al dueño, tres tocan este documento; el otro, el complemento al
+mínimo de quien cobra solo por jornal, está en `diseno-dia-de-la-cuadrilla.md` §18. Siguen abiertas:
 
 | Para | Pregunta | Recomendación | ¿Frena? |
 |---|---|---|---|
 | Dueño | ¿La primera demo espera a cables y pantes? | Ver primero el bloque 1 y mostrar cables y pantes en una segunda vuelta, antes de enseñarlo a un bananero | No: el bloque 1 hace falta en los dos casos |
 | Dueño | ¿Puede conseguir la hoja real de un día de una bananera, la del caporal y la de la empacadora, y un caporal por 20 minutos? | Sí, tapando nombres y DPI. Dirá si cada quien tiene sus pantes y si el corte se paga por total | No; si no se consigue, sigue lo que dijo el agrónomo |
-| Dueño, sin prisa | ¿El plátano que dura más de 3 años viene propuesto como plantación? Cambia su respuesta CU-P27 | Sí, y cada empresa puede cambiarlo | No: antes del primer cliente de plátano |
+| Dueño, sin prisa | ¿El plátano que dura más de 3 años viene propuesto como plantación? Cambiaría su respuesta CU-P27 (c, 2026-12-02), que rige mientras tanto | Sí, y cada empresa puede cambiarlo | No: antes del primer cliente de plátano |
 | `seguridad` | Con «Cada uno en lo suyo», ¿se acepta que quien no ve montos encuentre casi toda la mano de obra en «grupos pequeños»? Y si el reporte dice «Reservado», ¿la ficha de la siembra puede seguir dando el total, que deja calcularlo por resta? | Sí a la primera. En la segunda, que la ficha diga también «Reservado» cuando la siembra tenga menos de 3 personas | Solo a CC-10c |
 | `agronomo-guatemala` | Las listas del §12: ¿faltan o sobran labores de tabaco, milpa y papaya, y qué unidad de pago se propone en cada una? | Revisarlas antes de CC-3 | Solo a los botones de esos tres; si se atrasan, los siembra el guion |
 
 ## 19. Sin comprobar
 
 - Los tiempos del §14 son de E6 y con otra consulta; las 1,200 labores por semana y los toques del §10.1 son cálculos.
-- Los archivos de CU-5de, CU-CT-c, CU-9d y PL-CU se leyeron en sus ramas; las líneas pueden moverse al unir.
+- Los archivos de CU-5de, CU-CT-c, CU-9d y PL-CU se leyeron en sus ramas; las líneas pueden moverse al unir. CU-5de y CU-9d ya están en `integracion-b`: lo marcado [R] de ellas se vuelve a mirar al programar.
 - El 1 % del §4.1 y la marca «se recorre por vueltas» son la forma que propone este diseño para dos hallazgos del agrónomo: que la vea al revisar pantallas.
-- El otro documento se corrigió a la vez que este. **Por cotejar antes de programar:** los campos del costo estimado (§9, 6), que `cultivos.lugares_para_labores` nace en PL-DIA-8 (§9, 2), el tope de 400 labores y la agrupación de «Cada uno en lo suyo» (§9, 7), la unidad copiada en la cantidad por área
-  (§9, 8), «Falta decir dónde» como `lugares` nulo (§2) y la tabla de tres cifras (§13.1).
+- El otro documento se corrigió a la vez que este. La última lectura (estudio 12) los cotejó y sus correcciones ya están aquí: `salarialCentavos` y `bonificacionCentavos`, `renglonesIncompletos` y PL-DIA-8a (§9), `orden` y `cada_uno_en_lo_suyo` (§9, 7), `m2_por_unidad` (§9, 8), `falta_el_lugar` (§2), lo que el
+  estimado no trae (§13.1), solo renglones `vigente` (§13.2) y CU-JOR (§11). Si vuelven a diferir en el enlace o en el costo estimado, manda el otro, que es su dueño.
 
 ## 20. Dictámenes y respuesta (2026-12-23)
 
@@ -957,13 +1004,13 @@ estimado completo por finca, si la función comprueba que el usuario ve esa finc
 
 **Orden:** bloque 1, CC-1, CC-2, PA-DIV y CC-3; bloque 2, CC-4 a CC-8b sin Excel, «Cada uno en lo suyo», CC-10a y CC-10b. Antes del primer cliente: con cables y pantes, CC-9, CC-11 a CC-14 y Excel de zonas; con Cultivos, CC-18 y CU-TXT. Después, CC-15 a CC-17.
 
-**Escala al dueño** los tres puntos del §18.
+**Escala al dueño** cuatro puntos: los tres del §18 y el complemento al mínimo de quien cobra solo por jornal, que es del otro documento.
 
 ### 20.6 Qué se hizo con cada hallazgo
 
 | De | Hallazgo | Dónde quedó |
 |---|---|---|
-| Agrónomo | «Cada uno en lo suyo» y cantidad por área | §9 (7 y 8), §10.1, CC-8b. **Con un ajuste:** la unidad se copia a la forma de la labor; si se leyera la de mostrar, cambiar una preferencia de pantalla cambiaría pagos ya pactados |
+| Agrónomo | «Cada uno en lo suyo» y cantidad por área | §9 (7 y 8), §10.1, CC-8b. **Con un ajuste:** la forma de la labor guarda el factor `m2_por_unidad`; si se leyera la unidad de mostrar, cambiar una preferencia de pantalla cambiaría pagos ya pactados |
 | Agrónomo | Pantes y cables sin marcar | §7.1, §10.1. La diferencia con el lote la da el tipo de parcela |
 | Agrónomo | Unidad de la empresa | §2, §10.1, §13 |
 | Agrónomo | «Da lo mismo que contar hojas» y aviso de tierra sin dividir | §4.1, CC-1b |
