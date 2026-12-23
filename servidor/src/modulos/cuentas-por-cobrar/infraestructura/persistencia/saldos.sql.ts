@@ -53,7 +53,7 @@ function sumaDe(origen: { desde: string; llave: string; cuenta: SQL }): SQL {
 const DE = (tabla: string) => `cuentas_por_cobrar.${tabla} a`;
 
 /** Lo que baja o sube el saldo de un cargo (sin su base). */
-function movimientosDeUnCargo(corte: string | null): SQL {
+function movimientosDeUnCargo(corte: CorteSql): SQL {
   const cobros = sumaDe({
     desde: `${DE('aplicaciones_de_cobros')} join cuentas_por_cobrar.cobros c on c.id = a.cobro_id`,
     llave: 'a.cargo_id',
@@ -85,7 +85,7 @@ const SIN_TRASLADAR = sql.raw(
 );
 
 /** Lo que consume el saldo libre de un abono: lo aplicado a cargos y lo devuelto al cliente. */
-function usosDeUnAbono(corte: string | null): SQL {
+function usosDeUnAbono(corte: CorteSql): SQL {
   const aplicado = sumaDe({
     desde: DE('aplicaciones_de_abonos'),
     llave: 'a.abono_id',
@@ -102,12 +102,12 @@ function usosDeUnAbono(corte: string | null): SQL {
 const base = sql`coalesce(${documentos.saldoAlInicio}, ${documentos.total})`;
 
 /** Lo que se aplicó o rebajó del documento: de un cargo, lo cobrado y rebajado; de un abono, lo que ya salió de él. */
-export function aplicadoSql(corte: string | null = null): SQL {
+export function aplicadoSql(corte: CorteSql = null): SQL {
   return sql`case ${documentos.clase} when 'cargo' then ${movimientosDeUnCargo(corte)} else ${usosDeUnAbono(corte)} end`;
 }
 
 /** El saldo del documento: de un cargo, lo que falta cobrar; de un abono, lo que le queda libre. */
-export function saldoSql(corte: string | null = null): SQL {
+export function saldoSql(corte: CorteSql = null): SQL {
   return sql`${base} - (${aplicadoSql(corte)})`;
 }
 

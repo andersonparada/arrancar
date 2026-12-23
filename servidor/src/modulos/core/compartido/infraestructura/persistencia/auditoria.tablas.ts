@@ -37,6 +37,8 @@ export const auditoria = esquemaCore.table(
   (t) => [
     index('auditoria_registro_idx').on(t.recurso, t.registroId),
     index('auditoria_cuenta_fecha_idx').on(t.cuentaId, t.creadoEn),
+    // La «Auditoría de Ventas» y las demás por módulo filtran empresa y recurso (A-12).
+    index('auditoria_empresa_recurso_fecha_idx').on(t.empresaId, t.recurso, t.creadoEn),
     ...politicasDeSoloAgregar(),
   ],
 );

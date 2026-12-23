@@ -1,0 +1,141 @@
+/** Lo que las consultas de los reportes de ventas y caja entregan; el dinero en centavos. */
+export type ClaseDeVentaLeida = 'formal' | 'control';
+
+export interface VentaLeida {
+  id: string;
+  fecha: string;
+  fechaDeEntrega: string | null;
+  fechaDeAnulacion: string | null;
+  numero: string;
+  clase: ClaseDeVentaLeida;
+  forma: string;
+  caja: string;
+  vendedor: string | null;
+  cliente: string;
+  totalCentavos: number;
+  motivoDeControl: string | null;
+  regularizada: boolean;
+}
+
+export interface LineaLeida {
+  ventaId: string;
+  fecha: string;
+  numero: string;
+  clase: ClaseDeVentaLeida;
+  caja: string;
+  producto: string;
+  tipo: string;
+  estadoDeDescarga: string;
+  cantidad: string;
+  totalCentavos: number;
+  descuentoCentavos: number;
+  descuentoDadoPor: string | null;
+  /** Nulo si no hay costo registrado. */
+  costoCentavos: number | null;
+  vendedor: string | null;
+}
+
+export interface VentaAnuladaLeida {
+  fechaDeAnulacion: string;
+  fecha: string;
+  numero: string;
+  clase: ClaseDeVentaLeida;
+  caja: string;
+  cliente: string;
+  totalCentavos: number;
+  motivo: string;
+  anuladaPor: string | null;
+  autorizadaPor: string | null;
+  autoaprobada: boolean | null;
+  destinoDeLaMercaderia: string | null;
+}
+
+export interface PedidoLeido {
+  fecha: string;
+  numero: string;
+  cliente: string;
+  caja: string;
+  vendedor: string | null;
+  totalCentavos: number;
+  pagadoCentavos: number;
+}
+
+export interface DocumentoPorVentaAnuladaLeido {
+  numeroDeVenta: string;
+  fechaDeAnulacionDeLaVenta: string;
+  documento: string;
+  clase: string;
+  fechaDeAnulacion: string;
+  motivo: string | null;
+  anuladoPor: string | null;
+  seRegistroOtro: boolean;
+}
+
+export interface CierreLeido {
+  caja: string;
+  turno: string;
+  fecha: string;
+  responsable: string | null;
+  cerradoEn: string;
+  fondoInicialCentavos: number;
+  esperadoCentavos: number;
+  contadoCentavos: number;
+  diferenciaCentavos: number;
+  diferenciaDeChequesCentavos: number;
+  motivo: string | null;
+  partidas: { origen: string; medio: string; montoCentavos: number }[];
+}
+
+export interface MovimientoLeido {
+  fecha: string;
+  numero: string;
+  caja: string;
+  tipo: string;
+  concepto: string | null;
+  descripcion: string | null;
+  medio: string;
+  montoCentavos: number;
+  confirmacion: string;
+  estado: string;
+  registradoPor: string | null;
+}
+
+export interface CobroAnuladoLeido {
+  fechaDeAnulacion: string;
+  fecha: string;
+  numero: string;
+  cliente: string;
+  forma: string;
+  montoCentavos: number;
+  motivo: string;
+  registradoPor: string | null;
+  anuladoPor: string | null;
+  autorizadoPor: string | null;
+}
+
+export interface AbonoFueraDeOrdenLeido {
+  fecha: string;
+  recibo: string;
+  cliente: string;
+  documento: string;
+  emisionDelDocumento: string;
+  documentoMasViejo: string;
+  emisionDelMasViejo: string;
+  montoCentavos: number;
+  registradoPor: string | null;
+}
+
+export interface ContinuidadLeida {
+  numeracion: string;
+  prefijo: string;
+  anio: number;
+  primero: number;
+  ultimo: number;
+  emitidos: number;
+  vigentes: number;
+  anulados: number;
+  faltantes: number;
+  numerosFaltantes: number[];
+  /** El número con que empezó la numeración ese año, y si no fue el 1. */
+  numeroInicial: number | null;
+}

@@ -27,6 +27,7 @@ import { ALCANCE_DE_CAJAS } from './infraestructura/persistencia/alcance-de-caja
 import { PERMISOS_DE_CUENTAS_POR_COBRAR } from './permisos.js';
 import { rutasDeReportesDeCarteraComponidas } from './composicion/reportes-de-cartera.js';
 import { rutasDeCatalogosDeVenta } from './composicion/catalogos-de-venta.js';
+import { rutasDeReportesDeVentasComponidas } from './composicion/reportes-de-ventas.js';
 // generador: importaciones
 
 /**
@@ -79,6 +80,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     rutasDeDevolucionesComponidas(),
     rutasDeReportesDeCarteraComponidas(),
     rutasDeSaldosInicialesComponidas(),
+    rutasDeReportesDeVentasComponidas(),
     // generador: rutas
   ]),
 };

@@ -1,0 +1,1 @@
+CREATE INDEX "auditoria_empresa_recurso_fecha_idx" ON "core"."auditoria" USING btree ("empresa_id","recurso","creado_en");

@@ -302,6 +302,13 @@
       "when": 1798040971405,
       "tag": "0042_funciones_de_disparador_con_ruta",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798054873021,
+      "tag": "0043_vcj_7_auditoria_por_empresa",
+      "breakpoints": true
     }
   ]
 }
