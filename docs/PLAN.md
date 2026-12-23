@@ -8083,3 +8083,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   propio; «Renta en especie» ofrece las siembras de las divisiones y avisa si en algún lote manda otro contrato; los avisos van uno por
   contrato y el de la siembra en el terreno se puede ocultar. Sin migraciones ni permisos. Detalle en
   `docs/modulos/diseno-centros-de-costo.md`, «PA-DIVb, decisiones al programarlo».
+- **2026-12-23, CT-ORI-m: diseño de datos, por validar.** Cada línea de partida guarda el rol y la llave del enlace que le dio su cuenta, para
+  reconocer lo ya contabilizado sin mirar el enlace de hoy. Una migración de Contabilidad, sin tablas nuevas; va después de CT-FI y antes del primer
+  cliente. Suma dos hallazgos de la misma causa (H8 y H9) y deja seis preguntas. Detalle en `docs/modulos/diseno-contabilidad.md`,
+  «CT-ORI-m: diseño de datos (2026-12-23)».
