@@ -1,8 +1,8 @@
 import { sumarDias } from '../periodos-de-planilla.js';
-import { finDeLaSemana, inicioDeLaSemana } from './calendario-de-calculo.js';
+import { estaEnElRango, finDeLaSemana, inicioDeLaSemana } from './calendario-de-calculo.js';
 import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
 import { baseDeLaSemana, pagaSeptimo, type Devengado } from './devengado.js';
-import { acreditadosDeLaSemana } from './dias-acreditados.js';
+import { acreditadosDeLaSemana, esDescanso } from './dias-acreditados.js';
 import { aEntero, aTexto, entre, fraccion, menor, restar, esMenor, CERO, type Fraccion } from './fraccion.js';
 import { lineaDe, sinLineas, sumarDiasAlTramo, type LineasConDias } from './lineas.js';
 import { numeroDeTexto } from './dinero.js';
@@ -58,17 +58,49 @@ function septimoDeLaSemana(inicio: string, devengado: Devengado, contexto: Conte
   };
 }
 
+/** ¿Otra planilla aprobada cubrió días hábiles de la semana que caen en este período y que esta no cuenta? */
+function otraCubrioDiasDelPeriodo(inicio: string, contexto: ContextoDeCalculo): boolean {
+  const { periodo, tramos, condicionesDeOtrasFechas } = contexto.entrada;
+  const pagadas = condicionesDeOtrasFechas.filter(({ pagada }) => pagada);
+  const delPeriodo = [0, 1, 2, 3, 4, 5, 6]
+    .map((dias) => sumarDias(inicio, dias))
+    .filter((fecha) => fecha >= periodo.desde && !esDescanso(fecha, contexto));
+  return delPeriodo.some(
+    (fecha) =>
+      !tramos.some((tramo) => estaEnElRango(fecha, tramo)) && pagadas.some((otra) => estaEnElRango(fecha, otra)),
+  );
+}
+
 /**
- * Una línea de séptimo por cada semana de trabajo que termina en el período y que la persona devengó. En una
- * complementaria la línea es la diferencia contra lo que ya pagó la planilla aprobada de esa semana, y los días que suma
+ * ¿Se resta lo que otra planilla aprobada pagó del séptimo de la semana? La complementaria, siempre (§24). La ordinaria,
+ * solo en la semana que empezó antes de su período y que vuelve a contar entera, como al pasar de un grupo semanal a una
+ * quincena que empieza en su último día (PL-RANGO); no si la otra cubrió días hábiles del período, porque esos no los
+ * cuenta y restar podría pagar de menos.
+ */
+function restaLoPagado(inicio: string, contexto: ContextoDeCalculo): boolean {
+  const { complementaria, periodo } = contexto.entrada;
+  return complementaria || (inicio < periodo.desde && !otraCubrioDiasDelPeriodo(inicio, contexto));
+}
+
+/** El séptimo ya pagado de cada semana que esta planilla debe restar. */
+function septimoQueSeResta(semanas: readonly string[], contexto: ContextoDeCalculo): Map<string, SeptimoYaPagado> {
+  const { septimo } = contexto.entrada.yaPagado;
+  const conPago = semanas.filter((inicio) => septimo.has(inicio) && restaLoPagado(inicio, contexto));
+  return new Map(conPago.map((inicio) => [inicio, septimo.get(inicio)!]));
+}
+
+/**
+ * Una línea de séptimo por cada semana de trabajo que termina en el período y que la persona devengó. Cuando se resta lo
+ * que ya pagó una planilla aprobada de esa semana (`restaLoPagado`), la línea es la diferencia y los días que suma
  * (para la bonificación) son los que faltaban; sin diferencia no hay línea (§24).
  */
 export function calcularSeptimo(contexto: ContextoDeCalculo, devengado: Devengado): LineasConDias {
   const resultado = sinLineas();
   const divisor = contexto.entrada.configuracion.septimoDiasDeLaSemana;
-  const pagado = contexto.entrada.yaPagado.septimo;
+  const semanas = semanasQueTerminanEnElPeriodo(contexto);
+  const pagado = septimoQueSeResta(semanas, contexto);
   const cuenta = new CuentaDeLoPagado(new Map([...pagado].map(([semana, { monto }]) => [semana, monto])));
-  for (const inicio of semanasQueTerminanEnElPeriodo(contexto)) {
+  for (const inicio of semanas) {
     const tramo = tramoDeLaFecha(contexto.entrada.tramos, finDeLaSemana(inicio));
     if (tramo === undefined || !pagaSeptimo(tramo.condicion)) continue;
     const septimo = septimoDeLaSemana(inicio, devengado, contexto);

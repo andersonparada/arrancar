@@ -8120,3 +8120,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   señalan el sueldo de un mixto y la comisión con sueldo mensual, que todavía no traen el descanso. Variable
   `planilla.septimo.permiso_con_goce_acredita`. Sin migraciones. Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §25.
   En el cierre de la revisión: armar la apertura contable exige ver todos los fondos de Caja chica (las cifras saldrían de menos).
+- **2026-12-23 — Planilla PL-RANGO (rangos de fechas que no se aplicaban; servidor).** El tope mensual de un descuento sumaba todos los meses
+  y los días sin DPI, todos los años, porque en la función SQL las columnas `desde` y `hasta` ganaban a los parámetros. Migración `0113`; una
+  prueba revisa que ninguna función de ningún módulo vuelva a confundir un parámetro con una columna. También se corrige el séptimo pagado dos
+  veces cuando la quincena del grupo nuevo empieza en el último día de una semana ya pagada. Pendientes en
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md` §26.

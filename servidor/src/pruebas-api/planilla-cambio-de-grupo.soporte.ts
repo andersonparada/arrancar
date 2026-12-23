@@ -100,3 +100,9 @@ export async function septimoDe({ cuenta }: PruebaDeCambioDeGrupo, planillaId: s
   const linea = recibo.lineas.find(({ codigo }) => codigo === 'SEPTIMO');
   return [linea?.monto, linea?.cantidad];
 }
+
+/** El monto de cada línea de séptimo del recibo (una por semana). */
+export async function septimosDe({ cuenta }: PruebaDeCambioDeGrupo, planillaId: string): Promise<string[]> {
+  const recibo: Recibo = (await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${planillaId}/recibos`)).cuerpo[0];
+  return recibo.lineas.filter(({ codigo }) => codigo === 'SEPTIMO').map(({ monto }) => monto);
+}

@@ -243,7 +243,7 @@ export interface EntradaDeCalculo {
   novedadesPrevias: readonly NovedadDeCalculo[];
   /** Las condiciones de las fechas que no son de los tramos de esta planilla, del período y los días previos. */
   condicionesDeOtrasFechas: readonly CondicionDeOtraFecha[];
-  /** Lo que otras planillas aprobadas ya pagaron de séptimo y asueto; vacío si no es una complementaria. */
+  /** Lo que otras planillas aprobadas ya pagaron de séptimo y asueto; en una ordinaria, solo séptimo de semanas anteriores. */
   yaPagado: YaPagado;
   /**
    * Los asuetos que alcanzan a la persona, del período y de los 6 días anteriores (la semana que empezó antes, para su

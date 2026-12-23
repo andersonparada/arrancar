@@ -111,12 +111,20 @@ function anotarSemana(pagado: AcumuladosDeLaPersona['yaPagado'] | undefined, fil
   else pagado?.asueto.set(semana, monto);
 }
 
-/** El séptimo y el asueto que las planillas aprobadas ya pagaron, por semana: la complementaria paga la diferencia (§24). */
+const esSeptimoAnterior = (fila: Record<string, string>, planilla: PlanillaParaLeer): boolean =>
+  fila.clave === 'septimo_dia' && String(fila.semana_desde).slice(0, 10) < planilla.desde;
+
+/**
+ * El séptimo y el asueto que las planillas aprobadas ya pagaron, por semana: la complementaria paga la diferencia (§24).
+ * La ordinaria solo necesita el séptimo de la semana que empezó antes de su período: pudo pagarlo otro grupo (PL-RANGO).
+ */
 async function anotarYaPagado(resultado: Map<string, AcumuladosDeLaPersona>, filtro: Filtro): Promise<void> {
   const { planilla } = filtro;
-  if (planilla.tipo !== 'complementaria') return;
+  if (planilla.tipo === 'finiquito') return;
   const rango = { desde: planilla.desde, hasta: planilla.hasta };
   for (const fila of await sumasPorPersona('septimo_y_asueto_ya_pagados', { ...filtro, rango })) {
+    const sirve = planilla.tipo === 'complementaria' || esSeptimoAnterior(fila, planilla);
+    if (!sirve) continue;
     anotarSemana(resultado.get(fila.trabajador_id ?? '')?.yaPagado, fila);
   }
 }

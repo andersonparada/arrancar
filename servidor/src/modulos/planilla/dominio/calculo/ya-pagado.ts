@@ -18,8 +18,9 @@ export const SIN_COMPLEMENTOS: ComplementoPagado = { minimo: 0, jornal: 0, perdi
 
 /**
  * Lo que las otras planillas aprobadas o pagadas del mismo período ya pagaron a la persona (`docs/modulos/diseno-planilla.md`
- * §24). Solo lo llena el lector para una complementaria: el séptimo y el asueto de un jornalero dependen de toda la semana,
- * y la complementaria paga la diferencia contra lo ya pagado, nunca menos que la ley (CT arts. 126 y 129).
+ * §24). El séptimo y el asueto de un jornalero dependen de toda la semana, y la complementaria paga la diferencia contra lo
+ * ya pagado, nunca menos que la ley (CT arts. 126 y 129). En una ordinaria el lector solo llena el séptimo de la semana que
+ * empezó antes de su período (PL-RANGO).
  */
 export interface YaPagado {
   /** Las novedades del período que ya tomó otra planilla: cuentan para el séptimo y el promedio de los asuetos. */
