@@ -28,4 +28,29 @@ describe('compensarLineas', () => {
       { cuentaId: 'b', debe: 300, haber: 0 },
     ]);
   });
+
+  it.each(['localidadId', 'departamentoId'] as const)(
+    'entre dos %s de la misma cuenta no compensa: la reclasificación deja sus dos líneas',
+    (centro) => {
+      const resultado = compensarLineas([
+        { ...linea('gasto', 0, 60_000), [centro]: 'uno' },
+        { ...linea('gasto', 60_000, 0), [centro]: 'dos' },
+      ]);
+
+      expect(resultado).toMatchObject([
+        { [centro]: 'uno', debe: 0, haber: 60_000 },
+        { [centro]: 'dos', debe: 60_000, haber: 0 },
+      ]);
+    },
+  );
+
+  it('compensa dentro de cada centro de costo', () => {
+    const resultado = compensarLineas([
+      { ...linea('gasto', 60_000, 0), localidadId: 'uno' },
+      { ...linea('gasto', 0, 60_000), localidadId: 'uno' },
+      { ...linea('gasto', 40_000, 0), localidadId: 'dos' },
+    ]);
+
+    expect(resultado).toMatchObject([{ localidadId: 'dos', debe: 40_000, haber: 0 }]);
+  });
 });

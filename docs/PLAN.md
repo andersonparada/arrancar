@@ -8092,3 +8092,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (lo ya enlazado se sigue viendo); sin Cuentas por pagar, Caja chica ni Liquidar no se ofrece registrar facturas ni traer las
   de la SAT, con aviso de quién lo activa; destinos, campos, variables y textos según los módulos. Decisiones y pendientes en
   `docs/modulos/estudio-modulos-apagados.md`.
+- **2026-12-23, CT-LOC: el gasto conserva su localidad y su departamento.** Las partidas automáticas juntaban (y compensaban) las líneas de la
+  misma cuenta aunque fueran de centros de costo distintos: el total era correcto y el gasto por localidad, no. Ahora quedan en líneas separadas.
+  Sin migración; es el primer commit del diseño de CT-ORI-m. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-LOC hecho».

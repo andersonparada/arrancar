@@ -22,18 +22,25 @@ export interface DatosDePartidaAutomatica {
   reversaDeId?: PartidaId;
 }
 
-const llaveDeLinea = (linea: LineaSinNumerar) =>
-  [
-    linea.cuentaId,
-    linea.terceroId,
-    linea.cuentaBancariaId,
-    linea.documentoId,
-    linea.debe > 0 ? 'debe' : 'haber',
-    linea.descripcion,
-    linea.referenciaReservada,
-  ].join('|');
+/**
+ * Lo que distingue a una línea de otra, sin mirar el lado: dos líneas solo se juntan o se compensan si coincide todo. El
+ * centro de costo cuenta: el gasto de una localidad o un departamento no se pasa a otro (CT-LOC).
+ */
+export const auxiliaresDeLinea = (linea: LineaSinNumerar) => [
+  linea.cuentaId,
+  linea.terceroId,
+  linea.localidadId,
+  linea.departamentoId,
+  linea.cuentaBancariaId,
+  linea.documentoId,
+  linea.descripcion,
+  linea.referenciaReservada,
+];
 
-/** Junta las líneas iguales (misma cuenta, tercero, auxiliares y lado), quita las de monto cero y las numera. */
+const llaveDeLinea = (linea: LineaSinNumerar) =>
+  [...auxiliaresDeLinea(linea), linea.debe > 0 ? 'debe' : 'haber'].join('|');
+
+/** Junta las líneas iguales (misma cuenta, tercero, centro de costo, auxiliares y lado), quita las de monto cero y las numera. */
 export function consolidarLineas(lineas: readonly LineaSinNumerar[]): LineaDePartida[] {
   const juntas = new Map<string, LineaSinNumerar>();
   for (const linea of lineas.filter(({ debe, haber }) => debe > 0 || haber > 0)) {
