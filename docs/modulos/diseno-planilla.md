@@ -10862,7 +10862,7 @@ Los dictámenes cumplen las confirmaciones que pedía el diseño. A lo pendiente
 
    | Caso | Sin el enlace de la caja | Al enlazar y reprocesar | Saldos finales |
    |---|---|---|---|
-   | Original con partida (entrega del 2 de julio) y el enlace quitado después | Los dos hechos quedan pendientes. Solo sigue la partida original: A debe Q500 y la caja tiene −Q500 | B: Debe por cobrar (B) / Haber caja, 2 de julio. A: Debe caja / Haber por cobrar (A), 15 de julio | A en Q0, B en Q500, caja en −Q500 |
+   | Original con partida (entrega del 2 de julio) y el enlace quitado después **(reemplazada por la nota de CT-ORI-g, abajo: ya no espera)** | Los dos hechos quedan pendientes. Solo sigue la partida original: A debe Q500 y la caja tiene −Q500 | B: Debe por cobrar (B) / Haber caja, 2 de julio. A: Debe caja / Haber por cobrar (A), 15 de julio | A en Q0, B en Q500, caja en −Q500 |
    | Original que recogió la apertura (entrega de mayo, inicio el 1 de junio) | Los dos hechos quedan pendientes, sin partida nueva | Las mismas dos partidas, ambas del 15 de julio | A en Q0 contando la apertura, B en Q500, caja sin cambio |
 
    - En el primer caso la caja se vuelve a enlazar a **otra cuenta**: las dos partidas usan la caja del original y la cuenta nueva queda en cero.
