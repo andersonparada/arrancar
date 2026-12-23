@@ -1,7 +1,8 @@
 import { sumarDias } from '../periodos-de-planilla.js';
 import { estaEnElRango, finDeLaSemana, inicioDeLaSemana } from './calendario-de-calculo.js';
+import { condicionDeLaFecha, cuentaParaLaSemana, pagaAparteElAsueto } from './condicion-de-la-fecha.js';
 import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
-import { devengadoDeLaSemana, pagaAsueto, type Devengado } from './devengado.js';
+import { devengadoDeLaSemana, type Devengado } from './devengado.js';
 import { diasPorFecha } from './dias-por-fecha.js';
 import { numeroDeTexto } from './dinero.js';
 import type { NovedadDeCalculo, TramoDeCalculo } from './entrada.js';
@@ -47,19 +48,6 @@ function esDescanso(fecha: string, { entrada }: ContextoDeCalculo): boolean {
   return fecha >= sumarDias(inicio, entrada.configuracion.septimoDiasDeLaSemana);
 }
 
-/**
- * ¿La fecha cuenta para el séptimo de esta planilla? En la ordinaria, desde el inicio del período tiene que caer en un
- * tramo: lo demás es de otro grupo de pago o posterior al fin. La complementaria compara contra lo que ya pagaron todos los
- * grupos, así que cuenta todo lo del período que esté dentro de la relación. Antes del período, en las dos, basta la relación.
- */
-function enLaRelacion(fecha: string, { entrada }: ContextoDeCalculo): boolean {
-  const { periodo, complementaria, tramos, trabajador } = entrada;
-  if (!complementaria && fecha >= periodo.desde) return tramos.some((tramo) => estaEnElRango(fecha, tramo));
-  const { inicioDeLaRelacion, finDeLaRelacion } = trabajador;
-  if (fecha > periodo.hasta) return false;
-  return fecha >= inicioDeLaRelacion && (finDeLaRelacion === null || fecha <= finDeLaRelacion);
-}
-
 /** Lo que cada asueto de la semana acredita en su fecha y lo que suma a la base: nunca en el descanso ni sobre lo trabajado. */
 function asuetosDeLaSemana({ inicio, devengado, contexto }: PedidoDeSemana, trabajo: PorFecha) {
   const semana = { desde: inicio, hasta: finDeLaSemana(inicio) };
@@ -67,9 +55,9 @@ function asuetosDeLaSemana({ inicio, devengado, contexto }: PedidoDeSemana, trab
   let dinero = 0;
   for (const asueto of contexto.entrada.asuetos) {
     const { fecha } = asueto;
-    if (!estaEnElRango(fecha, semana) || !enLaRelacion(fecha, contexto) || esDescanso(fecha, contexto)) continue;
+    if (!estaEnElRango(fecha, semana) || !cuentaParaLaSemana(fecha, contexto) || esDescanso(fecha, contexto)) continue;
     const tramo = tramoDeLaFecha(contexto.entrada.tramos, fecha);
-    if (tramo === undefined || !pagaAsueto(tramo.condicion)) continue;
+    if (tramo === undefined || !pagaAparteElAsueto(fecha, contexto)) continue;
     const { parte, monto } = valorDelAsueto({ asueto, tramo, devengado, contexto });
     const acreditado = menor(parte, restar(UN_DIA, trabajo.get(fecha) ?? CERO));
     dias.set(fecha, acreditado);
@@ -79,10 +67,9 @@ function asuetosDeLaSemana({ inicio, devengado, contexto }: PedidoDeSemana, trab
 }
 
 /** La parte del día que ya cubre un asueto que la condición paga. */
-function asuetoPagado(fecha: string, { entrada }: ContextoDeCalculo): Fraccion {
-  const asueto = entrada.asuetos.find((candidato) => candidato.fecha === fecha);
-  const tramo = tramoDeLaFecha(entrada.tramos, fecha);
-  if (asueto === undefined || tramo === undefined || !pagaAsueto(tramo.condicion)) return CERO;
+function asuetoPagado(fecha: string, contexto: ContextoDeCalculo): Fraccion {
+  const asueto = contexto.entrada.asuetos.find((candidato) => candidato.fecha === fecha);
+  if (asueto === undefined || !pagaAparteElAsueto(fecha, contexto)) return CERO;
   return asueto.medioDia ? fraccion(1, 2) : UN_DIA;
 }
 
@@ -114,7 +101,7 @@ function permisosPorFecha({ inicio, contexto }: PedidoDeSemana): PorFecha {
     ({ motivoDeAusencia }) => motivoDeAusencia === 'permiso_con_goce',
   );
   for (const [fecha, parte] of permisos.flatMap((permiso) => repartoDelPermiso(permiso, contexto))) {
-    if (!estaEnElRango(fecha, semana) || !enLaRelacion(fecha, contexto)) continue;
+    if (!estaEnElRango(fecha, semana) || !cuentaParaLaSemana(fecha, contexto)) continue;
     porFecha.set(fecha, sumar(porFecha.get(fecha) ?? CERO, parte));
   }
   return porFecha;
@@ -127,7 +114,7 @@ function permisosDeLaSemana(pedido: PedidoDeSemana, ocupado: (fecha: string) => 
   const dias: Fraccion[] = [];
   for (const [fecha, permiso] of permisosPorFecha(pedido)) {
     const tramo = tramoDeLaFecha(contexto.entrada.tramos, fecha);
-    if (tramo === undefined || tramo.condicion.tipoDePago === 'sueldo') continue;
+    if (tramo === undefined || condicionDeLaFecha(fecha, contexto)?.tipoDePago === 'sueldo') continue;
     const acreditado = menor(permiso, restar(UN_DIA, menor(UN_DIA, ocupado(fecha))));
     dias.push(acreditado);
     porTramo.set(tramo, sumar(porTramo.get(tramo) ?? CERO, acreditado));

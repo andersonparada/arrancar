@@ -115,6 +115,7 @@ export function entradaDeEjemplo(cambios: Partial<EntradaDeCalculo> = {}): Entra
     conceptos: CATALOGO,
     novedades: [],
     novedadesPrevias: [],
+    condicionesDeOtrasFechas: [],
     asuetos: [],
     trabajador: {
       afiliadoIgss: true,

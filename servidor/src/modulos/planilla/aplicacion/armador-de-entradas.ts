@@ -139,6 +139,7 @@ export class ArmadorDeEntradas {
       tramos: persona.tramos,
       conceptos: datos.conceptos,
       ...(await this.novedadesDe(persona, contexto)),
+      condicionesDeOtrasFechas: acumulado?.condicionesDeOtrasFechas ?? [],
       asuetos: await asuetosConMinimo(persona, { ...contexto, deLey: comun.asuetosDeLey, periodo: planilla }),
       trabajador: { ...persona.trabajador, diasSinDocumentoPrevios: acumulado?.diasSinDocumentoPrevios ?? '0' },
       empresa: comun.empresa,

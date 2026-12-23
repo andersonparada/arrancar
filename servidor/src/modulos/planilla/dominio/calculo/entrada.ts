@@ -209,6 +209,14 @@ export interface SuspensionDeCalculo {
   inicioDeLaSuspension: string | null;
 }
 
+/** La condición que la persona tenía en unas fechas, aunque fuera de otro grupo de pago. */
+export interface CondicionDeOtraFecha extends Pick<CondicionDeCalculo, 'tipoDePago' | 'unidadDelSalario'> {
+  desde: string;
+  hasta: string;
+  /** Una planilla ordinaria aprobada o pagada ya cubrió esas fechas. */
+  pagada: boolean;
+}
+
 export interface EntradaDeCalculo {
   periodo: { desde: string; hasta: string };
   /**
@@ -231,6 +239,8 @@ export interface EntradaDeCalculo {
    * dos planillas), las de la semana anterior al asueto (promedio, art. 129) y las del día previo a una suspensión.
    */
   novedadesPrevias: readonly NovedadDeCalculo[];
+  /** Las condiciones de las fechas que no son de los tramos de esta planilla, del período y los días previos. */
+  condicionesDeOtrasFechas: readonly CondicionDeOtraFecha[];
   /** Lo que otras planillas aprobadas ya pagaron de séptimo y asueto; vacío si no es una complementaria. */
   yaPagado: YaPagado;
   /**

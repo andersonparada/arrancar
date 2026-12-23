@@ -6,13 +6,25 @@ import type {
   LectorDeAcumulados,
   PlanillaParaLeer,
 } from '../../aplicacion/puertos/puertos-de-calculo.js';
+import type { CondicionDeOtraFecha } from '../../dominio/calculo/entrada.js';
 import { SIN_COMPLEMENTOS } from '../../dominio/calculo/ya-pagado.js';
-import { primerDiaDelMes, sumarDias, ultimoDiaDelMes } from '../../dominio/periodos-de-planilla.js';
+import { DIAS_PREVIOS, primerDiaDelMes, sumarDias, ultimoDiaDelMes } from '../../dominio/periodos-de-planilla.js';
 
 /** Un rango de fechas del período de los recibos que se suman. */
 interface Rango {
   desde: string;
   hasta: string;
+}
+
+/** Una fila de `condiciones_de_otras_fechas` como la usa el motor. */
+function condicionDeLaFila(fila: Record<string, unknown>): CondicionDeOtraFecha {
+  return {
+    desde: String(fila.vigente_desde).slice(0, 10),
+    hasta: String(fila.vigente_hasta).slice(0, 10),
+    tipoDePago: fila.tipo_de_pago as CondicionDeOtraFecha['tipoDePago'],
+    unidadDelSalario: fila.unidad_del_salario as CondicionDeOtraFecha['unidadDelSalario'],
+    pagada: fila.pagada === true,
+  };
 }
 
 /**
@@ -27,7 +39,8 @@ async function sumasPorPersona(
     | 'dias_cubiertos_de_suspension'
     | 'inicio_de_suspension_cubierta'
     | 'septimo_y_asueto_ya_pagados'
-    | 'complementos_ya_pagados',
+    | 'complementos_ya_pagados'
+    | 'condiciones_de_otras_fechas',
   datos: { planilla: PlanillaParaLeer; trabajadorIds: string[]; rango: Rango },
 ): Promise<Record<string, string>[]> {
   const { planilla, trabajadorIds, rango } = datos;
@@ -58,10 +71,20 @@ const vacio = (): AcumuladosDeLaPersona => ({
   diasSinDocumentoPrevios: '0',
   diasYaCubiertos: '0',
   inicioDeLaSuspension: null,
+  condicionesDeOtrasFechas: [],
   yaPagado: { septimo: new Map(), asueto: new Map(), complementos: new Map() },
 });
 
 type Filtro = { planilla: PlanillaParaLeer; trabajadorIds: string[] };
+
+/** La condición de cada fecha, también las de otros grupos de pago: con ella se sabe si sus días acreditan. */
+async function anotarCondiciones(resultado: Map<string, AcumuladosDeLaPersona>, filtro: Filtro): Promise<void> {
+  const { planilla } = filtro;
+  const rango = { desde: sumarDias(planilla.desde, -DIAS_PREVIOS), hasta: planilla.hasta };
+  for (const fila of await sumasPorPersona('condiciones_de_otras_fechas', { ...filtro, rango })) {
+    resultado.get(fila.trabajador_id ?? '')?.condicionesDeOtrasFechas.push(condicionDeLaFila(fila));
+  }
+}
 
 /** Lo aplicado en el mes por concepto, de las otras planillas de cada persona. */
 async function anotarAplicado(resultado: Map<string, AcumuladosDeLaPersona>, filtro: Filtro): Promise<void> {
@@ -138,6 +161,7 @@ export class LectorDeAcumuladosDrizzle implements LectorDeAcumulados {
     await anotarAplicado(resultado, { planilla, trabajadorIds });
     await anotarYaPagado(resultado, { planilla, trabajadorIds });
     await anotarComplementos(resultado, { planilla, trabajadorIds });
+    await anotarCondiciones(resultado, { planilla, trabajadorIds });
     await anotarDias(resultado, { planilla, trabajadorIds, diasDeLaMismaSuspension });
     return resultado;
   }

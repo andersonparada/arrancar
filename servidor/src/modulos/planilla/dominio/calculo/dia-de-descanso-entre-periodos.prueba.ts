@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { asuetoDe, diasEn, JORNAL_2027, marzo, permisoEn, semanaDeMarzo } from './dia-de-descanso.soporte.js';
 import { asignadoDe, montoDe, reciboDe, SEMANA, tramoDe } from './entrada-de-ejemplo.soporte.js';
-import type { EntradaDeCalculo } from './entrada.js';
+import type { CondicionDeOtraFecha, EntradaDeCalculo } from './entrada.js';
 import { NADA_PAGADO, type YaPagado } from './ya-pagado.js';
 
 const QUINCENA = { desde: '2026-03-01', hasta: '2026-03-15' };
@@ -55,10 +55,18 @@ describe('cambio de grupo de pago a media semana con asueto (§24)', () => {
   });
 });
 
+/** La condición del otro grupo en esas fechas, ya cubierta por su planilla aprobada salvo que se diga otra cosa. */
+const delOtroGrupo = (
+  rango: { desde: string; hasta: string },
+  cambios: Partial<CondicionDeOtraFecha> = {},
+): CondicionDeOtraFecha => ({ ...rango, tipoDePago: 'jornal', unidadDelSalario: 'dia', pagada: true, ...cambios });
+
 /** Lunes y martes en el grupo A, jueves y viernes en el B; lo del miércoles varía y falta anotar un día. */
 const complementaria = (rango: { desde: string; hasta: string }, cambios: Partial<EntradaDeCalculo>) => {
+  const otro = rango.desde === SEMANA.desde ? GRUPO_B : GRUPO_A;
   const base = semanaDeMarzo({
     complementaria: true,
+    condicionesDeOtrasFechas: [delOtroGrupo(otro)],
     tramos: [tramoDe(rango, JORNAL_2027, [asignadoDe('jornal')])],
     ...cambios,
   });
@@ -115,5 +123,66 @@ describe('complementaria tras un cambio de grupo a media semana (§24)', () => {
 
     // 5 días × Q126.36 ÷ 6
     expect(montoDe(recibo, 'SEPTIMO')).toBe(10_530);
+  });
+});
+
+/** El sábado se olvidó; la del otro grupo trabajó dos días y tiene el asueto. */
+describe('complementaria con el otro grupo sin aprobar o con sueldo (§24)', () => {
+  const olvidado = (rango: typeof GRUPO_A, otra: CondicionDeOtraFecha, casos: { dia: number; asueto: string }) =>
+    complementaria(rango, {
+      novedades: marzo(casos.dia),
+      condicionesDeOtrasFechas: [otra],
+      yaPagado: {
+        ...NADA_PAGADO,
+        septimo: new Map([[SEMANA.desde, { monto: 4_212, laborados: '2.00' }]]),
+        novedades: rango === GRUPO_B ? marzo(5, 6) : marzo(2, 3),
+      },
+      asuetos: [asuetoDe(casos.asueto)],
+    });
+  const delB = { dia: 7, asueto: '2026-03-04' };
+  const delA = { dia: 3, asueto: '2026-03-05' };
+
+  // A: lunes, martes y asueto del miércoles = Q63.18; B: Q42.12 + esta diferencia. En total Q126.36.
+  it('del grupo B con A sin aprobar: el asueto de A lo paga A, Q63.18 − Q42.12', () => {
+    const recibo = olvidado(GRUPO_B, delOtroGrupo(GRUPO_A, { pagada: false }), delB);
+
+    expect(montoDe(recibo, 'SEPTIMO')).toBe(2_106);
+    expect(6_318 + 4_212 + montoDe(recibo, 'SEPTIMO')).toBe(12_636);
+  });
+
+  it('del grupo A con B sin aprobar: el asueto de B lo paga B', () => {
+    const recibo = complementaria(GRUPO_A, {
+      novedades: marzo(3),
+      condicionesDeOtrasFechas: [delOtroGrupo(GRUPO_B, { pagada: false })],
+      yaPagado: {
+        ...NADA_PAGADO,
+        septimo: new Map([[SEMANA.desde, { monto: 2_106, laborados: '1.00' }]]),
+        novedades: marzo(2),
+      },
+      asuetos: [asuetoDe(delA.asueto)],
+    });
+
+    expect(montoDe(recibo, 'SEPTIMO')).toBe(2_106);
+  });
+
+  it('con A aprobada a sueldo por mes, el asueto venía en el sueldo y no acredita', () => {
+    const conSueldo = delOtroGrupo(GRUPO_A, { tipoDePago: 'sueldo', unidadDelSalario: 'mes' });
+    const recibo = olvidado(GRUPO_B, conSueldo, delB);
+
+    expect(montoDe(recibo, 'SEPTIMO')).toBe(2_106);
+  });
+});
+
+describe('la semana entre dos planillas tras pasar de sueldo a jornal (§24)', () => {
+  it('el asueto del período anterior, cubierto por el sueldo, no acredita en la ordinaria del jornal', () => {
+    const base = entrada(['2026-02-26', '2026-02-27', '2026-02-28']);
+    const sueldo = delOtroGrupo(
+      { desde: '2026-02-01', hasta: '2026-02-28' },
+      { tipoDePago: 'sueldo', unidadDelSalario: 'mes', pagada: false },
+    );
+    const trabajador = { ...base.trabajador, inicioDeLaRelacion: '2026-01-05' };
+
+    // 3 días × Q126.36 ÷ 6 = Q63.18; con el asueto serían Q84.24.
+    expect(montoDe(reciboDe({ ...base, trabajador, condicionesDeOtrasFechas: [sueldo] }), 'SEPTIMO')).toBe(6_318);
   });
 });

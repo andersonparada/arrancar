@@ -3,10 +3,11 @@ import type { CondicionDeCalculo } from './entrada.js';
 import type { NovedadValuada } from './valuacion.js';
 
 /** El séptimo día es del jornalero (jornal, destajo y mixto); el sueldo, sea cual sea su unidad, ya incluye el descanso (CT art. 129; D22-4). */
-export const pagaSeptimo = (condicion: CondicionDeCalculo): boolean => condicion.tipoDePago !== 'sueldo';
+export const pagaSeptimo = (condicion: Pick<CondicionDeCalculo, 'tipoDePago'>): boolean =>
+  condicion.tipoDePago !== 'sueldo';
 
 /** El asueto se agrega al jornalero y al sueldo semanal; el de mes o quincena ya lo incluye (§3.9; D22-4, D22-6). */
-export const pagaAsueto = (condicion: CondicionDeCalculo): boolean =>
+export const pagaAsueto = (condicion: Pick<CondicionDeCalculo, 'tipoDePago' | 'unidadDelSalario'>): boolean =>
   pagaSeptimo(condicion) || condicion.unidadDelSalario === 'semana';
 
 const ES_SALARIO = new Set(['salario_ordinario', 'salario_extraordinario']);

@@ -2379,7 +2379,11 @@ Variable `planilla.septimo.permiso_con_goce_acredita` (cuenta y empresa, auditad
 
 Decisiones:
 
-- **El permiso de varios días** se reparte en fechas seguidas desde la suya; los días de descanso posteriores al primero no gastan permiso. Tampoco gasta lo que ya cubre un asueto que la condición paga (medio día si es medio asueto). Un permiso de un día o menos se queda en su fecha.\n- **Cambio de grupo de pago a media semana:** en la ordinaria, desde el inicio del período el asueto y el permiso solo acreditan si caen en un tramo de esa planilla. La complementaria compara contra lo pagado por todos los grupos, así que acredita todo lo del período que esté dentro de la relación; los días ya pagados del séptimo se suman entre las ordinarias (la línea de una complementaria ya es la cuenta acumulada).\n- Los asuetos se leen desde los mismos 14 días previos que las novedades.
+- **El permiso de varios días** se reparte en fechas seguidas desde la suya; los días de descanso posteriores al primero no gastan permiso. Tampoco gasta lo que ya cubre un asueto que la condición paga (medio día si es medio asueto). Un permiso de un día o menos se queda en su fecha.
+- **Cambio de grupo de pago a media semana:** en la ordinaria, desde el inicio del período el asueto y el permiso solo acreditan si caen en un tramo de esa planilla. La complementaria cuenta además lo que una **ordinaria aprobada o pagada** de otro grupo cubrió; lo que sigue sin aprobar lo paga esa planilla. Los días ya pagados del séptimo se suman entre las ordinarias (la línea de una complementaria ya es la cuenta acumulada).
+- **La condición de otra fecha** decide si el asueto y el permiso acreditan: la función `planilla.condiciones_de_otras_fechas` (0109) da las de la persona y marca las que cubrió una ordinaria aprobada. Con sueldo por mes o quincena no acreditan, tampoco en los días anteriores al período.
+- **Lo ya pagado:** el séptimo se resta por semana, de cualquier grupo y período; el asueto, solo de las planillas del mismo grupo y período (lo paga quien tiene la fecha). La función comparaba con `planillas.desde` y `planillas.hasta` en vez de sus parámetros, así que el rango no se aplicaba: ahora van con el nombre de la función.
+- Los asuetos se leen desde los mismos 14 días previos que las novedades.
 - **El asueto trabajado** no entra en la base del séptimo (solo entra la parte acreditada): sigue como antes, hasta PL-ASU.
 - **Piso del asueto:** `destajo_y_horas` cubre al destajista y a quien tuvo tareas u horas la semana anterior. Quien cobra sueldo semanal nunca se completa; solo se le avisa.
 - **Mixto con «Sueldo ordinario»:** sin piso ni aviso de mínimo, porque el sueldo ya trae el asueto (PL-DESC-b).
@@ -2395,3 +2399,9 @@ Pendientes:
 - El cálculo lee 14 días antes del período: un permiso con goce que haya empezado antes y siga en la primera semana no acredita.
 - El permiso con goce de un destajista sin tarifa por día sigue sin pagarse, así que rebaja el séptimo (PL-DIA-14).
 - `asueto_bajo_el_minimo` no cuenta como «bajo el mínimo» al aprobar ni en la contingencia: solo avisa.
+- **Límites que no se corrigen**, por raros:
+  - Recontratación en el mismo período y grupo: solo cuentan las fechas de la relación vigente.
+  - El día de otro grupo se valora con la condición del tramo propio más cercano (jornal, mínimo y promedio del asueto).
+  - La fiesta local es la de la localidad de la planilla: la de la otra localidad no se ve.
+- **Cambio a un grupo de otra periodicidad con la semana partida entre dos períodos** (según el código, sin prueba): si la ordinaria semanal ya pagó la semana y la quincena del grupo nuevo empieza en su último día, la quincena vuelve a pagar el séptimo de esa semana (hasta Q126.36 de más con jornal de Q126.36). Las ordinarias no restan lo ya pagado; revisarlo antes de aprobar.
+- **Fuera de este paso, por corregir:** `planilla.descontado_de_los_descuentos` y `planilla.dias_sin_documento_del_anio` tienen el mismo choque de nombres (`desde`, `hasta`): el tope del mes de un descuento suma todos los meses y los días sin DPI, todos los años.
