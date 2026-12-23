@@ -94,7 +94,8 @@ la contabilidad.
     vigente del cliente o sobre un saldo inicial. Se marca **indebida** (y avisa) la que contradice el régimen de la
     empresa en el mes: ISR a quien no es opcional simplificado, el 5 % a quien no es pequeño contribuyente, el IVA general
     a un pequeño contribuyente, o IVA de un agente (también el Estado) a una empresa que también es agente. La de la
-    tarjeta sí procede: no lleva marca ni aviso (Decreto 20-2006, art. 9; V-3, cerrada el 2026-12-23). La marca solo
+    tarjeta sí procede: no lleva marca ni aviso (Decreto 20-2006, art. 9; V-3, cerrada el 2026-12-23), aunque la de la
+    tarjeta todavía no se puede informar (CXC-5t). La marca solo
     avisa: no bloquea ni cambia cifras.
   - **Ajustar** el monto (`retenciones.ajustar`, con motivo y auditoría `ajustar`), **anular** (`retenciones.anular`; no
     con constancia ni descontada; avisa a la cartera con `retencion_por_anular`; auditoría `anular`) y **cambiar el
@@ -553,7 +554,12 @@ La fecha del texto es la fecha nueva. La causa debe ser «error de captura»: co
 - **Lista de retenciones:** la de IVA sin constancia dice «Sin constancia: todavía no se resta» en lugar de «Cuenta en noviembre».
 - **Datos fiscales del cliente:** con «Sector público» escogido se muestra la ayuda «Organismos del Estado, sus entidades descentralizadas y autónomas, y sus empresas. Las municipalidades no entran.»
   (`textos-fiscales-de-cliente.ts` y `SeccionFiscalDeCliente.vue`, debajo de `agenteAyuda`).
-- **Cambiar período:** no ofrece meses anteriores al de la factura, y la acción no sale en las de factura especial.
+- **Cambiar período:** no ofrece meses anteriores al de la factura, y la acción no sale en las de factura especial ni en el IVA sin constancia (el cambio no tendría efecto). El resumen muestra
+  «Factura: … Constancia: … Se resta en: …» (IVA; la fecha de la constancia se lee aparte con `apiConstancias.obtener`) o «Factura: … Cuenta en: …» (ISR, sin pedir la constancia). Mientras la fecha llega o si la lectura falla,
+  se muestra la de la factura y se deja guardar; si falla, «No se pudo leer la fecha de la constancia.» y no salen las notas que dependen de ella; la respuesta tardía de otra retención se descarta.
+  Al escoger un mes distinto del actual salen, sin bloquear: con IVA, el texto de la opción del mes (factura o constancia, si son distintos), `otroMes`, `declaracionSugerida` y `saldoInicial`; con ISR, solo
+  «… no es el mes de la factura, que es donde se descuenta el ISR retenido. Confírmelo con su contador.» La ayuda dice que un mes declarado se rectifica en la SAT y, con el control encendido, se reabre antes.
+- **Informar una retención:** en línea aparte, «Si la operadora de tarjeta le retuvo IVA, todavía no se anota aquí. Guarde su constancia mensual y réstela en su declaración con su contador.»
 - Los textos nuevos van en `textos-de-retenciones.ts`; `periodoAplicaIva` y `periodoDeclarado` se reemplazan. La página y los componentes respetan el tope de líneas: las opciones del mes salen a `OpcionesDelMes.vue`.
 
 ### 11. Permisos y convivencia
@@ -576,12 +582,12 @@ Los dieciocho casos del punto 10 de la respuesta y los diez del punto 6 de los h
 
 | Nivel | Casos |
 |---|---|
-| Dominio | 1, 2, 4, 5, 6, 7, 8, 9, 12, 13; constancia con fecha de un mes anterior al de la factura; `periodoQueBloquea` en sus tres excepciones y en el mes de la fecha de inicio; 25 y 26 (`valorarRetencionInformada`), 27 (retenciones esperadas); una empresa agente y pequeño contribuyente recibe primero el aviso de su régimen |
-| Casos de uso | 3 y 14 con el control apagado y encendido; 10; 15; el motivo solo cuando el mes no es el de la regla; auditoría `corregir` con el mes propuesto; ISR sin elección; factura especial sin cambio de período; 24, también por la orden de la cartera y sin fecha de inicio; 25 y 26 se guardan; singular y plural de los dos errores de §8 |
+| Dominio | 1, 2, 4, 5, 6, 7, 8, 9, 12, 13; constancia con fecha de un mes anterior al de la factura; `periodoQueBloquea` en sus tres excepciones y en el mes de la fecha de inicio; 25 y 26, esta solo la valoración (`valorarRetencionInformada`), 27 (retenciones esperadas); una empresa agente y pequeño contribuyente recibe primero el aviso de su régimen |
+| Casos de uso | 3 y 14 con el control apagado y encendido; 10; 15; el motivo solo cuando el mes no es el de la regla; auditoría `corregir` con el mes propuesto; ISR sin elección; factura especial sin cambio de período; 24, también por la orden de la cartera y sin fecha de inicio; 25 se guarda; 26 se rechaza hasta CXC-5t; singular y plural de los dos errores de §8 |
 | API con PostgreSQL | 2, 3 (la foto queda en Q1,820.00), 11 (motivo, `configurar`, recurso permanente y nada movido), 13, 16, 17, 18; ajustar, anular y cambiar de período el **ISR de un saldo inicial** con el mes de su factura declarado y el control encendido; 19 a 23 (el 21 completo: anular, mover la fecha, registrar la factura y repetir la nota con su número; el 22, con Ventas y cobros apagado); 28; dos empresas de la misma cuenta con opciones distintas |
 | Base | Los dos `check`; la aplicación no puede cambiar `fecha_de_saldo_inicial`, `cliente_id` ni `base` (42501); todos los métodos del repositorio siguen pasando con la restricción |
 | Libro de compras | La foto no guarda `avisos`; el aviso sale en la ficha y al declarar; un respondedor sin `avisos` funciona |
-| Cliente | La misma tabla de `mesDeLaRegla`; opción que no llega: sin marcar; los dos errores; borrar la elección al cambiar la fecha |
+| Cliente | La misma tabla de `mesDeLaRegla`; opción que no llega: sin marcar; los dos errores; borrar la elección al cambiar la fecha; «Cambiar período»: privado y Estado en cada mes, constancia anterior a la factura, saldo inicial, ISR, sin nota sin cambiar de mes, acción oculta en el IVA sin constancia, fallo y respuesta tardía al leer la constancia, y la ayuda |
 
 Cambian las pruebas que fijan la regla actual (punto 8 de la respuesta), `casos-uso-de-retenciones-informadas.prueba.ts` (V-3), `modulo.prueba.ts` (los dos predeterminados, con su texto), la de reportes y `tablas-de-reportes.prueba.ts`, y los dobles de `dobles-de-retenciones.soporte.ts`.
 
@@ -617,7 +623,7 @@ Cambia `valorarRetencionInformada` (`dominio/retenciones/avisos-de-retenciones.t
 
 | Quién retiene | ¿Se propone? | ¿Indebida? | Aviso |
 |---|---|---|---|
-| Tarjeta (`iva_tarjeta`) | Sí, cuando exista CXC-5t; hoy solo se informa | No | Ninguno |
+| Tarjeta (`iva_tarjeta`) | No, y tampoco se puede informar hasta CXC-5t: nace de la liquidación de la operadora. LV-9 solo deja lista su valoración | No | Ninguno |
 | El Estado (`iva_sector_publico`) | No | Sí | «Retención indebida: su empresa también es agente de retención del IVA y entre agentes no se retiene. Muéstrele al comprador su calidad de agente. Si ya tiene la constancia, regístrela y consulte con su contador.» |
 | Cliente privado agente | No | Sí, como hoy | El de hoy |
 

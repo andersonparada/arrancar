@@ -7784,3 +7784,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   indebida (V-3). Faltan las pantallas.
 - **2026-12-23, Libro de ventas LV-9: pantallas.** La ventana de la constancia dice o pregunta en qué mes se resta el IVA retenido, con el motivo, los avisos y la
   pregunta cuando el mes ya está declarado; el detalle, la lista, el cambio de período, el reporte y la ayuda de «Sector público» quedan según el §10 del diseño de datos.
+- **2026-12-23, Libro de ventas LV-9: revisión (retención de tarjeta y «Cambiar período»).** La retención de IVA de la operadora de tarjeta no se puede informar a
+  mano: LV-9 solo deja lista su valoración y guardarla llega con CXC-5t, obligatorio antes de la primera empresa en producción que cobre con tarjeta y esté en el
+  régimen general del IVA. «Cambiar período» muestra las fechas, avisa antes de guardar sin bloquear y no se ofrece en el IVA sin constancia. Sin migración,
+  permisos ni variables. Detalle al final de `docs/modulos/diseno-cuentas-por-cobrar-y-ventas.md`.

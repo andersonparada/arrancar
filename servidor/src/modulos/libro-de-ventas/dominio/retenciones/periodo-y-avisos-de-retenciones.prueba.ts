@@ -45,16 +45,21 @@ describe('retención informada: indebida y avisos', () => {
     expect(valorarRetencionInformada('iva_pequeno_contribuyente', pequeno).esIndebida).toBe(false);
   });
 
-  it('25 y 26: entre agentes, la del Estado es indebida con su aviso y la de la tarjeta no lleva nada (V-3)', () => {
+  it('25: entre agentes, la del Estado y la de un cliente privado son indebidas; el ISR no cambia (V-3)', () => {
     const agente = regimen({ esAgenteDeRetencionIva: true });
 
     expect(valorarRetencionInformada('iva_sector_publico', agente)).toEqual({
       esIndebida: true,
       avisos: [AVISO_DEL_ESTADO_ENTRE_AGENTES],
     });
-    expect(valorarRetencionInformada('iva_tarjeta', agente)).toEqual({ esIndebida: false, avisos: [] });
     expect(valorarRetencionInformada('iva_otro_agente', agente).esIndebida).toBe(true);
     expect(valorarRetencionInformada('isr_opcional_simplificado', agente).esIndebida).toBe(true);
+  });
+
+  it('26 (valoración): la de la tarjeta no lleva marca ni aviso; guardarla llega con CXC-5t', () => {
+    const agente = regimen({ esAgenteDeRetencionIva: true });
+
+    expect(valorarRetencionInformada('iva_tarjeta', agente)).toEqual({ esIndebida: false, avisos: [] });
   });
 
   it('una empresa agente y pequeño contribuyente recibe primero el aviso de su régimen', () => {

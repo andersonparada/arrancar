@@ -723,7 +723,7 @@ _La lista de migraciones de abajo queda reemplazada por la numeración única de
 | IVA general | `sector_publico` | `iva_sector_publico` | IVA × 25 % | Total ≥ `…minimo_sector_publico` |
 | Pequeño contribuyente (y electrónico) | Agente de IVA y `retiene_iva_a_pequeno_contribuyente` | `iva_pequeno_contribuyente` | Total × 5 % | Total > `…umbral_pequeno_contribuyente` |
 | ISR opcional simplificado | `retiene_isr` | `isr_opcional_simplificado` | Base sin IVA: 5 % hasta el límite del tramo y 7 % del excedente | Base > `…retenciones_isr.minimo` |
-| Empresa agente de retención de IVA | Cualquiera | Ninguna de IVA (Decreto 20-2006 art. 9) | — | Si se **informa** una (V-3, cerrada el 2026-12-23): la de la tarjeta procede, sin marca ni aviso (se propondrá con CXC-5t); la del Estado y la de un cliente privado son indebidas, con aviso y sin bloquear |
+| Empresa agente de retención de IVA | Cualquiera | Ninguna de IVA (Decreto 20-2006 art. 9) | — | Si se **informa** una (V-3, cerrada el 2026-12-23): la de la tarjeta procede, sin marca ni aviso, y se registra desde la liquidación con CXC-5t, no a mano; la del Estado y la de un cliente privado son indebidas, con aviso y sin bloquear |
 | Primario y pecuario (ICT) | — | Ninguna propuesta (el comprador no retiene, salvo quien emite la FEPE afiliado al ICT) | El usuario puede informar | V-4 |
 | No afiliado | — | Ninguna propuesta; las de la `FESP` son las de §4.5 | El usuario puede informar | V-1 |
 | Derogados (agropecuario, pequeño contribuyente electrónico) | — | Ninguna (solo histórico, antes de la derogación) | — | V-4 |
@@ -1168,7 +1168,7 @@ siguiente al programar.
 | LV-6c (hecho 2026-11-29; el libro del período queda en LV-5c) | Pantallas de reportes | frontend | LV-6 | — |
 | LV-7 | (**No se hace por ahora:** VC-P24 = No, 2026-11-29; se revisa con el primer cliente en el régimen agropecuario) ICT: cálculo con `libro-de-ventas.ict.*`, margen del intermediario de bovinos | backend y frontend | LV-5 | **Sí: VC-P24** |
 | LV-8 | (**Descartado:** VC-P25 = c, 2026-11-29; no hay foliación única) Libro único de compras y ventas del pequeño contribuyente | backend y frontend | LV-5 | **Sí: VC-P25** |
-| **LV-9** (nuevo 2026-12-23; antes de la primera empresa en producción). **Servidor hecho (2026-12-23)**: mes según la opción de cada empresa (`factura` para privados, `constancia` para el Estado), aviso al declarar, fecha de inicio, reporte y V-3; con las decisiones anotadas en `libro-de-ventas.md`, «LV-9: diseño de datos». **Faltan las pantallas** | **Mes en que se resta la retención de IVA** (VC-P8; «Respuesta del representante del usuario (2026-12-23)»). Servidor: `libro-de-ventas.retenciones.mes_de_aplicacion_del_iva` y `libro-de-ventas.retenciones.mes_de_aplicacion_del_sector_publico` (`factura` o `constancia`; por empresa, `auditada`, `publica`); el mes se calcula desde la factura, retención por retención, y nunca antes de ella; si el mes que toca ya está declarado se pregunta siempre; lo ya anotado no se mueve; aviso de constancias que faltan al declarar; rechazo de `empresas.fecha_de_inicio_por_cambiar` si un documento del libro queda antes de la fecha nueva, o una nota sobre factura anterior o una retención de saldo inicial quedan con fecha igual o posterior a ella; V-3 (la retención del Estado a una empresa agente, indebida con aviso; la de la tarjeta, sin marca); migración `0009` (auditoría permanente de `libro-de-ventas.configuracion` y mes de la factura en las retenciones de saldo inicial; diseño en `libro-de-ventas.md`, «LV-9: diseño de datos»). Pantalla: los dos meses a la vista en «Registrar constancia» y «Cambiar período», avisos y ayuda; fechas de la factura y de la constancia en el reporte de retenciones recibidas. Pruebas con los montos de la respuesta | backend y frontend | LV-3c, LV-5, CXC-6 | — (VC-P8, respondida por el dueño el 2026-12-23: `factura`) |
+| **LV-9** (nuevo 2026-12-23; antes de la primera empresa en producción). **Servidor hecho (2026-12-23)**: mes según la opción de cada empresa (`factura` para privados, `constancia` para el Estado), aviso al declarar, fecha de inicio, reporte y V-3; con las decisiones anotadas en `libro-de-ventas.md`, «LV-9: diseño de datos». **Faltan las pantallas** | **Mes en que se resta la retención de IVA** (VC-P8; «Respuesta del representante del usuario (2026-12-23)»). Servidor: `libro-de-ventas.retenciones.mes_de_aplicacion_del_iva` y `libro-de-ventas.retenciones.mes_de_aplicacion_del_sector_publico` (`factura` o `constancia`; por empresa, `auditada`, `publica`); el mes se calcula desde la factura, retención por retención, y nunca antes de ella; si el mes que toca ya está declarado se pregunta siempre; lo ya anotado no se mueve; aviso de constancias que faltan al declarar; rechazo de `empresas.fecha_de_inicio_por_cambiar` si un documento del libro queda antes de la fecha nueva, o una nota sobre factura anterior o una retención de saldo inicial quedan con fecha igual o posterior a ella; V-3 (la retención del Estado a una empresa agente, indebida con aviso; la de la tarjeta, sin marca); migración `0009` (auditoría permanente de `libro-de-ventas.configuracion` y mes de la factura en las retenciones de saldo inicial; diseño en `libro-de-ventas.md`, «LV-9: diseño de datos»). Pantalla: los dos meses a la vista en «Registrar constancia» y «Cambiar período», avisos y ayuda; fechas de la factura y de la constancia en el reporte de retenciones recibidas. «Cambiar período» («LV-9, revisión»): fechas, notas antes de guardar y ayuda, y la acción oculta en el IVA sin constancia. Pruebas con los montos de la respuesta | backend y frontend | LV-3c, LV-5, CXC-6 | — (VC-P8, respondida por el dueño el 2026-12-23: `factura`) |
 | **CXC-1** | Esqueleto, `0001`, condiciones (sección), `recibir_documento`, documentos, vencimiento, contraseña del cliente, avisos de anular/eliminar; pruebas | backend | LV-2 | — |
 | CXC-1c | Por cobrar, estado de cuenta, sección del cliente | frontend | CXC-1 | — |
 | **CXC-2** | Abonos (NCRE y NABN), aplicación automática y manual, saldos derivados; pruebas de saldo con fechas de corte | backend | CXC-1 | — |
@@ -1178,7 +1178,7 @@ siguiente al programar.
 | CXC-4c (hecho 2026-12-22; `diseno-ventas-y-caja.md`, «CXC-4c: pantallas») | Acciones de saldo a favor y devolución | frontend | CXC-4 | — |
 | **CXC-5** | Cheque rechazado (las retenciones se quedan, V-7) | backend | CXC-3 | — |
 | CXC-5c | Acción de rechazo | frontend | CXC-5 | — |
-| CXC-5t | (Solo si VC-P27 dice que alguien cobra con POS) Forma `tarjeta`, retención `iva_tarjeta` por liquidación (columnas de §5.7), comisión informativa, configuración de la tarjeta | backend y frontend | CXC-5 | **Sí: VC-P27 (liquidación y constancia reales)** |
+| CXC-5t | (Solo si VC-P27 dice que alguien cobra con POS) Forma `tarjeta`, retención `iva_tarjeta` por liquidación (columnas de §5.7), comisión informativa, configuración de la tarjeta. **Obligatorio antes de la primera empresa en producción que cobre con tarjeta y esté en el régimen general del IVA** (fuera de la lista cerrada de la demo). Suma («LV-9, revisión», punto 3): el caso 26 completo (empresa agente, bruto de Q112,000, IVA Q12,000, retiene Q1,800; `documento_id` nulo, `cliente_id` de la operadora, `origen = 'liquidacion_de_tarjeta'`, con referencia y fecha de la liquidación; se guarda sin marca ni aviso); la base es el IVA contenido en el monto bruto; la retención de IVA esperada del cliente agente que pagó con tarjeta no procede y se propone anularla, no se anula sola; las tasas (15 % y la de combustibles) son parámetros de instalación (§11.3); el mes es el de las liquidaciones que reúne la constancia; cotejar con el contador si procede con el pequeño contribuyente (hoy se valora como indebida) | backend y frontend | CXC-5 | **Sí: VC-P27 (liquidación y constancia reales)** |
 | **CXC-6** | Saldos iniciales, cuenta de apertura, pregunta de EM-2, aviso de fecha de inicio, Excel. **Hecho** (2026-12-22; ver «CXC-6: decisiones» en `diseno-ventas-y-caja.md`) | backend | CXC-3 | — |
 | CXC-6c | Saldos iniciales de clientes. **Hecho** (2026-12-22; ver «CXC-6c: pantallas» en `diseno-ventas-y-caja.md`) | frontend | CXC-6 | — |
 | **CXC-7** | Reportes de §14.2 | backend | CXC-4 | — |
@@ -1332,7 +1332,7 @@ no se detiene.
 |---|---|---|---|
 | VC-P25 | **Choca con VC-P23 a.** El contador dice que la foliación propia de ventas solo vale para el régimen general: el **pequeño contribuyente** tiene **un solo libro habilitado** de compras y ventas, y el **primario y pecuario** lleva el **libro electrónico de la SAT** (el de Arrancar es auxiliar, sin folios). ¿Qué hacemos en esos dos regímenes? Y, para el pequeño contribuyente: ¿imprimen el libro habilitado desde Arrancar? | a) Dejar VC-P23 a para todos (foliación propia; el PDF fuera del general dice «Auxiliar»); b) primario y pecuario sin folios, y pequeño contribuyente con **una sola foliación** de compras y ventas (paso LV-8: lo emite Libro de compras, que le pide a Libro de ventas sus filas con una pregunta, porque compras no puede leer ventas); c) primario y pecuario sin folios, y pequeño contribuyente con dos PDF auxiliares («su libro habilitado es uno solo») | **c** si el pequeño contribuyente **no** imprime su libro habilitado desde Arrancar; **b** si lo imprime. En los dos casos, primario y pecuario **sin folios**: foliar un libro que no es el legal confunde. Mientras no responda, rige a |
 | VC-P26 (**reabierta el 2026-11-23 con el Criterio SAT 1-2023: `diseno-ventas-y-caja.md` §24.8-F y VU-P6; lo que sigue es como se preguntó**) | **Choca con el valor por omisión de VC-P13 a.** El contador dice que en **servicios** el IVA nace al recibir el anticipo, así que facturarlo no es opción del contador, y recomienda `factura_obligatoria` por omisión en las empresas de servicios. Arrancar no sabe qué empresa vende servicios. ¿Cómo queda el valor por omisión? ¿Qué empresas venden servicios con anticipo? | a) `aviso` por omisión en todas (lo aceptado), con el aviso ya corregido, y usted o su contador ponen `factura_obligatoria` en la empresa que venda servicios con anticipo; b) `factura_obligatoria` por omisión en todas; c) `factura_obligatoria` por omisión si la empresa tiene conceptos de ingreso de servicio activos | **a**: no cambia lo aceptado, el aviso ya dice que en servicios es obligatorio, y basta con decirnos qué empresas venden servicios con anticipo para dejarlas en `factura_obligatoria`. La c adivina con un dato que no es para eso (una empresa de bienes puede tener un concepto de servicio) |
-| VC-P27 | ¿Alguna empresa cobra con **tarjeta (POS)**? (VC-P10 lo dejó para «si alguien la usa») | Sí (cuál) / No. Si sí: mande una liquidación real de la adquirente y una constancia de su retención (sin datos sensibles), y confirme que la adquirente se registre como **cliente** en Terceros (es quien retiene y quien liquida) | Si nadie la usa, CXC-5t no se programa; el modelo ya queda abierto desde la `0003`. La liquidación ya no hace falta para V-3 (cerrada el 2026-12-23); sí para CXC-5t |
+| VC-P27 | ¿Alguna empresa cobra con **tarjeta (POS)**? (VC-P10 lo dejó para «si alguien la usa») | Sí (cuál) / No. Si sí: mande una liquidación real de la adquirente y una constancia de su retención (sin datos sensibles), y confirme que la adquirente se registre como **cliente** en Terceros (es quien retiene y quien liquida) | Si nadie la usa, CXC-5t no se programa; el modelo ya queda abierto desde la `0003`. La liquidación ya no hace falta para V-3 (cerrada el 2026-12-23); sí para CXC-5t. No se vuelve a preguntar: la liquidación y la constancia se le piden a la primera empresa que cobre con tarjeta |
 | VC-P28 | ¿Alguna empresa recibe **facturas especiales** de sus compradores? ¿Está inscrita en el IVA o es una persona individual sin inscripción? | Sí (cuál y régimen) / No | Es informativa: el diseño ya cubre los dos casos (aviso si está inscrita). Sirve para probar con un caso real |
 | VC-P29 | Pendiente desde L5: una **captura** del SAT-2237 y del SAT-1311 vigentes | — | Con ellas se fijan la casilla del remanente de retenciones, si la nota de abono cuenta en las operaciones y si el tramo de Q30,000 del ISR mensual es del total del mes. No bloquea: VC-0c2 y LV-5 guardan las cifras y se ajusta la casilla después |
 
@@ -1615,7 +1615,7 @@ La causa debe ser «error de captura»: con «anulado por el emisor», el númer
 
 | Quién retiene | ¿Se propone? | ¿Indebida? | Aviso |
 |---|---|---|---|
-| Tarjeta (`iva_tarjeta`) | Sí, cuando exista CXC-5t; hoy solo se informa | No | Ninguno |
+| Tarjeta (`iva_tarjeta`) | No, y tampoco se puede informar hasta CXC-5t: nace de la liquidación de la operadora. LV-9 solo deja lista su valoración | No | Ninguno |
 | El Estado (`iva_sector_publico`) | No | Sí | «Retención indebida: su empresa también es agente de retención del IVA y entre agentes no se retiene. Muéstrele al comprador su calidad de agente. Si ya tiene la constancia, regístrela y consulte con su contador.» |
 | Cliente privado agente | No | Sí, como hoy | El de hoy |
 
@@ -1649,7 +1649,7 @@ La causa debe ser «error de captura»: con «anulado por el emisor», el númer
 | 23 | La nota o la retención es de otra empresa de la misma cuenta | No cuenta |
 | 24 | Informar una retención de saldo inicial con fecha igual a la de inicio | Rechazado; un día antes, permitido |
 | 25 | Empresa agente, factura de Q112,000 (IVA Q12,000) al Estado, informa Q3,000 | Se guarda, indebida, con el aviso nuevo |
-| 26 | La misma factura cobrada con tarjeta, informa Q1,800 | Se guarda, sin marca ni aviso |
+| 26 | La misma factura cobrada con tarjeta, informa Q1,800 | Valoración: sin marca ni aviso. Informarla a mano se rechaza (400). Guardarla se prueba en CXC-5t, sobre la liquidación y no sobre la factura |
 | 27 | La misma factura al Estado, si la empresa no es agente | Se propone Q3,000, sin aviso |
 | 28 | El caso 25 con constancia | Se resta en el mes de la regla; la marca no cambia la cifra |
 
@@ -1694,3 +1694,131 @@ La confirmación del contador que pedía V-3 queda cumplida con su dictamen.
 - **Predeterminado:** es una respuesta expresa del dueño.
 - **Fecha de inicio y V-3 en este paso:** los especialistas recomiendan revisar la fecha de inicio en LV-9, y el contador, incluir también V-3. El dueño suele aceptar su recomendación. Son cambios pequeños en archivos que LV-9 ya toca o que no llevan migración.
 - **Bloqueo en la fecha de inicio y solo aviso en V-3:** el criterio del dueño es bloquear cuando se rompe un control y avisar cuando el riesgo es bajo. En V-3 el dinero ya se descontó y negarse a registrarlo dejaría la cartera descuadrada.
+
+## Respuesta del representante del usuario (2026-12-23): LV-9, revisión (retención de tarjeta y «Cambiar período»)
+
+_Completa las dos respuestas anteriores de LV-9 y corrige el punto 4 y el caso 26 de «LV-9, hallazgos del diseño de datos». No queda ninguna pregunta para el dueño y nada frena el paso. El dueño puede cambiar después lo decidido aquí._
+
+**1. Resumen**
+
+| Tema | Decisión | ¿Configurable? | Cuándo |
+|---|---|---|---|
+| Retención de la operadora de tarjeta (`iva_tarjeta`) | No se puede informar a mano. LV-9 solo deja lista su valoración | No: es integridad del dato | Documentos, prueba y ayuda, en LV-9; guardarla, en CXC-5t |
+| Cuándo se hace CXC-5t | Antes de la primera empresa en producción que cobre con tarjeta y esté en el régimen general del IVA | No aplica | Fuera de la lista cerrada de la demo |
+| «Cambiar período» | Muestra las fechas y avisa antes de guardar, sin bloquear | Nada nuevo | LV-9, solo cliente |
+| «Cambiar período» en el IVA sin constancia | No se ofrece | No: el cambio no tendría efecto | LV-9, solo cliente |
+
+Sin migración, permisos ni variables nuevas.
+
+**2. Retención de tarjeta (corrige el caso 26)**
+
+- `REGLAS_INFORMABLES` y el check `retenciones_recibidas_tarjeta_de_liquidacion` están bien y no se tocan. Lo equivocado era el documento.
+- **Por qué no se informa sobre la factura:**
+  - Quien retiene es la operadora, y la pantalla la dejaría a nombre del comprador.
+  - La constancia es mensual y reúne liquidaciones, no una factura.
+  - El mes saldría mal: le toca el de las liquidaciones.
+  - Lo guardado antes de CXC-5t no tendría la referencia ni la fecha de la liquidación, y la aplicación no puede corregir `cliente_id` ni `base`.
+- **Tampoco se anota como «IVA de otro agente de retención» para salir del paso.** Quedaría a nombre de quien no retuvo y, si la empresa es agente, marcada como indebida.
+- **Límite conocido:** Ventas y cobros ya acepta tarjeta como medio de cobro. Hasta CXC-5t, a una empresa del régimen general que cobre con tarjeta el IVA por pagar le sale en Arrancar más alto que el real. El derecho no se pierde: la resta la hace en la SAT con su constancia.
+- **Ayuda que se agrega a «Informar una retención»**, en línea aparte: «Si la operadora de tarjeta le retuvo IVA, todavía no se anota aquí. Guarde su constancia mensual y réstela en su declaración con su contador.»
+- **Prueba:** «25 y 26» se separa en dos. La 26 se llama «26 (valoración): la de la tarjeta no lleva marca ni aviso; guardarla llega con CXC-5t». La prueba de API que la rechaza con 400 se queda.
+
+**3. CXC-5t**
+
+- **Condición de salida:** obligatorio antes de la primera empresa en producción que cobre con tarjeta y esté en el régimen general del IVA. Aplica la respuesta del dueño en VC-P10 («tarjeta, solo si alguien la usa») sin cambiarla. La liquidación y la constancia reales de VC-P27 se le piden a esa empresa; no se le vuelve a preguntar al dueño.
+- **Demo de comercio:** no espera a CXC-5t. Si se muestra una venta con tarjeta, se dice que su retención de IVA todavía no se anota, o no se muestra esa declaración.
+- **Se suma a su alcance:**
+
+| Punto | Detalle |
+|---|---|
+| Caso 26 completo | Empresa agente y liquidación con bruto de Q112,000 (IVA contenido Q12,000; 15 % = Q1,800). `documento_id` nulo, `cliente_id` de la operadora, `origen = 'liquidacion_de_tarjeta'`, con referencia y fecha de la liquidación. Se guarda sin marca ni aviso |
+| Base | El IVA contenido en el monto bruto, no en lo depositado |
+| Cliente agente que pagó con tarjeta | Su retención de IVA esperada no procede (Decreto 20-2006, art. 3): se propone anularla, no se anula sola |
+| Tasas (15 % y la de combustibles) | Parámetros de instalación, como dice §11.3 |
+| Mes | El de las liquidaciones que reúne la constancia |
+| Por cotejar con el contador | Si la retención de tarjeta procede con el pequeño contribuyente. Hoy se valora como indebida |
+
+**4. Ventana «Cambiar período»**
+
+**Resumen de la ventana**
+
+| Caso | Qué muestra |
+|---|---|
+| IVA con constancia | «Factura: 28/11/2026. Constancia: 18/12/2026. Se resta en: noviembre de 2026.» (reutiliza `lineaDelMes`) |
+| ISR, con o sin constancia | «Factura: 25/03/2026. Cuenta en: marzo de 2026.» No se pide la constancia |
+| IVA sin constancia | La acción no se ofrece. La tarjeta ya dice «Sin constancia: todavía no se resta» |
+
+**Notas antes de guardar.** Salen al escoger un mes distinto del actual. Ninguna bloquea.
+
+| Condición | Nota |
+|---|---|
+| IVA; los dos meses son distintos y escoge el de la factura o el de la constancia | El texto que ya usa «Registrar constancia» para ese mes y ese tipo de cliente (`OPCIONES_DEL_MES`: privados, Estado u otra). Los saldos iniciales y el 5 % usan «otra» |
+| IVA; el mes no es ninguno de los dos | `otroMes`: «Enero no es el mes de la factura ni el de la constancia. Confírmelo con su contador.» |
+| IVA; el mes no es el de la constancia | `declaracionSugerida` |
+| IVA de un saldo inicial; el mes no es el de su factura | `saldoInicial` (el aviso de CXC-6) |
+| ISR; el mes no es el de la factura | «Enero no es el mes de la factura, que es donde se descuenta el ISR retenido. Confírmelo con su contador.» |
+
+- Los meses se comparan con `mesesDe`, que ya trata la constancia con fecha anterior a la factura.
+- **Fecha de la constancia:** se lee con `apiConstancias.obtener(constanciaId)` al abrir la ventana, solo en el IVA (mismo permiso, `libro-de-ventas.retenciones.ver`). No se agrega a `RetencionRecibidaDto`, que también arma el «antes» de la auditoría. Si se abre otra retención antes de que responda, se descarta la respuesta anterior.
+- **Mientras llega o si falla:** se muestra la fecha de la factura y se deja guardar. Si falla, se dice «No se pudo leer la fecha de la constancia.» y no salen las notas que dependen de ella; el servidor valida y avisa igual.
+- **Ayuda (reemplaza la actual, que no era cierta con el control apagado):** «Es el mes en que la retención cuenta en su declaración. No puede ser anterior al de la factura. Si el mes de donde sale o el mes al que va ya está declarado, tendrá que rectificarlo en la SAT; si su empresa bloquea los meses declarados, primero hay que reabrirlo. Consúltelo con su contador.»
+- **Sin cambios:** el motivo es obligatorio, se rechaza un mes anterior al de la factura y no se ofrece en las de factura especial. El servidor no cambia.
+- **IVA sin constancia:** `accionesDeLaRetencion` no da `periodo` cuando `esperaConstancia` es cierto. Al anotar la constancia, el mes se calcula de nuevo desde la factura y ahí se puede escoger otro con motivo.
+
+**5. Pruebas de cliente que se suman** (`acciones-de-retencion.prueba.ts`, o la del archivo nuevo si las notas salen a uno aparte)
+
+- Privado: mes de la factura, mes de la constancia y un tercero.
+- Estado: mes de la factura y mes de la constancia.
+- Constancia con fecha anterior a la factura.
+- Saldo inicial de IVA en un mes distinto del de su factura.
+- ISR en otro mes: solo su nota, sin pedir la constancia.
+- Sin nota mientras no se escoja un mes distinto del actual.
+- IVA sin constancia: no ofrece la acción; ISR sin constancia: sí la ofrece.
+- Fallo al leer la constancia: se puede guardar. Respuesta tardía de otra retención: se descarta.
+- La ayuda nueva.
+
+**6. Configurable**
+
+| Qué | Cómo queda |
+|---|---|
+| `libro-de-ventas.retenciones.mes_de_aplicacion_del_iva` | Sigue en `factura`, por empresa (respuesta del dueño) |
+| `libro-de-ventas.retenciones.mes_de_aplicacion_del_sector_publico` | Sigue en `constancia`, por empresa |
+| `libro-de-compras.periodos.control_de_declarados` | Decide si un mes declarado se bloquea o solo avisa |
+| Notas de «Cambiar período» | Fijas: solo informan |
+| Que la tarjeta proceda aunque la empresa sea agente | Fijo: lo dice la ley (Decreto 20-2006, art. 9) |
+
+**7. Correcciones a los documentos**
+
+| Dónde | Cambio |
+|---|---|
+| «Hallazgos del diseño de datos», punto 4, y `libro-de-ventas.md`, LV-9 §15, fila de la tarjeta, «¿Se propone?» | «No, y tampoco se puede informar hasta CXC-5t: nace de la liquidación de la operadora. LV-9 solo deja lista su valoración» |
+| «Hallazgos del diseño de datos», punto 6, caso 26 | «Valoración: sin marca ni aviso. Informarla a mano se rechaza (400). Guardarla se prueba en CXC-5t, sobre la liquidación y no sobre la factura» |
+| §7.3, fila de la empresa agente | «la de la tarjeta procede, sin marca ni aviso, y se registra desde la liquidación con CXC-5t, no a mano» |
+| §16, fila LV-9 | Sumar esta respuesta: fechas, notas y ayuda de «Cambiar período», y la acción oculta en el IVA sin constancia |
+| §16, fila CXC-5t, y su fila en `diseno-ventas-y-caja.md` §24.5 | La condición de salida y el alcance del punto 3 |
+| §17, VC-P27 | «No se vuelve a preguntar: la liquidación y la constancia se le piden a la primera empresa que cobre con tarjeta» |
+| `libro-de-ventas.md`, «Informadas» | Agregar: «la de la tarjeta todavía no se puede informar (CXC-5t)» |
+| `libro-de-ventas.md`, LV-9 §12 | Dominio: «26, solo la valoración». Casos de uso: «25 se guarda; 26 se rechaza hasta CXC-5t». Cliente: las pruebas del punto 5 |
+| `libro-de-ventas.md`, LV-9 §10, «Cambiar período» | Lo del punto 4 |
+| `DONDE-QUEDAMOS.md` | En «Obligatorio antes del primer cliente», parte condicionada: «Antes de la primera que cobre con tarjeta y esté en el régimen general del IVA, CXC-5t». En la demo de comercio, la limitación |
+| `PLAN.md` | Entrada nueva en la bitácora; las anteriores no se editan |
+
+**8. Orden de los commits**
+
+1. Documentos y separación de la prueba 25 y 26.
+2. Cliente: «Cambiar período» con sus pruebas y la frase de ayuda de «Informar una retención».
+
+**Fuera de LV-9, para CXC-3b-R:** `cobros.esquemas-http.ts` acepta `iva_tarjeta` y las dos reglas de factura especial, que Libro de ventas rechaza después. Limitar ese esquema a las siete informables. La pantalla no las ofrece y no se guarda nada equivocado.
+
+**9. Resumen de los dictámenes (2026-12-23)**
+
+- **`contador-guatemala`: LV-9 correcto con ajustes.** La retención de tarjeta no se informa sobre la factura (certeza alta): retiene la operadora y su constancia es mensual. Señala que, mientras tanto, a quien cobra con tarjeta le sale más IVA por pagar, y recomienda CXC-5t antes del primer cliente con POS en el régimen general. En «Cambiar período» pide avisar antes de guardar, una nota propia para el ISR, corregir la ayuda y no ofrecer la acción en el IVA sin constancia. Leyó los arts. 3 y 9 del Decreto 20-2006 por extracto, en una copia no oficial; no pudo abrir el facsímil oficial ni el Acuerdo Gubernativo 5-2013.
+- **`arquitecto-de-datos`: procede, sin migración, permiso ni variable.** El check y las reglas informables están bien; se corrige el documento. La fecha de la constancia se lee aparte y no se suma al DTO de la retención. También recomienda CXC-5t antes de la primera empresa que cobre con tarjeta y advierte del esquema de cobros.
+
+**10. Por qué se decidió así**
+
+- **Tarjeta:** los dos especialistas coinciden, y el punto 1 de la primera respuesta ya decía «lo cierra CXC-5t; mientras tanto no cambia». Abrirla ahora dejaría registros equivocados y difíciles de corregir.
+- **CXC-5t:** el dueño respondió «tarjeta, solo si alguien la usa» (VC-P10). La condición de salida evita que la primera empresa que la use declare con cifras malas.
+- **Notas sin bloqueo:** el criterio del dueño es dar avisos claros cuando el riesgo es bajo y bloquear cuando se rompe un control. El control de meses declarados ya bloquea donde la empresa lo pidió.
+- **ISR:** el arquitecto dejó la nota en manos del contador, y se siguió su texto.
+- **Acción oculta en el IVA sin constancia:** pedir un motivo para un cambio que no sirve de nada le quita tiempo al usuario y lo confunde.
