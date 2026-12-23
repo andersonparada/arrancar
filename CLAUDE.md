@@ -51,7 +51,9 @@ Las pruebas de integración usan PostgreSQL real, pero no el de desarrollo: `pos
 tocaron; los revisores no corren pruebas: la suite completa la corre el coordinador una vez al integrar (decisión del
 usuario, 2026-12-21, para quitar el cuello de botella de PostgreSQL y de los núcleos). Los tipos (sin caché, casi 5 GB) pasan por
 `herramientas/con-memoria.sh`, que espera a que haya memoria libre en la máquina; ya va dentro de `revisar` y `revisar:rapido`, que además
-se salta los proyectos que la rama no tocó o que no cambiaron desde su última revisión en verde: no corra `tsc` suelto.
+se salta los proyectos que la rama no tocó o que no cambiaron desde su última revisión en verde y revisa los tipos del servidor con
+TypeScript 7 (`herramientas/tipos`, se instala con `npm ci --prefix herramientas/tipos`; sin él usa el 5.9, que manda al construir): no corra
+`tsc` ni `vue-tsc` sueltos.
 **Si `probar:cola` o `revisar:rapido` responden «SIGUE CORRIENDO»** (a los 9 minutos, contando la fila), no es un fallo: repita el mismo comando
 sin cambiar el código y verá el resultado; la corrida no se pierde (`herramientas/seguir-solo.sh`). Use un solo prefijo por paso. **Corren en paralelo**: cada worker de Vitest tiene su propia base
 `${BD_PRUEBAS}_${VITEST_POOL_ID}` (por omisión `arrancar_pruebas_1`, `_2`…), clonada de
@@ -66,6 +68,12 @@ limpian ni se quedan durmiendo a la espera: corren `probar:cola` una vez, en pri
 datos de otro archivo ni de recursos globales (puertos, carpetas fijas), y para empezar sin datos usa `vaciarTablas`
 (`core/base-datos/vaciar-tablas.soporte.ts`), nunca `truncate … cascade`, que tarda unos segundos por archivo. No corra `npx vitest` suelto en el
 servidor: se salta la cola y crea bases sin prefijo.
+
+**Cómo corren las pruebas del servidor** (`vitest.config.ts` las reparte solo, por lo que cada archivo importa): las que cargan la aplicación
+entera o usan PostgreSQL toman la aplicación **ya empaquetada en un solo archivo** (`pruebas-api/empaquetado/`; se arma en unos segundos y se
+reutiliza mientras el código no cambie); las que sustituyen un módulo con `vi.mock`, los fuentes, y por eso tardan alrededor de un minuto: prefiera
+pasar el doble por el constructor; y las demás, los fuentes y ninguna base. No cambie el código del servidor mientras corren: si cambia al
+empezar, la corrida se detiene y lo dice. `vitest` sin `run` (modo de espera) no ve los cambios del código.
 
 ## Arquitectura
 
