@@ -1,12 +1,14 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { CostoInvalido, DemasiadasUnidades, LineaNoCapitalizable } from '../../../dominio/errores-de-costo.js';
-import { exigirCapitalizable, type LineaCapitalizable } from '../../../dominio/linea-capitalizable.js';
+import { exigirCapitalizable } from '../../../dominio/linea-capitalizable.js';
 import { unidadesValidas } from '../../../dominio/reparto-de-costos.js';
 import { MAXIMO_DE_UNIDADES } from '../../../dominio/tipos-de-costo.js';
 import type { AsignacionDeLinea, CapitalizacionDto, SolicitudDeCapitalizacion } from '../../dto/capitalizacion.dto.js';
 import { avisosDeNotaSinMarca } from './aviso-de-nota-sin-marca.js';
 import { conceptoDelCosto } from './concepto-del-bien-de-control.js';
 import type { DependenciasDeCostos } from './dependencias-de-costos.js';
+import type { LineaConReferencia } from '../../puertos/lineas-del-libro.js';
+import { exigirNotasEnSuFecha } from './exigir-notas-en-su-fecha.js';
 import { guardarPlan, type ResultadoDeCapitalizacion } from './guardar-capitalizacion.js';
 import { armarPlan, type PlanDeCapitalizacion } from './plan-de-capitalizacion.js';
 import { revisarPlan } from './reglas-de-capitalizacion.js';
@@ -43,6 +45,7 @@ export class CapitalizarLineas {
    * @throws DemasiadasUnidades si pasa de 200 unidades.
    * @throws LineaNoCapitalizable, LineaDescartada, LineaSobrecapitalizada, MontoDeCostoInvalido, CostoDeActivoNegativo.
    * @throws CodigosDeUnidadesRepetidos, AltaConjuntaSinActivosVigentes, RecursoNoEncontrado, FechaAnteriorAlInicio…
+   * @throws NotaAntesDeSuFecha si una nota sin marca va a un activo del balance antes de su fecha de efecto.
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeCapitalizacion): Promise<CapitalizacionDto> {
     if (solicitud.asignaciones.length === 0) throw new CostoInvalido('Elija al menos una línea para capitalizar.');
@@ -64,6 +67,7 @@ export class CapitalizarLineas {
     const lineas = await this.lineasBloqueadas(asignaciones.map(({ lineaId }) => lineaId));
     const plan = await armarPlan(this.dependencias, operador, { asignaciones, lineas });
     await revisarPlan(this.dependencias, plan);
+    await exigirNotasEnSuFecha(this.dependencias, operador, { partes: plan.partes, lineas });
     await this.ponerConceptos(operador, plan);
     const avisos = await avisosDeNotaSinMarca(this.dependencias, operador, lineas.values());
     const { dto, eventos } = await guardarPlan(this.dependencias, operador, plan);
@@ -82,7 +86,7 @@ export class CapitalizarLineas {
   }
 
   /** Toma el candado de las líneas y recién entonces las lee: lo capitalizado que ve es lo verdadero. */
-  private async lineasBloqueadas(lineaIds: readonly string[]): Promise<Map<string, LineaCapitalizable>> {
+  private async lineasBloqueadas(lineaIds: readonly string[]): Promise<Map<string, LineaConReferencia>> {
     const { costos, lineas } = this.dependencias;
     await costos.bloquearLineas(lineaIds);
     const encontradas = new Map((await lineas.buscar([...new Set(lineaIds)])).map((linea) => [linea.lineaId, linea]));

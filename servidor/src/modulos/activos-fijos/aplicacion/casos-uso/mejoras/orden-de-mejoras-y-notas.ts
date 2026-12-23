@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { FechaAnteriorALaNota } from '../../../dominio/errores-de-salida.js';
+import { fechaDeEfectoDeNota } from '../../../dominio/fecha-de-efecto-de-nota.js';
 import type { LineaCapitalizable } from '../../../dominio/linea-capitalizable.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { MejoraAnteriorAUnaNota, NotaAnteriorAUnaMejora } from '../../../dominio/errores-de-mejora.js';
@@ -51,9 +52,7 @@ export async function exigirFechaDesdeLasNotas(
   const notas = [...lineas].filter((linea) => linea.tipoDeDocumento === 'nota_de_credito');
   if (notas.length === 0) return;
   const { fechaDeInicio } = await cargaInicial.obtener(operador);
-  const efectos = notas.map(({ fechaEmision }) =>
-    fechaDeInicio && fechaDeInicio > fechaEmision ? fechaDeInicio : fechaEmision,
-  );
+  const efectos = notas.map(({ fechaEmision }) => fechaDeEfectoDeNota(fechaEmision, fechaDeInicio).fecha);
   const ultima = efectos.sort().at(-1)!;
   if (fecha < ultima) throw new FechaAnteriorALaNota(ultima);
 }

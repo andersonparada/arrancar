@@ -63,3 +63,28 @@ export class FechaAnteriorALaNota extends ReglaDeNegocioInfringida {
     super(`La fecha no puede ser anterior a la de la nota de crédito (${dia}/${mes}/${anio}).`);
   }
 }
+
+interface NotaPendiente {
+  /** Serie y número de la nota. */
+  documento: string;
+  fecha: string;
+  /** Rige el inicio de la empresa y no su emisión. */
+  porElInicio: boolean;
+  /** La operación trae además líneas que sí se pueden capitalizar. */
+  hayOtrasLineas: boolean;
+}
+
+/** Una nota de crédito sin marca no se aplica a un activo antes de su fecha de efecto (C-8). */
+export class NotaAntesDeSuFecha extends ReglaDeNegocioInfringida {
+  readonly codigo = 'nota_antes_de_su_fecha';
+
+  constructor({ documento, fecha, porElInicio, hayOtrasLineas }: NotaPendiente) {
+    const [anio, mes, dia] = fecha.split('-');
+    const inicio = porElInicio ? ', el inicio de la empresa' : '';
+    super(
+      `La nota de crédito ${documento} cuenta desde el ${dia}/${mes}/${anio}${inicio}. Aplíquela al activo a partir ` +
+        'de ese día; mientras tanto queda en «Por capitalizar».' +
+        (hayOtrasLineas ? ' Lo demás puede capitalizarlo ahora.' : ''),
+    );
+  }
+}

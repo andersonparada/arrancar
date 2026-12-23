@@ -81,6 +81,7 @@ export function armarMejoras() {
 
   return {
     ...base,
+    dependencias,
     mejoras,
     historial,
     publicador,
