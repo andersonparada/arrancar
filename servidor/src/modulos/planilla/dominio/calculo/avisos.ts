@@ -9,6 +9,7 @@ import { especieSobreElTope, estaBajoElMinimo } from './minimo.js';
 import { sinMontoTotal } from './descuentos-programados.js';
 import { hayPermisoSinTarifa } from './permisos-con-goce.js';
 import type { AvisoDeRecibo, LineaCalculada } from './salida.js';
+import { hayDiasDeOtraSemana } from './semanas-de-otro-grupo.js';
 import { haySemanaEntrePeriodos } from './septimo.js';
 import { suspensionesSinCobertura } from './suspension.js';
 
@@ -100,6 +101,9 @@ export function avisosDelRecibo(
   avisos.push(...avisosDelDescansoPendiente(contexto, lineas));
   if (hayPermisoSinTarifa(dias)) avisos.push(aviso('permiso_con_goce_sin_tarifa'));
   if (haySeptimoEntrePeriodos(contexto, dias)) avisos.push(aviso('septimo_entre_periodos'));
+  if (hayDiasDeOtraSemana(contexto) && dias.some((tramo) => tramo.esJornalero)) {
+    avisos.push(aviso('septimo_de_grupo_con_otra_semana'));
+  }
   if (suspensionesSinCobertura(contexto).length > 0) avisos.push(aviso('suspension_sin_cobertura_igss'));
   if (excedeLosDiasSinDpi(contexto, diasPagados)) avisos.push(aviso('dias_sin_dpi_excedidos'));
   avisos.push(...avisosDeDescuentos(contexto, { dias, lineas }));

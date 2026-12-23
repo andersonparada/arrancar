@@ -20,6 +20,7 @@ import {
   type Fraccion,
 } from './fraccion.js';
 import { tarifaDelPermiso } from './permisos-con-goce.js';
+import { devengadoDeSusSemanas } from './semanas-de-otro-grupo.js';
 import { valorDelAsueto } from './valor-del-asueto.js';
 
 /** Lo que cuenta para el séptimo de una semana (PL-DESC-a, punto 1). */
@@ -129,7 +130,8 @@ function permisosDeLaSemana(pedido: PedidoDeSemana, ocupado: (fecha: string) => 
 /** Días acreditados de la semana: lo trabajado, los asuetos fuera del descanso y el permiso con goce. */
 export function acreditadosDeLaSemana(pedido: PedidoDeSemana): SemanaAcreditada {
   const { inicio, devengado, contexto } = pedido;
-  const novedades = devengadoDeLaSemana(inicio, devengado.valuadas).map(({ novedad }) => novedad);
+  const { valuadas } = devengadoDeSusSemanas(devengado, contexto);
+  const novedades = devengadoDeLaSemana(inicio, valuadas).map(({ novedad }) => novedad);
   const trabajo = new Map([...diasPorFecha(novedades, contexto.entrada.tramos)].map(([f, d]) => [f, d.cuenta]));
   const asuetos = asuetosDeLaSemana(pedido, trabajo);
   const permisos = permisosDeLaSemana(pedido, (fecha) =>

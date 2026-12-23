@@ -6,6 +6,7 @@ import { acreditadosDeLaSemana } from './dias-acreditados.js';
 import { aEntero, aTexto, entre, fraccion, menor, restar, esMenor, CERO, type Fraccion } from './fraccion.js';
 import { lineaDe, sinLineas, sumarDiasAlTramo, type LineasConDias } from './lineas.js';
 import { numeroDeTexto } from './dinero.js';
+import { devengadoDeSusSemanas } from './semanas-de-otro-grupo.js';
 import { CuentaDeLoPagado, type SeptimoYaPagado } from './ya-pagado.js';
 
 /**
@@ -45,7 +46,7 @@ export function haySemanaEntrePeriodos(contexto: ContextoDeCalculo): boolean {
 function septimoDeLaSemana(inicio: string, devengado: Devengado, contexto: ContextoDeCalculo) {
   const divisor = contexto.entrada.configuracion.septimoDiasDeLaSemana;
   const semana = acreditadosDeLaSemana({ inicio, devengado, contexto });
-  const base = baseDeLaSemana(inicio, devengado) + semana.dinero;
+  const base = baseDeLaSemana(inicio, devengadoDeSusSemanas(devengado, contexto)) + semana.dinero;
   if (base === 0 || !semana.huboTrabajoOPermiso) return null;
   const porDivisor = entre(fraccion(base), fraccion(divisor));
   const promedio = entre(fraccion(base), semana.dias);

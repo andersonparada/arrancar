@@ -2,6 +2,7 @@ import { estaEnElRango } from './calendario-de-calculo.js';
 import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
 import { pagaAsueto } from './devengado.js';
 import type { CondicionDeCalculo, TrabajadorDeCalculo } from './entrada.js';
+import { esDeOtraSemana } from './semanas-de-otro-grupo.js';
 
 /** Lo que dice de una condición si sus días acreditan para el séptimo. */
 export type CondicionQueAcredita = Pick<CondicionDeCalculo, 'tipoDePago' | 'unidadDelSalario'>;
@@ -23,15 +24,17 @@ const enLaRelacion = (fecha: string, { inicioDeLaRelacion, finDeLaRelacion }: Tr
 /**
  * ¿La fecha cuenta para el séptimo de esta planilla? En la ordinaria, desde el inicio del período tiene que caer en un
  * tramo: lo demás es de otro grupo de pago o posterior al fin. La complementaria compara contra lo que ya pagaron todos los
- * grupos, así que además cuenta lo que una planilla aprobada o pagada de otro grupo cubrió; lo que sigue sin aprobar lo
- * paga esa planilla. Antes del período, en las dos, basta la relación.
+ * grupos, así que además cuenta lo que una planilla aprobada o pagada de otro grupo cubrió (salvo si sus semanas empiezan
+ * otro día); lo que sigue sin aprobar lo paga esa planilla. Antes del período, en las dos, basta la relación.
  */
-export function cuentaParaLaSemana(fecha: string, { entrada }: ContextoDeCalculo): boolean {
+export function cuentaParaLaSemana(fecha: string, contexto: ContextoDeCalculo): boolean {
+  const { entrada } = contexto;
   const { periodo, complementaria, tramos, trabajador, condicionesDeOtrasFechas } = entrada;
   const propia = tramos.some((tramo) => estaEnElRango(fecha, tramo));
   if (!complementaria && fecha >= periodo.desde) return propia;
   if (fecha > periodo.hasta || !enLaRelacion(fecha, trabajador)) return false;
   if (fecha < periodo.desde) return true;
+  if (esDeOtraSemana(fecha, contexto)) return false;
   return propia || condicionesDeOtrasFechas.some((otra) => otra.pagada && estaEnElRango(fecha, otra));
 }
 

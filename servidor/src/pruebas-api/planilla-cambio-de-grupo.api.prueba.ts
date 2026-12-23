@@ -101,6 +101,34 @@ describe('cambio de grupo de pago a media semana (PL-DESC-a)', () => {
     expect(await septimoDe(prueba, complementaria)).toEqual(['25.00', '5.00']);
   });
 
+  it('con la quincena anclada en jueves, la complementaria no paga de más y lo avisa', async () => {
+    const { origen, destino } = await personaQueCambiaDeGrupo(prueba, {
+      desde: '2026-03-05',
+      numero: 930,
+      segundoEsQuincenal: true,
+      anclaDelSegundo: '2026-01-01',
+    });
+    const primera = await planillaCalculada(prueba, {
+      grupoDePagoId: origen.grupoDePagoId,
+      periodo: semana(0),
+      novedades: dias(origen, '2026-03-02', '2026-03-03'),
+    });
+    await aprobar(prueba, primera);
+    const segunda = await planillaCalculada(prueba, {
+      grupoDePagoId: destino.grupoDePagoId,
+      periodo: { desde: '2026-03-01', hasta: '2026-03-15' },
+      novedades: dias(origen, '2026-03-05', '2026-03-06'),
+    });
+    await aprobar(prueba, segunda);
+    const complementaria = await complementariaDe(primera, dias(origen, '2026-03-04'));
+
+    expect(await septimoDe(prueba, segunda)).toEqual(['50.00', '2.00']);
+    // Q50 + Q50 + Q25 = 5 días × Q150 ÷ 6.
+    expect(await septimoDe(prueba, complementaria)).toEqual(['25.00', '3.00']);
+    const recibos = await prueba.cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${complementaria}/recibos`);
+    expect(JSON.stringify(recibos.cuerpo)).toContain('septimo_de_grupo_con_otra_semana');
+  });
+
   it('lo ya pagado respeta el rango pedido: el asueto es del mismo grupo y el séptimo de las semanas del rango', async () => {
     const delRango = (desde: string, hasta: string) =>
       comoPropietario(

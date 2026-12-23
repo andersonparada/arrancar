@@ -22,4 +22,11 @@ describe('avisos del día de descanso y del asueto', () => {
     expect(textoDeAvisoDeRecibo('asueto_al_minimo', { detalle: '2027-01-01' })).toContain('01/01/2027');
     expect(textoDeAvisoDeRecibo('asueto_bajo_el_minimo')).not.toContain('2027');
   });
+
+  it('el grupo con otra semana pide revisar el séptimo', () => {
+    expect(textoDeAvisoDeRecibo('septimo_de_grupo_con_otra_semana', { detalle: null })).toContain(
+      'semanas que empiezan otro día',
+    );
+    expect(gravedadDeAviso('septimo_de_grupo_con_otra_semana')).toBe('revisar');
+  });
 });

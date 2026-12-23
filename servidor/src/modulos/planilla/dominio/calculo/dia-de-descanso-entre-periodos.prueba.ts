@@ -59,7 +59,14 @@ describe('cambio de grupo de pago a media semana con asueto (§24)', () => {
 const delOtroGrupo = (
   rango: { desde: string; hasta: string },
   cambios: Partial<CondicionDeOtraFecha> = {},
-): CondicionDeOtraFecha => ({ ...rango, tipoDePago: 'jornal', unidadDelSalario: 'dia', pagada: true, ...cambios });
+): CondicionDeOtraFecha => ({
+  ...rango,
+  tipoDePago: 'jornal',
+  unidadDelSalario: 'dia',
+  pagada: true,
+  fechaAncla: SEMANA.desde,
+  ...cambios,
+});
 
 /** Lunes y martes en el grupo A, jueves y viernes en el B; lo del miércoles varía y falta anotar un día. */
 const complementaria = (rango: { desde: string; hasta: string }, cambios: Partial<EntradaDeCalculo>) => {

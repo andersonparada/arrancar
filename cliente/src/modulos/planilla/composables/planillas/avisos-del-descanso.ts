@@ -11,6 +11,11 @@ export const TEXTOS_DE_AVISOS_DEL_DESCANSO: Record<string, TextoDeAviso> = {
     texto: 'Esta comisión no trae aparte el pago del día de descanso. Consúltelo con su contador antes de aprobar.',
     gravedad: 'revisar',
   },
+  septimo_de_grupo_con_otra_semana: {
+    texto:
+      'Otro grupo de pago, con semanas que empiezan otro día, cubrió días de este período: esta complementaria no los cuenta para el día de descanso. Revise a mano el séptimo de esos días antes de aprobar.',
+    gravedad: 'revisar',
+  },
   asueto_al_minimo: {
     texto: 'Hay un asueto que se paga con el mínimo de su día, porque el promedio de la semana anterior fue menor.',
     gravedad: 'informativo',

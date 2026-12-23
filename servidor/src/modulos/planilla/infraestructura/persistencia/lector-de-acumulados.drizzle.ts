@@ -24,6 +24,7 @@ function condicionDeLaFila(fila: Record<string, unknown>): CondicionDeOtraFecha 
     tipoDePago: fila.tipo_de_pago as CondicionDeOtraFecha['tipoDePago'],
     unidadDelSalario: fila.unidad_del_salario as CondicionDeOtraFecha['unidadDelSalario'],
     pagada: fila.pagada === true,
+    fechaAncla: fila.fecha_ancla ? String(fila.fecha_ancla).slice(0, 10) : null,
   };
 }
 

@@ -215,6 +215,8 @@ export interface CondicionDeOtraFecha extends Pick<CondicionDeCalculo, 'tipoDePa
   hasta: string;
   /** Una planilla ordinaria aprobada o pagada ya cubrió esas fechas. */
   pagada: boolean;
+  /** La fecha ancla del grupo de esa planilla (con ella empiezan sus semanas); `null` si ninguna la cubrió. */
+  fechaAncla: string | null;
 }
 
 export interface EntradaDeCalculo {
