@@ -1160,8 +1160,8 @@ siguiente al programar.
 | **CXC-2** | Abonos (NCRE y NABN), aplicación automática y manual, saldos derivados; pruebas de saldo con fechas de corte | backend | CXC-1 | — |
 | **CXC-3** | Cobros: depósito, nota ligada, solo retenciones; aplicaciones, retenciones aplicadas, recibo, anular; aviso de anticipo de §8.3 paso 3; escucha de Bancos; pruebas de concurrencia (dos cobros al mismo cargo) | backend | CXC-2, LV-3, VC-0b | — |
 | CXC-3c | Cobrar, cobros, recibo imprimible | frontend | CXC-3 | — |
-| **CXC-4** | Saldo a favor: aplicar, quitar, devolver; ajustes de diferencia menor | backend | CXC-3 | — |
-| CXC-4c | Acciones de saldo a favor y devolución | frontend | CXC-4 | — |
+| **CXC-4** (servidor hecho 2026-12-22; `diseno-ventas-y-caja.md`, «CXC-4: decisiones») | Saldo a favor: aplicar, quitar, devolver; ajustes de diferencia menor; anular cobro | backend | CXC-3 | — |
+| CXC-4c (hecho 2026-12-22; `diseno-ventas-y-caja.md`, «CXC-4c: pantallas») | Acciones de saldo a favor y devolución | frontend | CXC-4 | — |
 | **CXC-5** | Cheque rechazado (las retenciones se quedan, V-7) | backend | CXC-3 | — |
 | CXC-5c | Acción de rechazo | frontend | CXC-5 | — |
 | CXC-5t | (Solo si VC-P27 dice que alguien cobra con POS) Forma `tarjeta`, retención `iva_tarjeta` por liquidación (columnas de §5.7), comisión informativa, configuración de la tarjeta | backend y frontend | CXC-5 | **Sí: VC-P27 (liquidación y constancia reales)** |

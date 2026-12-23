@@ -1,15 +1,12 @@
 import { movimientosLigadosACobros } from '../dominio/cobros/cobros-que-ligan.js';
 import { cobrosDeLasNotas } from '../infraestructura/persistencia/movimientos-ligados.consulta.js';
+import { ReporteDeCobrosDirectos } from '../aplicacion/casos-uso/cobros/reporte-de-cobros-directos.js';
+import { ConsultasDelEfectivoDirectoDrizzle } from '../infraestructura/persistencia/consultas-del-efectivo-directo.drizzle.js';
 import type { FastifyPluginAsync } from 'fastify';
 import { mediador } from '../../core/mediador/contexto.js';
 import '../../core/contratos/bancos.contratos.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
-import {
-  ListarCobros,
-  ObtenerCobro,
-  ObtenerReciboDeCobro,
-  ReporteDeCobrosDirectos,
-} from '../aplicacion/casos-uso/cobros/leer-cobros.js';
+import { ListarCobros, ObtenerCobro, ObtenerReciboDeCobro } from '../aplicacion/casos-uso/cobros/leer-cobros.js';
 import { NotasDeBancosParaCajaDrizzle } from '../infraestructura/persistencia/notas-de-bancos-para-caja.drizzle.js';
 import { AtenderMovimientoPorCambiar } from '../aplicacion/casos-uso/cobros/atender-movimiento-por-cambiar.js';
 import { ReporteDeAnticiposDeServicioVencidos } from '../aplicacion/casos-uso/cobros/reporte-de-anticipos-vencidos.js';
@@ -33,6 +30,8 @@ import { DeudaPorClaseDrizzle } from '../infraestructura/persistencia/deuda-por-
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
 import { NotasDeBancosDrizzle } from '../infraestructura/persistencia/notas-de-bancos.drizzle.js';
 import { NumeradorDeRecibosDrizzle } from '../infraestructura/persistencia/numerador-de-recibos.drizzle.js';
+import { RepositorioDeAjustesDrizzle } from '../infraestructura/persistencia/repositorio-de-ajustes.drizzle.js';
+import { RepositorioDeDevolucionesDrizzle } from '../infraestructura/persistencia/repositorio-de-devoluciones.drizzle.js';
 import { RepositorioDeCobrosDrizzle } from '../infraestructura/persistencia/repositorio-de-cobros.drizzle.js';
 import { RepositorioDeDepositosDeEfectivoDrizzle } from '../infraestructura/persistencia/repositorio-de-depositos-de-efectivo.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
@@ -60,15 +59,19 @@ function dependenciasDeCobrar(lecturas: ConsultasDeCobrosDrizzle) {
     entorno: new EntornoDelCobroEnElSistema(),
     configuracion: new ConfiguracionDeCobrosEnElSistema(),
     autorizaciones: new AutorizacionesDeOperacionDrizzle(),
+    ajustes: new RepositorioDeAjustesDrizzle(),
+    tope: new ConfiguracionDeCobrosEnElSistema(),
   };
 }
 
-function escucharAvisosDeBancos(guardia: ReturnType<typeof guardiaDeFunciones>): void {
+/** Bancos avisa antes de cambiar un movimiento: el de un cobro o una devolución se anula desde aquí. */
+function escucharCambiosDeBancos(guardia: ReturnType<typeof guardiaDeFunciones>): void {
   const atender = new AtenderMovimientoPorCambiar({
     guardia,
     cobros: new RepositorioDeCobrosDrizzle(),
     depositos: new RepositorioDeDepositosDeEfectivoDrizzle(),
     depositosDeCaja: new NotasDeBancosParaCajaDrizzle(),
+    devoluciones: new RepositorioDeDevolucionesDrizzle(),
   });
   mediador.escuchar('cuentas-por-cobrar', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
     atender.ejecutar(operador, aviso),
@@ -88,7 +91,7 @@ export function rutasDeCobrosComponidas(): FastifyPluginAsync {
   const { reloj } = dependenciasCompartidas();
   const lecturas = new ConsultasDeCobrosDrizzle();
   const paraLeer = { guardia, cobros: lecturas, reloj };
-  escucharAvisosDeBancos(guardia);
+  escucharCambiosDeBancos(guardia);
   return rutasDeCobros(
     new CobrosControlador({
       registrar: new RegistrarCobro(dependenciasDeCobrar(lecturas)),
@@ -96,7 +99,10 @@ export function rutasDeCobrosComponidas(): FastifyPluginAsync {
       obtener: new ObtenerCobro(paraLeer),
       recibo: new ObtenerReciboDeCobro(paraLeer),
       claseSugerida: new ObtenerClaseDeReciboSugerida({ guardia, formas: new ClasesDeFormasDrizzle() }),
-      reporteDeDirectos: new ReporteDeCobrosDirectos(paraLeer),
+      reporteDeDirectos: new ReporteDeCobrosDirectos({
+        ...paraLeer,
+        efectivo: new ConsultasDelEfectivoDirectoDrizzle(),
+      }),
       reporteDeAnticiposVencidos: new ReporteDeAnticiposDeServicioVencidos(paraLeer),
     }),
   );

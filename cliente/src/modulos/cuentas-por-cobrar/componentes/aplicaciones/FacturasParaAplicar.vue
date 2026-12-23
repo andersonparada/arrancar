@@ -14,6 +14,8 @@ defineProps<{
   compatibles: SaldoDeDocumento[];
   incompatibles: SaldoDeDocumento[];
   errores: Record<string, string>;
+  /** Con qué se rebaja: una nota de crédito o el saldo a favor de un recibo. */
+  origen?: 'nota' | 'recibo';
 }>();
 const montos = defineModel<MontosAplicados>({ required: true });
 defineEmits<{ repartir: [] }>();
@@ -40,7 +42,8 @@ const actualizar = (id: string, monto: string): void => {
       v-if="compatibles.length === 0"
       class="rounded-lg bg-tierra-100 p-3 text-sm text-tierra-700 dark:bg-tierra-800 dark:text-tierra-200"
     >
-      Este cliente no tiene facturas con saldo a las que se pueda aplicar esta nota.
+      Este cliente no tiene facturas con saldo a las que se pueda aplicar
+      {{ origen === 'recibo' ? 'este recibo' : 'esta nota' }}.
     </p>
     <ul v-else class="space-y-2">
       <FilaDeFacturaParaAplicar
@@ -59,9 +62,12 @@ const actualizar = (id: string, monto: string): void => {
       <summary class="cursor-pointer font-medium">
         {{ incompatibles.length }}
         {{ incompatibles.length === 1 ? 'documento no se puede' : 'documentos no se pueden' }}
-        cruzar con esta nota
+        cruzar con {{ origen === 'recibo' ? 'este recibo sin un cruce' : 'esta nota' }}
       </summary>
-      <p class="mt-2">
+      <p v-if="origen === 'recibo'" class="mt-2">
+        Un recibo de una venta de control paga documentos fiscales (y al revés) solo con «Cruzar», que pide motivo.
+      </p>
+      <p v-else class="mt-2">
         Una nota de una venta de control solo se aplica a ventas de control, y una nota fiscal, a documentos fiscales.
       </p>
       <ul class="mt-1 list-disc pl-5">

@@ -9,6 +9,8 @@ import {
   retencionNuevaVacia,
   type EdicionDeCobro,
 } from './edicion-de-cobro';
+import { diferenciasDelCobro, faltantePerdonable } from '../saldos/diferencia-menor';
+import { usarPermisosDeSaldos } from '../saldos/usar-permisos-de-saldos';
 import { formaInicial, formasDisponibles, mediosDeLaForma } from './formas-del-cobro';
 import {
   usarClaseSugerida,
@@ -22,7 +24,7 @@ import { usarRegistroDeCobro } from './usar-registro-de-cobro';
 function usarReinicios(edicion: EdicionDeCobro): void {
   watch(
     () => edicion.clienteId,
-    () => Object.assign(edicion, { aplicado: {}, retencionesElegidas: [], retencionesNuevas: [] }),
+    () => Object.assign(edicion, { aplicado: {}, retencionesElegidas: [], retencionesNuevas: [], perdonadas: [] }),
   );
   watch(
     () => edicion.forma,
@@ -51,6 +53,18 @@ function usarEdicionDelCobro(clienteInicial: string | null) {
   return { edicion, entorno, clientes, cuentas, cuenta, resumen };
 }
 
+/** El pequeño faltante que se puede perdonar en cada factura (con permiso de ajustar) y lo que ya se marcó. */
+function usarDiferencias({ edicion, cuenta }: DatosDelCobro) {
+  const permisos = usarPermisosDeSaldos();
+  const tope = computed(() => (permisos.ajustar.value ? permisos.topeCentavos.value : 0));
+  const contexto = computed(() => ({ edicion, disponibles: cuenta.retenciones.value, topeCentavos: tope.value }));
+  const faltantes = computed(() =>
+    Object.fromEntries(cuenta.cargos.value.map((cargo) => [cargo.id, faltantePerdonable(contexto.value, cargo)])),
+  );
+  const diferencias = computed(() => diferenciasDelCobro(contexto.value, cuenta.cargos.value));
+  return { faltantes, diferencias };
+}
+
 type DatosDelCobro = ReturnType<typeof usarEdicionDelCobro>;
 
 /** Repartir lo recibido desde la factura más vieja y dejar la pantalla lista para otro cobro. */
@@ -70,21 +84,29 @@ function usarAccionesDelCobro(datos: DatosDelCobro, registro: ReturnType<typeof 
   return { repartir, cobrarOtro };
 }
 
+/** Con qué recibo queda un anticipo: la clase que se sugiere y si hay que preguntarla. */
+function usarClaseDelAnticipo({ edicion, resumen }: DatosDelCobro) {
+  const pideClase = computed(() => pideClaseDelAnticipo(edicion, resumen.value));
+  return { claseSugerida: usarClaseSugerida(), pideClase };
+}
+
 /** La pantalla «Cobrar»: lo escrito, lo que se puede elegir y el envío con su resumen de confirmación. */
 export function usarNuevoCobro(clienteInicial: string | null) {
   const datos = usarEdicionDelCobro(clienteInicial);
   const { edicion, entorno, cuenta, resumen } = datos;
   const cargos = cuenta.cargos;
+  const { faltantes, diferencias } = usarDiferencias(datos);
   const registro = usarRegistroDeCobro(edicion, {
     clientes: datos.clientes.clientes,
     cuentas: datos.cuentas.cuentas,
     cargos,
     fallo: cuenta.fallo,
     resumen,
+    diferencias,
   });
   return {
-    claseSugerida: usarClaseSugerida(),
-    pideClase: computed(() => pideClaseDelAnticipo(edicion, resumen.value)),
+    ...usarClaseDelAnticipo(datos),
+    faltantes,
     ...registro,
     ...datos,
     ...usarAccionesDelCobro(datos, registro),

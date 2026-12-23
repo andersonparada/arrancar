@@ -21,7 +21,10 @@ export interface ResumenDeAplicacion {
 }
 
 /** Suma lo escrito contra el saldo libre de la nota; no decide nada, solo muestra cómo va el reparto. */
-export function resumenDeAplicacion(nota: SaldoDeDocumento | null, montos: MontosAplicados): ResumenDeAplicacion {
+export function resumenDeAplicacion(
+  nota: Pick<SaldoDeDocumento, 'saldo'> | null,
+  montos: MontosAplicados,
+): ResumenDeAplicacion {
   const libreCentavos = nota ? centavosDe(nota.saldo) : 0;
   const escritos = Object.values(montos)
     .map(centavosDe)
@@ -37,7 +40,10 @@ export function resumenDeAplicacion(nota: SaldoDeDocumento | null, montos: Monto
 }
 
 /** Las facturas con las que esta nota se puede cruzar y las que no (control con control, fiscal con fiscal). */
-export function separarPorCompatibilidad(nota: SaldoDeDocumento | null, cargos: readonly SaldoDeDocumento[]) {
+export function separarPorCompatibilidad(
+  nota: Pick<SaldoDeDocumento, 'deControl'> | null,
+  cargos: readonly SaldoDeDocumento[],
+) {
   if (!nota) return { compatibles: [], incompatibles: [] as SaldoDeDocumento[] };
   const ordenados = [...cargos].sort((a, b) => a.fechaEmision.localeCompare(b.fechaEmision));
   return {
@@ -71,7 +77,7 @@ function erroresDeLosMontos(cargos: readonly SaldoDeDocumento[], montos: MontosA
 
 /** Lo que no hace falta mandar al servidor para saber que está mal: montos con formato, sin pasar la factura ni la nota. */
 export function erroresDeAplicacion(
-  nota: SaldoDeDocumento | null,
+  nota: Pick<SaldoDeDocumento, 'saldo'> | null,
   cargos: readonly SaldoDeDocumento[],
   montos: MontosAplicados,
 ): Errores {
