@@ -6,10 +6,8 @@ import type {
   Devolucion,
   DevolucionesDeVariacion,
   PendienteDeVariacion,
-  RecalculoDevuelto,
+  RecalculoRestituido,
 } from '../../aplicacion/puertos/devoluciones-de-variacion.js';
-import { aplicaciones } from './aplicaciones.tablas.js';
-import { ciclos } from './ciclos.tablas.js';
 import { aAjuste, type FilaDeAjuste } from './recalculos-de-insumos.drizzle.js';
 import { recalculosDeInsumos } from './recalculos-de-insumos.tablas.js';
 
@@ -37,20 +35,16 @@ function aPendiente({ clase, ajuste_id, recalculo_id, division_id, fecha }: Fila
 
 const aDevuelto = (fila: FilaDevuelta): AjusteDevuelto => ({ ...aAjuste(fila), articuloId: fila.articulo_id });
 
-/** La fila `desde_variacion` nueva, con la RLS del operador: la localidad del ciclo se ve. */
-async function recalculoDevuelto(id: string): Promise<RecalculoDevuelto> {
-  const [fila] = await transaccionEnCurso()
-    .select({ recalculo: recalculosDeInsumos, cicloId: ciclos.id, cultivoId: ciclos.cultivoId, clase: ciclos.clase })
-    .from(recalculosDeInsumos)
-    .innerJoin(aplicaciones, eq(recalculosDeInsumos.aplicacionId, aplicaciones.id))
-    .innerJoin(ciclos, eq(aplicaciones.cicloId, ciclos.id))
-    .where(eq(recalculosDeInsumos.id, id));
-  const { recalculo, cicloId, cultivoId, clase } = fila!;
-  const { aplicacionId, movimientoId, articuloId, localidadId, documentoDeCostoId, fecha } = recalculo;
+/**
+ * La fila `desde_variacion` nueva, con la RLS del operador: esa tabla solo pide la localidad del ciclo. No se une con
+ * las aplicaciones, que además piden la bodega.
+ */
+async function recalculoDevuelto(id: string): Promise<RecalculoRestituido> {
+  const [fila] = await transaccionEnCurso().select().from(recalculosDeInsumos).where(eq(recalculosDeInsumos.id, id));
+  const { aplicacionId, movimientoId, articuloId, localidadId, documentoDeCostoId, fecha, restituyeAId } = fila!;
   return {
-    ...{ recalculoId: id, restituyeAId: recalculo.restituyeAId!, cicloId, cultivoId, claseDeCiclo: clase },
-    ...{ aplicacionId, movimientoId, articuloId, localidadId, documentoDeCostoId, fecha },
-    montoCentavos: aCentavos(recalculo.diferencia),
+    ...{ recalculoId: id, restituyeAId: restituyeAId!, aplicacionId, movimientoId, articuloId },
+    ...{ localidadId, documentoDeCostoId, fecha, montoCentavos: aCentavos(fila!.diferencia) },
   };
 }
 

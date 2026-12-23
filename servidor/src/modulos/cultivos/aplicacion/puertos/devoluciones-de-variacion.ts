@@ -28,8 +28,14 @@ export interface RecalculoDevuelto {
   montoCentavos: number;
 }
 
+/**
+ * Lo que se lee de la fila devuelta. El ciclo, su cultivo y su clase los pone quien reabre: leerlos pediría pasar por la
+ * aplicación, que lleva el alcance por bodega, y quien reabre puede no ver la bodega.
+ */
+export type RecalculoRestituido = Omit<RecalculoDevuelto, 'cicloId' | 'cultivoId' | 'claseDeCiclo'>;
+
 export interface Devolucion {
-  recalculo: RecalculoDevuelto | null;
+  recalculo: RecalculoRestituido | null;
   ajustes: AjusteDevuelto[];
 }
 

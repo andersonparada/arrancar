@@ -9,6 +9,7 @@ import type {
   Devolucion,
   DevolucionesDeVariacion,
   RecalculoDevuelto,
+  RecalculoRestituido,
 } from '../../puertos/devoluciones-de-variacion.js';
 import { tiposDeInventarioDe } from '../aplicaciones/datos-de-aplicacion-para-otros.js';
 import { eventoDeAjuste } from '../aplicaciones/eventos-de-ajuste-de-division.js';
@@ -18,6 +19,8 @@ export interface DependenciasDeDevolucion {
   fechas: FechasAbiertas;
   referencias: Pick<ReferenciasDeAplicaciones, 'insumos'>;
 }
+
+type DevolucionDelCiclo = Omit<Devolucion, 'recalculo'> & { recalculo: RecalculoDevuelto | null };
 
 export interface VariacionDevuelta {
   recalculos: RecalculoDevuelto[];
@@ -55,11 +58,17 @@ function eventoDeDevolucion(
   });
 }
 
+/** Un recálculo propio es de una aplicación del ciclo que se reabre: su ciclo, cultivo y clase son los de él. */
+function delCiclo(ciclo: Ciclo, recalculo: RecalculoRestituido): RecalculoDevuelto {
+  const { cultivoId, clase } = ciclo.instantanea();
+  return { ...recalculo, cicloId: ciclo.id.valor, cultivoId, claseDeCiclo: clase };
+}
+
 /** Cada recálculo devuelto va seguido de sus ajustes. */
 async function eventosDe(
   dependencias: DependenciasDeDevolucion,
   operador: Operador,
-  devueltas: readonly Devolucion[],
+  devueltas: readonly DevolucionDelCiclo[],
 ): Promise<EventoDominio[]> {
   const articulos = devueltas.flatMap(({ recalculo, ajustes }) => [
     ...(recalculo ? [recalculo.articuloId] : []),
@@ -86,7 +95,11 @@ export async function devolverLaVariacion(
   operador: Operador,
   ciclo: Ciclo,
 ): Promise<VariacionDevuelta> {
-  const devueltas = await devolverPendientes(dependencias, operador, ciclo.id.valor);
+  const leidas = await devolverPendientes(dependencias, operador, ciclo.id.valor);
+  const devueltas = leidas.map(({ recalculo, ajustes }) => ({
+    recalculo: recalculo && delCiclo(ciclo, recalculo),
+    ajustes,
+  }));
   return {
     recalculos: devueltas.flatMap(({ recalculo }) => recalculo ?? []),
     ajustes: devueltas.flatMap(({ ajustes }) => ajustes),
