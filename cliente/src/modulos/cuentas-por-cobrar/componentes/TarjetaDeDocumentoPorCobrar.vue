@@ -4,6 +4,7 @@ import { ChevronRight, ScrollText } from 'lucide-vue-next';
 import { RouterLink } from 'vue-router';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { detallesDeLista, textoDeEstado, tituloDeDocumento, tonoDeEstado } from '../composables/detalles-de-documento';
 import type { DocumentoPorCobrar } from '../servicios/tipos';
 
@@ -17,8 +18,10 @@ const props = defineProps<{
   marcado: boolean;
   motivoSinCasilla: string | null;
   mostrarCliente: boolean;
+  /** Se ofrece «Castigar» en la tarjeta (estado de cuenta). */
+  puedeCastigar?: boolean;
 }>();
-defineEmits<{ alternar: [] }>();
+defineEmits<{ alternar: []; castigar: [] }>();
 const destino = computed(() => ({
   name: 'cuentas-por-cobrar.documentos.ficha',
   params: { documentoId: props.documento.id },
@@ -73,6 +76,16 @@ const estadoDeCuenta = computed(() => ({
         </dl>
       </RouterLink>
     </div>
+    <BotonBase
+      v-if="puedeCastigar"
+      variante="fantasma"
+      pequeno
+      class="self-start"
+      :aria-label="`Castigar ${tituloDeDocumento(documento)}`"
+      @click="$emit('castigar')"
+    >
+      Castigar
+    </BotonBase>
     <p v-if="motivoSinCasilla" class="text-xs text-tierra-500">{{ motivoSinCasilla }}</p>
     <RouterLink
       v-if="mostrarCliente"

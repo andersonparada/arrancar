@@ -5,8 +5,10 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import CastigosDelDocumento from '../componentes/castigos/CastigosDelDocumento.vue';
 import AjustesDelDocumento from '../componentes/saldos/AjustesDelDocumento.vue';
 import VentanaDeVencimiento from '../componentes/VentanaDeVencimiento.vue';
+import { usarCastigosDelDocumento } from '../composables/castigos/usar-castigos-del-documento';
 import { usarAjustesDelDocumento } from '../composables/saldos/usar-ajustes-del-documento';
 import { notaConSaldoLibre, rutaParaAplicar } from '../composables/aplicaciones/edicion-de-aplicacion';
 import {
@@ -27,6 +29,7 @@ const router = useRouter();
 const { datos: ficha, cargando, fallo, cargar } = usarFichaDelDocumento(() => props.documentoId);
 const vencimiento = usarCambioDeVencimiento(() => ficha.value, cargar);
 const diferencias = usarAjustesDelDocumento(() => ficha.value, cargar);
+const castigos = usarCastigosDelDocumento(() => ficha.value, cargar);
 const volver = {
   texto: VENTANAS_CUENTAS_POR_COBRAR.documentos.titulo,
   ruta: { name: 'cuentas-por-cobrar.documentos' },
@@ -65,6 +68,7 @@ const volver = {
       <DatosDelRegistro :detalles="detallesDeMontos(ficha)" />
     </section>
     <AjustesDelDocumento :diferencias="diferencias" />
+    <CastigosDelDocumento :del-documento="castigos" :documento="ficha" />
     <section v-if="detallesDeContrasena(ficha).length" aria-labelledby="contrasena">
       <h2 id="contrasena" class="mb-2 text-sm font-semibold">Contraseña del cliente</h2>
       <DatosDelRegistro :detalles="detallesDeContrasena(ficha)" />

@@ -7834,3 +7834,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, CXC-8 (Ventas y cobros), servidor.** Castigos y recuperaciones de cartera, con el archivo del respaldo y los avisos según la
   clase del cargo y el régimen de ISR. Sin migración. Un castigo con recuperaciones vigentes no se anula. Falta CXC-8c (pantallas) y que
   Contabilidad escuche sus eventos. Detalle en `docs/modulos/diseno-ventas-y-caja.md`, «CXC-8: decisiones».
+- **2026-12-23, CXC-8c (Ventas y cobros), pantallas.** Lista y ficha de castigos, castigar desde el estado de cuenta y la ficha del
+  documento, recuperación, anulación y archivo del respaldo. Detalle en `docs/modulos/diseno-ventas-y-caja.md`, «CXC-8c: pantallas».
