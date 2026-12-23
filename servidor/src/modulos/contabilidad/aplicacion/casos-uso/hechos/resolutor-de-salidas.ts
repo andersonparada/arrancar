@@ -1,18 +1,15 @@
 import { ConceptoDeGastoPendiente } from '../../../dominio/hechos/errores-de-hechos.js';
-import { HistoriaDeLaLinea } from '../../../dominio/hechos/historia-de-la-linea.js';
 import type { LineaPlanificada, PartidaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { DependenciaDelOrigen } from '../../../dominio/hechos/dependencia-del-origen.js';
-import { lineasRepartidas } from '../../../dominio/hechos/reglas/activos-fijos-clasificacion.js';
 import type { HistoriaPedida, SalidaDePuente } from '../../../dominio/hechos/salidas-de-la-puente.js';
 import type { Partida } from '../../../dominio/partida.js';
 import { BuscadorDelOrigen } from './buscador-del-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { LectorDeHistoria } from './lector-de-historia.js';
+import { esDeGasto, lineasPorHistoria } from './lineas-por-historia.js';
 import { antesDeArmar, laMayor, type Hecho, type Resuelta } from './salida-resuelta.js';
 
 const EVENTO_DE_CONCEPTO = 'activos-fijos.concepto_de_gasto_completado';
-
-const esDeGasto = ({ rol, alternativa }: LineaPlanificada) => (alternativa ?? { rol }).rol === 'gasto_por_concepto';
 
 const sinConcepto = (linea: LineaPlanificada) =>
   esDeGasto(linea) && !(linea.alternativa ?? linea).llave && linea.debe + linea.haber > 0;
@@ -70,16 +67,9 @@ export class ResolutorDeSalidas {
     const dia = await this.dependencias.calendario.primerDiaAbierto(plan.fechaDelHecho);
     const ejercicio = Number(dia.slice(0, 4));
     const deLaFactura = pedida.emisionDeLaFactura ? Number(pedida.emisionDeLaFactura.slice(0, 4)) : Infinity;
-    const compra = {
-      ejercicio: Math.min(deLaFactura, ...partidas.map((partida) => partida.ejercicio)),
-      esNota: pedida.esNota,
-    };
-    if (compra.ejercicio >= ejercicio) return null;
-    const consulta = { lineaId: pedida.lineaId, hasta: hecho.evento, compraRecogida: false };
-    const historia = HistoriaDeLaLinea.de(compra, await this.historia.movimientos(consulta));
-    const reparto = historia.repartir({ ejercicio, montoCentavos: pedida.montoCentavos });
-    const concepto = plan.lineas.find(esDeGasto)?.llave ?? null;
-    return lineasRepartidas(pedida, reparto, concepto);
+    const ejercicioDeLaCompra = Math.min(deLaFactura, ...partidas.map((partida) => partida.ejercicio));
+    if (ejercicioDeLaCompra >= ejercicio) return null;
+    return lineasPorHistoria(this.historia, { plan, historia: pedida, hecho, ejercicio, ejercicioDeLaCompra });
   }
 
   /** Un costo cuya vuelta ya cerró no se asienta; al que le falta el gasto se le busca el completado. */

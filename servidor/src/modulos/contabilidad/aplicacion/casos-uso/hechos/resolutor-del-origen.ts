@@ -4,6 +4,8 @@ import type { Partida } from '../../../dominio/partida.js';
 import { ArmadorDeLineas } from './armador-de-lineas.js';
 import { BuscadorDelOrigen, type HechoQueDepende } from './buscador-del-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
+import { LectorDeHistoria } from './lector-de-historia.js';
+import { lineasPorHistoria } from './lineas-por-historia.js';
 
 type Dependencias = Pick<
   DependenciasDeHechos,
@@ -31,9 +33,11 @@ function conElLado(plan: PartidaPlanificada, lado: Lado, lineas: LineaPlanificad
  */
 export class ResolutorDelOrigen {
   private readonly buscador: BuscadorDelOrigen;
+  private readonly historia: LectorDeHistoria;
 
   constructor(private readonly dependencias: Dependencias) {
     this.buscador = new BuscadorDelOrigen(dependencias);
+    this.historia = new LectorDeHistoria(dependencias);
   }
 
   /** @throws OrigenPorContabilizar si el origen aún no se contabiliza (caso C). */
@@ -54,8 +58,15 @@ export class ResolutorDelOrigen {
     const partidas = await this.buscador.partidas(segun, hecho);
     if (!partidas) return { lineas: segun.recogidoPorLaApertura };
     const delOrigen = Math.min(...partidas.map((partida) => partida.ejercicio));
-    if (delOrigen < (await this.ejercicioDondeQueda(plan.fechaDelHecho))) {
-      return { lineas: await this.deEjercicioAnterior(plan, segun), aviso: segun.avisoDeEjercicioAnterior };
+    const ejercicio = await this.ejercicioDondeQueda(plan.fechaDelHecho);
+    if (delOrigen < ejercicio) {
+      const lineas = segun.historia
+        ? await lineasPorHistoria(this.historia, {
+            ...{ plan, historia: segun.historia, hecho },
+            ...{ ejercicio, ejercicioDeLaCompra: delOrigen },
+          })
+        : await this.deEjercicioAnterior(plan, segun);
+      return { lineas, aviso: segun.avisoDeEjercicioAnterior };
     }
     return { lineas: await this.delMismoEjercicio(segun, partidas) };
   }

@@ -37,7 +37,10 @@ export interface DependenciaDelOrigen {
    * apertura y el hecho es de antes de armarla, no hay partida; si no, va con la mayor entre su fecha y la de inicio.
    */
   decideLaFecha?: { momento: string | null };
-  /** Con la compra contabilizada, el reparto entre gasto, ajustes y otros ingresos sale de la historia de la línea. */
+  /**
+   * Con la compra o la nota contabilizada en un año anterior, el reparto entre gasto, ajustes y otros ingresos sale de la
+   * historia de la línea, en vez de `ejercicioAnterior`.
+   */
   historia?: HistoriaPedida;
   ejercicioAnterior: LineaPlanificada[];
   recogidoPorLaApertura: LineaPlanificada[];

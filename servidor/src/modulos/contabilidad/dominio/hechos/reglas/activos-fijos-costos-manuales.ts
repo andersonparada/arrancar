@@ -1,6 +1,7 @@
 import type { HallazgoDeSalida } from '../../../../core/contratos/activos-fijos-puente.contratos.js';
 import type { LineaPlanificada, PartidaPlanificada } from '../plan-de-hecho.js';
-import { contrario, enElLado, origenDeLaClasificacion, type Lado } from './activos-fijos-clasificacion.js';
+import { origenDeLaClasificacion } from './activos-fijos-clasificacion.js';
+import { contrario, enElLado, type Lado } from './activos-fijos-gasto.js';
 import { glosaDe } from './glosas.js';
 
 /** La cuenta de donde salió un costo sin factura en el libro: el enlace de su procedencia. */

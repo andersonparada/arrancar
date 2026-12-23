@@ -1,16 +1,10 @@
 import type { CompraDelCosto, HallazgoDeSalida } from '../../../../core/contratos/activos-fijos-puente.contratos.js';
 import type { LineaPlanificada, PartidaPlanificada } from '../plan-de-hecho.js';
-import { RECURSO_DE_CLASIFICACION_DE_COSTOS, type HistoriaPedida } from '../salidas-de-la-puente.js';
+import { RECURSO_DE_CLASIFICACION_DE_COSTOS } from '../salidas-de-la-puente.js';
 import { glosaDe } from './glosas.js';
 import { RECURSO_DE_DOCUMENTOS_DE_COMPRA } from './libro-de-compras-registrado.js';
 import { RECUPERACION_DE_COSTOS } from './recuperacion-de-costos.js';
-
-export type Lado = 'debe' | 'haber';
-
-export const contrario = (lado: Lado): Lado => (lado === 'debe' ? 'haber' : 'debe');
-
-export const enElLado = (lado: Lado, monto: number) =>
-  lado === 'debe' ? { debe: monto, haber: 0 } : { debe: 0, haber: monto };
+import { ajustes, contrario, enElLado, gastoDelConcepto, lineasDeGasto, type Lado } from './activos-fijos-gasto.js';
 
 export const origenDeLaClasificacion = (clave: string) => ({
   modulo: RECURSO_DE_CLASIFICACION_DE_COSTOS,
@@ -35,25 +29,6 @@ const transitoria = (lado: Lado, monto: number): LineaPlanificada => ({
   ...enElLado(lado, monto),
 });
 
-const ajustes = (lado: Lado, monto: number): LineaPlanificada => ({
-  rol: 'ajustes_de_ejercicios_anteriores',
-  ...enElLado(lado, monto),
-});
-
-/** El gasto del concepto y, aparte, el IVA no acreditable (sin enlace propio, al mismo gasto). */
-function lineasDeGasto(
-  compra: Pick<CompraDelCosto, 'costoCentavos' | 'ivaNoAcreditableCentavos'>,
-  concepto: string | null,
-  lado: Lado,
-): LineaPlanificada[] {
-  const gasto = { rol: 'gasto_por_concepto', llave: concepto } as const;
-  const { costoCentavos, ivaNoAcreditableCentavos: iva } = compra;
-  return [
-    { ...gasto, ...enElLado(lado, costoCentavos - iva) },
-    { rol: 'iva_no_acreditable', alternativa: gasto, ...enElLado(lado, iva) },
-  ];
-}
-
 /** El Debe va primero. */
 const partidaDe = (lado: Lado, principales: LineaPlanificada[], otra: LineaPlanificada): LineaPlanificada[] =>
   lado === 'debe' ? [...principales, otra] : [otra, ...principales];
@@ -77,7 +52,7 @@ export function partidaDeSalida(salida: SalidaDeCompra): Omit<PartidaPlanificada
   const lado = ladoDeResultados(compra);
   const monto = compra.costoCentavos;
   const aLaTransitoria = [transitoria(lado, monto)];
-  const principales = aSaldosIniciales ? aLaTransitoria : lineasDeGasto(compra, concepto, lado);
+  const principales = aSaldosIniciales ? aLaTransitoria : lineasDeGasto(compra, gastoDelConcepto(concepto), lado);
   return {
     fechaDelHecho: fecha,
     glosa: salida.glosa,
@@ -104,7 +79,8 @@ const historiaDe = (compra: CompraDelCosto) => ({
 
 /**
  * La nota de crédito sin marca aplicada a un activo rebajó el gasto, no la puente: con esta partida deja la puente en
- * cero. Va a lo que la nota abonó; de otro ejercicio, a ajustes; y si la recogió la apertura, a la transitoria.
+ * cero. Va a lo que la nota abonó; de otro ejercicio, según la historia de la línea (la primera vez, todo a ajustes); y si
+ * la recogió la apertura, a la transitoria.
  */
 export function partidaDeNotaSinMarca(
   compra: CompraDelCosto,
@@ -115,11 +91,13 @@ export function partidaDeNotaSinMarca(
     fechaDelHecho: fecha,
     glosa: glosaDe('Nota de crédito aplicada a un activo'),
     origen: origenDeLaClasificacion(clave),
-    lineas: [...lineasDeGasto(compra, compra.conceptoDeCompraId, 'debe'), puente('haber', monto)],
+    lineas: [...lineasDeGasto(compra, gastoDelConcepto(compra.conceptoDeCompraId), 'debe'), puente('haber', monto)],
     segunElOrigen: {
       origen: origenDeLaCompra(compra),
       lado: 'debe',
-      siElOrigenAbono: { ...RECUPERACION_DE_COSTOS, lineas: [{ ...RECUPERACION_DE_COSTOS, debe: monto, haber: 0 }] },
+      siElOrigenAbono: { ...RECUPERACION_DE_COSTOS, lineas: lineasDeGasto(compra, RECUPERACION_DE_COSTOS, 'debe') },
+      // Para la historia es como una compra: carga resultados y sus vueltas los abonan.
+      historia: { ...historiaDe(compra), esNota: false, emisionDeLaFactura: null },
       ejercicioAnterior: [ajustes('debe', monto)],
       recogidoPorLaApertura: [transitoria('debe', monto)],
     },
@@ -183,23 +161,4 @@ export function vueltaDeNotaSinMarca(
       sinPartida: [puente('debe', monto), transitoria('haber', monto)],
     },
   };
-}
-
-/**
- * Las líneas de resultados y de ajustes de una salida de otro ejercicio, según la historia de la línea: los ajustes van
- * siempre de últimos. `concepto` es el del gasto; el IVA no acreditable se separa solo de la parte que va a él.
- */
-export function lineasRepartidas(
-  pedida: HistoriaPedida,
-  reparto: { resultados: number; ajustes: number },
-  concepto: string | null,
-): LineaPlanificada[] {
-  const { montoCentavos, ivaNoAcreditableCentavos, esNota } = pedida;
-  const lado: Lado = esNota ? 'haber' : 'debe';
-  const resultados = Math.abs(reparto.resultados);
-  const iva = Math.round((ivaNoAcreditableCentavos * resultados) / montoCentavos);
-  const enResultados = esNota
-    ? [{ ...RECUPERACION_DE_COSTOS, ...enElLado(lado, resultados) }]
-    : lineasDeGasto({ costoCentavos: resultados, ivaNoAcreditableCentavos: iva }, concepto, lado);
-  return [...enResultados, ajustes(lado, Math.abs(reparto.ajustes))];
 }

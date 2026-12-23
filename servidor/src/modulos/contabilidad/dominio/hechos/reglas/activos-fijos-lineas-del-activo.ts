@@ -1,7 +1,8 @@
 import type { CostoDeEvento } from '../../../../core/contratos/activos-fijos-puente.contratos.js';
 import { VersionNoSoportada } from '../errores-de-hechos.js';
 import type { EventoParaRegla, LineaPlanificada, PartidaPlanificada } from '../plan-de-hecho.js';
-import { contrario, enElLado, partidaDeNotaSinMarca, type Lado } from './activos-fijos-clasificacion.js';
+import { partidaDeNotaSinMarca } from './activos-fijos-clasificacion.js';
+import { contrario, enElLado, type Lado } from './activos-fijos-gasto.js';
 import { lineaDeContrapartida } from './activos-fijos-costos-manuales.js';
 
 /** La versión 2 de los eventos de costos dice de qué compra o de qué procedencia viene cada uno (CT-ORI-g). */

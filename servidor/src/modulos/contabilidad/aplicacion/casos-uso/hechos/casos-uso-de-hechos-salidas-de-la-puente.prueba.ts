@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { EventoRegistrado } from '../../../../core/contratos/core.contratos.js';
+import { armarEscenarioDeHechos, eventoRegistrado, operador } from '../../../pruebas/escenario-de-hechos.soporte.js';
 import {
-  armarEscenarioDeHechos,
-  datosDeFactura,
-  eventoRegistrado,
-  operador,
-} from '../../../pruebas/escenario-de-hechos.soporte.js';
+  compraDeActivo as compraDe,
+  descarte,
+  devolucion,
+  facturaDeActivo as factura,
+} from '../../../pruebas/escenario-de-salidas-de-la-puente.soporte.js';
 
 /** CT-ORI-g: lo que sale de la puente de compras de activos al descartar, devolver o capitalizar. */
 let e: Awaited<ReturnType<typeof armarEscenarioDeHechos>>;
@@ -33,46 +34,6 @@ let numero = 0;
 const avisar = async (...eventos: EventoRegistrado[]) => {
   await e.avisar(...eventos.map((evento) => Object.assign(evento, { numero: ++numero })));
 };
-
-const factura = () => {
-  const datos = datosDeFactura();
-  return eventoRegistrado(
-    'libro-de-compras.documento_registrado',
-    { ...datos, tieneActivoFijo: true, lineas: [{ ...datos.lineas[0]!, id: 'linea-1', esActivoFijo: true }] },
-    3,
-  );
-};
-
-const compra = {
-  documentoId: 'doc-1',
-  lineaId: 'linea-1',
-  conceptoDeCompraId: 'concepto-1',
-  esNotaDeCredito: false,
-  enPuente: true,
-  costoCentavos: 100_000,
-  ivaNoAcreditableCentavos: 0,
-  emisionDeLaFacturaAfectada: null,
-};
-
-const descarte = (cambios: Record<string, unknown> = {}) =>
-  eventoRegistrado('activos-fijos.linea_descartada', {
-    ...compra,
-    empresaId: operador.empresaId,
-    descarteId: 'descarte-1',
-    fecha: '2026-03-20',
-    causa: 'gasto',
-    conceptoDeGastoId: 'concepto-1',
-    descartadaEn: null,
-    ...cambios,
-  });
-
-const devolucion = () =>
-  eventoRegistrado('activos-fijos.linea_devuelta', {
-    ...compra,
-    empresaId: operador.empresaId,
-    descarteId: 'descarte-1',
-    fecha: '2026-03-25',
-  });
 
 /** Lo que queda en cada cuenta (Debe menos Haber) después de todas las partidas automáticas. */
 const saldo = (cuentaId: string) =>
@@ -180,6 +141,8 @@ const capitalizado = (tipoDeRegistro: string, costos: ReturnType<typeof costo>[]
     },
     2,
   );
+
+const compra = compraDe();
 
 const deLaLinea = () =>
   costo({ costoId: 'costo-2', origen: 'linea_de_compra', montoCentavos: 100_000, compra, contrapartida: null });

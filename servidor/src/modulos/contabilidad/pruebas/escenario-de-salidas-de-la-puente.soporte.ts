@@ -59,16 +59,24 @@ const RESULTADOS = {
 } as const;
 
 /** Una factura de activo fijo de Q1,000.00 más IVA (`doc-1`, `linea-1`). */
-export const facturaDeActivo = (fecha = '2026-03-10') => {
+export const facturaDeActivo = (fecha = '2026-03-10', { ivaNoAcreditableCentavos = 0 } = {}) => {
   const datos = datosDeFactura({ fechaEmision: fecha, fechaDeEfecto: fecha, ...periodoDe(fecha) });
-  const lineas = [{ ...datos.lineas[0]!, id: 'linea-1', esActivoFijo: true }];
+  const lineas = [{ ...datos.lineas[0]!, id: 'linea-1', esActivoFijo: true, ivaNoAcreditableCentavos }];
   return eventoRegistrado('libro-de-compras.documento_registrado', { ...datos, tieneActivoFijo: true, lineas }, 3);
 };
 
 const periodoDe = (fecha: string) => ({ periodoDelLibro: `${fecha.slice(0, 7)}-01` });
 
+/** La nota de crédito con marca de activo fijo de Q1,000.00 más IVA sobre `doc-1` (`doc-nc`, `linea-nc`). */
+export const notaMarcada = (fecha: string) => {
+  const evento = notaSinMarca(fecha);
+  const datos = evento.datos as { lineas: object[] };
+  const lineas = [{ ...datos.lineas[0]!, esActivoFijo: true }];
+  return { ...evento, datos: { ...datos, tieneActivoFijo: true, lineas } };
+};
+
 /** La nota de crédito sin marca de Q1,000.00 más IVA sobre `doc-1` (`doc-nc`, `linea-nc`). */
-export const notaSinMarca = (fecha = '2026-03-12', { ivaNoAcreditableCentavos = 0 } = {}) => {
+export const notaSinMarca = (fecha = '2026-03-12', { ivaNoAcreditableCentavos = 0, fechaDeLaFactura = fecha } = {}) => {
   const datos = datosDeFactura({ fechaEmision: fecha, fechaDeEfecto: fecha, ...periodoDe(fecha) });
   const lineas = [{ ...datos.lineas[0]!, id: 'linea-nc', ivaNoAcreditableCentavos }];
   return eventoRegistrado(
@@ -78,7 +86,7 @@ export const notaSinMarca = (fecha = '2026-03-12', { ivaNoAcreditableCentavos = 
       documentoId: 'doc-nc',
       tipo: 'nota_de_credito',
       documentoAfectadoId: 'doc-1',
-      documentoAfectado: { fechaDeEfecto: fecha },
+      documentoAfectado: { fechaDeEfecto: fechaDeLaFactura },
       lineas,
     },
     3,
@@ -93,7 +101,7 @@ export const compraDeLaNota = (cambios: Record<string, unknown> = {}) => ({
   enPuente: false,
   costoCentavos: 100_000,
   ivaNoAcreditableCentavos: 0,
-  emisionDeLaFacturaAfectada: '2026-03-10',
+  emisionDeLaFacturaAfectada: '2026-03-10' as string | null,
   ...cambios,
 });
 
@@ -152,3 +160,72 @@ export function notaQuitada(datos: CostoDeNota): EventoRegistrado {
     2,
   );
 }
+
+/** La compra entera de `doc-1`, como va en un descarte o en un costo. */
+export const compraDeActivo = (cambios: Record<string, unknown> = {}) => ({
+  documentoId: 'doc-1',
+  lineaId: 'linea-1',
+  conceptoDeCompraId: 'concepto-1',
+  esNotaDeCredito: false,
+  enPuente: true,
+  costoCentavos: 100_000,
+  ivaNoAcreditableCentavos: 0,
+  emisionDeLaFacturaAfectada: null as string | null,
+  ...cambios,
+});
+
+export const descarte = (cambios: Record<string, unknown> = {}) =>
+  eventoRegistrado('activos-fijos.linea_descartada', {
+    ...compraDeActivo(),
+    empresaId: operador.empresaId,
+    descarteId: 'descarte-1',
+    fecha: '2026-03-20',
+    causa: 'gasto',
+    conceptoDeGastoId: 'concepto-1',
+    descartadaEn: null,
+    ...cambios,
+  });
+
+export const devolucion = (cambios: Record<string, unknown> = {}) =>
+  eventoRegistrado('activos-fijos.linea_devuelta', {
+    ...compraDeActivo(),
+    empresaId: operador.empresaId,
+    descarteId: 'descarte-1',
+    fecha: '2026-03-25',
+    ...cambios,
+  });
+
+interface CostoDeControl {
+  clave: string;
+  fecha: string;
+  compra?: ReturnType<typeof compraDeActivo>;
+}
+
+const costoDeControl = ({ clave, compra = compraDeActivo() }: CostoDeControl) => ({
+  ...costoDeLaNota({ clave, fecha: '', compra }),
+  claseDeCosto: 'adquisicion',
+  montoCentavos: compra.costoCentavos,
+  conceptoDeGastoId: 'concepto-1',
+});
+
+const deControl = { ...delActivo, tipoDeRegistro: 'bien_de_control', enConstruccion: false, esReclasificacion: false };
+
+/** Parte (o todo) de una línea llevada a un bien de control. */
+export const aControl = (datos: CostoDeControl) =>
+  eventoRegistrado(
+    'activos-fijos.activo_capitalizado',
+    { ...deControl, fecha: datos.fecha, costos: [costoDeControl(datos)] },
+    2,
+  );
+
+export const controlAnulado = (datos: CostoDeControl) =>
+  eventoRegistrado(
+    'activos-fijos.costo_anulado',
+    {
+      ...deControl,
+      ...costoDeControl(datos),
+      fecha: datos.fecha,
+      salida: { evento: 'activos-fijos.activo_capitalizado', llave: 'activoId', valor: 'activo-1' },
+    },
+    2,
+  );
