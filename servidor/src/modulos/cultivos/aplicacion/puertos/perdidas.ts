@@ -7,6 +7,8 @@ export interface RepositorioDePerdidas {
   buscarBloqueando(id: PerdidaId): Promise<Perdida | null>;
   /** Guarda la pérdida y sus parcelas. */
   agregar(perdida: Perdida): Promise<void>;
+  /** Guarda el acta y el soporte que documenta. */
+  guardarActa(perdida: Perdida): Promise<void>;
   /** Guarda la anulación (lo único que cambia de una pérdida registrada). */
   guardarAnulacion(perdida: Perdida): Promise<void>;
 }

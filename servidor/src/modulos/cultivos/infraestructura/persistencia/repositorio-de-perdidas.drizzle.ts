@@ -17,6 +17,14 @@ export class RepositorioDePerdidasDrizzle implements RepositorioDePerdidas {
     return mapeadorDePerdida.aEntidad(fila, parcelas);
   }
 
+  async guardarActa(perdida: Perdida): Promise<void> {
+    const { id, acta, soporte, referenciaDelSoporte } = perdida.instantanea();
+    await transaccionEnCurso()
+      .update(perdidas)
+      .set({ archivoId: acta?.archivoId, archivoSha256: acta?.sha256, soporte, referenciaDelSoporte })
+      .where(eq(perdidas.id, id.valor));
+  }
+
   async agregar(perdida: Perdida): Promise<void> {
     const bd = transaccionEnCurso();
     await bd.insert(perdidas).values(mapeadorDePerdida.aFila(perdida));

@@ -16,6 +16,7 @@ import {
   type ContextoDePerdida,
   type EdicionDePerdida,
 } from './edicion-de-perdida';
+import { usarActaDePerdida } from './usar-acta-de-perdida';
 
 /** El ciclo con que se abre la pantalla: el de la dirección (`?cicloId=`), por ejemplo desde la ficha del ciclo. */
 function cicloDeLaDireccion(): string | null {
@@ -54,7 +55,9 @@ function usarGuardado(edicion: { value: EdicionDePerdida }, contexto: { value: C
     edicion.value = { ...perdidaNueva(edicion.value.fecha, edicion.value), causa: null };
     registrada.value = null;
   };
-  return { registrada, enviando, errores, guardar, otra };
+  /** El acta o la foto se sube como segundo paso, sobre la pérdida recién guardada. */
+  const acta = usarActaDePerdida((perdida) => (registrada.value = perdida));
+  return { registrada, enviando, errores, guardar, otra, acta };
 }
 
 /**

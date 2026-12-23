@@ -7,7 +7,7 @@ export type SoporteDePerdida = 'acta_notarial' | 'acta_de_la_sat' | 'denuncia' |
 
 /** Una recomendación del servidor que no impide guardar la pérdida. */
 export interface AvisoDePerdida {
-  codigo: 'perdida_sin_acta';
+  codigo: 'perdida_sin_acta' | 'soporte_de_ejercicio_anterior';
   mensaje: string;
 }
 
@@ -36,6 +36,8 @@ export interface Perdida {
   referenciaDelSoporte: string | null;
   estado: 'vigente' | 'anulada';
   motivoDeAnulacion: string | null;
+  /** Tiene escaneada el acta u otro documento del soporte. */
+  tieneActa: boolean;
   parcelas: ParcelaAfectada[];
   avisos: AvisoDePerdida[];
 }
@@ -51,6 +53,12 @@ export interface DatosDePerdida {
   monto: string | null;
   soporte: SoporteDePerdida;
   referenciaDelSoporte: string | null;
+}
+
+/** Lo que documenta el archivo que se sube; lo que no viaja se queda como estaba. */
+export interface DeclaracionDeActa {
+  soporte?: Exclude<SoporteDePerdida, 'ninguno'>;
+  referencia?: string;
 }
 
 /** Los filtros de la lista; solo viaja lo que tiene valor. */
@@ -82,6 +90,21 @@ export class ApiPerdidas {
 
   anular(id: string, motivo: string) {
     return this.http.crear<Perdida>(`${RUTA}/${id}/anular`, { motivo });
+  }
+
+  /** El primer documento (PDF o foto) de una pérdida, sin cambiar lo que ya se contabilizó (`perdidas.crear`). */
+  adjuntarPrimeraActa(id: string, archivo: File, declaracion: DeclaracionDeActa = {}) {
+    return this.http.subir<Perdida>(`${RUTA}/${id}/acta`, archivo, { ...declaracion });
+  }
+
+  /** Declara el acta después o reemplaza el documento; el anterior se conserva (`perdidas.anular`). */
+  subirActa(id: string, archivo: File, declaracion: DeclaracionDeActa = {}) {
+    return this.http.subir<Perdida>(`${RUTA}/${id}/acta-posterior`, archivo, { ...declaracion });
+  }
+
+  /** Desde donde se abre el acta en otra pestaña. */
+  direccionDelActa(id: string): string {
+    return `/api${RUTA}/${id}/acta`;
   }
 }
 

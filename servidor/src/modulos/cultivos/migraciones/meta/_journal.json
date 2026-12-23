@@ -498,6 +498,20 @@
       "when": 1798054219992,
       "tag": "0070_cc3_unidad_sugerida",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1798059815748,
+      "tag": "0071_cu_ar_acta_de_la_perdida",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1798059816748,
+      "tag": "0072_cu_ar_archivo_de_la_perdida",
+      "breakpoints": true
     }
   ]
 }

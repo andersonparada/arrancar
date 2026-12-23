@@ -30,7 +30,8 @@ export class AnularPerdida {
       const perdida = await repositorio.buscarBloqueando(Identificador.desde(perdidaId));
       if (!perdida) throw new RecursoNoEncontrado('La pérdida');
       const ciclo = await cicloAbiertoParaPerder(ciclos, perdida.instantanea().cicloId);
-      const anterior = await consultas.obtener(perdidaId);
+      const { acta } = perdida.instantanea();
+      const anterior = { ...(await consultas.obtener(perdidaId)), ...acta };
       const fecha = await reloj.hoy(operador);
       perdida.anular({ fecha, motivo });
       await repositorio.guardarAnulacion(perdida);

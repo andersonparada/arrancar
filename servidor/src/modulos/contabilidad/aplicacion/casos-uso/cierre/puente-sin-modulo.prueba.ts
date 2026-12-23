@@ -32,7 +32,7 @@ describe('el puente que ningún módulo informó', () => {
   });
 });
 
-describe('los faltantes de un año anterior que recibieron su soporte', () => {
+describe('los faltantes y pérdidas de un año anterior que recibieron su soporte', () => {
   it('se recuerdan en el cierre como aviso aparte', () => {
     expect(hallazgoDeSoportesAntiguos(0)).toEqual([]);
     expect(hallazgoDeSoportesAntiguos(1)).toEqual([
@@ -40,7 +40,8 @@ describe('los faltantes de un año anterior que recibieron su soporte', () => {
         codigo: 'soportes_de_ejercicio_anterior',
         nivel: 'aviso',
         mensaje:
-          '1 faltante de un año anterior recibió su soporte: revise con su contador si rectifica la declaración de ese año.',
+          '1 faltante o pérdida de un año anterior recibió su soporte: revise con su contador si cambia lo deducible ' +
+          'de ese año y si debe rectificar la declaración',
       },
     ]);
   });

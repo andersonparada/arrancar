@@ -1,8 +1,11 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EstadoDeHecho } from '../../../dominio/hechos/estado-de-hecho.js';
 import { AltaPorContabilizar } from '../../../dominio/hechos/errores-de-hechos.js';
+import { cargadoPorElOrigen, lineasDesdeElOrigen } from '../../../dominio/hechos/haber-del-origen.js';
 import type { ContextoDeReglas, EventoParaRegla, PartidaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
+import { ArmadorDeLineas } from './armador-de-lineas.js';
 import type { BuscadorDeAltaPendiente } from './buscador-de-alta-pendiente.js';
+import type { HechoQueDepende } from './buscador-del-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { GeneradorDePartida } from './generador-de-partida.js';
 import { ResolutorDelOrigen } from './resolutor-del-origen.js';
@@ -42,13 +45,34 @@ export class PartidasDelHecho {
   ): Promise<ResultadoDelHecho> {
     const { evento, partidas, contexto } = datos;
     const planes: PartidaPlanificada[] = [];
-    for (const plan of partidas)
-      planes.push(await this.conLaCajaDelOrigen(await this.resolutor.completar(plan, { evento, contexto })));
+    for (const plan of partidas) planes.push(await this.completar(plan, { evento, contexto }));
     const hechas = await this.generador.generar(operador, { eventoId: evento.id, planes });
     for (const [indice, plan] of planes.entries())
       await this.despuesDeGenerar(plan, { ...datos, hecha: hechas[indice]! });
     const motivo = planes.map((plan) => plan.motivoSinPartida).find(Boolean);
     return { estado: hechas.includes(true) ? 'contabilizado' : 'sin_partida', motivo };
+  }
+
+  /** Lo que la partida toma de lo ya contabilizado. */
+  private async completar(plan: PartidaPlanificada, hecho: HechoQueDepende): Promise<PartidaPlanificada> {
+    const resuelta = await this.resolutor.completar(plan, hecho);
+    return this.conElHaberDelOrigen(await this.conLaCajaDelOrigen(resuelta));
+  }
+
+  /** Sin partidas vigentes queda como está: el generador la descarta. */
+  private async conElHaberDelOrigen(plan: PartidaPlanificada): Promise<PartidaPlanificada> {
+    const { haberDelOrigen, origen, lineas } = plan;
+    if (!haberDelOrigen) return plan;
+    const { origenes, enlaces, proveedores } = this.dependencias;
+    const vigentes = await origenes.vigentesDe(origen);
+    if (vigentes.length === 0) return plan;
+    const cargos = cargadoPorElOrigen(
+      vigentes.flatMap((partida) => partida.lineas),
+      haberDelOrigen.marca,
+    );
+    const armador = new ArmadorDeLineas(enlaces, proveedores);
+    const destino = await armador.cuentaDeLinea(lineas.find(({ debe }) => debe > 0)!);
+    return { ...plan, lineas: lineasDesdeElOrigen(lineas, { cargos, destino }) };
   }
 
   /** La línea de caja del Haber lleva la cuenta que abonó el origen indicado, si tiene partida vigente. */

@@ -5,10 +5,11 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { loPerdido, numeroDePerdida } from '../../composables/perdidas/detalles-de-perdida';
 import type { Perdida } from '../../servicios/perdidas.api';
+import AccionesDelActa from './AccionesDelActa.vue';
 
 /** Lo que se ve al guardar: el número, lo que se dio de baja, los avisos del servidor y qué hacer ahora. */
 defineProps<{ perdida: Perdida }>();
-const emit = defineEmits<{ otra: []; irALaLista: []; volverACampo: [] }>();
+const emit = defineEmits<{ otra: []; irALaLista: []; volverACampo: []; adjuntar: [] }>();
 const encabezado = ref<HTMLElement | null>(null);
 
 /** El foco pasa al aviso para que el lector de pantalla lo lea y el teclado siga desde ahí. */
@@ -39,6 +40,9 @@ onMounted(() => encabezado.value?.focus());
         {{ aviso.mensaje }}
       </li>
     </ul>
+    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Acta o foto de la pérdida">
+      <AccionesDelActa :perdida="perdida" @adjuntar="emit('adjuntar')" />
+    </div>
     <div class="flex flex-wrap gap-2">
       <BotonBase :icono="Copy" @click="emit('otra')">Registrar otra</BotonBase>
       <BotonBase variante="secundario" :icono="Tractor" @click="emit('volverACampo')">Volver a Campo</BotonBase>

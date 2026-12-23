@@ -4425,8 +4425,12 @@ revisar, guardar el archivo, confirmar con candado del ajuste.
 2. Se permite con el mes de Inventarios cerrado: no mueve kardex. La fecha es hoy.
 3. Guarda el soporte, `con_soporte = true` y `soporte_completado_el`; audita `corregir` en `inventarios.ajustes` con la línea como estaba.
 4. `costoCentavos` = costo **actual** del movimiento menos lo corregido por errores de registro vigentes. Si es 0, guarda sin publicar.
-**Regla:** Debe `faltantes_de_inventario` `con_soporte` / Haber `sin_soporte` (con su alternativa). `accesoria`, origen el documento del ajuste,
-`soloSiCambiaDeCuenta`, `soloConPartidaVigente`. Los recálculos siguientes ya leen `conSoporte = true` de la función.
+**Regla:** Debe la cuenta que hoy tiene `faltantes_de_inventario` `con_soporte` / Haber **la cuenta que cargó** la partida
+vigente del faltante, no la que hoy tiene `sin_soporte` (CU-AR, 2026-12-23; `haberDelOrigen`): se suman las líneas
+«Faltante sin soporte» del documento, así un ajuste que mezcla faltantes con y sin soporte no confunde sus líneas; si un
+recálculo repartió el costo entre cuentas, se abona a cada una lo que recibió, sin pasar de su saldo. Si es la misma
+cuenta del Debe no hay partida; si la original está inactiva, el hecho queda con error visible. `accesoria`, origen el
+documento del ajuste, `soloConPartidaVigente`. Los recálculos siguientes ya leen `conSoporte = true` de la función.
 - **Faltante de un ejercicio anterior:** no hay partida (`sin_partida`) y el hecho lleva `aviso_codigo = soporte_de_ejercicio_anterior`. El
   gasto ya cerró: el contador decide si rectifica (B-P4).
 - La parte de un flete o de una rebaja que fue a `sin_soporte` se queda ahí: es conservador con un flete, pero no con
@@ -4587,7 +4591,7 @@ Van primero a `contador-guatemala` y luego a `representante-del-usuario`. El dis
    - Una prueba asegura que reprocesar el hecho no lo contabiliza por segunda vez.
 6. **B-P4. Soporte que llega en otro ejercicio.**
    - Se compara con `fechaDelFaltante`, y se anota como excepción deliberada a la fecha de efecto que usan otras reglas.
-   - **Cambio antes de unir:** el cierre cuenta también `soporte_de_ejercicio_anterior`, en un hallazgo aparte, nivel `aviso`, por `fecha_del_hecho`: «{n} faltantes de un año anterior recibieron su soporte: revise con su contador si rectifica la declaración de ese año». La respuesta de completar el soporte también lo informa.
+   - **Cambio antes de unir:** el cierre cuenta también `soporte_de_ejercicio_anterior`, en un hallazgo aparte, nivel `aviso`, por `fecha_del_hecho`: «{n} faltantes o pérdidas de un año anterior recibieron su soporte: revise con su contador si cambia lo deducible de ese año y si debe rectificar la declaración» (texto de CU-AR, 2026-12-23; antes hablaba solo de faltantes). La respuesta de completar el soporte también lo informa.
    - La parte de un flete o de una rebaja que ya fue a `sin_soporte` se queda ahí. Se corrige el motivo en §CT-INV-b.9: es conservador con un flete, pero no con una rebaja. La utilidad no cambia, y el contador reclasifica si el monto importa.
    - Ayuda (CT-INV-bc): «Un acta hecha después puede no servir para el ISR. Consulte a su contador». «Con soporte» nunca se muestra como «deducible».
    - Mejora posterior, no frena: guardar la fecha del soporte.

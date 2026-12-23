@@ -55,6 +55,11 @@ export interface PartidaPlanificada {
   accesoria?: boolean;
   /** El Haber por rol de caja usa la cuenta que abonó la partida vigente de ese origen; sin ella, la del enlace. */
   cajaDelOrigen?: OrigenDePartida;
+  /**
+   * Reclasificación cuyo Haber usa las cuentas que cargaron las líneas con esta marca (su descripción) en las partidas
+   * vigentes del propio origen (`lineasDesdeElOrigen`).
+   */
+  haberDelOrigen?: { marca: string };
   /** El Haber depende de dónde quedó contabilizado el documento de origen (costo asignado a Cultivos): lo decide el procesador. */
   segunElOrigen?: DependenciaDelOrigen;
   /** Lo pone quien completa la partida según el origen. */
