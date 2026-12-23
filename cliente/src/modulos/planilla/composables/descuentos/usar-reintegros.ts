@@ -15,6 +15,7 @@ import {
   reintegroCerrado,
   reintegroNuevo,
   resumenDelReintegro,
+  sePuedePasarAlFiniquito,
   type EdicionDeReintegro,
 } from './reintegro-de-descuento';
 import { usarAnulacionDeAbono } from './usar-anulacion-de-abono';
@@ -94,7 +95,7 @@ function usarAnulacion(
     },
     alTerminar: async (respuesta) => {
       mostrarAdvertencias(avisos, respuesta?.advertencias);
-      await alTerminar(exitoAlAnularReintegro(estado));
+      await alTerminar(exitoAlAnularReintegro(estado, sePuedePasarAlFiniquito(edicion.value)));
     },
   });
 }

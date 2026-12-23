@@ -16,8 +16,9 @@ export class FiniquitoConReintegroPorPagar extends ReglaDeNegocioInfringida {
   constructor(nombres: readonly string[] = []) {
     const persona = nombres.length === 0 ? 'una persona de este finiquito' : nombres.join(' y ');
     super(
-      `La empresa le debe un reintegro a ${persona}. Páguelo o páselo a este finiquito. Si no puede hoy, vuelva a ` +
-        'calcular: esa persona quedará para otro finiquito. Anúlelo solo si se registró por error',
+      `La empresa le debe un reintegro a ${persona}. Páguelo, o páselo a este finiquito: anúlelo y regístrelo ` +
+        'enseguida con "Devolverlo con el finiquito". Después vuelva a calcular. Si hoy no puede, vuelva a calcular ' +
+        'igual: esa persona quedará para otro finiquito',
     );
   }
 }

@@ -23,8 +23,8 @@ export interface DatosParaCorregir {
 }
 
 export interface EstadoDeLaPersona {
-  /** Ya no tiene relación laboral abierta: el reintegro se puede devolver con el finiquito. */
-  relacionTerminada?: boolean;
+  /** Su reintegro se puede devolver con el finiquito (§37.31, 4): sin relación abierta, o una terminada sin finiquito. */
+  seDevuelveConElFiniquito?: boolean;
   /** Su efectivo está asignado a un retiro y sin entregar. */
   entregaPendiente?: boolean;
 }

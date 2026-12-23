@@ -17,7 +17,7 @@ import { NATURALEZA_DE_CLASE, type ClaseDeDescuento } from '../../dominio/datos-
 import type { UbicacionDeDescuento } from '../../dominio/descuento-programado.js';
 import { sumasDeAbonosPorDescuento } from './abonos-de-descuentos.drizzle.js';
 import { diasDeRegistroDeLaEntrega, publicoSuSalida } from './correccion-de-anticipos.drizzle.js';
-import { condonados, entregasVigentes, sinRelacionAbierta } from './anexos-de-descuentos.drizzle.js';
+import { condonados, entregasVigentes, seDevuelvenConElFiniquito } from './anexos-de-descuentos.drizzle.js';
 import { conceptos } from './conceptos.tablas.js';
 import { mapeadorDeDescuento } from './descuento.mapeador.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
@@ -66,7 +66,6 @@ async function aDtos(filas: readonly Fila[]): Promise<DescuentoDto[]> {
   const nombres = await nombresDeBeneficiarios(filas);
   const dias = await diasDeRegistroDeLaEntrega(filas);
   const conCondonacion = await condonados(ids);
-  const sinRelacion = await sinRelacionAbierta([...new Set(filas.map((fila) => fila.trabajadorId))]);
   return filas.map((fila) => {
     const entrega = entregas.get(fila.id);
     return {
@@ -76,7 +75,6 @@ async function aDtos(filas: readonly Fila[]): Promise<DescuentoDto[]> {
       beneficiario: beneficiarioDe(fila, nombres),
       diaDeRegistroDeLaEntrega: dias.get(fila.id) ?? null,
       condonado: conCondonacion.has(fila.id),
-      relacionTerminada: sinRelacion.has(fila.trabajadorId),
     };
   });
 }
@@ -84,6 +82,7 @@ async function aDtos(filas: readonly Fila[]): Promise<DescuentoDto[]> {
 export class ConsultasDeDescuentosDrizzle implements ConsultasDeDescuentos {
   documentosRepetidos = documentosRepetidos;
   publicoSuSalida = publicoSuSalida;
+  seDevuelvenConElFiniquito = seDevuelvenConElFiniquito;
 
   async listar(filtro: FiltroDeDescuentos): Promise<DescuentoDto[]> {
     const filas = await transaccionEnCurso()

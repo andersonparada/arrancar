@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Descuento } from '../../servicios/descuentos.tipos';
 import {
   avisoAlAnularReintegro,
+  comoSePagaSinBancos,
+  sePuedePasarAlFiniquito,
   datosDelReintegro,
   erroresDeReintegro,
   exitoAlAnularReintegro,
@@ -89,7 +91,7 @@ describe('cuando Bancos pide aprobación', () => {
 
 describe('con la relación terminada', () => {
   const terminado = {
-    ...reintegroNuevo({ descuento: descuento({ relacionTerminada: true }), persona: 'Ana', porBancos: true }),
+    ...reintegroNuevo({ descuento: descuento({ seDevuelveConElFiniquito: true }), persona: 'Ana', porBancos: true }),
     monto: '10',
     motivo: 'Se cobró dos veces',
   };
@@ -109,6 +111,25 @@ describe('con la relación terminada', () => {
       conLaPlanilla: true,
     });
     expect(resumenDelReintegro(elegido)).toContain('finiquito');
+  });
+
+  it('sin Bancos la ventana y el resumen dicen finiquito o complementaria, no la siguiente planilla', () => {
+    const sinBancos = { ...terminado, porBancos: false };
+    expect(comoSePagaSinBancos(sinBancos)).toContain('en el finiquito o en una planilla complementaria');
+    expect(resumenDelReintegro(sinBancos)).toContain('en el finiquito o en una planilla complementaria');
+    expect(resumenDelReintegro(sinBancos)).not.toContain('siguiente planilla');
+    expect(comoSePagaSinBancos(nuevo())).toContain('siguiente planilla');
+  });
+
+  it('antes y después de anular uno por pagar explica el camino completo', () => {
+    expect(sePuedePasarAlFiniquito(terminado)).toBe(true);
+    expect(sePuedePasarAlFiniquito({ ...terminado, porBancos: false })).toBe(false);
+    expect(avisoAlAnularReintegro('por_pagar', true)).toBe(
+      'Este reintegro todavía no se paga. Si se le debe a la persona, páguelo; o, para devolverlo con el finiquito, anúlelo y regístrelo enseguida con "Devolverlo con el finiquito". Si solo lo anula, la persona se queda sin ese dinero. Anúlelo sin registrarlo de nuevo solo si fue un error',
+    );
+    expect(exitoAlAnularReintegro('por_pagar', true)).toBe(
+      'Reintegro anulado. No se había pagado: no se movió dinero ni cambió el saldo. Si se le debe a la persona, regístrelo ahora con "Devolverlo con el finiquito"',
+    );
   });
 });
 

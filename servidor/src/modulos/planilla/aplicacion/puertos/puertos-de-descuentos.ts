@@ -127,6 +127,8 @@ export interface ConceptoElegible {
 }
 
 export interface ConsultasDeDescuentos {
+  /** De cuáles se puede devolver un reintegro con el finiquito; `liquidaAqui`: `planilla.finiquito.habilitado`. */
+  seDevuelvenConElFiniquito(ids: string[], liquidaAqui: boolean): Promise<Set<string>>;
   /** Cuántos descuentos no anulados repiten el documento y los nombres de las personas que el usuario alcanza a ver. */
   documentosRepetidos(documento: DocumentoBuscado): Promise<{ total: number; visibles: string[] }>;
   listar(filtro: FiltroDeDescuentos): Promise<DescuentoDto[]>;

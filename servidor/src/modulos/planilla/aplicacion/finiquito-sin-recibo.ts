@@ -14,7 +14,9 @@ const salarios = (nombre: string) =>
 
 /** Sin monto ni clase; a quien no ve embargos se le agrega siempre la misma frase, para no revelar que lo es. */
 function reintegro(nombre: string, verEmbargos: boolean): string {
-  const texto = `${nombre} quedó fuera de este finiquito: la empresa le debe un reintegro. Páguelo o páselo al finiquito y vuelva a calcular`;
+  const texto =
+    `${nombre} quedó fuera de este finiquito: la empresa le debe un reintegro. Páguelo y vuelva a calcular; o, para ` +
+    'pagarlo en este finiquito, anúlelo, regístrelo enseguida con "Devolverlo con el finiquito" y vuelva a calcular';
   return verEmbargos ? texto : `${texto}. Si no lo encuentra en sus descuentos, pídalo a quien administra la planilla`;
 }
 

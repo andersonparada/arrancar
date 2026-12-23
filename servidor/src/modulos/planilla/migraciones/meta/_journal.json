@@ -659,6 +659,13 @@
       "when": 1797999113561,
       "tag": "0093_pl_8g_fecha_de_anulacion_obligatoria",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1798014323084,
+      "tag": "0094_pl_8g_devolver_con_el_finiquito",
+      "breakpoints": true
     }
   ]
 }

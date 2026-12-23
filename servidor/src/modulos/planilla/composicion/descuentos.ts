@@ -1,6 +1,5 @@
 import { PoliticasDePagosEnConfiguracion } from '../infraestructura/politicas-de-pagos-en-configuracion.js';
 import { lectorDeCifras } from './cifras.js';
-import { LectorDeRelacionDeLaPersonaDrizzle } from '../infraestructura/persistencia/lector-de-relacion-de-la-persona.drizzle.js';
 import { PagarReintegro } from '../aplicacion/casos-uso/abonos/pagar-reintegro.js';
 import type { Reloj } from '../../core/compartido/aplicacion/reloj.js';
 export { permisosDeDescuentos } from '../permisos-de-descuentos.js';
@@ -17,7 +16,6 @@ import { RegistrarAbono } from '../aplicacion/casos-uso/abonos/registrar-abono.j
 import { AnularDescuento } from '../aplicacion/casos-uso/descuentos/anular-descuento.js';
 import { InicioContableEnMediador } from '../infraestructura/inicio-contable-en-mediador.js';
 import { CrearDescuento } from '../aplicacion/casos-uso/descuentos/crear-descuento.js';
-import type { DependenciasDeDescuentos } from '../aplicacion/casos-uso/descuentos/dependencias-de-descuentos.js';
 import { ListarDescuentosParaExcel } from '../aplicacion/casos-uso/descuentos/listar-descuentos-para-excel.js';
 import { EditarDescuento } from '../aplicacion/casos-uso/descuentos/editar-descuento.js';
 import {
@@ -51,6 +49,7 @@ import { RepositorioDeEntregasDrizzle } from '../infraestructura/persistencia/re
 import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/repositorio-de-descuentos.drizzle.js';
 
 type ConBancos = ReturnType<typeof dependenciasDeDescuentos>['conBancos'];
+type Comunes = ReturnType<typeof dependenciasDeDescuentos>['comunes'];
 
 /** Las novedades que Planilla pone al condonar o reintegrar. */
 function novedadesDeDescuentos(reloj: Reloj) {
@@ -70,13 +69,13 @@ function dependenciasDeDescuentos() {
     auditoria: compartidas.auditoria,
     descuentos: new RepositorioDeDescuentosDrizzle(),
     consultas: new ConsultasDeDescuentosDrizzle(),
+    finiquito: new PoliticaDeTrabajadoresEnConfiguracion(),
   };
   const conBancos = {
     ...comunes,
     condonaciones: new RepositorioDeCondonacionesDrizzle(),
     entregas: new RepositorioDeEntregasDrizzle(),
     novedadesDeDescuentos: novedadesDeDescuentos(compartidas.reloj),
-    relacionDeLaPersona: new LectorDeRelacionDeLaPersonaDrizzle(),
     bancarizacion: new PoliticasDePagosEnConfiguracion(lectorDeCifras),
     bancos: new OrdenesABancosEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
     reloj: compartidas.reloj,
@@ -99,7 +98,7 @@ export function rutasDeDescuentosComponidas(): FastifyPluginAsyncZod {
   };
 }
 
-function rutasDeLosDescuentos(comunes: DependenciasDeDescuentos, conBancos: ConBancos) {
+function rutasDeLosDescuentos(comunes: Comunes, conBancos: ConBancos) {
   const { eventos, politicas, reloj, inicioContable } = conBancos;
   const crear = new CrearDescuento({ ...comunes, eventos, politicas, reloj, inicioContable });
   const listar = new ListarDescuentosParaExcel({
@@ -126,7 +125,7 @@ function controladorDeAbonos(conBancos: ConBancos) {
   });
 }
 
-function controladorDeDescuentos(comunes: DependenciasDeDescuentos, conBancos: ConBancos, crear: CrearDescuento) {
+function controladorDeDescuentos(comunes: Comunes, conBancos: ConBancos, crear: CrearDescuento) {
   const registrar = new RegistrarAnticipo({ ...conBancos, operaciones: new RegistroDeOperacionesDrizzle() });
   return new DescuentosControlador({
     listar: new ListarDescuentos(comunes),

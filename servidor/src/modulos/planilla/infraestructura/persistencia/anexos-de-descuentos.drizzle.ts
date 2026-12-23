@@ -1,8 +1,7 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { condonaciones } from './condonaciones.tablas.js';
 import { entregasDeAnticipos } from './entregas-de-anticipos.tablas.js';
-import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 
 /** La entrega vigente del efectivo de cada anticipo: quién la marcó o, sin marcar, que sigue pendiente. */
 export async function entregasVigentes(ids: string[]): Promise<Map<string, { entregadoPor: string | null }>> {
@@ -24,13 +23,15 @@ export async function condonados(ids: string[]): Promise<Set<string>> {
   return new Set(filas.map(({ id }) => id));
 }
 
-/** Las personas con alguna relación terminada y ninguna abierta. */
-export async function sinRelacionAbierta(personas: string[]): Promise<Set<string>> {
-  if (personas.length === 0) return new Set();
-  const filas = await transaccionEnCurso()
-    .select({ id: relacionesLaborales.trabajadorId, fin: relacionesLaborales.fechaDeFin })
-    .from(relacionesLaborales)
-    .where(inArray(relacionesLaborales.trabajadorId, personas));
-  const abiertas = new Set(filas.filter(({ fin }) => fin === null).map(({ id }) => id));
-  return new Set(filas.map(({ id }) => id).filter((id) => !abiertas.has(id)));
+/** De cuáles se puede devolver un reintegro con el finiquito (§37.31, 4). */
+export async function seDevuelvenConElFiniquito(ids: string[], liquidaAqui: boolean): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const lista = sql.join(
+    ids.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  );
+  const { rows } = await transaccionEnCurso().execute<{ id: string }>(
+    sql`select planilla.descuentos_que_se_devuelven_con_el_finiquito(array[${lista}]::uuid[], ${liquidaAqui}) as id`,
+  );
+  return new Set(rows.map(({ id }) => id));
 }

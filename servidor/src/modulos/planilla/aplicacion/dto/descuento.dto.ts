@@ -102,8 +102,8 @@ export interface DescuentoDto {
   corregidoEnDescuentoId?: string | null;
   /** Tiene una condonación vigente. */
   condonado?: boolean;
-  /** La persona ya no tiene relación laboral abierta: su reintegro puede ir en el finiquito. */
-  relacionTerminada?: boolean;
+  /** Su reintegro se puede devolver con el finiquito (§37.31, 4). */
+  seDevuelveConElFiniquito?: boolean;
 }
 
 /** Lo que se escribe de un descuento; el dinero va como texto y el concepto, si falta, es el de sistema de la clase. */

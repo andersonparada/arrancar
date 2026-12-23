@@ -6,6 +6,7 @@ import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opcio
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
   avisoAlAnularReintegro,
+  sePuedePasarAlFiniquito,
   sePuedeReintegrar,
   textoDelReintegro,
   type PermisosDeReintegros,
@@ -27,9 +28,10 @@ const { edicion, reintegros, cargando, registro, anulacion, anulando, motivoDeAn
 const { pago, puedePagar } = props.pantalla;
 
 const descuento = computed(() => edicion.value.descuento);
-const avisoDeAnulacion = computed(() =>
-  avisoAlAnularReintegro(reintegros.value.find(({ id }) => id === anulando.value)?.estado),
-);
+const avisoDeAnulacion = computed(() => {
+  const estado = reintegros.value.find(({ id }) => id === anulando.value)?.estado;
+  return avisoAlAnularReintegro(estado, sePuedePasarAlFiniquito(edicion.value));
+});
 const puede = computed(() => (descuento.value ? sePuedeReintegrar(descuento.value, props.permisos) : false));
 </script>
 

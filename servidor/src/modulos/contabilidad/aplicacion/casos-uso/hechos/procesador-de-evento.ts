@@ -192,8 +192,8 @@ export class ProcesadorDeEvento {
     },
   ): Promise<EstadoDeHecho> {
     const { evento, plan, contexto, causa, deshechas } = datos;
-    const cancelado = { plan: plan.cancelacion, contexto, deshechas };
-    const partida = await partidaPorLaApertura(this.dependencias.pendientes, cancelado);
+    const cancelado = { plan: plan.cancelacion, contexto, deshechas, nombre: evento.nombre };
+    const partida = await partidaPorLaApertura(this.dependencias, cancelado);
     if (partida) return this.partidas.generar(operador, { evento, plan: partida, contexto });
     // La corrección quedó antes del inicio y sin partida nueva: el origen ya no tiene partida y sus costos cambian de Haber.
     if (datos.origenCorregido)

@@ -112,12 +112,28 @@ function errorDelMonto(edicion: EdicionDeReintegro): string | null {
     : null;
 }
 
-/** Con la relación terminada, «con el finiquito» no necesita forma de pago ni que Bancos pida aprobación (§37.29, 3). */
-export const vaEnElFiniquito = ({ conLaPlanilla, descuento }: EdicionDeReintegro): boolean =>
-  conLaPlanilla && descuento?.relacionTerminada === true;
+const seDevuelveConElFiniquito = ({ descuento }: EdicionDeReintegro): boolean =>
+  descuento?.seDevuelveConElFiniquito === true;
 
-export const ofreceConLaPlanilla = ({ pideAprobacion, descuento }: EdicionDeReintegro): boolean =>
-  pideAprobacion || descuento?.relacionTerminada === true;
+/** Elegido por Bancos, «con el finiquito» no necesita forma de pago ni que Bancos pida aprobación (§37.29, 3). */
+export const vaEnElFiniquito = (edicion: EdicionDeReintegro): boolean =>
+  edicion.conLaPlanilla && seDevuelveConElFiniquito(edicion);
+
+export const ofreceConLaPlanilla = (edicion: EdicionDeReintegro): boolean =>
+  edicion.pideAprobacion || seDevuelveConElFiniquito(edicion);
+
+/** No se paga por Bancos: la empresa paga con la planilla, o se eligió «Devolverlo con...». */
+const saleConLaPlanilla = ({ porBancos, conLaPlanilla }: EdicionDeReintegro): boolean => !porBancos || conLaPlanilla;
+
+/** Va en el finiquito (o en una complementaria) y no en la siguiente planilla. */
+export const saleEnElFiniquito = (edicion: EdicionDeReintegro): boolean =>
+  saleConLaPlanilla(edicion) && seDevuelveConElFiniquito(edicion);
+
+/** La frase de la ventana cuando la empresa no paga los reintegros por Bancos. */
+export const comoSePagaSinBancos = (edicion: EdicionDeReintegro): string =>
+  seDevuelveConElFiniquito(edicion)
+    ? 'El reintegro se paga en el finiquito o en una planilla complementaria, como un ingreso que no es salario.'
+    : 'El reintegro se paga con la siguiente planilla, como un ingreso que no es salario.';
 
 function erroresDelMedio(edicion: EdicionDeReintegro): Record<string, string> {
   if (!edicion.porBancos || vaEnElFiniquito(edicion)) return {};
@@ -160,9 +176,9 @@ export const datosDelReintegro = (edicion: EdicionDeReintegro): DatosDeReintegro
 
 /** Por dónde sale el dinero del reintegro, en una frase. */
 function comoSale(edicion: EdicionDeReintegro, medio: string): string {
-  if (vaEnElFiniquito(edicion))
+  if (saleEnElFiniquito(edicion))
     return 'Se pagará en el finiquito o en una planilla complementaria, como un ingreso que no es salario.';
-  if (!edicion.porBancos || edicion.conLaPlanilla)
+  if (saleConLaPlanilla(edicion))
     return 'Se pagará con la siguiente planilla, como un ingreso que no es salario.';
   if (edicion.forma === 'por_banco')
     return 'Queda por pagar: otra persona con permiso lo paga por Bancos. Mientras tanto es una deuda de la empresa y el saldo no cambia.';
@@ -181,16 +197,32 @@ export function resumenDelReintegro(edicion: EdicionDeReintegro, medio = 'la cue
   return `Se devuelven ${monto} a ${edicion.persona} por lo que se le descontó de más. ${comoSale(edicion, medio)} ${efecto}`;
 }
 
-/** Qué se dice antes de anular un reintegro, según si ya se pagó (§37.29, 12). */
-export const avisoAlAnularReintegro = (estado: string | undefined): string =>
-  estado === 'por_pagar'
-    ? 'Este reintegro todavía no se paga. Anúlelo solo si se registró por error: si se le debe a la persona, páguelo'
-    : 'Se deshace el pago: se retira de la planilla o Bancos anula su movimiento. Si una planilla aprobada ya lo pagó, no se puede.';
+/** Por Bancos y con un descuento que admite «Devolverlo con el finiquito»: anular puede ser el primer paso (§37.31, 5). */
+export const sePuedePasarAlFiniquito = (edicion: EdicionDeReintegro): boolean =>
+  edicion.porBancos && seDevuelveConElFiniquito(edicion);
 
-export const exitoAlAnularReintegro = (estado: string | undefined): string =>
-  estado === 'por_pagar'
-    ? 'Reintegro anulado. No se había pagado: no se movió dinero ni cambió el saldo'
-    : 'Reintegro anulado: el saldo del descuento volvió a bajar.';
+const AVISO_POR_PAGAR =
+  'Este reintegro todavía no se paga. Anúlelo solo si se registró por error: si se le debe a la persona, páguelo';
+const AVISO_POR_PAGAR_CON_FINIQUITO =
+  'Este reintegro todavía no se paga. Si se le debe a la persona, páguelo; o, para devolverlo con el finiquito, ' +
+  'anúlelo y regístrelo enseguida con "Devolverlo con el finiquito". Si solo lo anula, la persona se queda sin ese ' +
+  'dinero. Anúlelo sin registrarlo de nuevo solo si fue un error';
+const ANULADO_POR_PAGAR = 'Reintegro anulado. No se había pagado: no se movió dinero ni cambió el saldo';
+
+/** Qué se dice antes de anular un reintegro, según si ya se pagó (§37.29, 12). */
+export function avisoAlAnularReintegro(estado: string | undefined, conFiniquito = false): string {
+  if (estado !== 'por_pagar') {
+    return 'Se deshace el pago: se retira de la planilla o Bancos anula su movimiento. Si una planilla aprobada ya lo pagó, no se puede.';
+  }
+  return conFiniquito ? AVISO_POR_PAGAR_CON_FINIQUITO : AVISO_POR_PAGAR;
+}
+
+export function exitoAlAnularReintegro(estado: string | undefined, conFiniquito = false): string {
+  if (estado !== 'por_pagar') return 'Reintegro anulado: el saldo del descuento volvió a bajar.';
+  return conFiniquito
+    ? `${ANULADO_POR_PAGAR}. Si se le debe a la persona, regístrelo ahora con "Devolverlo con el finiquito"`
+    : ANULADO_POR_PAGAR;
+}
 
 const POR_DONDE: Record<Abono['forma'], string> = {
   en_planilla: 'con la planilla',

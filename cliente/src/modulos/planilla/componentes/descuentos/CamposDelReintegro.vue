@@ -6,6 +6,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
+  comoSePagaSinBancos,
   maximoAReintegrar,
   ofreceConLaPlanilla,
   vaEnElFiniquito,
@@ -44,11 +45,7 @@ const sinMedios = computed(() => {
   <div class="space-y-3">
     <h3 class="text-sm font-semibold">Devolver lo descontado de más</h3>
     <p class="rounded-xl bg-tierra-50 p-3 text-sm text-tierra-700 dark:bg-tierra-800/60 dark:text-tierra-200">
-      {{
-        edicion.porBancos
-          ? 'La empresa paga los reintegros por Bancos.'
-          : 'El reintegro se paga con la siguiente planilla, como un ingreso que no es salario.'
-      }}
+      {{ edicion.porBancos ? 'La empresa paga los reintegros por Bancos.' : comoSePagaSinBancos(edicion) }}
     </p>
     <div class="grid gap-3 sm:grid-cols-2">
       <CampoTexto
@@ -73,10 +70,12 @@ const sinMedios = computed(() => {
       v-if="edicion.porBancos && ofreceConLaPlanilla(edicion)"
       v-model="edicion.conLaPlanilla"
       :etiqueta="
-        edicion.descuento?.relacionTerminada ? 'Devolverlo con el finiquito' : 'Devolverlo con la próxima planilla'
+        edicion.descuento?.seDevuelveConElFiniquito
+          ? 'Devolverlo con el finiquito'
+          : 'Devolverlo con la próxima planilla'
       "
       :descripcion="
-        edicion.descuento?.relacionTerminada
+        edicion.descuento?.seDevuelveConElFiniquito
           ? 'La relación ya terminó: va en el finiquito o en una complementaria.'
           : 'Bancos pide aprobación para este pago.'
       "

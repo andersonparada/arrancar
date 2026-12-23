@@ -11,6 +11,7 @@ import type { FormaDeAbono } from '../../../dominio/abonos/datos-de-abono.js';
 import type { DescuentoDto } from '../../dto/descuento.dto.js';
 import type { SolicitudDeReintegro } from '../../dto/reintegro.dto.js';
 import type { MovimientoCreado } from '../../puertos/puertos-de-pagos.js';
+import { losQueSeDevuelvenConElFiniquito } from '../descuentos/devolucion-con-el-finiquito.js';
 import type { DependenciasDeReintegros } from './dependencias-de-abonos.js';
 
 export interface PagoDelReintegro {
@@ -72,7 +73,8 @@ async function porLosBancos(
   pedido: Pedido,
 ): Promise<PagoDelReintegro> {
   const { forma, conLaPlanilla: pideLaPlanilla } = pedido.solicitud;
-  if (pideLaPlanilla && (await relacionTerminada(dependencias, pedido))) {
+  // Donde se puede devolver con el finiquito, «con la planilla» se acepta siempre (§37.31, 4): lo controla su aprobación.
+  if (pideLaPlanilla && (await vaConElFiniquito(dependencias, operador, pedido.antes.id))) {
     return conLaPlanilla(dependencias, operador, pedido);
   }
   exigirForma(forma);
@@ -92,21 +94,16 @@ async function porLosBancos(
   return { forma, movimientoId: salida.movimientoId, novedadId: null, avisos: salida.avisos, registraYPaga: true };
 }
 
-function exigirForma<F extends string>(forma: F | undefined): asserts forma is F {
-  if (forma === undefined) throw new ReintegroSinMedio('Elija transferencia o cheque.', { campo: 'forma' });
+async function vaConElFiniquito(
+  dependencias: DependenciasDeReintegros,
+  operador: Operador,
+  descuentoId: string,
+): Promise<boolean> {
+  return (await losQueSeDevuelvenConElFiniquito(dependencias, operador, [descuentoId])).has(descuentoId);
 }
 
-/**
- * A quien ya no tiene relación abierta, «con la planilla» se le acepta siempre (§37.29, 3): el control es la aprobación
- * del finiquito o de la complementaria.
- */
-async function relacionTerminada(
-  { relacionDeLaPersona }: DependenciasDeReintegros,
-  { antes, fecha }: Pedido,
-): Promise<boolean> {
-  const rango = { desde: '0001-01-01', hasta: '9999-12-31' };
-  const ultima = await relacionDeLaPersona.queCubre({ trabajadorId: antes.trabajadorId, ...rango });
-  return !!ultima?.fechaDeFin && ultima.fechaDeFin <= fecha;
+function exigirForma<F extends string>(forma: F | undefined): asserts forma is F {
+  if (forma === undefined) throw new ReintegroSinMedio('Elija transferencia o cheque.', { campo: 'forma' });
 }
 
 /** Si Bancos aplica su aprobación manda ella; si no, la separación de funciones de la empresa. */
