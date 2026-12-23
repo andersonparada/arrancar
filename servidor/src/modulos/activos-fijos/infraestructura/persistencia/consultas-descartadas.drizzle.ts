@@ -5,7 +5,7 @@ import { usuarios } from '../../../core/identidad/infraestructura/persistencia/u
 import { conceptosDeGasto } from '../../../libro-de-compras/infraestructura/persistencia/conceptos-de-gasto.tablas.js';
 import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
-import type { FiltrosDeDescartadas } from '../../aplicacion/dto/descartadas.dto.js';
+import type { DescartadasDto, FiltrosDeDescartadas } from '../../aplicacion/dto/descartadas.dto.js';
 import type { ConsultasDescartadas, PaginaDeDescartadas } from '../../aplicacion/puertos/consultas-descartadas.js';
 import { descartesDeLineas } from './descartes.tablas.js';
 import { costoFirmadoSql } from './sql-de-lineas.js';
@@ -84,5 +84,16 @@ export class ConsultasDescartadasDrizzle implements ConsultasDescartadas {
       })),
       total: await cuantas(donde),
     };
+  }
+
+  async proveedores(): Promise<DescartadasDto['proveedores']> {
+    const filas = await transaccionEnCurso()
+      .selectDistinctOn([documentos.proveedorId], { id: documentos.proveedorId, nombre: documentos.nombreEmisor })
+      .from(descartesDeLineas)
+      .innerJoin(lineasDeDocumento, lineaDelDescarte)
+      .innerJoin(documentos, documentoDeLaLinea)
+      .where(condiciones({}))
+      .orderBy(documentos.proveedorId, desc(documentos.creadoEn), desc(documentos.id));
+    return filas.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   }
 }

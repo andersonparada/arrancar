@@ -10,6 +10,8 @@ import {
   nombreDeLinea,
   resumenDeCapitalizacion,
   textoDeCostoPorUnidad,
+  explicacionDeCompraAnterior,
+  explicacionDeLineaAnterior,
   textoDeDescarte,
 } from './textos-de-bandeja';
 import { erroresDeLaParte, erroresDeRenglones } from './validar-capitalizacion';
@@ -42,7 +44,7 @@ describe('textos de la bandeja', () => {
     const texto = textoDeDescarte(linea());
     expect(texto).toContain('Inversión');
     expect(texto).toContain('no se corrige');
-    expect(texto).toContain('devolverla');
+    expect(texto).toContain('búsquela en «Descartadas»');
   });
 
   it('el costo por unidad muestra el sobrante en la última y el costo por pieza', () => {
@@ -144,5 +146,17 @@ describe('opciones de los selectores', () => {
     };
     expect(opcionesDeDepartamentos(ubicaciones, 'l1').map((o) => o.valor)).toEqual([null, 'd2', 'd1']);
     expect(opcionesDeDepartamentos(ubicaciones, null).map((o) => o.valor)).toEqual([null, 'd1']);
+  });
+});
+
+describe('compras anteriores al inicio de la empresa', () => {
+  it('en una factura dice qué hacer según el bien ya estuviera o no en el balance', () => {
+    expect(explicacionDeLineaAnterior(linea())).toContain('no lo cargue como saldo inicial');
+    expect(explicacionDeLineaAnterior(linea({ costo: '-100.00' }))).toContain('ya trae rebajada');
+  });
+
+  it('nombra la fecha de inicio si la empresa la tiene', () => {
+    expect(explicacionDeCompraAnterior('2027-01-01').titulo).toContain('2027');
+    expect(explicacionDeCompraAnterior(null).puntos.join(' ')).toContain('del inicio de la empresa en adelante');
   });
 });

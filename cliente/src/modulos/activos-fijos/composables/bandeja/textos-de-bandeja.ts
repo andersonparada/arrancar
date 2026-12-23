@@ -1,4 +1,4 @@
-import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Capitalizacion, LineaDeBandeja } from '../../servicios/bandeja.api';
 import type { EdicionDeAsignacion } from './edicion-de-capitalizacion';
 import { etiquetaDeDocumento, restaDelCosto } from './lineas-de-bandeja';
@@ -16,7 +16,7 @@ export const AVISO_DE_SOFTWARE = {
 };
 
 /** Cómo se llama la línea en los mensajes: «línea 2 de Factura A-100». */
-export const nombreDeLinea = (linea: LineaDeBandeja): string =>
+export const nombreDeLinea = (linea: Pick<LineaDeBandeja, 'numeroDeLinea' | 'tipoDeDocumento' | 'documento'>): string =>
   `línea ${linea.numeroDeLinea} de ${etiquetaDeDocumento(linea.tipoDeDocumento)} ${linea.documento}`;
 
 /**
@@ -28,8 +28,36 @@ export function textoDeDescarte(linea: LineaDeBandeja, pideCausa = false): strin
   return (
     `Se descarta la ${nombreDeLinea(linea)} (${formatearMonto(linea.pendiente)} pendientes): ${efecto}. ` +
     'Su pago ya se clasificó como Inversión y su IVA en la casilla de activos fijos; el libro de compras no se ' +
-    'corrige. Si se equivoca, podrá devolverla a la bandeja solo mientras no recargue la página.'
+    'corrige. Si se equivoca, búsquela en «Descartadas» y devuélvala a la bandeja.'
   );
+}
+
+/** Qué hacer con una línea anterior al inicio de la empresa, para que no quede contada dos veces. */
+export const explicacionDeLineaAnterior = (linea: Pick<LineaDeBandeja, 'costo'>): string =>
+  restaDelCosto(linea)
+    ? 'Si el valor que cargó como saldo inicial ya trae rebajada esta nota, descártela. Si no, aplíquela al activo.'
+    : 'Si el bien no estaba en el balance anterior, capitalícelo aquí y no lo cargue como saldo inicial. Si ya ' +
+      'estaba, va en los saldos iniciales: descarte esta línea.';
+
+/** Desde cuándo se puede aplicar a un activo una nota de crédito que todavía no llega a su fecha. */
+export const textoDeAplicableDesde = (fecha: string): string =>
+  `Se puede aplicar a un activo desde el ${formatearFecha(fecha)}.`;
+
+/** Lo que conviene saber, sin lenguaje contable, al capitalizar una compra anterior al inicio de la empresa. */
+export function explicacionDeCompraAnterior(fechaDeInicio: string | null): { titulo: string; puntos: string[] } {
+  const inicio = fechaDeInicio ? formatearFecha(fechaDeInicio) : null;
+  const desde = inicio ? `del ${inicio} en adelante` : 'del inicio de la empresa en adelante';
+  return {
+    titulo: inicio
+      ? `Hay compras anteriores al inicio de la empresa (${inicio})`
+      : 'Hay compras anteriores al inicio de la empresa',
+    puntos: [
+      'Un activo nuevo queda con la fecha de la factura.',
+      `Al ponerlo en uso, o al registrarle mejoras, use una fecha ${desde}. La depreciación empieza a contar desde ahí.`,
+      'No lo cargue también como saldo inicial: el bien quedaría contado dos veces.',
+      'Si no sabe si el bien ya estaba en el balance anterior, pregunte a su contador antes de capitalizar.',
+    ],
+  };
 }
 
 /** La suma, con signo, de lo que se capitalizará. */

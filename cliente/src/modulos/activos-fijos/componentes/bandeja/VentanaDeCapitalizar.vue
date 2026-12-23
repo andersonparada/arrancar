@@ -4,6 +4,7 @@ import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { EdicionDeAsignacion } from '../../composables/bandeja/edicion-de-capitalizacion';
 import type { usarCatalogosDeCapitalizacion } from '../../composables/bandeja/usar-catalogos-de-capitalizacion';
 import type { LineaDeBandeja } from '../../servicios/bandeja.api';
+import AvisoDeCompraAnterior from './AvisoDeCompraAnterior.vue';
 import LineaPorCapitalizar from './LineaPorCapitalizar.vue';
 
 /**
@@ -17,6 +18,8 @@ defineProps<{
   errores: Record<string, string>;
   catalogos: ReturnType<typeof usarCatalogosDeCapitalizacion>;
   resumen: string;
+  /** El inicio de la empresa, para explicar las compras anteriores a él. */
+  fechaDeInicio: string | null;
   enviando: boolean;
 }>();
 const emit = defineEmits<{ cerrar: []; confirmar: []; repartir: [linea: LineaDeBandeja]; quitar: [clave: number] }>();
@@ -25,6 +28,10 @@ const emit = defineEmits<{ cerrar: []; confirmar: []; repartir: [linea: LineaDeB
 <template>
   <VentanaModal :abierta="abierta" titulo="Capitalizar líneas" ancha @cerrar="emit('cerrar')">
     <p v-if="catalogos.cargando" class="mb-3 text-sm text-tierra-500" role="status">Cargando clases y activos…</p>
+    <AvisoDeCompraAnterior
+      v-if="lineas.some((linea) => linea.anteriorALaFechaDeInicio)"
+      :fecha-de-inicio="fechaDeInicio"
+    />
     <form id="form-de-capitalizar" class="space-y-6" novalidate @submit.prevent="emit('confirmar')">
       <LineaPorCapitalizar
         v-for="linea in lineas"

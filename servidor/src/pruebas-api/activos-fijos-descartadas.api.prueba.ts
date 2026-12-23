@@ -94,6 +94,8 @@ describe('la lista de descartadas', () => {
     expect(await idsDeLista(`?desde=${HOY}&hasta=${HOY}&proveedorId=${e.proveedorId}`)).toEqual(todas);
     expect(await idsDeLista('?hasta=2020-01-01')).toEqual([]);
     expect(await idsDeLista(`?proveedorId=${crypto.randomUUID()}`)).toEqual([]);
+    const conFiltroSinNada = await e.cuenta.propietario.get(`${DESCARTADAS}?hasta=2020-01-01`);
+    expect(conFiltroSinNada.cuerpo.proveedores).toEqual([{ id: e.proveedorId, nombre: 'Veterinaria El Quiroa' }]);
   });
 
   it('un documento anulado sale de la lista y su línea ya no se devuelve', async () => {

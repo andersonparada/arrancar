@@ -10,23 +10,31 @@ import {
   totalPendiente,
   type GrupoDeDocumento,
 } from './lineas-de-bandeja';
-import { alternarDocumento, alternarLinea, lineasElegidas, podarSeleccion } from './seleccion-de-lineas';
+import {
+  alternarDocumento,
+  alternarLinea,
+  capitalizables,
+  lineasElegidas,
+  podarSeleccion,
+} from './seleccion-de-lineas';
 
-const VACIA: Bandeja = { umbral: null, lineas: [] };
+const VACIA: Bandeja = { umbral: null, fechaDeInicio: null, lineas: [] };
 
 /** Las líneas elegidas para capitalizar: se pueden elegir de varios documentos y se podan al recargar. */
 function usarSeleccionDeLineas(lineas: Ref<LineaDeBandeja[]>, visibles: Ref<LineaDeBandeja[]>) {
   const seleccion = ref<string[]>([]);
   const elegidas = computed(() => lineasElegidas(lineas.value, seleccion.value));
   const totalElegido = computed(() => totalPendiente(elegidas.value));
+  const elegibles = computed(() => capitalizables(visibles.value));
   watch(lineas, (vigentes) => (seleccion.value = podarSeleccion(seleccion.value, vigentes)));
   return {
     seleccion,
     elegidas,
     totalElegido,
+    elegibles,
     alternar: (lineaId: string) => (seleccion.value = alternarLinea(seleccion.value, lineaId)),
     alternarDocumento: (grupo: GrupoDeDocumento) => (seleccion.value = alternarDocumento(seleccion.value, grupo)),
-    elegirTodas: () => (seleccion.value = visibles.value.map((linea) => linea.lineaId)),
+    elegirTodas: () => (seleccion.value = elegibles.value.map((linea) => linea.lineaId)),
     limpiar: () => (seleccion.value = []),
   };
 }

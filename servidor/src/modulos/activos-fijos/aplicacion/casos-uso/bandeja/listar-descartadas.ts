@@ -25,7 +25,8 @@ export class ListarDescartadas {
     const limite = { cantidad: DESCARTADAS_POR_PAGINA, salto: (pagina - 1) * DESCARTADAS_POR_PAGINA };
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const { filas, total } = await descartadas.pagina(filtros, limite);
-      return { lineas: filas.map(lineaDescartada), total, pagina, porPagina: DESCARTADAS_POR_PAGINA };
+      const proveedores = await descartadas.proveedores();
+      return { lineas: filas.map(lineaDescartada), total, pagina, porPagina: DESCARTADAS_POR_PAGINA, proveedores };
     });
   }
 }

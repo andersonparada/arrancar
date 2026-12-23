@@ -1,14 +1,17 @@
 <script setup lang="ts">
+import { useId } from 'vue';
 import { Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { restaDelCosto } from '../../composables/bandeja/lineas-de-bandeja';
+import { explicacionDeLineaAnterior, textoDeAplicableDesde } from '../../composables/bandeja/textos-de-bandeja';
 import type { LineaDeBandeja } from '../../servicios/bandeja.api';
 
 /** Una línea del libro con costo por capitalizar: lo que costó, lo ya capitalizado y lo que falta. */
 const props = defineProps<{ linea: LineaDeBandeja; elegida: boolean }>();
 const emit = defineEmits<{ alternar: []; descartar: [] }>();
+const idDeEspera = useId();
 const nombre = `línea ${props.linea.numeroDeLinea} de ${props.linea.documento}`;
 </script>
 
@@ -17,8 +20,10 @@ const nombre = `línea ${props.linea.numeroDeLinea} de ${props.linea.documento}`
     <input
       v-permiso="'activos-fijos.costos.crear'"
       type="checkbox"
-      class="mt-1 size-5 shrink-0 rounded border-tierra-300 text-campo-600 focus:ring-campo-500"
+      class="mt-1 size-5 shrink-0 rounded border-tierra-300 text-campo-600 focus:ring-campo-500 disabled:opacity-40"
       :checked="elegida"
+      :disabled="Boolean(linea.aplicableAActivoDesde)"
+      :aria-describedby="linea.aplicableAActivoDesde ? idDeEspera : undefined"
       :aria-label="`Elegir la ${nombre}`"
       @change="emit('alternar')"
     />
@@ -38,7 +43,10 @@ const nombre = `línea ${props.linea.numeroDeLinea} de ${props.linea.documento}`
         No llega al umbral de la empresa: descártela (era gasto) o regístrela como bien de control.
       </p>
       <p v-if="linea.anteriorALaFechaDeInicio" class="mt-1 text-xs text-tierra-600 dark:text-tierra-300">
-        Si el bien ya estaba en el balance de apertura, cárguelo como saldo inicial y descarte esta línea.
+        {{ explicacionDeLineaAnterior(linea) }}
+      </p>
+      <p v-if="linea.aplicableAActivoDesde" :id="idDeEspera" class="mt-1 text-xs font-medium">
+        {{ textoDeAplicableDesde(linea.aplicableAActivoDesde) }}
       </p>
       <dl class="mt-2 grid grid-cols-3 gap-2 text-sm tabular-nums">
         <div>

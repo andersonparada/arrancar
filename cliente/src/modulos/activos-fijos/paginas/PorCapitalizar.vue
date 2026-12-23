@@ -1,65 +1,41 @@
 <script setup lang="ts">
-import { Inbox, SearchX } from 'lucide-vue-next';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
-import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import AvisoDeSoftware from '../componentes/bandeja/AvisoDeSoftware.vue';
-import BarraDeSeleccion from '../componentes/bandeja/BarraDeSeleccion.vue';
-import DescartadasDeLaSesion from '../componentes/bandeja/DescartadasDeLaSesion.vue';
-import FiltrosDeBandeja from '../componentes/bandeja/FiltrosDeBandeja.vue';
-import GrupoDeDocumento from '../componentes/bandeja/GrupoDeDocumento.vue';
+import ListaDeDescartadas from '../componentes/bandeja/ListaDeDescartadas.vue';
+import ListaPorCapitalizar from '../componentes/bandeja/ListaPorCapitalizar.vue';
+import PestanasDeBandeja from '../componentes/bandeja/PestanasDeBandeja.vue';
 import VentanaDeCapitalizar from '../componentes/bandeja/VentanaDeCapitalizar.vue';
 import VentanaDeDescarte from '../componentes/bandeja/VentanaDeDescarte.vue';
 import SalidasPorCompletar from '../componentes/salidas/SalidasPorCompletar.vue';
-import { usarBandeja } from '../composables/bandeja/usar-bandeja';
-import { usarCapitalizacion } from '../composables/bandeja/usar-capitalizacion';
-import { usarDescartes } from '../composables/bandeja/usar-descartes';
-import { usarPorCompletar } from '../composables/salidas/usar-por-completar';
+import { usarPantallaPorCapitalizar } from '../composables/bandeja/usar-pantalla-por-capitalizar';
 import { VENTANAS_ACTIVOS_FIJOS } from '../textos';
 
 const ventana = VENTANAS_ACTIVOS_FIJOS.porCapitalizar;
-const bandeja = usarBandeja();
-const completar = usarPorCompletar();
-const recargar = async () => void (await Promise.all([bandeja.cargar(), completar.cargar()]));
-const descartes = usarDescartes(recargar);
-const capitalizacion = usarCapitalizacion(recargar);
+const { pestana, bandeja, completar, descartes, descartadas, capitalizacion } = usarPantallaPorCapitalizar();
 </script>
 
 <template>
   <div>
     <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion" />
-    <AvisoDeSoftware />
-    <SalidasPorCompletar :completar="completar" />
-    <DescartadasDeLaSesion :lineas="descartes.descartadas" @devolver="descartes.devolver" />
-    <FiltrosDeBandeja v-model="bandeja.filtros" v-model:texto="bandeja.texto" />
+    <PestanasDeBandeja v-model="pestana" />
 
-    <p v-if="bandeja.cargando && !bandeja.datos.lineas.length" class="text-sm text-tierra-500">Cargando…</p>
-    <EstadoVacio
-      v-else-if="!bandeja.grupos.length"
-      :icono="bandeja.hayFiltros ? SearchX : Inbox"
-      :titulo="bandeja.hayFiltros ? 'Ninguna línea coincide con lo que buscó' : 'No hay líneas por capitalizar'"
-      :descripcion="
-        bandeja.hayFiltros
-          ? 'Quite o cambie los filtros para ver las demás.'
-          : 'Las compras marcadas como activo fijo en el libro de compras aparecen aquí hasta que las capitalice o las descarte.'
-      "
-    />
-    <div v-else class="space-y-4">
-      <GrupoDeDocumento
-        v-for="grupo in bandeja.grupos"
-        :key="grupo.documentoId"
-        :grupo="grupo"
-        :seleccion="bandeja.seleccion"
-        @alternar="bandeja.alternar"
-        @alternar-documento="bandeja.alternarDocumento(grupo)"
-        @descartar="descartes.pedir"
-      />
-      <BarraDeSeleccion
-        :cantidad="bandeja.elegidas.length"
-        :total="bandeja.totalElegido"
-        :visibles="bandeja.visibles.length"
-        @capitalizar="capitalizacion.abrir(bandeja.elegidas)"
-        @quitar="bandeja.limpiar"
-        @todas="bandeja.elegirTodas"
+    <div id="panel-de-la-bandeja" role="tabpanel" :aria-labelledby="`pestana-${pestana}`">
+      <template v-if="pestana === 'por-capitalizar'">
+        <AvisoDeSoftware />
+        <SalidasPorCompletar :completar="completar" />
+        <ListaPorCapitalizar
+          v-model:filtros="bandeja.filtros"
+          v-model:texto="bandeja.texto"
+          :bandeja="bandeja"
+          @capitalizar="capitalizacion.abrir"
+          @descartar="descartes.pedir"
+        />
+      </template>
+      <ListaDeDescartadas
+        v-else
+        v-model:filtros="descartadas.filtros"
+        v-model:pagina="descartadas.pagina"
+        :descartadas="descartadas"
       />
     </div>
 
@@ -70,6 +46,7 @@ const capitalizacion = usarCapitalizacion(recargar);
       :errores="capitalizacion.errores"
       :catalogos="capitalizacion.catalogos"
       :resumen="capitalizacion.resumen"
+      :fecha-de-inicio="bandeja.datos.fechaDeInicio"
       :enviando="capitalizacion.enviando"
       @cerrar="capitalizacion.abierta = false"
       @confirmar="capitalizacion.confirmar"

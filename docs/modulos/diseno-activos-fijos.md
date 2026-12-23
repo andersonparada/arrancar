@@ -1410,7 +1410,7 @@ dos decimales.
 | **AF-3** | `costos` (V-8 con motivo, `no_es_edificacion`, nunca negativos por activo) y `descartes`, bandeja, capitalizar, costos manuales, avisos del libro (R-1), mensaje del error de llave en el libro; prueba de concurrencia de la línea y del total del activo | backend | **Programado, en revisión** (2026-11-19; no se cierra un mes posterior al en curso, `mes_por_llegar`; notas abajo; revisión: capitalizar toma FOR SHARE del documento y la prueba «capitalizar y anular a la vez» lo cubre) |
 | **AFI-2** (con AF-3) | Capitalizar en N unidades, cuadrícula de unidades (códigos, series, placas), destino alta conjunta; pruebas del reparto y del sobrante, de códigos repetidos, del tope de 200 y de la regla de la línea | backend | **Programado, en revisión** (2026-11-19) |
 | AF-3c | Bandeja «Por capitalizar» (aviso de software y suscripciones, V-2) y pestaña Costos | frontend | **Programado** (2026-11-19; notas abajo) |
-| AF-3d | Lista de líneas descartadas en «Por capitalizar», con «Devolver a la bandeja», sus avisos y el texto corregido; índice parcial. Además, capitalizar una compra emitida antes del inicio de la empresa en un activo nuevo o bien de control: fecha de la factura, uso y mejoras desde el inicio, cambio de la fecha de inicio y textos. Pruebas: descartada otro día y por otro usuario, devuelta con y sin aviso, sin permiso, documento anulado, paginación, otra empresa; compra anterior capitalizada antes de la fecha de inicio, con la carga abierta y con la carga cerrada, con la puente en cero; varias unidades y nota de crédito; bien de control nuevo; sin crédito fiscal; uso o mejora anterior al inicio, rechazados; alta manual con fecha anterior, todavía rechazada; cambio de la fecha de inicio, permitido y rechazado; Contabilidad apagada Hereda de CT-ORI-g el rechazo `nota_antes_de_su_fecha` y el conflicto al cambiar el inicio de la empresa: su prueba de capitalizar antes del inicio usa una nota **con marca**; suma en la bandeja el aviso «Se puede aplicar a un activo desde el dd/mm/aaaa». | backend + frontend | **Servidor hecho (2026-12-23); faltan las pantallas. Antes del primer cliente que use Activos fijos.** Decisiones y contrato en «AF-3d en el servidor», más abajo |
+| AF-3d | Lista de líneas descartadas en «Por capitalizar», con «Devolver a la bandeja», sus avisos y el texto corregido; índice parcial. Además, capitalizar una compra emitida antes del inicio de la empresa en un activo nuevo o bien de control: fecha de la factura, uso y mejoras desde el inicio, cambio de la fecha de inicio y textos. Pruebas: descartada otro día y por otro usuario, devuelta con y sin aviso, sin permiso, documento anulado, paginación, otra empresa; compra anterior capitalizada antes de la fecha de inicio, con la carga abierta y con la carga cerrada, con la puente en cero; varias unidades y nota de crédito; bien de control nuevo; sin crédito fiscal; uso o mejora anterior al inicio, rechazados; alta manual con fecha anterior, todavía rechazada; cambio de la fecha de inicio, permitido y rechazado; Contabilidad apagada Hereda de CT-ORI-g el rechazo `nota_antes_de_su_fecha` y el conflicto al cambiar el inicio de la empresa: su prueba de capitalizar antes del inicio usa una nota **con marca**; suma en la bandeja el aviso «Se puede aplicar a un activo desde el dd/mm/aaaa». | backend + frontend | **Hecho (2026-12-23), servidor y pantallas; obligatorio antes del primer cliente que use Activos fijos.** Decisiones y contrato en «AF-3d en el servidor» y «AF-3d en las pantallas», más abajo |
 | AF-3e | Fichas que quedan solo por su historial. «Eliminar» un saldo inicial, si hubo un costo anulado otro día, retira el saldo, su costo y sus tramos, con motivo, y conserva la ficha en construcción y sin costo. Las fichas en construcción sin costo vigente llevan la etiqueta «Sin costo» y un filtro en la lista, y no cuentan en el aviso de obras antiguas ni en «Obras en construcción». Lo diseña `arquitecto-de-datos`. Pruebas: sale de Saldos iniciales y de la apertura; al rearmar, construcciones en curso queda en cero, la puente en su monto y la cuadratura sin diferencias; igual si el saldo se había corregido a «en uso»; la ficha no impide cambiar la fecha de inicio; sin motivo se rechaza; la auditoría trae el saldo, los costos y el motivo; sin otros costos se borra todo, como hoy | backend + frontend chico | **Pendiente; antes del primer cliente que use Activos fijos.** Después de CT-ORI-f. Ver `diseno-contabilidad.md`, «Respuesta del representante del usuario (2026-12-22): CT-ORI-f, P-5 a P-8», decisión 1 |
 | AFI-2c (con AF-3c) | Ventana «Capitalizar» con unidades, costo por unidad y cuadrícula | frontend | **Programado** (2026-11-19) |
 | **AF-4** | Dominio de depreciación (§7, pruebas puras con los ejemplos: tope del inmueble con el mayor y el 70 %, reproductores, ocioso, exceso de nota de crédito por libro), `tramos`, poner en uso y quitar de uso | backend | **Programado, en revisión** (2026-11-19; migración `0004_af4_tramos`) |
@@ -1753,7 +1753,8 @@ Decisiones:
 Contrato para las pantallas:
 
 - `GET /activos-fijos/bandeja/descartadas?desde&hasta&proveedorId&pagina` (`bandeja.ver`) responde
-  `{ lineas, total, pagina, porPagina: 50 }`. Cada línea: `descarteId`, `lineaId`, `documentoId`, `documento`,
+  `{ lineas, total, pagina, porPagina: 50, proveedores: [{ id, nombre }] }` (`proveedores`, agregado con las pantallas: los que
+  tienen algo descartado y vigente, sin contar los filtros, para el selector). Cada línea: `descarteId`, `lineaId`, `documentoId`, `documento`,
   `numeroDeLinea`, `tipoDeDocumento`, `fechaEmision`, `proveedorNombre`, `conceptoId`, `conceptoNombre`, `descripcion`,
   `costo`, `motivo`, `causa` (`saldos_iniciales`, `gasto` o nulo), `conceptoDeGastoNombre`, `descartadaPorNombre`,
   `descartadaEn` (ISO). Sin Excel.
@@ -1769,7 +1770,25 @@ Contrato para las pantallas:
   la fecha de inicio…»). Al descartar, «Si se equivoca, búsquela en «Descartadas» y devuélvala a la bandeja.» (reemplaza
   el aviso de que devolver solo vale sin recargar). El filtro «Descartadas» muestra la causa.
 
-Pendiente: las pantallas. La lista de «Por recibir» de Inventarios es INV-5d.
+La lista de «Por recibir» de Inventarios es INV-5d.
+
+**AF-3d en las pantallas (2026-12-23).**
+
+- «Por capitalizar» tiene dos pestañas (flechas del teclado), como «Por recibir»: «Por capitalizar», que abre por omisión,
+  y «Descartadas», que se pide al abrirla. Reemplaza la lista «Descartadas hace un momento» de la sesión.
+- «Descartadas»: filtros de fecha de la factura y proveedor, 50 por página, tarjetas para celular con motivo, causa,
+  concepto de gasto, quién y cuándo. «Devolver a la bandeja» solo con `bandeja.descartar`, sin confirmación (se puede
+  volver a descartar), y repite los avisos del servidor.
+- La nota de crédito con `aplicableAActivoDesde` no se puede elegir (ni con «Elegir las N» ni con el documento entero) y
+  dice «Se puede aplicar a un activo desde el dd/mm/aaaa.»; descartarla sigue permitido.
+- En la línea anterior al inicio va el texto aprobado; en una nota de crédito, una variante propia: «Si el valor que cargó
+  como saldo inicial ya trae rebajada esta nota, descártela. Si no, aplíquela al activo.»
+- La ventana «Capitalizar», si alguna línea es anterior al inicio, explica en palabras corrientes: fecha de la factura, uso
+  y mejoras desde el inicio, no cargarlo además como saldo inicial y preguntar al contador si hay duda.
+- El texto al descartar dice que se busca en «Descartadas».
+
+Pendientes: verla en el navegador con datos reales (celular, modo oscuro y teclado); las variantes de texto de la nota y
+de la ventana «Capitalizar» no han pasado por `contador-guatemala`.
 
 AF-6 puede adelantarse a AF-5 si se quiere cargar saldos antes de cerrar meses. El paso **AF-P22** va antes de AF-2c y
 necesita la revisión de `seguridad` de §6.13. **AFI-1** no es un paso aparte: son columnas de la migración de AF-2. AFI-0

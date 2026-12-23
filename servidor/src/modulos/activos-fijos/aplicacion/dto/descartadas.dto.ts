@@ -37,4 +37,6 @@ export interface DescartadasDto {
   total: number;
   pagina: number;
   porPagina: number;
+  /** Los proveedores con algo descartado, por nombre, para el filtro (sin contar los filtros puestos). */
+  proveedores: { id: string; nombre: string }[];
 }

@@ -122,6 +122,7 @@ describe('listar lo descartado', () => {
           pedidas.push(limite);
           return { filas: [], total: 120 };
         },
+        proveedores: async () => [{ id: 'p1', nombre: 'Agro' }],
       },
     });
     return { pedidas, respuesta: await casoDeUso.ejecutar(operador, filtros) };
@@ -133,6 +134,12 @@ describe('listar lo descartado', () => {
 
     expect(primera.pedidas).toEqual([{ cantidad: DESCARTADAS_POR_PAGINA, salto: 0 }]);
     expect(tercera.pedidas).toEqual([{ cantidad: 50, salto: 100 }]);
-    expect(tercera.respuesta).toEqual({ lineas: [], total: 120, pagina: 3, porPagina: 50 });
+    expect(tercera.respuesta).toEqual({
+      lineas: [],
+      total: 120,
+      pagina: 3,
+      porPagina: 50,
+      proveedores: [{ id: 'p1', nombre: 'Agro' }],
+    });
   });
 });

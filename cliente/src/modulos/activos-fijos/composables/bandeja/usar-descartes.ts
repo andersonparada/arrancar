@@ -49,7 +49,7 @@ function usarPedidoDeDescarte() {
 }
 
 /** Descartar la línea con su motivo y, si se piden, su causa y su concepto de gasto. */
-function usarDescarteDeLinea(alDescartar: (linea: LineaDeBandeja) => void) {
+function usarDescarteDeLinea() {
   const avisos = usarAvisos();
   const { enviando, errores, enviar } = usarFormulario();
   const pedido = usarPedidoDeDescarte();
@@ -65,7 +65,6 @@ function usarDescarteDeLinea(alDescartar: (linea: LineaDeBandeja) => void) {
     const datos = { motivo: motivo.value.trim(), ...datosDeSalida(propuesta.value, edicion.value) };
     if (!(await enviar(async () => (resultado = await apiBandeja.descartar(actual.lineaId, datos))))) return false;
     avisar(avisos, `Se descartó la ${nombreDeLinea(actual)}.`, resultado);
-    alDescartar(actual);
     linea.value = null;
     return true;
   }
@@ -78,27 +77,13 @@ function usarDescarteDeLinea(alDescartar: (linea: LineaDeBandeja) => void) {
   return { ...pedido, texto, errores, enviando, pedir, confirmar, cerrar: () => (linea.value = null) };
 }
 
-/**
- * Descartar una línea (con motivo y la explicación de qué pasa con el libro) y devolverla a la bandeja. El servidor
- * no lista las descartadas, así que las de esta sesión se guardan aquí para poder deshacer un descarte equivocado.
- */
+/** Descartar una línea (con motivo y la explicación de qué pasa con el libro); devolverla va en «Descartadas». */
 export function usarDescartes(alCambiar: () => Promise<void>) {
-  const avisos = usarAvisos();
-  const { enviar } = usarFormulario();
-  const descartadas = ref<LineaDeBandeja[]>([]);
-  const descarte = usarDescarteDeLinea((linea) => (descartadas.value = [...descartadas.value, linea]));
-
-  async function devolver(deVuelta: LineaDeBandeja): Promise<void> {
-    let resultado: Descarte | null = null;
-    if (!(await enviar(async () => (resultado = await apiBandeja.devolver(deVuelta.lineaId))))) return;
-    avisar(avisos, `La ${nombreDeLinea(deVuelta)} volvió a la bandeja.`, resultado);
-    descartadas.value = descartadas.value.filter((descartada) => descartada.lineaId !== deVuelta.lineaId);
-    await alCambiar();
-  }
+  const descarte = usarDescarteDeLinea();
 
   async function confirmar(): Promise<void> {
     if (await descarte.confirmar()) await alCambiar();
   }
 
-  return reactive({ ...descarte, descartadas, devolver, confirmar });
+  return reactive({ ...descarte, confirmar });
 }
