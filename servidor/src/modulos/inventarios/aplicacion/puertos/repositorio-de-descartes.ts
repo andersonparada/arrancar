@@ -1,3 +1,5 @@
+import type { CausaDeDescarteDeCompra } from '../../../core/contratos/libro-de-compras-inventario.contratos.js';
+
 /** Una línea del libro apartada de la bandeja. */
 export interface DescarteDeLinea {
   id: string;
@@ -6,6 +8,8 @@ export interface DescarteDeLinea {
   motivo: string;
   /** Si descartar quitó la marca de inventario en el libro. */
   quitoLaMarca: boolean;
+  /** Nula si nadie dijo que ya estuviera en los saldos iniciales ni que fuera un gasto. */
+  causa: CausaDeDescarteDeCompra | null;
 }
 
 export interface NuevoDescarte {
@@ -14,7 +18,8 @@ export interface NuevoDescarte {
   documentoId: string;
   motivo: string;
   quitoLaMarca: boolean;
-  /** El día del descarte (el del cambio de la marca). */
+  causa: CausaDeDescarteDeCompra | null;
+  /** El día real del descarte. */
   fecha: string;
   estabaEnElPuente: boolean;
 }

@@ -82,12 +82,11 @@ export class RecepcionesControlador {
     this.casosDeUso.descartar.ejecutar(operadorDe(solicitud), {
       lineaId: solicitud.params.lineaId,
       motivo: solicitud.body.motivo,
+      causa: solicitud.body.causa,
     });
 
-  devolverALaBandeja = async (solicitud: FastifyRequest<{ Params: ParamsLinea }>, respuesta: FastifyReply) => {
-    await this.casosDeUso.devolverALaBandeja.ejecutar(operadorDe(solicitud), solicitud.params.lineaId);
-    return respuesta.status(204).send();
-  };
+  devolverALaBandeja = (solicitud: FastifyRequest<{ Params: ParamsLinea }>) =>
+    this.casosDeUso.devolverALaBandeja.ejecutar(operadorDe(solicitud), solicitud.params.lineaId);
 
   anularRecepcion = (solicitud: Anulacion) => this.anular(this.casosDeUso.anularRecepcion, solicitud);
 

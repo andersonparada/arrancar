@@ -6,9 +6,11 @@ import {
   idObligatorio,
   idOpcional,
   opcionObligatoria,
+  opcionOpcional,
   textoObligatorio,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
+import { CAUSAS_DE_DESCARTE_DE_COMPRA } from '../../core/contratos/libro-de-compras-inventario.contratos.js';
 import { BASES_DE_REBAJA } from '../dominio/rebaja.js';
 
 const loteNuevo = z.object({
@@ -64,7 +66,10 @@ export const esquemaRebaja = z.object({
   observaciones: textoOpcional(500),
 });
 
-export const esquemaDescarte = z.object({ motivo: textoObligatorio(300) });
+export const esquemaDescarte = z.object({
+  motivo: textoObligatorio(300),
+  causa: opcionOpcional(CAUSAS_DE_DESCARTE_DE_COMPRA),
+});
 
 export const esquemaFiltrosDePorRecibir = z.object({
   desde: fechaOpcional().optional(),

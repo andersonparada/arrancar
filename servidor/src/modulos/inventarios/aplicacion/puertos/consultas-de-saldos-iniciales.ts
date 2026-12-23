@@ -45,6 +45,8 @@ export interface ConsultasDeSaldosIniciales {
   obtener(movimientoId: string): Promise<SaldoInicialDto | null>;
   /** Si ya hay un renglón vigente con esa llave (un renglón por artículo, bodega, lote y fecha de la capa), vea o no su bodega. */
   existeRenglon(llave: LlaveDeRenglon): Promise<boolean>;
+  /** Si la empresa cargó algún saldo inicial vigente, en cualquier bodega (la vea o no el usuario). */
+  haySaldosIniciales(): Promise<boolean>;
   /** Sin el alcance por bodega: la revisión es de toda la empresa. */
   resumenParaLaRevision(fechaDeInicio: string): Promise<ResumenDeSaldosIniciales>;
   /** Si hay algún conteo físico que respalde el saldo inicial (un inventario físico cerrado). */

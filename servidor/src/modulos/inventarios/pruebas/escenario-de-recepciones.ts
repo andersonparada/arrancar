@@ -14,6 +14,9 @@ import type {
   SolicitudDeRecepcion,
 } from '../aplicacion/dto/por-recibir.dto.js';
 import type { LineaDeCompra } from '../dominio/linea-de-compra.js';
+import type { CausaDeDescarteDeCompra } from '../../core/contratos/libro-de-compras-inventario.contratos.js';
+import type { NotaDeLaFactura } from '../dominio/avisos-de-descarte.js';
+import type { CausaPropuesta } from '../dominio/descarte.js';
 import { RecepcionConDocumentosPosteriores } from '../dominio/errores-de-recepcion.js';
 import { LibroEnMemoria } from './dobles-del-libro.js';
 import { ARTICULO, BODEGA, EscenarioDelKardex } from './escenario-del-kardex.js';
@@ -26,6 +29,11 @@ export class EscenarioDeRecepciones {
   readonly libro = new LibroEnMemoria(this.base.kardex);
   /** Lo que dice la variable del aviso de la nota sin marca (con Contabilidad activa). */
   avisaNotaSinMarca = true;
+  /** Lo que la empresa configuró para descartar, sus saldos iniciales y las notas de una factura. */
+  causaPropuesta: CausaPropuesta = 'saldos_iniciales';
+  mesesParaPreguntar = 3;
+  haySaldos = true;
+  notasDeLaFactura: NotaDeLaFactura[] = [];
   readonly dependencias: DependenciasDeRecepciones = {
     ...this.base.dependencias,
     lineas: this.libro,
@@ -34,6 +42,12 @@ export class EscenarioDeRecepciones {
     descartes: this.libro,
     avisoDeNota: { avisa: async () => this.avisaNotaSinMarca },
     marcas: this.libro,
+    politicaDelDescarte: {
+      causaPropuesta: async () => this.causaPropuesta,
+      mesesParaPreguntar: async () => this.mesesParaPreguntar,
+    },
+    saldosIniciales: { haySaldosIniciales: async () => this.haySaldos },
+    notas: { de: async () => this.notasDeLaFactura },
     lotes: { listar: async () => [], agregar: async () => ({ id: 'lote-nuevo' }) as never },
   };
 
@@ -128,8 +142,8 @@ export class EscenarioDeRecepciones {
     return new RegistrarCostoAdicional(this.dependencias).ejecutar(this.operador, solicitud, this.base.vista);
   }
 
-  descartar(lineaId: string, motivo = 'Era gasto') {
-    return new DescartarLinea(this.dependencias).ejecutar(this.operador, { lineaId, motivo });
+  descartar(lineaId: string, motivo = 'Era gasto', causa: CausaDeDescarteDeCompra | null = null) {
+    return new DescartarLinea(this.dependencias).ejecutar(this.operador, { lineaId, motivo, causa });
   }
 
   devolverALaBandeja(lineaId: string) {

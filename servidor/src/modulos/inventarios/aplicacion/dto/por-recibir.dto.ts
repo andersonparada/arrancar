@@ -1,3 +1,5 @@
+import type { CausaDeDescarteDeCompra } from '../../../core/contratos/libro-de-compras-inventario.contratos.js';
+
 /** Una línea de la bandeja «Por recibir»: del libro de compras, con lo recibido y lo que falta. */
 export interface LineaPorRecibirDto {
   lineaId: string;
@@ -42,6 +44,13 @@ export interface FiltrosDePorRecibir {
 }
 
 export interface DescarteDto {
+  lineaId: string;
+  /** La causa que quedó. */
+  causa: CausaDeDescarteDeCompra | null;
+  avisos: string[];
+}
+
+export interface DevolucionALaBandejaDto {
   lineaId: string;
   avisos: string[];
 }

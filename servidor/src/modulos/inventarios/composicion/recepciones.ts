@@ -16,6 +16,9 @@ import { rutasRecepciones } from '../http/recepciones.rutas.js';
 import { AvisoDeNotaSinMarcaEnConfiguracion } from '../infraestructura/aviso-de-nota-sin-marca-en-configuracion.js';
 import { MarcaDeInventarioEnMediador } from '../infraestructura/marca-de-inventario-en-mediador.js';
 import { AlmacenDeLotesDrizzle } from '../infraestructura/persistencia/almacen-de-lotes.drizzle.js';
+import { ConsultasDeSaldosInicialesDrizzle } from '../infraestructura/persistencia/consultas-de-saldos-iniciales.drizzle.js';
+import { NotasDeLaFacturaDrizzle } from '../infraestructura/persistencia/notas-de-la-factura.drizzle.js';
+import { PoliticaDelDescarteEnConfiguracion } from '../infraestructura/politica-del-descarte-en-configuracion.js';
 import { ConsultasDeRecepcionesDrizzle } from '../infraestructura/persistencia/consultas-de-recepciones.drizzle.js';
 import { ConsultasPorRecibirDrizzle } from '../infraestructura/persistencia/consultas-por-recibir.drizzle.js';
 import { LineasDeCompraDrizzle } from '../infraestructura/persistencia/lineas-de-compra.drizzle.js';
@@ -32,6 +35,9 @@ export function dependenciasDeRecepciones(): DependenciasDeRecepciones {
     marcas: new MarcaDeInventarioEnMediador(),
     lotes: new AlmacenDeLotesDrizzle(),
     avisoDeNota: new AvisoDeNotaSinMarcaEnConfiguracion(),
+    politicaDelDescarte: new PoliticaDelDescarteEnConfiguracion(),
+    notas: new NotasDeLaFacturaDrizzle(),
+    saldosIniciales: new ConsultasDeSaldosInicialesDrizzle(),
   };
 }
 
