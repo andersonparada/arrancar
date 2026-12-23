@@ -45,9 +45,13 @@ function detallesDeOrigen(nota: Movimiento, acceso: AccesoALigas): DetalleDeRegi
   if (apertura) detalles.push(apertura);
   const origen = textoDeOrigen(nota);
   if (origen) detalles.push({ etiqueta: 'Origen', valor: origen.replace('Origen: ', '') });
-  const explicacion = explicacionDeOrigen(nota);
+  const avisos = avisosDeModulos(nota, acceso);
+  // La liga de su origen o el aviso de módulo apagado ya dicen quién lo generó y qué hacer.
+  const yaExplicado =
+    nota.ligas.some(({ clase }) => clase === 'origen') || moduloInactivoQueEspera(nota, acceso.moduloActivo) !== null;
+  const explicacion = yaExplicado ? null : explicacionDeOrigen(nota);
   if (explicacion) detalles.push({ etiqueta: 'Nota', valor: explicacion, largo: true });
-  detalles.push(...avisosDeModulos(nota, acceso));
+  detalles.push(...avisos);
   return detalles;
 }
 

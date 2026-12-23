@@ -7772,3 +7772,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, Bancos QA-R2: hecho el servidor.** Los cheques y notas no ofrecen lo que otro módulo rechazaría (costos de Cultivos,
   lo que generaron Planilla, Ventas y cobros y Cuentas por pagar, lo ya cobrado y los módulos no activos) y los textos piden a soporte
   activar el módulo. Migración `cultivos/0062`. Faltan las pantallas. Detalle en `docs/modulos/bancos.md`, «QA-R2: servidor hecho».
+- **2026-12-23, Bancos QA-R2: hechas las pantallas.** Los cheques y las notas dicen qué módulo los tiene ligados y cómo salir, y
+  Cheques caducos va sin casilla donde no se puede anular. Falta verlo en el navegador. Detalle en `docs/modulos/bancos.md`,
+  «QA-R2: pantallas hechas».

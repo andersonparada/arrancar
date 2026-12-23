@@ -144,7 +144,7 @@ ya existen (por ejemplo, las de Clientes) conservan también el de cuenta.
 | **B4 Chequeras y cheques** | Chequeras por rango, emisión y anulación de cheques. |
 | **B5 Conciliación** | Conciliación mensual, bloqueo de movimientos y bitácora. |
 | **QA-R Listas y movimientos ligados** | Hecho (2026-12-22): ver «QA-R» al final. |
-| **QA-R2 Cheques ligados y documentos de otros módulos** | Servidor hecho (2026-12-23); **falta el cliente**: ver «QA-R2: servidor hecho» al final. Alcance: cheques con costos asignados, «se anula desde Planilla» (o el módulo que sea), Cultivos con la asignación ya anulada, cheques y notas de un módulo no activo (también en Cheques caducos) y los textos que mandan a activar un módulo («pida a soporte»). También lo de «Menor de QA-R» en `docs/DONDE-QUEDAMOS.md`. |
+| **QA-R2 Cheques ligados y documentos de otros módulos** | Hecho (2026-12-23): ver «QA-R2: servidor hecho» y «QA-R2: pantallas hechas» al final. Alcance: cheques con costos asignados, «se anula desde Planilla» (o el módulo que sea), Cultivos con la asignación ya anulada, cheques y notas de un módulo no activo (también en Cheques caducos) y los textos que mandan a activar un módulo («pida a soporte»). También lo de «Menor de QA-R» en `docs/DONDE-QUEDAMOS.md`. |
 | **QA-R3 Referencia de una nota aplicada** | Pendiente: corregir solo referencia y observaciones (`bancos.notas.corregir_referencia_de_aplicadas`). |
 
 **B1 hecho (2026-09-27).** Recursos Banco (catálogo) y CuentaBancaria (ficha
@@ -1921,7 +1921,7 @@ Completa la fila «Solo con pagos o cobros ya anulados» y corrige la regla «M�
 
 ### QA-R2: servidor hecho (2026-12-23)
 
-Falta el cliente. Migración nueva: `cultivos/0062` (función `cultivos.asignaciones_de_movimientos`). Sin permisos ni
+Migración nueva: `cultivos/0062` (función `cultivos.asignaciones_de_movimientos`). Sin permisos ni
 variables nuevas: los bloqueos son iguales para toda empresa, rubro y régimen.
 
 **Lo que ya responde la API**
@@ -1951,23 +1951,24 @@ variables nuevas: los bloqueos son iguales para toda empresa, rubro y régimen.
 - `puedeCorregirCondiciones` es `false` en todo cheque que generó otro módulo: todos lo rechazan.
 - El aviso de desactivar Cultivos («volver a activar Cultivos…») se deja: lo lee soporte al desactivar.
 
-**Pendiente (cliente)**
-
-- `LigaDeMovimiento` con `clase: 'origen'`: «Se anula desde Planilla» (o el módulo que sea). Hoy `ligas-de-movimiento.ts`
-  no la conoce y la trataría como cobros: **no unir sin esto**. No lleva etiqueta «Aplicada», ni enlace, ni frase en el
-  reporte distinta de «Origen: …».
-- Con `situacion: 'cobrado'` no dice «se anula desde»: «Ya está marcado en una conciliación: su pago de Cuentas por pagar
-  no se anula. Si la marca es un error, desmárquelo en la conciliación; si solo se equivocó de factura, use «Reaplicar».»
-- Tarjetas de cheques (lista y chequera): explicar las ligas, no ofrecer lo que venga en `false` y el aviso general de
-  módulo no activo. Cheques caducos: sin casilla con `puedeAnular: false`.
-- Del «Menor de QA-R»: aviso del lote que solo trae cheques de Cuentas por pagar; «Sin clasificar» con «Solo con
-  sugerencia» sin filas; reporte de Movimientos, nota de un cobro rechazado («cuyo cheque fue rechazado»); TSDoc de
-  `Movimiento` en `movimientos.api.ts`.
-- Navegador, a 390 px y en modo oscuro.
-
 **Pendiente (servidor)**
 
 - El depósito del sobrante de un retiro sigue la regla de antes: anularlo reabre el retiro. No se encontró un caso en que
   Cuentas por pagar lo rechace.
 - Medir el reporte grande de movimientos con las preguntas de Planilla, Ventas y cobros y Cuentas por pagar (la prueba de
   volumen existente pasa).
+
+### QA-R2: pantallas hechas (2026-12-23)
+
+- **Tarjetas de cheques** (lista y chequera): un «Aviso» por cada liga, con su salida; no se ofrece lo que el servidor
+  manda en `false`. Con costos asignados: «Para anularlo, anule primero la asignación.» Con costos ya anulados: «se puede
+  anular, pero no blanquear» (un cheque nunca se elimina). Un cheque anulado no lleva avisos.
+- **Se anula desde su módulo** (notas y cheques): «Lo generó Planilla: aquí no se cambia; se anula desde Planilla.» Sustituye
+  a «solo se anula, y Planilla revisa si se puede». Ya cobrado: el texto de la conciliación, sin «se anula desde».
+- **Módulo no activo:** vale para cualquier módulo que generó el movimiento, no solo Cuentas por pagar y las notas marcadas.
+- **Cheques caducos:** sin casilla con `puedeAnular: false`, con el motivo en la columna Origen; «Seleccionar todos» los
+  salta. El aviso del lote dice siempre que, si alguno no se puede, no se anula ninguno.
+- **Sin clasificar:** con «Solo con sugerencia» y sin filas ya no dice que no queda nada ni esconde el interruptor.
+- **Reporte de Movimientos:** de un cobro rechazado dice «cuyo cheque fue rechazado»; lo que se anula desde su módulo no
+  repite frase junto a «Origen: …».
+- Falta verlo en el navegador, a 390 px y en modo oscuro.

@@ -9,16 +9,18 @@ export interface LineaDeDesglose {
   monto: string;
 }
 
-/** Movimiento tal como lo manda el servidor: una nota, un saldo inicial o un cheque. */
 /** Lo que un módulo dice de un movimiento que tiene ligado; con ello la pantalla explica por qué no se cambia. */
 export interface LigaDeMovimiento {
   modulo: string;
-  clase: 'pagos' | 'cobros' | 'costos';
-  situacion: 'vigente' | 'vigente_en_parte' | 'rechazada' | 'anulada';
-  /** Con el número como se escribe en su módulo; vacío en costos y en lo ya anulado. */
+  /** `origen`: el módulo que generó el movimiento; este se anula desde allí. */
+  clase: 'pagos' | 'cobros' | 'costos' | 'origen';
+  /** `cobrado` (solo en `origen`): ya está marcado en una conciliación y el módulo no lo anula. */
+  situacion: 'vigente' | 'vigente_en_parte' | 'rechazada' | 'anulada' | 'cobrado';
+  /** Con el número como se escribe en su módulo; vacío en costos, en `origen` y en lo ya anulado. */
   documentos: { id: string; numero: string }[];
 }
 
+/** Movimiento tal como lo manda el servidor: una nota, un saldo inicial o un cheque. */
 export interface Movimiento {
   id: string;
   cuentaBancariaId: string;

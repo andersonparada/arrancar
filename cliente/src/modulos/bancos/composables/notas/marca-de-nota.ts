@@ -31,15 +31,15 @@ export const ofreceMarcar = (nota: Pick<Movimiento, 'puedeMarcar'>, cuentasPorPa
 export const generoOtroModulo = (nota: Pick<Movimiento, 'moduloDeOrigen'>): boolean => nota.moduloDeOrigen !== null;
 
 /**
- * El módulo que debe estar activo para cambiar la nota y hoy no lo está, o `null`: lo que un módulo generó o marcó no
- * se cambia sin él (no hay quien revise sus reglas). El servidor lo rechazaría, así que la tarjeta no ofrece Anular,
- * Desmarcar, Eliminar ni Editar y lo explica. Aquí solo se vigila lo marcado y lo de Cuentas por pagar.
+ * El módulo que debe estar activo para cambiar el movimiento y hoy no lo está, o `null`: lo que un módulo generó o
+ * marcó no se cambia sin él (no hay quien revise sus reglas). El servidor lo rechazaría, así que la tarjeta no ofrece
+ * Anular, Desmarcar, Eliminar ni Editar y lo explica.
  */
 export function moduloInactivoQueEspera(
   nota: Pick<Movimiento, 'moduloDeOrigen' | 'marcadaParaModulo'>,
   moduloActivo: (modulo: string) => boolean,
 ): string | null {
-  const candidatos = [nota.marcadaParaModulo, nota.moduloDeOrigen === 'cuentas-por-pagar' ? nota.moduloDeOrigen : null];
+  const candidatos = [nota.marcadaParaModulo, nota.moduloDeOrigen];
   return candidatos.find((modulo): modulo is string => modulo !== null && !moduloActivo(modulo)) ?? null;
 }
 
