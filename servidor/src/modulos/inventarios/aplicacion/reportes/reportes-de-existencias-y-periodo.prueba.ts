@@ -176,9 +176,28 @@ describe('ajustes y faltantes', () => {
       tieneSoporte: true,
     };
     escenario.lecturas.ajustes = [
-      { ...base, causa: 'robo_o_hurto', requiereFactura: false, felAnotada: false },
-      { ...base, causa: 'sin_causa_exceptuada', requiereFactura: true, felAnotada: false },
-      { ...base, causa: 'sin_causa_exceptuada', requiereFactura: true, felAnotada: true },
+      { ...base, causa: 'robo_o_hurto', requiereFactura: false, factura: 'no_aplica' as const, facturaNumero: '' },
+      {
+        ...base,
+        causa: 'sin_causa_exceptuada',
+        requiereFactura: true,
+        factura: 'pendiente' as const,
+        facturaNumero: '',
+      },
+      {
+        ...base,
+        causa: 'sin_causa_exceptuada',
+        requiereFactura: true,
+        factura: 'anotada' as const,
+        facturaNumero: 'A-123',
+      },
+      {
+        ...base,
+        causa: 'sin_causa_exceptuada',
+        requiereFactura: true,
+        factura: 'no_se_factura' as const,
+        facturaNumero: '',
+      },
     ];
 
     const reporte = await new ReporteDeAjustesYFaltantes(escenario.dependencias).ejecutar(
@@ -191,7 +210,9 @@ describe('ajustes y faltantes', () => {
       'No aplica',
       'Pendiente',
       'Anotada',
+      'No se factura',
     ]);
+    expect(reporte.filas.filter((f) => !f.esTotal).map((f) => f.celdas['facturaNumero'])).toContain('A-123');
     expect(reporte.filas.filter((f) => f.esTotal).map((f) => f.grupo)).toEqual([
       'Robo o hurto',
       'Sin causa exceptuada (lleva IVA)',

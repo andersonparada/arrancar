@@ -35,6 +35,8 @@ export interface DatosParaHallazgos {
   trasladosEnTransito: number;
   /** Lotes con existencia al final del mes cuyo vencimiento ya había pasado. */
   lotesVencidos: number;
+  /** Líneas marcadas «Requiere factura» que siguen «Pendiente», con fecha de este mes o anterior. */
+  faltantesPorFacturar: GrupoDeReferencias;
 }
 
 const concordar = (cantidad: number, uno: string, varios: string): string =>
@@ -79,6 +81,18 @@ function aviso(codigo: string, cantidad: number, mensaje: string): Hallazgo[] {
   return cantidad === 0 ? [] : [{ nivel: 'aviso', codigo, mensaje, cantidad, detalle: [] }];
 }
 
+/** Los faltantes sin factura anotada ni decisión de no facturar; no frena el cierre. */
+function avisoDeFacturas({ cantidad, referencias }: GrupoDeReferencias): Hallazgo[] {
+  if (cantidad === 0) return [];
+  const faltantes = concordar(
+    cantidad,
+    'faltante con fecha de este mes o anterior sigue',
+    'faltantes con fecha de este mes o anterior siguen',
+  );
+  const mensaje = `${faltantes} «Pendiente» de factura: anote su factura o indique en el ajuste que no se factura.`;
+  return [{ nivel: 'aviso', codigo: 'faltantes_por_facturar', mensaje, cantidad, detalle: referencias }];
+}
+
 /** Lo que espera una decisión de quien cierra: la bandeja y los ajustes por aprobar. */
 function avisosPendientes(datos: DatosParaHallazgos): Hallazgo[] {
   const { lineasEnLaBandeja: lineas, ajustesPorAprobar: ajustes, conteosEnCurso: conteos } = datos;
@@ -105,6 +119,7 @@ function avisos(datos: DatosParaHallazgos): Hallazgo[] {
   const { trasladosEnTransito: traslados, lotesVencidos: lotes, sinConteoDelAno } = datos;
   return [
     ...avisosPendientes(datos),
+    ...avisoDeFacturas(datos.faltantesPorFacturar),
     ...aviso(
       'sin_conteo_en_el_ano',
       sinConteoDelAno ? 1 : 0,

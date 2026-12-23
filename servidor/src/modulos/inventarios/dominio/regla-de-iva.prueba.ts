@@ -3,6 +3,7 @@ import {
   AVISO_APROBADO_CON_IVA_POR_SU_CAUSA,
   AVISO_APROBADO_SIN_SOPORTE,
   AVISO_DE_SOPORTE_ANTES_DE_APROBAR,
+  AVISO_DE_SOPORTE_SIN_DEBITO,
   AVISO_SIN_DATOS_FISCALES,
   REGIMENES_DE_IVA_CON_DEBITO,
   avisosAlAprobar,
@@ -51,7 +52,7 @@ describe('reglaDeIva', () => {
   it.each(SIN_DEBITO)('con %s no exige factura en ningún caso', (regimen) => {
     expect(reglaDeIva(regimen, faltante('sin_causa_exceptuada', false)).requiereFactura).toBe(false);
     expect(reglaDeIva(regimen, { tipo: 'salida_especial', causa: 'donacion' }).requiereFactura).toBe(false);
-    expect(avisosAlRegistrar(regimen, ['robo_o_hurto'])).toEqual([]);
+    expect(avisosAlRegistrar(regimen, ['robo_o_hurto'])).toEqual([AVISO_DE_SOPORTE_SIN_DEBITO]);
     expect(avisosAlAprobar(regimen, [{ causa: 'sin_causa_exceptuada', conSoporte: false }])).toEqual([]);
   });
 

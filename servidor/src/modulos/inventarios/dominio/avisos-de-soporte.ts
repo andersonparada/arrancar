@@ -36,3 +36,41 @@ export function avisosDeRepartos(repartos: readonly bigint[], verCostos: boolean
   }
   return avisos;
 }
+
+/** La factura que una línea tiene anotada, como se nombra en un aviso: «A-123». */
+export interface FacturaAnotada {
+  resolucion: string | null;
+  serieFel: string | null;
+  numeroFel: string | null;
+}
+
+export function facturasAnotadas(lineas: readonly FacturaAnotada[]): string[] {
+  const numeros = lineas
+    .filter((linea) => linea.resolucion === 'facturado')
+    .map(({ serieFel, numeroFel }) => [serieFel, numeroFel].filter(Boolean).join('-'));
+  return [...new Set(numeros)];
+}
+
+const PLAZO = 'Consulte pronto a su contador: la corrección tiene plazo.';
+
+const enumerar = (facturas: readonly string[]): string =>
+  facturas.length === 1 ? facturas[0]! : `${facturas.slice(0, -1).join(', ')} y ${facturas.at(-1)}`;
+
+/** T-9 al anular un ajuste que tenía facturas anotadas; con varias, un solo aviso. */
+export function avisosAlAnularFacturado(facturas: readonly string[]): string[] {
+  if (facturas.length === 0) return [];
+  const texto =
+    facturas.length === 1
+      ? `Este ajuste tenía anotada la factura ${enumerar(facturas)}. Anularlo no anula la factura: consulte a su contador qué hacer con ella.`
+      : `Este ajuste tenía anotadas las facturas ${enumerar(facturas)}. Anularlo no anula las facturas: consulte a su contador qué hacer con ellas.`;
+  return [`${texto} ${PLAZO}`];
+}
+
+/** T-9 al aprobar un error de registro que corrige un faltante ya facturado. */
+export function avisosAlCorregirFacturado(facturas: readonly string[]): string[] {
+  if (facturas.length === 0) return [];
+  const anotadas = facturas.length === 1 ? 'anotada la factura' : 'anotadas las facturas';
+  return [
+    `El faltante que corrige ya tenía ${anotadas} ${enumerar(facturas)}: consulte a su contador si necesita una nota de crédito. ${PLAZO}`,
+  ];
+}

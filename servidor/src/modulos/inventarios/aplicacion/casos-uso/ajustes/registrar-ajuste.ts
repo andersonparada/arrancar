@@ -13,6 +13,7 @@ import {
   type VistaDelAjuste,
 } from '../../dto/ajuste.dto.js';
 import type { AjusteGuardado, LineaDeAjusteGuardada } from '../../puertos/repositorio-de-ajustes.js';
+import { avisosDeLoYaFacturado } from '../soporte-y-factura/avisos-al-corregir-facturado.js';
 import { AprobadorDeAjuste } from './aprobador-de-ajuste.js';
 import { CORRELATIVO_DE_AJUSTES, type DependenciasDeAjustes } from './dependencias-de-ajustes.js';
 import { ResolutorDeLineasDeAjuste } from './resolutor-de-lineas-de-ajuste.js';
@@ -78,7 +79,8 @@ export class RegistrarAjuste {
       const aprobado = await this.aprobarSiCorresponde(operador, ajuste, requiereAprobacion);
       const dto = await consultasDeAjustes.obtener(ajuste.id);
       await publicadorEventos.publicar(aprobado?.eventos ?? []);
-      return { ...dto, avisos: [...new Set([...avisos, ...(aprobado?.avisos ?? [])])] };
+      const facturado = aprobado ? await avisosDeLoYaFacturado(this.dependencias, ajuste.lineas) : [];
+      return { ...dto, avisos: [...new Set([...avisos, ...(aprobado?.avisos ?? []), ...facturado])] };
     });
     return ajusteSegunLaVista(dto, vista);
   }

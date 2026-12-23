@@ -4,6 +4,7 @@ import {
   ETIQUETA_DE_ESTADO_DE_AJUSTE,
   etiquetaDe,
 } from '../../dominio/etiquetas-de-reportes.js';
+import type { EstadoDeFactura } from '../../dominio/factura-del-faltante.js';
 import type { VistaDelKardex } from '../dto/documento.dto.js';
 import type { CasoDeReporte, DependenciasDeReportes } from './dependencias-de-reportes.js';
 import { siONo, textoDeCantidad } from './formatos-de-reporte.js';
@@ -30,12 +31,14 @@ const COLUMNAS = [
   columnaDe('soporte', 'Con soporte', 'texto'),
   columnaDe('requiereFactura', 'Requiere factura', 'texto'),
   columnaDe('fel', 'Factura (FEL)', 'texto'),
+  columnaDe('facturaNumero', 'Factura n.º', 'texto'),
 ];
 
-/** Si el ajuste pide factura (IVA de un faltante sin causa exceptuada o con soporte): si ya se anotó o falta. */
-const estadoDeLaFactura = (linea: LineaDeAjusteDelReporte): string => {
-  if (!linea.requiereFactura) return 'No aplica';
-  return linea.felAnotada ? 'Anotada' : 'Pendiente';
+const ETIQUETA_DE_FACTURA: Record<EstadoDeFactura, string> = {
+  anotada: 'Anotada',
+  pendiente: 'Pendiente',
+  no_se_factura: 'No se factura',
+  no_aplica: 'No aplica',
 };
 
 const filaDeLaLinea = (linea: LineaDeAjusteDelReporte): FilaDeReporte =>
@@ -50,7 +53,8 @@ const filaDeLaLinea = (linea: LineaDeAjusteDelReporte): FilaDeReporte =>
       cantidad: textoDeCantidad(linea.cantidad),
       soporte: siONo(linea.tieneSoporte),
       requiereFactura: siONo(linea.requiereFactura),
-      fel: estadoDeLaFactura(linea),
+      fel: ETIQUETA_DE_FACTURA[linea.factura],
+      facturaNumero: linea.facturaNumero,
     },
     etiquetaDe(ETIQUETA_DE_CAUSA_DE_AJUSTE, linea.causa),
   );
@@ -70,7 +74,7 @@ function filasDe(lineas: readonly LineaDeAjusteDelReporte[]): FilaDeReporte[] {
 
 /**
  * Ajustes y faltantes (§13): las líneas de los ajustes del período por causa, con soporte sí o no y si piden factura
- * (FEL anotada o pendiente). Los `error_de_registro` salen en su propio grupo (R-14): se revisan aparte.
+ * (anotada, pendiente o que no se factura, línea por línea). Los `error_de_registro` salen en su propio grupo (R-14): se revisan aparte.
  */
 export class ReporteDeAjustesYFaltantes implements CasoDeReporte<FiltrosDePeriodo> {
   constructor(private readonly dependencias: Dependencias) {}

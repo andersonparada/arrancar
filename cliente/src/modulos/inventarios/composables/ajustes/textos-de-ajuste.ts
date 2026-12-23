@@ -34,11 +34,11 @@ export const esCausaExceptuada = (causa: CausaDeAjuste): boolean =>
 /** Lo que ayuda a elegir la causa, mostrado debajo del selector. */
 export const AYUDA_DE_CAUSA: Partial<Record<CausaDeAjuste, string>> = {
   perecedero_o_vencimiento:
-    'Anote el número del acta y, después de registrar, adjunte su archivo antes de la aprobación. En el régimen general del IVA, si falta uno queda marcado «Requiere factura».',
+    'Para quedar «con soporte» lleva el acta de un auditor de la SAT o un acta notarial. Anote su número y, después de registrar, adjunte su archivo antes de la aprobación. En el régimen general del IVA, si falta uno queda marcado «Requiere factura».',
   caso_fortuito:
-    'Anote el número del acta y, después de registrar, adjunte su archivo antes de la aprobación. En el régimen general del IVA, si falta uno queda marcado «Requiere factura».',
+    'Para quedar «con soporte» lleva un acta notarial. Anote su número y, después de registrar, adjunte su archivo antes de la aprobación. En el régimen general del IVA, si falta uno queda marcado «Requiere factura».',
   robo_o_hurto:
-    'Anote el número de la certificación de la denuncia ratificada y, después de registrar, adjunte su archivo antes de la aprobación. En el régimen general del IVA, si falta uno queda marcado «Requiere factura».',
+    'Para quedar «con soporte» lleva la certificación de la denuncia ratificada y, si estaba asegurado, la liquidación de la aseguradora, en un solo PDF. Anote su número y, después de registrar, adjunte su archivo antes de la aprobación. En el régimen general del IVA, si falta uno queda marcado «Requiere factura».',
   sin_causa_exceptuada:
     'En el régimen general del IVA esta pérdida se factura, aunque tenga acta: queda marcada «Requiere factura».',
   error_de_registro:

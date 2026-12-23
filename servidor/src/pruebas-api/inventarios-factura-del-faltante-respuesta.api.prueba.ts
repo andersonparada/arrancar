@@ -5,12 +5,14 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import {
   AJUSTES,
+  anularAjuste,
   aprobarAjuste,
   fijarVariable,
   prepararAjustes,
   registrarAjuste,
   type EscenarioDeAjustesApi,
 } from './soporte/escenario-de-ajustes.js';
+import { cerrarMes, revisarMes } from './soporte/escenario-de-cierres.js';
 import { crearArticulo, entrada } from './soporte/escenario-de-kardex.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 
@@ -134,5 +136,61 @@ describe('«Facturado» y «No se factura»', () => {
 
     await fijarVariable(entorno, a.e, { clave: 'inventarios.ajustes.aprobar_lo_propio', valor: true });
     ok(await sinFactura(a.e.cuenta.propietario, gratis.id, gratis.lineas));
+  });
+
+  it('el cierre, el reporte y los avisos al anular y al corregir dicen lo mismo', async () => {
+    const ajuste = await faltantes(['sin_causa_exceptuada', 'sin_causa_exceptuada']);
+    const [facturada] = ajuste.lineas;
+    ok(await facturar(a.aprobador, ajuste.id, { lineas: [facturada] }));
+    const leer = async () => (await a.e.cuenta.propietario.get(`${AJUSTES}/${ajuste.id}`)).cuerpo;
+    const numero = (await leer()).numero as number;
+    const hallazgo = async () => {
+      const revision = await revisarMes(a.e.cuenta.propietario, '2026-03-01');
+      ok(revision);
+      return revision.cuerpo.hallazgos.find((h: any) => h.codigo === 'faltantes_por_facturar');
+    };
+    const reporte = async () => {
+      const respuesta = await a.e.cuenta.propietario.get(
+        '/api/inventarios/reportes/ajustes-y-faltantes?desde=2026-03-01&hasta=2026-03-31',
+      );
+      return respuesta.cuerpo.filas.filter((f: any) => !f.esTotal && f.celdas.ajuste === numero);
+    };
+
+    expect(await hallazgo()).toMatchObject({ nivel: 'aviso' });
+    expect((await hallazgo()).detalle).toContain(`Ajuste n.º ${numero}`);
+    expect((await reporte()).map((f: any) => [f.celdas.fel, f.celdas.facturaNumero])).toEqual([
+      ['Anotada', 'A-123'],
+      ['Pendiente', ''],
+    ]);
+
+    const anulable = await faltantes(['sin_causa_exceptuada', 'sin_causa_exceptuada']);
+    ok(await facturar(a.aprobador, anulable.id, { lineas: [anulable.lineas[0]] }));
+    const anulado = await anularAjuste(a.aprobador, anulable.id);
+    ok(anulado);
+    expect(anulado.cuerpo.avisos.join(' ')).toContain('tenía anotada la factura A-123');
+    expect(estados(anulado)).toEqual(['anotada', 'no_aplica']);
+
+    const [fila] = await comoPropietario<{ movimiento: string }>(
+      'select movimiento_id as movimiento from inventarios.lineas_de_ajuste where id = $1',
+      [facturada],
+    );
+    const cierre = await cerrarMes(a.e.cuenta.propietario, '2026-03-01');
+    ok(cierre);
+    const error = await registrarAjuste(a.e.cuenta.propietario, {
+      bodegaId: a.e.bodegaId,
+      fecha: '2026-04-06',
+      lineas: [
+        {
+          articuloId: a.e.articuloId,
+          cantidad: '1',
+          causa: 'error_de_registro',
+          movimientoDeOrigenId: fila!.movimiento,
+        },
+      ],
+    });
+    expect(error.estado, JSON.stringify(error.cuerpo)).toBe(201);
+    const aprobado = await aprobarAjuste(a.aprobador, error.cuerpo.id);
+    ok(aprobado);
+    expect(aprobado.cuerpo.avisos.join(' ')).toContain('ya tenía anotada la factura A-123');
   });
 });

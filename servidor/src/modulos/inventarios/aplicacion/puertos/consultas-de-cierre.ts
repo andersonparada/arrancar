@@ -11,6 +11,7 @@ export type HallazgosDeLaBase = Pick<
   | 'ajustesPorAprobar'
   | 'conteosEnCurso'
   | 'sinConteoDelAno'
+  | 'faltantesPorFacturar'
 >;
 
 /**

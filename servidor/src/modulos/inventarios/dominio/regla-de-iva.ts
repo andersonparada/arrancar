@@ -22,9 +22,12 @@ export interface ResultadoDeIva {
 export const AVISO_SIN_DATOS_FISCALES =
   'La empresa no tiene datos fiscales: se asumió el régimen general del IVA para calcular si requiere factura.';
 
-/** Sale al registrar: el ajuste todavía espera su aprobación y el soporte se puede completar. */
-export const AVISO_DE_SOPORTE_ANTES_DE_APROBAR =
-  'Antes de aprobar, un faltante por vencimiento, caso fortuito o robo necesita el número y el archivo del acta o, en un robo, de la certificación de la denuncia ratificada. Si falta uno, quedará marcado «Requiere factura».';
+/** Sale al registrar en toda causa exceptuada y en cualquier régimen: el soporte también importa para el ISR (T-7). */
+export const AVISO_DE_SOPORTE_SIN_DEBITO =
+  'Para quedar «con soporte», un faltante por vencimiento, caso fortuito o fuerza mayor, robo o hurto lleva el número y el archivo de su documento antes de aprobarse: en un vencimiento, el acta de un auditor de la SAT o un acta notarial; en un caso fortuito o de fuerza mayor, el acta notarial; en un robo o hurto, la certificación de la denuncia ratificada y, si estaba asegurado, la liquidación de la aseguradora. Únalos en un solo PDF.';
+
+/** El mismo aviso con débito fiscal o sin datos fiscales, donde además queda la marca. */
+export const AVISO_DE_SOPORTE_ANTES_DE_APROBAR = `${AVISO_DE_SOPORTE_SIN_DEBITO} Si falta uno, quedará marcado «Requiere factura».`;
 
 /** Sale al aprobar un faltante exceptuado sin soporte: completarlo después ya no quita la marca. */
 export const AVISO_APROBADO_SIN_SOPORTE =
@@ -32,7 +35,7 @@ export const AVISO_APROBADO_SIN_SOPORTE =
 
 /** Sale al aprobar un faltante sin causa que lo exceptúe. */
 export const AVISO_APROBADO_CON_IVA_POR_SU_CAUSA =
-  'Hay faltantes que llevan IVA por su causa: quedaron marcados «Requiere factura». Emita la factura, con base no menor que su costo.';
+  'Hay faltantes que llevan IVA por su causa: quedaron marcados «Requiere factura». Emita la factura, con base en su costo.';
 
 const esCausaExceptuada = (causa: string): boolean => (CAUSAS_EXCEPTUADAS as readonly string[]).includes(causa);
 
@@ -72,12 +75,14 @@ function avisosDelAjuste(regimenDeIva: string | null, hechos: readonly FaltanteD
 type AvisoDeFaltante = (causa: string) => string | null;
 
 /** Los avisos al registrar un ajuste, cada uno una sola vez: aún falta el archivo de todo faltante (§6.8). */
-export const avisosAlRegistrar = (regimenDeIva: string | null, causas: readonly string[]): string[] =>
-  avisosDelAjuste(
-    regimenDeIva,
-    causas.map((causa) => ({ causa, conSoporte: false })),
-    (causa) => (esCausaExceptuada(causa) ? AVISO_DE_SOPORTE_ANTES_DE_APROBAR : null),
-  );
+export function avisosAlRegistrar(regimenDeIva: string | null, causas: readonly string[]): string[] {
+  const avisos = causas.flatMap((causa) => {
+    const iva = reglaDeIva(regimenDeIva, { tipo: 'faltante', causa, conSoporte: false });
+    if (!esCausaExceptuada(causa)) return iva.avisos;
+    return [...iva.avisos, iva.requiereFactura ? AVISO_DE_SOPORTE_ANTES_DE_APROBAR : AVISO_DE_SOPORTE_SIN_DEBITO];
+  });
+  return [...new Set(avisos)];
+}
 
 /** Los avisos al aprobar, cada uno una sola vez: qué faltantes quedaron marcados y por qué (§6.8). */
 export const avisosAlAprobar = (regimenDeIva: string | null, faltantes: readonly FaltanteDelAjuste[]): string[] =>

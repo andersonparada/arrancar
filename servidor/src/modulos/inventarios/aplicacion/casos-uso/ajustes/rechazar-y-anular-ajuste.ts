@@ -5,6 +5,7 @@ import { textoObligatorio } from '../../../dominio/plan-de-documento.js';
 import { ajusteSegunLaVista, type AjusteDto, type SolicitudDeRechazo } from '../../dto/ajuste.dto.js';
 import type { VistaDelKardex } from '../../dto/documento.dto.js';
 import type { AjusteGuardado } from '../../puertos/repositorio-de-ajustes.js';
+import { avisosAlAnularFacturado, facturasAnotadas } from '../../../dominio/avisos-de-soporte.js';
 import { AnularDocumento } from '../movimientos/anular-documento.js';
 import { soporteAlAnularCorreccion } from '../soporte-y-factura/soporte-al-anular-correccion.js';
 import { buscarBloqueando } from './aprobar-ajuste.js';
@@ -64,8 +65,18 @@ export class AnularAjuste {
     return { ...ajusteSegunLaVista(dto, vista), avisos };
   }
 
+  private async dejarAnulado(
+    operador: Operador,
+    { ajusteId, motivo, anterior }: { ajusteId: string; motivo: string; anterior: AjusteDto },
+  ): Promise<void> {
+    const { ajustes, auditoria } = this.dependencias;
+    await ajustes.anular(ajusteId, { usuarioId: operador.usuarioId, ahora: new Date(), motivo });
+    const entrada = { recurso: RECURSO_DE_AJUSTES, registroId: ajusteId, accion: 'anular' as const };
+    await auditoria.registrar({ ...entrada, anterior, motivo });
+  }
+
   private async anular(operador: Operador, pedido: { ajusteId: string; motivo: string; verCostos: boolean }) {
-    const { ajustes, auditoria, consultasDeAjustes } = this.dependencias;
+    const { ajustes, consultasDeAjustes } = this.dependencias;
     const ajuste = await buscarBloqueando(this.dependencias, pedido.ajusteId);
     const documentoId = await ajustes.documentoDelAjuste(ajuste.id);
     if (ajuste.estado !== 'aprobado' || !documentoId) throw new AjusteNoAprobado();
@@ -79,15 +90,9 @@ export class AnularAjuste {
       ...correccion,
       verCostos: pedido.verCostos,
     });
-    await ajustes.anular(ajuste.id, { usuarioId: operador.usuarioId, ahora: new Date(), motivo: pedido.motivo });
-    await auditoria.registrar({
-      recurso: RECURSO_DE_AJUSTES,
-      registroId: ajuste.id,
-      accion: 'anular',
-      anterior,
-      motivo: pedido.motivo,
-    });
-    return { eventos: [...eventos, ...soporte.eventos], avisos: soporte.avisos };
+    await this.dejarAnulado(operador, { ajusteId: ajuste.id, motivo: pedido.motivo, anterior });
+    const facturado = avisosAlAnularFacturado(facturasAnotadas(correccion.lineas));
+    return { eventos: [...eventos, ...soporte.eventos], avisos: [...soporte.avisos, ...facturado] };
   }
 
   /** Lo que se necesita saber del ajuste antes de anular su documento. */
