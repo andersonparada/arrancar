@@ -35,7 +35,7 @@ const aplicacionesDeCobros = (clienteId: string): SQL => sql`
   left join cuentas_por_cobrar.cruces_de_saldo x on x.id = a.cruce_id
   left join cuentas_por_cobrar.aplicaciones_de_cobros t on t.id = a.trasladada_de_id
   left join cuentas_por_cobrar.documentos o on o.id = t.cargo_id
-  where a.cliente_id = ${clienteId}`;
+  where c.cliente_id = ${clienteId}`;
 
 const aplicacionesDeAbonos = (clienteId: string): SQL => sql`
   select a.id, case when a.trasladada_de_id is null then 'cruce' else 'traslado' end,
@@ -49,7 +49,7 @@ const aplicacionesDeAbonos = (clienteId: string): SQL => sql`
   join cuentas_por_cobrar.documentos d on d.id = a.cargo_id
   left join cuentas_por_cobrar.aplicaciones_de_abonos t on t.id = a.trasladada_de_id
   left join cuentas_por_cobrar.documentos o on o.id = t.cargo_id
-  where a.cliente_id = ${clienteId}`;
+  where n.cliente_id = ${clienteId}`;
 
 /** La diferencia menor trasladada es de control desde su fecha y pasa a formal el día de la factura. */
 const ajustesTrasladados = (clienteId: string): SQL => sql`
@@ -61,7 +61,7 @@ const ajustesTrasladados = (clienteId: string): SQL => sql`
   join cuentas_por_cobrar.documentos d on d.id = j.documento_id
   join cuentas_por_cobrar.ajustes_de_saldo t on t.id = j.trasladado_de_id
   join cuentas_por_cobrar.documentos o on o.id = t.documento_id
-  where j.cliente_id = ${clienteId}`;
+  where d.cliente_id = ${clienteId}`;
 
 /**
  * Dos hechos por aplicación entre clases: uno sube el saldo de la clase de donde sale el dinero y otro baja el de la

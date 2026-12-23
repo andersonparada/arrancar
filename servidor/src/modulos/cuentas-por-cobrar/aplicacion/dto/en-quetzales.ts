@@ -9,10 +9,13 @@ export type EnQuetzales<T> = T extends readonly (infer E)[]
     ? { [K in keyof T as SinSufijo<K>]: K extends `${string}Centavos` ? EnTexto<T[K]> : EnQuetzales<T[K]> }
     : T;
 
-type EnTexto<T> = T extends readonly number[] ? string[] : string;
+/** Lo que no se calculó (`null`) sigue sin calcularse: no es lo mismo que Q0.00. */
+type EnTexto<T> = T extends readonly number[] ? string[] : T extends number ? string : T;
 
-const aTexto = (valor: unknown): unknown =>
-  Array.isArray(valor) ? valor.map((monto: number) => deCentavos(monto)) : deCentavos(valor as number);
+const aTexto = (valor: unknown): unknown => {
+  if (Array.isArray(valor)) return valor.map((monto: number) => deCentavos(monto));
+  return valor === null || valor === undefined ? valor : deCentavos(valor as number);
+};
 
 /** Convierte de centavos a texto todo lo que un reporte calculó, sin repetir cada campo a mano. */
 export function enQuetzales<T>(valor: T): EnQuetzales<T> {

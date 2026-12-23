@@ -6,6 +6,9 @@ import { diaDeGuatemala } from './saldos.sql.js';
  * Las partes de la consulta del estado de cuenta: cada una da, por hecho, `llave`, `fecha`, `concepto`, `documento`,
  * `clase`, `monto` (positivo sube la deuda) y `baja` (el día en que se deshizo, o nulo). Cuentan lo mismo que
  * `saldos.sql.ts`, así que la suma hasta una fecha es el saldo a esa fecha.
+ *
+ * El cliente se filtra siempre en la tabla de arriba (recibo, documento o devolución), que tiene índice por cliente: las
+ * de abajo se recorren por la llave hacia ella, que incluye `cliente_id`, así que la condición es la misma.
  */
 
 const BASE = 'coalesce(d.saldo_al_inicio, d.total)';
@@ -35,7 +38,7 @@ const cobrosYRetenciones = (clienteId: string): SQL => sql`
     case when not r.vigente then least(c.fecha_de_anulacion, ${sql.raw(diaDeGuatemala('r.actualizado_en'))}) end
   from cuentas_por_cobrar.retenciones_aplicadas r
   join cuentas_por_cobrar.cobros c on c.id = r.cobro_id
-  where r.cliente_id = ${clienteId}`;
+  where c.cliente_id = ${clienteId}`;
 
 const BAJA = (alias: string) => `case ${alias}.estado when 'anulado' then ${diaDeGuatemala(`${alias}.anulado_en`)} end`;
 
@@ -47,7 +50,7 @@ const devoluciones = (clienteId: string): SQL => sql`
   join cuentas_por_cobrar.devoluciones p on p.id = v.devolucion_id
   left join cuentas_por_cobrar.cobros c on c.id = v.cobro_id
   left join cuentas_por_cobrar.documentos n on n.id = v.abono_id
-  where v.cliente_id = ${clienteId}`;
+  where p.cliente_id = ${clienteId}`;
 
 /**
  * Un ajuste trasladado a una factura no sale: cuenta el que nació allí, con su misma fecha (§24.8-G) y con la clase del
@@ -59,8 +62,9 @@ const ajustes = (clienteId: string): SQL => sql`
   from cuentas_por_cobrar.ajustes_de_saldo j
   join cuentas_por_cobrar.documentos d on d.id = j.documento_id
   left join cuentas_por_cobrar.ajustes_de_saldo t on t.id = j.trasladado_de_id
-  join cuentas_por_cobrar.documentos n on n.id = coalesce(t.documento_id, j.documento_id)
-  where j.cliente_id = ${clienteId} and d.clase = 'cargo'
+  join cuentas_por_cobrar.documentos n
+    on n.id = coalesce(t.documento_id, j.documento_id) and n.cliente_id = ${clienteId}
+  where d.cliente_id = ${clienteId} and d.clase = 'cargo'
     and not exists (select 1 from cuentas_por_cobrar.ajustes_de_saldo s where s.trasladado_de_id = j.id)`;
 
 const castigos = (clienteId: string): SQL => sql`
@@ -68,14 +72,14 @@ const castigos = (clienteId: string): SQL => sql`
     ${sql.raw(BAJA('k'))}
   from cuentas_por_cobrar.castigos k
   join cuentas_por_cobrar.documentos d on d.id = k.cargo_id
-  where k.cliente_id = ${clienteId}
+  where d.cliente_id = ${clienteId}
   union all
   select 'q' || q.id, q.fecha, 'recuperacion', ${sql.raw(ETIQUETA('d'))}, ${sql.raw(CLASE_DEL_DOCUMENTO('d'))},
     q.monto, ${sql.raw(BAJA('q'))}
   from cuentas_por_cobrar.recuperaciones q
   join cuentas_por_cobrar.castigos k on k.id = q.castigo_id
   join cuentas_por_cobrar.documentos d on d.id = k.cargo_id
-  where k.cliente_id = ${clienteId}`;
+  where d.cliente_id = ${clienteId}`;
 
 /** Todos los hechos del cliente con fecha hasta `hasta`. La seguridad por empresa (RLS) limita las filas. */
 export const hechosDelClienteSql = (clienteId: string, hasta: string): SQL => sql`

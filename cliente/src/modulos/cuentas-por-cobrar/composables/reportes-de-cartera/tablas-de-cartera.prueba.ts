@@ -110,6 +110,13 @@ describe('tablas de los reportes de cartera', () => {
     expect(tabla.resumenes[0]!.cifras.map(({ etiqueta }) => etiqueta)).toEqual(['Formal', 'Control']);
   });
 
+  it('con un filtro que no deja nada fuera avisa igual, con cero', () => {
+    const vacio = { saldoAnterior: '0.00', saldoFinal: '0.00', cargos: '0.00', abonos: '0.00', lineas: [] };
+    const estado = { cliente, desde: '2026-12-01', hasta: '2026-12-22', ...encabezado, ...vacio };
+    const tabla = tablaDeEstadoDeCuenta({ ...estado, saldoPorClase: null, excluido: '0.00' });
+    expect(tabla.avisos).toEqual([expect.stringMatching(/^Fuera de los filtros: Q\s?0\.00 de saldo final/)]);
+  });
+
   it('los cobros ponen aparte los anulados y totalizan por medio', () => {
     const cobro = {
       ...cliente,

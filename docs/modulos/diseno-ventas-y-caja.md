@@ -1928,7 +1928,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-5** / CXC-5c | Cheque rechazado; **pendiente de CXC-4:** cheque directo rechazado, depositado y sin depositar, en el cuadre de «Cobrado sin caja ni banco» | backend / frontend | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
 | CXC-5t | Tarjeta (solo si VC-P27 dice que sí) | backend + frontend | CXC-5 | — | VC-P27 |
 | **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos** | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
-| **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b). **CXC-7 hecho** (servidor, 2026-12-22; ver «CXC-7: decisiones y pendientes» al final). **CXC-7c hecho** (pantallas, 2026-12-22; ver «CXC-7c: pantallas»). **Revisión corregida** (2026-12-22; ver «revisión de CXC-7 y CXC-7c») | backend / frontend | CXC-4 | VCJ-7 | — |
+| **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b). **CXC-7 hecho** (servidor, 2026-12-22; ver «CXC-7: decisiones y pendientes» al final). **CXC-7c hecho** (pantallas, 2026-12-22; ver «CXC-7c: pantallas»). **Revisión corregida** (2026-12-22; ver «revisión de CXC-7 y CXC-7c»). **Pendiente antes de unir:** que `arquitecto-de-datos` confirme los índices (`0017`) y el filtro por cliente del estado de cuenta. **Pendiente:** probar las pantallas en el navegador | backend / frontend | CXC-4 | VCJ-7 | — |
 | **CXC-8** / CXC-8c | Castigos y recuperaciones | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
 | **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento` | backend + frontend | CXC-3b, VCJ-5 | CXC-7 | — |
 | **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado; **pendiente de CXC-7:** repetir los casos A, B y C de su revisión con el traslado real desde Libro de ventas, también cuando cierra un cruce | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
@@ -5027,5 +5027,10 @@ _Amplía los puntos 4 y 6 de la respuesta anterior y reemplaza la fórmula del c
 `notas`, que usan la pantalla, el papel y el Excel; `excluido` es nulo si no se filtró nada que deje fuera. El octavo reporte conserva la ruta
 `…/reportes/anticipos-de-servicio-vencidos` (ahora con `/exportar`). Índices: `0017` deja completos los tres por `cargo_id`; con 20,000
 documentos, 30,000 cobros y dos empresas, sobre tablas temporales, los parciales obligaban a recorrer la tabla por cada documento (998 ms para
-400 documentos) y los completos se usan (344 ms para 10,000). **Falta** que `arquitecto-de-datos` los confirme y probar las pantallas en el
-navegador.
+400 documentos) y los completos se usan (344 ms para 10,000). **Falta** que `arquitecto-de-datos` los confirme (condición para unir el paso) y
+probar las pantallas en el navegador.
+
+**Corregido tras la revisión de Opus (2026-12-23).** Sin filtros, `excluido` llegaba como `0.00` en el estado de cuenta y en cobros
+realizados; ahora llega nulo. El estado de cuenta filtra el cliente en el recibo, el documento o la devolución, que tienen índice por cliente,
+y ya no en las tablas que cuelgan de ellos, sin índices nuevos: con 200,000 documentos, 300,000 cobros y dos empresas, con RLS, pasó de unos
+80 ms y 13,000 bloques a 23 ms y 1,000, sin recorrer ninguna tabla completa. `arquitecto-de-datos` lo mira junto con los índices de `0017`.
