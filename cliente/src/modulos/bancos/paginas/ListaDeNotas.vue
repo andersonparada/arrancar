@@ -66,6 +66,7 @@ const { marcar, desmarcado } = usarMarcasDeNota(cargar);
       v-model:motivo="desmarcado.motivo"
       v-model:concepto-id="desmarcado.conceptoId"
       :abierta="!!desmarcado.registro"
+      :modulo="desmarcado.registro?.marcadaParaModulo ?? 'cuentas-por-pagar'"
       :opciones="desmarcado.opciones"
       :errores="desmarcado.errores"
       :enviando="desmarcado.enviando"

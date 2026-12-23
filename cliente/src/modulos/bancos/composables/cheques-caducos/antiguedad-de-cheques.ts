@@ -1,3 +1,5 @@
+import { nombreDeModuloDeOrigen } from '../movimientos/origen-y-causa';
+
 /** Qué tan urgente es un cheque por su antigüedad: pasó el plazo, o ya lleva más de un año sin cobrarse. */
 export type NivelDeAntiguedad = 'vencido' | 'muy-vencido';
 
@@ -23,8 +25,8 @@ export function textoDeAntiguedad(dias: number): { dias: string; meses: string }
 export const numeroDeChequeConSerie = ({ serie, numero }: { serie: string | null; numero: number }): string =>
   serie ? `${serie}-${numero}` : String(numero);
 
-export const TEXTO_DEL_ORIGEN = {
-  cuentas_por_pagar: 'Cuentas por pagar',
-  apertura: 'Carga inicial',
-  suelto: 'Suelto',
-} as const;
+/** Carga inicial, el módulo que emitió el cheque (con el nombre que usan los movimientos) o «Suelto». */
+export function textoDelOrigen({ origen, moduloDeOrigen }: { origen: string; moduloDeOrigen: string | null }): string {
+  if (origen === 'apertura') return 'Carga inicial';
+  return moduloDeOrigen ? nombreDeModuloDeOrigen(moduloDeOrigen) : 'Suelto';
+}

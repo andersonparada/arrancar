@@ -1,6 +1,7 @@
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { INSIGNIA_DE_APERTURA } from '../comunes/de-apertura';
 import { marcaDeReversion } from '../movimientos/estado-de-reversion';
+import { insigniaDeLigas } from '../movimientos/ligas-de-movimiento';
 import { nombreDeModuloDeOrigen } from '../movimientos/origen-y-causa';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import type { Movimiento } from '../../servicios/movimientos.api';
@@ -10,12 +11,14 @@ import type { EdicionDeNota } from './edicion-de-nota';
 export const etiquetaDeMarca = (modulo: string): string => `Para ${nombreDeModuloDeOrigen(modulo)}`;
 
 type ConMarca = Pick<Movimiento, 'anuladoEn' | 'revertidoEn' | 'revierteAId' | 'marcadaParaModulo'> &
-  Partial<Pick<Movimiento, 'parteDeApertura'>>;
+  Partial<Pick<Movimiento, 'parteDeApertura' | 'ligas'>>;
 
-/** La etiqueta de la tarjeta: lo revertido o anulado manda; luego la marca para un módulo y la carga inicial. */
+/** La etiqueta de la tarjeta: lo revertido o anulado manda; luego lo aplicado, la marca y la carga inicial. */
 export function insigniaDeNota(nota: ConMarca): string | undefined {
   const reversion = marcaDeReversion(nota);
   if (reversion) return reversion;
+  const aplicada = insigniaDeLigas(nota.ligas ?? []);
+  if (aplicada) return aplicada;
   if (nota.marcadaParaModulo) return etiquetaDeMarca(nota.marcadaParaModulo);
   return nota.parteDeApertura ? INSIGNIA_DE_APERTURA : undefined;
 }
@@ -26,10 +29,6 @@ export const ofreceMarcar = (nota: Pick<Movimiento, 'puedeMarcar'>, cuentasPorPa
 
 /** Lo generado por otro módulo no se corrige en Bancos (solo se anula con el aviso a ese módulo). */
 export const generoOtroModulo = (nota: Pick<Movimiento, 'moduloDeOrigen'>): boolean => nota.moduloDeOrigen !== null;
-
-/** La nota se corrige solo si no está revertida ni anulada y no la generó otro módulo ni la carga inicial (esa se corrige en Saldos iniciales). */
-export const sePuedeCorregir = (nota: Pick<Movimiento, 'moduloDeOrigen'> & ConMarca): boolean =>
-  marcaDeReversion(nota) === undefined && !generoOtroModulo(nota) && !nota.parteDeApertura;
 
 /**
  * El módulo que debe estar activo para cambiar la nota y hoy no lo está, o `null`: lo que un módulo generó o marcó no
@@ -45,7 +44,7 @@ export function moduloInactivoQueEspera(
 }
 
 export const textoDeModuloInactivo = (modulo: string): string =>
-  `Active ${nombreDeModuloDeOrigen(modulo)} para cambiar este movimiento: lo generó o lo marcó ese módulo.`;
+  `Para cambiar este movimiento, pida a soporte que active ${nombreDeModuloDeOrigen(modulo)}: lo generó o lo marcó ese módulo.`;
 
 /** Por qué no hay «Corregir» ni «Eliminar» en un movimiento de otro módulo; `null` si no aplica. */
 export function explicacionDeOrigen(nota: Pick<Movimiento, 'moduloDeOrigen'>): string | null {
@@ -75,6 +74,6 @@ export function resumenDeMarcado(nota: Pick<Movimiento, 'monto' | 'moneda' | 're
   );
 }
 
-/** Lo que explica la ventana al quitar la marca. */
-export const TEXTO_DE_DESMARCADO =
-  'La nota deja de estar disponible para Cuentas por pagar y pasa al concepto que elija. Si ya está ligada a facturas no se podrá desmarcar: primero anule lo que la liga.';
+/** Lo que explica la ventana al quitar la marca: nombra el módulo para el que la nota estaba marcada. */
+export const textoDeDesmarcado = (modulo: string): string =>
+  `La nota deja de estar disponible para ${nombreDeModuloDeOrigen(modulo)} y pasa al concepto que elija.`;

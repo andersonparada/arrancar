@@ -6,7 +6,7 @@ import { INSIGNIA_DE_APERTURA } from '../../composables/comunes/de-apertura';
 import {
   nivelDeAntiguedad,
   numeroDeChequeConSerie,
-  TEXTO_DEL_ORIGEN,
+  textoDelOrigen,
   textoDeAntiguedad,
 } from '../../composables/cheques-caducos/antiguedad-de-cheques';
 import type { ChequeCaduco } from '../../servicios/cheques-caducos.api';
@@ -51,7 +51,7 @@ const tono = computed(() => TONO[nivelDeAntiguedad(props.cheque.diasDeAntiguedad
     </td>
     <td class="px-4 py-2.5 whitespace-nowrap">
       <InsigniaBase v-if="cheque.origen === 'apertura'" tono="campo">{{ INSIGNIA_DE_APERTURA }}</InsigniaBase>
-      <template v-else>{{ TEXTO_DEL_ORIGEN[cheque.origen] }}</template>
+      <template v-else>{{ textoDelOrigen(cheque) }}</template>
     </td>
   </tr>
 </template>

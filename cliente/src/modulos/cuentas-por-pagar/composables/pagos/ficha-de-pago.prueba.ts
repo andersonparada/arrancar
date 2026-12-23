@@ -2,6 +2,9 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fichaDeEjemplo, lineaDeEjemplo } from './ejemplos-de-ficha-de-pago';
 import {
+  AVISO_DE_COBRADO,
+  AVISO_DE_NOTA_CONCILIADA,
+  avisoDeConciliado,
   detallesDeFichaDePago,
   diferenciaSaldadaDe,
   estaCobrado,
@@ -45,6 +48,15 @@ describe('ficha de un pago', () => {
     expect(estaCobrado(fichaDeEjemplo({ conciliado: true }))).toBe(true);
     expect(estaCobrado(fichaDeEjemplo({ conciliado: true, estado: 'anulado' }))).toBe(false);
     expect(estaCobrado(fichaDeEjemplo())).toBe(false);
+  });
+
+  it('una nota ligada conciliada no dice «Cobrado»: dice que anular el pago no toca Bancos', () => {
+    const nota = fichaDeEjemplo({ forma: 'nota_ligada', conciliado: true });
+    expect(estaCobrado(nota)).toBe(false);
+    expect(avisoDeConciliado(nota)).toBe(AVISO_DE_NOTA_CONCILIADA);
+    expect(AVISO_DE_NOTA_CONCILIADA).not.toContain('reintegro');
+    expect(avisoDeConciliado(fichaDeEjemplo({ conciliado: true }))).toBe(AVISO_DE_COBRADO);
+    expect(avisoDeConciliado(fichaDeEjemplo({ forma: 'nota_ligada' }))).toBeNull();
   });
 
   it('solo cheque y nota de débito mueven dinero (piden la fecha del inverso)', () => {

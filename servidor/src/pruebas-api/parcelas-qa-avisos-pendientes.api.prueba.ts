@@ -11,9 +11,7 @@ import {
 
 /**
  * Avisos que `docs/modulos/diseno-parcelas.md` promete (§4.2 sobre porciones registrales y §3.1 sobre el uso de una
- * madre con hijas) y que la QA de punta a punta no encontró en el servidor. Cada prueba usa `it.fails`: hoy el aviso
- * no existe, así que la prueba «falla» y la corrida pasa; cuando se programe el aviso la prueba empezará a fallar y
- * habrá que quitar el `.fails`.
+ * madre con hijas), que la QA de punta a punta no encontró en el servidor y que ya se programaron.
  */
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
