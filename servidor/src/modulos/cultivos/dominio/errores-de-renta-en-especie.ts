@@ -55,14 +55,22 @@ export class RentaYaDevengada extends ReglaDeNegocioInfringida {
 export class ContratoConRentaDevengada extends ReglaDeNegocioInfringida {
   readonly codigo = 'contrato_con_renta_devengada';
 
-  /** Con la unidad en que está devengada cuando lo que cambia es la unidad. */
-  constructor(unidad?: string) {
-    super(
-      unidad === undefined
-        ? 'El contrato tiene renta en especie devengada en Cultivos que este cambio dejaría sin sustento; anule primero esa renta.'
-        : `El contrato ya tiene renta devengada en ${unidad}. Si la unidad se anotó mal, anule esa renta, corrija el contrato y devénguela de nuevo. Si el trato cambió, termine este contrato y registre otro.`,
-    );
+  /**
+   * Con la unidad en que está devengada cuando lo que cambia es la unidad; `delCierre`, si la devengó el cierre de un
+   * ciclo (no se anula: se reabre). No nombra el ciclo, porque quien edita puede no verlo.
+   */
+  constructor(unidad?: string, delCierre = false) {
+    super(mensajeDeRentaDevengada(unidad, delCierre));
   }
+}
+
+function mensajeDeRentaDevengada(unidad: string | undefined, delCierre: boolean): string {
+  if (unidad === undefined)
+    return 'El contrato tiene renta en especie devengada en Cultivos que este cambio dejaría sin sustento; anule primero esa renta.';
+  const otroTrato = 'Si el trato cambió, termine este contrato y registre otro.';
+  return delCierre
+    ? `El contrato ya tiene renta en ${unidad}, devengada al cerrar un ciclo. Si la unidad se anotó mal, reabra ese ciclo, corrija el contrato y ciérrelo de nuevo. ${otroTrato}`
+    : `El contrato ya tiene renta devengada en ${unidad}. Si la unidad se anotó mal, anule esa renta, corrija el contrato y devénguela de nuevo. ${otroTrato}`;
 }
 
 /** La unidad del contrato cambia de texto y no se puede saber si es la misma en que está devengada la renta. */

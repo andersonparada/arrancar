@@ -11,14 +11,11 @@ export function resumenDe(devengos: readonly DevengoDeRenta[]) {
 }
 
 /** El valor del último devengo del contrato y el precio de catálogo del producto. */
-export function valoresDe(entrada: {
-  ultimo: DevengoDeRenta | undefined;
-  producto: { precioDeReferencia: string | null } | undefined;
-}) {
-  const { ultimo, producto } = entrada;
+export function valoresDe(entrada: { ultimo: DevengoDeRenta | undefined; precioDeCatalogo: string | null }) {
+  const { ultimo, precioDeCatalogo } = entrada;
   return {
     ultimoValorUnitario: ultimo?.valorUnitario ?? null,
-    valorDeCatalogo: producto?.precioDeReferencia ?? null,
+    valorDeCatalogo: precioDeCatalogo,
   };
 }
 

@@ -2,13 +2,12 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { DevengoDeRenta, ProductoDelCultivo, RentasDelCiclo } from '../../aplicacion/puertos/renta-en-especie.js';
-import { articuloDeLaUltima } from '../../dominio/reglas-de-articulo-de-renta.js';
 import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
 import { unidades } from '../../../inventarios/infraestructura/persistencia/unidades.tablas.js';
 import { asignaciones } from './asignaciones.tablas.js';
 import { productosDeCultivo } from './productos-de-cultivo.tablas.js';
-import { rentasVigentesDelContrato } from './rentas-del-contrato.drizzle.js';
 import { rubros } from './rubros.tablas.js';
+import { ultimoArticuloDeRentaDelContrato } from './ultima-renta-del-contrato.drizzle.js';
 
 /** La renta en especie vigente de un ciclo, por contrato, con la seguridad por localidad de quien consulta. */
 export class RentasDelCicloDrizzle implements RentasDelCiclo {
@@ -55,8 +54,8 @@ export class RentasDelCicloDrizzle implements RentasDelCiclo {
       .where(eq(productosDeCultivo.cultivoId, cultivoId));
   }
 
-  async ultimoArticuloDelContrato(contratoId: string): Promise<string | null> {
-    return articuloDeLaUltima(await rentasVigentesDelContrato(contratoId));
+  ultimoArticuloDelContrato(contratoId: string): Promise<string | null> {
+    return ultimoArticuloDeRentaDelContrato(contratoId);
   }
 
   async rubroDeArrendamiento(): Promise<string | null> {

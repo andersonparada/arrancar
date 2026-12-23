@@ -73,7 +73,7 @@ export class RevisorDeRentaEnEspecie {
       ...this.avisosDeVida(destino, renta),
       ...this.avisosDeTopes({ contrato, rentas, destino, renta }),
       ...revisarMezclaDeDestinos(contrato, { rentas, mes, cicloDestino: destino }),
-      ...this.avisosDeArticulo({ contrato, rentas, renta }),
+      ...(await this.avisosDeArticulo({ contrato, renta })),
     ];
     const unaVezPorCiclo = destino !== null && seDevengaUnaVezPorCiclo(contrato, { politica, conCosecha });
     return { avisos, contrato, unaVezPorCiclo };
@@ -135,15 +135,15 @@ export class RevisorDeRentaEnEspecie {
     ];
   }
 
-  private avisosDeArticulo(entrada: {
+  private async avisosDeArticulo(entrada: {
     contrato: ContratoDeRenta;
-    rentas: readonly RentaDelContrato[];
     renta: RentaPorRevisar;
-  }): AvisoDeRenta[] {
-    const { contrato, rentas, renta } = entrada;
+  }): Promise<AvisoDeRenta[]> {
+    const { contrato, renta } = entrada;
     const { articuloId, confirmarArticuloDistinto } = renta.solicitud;
+    const ultimo = await this.dependencias.repositorio.ultimoArticuloDelContrato(contrato.contratoId);
     const distinto = revisarArticuloDeRenta(
-      { politica: renta.politica, rentas, articuloId, delContrato: contrato.articuloId },
+      { politica: renta.politica, ultimo, articuloId, delContrato: contrato.articuloId },
       confirmarArticuloDistinto === true,
     );
     return [...distinto, ...avisoDeUnidadDistinta(contrato, renta.unidad)];

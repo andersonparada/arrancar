@@ -17,7 +17,7 @@ import type {
   ReferenciasDeAsignaciones,
   RepositorioDeAsignaciones,
 } from '../aplicacion/puertos/asignaciones.js';
-import { rentasEnMemoria } from './dobles-de-renta.soporte.js';
+import { rentasEnMemoria, ultimoEnMemoria } from './dobles-de-renta.soporte.js';
 import type { Ciclo } from '../dominio/ciclo.js';
 import { columnasDeRenta } from './columnas-de-renta.soporte.js';
 import type { UnidadDeArticulo } from '../dominio/reglas-de-articulo-de-renta.js';
@@ -96,6 +96,10 @@ export class AsignacionesEnMemoria implements RepositorioDeAsignaciones, Consult
 
   async rentasDelContrato(contratoId: string): Promise<RentaDelContrato[]> {
     return rentasEnMemoria({ asignaciones: this.guardadas, ciclos: this.ciclosConocidos, contratoId });
+  }
+
+  async ultimoArticuloDelContrato(contratoId: string): Promise<string | null> {
+    return ultimoEnMemoria({ asignaciones: this.guardadas, ciclos: this.ciclosConocidos, contratoId });
   }
 
   async listar(_filtros: FiltrosDeAsignaciones): Promise<AsignacionDto[]> {

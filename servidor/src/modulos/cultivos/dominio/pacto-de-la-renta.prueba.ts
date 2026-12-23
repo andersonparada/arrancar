@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { exigirRentaValida, type RentaEnEspecie } from './renta-en-especie.js';
 import { avisoDeUnidadDistinta, revisarArticuloDeRenta } from './reglas-de-articulo-de-renta.js';
-import { contrato, politica, renta as rentaPrevia } from './reglas-de-renta.soporte.js';
+import { contrato, politica } from './reglas-de-renta.soporte.js';
 import { seDevengaUnaVezPorCiclo } from './reglas-de-renta-por-cosecha.js';
 
 const renta = (cambios: Partial<RentaEnEspecie> = {}): RentaEnEspecie => ({
@@ -57,7 +57,7 @@ describe('el artículo contra el del contrato', () => {
     revisarArticuloDeRenta(
       {
         politica: politica({ articuloDistinto: entrada.bloquear ? 'bloquear' : 'avisar' }),
-        rentas: entrada.ultima ? [rentaPrevia({ articuloId: entrada.ultima })] : [],
+        ultimo: entrada.ultima ?? null,
         articuloId: entrada.articuloId,
         delContrato: 'maiz',
       },

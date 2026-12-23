@@ -44,7 +44,7 @@ describe('revisarMezclaDeDestinos', () => {
 });
 
 describe('el artículo y la unidad de la renta', () => {
-  const entrada = { politica: politica(), delContrato: null, rentas: [renta()], articuloId: 'frijol' };
+  const entrada = { politica: politica(), delContrato: null, ultimo: 'maiz', articuloId: 'frijol' };
 
   it('un artículo distinto hay que confirmarlo; con la empresa en «bloquear», nunca', () => {
     expect(revisarArticuloDeRenta({ ...entrada, articuloId: 'maiz' }, false)).toEqual([]);
@@ -56,16 +56,11 @@ describe('el artículo y la unidad de la renta', () => {
     expect(() => revisarArticuloDeRenta(bloqueando, true)).toThrow(/no lo permite/);
   });
 
-  it('se compara con la renta vigente más reciente: tras confirmar un cambio, el artículo nuevo ya no pide confirmar', () => {
-    const rentas = [
-      renta({ mes: '2026-01-01', articuloId: 'maiz' }),
-      renta({ mes: '2026-02-01', articuloId: 'frijol' }),
-    ];
+  it('se compara con la última renta: tras confirmar un cambio, el artículo nuevo ya no pide confirmar', () => {
+    const conFrijol = { ...entrada, ultimo: 'frijol' };
 
-    expect(revisarArticuloDeRenta({ ...entrada, rentas }, false)).toEqual([]);
-    expect(() => revisarArticuloDeRenta({ ...entrada, rentas, articuloId: 'maiz' }, false)).toThrow(
-      ArticuloDeRentaDistinto,
-    );
+    expect(revisarArticuloDeRenta(conFrijol, false)).toEqual([]);
+    expect(() => revisarArticuloDeRenta({ ...conFrijol, articuloId: 'maiz' }, false)).toThrow(ArticuloDeRentaDistinto);
   });
 
   it('la unidad que no coincide con el texto del contrato solo avisa; nombre o símbolo, sin tildes ni mayúsculas', () => {

@@ -8,6 +8,7 @@ import type { Asignacion, AsignacionId } from '../../dominio/asignacion.js';
 import { mapeadorDeAsignacion } from './asignacion.mapeador.js';
 import type { RentaDelContrato } from '../../dominio/vida-de-renta.js';
 import { rentasVigentesDelContrato } from './rentas-del-contrato.drizzle.js';
+import { ultimoArticuloDeRentaDelContrato } from './ultima-renta-del-contrato.drizzle.js';
 import { asignaciones } from './asignaciones.tablas.js';
 
 /** El candado de las rentas de un contrato; también lo toma quien lee sus rentas para un aviso de Parcelas. */
@@ -98,5 +99,9 @@ export class RepositorioDeAsignacionesDrizzle implements RepositorioDeAsignacion
 
   rentasDelContrato(contratoId: string): Promise<RentaDelContrato[]> {
     return rentasVigentesDelContrato(contratoId);
+  }
+
+  ultimoArticuloDelContrato(contratoId: string): Promise<string | null> {
+    return ultimoArticuloDeRentaDelContrato(contratoId);
   }
 }

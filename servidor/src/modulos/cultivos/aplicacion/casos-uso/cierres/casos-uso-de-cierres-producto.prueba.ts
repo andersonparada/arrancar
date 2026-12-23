@@ -59,4 +59,14 @@ describe('el producto de la renta al cerrar', () => {
 
     expect(avisos.map((aviso) => aviso.codigo)).toContain('articulo_de_renta_distinto');
   });
+
+  it('un producto cosechado cuenta aunque ya no esté en el catálogo', async () => {
+    const { cultivoId, destinoId } = a.ciclo.instantanea();
+    a.rentas.productos.set(cultivoId, [producto(SILO, destinoId)]);
+    a.contratos.contratos = [{ ...contratoEnPorcentaje(), articuloId: MAIZ }];
+
+    const { cierre } = await cerrar({ ajustesDeRenta: [{ contratoId: 'c1', valorUnitario: '2' }] });
+
+    expect(cierre.ajustesDeRenta).toMatchObject([{ articuloId: MAIZ, cantidad: '5.0000' }]);
+  });
 });

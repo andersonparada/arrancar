@@ -3,13 +3,13 @@ import type { ContratoDeRenta } from '../../../../core/contratos/parcelas.contra
 import type { CuentaParaAjustar } from '../../../dominio/ajuste-de-renta-al-cerrar.js';
 import type { HechosDeLaRenta } from '../../../dominio/avisos-de-renta-al-cerrar.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
-import type { CosechaDelDia } from '../../../dominio/cosechas-por-contrato.js';
+import { cosechadoPorArticulo, ultimaCosecha, type ArticuloCosechado } from '../../../dominio/lo-cosechado.js';
 import type { PoliticaDeRenta } from '../../../dominio/politica-de-renta.js';
+import { precioDeCatalogo } from '../../../dominio/producto-principal.js';
 import { cuentaDeRentaEnPorcentaje, type CuentaConDiferencia } from '../../../dominio/reglas-de-renta-al-cerrar.js';
 import type { AvisoDeCierre } from '../../dto/cierre.dto.js';
 import type { ParcelasVisibles } from '../../puertos/siembras.js';
 import { CosechadoParaElContrato } from './cosechado-para-el-contrato.js';
-import { cosechasPorArticulo, ultimaCosecha } from './cosechas-por-articulo.js';
 import { ProductoDeLaRentaAlCerrar, type ProductoDeLaCuenta } from './producto-de-la-cuenta.js';
 import { resumenDe, valoresDe } from './resumen-de-renta-del-contrato.js';
 import type {
@@ -87,17 +87,16 @@ export class RevisorDeRentaDelCierre {
     return (await this.dependencias.contratos.obtener(operador, contratoId)).contraparteTerceroId;
   }
 
-  /** Los productos del cultivo y lo cosechado de cada uno. */
+  /** Los productos que hoy tiene el cultivo (principal y precios) y lo que el ciclo cosechó, esté o no en ellos. */
   private async loCosechado(ciclo: Ciclo) {
     const { rentas, cosechado } = this.dependencias;
     const delCultivo = await rentas.productosDelCultivo(ciclo.instantanea().cultivoId);
-    const articuloIds = delCultivo.map(({ articuloId }) => articuloId);
-    const cosechas = await cosechasPorArticulo(cosechado, { cicloId: ciclo.id.valor, articuloIds });
+    const cosechas = cosechadoPorArticulo(await cosechado.delCiclo(ciclo.id.valor));
     return { delCultivo, cosechas };
   }
 
   /** De la siembra (real o planeada) a la última cosecha de cualquier producto; sin cosechas, hasta `fecha`. */
-  private vidaDelCiclo(entrada: { ciclo: Ciclo; fecha: string; cosechas: ReadonlyMap<string, CosechaDelDia[]> }): {
+  private vidaDelCiclo(entrada: { ciclo: Ciclo; fecha: string; cosechas: ReadonlyMap<string, ArticuloCosechado> }): {
     desde: string;
     hasta: string;
   } {
@@ -110,7 +109,7 @@ export class RevisorDeRentaDelCierre {
   /** Los contratos en porcentaje de las parcelas del ciclo que rigieron en su vida, más los que ya tienen devengos en él. */
   private async contratosDelCiclo(
     operador: Operador,
-    entrada: { ciclo: Ciclo; fecha: string; cosechas: ReadonlyMap<string, CosechaDelDia[]> },
+    entrada: { ciclo: Ciclo; fecha: string; cosechas: ReadonlyMap<string, ArticuloCosechado> },
   ): Promise<ContratoDeRenta[]> {
     const { contratos, rentas } = this.dependencias;
     const { ciclo } = entrada;
@@ -138,20 +137,16 @@ export class RevisorDeRentaDelCierre {
     const paraElTope = producto.situacion === 'varios' ? null : cosechado;
     const cuenta = cuentaDeRentaEnPorcentaje(contrato, { devengado: cantidad, cosechado: paraElTope });
     if (cuenta === null) return null;
-    const paraAjustar = await this.paraAjustar({
-      ...{ cuenta, contrato, producto, resumen: { ultimo, montoCentavos } },
-      delCultivo,
-    });
+    const precio = precioDeCatalogo(delCultivo, { articuloId, destinoId });
+    const resumen = { ultimo, montoCentavos, precio };
+    const paraAjustar = await this.paraAjustar({ cuenta, contrato, producto, resumen });
     const hechos = await this.hechosDe({ contrato, producto, paraAjustar, cosechado: paraElTope ?? '0' });
     return { cuenta, paraAjustar, hechos, avisos, extra: { numeroDeContrato: contrato.numero, devengos } };
   }
 
-  private async cosechadoDe(operador: Operador, entrada: EntradaDeCuenta & { articuloId: string }) {
-    const { ciclo, articuloId } = entrada;
-    const cosechas =
-      entrada.cosechas.get(articuloId) ??
-      (await this.dependencias.cosechado.porFecha({ cicloId: ciclo.id.valor, articuloId }));
-    return this.cosechado.de(operador, { ...entrada, cosechas, parcelas: ciclo.instantanea().parcelas });
+  private cosechadoDe(operador: Operador, entrada: EntradaDeCuenta & { articuloId: string }) {
+    const cosechas = entrada.cosechas.get(entrada.articuloId)?.dias ?? [];
+    return this.cosechado.de(operador, { ...entrada, cosechas, parcelas: entrada.ciclo.instantanea().parcelas });
   }
 
   /** Lo que hace falta para ajustar la cuenta: el rubro, el artículo rotulado y los valores de referencia. */
@@ -159,15 +154,14 @@ export class RevisorDeRentaDelCierre {
     cuenta: CuentaConDiferencia;
     contrato: ContratoDeRenta;
     producto: ProductoDeLaCuenta;
-    delCultivo: readonly ProductoDelCultivo[];
-    resumen: { ultimo: DevengoDeRenta | undefined; montoCentavos: number };
+    resumen: { ultimo: DevengoDeRenta | undefined; montoCentavos: number; precio: string | null };
   }): Promise<CuentaParaAjustar> {
     const { rentas } = this.dependencias;
-    const { cuenta, contrato, producto, delCultivo, resumen } = entrada;
+    const { cuenta, contrato, producto, resumen } = entrada;
     const { articuloId, estado } = producto;
     const { ultimo, montoCentavos } = resumen;
     const rubroId = ultimo?.rubroId ?? (await rentas.rubroDeArrendamiento());
-    const valores = valoresDe({ ultimo, producto: delCultivo.find((uno) => uno.articuloId === articuloId) });
+    const valores = valoresDe({ ultimo, precioDeCatalogo: resumen.precio });
     const { nombre: articuloNombre, unidad } = await rentas.descripcionDeArticulo(articuloId);
     return {
       ...{ cuenta, numeroDeContrato: contrato.numero, arrendante: contrato.contraparte },
@@ -210,6 +204,6 @@ interface EntradaDeCuenta {
   contrato: ContratoDeRenta;
   contratos: readonly ContratoDeRenta[];
   delCultivo: readonly ProductoDelCultivo[];
-  cosechas: ReadonlyMap<string, CosechaDelDia[]>;
+  cosechas: ReadonlyMap<string, ArticuloCosechado>;
   politica: PoliticaDeRenta;
 }

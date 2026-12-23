@@ -18,3 +18,19 @@ export function principalDelDestino<Producto extends ProductoDeUnDestino>(
     null
   );
 }
+
+/**
+ * El precio de catálogo de un artículo para un destino: el de su fila de ese destino o, si no tiene, el de la fila sin
+ * destino. Nunca el de otro destino: el mismo maíz vale distinto según sea grano, semilla o elote. Si la fila que toca
+ * no tiene precio, no se salta a otra.
+ */
+export function precioDeCatalogo(
+  delCultivo: readonly { articuloId: string; destinoId: string | null; precioDeReferencia: string | null }[],
+  { articuloId, destinoId }: { articuloId: string; destinoId: string | null },
+): string | null {
+  const delArticulo = delCultivo.filter((producto) => producto.articuloId === articuloId);
+  const fila =
+    delArticulo.find((producto) => producto.destinoId === destinoId) ??
+    delArticulo.find((producto) => producto.destinoId === null);
+  return fila?.precioDeReferencia ?? null;
+}

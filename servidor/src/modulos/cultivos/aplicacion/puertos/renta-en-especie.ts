@@ -1,6 +1,7 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { ContratoDeRenta } from '../../../core/contratos/parcelas.contratos.js';
 import type { CosechaDelDia } from '../../dominio/cosechas-por-contrato.js';
+import type { RenglonCosechado } from '../../dominio/lo-cosechado.js';
 import type { PoliticaDeRenta } from '../../dominio/politica-de-renta.js';
 import type { AvisoDeRentaEnEspecie } from '../../dominio/aviso-de-renta-en-especie.js';
 import type { NombresDeUnidades, RentaVigenteDeContrato } from '../../dominio/reglas-de-cambio-de-contrato.js';
@@ -44,6 +45,11 @@ export interface CosechadoParaRenta {
   delArticulo(entrada: { cicloId: string; articuloId: string }): Promise<string | null>;
   /** Lo cosechado y vigente del artículo en el ciclo, día por día (cuatro decimales), del más antiguo al más reciente. */
   porFecha(entrada: { cicloId: string; articuloId: string }): Promise<CosechaDelDia[]>;
+  /**
+   * Los renglones de todas las cosechas vigentes del ciclo (de cualquier valuación, también las recibidas tras el
+   * cierre), sumados por artículo, día y papel.
+   */
+  delCiclo(cicloId: string): Promise<RenglonCosechado[]>;
 }
 
 /** Un devengo de renta en especie vigente de un contrato en un ciclo. */
@@ -76,7 +82,7 @@ export interface RentasDelCiclo {
   devengosDelContrato(entrada: { cicloId: string; contratoId: string }): Promise<DevengoDeRenta[]>;
   /** Los productos del cultivo, con su papel, su destino y su precio de referencia. */
   productosDelCultivo(cultivoId: string): Promise<ProductoDelCultivo[]>;
-  /** El artículo de la última renta vigente del contrato, en cualquier ciclo; nulo si no tiene. */
+  /** El artículo de la última renta entregada del contrato (devengos y ajustes de cierres vigentes); nulo si no hay. */
   ultimoArticuloDelContrato(contratoId: string): Promise<string | null>;
   /** El rubro «Arrendamiento» activo de la empresa; nulo si no existe. */
   rubroDeArrendamiento(): Promise<string | null>;

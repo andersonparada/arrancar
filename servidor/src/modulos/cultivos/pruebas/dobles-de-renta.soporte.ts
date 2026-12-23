@@ -1,5 +1,8 @@
 import type { ConfiguracionDeRenta, CosechadoParaRenta } from '../aplicacion/puertos/renta-en-especie.js';
 import type { CosechaDelDia } from '../dominio/cosechas-por-contrato.js';
+import type { RenglonCosechado } from '../dominio/lo-cosechado.js';
+import type { PapelDeProducto } from '../dominio/productos-de-cultivo.js';
+import { ultimoArticuloEntregado } from '../dominio/ultima-renta-entregada.js';
 import type { Asignacion } from '../dominio/asignacion.js';
 import type { Ciclo } from '../dominio/ciclo.js';
 import type { PoliticaDeRenta } from '../dominio/politica-de-renta.js';
@@ -30,6 +33,15 @@ export function rentasEnMemoria(entrada: {
     .filter((p) => p.estado === 'vigente' && p.renta?.contratoId === entrada.contratoId)
     .map((p) => aRentaDelContrato(p, entrada.ciclos.find((c) => c.id.valor === p.cicloId)?.instantanea()));
 }
+
+/** El artículo de la última renta del contrato entre las asignaciones en memoria. */
+export const ultimoEnMemoria = (entrada: Parameters<typeof rentasEnMemoria>[0]): string | null =>
+  ultimoArticuloEntregado(
+    rentasEnMemoria(entrada).map(({ cicloId, articuloId, mes, cantidad }) => ({
+      ...{ cicloId, articuloId, cantidad, fecha: mes },
+      ...{ delCierre: false, registradaEn: new Date(0) },
+    })),
+  );
 
 /** La política de renta que cada prueba fije; por omisión, los valores predeterminados de la configuración. */
 export class ConfiguracionDeRentaFija implements ConfiguracionDeRenta {
@@ -71,5 +83,17 @@ export class CosechadoFijo implements CosechadoParaRenta {
     if (this.porArticulo) return this.porArticulo.get(entrada?.articuloId ?? '') ?? [];
     if (this.dias) return this.dias;
     return this.cosechado === null ? [] : [{ fecha: '2026-09-15', cantidad: this.cosechado }];
+  }
+
+  /** El artículo de lo cosechado cuando no se dice por artículo. */
+  articulo = 'articulo-maiz';
+  /** El papel con que se cosechó cada artículo; sin él, principal. */
+  papeles = new Map<string, PapelDeProducto>();
+
+  async delCiclo(): Promise<RenglonCosechado[]> {
+    const porArticulo = this.porArticulo ?? new Map([[this.articulo, await this.porFecha()]]);
+    return [...porArticulo].flatMap(([articuloId, dias]) =>
+      dias.map((dia) => ({ ...dia, articuloId, papel: this.papeles.get(articuloId) ?? 'principal' })),
+    );
   }
 }

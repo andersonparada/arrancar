@@ -2,7 +2,6 @@ import type { ContratoDeRenta } from '../../core/contratos/parcelas.contratos.js
 import { ArticuloDeRentaDistinto, type ComparacionDeArticulo } from './errores-de-renta-en-especie.js';
 import type { AvisoDeRenta, PoliticaDeRenta } from './politica-de-renta.js';
 import { normalizarTexto as normalizar } from './unidad-de-renta.js';
-import type { RentaDelContrato } from './vida-de-renta.js';
 
 /** La unidad de medida de un artículo de Inventarios, con su nombre y su símbolo. */
 export interface UnidadDeArticulo {
@@ -11,21 +10,12 @@ export interface UnidadDeArticulo {
   simbolo: string;
 }
 
-type EntradaDeArticulo = { politica: PoliticaDeRenta; rentas: readonly RentaDelContrato[]; articuloId: string } & {
-  /** El artículo pactado en el contrato; nulo si no lo tiene. */
-  delContrato: string | null;
-};
-
 const aviso = (mensaje: string): AvisoDeRenta[] => [{ codigo: 'articulo_de_renta_distinto', mensaje }];
 
 const CONFIRMADO: Readonly<Record<ComparacionDeArticulo, string>> = {
   contrato: 'El artículo no es el del contrato; quedó confirmado.',
   renta_anterior: 'El artículo es distinto al de las rentas anteriores de este contrato; quedó confirmado.',
 };
-
-/** El artículo de la renta vigente más reciente; nulo si no hay ninguna. */
-export const articuloDeLaUltima = (rentas: readonly RentaDelContrato[]): string | null =>
-  [...rentas].sort((a, b) => b.mes.localeCompare(a.mes))[0]?.articuloId ?? null;
 
 /** Cómo queda un artículo frente al del contrato o, si no tiene, al de su última renta. */
 export type EstadoDelArticulo = 'mismo' | 'ya_entregado' | 'por_confirmar' | 'bloqueado';
@@ -34,7 +24,7 @@ interface ArticuloPorComparar {
   politica: PoliticaDeRenta;
   articuloId: string;
   delContrato: string | null;
-  /** El de la última renta vigente del contrato. */
+  /** El de la última renta entregada del contrato (`ultimoArticuloEntregado`). */
   ultimo: string | null;
 }
 
@@ -59,9 +49,9 @@ export function estadoDelArticulo({
  * siguientes con el mismo artículo no lo vuelven a pedir.
  * @throws ArticuloDeRentaDistinto si es distinto y no se confirmó, o si la empresa lo bloquea.
  */
-export function revisarArticuloDeRenta(entrada: EntradaDeArticulo, confirmado: boolean): AvisoDeRenta[] {
-  const { rentas, delContrato } = entrada;
-  const estado = estadoDelArticulo({ ...entrada, ultimo: articuloDeLaUltima(rentas) });
+export function revisarArticuloDeRenta(entrada: ArticuloPorComparar, confirmado: boolean): AvisoDeRenta[] {
+  const { delContrato } = entrada;
+  const estado = estadoDelArticulo(entrada);
   if (estado === 'mismo') return [];
   if (estado === 'ya_entregado')
     return aviso('El artículo no es el del contrato, pero es el mismo de la última renta devengada.');

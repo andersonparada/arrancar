@@ -13,6 +13,7 @@ type Fila = {
   unidad: string;
   unidad_id: string | null;
   unidad_base_id: string;
+  del_cierre: boolean;
 };
 
 /** Lee las rentas vigentes con `cultivos.rentas_vigentes_de_contrato` (`security definer`, acotada a la empresa). */
@@ -20,7 +21,7 @@ export class RentasDeContratoDrizzle implements RentasDeContrato {
   async vigentesDe(contratoId: string): Promise<RentaVigenteDeContrato[]> {
     await bloquearRentasDeUnContrato(contratoId);
     const { rows } = await transaccionEnCurso().execute<Fila>(
-      sql`select mes::text as mes, cantidad::text as cantidad, ciclo_id, parcela_ids, unidad, unidad_id, unidad_base_id
+      sql`select mes::text as mes, cantidad::text as cantidad, ciclo_id, parcela_ids, unidad, unidad_id, unidad_base_id, del_cierre
             from cultivos.rentas_vigentes_de_contrato(${contratoId}::uuid)`,
     );
     return rows.map((fila) => ({
@@ -31,6 +32,7 @@ export class RentasDeContratoDrizzle implements RentasDeContrato {
       unidad: fila.unidad,
       unidadId: fila.unidad_id,
       unidadBaseId: fila.unidad_base_id,
+      delCierre: fila.del_cierre,
     }));
   }
 

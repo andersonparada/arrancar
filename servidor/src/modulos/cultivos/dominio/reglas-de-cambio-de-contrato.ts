@@ -15,6 +15,11 @@ export interface RentaVigenteDeContrato {
   unidadId: string | null;
   /** La unidad base de su artículo: con ella se compara si el contrato queda en porcentaje. */
   unidadBaseId: string;
+  /**
+   * La devengó el cierre de un ciclo (ajuste positivo). Cuenta para la unidad, la forma, las parcelas y la anulación,
+   * pero no para la vigencia ni para el tope: un ciclo puede cerrarse después de vencido el contrato.
+   */
+  delCierre: boolean;
 }
 
 /** El nombre y el símbolo de las unidades de Inventarios que se comparan, por identificador. */
@@ -83,8 +88,10 @@ function exigirMismaUnidad(
     const { devengada, pactada } = lasDosUnidades(renta, entrada);
     return { renta, pactada, resultado: compararUnidades(devengada, pactada) };
   });
-  const distinta = comparadas.find(({ resultado }) => resultado === 'distinta');
-  if (distinta) throw new ContratoConRentaDevengada(distinta.renta.unidad);
+  const distintas = comparadas.filter(({ resultado }) => resultado === 'distinta');
+  // La del cierre manda: reabrir el ciclo es lo primero que hay que hacer.
+  const distinta = distintas.find(({ renta }) => renta.delCierre) ?? distintas[0];
+  if (distinta) throw new ContratoConRentaDevengada(distinta.renta.unidad, distinta.renta.delCierre);
   const dudosa = comparadas.find(({ resultado }) => resultado === 'por_confirmar');
   if (dudosa && !nuevaUnidad.confirmada)
     throw new UnidadDeRentaPorConfirmar({ devengada: dudosa.renta.unidad, pactada: dudosa.pactada.textos[0] ?? '' });
@@ -92,7 +99,8 @@ function exigirMismaUnidad(
 
 /**
  * Anular, terminar o editar un contrato no puede dejar renta en especie vigente sin sustento: sigue siendo en especie y
- * no es aparcería, la cantidad sigue en la misma unidad, cada mes cae dentro de su vigencia, no pasa de lo pactado por período de su periodicidad y cada ciclo conserva una parcela del contrato.
+ * no es aparcería, la cantidad sigue en la misma unidad, cada mes cae dentro de su vigencia, no pasa de lo pactado por
+ * período de su periodicidad y cada ciclo conserva una parcela del contrato. Cuenta también lo que devengó un cierre.
  * `quedara` nulo (anulación) rechaza cualquier renta vigente.
  * @throws ContratoConRentaDevengada si alguna renta vigente quedaría afectada.
  * @throws UnidadDeRentaPorConfirmar si hay que confirmar que la unidad es la misma.
@@ -105,8 +113,10 @@ export function exigirRentaSinAfectar(
   if (rentas.length === 0) return;
   if (quedara === null || !contratoSiguePagandoEnEspecie(quedara)) throw new ContratoConRentaDevengada();
   exigirMismaUnidad(rentas, { quedara, unidades });
+  const porMes = rentas.filter((renta) => !renta.delCierre);
   const afectada =
-    rentas.some((renta) => mesFueraDelContrato(renta, quedara) || cicloSinParcelasDelContrato(renta, quedara)) ||
-    pasaDeLoPactado(rentas, quedara);
+    porMes.some((renta) => mesFueraDelContrato(renta, quedara)) ||
+    rentas.some((renta) => cicloSinParcelasDelContrato(renta, quedara)) ||
+    pasaDeLoPactado(porMes, quedara);
   if (afectada) throw new ContratoConRentaDevengada();
 }

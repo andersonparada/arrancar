@@ -442,6 +442,13 @@
       "when": 1798011882090,
       "tag": "0062_cu5de_pacto_de_la_renta",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1798037968654,
+      "tag": "0063_cu5de_cosechado_y_renta_del_cierre",
+      "breakpoints": true
     }
   ]
 }
