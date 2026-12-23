@@ -1,3 +1,4 @@
+import type { AccionPosible } from './descuentos-del-servidor.tipos';
 import type { AvisoDePago, ConstanciaDeEntrega } from './pagos.tipos';
 
 export const CLASES_DE_DESCUENTO = [
@@ -58,6 +59,10 @@ export interface Descuento {
   expediente: string | null;
   fechaDeNotificacion: string | null;
   beneficiarioTerceroId: string | null;
+  /** El beneficiario por su nombre, como lo manda el servidor. */
+  beneficiario?: { id: string; nombre: string } | null;
+  /** Lo que hoy se puede hacer según el servidor, con el motivo de cada bloqueo. */
+  acciones?: AccionPosible[];
   autorizacionEscrita: boolean;
   alcanzaAguinaldoYBono14: boolean;
   incluyeBonificacion: boolean;
@@ -99,6 +104,8 @@ export interface Descuento {
 /** Lo que se escribe de un descuento; el dinero va como texto. */
 export interface DatosDeDescuento {
   trabajadorId: string;
+  /** Sin él, el servidor pone el concepto de sistema de la clase. */
+  conceptoId?: string;
   clase: ClaseDeDescuento;
   forma: FormaDeDescuento;
   cuota: string | null;
@@ -245,3 +252,5 @@ export interface DatosDePagoDeReintegro {
 }
 
 export type * from './descuentos-cierre.tipos';
+
+export type * from './descuentos-del-servidor.tipos';

@@ -36,6 +36,10 @@ export interface EdicionDeDescuento extends EdicionDeConstancia, EdicionEnLaLiqu
   expediente: string;
   fechaDeNotificacion: string;
   beneficiarioTerceroId: string | null;
+  /** El nombre del beneficiario que ya tiene, para decirlo al corregir. */
+  beneficiarioNombre: string;
+  /** `null`: el concepto de sistema de la clase. */
+  conceptoId: string | null;
   autorizacionEscrita: boolean;
   alcanzaAguinaldoYBono14: boolean;
   incluyeBonificacion: boolean;
@@ -52,6 +56,14 @@ export interface EdicionDeDescuento extends EdicionDeConstancia, EdicionEnLaLiqu
 
 const SIN_MOTIVO_NI_COPIA = { motivo: '', copiaDeAnulado: false } as const;
 
+const sinBeneficiarioNiConcepto = () => ({ beneficiarioTerceroId: null, beneficiarioNombre: '', conceptoId: null });
+
+const beneficiarioYConceptoDe = (descuento: Descuento) => ({
+  beneficiarioTerceroId: descuento.beneficiarioTerceroId,
+  beneficiarioNombre: descuento.beneficiario?.nombre ?? '',
+  conceptoId: descuento.conceptoId,
+});
+
 /** La ventana abierta para un descuento nuevo; `fecha` es hoy y `trabajadorId` ya viene si se abre desde la ficha. */
 export const edicionNueva = (datos: { trabajadorId?: string | null; fecha: string }): EdicionDeDescuento => ({
   abierta: true,
@@ -67,7 +79,7 @@ export const edicionNueva = (datos: { trabajadorId?: string | null; fecha: strin
   juzgado: '',
   expediente: '',
   fechaDeNotificacion: '',
-  beneficiarioTerceroId: null,
+  ...sinBeneficiarioNiConcepto(),
   autorizacionEscrita: false,
   alcanzaAguinaldoYBono14: false,
   incluyeBonificacion: false,
@@ -94,7 +106,7 @@ export const edicionDe = (descuento: Descuento, nombre: string): EdicionDeDescue
   juzgado: textoDeEdicion(descuento.juzgado),
   expediente: textoDeEdicion(descuento.expediente),
   fechaDeNotificacion: textoDeEdicion(descuento.fechaDeNotificacion),
-  beneficiarioTerceroId: descuento.beneficiarioTerceroId,
+  ...beneficiarioYConceptoDe(descuento),
   autorizacionEscrita: descuento.autorizacionEscrita,
   alcanzaAguinaldoYBono14: descuento.alcanzaAguinaldoYBono14,
   incluyeBonificacion: descuento.incluyeBonificacion,
@@ -165,6 +177,7 @@ export function datosDelDescuento(edicion: EdicionDeDescuento): DatosDeDescuento
   const sinCuota = porcentaje || edicion.forma === 'vale_del_periodo';
   return {
     trabajadorId: edicion.trabajadorId ?? '',
+    ...(edicion.conceptoId ? { conceptoId: edicion.conceptoId } : {}),
     clase: edicion.clase ?? 'otro_voluntario',
     forma: edicion.forma,
     cuota: sinCuota ? null : decimal(edicion.cuota),

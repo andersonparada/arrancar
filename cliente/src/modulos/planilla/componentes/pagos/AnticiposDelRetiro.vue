@@ -28,6 +28,7 @@ const faltaElCustodio = computed(
 );
 
 const entregando = ref<string | null>(null);
+const elAnticipo = () => anticipos.value.find(({ descuentoId }) => descuentoId === entregando.value);
 const constancia = ref<ConstanciaDeEntrega | ''>('');
 const sinElegir = ref(false);
 function empezar(descuentoId: string): void {
@@ -37,8 +38,9 @@ function empezar(descuentoId: string): void {
 }
 async function confirmar(): Promise<void> {
   sinElegir.value = !constancia.value;
-  if (!constancia.value || !entregando.value) return;
-  if (await props.pantalla.entregar(entregando.value, constancia.value)) entregando.value = null;
+  const anticipo = elAnticipo();
+  if (!constancia.value || !anticipo) return;
+  if (await props.pantalla.entregar(anticipo, constancia.value)) entregando.value = null;
 }
 </script>
 

@@ -54,3 +54,9 @@ export function estadoDeLaEntrega(anticipo: AnticipoDelRetiro): string {
   const como = anticipo.constancia === 'huella' ? 'puso su huella' : 'firmó';
   return `Entregado el ${formatearFecha(anticipo.entregadoEn.slice(0, 10))} (${como})`;
 }
+
+/** Antes de marcar la entrega se confirma a quién y cuánto: todavía no se puede revertir (§37.23, punto 2). */
+export const mensajeDeEntrega = ({ trabajador, monto }: Pick<AnticipoDelRetiro, 'trabajador' | 'monto'>): string => {
+  const cuanto = monto === null ? 'el anticipo' : `el anticipo de ${formatearMonto(monto)}`;
+  return `Va a marcar que ${trabajador} recibió ${cuanto}. La marca no se puede deshacer: confirme que el dinero ya está en sus manos.`;
+};

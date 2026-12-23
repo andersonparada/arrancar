@@ -1,4 +1,4 @@
-import type { Descuento } from '../../servicios/descuentos.tipos';
+import type { AccionDeDescuento, Descuento } from '../../servicios/descuentos.tipos';
 import { verAbonosDe, type PermisosDeAbonos } from './abono-de-descuento';
 import { verReintegrosDe } from './reintegro-de-descuento';
 import { verCondonacionesDe } from './condonaciones-de-descuento';
@@ -27,6 +27,8 @@ export interface AccionesDeDescuento {
   reintegros: boolean;
   /** Ver lo perdonado y anular lo que se condonó por error. */
   condonaciones: boolean;
+  /** Lo que la persona podría hacer pero el servidor dice que hoy no, con el porqué. */
+  bloqueos: string[];
 }
 
 /** Lo que se hace con el dinero ya movido: abonos, reintegros y condonaciones. */
@@ -38,25 +40,47 @@ function accionesDelSaldo(descuento: Descuento, permisos: PermisosDeDescuentos, 
   };
 }
 
+const NOMBRES_DE_ACCION: Record<AccionDeDescuento, string> = {
+  corregir: 'Corregir',
+  terminar: 'Terminar',
+  anular: 'Anular',
+  pagar: 'Pagar',
+  registrar_otro: 'Registrar otro igual',
+};
+
+/** El permiso que pide cada acción; un anticipo nuevo no se registra con «otro igual». */
+function conPermiso(descuento: Descuento, permisos: PermisosDeDescuentos): Record<AccionDeDescuento, boolean> {
+  return {
+    corregir: permisos.editar,
+    terminar: permisos.editar,
+    anular: permisos.anular,
+    pagar: permisos.pagarAnticipos,
+    registrar_otro: permisos.crear && descuento.clase !== 'anticipo',
+  };
+}
+
 /**
- * Las acciones según el estado que manda el servidor y los permisos: un descuento vigente se corrige o se termina; uno
- * vigente o por pagar se anula; un anticipo por pagar se paga; uno terminado o anulado ya no se toca, solo se puede
- * registrar otro igual.
+ * Las acciones que manda el servidor (con su motivo de bloqueo), recortadas a los permisos de quien mira. La pantalla ya
+ * no las deduce del estado.
  */
 export function accionesDeDescuento(
   descuento: Descuento,
   permisos: PermisosDeDescuentos,
   abonos: PermisosDeAbonos,
 ): AccionesDeDescuento {
-  const vigente = descuento.estado === 'vigente';
-  const porPagar = descuento.estado === 'por_pagar';
-  const cerrado = descuento.estado === 'terminado' || descuento.estado === 'anulado';
+  const puede = conPermiso(descuento, permisos);
+  const posibles = (descuento.acciones ?? []).filter(({ accion }) => puede[accion]);
+  const libre = (buscada: AccionDeDescuento): boolean =>
+    posibles.some(({ accion, bloqueo }) => accion === buscada && bloqueo === null);
   return {
-    corregir: vigente && permisos.editar,
-    terminar: vigente && permisos.editar,
-    anular: (vigente || porPagar) && permisos.anular,
-    pagar: porPagar && permisos.pagarAnticipos,
-    otroIgual: cerrado && permisos.crear,
+    corregir: libre('corregir'),
+    terminar: libre('terminar'),
+    anular: libre('anular'),
+    pagar: libre('pagar'),
+    otroIgual: libre('registrar_otro'),
     ...accionesDelSaldo(descuento, permisos, abonos),
+    bloqueos: posibles
+      .filter(({ bloqueo }) => bloqueo !== null)
+      .map(({ accion, bloqueo }) => `${NOMBRES_DE_ACCION[accion]}: ${bloqueo}`),
   };
 }

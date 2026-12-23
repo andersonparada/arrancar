@@ -23,7 +23,7 @@ export interface EdicionDeAjuste {
 export const AJUSTE_SOBRE_EL_PLAN = 'ajuste_sobre_el_plan';
 
 export const AYUDA_DE_AJUSTE_DE_NETO =
-  'El ajuste del neto es solo para el redondeo y para correcciones de este mismo período. Un pago de más de otro período no se descuenta de una vez aquí: consulte a su contador cómo registrarlo.';
+  'El ajuste del neto es solo para el redondeo y para correcciones de este mismo período. Un pago de más de otro período no se descuenta aquí: si esa planilla aún se puede anular, anúlela y hágala bien; si el recibo estaba correcto y la salida de más no está registrada, use «Registrar y pagar anticipo» con la fecha y la cuenta reales; si ya se cargó a otra cuenta, el contador la reclasifica; si el recibo traía un ingreso de más, registre una deuda con el patrono de subtipo préstamo, por el neto recibido y con su documento, con cuota de hasta un quinto, y pida al contador la partida con Debe en préstamos y deudas de empleados.';
 
 export const ajusteCerrado = (): EdicionDeAjuste => ({
   abierta: false,

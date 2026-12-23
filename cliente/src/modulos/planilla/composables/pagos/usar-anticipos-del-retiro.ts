@@ -8,7 +8,7 @@ import type { AnticipoDelRetiro, AvisoDePago, ConstanciaDeEntrega, Retiro } from
 import { apiRetiros } from '../../servicios/retiros.api';
 import { apiTrabajadores, type Trabajador } from '../../servicios/trabajadores.api';
 import { mostrarAdvertencias } from '../descuentos/avisos-de-descuentos';
-import { anticiposPorAsignar, type QuienMiraElRetiro } from './anticipos-del-retiro';
+import { anticiposPorAsignar, mensajeDeEntrega, type QuienMiraElRetiro } from './anticipos-del-retiro';
 
 const SIN_ANTICIPOS: AnticipoDelRetiro[] = [];
 const SIN_CANDIDATOS = { porPagar: [] as Descuento[], personas: [] as Trabajador[] };
@@ -68,6 +68,20 @@ function usarAcciones(recargar: () => Promise<void>) {
   };
 }
 
+/** Marcar que la persona recibió el efectivo, confirmando antes a quién y cuánto. */
+function usarEntrega(retiroId: string, hacer: ReturnType<typeof usarAcciones>['hacer']) {
+  const avisos = usarAvisos();
+  return async (anticipo: AnticipoDelRetiro, constancia: ConstanciaDeEntrega): Promise<boolean> => {
+    const mensaje = mensajeDeEntrega(anticipo);
+    if (!(await avisos.confirmar({ titulo: 'Confirmar la entrega', mensaje, textoConfirmar: 'Entregar' })))
+      return false;
+    return hacer(
+      () => apiRetiros.entregarAnticipo(retiroId, anticipo.descuentoId, constancia),
+      'Anticipo entregado: ya se descuenta en planilla.',
+    );
+  };
+}
+
 /** Los anticipos que se entregan con el efectivo de un retiro: asignar, quitar y entregar. */
 export function usarAnticiposDelRetiro(retiroId: string, alCambiar: () => Promise<void>) {
   const avisos = usarAvisos();
@@ -87,11 +101,7 @@ export function usarAnticiposDelRetiro(retiroId: string, alCambiar: () => Promis
     if (!(await avisos.confirmar({ titulo: 'Quitar del retiro', mensaje, textoConfirmar: 'Quitar' }))) return;
     await hacer(() => apiRetiros.quitarAnticipo(retiroId, descuentoId), 'Anticipo quitado del retiro.');
   };
-  const entregar = (descuentoId: string, constancia: ConstanciaDeEntrega): Promise<boolean> =>
-    hacer(
-      () => apiRetiros.entregarAnticipo(retiroId, descuentoId, constancia),
-      'Anticipo entregado: ya se descuenta en planilla.',
-    );
+  const entregar = usarEntrega(retiroId, hacer);
   return { ...datos, quien, elegido, enviando, asignar, quitar, entregar };
 }
 

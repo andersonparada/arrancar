@@ -3,6 +3,7 @@ import { intercambioDe } from '@/modulos/core/servicios/intercambio';
 import type {
   Abono,
   AbonoConAdvertencias,
+  ConceptoElegible,
   Condonacion,
   DatosDeAnulacion,
   DatosDeAbono,
@@ -38,6 +39,11 @@ export class ApiDescuentos {
 
   obtener(id: string) {
     return this.http.obtener<Descuento>(`${RUTA}/${id}`);
+  }
+
+  /** Los conceptos que se pueden elegir en cada clase. */
+  conceptosElegibles() {
+    return this.http.obtener<ConceptoElegible[]>(`${RUTA}/conceptos-elegibles`);
   }
 
   crear(datos: DatosDeDescuento) {

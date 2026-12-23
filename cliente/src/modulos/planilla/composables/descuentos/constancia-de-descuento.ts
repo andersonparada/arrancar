@@ -27,7 +27,7 @@ export const NOMBRES_DE_CONSTANCIA: Record<TipoDeConstancia, string> = {
   documento_de_venta: 'Documento de venta',
   aceptacion_escrita: 'Aceptación escrita de la persona',
   sentencia: 'Sentencia de un juez',
-  solicitud_del_sindicato: 'Solicitud del sindicato',
+  solicitud_del_sindicato: 'Solicitud del sindicato o la cooperativa',
   autorizacion_del_trabajador: 'Autorización del trabajador',
 };
 
@@ -98,12 +98,21 @@ type DatosDeConstancia = Pick<
   'subtipoDeDeuda' | 'constanciaTipo' | 'constanciaNumero' | 'constanciaFecha'
 >;
 
+/** El papel fijo de la clase; en la cuota sindical o de cooperativa vale el que se eligió de los dos. */
+function papelDe(
+  clase: ClaseDeDescuento | null,
+  { constanciaTipo }: EdicionDeConstancia,
+): TipoDeConstancia | undefined {
+  if (clase === 'cuota_sindical' && constanciaTipo === 'autorizacion_del_trabajador') return constanciaTipo;
+  return clase ? PAPEL_POR_CLASE[clase] : undefined;
+}
+
 /** El tipo de documento que se manda: el de la clase (voluntarios y sindical), el elegido (deuda) o ninguno. */
 function tipoQueSeManda(
   clase: ClaseDeDescuento | null,
   edicion: EdicionDeConstancia & { id?: string | null },
 ): TipoDeConstancia | null {
-  const papel = clase ? PAPEL_POR_CLASE[clase] : undefined;
+  const papel = papelDe(clase, edicion);
   if (papel) return papel;
   const conservada = clase === 'anticipo' && !!edicion.id && edicion.constanciaTipo === 'documento_firmado';
   return clase === 'deuda_con_el_patrono' || conservada ? edicion.constanciaTipo : null;

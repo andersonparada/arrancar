@@ -16,14 +16,17 @@ const props = defineProps<{
   /** Los embargos solo se ofrecen a quien puede verlos. */
   puedeVerEmbargos: boolean;
   personaFija: boolean;
+  puedeRegistrarAnticipo: boolean;
 }>();
-const emit = defineEmits<{ cerrar: []; guardar: [registrarOtro: boolean] }>();
+const emit = defineEmits<{ cerrar: []; guardar: [registrarOtro: boolean]; anticipo: [] }>();
 const edicion = defineModel<EdicionDeDescuento>({ required: true });
 
 const CLASES_DE_EMBARGO: ClaseDeDescuento[] = ['embargo_alimentos', 'embargo_comun'];
 const opcionesDeClase = computed(() =>
   (Object.entries(NOMBRES_DE_CLASE) as [ClaseDeDescuento, string][])
     .filter(([clase]) => props.puedeVerEmbargos || !CLASES_DE_EMBARGO.includes(clase))
+    // Un anticipo nuevo se registra y se paga en su ventana, con la constancia de quien lo recibe.
+    .filter(([clase]) => clase !== 'anticipo' || edicion.value.id !== null)
     .map(([valor, texto]) => ({ valor, texto }))
     .sort((a, b) => a.texto.localeCompare(b.texto, 'es')),
 );
@@ -36,6 +39,10 @@ const opcionesDeClase = computed(() =>
     ancha
     @cerrar="emit('cerrar')"
   >
+    <p v-if="!edicion.id && puedeRegistrarAnticipo" class="mb-4 text-sm text-tierra-600 dark:text-tierra-300">
+      ¿Es un anticipo de salario?
+      <button type="button" class="font-medium underline" @click="emit('anticipo')">Registrar anticipo</button>
+    </p>
     <form id="form-descuento" @submit.prevent="emit('guardar', false)">
       <CamposDeDescuento
         v-model="edicion"

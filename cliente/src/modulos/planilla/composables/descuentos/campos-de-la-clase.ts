@@ -30,8 +30,11 @@ export const PAPEL_POR_CLASE: Partial<Record<ClaseDeDescuento, TipoDeConstancia>
   otro_voluntario: 'autorizacion_del_trabajador',
 };
 
+/** La cuota sindical o de cooperativa acepta cualquiera de los dos papeles (§37.23, punto 7). */
+export const PAPELES_DE_LA_CUOTA: TipoDeConstancia[] = ['solicitud_del_sindicato', 'autorizacion_del_trabajador'];
+
 /** Los voluntarios exigen la autorización escrita; la deuda con el patrono lleva en cambio su subtipo y su constancia. */
-const VOLUNTARIOS: ClaseDeDescuento[] = ['prestamo_de_tercero', 'cuota_sindical', 'otro_voluntario'];
+const VOLUNTARIOS: ClaseDeDescuento[] = ['prestamo_de_tercero', 'otro_voluntario'];
 
 /** Los voluntarios la exigen; el anticipo y la deuda por daños la usan solo para un plazo menor (CT art. 99). */
 function autorizacionDe(

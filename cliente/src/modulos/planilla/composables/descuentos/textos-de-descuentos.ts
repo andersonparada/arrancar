@@ -63,7 +63,7 @@ export const AYUDA_DE_CLASE: Record<ClaseDeDescuento, string> = {
   prestamo_de_tercero:
     'Un préstamo con una financiera o cooperativa que la persona pidió descontar de su pago. Necesita la autorización escrita de la persona.',
   cuota_sindical:
-    'La cuota del sindicato que la persona autorizó por escrito. Anote a quién se entrega lo retenido: hace falta para pagarlo.',
+    'La cuota del sindicato o de la cooperativa, pedida por la persona o por la organización. Anote a quién se entrega lo retenido: hace falta para pagarlo.',
   otro_voluntario:
     'Cualquier otro descuento que la persona autorizó por escrito. Si lo retenido es para un tercero, anote a quién se entrega: hace falta para pagarlo.',
 };

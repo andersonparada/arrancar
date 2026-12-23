@@ -19,7 +19,9 @@ describe('camposDeLaClase', () => {
   it('los embargos piden la orden del juzgado y los voluntarios, la autorización', () => {
     expect(camposDeLaClase('embargo_alimentos')).toMatchObject({ esEmbargo: true, esAlimentos: true });
     expect(camposDeLaClase('embargo_comun')).toMatchObject({ esEmbargo: true, esAlimentos: false });
-    expect(camposDeLaClase('cuota_sindical').autorizacion).toBe('obligatoria');
+    expect(camposDeLaClase('otro_voluntario').autorizacion).toBe('obligatoria');
+    // Basta la solicitud de la organización o la autorización de la persona, que va como constancia (§37.23, punto 7).
+    expect(camposDeLaClase('cuota_sindical').autorizacion).toBe('no');
     expect(camposDeLaClase('anticipo').autorizacion).toBe('opcional');
     expect(camposDeLaClase('deuda_con_el_patrono').autorizacion).toBe('no');
     expect(camposDeLaClase('deuda_con_el_patrono').conConstancia).toBe(true);
@@ -58,9 +60,9 @@ describe('erroresDeDescuento', () => {
   });
 
   it('un voluntario sin autorización escrita no pasa', () => {
-    const errores = erroresDeDescuento(nueva({ clase: 'cuota_sindical', cuota: '20' }));
+    const errores = erroresDeDescuento(nueva({ clase: 'otro_voluntario', cuota: '20' }));
     expect(errores.autorizacionEscrita).toBeDefined();
-    expect(erroresDeDescuento(nueva({ clase: 'cuota_sindical', cuota: '20', ...CON_PAPEL }))).toEqual({});
+    expect(erroresDeDescuento(nueva({ clase: 'otro_voluntario', cuota: '20', ...CON_PAPEL }))).toEqual({});
   });
 
   it('el porcentaje va de más de cero a cien y la cuota, con hasta dos decimales', () => {

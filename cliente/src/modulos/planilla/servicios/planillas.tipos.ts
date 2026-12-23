@@ -79,6 +79,8 @@ export interface AvisoDeRecibo {
   causa?: string;
   /** Con `cuota_del_mes_con_faltante`: lo que falta de la cuota; no llega sin ver embargos o montos. */
   monto?: string;
+  /** A qué ficha ir para corregir lo que dice el aviso. */
+  enlace?: { trabajadorId: string };
 }
 
 /** Lo que un embargo del finiquito tomó de cada fuente, en texto de dinero. */

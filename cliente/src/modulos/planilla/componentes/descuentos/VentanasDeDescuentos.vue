@@ -36,8 +36,13 @@ const configuracion = usarConfiguracionDeDescuentos();
     :opciones-de-personas="personas.opciones.value"
     :puede-ver-embargos="permisos.verEmbargos"
     :persona-fija="personaFija"
+    :puede-registrar-anticipo="permisos.pagarAnticipos"
     @cerrar="descuento.cerrar"
     @guardar="descuento.guardar"
+    @anticipo="
+      descuento.cerrar();
+      anticipo.abrir();
+    "
   />
   <VentanaDeAnticipo
     v-model="anticipo.edicion.value"
