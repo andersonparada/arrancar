@@ -14,6 +14,8 @@ export interface DatosDeDocumentoDto {
   numero: string;
   documentoAfectadoId: string | null;
   fechaEmision: string;
+  /** El día en que entró desde «Por cobrar sin cartera»; nulo en los demás. */
+  ingresadoEl: string | null;
   vencimiento: string | null;
   total: string;
   contrasenaDelCliente: string | null;
@@ -43,6 +45,7 @@ export function datosDeDocumentoDto(documento: DocumentoPorCobrar): DatosDeDocum
     numero: documento.numero,
     documentoAfectadoId: documento.documentoAfectadoId,
     fechaEmision: documento.fechaEmision,
+    ingresadoEl: documento.ingresadoEl,
     vencimiento: documento.vencimiento,
     total: deCentavos(documento.totalCentavos),
     contrasenaDelCliente: documento.contrasenaDelCliente,

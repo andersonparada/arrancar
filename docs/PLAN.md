@@ -7745,6 +7745,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   saldo» en el estado de cuenta), no ocultan saldos negativos, dicen sus filtros y lo excluido, y sale el octavo: anticipos con servicio
   vencido sin factura. Aplicar, cruzar o aplicar una nota ya no admite una fecha anterior a la liberación del dinero; índices completos por
   cargo (`0019`). Detalle en `diseno-ventas-y-caja.md`, «revisión de CXC-7 y CXC-7c».
+- **2026-12-22, CXC-1s (bandeja «Por cobrar sin cartera»), correcciones de la revisión.** La anulación revierte solo lo no
+  ingresado; lo ingresado cuenta desde el día en que entra; anular una factura cobrada deja el dinero a favor con su rastro;
+  la bandeja dice lo que deja fuera y lo pagado con la cartera apagada, y se publica el evento del ingreso. Pasos nuevos antes
+  del primer cliente: VYC-0Lb, CXC-1n y CXC-1d. Detalle en `diseno-ventas-y-caja.md`, «CXC-1s: Respuesta del representante».
 - **2026-12-22, CT-ORI-d: respuesta del representante (P-1, P-2, C-1 a C-3 y desviaciones) y ajustes programados.** Los descartes y
   bienes de control cuentan como estén al armar la apertura, el aviso al devolver depende de cuándo se armó, la vista previa gana dos
   textos y la puente solo admite dos rubros. `contador-guatemala`: correcto con ajustes. Pasos nuevos: **CT-ORI-g** (la puente se salda

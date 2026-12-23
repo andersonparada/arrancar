@@ -1,0 +1,7 @@
+DROP INDEX "libro_de_ventas"."bajas_sin_cartera_ingreso_vigente_unico";--> statement-breakpoint
+ALTER TABLE "libro_de_ventas"."bajas_sin_cartera" ADD COLUMN "clase" text NOT NULL;--> statement-breakpoint
+ALTER TABLE "libro_de_ventas"."retenciones_recibidas" ADD COLUMN "baja_sin_cartera_id" uuid;--> statement-breakpoint
+ALTER TABLE "libro_de_ventas"."bajas_sin_cartera" ADD CONSTRAINT "bajas_sin_cartera_id_empresa_unico" UNIQUE("id","empresa_id");--> statement-breakpoint
+ALTER TABLE "libro_de_ventas"."retenciones_recibidas" ADD CONSTRAINT "retenciones_recibidas_baja_sin_cartera_fk" FOREIGN KEY ("baja_sin_cartera_id","empresa_id") REFERENCES "libro_de_ventas"."bajas_sin_cartera"("id","empresa_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "retenciones_recibidas_baja_sin_cartera_idx" ON "libro_de_ventas"."retenciones_recibidas" USING btree ("baja_sin_cartera_id","empresa_id") WHERE "libro_de_ventas"."retenciones_recibidas"."baja_sin_cartera_id" is not null;--> statement-breakpoint
+ALTER TABLE "libro_de_ventas"."bajas_sin_cartera" ADD CONSTRAINT "bajas_sin_cartera_clase_valida" CHECK ("libro_de_ventas"."bajas_sin_cartera"."clase" in ('por_cobrar_sin_cartera', 'saldo_a_favor_sin_cartera'));

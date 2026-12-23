@@ -6,6 +6,7 @@ import { entradasDeCobros, rutasDeCobros } from './cobros-del-modulo';
 import { ENTRADAS_DE_PAGOS_EN_CAJA, RUTAS_DE_PAGOS_EN_CAJA } from './pagos-en-caja-del-modulo';
 import { entradasDeSaldos, rutasDeSaldos } from './saldos-del-modulo';
 import { entradasDeReportesDeCartera, rutasDeReportesDeCartera } from './reportes-del-modulo';
+import { ENTRADAS_DE_SIN_CARTERA, RUTAS_DE_SIN_CARTERA } from './sin-cartera-del-modulo';
 import { entradasDeSaldosIniciales, rutasDeSaldosIniciales } from './saldos-iniciales-del-modulo';
 import { ENTRADAS_DE_CAJAS, RUTAS_DE_CAJAS } from './rutas-de-cajas';
 import { ENTRADAS_DE_TURNOS, RUTAS_DE_TURNOS } from './rutas-de-turnos';
@@ -32,6 +33,7 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
     ...rutasDeAplicaciones,
     ...rutasDeSaldos,
     ...rutasDeReportesDeCartera,
+    ...RUTAS_DE_SIN_CARTERA,
     ...rutasDeSaldosIniciales,
     {
       path: '/cuentas-por-cobrar/documentos',
@@ -94,6 +96,7 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
           permiso: 'cuentas-por-cobrar.documentos.ver',
         },
         ...entradasDeReportesDeCartera,
+        ...ENTRADAS_DE_SIN_CARTERA,
         // generador: menu
       ],
     },

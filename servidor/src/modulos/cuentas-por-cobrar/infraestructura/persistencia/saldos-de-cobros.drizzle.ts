@@ -13,6 +13,7 @@ import type {
 import { aplicacionesDeCobros } from './aplicaciones.tablas.js';
 import { cobros } from './cobros.tablas.js';
 import { devolucionesDeSaldo } from './devoluciones.tablas.js';
+import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
 
 /** Lo aplicado y lo devuelto de un recibo (la columna va calificada: se usa en subconsultas). */
 export const aplicadoDelCobro = sql`coalesce((select sum(a.monto) from ${aplicacionesDeCobros} a
@@ -82,6 +83,27 @@ export class SaldosDeCobrosDrizzle implements SaldosDeCobros {
       .update(aplicacionesDeCobros)
       .set({ vigente: false, actualizadoEn: new Date() })
       .where(eq(aplicacionesDeCobros.id, id));
+  }
+
+  async aplicacionesDelCargo(cargoId: string): Promise<AplicacionDeSaldo[]> {
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(aplicacionesDeCobros)
+      .where(and(eq(aplicacionesDeCobros.cargoId, cargoId), eq(aplicacionesDeCobros.vigente, true)))
+      .orderBy(asc(aplicacionesDeCobros.cobroId));
+    return filas.map(aplicacionDeFila);
+  }
+
+  async bloquearCobrosDelDocumento(documentoDeLibroId: string): Promise<void> {
+    const aplicados = sql`(select a.cobro_id from ${aplicacionesDeCobros} a
+      join ${documentosDeCartera} d on d.id = a.cargo_id
+      where a.vigente and d.origen = 'sin_auxiliar' and d.documento_id = ${documentoDeLibroId})`;
+    await transaccionEnCurso()
+      .select({ id: cobros.id })
+      .from(cobros)
+      .where(sql`${cobros.id} in ${aplicados}`)
+      .orderBy(asc(cobros.id))
+      .for('update');
   }
 
   private async leer(donde: SQL | undefined): Promise<CobroConSaldo[]> {

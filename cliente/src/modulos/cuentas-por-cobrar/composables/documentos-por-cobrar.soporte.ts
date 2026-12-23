@@ -19,6 +19,7 @@ export function documentoDePrueba(cambios: Partial<DocumentoPorCobrar> = {}): Do
     aplicado: '400.00',
     saldo: '600.00',
     contrasenaDelCliente: null,
+    ingresadoEl: null,
     fechaDeContrasena: null,
     fechaProbableDePago: null,
     estado: 'vigente',

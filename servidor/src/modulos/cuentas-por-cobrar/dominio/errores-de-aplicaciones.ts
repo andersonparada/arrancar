@@ -75,7 +75,11 @@ export class AplicacionMayorQueElSaldoLibre extends ReglaDeNegocioInfringida {
 export class FechaDeAplicacionInvalida extends DatoInvalido {
   readonly codigo = 'fecha_de_aplicacion_invalida';
 
-  constructor(minima: string, mensaje = `La fecha de la aplicación no puede ser futura ni anterior al ${minima}.`) {
+  constructor(
+    minima: string,
+    porque: string | null = null,
+    mensaje = `La fecha de la aplicación no puede ser futura ni anterior al ${minima}${porque ? `: ${porque}` : ''}.`,
+  ) {
     super(mensaje, { campo: 'fecha' });
   }
 }

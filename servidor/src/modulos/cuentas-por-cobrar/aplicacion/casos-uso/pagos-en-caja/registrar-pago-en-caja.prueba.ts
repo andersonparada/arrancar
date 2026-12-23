@@ -23,6 +23,7 @@ let e: EscenarioDeCobros;
 let turnos: TurnosEnMemoria;
 let movimientos: MovimientosEnMemoria;
 let turnoId: string;
+let publicador: PublicadorEventosEnMemoria;
 
 const EFECTIVO: MedioDeCajaParaCobrar = {
   id: MEDIO,
@@ -57,6 +58,7 @@ beforeEach(() => {
   e = new EscenarioDeCobros();
   turnos = new TurnosEnMemoria();
   movimientos = new MovimientosEnMemoria();
+  publicador = new PublicadorEventosEnMemoria();
   const turno = Turno.abrir({
     empresaId: Identificador.desde(operador.empresaId),
     cajaId: crypto.randomUUID(),
@@ -76,7 +78,7 @@ function caso(funciones = TODO_ENCENDIDO, caja = true): RegistrarPagoEnCaja {
   e.entorno.cajaEncendida = async () => caja;
   return new RegistrarPagoEnCaja({
     guardia: guardiaDePrueba(undefined, new FuncionesEnMemoria(funciones)),
-    publicadorEventos: new PublicadorEventosEnMemoria(),
+    publicadorEventos: publicador,
     reloj: new RelojFijo(HOY_DE_PRUEBA),
     correlativos: new CorrelativosEnMemoria(),
     turnos,
@@ -135,6 +137,15 @@ describe('pago en caja (§6.3)', () => {
     ]);
     expect(resultado.recibos[0]!.grupoDePagoId).toBe(resultado.recibos[1]!.grupoDePagoId);
     expect(resultado.recibos[0]!.grupoDePagoId).not.toBeNull();
+    // En la caja todo cuenta desde la fecha del cobro.
+    const fechas = publicador.publicados.map((evento) => {
+      const { fecha, aplicaciones } = evento.datos as { fecha: string; aplicaciones: { fecha: string }[] };
+      return [fecha, ...aplicaciones.map((aplicacion) => aplicacion.fecha)];
+    });
+    expect(fechas).toEqual([
+      [HOY_DE_PRUEBA, HOY_DE_PRUEBA],
+      [HOY_DE_PRUEBA, HOY_DE_PRUEBA],
+    ]);
     expect(movimientos.registros.map((m) => m.instantanea())).toMatchObject([
       { tipo: 'abono_de_cartera', montoEnCentavos: 10000, referencia: null },
       { tipo: 'abono_de_cartera', montoEnCentavos: 5000, claveDeIdempotencia: null },

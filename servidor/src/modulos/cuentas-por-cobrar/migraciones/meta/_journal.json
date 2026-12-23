@@ -148,6 +148,13 @@
       "when": 1798043534978,
       "tag": "0020_vcj_4j_destino_de_la_mercaderia",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798045602008,
+      "tag": "0021_cxc_1s_origen_sin_auxiliar",
+      "breakpoints": true
     }
   ]
 }
