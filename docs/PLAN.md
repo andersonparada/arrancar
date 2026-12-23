@@ -7778,3 +7778,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (P-5: la regla de los costos anulados al eliminar un saldo inicial y al anular una división) queda sin programar hasta
   que se responda; P-6 a P-8 se programaron como recomienda el diseño. Detalle en `docs/modulos/diseno-contabilidad.md`,
   «CT-ORI-f hecho».
+- **2026-12-22, CT-ORI-f: respuesta del representante a P-5 a P-8.** P-5, P-6 y P-7 = a; P-8 aprobado con textos corregidos (el módulo se
+  pide a soporte y las fechas van dd/mm/aaaa). No se elimina un saldo inicial ni se anula una división con un costo anulado en otra fecha.
+  Tres pasos nuevos: **AF-3e** (fichas que quedan solo por su historial; antes del primer cliente con Activos fijos), **CT-ORI-i** (sin
+  apertura armada no se imprime ningún libro en definitivo, y dos avisos de módulos apagados; antes del primer cliente en producción) y
+  **CT-ORI-j** (salida de Inventarios a una obra anulada en otro mes; antes del primer cliente con Inventarios, Activos fijos y
+  Contabilidad). Detalle en `docs/modulos/diseno-contabilidad.md`, «Respuesta del representante del usuario (2026-12-22): CT-ORI-f, P-5 a P-8».
+- **2026-12-22, CT-ORI-f: paso 5 y textos programados (servidor).** Revisión de Opus corregida; sin migración nueva.

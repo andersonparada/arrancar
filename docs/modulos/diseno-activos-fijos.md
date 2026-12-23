@@ -805,7 +805,7 @@ cuadrícula o ya usados: error por renglón) y el correlativo se pide de una vez
   ni componentes; audita `eliminar` con el DTO.
   Tampoco si un costo suyo se anuló en un día distinto del que empezó a contar en el auxiliar
   (`activo_con_costos_anulados`, CT-ORI-f): borrarlo cambiaría meses pasados. Vale con Contabilidad activa, apagada o sin
-  iniciar. Eliminar un saldo inicial y anular una división aún no lo revisan (P-5 de `diseno-contabilidad.md`).
+  iniciar. La misma regla vale al eliminar un saldo inicial (§8) y al anular una división (§6.11).
 
 ### 6.4 Poner en uso (`PonerEnUso`, `activos.poner-en-uso`)
 
@@ -954,7 +954,9 @@ que la esperada, la propuesta es `DarDeBaja` con `cantidad` = la diferencia (div
   dos activos tiene, después de la división, cuotas, traslados (salvo el alta), mejoras, bajas ni otra división. Anula
   sus costos, deja `vigente = false` sus tramos, **borra** el activo nuevo (con su fila de alta; la llave de
   `divisiones` queda en nulo) y devuelve la cantidad al origen. La fila de la división queda `anulada` con el código del
-  activo nuevo. Audita `anular` con el DTO de la división y de los dos activos.
+  activo nuevo. Audita `anular` con el DTO de la división y de los dos activos (el nuevo, con sus costos).
+  Tampoco se anula si un costo del activo nuevo se anuló en un día distinto del que empezó a contar en el auxiliar
+  (CT-ORI-f, P-5).
 - Publica `activos-fijos.activo_dividido` o `activos-fijos.division_anulada` (§9).
 
 ### 6.12 Órdenes que atiende (AFI e INV-AF)
@@ -1119,6 +1121,8 @@ jul-2027: nuevo, costo 6,000.00, acumulada 600.00, tramo contable `(6,000 − 60
   alta (con `a_bodega`) y los dos tramos `saldo_inicial` desde el mes de la fecha de inicio.
 - Componentes en el saldo inicial: columna «Código del padre» (el padre en otra fila del mismo archivo o ya cargado).
 - Editar o eliminar un saldo inicial: carga abierta y sin cierres (`saldos-iniciales.editar` / `.eliminar`, auditoría).
+  No se elimina si un costo suyo se anuló en un día distinto del que empezó a contar en el auxiliar
+  (`activo_con_costos_anulados`, CT-ORI-f, P-5): se corrige. AF-3e permitirá retirar el saldo y conservar la ficha.
 - **Respuesta a `empresas.revisar_cierre_de_carga`** (`RevisarCierreDeCargaEnActivosFijos`):
 
 | Código | Nivel | Mensaje |
@@ -1211,12 +1215,12 @@ son nuevos: sin migración de permisos (el acceso total los recibe solo).
 | Anular costo | `activos-fijos.costos` | `anular` | DTO del costo |
 | Descartar y devolver línea | `activos-fijos.bandeja` | `descartar` / `devolver` | La línea (documento, número, costo) |
 | Anular mejora, traslado, baja | `activos-fijos.mejoras` / `.traslados` / `.bajas` | `anular` | DTO |
-| Editar o eliminar saldo inicial | `activos-fijos.saldos-iniciales` | `corregir` / `eliminar` | DTO |
+| Editar o eliminar saldo inicial | `activos-fijos.saldos-iniciales` | `corregir` / `eliminar` | DTO; al eliminar, con sus costos |
 | Cerrar mes | `activos-fijos.cierres` | `cerrar` | Totales del cierre (deja constancia de quién cerró, aunque no sea una baja) |
 | Reabrir mes | `activos-fijos.cierres` | `reabrir` | Cierre anterior con totales por clase; motivo |
 | Anular inventario | `activos-fijos.inventarios` | `anular` | DTO con el conteo |
 | Dividir (a mano o automática; AFI) | `activos-fijos.divisiones` | `ajustar` | DTO del activo de origen antes (cantidad, costo, acumuladas) |
-| Anular división (AFI) | `activos-fijos.divisiones` | `anular` | DTO de la división y de los dos activos (el nuevo se borra) |
+| Anular división (AFI) | `activos-fijos.divisiones` | `anular` | DTO de la división y de los dos activos (el nuevo se borra, con sus costos) |
 | Subir o reemplazar la boleta firmada (AFI) | `activos-fijos.traslados` | `adjuntar` | Archivo anterior (nulo la primera vez) |
 | Marcar ocioso al devolver a la bodega (AFI) | `activos-fijos.activos` | `corregir` | Como al marcarlo desde la ficha |
 
@@ -1372,6 +1376,7 @@ dos decimales.
 | **AFI-2** (con AF-3) | Capitalizar en N unidades, cuadrícula de unidades (códigos, series, placas), destino alta conjunta; pruebas del reparto y del sobrante, de códigos repetidos, del tope de 200 y de la regla de la línea | backend | **Programado, en revisión** (2026-11-19) |
 | AF-3c | Bandeja «Por capitalizar» (aviso de software y suscripciones, V-2) y pestaña Costos | frontend | **Programado** (2026-11-19; notas abajo) |
 | AF-3d | Lista de líneas descartadas en «Por capitalizar», con «Devolver a la bandeja», sus avisos y el texto corregido; índice parcial. Además, capitalizar una compra emitida antes del inicio de la empresa en un activo nuevo o bien de control: fecha de la factura, uso y mejoras desde el inicio, cambio de la fecha de inicio y textos. Pruebas: descartada otro día y por otro usuario, devuelta con y sin aviso, sin permiso, documento anulado, paginación, otra empresa; compra anterior capitalizada antes de la fecha de inicio, con la carga abierta y con la carga cerrada, con la puente en cero; varias unidades y nota de crédito; bien de control nuevo; sin crédito fiscal; uso o mejora anterior al inicio, rechazados; alta manual con fecha anterior, todavía rechazada; cambio de la fecha de inicio, permitido y rechazado; Contabilidad apagada | backend + frontend | **Pendiente; antes del primer cliente que use Activos fijos.** Después de CT-ORI-d. Ver `diseno-contabilidad.md`, las dos respuestas de CT-ORI-d |
+| AF-3e | Fichas que quedan solo por su historial. «Eliminar» un saldo inicial, si hubo un costo anulado otro día, retira el saldo, su costo y sus tramos, con motivo, y conserva la ficha en construcción y sin costo. Las fichas en construcción sin costo vigente llevan la etiqueta «Sin costo» y un filtro en la lista, y no cuentan en el aviso de obras antiguas ni en «Obras en construcción». Lo diseña `arquitecto-de-datos`. Pruebas: sale de Saldos iniciales y de la apertura; al rearmar, construcciones en curso queda en cero, la puente en su monto y la cuadratura sin diferencias; igual si el saldo se había corregido a «en uso»; la ficha no impide cambiar la fecha de inicio; sin motivo se rechaza; la auditoría trae el saldo, los costos y el motivo; sin otros costos se borra todo, como hoy | backend + frontend chico | **Pendiente; antes del primer cliente que use Activos fijos.** Después de CT-ORI-f. Ver `diseno-contabilidad.md`, «Respuesta del representante del usuario (2026-12-22): CT-ORI-f, P-5 a P-8», decisión 1 |
 | AFI-2c (con AF-3c) | Ventana «Capitalizar» con unidades, costo por unidad y cuadrícula | frontend | **Programado** (2026-11-19) |
 | **AF-4** | Dominio de depreciación (§7, pruebas puras con los ejemplos: tope del inmueble con el mayor y el 70 %, reproductores, ocioso, exceso de nota de crédito por libro), `tramos`, poner en uso y quitar de uso | backend | **Programado, en revisión** (2026-11-19; migración `0004_af4_tramos`) |
 | **AFI-3** (con AF-4) | `PonerEnUsoVarios`, ubicación y «En bodega de activos» al ponerlo disponible, textos de «Disponible para uso» | backend | **Programado** (2026-11-23; sin migración; `POST …/activos/poner-en-uso`; la ficha única también acepta `ubicacion`) |
