@@ -24,6 +24,7 @@ import {
 import { ConsultarLibro } from './consultar-libro.js';
 import { CorregirUltimoFolio } from './corregir-ultimo-folio.js';
 import { EmitirLibroFoliado } from './emitir-libro-foliado.js';
+import { MesDeAplicacionEnMemoria } from '../../../pruebas/dobles-de-retenciones.soporte.js';
 import { ResponderCifrasDeLaDeclaracion } from './responder-cifras-de-la-declaracion.js';
 
 const operador = operadorDePrueba();
@@ -146,13 +147,44 @@ describe('corregir el último folio', () => {
 });
 
 describe('cifras para la declaración (respuesta al mediador)', () => {
+  const mesDeAplicacion = new MesDeAplicacionEnMemoria();
   const responder = (inicio: string | null) =>
     new ResponderCifrasDeLaDeclaracion({
       consultas,
       datosDeLaEmpresa: { nit: async () => null, fechaDeInicio: async () => inicio },
+      mesDeAplicacion,
     });
   const valores = (r: Awaited<ReturnType<ReturnType<typeof responder>['ejecutar']>>) =>
     Object.fromEntries(r!.cifras.map((c) => [c.clave, c.valor]));
+
+  it('18: con los privados en el mes de la factura avisa las constancias por pedir; con la constancia, no', async () => {
+    consultas.porPedir = { documentos: 3, montoCentavos: 54_000 };
+    mesDeAplicacion.reglas.privados = 'factura';
+    const conFactura = await responder(null).ejecutar(operador, PERIODO);
+    mesDeAplicacion.reglas.privados = 'constancia';
+    const conConstancia = await responder(null).ejecutar(operador, PERIODO);
+
+    expect(conFactura!.avisos).toEqual([
+      {
+        codigo: 'constancias_por_pedir',
+        cantidad: 3,
+        mensaje:
+          'Faltan las constancias de 3 facturas de noviembre (Q540.00 retenidos). Pídalas antes de declarar: sin la constancia no se restan.',
+      },
+    ]);
+    expect(conConstancia!.avisos).toEqual([]);
+  });
+
+  it('con una sola factura, el aviso va en singular', async () => {
+    consultas.porPedir = { documentos: 1, montoCentavos: 18_000 };
+    mesDeAplicacion.reglas.privados = 'factura';
+
+    const respuesta = await responder(null).ejecutar(operador, PERIODO);
+
+    expect(respuesta!.avisos![0]!.mensaje).toBe(
+      'Falta la constancia de 1 factura de noviembre (Q180.00 retenidos). Pídala antes de declarar: sin la constancia no se resta.',
+    );
+  });
 
   it('un mes sin ventas con el módulo en uso responde 0.00, nunca vacío', async () => {
     const respuesta = await responder('2026-01-01').ejecutar(operador, PERIODO);
