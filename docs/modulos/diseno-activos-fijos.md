@@ -574,7 +574,7 @@ de mejora **sugiere darla de alta como componente** si es separable y tiene vida
 | `meses` | smallint | sí | Contable: meses que faltan; `(libro = 'contable') = (meses is not null)` |
 | `porcentaje`, `base_del_porcentaje` | numeric(5,2), numeric(14,2) | sí | Fiscal: `(libro = 'fiscal') = (porcentaje is not null and base_del_porcentaje is not null)` |
 | `cuota_mensual` | numeric(14,2) | no | `>= 0`; calculada por el dominio (§7) y guardada para auditar el cálculo |
-| `exceso_de_nota_de_credito` | numeric(14,2) | no | `default 0`, `>= 0`: lo que una nota de crédito bajó por debajo del residual (contable) o de lo ya depreciado (fiscal). Uno por libro: dos montos (V-6, §7.4) |
+| `exceso_de_nota_de_credito` | numeric(14,2) | no | `default 0`, `>= 0`: lo que una nota de crédito bajó el costo por debajo de lo ya depreciado en ese libro (el contable se mide contra cero, no contra el residual; CT-ORI-e). Uno por libro: dos montos (V-6, §7.4). El contable solo nace de un `costo_posterior` y rebaja la acumulada contable mientras su mejora esté vigente, aunque el tramo ya no rija |
 | `vigente` | boolean | no | `default true`; un tramo se deja de usar si se anula la mejora que lo creó (con su mes abierto) |
 
 Único parcial `tramos_vigente_unico (activo_id, libro, desde_periodo) where vigente`. Índice `(activo_id, libro,
@@ -1050,12 +1050,17 @@ art. 25)».
 
 ### 7.4 Costos posteriores y notas de crédito
 
-Un costo positivo después del inicio de uso suma al `VL0` y a `B` del tramo nuevo. Una nota de crédito resta; si dejara el
-valor en libros por debajo del residual, el pendiente contable queda en cero y lo que sobra va a
-`exceso_de_nota_de_credito` del tramo contable; si dejara la base fiscal por debajo de lo ya depreciado, igual en el
-tramo fiscal. Son **dos montos** distintos (V-6): el contable lo trata Contabilidad como ingreso y el fiscal se informa para la conciliación del
-ISR. Los dos salen como hallazgo del cierre y en el evento. Nunca hay cuotas
-negativas, y la suma de los costos vigentes de un activo nunca es negativa (§5.4).
+Un costo positivo después del inicio de uso suma al `VL0` y a `B` del tramo nuevo. Una nota de crédito resta:
+
+- **Contable (CT-ORI-e, 2026-12-22; antes se medía contra el residual):** `exceso = max(acumulada − costo, 0)`, con la acumulada ya rebajada por
+  excesos anteriores. El exceso va a `exceso_de_nota_de_credito` del tramo contable, rebaja la acumulada contable desde la fecha de la nota y se
+  devuelve al anularla. El valor en libros nunca queda negativo. Si queda entre cero y el residual, la cuota es cero, no hay exceso y el cierre
+  avisa que se revise el residual.
+- **Fiscal:** si deja la base fiscal por debajo de lo ya depreciado, lo que sobra va al tramo fiscal. No rebaja la acumulada fiscal.
+
+Son **dos montos** distintos (V-6): el contable lo trata Contabilidad como ingreso y el fiscal se informa para la conciliación del ISR. Los dos salen
+como hallazgo del cierre y en el evento. Nunca hay cuotas negativas, y la suma de los costos vigentes de un activo nunca es negativa (§5.4). Detalle en
+`diseno-contabilidad.md`, «CT-ORI-e: diseño de datos (2026-12-22)».
 
 ### 7.5 Ejemplo (para las pruebas)
 
@@ -1082,7 +1087,7 @@ sobrante queda en el origen).
   su `base_del_porcentaje` proporcional. El mes de la división se reparte entre los dos (ninguno tiene cuota de ese mes:
   está abierto).
 - **Acumulada**: `acumuladaAl(activo, libro, mes)` = saldo inicial + Σ cuotas vigentes hasta el mes + Σ acumuladas
-  recibidas en divisiones vigentes − Σ cedidas. La usan el cierre, las bajas, la ficha, los reportes y el registro
+  recibidas en divisiones vigentes − Σ cedidas y, en el contable, − Σ excesos de notas de crédito (CT-ORI-e). La usan el cierre, las bajas, la ficha, los reportes y el registro
   auxiliar. Las cuotas de meses anteriores **se quedan en el origen**: lo informado no se reescribe.
   **Qué divisiones cuentan (CT-ORI-b):** el cierre toma las de `periodo <= mes`; los reportes al corte, la cuadratura y la
   apertura, las vigentes con `fecha <= último día` del corte (igual que su costo y la existencia del activo nuevo).
@@ -1153,6 +1158,7 @@ fiscal (dictamen §5.3).
 | `activos-fijos.depreciacion_cerrada` | Cerrar un mes | `cuotas: [{ activoId, libro, montoCentavos, localidadId, departamentoId, ocioso }]`, totales, `regimenIsr` |
 | `activos-fijos.depreciacion_reabierta` | Reabrir | `periodo` (Contabilidad revierte lo del mes) |
 | `activos-fijos.mejora_capitalizada` | Mejora o costo posterior | `mejoraId`, `clase`, `montoCentavos`, nueva vida, `excesoContableCentavos`, `excesoFiscalCentavos` (V-6) |
+| `activos-fijos.mejora_anulada` (CT-ORI-e) | Anular una mejora o costo posterior | `mejoraId`, `clase`, `excesoContableCentavos`, `excesoFiscalCentavos`; el costo va en `costo_anulado` |
 | `activos-fijos.base_fiscal_cambiada` | Cambio de matrícula o catastro | Valores anteriores y nuevos, base fiscal nueva |
 | `activos-fijos.activo_trasladado` | Traslado | Origen y destino (localidad, departamento, responsable) y `aBodega` (AFI) |
 | `activos-fijos.activo_dado_de_baja` | Baja (no venta) | Causa, costo, costo fiscal, acumuladas contable y fiscal, valor en libros, `bajaId` |

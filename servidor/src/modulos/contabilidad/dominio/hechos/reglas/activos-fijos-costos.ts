@@ -1,4 +1,5 @@
 import '../../../../core/contratos/activos-fijos.contratos.js';
+import '../../../../core/contratos/activos-fijos-mejoras.contratos.js';
 import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
 import {
   datosDelEvento,

@@ -7,6 +7,7 @@ import type {
 } from '../../aplicacion/puertos/historial-de-depreciacion.js';
 import { cuotas } from './cuotas.tablas.js';
 import { divisiones } from './divisiones.tablas.js';
+import { excesosContables, excesosQueCuentan } from './excesos-contables.js';
 import { saldosIniciales } from './saldos-iniciales.tablas.js';
 
 /** Lo que el saldo inicial del activo traía depreciado en cada libro. */
@@ -57,6 +58,8 @@ export class HistorialDeDepreciacionDrizzle implements LectorDeHistorialDeDeprec
     const deDivisiones = await delasDivisiones(activoId);
     acumuladaCentavos.contable += deDivisiones.contable;
     acumuladaCentavos.fiscal += deDivisiones.fiscal;
+    const excesos = await excesosContables(excesosQueCuentan.hoy(), activoId);
+    acumuladaCentavos.contable -= excesos.get(activoId) ?? 0;
     const depreciadoPorTramo = new Map<string, number>();
     for (const { tramoId, libro, suma } of filas) {
       depreciadoPorTramo.set(tramoId, aCentavos(suma));

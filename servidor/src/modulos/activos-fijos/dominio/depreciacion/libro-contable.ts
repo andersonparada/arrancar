@@ -15,15 +15,15 @@ export interface EntradaDeTramoContable {
 
 /**
  * Abre un tramo contable (NIIF para las Pymes 17, §7.2): `por_depreciar = (costo − acumulada) − residual` y la cuota es
- * esa suma entre los meses que faltan. Si el valor en libros ya está por debajo del residual (una nota de crédito),
- * no hay nada que depreciar y la diferencia queda como exceso (§7.4).
+ * esa suma entre los meses que faltan; nunca es negativa. El exceso es lo que la acumulada pasa del costo (una nota de
+ * crédito, §7.4): se mide contra cero, no contra el residual, porque un activo no vale menos que nada. Con el valor en
+ * libros entre cero y el residual no hay cuota ni ingreso.
  * @throws RangeError si los meses no son un entero positivo.
  */
 export function abrirTramoContable(entrada: EntradaDeTramoContable): TramoCalculado {
   const { desdePeriodo, causa, costoCentavos, acumuladaCentavos, valorResidualCentavos, meses } = entrada;
   if (!Number.isInteger(meses) || meses < 1) throw new RangeError('Los meses del tramo son un entero positivo.');
-  const diferencia = costoCentavos - acumuladaCentavos - valorResidualCentavos;
-  const porDepreciarCentavos = Math.max(diferencia, 0);
+  const porDepreciarCentavos = Math.max(costoCentavos - acumuladaCentavos - valorResidualCentavos, 0);
   return {
     libro: 'contable',
     desdePeriodo,
@@ -34,7 +34,7 @@ export function abrirTramoContable(entrada: EntradaDeTramoContable): TramoCalcul
     porcentaje: null,
     baseDelPorcentajeCentavos: null,
     cuotaMensualCentavos: dividirRedondeando(porDepreciarCentavos, meses),
-    excesoDeNotaDeCreditoCentavos: Math.max(-diferencia, 0),
+    excesoDeNotaDeCreditoCentavos: Math.max(acumuladaCentavos - costoCentavos, 0),
   };
 }
 

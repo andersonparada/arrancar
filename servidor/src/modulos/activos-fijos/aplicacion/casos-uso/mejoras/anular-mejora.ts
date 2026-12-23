@@ -12,12 +12,24 @@ import type { EventoDominio } from '../../../../core/compartido/dominio/evento-d
 import type { Mejora, MejoraId } from '../../../dominio/mejora.js';
 import type { MejoraDto } from '../../dto/mejora.dto.js';
 import type { DependenciasDeMejoras } from './dependencias-de-mejoras.js';
-import { aplicarEstimacion } from './eventos-de-mejoras.js';
+import { aplicarEstimacion, eventoDeMejoraAnulada } from './eventos-de-mejoras.js';
 import { eventoDeCostoAnulado } from '../costos/eventos-de-costos.js';
 
 interface AnulacionPedida {
   mejoraId: string;
   motivo: string;
+}
+
+interface MejoraPorDeshacer {
+  mejora: Mejora;
+  activo: Activo;
+  /** Un solo instante para la mejora y sus costos: el costo y el exceso salen el mismo día. */
+  ahora: Date;
+}
+
+interface CostosPorAnular extends MejoraPorDeshacer {
+  contexto: Parameters<typeof eventoDeCostoAnulado>[0];
+  hoy: string;
 }
 
 export class AnularMejora {
@@ -26,7 +38,7 @@ export class AnularMejora {
   /**
    * Anula la mejora o el costo posterior con su motivo: anula sus costos, deja sin efecto los tramos que creó (y repone
    * el que sustituyeron en su mes) y queda en la auditoría con cómo estaba. Solo si ningún cierre usó sus tramos y no hay
-   * otro cambio de depreciación después de ella. Al confirmar publica `costo_anulado` por cada costo.
+   * otro cambio de depreciación después de ella. Al confirmar publica `costo_anulado` por cada costo y luego `mejora_anulada`.
    * @throws RecursoNoEncontrado si no existe o no es de la empresa.
    * @throws MejoraNoAnulable si ya está anulada.
    * @throws ActivoDadoDeBaja si el activo ya se dio de baja: sus cifras están congeladas.
@@ -47,14 +59,9 @@ export class AnularMejora {
     const { mejoras, consultasDeMejoras, auditoria } = this.dependencias;
     const { mejora, activo } = await this.cargarYRevisar(mejoraId);
     const anterior = await consultasDeMejoras.obtener(mejoraId);
-    mejora.anular({ motivo, usuarioId: operador.usuarioId, ahora: new Date() });
-    const eventos = await this.anularCostos(operador, {
-      mejora,
-      activo,
-      motivo: mejora.instantanea().motivoDeAnulacion!,
-    });
-    await this.dependencias.tramos.anularDeMejora(mejoraId);
-    await this.reponerEstimacion(activo);
+    const ahora = new Date();
+    mejora.anular({ motivo, usuarioId: operador.usuarioId, ahora });
+    const eventos = await this.deshacer(operador, { mejora, activo, ahora });
     await mejoras.guardar(mejora);
     await auditoria.registrar({
       recurso: 'activos-fijos.mejoras',
@@ -64,6 +71,21 @@ export class AnularMejora {
       motivo,
     });
     return { dto: await consultasDeMejoras.obtener(mejoraId), eventos };
+  }
+
+  /** Anula los costos y apaga los tramos; devuelve lo que hay que avisar, con el exceso que dejaban los tramos (V-6). */
+  private async deshacer(operador: Operador, anulada: MejoraPorDeshacer): Promise<EventoDominio[]> {
+    const { tramos, clases, reloj } = this.dependencias;
+    const { mejora, activo } = anulada;
+    const mejoraId = mejora.id.valor;
+    const clase = await clases.buscar(Identificador.desde(activo.instantanea().claseId));
+    const contexto = { activo, incisoFiscal: clase!.instantanea().incisoFiscal };
+    const hoy = await reloj.hoy(operador);
+    const costos = await this.anularCostos(operador, { ...anulada, contexto, hoy });
+    const excesos = await tramos.excesosDeMejora(mejoraId);
+    await tramos.anularDeMejora(mejoraId);
+    await this.reponerEstimacion(activo);
+    return [...costos, eventoDeMejoraAnulada({ ...contexto, mejora, excesos, hoy })];
   }
 
   /** Bloquea el activo y revisa que la mejora se pueda anular: vigente, sin cierres que la usen y la más reciente. */
@@ -81,17 +103,13 @@ export class AnularMejora {
     return { mejora, activo };
   }
 
-  private async anularCostos(
-    operador: Operador,
-    { mejora, activo, motivo }: { mejora: Mejora; activo: Activo; motivo: string },
-  ): Promise<EventoDominio[]> {
-    const { costos, reloj, clases } = this.dependencias;
-    const hoy = await reloj.hoy(operador);
-    const clase = await clases.buscar(Identificador.desde(activo.instantanea().claseId));
-    const contexto = { activo, incisoFiscal: clase!.instantanea().incisoFiscal };
+  private async anularCostos(operador: Operador, anulada: CostosPorAnular): Promise<EventoDominio[]> {
+    const { costos } = this.dependencias;
+    const { mejora, contexto, ahora, hoy } = anulada;
+    const motivo = mejora.instantanea().motivoDeAnulacion!;
     const eventos: EventoDominio[] = [];
     for (const costo of await costos.vigentesDeMejora(mejora.id.valor)) {
-      costo.anular({ motivo, usuarioId: operador.usuarioId, ahora: new Date() });
+      costo.anular({ motivo, usuarioId: operador.usuarioId, ahora });
       await costos.guardar(costo);
       eventos.push(eventoDeCostoAnulado(contexto, costo, hoy));
     }

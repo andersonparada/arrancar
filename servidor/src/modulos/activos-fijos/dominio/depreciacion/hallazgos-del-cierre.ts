@@ -98,6 +98,13 @@ function avisoDeExcesos({ excesos }: CierreCalculado): Hallazgo[] {
   ];
 }
 
+function avisoDeResidual({ residualPorRevisar: codigos }: CierreCalculado): Hallazgo[] {
+  const quedaron = concordar(codigos.length, 'activo quedó', 'activos quedaron');
+  const dejaron = codigos.length === 1 ? 'ya no se deprecia' : 'ya no se deprecian';
+  const mensaje = `${quedaron}, después de una nota de crédito, con un valor en libros igual o menor que su valor residual: ${dejaron}. Revise el valor residual en la ficha del activo.`;
+  return deGrupo({ cantidad: codigos.length, codigos }, { nivel: 'aviso', codigo: 'residual_por_revisar', mensaje });
+}
+
 function avisoDeOciosos({ cuotas }: CierreCalculado): Hallazgo[] {
   const ociosos = cuotas.filter((cuota) => cuota.ocioso && cuota.libro === 'fiscal');
   if (ociosos.length === 0) return [];
@@ -139,7 +146,13 @@ function bloqueos(datos: DatosParaHallazgos): Hallazgo[] {
 
 /** Los hallazgos del cierre en el orden en que se muestran: los que bloquean primero. */
 export function hallazgosDelCierre(datos: DatosParaHallazgos, calculado: CierreCalculado): Hallazgo[] {
-  return [...bloqueos(datos), ...avisosDeActivos(datos), ...avisoDeExcesos(calculado), ...avisoDeOciosos(calculado)];
+  return [
+    ...bloqueos(datos),
+    ...avisosDeActivos(datos),
+    ...avisoDeExcesos(calculado),
+    ...avisoDeResidual(calculado),
+    ...avisoDeOciosos(calculado),
+  ];
 }
 
 /** El hallazgo de pedir un mes que no es el siguiente: no se calcula nada hasta cerrar el anterior. */
