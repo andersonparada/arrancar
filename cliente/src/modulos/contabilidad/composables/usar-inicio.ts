@@ -14,6 +14,7 @@ import {
   inicioVacio,
   type FormularioDeInicio,
 } from './edicion-de-inicio';
+import { usarFechaPropuesta } from './usar-fecha-propuesta';
 import { marcarFalloDeCarga } from './marcar-fallo-de-carga';
 
 interface Datos {
@@ -31,9 +32,11 @@ async function tieneCuentas(puede: boolean): Promise<boolean> {
 function usarDatosDelInicio(formulario: Ref<FormularioDeInicio>) {
   const fallo = ref(false);
   const sesion = usarSesion();
+  const proponerFecha = usarFechaPropuesta(formulario);
   const traer = async (): Promise<Datos> => {
     const inicio = await apiInicio.obtener();
     if (inicio) formulario.value = formularioDelInicio(inicio);
+    else await proponerFecha();
     return { inicio, hayCuentas: await tieneCuentas(sesion.puede('contabilidad.cuentas.ver')) };
   };
   const carga = usarCarga<Datos>(

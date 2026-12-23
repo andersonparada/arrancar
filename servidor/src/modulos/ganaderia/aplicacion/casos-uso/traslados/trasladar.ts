@@ -19,6 +19,7 @@ export class Trasladar {
    * ubicación de cada animal, abre la nueva, copia finca, potrero y lote en el animal y publica un solo evento. Quien
    * traslada necesita alcance sobre las dos fincas; una finca que no ve se trata como inexistente.
    * @throws RecursoNoEncontrado si algún animal, el lote, la finca o el potrero no existen o no se ven.
+   * @throws PotreroObligatorio si la empresa pide el potrero y el destino no lo dice.
    * @throws PeriodoCerradoEnGanaderia si el traslado es entre fincas y su fecha cae dentro del cierre de Ganadería.
    * @throws TrasladoInvalido, TrasladoSinAnimales, AnimalesDeVariasFincas, AnimalDadoDeBaja, FechaFutura,
    *   FechaAnteriorALaVigente, ParcelaDeOtraLocalidad, ParcelaInactiva, LoteCerrado o CambioSinEfecto si no cumple.

@@ -74,6 +74,37 @@ describe('apertura de un módulo', () => {
 
     expect(apertura.lineas[0]?.descripcion).toHaveLength(300);
   });
+
+  it('el desglose separa la carga inicial, con la cuenta que quedó en cero y sin la que no tiene nada', () => {
+    const apertura = aperturaDeModulo(
+      'activos-fijos',
+      saldos([
+        { ...linea(300_000, 'Vehículos'), cargaInicialCentavos: 250_000 },
+        { ...linea(0, 'Obra terminada'), cargaInicialCentavos: 90_000 },
+        { ...linea(0, 'Sin nada'), cargaInicialCentavos: 0 },
+      ]),
+    )!;
+
+    expect(apertura.desglose!.map((c) => [c.etiqueta, c.cargaInicialCentavos, c.totalCentavos])).toEqual([
+      ['Vehículos', 250_000, 300_000],
+      ['Obra terminada', 90_000, 0],
+    ]);
+    expect(apertura.lineas).toHaveLength(2);
+  });
+
+  it('sin movimientos posteriores o sin separar la carga no hay desglose', () => {
+    const igual = aperturaDeModulo('activos-fijos', saldos([{ ...linea(1_000), cargaInicialCentavos: 1_000 }]))!;
+
+    expect(igual.desglose).toBeNull();
+    expect(aperturaDeModulo('bancos', saldos([linea(1_000)]))!.desglose).toBeNull();
+  });
+
+  it('con todo en cero pero cargado se ve el desglose y no hay partida', () => {
+    const apertura = aperturaDeModulo('activos-fijos', saldos([{ ...linea(0), cargaInicialCentavos: 500 }]))!;
+
+    expect(apertura.lineas).toEqual([]);
+    expect(apertura.desglose).toHaveLength(1);
+  });
 });
 
 describe('cuadre de la puente', () => {

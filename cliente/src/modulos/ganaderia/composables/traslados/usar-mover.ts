@@ -10,6 +10,7 @@ import { apiLotes } from '../../servicios/lotes.api';
 import { apiTraslados, type ResultadoDeTraslado } from '../../servicios/traslados.api';
 import { opcionesDePotreros } from '../animales/opciones-de-animal';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
+import { usarPotreroObligatorio } from '../potreros/usar-potrero-obligatorio';
 import {
   cantidadQueSeMueve,
   datosDeTraslado,
@@ -67,6 +68,7 @@ function usarLotesParaMover() {
 /** Lo que se calcula del formulario: de dónde sale, si cruza de finca, qué se ofrece y qué falta. */
 function usarOpciones(edicion: Ref<EdicionDeTraslado>, lotes: Ref<LoteParaMover[]>) {
   const catalogos = usarCatalogos(['ganaderia.traslados.crear']);
+  const potreroObligatorio = usarPotreroObligatorio();
   const origen = computed(() => fincaDeOrigen(edicion.value, lotes.value));
   const potreros = computed(() => opcionesDePotreros(catalogos.potreros.value, edicion.value.localidadDeDestinoId));
   return {
@@ -75,7 +77,7 @@ function usarOpciones(edicion: Ref<EdicionDeTraslado>, lotes: Ref<LoteParaMover[
     potreros,
     cruzaDeFinca: computed(() => saleDeLaFinca(origen.value, edicion.value.localidadDeDestinoId)),
     opcionesDeLotes: computed(() => opcionesDeRegistros(lotes.value, (lote) => lote.nombre, true)),
-    falta: computed(() => queFalta(edicion.value, lotes.value)),
+    falta: computed(() => queFalta(edicion.value, lotes.value, potreroObligatorio.value)),
   };
 }
 

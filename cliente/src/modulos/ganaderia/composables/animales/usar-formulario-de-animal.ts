@@ -3,6 +3,8 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiAnimales, type AltaDeAnimal, type FichaDeAnimal } from '../../servicios/animales.api';
+import { errorDePotrero } from '../potreros/potrero-obligatorio';
+import { usarPotreroObligatorio } from '../potreros/usar-potrero-obligatorio';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
 import { usarEspeciesHabilitadas } from '../usar-especies-habilitadas';
 import {
@@ -62,15 +64,28 @@ function usarAnimalACorregir(animalId: string | null, edicion: Ref<EdicionDeAnim
   return { ficha, cargando };
 }
 
+/** Revisa el potrero antes de enviar un alta: marca el campo y avisa (el botón queda lejos del campo en el celular). */
+function usarRevisionDePotrero(edicion: Ref<EdicionDeAnimal>, errores: Ref<Record<string, string>>) {
+  const obligatorio = usarPotreroObligatorio();
+  return (): boolean => {
+    const falta = errorDePotrero(obligatorio.value, edicion.value.parcelaId);
+    if (!falta) return true;
+    errores.value = { parcelaId: falta };
+    usarAvisos().error(falta);
+    return false;
+  };
+}
+
 /** Alta y corrección de un animal en página completa; sin `animalId` es un animal nuevo. */
 export function usarFormularioDeAnimal(animalId: string | null) {
   const { enviando, errores, enviar } = usarFormulario();
   const edicion = ref<EdicionDeAnimal>(edicionDeAlta(usarEspeciesHabilitadas().value[0]));
   const { ficha, cargando } = usarAnimalACorregir(animalId, edicion);
+  const hayPotrero = usarRevisionDePotrero(edicion, errores);
 
   /** Guarda lo escrito y devuelve el id del animal, o `null` si el servidor lo rechazó (los errores quedan en los campos). */
   async function guardar(seguirConOtro = false): Promise<string | null> {
-    if (!animalId) return darDeAlta(edicion, enviar, seguirConOtro);
+    if (!animalId) return hayPotrero() ? darDeAlta(edicion, enviar, seguirConOtro) : null;
     const bien = await enviar(() => apiAnimales.actualizar(animalId, datosDeAnimal(edicion.value)));
     if (bien) usarAvisos().exito('Animal actualizado.');
     return bien ? animalId : null;

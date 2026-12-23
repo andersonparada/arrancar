@@ -52,6 +52,12 @@ const vecinosDelDocumento = () => ({
   tiposDeCambio: new TiposDeCambioEnElNucleo(),
 });
 
+/** Los destinos y el puente de inventario dependen de qué módulos tiene activos la cuenta. */
+const destinosSegunLosModulos = () => {
+  const modulosActivos = new ModulosActivosDeLaCuentaEnRegistro();
+  return { modulosActivos, destinos: new DestinosDeDocumentosEnMediador(modulosActivos) };
+};
+
 /** Lo que usan el registro y las bajas de documentos; también lo usa la bandeja de DTE para confirmar con el mismo registro. */
 export function dependenciasDeDocumentos() {
   const compartidas = dependenciasCompartidas();
@@ -68,7 +74,7 @@ export function dependenciasDeDocumentos() {
     calendario: new CalendarioDeFeriados(),
     catalogos: new CatalogosParaDocumentosDrizzle(),
     consultas: new ConsultasDeDocumentosDrizzle(),
-    destinos: new DestinosDeDocumentosEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
+    ...destinosSegunLosModulos(),
     control: controlDePeriodos(),
     repositorio: new RepositorioDeDocumentosDrizzle(),
     guardados: new RepositorioDeDocumentosGuardadosDrizzle(),

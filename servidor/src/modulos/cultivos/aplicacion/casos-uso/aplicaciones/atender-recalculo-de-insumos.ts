@@ -3,29 +3,10 @@ import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/p
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { EventoRegistrado } from '../../../../core/contratos/core.contratos.js';
 import { tiposDeInventarioDe } from './datos-de-aplicacion-para-otros.js';
-import {
-  AjusteDeDivisionAVariacion,
-  AjusteDeDivisionDesdeVariacion,
-  InsumosRecalculados,
-} from '../../../dominio/eventos.js';
-import type {
-  AjusteAVariacion,
-  InsumoAfectado,
-  RecalculosDeInsumos,
-  ReferenciasDeAplicaciones,
-} from '../../puertos/aplicaciones.js';
-
-/** Lo que dicen los dos eventos de un ajuste de división sobre la variación: el ciclo que cede y el que recibe. */
-function datosDelAjuste(entrada: { empresaId: string; tipoDeInventario: string; ajuste: AjusteAVariacion }) {
-  const { empresaId, tipoDeInventario, ajuste } = entrada;
-  return {
-    ...{ empresaId, tipoDeInventario, localidadId: ajuste.localidadId, fecha: ajuste.fecha },
-    ...{ cicloId: ajuste.cicloDeOrigenId, cultivoId: ajuste.cultivoDeOrigenId, claseDeCiclo: ajuste.claseDeOrigen },
-    ...{ cicloNuevoId: ajuste.cicloNuevoId, cultivoNuevoId: ajuste.cultivoNuevoId },
-    ...{ claseDeCicloNuevo: ajuste.claseNueva, destinoNuevoId: ajuste.destinoNuevoId },
-    ...{ ajusteId: ajuste.ajusteId, divisionId: ajuste.divisionId, montoCentavos: ajuste.montoCentavos },
-  };
-}
+import { InsumosRecalculados } from '../../../dominio/eventos.js';
+import type { AjusteDeDivisionAVariacion, AjusteDeDivisionDesdeVariacion } from '../../../dominio/eventos.js';
+import { eventoDeAjuste } from './eventos-de-ajuste-de-division.js';
+import type { InsumoAfectado, RecalculosDeInsumos, ReferenciasDeAplicaciones } from '../../puertos/aplicaciones.js';
 
 const NOMBRE_DEL_EVENTO = 'inventarios.costo_recalculado';
 
@@ -106,12 +87,7 @@ export class AtenderRecalculoDeInsumos {
   }): Promise<Array<AjusteDeDivisionAVariacion | AjusteDeDivisionDesdeVariacion>> {
     const { operador, eventoId, afectado, tipoDeInventario } = entrada;
     const ajustes = await this.dependencias.recalculos.ajustesAVariacion(afectado.movimientoId, eventoId);
-    return ajustes.map((ajuste) => {
-      const datos = datosDelAjuste({ empresaId: operador.empresaId, tipoDeInventario, ajuste });
-      return ajuste.tratamiento === 'a_variacion'
-        ? new AjusteDeDivisionAVariacion(datos)
-        : new AjusteDeDivisionDesdeVariacion(datos);
-    });
+    return ajustes.map((ajuste) => eventoDeAjuste({ empresaId: operador.empresaId, tipoDeInventario, ajuste }));
   }
 
   private async tipoDeInventarioDe(articuloId: string): Promise<string> {

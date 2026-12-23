@@ -12,6 +12,11 @@ export interface RepositorioDeAplicaciones {
   guardarAnulacion(aplicacion: Aplicacion): Promise<void>;
   /** Lo recalculado que se llevó a variación (ciclo ya cerrado) y no está en el auxiliar, por movimiento, en centavos con signo. */
   variacionesDe(aplicacionId: string): Promise<Map<string, number>>;
+  /**
+   * Si un recálculo hecho con su ciclo cerrado pasó desde la variación a un ciclo que salió de él y nada lo ha
+   * regularizado. No cuentan las filas que compensan un ajuste ni las ya compensadas.
+   */
+  tieneRecalculoRepartido(aplicacionId: string): Promise<boolean>;
 }
 
 /** Lecturas para pantallas: devuelven datos planos con el dinero completo (el caso de uso lo recorta). */

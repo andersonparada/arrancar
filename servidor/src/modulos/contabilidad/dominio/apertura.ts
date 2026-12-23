@@ -13,6 +13,15 @@ export interface LineaDeApertura {
   descripcion: string;
 }
 
+/** Una cuenta de un módulo que separa su carga inicial de lo posterior; con signo (positivo = deudor). */
+export interface CuentaDelDesglose {
+  rol: RolDeCuenta;
+  llave: string | null;
+  etiqueta: string;
+  cargaInicialCentavos: number;
+  totalCentavos: number;
+}
+
 /** Lo que un módulo dice que había al corte, listo para armar su partida de apertura contra la puente. */
 export interface AperturaDeModulo {
   /** La clave del módulo (`bancos`): es el `origen_modulo` de su partida. */
@@ -23,6 +32,8 @@ export interface AperturaDeModulo {
   /** Sus líneas más la de la puente que las cuadra. */
   lineas: LineaDeApertura[];
   pendientes: string[];
+  /** La carga inicial frente al total, por cuenta; `null` si el módulo no lo separa o no hubo nada posterior. */
+  desglose: CuentaDelDesglose[] | null;
   /** El módulo reserva sus montos: la revisión no lo desglosa (el total y las partidas no cambian). */
   montosReservados: boolean;
 }
@@ -59,13 +70,25 @@ function lineaDeLaPuente(netoCentavos: number): LineaDeApertura {
   };
 }
 
+function desgloseDe(lineas: SaldosDeAuxiliares['lineas']): CuentaDelDesglose[] | null {
+  const cuentas = lineas.flatMap(({ rol, llave, etiqueta, montoCentavos, cargaInicialCentavos }) =>
+    cargaInicialCentavos === undefined || (cargaInicialCentavos === 0 && montoCentavos === 0)
+      ? []
+      : [{ rol, llave, etiqueta, cargaInicialCentavos, totalCentavos: montoCentavos }],
+  );
+  const huboPosteriores = cuentas.some((cuenta) => cuenta.totalCentavos !== cuenta.cargaInicialCentavos);
+  return huboPosteriores ? cuentas : null;
+}
+
 /**
- * La apertura de un módulo a partir de su respuesta; `null` si no trae saldos distintos de cero ni pendientes. Sin
- * saldos pero con pendientes queda con `lineas` vacías (no hay partida que armar, pero el aviso no se pierde). Los saldos en cero se descartan; la puente lleva la diferencia, que casi siempre es el neto de todas.
+ * La apertura de un módulo a partir de su respuesta; `null` si no trae saldos distintos de cero, pendientes ni desglose.
+ * Sin saldos queda con `lineas` vacías (no hay partida que armar, pero el aviso no se pierde). Los saldos en cero se
+ * descartan de la partida; la puente lleva la diferencia, que casi siempre es el neto de todas.
  */
 export function aperturaDeModulo(modulo: string, saldos: SaldosDeAuxiliares): AperturaDeModulo | null {
   const lineas = saldos.lineas.filter(({ montoCentavos }) => montoCentavos !== 0).map(lineaDeSaldo);
-  if (lineas.length === 0 && saldos.pendientes.length === 0) return null;
+  const desglose = desgloseDe(saldos.lineas);
+  if (lineas.length === 0 && saldos.pendientes.length === 0 && !desglose) return null;
   const neto = saldos.lineas.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0);
   return {
     modulo,
@@ -73,6 +96,7 @@ export function aperturaDeModulo(modulo: string, saldos: SaldosDeAuxiliares): Ap
     saldoNetoCentavos: neto,
     lineas: neto === 0 ? lineas : [...lineas, lineaDeLaPuente(neto)],
     pendientes: saldos.pendientes,
+    desglose,
     montosReservados: saldos.montosReservados ?? false,
   };
 }

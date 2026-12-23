@@ -78,6 +78,7 @@ export interface AnimalComprado {
   proposito: Proposito;
   razaId: string | null;
   categoria: string | null;
+  parcelaId: string | null;
 }
 
 export interface DatosDeCompra {

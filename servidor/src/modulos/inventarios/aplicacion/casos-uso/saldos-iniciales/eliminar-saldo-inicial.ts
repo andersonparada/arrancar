@@ -2,6 +2,8 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { MetodoDeLaEmpresa } from '../../kardex/metodo-de-la-empresa.js';
 import type { DependenciasDeSaldosIniciales } from './dependencias-de-saldos-iniciales.js';
 import { exigirCargaAbierta } from './guardias-de-la-carga.js';
+import { SaldoInicialEliminado } from '../../../dominio/eventos-contables.js';
+import { datosDelSaldoInicial } from '../../kardex/eventos-contables.js';
 import { RetiradorDeSaldos } from './retirador-de-saldos.js';
 
 export class EliminarSaldoInicial {
@@ -30,6 +32,8 @@ export class EliminarSaldoInicial {
   private async eliminar(operador: Operador, movimientoId: string) {
     await exigirCargaAbierta(this.dependencias, operador);
     const anterior = await this.retirador.tomar(movimientoId);
+    const movimientos = await this.dependencias.almacen.movimientosDelDocumento(anterior.documentoId);
+    const quitado = movimientos.find((m) => m.id === anterior.id)!;
     await this.retirador.desactivar(anterior);
     const metodo = await this.metodo.usarParaMover(operador, anterior.fechaDeCapa);
     const eventos = await this.retirador.recalcular(operador, { anterior, metodo });
@@ -40,6 +44,6 @@ export class EliminarSaldoInicial {
       accion: 'eliminar',
       anterior,
     });
-    return eventos;
+    return [new SaldoInicialEliminado(datosDelSaldoInicial(operador.empresaId, quitado)), ...eventos];
   }
 }

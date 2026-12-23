@@ -15,6 +15,14 @@ export interface ContextoDelEventoDeRegistro {
   emisionDeLaFacturaAfectada: string | null;
 }
 
+/** Lo que solo se sabe al guardar cada línea (por su número). */
+export interface LineaGuardada {
+  lineaId: string;
+  enPuenteDeInventario: boolean;
+}
+
+export type LineasGuardadas = ReadonlyMap<number, LineaGuardada>;
+
 /** La emisión, o la fecha de inicio de la empresa si el documento se emitió antes (como R1 de Cuentas por pagar). */
 export function fechaDeEfectoDe(fechaEmision: string, fechaDeInicio: string | null): string {
   return fechaDeInicio !== null && fechaEmision < fechaDeInicio ? fechaDeInicio : fechaEmision;
@@ -29,8 +37,10 @@ function afectadoPor(
   return { documentoId: documento.documentoAfectadoId, fechaDeEfecto: emisionDeLaFacturaAfectada };
 }
 
-const lineasDelEvento = (documento: DocumentoDeCompra): LineaDeDocumentoRegistrado[] =>
+const lineasDelEvento = (documento: DocumentoDeCompra, guardadas: LineasGuardadas): LineaDeDocumentoRegistrado[] =>
   documento.lineas.map((linea) => ({
+    ...guardadas.get(linea.numero),
+    esInventario: linea.esInventario,
     numero: linea.numero,
     conceptoId: linea.conceptoId,
     tipo: linea.tipo,
@@ -56,10 +66,11 @@ const retencionesDelEvento = (documento: DocumentoDeCompra): RetencionDeDocument
       fecha: retencion.fecha,
     }));
 
-/** Los datos de `libro-de-compras.documento_registrado` versión 2 (diseño de Contabilidad §4.2). Todo en centavos. */
+/** Los datos de `libro-de-compras.documento_registrado` versión 3 (diseño de Contabilidad §4.2). Todo en centavos. */
 export function datosDelEventoDeRegistro(
   documento: DocumentoDeCompra,
   contexto: ContextoDelEventoDeRegistro,
+  guardadas: LineasGuardadas = new Map(),
 ): DatosDeDocumentoRegistrado {
   return {
     ...paraElDestino(documento),
@@ -72,7 +83,7 @@ export function datosDelEventoDeRegistro(
     serie: documento.serie,
     numero: documento.numero,
     nitEmisor: documento.nitEmisor,
-    lineas: lineasDelEvento(documento),
+    lineas: lineasDelEvento(documento, guardadas),
     retenciones: retencionesDelEvento(documento),
     documentoAfectado: afectadoPor(documento, contexto),
   };

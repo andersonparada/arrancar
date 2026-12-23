@@ -27,6 +27,7 @@ async function guardar(): Promise<void> {
       :fincas="f.catalogos.fincas.value"
       :terceros="f.catalogos.terceros.value"
       :razas="f.razas.value"
+      :potreros="f.catalogos.potreros.value"
       :especies="f.habilitadas.value"
       :unidad-de-peso="f.unidad.value"
       @agregar="f.agregarAnimales"

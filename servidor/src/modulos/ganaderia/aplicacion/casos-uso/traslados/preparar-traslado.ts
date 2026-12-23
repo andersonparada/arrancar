@@ -10,6 +10,7 @@ import {
   exigirQuePuedanMoverse,
   type AnimalParaMover,
 } from '../../../dominio/movimiento-de-animales.js';
+import { exigirPotrero } from '../../../dominio/potrero-obligatorio.js';
 import { claseDeTraslado, type ClaseDeTraslado } from '../../../dominio/traslado.js';
 import type { AvisoDeTraslado, SolicitudDeTraslado } from '../../dto/traslado.dto.js';
 import { loteExistente } from '../lotes/dependencias-de-lotes.js';
@@ -25,7 +26,10 @@ export interface TrasladoPreparado {
   avisos: AvisoDeTraslado[];
 }
 
-type Necesarias = Pick<DependenciasDeTraslados, 'reloj' | 'movimientos' | 'lotes' | 'localidades' | 'parcelas'>;
+type Necesarias = Pick<
+  DependenciasDeTraslados,
+  'reloj' | 'movimientos' | 'lotes' | 'localidades' | 'parcelas' | 'configuracion'
+>;
 
 /**
  * Revisa lo que llega del cliente contra lo que el operador puede ver: los animales (o el lote), la finca y el
@@ -68,14 +72,21 @@ export class PrepararTraslado {
     return { animales, lote: null };
   }
 
-  /** El potrero debe ser de la finca de destino y estar activo; si no es de pastoreo, solo se avisa. */
+  /**
+   * El potrero debe ser de la finca de destino y estar activo; si no es de pastoreo, solo se avisa. Sin potrero,
+   * solo pasa si la empresa no lo pide.
+   */
   private async avisosDelPotrero(
     operador: Operador,
     datos: { solicitud: SolicitudDeTraslado; clase: ClaseDeTraslado; animales: AnimalParaMover[] },
   ): Promise<AvisoDeTraslado[]> {
     const { solicitud, clase, animales } = datos;
     const { parcelaDeDestinoId } = solicitud;
-    if (parcelaDeDestinoId === null) return [];
+    if (parcelaDeDestinoId === null) {
+      const obligatorio = await this.dependencias.configuracion.potreroObligatorio(operador);
+      exigirPotrero(null, obligatorio, 'parcelaDeDestinoId');
+      return [];
+    }
     const potrero = await this.dependencias.parcelas.potreroEnFecha(operador, parcelaDeDestinoId, solicitud.fecha);
     if (potrero.localidadId !== solicitud.localidadDeDestinoId)
       throw new ParcelaDeOtraLocalidad('El potrero elegido es de otra finca que el destino.');

@@ -59,10 +59,15 @@ export class DescartarLinea {
 
   /** Quita la marca en el libro si la tenía, guarda el descarte y lo audita. */
   private async descartar(operador: Operador, { linea, motivo }: { linea: LineaDeCompra; motivo: string }) {
-    const { descartes, marcas, auditoria } = this.dependencias;
+    const { descartes, marcas, auditoria, reloj } = this.dependencias;
     const { lineaId, documentoId, esInventario: quitoLaMarca } = linea;
     if (quitoLaMarca) await marcas.cambiar(operador, { lineaId, documentoId, esInventario: false, motivo });
-    await descartes.agregar({ empresaId: operador.empresaId, lineaId, documentoId, motivo, quitoLaMarca });
+    const deLaLinea = { empresaId: operador.empresaId, lineaId, documentoId, motivo, quitoLaMarca };
+    await descartes.agregar({
+      ...deLaLinea,
+      fecha: await reloj.hoy(operador),
+      estabaEnElPuente: linea.enPuente ?? false,
+    });
     await auditoria.registrar({
       recurso: 'inventarios.recepciones',
       registroId: lineaId,

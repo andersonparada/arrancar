@@ -9,11 +9,7 @@ import {
   type ReglaDeHecho,
 } from '../plan-de-hecho.js';
 import { glosaDe, numeroDeDocumento } from './glosas.js';
-import {
-  facturaDeEjercicioCerrado,
-  lineasDeCostoDeLaCompra,
-  lineasDeCostoDeLaNota,
-} from './libro-de-compras-lineas.js';
+import { esDeEjercicioCerrado, lineasDeCostoDeLaCompra, lineasDeCostoDeLaNota } from './libro-de-compras-lineas.js';
 
 export const RECURSO_DE_DOCUMENTOS_DE_COMPRA = 'libro-de-compras.documentos';
 
@@ -53,11 +49,12 @@ export class ReglaDeDocumentoRegistrado implements ReglaDeHecho {
   readonly nombres = ['libro-de-compras.documento_registrado'] as const;
 
   planear(evento: EventoParaRegla, contexto: ContextoDeReglas): PlanDeHecho {
-    if (evento.version !== 2) throw new VersionNoSoportada(evento.nombre, evento.version);
+    // La 2 no sabe del puente: sus líneas de inventario van a gasto, como cuando se registraron (CT-INV, D-1).
+    if (evento.version !== 2 && evento.version !== 3) throw new VersionNoSoportada(evento.nombre, evento.version);
     const datos = datosDelEvento<DatosDeDocumentoRegistrado>(evento);
     const costo =
       datos.tipo === 'nota_de_credito'
-        ? lineasDeCostoDeLaNota(datos.lineas, facturaDeEjercicioCerrado(datos, contexto))
+        ? lineasDeCostoDeLaNota(datos.lineas, esDeEjercicioCerrado(datos.documentoAfectado?.fechaDeEfecto, contexto))
         : lineasDeCostoDeLaCompra(datos.lineas);
     const retenciones = lineasDeRetenciones(datos);
     const retenido = datos.retenciones.reduce((suma, retencion) => suma + retencion.montoCentavos, 0);

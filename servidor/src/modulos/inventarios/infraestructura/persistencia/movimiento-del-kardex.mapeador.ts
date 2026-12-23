@@ -18,17 +18,16 @@ export const columnasConReparto = () => ({
       and r.movimiento_de_entrada_id = inventarios.movimientos.movimiento_de_origen_id)`,
 });
 
+/** Lo que pasa de la fila al movimiento sin conversión. */
+function columnasTalCual(fila: FilaDeMovimiento) {
+  const { id, documentoId, articuloId, bodegaId, loteId, fecha, secuencia, tipo, tipoDeInventario } = fila;
+  return { id, documentoId, articuloId, bodegaId, loteId, fecha, secuencia, tipo, tipoDeInventario };
+}
+
 /** Pasa una fila de `inventarios.movimientos` (numeric como texto) a enteros, sin coma flotante. */
 export function aMovimientoDelKardex(fila: FilaDeMovimiento): MovimientoDelKardex {
   return {
-    id: fila.id,
-    documentoId: fila.documentoId,
-    articuloId: fila.articuloId,
-    bodegaId: fila.bodegaId,
-    loteId: fila.loteId,
-    fecha: fila.fecha,
-    secuencia: fila.secuencia,
-    tipo: fila.tipo,
+    ...columnasTalCual(fila),
     cantidad: aDiezmilesimas(fila.cantidad),
     costoTotal: aCentavosEnteros(fila.costoTotal),
     costoUnitario: aMillonesimas(fila.costoUnitario),

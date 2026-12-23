@@ -114,12 +114,12 @@ export class AsignacionesEnMemoria implements RepositorioDeAsignaciones, Consult
     return aDto(encontrada);
   }
 
-  /** Lo asignado en vigente a una línea o a un movimiento, en centavos. */
-  vigenteDe(llave: string): number {
+  /** Lo asignado en vigente a una línea o a un movimiento (o su IVA no acreditable), en centavos. */
+  vigenteDe(llave: string, campo: 'montoCentavos' | 'ivaNoAcreditableCentavos' = 'montoCentavos'): number {
     return this.guardadas
       .map((asignacion) => asignacion.instantanea())
       .filter((p) => p.estado === 'vigente' && (p.lineaDeDocumentoId === llave || p.movimientoBancarioId === llave))
-      .reduce((suma, p) => suma + p.montoCentavos, 0);
+      .reduce((suma, p) => suma + p[campo], 0);
   }
 }
 
@@ -143,6 +143,8 @@ export class OrigenesEnMemoria implements OrigenesDeCosto {
   async asignadoVigente(_origen: OrigenDeCompra, id: string): Promise<number> {
     return this.asignaciones.vigenteDe(id);
   }
+
+  ivaAsignadoVigente = async (lineaId: string) => this.asignaciones.vigenteDe(lineaId, 'ivaNoAcreditableCentavos');
 }
 
 /** Un origen asignable de una línea del libro, que cada prueba ajusta. */

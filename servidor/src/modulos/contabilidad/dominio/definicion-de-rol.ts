@@ -1,3 +1,18 @@
+import type { Rubro } from './rubros.js';
+
+/** Las cuentas que admite una llave de un rol, cuando no son las mismas para todas. */
+export interface CuentasDeLlave {
+  /** `null` = cualquier rubro. */
+  soloRubros: readonly Rubro[] | null;
+  /** Nunca una cuenta de ingresos, sea cual sea su rubro. */
+  sinIngresos: boolean;
+  /**
+   * Qué pasa sin enlace propio, dicho para el usuario y como para completar «Sin cuenta propia, …». Sin esto, el hecho
+   * de esa llave usa la cuenta general o queda por contabilizar.
+   */
+  siFalta?: string;
+}
+
 /** Cómo se usa un rol de sistema: quién lo necesita y qué lleva (`docs/modulos/diseno-contabilidad.md` §3.9). */
 export interface DefinicionDeRol {
   nombre: string;
@@ -26,9 +41,15 @@ export interface DefinicionDeRol {
   segunOperacion: boolean;
   /** Solo admite una cuenta de resultados de naturaleza acreedora (de ingreso). */
   soloIngresos: boolean;
+  /** Los únicos rubros de cuenta que admite; `null` = cualquiera. */
+  soloRubros: readonly Rubro[] | null;
+  /** Las llaves con cuentas propias; `null` = todas siguen `soloRubros`. */
+  cuentasPorLlave: Readonly<Record<string, CuentasDeLlave>> | null;
+  /** No admite enlace general: cada enlace lleva su llave (una cuenta general escondería una causa en otra). */
+  llaveObligatoria: boolean;
 }
 
-interface Opciones {
+export interface OpcionesDeRol {
   llave?: string;
   auxiliar?: boolean;
   opcional?: boolean;
@@ -36,18 +57,25 @@ interface Opciones {
   generalObligatoria?: boolean;
   segunOperacion?: boolean;
   soloIngresos?: boolean;
+  soloRubros?: readonly Rubro[];
+  llaveObligatoria?: boolean;
+  cuentasPorLlave?: Readonly<Record<string, CuentasDeLlave>>;
 }
 
+const POR_OMISION = {
+  auxiliar: false,
+  opcional: false,
+  generalObligatoria: false,
+  segunOperacion: false,
+  soloIngresos: false,
+  soloRubros: null,
+  llaveObligatoria: false,
+  cuentasPorLlave: null,
+};
+
 /** Un rol con sus valores por omisión. */
-export const rol = (nombre: string, modulos: readonly string[], opciones: Opciones = {}): DefinicionDeRol => {
-  const propias = {
-    auxiliar: false,
-    opcional: false,
-    generalObligatoria: false,
-    segunOperacion: false,
-    soloIngresos: false,
-    ...opciones,
-  };
+export const rol = (nombre: string, modulos: readonly string[], opciones: OpcionesDeRol = {}): DefinicionDeRol => {
+  const propias = { ...POR_OMISION, ...opciones };
   return {
     nombre,
     modulos,
@@ -59,5 +87,8 @@ export const rol = (nombre: string, modulos: readonly string[], opciones: Opcion
     generalObligatoria: propias.generalObligatoria,
     segunOperacion: propias.segunOperacion,
     soloIngresos: propias.soloIngresos,
+    soloRubros: propias.soloRubros,
+    llaveObligatoria: propias.llaveObligatoria,
+    cuentasPorLlave: propias.cuentasPorLlave,
   };
 };

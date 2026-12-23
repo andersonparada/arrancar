@@ -5,6 +5,7 @@ import { exigirCuadreConElAuxiliar } from '../../../dominio/cuadre-de-la-liquida
 import { CicloCerrado } from '../../../dominio/eventos-de-cierres.js';
 import type { ResultadoDeCierreDto, SolicitudDeCierre, VistaDeCierres } from '../../dto/cierre.dto.js';
 import { cicloExistente } from '../ciclos/dependencias-de-ciclos.js';
+import { ajustesDeRentaDelCierre } from './eventos-de-ajuste-de-renta.js';
 import { ajustarEnInventarios, type AjusteEnInventarios } from './ajustar-en-inventarios.js';
 import { baseDeEventoDe, cierreParaVer, type DependenciasDeCierres } from './dependencias-de-cierres.js';
 import { metodoDelCierre } from './metodo-del-cierre.js';
@@ -41,7 +42,7 @@ export class CerrarCiclo {
     operador: Operador,
     entrada: { cicloId: string; solicitud: SolicitudDeCierre; vista: VistaDeCierres },
   ): Promise<ResultadoDeCierreDto> {
-    const { ciclos, consultas, consultasDeCiclos, auditoria, publicadorDeEventos, inventario } = this.dependencias;
+    const { ciclos, consultas, consultasDeCiclos, auditoria, inventario } = this.dependencias;
     const { cicloId, solicitud, vista } = entrada;
     const ciclo = await cicloExistente(ciclos, cicloId);
     const anterior = await consultasDeCiclos.obtener(cicloId);
@@ -57,8 +58,24 @@ export class CerrarCiclo {
     const cierre = await consultas.obtener(cierreId);
     const accion = { recurso: 'cultivos.ciclos', registroId: cicloId, accion: 'cerrar' } as const;
     await auditoria.registrar({ ...accion, anterior: { ciclo: anterior, cierre } });
-    await publicadorDeEventos.publicar([new CicloCerrado(eventoDe(ciclo, { cierre, preparado, ajuste }))]);
+    await this.anunciar(operador, { ciclo, cierre, preparado, ajuste, idsDeAjustes });
     return { cierre: cierreParaVer(cierre, vista), avisos: preparado.avisos };
+  }
+
+  /** Primero los ajustes de la renta y después el cierre, que ya los cuenta en el costo del ciclo. */
+  private async anunciar(
+    operador: Operador,
+    entrada: {
+      ciclo: Ciclo;
+      cierre: { id: string };
+      preparado: CierrePreparado;
+      ajuste: AjusteEnInventarios;
+      idsDeAjustes: readonly string[];
+    },
+  ): Promise<void> {
+    const { renta, publicadorDeEventos } = this.dependencias;
+    const ajustados = await ajustesDeRentaDelCierre(renta, operador, entrada);
+    await publicadorDeEventos.publicar([...ajustados, new CicloCerrado(eventoDe(entrada.ciclo, entrada))]);
   }
 }
 

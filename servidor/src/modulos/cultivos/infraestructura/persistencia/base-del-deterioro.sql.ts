@@ -6,7 +6,7 @@ import { ORIGENES_DE_CARGO_SQL } from './lectura-de-reportes.js';
  * su monto guardado, lo trasladado a Activos fijos, el presupuesto (total y de los meses posteriores) y el valor neto de
  * lo que se espera cosechar (producción esperada × precio de referencia del principal del destino del ciclo, o el que no
  * tiene destino × (1 − costos de venta)); nulo sin producción esperada o sin precio. La fórmula está en el dominio
- * (`deterioroPosible`).
+ * (`deterioroPosible`). Trae además el deterioro que midió el cierre vigente a esa fecha (nulo sin cierre).
  */
 export const BASE_DEL_DETERIORO = sql`deterioro_p as (
   select ci.id as ciclo_id, re.monto::numeric(14, 2)::text as gastado, pe.monto::numeric(14, 2)::text as perdidas,
@@ -14,7 +14,9 @@ export const BASE_DEL_DETERIORO = sql`deterioro_p as (
          tp.posterior::numeric(14, 2)::text as presupuesto_posterior,
          round(ci.produccion_esperada * pp.precio * (1 - coalesce(pp.costos, 0) / 100), 2)::text as valor_neto,
          case when pe.cuantas > 0 then 'si' else 'no' end as con_perdidas,
-         case when ci.fecha_de_cierre is null or ci.fecha_de_cierre > p.hasta then 'si' else 'no' end as sin_cerrar
+         case when ci.fecha_de_cierre is null or ci.fecha_de_cierre > p.hasta then 'si' else 'no' end as sin_cerrar,
+         (select c.deterioro::text from cultivos.cierres_de_ciclo c
+           where c.ciclo_id = ci.id and c.estado = 'vigente' and c.fecha <= p.hasta) as deterioro_del_cierre
     from cultivos.ciclos ci cross join p
     left join lateral (select coalesce(sum(k.monto), 0) as monto from cultivos.costos_del_ciclo k
                         where k.ciclo_id = ci.id and k.origen in (${ORIGENES_DE_CARGO_SQL})
@@ -35,4 +37,4 @@ export const BASE_DEL_DETERIORO = sql`deterioro_p as (
 
 /** Las columnas de `deterioro_p d` que cada consulta entrega al caso de uso. */
 export const COLUMNAS_DEL_DETERIORO = sql`d.gastado, d.perdidas, d.trasladado, d.presupuesto_total,
-  d.presupuesto_posterior, d.valor_neto, d.con_perdidas, d.sin_cerrar`;
+  d.presupuesto_posterior, d.valor_neto, d.con_perdidas, d.sin_cerrar, d.deterioro_del_cierre`;

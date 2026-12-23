@@ -148,6 +148,15 @@ const operacion: DefinicionConfiguracion[] = [
     publica: true,
   }),
   definirConfiguracion({
+    clave: 'ganaderia.ubicacion.potrero_obligatorio',
+    descripcion:
+      'Si cada alta (formulario, Excel o compra) y cada traslado deben decir en qué potrero queda el ganado (apagado por omisión).',
+    esquema: z.boolean(),
+    predeterminado: false,
+    niveles: ['empresa', 'instalacion'],
+    publica: true,
+  }),
+  definirConfiguracion({
     clave: 'ganaderia.ventas.dias_para_ligar_documento',
     descripcion:
       'Días después de la venta en que se marca en rojo la que sigue sin documento; aparece en «Ventas sin documento» desde el día siguiente, porque la ley exige el documento al entregar.',

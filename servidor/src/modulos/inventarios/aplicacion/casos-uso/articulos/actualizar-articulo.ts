@@ -1,3 +1,5 @@
+import type { ModulosActivosDeLaCuenta } from '../../../../core/mediador/aplicacion/puertos/modulos-activos-de-la-cuenta.js';
+import type { AlmacenDelKardex } from '../../puertos/almacen-del-kardex.js';
 import { auditarCambioDeEstado } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { validarConversiones } from '../../../dominio/conversion.js';
@@ -6,13 +8,19 @@ import type { ArticuloDto, SolicitudDeArticulo } from '../../dto/articulo.dto.js
 import { exigirCambioPermitido } from './guardias-de-actualizacion.js';
 import { articuloExistente, type DependenciasDeArticulos } from './dependencias-de-articulos.js';
 
+/** Además de lo de los artículos: el candado del kardex y saber si la cuenta lleva Contabilidad. */
+export interface DependenciasDeActualizacion extends DependenciasDeArticulos {
+  almacen: Pick<AlmacenDelKardex, 'bloquear'>;
+  modulosActivos: ModulosActivosDeLaCuenta;
+}
+
 interface CambioDeArticulo {
   articuloId: string;
   solicitud: SolicitudDeArticulo;
 }
 
 export class ActualizarArticulo {
-  constructor(private readonly dependencias: DependenciasDeArticulos) {}
+  constructor(private readonly dependencias: DependenciasDeActualizacion) {}
 
   /**
    * Inactivar y reactivar quedan en la auditoría. Si cambia la unidad base, las conversiones del artículo se
@@ -20,6 +28,7 @@ export class ActualizarArticulo {
    * @throws RecursoNoEncontrado si no existe o no es de la empresa.
    * @throws UnidadBaseFija si tiene movimientos y cambia su unidad base o si maneja lotes.
    * @throws ArticuloConExistencias si tiene existencias y se inactiva.
+   * @throws TipoDeInventarioFijo si cambia el tipo con existencias y la cuenta lleva Contabilidad.
    * @throws ConversionInvalida si la nueva unidad base ya es una de sus conversiones.
    */
   ejecutar(operador: Operador, { articuloId, solicitud }: CambioDeArticulo): Promise<ArticuloDto> {
@@ -28,7 +37,7 @@ export class ActualizarArticulo {
       const articulo = await articuloExistente(repositorio, articuloId);
       await consultas.exigirReferencias(solicitud);
       const anterior = await consultas.obtener(articuloId);
-      await exigirCambioPermitido(this.dependencias.uso, { anterior, solicitud });
+      await this.exigirPermitido(operador, { anterior, solicitud });
       validarConversiones(solicitud.unidadBaseId, await conversiones.listar(articuloId));
       articulo.cambiarDatos(datosDeArticulo(solicitud));
       await repositorio.guardar(articulo);
@@ -41,5 +50,16 @@ export class ActualizarArticulo {
       });
       return consultas.obtener(articuloId);
     });
+  }
+
+  private async exigirPermitido(
+    operador: Operador,
+    cambio: { anterior: ArticuloDto; solicitud: SolicitudDeArticulo },
+  ): Promise<void> {
+    const { almacen, modulosActivos, uso } = this.dependencias;
+    // Con el candado, ningún movimiento entra entre la revisión y el cambio.
+    await almacen.bloquear([cambio.anterior.id]);
+    const activos = await modulosActivos.activosPara(operador.cuentaId);
+    await exigirCambioPermitido(uso, { ...cambio, llevaContabilidad: activos.has('contabilidad') });
   }
 }

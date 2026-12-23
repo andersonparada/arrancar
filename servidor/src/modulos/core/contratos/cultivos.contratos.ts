@@ -50,11 +50,12 @@ export interface RenglonDeInsumoAplicado {
 /**
  * Lo que dicen los eventos de una aplicación de insumos.
  *
- * Partida de `cultivos.aplicacion_anulada` (dictamen del 2026-12-21; la regla se programa en CU-CT-b, con CT-INV): por
+ * Partida de `cultivos.aplicacion_anulada` (dictamen del 2026-12-21; regla programada en CU-CT-b): por
  * renglón, Debe el inventario del `tipoDeInventario` por `costoCentavos + variacionCentavos`; Haber «en proceso» (o «en
  * formación») por `costoCentavos`; Haber `variacion_de_produccion_agricola` por `variacionCentavos` (resultados del
  * período en curso, NIIF para las Pymes 10.16). Ajustes: (a) con `variacionCentavos` negativo la variación va al Debe;
- * (b) `ReabrirCiclo` (CU-8) también revierte los ajustes de división a variación, para que no quede variación huérfana;
+ * (b) `ReabrirCiclo` devuelve al ciclo que se reabre los ajustes de división llevados a variación (con
+ * `ajuste_de_division_desde_variacion`), para que no quede variación huérfana;
  * (c) con `tipoDeInventario` vacío el hecho queda con error: nunca se usa una cuenta general de inventario.
  */
 export interface DatosDeInsumosDeAplicacion extends BaseDeEventoDeCultivos {
@@ -85,6 +86,7 @@ export interface DatosDeInsumosRecalculados extends BaseDeEventoDeCultivos {
  * - `tipoDeInventario` solo informa: Contabilidad no lo usa para abonar inventario, porque eso ya lo hizo
  *   `cultivos.insumos_recalculados`.
  * - `fecha` es la del recálculo; si el período contable está cerrado se aplica la misma regla que a `insumos_recalculados`.
+ *   En los ajustes que crea la reapertura es la del ajuste que se compensa (o el primer día abierto).
  */
 export interface DatosDeAjusteDeDivisionPorVariacion extends BaseDeEventoDeCultivos {
   ajusteId: string;

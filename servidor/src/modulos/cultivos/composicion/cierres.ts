@@ -26,6 +26,8 @@ import { RepartosSinElCicloDrizzle } from '../infraestructura/persistencia/repar
 import { ConsultasPlantacionesDrizzle } from '../infraestructura/persistencia/consultas-plantaciones.drizzle.js';
 import { RepositorioPlantacionesDrizzle } from '../infraestructura/persistencia/repositorio-plantaciones.drizzle.js';
 import { RepositorioCiclosDrizzle } from '../infraestructura/persistencia/repositorio-ciclos.drizzle.js';
+import { DevolucionesDeVariacionDrizzle } from '../infraestructura/persistencia/devoluciones-de-variacion.drizzle.js';
+import { ReferenciasDeAplicacionesDrizzle } from '../infraestructura/persistencia/referencias-de-aplicaciones.drizzle.js';
 import { RepositorioDeCierresDrizzle } from '../infraestructura/persistencia/repositorio-de-cierres.drizzle.js';
 
 /** El revisor de la renta en porcentaje contra la cosecha real: lo usan el cierre y la anulación de una cosecha. */
@@ -60,6 +62,8 @@ function dependenciasDeCierres(): DependenciasDeCierres {
     renta: revisorDeRenta(),
     reapertura: comprobadorDeReapertura(),
     repartos: new RepartosSinElCicloDrizzle(),
+    devoluciones: new DevolucionesDeVariacionDrizzle(),
+    referencias: new ReferenciasDeAplicacionesDrizzle(),
   };
 }
 

@@ -78,12 +78,28 @@ export class AperturasEnMemoria implements ConsultasDeApertura {
   }
 
   async registradasTarde(fechaDeInicio: string): Promise<RegistradaTarde[]> {
-    return this.partidas.todas().flatMap((partida) => {
-      const { tipo, estado, fecha, hechoEventoId } = partida.instantanea();
-      if (tipo !== 'automatica' || estado !== 'contabilizada' || fecha !== fechaDeInicio) return [];
+    const anteriores = this.partidas.todas().flatMap((partida) => {
+      const { estado, hechoEventoId } = partida.instantanea();
       const hecho = hechoEventoId ? this.hechos.de(hechoEventoId) : undefined;
-      if (hecho?.estado !== 'contabilizado' || hecho.fechaDelHecho >= fechaDeInicio) return [];
+      if (estado !== 'contabilizada' || hecho?.estado !== 'contabilizado') return [];
+      if (hecho.fechaDelHecho >= fechaDeInicio) return [];
       return [{ partida, hecho: { ...hecho, estado: 'anterior_al_inicio' as const } }];
     });
+    const tardias = new Set(
+      anteriores.filter(({ partida }) => esTardia(partida, fechaDeInicio)).map(({ partida }) => partida.id.valor),
+    );
+    const reversaDeTardia = ({ partida }: RegistradaTarde) => {
+      const { reversaDeId } = partida.instantanea();
+      return reversaDeId !== null && tardias.has(reversaDeId.valor);
+    };
+    return [
+      ...anteriores.filter(reversaDeTardia),
+      ...anteriores.filter(({ partida }) => tardias.has(partida.id.valor)),
+    ];
   }
+}
+
+function esTardia(partida: Partida, fechaDeInicio: string): boolean {
+  const { tipo, reversaDeId, fechaDelHecho } = partida.instantanea();
+  return tipo === 'automatica' && reversaDeId === null && fechaDelHecho === fechaDeInicio;
 }

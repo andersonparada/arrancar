@@ -23,6 +23,8 @@ type FilaDeSalida = {
   localidad_id: string | null;
   departamento_id: string | null;
   activo_fijo_id: string | null;
+  causa: string | null;
+  con_soporte: boolean | null;
 };
 
 type FilaDeEntrada = {
@@ -56,6 +58,8 @@ function aSalida(fila: FilaDeSalida): SalidaCorregible {
     localidadId: fila.localidad_id,
     departamentoId: fila.departamento_id,
     activoFijoId: fila.activo_fijo_id,
+    causa: fila.causa,
+    conSoporte: fila.con_soporte,
   };
 }
 
@@ -89,11 +93,16 @@ export class ConsultasDeCorreccionesDrizzle implements ConsultasDeCorrecciones {
       select m.id as movimiento_id, m.documento_id, d.clase, m.articulo_id, m.lote_id, m.bodega_id, m.fecha::text as fecha,
              (m.vigente and d.estado = 'vigente') as vigente, m.cantidad::text as cantidad,
              m.costo_total::text as costo_total, d.destino, d.concepto_de_gasto_id, d.localidad_id,
-             d.departamento_id, d.activo_fijo_id,
+             d.departamento_id, d.activo_fijo_id, coalesce(d.causa, f.causa) as causa, f.con_soporte,
              coalesce((select sum(c.cantidad) from inventarios.movimientos c
                         where c.movimiento_de_origen_id = m.id and c.tipo = 'entrada' and c.vigente), 0)::text as ya_corregido
         from inventarios.movimientos m
         join inventarios.documentos d on d.id = m.documento_id
+        left join lateral (
+          select l.causa, l.con_soporte from inventarios.lineas_de_ajuste l
+           where l.ajuste_id = d.ajuste_id and l.articulo_id = m.articulo_id and l.lote_id is not distinct from m.lote_id
+             and l.cantidad = m.cantidad
+           limit 1) f on true
        where m.id = ${movimientoId}::uuid and m.tipo = 'salida'`);
     return rows[0] ? aSalida(rows[0]) : null;
   }

@@ -1,3 +1,5 @@
+import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
+import { AlmacenDelKardexDrizzle } from '../infraestructura/persistencia/almacen-del-kardex.drizzle.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { crearIntercambio } from '../../core/intercambio/contexto.js';
 import { validadorDeZod } from '../../core/intercambio/http/rutas-de-intercambio.js';
@@ -39,6 +41,8 @@ const dependenciasDeArticulos = () => ({
   correlativos: dependenciasCompartidas().correlativos,
   reloj: dependenciasCompartidas().reloj,
   prefijo: new PrefijoEnConfiguracion(),
+  almacen: new AlmacenDelKardexDrizzle(),
+  modulosActivos: new ModulosActivosDeLaCuentaEnRegistro(),
 });
 
 type Dependencias = ReturnType<typeof dependenciasDeArticulos>;

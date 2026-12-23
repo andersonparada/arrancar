@@ -1,8 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { ErrorEsperado } from '../../../../core/compartido/dominio/errores.js';
 import type { EstadoDeHecho } from '../../../dominio/hechos/estado-de-hecho.js';
 import type {
-  CancelacionPlanificada,
   ContextoDeReglas,
   EventoParaRegla,
   OrigenDePartida,
@@ -13,7 +11,9 @@ import type {
 import { fechaDeOcurrencia, fechaDelPlan, planDesdeElInicio } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { HechoPorAnotar } from '../../puertos/puertos-de-hechos.js';
 import { AltaPorContabilizar } from '../../../dominio/hechos/errores-de-hechos.js';
+import { conError, enEspera, estadoDeLaCancelacion, hechoDe } from './anotaciones-de-hecho.js';
 import { BuscadorDeAltaPendiente } from './buscador-de-alta-pendiente.js';
+import { BuscadorDeAnulacion } from './buscador-de-anulacion.js';
 import { CanceladorDePartidas } from './cancelador-de-partidas.js';
 import { DefensaDelOrigen } from './defensa-del-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
@@ -38,31 +38,11 @@ interface Contabilizacion {
   origenCorregido: OrigenDePartida | null;
 }
 
-/**
- * El estado de una cancelación ya aplicada. Si era anterior al inicio y no había partida que deshacer, la recogió la
- * apertura: queda `anterior_al_inicio`.
- */
-function estadoDeLaCancelacion(plan: CancelacionPlanificada, deshechas: number, fechaDeInicio: string): EstadoDeHecho {
-  if (deshechas > 0) return 'contabilizado';
-  return plan.fechaDelHecho < fechaDeInicio ? 'anterior_al_inicio' : 'sin_partida';
-}
+const COMPRA_ANULADA = 'La compra ya está anulada.';
 
-const hechoDe = (evento: EventoParaRegla, fechaDelHecho: string, estado: EstadoDeHecho): HechoPorAnotar => ({
-  eventoId: evento.id,
-  nombre: evento.nombre,
-  fechaDelHecho,
-  estado,
-});
-
-/** Un error esperado de Contabilidad queda en el hecho; lo demás (un fallo de la base) sigue de largo y deshace todo. */
-function conError(evento: EventoParaRegla, fecha: string, error: unknown): HechoPorAnotar {
-  if (!(error instanceof ErrorEsperado)) throw error;
-  return {
-    ...hechoDe(evento, fecha, 'con_error'),
-    errorCodigo: error.codigo,
-    errorDetalle: error.message.slice(0, 500),
-  };
-}
+/** Las cancelaciones y las correcciones (los planes en espera ya se anotaron antes de llegar aquí). */
+const deshaceAlgo = (plan: PlanDeHecho): plan is Extract<PlanDeHecho, { tipo: 'cancelacion' | 'correccion' }> =>
+  plan.tipo === 'cancelacion' || plan.tipo === 'correccion';
 
 /**
  * Procesa un evento registrado (CT-P2): lo anota en la bandeja y arma su partida en un punto de guardado (`aislar`):
@@ -73,12 +53,14 @@ export class ProcesadorDeEvento {
   private readonly generador: GeneradorDePartida;
   private readonly canceladorDePartidas: CanceladorDePartidas;
   private readonly altaPendiente: BuscadorDeAltaPendiente;
+  private readonly anulaciones: BuscadorDeAnulacion;
   private readonly resolutor: ResolutorDelOrigen;
   private readonly replaneador: ReplaneadorDeAsignaciones;
   private readonly defensa: DefensaDelOrigen;
 
   constructor(private readonly dependencias: DependenciasDeHechos) {
     this.altaPendiente = new BuscadorDeAltaPendiente(dependencias);
+    this.anulaciones = new BuscadorDeAnulacion(dependencias);
     this.generador = new GeneradorDePartida(dependencias);
     this.canceladorDePartidas = new CanceladorDePartidas(dependencias);
     this.resolutor = new ResolutorDelOrigen(dependencias);
@@ -137,6 +119,9 @@ export class ProcesadorDeEvento {
     if (datos.plan.tipo === 'sin_partida') return this.sinPartida(evento, datos.plan);
     const plan = planDesdeElInicio(datos.plan, opciones.contexto, evento);
     if (!plan) return this.anotar(hechoDe(evento, fecha, 'anterior_al_inicio'));
+    if (plan.tipo === 'en_espera') return this.anotar(enEspera(evento, fecha, plan));
+    if (await this.anulaciones.sobra(plan, opciones.contexto))
+      return this.anotar({ ...hechoDe(evento, fecha, 'sin_partida'), errorDetalle: COMPRA_ANULADA });
     if (plan.tipo === 'cancelacion' && !opciones.reproceso)
       await this.canceladorDePartidas.exigirSinVeto(plan.cancelacion);
     await this.dependencias.hechos.anotar(hechoDe(evento, fecha, 'pendiente'));
@@ -160,7 +145,16 @@ export class ProcesadorDeEvento {
   private async hacer(operador: Operador, datos: Contabilizacion): Promise<EstadoDeHecho> {
     const { evento, plan, contexto } = datos;
     if (plan.tipo === 'partida') return this.generar(operador, { evento, plan: plan.partida, contexto });
-    if (plan.tipo === 'sin_partida') return 'sin_partida';
+    if (plan.tipo === 'partidas') return this.generarTodas(operador, { evento, partidas: plan.partidas, contexto });
+    return deshaceAlgo(plan) ? this.deshacer(operador, { ...datos, plan }) : 'sin_partida';
+  }
+
+  private async deshacer(
+    operador: Operador,
+    datos: Contabilizacion & { plan: Extract<PlanDeHecho, { tipo: 'cancelacion' | 'correccion' }> },
+  ): Promise<EstadoDeHecho> {
+    const { evento, plan, contexto } = datos;
+    if (plan.tipo === 'cancelacion' && !datos.origenCorregido) await this.exigirAltasContabilizadas(plan, datos);
     const causa = { eventoId: evento.id, nombre: evento.nombre };
     if (plan.tipo === 'cancelacion') await this.defensa.exigirSinCosto(plan.cancelacion, datos);
     const deshechas = await this.canceladorDePartidas.cancelar(operador, { plan: plan.cancelacion, causa });
@@ -171,6 +165,18 @@ export class ProcesadorDeEvento {
     if (datos.origenCorregido)
       await this.replaneador.replanear(operador, { origen: datos.origenCorregido, causa, contexto });
     return estadoDeLaCancelacion(plan.cancelacion, deshechas, contexto.fechaDeInicio);
+  }
+
+  /**
+   * Una anulación no deshace a medias: si el alta de su origen aún no se contabiliza, espera aunque ya haya otras
+   * partidas de ese documento (un cambio de marca).
+   */
+  private async exigirAltasContabilizadas(
+    { cancelacion }: Extract<PlanDeHecho, { tipo: 'cancelacion' }>,
+    { evento, contexto }: Contabilizacion,
+  ): Promise<void> {
+    if (await this.altaPendiente.existeAntesDe(cancelacion.origen, contexto, evento.id))
+      throw new AltaPorContabilizar(evento.nombre);
   }
 
   /** Contabiliza la partida nueva y vuelve a planear los costos que Cultivos ya había asignado desde ese origen. */
@@ -186,6 +192,19 @@ export class ProcesadorDeEvento {
     const { evento, plan, contexto, causa } = datos;
     const estado = await this.generar(operador, { evento, plan: plan.partida, contexto });
     await this.replaneador.replanear(operador, { origen: plan.cancelacion.origen, causa, contexto });
+    return estado;
+  }
+
+  /** Contabilizado si quedó al menos una; todas van en el mismo punto de guardado. */
+  private async generarTodas(
+    operador: Operador,
+    datos: { evento: EventoParaRegla; partidas: PartidaPlanificada[]; contexto: ContextoDeReglas },
+  ): Promise<EstadoDeHecho> {
+    const { evento, partidas, contexto } = datos;
+    let estado: EstadoDeHecho = 'sin_partida';
+    for (const plan of partidas) {
+      if ((await this.generar(operador, { evento, plan, contexto })) === 'contabilizado') estado = 'contabilizado';
+    }
     return estado;
   }
 

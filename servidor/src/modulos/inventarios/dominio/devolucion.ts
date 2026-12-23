@@ -23,6 +23,8 @@ export interface EntradaDevolvible {
   documentoId: string;
   /** La factura del libro que originó la recepción. */
   documentoDeCompraId: string;
+  /** La línea de esa factura que se recibió. */
+  lineaDeCompraId?: string | null;
   /** Fecha de la entrada (AAAA-MM-DD): la devolución no puede ser anterior. */
   fecha: string;
   /** Diezmilésimas de la unidad base, mayor que cero. */

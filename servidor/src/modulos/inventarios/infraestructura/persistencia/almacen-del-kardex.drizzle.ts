@@ -1,3 +1,4 @@
+import type { TipoDeInventario } from '../../dominio/tipos-de-inventario.js';
 import { and, asc, between, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -24,6 +25,8 @@ const filaNueva = (m: NuevoMovimiento) => ({
   empresaId: deLaTransaccion.empresa(),
   documentoId: m.documentoId,
   articuloId: m.articuloId,
+  // Se lee al insertar, ya con el candado del artículo tomado: un cambio de tipo no se cruza.
+  tipoDeInventario: sql<TipoDeInventario>`(select tipo_de_inventario from inventarios.articulos where id = ${m.articuloId})`,
   bodegaId: m.bodegaId,
   loteId: m.loteId,
   fecha: m.fecha,

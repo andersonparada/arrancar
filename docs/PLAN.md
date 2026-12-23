@@ -7569,6 +7569,13 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   validó el diseño. La referencia del banco ya no se veta; marcar una nota y ligar un pago sustituto de apertura con costo
   asignado se rechazan siempre; mensajes nuevos. Queda CT-ORI-b (apertura de Activos fijos con el auxiliar completo),
   obligatorio antes del primer cliente en producción. Detalle en `docs/modulos/diseno-contabilidad.md`.
+
+- **2026-12-22, Ganadería GAN-12d (servidor).** El conteo físico guarda su alcance (`finca` o `potrero`) y por potrero el ganado sin
+  potrero es el corte «Sin potrero» (foto, faltantes, cierre y reporte). Configuración `ganaderia.conteos.alcance_predeterminado`;
+  migraciones `ganaderia/0025` y `0026`. El cliente quedó hecho el mismo día (`diseno-ganaderia.md`, «GAN-12d hecho»).
+- **2026-12-22, Ganadería GAN-12d (prueba de la `0026`).** La migración que deduce el alcance de los conteos guardados tiene prueba
+  de API. El paso queda «programado; falta la revisión de migraciones» del `arquitecto-de-datos`, que se hace antes de unir a `main`
+  (`diseno-ganaderia.md`, «GAN-12d, respuesta del representante del usuario»).
 - **2026-12-22, pruebas más rápidas (decisión del dueño).** Las bases de pruebas pasan a un PostgreSQL propio en memoria
   (`postgres-pruebas`, 5434). Medido con 24 archivos y la máquina libre: de 80 s (6 workers, disco) a 45 s (12 workers, memoria), y
   borrar las bases, de 12 s a 1 s. Los agentes ya no limpian bases ni esperan durmiendo, y se integra en lotes de 4 a 6 pasos.
@@ -7584,3 +7591,61 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, Ganadería GAN-12d (prueba de la `0026`).** La migración que deduce el alcance de los conteos guardados tiene prueba
   de API. El paso queda «programado; falta la revisión de migraciones» del `arquitecto-de-datos`, que se hace antes de unir a `main`
   (`diseno-ganaderia.md`, «GAN-12d, respuesta del representante del usuario»).
+- **2026-12-22, Ganadería GAN-12e (servidor).** Configuración `ganaderia.ubicacion.potrero_obligatorio` (apagada por omisión): el
+  alta, la compra, el Excel y el traslado sin potrero se rechazan. El parto no se bloquea. Faltan las pantallas, en especial el
+  potrero en el formulario de compras (`diseno-ganaderia.md`, «GAN-12e hecho»).
+- **2026-12-22, Ganadería GAN-12e (cliente).** El potrero se marca como obligatorio en el alta y en «Mover», y la compra tiene
+  ahora «Potrero que los recibe» (uno para todos los animales). Con esto el paso queda completo.
+- **2026-12-22, CT-INV: diseño de datos (Contabilidad; sin código).** Respuesta del representante con el dictamen del `contador-guatemala`
+  y diseño en `docs/modulos/diseno-contabilidad.md` («CT-INV: diseño de datos»). La compra de inventario pasa por un puente y no por
+  gasto; el costo de ventas sale solo de Inventarios; las reglas rigen hacia adelante por versión del evento; la venta espera a VCJ-12.
+  Se parte en CT-INV-a, CT-INV-b (los dos antes del primer cliente con Inventarios y Contabilidad) y CT-INV-c. Falta que el
+  contador valide el diseño (preguntas C-1 a C-8).
+- **2026-12-22, CT-INV-a (Inventarios y Contabilidad, servidor).** La compra marcada como inventario va al puente, la recepción la
+  pasa al inventario y las salidas, faltantes, sobrantes, deterioros y anulaciones se contabilizan solos; la venta y su devolución
+  quedan visibles en espera hasta VCJ-12. Se programó sin la validación de `contador-guatemala`, con las respuestas recomendadas de
+  C-1 a C-7: falta validarlo. CT-INV-b sigue pendiente y es obligatorio antes del primer cliente con Inventarios y Contabilidad.
+  Detalle en `docs/modulos/diseno-contabilidad.md` («CT-INV-a: hecho»).
+- **2026-12-22, CT-INV-a: correcciones de la revisión.** `contador-guatemala` validó el diseño (C-1 a C-8). Se abona lo que se
+  cargó (IVA no acreditable, cambio de marca y devolución con nota sin marca, que además avisa), la existencia inicial va por
+  omisión a `apertura_por_regularizar`, las entradas sin compra admiten rubros por causa, corregir un retiro del dueño ya no
+  crea un ingreso y el puente a una fecha usa la historia de descartes (Inventarios `0031`). Detalle en
+  `docs/modulos/diseno-contabilidad.md` («CT-INV-a: respuesta del representante a los hallazgos de la revisión»).
+- **2026-12-22, CT-INV-a: segunda revisión.** El puente se corta por la fecha de efecto, una compra anulada no deja saldo en ninguna
+  cuenta sin importar el orden, el cierre compara las cuentas de Inventarios aun con el auxiliar en cero y quedó probado el todo o
+  nada de varias partidas. La migración de roles de Contabilidad pasó a la `0021`. Detalle en
+  `docs/modulos/diseno-contabilidad.md` («CT-INV-a: respuesta del representante a la segunda revisión»).
+- **2026-12-22, CU-CT-b (Cultivos y Contabilidad, servidor), en parte.** Se contabilizan los insumos aplicados y su anulación, la
+  cosecha en sus tres valuaciones, la plantación en producción y el ajuste de la renta al cerrar; el cierre y los recálculos
+  quedan visibles en espera hasta CT-INV-b (paso nuevo CU-CT-c). La hoja de costo suma «Deterioro del cierre»; «Otros ingresos»
+  solo admite cuentas de ingreso. Migración `cultivos/0059`. Detalle en `docs/modulos/diseno-cultivos.md` («CU-CT-b hecho»).
+- **2026-12-22, CU-CT-b, correcciones de la revisión.** Al reabrir un ciclo salido de una división vuelve lo que estaba en
+  variación; mientras CU-CT-c no resuelva el caso inverso, esa aplicación no se anula; un cierre con diferencia 0 y ajustes
+  queda en espera; la renta sin arrendador no se asienta. Migraciones `cultivos/0060` y `0061`.
+- **2026-12-22, CU-CT-b, segunda revisión.** Lo que un ciclo recibió desde variación ya no se descuenta de lo que su origen
+  le debe después; el aviso de la reapertura dice si el costo subió, bajó o no cambió; y la puesta en uso de un activo
+  entregado por otro módulo ya no lleva partida (la plantación en producción se asentaba dos veces).
+
+- **2026-12-22, CT-INV-ac (pantallas).** Enlaces filtra las cuentas por rubro y causa, el ajuste dice «con soporte» o «sin soporte»,
+  el artículo marca el tipo que no se puede cambiar, la carga inicial de Inventarios trae sus ayudas y el reporte de hechos sin
+  partida muestra la marca de una compra anulada con su motivo. Detalle en `docs/modulos/diseno-contabilidad.md`
+  («CT-INV-ac: hecho»).
+- **2026-12-22, CT-ORI-b (apertura de Activos fijos con el auxiliar completo): diseño de datos.** La apertura usa la misma regla que la
+  cuadratura, y la depreciación de un mes cuenta desde su último día. Al cancelar la apertura se anulan todas las partidas registradas
+  tarde, también las que pasaron a otro mes. Sin tablas nuevas: un índice único y la función del disparador de CT-ORI (Contabilidad
+  `0023` y `0024`). Falta la validación de `contador-guatemala`. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-b: diseño de
+  datos (2026-12-22)».
+- **2026-12-22, CT-ORI-b programado (servidor).** La apertura de Activos fijos trae el auxiliar completo, al cancelarla se anulan
+  todas las partidas tardías, la vista previa separa la carga inicial y el mes que la apertura incluye tiene su propio mensaje.
+  Faltan la pantalla de la vista previa y la validación de `contador-guatemala` («CT-ORI-b hecho», mismo documento).
+- **2026-12-22, CT-ORI-b programado (pantalla).** La vista previa del inicio muestra, por cuenta, carga inicial, movimientos
+  posteriores y total a la apertura (tabla, o bloques en el teléfono). Falta la validación de `contador-guatemala`.
+- **2026-12-22, CT-ORI-b: hallazgos de la revisión.** `contador-guatemala` validó el paso (correcto con ajustes): tres textos
+  nuevos, dos avisos si el inicio es a mitad de mes, la prueba 7 y la fecha de inicio propuesta. Pasos nuevos, obligatorios antes
+  del primer cliente: **CT-ORI-c** (no se deshace lo que recogió la apertura), **CT-ORI-d** (la apertura informa las compras de
+  activos por capitalizar) y **CT-ORI-e** (el exceso de una nota de crédito se mide contra cero y rebaja la acumulada). Detalle en
+  `docs/modulos/diseno-contabilidad.md`, «Respuesta del representante del usuario (2026-12-22): CT-ORI-b».
+- **2026-12-22, CT-ORI-b: divisiones en el corte.** La apertura, la cuadratura y los reportes al corte cuentan una división por su
+  fecha (no por el `periodo` de sus cuotas) y el costo de una división anulada no cuenta en ningún corte: antes el origen perdía
+  costo que nadie recibía. Se agregaron las pruebas 6 y 8 por la API. Detalle en el mismo documento, «CT-ORI-b, divisiones en el
+  corte y pruebas 6 y 8».

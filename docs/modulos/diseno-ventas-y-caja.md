@@ -1414,7 +1414,7 @@ Contabilidad escucha los eventos de §13.3 con el mecanismo CT-0 (registro de ev
 | Ingreso | Ventas | **Libro** | No se mueve |
 | IVA | Ventas (pendiente) | **Libro** (débito) | **Solo** IVA pendiente → IVA débito |
 | Caja o Clientes | Ventas | **Libro** | No se mueve |
-| Costo | Ventas | Ventas | No se mueve |
+| Costo | Inventarios (CT-INV) | Inventarios (CT-INV) | No se mueve |
 
 | Hecho | Debe | Haber |
 |---|---|---|
@@ -2514,7 +2514,7 @@ Las tres exigen el permiso propio `libro-de-ventas.documentos.liquidar-sin-diner
 |---|---|---|---|
 | `compensacion` | El cliente también es proveedor | Cuentas por pagar del mismo tercero (ya estaba) | Con la referencia al documento por pagar |
 | `en_especie` | **Permuta**: cada parte vende (art. 3 núm. 1). El cliente debe facturar, o la empresa emitirle FESP, por lo que entrega | Puente **`permutas_por_liquidar`**. Lo recibido **no** se asienta desde la venta a Inventario o Gasto: se saltaría el Libro de compras y el crédito fiscal | Al registrar en Libro de compras la factura del cliente, que abona el mismo puente, y ligarla aquí (`permutas_ligadas`, abajo). Reporte «Permutas por liquidar» con los saldos abiertos |
-| `sin_contraprestacion` | Retiro, autoconsumo, muestras, donación o, si I-13 = a, faltante de inventario | **No es ingreso** (NIIF para las PYMES, sec. 23). Débito según `motivo_sin_contraprestacion`: `retiro_de_propietario` → retiros o cuenta corriente de socios; `autoconsumo` → gasto según su naturaleza; `muestras_y_promocion` → publicidad; `donacion` → donaciones (deducible en ISR solo con los requisitos de la ley, Decreto 10-2012 arts. 21 y 23); `faltante_de_inventario` (I-13 = a) → pérdida. Crédito: IVA débito y, si hay inventario, el costo. El IVA débito de autoconsumo, muestras, donación y faltante es gasto (su deducibilidad en el ISR la confirma el contador en VCJ-12). **Muestras y promoción** no tiene numeral propio: fiscalmente es retiro (art. 3 núm. 6) o donación (núm. 9), y la pantalla lo dice. Con Inventarios activo, la pantalla sugiere el costo como base (§25.23, C1) | Se cierra solo |
+| `sin_contraprestacion` | Retiro, autoconsumo, muestras, donación o, si I-13 = a, faltante de inventario | **No es ingreso** (NIIF para las PYMES, sec. 23). Débito según `motivo_sin_contraprestacion`: `retiro_de_propietario` → retiros o cuenta corriente de socios; `autoconsumo` → gasto según su naturaleza; `muestras_y_promocion` → publicidad; `donacion` → donaciones (deducible en ISR solo con los requisitos de la ley, Decreto 10-2012 arts. 21 y 23); `faltante_de_inventario` (I-13 = a) → pérdida. Crédito: IVA débito (el costo no se repite: con Inventarios activo ya lo asentó la salida o el ajuste; CT-INV, 2026-12-22). El IVA débito de autoconsumo, muestras, donación y faltante es gasto (su deducibilidad en el ISR la confirma el contador en VCJ-12). **Muestras y promoción** no tiene numeral propio: fiscalmente es retiro (art. 3 núm. 6) o donación (núm. 9), y la pantalla lo dice. Con Inventarios activo, la pantalla sugiere el costo como base (§25.23, C1) | Se cierra solo |
 
 **Para VCJ-12:** con `sin_contraprestacion`, la contrapartida del documento **no es Ventas**: asentar «Ventas» y además un gasto por el mismo monto
 inflaría a la vez ingresos y gastos. Que la base del documento sea el costo lo cuida quien lo emite; el libro no la recalcula (anotado para

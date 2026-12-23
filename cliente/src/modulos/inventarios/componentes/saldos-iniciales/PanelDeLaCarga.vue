@@ -2,13 +2,21 @@
 import { computed } from 'vue';
 import { Info } from 'lucide-vue-next';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { ETIQUETAS_DE_METODO } from '../../composables/compartido/etiquetas';
-import { resumenDeLaCarga, type EstadoDeLaCarga } from '../../composables/saldos-iniciales/textos-de-saldos';
+import {
+  ayudasDeLaCarga,
+  resumenDeLaCarga,
+  type EstadoDeLaCarga,
+} from '../../composables/saldos-iniciales/textos-de-saldos';
 import type { PantallaDeSaldos } from '../../servicios/saldos-iniciales.api';
 
 /** El estado de la carga inicial: el día del saldo, el método, lo cargado y qué falta para poder cargar. */
 const props = defineProps<{ pantalla: PantallaDeSaldos; estado: EstadoDeLaCarga; puedeVerCostos: boolean }>();
+
+const sesion = usarSesion();
+const ayudas = computed(() => (props.estado === 'abierta' ? ayudasDeLaCarga(sesion.moduloActivo) : []));
 
 const EXPLICACIONES: Record<EstadoDeLaCarga, string | null> = {
   sin_fecha:
@@ -42,6 +50,9 @@ const aviso = computed(() => {
         <dd class="font-semibold" aria-live="polite">{{ resumenDeLaCarga(pantalla) }}</dd>
       </div>
     </dl>
+    <ul v-if="ayudas.length" role="note" class="space-y-1 text-sm text-tierra-600 dark:text-tierra-300">
+      <li v-for="ayuda in ayudas" :key="ayuda">{{ ayuda }}</li>
+    </ul>
     <p
       v-if="aviso"
       role="status"

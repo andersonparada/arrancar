@@ -39,6 +39,15 @@ export class ReferenciaDeFilaNoEncontrada extends DatoInvalido {
   }
 }
 
+/** La empresa pide el potrero en cada alta y traslado, y no se dio. */
+export class PotreroObligatorio extends DatoInvalido {
+  readonly codigo = 'potrero_obligatorio';
+
+  constructor(mensaje: string, campo: string) {
+    super(mensaje, { campo });
+  }
+}
+
 /** Un fierro del animal es del catálogo o es ajeno (texto), no los dos ni ninguno. */
 export class FierroDelAnimalInvalido extends DatoInvalido {
   readonly codigo = 'fierro_del_animal_invalido';

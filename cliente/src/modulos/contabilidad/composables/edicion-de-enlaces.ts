@@ -10,6 +10,7 @@ const MODULOS: [clave: string, nombre: string][] = [
   ['caja-chica', 'Caja chica'],
   ['cuentas-por-liquidar', 'Cuentas por liquidar'],
   ['activos-fijos', 'Activos fijos'],
+  ['inventarios', 'Inventarios'],
 ];
 
 /** Una fila de enlace: un rol entero o uno de los registros de otro módulo (cuenta bancaria, concepto…). */
@@ -22,6 +23,8 @@ export interface FilaDeEnlace {
   huerfana: boolean;
   /** Le falta cuenta y la necesita. */
   falta: boolean;
+  /** Qué pasa sin cuenta propia, cuando el servidor lo dice para esta llave. */
+  siFalta?: string;
 }
 
 export interface GrupoDeRoles {
@@ -52,12 +55,18 @@ export function agruparPorModulo(roles: RolDeEnlace[]): GrupoDeRoles[] {
 /** Los registros del otro módulo de un rol; `null` si no se pudieron traer (no es lo mismo que no tener ninguno). */
 export type LlavesDelRol = LlaveDeEnlace[] | null;
 
-/** Las llaves activas que no tienen enlace propio. */
+const siFaltaDe = (rol: RolDeEnlace, llave: string): string | undefined => rol.cuentasPorLlave?.[llave]?.siFalta;
+
+/** Las llaves activas sin enlace propio que lo necesitan: las que tienen otra regla no cuentan. */
 const llavesSinEnlace = (rol: RolDeEnlace, llaves: LlavesDelRol): LlaveDeEnlace[] =>
-  (llaves ?? []).filter((llave) => llave.activo && !rol.enlaces.some((enlace) => enlace.llave === llave.llave));
+  (llaves ?? []).filter(
+    (llave) => llave.activo && !enlaceDe(rol, llave.llave) && siFaltaDe(rol, llave.llave) === undefined,
+  );
 
 const enlaceDe = (rol: RolDeEnlace, llave: string | null): Enlace | null =>
   rol.enlaces.find((enlace) => enlace.llave === llave) ?? null;
+
+const exigeCadaLlave = (rol: RolDeEnlace): boolean => !rol.opcional && !rol.segunOperacion && !rol.generalObligatoria;
 
 /** Una fila por cada registro que el otro módulo ofrece (los inactivos solo si ya tienen enlace). */
 function filasDeLlaves(rol: RolDeEnlace, llaves: LlavesDelRol): FilaDeEnlace[] {
@@ -67,12 +76,14 @@ function filasDeLlaves(rol: RolDeEnlace, llaves: LlavesDelRol): FilaDeEnlace[] {
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
     .map((llave) => {
       const enlace = enlaceDe(rol, llave.llave);
+      const siFalta = siFaltaDe(rol, llave.llave);
       return {
         llave: llave.llave,
         nombre: llave.nombre,
         enlace,
         huerfana: false,
-        falta: !enlace && !general && !rol.opcional && !rol.segunOperacion && !rol.generalObligatoria,
+        falta: !enlace && !general && siFalta === undefined && exigeCadaLlave(rol),
+        siFalta,
       };
     });
 }
@@ -103,7 +114,8 @@ export function filasDeRol(rol: RolDeEnlace, llaves: LlavesDelRol): FilaDeEnlace
     huerfana: false,
     falta: general === null && faltantesDelRol(rol, llaves) > 0,
   };
-  return [filaGeneral, ...filasDeLlaves(rol, llaves), ...filasHuerfanas(rol, llaves)];
+  const deLlaves = [...filasDeLlaves(rol, llaves), ...filasHuerfanas(rol, llaves)];
+  return rol.llaveObligatoria ? deLlaves : [filaGeneral, ...deLlaves];
 }
 
 /** Cuántos registros conocidos del rol tienen enlace propio; un enlace huérfano no cubre nada. */
@@ -119,6 +131,7 @@ const registrosCubiertos = (rol: RolDeEnlace, llaves: LlaveDeEnlace[]): number =
 export function faltantesDelRol(rol: RolDeEnlace, llaves: LlavesDelRol): number {
   if (rol.opcional || rol.segunOperacion) return 0;
   if (!rol.admiteLlave) return rol.enlaces.length === 0 ? 1 : 0;
+  if (rol.llaveObligatoria && llaves !== null) return llavesSinEnlace(rol, llaves).length;
   if (rol.enlaces.some((enlace) => enlace.llave === null)) return 0;
   return faltantesSinGeneral(rol, llaves);
 }
@@ -135,6 +148,11 @@ const YA_CONTABILIZADO = ' Lo ya contabilizado no cambia.';
 
 /** Lo que pasa con lo que llegue de los módulos si se quita el enlace de la fila, según las reglas de búsqueda. */
 export function consecuenciaDeQuitar(rol: RolDeEnlace, fila: FilaDeEnlace): string {
+  if (fila.siFalta) return `Sin cuenta propia, ${fila.siFalta}. No se detiene nada.${YA_CONTABILIZADO}`;
+  return consecuenciaSinOtraRegla(rol, fila);
+}
+
+function consecuenciaSinOtraRegla(rol: RolDeEnlace, fila: FilaDeEnlace): string {
   if (rol.opcional)
     return `Sin esta cuenta, ${rol.siFalta ?? 'el hecho se contabiliza con otra regla'}. No se detiene nada.${YA_CONTABILIZADO}`;
   const general = enlaceDe(rol, null);

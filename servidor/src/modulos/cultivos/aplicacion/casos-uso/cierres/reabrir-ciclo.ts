@@ -9,6 +9,8 @@ import type { CierreVigente } from '../../puertos/cierres.js';
 import { avisoDeCosechasTrasElCierre } from './aviso-de-cosechas-tras-el-cierre.js';
 import { avisoDeRepartosSinLaPlantacion } from './aviso-de-repartos-sin-la-plantacion.js';
 import { devolverAlCiclo } from './devolver-al-ciclo.js';
+import { avisoDeLoDevuelto, devolverLaVariacion, type VariacionDevuelta } from './devolver-la-variacion.js';
+import { ajustesDeRentaAnulados } from './eventos-de-ajuste-de-renta.js';
 import { devolverLaPlantacion } from './plantacion-del-cierre.js';
 import { cicloExistente } from '../ciclos/dependencias-de-ciclos.js';
 import { baseDeEventoDe, cierreParaVer, type DependenciasDeCierres } from './dependencias-de-cierres.js';
@@ -21,7 +23,8 @@ export class ReabrirCiclo {
    * Inventarios el costo adicional y la rebaja del cierre, devuelve a la liquidación su fila contraria en el auxiliar,
    * marca el cierre como revertido (y devuelve a `en_formacion` la plantación que se perdió) y deja la auditoría con el
    * ciclo y el cierre como estaban. Antes comprueba que la parcela siga libre de la siembra a la fecha del cierre (con
-   * `cultivos.cierre.reabrir_con_parcela_ocupada`); un traslape permitido sale como aviso.
+   * `cultivos.cierre.reabrir_con_parcela_ocupada`); un traslape permitido sale como aviso. Si el ciclo salió de una
+   * división, lo que se le había llevado a variación de producción vuelve a él (CU-CT-b, ajuste (b)).
    * @throws RecursoNoEncontrado si el ciclo no existe o el operador no lo ve.
    * @throws CicloInvalido si falta el motivo.
    * @throws CicloNoCerrado si el ciclo no está cerrado.
@@ -45,7 +48,7 @@ export class ReabrirCiclo {
     operador: Operador,
     entrada: { cicloId: string; motivo: string; vista: VistaDeCierres },
   ): Promise<ResultadoDeCierreDto> {
-    const { ciclos, consultas, consultasDeCiclos, auditoria, publicadorDeEventos } = this.dependencias;
+    const { ciclos, consultas, consultasDeCiclos } = this.dependencias;
     const { cicloId, motivo, vista } = entrada;
     const ciclo = await cicloExistente(ciclos, cicloId);
     const vigente = await this.vigente(operador, { ciclo, cicloId });
@@ -54,10 +57,32 @@ export class ReabrirCiclo {
     avisos.push(...(await avisoDeCosechasTrasElCierre(this.dependencias.costos, cicloId)));
     const anterior = { ciclo: await consultasDeCiclos.obtener(cicloId), cierre: await consultas.obtener(vigente.id) };
     await this.deshacer(operador, { ciclo, vigente, cierre: anterior.cierre, motivo });
-    await auditoria.registrar({ recurso: 'cultivos.ciclos', registroId: cicloId, accion: 'reabrir', anterior, motivo });
+    const devuelta = await devolverLaVariacion(this.dependencias, operador, ciclo);
+    avisos.push(...avisoDeLoDevuelto(devuelta, { cicloId, verCostos: vista.verCostos }));
+    await this.auditar({ cicloId, motivo, anterior: { ...anterior, variacionDevuelta: devuelta.ajustes } });
     const cierre = await consultas.obtener(vigente.id);
-    await publicadorDeEventos.publicar([new CicloReabierto(eventoDe(ciclo, cierre))]);
+    await this.anunciar({ ciclo, cierre, vigente, devuelta });
     return { cierre: cierreParaVer(cierre, vista), avisos };
+  }
+
+  private auditar(entrada: { cicloId: string; motivo: string; anterior: unknown }): Promise<void> {
+    const { cicloId: registroId, motivo, anterior } = entrada;
+    const accion = { recurso: 'cultivos.ciclos', registroId, accion: 'reabrir' } as const;
+    return this.dependencias.auditoria.registrar({ ...accion, anterior, motivo });
+  }
+
+  /** Los ajustes de renta anulados y lo devuelto de la variación van antes que la reapertura, que ya los cuenta. */
+  private async anunciar(entrada: {
+    ciclo: Ciclo;
+    cierre: CierreDeCicloDto;
+    vigente: CierreVigente;
+    devuelta: VariacionDevuelta;
+  }): Promise<void> {
+    const { repositorio, publicadorDeEventos } = this.dependencias;
+    const { ciclo, cierre, vigente, devuelta } = entrada;
+    const deRenta = await repositorio.ajustesDe(vigente.id);
+    const anulados = ajustesDeRentaAnulados(deRenta, { ciclo, fecha: vigente.fecha });
+    await publicadorDeEventos.publicar([...anulados, ...devuelta.eventos, new CicloReabierto(eventoDe(ciclo, cierre))]);
   }
 
   /** Una formación reabierta avisa de los repartos hechos sin ella desde la fecha del cierre. */

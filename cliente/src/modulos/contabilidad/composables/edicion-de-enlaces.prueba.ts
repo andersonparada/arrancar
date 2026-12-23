@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Enlace, LlaveDeEnlace, RolDeEnlace } from '../servicios/enlaces.api';
+import type { Enlace, LlaveDeEnlace } from '../servicios/enlaces.api';
 import { cuentaDePrueba } from './cuentas-de-prueba';
 import {
   agruparPorModulo,
@@ -12,6 +12,7 @@ import {
   totalDeFaltantes,
   totalSegunOperacionSinElegir,
 } from './edicion-de-enlaces';
+import { rolDePrueba } from './roles-de-prueba';
 
 const enlace = (rol: string, llave: string | null, cuentaId = 'c1'): Enlace => ({
   id: `${rol}-${llave}`,
@@ -23,19 +24,7 @@ const enlace = (rol: string, llave: string | null, cuentaId = 'c1'): Enlace => (
   cuentaNombre: 'Caja',
 });
 
-const rol = (clave: string, propios: Partial<RolDeEnlace> = {}): RolDeEnlace => ({
-  rol: clave,
-  nombre: clave,
-  modulos: ['bancos'],
-  admiteLlave: false,
-  nombreDeLlave: null,
-  esDeAuxiliar: false,
-  opcional: false,
-  generalObligatoria: false,
-  segunOperacion: false,
-  enlaces: [],
-  ...propios,
-});
+const rol = rolDePrueba;
 
 const llaves: LlaveDeEnlace[] = [
   { llave: 'b', nombre: 'Banrural', activo: true },

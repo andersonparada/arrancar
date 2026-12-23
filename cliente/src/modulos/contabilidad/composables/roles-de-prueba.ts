@@ -1,0 +1,19 @@
+import type { RolDeEnlace } from '../servicios/enlaces.api';
+
+/** Un rol de enlace de prueba con lo mínimo. */
+export const rolDePrueba = (clave: string, propios: Partial<RolDeEnlace> = {}): RolDeEnlace => ({
+  rol: clave,
+  nombre: clave,
+  modulos: ['bancos'],
+  admiteLlave: false,
+  nombreDeLlave: null,
+  esDeAuxiliar: false,
+  opcional: false,
+  generalObligatoria: false,
+  segunOperacion: false,
+  soloRubros: null,
+  llaveObligatoria: false,
+  cuentasPorLlave: null,
+  enlaces: [],
+  ...propios,
+});

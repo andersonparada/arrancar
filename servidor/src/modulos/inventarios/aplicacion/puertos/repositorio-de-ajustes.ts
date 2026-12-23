@@ -52,6 +52,8 @@ export interface CostoDeLinea {
   /** Centavos, en positivo. */
   costoTotal: bigint;
   requiereFactura: boolean;
+  /** Solo en un faltante; se congela al aprobar. */
+  conSoporte: boolean | null;
 }
 
 /** Guarda los ajustes y sus líneas. La seguridad por bodega (RLS) limita lo que cada usuario encuentra. */

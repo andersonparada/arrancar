@@ -8,37 +8,19 @@ import type {
 } from '../../../../core/contratos/contabilidad.contratos.js';
 import type { ConsultasClases } from '../../puertos/consultas-clases.js';
 import type { ConsultasDeReportes } from '../../puertos/consultas-de-reportes.js';
-import type { ConsultasParaContabilidad, SaldoInicialDeUnaClase } from '../../puertos/consultas-para-contabilidad.js';
+import type { ConsultasParaContabilidad } from '../../puertos/consultas-para-contabilidad.js';
+import { avisosDelMesDelInicio } from './avisos-del-mes-del-inicio.js';
+import { corteContable, ultimoDiaDelMes } from './corte-contable.js';
+import { avisoDeCostosPosteriores, avisoDeDepreciacionSinCerrar, lineasDeApertura } from './saldos-de-apertura.js';
 import { lineasDeCuadratura } from './saldos-de-cuadratura.js';
 
 /** Los roles que llevan la clase de activo como llave del enlace. */
 const ROLES_POR_CLASE: readonly RolDeCuenta[] = ['activo_fijo', 'depreciacion_acumulada', 'gasto_de_depreciacion'];
 
-const AVISO_DE_MOVIMIENTOS =
-  'Hay activos capitalizados o meses de depreciación cerrados después de la carga inicial: la apertura de Activos fijos ' +
-  'solo trae los saldos iniciales.';
-
-/** El costo de una clase a su cuenta (o a «construcciones en curso») y su depreciación acumulada, con su signo contable. */
-function lineasDeLaClase(saldo: SaldoInicialDeUnaClase): LineaDeSaldoDeAuxiliar[] {
-  const costo: LineaDeSaldoDeAuxiliar = saldo.enConstruccion
-    ? { rol: 'construcciones_en_curso', llave: null, terceroId: null, montoCentavos: saldo.costoCentavos, etiqueta: '' }
-    : { rol: 'activo_fijo', llave: saldo.claseId, terceroId: null, montoCentavos: saldo.costoCentavos, etiqueta: '' };
-  const lineas = [{ ...costo, etiqueta: `Activos de ${saldo.nombre}` }];
-  if (saldo.acumuladaContableCentavos > 0)
-    lineas.push({
-      rol: 'depreciacion_acumulada',
-      llave: saldo.claseId,
-      terceroId: null,
-      montoCentavos: -saldo.acumuladaContableCentavos,
-      etiqueta: `Depreciación acumulada de ${saldo.nombre}`,
-    });
-  return lineas;
-}
-
 /**
  * Responde a Contabilidad lo que Activos fijos sabe de su lado: las clases que se pueden enlazar
- * (`contabilidad.llaves_de_enlace`), los saldos iniciales para la apertura y el aviso de la depreciación del mes sin cerrar
- * para las cuadraturas (`contabilidad.saldos_de_auxiliares`), y las bases contable y fiscal de cada activo en uso
+ * (`contabilidad.llaves_de_enlace`), el auxiliar al corte para la apertura y las cuadraturas, con sus avisos
+ * (`contabilidad.saldos_de_auxiliares`), y las bases contable y fiscal de cada activo en uso
  * (`contabilidad.bases_fiscales_y_contables`, CT-P18). Corre en la transacción de quien pregunta.
  */
 export class ResponderAContabilidadDeActivosFijos {
@@ -46,7 +28,7 @@ export class ResponderAContabilidadDeActivosFijos {
     private readonly dependencias: {
       consultas: ConsultasParaContabilidad;
       clases: Pick<ConsultasClases, 'listar'>;
-      reportes: Pick<ConsultasDeReportes, 'activos'>;
+      reportes: Pick<ConsultasDeReportes, 'activos' | 'mesDeLaCargaInicial'>;
     },
   ) {}
 
@@ -69,15 +51,29 @@ export class ResponderAContabilidadDeActivosFijos {
       base.lineas = await this.lineasAlCorte(fecha);
       return base;
     }
-    base.lineas = (await consultas.saldosInicialesAl(fecha)).flatMap(lineasDeLaClase);
-    if (await consultas.hayMovimientosDespuesDeLaCarga(fecha)) base.pendientes.push(AVISO_DE_MOVIMIENTOS);
+    base.lineas = lineasDeApertura(await this.lineasAlCorte(fecha), await consultas.cargaInicialAl(fecha));
+    base.pendientes = await this.avisosDeApertura(fecha);
     return base;
+  }
+
+  /** La depreciación sin cerrar, los costos capitalizados después del corte y lo del mes de un inicio a mitad de mes. */
+  private async avisosDeApertura(fecha: string): Promise<string[]> {
+    const { consultas, reportes } = this.dependencias;
+    const avisos: string[] = [];
+    const mes = corteContable(fecha).cuotasHasta!;
+    const carga = await reportes.mesDeLaCargaInicial();
+    const cubiertaPorLaCarga = carga !== null && carga >= mes;
+    if (!cubiertaPorLaCarga && (await consultas.depreciacionPendienteDelMes(ultimoDiaDelMes(mes))))
+      avisos.push(avisoDeDepreciacionSinCerrar(mes));
+    const posteriores = await consultas.activosConCostoPosterior(fecha);
+    if (posteriores > 0) avisos.push(avisoDeCostosPosteriores(posteriores));
+    return [...avisos, ...(await avisosDelMesDelInicio(consultas, fecha))];
   }
 
   /** Costo y depreciación acumulada por clase, y lo que sigue en construcción, de los activos vivos al último día del mes. */
   private async lineasAlCorte(fecha: string): Promise<LineaDeSaldoDeAuxiliar[]> {
     const { reportes, clases } = this.dependencias;
-    const corte = { periodo: `${fecha.slice(0, 7)}-01`, ultimoDia: fecha };
+    const corte = corteContable(fecha);
     const pedir = (estado: 'en_uso' | 'en_construccion') =>
       reportes.activos({ corte, estado, tiposDeRegistro: ['activo'], fechasDeCostos: 'del_asiento' });
     return lineasDeCuadratura({

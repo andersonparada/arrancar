@@ -51,6 +51,26 @@ describe('BuscadorDeAltaPendiente', () => {
     expect(await b.existe(ORIGEN, contexto(armada))).toBe(false);
   });
 
+  it('una corrección que crea otro origen es su alta; la que conserva el origen, no', async () => {
+    const corregida = (anterior: OrigenDePartida): PlanDeHecho => ({
+      tipo: 'correccion',
+      cancelacion: {
+        fechaDelHecho: '2026-02-01',
+        origen: anterior,
+        cancelacion: { forma: 'cancelar', sinVeto: true },
+        motivo: 'Se corrigió',
+      },
+      partida: { fechaDelHecho: '2026-02-01', glosa: 'Saldo', origen: ORIGEN, lineas: [] },
+    });
+    const eventos = [evento('2026-02-01T00:00:00Z')];
+
+    const conOtro = buscador(corregida({ ...ORIGEN, documentoId: 'anterior' }), eventos);
+    const conElMismo = buscador(corregida(ORIGEN), eventos);
+
+    expect(await conOtro.existe(ORIGEN, contexto(armada))).toBe(true);
+    expect(await conElMismo.existe(ORIGEN, contexto(armada))).toBe(false);
+  });
+
   it('otro documento no es su alta', async () => {
     const otro = { ...ORIGEN, documentoId: 'otro' };
     const b = buscador(alta('2026-02-01'), [evento('2026-02-01T00:00:00Z')]);

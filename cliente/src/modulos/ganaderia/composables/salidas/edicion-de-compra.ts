@@ -3,6 +3,7 @@ import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import type { Proposito, Sexo } from '../../servicios/animales.api';
 import type { DatosDeCompra } from '../../servicios/compras.api';
 import { hoyEnIso } from '../animales/edicion-de-animal';
+import { errorDePotrero } from '../potreros/potrero-obligatorio';
 import type { Especie } from '../especies';
 import {
   cuantosAnimales,
@@ -28,6 +29,8 @@ export interface FilaDeAnimalComprado {
 export interface EdicionDeCompra {
   fecha: string;
   localidadId: string | null;
+  /** El potrero que recibe a todos los de la compra; `null` si no se eligió. */
+  parcelaId: string | null;
   proveedorId: string | null;
   /** Solo si el vendedor no está en Terceros. */
   proveedor: string;
@@ -56,6 +59,7 @@ export function filasNuevas(cantidad: number, sexo: Sexo): FilaDeAnimalComprado[
 export const compraNueva = (especie: Especie, hoy: string = hoyEnIso()): EdicionDeCompra => ({
   fecha: hoy,
   localidadId: null,
+  parcelaId: null,
   proveedorId: null,
   proveedor: '',
   pesoTotal: '',
@@ -108,17 +112,27 @@ function erroresDeAnimales(edicion: EdicionDeCompra): Record<string, string> {
   return errores;
 }
 
+/** Los errores de cuándo y a dónde llegan los animales. */
+function erroresDeLlegada(edicion: EdicionDeCompra, potreroObligatorio: boolean): Record<string, string> {
+  const errores: Record<string, string> = {};
+  if (!edicion.fecha) errores.fecha = 'Escriba la fecha en que llegaron los animales.';
+  if (!edicion.localidadId) errores.localidadId = 'Elija la finca que recibe los animales.';
+  const potrero = errorDePotrero(potreroObligatorio, edicion.parcelaId);
+  if (potrero) errores.parcelaId = potrero;
+  return errores;
+}
+
 /** Los errores por campo que se pueden detectar sin preguntar al servidor. */
 export function erroresDeCompra(
   edicion: EdicionDeCompra,
   enKilos: (texto: string) => number | null,
+  potreroObligatorio = false,
 ): Record<string, string> {
   const errores = {
     ...erroresDeAnimales(edicion),
     ...erroresDeGuia(edicion.guiaDeMovilizacion, edicion.fechaDeLaGuia),
+    ...erroresDeLlegada(edicion, potreroObligatorio),
   };
-  if (!edicion.fecha) errores.fecha = 'Escriba la fecha en que llegaron los animales.';
-  if (!edicion.localidadId) errores.localidadId = 'Elija la finca que recibe los animales.';
   if (edicion.pesoTotal.trim() && enKilos(edicion.pesoTotal) === null)
     errores.pesoTotal = 'Escriba el peso como un número mayor que cero, o déjelo vacío.';
   if (estaMalEscrito(edicion.precioTotal, 2))
@@ -149,14 +163,16 @@ const animalesDeCompra = (edicion: EdicionDeCompra) =>
     proposito: edicion.proposito,
     razaId: edicion.razaId,
     categoria: fila.categoria,
+    parcelaId: edicion.parcelaId,
   }));
 
 /** Lo que se manda al servidor; `null` si aún falta algo. */
 export function datosDeCompra(
   edicion: EdicionDeCompra,
   enKilos: (texto: string) => number | null,
+  potreroObligatorio = false,
 ): DatosDeCompra | null {
-  if (Object.keys(erroresDeCompra(edicion, enKilos)).length || !edicion.localidadId) return null;
+  if (Object.keys(erroresDeCompra(edicion, enKilos, potreroObligatorio)).length || !edicion.localidadId) return null;
   const conGuia = edicion.guiaDeMovilizacion.trim() !== '';
   return {
     ...datosDeDinero(edicion, enKilos),
@@ -175,6 +191,7 @@ export function datosDeCompra(
 export interface NombresDeLaCompra {
   finca: string | null;
   vendedor: string | null;
+  potrero?: string | null;
 }
 
 /** La frase que explica qué va a pasar al guardar, para verla antes de tocar el botón. */
@@ -182,7 +199,8 @@ export function resumenDeCompra(edicion: EdicionDeCompra, nombres: NombresDeLaCo
   const hembras = edicion.animales.filter((fila) => fila.sexo === 'hembra').length;
   const machos = edicion.animales.length - hembras;
   const vendedor = nombres.vendedor ?? (edicion.proveedor.trim() || 'el vendedor');
-  const finca = nombres.finca ? ` a la finca ${nombres.finca}` : '';
+  const potrero = nombres.potrero ? `, potrero ${nombres.potrero}` : '';
+  const finca = nombres.finca ? ` a la finca ${nombres.finca}${potrero}` : '';
   const cuantos = frasePorSexo(hembras, machos);
   return `Se darán de alta ${cuantosAnimales(edicion.animales.length)} (${cuantos}) comprados a ${vendedor}${finca}.`;
 }

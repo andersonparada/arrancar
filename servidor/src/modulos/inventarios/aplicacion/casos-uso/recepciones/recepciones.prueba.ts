@@ -112,6 +112,14 @@ describe('descartar y devolver a la bandeja', () => {
     ]);
   });
 
+  it('el descarte y la devolución guardan su día y si la línea estaba en el puente', async () => {
+    e.factura('l1', 20_000n, { enPuente: true });
+
+    await e.descartar('l1');
+
+    expect(e.libro.descartes).toMatchObject([{ fecha: expect.any(String), estabaEnElPuente: true }]);
+  });
+
   it('si el libro rechaza quitar la marca no queda ningún descarte', async () => {
     e.factura('l1', 20_000n);
     e.libro.falloDeLaMarca = new Error('El libro dijo que no');

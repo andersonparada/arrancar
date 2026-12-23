@@ -4,7 +4,9 @@ import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import type { CierreDeCicloDto, VistaDeCierres } from '../../dto/cierre.dto.js';
+import type { ReferenciasDeAplicaciones } from '../../puertos/aplicaciones.js';
 import type { FechasAbiertas } from '../../puertos/asignaciones.js';
+import type { DevolucionesDeVariacion } from '../../puertos/devoluciones-de-variacion.js';
 import type {
   ConfiguracionDeCierre,
   ConsultasDeCierres,
@@ -43,6 +45,10 @@ export interface DependenciasDeCierres {
   reapertura: Pick<ComprobadorDeReapertura, 'comprobar'>;
   /** Para avisar de los repartos que no incluyeron a una formación reabierta. */
   repartos: RepartosSinElCiclo;
+  /** Lo que la reapertura trae de vuelta de la variación de producción. */
+  devoluciones: DevolucionesDeVariacion;
+  /** El tipo de inventario de cada insumo, para anunciar lo devuelto. */
+  referencias: Pick<ReferenciasDeAplicaciones, 'insumos'>;
 }
 
 /** Los datos que todo evento de Cultivos lleva de su ciclo. */

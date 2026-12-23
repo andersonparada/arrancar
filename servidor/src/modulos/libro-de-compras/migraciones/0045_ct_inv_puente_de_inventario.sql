@@ -1,0 +1,3 @@
+ALTER TABLE "libro_de_compras"."lineas_de_documento" ADD COLUMN "en_puente_de_inventario" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE INDEX "lineas_de_documento_en_puente_idx" ON "libro_de_compras"."lineas_de_documento" USING btree ("empresa_id","documento_id") WHERE "libro_de_compras"."lineas_de_documento"."en_puente_de_inventario";--> statement-breakpoint
+ALTER TABLE "libro_de_compras"."lineas_de_documento" ADD CONSTRAINT "lineas_de_documento_puente_es_inventario" CHECK (not "libro_de_compras"."lineas_de_documento"."en_puente_de_inventario" or "libro_de_compras"."lineas_de_documento"."es_inventario");

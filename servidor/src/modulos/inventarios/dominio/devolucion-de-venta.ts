@@ -22,6 +22,8 @@ export interface SalidaDevolvible {
   loteId: string | null;
   /** El documento `salida_por_venta` de Inventarios. */
   documentoId: string;
+  /** El tipo de inventario con que salió. */
+  tipoDeInventario?: string;
   /** Fecha de la salida (AAAA-MM-DD): la devolución no puede ser anterior. */
   fecha: string;
   /** Diezmilésimas de la unidad base, mayor que cero. */

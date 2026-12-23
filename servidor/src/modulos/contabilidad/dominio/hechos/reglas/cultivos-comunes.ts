@@ -10,6 +10,11 @@ export const ORIGENES_DE_CULTIVOS = {
   repartos: 'cultivos.repartos',
   perdidas: 'cultivos.perdidas',
   ajustesDeDivision: 'cultivos.ajustes-de-division',
+  aplicaciones: 'cultivos.aplicaciones',
+  cosechas: 'cultivos.cosechas',
+  cierres: 'cultivos.cierres',
+  plantaciones: 'cultivos.plantaciones',
+  ajustesDeRenta: 'cultivos.ajustes-de-renta',
 } as const;
 
 /** A quién se le carga un costo: el ciclo (con su cultivo y su clase) o, si `aBolsa`, la bolsa común de la localidad. */
@@ -57,6 +62,13 @@ export const haber = (
   haber: montoCentavos,
   ...extra,
 });
+
+/** Una línea con signo: positivo al Debe, negativo al Haber. Sirve para los hechos cuyo monto puede venir negativo. */
+export const conSigno = (
+  rol: RolDeCuenta,
+  centavos: number,
+  extra: Partial<LineaPlanificada> = {},
+): LineaPlanificada => (centavos >= 0 ? debe(rol, centavos, extra) : haber(rol, -centavos, extra));
 
 /** La línea del costo en el destino (en proceso, en formación o la bolsa), con la localidad como centro de costo. */
 export function lineaDelDestino(

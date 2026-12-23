@@ -80,11 +80,11 @@ describe('Enlace', () => {
       claseDeFlujo: null,
     });
     const gasto = cuenta({ codigo: '5', tipo: 'resultados', rubro: 'otros_gastos', claseDeFlujo: null });
-    const rol = 'otros_ingresos_de_subproductos';
-
-    expect(Enlace.crear(empresa, { rol, llave: null, cuenta: ingreso }).rol).toBe(rol);
-    expect(() => Enlace.crear(empresa, { rol, llave: null, cuenta: cuenta() })).toThrow(EnlaceInvalido);
-    expect(() => Enlace.crear(empresa, { rol, llave: null, cuenta: gasto })).toThrow(EnlaceInvalido);
+    for (const rol of ['otros_ingresos_de_subproductos', 'otros_ingresos'] as const) {
+      expect(Enlace.crear(empresa, { rol, llave: null, cuenta: ingreso }).rol).toBe(rol);
+      expect(() => Enlace.crear(empresa, { rol, llave: null, cuenta: cuenta() })).toThrow(EnlaceInvalido);
+      expect(() => Enlace.crear(empresa, { rol, llave: null, cuenta: gasto })).toThrow(EnlaceInvalido);
+    }
   });
 
   it('cambiar la cuenta conserva el rol y la llave y actualiza el nombre de la llave', () => {
@@ -126,6 +126,9 @@ describe('catálogo de roles', () => {
         'provision_bono_14',
         'provision_vacaciones',
         'provision_indemnizacion',
+        'inventario',
+        'puente_compras_de_inventario',
+        'estimacion_de_deterioro_de_inventarios',
       ].sort(),
     );
   });
@@ -182,6 +185,11 @@ describe('catálogo de roles', () => {
       'mano_de_obra_por_asignar',
       'cuotas_de_seguridad_social_por_pagar',
       'ajustes_de_neto_de_planilla',
+      'inventario',
+      'costo_de_ventas',
+      'entradas_sin_compra',
+      'donaciones_y_muestras',
+      'faltantes_de_inventario',
     ]);
   });
 

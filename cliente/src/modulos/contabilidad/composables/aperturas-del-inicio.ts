@@ -1,4 +1,4 @@
-import type { InicioContable, VistaPreviaDeAperturas } from '../servicios/inicio.api';
+import type { AperturaDeModulo, InicioContable, VistaPreviaDeAperturas } from '../servicios/inicio.api';
 
 /** Un aviso de la vista previa: `alerta` pide atender algo antes de armar; `info` solo informa. */
 export interface AvisoDeApertura {
@@ -31,9 +31,19 @@ export function naturalezaDelSaldo(saldoNeto: string): 'deudor' | 'acreedor' | '
   return valor > 0 ? 'deudor' : 'acreedor';
 }
 
+/** Si hay algo que mostrar de un módulo: líneas de su apertura o un desglose (aunque todo haya quedado en cero). */
+export const tieneSaldos = (m: AperturaDeModulo): boolean => m.lineas.length > 0 || Boolean(m.desglose?.length);
+
 /** Si ningún módulo tiene saldos ni pendientes: no habría aperturas que armar. */
 export const sinSaldos = (vista: VistaPreviaDeAperturas): boolean =>
-  vista.modulos.every((m) => m.lineas.length === 0 && m.pendientes.length === 0);
+  vista.modulos.every((m) => !tieneSaldos(m) && m.pendientes.length === 0);
+
+/** Una cifra con signo (positivo = deudor) como «Debe 10» o «Haber 10»; el cero va solo, sin lado. */
+export function cifraConLado(monto: string, formatear: (sinSigno: string) => string): string {
+  const texto = formatear(monto.replace('-', ''));
+  if (esCero(monto)) return texto;
+  return `${Number(monto) > 0 ? 'Debe' : 'Haber'} ${texto}`;
+}
 
 function avisosDeModulos(vista: VistaPreviaDeAperturas): AvisoDeApertura[] {
   return vista.modulos.flatMap((m) =>

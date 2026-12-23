@@ -13,8 +13,13 @@ export function eventoDeRecepcion(datos: DatosParaEventos): EntradaRegistrada {
 
 /** El evento de una devolución: las entradas de las que salió y la nota de crédito que la respalda. */
 export function eventoDeDevolucion(datos: DatosParaEventos): DevolucionAProveedorRegistrada {
+  const { renglones, ...encabezado } = comunes(datos);
   return new DevolucionAProveedorRegistrada({
-    ...comunes(datos),
+    ...encabezado,
+    renglones: renglones.map((renglon, indice) => ({
+      ...renglon,
+      residuoCentavos: Number(datos.movimientos[indice]!.montoAResultados),
+    })),
     documentoDeCompraId: datos.documento.documentoDeCompraId!,
     entradasDevueltas: [
       ...new Set(datos.movimientos.flatMap((m) => (m.movimientoDeOrigenId ? [m.movimientoDeOrigenId] : []))),

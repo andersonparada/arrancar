@@ -12,6 +12,7 @@ import {
   nombreDeCategoria,
 } from '../../composables/animales/textos-de-animales';
 import type { PotreroParaElegir } from '../../servicios/catalogos.api';
+import CampoDePotrero from '../potreros/CampoDePotrero.vue';
 
 /** Dónde está el animal, para qué se maneja y desde cuándo está en el hato. */
 const props = defineProps<{
@@ -57,11 +58,11 @@ watch(categorias, (opciones) => {
         requerido
         :error="errores.localidadId"
       />
-      <CampoSelector
+      <CampoDePotrero
         v-model="edicion.parcelaId"
         etiqueta="Potrero"
         :opciones="potrerosParaElegir"
-        :deshabilitado="!edicion.localidadId"
+        :hay-finca="!!edicion.localidadId"
         :error="errores.parcelaId"
       />
       <CampoSelector

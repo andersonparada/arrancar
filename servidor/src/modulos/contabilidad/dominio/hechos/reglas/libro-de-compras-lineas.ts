@@ -1,7 +1,4 @@
-import type {
-  DatosDeDocumentoRegistrado,
-  LineaDeDocumentoRegistrado,
-} from '../../../../core/contratos/libro-de-compras.contratos.js';
+import type { LineaDeDocumentoRegistrado } from '../../../../core/contratos/libro-de-compras.contratos.js';
 import type { ContextoDeReglas, LineaPlanificada } from '../plan-de-hecho.js';
 
 /** Lo que se carga o se abona al gasto de una línea: todo menos el IVA (que va aparte). */
@@ -14,9 +11,22 @@ function cuentaDelGasto(linea: LineaDeDocumentoRegistrado): Pick<LineaPlanificad
     : { rol: 'gasto_por_concepto', llave: linea.conceptoId };
 }
 
+/**
+ * La línea de inventario cuyo costo está en el puente: el puente lleva lo mismo que el kardex (`total − IVA + IVA no
+ * acreditable`) en una sola línea, así que recibir la mercadería lo cancela al centavo.
+ */
+function lineasDelPuente(linea: LineaDeDocumentoRegistrado, lado: 'debe' | 'haber'): LineaPlanificada[] {
+  const enLado = (monto: number) => (lado === 'debe' ? { debe: monto, haber: 0 } : { debe: 0, haber: monto });
+  return [
+    { rol: 'puente_compras_de_inventario', ...enLado(costoSinIva(linea) + linea.ivaNoAcreditableCentavos) },
+    { rol: 'iva_credito_fiscal', ...enLado(linea.ivaCentavos - linea.ivaNoAcreditableCentavos) },
+  ];
+}
+
 /** Las líneas de gasto y de IVA de un documento, del lado de la compra: lo que sube el gasto y el crédito fiscal. */
 export function lineasDeCostoDeLaCompra(lineas: readonly LineaDeDocumentoRegistrado[]): LineaPlanificada[] {
   return lineas.flatMap((linea) => {
+    if (linea.enPuenteDeInventario) return lineasDelPuente(linea, 'debe');
     const gasto = cuentaDelGasto(linea);
     return [
       { ...gasto, debe: costoSinIva(linea), haber: 0 },
@@ -26,12 +36,10 @@ export function lineasDeCostoDeLaCompra(lineas: readonly LineaDeDocumentoRegistr
   });
 }
 
-/** Si el ejercicio de la factura que corrige una nota ya cerró (o es anterior al inicio), el costo no se rebaja del gasto. */
-export function facturaDeEjercicioCerrado(datos: DatosDeDocumentoRegistrado, contexto: ContextoDeReglas): boolean {
-  const afectado = datos.documentoAfectado;
-  if (!afectado) return false;
-  const ejercicio = Number(afectado.fechaDeEfecto.slice(0, 4));
-  return contexto.ejerciciosCerrados.has(ejercicio) || afectado.fechaDeEfecto < contexto.fechaDeInicio;
+/** Si el ejercicio de una factura ya cerró (o es anterior al inicio): una nota que la corrige no rebaja el gasto. */
+export function esDeEjercicioCerrado(fecha: string | null | undefined, contexto: ContextoDeReglas): boolean {
+  if (!fecha) return false;
+  return contexto.ejerciciosCerrados.has(Number(fecha.slice(0, 4))) || fecha < contexto.fechaDeInicio;
 }
 
 /**
@@ -43,6 +51,8 @@ export function lineasDeCostoDeLaNota(
   ejercicioCerrado: boolean,
 ): LineaPlanificada[] {
   return lineas.flatMap((linea) => {
+    // La nota de una línea del puente abona el puente aunque el ejercicio de la factura esté cerrado.
+    if (linea.enPuenteDeInventario) return lineasDelPuente(linea, 'haber');
     const normal = cuentaDelGasto(linea);
     const gasto = ejercicioCerrado && !linea.esActivoFijo ? { rol: 'otros_ingresos' as const } : normal;
     return [

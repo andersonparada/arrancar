@@ -128,7 +128,8 @@ export interface HechoSinPartidaDto {
   eventoId: string;
   nombre: string;
   fecha: string;
-  estado: 'con_error' | 'pendiente' | 'sin_procesar';
+  /** `sin_partida` solo sale con su motivo (`errorDetalle`): no queda nada por hacer. */
+  estado: 'con_error' | 'pendiente' | 'sin_procesar' | 'sin_partida';
   errorCodigo: string | null;
   errorDetalle: string | null;
 }

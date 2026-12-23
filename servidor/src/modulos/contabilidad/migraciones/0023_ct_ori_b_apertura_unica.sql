@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "partidas_apertura_de_modulo_unica" ON "contabilidad"."partidas" USING btree ("empresa_id","origen_modulo") WHERE "contabilidad"."partidas"."tipo" = 'apertura' and "contabilidad"."partidas"."origen_modulo" is not null and "contabilidad"."partidas"."estado" <> 'anulada';

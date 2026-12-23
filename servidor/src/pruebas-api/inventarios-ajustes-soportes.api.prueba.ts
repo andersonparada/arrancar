@@ -89,7 +89,11 @@ describe('subir y abrir el soporte', () => {
     );
 
     expect(subido.estado, JSON.stringify(subido.cuerpo)).toBe(200);
-    expect(subido.cuerpo.lineas[0]).toMatchObject({ tieneArchivo: true, soporteNumero: 'Denuncia MP-1' });
+    expect(subido.cuerpo.lineas[0]).toMatchObject({
+      tieneArchivo: true,
+      soporteNumero: 'Denuncia MP-1',
+      conSoporte: true,
+    });
     const abierto = await soloVe.get(rutaDelSoporte(ajusteId, lineaId));
     expect(abierto.estado).toBe(200);
     expect(abierto.cabeceras['content-disposition']).toBe('inline; filename="soporte-de-ajuste.webp"');

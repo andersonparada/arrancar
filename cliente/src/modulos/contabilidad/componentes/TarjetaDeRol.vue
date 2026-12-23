@@ -2,7 +2,10 @@
 import { computed } from 'vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
+import { AYUDA_DE_ROL } from '../composables/ayudas-de-enlaces';
+import { cuentasDeLaFila, textoDeCuentasAdmitidas } from '../composables/cuentas-del-rol';
 import { filasDeRol, type FilaDeEnlace, type LlavesDelRol } from '../composables/edicion-de-enlaces';
+import { notasDeLaFila } from '../composables/notas-de-enlace';
 import type { Cuenta } from '../servicios/cuentas.api';
 import type { RolDeEnlace } from '../servicios/enlaces.api';
 import FilaDeEnlaceDelRol from './FilaDeEnlace.vue';
@@ -28,6 +31,12 @@ const estaOcupada = (fila: FilaDeEnlace): boolean => props.ocupadas.has(`${props
       <InsigniaBase v-if="rol.esDeAuxiliar" tono="trigo">Cuenta de control</InsigniaBase>
       <InsigniaBase v-if="rol.admiteLlave && rol.nombreDeLlave">Por {{ rol.nombreDeLlave.toLowerCase() }}</InsigniaBase>
     </div>
+    <p v-if="textoDeCuentasAdmitidas(rol, null)" class="mt-1 text-xs text-tierra-600 dark:text-tierra-300">
+      {{ textoDeCuentasAdmitidas(rol, null) }}
+    </p>
+    <p v-if="AYUDA_DE_ROL[rol.rol]" class="mt-1 text-xs text-tierra-600 dark:text-tierra-300" role="note">
+      {{ AYUDA_DE_ROL[rol.rol] }}
+    </p>
     <p v-if="rol.esDeAuxiliar" class="mt-1 text-xs text-tierra-600 dark:text-tierra-300">
       Al enlazarla, la cuenta queda marcada como cuenta de control: su detalle lo lleva el módulo.
     </p>
@@ -51,7 +60,8 @@ const estaOcupada = (fila: FilaDeEnlace): boolean => props.ocupadas.has(`${props
         v-for="fila in filas"
         :key="fila.llave ?? 'todos'"
         :fila="fila"
-        :cuentas="cuentas"
+        :cuentas="cuentasDeLaFila(rol, fila.llave, cuentas)"
+        :notas="notasDeLaFila(rol, fila)"
         :puede-editar="puedeEditar"
         :ocupada="estaOcupada(fila)"
         @elegir="(cuentaId) => emit('elegir', fila, cuentaId)"

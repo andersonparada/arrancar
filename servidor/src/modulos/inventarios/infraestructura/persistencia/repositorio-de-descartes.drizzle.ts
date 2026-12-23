@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   DescarteDeLinea,
+  DevolucionDeDescarte,
   NuevoDescarte,
   RepositorioDeDescartes,
 } from '../../aplicacion/puertos/repositorio-de-descartes.js';
@@ -24,16 +25,16 @@ export class RepositorioDeDescartesDrizzle implements RepositorioDeDescartes {
     };
   }
 
-  async agregar({ empresaId, lineaId, documentoId, motivo, quitoLaMarca }: NuevoDescarte): Promise<void> {
+  async agregar({ lineaId, documentoId, ...descarte }: NuevoDescarte): Promise<void> {
     await transaccionEnCurso()
       .insert(descartesDeLineas)
-      .values({ empresaId, documentoDeCompraId: documentoId, lineaDeDocumentoId: lineaId, motivo, quitoLaMarca });
+      .values({ ...descarte, documentoDeCompraId: documentoId, lineaDeDocumentoId: lineaId });
   }
 
-  async devolver(descarteId: string, usuarioId: string, ahora: Date): Promise<void> {
+  async devolver(descarteId: string, { usuarioId, ahora, fecha }: DevolucionDeDescarte): Promise<void> {
     await transaccionEnCurso()
       .update(descartesDeLineas)
-      .set({ vigente: false, devueltoEn: ahora, devueltoPor: usuarioId })
+      .set({ vigente: false, devueltoEn: ahora, devueltoPor: usuarioId, fechaDeDevolucion: fecha })
       .where(eq(descartesDeLineas.id, descarteId));
   }
 }

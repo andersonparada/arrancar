@@ -155,6 +155,27 @@
       "when": 1797959516931,
       "tag": "0021_pl_8d_roles_de_asumida_y_danos",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797963641134,
+      "tag": "0022_ct_inv_roles_de_inventario",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797966972621,
+      "tag": "0023_ct_ori_b_apertura_unica",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797966973762,
+      "tag": "0024_ct_ori_b_mes_incluido_en_la_apertura",
+      "breakpoints": true
     }
   ]
 }

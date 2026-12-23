@@ -28,6 +28,7 @@ const linea = (datos: Partial<LineaDeAjuste> = {}): LineaDeAjuste => ({
   movimientoDeOrigenId: null,
   soporteNumero: null,
   tieneArchivo: false,
+  conSoporte: false,
   costoTotal: null,
   requiereFactura: false,
   observacion: null,

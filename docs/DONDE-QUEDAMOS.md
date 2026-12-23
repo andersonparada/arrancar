@@ -72,7 +72,7 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
   bodegas; rentabilidad por parcela resta todo el costo), CU-CT (decisión 5 sin servidor, regla A/B/C sin prueba con PostgreSQL,
   ejercicio del origen por la fecha del hecho y no por el de la partida), PL-8f (orden y saldo de las líneas ajustadas a mano).
 - **Bloqueado:** CU-10c (espera CU-10 y CU-8c).
-- **Pendientes anotados por los agentes:** paso nuevo CT-INV (roles de inventario y costo de ventas; seis reglas de §9.3 dependen de
+- **Pendientes anotados por los agentes:** paso nuevo CT-INV (roles de inventario y costo de ventas; cinco filas de §9.3 más dos agregadas dependen de
   él) y CU-CT-b; cliente de la carga inicial de CU-9 y «corregir saldo inicial»; la consulta `saldosInicialesAl` de Activos fijos
   falla en PostgreSQL (GROUP BY de `fecha_de_inicio_de_uso`) al pedir `saldos_de_auxiliares` con Activos fijos activo.
 - **Tanda `arrancar-tanda-2026-12-21c.js` (flujo `wf_4030c791-353`), cortada al reiniciar la app.** Alcanzó a aprobar **CU-8c y CU-7g**,
@@ -95,7 +95,30 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **También en `main`: AY-7c** (Configuración por módulo; toda opción nueva de una variable lleva su nombre en `etiquetas-de-configuracion.ts`
   del módulo), **GAN-5d, GAN-7d y GAN-12d** (Ganadería `0025` y `0026`). Suite s36, la primera en memoria (42 min con 8 workers y agentes a
   la vez): servidor 2307 archivos / 19561 pruebas, cliente 825 / 5930, generador 6 / 55; el único fallo era el nombre que faltaba.
-- **Aprobados y por unir:** PL-8d (`wf_4030c791-353-20`) y GAN-12e (`wf_08f985e4-f2b-24`).
+- **También en `main`: PL-8d** (Planilla `0077` a `0083`, Bancos `0051`, Contabilidad `0021`), **GAN-12e** y **CT-INV-a** (Contabilidad
+  `0022`, Inventarios `0029` a `0031`, Libro de compras `0045`). Suite s37 (35 min con 8 workers): servidor 2355 archivos / 19915 pruebas,
+  cliente 830 / 5969, generador 6 / 55; sus dos fallos eran pruebas de Bancos que no conocían los dos conceptos nuevos de PL-8d.
+- **CT-INV-b y CT-INV-c siguen pendientes; la b es obligatoria antes del primer cliente con Inventarios y Contabilidad.** Que recoja lo menor
+  de la revisión de CT-INV-a: `sinIngresos` en los roles de faltantes, donaciones, consumo sin concepto y deterioro; nota de crédito cuya
+  marca cambia con el ejercicio cerrado (comparar con el cambio previo) o que recogió la apertura; «más de N días» del aviso del puente
+  (sobra un día); línea del faltante corregido elegida sin orden cuando hay dos iguales; versión del evento en la regla de la marca. Con
+  VCJ-12, la venta en espera con fecha anterior al inicio contable.
+- **También en `main`: CU-CT-b** (Cultivos `0059` a `0061`), **CT-INV-ac** y **CT-ORI-b** (Contabilidad `0023` y `0024`). Suite s38, en verde
+  a la primera (6 workers): servidor 2372 archivos / 20019 pruebas, cliente 833 / 5983, generador 6 / 55.
+- **CT-ORI-c, CT-ORI-d y CT-ORI-e: obligatorios antes del primer cliente; por lanzar.**
+- **Avance al 2026-12-22, 15:00: unos 408 de 515 pasos (79 %).** Lo que más falta: Ventas y cobros (54 %).
+- **En marcha (tanda 22h, `wf_23d9d4fa-5a6`):** PL-8g; PL-10d espera a PL-8g.
+- **Menor, sin paso todavía (revisiones de CU-CT-b y CT-INV-ac):**
+  - Inventarios: el reporte «Ajustes y faltantes» da por soportado un faltante con número **o** archivo; la ficha y la partida exigen los dos
+    (`lecturas-de-periodo.drizzle.ts`). Los `siFalta` de los roles no tienen prueba que los ligue con la regla.
+  - Contabilidad: el texto y el total de «Hechos sin partida» cuentan lo que nunca llevará partida; sin `contabilidad.cuentas.ver` cada
+    enlace dice «No hay cuentas que sirvan»; el filtro de cuentas no aplica `soloIngresos`; «No se detiene nada» no mira si la cuenta de
+    respaldo está enlazada.
+  - Cultivos: comentarios de `ajustes-de-division.tablas.ts` y de `ReglaDeInicioDeProduccionAnulado`; frase de las anulaciones en §9.3; centavos
+    de `parte-del-iva.ts` con muchas partes mínimas; pruebas de «Deterioro del cierre» en 0.00 y de volver a cerrar con fecha anterior;
+    `deterioro_de_produccion_agricola` como tarea explícita de CU-CT-c.
+  - Navegador (pruebas-qa): hoja de costo con la columna nueva, y enlaces en celular y modo oscuro.
+- **También en marcha (tanda `arrancar-tanda-2026-12-22i.js`, copia en `herramientas/`, base `df4f3404`):** CT-INV-b.
 - **Worktrees:** el 2026-12-22 se borraron 311 que ya estaban en `main` (pedido del dueño); los otros 22 ya se revisaron: son versiones
   anteriores de pasos rehechos en `main` y archivos de prueba; también se borraron, con su permiso (sus ramas siguen).
 - **Paso nuevo PL-10d** (decidido por el representante el 2026-12-22, `diseno-planilla.md` §32): quien ve solo parte del personal no ve los
