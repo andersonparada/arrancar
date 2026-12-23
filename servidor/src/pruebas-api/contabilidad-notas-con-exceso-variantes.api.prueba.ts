@@ -4,9 +4,11 @@
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { enlazarOtrosIngresos } from './soporte/contabilidad-de-modulos.js';
 import { armarApertura, cerrarMeses, diferencias, exigir } from './soporte/escenario-de-apertura-de-activos.js';
 import { saldosDeLaClase } from './soporte/escenario-de-apertura-de-activos.js';
+import { DEPRECIACION } from './soporte/escenario-de-divisiones.js';
 import { instalarDestinoFalso } from './soporte/escenario-de-documentos.js';
 import {
   activoFacturado,
@@ -44,6 +46,40 @@ describe('con «mes siguiente»', () => {
       valorEnLibros: '0.00',
     });
     expect(await diferencias(e, '2026-04-30')).toEqual([]);
+  });
+});
+
+describe('anular la nota con meses cerrados sin cuota', () => {
+  const cuotasDe = (activoId: string) =>
+    comoPropietario<{ cuota: string }>(
+      `select concat_ws(' ', periodo, libro, monto) as cuota from activos_fijos.cuotas
+        where activo_id = $1 and periodo >= '2026-04-01' order by periodo, libro`,
+      [activoId],
+    ).then((filas) => filas.map((fila) => fila.cuota));
+  const reabrir = async ({ cuenta }: EmpresaConNotas, mes: string) =>
+    exigir(await cuenta.propietario.post(`${DEPRECIACION}/${mes}/reabrir`, { motivo: 'Faltó la cuota' }));
+
+  it('se permite; al reabrirlos y cerrarlos de nuevo cada mes tiene su cuota contable y fiscal', async () => {
+    const e = await empresaConNotas(entorno, { usuario: 'notasincuotas' });
+    const activo = await activoFacturado(e, '2026-01-01');
+    await enElDia('2026-04-01', () => cerrarMeses(e, '2026-01-01', '2026-02-01', '2026-03-01'));
+    const nota = await notaGuardada(e, activo, { costo: '11500.00', fecha: '2026-04-10' });
+    await enElDia('2026-06-01', () => cerrarMeses(e, '2026-04-01', '2026-05-01'));
+    expect(await cuotasDe(activo.activoId)).toEqual([]);
+
+    exigir(await anular(e, nota.id, '2026-06-05'));
+    await enElDia('2026-06-05', async () => {
+      await reabrir(e, '2026-05-01');
+      await reabrir(e, '2026-04-01');
+      await cerrarMeses(e, '2026-04-01', '2026-05-01');
+    });
+
+    expect(await cuotasDe(activo.activoId)).toEqual([
+      '2026-04-01 contable 1000.00',
+      '2026-04-01 fiscal 200.00',
+      '2026-05-01 contable 1000.00',
+      '2026-05-01 fiscal 200.00',
+    ]);
   });
 });
 

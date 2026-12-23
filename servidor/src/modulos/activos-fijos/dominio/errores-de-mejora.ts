@@ -22,9 +22,11 @@ export class NotaAnteriorAUnaMejora extends ReglaDeNegocioInfringida {
 
   constructor(fechaDeLaMejora: string) {
     const fecha = fechaDeLaMejora.split('-').reverse().join('/');
-    super(`El activo tiene una mejora del ${fecha}. Escriba para la nota de crédito esa fecha o una posterior.`, {
-      fecha: fechaDeLaMejora,
-    });
+    super(
+      `El activo tiene una mejora del ${fecha}. Aplique la nota de crédito al activo con esa fecha o una posterior. ` +
+        'La fecha del documento no cambia.',
+      { fecha: fechaDeLaMejora },
+    );
   }
 }
 

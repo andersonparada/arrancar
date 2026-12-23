@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { cerrarMeses, diferencias, exigir } from './soporte/escenario-de-apertura-de-activos.js';
+import { saldosDeLaClase } from './soporte/escenario-de-apertura-de-activos.js';
 import { baja, DATOS_DE_VENTA, venta } from './soporte/escenario-de-bajas-de-activos.js';
 import { ACTIVOS } from './soporte/escenario-de-divisiones.js';
 import { instalarDestinoFalso } from './soporte/escenario-de-documentos.js';
@@ -83,7 +84,12 @@ describe('antes de cerrar abril', () => {
 
     const rechazada = await aplicarNota(e, activos.suma, NOTA);
 
-    expect(rechazada.cuerpo.error).toMatchObject({ codigo: 'nota_anterior_a_una_mejora' });
+    expect(rechazada.cuerpo.error).toMatchObject({
+      codigo: 'nota_anterior_a_una_mejora',
+      mensaje:
+        'El activo tiene una mejora del 12/04/2026. Aplique la nota de crédito al activo con esa fecha o una ' +
+        'posterior. La fecha del documento no cambia.',
+    });
     exigir(await anular(e, mejora.cuerpo.id, '2026-04-13'));
     const partidas = await partidasDeLaMejora(e, mejora.cuerpo.id);
     expect(partidas.filter((linea) => linea.cuenta === 'Otros ingresos')).toEqual([]);
@@ -177,6 +183,22 @@ describe('con abril cerrado', () => {
       { fecha: '2026-05-05', cuenta: 'Depreciación acumulada', monto: -250_000 },
       { fecha: '2026-05-05', cuenta: 'Otros ingresos', monto: 250_000 },
     ]);
+  });
+});
+
+describe('una nota anulada después del corte, con abril abierto', () => {
+  it('la cuadratura coincide antes y desde el día de la anulación', async () => {
+    const sola = await empresaConNotas(entorno, { usuario: 'notaanuladaluego' });
+    const activo = await activoFacturado(sola, '2026-01-01');
+    await enElDia('2026-04-01', () => cerrarMeses(sola, '2026-01-01', '2026-02-01', '2026-03-01'));
+    const nota = await notaGuardada(sola, activo, NOTA);
+
+    exigir(await anular(sola, nota.id, '2026-05-05'));
+
+    expect(await diferencias(sola, '2026-05-04')).toEqual([]);
+    expect(await saldosDeLaClase(sola, '2026-05-04')).toEqual({ costo: 50_000, acumulada: 50_000 });
+    expect(await diferencias(sola, '2026-05-05')).toEqual([]);
+    expect(await saldosDeLaClase(sola, '2026-05-05')).toEqual({ costo: 1_200_000, acumulada: 300_000 });
   });
 });
 
