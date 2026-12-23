@@ -191,7 +191,7 @@ describe('en cadena X → Y → Z', () => {
     expect((await saldos())[1]).toBe(antes[1]);
   });
 
-  it('sin nada que devolverle a Y (X ya estaba cerrado), a Y no se le quita nada', async () => {
+  it('con X cerrado, a Y le vuelve su parte y Z conserva la que ya había recibido', async () => {
     const { cicloId: x, y, z, articuloId } = await enCadena();
     await e.cerrar(x);
     await e.cerrar(y);
@@ -199,8 +199,8 @@ describe('en cadena X → Y → Z', () => {
 
     await e.reabrir(y);
 
-    expect(await centavosDe(y, z)).toEqual([250, 375]);
-    expect(await e.ajustesDe(y)).toEqual([]);
+    expect(await centavosDe(y, z)).toEqual([375, 375]);
+    expect(await e.ajustesDe(y)).toEqual([{ tratamiento: 'desde_variacion', monto: '2.50', compensa: false }]);
     expect(await e.ajustesDe(z)).toEqual([{ tratamiento: 'desde_variacion', monto: '1.25', compensa: false }]);
   });
 });

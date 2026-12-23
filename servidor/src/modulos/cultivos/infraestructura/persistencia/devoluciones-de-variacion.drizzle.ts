@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { eq, sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -17,6 +17,7 @@ type FilaPendiente = {
   clase: PendienteDeVariacion['clase'];
   ajuste_id: string | null;
   recalculo_id: string | null;
+  division_id: string | null;
   fecha: string;
 };
 
@@ -28,8 +29,11 @@ const COLUMNAS_DE_AJUSTE = sql.raw(
    cultivo_nuevo_id, clase_nueva, destino_nuevo_id, articulo_id`,
 );
 
-const aPendiente = ({ clase, ajuste_id, recalculo_id, fecha }: FilaPendiente): PendienteDeVariacion =>
-  clase === 'recalculo_propio' ? { clase, recalculoId: recalculo_id!, fecha } : { clase, ajusteId: ajuste_id!, fecha };
+function aPendiente({ clase, ajuste_id, recalculo_id, division_id, fecha }: FilaPendiente): PendienteDeVariacion {
+  if (clase === 'ajuste_de_division') return { clase, ajusteId: ajuste_id!, fecha };
+  if (clase === 'recalculo_propio') return { clase, recalculoId: recalculo_id!, fecha };
+  return { clase, divisionId: division_id!, recalculoId: recalculo_id!, fecha };
+}
 
 const aDevuelto = (fila: FilaDevuelta): AjusteDevuelto => ({ ...aAjuste(fila), articuloId: fila.articulo_id });
 
@@ -57,7 +61,7 @@ async function recalculoDevuelto(id: string): Promise<RecalculoDevuelto> {
 export class DevolucionesDeVariacionDrizzle implements DevolucionesDeVariacion {
   async pendientesDe(cicloId: string): Promise<PendienteDeVariacion[]> {
     const resultado = await transaccionEnCurso().execute<FilaPendiente>(
-      sql`select clase, ajuste_id, recalculo_id, fecha::text as fecha
+      sql`select clase, ajuste_id, recalculo_id, division_id, fecha::text as fecha
             from cultivos.variacion_pendiente_del_ciclo(${cicloId}::uuid)`,
     );
     return resultado.rows.map(aPendiente);
@@ -65,13 +69,17 @@ export class DevolucionesDeVariacionDrizzle implements DevolucionesDeVariacion {
 
   devolver(pendiente: PendienteDeVariacion, fecha: string): Promise<Devolucion> {
     if (pendiente.clase === 'recalculo_propio') return this.devolverRecalculo(pendiente.recalculoId, fecha);
-    return this.devolverAjuste(pendiente.ajusteId, fecha);
+    if (pendiente.clase === 'ajuste_de_division')
+      return this.ajustesDe(sql`cultivos.devolver_ajuste_de_variacion(${pendiente.ajusteId}::uuid, ${fecha}::date)`);
+    const { divisionId, recalculoId } = pendiente;
+    return this.ajustesDe(
+      sql`cultivos.devolver_parte_del_origen_cerrado(${divisionId}::uuid, ${recalculoId}::uuid, ${fecha}::date)`,
+    );
   }
 
-  private async devolverAjuste(ajusteId: string, fecha: string): Promise<Devolucion> {
+  private async ajustesDe(llamada: SQL): Promise<Devolucion> {
     const resultado = await transaccionEnCurso().execute<FilaDevuelta>(
-      sql`select ${COLUMNAS_DE_AJUSTE}
-            from cultivos.devolver_ajuste_de_variacion(${ajusteId}::uuid, ${fecha}::date)`,
+      sql`select ${COLUMNAS_DE_AJUSTE} from ${llamada}`,
     );
     return { recalculo: null, ajustes: resultado.rows.map(aDevuelto) };
   }

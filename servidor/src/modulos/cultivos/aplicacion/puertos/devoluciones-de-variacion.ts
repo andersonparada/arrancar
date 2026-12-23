@@ -3,7 +3,9 @@ import type { AjusteAVariacion } from './aplicaciones.js';
 /** Algo que está en variación y que la reapertura de un ciclo devuelve. La fecha es la suya (o la de su división). */
 export type PendienteDeVariacion =
   | { clase: 'ajuste_de_division'; ajusteId: string; fecha: string }
-  | { clase: 'recalculo_propio'; recalculoId: string; fecha: string };
+  | { clase: 'recalculo_propio'; recalculoId: string; fecha: string }
+  /** La parte de un recálculo cuyo ciclo de origen sigue cerrado. */
+  | { clase: 'parte_del_origen'; divisionId: string; recalculoId: string; fecha: string };
 
 /** Un ajuste que la devolución creó, con el insumo cuyo recálculo lo causó. */
 export interface AjusteDevuelto extends AjusteAVariacion {

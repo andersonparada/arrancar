@@ -120,11 +120,15 @@ describe('costo tardío después de reabrir un ciclo con lo recibido desde varia
     await e.cerrar(c.y);
     await comprar(c.articuloId, '400.00');
     await e.reabrir(c.y);
-    expect(await centavosDe(c.y, z)).toEqual([250, 375]);
+    // X sigue cerrado: a Y le vuelve de variación su parte y Z conserva la que ya había recibido.
+    expect(await centavosDe(c.y, z)).toEqual([375, 375]);
 
     await e.aplicar(c.y, semillaId, '2026-07-15');
 
-    expect(await centavosDe(c.y, z)).toEqual([1250, 1375]);
+    expect(await centavosDe(c.y, z)).toEqual([1375, 1375]);
+    await e.reabrir(c.cicloId);
+    expect(await variacionDelAuxiliar([c.cicloId, c.y, z])).toBe(0);
+    expect((await centavosDe(c.cicloId, c.y, z)).reduce((suma, valor) => suma + valor, 0)).toBe(5000);
   });
 });
 

@@ -38,16 +38,27 @@ describe('funciones del recálculo de insumos', () => {
               has_function_privilege('public', f, 'EXECUTE') as publico
        from unnest(array['cultivos.recalculos_por_registrar(uuid[], uuid[])',
                          'cultivos.registrar_recalculo_de_insumo(uuid, uuid, uuid, date)',
-                         'cultivos.ajustes_de_recalculos(uuid[])']) as f`,
+                         'cultivos.ajustes_de_recalculos(uuid[])',
+                         'cultivos.variacion_pendiente_del_ciclo(uuid)',
+                         'cultivos.devolver_recalculo_de_variacion(uuid, date)',
+                         'cultivos.devolver_parte_del_origen_cerrado(uuid, uuid, date)']) as f`,
     );
 
-    expect(rows).toHaveLength(3);
+    expect(rows).toHaveLength(6);
     for (const fila of rows) expect(fila, fila.firma).toMatchObject({ app: true, publico: false });
   });
 
-  it('la que calcula el monto es interna', async () => {
+  it.each([
+    'diferencia_por_registrar(uuid, uuid)',
+    'partes_por_division(uuid, date, bigint[])',
+    'regularizar_divisiones(uuid, date, date, uuid, uuid, uuid[], bigint[])',
+    'detalle_de_ajustes(uuid[])',
+    'recalculos_sobre_la_cadena(uuid)',
+    'parte_de_la_division(uuid, uuid)',
+  ])('%s es interna', async (firma) => {
     const { rows } = await conexion.query<{ ok: boolean }>(
-      `select has_function_privilege('arrancar_app', 'cultivos.diferencia_por_registrar(uuid, uuid)', 'EXECUTE') as ok`,
+      `select has_function_privilege('arrancar_app', $1, 'EXECUTE') as ok`,
+      [`cultivos.${firma}`],
     );
 
     expect(rows[0]!.ok).toBe(false);
