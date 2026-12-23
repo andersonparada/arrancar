@@ -48,7 +48,12 @@ function usarMotivo(entradas: EntradasDelCobro, eleccion: () => EleccionDeCondic
     if (!motivo.value) return 'Elija el motivo por el que esta venta es de control.';
     return motivo.value === 'otro' && !motivoTexto.value.trim() ? 'Escriba el detalle del motivo.' : null;
   }
-  return { motivo, motivoTexto, problema };
+  /** Al reabrir la ventana nada cambia y el `watch` no corre: el motivo del pedido se vuelve a proponer aquí. */
+  function reiniciar(esPedido: boolean): void {
+    motivo.value = entradas.motivoPedido() && esPedido ? 'pedido_sin_entrega' : null;
+    motivoTexto.value = '';
+  }
+  return { motivo, motivoTexto, problema, reiniciar };
 }
 
 /** Las filas vuelven a su punto de partida cuando cambia la condición: el total si es de contado, vacía si es parcial. */
@@ -105,8 +110,7 @@ function empezarAlAbrir(
       esPedido: entradas.esPedido.value,
     };
     anticipo.value = anticipoVacio();
-    motivo.motivo.value = null;
-    motivo.motivoTexto.value = '';
+    motivo.reiniciar(entradas.esPedido.value);
     cliente.elegir(null);
     filas.reiniciar(entradas.total());
   });

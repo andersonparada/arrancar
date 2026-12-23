@@ -5,6 +5,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import VentanaDeAutorizacion from '../componentes/VentanaDeAutorizacion.vue';
+import EnlaceALaVenta from '../componentes/ventas/EnlaceALaVenta.vue';
 import FormularioDeEntrega from '../componentes/ventas/FormularioDeEntrega.vue';
 import { usarEntrega } from '../composables/ventas/usar-entrega';
 import { VENTANAS_DE_PEDIDOS as textos } from '../textos-de-pedidos';
@@ -24,6 +25,11 @@ const volver = { texto: textos.titulo, ruta: { name: 'cuentas-por-cobrar.pedidos
       :descripcion="entrega.venta.nombreDelCliente"
       :volver="volver"
     />
+    <EnlaceALaVenta :venta-id="entrega.venta.id" />
+    <div v-if="entrega.carga.datos.avisoDeLotes" role="alert" class="space-y-2 text-sm text-red-700 dark:text-red-400">
+      <p>{{ entrega.carga.datos.avisoDeLotes }}</p>
+      <BotonBase variante="secundario" pequeno @click="entrega.carga.cargar()">Reintentar</BotonBase>
+    </div>
     <p v-if="!entrega.puedeEntregarse" role="status" class="text-sm">Este pedido ya no está por entregar.</p>
     <form v-else class="space-y-4" novalidate @submit.prevent="!entrega.problema && entrega.entregar()">
       <FormularioDeEntrega
