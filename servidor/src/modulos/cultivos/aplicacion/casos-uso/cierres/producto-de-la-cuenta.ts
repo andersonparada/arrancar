@@ -18,7 +18,6 @@ import type { DevengoDeRenta, ProductoDelCultivo, RentasDelCiclo } from '../../p
 
 export interface EntradaDelProducto {
   contrato: ContratoDeRenta;
-  contratos: readonly ContratoDeRenta[];
   parcelas: readonly ParcelaDeCiclo[];
   destinoId: string | null;
   delCultivo: readonly ProductoDelCultivo[];
@@ -37,9 +36,9 @@ export interface ProductoDeLaCuenta {
 }
 
 /** Los artículos cosechados para el contrato (en sus parcelas y en su vigencia), con el papel con que se cosecharon. */
-function cosechadosPara({ contrato, contratos, parcelas, cosechas }: EntradaDelProducto): Map<string, PapelDeProducto> {
+function cosechadosPara({ contrato, parcelas, cosechas }: EntradaDelProducto): Map<string, PapelDeProducto> {
   const conCosecha = [...cosechas].filter(([, { dias }]) => {
-    const { total } = cosechadoDelContrato(contrato, { contratos, cosechas: dias, parcelas });
+    const { total } = cosechadoDelContrato(contrato, { cosechas: dias, parcelas });
     return total !== null && cantidadEnDiezmilesimas(total) > 0n;
   });
   return new Map(conCosecha.map(([articuloId, { papel }]) => [articuloId, papel]));

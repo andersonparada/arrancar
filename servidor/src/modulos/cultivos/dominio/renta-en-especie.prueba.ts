@@ -84,12 +84,21 @@ const contrato = (cambios: Partial<ContratoDeRenta> = {}): ContratoDeRenta => ({
   fechaDeTerminacion: null,
   contraparte: 'Juan Pérez',
   parcelaIds: ['p1'],
+  cubiertas: [],
+  divisiones: [],
   ...cambios,
 });
 
 const destino = { localidadId: 'loc', parcelasDelCiclo: ['p1', 'p2'] };
 
 describe('exigirContratoDeRenta', () => {
+  it('acepta un ciclo sembrado en una división de la parcela del contrato', () => {
+    const division = { parcelaId: 'p2', madreId: 'p9', activa: true, superficieUtilM2: null };
+    const delTerreno = contrato({ parcelaIds: ['p9'], divisiones: [{ ...division, madreSuperficieUtilM2: null }] });
+
+    expect(() => exigirContratoDeRenta(delTerreno, { mes: '2026-05-01', destino })).not.toThrow();
+  });
+
   it('acepta un contrato recibido en especie, vigente ese mes, sobre una parcela del ciclo', () => {
     expect(() => exigirContratoDeRenta(contrato(), { mes: '2026-05-01', destino })).not.toThrow();
     expect(() =>

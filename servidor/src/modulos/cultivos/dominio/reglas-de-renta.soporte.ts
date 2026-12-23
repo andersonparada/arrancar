@@ -13,30 +13,40 @@ export const politica = (cambios: Partial<PoliticaDeRenta> = {}): PoliticaDeRent
   ...cambios,
 });
 
-export const contrato = (cambios: Partial<ContratoDeRenta> = {}): ContratoDeRenta => ({
-  contratoId: 'c1',
-  numero: 1,
-  localidadId: 'loc',
-  lado: 'recibido',
-  contraparteTerceroId: 'tercero-arrendador',
-  clase: 'arrendamiento',
-  estado: 'vigente',
-  formaDeRenta: 'especie_cantidad',
-  periodicidad: 'por_cosecha',
-  producto: 'maíz',
-  unidadDeEspecie: 'quintal',
-  articuloId: null,
-  unidadDeEspecieId: null,
-  cantidadPorPeriodo: '100',
-  porcentajeDeCosecha: null,
-  fechaDeInicio: '2026-01-01',
-  fechaDeFin: null,
-  prorrogaAutomatica: false,
-  fechaDeTerminacion: null,
-  contraparte: 'Juan Pérez',
-  parcelaIds: ['p1', 'p2'],
-  ...cambios,
+/** Sin contratos que se le crucen, un contrato manda en sus parcelas desde su inicio, también después de vencido. */
+const conSusParcelas = (datos: Omit<ContratoDeRenta, 'cubiertas'>): ContratoDeRenta => ({
+  ...datos,
+  cubiertas: datos.parcelaIds.map((parcelaId) => ({ parcelaId, desde: datos.fechaDeInicio, hasta: null })),
 });
+
+export const contrato = ({ cubiertas, ...cambios }: Partial<ContratoDeRenta> = {}): ContratoDeRenta => {
+  const armado = conSusParcelas({
+    contratoId: 'c1',
+    numero: 1,
+    localidadId: 'loc',
+    lado: 'recibido',
+    contraparteTerceroId: 'tercero-arrendador',
+    clase: 'arrendamiento',
+    estado: 'vigente',
+    formaDeRenta: 'especie_cantidad',
+    periodicidad: 'por_cosecha',
+    producto: 'maíz',
+    unidadDeEspecie: 'quintal',
+    articuloId: null,
+    unidadDeEspecieId: null,
+    cantidadPorPeriodo: '100',
+    porcentajeDeCosecha: null,
+    fechaDeInicio: '2026-01-01',
+    fechaDeFin: null,
+    prorrogaAutomatica: false,
+    fechaDeTerminacion: null,
+    contraparte: 'Juan Pérez',
+    parcelaIds: ['p1', 'p2'],
+    divisiones: [],
+    ...cambios,
+  });
+  return cubiertas ? { ...armado, cubiertas } : armado;
+};
 
 export const ciclo = (cambios: Partial<CicloDeRenta> = {}): CicloDeRenta => ({
   cicloId: 'ciclo-a',

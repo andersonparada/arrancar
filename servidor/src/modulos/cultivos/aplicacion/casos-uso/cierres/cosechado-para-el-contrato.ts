@@ -10,7 +10,6 @@ import { fechaLegible } from './resumen-de-renta-del-contrato.js';
 interface Entrada {
   fecha: string;
   contrato: ContratoDeRenta;
-  contratos: readonly ContratoDeRenta[];
   cosechas: readonly CosechaDelDia[];
   parcelas: readonly ParcelaDeCiclo[];
 }
@@ -22,7 +21,7 @@ const avisoRepartida = (contrato: ContratoDeRenta): AvisoDeCierre => ({
 
 /** La cosecha se anota al ciclo entero: con varias parcelas, al contrato le toca la parte de las suyas. */
 const repartidaEntreParcelas = (parcelas: readonly ParcelaDeCiclo[], contrato: ContratoDeRenta): boolean =>
-  parcelas.length > 1 && parcelas.some((parcela) => contrato.parcelaIds.includes(parcela.parcelaId));
+  parcelas.length > 1 && parcelas.some(({ parcelaId }) => contrato.cubiertas.some((c) => c.parcelaId === parcelaId));
 
 /** Lo cosechado de un producto que cuenta para un contrato, con lo que hay que avisar de ese reparto. */
 export class CosechadoParaElContrato {
@@ -34,8 +33,8 @@ export class CosechadoParaElContrato {
    * todo contrato de una parcela se avisa.
    */
   async de(operador: Operador, entrada: Entrada): Promise<{ cosechado: string | null; avisos: AvisoDeCierre[] }> {
-    const { contrato, contratos, cosechas, parcelas, fecha } = entrada;
-    const { total, fuera } = cosechadoDelContrato(contrato, { contratos, cosechas, parcelas });
+    const { contrato, cosechas, parcelas, fecha } = entrada;
+    const { total, fuera } = cosechadoDelContrato(contrato, { cosechas, parcelas });
     const avisos = await this.avisosDeFuera(operador, { fuera, fecha });
     if (total !== null && repartidaEntreParcelas(parcelas, contrato)) avisos.push(avisoRepartida(contrato));
     return { cosechado: total, avisos };

@@ -8026,3 +8026,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   migraciones ni permisos. Detalle en `docs/modulos/diseno-centros-de-costo.md`, «CC-2, decisiones al programarlo».
 - **2026-12-23, Cultivos CC-2, correcciones de la revisión.** Cuenta la mayor ocupación simultánea (no la suma de siembras en relevo) y la
   suma de divisiones admite el redondeo de las medidas (una centésima de m² por parte).
+- **2026-12-23, Parcelas PA-DIVa: el contrato de un terreno cubre sus divisiones.** Manda el contrato más cercano que rija ese día, también
+  en las divisiones creadas después; lo leen la renta en especie, sus avisos, los cambios de parcelas y de contrato y el cierre de la siembra.
+  La ficha del contrato ya trae las divisiones que cubre y los avisos. Sin divisiones no cambia nada; sin migraciones ni permisos. Falta
+  PA-DIVb (pantallas). Detalle en `docs/modulos/diseno-centros-de-costo.md`, «PA-DIVa, decisiones al programarlo».

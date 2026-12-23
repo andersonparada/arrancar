@@ -51,7 +51,7 @@ export class ContratosDelCierre {
     const deLasParcelas = await contratos.enEspecieDeParcelas(operador, { parcelaIds, fecha: desde, hasta });
     const conocidos = new Set(deLasParcelas.map((contrato) => contrato.contratoId));
     const conDevengos = (await rentas.contratosConDevengos(ciclo.id.valor)).filter((id) => !conocidos.has(id));
-    const demas = await Promise.all(conDevengos.map((id) => contratos.obtener(operador, id)));
+    const demas = await Promise.all(conDevengos.map((id) => contratos.obtener(operador, id, parcelaIds)));
     return [...deLasParcelas, ...demas];
   }
 }

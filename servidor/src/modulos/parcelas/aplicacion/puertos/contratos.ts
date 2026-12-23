@@ -30,6 +30,8 @@ export interface ConsultasContratos {
   listar(filtros: FiltrosDeContratos): Promise<ContratoDto[]>;
   /** @throws RecursoNoEncontrado si no existe o el operador no lo ve. */
   obtener(contratoId: string): Promise<ContratoDto>;
+  /** Los contratos recibidos y no anulados que incluyen alguna de esas parcelas; los más recientes primero. */
+  recibidosSobre(parcelaIds: readonly string[]): Promise<ContratoDto[]>;
   /**
    * Otros contratos recibidos y vigentes sobre esas parcelas cuyas fechas se traslapan con las dadas (`fin` nulo es
    * indefinido).
