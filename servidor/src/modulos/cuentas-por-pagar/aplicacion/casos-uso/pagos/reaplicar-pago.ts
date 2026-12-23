@@ -20,6 +20,7 @@ import { bloquear } from '../acciones/dependencias-de-acciones.js';
 import { AnuladorDelPago, RECURSO_DE_PAGOS } from './anulador-del-pago.js';
 import { pagoVigenteBloqueado } from './anular-pago.js';
 import { aplicacionDelEvento } from './armado-del-pago.js';
+import { exigirFechaDesdeElInicio } from './comunes-del-registro.js';
 import type { LineaConRetencion } from './avisos-del-pago.js';
 import type { DependenciasDeCambiarPagos, LineaRevisada } from './dependencias-de-pagos.js';
 import { DesgloseDelPago } from './desglose-del-pago.js';
@@ -40,6 +41,20 @@ const totalesDelPago = ({ lineas }: PagoConLineas) => ({
   montoPagadoCentavos: lineas.reduce((suma, { montoPagadoCentavos }) => suma + montoPagadoCentavos, 0),
   montoEnQuetzalesCentavos: lineas.reduce((suma, { montoEnQuetzalesCentavos }) => suma + montoEnQuetzalesCentavos, 0),
 });
+
+/** Lo que los cargos nuevos deben cumplir: la misma suma, la moneda, la cuenta de apertura y la fecha de inicio. */
+function exigirCargosNuevos(pago: PagoConLineas, previas: LineaRevisada[], fechaDeInicio: string | null): void {
+  exigirElMismoMonto(pago, previas);
+  exigirMonedaDeLaReaplicacion(
+    pago.conversion.monedaDeLosCargos,
+    previas.map(({ fila }) => fila.documento.moneda),
+  );
+  exigirSoloSaldosInicialesEnLaApertura(
+    pago,
+    previas.map(({ fila }) => fila.documento.origen),
+  );
+  exigirFechaDesdeElInicio(pago.fecha, previas, fechaDeInicio);
+}
 
 interface Reaplicacion {
   pagoId: string;
@@ -73,7 +88,7 @@ export class ReaplicarPago {
   /**
    * @throws MotivoInvalido, RecursoNoEncontrado, PagoYaAnulado, PagoSinDocumentos, DemasiadosDocumentosEnPago,
    * MontoDePagoInvalido, CargoRepetido, CargoNoDisponible, DocumentoFueraDeLaContrasena, DocumentoSinAutorizar,
-   * PagoMayorQueElSaldo, ReaplicacionConOtroMonto, SoloSaldosIniciales, MonedaDistintaEnLaReaplicacion.
+   * PagoMayorQueElSaldo, ReaplicacionConOtroMonto, FechaInvalidaDelPago, SoloSaldosIniciales, MonedaDistintaEnLaReaplicacion.
    */
   async ejecutar(operador: Operador, pedido: PeticionParaReaplicar): Promise<PagoDto> {
     const motivo = motivoValido(pedido.motivo);
@@ -88,20 +103,12 @@ export class ReaplicarPago {
 
   private async reaplicar(operador: Operador, pedido: Reaplicacion) {
     const { pagos, cargaInicial, reglasParaReaplicar, reloj } = this.dependencias;
-    await cargaInicial.obtener(operador);
+    const { fechaDeInicio } = await cargaInicial.obtener(operador);
     const { pago, nota } = await this.bloquear(pedido);
     await this.anulador.revisar(pago, reglasParaReaplicar);
     const antes = await this.lector.leer(operador, pago);
     const previas = await this.revisor.revisar(pago.proveedorId, pedido.lineas, await this.devueltos(pago));
-    exigirElMismoMonto(pago, previas);
-    exigirMonedaDeLaReaplicacion(
-      pago.conversion.monedaDeLosCargos,
-      previas.map(({ fila }) => fila.documento.moneda),
-    );
-    exigirSoloSaldosInicialesEnLaApertura(
-      pago,
-      previas.map(({ fila }) => fila.documento.origen),
-    );
+    exigirCargosNuevos(pago, previas, fechaDeInicio);
     const hoy = await reloj.hoy(operador);
     const ajustes = await this.anulador.anularDiferencias(operador, pago, { motivo: pedido.motivo, fecha: hoy });
     const despues = await this.guardarLineas(pago, previas);

@@ -669,7 +669,9 @@ anularlo, se cambia **a qué cargos** cubre. `ReaplicarPago` (`pagos.reaplicar`)
    de después (en orden de id).
 2. `REGLAS_PARA_REAPLICAR_PAGO`. Mismo proveedor (la llave lo exige) y cargos en **cualquier contraseña vigente** de ese
    proveedor (M2; antes «misma contraseña»), autorizados, de clase cargo; cada monto `> 0` y `<=` su saldo **sin contar este pago**; Σ montos =
-   `pagos.monto` (`ReaplicacionConOtroMonto`: el dinero no cambia). En la cuenta de apertura, solo saldos iniciales.
+   `pagos.monto` (`ReaplicacionConOtroMonto`: el dinero no cambia). En la cuenta de apertura, solo saldos iniciales. Si algún
+   cargo nuevo es saldo inicial, la fecha del pago no puede ser anterior a la de inicio (CP-FI, 2026-12-23;
+   `fecha_de_pago_invalida`).
 3. Anula los ajustes de diferencia del pago (vuelven a ofrecerse, §5.4); borra sus líneas y crea las nuevas con la
    retención recalculada (§5.1.6; el único parcial la sigue cuidando). `fecha`, `numero`, `forma` y movimiento no cambian.
 4. Cheque o nota de débito: si cambia la suma de activo fijo, `bancos.fijar_desglose_de_conceptos` sobre su movimiento

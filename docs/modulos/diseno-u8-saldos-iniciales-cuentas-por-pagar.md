@@ -331,6 +331,45 @@ Cuentas por pagar lo escucha y rechaza si algún saldo inicial quedaría con `fe
 (`SaldosInicialesPosterioresALaFecha`, con cuántos son); el error corta la transacción y la fecha no cambia. Bancos
 podrá escuchar el mismo aviso. Mover la fecha **hacia atrás** con saldos anteriores a la fecha nueva pasa sin más.
 
+**CP-FI: ningún saldo inicial queda movido antes de la fecha de inicio (2026-12-23).** Además de lo anterior, el cambio
+se rechaza (`movimiento_anterior_al_nuevo_inicio`) si al nuevo corte (el día anterior a la fecha nueva) algún saldo
+inicial ya no vale lo que se cargó. No se configura: protege el balance de apertura. Lo del propio día de la fecha nueva
+pasa. «Vigente al corte» es la regla de los reportes a una fecha (`saldos-al-corte.sql.ts`): lo anulado después del
+corte cuenta, porque a esa fecha valía; lo anulado en o antes, no. La consulta es
+`infraestructura/persistencia/movimientos-antes-del-inicio.sql.ts`. Sirve para el cargo y para la nota iniciales.
+
+| Tabla del módulo | ¿Cuenta? | Fecha y motivo |
+|---|---|---|
+| `pagos` con `aplicaciones_de_pagos` (cheque, nota de débito, nota ligada, efectivo, cuenta de apertura, cheque de apertura y tarjeta) | Sí, sobre un cargo inicial | La de efecto del pago (un cheque cobrado antes rebaja desde el fin del mes conciliado). Un cheque posfechado entregado antes pero con efecto desde la fecha nueva está comprometido, no rebaja |
+| `aplicaciones_de_notas` (automáticas, manuales y de contraseña) | Sí, si es inicial el cargo o la nota | La de la aplicación. No se anulan: quitarlas las borra |
+| `ajustes_de_saldo` (ajuste de una nota y diferencia saldada de un cargo) | Sí | La del ajuste; anulado, por el día de la anulación |
+| `aplicaciones_de_reintegros` con `reintegros` | Sí, contra una nota inicial | La del reintegro; anulado, por su fecha contable de anulación |
+| `retiros_de_efectivo` | No | El retiro no rebaja ninguna deuda; lo hace el pago en efectivo, que ya cuenta |
+| `contrasenas`, `contrasena_documentos` | No | Solo agrupan; lo que sus notas rebajan está en las aplicaciones |
+| `cheques_de_apertura_anulados` | No | La decisión no mueve un saldo inicial: «reconocer» crea otro cargo, de origen propio; el pago que ligó el cheque ya sale en `pagos` (anulado, con su fecha) |
+| `condiciones_de_proveedor`, avisos de pago | No | No tienen montos de deuda |
+| `documentos` (el propio saldo inicial) | No | No se anula (`EsUnSaldoInicial`); corregirlo o eliminarlo cambia lo cargado, y solo sin movimientos. Sus retenciones por practicar no cambian el saldo |
+
+Decisiones de CP-FI:
+
+- La fecha del mensaje es la del primer movimiento **que rigió algún día** (también uno anulado antes del nuevo corte,
+  si hay otro que impide el cambio): así «esa o una anterior» siempre se puede elegir.
+- No hay dinero a favor sin documento en Cuentas por pagar (todo pago es la suma de sus cargos), así que no hace falta
+  la cuarta consulta que tiene Ventas y cobros.
+- Pagar, ligar una nota, el efectivo, la cuenta de apertura, aplicar una nota, el reparto de una contraseña, el
+  reintegro y ajustar ya rechazaban una fecha anterior al inicio. **Faltaba en reaplicar** (un pago de un documento del
+  Libro anterior al inicio se podía pasar a un saldo inicial): ahora responde `fecha_de_pago_invalida`. El cheque de
+  apertura dependía de que Bancos solo admita posfechados posteriores al corte; ahora lo comprueba también.
+
+Pendiente de CP-FI:
+
+- Una cuenta de apertura, una nota ligada, un pago en efectivo o un ajuste **anulados** quedan con la fecha del día de la
+  anulación. Por la regla de «vigente al corte», siguen impidiendo mover la fecha de inicio hacia adelante aunque se
+  hayan anulado por error. Se puede elegir la fecha que dice el mensaje o una anterior. Si estorba en la práctica, lo
+  decide `representante-del-usuario`.
+- En Ventas y cobros la fecha del mensaje es la del primer movimiento vigente al corte: con anulaciones intermedias,
+  elegirla puede volver a rechazarse con una fecha anterior. Se arregla igual que aquí en un paso suyo.
+
 ## 6. Permisos, auditoría y errores
 
 ### 6.1 Permisos (`modulo.ts`, PLAN §3.5)
@@ -373,6 +412,7 @@ Cambiar la fecha de inicio, cerrar y reabrir la carga se auditan en Empresas, co
 | `SaldoInicialConMovimientos` | `ReglaDeNegocioInfringida` | `saldo_inicial_con_movimientos` | «El saldo inicial … ya tiene notas aplicadas (o está en una contraseña, o tiene pagos): no se corrige ni se elimina.» |
 | `EsUnSaldoInicial` | `ReglaDeNegocioInfringida` | `es_un_saldo_inicial` | «El documento … es un saldo inicial: no se anula; corríjalo o elimínelo en Administración → Saldos iniciales mientras la carga inicial esté abierta.» |
 | `SaldosInicialesPosterioresALaFecha` | `ReglaDeNegocioInfringida` | `saldos_iniciales_posteriores_a_la_fecha` | «Hay N saldos iniciales de Cuentas por pagar emitidos desde esa fecha: corríjalos o elimínelos antes de cambiar la fecha de inicio.» |
+| `MovimientoAnteriorAlNuevoInicio` | `ReglaDeNegocioInfringida` | `movimiento_anterior_al_nuevo_inicio` | «Cuentas por pagar tiene movimientos de saldos iniciales desde el dd/mm/aaaa: elija esa fecha o una anterior como fecha de inicio.» |
 
 Un saldo inicial que no existe (o es un documento del libro, por la ruta de saldos) responde `RecursoNoEncontrado`.
 
