@@ -7947,3 +7947,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Contabilidad escuche sus eventos. Detalle en `docs/modulos/diseno-ventas-y-caja.md`, «CXC-8: decisiones».
 - **2026-12-23, CXC-8c (Ventas y cobros), pantallas.** Lista y ficha de castigos, castigar desde el estado de cuenta y la ficha del
   documento, recuperación, anulación y archivo del respaldo. Detalle en `docs/modulos/diseno-ventas-y-caja.md`, «CXC-8c: pantallas».
+- **2026-12-23, CXC-8 y CXC-8c: correcciones de la revisión.** La fecha de un castigo o una recuperación cuenta desde que
+  el monto cabe en todos los cortes; el régimen de ISR distingue «no aplica» de «sin registrar»; montos parciales en
+  pantalla. Sin migración. Nace ARC-1 (core) y CXC-3b-R se termina antes de la demo. Detalle en
+  `docs/modulos/diseno-ventas-y-caja.md`, «revisión de CXC-8 y CXC-8c».
