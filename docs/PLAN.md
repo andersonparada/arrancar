@@ -7714,3 +7714,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, CT-ORI-ec hecho (cliente).** La pestaña Mejoras de Activos fijos muestra el exceso sobre el valor en libros, avisa al
   anular una nota de crédito y trae la ayuda de C-1 a C-4 y C-6; se agregó la prueba del texto del exceso en el reporte de movimientos.
   Falta probarlo en el navegador. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-ec hecho».
+- **2026-12-22, PL-CU y PL-CUc (cuadrillas): diseño de datos.** Tres tablas (cuadrillas, jornadas y asistentes) y una columna en las
+  novedades: se anota la jornada, se reparte entre personas con nombre (con alta rápida) y cada una cobra en su recibo. La planilla no se
+  aprueba con jornadas sin repartir, salvo que la empresa lo configure. Sirve a cualquier rubro. Trae el SQL ya comprobado en una base
+  temporal y el orden en diez commits; siete preguntas con recomendación, que no detienen el primero. Detalle en
+  `docs/modulos/diseno-planilla.md`, §39.
