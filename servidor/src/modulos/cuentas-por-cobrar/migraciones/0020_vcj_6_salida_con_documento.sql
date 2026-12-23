@@ -1,0 +1,1 @@
+ALTER TABLE "cuentas_por_cobrar"."lineas_de_venta" ADD CONSTRAINT "lineas_de_venta_salida_con_documento" CHECK ("cuentas_por_cobrar"."lineas_de_venta"."estado_de_descarga" not in ('hecha', 'revertida') or "cuentas_por_cobrar"."lineas_de_venta"."documento_de_inventario_id" is not null);

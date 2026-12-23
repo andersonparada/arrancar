@@ -4,12 +4,11 @@ import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
 import type { Caja } from '../../../dominio/caja.js';
 import { exigirPagosDeEntrega } from '../../../dominio/condicion-de-venta.js';
+import { lineasConDescarga } from '../../../dominio/descarga-de-venta.js';
 import { CreditoNoDisponible, PedidoNoEntregable } from '../../../dominio/errores-de-credito.js';
 import { RequiereInventarios } from '../../../dominio/errores-de-descarga.js';
-import { TurnoNoAbierto, VentaInvalida } from '../../../dominio/errores-de-ventas.js';
-import { motivoDeControl, type MotivoDeControlPedido } from '../../../dominio/motivo-y-fecha-de-venta.js';
+import { TurnoNoAbierto } from '../../../dominio/errores-de-ventas.js';
 import { revisarCadaPago, sumaDePagos, type PagoCalculado } from '../../../dominio/pagos-de-venta.js';
-import { lineasConDescarga } from '../../../dominio/descarga-de-venta.js';
 import type { SolicitudDeEntrega } from '../../dto/venta.dto.js';
 import type { PedidoPorEntregar, RepositorioDePedidos } from '../../puertos/puertos-de-pedidos.js';
 import type { FuncionesDeLaEmpresa } from '../../puertos/puertos-de-ventas.js';
@@ -18,44 +17,69 @@ import { cajaParaVender } from './caja-de-la-venta.js';
 import { PERMISO_DE_CREDITO } from './condiciones-de-la-venta.js';
 import type { CreditoDeVenta, CreditoRevisado } from './credito-de-venta.js';
 import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
+import { fiscalDeLaEntrega, type FiscalDeLaEntrega } from './fiscal-de-entrega.js';
+import type { ResolutorDeCobroDirecto } from './resolutor-de-cobro-directo.js';
+import type { CobroDirecto } from './venta-preparada.js';
+
+const AVISO_DE_EFECTIVO_FUERA_DEL_TURNO = 'Guarde este efectivo aparte: no es del turno.';
 
 export interface EntregaPorRevisar {
   operador: Operador;
   solicitud: SolicitudDeEntrega;
   asignaciones: AsignacionesDelUsuario;
+  fecha: string;
 }
 
 /** Un pedido revisado y listo para entregarse. */
 export interface EntregaRevisada {
   pedido: PedidoPorEntregar;
   caja: Caja;
-  /** Nulo si no se cobra nada al entregar. */
+  /** Nulo si no se cobra nada al entregar, y en la venta directa. */
   turnoId: string | null;
   pagos: PagoCalculado[];
-  motivo: MotivoDeControlPedido;
+  fiscal: FiscalDeLaEntrega;
+  /** Lo que queda fiado al entregar, en centavos. */
+  porCobrarEnCentavos: number;
   credito: CreditoRevisado;
+  /** Solo lo cobrado al entregar en la venta directa. */
+  cobroDirecto: CobroDirecto | null;
   controlaExistencias: boolean;
+  avisos: string[];
 }
 
 export type DependenciasDeEntrega = DependenciasDeVentas & { pedidos: RepositorioDePedidos };
+
+interface Cobro {
+  pedido: PedidoPorEntregar;
+  caja: Caja;
+  pagos: PagoCalculado[];
+}
 
 /** Comprueba que un pedido se pueda entregar: estado, caja, funciones, permisos, pagos, motivo y límite. */
 export class RevisorDeEntrega {
   constructor(
     private readonly dependencias: DependenciasDeEntrega,
-    private readonly credito: CreditoDeVenta,
+    private readonly resolutores: { credito: CreditoDeVenta; cobrosDirectos: ResolutorDeCobroDirecto },
   ) {}
 
   async revisar(entrada: EntregaPorRevisar): Promise<EntregaRevisada> {
     const pedido = await this.pedidoPendiente(entrada.solicitud.ventaId);
+    // Los recibos del anticipo antes que el turno: nadie los usa ni los anula mientras se entrega.
+    await this.dependencias.cartera.ventas.bloquearCobros(pedido.id);
     const caja = await cajaParaVender(this.dependencias.cajas, pedido.cajaId);
-    const funciones = await this.funciones(entrada, pedido);
     const pagos = await this.pagosDe(entrada, pedido);
-    const turnoId = pagos.length > 0 ? await this.turnoDe(caja) : null;
-    const motivo = await this.motivoDe(entrada, pedido);
-    const credito = await this.creditoDe(entrada, { pedido, cobrado: sumaDePagos(pagos) });
+    const porCobrar = porCobrarDe(pedido, sumaDePagos(pagos));
+    const funciones = await this.funciones(entrada, { pedido, porCobrar });
+    const turnoId = await this.turnoDe({ pedido, caja, pagos });
+    const fiscal = await fiscalDeLaEntrega(this.dependencias.paraVender, { ...entrada, pedido });
+    const credito = await this.creditoDe(entrada, { pedido, porCobrar });
+    const cobroDirecto = await this.cobroDirectoDe(entrada, { pedido, caja, pagos });
     const controlaExistencias = await this.controla(entrada.operador, { pedido, funciones });
-    return { pedido, caja, turnoId, pagos, motivo, credito, controlaExistencias };
+    const avisos = [...credito.avisos, ...avisosDeCaja(funciones, cobroDirecto)];
+    return {
+      ...{ pedido, caja, turnoId, pagos, fiscal, credito, cobroDirecto, controlaExistencias, avisos },
+      porCobrarEnCentavos: porCobrar,
+    };
   }
 
   private async pedidoPendiente(ventaId: string): Promise<PedidoPorEntregar> {
@@ -67,11 +91,15 @@ export class RevisorDeEntrega {
     return pedido;
   }
 
-  private async funciones({ asignaciones }: EntregaPorRevisar, pedido: PedidoPorEntregar) {
+  /** La cartera se pide si hay anticipo o queda deuda; el crédito, por lo que de verdad quede fiado. */
+  private async funciones(
+    { asignaciones }: EntregaPorRevisar,
+    { pedido, porCobrar }: { pedido: PedidoPorEntregar; porCobrar: number },
+  ) {
     const funciones = await this.dependencias.paraVender.funciones();
-    const conCartera = pedido.condicion !== 'contado' || pedido.pagadoEnCentavos > 0;
+    const conCartera = porCobrar > 0 || pedido.pagadoEnCentavos > 0;
     if (conCartera && !funciones?.cartera) throw new CreditoNoDisponible('La cartera está apagada.');
-    if (pedido.condicion !== 'contado') this.exigirCredito(funciones, asignaciones);
+    if (porCobrar > 0) this.exigirCredito(funciones, asignaciones);
     return funciones;
   }
 
@@ -95,37 +123,36 @@ export class RevisorDeEntrega {
     return pagos;
   }
 
-  /** Lo cobrado al entregar entra al turno abierto de la caja del pedido; en la directa no se guarda dinero. */
-  private async turnoDe(caja: Caja): Promise<string> {
-    if (caja.esDirecta) throw new VentaInvalida('En la venta directa no se cobra al entregar: cobre desde Cobros.');
+  /** Lo cobrado al entregar entra al turno abierto de la caja del pedido; la venta directa no tiene turno. */
+  private async turnoDe({ caja, pagos }: Cobro): Promise<string | null> {
+    if (caja.esDirecta || pagos.length === 0) return null;
     const turnoId = await this.dependencias.paraVender.turnoAbierto(caja.id.valor);
     if (!turnoId) throw new TurnoNoAbierto('La caja no tiene un turno abierto: ábralo para cobrar.');
     return turnoId;
   }
 
-  /** «Pedido sin entrega» deja de valer al entregar: se exige un motivo nuevo (CV-4). */
-  private async motivoDe(
-    { operador, solicitud }: EntregaPorRevisar,
-    pedido: PedidoPorEntregar,
-  ): Promise<MotivoDeControlPedido> {
-    const actual = { motivo: pedido.motivoDeControl, texto: pedido.motivoDeControlTexto };
-    const pedida = { motivo: solicitud.motivoDeControl, texto: solicitud.motivoDeControlTexto };
-    if (pedido.motivoDeControl !== 'pedido_sin_entrega') return actual;
-    const inscrita = await this.dependencias.paraVender.estaInscrita(operador.empresaId);
-    return motivoDeControl(pedida, { inscrita });
-  }
-
-  private creditoDe(entrada: EntregaPorRevisar, { pedido, cobrado }: { pedido: PedidoPorEntregar; cobrado: number }) {
-    const porFinanciar =
-      pedido.condicion === 'contado' ? 0 : aCentavos(pedido.total) - pedido.pagadoEnCentavos - cobrado;
-    return this.credito.revisar({
+  private creditoDe(
+    entrada: EntregaPorRevisar,
+    { pedido, porCobrar }: { pedido: PedidoPorEntregar; porCobrar: number },
+  ) {
+    return this.resolutores.credito.revisar({
       operador: entrada.operador,
       asignaciones: entrada.asignaciones,
       clienteId: pedido.clienteId ?? '',
-      porFinanciarEnCentavos: porFinanciar,
+      porFinanciarEnCentavos: porCobrar,
       cajaId: pedido.cajaId,
       referencia: pedido.id,
       autorizacionId: entrada.solicitud.autorizacionDeLimiteId,
+    });
+  }
+
+  private cobroDirectoDe({ operador, solicitud }: EntregaPorRevisar, { pedido, caja, pagos }: Cobro) {
+    if (!caja.esDirecta || pagos.length === 0) return Promise.resolve(null);
+    return this.resolutores.cobrosDirectos.resolver({
+      ...{ operador, cajaId: pedido.cajaId, referencia: pedido.id },
+      pagos: solicitud.pagos,
+      montoEnCentavos: sumaDePagos(pagos),
+      autorizacionId: solicitud.autorizacionDeCobroDirectoId ?? null,
     });
   }
 
@@ -140,3 +167,11 @@ export class RevisorDeEntrega {
     return true;
   }
 }
+
+/** Al crédito y en mixto, lo que el anticipo y lo cobrado ahora no cubren. */
+const porCobrarDe = (pedido: PedidoPorEntregar, cobrado: number): number =>
+  pedido.condicion === 'contado' ? 0 : aCentavos(pedido.total) - pedido.pagadoEnCentavos - cobrado;
+
+/** Con la caja encendida, lo que la venta directa recibe de un pedido ya tomado no entra a ningún arqueo (§24.3). */
+const avisosDeCaja = (funciones: FuncionesDeLaEmpresa | null, cobroDirecto: CobroDirecto | null): string[] =>
+  funciones?.caja && cobroDirecto ? [AVISO_DE_EFECTIVO_FUERA_DEL_TURNO] : [];

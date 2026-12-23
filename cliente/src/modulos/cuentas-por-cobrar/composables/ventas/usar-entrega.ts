@@ -1,9 +1,9 @@
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { pagosPedidos, type MedioParaCobrar } from '../edicion-de-cobro';
-import { apiMostrador, type ProductoDelMostrador } from '../../servicios/mostrador.api';
+import { apiMostrador, type CreditoDelCliente, type ProductoDelMostrador } from '../../servicios/mostrador.api';
 import { apiVentas, type MotivoDeControl, type Venta } from '../../servicios/ventas.api';
 import {
   faltaPorCubrir,
@@ -94,6 +94,27 @@ function pedidoDe({ carga, filas, elegidos, motivo, motivoTexto }: Eleccion, cob
   };
 }
 
+/** La deuda, el límite y lo que tiene a favor el cliente, para verlo antes de confirmar una entrega que se fía. */
+function usarCreditoDeLaEntrega(clienteId: () => string | null) {
+  const credito = ref<CreditoDelCliente | null>(null);
+  watch(
+    clienteId,
+    async (id) => {
+      // Sin permiso de fiar no se muestra: la entrega la decide el servidor.
+      credito.value = id ? await apiMostrador.creditoDelCliente(id).catch(() => null) : null;
+    },
+    { immediate: true },
+  );
+  return credito;
+}
+
+/** El éxito y los avisos con que el servidor dejó la entrega (límite pasado, efectivo fuera del turno). */
+function avisarDeLaEntrega(venta: Venta): void {
+  const avisos = usarAvisos();
+  avisos.exito('Pedido entregado.');
+  venta.avisos?.forEach((aviso) => avisos.info(aviso));
+}
+
 /** Todo lo de «Entregar pedido»: lo que falta cobrar, los lotes, el motivo, la autorización y el envío. */
 export function usarEntrega(ventaId: string) {
   const router = useRouter();
@@ -101,13 +122,16 @@ export function usarEntrega(ventaId: string) {
   const cuenta = usarCuentaDeLaEntrega(eleccion);
   const { venta, falta, cobrado } = cuenta;
   const irALaFicha = () => void router.push({ name: 'cuentas-por-cobrar.venta', params: { ventaId } });
+  const porFinanciar = () => (venta.value?.condicion === 'contado' ? 0 : falta.value - cobrado.value);
+  const credito = usarCreditoDeLaEntrega(() => (porFinanciar() > 0 ? (venta.value?.clienteId ?? null) : null));
   const envio = usarEnvioDeLaEntrega({
     venta: () => venta.value,
-    porFinanciar: () => (venta.value?.condicion === 'contado' ? 0 : falta.value - cobrado.value),
+    porFinanciar: () => porFinanciar(),
+    cobrado: () => cobrado.value,
     pedido: () => pedidoDe(eleccion, cobrado.value),
-    alEntregar: () => (usarAvisos().exito('Pedido entregado.'), irALaFicha()),
+    alEntregar: (entregada) => (avisarDeLaEntrega(entregada), irALaFicha()),
     alYaNoEstar: irALaFicha,
   });
 
-  return { ...eleccion, ...cuenta, ...envio, puedeEntregarse: computed(() => pendiente(venta.value)) };
+  return { ...eleccion, ...cuenta, ...envio, credito, puedeEntregarse: computed(() => pendiente(venta.value)) };
 }

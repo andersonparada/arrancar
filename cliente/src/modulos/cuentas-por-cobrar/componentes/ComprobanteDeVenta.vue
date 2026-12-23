@@ -6,7 +6,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { usarPapelImpreso } from '@/modulos/core/composables/usar-papel-impreso';
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
-import { formatearFechaHora, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearFecha, formatearFechaHora, formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
   atendio,
   clienteDelComprobante,
@@ -97,7 +97,10 @@ async function compartir(): Promise<void> {
           <dd class="tabular-nums">{{ formatearMonto(venta.total) }}</dd>
         </div>
         <div v-for="pago in pagosVigentes" :key="pago.id" class="flex justify-between text-xs">
-          <dt>{{ pago.medio }}{{ pago.recibido ? ` (recibido ${formatearMonto(pago.recibido)})` : '' }}</dt>
+          <dt>
+            {{ pago.medio }}{{ pago.recibido ? ` (recibido ${formatearMonto(pago.recibido)})` : '' }}
+            <span v-if="pago.devuelto">· devuelto el {{ formatearFecha(pago.devuelto.fecha) }}</span>
+          </dt>
           <dd class="tabular-nums">{{ formatearMonto(pago.monto) }}</dd>
         </div>
         <div v-if="Number(vuelto) > 0" class="flex justify-between text-xs font-semibold">

@@ -25,16 +25,18 @@ const contarEmpresas = async (funcion: 'descargar' | 'entregar', cuentaId: strin
   return Number(resultado.rows[0]?.total ?? 0);
 };
 
+const enEmpresas = (total: number) => `${total} ${total === 1 ? 'empresa' : 'empresas'} de la cuenta`;
+
 /** Ventas y cobros no se desactiva con ventas por descargar: el mes se podría cerrar con ventas sin costo (§7.4). */
 export async function impedimentoDeVentas(cuentaId: string): Promise<string | null> {
   const total = await contarEmpresas('descargar', cuentaId);
   if (total === 0) return null;
-  return `hay ventas por descargar en ${total} empresa(s) de la cuenta. Hay que descargarlas o anularlas antes.`;
+  return `hay ventas por descargar en ${enEmpresas(total)}. Hay que descargarlas o anularlas antes.`;
 }
 
 /** Inventarios no se desactiva mientras algo vendido esté por salir de sus bodegas. */
 export async function impedimentoDeInventarios(cuentaId: string): Promise<string | null> {
   const total = await contarEmpresas('entregar', cuentaId);
   if (total === 0) return null;
-  return `hay ventas por descargar o pedidos con mercadería sin entregar en ${total} empresa(s) de la cuenta.`;
+  return `hay ventas por descargar o pedidos con mercadería sin entregar en ${enEmpresas(total)}.`;
 }

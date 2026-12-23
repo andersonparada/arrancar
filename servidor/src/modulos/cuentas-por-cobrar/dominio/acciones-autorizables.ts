@@ -19,10 +19,7 @@ export const ACCIONES_AUTORIZABLES = [
 ] as const;
 export type AccionAutorizable = (typeof ACCIONES_AUTORIZABLES)[number];
 
-/**
- * Las que ya se pueden pedir. `aceptar_devolucion` está en la restricción de la tabla pero el diseño aún no dice a qué
- * permiso corresponde: no se ofrece hasta que se defina.
- */
+/** Las que ya se pueden pedir. */
 export const ACCIONES_SOLICITABLES = [
   'anular_venta',
   'anular_recibo',
@@ -33,6 +30,7 @@ export const ACCIONES_SOLICITABLES = [
   'exceder_limite',
   'devolver_otro_medio',
   'aceptar_turno',
+  'aceptar_devolucion',
   'anular_cobro_directo',
   'cobro_directo_sobre_tope',
   'devolver_saldo_directo',
@@ -81,6 +79,7 @@ export const REGLAS_DE_ACCION: Readonly<Record<AccionSolicitable, ReglaDeAccion>
   vender_lote_vencido: regla(`${P}.ventas.autorizar-vencido`, { soloOtraPersona: true }),
   devolver_saldo_directo: regla(`${P}.devoluciones.crear`, { soloOtraPersona: true }),
   aceptar_turno: regla(null, { soloOtraPersona: true }),
+  aceptar_devolucion: regla(null, { soloOtraPersona: true }),
 };
 
 /** Anular una venta de un turno cerrado o de un día anterior exige a quien autoriza su permiso propio (§24.8-M.1). */

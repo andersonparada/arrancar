@@ -3,18 +3,20 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
-import { apiAutorizaciones, type AccionAAutorizar } from '../../servicios/autorizaciones.api';
-import type { SalidaConVencidos } from '../../servicios/lotes-vencidos.api';
+import { apiAutorizaciones } from '../../servicios/autorizaciones.api';
 import { apiVentas, type EntregaPedida, type Venta } from '../../servicios/ventas.api';
-import { autorizarVencido, type CredencialesDeVencido } from '../autorizacion-de-vencido';
+import type { CredencialesDeVencido, VencidoAutorizado } from '../autorizacion-de-vencido';
 import { hashDeLaOperacion } from '../hash-de-autorizacion';
 import { autorizacionQuePide, esMotivoDeControlPedido } from '../reglas-del-mostrador';
 import type { Credenciales } from '../usar-cobro';
+import { pedirVencidoDeLaEntrega, salidaDeLaEntrega } from './vencido-de-la-entrega';
 
 export interface EnvioDeEntrega {
   venta: () => Venta | null;
   /** Lo que quedará fiado: es el monto que se autoriza al pasar el límite. */
   porFinanciar: () => number;
+  /** Lo que se cobra al entregar: es el monto que se autoriza en la venta directa sobre el tope. */
+  cobrado: () => number;
   pedido: () => Pick<EntregaPedida, 'pagos' | 'motivoDeControl' | 'motivoDeControlTexto' | 'lotes'>;
   alEntregar: (venta: Venta) => void;
   /** El pedido ya se entregó o se anuló: hay que volver a leerlo. */
@@ -25,34 +27,42 @@ export interface EnvioDeEntrega {
 const delError = (error: unknown) =>
   error instanceof ErrorApi ? { codigo: error.codigo, detalles: error.detalles } : { codigo: '', detalles: null };
 
-/** Las autorizaciones ya concedidas, que se mandan al repetir la entrega. */
-type Autorizadas = Omit<EntregaPedida, keyof ReturnType<EnvioDeEntrega['pedido']>>;
-
 interface Estado {
   entregando: Ref<boolean>;
   motivoPedido: Ref<boolean>;
-  pideAutorizacion: Ref<AccionAAutorizar | null>;
-  autorizadas: Ref<Autorizadas>;
+  autorizacionPedida: Ref<AutorizacionDeEntrega | 'vender_lote_vencido' | null>;
 }
 
-/** Lo que el servidor respondió: pide una autorización, pide el motivo, o es un error para mostrar tal cual. */
+type AutorizacionDeEntrega = 'exceder_limite' | 'cobro_directo_sobre_tope';
+/** Las autorizaciones ya concedidas, que se mandan al repetir la entrega. */
+type Autorizaciones = Partial<Record<AutorizacionDeEntrega, string>> & { vencido?: VencidoAutorizado };
+
+/** Lo que el servidor respondió: pide la autorización, pide el motivo, o es un error para mostrar tal cual. */
 function reaccionar(entorno: EnvioDeEntrega, estado: Estado, error: unknown): void {
   const { codigo, detalles } = delError(error);
-  const accion = autorizacionQuePide(codigo, false, detalles);
-  if (accion) return void (estado.pideAutorizacion.value = accion);
+  const accion = autorizacionQuePide(codigo, entorno.venta()?.turnoId === null, detalles);
+  if (accion === 'exceder_limite' || accion === 'cobro_directo_sobre_tope' || accion === 'vender_lote_vencido') {
+    return void (estado.autorizacionPedida.value = accion);
+  }
   if (esMotivoDeControlPedido(codigo)) estado.motivoPedido.value = true;
   usarAvisos().error(error instanceof Error ? error.message : 'No se pudo entregar el pedido.');
   if (codigo === 'pedido_no_entregable') entorno.alYaNoEstar();
 }
 
-function crearEntrega(entorno: EnvioDeEntrega, estado: Estado) {
+/** La entrega no lleva clave de idempotencia: repetirla responde `pedido_no_entregable` y se vuelve a leer. */
+function crearEntrega(entorno: EnvioDeEntrega, estado: Estado, concedidas: Autorizaciones) {
   return async function entregar(): Promise<void> {
     const venta = entorno.venta();
     if (!venta || estado.entregando.value) return;
     estado.entregando.value = true;
     try {
-      const solicitud = { ...entorno.pedido(), ...estado.autorizadas.value };
-      entorno.alEntregar(await apiVentas.entregar(venta.id, solicitud));
+      const pedida = {
+        ...entorno.pedido(),
+        autorizacionDeLimiteId: concedidas.exceder_limite ?? null,
+        autorizacionDeCobroDirectoId: concedidas.cobro_directo_sobre_tope ?? null,
+        ...concedidas.vencido,
+      };
+      entorno.alEntregar(await apiVentas.entregar(venta.id, pedida));
     } catch (error) {
       reaccionar(entorno, estado, error);
     } finally {
@@ -61,77 +71,76 @@ function crearEntrega(entorno: EnvioDeEntrega, estado: Estado) {
   };
 }
 
-/** La autorización del límite, ligada a este pedido y a lo que quedará fiado; `null` si no se concedió. */
-async function pedirAutorizacion(entorno: EnvioDeEntrega, venta: Venta, credenciales: Credenciales): Promise<string> {
-  const monto = centavosATexto(entorno.porFinanciar());
-  const operacion = { accion: 'exceder_limite' as const, cajaId: venta.cajaId, referencia: venta.id, monto };
+/** La autorización, ligada a este pedido y a su monto. */
+async function pedirAutorizacion(
+  accion: AutorizacionDeEntrega,
+  { venta, centavos, credenciales }: { venta: Venta; centavos: number; credenciales: Credenciales },
+): Promise<string> {
+  const operacion = { accion, cajaId: venta.cajaId, referencia: venta.id, monto: centavosATexto(centavos) };
   const hashDeOperacion = await hashDeLaOperacion(operacion);
   return (await apiAutorizaciones.solicitar({ ...operacion, hashDeOperacion, ...credenciales })).autorizacionId;
 }
 
-/** La salida de este pedido, para que quien autoriza un lote vencido vea qué autoriza. */
-const salidaDe = (entorno: EnvioDeEntrega, venta: Venta): SalidaConVencidos => ({
-  tipo: 'entrega',
-  ventaId: venta.id,
-  lotes: entorno.pedido().lotes,
-});
-
-/** La autorización del lote vencido, ligada a este pedido y a los lotes elegidos. */
-async function pedirVencido(entorno: EnvioDeEntrega, venta: Venta, credenciales: CredencialesDeVencido) {
-  const { concedida: _concedida, ...vencido } = await autorizarVencido(
-    venta.cajaId,
-    salidaDe(entorno, venta),
-    credenciales,
-  );
-  return vencido;
+interface PasosDeAutorizacion {
+  entorno: EnvioDeEntrega;
+  estado: Estado;
+  concedidas: Autorizaciones;
+  montoDe: () => number;
+  formulario: ReturnType<typeof usarFormulario>;
+  entregar: () => Promise<void>;
 }
 
-/** Pide la autorización y, si la dan, la guarda y repite la entrega. */
-function autorizacionesDe(entorno: EnvioDeEntrega, estado: Estado, entregar: () => Promise<void>) {
-  const formulario = usarFormulario();
+/** Pide la autorización que el servidor exigió y, concedida, repite la entrega. */
+function crearAutorizacion({ entorno, estado, concedidas, montoDe, formulario, entregar }: PasosDeAutorizacion) {
+  return async function autorizar(credenciales: Credenciales): Promise<void> {
+    const venta = entorno.venta();
+    const accion = estado.autorizacionPedida.value;
+    if (!venta || !accion || accion === 'vender_lote_vencido') return;
+    const concedida = await formulario.enviar(async () => {
+      concedidas[accion] = await pedirAutorizacion(accion, { venta, centavos: montoDe(), credenciales });
+    });
+    if (!concedida) return;
+    estado.autorizacionPedida.value = null;
+    await entregar();
+  };
+}
 
-  async function conAutorizacion(pedir: (venta: Venta) => Promise<Partial<Autorizadas>>): Promise<void> {
+/** La autorización del lote vencido: otra ventana, con lo que sale y para qué. */
+function crearAutorizacionDeVencido({ entorno, estado, concedidas, formulario, entregar }: PasosDeAutorizacion) {
+  return async function autorizarLoteVencido(credenciales: CredencialesDeVencido): Promise<void> {
     const venta = entorno.venta();
     if (!venta) return;
     const concedida = await formulario.enviar(async () => {
-      estado.autorizadas.value = { ...estado.autorizadas.value, ...(await pedir(venta)) };
+      concedidas.vencido = await pedirVencidoDeLaEntrega(venta, entorno.pedido().lotes, credenciales);
     });
     if (!concedida) return;
-    estado.pideAutorizacion.value = null;
+    estado.autorizacionPedida.value = null;
     await entregar();
-  }
-
-  return {
-    autorizar: (credenciales: Credenciales) =>
-      conAutorizacion(async (venta) => ({
-        autorizacionDeLimiteId: await pedirAutorizacion(entorno, venta, credenciales),
-      })),
-    autorizarLoteVencido: (credenciales: CredencialesDeVencido) =>
-      conAutorizacion((venta) => pedirVencido(entorno, venta, credenciales)),
-    autorizando: formulario.enviando,
-    erroresDeAutorizacion: formulario.errores,
   };
 }
 
-/** Envía la entrega y, si el servidor pide algo (motivo o autorización), lo pide y la repite. */
+/** Envía la entrega y, si el servidor pide algo (motivo o una autorización), lo pide y la repite. */
 export function usarEnvioDeLaEntrega(entorno: EnvioDeEntrega) {
-  const estado: Estado = {
-    entregando: ref(false),
-    motivoPedido: ref(false),
-    pideAutorizacion: ref(null),
-    autorizadas: ref({ autorizacionDeLimiteId: null }),
-  };
-  const entregar = crearEntrega(entorno, estado);
-  const nueva = () => ((estado.autorizadas.value = { autorizacionDeLimiteId: null }), entregar());
+  const formulario = usarFormulario();
+  const estado: Estado = { entregando: ref(false), motivoPedido: ref(false), autorizacionPedida: ref(null) };
+  const concedidas: Autorizaciones = {};
+  const entregar = crearEntrega(entorno, estado, concedidas);
+  const montoDe = () =>
+    estado.autorizacionPedida.value === 'exceder_limite' ? entorno.porFinanciar() : entorno.cobrado();
+  const pasos = { entorno, estado, concedidas, montoDe, formulario, entregar };
 
   return {
     ...estado,
-    ...autorizacionesDe(entorno, estado, entregar),
-    entregar: nueva,
+    autorizar: crearAutorizacion(pasos),
+    autorizarLoteVencido: crearAutorizacionDeVencido(pasos),
     salidaConVencidos: computed(() => {
       const venta = entorno.venta();
-      return venta && estado.pideAutorizacion.value === 'vender_lote_vencido' ? salidaDe(entorno, venta) : null;
+      if (!venta || estado.autorizacionPedida.value !== 'vender_lote_vencido') return null;
+      return salidaDeLaEntrega(venta, entorno.pedido().lotes);
     }),
-    montoAutorizado: computed(() => centavosATexto(entorno.porFinanciar())),
+    entregar,
+    autorizando: formulario.enviando,
+    erroresDeAutorizacion: formulario.errores,
+    montoAutorizado: computed(() => centavosATexto(montoDe())),
   };
 }

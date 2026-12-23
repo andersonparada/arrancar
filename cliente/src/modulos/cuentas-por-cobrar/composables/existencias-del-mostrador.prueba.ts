@@ -59,7 +59,7 @@ const linea = (productoId: string, cantidad: string, loteId?: string): LineaDelC
 });
 
 const estado = (p: ProductoDelMostrador, e: ExistenciasDelMostrador | null = existencias()) =>
-  estadoDeProducto(p, catalogo, e);
+  estadoDeProducto(p, catalogo, { existencias: e });
 
 describe('cómo se ofrece cada producto', () => {
   it('sin control de existencias oculta lo que descarga, también dentro de un combo', () => {
@@ -122,5 +122,16 @@ describe('lotes y avisos de la venta', () => {
     expect(opcionesDeLotes([lote], { unidad: 'lb', hoy: '2026-12-22' })).toEqual([
       { valor: 'l1', texto: 'L-1 · 3 lb · vence 2027-01-01', deshabilitada: false },
     ]);
+  });
+});
+
+describe('al tomarlo como pedido', () => {
+  it('la existencia es solo información y lo que no se puede vender sigue bloqueado', () => {
+    const sinNada = existencias({ sinExistencia: 'bloquear', articulos: [] });
+    const comoVenta = estadoDeProducto(producto('maiz'), catalogo, { existencias: sinNada });
+    const comoPedido = estadoDeProducto(producto('maiz'), catalogo, { existencias: sinNada, esPedido: true });
+    expect(comoVenta).toMatchObject({ bloqueo: 'Sin existencia.', admitePedido: true });
+    expect(comoPedido).toMatchObject({ bloqueo: null, nota: 'Sin existencia.' });
+    expect(estadoDeProducto(bien, catalogo, { existencias: sinNada, esPedido: true }).bloqueo).toContain('Vincúlelo');
   });
 });

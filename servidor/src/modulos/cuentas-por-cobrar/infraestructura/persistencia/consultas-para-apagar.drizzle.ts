@@ -7,6 +7,12 @@ import { SALDOS_DE_LA_CARTERA } from './saldos-de-la-cartera.consulta.js';
 
 const TURNOS_ABIERTOS = sql`select count(*)::int as n from cuentas_por_cobrar.turnos where estado = 'abierto'`;
 
+const PEDIDOS_POR_COBRAR = sql`
+  select count(*)::int as n from cuentas_por_cobrar.ventas v
+  where v.estado = 'vigente' and v.entrega = 'pendiente' and v.condicion <> 'credito' and v.clase_de_caja <> 'directa'
+    and v.total > coalesce((select sum(p.monto) from cuentas_por_cobrar.pagos_de_venta p
+      where p.venta_id = v.id and p.vigente), 0)`;
+
 const MOVIMIENTOS_EN_TRANSITO = sql`
   select count(*)::int as n from cuentas_por_cobrar.movimientos_de_caja
   where estado = 'vigente' and confirmacion = 'en_transito'`;
@@ -48,6 +54,8 @@ export class ConsultasParaApagarDrizzle implements ConsultasParaApagar {
   movimientosEnTransito = (): Promise<number> => contar(MOVIMIENTOS_EN_TRANSITO);
 
   cajasConEfectivoSinRetirar = (): Promise<number> => contar(CAJAS_CON_EFECTIVO_SIN_RETIRAR);
+
+  pedidosPorCobrarEnTurno = (): Promise<number> => contar(PEDIDOS_POR_COBRAR);
 
   descargasPendientes = (): Promise<number> => contar(DESCARGAS_PENDIENTES);
 

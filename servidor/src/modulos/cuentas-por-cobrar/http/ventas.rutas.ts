@@ -46,6 +46,11 @@ function lecturas(controlador: VentasControlador): FastifyPluginAsyncZod {
 export function rutasVentas(controlador: VentasControlador): FastifyPluginAsyncZod {
   return async (app) => {
     await app.register(lecturas(controlador));
+    app.get(`${RUTA}/:ventaId/anulacion`, {
+      schema: { tags: etiquetas, params: esquemaParamsVenta },
+      preHandler: permiso('anular'),
+      handler: controlador.paraAnular,
+    });
     app.post(RUTA, {
       schema: { tags: etiquetas, body: esquemaRegistrarVenta },
       preHandler: permiso('crear'),

@@ -36,8 +36,8 @@ export class ResponsableSinAccesoALaCaja extends ReglaDeNegocioInfringida {
 export class AutorizacionRequerida extends ReglaDeNegocioInfringida {
   readonly codigo = 'autorizacion_requerida';
 
-  constructor() {
-    super('Abrir el turno a nombre de otra persona exige que ella acepte con su usuario y contraseña.');
+  constructor(mensaje = 'Abrir el turno a nombre de otra persona exige que ella acepte con su usuario y contraseña.') {
+    super(mensaje);
   }
 }
 

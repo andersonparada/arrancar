@@ -3,10 +3,10 @@ import { PERMISOS_DE_CUENTAS_POR_COBRAR } from '../permisos.js';
 import { ACCIONES_AUTORIZABLES, ACCIONES_SOLICITABLES, REGLAS_DE_ACCION } from './acciones-autorizables.js';
 
 describe('acciones autorizables', () => {
-  it('lo que se puede pedir es lo que la tabla acepta, salvo aceptar_devolucion (aún sin permiso definido)', () => {
+  it('todo lo que la tabla acepta ya se puede pedir', () => {
     const pendientes = ACCIONES_AUTORIZABLES.filter((accion) => !ACCIONES_SOLICITABLES.some((a) => a === accion));
 
-    expect(pendientes).toEqual(['aceptar_devolucion']);
+    expect(pendientes).toEqual([]);
   });
 
   it('cada acción que se puede pedir tiene su regla', () => {
@@ -35,6 +35,7 @@ describe('acciones autorizables', () => {
       'anular_venta',
     ]);
     expect(soloOtra.map(([accion]) => accion).sort()).toEqual([
+      'aceptar_devolucion',
       'aceptar_turno',
       'devolver_saldo_directo',
       'vender_lote_vencido',

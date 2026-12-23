@@ -8,6 +8,7 @@ import { autorizarAnulacion } from '../../apoyo/autorizaciones/autorizar-anulaci
 import type { DependenciasDeAnularRecibo } from '../../apoyo/recibos/dependencias-de-anular-recibo.js';
 import { DineroDelRecibo, type DineroDelPago } from '../../apoyo/recibos/dinero-del-recibo.js';
 import { anularUnRecibo } from '../../apoyo/cobros/anular-un-recibo.js';
+import { bloquearCargosDe, exigirDineroSinMover } from '../../apoyo/cobros/candados-del-recibo.js';
 import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 import type { ReciboPorAnular } from '../../puertos/puertos-de-venta-en-cartera.js';
 import { tienePermiso } from '../../tiene-permiso.js';
@@ -21,6 +22,10 @@ export interface SolicitudDeAnulacionDeRecibo {
   autorizacionId: string | null;
   /** El turno abierto de donde sale el dinero, si el turno del pago ya se cerró. */
   turnoId: string | null;
+  /** La referencia de lo que se devuelve sin ser efectivo desde otro turno. */
+  referencia?: string | null;
+  /** La aceptación de quien responde por el turno de donde sale (`aceptar_devolucion`). */
+  autorizacionDeDevolucionId?: string | null;
 }
 
 interface Anulacion {
@@ -58,14 +63,20 @@ export class AnularRecibo extends CasoDeUsoConFuncion<SolicitudDeAnulacionDeReci
   ): Promise<void> {
     const motivo = motivoValido(solicitud.motivo);
     const recibos = await this.anulables(solicitud.cobroId);
+    await this.bloquearLoQueCuelga(recibos);
     const dinero = await this.dinero.delPago(recibos);
     if (dinero.delPasado && !tienePermiso(asignaciones, PERMISO_ANULAR_RECIBO_DE_TURNO_CERRADO)) {
       throw new AccesoDenegado('Anular un recibo de un turno cerrado exige un permiso especial.');
     }
     const fecha = await this.dependencias.reloj.hoy(operador);
     const anulacion = { operador, solicitud, recibos, motivo, fecha };
-    await this.autorizar(anulacion, dinero);
-    await this.dinero.devolver({ operador, dinero, turnoId: solicitud.turnoId, motivo, fecha });
+    const autorizadorId = await this.autorizar(anulacion, dinero);
+    await this.dinero.devolver({
+      ...{ operador, dinero, motivo, fecha, autorizadorId, cobroId: solicitud.cobroId },
+      turnoId: solicitud.turnoId,
+      referencia: solicitud.referencia ?? null,
+      autorizacionDeDevolucionId: solicitud.autorizacionDeDevolucionId ?? null,
+    });
     await this.anularLosRecibos(anulacion);
   }
 
@@ -76,10 +87,17 @@ export class AnularRecibo extends CasoDeUsoConFuncion<SolicitudDeAnulacionDeReci
     }
   }
 
+  /** Los cargos antes que el turno, en el orden de candados del módulo; después se revisa que nada se haya movido. */
+  private async bloquearLoQueCuelga(recibos: ReciboPorAnular[]): Promise<void> {
+    const cobroIds = recibos.map((recibo) => recibo.cobroId);
+    await bloquearCargosDe(this.dependencias.deshacer, cobroIds);
+    await exigirDineroSinMover(this.dependencias.deshacer, cobroIds);
+  }
+
   private async anulables(cobroId: string): Promise<ReciboPorAnular[]> {
     const delGrupo = await this.dependencias.recibos.delPago(cobroId);
     if (delGrupo.length === 0) throw new RecursoNoEncontrado('El recibo');
-    if (delGrupo.some((recibo) => recibo.pagoDeVentaId)) {
+    if (delGrupo.some((recibo) => recibo.ventaId)) {
       throw new ReciboDeUnaVenta('Este recibo nació de una venta: se anula anulando la venta.');
     }
     const vigentes = delGrupo.filter((recibo) => recibo.estado === 'vigente');
@@ -90,10 +108,10 @@ export class AnularRecibo extends CasoDeUsoConFuncion<SolicitudDeAnulacionDeReci
     return vigentes;
   }
 
-  private async autorizar({ operador, solicitud, recibos }: Anulacion, dinero: DineroDelPago): Promise<void> {
+  private async autorizar({ operador, solicitud, recibos }: Anulacion, dinero: DineroDelPago): Promise<string> {
     const caja = await this.dependencias.cajas.buscar(Identificador.desde<'Caja'>(dinero.cajaId));
     if (!caja) throw new RecursoNoEncontrado('La caja');
-    await autorizarAnulacion(this.dependencias, {
+    return autorizarAnulacion(this.dependencias, {
       ...{ operador, accion: 'anular_recibo', referencia: solicitud.cobroId },
       caja: { id: dinero.cajaId, clase: caja.instantanea().clase },
       montoEnCentavos: recibos.reduce((suma, recibo) => suma + recibo.montoCentavos, 0),

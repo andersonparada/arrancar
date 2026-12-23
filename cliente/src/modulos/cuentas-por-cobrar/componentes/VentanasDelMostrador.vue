@@ -20,6 +20,7 @@ const props = defineProps<{
   motivoPedido: boolean;
   cobrando: boolean;
   permisos: PermisosDeVenta;
+  problemaSinPedido: string | null;
   autorizacion: AccionAAutorizar | null;
   montoAutorizado: string;
   /** Lo que se vendería, cuando lo que se pide es autorizar un lote vencido. */
@@ -28,6 +29,7 @@ const props = defineProps<{
   erroresDeAutorizacion: Record<string, string>;
 }>();
 const cobroAbierto = defineModel<boolean>('cobroAbierto', { required: true });
+const esPedido = defineModel<boolean>('esPedido', { required: true });
 /** El producto de la línea cuyo descuento se edita. */
 const productoConDescuento = defineModel<string | null>('productoConDescuento', { required: true });
 const emit = defineEmits<{
@@ -50,12 +52,14 @@ function descontar(descuento: DescuentoEnEdicion | null): void {
 
 <template>
   <VentanaDeCobro
+    v-model:es-pedido="esPedido"
     :abierta="cobroAbierto"
     :total-en-centavos="totalEnCentavos"
     :medios="medios"
     :motivo-pedido="motivoPedido"
     :cobrando="cobrando"
     :permisos="permisos"
+    :problema-sin-pedido="problemaSinPedido"
     @cobrar="emit('cobrar', $event)"
     @cerrar="cobroAbierto = false"
   />

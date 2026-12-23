@@ -64,12 +64,19 @@ export const esquemaEntregarVenta = z.object({
     .max(MAXIMO_DE_LINEAS_POR_VENTA)
     .default([]),
   autorizacionDeLimiteId: idOpcional(),
+  autorizacionDeCobroDirectoId: idOpcional(),
   ...camposDeLoteVencido,
 });
 
 export const esquemaAnularVenta = z.object({
   motivo: textoObligatorio(300),
   autorizacionId: idObligatorio(),
+  /** La referencia de lo devuelto que no es efectivo y, en la venta directa, quién recibió el dinero. */
+  devolucion: z
+    .object({ referencia: textoOpcional(60), recibio: textoOpcional(100) })
+    .nullish()
+    .transform((devolucion) => devolucion ?? null),
+  autorizacionDeDevolucionId: idOpcional(),
   /** «¿Volvió la mercadería?»: obligatoria si la venta lleva mercadería (§11.2). */
   mercaderia: z
     .object({

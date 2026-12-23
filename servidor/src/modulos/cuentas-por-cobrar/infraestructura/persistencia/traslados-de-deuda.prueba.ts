@@ -66,6 +66,12 @@ async function cobrar(cargoIds: string[], monto: string, total: string): Promise
       await tx.insert(aplicacionesDeCobros).values({ ...comun, cobroId: cobro!.id, cargoId, monto });
     }
   });
+  // El recibo imprime lo que nació con él: en la aplicación, cobro y aplicaciones van en la misma transacción.
+  await comoPropietario(
+    `update cuentas_por_cobrar.aplicaciones_de_cobros a set creado_en = c.creado_en
+     from cuentas_por_cobrar.cobros c where c.id = a.cobro_id and c.id = $1`,
+    [cobro!.id],
+  );
   return cobro!.id;
 }
 

@@ -27,7 +27,10 @@ import { NumeradorDeRecibosDrizzle } from '../infraestructura/persistencia/numer
 import { RepositorioDeCobrosDrizzle } from '../infraestructura/persistencia/repositorio-de-cobros.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
 import { RepositorioDeMovimientosDrizzle } from '../infraestructura/persistencia/repositorio-de-movimientos.drizzle.js';
+import { ConsultasDeTurnosDrizzle } from '../infraestructura/persistencia/consultas-de-turnos.drizzle.js';
+import { PartidasDelTurnoDrizzle } from '../infraestructura/persistencia/partidas-del-turno.drizzle.js';
 import { RepositorioDeTurnosDrizzle } from '../infraestructura/persistencia/repositorio-de-turnos.drizzle.js';
+import { SaldosDeCobrosDrizzle } from '../infraestructura/persistencia/saldos-de-cobros.drizzle.js';
 import { SaldosAlCorteDrizzle } from '../infraestructura/persistencia/saldos-al-corte.drizzle.js';
 import { ObtenerCreditoDelCliente } from '../aplicacion/casos-uso/pagos-en-caja/obtener-credito-del-cliente.js';
 import { AnularRecibo } from '../aplicacion/casos-uso/recibos/anular-recibo.js';
@@ -89,6 +92,7 @@ function dependenciasDeAnular() {
     movimientos: new RepositorioDeMovimientosDrizzle(),
     catalogo: new CatalogoDeCajaDrizzle(),
     turnos: new RepositorioDeTurnosDrizzle(),
+    partidas: new PartidasDelTurnoDrizzle(),
     ...dependenciasDeAutorizar(),
   };
 }
@@ -110,8 +114,23 @@ function casosDeAnulacion() {
     paraAnular: new ObtenerDatosParaAnularRecibo({
       ...dependencias,
       turnoAbierto: (cajaId) => paraVender.turnoAbierto(cajaId),
+      responsableDe: async (turnoId) => {
+        const turno = await new ConsultasDeTurnosDrizzle().obtener(turnoId);
+        return { id: turno.responsableId, nombre: turno.responsable };
+      },
     }),
   };
+}
+
+/** El crédito del cliente, lo que el mostrador ve antes de fiar. */
+function casoDeCredito(
+  paraLeer: Omit<ConstructorParameters<typeof ObtenerCreditoDelCliente>[0], 'condiciones' | 'recibos'>,
+) {
+  return new ObtenerCreditoDelCliente({
+    ...paraLeer,
+    condiciones: new CondicionesDeClientesDrizzle(),
+    recibos: new SaldosDeCobrosDrizzle(),
+  });
 }
 
 /** Raíz de composición del pago en caja: registrarlo, sus recibos y lo mínimo que el cajero consulta. */
@@ -136,7 +155,7 @@ export function rutasDePagosEnCajaComponidas(): FastifyPluginAsync {
       delTurno: new ListarPagosDelTurno(paraLeer),
       recibos: new ObtenerRecibosDelPago(paraLeer),
       ...casosDeAnulacion(),
-      credito: new ObtenerCreditoDelCliente({ ...paraLeer, condiciones: new CondicionesDeClientesDrizzle() }),
+      credito: casoDeCredito(paraLeer),
     }),
   });
 }

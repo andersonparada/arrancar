@@ -45,16 +45,16 @@ const salidasSinDocumento = (filtro: FiltroDeReporte) => sql`
 
 const ventasDeControlSinRegularizar = (filtro: FiltroDeReporte) => sql`
   with ${periodoDe(filtro)}, ${CON_LOTES}
-  select v.fecha::text as fecha, coalesce(v.numero_impreso, v.numero::text) as numero, v.nombre_del_cliente as cliente,
-         v.total::text as total, coalesce(v.motivo_de_control, '') as motivo, (p.hasta - v.fecha)::text as dias
+  select v.fecha_de_entrega::text as fecha, coalesce(v.numero_impreso, v.numero::text) as numero, v.nombre_del_cliente as cliente,
+         v.total::text as total, coalesce(v.motivo_de_control, '') as motivo, (p.hasta - v.fecha_de_entrega)::text as dias
     from cuentas_por_cobrar.ventas v cross join p
-   where v.clase = 'control' and v.estado = 'vigente' and v.fecha < p.hasta and v.fecha >= p.desde
+   where v.clase = 'control' and v.estado = 'vigente' and v.fecha_de_entrega < p.hasta and v.fecha_de_entrega >= p.desde
      and exists (select 1 from cuentas_por_cobrar.lineas_de_venta l
                    join mov_p m on m.documento_id = l.documento_de_inventario_id
                   where l.venta_id = v.id)
      and not exists (select 1 from cuentas_por_cobrar.regularizacion_ventas rv
                       where rv.venta_id = v.id and rv.vigente)
-   order by v.fecha, v.numero`;
+   order by v.fecha_de_entrega, v.numero`;
 
 /**
  * Las ventas que todavía no salen del inventario y que, al salir, entrarán en estos reportes: las reconoce por el lote
@@ -67,7 +67,7 @@ const ventasPorDescargar = (filtro: FiltroDeReporte) => sql`
       from cuentas_por_cobrar.lineas_de_venta l
       join cuentas_por_cobrar.ventas v on v.id = l.venta_id cross join p
      where v.estado = 'vigente' and l.estado_de_descarga = 'pendiente'
-       and v.fecha between p.desde and p.hasta
+       and v.fecha_de_entrega between p.desde and p.hasta
        and case when exists (select 1 from cuentas_por_cobrar.lotes_de_linea_de_venta t where t.linea_id = l.id)
                 then exists (select 1 from cuentas_por_cobrar.lotes_de_linea_de_venta t
                                join lotes_p lp on lp.lote_id = t.lote_id where t.linea_id = l.id)

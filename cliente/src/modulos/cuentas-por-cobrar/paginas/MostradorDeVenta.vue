@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import AvisosDelDia from '../componentes/AvisosDelDia.vue';
 import EncabezadoDelMostrador from '../componentes/EncabezadoDelMostrador.vue';
@@ -13,11 +12,9 @@ import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 
 const textos = VENTANAS_CUENTAS_POR_COBRAR.mostrador;
 const mostrador = usarMostrador();
-const { sesion, catalogo, puesto, carrito, cobro, bloqueo, dia } = mostrador;
+const { sesion, catalogo, puesto, carrito, cobro, bloqueo, dia, cajas, listo } = mostrador;
 const { existencia, menu, busqueda } = dia;
-const { cobroAbierto, productoConDescuento, nuevaVenta } = mostrador;
-const cajas = computed(() => catalogo.datos.value.cajas);
-const listo = computed(() => puesto.puedeVender.value && !catalogo.cargando.value);
+const { cobroAbierto, productoConDescuento, nuevaVenta, esPedido } = mostrador;
 </script>
 
 <template>
@@ -92,7 +89,9 @@ const listo = computed(() => puesto.puedeVender.value && !catalogo.cargando.valu
   </div>
   <VentanasDelMostrador
     v-model:cobro-abierto="cobroAbierto"
+    v-model:es-pedido="esPedido"
     v-model:producto-con-descuento="productoConDescuento"
+    :problema-sin-pedido="existencia.problemaSinPedido.value"
     :lineas="carrito.lineas.value"
     :total-en-centavos="carrito.totales.value.total"
     :medios="mostrador.medios.value"

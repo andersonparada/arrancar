@@ -4,6 +4,7 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import type { CreditoDelCliente } from '../../servicios/mostrador.api';
 import type { MedioParaCobrar, PagoEnEdicion } from '../../composables/edicion-de-cobro';
 import type { LineaConLote } from '../../composables/ventas/edicion-de-entrega';
 import type { MotivoDeControl as Motivo, Venta } from '../../servicios/ventas.api';
@@ -19,6 +20,7 @@ const props = defineProps<{
   falta: number;
   cobrado: number;
   motivoPedido: boolean;
+  credito: CreditoDelCliente | null;
 }>();
 const pagos = defineModel<PagoEnEdicion[]>('pagos', { required: true });
 const elegidos = defineModel<Record<string, string>>('elegidos', { required: true });
@@ -79,6 +81,18 @@ const elegir = (lineaId: string, loteId: string | null | undefined): void =>
     <p v-if="quedaDebiendo > 0" role="status" class="rounded-lg bg-tierra-100 p-3 text-sm dark:bg-tierra-800">
       El cliente quedará debiendo {{ enMonto(quedaDebiendo) }}.
     </p>
+    <dl v-if="quedaDebiendo > 0 && credito" class="grid grid-cols-2 gap-x-3 text-sm">
+      <dt>Debe hoy</dt>
+      <dd class="text-right tabular-nums">{{ formatearMonto(credito.saldo) }}</dd>
+      <dt>Límite</dt>
+      <dd class="text-right tabular-nums">{{ credito.limite ? formatearMonto(credito.limite) : 'Sin límite' }}</dd>
+      <template v-if="credito.disponible !== null">
+        <dt>Disponible</dt>
+        <dd class="text-right tabular-nums">{{ formatearMonto(credito.disponible) }}</dd>
+      </template>
+      <dt>A favor sin aplicar</dt>
+      <dd class="text-right tabular-nums">{{ formatearMonto(credito.saldoAFavor) }}</dd>
+    </dl>
     <MotivoDeControl v-if="motivoPedido" v-model:motivo="motivo" v-model:texto="motivoTexto" :es-pedido="false" />
   </TarjetaBase>
 </template>

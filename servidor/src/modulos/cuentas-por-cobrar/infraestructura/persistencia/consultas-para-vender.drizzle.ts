@@ -57,6 +57,10 @@ export class ConsultasParaVenderDrizzle implements ConsultasParaVender {
     return Math.round(Number(tope) * 100);
   }
 
+  async pedidosHabilitados(destino: { cuentaId: string; empresaId: string }): Promise<boolean> {
+    return Boolean(await configuracion.lector.obtener('cuentas-por-cobrar.pedidos.habilitados', destino));
+  }
+
   private async moduloContratado(cuentaId: string, clave: string): Promise<boolean> {
     const [fila] = await transaccionEnCurso()
       .select({ clave: cuentaModulos.moduloClave })

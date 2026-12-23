@@ -1,3 +1,5 @@
+import { TurnosEnMemoria } from './dobles-de-cajas.js';
+import { CatalogoEnMemoria, MovimientosEnMemoria, PartidasEnMemoria } from './dobles-de-movimientos.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { randomUUID } from 'node:crypto';
 import {
@@ -59,6 +61,17 @@ export class EscenarioDeVentasEnMemoria {
   };
   readonly inventarios = new InventariosEnMemoria();
   readonly carteraDeVentas = new VentasEnCarteraEnMemoria();
+  readonly turnos = new TurnosEnMemoria();
+  readonly partidas = new PartidasEnMemoria();
+  readonly movimientos = new MovimientosEnMemoria();
+  /** Lo que solo usa anular una venta, para devolver dinero desde el turno de hoy. */
+  readonly devolucion = {
+    turnos: this.turnos,
+    consultasDeTurnos: this.turnos,
+    partidas: this.partidas,
+    movimientos: this.movimientos,
+    catalogo: new CatalogoEnMemoria(),
+  };
   readonly vecinos = {
     autorizantes: this.autorizantes,
     accesos: this.accesos,
@@ -99,7 +112,7 @@ export class EscenarioDeVentasEnMemoria {
       ...this.vecinos,
     };
     this.registrar = new RegistrarVenta(dependencias);
-    this.anular = new AnularVenta(dependencias);
+    this.anular = new AnularVenta({ ...dependencias, ...this.devolucion });
     this.permisos.darPermisos(this.operador.usuarioId, PERMISOS_DEL_VENDEDOR);
   }
 

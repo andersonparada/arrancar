@@ -1,13 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
-import { VentaEntregada } from '../../../dominio/eventos-de-ventas.js';
 import { AutorizacionesDeVenta } from '../../apoyo/ventas/autorizaciones-de-venta.js';
 import { CarteraAlEntregar } from '../../apoyo/ventas/cartera-al-entregar.js';
 import { recibosDeLaVenta } from '../../apoyo/ventas/cartera-de-venta.js';
 import { CreditoDeVenta } from '../../apoyo/ventas/credito-de-venta.js';
-import { RECURSO_DE_VENTAS } from '../../apoyo/ventas/dependencias-de-ventas.js';
+import { dejarRastroDeLaEntrega } from '../../apoyo/ventas/rastro-de-entrega.js';
+import { ResolutorDeCobroDirecto } from '../../apoyo/ventas/resolutor-de-cobro-directo.js';
 import { DescargaDeVenta, type DescargaHecha } from '../../apoyo/ventas/descarga-de-venta.js';
 import { lineasDeLaEntrega, lotesDeLaEntrega } from '../../apoyo/ventas/lineas-de-la-entrega.js';
 import { auditarVencidos } from '../../apoyo/ventas/rastro-de-venta.js';
@@ -39,7 +38,10 @@ export class EntregarVenta extends CasoDeUsoConFuncion<SolicitudDeEntrega, Venta
   constructor(private readonly dependencias: DependenciasDeEntrega) {
     super(dependencias.guardia);
     const autorizaciones = new AutorizacionesDeVenta(dependencias.autorizaciones);
-    this.revisor = new RevisorDeEntrega(dependencias, new CreditoDeVenta(dependencias, autorizaciones));
+    this.revisor = new RevisorDeEntrega(dependencias, {
+      credito: new CreditoDeVenta(dependencias, autorizaciones),
+      cobrosDirectos: new ResolutorDeCobroDirecto(dependencias, autorizaciones),
+    });
     this.descargas = new DescargaDeVenta(dependencias, autorizaciones);
     this.cartera = new CarteraAlEntregar(dependencias);
   }
@@ -59,22 +61,30 @@ export class EntregarVenta extends CasoDeUsoConFuncion<SolicitudDeEntrega, Venta
     solicitud: SolicitudDeEntrega,
     asignaciones: AsignacionesDelUsuario,
   ): Promise<VentaDto> {
-    const revisada = await this.revisor.revisar({ operador, solicitud, asignaciones });
-    const entrega = { operador, solicitud, revisada, fecha: await this.dependencias.reloj.hoy(operador) };
+    const fecha = await this.dependencias.reloj.hoy(operador);
+    const revisada = await this.revisor.revisar({ operador, solicitud, asignaciones, fecha });
+    await this.entregarYRastrear({ operador, solicitud, revisada, fecha });
+    const venta = await this.dependencias.consultas.obtener(solicitud.ventaId);
+    const recibos = await recibosDeLaVenta(this.dependencias.cartera, solicitud.ventaId);
+    return { ...venta, recibos, avisos: revisada.avisos };
+  }
+
+  private async entregarYRastrear(entrega: Entrega): Promise<void> {
+    const { operador, revisada, fecha } = entrega;
     const pagos = await this.cobrar(revisada);
     const descarga = await this.descargar(entrega);
     await this.entregar(entrega, descarga);
-    await auditarVencidos(this.dependencias.auditoria, solicitud.ventaId, descarga.vencidos);
-    await this.cartera.registrar(operador, { pedido: revisada.pedido, fecha: entrega.fecha, pagos });
-    await this.dejarRastro(entrega, pagos);
-    const venta = await this.dependencias.consultas.obtener(solicitud.ventaId);
-    const recibos = await recibosDeLaVenta(this.dependencias.cartera, solicitud.ventaId);
-    return { ...venta, recibos, avisos: revisada.credito.avisos };
+    await auditarVencidos(this.dependencias.auditoria, entrega.solicitud.ventaId, descarga.vencidos);
+    const cartera = await this.cartera.registrar(operador, {
+      ...{ pedido: revisada.pedido, fecha, pagos },
+      esDirecta: revisada.caja.esDirecta,
+    });
+    await dejarRastroDeLaEntrega(this.dependencias, { operador, revisada, fecha, pagos, descarga, cartera });
   }
 
   private async cobrar({ pedido, turnoId, pagos }: EntregaRevisada): Promise<PagoParaGuardar[]> {
     const nuevos = pagos.map((pago) => ({ ...pago, id: randomUUID() }));
-    if (turnoId && nuevos.length > 0) await this.dependencias.pedidos.agregarPagos(pedido, turnoId, nuevos);
+    if (nuevos.length > 0) await this.dependencias.pedidos.agregarPagos(pedido, turnoId, nuevos);
     return nuevos;
   }
 
@@ -102,9 +112,13 @@ export class EntregarVenta extends CasoDeUsoConFuncion<SolicitudDeEntrega, Venta
   }
 
   private entregar(entrega: Entrega, descarga: DescargaHecha): Promise<void> {
-    const { pedido, motivo } = entrega.revisada;
+    const { revisada, fecha } = entrega;
+    const { pedido } = revisada;
+    const { motivo, ...fiscal } = revisada.fiscal;
     return this.dependencias.pedidos.entregar(pedido.id, {
+      ...fiscal,
       entregadaEn: this.dependencias.ahora(),
+      fechaDeEntrega: fecha,
       motivoDeControl: motivo.motivo,
       motivoDeControlTexto: motivo.texto,
       documentoDeInventarioId: descarga.documentoId,
@@ -117,27 +131,5 @@ export class EntregarVenta extends CasoDeUsoConFuncion<SolicitudDeEntrega, Venta
         return [{ id: linea.id, estado, costo, documentoDeInventarioId: documentoId }];
       }),
     });
-  }
-
-  private async dejarRastro({ operador, revisada, fecha }: Entrega, pagos: PagoParaGuardar[]): Promise<void> {
-    const { pedido, motivo, credito } = revisada;
-    const { auditoria, publicadorDeEventos } = this.dependencias;
-    if (pedido.motivoDeControl !== motivo.motivo || credito.limiteExcedido) {
-      await auditoria.registrar({
-        recurso: RECURSO_DE_VENTAS,
-        registroId: pedido.id,
-        accion: 'ajustar',
-        motivo: 'Entrega del pedido',
-        anterior: { motivoDeControl: pedido.motivoDeControl, limiteDeCredito: credito.limiteExcedido },
-      });
-    }
-    await publicadorDeEventos.publicar([
-      new VentaEntregada({
-        ...{ empresaId: operador.empresaId, fecha, ventaId: pedido.id, condicion: pedido.condicion },
-        clienteId: pedido.clienteId,
-        totalCentavos: aCentavos(pedido.total),
-        pagos: pagos.map((pago) => ({ medioId: pago.medioId, montoCentavos: aCentavos(pago.monto) })),
-      }),
-    ]);
   }
 }

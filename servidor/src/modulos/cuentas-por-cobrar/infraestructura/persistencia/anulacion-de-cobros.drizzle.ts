@@ -24,7 +24,7 @@ export class AnulacionDeCobrosDrizzle implements RepositorioDeAnulacionDeCobros,
         estado: cobros.estado,
         monto: cobros.monto,
         movimientoDeCajaId: cobros.movimientoDeCajaId,
-        pagoDeVentaId: cobros.pagoDeVentaId,
+        ventaId: cobros.ventaId,
       })
       .from(cobros)
       .where(cobro.grupo ? eq(cobros.grupoDePagoId, cobro.grupo) : eq(cobros.id, cobroId))

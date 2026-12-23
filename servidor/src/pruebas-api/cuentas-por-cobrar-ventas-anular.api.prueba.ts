@@ -2,15 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import {
-  CAJAS,
-  TURNOS,
-  VENTAS,
-  autorizarVenta,
-  prepararVentas,
-  ventaDe,
-  type EscenarioDeVentas,
-} from './ventas-y-cobros.soporte.js';
+import { VENTAS, autorizarVenta, prepararVentas, ventaDe, type EscenarioDeVentas } from './ventas-y-cobros.soporte.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioDeVentas;
@@ -153,34 +145,5 @@ describe('anular una venta de contado de control', () => {
     const respuesta = await anular(randomUUID());
 
     expect(respuesta.estado).toBe(404);
-  });
-});
-
-describe('anular una venta de un turno cerrado', () => {
-  it('hasta que lleguen los movimientos de caja de la devolución, no está disponible', async () => {
-    const cajaId = (
-      await e.cuenta.propietario.post(CAJAS, { nombre: 'Caja cierre', localidadId: null, bodegaId: null, activa: true })
-    ).cuerpo.id as string;
-    const turnoId = (await e.cuenta.propietario.post(TURNOS, { cajaId, fondoInicial: '0.00' })).cuerpo.id as string;
-    await e.cuenta.propietario.put(`${CAJAS}/accesos/${e.encargadoId}`, { cajaIds: [e.cajaId, cajaId] });
-    const venta = (await e.cuenta.propietario.post(VENTAS, ventaDe(e, { cajaId }))).cuerpo;
-    await comoPropietario(
-      `update cuentas_por_cobrar.turnos set estado = 'cerrado', cerrado_en = now(), foto_de_cierre = '{}'::jsonb where id = $1`,
-      [turnoId],
-    );
-    const conPermiso = await e.cuenta.propietario.post(`${VENTAS}/${venta.id}/anular`, {
-      motivo: 'Error',
-      autorizacionId: await autorizarVenta(e, {
-        accion: 'anular_venta',
-        cajaId,
-        referencia: venta.id,
-        montoEnCentavos: 5000,
-        solicita: e.cuenta.propietario,
-      }),
-    });
-
-    expect(conPermiso.estado).toBe(422);
-    expect(conPermiso.cuerpo.error.codigo).toBe('anulacion_de_turno_cerrado_no_disponible');
-    expect((await e.cuenta.propietario.get(`${VENTAS}/${venta.id}`)).cuerpo.estado).toBe('vigente');
   });
 });

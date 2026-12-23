@@ -12,7 +12,9 @@ import {
   type EleccionDeCondicion,
 } from './condicion-de-venta';
 
-const permisos = { puedeFiar: true, cartera: true, esDirecta: false };
+const permisos = { puedeFiar: true, cartera: true, esDirecta: false, cajaEncendida: true, pedidos: true };
+const directaSinCaja = { ...permisos, esDirecta: true, cajaEncendida: false };
+const directaConCaja = { ...permisos, esDirecta: true };
 const enMonto = (centavos: number) => `Q${centavos / 100}`;
 const cuenta = (eleccion: Partial<EleccionDeCondicion>, resto: Partial<CuentaDeLaVenta> = {}): CuentaDeLaVenta => ({
   eleccion: { ...ELECCION_DE_CONTADO, ...eleccion },
@@ -25,17 +27,23 @@ const cuenta = (eleccion: Partial<EleccionDeCondicion>, resto: Partial<CuentaDeL
 describe('condición de la venta', () => {
   it('ofrece solo lo que se permite', () => {
     expect(condicionesDisponibles(permisos)).toEqual(['contado', 'credito', 'mixto']);
-    expect(condicionesDisponibles({ ...permisos, esDirecta: true })).toEqual(['contado', 'credito']);
     expect(condicionesDisponibles({ ...permisos, puedeFiar: false })).toEqual(['contado']);
     expect(admiteAnticipo(permisos)).toBe(true);
-    expect(admiteAnticipo({ ...permisos, esDirecta: true })).toBe(false);
     expect(admiteAnticipo({ ...permisos, cartera: false })).toBe(false);
   });
 
-  it('en la venta directa un pedido es solo al crédito', () => {
-    expect(admitePedido({ ...permisos, esDirecta: true }, 'contado')).toBe(false);
-    expect(admitePedido({ ...permisos, esDirecta: true }, 'credito')).toBe(true);
-    expect(admitePedido(permisos, 'contado')).toBe(true);
+  it('en la venta directa con la caja apagada vale todo; encendida, solo fiar sin recibir dinero', () => {
+    expect(condicionesDisponibles(directaSinCaja)).toEqual(['contado', 'credito', 'mixto']);
+    expect(admiteAnticipo(directaSinCaja)).toBe(true);
+    expect(admitePedido(directaSinCaja, 'contado')).toBe(true);
+    expect(condicionesDisponibles(directaConCaja)).toEqual(['credito']);
+    expect(admiteAnticipo(directaConCaja)).toBe(false);
+    expect(admitePedido(directaConCaja, 'contado')).toBe(false);
+    expect(admitePedido(directaConCaja, 'credito')).toBe(true);
+  });
+
+  it('sin pedidos habilitados no se ofrece tomarlo', () => {
+    expect(admitePedido({ ...permisos, pedidos: false }, 'contado')).toBe(false);
   });
 
   it('pide pagos según la condición y el pedido', () => {

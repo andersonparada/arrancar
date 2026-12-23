@@ -1,0 +1,93 @@
+import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
+import { esDelPasado, pagosPorDevolver, type PagoPorAnular } from '../../../dominio/anulacion-de-venta.js';
+import type { DineroDeLaVenta } from '../../apoyo/ventas/dinero-de-la-venta.js';
+import { DevolucionDeLaVenta } from '../../apoyo/ventas/dinero-de-la-venta.js';
+import type { DependenciasDeAnularVenta } from '../../apoyo/ventas/dependencias-de-ventas.js';
+import type { DatosParaAnularVentaDto } from '../../dto/anulacion-de-venta.dto.js';
+import { CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
+import type { VentaParaAnular } from '../../puertos/puertos-de-ventas.js';
+import { tienePermiso } from '../../tiene-permiso.js';
+import { PERMISO_ANULAR_TURNO_CERRADO } from './anular-venta.js';
+
+/** Lo que la ficha dice antes de pedir el motivo y las credenciales: permiso, turno, aceptación y destino de cada pago. */
+export class ObtenerDatosParaAnularVenta extends CasoDeUsoConFuncion<
+  string,
+  DatosParaAnularVentaDto,
+  AsignacionesDelUsuario
+> {
+  readonly requisito = segunLaOperacion('Saber cómo se anula una venta no exige ninguna función');
+
+  private readonly devolucion: DevolucionDeLaVenta;
+
+  constructor(private readonly dependencias: DependenciasDeAnularVenta) {
+    super(dependencias.guardia);
+    this.devolucion = new DevolucionDeLaVenta(dependencias);
+  }
+
+  protected override antesDeAbrir(operador: Operador): Promise<AsignacionesDelUsuario> {
+    return this.dependencias.permisosDeUsuario.enCuenta(operador.usuarioId, operador.cuentaId);
+  }
+
+  /** @throws RecursoNoEncontrado */
+  protected async correr(
+    operador: Operador,
+    ventaId: string,
+    asignaciones: AsignacionesDelUsuario,
+  ): Promise<DatosParaAnularVentaDto> {
+    const venta = await this.dependencias.ventas.bloquearParaAnular(ventaId);
+    if (!venta) throw new RecursoNoEncontrado('La venta');
+    const dinero = await this.devolucion.preparar(venta);
+    const hoy = await this.dependencias.reloj.hoy(operador);
+    const delPasado = esDelPasado(venta, dinero.pagos, hoy);
+    return {
+      delPasado,
+      faltaPermiso: delPasado && !tienePermiso(asignaciones, PERMISO_ANULAR_TURNO_CERRADO),
+      ...(await this.turnoDeLaDevolucion(operador, { venta, dinero })),
+      ...salidasDe(venta, dinero),
+    };
+  }
+
+  private async turnoDeLaDevolucion(
+    operador: Operador,
+    { venta, dinero }: { venta: VentaParaAnular; dinero: DineroDeLaVenta },
+  ) {
+    const necesitaTurno = venta.claseDeCaja !== 'directa' && dinero.salidas.length > 0;
+    const turnoId = (necesitaTurno && dinero.turno?.id.valor) || null;
+    const funciones = await this.dependencias.paraVender.funciones();
+    return {
+      ...{ necesitaTurno, turnoId, cajaEncendida: funciones?.caja ?? false },
+      responsable: turnoId ? await this.otroResponsable(operador, turnoId) : null,
+    };
+  }
+
+  private async otroResponsable(operador: Operador, turnoId: string) {
+    const turno = await this.dependencias.consultasDeTurnos.obtener(turnoId);
+    if (turno.responsableId === operador.usuarioId) return null;
+    return { id: turno.responsableId, nombre: turno.responsable };
+  }
+}
+
+const destinoDe = (pago: PagoPorAnular, directa: boolean) => {
+  if (directa) return 'se_entrega' as const;
+  return pago.estadoDelTurno === 'cerrado' ? ('se_devuelve' as const) : ('deja_de_contar' as const);
+};
+
+function salidasDe(venta: VentaParaAnular, { pagos }: DineroDeLaVenta) {
+  const directa = venta.claseDeCaja === 'directa';
+  const devueltos = directa ? pagos : pagosPorDevolver(pagos);
+  return {
+    esDirecta: directa,
+    pideReferencia: devueltos.some((pago) => !pago.esEfectivo),
+    devuelveCheque: devueltos.some((pago) => pago.esCheque),
+    pagos: pagos.map((pago) => ({
+      medioId: pago.medioId,
+      medio: pago.medio,
+      esEfectivo: pago.esEfectivo,
+      monto: deCentavos(pago.montoCentavos),
+      destino: destinoDe(pago, directa),
+    })),
+  };
+}

@@ -68,6 +68,13 @@ describe('una venta de control', () => {
       'ventas_pedido_sin_entrega_pendiente',
     ],
     ['de empresa inscrita sin motivo', { inscritaAlVender: true }, 'ventas_motivo_en_empresa_inscrita'],
+    [
+      'pendiente con fecha de entrega',
+      { entrega: 'pendiente', entregadaEn: null, fechaDeEntrega: '2099-01-01' },
+      'ventas_fecha_de_entrega_de_lo_entregado',
+    ],
+    ['entregada sin su fecha de entrega', { fechaDeEntrega: null }, 'ventas_fecha_de_entrega_de_lo_entregado'],
+    ['entregada antes de su fecha', { fechaDeEntrega: '2000-01-01' }, 'ventas_fecha_de_entrega_no_antes'],
     ['sin numeración', { numeracionId: null, numeroImpreso: null }, 'ventas_numeracion_segun_clase'],
     ['con un número impreso que no es su número', { numeroImpreso: 'CV-000002' }, 'ventas_numero_impreso_es_el_numero'],
     [

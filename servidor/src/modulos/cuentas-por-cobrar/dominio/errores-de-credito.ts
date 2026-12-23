@@ -16,9 +16,9 @@ export class LimiteDeCreditoExcedido extends ReglaDeNegocioInfringida {
   readonly codigo = 'limite_de_credito_excedido';
 }
 
-/** En la caja directa no se guarda dinero de un pedido ni el pago inicial de una venta mixta: se cobra desde Cobros. */
-export class PagoInicialSinCaja extends ReglaDeNegocioInfringida {
-  readonly codigo = 'pago_inicial_sin_caja';
+/** La empresa no toma pedidos nuevos (`pedidos.habilitados`). */
+export class PedidosDeshabilitados extends ReglaDeNegocioInfringida {
+  readonly codigo = 'pedidos_deshabilitados';
 }
 
 /** El pedido ya se entregó o la venta no es un pedido. */
@@ -33,7 +33,7 @@ export class VentaConAbonos extends ReglaDeNegocioInfringida {
 
 /** Con la cartera apagada no se anula una venta que dejó deuda o anticipo: la deuda no puede quedar viva (S-21). */
 export class RequiereCuentasPorCobrar extends ReglaDeNegocioInfringida {
-  readonly codigo = 'requiere_cuentas_por_cobrar';
+  readonly codigo = 'cartera_apagada';
 }
 
 /** El recibo del pago inicial de una venta no se anula solo: se anula la venta. */

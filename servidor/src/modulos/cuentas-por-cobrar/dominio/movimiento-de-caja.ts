@@ -40,6 +40,8 @@ export interface PropiedadesDeMovimiento {
   /** La nota de Bancos que confirmó el depósito (VCJ-10); solo un depósito la lleva. */
   movimientoDeBancoId: string | null;
   movimientoRelacionadoId: string | null;
+  /** El pago de venta que esta devolución saca del turno de hoy. */
+  pagoDeVentaId?: string | null;
   claveDeIdempotencia: string | null;
   /** La huella de lo pedido con esa clave; hoy solo la llevan los pagos en caja. */
   hashDelContenido: string | null;

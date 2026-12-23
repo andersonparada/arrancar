@@ -14,6 +14,7 @@ import {
   llavesDeCaja,
   llavesDeCobro,
   llavesDeDeposito,
+  llavesDeVenta,
   unicosDeCobro,
 } from './cobros.llaves.js';
 import {
@@ -88,6 +89,8 @@ export const cobros = esquemaCuentasPorCobrar.table(
     movimientoDeCajaId: uuid(),
     tipoDeMovimientoDeCaja: text(),
     pagoDeVentaId: uuid(),
+    /** La venta de la que nació el recibo (su pago inicial o su anticipo), en la caja o en la venta directa. */
+    ventaId: uuid(),
     /** El depósito de efectivo que lo ligó; nulo mientras está pendiente de depositar (§24.8-E). */
     depositoDeEfectivoId: uuid(),
     naturalezaDeAnticipo: text().$type<NaturalezaDeAnticipo>(),
@@ -102,6 +105,7 @@ export const cobros = esquemaCuentasPorCobrar.table(
   (t) => [
     ...llavesDeCobro(t),
     ...llavesDeCaja(t),
+    ...llavesDeVenta(t),
     ...llavesDeBancos(t),
     ...llavesDeDeposito(t),
     ...unicosDeCobro(t),

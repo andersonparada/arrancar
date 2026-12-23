@@ -60,6 +60,7 @@ const volver = { texto: `Volver a ${textos.mostrador.titulo}`, ruta: { name: 'cu
     <VentanaDeAnulacion
       :abierta="anulacion.abierta.value"
       :venta="venta"
+      :previos="anulacion.previos.value"
       :enviando="anulacion.anulando.value"
       :errores="anulacion.errores.value"
       @anular="anulacion.anular"

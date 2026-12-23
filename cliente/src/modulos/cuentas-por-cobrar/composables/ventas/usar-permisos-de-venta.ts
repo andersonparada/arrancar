@@ -19,6 +19,8 @@ export function usarPermisosDeVenta({ forma, esDirecta }: Puesto) {
       puedeFiar: cartera && credito && conPermiso && forma.value?.admiteCredito === true,
       cartera,
       esDirecta: esDirecta.value,
+      cajaEncendida: sesion.config('cuentas-por-cobrar.funciones.caja', false),
+      pedidos: sesion.config('cuentas-por-cobrar.pedidos.habilitados', true),
     };
   });
 }

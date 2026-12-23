@@ -118,7 +118,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     de continuación (`resumeFromRunId` repite pasos terminados).
 - **Después:** CXC-3b-R (tras VCJ-8), VCJ-9, VCJ-11 a VCJ-15, CT-INV-c, PL-8b, las filas PL-8f-*, PL-FTa, PL-0c con PL-JC, PL-11 y PL-GA, CU-9c y las pruebas en el navegador
   (CU-QA, CT-QA, PL-QA, VC-QA y VCJ-QA).
-- **Obligatorio antes del primer cliente:** VCJ-4j, CT-ORI-d, CT-ORI-f, CT-ORI-ec, PL-8g (parte A), PL-8b, PL-8f-B y PL-10d; con Cultivos, Inventarios y Contabilidad, también CU-CT-c.
+- **Obligatorio antes del primer cliente:** VCJ-4j, CT-ORI-d, CT-ORI-f, CT-ORI-ec, PL-8g (parte A), PL-8b, PL-8f-B, PL-10d, VCJ-8a, VCJ-8b, CXC-3b-R y VCJ-6b (antes del primero que venda artículos con lotes); con Cultivos, Inventarios y Contabilidad, también CU-CT-c.
 - **Avance al 2026-12-22, 21:00: unos 413 de 516 pasos (80 %).** Lo que más falta: Ventas y cobros.
 - La memoria es común con Ubuntu-24.04 (web-laravel), que se cerró el 2026-12-22 a las 14:39 por falta de memoria. WSL tiene ahora 22 GB; `suite.sh`
   usa 4 workers por omisión y exige 8 GB disponibles; con los agentes trabajando, 6 han ido bien (`TRABAJADORES=6`).
@@ -153,7 +153,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - Anular un cobro directo de un día anterior pide `pagos.anular-turno-cerrado` a quien anula, pero no a quien autoriza; en ventas, a los dos.
   - **Para decidir (representante):** con las aprobaciones de Bancos encendidas, una sola persona puede devolver con cheque o nota de débito un saldo que no
     nació de un cobro directo. El contador recomienda pedir otra persona cuando la aprobación aplica, como en Cuentas por pagar.
-  - Pantallas: el recibo impreso no dice lo devuelto ni la diferencia perdonada; «Perdonar» al cobrar no resta lo ya perdonado en la factura; si no se
+  - Pantallas: «Perdonar» al cobrar no resta lo ya perdonado en la factura; si no se
     pueden leer los ajustes, la lista sale vacía sin decirlo; la ventana de autorización no aclara que la única persona con el permiso puede escribir sus
     credenciales; la ficha de la devolución no dice quién la registró, quién la autorizó ni cuándo se anuló, y repite la llave de dos notas «sin número»;
     la ayuda de «Perdonar» no aclara que no rebaja la venta ni el IVA; falta el aviso «Se factura» al retener un anticipo (§24.10-F6).
@@ -164,7 +164,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - **CXC-7:** la devolución acepta una fecha anterior al día en que el saldo quedó libre, y un corte intermedio muestra un saldo a favor negativo.
   - **VCJ-7:** «Cobrado sin caja ni banco» deja vacía la clase en devoluciones y cobros anulados: usar `cobros.clase_de_recibo` de respaldo, con prueba.
   - **VCJ-9:** al trasladar una aplicación que vino de un cruce, el cruce queda vigente sin aplicación: cerrarlo en el mismo traslado.
-  - **VCJ-12:** `saldo_a_favor_desaplicado` lleva la fecha de la aplicación y no la del día en que se quitó, y `cobro_anulado` no dice lo que revierte.
+  - **VCJ-12:** `saldo_a_favor_desaplicado` lleva la fecha de la aplicación y no la del día en que se quitó,.
 - **Menor de CT-ORI-ec:** la ayuda de C-6 habla de «balance» también sin Contabilidad, y ninguna prueba fija su texto; el mensaje de
   `mejora_anterior_a_una_nota` no dice con qué fecha volver a aplicar la nota; la tarjeta de la nota no muestra el exceso solo fiscal; la ventana se titula
   «Anular mejora» también para una nota de crédito. Sumar la pestaña Mejoras a CT-QA.

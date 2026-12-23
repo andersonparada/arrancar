@@ -120,6 +120,34 @@
       "when": 1797997575968,
       "tag": "0016_cxc_4_autorizacion_de_la_anulacion",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798002178240,
+      "tag": "0017_vcj_8_venta_del_recibo_y_entrega",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798013694447,
+      "tag": "0018_vcj_6_menu_y_descarga_posterior",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798013696667,
+      "tag": "0019_vcj_6_documento_por_linea_y_pendientes",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798013698910,
+      "tag": "0020_vcj_6_salida_con_documento",
+      "breakpoints": true
     }
   ]
 }

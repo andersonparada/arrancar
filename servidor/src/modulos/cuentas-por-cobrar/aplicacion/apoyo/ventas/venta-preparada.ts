@@ -41,10 +41,20 @@ export interface CobroDirecto {
   autoaprobado: boolean;
 }
 
-/** Lo que queda de rastro de una venta fiada sobre el límite del cliente. */
-export interface LimiteExcedido {
+/** Quién dejó pasar la deuda; nulo si la empresa solo avisa. */
+export interface QuienPermite {
   autorizadoPor: string | null;
   autoaprobado: boolean;
+}
+
+/** Lo que queda de rastro de una venta fiada sobre el límite del cliente (§14.2); el dinero como texto. */
+export interface LimiteExcedido extends QuienPermite {
+  clienteId: string;
+  limite: string;
+  saldoAntes: string;
+  montoFiado: string;
+  exceso: string;
+  modo: string;
 }
 
 /** Todo lo revisado y calculado de una venta, a falta de su número: lista para guardarse. */

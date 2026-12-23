@@ -78,4 +78,6 @@ export interface CreditoDelClienteDto {
   disponible: string | null;
   /** Nulo usa el plazo por omisión de la empresa. */
   diasDeCredito: number | null;
+  /** Dinero a favor del cliente sin aplicar ni reservado para un pedido. */
+  saldoAFavor: string;
 }

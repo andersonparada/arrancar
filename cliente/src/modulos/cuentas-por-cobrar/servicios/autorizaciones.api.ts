@@ -7,6 +7,7 @@ export type AccionAAutorizar =
   | 'anular_venta'
   | 'anular_recibo'
   | 'exceder_limite'
+  | 'aceptar_devolucion'
   | 'cobro_directo_sobre_tope'
   | 'vender_lote_vencido';
 

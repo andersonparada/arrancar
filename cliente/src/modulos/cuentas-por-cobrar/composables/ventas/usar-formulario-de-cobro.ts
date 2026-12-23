@@ -3,7 +3,7 @@ import { anticipoDe, type CamposDelAnticipo } from '../cobros/edicion-de-cobro';
 import { pagosPedidos, type MedioParaCobrar } from '../edicion-de-cobro';
 import { erroresDelAnticipo } from '../pagos-en-caja/edicion-de-pago';
 import type { DatosDelCobro } from '../usar-cobro';
-import type { MotivoDeControl } from '../../servicios/ventas.api';
+import type { CondicionDeVenta, MotivoDeControl } from '../../servicios/ventas.api';
 import {
   ELECCION_DE_CONTADO,
   exigeElTotal,
@@ -19,6 +19,12 @@ export interface EntradasDelCobro {
   total: () => number;
   medios: () => MedioParaCobrar[];
   motivoPedido: () => boolean;
+  /** «Es un pedido», compartido con el carrito. */
+  esPedido: Ref<boolean>;
+  /** La condición con que se abre la ventana: la primera que se puede. */
+  condicionInicial: () => CondicionDeVenta;
+  /** Lo que impide vender hoy lo del carrito si no es un pedido. */
+  problemaSinPedido: () => string | null;
 }
 
 const anticipoVacio = (): CamposDelAnticipo => ({
@@ -93,7 +99,11 @@ function empezarAlAbrir(
 ): void {
   watch(entradas.abierta, (abierta) => {
     if (!abierta) return;
-    eleccion.value = { ...ELECCION_DE_CONTADO };
+    eleccion.value = {
+      ...ELECCION_DE_CONTADO,
+      condicion: entradas.condicionInicial(),
+      esPedido: entradas.esPedido.value,
+    };
     anticipo.value = anticipoVacio();
     motivo.motivo.value = null;
     motivo.motivoTexto.value = '';
@@ -118,6 +128,7 @@ function usarRevision(entradas: EntradasDelCobro, partes: Partes, problemaDelMot
   const problema = computed(
     () =>
       problemaDeLaCondicion(cuenta.value) ??
+      (eleccion.value.esPedido ? null : entradas.problemaSinPedido()) ??
       (llevaPagos(eleccion.value) ? filas.problema() : null) ??
       faltaDelAnticipo() ??
       problemaDelMotivo(),
@@ -135,6 +146,10 @@ export function usarFormularioDeCobro(entradas: EntradasDelCobro) {
   const partes: Partes = { eleccion, cliente, filas, anticipo };
   reiniciarAlCambiar(entradas, () => eleccion.value, filas.reiniciar);
   empezarAlAbrir(entradas, partes, motivo);
+  watch(
+    () => eleccion.value.esPedido,
+    (esPedido) => (entradas.esPedido.value = esPedido),
+  );
   const armar = datosDe(entradas, partes);
 
   return {

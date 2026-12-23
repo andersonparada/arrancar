@@ -52,6 +52,11 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
     actualizarSolo: [
       'entrega',
       'entregada_en',
+      'fecha_de_entrega',
+      'regimen_iva',
+      'regimen_isr',
+      'inscrita_al_vender',
+      'foto_fiscal',
       'motivo_de_control',
       'motivo_de_control_texto',
       'estado_fiscal',
@@ -70,7 +75,10 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
     actualizarSolo: ['estado_de_descarga', 'costo_al_registrar', 'documento_de_inventario_id', ...SELLO],
   },
   'cuentas_por_cobrar.lotes_de_linea_de_venta': { sin: ['update', 'delete'] },
-  'cuentas_por_cobrar.pagos_de_venta': { sin: ['delete'], actualizarSolo: ['vigente', ...SELLO] },
+  'cuentas_por_cobrar.pagos_de_venta': {
+    sin: ['delete'],
+    actualizarSolo: ['vigente', 'referencia_de_devolucion', 'recibio_la_devolucion', ...SELLO],
+  },
   'cuentas_por_cobrar.importaciones_de_ventas': { sin: ['update', 'delete'] },
   'cuentas_por_cobrar.certificaciones_fel': {
     sin: ['delete'],

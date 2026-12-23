@@ -1,5 +1,6 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import type { PagoDeVentaEnEvento } from '../../../../core/contratos/cuentas-por-cobrar-ventas.contratos.js';
 import { VentaRegistrada } from '../../../dominio/eventos-de-ventas.js';
 import { RECURSO_DE_VENTAS } from './dependencias-de-ventas.js';
 import type { VencidoAutorizado } from './revision-de-lotes-vencidos.js';
@@ -106,7 +107,10 @@ const lineasDelEvento = ({ calculo }: VentaPreparada) =>
   }));
 
 /** El evento que Contabilidad y los demás escuchan: dinero en centavos. */
-export function eventoDeVentaRegistrada({ ventaId, empresaId, preparada }: VentaGuardada): VentaRegistrada {
+export function eventoDeVentaRegistrada(
+  { ventaId, empresaId, preparada }: VentaGuardada,
+  { fiscal, pagos }: { fiscal: { regimenIva: string | null; regimenIsr: string | null }; pagos: PagoDeVentaEnEvento[] },
+): VentaRegistrada {
   const { calculo, forma, cliente, motivo } = preparada;
   return new VentaRegistrada({
     empresaId,
@@ -121,7 +125,8 @@ export function eventoDeVentaRegistrada({ ventaId, empresaId, preparada }: Venta
     descuentoCentavos: calculo.descuentoEnCentavos,
     inscrita: preparada.inscrita,
     motivoDeControl: motivo.motivo,
+    ...fiscal,
     lineas: lineasDelEvento(preparada),
-    pagos: preparada.pagos.map((pago) => ({ medioId: pago.medioId, montoCentavos: aCentavos(pago.monto) })),
+    pagos,
   });
 }

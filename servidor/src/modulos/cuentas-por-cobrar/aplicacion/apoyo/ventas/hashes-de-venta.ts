@@ -57,6 +57,7 @@ export type AccionDeVenta =
   | 'retrofechar_a_anio_cerrado'
   | 'anular_venta'
   | 'anular_recibo'
+  | 'aceptar_devolucion'
   | 'exceder_limite'
   | 'cobro_directo_sobre_tope';
 

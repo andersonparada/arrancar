@@ -56,6 +56,8 @@ export interface SolicitudDeEntrega {
   autorizacionDeLoteVencidoId?: string | null;
   motivoDeLoteVencido?: MotivoDeVencido | null;
   motivoDeLoteVencidoTexto?: string | null;
+  /** La autorización de una segunda persona para cobrar al entregar sobre el tope en la venta directa. */
+  autorizacionDeCobroDirectoId?: string | null;
 }
 
 /** Lo que se recibe para anular una venta. */
@@ -66,6 +68,10 @@ export interface SolicitudDeAnulacion {
   autorizacionId: string;
   /** «¿Volvió la mercadería?»; obligatoria si la venta lleva mercadería (§11.2). */
   mercaderia?: DestinoDeLaMercaderia | null;
+  /** La referencia de lo devuelto sin ser efectivo y, en la venta directa, quién recibió el dinero. */
+  devolucion?: { referencia?: string | null; recibio?: string | null } | null;
+  /** La aceptación de quien responde por el turno de donde sale la devolución (`aceptar_devolucion`). */
+  autorizacionDeDevolucionId?: string | null;
 }
 
 export interface LineaDeVentaDto {
@@ -96,6 +102,8 @@ export interface PagoDeVentaDto {
   referencia: string | null;
   bancoDelCheque: string | null;
   vigente: boolean;
+  /** Devuelto desde otro turno al anular la venta: cuándo y en cuál. */
+  devuelto: { fecha: string; turnoId: string } | null;
 }
 
 /** Una venta tal como la ve el usuario; el dinero viaja como texto. */

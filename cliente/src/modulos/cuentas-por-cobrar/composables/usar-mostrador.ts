@@ -12,6 +12,7 @@ import { usarCatalogoDelMostrador } from './usar-catalogo-del-mostrador';
 import { usarCobro } from './usar-cobro';
 import { usarExistenciasDelMostrador } from './usar-existencias-del-mostrador';
 import { usarMenuDelMostrador } from './usar-menu-del-mostrador';
+import { admitePedido } from './ventas/condicion-de-venta';
 import { usarPermisosDeVenta } from './ventas/usar-permisos-de-venta';
 import { usarPuestoDeVenta } from './usar-puesto-de-venta';
 
@@ -69,26 +70,45 @@ const conCupos = (detalles: Record<string, DetalleDeLinea>, cupos: Record<string
     Object.entries(detalles).map(([id, detalle]) => [id, { ...detalle, aviso: detalle.aviso ?? cupos[id] ?? null }]),
   );
 
+interface VentaDelPuesto {
+  carrito: ReturnType<typeof usarCarrito>;
+  cobro: ReturnType<typeof usarCobro>;
+}
+
+/** La existencia del puesto, con el menú de hoy y «Es un pedido», que la vuelve solo información. */
+function existenciaDelPuesto(
+  puesto: ReturnType<typeof usarPuestoDeVenta>,
+  catalogo: ReturnType<typeof usarCatalogoDelMostrador>,
+  { carrito, cobro }: VentaDelPuesto,
+) {
+  const esPedido = ref(false);
+  const permisos = usarPermisosDeVenta(puesto);
+  const puedePedir = () => admitePedido(permisos.value, 'credito') || admitePedido(permisos.value, 'contado');
+  const productos = computed(() => catalogo.datos.value.productos);
+  const menu = usarMenuDelMostrador(productos, carrito);
+  const existencia = usarExistenciasDelMostrador(puesto.cajaId, menu.productos, { carrito, esPedido, puedePedir });
+  const recargar = () => (void existencia.recargar(), void menu.recargar());
+  watch(cobro.venta, (venta) => venta && (esPedido.value = false));
+  seguirLaExistencia(cobro, recargar);
+  return { menu, existencia, esPedido, permisos, recargar };
+}
+
 /** El carrito frente a la existencia y al menú de hoy: qué se ofrece, con qué precio y qué avisar en cada línea. */
 function ofertaDelDia(
-  cajaId: Parameters<typeof usarExistenciasDelMostrador>[0],
+  puesto: ReturnType<typeof usarPuestoDeVenta>,
   catalogo: ReturnType<typeof usarCatalogoDelMostrador>,
-  carrito: ReturnType<typeof usarCarrito>,
+  venta: VentaDelPuesto,
 ) {
-  const menu = usarMenuDelMostrador(
-    computed(() => catalogo.datos.value.productos),
-    carrito,
-  );
-  const existencia = usarExistenciasDelMostrador(cajaId, menu.productos, carrito);
+  const delPuesto = existenciaDelPuesto(puesto, catalogo, venta);
+  const { menu, existencia } = delPuesto;
   const busqueda = usarBusquedaDeProductos(existencia.ofrecidos, existencia.elegir);
+  const cupos = () => avisosDeCupo(venta.carrito.lineas.value, menu.menus.value);
   return {
-    menu,
-    existencia,
+    ...delPuesto,
     busqueda,
-    detalles: computed(() => conCupos(existencia.detalles.value, avisosDeCupo(carrito.lineas.value, menu.menus.value))),
+    detalles: computed(() => conCupos(existencia.detalles.value, cupos())),
     visibles: computed(() => menu.visibles(busqueda.visibles.value)),
     estados: computed(() => estadosConCupo(existencia.estados.value, menu.ofertas.value)),
-    recargar: () => (void existencia.recargar(), void menu.recargar()),
   };
 }
 
@@ -99,9 +119,8 @@ export function usarMostrador() {
   const carrito = usarCarrito();
   const cobro = cobroDelPuesto(puesto, carrito);
   const nuevaVenta = nuevaVentaDe(cobro, carrito);
-  const dia = ofertaDelDia(puesto.cajaId, catalogo, carrito);
   const alCambiarDeUsuario = () => (nuevaVenta(), void catalogo.cargar(), dia.recargar());
-  seguirLaExistencia(cobro, dia.recargar);
+  const dia = ofertaDelDia(puesto, catalogo, { carrito, cobro });
 
   return {
     sesion: usarSesion(),
@@ -112,7 +131,10 @@ export function usarMostrador() {
     dia,
     bloqueo: bloqueoDelPuesto(cobro, alCambiarDeUsuario),
     ...estadoDeVentanas(catalogo, cobro),
-    permisos: usarPermisosDeVenta(puesto),
+    permisos: dia.permisos,
+    esPedido: dia.esPedido,
+    cajas: computed(() => catalogo.datos.value.cajas),
+    listo: computed(() => puesto.puedeVender.value && !catalogo.cargando.value),
     nuevaVenta,
   };
 }

@@ -3,27 +3,43 @@ import { ref, watch } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
-import type { Credenciales } from '../../composables/usar-cobro';
+import type { AnulacionEscrita } from '../../composables/pagos-en-caja/usar-anulacion-de-recibo';
+import AceptacionDelTurno from '../compartido/AceptacionDelTurno.vue';
 
 /** Anular un pago: qué va a pasar, el motivo y la autorización de otra persona. */
-const props = defineProps<{ abierta: boolean; efecto: string; enviando: boolean; errores: Record<string, string> }>();
-const emit = defineEmits<{ anular: [datos: Credenciales & { motivo: string }]; cerrar: [] }>();
+const props = defineProps<{
+  abierta: boolean;
+  efecto: string;
+  /** Sale dinero de otro turno por un medio que no es efectivo. */
+  pideReferencia: boolean;
+  /** Quien debe aceptar la salida de su turno. */
+  responsable: string | null;
+  enviando: boolean;
+  errores: Record<string, string>;
+}>();
+const emit = defineEmits<{ anular: [datos: AnulacionEscrita]; cerrar: [] }>();
 
 const motivo = ref('');
 const usuario = ref('');
 const contrasena = ref('');
+const referencia = ref('');
+const usuarioDelTurno = ref('');
+const contrasenaDelTurno = ref('');
 
 watch(
   () => props.abierta,
   () => {
     motivo.value = '';
-    contrasena.value = '';
+    contrasena.value = contrasenaDelTurno.value = referencia.value = '';
   },
 );
 
 function anular(): void {
-  emit('anular', { motivo: motivo.value, usuario: usuario.value, contrasena: contrasena.value });
-  contrasena.value = '';
+  emit('anular', {
+    ...{ motivo: motivo.value, usuario: usuario.value, contrasena: contrasena.value, referencia: referencia.value },
+    aceptacion: { usuario: usuarioDelTurno.value, contrasena: contrasenaDelTurno.value },
+  });
+  contrasena.value = contrasenaDelTurno.value = '';
 }
 </script>
 
@@ -41,6 +57,18 @@ function anular(): void {
         contar
         multilinea
         requerido
+      />
+      <CampoTexto
+        v-if="pideReferencia"
+        v-model="referencia"
+        etiqueta="Referencia de la devolución (transferencia, voucher o cheque)"
+        requerido
+      />
+      <AceptacionDelTurno
+        v-if="responsable"
+        v-model:usuario="usuarioDelTurno"
+        v-model:contrasena="contrasenaDelTurno"
+        :responsable="responsable"
       />
       <p class="text-sm text-tierra-600 dark:text-tierra-300">
         Otra persona con permiso debe autorizarla con su usuario y contraseña. Si usted es la única con ese permiso,

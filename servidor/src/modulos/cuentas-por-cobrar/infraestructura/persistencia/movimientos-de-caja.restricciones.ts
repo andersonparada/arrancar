@@ -37,6 +37,7 @@ export type ColumnasDeMovimiento = Cols<
   | 'movimientoDeBancoId'
   | 'documentoDeInventarioId'
   | 'movimientoRelacionadoId'
+  | 'pagoDeVentaId'
   | 'claveDeIdempotencia'
   | 'hashDelContenido'
   | 'creadoEn'
@@ -65,6 +66,7 @@ export const checksDeTipo = (t: T) => [
     sql`${t.tipo} not in ('ingreso', 'gasto') or ${t.conceptoId} is not null`,
   ),
   check('movimientos_de_caja_banco_solo_en_deposito', sql`${t.movimientoDeBancoId} is null or ${t.tipo} = 'deposito'`),
+  check('movimientos_de_caja_pago_solo_en_devolucion', sql`${t.pagoDeVentaId} is null or ${t.tipo} = 'devolucion'`),
   check(
     'movimientos_de_caja_inventario_solo_en_compra',
     sql`${t.documentoDeInventarioId} is null or ${t.tipo} = 'compra_de_inventario'`,

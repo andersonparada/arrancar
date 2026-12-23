@@ -106,6 +106,14 @@ const TOPES_DE_INSTALACION: readonly DefinicionConfiguracion[] = [
     niveles: ['instalacion'],
   }),
   definirConfiguracion({
+    clave: 'cuentas-por-cobrar.pedidos.habilitados',
+    descripcion: 'Si en el mostrador se toman pedidos. Los pendientes se entregan o se anulan aunque se apague.',
+    esquema: z.boolean(),
+    predeterminado: true,
+    publica: true,
+    niveles: ['instalacion', 'empresa'],
+  }),
+  definirConfiguracion({
     clave: 'cuentas-por-cobrar.prescripcion.anios_de_aviso',
     descripcion: 'Años de antigüedad de una deuda a partir de los cuales se avisa que puede prescribir.',
     esquema: z.number().int().min(1).max(4),

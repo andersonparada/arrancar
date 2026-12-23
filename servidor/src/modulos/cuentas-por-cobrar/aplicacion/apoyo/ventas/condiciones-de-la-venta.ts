@@ -1,12 +1,15 @@
 import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { CalculoDeVenta } from '../../../dominio/calculo-de-lineas.js';
 import {
-  exigirCajaParaElPagoInicial,
   exigirPagosSegunCondicion,
   usaCartera,
   type PagosSegunCondicion,
 } from '../../../dominio/condicion-de-venta.js';
-import { CondicionDeVentaInvalida, CreditoNoDisponible } from '../../../dominio/errores-de-credito.js';
+import {
+  CondicionDeVentaInvalida,
+  CreditoNoDisponible,
+  PedidosDeshabilitados,
+} from '../../../dominio/errores-de-credito.js';
 import type { PropiedadesDeForma } from '../../../dominio/forma-de-venta.js';
 import { revisarCadaPago, sumaDePagos, type PagoCalculado } from '../../../dominio/pagos-de-venta.js';
 import type { SolicitudDeVenta } from '../../dto/venta.dto.js';
@@ -43,7 +46,7 @@ export class ResolutorDeCondicion {
   ) {}
 
   async resolver(venta: VentaPorCondicionar): Promise<CondicionesDeLaVenta> {
-    const { solicitud, caja } = venta.entrada;
+    const { solicitud } = venta.entrada;
     const pagos = await this.pagosDe(solicitud);
     const datos: PagosSegunCondicion = {
       condicion: solicitud.condicion ?? 'contado',
@@ -52,9 +55,9 @@ export class ResolutorDeCondicion {
       pagadoEnCentavos: sumaDePagos(pagos),
       conCliente: venta.clienteId !== null,
     };
+    await this.exigirPedidosHabilitados(venta, datos);
     this.exigirLoQueLaEmpresaYElUsuarioPermiten(venta, datos);
     exigirPagosSegunCondicion(datos);
-    exigirCajaParaElPagoInicial({ ...datos, esDirecta: caja.esDirecta });
     const anticipo = await this.anticipoDe(venta, datos);
     const credito = await this.creditoDe(venta, datos);
     return {
@@ -69,6 +72,13 @@ export class ResolutorDeCondicion {
     const ids = [...new Set(pagos.map((pago) => pago.medioId))];
     const medios = await this.dependencias.paraVender.mediosDePago(ids);
     return revisarCadaPago(pagos, new Map(medios.map((medio) => [medio.id.valor, medio])));
+  }
+
+  private async exigirPedidosHabilitados({ entrada }: VentaPorCondicionar, datos: PagosSegunCondicion) {
+    if (datos.entrega !== 'pendiente') return;
+    if (!(await this.dependencias.paraVender.pedidosHabilitados(entrada.operador))) {
+      throw new PedidosDeshabilitados('Esta empresa no toma pedidos.');
+    }
   }
 
   private exigirLoQueLaEmpresaYElUsuarioPermiten(venta: VentaPorCondicionar, datos: PagosSegunCondicion): void {
@@ -105,8 +115,8 @@ export class ResolutorDeCondicion {
   }
 
   private creditoDe({ entrada, clienteId }: VentaPorCondicionar, datos: PagosSegunCondicion) {
-    const conDeuda = datos.condicion !== 'contado' && datos.entrega === 'entregada' && clienteId !== null;
-    return this.credito.revisar({
+    const conDeuda = datos.condicion !== 'contado' && clienteId !== null;
+    const porRevisar = {
       operador: entrada.operador,
       asignaciones: entrada.asignaciones,
       clienteId: clienteId ?? '',
@@ -114,6 +124,7 @@ export class ResolutorDeCondicion {
       cajaId: entrada.solicitud.cajaId,
       referencia: entrada.solicitud.claveDeIdempotencia,
       autorizacionId: entrada.solicitud.autorizacionDeLimiteId ?? null,
-    });
+    };
+    return datos.entrega === 'entregada' ? this.credito.revisar(porRevisar) : this.credito.avisarPorPedido(porRevisar);
   }
 }

@@ -7,6 +7,11 @@ import type { LoteParaGuardar, PagoParaGuardar } from './puertos-de-ventas.js';
 export interface LineaDePedido extends Omit<LineaPorDescargar, 'loteId'> {
   id: string;
   productoId: string;
+  tipo: string;
+  claseFiscal: string;
+  conceptoDeIngresoId: string | null;
+  total: string;
+  lineaDeComboId: string | null;
 }
 
 /** Lo que hace falta para entregar un pedido; la fila queda bloqueada. */
@@ -21,8 +26,15 @@ export interface PedidoPorEntregar {
   vendidaPor: string;
   clienteId: string | null;
   numeroImpreso: string;
+  formaId: string;
   nombreDelCliente: string;
+  fecha: string;
   total: string;
+  descuento: string;
+  inscritaAlVender: boolean;
+  regimenIva: string | null;
+  regimenIsr: string | null;
+  fotoFiscal: Record<string, unknown>;
   motivoDeControl: MotivoAdmitido | null;
   motivoDeControlTexto: string | null;
   lineas: LineaDePedido[];
@@ -30,8 +42,17 @@ export interface PedidoPorEntregar {
   pagadoEnCentavos: number;
 }
 
-export interface DatosDeLaEntrega {
+/** Lo de la empresa que la venta toma el día en que se entrega (§4.5, CV-12). */
+export interface DatosFiscalesDeLaEntrega {
+  inscritaAlVender: boolean;
+  regimenIva: string | null;
+  regimenIsr: string | null;
+  fotoFiscal: Record<string, unknown>;
+}
+
+export interface DatosDeLaEntrega extends DatosFiscalesDeLaEntrega {
   entregadaEn: Date;
+  fechaDeEntrega: string;
   motivoDeControl: MotivoAdmitido | null;
   motivoDeControlTexto: string | null;
   documentoDeInventarioId: string | null;
@@ -57,6 +78,6 @@ export interface RepositorioDePedidos {
   pendientes(): Promise<PedidoPendiente[]>;
   bloquear(ventaId: string): Promise<PedidoPorEntregar | null>;
   entregar(ventaId: string, datos: DatosDeLaEntrega): Promise<void>;
-  /** Los pagos que se reciben al entregar, en el turno abierto de la caja del pedido. */
-  agregarPagos(pedido: PedidoPorEntregar, turnoId: string, pagos: readonly PagoParaGuardar[]): Promise<void>;
+  /** Los pagos que se reciben al entregar: en el turno abierto de la caja del pedido, o sin turno en la directa. */
+  agregarPagos(pedido: PedidoPorEntregar, turnoId: string | null, pagos: readonly PagoParaGuardar[]): Promise<void>;
 }
