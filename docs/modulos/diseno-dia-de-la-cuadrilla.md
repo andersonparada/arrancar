@@ -1475,7 +1475,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | Id | Qué | Lado | Depende de | Cuándo |
 |---|---|---|---|---|
 | PL-MIN27 | Cifras del salario mínimo de 2027, con la fuente «por cotejar» (en curso, fuera de este diseño) | Servidor | Ninguno | Demo, bloque 1 |
-| PL-DIA-1 | Motor: `precio`, `parte_del_dia`, `parte_garantizada` y `horas_ordinarias` en novedades; días que cuentan; concepto HORA_ORD; siembra de conceptos al calcular; `precio` oculto sin permiso. Casos 5 a 7, 13, 14, 17 y 18 | Servidor | PL-CU unido | Demo, bloque 1 |
+| PL-DIA-1 | **Hecho (2026-12-23), ver §19.2.** Motor: `precio`, `parte_del_dia`, `parte_garantizada` y `horas_ordinarias` en novedades; días que cuentan; concepto HORA_ORD; siembra de conceptos al calcular; `precio` oculto sin permiso. Casos 5 a 7, 13, 14, 17 y 18 | Servidor | PL-CU unido | Demo, bloque 1 |
 | PL-DIA-2a | Complementos al mínimo (tres valores) y al jornal por fecha, tiempo perdido por la empresa, complementaria. Casos 1 a 4, 9 a 11, 15, 16, 20 a 24, 26 y 35 | Servidor | PL-DIA-1, PL-MIN27 | Demo, bloque 1 |
 | PL-DIA-2b | Piso de la hora extra para toda hora, avisos de complemento y jornal sin pagar con motivo y contingencia, y las dos variables. Casos 19 y 27 | Servidor | PL-DIA-2a | Demo, bloque 1 |
 | PL-DIA-3 | Labores, formas y precios: tablas, permisos, auditoría, funciones de «ya se usó» y reglas de rebaja; sin Excel | Servidor | PL-DIA-1 | Demo, bloque 1 |
@@ -1559,6 +1559,31 @@ cualquier otro orden escrito aquí. Los pasos de una misma ola van en paralelo s
 | Con cables o pantes | CC-4x · CC-14 · CC-9 → CC-11 (las dos tocan «Costo por centro») → CC-13. CC-12, después de CC-11 y antes del primer bananero |
 
 **Después:** PL-DIA-16, 17 y 22; CC-15 → CC-17; CC-16.
+
+### 19.2 PL-DIA-1, hecho (2026-12-23)
+
+Migraciones Planilla `0100` (columnas, reglas e índice de `novedades`) y `0101` (conceptos en las empresas que ya existen).
+
+**Decisiones**
+
+- `asistencia_del_dia_id` y `novedades_del_dia_validas` entran ya, **sin la llave**: la tabla a la que apunta nace en PL-DIA-5a.
+- Se siembran **los tres** conceptos de §4.3, no solo HORA_ORD, para que el caso 17 valga con `COMPL_MINIMO`. Los dos complementos no calculan nada hasta PL-DIA-2a.
+- El `_2` vale para todo concepto de ley, y lo mismo el nombre ocupado («Horas ordinarias 2»). Antes, un concepto propio con el código dejaba a la empresa sin el de ley.
+- Calcular siembra los conceptos en la misma transacción: si el cálculo falla, la siembra también se deshace y se repite la vez siguiente.
+- Los días que cuentan salen de `dominio/calculo/dias-por-fecha.ts`, que ya entrega por fecha `trabajada` y `cuenta`, lo que pide §4.4. El recibo guarda en
+  `dias_laborados` los que **cuentan**.
+- HORA_ORD no se admite ni se ofrece como «horas extra» en «Novedades».
+- Una novedad de origen `dia_de_cuadrilla` no se anula desde «Novedades» (`novedad_del_dia_de_cuadrilla`).
+- El precio sale en `null` sin `planilla.montos.ver` en las novedades y, como «valor», en los recibos; la auditoría ya era sensible con ese permiso. El Excel de
+  «Novedades» solo lleva montos y no tiene columna de precio.
+- Caso 14: el motor paga una novedad de un día. Juntar las tarjetas en esa novedad es de PL-DIA-5a (§6.5).
+
+**Pendientes para los pasos que siguen**
+
+- PL-DIA-2a: `minimoDiario` por novedad, los complementos y `complementos_ya_pagados`.
+- PL-DIA-5a: la llave de `asistencia_del_dia_id`, la fábrica de la novedad del día y `registrado_en_la_fecha` con las asistencias (hoy no cuenta
+  `horas_ordinarias` ni la parte de las tareas; nada las crea todavía).
+- PL-DIA-11: las horas del libro de salarios deben salir de las partes **trabajadas**; `dias_laborados` incluye lo que cortó la empresa.
 
 ---
 

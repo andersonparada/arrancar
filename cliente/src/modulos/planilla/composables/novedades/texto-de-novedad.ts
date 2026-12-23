@@ -5,6 +5,7 @@ const NOMBRES_DE_CLASE = {
   ausencia: 'Falta',
   dias: 'Días trabajados',
   horas: 'Horas extra',
+  horas_ordinarias: 'Horas ordinarias',
   unidades: 'Unidades',
   monto: 'Monto único',
 } as const;

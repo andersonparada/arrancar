@@ -7943,3 +7943,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   anterior sigue en CT-ORI-k. Pruebas 49 a 54 en verde; INV-5d queda hecho y se une con INV-5dc. Detalle en
   `docs/modulos/diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d, nota de una factura del sistema anterior del mismo año».
 - **2026-12-23 — Cultivos CC-1 unido.** La superficie cultivable la calcula Parcelas (`parcelas.superficie_cultivable_de_la_finca`): cada división cuenta por sí misma y del terreno solo lo que queda sin dividir.
+- **2026-12-23 — Planilla PL-DIA-1 (motor de «El día de la cuadrilla»).** Las novedades admiten precio copiado, parte del día, parte que se debe porque la cortó la
+  empresa y horas ordinarias; el séptimo, la bonificación, el asueto y el mínimo usan los días que cuentan. Conceptos nuevos HORA_ORD y los dos complementos (estos aún
+  sin cálculo), sembrados también al calcular. Lo que se calculaba sin labores no cambia. Decisiones y pendientes en
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.2.

@@ -65,7 +65,7 @@ const cifra = (valor: string | null): string => (valor === null ? '' : formatear
           <EtiquetaDeCuadrilla v-if="novedad.jornadaDeCuadrillaId" :jornada-id="novedad.jornadaDeCuadrillaId" />
         </span>
         <BotonBase
-          v-if="puedeAnular && !novedad.jornadaDeCuadrillaId"
+          v-if="puedeAnular && !novedad.jornadaDeCuadrillaId && novedad.origen !== 'dia_de_cuadrilla'"
           variante="fantasma"
           pequeno
           :icono="X"

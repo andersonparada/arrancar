@@ -1,3 +1,5 @@
+import { SembrarConceptosDeLey } from '../aplicacion/casos-uso/conceptos/sembrar-conceptos-de-ley.js';
+import { RepositorioConceptosDrizzle } from '../infraestructura/persistencia/repositorio-conceptos.drizzle.js';
 import { ConsultarJornadasDeLaPlanilla } from '../aplicacion/casos-uso/planillas/consultar-jornadas-de-la-planilla.js';
 import { rutasDeJornadasDeLaPlanilla } from '../http/jornadas-de-la-planilla.rutas.js';
 import { JornadasAlAprobarDrizzle } from '../infraestructura/persistencia/jornadas-al-aprobar.drizzle.js';
@@ -112,7 +114,8 @@ function calculadorDeLaPlanilla(
   const conceptos = new LectorDeConceptosDeCalculoDrizzle();
   const finiquito = calculadorDeFiniquito(conceptos);
   const personas = new LectorDePersonasDeCalculoDrizzle();
-  return new CalculadorDeLaPlanilla({ grupos, finiquito, conceptos, personas, armador, politicas });
+  const conceptosDeLey = new SembrarConceptosDeLey(new RepositorioConceptosDrizzle());
+  return new CalculadorDeLaPlanilla({ grupos, finiquito, conceptos, conceptosDeLey, personas, armador, politicas });
 }
 
 function dependenciasDeCalculo(planillas: RepositorioDePlanillasDrizzle): DependenciasDeCalculo {

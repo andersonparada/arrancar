@@ -4,6 +4,7 @@ import type { DatosDeNovedad, EstadoDeNovedad, OrigenDeNovedad } from './datos-d
 import {
   NovedadDeUnaCuadrilla,
   NovedadDeUnDescuento,
+  NovedadDelDiaDeCuadrilla,
   NovedadYaAnulada,
   NovedadYaTomada,
 } from './errores-de-novedad.js';
@@ -25,6 +26,14 @@ export interface PropiedadesDeNovedad extends DatosDeNovedad, UbicacionDeNovedad
   documentoDeOrigenId: string | null;
   /** La fila del reparto de una cuadrilla; nula en las demás. */
   asistenteId: string | null;
+  /** Precio copiado al guardar el día (PL-DIA): con valor, manda sobre el pactado. */
+  precio: string | null;
+  /** Fracción de día que aporta una tarea o unas horas ordinarias; nula: la de siempre. */
+  parteDelDia: string | null;
+  /** Parte del día que se debe aunque no se trabajara, porque la cortó la empresa. */
+  parteGarantizada: string | null;
+  /** La asistencia del día de la que nació; nula en las demás. */
+  asistenciaDelDiaId: string | null;
   /** La planilla que la tomó al calcular. */
   planillaId: string | null;
   estado: EstadoDeNovedad;
@@ -38,6 +47,9 @@ const SIN_NADA_MAS = {
   observaciones: null,
   periodoDePrestacion: null,
 } as const;
+
+/** Lo que solo trae lo que nace de El día de la cuadrilla. */
+const SIN_DIA = { precio: null, parteDelDia: null, parteGarantizada: null, asistenciaDelDiaId: null } as const;
 
 /** Lo que un día o unas unidades del reparto no llevan. */
 const SIN_MONTO = { motivoDeAusencia: null, monto: null, observaciones: null, periodoDePrestacion: null } as const;
@@ -66,6 +78,7 @@ export class Novedad extends Entidad<NovedadId> {
     return new Novedad({
       ...validarNovedad(datos, limites),
       ...ubicacion,
+      ...SIN_DIA,
       id: Identificador.nuevo(),
       empresaId,
       origen: 'manual',
@@ -95,6 +108,7 @@ export class Novedad extends Entidad<NovedadId> {
     return new Novedad({
       ...resto,
       ...SIN_NADA_MAS,
+      ...SIN_DIA,
       id: Identificador.nuevo(),
       empresaId,
       origen: 'descuentos',
@@ -115,6 +129,7 @@ export class Novedad extends Entidad<NovedadId> {
     return new Novedad({
       ...resto,
       ...SIN_MONTO,
+      ...SIN_DIA,
       id: Identificador.nuevo(),
       empresaId,
       origen: 'cuadrilla',
@@ -130,10 +145,11 @@ export class Novedad extends Entidad<NovedadId> {
     return new Novedad(propiedades);
   }
 
-  /** @throws NovedadDeUnaCuadrilla, NovedadDeUnDescuento, NovedadYaAnulada si ya lo está; NovedadYaTomada si una planilla la usa. */
+  /** @throws NovedadDeUnaCuadrilla, NovedadDeUnDescuento, NovedadDelDiaDeCuadrilla, NovedadYaAnulada si ya lo está; NovedadYaTomada si una planilla la usa. */
   anular(): void {
     if (this.propiedades.origen === 'cuadrilla') throw new NovedadDeUnaCuadrilla();
     if (this.propiedades.origen === 'descuentos') throw new NovedadDeUnDescuento();
+    if (this.propiedades.origen === 'dia_de_cuadrilla') throw new NovedadDelDiaDeCuadrilla();
     if (this.propiedades.estado === 'anulada') throw new NovedadYaAnulada();
     if (this.propiedades.planillaId !== null) throw new NovedadYaTomada();
     this.propiedades = { ...this.propiedades, estado: 'anulada' };
