@@ -4,8 +4,7 @@ import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { opcionesDeRegistros } from '@/modulos/core/utilidades/edicion';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
-import { apiMenus, type Menu } from '../../servicios/menus.api';
-import { apiMostrador, type ProductoDelMostrador } from '../../servicios/mostrador.api';
+import { type ProductoParaElMenu, apiMenus, type Menu } from '../../servicios/menus.api';
 import { porNombre } from '../reglas-del-mostrador';
 import {
   copiaDeAyer,
@@ -86,8 +85,8 @@ function usarCopiaDeAyer(lista: ReturnType<typeof usarLista>) {
 /** Los productos entre los que se arma el menú, por nombre. */
 function usarProductosDelMenu() {
   const { datos } = usarCarga(
-    async () => (await apiMostrador.catalogo()).productos,
-    [] as ProductoDelMostrador[],
+    () => apiMenus.productos(),
+    [] as ProductoParaElMenu[],
     'No se pudieron cargar los productos.',
   );
   return { productos: computed(() => opcionesDeRegistros(porNombre(datos.value), (p) => p.nombre, true)) };

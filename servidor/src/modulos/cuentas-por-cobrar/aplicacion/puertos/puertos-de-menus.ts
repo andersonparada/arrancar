@@ -1,5 +1,5 @@
 import type { DatosDeMenu } from '../../dominio/menu-del-dia.js';
-import type { MenuDto } from '../dto/menu.dto.js';
+import type { MenuDto, ProductoParaElMenuDto } from '../dto/menu.dto.js';
 
 /** Guarda los menús del día; la seguridad por empresa (RLS) limita lo que se ve. */
 export interface RepositorioDeMenus {
@@ -18,4 +18,6 @@ export interface ConsultasDeMenus {
   buscar(menuId: string): Promise<MenuDto | null>;
   /** Lo vendido de cada producto de un menú en ventas vigentes de todas las cajas. */
   vendido(menuId: string): Promise<ReadonlyMap<string, number>>;
+  /** Todos los productos de la empresa, por nombre. */
+  productos(): Promise<ProductoParaElMenuDto[]>;
 }

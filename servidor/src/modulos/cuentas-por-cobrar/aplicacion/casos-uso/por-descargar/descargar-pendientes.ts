@@ -8,11 +8,18 @@ import { LineaNoPendiente, SinExistencia, SinExistenciaAlDescargar } from '../..
 import { AutorizacionesDeVenta } from '../../apoyo/ventas/autorizaciones-de-venta.js';
 import { DescargaDeVenta, type DescargaHecha } from '../../apoyo/ventas/descarga-de-venta.js';
 import { auditarVencidos } from '../../apoyo/ventas/rastro-de-venta.js';
+import { RECURSO_DE_VENTAS } from '../../apoyo/ventas/dependencias-de-ventas.js';
+import { renglonesDeLaPendiente } from '../../apoyo/por-descargar/pedido-de-la-linea.js';
+import { cambiaronLosLotes } from '../../../dominio/lotes-vencidos.js';
 import type { LineaPorDescargar, PedidoDeLineaPorDescargar, ResultadoDeLineaDto } from '../../dto/por-descargar.dto.js';
 import type { AutorizacionesDeCaja } from '../../puertos/puertos-de-autorizaciones.js';
 import type { RepositorioDeCajas } from '../../puertos/puertos-de-cajas.js';
 import type { ConfiguracionDeControles } from '../../puertos/puertos-de-controles.js';
-import type { LecturasDeInventarios, OrdenesDeInventarios } from '../../puertos/puertos-de-descarga.js';
+import type {
+  LecturasDeInventarios,
+  ModulosDeLaVenta,
+  OrdenesDeInventarios,
+} from '../../puertos/puertos-de-descarga.js';
 import type { PendientesDeDescarga } from '../../puertos/puertos-de-pendientes.js';
 import { CasoDeUsoConFuncion, requiere, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
@@ -26,12 +33,30 @@ interface Dependencias {
   autorizaciones: AutorizacionesDeCaja;
   ordenes: OrdenesDeInventarios;
   inventarios: LecturasDeInventarios;
+  modulos: ModulosDeLaVenta;
 }
 
 interface Intento {
   operador: Operador;
   pedido: PedidoDeLineaPorDescargar;
   loteVencido: 'bloquear' | 'autorizar';
+}
+
+/** Con qué se autorizaría un lote vencido: ligado a la línea, con quien la vendió. */
+function permisoDeVencidos(
+  linea: LineaPorDescargar,
+  pedido: PedidoDeLineaPorDescargar,
+  politica: Intento['loteVencido'],
+) {
+  return {
+    politica,
+    autorizacionId: pedido.autorizacionDeLoteVencidoId,
+    motivo: pedido.motivoDeLoteVencido,
+    motivoTexto: pedido.motivoDeLoteVencidoTexto,
+    referencia: linea.lineaId,
+    clienteId: linea.clienteId,
+    vendidoPor: linea.vendidaPor,
+  };
 }
 
 export class DescargarPendientes extends CasoDeUsoConFuncion<PedidoDeLineaPorDescargar[], ResultadoDeLineaDto[]> {
@@ -71,31 +96,39 @@ export class DescargarPendientes extends CasoDeUsoConFuncion<PedidoDeLineaPorDes
     const linea = await pendientes.bloquear(intento.pedido.lineaId);
     if (!linea) throw new LineaNoPendiente();
     const descarga = await this.sacar(linea, intento);
-    await pendientes.marcarDescargada(linea.lineaId, { documentoId: descarga.documentoId!, costo: descarga.costo });
+    const { documentoId, costo } = descarga;
+    await pendientes.marcarDescargada(linea.lineaId, { documentoId: documentoId!, costo });
     await auditarVencidos(auditoria, linea.ventaId, descarga.vencidos);
+    await this.auditarCambioDeLote(linea, intento.pedido);
+  }
+
+  /** La auditoría guarda el lote vendido y el que salió cuando no son el mismo. */
+  private async auditarCambioDeLote(linea: LineaPorDescargar, { lotes }: PedidoDeLineaPorDescargar): Promise<void> {
+    if (!cambiaronLosLotes(linea.lotesVendidos, lotes)) return;
+    await this.dependencias.auditoria.registrar({
+      recurso: RECURSO_DE_VENTAS,
+      registroId: linea.ventaId,
+      accion: 'corregir',
+      motivo: 'Salió de un lote distinto al vendido',
+      anterior: { lineaId: linea.lineaId, lotesVendidos: linea.lotesVendidos, lotesQueSalieron: lotes },
+    });
   }
 
   private async sacar(linea: LineaPorDescargar, intento: Intento): Promise<DescargaHecha> {
     const { operador, pedido, loteVencido } = intento;
     const caja = await this.cajaDe(linea);
-    const { articuloId, descripcion, cantidad } = linea;
     try {
       return await this.descargas.descargar({
         operador,
         origenId: linea.lineaId,
         caja,
         fecha: linea.fechaDeDescarga,
-        lineas: [{ orden: 1, descarga: 'existencia', articuloId, loteId: pedido.loteId, cantidad, descripcion }],
+        lineas: renglonesDeLaPendiente(linea, pedido.lotes),
         sinExistencia: 'bloquear',
-        vencidos: {
-          politica: loteVencido,
-          autorizacionId: pedido.autorizacionDeLoteVencidoId,
-          motivo: pedido.motivoDeLoteVencido,
-          referencia: linea.lineaId,
-        },
+        vencidos: permisoDeVencidos(linea, pedido, loteVencido),
       });
     } catch (error) {
-      if (error instanceof SinExistencia) throw new SinExistenciaAlDescargar(descripcion, linea.fechaDeDescarga);
+      if (error instanceof SinExistencia) throw new SinExistenciaAlDescargar(linea.descripcion, linea.fechaDeDescarga);
       throw error;
     }
   }

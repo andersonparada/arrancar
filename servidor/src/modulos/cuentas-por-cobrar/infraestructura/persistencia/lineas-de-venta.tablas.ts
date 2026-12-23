@@ -70,6 +70,10 @@ const unicosEIndices = (t: T) => [
 ];
 
 const checksDeCopias = (t: T) => [
+  check(
+    'lineas_de_venta_salida_con_documento',
+    sql`${t.estadoDeDescarga} not in ('hecha', 'revertida') or ${t.documentoDeInventarioId} is not null`,
+  ),
   largo('lineas_de_venta_descripcion_larga', t.descripcion, 200),
   check('lineas_de_venta_tipo_valido', sql`${t.tipo} in (${lista(TIPOS_DE_PRODUCTO)})`),
   check('lineas_de_venta_descarga_valida', sql`${t.descarga} in (${lista(DESCARGAS_DE_PRODUCTO)})`),
@@ -115,7 +119,7 @@ export const lineasDeVenta = esquemaCuentasPorCobrar.table(
     lineaDeComboId: uuid(),
     /** El menú del día del que salió el precio; nulo si se vendió fuera de un menú. */
     menuId: uuid(),
-    /** La salida de la descarga posterior de esta línea; la de la venta vive en `ventas`. */
+    /** El documento de Inventarios con el que salió esta línea: al vender, al entregar o desde la bandeja. */
     documentoDeInventarioId: uuid(),
     descripcion: text().notNull(),
     tipo: text().$type<TipoDeProducto>().notNull(),

@@ -67,7 +67,7 @@ export class AutorizacionDeLoteVencidoRequerida extends ReglaDeNegocioInfringida
 
   constructor(producto: string, codigoDelLote: string) {
     super(
-      `El lote ${codigoDelLote} de «${producto}» está vencido: solo sale para desecho, reproceso o uso interno, con la autorización de otra persona.`,
+      `El lote ${codigoDelLote} de «${producto}» está vencido: no se vende al público, ni con autorización. Solo puede venderse como alimento para animales, para reproceso o para reciclaje, y con la autorización de otra persona.`,
     );
   }
 }
@@ -76,7 +76,30 @@ export class FaltaMotivoDeLoteVencido extends DatoInvalido {
   readonly codigo = 'falta_motivo_de_lote_vencido';
 
   constructor() {
-    super('Escriba para qué sale el lote vencido (desecho, reproceso o uso interno).');
+    super(
+      'Elija para qué sale el lote vencido: alimento para animales, reproceso, reciclaje u otro, con su explicación.',
+    );
+  }
+}
+
+/** Un lote vencido sale completo o no sale: nunca queda por descargar. */
+export class LoteVencidoInsuficiente extends ReglaDeNegocioInfringida {
+  readonly codigo = 'lote_vencido_insuficiente';
+
+  constructor(lote: { codigo: string; fechaDeVencimiento: string; disponible: string; unidad: string }) {
+    const vencimiento = lote.fechaDeVencimiento.split('-').reverse().join('/');
+    super(
+      `Del lote ${lote.codigo}, vencido el ${vencimiento}, solo hay ${lote.disponible} ${lote.unidad}. Baje la cantidad o quite el producto.`,
+    );
+  }
+}
+
+/** Lo repartido entre lotes debe sumar exactamente lo vendido: no hay descargas parciales. */
+export class RepartoDeLotesIncorrecto extends DatoInvalido {
+  readonly codigo = 'reparto_de_lotes_incorrecto';
+
+  constructor(vendido: string) {
+    super(`Las cantidades de los lotes deben sumar exactamente lo vendido: ${vendido}.`);
   }
 }
 

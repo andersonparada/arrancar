@@ -5,6 +5,11 @@ import { VENTANAS_CUENTAS_POR_COBRAR as ventanas } from './textos';
 
 const PERMISO_DEL_MENU = 'cuentas-por-cobrar.menus.ver';
 const PERMISO_DE_LA_BANDEJA = 'cuentas-por-cobrar.ventas.ver';
+/** La bandeja solo tiene sentido si la empresa controla existencias. */
+const CON_EXISTENCIAS = {
+  requiereModulo: 'inventarios',
+  requiereFuncion: 'cuentas-por-cobrar.funciones.control_de_existencias',
+};
 
 /** El menú del día y la bandeja «Por descargar». */
 export const RUTAS_DE_BANDEJAS: RouteRecordRaw[] = [
@@ -18,7 +23,7 @@ export const RUTAS_DE_BANDEJAS: RouteRecordRaw[] = [
     path: '/cuentas-por-cobrar/por-descargar',
     name: 'cuentas-por-cobrar.por-descargar',
     component: () => import('./paginas/PorDescargar.vue'),
-    meta: { permiso: PERMISO_DE_LA_BANDEJA, titulo: ventanas.porDescargar.titulo },
+    meta: { permiso: PERMISO_DE_LA_BANDEJA, ...CON_EXISTENCIAS, titulo: ventanas.porDescargar.titulo },
   },
 ];
 
@@ -36,5 +41,6 @@ export const ENTRADAS_DE_BANDEJAS: EntradaMenu[] = [
     icono: PackageCheck,
     seccion: 'operacion',
     permiso: PERMISO_DE_LA_BANDEJA,
+    ...CON_EXISTENCIAS,
   },
 ];

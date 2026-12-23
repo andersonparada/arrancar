@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FileMinus2 } from 'lucide-vue-next';
+import { FileMinus2, PiggyBank } from 'lucide-vue-next';
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
@@ -48,6 +48,14 @@ const volver = {
       :descripcion="ventana.descripcion"
       :volver="volver"
     >
+      <BotonBase
+        v-if="puede('cuentas-por-cobrar.cobros.ver')"
+        variante="secundario"
+        :icono="PiggyBank"
+        @click="router.push({ name: 'cuentas-por-cobrar.saldos-a-favor', query: { clienteId: props.clienteId } })"
+      >
+        Saldo a favor
+      </BotonBase>
       <BotonBase
         v-if="hayNotasPorAplicar"
         v-permiso="'cuentas-por-cobrar.cobros.aplicar'"

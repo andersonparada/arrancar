@@ -32,6 +32,11 @@ export function rutasMenus(controlador: MenusControlador): FastifyPluginAsyncZod
       preHandler: permiso('ver'),
       handler: controlador.listar,
     });
+    app.get(`${RUTA}/productos`, {
+      schema: { tags: etiquetas },
+      preHandler: permiso('ver'),
+      handler: controlador.productos,
+    });
     app.get(`${RUTA}/:menuId`, { schema: conId, preHandler: permiso('ver'), handler: controlador.obtener });
     rutasDeEscritura(app, controlador);
   };

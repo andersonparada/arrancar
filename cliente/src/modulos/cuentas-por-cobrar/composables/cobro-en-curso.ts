@@ -1,12 +1,22 @@
-import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
-import { apiAutorizaciones, type AccionAAutorizar, type AutorizacionConcedida } from '../servicios/autorizaciones.api';
+import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
+import {
+  apiAutorizaciones,
+  type AccionAAutorizar,
+  type AccionConMonto,
+  type AutorizacionConcedida,
+} from '../servicios/autorizaciones.api';
+import type { SalidaConVencidos } from '../servicios/lotes-vencidos.api';
+import type { AnticipoSolicitado } from '../servicios/tipos-de-cobros';
 import {
   apiVentas,
+  type CondicionDeVenta,
+  type EntregaDeVenta,
   type MotivoDeControl,
   type PagoPedido,
   type Venta,
   type VentaPedida,
 } from '../servicios/ventas.api';
+import { autorizarVencido, type CredencialesDeVencido, type VencidoAutorizado } from './autorizacion-de-vencido';
 import { lineasPedidas, type LineaDelCarrito, type TotalesDelCarrito } from './edicion-de-venta';
 import { hashDeLaOperacion } from './hash-de-autorizacion';
 
@@ -23,13 +33,15 @@ export interface DatosDelCobro {
   pagos: PagoPedido[];
   motivo: MotivoDeControl | null;
   motivoTexto: string;
+  clienteId?: string | null;
+  condicion?: CondicionDeVenta;
+  entrega?: EntregaDeVenta;
+  anticipo?: AnticipoSolicitado;
 }
 
 export interface Credenciales {
   usuario: string;
   contrasena: string;
-  /** Para qué sale un lote vencido. */
-  motivo?: string;
 }
 
 /** Los intentos de una misma venta comparten clave de idempotencia mientras lo cobrado no cambie (§4.7). */
@@ -37,7 +49,17 @@ interface Intento {
   clave: string;
   contenido: string;
   autorizaciones: Partial<Record<AccionAAutorizar, string>>;
-  motivoDeLoteVencido: string | null;
+  vencido: VencidoAutorizado | null;
+}
+
+/** Lo que solo va cuando la venta no es la de siempre: con cliente, al crédito o como pedido. */
+function condicionDe({ clienteId, condicion, entrega, anticipo }: DatosDelCobro) {
+  return {
+    ...(clienteId ? { clienteId } : {}),
+    ...(condicion && condicion !== 'contado' ? { condicion } : {}),
+    ...(entrega === 'pendiente' ? { entrega } : {}),
+    ...(anticipo ? { anticipo } : {}),
+  };
 }
 
 /**
@@ -65,32 +87,57 @@ export class CobroEnCurso {
       pagos: datos.pagos,
       motivoDeControl: motivo,
       motivoDeControlTexto: motivo === 'otro' ? datos.motivoTexto.trim() : null,
+      ...condicionDe(datos),
     };
-    const { clave, autorizaciones, motivoDeLoteVencido } = this.intentoPara(JSON.stringify(base));
+    const { clave, autorizaciones, vencido } = this.intentoPara(JSON.stringify(base));
     return apiVentas.registrar({
       ...base,
       claveDeIdempotencia: clave,
       autorizacionDeDescuentoId: autorizaciones.descuento ?? null,
       autorizacionDeCobroDirectoId: autorizaciones.cobro_directo_sobre_tope ?? null,
-      autorizacionDeLoteVencidoId: autorizaciones.vender_lote_vencido ?? null,
-      motivoDeLoteVencido,
+      autorizacionDeLoteVencidoId: null,
+      motivoDeLoteVencido: null,
+      ...vencido,
+      ...(autorizaciones.exceder_limite ? { autorizacionDeLimiteId: autorizaciones.exceder_limite } : {}),
     } satisfies VentaPedida);
   }
 
   /** Pide a quien autoriza su aprobación de lo que el servidor reclamó, ligada a esta venta. */
-  async pedirAutorizacion(accion: AccionAAutorizar, credenciales: Credenciales): Promise<AutorizacionConcedida | null> {
+  async pedirAutorizacion(accion: AccionConMonto, credenciales: Credenciales): Promise<AutorizacionConcedida | null> {
     const cajaId = this.entorno.cajaId();
     if (!cajaId || !this.intento) return null;
-    const { totales } = this.entorno;
-    const sinMonto = accion === 'vender_lote_vencido';
-    const monto = sinMonto ? null : centavosATexto(accion === 'descuento' ? totales().descuento : totales().total);
+    const monto = centavosATexto(this.montoDe(accion));
     const hashDeOperacion = await hashDeLaOperacion({ accion, cajaId, referencia: this.intento.clave, monto });
-    const { usuario, contrasena, motivo } = credenciales;
+    const { usuario, contrasena } = credenciales;
     const solicitud = { cajaId, accion, monto, hashDeOperacion, usuario, contrasena };
     const concedida = await apiAutorizaciones.solicitar(solicitud);
     this.intento.autorizaciones[accion] = concedida.autorizacionId;
-    if (sinMonto) this.intento.motivoDeLoteVencido = motivo?.trim() ?? null;
     return concedida;
+  }
+
+  /** Lo que se va a vender, para que quien autoriza un lote vencido vea qué autoriza. */
+  salidaConVencidos(): SalidaConVencidos | null {
+    const cajaId = this.entorno.cajaId();
+    if (!cajaId || !this.intento) return null;
+    const lineas = lineasPedidas(this.entorno.lineas());
+    const clienteId = this.ultimo?.clienteId || null;
+    return { tipo: 'venta', cajaId, claveDeIdempotencia: this.intento.clave, clienteId, lineas };
+  }
+
+  async autorizarLoteVencido(credenciales: CredencialesDeVencido): Promise<AutorizacionConcedida | null> {
+    const salida = this.salidaConVencidos();
+    if (salida?.tipo !== 'venta' || !this.intento) return null;
+    const { concedida, ...vencido } = await autorizarVencido(salida.cajaId, salida, credenciales);
+    this.intento.vencido = vencido;
+    return concedida;
+  }
+
+  /** El monto que se autoriza: el descuento, lo que se va a fiar o el total. */
+  montoDe(accion: AccionAAutorizar | null): number {
+    const { descuento, total } = this.entorno.totales();
+    if (accion === 'descuento') return descuento;
+    if (accion !== 'exceder_limite') return total;
+    return total - (this.ultimo?.pagos ?? []).reduce((suma, pago) => suma + (aCentavos(pago.monto) ?? 0), 0);
   }
 
   /** Una clave que el servidor ya conoce con otro contenido no se reusa. */
@@ -105,7 +152,7 @@ export class CobroEnCurso {
 
   private intentoPara(contenido: string): Intento {
     if (this.intento?.contenido !== contenido) {
-      this.intento = { clave: crypto.randomUUID(), contenido, autorizaciones: {}, motivoDeLoteVencido: null };
+      this.intento = { clave: crypto.randomUUID(), contenido, autorizaciones: {}, vencido: null };
     }
     return this.intento;
   }

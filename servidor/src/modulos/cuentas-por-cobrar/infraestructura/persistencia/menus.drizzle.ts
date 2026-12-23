@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { MenuDto, RenglonDeMenuDto } from '../../aplicacion/dto/menu.dto.js';
+import type { MenuDto, ProductoParaElMenuDto, RenglonDeMenuDto } from '../../aplicacion/dto/menu.dto.js';
 import type { ConsultasDeMenus, RepositorioDeMenus } from '../../aplicacion/puertos/puertos-de-menus.js';
 import type { DatosDeMenu } from '../../dominio/menu-del-dia.js';
 import { menusDelDia, renglonesDeMenu } from './combos-y-menus.tablas.js';
@@ -84,6 +84,13 @@ export class MenusDrizzle implements RepositorioDeMenus, ConsultasDeMenus {
       sql`select cuentas_por_cobrar.menu_con_ventas(${menuId}) as hay`,
     );
     return (rows[0] as { hay: boolean }).hay;
+  }
+
+  productos(): Promise<ProductoParaElMenuDto[]> {
+    return transaccionEnCurso()
+      .select({ id: productos.id, nombre: productos.nombre, precio: productos.precio, activo: productos.activo })
+      .from(productos)
+      .orderBy(asc(productos.nombre));
   }
 
   async vendido(menuId: string): Promise<ReadonlyMap<string, number>> {

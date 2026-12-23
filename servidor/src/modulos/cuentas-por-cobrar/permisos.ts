@@ -31,7 +31,8 @@ const PERMISOS_DE_VENTA: DefinicionPermiso[] = [
   },
   {
     clave: `${P}.ventas.autorizar-vencido`,
-    descripcion: 'Autorizar que salga un lote vencido (desecho, reproceso o uso interno)',
+    descripcion:
+      'Autorizar la venta de un lote vencido (alimento para animales, reproceso o reciclaje; nunca al público)',
   },
   { clave: `${P}.ventas.importar`, descripcion: 'Importar ventas ya certificadas en otro sistema' },
   {

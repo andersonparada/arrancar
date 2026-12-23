@@ -40,6 +40,21 @@ export interface OrdenesDeInventarios {
   /** @returns `false` si el mes de la salida ya está cerrado: hay que devolver con fecha de hoy. */
   anularSalida(operador: Operador, anulacion: AnulacionDeSalida): Promise<boolean>;
   devolverSalida(operador: Operador, devolucion: DevolucionDeSalida): Promise<void>;
+  /**
+   * Exige que el mes de la fecha siga abierto y no deja que se cierre hasta que termine la transacción.
+   * @throws MesCerrado
+   */
+  exigirMesAbierto(operador: Operador, fecha: string): Promise<void>;
+}
+
+/** Los módulos de los que depende vender mercadería. */
+export interface ModulosDeLaVenta {
+  /**
+   * Toma el candado compartido de los módulos de la cuenta hasta el fin de la transacción y vuelve a comprobar que
+   * Ventas y cobros e Inventarios sigan activos: no se desactivan a mitad de una venta.
+   * @throws RequiereInventarios o ModuloNoDisponible
+   */
+  exigirActivos(operador: Operador): Promise<void>;
 }
 
 /** Una salida guardada tal como se necesita para devolverla. */

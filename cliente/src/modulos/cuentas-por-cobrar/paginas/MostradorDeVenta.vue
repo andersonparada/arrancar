@@ -9,8 +9,9 @@ import VentaEnCurso from '../componentes/VentaEnCurso.vue';
 import VentanasDelMostrador from '../componentes/VentanasDelMostrador.vue';
 import VentaTerminada from '../componentes/VentaTerminada.vue';
 import { usarMostrador } from '../composables/usar-mostrador';
-import { VENTANAS_CUENTAS_POR_COBRAR as textos } from '../textos';
+import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 
+const textos = VENTANAS_CUENTAS_POR_COBRAR.mostrador;
 const mostrador = usarMostrador();
 const { sesion, catalogo, puesto, carrito, cobro, bloqueo, dia } = mostrador;
 const { existencia, menu, busqueda } = dia;
@@ -21,11 +22,7 @@ const listo = computed(() => puesto.puedeVender.value && !catalogo.cargando.valu
 
 <template>
   <div :inert="bloqueo.bloqueado.value || undefined" class="space-y-4 pb-24 lg:pb-0">
-    <EncabezadoPagina
-      class="print:hidden"
-      :titulo="textos.mostrador.titulo"
-      :descripcion="textos.mostrador.descripcion"
-    />
+    <EncabezadoPagina class="print:hidden" :titulo="textos.titulo" :descripcion="textos.descripcion" />
     <VentaTerminada
       v-if="cobro.venta.value && puesto.forma.value"
       :venta="cobro.venta.value"
@@ -102,11 +99,14 @@ const listo = computed(() => puesto.puedeVender.value && !catalogo.cargando.valu
     :motivo-pedido="cobro.motivoPedido.value"
     :cobrando="cobro.cobrando.value"
     :autorizacion="cobro.autorizacionPedida.value"
-    :monto-autorizado="mostrador.montoAutorizado.value"
+    :monto-autorizado="cobro.montoAutorizado.value"
+    :salida-con-vencidos="cobro.salidaConVencidos.value"
+    :permisos="mostrador.permisos.value"
     :autorizando="cobro.autorizando.value"
     :errores-de-autorizacion="cobro.erroresDeAutorizacion.value"
     @cobrar="cobro.cobrar"
     @autorizar="cobro.autorizar"
+    @autorizar-lote-vencido="cobro.autorizarLoteVencido"
     @cancelar-autorizacion="cobro.cancelarAutorizacion"
     @descontar="carrito.descontar"
   />

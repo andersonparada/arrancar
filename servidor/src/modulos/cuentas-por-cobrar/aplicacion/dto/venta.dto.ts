@@ -1,9 +1,13 @@
+import type { MotivoDeVencido } from '../../dominio/lotes-vencidos.js';
 import type { DestinoDeLaMercaderia } from '../../dominio/descarga-de-venta.js';
 import type { LineaPedida } from '../../dominio/calculo-de-lineas.js';
 import type { MotivoAdmitido } from '../../dominio/motivo-y-fecha-de-venta.js';
 import type { PagoPedido } from '../../dominio/pagos-de-venta.js';
+import type { AnticipoPedido } from '../../dominio/cobros/anticipos.js';
+import type { CondicionDeVenta, EntregaDeVenta } from '../../dominio/condicion-de-venta.js';
+import type { ReciboDeCobroDto } from './cobro.dto.js';
 
-/** Lo que se recibe para registrar una venta de contado de control, ya validado en su forma. Nunca lleva precios. */
+/** Lo que se recibe para registrar una venta de control, ya validado en su forma. Nunca lleva precios. */
 export interface SolicitudDeVenta {
   cajaId: string;
   formaId: string;
@@ -24,9 +28,34 @@ export interface SolicitudDeVenta {
   autorizacionDeRetrofechaId: string | null;
   /** La autorización de una segunda persona para una venta de la caja directa sobre el tope (`cobro_directo_sobre_tope`). */
   autorizacionDeCobroDirectoId: string | null;
-  /** Con `inventario.lote_vencido = autorizar`: la segunda persona y el motivo para sacar un lote vencido. */
+  /** Con `inventario.lote_vencido = autorizar`: la segunda persona y para qué sale el lote vencido. */
   autorizacionDeLoteVencidoId?: string | null;
-  motivoDeLoteVencido?: string | null;
+  motivoDeLoteVencido?: MotivoDeVencido | null;
+  /** La explicación, obligatoria con el motivo «otro». */
+  motivoDeLoteVencidoTexto?: string | null;
+  /** Sin decir nada, `contado`. */
+  condicion?: CondicionDeVenta;
+  /** `pendiente` es un pedido: no descarga, no es ingreso y no crea cargo hasta entregarse. */
+  entrega?: EntregaDeVenta;
+  /** Solo un pedido con pago: qué se anticipa. */
+  anticipo?: AnticipoPedido | null;
+  /** La autorización de una segunda persona para pasar el límite de crédito (`exceder_limite`). */
+  autorizacionDeLimiteId?: string | null;
+}
+
+/** Lo que se recibe para entregar un pedido. */
+export interface SolicitudDeEntrega {
+  ventaId: string;
+  /** Lo que se cobra al entregar. */
+  pagos: PagoPedido[];
+  motivoDeControl: MotivoAdmitido | null;
+  motivoDeControlTexto: string | null;
+  /** El lote que se entrega de cada línea que maneja lotes. */
+  lotes: { lineaId: string; loteId: string }[];
+  autorizacionDeLimiteId: string | null;
+  autorizacionDeLoteVencidoId?: string | null;
+  motivoDeLoteVencido?: MotivoDeVencido | null;
+  motivoDeLoteVencidoTexto?: string | null;
 }
 
 /** Lo que se recibe para anular una venta. */
@@ -99,6 +128,8 @@ export interface VentaDto {
   vendidaPorUsuario: string;
   lineas: LineaDeVentaDto[];
   pagos: PagoDeVentaDto[];
-  /** Solo al anular: lo que quien anula debe saber sobre la mercadería. */
+  /** Lo que quien registra, entrega o anula debe saber (mercadería, límite de crédito, anticipo). */
   avisos?: string[];
+  /** Al registrar, entregar o pedirlos: los recibos de pago que nacieron de la venta. */
+  recibos?: ReciboDeCobroDto[];
 }

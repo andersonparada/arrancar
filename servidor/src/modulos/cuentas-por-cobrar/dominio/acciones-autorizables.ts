@@ -86,9 +86,13 @@ export const REGLAS_DE_ACCION: Readonly<Record<AccionSolicitable, ReglaDeAccion>
 /** Anular una venta de un turno cerrado o de un día anterior exige a quien autoriza su permiso propio (§24.8-M.1). */
 const ANULAR_VENTA_DEL_PASADO = anulacion(`${P}.ventas.anular-turno-cerrado`);
 
-/** La regla que rige una solicitud: la de su acción, o la más estricta si anula una venta del pasado. */
+/** Anular un recibo de un turno cerrado exige su permiso propio (§6.3). */
+const ANULAR_RECIBO_DEL_PASADO = anulacion(`${P}.pagos.anular-turno-cerrado`);
+
+/** La regla que rige una solicitud: la de su acción, o la más estricta si anula algo del pasado. */
 export function reglaDeLaSolicitud(solicitud: { accion: AccionSolicitable; delPasado?: boolean }): ReglaDeAccion {
   if (solicitud.accion === 'anular_venta' && solicitud.delPasado) return ANULAR_VENTA_DEL_PASADO;
+  if (solicitud.accion === 'anular_recibo' && solicitud.delPasado) return ANULAR_RECIBO_DEL_PASADO;
   return REGLAS_DE_ACCION[solicitud.accion];
 }
 

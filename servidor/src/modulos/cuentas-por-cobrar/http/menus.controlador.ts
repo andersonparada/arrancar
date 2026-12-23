@@ -3,12 +3,14 @@ import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.
 import type { ActualizarMenu } from '../aplicacion/casos-uso/menus/actualizar-menu.js';
 import type { CrearMenu } from '../aplicacion/casos-uso/menus/crear-menu.js';
 import type { EliminarMenu } from '../aplicacion/casos-uso/menus/eliminar-menu.js';
+import type { ListarProductosDelMenu } from '../aplicacion/casos-uso/menus/listar-productos-del-menu.js';
 import type { ListarMenus } from '../aplicacion/casos-uso/menus/listar-menus.js';
 import type { ObtenerMenu } from '../aplicacion/casos-uso/menus/obtener-menu.js';
 import type { ConsultaDeMenus, MenuSolicitado, ParamsMenu } from './menus.esquemas-http.js';
 
 export interface CasosDeUsoDeMenus {
   listar: ListarMenus;
+  productos: ListarProductosDelMenu;
   obtener: ObtenerMenu;
   crear: CrearMenu;
   actualizar: ActualizarMenu;
@@ -21,6 +23,8 @@ export class MenusControlador {
 
   listar = (solicitud: FastifyRequest<{ Querystring: ConsultaDeMenus }>) =>
     this.casosDeUso.listar.ejecutar(operadorDe(solicitud), solicitud.query.fecha ?? null);
+
+  productos = (solicitud: FastifyRequest) => this.casosDeUso.productos.ejecutar(operadorDe(solicitud), undefined);
 
   obtener = (solicitud: FastifyRequest<{ Params: ParamsMenu }>) =>
     this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.menuId);

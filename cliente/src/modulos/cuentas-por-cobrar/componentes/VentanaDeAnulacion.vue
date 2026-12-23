@@ -48,7 +48,10 @@ function anular(): void {
       <p class="rounded-lg bg-red-50 p-3 text-sm text-red-900 dark:bg-red-950 dark:text-red-200" role="note">
         Se anulará el comprobante <strong>No. {{ venta.numeroImpreso ?? venta.numero }}</strong> por
         <strong class="tabular-nums">{{ formatearMonto(venta.total) }}</strong
-        >. Conserva su número, sus pagos dejan de contar en la caja y no se puede deshacer.
+        >. Conserva su número, sus pagos dejan de contar en la caja<template v-if="venta.clienteId">
+          y se anulan su deuda y sus recibos</template
+        >
+        y no se puede deshacer.
       </p>
       <CampoTexto
         v-model="motivo"

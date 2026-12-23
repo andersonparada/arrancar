@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { sumarDias } from '../modulos/core/calendario/dominio/fecha-iso.js';
-import { autorizarVenta, P, VENTAS, ventaDe } from './ventas-y-cobros.soporte.js';
+import { P, VENTAS, ventaDe } from './ventas-y-cobros.soporte.js';
 import {
   anular,
   articuloALaVenta,
+  autorizarVencido,
   crearProducto,
   existenciaDe,
   ingresar,
@@ -131,20 +132,22 @@ describe('lote vencido al descargar', () => {
     const { lineaId } = await lineaDeLaVenta(venta.id);
     await ingresar(e, { articuloId, cantidad: 5, loteId });
 
-    const bloqueada = await descargar([{ lineaId, loteId }]);
+    const lotes = [{ loteId, cantidad: '2' }];
+    const bloqueada = await descargar([{ lineaId, lotes }]);
     await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.cuenta.empresaId });
     await entorno.soporte.put(`/api/configuracion/${P}.inventario.lote_vencido`, {
       nivel: 'empresa',
       valor: 'autorizar',
     });
-    const sinAutorizar = await descargar([{ lineaId, loteId }]);
-    const autorizacionDeLoteVencidoId = await autorizarVenta(e, {
-      accion: 'vender_lote_vencido',
-      referencia: lineaId,
-      montoEnCentavos: null,
-      solicita: e.cuenta.propietario,
-    });
-    const hecha = await descargar([{ lineaId, loteId, autorizacionDeLoteVencidoId, motivoDeLoteVencido: 'Desecho' }]);
+    const sinAutorizar = await descargar([{ lineaId, lotes }]);
+    const motivo = { motivoDeLoteVencido: 'reproceso' };
+    const autorizacion = await autorizarVencido(
+      e,
+      { tipo: 'descarga', lineaId, lotes, ...motivo },
+      { quien: e.cuenta.propietario },
+    );
+    const autorizacionDeLoteVencidoId = autorizacion.cuerpo.autorizacionId as string;
+    const hecha = await descargar([{ lineaId, lotes, autorizacionDeLoteVencidoId, ...motivo }]);
 
     expect(bloqueada).toMatchObject([{ codigo: 'lote_vencido' }]);
     expect(sinAutorizar).toMatchObject([{ codigo: 'autorizacion_de_lote_vencido_requerida' }]);
@@ -153,6 +156,6 @@ describe('lote vencido al descargar', () => {
       `select motivo from core.auditoria where registro_id = $1 and accion = 'ajustar'`,
       [venta.id],
     );
-    expect(rastro!.motivo).toBe('Desecho');
+    expect(rastro!.motivo).toContain('Reproceso');
   });
 });

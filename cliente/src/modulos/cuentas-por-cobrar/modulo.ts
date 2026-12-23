@@ -5,7 +5,9 @@ import { ENTRADAS_DE_BANDEJAS, RUTAS_DE_BANDEJAS } from './rutas-de-bandejas';
 import { entradasDeAplicaciones, rutasDeAplicaciones } from './aplicaciones-del-modulo';
 import { entradasDeCobros, rutasDeCobros } from './cobros-del-modulo';
 import { ENTRADAS_DE_PAGOS_EN_CAJA, RUTAS_DE_PAGOS_EN_CAJA } from './pagos-en-caja-del-modulo';
+import { entradasDeSaldos, rutasDeSaldos } from './saldos-del-modulo';
 import { ENTRADAS_DE_CAJAS, RUTAS_DE_CAJAS } from './rutas-de-cajas';
+import { ENTRADAS_DE_PEDIDOS, RUTAS_DE_PEDIDOS } from './rutas-de-pedidos';
 import { ENTRADAS_DE_TURNOS, RUTAS_DE_TURNOS } from './rutas-de-turnos';
 import { ENTRADAS_DE_VENTAS, RUTAS_DE_VENTAS } from './rutas-de-ventas';
 import { NOMBRE_CUENTAS_POR_COBRAR, TITULO_SECCION_DE_CREDITO, VENTANAS_CUENTAS_POR_COBRAR } from './textos';
@@ -24,11 +26,13 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
     },
     ...RUTAS_DE_VENTAS,
     ...RUTAS_DE_BANDEJAS,
+    ...RUTAS_DE_PEDIDOS,
     ...RUTAS_DE_CAJAS,
     ...RUTAS_DE_TURNOS,
     ...rutasDeCobros,
     ...RUTAS_DE_PAGOS_EN_CAJA,
     ...rutasDeAplicaciones,
+    ...rutasDeSaldos,
     {
       path: '/cuentas-por-cobrar/documentos',
       name: 'cuentas-por-cobrar.documentos',
@@ -69,6 +73,7 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
       entradas: [
         ...ENTRADAS_DE_VENTAS,
         ...ENTRADAS_DE_BANDEJAS,
+        ...ENTRADAS_DE_PEDIDOS,
         ...ENTRADAS_DE_TURNOS,
         ...ENTRADAS_DE_CAJAS,
         {
@@ -81,6 +86,7 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
         ...ENTRADAS_DE_PAGOS_EN_CAJA,
         ...entradasDeCobros,
         ...entradasDeAplicaciones,
+        ...entradasDeSaldos,
         {
           titulo: VENTANAS_CUENTAS_POR_COBRAR.documentos.titulo,
           ruta: '/cuentas-por-cobrar/documentos',

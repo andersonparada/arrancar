@@ -30,8 +30,9 @@ const SALIDAS = sql`salida_del_ajuste_p as (
   select j.ajuste_id, u.usado,
          case when d.clase = 'salida_por_venta' and s.lote_id = j.lote_id
               then u.usado * (1 - ${DEVUELTO} / -s.cantidad) else 0 end as vendido,
-         exists (select 1 from cuentas_por_cobrar.ventas v
-                  where v.documento_de_inventario_id = s.documento_id and v.estado = 'vigente') as se_ve
+         exists (select 1 from cuentas_por_cobrar.lineas_de_venta l
+                   join cuentas_por_cobrar.ventas v on v.id = l.venta_id
+                  where l.documento_de_inventario_id = s.documento_id and v.estado = 'vigente') as se_ve
     from ajuste_p j
     join inventarios.movimientos s on s.articulo_id = j.articulo_id and s.vigente and s.tipo = 'salida'
      and (s.fecha, s.orden_del_dia, s.secuencia)

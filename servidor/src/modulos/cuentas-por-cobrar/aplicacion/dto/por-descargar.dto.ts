@@ -1,3 +1,4 @@
+import type { MotivoDeVencido, TomaDeLote } from '../../dominio/lotes-vencidos.js';
 import type { LoteDelMostradorDto, ProblemaDeDescarga } from './existencias-del-mostrador.dto.js';
 
 export const ESTADOS_POR_DESCARGAR = ['pendiente', 'sin_descargar'] as const;
@@ -19,6 +20,12 @@ export interface LineaPorDescargar {
   descripcion: string;
   articuloId: string;
   cantidad: string;
+  total: string;
+  clienteId: string | null;
+  nombreDelCliente: string;
+  vendidaPor: string;
+  /** El lote que se eligió al vender o entregar; vacío si no se eligió. */
+  lotesVendidos: TomaDeLote[];
 }
 
 export interface LineaPorDescargarDto extends LineaPorDescargar {
@@ -44,9 +51,11 @@ export interface PorDescargarDto {
 
 export interface PedidoDeLineaPorDescargar {
   lineaId: string;
-  loteId: string | null;
+  /** De qué lotes sale y cuánto de cada uno; vacío si el artículo no maneja lotes. */
+  lotes: TomaDeLote[];
   autorizacionDeLoteVencidoId: string | null;
-  motivoDeLoteVencido: string | null;
+  motivoDeLoteVencido: MotivoDeVencido | null;
+  motivoDeLoteVencidoTexto: string | null;
 }
 
 export interface ResultadoDeLineaDto {

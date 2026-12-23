@@ -34,12 +34,25 @@ export const esquemaRegistrarPago = z.object({
   claveDeIdempotencia: z.uuid(),
 });
 
+export const esquemaAnularRecibo = z.object({
+  motivo: z.string().trim().min(1).max(300),
+  autorizacionId: z
+    .uuid()
+    .nullish()
+    .transform((id) => id ?? null),
+  turnoId: z
+    .uuid()
+    .nullish()
+    .transform((id) => id ?? null),
+});
+
 export const esquemaBuscarClientes = z.object({ buscar: z.string().trim().min(3).max(80) });
 export const esquemaClienteDelPago = z.object({ clienteId: z.uuid() });
 export const esquemaPagosDelTurno = z.object({ turnoId: z.uuid() });
 export const esquemaCobroDelPago = z.object({ cobroId: z.uuid() });
 
 export type RegistrarPagoSolicitado = z.output<typeof esquemaRegistrarPago>;
+export type AnularReciboSolicitado = z.output<typeof esquemaAnularRecibo>;
 export type BuscarClientesSolicitado = z.output<typeof esquemaBuscarClientes>;
 export type ClienteDelPago = z.infer<typeof esquemaClienteDelPago>;
 export type PagosDelTurnoSolicitados = z.infer<typeof esquemaPagosDelTurno>;

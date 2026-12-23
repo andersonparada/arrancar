@@ -3,9 +3,13 @@ import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.
 import type { AnularVenta } from '../aplicacion/casos-uso/ventas/anular-venta.js';
 import type { ObtenerExistenciasDelMostrador } from '../aplicacion/casos-uso/ventas/obtener-existencias-del-mostrador.js';
 import type { ObtenerVenta } from '../aplicacion/casos-uso/ventas/obtener-venta.js';
+import type { EntregarVenta } from '../aplicacion/casos-uso/ventas/entregar-venta.js';
+import type { ObtenerRecibosDeVenta } from '../aplicacion/casos-uso/ventas/obtener-recibos-de-venta.js';
+import type { ListarPedidosPendientes } from '../aplicacion/casos-uso/ventas/listar-pedidos-pendientes.js';
 import type { RegistrarVenta } from '../aplicacion/casos-uso/ventas/registrar-venta.js';
 import type {
   AnularVentaSolicitada,
+  EntregarVentaSolicitada,
   ParamsMostrador,
   ParamsVenta,
   RegistrarVentaSolicitada,
@@ -13,6 +17,9 @@ import type {
 
 export interface CasosDeUsoDeVentas {
   registrar: RegistrarVenta;
+  pedidos: ListarPedidosPendientes;
+  entregar: EntregarVenta;
+  recibos: ObtenerRecibosDeVenta;
   anular: AnularVenta;
   obtener: ObtenerVenta;
   existencias: ObtenerExistenciasDelMostrador;
@@ -27,11 +34,22 @@ export class VentasControlador {
     return respuesta.status(201).send(venta);
   };
 
+  pedidos = (solicitud: FastifyRequest) => this.casosDeUso.pedidos.ejecutar(operadorDe(solicitud), undefined);
+
   obtener = (solicitud: FastifyRequest<{ Params: ParamsVenta }>) =>
     this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.ventaId);
 
   existencias = (solicitud: FastifyRequest<{ Params: ParamsMostrador }>) =>
     this.casosDeUso.existencias.ejecutar(operadorDe(solicitud), solicitud.params.cajaId);
+
+  entregar = (solicitud: FastifyRequest<{ Params: ParamsVenta; Body: EntregarVentaSolicitada }>) =>
+    this.casosDeUso.entregar.ejecutar(operadorDe(solicitud), {
+      ventaId: solicitud.params.ventaId,
+      ...solicitud.body,
+    });
+
+  recibos = (solicitud: FastifyRequest<{ Params: ParamsVenta }>) =>
+    this.casosDeUso.recibos.ejecutar(operadorDe(solicitud), solicitud.params.ventaId);
 
   anular = (solicitud: FastifyRequest<{ Params: ParamsVenta; Body: AnularVentaSolicitada }>) =>
     this.casosDeUso.anular.ejecutar(operadorDe(solicitud), {

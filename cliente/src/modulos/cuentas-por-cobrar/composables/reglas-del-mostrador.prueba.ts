@@ -15,6 +15,7 @@ const forma = (id: string, nombre: string, extra: Partial<FormaDelMostrador> = {
   nombre,
   activa: true,
   clase: 'control',
+  admiteCredito: false,
   tituloDelComprobante: 'Ticket',
   plantilla: 'ticket_80',
   aplicaATodasLasCajas: true,

@@ -10,7 +10,7 @@ import type { NaturalezaDeAnticipo } from '../../servicios/tipos-de-cobros';
  * Lo que se pide cuando el dinero no cubre ninguna factura (un anticipo): si es por un bien o por un servicio y, en un
  * servicio, el contrato, la fecha pactada y el recibo de anticipo si ya se emitió. El servidor dice qué avisos aplican.
  */
-defineProps<{ errores: Record<string, string> }>();
+defineProps<{ errores: Record<string, string>; explicacion?: string }>();
 const edicion = defineModel<T>({ required: true });
 const naturalezas: { valor: NaturalezaDeAnticipo | null; texto: string }[] = [
   { valor: null, texto: 'Elija si es un bien o un servicio' },
@@ -24,7 +24,10 @@ const naturalezas: { valor: NaturalezaDeAnticipo | null; texto: string }[] = [
     <div>
       <h2 class="font-semibold">Este dinero es un anticipo</h2>
       <p class="mt-1 text-sm text-tierra-600 dark:text-tierra-300">
-        No cubre ninguna factura, así que queda a favor del cliente. Cuéntenos de qué es para dejarlo bien registrado.
+        {{
+          explicacion ??
+          'No cubre ninguna factura, así que queda a favor del cliente. Cuéntenos de qué es para dejarlo bien registrado.'
+        }}
       </p>
     </div>
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">

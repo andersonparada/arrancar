@@ -19,6 +19,14 @@ export interface MenuDto {
   renglones: RenglonDeMenuDto[];
 }
 
+/** Un producto tal como lo ve quien arma el menú: sin costos, existencias ni cajas. */
+export interface ProductoParaElMenuDto {
+  id: string;
+  nombre: string;
+  precio: string;
+  activo: boolean;
+}
+
 /** Lo que el mostrador ofrece hoy: el precio que se cobrará y cuánto queda del cupo. */
 export interface MenuDelMostradorDto {
   id: string;

@@ -7,13 +7,13 @@ import BarraDeDescarga from '../componentes/por-descargar/BarraDeDescarga.vue';
 import LineaPorDescargar from '../componentes/por-descargar/LineaPorDescargar.vue';
 import PestanasDeLaBandeja from '../componentes/por-descargar/PestanasDeLaBandeja.vue';
 import SalidasDeLaBandeja from '../componentes/por-descargar/SalidasDeLaBandeja.vue';
-import VentanaDeAutorizacion from '../componentes/VentanaDeAutorizacion.vue';
+import VentanaDeLoteVencido from '../componentes/VentanaDeLoteVencido.vue';
 import { usarPorDescargar } from '../composables/por-descargar/usar-por-descargar';
 import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 
 const ventana = VENTANAS_CUENTAS_POR_COBRAR.porDescargar;
 const bandeja = usarPorDescargar();
-const { estado, datos, cargando, fallo, cargar, lotes, marcadas, listas, elegidas, errores, enviando } = bandeja;
+const { estado, datos, cargando, fallo, cargar, repartos, marcadas, listas, elegidas, errores, enviando } = bandeja;
 const { autorizacion, descargar } = bandeja;
 </script>
 
@@ -48,7 +48,7 @@ const { autorizacion, descargar } = bandeja;
       <ul class="space-y-3">
         <li v-for="linea in datos.lineas" :key="linea.lineaId">
           <LineaPorDescargar
-            v-model:lote="lotes[linea.lineaId]"
+            v-model:reparto="repartos[linea.lineaId]"
             v-model:marcadas="marcadas"
             :linea="linea"
             :autoriza="datos.loteVencido === 'autorizar'"
@@ -58,10 +58,8 @@ const { autorizacion, descargar } = bandeja;
         </li>
       </ul>
     </template>
-    <VentanaDeAutorizacion
-      :accion="autorizacion.linea.value ? 'vender_lote_vencido' : null"
-      monto=""
-      :detalle="autorizacion.linea.value?.descripcion"
+    <VentanaDeLoteVencido
+      :salida="autorizacion.pedida.value?.salida ?? null"
       :enviando="autorizacion.enviando.value"
       :errores="autorizacion.errores.value"
       @autorizar="autorizacion.autorizar"

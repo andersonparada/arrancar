@@ -2,13 +2,9 @@ import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido
 import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import { reglaDeLaSolicitud } from '../../../dominio/acciones-autorizables.js';
-import { Autorizantes } from '../../apoyo/autorizaciones/autorizantes.js';
-import { AutorizadorSinPermiso } from '../../../dominio/errores-de-autorizaciones.js';
 import {
   AnulacionDeTurnoCerradoNoDisponible,
   AnulacionSoloDesdeElOrigen,
-  VentaConCargo,
   VentaInvalida,
   VentaRegularizada,
   VentaYaAnulada,
@@ -17,7 +13,8 @@ import { VentaAnulada } from '../../../dominio/eventos-de-ventas.js';
 import type { SolicitudDeAnulacion, VentaDto } from '../../dto/venta.dto.js';
 import type { VentaParaAnular } from '../../puertos/puertos-de-ventas.js';
 import { tienePermiso } from '../../tiene-permiso.js';
-import { AutorizacionesDeVenta } from '../../apoyo/ventas/autorizaciones-de-venta.js';
+import { autorizarAnulacion } from '../../apoyo/autorizaciones/autorizar-anulacion.js';
+import { ReversionDeCartera } from '../../apoyo/ventas/reversion-de-cartera.js';
 import { ReversionDeDescarga, type PedidoDeReversion } from '../../apoyo/ventas/reversion-de-descarga.js';
 import { RECURSO_DE_VENTAS, type DependenciasDeVentas } from '../../apoyo/ventas/dependencias-de-ventas.js';
 import { CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
@@ -31,9 +28,6 @@ function exigirAnulable(venta: VentaParaAnular): void {
   if (venta.clase === 'formal') {
     throw new AnulacionSoloDesdeElOrigen('Una venta formal se anula desde su documento, no desde aquí.');
   }
-  if (venta.cargoId !== null || venta.condicion !== 'contado') {
-    throw new VentaConCargo('Una venta a crédito se anula desde la cartera.');
-  }
 }
 
 export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, VentaDto, AsignacionesDelUsuario> {
@@ -41,21 +35,23 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
     'Anular una venta no exige una función (se puede aunque la caja se apague después), pero escribe en la caja y toma el candado',
   );
 
-  private readonly autorizaciones: AutorizacionesDeVenta;
   private readonly reversion: ReversionDeDescarga;
+  private readonly cartera: ReversionDeCartera;
 
   constructor(private readonly dependencias: DependenciasDeVentas) {
     super(dependencias.guardia);
-    this.autorizaciones = new AutorizacionesDeVenta(dependencias.autorizaciones);
     this.reversion = new ReversionDeDescarga(dependencias);
+    this.cartera = new ReversionDeCartera(dependencias);
   }
 
   /**
-   * Anula una venta de contado de control: queda con su número y su motivo, y sus pagos dejan de contar. Nadie la
+   * Anula una venta de control: queda con su número y su motivo, sus pagos dejan de contar y se anulan su cargo y sus
+   * recibos de la cartera. Nadie la
    * anula solo: una segunda persona la autoriza (§4.8), salvo en un negocio de una sola persona. La mercadería no se
    * revierte por omisión: se dice si volvió (§11.2).
    * @throws RecursoNoEncontrado si no existe o el operador no la ve.
-   * @throws VentaYaAnulada, AnulacionSoloDesdeElOrigen, VentaConCargo o VentaRegularizada según su estado.
+   * @throws VentaYaAnulada, AnulacionSoloDesdeElOrigen o VentaRegularizada según su estado.
+   * @throws VentaConAbonos o RequiereCuentasPorCobrar según lo que dejó en la cartera.
    * @throws AccesoDenegado si es de un turno cerrado o de un día anterior y falta el permiso.
    * @throws AnulacionDeTurnoCerradoNoDisponible si es de un turno cerrado: la devolución llega con los movimientos de caja.
    * @throws VentaInvalida si el motivo falta o es demasiado largo.
@@ -89,6 +85,7 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
     const anterior = await consultas.obtener(venta.id);
     await this.autorizar({ operador, venta, solicitud, delPasado });
     const { avisos, mercaderia } = await this.revertir({ operador, venta, solicitud, motivo, hoy });
+    await this.cartera.revertir({ operador, venta, motivo, hoy });
     await this.anular(
       { operador, venta, anterior: mercaderia ? { ...anterior, mercaderia } : anterior },
       { motivo, hoy, autorizacionId: solicitud.autorizacionId },
@@ -111,41 +108,20 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
     return motivo;
   }
 
-  /** Gasta la autorización; si la venta es del pasado, quien autorizó también necesita el permiso del momento. */
-  private async autorizar(datos: {
+  private autorizar(datos: {
     operador: Operador;
     venta: VentaParaAnular;
     solicitud: SolicitudDeAnulacion;
     delPasado: boolean;
   }): Promise<void> {
     const { operador, venta, solicitud, delPasado } = datos;
-    const consumida = await this.autorizaciones.gastar(operador, {
+    return autorizarAnulacion(this.dependencias, {
+      ...{ operador, accion: 'anular_venta', referencia: venta.id },
+      caja: { id: venta.cajaId, clase: venta.claseDeCaja },
+      montoEnCentavos: aCentavos(venta.total),
       autorizacionId: solicitud.autorizacionId,
-      operacion: {
-        accion: 'anular_venta',
-        cajaId: venta.cajaId,
-        referencia: venta.id,
-        montoEnCentavos: aCentavos(venta.total),
-      },
+      permisoDelPasado: delPasado ? PERMISO_ANULAR_TURNO_CERRADO : null,
     });
-    if (consumida.autorizadaPor === operador.usuarioId)
-      return this.exigirAutoaprobacionLegitima(operador, venta, delPasado);
-    if (!delPasado) return;
-    const deQuienAutorizo = await this.dependencias.permisosDeUsuario.enCuenta(
-      consumida.autorizadaPor,
-      operador.cuentaId,
-    );
-    if (!tienePermiso(deQuienAutorizo, PERMISO_ANULAR_TURNO_CERRADO)) throw new AutorizadorSinPermiso();
-  }
-
-  /**
-   * Quien pide la autorización dice si la venta es del pasado, pero aquí se sabe de verdad: la autoaprobación se vuelve a
-   * comprobar con la regla que corresponde a esta venta (otra persona con ese permiso la habría tenido que autorizar).
-   */
-  private exigirAutoaprobacionLegitima(operador: Operador, venta: VentaParaAnular, delPasado: boolean): Promise<void> {
-    const caja = { id: venta.cajaId, clase: venta.claseDeCaja };
-    const regla = reglaDeLaSolicitud({ accion: 'anular_venta', delPasado });
-    return new Autorizantes(this.dependencias).exigirQueSePuedaAutoaprobar({ operador, caja, regla });
   }
 
   private async ventaAnulable(ventaId: string): Promise<VentaParaAnular> {

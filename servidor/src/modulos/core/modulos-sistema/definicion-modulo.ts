@@ -134,10 +134,10 @@ export interface DefinicionModulo {
    */
   usaTablasDe?: readonly string[];
   /**
-   * Impedimentos por datos para desactivar **otro** módulo que este usa de forma opcional (`usaTablasDe`): la clave es
-   * el módulo que se quiere desactivar y la función recibe la cuenta y devuelve el motivo si alguna empresa de ella
-   * todavía lo necesita, o `null`. Solo se consulta con este módulo activo y no puede leer filas de otras empresas:
-   * va por una función `security definer` que devuelva un conteo.
+   * Impedimentos por datos para desactivar un módulo: **otro** que este usa de forma opcional (`usaTablasDe`) o este
+   * mismo. La clave es el módulo que se quiere desactivar y la función recibe la cuenta y devuelve el motivo si alguna
+   * empresa de ella todavía lo necesita, o `null`. Se consulta a todos los módulos instalados, estén o no activos, y no
+   * puede leer filas de otras empresas: va por una función `security definer` que devuelva un conteo.
    */
   impedimentosAlDesactivar?: Readonly<Record<string, (cuentaId: string) => Promise<string | null>>>;
   permisos: readonly DefinicionPermiso[];

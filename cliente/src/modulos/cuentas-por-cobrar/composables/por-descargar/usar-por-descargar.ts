@@ -14,12 +14,11 @@ import {
   errorDeCada,
   impedimento,
   lineasPorEnvio,
-  lotePropuesto,
-  loteVencidoDe,
   pedidoDe,
   resumenDeEnvio,
   resumenDeResultados,
 } from './logica-por-descargar';
+import { repartoPropuesto, tomasDe, vencidosDe, type Reparto } from './reparto-de-lotes';
 import { usarAutorizacionDeVencido } from './usar-autorizacion-de-vencido';
 
 const VACIO: PorDescargar = { hoy: '', loteVencido: 'bloquear', lineas: [], hayMas: false };
@@ -33,25 +32,27 @@ function usarLista() {
   return { estado, ...carga };
 }
 
-/** Qué líneas están marcadas y con qué lote; al recargar se propone el lote y se conserva lo que sigue ahí. */
+/** Lo que ya estaba escrito se conserva mientras sus lotes sigan ahí; si no, se propone de nuevo. */
+function repartoDe(linea: LineaPorDescargar, anterior: Reparto | undefined): Reparto {
+  const sigue = anterior && Object.keys(anterior).every((id) => linea.lotes.some((lote) => lote.id === id));
+  return sigue && Object.keys(anterior).length > 0 ? anterior : repartoPropuesto(linea);
+}
+
+/** Qué líneas están marcadas y de qué lotes sale cada una. */
 function usarEleccion(lista: ReturnType<typeof usarLista>) {
-  const lotes = ref<Record<string, string | null>>({});
+  const repartos = ref<Record<string, Reparto>>({});
   const marcadas = ref<string[]>([]);
   watch(lista.datos, ({ lineas }) => {
-    lotes.value = Object.fromEntries(
-      lineas.map((linea) => {
-        const anterior = lotes.value[linea.lineaId];
-        const sigue = linea.lotes.some((lote) => lote.id === anterior);
-        return [linea.lineaId, sigue ? anterior! : lotePropuesto(linea)];
-      }),
+    repartos.value = Object.fromEntries(
+      lineas.map((linea) => [linea.lineaId, repartoDe(linea, repartos.value[linea.lineaId])]),
     );
     marcadas.value = marcadas.value.filter((id) => lineas.some((linea) => linea.lineaId === id));
   });
   const listas = computed(() =>
-    lista.datos.value.lineas.filter((l) => !impedimento(l, lotes.value[l.lineaId] ?? null)),
+    lista.datos.value.lineas.filter((l) => !impedimento(l, repartos.value[l.lineaId] ?? {})),
   );
   const elegidas = computed(() => listas.value.filter((l) => marcadas.value.includes(l.lineaId)));
-  return { lotes, marcadas, listas, elegidas };
+  return { repartos, marcadas, listas, elegidas };
 }
 
 type Eleccion = ReturnType<typeof usarEleccion>;
@@ -63,18 +64,18 @@ async function armarPedidos(
 ): Promise<PedidoDeLinea[]> {
   const pedidos: PedidoDeLinea[] = [];
   for (const linea of eleccion.elegidas.value) {
-    const loteId = linea.manejaLotes ? (eleccion.lotes.value[linea.lineaId] ?? null) : null;
-    if (!loteVencidoDe(linea, loteId)) pedidos.push(pedidoDe(linea.lineaId, loteId));
+    const reparto = eleccion.repartos.value[linea.lineaId] ?? {};
+    if (vencidosDe(linea, reparto).length === 0) pedidos.push(pedidoDe(linea, reparto));
     else {
-      const autorizado = await autorizacion.pedir(linea);
-      if (autorizado) pedidos.push({ ...pedidoDe(linea.lineaId, loteId), ...autorizado });
+      const autorizado = await autorizacion.pedir(linea, tomasDe(reparto));
+      if (autorizado) pedidos.push({ ...pedidoDe(linea, reparto), ...autorizado });
     }
   }
   return pedidos;
 }
 
-function confirmarEnvio(elegidas: LineaPorDescargar[], lotes: Record<string, string | null>): Promise<boolean> {
-  const vencidas = elegidas.filter((l) => loteVencidoDe(l, lotes[l.lineaId] ?? null)).length;
+function confirmarEnvio(elegidas: LineaPorDescargar[], repartos: Record<string, Reparto>): Promise<boolean> {
+  const vencidas = elegidas.filter((l) => vencidosDe(l, repartos[l.lineaId] ?? {}).length > 0).length;
   return usarAvisos().confirmar({
     titulo: 'Descargar del inventario',
     mensaje: resumenDeEnvio(elegidas.length, vencidas),
@@ -90,7 +91,7 @@ function usarDescarga(lista: ReturnType<typeof usarLista>, eleccion: Eleccion) {
   const errores = ref<Record<string, string>>({});
 
   async function descargar(): Promise<void> {
-    if (!(await confirmarEnvio(eleccion.elegidas.value, eleccion.lotes.value))) return;
+    if (!(await confirmarEnvio(eleccion.elegidas.value, eleccion.repartos.value))) return;
     const pedidos = await armarPedidos(eleccion, autorizacion);
     if (pedidos.length === 0) return;
     const resultados: ResultadoDeLinea[] = [];

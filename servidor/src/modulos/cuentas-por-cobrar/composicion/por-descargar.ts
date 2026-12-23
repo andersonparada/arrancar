@@ -8,6 +8,7 @@ import { ResponderRevisionDelCierre } from '../aplicacion/manejadores/responder-
 import { PorDescargarControlador } from '../http/por-descargar.controlador.js';
 import { rutasPorDescargar } from '../http/por-descargar.rutas.js';
 import { ControlesEnConfiguracion } from '../infraestructura/controles-en-configuracion.js';
+import { ModulosDeLaVentaEnRegistro } from '../infraestructura/modulos-de-la-venta.js';
 import { OrdenesDeVentaEnMediador } from '../infraestructura/ordenes-de-venta-en-mediador.js';
 import { AutorizacionesDeCajaDrizzle } from '../infraestructura/persistencia/autorizaciones-de-caja.drizzle.js';
 import { LecturasDeInventariosDrizzle } from '../infraestructura/persistencia/lecturas-de-inventarios.drizzle.js';
@@ -28,6 +29,7 @@ function dependenciasDePendientes() {
     autorizaciones: new AutorizacionesDeCajaDrizzle(),
     ordenes: new OrdenesDeVentaEnMediador(unidadDeTrabajo),
     inventarios: new LecturasDeInventariosDrizzle(),
+    modulos: new ModulosDeLaVentaEnRegistro(),
   };
 }
 

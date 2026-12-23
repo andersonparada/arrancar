@@ -1,10 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.js';
 import { CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import type { Caja } from '../../../dominio/caja.js';
-import { CajaInactiva } from '../../../dominio/errores-de-cajas.js';
+import { lineasConDescarga } from '../../../dominio/descarga-de-venta.js';
 import { SinExistencia } from '../../../dominio/errores-de-descarga.js';
 import type { SolicitudDeVenta, VentaDto } from '../../dto/venta.dto.js';
 import { ClaveDeIdempotenciaReutilizada, ClaveYaGuardada } from '../../errores-de-ventas.js';
@@ -12,6 +10,11 @@ import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicaci
 import { tienePermiso } from '../../tiene-permiso.js';
 import { armarVentaParaGuardar } from '../../apoyo/ventas/armar-venta-para-guardar.js';
 import { AutorizacionesDeVenta } from '../../apoyo/ventas/autorizaciones-de-venta.js';
+import { cajaParaVender } from '../../apoyo/ventas/caja-de-la-venta.js';
+import { CarteraAlVender } from '../../apoyo/ventas/cartera-al-vender.js';
+import { recibosDeLaVenta } from '../../apoyo/ventas/cartera-de-venta.js';
+import { ResolutorDeCondicion } from '../../apoyo/ventas/condiciones-de-la-venta.js';
+import { CreditoDeVenta } from '../../apoyo/ventas/credito-de-venta.js';
 import { DescargaDeVenta } from '../../apoyo/ventas/descarga-de-venta.js';
 import { claveDeCorrelativo } from '../../apoyo/numeraciones/presentar-numeraciones.js';
 import type { DependenciasDeVentas } from '../../apoyo/ventas/dependencias-de-ventas.js';
@@ -40,6 +43,7 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
   private readonly preparador: PrepararVenta;
   private readonly numeraciones: ElegirNumeracion;
   private readonly descargas: DescargaDeVenta;
+  private readonly carteras: CarteraAlVender;
 
   constructor(private readonly dependencias: DependenciasDeVentas) {
     super(dependencias.guardia);
@@ -48,14 +52,17 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
       descuentos: new ResolutorDeDescuento(autorizaciones),
       fechas: new ResolutorDeFecha(dependencias, autorizaciones),
       cobrosDirectos: new ResolutorDeCobroDirecto(dependencias, autorizaciones),
+      condiciones: new ResolutorDeCondicion(dependencias, new CreditoDeVenta(dependencias, autorizaciones)),
     });
+    this.carteras = new CarteraAlVender(dependencias);
     this.numeraciones = new ElegirNumeracion(dependencias.numeraciones);
     this.descargas = new DescargaDeVenta(dependencias, autorizaciones);
   }
 
   /**
-   * Registra una venta de contado de control, con turno o en la caja directa, y descarga de Inventarios lo que lleva
-   * existencia. El servidor pone los precios, el número y las fechas. Un reintento con la misma clave y el mismo
+   * Registra una venta de control (de contado, al crédito, mixta o un pedido), con turno o en la caja directa, y
+   * descarga de Inventarios lo entregado que lleva existencia; lo fiado queda como cargo del cliente y lo pagado de un
+   * pedido como anticipo. El servidor pone los precios, el número y las fechas. Un reintento con la misma clave y el mismo
    * contenido responde la venta ya creada (§4.7).
    * @throws RecursoNoEncontrado si la caja, la forma o el cliente no existen o el operador no los ve.
    * @throws AccesoDenegado si falta un permiso de los que pide la caja o la fecha.
@@ -91,9 +98,17 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
     const previa = await this.ventaPrevia(entrada, hash);
     if (previa) return previa;
     const preparada = await this.preparador.preparar(entrada);
+    await this.exigirModulos(operador, preparada);
     const ventaId = await this.guardar({ entrada, preparada, hash });
     await this.dejarRastro({ ventaId, empresaId: operador.empresaId, preparada });
-    return this.dependencias.consultas.obtener(ventaId);
+    return { ...(await this.responder(ventaId)), avisos: preparada.avisos };
+  }
+
+  /** La venta como quedó, con sus recibos de pago si dejó alguno en la cartera. */
+  private async responder(ventaId: string): Promise<VentaDto> {
+    const venta = await this.dependencias.consultas.obtener(ventaId);
+    if (venta.condicion === 'contado' && venta.entrega === 'entregada') return venta;
+    return { ...venta, recibos: await recibosDeLaVenta(this.dependencias.cartera, ventaId) };
   }
 
   /** Primero se autoriza (sesión, permisos y caja); solo después se busca la clave (§4.7). */
@@ -102,29 +117,14 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
     solicitud,
     asignaciones,
   }: Pick<EntradaDeVenta, 'operador' | 'solicitud' | 'asignaciones'>): Promise<EntradaDeVenta> {
-    const caja = await this.cajaParaVender(solicitud.cajaId);
+    const caja = await cajaParaVender(this.dependencias.cajas, solicitud.cajaId);
     if (!tienePermiso(asignaciones, PERMISO_VENDER_CONTROL)) {
       throw new AccesoDenegado('Vender con una forma de control exige un permiso especial.');
     }
     if (caja.esDirecta && !tienePermiso(asignaciones, PERMISO_VENDER_SIN_TURNO)) {
       throw new AccesoDenegado('Vender en la caja directa, sin turno, exige un permiso especial.');
     }
-    if (!caja.activa) throw new CajaInactiva();
     return { operador, solicitud, caja, asignaciones };
-  }
-
-  /**
-   * La caja se bloquea para compartir, para que nadie la inactive a mitad de la venta. La directa no se bloquea: es de
-   * sistema, no se puede inactivar ni borrar, y su política de lectura no permite bloquearla a quien no la tiene asignada.
-   */
-  private async cajaParaVender(cajaId: string): Promise<Caja> {
-    const id = Identificador.desde<'Caja'>(cajaId);
-    const caja = await this.dependencias.cajas.buscar(id);
-    if (!caja) throw new RecursoNoEncontrado('La caja');
-    if (caja.esDirecta) return caja;
-    const bloqueada = await this.dependencias.cajas.bloquear(id, 'compartir');
-    if (!bloqueada) throw new RecursoNoEncontrado('La caja');
-    return bloqueada;
   }
 
   /** La venta que ya creó esta misma clave, si el contenido es el mismo; con otro contenido, un error. */
@@ -139,7 +139,7 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
     });
     if (!existente) return null;
     if (existente.hashDelContenido !== hash) throw new ClaveDeIdempotenciaReutilizada();
-    return this.dependencias.consultas.obtener(existente.id);
+    return this.responder(existente.id);
   }
 
   /**
@@ -160,6 +160,7 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
     });
     if (!(await this.dependencias.ventas.agregar(venta))) throw new ClaveYaGuardada();
     await auditarVencidos(this.dependencias.auditoria, venta.id, descarga.vencidos);
+    await this.carteras.registrar(entrada.operador, { venta, preparada });
     return venta.id;
   }
 
@@ -169,15 +170,25 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
       origenId: ventaId,
       caja: preparada.caja,
       fecha: preparada.fecha.fecha,
-      lineas: preparada.calculo.lineas,
+      // Un pedido no descarga hasta entregarse (§4.5).
+      lineas: preparada.entrega === 'entregada' ? preparada.calculo.lineas : [],
       sinExistencia: preparada.sinExistencia,
       vencidos: {
         politica: preparada.loteVencido,
         autorizacionId: solicitud.autorizacionDeLoteVencidoId,
         motivo: solicitud.motivoDeLoteVencido,
+        motivoTexto: solicitud.motivoDeLoteVencidoTexto,
         referencia: solicitud.claveDeIdempotencia,
+        clienteId: preparada.cliente.id,
+        vendidoPor: operador.usuarioId,
       },
     });
+  }
+
+  /** Con mercadería, aunque todavía no salga, el módulo Inventarios no se desactiva a la vez. */
+  private async exigirModulos(operador: Operador, preparada: VentaPreparada): Promise<void> {
+    if (lineasConDescarga(preparada.calculo.lineas).length === 0) return;
+    await this.dependencias.modulos.exigirActivos(operador);
   }
 
   private async numerar({ forma, fecha }: VentaPreparada, cajaId: string) {

@@ -3,6 +3,7 @@ import { proteger } from '../../core/compartido/http/guardias.js';
 import type { VentasControlador } from './ventas.controlador.js';
 import {
   esquemaAnularVenta,
+  esquemaEntregarVenta,
   esquemaParamsMostrador,
   esquemaParamsVenta,
   esquemaRegistrarVenta,
@@ -12,26 +13,48 @@ const etiquetas = ['Ventas y cobros'];
 const RUTA = '/cuentas-por-cobrar/ventas';
 const permiso = (accion: string) => proteger({ permiso: `cuentas-por-cobrar.ventas.${accion}` });
 
-/**
- * Registrar, ver y anular ventas. Cada ruta exige el permiso de su acción; el caso de uso pide además los que dependen
- * de la caja, la forma y la fecha, y la segunda persona al anular.
- */
-export function rutasVentas(controlador: VentasControlador): FastifyPluginAsyncZod {
+/** Lo que se lee: las existencias del mostrador, la venta y sus recibos. */
+function lecturas(controlador: VentasControlador): FastifyPluginAsyncZod {
   return async (app) => {
-    app.post(RUTA, {
-      schema: { tags: etiquetas, body: esquemaRegistrarVenta },
-      preHandler: permiso('crear'),
-      handler: controlador.registrar,
-    });
     app.get('/cuentas-por-cobrar/mostrador/:cajaId/existencias', {
       schema: { tags: etiquetas, params: esquemaParamsMostrador },
       preHandler: permiso('crear'),
       handler: controlador.existencias,
     });
+    app.get('/cuentas-por-cobrar/mostrador/pedidos', {
+      schema: { tags: etiquetas },
+      preHandler: permiso('crear'),
+      handler: controlador.pedidos,
+    });
     app.get(`${RUTA}/:ventaId`, {
       schema: { tags: etiquetas, params: esquemaParamsVenta },
       preHandler: permiso('ver'),
       handler: controlador.obtener,
+    });
+    app.get(`${RUTA}/:ventaId/recibos`, {
+      schema: { tags: etiquetas, params: esquemaParamsVenta },
+      preHandler: permiso('ver'),
+      handler: controlador.recibos,
+    });
+  };
+}
+
+/**
+ * Registrar, ver, entregar y anular ventas. Cada ruta exige el permiso de su acción; el caso de uso pide además los que dependen
+ * de la caja, la forma y la fecha, y la segunda persona al anular.
+ */
+export function rutasVentas(controlador: VentasControlador): FastifyPluginAsyncZod {
+  return async (app) => {
+    await app.register(lecturas(controlador));
+    app.post(RUTA, {
+      schema: { tags: etiquetas, body: esquemaRegistrarVenta },
+      preHandler: permiso('crear'),
+      handler: controlador.registrar,
+    });
+    app.post(`${RUTA}/:ventaId/entregar`, {
+      schema: { tags: etiquetas, params: esquemaParamsVenta, body: esquemaEntregarVenta },
+      preHandler: permiso('crear'),
+      handler: controlador.entregar,
     });
     app.post(`${RUTA}/:ventaId/anular`, {
       schema: { tags: etiquetas, params: esquemaParamsVenta, body: esquemaAnularVenta },

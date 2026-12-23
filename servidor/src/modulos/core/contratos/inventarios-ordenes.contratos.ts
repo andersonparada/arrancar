@@ -93,6 +93,12 @@ declare module './mediador.contratos.js' {
       };
       respuesta: RespuestaDeOrdenDeInventarios;
     };
+    /**
+     * Exige que el mes de la fecha siga abierto y mantiene hasta el fin de la transacción el candado compartido del
+     * cierre: lo pide quien registra algo que saldrá del kardex después (una venta por descargar), para que el mes no se
+     * cierre a la vez. Lanza `MesCerrado`.
+     */
+    'inventarios.exigir_mes_abierto': { datos: { fecha: string }; respuesta: { periodo: string } };
     /** Anula el documento que ordenó ese origen; es la única forma de anularlo (A-14). */
     'inventarios.anular_documento_de_origen': {
       datos: { origen: OrigenDeOrdenDeInventarios; clase: ClaseAnulablePorOrigen; motivo: string };

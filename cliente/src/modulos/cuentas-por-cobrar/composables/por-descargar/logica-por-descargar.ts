@@ -1,25 +1,13 @@
 /**
- * La bandeja «Por descargar» sin Vue: qué lote se propone, qué líneas se pueden mandar, cuáles piden autorización por
- * lote vencido y cómo se resume el resultado. El servidor revisa todo de nuevo, línea por línea.
+ * La bandeja «Por descargar» sin Vue: qué líneas se pueden mandar, cuáles piden autorización por lote vencido y cómo se
+ * resume el resultado. El servidor revisa todo de nuevo, línea por línea.
  */
 import { formatearCantidadDeInventario } from '@/modulos/core/utilidades/formato';
 import type { LineaPorDescargar, PedidoDeLinea, ResultadoDeLinea } from '../../servicios/por-descargar.api';
-import { estaVencido, lotesVigentes } from '../lotes-vencidos';
-import { opcionesDeLotes } from '../lineas-contra-existencia';
+import { problemaDelReparto, tomasDe, type Reparto } from './reparto-de-lotes';
 
 /** El máximo de líneas que el servidor admite por envío. */
 export const MAXIMO_POR_ENVIO = 200;
-
-/** El primer lote sin vencer a la fecha con que sale la línea (el que vence antes); ninguno si solo hay vencidos. */
-export const lotePropuesto = (linea: LineaPorDescargar): string | null =>
-  lotesVigentes(linea.lotes, linea.fechaDeDescarga)[0]?.id ?? null;
-
-export const loteVencidoDe = (linea: LineaPorDescargar, loteId: string | null) =>
-  linea.lotes.find((lote) => lote.id === loteId && estaVencido(lote, linea.fechaDeDescarga)) ?? null;
-
-/** Los lotes de la línea; los vencidos solo se pueden elegir si la empresa deja autorizarlos. */
-export const lotesAElegir = (linea: LineaPorDescargar, autoriza: boolean) =>
-  opcionesDeLotes(linea.lotes, { unidad: linea.unidad ?? '', hoy: linea.fechaDeDescarga, autoriza });
 
 const PROBLEMAS = {
   caja_sin_bodega: 'La caja no tiene bodega: asígnele una en Cajas.',
@@ -27,10 +15,10 @@ const PROBLEMAS = {
 };
 
 /** Por qué la línea no se puede mandar; `null` si se puede. */
-export function impedimento(linea: LineaPorDescargar, loteId: string | null): string | null {
+export function impedimento(linea: LineaPorDescargar, reparto: Reparto): string | null {
   if (linea.problema) return PROBLEMAS[linea.problema];
-  if (!linea.manejaLotes || loteId) return null;
-  return linea.lotes.length === 0 ? 'No hay lotes con existencia.' : 'Elija el lote.';
+  if (!linea.manejaLotes) return null;
+  return linea.lotes.length === 0 ? 'No hay lotes con existencia.' : problemaDelReparto(linea, reparto);
 }
 
 /** Si hoy alcanza para sacarla; es solo una señal: una compra posterior a la venta no la cubre. */
@@ -45,11 +33,12 @@ export const textoDeExistencia = (linea: LineaPorDescargar): string =>
 export const lineasPorEnvio = <T>(lineas: readonly T[], maximo = MAXIMO_POR_ENVIO): T[][] =>
   Array.from({ length: Math.ceil(lineas.length / maximo) }, (_, i) => lineas.slice(i * maximo, (i + 1) * maximo));
 
-export const pedidoDe = (lineaId: string, loteId: string | null): PedidoDeLinea => ({
-  lineaId,
-  loteId,
+export const pedidoDe = (linea: LineaPorDescargar, reparto: Reparto): PedidoDeLinea => ({
+  lineaId: linea.lineaId,
+  lotes: linea.manejaLotes ? tomasDe(reparto) : [],
   autorizacionDeLoteVencidoId: null,
   motivoDeLoteVencido: null,
+  motivoDeLoteVencidoTexto: null,
 });
 
 const contar = (cantidad: number, una: string, varias: string) => `${cantidad} ${cantidad === 1 ? una : varias}`;

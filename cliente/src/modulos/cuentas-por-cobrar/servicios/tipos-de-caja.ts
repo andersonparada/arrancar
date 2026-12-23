@@ -141,7 +141,8 @@ export interface ConceptoDeCaja {
   activo: boolean;
 }
 
-export type AccionAutorizable = 'retiro' | 'gasto' | 'anular_arqueo';
+export type AccionAutorizable =
+  'retiro' | 'gasto' | 'anular_arqueo' | 'anular_cobro_directo' | 'devolver_saldo_directo';
 
 export interface AutorizacionSolicitada {
   cajaId: string;

@@ -1,5 +1,5 @@
 {
-  "id": "10c73bf9-65b6-4444-8c38-d1124d2880ef",
+  "id": "0a4988be-4295-4adb-8162-3a8313beb6d7",
   "prevId": "eb1e05d3-9c3b-4320-b575-394ed8faa00b",
   "version": "7",
   "dialect": "postgresql",
@@ -1407,7 +1407,7 @@
       "checkConstraints": {
         "autorizaciones_de_caja_accion_valida": {
           "name": "autorizaciones_de_caja_accion_valida",
-          "value": "\"cuentas_por_cobrar\".\"autorizaciones_de_caja\".\"accion\" in ('anular_venta', 'anular_recibo', 'anular_arqueo', 'retiro', 'gasto', 'descuento', 'exceder_limite', 'devolver_otro_medio', 'aceptar_turno', 'aceptar_devolucion', 'anular_cobro_directo', 'cobro_directo_sobre_tope', 'devolver_saldo_directo', 'apagar_funcion', 'retrofechar_a_anio_cerrado', 'vender_lote_vencido')"
+          "value": "\"cuentas_por_cobrar\".\"autorizaciones_de_caja\".\"accion\" in ('anular_venta', 'anular_recibo', 'anular_arqueo', 'retiro', 'gasto', 'descuento', 'exceder_limite', 'devolver_otro_medio', 'aceptar_turno', 'aceptar_devolucion', 'anular_cobro_directo', 'cobro_directo_sobre_tope', 'devolver_saldo_directo', 'apagar_funcion', 'retrofechar_a_anio_cerrado')"
         },
         "autorizaciones_de_caja_monto_no_negativo": {
           "name": "autorizaciones_de_caja_monto_no_negativo",
@@ -8167,18 +8167,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "menu_id": {
-          "name": "menu_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "documento_de_inventario_id": {
-          "name": "documento_de_inventario_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "descripcion": {
           "name": "descripcion",
           "type": "text",
@@ -8357,38 +8345,6 @@
           "method": "btree",
           "with": {}
         },
-        "lineas_de_venta_menu_idx": {
-          "name": "lineas_de_venta_menu_idx",
-          "columns": [
-            {
-              "expression": "menu_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"cuentas_por_cobrar\".\"lineas_de_venta\".\"menu_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "lineas_de_venta_documento_de_inventario_idx": {
-          "name": "lineas_de_venta_documento_de_inventario_idx",
-          "columns": [
-            {
-              "expression": "documento_de_inventario_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"cuentas_por_cobrar\".\"lineas_de_venta\".\"documento_de_inventario_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "lineas_de_venta_combo_idx": {
           "name": "lineas_de_venta_combo_idx",
           "columns": [
@@ -8460,38 +8416,6 @@
           "schemaTo": "cuentas_por_cobrar",
           "columnsFrom": [
             "producto_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "lineas_de_venta_menu_fk": {
-          "name": "lineas_de_venta_menu_fk",
-          "tableFrom": "lineas_de_venta",
-          "tableTo": "menus_del_dia",
-          "schemaTo": "cuentas_por_cobrar",
-          "columnsFrom": [
-            "menu_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "lineas_de_venta_documento_de_inventario_fk": {
-          "name": "lineas_de_venta_documento_de_inventario_fk",
-          "tableFrom": "lineas_de_venta",
-          "tableTo": "documentos",
-          "schemaTo": "inventarios",
-          "columnsFrom": [
-            "documento_de_inventario_id",
             "empresa_id"
           ],
           "columnsTo": [

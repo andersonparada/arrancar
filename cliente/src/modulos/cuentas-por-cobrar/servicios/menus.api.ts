@@ -24,6 +24,14 @@ export interface DatosDeMenu {
   renglones: { productoId: string; precioDelDia: string | null; cupo: number | null }[];
 }
 
+/** Lo que se lista para armar el menú: sin costos, existencias ni cajas. */
+export interface ProductoParaElMenu {
+  id: string;
+  nombre: string;
+  precio: string;
+  activo: boolean;
+}
+
 const RUTA = '/cuentas-por-cobrar/menus';
 
 export class ApiMenus {
@@ -31,6 +39,10 @@ export class ApiMenus {
 
   listar(fecha: string) {
     return this.http.obtener<Menu[]>(RUTA, { fecha });
+  }
+
+  productos() {
+    return this.http.obtener<ProductoParaElMenu[]>(`${RUTA}/productos`);
   }
 
   crear(datos: DatosDeMenu) {

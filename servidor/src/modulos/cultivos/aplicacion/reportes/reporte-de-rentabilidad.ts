@@ -1,5 +1,6 @@
 import type { FilaDeReporte, VistaDeReporte } from '../dto/reporte.dto.js';
 import type { UnidadDeReporte } from '../../dominio/unidad-de-reporte.js';
+import { avisoDePorDescargar } from './aviso-de-por-descargar.js';
 import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
 import type { SeccionLeida } from './lectura-de-reporte.js';
 import { seccionDeLineasSinAsignar } from './secciones-comunes.js';
@@ -104,8 +105,11 @@ export const rentabilidad: DefinicionDeReporte = {
       consultas.rentabilidadPorParcela(pedido),
       consultas.lineasSinAsignar(filtro, ofrece),
     ]);
-    const notas =
-      vista.ventas === 'modulo_apagado' ? ['Sin Ventas y cobros solo se muestra la rentabilidad estimada.'] : [];
+    const pendientes = vista.ventas === 'permitido' ? await consultas.ventasPorDescargar(filtro) : null;
+    const notas = [
+      ...(vista.ventas === 'modulo_apagado' ? ['Sin Ventas y cobros solo se muestra la rentabilidad estimada.'] : []),
+      ...avisoDePorDescargar(pendientes),
+    ];
     const delCiclo = sinAjustesParciales(filas, ['ajusteVendido', 'margen', 'ajusteOtras'], vista);
     return {
       filas: delCiclo.filas,

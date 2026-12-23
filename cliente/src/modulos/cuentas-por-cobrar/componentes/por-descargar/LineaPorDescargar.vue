@@ -1,31 +1,26 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
-import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearCantidadDeInventario, formatearFecha } from '@/modulos/core/utilidades/formato';
-import {
-  alcanzaHoy,
-  impedimento,
-  lotesAElegir,
-  loteVencidoDe,
-  textoDeExistencia,
-} from '../../composables/por-descargar/logica-por-descargar';
+import { alcanzaHoy, impedimento, textoDeExistencia } from '../../composables/por-descargar/logica-por-descargar';
+import { vencidosDe, type Reparto } from '../../composables/por-descargar/reparto-de-lotes';
 import type { LineaPorDescargar } from '../../servicios/por-descargar.api';
+import RepartoDeLotes from './RepartoDeLotes.vue';
 
-/** Una línea vendida sin existencia: se marca, se elige el lote y se ve por qué no salió. */
+/** Una línea vendida sin existencia: se marca, se reparte entre los lotes y se ve por qué no salió. */
 const props = defineProps<{
   linea: LineaPorDescargar;
   autoriza: boolean;
   seleccionable: boolean;
   error?: string;
 }>();
-const lote = defineModel<string | null>('lote', { default: null });
+const reparto = defineModel<Reparto>('reparto', { default: () => ({}) });
 const marcadas = defineModel<string[]>('marcadas', { default: () => [] });
 
-const falta = computed(() => (props.seleccionable ? impedimento(props.linea, lote.value) : null));
-const vencido = computed(() => loteVencidoDe(props.linea, lote.value));
+const falta = computed(() => (props.seleccionable ? impedimento(props.linea, reparto.value) : null));
+const vencido = computed(() => vencidosDe(props.linea, reparto.value).length > 0);
 const cantidad = computed(() => formatearCantidadDeInventario(props.linea.cantidad, props.linea.unidad ?? undefined));
 </script>
 
@@ -62,12 +57,11 @@ const cantidad = computed(() => formatearCantidadDeInventario(props.linea.cantid
       <p class="text-sm" :class="alcanzaHoy(linea) ? '' : 'text-amber-800 dark:text-amber-300'">
         {{ textoDeExistencia(linea) }}{{ linea.bodega ? ` en ${linea.bodega.nombre}` : '' }}
       </p>
-      <CampoSelector
+      <RepartoDeLotes
         v-if="linea.manejaLotes && linea.lotes.length > 0"
-        v-model="lote"
-        :etiqueta="`Lote de ${linea.descripcion}`"
-        :opciones="lotesAElegir(linea, autoriza)"
-        requerido
+        v-model="reparto"
+        :linea="linea"
+        :autoriza="autoriza"
       />
       <p v-if="falta" class="text-sm text-amber-800 dark:text-amber-300">{{ falta }}</p>
       <p v-else-if="vencido" class="text-sm text-amber-800 dark:text-amber-300">

@@ -7664,6 +7664,13 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   «Vender sin control de existencia» en lote y «Vincular a un artículo»; bodega de la caja directa (nota «VCJ-4i: pantallas» en
   `diseno-ventas-y-caja.md` §24.5). Pendiente del servidor: aviso `usuario_sin_bodega_de_la_caja` al asignar y la ruta del mostrador para
   quien solo tiene `ventas.crear`.
+- **2026-12-22 — VCJ-8 (Ventas y cobros, servidor).** Venta al crédito y mixta con límite de crédito, pedidos con anticipo y
+  su entrega, anulación de una venta fiada y de recibos de caja por grupo, clientes y crédito en el mostrador, y huella del
+  contenido en los movimientos de caja. Sin migraciones. Rutas, decisiones y pendientes en `diseno-ventas-y-caja.md`
+  («VCJ-8: servidor», §24.5). Faltan las pantallas.
+- **2026-12-22 — VCJ-8 (Ventas y cobros, pantallas).** Cliente, crédito, mixto y pedido en la ventana de cobro; pedidos por entregar y
+  su entrega; recibos de la venta y anulación del pago; abono a lo más viejo por omisión. En la venta directa un pedido es solo al
+  crédito (`diseno-ventas-y-caja.md` §24.5, «VCJ-8: pantallas»).
 - **2026-12-22 — VCJ-4i, correcciones de la revisión.** Lote vencido: no se preselecciona ni se vende (`lote_vencido`). Anular sin que
   vuelva la mercadería pide la causa concreta y avisa que la salida por venta sigue en Inventarios hasta **VCJ-4j** (nuevo; antes de la
   primera empresa en producción). Se corrigió la devolución de quien no ve la bodega (`usuario_sin_bodega_de_la_caja`). Respuesta del
@@ -7706,3 +7713,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y los activos de Activos fijos (migración `0027`), sin tablas nuevas, que valen con Contabilidad apagada. Además, al rearmar la
   apertura se anula la reversa de una puesta en uso registrada tarde, que hoy descuadra. Falta la validación de
   `contador-guatemala`. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-c: diseño de datos (2026-12-22)».
+- **2026-12-22, CXC-4 y CXC-4c (Ventas y cobros, servidor y pantallas).** Saldo a favor (aplicar, quitar y cruzar entre clases), devolución
+  con su medio y quién recibe, diferencia menor al cobrar o desde la factura, y anular un cobro de oficina. Un cobro directo se anula o se
+  devuelve con la autorización de otra persona; anular nunca cambia los saldos de fechas anteriores. Migraciones `0014` a `0016`. Al unir con
+  CXC-3b, el saldo nuevo del recibo descuenta también lo perdonado. La devolución en efectivo desde un turno abierto pasa a **CXC-3b-R**.
+  Detalle en `diseno-ventas-y-caja.md`, «CXC-4: decisiones» y «CXC-4c: pantallas».
+- **2026-12-22, CT-ORI-ec hecho (cliente).** La pestaña Mejoras de Activos fijos muestra el exceso sobre el valor en libros, avisa al
+  anular una nota de crédito y trae la ayuda de C-1 a C-4 y C-6; se agregó la prueba del texto del exceso en el reporte de movimientos.
+  Falta probarlo en el navegador. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-ec hecho».

@@ -1,5 +1,6 @@
 import { expect } from 'vitest';
 import {
+  AUTORIZACIONES,
   autorizarVenta,
   CAJAS,
   P,
@@ -11,6 +12,7 @@ import {
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import type { EntornoApi } from './soporte/entorno-api.js';
+import { CONTRASENA_DE_PRUEBA } from './soporte/escenarios.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 import { crearArticulo, crearBodega, entrada } from './soporte/escenario-de-kardex.js';
 import { crearReferencias, type ReferenciasDeArticulo } from './inventarios.soporte.js';
@@ -133,4 +135,20 @@ export async function anular(
     solicita: quien,
   });
   return quien.post(`${VENTAS}/${venta.id}/anular`, { motivo: 'Se cobró mal', autorizacionId, mercaderia });
+}
+
+/** Pide a la encargada que autorice sacar un lote vencido: el servidor calcula la huella y el monto. */
+export async function autorizarVencido(
+  e: EscenarioConDescarga,
+  vencidos: Record<string, unknown>,
+  { quien = e.vendedor, cajaId = e.cajaId }: { quien?: ClienteApi; cajaId?: string } = {},
+) {
+  return quien.post(AUTORIZACIONES, {
+    cajaId,
+    accion: 'vender_lote_vencido',
+    usuario: e.usuarioDelEncargado,
+    contrasena: CONTRASENA_DE_PRUEBA,
+    monto: null,
+    vencidos,
+  });
 }

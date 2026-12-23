@@ -2,6 +2,7 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import { ActualizarMenu } from '../aplicacion/casos-uso/menus/actualizar-menu.js';
 import { CrearMenu } from '../aplicacion/casos-uso/menus/crear-menu.js';
 import { EliminarMenu } from '../aplicacion/casos-uso/menus/eliminar-menu.js';
+import { ListarProductosDelMenu } from '../aplicacion/casos-uso/menus/listar-productos-del-menu.js';
 import { ListarMenus } from '../aplicacion/casos-uso/menus/listar-menus.js';
 import { ObtenerMenu } from '../aplicacion/casos-uso/menus/obtener-menu.js';
 import { MenusControlador } from '../http/menus.controlador.js';
@@ -23,6 +24,7 @@ export function rutasDeMenus() {
   return rutasMenus(
     new MenusControlador({
       listar: new ListarMenus(dependencias),
+      productos: new ListarProductosDelMenu(dependencias),
       obtener: new ObtenerMenu(dependencias),
       crear: new CrearMenu(dependencias),
       actualizar: new ActualizarMenu(dependencias),

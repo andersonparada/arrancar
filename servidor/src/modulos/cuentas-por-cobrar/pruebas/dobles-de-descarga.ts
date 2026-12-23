@@ -20,6 +20,7 @@ export class InventariosEnMemoria implements OrdenesDeInventarios, LecturasDeInv
   readonly sinExistencia = new Set<string>();
   readonly bodegas = new Map<string, string>();
   readonly lotesGuardados: LoteDeVenta[] = [];
+  readonly mesesExigidos: string[] = [];
   mesCerrado = false;
   articulos: ArticuloDelMostradorDto[] = [];
 
@@ -43,6 +44,10 @@ export class InventariosEnMemoria implements OrdenesDeInventarios, LecturasDeInv
 
   async devolverSalida(_operador: unknown, devolucion: DevolucionDeSalida): Promise<void> {
     this.devoluciones.push(devolucion);
+  }
+
+  async exigirMesAbierto(_operador: unknown, fecha: string): Promise<void> {
+    this.mesesExigidos.push(fecha);
   }
 
   async veLaBodega(bodegaId: string): Promise<boolean> {

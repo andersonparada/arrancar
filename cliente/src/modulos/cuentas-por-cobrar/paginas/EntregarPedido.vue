@@ -1,0 +1,71 @@
+<script setup lang="ts">
+import { reactive } from 'vue';
+import { PackageCheck } from 'lucide-vue-next';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
+import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
+import VentanaDeAutorizacion from '../componentes/VentanaDeAutorizacion.vue';
+import VentanaDeLoteVencido from '../componentes/VentanaDeLoteVencido.vue';
+import FormularioDeEntrega from '../componentes/ventas/FormularioDeEntrega.vue';
+import { usarEntrega } from '../composables/ventas/usar-entrega';
+import { VENTANAS_DE_PEDIDOS as textos } from '../textos-de-pedidos';
+
+/** Entregar un pedido: cobrar lo que falta, escoger lotes y dejarlo entregado. */
+const props = defineProps<{ ventaId: string }>();
+const entrega = reactive(usarEntrega(props.ventaId));
+const volver = { texto: textos.titulo, ruta: { name: 'cuentas-por-cobrar.pedidos' } };
+</script>
+
+<template>
+  <p v-if="entrega.carga.cargando" role="status" class="py-10 text-center text-sm">Cargando el pedido…</p>
+  <FichaNoEncontrada v-else-if="!entrega.venta" titulo="Pedido" :volver="volver" />
+  <div v-else class="mx-auto max-w-xl space-y-4">
+    <EncabezadoPagina
+      :titulo="`Entregar pedido No. ${entrega.venta.numeroImpreso ?? entrega.venta.numero}`"
+      :descripcion="entrega.venta.nombreDelCliente"
+      :volver="volver"
+    />
+    <p v-if="!entrega.puedeEntregarse" role="status" class="text-sm">Este pedido ya no está por entregar.</p>
+    <form v-else class="space-y-4" novalidate @submit.prevent="!entrega.problema && entrega.entregar()">
+      <FormularioDeEntrega
+        v-model:pagos="entrega.filas.pagos"
+        v-model:elegidos="entrega.elegidos"
+        v-model:motivo="entrega.motivo"
+        v-model:motivo-texto="entrega.motivoTexto"
+        :venta="entrega.venta"
+        :lineas="entrega.carga.datos.lineas"
+        :medios="entrega.carga.datos.medios"
+        :se-cobra="entrega.seCobra"
+        :falta="entrega.falta"
+        :cobrado="entrega.cobrado"
+        :motivo-pedido="entrega.motivoPedido"
+        @agregar="entrega.filas.agregar"
+      />
+      <p v-if="entrega.problema" role="alert" class="text-sm text-red-700 dark:text-red-400">{{ entrega.problema }}</p>
+      <BotonBase
+        tipo="submit"
+        class="w-full"
+        :icono="PackageCheck"
+        :cargando="entrega.entregando"
+        :deshabilitado="!!entrega.problema"
+      >
+        Entregar el pedido
+      </BotonBase>
+    </form>
+    <VentanaDeAutorizacion
+      :accion="entrega.pideAutorizacion === 'exceder_limite' ? 'exceder_limite' : null"
+      :monto="entrega.montoAutorizado"
+      :enviando="entrega.autorizando"
+      :errores="entrega.erroresDeAutorizacion"
+      @autorizar="entrega.autorizar"
+      @cerrar="entrega.pideAutorizacion = null"
+    />
+    <VentanaDeLoteVencido
+      :salida="entrega.salidaConVencidos"
+      :enviando="entrega.autorizando"
+      :errores="entrega.erroresDeAutorizacion"
+      @autorizar="entrega.autorizarLoteVencido"
+      @cerrar="entrega.pideAutorizacion = null"
+    />
+  </div>
+</template>

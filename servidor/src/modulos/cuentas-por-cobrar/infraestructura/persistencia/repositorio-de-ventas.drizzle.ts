@@ -9,6 +9,7 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-ventas.js';
 import type { EstadoDeDescarga } from '../../dominio/descarga-de-venta.js';
 import { lineasDeVenta } from './lineas-de-venta.tablas.js';
+import { lotesDeLineaDeVenta } from './lotes-de-linea-de-venta.tablas.js';
 import { pagosDeVenta } from './pagos-de-venta.tablas.js';
 import { regularizacionVentas } from './regularizaciones.tablas.js';
 import { turnos } from './turnos.tablas.js';
@@ -36,15 +37,12 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
 
   /** Con `on conflict do nothing` sobre la clave: el reintento a la vez espera a quien la guarda y no guarda nada. */
   async agregar(venta: VentaParaGuardar): Promise<boolean> {
-    const { lineas, pagos, ...cabecera } = venta;
+    const { lineas, lotes, pagos, ...cabecera } = venta;
     const guardada = await transaccionEnCurso()
       .insert(ventas)
       .values({
         ...cabecera,
         clase: 'control',
-        entrega: 'entregada',
-        entregadaEn: venta.vendidaEn,
-        condicion: 'contado',
         estadoFiscal: 'no_aplica',
       })
       .onConflictDoNothing({
@@ -54,6 +52,7 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
     if (guardada.length === 0) return false;
     await this.agregarLineas(venta);
     await this.agregarPagos(venta);
+    await this.agregarLotes(venta, lotes);
     return true;
   }
 
@@ -70,7 +69,16 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
       );
   }
 
+  private async agregarLotes({ empresaId, cajaId }: VentaParaGuardar, lotes: VentaParaGuardar['lotes']) {
+    if (lotes.length === 0) return;
+    await transaccionEnCurso()
+      .insert(lotesDeLineaDeVenta)
+      .values(lotes.map((lote) => ({ ...lote, empresaId, cajaId })));
+  }
+
   private async agregarPagos({ id: ventaId, empresaId, cajaId, turnoId, claseDeCaja, pagos }: VentaParaGuardar) {
+    // Al crédito y en un pedido sin anticipo no hay pagos.
+    if (pagos.length === 0) return;
     await transaccionEnCurso()
       .insert(pagosDeVenta)
       .values(pagos.map((pago) => ({ ...pago, ventaId, empresaId, cajaId, turnoId, claseDeCaja })));
@@ -99,10 +107,14 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
     if (!fila) return null;
     const { turnoId, ...resto } = fila;
     const estadoDelTurno = turnoId ? await this.estadoDelTurno(turnoId) : null;
-    return { ...resto, estadoDelTurno, ...(await this.descargasDe(ventaId)) };
+    return { ...resto, estadoDelTurno, ...(await this.descargasDe(ventaId, resto.documentoDeInventarioId)) };
   }
 
-  private async descargasDe(ventaId: string): Promise<Pick<VentaParaAnular, 'descargas' | 'salidasPosteriores'>> {
+  /** Una salida posterior es la que no comparte el documento de la venta: la de la entrega o la de la bandeja. */
+  private async descargasDe(
+    ventaId: string,
+    documentoDeLaVenta: string | null,
+  ): Promise<Pick<VentaParaAnular, 'descargas' | 'salidasPosteriores'>> {
     const filas = await transaccionEnCurso()
       .select({
         lineaId: lineasDeVenta.id,
@@ -116,7 +128,9 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
         hechas: filas.filter((fila) => fila.estado === 'hecha').length,
         pendientes: filas.filter((fila) => fila.estado === 'pendiente').length,
       },
-      salidasPosteriores: filas.flatMap(({ lineaId, documentoId }) => (documentoId ? [{ lineaId, documentoId }] : [])),
+      salidasPosteriores: filas.flatMap(({ lineaId, documentoId }) =>
+        documentoId && documentoId !== documentoDeLaVenta ? [{ lineaId, documentoId }] : [],
+      ),
     };
   }
 

@@ -50,15 +50,21 @@ function pendiente(articuloId: string): string {
     descripcion: 'Refresco',
     articuloId,
     cantidad: '2.0000',
+    total: '100.00',
+    clienteId: null,
+    nombreDelCliente: 'Cliente de mostrador',
+    vendidaPor: e.operador.usuarioId,
+    lotesVendidos: [],
   });
   return lineaId;
 }
 
 const pedir = (lineaId: string) => ({
   lineaId,
-  loteId: null,
+  lotes: [],
   autorizacionDeLoteVencidoId: null,
   motivoDeLoteVencido: null,
+  motivoDeLoteVencidoTexto: null,
 });
 
 beforeEach(async () => {
@@ -78,6 +84,7 @@ beforeEach(async () => {
     autorizaciones: e.autorizaciones,
     ordenes: e.inventarios,
     inventarios: e.inventarios,
+    modulos: { exigirActivos: async () => undefined },
   });
 });
 

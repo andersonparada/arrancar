@@ -1,4 +1,5 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import type { MotivoDeVencido } from '../composables/lotes-vencidos';
 import type { LoteDelMostrador } from './mostrador.api';
 
 export type EstadoPorDescargar = 'pendiente' | 'sin_descargar';
@@ -22,6 +23,12 @@ export interface LineaPorDescargar {
   disponible: string | null;
   manejaLotes: boolean;
   lotes: LoteDelMostrador[];
+  total: string;
+  clienteId: string | null;
+  nombreDelCliente: string;
+  vendidaPor: string;
+  /** El lote que se eligió al vender o entregar; vacío si no se eligió. */
+  lotesVendidos: { loteId: string; cantidad: string }[];
 }
 
 export interface PorDescargar {
@@ -33,9 +40,11 @@ export interface PorDescargar {
 
 export interface PedidoDeLinea {
   lineaId: string;
-  loteId: string | null;
+  /** De qué lotes sale y cuánto de cada uno; vacío si el artículo no maneja lotes. */
+  lotes: { loteId: string; cantidad: string }[];
   autorizacionDeLoteVencidoId: string | null;
-  motivoDeLoteVencido: string | null;
+  motivoDeLoteVencido: MotivoDeVencido | null;
+  motivoDeLoteVencidoTexto: string | null;
 }
 
 export interface ResultadoDeLinea {

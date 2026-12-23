@@ -76,6 +76,10 @@ export class OrdenesDeVentaEnMediador implements OrdenesDeInventarios {
     );
   }
 
+  async exigirMesAbierto(operador: Operador, fecha: string): Promise<void> {
+    await this.enviando(() => mediador.enviar(operador, 'inventarios.exigir_mes_abierto', { fecha }));
+  }
+
   /** Con el módulo Inventarios desactivado se falla cerrado: nunca se da por descargado o devuelto. */
   private async enviando<Respuesta>(orden: () => Promise<Respuesta>): Promise<Respuesta> {
     try {

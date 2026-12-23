@@ -15,3 +15,26 @@ export async function impedimentoDeBancos(cuentaId: string): Promise<string | nu
   if (total === 0) return null;
   return `la caja de Ventas y cobros se usa en ${total} empresa(s) de la cuenta. Apáguela primero en Funciones.`;
 }
+
+const contarEmpresas = async (funcion: 'descargar' | 'entregar', cuentaId: string): Promise<number> => {
+  const nombre =
+    funcion === 'descargar' ? sql`empresas_con_ventas_por_descargar` : sql`empresas_con_mercaderia_sin_salir`;
+  const resultado = await ejecutorActual(bd).execute<{ total: number }>(
+    sql`select cuentas_por_cobrar.${nombre}(${cuentaId}::uuid) as total`,
+  );
+  return Number(resultado.rows[0]?.total ?? 0);
+};
+
+/** Ventas y cobros no se desactiva con ventas por descargar: el mes se podría cerrar con ventas sin costo (§7.4). */
+export async function impedimentoDeVentas(cuentaId: string): Promise<string | null> {
+  const total = await contarEmpresas('descargar', cuentaId);
+  if (total === 0) return null;
+  return `hay ventas por descargar en ${total} empresa(s) de la cuenta. Hay que descargarlas o anularlas antes.`;
+}
+
+/** Inventarios no se desactiva mientras algo vendido esté por salir de sus bodegas. */
+export async function impedimentoDeInventarios(cuentaId: string): Promise<string | null> {
+  const total = await contarEmpresas('entregar', cuentaId);
+  if (total === 0) return null;
+  return `hay ventas por descargar o pedidos con mercadería sin entregar en ${total} empresa(s) de la cuenta.`;
+}

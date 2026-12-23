@@ -14,13 +14,22 @@ export interface LineaParaGuardar extends Omit<LineaCalculada, 'loteId'> {
   descuentoDadoPor: string | null;
   estadoDeDescarga: EstadoDeDescarga;
   costoAlRegistrar: string | null;
+  /** El documento de Inventarios con el que salió; nulo si no ha salido. */
+  documentoDeInventarioId: string | null;
 }
 
 export interface PagoParaGuardar extends PagoCalculado {
   id: string;
 }
 
-/** Una venta de contado de control lista para guardarse, con sus líneas y sus pagos. */
+/** El lote que se eligió para una línea, salga ya o quede por descargar. */
+export interface LoteParaGuardar {
+  lineaId: string;
+  loteId: string;
+  cantidad: string;
+}
+
+/** Una venta de control lista para guardarse, con sus líneas y sus pagos. */
 export interface VentaParaGuardar {
   id: string;
   empresaId: string;
@@ -36,6 +45,10 @@ export interface VentaParaGuardar {
   numeroImpreso: string;
   vendidaEn: Date;
   fecha: string;
+  condicion: 'contado' | 'credito' | 'mixto';
+  entrega: 'entregada' | 'pendiente';
+  /** Nula en un pedido todavía sin entregar. */
+  entregadaEn: Date | null;
   clienteId: string | null;
   nombreDelCliente: string;
   subtotal: string;
@@ -52,6 +65,8 @@ export interface VentaParaGuardar {
   documentoDeInventarioId: string | null;
   costoAlRegistrar: string | null;
   lineas: LineaParaGuardar[];
+  /** Los lotes elegidos de lo entregado. */
+  lotes: LoteParaGuardar[];
   pagos: PagoParaGuardar[];
 }
 
