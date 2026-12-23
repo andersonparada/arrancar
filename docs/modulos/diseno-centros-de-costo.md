@@ -609,9 +609,11 @@ PL-11b **y** PL-11c: sin ellos, la siembra queda sin mano de obra y la cosecha e
 
 - **Tipos de parcela:** suman Sección y Pante. CC-4 marca Pante como «se recorre por vueltas».
 - **Banano**, como `plantacion` y con la caja como unidad de cosecha. CC-9 les pone a Banano y a Plátano la palabra «racimo» para contar.
-- **Plátano no se toca aquí.** CU-P27 no está abierta: el dueño la respondió el 2026-12-02 con la opción **c** (los dos tratamientos disponibles por cultivo, y `ciclo_productivo` por omisión en papaya, piña y plátano; `diseno-cultivos.md` §22.11), y eso rige. Lo que se le escala es otra cosa:
-  si quiere cambiar esa respuesta para el plátano que dura más de 3 años (§18).
+- **Plátano no se toca aquí.** El dueño respondió el 2026-12-23: el que va a durar más de 3 años se **propone como plantación** y cada empresa puede cambiarlo (completa su CU-P27 = c del 2026-12-02, `diseno-cultivos.md` §22.11). Lo
+  hace el paso CU-PLAT, antes del primer cliente de plátano.
 - **Labores por cultivo, con botón.** En la lista de tipos de labor, «Agregar las labores de…» **banano y plátano**, **tabaco**, **milpa** y **papaya**. No entran a la semilla general: una finca de milpa no debe ver nueve labores de banano.
+
+> **Mandan las listas corregidas por el agrónomo** (`estudios-dia-de-la-cuadrilla/13-labores-por-cultivo-del-agronomo.md`, 2026-12-23): nombres, unidad, forma de pago y vueltas. La tabla de abajo queda como referencia.
 
 | Botón | Crea (lo que ya existe con ese nombre se salta) |
 |---|---|
@@ -871,7 +873,7 @@ cualquier otro orden escrito aquí. Los pasos de una misma ola van en paralelo s
 
 **Camino más largo:** PL-CU → 1 → 2a → 5a → 5b → 6a → 8a → 8b → 9 → 10.
 
-**Demo, bloque 2 (bananera; puede ser segunda vuelta si el dueño acepta)**
+**Demo, bloque 2 (bananera; segunda vuelta, decidido por el dueño el 2026-12-23)**
 
 | Orden | Pasos | Cuidado |
 |---|---|---|
@@ -902,7 +904,7 @@ mínimo de quien cobra solo por jornal, está en `diseno-dia-de-la-cuadrilla.md`
 |---|---|---|---|
 | Dueño | ¿La primera demo espera a cables y pantes? | Ver primero el bloque 1 y mostrar cables y pantes en una segunda vuelta, antes de enseñarlo a un bananero | No: el bloque 1 hace falta en los dos casos |
 | Dueño | ¿Puede conseguir la hoja real de un día de una bananera, la del caporal y la de la empacadora, y un caporal por 20 minutos? | Sí, tapando nombres y DPI. Dirá si cada quien tiene sus pantes y si el corte se paga por total | No; si no se consigue, sigue lo que dijo el agrónomo |
-| Dueño, sin prisa | ¿El plátano que dura más de 3 años viene propuesto como plantación? Cambiaría su respuesta CU-P27 (c, 2026-12-02), que rige mientras tanto | Sí, y cada empresa puede cambiarlo | No: antes del primer cliente de plátano |
+| Dueño | ¿El plátano que dura más de 3 años viene propuesto como plantación? | **Respondida (2026-12-23): sí**, y cada empresa puede cambiarlo | No |
 | `seguridad` | Con «Cada uno en lo suyo», ¿se acepta que quien no ve montos encuentre casi toda la mano de obra en «grupos pequeños»? Y si el reporte dice «Reservado», ¿la ficha de la siembra puede seguir dando el total, que deja calcularlo por resta? | Sí a la primera. En la segunda, que la ficha diga también «Reservado» cuando la siembra tenga menos de 3 personas | Solo a CC-10c |
 | `agronomo-guatemala` | Las listas del §12: ¿faltan o sobran labores de tabaco, milpa y papaya, y qué unidad de pago se propone en cada una? | Revisarlas antes de CC-3 | Solo a los botones de esos tres; si se atrasan, los siembra el guion |
 

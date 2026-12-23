@@ -117,7 +117,7 @@ Las contradicciones de E5 §3 quedan como allí se ordenaron: prevalecen el due�
 | **P9** Cables y pantes | El día guarda la lista de lugares del contrato común; las zonas llegan con el otro documento | La pantalla sirve con cualquiera de las dos divisiones |
 | **P10** Cultivos sin Planilla | Sin cambios para la demo | Hora y destajo ahí, después |
 | **P11** «De Planilla» en Cultivos | No se ve ni se elige en ninguna empresa real hasta unir PL-11b y PL-11c; solo la activa el guion de la demo (§10.3) | Sin eso, la cosecha entra barata y la ganancia sale inflada |
-| **L1** Complemento | Resuelto por el dueño para destajo y horas. Para el jornal bajo el mínimo, **lo decide el dueño** (§18); el motor ya lo admite | E1, 7 y 10 |
+| **L1** Complemento | Resuelto por el dueño (2026-12-23): cubre el destajo, las horas **y también a quien cobra solo por jornal**; cada empresa puede apagarlo con motivo | E1, 7, 10 y 11 |
 | **L2** Jornal como piso | Sí: quien tiene jornal pactado no baja de él. Quien aceptó por escrito cobrar solo por tarea se registra a **destajo** | E10, 2 (CT art. 20) |
 | **L3** Día y tarea a la vez | No se suman. Si una labor se paga **además** del día, se configura en la labor (`se_suma_al_dia`) | Lo decide la oficina, no el caporal |
 | **L4** Horas de un día | Las de la jornada de la persona (8, 7 o 6; parcial, las suyas) | Ya las calcula `horasOrdinariasDelDia` [C] |
@@ -212,13 +212,13 @@ Cada monto se redondea una vez, al centavo. Una línea por fecha y por complemen
 
 | Valor | Fechas que completa |
 |---|---|
-| `todos` | Todas |
-| `destajo_y_horas` (predeterminado **mientras el dueño responde**) | Las que tienen tareas u horas ordinarias que ocupan parte del día. Una fecha pagada solo por día conserva el aviso, el motivo y la contingencia de hoy |
+| `todos` (**predeterminado**, dueño, 2026-12-23) | Todas |
+| `destajo_y_horas` (la empresa puede elegirlo) | Las que tienen tareas u horas ordinarias que ocupan parte del día. Una fecha pagada solo por día conserva el aviso, el motivo y la contingencia de hoy |
 | `apagado` | Ninguna |
 
 **Cuándo se paga `faltaAlJornal`:** con `planilla.minimo.piso_del_jornal` encendida (predeterminado), a quien tiene jornal
 pactado. Cubre también la labor **por día** con precio menor que su jornal: jornal de Q130.00 en una labor de Q100.00 cobra Q130.00. Es
-el contrato de cada persona y no depende de la respuesta del dueño.
+el contrato de cada persona.
 
 **Lo que cortó la empresa se paga siempre.** De cada falta, la parte del tiempo perdido es:
 
@@ -1206,7 +1206,7 @@ roles. El caporal no recibe el de ver precios.
 
 | Clave | Valor por omisión | Niveles | Auditada | Qué hace |
 |---|---|---|---|---|
-| `planilla.minimo.complemento` | `destajo_y_horas`; pasa a `todos` si el dueño dice que sí (§18) | cuenta, empresa | Sí | `todos`, `destajo_y_horas` o `apagado` (§4.4). Apagarlo pide motivo y deja quién y cuándo |
+| `planilla.minimo.complemento` | `todos` (dueño, 2026-12-23) | cuenta, empresa | Sí | `todos`, `destajo_y_horas` o `apagado` (§4.4). Apagarlo pide motivo y deja quién y cuándo |
 | `planilla.minimo.piso_del_jornal` | `true` | cuenta, empresa | Sí | Quien tiene jornal pactado no gana menos por hacer una tarea, ir por hora o estar en una labor por día más barata. Apagarla deja aviso, motivo al aprobar y contingencia |
 | `planilla.dias.pago_por_lluvia` (PL-DIA-20) | `dia_completo` | cuenta, empresa | Sí | `dia_completo` o `lo_trabajado`, con motivo y el aviso que dicte el abogado |
 | `planilla.dias.sin_labor` | `avisar` | empresa, instalación | No | `avisar` o `impedir` guardar con presentes sin labor |
@@ -1448,21 +1448,21 @@ Más los 12 casos de campo de E2 §6 y los 9 de E3.
 
 ## 18. Preguntas
 
-Las seis de la primera versión quedaron respondidas (§22 y §23). **El representante escaló cuatro puntos al dueño** (estudio 11, «Escalar al dueño»): son las preguntas 1, 2, 3 y 10 de esta
+Las seis de la primera versión quedaron respondidas (§22 y §23). **El dueño respondió el 2026-12-23 tres de los cuatro puntos que el representante le escaló** (queda la 2, la hoja real de un día) (estudio 11, «Escalar al dueño»): son las preguntas 1, 2, 3 y 10 de esta
 tabla. Ninguna frena el bloque 1. Siguen abiertas:
 
 | # | Para | Pregunta | Recomendación | ¿Frena? |
 |---|---|---|---|---|
-| 1 | **Dueño** | ¿El complemento cubre también a quien cobra **solo por jornal** con un jornal bajo el mínimo? Cambia lo que queda de P-12. Desde el 1 de enero, un jornal de Q119.21 queda Q7.15 por día debajo | Sí, encendido, y que cada empresa pueda apagarlo con motivo | No. El motor sale con los tres valores; si dice que sí, cambia el predeterminado |
+| 1 | Dueño | ¿El complemento cubre también a quien cobra **solo por jornal** con un jornal bajo el mínimo? | **Respondida (2026-12-23): sí.** El predeterminado es `todos`; cada empresa puede apagarlo con motivo | No |
 | 2 | **Dueño** | ¿Puede conseguir la hoja real de un día (bananera o el cuaderno de la finca) y un caporal por 20 minutos? ¿El sábado se trabaja medio día, y se paga medio o completo? | Sí, antes de cerrar PL-DIA-7b, tapando nombres y DPI | No |
-| 3 | **Dueño** | ¿La primera demo espera a cables y pantes? | Ver primero el bloque 1; cables y pantes, en una segunda vuelta | No: el bloque 1 hace falta en los dos casos |
+| 3 | Dueño | ¿La primera demo espera a cables y pantes? | **Respondida (2026-12-23): no.** Primero el bloque 1; cables y pantes, en una segunda vuelta, antes de enseñárselo a un bananero | No |
 | 4 | `abogado-laboral-guatemala` | Para PL-ASU: ¿cuál es el día de descanso cuando rota, y cómo se recarga el destajo? | El último día de su semana de trabajo o el séptimo trabajado, el que llegue primero. Lo producido más la mitad del promedio por hora | Solo a PL-ASU |
 | 5 | `abogado-laboral-guatemala` | Para PL-DIA-13 y 20: ¿límite semanal predeterminado, 48 o 44? ¿Qué debe decir el aviso de pagar solo lo trabajado por lluvia? ¿Qué puestos no tienen límite de jornada? | 48 con aviso | Solo a esos pasos |
 | 6 | `agronomo-guatemala` | ¿Ayuda la barra «28 presentes, igual que el sábado 9»? ¿El sábado es de medio día? | Sí a la barra. Lo confirma al revisar pantallas | No |
 | 7 | `contador-guatemala` | Cotejar el Acuerdo 244-2026 con el texto oficial antes del 1 de enero | PL-MIN27 se carga con la fuente «por cotejar» | No |
 | 8 | `contador-guatemala` | La novedad de monto con que la oficina paga aparte un asueto trabajado (demo), ¿con qué concepto va para que entre al IGSS y al séptimo? | Uno salarial extraordinario con base de IGSS; se reemplaza con PL-ASU | No: el guion no usa asuetos |
 | 9 | `seguridad` | «Enfermo o en el IGSS» en la pantalla del caporal: ¿se admite un dato de salud ahí? | No; el caporal marca «Faltó» o «Pidió permiso» y la oficina clasifica | No |
-| 10 | **Dueño**, sin prisa | ¿El plátano que dura más de 3 años viene propuesto como plantación? Cambiaría su respuesta CU-P27 (c, 2026-12-02), que rige mientras tanto. Es del documento de centros (§12 y §18) | Sí, y cada empresa puede cambiarlo | No: antes del primer cliente de plátano |
+| 10 | Dueño | ¿El plátano que dura más de 3 años viene propuesto como plantación? | **Respondida (2026-12-23): sí**, y cada empresa puede cambiarlo. Paso CU-PLAT, antes del primer cliente de plátano | No |
 
 La de «Cada uno en lo suyo» contra el mínimo de 3 personas, para `seguridad`, está en el documento de centros.
 
@@ -1538,7 +1538,7 @@ cualquier otro orden escrito aquí. Los pasos de una misma ola van en paralelo s
 
 **Camino más largo:** PL-CU → 1 → 2a → 5a → 5b → 6a → 8a → 8b → 9 → 10.
 
-**Demo, bloque 2 (bananera; puede ser segunda vuelta si el dueño acepta)**
+**Demo, bloque 2 (bananera; segunda vuelta, decidido por el dueño el 2026-12-23)**
 
 | Orden | Pasos | Cuidado |
 |---|---|---|
@@ -1604,7 +1604,7 @@ Numerados como en cada dictamen. Los que son solo del documento de centros no fi
 | Agrónomo 8: «Enfermo o en el IGSS» | **No se aplica.** Es un dato de salud; el representante lo dejó fuera hasta que lo vea `seguridad` |
 | Agrónomo 8: «código o apodo» | Solo el código: hoy no existe un campo de apodo |
 | Agrónomo 18: cambiar «ciclo» por «siembra» en todo Cultivos | Va en CU-TXT, de una sola vez. Aquí se muestra el nombre |
-| Abogado 2: complementos en toda fecha | El motor lo hace, pero sale en `destajo_y_horas`: cambiarlo es dinero y lo decide el dueño |
+| Abogado 2: complementos en toda fecha | El dueño lo aceptó el 2026-12-23: el predeterminado es `todos` |
 | Abogado 8: calcular desde la asistencia aunque no haya novedad | Se crea una novedad `dias` con el mínimo como precio. Da lo mismo (Q126.36, un día), y evita que el motor lea otra tabla y que una planilla tome a alguien sin nada que tomar |
 | Abogado 1: llevar el asueto a PL-DIA-1 | Paso propio, PL-ASU. En la demo queda pendiente, como él admite y el representante decidió |
 | Agrónomo 5: «las tablas no cambian» | Necesita una marca y compartir `orden`; sin eso, al volver a abrir se verían veinte tarjetas |
@@ -1845,7 +1845,7 @@ No se recortan el motor de pago, los complementos, el piso de la hora extra ni l
 **1. ¿El complemento al salario mínimo cubre también a quien cobra solo por jornal, si su jornal está bajo el mínimo?**
 - *Por qué le toca:* es dinero y cambia lo que queda de P-12. Usted decidió pagar la diferencia en destajo y horas; para el jornal sigue vigente «avisar y pedir motivo». El abogado dice que la ley no distingue. Desde el 1 de enero, un jornal de Q119.21 queda Q7.15 por día debajo del mínimo agrícola del resto del país.
 - *Recomiendo:* **sí, encendido**, y que cada empresa pueda apagarlo con motivo, igual que lo ya decidido.
-- *Mientras responde, no se frena nada:* el motor se programa para los tres casos. `planilla.minimo.complemento` pasa a tener tres valores: `todos`, `destajo_y_horas` y `apagado`. Queda en `destajo_y_horas`, y el jornal bajo el mínimo conserva su aviso, su motivo y su contingencia. Si dice que sí, solo cambia el predeterminado. La demo usa jornales de Q126.36 o más, o de Q132.12 o más si la finca está en el departamento de Guatemala.
+- *Mientras responde, no se frena nada:* el motor se programa para los tres casos. `planilla.minimo.complemento` pasa a tener tres valores: `todos`, `destajo_y_horas` y `apagado`. **(El dueño respondió que sí el 2026-12-23: el predeterminado es `todos`.)** Antes de su respuesta: queda en `destajo_y_horas`, y el jornal bajo el mínimo conserva su aviso, su motivo y su contingencia. Si dice que sí, solo cambia el predeterminado. La demo usa jornales de Q126.36 o más, o de Q132.12 o más si la finca está en el departamento de Guatemala.
 
 **2. ¿Puede conseguir la hoja real de un día de una bananera (la del caporal y la de la empacadora) y a un caporal por 20 minutos?**
 - *Recomiendo:* sí, antes de cerrar PL-DIA-7, y tapando nombres y DPI. Si la bananera tarda, sirven una hoja del cuaderno de su papá y un caporal suyo.
