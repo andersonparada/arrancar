@@ -250,7 +250,7 @@ describe('la llave de recuperación de costos y los roles que nunca son de ingre
   const gasto = () => cuenta({ ...resultados, naturaleza: 'deudora', rubro: 'gastos_de_administracion' });
   const recuperacion = { id: 'recuperacion_de_costos', nombre: 'Recuperación de costos' };
 
-  it('la llave es opcional y solo admite una cuenta de resultados acreedora; la general no cambia', () => {
+  it('la llave es opcional y, como la cuenta general, solo admite una cuenta de resultados acreedora', () => {
     const enlazar = (llave: typeof recuperacion | null, destino: Cuenta) =>
       Enlace.crear(empresa, { rol: 'otros_ingresos', llave, cuenta: destino });
 
@@ -258,7 +258,8 @@ describe('la llave de recuperación de costos y los roles que nunca son de ingre
     expect(enlazar(recuperacion, ingreso()).instantanea().llave).toBe('recuperacion_de_costos');
     expect(() => enlazar(recuperacion, gasto())).toThrow(EnlaceInvalido);
     expect(() => enlazar(recuperacion, cuenta())).toThrow(EnlaceInvalido);
-    expect(enlazar(null, gasto()).instantanea().llave).toBeNull();
+    expect(enlazar(null, ingreso()).instantanea().llave).toBeNull();
+    expect(() => enlazar(null, gasto())).toThrow(EnlaceInvalido);
   });
 
   it.each([

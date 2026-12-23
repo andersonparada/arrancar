@@ -1,4 +1,5 @@
 /** El soporte que llega después de aprobado el faltante (CT-INV-b §9), hasta las cuentas y el cierre, con la base real. */
+import { readFile } from 'node:fs/promises';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
@@ -63,6 +64,30 @@ const hallazgosDeSoporte = async () => {
   );
 };
 
+async function movimientosDeLasLineas(ajusteId: string): Promise<(string | null)[]> {
+  const filas = await comoPropietario<{ id: string | null }>(
+    'select movimiento_id as id from inventarios.lineas_de_ajuste where ajuste_id = $1 order by orden',
+    [ajusteId],
+  );
+  return filas.map(({ id }) => id);
+}
+
+/** Deja las líneas como estaban antes de la `0033` y vuelve a correr su emparejamiento. */
+async function emparejarComoLaMigracion(ajusteId: string): Promise<(string | null)[]> {
+  const ruta = '../modulos/inventarios/migraciones/0033_ct_inv_movimiento_y_soporte_del_ajuste.sql';
+  const migracion = await readFile(new URL(ruta, import.meta.url), 'utf8');
+  const emparejamiento = migracion.split('--> statement-breakpoint').find((parte) => parte.includes('WITH lineas'))!;
+  const disparador = (accion: string) =>
+    comoPropietario(`alter table inventarios.lineas_de_ajuste ${accion} trigger lineas_de_ajuste_movimiento_fijo`, []);
+  await disparador('disable');
+  await comoPropietario('update inventarios.lineas_de_ajuste set movimiento_id = null where ajuste_id = $1', [
+    ajusteId,
+  ]);
+  await comoPropietario(emparejamiento, []);
+  await disparador('enable');
+  return movimientosDeLasLineas(ajusteId);
+}
+
 describe('mismo ejercicio', () => {
   it('con el mes de Inventarios cerrado mueve lo vigente, ya sin el error de registro', async () => {
     const primero = await faltante('5', '2025-03-05');
@@ -117,11 +142,9 @@ describe('dos faltantes iguales', () => {
     ok(registrado);
     ok(await aprobarAjuste(aprobador, registrado.cuerpo.id), 200);
 
-    const [fila] = await comoPropietario<{ total: string }>(
-      'select count(distinct movimiento_id)::text as total from inventarios.lineas_de_ajuste where ajuste_id = $1',
-      [registrado.cuerpo.id],
-    );
+    const alAprobar = await movimientosDeLasLineas(registrado.cuerpo.id);
 
-    expect(Number(fila!.total)).toBe(2);
+    expect(new Set(alAprobar).size).toBe(2);
+    expect(await emparejarComoLaMigracion(registrado.cuerpo.id)).toEqual(alAprobar);
   });
 });

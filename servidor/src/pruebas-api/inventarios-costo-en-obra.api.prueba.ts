@@ -73,12 +73,16 @@ describe('un costo adicional sobre lo puesto en una obra', () => {
     expect(await h.hechosConError()).toEqual([]);
   });
 
-  it('con el activo ya en uso no se le manda nada y el hecho espera al contador', async () => {
+  it('con el activo ya en uso no se le manda nada y el hecho espera al contador, también al reprocesar', async () => {
     const { compra, activoId } = await obraConCompra();
     ok(await h.propietario.post(`${ACTIVOS}/${activoId}/poner-en-uso`, { fechaDeInicioDeUso: haceDias(4) }), 200);
 
-    ok(await costoAdicional(h.e, { entradaIds: [compra.entradaId], monto: '100.00' }));
+    const cambios = await h.cambios(['inventario', 'gasto', 'puente', 'construcciones'], async () => {
+      ok(await costoAdicional(h.e, { entradaIds: [compra.entradaId], monto: '100.00' }));
+      ok(await h.propietario.post('/api/contabilidad/hechos/reprocesar', {}), 200);
+    });
 
+    expect(cambios).toEqual([0, 0, 0, 0]);
     expect(await costosVigentes(activoId)).toEqual([500]);
     expect(await h.hechosConError()).toContainEqual({
       nombre: 'inventarios.costo_ajustado',
