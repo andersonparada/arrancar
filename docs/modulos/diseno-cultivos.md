@@ -9676,3 +9676,182 @@ ofrece «informe técnico». La tarjeta muestra «Documento escaneado: Sí/No».
 
 **No se escala al dueño:** no hay gasto, nada irreversible ni cambio a una decisión suya.
 
+
+### CU-7h: diseño (2026-12-23)
+
+Lo escribe `arquitecto-de-datos`, leyendo el código de `union-c` (`de07ef0f`) y el de la rama del paso. No se corrieron pruebas.
+
+**CU-7h ya está programado y no se programa de nuevo.** Está en la rama `worktree-wf_b1f4f159-003-232` (`87d81ba2`: servidor, cliente y correcciones de la revisión), sin unir, porque espera el dictamen de `arquitecto-de-datos`. Las decisiones de producto, con los dictámenes de `agronomo-guatemala` y `contador-guatemala`, están en las dos respuestas del representante que trae esa rama. Esta sección no las cambia: da el dictamen, dice cómo unir la rama y señala dos cifras de los reportes que faltan corregir.
+
+La rama salió de `f411483c`, antes de PA-DIVa, PA-DIVb, CU-5dec y CU-AR. **Unirla con las dos versiones del cálculo a la vista no basta: la suya no conoce las divisiones.**
+
+#### 1. Dictamen que pedía la rama
+
+| Asunto | Dictamen |
+|---|---|
+| Forma de `cultivos.renglones_cosechados_del_ciclo(uuid)` | **Aprobada como está**: devuelve artículo, parcela (nula si no se anotó), fecha, papel y cantidad. Es la única lectura de lo cosechado para la renta. Conserva `security definer`, `search_path` vacío, filtro de la empresa activa y `execute` solo para `arrancar_app`. Hay que borrarla y crearla, porque cambia lo que devuelve |
+| Número de las migraciones | **`0073` y `0074`.** En `union-c` la `0069` y la `0070` ya son de otros pasos y la última es la `0072`. Ninguna de las 40 ramas recientes revisadas tiene una `0073` |
+| Funciones sin uso | `cosechado_del_articulo` y `cosechado_del_articulo_por_fecha` se quedan; las quita CU-5dp, que ya lo tiene encargado. `ciclo_con_cosechas` **sí se usa** (`costos-para-dividir.drizzle.ts`) y no se borra |
+
+#### 2. Reglas exactas
+
+**Lo cosechado que cuenta para un contrato en porcentaje**
+
+1. Cada cosecha se decide por separado:
+   - si el ciclo tiene una sola parcela, es de esa;
+   - si tiene varias y la base del ciclo es `parcela_anotada`, es de la parcela anotada, entera;
+   - si no trae parcela, o la base es `area_sembrada`, se reparte por área sembrada entre todas las parcelas del ciclo.
+2. La parte de una parcela cuenta para el contrato si **ese día manda en ella**: `mandaEl(contrato, parcelaId, fecha)` de `dominio/tierra-del-contrato.ts`. Parcelas ya resuelve en `cubiertas` las divisiones, el contrato propio de un pante que tapa al del terreno y el último vencido.
+3. Si manda, pero ya no regía ese día, cuenta y se avisa con `cosecha_fuera_de_contrato`.
+4. Se suma todo y se trunca una sola vez, al final. La parte anotada entra exacta.
+5. La misma cuenta sirve para anotar la renta, cerrar, anular una cosecha y avisar.
+
+**El aviso `cosecha_repartida_por_area`** sale si hubo alguna cosecha repartida por área en un día en que el contrato mandaba en algunas parcelas del ciclo y no en todas. Se decide por día, porque un pante puede cambiar de contrato a mitad de la siembra.
+
+**La parcela al registrar** (celular)
+
+| `cultivos.cosechas.pedir_parcela` | Ciclo de una parcela | Ciclo de varias |
+|---|---|---|
+| `opcional` (de fábrica) | Se ve y se guarda | Arranca en «No sé / varias parcelas»: ningún toque de más |
+| `obligatoria` | Se ve y se guarda | Hay que elegirla; el servidor rechaza si falta |
+| `no_pedir` | No se ve; **el servidor la guarda** (ajuste, punto 5) | No se ve ni se guarda |
+
+**Cables.** La cosecha **no** lleva cable. El pante es una parcela del ciclo y se anota aquí. El cable será una zona dentro de la parcela (CC-4 y CC-5): su producción saldrá del conteo de fruta (CC-9) y su costo, del lugar de cada labor (CC-6 a CC-8). En banano la fruta de varios cables llega mezclada a la empacadora; pedir el cable aquí haría más lenta la captura y daría un dato inventado.
+
+#### 3. Datos y migraciones
+
+| Migración | Contenido |
+|---|---|
+| `0073_cu7h_base_de_la_cosecha` | `cultivos.ciclos.base_de_la_cosecha text null`, con el check `ciclos_base_de_la_cosecha_valida` (`parcela_anotada`, `area_sembrada`). Nula mientras el ciclo no tenga cosechas |
+| `0074_cu7h_cosechado_por_parcela` | Relleno con `area_sembrada` en los ciclos que ya tienen cosechas, vigentes o anuladas; disparador `ciclos_base_de_la_cosecha_fija`; la función del punto 1 borrada y creada con sus permisos |
+
+- **Cómo se regeneran:** se borran los SQL y las instantáneas `0069` y `0070` de la rama, se deja el `_journal.json` de `union-c`, se corre `bd:generar` para la `0073` y se crea la `0074` con `--custom`, pegando el SQL ya revisado. No se resuelven a mano los JSON.
+- **Bases que ya aplicaron la `0069` o la `0070` de la rama:** solo las de prueba de ese prefijo; se borran. Antes de unir se comprueba, solo leyendo, que la de desarrollo no tenga la columna.
+- **Lo que no cambia:** `cosechas.parcela_id` y su llave a `parcelas_de_ciclos` existen desde la `0055`. Sin tablas, políticas RLS ni índices nuevos: la función filtra por `ciclo_id`. `base_de_la_cosecha` se suma a las columnas actualizables de `cultivos.ciclos` en `restricciones-de-cultivos.ts`.
+- **Permisos y Excel:** sin permisos nuevos. Cosechas es operación: no importa ni exporta.
+- **Auditoría:** la clave de la base es `auditada: true`. Anular una cosecha sigue auditado, ahora con su parcela.
+- **Datos existentes:** no se rellenan parcelas de cosechas ya anotadas ni se recalculan cierres.
+
+#### 4. Lo que hay que resolver a mano al unir
+
+Una unión de prueba, ya deshecha, dio 17 archivos en conflicto: 11 de código, 3 de migraciones (`meta`) y 3 documentos.
+
+| Archivo | Qué queda |
+|---|---|
+| `dominio/cosechas-por-contrato.ts` | La acumulación de la rama (`Acumulado`, un solo truncado) con la cobertura de `union-c`. Salen `contratosDelDia`, `ultimoVencidoAntesDe`, `parteQueCuenta` y el dato `contratos` de la entrada |
+| `dominio/cobertura-de-contrato.ts` | **Se borra.** Mira solo `parcelaIds`. Lo reemplazan `mandaEl` y `tieneTierraDe` |
+| `dominio/base-del-contrato.ts` | **No da conflicto, pero hay que cambiarlo:** `cubreSoloParte` pasa a la regla por día del punto 2 |
+| `dominio/reglas-de-renta-en-especie.ts`, `reglas-de-cambio-de-contrato.ts` | La versión de `union-c`, con `tieneTierraDe` |
+| `dominio/reglas-de-renta-por-cosecha.ts` | Sale `cosechadoEnLasParcelasDelContrato`, que no mira día por día |
+| `casos-uso/cierres/cosechado-para-el-contrato.ts`, `producto-de-la-cuenta.ts` | Lo de la rama, sin `contratos` |
+| `casos-uso/cierres/cosechado-del-devengo.ts` | **No da conflicto, pero hay que cambiarlo:** ya no lee otros contratos (`ContratosDelCierre`); basta el contrato con sus `cubiertas` |
+| `casos-uso/asignaciones/revisar-renta-en-especie.ts` | Las dos partes: `avisosDeLotesConOtroContrato` y las `rentas` de `union-c`, más `avisosDeCosecha` de la rama |
+| `infraestructura/renta-en-especie-en-mediador.ts` | La consulta con parcelas de `union-c` y el aviso por contrato de la rama, sin leer `contratos` |
+| `composables/renta/usar-devengo-de-renta.ts` (cliente) | Las dos partes: artículo por confirmar y reintento de lotes, más la ventana de la cuenta. El texto es «anotada», no «devengada» |
+
+- **Trampa principal:** `contratos.obtener` debe llevar siempre las parcelas del ciclo (`contratos.obtener(operador, id, parcelaIds)`, como en `contratos-del-cierre.ts`). Sin ellas, `cubiertas` llega vacía y la base sale **cero sin error**. Se revisa cada llamada cuyo contrato llegue a `baseDelContrato`.
+- **Si la unión deja `parcelaIds.includes`:** 100 qq anotados en un pante cuyo contrato está en el terreno, al 20 %, darían renta 0 en vez de 20.
+
+#### 5. Ajustes que faltan en la rama
+
+**a) Costo por unidad de cada pante, con parte de la cosecha sin parcela (cifra mala, de CU-10).** El reporte divide el costo neto de la parcela entre lo cosechado **que se le anotó**. Si otra parte quedó «sin parcela», el costo por unidad sale inflado y la fila no lo dice. CU-7h hace común ese caso, porque arranca en «No sé».
+
+| Dos pantes con costo neto de Q6,000 cada uno | A | B |
+|---|---|---|
+| Hoy: 100 qq en A, 60 en B y 40 sin parcela | Q60.00 | Q100.00 |
+| Promedio real del ciclo (Q12,000 entre 200 qq) | Q60.00 | Q60.00 |
+| Todo anotado: 120 en A y 80 en B | Q50.00 | Q75.00 |
+
+- **Opción 1 (recomendada):** si el ciclo tiene cosecha del principal sin parcela, el costo por unidad de **todas** sus parcelas sale vacío, y la que tiene cosecha propia lleva la marca «Parte de la cosecha sin parcela». El costo por pante en quetzales se sigue viendo. Es el criterio de CU-10: mejor vacío que equivocado.
+- **Opción 2:** repartir por área lo no anotado y marcar la cifra como estimada. Da siempre un número, pero mezcla medida con estimación y puede ordenar mal los pantes.
+- **Rendimientos por parcela** tiene el mismo problema: el rendimiento de cada pante sale bajo. Se aplica la misma opción.
+- La opción 1 cambia una prueba de CU-10 (`cultivos-reportes-ciclos-y-marcas`: «solo la otra lleva la marca»). Por eso va como pregunta.
+- Se tocan `filas-por-parcela.sql.ts`, la consulta de rendimientos por parcela y las notas de los dos reportes.
+
+**b) La única parcela del ciclo se guarda siempre.** Hoy la rama la llena en el servidor solo con `obligatoria`; con `no_pedir` queda vacía. Entonces el reporte la manda a «Sin parcela» y deja vacío el costo por unidad, aunque no hay duda de dónde salió. Además, si después se agrega otra parcela al ciclo, la cosecha vieja pasa a repartirse: 100 qq al 25 % bajan de 25 a 12.5 qq de renta si la nueva mide lo mismo.
+- **Recomendado:** `parcelaDeLaCosecha` devuelve la única parcela con las tres opciones. Es un dato cierto, no una estimación.
+- **Costo:** esa parcela ya no se puede quitar del ciclo (`exigirParcelasSinCosechas`) mientras no exista CU-7i.
+
+**c) Orden de los pantes en el selector.** Por nombre con orden natural (`localeCompare` con `numeric: true`): P-2 antes de P-10.
+
+**d) Nivel de `pedir_parcela`.** La rama lo deja solo en empresa. `parcelas.contratos.pedir_articulo` usa empresa e instalación; conviene igualarlo. `base_de_la_cosecha` se queda en cuenta y empresa, como ya se decidió.
+
+#### 6. Archivos que cambian
+
+Además de los del punto 4 y de los que ya trae la rama:
+
+- **Servidor (`modulos/cultivos`):** `dominio/parcela-de-la-cosecha.ts`, `configuracion-de-cosechas.ts`, `infraestructura/persistencia/filas-por-parcela.sql.ts`, la consulta de rendimientos por parcela, `aplicacion/reportes/reporte-de-rentabilidad.ts` (nota) y las migraciones `0073` y `0074`.
+- **Cliente:** `composables/cosechas/parcela-de-la-cosecha.ts` (orden).
+- **Documentos:** este archivo (fila CU-7h de §16), `docs/PLAN.md` (bitácora) y `docs/DONDE-QUEDAMOS.md`, que hoy dice que el paso espera al arquitecto, pero no que ya está programado ni en qué rama.
+
+#### 7. Orden de commits
+
+En la rama `worktree-wf_b1f4f159-003-232`, no en una nueva:
+
+1. Traer `union-c`, resolver el punto 4 y regenerar las migraciones como `0073` y `0074`. La cobertura con `cubiertas` entra en este mismo commit: sin ella compila y da cifras malas.
+2. Pruebas de la renta sobre divisiones (las del punto 8, grupo A).
+3. La única parcela siempre guardada, el nivel de `pedir_parcela` y el orden natural.
+4. Costo por unidad y rendimiento por parcela con cosecha sin parcela, según la respuesta a la pregunta 1.
+5. Documentos.
+
+Después, revisión de Opus sobre los commits 1 y 4.
+
+#### 8. Pruebas con cifras
+
+Siguen valiendo las de la rama: A 2 mz (20 %), B 1 mz (25 %) y C 1 mz propia, con 60, 30 y 40 qq sin parcela, dan bases 80, 40 y 10 y rentas de 16 y 10; con `area_sembrada`, 13 y 8.125. Se suman:
+
+**A. Divisiones** (terreno con los pantes P1 y P2, 1 mz cada uno; contrato 1 sobre el terreno completo, al 20 %)
+
+| Caso | Resultado |
+|---|---|
+| 100 qq anotados en P1 | Base 100, renta 20; no 0 |
+| P2 con contrato 2 propio al 25 %; 60 en P1, 30 en P2 y 40 sin parcela | Contrato 1: 60 + 20 = 80, renta 16. Contrato 2: 30 + 20 = 50, renta 12.5 |
+| El contrato 2 termina el 31 de octubre; 30 qq en P2 el 10 de noviembre | Contrato 1: base 30, renta 6. Contrato 2: 0 |
+| El mismo, con 40 qq sin parcela el 10 de noviembre | Los 40 son del contrato 1, renta 8, sin aviso de reparto: ese día manda en los dos |
+| Contrato con renta ya anotada y vencido antes de la vida del ciclo | Se lee con las parcelas del ciclo; `cubiertas` no llega vacía |
+| Cada caso, al anotar, al cerrar y al anular | El mismo tope |
+
+**B. Reportes**
+
+| Caso | Resultado (opción 1) |
+|---|---|
+| 100 en A, 60 en B y 40 sin parcela, Q6,000 cada uno | Costo por unidad vacío en los dos, con «Parte de la cosecha sin parcela»; costo neto Q6,000.00 en cada uno |
+| 120 en A y 80 en B | Q50.00 y Q75.00, sin marca |
+| Una cosecha sin parcela **anulada** | No vacía ni marca nada |
+| Cosecha de subproducto sin parcela | No vacía: la cifra es del principal |
+
+**C. Registro y base de datos**
+
+| Caso | Resultado |
+|---|---|
+| Ciclo de una parcela, sin mandarla, con las tres opciones | Guardada en las tres |
+| Ciclo de dos parcelas, sin mandarla | `opcional` y `no_pedir` la aceptan vacía; `obligatoria` responde 400 |
+| Migración `0074` | Con cosechas: `area_sembrada`; sin cosechas: nula |
+| Cambiar la base ya fijada con SQL directo | La rechaza el disparador |
+| La función desde otra empresa | Cero filas; sin `execute` para `public` |
+
+#### 9. Convivencia
+
+- **CU-5dp y CU-5f:** después de este paso; tocan los mismos archivos de renta. CU-5dp quita las dos funciones sin uso.
+- **CC-4, CC-5 y CC-9:** no tocan la cosecha. **CC-8 y CC-10** cambiarán los costos por parcela: van después del commit 4.
+- **PL-DIA («El día de la cuadrilla»):** registra labores, no cosechas; no choca.
+- **CT-ORI-h y CT-ORI-m:** no tocan estos archivos.
+- **Migraciones:** quien genere otra de Cultivos antes de esta unión corre los números; el último en unir regenera.
+
+#### 10. Qué se aplaza, y qué límites quedan
+
+**Se aplaza sin dar cifras malas ni perder datos:**
+- CU-7i (completar la parcela vacía y corregir la equivocada, con el filtro «Sin parcela»). Hasta entonces, el texto de `exigirParcelasSinCosechas` no debe ofrecer «mover» la cosecha: esa acción no existe.
+- CU-8r (cerrar sin ver contratos), la base elegida por contrato y el cable en la cosecha.
+
+**Límites conocidos, anteriores a este paso:**
+- Si el ciclo se sembró sobre el terreno entero, no se puede anotar el pante: la cosecha solo admite parcelas del ciclo. Para comparar pantes hay que sembrar por pantes.
+- El ingreso por pante no es su precio real: los pantes de un ciclo comparten lote y el ingreso se reparte por cantidad.
+- Dos contratos parciales sobre la misma parcela cuentan los dos la cosecha entera.
+
+#### 11. Preguntas abiertas
+
+1. **Costo por unidad y rendimiento del pante con parte de la cosecha sin parcela:** ¿vacíos y marcados (recomendado) o estimados por área? Primero `agronomo-guatemala` y `contador-guatemala`, luego el representante. Frena solo el commit 4, pero conviene cerrarlo antes de unir.
+2. **La única parcela del ciclo, ¿se guarda siempre, también con `no_pedir`?** Recomendado: sí.
+3. **`pedir_parcela`, ¿también por instalación?** Recomendado: sí.
+4. **Coordinador:** confirmar que se sigue en `worktree-wf_b1f4f159-003-232` y no se programa de nuevo.
