@@ -7759,9 +7759,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   representante).** Con clientes privados la ley pide el mes de la factura (Decreto 20-2006, art. 8, leído en el Diario Oficial), no el de la constancia,
   como decía VC-P8; el Estado y el 5 % siguen en el de la constancia. El paso **LV-9** deja elegirlo por empresa y se programa sin esperar al dueño, a quien
   solo le queda el valor por omisión. Detalle al final de `docs/modulos/diseno-cuentas-por-cobrar-y-ventas.md`.
-- **2026-12-23, AUD-1 (servidor): motivo al cambiar los controles.** Las variables de control de Inventarios, Caja chica,
+- **2026-12-23, AUD-1: motivo al cambiar los controles (servidor y pantallas).** Las variables de control de Inventarios, Caja chica,
   Contabilidad y Libro de compras de la primera fila son `auditada`, solo del nivel empresa y con rastro permanente. Detalle y
-  pendientes en `docs/modulos/diseno-ventas-y-caja.md`, «AUD-1: decisiones y pendientes».
+  pendientes en `docs/modulos/diseno-ventas-y-caja.md`, «AUD-1: decisiones y pendientes». En pantalla, «Períodos» pide el motivo
+  también al encender el bloqueo.
 - **2026-12-23, pruebas y revisiones más rápidas.** (1) Las 1,136 pruebas que cargan la aplicación entera la toman ya empaquetada en un solo archivo
   (`pruebas-api/empaquetado/`): cargarla baja de decenas de segundos a unos 3. (2) Las demás no preparan bases de datos. (3) `vaciarTablas` reemplaza al `truncate`
   en cascada. (4) `probar:cola` y `revisar:rapido` siguen solos si pasan de 9 minutos y se retoman con el mismo comando. (5) La revisión rápida usa
