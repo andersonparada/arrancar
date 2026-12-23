@@ -33,9 +33,9 @@ type ColumnasDeLinea = Record<
   AnyPgColumn
 >;
 
-const enSql = (valores: readonly string[]) => sql.raw(valores.map((valor) => `'${valor}'`).join(', '));
+export const enSql = (valores: readonly string[]) => sql.raw(valores.map((valor) => `'${valor}'`).join(', '));
 
-const largo = (columna: AnyPgColumn, maximo: number) =>
+export const largo = (columna: AnyPgColumn, maximo: number) =>
   sql`${columna} is null or char_length(btrim(${columna})) between 1 and ${sql.raw(String(maximo))}`;
 
 /** Los checks de §5.17 del ajuste: estado, quién lo aprobó, rechazó o anuló, y los textos. */

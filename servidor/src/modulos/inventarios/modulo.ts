@@ -20,6 +20,7 @@ import { rutasDeDevolucionesDeObra } from './composicion/devoluciones-de-obra.js
 import { rutasDeSalidasEspeciales } from './composicion/salidas-especiales.js';
 import { rutasDeDeterioros } from './composicion/deterioros.js';
 import { permisosDeMetodoDeCosteo } from './permisos-de-metodo-de-costeo.js';
+import { permisosDeAjustes } from './permisos-de-ajustes.js';
 import { permisosDeConteos } from './permisos-de-conteos.js';
 import { permisosDeDeterioros } from './permisos-de-deterioros.js';
 import { permisosDeSalidasEspeciales } from './permisos-de-salidas-especiales.js';
@@ -150,16 +151,7 @@ export const moduloInventarios: DefinicionModulo = {
       descripcion: 'Reabrir el último mes cerrado del inventario, con su motivo (exige ver todas las bodegas)',
     },
     ...permisosDeSalidasEspeciales,
-    { clave: 'inventarios.ajustes.ver', descripcion: 'Ver los ajustes de faltantes y sobrantes y sus soportes' },
-    {
-      clave: 'inventarios.ajustes.crear',
-      descripcion: 'Registrar ajustes de faltantes y sobrantes y subir sus soportes',
-    },
-    {
-      clave: 'inventarios.ajustes.aprobar',
-      descripcion: 'Aprobar o rechazar los ajustes de faltantes y sobrantes (aprobar mueve el inventario)',
-    },
-    { clave: 'inventarios.ajustes.anular', descripcion: 'Anular ajustes de faltantes y sobrantes ya aprobados' },
+    ...permisosDeAjustes,
     ...permisosDeConteos,
     ...permisosDeDeterioros,
     ...permisosDeDevolucionesDeObra,

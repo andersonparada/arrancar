@@ -246,6 +246,13 @@
       "when": 1797967237103,
       "tag": "0034_ct_inv_destinos_de_movimientos",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798038365023,
+      "tag": "0035_inv_sf_soporte_y_factura_del_faltante",
+      "breakpoints": true
     }
   ]
 }

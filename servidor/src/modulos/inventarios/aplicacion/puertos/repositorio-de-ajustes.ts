@@ -56,6 +56,8 @@ export interface CostoDeLinea {
   conSoporte: boolean | null;
   /** El movimiento del kardex que creó la línea. */
   movimientoId: string;
+  /** Solo en un error de registro que corrige un faltante: el soporte que este tenía al aprobarse (INV-SF). */
+  origenConSoporte: boolean | null;
 }
 
 /** Lo que se necesita para completar el soporte de una línea ya aprobada. */

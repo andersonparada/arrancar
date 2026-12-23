@@ -107,7 +107,15 @@ export function exigirPorAprobar(estado: EstadoDeAjuste): void {
  * @throws AprobarLoPropio
  */
 export function exigirOtroAprobador(datos: { creadoPor: string | null; aprobador: string; permitido: boolean }): void {
-  if (!datos.permitido && datos.creadoPor === datos.aprobador) throw new AprobarLoPropio();
+  exigirOtraPersona(datos, () => new AprobarLoPropio());
+}
+
+/** La misma segregación para lo que se hace después de aprobar, con el error que corresponda a la acción. */
+export function exigirOtraPersona(
+  datos: { creadoPor: string | null; aprobador: string; permitido: boolean },
+  error: () => Error,
+): void {
+  if (!datos.permitido && datos.creadoPor === datos.aprobador) throw error();
 }
 
 /** Lo que quien aprueba un ajuste de conteo puede cambiar en una línea: su causa, su soporte y, en un sobrante, su costo. */

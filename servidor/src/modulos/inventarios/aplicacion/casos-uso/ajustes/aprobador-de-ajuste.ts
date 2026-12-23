@@ -113,6 +113,7 @@ export class AprobadorDeAjuste {
         requiereFactura: armado.requiereFactura,
         conSoporte: conSoporteDeLaLinea(armado.linea),
         movimientoId: final.id,
+        origenConSoporte: armado.salidaCorregida?.conSoporte ?? null,
       });
     }
   }
