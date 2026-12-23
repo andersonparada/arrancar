@@ -184,6 +184,7 @@ export class RentasDelCicloEnMemoria implements RentasDelCiclo {
   ultimos = new Map<string, string>();
   arrendamiento: string | null = null;
   articulos = new Map<string, { nombre: string; unidad: string }>();
+  bloquearRentasDelContrato: RentasDelCiclo['bloquearRentasDelContrato'] = async () => undefined;
 
   /** El único producto, principal y sin destino, para cualquier cultivo. */
   principal(articuloId: string, precioDeReferencia: string | null) {

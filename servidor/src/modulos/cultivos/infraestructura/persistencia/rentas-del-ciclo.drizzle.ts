@@ -5,12 +5,17 @@ import type { DevengoDeRenta, ProductoDelCultivo, RentasDelCiclo } from '../../a
 import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
 import { unidades } from '../../../inventarios/infraestructura/persistencia/unidades.tablas.js';
 import { asignaciones } from './asignaciones.tablas.js';
+import { bloquearRentasDeUnContrato } from './repositorio-de-asignaciones.drizzle.js';
 import { productosDeCultivo } from './productos-de-cultivo.tablas.js';
 import { rubros } from './rubros.tablas.js';
 import { ultimoArticuloDeRentaDelContrato } from './ultima-renta-del-contrato.drizzle.js';
 
 /** La renta en especie vigente de un ciclo, por contrato, con la seguridad por localidad de quien consulta. */
 export class RentasDelCicloDrizzle implements RentasDelCiclo {
+  bloquearRentasDelContrato(contratoId: string): Promise<void> {
+    return bloquearRentasDeUnContrato(contratoId);
+  }
+
   async contratosConDevengos(cicloId: string): Promise<string[]> {
     const filas = await transaccionEnCurso()
       .selectDistinct({ contratoId: asignaciones.contratoId })

@@ -53,6 +53,8 @@ export interface EntradaDeRenta {
   fecha: string;
   solicitud: SolicitudDeCierre;
   verCostos: boolean;
+  /** Solo al cerrar se toman los candados de las rentas de los contratos; la propuesta no. */
+  alCerrar: boolean;
   /** Las cosechas del ciclo, para proponer el precio en finca más reciente. */
   cosechas: readonly CosechaParaPrecio[];
 }
@@ -88,8 +90,8 @@ export class PreparadorDeRentaDelCierre {
    * @throws RentaSinValorParaAjustar, o PrecioDeReferenciaSinPermiso si quien cierra no ve costos y falta el valor.
    */
   async preparar(operador: Operador, entrada: EntradaDeRenta): Promise<RentaDelCierre> {
-    const { ciclo, fecha, solicitud, verCostos, cosechas } = entrada;
-    const revision = await this.revisor.revisar(operador, { ciclo, fecha });
+    const { ciclo, fecha, solicitud, verCostos, cosechas, alCerrar } = entrada;
+    const revision = await this.revisor.revisar(operador, { ciclo, fecha, alCerrar });
     if (revision.topeDuro) return conTopeDuro(revision);
     const pendientes = sinResolver(revision, solicitud);
     if (revision.politica.ajusteAlCerrar === 'exigir_manual' && pendientes.length > 0)

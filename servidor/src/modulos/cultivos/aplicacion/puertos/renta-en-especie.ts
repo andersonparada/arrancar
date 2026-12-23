@@ -76,6 +76,11 @@ export interface ProductoDelCultivo {
 
 /** Lo devengado de renta en especie en un ciclo y lo que el cierre necesita para ajustarlo. */
 export interface RentasDelCiclo {
+  /**
+   * El candado de las rentas del contrato, el mismo del devengo a mano y del aviso de cambio de contrato; dura hasta que
+   * termine la transacción.
+   */
+  bloquearRentasDelContrato(contratoId: string): Promise<void>;
   /** Los contratos con algún devengo vigente en el ciclo. */
   contratosConDevengos(cicloId: string): Promise<string[]>;
   /** Los devengos vigentes del contrato en el ciclo, del más antiguo al más reciente. */

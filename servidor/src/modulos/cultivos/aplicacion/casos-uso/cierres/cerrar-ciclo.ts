@@ -47,7 +47,8 @@ export class CerrarCiclo {
     const { cicloId, solicitud, vista } = entrada;
     const ciclo = await cicloExistente(ciclos, cicloId);
     const anterior = await consultasDeCiclos.obtener(cicloId);
-    const preparado = await this.preparador.preparar(operador, { ciclo, solicitud, verCostos: vista.verCostos });
+    const { verCostos } = vista;
+    const preparado = await this.preparador.preparar(operador, { ciclo, solicitud, verCostos, alCerrar: true });
     exigirProductosResueltos(preparado);
     const cierreId = Identificador.nuevo<'Cierre'>().valor;
     const { fecha, liquidacion } = preparado;

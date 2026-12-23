@@ -120,7 +120,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   (CU-QA, CT-QA, PL-QA, VC-QA y VCJ-QA).
 - **Obligatorio antes del primer cliente:** VCJ-4j, CT-ORI-d, CT-ORI-f, CT-ORI-ec, PL-8g (parte A), PL-8b, PL-8f-B y PL-10d; con Cultivos, Inventarios y Contabilidad, también CU-CT-c.
 - **CU-5de no se une hasta que `arquitecto-de-datos` revise sus datos** (punto 5 de la respuesta del representante del 2026-12-23:
-  `0062`, `0063`, la lectura de la última renta y el número frente a la `0062` de CU-CT-c).
+  `0062`, `0063`, la lectura de la última renta, el candado del cierre, ya programado, y el número frente a las `0062` de CU-CT-c y CU-9d).
 - **CU-5dec (pantallas de CU-5de) no está en la tanda en marcha y hay que lanzarla:** mientras falte, editar un contrato en pantalla le
   quita el artículo y la unidad. Obligatorio antes del primer cliente que use Parcelas o Cultivos. CU-5dp con CU-5dpc, antes del
   primero con renta en porcentaje.

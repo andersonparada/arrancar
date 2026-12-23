@@ -68,14 +68,16 @@ export class PreparadorDelCierre {
    */
   async preparar(
     operador: Operador,
-    entrada: { ciclo: Ciclo; solicitud: SolicitudDeCierre; verCostos: boolean },
+    entrada: { ciclo: Ciclo; solicitud: SolicitudDeCierre; verCostos: boolean; alCerrar?: boolean },
   ): Promise<CierrePreparado> {
-    const { ciclo, solicitud, verCostos } = entrada;
+    const { ciclo, solicitud, verCostos, alCerrar = false } = entrada;
     exigirMontosPermitidos(solicitud, verCostos);
     await this.exigirCerrable(ciclo);
     const { totales: delAuxiliar, renglones, ultima } = await this.leer(ciclo);
     const fecha = await this.fechas.elegir(operador, { ciclo, solicitud, ultima });
-    const renta = await this.renta.preparar(operador, { ciclo, fecha, solicitud, verCostos, cosechas: renglones });
+    const renta = await this.renta.preparar(operador, {
+      ...{ ciclo, fecha, solicitud, verCostos, alCerrar, cosechas: renglones },
+    });
     const totales = conLaRentaAjustada(delAuxiliar, renta.ajustes);
     const liquidacion = await this.liquidar({ ciclo, solicitud, totales, renglones, verCostos });
     const avisos = await this.avisos(operador, { ciclo, renglones, liquidacion, verCostos });
