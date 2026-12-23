@@ -12,8 +12,8 @@ const hoy = new Date(2026, 11, 22);
 const de = (clave: string) => definicionDeCartera(clave)!;
 
 describe('filtros de los reportes de cartera', () => {
-  it('hay siete reportes, cada uno con su dirección', () => {
-    expect(new Set(DEFINICIONES_DE_CARTERA.map(({ clave }) => clave)).size).toBe(7);
+  it('hay ocho reportes, cada uno con su dirección', () => {
+    expect(new Set(DEFINICIONES_DE_CARTERA.map(({ clave }) => clave)).size).toBe(8);
     expect(definicionDeCartera('otro')).toBeUndefined();
   });
 
@@ -35,6 +35,14 @@ describe('filtros de los reportes de cartera', () => {
       clienteId: 'c1',
       clase: 'todas',
     });
+  });
+
+  it('el reporte de anticipos solo manda su casilla si se marcó', () => {
+    const filtros = filtrosInicialesDeCartera(hoy);
+    const anticipos = de('anticipos-de-servicio-vencidos');
+    expect(consultaDeCartera(anticipos, filtros)).toEqual({});
+    expect(consultaDeCartera(anticipos, { ...filtros, incluirSinVencer: true })).toEqual({ incluirSinVencer: true });
+    expect(erroresDeCartera(anticipos, filtros)).toEqual({});
   });
 
   it('el estado de cuenta pide cliente; el período y los días se revisan', () => {

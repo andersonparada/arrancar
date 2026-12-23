@@ -98,6 +98,13 @@ const filtros = defineModel<FiltrosDeCartera>({ required: true });
         descripcion="Cada hecho anulado y su anulación."
         class="sm:col-span-2"
       />
+      <CampoInterruptor
+        v-if="campos.includes('incluirSinVencer')"
+        v-model="filtros.incluirSinVencer"
+        etiqueta="Incluir los que aún no llegan a su fecha"
+        descripcion="Los anticipos cuyo servicio todavía no toca."
+        class="sm:col-span-2"
+      />
       <div class="flex items-end">
         <BotonBase tipo="submit" :icono="Search" :cargando="cargando" class="w-full sm:w-auto">Ver reporte</BotonBase>
       </div>

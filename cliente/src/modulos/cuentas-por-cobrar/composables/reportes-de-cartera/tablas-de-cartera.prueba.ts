@@ -1,13 +1,20 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { dinero, formatearCeldaDeCartera, sinFilas } from './tabla-de-cartera';
+import { tablaDeSaldosAFavor } from './tabla-a-favor';
+import { tablaDeAnticipos } from './tabla-de-anticipos';
 import { tablaDeAntiguedad, tablaDeSaldosPorCliente } from './tablas-al-corte';
 import { tablaDeCobrosRealizados, tablaDeEstadoDeCuenta } from './tablas-del-periodo';
 
 const cliente = { clienteId: 'c1', clienteNombre: 'Ana', nit: null };
 
+const encabezado = { filtros: 'Cliente: todos', notas: [] };
+const sinDeMas = { documentos: 0, monto: '0.00' };
+
 const antiguedad = (prescrito: string) =>
   tablaDeAntiguedad({
+    ...encabezado,
+    cobradoDeMas: sinDeMas,
     corte: '2026-12-22',
     excluido: { porCobrar: '10.00', aFavor: '0.00' },
     avisoDePrescripcion: 'Podría estar prescrita.',
@@ -61,7 +68,7 @@ describe('tablas de los reportes de cartera', () => {
       deSaldosIniciales: '0.00',
     };
     const fila = { porCobrar: '0.00', vencido: '0.00', aFavor: '5.00', neto: '-5.00' };
-    const base = { corte: '2026-12-22', excluido: { porCobrar: '0.00', aFavor: '0.00' }, totales };
+    const base = { ...encabezado, cobradoDeMas: sinDeMas, corte: '2026-12-22', excluido: null, totales };
     const tabla = tablaDeSaldosPorCliente({
       ...base,
       filas: [{ ...cliente, ...fila, clase: 'control', posicion: 'acreedor' }],
@@ -78,8 +85,10 @@ describe('tablas de los reportes de cartera', () => {
       saldoAnterior: '10.00',
       cargos: '0.00',
       abonos: '15.00',
+      ...encabezado,
       saldoFinal: '-5.00',
-      excluido: '0.00',
+      saldoPorClase: { formal: '-5.00', control: '0.00' },
+      excluido: null,
       lineas: [
         {
           fecha: '2026-12-02',
@@ -97,6 +106,8 @@ describe('tablas de los reportes de cartera', () => {
     expect(filas).toEqual(['Saldo anterior', 'Anulación de: Cobro', 'Saldo final']);
     expect(tabla.secciones[0]!.filas[1]!.celdas.cargo).toBeNull();
     expect(tabla.avisos).toEqual(['El saldo es negativo: está a favor del cliente.']);
+    expect(tabla.lineas.at(-1)).toBe('Cliente: todos');
+    expect(tabla.resumenes[0]!.cifras.map(({ etiqueta }) => etiqueta)).toEqual(['Formal', 'Control']);
   });
 
   it('los cobros ponen aparte los anulados y totalizan por medio', () => {
@@ -110,6 +121,7 @@ describe('tablas de los reportes de cartera', () => {
       medio: null,
       cuentaBancaria: null,
       monto: '10.00',
+      deLaClase: '10.00',
       retenido: '0.00',
       aplicadoFormal: '10.00',
       aplicadoControl: '0.00',
@@ -124,7 +136,9 @@ describe('tablas de los reportes de cartera', () => {
       hasta: '2026-12-22',
       cobros: [],
       anulados: [cobro],
-      excluido: '0.00',
+      ...encabezado,
+      clase: 'todas',
+      excluido: null,
       totales: {
         cobrado: '0.00',
         retenido: '0.00',
@@ -143,6 +157,57 @@ describe('tablas de los reportes de cartera', () => {
     expect(tabla.secciones[0]!.filas[0]!.celdas.baja).toMatch(/^Anulado el .*: error$/);
     expect(tabla.resumenes).toHaveLength(1);
     expect(tabla.resumenes[0]!.cifras[0]!.etiqueta).toBe('Sin dinero');
+  });
+
+  it('los saldos a favor avisan lo cobrado de más, con su detalle y lo que dejan fuera', () => {
+    const tabla = tablaDeSaldosAFavor({
+      ...encabezado,
+      corte: '2026-02-28',
+      excluido: { aFavor: '0.00' },
+      cobradoDeMas: { documentos: 1, monto: '100.00' },
+      detalleDeMas: [
+        {
+          ...cliente,
+          tipo: 'factura',
+          documento: 'A-1',
+          monto: '100.00',
+          cobrosAnulados: [{ numero: '12', fechaDeBaja: '2026-03-03' }],
+        },
+      ],
+      filas: [
+        {
+          ...cliente,
+          clase: 'formal',
+          origen: 'pago_de_mas',
+          documento: '9',
+          fecha: '2026-02-01',
+          dias: 27,
+          monto: '-1.00',
+          porRevisar: true,
+        },
+      ],
+      totales: { formal: '-1.00', control: '0.00', total: '-1.00' },
+    });
+    expect(tabla.avisos).toHaveLength(3);
+    expect(tabla.avisos[0]).toMatch(/^Fuera de los filtros: .*a favor/);
+    expect(tabla.avisos[1]).toContain('no es dinero por devolver');
+    expect(tabla.avisos[2]).toContain('la factura A-1');
+    expect(tabla.avisos[2]).toContain('el recibo 12');
+    expect(tabla.secciones[0]!.filas[0]!.celdas.origen).toBe('Pago de más (Por revisar)');
+    expect(tabla.totales.map(({ etiqueta }) => etiqueta)).toEqual(['A favor de clientes', 'Formales', 'De control']);
+  });
+
+  it('los anticipos toman el título de la empresa y cuentan los que aún no llegan', () => {
+    const tabla = tablaDeAnticipos({
+      ...encabezado,
+      titulo: 'Anticipos por liquidar',
+      hoy: '2026-03-01',
+      filas: [],
+      total: '0.00',
+      porLlegar: { anticipos: 2, monto: '50.00' },
+    });
+    expect(tabla.titulo).toBe('Anticipos por liquidar');
+    expect(tabla.avisos[0]).toMatch(/^Además hay 2 anticipos/);
   });
 
   it('una celda vacía es un guion, salvo en los totales', () => {

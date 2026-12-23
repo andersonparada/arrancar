@@ -1,4 +1,4 @@
-import { Ban, CalendarClock, HandCoins, Hourglass, PiggyBank, Scale, ScrollText } from 'lucide-vue-next';
+import { Ban, CalendarClock, FileWarning, HandCoins, Hourglass, PiggyBank, Scale, ScrollText } from 'lucide-vue-next';
 import type { Component } from 'vue';
 import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
@@ -17,6 +17,7 @@ const ICONOS: Record<ClaveDeReporteDeCartera, Component> = {
   'cobros-realizados': HandCoins,
   'saldos-a-favor': PiggyBank,
   castigos: Ban,
+  'anticipos-de-servicio-vencidos': FileWarning,
 };
 
 /** Los reportes de cartera. No piden la función encendida: con la cartera apagada quedan de solo lectura. */

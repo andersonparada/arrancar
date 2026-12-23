@@ -1,5 +1,6 @@
 import type { Castigos } from '../../servicios/tipos-de-reportes-de-cartera';
 import { cifra, dinero, fecha, filasDe, NOMBRES_DE_CLASE, texto, type TablaDeCartera } from './tabla-de-cartera';
+import { avisoDeExcluido } from './avisos-de-cartera';
 import { lineaDelPeriodo } from './tablas-del-periodo';
 
 export const NOMBRES_DE_CAUSA: Record<string, string> = {
@@ -47,12 +48,17 @@ const celdasDeCastigo = (fila: Castigos['filas'][number]) => ({
 });
 
 export function tablaDeCastigos(reporte: Castigos): TablaDeCartera {
-  const { filas, totales, excluido } = reporte;
-  const hayFuera = excluido.castigado !== '0.00' || excluido.recuperado !== '0.00';
-  const montos = `${cifra('', excluido.castigado).valor} castigados y ${cifra('', excluido.recuperado).valor} recuperados`;
+  const { filas, totales, excluido, filtros, notas } = reporte;
+  const fuera = excluido
+    ? [
+        avisoDeExcluido(
+          `${cifra('', excluido.castigado).valor} castigados y ${cifra('', excluido.recuperado).valor} recuperados`,
+        ),
+      ]
+    : [];
   return {
-    lineas: [lineaDelPeriodo(reporte)],
-    avisos: hayFuera ? [`Fuera del filtro de clase quedan ${montos}.`] : [],
+    lineas: [lineaDelPeriodo(reporte), filtros],
+    avisos: [...fuera, ...notas],
     totales: [cifra('Castigado', totales.castigado, true), cifra('Recuperado', totales.recuperado)],
     columnas: COLUMNAS_DE_CASTIGOS,
     secciones: [{ titulo: null, filas: filasDe(filas, celdasDeCastigo) }],

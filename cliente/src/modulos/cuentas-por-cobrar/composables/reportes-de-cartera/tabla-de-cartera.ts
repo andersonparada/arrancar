@@ -1,6 +1,6 @@
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 
-/** La forma común de los siete reportes: con ella se dibujan la tabla, las tarjetas del celular y el papel. */
+/** La forma común de los ocho reportes: con ella se dibujan la tabla, las tarjetas del celular y el papel. */
 export type TipoDeCelda = 'texto' | 'fecha' | 'dinero' | 'entero';
 
 export interface ColumnaDeCartera {
@@ -28,6 +28,8 @@ export interface CifraDeCartera {
 }
 
 export interface TablaDeCartera {
+  /** Solo si el servidor le pone otro nombre al reporte en esta empresa. */
+  titulo?: string;
   /** Lo que identifica el reporte en papel: corte o período y filtros. */
   lineas: string[];
   avisos: string[];

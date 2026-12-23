@@ -1,6 +1,8 @@
 import type { ClaveDeReporteDeCartera } from './definiciones-de-cartera';
 import type { TablaDeCartera } from './tabla-de-cartera';
-import { tablaDeAntiguedad, tablaDePorVencer, tablaDeSaldosAFavor, tablaDeSaldosPorCliente } from './tablas-al-corte';
+import { tablaDeSaldosAFavor } from './tabla-a-favor';
+import { tablaDeAnticipos } from './tabla-de-anticipos';
+import { tablaDeAntiguedad, tablaDePorVencer, tablaDeSaldosPorCliente } from './tablas-al-corte';
 import { tablaDeCastigos } from './tabla-de-castigos';
 import { tablaDeCobrosRealizados, tablaDeEstadoDeCuenta } from './tablas-del-periodo';
 
@@ -13,4 +15,5 @@ export const ARMADORES: Record<ClaveDeReporteDeCartera, (respuesta: never) => Ta
   'cobros-realizados': tablaDeCobrosRealizados,
   'saldos-a-favor': tablaDeSaldosAFavor,
   castigos: tablaDeCastigos,
+  'anticipos-de-servicio-vencidos': tablaDeAnticipos,
 };

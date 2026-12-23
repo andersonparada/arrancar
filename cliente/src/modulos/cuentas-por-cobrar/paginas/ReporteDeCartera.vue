@@ -22,7 +22,11 @@ const imprimir = (): void => window.print();
 
 <template>
   <div v-if="definicion" class="space-y-4">
-    <EncabezadoPagina :titulo="definicion.titulo" :descripcion="definicion.descripcion" class="print:hidden">
+    <EncabezadoPagina
+      :titulo="estado.tabla?.titulo ?? definicion.titulo"
+      :descripcion="definicion.descripcion"
+      class="print:hidden"
+    >
       <AccionesDeIntercambio
         v-if="estado.exportable"
         :permisos="{ exportar: 'cuentas-por-cobrar.reportes-de-cartera.exportar' }"
@@ -51,7 +55,11 @@ const imprimir = (): void => window.print();
       titulo="No se pudo mostrar el reporte"
       :descripcion="estado.error"
     />
-    <ResultadoDeCartera v-else-if="estado.tabla" :tabla="estado.tabla" :titulo="definicion.titulo" />
+    <ResultadoDeCartera
+      v-else-if="estado.tabla"
+      :tabla="estado.tabla"
+      :titulo="estado.tabla.titulo ?? definicion.titulo"
+    />
     <EstadoVacio
       v-else
       :icono="FileSearch"

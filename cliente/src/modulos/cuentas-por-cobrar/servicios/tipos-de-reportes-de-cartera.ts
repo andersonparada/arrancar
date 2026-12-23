@@ -13,9 +13,22 @@ export interface Excluido {
   aFavor: string;
 }
 
-export interface Antiguedad {
+/** Con qué filtros armó el servidor el reporte y las notas que lo acompañan. */
+export interface EncabezadoDeCartera {
+  filtros: string;
+  notas: string[];
+}
+
+export interface CobradoDeMas {
+  documentos: number;
+  monto: string;
+}
+
+export interface Antiguedad extends EncabezadoDeCartera {
   corte: string;
-  excluido: Excluido;
+  /** Nulo si no se filtró nada que deje fuera. */
+  excluido: Excluido | null;
+  cobradoDeMas: CobradoDeMas;
   avisoDePrescripcion: string;
   tramos: string[];
   filas: (ClienteDeCartera & {
@@ -38,9 +51,10 @@ export interface SaldoDeCliente extends ClienteDeCartera {
   posicion: 'deudor' | 'acreedor';
 }
 
-export interface SaldosPorCliente {
+export interface SaldosPorCliente extends EncabezadoDeCartera {
   corte: string;
-  excluido: Excluido;
+  excluido: Excluido | null;
+  cobradoDeMas: CobradoDeMas;
   filas: SaldoDeCliente[];
   totales: {
     porCobrar: string;
@@ -66,20 +80,28 @@ export interface DocumentoPorVencer extends ClienteDeCartera {
   fechaProbableDePago: string | null;
 }
 
-export interface PorVencer {
+export interface PorVencer extends EncabezadoDeCartera {
   corte: string;
   hasta: string;
-  excluido: Excluido;
+  excluido: Pick<Excluido, 'porCobrar'> | null;
   documentos: DocumentoPorVencer[];
   total: string;
 }
 
-export interface SaldosAFavor {
+export interface SaldosAFavor extends EncabezadoDeCartera {
   corte: string;
-  excluido: Excluido;
+  excluido: Pick<Excluido, 'aFavor'> | null;
+  cobradoDeMas: CobradoDeMas;
+  detalleDeMas: (ClienteDeCartera & {
+    tipo: string;
+    documento: string;
+    monto: string;
+    cobrosAnulados: { numero: string; fechaDeBaja: string }[];
+  })[];
   filas: (ClienteDeCartera & {
     clase: ClaseDeCartera;
-    origen: 'anticipo' | 'pago_de_mas' | 'nota';
+    origen: 'anticipo' | 'pago_de_mas' | 'nota' | 'cobrado_de_mas';
+    porRevisar: boolean;
     documento: string;
     fecha: string;
     dias: number;
@@ -89,9 +111,19 @@ export interface SaldosAFavor {
 }
 
 export type ConceptoDelEstado =
-  'documento' | 'nota' | 'sustitucion' | 'cobro' | 'retencion' | 'devolucion' | 'ajuste' | 'castigo' | 'recuperacion';
+  | 'documento'
+  | 'nota'
+  | 'sustitucion'
+  | 'cobro'
+  | 'retencion'
+  | 'cruce'
+  | 'traslado'
+  | 'devolucion'
+  | 'ajuste'
+  | 'castigo'
+  | 'recuperacion';
 
-export interface EstadoDeCuenta {
+export interface EstadoDeCuenta extends EncabezadoDeCartera {
   cliente: ClienteDeCartera;
   desde: string;
   hasta: string;
@@ -109,7 +141,9 @@ export interface EstadoDeCuenta {
   cargos: string;
   abonos: string;
   saldoFinal: string;
-  excluido: string;
+  /** El saldo de cada clase, con «Todas» y si el cliente tiene movimientos de las dos. */
+  saldoPorClase: { formal: string; control: string } | null;
+  excluido: string | null;
 }
 
 export interface CobroDelPeriodo extends ClienteDeCartera {
@@ -121,6 +155,8 @@ export interface CobroDelPeriodo extends ClienteDeCartera {
   medio: string | null;
   cuentaBancaria: string | null;
   monto: string;
+  /** La parte del recibo que es de la clase elegida. */
+  deLaClase: string;
   retenido: string;
   aplicadoFormal: string;
   aplicadoControl: string;
@@ -135,12 +171,13 @@ export interface TotalPorConcepto {
   monto: string;
 }
 
-export interface CobrosRealizados {
+export interface CobrosRealizados extends EncabezadoDeCartera {
   desde: string;
   hasta: string;
+  clase: 'todas' | ClaseDeCartera;
   cobros: CobroDelPeriodo[];
   anulados: CobroDelPeriodo[];
-  excluido: string;
+  excluido: string | null;
   totales: {
     cobrado: string;
     retenido: string;
@@ -155,7 +192,7 @@ export interface CobrosRealizados {
   };
 }
 
-export interface Castigos {
+export interface Castigos extends EncabezadoDeCartera {
   desde: string;
   hasta: string;
   filas: (ClienteDeCartera & {
@@ -173,5 +210,5 @@ export interface Castigos {
     fechaDeAnulacion: string | null;
   })[];
   totales: { castigado: string; recuperado: string };
-  excluido: { castigado: string; recuperado: string };
+  excluido: { castigado: string; recuperado: string } | null;
 }

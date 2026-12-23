@@ -16,6 +16,7 @@ import {
   type FilaDeCartera,
   type TablaDeCartera,
 } from './tabla-de-cartera';
+import { avisoDeExcluido } from './avisos-de-cartera';
 
 export const lineaDelPeriodo = ({ desde, hasta }: { desde: string; hasta: string }): string =>
   `Del ${formatearFecha(desde)} al ${formatearFecha(hasta)}`;
@@ -26,6 +27,8 @@ const CONCEPTOS = {
   sustitucion: 'Sustituido por factura',
   cobro: 'Cobro',
   retencion: 'Retención',
+  cruce: 'Cruce de saldo',
+  traslado: 'Abono trasladado del comprobante',
   devolucion: 'Devolución',
   ajuste: 'Diferencia menor',
   castigo: 'Castigo',
@@ -60,14 +63,23 @@ function filasDelEstado({ desde, hasta, lineas, saldoAnterior, saldoFinal }: Est
   return [extremo('Saldo anterior', desde, saldoAnterior), ...movimientos, extremo('Saldo final', hasta, saldoFinal)];
 }
 
+const resumenPorClase = ({ saldoPorClase }: EstadoDeCuenta): TablaDeCartera['resumenes'] =>
+  saldoPorClase
+    ? [
+        {
+          titulo: 'Saldo final por clase',
+          cifras: [cifra('Formal', saldoPorClase.formal), cifra('Control', saldoPorClase.control)],
+        },
+      ]
+    : [];
+
 export function tablaDeEstadoDeCuenta(estado: EstadoDeCuenta): TablaDeCartera {
-  const { cliente, excluido, saldoFinal } = estado;
-  const fuera =
-    excluido === '0.00' ? [] : [`Fuera del filtro de clase queda un saldo de ${cifra('', excluido).valor}.`];
+  const { excluido, saldoFinal, filtros, notas } = estado;
+  const fuera = excluido === null ? [] : [avisoDeExcluido(`${cifra('', excluido).valor} de saldo final`)];
   const aFavor = saldoFinal.startsWith('-') ? ['El saldo es negativo: está a favor del cliente.'] : [];
   return {
-    lineas: [`Cliente: ${cliente.clienteNombre}`, lineaDelPeriodo(estado)],
-    avisos: [...fuera, ...aFavor],
+    lineas: [lineaDelPeriodo(estado), filtros],
+    avisos: [...fuera, ...aFavor, ...notas],
     totales: [
       cifra('Saldo anterior', estado.saldoAnterior),
       cifra('Cargos', estado.cargos),
@@ -76,7 +88,7 @@ export function tablaDeEstadoDeCuenta(estado: EstadoDeCuenta): TablaDeCartera {
     ],
     columnas: COLUMNAS_DEL_ESTADO,
     secciones: [{ titulo: null, filas: filasDelEstado(estado) }],
-    resumenes: [],
+    resumenes: resumenPorClase(estado),
   };
 }
 
@@ -99,6 +111,7 @@ const celdasDeCobro = (cobro: CobroDelPeriodo) => ({
   medio: cobro.medio ? (MEDIOS[cobro.medio] ?? cobro.medio) : null,
   cuenta: cobro.cuentaBancaria,
   monto: cobro.monto,
+  deLaClase: cobro.deLaClase,
   retenido: cobro.retenido,
   aplicadoFormal: cobro.aplicadoFormal,
   aplicadoControl: cobro.aplicadoControl,
@@ -114,7 +127,8 @@ const COLUMNAS_DE_COBROS = [
   texto('forma', 'Forma'),
   texto('medio', 'Medio'),
   texto('cuenta', 'Cuenta bancaria'),
-  dinero('monto', 'Monto'),
+  dinero('monto', 'Monto del recibo'),
+  dinero('deLaClase', 'De la clase elegida'),
   dinero('retenido', 'Retenido'),
   dinero('aplicadoFormal', 'Aplicado formal'),
   dinero('aplicadoControl', 'Aplicado control'),
@@ -163,13 +177,14 @@ function cifrasDeCobros({ totales }: CobrosRealizados) {
 }
 
 export function tablaDeCobrosRealizados(reporte: CobrosRealizados): TablaDeCartera {
-  const { cobros, anulados, excluido } = reporte;
-  const fuera = excluido === '0.00' ? [] : [`Fuera del filtro de clase quedan ${cifra('', excluido).valor} cobrados.`];
+  const { cobros, anulados, excluido, clase, filtros, notas } = reporte;
+  const fuera = excluido === null ? [] : [avisoDeExcluido(`${cifra('', excluido).valor} cobrados`)];
   return {
-    lineas: [lineaDelPeriodo(reporte)],
-    avisos: fuera,
+    lineas: [lineaDelPeriodo(reporte), filtros],
+    avisos: [...fuera, ...notas],
     totales: cifrasDeCobros(reporte),
-    columnas: COLUMNAS_DE_COBROS,
+    // Sin filtro de clase, el monto del recibo ya es lo cobrado.
+    columnas: COLUMNAS_DE_COBROS.filter(({ clave }) => clase !== 'todas' || clave !== 'deLaClase'),
     secciones: [
       { titulo: 'Cobrado', filas: filasDe(cobros, celdasDeCobro) },
       { titulo: 'Anulados y rechazados en el período', filas: filasDe(anulados, celdasDeCobro) },

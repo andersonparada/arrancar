@@ -8,7 +8,8 @@ export type ClaveDeReporteDeCartera =
   | 'documentos-por-vencer'
   | 'cobros-realizados'
   | 'saldos-a-favor'
-  | 'castigos';
+  | 'castigos'
+  | 'anticipos-de-servicio-vencidos';
 
 export type CampoDeCartera =
   | 'corte'
@@ -21,7 +22,8 @@ export type CampoDeCartera =
   | 'forma'
   | 'medio'
   | 'cuentaBancariaId'
-  | 'mostrarAnulados';
+  | 'mostrarAnulados'
+  | 'incluirSinVencer';
 
 /** El texto vacío es «todos» (o «hoy» y «este mes», que pone el servidor). */
 export interface FiltrosDeCartera {
@@ -36,6 +38,7 @@ export interface FiltrosDeCartera {
   medio: string;
   cuentaBancariaId: string;
   mostrarAnulados: boolean;
+  incluirSinVencer: boolean;
 }
 
 export interface DefinicionDeCartera {
@@ -80,7 +83,8 @@ export const DEFINICIONES_DE_CARTERA: DefinicionDeCartera[] = [
   {
     clave: 'cobros-realizados',
     titulo: 'Cobros realizados',
-    descripcion: 'Lo cobrado en el período, con los anulados y rechazados aparte.',
+    descripcion:
+      'Lo cobrado en el período, con los anulados y rechazados aparte. La suma de los meses puede no dar el total del rango: un cruce o una factura posterior cambia la clase de lo cobrado, y un recibo puede anularse en otro mes.',
     campos: [...DEL_PERIODO, 'forma', 'medio', 'cuentaBancariaId'],
   },
   {
@@ -94,6 +98,12 @@ export const DEFINICIONES_DE_CARTERA: DefinicionDeCartera[] = [
     titulo: 'Castigos y recuperaciones',
     descripcion: 'Las deudas dadas por incobrables y lo que se recuperó después.',
     campos: DEL_PERIODO,
+  },
+  {
+    clave: 'anticipos-de-servicio-vencidos',
+    titulo: 'Anticipos con servicio vencido sin factura',
+    descripcion: 'Anticipos de servicio a hoy que todavía no se liquidan. Lo normal es que no haya ninguno.',
+    campos: ['incluirSinVencer'],
   },
 ];
 
@@ -117,6 +127,7 @@ export function filtrosInicialesDeCartera(hoy: Date): FiltrosDeCartera {
     medio: '',
     cuentaBancariaId: '',
     mostrarAnulados: false,
+    incluirSinVencer: false,
   };
 }
 
