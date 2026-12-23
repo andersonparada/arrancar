@@ -116,6 +116,8 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - Se corrigen y revisan: PL-8g, VCJ-8, VCJ-6, CXC-5, VCJ-4j, CXC-7, CXC-1s, PL-CU, AB-8 y AUD-1. Solo se revisan: CU-CT-c, CU-5de y CT-ORI-f. Se termina QA-R2.
   - Se programan: INV-5d e INV-SF (diseño ya validado), CT-ORI-g y luego AF-3d, LV-9, CP-FI y R-6; y, al aprobarse su anterior, PL-10d, VCJ-7, CXC-8, CU-7h y CU-AR.
   - Se corrige y valida el diseño de CXC-4d, CU-5g y CU-9d; este último se programa enseguida.
+  - **CXC-7:** `arquitecto-de-datos` confirmó sus índices con volumen (`al-unir/cxc-7.md`). Dos pasos nuevos, sin prisa: **BD-JIT**, medir y decidir si se apaga el JIT de PostgreSQL
+    para la aplicación (se lleva más de la mitad del tiempo de los reportes de empresa entera); **CXC-7r**, calcular el saldo una sola vez por documento en `documentosConSaldoAl`.
   - **Al unir:** condiciones de `seguridad` con código ya probado en `herramientas/al-unir/` (`vcj-8.md`, `cxc-5.md`, `vcj-4j.md`). CU-CT-c: correr antes la medición de volumen
     (`MEDIR_SALIDAS=1000`). CU-CT-c (`0062` a `0066`) y CU-5de (`0062`) chocan en Cultivos.
   - **Ya unido en `integracion-b`, suite s43 en curso desde las 09:15:** CT-ORI-f (Contabilidad `0028`), AB-8 (controles de Bancos con motivo y rastro permanente, Bancos `0052`), AUD-1 (lo mismo en Inventarios `0035`,
