@@ -233,7 +233,8 @@ lectores son de la sesión y ya irían por esas funciones; el riesgo restante es
 | **R-3** (servidor, core) | `politicasDeEscrituraPorCuenta` y `…De` en `columnas.ts`; políticas en `empresas`, `empresa_usuarios`, `roles`, `rol_permisos`, `usuario_roles`, `usuario_permisos`; migración generada; comentarios de `RegistrarEmpresa` y la unidad de trabajo | En una unidad de trabajo de la cuenta A: insertar empresa con cuenta B → rechazo RLS; `update` de una empresa de B → 0 filas; dar acceso a un usuario en una empresa de B → rechazo; quitarlo → 0 filas; crear rol en B, permiso a un rol de B, `usuario_roles`/`usuario_permisos` en B → rechazo; registrar empresa, Excel de Empresas, asignar empresas, roles y permisos en A → bien; inicio de sesión, cambio de empresa, superacceso y alta → bien (pruebas de API existentes) | R-2 |
 | **R-4** (servidor, core; opcional) | Lectura por cuenta en `core.empresas`; las 6 funciones `security definer`; adaptadores de sesión, soporte, bitácora y `cuentasDe`; `ListarUsuarios` en la unidad de trabajo. **Revisión de `seguridad` antes de unirlo** | Leer `core.empresas` en una unidad de trabajo de A no muestra B; `usuarioDeLaCuenta` con un usuario compartido entre A y B sigue dando `soloEnEstaCuenta = false` (prueba que hoy no existe y protege el hallazgo 1); «una empresa de otra cuenta no es nueva» reemplaza a «core.empresas no tiene seguridad por filas»; funciones sin `execute` para `public` | R-3 |
 | **R-5** (documentos) | `CLAUDE.md` (Multiempresa y seguridad: privilegios en el migrador, tablas de `core` con RLS de escritura), `docs/PLAN.md` (bitácora) y `docs/ARQUITECTURA.md` | — | R-3 (o R-4) |
-| **R-6** (servidor, core; nuevo, 2026-12-23; **antes del primer cliente**) | Que nadie pueda correr código como el dueño de la base por medio de un tipo temporal. Lo demostró `seguridad` al revisar CXC-5: en una función `security definer` con `search_path = ''`, PostgreSQL busca los tipos primero en `pg_temp`; quien pueda ejecutar SQL como `arrancar_app` (inyección o credencial robada; por las rutas no se llega) crea un dominio `pg_temp.uuid` y su `check` corre como el dueño. (1) El migrador quita `temporary` a `public` en la base cada vez que corre, y la preparación de las bases de prueba lo hace en cada clon, porque ese privilegio no se copia de la plantilla. (2) Las funciones `security definer` quedan con `pg_temp` al final de su `search_path`, sin tocar migraciones ya escritas ni sumar una por módulo. (3) La prueba de inventario H-13 de la revisión del 2026-11-24 (VYC-S0 solo hizo la de las tablas): toda función `security definer` de los esquemas de la aplicación fija `search_path` terminado en `pg_temp`, no da `execute` a `public` y su permiso está declarado. Aparte, en infraestructura: que el dueño de esas funciones no sea `SUPERUSER`. **Diseñado el 2026-12-23** («R-6: diseño de datos», al final): la regla de la ruta alcanza también a las funciones corrientes que fijan su propio `search_path` | Como `arrancar_app`: `create temp table` y `create domain pg_temp.uuid` → `42501`, también en un clon y tras migrar dos veces; una función nueva que no cumpla hace fallar el inventario; lo que hoy usa tablas temporales (soporte de pruebas y Bancos `0011`) corre como el dueño | — |
+| **R-6** (servidor, core; nuevo, 2026-12-23; **antes del primer cliente**) | Que nadie pueda correr código como el dueño de la base por medio de un tipo temporal. Lo demostró `seguridad` al revisar CXC-5: en una función `security definer` con `search_path = ''`, PostgreSQL busca los tipos primero en `pg_temp`; quien pueda ejecutar SQL como `arrancar_app` (inyección o credencial robada; por las rutas no se llega) crea un dominio `pg_temp.uuid` y su `check` corre como el dueño. (1) El migrador quita `temporary` a `public` en la base cada vez que corre, y la preparación de las bases de prueba lo hace en cada clon, porque ese privilegio no se copia de la plantilla. (2) Las funciones `security definer` quedan con `pg_temp` al final de su `search_path`, sin tocar migraciones ya escritas ni sumar una por módulo; el migrador se detiene si alguna da `execute` a `public`. (3) La prueba de inventario H-13 de la revisión del 2026-11-24 (VYC-S0 solo hizo la de las tablas): toda función `security definer` de los esquemas de la aplicación fija `search_path` terminado en `pg_temp`, no da `execute` a `public` y su permiso está declarado. (4) Dos migraciones cortas (`core` y `planilla`) fijan la ruta de los dos disparadores que no la tienen. **Diseñado y corregido el 2026-12-23** («R-6: diseño de datos», al final, con la respuesta del representante): la regla de la ruta alcanza también a las funciones corrientes que fijan su propio `search_path` y a **toda** función de disparador. Antes de unir: revisión de `seguridad` y suite completa | Como `arrancar_app`: `create temp table` y `create domain pg_temp.uuid` → `42501`, también en un clon y tras migrar dos veces; una función nueva que no cumpla hace fallar el inventario; lo que hoy usa tablas temporales (soporte de pruebas y Bancos `0011`) corre como el dueño | — |
+| **R-7** (infraestructura; nuevo, 2026-12-23; **obligatorio antes del primer cliente**) | Que el dueño de la base no sea superusuario y que su credencial no llegue a la app: rol `arrancar_dueno`, migraciones en un servicio aparte de un solo uso, siembra de `supergod` fuera del proceso de la app y respaldo con el rol nuevo. Alcance completo en la respuesta del representante, al final («Paso nuevo R-7»). **Revisión de `seguridad` antes de unirlo** | Migrar desde cero con `arrancar_dueno`; restaurar un respaldo y migrarlo encima; `rolsuper` y `rolbypassrls` en falso; el respaldo sale completo; la app arranca sin `DATABASE_URL_PROPIETARIO` | R-6 |
 
 ## 8. Convivencia con lo que está en curso
 
@@ -267,8 +268,9 @@ la base** (la siembra con `DATABASE_URL_PROPIETARIO`); `core.configuraciones` po
 
 _Agente `arquitecto-de-datos`. Detalla la fila R-6 de §7 a partir del hallazgo H-1 de `seguridad` (revisión de CXC-5).
 Comprobado en PostgreSQL 16 con una base propia del servidor de pruebas, migrada con `8bc953a0`. Sin tablas, columnas,
-índices, políticas RLS, permisos de la aplicación, configuración, Excel, auditoría ni pantallas nuevas, y **sin
-migración**: todo lo hace el migrador, en cada corrida._
+índices, políticas RLS, permisos de la aplicación, configuración, Excel, auditoría ni pantallas nuevas. Casi todo lo hace
+el migrador, en cada corrida; además lleva **dos migraciones cortas**, una en `core` y otra en `planilla` (§3).
+**Corregido el mismo día** con los dictámenes de `seguridad` (S-1 a S-3) y la respuesta del representante, al final._
 
 ### 1. Lo que hay hoy
 
@@ -279,6 +281,7 @@ migración**: todo lo hace el migrador, en cada corrida._
 | `security definer` sin `search_path` | 0 |
 | `security definer` con `execute` para `public` | 0 |
 | Funciones **sin** `security definer` que fijan su propio `search_path` | **24, y ninguna termina en `pg_temp`** |
+| Funciones de disparador que no fijan `search_path` | **2**, las dos corrientes: `core.correlativos_nunca_baja()` y `planilla.proteger_pago_de_recibo()` |
 | Privilegio `temporary` | Lo tiene `public` en todas las bases (es lo que da PostgreSQL al crearlas) |
 | Esquemas donde `arrancar_app` puede crear objetos | Ninguno |
 
@@ -290,12 +293,24 @@ quien la llamó. Demostrado con funciones de sonda y un dominio `pg_temp.uuid` c
 |---|---|
 | `security definer`, ruta `''` | **Sí, como `arrancar`** |
 | `security definer`, ruta `pg_catalog, pg_temp` | No |
-| La anterior, que llama a una corriente con ruta `pg_catalog` | **Sí, como `arrancar`** |
-| La anterior, que llama a una corriente sin ruta propia | No (hereda la ruta segura) |
+| La segunda, que llama a una corriente con ruta `pg_catalog` | **Sí, como `arrancar`** |
+| La segunda, que llama a una corriente sin ruta propia | No (hereda la ruta segura) |
+| Ninguna: `arrancar_app` borra una fila padre y la cascada dispara un `before delete` de la tabla hija, sin ruta o con ruta `pg_catalog` | **Sí, como `arrancar`** |
+| Lo mismo, con el disparador en `pg_catalog, pg_temp` | No |
 
 Por eso la regla vale para **toda función que fije `search_path`**, sea o no `security definer`: 192 funciones, de las que
-el migrador cambia 183 la primera vez. Las corrientes sin ruta propia no se tocan: solo corren como el dueño dentro de una
-`security definer`, y entonces heredan su ruta.
+el migrador cambia 183 la primera vez.
+
+Las corrientes **sin** ruta propia pueden correr como el dueño por dos vías:
+
+- **Llamadas desde una `security definer`:** heredan su ruta, que ya es segura. No se tocan.
+- **Como disparadores de la tabla hija de una llave foránea** (S-1): PostgreSQL ejecuta la cascada (`on delete cascade`,
+  `on delete set null`) como el dueño de esa tabla, y con ella sus disparadores `before`, aunque quien borre sea
+  `arrancar_app`. Aquí la ruta heredada es la de la sesión, que busca los tipos primero en `pg_temp`.
+
+Por eso **toda función de disparador fija su ruta**, sea o no `security definer`. Las dos que hoy no lo hacen están en
+disparadores `before update` de `core.correlativos` y `planilla.pagos_de_recibos`, que ninguna cascada alcanza: se corrigen
+para que una llave futura no abra la vía.
 
 ### 2. Decisiones
 
@@ -307,6 +322,8 @@ el migrador cambia 183 la primera vez. Las corrientes sin ruta propia no se toca
 | D-4 | Qué funciones revisa el migrador | (a) solo las de los esquemas migrados; (b) todas, menos las del sistema y las de extensiones | **(b).** Una función del dueño en `public` o en `drizzle` es igual de peligrosa |
 | D-5 | `temporary` | (a) `01-roles.sh`; (b) el migrador | **(b), al empezar cada corrida.** El script de inicio solo corre con el volumen vacío: no arregla una base existente ni una restaurada |
 | D-6 | Permisos de ejecución | (a) que el migrador los aplique desde la declaración; (b) que la migración los dé y la prueba los compare | **(b).** Hoy están todos bien. Con (a) habría dos fuentes, y una firma declarada que aún no existe detendría el migrador |
+| D-7 | Disparadores sin ruta (S-1) | (a) que el migrador se la ponga; (b) una migración corta en su módulo, y que el inventario lo exija | **(b)**, por lo mismo que D-3: el migrador no adivina la ruta. Lo vigila la prueba, no el migrador: `blindarFunciones` no se detiene por una corriente sin ruta |
+| D-8 | `security definer` con `execute` para `public` (S-2) | (a) solo la prueba; (b) que el migrador lo quite; (c) que el migrador se detenga | **(c).** La prueba no ve una base de producción restaurada con `--no-privileges`. Quitarlo sin más dejaría a la aplicación sin los `grant` que también se perdieron, y eso fallaría delante del usuario |
 
 Quitar `temporary` y ordenar la ruta son defensas independientes: cada una basta para detener el ataque demostrado.
 
@@ -327,12 +344,13 @@ tamaño.
 El dueño conserva el suyo: Bancos `0011` crea su tabla temporal en el migrador y sigue funcionando.
 
 **`blindarFunciones`.** Lee las funciones, arregla en una sola consulta (atómica) las que puede y, si queda alguna que no
-puede, se detiene nombrándolas todas:
+puede o que está abierta a `public`, se detiene nombrándolas todas:
 
 ```sql
 select p.oid::regprocedure::text as funcion,
        (select substr(a, length('search_path=') + 1) from unnest(p.proconfig) a where a like 'search_path=%') as ruta,
-       pg_has_role(p.proowner, 'usage') as "sePuedeCambiar"
+       pg_has_role(p.proowner, 'usage') as "sePuedeCambiar",
+       p.prosecdef and has_function_privilege('public', p.oid, 'execute') as "abiertaAPublic"
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
  where n.nspname <> 'information_schema' and n.nspname !~ '^pg_' and p.prokind <> 'a'
    and not exists (select 1 from pg_depend d
@@ -367,27 +385,47 @@ procedimientos. No toca `row_security`, el dueño, el cuerpo ni los permisos. Me
 | `security definer` sin `search_path` | «no fija search_path» |
 | Un elemento de la ruta es `$user`, no existe o es un esquema donde `arrancar_app` puede crear | «su search_path nombra "<esquema>", que no existe o donde la aplicación puede crear objetos» |
 | Hay que cambiarla y el usuario que migra no es su dueño | «es de otro dueño y no se puede cambiar» |
+| `security definer` que da `execute` a `public`, también si es interna o de disparador | «la puede ejecutar cualquiera (public)» |
+
+Una función con varios problemas sale una sola vez, con todos sus motivos separados por «; ».
 
 > Hay funciones que el migrador no puede proteger:
 > - `planilla.ejemplo(uuid)`: no fija search_path.
+> - `planilla.otra(uuid)`: la puede ejecutar cualquiera (public).
 >
-> Corríjalas en una migración con `alter function … set search_path = pg_catalog, <esquemas que usa>, pg_temp`.
+> La ruta se corrige en una migración con `alter function … set search_path = pg_catalog, <esquemas que usa>, pg_temp`; el
+> permiso, con `revoke execute on function … from public`. Si acaba de restaurar un respaldo con `--no-privileges` o `-x`,
+> no las corrija a mano: restáurelo de nuevo sin esa opción, porque también faltan los demás permisos.
 
 Las que sí se pueden arreglar quedan arregladas aunque otra lo detenga. Las migraciones ya aplicadas no se deshacen; la
 corrección llega en una migración nueva y la siguiente corrida termina bien.
 
+**Las dos migraciones cortas (S-1).** Se crean con `bd:generar … --custom`; hoy serían `core/0042` y `planilla/0084`. La de
+Planilla choca de número con PL-8g y PL-CU: se renumera al unir la que llegue segunda. Cada una lleva solo su sentencia:
+
+```sql
+-- core: funciones_de_disparador_con_ruta
+alter function core.correlativos_nunca_baja() set search_path = pg_catalog, pg_temp;
+-- planilla: funciones_de_disparador_con_ruta
+alter function planilla.proteger_pago_de_recibo() set search_path = pg_catalog, pg_temp;
+```
+
+Basta `pg_catalog`: sus cuerpos solo comparan `OLD` y `NEW`, sin nombrar tablas ni funciones de otro esquema. No cambian el
+cuerpo, los disparadores ni los datos.
+
 ### 4. Permisos de ejecución declarados: `core/base-datos/ejecucion-de-funciones.ts` (nuevo)
 
-Solo lo lee la prueba. Dos listas de firmas, tal como las escribe `oid::regprocedure::text`, en orden alfabético (así dos
-ramas chocan menos):
+Solo lo lee la prueba. Qué firma va en cada lista lo dice la «Regla para las firmas nuevas» de la respuesta del
+representante; ante la duda, `FUNCIONES_INTERNAS`. Dos listas de firmas, tal como las escribe `oid::regprocedure::text`, en
+orden alfabético (así dos ramas chocan menos):
 
 - `FUNCIONES_DE_LA_APLICACION`: las `security definer` que ejecuta `arrancar_app` (hoy 134).
 - `FUNCIONES_INTERNAS`: las que solo llaman otras funciones (hoy 8): `cultivos.anotar_ajuste_por_variacion`,
   `ciclo_con_movimientos`, `devolver_un_ajuste`, `diferencias_de_la_division`, `repartir_desde_variacion`,
   `repartir_en_divisiones`, `ve_la_localidad`, y `planilla.planilla_cerrada_de`.
 
-Las de disparador **no se declaran**: nadie las llama y su regla es fija, ni `public` ni `arrancar_app` las ejecutan (las 26
-de hoy cumplen). Por el límite de 200 líneas, las de Planilla y Cultivos van en `ejecucion-de-funciones-de-planilla.ts` y
+Las `security definer` de disparador **no se declaran**: nadie las llama y su regla es fija, ni `public` ni `arrancar_app` las ejecutan (las 26
+`security definer` de hoy cumplen). Por el límite de 200 líneas, las de Planilla y Cultivos van en `ejecucion-de-funciones-de-planilla.ts` y
 `…-de-cultivos.ts`, junto a las `restricciones-de-*.ts`, y el archivo principal las une. Las listas iniciales salen de:
 
 ```sql
@@ -419,11 +457,15 @@ select p.oid::regprocedure::text as funcion, has_function_privilege('arrancar_ap
 - **La que falla no es por este paso:** «el plan de R1» de `cuentas-por-pagar-reportes-rendimiento.api.prueba.ts` pasa en
   una base recién clonada y falla desde la segunda corrida en la misma base (PostgreSQL elige recorrer entera
   `aplicaciones_de_notas`). Se repitió tres veces en bases con el cambio y tres sin él, con el mismo resultado. Quien
-  programe R-6 la verá fallar si reutiliza su prefijo; arreglarla es otro paso.
+  programe R-6 la verá fallar si reutiliza su prefijo: que la repita en una base recién creada. **Se arregla en un paso
+  propio y pequeño, que no frena R-6:** `analizarTablasDelVolumen` (`soporte/volumen-de-reportes.ts`) hace `reindex table`
+  de las tablas sembradas antes del `analyze`. Causa probable, sin confirmar en la prueba misma: el `vacuum` de
+  `vaciarTablas` no encoge los índices. Se acepta con dos corridas seguidas en verde con el mismo prefijo.
 
 ### 6. Pruebas
 
-**`blindaje-de-funciones.prueba.ts`**
+**`blindaje-de-funciones.prueba.ts`.** Las funciones `security definer` de las pruebas 4 a 6 llevan su `revoke execute …
+from public` al crearlas (salvo la que prueba ese caso); sin él, `blindarFunciones` se detiene por ese motivo.
 
 1. `rutaBlindada`: cada fila de la tabla de §3, y aplicarla dos veces da lo mismo.
 2. Como `arrancar_app`, `create temp table` y `create domain pg_temp.uuid as pg_catalog.uuid` → `42501`; también después de
@@ -432,38 +474,50 @@ select p.oid::regprocedure::text as funcion, has_function_privilege('arrancar_ap
    `temporary` y que `arrancar_app` conserva `connect`; se borra en `finally`. Se crea sin plantilla: lo que se prueba es
    el privilegio, y clonar la del worker fallaría por tener conexiones abiertas.
 4. Dentro de una transacción que se deshace, con funciones de prueba: `''` y `pg_catalog, core` quedan blindadas; una
-   corriente con ruta propia, también; una segunda llamada no emite ningún `alter`; `row_security = off` se conserva.
-5. También en una transacción: una `security definer` sin ruta, una con `$user` y una con un esquema inexistente hacen
-   fallar `blindarFunciones`, y el mensaje nombra **las tres**.
+   corriente con ruta propia, también; una segunda llamada no emite ningún `alter`; `row_security = off`, el dueño y
+   los permisos (`proacl`) se conservan.
+5. También en una transacción: una `security definer` sin ruta, una con `$user`, una con un esquema inexistente y
+   una de disparador abierta a `public` hacen fallar `blindarFunciones`, y el mensaje nombra **las cuatro** con su motivo.
 6. El ataque completo: el dueño devuelve `temporary` dentro de la prueba, `arrancar_app` crea el dominio con un `check` que
-   anota `current_user`, y ni la función directa ni la que llama a una corriente con ruta propia lo ejecutan. Como son
-   dos conexiones, las funciones van confirmadas en un esquema propio de la prueba; el `finally` borra ese esquema y
-   vuelve a quitar el privilegio.
+   anota `current_user`, y se prueban **tres variantes**: una `security definer` directa; una que llama a una corriente
+   con ruta propia; y la cascada (`arrancar_app` borra una fila padre y la hija tiene un disparador `before delete`
+   corriente con ruta `pg_catalog`). Las tres corren primero **sin blindar**, y el `check` debe anotar al dueño (si no, la
+   prueba no demuestra nada); después de `blindarFunciones`, ninguna lo ejecuta. Cada intento usa una conexión nueva de
+   `arrancar_app` y crea ahí su dominio, para no depender de lo que la sesión ya haya resuelto. Como intervienen varias
+   conexiones, lo de la prueba va confirmado en un esquema propio; el `finally` borra ese esquema y vuelve a quitar el
+   privilegio.
 
 **`inventario-de-funciones.prueba.ts` (H-13).** Recorre `pg_proc` completo, sin filtrar por esquema; solo deja fuera las
 funciones de extensiones y, en la regla de la ruta, las de `pg_catalog`. Una función `problemasDe(fila)` devuelve los
 problemas y la prueba espera una lista vacía, de modo que el fallo muestra `<función>: <problema>`:
 
 - toda `security definer` fija `search_path`, y toda ruta fijada termina en `pg_temp`, que aparece una sola vez;
+- toda función de disparador (`prorettype = 'trigger'::regtype`), sea o no `security definer`, fija `search_path` terminado
+  en `pg_temp` (S-1);
 - ninguna `security definer` da `execute` a `public` ni a otro rol que no sea el dueño o `arrancar_app` (con `aclexplode`
   sobre `coalesce(proacl, acldefault('f', proowner))`, porque un `proacl` nulo significa abierta a `public`);
 - toda `security definer` que no es de disparador está en **una** de las dos listas, y su permiso real coincide;
-- ninguna de disparador la ejecuta `arrancar_app`;
+- ninguna `security definer` de disparador la ejecuta `arrancar_app` (las corrientes no entran: conservan el `execute` de
+  `public`, como `core.correlativos_nunca_baja()`, y no se pueden llamar sueltas);
 - las listas no nombran funciones que ya no existen.
 
 Una prueba más comprueba que el inventario detecta: en una transacción que se deshace crea una función sin declarar, abierta
-a `public` y sin ruta, y espera los tres problemas con su nombre.
+a `public` y sin ruta, y espera los tres problemas con su nombre; y una de disparador corriente sin ruta, y espera el suyo.
 
 ### 7. Producción e infraestructura
 
 - **`infra/postgres/init/01-roles.sh`: no hace falta nada.** Entre ese script y la primera migración no existe ninguna
   función de la aplicación, y el migrador corre siempre antes que la app.
 - **Restaurar un respaldo:** `pg_dump` sin `--create` no guarda los privilegios de la base, así que una base nueva vuelve a
-  dar `temporary` a `public`. Se corrige sola al arrancar la app. Las rutas de las funciones sí van en el respaldo.
+  dar `temporary` a `public`. Se corrige sola con el migrador. Las rutas de las funciones sí van en el respaldo.
+  - **Nunca con `--no-privileges` ni `-x`:** las funciones `security definer` quedarían abiertas a `public` y la aplicación
+    perdería sus permisos de ejecución. El migrador se detiene y lo dice (§3); se restaura de nuevo sin esa opción.
+  - **`arrancar_app` debe existir antes de restaurar;** si no, fallan los `grant` del respaldo.
+  - **Después de restaurar, correr el migrador antes de abrir la app.** El contenedor `app` ya lo hace al arrancar.
 - **Conexiones abiertas:** quitar el privilegio no borra lo que una sesión ya creó en su `pg_temp`. En un despliegue normal
   la app se detiene antes de migrar; si se corre `bd:migrar` con la app encendida, hay que reiniciarla.
 - **Volver a la versión anterior:** no hay que deshacer nada; el código anterior funciona con las rutas nuevas.
-- **Fuera de este paso: que el dueño no sea `SUPERUSER`.** Hoy, quien lograra correr código como el dueño controlaría todo
+- **Fuera de este paso, en R-7: que el dueño no sea `SUPERUSER`** (alcance en la respuesta del representante). Hoy, quien lograra correr código como el dueño controlaría todo
   el servidor de PostgreSQL. Comprobado en un contenedor desechable:
   - `arrancar` es el usuario con que nace el servidor: PostgreSQL no deja quitarle `SUPERUSER`, ni pasar sus objetos a otro
     con `reassign owned`. Hace falta un rol nuevo (p. ej. `arrancar_dueno`), una base suya y restaurar en ella con
@@ -472,15 +526,16 @@ a `public` y sin ruta, y espera los tres problemas con su nombre.
     leyendo sin RLS, porque ninguna tabla usa `force row level security`.
   - No puede usar `session_replication_role` (lo usan varias pruebas) ni `--disable-triggers` al restaurar solo datos: las
     pruebas y ese procedimiento seguirían con el superusuario.
-  - Conviene hacerlo antes del primer cliente, cuando todavía no hay datos que mover.
+  - Es **obligatorio antes del primer cliente**, cuando todavía no hay datos que mover.
 
 ### 8. Convivencia con las ramas en curso
 
 - **Rutas:** las ramas revisadas traen `''`, `pg_catalog, planilla` o ya con `pg_temp`; el migrador las deja bien sin
-  tocarlas. Ninguna trae una `security definer` sin ruta.
+  tocarlas. Ninguna trae una `security definer` ni un disparador
+  sin ruta (vuelto a revisar el 2026-12-23, con las ramas sin unir).
 - **Permisos:** cada función `security definer` nueva que no sea de disparador necesita su línea en §4. Las traen, al
-  menos, PL-8g, PL-CU, CU-5de, CU-CT-c, CXC-5, VCJ-6 y QA-R2. Al unir la que llegue segunda, el inventario falla y dice la
-  firma que falta: se agrega en la unión.
+  menos, PL-8g, PL-CU, CU-5de, CU-CT-c, CU-9d, CXC-5, VCJ-6 y QA-R2. Al unir la que llegue segunda, el inventario falla y
+  dice la firma que falta: la agrega quien une, en el mismo commit de la unión, con la regla de la respuesta.
 - **Pruebas existentes:** ninguna compara el `search_path` exacto. La que propone `seguridad` para CXC-5
   (`search_path=pg_catalog, pg_temp`) coincide con lo que deja el migrador.
 - **Funciones nuevas:** se escriben ya con `pg_temp` al final; el migrador es la red, no la costumbre.
@@ -490,8 +545,83 @@ a `public` y sin ruta, y espera los tres problemas con su nombre.
 | Commit | Qué | Archivos |
 |---|---|---|
 | 1 | Quitar `temporary`, blindar las rutas y los clones, con sus pruebas | `blindaje-de-funciones.ts` y su prueba, `migrador.ts`, `paralelo/crear-base.ts`, `preparar-bases-paralelas.ts` |
-| 2 | Permisos de ejecución declarados e inventario H-13 | `ejecucion-de-funciones*.ts`, `inventario-de-funciones.prueba.ts` |
-| 3 | Documentos: regla en `CLAUDE.md` («Base de datos»), bitácora y nota de restauración en `docs/PLAN.md`, y la fila R-6 y H-13 (`diseno-ventas-y-caja.md`) como hechas | `docs/`, `CLAUDE.md` |
+| 2 | Ruta de los dos disparadores que no la fijan | Una migración `--custom` en `core` y otra en `planilla` |
+| 3 | Permisos de ejecución declarados e inventario H-13 | `ejecucion-de-funciones*.ts`, `inventario-de-funciones.prueba.ts` |
+| 4 | Documentos: regla en `CLAUDE.md` («Base de datos»), bitácora en `docs/PLAN.md` (la nota de restauración ya está), y la fila R-6 y H-13 (`diseno-ventas-y-caja.md`) como hechas | `docs/`, `CLAUDE.md` |
 
-Antes de unirlo lo revisa `seguridad`, que encontró el problema. Como toca el migrador, la suite completa del coordinador es
-obligatoria. **Sin preguntas para el usuario:** no cambia nada que se vea ni ninguna decisión suya.
+Antes de unirlo son obligatorias la revisión de `seguridad` (su lista está en la respuesta) y la suite completa del
+coordinador. **Sin preguntas para el usuario:** no cambia nada que se vea ni ninguna decisión suya.
+
+## Respuesta del representante del usuario (2026-12-23): R-6
+
+Decidido en nombre del dueño, que puede cambiarlo después. **Nada se escala.** R-6 se programa ya, con las correcciones S-1 y S-2.
+
+### Dictámenes
+
+- **`seguridad`:** el diseño cierra el ataque de H-1 y se puede programar, con una corrección (S-1) y dos añadidos (S-2 y S-3). De acuerdo con D-1 a D-6 (D-6, con S-2). **No es el visto bueno para unir:** falta revisar el código.
+  - **S-1 (media):** §1 dice que una función corriente sin ruta propia solo corre como el dueño dentro de una `security definer`. No es cierto: las cascadas de llaves foráneas también ejecutan como el dueño los disparadores `BEFORE` de la tabla hija. Demostrado con `on delete cascade` y `on delete set null`. Hoy los dos disparadores sin ruta no se alcanzan por esa vía.
+  - **S-2 (baja):** una restauración con `--no-privileges` devuelve `execute` a `public`, y en producción nadie lo nota.
+  - **S-3 (media):** el contenedor `app` recibe hoy la credencial del superusuario (`DATABASE_URL_PROPIETARIO`).
+- **`arquitecto-de-datos`:** revisión de `seguridad` y suite completa, obligatorias. Las firmas se agregan al unir, y faltaba CU-9d. La prueba de R1 falla, probablemente, porque el `vacuum` de `vaciarTablas` no encoge los índices (visto en una tabla de sonda, no en la prueba misma). El dueño sin `SUPERUSER` es viable: comprobó la migración desde cero, la restauración y el `pg_dump` con `arrancar_dueno`.
+
+Con estos dictámenes queda cumplida la consulta a los especialistas sobre el diseño. La revisión del código por `seguridad` sigue pendiente.
+
+### Decisiones
+
+| # | Punto | Decisión | Por qué |
+|---|---|---|---|
+| 1 | Revisión de `seguridad` y suite completa antes de unir | **Sí, las dos.** Sin ellas no se une | Si el migrador se detiene, la app no arranca, y R-6 cambia 183 funciones. El dueño ya pidió esa revisión para R-4 (2026-11-18) |
+| 2 | S-1: funciones de disparador | **Toda función de disparador fija `search_path` terminado en `pg_temp`**, sea o no `security definer`; lo exige el inventario. `core.correlativos_nunca_baja()` y `planilla.proteger_pago_de_recibo()` se corrigen con `alter function … set search_path = pg_catalog, pg_temp`, en una migración corta de su módulo | Mismo criterio de D-3: el migrador no adivina la ruta de una función que no la fija |
+| 3 | S-2: `execute` para `public` | `blindarFunciones` **se detiene** y nombra las `security definer` que lo den; no lo corrige | Es un control de acceso entre clientes. Respeta D-6: los permisos los sigue dando la migración |
+| 4 | Firmas nuevas al unir ramas | Las agrega quien une, **en el mismo commit de la unión**. El inventario no se relaja ni se salta. **Predeterminado: `FUNCIONES_INTERNAS`** | Si está mal clasificada como interna, falla en pruebas; al revés, dejaría un permiso de más |
+| 5 | «El plan de R1» de Cuentas por pagar | **Paso propio y pequeño:** `reindex table` de las tablas sembradas antes del `analyze`, en `soporte/volumen-de-reportes.ts`. No se quita la comprobación, no se toca `vaciarTablas` ni los índices de producción | Sigue vigilando lo mismo sin encarecer las demás pruebas. No frena R-6 |
+| 6 | Dueño de la base sin `SUPERUSER`, con S-3 | **Paso R-7, obligatorio antes del primer cliente**, con revisión de `seguridad`. No bloquea R-6 | Hoy no hay datos de clientes que mover. R-6 cierra una vía; R-7 limita el daño de cualquier otra |
+
+**Configurable:** nada por empresa ni por cuenta, ningún permiso asignable y ninguna variable para apagar el blindaje. Es el aislamiento entre clientes, no una elección de negocio, y es igual para todo rubro y régimen. Por instalación solo cambian las credenciales, en `infra/.env`.
+
+### Cambios al diseño de R-6
+
+1. **§1:** corregir la frase final. Las funciones corrientes sin ruta propia también corren como el dueño cuando son disparadores alcanzados por una cascada.
+2. **Encabezado de R-6:** ya no es «sin migración». Lleva dos migraciones cortas, una en `core` y otra en `planilla`; si chocan de número con una rama en curso, se renumeran al unir.
+3. **§3:** agregar a «Cuándo se detiene» el caso «da `execute` a `public`». Vale para toda `security definer`, incluidas las internas y las de disparador.
+4. **§6, inventario:** toda función de disparador fija `search_path` terminado en `pg_temp`.
+5. **§6, prueba 6:** con `temporary` devuelto, el ataque falla en **tres variantes**: directa, por una función corriente con ruta propia y por cascada.
+6. **§7 y `docs/PLAN.md`:** nunca restaurar con `--no-privileges` ni `-x`; después de restaurar, correr el migrador antes de abrir la app.
+7. **§8:** sumar CU-9d a las ramas que traen funciones nuevas.
+
+### Lo que `seguridad` comprueba antes de unir R-6
+
+1. `create temp table` y `create domain pg_temp.uuid` dan `42501` como `arrancar_app`: en una base migrada, tras migrar dos veces y en un clon sin migrar.
+2. Cada defensa detiene el ataque por separado: sin `temporary`, y con `temporary` devuelto pero con la ruta blindada (las tres variantes).
+3. El migrador termina con error, y la app no arranca, si no pudo quitar `temporary` o si queda una función que no puede proteger.
+4. `alter routine` no cambia `row_security`, el dueño ni los permisos.
+5. El inventario detecta una función mala creada a propósito.
+
+### Regla para las firmas nuevas
+
+Una función pasa a `FUNCIONES_DE_LA_APLICACION` solo si el código del servidor la llama directamente y cumple todo esto:
+
+- La empresa o la cuenta salen de `app.empresa_id` o `app.cuenta_id`, nunca solo de un parámetro; sin la variable no devuelve ni cambia nada.
+- Filtra por empresa en cada unión y devuelve las columnas mínimas.
+- El `revoke execute … from public` y el `grant` van en la misma migración que la crea.
+- Una prueba comprueba que lo de otra empresa responde igual que lo inexistente.
+
+Las excepciones entre cuentas o empresas (sesión, soporte, bitácora) se anotan con su motivo junto a la firma. Las internas no dan `execute` a `arrancar_app`. Si `seguridad` ya revisó la función en su paso, quien une agrega la línea; si no, `seguridad` la revisa antes de unir. Ramas conocidas: PL-8g, PL-CU, CU-5de, CU-CT-c, CU-9d, CXC-5, VCJ-6 y QA-R2. La lista definitiva es la que diga el inventario al unir.
+
+### Paso nuevo R-7 (infraestructura; obligatorio antes del primer cliente)
+
+- **Rol `arrancar_dueno`:** `LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS NOREPLICATION`, con contraseña propia en `infra/.env`, dueño de la base y de sus objetos. En una instalación nueva lo crea `01-roles.sh` antes de la primera migración; una base con tablas se restaura con `pg_restore --no-owner --role=arrancar_dueno`, con `arrancar_app` ya creado.
+- **Superusuario:** solo para crear el servidor, emergencias y pruebas. Su contraseña no llega al contenedor `app`. `session_replication_role` no se concede en producción.
+- **Migraciones en un servicio aparte de un solo uso.** La app arranca solo si ese servicio terminó bien, y su proceso recibe solo `DATABASE_URL`. Hay que comprobar que arranca sin `DATABASE_URL_PROPIETARIO`: no se ha probado.
+- **Siembra de `supergod`:** con la credencial del dueño y fuera del proceso de la app. Mantiene la respuesta del usuario del 2026-11-18: el superacceso solo lo crea el dueño de la base.
+- **Respaldo:** pasa a `arrancar_dueno` y se comprueba que sale completo. No se activa `force row level security` sin rediseñar las funciones.
+- **Para aceptarlo:** una comprobación repetible que migre desde cero con el dueño común; restaurar un respaldo y migrarlo encima, de punta a punta; `rolsuper` y `rolbypassrls` en falso; y el procedimiento de restauración actualizado en `docs/PLAN.md`, incluida la restauración de solo datos, cuyo `--disable-triggers` sigue pidiendo superusuario.
+
+### Orden
+
+1. R-6: programar, revisión de `seguridad`, suite completa y unir.
+2. Agregar las firmas en cada unión posterior.
+3. Arreglo de la prueba de R1, en cualquier momento, confirmado con dos corridas seguidas con el mismo prefijo. Mientras tanto, si falla en una base reutilizada, se repite en una recién creada antes de culpar a R-6.
+4. R-7, antes del primer cliente. Agregar su fila a la tabla de §7 y anotarlo en `docs/DONDE-QUEDAMOS.md` y `docs/PLAN.md`.
+
+**Para informar al dueño, sin que tenga que decidir:** R-7 entra en la lista de «obligatorio antes del primer cliente».
