@@ -7769,3 +7769,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Inventarios: recoge la factura del faltante emitida afuera, pendiente desde INV-9 e INV-9c. Detalle en
   `docs/modulos/diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante (2026-12-22)».
 - **2026-12-23 — CXC-6, segunda revisión: nace CXC-3f (cobro directo en «Cobrar»), que recoge el pendiente del «Cobro directo» de CXC-3c.** En CXC-6: «Solo retenciones» pide Libro de ventas, «Cobrar» avisa sin Bancos, una sola tabla de nombres de documentos y anular un cobro con retenciones sin Libro de ventas responde `libro_de_ventas_necesario` (`diseno-ventas-y-caja.md`, «segunda revisión de CXC-6»).
+- **2026-12-23, CU-9d (saldo inicial de un ciclo con cargos y fecha de inicio de la empresa): diseño de datos.** El saldo se carga, corrige y
+  quita aunque el ciclo ya tenga cargos, si todavía no ha salido costo. Cultivos rechaza la fecha de inicio que deje costos antes de ella, y lo
+  anulado de antes del inicio deja de contar en la apertura, los reportes y el costeo de cosechas. La revisión del cierre avisa de las compras
+  anteriores cargadas aparte y de los cortes distintos, y pide motivo si quedan costos de antes del inicio. Una migración solo de funciones, ya
+  comprobada en una base temporal; cuatro commits. Corregido el mismo día con el dictamen de `contador-guatemala` y la respuesta del
+  representante: al mover la fecha, el saldo se corrige a lo que el ciclo llevaba en proceso, sin las compras, que se asignan otra vez.
+  `seguridad` confirma P-7 antes de unir. Encontró que una compra puede quedar fuera de la contabilidad si cambia la fecha de inicio: pasos
+  nuevos **CT-FI-a**, **CT-FI-b**, **CT-FI-c**, **EM-2.14** y **EM-2.15**, obligatorios antes del primer cliente en producción. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-9d: diseño de datos (2026-12-23)».
