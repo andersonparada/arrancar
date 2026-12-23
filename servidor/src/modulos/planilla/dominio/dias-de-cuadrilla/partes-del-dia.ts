@@ -36,8 +36,10 @@ const enDias = (horas: number, jornada: number) => Math.min(DIA_ENTERO, Math.rou
 
 function trabajadaDe(renglones: readonly RenglonPorPartir[], datos: JornadaDeLaPersona): number {
   if (datos.horas !== null) return enDias(datos.horas, datos.jornada);
-  const soloHoras = renglones.length > 0 && renglones.every(({ forma }) => forma === 'hora');
-  if (soloHoras) return enDias(sumar(renglones.map((r) => r.horas ?? 0)), datos.jornada);
+  // Lo que se suma al día no ocupa parte: tampoco decide cuánto trabajó.
+  const ocupan = renglones.filter((r) => !r.seSumaAlDia);
+  const soloHoras = ocupan.length > 0 && ocupan.every(({ forma }) => forma === 'hora');
+  if (soloHoras) return enDias(sumar(ocupan.map((r) => r.horas ?? 0)), datos.jornada);
   return datos.medioDia ? MEDIO : DIA_ENTERO;
 }
 

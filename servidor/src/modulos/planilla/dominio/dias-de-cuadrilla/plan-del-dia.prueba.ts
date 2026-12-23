@@ -99,6 +99,20 @@ describe('el plan del día de una persona', () => {
     expect(resumen({ tipoDePago: 'sueldo', horasExtra: null, renglones })).toEqual([['unidades', 200, 0]]);
   });
 
+  it('no cambia las partes de las demás por una tarea que se suma al día (§6.2, regla 4)', () => {
+    const aparte = renglon(forma({ ...tarea, seSumaAlDia: true }), { cantidad: 100 });
+    const renglones = [renglon(hora, { horas: 500 }), aparte];
+    const esperado = [
+      ['horas_ordinarias', 500, 6250],
+      ['unidades', 100, 0],
+    ];
+
+    for (const tipoDePago of ['jornal', 'destajo'] as const) {
+      expect(planear({ tipoDePago, causa: 'acordado', renglones }).partes!.trabajada).toBe(6250);
+      expect(resumen({ tipoDePago, causa: 'acordado', renglones })).toEqual(esperado);
+    }
+  });
+
   it('dice qué falta antes de guardar', () => {
     const conPrecio = renglon(tarea, { cantidad: 100 });
 
