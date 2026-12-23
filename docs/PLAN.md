@@ -7706,3 +7706,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y los activos de Activos fijos (migración `0027`), sin tablas nuevas, que valen con Contabilidad apagada. Además, al rearmar la
   apertura se anula la reversa de una puesta en uso registrada tarde, que hoy descuadra. Falta la validación de
   `contador-guatemala`. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-c: diseño de datos (2026-12-22)».
+- **2026-12-22, CT-ORI-ec hecho (cliente).** La pestaña Mejoras de Activos fijos muestra el exceso sobre el valor en libros, avisa al
+  anular una nota de crédito y trae la ayuda de C-1 a C-4 y C-6; se agregó la prueba del texto del exceso en el reporte de movimientos.
+  Falta probarlo en el navegador. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-ec hecho».
