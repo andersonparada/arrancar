@@ -158,7 +158,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   (en el caso de banano y platano)». Parcelas ya admite el árbol finca, cable y pante (hasta 5 niveles, tipos configurables) y la labor lleva una parcela opcional, pero el costo se acumula por
   siembra. **Respuestas del dueño:** cables y pantes son **divisiones aparte** que no coinciden (el cable saca la fruta,
   el pante es para las labores): hacen falta dos formas de dividir la misma tierra; saber la fruta por cable depende de la finca (admitir racimos por cable o solo el total, con costo estimado);
-  la tarea terminada temprano vale el jornal o se paga por unidad, según la labor. Informes del agrónomo en `herramientas/al-unir/pl-dia-*.md` de la memoria del coordinador. En estudio. Orden: práctica (`agronomo-guatemala`, pedido), diseño de datos y de
+  la tarea terminada temprano vale el jornal o se paga por unidad, según la labor. Informes del agrónomo en `herramientas/al-unir/pl-dia-*.md` de la memoria del coordinador. En estudio. **El dueño pide consultar siempre al agrónomo** en lo de campo: antes de diseñar, al validar el diseño y al revisar las pantallas. Orden: práctica (`agronomo-guatemala`, hecho), diseño de datos y de
   pantalla, visto bueno de `abogado-laboral-guatemala` y `seguridad`, y programar tras PL-CU. La fecha de la demo se vuelve a estimar con el diseño.
 - **La suite en enero de 2027:** varias pruebas usan fechas fijas de 2026 junto con la fecha de hoy. Antes del 31 de diciembre hay que correr la suite con el reloj en enero y corregir las
   que fallen (una ya se corrigió al unir VCJ-4j).
