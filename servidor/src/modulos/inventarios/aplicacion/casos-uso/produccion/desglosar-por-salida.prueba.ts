@@ -4,6 +4,7 @@ import { dependenciasDeProduccionEnMemoria } from '../../../pruebas/dobles-de-pr
 import { ARTICULO, BODEGA, EscenarioDelKardex } from '../../../pruebas/escenario-del-kardex.js';
 import { AjustarCostoDeOrigen } from './ajustar-costo-de-origen.js';
 import { DesglosarPorSalida } from './desglosar-por-salida.js';
+import { RepartosDeDocumentos } from './repartos-de-documentos.js';
 import { RegistrarEntradaDeProduccion } from './registrar-entrada-de-produccion.js';
 import { RegistrarSalidaAProduccion } from './registrar-salida-a-produccion.js';
 
@@ -82,5 +83,25 @@ describe('inventarios.desglosar_por_salida', () => {
     });
 
     await expect(ajena).rejects.toThrow(EntradasDeOrigenInvalidas);
+  });
+});
+
+describe('inventarios.repartos_de_documentos', () => {
+  it('lee después lo mismo que respondió el ajuste, con su documento', async () => {
+    const dependencias = dependenciasDeProduccionEnMemoria(e.dependencias, e.kardex);
+    const hecho = await ajuste.ejecutar(e.operador, {
+      ...ORIGEN,
+      documentoDeOrigenId: 'cierre-1',
+      fecha: '2026-09-21',
+      entradas: [entradaId],
+      montoCentavos: 3_000,
+      base: 'valor',
+    });
+
+    const leido = await new RepartosDeDocumentos(dependencias).ejecutar(e.operador, {
+      documentoIds: [hecho.documentoId],
+    });
+
+    expect(leido.repartos).toEqual(hecho.repartos.map((r) => ({ ...r, documentoId: hecho.documentoId })));
   });
 });

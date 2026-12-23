@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import '../../core/contratos/inventarios-produccion.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { AjustarCostoDeOrigen } from '../aplicacion/casos-uso/produccion/ajustar-costo-de-origen.js';
+import { RepartosDeDocumentos } from '../aplicacion/casos-uso/produccion/repartos-de-documentos.js';
 import { DesglosarPorSalida } from '../aplicacion/casos-uso/produccion/desglosar-por-salida.js';
 import type { DependenciasDeProduccion } from '../aplicacion/casos-uso/produccion/dependencias-de-produccion.js';
 import { RegistrarEntradaDeProduccion } from '../aplicacion/casos-uso/produccion/registrar-entrada-de-produccion.js';
@@ -42,5 +43,9 @@ export function atenderOrdenesDeProduccion(): FastifyPluginAsync {
   );
   const desglose = new DesglosarPorSalida(dependencias);
   mediador.atender(MODULO, 'inventarios.desglosar_por_salida', (datos, operador) => desglose.ejecutar(operador, datos));
+  const repartos = new RepartosDeDocumentos(dependencias);
+  mediador.atender(MODULO, 'inventarios.repartos_de_documentos', (datos, operador) =>
+    repartos.ejecutar(operador, datos),
+  );
   return async () => {};
 }

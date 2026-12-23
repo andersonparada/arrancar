@@ -73,6 +73,7 @@ export async function armarEscenarioDeHechos() {
     },
     catalogo: catalogoDeReglasDeContabilizacion(),
     pendientes: eventos,
+    repartos: { deDocumentos: async () => [] },
   };
   return {
     ...base,

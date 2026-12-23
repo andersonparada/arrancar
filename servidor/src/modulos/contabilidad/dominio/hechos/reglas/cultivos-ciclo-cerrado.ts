@@ -51,7 +51,7 @@ const lineaDelCiclo = (datos: DatosDeCicloCerrado, centavos: number): LineaPlani
 
 /**
  * Cada centavo aparece una sola vez: lo absorbido y lo que fue a resultados coinciden con el desglose y, con entradas, el
- * deterioro también.
+ * deterioro también (la versión 1 no lo repartió por entrada).
  * @throws HechoIncompleto
  */
 function exigirDesgloseCompleto(datos: CierreDesglosado, evento: EventoParaRegla): void {
@@ -62,7 +62,7 @@ function exigirDesgloseCompleto(datos: CierreDesglosado, evento: EventoParaRegla
   const cuadra =
     absorbido === datos.absorbidoCentavos &&
     aResultados === datos.aResultadosCentavos &&
-    (entradas.length === 0 || deterioro === datos.deterioroCentavos) &&
+    (entradas.length === 0 || evento.version < VERSION || deterioro === datos.deterioroCentavos) &&
     absorbido + aResultados + datos.deterioroCentavos === datos.diferenciaCentavos;
   if (!cuadra) throw new HechoIncompleto(evento.nombre, 'entradas');
 }
@@ -119,7 +119,10 @@ function planDelDesglose(datos: CierreDesglosado, hecho: Hecho): PlanDeHecho {
   });
 }
 
-/** El cierre anterior al desglose por salida: sin documentos solo lleva el deterioro; con ellos, espera. */
+/**
+ * El cierre anterior al desglose por salida: sin documentos solo lleva el deterioro; con ellos, espera. Con el mes ya
+ * cerrado no llega aquí: el reproceso lo completa antes con lo que dice Inventarios.
+ */
 function planDeLaVersionAnterior(datos: DatosDeCicloCerrado): PlanDeHecho {
   const { diferenciaCentavos, ajustadoCentavos, absorbidoCentavos, aResultadosCentavos, deterioroCentavos } = datos;
   const montos = [diferenciaCentavos, ajustadoCentavos, absorbidoCentavos, aResultadosCentavos, deterioroCentavos];
@@ -150,8 +153,8 @@ export class ReglaDeCicloCerrado implements ReglaDeHecho {
   planear(evento: EventoParaRegla, contexto: ContextoDeReglas): PlanDeHecho {
     const datos = datosDelEvento<DatosDeCicloCerrado>(evento);
     if (evento.version > VERSION) throw new VersionNoSoportada(evento.nombre, evento.version);
-    if (evento.version < VERSION) return planDeLaVersionAnterior(datos);
     const { entradas, salidas } = datos;
+    if (evento.version < VERSION && !(entradas && salidas)) return planDeLaVersionAnterior(datos);
     if (!entradas || !salidas) throw new HechoIncompleto(evento.nombre, 'entradas');
     return planDelDesglose({ ...datos, entradas, salidas }, { evento, contexto });
   }

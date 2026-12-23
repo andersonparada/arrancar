@@ -103,5 +103,13 @@ declare module './mediador.contratos.js' {
       };
       respuesta: { repartos: RepartoDeAjusteDeCosto[] };
     };
+    /**
+     * A qué fue cada costo adicional o rebaja ya registrado, con lo que hoy dice su reparto. Solo lee: Contabilidad la usa
+     * para el cierre anterior a que la orden del ajuste lo respondiera.
+     */
+    'inventarios.repartos_de_documentos': {
+      datos: { documentoIds: string[] };
+      respuesta: { repartos: Array<RepartoDeAjusteDeCosto & { documentoId: string }> };
+    };
   }
 }
