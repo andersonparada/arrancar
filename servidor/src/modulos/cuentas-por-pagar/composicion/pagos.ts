@@ -21,10 +21,12 @@ import { RegistrarPagoConChequeDeApertura } from '../aplicacion/casos-uso/pagos/
 import { ReaplicarPago } from '../aplicacion/casos-uso/pagos/reaplicar-pago.js';
 import { SaldarDiferenciaDelPago } from '../aplicacion/casos-uso/pagos/saldar-diferencia-del-pago.js';
 import { movimientosLigadosAPagos } from '../dominio/pagos-que-ligan.js';
+import { movimientosLigadosARetiros } from '../dominio/retiros-que-ligan.js';
 import {
   decisionesQueCitan,
   movimientosDePagarQueNoSeAnulan,
   pagosDeLosMovimientos,
+  retirosDeLosMovimientos,
 } from '../infraestructura/persistencia/movimientos-ligados.consulta.js';
 import { REGLAS_PARA_ANULAR_PAGO, REGLAS_PARA_REAPLICAR_PAGO } from '../dominio/reglas-de-anulacion-de-pagos.js';
 import { PagosControlador, type CasosDeUsoDePagos } from '../http/pagos.controlador.js';
@@ -72,12 +74,14 @@ function atenderABancos(paraCambiar: DependenciasDeCambiarPagos): void {
 
 function responderMovimientosLigados(): void {
   mediador.responder('cuentas-por-pagar', 'bancos.movimientos_ligados', async ({ movimientoIds, generadosPor }) => {
-    const { cobrados, enPie } = await movimientosDePagarQueNoSeAnulan(generadosPor['cuentas-por-pagar'] ?? []);
+    const suyos = generadosPor['cuentas-por-pagar'] ?? [];
+    const { cobrados, enPie } = await movimientosDePagarQueNoSeAnulan(suyos);
     const pagos = await pagosDeLosMovimientos(movimientoIds);
     return [
       ...movimientosLigadosAPagos(pagos, await decisionesQueCitan(movimientoIds)),
       ...ligadosPorSuOrigen('cuentas-por-pagar', enPie),
-      ...ligadosPorSuOrigen('cuentas-por-pagar', cobrados, 'cobrado'),
+      ...ligadosPorSuOrigen('cuentas-por-pagar', cobrados, 'pago_cobrado'),
+      ...movimientosLigadosARetiros(await retirosDeLosMovimientos(suyos)),
     ];
   });
 }

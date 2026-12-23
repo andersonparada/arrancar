@@ -1,6 +1,8 @@
 import '../../core/contratos/bancos.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { AtenderMovimientoDeFondoPorCambiar } from '../aplicacion/casos-uso/fondos/atender-movimiento-por-cambiar.js';
+import { movimientosLigadosAFondos } from '../dominio/fondos-que-ligan.js';
+import { movimientosDeFondos } from '../infraestructura/persistencia/movimientos-ligados.consulta.js';
 import type { DependenciasDeReposiciones } from '../aplicacion/casos-uso/reposiciones/dependencias-de-reposiciones.js';
 import { AtenderMovimientoDeReposicionPorCambiar } from '../aplicacion/casos-uso/reposiciones/atender-movimiento-de-reposicion-por-cambiar.js';
 import { dependenciasDeFondos } from './fondos.js';
@@ -17,4 +19,12 @@ export function atenderAvisosDeBancos(reposiciones: DependenciasDeReposiciones):
     if (await deReposiciones.ejecutar(operador, aviso)) return;
     await deFondos.ejecutar(operador, aviso);
   });
+  responderMovimientosLigados();
+}
+
+/** Cuáles de los cheques y notas que generó Caja chica no se anulan, para que Bancos no lo ofrezca. */
+function responderMovimientosLigados(): void {
+  mediador.responder('caja-chica', 'bancos.movimientos_ligados', async ({ generadosPor }) =>
+    movimientosLigadosAFondos(await movimientosDeFondos(generadosPor['caja-chica'] ?? [])),
+  );
 }

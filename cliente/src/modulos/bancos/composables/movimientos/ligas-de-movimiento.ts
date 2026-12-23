@@ -1,5 +1,6 @@
-import type { LigaDeMovimiento, Movimiento } from '../../servicios/movimientos.api';
+import type { CasoDeOrigen, LigaDeMovimiento, Movimiento } from '../../servicios/movimientos.api';
 import { nombreDeModuloDeOrigen } from './origen-y-causa';
+import { PARA_QUE_ACTIVAR, TEXTOS_DE_ORIGEN } from './textos-de-origen';
 
 /** Lo que se sabe de la sesión para decir la salida de una liga. */
 export interface AccesoALigas {
@@ -81,18 +82,20 @@ function cierreDeLoAnulado(liga: LigaDeMovimiento, nota: NotaLigada, acceso: Acc
   return nota.puedeAnular ? `: se puede anular, pero no ${nota.esCheque ? 'blanquear' : 'eliminar'}.` : '.';
 }
 
-/** Lo ya cobrado no se anula desde su módulo: se dice cómo corregir la marca o la factura. */
-function textoDeCobrado(liga: LigaDeMovimiento, acceso: AccesoALigas): string {
-  const modulo = nombreDeModuloDeOrigen(liga.modulo);
-  const apagado = acceso.moduloActivo(liga.modulo) ? '' : ` Para «Reaplicar», pida a soporte que active ${modulo}.`;
-  return `Ya está marcado en una conciliación: su pago de ${modulo} no se anula. Si la marca es un error, desmárquelo en la conciliación; si solo se equivocó de factura, use «Reaplicar».${apagado}`;
+/** Lo generado que no se anula desde su módulo: se dice el caso y, con el módulo apagado, qué pedir. */
+function textoDeCaso(caso: CasoDeOrigen, modulo: string, activo: boolean): string | null {
+  if (activo) return TEXTOS_DE_ORIGEN[caso];
+  const paraQue = PARA_QUE_ACTIVAR[caso];
+  return paraQue ? `${TEXTOS_DE_ORIGEN[caso]} ${paraQue}, pida a soporte que active ${modulo}.` : null;
 }
 
-/** El movimiento que se anula desde el módulo que lo generó. */
+/** El movimiento que se anula desde el módulo que lo generó, o por qué ni desde allí. */
 function textoDeSuOrigen(liga: LigaDeMovimiento, { esCheque }: NotaLigada, acceso: AccesoALigas): string {
-  if (liga.situacion === 'cobrado') return textoDeCobrado(liga, acceso);
   const modulo = nombreDeModuloDeOrigen(liga.modulo);
-  if (acceso.moduloActivo(liga.modulo)) return `${fraseDeLiga(liga)}: aquí no se cambia; se anula desde ${modulo}.`;
+  const activo = acceso.moduloActivo(liga.modulo);
+  const delCaso = liga.caso ? textoDeCaso(liga.caso, modulo, activo) : null;
+  if (delCaso) return delCaso;
+  if (activo) return `${fraseDeLiga(liga)}: aquí no se cambia; se anula desde ${modulo}.`;
   const [cambiar, anular] = esCheque ? ['cambiarlo', 'anúlelo'] : ['cambiarla', 'anúlela'];
   return `${fraseDeLiga(liga)}, que hoy no está activo. Para ${cambiar}, pida a soporte que lo active. Después ${anular} desde ${modulo}.`;
 }

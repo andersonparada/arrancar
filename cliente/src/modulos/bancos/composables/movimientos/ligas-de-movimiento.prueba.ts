@@ -150,7 +150,12 @@ describe('la etiqueta, el reporte y «Sin clasificar»', () => {
 
 describe('lo que se anula desde el módulo que lo generó', () => {
   const origen = liga({ modulo: 'planilla', clase: 'origen', documentos: [] });
-  const cobrado: LigaDeMovimiento = { ...origen, modulo: 'cuentas-por-pagar', situacion: 'cobrado' };
+  const cobrado: LigaDeMovimiento = {
+    ...origen,
+    modulo: 'cuentas-por-pagar',
+    situacion: 'cobrado',
+    caso: 'pago_cobrado',
+  };
 
   it('lo dice con y sin el módulo', () => {
     expect(explicacionDeLiga(origen, SUELTA, TODO)).toBe(

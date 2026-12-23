@@ -9,6 +9,23 @@ export interface LineaDeDesglose {
   monto: string;
 }
 
+/** En qué caso está el documento que generó el movimiento (liga `origen`); el contrato está en el servidor. */
+export type CasoDeOrigen =
+  | 'pago_cobrado'
+  | 'retiro_cobrado'
+  | 'retiro_cobrado_liquidado'
+  | 'anticipo_cobrado'
+  | 'anticipo_cobrado_liquidado'
+  | 'anticipo_con_gastos'
+  | 'anticipo_liquidado'
+  | 'fondo_no_asignado'
+  | 'fondo_cerrado'
+  | 'fondo_disminucion'
+  | 'fondo_usado'
+  | 'fondo_aumento_sin_saldo'
+  | 'reposicion_cobrada'
+  | 'reposicion_sin_efectivo';
+
 /** Lo que un módulo dice de un movimiento que tiene ligado; con ello la pantalla explica por qué no se cambia. */
 export interface LigaDeMovimiento {
   modulo: string;
@@ -16,6 +33,8 @@ export interface LigaDeMovimiento {
   clase: 'pagos' | 'cobros' | 'costos' | 'origen';
   /** `cobrado` (solo en `origen`): ya está marcado en una conciliación y el módulo no lo anula. */
   situacion: 'vigente' | 'vigente_en_parte' | 'rechazada' | 'anulada' | 'cobrado';
+  /** Solo en `origen`; sin él, se anula desde el módulo. */
+  caso?: CasoDeOrigen;
   /** Con el número como se escribe en su módulo; vacío en costos, en `origen` y en lo ya anulado. */
   documentos: { id: string; numero: string }[];
 }

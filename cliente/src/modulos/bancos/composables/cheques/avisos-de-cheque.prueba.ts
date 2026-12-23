@@ -51,7 +51,9 @@ describe('avisos de un cheque ligado', () => {
   });
 
   it('lo ya cobrado no manda a anular en su módulo', () => {
-    const cobrado = cheque({ ligas: [liga({ modulo: 'cuentas-por-pagar', clase: 'origen', situacion: 'cobrado' })] });
+    const cobrado = cheque({
+      ligas: [liga({ modulo: 'cuentas-por-pagar', clase: 'origen', situacion: 'cobrado', caso: 'pago_cobrado' })],
+    });
     expect(avisosDeCheque(cobrado, acceso)).toEqual([
       'Ya está marcado en una conciliación: su pago de Cuentas por pagar no se anula. Si la marca es un error, desmárquelo en la conciliación; si solo se equivocó de factura, use «Reaplicar».',
     ]);

@@ -7775,3 +7775,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, Bancos QA-R2: hechas las pantallas.** Los cheques y las notas dicen qué módulo los tiene ligados y cómo salir, y
   Cheques caducos va sin casilla donde no se puede anular. Falta verlo en el navegador. Detalle en `docs/modulos/bancos.md`,
   «QA-R2: pantallas hechas».
+- **2026-12-23, Bancos QA-R2: Caja chica, Cuentas por liquidar y documentos ya cobrados.** Caja chica y Cuentas por liquidar
+  también dicen qué cheques y notas no se anulan y por qué; el retiro y el anticipo ya pagados por el banco tienen su propio
+  texto. Queda **CC-COB** (apertura o aumento ya pagado), antes del primer cliente. Detalle en `docs/modulos/bancos.md`.

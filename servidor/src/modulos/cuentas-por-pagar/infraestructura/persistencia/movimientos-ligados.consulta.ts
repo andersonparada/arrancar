@@ -4,6 +4,7 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { DecisionQueCita, PagoDeUnMovimiento } from '../../dominio/pagos-que-ligan.js';
 import { numeroDelPago } from '../../dominio/pagos.js';
+import type { RetiroDeUnMovimiento } from '../../dominio/retiros-que-ligan.js';
 import { chequesDeAperturaAnulados } from './cheques-de-apertura-anulados.tablas.js';
 import { pagos } from './pagos.tablas.js';
 
@@ -46,23 +47,16 @@ export async function decisionesQueCitan(movimientoIds: readonly string[]): Prom
   return filas.map(({ movimientoId, estado }) => ({ movimientoId: movimientoId!, vigente: estado === 'vigente' }));
 }
 
-/** Las mismas condiciones por las que se rechaza anular un pago (`PagoCobrado`) o un retiro (`RetiroCobrado`). */
+/** La misma condición por la que se rechaza anular un pago (`PagoCobrado`). */
 const esDeUnCobrado = sql`exists (select 1 from bancos.movimientos m
    where m.id = pedido.id and m.conciliacion_id is not null
-     and (exists (select 1 from cuentas_por_pagar.pagos p where p.movimiento_id = m.id and p.estado = 'vigente'
-                    and p.forma in ('cheque', 'nota_de_debito', 'cheque_de_apertura', 'tarjeta'))
-       or exists (select 1 from cuentas_por_pagar.retiros_de_efectivo r
-                    where r.movimiento_id = m.id and r.estado = 'abierto')))`;
+     and exists (select 1 from cuentas_por_pagar.pagos p where p.movimiento_id = m.id and p.estado = 'vigente'
+                    and p.forma in ('cheque', 'nota_de_debito', 'cheque_de_apertura', 'tarjeta')))`;
 
-/** El pago sustituto de una decisión vigente y el cheque o la nota de un retiro liquidado o con pagos vigentes. */
-const respaldaAlgoEnPie = sql`exists (select 1 from cuentas_por_pagar.cheques_de_apertura_anulados d
-          where d.movimiento_de_pago_id = pedido.id and d.estado = 'vigente')
-   or exists (select 1 from cuentas_por_pagar.retiros_de_efectivo r
-          where r.movimiento_id = pedido.id and (r.estado = 'liquidado' or (r.estado = 'abierto'
-            and exists (select 1 from cuentas_por_pagar.pagos p
-                  where p.retiro_id = r.id and p.estado = 'vigente'))))`;
+const esPagoSustituto = sql`exists (select 1 from cuentas_por_pagar.cheques_de_apertura_anulados d
+          where d.movimiento_de_pago_id = pedido.id and d.estado = 'vigente')`;
 
-/** Los movimientos que generó Cuentas por pagar y no se anulan, según por qué; cada uno sale en una sola lista. */
+/** Los movimientos de pagos que no se anulan, según por qué; cada uno sale en una sola lista. */
 export interface MovimientosQueNoSeAnulan {
   cobrados: string[];
   enPie: string[];
@@ -75,10 +69,34 @@ export async function movimientosDePagarQueNoSeAnulan(
   const { rows } = await transaccionEnCurso().execute<{ id: string; cobrado: boolean }>(
     sql`select pedido.id::text as id, ${esDeUnCobrado} as cobrado
           from unnest(${sql.param([...movimientoIds])}::uuid[]) as pedido(id)
-         where ${esDeUnCobrado} or ${respaldaAlgoEnPie}`,
+         where ${esDeUnCobrado} or ${esPagoSustituto}`,
   );
   return {
     cobrados: rows.filter(({ cobrado }) => cobrado).map((fila) => fila.id),
     enPie: rows.filter(({ cobrado }) => !cobrado).map((fila) => fila.id),
   };
 }
+
+/** Los retiros cuyo cheque o nota es alguno de esos movimientos (el depósito del sobrante no: anularlo los reabre). */
+export async function retirosDeLosMovimientos(movimientoIds: readonly string[]): Promise<RetiroDeUnMovimiento[]> {
+  if (movimientoIds.length === 0) return [];
+  const { rows } = await transaccionEnCurso().execute<FilaDeRetiro>(
+    sql`select r.movimiento_id::text as "movimientoId", r.estado, r.numero, r.anio_de_numero as "anioDeNumero",
+               m.conciliacion_id is not null as conciliado,
+               array(select p.numero::text from cuentas_por_pagar.pagos p
+                      where p.retiro_id = r.id and p.estado = 'vigente') as "pagosVigentes"
+          from cuentas_por_pagar.retiros_de_efectivo r
+          join bancos.movimientos m on m.id = r.movimiento_id
+         where r.movimiento_id = any(${sql.param([...movimientoIds])}::uuid[])`,
+  );
+  return rows.map(({ movimientoId, conciliado, pagosVigentes, ...retiro }) => ({
+    movimientoId,
+    conciliado,
+    pagosVigentes,
+    retiro,
+  }));
+}
+
+type FilaDeRetiro = Record<string, unknown> &
+  Pick<RetiroDeUnMovimiento, 'movimientoId' | 'conciliado' | 'pagosVigentes'> &
+  RetiroDeUnMovimiento['retiro'];

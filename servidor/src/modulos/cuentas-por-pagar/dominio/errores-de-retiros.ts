@@ -70,8 +70,12 @@ export class RetiroLiquidado extends ReglaDeNegocioInfringida {
 export class RetiroCobrado extends ReglaDeNegocioInfringida {
   readonly codigo = 'retiro_cobrado';
 
-  constructor(numero: string) {
-    super(`El banco ya pagó el cheque del retiro ${numero}: deposite el efectivo y liquide el retiro.`);
+  constructor(numero: string, liquidado = false) {
+    super(
+      liquidado
+        ? `El banco ya pagó el cheque del retiro ${numero} y ya está liquidado: no se anula. Si la liquidación tiene un error, reabra el retiro.`
+        : `El banco ya pagó el cheque del retiro ${numero}: no se anula. Deposite el efectivo que sobre y liquide el retiro.`,
+    );
   }
 }
 

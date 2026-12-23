@@ -118,6 +118,8 @@ describe('anular un anticipo', () => {
     [{ estado: 'liquidado' as const }, libre, 'ya se liquidó'],
     [{}, { gastosVigentes: 2, conciliado: false }, 'tiene gastos'],
     [{}, { gastosVigentes: 0, conciliado: true }, 'ya pagó el cheque'],
+    [{}, { gastosVigentes: 2, conciliado: true }, 'liquídelo'],
+    [{ estado: 'liquidado' as const }, { gastosVigentes: 2, conciliado: true }, 'reabra el anticipo'],
   ])('se rechaza %#', (cambios, revision, mensaje) => {
     expect(() => exigirAnticipoAnulable(anticipo(cambios), revision)).toThrow(mensaje);
   });
