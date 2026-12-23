@@ -48,6 +48,7 @@ export const ETIQUETAS_DE_PLANILLA: EtiquetasDeConfiguracion = {
   'planilla.retiros.separacion_de_funciones': { avisar: 'Avisar y dejar seguir', bloquear: 'Bloquear' },
   'planilla.isr.mes_de_retencion': { devengo: 'Mes de devengo', pago: 'Mes de pago' },
   'planilla.isr.pago_antes_del_cierre': { avisar: 'Avisar y dejar seguir', bloquear: 'Bloquear' },
+  'planilla.declaraciones.con_alcance_parcial': { ocultar: 'Ocultar las cifras', permitir: 'Permitir' },
   'planilla.recibos_pdf.copias': { '1': '1 hoja (original)', '2': '2 hojas (original y copia)' },
   'planilla.carga_inicial.montos_en_revision': {
     ninguno: 'Ninguno, solo cantidades',

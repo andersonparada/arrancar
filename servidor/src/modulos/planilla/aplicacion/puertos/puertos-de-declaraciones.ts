@@ -62,6 +62,9 @@ export type MesDeRetencionDelIsr = 'devengo' | 'pago';
 /** Qué hace el pago del ISR retenido de un mes que todavía no termina. */
 export type PagoDelIsrAntesDelCierre = 'bloquear' | 'avisar';
 
+/** Qué pasa con quien no ve la empresa entera (`planilla.declaraciones.con_alcance_parcial`). */
+export type DeclaracionesConAlcanceParcial = 'ocultar' | 'permitir';
+
 /** Lo que los casos de uso preguntan de las planillas de la empresa entera, sin limitar por alcance. */
 export interface ConsultasDeDeclaraciones {
   /** Lo que suman los recibos que cotizan de las planillas aprobadas del mes (`planilla.resumen_para_declarar`). */
@@ -71,6 +74,8 @@ export interface ConsultasDeDeclaraciones {
   /** Los recibos aprobados con ISR, devengados hasta ese mes, que no tienen pago vigente (`planilla.recibos_con_isr_sin_pagar`). */
   recibosConIsrSinPagar(mes: string): Promise<number>;
   listar(filtro: { estado?: EstadoDeDeclaracion }): Promise<DeclaracionDeIgss[]>;
+  /** Si el usuario tiene alcance total de localidades y de grupos de pago. */
+  veLaEmpresaEntera(): Promise<boolean>;
 }
 
 /** Lo que las declaraciones leen de la configuración. */
@@ -83,4 +88,6 @@ export interface PoliticasDeDeclaraciones {
   mesDeRetencionDelIsr(operador: Operador): Promise<MesDeRetencionDelIsr>;
   /** Si pagar el ISR de un mes no cerrado se bloquea o solo se avisa (`planilla.isr.pago_antes_del_cierre`). */
   pagoDelIsrAntesDelCierre(operador: Operador): Promise<PagoDelIsrAntesDelCierre>;
+  /** Si a quien ve solo una parte se le ocultan las cifras o se le permite verlas y actuar. */
+  conAlcanceParcial(operador: Operador): Promise<DeclaracionesConAlcanceParcial>;
 }

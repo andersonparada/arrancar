@@ -10,11 +10,8 @@ import type { DeclaracionDeIgss } from '../../../dominio/declaraciones/datos-de-
 import type { DeclaracionDto } from '../../dto/declaracion.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import { exigirMontosParaPagar } from '../pagos/dependencias-de-pagos.js';
-import {
-  declaracionParaModificar,
-  RECURSO_DE_DECLARACIONES,
-  type DependenciasDeDeclaraciones,
-} from './dependencias-de-declaraciones.js';
+import { RECURSO_DE_DECLARACIONES, type DependenciasDeDeclaraciones } from './dependencias-de-declaraciones.js';
+import { declaracionParaActuar } from './alcance-de-declaraciones.js';
 import { fichaDeLaDeclaracion, fichaDeLaDeclaracionPorId } from './ficha-de-la-declaracion.js';
 
 export interface SolicitudDePresentacion {
@@ -45,9 +42,9 @@ export class MarcarPresentada {
     exigirMontosParaPagar(datos.vista);
     const { solicitud, vista } = datos;
     const numero = exigirNumeroDePlanillaIgss(solicitud.numeroDePlanillaIgss);
-    const { unidadDeTrabajo, declaraciones } = this.dependencias;
+    const { unidadDeTrabajo } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const declaracion = await declaracionParaModificar(declaraciones, datos.declaracionId);
+      const declaracion = await declaracionParaActuar(this.dependencias, operador, datos.declaracionId);
       const fecha = await this.exigirPresentable(operador, declaracion, solicitud.fecha);
       await this.presentar({ declaracion, solicitud, fecha, numero, vista });
       return fichaDeLaDeclaracionPorId(this.dependencias, declaracion.id, { vista });

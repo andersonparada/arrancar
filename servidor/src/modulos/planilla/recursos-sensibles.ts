@@ -15,8 +15,9 @@ export const RECURSOS_SENSIBLES_DE_PLANILLA: readonly DefinicionRecursoSensible[
   { recurso: 'planilla.retiros', permisoParaVer: 'planilla.montos.ver' },
   // Un embargo revela litigios de la persona: su rastro solo lo ve quien ve embargos (P-14).
   { recurso: 'planilla.descuentos', permisoParaVer: 'planilla.embargos.ver' },
-  { recurso: 'planilla.declaraciones', permisoParaVer: 'planilla.montos.ver' },
-  { recurso: 'planilla.isr-retenido', permisoParaVer: 'planilla.montos.ver' },
+  // Cifras de toda la empresa: además del permiso, el alcance de la declaración (PL-10d).
+  { recurso: 'planilla.declaraciones', permisoParaVer: 'planilla.montos.ver', exigeVerTodo: true },
+  { recurso: 'planilla.isr-retenido', permisoParaVer: 'planilla.montos.ver', exigeVerTodo: true },
   { recurso: 'planilla.saldos-iniciales', permisoParaVer: 'planilla.montos.ver' },
   // Dato de salud (PL-EL): sin el permiso no se ve ni el contenido, ni el motivo, ni que existan entradas.
   {

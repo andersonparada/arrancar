@@ -8,6 +8,7 @@ import { proyectarPagoDeIsr, type PagoDeIsrDto } from '../../dto/declaracion.dto
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import { exigirMontosParaPagar, fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
 import { RECURSO_DE_ISR, type DependenciasDeDeclaraciones } from './dependencias-de-declaraciones.js';
+import { exigirAlcanceDeDeclaracion } from './alcance-de-declaraciones.js';
 import { datosDelEventoDeIsr } from './isr-retenido.js';
 
 /**
@@ -29,6 +30,7 @@ export class AnularPagoDeIsr {
     const motivo = exigirMotivoDePago(datos.solicitud.motivo);
     const { unidadDeTrabajo, pagosDeIsr } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      await exigirAlcanceDeDeclaracion(this.dependencias, operador);
       const pago = await pagosDeIsr.bloquear(datos.pagoId);
       if (!pago) throw new RecursoNoEncontrado('El pago del ISR retenido');
       if (pago.estado === 'anulado') throw new PagoDeIsrYaAnulado();

@@ -1,5 +1,10 @@
 import { textoDelAvisoDePago } from '../pagos/textos-de-pagos';
-import type { AvisoDeDeclaracion, EstadoDeDeclaracion, EstadoDelPagoDeIsr } from '../../servicios/declaraciones.tipos';
+import type {
+  AvisoDeDeclaracion,
+  EstadoDeDeclaracion,
+  EstadoDelPagoDeIsr,
+  IsrDelMes,
+} from '../../servicios/declaraciones.tipos';
 import { nombreDelMes } from './mes-de-declaracion';
 
 type Tono = 'campo' | 'trigo' | 'tierra' | 'rojo';
@@ -25,14 +30,32 @@ export const NOMBRES_DE_ESTADO_DE_PAGO_DE_ISR: Record<EstadoDelPagoDeIsr, string
 
 export const TONOS_DE_ESTADO_DE_PAGO_DE_ISR: Record<EstadoDelPagoDeIsr, Tono> = { vigente: 'campo', anulado: 'rojo' };
 
+/** El aviso que explica por qué no se ven las cifras; se muestra como nota, no como algo por revisar. */
+export const CODIGO_DE_ALCANCE_PARCIAL = 'declaraciones_con_alcance_parcial';
+
+/** La insignia del ISR de un mes: sin las cifras no se sabe si hubo retención, solo si hay un pago. */
+export function estadoDelIsr(isr: Pick<IsrDelMes, 'retenido' | 'pago' | 'cifrasOcultas'>): {
+  texto: string;
+  tono: Tono;
+} {
+  if (isr.pago) return { texto: 'Pagado a la SAT', tono: 'campo' };
+  if (isr.cifrasOcultas) return { texto: 'Sin pago registrado', tono: 'tierra' };
+  const sinRetencion = isr.retenido !== null && Number(isr.retenido) <= 0;
+  return sinRetencion ? { texto: 'Sin retención', tono: 'tierra' } : { texto: 'Por pagar', tono: 'trigo' };
+}
+
 const plural = (n: string, uno: string, varios: string): string => (n === '1' ? uno : varios);
 
 /** Cómo se dice cada aviso; `detalle` es el mes o la cantidad que manda el servidor. */
 const TEXTOS: Record<string, (detalle: string) => string> = {
   afiliacion_sin_numero: (d) =>
-    `${d} ${plural(d, 'persona declarada no tiene', 'personas declaradas no tienen')} número de afiliación al IGSS. Anótelo en su ficha antes de presentar.`,
+    d === ''
+      ? 'Hay personas declaradas sin número de afiliación al IGSS. Anótelo en sus fichas antes de que se presente.'
+      : `${d} ${plural(d, 'persona declarada no tiene', 'personas declaradas no tienen')} número de afiliación al IGSS. Anótelo en su ficha antes de presentar.`,
   planillas_sin_aprobar: (d) =>
-    `${d} ${plural(d, 'planilla de este mes sigue', 'planillas de este mes siguen')} sin aprobar y no ${plural(d, 'suma', 'suman')} en estas cifras. Apruébela antes de presentar o irá en el mes siguiente.`,
+    d === ''
+      ? 'Hay planillas de este mes sin aprobar, que no suman en las cifras. Si se aprueban después de presentar, irán en el mes siguiente.'
+      : `${d} ${plural(d, 'planilla de este mes sigue', 'planillas de este mes siguen')} sin aprobar y no ${plural(d, 'suma', 'suman')} en estas cifras. Apruébela antes de presentar o irá en el mes siguiente.`,
   declaracion_igss_pendiente: (d) =>
     `La declaración del IGSS de ${nombreDelMes(d)} sigue sin pagarse. El plazo legal vence el día 20.`,
   isr_retenido_pendiente: (d) =>
@@ -42,7 +65,11 @@ const TEXTOS: Record<string, (detalle: string) => string> = {
 };
 
 /** Los avisos cuyo detalle ya es una frase completa del servidor. */
-const CODIGOS_CON_FRASE = new Set(['isr_con_recibos_sin_pagar', 'isr_pagado_antes_del_cierre']);
+const CODIGOS_CON_FRASE = new Set([
+  'isr_con_recibos_sin_pagar',
+  'isr_pagado_antes_del_cierre',
+  CODIGO_DE_ALCANCE_PARCIAL,
+]);
 
 /** El texto de un aviso; los de Bancos usan el de los pagos y un código desconocido muestra lo que mandó el servidor. */
 export function textoDelAvisoDeDeclaracion(aviso: AvisoDeDeclaracion): string {

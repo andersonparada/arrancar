@@ -15,6 +15,7 @@ import type { ResumenDelMes } from '../../../dominio/declaraciones/datos-de-decl
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import { exigirMontosParaPagar } from '../pagos/dependencias-de-pagos.js';
 import { RECURSO_DE_DECLARACIONES, type DependenciasDeDeclaraciones } from './dependencias-de-declaraciones.js';
+import { exigirAlcanceDeDeclaracion } from './alcance-de-declaraciones.js';
 import { fichaDeLaDeclaracion } from './ficha-de-la-declaracion.js';
 
 /**
@@ -37,6 +38,7 @@ export class PrepararDeclaracion {
     const mes = exigirMesDeDeclaracion(datos.mes);
     const { unidadDeTrabajo, reloj, declaraciones, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      await exigirAlcanceDeDeclaracion(this.dependencias, operador);
       const hoy = await reloj.hoy(operador);
       exigirMesYaEmpezado(mes, hoy);
       if (mesCerrado(mes, hoy) && (await declaraciones.delMes(mes))) throw new DeclaracionYaExiste();
