@@ -7706,3 +7706,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y los activos de Activos fijos (migración `0027`), sin tablas nuevas, que valen con Contabilidad apagada. Además, al rearmar la
   apertura se anula la reversa de una puesta en uso registrada tarde, que hoy descuadra. Falta la validación de
   `contador-guatemala`. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-c: diseño de datos (2026-12-22)».
+- **2026-12-22, CT-ORI-f (la carga inicial, los costos anulados y los módulos apagados frente a la apertura): diseño de datos.** Un disparador
+  diferido de Contabilidad (`0028`) impide reabrir la carga inicial con la apertura armada y el módulo apagado; no se elimina un activo si un costo
+  suyo se anuló en otra fecha; y la apertura no se cancela con un módulo apagado que tiene saldos en ella. Además, avisos cuando falta armarla.
+  Sin tablas nuevas ni pantallas. Quedan P-5 a P-8 para el representante (P-5 a P-7 las ve antes `contador-guatemala`); ninguna frena el paso.
+  Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-f: diseño de datos (2026-12-22)».
