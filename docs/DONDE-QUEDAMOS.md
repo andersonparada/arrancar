@@ -104,18 +104,21 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   a la primera (6 workers): servidor 2372 archivos / 20019 pruebas, cliente 833 / 5983, generador 6 / 55.
 - **También en `main`: VCJ-4i, CXC-3b, CT-INV-b, CT-ORI-c y CT-ORI-e** (Ventas y cobros `0013`, Contabilidad `0025` a `0027`, Inventarios
   `0032` a `0034`, Activos fijos `0016`). Suite s39: en verde a la primera (56 min con 6 workers y los agentes trabajando): servidor 2416 archivos / 20263 pruebas, cliente 839 / 6025, generador 6 / 55. Quedan 3 pruebas `it.fails` (errores conocidos de antes) y 2 saltadas a propósito.
-- **En marcha (2026-12-22, noche): tres tandas a la vez**, copias en `herramientas/`:
+- **En marcha (2026-12-22, noche): cuatro tandas a la vez**, copias en `herramientas/`:
   - `arrancar-tanda-2026-12-22k.js` (flujo `wf_00747ea5-627`, base `bfd71d09`): VCJ-8, CXC-4, CT-ORI-d y luego CXC-6. PL-8g agotó ahí sus
     tres rondas de corrección y pasó a la 22l.
   - `arrancar-tanda-2026-12-22l.js` (flujo `wf_91a848cf-77d`, base `b739265d`, estado en `estado-2026-12-22l.json`): PL-8g (cuarta ronda) y
     luego PL-10d; CT-ORI-f, CT-ORI-ec y CT-INV-bc; CXC-5 y luego CXC-8; VCJ-6 y luego VCJ-7; CU-CT-c; CU-5de, luego CU-7h y luego CU-AR.
   - `arrancar-tanda-2026-12-22m.js` (flujo `wf_4416cf58-c62`, base `87ec78fb`): QA-R, un paso corto que corrige los tres errores conocidos de las
     pruebas `it.fails` (acciones de una nota ligada a pagos, compra mayor que la venta en el tipo de cambio manual y origen de los cheques caducos).
+  - `arrancar-tanda-2026-12-22n.js` (flujo `wf_23a8cea0-0b0`, base `90adc5a2`, que es la rama `integracion` con CXC-4 y CT-ORI-ec ya unidos): VCJ-4j, CXC-7,
+    CXC-1s y PL-CU, cada uno con sus pantallas.
+  - **Uniéndose en `integracion`** (falta la suite s40): CXC-4 (sus migraciones pasaron a `0014`–`0016`) y CT-ORI-ec; siguen CT-INV-bc, QA-R, CT-ORI-d y VCJ-8.
   - **Para retomar si se corta:** ver con `herramientas/avance.py <flujo>` en qué quedó cada paso, guardar lo de sus worktrees y escribir una tanda
     de continuación (`resumeFromRunId` repite pasos terminados).
-- **Después:** VCJ-9, VCJ-11, VCJ-12 y siguientes, CXC-7, CT-INV-c, PL-8b, las filas PL-8f-*, PL-FTa, PL-0c, CU-9c y las pruebas en el navegador
+- **Después:** CXC-3b-R (tras VCJ-8), VCJ-9, VCJ-11 a VCJ-15, CT-INV-c, PL-8b, las filas PL-8f-*, PL-FTa, PL-0c con PL-JC, PL-11 y PL-GA, CU-9c y las pruebas en el navegador
   (CU-QA, CT-QA, PL-QA, VC-QA y VCJ-QA).
-- **Obligatorio antes del primer cliente:** CT-ORI-d, CT-ORI-f, CT-ORI-ec, PL-8g (parte A), PL-8b, PL-8f-B y PL-10d; con Cultivos, Inventarios y Contabilidad, también CU-CT-c.
+- **Obligatorio antes del primer cliente:** VCJ-4j, CT-ORI-d, CT-ORI-f, CT-ORI-ec, PL-8g (parte A), PL-8b, PL-8f-B y PL-10d; con Cultivos, Inventarios y Contabilidad, también CU-CT-c.
 - **Avance al 2026-12-22, 21:00: unos 413 de 516 pasos (80 %).** Lo que más falta: Ventas y cobros.
 - La memoria es común con Ubuntu-24.04 (web-laravel), que se cerró el 2026-12-22 a las 14:39 por falta de memoria. WSL tiene ahora 22 GB; `suite.sh`
   usa 4 workers por omisión y exige 8 GB disponibles; con los agentes trabajando, 6 han ido bien (`TRABAJADORES=6`).
