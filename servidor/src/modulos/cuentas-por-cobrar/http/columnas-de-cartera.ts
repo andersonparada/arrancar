@@ -1,6 +1,5 @@
 import type { Columna } from '../../core/intercambio/aplicacion/columnas.js';
-import type { Excluido, FiltroDeClase } from '../dominio/reportes-de-cartera/cartera-al-corte.js';
-import type { EnQuetzales } from '../aplicacion/dto/en-quetzales.js';
+import type { FiltroDeClase } from '../dominio/reportes-de-cartera/cartera-al-corte.js';
 
 /** Constructores de las columnas de los reportes: nada se importa, así que ninguna es obligatoria. */
 const columna =
@@ -22,11 +21,39 @@ export const conClase = (fila: { clase: FiltroDeClase }): object => ({
   clase: NOMBRE_DE_CLASE[fila.clase],
 });
 
-/** Todo total filtrado imprime lo excluido (S-12). */
-export function notasDelCorte(corte: string, excluido: EnQuetzales<Excluido>): string[] {
-  const notas = [`Saldos al ${corte}.`];
-  if (excluido.porCobrar !== '0.00' || excluido.aFavor !== '0.00') {
-    notas.push(`Fuera del filtro de clase: Q ${excluido.porCobrar} por cobrar y Q ${excluido.aFavor} a favor.`);
-  }
-  return notas;
+/** Las notas del Excel: el corte o período, los filtros, lo que dejan fuera (S-12) y las notas del reporte. */
+export function notasDelReporte(
+  lapso: string,
+  { filtros, notas }: { filtros: string; notas: string[] },
+  fuera: string | null,
+): string[] {
+  return [lapso, `${filtros}.`, ...(fuera === null ? [] : [`Fuera de los filtros: ${fuera}.`]), ...notas];
+}
+
+export function avisoDeCobradoDeMas({ documentos, monto }: { documentos: number; monto: string }): string[] {
+  if (documentos === 0) return [];
+  return [
+    `A esta fecha hay ${documentos} documentos cobrados de más por Q ${monto}. Pasa cuando un cobro se anuló después y se registró otro con fecha anterior. Revise sus cobros; no es dinero por devolver.`,
+  ];
+}
+
+const DOCUMENTOS: Record<string, string> = { factura: 'la factura', comprobante_interno: 'el comprobante' };
+
+/** «Al {corte}, la factura A-1 aparece cobrada de más…», con los recibos anulados que lo explican. */
+export function detalleDeCobradoDeMas(
+  corte: string,
+  detalle: {
+    tipo: string;
+    documento: string;
+    monto: string;
+    cobrosAnulados: { numero: string; fechaDeBaja: string }[];
+  }[],
+): string[] {
+  return detalle.map(({ tipo, documento, monto, cobrosAnulados }) => {
+    const causa = cobrosAnulados
+      .map(({ numero, fechaDeBaja }) => `el recibo ${numero}, anulado el ${fechaDeBaja}`)
+      .join(' y ');
+    const porque = causa ? `: cuenta ${causa}, y el que lo reemplazó` : '';
+    return `Al ${corte}, ${DOCUMENTOS[tipo] ?? 'el documento'} ${documento} aparece con un cobro de más de Q ${monto}${porque}.`;
+  });
 }

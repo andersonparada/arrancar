@@ -19,6 +19,7 @@ export const cargo = (cambios: Partial<DocumentoAlCorte> = {}): DocumentoAlCorte
   contrasenaDelCliente: null,
   fechaDeContrasena: null,
   fechaProbableDePago: null,
+  cobrosDadosDeBajaDespues: [],
   ...cambios,
 });
 

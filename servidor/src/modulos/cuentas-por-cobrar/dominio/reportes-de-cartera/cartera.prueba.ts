@@ -3,7 +3,8 @@ import { armarAntiguedad, titulosDeTramos, tramoDe } from './antiguedad.js';
 import { filtrarPorClase } from './cartera-al-corte.js';
 import { podriaEstarPrescrita } from './prescripcion.js';
 import { cargo, recibo } from './reportes-de-cartera.soporte.js';
-import { armarPorVencer, armarSaldosAFavor, armarSaldosPorCliente } from './saldos.js';
+import { armarSaldosAFavor } from './saldos-a-favor.js';
+import { armarPorVencer, armarSaldosPorCliente } from './saldos.js';
 
 const opciones = { corte: '2026-03-31', tramos: [60, 30], por: 'vencimiento' as const, aniosDeAviso: 2 };
 
@@ -15,7 +16,7 @@ describe('antigüedad de saldos', () => {
       '31 a 60 días',
       'Más de 60 días',
     ]);
-    expect(titulosDeTramos([30], 'emision')).toEqual(['0 a 30 días', 'Más de 30 días']);
+    expect(titulosDeTramos([30], 'emision')).toEqual(['0 a 30 días de emitido', 'Más de 30 días de emitido']);
   });
 
   it('pone cada cargo en su tramo; el día del vencimiento todavía no está vencido', () => {
@@ -54,7 +55,7 @@ describe('filtro de clase y saldos', () => {
 
   it('dice cuánto quedó fuera', () => {
     expect(filtrarPorClase(cartera, 'formal').excluido).toEqual({ porCobrarCentavos: 500, aFavorCentavos: 2500 });
-    expect(filtrarPorClase(cartera, 'todas').excluido).toEqual({ porCobrarCentavos: 0, aFavorCentavos: 0 });
+    expect(filtrarPorClase(cartera, 'todas').excluido).toBeNull();
   });
 
   it('separa deudores de acreedores y señala los saldos iniciales', () => {
@@ -87,5 +88,39 @@ describe('filtro de clase y saldos', () => {
     const reporte = armarPorVencer({ documentos, recibos: [] }, { corte: '2026-03-31', dias: 15 });
     expect(reporte.documentos.map((d) => d.diasParaVencer)).toEqual([10]);
     expect(reporte.hasta).toBe('2026-04-15');
+  });
+});
+
+describe('saldos negativos a una fecha de corte', () => {
+  const anulados = [{ numero: '12', fechaDeBaja: '2026-04-03' }];
+  const cartera = {
+    documentos: [cargo({ saldoCentavos: -10000, esSaldoInicial: true, cobrosDadosDeBajaDespues: anulados })],
+    recibos: [recibo({ saldoCentavos: -100 })],
+  };
+  const corte = '2026-03-31';
+
+  it('el documento cobrado de más va a favor y no resta en lo por cobrar, los tramos ni lo vencido', () => {
+    const conDeuda = { ...cartera, documentos: [...cartera.documentos, cargo()] };
+    const saldos = armarSaldosPorCliente(conDeuda, corte);
+    expect(saldos.totales).toMatchObject({
+      porCobrarCentavos: 10000,
+      vencidoCentavos: 10000,
+      aFavorCentavos: 9900,
+      deSaldosInicialesCentavos: 0,
+    });
+    const antiguedad = armarAntiguedad(conDeuda, opciones);
+    expect(antiguedad.totales).toMatchObject({ totalCentavos: 10000, aFavorCentavos: 9900 });
+    expect(antiguedad.cobradoDeMas).toEqual({ documentos: 1, montoCentavos: 10000 });
+    expect(armarPorVencer(cartera, { corte: '2026-01-01', dias: 60 }).documentos).toEqual([]);
+  });
+
+  it('en saldos a favor lleva su origen, lo negativo de un recibo se marca y el detalle nombra lo anulado', () => {
+    const reporte = armarSaldosAFavor(cartera, corte);
+    expect(reporte.filas.map((f) => [f.origen, f.montoCentavos, f.porRevisar])).toEqual([
+      ['cobrado_de_mas', 10000, false],
+      ['pago_de_mas', -100, true],
+    ]);
+    expect(reporte.totales.totalCentavos).toBe(9900);
+    expect(reporte.detalleDeMas).toEqual([expect.objectContaining({ documento: 'A-1', cobrosAnulados: anulados })]);
   });
 });

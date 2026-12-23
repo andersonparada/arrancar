@@ -1,7 +1,7 @@
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { exigirLineasValidas, motivoValido } from '../../../dominio/aplicacion-de-abono.js';
+import { exigirDineroYaLibre, exigirLineasValidas, motivoValido } from '../../../dominio/aplicacion-de-abono.js';
 import { CargoYaAplicadoPorEsteCobro } from '../../../dominio/errores-de-saldos.js';
 import { SaldoAFavorAplicado } from '../../../dominio/eventos-de-saldo.js';
 import {
@@ -77,6 +77,7 @@ export class CruzarSaldo extends CasoDeUsoConFuncion<PeticionDeCruce, CobroConDe
     const hoy = await reloj.hoy(operador);
     const fecha = pedido.fecha ?? hoy;
     exigirFechaDeSaldo(fecha, hoy, [cobro.fecha, documento.fechaEmision]);
+    exigirDineroYaLibre(fecha, await this.dependencias.liberaciones.ultima([{ cobroId: cobro.id, abonoId: null }]));
     return { cobro, documentoId: documento.documentoId, montoCentavos: lineas[0]!.montoCentavos, fecha, motivo };
   }
 

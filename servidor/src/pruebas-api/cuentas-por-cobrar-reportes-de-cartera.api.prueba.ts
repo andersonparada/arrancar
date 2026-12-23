@@ -81,7 +81,12 @@ describe('reportes de cartera', () => {
     const cobros = await ver('cobros-realizados');
     expect(cobros.totales).toMatchObject({ cobrado: '600.00', aplicadoFormal: '500.00', saldoAFavorFormal: '100.00' });
     expect(cobros.cobros[0]).toMatchObject({ cuentaBancaria: 'Cuenta de cobros', forma: 'deposito' });
-    expect((await ver(`cobros-realizados?medio=efectivo`)).cobros).toEqual([]);
+    const enEfectivo = await ver(`cobros-realizados?medio=efectivo`);
+    expect(enEfectivo).toMatchObject({ cobros: [], excluido: '600.00' });
+    expect(enEfectivo.filtros).toContain('Medio: efectivo · Cuenta: todas');
+    const porCuenta = await ver(`cobros-realizados?cuentaBancariaId=${e.cuentaBancariaId}`);
+    expect(porCuenta).toMatchObject({ excluido: '0.00' });
+    expect(porCuenta.filtros).toContain('Cuenta: Cuenta de cobros');
     expect((await ver('saldos-a-favor')).filas).toEqual([
       expect.objectContaining({ origen: 'pago_de_mas', monto: '100.00', dias: 0 }),
     ]);

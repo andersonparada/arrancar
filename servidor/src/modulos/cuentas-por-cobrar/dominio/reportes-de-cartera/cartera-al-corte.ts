@@ -12,7 +12,16 @@ export interface ClienteDeCartera {
   nit: string | null;
 }
 
-/** Un documento con saldo al corte: un cargo (lo que falta cobrar) o una nota sin aplicar (lo que queda libre). */
+/** Un recibo que contaba al corte y se anuló o rechazó después. */
+export interface CobroDadoDeBaja {
+  numero: string;
+  fechaDeBaja: string;
+}
+
+/**
+ * Un documento con saldo al corte: un cargo (lo que falta cobrar) o una nota sin aplicar (lo que queda libre). Un saldo
+ * negativo nunca se oculta: el cargo quedó cobrado de más a esa fecha.
+ */
 export interface DocumentoAlCorte extends ClienteDeCartera {
   id: string;
   lado: 'cargo' | 'abono';
@@ -29,6 +38,8 @@ export interface DocumentoAlCorte extends ClienteDeCartera {
   contrasenaDelCliente: string | null;
   fechaDeContrasena: string | null;
   fechaProbableDePago: string | null;
+  /** Solo en un cargo cobrado de más: los recibos que cuentan al corte y se dieron de baja después. */
+  cobrosDadosDeBajaDespues: CobroDadoDeBaja[];
 }
 
 /** Un recibo con dinero del cliente sin aplicar ni devolver al corte. */
@@ -58,21 +69,39 @@ export const sumar = <T>(filas: readonly T[], monto: (fila: T) => number): numbe
 export const esDeLaClase = (filtro: FiltroDeClase, clase: ClaseDeCartera): boolean =>
   filtro === 'todas' || filtro === clase;
 
-export const saldoPorCobrar = ({ documentos }: CarteraAlCorte): number =>
-  sumar(documentos, ({ lado, saldoCentavos }) => (lado === 'cargo' ? saldoCentavos : 0));
+/** Un cargo que todavía debe: los tramos, lo vencido y lo por vencer solo cuentan estos. */
+export const esCargoPorCobrar = ({ lado, saldoCentavos }: DocumentoAlCorte): boolean =>
+  lado === 'cargo' && saldoCentavos > 0;
 
+export const esCargoCobradoDeMas = ({ lado, saldoCentavos }: DocumentoAlCorte): boolean =>
+  lado === 'cargo' && saldoCentavos < 0;
+
+export const saldoPorCobrar = ({ documentos }: CarteraAlCorte): number =>
+  sumar(documentos.filter(esCargoPorCobrar), ({ saldoCentavos }) => saldoCentavos);
+
+/** Lo de las notas y los recibos, con su signo, más lo cobrado de más de los cargos: no se compensa con lo por cobrar. */
 export const saldoAFavor = ({ documentos, recibos }: CarteraAlCorte): number =>
   sumar(documentos, ({ lado, saldoCentavos }) => (lado === 'abono' ? saldoCentavos : 0)) +
+  sumar(documentos.filter(esCargoCobradoDeMas), ({ saldoCentavos }) => -saldoCentavos) +
   sumar(recibos, ({ saldoCentavos }) => saldoCentavos);
 
-/** La cartera de la clase pedida y cuánto quedó fuera. */
+/** Cuántos documentos están cobrados de más y por cuánto: se avisa en los reportes al corte. */
+export function cobradoDeMas({ documentos }: CarteraAlCorte) {
+  const deMas = documentos.filter(esCargoCobradoDeMas);
+  return { documentos: deMas.length, montoCentavos: sumar(deMas, ({ saldoCentavos }) => -saldoCentavos) };
+}
+
+/** La cartera de la clase pedida y cuánto quedó fuera; sin filtro, nada se excluye. */
 export function filtrarPorClase(cartera: CarteraAlCorte, filtro: FiltroDeClase) {
   const dentro = <T extends { clase: ClaseDeCartera }>(filas: T[]) => filas.filter((f) => esDeLaClase(filtro, f.clase));
   const fuera = <T extends { clase: ClaseDeCartera }>(filas: T[]) => filas.filter((f) => !esDeLaClase(filtro, f.clase));
   const resto = { documentos: fuera(cartera.documentos), recibos: fuera(cartera.recibos) };
+  const excluido: Excluido | null =
+    filtro === 'todas' ? null : { porCobrarCentavos: saldoPorCobrar(resto), aFavorCentavos: saldoAFavor(resto) };
   return {
     cartera: { documentos: dentro(cartera.documentos), recibos: dentro(cartera.recibos) },
-    excluido: { porCobrarCentavos: saldoPorCobrar(resto), aFavorCentavos: saldoAFavor(resto) } satisfies Excluido,
+    resto,
+    excluido,
   };
 }
 

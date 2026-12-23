@@ -4,12 +4,32 @@ import type {
   SaldosAFavorDto,
   SaldosPorClienteDto,
 } from '../aplicacion/dto/reportes-de-cartera.dto.js';
-import { columnasDelCliente, conClase, dinero, entero, fecha, notasDelCorte, texto } from './columnas-de-cartera.js';
+import {
+  avisoDeCobradoDeMas,
+  columnasDelCliente,
+  conClase,
+  detalleDeCobradoDeMas,
+  dinero,
+  entero,
+  fecha,
+  notasDelReporte,
+  texto,
+} from './columnas-de-cartera.js';
 import type { HojaDeReporte } from './excel-de-reporte-de-cartera.js';
 
 /** Antigüedad: una columna por tramo, según la configuración de la empresa. */
+type Corte = { corte: string; filtros: string; notas: string[] };
+
+function notasDelCorte(reporte: Corte, excluido: { porCobrar?: string; aFavor?: string } | null): string[] {
+  const partes = [
+    excluido?.porCobrar === undefined ? null : `Q ${excluido.porCobrar} por cobrar`,
+    excluido?.aFavor === undefined ? null : `Q ${excluido.aFavor} a favor`,
+  ].filter((parte) => parte !== null);
+  return notasDelReporte(`Saldos al ${reporte.corte}.`, reporte, partes.length ? partes.join(' y ') : null);
+}
+
 export function hojaDeAntiguedad(reporte: AntiguedadDto): HojaDeReporte {
-  const { tramos, filas, totales, corte, excluido, avisoDePrescripcion } = reporte;
+  const { tramos, filas, totales, excluido, cobradoDeMas, avisoDePrescripcion } = reporte;
   const columnas = [
     ...columnasDelCliente,
     texto('clase', 'Clase'),
@@ -23,14 +43,16 @@ export function hojaDeAntiguedad(reporte: AntiguedadDto): HojaDeReporte {
     columnas,
     filas: filas.map(({ porTramo, ...fila }) => ({ ...conClase(fila), ...celdas(porTramo) })),
     notas: [
-      ...notasDelCorte(corte, excluido),
+      ...notasDelCorte(reporte, excluido),
+      ...avisoDeCobradoDeMas(cobradoDeMas),
       `Totales: Q ${totales.total} por cobrar; Q ${totales.aFavor} a favor.`,
       ...(totales.montoQuePodriaEstarPrescrito === '0.00' ? [] : [avisoDePrescripcion]),
     ],
   };
 }
 
-export function hojaDeSaldosPorCliente({ filas, totales, corte, excluido }: SaldosPorClienteDto): HojaDeReporte {
+export function hojaDeSaldosPorCliente(reporte: SaldosPorClienteDto): HojaDeReporte {
+  const { filas, totales, excluido, cobradoDeMas } = reporte;
   const NOMBRE = { deudor: 'Deudor', acreedor: 'Acreedor' };
   return {
     columnas: [
@@ -46,14 +68,16 @@ export function hojaDeSaldosPorCliente({ filas, totales, corte, excluido }: Sald
       .sort((a, b) => b.posicion.localeCompare(a.posicion))
       .map((fila) => ({ ...conClase(fila), posicion: NOMBRE[fila.posicion] })),
     notas: [
-      ...notasDelCorte(corte, excluido),
+      ...notasDelCorte(reporte, excluido),
+      ...avisoDeCobradoDeMas(cobradoDeMas),
       `Deudores: Q ${totales.deudores}. Acreedores: Q ${totales.acreedores}.`,
       `De lo por cobrar, Q ${totales.deSaldosIniciales} viene de saldos iniciales.`,
     ],
   };
 }
 
-export function hojaDePorVencer({ documentos, total, hasta, corte, excluido }: PorVencerDto): HojaDeReporte {
+export function hojaDePorVencer(reporte: PorVencerDto): HojaDeReporte {
+  const { documentos, total, hasta, excluido } = reporte;
   return {
     columnas: [
       fecha('vencimiento', 'Vence'),
@@ -68,13 +92,25 @@ export function hojaDePorVencer({ documentos, total, hasta, corte, excluido }: P
       fecha('fechaProbableDePago', 'Fecha probable de pago'),
     ],
     filas: documentos.map(conClase),
-    notas: [...notasDelCorte(corte, excluido), `Vencen hasta el ${hasta}: Q ${total}.`],
+    notas: [...notasDelCorte(reporte, excluido), `Vencen hasta el ${hasta}: Q ${total}.`],
   };
 }
 
-const NOMBRE_DEL_ORIGEN = { anticipo: 'Anticipo', pago_de_mas: 'Pago de más', nota: 'Nota sin aplicar' };
+const NOMBRE_DEL_ORIGEN = {
+  anticipo: 'Anticipo',
+  pago_de_mas: 'Pago de más',
+  nota: 'Nota sin aplicar',
+  cobrado_de_mas: 'Cobrado de más a esta fecha',
+};
 
-export function hojaDeSaldosAFavor({ filas, totales, corte, excluido }: SaldosAFavorDto): HojaDeReporte {
+const filaAFavor = (fila: SaldosAFavorDto['filas'][number]) => ({
+  ...conClase(fila),
+  origen: NOMBRE_DEL_ORIGEN[fila.origen],
+  revisar: fila.porRevisar ? 'Por revisar' : null,
+});
+
+export function hojaDeSaldosAFavor(reporte: SaldosAFavorDto): HojaDeReporte {
+  const { filas, totales, corte, excluido, cobradoDeMas, detalleDeMas } = reporte;
   return {
     columnas: [
       ...columnasDelCliente,
@@ -84,11 +120,14 @@ export function hojaDeSaldosAFavor({ filas, totales, corte, excluido }: SaldosAF
       fecha('fecha', 'Fecha'),
       entero('dias', 'Días'),
       dinero('monto', 'A favor'),
+      texto('revisar', 'Revisión'),
     ],
-    filas: filas.map((fila) => ({ ...conClase(fila), origen: NOMBRE_DEL_ORIGEN[fila.origen] })),
+    filas: filas.map(filaAFavor),
     notas: [
-      ...notasDelCorte(corte, excluido),
-      `Saldo a favor por clase de recibo: formal Q ${totales.formal}, control Q ${totales.control}.`,
+      ...notasDelCorte(reporte, excluido),
+      ...avisoDeCobradoDeMas(cobradoDeMas),
+      ...detalleDeCobradoDeMas(corte, detalleDeMas),
+      `Saldo a favor por clase: formales Q ${totales.formal}, de control Q ${totales.control}.`,
     ],
   };
 }

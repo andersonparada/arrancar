@@ -3,6 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import {
   exigirAbonoQueSeAplica,
   exigirCargoDisponible,
+  exigirDineroYaLibre,
   exigirFechaDeAplicacion,
   exigirLineasValidas,
   exigirMontosQueCaben,
@@ -67,6 +68,7 @@ export class AplicarAbono extends CasoDeUsoConFuncion<PeticionDeAplicacion, Docu
     const fecha = fechaPedida ?? hoy;
     const documentos = [abono.documento, ...[...cargos.values()].map(({ documento }) => documento)];
     exigirFechaDeAplicacion(fecha, hoy, documentos);
+    exigirDineroYaLibre(fecha, await this.liberadoEl(abono.documento.id));
     await aplicaciones.agregar(
       lineas.map(({ cargoId, montoCentavos }) => ({
         abonoId: abono.documento.id,
@@ -79,6 +81,10 @@ export class AplicarAbono extends CasoDeUsoConFuncion<PeticionDeAplicacion, Docu
     for (const { documento } of cargos.values()) {
       if (documento.documentoId) await libro.marcar(operador, documento.documentoId, true);
     }
+  }
+
+  private liberadoEl(abonoId: string): Promise<string | null> {
+    return this.dependencias.liberaciones.ultima([{ cobroId: null, abonoId }]);
   }
 
   /** La base no admite dos aplicaciones vigentes del mismo abono al mismo cargo: se avisa antes de insertar. */

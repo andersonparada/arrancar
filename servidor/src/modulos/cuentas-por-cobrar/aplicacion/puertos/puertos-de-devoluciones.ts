@@ -83,7 +83,7 @@ export interface AnulacionesEnBancos {
   ): Promise<void>;
 }
 
-/** Cuándo quedó libre por última vez el saldo de los recibos y las notas de donde sale una devolución. */
+/** Cuándo quedó libre por última vez el saldo de los recibos y las notas cuyo saldo se devuelve, se aplica o se cruza. */
 export interface LiberacionesDeSaldo {
   /** El día de la última aplicación quitada o devolución anulada de esos orígenes; nulo si nunca la hubo. */
   ultima(origenes: ReadonlyArray<{ cobroId: string | null; abonoId: string | null }>): Promise<string | null>;

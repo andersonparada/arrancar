@@ -29,7 +29,7 @@ interface OrigenDeVigencia {
  * Una aplicación (de cobro, de abono o de retención) cuenta si está vigente o, con corte, si se desactivó después de él.
  * La baja vale desde la fecha del hecho (rechazo o anulación del cobro) y, si no la hay, desde la última actualización.
  */
-export function vigenteAlCorte(origen: OrigenDeVigencia, corte: string | null): SQL {
+export function vigenteAlCorte(origen: OrigenDeVigencia, corte: string | SQL | null): SQL {
   const { alias, fecha } = origen;
   if (corte === null) return sql.raw(`${alias}.vigente`);
   const ultima = diaTexto(`${alias}.actualizado_en`);
@@ -110,7 +110,7 @@ export function saldoSql(corte: string | null = null): SQL {
 }
 
 /** Los documentos que existen y cuentan al corte: emitidos hasta él y no anulados ni sustituidos todavía. */
-export function documentoCuentaAlCorte(corte: string | null): SQL {
+export function documentoCuentaAlCorte(corte: string | SQL | null): SQL {
   if (corte === null) return sql`${documentos.estado} = 'vigente'`;
   return sql`${documentos.fechaEmision} <= ${corte}::date and (${documentos.estado} = 'vigente'
     or (${documentos.estado} = 'anulado' and (${documentos.anuladoEn} at time zone ${sql.raw(ZONA)})::date > ${corte}::date)

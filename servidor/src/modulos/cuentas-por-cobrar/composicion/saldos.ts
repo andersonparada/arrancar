@@ -21,6 +21,7 @@ import { AnulacionDeCobrosDrizzle } from '../infraestructura/persistencia/anulac
 import { AutorizacionesDeOperacionDrizzle } from '../infraestructura/persistencia/autorizaciones-de-operacion.drizzle.js';
 import { ConsultasDeCobrosDrizzle } from '../infraestructura/persistencia/consultas-de-cobros.drizzle.js';
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
+import { LiberacionesDeSaldoDrizzle } from '../infraestructura/persistencia/liberaciones-de-saldo.drizzle.js';
 import { MovimientosDeDocumentosDrizzle } from '../infraestructura/persistencia/movimientos-de-documentos.drizzle.js';
 import { RepositorioDeAjustesDrizzle } from '../infraestructura/persistencia/repositorio-de-ajustes.drizzle.js';
 import { RepositorioDeCrucesDrizzle } from '../infraestructura/persistencia/repositorio-de-cruces.drizzle.js';
@@ -46,6 +47,7 @@ function piezasComunes() {
     ajustes: new RepositorioDeAjustesDrizzle(),
     cruces: new RepositorioDeCrucesDrizzle(),
     saldos: new SaldosDeCobrosDrizzle(),
+    liberaciones: new LiberacionesDeSaldoDrizzle(),
     lecturas: new ConsultasDeCobrosDrizzle(),
   };
 }

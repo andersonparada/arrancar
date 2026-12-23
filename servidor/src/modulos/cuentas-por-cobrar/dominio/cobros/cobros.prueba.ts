@@ -186,7 +186,7 @@ describe('anticipos (§24.10-F)', () => {
     expect(otros).toHaveLength(1);
     expect(otros[0]).toContain('Consulte a su contador');
     expect(avisosDeAnticipo(revisarAnticipo({ naturaleza: 'bien' }, como(true))!, { regimenGeneral: true })).toEqual([
-      expect.stringContaining('se factura al recibirlo'),
+      expect.stringContaining('la ley pide la factura al entregar'),
     ]);
   });
 });

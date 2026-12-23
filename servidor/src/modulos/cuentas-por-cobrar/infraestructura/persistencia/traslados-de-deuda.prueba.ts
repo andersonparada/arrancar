@@ -5,27 +5,27 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { grupoConexiones } from '../../../core/base-datos/conexion.js';
-import { AuditoriaPostgres } from '../../../core/compartido/infraestructura/auditoria-postgres.js';
 import { enTransaccionSegura } from '../../../core/compartido/pruebas/en-transaccion-segura.js';
-import type { DocumentoDeVentaParaDestino } from '../../../core/contratos/libro-de-ventas.contratos.js';
-import { TrasladoDeLaDeuda } from '../../aplicacion/apoyo/documentos/traslado-de-la-deuda.js';
 import { reciboDeCobroDto } from '../../aplicacion/dto/cobro.dto.js';
 import { MOTIVO_DEL_TRASLADO_DE_AJUSTE } from '../../dominio/traslado-de-deuda.js';
 import { ajustesDeSaldo } from './ajustes-de-saldo.tablas.js';
-import { aplicacionesDeAbonos, aplicacionesDeCobros } from './aplicaciones.tablas.js';
+import { aplicacionesDeAbonos } from './aplicaciones.tablas.js';
 import { castigos } from './castigos.tablas.js';
-import { netoSegunElEstado, netoSegunLaCartera } from './reportes-de-cartera.soporte.js';
+import {
+  cobradoPorClase,
+  esperarPorClase,
+  netoSegunElEstado,
+  netoSegunLaCartera,
+} from './reportes-de-cartera.soporte.js';
 import { ConsultasDeCobrosDrizzle } from './consultas-de-cobros.drizzle.js';
-import { RepositorioDeDocumentosDrizzle } from './repositorio-de-documentos.drizzle.js';
-import { cobroDeCartera, documentoDeCartera, insertarCobro, insertarDocumento } from './cartera.soporte.js';
+import { documentoDeCartera, insertarDocumento } from './cartera.soporte.js';
+import { aplicar, comprobante, recibo, trasladar } from './clases-de-cartera.soporte.js';
 import {
   armarEscenario,
   comoPropietario,
   contextoDe,
   HOY,
-  insertarVenta,
   limpiarEscenario,
-  ventaDeControl,
   type Escenario,
 } from './escenario.soporte.js';
 import { SaldosAlCorteDrizzle } from './saldos-al-corte.drizzle.js';
@@ -44,31 +44,12 @@ const CORTES = ['2026-01-20', '2026-02-05', '2026-02-11', '2026-02-15', '2026-02
 const sembrar = async (cambios: Parameters<typeof documentoDeCartera>[1]) =>
   (await insertarDocumento(e, documentoDeCartera(e, cambios)))[0]!.id;
 
-async function comprobante(numero: number): Promise<string> {
-  const [venta] = await insertarVenta(
-    e,
-    ventaDeControl(e, { clienteId: e.clienteId, numero, numeroImpreso: `CV-${String(numero).padStart(6, '0')}` }),
-  );
-  return sembrar({
-    origen: 'venta_de_control',
-    tipo: 'comprobante_interno',
-    ventaId: venta!.id,
-    numero: `CV-${String(numero).padStart(6, '0')}`,
-    fechaEmision: '2026-01-10',
-    saldoAlInicio: null,
-  });
-}
-
 /** Un cobro de la fecha con sus aplicaciones: el mismo monto a cada comprobante. */
 async function cobrar(cargoIds: string[], monto: string, total: string): Promise<string> {
-  const [cobro] = await insertarCobro(e, cobroDeCartera(e, { fecha: '2026-02-01', monto: total }));
-  const comun = { empresaId: e.empresaId, clienteId: e.clienteId, fecha: '2026-02-01' };
-  await enTransaccionSegura(contextoDe(e, e.usuarioA), async (tx) => {
-    for (const cargoId of cargoIds) {
-      await tx.insert(aplicacionesDeCobros).values({ ...comun, cobroId: cobro!.id, cargoId, monto });
-    }
-  });
-  return cobro!.id;
+  const comun = { clienteId: e.clienteId, fecha: '2026-02-01' };
+  const cobroId = await recibo(e, { ...comun, monto: total, clase: 'pago_de_control' });
+  for (const cargoId of cargoIds) await aplicar(e, { ...comun, cobroId, cargoId, monto });
+  return cobroId;
 }
 
 /** Cada comprobante de 100 recibe 30 de un cobro; el segundo, además, 5 de otro; el primero, 10 de una nota de abono. */
@@ -123,7 +104,8 @@ async function sembrarAjusteYCastigo(): Promise<void> {
 
 beforeAll(async () => {
   e = await armarEscenario('trasladosdedeuda');
-  comprobantes = [await comprobante(1), await comprobante(2)];
+  const cargo = { clienteId: e.clienteId, total: '100.00', fecha: '2026-01-10' };
+  comprobantes = [await comprobante(e, cargo), await comprobante(e, cargo)];
   await sembrarPagos();
   await sembrarAjusteYCastigo();
 });
@@ -159,26 +141,12 @@ const netos = async () => {
   return todos;
 };
 
-/** El traslado como lo hace `RecibirDocumento`, con sus repositorios de verdad. */
-const trasladarALaFactura = () =>
-  enTransaccionSegura(contextoDe(e, e.usuarioA), async () => {
-    const documentos = new RepositorioDeDocumentosDrizzle();
-    const traslado = new TrasladoDeLaDeuda({
-      documentos,
-      traslados: new TrasladosDeDeudaDrizzle(),
-      auditoria: new AuditoriaPostgres(),
-    });
-    const pedido = {
-      clienteId: e.clienteId,
-      clase: 'cargo',
-      totalCentavos: 20_000,
-      sustituyeCargos: comprobantes,
-    } as DocumentoDeVentaParaDestino;
-    const preparado = (await traslado.preparar(pedido))!;
-    const factura = (await documentos.buscarPorId(facturaId, false))!;
-    await traslado.trasladar(preparado, factura);
+const trasladarALaFactura = async () => {
+  await trasladar(e, { clienteId: e.clienteId, comprobantes, facturaId, totalCentavos: 20_000 });
+  await enTransaccionSegura(contextoDe(e, e.usuarioA), async () => {
     expect(await new TrasladosDeDeudaDrizzle().sustituyeCargos(facturaId)).toBe(true);
   });
+};
 
 describe('traslado de la deuda a la factura', () => {
   let netosAntes: number[];
@@ -203,6 +171,23 @@ describe('traslado de la deuda a la factura', () => {
       expect([corte, await netoSegunLaCartera(e, corte)]).toEqual([corte, netosAntes[indice]]);
       expect([corte, await netoSegunElEstado(e, corte)]).toEqual([corte, netosAntes[indice]]);
     }
+  });
+
+  it('por clase, la antigüedad, los saldos y el estado de cuenta coinciden a cada corte (caso C)', async () => {
+    const esperados: [string, number, number][] = [
+      ['2026-01-20', 0, 20_000],
+      ['2026-02-15', 0, 10_425],
+      ['2026-02-25', 0, 12_425],
+      ['2026-03-01', 12_425, 0],
+    ];
+    for (const [corte, formal, control] of esperados) await esperarPorClase(e, e.clienteId, { corte, formal, control });
+  });
+
+  it('lo cobrado cambia de clase al llegar la factura, sin cambiar el mes ya entregado', async () => {
+    const febrero = { desde: '2026-02-01', hasta: '2026-02-28' };
+    expect(await cobradoPorClase(e, e.clienteId, febrero)).toEqual({ formal: 0, control: 6_500, todas: 6_500 });
+    const aMarzo = { desde: '2026-02-01', hasta: '2026-03-31' };
+    expect(await cobradoPorClase(e, e.clienteId, aMarzo)).toEqual({ formal: 6_500, control: 0, todas: 6_500 });
   });
 
   it('la factura debe lo que debían los comprobantes, sin cambiar su total, y el abono no se usa dos veces', async () => {

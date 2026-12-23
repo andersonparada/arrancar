@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm';
+import { cuentasBancarias } from '../../../bancos/infraestructura/persistencia/cuentas-bancarias.tablas.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { clientes } from '../../../terceros/infraestructura/persistencia/clientes.tablas.js';
@@ -10,6 +11,7 @@ import type {
 import type { CarteraAlCorte } from '../../dominio/reportes-de-cartera/cartera-al-corte.js';
 import type { HechoDelCliente } from '../../dominio/reportes-de-cartera/estado-de-cuenta.js';
 import type { Rango } from '../../dominio/reportes-de-cartera/rango.js';
+import { anticiposDeServicio } from './anticipos-de-servicio.consulta.js';
 import { documentosConSaldoAl, recibosConSaldoAl } from './cartera-al-corte.consulta.js';
 import { castigosDelPeriodo } from './castigos-del-periodo.consulta.js';
 import { cobrosDelPeriodo } from './cobros-del-periodo.consulta.js';
@@ -51,6 +53,18 @@ export class ConsultasDeReportesDeCarteraDrizzle implements ConsultasDeReportesD
 
   castigosDelPeriodo(filtro: Rango & { clienteId?: string | undefined }) {
     return castigosDelPeriodo(filtro);
+  }
+
+  anticiposDeServicio() {
+    return anticiposDeServicio();
+  }
+
+  async nombreDeCuenta(cuentaBancariaId: string): Promise<string | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ nombre: cuentasBancarias.nombre })
+      .from(cuentasBancarias)
+      .where(eq(cuentasBancarias.id, cuentaBancariaId));
+    return fila?.nombre ?? null;
   }
 
   async cliente(clienteId: string) {

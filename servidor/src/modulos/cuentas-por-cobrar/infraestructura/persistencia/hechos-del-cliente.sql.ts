@@ -1,4 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
+import { CLASE_DEL_DOCUMENTO, CLASE_DEL_RECIBO, ETIQUETA, paresEntreClases, RECIBO } from './pares-entre-clases.sql.js';
 import { diaDeGuatemala } from './saldos.sql.js';
 
 /**
@@ -7,9 +8,6 @@ import { diaDeGuatemala } from './saldos.sql.js';
  * `saldos.sql.ts`, así que la suma hasta una fecha es el saldo a esa fecha.
  */
 
-const CLASE_DEL_DOCUMENTO = (alias: string) =>
-  `case when ${alias}.origen = 'venta_de_control' then 'control' else 'formal' end`;
-const ETIQUETA = (alias: string) => `concat_ws('-', ${alias}.serie, ${alias}.numero)`;
 const BASE = 'coalesce(d.saldo_al_inicio, d.total)';
 const BAJA_DE_DOCUMENTO = `case d.estado when 'anulado' then ${diaDeGuatemala('d.anulado_en')} end`;
 
@@ -26,8 +24,6 @@ const documentos = (clienteId: string): SQL => sql`
   from cuentas_por_cobrar.documentos d
   where d.cliente_id = ${clienteId} and d.clase = 'cargo' and d.estado = 'sustituido'`;
 
-const RECIBO = 'coalesce(c.numero_impreso, c.numero::text)';
-const CLASE_DEL_RECIBO = `case c.clase_de_recibo when 'pago_de_control' then 'control' else 'formal' end`;
 const BAJA_DEL_COBRO = 'coalesce(c.fecha_de_anulacion, c.fecha_de_rechazo)';
 
 const cobrosYRetenciones = (clienteId: string): SQL => sql`
@@ -53,12 +49,17 @@ const devoluciones = (clienteId: string): SQL => sql`
   left join cuentas_por_cobrar.documentos n on n.id = v.abono_id
   where v.cliente_id = ${clienteId}`;
 
-/** Un ajuste trasladado a una factura no sale: cuenta el que nació allí, con su misma fecha (§24.8-G). */
+/**
+ * Un ajuste trasladado a una factura no sale: cuenta el que nació allí, con su misma fecha (§24.8-G) y con la clase del
+ * documento donde nació; `paresEntreClases` lo pasa a la de la factura el día en que esta se emite.
+ */
 const ajustes = (clienteId: string): SQL => sql`
-  select 'j' || j.id, j.fecha, 'ajuste', ${sql.raw(ETIQUETA('d'))}, ${sql.raw(CLASE_DEL_DOCUMENTO('d'))}, -j.monto,
-    ${sql.raw(BAJA('j'))}
+  select 'j' || j.id, j.fecha, 'ajuste', ${sql.raw(ETIQUETA('d'))},
+    ${sql.raw(CLASE_DEL_DOCUMENTO('n'))}, -j.monto, ${sql.raw(BAJA('j'))}
   from cuentas_por_cobrar.ajustes_de_saldo j
   join cuentas_por_cobrar.documentos d on d.id = j.documento_id
+  left join cuentas_por_cobrar.ajustes_de_saldo t on t.id = j.trasladado_de_id
+  join cuentas_por_cobrar.documentos n on n.id = coalesce(t.documento_id, j.documento_id)
   where j.cliente_id = ${clienteId} and d.clase = 'cargo'
     and not exists (select 1 from cuentas_por_cobrar.ajustes_de_saldo s where s.trasladado_de_id = j.id)`;
 
@@ -80,5 +81,5 @@ const castigos = (clienteId: string): SQL => sql`
 export const hechosDelClienteSql = (clienteId: string, hasta: string): SQL => sql`
   select llave, fecha::text as fecha, concepto, documento, clase, monto::text as monto, baja::text as baja
   from (${documentos(clienteId)} union all ${cobrosYRetenciones(clienteId)} union all ${devoluciones(clienteId)}
-    union all ${ajustes(clienteId)} union all ${castigos(clienteId)}) h
+    union all ${ajustes(clienteId)} union all ${castigos(clienteId)} union all ${paresEntreClases(clienteId)}) h
   where h.fecha <= ${hasta}::date`;

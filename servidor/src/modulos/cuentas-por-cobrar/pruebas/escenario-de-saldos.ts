@@ -59,6 +59,7 @@ export class EscenarioDeSaldos {
       publicadorEventos: this.publicador,
       auditoria: this.auditoria,
       reloj: new RelojFijo(HOY_DE_SALDOS),
+      liberaciones: { ultima: async () => this.saldoLibreDesde },
       tope: { topeDeDiferenciaMenorCentavos: async () => 100 },
     };
   }
@@ -71,7 +72,6 @@ export class EscenarioDeSaldos {
       ...this.comunes(),
       devoluciones: this.devoluciones,
       lecturas: this.devoluciones,
-      liberaciones: { ultima: async () => this.saldoLibreDesde },
       numerador: { siguiente: async () => ({ numero: 1, anio: 2026 }) },
       banco: this.banco,
       entorno: {

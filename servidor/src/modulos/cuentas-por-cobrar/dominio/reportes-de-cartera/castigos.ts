@@ -44,9 +44,9 @@ export function armarCastigos(todos: readonly CastigoDelPeriodo[], { desde, hast
       castigadoCentavos: total(filas, 'castigo'),
       recuperadoCentavos: total(filas, 'recuperacion'),
     },
-    excluido: {
-      castigadoCentavos: total(fuera, 'castigo'),
-      recuperadoCentavos: total(fuera, 'recuperacion'),
-    },
+    excluido:
+      clase === 'todas'
+        ? null
+        : { castigadoCentavos: total(fuera, 'castigo'), recuperadoCentavos: total(fuera, 'recuperacion') },
   };
 }

@@ -3,7 +3,11 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { clientes } from '../../../terceros/infraestructura/persistencia/clientes.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
-import type { DocumentoAlCorte, ReciboAlCorte } from '../../dominio/reportes-de-cartera/cartera-al-corte.js';
+import type {
+  CobroDadoDeBaja,
+  DocumentoAlCorte,
+  ReciboAlCorte,
+} from '../../dominio/reportes-de-cartera/cartera-al-corte.js';
 import { cobros } from './cobros.tablas.js';
 import { documentosDeCartera as documentos } from './documentos-de-cartera.tablas.js';
 import { documentoCuentaAlCorte, saldoSql, vigenteAlCorte } from './saldos.sql.js';
@@ -19,6 +23,16 @@ const ultimoAbono = (corte: string) => sql<string | null>`(
   where a.cargo_id = ${documentos.id}
     and ${vigenteAlCorte({ alias: 'a', fecha: 'a.fecha', baja: 'c.fecha_de_rechazo, c.fecha_de_anulacion' }, corte)})`;
 
+/** Los recibos que cuentan en el cargo al corte y se anularon o rechazaron después: explican un cobro de más. */
+const dadosDeBajaDespues = (corte: string) => sql<CobroDadoDeBaja[]>`coalesce((
+  select json_agg(json_build_object('numero', coalesce(c.numero_impreso, c.numero::text),
+    'fechaDeBaja', coalesce(c.fecha_de_anulacion, c.fecha_de_rechazo)) order by c.fecha, c.numero)
+  from cuentas_por_cobrar.aplicaciones_de_cobros a
+  join cuentas_por_cobrar.cobros c on c.id = a.cobro_id
+  where a.cargo_id = ${documentos.id} and c.estado <> 'vigente'
+    and ${vigenteAlCorte({ alias: 'a', fecha: 'a.fecha', baja: 'c.fecha_de_rechazo, c.fecha_de_anulacion' }, corte)}),
+  '[]'::json)`;
+
 const columnasDeDocumento = (corte: string) => ({
   id: documentos.id,
   lado: documentos.clase,
@@ -31,6 +45,7 @@ const columnasDeDocumento = (corte: string) => ({
   total: documentos.total,
   saldo: sql<string>`(${saldoSql(corte)})::text`,
   ultimoAbono: ultimoAbono(corte),
+  cobrosDadosDeBajaDespues: dadosDeBajaDespues(corte),
   contrasenaDelCliente: documentos.contrasenaDelCliente,
   fechaDeContrasena: documentos.fechaDeContrasena,
   fechaProbableDePago: documentos.fechaProbableDePago,
@@ -39,7 +54,7 @@ const columnasDeDocumento = (corte: string) => ({
   nit: terceros.nit,
 });
 
-/** Los cargos y las notas con saldo al corte (las piezas de saldo son las de `saldos.sql.ts`). */
+/** Los cargos y las notas con saldo distinto de cero al corte (las piezas de saldo son las de `saldos.sql.ts`). */
 export async function documentosConSaldoAl(corte: string, clienteId?: string): Promise<DocumentoAlCorte[]> {
   const filas = await transaccionEnCurso()
     .select(columnasDeDocumento(corte))
@@ -49,7 +64,7 @@ export async function documentosConSaldoAl(corte: string, clienteId?: string): P
     .where(
       and(
         documentoCuentaAlCorte(corte),
-        sql`${saldoSql(corte)} > 0`,
+        sql`${saldoSql(corte)} <> 0`,
         clienteId ? eq(documentos.clienteId, clienteId) : undefined,
       ),
     );
@@ -99,7 +114,7 @@ export async function recibosConSaldoAl(corte: string, clienteId?: string): Prom
     .innerJoin(clientes, eq(clientes.id, cobros.clienteId))
     .innerJoin(terceros, eq(terceros.id, clientes.terceroId))
     .where(
-      and(cobroContabaAl(corte), sql`${libreAl(corte)} > 0`, clienteId ? eq(cobros.clienteId, clienteId) : undefined),
+      and(cobroContabaAl(corte), sql`${libreAl(corte)} <> 0`, clienteId ? eq(cobros.clienteId, clienteId) : undefined),
     );
   return filas.map(({ saldo, ...fila }) => ({ ...fila, saldoCentavos: aCentavos(saldo) }));
 }

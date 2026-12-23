@@ -35,6 +35,41 @@ describe('estado de cuenta', () => {
   });
 });
 
+describe('estado de cuenta: pares entre clases', () => {
+  const par = { concepto: 'cruce' as const, fecha: '2026-03-08' };
+  const hechos = [
+    hecho({ fecha: '2026-03-02', concepto: 'cobro', clase: 'control', montoCentavos: -5000 }),
+    hecho({ fecha: '2026-03-04', montoCentavos: 5000 }),
+    hecho({ ...par, clase: 'control', montoCentavos: 5000 }),
+    hecho({ ...par, clase: 'formal', montoCentavos: -5000 }),
+  ];
+
+  it('con «Todas» no salen ni suman, y al pie va el saldo de cada clase', () => {
+    const estado = armarEstadoDeCuenta(hechos, opciones);
+    expect(estado.lineas.map((l) => l.concepto)).toEqual(['cobro', 'documento']);
+    expect(estado).toMatchObject({ cargosCentavos: 5000, abonosCentavos: 5000, saldoFinalCentavos: 0 });
+    expect(estado.saldoPorClase).toEqual({ formalCentavos: 0, controlCentavos: 0 });
+    expect(estado.excluidoCentavos).toBeNull();
+  });
+
+  it('Excel sí los lleva, sin contarlos como cargos ni abonos', () => {
+    const estado = armarEstadoDeCuenta(hechos, { ...opciones, conPares: true });
+    expect(estado.lineas).toHaveLength(4);
+    expect(estado).toMatchObject({ cargosCentavos: 5000, abonosCentavos: 5000 });
+    expect(estado.lineas.map((l) => l.saldoCentavos)).toEqual([-5000, 0, 5000, 0]);
+  });
+
+  it('en cada clase el saldo cuadra y formal más control es «Todas»', () => {
+    const final = (clase: 'formal' | 'control') => armarEstadoDeCuenta(hechos, { ...opciones, clase });
+    expect([final('formal').saldoFinalCentavos, final('control').saldoFinalCentavos]).toEqual([0, 0]);
+    expect(final('formal').lineas.map((l) => l.concepto)).toEqual(['documento', 'cruce']);
+  });
+
+  it('sin movimientos de las dos clases no hay saldo por clase', () => {
+    expect(armarEstadoDeCuenta(hechos.slice(1, 2), opciones).saldoPorClase).toBeNull();
+  });
+});
+
 const cobro = (cambios: Partial<CobroDelPeriodo>): CobroDelPeriodo => ({
   id: crypto.randomUUID(),
   clienteId: 'c1',
@@ -45,6 +80,7 @@ const cobro = (cambios: Partial<CobroDelPeriodo>): CobroDelPeriodo => ({
   clase: 'formal',
   forma: 'deposito',
   medio: 'transferencia',
+  cuentaBancariaId: 'b1',
   cuentaBancaria: 'Monetaria',
   montoCentavos: 1000,
   retenidoCentavos: 0,
@@ -87,6 +123,43 @@ describe('cobros realizados', () => {
   it('con filtro de clase imprime lo excluido', () => {
     const reporte = armarCobrosRealizados(cobros, { ...marzo, clase: 'control' });
     expect(reporte).toMatchObject({ excluidoCentavos: 1200, totales: { cobradoCentavos: 1000 } });
+  });
+
+  const cruzado = cobro({ clase: 'control', aplicadoFormalCentavos: 300, aplicadoControlCentavos: 200 });
+  const retenciones = cobro({
+    montoCentavos: 0,
+    retenidoCentavos: 50,
+    aplicadoFormalCentavos: 0,
+    forma: 'solo_retenciones',
+  });
+
+  it('cobrado de una clase es lo aplicado a ella más lo libre y devuelto de sus recibos', () => {
+    const de = (clase: 'formal' | 'control') => armarCobrosRealizados([cruzado, retenciones], { ...marzo, clase });
+    expect(de('formal').cobros.map((c) => [c.montoCentavos, c.deLaClaseCentavos])).toEqual([
+      [1000, 300],
+      [0, 0],
+    ]);
+    expect(de('formal').totales).toMatchObject({
+      cobradoCentavos: 300,
+      retenidoCentavos: 50,
+      aplicadoControlCentavos: 0,
+    });
+    expect(de('control').cobros).toHaveLength(1);
+    expect(de('control').totales).toMatchObject({
+      cobradoCentavos: 700,
+      retenidoCentavos: 0,
+      aplicadoControlCentavos: 200,
+      saldoAFavorControlCentavos: 500,
+      saldoAFavorFormalCentavos: 0,
+    });
+  });
+
+  it('forma, medio y cuenta también dicen cuánto dejan fuera, aunque sea cero', () => {
+    const porForma = armarCobrosRealizados(cobros, { ...marzo, clase: 'todas', forma: 'caja' });
+    expect(porForma).toMatchObject({ excluidoCentavos: 1200, totales: { cobradoCentavos: 1000 } });
+    const porCuenta = armarCobrosRealizados(cobros, { ...marzo, clase: 'todas', cuentaBancariaId: 'b1' });
+    expect(porCuenta.excluidoCentavos).toBe(0);
+    expect(armarCobrosRealizados(cobros, { ...marzo, clase: 'todas' }).excluidoCentavos).toBeNull();
   });
 });
 

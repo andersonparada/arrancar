@@ -10,6 +10,7 @@ import {
   ReporteDeSaldosAFavor,
   ReporteDeSaldosPorCliente,
 } from '../aplicacion/casos-uso/reportes-de-cartera/reportes-al-corte.js';
+import { ReporteDeAnticiposSinFactura } from '../aplicacion/casos-uso/reportes-de-cartera/reporte-de-anticipos-sin-factura.js';
 import {
   ReporteDeCastigos,
   ReporteDeCobrosRealizados,
@@ -21,9 +22,11 @@ import {
   hojaDeSaldosAFavor,
   hojaDeSaldosPorCliente,
 } from '../http/hojas-al-corte.js';
+import { hojaDeAnticipos } from '../http/hoja-de-anticipos.js';
 import { hojaDeCastigos, hojaDeCobrosRealizados, hojaDeEstadoDeCuenta } from '../http/hojas-del-periodo.js';
 import {
   esquemaAlCorte,
+  esquemaDeAnticipos,
   esquemaDeAntiguedad,
   esquemaDeCobrosRealizados,
   esquemaDeEstadoDeCuenta,
@@ -32,6 +35,8 @@ import {
 } from '../http/reportes-de-cartera.esquemas-http.js';
 import { rutasDeReportesDeCartera, type ReporteDeCartera } from '../http/reportes-de-cartera.rutas.js';
 import { ConsultasDeReportesDeCarteraDrizzle } from '../infraestructura/persistencia/consultas-de-reportes-de-cartera.drizzle.js';
+import { EntornoDelCobroEnElSistema } from '../infraestructura/entorno-y-configuracion-del-cobro.js';
+import { ReferenciasDeFormaDrizzle } from '../infraestructura/persistencia/referencias-de-forma.drizzle.js';
 import { ReportesDeCarteraEnConfiguracion } from '../infraestructura/reportes-de-cartera-en-configuracion.js';
 import { guardiaDeFunciones } from './funciones.js';
 
@@ -42,8 +47,8 @@ interface Definicion<Filtro, Salida> {
   caso: { ejecutar(operador: Operador, entrada: Filtro): Promise<Salida> };
   hoja: (salida: Salida) => HojaDeReporte;
   fecha: ReporteDeCartera['fecha'];
-  /** Lo que el Excel pide además de la pantalla (sin tope de líneas). */
-  alExportar?: { sinTope: boolean };
+  /** Lo que el Excel pide además de la pantalla (sin tope de líneas y con los pares entre clases). */
+  alExportar?: { sinTope: boolean; conPares?: boolean };
 }
 
 /** La pantalla y el Excel de un reporte salen del mismo caso de uso, con el mismo filtro. */
@@ -96,11 +101,14 @@ function reportesDelPeriodo(dependencias: ReturnType<typeof base>): ReporteDeCar
     reporte({
       ...{ ruta: 'estado-de-cuenta', nombre: 'Estado de cuenta', fecha: 'hasta', filtro: esquemaDeEstadoDeCuenta },
       ...{ caso: new ReporteDeEstadoDeCuentaDelCliente(dependencias), hoja: hojaDeEstadoDeCuenta },
-      alExportar: { sinTope: true },
+      alExportar: { sinTope: true, conPares: true },
     }),
     reporte({
       ...{ ruta: 'cobros-realizados', nombre: 'Cobros realizados', fecha: 'hasta', filtro: esquemaDeCobrosRealizados },
-      ...{ caso: new ReporteDeCobrosRealizados(dependencias), hoja: hojaDeCobrosRealizados },
+      ...{
+        caso: new ReporteDeCobrosRealizados({ ...dependencias, entorno: new EntornoDelCobroEnElSistema() }),
+        hoja: hojaDeCobrosRealizados,
+      },
       alExportar: { sinTope: true },
     }),
     reporte({
@@ -110,8 +118,21 @@ function reportesDelPeriodo(dependencias: ReturnType<typeof base>): ReporteDeCar
   ];
 }
 
+function reporteDeAnticipos(dependencias: ReturnType<typeof base>): ReporteDeCartera {
+  const inscripcion = new ReferenciasDeFormaDrizzle();
+  return reporte({
+    ...{ ruta: 'anticipos-de-servicio-vencidos', nombre: 'Anticipos sin factura', fecha: 'corte' },
+    ...{ filtro: esquemaDeAnticipos, caso: new ReporteDeAnticiposSinFactura({ ...dependencias, inscripcion }) },
+    hoja: hojaDeAnticipos,
+  });
+}
+
 /** Raíz de composición de los reportes de cartera (CXC-7): solo lectura, con Excel y límite de solicitudes. */
 export function rutasDeReportesDeCarteraComponidas(): FastifyPluginAsync {
   const dependencias = base();
-  return rutasDeReportesDeCartera([...reportesAlCorte(dependencias), ...reportesDelPeriodo(dependencias)]);
+  return rutasDeReportesDeCartera([
+    ...reportesAlCorte(dependencias),
+    ...reportesDelPeriodo(dependencias),
+    reporteDeAnticipos(dependencias),
+  ]);
 }

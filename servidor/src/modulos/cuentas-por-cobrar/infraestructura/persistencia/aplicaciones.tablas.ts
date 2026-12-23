@@ -67,9 +67,8 @@ const indicesAplicacionesDeCobros = (t: TAplicacionesDeCobros) => [
   uniqueIndex('aplicaciones_de_cobros_vigente_unico')
     .on(t.cobroId, t.cargoId)
     .where(sql`${t.vigente} and ${t.trasladadaDeId} is null`),
-  index('aplicaciones_de_cobros_cargo_idx')
-    .on(t.cargoId)
-    .where(sql`${t.vigente}`),
+  // Completo: un reporte a una fecha también lee lo que ya no está vigente.
+  index('aplicaciones_de_cobros_cargo_idx').on(t.cargoId),
   index('aplicaciones_de_cobros_cobro_idx').on(t.cobroId),
   index('aplicaciones_de_cobros_cruce_idx')
     .on(t.cruceId)
@@ -141,9 +140,8 @@ const indicesAplicacionesDeAbonos = (t: TAplicacionesDeAbonos) => [
   uniqueIndex('aplicaciones_de_abonos_vigente_unico')
     .on(t.abonoId, t.cargoId)
     .where(sql`${t.vigente} and ${t.trasladadaDeId} is null`),
-  index('aplicaciones_de_abonos_cargo_idx')
-    .on(t.cargoId)
-    .where(sql`${t.vigente}`),
+  // Completo: un reporte a una fecha también lee lo que ya no está vigente.
+  index('aplicaciones_de_abonos_cargo_idx').on(t.cargoId),
   index('aplicaciones_de_abonos_abono_idx').on(t.abonoId),
   index('aplicaciones_de_abonos_trasladada_idx')
     .on(t.trasladadaDeId)

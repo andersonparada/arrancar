@@ -1,7 +1,7 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { motivoValido } from '../../../dominio/aplicacion-de-abono.js';
+import { exigirDineroYaLibre, motivoValido } from '../../../dominio/aplicacion-de-abono.js';
 import { exigirOrigenesValidos, type OrigenDeDevolucion } from '../../../dominio/devolucion.js';
 import {
   exigirDatosDelMedio,
@@ -73,9 +73,8 @@ export class RevisionDeLaDevolucion {
     const entrega = await this.medio(operador, pedido, { origenes, cobros });
     const hoy = await reloj.hoy(operador);
     const fecha = pedido.fecha ?? hoy;
-    // Antes de que se quitara una aplicación o se anulara otra devolución, ese dinero no estaba libre (CXC-7).
-    const liberado = await this.dependencias.liberaciones.ultima(origenes);
-    exigirFechaDeSaldo(fecha, hoy, liberado ? [...fechas, liberado] : fechas);
+    exigirFechaDeSaldo(fecha, hoy, fechas);
+    exigirDineroYaLibre(fecha, await this.dependencias.liberaciones.ultima(origenes));
     return { fecha, clienteNombre, motivo, recibidoPor, origenes, cobros, ...entrega };
   }
 

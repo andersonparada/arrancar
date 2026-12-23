@@ -1,5 +1,7 @@
 import { diasEntre, sumarDias } from '../vencimiento.js';
 import {
+  cobradoDeMas,
+  esCargoPorCobrar,
   porClienteYClase,
   saldoAFavor,
   saldoPorCobrar,
@@ -25,15 +27,15 @@ export function armarSaldosPorCliente(cartera: CarteraAlCorte, corte: string) {
     const { clienteId, clienteNombre, nit, clase, documentos } = grupo;
     const porCobrarCentavos = saldoPorCobrar(grupo);
     const aFavorCentavos = saldoAFavor(grupo);
-    const vencidoCentavos = sumar(documentos, ({ lado, vencimiento, saldoCentavos }) =>
-      lado === 'cargo' && vencimiento !== null && vencimiento < corte ? saldoCentavos : 0,
+    const vencidoCentavos = sumar(documentos.filter(esCargoPorCobrar), ({ vencimiento, saldoCentavos }) =>
+      vencimiento !== null && vencimiento < corte ? saldoCentavos : 0,
     );
     const netoCentavos = porCobrarCentavos - aFavorCentavos;
     const posicion = netoCentavos < 0 ? 'acreedor' : 'deudor';
     const datos = { clienteId, clienteNombre, nit, clase, porCobrarCentavos, vencidoCentavos };
     return { ...datos, aFavorCentavos, netoCentavos, posicion };
   });
-  return { filas, totales: totalesDe(filas, cartera) };
+  return { filas, totales: totalesDe(filas, cartera), cobradoDeMas: cobradoDeMas(cartera) };
 }
 
 function totalesDe(filas: FilaDeSaldoPorCliente[], { documentos }: CarteraAlCorte) {
@@ -45,7 +47,9 @@ function totalesDe(filas: FilaDeSaldoPorCliente[], { documentos }: CarteraAlCort
     deudoresCentavos: sumar(filas, (f) => Math.max(f.netoCentavos, 0)),
     acreedoresCentavos: sumar(filas, (f) => Math.max(-f.netoCentavos, 0)),
     /** La parte de lo por cobrar que viene de saldos iniciales, para conciliar (§24.8-J). */
-    deSaldosInicialesCentavos: sumar(documentos, (d) => (d.lado === 'cargo' && d.esSaldoInicial ? d.saldoCentavos : 0)),
+    deSaldosInicialesCentavos: sumar(documentos.filter(esCargoPorCobrar), (d) =>
+      d.esSaldoInicial ? d.saldoCentavos : 0,
+    ),
   };
 }
 
@@ -53,53 +57,10 @@ function totalesDe(filas: FilaDeSaldoPorCliente[], { documentos }: CarteraAlCort
 export function armarPorVencer(cartera: CarteraAlCorte, { corte, dias }: { corte: string; dias: number }) {
   const hasta = sumarDias(corte, dias);
   const documentos = cartera.documentos
-    .filter((d) => d.lado === 'cargo' && d.vencimiento !== null && d.vencimiento >= corte && d.vencimiento <= hasta)
+    .filter((d) => esCargoPorCobrar(d) && d.vencimiento !== null && d.vencimiento >= corte && d.vencimiento <= hasta)
     .sort(
       (a, b) => a.vencimiento!.localeCompare(b.vencimiento!) || a.clienteNombre.localeCompare(b.clienteNombre, 'es'),
     )
     .map((d) => ({ ...d, diasParaVencer: diasEntre(corte, d.vencimiento!) }));
   return { hasta, documentos, totalCentavos: sumar(documentos, (d) => d.saldoCentavos) };
-}
-
-export type OrigenDeSaldoAFavor = 'anticipo' | 'pago_de_mas' | 'nota';
-
-export interface SaldoAFavor extends ClienteDeCartera {
-  clase: ClaseDeCartera;
-  origen: OrigenDeSaldoAFavor;
-  documento: string;
-  fecha: string;
-  dias: number;
-  montoCentavos: number;
-}
-
-function saldosDe({ documentos, recibos }: CarteraAlCorte) {
-  const notas = documentos
-    .filter(({ lado }) => lado === 'abono')
-    .map((d) => ({ ...d, origen: 'nota' as const, documento: d.numero, fecha: d.fechaEmision }));
-  const dineros = recibos.map((r) => ({
-    ...r,
-    origen: r.esAnticipo ? ('anticipo' as const) : ('pago_de_mas' as const),
-    documento: r.numero,
-  }));
-  return [...notas, ...dineros];
-}
-
-/** Anticipos, pagos de más y notas sin aplicar, con su antigüedad, y el total por clase de recibo (§24.8-I). */
-export function armarSaldosAFavor(cartera: CarteraAlCorte, corte: string) {
-  const filas: SaldoAFavor[] = saldosDe(cartera)
-    .map(({ clienteId, clienteNombre, nit, clase, origen, documento, fecha, saldoCentavos }) => ({
-      ...{ clienteId, clienteNombre, nit, clase, origen, documento, fecha },
-      dias: diasEntre(fecha, corte),
-      montoCentavos: saldoCentavos,
-    }))
-    .sort((a, b) => a.clienteNombre.localeCompare(b.clienteNombre, 'es') || a.fecha.localeCompare(b.fecha));
-  const deLaClase = (clase: ClaseDeCartera) => sumar(filas, (f) => (f.clase === clase ? f.montoCentavos : 0));
-  return {
-    filas,
-    totales: {
-      formalCentavos: deLaClase('formal'),
-      controlCentavos: deLaClase('control'),
-      totalCentavos: sumar(filas, (f) => f.montoCentavos),
-    },
-  };
 }

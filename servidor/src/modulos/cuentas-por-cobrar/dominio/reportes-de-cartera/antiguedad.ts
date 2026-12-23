@@ -1,5 +1,7 @@
 import { diasEntre } from '../vencimiento.js';
 import {
+  cobradoDeMas,
+  esCargoPorCobrar,
   porClienteYClase,
   saldoAFavor,
   sumar,
@@ -36,8 +38,10 @@ const ordenados = (tramos: readonly number[]): number[] => [...new Set(tramos)].
 export function titulosDeTramos(tramos: readonly number[], por: BaseDeAntiguedad): string[] {
   const limites = ordenados(tramos);
   const inicios = [por === 'vencimiento' ? 1 : 0, ...limites.map((limite) => limite + 1)];
-  const titulos = limites.map((limite, i) => `${inicios[i]} a ${limite} días`);
-  const ultimo = `Más de ${limites.at(-1)} días`;
+  // Por emisión el título lo dice: esos días no indican que la deuda esté vencida.
+  const de = por === 'vencimiento' ? 'días' : 'días de emitido';
+  const titulos = limites.map((limite, i) => `${inicios[i]} a ${limite} ${de}`);
+  const ultimo = `Más de ${limites.at(-1)} ${de}`;
   return por === 'vencimiento' ? ['Sin vencer', ...titulos, ultimo] : [...titulos, ultimo];
 }
 
@@ -54,7 +58,7 @@ export function tramoDe(cargo: DocumentoAlCorte, { corte, tramos, por }: Opcione
 
 function filaDe(grupo: ReturnType<typeof porClienteYClase>[number], opciones: OpcionesDeAntiguedad): FilaDeAntiguedad {
   const { clienteId, clienteNombre, nit, clase, documentos } = grupo;
-  const cargos = documentos.filter(({ lado }) => lado === 'cargo');
+  const cargos = documentos.filter(esCargoPorCobrar);
   const porTramoCentavos = titulosDeTramos(opciones.tramos, opciones.por).map((_, tramo) =>
     sumar(cargos, (cargo) => (tramoDe(cargo, opciones) === tramo ? cargo.saldoCentavos : 0)),
   );
@@ -77,6 +81,7 @@ export function armarAntiguedad(cartera: CarteraAlCorte, opciones: OpcionesDeAnt
   return {
     tramos,
     filas,
+    cobradoDeMas: cobradoDeMas(cartera),
     totales: {
       porTramoCentavos: tramos.map((_, i) => sumar(filas, (fila) => fila.porTramoCentavos[i]!)),
       totalCentavos: sumar(filas, (fila) => fila.totalCentavos),

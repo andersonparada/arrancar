@@ -1,7 +1,7 @@
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { exigirLineasValidas } from '../../../dominio/aplicacion-de-abono.js';
+import { exigirDineroYaLibre, exigirLineasValidas } from '../../../dominio/aplicacion-de-abono.js';
 import { CargoYaAplicadoPorEsteCobro } from '../../../dominio/errores-de-saldos.js';
 import { SaldoAFavorAplicado } from '../../../dominio/eventos-de-saldo.js';
 import type { AplicacionACargo } from '../../../dominio/reparto-de-abono.js';
@@ -75,6 +75,7 @@ export class AplicarSaldoAFavor extends CasoDeUsoConFuncion<PeticionDeSaldoAFavo
     const fecha = pedido.fecha ?? hoy;
     const emisiones = [...cargos.values()].map(({ documento }) => documento.fechaEmision);
     exigirFechaDeSaldo(fecha, hoy, [cobro.fecha, ...emisiones]);
+    exigirDineroYaLibre(fecha, await this.dependencias.liberaciones.ultima([{ cobroId: cobro.id, abonoId: null }]));
     return { cobro, cargos, lineas, fecha };
   }
 

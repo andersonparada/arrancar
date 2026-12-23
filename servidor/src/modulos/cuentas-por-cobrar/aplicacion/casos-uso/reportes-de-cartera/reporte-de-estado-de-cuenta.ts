@@ -2,6 +2,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { FiltroDeClase } from '../../../dominio/reportes-de-cartera/cartera-al-corte.js';
 import { armarEstadoDeCuenta } from '../../../dominio/reportes-de-cartera/estado-de-cuenta.js';
+import { describirFiltros, filtroDeClase } from '../../../dominio/reportes-de-cartera/filtros-del-reporte.js';
 import { exigirQueQuepaEnPantalla, rangoDelReporte } from '../../../dominio/reportes-de-cartera/rango.js';
 import { estadoDeCuentaDto, type EstadoDeCuentaDto } from '../../dto/reportes-de-cartera.dto.js';
 import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
@@ -15,6 +16,8 @@ export interface SolicitudDeEstadoDeCuenta {
   mostrarAnulados: boolean;
   /** Excel no tiene tope de líneas. */
   sinTope?: boolean;
+  /** Excel pide los pares entre clases aunque estén las dos, para que la columna «Clase» sume bien. */
+  conPares?: boolean;
 }
 
 /** El estado de cuenta de un cliente, con saldo anterior y saldo corrido (§14.2 de cartera). */
@@ -36,8 +39,15 @@ export class ReporteDeEstadoDeCuentaDelCliente extends CasoDeUsoConFuncion<
     const cliente = await consultas.cliente(clienteId);
     if (!cliente) throw new RecursoNoEncontrado('El cliente');
     const hechos = await consultas.hechosDelCliente(clienteId, rango.hasta);
-    const estado = armarEstadoDeCuenta(hechos, { ...rango, clase, mostrarAnulados });
+    const conPares = solicitud.conPares ?? false;
+    const estado = armarEstadoDeCuenta(hechos, { ...rango, clase, mostrarAnulados, conPares });
     exigirQueQuepaEnPantalla(estado.lineas.length, solicitud.sinTope ?? false);
-    return estadoDeCuentaDto({ ...estado, ...rango, clase, cliente: { clienteId, ...cliente } });
+    const filtros = describirFiltros([
+      ['Cliente', cliente.nit ? `${cliente.clienteNombre} (NIT ${cliente.nit})` : cliente.clienteNombre],
+      filtroDeClase(clase),
+      mostrarAnulados ? 'Incluye anulados' : null,
+    ]);
+    const datos = { ...rango, clase, filtros, notas: [], cliente: { clienteId, ...cliente } };
+    return estadoDeCuentaDto({ ...estado, ...datos });
   }
 }

@@ -1,7 +1,7 @@
 import type { CastigosDto, CobrosRealizadosDto } from '../aplicacion/dto/reportes-de-cartera-del-periodo.dto.js';
 import type { EstadoDeCuentaDto } from '../aplicacion/dto/reportes-de-cartera.dto.js';
 import type { Columna } from '../../core/intercambio/aplicacion/columnas.js';
-import { columnasDelCliente, conClase, dinero, fecha, texto } from './columnas-de-cartera.js';
+import { columnasDelCliente, conClase, dinero, fecha, notasDelReporte, texto } from './columnas-de-cartera.js';
 import type { HojaDeReporte } from './excel-de-reporte-de-cartera.js';
 
 const CONCEPTOS = {
@@ -10,14 +10,32 @@ const CONCEPTOS = {
   sustitucion: 'Sustituido por factura',
   cobro: 'Cobro',
   retencion: 'Retención',
+  cruce: 'Cruce de saldo',
+  traslado: 'Abono trasladado del comprobante',
   devolucion: 'Devolución',
   ajuste: 'Diferencia menor',
   castigo: 'Castigo',
   recuperacion: 'Recuperación',
 };
 
+const NOTA_DE_PARES =
+  'Los renglones «Cruce de saldo» y «Abono trasladado del comprobante» pasan dinero de una clase a otra: no son dinero nuevo.';
+
+function notasDelEstado(estado: EstadoDeCuentaDto): string[] {
+  const { desde, hasta, clase, saldoAnterior, saldoFinal, saldoPorClase, excluido } = estado;
+  const fuera = excluido === null ? null : `Q ${excluido} de saldo final`;
+  const porClase = saldoPorClase
+    ? [`Saldo final: formal Q ${saldoPorClase.formal}, control Q ${saldoPorClase.control}.`]
+    : [];
+  return [
+    ...notasDelReporte(`Del ${desde} al ${hasta}.`, estado, fuera),
+    `Saldo anterior: Q ${saldoAnterior}. Saldo final: Q ${saldoFinal} (negativo: a favor del cliente).`,
+    ...porClase,
+    ...(clase === 'todas' && saldoPorClase ? [NOTA_DE_PARES] : []),
+  ];
+}
+
 export function hojaDeEstadoDeCuenta(estado: EstadoDeCuentaDto): HojaDeReporte {
-  const { cliente, desde, hasta, lineas, saldoAnterior, saldoFinal, excluido } = estado;
   return {
     columnas: [
       fecha('fecha', 'Fecha'),
@@ -28,16 +46,11 @@ export function hojaDeEstadoDeCuenta(estado: EstadoDeCuentaDto): HojaDeReporte {
       dinero('abono', 'Abono'),
       dinero('saldo', 'Saldo'),
     ],
-    filas: lineas.map((linea) => ({
+    filas: estado.lineas.map((linea) => ({
       ...conClase(linea),
       concepto: `${linea.esAnulacion ? 'Anulación de: ' : ''}${CONCEPTOS[linea.concepto]}`,
     })),
-    notas: [
-      `Cliente: ${cliente.clienteNombre}${cliente.nit ? ` (NIT ${cliente.nit})` : ''}.`,
-      `Del ${desde} al ${hasta}.`,
-      `Saldo anterior: Q ${saldoAnterior}. Saldo final: Q ${saldoFinal} (negativo: a favor del cliente).`,
-      ...(excluido === '0.00' ? [] : [`Fuera del filtro de clase: Q ${excluido}.`]),
-    ],
+    notas: notasDelEstado(estado),
   };
 }
 
@@ -50,7 +63,8 @@ const COLUMNAS_DE_COBROS: Columna[] = [
   texto('forma', 'Forma'),
   texto('medio', 'Medio'),
   texto('cuentaBancaria', 'Cuenta bancaria'),
-  dinero('monto', 'Monto'),
+  dinero('monto', 'Monto del recibo'),
+  dinero('deLaClase', 'De la clase elegida'),
   dinero('retenido', 'Retenido'),
   dinero('aplicadoFormal', 'Aplicado formal'),
   dinero('aplicadoControl', 'Aplicado control'),
@@ -78,34 +92,35 @@ const COLUMNAS_DE_CASTIGOS: Columna[] = [
 const ESTADOS = { vigente: 'Vigente', anulado: 'Anulado', rechazado: 'Rechazado' };
 
 export function hojaDeCobrosRealizados(reporte: CobrosRealizadosDto): HojaDeReporte {
-  const { cobros, anulados, totales, desde, hasta, excluido } = reporte;
+  const { cobros, anulados, totales, desde, hasta, clase, excluido } = reporte;
   const filaDe = (seccion: string) => (cobro: CobrosRealizadosDto['cobros'][number]) => ({
     ...conClase(cobro),
     seccion,
     estado: ESTADOS[cobro.estado],
   });
   return {
-    columnas: COLUMNAS_DE_COBROS,
+    // Sin filtro de clase, el monto del recibo ya es lo cobrado.
+    columnas: COLUMNAS_DE_COBROS.filter(({ clave }) => clase !== 'todas' || clave !== 'deLaClase'),
     filas: [...cobros.map(filaDe('Cobrado')), ...anulados.map(filaDe('Anulados y rechazados'))],
     notas: [
-      `Del ${desde} al ${hasta}. Cobrado: Q ${totales.cobrado}.`,
+      ...notasDelReporte(`Del ${desde} al ${hasta}.`, reporte, excluido === null ? null : `Q ${excluido} cobrados`),
+      `Cobrado: Q ${totales.cobrado}.`,
       `Aplicado a documentos formales Q ${totales.aplicadoFormal} y de control Q ${totales.aplicadoControl}.`,
       `Saldo a favor por clase de recibo: formal Q ${totales.saldoAFavorFormal}, control Q ${totales.saldoAFavorControl}.`,
-      ...(excluido === '0.00' ? [] : [`Fuera del filtro de clase: Q ${excluido}.`]),
     ],
   };
 }
 
-export function hojaDeCastigos({ filas, totales, excluido, desde, hasta }: CastigosDto): HojaDeReporte {
+export function hojaDeCastigos(reporte: CastigosDto): HojaDeReporte {
+  const { filas, totales, excluido, desde, hasta } = reporte;
   const TIPOS = { castigo: 'Castigo', recuperacion: 'Recuperación' };
+  const fuera = excluido && `Q ${excluido.castigado} castigados y Q ${excluido.recuperado} recuperados`;
   return {
     columnas: COLUMNAS_DE_CASTIGOS,
     filas: filas.map((fila) => ({ ...conClase(fila), tipo: TIPOS[fila.tipo] })),
     notas: [
-      `Del ${desde} al ${hasta}. Castigado: Q ${totales.castigado}. Recuperado: Q ${totales.recuperado}.`,
-      ...(excluido.castigado === '0.00' && excluido.recuperado === '0.00'
-        ? []
-        : [`Fuera del filtro de clase: castigado Q ${excluido.castigado}, recuperado Q ${excluido.recuperado}.`]),
+      ...notasDelReporte(`Del ${desde} al ${hasta}.`, reporte, fuera),
+      `Castigado: Q ${totales.castigado}. Recuperado: Q ${totales.recuperado}.`,
     ],
   };
 }

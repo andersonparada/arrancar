@@ -88,7 +88,7 @@ export function revisarAnticipo(
 }
 
 const AVISO_DE_BIEN =
-  'Un anticipo por un bien se factura al recibirlo (Ley del IVA, art. 34): lo prudente es facturarlo.';
+  'En bienes, la ley pide la factura al entregar (Ley del IVA, art. 34). Si su empresa prefiere facturar el anticipo, adelanta el impuesto a la fecha de esa factura. Consulte a su contador.';
 const AVISO_DE_OTROS_SERVICIOS =
   'La ley pide factura al recibir la remuneración (Ley del IVA, art. 34). El Criterio SAT 1-2023 solo trata eventos. Consulte a su contador antes de no facturar.';
 const AVISO_DE_EVENTOS =

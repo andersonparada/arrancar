@@ -1,3 +1,4 @@
+import type { AnticipoDeServicio } from '../../dominio/reportes-de-cartera/anticipos-sin-factura.js';
 import type { CarteraAlCorte } from '../../dominio/reportes-de-cartera/cartera-al-corte.js';
 import type { CastigoDelPeriodo } from '../../dominio/reportes-de-cartera/castigos.js';
 import type { CobroDelPeriodo } from '../../dominio/reportes-de-cartera/cobros-realizados.js';
@@ -6,9 +7,6 @@ import type { Rango } from '../../dominio/reportes-de-cartera/rango.js';
 
 export interface FiltroDeCobrosRealizados extends Rango {
   clienteId?: string | undefined;
-  forma?: string | undefined;
-  medio?: string | undefined;
-  cuentaBancariaId?: string | undefined;
 }
 
 /** Las lecturas de los reportes de cartera; todas a una fecha y limitadas por la seguridad por empresa (RLS). */
@@ -20,6 +18,9 @@ export interface ConsultasDeReportesDeCartera {
   cobrosDelPeriodo(filtro: FiltroDeCobrosRealizados): Promise<CobroDelPeriodo[]>;
   castigosDelPeriodo(rango: Rango & { clienteId?: string | undefined }): Promise<CastigoDelPeriodo[]>;
   cliente(clienteId: string): Promise<{ clienteNombre: string; nit: string | null } | null>;
+  nombreDeCuenta(cuentaBancariaId: string): Promise<string | null>;
+  /** Los anticipos de servicio vigentes. */
+  anticiposDeServicio(): Promise<AnticipoDeServicio[]>;
 }
 
 /** Lo que la empresa configura de sus reportes. */

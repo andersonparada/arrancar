@@ -22,13 +22,17 @@ export const esquemaDePorVencer = esquemaAlCorte.extend({
 
 const delPeriodo = { desde: fechaObligatoria().optional(), hasta: fechaObligatoria().optional(), clase };
 
+const casilla = z
+  .enum(['true', 'false'])
+  .default('false')
+  .transform((valor) => valor === 'true');
+
+export const esquemaDeAnticipos = z.object({ incluirSinVencer: casilla });
+
 export const esquemaDeEstadoDeCuenta = z.object({
   ...delPeriodo,
   clienteId: z.uuid(),
-  mostrarAnulados: z
-    .enum(['true', 'false'])
-    .default('false')
-    .transform((valor) => valor === 'true'),
+  mostrarAnulados: casilla,
 });
 
 export const esquemaDelPeriodo = z.object({ ...delPeriodo, clienteId });
