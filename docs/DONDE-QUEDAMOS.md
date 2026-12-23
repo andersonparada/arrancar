@@ -109,7 +109,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   generador 6 / 55.
 - **Suite s41 (2026-12-23, 6 workers, con los agentes trabajando): 30 minutos** (la s40 tardó 77), con las herramientas nuevas. Dos fallos, los dos del cambio
   de `vaciarTablas` (dos pruebas leían la auditoría sin orden), ya corregidos en `integracion-b`. **Nada sube a `main` hasta que la s42 salga en verde.**
-- **En marcha (2026-12-23, madrugada): cinco tandas, los diseños y las revisiones de seguridad a la vez**, copias en `herramientas/`:
+- **En marcha (2026-12-23, madrugada): seis tandas, los diseños y las revisiones de seguridad a la vez**, copias en `herramientas/`:
   - `arrancar-tanda-2026-12-22k.js` (flujo `wf_00747ea5-627`): le queda VCJ-8, en su tercera y última ronda de corrección.
   - **Unidos en `integracion-b`, a la espera de la suite s42:** QA-R, CT-INV-bc, las herramientas de pruebas y **CXC-6 con CXC-6c** (saldos iniciales de
     clientes, cuenta de apertura y cierre de la carga; Ventas y cobros `0017` y `0018`).
@@ -119,18 +119,21 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - `arrancar-tanda-2026-12-22o.js` (flujo `wf_c2071e60-20a`): CT-ORI-g y luego AF-3d; INV-5d, que se parte en INV-5d (servidor) e INV-5dc (pantallas); INV-SF e
     INV-SFc; QA-R2.
   - `arrancar-tanda-2026-12-23p.js` (flujo `wf_2721f4df-2af`): AB-8 y AUD-1 (motivo al cambiar los controles de cada módulo), hechos y en revisión.
+  - `arrancar-tanda-2026-12-23q.js` (flujo `wf_ff0a6d9a-152`): LV-9 (mes en que se resta la retención de IVA; servidor y pantallas) y CP-FI (mover la fecha de
+    inicio con pagos de saldos iniciales).
   - Flujo `wf_f84e9301-b30`: diseños de datos de CXC-4d, CU-5g (se parte en CU-5g y CU-5gc) y CU-9d, validados antes de programar. Flujo `wf_26ac69ef-530`:
     revisión independiente de las herramientas de pruebas; lo del vaciado y el paquete ya se corrigió, falta lo de las colas y los fallos con muchas trazas.
-  - **Revisiones de `seguridad` pedidas aparte** (cada una devuelve el párrafo para su diseño): la política de la venta directa (VCJ-8), la función
-    `turno_con_el_cheque` (CXC-5) y la excepción a S-21 de VCJ-4j (anular desde Inventarios lo que dejó una venta anulada).
+  - **Revisiones de `seguridad` pedidas aparte:** la política de la venta directa (VCJ-8) y la función `turno_con_el_cheque` (CXC-5) tienen visto bueno, con
+    condiciones y código ya probado en `herramientas/al-unir/vcj-8.md` y `al-unir/cxc-5.md`: **se aplican al unir**. Falta la excepción a S-21 de VCJ-4j (anular
+    desde Inventarios lo que dejó una venta anulada). De la de CXC-5 sale el paso **R-6** del núcleo (`diseno-rls-de-core.md`).
   - **Paso nuevo CXC-4g:** dar salida al dinero guardado sin caja ni banco (al banco, a un gasto, al dueño, a un fondo de caja, otra). Lo pidió el diseño de
     CXC-4d; necesita su propio diseño con contador y seguridad, va detrás de CXC-3e y antes o junto con CXC-4e.
   - **Para retomar si se corta:** ver con `herramientas/avance.py <flujo>` en qué quedó cada paso, guardar lo de sus worktrees y escribir una tanda
     de continuación (`resumeFromRunId` repite pasos terminados). Las uniones se ensayan con `herramientas/ensayar.sh <rama…>`.
 - **Después:** CXC-3b-R (tras VCJ-8), VCJ-9, VCJ-11 a VCJ-15, CT-INV-c, PL-8b, las filas PL-8f-*, PL-FTa, PL-0c con PL-JC, PL-11 y PL-GA, CU-9c y las pruebas en el navegador
   (CU-QA, CT-QA, PL-QA, VC-QA y VCJ-QA).
-- **Obligatorio antes del primer cliente:** LV-9 (mes en que se resta la retención de IVA; tras CXC-6), VCJ-4j, VCJ-7 (reporte «Cobrado sin caja ni banco»), CXC-3e (el dinero de contado sin caja no sale en «Valores por depositar» ni se deposita; hallado al diseñar CXC-4d), CXC-4d, CXC-4e, CXC-3f (cobro directo en «Cobrar»), CXC-6d («Otro cargo» es una deuda sin factura), CP-FI (Cuentas por pagar: que mover la fecha de inicio no deje pagos, notas aplicadas o ajustes de un saldo inicial antes de la fecha nueva), AB-8, CT-ORI-f, CT-ORI-g, CT-ORI-h, QA-R2, PL-8g (parte A), PL-8b, PL-8f-B y PL-10d; el nombre del cliente y de
-  quien recibió guardados en el recibo (CXC-3b-R). Antes del primero que use Activos fijos, AF-3d; Inventarios, INV-5d, INV-SF e INV-SFc (soporte y factura del faltante); Cultivos, CU-5f, CU-5g, CU-9d, CU-9c e INV-5d; de cada módulo, el motivo al cambiar sus variables de control (AUD-1 y CXC-3b-R; tabla del visto bueno en `diseno-ventas-y-caja.md`); y con
+- **Obligatorio antes del primer cliente:** LV-9 (mes en que se resta la retención de IVA; tras CXC-6), VCJ-4j, VCJ-7 (reporte «Cobrado sin caja ni banco»), CXC-3e (el dinero de contado sin caja no sale en «Valores por depositar» ni se deposita; hallado al diseñar CXC-4d), CXC-4d, CXC-4e, CXC-4g (dar salida al dinero guardado; clientes sin Bancos), CXC-3f (cobro directo en «Cobrar»), CXC-6d («Otro cargo» es una deuda sin factura), CP-FI (Cuentas por pagar: que mover la fecha de inicio no deje pagos, notas aplicadas o ajustes de un saldo inicial antes de la fecha nueva), AB-8, R-6 (núcleo: que un tipo temporal no pueda correr código como el dueño de la base; `diseno-rls-de-core.md`), CT-ORI-f, CT-ORI-g, CT-ORI-h, CT-ORI-i, QA-R2, PL-8g (parte A), PL-8b, PL-8f-B y PL-10d; el nombre del cliente y de
+  quien recibió guardados en el recibo (CXC-3b-R). Antes del primero que use Activos fijos, AF-3d y AF-3e; Inventarios, INV-5d, INV-5dc, INV-SF e INV-SFc (soporte y factura del faltante); Inventarios con Activos fijos y Contabilidad, CT-ORI-j; Cultivos, CU-5f, CU-5g, CU-5gc, CU-9d, CU-9c e INV-5d; de cada módulo, el motivo al cambiar sus variables de control (AUD-1 y CXC-3b-R; tabla del visto bueno en `diseno-ventas-y-caja.md`); y con
   Cultivos, Inventarios y Contabilidad, también CU-CT-c.
 - **Avance al 2026-12-22, 21:00: unos 413 de 516 pasos (80 %).** Lo que más falta: Ventas y cobros.
 - La memoria es común con Ubuntu-24.04 (web-laravel), que se cerró el 2026-12-22 a las 14:39 por falta de memoria. WSL tiene ahora 22 GB; `suite.sh`
