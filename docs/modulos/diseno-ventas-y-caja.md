@@ -1930,7 +1930,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos** | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
 | **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b) | backend / frontend | CXC-4 | VCJ-7 | — |
 | **CXC-8** / CXC-8c | Castigos y recuperaciones | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
-| **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento` | backend + frontend | CXC-3b, VCJ-5 | CXC-7 | — |
+| **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento` | backend — **servidor hecho** (2026-12-22; ver «VCJ-8: servidor, decisiones y pendientes»); frontend pendiente | CXC-3b, VCJ-5 | CXC-7 | — |
 | **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
 | **VCJ-10** | Depósito de turno con Bancos | backend + frontend | VCJ-5, VC-0b | VCJ-8 | — |
 | **VCJ-11** | Avisos de prescripción y estado de cuenta con clase | backend + frontend | VCJ-8, CXC-7 | VCJ-9 | — |
@@ -2207,6 +2207,54 @@ Respondida con los dictámenes de `contador-guatemala` y `arquitecto-de-datos` d
 - **VCJ-6** suma la validación de lote vencido en la descarga posterior y la opción `autorizar`; debe dejar visibles las líneas que pasaron a `no_aplica`.
 - En la fila «No volvió» de §11.2, «art. 3 nums. 7 y 9» se cambia por «art. 3: retiro, num. 6; merma o faltante, num. 7; donación, cortesía o muestra, num. 9; según el régimen de la empresa».
 - En la nota de VCJ-4i, el pendiente «Reclasificar…» queda asignado a VCJ-4j, y la confirmación de `contador-guatemala` se da por cumplida con su dictamen.
+
+#### VCJ-8: servidor, decisiones y pendientes (2026-12-22)
+
+Programado sin migraciones. Rutas nuevas (todas bajo `/api/cuentas-por-cobrar`):
+
+| Ruta | Permiso | Qué hace |
+|---|---|---|
+| `POST /ventas` (cambia) | `ventas.crear` | Acepta `condicion` (contado, credito, mixto), `entrega` (entregada, pendiente), `anticipo` y `autorizacionDeLimiteId`; `pagos` puede ir vacío. Responde `recibos` si los hubo |
+| `GET /ventas/:ventaId/recibos` | `ventas.ver` | Recibos del pago inicial o del anticipo |
+| `POST /ventas/:ventaId/entregar` | `ventas.crear` | `pagos`, `motivoDeControl`, `lotes` (`lineaId`, `loteId`), `autorizacionDeLimiteId` |
+| `POST /pagos/:cobroId/anular` | `pagos.anular` | `motivo`, `autorizacionId`, `turnoId` (solo si el turno del pago ya cerró); 204 |
+| `GET /mostrador/clientes?buscar=` | `ventas.crear` | Búsqueda de clientes, con el mismo límite de consultas de los pagos en caja |
+| `GET /mostrador/clientes/:clienteId/credito` | `ventas.credito` | `saldo`, `limite`, `disponible`, `diasDeCredito` |
+
+**Decisiones tomadas al programar** (las de producto quedan para que las revise el representante del usuario):
+
+- El crédito y el mixto piden las funciones crédito y cartera, el permiso `ventas.credito`, una forma que admita crédito y
+  cliente. Un pedido con anticipo pide cartera. En una empresa inscrita un pedido pide además `ventas.crear-pedido`.
+- El pago inicial y el anticipo dejan un recibo de pago por medio (cobro `caja` ligado a `pagos_de_venta`, unidos por
+  `grupo_de_pago_id`). No crean movimiento de caja: el dinero cuenta en el turno como pago de la venta.
+- En la venta directa se fía sin pago (aunque la caja esté encendida); no admite mixta ni anticipo, ni cobro al entregar.
+- El límite de crédito compara el saldo del cliente en la empresa más lo que se va a fiar. La autorización
+  `exceder_limite` va ligada a la clave de idempotencia (al vender) o a la venta (al entregar), por el monto fiado.
+- Un pedido no reserva ni descarga existencia; los precios son los del pedido y los lotes se escogen al entregar. Al
+  entregar nace el cargo (con fecha de la entrega) si hubo anticipo o queda algo fiado. «Pedido sin entrega» exige un
+  motivo nuevo en una empresa inscrita. La entrega no lleva clave de idempotencia: repetirla responde
+  `pedido_no_entregable` y el cliente debe volver a leer la venta y sus recibos.
+- Eventos nuevos: `venta_entregada` y `cobro_anulado`. Un pedido publica `venta_registrada` con `entrega: pendiente`;
+  Contabilidad (VCJ-12) debe reconocer la venta con `venta_entregada`.
+- Anular una venta anula sus recibos y su cargo. Con abonos, notas, castigos o ajustes posteriores responde
+  `venta_con_abonos`; con la cartera apagada, `requiere_cuentas_por_cobrar`.
+- Un recibo se anula con todo su grupo, exige cartera encendida y una autorización `anular_recibo` (segunda persona, o
+  autoaprobación donde se permite). El de una venta no se anula solo (`recibo_de_una_venta`). Con el turno cerrado pide
+  `pagos.anular-turno-cerrado` y `turnoId` de un turno abierto de la misma caja, donde queda la devolución. Anula también
+  los ajustes por diferencia menor de ese cobro, incluidos los trasladados (pendiente de CXC-3b).
+- `RegistrarMovimiento`: la clave guarda la huella del contenido; con otro contenido u otra persona se rechaza
+  (pendiente de CXC-3b).
+
+**Pendiente**
+
+- Pantallas (cliente) de todo lo anterior, incluida la opción de aplicar el abono a lo más antiguo.
+- Anular una venta de un turno cerrado sigue sin estar disponible, **también un pedido o una venta al crédito sin ningún
+  pago** hechos en un turno ya cerrado, que no tienen dinero que devolver: decidir si se permiten con
+  `ventas.anular-turno-cerrado`.
+- Anular cobros de oficina (`recibo_sin_caja`): CXC-3 y CXC-4.
+- Reporte de recibos anulados y de abonos fuera de antigüedad: VCJ-7 y CXC-7.
+- Alta rápida de cliente desde el mostrador: necesita una orden a Terceros.
+- Pedidos formales: VCJ-9.
 
 ### 24.6 Cambios exactos a código ya programado
 

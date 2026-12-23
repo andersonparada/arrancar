@@ -51,13 +51,10 @@ export class MovimientosEnMemoria implements RepositorioDeMovimientos, Consultas
     return this.registros.find((movimiento) => movimiento.id.valor === id) ?? null;
   }
 
-  /** Quién registró lo que ya está guardado; nulo no se compara. */
-  autor: string | null = null;
-
   async previoDeLaClave(clave: string): Promise<MovimientoPrevio | null> {
     const repetido = this.registros.find((m) => m.instantanea().claveDeIdempotencia === clave);
     if (!repetido) return null;
-    return { id: repetido.id.valor, hashDelContenido: repetido.instantanea().hashDelContenido, creadoPor: this.autor };
+    return { id: repetido.id.valor, hashDelContenido: repetido.instantanea().hashDelContenido, creadoPor: null };
   }
 
   async guardarConfirmacion(): Promise<void> {}

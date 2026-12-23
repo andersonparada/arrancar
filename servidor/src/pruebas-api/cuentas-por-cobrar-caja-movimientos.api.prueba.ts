@@ -75,6 +75,9 @@ describe('movimientos de caja: registrar', () => {
     const segundo = await e.ana.post(MOVIMIENTOS, movimiento({ claveDeIdempotencia: clave }));
 
     expect(segundo.cuerpo.id).toBe(primero.cuerpo.id);
+
+    const distinto = await e.ana.post(MOVIMIENTOS, movimiento({ claveDeIdempotencia: clave, monto: '999.00' }));
+    expect(distinto.cuerpo.error.codigo).toBe('clave_de_idempotencia_reutilizada');
   });
 
   it('no deja registrar con un medio de otra clase ni con montos inválidos', async () => {

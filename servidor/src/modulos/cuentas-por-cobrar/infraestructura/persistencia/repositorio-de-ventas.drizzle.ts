@@ -68,6 +68,8 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
   }
 
   private async agregarPagos({ id: ventaId, empresaId, cajaId, turnoId, claseDeCaja, pagos }: VentaParaGuardar) {
+    // Al crédito y en un pedido sin anticipo no hay pagos.
+    if (pagos.length === 0) return;
     await transaccionEnCurso()
       .insert(pagosDeVenta)
       .values(pagos.map((pago) => ({ ...pago, ventaId, empresaId, cajaId, turnoId, claseDeCaja })));
