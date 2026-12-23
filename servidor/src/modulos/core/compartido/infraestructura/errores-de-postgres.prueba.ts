@@ -199,6 +199,17 @@ describe('errores de PostgreSQL que en realidad son esperados', () => {
     );
   });
 
+  it('AR011 de reabrir la carga con la apertura armada dice cómo salir', () => {
+    const traducido = interpretarErrorDePostgres(errorDePostgres('AR011', undefined, 'carga_con_apertura_armada'));
+
+    expect(traducido).toMatchObject({ codigo: 'carga_con_apertura_armada' });
+    expect(traducido?.message).toBe(
+      'La contabilidad ya armó su apertura con los saldos de esta carga inicial y el módulo Contabilidad está ' +
+        'apagado, por eso la carga no se puede reabrir. Pida al administrador de su cuenta que active Contabilidad, ' +
+        'reabra la carga, corrija los saldos y vuelva a cerrarla. Después puede apagar el módulo de nuevo.',
+    );
+  });
+
   it.each(['documento_con_asignaciones', 'movimiento_con_asignaciones', 'linea_con_asignaciones'])(
     'AR011 %s dice que hay un costo asignado a un cultivo',
     (codigo) => {

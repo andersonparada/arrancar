@@ -3,6 +3,7 @@ import { ReglaDeNegocioInfringida } from '../dominio/errores.js';
 /**
  * SQLSTATE con el que los disparadores que protegen el origen contable rechazan un cambio (CT-ORI): el mensaje es el
  * código del error y el detalle, cuando el rechazo es de un mes, `mm/aaaa`, y cuando es de un hecho de un día, `dd/mm/aaaa`.
+ * La reapertura de la carga con la apertura armada no lleva detalle.
  */
 export const PROTECCION_DEL_ORIGEN = 'AR011';
 
@@ -38,6 +39,10 @@ const MENSAJES: Readonly<Record<string, (detalle: string) => string>> = {
   movimiento_en_la_apertura: (dia) =>
     `Este movimiento del ${dia} es anterior al inicio de la contabilidad y la apertura ya se armó, por eso no se ` +
     'puede deshacer. Consulte al contador cómo corregirlo.',
+  carga_con_apertura_armada: () =>
+    'La contabilidad ya armó su apertura con los saldos de esta carga inicial y el módulo Contabilidad está ' +
+    'apagado, por eso la carga no se puede reabrir. Pida al administrador de su cuenta que active Contabilidad, ' +
+    'reabra la carga, corrija los saldos y vuelva a cerrarla. Después puede apagar el módulo de nuevo.',
 };
 
 /** Un disparador de la base rechazó anular, cambiar o reabrir algo de lo que depende otro dato. No trae montos. */
