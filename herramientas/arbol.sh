@@ -6,7 +6,8 @@ arbol_de_trabajo() (
   cd "$(git rev-parse --show-toplevel)" || exit 1
   indice=$(mktemp)
   trap 'rm -f "$indice"' EXIT
-  cp "$(git rev-parse --git-path index)" "$indice"
+  # Con `-p`: si la copia fuera más nueva, git no vería un cambio del mismo tamaño hecho en el mismo segundo.
+  cp -p "$(git rev-parse --git-path index)" "$indice"
   export GIT_INDEX_FILE=$indice
-  git rm -rq --cached --ignore-unmatch docs '*.md' && git add -A -- . ':!docs' ':!*.md' 2>/dev/null && git write-tree
+  git rm -rqf --cached --ignore-unmatch docs '*.md' && git add -A -- . ':!docs' ':!*.md' 2>/dev/null && git write-tree
 )

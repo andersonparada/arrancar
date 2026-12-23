@@ -143,17 +143,6 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
       .map(({ id, numeroImpreso, estado }) => ({ id, numeroImpreso, estado }));
   }
 
-  async anticiposDeServicioVencidos(hoy: string): Promise<FilaDeCobro[]> {
-    const filas = (await this.listar()).filas;
-    return filas.filter(
-      ({ cobro, saldoAFavorCentavos }) =>
-        cobro.estado === 'vigente' &&
-        cobro.anticipo?.naturaleza === 'servicio' &&
-        (cobro.anticipo.fechaPactadaDePrestacion ?? hoy) < hoy &&
-        saldoAFavorCentavos > 0,
-    );
-  }
-
   private leida(cargoId: string): Omit<LineaLeida, 'id' | 'montoCentavos'> {
     const documento = this.documentos.lista.find(({ id }) => id === cargoId);
     return {

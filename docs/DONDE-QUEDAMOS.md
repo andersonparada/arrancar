@@ -109,31 +109,75 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   generador 6 / 55.
 - **Suite s41 (2026-12-23, 6 workers, con los agentes trabajando): 30 minutos** (la s40 tardó 77), con las herramientas nuevas. Dos fallos, los dos del cambio
   de `vaciarTablas` (dos pruebas leían la auditoría sin orden), ya corregidos en `integracion-b`. **Nada sube a `main` hasta que la s42 salga en verde.**
-- **En marcha (2026-12-23, madrugada): seis tandas, los diseños y las revisiones de seguridad a la vez**, copias en `herramientas/`:
-  - `arrancar-tanda-2026-12-22k.js` (flujo `wf_00747ea5-627`): le queda VCJ-8, en su tercera y última ronda de corrección.
-  - **Unidos en `integracion-b`, a la espera de la suite s42:** QA-R, CT-INV-bc, las herramientas de pruebas y **CXC-6 con CXC-6c** (saldos iniciales de
-    clientes, cuenta de apertura y cierre de la carga; Ventas y cobros `0017` y `0018`).
-  - `arrancar-tanda-2026-12-22l.js` (flujo `wf_91a848cf-77d`, estado en `estado-2026-12-22l.json`): PL-8g (cuarta ronda) y luego PL-10d; CT-ORI-f; CXC-5 y luego
-    CXC-8; VCJ-6 y luego VCJ-7; CU-CT-c; CU-5de, luego CU-7h y luego CU-AR.
-  - `arrancar-tanda-2026-12-22n.js` (flujo `wf_23a8cea0-0b0`): VCJ-4j, CXC-7, CXC-1s y PL-CU, los cuatro con sus pantallas hechas y en revisión.
-  - `arrancar-tanda-2026-12-22o.js` (flujo `wf_c2071e60-20a`): CT-ORI-g y luego AF-3d; INV-5d, que se parte en INV-5d (servidor) e INV-5dc (pantallas); INV-SF e
-    INV-SFc; QA-R2.
-  - `arrancar-tanda-2026-12-23p.js` (flujo `wf_2721f4df-2af`): AB-8 y AUD-1 (motivo al cambiar los controles de cada módulo), hechos y en revisión.
-  - `arrancar-tanda-2026-12-23q.js` (flujo `wf_ff0a6d9a-152`): LV-9 (mes en que se resta la retención de IVA; servidor y pantallas) y CP-FI (mover la fecha de
-    inicio con pagos de saldos iniciales).
-  - Flujo `wf_f84e9301-b30`: diseños de datos de CXC-4d, CU-5g (se parte en CU-5g y CU-5gc) y CU-9d, validados antes de programar. Flujo `wf_26ac69ef-530`:
-    revisión independiente de las herramientas de pruebas; lo del vaciado y el paquete ya se corrigió, falta lo de las colas y los fallos con muchas trazas.
-  - **Revisiones de `seguridad` pedidas aparte:** la política de la venta directa (VCJ-8) y la función `turno_con_el_cheque` (CXC-5) tienen visto bueno, con
-    condiciones y código ya probado en `herramientas/al-unir/vcj-8.md` y `al-unir/cxc-5.md`: **se aplican al unir** (las de CXC-5, ya aplicadas el 2026-12-23). Falta la excepción a S-21 de VCJ-4j (anular
-    desde Inventarios lo que dejó una venta anulada). De la de CXC-5 sale el paso **R-6** del núcleo (`diseno-rls-de-core.md`).
+- **En `main` (2026-12-23, suite s42, 23 min):** QA-R, CT-INV-bc, las herramientas de pruebas y CXC-6 con CXC-6c (saldos iniciales de clientes, cuenta de apertura y
+  cierre de la carga; Ventas y cobros `0017` y `0018`). Servidor 2,454 archivos / 20,522 pruebas; cliente 851 / 6,124; generador 6 / 55.
+- **En marcha (2026-12-23, 08:20): una sola tanda, `herramientas/arrancar-tanda-2026-12-23s.js`** (flujo `wf_b1f4f159-003`, estado en `estado-2026-12-23.json`). Continúa lo que
+  cortó el límite semanal de uso a las 02:40; lo que estaba sin confirmar quedó en commits «WIP a media corrección» de cada rama:
+  - Se corrigen y revisan: PL-8g, VCJ-8, VCJ-6, CXC-5, VCJ-4j, CXC-7, CXC-1s, PL-CU, AB-8 y AUD-1. Solo se revisan: CU-CT-c, CU-5de y CT-ORI-f. Se termina QA-R2.
+  - Se programan: INV-5d e INV-SF (diseño ya validado), CT-ORI-g y luego AF-3d, LV-9, CP-FI y R-6; y, al aprobarse su anterior, PL-10d, VCJ-7, CXC-8, CU-7h y CU-AR.
+  - Se corrige y valida el diseño de CXC-4d, CU-5g y CU-9d; este último se programa enseguida.
+  - **Ya unidos en `integracion-b`, falta la suite s44:** CXC-7 (reportes de cartera; Ventas y cobros `0019`) y PL-8g parte A (anticipos, entregas y reintegros de Planilla; Planilla `0084` a
+    `0094` y Contabilidad `0029`).
+  - **También en `integracion-b`:** VCJ-4j (qué pasó con la mercadería de una venta anulada; Ventas y cobros `0020`, Inventarios `0036`). Menor: avisar antes de abrir «Anular» a quien
+    registró el ajuste, y probar que quien no ve la bodega recibe vacíos los documentos de la venta.
+  - **Menor de CXC-7 (a CXC-6d o CXC-5):** el saldo a favor inicial sale como «Pago de más» y la cuenta de apertura como «Cobro» en el estado de cuenta; «Sin factura» debe decir «Por
+    liquidar» en empresas no inscritas; el Excel de «Cobros realizados» y «Castigos» muestra claves internas; un cheque rechazado se describe como «anulado»; el filtro de cliente vuelve
+    al cambiar de reporte; probar el tope de 2,000 líneas y las liberaciones por nota con PostgreSQL.
+  - **Menor de PL-8g (a PL-8g-R):** proteger también `anulado_por` en el disparador; `pg_temp` en las funciones de `0085`, `0086` y `0090` (lo cubre R-6); el reintegro de un
+    recontratado no sale en «Novedades de descuentos sin tomar» ni en «Contingencia laboral» hasta su finiquito; textos de la lista de reintegros y de «Devolverlo con el finiquito»;
+    prueba de `avisosDeQuienQuedaFuera`; borrar `planilla.hay_descuentos_cerrados_despues_de`, sin uso; prueba en el navegador con y sin Bancos.
+  - **CXC-7:** `arquitecto-de-datos` confirmó sus índices con volumen (`al-unir/cxc-7.md`). Dos pasos nuevos, sin prisa: **BD-JIT**, medir y decidir si se apaga el JIT de PostgreSQL
+    para la aplicación (se lleva más de la mitad del tiempo de los reportes de empresa entera); **CXC-7r**, calcular el saldo una sola vez por documento en `documentosConSaldoAl`.
+  - **Al unir:** condiciones de `seguridad` con código ya probado en `herramientas/al-unir/` (`vcj-8.md`, `cxc-5.md`, `vcj-4j.md`). CU-CT-c: correr antes la medición de volumen
+    (`MEDIR_SALIDAS=1000`). CU-CT-c (`0062` a `0066`) y CU-5de (`0062`) chocan en Cultivos.
+  - **En `main` (2026-12-23, suite s43: servidor 2,466 archivos / 20,597 pruebas, cliente 855 / 6,134, generador 6 / 55; una prueba de tiempo de Bancos,
+    `bancos-saldos-por-cuenta-rendimiento`, dio 1,527 ms de 1,500 con la máquina cargada y pasó las cuatro veces que se corrió sola):** CT-ORI-f (Contabilidad `0028`), AB-8 (controles de Bancos con motivo y rastro permanente, Bancos `0052`), AUD-1 (lo mismo en Inventarios `0035`,
+    Caja chica `0009` y Libro de compras `0047`) y los arreglos de las herramientas de pruebas (`29471b80`, `013f3919`): una ruta de prueba mal escrita da
+    error, las trazas se traducen en el proceso que falla, y las colas ya no pierden una corrida cortada con `| head`, no aceptan un resultado si el código cambió mientras corría y
+    detienen a la hora lo que se queda dando vueltas. No se repartieron a los worktrees en marcha: los reciben al unirse.
   - **Paso nuevo CXC-4g:** dar salida al dinero guardado sin caja ni banco (al banco, a un gasto, al dueño, a un fondo de caja, otra). Lo pidió el diseño de
     CXC-4d; necesita su propio diseño con contador y seguridad, va detrás de CXC-3e y antes o junto con CXC-4e.
   - **Para retomar si se corta:** ver con `herramientas/avance.py <flujo>` en qué quedó cada paso, guardar lo de sus worktrees y escribir una tanda
     de continuación (`resumeFromRunId` repite pasos terminados). Las uniones se ensayan con `herramientas/ensayar.sh <rama…>`.
 - **Después:** CXC-3b-R (tras VCJ-8), VCJ-9, VCJ-11 a VCJ-15, CT-INV-c, PL-8b, las filas PL-8f-*, PL-FTa, PL-0c con PL-JC, PL-11 y PL-GA, CU-9c y las pruebas en el navegador
   (CU-QA, CT-QA, PL-QA, VC-QA y VCJ-QA).
+- **Rumbo a la demo (el dueño, 2026-12-23):** «si no queda nada mas por terminar pasamos a la demo, si no terminemos los procesos por favor»; la quiere para finca, comercio y oficina
+  contable. Primero se cierran **44 pasos**: los 34 que quedan de «Obligatorio antes del primer cliente» y 10 en marcha (VCJ-8, VCJ-6, CXC-5, CXC-8, CXC-7, CXC-1s, PL-CU, CU-5de, CU-7h y
+  CU-AR). Estimado dicho al dueño: pasos cerrados hacia el 28 de diciembre y demo lista para que él la vea hacia el 30.
+  - **Lista cerrada:** un hallazgo nuevo entra en ella solo si da cifras malas, pierde datos o abre un hueco de seguridad; lo demás va a «Después».
+  - **Al cerrarla:** tres empresas de ejemplo con datos de varios meses (`--demo` hoy solo crea una cuenta vacía), recorrido en el navegador de cada una y corrección de lo que estorbe.
+- **Captura rápida, decidido por el dueño (2026-12-23): entra antes de la demo.** Un caporal con 15 a 30 personas y labores distintas cada día debe anotar todo en minutos. Hoy la
+  asistencia se marca con un toque, pero las labores van aparte (un formulario por labor, y los nombres se anotan dos veces). Paso nuevo **PL-DIA, «El día de la cuadrilla»**: una sola
+  pantalla de celular que guarda asistencia, pago y costo por labor, con la gente propuesta como el día anterior. Meta: 30 personas con 6 labores en unos 3 minutos, medida en un celular,
+  y una prueba con varios caporales guardando a la vez. Adelanta PL-0c, PL-JC y PL-11, que estaban en «Después». **La labor se anota una sola vez** (pregunta del dueño, mismo día): con Cultivos es de Cultivos y alimenta a Planilla,
+  que calcula el pago y devuelve el costo a la siembra; sin Cultivos (construcción, limpieza, carga), se anota en Planilla con la misma pantalla. Se abre desde los dos menús.
+  **Precios por labor, requisito del dueño (mismo día):** «las labores se pagan por hora, día, o por destajo. todo esos precios los deben configurar antes para decidir como pagarlos». Hoy Planilla
+  tiene las tres formas, pero el precio va en la persona o el puesto, y Cultivos tiene una sola tarifa diaria por empresa. Falta el precio por labor, con su forma, unidad y vigencia;
+  el caporal no escribe precios.
+  **Centros de costo, requisito del dueño (mismo día):** «por favor tomar mucho en cuenta el tema de los centros de costos en el tema de los cultivos, regularmente las fincas tienen cables, y pantes
+  (en el caso de banano y platano)». Parcelas ya admite el árbol finca, cable y pante (hasta 5 niveles, tipos configurables) y la labor lleva una parcela opcional, pero el costo se acumula por
+  siembra. **Respuestas del dueño:** cables y pantes son **divisiones aparte** que no coinciden (el cable saca la fruta,
+  el pante es para las labores): hacen falta dos formas de dividir la misma tierra; saber la fruta por cable depende de la finca (admitir racimos por cable o solo el total, con costo estimado);
+  la tarea terminada temprano vale el jornal o se paga por unidad, según la labor. Estudios en `docs/modulos/estudios-dia-de-la-cuadrilla/` (manda el 1).
+  **Salario mínimo, decidido por el dueño (mismo día, cambia P-12 b):** si el destajo o las horas no llegan al mínimo, el sistema **paga la diferencia** como «Complemento al salario mínimo», encendido; apagarlo queda registrado.
+  **Hallazgos que entran a la lista cerrada (cifras malas):** (1) los salarios mínimos de 2027 (Acuerdo Gubernativo 244-2026) rigen el 1 de enero y no están cargados: **PL-MIN27**; (2) `cultivos.jornales.origen` ofrece «De Planilla»
+  y nadie la lee: duplicaría el costo; se oculta hasta PL-11; (3) la superficie útil de la finca suma la parcela madre y sus hijas, y baja lo repartido a cada siembra (`superficie-util-de-la-finca-en-mediador.ts:17-29`); con PA-DIV. **El dueño pide consultar siempre al agrónomo** en lo de campo: antes de diseñar, al validar el diseño y al revisar las pantallas. Orden: práctica (`agronomo-guatemala`, hecho), diseño de datos y de
+  pantalla, visto bueno de `abogado-laboral-guatemala` y `seguridad`, y programar tras PL-CU. La fecha de la demo se vuelve a estimar con el diseño.
+- **Mostrar solo lo de los módulos activos, requisito del dueño (2026-12-23):** «hay cosas que por ejemplo en cultivos no se deberían de mostrar si no tiene algún modulo activo como el de
+  ganadería por ejemplo». Regla: lo que solo sirve con otro módulo se oculta si está apagado; lo que sirve sin él se queda, sin mandar a un módulo que la empresa no tiene; los datos ya
+  registrados no se ocultan. Paso nuevo **MOD-VIS**, en revisión de todos los módulos (los de campo, con el agrónomo). Importa para la demo: las tres empresas tienen módulos distintos.
+- **Agrónomo sobre CU-9d, CU-5de y CU-CT-c (2026-12-23):** ninguno se frena (`herramientas/al-unir/agronomo-cu-ct-c-cu-5de-cu-9d.md` de la memoria del coordinador).
+  - **Entra a la lista cerrada (da cifras malas): PA-DIV.** Si el contrato de renta está en el terreno entero y se siembra en sus divisiones, la renta no entra al costo ni avisa
+    (`consultas-contratos.drizzle.ts:28-35`, `contratos-del-cierre.ts:49-51`). El contrato de una parcela debe cubrir sus divisiones, salvo que la división tenga el suyo; también en la
+    revisión de contratos que se traslapan y en el control del área sembrada (`validador-de-area-sembrada.ts:83-97`: la madre y la hija se pueden sembrar a la vez sin aviso).
+    Antes de cables y pantes, y de la demo. El representante decidió: manda el contrato más cercano que rija ese día (estudio 8). **CU-5dec entra también a la lista cerrada** (sin él, editar un contrato importado le quita
+    el producto o la unidad). Nuevos para después de la demo y antes del primer cliente con Cultivos: CU-9e (aumentar el saldo inicial con cosechas, si el contador lo valida) y CU-TXT (palabras de finca).
+  - **Después:** empezar a media cosecha (S-1 y S-2, con CU-9c); parte del dueño apartada en el campo (R-2); textos de «corte» y «devengar» (con CU-5dec); mano de obra que llega con la siembra
+    cerrada (C-1, requisito de PL-DIA); cierre por año en banano y plátano (C-2); notas del reporte por parcela (C-3).
+- **La suite en enero de 2027:** varias pruebas usan fechas fijas de 2026 junto con la fecha de hoy. Antes del 31 de diciembre hay que correr la suite con el reloj en enero y corregir las
+  que fallen (una ya se corrigió al unir VCJ-4j).
 - **Obligatorio antes del primer cliente:** LV-9 (mes en que se resta la retención de IVA; tras CXC-6), VCJ-4j, VCJ-7 (reporte «Cobrado sin caja ni banco»), CXC-3e (el dinero de contado sin caja no sale en «Valores por depositar» ni se deposita; hallado al diseñar CXC-4d), CXC-4d, CXC-4e, CXC-4g (dar salida al dinero guardado; clientes sin Bancos), CXC-3f (cobro directo en «Cobrar»), CXC-6d («Otro cargo» es una deuda sin factura), CP-FI (Cuentas por pagar: que mover la fecha de inicio no deje pagos, notas aplicadas o ajustes de un saldo inicial antes de la fecha nueva), AB-8, R-6 (núcleo: que un tipo temporal no pueda correr código como el dueño de la base; `diseno-rls-de-core.md`), CT-ORI-f, CT-ORI-g, CT-ORI-h, CT-ORI-i, QA-R2, PL-8g (parte A), PL-8b, PL-8f-B, PL-10d y CXC-5d; el nombre del cliente y de
-  quien recibió guardados en el recibo (CXC-3b-R). Antes del primero que reciba cheques en caja o mostrador, CXC-5v. Antes del primero que use Activos fijos, AF-3d y AF-3e; Inventarios, INV-5d, INV-5dc, INV-SF e INV-SFc (soporte y factura del faltante); Inventarios con Activos fijos y Contabilidad, CT-ORI-j; Cultivos, CU-5f, CU-5g, CU-5gc, CU-9d, CU-9c e INV-5d; de cada módulo, el motivo al cambiar sus variables de control (AUD-1 y CXC-3b-R; tabla del visto bueno en `diseno-ventas-y-caja.md`); y con
+  quien recibió guardados en el recibo (CXC-3b-R). Antes del primero que reciba cheques en caja o mostrador, CXC-5v. Antes del primero que use Activos fijos, AF-3d y AF-3e; Inventarios, INV-5d, INV-5dc, INV-SF e INV-SFc (soporte y factura del faltante); Inventarios con Activos fijos y Contabilidad, CT-ORI-j; Cultivos, CU-5f, CU-5g, CU-5gc, CU-9d, CU-9c e INV-5d; Caja chica, AUD-1b (motivo obligatorio al cambiar el tope de un fondo); de cada módulo, el motivo al cambiar sus variables de control (AUD-1 y CXC-3b-R; tabla del visto bueno en `diseno-ventas-y-caja.md`); y con
   Cultivos, Inventarios y Contabilidad, también CU-CT-c.
 - **Avance al 2026-12-22, 21:00: unos 413 de 516 pasos (80 %).** Lo que más falta: Ventas y cobros.
 - La memoria es común con Ubuntu-24.04 (web-laravel), que se cerró el 2026-12-22 a las 14:39 por falta de memoria. WSL tiene ahora 22 GB; `suite.sh`
@@ -176,18 +220,16 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     en el cuadre; «saldo(s) inicial(es)»; `EmpresaSinDatosFiscales` dice «antes de registrar ventas» también al informar una retención.
   - Pruebas: aislamiento entre dos empresas de la misma cuenta; que la retención de un saldo inicial no entre en el ISR mensual; el código del error al usar el
     documento de otro cliente.
-  - **Al unir AUD-1:** `cuentas-por-cobrar-retenciones-iniciales.api.prueba.ts` enciende el control de períodos con `{}`; desde AUD-1 lleva `{ motivo }`.
 - **Menor de CXC-4 (lo recoge CXC-3b-R, salvo lo que nombra a otro paso):**
   - Candados: `AnularDevolucion` no bloquea los recibos de origen antes de ver si ya se depositaron, y `saleDeSuRecibo` compara `creado_en` (inicio de la
     transacción); `AnularAjuste` y `AnularCobro` bloquean en distinto orden: conviene bloquear los cargos por id antes de leer los ajustes.
   - Anular un cobro directo de un día anterior pide `pagos.anular-turno-cerrado` a quien anula, pero no a quien autoriza; en ventas, a los dos.
   - **Decidido (representante, 2026-12-22):** con las aprobaciones de Bancos encendidas, otra persona autoriza la devolución con cheque o nota de débito.
     Puntos 11 a 16 al final de `diseno-ventas-y-caja.md`, corregidos con el visto bueno del contador y de seguridad; lo programa CXC-3b-R, sin esperar al dueño.
-  - **Pregunta para el dueño (lista, con su forma final al pie de ese diseño):** si en un negocio de una sola persona se puede devolver dinero recibido sin caja ni
-    banco sin que otra persona lo autorice. Recomendado: que cada empresa elija, empezando en «no». Mientras no responda, sigue como hoy. **Sin prisa:** si pedir
-    otra persona al depositar menos de lo cobrado debe nacer encendido.
-  - **Otra pregunta para el dueño (lista, al final de `diseno-cuentas-por-cobrar-y-ventas.md`):** con clientes privados, si la retención de IVA se propone en el mes de la
-    factura (lo que pide la ley, recomendado) o en el de la constancia (lo que él eligió el 2026-11-19). LV-9 se programa sin esperarla.
+  - **El dueño respondió (2026-12-23):** (1) devolver dinero recibido sin caja ni banco: «si es el dueño puede hacerlo sin problema»; un empleado solo, no. Falta diseñar en CXC-4f cómo se
+    sabe quién es el dueño (`diseno-ventas-y-caja.md`, punto 17). (2) Retención de IVA de clientes privados: **mes de la factura**. LV-9 se programaba con `constancia`: al unirlo, comprobar que el
+    predeterminado y sus pruebas digan `factura`.
+  - **Pregunta para el dueño, sin prisa:** si depositar menos de lo cobrado debe pedir a otra persona desde el primer día. Recomendado: no, basta el motivo (lo que decidió el 2 de diciembre).
   - Pantallas: «Perdonar» al cobrar no resta lo ya perdonado en la factura; si no se
     pueden leer los ajustes, la lista sale vacía sin decirlo; la ventana de autorización no aclara que la única persona con el permiso puede escribir sus
     credenciales; la ficha de la devolución no dice quién la registró, quién la autorizó ni cuándo se anuló, y repite la llave de dos notas «sin número»;
@@ -195,14 +237,14 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - Servidor: la lista de devoluciones hace una consulta por fila; la causa `baja_de_abono` no tiene caso de uso; la ficha del cargo sustituido muestra como anulados los ajustes trasladados.
   - Pruebas: que quien cobró no autorice la devolución que pide otra persona; «Devuelto en efectivo sin recibo por depositar» distinto de cero; devolver
     en una empresa sin Bancos; pedir la autorización por la ruta con un usuario sin cajas; `autorizadora_de_operacion` con otra empresa; dos usos a la vez.
-  - **CXC-7:** la devolución acepta una fecha anterior al día en que el saldo quedó libre, y un corte intermedio muestra un saldo a favor negativo.
+  - **CXC-7 (hecho en el paso CXC-7 y su revisión):** devolver, aplicar y cruzar ya no aceptan una fecha anterior al día en que el saldo quedó libre.
   - **VCJ-7:** «Cobrado sin caja ni banco» deja vacía la clase en devoluciones y cobros anulados: usar `cobros.clase_de_recibo` de respaldo, con prueba.
   - **VCJ-9** (detalle en su fila de §24.5): el cruce que queda vigente al trasladar su aplicación; quitar una aplicación trasladada anula de más las
     diferencias perdonadas; y el traslado debe bloquear los cobros antes que los cargos.
   - **Al unir VCJ-8** (git no avisará de esto): devolver «se anula desde su recibo» en `reglas-de-saldos.ts` y `saldos.prueba.ts` del cliente y en
     `errores-de-saldos.ts` del servidor, donde hoy dice «todavía no se puede anular»; y conservar `reciboDelCobro`, porque VCJ-8 corrige por su lado el
     recibo del anticipo que se aplica al entregar.
-  - **Al unir CXC-5:** ya trae unidos CXC-4 y CXC-6; sus migraciones son `0019` y `0020` de Ventas y cobros (si otra rama usa esos
+  - **Al unir CXC-5:** «Unir antes `integracion-b` en la rama y corregir la baja de la diferencia menor en el estado de cuenta de CXC-7; git no avisa de este choque» (hecho en la rama el 2026-12-23). Ya trae unidos CXC-4, CXC-6 y CXC-7; sus migraciones son `0021` y `0022` de Ventas y cobros (si otra rama usa esos
     números, se regeneran detrás, con fecha posterior; la función solo se reescribe con `create or replace`). Regla 5, con VCJ-8:
     `ventaDe` lee `cobros.venta_id`, con su prueba. `seguridad` ya revisó `turno_con_el_cheque`. Lo demás que VCJ-8 debe hacer está en
     su fila de §24.5.

@@ -2,7 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import type { PeriodosControlador } from './periodos.controlador.js';
 import {
-  esquemaApagarControl,
+  esquemaCambioDeControl,
   esquemaConsultaDePeriodos,
   esquemaDeclaracion,
   esquemaParamsDePeriodo,
@@ -41,12 +41,12 @@ function rutasDeCambios(app: Aplicacion, controlador: PeriodosControlador): void
 
 function rutasDelControl(app: Aplicacion, controlador: PeriodosControlador): void {
   app.post(`${RUTA}/control/encender`, {
-    schema: { tags },
+    schema: { tags, body: esquemaCambioDeControl },
     preHandler: proteger({ permiso: `${PERMISO}.declarar` }),
     handler: controlador.encenderControl,
   });
   app.post(`${RUTA}/control/apagar`, {
-    schema: { tags, body: esquemaApagarControl },
+    schema: { tags, body: esquemaCambioDeControl },
     preHandler: proteger({ permiso: `${PERMISO}.reabrir` }),
     handler: controlador.apagarControl,
   });

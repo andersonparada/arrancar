@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import '../../core/contratos/contabilidad.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { ResponderAContabilidadDePlanilla } from '../aplicacion/casos-uso/contabilidad/responder-a-contabilidad.js';
+import { avisosDeCierreDePlanilla } from '../infraestructura/persistencia/avisos-de-cierre.drizzle.js';
 import { ConsultasParaContabilidadDrizzle } from '../infraestructura/persistencia/consultas-para-contabilidad.drizzle.js';
 import { RepositorioDeProvisionesDrizzle } from '../infraestructura/persistencia/repositorio-de-provisiones.drizzle.js';
 import { RegimenDeIvaEnMediador } from '../infraestructura/regimen-de-iva-en-mediador.js';
@@ -26,6 +27,7 @@ export function respuestasAContabilidadComponidas(): FastifyPluginAsync {
     responder.saldos(operador, datos),
   );
   mediador.responder('planilla', 'contabilidad.llaves_de_enlace', (datos) => responder.llaves(datos));
+  mediador.responder('planilla', 'contabilidad.revisar_cierre', (datos) => avisosDeCierreDePlanilla(datos));
   return async () => {};
 }
 

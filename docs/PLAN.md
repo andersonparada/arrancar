@@ -1238,8 +1238,8 @@ and idp = 0)`). `tipo_dte_de_la_familia` y `muestra_segun_motivo` ya servían ta
   rectificación con su foto de totales en jsonb y la diferencia). Cambios al diseño por lo que decidió el usuario: el
   número del formulario y la fecha de presentación son **opcionales** (sin fecha vale hoy; sin formulario se propone el del
   régimen del período) y el bloqueo es **por empresa**. **Dónde vive el ajuste:** en la configuración
-  `libro-de-compras.periodos.control_de_declarados` (niveles empresa e instalación, pública), como decía el diseño: así soporte
-  puede fijarlo para todas las empresas y no hace falta una tabla más; quién y cuándo salen de `core.configuraciones`
+  `libro-de-compras.periodos.control_de_declarados` (solo empresa, `auditada` desde AUD-1, 2026-12-23; pública): no hace
+  falta una tabla más; quién y cuándo salen de `core.configuraciones`
   (`actualizado_por`/`actualizado_en`) y el motivo, de la auditoría `corregir`. `ControlDePeriodos` ya bloquea (`estadoDe(periodo,
 'consultar' | 'bloquear')`, `bloqueados()`): registrar con el período pedido (también lo de la bandeja), anular, eliminar y
   cambiar o quitar una vigencia del régimen que cubra un período declarado (`vigencia_fiscal_en_periodo_declarado`) responden
@@ -1250,7 +1250,7 @@ and idp = 0)`). `tipo_dte_de_la_familia` y `muestra_segun_motivo` ya servían ta
   alternativa. Con el bloqueo apagado, el aviso genérico «puede estar declarado» se reemplaza por «se declaró el … (SAT-2237 nº …)».
   Rutas en `/api/libro-de-compras/periodos`: `GET ?anio=` (12 meses con estado, última declaración y `control`), `GET :periodo`
   (historial con foto y diferencia, `cambioDesdeLaDeclaracion` y `revision`), `POST :periodo/declarar` (`periodos.declarar`),
-  `POST :periodo/reabrir {motivo}` (`periodos.reabrir`, auditoría `reabrir`), `POST control/encender` (`periodos.declarar`) y
+  `POST :periodo/reabrir {motivo}` (`periodos.reabrir`, auditoría `reabrir`), `POST control/encender {motivo}` (`periodos.declarar`) y
   `POST control/apagar {motivo}` (`periodos.reabrir`, auditoría `corregir`). Declarar funciona siempre; con el bloqueo
   apagado, declarar un período ya declarado es una rectificación sin reabrir. La foto es el resumen del libro (mismo código del
   libro) con la huella; los rubros del SAT-2237 se suman cuando exista L5-2a. Avisos al declarar: los DTE pendientes en la
@@ -4073,7 +4073,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cero no se mandan. Orden `emitir_cheque_de_origen` (a nombre del custodio vigente u otro, nunca al portador, no negociable
   por omisión) o `registrar_nota_de_origen` (débito), con la reposición como origen (su `id` se genera antes); número
   `caja-chica.reposiciones`; `libro-de-compras.marcar_procesado(true)` por cada documento. Separación de funciones (CC-k):
-  variable nueva `caja-chica.control.separacion_de_funciones` (`avisar` por omisión | `bloquear`, empresa e instalación);
+  variable nueva `caja-chica.control.separacion_de_funciones` (`avisar` por omisión | `bloquear`; desde AUD-1, solo empresa y con motivo);
   si quien repone es el custodio vigente, `avisar` lo deja marcado (`la_hizo_el_custodio`) y lo avisa en la respuesta, y
   `bloquear` lo rechaza (`separacion_de_funciones`, 422). *Anular*: fondo abierto, reposición vigente y no la del cierre
   (`reposicion_ya_anulada`, `reposicion_del_cierre`), `reposicion_cobrada` si el movimiento está conciliado (se revisa en
@@ -7553,6 +7553,18 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, revisiones pesadas por turno.** Con varios agentes a la vez, el sistema mató tres veces a `tsc` por falta de memoria
   (la máquina tiene 15 GB y `tsc` del servidor sin caché ocupa casi 5). `herramientas/con-memoria.sh` corre ESLint y los tipos de uno
   en uno en toda la máquina y espera a que haya 5.5 GB libres; lo usan `revisar` y `revisar:rapido`.
+- **2026-12-23, PL-8g: quinta revisión (`diseno-planilla.md` §37.31 y §37.32).** Pruebas que faltaban; corregir un anticipo
+  anterior al inicio contable antes del primer reproceso ya deja las dos partidas; «Devolverlo con el finiquito» también
+  para la persona recontratada. Falta `pruebas-qa`.
+- **2026-12-22, PL-8g: tercera y cuarta revisión (`diseno-planilla.md` §37.27 a §37.30).** Tope y separación de funciones al
+  asignar y entregar, finiquito con reintegro por pagar, anulación con su propia fecha y sus dos partidas o ninguna,
+  bancarización y reportes. Dictamen de `seguridad` recibido; falta `pruebas-qa`.
+- **2026-12-22, PL-8g: segunda revisión (`diseno-planilla.md` §37.25 y §37.26).** Anticipo anterior al inicio contable (partida
+  automática o pendiente que el contador marca resuelto, permiso `contabilidad.hechos.resolver`), tope del monto del anticipo
+  correcto, reporte de novedades en dos secciones y cuota del IGSS sin cifra en el texto. Sigue faltando `seguridad`.
+- **2026-12-22, PL-8g: hallazgos de la revisión y preguntas PG-1 a PG-8 (`diseno-planilla.md` §37.23 y §37.24).** Programado en
+  servidor y pantallas. Faltan la revisión de `seguridad` y `pruebas-qa`; filas nuevas PL-8g-D y PL-8g-R, antes del primer
+  cliente.
 - **2026-12-22, PL-8d: hallazgos de la revisión (`diseno-planilla.md` §37.18 y §37.19).** Las condonaciones y reintegros sin tomar
   siguen a la persona al terminar; lo que cerró un finiquito solo se reabre anulándolo (no existe la causa `finiquito`);
   la cuota laboral que no cabe en el finiquito la asume el patrono (y no rebaja el embargo); la deuda por daños lleva el plazo
@@ -7731,6 +7743,15 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, CT-ORI-ec hecho (cliente).** La pestaña Mejoras de Activos fijos muestra el exceso sobre el valor en libros, avisa al
   anular una nota de crédito y trae la ayuda de C-1 a C-4 y C-6; se agregó la prueba del texto del exceso en el reporte de movimientos.
   Falta probarlo en el navegador. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-ec hecho».
+- **2026-12-22, CXC-7 (Ventas y cobros, servidor).** Reportes de cartera a una fecha de corte, con la columna «Clase» y Excel: antigüedad,
+  saldos por cliente, estado de cuenta, documentos por vencer, cobros realizados, saldos a favor y castigos. La devolución ya no admite una
+  fecha anterior al día en que su saldo quedó libre. Faltan las pantallas (CXC-7c). Detalle en `diseno-ventas-y-caja.md`, «CXC-7».
+- **2026-12-22, CXC-7c (Ventas y cobros, cliente).** Pantallas de los siete reportes de cartera en la sección Reportes, con filtros,
+  tarjetas en el celular, imprimir y «Exportar a Excel». Falta probarlas en el navegador. Detalle en `diseno-ventas-y-caja.md`, «CXC-7c: pantallas».
+- **2026-12-22, revisión de CXC-7 y CXC-7c (Ventas y cobros).** Los reportes filtran por la clase del cargo pagado (con el par «Cruce de
+  saldo» en el estado de cuenta), no ocultan saldos negativos, dicen sus filtros y lo excluido, y sale el octavo: anticipos con servicio
+  vencido sin factura. Aplicar, cruzar o aplicar una nota ya no admite una fecha anterior a la liberación del dinero; índices completos por
+  cargo (`0019`). Detalle en `diseno-ventas-y-caja.md`, «revisión de CXC-7 y CXC-7c».
 - **2026-12-22, CT-ORI-d: respuesta del representante (P-1, P-2, C-1 a C-3 y desviaciones) y ajustes programados.** Los descartes y
   bienes de control cuentan como estén al armar la apertura, el aviso al devolver depende de cuándo se armó, la vista previa gana dos
   textos y la puente solo admite dos rubros. `contador-guatemala`: correcto con ajustes. Pasos nuevos: **CT-ORI-g** (la puente se salda
@@ -7762,10 +7783,25 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, Ventas y cobros y Bancos: visto bueno del contador y de seguridad a las devoluciones de saldos.** Pasos nuevos **CXC-4d** (constancia
   firmada y conteo mensual) y **AB-8** (motivo al cambiar las aprobaciones de Bancos), antes del primer cliente. Queda una pregunta para el
   dueño. Detalle al final de `docs/modulos/diseno-ventas-y-caja.md`.
+- **2026-12-23, Bancos AB-8 (servidor).** Las variables de aprobación de Bancos, el sobregiro, el estado de cuenta obligatorio y la fecha de las
+  anulaciones son solo de la empresa, se cambian con motivo y su rastro es permanente. En el núcleo, el rastro de toda variable auditada guarda ahora el
+  valor que regía (también el de omisión o el de otro nivel). Falta la pantalla. Detalle en `docs/modulos/diseno-bancos-aprobaciones-tarjeta-y-cp-ap.md`.
+- **2026-12-23, Bancos AB-8 (cliente): paso completo.** La bandeja de Solicitudes muestra a quien puede aprobar el último cambio de cada control
+  de las aprobaciones (abierto y en ámbar si alguno quedó desactivado). La pantalla de Configuración ya enviaba el motivo, también con el editor de
+  niveles y al volver a heredar.
+- **2026-12-23, Bancos AB-8: correcciones de la revisión y respuesta del representante.** Quien aprueba ve el último cambio que modificó lo que rige
+  (volver a guardar lo mismo ya no lo tapa) y solo los de la empresa activa; los montos de los niveles se guardan sin ceros a la izquierda y en
+  Configuración un doble clic no guarda dos veces. Paso nuevo **AB-9** (reducciones recientes de los controles de aprobación, con desde y hasta
+  cuándo, quién y por qué), obligatorio antes del primer cliente. Pendientes: el aviso en Inicio y la separación por empresa de `core.auditoria` en la
+  base. Detalle en `docs/modulos/diseno-bancos-aprobaciones-tarjeta-y-cp-ap.md`.
 - **2026-12-23, Libro de ventas: en qué mes se resta la retención de IVA que le hacen al vendedor (dos dictámenes de `contador-guatemala` y respuesta del
   representante).** Con clientes privados la ley pide el mes de la factura (Decreto 20-2006, art. 8, leído en el Diario Oficial), no el de la constancia,
   como decía VC-P8; el Estado y el 5 % siguen en el de la constancia. El paso **LV-9** deja elegirlo por empresa y se programa sin esperar al dueño, a quien
   solo le queda el valor por omisión. Detalle al final de `docs/modulos/diseno-cuentas-por-cobrar-y-ventas.md`.
+- **2026-12-23, AUD-1: motivo al cambiar los controles (servidor y pantallas).** Las variables de control de Inventarios, Caja chica,
+  Contabilidad y Libro de compras de la primera fila son `auditada`, solo del nivel empresa y con rastro permanente. Detalle y
+  pendientes en `docs/modulos/diseno-ventas-y-caja.md`, «AUD-1: decisiones y pendientes». En pantalla, «Períodos» pide el motivo
+  también al encender el bloqueo.
 - **2026-12-23, pruebas y revisiones más rápidas.** (1) Las 1,136 pruebas que cargan la aplicación entera la toman ya empaquetada en un solo archivo
   (`pruebas-api/empaquetado/`): cargarla baja de decenas de segundos a unos 3. (2) Las demás no preparan bases de datos. (3) `vaciarTablas` reemplaza al `truncate`
   en cascada. (4) `probar:cola` y `revisar:rapido` siguen solos si pasan de 9 minutos y se retoman con el mismo comando. (5) La revisión rápida usa
@@ -7776,3 +7812,29 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Inventarios: recoge la factura del faltante emitida afuera, pendiente desde INV-9 e INV-9c. Detalle en
   `docs/modulos/diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante (2026-12-22)».
 - **2026-12-23 — CXC-6, segunda revisión: nace CXC-3f (cobro directo en «Cobrar»), que recoge el pendiente del «Cobro directo» de CXC-3c.** En CXC-6: «Solo retenciones» pide Libro de ventas, «Cobrar» avisa sin Bancos, una sola tabla de nombres de documentos y anular un cobro con retenciones sin Libro de ventas responde `libro_de_ventas_necesario` (`diseno-ventas-y-caja.md`, «segunda revisión de CXC-6»).
+
+- **2026-12-22, CT-ORI-f (la carga inicial, los costos anulados y los módulos apagados frente a la apertura): diseño de datos.** Un disparador
+  diferido de Contabilidad (`0028`) impide reabrir la carga inicial con la apertura armada y el módulo apagado; no se elimina un activo si un costo
+  suyo se anuló en otra fecha; y la apertura no se cancela con un módulo apagado que tiene saldos en ella. Además, avisos cuando falta armarla.
+  Sin tablas nuevas ni pantallas. Quedan P-5 a P-8 para el representante (P-5 a P-7 las ve antes `contador-guatemala`); ninguna frena el paso.
+  Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-f: diseño de datos (2026-12-22)».
+- **2026-12-22, CT-ORI-f hecho (servidor).** Pasos 1 a 4 y 6 a 8 del diseño (migración `0028` de Contabilidad). El paso 5
+  (P-5: la regla de los costos anulados al eliminar un saldo inicial y al anular una división) queda sin programar hasta
+  que se responda; P-6 a P-8 se programaron como recomienda el diseño. Detalle en `docs/modulos/diseno-contabilidad.md`,
+  «CT-ORI-f hecho».
+- **2026-12-22, CT-ORI-f: respuesta del representante a P-5 a P-8.** P-5, P-6 y P-7 = a; P-8 aprobado con textos corregidos (el módulo se
+  pide a soporte y las fechas van dd/mm/aaaa). No se elimina un saldo inicial ni se anula una división con un costo anulado en otra fecha.
+  Tres pasos nuevos: **AF-3e** (fichas que quedan solo por su historial; antes del primer cliente con Activos fijos), **CT-ORI-i** (sin
+  apertura armada no se imprime ningún libro en definitivo, y dos avisos de módulos apagados; antes del primer cliente en producción) y
+  **CT-ORI-j** (salida de Inventarios a una obra anulada en otro mes; antes del primer cliente con Inventarios, Activos fijos y
+  Contabilidad). Detalle en `docs/modulos/diseno-contabilidad.md`, «Respuesta del representante del usuario (2026-12-22): CT-ORI-f, P-5 a P-8».
+- **2026-12-22, CT-ORI-f: paso 5 y textos programados (servidor).** Revisión de Opus corregida; sin migración nueva.
+- **2026-12-23, CXC-7 (Ventas y cobros).** Unido con la base de CXC-6: los índices por cargo quedan en la migración `0019`. Sin filtros, el
+  estado de cuenta y los cobros realizados ya no dicen «Fuera de los filtros: Q0.00»; el estado de cuenta usa los índices por cliente. `arquitecto-de-datos`
+  confirmó los índices con 50,000 cargos. Detalle en `diseno-ventas-y-caja.md`, «CXC-7».
+- **2026-12-23, CXC-7: la cuenta de apertura y la prescripción (respuesta del representante, con `contador-guatemala`).** Lo aplicado a la
+  cuenta de apertura no es cobrado: «Cobros realizados» lo pone en su propia sección (y hoja de Excel) con su cifra. Para el aviso de
+  prescripción solo cuenta el dinero que entregó el cliente, en la fecha del recibo (no la apertura, ni aplicar o cruzar un saldo), y los años
+  admiten de 1 a 5. Sigue pendiente el dictamen de `arquitecto-de-datos` antes de unir. Detalle en `diseno-ventas-y-caja.md`.
+- **2026-12-23 — VCJ-4j, hallazgos de la revisión:** el ajuste y la salida especial de una venta anulada se anulan desde Inventarios (segunda excepción a S-21) y nadie anula solo un ajuste que registró; nacen VCJ-4k e INV-PD. Detalle en `docs/modulos/diseno-ventas-y-caja.md`.
+- **2026-12-23 — VCJ-4j, segunda revisión:** los avisos de la muestra y de la donación ya no citan la ley (en la venta anulada y en la pantalla de salidas especiales), la instrucción de Ventas pide la factura con base no menor que el costo, y quedan las pruebas de las partidas y de «con una corrección vigente no se anula». Las demás citas de la pantalla pasan a INV-SF. Detalle en `docs/modulos/diseno-ventas-y-caja.md`.

@@ -38,12 +38,21 @@ const enSql = (valores: readonly string[]) => sql.raw(valores.map((valor) => `'$
 const largo = (columna: AnyPgColumn, maximo: number) =>
   sql`${columna} is null or char_length(btrim(${columna})) between 1 and ${sql.raw(String(maximo))}`;
 
+/** De dónde viene: el conteo lleva su conteo y el de una venta anulada nunca queda por aprobar (S-01). */
+const reglasDelOrigenDeAjuste = (t: ColumnasDeAjuste) => [
+  check('ajustes_origen', sql`${t.origen} in (${enSql(ORIGENES_DE_AJUSTE)})`),
+  check('ajustes_conteo_segun_origen', sql`(${t.origen} = 'conteo') = (${t.conteoId} is not null)`),
+  check(
+    'ajustes_venta_anulada_aprobado',
+    sql`${t.origen} <> 'venta_anulada' or ${t.estado} in ('aprobado', 'anulado')`,
+  ),
+];
+
 /** Los checks de §5.17 del ajuste: estado, quién lo aprobó, rechazó o anuló, y los textos. */
 export function reglasDeAjuste(t: ColumnasDeAjuste) {
   return [
     check('ajustes_numero_positivo', sql`${t.numero} > 0`),
-    check('ajustes_origen', sql`${t.origen} in (${enSql(ORIGENES_DE_AJUSTE)})`),
-    check('ajustes_conteo_segun_origen', sql`(${t.origen} = 'conteo') = (${t.conteoId} is not null)`),
+    ...reglasDelOrigenDeAjuste(t),
     check('ajustes_estado', sql`${t.estado} in (${enSql(ESTADOS_DE_AJUSTE)})`),
     check(
       'ajustes_aprobacion_completa',

@@ -15,7 +15,7 @@ import { novedades } from './persistencia/novedades.tablas.js';
 import { RepositorioDeNovedadesDrizzle } from './persistencia/repositorio-de-novedades.drizzle.js';
 
 /**
- * Las novedades que Planilla pone al condonar o reintegrar. Nacen con la fecha de hoy y enseguida
+ * Las novedades que Planilla pone al condonar o reintegrar. Nacen con la fecha de hoy y, ya guardado su documento,
  * `planilla.ubicar_novedades_de_descuentos` les pone la que les toca: es la única regla de esa fecha (§37.18).
  */
 export class NovedadesDeDescuentosDrizzle implements NovedadesDeDescuentos {
@@ -41,11 +41,14 @@ export class NovedadesDeDescuentosDrizzle implements NovedadesDeDescuentos {
       }),
     );
     await this.repositorio.agregarVarias(lista);
+    return lista.map((novedad) => novedad.id.valor);
+  }
+
+  async ubicar(operador: Operador, trabajadorId: string): Promise<void> {
     const liquidaFuera = !(await this.finiquitoHabilitado(operador));
     await transaccionEnCurso().execute(
-      sql`select planilla.ubicar_novedades_de_descuentos(${pedido.descuento.trabajadorId}::uuid, ${liquidaFuera}::boolean)`,
+      sql`select planilla.ubicar_novedades_de_descuentos(${trabajadorId}::uuid, ${liquidaFuera}::boolean)`,
     );
-    return lista.map((novedad) => novedad.id.valor);
   }
 
   async laPagoUnaPlanilla(novedadId: string): Promise<boolean> {
@@ -53,6 +56,21 @@ export class NovedadesDeDescuentosDrizzle implements NovedadesDeDescuentos {
       sql`select planilla.novedad_pagada(${novedadId}::uuid) as pagada`,
     );
     return rows[0]?.pagada === true;
+  }
+
+  async retirarDelDocumento(documentoId: string): Promise<number> {
+    const anuladas = await transaccionEnCurso()
+      .update(novedades)
+      .set({ estado: 'anulada' })
+      .where(
+        and(
+          eq(novedades.documentoDeOrigenId, documentoId),
+          eq(novedades.origen, 'descuentos'),
+          eq(novedades.estado, 'vigente'),
+        ),
+      )
+      .returning({ id: novedades.id });
+    return anuladas.length;
   }
 
   async retirar(novedadId: string): Promise<void> {

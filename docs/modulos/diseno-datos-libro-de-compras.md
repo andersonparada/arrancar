@@ -2626,6 +2626,8 @@ los tenía; pregunta L5-m):
 | `libro-de-compras.periodos.ver` / `.declarar` / `.reabrir` | períodos, historial y control |
 | `libro-de-compras.analisis-de-compras.ver` / `.exportar` | los cinco reportes de 3.9.8 |
 
+_Desde AUD-1 (2026-12-23) la variable siguiente es solo de la empresa y pide motivo._
+
 **Configuración nueva:** `libro-de-compras.periodos.control_de_declarados` (boolean, `false`, `niveles: ['instalacion',
 'empresa']`, `publica: true` para que el cliente muestre u oculte los bloqueos). Ninguna otra: las filas por página y la
 versión de la plantilla son constantes del código.

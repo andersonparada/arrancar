@@ -1,4 +1,6 @@
-import type { AvisoDePago } from './pagos.tipos';
+import type { EstadoDeLaPersona } from './descuentos-del-servidor.tipos';
+import type { AccionPosible, DatosParaCorregir } from './descuentos-del-servidor.tipos';
+import type { AvisoDePago, ConstanciaDeEntrega } from './pagos.tipos';
 
 export const CLASES_DE_DESCUENTO = [
   'embargo_alimentos',
@@ -17,6 +19,8 @@ export const TIPOS_DE_CONSTANCIA = [
   'documento_de_venta',
   'aceptacion_escrita',
   'sentencia',
+  'solicitud_del_sindicato',
+  'autorizacion_del_trabajador',
 ] as const;
 export const FORMAS_DE_PAGO_DE_ANTICIPO = ['transferencia', 'cheque', 'efectivo_sin_banco'] as const;
 
@@ -38,7 +42,7 @@ export type FormaDePagoDeAnticipo = (typeof FORMAS_DE_PAGO_DE_ANTICIPO)[number];
 export type MedidaEnLaLiquidacion = (typeof MEDIDAS_EN_LA_LIQUIDACION)[number];
 
 /** Un descuento programado como lo manda el servidor; sin ver montos, el dinero llega en `null`. */
-export interface Descuento {
+export interface Descuento extends DatosParaCorregir, EstadoDeLaPersona {
   id: string;
   trabajadorId: string;
   conceptoId: string;
@@ -56,6 +60,10 @@ export interface Descuento {
   expediente: string | null;
   fechaDeNotificacion: string | null;
   beneficiarioTerceroId: string | null;
+  /** El beneficiario por su nombre, como lo manda el servidor. */
+  beneficiario?: { id: string; nombre: string } | null;
+  /** Lo que hoy se puede hacer según el servidor, con el motivo de cada bloqueo. */
+  acciones?: AccionPosible[];
   autorizacionEscrita: boolean;
   alcanzaAguinaldoYBono14: boolean;
   incluyeBonificacion: boolean;
@@ -73,13 +81,21 @@ export interface Descuento {
   abonado: string | null;
   /** Lo devuelto a la persona por habérsele descontado de más; `null` sin ver montos. */
   reintegrado: string | null;
+  /** Reintegros registrados que aún no se pagan (deuda del patrono); `null` sin ver montos. */
+  reintegradoPorPagar?: string | null;
+  /** Solo al pedir un descuento: lo más que hoy se puede reintegrar; `null` sin ver montos. */
+  maximoAReintegrar?: string | null;
   /** Los períodos mínimos con que se creó el anticipo; `null` en las demás clases. */
   periodosMinimosDelPlan: number | null;
   estado: EstadoDeDescuento;
   /** Por qué terminó una planilla aprobada: cubrió su monto total o acabó la relación laboral (embargos). */
   terminadoPor: 'cubierto' | 'fin_de_la_relacion' | null;
   motivo: string | null;
-  formaDePago: FormaDePagoDeAnticipo | null;
+  formaDePago: FormaDePagoDeAnticipo | 'efectivo_de_retiro' | null;
+  /** El movimiento de Bancos con que salió un anticipo. */
+  movimientoId?: string | null;
+  /** Anulado porque se registró mal; no es condonación. */
+  anuladoPorError?: boolean;
   fechaDePago: string | null;
   pagador: string | null;
   registradoPor: string | null;
@@ -89,6 +105,8 @@ export interface Descuento {
 /** Lo que se escribe de un descuento; el dinero va como texto. */
 export interface DatosDeDescuento {
   trabajadorId: string;
+  /** Sin él, el servidor pone el concepto de sistema de la clase. */
+  conceptoId?: string;
   clase: ClaseDeDescuento;
   forma: FormaDeDescuento;
   cuota: string | null;
@@ -120,6 +138,8 @@ export interface DatosDePagoDeAnticipo {
   chequeraId: string | null;
   referencia: string | null;
   pagador: string | null;
+  /** Solo en efectivo sin banco: la persona firmó o puso su huella al recibir. */
+  constancia?: ConstanciaDeEntrega;
   /** Para que repetir el envío no pague dos veces. */
   claveDeIdempotencia: string;
 }
@@ -175,14 +195,14 @@ export interface DatosDePlanDeAnticipo {
   autorizacionEscrita: boolean;
 }
 
-export type EstadoDeAbono = 'vigente' | 'anulado';
+export type EstadoDeAbono = 'vigente' | 'por_pagar' | 'anulado';
 
 /** Un abono en efectivo: lo que la persona devolvió de un anticipo o una deuda. */
 export interface Abono {
   id: string;
   descuentoId: string;
   tipo: 'abono' | 'reintegro';
-  forma: 'efectivo' | 'deposito' | 'en_planilla' | 'transferencia' | 'cheque';
+  forma: 'efectivo' | 'deposito' | 'en_planilla' | 'transferencia' | 'cheque' | 'por_banco';
   fecha: string;
   monto: string;
   motivo: string;
@@ -215,10 +235,23 @@ export interface DatosDeReintegro {
   monto: string;
   fecha: string | null;
   motivo: string;
-  forma?: 'transferencia' | 'cheque';
+  forma?: 'transferencia' | 'cheque' | 'por_banco';
   /** Bancos pide aprobación: se devuelve con la próxima planilla. */
   conLaPlanilla?: boolean;
   cuentaBancariaId?: string | null;
   chequeraId?: string | null;
   referencia?: string | null;
 }
+
+/** Pagar por Bancos un reintegro que quedó «por pagar». */
+export interface DatosDePagoDeReintegro {
+  forma: 'transferencia' | 'cheque';
+  fecha: string | null;
+  cuentaBancariaId?: string;
+  chequeraId?: string;
+  referencia?: string;
+}
+
+export type * from './descuentos-cierre.tipos';
+
+export type * from './descuentos-del-servidor.tipos';

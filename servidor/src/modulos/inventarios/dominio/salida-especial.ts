@@ -79,11 +79,19 @@ export function felValida(
   };
 }
 
-const AVISO_DE_DECRETO_6_2026 =
-  'El Decreto 6-2026 exentaría algunas donaciones entre familiares de una persona individual; consulte a su contador.';
+const AVISO_DE_DONACION =
+  'Algunas donaciones entre familiares pueden estar exentas del IVA: consulte a su contador antes de emitir la factura.';
 
-const AVISO_DE_MUESTRA =
-  'La muestra sale a título gratuito y se trata como la donación entre vivos (Ley del IVA art. 3 num. 9): también requiere factura.';
+const AVISO_DE_MUESTRA = 'La muestra se entrega gratis, pero se trata como una donación: también requiere factura.';
+
+/**
+ * Lo que la donación y la muestra advierten aparte del hecho generador; el retiro no tiene aviso propio. Es el mismo
+ * texto en la pantalla de salidas especiales y al anular una venta, y no cita la ley (VCJ-4j).
+ */
+export function avisosPropiosDeLaCausa(causa: CausaDeSalidaEspecial): string[] {
+  if (causa === 'muestra') return [AVISO_DE_MUESTRA];
+  return causa === 'donacion' ? [AVISO_DE_DONACION] : [];
+}
 
 /**
  * Los avisos de una salida especial que requiere factura (§6.6, V-7): el IVA del retiro o la donación con el costo
@@ -94,6 +102,6 @@ export function avisosDeSalidaEspecial(datos: { causa: CausaDeSalidaEspecial; co
   const generador =
     'El retiro y la donación son hechos generadores del IVA (Ley del IVA art. 3 nums. 6 y 9): emita la factura ' +
     `con base no menor que el costo${datos.costoTotal === null ? '' : ` de Q ${datos.costoTotal}`} y anote su número aquí.`;
-  if (datos.causa === 'muestra') return [AVISO_DE_MUESTRA, generador];
-  return datos.causa === 'donacion' ? [generador, AVISO_DE_DECRETO_6_2026] : [generador];
+  const propios = avisosPropiosDeLaCausa(datos.causa);
+  return datos.causa === 'muestra' ? [...propios, generador] : [generador, ...propios];
 }

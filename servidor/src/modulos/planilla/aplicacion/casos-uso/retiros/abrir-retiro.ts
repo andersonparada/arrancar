@@ -6,6 +6,7 @@ import { exigirMontoDeRetiro, nombreDelCustodio } from '../../../dominio/pagos/r
 import type { RetiroDto } from '../../dto/pago.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import { datosDelEventoDeRetiro } from './datos-del-evento-de-retiro.js';
+import { entregasBloqueadas, type LecturaDeEntregas, type RetiroParaEvaluar } from './separacion-de-entregas.js';
 import { exigirTopeDelRetiro } from './tope-del-retiro.js';
 import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { MovimientoCreado } from '../../puertos/puertos-de-pagos.js';
@@ -57,7 +58,7 @@ export type SolicitudDeRetiro = RetiroEnCheque | RetiroEnNota;
  * Si Bancos lanza (saldo, chequera, mes conciliado), nada se guarda. Audita `pagar` y publica `planilla.retiro_abierto`.
  */
 export class AbrirRetiro {
-  constructor(private readonly dependencias: DependenciasDePagos) {}
+  constructor(private readonly dependencias: DependenciasDePagos & LecturaDeEntregas) {}
 
   /**
    * @throws MontosSinPermiso, RequiereBancos, MontoDeRetiroInvalido, RetiroPasaDelTope, CustodioInvalido, CustodioSinAlcance, FechaDePagoInvalida,
@@ -74,8 +75,9 @@ export class AbrirRetiro {
         await exigirBancos(this.dependencias.bancos, operador);
         const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
         const custodio = await this.custodio(solicitud);
-        await exigirTopeDelRetiro(this.dependencias, { operador, montoCentavos });
-        const avisos = await this.avisosDeAprobacion(operador, { solicitud, fecha, montoCentavos, custodio });
+        const retiro = { forma: solicitud.forma, custodio: custodio.nombre, montoCentavos, fecha };
+        await this.exigirTope(operador, { retiro, custodioUsuarioId: custodio.usuarioId });
+        const avisos = await this.avisosDeAprobacion(operador, retiro);
         const retiroId = await this.guardar(operador, { solicitud, fecha, montoCentavos, custodio });
         return fichaDelRetiroPorId(this.dependencias, retiroId, { vista, avisos });
       },
@@ -92,23 +94,22 @@ export class AbrirRetiro {
     return { nombre: nombreDelCustodio(solicitud.custodio, delUsuario), usuarioId };
   }
 
-  /** Si Bancos aplicaría su aprobación, el retiro no admite que su custodio o quien lo abrió lo cierre con faltante. */
-  private async avisosDeAprobacion(
+  /** Se pregunta a Bancos antes de medir el tope: si bloquea, los anticipos propios y del custodio no lo respaldan. */
+  private async exigirTope(
     operador: Operador,
-    datos: {
-      solicitud: SolicitudDeRetiro;
-      fecha: string;
-      montoCentavos: number;
-      custodio: { nombre: string };
-    },
-  ): Promise<AvisoDePago[]> {
-    const { solicitud, fecha, montoCentavos, custodio } = datos;
-    const decision = await this.dependencias.bancos.evaluarAprobacion(operador, {
-      tipo: solicitud.forma,
-      beneficiario: custodio.nombre,
-      montoCentavos,
-      fecha,
-    });
+    { retiro, custodioUsuarioId }: { retiro: RetiroParaEvaluar; custodioUsuarioId: string | null },
+  ): Promise<void> {
+    const bloquea = await entregasBloqueadas(this.dependencias, operador, retiro);
+    const registrantes = [operador.usuarioId, ...(custodioUsuarioId ? [custodioUsuarioId] : [])];
+    const sinContarDe = bloquea ? registrantes : [];
+    await exigirTopeDelRetiro(this.dependencias, { operador, montoCentavos: retiro.montoCentavos, sinContarDe });
+  }
+
+  /** Si Bancos aplicaría su aprobación, el retiro no admite que su custodio o quien lo abrió lo cierre con faltante. */
+  private async avisosDeAprobacion(operador: Operador, retiro: RetiroParaEvaluar): Promise<AvisoDePago[]> {
+    const { forma, custodio, montoCentavos, fecha } = retiro;
+    const pago = { tipo: forma, beneficiario: custodio, montoCentavos, fecha };
+    const decision = await this.dependencias.bancos.evaluarAprobacion(operador, pago);
     if (!decision.aplica) return [];
     return [{ codigo: 'retiro_con_separacion_estricta', detalle: `${decision.aprobadores}` }];
   }

@@ -8,8 +8,9 @@ import {
   TEXTOS_DE_CIERRE,
   cierreAbierto,
   cierreCerrado,
+  confirmacionDelCierre,
   erroresDelCierre,
-  pideCausa,
+  datosDeAnulacion,
   type AccionDeCierre,
   type EdicionDeCierre,
 } from './cierre-de-descuento';
@@ -17,16 +18,16 @@ import {
 interface Contexto {
   nombreDe: (trabajadorId: string) => string;
   recargar: () => Promise<void>;
+  bancosActivo: boolean;
 }
 
 function llamarAlServidor(edicion: EdicionDeCierre, id: string): Promise<DescuentoConAdvertencias> {
-  const motivo = edicion.motivo.trim();
-  if (edicion.accion === 'terminar') return apiDescuentos.terminar(id, motivo);
-  return apiDescuentos.anular(id, motivo, pideCausa(edicion) ? edicion.causa! : undefined);
+  if (edicion.accion === 'terminar') return apiDescuentos.terminar(id, edicion.motivo.trim());
+  return apiDescuentos.anular(id, datosDeAnulacion(edicion));
 }
 
 /** Terminar o anular un descuento con su motivo; el servidor decide si procede (permisos, condonación, planillas). */
-export function usarCierreDeDescuento({ nombreDe, recargar }: Contexto) {
+export function usarCierreDeDescuento({ nombreDe, recargar, bancosActivo }: Contexto) {
   const avisos = usarAvisos();
   const { enviando, errores, enviar } = usarFormulario();
   const edicion = ref<EdicionDeCierre>(cierreCerrado());
@@ -34,13 +35,15 @@ export function usarCierreDeDescuento({ nombreDe, recargar }: Contexto) {
 
   function abrir(accion: AccionDeCierre, descuento: Descuento): void {
     errores.value = {};
-    edicion.value = cierreAbierto(accion, descuento, nombreDe(descuento.trabajadorId));
+    edicion.value = cierreAbierto(accion, descuento, { persona: nombreDe(descuento.trabajadorId), bancosActivo });
   }
 
   async function guardar(): Promise<void> {
     const { descuento, accion } = edicion.value;
     errores.value = erroresDelCierre(edicion.value);
     if (Object.keys(errores.value).length || !descuento) return;
+    const mensaje = confirmacionDelCierre(edicion.value);
+    if (mensaje && !(await avisos.confirmar({ titulo: 'El monto es menor', mensaje }))) return;
     let respuesta: DescuentoConAdvertencias | undefined;
     const llamada = async () => (respuesta = await llamarAlServidor(edicion.value, descuento.id));
     if (!(await enviar(llamada))) return;

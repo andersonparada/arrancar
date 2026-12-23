@@ -1,16 +1,18 @@
-import { ref, type Ref } from 'vue';
+import { ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiAutorizaciones } from '../servicios/autorizaciones.api';
-import { apiVentas, type DestinoDeLaMercaderia, type Venta } from '../servicios/ventas.api';
+import { apiVentas, type MercaderiaDeAnulacion, type Venta } from '../servicios/ventas.api';
 import type { Credenciales } from './usar-cobro';
 import { esDelPasado, hoyLocal } from './anulacion-del-pasado';
 import { hashDeLaOperacion } from './hash-de-autorizacion';
+import { reclasificacionDe } from './mercaderia-de-anulacion';
+import { usarSoporteDeMerma } from './usar-soporte-de-merma';
 
 export interface DatosDeLaAnulacion extends Credenciales {
   motivo: string;
   /** `null` si la venta no lleva mercadería. */
-  mercaderia: DestinoDeLaMercaderia | null;
+  mercaderia: MercaderiaDeAnulacion | null;
 }
 
 /** Pide la autorización de quien autoriza, ligada a esta venta, y con ella anula. @returns la venta y si fue autoaprobada. */
@@ -21,6 +23,7 @@ async function anularConAutorizacion(origen: Venta, datos: DatosDeLaAnulacion) {
     cajaId: origen.cajaId,
     referencia: origen.id,
     monto: origen.total,
+    reclasificacion: reclasificacionDe(datos.mercaderia),
   };
   const { autorizacionId, autoaprobada } = await apiAutorizaciones.solicitar({
     ...operacion,
@@ -41,6 +44,8 @@ export function usarAnulacionDeVenta(venta: Ref<Venta | null>) {
   const avisos = usarAvisos();
   const formulario = usarFormulario();
   const abierta = ref(false);
+  const soporte = usarSoporteDeMerma();
+  watch(abierta, soporte.quitar);
 
   async function anular(datos: DatosDeLaAnulacion): Promise<void> {
     const origen = venta.value;
@@ -53,5 +58,5 @@ export function usarAnulacionDeVenta(venta: Ref<Venta | null>) {
     if (anulada) abierta.value = false;
   }
 
-  return { abierta, anulando: formulario.enviando, errores: formulario.errores, anular };
+  return { abierta, anulando: formulario.enviando, errores: formulario.errores, soporte, anular };
 }

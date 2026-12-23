@@ -63,6 +63,7 @@ export function armarSaldos() {
   const clases = new ClasesEnMemoria();
   const carga = new CargaInicialDePrueba({ fechaDeInicio: '2026-01-01', cerrada: false });
   const saldos = new SaldosEnMemoria(activos);
+  const costos = new CostosEnMemoria(activos);
   const dependencias: DependenciasDeSaldosIniciales = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     repositorio: activos,
@@ -75,7 +76,8 @@ export function armarSaldos() {
     reloj: new RelojFijo('2026-06-15'),
     saldos,
     consultas: saldos,
-    costos: new CostosEnMemoria(activos),
+    costos,
+    consultasDeCostos: costos,
     tramos: new TramosEnMemoria(),
     cierres: new CierresDePrueba(),
     topes: new TopesFijos(),
@@ -101,7 +103,7 @@ export function armarSaldos() {
     clases,
     carga,
     saldos,
-    costos: dependencias.costos as CostosEnMemoria,
+    costos,
     tramos: dependencias.tramos as TramosEnMemoria,
     cierres: dependencias.cierres as CierresDePrueba,
     auditoria: dependencias.auditoria as AuditoriaEnMemoria,

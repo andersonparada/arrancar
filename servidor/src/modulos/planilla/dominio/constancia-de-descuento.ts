@@ -1,4 +1,4 @@
-import type { DatosDeDescuento, SubtipoDeDeuda } from './datos-de-descuento.js';
+import type { DatosDeDescuento, SubtipoDeDeuda, TipoDeConstancia } from './datos-de-descuento.js';
 import { SUBTIPOS_DE_DEUDA } from './datos-de-descuento.js';
 import { ConstanciaObligatoria, DanosSinAceptacionNiSentencia } from './errores-de-constancia.js';
 import { llevaPlazoMinimo, MINIMO_LEGAL_DE_PERIODOS } from './plazo-del-descuento.js';
@@ -66,9 +66,24 @@ function validarConstanciaDeLaDeuda(datos: DatosDeDescuento): void {
   }
 }
 
-/** Las demás clases no llevan constancia; el anticipo, solo el documento firmado (aumento de deuda). */
+/** Lo voluntario y lo sindical se descuenta solo con el papel que lo pide (CT arts. 99 y 100; §37.20, punto 11). */
+const PAPEL_POR_CLASE: Partial<Record<DatosDeDescuento['clase'], { tipos: TipoDeConstancia[]; nombre: string }>> = {
+  cuota_sindical: {
+    tipos: ['solicitud_del_sindicato', 'autorizacion_del_trabajador'],
+    nombre: 'la solicitud del sindicato o la cooperativa, o la autorización del trabajador',
+  },
+  prestamo_de_tercero: { tipos: ['autorizacion_del_trabajador'], nombre: 'la autorización del trabajador' },
+  otro_voluntario: { tipos: ['autorizacion_del_trabajador'], nombre: 'la autorización del trabajador' },
+};
+
+/** El embargo no lleva constancia; el anticipo, solo el documento firmado (aumento de deuda). */
 function validarConstanciaDeLasDemas(datos: DatosDeDescuento): void {
   const { constancia } = datos;
+  const papel = PAPEL_POR_CLASE[datos.clase];
+  if (papel) {
+    if (constancia && papel.tipos.includes(constancia.tipo)) return;
+    throw new ConstanciaObligatoria(`Este descuento necesita como constancia ${papel.nombre}.`, 'constanciaTipo');
+  }
   if (constancia === null) return;
   const admite = datos.clase === 'anticipo' && constancia.tipo === 'documento_firmado';
   if (!admite) throw new DescuentoInvalido('Esta clase de descuento no lleva constancia.');
@@ -90,7 +105,7 @@ function validarPeriodosDelPlan(datos: DatosDeDescuento): void {
 
 /**
  * Las reglas fijas del subtipo, la constancia y el plan: la deuda con el patrono lleva subtipo y la constancia de su
- * subtipo (CT arts. 61, 62 y 99), y las demás clases no llevan ni una ni otro.
+ * subtipo (CT arts. 61, 62 y 99); lo voluntario y lo sindical, su papel; el embargo, ninguna.
  * @throws ConstanciaObligatoria, DanosSinAceptacionNiSentencia o DescuentoInvalido.
  */
 export function validarConstanciaYPlan(datos: DatosDeDescuento): void {

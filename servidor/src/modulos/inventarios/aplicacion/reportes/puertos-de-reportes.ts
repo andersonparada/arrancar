@@ -101,6 +101,11 @@ export interface LineaDeAjusteDelReporte {
   tieneSoporte: boolean;
   requiereFactura: boolean;
   felAnotada: boolean;
+  origen: string;
+  /** Quien aprobó; nulo si nadie lo ha aprobado. */
+  aprobadoPorNombre: string | null;
+  /** Una sola persona anuló y autorizó la venta (solo en los ajustes por venta anulada). */
+  autoaprobada: boolean;
 }
 
 export interface LecturasDeAjustesDelReporte {

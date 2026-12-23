@@ -49,11 +49,13 @@ export class DivisionConMovimientosPosteriores extends ReglaDeNegocioInfringida 
   }
 }
 
-/** El activo nuevo tuvo mejoras, bajas, traslados, componentes o divisiones propias, aunque estén anulados: es rastro que se conserva. */
+/** El activo nuevo tuvo mejoras, bajas, traslados, componentes o divisiones propias, aunque estén anulados, o un costo anulado en otra fecha: es rastro que se conserva. */
 export class DivisionConRastroDelNuevo extends DivisionConMovimientosPosteriores {
   constructor() {
     super(
-      'El activo nuevo tuvo una mejora o una baja, un traslado, un componente o una división propia, aunque estén anulados: ese rastro se conserva y la división ya no se puede anular: la división se conserva; corrija con un movimiento nuevo.',
+      'El activo nuevo ya tuvo una mejora, una baja, un traslado, un componente o una división propia, aunque estén ' +
+        'anulados, o un costo anulado en otra fecha. Por eso la división ya no se puede anular. La división no cambió ' +
+        'el costo total: solo lo repartió entre los dos activos. Si el reparto quedó mal, consulte al contador.',
     );
   }
 }

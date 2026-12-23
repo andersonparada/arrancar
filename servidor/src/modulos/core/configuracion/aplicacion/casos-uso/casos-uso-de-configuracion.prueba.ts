@@ -49,6 +49,7 @@ beforeEach(() => {
     repositorio,
     auditoria: new AuditoriaEnMemoria(),
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+    instalacion: new InstalacionFija(),
   });
   const instalacion = new InstalacionFija({ 'ganado.avisos.dias': 15 });
   lector = new LectorDeConfiguracion({ repositorio, catalogo, instalacion });

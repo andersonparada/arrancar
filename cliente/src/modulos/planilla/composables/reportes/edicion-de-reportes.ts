@@ -37,6 +37,8 @@ export const AVISOS: Record<string, string> = {
   terminacion_antes_del_plazo: 'Terminación antes del plazo',
   prestacion_post_mortem_fuera_del_sistema: 'Prestación post mortem fuera del sistema',
   salario_retirado_sin_entregar: 'Salario retirado sin entregar',
+  reintegro_sin_pagar: 'Reintegro sin pagar',
+  condonacion_sin_tomar: 'Condonación sin tomar',
   dias_pagados_sin_dpi: 'Días pagados sin DPI',
   altas_sin_documento: 'Altas sin documento',
   bonificacion_de_productividad_documentada: 'Bonificación de productividad documentada',

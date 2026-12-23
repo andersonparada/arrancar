@@ -5,6 +5,7 @@ import type {
   DatosDePlanDeAnticipo,
   FormaDePagoDeAnticipo,
 } from '../../servicios/descuentos.tipos';
+import type { ConstanciaDeEntrega } from '../../servicios/pagos.tipos';
 
 /** Cómo sale el dinero de un anticipo, tal como se escribe en la ventana. */
 export interface EdicionDelPago {
@@ -15,6 +16,8 @@ export interface EdicionDelPago {
   chequeraId: string | null;
   referencia: string;
   pagador: string;
+  /** Con efectivo sin banco: si firmó o puso huella; vacía mientras no se elija. */
+  constancia: ConstanciaDeEntrega | '';
 }
 
 /** Registrar un anticipo y, en el mismo paso, pagarlo. */
@@ -73,6 +76,7 @@ export const pagoVacio = (forma: FormaDePagoDeAnticipo = 'transferencia'): Edici
   chequeraId: null,
   referencia: '',
   pagador: '',
+  constancia: '',
 });
 
 export const anticipoNuevo = (
@@ -110,6 +114,7 @@ export function datosDelPago(pago: EdicionDelPago, clave: string): DatosDePagoDe
     chequeraId: pago.forma === 'cheque' ? pago.chequeraId : null,
     referencia: pago.forma === 'efectivo_sin_banco' ? null : textoONulo(pago.referencia),
     pagador: pago.forma === 'efectivo_sin_banco' ? textoONulo(pago.pagador) : null,
+    ...(pago.forma === 'efectivo_sin_banco' && pago.constancia ? { constancia: pago.constancia } : {}),
     claveDeIdempotencia: clave,
   };
 }
@@ -155,10 +160,15 @@ export function erroresDelPago(pago: EdicionDelPago): Record<string, string> {
     return { cuentaBancariaId: 'Elija la cuenta de la empresa de donde sale el anticipo.' };
   }
   if (pago.forma === 'cheque' && !pago.chequeraId) return { chequeraId: 'Elija la chequera del cheque.' };
-  if (pago.forma === 'efectivo_sin_banco' && !pago.pagador.trim()) {
-    return { pagador: 'Escriba quién entrega el efectivo.' };
-  }
-  return {};
+  return pago.forma === 'efectivo_sin_banco' ? erroresDelEfectivo(pago) : {};
+}
+
+/** Sin banco, la constancia de quien recibe es el único control. */
+function erroresDelEfectivo(pago: EdicionDelPago): Record<string, string> {
+  const errores: Record<string, string> = {};
+  if (!pago.pagador.trim()) errores.pagador = 'Escriba quién entrega el efectivo.';
+  if (!pago.constancia) errores.constancia = 'Indique si la persona firmó o puso su huella al recibir.';
+  return errores;
 }
 
 /** Un vale no lleva cuota; en los demás, si se escribe, debe ser un monto. */

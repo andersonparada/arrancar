@@ -42,6 +42,7 @@ export const esquemaParamsLinea = z.object({ planillaId: z.uuid(), reciboId: z.u
 export const esquemaAjusteDeLinea = z.object({
   monto: z.string().regex(/^\d{1,12}(\.\d{1,2})?$/, 'Monto inválido.'),
   motivo: z.string().trim().min(1).max(300),
+  peticionDePagoAnticipado: z.string().trim().min(1).max(60).optional(),
 });
 
 export type AprobacionSolicitada = z.infer<typeof esquemaAprobacion>;

@@ -17,6 +17,7 @@ beforeAll(async () => {
   const sobregiro = await entorno.soporte.put('/api/configuracion/bancos.cuentas.permitir_sobregiro', {
     nivel: 'empresa',
     valor: true,
+    motivo: 'Prueba',
   });
   expect(sobregiro.estado).toBe(204);
 });

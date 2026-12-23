@@ -8,6 +8,7 @@
 import type { ReservaDeLecturaEnLinea } from './contabilidad.contratos.js';
 import type { ClaseDeDescuentoEnElEvento } from './planilla-descuentos.contratos.js';
 import type {
+  DatosDeLaCondonacionAnuladaEnElEvento,
   DatosDeLaCondonacionEnElEvento,
   DatosDeLaDeudaAnuladaEnElEvento,
   DatosDeLaDeudaPorDanosEnElEvento,
@@ -171,17 +172,24 @@ export interface DatosDelRetiroEnElEvento {
  * fecha de inicio del descuento como fecha de la entrega.
  */
 export interface DatosDelAnticipoEnElEvento {
+  /** El retiro de efectivo del que salió, con la forma `efectivo_de_retiro`. */
+  retiroId?: string;
   empresaId: string;
   descuentoId: string;
   trabajadorId: string;
   /** El tercero del trabajador: el auxiliar de `cuentas_por_cobrar_a_empleados` (A4). */
   terceroId: string;
+  /** La fecha de la partida. */
   fecha: string;
-  forma: 'transferencia' | 'cheque' | 'efectivo_sin_banco';
+  /** Solo al corregir el anticipo de otra persona: cuándo se entregó de verdad (puede ser de un mes ya cerrado). */
+  fechaDeEntrega?: string;
+  forma: 'transferencia' | 'cheque' | 'efectivo_sin_banco' | 'efectivo_de_retiro';
   movimientoId: string | null;
-  /** La cuenta del movimiento de Bancos; nula sin banco (A1). */
+  /** La cuenta del movimiento de Bancos; nula en efectivo (A1). */
   cuentaBancariaId: string | null;
   montoCentavos: number;
+  /** Solo al corregir el anticipo de otra persona: el anticipo anulado por error al que este reemplaza. */
+  corrigeDescuentoId?: string;
 }
 
 /** El pago de las cuotas del IGSS de un mes (una sola boleta con IRTRA e INTECAP), con lo que cancela por cuota. */
@@ -239,6 +247,8 @@ declare module '../eventos/bus-eventos.js' {
     'planilla.reintegro_anulado': DatosDelReintegroEnElEvento & { fechaDeAnulacion: string };
     /** Se condonó un anticipo o una deuda con el patrono (PL-8d, A1). */
     'planilla.condonacion_registrada': DatosDeLaCondonacionEnElEvento;
+    /** Se anuló por error de registro una condonación que había quedado pendiente de su contador (PL-8g). */
+    'planilla.condonacion_anulada': DatosDeLaCondonacionAnuladaEnElEvento;
     /** Se le cargó al trabajador una deuda por daños o su aumento (PL-8d, A2). */
     'planilla.deuda_registrada': DatosDeLaDeudaPorDanosEnElEvento;
     /** Se anuló por error de registro una deuda por daños. */
@@ -256,6 +266,14 @@ declare module '../eventos/bus-eventos.js' {
       fechaDeAnulacion: string;
       tipo: 'reversion' | 'condonacion';
       saldoCondonadoCentavos: number;
+      /**
+       * Solo al anular por error de registro un anticipo entregado sin Bancos: si el original lo recogió la apertura,
+       * Contabilidad hace la partida (a otra persona) o deja el pendiente (no salió). `fecha` es la de la entrega original.
+       */
+      dineroDeLaCaja?: 'no_salio' | 'a_otra_persona';
+      nombreDelTrabajador?: string;
+      /** El anticipo correcto, si el dinero salió a otra persona: las dos partidas se hacen o ninguna. */
+      corregidoEnDescuentoId?: string;
     };
     /** Se aprobó una planilla: Contabilidad registra el devengo y Cultivos recibe el costo. */
     'planilla.planilla_aprobada': DatosDeLaPlanillaEnElEvento;

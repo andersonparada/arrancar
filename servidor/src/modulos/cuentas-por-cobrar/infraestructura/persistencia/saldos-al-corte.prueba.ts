@@ -18,6 +18,7 @@ import {
   limpiarEscenario,
   type Escenario,
 } from './escenario.soporte.js';
+import { netoSegunElEstado, netoSegunLaCartera } from './reportes-de-cartera.soporte.js';
 import { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
 import { SaldosAlCorteDrizzle } from './saldos-al-corte.drizzle.js';
 
@@ -90,14 +91,9 @@ async function sembrarMovimientos(): Promise<void> {
 async function sembrarCobrosRechazadoYAnulado(): Promise<void> {
   const registrado = (dia: string) => new Date(`${dia}T18:00:00Z`);
   const motivo = { motivo: 'Prueba' };
-  const [rechazado] = await insertarDocumento(
-    e,
-    documentoDeCartera(e, { fechaEmision: '2026-03-01', total: '100.00', saldoAlInicio: '100.00' }),
-  );
-  const [anulado] = await insertarDocumento(
-    e,
-    documentoDeCartera(e, { fechaEmision: '2026-03-01', total: '100.00', saldoAlInicio: '100.00' }),
-  );
+  const deCien = documentoDeCartera(e, { fechaEmision: '2026-03-01', total: '100.00', saldoAlInicio: '100.00' });
+  const [rechazado] = await insertarDocumento(e, deCien);
+  const [anulado] = await insertarDocumento(e, { ...deCien, numero: `${deCien.numero}-2` });
   cargoRechazadoId = rechazado!.id;
   cargoSinCobroId = anulado!.id;
   const [cobroRechazado] = await insertarCobro(
@@ -254,5 +250,24 @@ describe('baja de un cobro por su fecha, no por el día en que se registró', ()
   ])('$caso', async ({ cual, corte, esperado }) => {
     const id = cual === 'rechazado' ? cargoRechazadoId : cargoSinCobroId;
     expect((await saldosAl(corte)).get(id)).toBe(aCentavos(esperado));
+  });
+});
+
+describe('los reportes de cartera cuentan lo mismo que los saldos', () => {
+  const cortes = [
+    ...['2026-01-05', '2026-01-31', '2026-02-05', '2026-02-12', '2026-02-25', '2026-03-05', '2026-03-11'],
+    ...['2026-03-13', '2026-03-16', '2026-03-25', '2026-04-05', '2026-04-15', '2027-01-01'],
+  ];
+
+  it.each(cortes)('al %s, la cartera y el estado de cuenta suman el neto de los documentos', async (corte) => {
+    const documentos = await enTransaccionSegura(contextoDe(e, e.usuarioA), () =>
+      new SaldosAlCorteDrizzle().documentosDelCliente(e.clienteId, corte),
+    );
+    const neto = documentos.reduce(
+      (suma, { documento, saldoCentavos }) => suma + (documento.clase === 'cargo' ? saldoCentavos : -saldoCentavos),
+      0,
+    );
+    expect(await netoSegunLaCartera(e, corte)).toBe(neto);
+    expect(await netoSegunElEstado(e, corte)).toBe(neto);
   });
 });

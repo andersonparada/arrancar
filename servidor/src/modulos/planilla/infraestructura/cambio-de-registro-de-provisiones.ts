@@ -3,9 +3,8 @@ import type { VariableConVigencia } from '../aplicacion/puertos/puertos-de-provi
 import { VigenciasDeProvisionesDrizzle } from './persistencia/repositorio-de-vigencias-de-provisiones.drizzle.js';
 
 /**
- * Guarda el cambio de una variable contable con sus valores **efectivos** de antes y de después: lo que se guardó en el
- * nivel (la empresa), o el predeterminado si no hay valor, también al restablecer. Cambiar a lo que ya regía no deja
- * vigencia.
+ * Guarda el cambio de una variable contable con el valor que regía y el que queda rigiendo, también al restablecer. Cambiar
+ * a lo que ya regía no deja vigencia.
  */
 async function registrarElCambio(
   variable: VariableConVigencia,

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { LineaDeRecibo, Recibo } from '../../servicios/planillas.api';
-import { ajusteDe, datosDeAjuste, lineasPorTipo, problemasDeAjuste, sePuedeAjustar } from './edicion-de-ajuste';
+import {
+  ajusteCerrado,
+  ajusteDe,
+  datosDeAjuste,
+  lineasPorTipo,
+  problemasDeAjuste,
+  sePuedeAjustar,
+} from './edicion-de-ajuste';
 
 const linea = (id: string, tipo: LineaDeRecibo['tipo'], monto: string | null = '100.00') =>
   ({ id, tipo, monto }) as LineaDeRecibo;
@@ -61,5 +68,19 @@ describe('qué líneas se ajustan a mano', () => {
   it('las demás sí, salvo que no se vea el monto', () => {
     expect(sePuedeAjustar({ monto: '10.00', naturaleza: 'salario_ordinario' })).toBe(true);
     expect(sePuedeAjustar({ monto: null, naturaleza: 'salario_ordinario' })).toBe(false);
+  });
+});
+
+describe('el ajuste sobre la cuota del plan', () => {
+  const base = { ...ajusteCerrado(), montoActual: '100.00', monto: '300', motivo: 'Pide pagar antes' };
+
+  it('solo pide el papel cuando el servidor lo exigió, y lo manda', () => {
+    expect(problemasDeAjuste(base)).toEqual({});
+    expect(datosDeAjuste(base)).not.toHaveProperty('peticionDePagoAnticipado');
+    const pedida = { ...base, pidePeticion: true };
+    expect(problemasDeAjuste(pedida)).toHaveProperty('peticionDePagoAnticipado');
+    const conPapel = { ...pedida, peticionDePagoAnticipado: ' Carta 12 ' };
+    expect(problemasDeAjuste(conPapel)).toEqual({});
+    expect(datosDeAjuste(conPapel).peticionDePagoAnticipado).toBe('Carta 12');
   });
 });

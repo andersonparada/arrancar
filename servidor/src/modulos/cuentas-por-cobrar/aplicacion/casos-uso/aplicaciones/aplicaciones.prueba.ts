@@ -20,6 +20,8 @@ let aplicaciones: AplicacionesEnMemoria;
 let libro: LibroEnMemoria;
 let movimientos: MovimientosEnMemoria;
 let auditoria: AuditoriaEnMemoria;
+/** El último día en que quedó libre el saldo de la nota. */
+let liberadoEl: string | null;
 
 beforeEach(() => {
   documentos = new DocumentosEnMemoria();
@@ -28,6 +30,7 @@ beforeEach(() => {
   libro = new LibroEnMemoria();
   movimientos = new MovimientosEnMemoria();
   auditoria = new AuditoriaEnMemoria();
+  liberadoEl = null;
 });
 
 const factura = (total = 11200) =>
@@ -89,6 +92,7 @@ describe('AplicarAbono: la aplicación a mano', () => {
       aplicaciones,
       libro,
       reloj: new RelojFijo('2026-04-01'),
+      liberaciones: { ultima: async () => liberadoEl },
       cargaInicial: new CargaInicialEnMemoria(),
     });
 
@@ -121,6 +125,17 @@ describe('AplicarAbono: la aplicación a mano', () => {
       codigo: 'cargo_ya_aplicado_por_este_abono',
       detalles: { campo: 'aplicaciones.0.cargoId' },
     });
+    expect(aplicaciones.vigentes()).toHaveLength(1);
+  });
+
+  it('no aplica una nota con fecha anterior al día en que su saldo quedó libre; ese día sí', async () => {
+    const abono = nota({ totalCentavos: 9000 });
+    const cargo = factura();
+    liberadoEl = '2026-03-25';
+    const con = (fecha: string) =>
+      aplicar().ejecutar(operador, { abonoId: abono.id, fecha, aplicaciones: [{ cargoId: cargo.id, monto: '1.00' }] });
+    await expect(con('2026-03-24')).rejects.toMatchObject({ codigo: 'fecha_de_aplicacion_invalida' });
+    await con('2026-03-25');
     expect(aplicaciones.vigentes()).toHaveLength(1);
   });
 

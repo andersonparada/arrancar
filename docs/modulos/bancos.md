@@ -154,7 +154,8 @@ Bancarias), composables para edición e importar/exportar. Variables de
 configuración en `servidor/src/modulos/bancos/modulo.ts`:
 `bancos.cuentas.permitir_sobregiro` (boolean, false por omisión) y
 `bancos.chequeras.maximo_cheques` (entero, 5000 por omisión), niveles empresa e
-instalación. Migraciones aplicadas y módulo activado en la cuenta demo. Pruebas:
+instalación (desde AB-8, 2026-12-23, el sobregiro es solo de la empresa y se
+cambia con motivo). Migraciones aplicadas y módulo activado en la cuenta demo. Pruebas:
 325 del servidor (nuevas: 11 de API de Bancos y Cuentas), 54 del cliente (nuevas:
 6 del módulo), 40 del generador. Corregido en el generador: con un plural largo
 (`cuentas-bancarias`) Prettier partía la llamada al intercambio y la función de
@@ -1009,7 +1010,7 @@ separan dos operaciones, como en contabilidad:
   del AAAA-MM-DD»).
 - **Fecha**: la escribe el usuario en la ventana de anular (por omisión, hoy); no puede ser
   anterior a la del original (`FechaDeReversionAnterior`) ni caer en un mes conciliado
-  (`MesConciliado`). Variable por empresa `bancos.anulaciones.misma_fecha` (por omisión
+  (`MesConciliado`). Variable por empresa (se cambia con motivo, AB-8) `bancos.anulaciones.misma_fecha` (por omisión
   `false`): si está activa y el mes del original no está conciliado, el inverso lleva
   **la misma fecha del original** en vez de la escrita.
 - **Saldo**: el original y su inverso cuentan los dos y se cancelan; el saldo ya no excluye
@@ -1643,7 +1644,7 @@ revisión de qpdf), 2 y 3 (H2a, saldo transcrito), 4 y 5 (H2b, archivo adjunto).
   `estado-de-cuenta-AAAA-MM.pdf|webp`). Permisos: `conciliar` sube, reemplaza y quita; `ver` lo abre; `autorizar` no sube (si falta,
   devuelve). `GET /api/archivos/:id` no lo sirve.
 - **Obligatorio al terminar, apagable por empresa.** Variable `bancos.conciliaciones.exigir_estado_de_cuenta` (booleana, `true` por
-  omisión, empresa e instalación, pública). Se mira solo al terminar; autorizar no la mira. Sin archivo y con la variable en `true`,
+  omisión, solo de la empresa y con motivo desde AB-8, pública). Se mira solo al terminar; autorizar no la mira. Sin archivo y con la variable en `true`,
   400 `falta_el_estado_de_cuenta`.
 - **Pantalla.** `ConciliarCuenta` en dos columnas desde 1024 px: el documento a la izquierda; saldo transcrito, archivo adjunto y visor a
   la derecha (en el celular, en ese orden hacia abajo). El PDF se ve en un `iframe` (sin `sandbox`, mismo origen, cubierto por

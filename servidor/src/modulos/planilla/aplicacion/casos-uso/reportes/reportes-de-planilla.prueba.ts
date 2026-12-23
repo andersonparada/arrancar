@@ -32,6 +32,7 @@ const consultas = {
   recibosSinCotizar: async () => [],
   personasParaContingencia: async () => [],
   retirosAbiertos: async () => [],
+  deudasDeDescuentosDeQuienSeFue: async () => [],
   isrRetenidoPorMes: async (filtro: unknown, criterio: unknown) => {
     pedidos.push({ filtro, criterio });
     return { meses: [], parcial: false, descuadre: false, sinPagar: { recibos: 0, monto: '0.00' } };
@@ -44,6 +45,7 @@ const dependencias: DependenciasDeReportes = {
   auditoria: { registrar: async (entrada) => void auditadas.push(entrada) },
   consultas,
   politicaDelIsr: { criterio: async () => 'devengo' },
+  politicaDeAnticipos: { diasPorPagarParaAvisar: async () => 3 },
   politicaDeContingencia: {
     leer: async () => ({
       diasParaPagarElFiniquito: 0,
@@ -64,6 +66,7 @@ const solicitud = (cambios: Partial<SolicitudDeReporte> = {}): SolicitudDeReport
   clave: 'libro-de-salarios',
   vista: { verMontos: true },
   verPagos: true,
+  verEmbargos: true,
   ...cambios,
 });
 

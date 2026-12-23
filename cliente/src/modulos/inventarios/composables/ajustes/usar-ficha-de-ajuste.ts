@@ -46,7 +46,10 @@ function usarCierresDelAjuste(ajusteId: string, ajuste: Ref<Ajuste | null>) {
     ),
     anulacion: usarVentanaDeMotivo(
       (motivo) => apiAjustes.anular(ajusteId, motivo),
-      (resultado) => terminar(resultado, 'anulado'),
+      (resultado) => {
+        terminar(resultado, 'anulado');
+        resultado.avisos.forEach((aviso) => avisos.info(aviso));
+      },
     ),
   };
 }

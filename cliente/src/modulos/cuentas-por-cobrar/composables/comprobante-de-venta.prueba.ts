@@ -20,6 +20,9 @@ const venta: Venta = {
   estado: 'vigente',
   fechaDeAnulacion: null,
   motivoDeAnulacion: null,
+  destinoDeLaMercaderia: null,
+  causaDelDestino: null,
+  documentosDeInventario: [],
   vendidaPor: '3f2a9c10-1111-4222-8333-444455556666',
   vendidaPorUsuario: 'ana',
   lineas: [

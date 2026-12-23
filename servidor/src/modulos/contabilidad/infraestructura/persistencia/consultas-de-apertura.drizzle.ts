@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { Identificador } from '../../../core/compartido/dominio/identificador.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { registroDeEventos } from '../../../core/compartido/infraestructura/persistencia/registro-de-eventos.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type {
   ConsultasDeApertura,
@@ -34,6 +35,12 @@ const deUnHechoAnterior = (fechaDeInicio: string) =>
  * una puesta en uso tardía sobra aunque su fecha sea posterior al inicio.
  */
 const DEVUELTO_A_CONSTRUCCION = 'activos-fijos.activo_devuelto_a_construccion';
+
+/** En una compra informa el saldo su destino (`cuentas-por-pagar`, `caja-chica`…), no Libro de compras. */
+const moduloQueInforma = sql<string>`coalesce(
+  (select ${registroDeEventos.datos} ->> 'destino' from ${registroDeEventos}
+    where ${registroDeEventos.id} = ${hechos.eventoId} and ${registroDeEventos.nombre} = 'libro-de-compras.documento_registrado'),
+  split_part(${partidas.origenModulo}, '.', 1))`;
 
 const conSuHecho = and(eq(hechos.empresaId, partidas.empresaId), eq(hechos.eventoId, partidas.hechoEventoId));
 
@@ -115,18 +122,36 @@ export class ConsultasDeAperturaDrizzle implements ConsultasDeApertura {
     return encontradas;
   }
 
+  async modulosConLaAperturaCancelada(claves: readonly string[]): Promise<string[]> {
+    if (claves.length === 0) return [];
+    const filas = await transaccionEnCurso()
+      .select({ modulo: partidas.origenModulo })
+      .from(partidas)
+      .where(
+        and(
+          eq(partidas.tipo, 'apertura'),
+          inArray(partidas.origenModulo, [...claves]),
+          isNotNull(partidas.origenDocumentoId),
+        ),
+      )
+      .groupBy(partidas.origenModulo)
+      .having(sql`bool_and(${partidas.estado} = 'anulada')`)
+      .orderBy(asc(partidas.origenModulo));
+    return filas.flatMap(({ modulo }) => modulo ?? []);
+  }
+
   async registradasTarde(fechaDeInicio: string): Promise<RegistradaTarde[]> {
     const filas = await transaccionEnCurso()
-      .select({ id: partidas.id, hecho: hechos })
+      .select({ id: partidas.id, hecho: hechos, moduloQueInforma })
       .from(partidas)
       .innerJoin(hechos, conSuHecho)
       .where(loRegistradoTarde(fechaDeInicio))
       // Las reversas primero, como al regenerar un período.
       .orderBy(desc(sql`${partidas.reversaDeId} is not null`), asc(partidas.numero));
     const encontradas: RegistradaTarde[] = [];
-    for (const { id, hecho } of filas) {
+    for (const { id, hecho, moduloQueInforma: modulo } of filas) {
       const partida = await this.repositorio.buscarParaCambiar(Identificador.desde(id) as PartidaId);
-      if (partida) encontradas.push({ partida, hecho: comoAnteriorAlInicio(hecho) });
+      if (partida) encontradas.push({ partida, hecho: comoAnteriorAlInicio(hecho), moduloQueInforma: modulo });
     }
     return encontradas;
   }

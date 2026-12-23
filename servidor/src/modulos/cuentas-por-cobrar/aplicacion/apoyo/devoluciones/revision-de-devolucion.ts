@@ -1,7 +1,7 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { motivoValido } from '../../../dominio/aplicacion-de-abono.js';
+import { exigirDineroYaLibre, motivoValido } from '../../../dominio/aplicacion-de-abono.js';
 import { exigirOrigenesValidos, type OrigenDeDevolucion } from '../../../dominio/devolucion.js';
 import {
   exigirDatosDelMedio,
@@ -75,6 +75,7 @@ export class RevisionDeLaDevolucion {
     const hoy = await reloj.hoy(operador);
     const fecha = pedido.fecha ?? hoy;
     exigirFechaDeSaldo(fecha, hoy, fechas);
+    exigirDineroYaLibre(fecha, await this.dependencias.liberaciones.ultima(origenes));
     await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, { fecha, favorInicial: hayInicial });
     return { fecha, clienteNombre, motivo, recibidoPor, origenes, cobros, ...entrega };
   }

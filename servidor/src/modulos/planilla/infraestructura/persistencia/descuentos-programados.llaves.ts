@@ -18,7 +18,8 @@ type Columnas = Record<
   | 'beneficiarioTerceroId'
   | 'movimientoId'
   | 'cubiertoEnPlanillaId'
-  | 'constanciaArchivoId',
+  | 'constanciaArchivoId'
+  | 'corregidoEnDescuentoId',
   AnyPgColumn
 >;
 

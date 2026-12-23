@@ -146,8 +146,9 @@ export const configuracionDelLibroDeCompras: DefinicionConfiguracion[] = [
       'Bloquea registrar, anular y eliminar documentos (y cambiar el régimen) de los períodos declarados; reabrir el período lo permite. Declarar y el historial funcionan siempre.',
     esquema: z.boolean(),
     predeterminado: false,
-    niveles: ['instalacion', 'empresa'],
+    niveles: ['empresa'],
     publica: true,
+    auditada: true,
   }),
   definirConfiguracion({
     clave: 'libro-de-compras.bancarizacion.umbral',

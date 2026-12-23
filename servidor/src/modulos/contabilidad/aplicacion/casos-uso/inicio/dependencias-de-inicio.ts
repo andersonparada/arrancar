@@ -7,6 +7,7 @@ import type { InicioDto, SolicitudDeInicio } from '../../dto/inicio.dto.js';
 import type { CargaInicial, EstadoDeLaCarga } from '../../puertos/carga-inicial.js';
 import type { RepositorioCuentas } from '../../puertos/repositorio-cuentas.js';
 import type { RepositorioInicios } from '../../puertos/repositorio-inicios.js';
+import { fechaCorta } from '../impresion/formato-de-impresion.js';
 
 /** Las aperturas de los módulos que el inicio arma o cancela (casos de uso de `casos-uso/apertura`). */
 export interface AperturasDelInicio {
@@ -55,12 +56,14 @@ export async function exigirFechaSegunLaCarga(
   if (solicitud.caso === 'desde_la_carga') {
     if (solicitud.fecha !== fechaDeInicio)
       throw new InicioInvalido(
-        `Desde la carga, la contabilidad empieza el ${fechaDeInicio}, fecha de inicio de la empresa.`,
+        `Desde la carga, la contabilidad empieza el ${fechaCorta(fechaDeInicio)}, fecha de inicio de la empresa.`,
       );
     return estado;
   }
   if (solicitud.fecha <= fechaDeInicio)
-    throw new InicioInvalido(`Una fecha posterior debe ser después del ${fechaDeInicio}, inicio de la empresa.`);
+    throw new InicioInvalido(
+      `Una fecha posterior debe ser después del ${fechaCorta(fechaDeInicio)}, inicio de la empresa.`,
+    );
   if (!cerrada) throw new CargaInicialAbierta();
   return estado;
 }

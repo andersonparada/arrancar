@@ -63,6 +63,26 @@ export interface DestinoDeLaMercaderia {
     | null;
 }
 
+/** La respuesta que se manda al anular: con su soporte si la salida por venta se reemplaza en Inventarios. */
+export interface MercaderiaDeAnulacion extends DestinoDeLaMercaderia {
+  /** El número y el archivo del acta o la denuncia de una merma. */
+  soporteNumero?: string | null;
+  soporteArchivoId?: string | null;
+  /** El soporte escrito de una salida especial, obligatorio en ella. */
+  soporte?: string | null;
+  entregadoA?: string | null;
+}
+
+/** El ajuste o la salida especial que reemplazó la salida de una venta anulada; sin costos. */
+export interface DocumentoDeInventarioDeVenta {
+  documentoId: string;
+  clase: 'ajuste' | 'salida_especial';
+  numero: number;
+  estado: 'vigente' | 'anulado';
+  ajusteId: string | null;
+  requiereFactura: boolean;
+}
+
 export interface PagoDeVenta {
   id: string;
   medio: string;
@@ -91,6 +111,11 @@ export interface Venta {
   estado: 'vigente' | 'anulada';
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
+  /** `null` en una venta vigente o anulada sin mercadería. */
+  destinoDeLaMercaderia: 'volvio' | NonNullable<DestinoDeLaMercaderia['causa']> | null;
+  causaDelDestino: DestinoDeLaMercaderia['causaConcreta'];
+  /** Vacía si quien mira no ve la bodega. */
+  documentosDeInventario: DocumentoDeInventarioDeVenta[];
   vendidaPor: string;
   /** El nombre de usuario de quien vendió; es lo que se imprime en el comprobante. */
   vendidaPorUsuario: string;
@@ -113,7 +138,12 @@ export class ApiVentas {
     return this.http.obtener<Venta>(`${RUTA}/${ventaId}`);
   }
 
-  anular(ventaId: string, datos: { motivo: string; autorizacionId: string; mercaderia: DestinoDeLaMercaderia | null }) {
+  /** Sube el acta o la denuncia de una merma, antes de anular. */
+  subirSoporteDeMerma(archivo: File) {
+    return this.http.subir<{ archivoId: string }>(`${RUTA}/soportes-de-merma`, archivo);
+  }
+
+  anular(ventaId: string, datos: { motivo: string; autorizacionId: string; mercaderia: MercaderiaDeAnulacion | null }) {
     return this.http.crear<Venta>(`${RUTA}/${ventaId}/anular`, datos);
   }
 }

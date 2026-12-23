@@ -15,6 +15,7 @@ const COLUMNAS = [
   columna('custodio', 'Custodio'),
   columna('monto', 'Monto retirado', 'dinero'),
   columna('repartido', 'Repartido a recibos', 'dinero'),
+  columna('anticipos', 'Repartido a anticipos', 'dinero'),
   columna('entregado', 'Entregado (firma o huella)', 'dinero'),
   columna('sinEntregar', 'Repartido sin entregar', 'dinero'),
   columna('sinRepartir', 'Sin repartir', 'dinero'),
@@ -33,14 +34,17 @@ export const pasoElPlazoDelRetiro = (fila: FilaDeReporte, diasParaAviso: number)
  * conoce lo que falta repartir, así que el monto y esa cifra salen vacíos.
  */
 function filaDelRetiro(fila: FilaDeReporte, datos: { entera: boolean; diasParaAviso: number }): FilaDeReporte {
-  const repartido = centavos(fila, 'repartido');
+  const recibos = centavos(fila, 'repartido');
+  const anticipos = centavos(fila, 'anticipos');
+  const repartido = recibos + anticipos;
   const entregado = centavos(fila, 'entregado');
   return {
     retiro: fila['retiro'] ?? null,
     fecha: fila['fecha'] ?? null,
     custodio: fila['custodio'] ?? null,
     monto: datos.entera ? deCentavos(centavos(fila, 'monto')) : null,
-    repartido: deCentavos(repartido),
+    repartido: deCentavos(recibos),
+    anticipos: deCentavos(anticipos),
     entregado: deCentavos(entregado),
     sinEntregar: deCentavos(repartido - entregado),
     sinRepartir: datos.entera ? deCentavos(centavos(fila, 'monto') - repartido) : null,

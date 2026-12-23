@@ -36,7 +36,8 @@ export const detalleDe = async (cliente: ClienteApi, periodo: string) => {
   return respuesta.cuerpo;
 };
 
-export const encenderElBloqueo = (cliente: ClienteApi) => cliente.post(`${RUTA_PERIODOS}/control/encender`, {});
+export const encenderElBloqueo = (cliente: ClienteApi, motivo = 'La empresa lo pidió') =>
+  cliente.post(`${RUTA_PERIODOS}/control/encender`, { motivo });
 
 export const apagarElBloqueo = (cliente: ClienteApi, motivo?: string) =>
   cliente.post(`${RUTA_PERIODOS}/control/apagar`, motivo === undefined ? {} : { motivo });

@@ -51,7 +51,7 @@ async function crearCuenta(cliente: ClienteApi, [rubro, codigo, nombre]: Definic
   return respuesta.cuerpo.id as string;
 }
 
-async function prepararCuentas(cliente: ClienteApi): Promise<Cuentas> {
+export async function prepararCuentas(cliente: ClienteApi): Promise<Cuentas> {
   const raiz = { esDeDetalle: false, naturaleza: 'deudora' };
   await cliente.post('/api/contabilidad/cuentas', { codigo: '1', nombre: 'Activo', ...raiz, tipo: 'balance' });
   await cliente.post('/api/contabilidad/cuentas', { codigo: '6', nombre: 'Gastos', ...raiz, tipo: 'resultados' });

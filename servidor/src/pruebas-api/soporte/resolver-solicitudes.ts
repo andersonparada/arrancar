@@ -54,6 +54,7 @@ export async function permitirSobregiro(entorno: EntornoApi, empresaId: string, 
   const respuesta = await entorno.soporte.put('/api/configuracion/bancos.cuentas.permitir_sobregiro', {
     nivel: 'empresa',
     valor: permitir,
+    motivo: 'Prueba',
   });
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(204);
 }

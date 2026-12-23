@@ -6,6 +6,8 @@ import {
   CAUSAS_DE_ENTRADA,
   CAUSAS_DE_SALIDA_ESPECIAL,
   CLASES_CON_ORIGEN,
+  CLASES_CON_ORIGEN_OPCIONAL,
+  CLASES_QUE_RECLASIFICAN,
   CLASES_DE_DOCUMENTO,
   CLASES_DEL_LIBRO,
   DESTINOS_GUARDADOS,
@@ -135,13 +137,18 @@ export function reglasDeTextoYAnulacion(t: Columnas) {
 /**
  * Las clases que ordena otro módulo llevan quién y con qué documento; las demás, ninguno (A-14, §7.1). El costo adicional
  * y la rebaja de costo lo llevan solo cuando los pide el origen (el cierre de un ciclo, `ajustar_costo_de_origen`). La
+ * ajuste y la salida especial, cuando reemplazan la salida de una venta anulada, y entonces dicen cuál (VCJ-4j). La
  * salida por consumo lo lleva cuando su destino es `otro_modulo` (INV-GA); el concepto de gasto es opcional en ese destino.
  */
 export function reglasDeOrigen(t: Columnas) {
   return [
     check(
       'documentos_origen_segun_clase',
-      sql`${t.clase} in ('costo_adicional', 'rebaja_de_costo') or (${t.clase} in (${enSql(CLASES_CON_ORIGEN)}) or coalesce(${t.destino} = 'otro_modulo', false)) = (${t.moduloDeOrigen} is not null)`,
+      sql`${t.clase} in (${enSql(CLASES_CON_ORIGEN_OPCIONAL)}) or (${t.clase} in (${enSql(CLASES_CON_ORIGEN)}) or coalesce(${t.destino} = 'otro_modulo', false)) = (${t.moduloDeOrigen} is not null)`,
+    ),
+    check(
+      'documentos_reclasificacion_ligada',
+      sql`${t.clase} not in (${enSql(CLASES_QUE_RECLASIFICAN)}) or (${t.moduloDeOrigen} is null) = (${t.documentoRelacionadoId} is null)`,
     ),
     check('documentos_origen_completo', sql`(${t.moduloDeOrigen} is null) = (${t.documentoDeOrigenId} is null)`),
     check('documentos_modulo_de_origen_largo', sql`${largo(t.moduloDeOrigen, 60)}`),

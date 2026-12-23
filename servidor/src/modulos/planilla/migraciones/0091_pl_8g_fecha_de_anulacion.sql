@@ -1,0 +1,4 @@
+ALTER TABLE "planilla"."descuentos_programados" ADD COLUMN "fecha_de_anulacion" date;--> statement-breakpoint
+ALTER TABLE "planilla"."descuentos_programados" ADD COLUMN "anulado_por" uuid;--> statement-breakpoint
+CREATE INDEX "novedades_de_descuentos_vigentes_idx" ON "planilla"."novedades" USING btree ("empresa_id","trabajador_id") WHERE "planilla"."novedades"."origen" = 'descuentos' and "planilla"."novedades"."estado" = 'vigente';--> statement-breakpoint
+CREATE INDEX "novedades_documento_de_origen_idx" ON "planilla"."novedades" USING btree ("documento_de_origen_id") WHERE "planilla"."novedades"."origen" = 'descuentos';

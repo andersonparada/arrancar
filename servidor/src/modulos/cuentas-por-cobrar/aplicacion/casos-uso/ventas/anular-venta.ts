@@ -2,6 +2,7 @@ import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido
 import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { destinoParaGuardar, reclasificacionDe } from '../../../dominio/descarga-de-venta.js';
 import { reglaDeLaSolicitud } from '../../../dominio/acciones-autorizables.js';
 import { Autorizantes } from '../../apoyo/autorizaciones/autorizantes.js';
 import { AutorizadorSinPermiso } from '../../../dominio/errores-de-autorizaciones.js';
@@ -15,10 +16,14 @@ import {
 } from '../../../dominio/errores-de-ventas.js';
 import { VentaAnulada } from '../../../dominio/eventos-de-ventas.js';
 import type { SolicitudDeAnulacion, VentaDto } from '../../dto/venta.dto.js';
-import type { VentaParaAnular } from '../../puertos/puertos-de-ventas.js';
+import type { DatosDeAnulacion, VentaParaAnular } from '../../puertos/puertos-de-ventas.js';
 import { tienePermiso } from '../../tiene-permiso.js';
 import { AutorizacionesDeVenta } from '../../apoyo/ventas/autorizaciones-de-venta.js';
-import { ReversionDeDescarga, type PedidoDeReversion } from '../../apoyo/ventas/reversion-de-descarga.js';
+import {
+  ReversionDeDescarga,
+  tieneMercaderia,
+  type PedidoDeReversion,
+} from '../../apoyo/ventas/reversion-de-descarga.js';
 import { RECURSO_DE_VENTAS, type DependenciasDeVentas } from '../../apoyo/ventas/dependencias-de-ventas.js';
 import { CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
 
@@ -34,6 +39,11 @@ function exigirAnulable(venta: VentaParaAnular): void {
   if (venta.cargoId !== null || venta.condicion !== 'contado') {
     throw new VentaConCargo('Una venta a crédito se anula desde la cartera.');
   }
+}
+
+interface MomentoDeAnulacion {
+  motivo: string;
+  hoy: string;
 }
 
 export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, VentaDto, AsignacionesDelUsuario> {
@@ -87,11 +97,12 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
     const hoy = await reloj.hoy(operador);
     const delPasado = this.exigirPermisoDelMomento({ venta, hoy, asignaciones });
     const anterior = await consultas.obtener(venta.id);
-    await this.autorizar({ operador, venta, solicitud, delPasado });
-    const { avisos, mercaderia } = await this.revertir({ operador, venta, solicitud, motivo, hoy });
+    const autorizadaPor = await this.autorizar({ operador, venta, solicitud, delPasado });
+    const reversion = { operador, venta, solicitud, motivo, hoy, autorizadaPor };
+    const { avisos, destino, mercaderia } = await this.revertir(reversion);
     await this.anular(
       { operador, venta, anterior: mercaderia ? { ...anterior, mercaderia } : anterior },
-      { motivo, hoy, autorizacionId: solicitud.autorizacionId },
+      { motivo, hoy, autorizacionId: solicitud.autorizacionId, ...destinoParaGuardar(destino) },
     );
     return { ...(await consultas.obtener(venta.id)), avisos };
   }
@@ -111,13 +122,16 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
     return motivo;
   }
 
-  /** Gasta la autorización; si la venta es del pasado, quien autorizó también necesita el permiso del momento. */
+  /**
+   * Gasta la autorización; si la venta es del pasado, quien autorizó también necesita el permiso del momento.
+   * @returns quién autorizó.
+   */
   private async autorizar(datos: {
     operador: Operador;
     venta: VentaParaAnular;
     solicitud: SolicitudDeAnulacion;
     delPasado: boolean;
-  }): Promise<void> {
+  }): Promise<string> {
     const { operador, venta, solicitud, delPasado } = datos;
     const consumida = await this.autorizaciones.gastar(operador, {
       autorizacionId: solicitud.autorizacionId,
@@ -126,15 +140,17 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
         cajaId: venta.cajaId,
         referencia: venta.id,
         montoEnCentavos: aCentavos(venta.total),
+        reclasificacion: tieneMercaderia(venta) ? reclasificacionDe(solicitud.mercaderia ?? null) : null,
       },
     });
-    if (consumida.autorizadaPor === operador.usuarioId)
-      return this.exigirAutoaprobacionLegitima(operador, venta, delPasado);
-    if (!delPasado) return;
-    const deQuienAutorizo = await this.dependencias.permisosDeUsuario.enCuenta(
-      consumida.autorizadaPor,
-      operador.cuentaId,
-    );
+    const { autorizadaPor } = consumida;
+    if (autorizadaPor === operador.usuarioId) await this.exigirAutoaprobacionLegitima(operador, venta, delPasado);
+    else if (delPasado) await this.exigirPermisoDeQuienAutorizo(operador, autorizadaPor);
+    return autorizadaPor;
+  }
+
+  private async exigirPermisoDeQuienAutorizo(operador: Operador, autorizadaPor: string): Promise<void> {
+    const deQuienAutorizo = await this.dependencias.permisosDeUsuario.enCuenta(autorizadaPor, operador.cuentaId);
     if (!tienePermiso(deQuienAutorizo, PERMISO_ANULAR_TURNO_CERRADO)) throw new AutorizadorSinPermiso();
   }
 
@@ -177,11 +193,15 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
 
   private async anular(
     { operador, venta, anterior }: { operador: Operador; venta: VentaParaAnular; anterior: object },
-    { motivo, hoy, autorizacionId }: { motivo: string; hoy: string; autorizacionId: string },
+    {
+      motivo,
+      hoy,
+      ...datos
+    }: Omit<DatosDeAnulacion, 'anuladoPor' | 'motivo' | 'fechaDeAnulacion'> & MomentoDeAnulacion,
   ): Promise<void> {
     const { ventas, auditoria, publicadorDeEventos, avisos } = this.dependencias;
     await avisos.avisarPorAnular(operador, venta.id);
-    await ventas.anular(venta.id, { anuladoPor: operador.usuarioId, motivo, fechaDeAnulacion: hoy, autorizacionId });
+    await ventas.anular(venta.id, { ...datos, anuladoPor: operador.usuarioId, motivo, fechaDeAnulacion: hoy });
     await auditoria.registrar({ recurso: RECURSO_DE_VENTAS, registroId: venta.id, accion: 'anular', motivo, anterior });
     await publicadorDeEventos.publicar([eventoDeAnulacion({ operador, venta, hoy })]);
   }

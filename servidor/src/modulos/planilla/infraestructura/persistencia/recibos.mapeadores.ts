@@ -199,14 +199,17 @@ const CODIGOS_DE_EMBARGOS = new Set(Object.keys(TRATAMIENTO_DE_AVISOS_DE_DESCUEN
 
 /**
  * El aviso del salario mínimo y los de los embargos se vuelven a decidir con las líneas nuevas; los demás avisos del
- * recibo no cambian.
+ * recibo no cambian, salvo el de la cuota del IGSS recortada, que se agrega.
  */
 export function avisosDespuesDelAjuste(
   avisos: readonly AvisoDeRecibo[],
-  ajuste: Pick<ReciboRecalculado, 'bajoElMinimo' | 'avisosDeEmbargos'>,
+  ajuste: Pick<ReciboRecalculado, 'bajoElMinimo' | 'avisosDeEmbargos' | 'cuotaRecortada'>,
 ): AvisoDeRecibo[] {
-  const { bajoElMinimo, avisosDeEmbargos } = ajuste;
+  const { bajoElMinimo, avisosDeEmbargos, cuotaRecortada } = ajuste;
   let resultado = [...avisos];
+  if (cuotaRecortada) {
+    resultado = [...resultado.filter(({ codigo }) => codigo !== cuotaRecortada.codigo), cuotaRecortada];
+  }
   if (bajoElMinimo !== null) {
     resultado = resultado.filter(({ codigo }) => codigo !== 'salario_bajo_el_minimo');
     if (bajoElMinimo) resultado.push({ codigo: 'salario_bajo_el_minimo', detalle: null });

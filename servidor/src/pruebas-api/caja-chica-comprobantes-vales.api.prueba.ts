@@ -4,6 +4,7 @@
  */
 
 import { beforeAll, describe, expect, it } from 'vitest';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { RUTA_DE_ACCESOS, RUTA_DE_FONDOS } from './soporte/caja-chica-fondos.js';
 import {
@@ -28,7 +29,11 @@ const anularVale = (id: string, cliente: ClienteApi = e.propietario()) =>
 
 async function fijarVariable(clave: string, valor: unknown): Promise<void> {
   await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.caja.cuenta.empresaId });
-  const cambio = await entorno.soporte.put(`/api/configuracion/${clave}`, { nivel: 'empresa', valor });
+  const cambio = await entorno.soporte.put(`/api/configuracion/${clave}`, {
+    nivel: 'empresa',
+    valor,
+    motivo: 'Cambio de la prueba',
+  });
   expect(cambio.estado, JSON.stringify(cambio.cuerpo)).toBe(204);
 }
 
@@ -146,12 +151,29 @@ describe('el tope del vale', () => {
     const ahoraPasa = await e.registrarVale(fondoId, { monto: '250.00' }, cajero);
     await fijarVariable('caja-chica.vales_de_gasto.permitidos', false);
     const apagado = await e.registrarVale(fondoId, { monto: '10.00' });
-    await entorno.soporte.delete('/api/configuracion/caja-chica.vales_de_gasto.permitidos?nivel=empresa');
-    await entorno.soporte.delete('/api/configuracion/caja-chica.vales_de_gasto.tope?nivel=empresa');
+    await entorno.soporte.delete(
+      '/api/configuracion/caja-chica.vales_de_gasto.permitidos?nivel=empresa&motivo=Restablecer',
+    );
+    await entorno.soporte.delete('/api/configuracion/caja-chica.vales_de_gasto.tope?nivel=empresa&motivo=Restablecer');
 
     expect(ahoraPasa.estado, JSON.stringify(ahoraPasa.cuerpo)).toBe(201);
     expect(apagado.estado).toBe(422);
     expect(apagado.cuerpo.error.codigo).toBe('vales_de_gasto_no_permitidos');
+  });
+
+  it('cambiar un control sin motivo se rechaza; los cambios quedan en la auditoría permanente', async () => {
+    const sinMotivo = await entorno.soporte.put('/api/configuracion/caja-chica.vales_de_gasto.tope', {
+      nivel: 'empresa',
+      valor: 500,
+    });
+    const auditados = await comoPropietario(
+      `select a.motivo from core.auditoria a join core.recursos_de_auditoria_permanente p using (recurso)
+        where a.recurso = 'caja-chica.configuracion' and a.empresa_id = $1`,
+      [e.caja.cuenta.empresaId],
+    );
+
+    expect(sinMotivo.cuerpo.error.codigo).toBe('motivo_de_configuracion_requerido');
+    expect(auditados.length).toBeGreaterThan(0);
   });
 });
 

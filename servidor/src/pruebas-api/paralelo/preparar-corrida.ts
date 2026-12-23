@@ -6,7 +6,13 @@ import { prepararPaquete } from '../empaquetado/paquete.js';
  * después las bases, que ya se migran con ese código.
  */
 export async function setup(proyecto: TestProject): Promise<void> {
-  await prepararPaquete(process.env.PAQUETE_DE_LA_APLICACION!);
-  const { prepararBases } = await import('./preparar-bases-paralelas.js');
-  await prepararBases(proyecto);
+  try {
+    await prepararPaquete(process.env.PAQUETE_DE_LA_APLICACION!);
+    const { prepararBases } = await import('./preparar-bases-paralelas.js');
+    await prepararBases(proyecto);
+  } catch (error) {
+    // Vitest diría primero «No test files found» con la lista de todas las pruebas, y la causa al final.
+    console.error('No se pudieron preparar las pruebas (no corrió ninguna):', error);
+    process.exit(1);
+  }
 }

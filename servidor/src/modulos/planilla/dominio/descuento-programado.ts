@@ -5,6 +5,7 @@ import {
   esCondonable,
   type CierreDelDescuento,
   type DatosDeDescuento,
+  type DineroDeLaCaja,
   type EstadoDeDescuento,
   type PagoDeAnticipo,
 } from './datos-de-descuento.js';
@@ -20,6 +21,7 @@ import {
   MontoTotalMenorQueLoCobrado,
   MontoTotalNoSeQuita,
 } from './errores-de-descuento.js';
+import type { OrigenDeCondonacion } from './condonacion.js';
 import { validarDescuento } from './reglas-de-descuento.js';
 
 /** Lo que una corrección deja de cobrar de un anticipo o una deuda con el patrono; quitar el monto total no se permite. */
@@ -44,6 +46,12 @@ export interface UbicacionDeDescuento {
   grupoDePagoId: string;
 }
 
+/** La fecha de la anulación (la de su evento) y quién anuló. */
+export interface Anulacion {
+  fecha: string;
+  usuarioId: string;
+}
+
 export interface PropiedadesDeDescuento extends DatosDeDescuento, UbicacionDeDescuento {
   id: DescuentoProgramadoId;
   empresaId: Identificador<'Empresa'>;
@@ -54,6 +62,24 @@ export interface PropiedadesDeDescuento extends DatosDeDescuento, UbicacionDeDes
   pago: PagoDeAnticipo | null;
   /** Por qué está terminado o anulado; `null` si no lo está (§37.14). */
   cierre: CierreDelDescuento | null;
+  /** Marca de un descuento anulado porque se registró mal (§37.20); `null` o ausente en los demás. */
+  porError?: AnulacionPorError | null;
+  /** Cuándo y quién lo anuló; solo en un anulado (§37.29, 10). */
+  anulacion?: Anulacion | null;
+  /** Solo en un anticipo cargado por Excel como saldo inicial: ya se había entregado y no publica salida de dinero. */
+  entregaAnterior?: EntregaAnterior | null;
+}
+
+/** La fecha real en que se entregó un anticipo cargado por Excel y, si se anotó, el número o la fecha del vale. */
+export interface EntregaAnterior {
+  fecha: string;
+  vale: string | null;
+}
+
+/** En un anticipo sin Bancos ni retiro dice si el dinero salió de la caja y, si fue a otra persona, cuál es el correcto. */
+export interface AnulacionPorError {
+  dineroDeLaCaja: DineroDeLaCaja | null;
+  corregidoEnDescuentoId: string | null;
 }
 
 /**
@@ -82,6 +108,7 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
       datos: DatosDeDescuento;
       ubicacion: UbicacionDeDescuento;
       pago?: PagoDeAnticipo | null;
+      entregaAnterior?: EntregaAnterior | null;
       /** Un anticipo que otra persona debe pagar: no se descuenta hasta que se pague. */
       porPagar?: boolean;
     },
@@ -95,6 +122,7 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
       motivo: null,
       pago: datos.pago ?? null,
       cierre: null,
+      entregaAnterior: datos.entregaAnterior ?? null,
     });
   }
 
@@ -166,11 +194,30 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
   }
 
   /**
+   * Deshace el cierre o la rebaja que hizo una condonación registrada por error (§37.20): terminar o anular vuelven a
+   * vigente; bajar el monto lo devuelve al total y, si una planilla o un abono lo habían terminado, también vuelve a
+   * vigente. La cuota y los períodos del plan no cambian. La base comprueba que la condonación se anule en la misma
+   * transacción.
+   */
+  reabrirPorCondonacionAnulada(condonacion: { origen: OrigenDeCondonacion; montoCentavos: number | null }): void {
+    const { origen, montoCentavos } = condonacion;
+    const { estado, cierre, montoTotalCentavos } = this.propiedades;
+    const reducido = origen === 'corregir' ? (montoCentavos ?? 0) : 0;
+    const reabre =
+      origen !== 'corregir' || (estado === 'terminado' && cierre !== null && esCierreReversible(cierre.causa));
+    this.propiedades = {
+      ...this.propiedades,
+      ...(montoTotalCentavos === null ? {} : { montoTotalCentavos: montoTotalCentavos + reducido }),
+      ...(reabre ? { estado: 'vigente' as const, motivo: null, cierre: null, anulacion: null } : {}),
+    };
+  }
+
+  /**
    * Lo anula como si no hubiera existido; el caso de uso revisa antes que ninguna planilla lo aplicó. Un descuento
    * terminado es un estado de cierre y no se anula: se anula la planilla que lo cerró o se registra un movimiento contrario.
    * @throws DescuentoYaAnulado o DescuentoYaTerminado
    */
-  anular(motivo: string): void {
+  anular(motivo: string, anulacion: Anulacion): void {
     if (this.propiedades.estado === 'anulado') throw new DescuentoYaAnulado();
     if (this.propiedades.estado === 'terminado') throw new DescuentoYaTerminado();
     this.propiedades = {
@@ -178,7 +225,20 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
       estado: 'anulado',
       motivo,
       cierre: { causa: 'anulacion', abonoId: null },
+      anulacion,
     };
+  }
+
+  /** Si la reversa en Bancos quedó con otra fecha, la anulación lleva esa: la misma del evento contable. */
+  fecharAnulacion(fecha: string): void {
+    if (this.propiedades.anulacion) {
+      this.propiedades = { ...this.propiedades, anulacion: { ...this.propiedades.anulacion, fecha } };
+    }
+  }
+
+  /** Solo en la misma acción que lo anula: la base no deja poner ni cambiar la marca después. */
+  marcarErrorDeRegistro(marca: AnulacionPorError): void {
+    this.propiedades = { ...this.propiedades, porError: marca };
   }
 
   private exigirVigente(): void {

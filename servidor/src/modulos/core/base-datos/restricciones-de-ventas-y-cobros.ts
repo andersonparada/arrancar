@@ -61,6 +61,8 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
       'costo_al_registrar',
       'fecha_de_anulacion',
       'autorizacion_de_anulacion_id',
+      'destino_de_la_mercaderia',
+      'causa_del_destino',
       ...ANULACION,
       ...SELLO,
     ],

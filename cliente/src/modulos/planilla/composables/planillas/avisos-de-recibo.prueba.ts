@@ -269,3 +269,13 @@ describe('avisos de la cuota del mes en el finiquito', () => {
     }
   });
 });
+
+describe('el aviso de la cuota del IGSS recortada', () => {
+  it('dice la cifra solo cuando el servidor la manda', () => {
+    const aviso = { detalle: null };
+    expect(textoDeAvisoDeRecibo('cuota_del_igss_recortada', { ...aviso, monto: '48.30' })).toContain('48.30');
+    expect(textoDeAvisoDeRecibo('cuota_del_igss_recortada', aviso)).toBe(
+      'La cuota del IGSS bajó porque cambió el salario',
+    );
+  });
+});

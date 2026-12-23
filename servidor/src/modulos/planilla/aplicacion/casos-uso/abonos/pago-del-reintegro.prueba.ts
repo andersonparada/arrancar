@@ -23,7 +23,7 @@ function dependencias(aplica: boolean) {
         return { movimientoId: 'm', avisos: ['El cheque posfechado no tiene fondos'] };
       },
     },
-    politicas: { formaDeReintegro: async () => 'por_bancos' },
+    politicas: { formaDeReintegro: async () => 'por_bancos', separacionDeFunciones: async () => 'avisar' },
     consultas: { nombreDelTrabajador: async () => 'Ana' },
     novedadesDeDescuentos: { agregar: async () => (creado.push('novedad'), ['n']) },
   } as unknown as DependenciasDeReintegros;

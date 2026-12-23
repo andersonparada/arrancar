@@ -6,11 +6,13 @@ import {
   RequiereInventarios,
   SinExistencia,
   UsuarioSinBodegaDeLaCaja,
+  FaltaElSoporte,
 } from '../../../dominio/errores-de-descarga.js';
+import { AutorizacionInvalida } from '../../../dominio/errores-de-turnos.js';
 import { Caja } from '../../../dominio/caja.js';
 import { EscenarioDeVentasEnMemoria } from '../../../pruebas/escenario-de-ventas.js';
 import { hashDeAutorizacionDeVenta } from '../../apoyo/ventas/hashes-de-venta.js';
-import type { DestinoDeLaMercaderia } from '../../../dominio/descarga-de-venta.js';
+import { reclasificacionDe, type MercaderiaDeAnulacion } from '../../../dominio/descarga-de-venta.js';
 import type { SolicitudDeVenta } from '../../dto/venta.dto.js';
 
 const BODEGA = randomUUID();
@@ -120,8 +122,9 @@ describe('RegistrarVenta con descarga', () => {
   });
 });
 
-async function anular(ventaId: string, mercaderia?: DestinoDeLaMercaderia) {
-  const { id: autorizacionId } = await e.autorizaciones.emitir({
+/** La autorización de otra persona, ligada a la venta y, si se reclasifica, a lo que pasó con la mercadería. */
+async function autorizar(ventaId: string, mercaderia?: MercaderiaDeAnulacion): Promise<string> {
+  const { id } = await e.autorizaciones.emitir({
     empresaId: e.operador.empresaId,
     accion: 'anular_venta',
     cajaId: e.cajaId,
@@ -133,9 +136,15 @@ async function anular(ventaId: string, mercaderia?: DestinoDeLaMercaderia) {
       cajaId: e.cajaId,
       referencia: ventaId,
       montoEnCentavos: 2000,
+      reclasificacion: reclasificacionDe(mercaderia ?? null),
     }),
     monto: '20.00',
   });
+  return id;
+}
+
+async function anular(ventaId: string, mercaderia?: MercaderiaDeAnulacion) {
+  const autorizacionId = await autorizar(ventaId, mercaderia);
   return e.anular.ejecutar(e.operador, { ventaId, motivo: 'Error', autorizacionId, mercaderia });
 }
 
@@ -167,32 +176,82 @@ describe('AnularVenta con mercadería', () => {
     expect(e.inventarios.devoluciones).toMatchObject([{ ventaId: venta.id, fecha: '2026-11-20' }]);
   });
 
-  it('una merma no devuelve la existencia y lo avisa', async () => {
+  it('una merma reemplaza la salida por un ajuste aprobado por quien autorizó', async () => {
     const venta = await vender([refresco]);
 
-    const anulada = await anular(venta.id, { volvio: false, causa: 'merma' });
+    const anulada = await anular(venta.id, { volvio: false, causa: 'merma', soporteNumero: ' Acta 5 ' });
 
     expect(e.inventarios.anulaciones).toHaveLength(0);
-    expect(estados(anulada)).toEqual(['hecha']);
-    expect(anulada.avisos).toEqual([
-      expect.stringContaining('todavía figura en Inventarios'),
-      expect.stringContaining('num. 7'),
+    expect(e.reclasificacion.pedidos).toMatchObject([
+      {
+        origenes: [venta.id],
+        fecha: '2026-11-20',
+        motivo: 'Error',
+        referencia: `Venta ${venta.numeroImpreso}`,
+        hecho: { tipo: 'merma', causa: 'sin_causa_exceptuada', soporteNumero: 'Acta 5', soporteArchivoId: null },
+      },
     ]);
+    expect(e.reclasificacion.pedidos[0]!.autorizadoPor).not.toBe(e.operador.usuarioId);
+    expect(estados(anulada)).toEqual(['revertida']);
+    expect(anulada).toMatchObject({ destinoDeLaMercaderia: 'merma', causaDelDestino: 'sin_causa_exceptuada' });
+    expect(anulada.avisos).toEqual(['Quedó en el ajuste 7 de Inventarios, marcado «Requiere factura».']);
     expect(e.auditoria.entradas.at(-1)).toMatchObject({
-      anterior: { mercaderia: { volvio: false, causa: 'merma', causaConcreta: 'sin_causa_exceptuada' } },
+      anterior: { mercaderia: { causa: 'merma', soporteNumero: ' Acta 5 ', documentos: [{ clase: 'ajuste' }] } },
     });
   });
 
+  // Los textos propios de Inventarios, tal cual (los produce su prueba `salida-especial-por-venta-anulada`).
   it.each([
-    ['retiro_del_dueno', 'num. 6'],
-    ['donacion', 'num. 9'],
-    ['muestra', 'num. 9'],
-  ] as const)('la salida especial «%s» cita su numeral', async (causaConcreta, numeral) => {
+    ['retiro_del_dueno', []],
+    [
+      'donacion',
+      [
+        'Algunas donaciones entre familiares pueden estar exentas del IVA: consulte a su contador antes de emitir la factura.',
+      ],
+    ],
+    ['muestra', ['La muestra se entrega gratis, pero se trata como una donación: también requiere factura.']],
+  ] as const)(
+    'la salida especial «%s» suma a su aviso una sola instrucción de factura',
+    async (causaConcreta, propios) => {
+      e.reclasificacion.avisos = [...propios];
+      const venta = await vender([refresco]);
+      const mercaderia = { volvio: false, causa: 'salida_especial', causaConcreta, soporte: 'Acta 1' } as const;
+
+      const anulada = await anular(venta.id, mercaderia);
+
+      expect(anulada.avisos).toEqual([
+        ...propios,
+        'Requiere factura, con base no menor que su costo. Emítala y anote su número en la salida especial 8 de Inventarios.',
+      ]);
+    },
+  );
+
+  it('sin factura solo dice dónde quedó', async () => {
+    const venta = await vender([refresco]);
+    e.reclasificacion.requiereFactura = false;
+
+    const anulada = await anular(venta.id, { volvio: false, causa: 'merma' });
+
+    expect(anulada.avisos).toEqual(['Quedó en el ajuste 7 de Inventarios.']);
+  });
+
+  it('la salida especial pide su soporte escrito', async () => {
     const venta = await vender([refresco]);
 
-    const anulada = await anular(venta.id, { volvio: false, causa: 'salida_especial', causaConcreta });
+    await expect(
+      anular(venta.id, { volvio: false, causa: 'salida_especial', causaConcreta: 'muestra', soporte: ' ' }),
+    ).rejects.toThrow(FaltaElSoporte);
+    expect(e.reclasificacion.pedidos).toHaveLength(0);
+  });
 
-    expect(anulada.avisos![1]).toContain(numeral);
+  it('una autorización pedida para otra causa no sirve', async () => {
+    const venta = await vender([refresco]);
+    const autorizacionId = await autorizar(venta.id, { volvio: false, causa: 'merma' });
+    const otra = { volvio: false, causa: 'merma', causaConcreta: 'robo_o_hurto' } as const;
+
+    await expect(
+      e.anular.ejecutar(e.operador, { ventaId: venta.id, motivo: 'Error', autorizacionId, mercaderia: otra }),
+    ).rejects.toThrow(AutorizacionInvalida);
   });
 
   it('pide la causa concreta de la salida especial y no admite la de otra causa', async () => {

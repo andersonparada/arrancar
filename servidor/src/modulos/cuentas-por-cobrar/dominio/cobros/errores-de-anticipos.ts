@@ -54,7 +54,9 @@ export class AnticipoSinFactura extends ReglaDeNegocioInfringida {
   readonly codigo = 'anticipo_sin_factura';
 
   constructor() {
-    super('Un anticipo por un bien debe facturarse: registre primero la factura y cobre sobre ella.');
+    super(
+      'Su empresa pide facturar los anticipos por bienes antes de cobrarlos: registre primero la factura y cobre sobre ella.',
+    );
   }
 }
 

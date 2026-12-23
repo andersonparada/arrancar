@@ -138,15 +138,29 @@
     {
       "idx": 19,
       "version": "7",
-      "when": 1798036551923,
-      "tag": "0019_cxc_5_cheque_rechazado",
+      "when": 1798034912815,
+      "tag": "0019_cxc_7_indices_por_cargo",
       "breakpoints": true
     },
     {
       "idx": 20,
       "version": "7",
-      "when": 1798036562638,
-      "tag": "0020_cxc_5_turno_y_auditoria",
+      "when": 1798043534978,
+      "tag": "0020_vcj_4j_destino_de_la_mercaderia",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798045407464,
+      "tag": "0021_cxc_5_cheque_rechazado",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798045410289,
+      "tag": "0022_cxc_5_turno_y_auditoria",
       "breakpoints": true
     }
   ]

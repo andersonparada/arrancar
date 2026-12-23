@@ -3,7 +3,7 @@ import type { SeccionDeReporte } from '../../servicios/reportes-de-planilla.api'
 import NotasDelReporte from '@/modulos/core/componentes/reportes/NotasDelReporte.vue';
 import TablaDeReporteTabular from './TablaDeReporteTabular.vue';
 
-/** Una parte del reporte con su propio título, notas y columnas; no se suma a los totales de arriba. */
+/** Una parte del reporte con su propio título, notas, columnas y, si lo trae, su subtotal. */
 defineProps<{ seccion: SeccionDeReporte; sinColumnasVacias: boolean }>();
 </script>
 
@@ -17,6 +17,7 @@ defineProps<{ seccion: SeccionDeReporte; sinColumnasVacias: boolean }>();
       :titulo="seccion.titulo"
       :columnas="seccion.columnas"
       :filas="seccion.filas"
+      :totales="seccion.totales"
       :sin-columnas-vacias="sinColumnasVacias"
     />
   </section>

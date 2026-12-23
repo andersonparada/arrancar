@@ -66,10 +66,14 @@ export class CalculadorDeLaPlanilla {
    * @throws PlanillaSinRecibos si no hay a quién calcularle.
    * @throws ParametroSinVigencia si falta una cifra de la ley para la fecha de devengo.
    */
-  async calcular(operador: Operador, propiedades: Readonly<PropiedadesDePlanilla>): Promise<Calculados> {
+  async calcular(
+    operador: Operador,
+    propiedades: Readonly<PropiedadesDePlanilla>,
+    vista: { verEmbargos: boolean } = { verEmbargos: false },
+  ): Promise<Calculados> {
     const { grupos, personas } = this.dependencias;
     const paraLeer = planillaParaLeerDe(propiedades);
-    if (paraLeer.tipo === 'finiquito') return this.dependencias.finiquito.calcular(operador, paraLeer);
+    if (paraLeer.tipo === 'finiquito') return this.dependencias.finiquito.calcular(operador, paraLeer, vista);
     const lista = await this.leerPersonas(paraLeer);
     if (lista.length !== (await personas.contarTodas(paraLeer))) throw new PlanillaFueraDeAlcance();
     if (lista.length === 0) throw new PlanillaSinRecibos();

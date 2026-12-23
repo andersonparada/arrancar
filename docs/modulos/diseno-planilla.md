@@ -1497,7 +1497,9 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | PL-9c [hecho 2026-12-14, ver §31] | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
 | PL-8c [**hecho en parte (2026-12-15):** lo pendiente de §34 pasa a PL-8d y PL-8dc; ver §34] | Descuentos en la ficha del trabajador. **Pendiente de §31.6:** el campo «Monto total» obligatorio para `anticipo` y `deuda_con_el_patrono` y la ayuda de la clase (cada préstamo, vale o daño es un descuento propio, con su monto y su documento). **Pendiente de §31.1.1:** subtipo (`prestamo`, `tienda_o_comisariato`, `danos`) y constancia obligatorios de `deuda_con_el_patrono` (en `danos`, solo aceptación escrita o sentencia, CT art. 61), con la ayuda de la clase; aviso `embargo_sin_minimo_conocido` destacado en la pantalla de cálculo y al aprobar; mostrar `recibosConEmbargoFijadoSobreElTope` y los avisos `embargo_fijado_excede_limite` y `embargo_fijado_desplaza_prelacion`; abono o descuento nuevo como movimiento contrario de un descuento terminado | frontend | PL-8, PL-3c | — | **Hecho en §34 y §34.2:** lista y ficha, registrar, corregir, terminar, anular, anticipo con su pago, pago del anticipo por pagar, monto total obligatorio, ayuda de la clase, avisos de embargos y bloqueo al aprobar; segunda vuelta (§34.2): ayuda de «Terminar» sin prometer lo que no se hace, anticipo sin medio de pago («Registrar para que otra persona lo pague»; servidor y cliente), beneficiario de `cuota_sindical` y `otro_voluntario` y confirmaciones según el caso. **Queda pendiente (§34):** subtipo y constancia de `deuda_con_el_patrono`, abono por devolución, `vale_del_periodo`, reportes de condonados: pasan a **PL-8d** y **PL-8dc**.
 | PL-8d | **2026-12-22 (§37.18 y §37.19): hecho el plazo mínimo de la deuda por daños, la cuota asumida del finiquito antes de medir embargos y descuentos y sus pruebas. h), g), j), k), «anular condonación», E4 en todos los recibos, el error de registro de anticipos sin Bancos, el reintegro «por pagar», A4 y el archivo de la constancia pasan a PL-8g; el ISR de la parte afecta de las prestaciones, al paso 8. Falta su pasada de `pruebas-qa`.** **2026-12-21, tercera pasada del servidor (§37.15): hechos el abono contabilizado (efectivo o depósito), el reintegro, c), e), f) y la deuda por daños; decisiones: validación P-8d-7 (E1 a E4, A1, A2, A5) y las cuatro de §37.15. Siguen pendientes h), g), j), k), «anular condonación», A4, el archivo de la constancia, `pruebas-qa` (las pantallas de este alcance están hechas, §37.15).** Historia anterior: **Hecho en parte (ver §37.12 y §37.13): a), d), la vista previa del plan, el abono con su saldo único, las correcciones de la revisión de Opus (anular un abono según el estado del descuento, monto total no menor que lo cobrado; respuesta del representante en §37.11) y las de la segunda revisión (causa del cierre guardada en el descuento, anular una planilla con un descuento condonado después y separación de funciones en los abonos en efectivo; §37.14). Pendiente (ya sin espera de especialistas): reintegro, abono con Bancos (`cobro_a_trabajador`, sin él no se cierra), c), e), f), g) (con los abonos en efectivo y «la misma persona»), h) (que cuenta como «entregó» en la separación de funciones), j), k), la causa `finiquito` con PL-8f, la subida del archivo (espera a `seguridad`) y la prueba de `pruebas-qa`.** Diseño de datos en §37. **Suma (§34.1):** el anticipo también se paga con el efectivo de un retiro cuando Bancos está activo (patrón de PL-9 y CP4: cheque o nota a nombre del custodio, reparto, firma o huella y aviso de bancarización C8 por anticipo). Antes, `arquitecto-de-datos` planifica el modelo (columnas de subtipo y constancia; tabla o forma del abono y del reintegro). Orden: a) subtipo (`prestamo`, `tienda_o_comisariato`, `danos`) y constancia obligatorios en `deuda_con_el_patrono`, regla fija del dominio y de la importación (`danos` solo con aceptación escrita o sentencia, CT art. 61; `tienda_o_comisariato` con el número del documento de venta; `prestamo` con constancia firmada y sin intereses); b) abono y reintegro (dos movimientos con nombre propio, motivo, auditoría y permiso asignable, p. ej. `planilla.anticipos.abonar` y `planilla.descuentos.reintegrar`; `planilla.descuentos.forma_de_reintegro`: `en_planilla` por omisión o `por_bancos`); c) `vale_del_periodo` con `planilla.anticipos.vales_del_periodo` (empresa, `false`, §31.2) y el aviso `vale_excede_devengado`; d) `planilla.anticipos.periodos_minimos` y la **vista previa del plan de descuento**; e) `planilla.descuentos.aumento_de_deuda` e `inicio_de_cobro_lejano` (§31.5); f) `planilla.anticipos.tratamiento_de_condonacion` (`ingreso_afecto_en_planilla` por omisión o `solo_avisar`; `auditada: true`; sin `no_afecto` hasta que el abogado descarte el IGSS); g) los tres reportes de condonados y de lo registrado y pagado por la misma persona; h) la constancia del efectivo del anticipo (firma o huella, misma configuración que PL-9, §22 y §27; el asiento futuro contra caja). **Suma (§34.2):** i) el texto de «Terminar» lee `planilla.anticipos.tratamiento_de_condonacion` (con `ingreso_afecto_en_planilla`: «se agregará como ingreso afecto en la próxima planilla»; con `solo_avisar`, el texto de §34.2); j) aviso y filtro «Anticipos por pagar con más de N días» en el reporte de anticipos, con `planilla.anticipos.dias_por_pagar_para_avisar` (empresa e instalación, 3 por omisión; solo avisa); k) pasan a esta fila elegir el concepto del descuento, mostrar el beneficiario por su nombre al corregir, las acciones que diga el servidor y el enlace del aviso `embargo_sin_minimo_conocido` a la ficha de la persona o a la localidad. **Condición:** debe estar en main antes de que una empresa real use Planilla con `deuda_con_el_patrono`; PL-8d no se cierra sin la prueba de punta a punta de `pruebas-qa` (registrar, pagar, terminar y anular, con avisos) **Revisión de Opus corregida (§37.16). Pendientes que deja:** E4 en todos los recibos ordinarios y «error de registro» para anticipos entregados sin Bancos (ambos antes del primer cliente; la reversa la define el contador); las deudas anuladas por error, aparte en el reporte g); «anular condonación»; cotejar las citas (Acuerdo 1421 del IGSS art. 3 o 4, Decretos 76-78 y 42-92, AM 124-2019); el ISR de las prestaciones del finiquito antes del paso 8. **Hallazgos de la segunda revisión corregidos (§37.17). Pendientes que deja:** «anular condonación» y el reintegro «por pagar» (antes del primer cliente, los planea `arquitecto-de-datos`; el segundo lo revisa `seguridad`); el anticipo que nunca llegó al trabajador y él sí abonó; cotejar Código de Trabajo (79, 92, 97 y 99), LAT 68 y Acuerdos 1421 (art. 3 y 6) y 1520 antes de citarlos. **2026-12-22 (§37.18): hechos la fecha de las novedades al terminar, el cierre por finiquito, la convivencia con PL-8f, la cuota asumida del finiquito y los hallazgos (migraciones Planilla 0077 a 0083 y Contabilidad 0021).** h), g), j), k), «anular condonación», E4 en todos los recibos, el error de registro de anticipos sin Bancos, el reintegro «por pagar», A4 y el archivo de la constancia pasan a **PL-8g** (§37.18). Falta su pasada de `pruebas-qa`. | backend | PL-8 | — |
-| PL-8g | **Pendiente. La parte A es obligatoria antes de que una empresa real use Planilla.** Lo que sale de PL-8d (§37.18, decisión 7): entregas de anticipos, reportes, anticipos por pagar, acciones que dice el servidor, «anular condonación», anticipo registrado por error, cuota laboral asumida en todos los recibos, reintegro «por pagar», A4 y constancias de la cuota sindical y los voluntarios; el ajuste a mano de un anticipo o de una deuda por daños con su plazo, y `ajuste_de_neto` solo para redondeo y correcciones del mismo período (§37.19). Detalle en §37.18, «Contenido de PL-8g» | backend, y sus pantallas en PL-8gc (frontend) | PL-8d, PL-8f, PL-9 | Modelo de `arquitecto-de-datos` (1, 4, 5, 7 y 11) y revisión de `seguridad` (1, 7, funciones nuevas y archivo) |
+| PL-8g | **2026-12-22: servidor y pantallas programados con §37.23 y corregidos con §37.25, §37.27, §37.29 y §37.31 (ver §37.21, §37.22, §37.24, §37.26, §37.28, §37.30 y §37.32). Dictamen de `seguridad` recibido (§37.29, 13). Falta la prueba de punta a punta de `pruebas-qa`, con y sin Bancos. La parte A es obligatoria antes de que una empresa real use Planilla.** Lo que sale de PL-8d (§37.18, decisión 7): entregas de anticipos, reportes, anticipos por pagar, acciones que dice el servidor, «anular condonación», anticipo registrado por error, cuota laboral asumida en todos los recibos, reintegro «por pagar», A4 y constancias de la cuota sindical y los voluntarios; el ajuste a mano de un anticipo o de una deuda por daños con su plazo, y `ajuste_de_neto` solo para redondeo y correcciones del mismo período (§37.19). Detalle en §37.18, «Contenido de PL-8g»; **diseño de datos en §37.20 (2026-12-22)** | backend, y sus pantallas en PL-8gc (frontend) | PL-8d, PL-8f, PL-9 | Modelo de `arquitecto-de-datos` (1, 4, 5, 7 y 11) y revisión de `seguridad` (1, 7, funciones nuevas y archivo) |
+| PL-8g-D | Anticipo «por pago de más» de otro período, sin salida de dinero (§37.23, 5, caso D), y la variable `planilla.anticipos.excel_de_ya_entregados` (§37.23, 1), con `siempre` validado por el contador. Se suman de §37.27: el saldo cargado sin Contabilidad que el Excel rechaza para la otra persona cuando la contabilidad se inició después (1, límite conocido) y, como mejora posterior, cargar a la otra persona desde la ventana de anulación, sin salida de dinero (5). Se suma de §37.29 (14): el aviso «anterior al inicio de su contabilidad» que sale también para B en una corrección en cadena aunque su anticipo ya tenga partida (§37.26). **Antes del primer cliente** | `arquitecto-de-datos`, `contador-guatemala`, backend y frontend | PL-8g | Pendiente |
+| PL-8g-R | Revertir con motivo una entrega marcada por error mientras el retiro esté abierto, en anticipos y recibos (§37.23, 2). Se suman de §37.29 (14): que la revisión de reintegros por pagar al aprobar bloquee las filas; `pg_temp` al final del `search_path` de las funciones `security definer` de la 0085; el aviso `cuota_del_igss_recortada` que queda viejo tras otro ajuste; el vale de 5 períodos o más que al volver a subir su línea pide una petición escrita; el aviso del reintegro de un descuento terminado, que sale solo al aprobar y puede nombrar a recontratados; las consultas una por fila (`repartidoDe`, anticipos del retiro, personas en la ficha); el papel imprimible de la entrega; al anular un reintegro por pagar con saldo cero el descuento queda vigente en cero; sin `pagar_reintegros` no se ofrece «con la planilla» cuando Bancos pide aprobación. **Antes del primer cliente** Se suma de §37.31 (6): el paso directo «Pasarlo al finiquito», una sola acción que anula el reintegro por pagar y lo registra con el finiquito en la misma operación, con motivo, auditoría y solo `planilla.descuentos.reintegrar`. | `arquitecto-de-datos`, `seguridad`, backend y frontend, `contador-guatemala`, `abogado-laboral-guatemala` | PL-8g | Pendiente |
 | PL-8dc | **Hecho en parte (2026-12-21), ver §38 y la respuesta del representante (correcciones de la revisión de Opus aplicadas); pendiente además `documento_repetido` (servidor):** subtipo y constancia de la deuda con el patrono, abonos en efectivo (lista, registrar, anular y constancia imprimible), vista previa del plan con el servidor y fuera la exigencia provisional de la autorización en la deuda; **pendiente** lo que el servidor de PL-8d aún no tiene (vale del período, reintegro, depósito de Bancos, condonaciones, entregas de anticipos, reportes). Las pantallas de PL-8d: subtipo y constancia, abono y reintegro, vale del período, vista previa del plan antes de confirmar el anticipo, reportes de condonados; quita la exigencia provisional de la autorización escrita en `deuda_con_el_patrono` | frontend | PL-8d, PL-8c | — |
 | **PL-8b** | **Requisito de la novena revisión de PL-8f (2026-12-21, punto 4), antes de que un cliente use el finiquito con embargos:** bloquear el pago del finiquito si hay un embargo que entra en él y el recibo vigente se calculó sin considerarlo, o con datos de la orden que después cambiaron lo que se retiene; se decide con los datos al día del pago (no con la marca de auditoría), no bloquean `no_alcanza`, una orden ya considerada que dio Q0 ni un cambio que no altera lo retenido, y se resuelve anulando la aprobación y recalculando, sin botón para saltarlo. El control cubre también la orden cuyo inicio llega después de aprobar y antes de pagar (décima revisión, 2026-12-22). **Pendiente de la respuesta del 2026-12-21 (§34, requisito de este paso y antes de que una empresa real registre embargos):** la línea manual con el beneficiario de un embargo hereda la reserva (decisión 1; rechazo genérico sin `planilla.embargos.ver`; el índice y la forma de elegir la orden, de `arquitecto-de-datos`); `FiltroDeAuditoriaSensible` oculta también el `motivo` («Motivo reservado») y los campos de motivo de anular un embargo y reversar una partida reservada llevan la ayuda «No escriba datos del proceso ni nombres» (decisión 2); ampliar `lectura-reservada.prueba.ts` (todo `servidor/src`, `tercero_id` en `sql`, `select()` sin columnas sobre `lineasDePartida`, ningún `PartidaDto` armado desde la entidad) y la comparación del total del auxiliar con y sin permiso (decisión 3); el pago exige `planilla.embargos.ver` además del permiso de pagar y su línea lleva la misma reserva; el pago bloquea una retención sin beneficiario (decisión 5). **Antes de la primera empresa real:** referencia EMB- única por empresa y su formato (HMAC con secreto de la instalación o número por empresa), de `arquitecto-de-datos` (decisión 4). **Regla fija (§34.2 punto 3): el pago de una retención a un tercero exige el beneficiario (servidor), en embargos, `prestamo_de_tercero`, `cuota_sindical` y `otro_voluntario`.** `PagarRetencionATercero` y pago del ISR retenido: tabla de pagos de retención (beneficiario, monto, movimiento de Bancos, estado y anulación), consulta de lo retenido en planillas aprobadas y aún sin pagar, orden a Bancos con el concepto `pago_de_retencion_a_tercero` (§31.1) | backend | PL-8, PL-9, modelo de `arquitecto-de-datos` | **modelo de datos de `arquitecto-de-datos` (sin él lo retenido por embargos y préstamos de terceros no tiene cómo pagarse al juzgado o al beneficiario)**; parte del ISR, con PL-10 |
 | **PL-10** **(hecho 2026-12-14, servidor: §32)** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9). Decisiones: las cifras las suma el servidor de toda la empresa con dos funciones `security definer`; presentar revisa que las planillas no hayan cambiado; el ISR tiene su propia tabla de pagos (`pagos_de_isr_retenido`, un pago vigente por mes) y comparte los permisos `planilla.declaraciones.*`; migraciones 0031 (tablas), 0032 (funciones), 0033 (mes de retención del ISR), 0034 (el ISR por la fecha real del pago) y 0035 (el ISR de los recibos con neto 0); la auditoría permanente de `planilla.configuracion` la trae la 0029 de PL-13. **Corregido tras la revisión de Opus (2026-12-15), ver §32:** el IGSS solo se prepara, presenta y paga con el mes cerrado (`mes_no_cerrado`; el mes en curso es una vista previa), el ISR por pago cuenta por la fecha del pago vigente del recibo y pagar un mes no cerrado se configura con `planilla.isr.pago_antes_del_cierre`. Pendiente: la constancia anual con el mismo criterio de los recibos `sin_pago` (§32), el caso d de pruebas (finiquito con neto 0 por anticipo, con PL-8) y el reparto del anticipo en mínimo 5 períodos sin autorización escrita (art. 99, PL-8, revisión del abogado), el aviso `isr_retenido_con_diferencia` al aprobar en vez de solo al consultar (PL-6), PL-10c (con la vista previa del mes en curso), el aviso de pago en otro mes que `mes_de_seguridad_social` al aprobar y al pagar (§32, nota 4; PL-6 y PL-9), la constancia anual del ISR por fecha real de pago, eventos para Contabilidad (PL-CT), plazo legal y artículo del ISR y número exacto del artículo y del plazo del ISR (§18.1), pago complementario del ISR | backend | PL-6, PL-9 | — |
@@ -9272,6 +9274,1594 @@ Decisiones:
 10. **Por cotejar, sin frenar la unión:** CT arts. 96, 97 y 99 con el Diario de Centro América (los especialistas los leyeron en extractos y resúmenes de WIPO Lex), y el Acuerdo 1421 del IGSS, el Decreto 76-78 y la LAT art. 70 con su texto oficial.
 
 No se escala al dueño: es ley o aplica decisiones ya tomadas, los especialistas coinciden en lo que manda la ley, y no hay clientes ni planillas cerradas que cambien.
+
+### 37.20 PL-8g: diseño de datos (2026-12-22)
+
+_Diseño de `arquitecto-de-datos` para la parte A de «Contenido de PL-8g» (§37.18). No incluye el archivo de la constancia ni lo que espera el cotejo
+de una ley. Donde esta sección y §37.6 o §37.7 digan algo distinto, manda esta. El SQL de los apartados E y F se cargó y se probó en un PostgreSQL 16
+desechable con el esquema real y las migraciones 0077 a 0083; lo que se comprobó está en el apartado K._
+
+#### A. Qué cambia, en una tabla
+
+| Punto de §37.18 | Esquema | Migración |
+|---|---|---|
+| 1. Entregas de anticipos | Tabla `entregas_de_anticipos`; forma `efectivo_de_retiro` en el descuento; funciones de los retiros | 0084, 0085 y 0086 |
+| 2. Reportes | Solo índices | 0084 |
+| 3. Datos del servidor | Ninguno: se calculan al leer | — |
+| 4. Anular condonación | Cinco columnas en `condonaciones`; tres disparadores | 0084 y 0085 |
+| 5. Anticipo registrado por error | Tres columnas en `descuentos_programados` | 0084 y 0085 |
+| 6. Cuota asumida (E4) | Ninguno | — |
+| 7. Reintegro por pagar | Estado `por_pagar`, forma `por_banco` y dos columnas en `abonos_y_reintegros`; permiso | 0084, 0085 y 0087 |
+| 8. A4 | Una función de conteo | 0085 |
+| 9. Ajuste a mano y períodos del plan | Ninguno: usa `periodos_minimos_del_plan` | — |
+| 10. `documento_repetido` | Un índice y una función de conteo | 0084 y 0085 |
+| 11. Constancias de sindicato y voluntarios | Un check | 0088 |
+| 13. `ajuste_de_neto` | Ninguno; la partida de otro período espera a `contador-guatemala` | — |
+
+Las migraciones son de Planilla y van detrás de la 0083. 0084 y 0088 las genera `bd:generar`; 0085, 0086 y 0087 son `--custom` y corren como el dueño.
+Contabilidad no necesita migración. Si otra rama toma antes un número, se vuelven a numerar conservando este orden.
+
+#### B. Tablas y columnas (0084, generada)
+
+**`planilla.entregas_de_anticipos` (nueva).** Una fila por entrega o asignación de un anticipo en efectivo.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `uuid` | no | `idPrimario()` |
+| `empresa_id` | `uuid` | no | → `core.empresas`, `on delete cascade` |
+| `descuento_id`, `localidad_id`, `grupo_de_pago_id` | `uuid` | no | Con `empresa_id`, llave `entregas_de_anticipos_descuento_fk` hacia `descuentos_alcance_unico`, `on update cascade` |
+| `forma` | `text` | no | `efectivo_sin_banco` o `efectivo_de_retiro` |
+| `retiro_id` | `uuid` | sí | Con `empresa_id`, `entregas_de_anticipos_retiro_fk` → `retiros_de_efectivo (id, empresa_id)` |
+| `monto` | `numeric(14,2)` | no | El `monto_total` del anticipo al asignar o entregar |
+| `entregado_en` | `timestamptz` | sí | Nulo = asignado al retiro, sin entregar |
+| `entregado_por` | `uuid` | sí | → `core.usuarios` |
+| `constancia` | `text` | sí | `firma` o `huella` |
+| `vigente` | `boolean` | no, `true` | `false` = se quitó del retiro antes de entregar |
+| `...marcasDeTiempo`, `...autoria` | | | `creado_por` es quien asignó o, sin Bancos, quien pagó |
+
+- Checks: `_forma_valida`; `_retiro_segun_la_forma`: `(forma = 'efectivo_de_retiro') = (retiro_id is not null)`; `_monto_positivo`;
+  `_constancia_valida`; `_entrega_completa`: `(entregado_en is null) = (constancia is null) and (entregado_en is null) = (entregado_por is null)`;
+  `_sin_banco_entregada`: `forma <> 'efectivo_sin_banco' or entregado_en is not null`.
+- Índices: único `_vigente_unico (descuento_id) where vigente`; `_descuento_idx (descuento_id)`; `_retiro_idx (retiro_id) where retiro_id is not null`;
+  `_entregado_por_idx (entregado_por) where entregado_por is not null`; `_fecha_idx (empresa_id, entregado_en) where entregado_en is not null` (reporte).
+- RLS: `politicaPorEmpresa()`, `politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id')` y `politicaPorAlcance(ALCANCE_DE_GRUPOS, 'grupo_de_pago_id')`.
+- El testigo no se guarda: es una línea del papel (`planilla.anticipos.testigo_en_constancia`).
+
+**`planilla.descuentos_programados` (tres columnas).**
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `anulado_por_error` | `boolean` | no, `false` | Se anuló porque se registró mal: no es condonación |
+| `dinero_de_la_caja` | `text` | sí | Respuesta a «¿Salió el dinero de la caja?»: `no_salio` o `a_otra_persona`. Las otras dos respuestas no anulan |
+| `corregido_en_descuento_id` | `uuid` | sí | El anticipo correcto. `descuentos_corregido_en_fk` (con `empresa_id`) → `descuentos_id_empresa_unico` |
+
+- `descuentos_error_solo_anulado`: `not anulado_por_error or (estado = 'anulado' and clase in ('anticipo', 'deuda_con_el_patrono'))`.
+- `descuentos_dinero_de_la_caja`: `(anulado_por_error and clase = 'anticipo') = (dinero_de_la_caja is not null) and (dinero_de_la_caja is null or (dinero_de_la_caja in ('no_salio', 'a_otra_persona') and movimiento_id is null and forma_de_pago is distinct from 'efectivo_de_retiro'))`. El anticipo pagado por Bancos se sigue anulando con la reversa del banco, sin esta marca.
+- `descuentos_corregido_a_otra_persona`: `(dinero_de_la_caja is not distinct from 'a_otra_persona') = (corregido_en_descuento_id is not null) and corregido_en_descuento_id is distinct from id`.
+- `descuentos_pago_de_anticipo` se reemplaza: suma la rama `(forma_de_pago = 'efectivo_de_retiro' and movimiento_id is null and pagador is null and pagado_por is not null)`. `FORMAS_DE_PAGO_DE_ANTICIPO` suma `efectivo_de_retiro`.
+- Índices: único `descuentos_corregido_en_unico (corregido_en_descuento_id) where … is not null`; `descuentos_fecha_de_pago_idx (empresa_id, fecha_de_pago) where fecha_de_pago is not null`; `descuentos_documento_idx (empresa_id, clase, lower(regexp_replace(constancia_numero, '\s+', '', 'g'))) where constancia_numero is not null and estado <> 'anulado'` (no es único: solo se avisa).
+
+**`planilla.condonaciones` (cinco columnas).**
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `estado` | `text` | no, `'vigente'` | `vigente` o `anulada`. Las existentes quedan vigentes |
+| `fecha_de_anulacion` | `date` | sí | Fecha de la operación |
+| `motivo_de_anulacion` | `text` | sí | De 10 a 300 letras |
+| `anulada_por` | `uuid` | sí | → `core.usuarios`. **La pone el disparador**, no la aplicación |
+| `anulada_en` | `timestamptz` | sí | **La pone el disparador** con `now()`, la hora de la transacción. Con ella los demás disparadores saben que la anulación es de esta misma transacción |
+
+- `condonaciones_estado_y_anulacion`: vigente con las cuatro nulas, o anulada con las cuatro llenas y el motivo de 10 a 300 letras.
+
+**`planilla.abonos_y_reintegros` (un estado, una forma y dos columnas).**
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `estado` | `text` | no | Suma `por_pagar` |
+| `forma` | `text` | no | Suma `por_banco`: falta decidir transferencia o cheque. Al pagar pasa a la forma real. Así no hay que admitir nulos, que en un check se toman como válidos |
+| `pagado_por` | `uuid` | sí | → `core.usuarios` |
+| `fecha_de_pago` | `date` | sí | La fecha contable del evento |
+
+- `abonos_tipo_y_forma`: el reintegro admite también `por_banco`.
+- `abonos_forma_completa`: suma `(forma = 'por_banco' and movimiento_id is null and recibido_por is null and novedad_id is null)`.
+- `abonos_estado_y_anulacion`: la primera rama pasa a `estado in ('vigente', 'por_pagar')`.
+- `abonos_por_pagar_por_banco` (nuevo): `(estado <> 'por_pagar' or forma = 'por_banco') and (forma <> 'por_banco' or estado in ('por_pagar', 'anulado'))`.
+- `abonos_pago_del_reintegro` (nuevo): `(pagado_por is null) = (fecha_de_pago is null) and (fecha_de_pago is null or (tipo = 'reintegro' and forma in ('transferencia', 'cheque')))`.
+- Índice `abonos_por_pagar_idx (empresa_id, fecha) where estado = 'por_pagar'`.
+- Desde PL-8g todo reintegro por Bancos guarda `pagado_por` y `fecha_de_pago`, también el que se paga en el acto. Los anteriores no se rellenan: los pagó quien los registró, y el lector usa `coalesce(pagado_por, creado_por)` y `coalesce(fecha_de_pago, fecha)`.
+
+**`planilla.novedades` (dos índices):** `novedades_de_descuentos_vigentes_idx (empresa_id, trabajador_id) where origen = 'descuentos' and estado = 'vigente'` y
+`novedades_documento_de_origen_idx (documento_de_origen_id) where origen = 'descuentos'` (retirar el par de una condonación).
+
+#### C. Decisiones de diseño y por qué
+
+1. **La entrega marcada nunca se toca, ni al anular por error.** §37.6 dice que una entrega marcada no deja de estar vigente, y el punto 5 pide conservar la constancia. Opciones: a) dejar la entrega como está y marcar el error en el descuento; b) sumar columnas de anulación a la entrega. **Se elige a.** El descuento anulado ya no vuelve, así que el único por descuento no estorba, y «no salió, con constancia firmada» se obtiene al unir `anulado_por_error` con `entregado_en`. Todo lector que sume entregas de efectivo sin banco debe excluir las de descuentos `anulado_por_error`.
+2. **La respuesta «¿Salió el dinero?» se guarda en columnas y no solo en la auditoría.** El reporte la necesita y la auditoría no es una fuente de reportes.
+3. **Solo se anula la última condonación vigente del descuento** (`condonacion_con_otra_posterior`). Si no, el monto que se devuelve no sería el que estaba.
+4. **El finiquito bloquea por relación, no por persona.** Se usa `entra_al_finiquito`: una persona recontratada puede corregir una condonación de su relación nueva.
+5. **Reintegro por pagar como estado y no como tabla aparte.** Todo lector del saldo ya filtra `estado = 'vigente'`, así que no entra solo. Los que sí deben contarlo se listan en el apartado D.
+6. **Un reintegro por pagar impide condonar, terminar a mano y anular el descuento** (`reintegro_por_pagar`): el saldo que se perdonaría no es el definitivo. Primero se paga o se anula.
+7. **Un descuento con un reintegro por pagar no se termina solo** aunque la planilla deje el saldo en cero: al pagarse, el saldo vuelve a subir. Sigue `vigente` con saldo cero y el cálculo no le toma nada.
+8. **Las constancias de sindicato y voluntarios van con un check estricto.** `NOT VALID` no sirve: las filas viejas fallarían en su siguiente cambio, aunque fuera de grupo. Hoy no hay clientes y la base de desarrollo no tiene descuentos. La migración se detiene con un mensaje claro si encontrara filas sin constancia, porque no se inventan documentos.
+
+#### D. Lectores que cambian
+
+| Lector | Cambio |
+|---|---|
+| `maximoAReintegrar` y su consulta | Restan también lo reintegrado `por_pagar`, y en un descuento terminado `-saldo - porPagar`. Al pagar se vuelve a revisar con el descuento bloqueado, sin contar el propio |
+| `hay_reintegros_sin_respaldo`, `terminar_descuentos_cubiertos` | Cuentan `por_pagar` (apartado E) |
+| `RegistrarAbono` | Con un reintegro por pagar no termina el descuento aunque el saldo quede en cero |
+| `RepositorioDeCondonaciones.hayDe` y `hayPosteriorA` | Solo las vigentes |
+| `ubicar_novedades_de_descuentos`, `descuentos_de_las_lineas` | Sin cambio: leen la condonación para saber de qué descuento es la novedad, también si está anulada |
+| `hay_descuentos_cerrados_despues_de` | Sin cambio: al anular la condonación el descuento ya no tiene esa causa |
+| `repartidoDe` | Usa `repartido_del_retiro` |
+| `sinRepartirEnRetirosAbiertos`, `retiros-abiertos.drizzle.ts` | Suman las entregas vigentes |
+| `netoPorPagarAprobado` (tope `por_pagar`) | Suma los anticipos `por_pagar` sin entrega vigente, con el mismo bloqueo `for update` |
+| `desglose-del-retiro.ts` | Agrega la línea `anticipo_de_salario` (el concepto ya existe en Bancos) con `a_anticipos` |
+| `anular-retiro.ts`, `liquidar-retiro.ts` | Exigen también que no haya entregas vigentes o sin marcar |
+| `foto_de_descuento` y el DTO | Suman, con los mismos nombres, `reintegradoPorPagar`, `anuladoPorError`, `dineroDeLaCaja` y `corregidoEnDescuentoId` |
+
+#### E. Funciones y disparadores (0085, `--custom`)
+
+Van en este orden: el relleno va primero porque la versión nueva de `proteger_causa_del_cierre` ya no deja tocar la marca. Entre sentencias se pone
+`--> statement-breakpoint`. Los códigos se lanzan con `AR010` y cada uno se traduce a su error de dominio.
+
+```sql
+UPDATE planilla.descuentos_programados d
+   SET anulado_por_error = true
+ WHERE d.estado = 'anulado' AND d.clase = 'deuda_con_el_patrono'
+   AND EXISTS (
+     SELECT 1 FROM core.auditoria a
+      WHERE a.recurso = 'planilla.descuentos' AND a.registro_id = d.id::text AND a.accion = 'anular'
+        AND a.anterior ->> 'errorDeRegistro' = 'true');
+
+CREATE OR REPLACE FUNCTION planilla.proteger_descuento_aplicado()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, planilla
+AS $$
+DECLARE
+  libres text[] := ARRAY['estado', 'motivo', 'cubierto_en_planilla_id', 'localidad_id', 'grupo_de_pago_id',
+                         'causa_del_cierre', 'abono_que_cerro_id', 'actualizado_en', 'actualizado_por'];
+BEGIN
+  IF (to_jsonb(NEW) - libres) = (to_jsonb(OLD) - libres) AND NOT (NEW.estado = 'anulado' AND OLD.estado <> 'anulado') THEN
+    RETURN NEW;
+  END IF;
+  IF NOT planilla.descuento_aplicado(OLD.id) THEN RETURN NEW; END IF;
+  -- Lo único que cambia de un descuento aplicado: el monto que una condonación al corregir le había quitado y que se
+  -- anula en esta misma transacción.
+  IF NEW.estado <> 'anulado'
+     AND (to_jsonb(NEW) - libres - 'monto_total') = (to_jsonb(OLD) - libres - 'monto_total')
+     AND NEW.monto_total = OLD.monto_total + (
+       SELECT sum(c.monto) FROM planilla.condonaciones c
+        WHERE c.descuento_id = OLD.id AND c.origen = 'corregir' AND c.estado = 'anulada' AND c.anulada_en = now()) THEN
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION 'descuento_con_aplicaciones' USING ERRCODE = 'AR010';
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION planilla.proteger_causa_del_cierre()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, planilla
+AS $$
+BEGIN
+  IF (NEW.anulado_por_error, NEW.dinero_de_la_caja, NEW.corregido_en_descuento_id)
+       IS DISTINCT FROM (OLD.anulado_por_error, OLD.dinero_de_la_caja, OLD.corregido_en_descuento_id)
+     AND NOT (NEW.estado = 'anulado' AND OLD.estado <> 'anulado') THEN
+    RAISE EXCEPTION 'causa_del_cierre_fija' USING ERRCODE = 'AR010';
+  END IF;
+  IF NEW.estado = OLD.estado THEN
+    IF NEW.causa_del_cierre IS DISTINCT FROM OLD.causa_del_cierre
+       OR NEW.abono_que_cerro_id IS DISTINCT FROM OLD.abono_que_cerro_id THEN
+      RAISE EXCEPTION 'causa_del_cierre_fija' USING ERRCODE = 'AR010';
+    END IF;
+    RETURN NEW;
+  END IF;
+  IF OLD.estado IN ('terminado', 'anulado')
+     AND NOT (OLD.estado = 'terminado' AND NEW.estado = 'vigente' AND OLD.causa_del_cierre IN ('abono', 'planilla'))
+     AND NOT (NEW.estado = 'vigente' AND NOT OLD.anulado_por_error AND EXISTS (
+       SELECT 1 FROM planilla.condonaciones c
+        WHERE c.descuento_id = OLD.id AND c.estado = 'anulada' AND c.anulada_en = now()
+          AND ((OLD.causa_del_cierre = 'condonacion' AND c.origen = 'terminar')
+            OR (OLD.causa_del_cierre = 'anulacion' AND c.origen = 'anular')))) THEN
+    RAISE EXCEPTION 'descuento_cerrado_no_se_reabre' USING ERRCODE = 'AR010';
+  END IF;
+  IF NEW.causa_del_cierre = 'abono' AND NOT EXISTS (
+       SELECT 1 FROM planilla.abonos_y_reintegros b
+        WHERE b.id = NEW.abono_que_cerro_id AND b.descuento_id = NEW.id AND b.estado = 'vigente') THEN
+    RAISE EXCEPTION 'causa_del_cierre_sin_abono' USING ERRCODE = 'AR010';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE FUNCTION planilla.finiquito_tomo_la_relacion_del_descuento(descuento uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, planilla
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM planilla.descuentos_programados d
+      JOIN planilla.recibos rc ON rc.trabajador_id = d.trabajador_id AND rc.empresa_id = d.empresa_id AND rc.vigente
+      JOIN planilla.planillas p ON p.id = rc.planilla_id AND p.tipo = 'finiquito' AND p.estado IN ('aprobada', 'pagada')
+     WHERE d.id = descuento AND d.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid
+       AND planilla.entra_al_finiquito(d.id, rc.periodo_hasta, rc.periodo_hasta));
+$$;
+REVOKE EXECUTE ON FUNCTION planilla.finiquito_tomo_la_relacion_del_descuento(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION planilla.finiquito_tomo_la_relacion_del_descuento(uuid) TO arrancar_app;
+
+CREATE FUNCTION planilla.proteger_condonacion()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, planilla
+AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.estado <> 'vigente' THEN RAISE EXCEPTION 'condonacion_nace_vigente' USING ERRCODE = 'AR010'; END IF;
+    IF EXISTS (SELECT 1 FROM planilla.abonos_y_reintegros a WHERE a.descuento_id = NEW.descuento_id AND a.estado = 'por_pagar') THEN
+      RAISE EXCEPTION 'reintegro_por_pagar' USING ERRCODE = 'AR010';
+    END IF;
+    RETURN NEW;
+  END IF;
+  IF NEW.estado = OLD.estado THEN
+    IF (NEW.fecha_de_anulacion, NEW.motivo_de_anulacion, NEW.anulada_por, NEW.anulada_en)
+         IS DISTINCT FROM (OLD.fecha_de_anulacion, OLD.motivo_de_anulacion, OLD.anulada_por, OLD.anulada_en) THEN
+      RAISE EXCEPTION 'condonacion_anulada_no_cambia' USING ERRCODE = 'AR010';
+    END IF;
+    RETURN NEW;
+  END IF;
+  IF OLD.estado = 'anulada' THEN RAISE EXCEPTION 'condonacion_anulada_no_cambia' USING ERRCODE = 'AR010'; END IF;
+  IF OLD.novedad_id IS NOT NULL AND planilla.novedad_pagada(OLD.novedad_id) THEN
+    RAISE EXCEPTION 'condonacion_tomada' USING ERRCODE = 'AR010';
+  END IF;
+  IF planilla.finiquito_tomo_la_relacion_del_descuento(OLD.descuento_id) THEN
+    RAISE EXCEPTION 'condonacion_con_finiquito' USING ERRCODE = 'AR010';
+  END IF;
+  IF EXISTS (SELECT 1 FROM planilla.condonaciones c
+              WHERE c.descuento_id = OLD.descuento_id AND c.id <> OLD.id AND c.estado = 'vigente' AND c.creado_en > OLD.creado_en) THEN
+    RAISE EXCEPTION 'condonacion_con_otra_posterior' USING ERRCODE = 'AR010';
+  END IF;
+  NEW.anulada_en := now();
+  NEW.anulada_por := nullif(current_setting('app.usuario_id', true), '')::uuid;
+  RETURN NEW;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION planilla.proteger_condonacion() FROM PUBLIC;
+CREATE TRIGGER proteger_condonacion BEFORE INSERT OR UPDATE ON planilla.condonaciones
+  FOR EACH ROW EXECUTE FUNCTION planilla.proteger_condonacion();
+
+CREATE FUNCTION planilla.verificar_condonacion_anulada()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, planilla
+AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM planilla.novedades n
+              WHERE n.documento_de_origen_id = NEW.id AND n.origen = 'descuentos' AND n.estado = 'vigente') THEN
+    RAISE EXCEPTION 'condonacion_anulada_con_novedades' USING ERRCODE = 'AR010';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM planilla.descuentos_programados d WHERE d.id = NEW.descuento_id AND d.estado = 'vigente') THEN
+    RAISE EXCEPTION 'condonacion_anulada_sin_reabrir' USING ERRCODE = 'AR010';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION planilla.verificar_condonacion_anulada() FROM PUBLIC;
+CREATE CONSTRAINT TRIGGER verificar_condonacion_anulada AFTER UPDATE ON planilla.condonaciones
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (OLD.estado = 'vigente' AND NEW.estado = 'anulada')
+  EXECUTE FUNCTION planilla.verificar_condonacion_anulada();
+
+CREATE OR REPLACE FUNCTION planilla.proteger_anticipo_con_movimientos()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, planilla
+AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM planilla.abonos_y_reintegros a WHERE a.descuento_id = OLD.id AND a.estado IN ('vigente', 'por_pagar')) THEN
+    RAISE EXCEPTION 'anticipo_con_abonos' USING ERRCODE = 'AR010';
+  END IF;
+  IF EXISTS (SELECT 1 FROM planilla.condonaciones c WHERE c.descuento_id = OLD.id AND c.estado = 'vigente') THEN
+    RAISE EXCEPTION 'anticipo_con_condonacion' USING ERRCODE = 'AR010';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER proteger_anticipo_con_movimientos ON planilla.descuentos_programados;
+CREATE TRIGGER proteger_anticipo_con_movimientos BEFORE UPDATE OF estado ON planilla.descuentos_programados
+  FOR EACH ROW WHEN (NEW.estado = 'anulado' AND OLD.estado <> 'anulado'
+    AND (NEW.anulado_por_error OR (OLD.clase = 'anticipo' AND OLD.movimiento_id IS NOT NULL)))
+  EXECUTE FUNCTION planilla.proteger_anticipo_con_movimientos();
+
+CREATE OR REPLACE FUNCTION planilla.proteger_abono_o_reintegro()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, planilla
+AS $$
+BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    IF OLD.estado = 'anulado' AND NEW.estado <> 'anulado' THEN
+      RAISE EXCEPTION 'abono_o_reintegro_anulado' USING ERRCODE = 'AR010';
+    END IF;
+    IF OLD.estado = 'vigente' AND NEW.estado = 'por_pagar' THEN
+      RAISE EXCEPTION 'reintegro_pagado_no_vuelve' USING ERRCODE = 'AR010';
+    END IF;
+    IF NOT (OLD.estado = 'por_pagar' AND NEW.estado = 'vigente')
+       AND (NEW.forma, NEW.movimiento_id, NEW.pagado_por, NEW.fecha_de_pago)
+         IS DISTINCT FROM (OLD.forma, OLD.movimiento_id, OLD.pagado_por, OLD.fecha_de_pago) THEN
+      RAISE EXCEPTION 'pago_del_reintegro_fijo' USING ERRCODE = 'AR010';
+    END IF;
+    IF OLD.estado = 'por_pagar' AND NEW.estado = 'vigente' AND NEW.fecha_de_pago IS NULL THEN
+      RAISE EXCEPTION 'reintegro_sin_pago' USING ERRCODE = 'AR010';
+    END IF;
+    IF NEW.tipo = 'abono' AND OLD.estado <> 'anulado' AND NEW.estado = 'anulado' AND NOT EXISTS (
+         SELECT 1 FROM planilla.descuentos_programados d
+          WHERE d.id = NEW.descuento_id AND d.estado = 'vigente') THEN
+      RAISE EXCEPTION 'abono_de_descuento_cerrado' USING ERRCODE = 'AR010';
+    END IF;
+    RETURN NEW;
+  END IF;
+  IF NEW.tipo = 'abono' AND NOT EXISTS (
+       SELECT 1 FROM planilla.descuentos_programados d
+        WHERE d.id = NEW.descuento_id AND d.clase IN ('anticipo', 'deuda_con_el_patrono') AND d.estado = 'vigente') THEN
+    RAISE EXCEPTION 'abono_de_descuento_no_condonable' USING ERRCODE = 'AR010';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE FUNCTION planilla.repartido_del_retiro(retiro uuid)
+RETURNS TABLE (a_recibos numeric, a_anticipos numeric)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, planilla
+AS $$
+  SELECT
+    (SELECT coalesce(sum(p.monto), 0) FROM planilla.pagos p
+      WHERE p.retiro_id = retiro AND p.estado = 'vigente'
+        AND p.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid)::numeric(14, 2),
+    (SELECT coalesce(sum(e.monto), 0) FROM planilla.entregas_de_anticipos e
+      WHERE e.retiro_id = retiro AND e.vigente
+        AND e.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid)::numeric(14, 2);
+$$;
+REVOKE EXECUTE ON FUNCTION planilla.repartido_del_retiro(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION planilla.repartido_del_retiro(uuid) TO arrancar_app;
+
+CREATE FUNCTION planilla.exigir_retiro_no_excedido(retiro uuid)
+RETURNS void LANGUAGE plpgsql STABLE SET search_path = pg_catalog, planilla
+AS $$
+BEGIN
+  IF (SELECT coalesce(sum(p.monto), 0) FROM planilla.pagos p WHERE p.retiro_id = retiro AND p.estado = 'vigente')
+     + (SELECT coalesce(sum(e.monto), 0) FROM planilla.entregas_de_anticipos e WHERE e.retiro_id = retiro AND e.vigente)
+     > (SELECT r.monto FROM planilla.retiros_de_efectivo r WHERE r.id = retiro) THEN
+    RAISE EXCEPTION 'retiro_excedido' USING ERRCODE = 'AR010';
+  END IF;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION planilla.exigir_retiro_no_excedido(uuid) FROM PUBLIC;
+
+CREATE OR REPLACE FUNCTION planilla.verificar_totales_del_pago()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, planilla
+AS $$
+DECLARE
+  revisado uuid;
+  del_pago planilla.pagos%ROWTYPE;
+  suma_de_recibos numeric;
+BEGIN
+  IF TG_TABLE_NAME = 'pagos' THEN revisado := NEW.id; ELSE revisado := NEW.pago_id; END IF;
+  SELECT * INTO del_pago FROM planilla.pagos WHERE id = revisado;
+  IF NOT FOUND THEN RETURN NULL; END IF;
+  IF del_pago.estado <> 'vigente' THEN
+    IF EXISTS (SELECT 1 FROM planilla.pagos_de_recibos WHERE pago_id = revisado AND vigente) THEN
+      RAISE EXCEPTION 'pago_anulado_con_recibos_vigentes' USING ERRCODE = 'AR010';
+    END IF;
+    RETURN NULL;
+  END IF;
+  SELECT coalesce(sum(monto), 0) INTO suma_de_recibos FROM planilla.pagos_de_recibos WHERE pago_id = revisado AND vigente;
+  IF suma_de_recibos <> del_pago.monto THEN
+    RAISE EXCEPTION 'monto_de_pago_no_cuadra' USING ERRCODE = 'AR010';
+  END IF;
+  IF del_pago.retiro_id IS NOT NULL THEN PERFORM planilla.exigir_retiro_no_excedido(del_pago.retiro_id); END IF;
+  RETURN NULL;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION planilla.entregas_pendientes_del_retiro(retiro uuid)
+RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, planilla
+AS $$
+  SELECT (
+    (SELECT count(*) FROM planilla.pagos_de_recibos pr
+       JOIN planilla.pagos p ON p.id = pr.pago_id
+      WHERE p.retiro_id = retiro
+        AND pr.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid
+        AND p.estado = 'vigente' AND pr.vigente AND pr.entregado_en IS NULL)
+    + (SELECT count(*) FROM planilla.entregas_de_anticipos e
+        WHERE e.retiro_id = retiro
+          AND e.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid
+          AND e.vigente AND e.entregado_en IS NULL))::integer;
+$$;
+
+CREATE FUNCTION planilla.proteger_entrega_de_anticipo()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, planilla
+AS $$
+DECLARE
+  estado_del_retiro text;
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NOT NEW.vigente THEN RAISE EXCEPTION 'entrega_nace_vigente' USING ERRCODE = 'AR010'; END IF;
+    IF NEW.retiro_id IS NOT NULL THEN
+      IF NEW.entregado_en IS NOT NULL THEN RAISE EXCEPTION 'entrega_sin_asignar' USING ERRCODE = 'AR010'; END IF;
+      -- FOR SHARE: espera a quien esté liquidando o anulando el retiro.
+      SELECT r.estado INTO estado_del_retiro FROM planilla.retiros_de_efectivo r WHERE r.id = NEW.retiro_id FOR SHARE;
+      IF estado_del_retiro IS DISTINCT FROM 'abierto' THEN RAISE EXCEPTION 'retiro_no_abierto' USING ERRCODE = 'AR010'; END IF;
+    END IF;
+    RETURN NEW;
+  END IF;
+  IF NOT OLD.vigente AND (NEW.vigente OR NEW.entregado_en IS DISTINCT FROM OLD.entregado_en) THEN
+    RAISE EXCEPTION 'entrega_quitada_no_cambia' USING ERRCODE = 'AR010';
+  END IF;
+  IF OLD.entregado_en IS NOT NULL
+     AND (NEW.vigente, NEW.entregado_en, NEW.entregado_por, NEW.constancia)
+       IS DISTINCT FROM (OLD.vigente, OLD.entregado_en, OLD.entregado_por, OLD.constancia) THEN
+    RAISE EXCEPTION 'entrega_no_se_revierte' USING ERRCODE = 'AR010';
+  END IF;
+  IF NOT NEW.vigente AND NEW.entregado_en IS NOT NULL THEN
+    RAISE EXCEPTION 'entrega_quitada_no_cambia' USING ERRCODE = 'AR010';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION planilla.proteger_entrega_de_anticipo() FROM PUBLIC;
+CREATE TRIGGER proteger_entrega_de_anticipo BEFORE INSERT OR UPDATE ON planilla.entregas_de_anticipos
+  FOR EACH ROW EXECUTE FUNCTION planilla.proteger_entrega_de_anticipo();
+
+CREATE FUNCTION planilla.verificar_entrega_de_anticipo()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, planilla
+AS $$
+DECLARE
+  revisado uuid;
+  d planilla.descuentos_programados%ROWTYPE;
+  e planilla.entregas_de_anticipos%ROWTYPE;
+BEGIN
+  IF TG_TABLE_NAME = 'entregas_de_anticipos' THEN
+    revisado := NEW.descuento_id;
+    IF NEW.retiro_id IS NOT NULL THEN PERFORM planilla.exigir_retiro_no_excedido(NEW.retiro_id); END IF;
+  ELSE
+    revisado := NEW.id;
+  END IF;
+  SELECT * INTO d FROM planilla.descuentos_programados WHERE id = revisado;
+  IF NOT FOUND THEN RETURN NULL; END IF;
+  SELECT * INTO e FROM planilla.entregas_de_anticipos WHERE descuento_id = revisado AND vigente;
+  IF NOT FOUND THEN RETURN NULL; END IF;
+  IF d.clase <> 'anticipo'
+     OR (e.entregado_en IS NULL AND (d.estado <> 'por_pagar' OR d.monto_total <> e.monto))
+     OR (e.entregado_en IS NOT NULL AND (d.estado = 'por_pagar' OR d.forma_de_pago IS DISTINCT FROM e.forma
+                                         OR d.monto_total > e.monto)) THEN
+    RAISE EXCEPTION 'entrega_no_cuadra_con_el_anticipo' USING ERRCODE = 'AR010';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION planilla.verificar_entrega_de_anticipo() FROM PUBLIC;
+CREATE CONSTRAINT TRIGGER verificar_entrega_de_anticipo AFTER INSERT OR UPDATE ON planilla.entregas_de_anticipos
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION planilla.verificar_entrega_de_anticipo();
+CREATE CONSTRAINT TRIGGER verificar_entrega_del_descuento AFTER UPDATE ON planilla.descuentos_programados
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+  WHEN (NEW.clase = 'anticipo' AND (NEW.estado, NEW.monto_total, NEW.forma_de_pago)
+        IS DISTINCT FROM (OLD.estado, OLD.monto_total, OLD.forma_de_pago))
+  EXECUTE FUNCTION planilla.verificar_entrega_de_anticipo();
+
+CREATE FUNCTION planilla.proteger_retiro_con_anticipos()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, planilla
+AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM planilla.entregas_de_anticipos e
+              WHERE e.retiro_id = NEW.id AND e.vigente AND (NEW.estado = 'anulado' OR e.entregado_en IS NULL)) THEN
+    IF NEW.estado = 'anulado' THEN RAISE EXCEPTION 'retiro_con_pagos' USING ERRCODE = 'AR010'; END IF;
+    RAISE EXCEPTION 'retiro_con_entregas_pendientes' USING ERRCODE = 'AR010';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION planilla.proteger_retiro_con_anticipos() FROM PUBLIC;
+CREATE TRIGGER proteger_retiro_con_anticipos BEFORE UPDATE OF estado ON planilla.retiros_de_efectivo
+  FOR EACH ROW WHEN (OLD.estado = 'abierto' AND NEW.estado <> 'abierto')
+  EXECUTE FUNCTION planilla.proteger_retiro_con_anticipos();
+
+CREATE FUNCTION planilla.contar_documentos_repetidos(clase_buscada text, subtipo text, numero text, excluido uuid)
+RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, planilla
+AS $$
+  SELECT count(*)::integer FROM planilla.descuentos_programados d
+   WHERE d.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid
+     AND d.clase = clase_buscada
+     AND d.subtipo_de_deuda IS NOT DISTINCT FROM subtipo
+     AND d.constancia_numero IS NOT NULL AND d.estado <> 'anulado'
+     AND lower(regexp_replace(d.constancia_numero, '\s+', '', 'g')) = lower(regexp_replace(numero, '\s+', '', 'g'))
+     AND d.id IS DISTINCT FROM excluido;
+$$;
+REVOKE EXECUTE ON FUNCTION planilla.contar_documentos_repetidos(text, text, text, uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION planilla.contar_documentos_repetidos(text, text, text, uuid) TO arrancar_app;
+
+CREATE FUNCTION planilla.condonaciones_sin_planilla(desde date, hasta date)
+RETURNS TABLE (cantidad integer, monto numeric)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, planilla
+AS $$
+  SELECT count(*)::integer, coalesce(sum(c.monto), 0)::numeric(14, 2)
+    FROM planilla.condonaciones c
+   WHERE c.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid
+     AND c.estado = 'vigente' AND c.novedad_id IS NOT NULL AND c.fecha BETWEEN desde AND hasta
+     AND NOT planilla.novedad_pagada(c.novedad_id);
+$$;
+REVOKE EXECUTE ON FUNCTION planilla.condonaciones_sin_planilla(date, date) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION planilla.condonaciones_sin_planilla(date, date) TO arrancar_app;
+
+CREATE FUNCTION planilla.reintegros_por_pagar_en_el_finiquito(planilla uuid)
+RETURNS bigint LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, planilla
+AS $$
+  SELECT count(*) FROM planilla.abonos_y_reintegros a
+    JOIN planilla.descuentos_programados d ON d.id = a.descuento_id
+    JOIN planilla.recibos rc ON rc.trabajador_id = d.trabajador_id AND rc.planilla_id = planilla AND rc.vigente
+   WHERE a.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid
+     AND a.estado = 'por_pagar' AND d.estado = 'vigente'
+     AND planilla.entra_al_finiquito(d.id, rc.periodo_hasta, rc.periodo_hasta);
+$$;
+REVOKE EXECUTE ON FUNCTION planilla.reintegros_por_pagar_en_el_finiquito(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION planilla.reintegros_por_pagar_en_el_finiquito(uuid) TO arrancar_app;
+```
+
+Además, en la misma 0085, con `CREATE OR REPLACE` y sin cambiar la firma:
+- `terminar_descuentos_cubiertos` (0069) y `hay_reintegros_sin_respaldo` (0079): `a.estado = 'vigente'` pasa a `a.estado IN ('vigente', 'por_pagar')`. Solo un reintegro puede estar por pagar.
+- `foto_de_descuento` (0069): las cuatro claves del apartado D.
+
+#### F. La entrega se vuelve obligatoria (0086, `--custom`, en el mismo commit que el caso de uso)
+
+No puede ir en la 0085: el código de hoy paga en efectivo sin crear la entrega y fallaría. Solo mira anticipos nuevos o que se pagan ahora, así que los
+anteriores no se tocan y el reporte dice «sin constancia de entrega».
+
+```sql
+CREATE FUNCTION planilla.exigir_entrega_del_anticipo()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, planilla
+AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM planilla.entregas_de_anticipos e
+                  WHERE e.descuento_id = NEW.id AND e.vigente AND e.entregado_en IS NOT NULL AND e.forma = NEW.forma_de_pago) THEN
+    RAISE EXCEPTION 'anticipo_sin_entrega' USING ERRCODE = 'AR010';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION planilla.exigir_entrega_del_anticipo() FROM PUBLIC;
+CREATE CONSTRAINT TRIGGER exigir_entrega_al_crear AFTER INSERT ON planilla.descuentos_programados
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.forma_de_pago IN ('efectivo_sin_banco', 'efectivo_de_retiro'))
+  EXECUTE FUNCTION planilla.exigir_entrega_del_anticipo();
+CREATE CONSTRAINT TRIGGER exigir_entrega_al_pagar AFTER UPDATE ON planilla.descuentos_programados
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+  WHEN (NEW.forma_de_pago IN ('efectivo_sin_banco', 'efectivo_de_retiro') AND NEW.forma_de_pago IS DISTINCT FROM OLD.forma_de_pago)
+  EXECUTE FUNCTION planilla.exigir_entrega_del_anticipo();
+```
+
+#### G. Privilegios (`core/base-datos/restricciones-de-planilla.ts`)
+
+```ts
+'planilla.entregas_de_anticipos': {
+  sin: ['delete'],
+  actualizarSolo: ['vigente', 'entregado_en', 'entregado_por', 'constancia', 'actualizado_en', 'actualizado_por'],
+},
+'planilla.condonaciones': {
+  sin: ['delete'],
+  actualizarSolo: ['estado', 'fecha_de_anulacion', 'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],
+},
+'planilla.abonos_y_reintegros': {
+  sin: ['delete'],
+  actualizarSolo: ['estado', 'forma', 'movimiento_id', 'pagado_por', 'fecha_de_pago', 'fecha_de_anulacion',
+    'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],
+},
+```
+
+`anulada_por` y `anulada_en` no se conceden: las escribe el disparador `BEFORE UPDATE`, que no necesita el privilegio de la columna. En Drizzle no se
+nombran al actualizar. Van en el commit de la 0084, porque la prueba de clasificación falla sin la tabla nueva.
+
+#### H. Casos de uso, permisos, configuración y auditoría
+
+**Entregas (punto 1).**
+- *Sin Bancos*: `PagarAnticipo` y el pago en el acto de `RegistrarAnticipo` piden `constancia` y crean la entrega ya marcada, en la misma transacción que el descuento. `entregado_por` es el usuario que paga; `pagador` sigue siendo el nombre escrito.
+- *De un retiro*: `AsignarAnticipoARetiro` (crea la entrega sin marcar; el anticipo sigue `por_pagar`), `QuitarAnticipoDelRetiro` (`vigente = false`) y `EntregarAnticipoDeRetiro`. Los tres bloquean primero el retiro y después el descuento, siempre en ese orden, para no trabarse entre sí.
+- Al entregar, en la misma transacción: se marca la entrega y el descuento pasa a `vigente` con `forma_de_pago = 'efectivo_de_retiro'`, `fecha_de_pago` = día de la entrega y `pagado_por` = `creado_por` de la entrega. Entonces se publica `planilla.anticipo_pagado` con esa forma y `retiroId`.
+- Asignar y quitar piden `planilla.anticipos.pagar` y `planilla.montos.ver`. Entregar lo hace solo el custodio, con las reglas de `solo_el_custodio_entrega`; `puedeEntregar` recibe además los descuentos y revisa su alcance (`custodio_sin_alcance`).
+- `planilla.anticipos.separacion_de_funciones`: quien asignó y quien entregó cuentan como «pagó». Con `bloquear`, ninguno puede ser quien registró; con `avisar`, queda el aviso y la entrada `autorizar`.
+- Bancarización: el mismo aviso por anticipo que por recibo.
+- Un anticipo asignado a un retiro no se edita ni se anula: primero se quita (`anticipo_asignado_a_un_retiro`).
+
+**Anular condonación (punto 4).** `POST /descuentos/:id/condonaciones/:condonacionId/anular` con `motivo`. En una transacción:
+1. bloquear el descuento y la condonación; exigir `planilla.anticipos.condonar`, `planilla.montos.ver` y la separación de funciones (quien condonó no la anula, según la variable);
+2. poner la condonación `anulada`;
+3. retirar **las dos** novedades por `documento_de_origen_id`. Si se retiran menos de las que tiene, se rechaza con `condonacion_fuera_de_alcance`;
+4. reabrir según el origen: `terminar` y `anular`, a `vigente` con causa y motivo nulos; `corregir`, devolver `monto` a `monto_total` y, si estaba terminado por una planilla o un abono, también a `vigente`. La cuota y los períodos del plan no cambian;
+5. auditoría `anular` en `planilla.descuentos` con la condonación y el descuento como estaban;
+6. con `solo_avisar`, publicar `planilla.condonacion_anulada` y devolver el aviso `reversar_partida_manual`.
+
+La planilla calculada que ya tenía el par no se aprueba sin recalcular: lo cubre `lineas_de_novedades_de_descuentos_anuladas`. Siempre se avisa que cobrar lo perdonado por escrito se puede impugnar.
+
+**Contabilidad del punto 4.** La condonación `solo_avisar` quedó `con_error` a propósito (`CondonacionDeAnticipoPendiente`). Una cancelación común no la retira: no hay partida que deshacer y el hecho seguiría con error. La regla de `planilla.condonacion_anulada` resuelve como `sin_partida` el hecho de `planilla.condonacion_registrada` de esa condonación y el suyo. El contrato lleva `condonacionId`, `descuentoId`, `terceroId` y `fecha`. No se borra ningún hecho. Si la anulación se procesa antes que el alta, queda con error (`AltaPorContabilizar`) y se reprocesa. Eso lo revisa la propia regla: `BuscadorDeAltaPendiente` no reconoce esa alta, porque planearla también falla.
+
+**Anticipo registrado por error (punto 5).** `AnularDescuento` admite `causa = 'registro_por_error'` también en anticipos sin movimiento de Bancos ni retiro, con `dineroDeLaCaja` obligatorio y sin valor propuesto:
+
+| Respuesta | Resultado |
+|---|---|
+| `no_salio` | Anula con las marcas y publica `planilla.anticipo_anulado` con `tipo: 'reversion'` (la regla contable ya existe) |
+| `a_otra_persona` | Pide los datos del anticipo correcto y su constancia. Crea primero el correcto con su entrega y luego anula este con `corregido_en_descuento_id`. Publica los dos eventos |
+| `lo_devolvio` | 409 `registre_un_abono`: no anula |
+| `no_se_cobrara` | 409 `condone_el_anticipo`: no anula |
+
+Un anticipo `por_pagar` se anula como hoy: nunca salió dinero. Permisos: `planilla.descuentos.anular`, `planilla.anticipos.condonar`, `planilla.montos.ver` y, para `a_otra_persona`, `planilla.anticipos.pagar`. Si la fecha original es de un ejercicio cerrado, aviso `original_de_ejercicio_cerrado`.
+
+**Reintegro por pagar (punto 7).** Registrar con forma `por_banco` crea la fila `por_pagar`, sin evento ni cambio de saldo. `PagarReintegro` elige transferencia o cheque, bloquea el descuento, vuelve a medir el máximo, paga en Bancos, pasa a `vigente` y publica `planilla.reintegro_registrado` con `fecha_de_pago`. También guarda el descuento, para que una planilla calculada deba recalcularse. Anular uno por pagar no publica evento ni toca Bancos.
+- Permiso `planilla.descuentos.pagar_reintegros`, junto con `planilla.montos.ver`. Pagar en el acto pide `reintegrar` **y** `pagar_reintegros`.
+- 0087 (`--custom`): quien tiene `planilla.descuentos.reintegrar` recibe `planilla.descuentos.pagar_reintegros`, en `core.rol_permisos` y en `core.usuario_permisos`, con `on conflict do nothing`. Así nadie pierde lo que ya podía hacer.
+- El finiquito no se aprueba mientras `reintegros_por_pagar_en_el_finiquito` sea mayor que cero (PG-3).
+
+**A4 (punto 8).** `contabilidad.revisar_cierre` **no existe todavía**. Se declara como pregunta en `core/contratos/contabilidad.contratos.ts`: `{ desde, hasta }` → `{ codigo, cantidad, montoCentavos: number | null }[]`, y `ArmadorDeRevision` la suma con `preguntarATodos`, como los hallazgos que ya pide a otros módulos. Es un hallazgo que no exige motivo.
+- Planilla responde con `condonaciones_sin_planilla`. Las `solo_avisar` no se cuentan: ya salen entre los hechos por resolver.
+- El monto se manda solo si quien pregunta tiene `planilla.montos.ver` y ve todas las que se contaron. La cantidad se manda siempre.
+- La huella no puede depender del monto: dos personas con permisos distintos obtendrían huellas distintas del mismo mes. Entra solo la cantidad.
+
+**`documento_repetido` (punto 10).** Aviso al crear, editar e importar. Compara la clase, el subtipo y el número sin espacios ni mayúsculas, entre los no anulados de la empresa. `contar_documentos_repetidos` da el total; una consulta normal, con RLS, da las personas que el usuario puede ver. Si hay más, el texto dice «y N fuera de su alcance», sin nombrarlas. No aplica a embargos.
+
+**Constancias (punto 11).** `TIPOS_DE_CONSTANCIA` suma `solicitud_del_sindicato` y `autorizacion_del_trabajador`. En 0088, `descuentos_constancia_segun_la_clase` cambia su última rama por estas tres, siempre dentro del `coalesce(…, false)`:
+
+```sql
+or (clase = 'cuota_sindical' and constancia_tipo = 'solicitud_del_sindicato')
+or (clase in ('prestamo_de_tercero', 'otro_voluntario') and constancia_tipo = 'autorizacion_del_trabajador')
+or (clase in ('embargo_alimentos', 'embargo_comun') and constancia_tipo is null)
+```
+
+A la 0088 generada se le agrega al principio un bloque `DO` que, si hay filas de esas tres clases sin constancia, se detiene con «Hay N descuentos voluntarios o sindicales sin constancia: complételos antes de actualizar». Número o fecha basta (`descuentos_constancia_completa`). `autorizacion_escrita` sigue igual (PG-6).
+
+**Sin esquema.**
+- *Punto 6 (E4)*: `asumirLaCuotaLaboral` deja de exigir el par de condonación y vale en todo recibo que cotiza. `ajustarLinea` rechaza subir `igss_laboral` sobre la cuota legal (`cuota_laboral_sobre_la_legal`). `resumen_para_declarar` (0078) ya suma lo asumido. Las planillas aprobadas no se recalculan.
+- *Punto 9*: en la ordinaria, el ajuste a mano de un anticipo o una deuda por daños no pasa de `monto_total / periodos_minimos_del_plan`, salvo que se marque que hay petición escrita de pago anticipado. La marca y el número o la fecha del papel van en el `motivo_de_ajuste` y en la auditoría.
+- *Punto 13*: `ajuste_de_neto` solo acepta redondeo o correcciones del mismo período. La recuperación de otro período no se programa hasta tener la partida del contador (PG-5).
+
+**Datos del servidor (punto 3).** La ficha devuelve `acciones: { clave, permitida, motivoDeBloqueo }[]`, `maximoAReintegrar`, `conceptoElegible`, `beneficiario: { id, nombre } | null` y el enlace del aviso. Se arma con los mismos validadores de los casos de uso, no con reglas copiadas. El beneficiario de un embargo es `null` sin `planilla.embargos.ver`.
+
+**Configuración nueva.** Solo `planilla.anticipos.dias_por_pagar_para_avisar`: entero de 1 a 60, 3 por omisión, empresa e instalación, sin auditar.
+
+**Auditoría** (recurso `planilla.descuentos`, que ya es permanente y sensible): `asignar` y `quitar` (retiro), `entregar`, `anular` (condonación, error, reintegro) y `pagar` (reintegro). Todas con el registro como estaba.
+
+#### I. Reportes (punto 2) y Excel
+
+Los reportes salen en pantalla, impresos y en Excel, con `planilla.reportes.ver` o `.exportar` más `planilla.montos.ver`. Leen con RLS, así que respetan el alcance; el pie avisa si hay registros fuera de él.
+
+| Reporte | De dónde sale | Índice |
+|---|---|---|
+| Descuentos condonados | `condonaciones` vigentes por `fecha`, con su descuento y la planilla de `novedad_id` solo si está aprobada o pagada; si no, «sin planilla». Total = aplicado + pendiente. En secciones aparte y sin sumar: condonaciones anuladas y descuentos `anulado_por_error`, con «tenía constancia firmada» | `condonaciones_fecha_idx` |
+| Registrado y pagado por la misma persona | Anticipos con `creado_por` igual a `pagado_por` o a `entregado_por`; reintegros con `creado_por = coalesce(pagado_por, creado_por)`; abonos en efectivo cuyo `creado_por` registró, pagó o entregó el descuento | `descuentos_fecha_de_pago_idx`, `entregas_de_anticipos_fecha_idx`, `abonos_lista_idx` |
+| Anticipos por pagar | Descuentos `por_pagar`, con sus días y si están asignados a un retiro. No llevan partida | `descuentos_estado_idx` |
+| Reintegros por pagar | `abonos_y_reintegros` `por_pagar`: es deuda del patrono | `abonos_por_pagar_idx` |
+| Novedades de descuentos sin tomar, con la relación terminada | `novedades` vigentes de `descuentos` cuya planilla no está aprobada y persona sin relación abierta. También en «Contingencia laboral», sin monto para quien no lo puede ver | `novedades_de_descuentos_vigentes_idx` |
+
+Las entregas, los pagos y las anulaciones son operación: no se importan ni se exportan. El Excel de descuentos programados suma las constancias del punto 11 y el aviso del punto 10.
+
+#### J. Convivencia
+
+- **Cambio de grupo o localidad:** las entregas siguen al descuento por la llave en cascada, también las ya marcadas.
+- **Anular una planilla:** sigue bloqueada si hay reintegros sin respaldo, ahora con los pendientes. Si el descuento se cerró por una condonación, `PlanillaConDescuentoCondonado` vuelve a ofrecer «anule primero la condonación».
+- **Condonar o bajar el monto de un anticipo entregado:** se permite; la constancia conserva lo que se entregó. Subirlo por encima de lo entregado se rechaza (`entrega_no_cuadra_con_el_anticipo`): es otro anticipo.
+- **Bancos activado a medio camino:** los anticipos por pagar en efectivo pasan a necesitar un retiro. Los ya entregados sin Bancos no cambian.
+- **Contabilidad:** `haberDelAnticipo` suma `efectivo_de_retiro` → rol `efectivo_para_planilla`. No hay roles nuevos.
+
+#### K. Qué se probó y qué falta probar
+
+Comprobado con el SQL de esta sección: asignar, pasar del monto del retiro, liquidar o anular el retiro con entregas, pagar sin entrega, desmarcar, cascada del grupo con la entrega ya marcada, anular por error sin respuesta y cambiar la respuesta después, anular condonaciones de los tres orígenes, con el par sin retirar, tomada por una planilla aprobada, con finiquito aprobado y ya anulada, devolver el monto a un descuento ya aplicado y no dejar subirlo otra vez, y el reintegro por pagar (sin pago, con condonación, con anulación por error, pagado, cambiado y anulado). Se probó como superusuario y con filas mínimas.
+
+**Falta, y es del programador:** RLS y privilegios como `arrancar_app` (otra empresa, otra localidad, columnas no concedidas), el relleno desde la auditoría, la condonación que tiene otra posterior, `reintegros_por_pagar_en_el_finiquito`, las dos funciones que cuentan `por_pagar`, dos asignaciones simultáneas al mismo retiro, y las pruebas de API de cada punto. La de E4 cuadra boleta = recibos + asumida = haber `laboral`. Al final, la de punta a punta de `pruebas-qa` con y sin Bancos (punto 12).
+
+#### L. Orden de implementación (un commit cada uno)
+
+1. E4 en todos los recibos (punto 6). Es ley y no depende de nada.
+2. 0084, tablas en Drizzle, privilegios y tipos; 0085 y sus pruebas de base; los lectores del apartado D que ya cambian de sentido (condonaciones vigentes y reintegros pendientes).
+3. Anular condonación y su evento en Contabilidad (4).
+4. Entregas sin Bancos, con la 0086 (1).
+5. Anticipo registrado por error (5). Va después del 4: «a otra persona» crea una entrega.
+6. Entregas desde un retiro: asignar, quitar, entregar, desglose, tope, liquidar y regla contable (1).
+7. Reintegro por pagar, con la 0087 (7).
+8. Reportes, configuración y avisos (2).
+9. A4 en el cierre de Contabilidad (8).
+10. Acciones y datos del servidor (3).
+11. Ajuste a mano y períodos del plan (9); `ajuste_de_neto` del mismo período (13, sin la partida).
+12. `documento_repetido` (10) y constancias, con la 0088 (11).
+13. Pasada de `seguridad` sobre 1, 7 y las funciones nuevas, y prueba de punta a punta (12).
+
+La 0086 bloquea todo pago en efectivo desde un retiro o sin Bancos que no cree su entrega: por eso los pasos 4 y 6 no se unen a medias. Los pasos 1 a 7 no se bloquean por las preguntas, salvo lo dicho en PG-3.
+
+#### M. Preguntas abiertas, con recomendación
+
+| # | Para | Pregunta | Opciones | Recomendación |
+|---|---|---|---|---|
+| PG-1 | `representante-del-usuario` | El formulario general y el Excel de descuentos crean anticipos «ya entregados», sin constancia. ¿Siguen? | a) Solo el Excel, para la carga inicial, y salen como «sin constancia de entrega». b) Ninguno. c) Los dos | **a**: sin él no se pueden cargar los saldos al empezar; el formulario sí es un atajo que evita la firma |
+| PG-2 | `representante-del-usuario` | ¿Qué pasa si el custodio marca por error la entrega de un anticipo de un retiro? | a) No se revierte, como los recibos de hoy. b) Revertir con motivo mientras el retiro esté abierto, en anticipos y recibos | **a** en PL-8g; **b** como paso propio para los dos a la vez |
+| PG-3 | `abogado-laboral-guatemala` y `representante-del-usuario` | ¿Se aprueba un finiquito con un reintegro por pagar de un descuento vigente? | a) Bloquear hasta pagarlo o anularlo. b) Avisar | **a**: después del finiquito, pagarlo le abriría a la persona una deuda que ya no se le puede descontar. El de un descuento ya terminado (se cobró de más) solo se avisa |
+| PG-4 | `representante-del-usuario` | ¿Quien ya reintegra recibe el permiso de pagar reintegros? | a) Sí. b) No, y se asigna a mano | **a**: hoy ya puede pagarlos; quien quiera separar funciones quita uno |
+| PG-5 | `contador-guatemala` | 1) Partida para recuperar, como anticipo, un pago de más de otro período. 2) Con «a otra persona», ¿la partida del anticipo correcto lleva la fecha real de la entrega o la de la corrección si el mes está cerrado? | — | 2) La fecha real en el documento y, con el mes cerrado, la partida en la fecha de la corrección, igual que la reversa |
+| PG-6 | `abogado-laboral-guatemala` | Con la solicitud del sindicato, ¿la cuota sindical necesita además la autorización escrita de la persona? | a) Mantener las dos. b) Solo la solicitud | **a** mientras no conteste: es lo que se exige hoy |
+| PG-7 | `contador-guatemala` y `representante-del-usuario` | El anticipo que nunca llegó a la persona y que ella ya abonó | a) Remisión al contador con un mensaje claro. b) Camino propio | **a**: anular los abonos y luego el anticipo ya es posible si nada está cerrado; el resto es caso raro |
+| PG-8 | `seguridad` | Funciones `security definer` nuevas: devuelven solo números o marcas y toman la empresa de la transacción. ¿El conteo fuera de alcance de `documento_repetido` y de A4 dice demasiado? | a) Mostrar la cantidad. b) Decir solo «hay otros» | **a**: no revela persona ni monto |
+
+### 37.21 PL-8g: servidor programado y pendientes (2026-12-22)
+
+**Hecho** (migraciones Planilla 0084 a 0088):
+
+- Cuota laboral asumida (E4) en todos los recibos, y rechazo de una cuota laboral mayor que la legal.
+- «Anular condonación» (y la consulta de condonaciones de un descuento); el pendiente de Contabilidad se da por resuelto.
+- Entregas de anticipos: efectivo sin Bancos con firma o huella, anticipos asignados a un retiro y entregados por el custodio.
+- Anulación por error de un anticipo entregado sin Bancos.
+- Reintegro «por pagar», su pago por otra persona (`planilla.descuentos.pagar_reintegros`) y el finiquito que lo exige pagado.
+- Reportes de condonados, de lo registrado y pagado por la misma persona, de anticipos y reintegros por pagar y de novedades sin tomar; `planilla.anticipos.dias_por_pagar_para_avisar`.
+- A4: pregunta `contabilidad.revisar_cierre`; Planilla responde el conteo de condonaciones sin planilla aprobada.
+- Ajuste a mano: en planillas que no son finiquito, un anticipo o una deuda por daños no sube por encima de `monto total / períodos del plan` sin `peticionDePagoAnticipado` (número o fecha del papel), que queda en el motivo y la auditoría.
+- Constancia obligatoria en la cuota sindical y en los voluntarios, y aviso `documento_repetido` al crear y editar (y en el Excel).
+- La ficha del descuento trae `maximoAReintegrar`.
+
+**Decisiones del programador (revisables):**
+
+- El custodio entrega con `planilla.pagos.pagar`; asignar y quitar pide `planilla.anticipos.pagar`. Asignar, quitar y entregar vuelven a fijar el desglose del retiro.
+- El reintegro «por banco» no pide aprobación al registrarse; la separación entre quien paga y quien registra se revisa al pagar.
+- El anticipo correcto que se crea al anular por error nace entregado, con aviso si hay separación de funciones.
+- `documento_repetido` no sale en el registro de anticipos.
+- A4 no manda ningún monto a Contabilidad (`montoCentavos: null`): el texto solo lleva el conteo, así no hay que saber quién puede ver montos.
+- La migración 0088 se detiene, con la cantidad, si hay descuentos voluntarios o sindicales viejos sin constancia.
+
+**Pendiente entonces** (lo vigente está en §37.24)**:**
+
+- **Datos del servidor (k):** `acciones` con su motivo de bloqueo, `conceptoElegible`, `beneficiario { id, nombre }` y el enlace del aviso `embargo_sin_minimo_conocido`. El concepto se puede elegir ya al registrar; falta decir cuáles son elegibles.
+- **Pantallas (PL-8gc): hechas, §37.22.** Antes: el cliente fallaba al pagar en efectivo sin Bancos (no manda `constancia`) y al crear un voluntario o una cuota sindical (no manda constancia). Faltan también entregas, reintegros por pagar, anular condonación, anulación por error, reportes, petición de pago anticipado y aviso de documento repetido.
+- **`ajuste_de_neto` (13):** solo está la regla escrita; el sistema no distingue a qué período corresponde un ajuste, así que falta el texto de ayuda. La recuperación de un pago de otro período espera la partida de `contador-guatemala` (PG-5).
+- **PG-1** sigue como estaba: el formulario general y el Excel crean anticipos «ya entregados» sin constancia.
+- Las novedades sin tomar no se suman al reporte «Contingencia laboral».
+- Pruebas de §K que no se escribieron: relleno desde la auditoría, dos asignaciones simultáneas al mismo retiro y el resto de casos como `arrancar_app`.
+- Archivo de la constancia (parte B), revisión de `seguridad` y prueba de punta a punta de `pruebas-qa`.
+
+### 37.22 PL-8gc: pantallas programadas (2026-12-22)
+
+**Hecho** (`cliente/src/modulos/planilla`):
+
+- Efectivo sin Bancos de un anticipo: «Firmó / Puso su huella», sin valor propuesto. Cuota sindical y voluntarios: número o fecha de su papel.
+- Reintegros: «Dejarlo por pagar» (es lo único sin `planilla.descuentos.pagar_reintegros`), «Pagar» en su fila, y el máximo lo dice el servidor al abrir la ventana.
+- «Condonaciones» en anticipos y deudas (con `planilla.anticipos.condonar`): lista y anulación con motivo y confirmación.
+- Anticipo sin Bancos registrado por error: «¿Salió el dinero de la caja?» con las cuatro respuestas de §37.18; «lo devolvió» y «no se le cobrará» no envían y dicen a dónde ir; «otra persona» pide el anticipo correcto en la misma ventana.
+- Ficha del retiro: asignar, quitar y entregar anticipos. «Entregar» solo se ofrece al custodio.
+- Los cinco reportes nuevos, en el grupo «Descuentos y anticipos».
+- Ajuste a mano: el campo del papel del pago anticipado aparece cuando el servidor responde `ajuste_sobre_el_plan`.
+- Ajuste del neto (13): ayuda en el concepto y en la ventana de ajuste. No manda registrar un anticipo, porque falta la partida (PG-5) y «Registrar y pagar» sacaría el dinero otra vez.
+
+**Pendiente entonces** (lo vigente está en §37.24)**:** los datos k) que el servidor aún no manda (las acciones se siguen deduciendo del estado); probar en el navegador (`pruebas-qa`), incluido que el aviso A4 se vea en el cierre de Contabilidad.
+
+### 37.23 PL-8g: hallazgos de la revisión y preguntas PG-1 a PG-8
+
+**Respuesta del representante del usuario (2026-12-22)**
+
+_Decidida con el criterio del dueño; él puede revisarla y cambiarla. Aplica P-14 (dueño), §31.3 (2 y 3), §31.4 (2 y 3), §37.16 (3), §37.18 (parte A) y §37.20. Precisa §37.20 C.6 y H, y §37.18 A.13. Reemplaza el dictamen previo del representante donde los especialistas lo corrigieron (puntos 1, 2, 5, 7 y 12)._
+
+#### Resumen de los dictámenes
+
+- **`contador-guatemala`: correcto con ajustes.**
+  - PG-5 (1): la partida depende de qué estuvo mal (casos A a D). La deuda es por el neto recibido.
+  - PG-5 (2): fecha real en el documento. La partida lleva la fecha real solo si es del mismo mes que la corrección.
+  - PG-7: remisión, pero primero se le devuelve el dinero a la persona.
+  - PG-1: apoya el Excel solo para la carga inicial. Hoy esos anticipos acreditan la caja general aunque la empresa use Bancos.
+  - La cuota laboral nunca pasa de la legal: recortar con aviso.
+  - «Condonados» debe separar lo que entrará a planilla de lo que resuelve el contador.
+- **`abogado-laboral-guatemala`: correcto con ajustes.**
+  - PG-6: basta la solicitud del trabajador **o** la de la organización (CT art. 61 i). Exigir las dos impediría cumplir una deducción obligatoria.
+  - PG-3: bloquear, pero el mensaje no debe empujar a anular una deuda real.
+  - C.6: bloquear siempre sería ilegal si se levanta un embargo, se revoca un voluntario o la persona deja el sindicato.
+  - PG-2: no acepta dejar sin salida la entrega marcada por error.
+  - Las novedades sin tomar sí van en «Contingencia laboral».
+- **Representante (dictamen previo):** propuso la opción a) en PG-1 a PG-4 y PG-7, una sola regla de separación de funciones y la reserva de embargos con nota fija. Encontró el rechazo a la cuota de cooperativa y la fecha de entrega equivocada en el Excel.
+- **`seguridad`:** dictamen recibido el 2026-12-22 (§37.29, 13).
+
+Los dictámenes cumplen las confirmaciones pedidas al contador (PG-5 y PG-7) y al abogado (PG-3 y PG-6).
+
+#### Decisiones
+
+1. **PG-1. Anticipos «ya entregados»: solo por Excel, para cargar saldos.**
+   - El formulario general ya no crea anticipos y lleva a «Registrar anticipo». El servidor también lo rechaza. Corregir uno existente sigue igual.
+   - El Excel suma dos columnas: **fecha de entrega** (obligatoria, no futura, distinta de la fecha en que empieza el descuento) y **número o fecha del vale** (opcional). El monto es el saldo pendiente.
+   - **Con Contabilidad iniciada:** la fecha de entrega debe ser anterior a la fecha de inicio contable. Si no, se rechaza la fila: «Regístrelo en Anticipos».
+   - **Sin Contabilidad:** se acepta con la marca.
+   - Ninguna de estas filas publica una salida de dinero, porque el saldo entra en la apertura. Si una se anula por error, tampoco se publica su reversa.
+   - Al importar, un aviso pide que la suma cuadre con las cuentas por cobrar a empleados de la apertura.
+   - Salen en los reportes como «sin constancia de entrega» y, si se anotó, con el dato del vale.
+   - **Configurable:** nada en PL-8g. La empresa que activa Planilla con Contabilidad ya iniciada necesita otra opción. Se define en PL-8g-D como `planilla.anticipos.excel_de_ya_entregados` (empresa e instalación, auditada; `solo_carga_inicial` por omisión | `siempre`), cuando `contador-guatemala` valide `siempre`. No se ofrece antes un valor que nadie ha validado (§31.4, 3).
+   - **Por qué:** sin el Excel no se pueden cargar saldos. El formulario evita la firma o huella que §37.18 A.1 exige siempre.
+
+2. **PG-2. Entrega marcada por error por el custodio.**
+   - **En PL-8g no se revierte.** Antes de marcar se confirma con el nombre y el monto.
+   - **Fila nueva PL-8g-R, antes del primer cliente:** revertir con motivo mientras el retiro esté abierto. Es obligatorio para anticipos. Los recibos van en la misma fila si `arquitecto-de-datos` no encuentra motivo para separarlos. Aplica `planilla.anticipos.separacion_de_funciones` y deja auditoría.
+   - **Regla fija:** un anticipo que no se entregó no se descuenta ni se condona. Condonarlo crearía un ingreso afecto falso.
+   - **Mientras tanto:** el efectivo se deposita y se registra como abono por depósito, con la nota «efectivo no entregado». La deuda queda en cero.
+   - **Por qué:** el abogado pide una salida verdadera. No hay clientes, así que basta con que esté antes del primero.
+
+3. **PG-3. Finiquito con un reintegro por pagar.**
+   - **Descuento vigente de esa relación:** no se aprueba. Texto: «La empresa le debe un reintegro a <nombre>. Páguelo o páselo a este finiquito. Anúlelo solo si se registró por error».
+   - «Pasarlo al finiquito» es anular el reintegro por pagar y registrarlo en planilla, con motivo. Si no hay un paso directo, la ayuda lo explica.
+   - El nombre se muestra solo a quien tiene acceso a esa persona. El mensaje no dice la clase del descuento, para no revelar un embargo.
+   - Esa persona se puede sacar del finiquito para no detener a las demás.
+   - **Descuento ya terminado:** solo avisa, también al aprobar. El reintegro se puede pagar después.
+   - **Configurable:** nada. Es dinero del trabajador.
+
+4. **PG-4. Sí:** quien ya tiene `planilla.descuentos.reintegrar` recibe `planilla.descuentos.pagar_reintegros` (0087). Nadie pierde lo que ya hacía. Quien quiera separar funciones quita uno de los dos o usa `bloquear`.
+
+5. **PG-5 (1). Pago de más de otro período. Se acepta la partida del contador.**
+
+   | Caso | Qué se hace |
+   |---|---|
+   | A. La planilla aún se puede anular | Anularla y hacerla bien |
+   | B. Recibo correcto, y la salida de más no está registrada | «Registrar y pagar anticipo», con la fecha y la cuenta reales |
+   | C. Recibo correcto, y la salida de más ya se cargó a otra cuenta | Reclasificación manual del contador |
+   | D. El recibo traía un ingreso de más | Anticipo «por pago de más», **sin salida de dinero**, por el neto recibido. Debe `cuentas_por_cobrar_a_empleados` / Haber rol nuevo `recuperacion_de_pagos_en_exceso`. Si es de un ejercicio cerrado, Haber `ajustes_de_ejercicios_anteriores` |
+
+   - **El caso D va en la fila nueva PL-8g-D, antes del primer cliente.** Modelo de `arquitecto-de-datos`: marca, planilla de origen, evento y rol.
+   - En D, la fecha es el día en que se detecta, en período abierto. Al descontarlo no vuelve a tocar el gasto, el IGSS ni el ISR; sobre esos dos solo se avisa. Si falta el enlace del rol, el hecho queda pendiente y nunca cae en «Otros ingresos».
+   - Se amortiza según `planilla.anticipos.periodos_minimos` (5 por omisión; solo puede subir), salvo que la persona pague antes por su voluntad.
+   - **Mientras tanto,** la ayuda explica A, B y C. Para D dice: registre una deuda con el patrono de subtipo préstamo, por el neto recibido y con su documento, con cuota de hasta un quinto; el contador hace la partida con Debe en `prestamos_y_deudas_de_empleados`.
+   - Con esa ayuda, el punto A.13 queda cumplido para cerrar PL-8g. La recuperación propia pasa a PL-8g-D con la misma fecha límite.
+   - **Configurable:** la cuenta del rol nuevo (por enlace) y los períodos mínimos.
+
+6. **PG-5 (2). «Salió a otra persona».**
+   - El documento, la constancia y la entrega guardan siempre la **fecha real**, aunque el mes esté cerrado. No puede ser futura.
+   - La reversa lleva la fecha de la corrección. La partida del anticipo correcto lleva la fecha real solo si es del mismo mes que la corrección. Si no, lleva la fecha de la corrección, esté abierto o cerrado el mes real.
+   - El evento lleva las dos fechas. Glosa: «Entregado el dd/mm/aaaa, registrado al corregir el anticipo de otra persona».
+   - El aviso `original_de_ejercicio_cerrado` se conserva. El descuento empieza en la siguiente planilla abierta.
+   - **Configurable:** nada. Una fecha falsa daña la constancia y los libros.
+   - **Pruebas:** mes real cerrado, mes real abierto pero distinto, mismo mes y ejercicio cerrado. En todas, la caja del mes de la corrección queda en cero y cada auxiliar cuadra.
+
+7. **PG-6. Constancia de la cuota sindical: basta una de las dos.**
+   - `cuota_sindical` admite `solicitud_del_sindicato` **o** `autorizacion_del_trabajador`, y ya no exige `autorizacion_escrita` aparte. Es lo que decía §31.3 (3), L-1.
+   - Se corrigen el dominio, la rama `cuota_sindical` del check de la 0088, el formulario y el Excel. La cuota de socio de cooperativa usa cualquiera de las dos.
+   - Rótulo: «Solicitud del sindicato o la cooperativa». Ayuda: «Guarde también la prueba de que la organización está inscrita y de que la cuota es la de sus estatutos o la aprobada en asamblea».
+   - `documento_repetido` avisa en esta clase solo si se repite para la **misma** persona, porque un oficio cubre a muchas.
+   - `prestamo_de_tercero` y `otro_voluntario` siguen exigiendo la autorización del trabajador.
+   - **Configurable:** nada, es ley. Se descarta la opción de exigir los dos papeles: impediría cumplir una deducción obligatoria.
+
+8. **PG-7. Anticipo que nunca llegó y que la persona ya abonó: remisión, sin camino propio.**
+   - Mensaje: «Esta persona ya pagó parte de un anticipo que no recibió. Primero devuélvale lo que pagó y guarde su constancia. No anule el abono si no le entregó el dinero. Si se le descontó en planilla, deje de descontarle y consulte a su contador».
+   - Orden correcto: devolver el dinero con firma o huella, anular el abono ese mismo día y después anular el anticipo por error.
+   - Permitir anular por error cuando el neto de abonos y descuentos sea cero es una mejora posterior. Se anota en la parte B.
+   - **Configurable:** nada.
+
+9. **Separación de funciones: una sola regla en todas las puertas.**
+
+   | Acción | Con quién se compara |
+   |---|---|
+   | Pagar un reintegro, también en el acto (transferencia o cheque) | Quien registró ese reintegro |
+   | Condonar (terminar, anular o bajar el monto) y anular por error | Quien registró, pagó, asignó al retiro o entregó |
+   | Abonar en efectivo | Los mismos |
+
+   - Es una sola función de dominio, que incluye al `entregadoPor` de la entrega vigente.
+   - Con `bloquear` se rechaza. En el reintegro se ofrece «Dejarlo por pagar».
+   - Con `avisar` sale el aviso y queda la entrada en la auditoría.
+   - Si Bancos aplica su aprobación, esa regla sigue mandando.
+   - En «a otra persona», quien corrige puede registrar el anticipo correcto con aviso y auditoría, porque el dinero ya había salido. Con `bloquear`, quien corrige ya es alguien distinto de quien registró, pagó o entregó el original.
+   - **Configurable:** `planilla.anticipos.separacion_de_funciones`, ya existente, `avisar` por omisión. Sin variable nueva.
+   - **Por qué:** el control depende del efecto económico y no del nombre de la acción (§31.4, 2).
+
+10. **Terminar a mano con un reintegro por pagar. Precisa C.6.**
+
+    | Clase | Regla |
+    |---|---|
+    | `anticipo` y `deuda_con_el_patrono`, con o sin saldo | Se bloquea (`reintegro_por_pagar`) |
+    | Embargos, préstamo de tercero, cuota sindical y voluntario | Se permite, con el aviso «Queda un reintegro por pagar de Q…» (el monto, solo a quien ve montos) |
+
+    - Un reintegro ya registrado siempre se puede pagar después de terminar. Su tope es lo descontado menos lo ya reintegrado, no `-saldo`. En el ejemplo, los Q100 se pagan.
+    - Condonar y anular siguen bloqueados en toda clase mientras haya un reintegro por pagar.
+    - **Configurable:** nada.
+    - **Por qué:** el contador pedía bloquear en toda clase para que la deuda no quedara sin forma de pago. Al poder pagarla después, eso queda resuelto. No se puede seguir descontando salario por un trámite interno, así que prevalece el abogado.
+
+11. **Cuota laboral por encima de la legal.**
+    - Regla fija sobre las líneas finales del recibo: 0 ≤ descontada ≤ legal, y descontada + asumida = legal.
+    - Si se excede porque cambió **otra** línea o por un recálculo, se **recorta a la legal** con aviso y rastro, y se conserva el motivo original: «La cuota del IGSS bajó a Q… porque cambió el salario».
+    - Escribir a mano una cuota mayor que la legal se sigue rechazando. Una menor se respeta y la diferencia la asume la empresa.
+    - Vale en la ordinaria, el finiquito y `recalcularRecibo`. No aplica a quien no cotiza al IGSS.
+    - **Prueba:** los dos ajustes seguidos (Q2,000 con cuota de Q80 y luego Q1,000: queda Q48.30 y asumida en cero).
+    - **Configurable:** nada. La tasa ya es un parámetro por vigencia.
+
+12. **Reserva de los embargos en los reportes.**
+    - Sin `planilla.embargos.ver`, las filas de embargos no salen ni se suman en: reintegros por pagar, la misma persona, novedades sin tomar y «Contingencia laboral». Vale para pantalla, impresión y Excel.
+    - Nota fija para quien no tenga el permiso, haya o no registros: «Este reporte no incluye descuentos reservados; el total puede ser parcial».
+    - No se usa un rótulo neutro, porque el motivo y la fila revelarían de quién es.
+    - **Configurable:** nada. Depende del permiso por rol (P-14).
+
+13. **Reportes: se completan en PL-8g.**
+    - **Descuentos condonados:** se agregan clase, subtipo, tratamiento, autor y motivo, con subtotales por estado. El total es la suma de los estados.
+
+      | Estado | Texto |
+      |---|---|
+      | Aplicado | Número de la planilla aprobada |
+      | Pendiente de planilla (`ingreso_afecto_en_planilla`) | «Entrará en la próxima planilla o en el finiquito» |
+      | Fuera de planilla (`solo_avisar`) | «No entra a planilla: lo resuelve su contador» |
+      | No afecto (`no_afecto`) | «La empresa lo trata como no afecto» |
+
+      Nota al pie: «Fuera de planilla no significa sin efecto en IGSS o ISR».
+    - **Registrado y pagado por la misma persona:** en reintegros, solo transferencia y cheque, con fecha `coalesce(fecha_de_pago, fecha)`. Los reintegros en planilla no salen, porque los controla la aprobación de esa planilla. Se prueba con un reintegro en planilla.
+    - **«Sin constancia de entrega»:** sección aparte de ese mismo reporte, sin sumar, con los anticipos anteriores y los cargados por Excel.
+    - **«Contingencia laboral»:** los reintegros sin tomar o por pagar de personas con la relación terminada **suman**, en renglón propio. Las condonaciones sin tomar salen como aviso y **no suman**, porque no se le debe nada a la persona. Sin permiso de montos se ven la persona y el tipo, sin cifra. El sistema no las da por prescritas.
+    - **Revisión del cierre:** se agrega el aviso «Reintegros por pagar: N». Solo la cantidad, sin personas ni clase, y no bloquea.
+    - **Configurable:** nada nuevo.
+
+14. **Datos que manda el servidor (A.3, k): obligatorios dentro de PL-8g.** `acciones` con su motivo de bloqueo, `conceptoElegible`, `beneficiario` por nombre (el de un embargo, solo con `planilla.embargos.ver`) y el enlace del aviso `embargo_sin_minimo_conocido`. Pueden ir en un subpaso, pero la fila no se cierra sin ellos. El motivo de bloqueo tampoco revela un embargo a quien no puede verlo.
+
+15. **PG-8 y la revisión de `seguridad`: pendientes de ese agente.** El producto acepta mostrar solo la cantidad (opción a), sin persona ni monto. `seguridad` debe confirmarlo y revisar los puntos 1 y 7 de la fila, las funciones `security definer` nuevas y el punto 9 de esta respuesta, antes de unir.
+
+#### Para unir y para cerrar
+
+- **Antes de unir:**
+  - los puntos 1, 3, 6, 7, 8, 9, 10, 11 y 12;
+  - del punto 13, la corrección de «la misma persona» y las columnas y estados de «condonados»;
+  - las pruebas de todo lo anterior y las que faltan de §37.20 K, incluidas las contables: E4 contra el haber de la llave `laboral`, el anticipo de un retiro con `efectivo_para_planilla` en cero al liquidar, y la reversa por error;
+  - la revisión de `seguridad` (punto 15).
+- **Antes de cerrar la fila:** el resto del punto 13, el punto 14, la confirmación al marcar la entrega (punto 2), la ayuda del punto 5, las pantallas que correspondan y la prueba de punta a punta de `pruebas-qa`, con y sin Bancos.
+- **Antes de que una empresa real use Planilla:** toda la parte A (§37.18, 7) y las filas PL-8g-D y PL-8g-R.
+- **Sin frenar la programación:** el cotejo de las citas con el texto oficial. Hasta entonces, ningún texto de pantalla cita artículos.
+
+#### Filas nuevas para la tabla de pasos (§16)
+
+| Paso | Contenido | Quién | Depende de | Estado |
+|---|---|---|---|---|
+| PL-8g-D | Anticipo «por pago de más» de otro período, sin salida de dinero (§37.23, 5, caso D), y la variable `planilla.anticipos.excel_de_ya_entregados` (§37.23, 1), con `siempre` validado por el contador. Se suman de §37.27: el saldo cargado sin Contabilidad que el Excel rechaza para la otra persona cuando la contabilidad se inició después (1, límite conocido) y, como mejora posterior, cargar a la otra persona desde la ventana de anulación, sin salida de dinero (5). **Antes del primer cliente** | `arquitecto-de-datos`, `contador-guatemala`, backend y frontend | PL-8g | Pendiente |
+| PL-8g-R | Revertir con motivo una entrega marcada por error mientras el retiro esté abierto, en anticipos y recibos (§37.23, 2). **Antes del primer cliente** | `arquitecto-de-datos`, `seguridad`, backend y frontend | PL-8g | Pendiente |
+
+#### Configuración
+
+PL-8g no suma variables con esta respuesta y ningún predeterminado cambia. Siguen por empresa e instalación: `planilla.anticipos.separacion_de_funciones` (`avisar`), `planilla.anticipos.periodos_minimos` (5 o más) y `planilla.anticipos.dias_por_pagar_para_avisar` (3). Lo demás queda fijo porque es ley, partida doble, reserva de datos o control de dinero. Nada depende del rubro ni del régimen fiscal.
+
+_No se escala al dueño: se aplican decisiones ya tomadas y los dictámenes de los especialistas, y no hay clientes ni planillas cerradas que cambien. En el único punto donde los especialistas no coincidían (punto 10), la regla elegida atiende lo que pedía cada uno._
+
+### 37.24 PL-8g: cómo quedó programado §37.23 (2026-12-22)
+
+**Hecho:** los puntos 1, 3, 4 y 6 a 14, la confirmación al marcar la entrega (2) y la ayuda del punto 5, con sus pruebas. Migraciones Planilla 0089 y 0090.
+
+**Decisiones del programador (revisables):**
+
+- El estado «No afecto» de «condonados» no se programó: el tratamiento `no_afecto` todavía no existe.
+- En «Contingencia laboral», los reintegros de quien ya se fue se muestran con su monto solo a quien ve montos; las condonaciones sin tomar salen como aviso.
+- `acciones` dice lo que permite el estado del descuento y por qué no se puede hoy; los permisos los sigue revisando cada ruta y la pantalla oculta lo que la persona no tiene.
+- El enlace del aviso `embargo_sin_minimo_conocido` lleva a la ficha de la persona, y no llega a quien no ve embargos.
+- El concepto del descuento solo se pregunta cuando la clase tiene más de uno (`GET /planilla/descuentos/conceptos-elegibles`).
+- Defecto encontrado y corregido: un reintegro por pagar de un descuento vigente también detenía la planilla ordinaria; ahora solo el finiquito.
+- El relleno de `anulado_por_error` de la 0085 se prueba repitiendo su primera sentencia con los disparadores apagados.
+
+**Pendiente:**
+
+- Revisión de `seguridad` (PG-8 y punto 15), antes de unir.
+- Prueba de punta a punta de `pruebas-qa`, con y sin Bancos.
+- Filas PL-8g-D y PL-8g-R (§16), antes del primer cliente.
+- El archivo de la constancia (parte B) y, también en la parte B, permitir anular por error cuando el neto de abonos y descuentos sea cero (punto 8).
+
+### 37.25 PL-8g: segunda revisión
+
+**Respuesta del representante del usuario (2026-12-22)**
+
+_Decidida con el criterio del dueño; él puede revisarla y cambiarla. Aplica P-14 (dueño) y §37.23. Precisa §37.23 (1, 6, 9, 11 y 13). Reemplaza el dictamen previo del representante en el punto 5, donde el contador lo corrigió._
+
+#### Resumen de los dictámenes
+
+- **`contador-guatemala`: correcto con ajustes.**
+  - Anticipo anterior al inicio contable: partida automática si salió a otra persona, pasando por la caja. Hecho pendiente si no salió, porque la cuenta contraria depende de cómo se armó la caja de la apertura.
+  - Monto correcto: mayor se rechaza y menor se acepta con aviso.
+  - El reporte de novedades suma dos puntas del mismo hecho: una fila por condonación, en sección aparte.
+  - Dio la tabla de partidas que las pruebas deben comprobar.
+- **`abogado-laboral-guatemala`: correcto con ajustes.**
+  - A no debe nada desde que se anula, aunque Contabilidad tenga un pendiente. B debe solo lo que recibió y firmó.
+  - Exigir montos iguales obligaría a B a firmar y pagar dinero que no recibió.
+  - La constancia lleva siempre la fecha real.
+  - La cifra de la cuota es reservada ante terceros. El trabajador sí la ve en su recibo.
+  - No pudo abrir el texto oficial: sigue pendiente el cotejo de las citas.
+- **Representante (dictamen previo):** coincidió en los puntos 1 a 4, 6 y 7. En el 5 proponía una partida directa de B contra A y usar `apertura_por_regularizar` si no salió. Se descarta a favor del contador.
+- **`seguridad`:** dictamen recibido el 2026-12-22 (§37.29, 13).
+
+Los dictámenes cumplen las confirmaciones pedidas al contador (puntos 5 y 6) y al abogado (punto 6).
+
+#### Decisiones
+
+1. **PG-8. Conteos fuera de alcance.**
+   - Se muestra solo la cantidad (opción a) en `documento_repetido`, en A4 y en la revisión del cierre. Nunca persona, monto, clase ni enlace.
+   - Si `seguridad` pide menos, rige lo suyo: «Hay otros registros con este documento».
+   - **Esta respuesta no sustituye su revisión.** El dictamen sobre las funciones `security definer`, los conteos, las entregas, el reintegro por pagar y la separación de funciones se recibió el 2026-12-22 (§37.29, 13).
+   - **Configurable:** nada; es reserva de datos.
+
+2. **Reporte «Novedades de descuentos sin tomar».** Dos secciones, cada una con su subtotal y **sin total general**:
+
+   | Sección | Contenido | Nota |
+   |---|---|---|
+   | «Se le debe a la persona» | Reintegros sin tomar | — |
+   | «Condonaciones sin pasar por planilla» | Una fila por condonación, con el monto una sola vez | «No se le debe a la persona, pero puede tener efecto en IGSS e ISR: inclúyala en la planilla o el finiquito, o consulte a su contador» |
+
+   - Las dos novedades de la condonación siguen existiendo por dentro; solo se unen en el reporte.
+   - Igual en pantalla, impresión y Excel. Siguen la nota de reserva y el permiso de montos.
+   - Los reintegros por pagar siguen en su propio reporte.
+   - **Prueba:** una condonación de Q200 y un reintegro de Q50 dan subtotales de Q200 y Q50. Se revisan filas y subtotales.
+   - **Por qué:** en la condonación no se debe nada (§37.23, 13). Un total mezclado llevaría a pagar de más.
+   - **Configurable:** nada.
+
+3. **Pagar un reintegro que registró la misma persona.**
+   - `/reintegros/:id/pagar` deja el mismo rastro que el pago en el acto (§37.23, 9).
+   - Con `avisar`: aviso `registra_y_paga` y entrada `autorizar` en la auditoría, en la misma transacción.
+   - Con `bloquear`: se rechaza y el reintegro sigue por pagar.
+   - **Prueba:** la misma persona, con los dos valores.
+   - **Configurable:** `planilla.anticipos.separacion_de_funciones`, ya existente, `avisar` por omisión.
+
+4. **Pruebas de «salió a otra persona»: obligatorias antes de unir.** Ejemplo: Q500 registrados a A que recibió B, corregidos el 15 de julio.
+
+   | Entrega real | Reversa de A (Debe caja / Haber A) | Partida de B (Debe B / Haber caja) | Aviso |
+   |---|---|---|---|
+   | 3 de julio | 15 de julio | 3 de julio | — |
+   | Junio, mes abierto | 15 de julio | 15 de julio, con las dos fechas en la glosa | — |
+   | Junio, mes cerrado | 15 de julio | 15 de julio, con las dos fechas en la glosa | — |
+   | Ejercicio cerrado | 15 de julio | 15 de julio, con las dos fechas en la glosa | `original_de_ejercicio_cerrado` |
+   | Anterior al inicio contable | 15 de julio, por el punto 5 | 15 de julio, con las dos fechas en la glosa | El del punto 5 |
+
+   - En todas se comprueba en Contabilidad: neto de la corrección en la caja de julio en cero, A en cero, B en Q500 y nada en resultados.
+   - El documento, la entrega y la constancia guardan la fecha real.
+   - En un ejercicio cerrado no se usa `ajustes_de_ejercicios_anteriores`, porque solo cambian cuentas de balance.
+   - Se agregan: monto menor, corrección en cadena (A, B y C: solo C queda debiendo) y los casos del punto 5.
+   - **Configurable:** nada.
+
+5. **Anticipo que recogió la apertura y se anula por error.**
+
+   | Respuesta | Qué hace Contabilidad |
+   |---|---|
+   | Salió a otra persona | **Partida automática, dentro de PL-8g,** con la fecha de la corrección: Debe `caja_general_de_planilla` / Haber `cuentas_por_cobrar_a_empleados` (A), por el monto anulado. La de B sigue como hoy: Debe `cuentas_por_cobrar_a_empleados` (B) / Haber `caja_general_de_planilla` |
+   | No salió | **Hecho pendiente visible,** con código propio y sin partida automática. Sigue el patrón de la condonación pendiente y sale en la revisión del cierre |
+
+   - **Cuándo aplica:** solo si el hecho del anticipo original quedó `anterior_al_inicio` y no tiene partida vigente. Lo decide Contabilidad al procesar el hecho, no Planilla al corregir. Si tiene partida, se reversa como hoy. Si su alta está pendiente o con error, la corrección espera.
+   - **El evento `planilla.anticipo_anulado` lleva** la fecha de la entrega original, el monto, el tercero y `dineroDeLaCaja`. `arquitecto-de-datos` define la forma y si conviene reutilizar `BuscadorDelOrigen`.
+   - **Inicio a mitad de mes:** Contabilidad permite empezar cualquier día. Si la entrega real es del mismo mes que la corrección pero anterior al inicio, la partida de B lleva la **fecha de la corrección**. De lo contrario, B quedaría `anterior_al_inicio` y la caja subiría sin contrapartida. Prueba: inicio el 10 de julio, entrega el 3 y corrección el 15.
+   - **Texto del pendiente:** «El anticipo de <nombre> es anterior al inicio de la contabilidad. Revise si la caja de la apertura ya estaba rebajada».
+   - **Opciones del contador al resolverlo:**
+
+     | Cómo se armó la apertura | Partida |
+     |---|---|
+     | Caja según libros, ya rebajada | Debe caja / Haber A |
+     | Caja según conteo físico | Debe la cuenta de patrimonio usada en la apertura, o `ajustes_de_ejercicios_anteriores` / Haber A |
+     | La apertura no incluyó a A | Ninguna: se marca resuelto, con motivo |
+
+   - **En Planilla se anula sin esperar al contador.** A queda en cero y no se le descuenta más, ni en planilla ni en el finiquito. Si ya se le descontó algo, primero se le devuelve (§37.23, 8).
+   - **Aviso en la respuesta, sin bloquear:** «Este anticipo es anterior al inicio de su contabilidad. A <nombre> ya no se le descontará. Pida a su contador que revise el saldo de apertura». El nombre y el monto se muestran solo a quien puede verlos.
+   - **Anticipos cargados por Excel:** siguen sin publicar salida ni reversa (§37.23, 1). Al anular uno por error se avisa: «Si este saldo está en la apertura, su contador debe corregirla».
+   - **Pruebas con Contabilidad activa:** las dos respuestas, el original anterior al inicio que sí tiene partida, el inicio a mitad de mes y el aviso del Excel.
+   - **Por qué:** pasar por la caja permite corregir en cadena sin devolverle la deuda a A. Dejar la partida para después dejaría la cuenta de B con saldo contrario al descontarle. En «no salió», cargar la caja en automático podría contar dos veces el mismo dinero.
+   - **Configurable:** solo las cuentas, por los enlaces de cada empresa. La regla es fija porque es partida doble.
+
+6. **Monto del anticipo correcto.** El formulario propone el monto del anticipo que se anula.
+
+   | Monto | Regla |
+   |---|---|
+   | Igual | Se acepta, con el aviso y la auditoría de §37.23 (9) |
+   | Menor | Se acepta con confirmación y el aviso `diferencia_en_caja`: «Q… vuelven a la caja en libros: cuente el efectivo. Si faltan, investigue el faltante». La diferencia queda en la auditoría y no se le carga ni a A ni a B |
+   | Mayor | **Se rechaza** (`anticipo_correcto_invalido`), en el servidor y en el formulario: «No puede pasar de Q…, que es lo que se había registrado. Registre la diferencia como otro anticipo» |
+
+   - La diferencia de más sigue el camino normal, con su constancia y su separación de funciones.
+   - Los montos de los textos se muestran solo a quien ve montos.
+   - A B se le amortiza desde la siguiente planilla abierta, con `planilla.anticipos.periodos_minimos`.
+   - En el caso del punto 5, con monto menor, la diferencia también queda en la caja. El aviso pide al contador que la revise contra la apertura.
+   - **Precisa §37.23 (6):** la caja del mes de la corrección queda en cero si los montos son iguales, o con la diferencia a favor si el correcto es menor.
+   - **Precisa §37.23 (9):** «el dinero ya había salido» cubre solo hasta el monto original.
+   - **Pruebas:** igual, menor y mayor; el mayor, con `avisar` y con `bloquear` (rechazado en ambos).
+   - **Por qué:** un monto mayor saca dinero nuevo sin la segunda persona, y ahí corresponde bloquear. El menor es un caso real, y exigir igualdad daría una constancia falsa.
+   - **Configurable:** el tope es fijo, porque es control de dinero. Lo demás sigue `planilla.anticipos.separacion_de_funciones` (`avisar` por omisión).
+
+7. **Aviso `cuota_del_igss_recortada`.**
+   - Se guarda con `detalle: null` y la cifra en `monto`.
+   - Con `planilla.montos.ver`: «La cuota del IGSS bajó a Q… porque cambió el salario». Sin él: «La cuota del IGSS bajó porque cambió el salario».
+   - El trabajador ve en su propio recibo el salario, la cuota descontada y el motivo.
+   - **Regla general de Planilla:** ningún aviso escribe una cifra dentro de su texto si puede leerlo alguien sin `planilla.montos.ver`. Precisa el texto de §37.23 (11).
+   - **Prueba:** leer `GET /planilla/planillas/:id/recibos` sin ese permiso, y ajustar la de la cuota asumida.
+   - **Por qué:** con la cuota y la tasa se calcula el salario.
+   - **Configurable:** nada; depende del permiso por rol.
+
+#### Para unir
+
+- Los puntos 2 a 7 con sus pruebas, incluida la partida automática del punto 5.
+- El dictamen de `seguridad` (punto 1), recibido el 2026-12-22 (§37.29, 13).
+- **Mínimo de respaldo:** si `arquitecto-de-datos` demuestra que la partida automática del punto 5 no cabe en este paso, se dejan pendientes **los dos** hechos, el de A y el de B, sin acreditar la caja. En ese caso la partida pasa a PL-8g-D, antes del primer cliente.
+- Lo demás de §37.23 («Para unir y para cerrar») y lo pendiente de §37.24 no cambia. Ningún texto de pantalla cita artículos hasta cotejar las citas con el texto oficial.
+
+#### Configuración
+
+Sin variables nuevas y sin cambios de predeterminados. Siguen `planilla.anticipos.separacion_de_funciones` (`avisar`) y `planilla.anticipos.periodos_minimos` (5 o más). Lo demás queda fijo porque es partida doble, reserva de datos o control de dinero. Nada depende del rubro ni del régimen fiscal.
+
+_No se escala al dueño: se aplican decisiones ya tomadas y los dictámenes de los especialistas, y no hay clientes ni registros cerrados que cambien._
+
+### 37.26 PL-8g: cómo quedó programado §37.25 (2026-12-22)
+
+**Hecho:** los puntos 2 a 7 con sus pruebas, incluida la partida automática del punto 5. Migración Contabilidad 0028.
+
+**Decisiones del programador (revisables):**
+
+- El evento `planilla.anticipo_anulado` lleva, al anular por error, `dineroDeLaCaja` y `nombreDelTrabajador`; la fecha de la entrega original, el monto y el tercero ya viajaban (`fecha`, `montoCentavos`, `terceroId`). No se reutiliza `BuscadorDelOrigen`: basta el estado del hecho del alta, buscado por `descuentoId`.
+- «Se marca resuelto, con motivo» no existía en Contabilidad: se agregó `POST /contabilidad/hechos/:eventoId/resolver` con el permiso `contabilidad.hechos.resolver` (lo recibe quien tenía `hechos.reprocesar`). Solo vale para `anticipo_anterior_al_inicio_por_revisar`; el hecho queda «sin partida» con el motivo a la vista y en la auditoría. El botón está en el reporte de hechos sin partida.
+- La partida de A del punto 5 queda marcada como accesoria: no es el alta de su anticipo.
+- En el aviso `anticipo_anterior_al_inicio` se compara la fecha de la entrega con el inicio contable; también sale si el original llegó a tener partida (Planilla no lo sabe).
+
+**Pendiente (no se une sin lo primero):**
+
+- Dictamen de `seguridad` (PG-8, punto 1), incluidos los puntos 3, 6 y 7 de §37.25 y el permiso nuevo `contabilidad.hechos.resolver`: recibido el 2026-12-22 (§37.29, 13).
+- Prueba de punta a punta de `pruebas-qa`, con y sin Bancos.
+- Cotejo de las citas con el texto oficial.
+
+### 37.27 PL-8g: tercera revisión
+
+**Respuesta del representante del usuario (2026-12-22)**
+
+_Decidida con el criterio del dueño; él puede revisarla y cambiarla. Aplica P-5, §37.20 J, §37.23 (1, 6, 8 y 9) y §37.25 (1, 4, 5 y 6). Precisa §37.23 (6) con una fecha tope (punto 4). Se decidió leyendo el código y el diseño, sin ejecutar nada._
+
+#### Resumen de los dictámenes
+
+- **`contador-guatemala`: correcto con ajustes.**
+  - Anticipo cargado: no se pregunta por la caja ni se crea el correcto por el camino normal, porque acreditaría la caja por un dinero que en libros no salió. El servidor debe rechazar los datos que no aplican.
+  - Bancos a medio camino: se acepta la excepción solo en esta corrección, según la forma del original y con el tope del monto. La caja queda en cero y no hay movimiento en Bancos.
+  - Agrega un aviso para el efectivo que vuelve a la caja en libros con Bancos activo.
+  - Acepta `contabilidad.hechos.resolver` como permiso separado, con motivo y auditoría, sin extenderlo a otros pendientes.
+- **`abogado-laboral-guatemala`: correcto con ajustes.**
+  - A no debe nada desde que se anula. A B se le cobra solo lo que recibió, con su firma o huella. El saldo de A no se copia a B.
+  - Lo que se le descontó a A antes de la carga también se le devuelve: basta un aviso.
+  - Acepta la excepción con Bancos activo y recomienda una fecha tope para la entrega a B.
+  - No pudo leer el texto oficial: sigue pendiente el cotejo de las citas.
+- **Representante (dictamen previo):** coincidió en los puntos 1 y 3. Se completa con los ajustes de los especialistas.
+- **`seguridad`:** dictamen recibido el 2026-12-22 (§37.29, 13).
+
+Los dictámenes cumplen las confirmaciones del contador y del abogado sobre los puntos 1, 3 y 4.
+
+#### Decisiones
+
+1. **Anular por error un anticipo cargado por Excel (con `fechaDeEntregaAnterior`).**
+   - **Pantalla:** no se pregunta «¿Salió el dinero de la caja?», no se piden los datos del correcto y no se menciona ninguna reversa. El tipo `Descuento` del cliente lleva `fechaDeEntregaAnterior`. Solo se envían el motivo y la causa.
+   - **Texto de la ventana:**
+     > «Este anticipo se cargó como saldo inicial: anularlo no mueve dinero de la caja ni hace partida. A <nombre> ya no se le descontará. Si antes se le descontó algo por este anticipo, devuélvaselo. Si este saldo está en la apertura, su contador debe corregirla.»
+     >
+     > «Si el dinero lo recibió otra persona, cargue su anticipo con el Excel de descuentos, con la fecha real de entrega y lo que esa persona todavía debe, y pídale su firma o huella. Si el Excel no acepta la fecha, consulte a su contador.»
+   - **También se ve en la ventana:** «Si la persona ya lo pagó, registre un abono» y «Si no se le va a cobrar, elija "Se le perdona al trabajador"». Ninguno de los dos es un error de registro.
+   - **Servidor:** rechaza `dineroDeLaCaja` o `correcto`, con un error claro y sin anular nada, en todo descuento al que no se le pregunta por la caja: el anticipo cargado, la deuda con el patrono y cualquier otro caso igual. Nunca descarta en silencio lo que el usuario escribió.
+   - **Después de anular:** sale el aviso de §37.25 (5) y se recuerda cargar el anticipo de la otra persona, si es el caso. No bloquea.
+   - Si a A ya se le descontó o abonó algo en Arrancar, sigue §37.23 (8): primero se le devuelve.
+   - B sale «sin constancia de entrega» hasta tener su firma o huella. Se avisa, no se bloquea.
+   - **Partida manual del contador** (el sistema no la hace):
+
+     | Situación | Partida, con la fecha de la corrección |
+     |---|---|
+     | El saldo era de B y la apertura lleva auxiliar por persona | Debe cuentas por cobrar a empleados (B) / Haber cuentas por cobrar a empleados (A) |
+     | El saldo era de B y la apertura solo tiene el total | Ninguna en el mayor; se corrige el detalle |
+     | El saldo no existía y la caja de la apertura ya estaba rebajada | Debe caja / Haber cuentas por cobrar (A) |
+     | El saldo no existía y la caja se tomó por conteo físico | Debe la cuenta de patrimonio usada en la apertura, o `ajustes_de_ejercicios_anteriores` / Haber cuentas por cobrar (A) |
+     | La apertura no incluyó a A | Ninguna |
+
+   - **Límite conocido, no bloquea:** si el saldo se cargó sin Contabilidad y después esta se inició con fecha igual o anterior a la entrega, el Excel rechaza a B. Lo resuelve el contador. Se anota en PL-8g-D, con `planilla.anticipos.excel_de_ya_entregados`.
+   - **Pruebas:**
+     - cliente: un anticipo cargado no muestra la pregunta ni los datos del correcto, y envía solo motivo y causa;
+     - API: con `dineroDeLaCaja` o con `correcto` se rechaza y el original sigue vigente; igual en una deuda con el patrono;
+     - API: sin esos datos se anula, no se publica reversa y sale el aviso;
+     - recorrido: anular a A y cargar a B por Excel. A queda en cero y sin descuento en la planilla siguiente ni en el finiquito, B debe su saldo y la caja no se mueve.
+   - **Por qué:** ese saldo entró en la apertura y nunca publicó salida (§37.23, 1). El Excel ya es su puerta de entrada.
+   - **Configurable:** nada; es partida doble.
+
+2. **Dictamen de `seguridad` (PG-8): recibido el 2026-12-22 (§37.29, 13).**
+   - Era condición para unir la fila (§37.25, 1) y quedó cumplida.
+   - Debe cubrir lo que pide §37.25 (1), el permiso `contabilidad.hechos.resolver` y los puntos 1, 3 y 4 de esta respuesta.
+   - El producto mantiene mostrar solo la cantidad. Si `seguridad` pide menos, rige lo suyo.
+   - **`contabilidad.hechos.resolver`:** el producto acepta que lo reciba quien ya tenía `hechos.reprocesar`, con motivo obligatorio y auditoría. La ayuda dice que es para el contador. Solo vale para `anticipo_anterior_al_inicio_por_revisar`; extenderlo a otro pendiente exige un dictamen nuevo del contador.
+   - **Configurable:** a quién se le da el permiso, por rol.
+
+3. **Corregir a «se lo llevó otra persona» un anticipo en efectivo entregado antes de activar Bancos: se permite.**
+   - El anticipo correcto se guarda como `efectivo_sin_banco`, con la constancia de B, quién le entregó y la fecha real. No se pide retiro, transferencia ni cheque, porque no sale dinero nuevo.
+   - **Condiciones, todas obligatorias y revisadas por el servidor:**
+     - el original ya se entregó y su salida fue de la caja general de planilla: forma `efectivo_sin_banco`, o un registro antiguo sin forma de pago que sí publicó su salida. No vale para los pagados por Bancos, los de un retiro ni los cargados por Excel;
+     - el original se anula en la misma transacción. Si falla la entrega a B, tampoco se anula lo de A;
+     - el monto no pasa del original (§37.25, 6);
+     - la fecha cumple el punto 4;
+     - se cumplen los permisos y la separación de funciones de §37.23 (9), con su aviso y la auditoría `autorizar`, que dice que se corrigió un efectivo sin banco con Bancos activo.
+   - La excepción depende de la forma del original, no de la fecha en que se activó Bancos; así también sirve en cadena (A, B y C). La decide el caso de uso: no es un dato que se pueda mandar en la solicitud.
+   - **Lo demás no cambia:** registrar un anticipo nuevo y pagar uno por pagar siguen exigiendo Bancos o un retiro con Bancos activo (P-5).
+   - **Partidas, ejemplo de Q500** (fechas según §37.25, 4 y 5):
+
+     | Cuenta | Debe | Haber |
+     |---|---|---|
+     | Caja general de planilla (reversa de A) | 500 | |
+     | Cuentas por cobrar a empleados, A | | 500 |
+     | Cuentas por cobrar a empleados, B | 500 | |
+     | Caja general de planilla (entrega a B) | | 500 |
+
+     No se crea ningún movimiento en Bancos ni se toca ninguna cuenta de resultados.
+   - **Enlace contable:** `caja_general_de_planilla` sigue enlazada mientras haya anticipos sin banco vigentes. Si falta el enlace, los **dos** hechos quedan pendientes, nunca uno solo.
+   - **Aviso con Bancos activo,** en «No salió» y con monto menor, sin bloquear. Se muestra antes de confirmar y en la respuesta: «Cuente el efectivo. Si está, deposítelo y clasifique el depósito contra la caja general de planilla, no como ingreso. Si no está, investigue el faltante». En «No salió» se agrega: «Si el dinero no está, no use esta respuesta».
+   - La diferencia de un monto menor no se le carga a A ni a B, y tampoco se le descuenta automáticamente al cajero o pagador.
+   - A B se le amortiza desde la siguiente planilla abierta, con `planilla.anticipos.periodos_minimos`, o antes si él lo decide.
+   - **Pruebas:**
+     - Q500 sin Bancos, activar Bancos y corregir: caja neta de la corrección en cero, A en cero y sin más descuentos, B debe Q500, ningún movimiento en Bancos y la constancia con la fecha real;
+     - Q400: Q100 a favor de la caja, con el aviso;
+     - Q600: se rechaza y A sigue igual;
+     - cadena A, B y C con Bancos activo: solo C queda debiendo;
+     - con Bancos activo, un anticipo nuevo y el pago de uno pendiente en `efectivo_sin_banco` se siguen rechazando;
+     - un original pagado por Bancos o de un retiro no entra por esta excepción;
+     - con `bloquear`, una persona distinta de quien registró, pagó o entregó puede corregir, y queda el rastro.
+   - **Por qué:** §37.20 J dice que los ya entregados sin Bancos no cambian. Bloquear dejaría a A pagando dinero que no recibió, o llevaría a contestar «No salió» y sacar el dinero dos veces en libros.
+   - **Configurable:** nada nuevo. La excepción es fija porque apagarla obligaría a cobrarle a quien no debe. Las condiciones son control de dinero.
+
+4. **Fecha tope de la entrega a la otra persona: se aplica.**
+   - La fecha real de la entrega a B no puede ser posterior al **día en que se registró la entrega original**. No se compara con la fecha de entrega escrita, que pudo estar equivocada. En un anticipo que quedó por pagar, cuenta el día en que se marcó pagado, no el día en que se creó.
+   - En cadena cuenta el registro de la primera entrega.
+   - Vale en toda corrección «a otra persona», con o sin Bancos. Se revisa en el servidor y en el formulario, que propone la fecha del original.
+   - **Mensaje:** «La entrega no puede ser posterior al dd/mm/aaaa, el día en que se registró este anticipo. Si el dinero se entregó después, regístrelo como un anticipo nuevo».
+   - **Pruebas:** el mismo día se acepta, un día después se rechaza y A sigue igual, un anticipo creado un día y pagado otro, y la cadena A, B y C.
+   - **Por qué:** ese dinero ya constaba como salido. Una fecha posterior sería una entrega nueva, y la corrección no debe servir para pagar en efectivo fuera de Bancos.
+   - **Configurable:** nada; es control de dinero.
+
+5. **Cargar a la otra persona desde la misma ventana al anular un saldo inicial: no por ahora.**
+   - Es un caso raro y basta el aviso del punto 1. Queda como mejora posterior en la parte B. Si se hace, será sin salida de dinero.
+
+#### Para unir
+
+- Los puntos 1, 3 y 4 con sus pruebas.
+- El dictamen de `seguridad` (punto 2), recibido el 2026-12-22 (§37.29, 13).
+- Lo demás de §37.23, §37.25 y §37.26 no cambia, incluida la prueba de punta a punta de `pruebas-qa`, con y sin Bancos, antes de cerrar la fila.
+- El cotejo de las citas no frena la unión. Se suman el art. 373 del Código de Comercio y el art. 20 del Decreto 20-2006, que el contador vio solo en fragmentos o fuentes secundarias. Ningún texto de pantalla cita artículos hasta entonces.
+
+#### Configuración
+
+Sin variables nuevas y sin cambios de predeterminados. Siguen `planilla.anticipos.separacion_de_funciones` (`avisar`), `planilla.anticipos.periodos_minimos` (5 o más) y los enlaces de cuentas de cada empresa. Lo demás queda fijo porque es partida doble o control de dinero. Nada depende del rubro ni del régimen fiscal.
+
+_No se escala al dueño: se aplican decisiones ya tomadas y los dictámenes de los especialistas, que no se contradicen, y no hay clientes ni registros cerrados que cambien._
+
+### 37.28 PL-8g: cómo quedó programado §37.27 (2026-12-22)
+
+**Hecho:** los puntos 1, 3 y 4 con sus pruebas, en servidor y cliente. Sin migraciones.
+
+**Decisiones del programador (revisables):**
+
+- Mandar `dineroDeLaCaja` o `correcto` donde no se pregunta responde `datos_de_la_caja_no_aplican`. También se rechaza `correcto` con «No salió».
+- El recordatorio de cargar a la otra persona es el aviso `cargar_anticipo_de_otra_persona`, junto a `saldo_en_la_apertura`.
+- El aviso del efectivo es `efectivo_vuelve_a_la_caja` y acompaña a `diferencia_en_caja`.
+- «Publicó su salida» (registro antiguo sin forma de pago) se lee de `planilla.anticipo_pagado` en `core.registro_de_eventos`.
+- El servidor manda `diaDeRegistroDeLaEntrega` en los anticipos que se pueden corregir: el día de Guatemala de la entrega vigente del primero de la cadena; sin entrega guardada, el día en que se creó o el del pago, el que sea posterior.
+- La auditoría `autorizar` lleva `correccion: efectivo_sin_banco_con_bancos_activo`.
+- El punto 5 (cargar a la otra persona desde la misma ventana) queda para la parte B.
+
+**Pendiente:**
+
+- Dictamen de `seguridad` (PG-8; §37.27, 2): recibido el 2026-12-22 (§37.29, 13).
+- Prueba de punta a punta de `pruebas-qa`, con y sin Bancos.
+- Cotejo de las citas con el texto oficial.
+
+### 37.29 PL-8g: cuarta revisión
+
+**Respuesta del representante del usuario (2026-12-22)**
+
+_Decidida con el criterio del dueño; él puede revisarla y cambiarla. Aplica Q-A3 y P-5 (dueño), §27.3 (2 y 3), §31.3 (2), §31.4 (2), §34.2 (1), §37.17 (2), §37.18 (parte A) y §37.23 (2, 3, 8, 9 y 13). Precisa §27.3 (2), §37.17 (3), §37.23 (2, 3 y 8) y §37.27 (3), que eran del representante. Reemplaza su dictamen previo donde los especialistas lo corrigieron (puntos 3, 4, 6, 9 y 11). Se decidió leyendo el código y el diseño, sin ejecutar nada._
+
+#### Resumen de los dictámenes
+
+- **`contador-guatemala`: correcto con ajustes.** Partidas, cuentas y montos son correctos.
+  - Fallan los textos que llevan a condonar un dinero que no se entregó, los controles sobre quién saca el efectivo, y fechas y glosas que no dicen lo que pasó.
+  - Un anticipo que no se recibió y ya se descontó se arregla en orden: primero el reintegro, después el abono.
+  - Confirma el umbral de bancarización: Q30,000.00, «a partir de», vigente desde el 1 de enero de 2026. Lo leyó en fuentes secundarias.
+  - En una corrección a otra persona no puede quedar asentada una sola de las dos partidas.
+- **`abogado-laboral-guatemala`: correcto con ajustes.**
+  - Sin entrega no hay anticipo, y lo descontado es salario que se le debe a la persona.
+  - Terminar el descuento también cierra la devolución.
+  - En el finiquito, la persona queda fuera sola al calcular; su trámite no retrasa a las demás.
+  - Encontró que «páselo a este finiquito» casi nunca funciona hoy.
+  - No pudo leer el texto oficial: sigue pendiente el cotejo de las citas.
+- **`seguridad`: dictamen recibido** (punto 13).
+- **Representante (dictamen previo):** coincidió en lo de fondo.
+
+Los dictámenes cumplen las confirmaciones que faltaban: PG-8 y las funciones nuevas (`seguridad`) y la cifra de bancarización (contador, §18 y §27).
+
+#### Preguntas y respuesta
+
+| Pregunta | Respuesta | Predeterminado y configuración |
+|---|---|---|
+| ¿El tope del retiro debe contar solo los anticipos que registró otra persona? (`seguridad`; contador P-1; abogado P1) | Sí, cuando la separación de funciones bloquea; tampoco cuenta los del custodio (punto 1) | `planilla.retiros.tope` (`por_pagar`), `planilla.anticipos.separacion_de_funciones` (`avisar`) y las aprobaciones de Bancos |
+| ¿Cómo se arregla un anticipo que no se recibió y ya se descontó? (contador P-2) | Reintegro y después abono «Efectivo no entregado» (punto 4) | Fijo: partida doble |
+| ¿Anular por error con neto cero entra ahora? (contador P-3; abogado P2) | No. Pasa a PL-8g-R, antes del primer cliente (punto 14) | — |
+| ¿Quien tiene un reintegro por pagar sale solo del finiquito? (contador P-4; abogado P4) | Sí, al calcular (punto 3) | Fijo: dinero del trabajador |
+| ¿«Páselo a este finiquito» se acepta siempre? (abogado P3) | Sí, en esta vuelta (punto 3) | Fijo |
+| ¿Qué dice la respuesta de «No salió»? (contador P-5) | El texto del contador (punto 12) | — |
+| ¿PL-8g-R cubre el efectivo entregado a otra persona, el que no aparece y el retiro liquidado? (abogado P5) | Sí, antes del primer cliente (punto 14) | — |
+| ¿El papel de la entrega va antes del primer cliente? (abogado P6) | Sí, en PL-8g-R (punto 14) | `planilla.anticipos.testigo_en_constancia` |
+
+#### Decisiones
+
+1. **Tope del retiro.** Cuando la separación de funciones bloquea, no cuenta los anticipos por pagar que registró quien abre el retiro ni los que registró su custodio.
+   - **Bloquea** si Bancos aplica su aprobación al retiro que se abre (forma, custodio, monto y fecha) o si `planilla.anticipos.separacion_de_funciones` está en `bloquear`. Al abrir se pregunta a Bancos antes de medir el tope; hoy es al revés.
+   - Con `avisar` y sin aprobación de Bancos se cuentan todos, como hoy. No cambian los recibos aprobados, los anticipos de otras personas ni `sin_tope`.
+   - Mensaje, si el monto solo cabría con esos anticipos: «El monto pasa de lo que se puede retirar. No se cuentan los anticipos que registró usted o el custodio: pida a otra persona que abra el retiro o elija otro custodio».
+   - Lo ya apartado se mide con `planilla.repartido_del_retiro`, de toda la empresa, y no con la tabla de entregas, que solo muestra lo que la persona ve.
+   - Límites aceptados, que rechazan de más y nunca de menos: otro retiro abierto que tiene efectivo para esos anticipos y aún no se le asignan; y lo no repartido de retiros de localidades que la persona no ve, que se resta entero.
+   - **Por qué:** al abrir el retiro el dinero ya sale del banco (Q-A3). Un recibo trae la aprobación de su planilla; un anticipo por pagar no trae ninguna. Bastan dos personas.
+   - **Configurable:** `planilla.retiros.tope` y `planilla.anticipos.separacion_de_funciones`, sin cambios. Su descripción lo explica (punto 12).
+
+2. **Quién asigna, entrega y paga (los dos hallazgos de `seguridad`). Regla fija.**
+   - En los casos en que el punto 1 bloquea, quien registró el anticipo no lo asigna ni lo entrega. Tampoco se asigna a un retiro cuyo custodio lo registró, porque nadie más podría marcar esa entrega. Quitarlo del retiro sí se permite.
+   - Una sola función decide para abrir, asignar y entregar. Pregunta a Bancos con los datos del retiro, sin contar su propio movimiento. **No se reutiliza `separacionDelRetiro`:** lee la variable de los retiros, que bloquea por omisión, y frenaría a empresas que en anticipos tienen `avisar`.
+   - Con `avisar` y sin aprobación de Bancos siguen el aviso `registra_y_paga` y la entrada `autorizar`.
+   - Pagar un reintegro «por pagar» se evalúa con la **fecha del pago**. Se pregunta a Bancos también cuando paga otra persona: no se le bloquea, sale el aviso `requiere_aprobacion_en_bancos`. Los avisos que devuelva Bancos se muestran.
+   - Textos: «Quien registró el anticipo no puede asignarlo a un retiro ni entregarlo: debe hacerlo otra persona» y «El custodio de este retiro registró el anticipo y no puede entregarlo: asígnelo a un retiro con otro custodio».
+
+3. **Finiquito con un reintegro por pagar: la persona queda fuera sola al calcular y las demás siguen.**
+   - Queda «sin recibo» con el código `finiquito_con_reintegro_por_pagar`, medido por relación, como quien tiene salarios pendientes. No hay exclusión a mano: permitiría retener finiquitos sin motivo.
+   - Aviso: «<nombre> quedó fuera de este finiquito: la empresa le debe un reintegro. Páguelo o páselo al finiquito y vuelva a calcular». Sin monto ni clase.
+   - A quien no ve embargos, el aviso le agrega siempre, sea cual sea la clase: «Si no lo encuentra en sus descuentos, pídalo a quien administra la planilla». Así no se revela un embargo.
+   - Salarios pendientes: «<nombre> quedó fuera de este finiquito porque tiene salarios o novedades sin aprobar: apruébelos y vuelva a calcular». «Por no tener nada que pagar» queda solo para quien de verdad no tiene. Si hay dos motivos, salen los dos.
+   - Si no queda nadie, 422 con el motivo y la salida de cada persona, nunca una lista vacía.
+   - Al aprobar se revisa de nuevo: «La empresa le debe un reintegro a <nombre>. Páguelo o páselo a este finiquito. Si no puede hoy, vuelva a calcular: esa persona quedará para otro finiquito. Anúlelo solo si se registró por error».
+   - **«Páselo a este finiquito» debe funcionar (precisa §37.17, 3).** Si la relación ya terminó, elegir «con la planilla» se acepta siempre, con solo `planilla.descuentos.reintegrar`. No se exige que Bancos pida aprobación, ni `pagar_reintegros`, ni forma de pago. El control es la aprobación del finiquito o de la complementaria. La pantalla ofrece «Devolverlo con el finiquito» sin esperar a que Bancos pida aprobación.
+   - Nunca se compensa con otra deuda ni se aprueba en cero. Después se le hace su propio finiquito con las mismas fechas. Mientras tanto sale en «Contingencia laboral».
+   - El reintegro de un descuento ya terminado solo avisa: «La empresa todavía le debe un reintegro a <nombre>: páguelo junto con el finiquito o cuanto antes».
+   - **Configurable:** nada; es dinero del trabajador.
+
+4. **Anticipo que no se recibió, o deuda que no correspondía, y que ya se descontó.** El campo de los abonos se llama «Motivo»; donde §37.23 dice «nota», las pantallas dicen «motivo».
+
+   | Dónde | Texto |
+   |---|---|
+   | Tarjeta, anticipo | «Ya se descontó en una planilla. Si la persona no recibió el dinero, no lo termine: devuélvale lo descontado en "Reintegros", deje de descontarle y consulte a su contador. Si lo recibió y se le perdona el resto, termínelo» |
+   | Tarjeta, deuda con el patrono | «Ya se descontó en una planilla. Si la persona no debía ese dinero, no la termine: devuélvale lo descontado en "Reintegros", deje de descontarle y consulte a su contador. Si la debía y se le perdona el resto, termínela» |
+   | Tarjeta, demás clases | «Ya se descontó en una planilla: termínelo para que deje de descontarse. Si no correspondía, primero devuelva lo descontado en "Reintegros" y después termínelo» |
+   | Error `descuento_con_aplicaciones` | Deja de decir «solo terminar»: usa el texto de la tarjeta, según la clase |
+   | Ayuda de «Terminar», anticipo y deuda; se agrega | «No lo use si la persona no recibió el dinero o si la deuda se registró por error: sería perdonarle algo que no debe, y después ya no podría devolverle lo descontado» |
+   | Ventana de «Anular» | «Solo se puede si ninguna planilla aprobada lo descontó», sin «si ya descontó, termínelo». «Se anula como si no se hubiera registrado» no sale cuando anular perdona el saldo |
+   | Remisión de §37.23 (8), anticipo; se agrega al final | «Cuando se lo haya devuelto, registre el dinero que no salió como abono, con el motivo "Efectivo no entregado": la deuda queda en cero» |
+   | Remisión en una deuda ya descontada en planilla | «Esta persona ya pagó parte de una deuda que se registró por error. Primero devuélvale lo que pagó y guarde su constancia. Deje de descontarle y consulte a su contador» |
+   | Anticipo pagado que se quiere corregir | «Un anticipo ya pagado no se corrige. Si se registró mal, anúlelo y registre el correcto. No lo termine: eso le perdona el saldo». Si salió de un retiro, el texto del punto 5 |
+   | Reintegro mayor que el máximo, en un descuento condonado; se agrega | «Si se condonó por error, anule primero la condonación» |
+
+   - El servidor da la remisión antes que `descuento_con_aplicaciones` cuando la causa es `registro_por_error`, en anticipos sin movimiento de Bancos y en deudas.
+   - En la deuda no se ofrece el abono: no hubo efectivo que dejara de entregarse, y un abono falsearía la caja. Ese caso lo resuelve el contador hasta PL-8g-R.
+   - **Orden que explica la ayuda.** Si la planilla todavía se puede anular: anularla, corregir el anticipo y volver a calcular. Si no: 1) reintegro de lo descontado; 2) abono por el total.
+     - El reintegro debe estar pagado o puesto en la planilla. Mientras está «por pagar» el saldo no sube y el abono por el total se rechaza.
+     - Al revés no funciona: un abono que deja el saldo en cero termina el descuento y ya no permite el reintegro.
+   - Mientras tanto, su línea se pone en Q0 en cada planilla; volver a calcular borra ese ajuste. Conviene resolverlo antes del finiquito. No se le pide a la persona que firme ese abono.
+   - **Por qué:** regla fija de §37.23 (2). Con Q400 condonados nacen Q19.32 de cuota laboral y Q50.68 patronal que no corresponden.
+   - **Configurable:** nada.
+
+5. **Anular un anticipo entregado con el efectivo de un retiro.** La ventana decide por `movimientoId`, no por la forma de pago.
+   - «Este anticipo se entregó con el efectivo de un retiro. Anularlo le perdona el saldo a la persona; no mueve el banco ni devuelve efectivo. Si no recibió el dinero, no lo anule ni lo termine: deposite ese efectivo aparte de lo que sobró del retiro y regístrelo en "Abonos", con el motivo "Efectivo no entregado". Si ya se le descontó algo, devuélvaselo antes».
+   - «Bancos anulará también su movimiento» sale solo si el anticipo tiene movimiento en Bancos.
+
+6. **Bancarización en el anticipo en efectivo.** Avisa igual que el recibo: al registrar y pagar, al pagar uno por pagar y al corregir «a otra persona». No bloquea.
+   - `umbral_bancarizacion` se siembra en este paso, si no está cargado, con el patrón de la migración 0039 de Planilla: Q30,000.00, a partir de ese monto, desde 2026-01-01. Fuente: «Decreto 20-2006, art. 20, reformado por el Decreto 4-2012, art. 27 (por cotejar con el DCA)». Sin la cifra el aviso no sale nunca, tampoco en recibos. Si no cabe en esta vuelta, la carga Soporte antes del primer cliente.
+   - La misma cifra está en `libro-de-compras.bancarizacion.umbral`: si la ley cambia, se cambian las dos.
+   - **Configurable:** la cifra, como parámetro legal por vigencia que actualiza Soporte.
+
+7. **Reporte «Anticipos por pagar».** «Más de N días» es estricto: con 3, se marca desde el cuarto día. Son días calendario desde el registro hasta la fecha final del reporte o hoy, la que sea anterior. Lleva el filtro «Solo los que llevan más de N días por pagar», apagado por omisión, igual en pantalla, impresión y Excel.
+   - **Configurable:** `planilla.anticipos.dias_por_pagar_para_avisar` (3).
+
+8. **Anular una planilla con un descuento que se cerró después.** El texto depende de la causa.
+   - Condonación: «Un descuento de esta planilla se condonó después, por eso no se puede anular. Si se condonó por error, anule primero la condonación, en el descuento de la persona; si otra planilla aprobada ya la tomó, anule antes esa planilla. Si de verdad se le perdonó, deje la condonación como está y consulte a su contador».
+   - Otra causa: «Un descuento de esta planilla se anuló después, por eso la planilla no se puede anular. Consulte a su contador».
+
+9. **Corrección «a otra persona» sin el enlace de la caja. Regla fija (partida doble).** Se asientan las dos partidas o ninguna. Si la de la otra persona no se puede asentar, la reversa del original tampoco: quedan pendientes y se reprocesan juntas.
+   - No se impide quitar el enlace: Contabilidad no debe depender de Planilla.
+   - Lo correcto, según el contador, es que la partida nueva acredite la misma caja que acreditó la original. Se hace ahora si no pide migración; si la pide, va en PL-8g-R.
+
+10. **Fecha y glosas.**
+    - El descuento guarda `fecha_de_anulacion`: la misma del evento, obligatoria si está anulado e inmutable. Se rellena desde la auditoría (`anular`) y, si falta, desde `actualizado_en`. El reporte la usa. `arquitecto-de-datos` puede ajustar la forma.
+    - Glosas de la reversa: «Anticipo de salario anulado: se anuló su movimiento en Bancos»; «Anticipo de salario registrado por error: el dinero no salió de la caja»; «Anticipo de salario registrado por error: el dinero lo recibió otra persona».
+    - El hecho de una condonación anulada conserva su fecha y anota «Condonación anulada el dd/mm/aaaa».
+
+11. **Rastro y reportes.**
+    - Con `avisar`, condonar, anular por error y anular una condonación dejan también la entrada `autorizar`.
+    - Salen en «Registrado y pagado por la misma persona» en sección aparte y sin sumar, porque ahí no salió dinero. Respetan la reserva de embargos y `planilla.montos.ver`.
+    - «Retiros abiertos» lleva dos columnas: «Repartido a recibos» y «Repartido a anticipos».
+    - La condonación anulada muestra fecha, motivo y quién la anuló, en hora de Guatemala.
+
+12. **Textos menores.**
+
+    | Dónde | Texto |
+    |---|---|
+    | Antes de anular un reintegro por pagar | «Este reintegro todavía no se paga. Anúlelo solo si se registró por error: si se le debe a la persona, páguelo» |
+    | Después | «Reintegro anulado. No se había pagado: no se movió dinero ni cambió el saldo» |
+    | Respuesta de «No salió»; se agrega | «Si el dinero no está, avise a su contador: en libros ya volvió a la caja». Antes de confirmar sigue «Si el dinero no está, no use esta respuesta» (precisa §37.27, 3) |
+    | Anular un retiro; se agrega | «Con anticipos entregados no se puede anular; los asignados se quitan primero» |
+    | `entrega_no_se_revierte`, que es el mismo código para recibos y anticipos | «La entrega del efectivo ya se marcó. En un recibo se deshace anulando el pago; en un anticipo no se puede quitar por ahora: deposite ese efectivo aparte y regístrelo en "Abonos"» |
+    | Ayuda del custodio, en los anticipos del retiro | «Si marcó por error la entrega de un anticipo, avise hoy mismo a quien administra. Ese efectivo se deposita aparte y se registra en "Abonos", con el motivo "Efectivo no entregado", antes de aprobar la próxima planilla. No le pida a la persona que firme» |
+    | Tarjeta, anticipo pagado por Bancos con una condonación vigente | «Tiene una condonación vigente: anúlela primero» |
+    | Tarjeta, anticipo sin Bancos con abonos y sin descuentos en planilla | «Anular» no se bloquea, porque todavía se le puede perdonar el resto. La remisión sale al elegir «Se registró por error» |
+    | Descripción de `planilla.anticipos.separacion_de_funciones` | «Qué pasa si quien registró un anticipo o una deuda también lo paga, lo asigna a un retiro, lo entrega, recibe su abono en efectivo, lo condona o lo anula por error; si quien registró un abono o una condonación también los anula; y si quien registró un reintegro también lo paga. bloquear: lo hace otra persona, y el tope de un retiro no cuenta los anticipos de quien lo abre ni los del custodio. avisar: se permite con aviso y rastro. Si Bancos aplica su aprobación al pago o al retiro, siempre se bloquea» |
+
+    - Se quita de pantalla la cita del art. 61 del Código de Trabajo (`descuento_sin_autorizacion`). En los comentarios que citan el art. 100 se usan los arts. 93 y 99 y el Convenio 95, art. 8, «por cotejar».
+    - Los demás menores de la vuelta se corrigen como los describe la revisión.
+
+13. **Dictamen de `seguridad` (PG-8): recibido el 2026-12-22 y aceptado.**
+    - **PG-8, opción a, confirmada.** `documento_repetido` nombra solo a las personas que el usuario puede ver y de las demás da la cantidad; no aplica a embargos. La revisión del cierre también da solo cantidades.
+    - **Funciones `security definer` nuevas: aceptadas.** Filtran por la empresa de la transacción, devuelven solo booleanos, cantidades o sumas, y `PUBLIC` no las puede ejecutar.
+    - **`contabilidad.hechos.resolver`: aceptado.** Solo resuelve `anticipo_anterior_al_inicio_por_revisar`, exige motivo de 10 a 300 letras y deja auditoría.
+    - **Entregas, reintegro por pagar y separación de funciones: aceptados,** salvo los dos hallazgos del punto 2, que se corrigen en esta vuelta. No halló nada alto ni medio en §37.25 (3, 6 y 7) ni en §37.27 (1, 3 y 4).
+    - **Riesgo residual aceptado:** al comparar cantidades, alguien puede deducir que existe un documento o un reintegro reservado, sin saber de quién es ni de cuánto.
+    - Quedan cumplidos §37.23 (15), §37.25 (1) y §37.27 (2). Se quitan las notas que lo dan por pendiente: la fila PL-8g de §16; los pendientes de §37.21, §37.24, §37.26 y §37.28; y los resúmenes y las listas «Para unir» de §37.23, §37.25 y §37.27.
+    - Si esta corrección agrega o cambia funciones `security definer` o permisos, la revisión de la vuelta debe mirarlos.
+
+14. **Lo que pasa a otras filas (no entra en esta vuelta).**
+
+    | Fila | Qué |
+    |---|---|
+    | PL-8g-R, antes del primer cliente | **Anular por error con neto cero** un anticipo o una deuda (lo descontado más los abonos menos los reintegros pagados es cero), incluido el anticipo de un retiro. Sale de la parte B; conserva líneas y reintegros, sin condonación ni novedad |
+    | PL-8g-R | **Efectivo de un retiro entregado a otra persona, el que no aparece y el retiro ya liquidado.** Quien no lo recibió no debe nada; a quien lo recibió se le cobra solo con su firma; el faltante es de la empresa |
+    | PL-8g-R | **Papel imprimible de la entrega:** nombre, DPI si tiene, monto, fecha, plan de descuento, quién entregó y firma o huella; testigo según `planilla.anticipos.testigo_en_constancia` |
+    | PL-8g-R | El motivo «Efectivo no entregado» llega al Diario, y la constancia del finiquito no imprime como deuda un anticipo no recibido |
+    | PL-8g-R | Menores: bloqueo de filas al contar reintegros al aprobar; `pg_temp` en el `search_path`; aviso `cuota_del_igss_recortada` viejo tras otro ajuste; vale del período que pide una petición que no le toca; aviso del reintegro de un descuento terminado antes de aprobar y sin recontratados que no corresponden; descuento `vigente` en 0 tras anular un reintegro; ofrecer «con la planilla» sin `pagar_reintegros` a quien sigue trabajando |
+    | PL-8g-D | Aviso «anterior al inicio de su contabilidad» en una corrección en cadena (límite de §37.26) |
+    | PL-8g | Prueba de punta a punta de `pruebas-qa`, con y sin Bancos: cierra la fila, no frena la unión |
+    | Después del primer cliente | Rendimiento de las listas (retiros, anticipos del retiro y personas en la ficha); suma mensual por persona para la bancarización |
+
+#### Pruebas obligatorias
+
+- **Tope (1):** con `por_pagar`, anticipos propios, del custodio y de otra persona, con aprobación de Bancos, con `bloquear` y con `avisar`; anticipos ya asignados; y quien ve una sola localidad abre un retiro que sí cabe.
+- **Separación (2):**
+  - con aprobaciones encendidas y `avisar`, quien registró recibe 422 al asignar y al entregar, y otra persona sí puede;
+  - con `bloquear`, se rechaza al asignar y al entregar; con `avisar` y sin aprobaciones, salen el aviso `registra_y_paga` y la entrada `autorizar` en las dos;
+  - no se asigna al retiro de un custodio que lo registró, y quitarlo sí se puede;
+  - auditoría de asignar, quitar y entregar;
+  - un reintegro registrado ayer y pagado hoy, con otro pago de hoy a la misma persona que juntos pasen el umbral, da `reintegro_requiere_aprobacion_en_bancos`.
+- **Finiquito (3):**
+  - dos personas que terminan el mismo día, una con reintegro por pagar: la otra se aprueba;
+  - una sola persona: 422 con su motivo;
+  - un reintegro registrado después de calcular: no se aprueba y al recalcular queda fuera;
+  - con `por_bancos`, sin aprobación y sin `pagar_reintegros`: anular el por pagar, registrarlo con la planilla y recalcular; sale una sola vez en su recibo;
+  - aviso `reintegro_por_pagar_de_un_descuento_terminado` al aprobar;
+  - ningún texto revela un embargo.
+- **Remisión (4):** con abono y con descuento en planilla, en anticipo y en deuda. Cadena de Q500 con Q100 descontados: reintegro de Q100 y abono de Q500 dejan saldo cero, terminado por abono, sin condonación ni novedad afecta. Al revés se rechaza el reintegro.
+- **Ventana de anular (5):** transferencia, cheque, efectivo sin banco y efectivo de un retiro.
+- **Bancarización (6):** en el umbral avisa y un centavo menos no, en las tres puertas y al entregar desde un retiro.
+- **Reporte (7):** día 3 sin marca y día 4 con marca, el filtro y otra cifra configurada.
+- **Condonación (8):** anular la condonación y después la planilla; los dos textos.
+- **Enlace (9):** sin él, los dos hechos quedan pendientes y la caja no se mueve; al enlazar y reprocesar quedan las dos partidas. Con el original con partida y con el que viene de la apertura.
+- **Excepción de §37.27 (3):** un original pagado con el efectivo de un retiro no entra.
+- **Fecha y reportes (10 y 11):** una anulación de julio sigue en julio después de trasladar a la persona; las tres glosas; la sección de anulados por error de «Descuentos condonados»; la sección nueva de «la misma persona»; «Retiros abiertos» con recibos y anticipos.
+- **Aislamiento entre empresas:** `finiquito_tomo_la_relacion_del_descuento`, `repartido_del_retiro`, `contar_documentos_repetidos`, `reintegros_por_pagar_en_el_finiquito` y `reintegros_por_pagar_al`.
+- La aserción de `planilla-pl8g-reintegros-por-pagar.api.prueba.ts` comprueba un solo código, no uno de dos.
+
+#### Para unir
+
+- Los puntos 1 a 12 con sus pruebas, los demás menores de la vuelta, el punto 13 anotado y las filas del punto 14 actualizadas.
+- Al traer la base, en `procesador-de-evento.ts` se conservan tres cosas: cancelar antes de generar en el mismo punto de guardado; lo que espera a su origen queda con error, nunca «sin partida»; y la partida accesoria de la apertura no cuenta como alta del anticipo. Se corren las pruebas de hechos de Contabilidad.
+- La bitácora de `docs/PLAN.md` suma la tercera revisión (§37.27 y §37.28) y esta.
+- No entran la parte B ni la subida del archivo de la constancia. El cotejo de citas no frena la unión; hasta entonces ningún texto de pantalla de este paso cita artículos.
+
+#### Cambios en la tabla de pasos (§16)
+
+- **PL-8g:** «2026-12-22: servidor y pantallas programados con §37.23 y corregidos con §37.25, §37.27 y §37.29. Dictamen de `seguridad` recibido (§37.29, 13). Falta la prueba de punta a punta de `pruebas-qa`, con y sin Bancos. La parte A es obligatoria antes de que una empresa real use Planilla».
+- **PL-8g-R:** se agrega lo del punto 14 y, en «Quién», `contador-guatemala` y `abogado-laboral-guatemala`.
+- **PL-8g-D:** se agrega el aviso «anterior al inicio de su contabilidad» en una corrección en cadena.
+
+#### Configuración
+
+Sin variables nuevas y sin cambios de predeterminados. Siguen `planilla.retiros.tope` (`por_pagar`), `planilla.anticipos.separacion_de_funciones` (`avisar`), `planilla.anticipos.dias_por_pagar_para_avisar` (3), `planilla.descuentos.forma_de_reintegro` (`en_planilla`), las aprobaciones de Bancos que tenga cada empresa y `umbral_bancarizacion` (parámetro legal por vigencia que actualiza Soporte). Lo demás queda fijo porque es dinero del trabajador, control de dinero, partida doble o reserva de datos. Nada depende del rubro ni del régimen fiscal.
+
+_No se escala al dueño: se aplican decisiones ya tomadas y los dictámenes, que coinciden en lo de fondo. Lo que se precisa lo había decidido el representante, y no hay clientes ni registros cerrados que cambien._
+
+### 37.30 PL-8g: cómo quedó programado §37.29 (2026-12-22)
+
+- **Tope y entregas (1, 2).** `separacion-de-entregas.ts` decide quién asigna y entrega. Con la separación bloqueando, el tope del retiro no cuenta los anticipos que registró quien lo abre ni el custodio.
+- **Finiquito (3).** `planilla.debe_reintegro_en_la_relacion` deja fuera al calcular a quien se le debe un reintegro; al aprobar se revisa antes que el cambio de descuentos, para que el mensaje diga qué hacer.
+- **Anulación (9, 10).** Columnas `fecha_de_anulacion` y `anulado_por` (migraciones 0091 a 0093 de Planilla), con el disparador `proteger_fecha_de_anulacion`. En Contabilidad, la reversa del original espera a que la partida del correcto pueda hacerse (`requiereAntes`).
+- **Condonación (8).** `planilla.causa_de_lo_cerrado_despues_de` elige el texto del rechazo al anular una planilla. La función anterior `hay_descuentos_cerrados_despues_de` queda sin uso.
+- **Funciones `security definer` nuevas** (para la revisión): las dos anteriores. No hay permisos nuevos.
+
+### 37.31 PL-8g: quinta revisión
+
+**Respuesta del representante del usuario (2026-12-22)**
+
+_Decidida con el criterio del dueño; él puede revisarla y cambiarla. Aplica §37.18 (1), §37.19 (8), §37.23 (3) y §37.29. Precisa §37.25 (5) y §37.29 (3 y 12), que eran del representante. Se decidió leyendo el código y el diseño, sin ejecutar nada._
+
+#### Resumen de los dictámenes
+
+- **`contador-guatemala`: correcto con ajustes.** Solo el hallazgo 4 es de su materia.
+  - «Las dos partidas o ninguna» es correcto. Dio los saldos que deben comprobar las dos pruebas que faltan (punto 2).
+  - Encontró un caso que hoy deja los libros mal y no avisa: corregir un anticipo anterior al inicio de la contabilidad antes del primer reproceso (punto 3).
+- **`abogado-laboral-guatemala`: correcto con ajustes.** Solo el hallazgo 3 es de su materia.
+  - Los cuatro resultados que piden las pruebas son correctos en lo laboral.
+  - «Páselo a este finiquito» no funciona si la persona ya fue recontratada (punto 4).
+  - Para pasarlo hay que anular el reintegro por pagar y registrarlo de nuevo, y los textos de hoy lo desaconsejan (punto 5).
+- **Hallazgos 1, 2, 5, 6 y 7:** fuera de la materia de los dos. Son pruebas de reglas ya decididas.
+
+Los dictámenes cumplen las confirmaciones que pedía el diseño. A lo pendiente de cotejar con el texto oficial se suman el Código de Trabajo (arts. 12, 93, 99 y 264), el Convenio 95 de la OIT (art. 12.2), el Código de Comercio (art. 368) y el Código Tributario (art. 94, numeral 4). El cotejo no frena la unión y ningún texto de pantalla cita artículos.
+
+#### Preguntas y respuesta
+
+| Pregunta | Respuesta | Predeterminado y configuración |
+|---|---|---|
+| ¿Las pruebas que faltan van antes de unir? | Sí, todas (puntos 1 y 2) | — |
+| ¿Qué código sale al anular, como perdón, una deuda ya descontada que además tiene un reintegro por pagar? | `descuento_con_aplicaciones` (punto 1) | Fijo |
+| ¿El caso que encontró el contador entra ahora o en PL-8g-D? | Ahora, con la corrección que él recomienda (punto 3) | Fijo: partida doble. Cada empresa configura solo sus cuentas, con los enlaces |
+| ¿Los dos ajustes del abogado entran ahora o en PL-8g-R? | Ahora (puntos 4 y 5) | Fijo: dinero del trabajador |
+| ¿Hace falta un paso directo para pasar el reintegro al finiquito? | Sí, en PL-8g-R (punto 6) | — |
+
+#### Decisiones
+
+1. **Pruebas que faltan: todas en esta vuelta. Ninguna pasa a otra fila.**
+
+   | Hallazgo | Qué comprueba la prueba |
+   |---|---|
+   | 1. Asignar y entregar un anticipo | Con las aprobaciones de Bancos encendidas y la separación en `avisar`: quien registró el anticipo recibe 422 al asignarlo y al entregarlo, y otra persona puede hacer las dos cosas. Además, prueba unitaria de `entregasBloqueadas` y `registroYPaga` |
+   | 2. Pagar un reintegro | Con la separación en `avisar`, para que el rechazo venga de Bancos. Quien lo registró ayer lo paga hoy y, sumado a otro pago de hoy a la misma persona, pasa el umbral: `reintegro_requiere_aprobacion_en_bancos`. Si lo paga otra persona, se paga y sale el aviso `requiere_aprobacion_en_bancos`. Además, prueba unitaria de `PagarReintegro`: a Bancos le llega la fecha del pago, no la del registro |
+   | 3. Finiquito con un reintegro por pagar | a) Dos personas que terminan el mismo día, una con reintegro por pagar: la otra se aprueba. b) Con `por_bancos`, sin aprobación de Bancos y sin `pagar_reintegros`: se anula el por pagar, se registra con el finiquito y se recalcula; sale una sola vez en su recibo. c) Al aprobar sale el aviso `reintegro_por_pagar_de_un_descuento_terminado`. d) Al recalcular después de un reintegro registrado tarde, la persona queda fuera. Se agrega el caso b) con una persona recontratada (punto 4) |
+   | 4. Las dos partidas o ninguna | Los dos casos del punto 2 |
+   | 5. Tope del retiro | Con anticipos ya asignados a otro retiro; y quien ve una sola localidad abre un retiro que sí cabe |
+   | 6. Aislamiento entre empresas | `repartido_del_retiro`, `finiquito_tomo_la_relacion_del_descuento`, `reintegros_por_pagar_en_el_finiquito` y `causa_de_lo_cerrado_despues_de` se llaman con un retiro, un finiquito y una planilla que sí tienen datos: dan su valor en la empresa dueña y vacío en la ajena |
+   | 7. Un solo código | `descuento_con_aplicaciones` |
+
+   - **Por qué:** §37.29 ya las exige para unir, y cubren controles de dinero o dinero del trabajador (§37.19, 8).
+   - **Por qué ese código:** lo que una planilla ya descontó no se anula nunca. Responder primero «páguelo» haría creer que después sí se podrá.
+
+2. **Las dos partidas o ninguna: lo que deben comprobar las pruebas.** Ejemplo del contador: Q500 registrados a A que en realidad recibió B, corregidos el 15 de julio.
+
+   | Caso | Sin el enlace de la caja | Al enlazar y reprocesar | Saldos finales |
+   |---|---|---|---|
+   | Original con partida (entrega del 2 de julio) y el enlace quitado después | Los dos hechos quedan pendientes. Solo sigue la partida original: A debe Q500 y la caja tiene −Q500 | B: Debe por cobrar (B) / Haber caja, 2 de julio. A: Debe caja / Haber por cobrar (A), 15 de julio | A en Q0, B en Q500, caja en −Q500 |
+   | Original que recogió la apertura (entrega de mayo, inicio el 1 de junio) | Los dos hechos quedan pendientes, sin partida nueva | Las mismas dos partidas, ambas del 15 de julio | A en Q0 contando la apertura, B en Q500, caja sin cambio |
+
+   - En el primer caso la caja se vuelve a enlazar a **otra cuenta**: las dos partidas usan la caja del original y la cuenta nueva queda en cero.
+   - Nunca queda asentada una sola de las dos, y ninguna toca cuentas de resultados.
+
+3. **Corregir un anticipo anterior al inicio antes del primer reproceso. Regla fija; se corrige antes de unir.**
+   - **Hoy:** la partida de B se asienta y la anulación de A queda «sin partida», un estado definitivo que no avisa. A sigue debiendo en libros y la caja queda Q500 por debajo. Con «No salió» tampoco nace el pendiente del contador. La causa está en `salida-de-la-apertura.ts`: reconoce el alta que ya quedó `anterior_al_inicio`, pero no la que todavía no tiene hecho.
+   - **Regla:** el resultado es el mismo que si se hubiera reprocesado antes de corregir. El alta sin hecho se evalúa con la regla del reproceso (`planDesdeElInicio`); si ahí quedaría `anterior_al_inicio`, cuenta como recogida por la apertura.
+     - A otra persona: las dos partidas se asientan en el acto.
+     - No salió: queda `anticipo_anterior_al_inicio_por_revisar`.
+   - El alta con fecha anterior al inicio pero registrada después de armar la apertura sí lleva partida: sigue como hoy.
+   - Si el alta está con error o no se puede evaluar, la anulación espera con error visible (`alta_por_contabilizar`). Nunca queda «sin partida» en silencio.
+   - No se usa el mínimo que aceptaba el contador (dejar pendiente la anulación de A), porque mientras tanto quedaría asentada una sola de las dos partidas.
+   - Esta salida la usan solo los anticipos de Planilla: no cambia los hechos de otros módulos.
+   - **Prueba:** iniciar la contabilidad, corregir sin reprocesar y comprobar los saldos del segundo renglón de la tabla; reprocesar y comprobar que no cambian ni se repiten partidas. Lo mismo con «No salió».
+   - **Por qué ahora y no en PL-8g-D:** el error no se ve, es definitivo e incumple §37.25 (5) y §37.29 (9).
+
+4. **«Páselo a este finiquito» con la persona ya recontratada. Regla fija.**
+   - **Hoy:** el finiquito anterior la deja fuera y le ofrece pasar el reintegro, pero la pantalla no muestra esa opción y el servidor la rechaza si Bancos no pide aprobación. Los dos miran si la persona tiene otra relación abierta, no la relación que se liquida.
+   - **Regla:** «con la planilla» se acepta siempre, y la pantalla ofrece «Devolverlo con el finiquito», en dos casos: la persona no tiene relación abierta, como hoy; o el descuento entra (`entra_al_finiquito`) en una relación terminada que aún no tiene finiquito aprobado.
+   - El reintegro sale en el finiquito de esa relación, no en la ordinaria de la nueva. `ubicar_novedades_de_descuentos` ya lo hace así cuando el descuento empezó antes de la relación nueva.
+   - Una sola condición en el servidor decide qué se acepta y qué opción recibe la pantalla.
+   - Con `planilla.finiquito.habilitado` apagado, la persona recontratada sigue la regla de quien trabaja (§37.18, 1).
+   - **Límite aceptado:** si un anticipo entregado en la relación anterior empieza a cobrarse en la nueva, su reintegro sale en la próxima ordinaria. La persona lo recibe igual, una sola vez.
+   - Si hace falta una función `security definer` nueva, lleva su prueba de aislamiento con datos reales y la mira la revisión de la vuelta (§37.29, 13).
+   - **Prueba:** el recorrido del caso b) con la persona recontratada. El reintegro sale una sola vez y completo en el finiquito de la relación anterior, y no en la ordinaria nueva.
+   - **Por qué:** recontratar es frecuente en el trabajo de temporada, y §37.29 (3) ya había decidido que esa salida debe funcionar.
+
+5. **Textos: explican el camino completo.** Reemplazan los de §37.29 (3 y 12) cuando el punto 4 permite pasar el reintegro al finiquito; en los demás casos no cambian.
+
+   | Dónde | Texto |
+   |---|---|
+   | Antes de anular el reintegro por pagar | «Este reintegro todavía no se paga. Si se le debe a la persona, páguelo; o, para devolverlo con el finiquito, anúlelo y regístrelo enseguida con "Devolverlo con el finiquito". Si solo lo anula, la persona se queda sin ese dinero. Anúlelo sin registrarlo de nuevo solo si fue un error» |
+   | Después de anularlo | «Reintegro anulado. No se había pagado: no se movió dinero ni cambió el saldo. Si se le debe a la persona, regístrelo ahora con "Devolverlo con el finiquito"» |
+   | Al calcular, por cada persona que quedó fuera | «<nombre> quedó fuera de este finiquito: la empresa le debe un reintegro. Páguelo y vuelva a calcular; o, para pagarlo en este finiquito, anúlelo, regístrelo enseguida con "Devolverlo con el finiquito" y vuelva a calcular» |
+   | Al aprobar | «La empresa le debe un reintegro a <nombre>. Páguelo, o páselo a este finiquito: anúlelo y regístrelo enseguida con "Devolverlo con el finiquito". Después vuelva a calcular. Si hoy no puede, vuelva a calcular igual: esa persona quedará para otro finiquito» |
+
+   - Sigue la frase para quien no ve embargos. Ningún texto dice el monto ni la clase del descuento.
+   - **Menor, encontrado al leer el código:** con la relación terminada y `en_planilla` (el predeterminado), la ventana y el resumen dicen «con la siguiente planilla». Deben decir que va en el finiquito o en una complementaria, igual que cuando se paga por Bancos.
+   - **Por qué:** si alguien lo anula y olvida registrarlo, el finiquito sale sin ese dinero, y la auditoría muestra una deuda reconocida y luego anulada.
+
+6. **Paso directo «Pasarlo al finiquito»: a PL-8g-R, antes del primer cliente.** Una sola acción anula el reintegro por pagar y lo registra con el finiquito en la misma operación, con motivo, auditoría y solo el permiso `planilla.descuentos.reintegrar`. Así nadie lo anula y olvida registrarlo. Lo propone el representante a partir de §37.23 (3); ningún dictamen lo pide. Mientras tanto bastan los textos del punto 5.
+
+#### Para unir
+
+- Los puntos 1, 2, 3 y 5 con sus pruebas. Como cambia `salida-de-la-apertura.ts`, se corren también las pruebas de hechos de Contabilidad.
+- El punto 4 entra en esta vuelta. No frena la unión, porque el reintegro todavía se puede pagar por Bancos (dictamen del abogado): si resulta más grande de lo previsto, pasa con su prueba a PL-8g-R, antes del primer cliente.
+- La prueba de punta a punta de `pruebas-qa`, con y sin Bancos, sigue cerrando la fila y no frena la unión.
+- La bitácora de `docs/PLAN.md` suma esta revisión.
+
+#### Cambios en la tabla de pasos (§16)
+
+- **PL-8g:** donde dice «corregidos con §37.25, §37.27 y §37.29», se agrega §37.31.
+- **PL-8g-R:** se agrega el paso directo «Pasarlo al finiquito» (punto 6).
+- **PL-8g-D:** sin cambios; el caso del punto 3 se corrige en PL-8g.
+
+#### Configuración
+
+Sin variables nuevas y sin cambios de predeterminados. Siguen `planilla.descuentos.forma_de_reintegro` (`en_planilla`), `planilla.anticipos.separacion_de_funciones` (`avisar`), `planilla.retiros.tope` (`por_pagar`), `planilla.finiquito.habilitado`, las aprobaciones de Bancos y los enlaces de cuentas de cada empresa.
+
+Lo decidido queda fijo porque es partida doble, dinero del trabajador o control de dinero: una opción solo permitiría descuadrar los libros o dejar a la persona sin su dinero. Nada depende del rubro ni del régimen fiscal.
+
+_No se escala al dueño: se aplican decisiones ya tomadas y la recomendación de los dos especialistas, que no se contradicen. No hay clientes ni registros cerrados que cambien._
+
+### 37.32 PL-8g: cómo quedó programado §37.31 (2026-12-23)
+
+- **Pruebas (1, 2).** Las de la tabla y las dos tablas de saldos: `planilla-pl8g-las-dos-partidas`,
+  `planilla-pl8g-reintegro-con-aprobacion`, `planilla-pl8g-finiquito-con-reintegro` y las nuevas de
+  `planilla-pl8g-tope-y-separacion`.
+- **Alta sin hecho (3).** `salida-de-la-apertura.ts` la evalúa con la regla del reproceso; con error o sin poder
+  evaluarse, la anulación espera con `alta_por_contabilizar`.
+- **Recontratada (4).** `planilla.descuentos_que_se_devuelven_con_el_finiquito` (migración 0094 de Planilla) es la única
+  condición: la usan el servidor al aceptar y la pantalla al ofrecer. Es una función `security definer` nueva, con prueba
+  de aislamiento; la mira la revisión de la vuelta (§37.29, 13).
+- **Corregido además:** la novedad de un reintegro o de una condonación se ubicaba antes de guardar su documento, así que
+  a la persona recontratada le quedaba con la fecha de hoy, para la relación nueva. Ahora se ubica después
+  (`NovedadesDeDescuentos.ubicar`); sin esto no se cumplía lo que dice el punto 4.
+- **Textos (5)** y el menor de «en el finiquito o en una complementaria», en el cliente y en el servidor.
+- El punto 4 entró en esta vuelta. El paso directo «Pasarlo al finiquito» (6) queda en PL-8g-R.
 
 ## 38. PL-8dc programado en parte (cliente, 2026-12-21)
 

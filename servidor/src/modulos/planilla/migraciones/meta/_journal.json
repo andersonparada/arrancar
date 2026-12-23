@@ -589,6 +589,83 @@
       "when": 1797941555901,
       "tag": "0083_pl_8d_periodos_de_los_danos",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1797963489594,
+      "tag": "0084_pl_8g_entregas_y_anulaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1797963515938,
+      "tag": "0085_pl_8g_funciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1797965148953,
+      "tag": "0086_pl_8g_entrega_obligatoria",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797966900428,
+      "tag": "0087_pl_8g_permiso_de_pagar_reintegros",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1797968227752,
+      "tag": "0088_pl_8g_constancias_voluntarias",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1797974809893,
+      "tag": "0089_pl_8g_carga_inicial_y_sindicales",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1797985969196,
+      "tag": "0090_pl_8g_reintegros_por_pagar",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1797999109109,
+      "tag": "0091_pl_8g_fecha_de_anulacion",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1797999111316,
+      "tag": "0092_pl_8g_cuarta_revision",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1797999113561,
+      "tag": "0093_pl_8g_fecha_de_anulacion_obligatoria",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1798014323084,
+      "tag": "0094_pl_8g_devolver_con_el_finiquito",
+      "breakpoints": true
     }
   ]
 }

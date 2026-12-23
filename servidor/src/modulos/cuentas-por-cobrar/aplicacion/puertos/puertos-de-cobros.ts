@@ -227,8 +227,6 @@ export interface ConsultasDeCobros {
   directosDelRango(rango: { desde: string; hasta: string }): Promise<CobroDirectoDelRango[]>;
   /** Por cobro: quién vendió y la clase de las ventas que abonó. Los cobros sin ventas no aparecen. */
   origenDeVentaDe(cobroIds: readonly string[]): Promise<Map<string, OrigenDeVentaDelCobro>>;
-  /** Anticipos de servicio vigentes con saldo a favor y fecha pactada anterior a `hoy` (§24.10-F3). */
-  anticiposDeServicioVencidos(hoy: string): Promise<FilaDeCobro[]>;
 }
 
 /** Las clases de las formas de venta activas de la empresa: de ellas sale la clase que se propone para un anticipo. */

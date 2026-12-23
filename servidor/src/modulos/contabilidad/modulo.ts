@@ -88,6 +88,10 @@ export const moduloContabilidad: DefinicionModulo = {
         'Reprocesar los hechos que no se pudieron contabilizar y regenerar las partidas automáticas de un mes',
     },
     {
+      clave: 'contabilidad.hechos.resolver',
+      descripcion: 'Marcar resuelto, con motivo, un hecho pendiente que el contador atendió a mano',
+    },
+    {
       clave: 'contabilidad.periodos.ver',
       descripcion: 'Ver los períodos contables (abiertos, cerrados y definitivos)',
     },

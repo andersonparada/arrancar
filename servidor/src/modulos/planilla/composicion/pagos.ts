@@ -22,6 +22,14 @@ import { AnularRetiro } from '../aplicacion/casos-uso/retiros/anular-retiro.js';
 import { LiquidarRetiro } from '../aplicacion/casos-uso/retiros/liquidar-retiro.js';
 import { MarcarEntregado } from '../aplicacion/casos-uso/retiros/marcar-entregado.js';
 import { RepartirRetiro } from '../aplicacion/casos-uso/retiros/repartir-retiro.js';
+import { AsignarAnticipoARetiro } from '../aplicacion/casos-uso/entregas/asignar-anticipo-a-retiro.js';
+import { EntregarAnticipoDeRetiro } from '../aplicacion/casos-uso/entregas/entregar-anticipo-de-retiro.js';
+import { ListarAnticiposDelRetiro } from '../aplicacion/casos-uso/entregas/listar-anticipos-del-retiro.js';
+import { QuitarAnticipoDelRetiro } from '../aplicacion/casos-uso/entregas/quitar-anticipo-del-retiro.js';
+import { AnticiposDeRetiroControlador, rutasDeAnticiposDeRetiro } from '../http/anticipos-de-retiro.js';
+import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/repositorio-de-descuentos.drizzle.js';
+import { RepositorioDeEntregasDrizzle } from '../infraestructura/persistencia/repositorio-de-entregas.drizzle.js';
+import { PoliticasDeAnticiposEnConfiguracion } from '../infraestructura/politicas-de-anticipos-en-configuracion.js';
 import { PagosControlador } from '../http/pagos.controlador.js';
 import { rutasDePagos } from '../http/pagos.rutas.js';
 import { RetirosControlador } from '../http/retiros.controlador.js';
@@ -54,7 +62,11 @@ export function rutasDePagosComponidas(): FastifyPluginAsyncZod {
   mediador.escuchar('planilla', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
     atender.ejecutar(operador, aviso),
   );
-  return rutasDePagos(controladorDePagos(dependencias), controladorDeRetiros(dependencias));
+  const anticipos = controladorDeAnticiposDeRetiro(dependencias);
+  return async (app, opciones) => {
+    await rutasDePagos(controladorDePagos(dependencias), controladorDeRetiros(dependencias))(app, opciones);
+    await rutasDeAnticiposDeRetiro(anticipos)(app, opciones);
+  };
 }
 
 function dependenciasDePagos(): DependenciasDePagos {
@@ -96,9 +108,25 @@ function controladorDeRetiros(dependencias: DependenciasDePagos) {
   return new RetirosControlador({
     listar: new ListarRetiros(dependencias),
     obtener: new ObtenerRetiro(dependencias),
-    abrir: new AbrirRetiro(dependencias),
+    abrir: new AbrirRetiro({ ...dependencias, politicasDeAnticipos: new PoliticasDeAnticiposEnConfiguracion() }),
     repartir: new RepartirRetiro(dependencias),
     liquidar: new LiquidarRetiro(dependencias),
     anular: new AnularRetiro(dependencias),
+  });
+}
+
+function controladorDeAnticiposDeRetiro(dependencias: DependenciasDePagos) {
+  const completas = {
+    ...dependencias,
+    entregas: new RepositorioDeEntregasDrizzle(),
+    descuentos: new RepositorioDeDescuentosDrizzle(),
+    consultasDeDescuentos: new ConsultasDeDescuentosDrizzle(),
+    politicasDeAnticipos: new PoliticasDeAnticiposEnConfiguracion(),
+  };
+  return new AnticiposDeRetiroControlador({
+    listar: new ListarAnticiposDelRetiro(completas),
+    asignar: new AsignarAnticipoARetiro(completas),
+    quitar: new QuitarAnticipoDelRetiro(completas),
+    entregar: new EntregarAnticipoDeRetiro(completas),
   });
 }

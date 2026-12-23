@@ -62,9 +62,13 @@ export class EscenarioDeSaldos {
       publicadorEventos: this.publicador,
       auditoria: this.auditoria,
       reloj: new RelojFijo(HOY_DE_SALDOS),
+      liberaciones: { ultima: async () => this.saldoLibreDesde },
       tope: { topeDeDiferenciaMenorCentavos: async () => 100 },
     };
   }
+
+  /** El último día en que se quitó una aplicación o se anuló una devolución de los orígenes. */
+  saldoLibreDesde: string | null = null;
 
   deDevolver() {
     return {

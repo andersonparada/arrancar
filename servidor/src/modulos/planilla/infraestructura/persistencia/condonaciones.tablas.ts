@@ -1,9 +1,10 @@
-import { boolean, date, numeric, text, uuid } from 'drizzle-orm/pg-core';
+import { boolean, date, numeric, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
+import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
-import type { OrigenDeCondonacion, TratamientoDeCondonacion } from '../../dominio/condonacion.js';
+import type { EstadoDeCondonacion, OrigenDeCondonacion, TratamientoDeCondonacion } from '../../dominio/condonacion.js';
 import { ALCANCE_DE_GRUPOS } from './alcance-de-grupos.js';
 import { indicesDeCondonacion, llavesDeCondonacion, reglasDeCondonacion } from './condonaciones.restricciones.js';
 import { esquemaPlanilla } from './esquema-planilla.tablas.js';
@@ -30,6 +31,12 @@ export const condonaciones = esquemaPlanilla.table(
     motivo: text().notNull(),
     tratamiento: text().$type<TratamientoDeCondonacion>().notNull(),
     novedadId: uuid(),
+    estado: text().$type<EstadoDeCondonacion>().notNull().default('vigente'),
+    fechaDeAnulacion: date({ mode: 'string' }),
+    motivoDeAnulacion: text(),
+    /** Quién y cuándo anuló: los escribe el disparador `proteger_condonacion`, no la aplicación (§37.20). */
+    anuladaPor: uuid().references(() => usuarios.id),
+    anuladaEn: timestamp({ withTimezone: true }),
     ...marcasDeTiempo,
     ...autoria,
   },

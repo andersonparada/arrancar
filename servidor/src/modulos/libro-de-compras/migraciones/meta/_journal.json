@@ -330,6 +330,13 @@
       "when": 1797990914597,
       "tag": "0046_ct_ori_d_indice_de_activo_fijo",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798011362358,
+      "tag": "0047_aud1_configuracion_permanente",
+      "breakpoints": true
     }
   ]
 }

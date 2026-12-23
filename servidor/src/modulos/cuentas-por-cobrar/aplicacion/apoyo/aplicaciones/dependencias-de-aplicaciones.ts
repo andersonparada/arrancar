@@ -8,6 +8,7 @@ import type {
   RepositorioDeAplicaciones,
   SaldosAlCorte,
 } from '../../puertos/puertos-de-aplicaciones.js';
+import type { LiberacionesDeSaldo } from '../../puertos/puertos-de-devoluciones.js';
 import type { MovimientosDeDocumentos, RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
@@ -22,6 +23,7 @@ export interface DependenciasDeAplicar {
   consultas: ConsultasDeDocumentos;
   aplicaciones: RepositorioDeAplicaciones;
   libro: LibroDeVentasProcesado;
+  liberaciones: LiberacionesDeSaldo;
   reloj: Reloj;
   cargaInicial: CargaInicial;
 }

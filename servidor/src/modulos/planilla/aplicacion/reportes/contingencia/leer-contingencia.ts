@@ -7,6 +7,8 @@ import { cuotasDeLaEmpresaNoInscrita, cuotasDeQuienNoTieneIgss } from './cuotas-
 import { filaConNaturaleza, filaDeHallazgo } from './filas-de-contingencia.js';
 import { hallazgosDeLasPersonas } from './avisos-de-personas.js';
 import type { Hallazgo, PoliticaDeContingencia } from './hechos-de-contingencia.js';
+import { TEXTOS_DE_CONTINGENCIA } from './textos-de-contingencia.js';
+import type { AvisoDeContingencia } from '../../../dominio/contingencia-laboral.js';
 
 /** Las filas de SQL con la cuota que les toca (quien no tiene IGSS, o la empresa sin inscribir) y su naturaleza. */
 function filasDeLaPlanilla(
@@ -44,6 +46,19 @@ async function hallazgosDelCorte(
   return [...deLasPersonas, ...hallazgosDeRetiros(retiros, politica.diasParaAvisoDeRetiro)];
 }
 
+/** Lo que los descuentos le quedaron debiendo (o por tomar) a quien ya se fue, con su naturaleza. */
+async function filasDeDescuentos(
+  fuentes: FuentesDeReporte,
+  filtro: FiltroDeLectura,
+  { naturalezas }: PoliticaDeContingencia,
+): Promise<FilaDeReporte[]> {
+  const filas = await fuentes.consultas.deudasDeDescuentosDeQuienSeFue(filtro);
+  return filas.map((fila) => {
+    const detalle = TEXTOS_DE_CONTINGENCIA[String(fila['aviso']) as AvisoDeContingencia];
+    return filaConNaturaleza({ ...fila, detalle }, { naturalezas });
+  });
+}
+
 /**
  * Las filas de la contingencia laboral al corte `hasta`: lo que sale de los datos de la planilla (con las cuotas que se
  * habrían pagado, calculadas como la provisión de C16) y lo que dicen las reglas del dominio de cada persona. Es un saldo
@@ -63,8 +78,10 @@ export async function leerContingencia(
   });
   const hallazgos = await hallazgosDelCorte(fuentes, filtro, politica);
   const cuotas = cuotasDeQuienNoTieneIgss(recibos);
+  const porDescuentos = await filasDeDescuentos(fuentes, filtro, politica);
   return [
     ...filasDeLaPlanilla(delSql, { cuotas, empresa: cuotasDeLaEmpresaNoInscrita(recibos), politica }),
     ...hallazgos.map((hallazgo) => filaDeHallazgo(hallazgo, politica.naturalezas)),
+    ...porDescuentos,
   ];
 }

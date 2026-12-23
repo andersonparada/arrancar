@@ -106,7 +106,9 @@ la consultan solo por el mediador: `empresas.obtener_carga_inicial` (con `for sh
 cerrar la carga espere) y `empresas.obtener_datos_de_empresa` (contratos en
 `core/contratos/empresas.contratos.ts`). Reabrir la carga (`empresas.carga-inicial.reabrir`) usa
 un permiso propio y asignable como cualquier otro (`soloAccesoTotal` se eliminó: lo que decide es el
-permiso, no el tipo de rol). La reapertura queda en la auditoría con la acción `reabrir`.
+permiso, no el tipo de rol). La reapertura queda en la auditoría con la acción `reabrir`. Si Contabilidad ya armó su
+apertura con esos saldos y está apagada, un disparador diferido de Contabilidad rechaza la reapertura (CT-ORI-f): el
+aviso no le llegaría y no podría cancelarla.
 
 ## 4. Piezas clave (cómo se ve el código)
 
@@ -380,6 +382,11 @@ que su módulo esté **activo en la cuenta** del operador (puerto
 `ModuloNoDisponible`. Los avisos simplemente no llaman a los manejadores de
 módulos inactivos. Registrar dos manejadores para la misma orden es un error de
 programación (`ManejadorDuplicadoParaLaOrden`, se detecta al registrar).
+
+**Excepción (VCJ-4j):** `inventarios.reclasificar_salida_por_venta` sí comprueba en Inventarios un permiso, el de quien
+autorizó la anulación (`inventarios.ajustes.aprobar`) en la merma, y el de quien anula o quien autoriza
+(`inventarios.salidas-especiales.crear`) en la salida especial: la orden deja aprobado un faltante y la ruta que la
+origina es de otro módulo. Si falta, responde `falta_permiso_para_reclasificar` y se deshace todo.
 
 **Pregunta a todos** (`mediador.preguntarATodos` y `mediador.responder`, mapa `PreguntasEntreModulos`): quien necesita
 juntar lo que todos los módulos activos tienen que decir de algo (hoy, Empresas antes de cerrar la carga inicial,

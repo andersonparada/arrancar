@@ -1,9 +1,6 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
-import {
-  FiniquitoConSalariosPendientes,
-  FiniquitoDeshabilitado,
-  type MotivoDeSalariosPendientes,
-} from '../dominio/errores-de-finiquito.js';
+import { FiniquitoDeshabilitado } from '../dominio/errores-de-finiquito.js';
+import { avisosDeQuienQuedaFuera, exigirAlguienPorLiquidar, type FueraDelFiniquito } from './finiquito-sin-recibo.js';
 import { PlanillaFueraDeAlcance, PlanillaSinRecibos } from '../dominio/errores-de-planilla.js';
 import { leerCifrasDeFiniquito } from './armador-de-finiquito.js';
 import type { Calculados } from './calculados.js';
@@ -77,15 +74,18 @@ export class CalculadorDeFiniquito {
    * @throws FiniquitoConSalariosPendientes si nadie se puede liquidar todavía.
    * @throws ParametroSinVigencia si falta una cifra de la ley.
    */
-  async calcular(operador: Operador, planilla: PlanillaParaLeer): Promise<Calculados> {
+  async calcular(
+    operador: Operador,
+    planilla: PlanillaParaLeer,
+    vista: { verEmbargos: boolean } = { verEmbargos: false },
+  ): Promise<Calculados> {
     const { relaciones, politicas, conceptos } = this.dependencias;
     const politica = await politicas.leer(operador);
     if (!politica.habilitado) throw new FiniquitoDeshabilitado();
     const lista = await relaciones.leer(planilla);
     if (lista.length !== (await relaciones.contarTodas(planilla))) throw new PlanillaFueraDeAlcance();
     if (lista.length === 0) throw new PlanillaSinRecibos();
-    const { liquidables, pendientes, sinRecibo } = await this.separar(planilla, lista);
-    if (liquidables.length === 0) throw new FiniquitoConSalariosPendientes(pendientes);
+    const { liquidables, sinRecibo } = await this.separarConAvisos(planilla, lista, vista);
     const catalogo = await conceptos.todos();
     const contexto = {
       politica,
@@ -192,28 +192,39 @@ export class CalculadorDeFiniquito {
     return propios;
   }
 
+  private async separarConAvisos(
+    planilla: PlanillaParaLeer,
+    lista: RelacionPorLiquidar[],
+    vista: { verEmbargos: boolean },
+  ) {
+    const { liquidables, fuera, esperan } = await this.separar(planilla, lista);
+    const sinRecibo = [
+      ...(await avisosDeQuienQuedaFuera(this.dependencias.historial, fuera, vista)),
+      ...esperan.map(({ trabajadorId, codigo, fecha }) => ({ trabajadorId, codigo, fecha })),
+    ];
+    exigirAlguienPorLiquidar(liquidables, fuera, sinRecibo);
+    return { liquidables, sinRecibo };
+  }
+
   /** Quienes ya se pueden liquidar, quienes esperan por lo que falta aprobar y las relaciones que esperan a la anterior. */
   private async separar(planilla: PlanillaParaLeer, lista: RelacionPorLiquidar[]) {
     const esperan = esperanALaAnterior(lista);
     const liquidables: RelacionPorLiquidar[] = [];
-    const pendientes: MotivoDeSalariosPendientes[] = [];
+    const fuera: FueraDelFiniquito = { pendientes: [], conReintegro: [] };
     for (const turno of porTurnos(lista)) {
-      const porPersona = await this.dependencias.historial.pendientes(
-        planilla,
-        turno.map(({ trabajadorId, fechaDeFin }) => ({ trabajadorId, fechaDeFin })),
-      );
+      const personas = turno.map(({ trabajadorId, fechaDeFin }) => ({ trabajadorId, fechaDeFin }));
+      const porPersona = await this.dependencias.historial.pendientes(planilla, personas);
+      const debidos = await this.dependencias.historial.conReintegroPorPagar(personas);
       for (const relacion of turno) {
-        if (esperan.some(({ relacionId }) => relacionId === relacion.relacionId)) continue;
-        const motivos = motivosDe(porPersona.get(relacion.trabajadorId));
-        if (motivos.length === 0) liquidables.push(relacion);
-        else pendientes.push({ trabajadorId: relacion.trabajadorId, motivos });
+        const { relacionId, trabajadorId } = relacion;
+        if (esperan.some((otra) => otra.relacionId === relacionId)) continue;
+        const motivos = motivosDe(porPersona.get(trabajadorId));
+        if (motivos.length > 0) fuera.pendientes.push({ trabajadorId, motivos });
+        if (debidos.has(trabajadorId)) fuera.conReintegro.push(trabajadorId);
+        if (motivos.length === 0 && !debidos.has(trabajadorId)) liquidables.push(relacion);
       }
     }
     liquidables.sort((a, b) => lista.indexOf(a) - lista.indexOf(b));
-    const sinRecibo = [
-      ...pendientes.map(({ trabajadorId }) => ({ trabajadorId, codigo: 'finiquito_con_salarios_pendientes' })),
-      ...esperan.map(({ trabajadorId, codigo, fecha }) => ({ trabajadorId, codigo, fecha })),
-    ];
-    return { liquidables, pendientes, sinRecibo };
+    return { liquidables, fuera, esperan };
   }
 }

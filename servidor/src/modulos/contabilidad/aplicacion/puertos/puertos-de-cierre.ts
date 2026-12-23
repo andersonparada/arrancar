@@ -1,3 +1,5 @@
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { AvisoDeCierreDeModulo } from '../../../core/contratos/contabilidad.contratos.js';
 import type { AvisoDelHecho } from '../../dominio/hechos/plan-de-hecho.js';
 import type { Partida } from '../../dominio/partida.js';
 import type { ClaveDePeriodo, EstadoDePeriodo, MotivoDePeriodoDefinitivo, Periodo } from '../../dominio/periodo.js';
@@ -106,6 +108,11 @@ export interface ConsultasDelCierre {
   reversasEnCuentas(clave: ClaveDePeriodo, cuentaIds: readonly string[]): Promise<number>;
   /** Partidas manuales del mes que movieron cuentas de control (marca `es_conciliatoria`). */
   manualesEnCuentasDeControl(clave: ClaveDePeriodo): Promise<number>;
+}
+
+/** Lo que los demás módulos activos quieren avisar de un mes (`contabilidad.revisar_cierre`). */
+export interface AvisosDeLosModulos {
+  delMes(operador: Operador, fechas: { desde: string; hasta: string }): Promise<AvisoDeCierreDeModulo[]>;
 }
 
 /** Las partidas automáticas de un período, para regenerarlo. */
