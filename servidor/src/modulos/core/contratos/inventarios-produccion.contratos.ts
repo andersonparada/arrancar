@@ -4,6 +4,7 @@ import type {
   RespuestaDeOrdenDeInventarios,
   PorSalida,
 } from './inventarios.contratos.js';
+import type { PoliticaDelCostoEnEvento } from './inventarios-costos.contratos.js';
 
 /** Un renglón de lo que entra de una producción: lleva el costo fijo que calculó el origen, en centavos enteros. */
 export interface RenglonDeEntradaDeProduccion extends RenglonDeOrdenDeInventarios {
@@ -19,6 +20,8 @@ export interface RepartoDeAjusteDeCosto {
   aResultadosCentavos: number;
   /** El tipo de la entrada y a qué salidas fue lo que no se absorbió (CT-INV-b); CU-CT-b usa `porSalida`. */
   tipoDeInventario: string;
+  /** El tipo con que entró: a su costo de ventas va lo que no tiene salida. */
+  tipoDeLaEntrada: string;
   porSalida: PorSalida[];
   sinSalidaCentavos: number;
 }
@@ -81,7 +84,24 @@ declare module './mediador.contratos.js' {
         partes?: Array<{ movimientoDeEntradaId: string; montoCentavos: number }>;
         observaciones?: string | null;
       };
-      respuesta: { documentoId: string; repartos: RepartoDeAjusteDeCosto[] };
+      respuesta: { documentoId: string; repartos: RepartoDeAjusteDeCosto[] } & PoliticaDelCostoEnEvento;
+    };
+    /**
+     * Qué parte de un monto por entrada toca a lo que sigue en bodega y qué parte a cada salida ya hecha, a una fecha. No
+     * registra nada: es el mismo cálculo de `ajustar_costo_de_origen`, para que quien produjo sepa a qué corresponde un
+     * valor que no va al inventario.
+     */
+    'inventarios.desglosar_por_salida': {
+      datos: {
+        modulo: string;
+        origenDeLasEntradas: string[];
+        fecha: string;
+        /** Los documentos `entrada_de_produccion`. */
+        entradas: string[];
+        /** Centavos enteros distintos de cero, todos del mismo signo, sin repetir la entrada. */
+        partes: Array<{ movimientoDeEntradaId: string; montoCentavos: number }>;
+      };
+      respuesta: { repartos: RepartoDeAjusteDeCosto[] };
     };
   }
 }

@@ -3,13 +3,13 @@ import type { EventoDominio } from '../../../../core/compartido/dominio/evento-d
 import type { OrdenesEntreModulos } from '../../../../core/contratos/mediador.contratos.js';
 import { planDeAjusteDeCostoDeOrigen } from '../../../dominio/ajuste-de-costo-de-origen.js';
 import { DocumentoInvalido } from '../../../dominio/errores-de-kardex.js';
-import { EntradasDeOrigenInvalidas } from '../../../dominio/errores-de-venta.js';
 import { EmisorDeCostos } from '../../kardex/emisor-de-costos.js';
 import { eventoDeCostoAjustado } from '../../kardex/eventos-de-recepciones.js';
 import { RegistradorDeDocumento, type ResultadoDeRegistro } from '../../kardex/registrador-de-documento.js';
 import type { EntradaDeProduccionDeOrigen } from '../../puertos/consultas-de-produccion.js';
 import type { DocumentoGuardado } from '../../puertos/repositorio-de-documentos.js';
 import type { DependenciasDeProduccion } from './dependencias-de-produccion.js';
+import { entradasDeOrigen, partesPorEntrada } from './entradas-de-origen.js';
 
 type Orden = OrdenesEntreModulos['inventarios.ajustar_costo_de_origen'];
 type Respuesta = Orden['respuesta'];
@@ -17,18 +17,6 @@ type Respuesta = Orden['respuesta'];
 interface Resultado {
   respuesta: Respuesta;
   eventos: EventoDominio[];
-}
-
-/** Las partes que manda el origen, por movimiento; nulas si no las manda. */
-function partesDe(orden: Orden['datos']): Map<string, bigint> | null {
-  if (!orden.partes) return null;
-  const partes = new Map<string, bigint>();
-  for (const { movimientoDeEntradaId, montoCentavos } of orden.partes) {
-    if (!Number.isSafeInteger(montoCentavos) || partes.has(movimientoDeEntradaId))
-      throw new DocumentoInvalido('Las partes del ajuste van en centavos enteros y sin repetir la entrada.');
-    partes.set(movimientoDeEntradaId, BigInt(montoCentavos));
-  }
-  return partes;
 }
 
 function montoValido(orden: Orden['datos']): bigint {
@@ -74,27 +62,29 @@ export class AjustarCostoDeOrigen {
 
   private async ajustar(operador: Operador, orden: Orden['datos'], monto: bigint): Promise<Resultado> {
     const { almacen, documentos } = this.dependencias;
-    const previas = await this.entradasDe(orden);
+    const previas = await entradasDeOrigen(this.dependencias.produccion, orden);
     await almacen.bloquear(previas.map((entrada) => entrada.articuloId));
-    const entradas = await this.entradasDe(orden);
+    const entradas = await entradasDeOrigen(this.dependencias.produccion, orden);
     const clase = monto > 0n ? 'costo_adicional' : 'rebaja_de_costo';
     const existente = await documentos.buscarPorOrigen({
       clase,
       modulo: orden.modulo,
       documentoId: orden.documentoDeOrigenId,
     });
-    if (existente) return this.yaAjustado(existente);
+    if (existente) return this.yaAjustado(operador, existente);
     return this.registrarNuevo(operador, { orden, monto, entradas });
   }
 
-  private async yaAjustado(documento: DocumentoGuardado): Promise<Resultado> {
+  private async yaAjustado(operador: Operador, documento: DocumentoGuardado): Promise<Resultado> {
     const movimientos = await this.dependencias.almacen.movimientosDelDocumento(documento.id);
     const { repartos } = await new EmisorDeCostos(this.dependencias).repartosDelDocumento({
       documentoId: documento.id,
       fecha: documento.fecha,
       movimientos,
     });
-    return { respuesta: { documentoId: documento.id, repartos }, eventos: [] };
+    const ajusteDeLoSalido = await this.dependencias.politicaContable.ajusteDeLoSalido(operador);
+    // Ya se llevó a las obras cuando se registró: no se vuelve a mandar.
+    return { respuesta: { documentoId: documento.id, repartos, ajusteDeLoSalido, obrasEnUso: [] }, eventos: [] };
   }
 
   private async registrarNuevo(
@@ -107,7 +97,7 @@ export class AjustarCostoDeOrigen {
       montoCentavos: monto,
       observaciones: orden.observaciones ?? null,
       entradas,
-      partes: partesDe(orden),
+      partes: orden.partes ? partesPorEntrada(orden.partes) : null,
     });
     const articulos = await this.articulosDe(entradas);
     const { documento, movimientos, eventosDeRecalculo } = await this.registrador.registrar(operador, {
@@ -131,7 +121,7 @@ export class AjustarCostoDeOrigen {
     });
     const datosDelEvento = { empresaId: operador.empresaId, documento, movimientos, articulos };
     return {
-      respuesta: { documentoId: documento.id, repartos: desglose.repartos as Respuesta['repartos'] },
+      respuesta: { documentoId: documento.id, ...desglose },
       eventos: [eventoDeCostoAjustado(datosDelEvento, desglose), ...eventosDeRecalculo],
     };
   }
@@ -139,18 +129,5 @@ export class AjustarCostoDeOrigen {
   private async articulosDe(entradas: readonly EntradaDeProduccionDeOrigen[]) {
     const ids = [...new Set(entradas.map((entrada) => entrada.articuloId))];
     return new Map((await this.dependencias.catalogos.articulos(ids)).map((articulo) => [articulo.id, articulo]));
-  }
-
-  /** Las entradas de los documentos pedidos, o error si falta alguno o alguno no es de este origen (S-7). */
-  private async entradasDe(orden: Orden['datos']): Promise<EntradaDeProduccionDeOrigen[]> {
-    const ids = [...new Set(orden.entradas)];
-    const entradas = await this.dependencias.produccion.entradasDeProduccion(ids);
-    const vistos = new Set(entradas.map((entrada) => entrada.documentoId));
-    const origenes = new Set(orden.origenDeLasEntradas);
-    const todasValidas = entradas.every(
-      (e) => e.moduloDeOrigen === orden.modulo && origenes.has(e.documentoDeOrigenId),
-    );
-    if (ids.length === 0 || vistos.size !== ids.length || !todasValidas) throw new EntradasDeOrigenInvalidas();
-    return entradas;
   }
 }

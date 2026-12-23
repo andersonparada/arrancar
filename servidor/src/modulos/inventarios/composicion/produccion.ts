@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import '../../core/contratos/inventarios-produccion.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { AjustarCostoDeOrigen } from '../aplicacion/casos-uso/produccion/ajustar-costo-de-origen.js';
+import { DesglosarPorSalida } from '../aplicacion/casos-uso/produccion/desglosar-por-salida.js';
 import type { DependenciasDeProduccion } from '../aplicacion/casos-uso/produccion/dependencias-de-produccion.js';
 import { RegistrarEntradaDeProduccion } from '../aplicacion/casos-uso/produccion/registrar-entrada-de-produccion.js';
 import { RegistrarSalidaAProduccion } from '../aplicacion/casos-uso/produccion/registrar-salida-a-produccion.js';
@@ -21,7 +22,7 @@ function dependenciasDeProduccion(): DependenciasDeProduccion {
 
 /**
  * Atiende por el mediador las órdenes que Cultivos y Producción le piden a Inventarios (`docs/modulos/diseno-ventas-y-caja.md`
- * §7.1): la salida de insumos, la entrada de lo producido (con su lote) y el ajuste de costo de origen. No tienen ruta HTTP ni piden permiso propio: lo exige la
+ * §7.1): la salida de insumos, la entrada de lo producido (con su lote), el ajuste de costo de origen y su desglose por salida. No tienen ruta HTTP ni piden permiso propio: lo exige la
  * ruta de quien las ordena. Se anulan con `inventarios.anular_documento_de_origen`. Devuelve un plugin vacío para
  * encajar en la lista de rutas del módulo.
  */
@@ -39,5 +40,7 @@ export function atenderOrdenesDeProduccion(): FastifyPluginAsync {
   mediador.atender(MODULO, 'inventarios.ajustar_costo_de_origen', (datos, operador) =>
     ajuste.ejecutar(operador, datos),
   );
+  const desglose = new DesglosarPorSalida(dependencias);
+  mediador.atender(MODULO, 'inventarios.desglosar_por_salida', (datos, operador) => desglose.ejecutar(operador, datos));
   return async () => {};
 }

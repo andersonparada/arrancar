@@ -49,7 +49,7 @@ const paraLasObras = (
     montoCentavos: monto,
   }));
 
-function repartoAjustado(
+export function repartoAjustado(
   m: MovimientoDelKardex,
   porSalida: readonly { salidaId: string; monto: number }[],
   destinos: Destinos,
