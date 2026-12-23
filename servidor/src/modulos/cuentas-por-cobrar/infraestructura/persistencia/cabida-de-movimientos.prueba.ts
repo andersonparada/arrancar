@@ -5,6 +5,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { grupoConexiones } from '../../../core/base-datos/conexion.js';
+import { bdPropietario } from '../../../core/base-datos/sembrado-de-prueba.soporte.js';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { conAvisoDeConsultaLenta } from '../aviso-de-consulta-lenta.js';
@@ -176,6 +177,8 @@ describe('la cabida en el cargo', () => {
       ...{ causa: 'baja_de_abono', motivo: 'Prueba' },
     }));
     await meter(ajustesDeSaldo, filas);
+    // Las estadísticas que en producción mantiene autovacuum: sin ellas el plan depende de cuándo pase por las tablas.
+    await bdPropietario.execute(sql`analyze cuentas_por_cobrar.ajustes_de_saldo, cuentas_por_cobrar.cobros`);
     const consultas = conAvisoDeConsultaLenta(unidad);
 
     const desde = await consultas.consultar(contextoDe(e, e.usuarioA), () => cabida.enElCargo(id, 60_000, HASTA));
