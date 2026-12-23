@@ -1911,7 +1911,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **VCJ-3b** | Verificar credencial sin abrir sesión (A-13); autorizaciones | backend | VCJ-2 | VCJ-3 | — |
 | **VCJ-4** | `RegistrarVenta` de contado de control **sin descarga** (`servicio`, `bien_sin_existencia`), con turno o en caja directa; `AnularVenta` con §24.8-M; concurrencia. La regla de retenciones (§24.8-C) entra con la primera venta formal (VCJ-9) | backend | VCJ-1, VCJ-2, VCJ-3b | VCJ-3, CXC-2 | VU-P2, VU-P8 |
 | **VCJ-4i** (nuevo) | Venta con descarga: `articulo`, `platillo`, combo; «¿volvió la mercadería?» con kardex; acciones de §24.2 | backend + pantallas — **hecho** (2026-12-22; decisiones y pendientes en la nota «VCJ-4i» al final de §24.5) | VCJ-3, VCJ-4 | VCJ-5 | VU-P3 |
-| **VCJ-4j** (nuevo) | Anular con «no volvió»: reclasificar la salida por venta a ajuste o salida especial (§11.2), completar el soporte de un ajuste aprobado (ya lo hizo CT-INV-b), `destino_de_la_mercaderia` y sus pantallas. **Antes de la primera empresa en producción** | backend + frontend — **diseño de datos hecho** (2026-12-22; ver «VCJ-4j: diseño de datos» al final de §24.5) | VCJ-4i | VCJ-5 | J-P1 y J-P2 (no frenan) |
+| **VCJ-4j** (nuevo) | Anular con «no volvió»: reclasificar la salida por venta a ajuste o salida especial (§11.2), completar el soporte de un ajuste aprobado (ya lo hizo CT-INV-b), `destino_de_la_mercaderia` y sus pantallas. **Antes de la primera empresa en producción** | backend **hecho** (2026-12-22; ver «VCJ-4j: servidor, decisiones y pendientes»); frontend pendiente | VCJ-4i | VCJ-5 | J-P1 y J-P2 (no frenan) |
 | VCJ-4c | Mostrador, comprobante, autorización, bloqueo | frontend | VCJ-4 (lo de existencia, con VCJ-4i) | VCJ-5 | — |
 | **VCJ-5** | Movimientos, arqueos, cierre, reabrir; compra sin factura solo con `controla_existencias` | backend | VCJ-4 | VCJ-4i, CXC-3 | — |
 | VCJ-5c | Caja: movimientos, arqueo, cierre | frontend | VCJ-5 | — | — |
@@ -2450,6 +2450,28 @@ fiscal; completar el soporte después; repetir la orden no duplica.
 
 *Cambian porque ahora se reclasifica:* `cuentas-por-cobrar-ventas-descarga.api.prueba.ts` («una merma no regresa la existencia»),
 `cuentas-por-cobrar-ventas-lotes.api.prueba.ts` (donación sin soporte), `venta-con-descarga.prueba.ts` y, en el cliente, `mercaderia-de-anulacion.prueba.ts`.
+
+#### VCJ-4j: servidor, decisiones y pendientes (2026-12-22)
+
+Hechos los pasos 1 a 7 y 10 de J.11 (migraciones `0035` de Inventarios y `0017` de Ventas).
+
+**Decisiones.**
+- J-P1: se aplica lo que dice el diseño mientras no haya respuesta: lo creado por una venta anulada no se anula desde
+  Inventarios (`documento_de_otro_modulo`).
+- J-P2: completar el soporte después sigue las reglas de CT-INV-b, ya programadas; no cambia `requiere_factura`.
+- `autoaprobada` solo se marca en los ajustes `venta_anulada`.
+- `documentosDeInventario` de la venta busca por el identificador de la venta y respeta la RLS por bodega, sin costos.
+- El acta se sube antes (`POST /cuentas-por-cobrar/ventas/soportes-de-merma`, permiso `ventas.anular`).
+- Si con el mes cerrado ya se había devuelto toda la mercadería, el número de ajuste reservado queda sin usar.
+
+**Pendiente.**
+- Pantallas (pasos 8 y 9). La huella de la autorización, con merma o salida especial, agrega `|causa|causaConcreta`
+  (`hashes-de-venta.ts`): sin eso el servidor la rechaza. `mercaderia-de-anulacion.prueba.ts` cambia con la ventana.
+- VCJ-6 debe sumar los orígenes de sus líneas a `origenes` y a la consulta de `documentosDeInventario`, y quitar
+  `revertirLoHecho`. Coordinar `anular-venta.ts` con VCJ-8 y el paso 9 con CT-INV-bc.
+- Un faltante que requiere factura no tiene dónde anotarla.
+- Antes de la primera empresa en producción, el control de J.6 debe dar 0 filas: la migración no corrige el kardex de
+  ventas ya anuladas.
 
 #### CXC-3b, decisiones y pendientes (2026-12-22)
 

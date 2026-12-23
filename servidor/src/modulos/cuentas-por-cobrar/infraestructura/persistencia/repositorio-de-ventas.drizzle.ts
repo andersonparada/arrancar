@@ -14,6 +14,22 @@ import { regularizacionVentas } from './regularizaciones.tablas.js';
 import { turnos } from './turnos.tablas.js';
 import { ventas } from './ventas.tablas.js';
 
+const COLUMNAS_PARA_ANULAR = {
+  id: ventas.id,
+  clase: ventas.clase,
+  estado: ventas.estado,
+  condicion: ventas.condicion,
+  cargoId: ventas.cargoId,
+  cajaId: ventas.cajaId,
+  claseDeCaja: ventas.claseDeCaja,
+  turnoId: ventas.turnoId,
+  fecha: ventas.fecha,
+  total: ventas.total,
+  vendidaPor: ventas.vendidaPor,
+  numeroImpreso: ventas.numeroImpreso,
+  documentoDeInventarioId: ventas.documentoDeInventarioId,
+};
+
 /** Las tablas tienen seguridad por empresa y por alcance de la caja (RLS): ninguna consulta necesita filtrar. */
 export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
   async buscarPorClave(clave: {
@@ -78,24 +94,7 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
 
   async bloquearParaAnular(ventaId: string): Promise<VentaParaAnular | null> {
     const tx = transaccionEnCurso();
-    const [fila] = await tx
-      .select({
-        id: ventas.id,
-        clase: ventas.clase,
-        estado: ventas.estado,
-        condicion: ventas.condicion,
-        cargoId: ventas.cargoId,
-        cajaId: ventas.cajaId,
-        claseDeCaja: ventas.claseDeCaja,
-        turnoId: ventas.turnoId,
-        fecha: ventas.fecha,
-        total: ventas.total,
-        vendidaPor: ventas.vendidaPor,
-        documentoDeInventarioId: ventas.documentoDeInventarioId,
-      })
-      .from(ventas)
-      .where(eq(ventas.id, ventaId))
-      .for('update');
+    const [fila] = await tx.select(COLUMNAS_PARA_ANULAR).from(ventas).where(eq(ventas.id, ventaId)).for('update');
     if (!fila) return null;
     const { turnoId, ...resto } = fila;
     const estadoDelTurno = turnoId ? await this.estadoDelTurno(turnoId) : null;
@@ -143,6 +142,8 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
         motivoDeAnulacion: datos.motivo,
         fechaDeAnulacion: datos.fechaDeAnulacion,
         autorizacionDeAnulacionId: datos.autorizacionId,
+        destinoDeLaMercaderia: datos.destinoDeLaMercaderia,
+        causaDelDestino: datos.causaDelDestino,
       })
       .where(eq(ventas.id, ventaId));
     await tx.update(pagosDeVenta).set({ vigente: false }).where(eq(pagosDeVenta.ventaId, ventaId));

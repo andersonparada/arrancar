@@ -11,6 +11,11 @@ import type {
   ResultadoDeSalida,
   SalidaGuardadaDeVenta,
 } from '../aplicacion/puertos/puertos-de-descarga.js';
+import type {
+  OrdenesDeReclasificacion,
+  PedidoDeReclasificacion,
+  ResultadoDeReclasificacion,
+} from '../aplicacion/puertos/puertos-de-reclasificacion.js';
 
 /** Inventarios falso: cada artículo cuesta Q1.00 por renglón y falla lo que esté en `sinExistencia`. */
 export class InventariosEnMemoria implements OrdenesDeInventarios, LecturasDeInventarios {
@@ -68,6 +73,26 @@ export class InventariosEnMemoria implements OrdenesDeInventarios, LecturasDeInv
 
   async salida(): Promise<SalidaGuardadaDeVenta> {
     return { renglones: [{ movimientoDeSalidaId: 'movimiento-1', cantidad: '1.0000' }] };
+  }
+}
+
+/** La orden de reclasificación falsa: deja un ajuste 7 o una salida especial 8 que requieren factura. */
+export class ReclasificacionEnMemoria implements OrdenesDeReclasificacion {
+  readonly pedidos: PedidoDeReclasificacion[] = [];
+  requiereFactura = true;
+
+  async reclasificar(_operador: unknown, pedido: PedidoDeReclasificacion): Promise<ResultadoDeReclasificacion> {
+    this.pedidos.push(pedido);
+    const esMerma = pedido.hecho.tipo === 'merma';
+    const documento = {
+      origenId: pedido.origenes[0]!,
+      documentoId: randomUUID(),
+      clase: esMerma ? ('ajuste' as const) : ('salida_especial' as const),
+      numero: 8,
+      ajusteId: esMerma ? randomUUID() : null,
+      numeroDeAjuste: esMerma ? 7 : null,
+    };
+    return { documentos: [documento], requiereFactura: this.requiereFactura, avisos: [] };
   }
 }
 

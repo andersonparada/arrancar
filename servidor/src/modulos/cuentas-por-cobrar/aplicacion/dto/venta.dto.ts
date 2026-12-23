@@ -1,4 +1,4 @@
-import type { DestinoDeLaMercaderia } from '../../dominio/descarga-de-venta.js';
+import type { CausaConcreta, DestinoGuardado, MercaderiaDeAnulacion } from '../../dominio/descarga-de-venta.js';
 import type { LineaPedida } from '../../dominio/calculo-de-lineas.js';
 import type { MotivoAdmitido } from '../../dominio/motivo-y-fecha-de-venta.js';
 import type { PagoPedido } from '../../dominio/pagos-de-venta.js';
@@ -33,7 +33,7 @@ export interface SolicitudDeAnulacion {
   /** La autorización de una segunda persona (`anular_venta`), o la autoaprobada de un negocio de una sola persona. */
   autorizacionId: string;
   /** «¿Volvió la mercadería?»; obligatoria si la venta lleva mercadería (§11.2). */
-  mercaderia?: DestinoDeLaMercaderia | null;
+  mercaderia?: MercaderiaDeAnulacion | null;
 }
 
 export interface LineaDeVentaDto {
@@ -66,6 +66,17 @@ export interface PagoDeVentaDto {
   vigente: boolean;
 }
 
+/** El ajuste o la salida especial que reemplazó la salida de una venta anulada; nunca lleva costos. */
+export interface DocumentoDeInventarioDeVentaDto {
+  documentoId: string;
+  clase: 'ajuste' | 'salida_especial';
+  /** El del ajuste, si lo hay; si no, el de la salida especial. */
+  numero: number;
+  estado: 'vigente' | 'anulado';
+  ajusteId: string | null;
+  requiereFactura: boolean;
+}
+
 /** Una venta tal como la ve el usuario; el dinero viaja como texto. */
 export interface VentaDto {
   id: string;
@@ -91,6 +102,11 @@ export interface VentaDto {
   estado: 'vigente' | 'anulada';
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
+  /** Nulo: vigente o anulada sin mercadería. */
+  destinoDeLaMercaderia: DestinoGuardado | null;
+  causaDelDestino: CausaConcreta | null;
+  /** Vacía si quien mira no ve la bodega. */
+  documentosDeInventario: DocumentoDeInventarioDeVentaDto[];
   vendidaPor: string;
   /** El nombre de usuario de quien vendió, para el comprobante; el id interno no se muestra. */
   vendidaPorUsuario: string;

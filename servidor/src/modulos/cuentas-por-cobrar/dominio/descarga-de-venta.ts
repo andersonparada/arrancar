@@ -22,12 +22,45 @@ export const CAUSAS_DE_SALIDA_ESPECIAL = ['retiro_del_dueno', 'donacion', 'muest
 export const CAUSAS_CONCRETAS = [...CAUSAS_DE_MERMA, ...CAUSAS_DE_SALIDA_ESPECIAL] as const;
 export type CausaConcreta = (typeof CAUSAS_CONCRETAS)[number];
 
+/** Qué se guarda de lo que pasó con la mercadería de una venta anulada: `volvio` o la causa por la que no volvió. */
+export const DESTINOS_DE_LA_MERCADERIA = ['volvio', ...CAUSAS_SIN_DEVOLUCION] as const;
+export type DestinoGuardado = (typeof DESTINOS_DE_LA_MERCADERIA)[number];
+
 /** La respuesta a «¿Volvió la mercadería?»; las causas solo cuentan si no volvió. */
 export interface DestinoDeLaMercaderia {
   volvio: boolean;
   causa: CausaSinDevolucion | null;
   causaConcreta?: CausaConcreta | null;
 }
+
+/** La respuesta como llega al anular, con el soporte de la merma o de la salida especial (VCJ-4j). */
+export interface MercaderiaDeAnulacion extends DestinoDeLaMercaderia {
+  soporteNumero?: string | null;
+  /** Subido antes; solo vale con su número. */
+  soporteArchivoId?: string | null;
+  /** Obligatorio en la salida especial: acta de donación, retiro autorizado… */
+  soporte?: string | null;
+  entregadoA?: string | null;
+}
+
+/** Una merma o una salida especial: la salida por venta se reemplaza en Inventarios por su documento. */
+export interface Reclasificacion {
+  causa: 'merma' | 'salida_especial';
+  causaConcreta: CausaConcreta;
+}
+
+/** Nula si la respuesta está incompleta, si volvió o si nunca salió. */
+export function reclasificacionDe(pedido: DestinoDeLaMercaderia | null): Reclasificacion | null {
+  const destino = destinoCompleto(pedido);
+  if (!destino || destino.causa === null || destino.causa === 'error_de_registro') return null;
+  return { causa: destino.causa, causaConcreta: destino.causaConcreta! };
+}
+
+/** Las dos columnas de la venta; nulas sin mercadería. */
+export const destinoParaGuardar = (destino: DestinoDeLaMercaderia | null) => ({
+  destinoDeLaMercaderia: destino && (destino.volvio ? ('volvio' as const) : destino.causa),
+  causaDelDestino: destino?.causaConcreta ?? null,
+});
 
 const respuesta = (volvio: boolean, causa: CausaSinDevolucion | null, causaConcreta: CausaConcreta | null = null) => ({
   volvio,
@@ -53,8 +86,8 @@ export function destinoCompleto(pedido: DestinoDeLaMercaderia | null): DestinoDe
 }
 
 /**
- * Si la anulación devuelve la existencia al kardex: cuando volvió, o cuando nunca salió (error de registro). Una merma
- * o una salida especial sí salieron, así que la salida se queda en el kardex y no hay existencia fantasma (S-01).
+ * Si la anulación solo devuelve la existencia al kardex: cuando volvió, o cuando nunca salió (error de registro). Una
+ * merma o una salida especial sí salieron, así que la salida por venta se reemplaza por su documento (S-01).
  */
 export const devuelveAlKardex = ({ volvio, causa }: DestinoDeLaMercaderia): boolean =>
   volvio || causa === 'error_de_registro';
@@ -63,31 +96,26 @@ export const devuelveAlKardex = ({ volvio, causa }: DestinoDeLaMercaderia): bool
 export const estaVencido = (fechaDeVencimiento: string | null, fecha: string): boolean =>
   fechaDeVencimiento !== null && fechaDeVencimiento < fecha;
 
-const AVISO_DE_SALIDA_SIN_CLASIFICAR =
-  'La causa quedó anotada. La venta anulada todavía figura en Inventarios como salida por venta: mientras se clasifica, no registre otra salida por esa mercadería (se descontaría dos veces).';
-
 /** El numeral del art. 3 de la Ley del IVA que le toca a cada hecho. */
-const numeralDeIva = ({ causa, causaConcreta }: DestinoDeLaMercaderia): number => {
+export const numeralDeIva = ({ causa, causaConcreta }: Reclasificacion): number => {
   if (causa === 'merma') return 7;
   return causaConcreta === 'retiro_del_dueno' ? 6 : 9;
 };
 
-const avisoDeIva = (destino: DestinoDeLaMercaderia): string =>
+/** Solo cuando nada había salido del kardex y por eso no hubo documento que dijera si la requiere. */
+const avisoDeIva = (destino: Reclasificacion): string =>
   `Según el régimen de IVA de la empresa, este hecho puede requerir factura (Ley del IVA art. 3, num. ${numeralDeIva(destino)}).`;
 
 const AVISO_DE_PENDIENTE =
   'Parte de la mercadería nunca se descargó del kardex y no volvió: cuando ingrese su compra, registre en Inventarios la salida que corresponda.';
 const AVISO_DE_PENDIENTE_CERRADO = 'Lo que estaba por descargar ya no se descargará.';
 
-/** Lo que conviene advertir al anular una venta, según lo que ya salió del kardex y lo que estaba por salir. */
+/** Lo que conviene advertir al anular sobre lo que estaba por salir y sobre lo que no dejó documento. */
 export function avisosDeLaMercaderia(
   destino: DestinoDeLaMercaderia,
   { hechas, pendientes }: { hechas: number; pendientes: number },
 ): string[] {
-  if (devuelveAlKardex(destino)) return pendientes > 0 ? [AVISO_DE_PENDIENTE_CERRADO] : [];
-  return [
-    ...(hechas > 0 ? [AVISO_DE_SALIDA_SIN_CLASIFICAR] : []),
-    avisoDeIva(destino),
-    ...(pendientes > 0 ? [AVISO_DE_PENDIENTE] : []),
-  ];
+  const reclasificacion = reclasificacionDe(destino);
+  if (!reclasificacion) return pendientes > 0 && devuelveAlKardex(destino) ? [AVISO_DE_PENDIENTE_CERRADO] : [];
+  return [...(hechas > 0 ? [] : [avisoDeIva(reclasificacion)]), ...(pendientes > 0 ? [AVISO_DE_PENDIENTE] : [])];
 }

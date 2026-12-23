@@ -460,6 +460,10 @@ date nula (obligatoria si el artículo `maneja_vencimiento`, dominio); `fecha_de
 `politicaPorAlcanceOpcional(ALCANCE_DE_BODEGAS, 'bodega_id')` (los documentos solo de valor, sin bodega, los ve quien
 tenga el permiso de su pantalla).
 
+**Reclasificación (VCJ-4j):** un `ajuste` o una `salida_especial` con módulo de origen reemplaza la salida por venta de
+una venta anulada: lleva `documento_relacionado_id` (`documentos_reclasificacion_ligada`) y hay uno solo por módulo y
+documento de origen (`documentos_reclasificacion_unica`).
+
 ### 5.10 `inventarios.movimientos` (el kardex)
 
 | Columna | Tipo | Nulo | Regla |
@@ -569,7 +573,7 @@ de crédito sin marca (que la bandeja muestra por su factura) se descarta sin to
 | `numero` | integer | no | Correlativo `inventarios.ajustes`; único por empresa |
 | `fecha` | date | no | Fecha del hecho; mes abierto al aprobar |
 | `bodega_id` | uuid | no | FK compuesta; índice |
-| `origen` | text | no | `in ('manual','conteo')`; `conteo_id` FK compuesta, `(origen = 'conteo') = (conteo_id is not null)` |
+| `origen` | text | no | `in ('manual','conteo','venta_anulada')`; `conteo_id` FK compuesta, `(origen = 'conteo') = (conteo_id is not null)`; el de `venta_anulada` (VCJ-4j) nace aprobado (`ajustes_venta_anulada_aprobado`) y no se anula desde Inventarios |
 | `estado` | text | no | `in ('por_aprobar','aprobado','rechazado','anulado')` |
 | `aprobado_en`, `aprobado_por` | | sí | `(estado = 'aprobado') = (los dos no nulos)`; `aprobado_por <> creado_por` si la variable `inventarios.ajustes.aprobar_lo_propio` es `false` (dominio) |
 | `rechazado_en`, `rechazado_por`, `motivo_de_rechazo` | | sí | Los tres juntos con `rechazado` |
@@ -586,7 +590,7 @@ de crédito sin marca (que la bandeja muestra por su factura) se descarta sin to
 | `causa` | text | no | `in ('perecedero_o_vencimiento','caso_fortuito','robo_o_hurto','error_de_registro','sin_causa_exceptuada','sobrante')`; `(cantidad > 0) = (causa in ('sobrante','error_de_registro'))` para el sobrante, y faltantes con las demás (check) |
 | `movimiento_de_origen_id` | uuid | sí | **(V-6)** La **salida que corrige** un `error_de_registro`: FK compuesta `(movimiento_de_origen_id, empresa_id) → movimientos`; check `(causa = 'error_de_registro') = (movimiento_de_origen_id is not null)`; índice parcial |
 | `soporte_numero` | text | sí | 1–60: número del acta o de la denuncia |
-| `soporte_archivo_id` | uuid | sí | FK `core.archivos`, `recurso_dueno = 'inventarios.ajustes'`; único parcial |
+| `soporte_archivo_id` | uuid | sí | FK `core.archivos`, `recurso_dueno = 'inventarios.ajustes'`; único parcial, salvo las líneas marcadas `con_soporte` (VCJ-4j: las de un mismo ajuste comparten el acta) |
 | `costo_total` | numeric(14,2) | sí | Copiado del movimiento al aprobar |
 | `requiere_factura` | boolean | no | Calculado al aprobar (§6.8) |
 | `observacion` | text | sí | 1–300 |
@@ -725,6 +729,11 @@ La **muestra** sigue con `requiere_factura = true` (V-7: sale a título gratuito
 num. 9; no hay criterio de la SAT que la exceptúe). En la **donación** el aviso agrega: «El Decreto 6-2026 exentaría
 algunas donaciones entre familiares de una persona individual; consulte a su contador» (certeza B; aviso, sin regla).
 
+**Desde una venta anulada (VCJ-4j).** La orden `inventarios.reclasificar_salida_por_venta` crea una salida especial con
+`modulo_de_origen`, `documento_de_origen_id` y `documento_relacionado_id` (la salida por venta que reemplaza;
+`documentos_reclasificacion_ligada` y `documentos_reclasificacion_unica`). Publica `inventarios.salida_especial` sin
+`moduloDeOrigen`, para que Contabilidad la asiente, y no se anula desde Inventarios.
+
 ### 6.7 Traslados (`TrasladarArticulos`, `RecibirTraslado`, `AnularTraslado`)
 
 - Origen y destino de la **misma empresa** (la llave compuesta con `empresa_id` lo garantiza; un traslado entre empresas
@@ -785,6 +794,11 @@ está activo (es la dependencia); si la empresa no tiene datos fiscales, se asum
     destino**; **no** lleva `destinoDelSobrante` (no va a otros ingresos);
   - una salida a `obra_de_activo_fijo` no se corrige así en v1 (**INV-A16 = a**): se anula la salida si el mes está abierto o se corrige en Activos fijos, porque su costo ya está en el activo;
   - una salida registrada **de menos** no se ajusta: se registra la salida que faltó, con su destino.
+- **Venta anulada por merma (VCJ-4j):** la orden `inventarios.reclasificar_salida_por_venta` devuelve o anula la salida
+  por venta y, en la misma transacción, crea un ajuste `venta_anulada` aprobado por quien autorizó la anulación, con
+  fecha de hoy. La existencia no cambia. El reporte de ajustes y faltantes muestra el origen y quién autorizó (marca
+  «autoaprobada» si es la misma persona que anuló). Repetir la orden responde lo mismo; con otro hecho,
+  `salida_ya_reclasificada`.
 - **Sobrante** (V-5): entra al costo de §7.4 y el evento lleva `destinoDelSobrante` (la variable de la empresa).
 
 ### 6.10 Inventario físico (`AbrirConteo`, `RegistrarConteo`, `CerrarConteo`, `AnularConteo`)
@@ -1028,6 +1042,8 @@ Mediador: Inventarios **escucha** `libro-de-compras.documento_por_anular` y `…
 `inventarios.registrar_entrada_de_produccion` (con el valor que da Cultivos, NIIF 13.15).
 **Adenda INV-GA (2026-12-14):** `inventarios.registrar_salida_para_otro_modulo` (idempotente por origen, responde el costo; publica
 `salida_registrada` con `moduloDeDestino` y `referenciaDeDestino`) y `anular_documento_de_origen` con la clase `salida_por_consumo`.
+**VCJ-4j:** `inventarios.reclasificar_salida_por_venta` (idempotente por origen; comprueba permisos, ARQUITECTURA §4.8;
+publica `ajuste_aprobado` o `salida_especial`).
 
 ## 10. Permisos, auditoría, errores y configuración
 

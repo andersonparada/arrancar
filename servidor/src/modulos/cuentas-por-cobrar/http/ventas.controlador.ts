@@ -1,9 +1,11 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { leerDocumentoDeSolicitud } from '../../core/archivos/http/leer-documento.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { AnularVenta } from '../aplicacion/casos-uso/ventas/anular-venta.js';
 import type { ObtenerExistenciasDelMostrador } from '../aplicacion/casos-uso/ventas/obtener-existencias-del-mostrador.js';
 import type { ObtenerVenta } from '../aplicacion/casos-uso/ventas/obtener-venta.js';
 import type { RegistrarVenta } from '../aplicacion/casos-uso/ventas/registrar-venta.js';
+import type { SubirSoporteDeMerma } from '../aplicacion/casos-uso/ventas/subir-soporte-de-merma.js';
 import type {
   AnularVentaSolicitada,
   ParamsMostrador,
@@ -16,6 +18,7 @@ export interface CasosDeUsoDeVentas {
   anular: AnularVenta;
   obtener: ObtenerVenta;
   existencias: ObtenerExistenciasDelMostrador;
+  subirSoporte: SubirSoporteDeMerma;
 }
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
@@ -32,6 +35,12 @@ export class VentasControlador {
 
   existencias = (solicitud: FastifyRequest<{ Params: ParamsMostrador }>) =>
     this.casosDeUso.existencias.ejecutar(operadorDe(solicitud), solicitud.params.cajaId);
+
+  subirSoporte = async (solicitud: FastifyRequest, respuesta: FastifyReply) => {
+    const archivo = await leerDocumentoDeSolicitud(solicitud);
+    const subido = await this.casosDeUso.subirSoporte.ejecutar(operadorDe(solicitud), archivo);
+    return respuesta.status(201).send(subido);
+  };
 
   anular = (solicitud: FastifyRequest<{ Params: ParamsVenta; Body: AnularVentaSolicitada }>) =>
     this.casosDeUso.anular.ejecutar(operadorDe(solicitud), {
