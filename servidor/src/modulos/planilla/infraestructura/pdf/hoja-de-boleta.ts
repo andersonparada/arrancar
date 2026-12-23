@@ -2,6 +2,7 @@ import type { Boleta, FilaDeBoleta } from '../../aplicacion/impresion/boleta-de-
 import type { EmpresaParaImprimir, PlanillaParaImprimir } from '../../aplicacion/dto/impresion.dto.js';
 import type { PincelDelPdf } from '../../../core/impresion/pdf/pincel-del-pdf.js';
 import { MARCA_DE_PROYECTO } from '../../aplicacion/impresion/marcas-del-impreso.js';
+import { dibujarLoTrabajado } from './detalle-en-la-boleta.js';
 
 /** Carta vertical, en puntos. */
 export const TAMANO_DE_BOLETA: [number, number] = [612, 792];
@@ -41,6 +42,7 @@ export class HojaDeBoleta {
     this.paginaNueva();
     this.persona();
     this.seccion('Ingresos', this.datos.boleta.ingresos);
+    this.detalle();
     this.seccion('Descuentos', this.datos.boleta.descuentos);
     this.seccion('Aportes de la empresa (no se descuentan al trabajador)', this.datos.boleta.aportes);
     this.totales();
@@ -113,6 +115,21 @@ export class HojaDeBoleta {
     this.y += ALTO_DE_FILA - 2;
   }
 
+  private detalle(): void {
+    const { trabajado } = this.datos.boleta;
+    if (trabajado === undefined) return;
+    this.y = dibujarLoTrabajado(trabajado, {
+      pincel: this.pincel,
+      margen: MARGEN,
+      y: this.y,
+      asegurar: (alto, y) => {
+        this.y = y;
+        this.asegurar(alto);
+        return this.y;
+      },
+    });
+  }
+
   private seccion(titulo: string, filas: FilaDeBoleta[]): void {
     if (filas.length === 0) return;
     this.asegurar(ALTO_DE_FILA * 2);
@@ -134,6 +151,14 @@ export class HojaDeBoleta {
       { tamano: 9, alinear: 'right', numero: true },
     );
     this.y += ALTO_DE_FILA;
+    if (fila.nota !== undefined) this.nota(fila.nota);
+  }
+
+  private nota(texto: string): void {
+    this.asegurar(ALTO_DE_FILA);
+    const caja = { x: MARGEN + 10, y: this.y - 3, ancho: ANCHO - 10 };
+    this.pincel.texto(texto, caja, { tamano: 8, maximo: 200, color: '#555555' });
+    this.y += ALTO_DE_FILA - 4;
   }
 
   private totales(): void {

@@ -169,3 +169,40 @@ describe('fila de espera del PDF', () => {
     await expect(acotado.generar(datos())).resolves.toBeInstanceOf(Buffer);
   });
 });
+
+describe('detalle de lo trabajado en el PDF', () => {
+  const lineas = [lineaDePrueba({ novedadId: 'n1', nombreDelConcepto: 'Destajo', cantidad: '12.00', valor: '2.0000' })];
+  const detalle = [
+    {
+      novedadId: 'n1',
+      fecha: '2026-03-02',
+      clase: 'unidades' as const,
+      labores: ['Corte · por caja'],
+      unidad: 'caja',
+      causa: 'lluvia' as const,
+      parte: '0.5000',
+      pagadaAparte: false,
+    },
+  ];
+
+  it('dibuja las columnas, la fecha, la labor y el día cortado', async () => {
+    const textos = await textosEscritos(datos({ recibos: [reciboDePrueba({ lineas })], detalle }));
+
+    expect(textos).toEqual(
+      expect.arrayContaining([
+        'Detalle de lo trabajado',
+        'Se paga por',
+        '02-03-2026',
+        'Corte',
+        'caja',
+        '02-03-2026: Medio día pagado completo por lluvia.',
+      ]),
+    );
+  });
+
+  it('sin detalle no hay sección', async () => {
+    const textos = await textosEscritos(datos({ recibos: [reciboDePrueba({ lineas })] }));
+
+    expect(textos).not.toContain('Detalle de lo trabajado');
+  });
+});

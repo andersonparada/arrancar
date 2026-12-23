@@ -1,8 +1,8 @@
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { esEmbargo } from '../../dominio/datos-de-descuento.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { LineaImprimible, ReciboImprimible } from '../../aplicacion/dto/impresion.dto.js';
+import type { DetalleDeNovedad, LineaImprimible, ReciboImprimible } from '../../aplicacion/dto/impresion.dto.js';
 import type { ReciboDto } from '../../aplicacion/dto/recibo.dto.js';
 import type { ConsultasParaImprimir } from '../../aplicacion/puertos/puertos-de-impresion.js';
 import type { ConsultasDeRecibos } from '../../aplicacion/puertos/puertos-de-recibos.js';
@@ -40,6 +40,16 @@ export class ConsultasParaImprimirDrizzle implements ConsultasParaImprimir {
       nombreDelPuesto: puestos.get(recibo.condicionId) ?? '',
       lineas: recibo.lineas.map((linea) => lineaImprimible(linea, { datosDeConceptos, expedientes, deTerceros })),
     }));
+  }
+
+  /** Con una función de la base: el día puede ser de una finca que quien imprime el recibo no ve. */
+  async detalleDeNovedades(novedadIds: string[]): Promise<DetalleDeNovedad[]> {
+    if (novedadIds.length === 0) return [];
+    const { rows } = await transaccionEnCurso().execute<Record<string, unknown>>(sql`
+      select novedad_id as "novedadId", fecha::text as fecha, clase, labores, unidad, causa, parte::text as parte,
+             pagada_aparte as "pagadaAparte"
+        from planilla.detalle_de_las_novedades(${sql.param(novedadIds)}::uuid[])`);
+    return rows as unknown as DetalleDeNovedad[];
   }
 
   /** El nombre del tercero con quien se tiene el préstamo o el descuento voluntario de cada descuento citado. */

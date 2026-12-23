@@ -3,7 +3,7 @@ import { computed, ref, useId } from 'vue';
 import { ChevronDown, FileText, Pencil, TriangleAlert } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
-import { formatearCantidad, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { gravedadDeAviso, textoDeAvisoDeRecibo } from '../../composables/planillas/avisos-de-recibo';
 import { textoDelReparto } from '../../composables/planillas/reparto-por-fuente';
 import { lineasPorTipo, sePuedeAjustar } from '../../composables/planillas/edicion-de-ajuste';
@@ -76,6 +76,9 @@ const porRevisar = computed(
           <li v-for="linea in grupo.lineas" :key="linea.id" class="flex items-center gap-2 py-2 text-sm">
             <span class="min-w-0 flex-1">
               <span class="block">{{ nombreDelConcepto(linea.conceptoId, linea.codigo) }}</span>
+              <span v-if="linea.fecha" class="block text-xs text-tierra-500 dark:text-tierra-300">
+                Del día {{ formatearFecha(linea.fecha) }}
+              </span>
               <span v-if="linea.motivoDeAjuste" class="block text-xs text-amber-700 dark:text-amber-300">
                 Ajustada a mano: {{ linea.motivoDeAjuste }}
               </span>

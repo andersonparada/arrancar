@@ -116,6 +116,8 @@ export interface LineaDeRecibo {
   /** Solo en un embargo del finiquito: cuánto salió de cada fuente (la suma es el monto de la línea). */
   repartoPorFuente?: RepartoPorFuente | null;
   semanaDesde: string | null;
+  /** La fecha trabajada que completa; solo la llevan los dos complementos. */
+  fecha?: string | null;
 }
 
 /** El recibo de una persona en una planilla, con sus líneas y avisos. */

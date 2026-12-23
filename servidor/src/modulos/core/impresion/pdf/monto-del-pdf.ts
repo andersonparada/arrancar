@@ -6,7 +6,7 @@ export function montoParaElPdf(centavos: number): string {
   return `${signo}${enteros}.${String(absoluto % 100).padStart(2, '0')}`;
 }
 
-const MESES = [
+export const MESES = [
   'enero',
   'febrero',
   'marzo',

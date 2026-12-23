@@ -69,14 +69,32 @@ const COLUMNAS = [
 const centavos = (fila: FilaDeReporte, clave: string): number => aCentavos(String(fila[clave] ?? '0'));
 const dinero = (valor: number): string => deCentavos(valor);
 
-/** Horas ordinarias de lo trabajado: los días trabajados por las horas de su jornada; sin horas medibles en el destajo. */
+const enDias = (fila: FilaDeReporte, clave: string): number => Number(fila[clave] ?? 0);
+
+/**
+ * Los días trabajados de verdad: los del recibo, menos lo que se contó de los días de cuadrilla (entero si la lluvia o la
+ * empresa lo cortaron) y más lo que en ellos se trabajó. Los días del recibo llevan dos decimales: una diferencia menor es
+ * redondeo. El sueldo cuenta por el calendario.
+ */
+function diasTrabajados(fila: FilaDeReporte): number {
+  const delRecibo = enDias(fila, 'diasLaborados');
+  if (fila['tipoDePago'] === 'sueldo') return delRecibo;
+  const resto = delRecibo - enDias(fila, 'diasContados');
+  return Math.max(0, (Math.abs(resto) < 0.01 ? 0 : resto) + enDias(fila, 'diasDeLasPartes'));
+}
+
+/** En el destajo las horas solo se saben si todos sus días vienen con su parte (El día de la cuadrilla). */
+const horasConocidas = (fila: FilaDeReporte): boolean =>
+  fila['tipoDePago'] !== 'destajo' || (fila['horasConocidas'] === 1 && diasTrabajados(fila) > 0);
+
+/** Horas ordinarias de lo trabajado: los días trabajados por las horas de su jornada. */
 function horasOrdinarias(fila: FilaDeReporte): string | null {
-  if (fila['tipoDePago'] === 'destajo') return null;
+  if (!horasConocidas(fila)) return null;
   const horasDelDia = horasOrdinariasDelDia(
     fila['jornada'] as Jornada,
     (fila['horasSemanales'] as string | null) ?? null,
   );
-  return deCentavos(Math.round((centavos(fila, 'diasLaborados') * horasDelDia) / 100));
+  return deCentavos(Math.round(diasTrabajados(fila) * horasDelDia));
 }
 
 /**
@@ -109,8 +127,9 @@ function filaDelLibro(fila: FilaDeReporte): FilaDeReporte {
   return {
     ...fila,
     ...agrupados(fila),
+    diasLaborados: deCentavos(Math.round(diasTrabajados(fila) * 100)),
     horasOrdinarias: horasOrdinarias(fila),
-    horasExtraordinarias: fila['tipoDePago'] === 'destajo' ? null : dinero(centavos(fila, 'horasExtraordinarias')),
+    horasExtraordinarias: horasConocidas(fila) ? dinero(centavos(fila, 'horasExtraordinarias')) : null,
     total: fila['devengado'] === null ? null : dinero(salarial(fila)),
     totalDescuentos: fila['descuentos'] ?? null,
     liquido: fila['neto'] ?? null,
@@ -150,7 +169,7 @@ export const libroDeSalarios: DefinicionDeReporte = {
     NOTA_DE_ALCANCE,
     'Equivalente para control interno; no sustituye el libro autorizado por el MINTRAB cuando la empresa ocupa 10 o más trabajadores permanentes (CT art. 102).',
     'El reintegro de descuentos devuelve lo descontado de más y no es salario: el líquido es el total de ingresos menos el total de descuentos más el reintegro.',
-    'La bonificación incentivo va siempre aparte del salario. Los descuentos judiciales reúnen los embargos. «Días trabajados» son los días laborados y «Días pagados» los que el recibo pagó (con séptimos, asuetos y vacaciones). Las horas se calculan con los días trabajados y la jornada de la condición y no se llenan en el destajo.',
+    'La bonificación incentivo va siempre aparte del salario. Los descuentos judiciales reúnen los embargos. «Días trabajados» son los días laborados y «Días pagados» los que el recibo pagó (con séptimos, asuetos y vacaciones). Los días que la empresa o la lluvia cortaron cuentan solo por lo trabajado. Las horas se calculan con los días trabajados y la jornada de la condición; en el destajo se llenan solo si todos sus días se anotaron en El día de la cuadrilla.',
   ],
   leer: async (fuentes, _operador, filtro) => completarElLibro(await fuentes.consultas.libroDeSalarios(filtro)),
 };

@@ -8120,3 +8120,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   señalan el sueldo de un mixto y la comisión con sueldo mensual, que todavía no traen el descanso. Variable
   `planilla.septimo.permiso_con_goce_acredita`. Sin migraciones. Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §25.
   En el cierre de la revisión: armar la apertura contable exige ver todos los fondos de Caja chica (las cifras saldrían de menos).
+- **2026-12-23 — Planilla PL-DIA-11 (recibo y libro de salarios).** El recibo de pago agrupa lo trabajado por concepto y lo detalla por
+  fecha, labor, forma, cantidad, precio e importe; los complementos dicen sus fechas y los días cortados por la lluvia o la empresa
+  se anotan. El libro de salarios lleva los días de verdad trabajados y, a destajo, las horas cuando se conocen. Por confirmar: «Se
+  pagó aparte» va en su renglón, sin labor. Migración Planilla `0113`. Decisiones y pendientes en
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.8.

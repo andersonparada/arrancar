@@ -4,6 +4,7 @@ import type { DatosDelPdfDeCertificado, DatosParaElCertificado } from '../dto/ce
 import type {
   CitaDeLaOrdinaria,
   DatosDelPdfDeRecibos,
+  DetalleDeNovedad,
   EmpresaParaImprimir,
   PoliticaDeImpresion,
   ReciboImprimible,
@@ -12,6 +13,8 @@ import type {
 /** Lee los recibos listos para imprimir; la base limita a los que el usuario ve (localidad y grupo). */
 export interface ConsultasParaImprimir {
   recibos(planillaId: string): Promise<ReciboImprimible[]>;
+  /** La fecha, las labores y el corte del día de esas novedades, para el detalle de lo trabajado. */
+  detalleDeNovedades(novedadIds: string[]): Promise<DetalleDeNovedad[]>;
 }
 
 /** Dibuja los recibos en un PDF; no guarda nada. */

@@ -1493,7 +1493,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-8a | Cultivos: columnas, orden de lugares (siembra y un lote), orden de registrar labores, cambiar gente conservando la labor, enlace de tipos de labor, reportes de jornales y DPI fuera; «De Planilla» y su fecha solo por instalación, y el rechazo `siembra_se_anota_en_cultivos` | Servidor | PL-DIA-6a, CC-3, CU-CT-c, CU-5de | Demo, bloque 1 |
 | PL-DIA-8b | Costo estimado con cargas por renglón pendiente, rechazo del cierre de siembra e impedimento al apagar Planilla. Caso 33 | Servidor | PL-DIA-8a | Demo, bloque 1 |
 | PL-DIA-9 | Siembra y lote en la pantalla, entrada en el menú de Cultivos y las tres cifras de costo en la siembra | Cliente | PL-DIA-7b, PL-DIA-8b | Demo, bloque 1 |
-| PL-DIA-11 | Recibo con detalle por fecha y labor; horas en el libro de salarios. Primero en recortarse de la demo; obligatorio antes del cliente | Servidor | PL-DIA-5b | Demo, bloque 1 |
+| PL-DIA-11 | **Hecho (2026-12-23), ver §19.8.** Recibo con detalle por fecha y labor; horas en el libro de salarios. Primero en recortarse de la demo; obligatorio antes del cliente | Servidor | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-10 | Medición en celular, diez cuadrillas a la vez y revisión de pantallas por el agrónomo | Pruebas | PL-DIA-9 | Demo, bloque 1 |
 | PL-DIA-9b | «Cada uno en lo suyo», cantidad por área y selector de pantes y cables en el día; medir la bananera | Servidor y cliente | PL-DIA-10, CC-8, CC-8b | Demo, bloque 2 |
 | PL-ASU | Trabajo en asueto y descanso con 50 % más, para jornal, hora y destajo; convierte lo pendiente. Caso 29 | Servidor y cliente | PL-DIA-6b, pregunta 4 | Cliente con Planilla |
@@ -1804,6 +1804,36 @@ Pendientes:
 - La pantalla (PL-DIA-7a) debe mandar `personaNueva`, guardar el borrador y ofrecer las altas.
 - El depurado diario de borradores (PL-DIA-21): la función existe y nadie la llama.
 - Siguen los de 5a: el mínimo usa el departamento de la condición; cambiar la actividad de una labor cambia el de los días sin calcular.
+
+### 19.8 PL-DIA-11, hecho (2026-12-23)
+
+Migración `planilla/0113`: dos funciones que no devuelven dinero, `planilla.detalle_de_las_novedades` (fecha, labores y corte del
+día de lo que el recibo paga, aunque quien imprime no vea la finca) y `planilla.tiempo_trabajado_del_recibo`.
+
+Decisiones:
+
+- **El recibo** agrupa por concepto lo que viene de novedades de días, horas y tareas (del día, de «Novedades» y de PL-CU) y debajo
+  pone «Detalle de lo trabajado». La fila única dice los días o las horas sumadas; en el destajo, en cuántos días se hizo, porque las
+  unidades pueden ser distintas.
+- Los complementos salen en una línea con sus fechas debajo. El día que cortaron la lluvia o la empresa se dice aparte («Medio día
+  pagado completo por lluvia»; con otra parte, «Día incompleto»).
+- **Por confirmar:** «Se pagó aparte» va en su propio renglón del detalle, sin atribuirlo a ninguna labor.
+- La constancia de liquidación no cambia: sus líneas y sus versiones de texto quedan como estaban.
+- «Sube la versión del formato del recibo»: el recibo de pago no tiene número de versión (solo lo tiene la constancia) y no se
+  guarda ni se reimprime con una versión anterior, así que no se creó ninguno.
+- **Libro de salarios:** «Días trabajados» descuenta lo que se pagó sin trabajarse (lluvia o empresa) según las partes de la
+  asistencia; las horas salen de esos días por la jornada. En el destajo se llenan solo si ninguna tarea del recibo se anotó fuera
+  de la pantalla del día. Con sueldo se sigue contando por el calendario.
+- En pantalla, el único cambio es la fecha bajo cada línea de complemento.
+
+Pendientes:
+
+- El asueto o descanso trabajado y pagado aparte no cuenta como día ni como horas en el libro, porque la demo lo paga con un monto
+  (PL-ASU).
+- Lo anotado con la pantalla de PL-CU sale sin labor: la jornada no guarda ninguna.
+- Si el mismo día tiene un medio día anotado a mano en «Novedades» y otro medio cortado en el día de la cuadrilla, el libro puede
+  contar de menos.
+- Revisar la pantalla del recibo en el navegador (no se levantó la aplicación).
 
 ---
 
