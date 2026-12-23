@@ -380,7 +380,7 @@ con la receta sin que Ventas dependa de Producción.
 
 | Condición | Qué pasa |
 |---|---|
-| Contado | `pagos_de_venta` cubre el total. No toca la cartera aunque tenga cliente |
+| Contado | `pagos_de_venta` cubre el total. No toca la cartera aunque tenga cliente, salvo que un pago sea con cheque y la cartera esté encendida (CXC-5v) |
 | Crédito | Exige cliente, forma que admite crédito y `cuentas-por-cobrar` activo. Crea el cargo |
 | Mixto | Pago parcial más crédito. El cargo es **por el total** y el pago entra como su primer abono, con recibo: el estado de cuenta muestra la venta completa |
 
@@ -484,7 +484,7 @@ entrar a la ecuación.
 cheques_esperados  = Σ cheques recibidos (ventas y abonos a la cartera)
                    − Σ cheques depositados o trasladados (desde que salen)
                    + Σ cheques recibidos por traslado (desde que se aceptan)
-                   − Σ cheques devueltos al cliente
+                   − Σ cheques rechazados o devueltos al cliente
 diferencia_de_cheques = cheques_contados − cheques_esperados
 ```
 
@@ -1916,7 +1916,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **VCJ-5** | Movimientos, arqueos, cierre, reabrir; compra sin factura solo con `controla_existencias` | backend | VCJ-4 | VCJ-4i, CXC-3 | — |
 | VCJ-5c | Caja: movimientos, arqueo, cierre | frontend | VCJ-5 | — | — |
 | **VCJ-6** | Menú del día; «Por descargar» con sus tres salidas y pregunta al cierre; lote vencido en la descarga posterior (contra la fecha de la venta o la de entrega, la posterior) y `inventario.lote_vencido` con `autorizar`; líneas que pasaron a `no_aplica` a la vista | backend + frontend | VCJ-4i, INV-8 | VCJ-7 | — |
-| **VCJ-7** | Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco» (**pendiente de CXC-4:** pantalla, impresión y Excel con la sección «Devoluciones», la de «Anulados de períodos anteriores» y el cuadre con «Anulado de recibos anteriores»; «depositado» desde los depósitos reales con «Diferencia por revisar»; lo anulado de devoluciones y depósitos anteriores, aparte), Auditoría (A-12) | backend + frontend | VCJ-5, VCJ-4j | CXC-7 | — |
+| **VCJ-7** | Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco» (**pendiente de CXC-4:** pantalla, impresión y Excel con la sección «Devoluciones», la de «Anulados de períodos anteriores» y el cuadre con «Anulado de recibos anteriores»; «depositado» desde los depósitos reales con «Diferencia por revisar»; lo anulado de devoluciones y depósitos anteriores, aparte), Auditoría (A-12); de CXC-5: la línea «Rechazado de recibos anteriores» y la sección «Rechazados de períodos anteriores» (nombre, fecha y motivo), y un pago que ya tiene recibo no se suma otra vez desde `pagos_de_venta` | backend + frontend | VCJ-5, VCJ-4j | CXC-7 | — |
 | **CXC-1** | Condiciones, `recibir_documento` (rechaza con cartera apagada), documentos, vencimiento, contraseña, avisos | backend | VYC-E2, LV-2 | VCJ-1, VCJ-2 | — |
 | **CXC-1s** (nuevo, §24.10-L1) | Bandeja «Por cobrar sin cartera» al encender la cartera: ingresa cada documento con su saldo como cargo, y cada saldo a favor sin cartera como saldo a favor (excepción a R-1); orden a Libro de ventas que registra la baja | backend + frontend | CXC-1, VYC-F, VYC-0L | CXC-2 | P-L1 |
 | CXC-1c | Por cobrar, estado de cuenta, sección del cliente | frontend | CXC-1 | VCJ-2c | — |
@@ -1926,16 +1926,18 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-3b** | Cobro `caja`, recibo de pago, `grupo_de_pago_id`, `sustituido` | backend y cliente — **hecho** (2026-12-22, migración `0013_cxc_3b_pago_en_caja`; ver «CXC-3b, decisiones y pendientes») | CXC-3, VCJ-5 | CXC-4, CXC-5 | — |
 | CXC-3b-R | **Pendiente.** Lo menor de la revisión de CXC-3b (lista en `docs/DONDE-QUEDAMOS.md`, «Menor de CXC-3b»): primero, que un 401 o 403 en el reintento de un pago sin respuesta no desbloquee la pantalla; después, la marca «Reimpresión», el anticipo con recibo FEL en un recibo de control, la clase del sobrante por la API, la lista de pagos del turno y el orden de los candados. **Pendiente de CXC-4:** la devolución en efectivo desde un turno abierto (hoy se rechaza con `devolucion_en_efectivo_requiere_turno`) y lo menor de su revisión (lista en `docs/DONDE-QUEDAMOS.md`, «Menor de CXC-4»). **Aprobaciones de Bancos en las devoluciones:** otra persona autoriza cuando la aprobación aplica, puntos 11 a 16 de la respuesta del representante, al final | backend + frontend | VCJ-8 (toca los mismos archivos) | — | — |
 | **CXC-4** / CXC-4c | Saldo a favor, devolución, diferencia menor, anular cobro. **CXC-4 hecho** (servidor, 2026-12-22; ver «CXC-4: decisiones» al final); **CXC-4c hecho** (pantallas, 2026-12-22; ver «CXC-4c: pantallas») | backend / frontend | CXC-3 | CXC-5, CXC-6, CXC-8 | — |
-| **CXC-5** / CXC-5c | Cheque rechazado | backend y cliente — **hecho** (2026-12-22; ver «CXC-5, decisiones y pendientes») | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
+| **CXC-5** / CXC-5c | Cheque rechazado. Incluye quitar una retención aplicada, la pregunta por el cheque del turno abierto, los rechazados en «Cobrado sin caja ni banco», el mensaje de la devolución vigente y el evento completo (puntos 1, 3, 4, 5 y 6 de la respuesta) | backend y cliente — **hecho** (2026-12-22; ver «CXC-5, decisiones y pendientes») | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
+| **CXC-5v** | **Pendiente.** Venta de contado pagada con cheque y salida del cheque de un turno abierto (puntos 2 y 3 de la respuesta); revisa `seguridad`. **Antes del primer cliente que reciba cheques en caja o mostrador** | backend + frontend | CXC-5, VCJ-8, VCJ-8a | — | `arquitecto-de-datos`, `seguridad` |
+| **CXC-5d** | **Pendiente.** Rechazo con una devolución ya entregada (punto 5 de la respuesta). **Antes del primer cliente** | backend + frontend | CXC-5 | — | `arquitecto-de-datos` |
 | CXC-5t | Tarjeta (solo si VC-P27 dice que sí) | backend + frontend | CXC-5 | — | VC-P27 |
 | **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos** | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
 | **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b) | backend / frontend | CXC-4 | VCJ-7 | — |
 | **CXC-8** / CXC-8c | Castigos y recuperaciones | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
-| **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento` | backend + frontend | CXC-3b, VCJ-5 | CXC-7 | — |
-| **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado; **pendiente de CXC-4:** (a) quitar una aplicación trasladada anula solo la diferencia perdonada de su mismo comprobante, no todas las de ese cobro en la factura (`quitar-aplicacion-de-cobro.ts`: CV-1 de Q600 y CV-2 de Q400 pagados con Q0.50 perdonados en cada uno; al quitar la de Q599.50 la factura debe quedar debiendo Q600.00, no Q600.50); (b) el traslado bloquea por id los cobros con aplicaciones vigentes antes que los cargos, y vuelve a leerlas, para no cruzarse con aplicar, quitar o anular; (c) al trasladar una aplicación que vino de un cruce, cerrar o trasladar también el cruce | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
+| **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento`; **pendiente de CXC-5** (al unirse con él): el mismo cheque es el del mismo pago con igual número y banco; al anular la venta, el pago con recibo rechazado no se devuelve ni pierde vigencia; el cheque de un anticipo reservado se puede rechazar y al entregar se cobra completo (prueba 11). Cheques que quedan en la caja al cerrar: anular una venta o un recibo pagado con cheque en un turno cerrado lo saca de un turno que no lo esperaba y daría un sobrante falso | backend + frontend | CXC-3b, VCJ-5 | CXC-7 | — |
+| **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado; **pendiente de CXC-4:** (a) quitar una aplicación trasladada anula solo la diferencia perdonada de su mismo comprobante, no todas las de ese cobro en la factura (`quitar-aplicacion-de-cobro.ts`: CV-1 de Q600 y CV-2 de Q400 pagados con Q0.50 perdonados en cada uno; al quitar la de Q599.50 la factura debe quedar debiendo Q600.00, no Q600.50); (b) el traslado bloquea por id los cobros con aplicaciones vigentes antes que los cargos, y vuelve a leerlas, para no cruzarse con aplicar, quitar o anular; (c) al trasladar una aplicación que vino de un cruce, cerrar o trasladar también el cruce; el contado formal pagado con cheque sigue el punto 2 de la respuesta de CXC-5 | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
 | **VCJ-10** | Depósito de turno con Bancos | backend + frontend | VCJ-5, VC-0b | VCJ-8 | — |
 | **VCJ-11** | Avisos de prescripción y estado de cuenta con clase | backend + frontend | VCJ-8, CXC-7 | VCJ-9 | — |
-| VCJ-12 | Eventos y reglas de Contabilidad, con los roles de §24.8-B, D, E y H; **pendiente de CXC-4:** el asiento de la anulación de un cobro usa la `fechaDeAnulacion` del evento | backend | VCJ-9, CT-3, VCJ-4j | — | Contador (S-e, S-f) |
+| VCJ-12 | Eventos y reglas de Contabilidad, con los roles de §24.8-B, D, E y H; **pendiente de CXC-4:** el asiento de la anulación de un cobro usa la `fechaDeAnulacion` del evento; **de CXC-5:** asientos según el punto 8 de su respuesta, y preguntar al contador qué cuenta usa un cheque que ya salió de la caja sin débito y confirmar el IVA «no exigible» de un servicio de control sin factura | backend | VCJ-9, CT-3, VCJ-4j, CXC-5v, CXC-5d | — | Contador (S-e, S-f) |
 | VCJ-13 | Trabajadores | backend + frontend | VCJ-8 | VCJ-14, VCJ-15 | — |
 | VCJ-14 | Devolución parcial (migración propia) | backend + frontend | VCJ-9 | VCJ-13 | — |
 | VCJ-15 | Reconocimiento de deuda; intereses | backend + frontend | VCJ-8 | VCJ-13 | — |
@@ -2222,11 +2224,12 @@ movimientos) y evento `cuentas-por-cobrar.cobro_rechazado`.
 1. **Débito en Bancos.** Depósito o nota ligada: en la misma cuenta del movimiento, sin elegirla (`debito_del_rechazo_ya_definido`); con
    Bancos apagado se rechaza (`bancos_no_disponible`). Cheque recibido en **caja** o **directo** (sin movimiento): con Bancos activo hay que
    mandar `cuentaBancariaId` o `sinDebitoEnElBanco: true` (`debito_del_rechazo_sin_indicar`), porque el concepto está reservado y no se podría
-   poner a mano después. Por eso la `0014` relaja el check `cobros_movimiento_de_rechazo`: esos dos pueden llevar débito aunque no tengan
+   poner a mano después. Por eso la `0017` relaja el check `cobros_movimiento_de_rechazo`: esos dos pueden llevar débito aunque no tengan
    `movimiento_id`.
 2. **Un cheque, varios recibos.** Si el pago en caja salió en dos recibos (`grupo_de_pago_id`), se rechazan los dos, con un solo débito por la suma.
-3. **Lo concedido por el cobro.** Sus ajustes de diferencia menor y cruces vigentes se anulan con el mismo motivo (auditados); con una
-   devolución vigente de su saldo a favor se rechaza (`cobro_con_devoluciones`), como al anular (§8.4).
+3. **Lo concedido por el cobro.** Sus ajustes de diferencia menor y cruces vigentes se anulan con el mismo motivo, con su auditoría y
+   su evento; con una devolución vigente de su saldo a favor se rechaza (`cobro_con_devoluciones`; el caso de la devolución ya entregada
+   es CXC-5d).
 4. **El recibo entregado no se reescribe:** se reimprime con sus renglones y saldos, y estado `rechazado`.
 5. «Valores por depositar» a una fecha anterior al rechazo sigue contando el cheque directo.
 6. El recargo es una nota de débito aparte en Libro de ventas (VC-P11); la comisión del banco se registra en Bancos.
@@ -2237,11 +2240,165 @@ movimientos) y evento `cuentas-por-cobrar.cobro_rechazado`.
   cartera encendida). Una sola ventana pide fecha y motivo, pregunta si el banco lo debitó (sin respuesta marcada, solo cuando no entró por
   Bancos y Bancos está activo) y resume lo que va a pasar; su botón rojo confirma. Los avisos quedan en la ficha; la ficha, la lista y el
   recibo dicen «Rechazado» con fecha y motivo (el DTO del recibo ganó `rechazo`).
-- **Venta de contado pagada con cheque** (`pagos_de_venta`, sin recibo de cobro): no tiene esta acción; hoy solo se corrige anulando la venta.
-  Por decidir en VCJ-9 o VCJ-14 con `contador-guatemala` (venta cobrada que vuelve a deberse).
-- **Caja:** el arqueo no resta «cheques devueltos al cliente» (§5.2); se supone que un cheque rechazado ya salió de la caja.
-- **AnularCobro (§8.4) sigue sin programarse.**
+- **Venta de contado pagada con cheque:** punto 2 de la respuesta del representante de abajo (CXC-5v).
+- **Caja:** punto 3 de la misma respuesta (la pregunta, en CXC-5; la salida del cheque del turno, en CXC-5v).
 - **VCJ-12:** asiento de `cobro_rechazado` (reverso contra Bancos o Valores por depositar según `movimientoDeRechazoId` y `destinoDelDinero`).
+
+**Cómo quedó programado lo de la respuesta (2026-12-22).**
+
+- Acciones nuevas: `GET /cuentas-por-cobrar/cobros/:id/rechazo` (`cobros.rechazar`; dice si hay que preguntar por la caja y quién
+  responde por el turno) y `POST /cuentas-por-cobrar/retenciones-de-cobros/:retencionAplicadaId/quitar` (`cobros.aplicar`). El rechazo
+  acepta `yaSalioDeLaCaja`. Migraciones `0017` (check y llaves hacia las retenciones recibidas) y `0018` (función
+  `turno_con_el_cheque`, que falta que revise `seguridad`, y auditoría permanente).
+- `destinoDelDinero` del rechazo no vale todavía `caja`: en CXC-5 un cheque de la caja solo se rechaza si ya salió, y sin débito queda
+  `sin_identificar`. `caja` llega con CXC-5v.
+- Las reglas de unión 1 a 3 y la prueba 11 quedan para VCJ-8, que no está unido en esta rama; la 4 ya está. La prueba 10 se hizo con
+  dos pagos distintos, porque el cobro en caja admite un solo medio por pago.
+- La pantalla de «Cobrado sin caja ni banco» es de VCJ-7; el servidor ya entrega la línea, la sección y el cuadre.
+
+
+#### Respuesta del representante del usuario (2026-12-22): revisión de CXC-5
+
+_Responde las dos preguntas de producto de la revisión de CXC-5 (la venta de contado pagada con cheque y el cheque que sigue en la caja) y los puntos que agregaron los dictámenes. Reemplaza los pendientes «Venta de contado pagada con cheque», «Caja» y «AnularCobro» de «CXC-5, decisiones y pendientes», y cambia un renglón de §4.4 que ninguna pregunta al dueño había tratado. La consulta a `contador-guatemala` que pedía esa nota queda cumplida con su dictamen. Nada se escala: ninguna respuesta cambia una decisión del dueño, gasta dinero ni toca datos reales. El dueño puede revisarlas y cambiarlas._
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `contador-guatemala` | Correcto con ajustes. El rechazo no cambia la venta ni sus impuestos: el cliente vuelve a deber. Corrige su V-7: la retención se queda por omisión, pero la acción para quitarla no existía y hace falta, también en recibos vigentes y con constancia. En una venta de contado se debe el monto del cheque, vencido desde el día de la venta, y recomienda exigir el cliente. No se puede suponer que el cheque ya salió de la caja. Sin su propia línea, un cheque directo rechazado sale en el reporte como depositado. Caso nuevo: pedir que se anule una devolución ya pagada falsea el banco |
+| `arquitecto-de-datos` | Quitar una retención no pide tablas. El contado con cheque pasa por la cartera desde que se vende, como la venta mixta de VCJ-8, sin tablas ni migración. Con el turno abierto hay que preguntar, porque el depósito guarda montos y no qué cheques lleva. El evento debe decir dónde estaba el dinero al rebotar. Da dos reglas para unir con VCJ-8 |
+| `representante-del-usuario` | Conforme con ambos. Donde no coinciden, sigue al contador en las retenciones con constancia (punto 1) y al arquitecto en la cartera apagada (punto 2). Retira lo que proponía en su dictamen anterior: quitar retenciones solo en recibos rechazados, solo avisar cuando falta el cliente, crear un cargo aparte al rechazar y sacar el cheque de la caja con una acción separada. En el punto 6 precisa una regla de unión y agrega dos, vistas al leer el código de VCJ-8, sin correr pruebas |
+
+**1. Quitar una retención ya aplicada (CXC-5, después de unir CXC-4).** Ejemplo: factura de Q11,200, pagada con un cheque de Q10,700 y una retención de ISR de Q500. El cheque rebota y el cliente, que al final no retuvo, paga los Q11,200. Sin esta acción quedan Q500 a favor que nadie debe, y la factura no se puede anular.
+
+- **Predeterminado:** al rechazar, las retenciones se quedan (V-7) y el cliente debe solo el neto. Nunca se quitan solas.
+- **Acción «Quitar»** en cada retención de la ficha del cobro, en recibos rechazados y vigentes. Pide motivo (1 a 300), `cobros.aplicar` (el permiso de quitar una aplicación) y la cartera encendida. No pide segunda persona, porque no sale dinero.
+- **Por qué también en vigentes:** si el cliente descontó y nunca dio constancia, hoy hay que anular el cobro entero, y con él un depósito real.
+- **Efecto:** la factura vuelve a deber ese monto desde hoy; los saldos de fechas anteriores y el recibo no cambian. Se anula también la diferencia menor que ese recibo perdonó en la misma factura, como al quitar una aplicación.
+- **La factura** sigue procesada y no se anula mientras tenga una retención aplicada. Cuando se queda sin movimientos, vuelve a pendiente.
+- **En Libro de ventas** la retención vuelve a estar pendiente. Si el cliente no va a retener, se anula allá: la ventana lo dice y lleva a ella. Mientras siga vigente, el próximo cobro la vuelve a ofrecer y «ISR mensual» no cuenta la factura como pago directo (§7.6 de cartera).
+- **Con constancia** también se puede, con una confirmación: «El cliente ya le retuvo Q[monto] con la constancia [número]. Si le cobra ese monto, se lo estaría cobrando dos veces». La constancia no cambia. El arquitecto prefería bloquearlo y dejó la decisión al contador; bloquear dejaría atrapada una factura cuyo DTE ya se anuló.
+- **Recibo de solo retenciones:** la última no se quita; se anula el recibo.
+- **Rastro:** auditoría permanente `quitar` en `cuentas-por-cobrar.retenciones-aplicadas` y evento `cuentas-por-cobrar.retencion_desaplicada`, con el día en que se quitó.
+- **Configurable:** nada. Depende de cada cliente y de cada factura; quién puede hacerlo lo dan los permisos.
+
+| Cuándo | Aviso |
+|---|---|
+| Al rechazar, sin constancia | «Las retenciones se mantienen: el cliente debe solo el neto. Si no le va a retener, quítelas en la ficha de este recibo» |
+| Al rechazar, con constancia | «El cliente ya le retuvo Q[monto]: debe solo el neto» |
+| Al quitar una de ISR del régimen opcional simplificado | «Si el cliente no le va a retener, usted debe pagar ese ISR (con multa e intereses si ya venció). Anule la retención en Libro de ventas» |
+| «ISR mensual», en un mes marcado como pagado | «Falta pagar: una factura que contaba con retención ahora es de pago directo» |
+
+Los textos no llevan plazos, tasas ni artículos: las cifras de ley son parámetros. Si el mes ya se declaró y el control de períodos está encendido, el aviso agrega que primero hay que reabrirlo.
+
+**2. Venta de contado pagada con cheque (paso nuevo CXC-5v).**
+
+- **Regla:** la venta no se anula (§11.2). No cambian la entrega, el comprobante, la factura, el IVA ni el inventario. El cliente vuelve a deber el monto del cheque, vencido desde el día de la venta, y esa deuda cuenta en los saldos desde la fecha del rechazo.
+- **Cómo, con la cartera encendida:** la venta de contado con algún pago en cheque pasa por la cartera al venderse, como la mixta de VCJ-8. Nacen un cargo por el total, que vence ese mismo día (en un pedido, el de la entrega) sin usar los días de crédito del cliente, y un recibo por cada pago. El saldo queda en cero. Si el cheque rebota, se usa la acción de CXC-5 en su recibo.
+- **Por qué así y no creando el cargo al rechazar:** no pide tablas ni migración, deja una sola acción de rechazo y sirve igual para la venta formal (VCJ-9, con el cargo que nace del documento; CV-19).
+- **Sigue siendo de contado:** no pide la función ni el permiso de crédito, no mira el límite y el recibo no se imprime solo. Efectivo, tarjeta y transferencia siguen sin tocar la cartera y sin sumar un toque.
+- **Cliente:** `cuentas-por-cobrar.mostrador.cliente_en_pago_con_cheque` (empresa e instalación; en «Controles de ventas y caja», con su auditoría).
+
+| Valor | Qué hace |
+|---|---|
+| `obligatorio` (predeterminado) | No cobra con cheque sin cliente: «Elija al cliente: si el cheque se rechaza, lo necesitará para cobrarle» |
+| `aviso` | Deja vender y avisa. Si el cheque rebota, el cliente se pide al rechazar y entonces la venta pasa por la cartera, sin cambiar los saldos anteriores |
+
+- **Por qué obligatorio:** sin nombre no hay a quién cobrarle, y ese dinero se pierde. El cliente se crea ahí mismo con solo el nombre (alta rápida, VCJ-8a). Debe quien compró, aunque el cheque sea de otra persona.
+- **Cartera apagada:** nada cambia ni se pide cliente; el débito se anota en Bancos con «Cheque rechazado» (§24.6-C). El contador quería también ahí una lista de cheques por cobrar. No se agrega, porque llevar esa deuda es lo que hace la cartera, y la empresa puede encenderla.
+- **Por definir antes de programar (`arquitecto-de-datos`):** cómo entra a la cartera una venta ya hecha. Debe servir con `aviso` y para una venta hecha con la cartera apagada, sin repetir el débito que ya se anotó a mano (§24.8-Q).
+- **Recibir cheques o no** ya es configurable (medio de pago «Cheque»).
+- **Urgencia:** con la cartera encendida, Bancos reserva el concepto «Cheque rechazado», así que hasta CXC-5v el rechazo de un cheque de contado no se puede registrar con su concepto. Por eso va antes del primer cliente que reciba cheques en caja o mostrador.
+
+**3. Cheque que sigue en un turno abierto.** No se supone que ya salió: se pregunta.
+
+- **Cuándo:** si el turno del recibo sigue abierto y sus cheques esperados alcanzan el monto. Si no alcanzan, el cheque ya salió y no se pregunta.
+- **Pregunta, sin respuesta marcada:** «¿Este cheque ya salió de la caja con un depósito o un traslado registrado?». Sin respuesta se rechaza con código propio.
+- **«Sí»:** se registra el rechazo y el turno no cambia.
+- **«No», en CXC-5:** no se acepta, con código propio: «Si ya lo depositó, registre primero el depósito del turno. Si el banco no se lo recibió, cierre el turno contándolo y después registre el rechazo».
+- **«No», desde CXC-5v:** el cheque sale del turno en el mismo acto, con una `devolucion` de medio cheque ligada a su pago, una sola vez. Ya no se pregunta por el débito del banco ni se admite: si el banco lo debitó, faltó registrar el depósito.
+- **Quién acepta esa salida:** si el turno es de otra persona, su responsable (`aceptar_devolucion`, como en VCJ-8). En el turno propio basta `cobros.rechazar`, porque no sale efectivo y el cliente vuelve a deber; `seguridad` lo confirma antes de programar CXC-5v.
+- **Turno cerrado:** no se toca.
+- **Quien no ve esa caja** recibe la pregunta y el nombre de quien responde por el turno, sin ningún monto. La función `security definer` que responde sí o no la revisa `seguridad`.
+- **Ayuda:** «Guarde el cheque con la razón del banco. Entrégueselo al cliente solo cuando pague». Si el cheque nunca se llevó al banco no es un rechazo: se anula el recibo.
+- **Configurable:** nada. Es la exactitud del arqueo, igual para todo negocio.
+
+**4. «Cobrado sin caja ni banco» (CXC-5; pantalla, impresión y Excel en VCJ-7).** Sigue el criterio al corte del punto 10 de CXC-4.
+
+Cuadre: saldo anterior + efectivo y cheques cobrados − anulado de recibos anteriores − **rechazado de recibos anteriores** − devuelto en efectivo − depositado = «Valores por depositar» a la fecha.
+
+| Caso | Lista | Cuadre |
+|---|---|---|
+| Cobrado en el período y rechazado después del `hasta` | Marcado «Rechazado el <fecha>» | Suma en «cobrado» |
+| Cobrado y rechazado dentro del período | Marcado | No suma ni resta |
+| Cobrado antes y rechazado dentro del período | En la sección «Rechazados de períodos anteriores» | Resta en «Rechazado de recibos anteriores» |
+| Cobrado y rechazado antes del período | No aparece | Ya descontado en el saldo anterior |
+
+- La línea se muestra si no es cero. Detalle: número, fecha, fecha y motivo del rechazo, monto y quién lo registró.
+- Un cheque que ya había salido de «Valores por depositar» no resta otra vez. Hoy la base no permite ligar un cheque directo a un depósito, así que ese caso se prueba en el dominio.
+- Lo que se responda sobre el débito del banco no cambia el cuadre.
+- **Configurable:** nada; este reporte no se apaga (VU-P2).
+
+**5. Devolución ya entregada al cliente (paso nuevo CXC-5d, antes del primer cliente).** Ejemplo: cheque de Q12,000 para una factura de Q10,000. El negocio devolvió los Q2,000 que sobraban y después el cheque rebotó: el cliente debe Q12,000.
+
+- **Problema:** hoy se pide anular la devolución. Si el dinero ya salió, anularla borra una salida real. Pagar de más con un cheque sin fondos y pedir la diferencia es, además, un fraude conocido.
+- **Desde CXC-5** el mensaje dice: «De este cobro ya se devolvió dinero al cliente. Anule la devolución solo si el dinero no salió. Si ya salió, este caso todavía no se puede registrar».
+- **En CXC-5d** el rechazo se registra, la devolución queda vigente y nace un cargo por lo devuelto, que cita el cheque y la devolución. No es una venta: no lleva IVA, DTE ni inventario, y no entra al libro ni a los reportes de ventas. `arquitecto-de-datos` define ese cargo y su lugar en la conciliación (§24.10-L7).
+- **Por qué un paso aparte:** necesita un cargo nuevo y no debe retrasar CXC-5. El contador lo acepta si queda antes del primer cliente.
+- **Configurable:** nada; es lo que el cliente debe.
+
+**6. Evento, unión con VCJ-8 y migración (CXC-5).**
+
+- **Evento:** `cobro_rechazado` dice dónde estaba el dinero al rebotar (banco, caja, valores por depositar o sin identificar) y suma medio, venta, saldo a favor y si era anticipo, como `cobro_anulado` (VCJ-8, punto 13). Sale uno por recibo, con el mismo movimiento de rechazo. Cada diferencia menor y cada cruce que se anula publica también su evento. Se completa ahora porque lo publicado no se corrige después.
+- **Cheque directo con Bancos activo:** la ventana aclara «Elija la cuenta solo si este cheque ya está en Bancos o en su saldo inicial».
+- **Reglas de unión** (las aplica el paso que se una segundo):
+  1. El mismo cheque es el del mismo pago con igual número y banco. Dos cheques distintos de un mismo pago se rechazan por separado.
+  2. Al anular la venta, el pago cuyo recibo está rechazado no se devuelve ni pierde vigencia. Ese cheque ya salió de la caja, y restarlo otra vez descuadraría el turno.
+  3. El cheque de un anticipo se puede rechazar aunque el anticipo esté reservado. El pedido sigue vigente, ese pago deja de contar y al entregar se cobra completo. Hoy VCJ-8 lo seguiría contando como pagado, porque suma `pagos_de_venta`.
+  4. La reimpresión de un recibo rechazado lleva la marca «Rechazado» con su fecha, igual que «Anulado» (completa el punto 10 de VCJ-8).
+- **Migración:** la `0014` se regenera con el siguiente número libre. Suma a la auditoría permanente `cuentas-por-cobrar.retenciones-aplicadas`, `…aplicaciones` y `…aplicaciones-de-abonos`. Agrega la llave compuesta y el índice de `retenciones_aplicadas` y `retenciones_de_venta` hacia `libro_de_ventas.retenciones_recibidas (id, empresa_id)`.
+
+**7. Pruebas para cerrar los pasos (PostgreSQL real)**
+
+CXC-5:
+1. El ejemplo del punto 1 completo: rechazar, comprobar que la factura sigue procesada y no se anula, quitar la retención, anularla en Libro de ventas, cobrar Q11,200 sin sobrante y ver la factura en «pago directo».
+2. Quitar una retención con constancia y aplicarla en otro recibo, una sola vez.
+3. Quitar en un recibo vigente. Se rechaza quitar la última de un recibo de solo retenciones. Un corte anterior y la reimpresión no cambian.
+4. Rechazar un cheque que perdonó una diferencia y cruzó clases: ambos quedan anulados, auditados y con evento.
+5. Con una devolución vigente se rechaza con el mensaje del punto 5.
+6. Un cargo que se queda sin movimientos vuelve a pendiente en Libro de ventas.
+7. Cheque directo rechazado sin Bancos, de punta a punta, con «Valores por depositar» antes y después. Cada fila de la tabla del punto 4, y un directo con débito que baja una sola vez.
+8. Contenido del evento, y dos recibos del mismo cheque.
+9. Turno abierto sin respuesta, con «Sí» y con «No»; usuario que no ve la caja; turno cerrado.
+10. Dos cheques distintos en un mismo pago: se rechaza solo uno.
+11. Anular la venta después del rechazo no devuelve ni resta otra vez el cheque. Un pedido con el anticipo rechazado cobra el total al entregar.
+12. «Falta pagar» en un mes ya marcado como pagado.
+
+CXC-5v:
+1. Venta de Q500, con Q200 en efectivo y Q300 en cheque: saldo cero. Tras el rechazo debe Q300, vencidos desde el día de la venta, y el turno cerrado no cambia.
+2. No pide crédito ni límite. Una venta de contado en efectivo no toca la cartera.
+3. `obligatorio`, `aviso` y cartera apagada.
+4. El cheque sale del turno en el mismo acto: una sola vez, con aceptación si el turno es ajeno y sin débito del banco a la vez.
+5. En la venta directa sin Bancos, el cheque cuenta una sola vez en el reporte.
+
+CXC-5d: el ejemplo de Q12,000, con la devolución vigente y sin tocar su movimiento.
+
+**8. Cambios en los documentos y los pasos**
+
+| Dónde | Cambio |
+|---|---|
+| Nota «CXC-5, decisiones y pendientes» | «Venta de contado» remite al punto 2 y «Caja», al punto 3. Se borra «AnularCobro sigue sin programarse»: lo hizo CXC-4 |
+| §4.4, fila Contado | «No toca la cartera aunque tenga cliente, salvo que un pago sea con cheque y la cartera esté encendida (CXC-5v)» |
+| §5.2, ecuación de cheques | «Σ cheques rechazados o devueltos al cliente» |
+| §8.5 de cartera y V-7 del dictamen del 2026-11-19 | Donde dice «con la acción que ya existe», va «con «Quitar», en la ficha del recibo (CXC-5)» |
+| §24.5, CXC-5 | Suma los puntos 1, 3 (la pregunta), 4, 5 (el mensaje) y 6 |
+| §24.5, **CXC-5v** (nuevo) | Contado con cheque y salida del cheque de un turno abierto (puntos 2 y 3). Backend y frontend; depende de CXC-5, VCJ-8 y VCJ-8a; revisa `seguridad`. **Antes del primer cliente que reciba cheques en caja o mostrador** |
+| §24.5, **CXC-5d** (nuevo) | Rechazo con una devolución ya entregada (punto 5). Backend y frontend; depende de CXC-5 y del diseño de `arquitecto-de-datos`. **Antes del primer cliente** |
+| §24.5, VCJ-7 | Suma la línea «Rechazado de recibos anteriores» y la sección «Rechazados de períodos anteriores». Un pago que ya tiene recibo no se suma otra vez desde `pagos_de_venta` |
+| §24.5, VCJ-9 | El contado formal pagado con cheque sigue el punto 2 |
+| §24.5, VCJ-12 | Depende también de CXC-5v y CXC-5d. Contra Clientes, según el contador: Bancos si hubo débito; Caja si el cheque seguía en la caja; Valores por depositar si era directo; la diferencia menor, en la cuenta donde se perdonó; la retención quitada, en la cuenta que se cargó al aplicarla. La `devolucion` de un cheque rechazado no lleva partida propia. Falta preguntarle qué cuenta usa un cheque que ya salió de la caja y el banco no debitó, y confirmar su opinión de que el IVA de un servicio de control sin factura vuelve a «no exigible» |
+| VCJ-8, pendiente «Cheques que quedan en la caja al cerrar» | Suma: anular una venta o un recibo pagado con cheque en un turno cerrado lo saca hoy de un turno que no lo esperaba, y daría un sobrante falso |
+| `docs/DONDE-QUEDAMOS.md` | CXC-5v y CXC-5d entran en «Obligatorio antes del primer cliente», CXC-5v con su condición. En «Menor de CXC-4» se quita que las aplicaciones no están en la auditoría permanente: lo hace CXC-5 |
 
 ### 24.6 Cambios exactos a código ya programado
 

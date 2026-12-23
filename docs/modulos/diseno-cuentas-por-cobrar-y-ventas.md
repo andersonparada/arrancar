@@ -839,7 +839,7 @@ Solo `medio = 'cheque'`, vigente. Orden `bancos.registrar_nota_de_origen` (débi
 fecha del banco). Las aplicaciones **de dinero** pasan a `false` (el cargo vuelve a deber); las **retenciones aplicadas se
 quedan** (validado 2026-11-19, V-7: la retención nace al pagar o acreditar, no al cobrar el cheque; el cliente solo debe
 el neto). Una retención solo esperada también se queda; si el cliente después dice que no retendrá, el usuario la quita
-con la acción que ya existe (auditoría `quitar`). Estado `rechazado`. El recargo al cliente, si se cobra, es una
+con «Quitar», en la ficha del recibo (CXC-5; auditoría `quitar`). Estado `rechazado`. El recargo al cliente, si se cobra, es una
 **nota de débito** que se emite y se registra en Libro de ventas (VC-P11), no un ajuste. Auditoría `anular` con causa
 «rechazo». El cargo bancario por el rechazo (comisión) lo registra Bancos aparte.
 
