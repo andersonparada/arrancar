@@ -8083,3 +8083,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   propio; «Renta en especie» ofrece las siembras de las divisiones y avisa si en algún lote manda otro contrato; los avisos van uno por
   contrato y el de la siembra en el terreno se puede ocultar. Sin migraciones ni permisos. Detalle en
   `docs/modulos/diseno-centros-de-costo.md`, «PA-DIVb, decisiones al programarlo».
+- **2026-12-23, Cultivos CU-5dec: pantallas de la renta que se paga con cosecha.** Editar un contrato ya no le quita el producto ni la
+  unidad de Inventarios; se eligen en el contrato, se proponen al anotar la renta y se confirman al cerrar si son otros. El cierre
+  registra el mismo precio que propone, el aviso de unidad sale una sola vez y quitar un producto con cosechas abiertas avisa. Sin
+  migraciones ni permisos. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-5dec hecho».
