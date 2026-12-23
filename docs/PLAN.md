@@ -8079,3 +8079,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   resultados, ajustes contra ajustes) y, antes del inicio contable, el Debe de un año anterior va a ajustes; pruebas de la partida, de su
   anulación y de los rubros por procedencia. El activo del balance queda en CT-ORI-l. Sin claves ni migraciones nuevas. Detalle en
   `docs/modulos/diseno-contabilidad.md`, respuesta del representante sobre los costos manuales de un bien de control.
+- **2026-12-23 — MOD-VIS-4 (Inventarios y Ventas y cobros).** Sin Bancos no salen los menús de caja ni de depósitos; el
+  control de existencias no se enciende sin Inventarios; «Cobrar» solo si hay forma de cobro; el Excel omite las columnas
+  de un módulo apagado; textos sin nombrar módulos ajenos. Quedó sin marcar lo de operar la caja, que todavía funciona sin
+  Bancos en cuentas anteriores (detalle y decisión pendiente en `docs/modulos/estudio-modulos-apagados.md`).

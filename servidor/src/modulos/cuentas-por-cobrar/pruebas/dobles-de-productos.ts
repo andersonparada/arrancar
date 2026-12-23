@@ -1,3 +1,4 @@
+import { RequiereInventarios } from '../dominio/errores-de-descarga.js';
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { ProductoDto } from '../aplicacion/dto/producto.dto.js';
 import type { ConsultasProductos } from '../aplicacion/puertos/consultas-productos.js';
@@ -84,5 +85,14 @@ export class ReferenciasDeProductoEnMemoria implements ReferenciasDeProducto {
   async productos(ids: readonly string[]): Promise<ProductoReferido[]> {
     const lista = await this.productosDeLaEmpresa.listar();
     return lista.filter((producto) => ids.includes(producto.id)).map(({ id, tipo }) => ({ id, tipo }));
+  }
+}
+
+/** Los módulos que la venta de mercadería necesita: activos salvo que la prueba los apague. */
+export class ModulosDeProductosFijos {
+  activos = true;
+
+  async exigirActivos(): Promise<void> {
+    if (!this.activos) throw new RequiereInventarios();
   }
 }

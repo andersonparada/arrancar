@@ -18,7 +18,7 @@ export const VENTANAS_DE_COBROS = {
 
 export const NOMBRES_DE_FORMA: Record<FormaDeCobroGuardado, string> = {
   deposito: 'Depósito en el banco',
-  nota_ligada: 'Depósito que ya está en Bancos',
+  nota_ligada: 'Depósito ya anotado',
   solo_retenciones: 'Solo retenciones',
   directo: 'Directo (sin caja ni banco)',
   caja: 'En la caja',
@@ -27,8 +27,8 @@ export const NOMBRES_DE_FORMA: Record<FormaDeCobroGuardado, string> = {
 };
 
 export const AYUDA_DE_FORMA: Record<FormaDeCobro, string> = {
-  deposito: 'El dinero entró a una cuenta bancaria: se anota el depósito en Bancos.',
-  nota_ligada: 'El depósito ya está anotado en Bancos como «Cobros a clientes»: solo se liga.',
+  deposito: 'El dinero entró a una cuenta bancaria: se anota el depósito.',
+  nota_ligada: 'El depósito ya está anotado en la cuenta como «Cobros a clientes»: solo se liga.',
   solo_retenciones: 'El cliente no entregó dinero: solo descontó retenciones de lo que debe.',
   directo: 'El dinero no pasó por la caja ni por el banco. Queda en un reporte aparte para que se controle.',
 };

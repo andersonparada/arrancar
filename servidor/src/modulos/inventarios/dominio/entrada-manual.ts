@@ -35,14 +35,15 @@ function exigirCostos(causa: CausaDeEntrada, renglones: EntradaManualEscrita['re
 
 /**
  * Revisa una entrada manual (§6.4): causa conocida, soporte escrito y costo por renglón (cero solo en la donación
- * recibida, con aviso). El costo es el que se escribe: el kardex lo toma tal cual.
+ * recibida, con aviso). El costo es el que se escribe: el kardex lo toma tal cual. El aviso de recibir desde el libro
+ * solo sale con el Libro de compras activo.
  * @throws DocumentoInvalido si algo no se cumple.
  */
-export function planDeEntradaManual(datos: EntradaManualEscrita): PlanDeDocumento {
+export function planDeEntradaManual(datos: EntradaManualEscrita, conLibroDeCompras: boolean): PlanDeDocumento {
   if (!CAUSAS_DE_ENTRADA.includes(datos.causa)) throw new DocumentoInvalido('La causa de la entrada no es válida.');
   exigirRenglones(datos.renglones);
   exigirCostos(datos.causa, datos.renglones);
-  const avisos = [AVISO_DE_LO_QUE_ESTA_EN_EL_LIBRO];
+  const avisos = conLibroDeCompras ? [AVISO_DE_LO_QUE_ESTA_EN_EL_LIBRO] : [];
   if (datos.causa === 'donacion_recibida') avisos.push(AVISO_DE_DONACION_RECIBIDA);
   return {
     clase: 'entrada_manual',

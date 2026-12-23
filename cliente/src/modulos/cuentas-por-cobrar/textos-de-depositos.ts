@@ -8,10 +8,10 @@ export const VENTANAS_DE_DEPOSITOS = {
   ficha: 'Depósito de efectivo',
   ventana: 'Depositar efectivo',
   resumenDeLaVentana:
-    'Marque los recibos de efectivo que se llevan al banco. Se anota la nota de crédito en Bancos y los recibos quedan ligados al depósito.',
+    'Marque los recibos de efectivo que se llevan al banco. Se anota la nota de crédito en la cuenta y los recibos quedan ligados al depósito.',
   anular: 'Anular el depósito',
   resumenDeAnular:
-    'Se anula la nota en Bancos y los recibos vuelven a quedar por depositar. El depósito se conserva a la vista.',
+    'Se anula la nota de la cuenta y los recibos vuelven a quedar por depositar. El depósito se conserva a la vista.',
 } as const;
 
 export const TEXTO_DE_TRAMO: Record<TramoDeAntiguedad, string> = {

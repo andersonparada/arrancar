@@ -26,11 +26,6 @@ const EXCEPCIONES: Record<string, string[]> = {
     'planilla.declaraciones.con_alcance_parcial -> bancos',
     'planilla.declaraciones.con_alcance_parcial -> contabilidad',
   ],
-  'MOD-VIS-4: Inventarios y Ventas y cobros': [
-    'inventarios.recepciones.avisar_nota_sin_marca -> contabilidad',
-    'cuentas-por-cobrar.ventas.descargar-pendientes -> inventarios',
-    'cuentas-por-cobrar.cobros.depositar-efectivo -> bancos',
-  ],
   'MOD-VIS-5: Contabilidad y Libro de compras': [
     'libro-de-compras.bancarizacion.umbral -> cuentas-por-pagar',
     'libro-de-compras.bancarizacion.umbral -> caja-chica',
@@ -80,6 +75,6 @@ describe('permisos y variables que nombran otro módulo', () => {
   });
 
   it('la lista de excepciones solo puede encoger', () => {
-    expect(exceptuadas.length).toBeLessThanOrEqual(28);
+    expect(exceptuadas.length).toBeLessThanOrEqual(25);
   });
 });

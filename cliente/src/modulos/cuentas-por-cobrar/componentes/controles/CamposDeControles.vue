@@ -11,8 +11,11 @@ import {
   type EdicionDeControles,
 } from '../../composables/controles/edicion-de-controles';
 
-/** Los controles de ventas y caja, agrupados por lo que cuidan: descuentos, caja, mostrador, existencias y crédito. */
-defineProps<{ errores: Record<string, string> }>();
+/**
+ * Los controles de ventas y caja, agrupados por lo que cuidan: descuentos, caja, mostrador, existencias y crédito. Los de
+ * caja solo salen con Bancos y los de existencias, con Inventarios; lo guardado se manda igual.
+ */
+defineProps<{ errores: Record<string, string>; conBancos: boolean; conInventarios: boolean }>();
 const edicion = defineModel<EdicionDeControles>({ required: true });
 </script>
 
@@ -44,7 +47,7 @@ const edicion = defineModel<EdicionDeControles>({ required: true });
       </div>
     </TarjetaBase>
 
-    <TarjetaBase class="space-y-4">
+    <TarjetaBase v-if="conBancos" class="space-y-4">
       <h2 class="font-semibold">Caja</h2>
       <div class="grid gap-4 sm:grid-cols-2">
         <CampoTexto
@@ -78,7 +81,7 @@ const edicion = defineModel<EdicionDeControles>({ required: true });
     </TarjetaBase>
 
     <TarjetaBase class="space-y-4">
-      <h2 class="font-semibold">Mostrador, existencias y crédito</h2>
+      <h2 class="font-semibold">{{ conInventarios ? 'Mostrador, existencias y crédito' : 'Mostrador y crédito' }}</h2>
       <CampoTexto
         v-model="edicion.minutosDeBloqueo"
         etiqueta="Bloquear el mostrador tras (minutos)"
@@ -89,6 +92,7 @@ const edicion = defineModel<EdicionDeControles>({ required: true });
         :error="errores.minutosDeBloqueo"
       />
       <CampoSelector
+        v-if="conInventarios"
         v-model="edicion.sinExistencia"
         etiqueta="Al vender algo sin existencia"
         :opciones="opcionesDeLista(OPCIONES_SIN_EXISTENCIA, false)"
@@ -96,6 +100,7 @@ const edicion = defineModel<EdicionDeControles>({ required: true });
         :error="errores.sinExistencia"
       />
       <CampoSelector
+        v-if="conInventarios"
         v-model="edicion.loteVencido"
         etiqueta="Lotes vencidos"
         :opciones="opcionesDeLista(OPCIONES_DE_LOTE_VENCIDO, false)"

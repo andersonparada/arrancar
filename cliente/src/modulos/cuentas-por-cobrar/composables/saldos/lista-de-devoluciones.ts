@@ -35,8 +35,8 @@ export function detallesDeLaDevolucion(devolucion: Devolucion): DetalleDeRegistr
     { etiqueta: 'Referencia', valor: devolucion.referencia ?? 'Sin referencia' },
     { etiqueta: 'Recibió', valor: devolucion.recibidoPor ?? 'No se anotó' },
     {
-      etiqueta: 'En Bancos',
-      valor: devolucion.movimientoId ? 'Con movimiento en Bancos' : 'Sin movimiento (entregado aparte)',
+      etiqueta: 'En el banco',
+      valor: devolucion.movimientoId ? 'Con movimiento en la cuenta' : 'Sin movimiento (entregado aparte)',
     },
   ];
   if (devolucion.motivoDeAnulacion)
@@ -47,4 +47,4 @@ export function detallesDeLaDevolucion(devolucion: Devolucion): DetalleDeRegistr
 export const resumenDeAnularDevolucion = (devolucion: Devolucion): string =>
   `Se anula la ${tituloDeDevolucion(devolucion).toLowerCase()} de ${formatearMonto(devolucion.monto)}: el dinero vuelve ` +
   `a estar a favor de ${devolucion.clienteNombre}.` +
-  (devolucion.movimientoId ? ' El cheque o la nota de débito de Bancos también se anula.' : '');
+  (devolucion.movimientoId ? ' El cheque o la nota de débito también se anula.' : '');

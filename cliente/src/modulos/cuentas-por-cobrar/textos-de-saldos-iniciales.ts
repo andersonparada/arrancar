@@ -4,5 +4,5 @@ export const VENTANAS_DE_SALDOS_INICIALES = {
   descripcion: 'Lo que los clientes seguían debiendo, o tenían a favor, al empezar a usar el sistema.',
   apertura: 'Aplicar a cuenta de apertura',
   descripcionDeApertura:
-    'Dé por cobrado, sin que entre dinero, lo que ya estaba cobrado antes de la fecha de inicio. No toca Bancos ni la caja.',
+    'Dé por cobrado, sin que entre dinero, lo que ya estaba cobrado antes de la fecha de inicio. No mueve dinero.',
 } as const;

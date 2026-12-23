@@ -28,6 +28,7 @@ import { permisosDeSalidasEspeciales } from './permisos-de-salidas-especiales.js
 import { permisosDeDevolucionesDeObra } from './permisos-de-devoluciones-de-obra.js';
 import { permisosDeAutorizacionesDelLibro } from './permisos-de-autorizaciones-del-libro.js';
 import { permisosDeReportes } from './permisos-de-reportes.js';
+import { permisosDeRecepciones } from './permisos-de-recepciones.js';
 import { rutasDeReportesDeInventarios } from './composicion/reportes.js';
 import { ALCANCE_DE_BODEGAS } from './infraestructura/persistencia/accesos-a-bodegas.tablas.js';
 import { rutasDeAutorizacionesDelLibro } from './composicion/autorizaciones-del-libro.js';
@@ -96,25 +97,7 @@ export const moduloInventarios: DefinicionModulo = {
     { clave: 'inventarios.entradas.anular', descripcion: 'Anular entradas manuales de mercadería' },
     { clave: 'inventarios.salidas.crear', descripcion: 'Registrar salidas de mercadería por consumo' },
     { clave: 'inventarios.salidas.anular', descripcion: 'Anular salidas de mercadería por consumo' },
-    { clave: 'inventarios.recepciones.ver', descripcion: 'Ver la bandeja «Por recibir» del libro de compras' },
-    {
-      clave: 'inventarios.recepciones.crear',
-      descripcion: 'Recibir líneas del libro de compras y registrar devoluciones a proveedor y rebajas de costo',
-    },
-    {
-      clave: 'inventarios.recepciones.anular',
-      descripcion: 'Anular recepciones, devoluciones a proveedor y rebajas de costo',
-    },
-    {
-      clave: 'inventarios.recepciones.descartar',
-      descripcion:
-        'Descartar líneas de la bandeja «Por recibir» y devolverlas a ella (también quita o pone la marca de inventario en el libro)',
-    },
-    {
-      clave: 'inventarios.costos-adicionales.crear',
-      descripcion: 'Registrar costos adicionales (flete, DAI) y repartirlos entre las recepciones elegidas',
-    },
-    { clave: 'inventarios.costos-adicionales.anular', descripcion: 'Anular costos adicionales de las recepciones' },
+    ...permisosDeRecepciones,
     { clave: 'inventarios.traslados.crear', descripcion: 'Trasladar mercadería entre bodegas de la empresa' },
     {
       clave: 'inventarios.traslados.recibir',

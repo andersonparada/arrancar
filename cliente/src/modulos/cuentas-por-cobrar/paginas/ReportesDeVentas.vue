@@ -9,7 +9,10 @@ import { RUTA_DE_REPORTES, VENTANAS_DE_REPORTES_DE_VENTAS } from '../textos-de-r
 
 /** El índice de los reportes: solo los que el usuario puede abrir, por grupo. */
 const sesion = usarSesion();
-const grupos = reportesVisibles((permiso) => sesion.puede(permiso));
+const grupos = reportesVisibles(
+  (permiso) => sesion.puede(permiso),
+  (clave) => sesion.moduloActivo(clave),
+);
 </script>
 
 <template>

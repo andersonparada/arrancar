@@ -23,18 +23,20 @@ function detallesDelAnticipo({ anticipo }: Pick<CobroResumen, 'anticipo'>): Deta
   return detalles;
 }
 
-/** Cuándo y por qué se rechazó el cheque, y si quedó un débito en Bancos. */
-function detallesDelRechazo({ rechazo }: Pick<CobroResumen, 'rechazo'>): DetalleDeRegistro[] {
+/** Cuándo y por qué se rechazó el cheque; el débito solo si se anotó o la empresa lleva cuentas bancarias. */
+function detallesDelRechazo({ rechazo }: Pick<CobroResumen, 'rechazo'>, conBancos: boolean): DetalleDeRegistro[] {
   if (!rechazo) return [];
   return [
     { etiqueta: 'Rechazado el', valor: formatearFecha(rechazo.fecha) },
     { etiqueta: 'Motivo del rechazo', valor: rechazo.motivo },
-    { etiqueta: 'Débito en Bancos', valor: rechazo.movimientoId ? 'Anotado' : 'No se anotó' },
+    ...(conBancos || rechazo.movimientoId
+      ? [{ etiqueta: 'Débito en el banco', valor: rechazo.movimientoId ? 'Anotado' : 'No se anotó' }]
+      : []),
   ];
 }
 
 /** Los datos de la ficha de un cobro, ya con formato. */
-export function detallesDeLaFicha(cobro: CobroResumen): DetalleDeRegistro[] {
+export function detallesDeLaFicha(cobro: CobroResumen, conBancos: boolean): DetalleDeRegistro[] {
   const detalles: DetalleDeRegistro[] = [
     { etiqueta: 'Cliente', valor: cobro.clienteNombre },
     { etiqueta: 'Fecha', valor: formatearFecha(cobro.fecha) },
@@ -51,5 +53,12 @@ export function detallesDeLaFicha(cobro: CobroResumen): DetalleDeRegistro[] {
     detalles.push({ etiqueta: 'Queda a favor', valor: formatearMonto(cobro.saldoAFavor) });
   if (cobro.bancoDelCheque) detalles.push({ etiqueta: 'Banco del cheque', valor: cobro.bancoDelCheque });
   if (cobro.registradoPor) detalles.push({ etiqueta: 'Registrado por', valor: cobro.registradoPor });
-  return [...detalles, ...detallesDelRechazo(cobro), ...detallesDelAnticipo(cobro)];
+  return [...detalles, ...detallesDelRechazo(cobro, conBancos), ...detallesDelAnticipo(cobro)];
 }
+
+/** Los datos de la ficha y, al final, el depósito del efectivo si lo tiene. */
+export const detallesConElDeposito = (
+  cobro: CobroResumen,
+  conBancos: boolean,
+  deposito: DetalleDeRegistro | null | undefined,
+): DetalleDeRegistro[] => [...detallesDeLaFicha(cobro, conBancos), ...(deposito ? [deposito] : [])];

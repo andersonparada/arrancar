@@ -60,7 +60,7 @@ export function erroresDelMedio(edicion: EdicionDeDevolucion, bancosActivo: bool
     return edicion.cuentaBancariaId ? {} : { cuentaBancariaId: 'Elija la cuenta bancaria.' };
   }
   if (pideReferencia(medio, bancosActivo) && !edicion.referencia.trim()) {
-    return { referencia: 'Escriba la referencia: sin movimiento de Bancos es obligatoria.' };
+    return { referencia: 'Escriba la referencia: sin movimiento en el banco es obligatoria.' };
   }
   return {};
 }

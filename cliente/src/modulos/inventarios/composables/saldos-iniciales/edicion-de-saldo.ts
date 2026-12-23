@@ -133,5 +133,5 @@ export function vencimientoPropuesto(
 /** La ayuda de un artículo según su tipo: lo que parece de uso permanente va a Activos fijos (§8). */
 export function ayudaDeTipo(tipo: string | null): string | null {
   if (tipo !== 'repuestos' && tipo !== 'suministros') return null;
-  return 'Si es un equipo de reserva o un repuesto importante que ya estaba en la empresa, va en los saldos iniciales de Activos fijos y no aquí.';
+  return 'Si es un equipo de reserva o un repuesto importante que ya estaba en la empresa, va entre los bienes de la empresa y no en la bodega.';
 }

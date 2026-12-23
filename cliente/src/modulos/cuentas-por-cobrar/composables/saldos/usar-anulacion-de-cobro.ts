@@ -9,9 +9,11 @@ import { usarSegundaPersona, type SegundaPersona } from './usar-segunda-persona'
 /** El depósito creó su movimiento y se anula con él; la nota ligada no la creó el cobro y sigue en Bancos. */
 function lineaDeBancos({ forma, movimientoId }: CobroConDetalle): string | null {
   if (forma === 'nota_ligada') {
-    return 'La nota de crédito sigue en Bancos y el saldo del banco no cambia. Queda libre para ligarla a otro cobro.';
+    return 'La nota de crédito sigue en la cuenta y el saldo del banco no cambia. Queda libre para ligarla a otro cobro.';
   }
-  return forma === 'deposito' && movimientoId ? 'El movimiento que este cobro creó en Bancos también se anula.' : null;
+  return forma === 'deposito' && movimientoId
+    ? 'El movimiento que este cobro creó en el banco también se anula.'
+    : null;
 }
 
 const FORMAS_SIN_DINERO = ['solo_retenciones', 'cuenta_de_apertura'];

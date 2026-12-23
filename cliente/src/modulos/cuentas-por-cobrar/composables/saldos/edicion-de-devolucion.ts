@@ -171,9 +171,9 @@ export function resumenDeDevolucion(
     `Se le devuelven ${formatearMonto(centavosATexto(total))} a ${cliente} con ${medio}; recibe ${solicitud.recibidoPor}.`,
   ];
   if (!creaMovimiento(solicitud.medio, bancosActivo)) {
-    lineas.push('No se crea ningún movimiento en Bancos: entregue el dinero usted.');
-  } else if (solicitud.medio === 'cheque') lineas.push('Se emite un cheque en Bancos.');
-  else lineas.push('Se anota una nota de débito en Bancos.');
+    lineas.push('No se crea ningún movimiento en el banco: entregue el dinero usted.');
+  } else if (solicitud.medio === 'cheque') lineas.push('Se emite el cheque de la cuenta.');
+  else lineas.push('Se anota una nota de débito en la cuenta.');
   if (pideSegundaPersona) lineas.push('Sale de un cobro directo: otra persona debe autorizarlo.');
   return lineas.join(' ');
 }

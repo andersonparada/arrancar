@@ -84,3 +84,16 @@ export function descargasDisponibles(conProduccion: boolean, actual: string): Re
     ),
   );
 }
+
+/** Lo que se puede registrar, para la lista vacía: sin existencias no se ofrece lo que sale de la bodega. */
+export const ayudaSinProductos = (controla: boolean): string =>
+  `Registre lo que vende: ${controla ? 'artículos de bodega, platillos, servicios' : 'servicios, bienes sin control de existencia'} o combos. También puede importarlos desde Excel.`;
+
+/** Los tipos por los que se puede filtrar: los que se ofrecen y los de los productos ya guardados. */
+export function tiposParaFiltrar(controla: boolean, guardados: readonly TipoDeProducto[]): Record<string, string> {
+  const ofrecidos = guardados.reduce(
+    (tipos, tipo) => ({ ...tipos, ...tiposDisponibles(controla, tipo) }),
+    tiposDisponibles(controla, 'servicio'),
+  );
+  return ofrecidos;
+}

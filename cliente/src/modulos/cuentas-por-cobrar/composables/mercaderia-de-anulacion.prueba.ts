@@ -68,7 +68,7 @@ describe('mercadería al anular', () => {
     const merma = conCausa({ ...RESPUESTA_VACIA, volvio: false }, 'merma');
     expect(resumenDeMercaderia(venta('hecha'), merma)).toContain('ajuste de faltante');
     expect(resumenDeMercaderia(venta('hecha'), conCausaConcreta)).toContain('salida especial');
-    expect(resumenDeMercaderia(venta('pendiente'), merma)).toContain('no se registra nada en Inventarios');
+    expect(resumenDeMercaderia(venta('pendiente'), merma)).toContain('no se mueve la bodega');
     expect(resumenDeMercaderia(venta('pendiente'), { ...RESPUESTA_VACIA, volvio: true })).toContain(
       'ya no se descargará',
     );

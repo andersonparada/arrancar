@@ -12,6 +12,7 @@ import { ListarProductos } from '../aplicacion/casos-uso/productos/listar-produc
 import { ObtenerProducto } from '../aplicacion/casos-uso/productos/obtener-producto.js';
 import { VenderSinControlDeExistencia } from '../aplicacion/casos-uso/productos/vender-sin-control.js';
 import { VincularArticulo } from '../aplicacion/casos-uso/productos/vincular-articulo.js';
+import { ModulosDeLaVentaEnRegistro } from '../infraestructura/modulos-de-la-venta.js';
 import { ControlDeExistenciasDrizzle } from '../infraestructura/persistencia/control-de-existencias.drizzle.js';
 import { ProductosControlador } from '../http/productos.controlador.js';
 import { rutasProductos } from '../http/productos.rutas.js';
@@ -30,6 +31,7 @@ const dependenciasDeProductos = () => ({
   repositorio: new RepositorioProductosDrizzle(),
   consultas: new ConsultasProductosDrizzle(),
   referencias: new ReferenciasDeProductoDrizzle(),
+  modulos: new ModulosDeLaVentaEnRegistro(),
 });
 
 type Dependencias = ReturnType<typeof dependenciasDeProductos>;

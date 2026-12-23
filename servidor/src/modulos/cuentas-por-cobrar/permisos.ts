@@ -27,10 +27,12 @@ const PERMISOS_DE_VENTA: DefinicionPermiso[] = [
   { clave: `${P}.ventas.anular-turno-cerrado`, descripcion: 'Anular ventas de un turno cerrado o de un día anterior' },
   {
     clave: `${P}.ventas.descargar-pendientes`,
+    requiereModulo: 'inventarios',
     descripcion: 'Descargar de Inventarios lo que se vendió sin existencia',
   },
   {
     clave: `${P}.ventas.autorizar-vencido`,
+    requiereModulo: 'inventarios',
     descripcion:
       'Autorizar la venta de un lote vencido (alimento para animales, reproceso o reciclaje; nunca al público)',
   },
@@ -57,32 +59,62 @@ const PERMISOS_DE_CAJA: DefinicionPermiso[] = [
   { clave: `${P}.turnos.ver`, descripcion: 'Ver los turnos de caja' },
   { clave: `${P}.turnos.abrir`, descripcion: 'Abrir un turno de caja' },
   { clave: `${P}.turnos.cerrar`, descripcion: 'Cerrar un turno de caja con su arqueo' },
-  { clave: `${P}.turnos.reabrir`, descripcion: 'Reabrir el último turno cerrado, con su motivo' },
+  {
+    clave: `${P}.turnos.reabrir`,
+    descripcion: 'Reabrir el último turno cerrado, con su motivo',
+  },
   { clave: `${P}.arqueos.ver`, descripcion: 'Ver los arqueos de caja' },
-  { clave: `${P}.arqueos.ver-esperado`, descripcion: 'Ver el efectivo esperado antes de contar (sin arqueo ciego)' },
+  {
+    clave: `${P}.arqueos.ver-esperado`,
+    descripcion: 'Ver el efectivo esperado antes de contar (sin arqueo ciego)',
+  },
   { clave: `${P}.arqueos.crear`, descripcion: 'Hacer arqueos de caja' },
   { clave: `${P}.arqueos.anular`, descripcion: 'Anular arqueos' },
   { clave: `${P}.movimientos.ver`, descripcion: 'Ver los movimientos de caja' },
-  { clave: `${P}.movimientos.ingresar`, descripcion: 'Registrar ingresos de efectivo en la caja' },
+  {
+    clave: `${P}.movimientos.ingresar`,
+    descripcion: 'Registrar ingresos de efectivo en la caja',
+  },
   { clave: `${P}.movimientos.gastar`, descripcion: 'Registrar gastos pagados desde la caja' },
-  { clave: `${P}.movimientos.comprar`, descripcion: 'Registrar compras de inventario pagadas desde la caja' },
-  { clave: `${P}.movimientos.retirar`, descripcion: 'Registrar retiros de efectivo de la caja' },
-  { clave: `${P}.movimientos.depositar`, descripcion: 'Registrar depósitos de la caja al banco' },
+  {
+    clave: `${P}.movimientos.comprar`,
+    requiereModulo: 'inventarios',
+    descripcion: 'Registrar compras de inventario pagadas desde la caja',
+  },
+  {
+    clave: `${P}.movimientos.retirar`,
+    descripcion: 'Registrar retiros de efectivo de la caja',
+  },
+  {
+    clave: `${P}.movimientos.depositar`,
+    descripcion: 'Registrar depósitos de la caja al banco',
+  },
   { clave: `${P}.movimientos.trasladar`, descripcion: 'Trasladar efectivo entre cajas' },
-  { clave: `${P}.movimientos.confirmar`, descripcion: 'Confirmar o rechazar traslados y depósitos en tránsito' },
+  {
+    clave: `${P}.movimientos.confirmar`,
+    descripcion: 'Confirmar o rechazar traslados y depósitos en tránsito',
+  },
   { clave: `${P}.movimientos.anular`, descripcion: 'Anular movimientos de caja' },
-  { clave: `${P}.pagos.recibir`, descripcion: 'Recibir pagos en la caja (abonos y pagos de ventas)' },
+  {
+    clave: `${P}.pagos.recibir`,
+    descripcion: 'Recibir pagos en la caja (abonos y pagos de ventas)',
+  },
   { clave: `${P}.pagos.anular`, descripcion: 'Anular pagos recibidos en el turno abierto' },
   { clave: `${P}.pagos.anular-turno-cerrado`, descripcion: 'Anular pagos de un turno cerrado o de un día anterior' },
   {
     clave: `${P}.pagos.registrar-retencion`,
+    requiereModulo: 'libro-de-ventas',
     descripcion: 'Registrar retenciones de IVA o ISR recibidas al cobrar en caja',
   },
 ];
 
 const PERMISOS_DE_CONFIGURACION: DefinicionPermiso[] = [
   ...permisosDeCatalogo('productos', 'productos y servicios'),
-  { clave: `${P}.productos.vender-sin-control`, descripcion: 'Pasar productos a «vender sin control de existencias»' },
+  {
+    clave: `${P}.productos.vender-sin-control`,
+    requiereModulo: 'inventarios',
+    descripcion: 'Pasar productos a «vender sin control de existencias»',
+  },
   { clave: `${P}.menus.ver`, descripcion: 'Ver los menús del día' },
   { clave: `${P}.menus.crear`, descripcion: 'Registrar menús del día' },
   { clave: `${P}.menus.editar`, descripcion: 'Editar menús del día' },

@@ -47,7 +47,8 @@ function entradaPermitida(entrada: EntradaMenu, filtro: FiltroMenu): boolean {
   return (
     permisosCumplidos(entrada, filtro) &&
     cumpleModulos(entrada, (clave) => filtro.moduloActivo(clave)) &&
-    (!entrada.requiereFuncion || filtro.funcionEncendida?.(entrada.requiereFuncion) === true)
+    [entrada.requiereFuncion ?? []].flat().every((clave) => filtro.funcionEncendida?.(clave) === true) &&
+    (entrada.disponible?.(filtro) ?? true)
   );
 }
 

@@ -38,7 +38,7 @@ describe('rechazo de un cheque', () => {
   });
 
   it('con Bancos apagado no deja rechazar un cheque depositado', () => {
-    expect(impedimentoDelRechazo(situacion({ movimientoId: 'm1' }, false))).toContain('Bancos está apagado');
+    expect(impedimentoDelRechazo(situacion({ movimientoId: 'm1' }, false))).toContain('ahora no está disponible');
     expect(impedimentoDelRechazo(situacion({}, false))).toBeNull();
     expect(impedimentoDelRechazo(situacion({ movimientoId: 'm1' }))).toBeNull();
   });
@@ -63,7 +63,7 @@ describe('rechazo de un cheque', () => {
     expect(solicitudDeRechazo(edicion(), situacion({ movimientoId: 'm1' }))).toEqual(base);
   });
 
-  it('el resumen dice lo que vuelve a deberse, las retenciones, los dos recibos y lo que pasa en Bancos', () => {
+  it('el resumen dice lo que vuelve a deberse, las retenciones, los dos recibos y lo que pasa en el banco', () => {
     const cobro = { monto: '90.00', aplicado: '80.00', retenido: '12.00', saldoAFavor: '10.00' };
     const enDos = { ...situacion({ movimientoId: 'm1' }), recibosDelCheque: 2 };
     const frases = resumenDelRechazo(cobro, edicion(), enDos).join(' ');
@@ -72,8 +72,11 @@ describe('rechazo de un cheque', () => {
     expect(frases).toContain('se mantienen');
     expect(frases).toContain('a favor');
     expect(frases).toContain('misma cuenta');
-    const sinBancos = resumenDelRechazo(cobro, edicion({ debito: 'no' }), situacion());
-    expect(sinBancos.at(-1)).toBe('No se anota nada en Bancos.');
+    const sinDebito = resumenDelRechazo(cobro, edicion({ debito: 'no' }), situacion());
+    expect(sinDebito.at(-1)).toBe('No se anota nada en el banco.');
+    const sinCuentas = resumenDelRechazo(cobro, edicion(), situacion({}, false));
+    expect(sinCuentas.join(' ')).not.toContain('banco un débito');
+    expect(sinCuentas.at(-1)).not.toContain('No se anota');
   });
 });
 

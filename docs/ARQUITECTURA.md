@@ -408,6 +408,8 @@ sin él se queda, sin nombrarlo.** Lo ya registrado se sigue viendo.
 - Con eso dejan de ofrecerse en roles, sesión (`sesion.puede`, `v-permiso`), Configuración y menú. Lo guardado (roles,
   permisos directos, valores) no se pierde y el valor público de una variable sigue llegando al cliente. Es solo
   presentación: ninguna guardia se relaja.
+- En el Excel, una columna declara `requiereModulo` (y una lista, `modulosDeOpciones`); en el menú, lo que no depende de un
+  módulo sino de que quede alguna forma de hacerlo usa `EntradaMenu.disponible`.
 - Se marcan los permisos de escritura. **Nunca** el `.ver` de algo que puede tener datos (se condiciona su menú) ni un
   «ver todos» (cambiaría el alcance).
 - Dos pruebas lo vigilan, con listas de excepciones que solo pueden encoger: ningún módulo del cliente nombra uno ajeno

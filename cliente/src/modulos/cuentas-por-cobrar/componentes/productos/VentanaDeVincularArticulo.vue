@@ -26,19 +26,19 @@ watch(
   <VentanaModal :abierta="abierta" titulo="Vincular a un artículo" @cerrar="emit('cerrar')">
     <form id="formulario-de-vinculo" class="space-y-4" @submit.prevent="emit('vincular', articuloId)">
       <p v-if="opciones === null" role="alert" class="text-sm text-red-700 dark:text-red-400">
-        No se pueden leer los artículos de Inventarios. Pida permiso para verlos.
+        No se pueden leer los artículos de la bodega. Pida permiso para verlos.
       </p>
       <CampoSelector
         v-else
         v-model="articuloId"
-        etiqueta="Artículo de Inventarios"
+        etiqueta="Artículo de bodega"
         :opciones="opciones"
         :error="errores.articuloId"
         requerido
       />
       <p class="text-sm text-tierra-600 dark:text-tierra-300">
         Desde ahora, al vender «{{ producto }}» se descontará de la bodega de la caja. Las ventas pasadas no se
-        descargan: la existencia inicial entra en Inventarios por saldo inicial o conteo.
+        descargan: la existencia inicial entra en la bodega por saldo inicial o conteo.
       </p>
     </form>
     <template #pie>

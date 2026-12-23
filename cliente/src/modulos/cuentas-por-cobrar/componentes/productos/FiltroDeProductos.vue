@@ -1,15 +1,18 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
-import { OPCIONES_DE_TIPO } from '../../composables/productos/edicion-de-producto';
 import type { FiltroDeProductos } from '../../composables/productos/opciones-de-producto';
 
 /** Buscar por nombre, código o categoría, y acotar por tipo y por activos: con muchos productos, es lo que más se usa. */
 const filtro = defineModel<FiltroDeProductos>({ required: true });
-const opcionesDeTipo = opcionesDeLista(OPCIONES_DE_TIPO, true).map((opcion) =>
-  opcion.valor === null ? { ...opcion, texto: 'Todos los tipos' } : opcion,
+const props = defineProps<{ tipos: Record<string, string> }>();
+const opcionesDeTipo = computed(() =>
+  opcionesDeLista(props.tipos, true).map((opcion) =>
+    opcion.valor === null ? { ...opcion, texto: 'Todos los tipos' } : opcion,
+  ),
 );
 </script>
 

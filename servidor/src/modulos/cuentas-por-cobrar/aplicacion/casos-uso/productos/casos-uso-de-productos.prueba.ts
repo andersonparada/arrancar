@@ -29,6 +29,21 @@ describe('productos', () => {
     await expect(sinArticulo).rejects.toThrow(ProductoInvalido);
   });
 
+  it('sin Inventarios no se registra ni se ata un artículo, pero lo ya guardado se sigue editando', async () => {
+    const deBodega = servicio({ tipo: 'articulo', articuloId: ARTICULO });
+    const creado = await casos.crear.ejecutar(operador, deBodega);
+    casos.modulos.activos = false;
+
+    await expect(casos.crear.ejecutar(operador, { ...deBodega, nombre: 'Otro' })).rejects.toMatchObject({
+      codigo: 'requiere_inventarios',
+    });
+    const cambiado = await casos.actualizar.ejecutar(operador, {
+      productoId: creado.id,
+      solicitud: { ...deBodega, precio: '60.00' },
+    });
+    expect(cambiado.precio).toBe('60.00');
+  });
+
   it('un servicio y un combo no llevan artículo', async () => {
     const conArticulo = casos.crear.ejecutar(operador, servicio({ articuloId: ARTICULO }));
 

@@ -1,14 +1,20 @@
 <script setup lang="ts">
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
-import { ETIQUETAS_DE_CLASE, ETIQUETAS_DE_ESTADO, opcionesDeEtiquetas } from '../../composables/compartido/etiquetas';
+import { clasesOfrecidas } from '../../composables/documentos/clases-ofrecidas';
+import { ETIQUETAS_DE_ESTADO, opcionesDeEtiquetas } from '../../composables/compartido/etiquetas';
 import type { FiltrosDeLaLista } from '../../composables/documentos/usar-lista-de-documentos';
 
 /** Clase, bodega, estado y fechas de la lista de movimientos. */
 defineProps<{ opcionesDeBodegas: OpcionDeRegistro[]; conBodegas: boolean }>();
 const filtros = defineModel<FiltrosDeLaLista>({ required: true });
-const opcionesDeClase = opcionesDeEtiquetas(ETIQUETAS_DE_CLASE, 'Todas las clases');
+const sesion = usarSesion();
+const opcionesDeClase = opcionesDeEtiquetas(
+  clasesOfrecidas((clave) => sesion.moduloActivo(clave)),
+  'Todas las clases',
+);
 const opcionesDeEstado = opcionesDeEtiquetas(ETIQUETAS_DE_ESTADO, 'Vigentes y anulados');
 </script>
 

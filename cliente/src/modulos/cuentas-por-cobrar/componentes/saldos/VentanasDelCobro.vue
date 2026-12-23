@@ -56,7 +56,7 @@ const segunda = anulacion.segunda.ventana;
       class="inline-block text-sm font-medium text-campo-700 underline dark:text-campo-300"
       :to="{ name: 'libro-de-ventas.retenciones' }"
     >
-      Ver las retenciones en Libro de ventas
+      Ver las retenciones
     </RouterLink>
   </VentanaDeMotivo>
   <VentanaDeMotivo

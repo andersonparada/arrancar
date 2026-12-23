@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { Pencil } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
@@ -8,6 +9,7 @@ import type { ConversionDeArticulo } from '../../servicios/articulos.api';
 /** Las conversiones del artículo («1 caja = 24 libras»); quien puede editarlo las cambia en una ventana. */
 defineProps<{ conversiones: ConversionDeArticulo[]; unidadBase: string | null }>();
 const emit = defineEmits<{ cambiar: [] }>();
+const conCompras = usarSesion().moduloActivo('libro-de-compras');
 </script>
 
 <template>
@@ -32,7 +34,9 @@ const emit = defineEmits<{ cambiar: [] }>();
       <ul v-else class="space-y-1 text-sm">
         <li v-for="conversion in conversiones" :key="conversion.unidadId">
           1 {{ conversion.unidadNombre }} = {{ sinCerosFinales(conversion.factor) }} {{ unidadBase }}
-          <span v-if="conversion.paraCompras" class="text-xs text-tierra-500">(la que propone la compra)</span>
+          <span v-if="conCompras && conversion.paraCompras" class="text-xs text-tierra-500"
+            >(la que propone la compra)</span
+          >
         </li>
       </ul>
     </TarjetaBase>

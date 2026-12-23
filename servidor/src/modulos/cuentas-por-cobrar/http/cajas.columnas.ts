@@ -20,6 +20,7 @@ export const columnasDeCajas = (opciones: {
   {
     clave: 'bodegaId',
     titulo: 'Bodega',
+    requiereModulo: 'inventarios',
     requerido: false,
     tipo: 'referencia',
     campoDeNombre: 'bodegaNombre',

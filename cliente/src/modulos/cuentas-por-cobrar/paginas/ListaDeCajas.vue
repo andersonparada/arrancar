@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Inbox, Plus, UsersRound } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
@@ -8,6 +9,7 @@ import AccionesDeIntercambio from '@/modulos/core/componentes/intercambio/Accion
 import VentanaDeImportacion from '@/modulos/core/componentes/intercambio/VentanaDeImportacion.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import VentanaDeAccesosACajas from '../componentes/cajas/VentanaDeAccesosACajas.vue';
+import { ayudaSinCajas } from '../composables/cajas/ayuda-sin-cajas';
 import { detallesDeCaja } from '../composables/cajas/detalles-de-caja';
 import { usarAccesosACajas } from '../composables/cajas/usar-accesos-a-cajas';
 import { usarListaDeCajas } from '../composables/cajas/usar-lista-de-cajas';
@@ -19,6 +21,7 @@ const PERMISOS_DE_INTERCAMBIO = {
   exportar: 'cuentas-por-cobrar.cajas.exportar',
 };
 const router = useRouter();
+const sesion = usarSesion();
 const { registros, cargando, intercambio } = usarListaDeCajas();
 const accesos = usarAccesosACajas();
 const usuarioId = accesos.usuarioId;
@@ -42,6 +45,7 @@ const usuarioId = accesos.usuarioId;
         Accesos
       </BotonBase>
       <BotonBase
+        v-if="sesion.moduloActivo('bancos')"
         v-permiso="'cuentas-por-cobrar.cajas.crear'"
         :icono="Plus"
         @click="router.push({ name: 'cuentas-por-cobrar.cajas.nuevo' })"
@@ -55,7 +59,7 @@ const usuarioId = accesos.usuarioId;
       v-else-if="!registros.length"
       :icono="Inbox"
       titulo="Todavía no hay cajas"
-      descripcion="Cree la primera con «Nueva caja» y después asígnela a sus cajeros desde «Accesos». Solo ve las cajas que se le asignaron."
+      :descripcion="ayudaSinCajas(sesion.moduloActivo('bancos'))"
     />
     <ul v-else class="grid grid-cols-1 gap-3 md:grid-cols-2">
       <li v-for="registro in registros" :key="registro.id">

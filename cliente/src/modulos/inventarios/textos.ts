@@ -41,8 +41,7 @@ export const VENTANAS_INVENTARIOS = {
   },
   salida: {
     titulo: 'Nueva salida',
-    descripcion:
-      'Mercadería que sale de una bodega para consumirse: como gasto o, sin Libro de compras, como consumo interno.',
+    descripcion: 'Mercadería que sale de una bodega para consumirse: como gasto o como consumo interno.',
   },
   traslados: {
     titulo: 'Traslados',
@@ -107,9 +106,9 @@ export const VENTANAS_INVENTARIOS = {
   // generador: ventanas
 } as const;
 
-/** La ayuda fija del artículo de tipo «repuestos» (AFI-9, NIIF 17.5): lo que se usa más de un año va a Activos fijos. */
+/** La ayuda fija del artículo de tipo «repuestos» (AFI-9, NIIF 17.5): lo que se usa más de un año no es inventario. */
 export const AYUDA_DE_REPUESTOS =
-  'Aquí van los repuestos menores, filtros y lubricantes. Un equipo de reserva o un repuesto importante que se usa más de un año no es inventario: se registra en Activos fijos (NIIF 17.5).';
+  'Aquí van los repuestos menores, filtros y lubricantes. Un equipo de reserva o un repuesto importante que se usa más de un año no es inventario: es un bien de la empresa (NIIF 17.5).';
 
 /** Lo que se dice en la salida a obra o uso propio: el costo pasa al activo en construcción. */
 export const TEXTO_DE_OBRA_O_USO_PROPIO =
@@ -129,6 +128,6 @@ export const OPCIONES_DE_USO_DE_LA_OBRA = [
 export const TEXTO_DE_MANTENIMIENTO =
   'Repuestos menores y lubricantes de una máquina: es gasto con su concepto, ligado al activo para su historial. No suma a su costo.';
 
-/** Lo que se dice en la salida cuando el Libro de compras está apagado: el destino es consumo interno y no hay concepto de gasto. */
+/** Lo que se dice en la salida sin conceptos de gasto: el destino es consumo interno. */
 export const TEXTO_DE_CONSUMO_INTERNO =
-  'Destino: consumo interno. Sale de la bodega con su costo y no lleva concepto de gasto, porque esta empresa no usa el Libro de compras.';
+  'Destino: consumo interno. Sale de la bodega con su costo y no lleva concepto de gasto.';

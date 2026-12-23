@@ -35,7 +35,7 @@ const resumen = computed(() => resumenDeCambios(pantalla.cambios.value));
       <InterruptoresDeFunciones
         :funciones="pantalla.funciones.value"
         :deshabilitado="pantalla.enviando.value"
-        :bancos-activo="sesion.moduloActivo('bancos')"
+        :modulos="{ bancos: sesion.moduloActivo('bancos'), inventarios: sesion.moduloActivo('inventarios') }"
         @cambiar="pantalla.cambiarFuncion"
       />
       <section v-if="pantalla.hayQueGuardar.value" class="grid gap-4" aria-live="polite">

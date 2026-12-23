@@ -87,9 +87,9 @@ describe('edición de un renglón de saldo inicial', () => {
     expect(vencimientoPropuesto(lotes, 'L-12', escrito)).toEqual(escrito);
   });
 
-  it('avisa de Activos fijos solo en repuestos y suministros', () => {
-    expect(ayudaDeTipo('repuestos')).toMatch(/Activos fijos/);
-    expect(ayudaDeTipo('suministros')).toMatch(/Activos fijos/);
+  it('avisa de los bienes de la empresa solo en repuestos y suministros', () => {
+    expect(ayudaDeTipo('repuestos')).toMatch(/bienes de la empresa/);
+    expect(ayudaDeTipo('suministros')).toMatch(/bienes de la empresa/);
     expect(ayudaDeTipo('mercaderia')).toBeNull();
     expect(ayudaDeTipo(null)).toBeNull();
   });

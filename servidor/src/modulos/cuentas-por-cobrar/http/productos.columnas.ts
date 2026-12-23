@@ -19,6 +19,7 @@ const referenciasDeProductos = (opciones: OpcionesDeProductos): Record<'articulo
   articulo: {
     clave: 'articuloId',
     titulo: 'Artículo de Inventarios',
+    requiereModulo: 'inventarios',
     requerido: false,
     tipo: 'referencia',
     campoDeNombre: 'articuloNombre',
@@ -28,6 +29,7 @@ const referenciasDeProductos = (opciones: OpcionesDeProductos): Record<'articulo
   concepto: {
     clave: 'conceptoDeIngresoId',
     titulo: 'Concepto de ingreso',
+    requiereModulo: 'libro-de-ventas',
     requerido: false,
     tipo: 'referencia',
     campoDeNombre: 'conceptoDeIngresoNombre',
@@ -43,7 +45,14 @@ export const columnasDeProductos = (opciones: OpcionesDeProductos): Columna[] =>
   return [
     { clave: 'nombre', titulo: 'Nombre', requerido: true, tipo: 'texto' },
     { clave: 'codigo', titulo: 'Código', requerido: false, tipo: 'texto' },
-    { clave: 'tipo', titulo: 'Tipo', requerido: true, tipo: 'lista', opciones: TIPOS },
+    {
+      clave: 'tipo',
+      titulo: 'Tipo',
+      requerido: true,
+      tipo: 'lista',
+      opciones: TIPOS,
+      modulosDeOpciones: { articulo: 'inventarios', platillo: 'inventarios' },
+    },
     articulo,
     { clave: 'precio', titulo: 'Precio (con IVA si aplica)', requerido: true, tipo: 'decimal' },
     { clave: 'categoriaDeVenta', titulo: 'Categoría de venta', requerido: false, tipo: 'texto' },

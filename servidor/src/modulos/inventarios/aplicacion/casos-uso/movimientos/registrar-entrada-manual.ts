@@ -47,7 +47,8 @@ export class RegistrarEntradaManual {
     const { almacen, consultas } = this.dependencias;
     await almacen.bloquear(solicitud.renglones.map((renglon) => renglon.articuloId));
     const resueltos = await this.resolutor.resolver(solicitud.renglones);
-    const plan = planDeEntradaManual({ ...solicitud, renglones: resueltos.renglones });
+    const conLibro = await this.dependencias.libroDeCompras.estaActivo(operador);
+    const plan = planDeEntradaManual({ ...solicitud, renglones: resueltos.renglones }, conLibro);
     const registro = await this.registrador.registrar(operador, { plan, articulos: resueltos.articulos });
     const avisos = [...plan.avisos, ...(await this.umbral.avisos(operador, resueltos))];
     const dto = { ...(await consultas.documento(registro.documento.id)), avisos };

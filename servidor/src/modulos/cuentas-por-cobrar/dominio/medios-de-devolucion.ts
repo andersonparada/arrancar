@@ -62,7 +62,7 @@ export function exigirMedioDisponible(
     throw new MedioDeDevolucionInvalido(
       situacion.bancosActivo
         ? 'Con Bancos, lo que no es efectivo se devuelve con cheque o nota de débito.'
-        : 'Sin el módulo Bancos no hay notas de débito: elija otro medio.',
+        : 'Aquí no se emiten notas de débito: elija otro medio.',
     );
   }
   return medio;

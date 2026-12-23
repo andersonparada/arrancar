@@ -15,7 +15,7 @@ import type { DatosDeLaCaja } from './usar-datos-de-la-caja';
 import { usarVentanaDeAccion } from './usar-ventana-de-accion';
 
 const AVISO_SIN_CUENTAS =
-  'No se pudieron traer las cuentas bancarias. Puede que no tenga permiso para verlas en Bancos: pida que se lo habiliten.';
+  'No se pudieron traer las cuentas bancarias. Puede que no tenga permiso para verlas: pida que se lo habiliten.';
 
 /** Lo que se trae al abrir la ventana: las cuentas donde depositar y las notas que ya existen; cada falla se explica. */
 function usarOpcionesDeBancos() {

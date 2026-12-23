@@ -6,6 +6,7 @@ import {
   conFuncion,
   datosVacios,
   descripcionDe,
+  funcionesOfrecidas,
   hayCambios,
   mismasFunciones,
   noSePuedeEncender,
@@ -20,13 +21,24 @@ describe('edición de funciones', () => {
     expect(conFuncion(todas, 'cartera', false)).toEqual({ ...todas, cartera: false, credito: false });
   });
 
-  it('la caja no se enciende sin Bancos, pero una ya encendida sí se apaga', () => {
-    const apagada = { ...todas, caja: false };
-    expect(noSePuedeEncender('caja', apagada, false)).toBe(true);
-    expect(descripcionDe('caja', apagada, false)).toContain('módulo Bancos');
-    expect(noSePuedeEncender('caja', apagada, true)).toBe(false);
-    expect(noSePuedeEncender('caja', todas, false)).toBe(false);
-    expect(noSePuedeEncender('cartera', apagada, false)).toBe(false);
+  it('sin Bancos no se ofrece la caja apagada, pero una ya encendida se sigue viendo para apagarla', () => {
+    const sin = { bancos: false, inventarios: true };
+    expect(funcionesOfrecidas({ ...todas, caja: false }, sin)).not.toContain('caja');
+    expect(funcionesOfrecidas(todas, sin)).toContain('caja');
+    expect(funcionesOfrecidas({ ...todas, caja: false }, { ...sin, bancos: true })).toContain('caja');
+  });
+
+  it('sin Inventarios no se ofrece el control de existencias, aunque esté encendido de fábrica', () => {
+    const sin = { bancos: true, inventarios: false };
+    expect(funcionesOfrecidas(todas, sin)).toEqual(['caja', 'cartera', 'credito']);
+    expect(funcionesOfrecidas(todas, { ...sin, inventarios: true })).toContain('controlDeExistencias');
+  });
+
+  it('el crédito necesita la cartera y lo dice', () => {
+    const sinCartera = { ...todas, cartera: false, credito: false };
+    expect(noSePuedeEncender('credito', sinCartera)).toBe(true);
+    expect(descripcionDe('credito', sinCartera)).toContain('cartera');
+    expect(noSePuedeEncender('cartera', sinCartera)).toBe(false);
   });
 
   it('apagar otra función no toca el resto', () => {

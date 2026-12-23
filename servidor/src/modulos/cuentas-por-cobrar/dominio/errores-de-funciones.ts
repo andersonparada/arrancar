@@ -45,6 +45,17 @@ export class CajaSinBancos extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Se enciende el control de existencias en una cuenta sin el módulo Inventarios: no hay de dónde descontar. */
+export class ExistenciasSinInventarios extends ReglaDeNegocioInfringida {
+  readonly codigo = 'existencias_sin_inventarios';
+
+  constructor() {
+    super(
+      'No se puede encender el control de existencias: la cuenta no tiene dónde llevarlas. Pida a soporte que lo active.',
+    );
+  }
+}
+
 /** Se apaga la cartera con el crédito encendido. */
 export class CreditoSinCartera extends ReglaDeNegocioInfringida {
   readonly codigo = 'credito_sin_cartera';

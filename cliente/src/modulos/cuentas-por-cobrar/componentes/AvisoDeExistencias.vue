@@ -37,7 +37,7 @@ const caja = 'rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-95
     </RouterLink>
   </div>
   <p v-else-if="controla && existencias?.problema" role="alert" class="print:hidden" :class="caja">
-    No tiene acceso a la bodega de esta caja: pida que se la asignen en Inventarios para vender lo que lleva existencia.
+    No tiene acceso a la bodega de esta caja: pida que se la asignen para vender lo que lleva existencia.
   </p>
   <p v-else-if="controla && existencias?.bodega" class="text-xs text-tierra-600 print:hidden dark:text-tierra-300">
     Lo vendido sale de la bodega {{ existencias.bodega.nombre }}.

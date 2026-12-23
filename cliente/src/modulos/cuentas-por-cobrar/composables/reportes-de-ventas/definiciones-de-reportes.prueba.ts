@@ -14,6 +14,8 @@ const con =
   (permiso: string) =>
     permisos.includes(permiso.replace('cuentas-por-cobrar.', ''));
 
+const todos = () => true;
+
 describe('definiciones de los reportes', () => {
   it('empieza en el mes en curso y manda solo lo que el reporte usa', () => {
     const filtros = { ...iniciales, cajaId: 'c1', formaId: 'f1' };
@@ -33,11 +35,20 @@ describe('definiciones de los reportes', () => {
     expect(erroresDeReporte(de('pedidos-sin-entregar'), alReves)).toEqual({});
   });
 
+  it('sin existencias no ofrece las ventas sin descarga', () => {
+    const claves = (moduloActivo: () => boolean) =>
+      reportesVisibles(con('reportes-de-ventas.ver'), moduloActivo).flatMap(({ reportes }) =>
+        reportes.map(({ clave }) => clave),
+      );
+    expect(claves(todos)).toContain('ventas-sin-descarga');
+    expect(claves(() => false)).not.toContain('ventas-sin-descarga');
+  });
+
   it('el índice muestra solo lo que se puede abrir', () => {
-    expect(reportesVisibles(con('auditoria.ver')).map(({ titulo }) => titulo)).toEqual(['Auditoría']);
-    const ventas = reportesVisibles(con('reportes-de-ventas.ver'));
+    expect(reportesVisibles(con('auditoria.ver'), todos).map(({ titulo }) => titulo)).toEqual(['Auditoría']);
+    const ventas = reportesVisibles(con('reportes-de-ventas.ver'), todos);
     expect(ventas.map(({ titulo }) => titulo)).toEqual(['Ventas', 'Caja']);
     expect(ventas[0]!.reportes.map(({ clave }) => clave)).not.toContain('ventas-de-control');
-    expect(reportesVisibles(con())).toEqual([]);
+    expect(reportesVisibles(con(), todos)).toEqual([]);
   });
 });

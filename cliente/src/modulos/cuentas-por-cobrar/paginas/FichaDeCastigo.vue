@@ -18,12 +18,14 @@ import {
   tituloDeCastigo,
 } from '../composables/castigos/fichas-de-castigo';
 import { usarFichaDeCastigo } from '../composables/castigos/usar-ficha-de-castigo';
+import { usarPuedeCobrar } from '../composables/cobros/usar-puede-cobrar';
 import { VENTANAS_DE_CASTIGOS as TEXTOS } from '../textos-de-castigos';
 
 /** Un castigo: qué se dio por incobrable, su respaldo, lo recuperado y sus acciones. */
 const props = defineProps<{ id: string }>();
 const router = useRouter();
 const pantalla = usarFichaDeCastigo(() => props.id);
+const puedeCobrar = usarPuedeCobrar();
 const { datos: castigo, cargando, permisos, archivo } = pantalla;
 const volver = { texto: TEXTOS.titulo, ruta: { name: 'cuentas-por-cobrar.castigos' } };
 const noAnulable = computed(() => (castigo.value ? motivoDeNoAnularCastigo(castigo.value) : null));
@@ -43,8 +45,7 @@ const cobrar = () =>
         {{ TEXTOS.recuperar }}
       </BotonBase>
       <BotonBase
-        v-if="castigo.estado === 'vigente' && Number(castigo.recuperado) > 0"
-        v-permiso="'cuentas-por-cobrar.cobros.crear'"
+        v-if="puedeCobrar && castigo.estado === 'vigente' && Number(castigo.recuperado) > 0"
         variante="secundario"
         :icono="HandCoins"
         @click="cobrar"

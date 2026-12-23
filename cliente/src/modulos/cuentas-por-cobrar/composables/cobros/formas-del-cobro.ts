@@ -52,7 +52,7 @@ export const mediosDeLaForma = (forma: FormaDeCobro): { valor: MedioDeCobro; tex
 export const formaInicial = (entorno: EntornoDelCobro): FormaDeCobro | null =>
   formasDisponibles(entorno)[0]?.valor ?? null;
 
-const SIN_BANCOS = 'Para anotar el dinero que paga un cliente hace falta el módulo Bancos';
+const SIN_CUENTAS = 'La empresa no tiene activado cómo anotar aquí el dinero que paga un cliente';
 const EN_LA_CAJA = 'El dinero que paga un cliente se anota en Cobro en caja, con un turno abierto';
 
 /**
@@ -62,16 +62,13 @@ const EN_LA_CAJA = 'El dinero que paga un cliente se anota en Cobro en caja, con
 export function avisoDelCobro(entorno: EntornoDelCobro): string | null {
   const formas = formasDisponibles(entorno).map(({ valor }) => valor);
   if (entorno.bancosActivo || formas.includes('directo')) return null;
-  const dinero = entorno.cajaEncendida ? EN_LA_CAJA : SIN_BANCOS;
+  const dinero = entorno.cajaEncendida ? EN_LA_CAJA : SIN_CUENTAS;
   if (formas.length > 0) return `Aquí solo puede anotar retenciones. ${dinero}.`;
-  const retencion = entorno.cajaEncendida
-    ? '. Para descontar una retención hace falta el módulo Libro de ventas'
-    : '; para descontar una retención, Libro de ventas';
-  return `Todavía no se pueden anotar cobros aquí. ${dinero}${retencion}.`;
+  return `Todavía no se pueden anotar cobros aquí. ${dinero}. Tampoco se pueden descontar retenciones.`;
 }
 
 /** Con Bancos y sin Libro de ventas, por qué no salen las retenciones; solo si el cliente debe algo que las admite. */
 export function ayudaDeRetenciones(entorno: EntornoDelCobro, cargos: CargoParaCobrar[]): string | null {
   if (!entorno.bancosActivo || entorno.libroDeVentasActivo || !cargos.some(admiteRetencion)) return null;
-  return '¿El cliente le descontó una retención? Para anotarla hace falta el módulo Libro de ventas. Mientras tanto, esa parte sigue como deuda: no la perdone como diferencia.';
+  return '¿El cliente le descontó una retención? Aquí no se puede anotar. Esa parte sigue como deuda: no la perdone como diferencia.';
 }

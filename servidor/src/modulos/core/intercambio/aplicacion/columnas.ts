@@ -14,6 +14,8 @@ interface ComunDeColumna {
   /** El encabezado en Excel: `Arete`, `Potrero`. */
   titulo: string;
   requerido: boolean;
+  /** La columna solo se ofrece con ese módulo activo (al exportar, también si algún registro ya tiene el dato). */
+  requiereModulo?: string;
 }
 
 /**
@@ -22,7 +24,12 @@ interface ComunDeColumna {
  */
 export type Columna =
   | (ComunDeColumna & { tipo: 'texto' | 'entero' | 'decimal' | 'fecha' | 'siNo' })
-  | (ComunDeColumna & { tipo: 'lista'; opciones: Readonly<Record<string, string>> })
+  | (ComunDeColumna & {
+      tipo: 'lista';
+      opciones: Readonly<Record<string, string>>;
+      /** Valor de la lista → módulo que necesita; la plantilla no ofrece los de un módulo apagado. */
+      modulosDeOpciones?: Readonly<Record<string, string>>;
+    })
   | (ComunDeColumna & {
       tipo: 'referencia';
       /** El campo del registro con el nombre de lo elegido: `potreroNombre`. */
