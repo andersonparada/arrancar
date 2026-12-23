@@ -78,19 +78,27 @@ export async function cosechar(s: EscenarioDeCostos, cicloId: string, fecha = '2
   return creada.cuerpo.id as string;
 }
 
-/**
- * Una compra emitida el 20/06/2026 (antes del inicio) asignada al ciclo, o a la bolsa común si `cicloId` es nulo, con su
- * costo en la fecha de inicio. Hasta CU-5f la asignación rechaza una compra anterior, así que se registra con la fecha de
- * inicio y aquí se le pone la de emisión de antes.
- */
-export async function asignarCompraAnterior(s: EscenarioDeCostos, cicloId: string | null, monto = '800') {
+/** El ciclo al que va una compra; `null`, la bolsa común de la localidad del escenario; o la bolsa de otra localidad. */
+export type DestinoDeCompra = string | null | { localidadId: string };
+
+/** Una compra del día de inicio asignada a su destino; devuelve el id de la asignación. */
+export async function asignarCompra(s: EscenarioDeCostos, destino: DestinoDeCompra, monto = '800') {
   const fecha = INICIO_CON_COSTOS;
   const { lineaId } = await registrarFactura(s.e, { fechaEmision: fecha, fechaRecepcion: fecha });
-  const destino = cicloId ? { cicloId } : { localidadId: s.e.siembras.localidadId };
-  const cuerpo = cuerpoDeAsignacion(s.e, { origen: 'linea_de_compra', origenId: lineaId, monto, ...destino });
+  const aDonde =
+    typeof destino === 'string' ? { cicloId: destino } : (destino ?? { localidadId: s.e.siembras.localidadId });
+  const cuerpo = cuerpoDeAsignacion(s.e, { origen: 'linea_de_compra', origenId: lineaId, monto, ...aDonde });
   const creada = await propietarioDe(s.e).post(RUTA_DE_ASIGNACIONES, cuerpo);
   expect(creada.estado, JSON.stringify(creada.cuerpo)).toBe(201);
-  const id = creada.cuerpo.id as string;
+  return creada.cuerpo.id as string;
+}
+
+/**
+ * Una compra emitida el 20/06/2026 (antes del inicio) con su costo en la fecha de inicio. Hasta CU-5f la asignación
+ * rechaza una compra anterior, así que se registra con la fecha de inicio y aquí se le pone la de emisión de antes.
+ */
+export async function asignarCompraAnterior(s: EscenarioDeCostos, destino: DestinoDeCompra, monto = '800') {
+  const id = await asignarCompra(s, destino, monto);
   await comoPropietario(`update cultivos.asignaciones set fecha_del_origen = '2026-06-20' where id = $1`, [id]);
   return id;
 }

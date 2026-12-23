@@ -5,15 +5,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { dependenciasCompartidas } from '../modulos/core/compartido/infraestructura/dependencias-compartidas.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { RUTA_DE_CICLOS } from './soporte/escenario-de-ciclos.js';
 import { propietarioDe } from './soporte/escenario-de-asignaciones.js';
-import {
-  crearRubro,
-  mediador,
-  operadorDe,
-  preguntarACultivos,
-  rutaDeSaldo,
-} from './soporte/escenario-de-carga-inicial-de-cultivos.js';
+import { crearRubro, mediador, operadorDe, rutaDeSaldo } from './soporte/escenario-de-carga-inicial-de-cultivos.js';
 import {
   aplicarInsumos,
   armarEscenarioDeCostos,
@@ -23,7 +16,13 @@ import {
   type EscenarioDeCostos,
 } from './soporte/escenario-de-costos-con-saldo.js';
 import { crearLocalidadDePrueba } from './soporte/escenario-de-parcelas.js';
-import { fijarFechaDeInicio } from './soporte/escenario-de-saldos-de-activos.js';
+import {
+  anular,
+  cambiarFecha,
+  prepararLabores,
+  registrarLabor,
+  saldoDeAperturaAl,
+} from './soporte/escenario-de-fecha-de-inicio-de-cultivos.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 
 const NUEVA = '2026-08-01';
@@ -33,19 +32,10 @@ let rubroId = '';
 let tipoId = '';
 
 const propietario = () => propietarioDe(s.e);
-const cambiarFecha = (fecha: string) => fijarFechaDeInicio(s.e.siembras.cuenta, fecha);
-const registrarLabor = (cicloId: string, fecha = INICIO) =>
-  propietario().post('/api/cultivos/labores', { cicloId, fecha, tipoDeLaborId: tipoId, jornales: '8' });
-const anularLabor = (laborId: string) =>
-  propietario().post(`/api/cultivos/labores/${laborId}/anular`, { motivo: 'Fue en otra fecha' });
-
-async function saldoAl(cicloId: string, fecha: string): Promise<number | undefined> {
-  const respuesta = await preguntarACultivos(s.e.siembras, (operador) =>
-    mediador.preguntarATodos(operador, 'contabilidad.saldos_de_auxiliares', { fecha, proposito: 'apertura' }),
-  );
-  const cultivo = (await propietario().get(`${RUTA_DE_CICLOS}/${cicloId}`)).cuerpo.cultivoId as string;
-  return respuesta?.lineas.find((l) => l.llave === cultivo)?.montoCentavos;
-}
+const cambiar = (fecha: string) => cambiarFecha(s, fecha);
+const labor = (cicloId: string, fecha = INICIO) => registrarLabor(s, { cicloId, fecha, tipoDeLaborId: tipoId });
+const anularLabor = (laborId: string) => anular(s, `/api/cultivos/labores/${laborId}`);
+const saldoAl = (cicloId: string, fecha: string) => saldoDeAperturaAl(s, cicloId, fecha);
 
 async function reporte(clave: string, desde: string, hasta: string) {
   const respuesta = await propietario().get(`/api/cultivos/reportes/${clave}?desde=${desde}&hasta=${hasta}`);
@@ -56,16 +46,7 @@ async function reporte(clave: string, desde: string, hasta: string) {
 beforeAll(async () => {
   s = await armarEscenarioDeCostos(entorno, 'fechaconcostos');
   rubroId = await crearRubro(s.e.siembras);
-  await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: s.e.siembras.cuenta.empresaId });
-  const tarifa = await entorno.soporte.put('/api/configuracion/cultivos.jornales.tarifa_diaria', {
-    nivel: 'empresa',
-    valor: 100,
-  });
-  expect(tarifa.estado).toBe(204);
-  const tipo = await propietario().post('/api/cultivos/tipos-de-labor', {
-    ...{ nombre: 'Chapeo', rubroId, aplicaInsumos: false, esCosecha: false, esTransformacion: false, activo: true },
-  });
-  tipoId = tipo.cuerpo.id as string;
+  tipoId = await prepararLabores(entorno, s, rubroId);
 });
 
 describe('la fecha de inicio con costos de Cultivos', () => {
@@ -73,12 +54,12 @@ describe('la fecha de inicio con costos de Cultivos', () => {
     const cicloId = await cicloNuevo(s);
     const saldo = { fechaDeCorte: CORTE, renglones: [{ rubroId, monto: '25000.00' }] };
     expect((await propietario().post(rutaDeSaldo(cicloId), saldo)).estado).toBe(200);
-    const labor = await registrarLabor(cicloId);
-    expect(labor.estado, JSON.stringify(labor.cuerpo)).toBe(201);
+    const registrada = await labor(cicloId);
+    expect(registrada.estado, JSON.stringify(registrada.cuerpo)).toBe(201);
 
-    const rechazado = await cambiarFecha(NUEVA);
-    await anularLabor(labor.cuerpo.id);
-    const aceptado = await cambiarFecha(NUEVA);
+    const rechazado = await cambiar(NUEVA);
+    await anularLabor(registrada.cuerpo.id);
+    const aceptado = await cambiar(NUEVA);
 
     expect(rechazado.cuerpo.error).toMatchObject({
       codigo: 'fecha_de_inicio_con_costos_de_cultivos',
@@ -89,7 +70,7 @@ describe('la fecha de inicio con costos de Cultivos', () => {
     const [enProceso] = await reporte('cultivos-en-proceso', '2026-07-01', '2026-07-31');
     expect(enProceso).toMatchObject({ costoAcumulado: '25000.00' });
 
-    expect((await registrarLabor(cicloId, '2026-08-05')).estado).toBe(201);
+    expect((await labor(cicloId, '2026-08-05')).estado).toBe(201);
     const [movimiento] = await reporte('movimiento-de-activos-biologicos', NUEVA, '2026-08-31');
     expect(movimiento).toMatchObject({ saldoInicial: '25000.00', cargos: '800.00', saldoFinal: '25800.00' });
 
@@ -103,7 +84,7 @@ describe('la fecha de inicio con costos de Cultivos', () => {
   });
 
   it('hacia atrás no deja costos antes: solo frena la regla de los cortes', async () => {
-    const respuesta = await cambiarFecha(INICIO);
+    const respuesta = await cambiar(INICIO);
 
     expect(respuesta.cuerpo.error.codigo).toBe('fecha_de_inicio_con_saldos_de_cultivos');
   });
@@ -130,12 +111,12 @@ describe('la fecha de inicio con costos de Cultivos', () => {
   it('registrar una labor y cambiar la fecha a la vez nunca deja las dos cosas', async () => {
     const cicloId = await cicloNuevo(s);
     for (let ronda = 0; ronda < 5; ronda += 1) {
-      const [labor, fecha] = await Promise.all([registrarLabor(cicloId, '2026-09-10'), cambiarFecha('2026-10-01')]);
+      const [registrada, fecha] = await Promise.all([labor(cicloId, '2026-09-10'), cambiar('2026-10-01')]);
 
-      expect([labor.estado, fecha.estado].filter((estado) => estado >= 500)).toEqual([]);
-      expect(labor.estado === 201 && fecha.estado === 200).toBe(false);
-      if (labor.estado === 201) await anularLabor(labor.cuerpo.id);
-      if (fecha.estado === 200) expect((await cambiarFecha(NUEVA)).estado).toBe(200);
+      expect([registrada.estado, fecha.estado].filter((estado) => estado >= 500)).toEqual([]);
+      expect(registrada.estado === 201 && fecha.estado === 200).toBe(false);
+      if (registrada.estado === 201) await anularLabor(registrada.cuerpo.id);
+      if (fecha.estado === 200) expect((await cambiar(NUEVA)).estado).toBe(200);
     }
   });
 
@@ -143,7 +124,7 @@ describe('la fecha de inicio con costos de Cultivos', () => {
     const cicloId = await cicloNuevo(s);
     await aplicarInsumos(s, cicloId, '2026-09-05');
 
-    const respuesta = await cambiarFecha('2026-10-01');
+    const respuesta = await cambiar('2026-10-01');
 
     expect(respuesta.cuerpo.error.codigo).toBe('inventario_con_fecha_fuera_de_la_carga');
   });

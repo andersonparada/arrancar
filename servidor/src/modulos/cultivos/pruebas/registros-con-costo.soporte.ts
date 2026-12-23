@@ -61,6 +61,7 @@ export const aplicacion = (fecha: string) =>
 export const asignacion = (
   origen: 'compra' | 'pago' | 'renta',
   fechas: { fecha: string; delOrigen: string; mes?: string },
+  cambios: Fila = {},
 ) => {
   const propias = {
     compra: {
@@ -91,8 +92,22 @@ export const asignacion = (
     rubro_id: randomUUID(),
     monto: 100,
     ...propias,
+    ...cambios,
   });
 };
+
+let correlativoDeCiclo = 0;
+
+export const ciclo = (cambios: Fila = {}) =>
+  insertar('cultivos.ciclos', {
+    codigo: `R-${(correlativoDeCiclo += 1)}`,
+    nombre: 'Revisión',
+    ...lugar(),
+    clase: 'anual',
+    cultivo_id: randomUUID(),
+    fecha_de_siembra_planeada: '2026-11-01',
+    ...cambios,
+  });
 
 export const cargo = (fecha: string) =>
   insertar('cultivos.cargos_por_depreciacion', {
