@@ -119,7 +119,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     de continuación (`resumeFromRunId` repite pasos terminados).
 - **Después:** CXC-3b-R (tras VCJ-8), VCJ-9, VCJ-11 a VCJ-15, CT-INV-c, PL-8b, las filas PL-8f-*, PL-FTa, PL-0c con PL-JC, PL-11 y PL-GA, CU-9c y las pruebas en el navegador
   (CU-QA, CT-QA, PL-QA, VC-QA y VCJ-QA).
-- **Obligatorio antes del primer cliente:** VCJ-4j, VCJ-7 (reporte «Cobrado sin caja ni banco»), CXC-4d, AB-8, CT-ORI-f, CT-ORI-g, CT-ORI-h, QA-R2, PL-8g (parte A), PL-8b, PL-8f-B y PL-10d; el nombre del cliente y de
+- **Obligatorio antes del primer cliente:** LV-9 (mes en que se resta la retención de IVA; tras CXC-6), VCJ-4j, VCJ-7 (reporte «Cobrado sin caja ni banco»), CXC-4d, AB-8, CT-ORI-f, CT-ORI-g, CT-ORI-h, QA-R2, PL-8g (parte A), PL-8b, PL-8f-B y PL-10d; el nombre del cliente y de
   quien recibió guardados en el recibo (CXC-3b-R). Antes del primero que use Activos fijos, AF-3d; Inventarios, INV-5d e INV-SF; Cultivos, CU-5f, CU-5g, CU-9d, CU-9c e INV-5d; de cada módulo, el motivo al cambiar sus variables de control (tabla del visto bueno en `diseno-ventas-y-caja.md`); y con
   Cultivos, Inventarios y Contabilidad, también CU-CT-c.
 - **Avance al 2026-12-22, 21:00: unos 413 de 516 pasos (80 %).** Lo que más falta: Ventas y cobros.
@@ -159,6 +159,8 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - **Pregunta para el dueño (lista, con su forma final al pie de ese diseño):** si en un negocio de una sola persona se puede devolver dinero recibido sin caja ni
     banco sin que otra persona lo autorice. Recomendado: que cada empresa elija, empezando en «no». Mientras no responda, sigue como hoy. **Sin prisa:** si pedir
     otra persona al depositar menos de lo cobrado debe nacer encendido.
+  - **Otra pregunta para el dueño (lista, al final de `diseno-cuentas-por-cobrar-y-ventas.md`):** con clientes privados, si la retención de IVA se propone en el mes de la
+    factura (lo que pide la ley, recomendado) o en el de la constancia (lo que él eligió el 2026-11-19). LV-9 se programa sin esperarla.
   - Pantallas: «Perdonar» al cobrar no resta lo ya perdonado en la factura; si no se
     pueden leer los ajustes, la lista sale vacía sin decirlo; la ventana de autorización no aclara que la única persona con el permiso puede escribir sus
     credenciales; la ficha de la devolución no dice quién la registró, quién la autorizó ni cuándo se anuló, y repite la llave de dos notas «sin número»;

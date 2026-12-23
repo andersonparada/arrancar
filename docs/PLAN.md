@@ -7752,3 +7752,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, Ventas y cobros y Bancos: visto bueno del contador y de seguridad a las devoluciones de saldos.** Pasos nuevos **CXC-4d** (constancia
   firmada y conteo mensual) y **AB-8** (motivo al cambiar las aprobaciones de Bancos), antes del primer cliente. Queda una pregunta para el
   dueño. Detalle al final de `docs/modulos/diseno-ventas-y-caja.md`.
+- **2026-12-23, Libro de ventas: en qué mes se resta la retención de IVA que le hacen al vendedor (dos dictámenes de `contador-guatemala` y respuesta del
+  representante).** Con clientes privados la ley pide el mes de la factura (Decreto 20-2006, art. 8, leído en el Diario Oficial), no el de la constancia,
+  como decía VC-P8; el Estado y el 5 % siguen en el de la constancia. El paso **LV-9** deja elegirlo por empresa y se programa sin esperar al dueño, a quien
+  solo le queda el valor por omisión. Detalle al final de `docs/modulos/diseno-cuentas-por-cobrar-y-ventas.md`.
+- **2026-12-23, pruebas y revisiones más rápidas.** (1) Las 1,136 pruebas que cargan la aplicación entera la toman ya empaquetada en un solo archivo
+  (`pruebas-api/empaquetado/`): cargarla baja de decenas de segundos a unos 3. (2) Las demás no preparan bases de datos. (3) `vaciarTablas` reemplaza al `truncate`
+  en cascada. (4) `probar:cola` y `revisar:rapido` siguen solos si pasan de 9 minutos y se retoman con el mismo comando. (5) La revisión rápida usa
+  TypeScript 7 (`herramientas/tipos`) en el servidor: 12 segundos en lugar de hasta 3 minutos; al construir y en la revisión completa sigue mandando el 5.9.

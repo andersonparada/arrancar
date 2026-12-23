@@ -258,7 +258,8 @@ El estado que ve el usuario se **deduce** de esas columnas (no se guarda: igual 
 Activos fijos), salvo `vigente`/`anulada`. El libro muestra las retenciones como **columnas informativas**: el débito
 siempre es completo (dictamen §4.3).
 
-**Período de aplicación** (VC-P8 a, **validado 2026-11-19, V-2**): IVA de agente (exportador, especial, sector público,
+**Período de aplicación** (VC-P8 a, validado 2026-11-19, V-2; **corregido el 2026-12-23**: con clientes privados la ley pide el mes de la
+factura, y lo cambia el paso LV-9: «Respuesta del representante del usuario (2026-12-23): LV-9», al final): IVA de agente (exportador, especial, sector público,
 otro, tarjeta) → mes de la **constancia**; 5 % del pequeño contribuyente → mes de la constancia (se resta en el SAT-2046 de
 ese mes); ISR del opcional simplificado → mes de la **factura**. Se puede cambiar mientras ese período no esté declarado.
 
@@ -1155,6 +1156,7 @@ siguiente al programar.
 | LV-6c (hecho 2026-11-29; el libro del período queda en LV-5c) | Pantallas de reportes | frontend | LV-6 | — |
 | LV-7 | (**No se hace por ahora:** VC-P24 = No, 2026-11-29; se revisa con el primer cliente en el régimen agropecuario) ICT: cálculo con `libro-de-ventas.ict.*`, margen del intermediario de bovinos | backend y frontend | LV-5 | **Sí: VC-P24** |
 | LV-8 | (**Descartado:** VC-P25 = c, 2026-11-29; no hay foliación única) Libro único de compras y ventas del pequeño contribuyente | backend y frontend | LV-5 | **Sí: VC-P25** |
+| **LV-9** (nuevo 2026-12-23; antes de la primera empresa en producción) | **Mes en que se resta la retención de IVA** (VC-P8; «Respuesta del representante del usuario (2026-12-23)»). Servidor: `libro-de-ventas.retenciones.mes_de_aplicacion_del_iva` y `libro-de-ventas.retenciones.mes_de_aplicacion_del_sector_publico` (`factura` o `constancia`; por empresa, `auditada`, `publica`); el mes se calcula desde la factura, retención por retención, y nunca antes de ella; si el mes que toca ya está declarado se pregunta siempre; lo ya anotado no se mueve; aviso de constancias que faltan al declarar; rechazo de `empresas.fecha_de_inicio_por_cambiar` si un documento del libro queda antes de la fecha nueva; migración `0009` (auditoría permanente de `libro-de-ventas.configuracion` y mes de la factura en las retenciones de saldo inicial; la confirma `arquitecto-de-datos`). Pantalla: los dos meses a la vista en «Registrar constancia» y «Cambiar período», avisos y ayuda; fechas de la factura y de la constancia en el reporte de retenciones recibidas. Pruebas con los montos de la respuesta | backend y frontend | LV-3c, LV-5, CXC-6 | VC-P8, solo el valor por omisión para los clientes privados: no detiene el paso |
 | **CXC-1** | Esqueleto, `0001`, condiciones (sección), `recibir_documento`, documentos, vencimiento, contraseña del cliente, avisos de anular/eliminar; pruebas | backend | LV-2 | — |
 | CXC-1c | Por cobrar, estado de cuenta, sección del cliente | frontend | CXC-1 | — |
 | **CXC-2** | Abonos (NCRE y NABN), aplicación automática y manual, saldos derivados; pruebas de saldo con fechas de corte | backend | CXC-1 | — |
@@ -1196,7 +1198,7 @@ final). Quedan datos por mandar en VC-P3, VC-P4, VC-P22 y VC-P24; la tabla se co
 | VC-P5 | ¿Toda venta va a Cuentas por cobrar? | a) Sí, todas (las de contado se cobran el mismo día); b) solo las de crédito, a mano; c) con cliente identificado sí; a consumidor final, según configuración (por omisión, sin cartera) | **c**: las ventas a CF de mostrador no son cartera y llenarían la lista; las de contado a un cliente conocido sí conviene controlarlas hasta depositarlas |
 | VC-P6 | ¿Las ventas llevan líneas con concepto de ingreso? | a) Sí (la bandeja crea una y se puede partir); b) solo totales por documento | **a**: separa bienes y servicios para el libro, da el ingreso por concepto a Contabilidad y marca la venta de activo fijo para el flujo de efectivo |
 | VC-P7 | ¿Dónde viven las retenciones que les hacen? | a) En Libro de ventas (fiscal) y la cartera las aplica como medio de cobro; b) solo en Cuentas por cobrar | **a**: existen aunque la venta sea de contado o la cartera esté apagada, y van en la declaración |
-| VC-P8 | ¿En qué mes se aplica la retención de IVA recibida? | a) El de la constancia (propuesto, editable hasta declarar); b) el de la factura | **a**, como dice la práctica del dictamen; lo confirma el contador (§18 V-2) |
+| VC-P8 | ¿En qué mes se aplica la retención de IVA recibida? | a) El de la constancia (propuesto, editable hasta declarar); b) el de la factura | **a**, como dice la práctica del dictamen; lo confirma el contador (§18 V-2). **Se vuelve a preguntar (2026-12-23):** con clientes privados la ley pide b; ver LV-9 |
 | VC-P9 | ¿Tasas con vigencia por fecha? (veredicto 2 del dictamen) | a) Como en compras: sin vigencia, cada retención guarda su porcentaje; b) vigencias en la configuración (cambio del core) | **a**: el pasado ya queda guardado; b es un cambio grande para un caso raro |
 | VC-P10 | ¿Cómo cobran sus empresas? (V-10) | Marque las que apliquen: depósito o transferencia; cheque al día; cheques posfechados que se guardan; efectivo que se deposita después; tarjeta (POS) | v1: **depósito, transferencia y cheque al día** (se registra al depositar). Tarjeta, solo si alguien la usa (paso CXC-5). Posfechados en cartera y efectivo por depositar, después (son «caja») |
 | VC-P11 | ¿Cobran recargo por cheque rechazado? (V-8) | a) No; b) sí, con nota de débito | **b opcional**: la nota de débito se emite y se registra en Libro de ventas como cualquier otra |
@@ -1225,7 +1227,7 @@ Con `contador-guatemala`:
 | # | Punto | Propuesta del diseño |
 |---|---|---|
 | V-1 | `FESP` recibida por la empresa como vendedora: ¿en qué lista de la SAT aparece (recibidos o emitidos), declara el débito y acredita el 100 % retenido? | §4.3 y §4.5: bloquearla en compras y registrarla en ventas con dos retenciones automáticas |
-| V-2 | Mes de aplicación de la retención de IVA recibida (constancia o factura) y del 5 % del pequeño contribuyente | §3.5: el de la constancia |
+| V-2 | Mes de aplicación de la retención de IVA recibida (constancia o factura) y del 5 % del pequeño contribuyente | §3.5: el de la constancia. **Corregido el 2026-12-23:** con clientes privados, el mes de la factura (Decreto 20-2006, art. 8); ver LV-9 |
 | V-3 | Empresa que es agente de retención de IVA: ¿el sector público o la tarjeta le retienen igual? | §7.3: no se propone ninguna de IVA |
 | V-4 | Régimen agropecuario, primario y no afiliado al vender: formulario, base (margen en ganado de engorde), retenciones | §3.4: solo ingresos, sin cálculo |
 | V-5 | Nota de abono (`NABN`) en el libro y en el SAT-2237 (¿cuenta en «cantidad y monto de operaciones»?) | Fuera del débito; aparece en el libro informativa |
@@ -1292,7 +1294,7 @@ la estructura (libro fiscal aparte de la cartera, retención como medio de cobro
 | # | Dictamen | Qué cambió en el diseño | Pendiente |
 |---|---|---|---|
 | V-1 FESP recibida | Corregir | §4.3 bloqueo validado (toda `FESP` en recibidos es venta; migración `0040` de compras); §4.5 fuera del débito y de las retenciones acreditables, columna propia, aviso de empresa inscrita; §5.5 espejo `factura_especial_de_compra` en emitidos | ISR de la FESP en empresa sobre utilidades (informativo); VC-P28 |
-| V-2 Mes de aplicación | Correcto con ajustes | §3.3 solo retenciones con constancia, remanente de retenciones aparte (y saldo de constancias del 2046); §3.5 constancia de un mes declarado: rechazo o período a mano con motivo, nunca el «primer abierto» | Casilla del SAT-2237 (VC-P29) |
+| V-2 Mes de aplicación | Correcto con ajustes | §3.3 solo retenciones con constancia, remanente de retenciones aparte (y saldo de constancias del 2046); §3.5 constancia de un mes declarado: rechazo o período a mano con motivo, nunca el «primer abierto». **Corregido el 2026-12-23:** con clientes privados, el mes de la factura (LV-9) | Casilla del SAT-2237 (VC-P29) |
 | V-3 Agente de IVA | Pendiente | §7.3 y §5.7: regla provisional (informada sin marca de indebida, con aviso) | Texto del Decreto 20-2006 y AG 425-2006, o la liquidación de VC-P27 |
 | V-4 Regímenes | Corregir | §1, §3.4, §5.3, §7.1 paso 4: derogados solo antes de `fecha_de_derogacion` (error `regimen_derogado`); primario y pecuario con ICT (configuración `libro-de-ventas.ict.*`, cifras separadas en LV-5, cálculo en LV-7); no afiliado con RECI y FESP | VC-P24 (reformulada) |
 | V-5 NABN | Correcto con ajustes | §7.1 paso 6 aviso; anexo del libro; fuera de cantidad y monto de operaciones (§3.3, §7.6) | Confirmar con la captura (VC-P29) |
@@ -1361,3 +1363,192 @@ Decisión del usuario: Ventas/Caja y Cuentas por cobrar son **un solo módulo**,
 
 **No cambia:** el libro fiscal aparte de la cartera, un destino por documento, saldos derivados, retenciones como medio de cobro, recibo de cobro, castigos, saldos iniciales
 ni ninguna respuesta VC-P1 a VC-P24, salvo la parte de VC-P10 que este mismo módulo ya resuelve.
+
+## Respuesta del representante del usuario (2026-12-23): LV-9, mes en que se resta la retención de IVA (VC-P8)
+
+_Reemplaza la fila LV-9 (punto 8) y la pregunta (punto 9) de «Respuesta del representante del usuario (2026-12-22): revisión de CXC-6». Al dueño solo le toca el valor por omisión para los clientes privados, y el paso no lo espera. Lo demás queda decidido y él puede cambiarlo después._
+
+**1. Decisión**
+
+| Quién retuvo (regla) | Mes en que se resta | ¿Se puede cambiar? |
+|---|---|---|
+| Cliente privado que es agente (`iva_exportador_agropecuario`, `iva_exportador`, `iva_contribuyente_especial`, `iva_otro_agente`) | **Recomendado: el de la factura.** Mientras el dueño no responda, el de la constancia (VC-P8 a) | Por empresa; y en cada constancia, con motivo |
+| El Estado (`iva_sector_publico`) | El de la constancia | Por empresa; y en cada constancia, con motivo |
+| 5 % al pequeño contribuyente (`iva_pequeno_contribuyente`) | El de la constancia | Solo a mano, con motivo |
+| ISR (`isr_opcional_simplificado`) | El de la factura | Igual que hoy |
+| Factura especial (`iva_factura_especial`, `isr_factura_especial`) | Ninguno: es informativa | No |
+| Operadora de tarjeta (`iva_tarjeta`) | El de las liquidaciones que reúne la constancia. Lo cierra CXC-5t; mientras tanto no cambia | Se decide en CXC-5t |
+
+Sin constancia, una retención de IVA no se resta en ningún mes.
+
+**2. Los dos dictámenes del contador**
+
+| | Letra de la ley (certeza alta) | Práctica y criterio de la SAT (certeza media-alta) |
+|---|---|---|
+| Cliente privado | Mes en que se declara la factura (art. 8) | Igual |
+| El Estado | Mes de la factura: el art. 8 no lo exceptúa | Mes de la constancia (art. 2, cuarto párrafo) |
+| Tarjeta | Mes de la factura: el art. 8 tampoco la exceptúa | Mes de la constancia, por práctica |
+| 5 % | Mes de la constancia (certeza media) | Igual |
+| ISR | Mes de la factura | Igual |
+| Riesgo de usar la constancia con un privado | Ajuste del período, no pérdida del derecho | Poco probable que lo objeten, con defensa débil |
+| Riesgo de usar la factura | No lo señala | Probabilidad media de que pregunten, con defensa fuerte |
+
+**3. Citas que leyó el representante (2026-12-23)**
+
+| Norma | Texto | Fuente |
+|---|---|---|
+| Decreto 20-2006, art. 8 | «Las personas individuales o jurídicas a quienes se les haya practicado una retención conforme a la presente ley, deberán operar la retención en el mismo período impositivo del Impuesto al Valor Agregado, en el que se declare la factura correspondiente.» | [Diario de Centro América, 28-06-2006](https://www.congreso.gob.gt/assets/uploads/info_legislativo/decretos/2006/gtdcx20-2006.pdf), facsímil oficial |
+| Decreto 20-2006, art. 2, cuarto párrafo (Estado), como salió en 2006 | «…la retención que corresponda, se realizará en el momento de la entrega y emisión de la factura, al igual que la entrega de la respectiva constancia de retención prenumerada…» | El mismo |
+| Decreto 20-2006, art. 7, num. 4 | Constancia por operación «o de forma consolidada cuando el proveedor haya realizado más de una transacción con el agente de retención durante el mismo mes calendario» | El mismo |
+| Decreto 4-2012, art. 24: ese párrafo del Estado, reformado | «…la retención que corresponda se realizará en el momento de la solicitud del pago del Comprobante Único de Registro de Egresos, al igual que la entrega de la respectiva constancia de retención prenumerada…» | [Diario de Centro América, 17-02-2012](https://www.congreso.gob.gt/assets/uploads/info_legislativo/decretos/2012/004-2012.pdf), facsímil oficial |
+| Decreto 4-2012, art. 16 (Ley del IVA, art. 48: el 5 %) | Se retiene «cuando acrediten en cuenta o de cualquier manera pongan a disposición ingresos…» | El mismo |
+| Decreto 4-2012, art. 48 (Código Tributario, art. 106) | Se puede rectificar «siempre que ésta se presente antes de ser notificado de la audiencia» | El mismo |
+| Decreto 17-2025, art. 7 (nuevo art. 11 del 20-2006) | «…se acompañarán las constancias de retención recibidas o se consignarán detalladamente en el formulario…» | [Diario de Centro América, 28-11-2025](https://www.congreso.gob.gt/assets/uploads/info_legislativo/decretos/ce217-17-2025.pdf), facsímil oficial |
+| Acuerdo Gubernativo 425-2006, art. 10 | «deberán emitir la constancia de retención en el momento de recibir la factura» | [Copia no oficial](https://s3-sa-east-1.amazonaws.com/guatemala/eregulations/Media/Acuerdo%20Gubernativo425-2006-Reglamento%20ley%20FAT.doc) |
+| Acuerdo Gubernativo 5-2013, art. 46 | «…en el momento de recibir la factura correspondiente, salvo lo establecido en el cuarto párrafo del artículo 2 del Decreto Número 20-2006…» | [Copia no oficial](https://cgab.org.gt/wp-content/uploads/2023/10/Reglamento-de-la-Ley-del-IVA-Acuerdo-Gubernativo-5-2013_3.pdf) |
+| Acuerdo Gubernativo 5-2013, art. 50 (tarjetas) | «…constancia de retención consolidada mensual, conteniendo el detalle de las liquidaciones efectuadas que fueron objeto de retención durante el mismo mes calendario.» | El mismo |
+| Decreto 10-2012, art. 48 (ISR) | «emitirá la constancia de retención respectiva con la fecha de la factura» | [Copia no oficial](https://abo.gt/ley-de-actualizacion-tributaria/articulo/48), leída por extracto |
+| Ley del IVA, art. 40 | La declaración se presenta «dentro del mes calendario siguiente al del vencimiento de cada período impositivo» | [Copia no oficial](https://abo.gt/ley-impuesto-valor-agregado/articulo/40), leída por extracto |
+
+- **SAT.** El portal respondió 403; solo se leyó el extracto del buscador. En [Contribuyentes especiales](https://portal.sat.gob.gt/portal/preguntas-frecuentes/contribuyentes-especiales/) dice que la retención debe hacerse en el mismo mes de la factura, con base en el art. 8, y que las entidades del Estado «son las únicas que están facultadas para emitir retenciones en un período diferente a la fecha de emisión de la factura». En [Declaraguate](https://portal.sat.gob.gt/portal/preguntas-frecuentes/declaraguate/) dice que la declaración sugerida trae «el valor de las Retenciones de IVA del período en que fueron emitidas y/o pagadas».
+- **Doctrina.** [Termómetro Fiscal, 02-08-2021](https://www.termometrofiscal.com/post/plazo-para-operar-retenciones-del-iva) resuelve este mismo caso: «la retención se debe de declarar en ese mismo mes o sea en el mes y fecha al que corresponde la factura».
+- **Reformas.** Ni el Decreto 4-2012 (cambia los arts. 2, 12, 13, 20 y 21) ni el 17-2025 (solo el 11) tocan el art. 8. La [copia consolidada al 18-12-2026](https://abo.gt/ley-de-fortalecimiento-de-la-administracion-tributaria/articulo/8), no oficial, tampoco anota ninguna reforma en él. El representante no abrió los Decretos 7-2017, 10-2012 y 37-2016: el primer dictamen no halló cambios al art. 8, en los dos últimos solo por una copia consolidada.
+
+**4. Dónde se contradicen y qué pesa más**
+
+- **Estado: pesa más el segundo dictamen.** El art. 8 se escribió en 2006, cuando el Estado también daba la constancia junto con la factura. En 2012 el Congreso la pasó al trámite del pago, el reglamento de 2013 repite esa excepción y la SAT la reconoce. Al declarar la factura, la retención del Estado todavía no existe. Como el art. 8 no trae la excepción escrita, queda configurable.
+- **Tarjeta: ninguno de los dos.** La constancia es mensual y reúne las liquidaciones de un mes: ese es el mes. Se decide en CXC-5t con una liquidación real (VC-P27).
+- **Clientes privados: coinciden, aunque la práctica difiera.** La declaración que sugiere la SAT puede traer la retención en el mes de la constancia. Eso sirve para avisar, no para cambiar la regla: un formulario no deroga un artículo.
+- **Por qué cambió el dictamen del 2026-11-19 (V-2).** Se apoyaba en el art. 10 del Acuerdo Gubernativo 425-2006 sin haber leído el decreto. Ese artículo dice lo contrario: la constancia se emite al recibir la factura.
+
+**5. Configurable**
+
+| Clave | Por omisión | Para qué |
+|---|---|---|
+| `libro-de-ventas.retenciones.mes_de_aplicacion_del_iva` | `constancia` hasta que el dueño responda; recomendado `factura` | Clientes privados que son agentes |
+| `libro-de-ventas.retenciones.mes_de_aplicacion_del_sector_publico` | `constancia` | Ventas al Estado |
+
+- **Valores:** `factura` («El mes de la factura») y `constancia` («El mes de la constancia»). Nivel `empresa`, `auditada` y `publica`.
+- **Quién las cambia:** Soporte, a pedido de la empresa y con motivo (`configuracion.gestionar` es solo del superacceso).
+- **Desde cuándo:** valen para las constancias que se anoten después. Lo ya anotado no se mueve.
+
+**6. Fijo, y por qué**
+
+- **Sin constancia no se resta:** la declaración se acompaña de las constancias recibidas (art. 11).
+- **5 % en el mes de la constancia:** se retiene al pagar y viene de la Ley del IVA. El art. 8 solo alcanza a las retenciones «conforme a la presente ley».
+- **ISR en el mes de la factura:** su constancia lleva la fecha de la factura.
+- **Nunca antes del mes de la factura:** antes de ella no hay impuesto del cual restar.
+- **Cada retención tiene su mes,** aunque una constancia ampare varias.
+- **Un mes declarado no cambia solo:** es criterio del dueño. El remanente de retenciones sigue aparte (§3.3).
+
+**7. Cómo trabaja**
+
+1. **Factura y constancia del mismo mes, sin declarar:** no se pregunta nada.
+2. **Meses distintos:** se ven los dos y viene marcado el de la regla. Elegir el otro pide motivo y deja la auditoría `corregir` con el mes propuesto.
+3. **El mes que toca ya está declarado:** ninguno viene marcado y se pregunta siempre, también con el control de declarados apagado. Esto cambia §3.5 («Con el control apagado, solo el aviso»), que es una regla del diseño y no una respuesta del dueño. No es un bloqueo: se elige y sigue.
+   - Restarla en ese mes y rectificar, sin motivo. Con el control encendido hay que reabrirlo antes; apagado, se guarda con el aviso y después se declara otra vez.
+   - Restarla en el otro mes, con motivo.
+4. **«Elegir otro mes»** queda como salida secundaria, con motivo: el dueño aceptó que fuera «editable hasta declarar».
+5. **Constancia con facturas de varios meses:** cada retención va al mes de su factura, o todas al de la constancia. Será raro, porque la ley solo prevé consolidar un mismo mes. Para otra mezcla se usa «Cambiar período» en cada retención.
+6. **Anular la constancia y anotar otra:** el mes se calcula de nuevo desde la factura.
+7. **Saldo inicial:** se propone el mes de la constancia, porque el de la factura se declaró fuera del sistema. Si el contador ya la restó en aquel mes, se elige el de la factura con motivo y no entra en ninguna declaración de Arrancar.
+8. **Al declarar un mes, con la regla `factura`:** se avisa, sin bloquear, qué constancias de clientes privados faltan. Suele haber tiempo de pedirlas, porque la declaración se presenta dentro del mes siguiente.
+
+**8. Qué cambia en el código**
+
+En `servidor/src/modulos/libro-de-ventas/`:
+
+- `configuracion.ts` y `etiquetas-de-configuracion.ts`: las dos variables.
+- Migración siguiente libre (hoy `0009`): `libro-de-ventas.configuracion` en `core.recursos_de_auditoria_permanente` (modelo: `0025_ct_inv_configuracion_permanente.sql` de Contabilidad) y el mes de la factura en las retenciones de saldo inicial, que hoy se pierde al anotar la constancia. `arquitecto-de-datos` confirma la columna.
+- `dominio/retenciones/reglas-de-retencion.ts` y `periodo-de-aplicacion.ts`: el mes depende de la regla de la empresa y sale de `documentos.periodo`, no del que la retención ya tenía.
+- `aplicacion/casos-uso/retenciones/periodos-de-la-constancia.ts`: hoy pone un solo mes a todas las de IVA y exige motivo aunque se elija el propuesto; las dos cosas cambian. Sin elección y con el mes declarado, responde `periodo_de_aplicacion_declarado` también con el control apagado, con los dos meses en `detalles`.
+- `registrar-constancia.ts` y `cambiar-periodo-de-aplicacion.ts`: rechazan un mes anterior al de la factura (`periodo_de_aplicacion_invalido`).
+- `aplicacion/casos-uso/reportes/retenciones-recibidas.ts`: agrega la fecha de la factura y la de la constancia, también en el Excel.
+- El módulo escucha `empresas.fecha_de_inicio_por_cambiar` y rechaza la fecha si un documento suyo queda antes (modelo: `validar-fecha-de-inicio.ts` de Libro de compras).
+
+Fuera de ese módulo:
+
+- La respuesta de `libro-de-compras.cifras_para_la_declaracion` (`CifrasParaLaDeclaracion`) hoy no lleva avisos. Se le agregan y se muestran con los de `revision-del-periodo.ts`.
+- Cliente: `VentanaDeConstancia.vue`, `VentanaDeDetalleDeConstancia.vue`, `edicion-de-constancia.ts`, `usar-registro-de-constancia.ts` y `textos-de-retenciones.ts`.
+- Cambian las pruebas que fijan la regla actual: `periodo-y-avisos-de-retenciones.prueba.ts`, `casos-uso-de-constancias.prueba.ts`, `casos-uso-de-retenciones-y-periodos.prueba.ts` y `libro-de-ventas-constancias.api.prueba.ts`.
+
+**9. Textos de pantalla** (los artículos van solo en la ayuda)
+
+| Cuándo | Texto |
+|---|---|
+| Mismo mes | «Se restará en la declaración de noviembre de 2026.» |
+| Meses distintos | «¿En qué mes resta esta retención? La factura es de noviembre y la constancia, de diciembre.» |
+| Privado, mes de la factura | «Noviembre, el mes de la factura. Es el que pide la ley. Si la SAT la tiene en diciembre, guarde la constancia por si le preguntan.» |
+| Privado, mes de la constancia | «Diciembre, el mes de la constancia. La ley pide el mes de la factura: úselo si su contador se lo indica.» |
+| Estado, mes de la constancia | «Diciembre, el mes de la constancia. Es lo normal cuando le vende al Estado, que retiene al tramitar el pago.» |
+| Estado, mes de la factura | «Noviembre, el mes de la factura. Úselo solo si su contador se lo pide.» |
+| Motivo | «¿Por qué la resta en ese mes?». Si aplica, viene sugerido y se puede cambiar: «Noviembre ya estaba declarado cuando llegó la constancia.» |
+| El mes que toca está declarado | «Noviembre ya está declarado. ¿Qué va a hacer?» |
+| Rectificar, control apagado | «Restarla en noviembre y rectificar. Presente la rectificación en la SAT y declare otra vez ese mes aquí.» |
+| Rectificar, control encendido | «Para restarla en noviembre, primero reabra ese mes. La constancia todavía no se guarda.» |
+| No rectificar | «Restarla en diciembre, sin tocar noviembre. Escriba por qué.» |
+| Los dos meses declarados | «Noviembre y diciembre ya están declarados. Elija cuál va a rectificar o, con su contador, otro mes.» |
+| Al escoger rectificar | «Si cambia lo que pasa al mes siguiente, rectifique también los meses que siguen.» |
+| Se resta en un mes distinto del de la constancia | «Si la declaración que le sugiere la SAT trae esta retención en otro mes, quítela de ahí: no la reste dos veces.» |
+| Otro mes a mano | «Enero no es el mes de la factura ni el de la constancia. Confírmelo con su contador.» |
+| Mes anterior a la factura | «No puede restarla antes del mes de la factura (noviembre de 2026).» |
+| Facturas de varios meses | «Esta constancia cubre facturas de marzo y de abril. Cada retención se resta en el mes de su factura: marzo Q1,800.00 y abril Q900.00.» |
+| Al declarar | «Faltan las constancias de 3 facturas de noviembre (Q540.00 retenidos). Pídalas antes de declarar: sin la constancia no se restan.» |
+| Saldo inicial | El aviso de CXC-6: «Esta retención es de un documento de [mm/aaaa], anterior a la fecha de inicio. Antes de restarla en otro mes, confirme con su contador que no se acreditó ya» |
+| Detalle de la constancia | «Factura: 28/11/2026. Constancia: 18/12/2026. Se resta en: noviembre de 2026.» |
+
+**10. Casos de prueba**
+
+| # | Caso | Resultado |
+|---|---|---|
+| 1 | Factura del 10-nov-2026 por Q11,200 (IVA Q1,200; 15 % = Q180), constancia del 20-nov | Noviembre con las dos reglas, sin preguntar |
+| 2 | La misma factura, del 28-nov; constancia del 12-dic; noviembre sin declarar | `factura`: noviembre. `constancia`: diciembre |
+| 3 | Regla `factura`, constancia del 18-dic, noviembre declarado el 10-dic con Q2,000 por pagar (débito 6,000 − crédito 4,000) | Sin elegir no se guarda, con el control apagado o encendido. Noviembre, apagado: se guarda con aviso y al declarar otra vez queda en Q1,820. Noviembre, encendido: rechazado hasta reabrir. Diciembre con motivo: noviembre sigue en Q2,000 y queda la auditoría `corregir` |
+| 4 | Factura del 15-dic-2026, constancia del 20-ene-2027 | `factura`: diciembre de 2026. `constancia`: enero de 2027 |
+| 5 | Una constancia del 30-abr por Q2,700: factura de marzo de Q112,000 (retención Q1,800) y de abril de Q56,000 (Q900) | `factura`: Q1,800 en marzo y Q900 en abril. `constancia`: Q2,700 en abril |
+| 6 | Estado: factura del 10-feb de Q112,000 (IVA Q12,000; 25 % = Q3,000), constancia del 18-may | Mayo, aunque la opción de los privados sea `factura`. Con la opción del Estado en `factura`: febrero |
+| 7 | Exportador agropecuario, con las fechas del caso 2: 65 % de Q1,200 = Q780 | Igual que el caso 2 |
+| 8 | Pequeño contribuyente: factura del 28-nov de Q5,000 (5 % = Q250), constancia del 10-dic | Diciembre con cualquier opción |
+| 9 | ISR: factura del 25-mar de Q112,000 (5 % de Q30,000 más 7 % de Q70,000 = Q6,400), constancia del 3-abr | Marzo con cualquier opción |
+| 10 | Anular la constancia del caso 2 y anotar otra del 5-ene-2027 | `factura`: noviembre. `constancia`: enero |
+| 11 | Cambiar cualquiera de las dos opciones | Exige motivo, deja `configurar` en `libro-de-ventas.configuracion` y no mueve lo ya anotado |
+| 12 | Escoger octubre para una factura de noviembre | Rechazado al registrar y al cambiar el período |
+| 13 | Saldo inicial: factura del 15-dic-2026, inicio el 01-01-2027, constancia del 20-ene-2027 | Propone enero y avisa. Con diciembre y motivo, no entra en ninguna declaración |
+| 14 | Constancia del 20-nov que llega el 15-dic, con noviembre declarado | Pregunta: rectificar noviembre, u otro mes con motivo |
+| 15 | Noviembre y diciembre declarados | Pregunta cuál se rectifica, sin nada marcado |
+| 16 | Mover la fecha de inicio al 01-12-2026 con una factura del 28-nov en el libro | Rechazado |
+| 17 | Retención de IVA sin constancia | No resta en ningún mes |
+| 18 | Declarar noviembre con tres facturas a privados sin constancia (Q540) y una al Estado | Con `factura`, avisa por las tres y deja declarar. Con `constancia`, no avisa |
+
+**11. Falta por cotejar (no detiene LV-9)**
+
+- Las dos páginas de la SAT completas: hace falta una captura desde un navegador.
+- Los formularios SAT-2237 y SAT-2046 vigentes (VC-P29), y si la declaración en línea acepta en el mes de la factura una constancia con fecha posterior.
+- El facsímil oficial de los Decretos 7-2017, 10-2012, 19-2013 y 37-2016, y el de los dos reglamentos con sus reformas: de los reglamentos solo hubo copias.
+- No se encontró criterio institucional de la SAT ni sentencia sobre este caso.
+
+**12. Correcciones a los documentos**
+
+| Dónde | Cambio |
+|---|---|
+| §3.5 de este diseño, «Período de aplicación» | Pasa a lo que dicen los puntos 1 y 7 |
+| §8.9 | «su período de aplicación es el de la constancia» pasa a «es el de §3.5, según la regla» |
+| §11.2, §11.3 y §11.4 | Auditoría de todo mes elegido distinto del propuesto y de los cambios de configuración; las dos claves; `periodo_de_aplicacion_declarado` también con el control apagado |
+| §17, VC-P8 | Anotar la respuesta del dueño cuando llegue |
+| §18, V-2, y el dictamen del 2026-11-19 | «Corregido el 2026-12-23: con clientes privados, el mes de la factura» |
+| §18, V-3 | Esperaba el texto del Decreto 20-2006. `contador-guatemala` ya puede cerrarla con su art. 9 y el art. 52 del Acuerdo Gubernativo 5-2013 |
+| `libro-de-ventas.md` | «Constancias», «Configuración» y «Decisiones de LV-3» |
+| `DONDE-QUEDAMOS.md` | LV-9 en «Obligatorio antes del primer cliente», y la pregunta para el dueño |
+| `PLAN.md` | Entrada nueva en la bitácora; las anteriores no se editan |
+| `dictamen-cp4-2026-11-13.md`, `dictamen-cp5-2026-11-15.md`, `diseno-cp4-pagos.md` y `diseno-cp5-reportes.md` | Citan el art. 32 del Acuerdo Gubernativo 425-2006 como plazo de la constancia. Ese artículo trata de autorizar la impresión de documentos. El plazo está en su art. 10 y en el art. 46 del Acuerdo Gubernativo 5-2013: al recibir la factura |
+
+**13. Pregunta abierta para el dueño.** Con clientes privados, ¿qué mes propone el sistema? a) El de la factura (recomendada). b) El de la constancia, como hoy. Mientras no responda, rige b).
+
+**Texto de la pregunta al dueño (2026-12-23), sin responder todavía:**
+
+> Un cliente le retiene parte del impuesto al valor agregado y le entrega la constancia (el papel que lo comprueba) con fecha de otro mes. Por ejemplo: usted factura Q11,200 el 28 de noviembre, el cliente le retiene Q180 y la constancia trae fecha del 18 de diciembre, cuando usted ya había declarado noviembre. ¿En qué mes debe proponer el sistema que se resten esos Q180?
+>
+> El 19 de noviembre usted eligió el mes de la constancia, sujeto a lo que dijera el contador. Ahora dos revisiones de la ley coinciden en que, con clientes privados, toca el mes de la factura. Cada empresa podrá cambiarlo. En las ventas al Estado se queda el mes de la constancia. Mientras no responda, todo sigue como usted lo eligió.
+>
+> - **Mes de la factura (recomendada):** Los Q180 se restan en noviembre, como pide la ley. Como noviembre ya estaba declarado, el sistema no lo cambia solo: le pregunta si va a corregir esa declaración o si prefiere restarlos en diciembre y anotar el motivo. En contra: la administración tributaria puede tenerlos en diciembre y preguntar; se responde con la factura y la constancia.
+> - **Mes de la constancia:** Sigue como está hoy: los Q180 se restan en diciembre y noviembre no se toca. Suele coincidir con lo que ya tiene la administración tributaria. En contra: la ley pide otro mes, así que en una revisión podrían rechazarlos en diciembre y habría que corregir las declaraciones. La pantalla lo avisará.
