@@ -24,6 +24,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.entra_al_finiquito(uuid,date,date)',
   'planilla.entregas_pendientes_del_retiro(uuid)',
   'planilla.finiquitos_ante_el_embargo(uuid,date,date,date,uuid)',
+  'planilla.forma_de_labor_en_uso(uuid)',
   'planilla.grupo_con_condiciones_de_otra_localidad(uuid,uuid)',
   'planilla.hay_descuentos_cerrados_despues_de(uuid)',
   'planilla.hay_descuentos_en_finiquito_de(uuid)',
@@ -44,6 +45,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.personas_del_periodo(uuid,date,date,uuid,boolean)',
   'planilla.planillas_de_la_fecha(uuid[],date)',
   'planilla.posibles_duplicados(jsonb)',
+  'planilla.precio_de_labor_en_uso(uuid)',
   'planilla.prestaciones_para_finiquito(uuid,uuid[])',
   'planilla.reabrir_descuentos_cubiertos(uuid)',
   'planilla.recibos_con_isr_sin_pagar(date)',
@@ -73,6 +75,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.ubicar_descuentos_de(uuid,uuid,uuid)',
   'planilla.ubicar_novedades_de_descuentos(uuid,boolean)',
   'planilla.ubicar_protecciones_de(uuid,uuid,uuid)',
+  'planilla.ultimo_dia_con_precio(uuid,uuid)',
 ];
 
 export const INTERNAS_DE_PLANILLA: readonly string[] = [

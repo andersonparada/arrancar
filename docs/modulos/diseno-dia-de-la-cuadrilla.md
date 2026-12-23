@@ -1478,7 +1478,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-1 | **Hecho (2026-12-23), ver §19.2.** Motor: `precio`, `parte_del_dia`, `parte_garantizada` y `horas_ordinarias` en novedades; días que cuentan; concepto HORA_ORD; siembra de conceptos al calcular; `precio` oculto sin permiso. Casos 5 a 7, 13, 14, 17 y 18 | Servidor | PL-CU unido | Demo, bloque 1 |
 | PL-DIA-2a | Complementos al mínimo (tres valores) y al jornal por fecha, tiempo perdido por la empresa, complementaria. Casos 1 a 4, 9 a 11, 15, 16, 20 a 24, 26 y 35 | Servidor | PL-DIA-1, PL-MIN27 | Demo, bloque 1 |
 | PL-DIA-2b | Piso de la hora extra para toda hora, avisos de complemento y jornal sin pagar con motivo y contingencia, y las dos variables. Casos 19 y 27 | Servidor | PL-DIA-2a | Demo, bloque 1 |
-| PL-DIA-3 | Labores, formas y precios: tablas, permisos, auditoría, funciones de «ya se usó» y reglas de rebaja; sin Excel | Servidor | PL-DIA-1 | Demo, bloque 1 |
+| PL-DIA-3 | **Hecho (2026-12-23), ver §19.3.** Labores, formas y precios: tablas, permisos, auditoría, funciones de «ya se usó» y reglas de rebaja; sin Excel | Servidor | PL-DIA-1 | Demo, bloque 1 |
 | PL-DIA-4 | Pantallas «Labores y precios», con «Precios que ya no alcanzan» y «hacen falta 11 cajas» | Cliente | PL-DIA-3 | Demo, bloque 1 |
 | PL-DIA-5a (se une con 5b) | Las seis tablas del día con sus funciones y disparadores; preparar y guardar, con causa por persona, horas extra, total del grupo y cruce con jornadas. Casos 25 y 28 | Servidor | PL-DIA-2a, PL-DIA-3 | Demo, bloque 1 |
 | PL-DIA-5b (se une con 5a) | Clave con contenido, borrador, alta de personas desde el día, pendientes (también la cantidad en blanco) y revisiones; bloqueo al calcular y aprobar; los dos papeles de intervinientes. Casos 29 a 31, sin el recargo | Servidor | PL-DIA-5a | Demo, bloque 1 |
@@ -1584,6 +1584,36 @@ Migraciones Planilla `0100` (columnas, reglas e índice de `novedades`) y `0101`
 - PL-DIA-5a: la llave de `asistencia_del_dia_id`, la fábrica de la novedad del día y `registrado_en_la_fecha` con las asistencias (hoy no cuenta
   `horas_ordinarias` ni la parte de las tareas; nada las crea todavía).
 - PL-DIA-11: las horas del libro de salarios deben salir de las partes **trabajadas**; `dias_laborados` incluye lo que cortó la empresa.
+
+### 19.3 PL-DIA-3, hecho (2026-12-23)
+
+Migraciones Planilla `0102` (las tres tablas) y `0103` (funciones, disparador, permisos y auditoría permanente). Rutas de §9.1 para
+`/labores`, `/labores/:id/formas` y `/precios-de-labor`, más `GET /precios-de-labor/que-no-alcanzan` (la lista de §5.3, con `precios-de-labor.ver`).
+
+**Decisiones**
+
+- Se escribió a mano con la forma de `puestos`: el generador trae Excel y pantallas, que aquí no van. Sin `labores.importar` ni `.exportar`: llegan con PL-DIA-18.
+- Las tres funciones de «ya se usó» (`forma_de_labor_en_uso`, `precio_de_labor_en_uso`, `ultimo_dia_con_precio`) ya existen y se llaman, pero responden «no» y
+  «nunca»: todavía no hay tablas del día. Las pruebas las sustituyen un momento para probar qué hace el sistema con la respuesta.
+- Una forma **con precios** tampoco cambia de forma, unidad ni «usa el jornal» (`forma_de_labor_con_precios`), aunque nadie la haya usado: el precio por caja
+  pasaría a ser por quintal.
+- Dos cambios de precio a la vez: la forma se toma (`for update`) antes de medirlos.
+- No se admite poner antes un precio mayor que uno ya cargado para después sin motivo (`precio_posterior_menor`): lo convertiría en una rebaja sin motivo.
+- Motivo y fecha del acuerdo se guardan solo en las rebajas. El motivo va de 10 a 300 letras.
+- La «forma nueva más barata que la que se inactivó» compara formas de la misma labor, forma y unidad, y vale mientras la nueva no tenga ningún precio.
+- El mínimo de un aviso es el de la actividad de la labor (o la predeterminada de la empresa) en la finca del precio; para el general, el mayor de las
+  fincas activas sin precio propio. Sin departamento o sin cifra no se avisa. Por hora se compara con 8 horas.
+- Precio a la vista con `montos.ver` o `precios-de-labor.ver`; sin ellos sale en `null`. El historial y la lista de cortos piden `precios-de-labor.ver`.
+- La medida es solo de las formas por día. El concepto debe ser de ingreso, salario ordinario, activo y de la forma de cálculo que toca.
+- Sin Cultivos no se admite `comun_del_campo` ni `m2_por_unidad`, no salen en la respuesta y al editar no se borra lo que ya había.
+
+**Pendientes para los pasos que siguen**
+
+- PL-DIA-5a: poner la consulta a las tres funciones (`CREATE OR REPLACE`, filtradas por `app.empresa_id`; `ultimo_dia_con_precio` sin finca mira las fincas
+  que usan el general) y la llave de las tarjetas a `formas_de_labor`, con su mensaje al eliminar. Guardar un día debe tomar la forma (`for share`) antes de
+  leer sus precios, para no cruzarse con un precio que entra a la vez.
+- PL-DIA-6b: completar los pendientes al poner un precio (§8.4), con su auditoría `corregir` y el conteo de renglones (hoy siempre 0).
+- PL-DIA-4: pantallas; la respuesta de poner un precio trae `avisos`.
 
 ---
 

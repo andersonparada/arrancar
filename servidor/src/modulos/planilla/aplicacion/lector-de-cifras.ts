@@ -49,6 +49,13 @@ export class LectorDeCifras {
     return fila ?? this.faltaLa(`salario mínimo ${actividad} circunscripción ${circunscripcion}`, fecha);
   }
 
+  /** Los días, después de la fecha, desde los que rige algún salario mínimo ya cargado, en orden. */
+  async cambiosDeSalarioMinimo(fecha: string): Promise<string[]> {
+    const historial = await this.repositorios.salarios.listar();
+    const posteriores = historial.map((salario) => salario.vigenteDesde).filter((desde) => desde > fecha);
+    return [...new Set(posteriores)].sort();
+  }
+
   /** La circunscripción de un departamento, o `null` si nadie la cargó (la revisión del mínimo no se hace, no se adivina). */
   async circunscripcionDe(departamentoCodigo: string, fecha: string): Promise<CircunscripcionDeDepartamento | null> {
     const historial = await this.repositorios.circunscripciones.listar();

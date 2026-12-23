@@ -7989,3 +7989,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, Bancos QA-R2: textos que prometían una salida que no existe.** Cuatro casos nuevos (depósito de caja, pago
   sustituto, retiro de Planilla liquidado y revisar en Planilla) y con el módulo apagado ningún caso manda a anular desde él.
   Pasos nuevos antes del primer cliente: PL-COB, VCJ-DEP y PL-REAB. Detalle en `docs/modulos/bancos.md`.
+- **2026-12-23 — Planilla PL-DIA-3 (labores, formas de pago y precios; servidor).** Cada empresa configura sus labores, cómo se paga cada una (día,
+  hora o destajo) y sus precios con vigencia, generales o por finca. Bajar un precio pide motivo y solo vale desde hoy; sin permiso de montos o de precios el
+  precio no sale. Las funciones de «ya se usó» responden «no» hasta que PL-DIA-5a cree los días. Sin Excel ni pantallas. Detalle en
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.3.
