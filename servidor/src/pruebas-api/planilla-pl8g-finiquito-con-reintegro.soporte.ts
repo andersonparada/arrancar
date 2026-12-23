@@ -35,7 +35,10 @@ export async function prepararFiniquitoConReintegros(entorno: EntornoApi) {
     usuario: 'finiquitoreintegros',
     modulos: ['terceros', 'planilla', 'bancos'],
   });
-  const escenario = await prepararPlanilla(cuenta);
+  const conJornal = await prepararPlanilla(cuenta, { jornalDelPuesto: '300' });
+  // Las demás personas ganan lo mismo que la primera: con el jornal de fábrica el préstamo no cabe en su pago.
+  const ficha = await cuenta.propietario.get(`/api/planilla/trabajadores/${conJornal.trabajadorId}`);
+  const escenario = { ...conJornal, puestoId: ficha.cuerpo.condiciones[0].puestoId as string };
   const configurar = (clave: string, valor: unknown) =>
     fijarVariableDePlanilla(entorno, cuenta.empresaId, { clave, valor });
   await configurar('planilla.anticipos.separacion_de_funciones', 'avisar');
@@ -54,7 +57,12 @@ export async function prepararFiniquitoConReintegros(entorno: EntornoApi) {
   const sinPagar = await crearUsuarioConPermisos(entorno, cuenta, {
     nombres: 'Sin',
     apellidos: 'Pagar',
-    permisos: [...PERMISOS_DE_PAGOS, 'planilla.montos.ver', 'planilla.descuentos.ver', 'planilla.descuentos.reintegrar'],
+    permisos: [
+      ...PERMISOS_DE_PAGOS,
+      'planilla.montos.ver',
+      'planilla.descuentos.ver',
+      'planilla.descuentos.reintegrar',
+    ],
   });
   const prestamos: string[] = [];
   for (const trabajadorId of personas) {
@@ -62,14 +70,14 @@ export async function prepararFiniquitoConReintegros(entorno: EntornoApi) {
     prestamos.push((await crearDescuento(cuenta.propietario, prestamoDe(escenario, cambios))).id);
   }
   const semana = await crearPlanillaDeLaSemana(cuenta, escenario, 0);
-  const novedades = personas.map((trabajadorId) => ({
-    ...novedadDeDias(escenario, '2026-03-02', '1'),
-    trabajadorId,
-  }));
+  const dias = ['02', '03', '04', '05', '06'];
+  const novedades = personas.flatMap((trabajadorId) =>
+    dias.map((dia) => ({ ...novedadDeDias(escenario, `2026-03-${dia}`), trabajadorId })),
+  );
   ok(await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${semana.id}/novedades`, { novedades }));
   ok(await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${semana.id}/calcular`, {}));
   const motivoBajoMinimo = 'Jornal de prueba bajo el mínimo';
   ok(await aprobador.post(`${RUTA_DE_PLANILLAS}/${semana.id}/aprobar`, { motivoBajoMinimo }));
-  const { cuentaBancariaId } = await cuentaConChequera(cuenta.propietario, 'Retiros', '50000.00');
-  return { cuenta, escenario, personas, prestamos, aprobador, sinPagar, semana: semana.id, cuentaBancariaId };
+  const { chequeraId } = await cuentaConChequera(cuenta.propietario, 'Retiros', '50000.00');
+  return { cuenta, escenario, personas, prestamos, aprobador, sinPagar, semana: semana.id, chequeraId };
 }

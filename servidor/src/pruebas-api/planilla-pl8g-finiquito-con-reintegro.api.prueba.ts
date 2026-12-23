@@ -203,8 +203,8 @@ describe('las funciones sin alcance, con datos reales y desde una empresa ajena'
     const [anticipo, retiro] = [
       await cuenta.propietario.post('/api/planilla/anticipos', { trabajadorId: c, monto: '25.00' }),
       await cuenta.propietario.post(RUTA_DE_RETIROS, {
-        forma: 'transferencia',
-        cuentaBancariaId: escena.cuentaBancariaId,
+        forma: 'cheque',
+        chequeraId: escena.chequeraId,
         monto: '25.00',
         custodioUsuarioId: (await operadorDeLaCuenta(cuenta)).usuarioId,
       }),

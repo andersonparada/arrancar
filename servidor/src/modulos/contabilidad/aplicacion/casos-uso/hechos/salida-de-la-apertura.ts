@@ -58,11 +58,7 @@ async function recogioLaApertura(
 }
 
 /** Con la regla del reproceso; si el alta no se puede evaluar, no se sabe y la cancelación espera. */
-function quedaraAnterior(
-  { catalogo }: Dependencias,
-  { evento }: EventoConEstado,
-  contexto: ContextoDeReglas,
-): boolean {
+function quedaraAnterior({ catalogo }: Dependencias, { evento }: EventoConEstado, contexto: ContextoDeReglas): boolean {
   try {
     const plan = catalogo.de(evento.nombre)?.planear(evento, contexto);
     return !!plan && planDesdeElInicio(plan, contexto, evento) === null;

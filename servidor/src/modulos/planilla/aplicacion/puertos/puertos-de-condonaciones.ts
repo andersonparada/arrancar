@@ -35,8 +35,13 @@ export interface PedidoDeNovedades {
 
 /** Las novedades que genera Planilla misma: no se editan ni se anulan desde Novedades (§37.5 f). */
 export interface NovedadesDeDescuentos {
-  /** Las crea en la fecha en que las tomará la próxima planilla. @returns sus ids, en el orden de los conceptos. */
+  /** Las crea con la fecha de hoy. @returns sus ids, en el orden de los conceptos. */
   agregar(operador: Operador, pedido: PedidoDeNovedades): Promise<string[]>;
+  /**
+   * Les pone la fecha y el grupo de la planilla que las tomará. Va después de guardar el reintegro o la condonación: la
+   * regla mira desde cuándo corre su descuento (una persona recontratada, §37.31, 4).
+   */
+  ubicar(operador: Operador, trabajadorId: string): Promise<void>;
   /** ¿Una planilla aprobada o pagada ya pagó esta novedad? */
   laPagoUnaPlanilla(novedadId: string): Promise<boolean>;
   /** Anula las novedades vigentes que puso un documento. @returns cuántas anuló. */

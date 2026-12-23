@@ -49,7 +49,13 @@ describe('entregasBloqueadas', () => {
 });
 
 describe('registroYPaga', () => {
-  const pedir = (registrado: string, custodio: string, accion: 'asignar' | 'entregar', aplica: boolean) =>
+  interface Caso {
+    registrado: string;
+    custodio: string;
+    accion: 'asignar' | 'entregar';
+    aplica: boolean;
+  }
+  const pedir = ({ registrado, custodio, accion, aplica }: Caso) =>
     registroYPaga(dependencias({ aplica }).deps, {
       operador,
       antes: anticipo(registrado),
@@ -58,22 +64,26 @@ describe('registroYPaga', () => {
     });
 
   it('a otra persona no la detiene ni pregunta', async () => {
-    expect(await pedir('otra', 'c', 'asignar', true)).toBe(false);
+    expect(await pedir({ registrado: 'otra', custodio: 'c', accion: 'asignar', aplica: true })).toBe(false);
   });
 
   it('con Bancos pidiendo aprobación, quien registró no asigna ni entrega', async () => {
-    await expect(pedir('quien', 'c', 'asignar', true)).rejects.toMatchObject({
+    await expect(pedir({ registrado: 'quien', custodio: 'c', accion: 'asignar', aplica: true })).rejects.toMatchObject({
       codigo: 'quien_registro_no_paga_el_anticipo',
     });
-    await expect(pedir('quien', 'quien', 'entregar', true)).rejects.toMatchObject({
+    await expect(
+      pedir({ registrado: 'quien', custodio: 'quien', accion: 'entregar', aplica: true }),
+    ).rejects.toMatchObject({
       codigo: 'custodio_registro_el_anticipo',
     });
-    await expect(pedir('otra', 'otra', 'asignar', true)).rejects.toMatchObject({
+    await expect(
+      pedir({ registrado: 'otra', custodio: 'otra', accion: 'asignar', aplica: true }),
+    ).rejects.toMatchObject({
       codigo: 'custodio_registro_el_anticipo',
     });
   });
 
   it('sin bloqueo, dice que hay conflicto para avisar', async () => {
-    expect(await pedir('quien', 'c', 'entregar', false)).toBe(true);
+    expect(await pedir({ registrado: 'quien', custodio: 'c', accion: 'entregar', aplica: false })).toBe(true);
   });
 });

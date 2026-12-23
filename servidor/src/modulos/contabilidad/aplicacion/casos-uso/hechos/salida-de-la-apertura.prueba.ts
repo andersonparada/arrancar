@@ -34,7 +34,7 @@ const plan = {
     alta: { evento: 'planilla.anticipo_pagado', llave: 'descuentoId', valor: 'd' },
     salida: { partida: salida },
   },
-} as CancelacionPlanificada;
+} as unknown as CancelacionPlanificada;
 
 function cancelar(registrada: EventoConEstado) {
   const dependencias = {

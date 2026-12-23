@@ -83,6 +83,7 @@ export class RegistrarReintegro {
     const { avisos, registraYPaga, ...abono } = await this.armar(operador, { antes, solicitud, puedePagar });
     const { empresaId, localidadId, grupoDePagoId } = descuento.instantanea();
     await abonos.agregar(abono, { empresaId: empresaId.valor, localidadId, grupoDePagoId });
+    if (abono.novedadId !== null) await this.dependencias.novedadesDeDescuentos.ubicar(operador, antes.trabajadorId);
     await descuentos.guardar(descuento);
     await this.dejarRastro(abono, antes);
     if (abono.estado === 'vigente') {

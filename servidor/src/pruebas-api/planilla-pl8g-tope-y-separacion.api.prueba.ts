@@ -11,6 +11,7 @@ import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from '.
 import { cuentaConChequera, operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
 import { PERMISOS_DE_PAGOS, RUTA_DE_RETIROS, fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
 import { prepararPlanilla, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
+import { trabajadorEnOtraLocalidad, usuarioDeUnaLocalidad } from './planilla-pl8g-localidades.soporte.js';
 
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
@@ -60,8 +61,8 @@ beforeAll(async () => {
 
 afterAll(() => aprobaciones(false));
 
-async function anticipo(quien: ClienteApi, monto: string) {
-  const cuerpo = { trabajadorId: escenario.trabajadorId, monto };
+async function anticipo(quien: ClienteApi, monto: string, trabajadorId = escenario.trabajadorId) {
+  const cuerpo = { trabajadorId, monto };
   const respuesta = await quien.post('/api/planilla/anticipos', cuerpo);
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
   return respuesta.cuerpo.descuento.id as string;
@@ -114,6 +115,42 @@ describe('el tope de un retiro', () => {
     await aprobaciones(false);
 
     expect(respuesta.cuerpo.error.codigo).toBe('retiro_pasa_del_tope');
+  });
+
+  it('lo ya asignado a otro retiro no se cuenta ni se resta dos veces', async () => {
+    await limpiar();
+    const asignado = await anticipo(otra, '200.00');
+    const primero = await retiroAbierto('200.00', propietarioId);
+    expect((await asignar(cuenta.propietario, primero, asignado)).estado).toBe(201);
+    await anticipo(cuenta.propietario, '300.00');
+    await anticipo(otra, '50.00');
+    await separacion('bloquear');
+
+    const conLoPropio = await abrir('60.00', propietarioId);
+    const conLoAjeno = await abrir('50.00', propietarioId);
+    await separacion('avisar');
+
+    expect(conLoPropio.cuerpo.error.codigo).toBe('retiro_pasa_del_tope');
+    expect(conLoAjeno.estado, JSON.stringify(conLoAjeno.cuerpo)).toBe(201);
+  });
+
+  it('quien ve una sola localidad abre un retiro que sí cabe', async () => {
+    await limpiar();
+    const deLejos = await trabajadorEnOtraLocalidad(cuenta, escenario);
+    const asignado = await anticipo(otra, '200.00', deLejos);
+    const primero = await retiroAbierto('200.00', propietarioId);
+    expect((await asignar(cuenta.propietario, primero, asignado)).estado).toBe(201);
+    await anticipo(otra, '100.00');
+    const deUnaSola = await usuarioDeUnaLocalidad(entorno, { cuenta, escenario });
+
+    const respuesta = await deUnaSola.post(RUTA_DE_RETIROS, {
+      forma: 'cheque',
+      chequeraId,
+      monto: '100.00',
+      custodioUsuarioId: propietarioId,
+    });
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
   });
 
   it('con avisar y sin aprobaciones cuenta todos', async () => {
@@ -189,6 +226,28 @@ describe('quién asigna y entrega un anticipo', () => {
     const rastros = await rastrosDe(propio);
     expect(rastros.filter((accion) => accion === 'autorizar')).toHaveLength(2);
     expect(rastros).toEqual(expect.arrayContaining(['asignar', 'entregar']));
+  });
+
+  it('con la aprobación de Bancos, quien lo registró no lo asigna ni lo entrega y otra persona sí', async () => {
+    await limpiar();
+    const propio = await anticipo(cuenta.propietario, '10.00');
+    const conPropio = await retiroAbierto('10.00', propietarioId);
+    expect((await asignar(cuenta.propietario, conPropio, propio)).estado).toBe(201);
+    const ajeno = await anticipo(cuenta.propietario, '20.00');
+    const conOtra = await retiroAbierto('20.00', otraId);
+    await aprobaciones(true);
+
+    const alEntregar = await entregar(cuenta.propietario, conPropio, propio);
+    const alAsignar = await asignar(cuenta.propietario, conOtra, ajeno);
+    const asignado = await asignar(otra, conOtra, ajeno);
+    const entregado = await entregar(otra, conOtra, ajeno);
+    await aprobaciones(false);
+
+    expect([alAsignar.estado, alEntregar.estado]).toEqual([422, 422]);
+    expect(alAsignar.cuerpo.error.codigo).toBe('quien_registro_no_paga_el_anticipo');
+    expect(alEntregar.cuerpo.error.codigo).toBe('custodio_registro_el_anticipo');
+    expect(asignado.estado, JSON.stringify(asignado.cuerpo)).toBe(201);
+    expect(entregado.estado, JSON.stringify(entregado.cuerpo)).toBeLessThan(300);
   });
 
   it('al entregar en el umbral de bancarización avisa', async () => {

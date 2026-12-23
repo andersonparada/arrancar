@@ -178,7 +178,7 @@ describe('cerrar un descuento con un reintegro por pagar', () => {
       motivo: 'Se quiere anular la deuda',
       causa: 'condonacion',
     });
-    expect(['reintegro_por_pagar', 'descuento_con_aplicaciones']).toContain(anulada.cuerpo.error.codigo);
+    expect(anulada.cuerpo.error.codigo).toBe('descuento_con_aplicaciones');
   });
 
   it('un préstamo de tercero sí se termina, avisa y el reintegro se paga después', async () => {

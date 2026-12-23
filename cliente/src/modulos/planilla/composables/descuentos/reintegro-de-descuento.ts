@@ -178,8 +178,7 @@ export const datosDelReintegro = (edicion: EdicionDeReintegro): DatosDeReintegro
 function comoSale(edicion: EdicionDeReintegro, medio: string): string {
   if (saleEnElFiniquito(edicion))
     return 'Se pagará en el finiquito o en una planilla complementaria, como un ingreso que no es salario.';
-  if (saleConLaPlanilla(edicion))
-    return 'Se pagará con la siguiente planilla, como un ingreso que no es salario.';
+  if (saleConLaPlanilla(edicion)) return 'Se pagará con la siguiente planilla, como un ingreso que no es salario.';
   if (edicion.forma === 'por_banco')
     return 'Queda por pagar: otra persona con permiso lo paga por Bancos. Mientras tanto es una deuda de la empresa y el saldo no cambia.';
   return edicion.forma === 'transferencia'
