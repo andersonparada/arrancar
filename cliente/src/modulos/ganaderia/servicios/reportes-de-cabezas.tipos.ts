@@ -100,7 +100,7 @@ export interface ConteoContraElSistema {
   faltantes: FaltanteDelConteo[];
 }
 
-export interface PotreroConCarga extends Potrero {
+export interface PotreroConCarga extends Omit<Potrero, 'dePastoreo'> {
   especies: Especie[];
 }
 

@@ -8,6 +8,7 @@ import {
   edicionNuevaDeCiclo,
   llevaPlantacion,
   nombreSugerido,
+  clasesQueSeOfrecen,
 } from './edicion-de-ciclo';
 
 const ajustes: AjustesDeSuperficie = {
@@ -102,5 +103,15 @@ describe('formulario del ciclo', () => {
     expect(nombreSugerido('Tabaco', '2027-02-01')).toBe('Tabaco 2027');
     expect(nombreSugerido('Tabaco', '')).toBe('Tabaco');
     expect(nombreSugerido(null, '')).toBe('');
+  });
+});
+
+describe('clases de ciclo que se ofrecen', () => {
+  const claves = (hay: boolean, actual: 'campana' | null) => clasesQueSeOfrecen(hay, actual).map(({ valor }) => valor);
+
+  it('«Campaña» solo con una plantación en producción o si el ciclo ya es una campaña', () => {
+    expect(claves(false, null)).toEqual(['anual', 'formacion', 'productivo']);
+    expect(claves(true, null)).toContain('campana');
+    expect(claves(false, 'campana')).toContain('campana');
   });
 });

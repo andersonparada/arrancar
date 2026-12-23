@@ -5,8 +5,8 @@
  * las deja anotadas como tales.
  */
 export const EXCEPCIONES: Record<string, Record<string, string[]>> = {
+  // Revisadas en MOD-VIS-2: estas son legítimas (solo se leen con ese módulo activo o rotulan un dato ya guardado).
   'MOD-VIS-2: Cultivos y Parcelas': {
-    'cultivos/componentes/asignaciones/TarjetasDeBandeja.vue': ['bancos', 'libro-de-compras'],
     'cultivos/componentes/cargos/RenglonesDeCargos.vue': ['activos-fijos'],
     'cultivos/componentes/cargos/TarjetasDeCargos.vue': ['activos-fijos'],
     'cultivos/componentes/cargos/VentanaDeAnulacionDeCargo.vue': ['activos-fijos'],
@@ -14,8 +14,6 @@ export const EXCEPCIONES: Record<string, Record<string, string[]>> = {
     'cultivos/composables/cargos/detalles-de-cargo.ts': ['activos-fijos'],
     'cultivos/composables/configuracion/reglas-de-subproducto-tras-cierre.ts': ['contabilidad'],
     'cultivos/composables/plantaciones/acciones-de-plantacion.ts': ['activos-fijos'],
-    'parcelas/componentes/contratos/CamposDeContrato.vue': ['cultivos', 'ganaderia'],
-    'parcelas/componentes/rentas/VentanaDeCuota.vue': ['libro-de-compras'],
   },
   'MOD-VIS-3: Planilla': {
     'planilla/componentes/declaraciones/VentanaDePagoABanco.vue': ['bancos'],

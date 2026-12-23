@@ -51,5 +51,5 @@ export function notaDeCicloCerrado(
   const ciclo = cerrados.find(({ id }) => id === cicloId);
   if (!ciclo) return '';
   const hasta = formatearFecha(fechaLimiteDeSubproducto(ciclo.fechaDeCierre, diasDeVentana));
-  return `Este ciclo está cerrado: solo se anotan sus subproductos (el rastrojo, por ejemplo), hasta el ${hasta}. Quedan fuera del costo del ciclo.`;
+  return `Este ciclo está cerrado: solo se anotan sus subproductos, hasta el ${hasta}. Quedan fuera del costo del ciclo.`;
 }

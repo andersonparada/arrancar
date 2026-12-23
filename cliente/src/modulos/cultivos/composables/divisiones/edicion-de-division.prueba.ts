@@ -8,6 +8,8 @@ import {
   indicesQueSeEnvian,
   pasarEntera,
   resumenDeDivision,
+  faltaElDestino,
+  opcionesDeDestinoDelNuevo,
 } from './edicion-de-division';
 
 const factores = { metrosPorVara: 0.836, varasCuadradasPorManzana: 10000, varasCuadradasPorCaballeria: 640000 };
@@ -80,5 +82,19 @@ describe('resumenDeDivision', () => {
     expect(resumenDeDivision(parcelas, factores).porcentaje).toBeNull();
     parcelas[0]!.cifra = 'abc';
     expect(resumenDeDivision(parcelas, factores)).toMatchObject({ porcentaje: null, pendientes: 1 });
+  });
+});
+
+describe('destino del ciclo que nace de una división', () => {
+  const opciones = [
+    { valor: null, texto: 'Sin elegir' },
+    { valor: 'elote', texto: 'Elote' },
+  ];
+
+  it('se pide siempre que haya alguno para elegir', () => {
+    expect(opcionesDeDestinoDelNuevo(opciones)[0]).toEqual({ valor: null, texto: 'Elija el destino' });
+    expect(faltaElDestino(null, opciones)).toHaveProperty('destinoId');
+    expect(faltaElDestino('elote', opciones)).toEqual({});
+    expect(faltaElDestino(null, [opciones[0]!])).toEqual({});
   });
 });

@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { Inbox } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
+import { cumpleModulos } from '@/modulos/core/acceso/requisito-de-modulos';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import TarjetasDeAsignaciones from '../componentes/asignaciones/TarjetasDeAsignaciones.vue';
 import VentanaDeAnulacionDeAsignacion from '../componentes/asignaciones/VentanaDeAnulacionDeAsignacion.vue';
 import FiltrosDeLaboresDeCampo from '../componentes/labores/FiltrosDeLaboresDeCampo.vue';
+import { CON_COSTOS_POR_ASIGNAR } from '../composables/asignaciones/detalles-de-asignacion';
 import { usarAsignaciones } from '../composables/asignaciones/usar-asignaciones';
 import { VENTANAS_CULTIVOS } from '../textos';
 
@@ -13,12 +16,14 @@ const ventana = VENTANAS_CULTIVOS.asignaciones;
 const asignaciones = usarAsignaciones();
 const { filtros, anulacion } = asignaciones;
 const router = useRouter();
+const hayPorAsignar = cumpleModulos(CON_COSTOS_POR_ASIGNAR, usarSesion().moduloActivo);
 </script>
 
 <template>
   <div>
     <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion">
       <BotonBase
+        v-if="hayPorAsignar"
         v-permiso="'cultivos.asignaciones.crear'"
         :icono="Inbox"
         @click="router.push({ name: 'cultivos.asignar-costos' })"

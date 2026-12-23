@@ -84,7 +84,7 @@ function abre(path: string, activos: Set<string>): boolean {
 
 describe('menú y rutas con módulos apagados', () => {
   it.each([
-    ['finca sin ganado', []],
+    ['finca sin ganado', ['/cultivos/depreciacion']],
     ['comercio', []],
     ['oficina contable', []],
   ])('%s: lo que esconden los requisitos', (perfil, esperadas) => {
@@ -101,7 +101,7 @@ describe('menú y rutas con módulos apagados', () => {
     const deInventarios = ['/inventarios/autorizaciones-del-libro', '/inventarios/por-recibir'];
 
     expect(porModulo).toEqual({
-      cultivos: deInventarios,
+      cultivos: ['/cultivos/asignar-costos', '/cultivos/depreciacion', ...deInventarios],
       ganaderia: ['/ganaderia/alimento'],
       inventarios: deInventarios,
       multimoneda: ['/multimoneda/diferencial', '/multimoneda/por-revisar'],

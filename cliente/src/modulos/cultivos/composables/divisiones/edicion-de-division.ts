@@ -1,4 +1,4 @@
-import { numeroONulo, textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
+import { numeroONulo, textoDeEdicion, textoONulo, type OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import type { Ciclo } from '../../servicios/ciclos.api';
 import type { DatosDeDivision, DatosDeParcelaQuePasa } from '../../servicios/divisiones.api';
 import {
@@ -114,6 +114,16 @@ export const datosDeDivision = (edicion: EdicionDeDivision, puedeCopiar = true):
   observaciones: textoONulo(edicion.observaciones),
   copiarPresupuesto: edicion.copiarPresupuesto && puedeCopiar,
 });
+
+/** Al dividir siempre se pide el destino, con «Elija el destino» de primero. */
+export const opcionesDeDestinoDelNuevo = (destinos: OpcionDeRegistro[]): OpcionDeRegistro[] =>
+  destinos.map((opcion) => (opcion.valor === null ? { ...opcion, texto: 'Elija el destino' } : opcion));
+
+/** Lo que falta antes de dividir: el destino, si hay alguno que elegir. */
+export function faltaElDestino(destinoId: string | null, destinos: OpcionDeRegistro[]): Record<string, string> {
+  const hayQueElegir = destinos.some((opcion) => opcion.valor !== null);
+  return !destinoId && hayQueElegir ? { destinoId: 'Elija el destino del ciclo nuevo.' } : {};
+}
 
 /** Lo que pasa y lo que queda, para decírselo al operador antes de confirmar. */
 export interface ResumenDeDivision {

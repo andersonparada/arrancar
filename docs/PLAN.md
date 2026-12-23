@@ -7841,4 +7841,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   nacen inactivos y se activan una sola vez al encenderla; la rentabilidad sin Ventas y cobros no muestra ingresos ni
   margen; no se ofrece lo que pide Activos fijos; orden de los tipos de parcela y marca de pastoreo en Potreros. Sin
   migración. Faltan las pantallas y la revisión de `agronomo-guatemala`. Detalle en `diseno-cultivos.md` §16.
-
+- **2026-12-23 — MOD-VIS-2, pantallas (Cultivos, Parcelas y Potreros).** Destino solo donde aplica, campaña solo con
+  plantación en producción, lo inactivo en uso con su nombre, aviso de Ganadería, filtro de Potreros y textos neutros. La
+  lista de excepciones de nombres baja de 154 a 149. Falta la revisión de `agronomo-guatemala`.

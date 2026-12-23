@@ -18,7 +18,7 @@ const edicion = defineModel<EdicionDeLabor>({ required: true });
     <summary
       class="min-h-12 cursor-pointer px-4 py-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-campo-500 focus-visible:outline-none"
     >
-      Más datos (máquina, área, observaciones)
+      Más datos ({{ maquinas ? 'máquina, área, observaciones' : 'área, observaciones' }})
     </summary>
     <div class="space-y-4 border-t border-tierra-200 p-4 dark:border-tierra-700">
       <template v-if="maquinas">

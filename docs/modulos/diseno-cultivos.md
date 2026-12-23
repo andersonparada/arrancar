@@ -1274,6 +1274,12 @@ fijos, y las variables de reapertura y de origen anterior al inicio piden Activo
 nombra el subproducto en vez de «rastrojo». `asignaciones.crear` **no** se marca: también registra la renta en especie,
 que no necesita Libro de compras ni Bancos. `cultivos.jornales.origen` queda para otro paso.
 
+**MOD-VIS-2 (cliente, 2026-12-23).** «Destino» según el cultivo (`campo-de-destino.ts`), obligatorio al dividir si hay
+destinos para elegir; «Campaña» solo con una plantación en producción; lo inactivo en uso se ve con «(inactivo)» en
+productos; aviso de Ganadería y oferta de activar el rubro al activar su labor; la guía del subproducto lo nombra.
+Depreciación sale del menú sin Activos fijos, pero su ruta queda abierta y Repartos enlaza lo ya cargado; Asignar costos
+pide Libro de compras o Bancos. Falta la revisión de `agronomo-guatemala`.
+
 **«Depende de»** = pasos que deben estar en `main`. **«Espera»** = respuesta del usuario (§17) o validación del contador
 (§18) sin la cual el paso no se cierra.
 

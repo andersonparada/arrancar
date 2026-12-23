@@ -2,22 +2,25 @@
 import { computed } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
-import { opcionesDeLista, type OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
+import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import {
   AYUDA_DE_CLASE_DE_CICLO,
   OPCIONES_DE_CLASE_DE_CICLO,
+  clasesQueSeOfrecen,
   llevaPlantacion,
   type EdicionDeCiclo,
 } from '../../composables/ciclos/edicion-de-ciclo';
+import type { ModoDelDestino } from '../../composables/ciclos/campo-de-destino';
 import type { AjustesDeSuperficie } from '../../composables/superficie/unidades-de-superficie';
 import type { ParcelaParaSembrar } from '../../servicios/referencias-de-siembra.api';
 import ParcelasSembradas from '../siembra/ParcelasSembradas.vue';
+import CampoDeDestinoDelCiclo from './CampoDeDestinoDelCiclo.vue';
 
 /**
  * Los campos del ciclo; los usan el alta y la edición, así se ven igual. Al registrar se eligen la localidad, la clase,
  * el cultivo y la plantación; al editar esos quedan fijos (de ellos cuelgan sus costos) y se cambia lo demás.
  */
-defineProps<{
+const props = defineProps<{
   errores: Record<string, string>;
   opciones: Record<
     'localidades' | 'cultivos' | 'variedades' | 'destinos' | 'plantaciones' | 'principales',
@@ -27,10 +30,13 @@ defineProps<{
   parcelas: ParcelaParaSembrar[];
   ajustes: AjustesDeSuperficie;
   mostrar: (metrosCuadrados: string | null) => string;
+  modoDestino: ModoDelDestino;
+  /** Hay una plantación en producción del cultivo en la localidad: solo entonces se ofrece «Campaña». */
+  conCampana: boolean;
 }>();
 const edicion = defineModel<EdicionDeCiclo>({ required: true });
 
-const clases = opcionesDeLista(OPCIONES_DE_CLASE_DE_CICLO, false);
+const clases = computed(() => clasesQueSeOfrecen(props.conCampana, edicion.value.clase));
 const ayudaDeClase = computed(() => AYUDA_DE_CLASE_DE_CICLO[edicion.value.clase ?? 'sinElegir']);
 </script>
 
@@ -106,9 +112,10 @@ const ayudaDeClase = computed(() => AYUDA_DE_CLASE_DE_CICLO[edicion.value.clase 
           :deshabilitado="!edicion.cultivoId"
           :error="errores.variedadId"
         />
-        <CampoSelector
+        <CampoDeDestinoDelCiclo
           v-model="edicion.destinoId"
-          etiqueta="Destino"
+          :modo="modoDestino"
+          :cultivo-id="edicion.cultivoId"
           :opciones="opciones.destinos"
           :error="errores.destinoId"
         />

@@ -1,4 +1,5 @@
 import { textoDeEdicion } from '@/modulos/core/utilidades/edicion';
+import type { Rubro } from '../../servicios/rubros.api';
 import type { DatosTipoDeLabor, TipoDeLabor } from '../../servicios/tipos-de-labor.api';
 
 /** Lo que muestra cada campo de la ventana mientras se edita un tipo de labor. */
@@ -35,6 +36,19 @@ export function edicionDe(tipoDeLabor?: TipoDeLabor): EdicionDeTipoDeLabor {
     esTransformacion: tipoDeLabor.esTransformacion,
     activo: tipoDeLabor.activo,
   };
+}
+
+/**
+ * El rubro que conviene activar junto con la labor: cuando la labor queda recién activada (nueva o que estaba inactiva)
+ * y su rubro está inactivo.
+ */
+export function rubroPorActivar(
+  edicion: Pick<EdicionDeTipoDeLabor, 'activo' | 'rubroId'>,
+  estabaActiva: boolean,
+  rubros: readonly Rubro[],
+): Rubro | null {
+  if (!edicion.activo || estabaActiva) return null;
+  return rubros.find((rubro) => rubro.id === edicion.rubroId && !rubro.activo) ?? null;
 }
 
 /** Lo que se manda al servidor: lo vacío como `null` y los números como números. */

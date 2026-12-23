@@ -80,6 +80,6 @@ describe('módulos que un módulo nombra', () => {
   });
 
   it('la lista de excepciones solo puede encoger', () => {
-    expect(exceptuadas.length).toBeLessThanOrEqual(154);
+    expect(exceptuadas.length).toBeLessThanOrEqual(149);
   });
 });

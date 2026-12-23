@@ -881,7 +881,8 @@ afectan textos de aviso o umbrales configurables.
 **MOD-VIS-2 (servidor, 2026-12-23; dictamen del agrónomo).** Los tipos de parcela se ofrecen en el orden Lote, Parcela,
 Tablón, Cuadro, Potrero, Bosque (los que agregue la empresa van después, por nombre; las ya sembradas también), y el
 módulo se describe «Las fincas y sus parcelas», sin nombrar potreros. «Potrero», «Pastoreo» y los contratos otorgados se
-quedan aunque no haya Ganadería.
+quedan aunque no haya Ganadería. **Cliente (2026-12-23):** textos «Las fincas y sus parcelas» y neutros en contratos y
+cuotas; el selector de tipo del formulario de parcela usa el mismo orden sugerido.
 
 ## 17. Preguntas para el usuario
 

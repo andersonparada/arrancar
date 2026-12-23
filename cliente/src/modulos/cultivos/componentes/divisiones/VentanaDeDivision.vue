@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
@@ -22,6 +23,7 @@ const props = defineProps<{
   ajustes: AjustesDeSuperficie;
   mostrar: (metrosCuadrados: string | null) => string;
   puedeCopiarPresupuesto: boolean;
+  hayDestinosPorActivar: boolean;
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeDivision>({ required: true });
@@ -33,17 +35,29 @@ const porcentaje = computed(() => resumenDeDivision(edicion.value.parcelas, prop
   <VentanaModal :abierta="edicion.abierta" titulo="Dividir el ciclo" ancha @cerrar="emit('cerrar')">
     <form id="form-division" class="space-y-5" @submit.prevent="emit('guardar')">
       <p class="text-sm text-tierra-600 dark:text-tierra-300">
-        Parte de «{{ ciclo }}» sigue como un ciclo nuevo, por ejemplo cuando una parte de la milpa se destina a silo y
-        el resto a grano. Lo gastado hasta la fecha se reparte entre los dos en proporción al área.
+        Parte de «{{ ciclo }}» sigue como un ciclo nuevo, por ejemplo cuando una parte del maíz se vende como elote y el
+        resto se deja para grano. Lo gastado hasta la fecha se reparte entre los dos en proporción al área.
       </p>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <CampoTexto v-model="edicion.fecha" etiqueta="Dividido desde" tipo="date" requerido :error="errores.fecha" />
-        <CampoSelector
-          v-model="edicion.destinoId"
-          etiqueta="Destino del ciclo nuevo"
-          :opciones="destinos"
-          :error="errores.destinoId"
-        />
+        <div class="space-y-1">
+          <CampoSelector
+            v-model="edicion.destinoId"
+            etiqueta="Destino del ciclo nuevo"
+            :opciones="destinos"
+            requerido
+            :error="errores.destinoId"
+          />
+          <p v-if="hayDestinosPorActivar" class="text-xs text-tierra-600 dark:text-tierra-300">
+            ¿No está el destino que busca?
+            <RouterLink
+              :to="{ name: 'cultivos.destinos' }"
+              class="rounded font-medium underline focus-visible:ring-2 focus-visible:ring-campo-500 focus-visible:outline-none"
+            >
+              Active otros en Destinos
+            </RouterLink>
+          </p>
+        </div>
         <CampoTexto
           v-model="edicion.codigo"
           etiqueta="Código del ciclo nuevo"
@@ -94,7 +108,7 @@ const porcentaje = computed(() => resumenDeDivision(edicion.value.parcelas, prop
         v-if="puedeCopiarPresupuesto"
         v-model="edicion.copiarPresupuesto"
         etiqueta="Copiar al ciclo nuevo su parte del presupuesto"
-        descripcion="El presupuesto de todos los meses se reparte en proporción al área: el ciclo de origen siempre baja la parte que pasa, para que no cuente dos veces. Encendido, el ciclo nuevo recibe esa parte; apagado, nace sin presupuesto (por ejemplo, el silo con labores propias)."
+        descripcion="El presupuesto de todos los meses se reparte en proporción al área: el ciclo de origen siempre baja la parte que pasa, para que no cuente dos veces. Encendido, el ciclo nuevo recibe esa parte; apagado, nace sin presupuesto (por ejemplo, si la otra parte lleva sus propias labores)."
       />
       <p
         class="rounded-xl bg-campo-50 p-3 text-sm ring-1 ring-campo-200/70 dark:bg-campo-900/30 dark:ring-campo-800"

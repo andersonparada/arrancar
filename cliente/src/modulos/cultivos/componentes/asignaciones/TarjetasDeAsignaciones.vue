@@ -3,11 +3,17 @@ import { Ban, Inbox } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
-import { numeroDeAsignacion, resumenDeAsignacion } from '../../composables/asignaciones/detalles-de-asignacion';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import {
+  comoSeEmpiezaAAsignar,
+  numeroDeAsignacion,
+  resumenDeAsignacion,
+} from '../../composables/asignaciones/detalles-de-asignacion';
 import type { Asignacion } from '../../servicios/asignaciones.api';
 
 /** Las asignaciones como tarjetas (aptas para el celular), con «Anular» a quien puede y mientras sigan vigentes. */
 defineProps<{ asignaciones: Asignacion[]; cargando: boolean; hayFiltros: boolean }>();
+const { moduloActivo } = usarSesion();
 const emit = defineEmits<{ anular: [asignacion: Asignacion] }>();
 </script>
 
@@ -17,11 +23,7 @@ const emit = defineEmits<{ anular: [asignacion: Asignacion] }>();
     v-else-if="!asignaciones.length"
     :icono="Inbox"
     :titulo="hayFiltros ? 'Ninguna asignación con esos filtros' : 'Todavía no hay asignaciones'"
-    :descripcion="
-      hayFiltros
-        ? 'Quite los filtros para ver todas.'
-        : 'Cuando cargue una compra o un pago al costo de un ciclo, queda aquí. Se empieza desde Asignar costos.'
-    "
+    :descripcion="hayFiltros ? 'Quite los filtros para ver todas.' : comoSeEmpiezaAAsignar(moduloActivo)"
   />
   <ul v-else class="grid gap-3 md:grid-cols-2">
     <li v-for="asignacion in asignaciones" :key="asignacion.id">

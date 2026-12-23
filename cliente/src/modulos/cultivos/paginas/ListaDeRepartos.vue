@@ -6,13 +6,16 @@ import FiltrosDeRepartos from '../componentes/repartos/FiltrosDeRepartos.vue';
 import TarjetasDeRepartos from '../componentes/repartos/TarjetasDeRepartos.vue';
 import VentanaDeAnulacionDeReparto from '../componentes/repartos/VentanaDeAnulacionDeReparto.vue';
 import VentanaDeRepartir from '../componentes/repartos/VentanaDeRepartir.vue';
+import { RouterLink } from 'vue-router';
 import { textoDeOpcion } from '../composables/asignaciones/opciones-de-asignacion';
+import { usarDepreciacionAnterior } from '../composables/cargos/usar-depreciacion-anterior';
 import { usarRepartos } from '../composables/repartos/usar-repartos';
 import { VENTANAS_CULTIVOS } from '../textos';
 
 const ventana = VENTANAS_CULTIVOS.repartos;
 const repartos = usarRepartos();
 const { filtros, reparto, anulacion } = repartos;
+const hayDepreciacionAnterior = usarDepreciacionAnterior();
 const localidadDe = (id: string) => textoDeOpcion(reparto.opcionesDeLocalidad.value, id);
 </script>
 
@@ -23,6 +26,15 @@ const localidadDe = (id: string) => textoDeOpcion(reparto.opcionesDeLocalidad.va
         Repartir la bolsa
       </BotonBase>
     </EncabezadoPagina>
+    <p v-if="hayDepreciacionAnterior" class="mb-4 text-sm text-tierra-600 dark:text-tierra-300">
+      Hay depreciación cargada de antes.
+      <RouterLink
+        :to="{ name: 'cultivos.depreciacion' }"
+        class="rounded font-medium underline focus-visible:ring-2 focus-visible:ring-campo-500 focus-visible:outline-none"
+      >
+        Ver esos cargos
+      </RouterLink>
+    </p>
     <FiltrosDeRepartos
       v-model="filtros"
       :localidades="repartos.opcionesDeLocalidad.value"

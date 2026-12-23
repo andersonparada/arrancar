@@ -7,6 +7,7 @@ const SIN_CATALOGOS: CatalogosDeCultivos = {
   cultivos: [],
   variedades: [],
   destinos: [],
+  cultivosConDestino: [],
   rubros: [],
   tiposDeLabor: [],
   ciclosParaLabor: [],
