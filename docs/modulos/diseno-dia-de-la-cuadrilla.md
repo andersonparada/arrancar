@@ -1603,6 +1603,9 @@ Migraciones Planilla `0102` (las tres tablas) y `0103` (funciones, disparador, p
 - La «forma nueva más barata que la que se inactivó» compara formas de la misma labor, forma y unidad, y vale para cada finca y fecha en que la nueva no
   tenga un precio propio que rija. Un precio general se mide también contra los de finca de la inactivada, y a la inactivada se la mira desde hoy aunque el
   precio nuevo se ponga hacia atrás.
+- Un precio de finca es rebaja también si es menor que un general que le taparía: el que empieza después de su fecha y antes del siguiente precio propio de
+  esa finca (puesto hacia atrás, el que rige hoy; hacia adelante, un alza ya cargada). La auditoría guarda el mayor. Queda por confirmar con el representante
+  del usuario si el alza futura debería solo avisar.
 - Poner o anular el precio de una finca pide tenerla asignada (404 si no); el general no.
 - «Precios que ya no alcanzan» da una fila por precio corto, con el primer día en que lo es; revisa hoy, los cambios del mínimo y los inicios de cada precio.
 - El mínimo de un aviso es el de la actividad de la labor (o la predeterminada de la empresa) en la finca del precio; para el general, el mayor de las

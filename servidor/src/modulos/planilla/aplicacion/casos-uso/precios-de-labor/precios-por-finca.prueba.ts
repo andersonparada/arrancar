@@ -98,6 +98,62 @@ describe('qué es bajar, con varias fincas', () => {
   });
 });
 
+describe('el precio de una finca frente a los generales que taparía', () => {
+  const DIEZ_DIAS_ANTES = '2026-12-13';
+  const AYER = '2026-12-22';
+  const ENERO = '2027-01-01';
+  const enSur = (precio: string, cambios: Partial<SolicitudDePrecio> = {}) => ({
+    localidadId: 'sur',
+    precio,
+    ...cambios,
+  });
+
+  async function conGenerales(desdeElSegundo: string): Promise<string> {
+    const id = await crearForma();
+    await poner(id, { precio: '10', vigenteDesde: DIEZ_DIAS_ANTES });
+    await poner(id, { precio: '15', vigenteDesde: desdeElSegundo });
+    return id;
+  }
+
+  it('puesto hacia atrás, se compara también con el general que rige hoy', async () => {
+    const id = await conGenerales(HOY);
+
+    await expect(poner(id, enSur('12', { vigenteDesde: AYER }))).rejects.toThrow('hoy');
+    expect(mundo.precios.filas).toHaveLength(2);
+  });
+
+  it('con un alza general ya cargada pide motivo y la constancia guarda ese precio', async () => {
+    const id = await conGenerales(ENERO);
+    await expect(poner(id, enSur('12'))).rejects.toThrow('motivo');
+
+    await poner(id, enSur('12', { motivo: 'acuerdo con la cuadrilla' }));
+
+    expect(mundo.auditoria.entradas.at(-1)?.anterior).toMatchObject({ precioAnterior: '15', precioNuevo: '12' });
+  });
+
+  it('un general que empieza cuando la finca ya tiene otro propio no cuenta', async () => {
+    const id = await conGenerales(ENERO);
+    await poner(id, enSur('20', { vigenteDesde: ENERO }));
+
+    await expect(poner(id, enSur('12'))).resolves.toBeDefined();
+  });
+
+  it('a la finca con precio propio que ya rige no le tocan los generales', async () => {
+    const id = await crearForma();
+    await poner(id, enSur('11', { vigenteDesde: DIEZ_DIAS_ANTES }));
+    await poner(id, { precio: '15', vigenteDesde: ENERO });
+
+    await expect(poner(id, enSur('12'))).resolves.toBeDefined();
+  });
+
+  it('también con la forma que sustituye a otra y aún no tiene precio que rija', async () => {
+    const nueva = await sustituir({ precio: '10' });
+    await poner(nueva, { precio: '15', vigenteDesde: ENERO });
+
+    await expect(poner(nueva, enSur('12'))).rejects.toThrow('motivo');
+  });
+});
+
 describe('anular el precio de una finca', () => {
   it('quien no la tiene asignada no lo encuentra, y sigue vigente', async () => {
     const { precio } = await poner(await crearForma(), { localidadId: 'sur' });
