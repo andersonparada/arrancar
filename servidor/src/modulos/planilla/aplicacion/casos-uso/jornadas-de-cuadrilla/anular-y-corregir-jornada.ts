@@ -88,7 +88,7 @@ export class CorregirJornada {
         corregidaCon: nueva.id.valor,
       });
       await jornadas.agregar(nueva);
-      const avisos = await avisosAlAnotar(this.dependencias, nueva);
+      const avisos = await avisosAlAnotar(this.dependencias, operador, nueva);
       return { jornada: proyectarMontosDeJornada(await consultas.obtener(nueva.id.valor), vista), avisos };
     });
   }

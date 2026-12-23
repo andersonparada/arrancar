@@ -11,6 +11,7 @@ import { conceptosDeCondicion } from './conceptos-de-condicion.tablas.js';
 import { conceptos } from './conceptos.tablas.js';
 import { condiciones } from './condiciones.tablas.js';
 import { conSuRelacion, vigenteEnLaFecha } from './condiciones-de-la-fecha.sql.js';
+import { jornadasAnteriores, sinRelacionEnLaFecha } from './datos-para-el-reparto.drizzle.js';
 import { registradoDeVarios } from './registrado-en-la-fecha.drizzle.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { personasSugeridas } from './personas-sugeridas.drizzle.js';
@@ -87,5 +88,13 @@ export class ConsultasDelRepartoDrizzle implements ConsultasDelReparto {
 
   sugeridas(consulta: ConsultaDeSugeridas): Promise<PersonaSugeridaDto[]> {
     return personasSugeridas(consulta);
+  }
+
+  jornadasAnteriores(cuadrillaId: string, antesDe: string) {
+    return jornadasAnteriores(cuadrillaId, antesDe);
+  }
+
+  sinRelacionEnLaFecha(buscar: string, fecha: string) {
+    return sinRelacionEnLaFecha(buscar, fecha);
   }
 }

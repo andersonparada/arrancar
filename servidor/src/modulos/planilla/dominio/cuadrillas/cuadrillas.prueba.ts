@@ -1,17 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { Identificador } from '../../../core/compartido/dominio/identificador.js';
-import { avisosDeCuadrilla, motivosDeIntermediario } from './avisos-de-cuadrilla.js';
+import {
+  avisosDeCuadrilla,
+  datosQueFaltanDelPlazo,
+  motivosDeIntermediario,
+  plazoDelAlta,
+} from './avisos-de-cuadrilla.js';
 import { Cuadrilla } from './cuadrilla.js';
 import type { DatosDeCuadrilla } from './datos-de-cuadrilla.js';
 import { CuadrillaCerrada, CuadrillaInvalida, FechaFueraDeLaCuadrilla } from './errores-de-cuadrilla.js';
-import { JornadaInvalida, RepartoNoCuadra } from './errores-de-jornada.js';
+import {
+  JornadaInvalida,
+  MotivoDelPrimerDiaRequerido,
+  PrimerDiaInvalido,
+  RepartoNoCuadra,
+} from './errores-de-jornada.js';
+import { esJornadaAntigua } from './jornada-antigua.js';
 import { JornadaDeCuadrilla } from './jornada-de-cuadrilla.js';
 import { montoEsperado } from './monto-esperado.js';
 import { formaDePagoDelAsistente } from './pago-del-asistente.js';
+import { revisarPrimerDia } from './primer-dia.js';
 import { validarCuadrilla } from './reglas-de-cuadrilla.js';
 import { exigirQueCuadre, type ParteDelReparto } from './reparto.js';
 
 const OBLIGATORIO = { encargadoObligatorio: true };
+const sinPuesto = { naturalezaDelPuesto: null, modalidadTemporal: 'hecho' } as const;
 
 const propia = (cambios: Partial<DatosDeCuadrilla> = {}): DatosDeCuadrilla => ({
   nombre: 'Carga norte',
@@ -89,7 +102,7 @@ describe('las reglas de una cuadrilla', () => {
   it('avisa por qué un contratista puede ser intermediario', () => {
     const datos = deContratista({ numeroPatronalDelContratista: null, empresaDirigeElTrabajo: true });
     expect(motivosDeIntermediario(datos)).toEqual(['sin_numero_patronal', 'la_empresa_dirige']);
-    expect(avisosDeCuadrilla(datos, null)).toContain('posible_intermediario');
+    expect(avisosDeCuadrilla(datos, sinPuesto)).toContain('posible_intermediario');
     expect(motivosDeIntermediario(deContratista())).toEqual([]);
   });
 });
@@ -136,5 +149,59 @@ describe('una jornada y su reparto', () => {
     expect(forma('jornal', true)).toBe('dia_y_tarea');
     expect(forma('jornal', true, false)).toBe('dia');
     expect(forma('sueldo', false)).toBe('sueldo');
+  });
+});
+
+describe('el plazo del contrato de quien se da de alta al repartir', () => {
+  const conUnDato = propia({ vigenteHasta: null, descripcionDelHecho: 'La cosecha de este año' });
+  const temporal = (modalidadTemporal: 'hecho' | 'fecha') => ({ naturalezaDelPuesto: 'temporal', modalidadTemporal });
+
+  it('el puesto permanente no lleva fecha ni hecho, aunque la cuadrilla los tenga', () => {
+    const datos = propia({ descripcionDelHecho: 'La cosecha de este año' });
+    expect(plazoDelAlta(datos, 'permanente')).toEqual({ fechaDeFinEstimada: null, descripcionDelHecho: null });
+    expect(
+      datosQueFaltanDelPlazo(propia({ vigenteHasta: null }), { ...sinPuesto, naturalezaDelPuesto: 'permanente' }),
+    ).toEqual([]);
+  });
+
+  it('el temporal lleva lo de la cuadrilla y dice qué falta según la modalidad', () => {
+    expect(plazoDelAlta(conUnDato, 'temporal').descripcionDelHecho).toBe('La cosecha de este año');
+    expect(datosQueFaltanDelPlazo(conUnDato, temporal('hecho'))).toEqual(['vigenteHasta']);
+    expect(datosQueFaltanDelPlazo(propia(), temporal('hecho'))).toEqual(['descripcionDelHecho']);
+    expect(datosQueFaltanDelPlazo(propia(), temporal('fecha'))).toEqual([]);
+    expect(avisosDeCuadrilla(propia(), temporal('hecho'))).toEqual(['cuadrilla_sin_plazo']);
+  });
+});
+
+describe('el primer día que trabajó quien se da de alta', () => {
+  const revisar = (primerDia?: string, motivo: string | null = null) =>
+    revisarPrimerDia({
+      primerDia,
+      motivo,
+      fechaDeLaJornada: '2026-03-10',
+      cuadrillaVigenteDesde: '2026-03-02',
+      posicion: 1,
+    });
+
+  it('por omisión es el de la jornada y no puede ser posterior ni anterior a la cuadrilla', () => {
+    expect(revisar()).toEqual({ fecha: '2026-03-10', motivo: null });
+    expect(() => revisar('2026-03-11', 'Un motivo suficiente')).toThrow(PrimerDiaInvalido);
+    expect(() => revisar('2026-03-01', 'Un motivo suficiente')).toThrow(PrimerDiaInvalido);
+  });
+
+  it('uno anterior pide motivo', () => {
+    expect(() => revisar('2026-03-09')).toThrow(MotivoDelPrimerDiaRequerido);
+    expect(revisar('2026-03-09', ' Empezó un día antes ')).toEqual({
+      fecha: '2026-03-09',
+      motivo: 'Empezó un día antes',
+    });
+  });
+});
+
+describe('la jornada antigua', () => {
+  it('avisa pasado el número de días y nunca sin cifra', () => {
+    expect(esJornadaAntigua('2026-01-01', '2026-02-02', 31)).toBe(true);
+    expect(esJornadaAntigua('2026-01-01', '2026-02-01', 31)).toBe(false);
+    expect(esJornadaAntigua('2020-01-01', '2026-02-01', null)).toBe(false);
   });
 });

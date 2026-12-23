@@ -1,6 +1,7 @@
 import type { Novedad } from '../../dominio/novedad.js';
 import type { FormaDePagoDelAsistente } from '../../dominio/cuadrillas/datos-de-jornada.js';
 import type { TipoDePago } from '../../dominio/datos-de-puesto.js';
+import type { PersonaFueraDeLaFechaDto } from '../dto/datos-para-el-reparto.dto.js';
 import type { PersonaSugeridaDto } from '../dto/jornada-de-cuadrilla.dto.js';
 
 export interface AsistenteGuardado {
@@ -65,6 +66,16 @@ export interface ConsultasDelReparto {
   valorDelConcepto(conceptoId: string): Promise<string | null>;
   conceptoJornal(): Promise<string>;
   sugeridas(consulta: ConsultaDeSugeridas): Promise<PersonaSugeridaDto[]>;
+  /** Las propias de la cuadrilla anteriores a la fecha sin repartir, se vean o no. */
+  jornadasAnteriores(cuadrillaId: string, antesDe: string): Promise<JornadaAnterior[]>;
+  /** Quienes el usuario ve y cuyo nombre o código coincide, pero sin relación vigente ese día. */
+  sinRelacionEnLaFecha(buscar: string, fecha: string): Promise<PersonaFueraDeLaFechaDto[]>;
+}
+
+export interface JornadaAnterior {
+  jornadaId: string;
+  fecha: string;
+  personas: number;
 }
 
 export interface ConsultaDeSugeridas {

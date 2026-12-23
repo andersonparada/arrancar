@@ -13,12 +13,14 @@ import type {
   CondicionDelReparto,
   RegistradoDeLaPersona,
 } from '../../puertos/puertos-de-reparto.js';
-import type { PersonaConFicha } from './personas-del-reparto.js';
+import type { PersonaConFicha } from './altas-del-reparto.js';
 
 export interface ContextoDelPlan {
   jornada: JornadaDeCuadrilla;
   condiciones: Map<string, CondicionDelReparto>;
   registrado: Map<string, RegistradoDeLaPersona>;
+  /** Cómo se le pagó en el reparto que se reemplaza, a quien tenía unidades. */
+  elegidas: Map<string, 'dia' | 'tarea' | 'dia_y_tarea'>;
   mixtoPorOmision: 'tarea' | 'dia_y_tarea';
   /** El valor del concepto de unidades; con él hay tarifa aunque la condición no la traiga. */
   valorDelConcepto: string | null;
@@ -45,7 +47,7 @@ function asistenteDe(persona: PersonaConFicha, contexto: ContextoDelPlan): Asist
     tipoDePago: condicion.tipoDePago,
     conUnidades: persona.unidades !== null,
     cobraElConcepto: condicion.conceptos.some(({ conceptoId }) => conceptoId === jornada.conceptoDeUnidadesId),
-    elegida: persona.sePagaPor ?? null,
+    elegida: persona.sePagaPor ?? contexto.elegidas.get(persona.trabajadorId) ?? null,
     mixtoPorOmision: contexto.mixtoPorOmision,
   });
   if (sePagaPor === null) return null;

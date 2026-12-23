@@ -105,7 +105,8 @@ export class AprobarPlanilla {
     planilla: Readonly<PropiedadesDePlanilla>,
     solicitud: SolicitudDeAprobacionDto,
   ) {
-    await exigirJornadasRepartidas(this.dependencias, operador, planilla);
+    const { motivoJornadasSinRepartir: motivo } = solicitud;
+    await exigirJornadasRepartidas(this.dependencias, operador, { planilla, motivo });
     const { politicas, aprobacion, periodos } = this.dependencias;
     const politica = await politicas.paraAprobar(operador);
     if (politica.exigirPeriodoAbierto)

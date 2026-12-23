@@ -33,7 +33,7 @@ export class RegistrarJornada {
     const cuadrilla = await cuadrillaExistente(cuadrillas, solicitud.cuadrillaId);
     const jornada = await prepararJornada(this.dependencias, operador, { cuadrilla, datos: solicitud });
     await jornadas.agregar(jornada);
-    const avisos = await avisosAlAnotar(this.dependencias, jornada);
+    const avisos = await avisosAlAnotar(this.dependencias, operador, jornada);
     const dto = await consultas.obtener(jornada.id.valor);
     return { jornada: proyectarMontosDeJornada(dto, vista), avisos };
   }

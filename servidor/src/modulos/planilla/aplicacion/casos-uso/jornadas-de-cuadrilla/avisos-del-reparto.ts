@@ -1,6 +1,6 @@
 import type { AvisoDeJornada } from '../../dto/jornada-de-cuadrilla.dto.js';
 import type { CondicionDelReparto, RegistradoDeLaPersona } from '../../puertos/puertos-de-reparto.js';
-import type { PersonaConFicha } from './personas-del-reparto.js';
+import type { PersonaConFicha } from './altas-del-reparto.js';
 
 export interface DatosDeLosAvisos {
   personas: PersonaConFicha[];
@@ -40,7 +40,7 @@ const AVISOS: Array<{ codigo: string; mensaje: string; quienes: (datos: DatosDeL
     mensaje: 'Son de otro grupo de pago: cobrarán en la planilla de su grupo.',
     quienes: deOtroGrupo,
   },
-  { codigo: 'asistente_con_ausencia', mensaje: 'Tienen una falta anotada ese día: revísela.', quienes: conFalta },
+  { codigo: 'asistente_con_ausencia', mensaje: 'Tienen una ausencia anotada ese día: revísela.', quienes: conFalta },
   {
     codigo: 'unidades_ya_registradas',
     mensaje: 'Ya tienen unidades del mismo concepto ese día: puede ser un pago doble.',

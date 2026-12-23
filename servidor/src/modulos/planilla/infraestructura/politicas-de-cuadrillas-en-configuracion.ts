@@ -26,4 +26,12 @@ export class PoliticasDeCuadrillasEnConfiguracion implements PoliticasDeCuadrill
   mixtoConTareas(operador: ContextoEmpresa) {
     return leer<'tarea' | 'dia_y_tarea'>(operador, 'mixto_con_tareas');
   }
+
+  altasConJornadasAnteriores(operador: ContextoEmpresa) {
+    return leer<'avisar' | 'bloquear'>(operador, 'altas_con_jornadas_anteriores');
+  }
+
+  diasParaAvisarJornadaAntigua(operador: ContextoEmpresa) {
+    return leer<number | null>(operador, 'dias_para_avisar_jornada_antigua');
+  }
 }

@@ -6,17 +6,30 @@ import { armarPlan, type ContextoDelPlan } from './plan-del-reparto.js';
 import type { RepartoPreparado } from './repartir-jornada.js';
 import { retirarReparto } from './retirar-reparto.js';
 
+/** Lo elegido en el reparto vigente para quien tenía unidades: sin una elección nueva, se conserva. */
+async function elegidasDe(
+  { reparto }: DependenciasDelReparto,
+  jornadaId: string,
+): Promise<ContextoDelPlan['elegidas']> {
+  const vigentes = await reparto.asistentesVigentes(jornadaId);
+  return new Map(
+    vigentes.flatMap((a) => (a.unidades !== null && a.sePagaPor !== 'sueldo' ? [[a.trabajadorId, a.sePagaPor]] : [])),
+  );
+}
+
 async function contextoDelPlan(
-  { delReparto, politicas }: DependenciasDelReparto,
+  dependencias: DependenciasDelReparto,
   operador: Operador,
   { jornada, personas, condiciones }: RepartoPreparado,
 ): Promise<ContextoDelPlan> {
+  const { delReparto, politicas } = dependencias;
   const { fecha, conceptoDeUnidadesId } = jornada.instantanea();
   const ids = personas.map(({ trabajadorId }) => trabajadorId);
   return {
     jornada,
     condiciones,
     registrado: await delReparto.registradoDeVarios(ids, fecha, jornada.id.valor),
+    elegidas: await elegidasDe(dependencias, jornada.id.valor),
     mixtoPorOmision: await politicas.mixtoConTareas(operador),
     valorDelConcepto: conceptoDeUnidadesId === null ? null : await delReparto.valorDelConcepto(conceptoDeUnidadesId),
     conceptoJornal: await delReparto.conceptoJornal(),

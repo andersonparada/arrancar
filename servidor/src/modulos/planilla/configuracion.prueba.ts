@@ -49,6 +49,10 @@ describe('configuración de Planilla', () => {
         'planilla.contabilidad.separar_no_deducibles',
         'planilla.embargos.base',
         'planilla.embargos.combinacion',
+        'planilla.cuadrillas.jornadas_sin_repartir_al_aprobar',
+        'planilla.cuadrillas.mixto_con_tareas',
+        'planilla.cuadrillas.altas_con_jornadas_anteriores',
+        'planilla.cuadrillas.dias_para_avisar_jornada_antigua',
       ]),
     );
     for (const { clave, niveles } of configuracionDePlanilla) {
@@ -166,5 +170,17 @@ describe('configuración de Planilla', () => {
       predeterminado: 'avisar',
       auditada: true,
     });
+  });
+
+  it('las elecciones de las cuadrillas traen su predeterminado y la de aprobar se audita', () => {
+    expect(definicion('planilla.cuadrillas.jornadas_sin_repartir_al_aprobar')).toMatchObject({
+      predeterminado: 'bloquear',
+      auditada: true,
+    });
+    expect(definicion('planilla.cuadrillas.mixto_con_tareas').predeterminado).toBe('tarea');
+    expect(definicion('planilla.cuadrillas.altas_con_jornadas_anteriores').predeterminado).toBe('avisar');
+    const antigua = definicion('planilla.cuadrillas.dias_para_avisar_jornada_antigua');
+    expect(antigua.predeterminado).toBe(31);
+    expect(antigua.esquema.safeParse(null).success).toBe(true);
   });
 });

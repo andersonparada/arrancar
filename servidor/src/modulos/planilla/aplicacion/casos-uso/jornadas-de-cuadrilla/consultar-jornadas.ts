@@ -1,6 +1,7 @@
 import { DatoInvalido } from '../../../../core/compartido/dominio/errores.js';
 import type { VistaDeCuadrilla } from '../../dto/cuadrilla.dto.js';
 import type {
+  AsistenteDeJornadaDto,
   FiltroDeJornadas,
   JornadaDeCuadrillaDto,
   ListaDeJornadasDto,
@@ -20,6 +21,12 @@ class RangoDeJornadasInvalido extends DatoInvalido {
   constructor() {
     super(`Pida a lo sumo ${DIAS_MAXIMOS} días, con la fecha inicial antes de la final.`, { campo: 'desde' });
   }
+}
+
+/** Los asistentes y, si el reparto tiene personas que no ve, cuántas son. */
+export function conAsistentes(jornada: JornadaDeCuadrillaDto, asistentes: AsistenteDeJornadaDto[]) {
+  const faltan = jornada.repartidaEn === null ? 0 : jornada.personas - asistentes.length;
+  return { asistentes, asistentesQueNoVe: Math.max(faltan, 0) };
 }
 
 const restarDias = (fecha: string, dias: number) =>
@@ -57,7 +64,7 @@ export class ObtenerJornada {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const jornada = await consultas.obtener(jornadaId);
       const asistentes = await consultas.asistentes(jornadaId);
-      return { ...proyectarMontosDeJornada(jornada, vista), asistentes };
+      return { ...proyectarMontosDeJornada(jornada, vista), ...conAsistentes(jornada, asistentes) };
     });
   }
 }

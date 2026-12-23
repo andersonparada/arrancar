@@ -3,12 +3,14 @@ import { proteger } from '../../core/compartido/http/guardias.js';
 import type { JornadasDeCuadrillaControlador } from './jornadas-de-cuadrilla.controlador.js';
 import {
   esquemaAnulacionDeJornada,
+  esquemaConsultaDeFuera,
   esquemaConsultaDeJornadas,
   esquemaConsultaDeSugeridas,
   esquemaCorreccionDeJornada,
   esquemaJornada,
   esquemaParamsJornada,
   esquemaReparto,
+  esquemaRevisionDeAltas,
 } from './jornadas-de-cuadrilla.esquemas-http.js';
 
 type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
@@ -31,6 +33,25 @@ function rutasDeConsulta(app: Aplicacion, controlador: JornadasDeCuadrillaContro
     schema: { ...conId, querystring: esquemaConsultaDeSugeridas },
     preHandler: con('repartir'),
     handler: controlador.sugerir,
+  });
+}
+
+/** Lo que se consulta antes de dar de alta a alguien al repartir. */
+function rutasDeLasAltas(app: Aplicacion, controlador: JornadasDeCuadrillaControlador) {
+  app.get(`${RUTA}/:jornadaId/datos-para-altas`, {
+    schema: conId,
+    preHandler: con('repartir'),
+    handler: controlador.datosParaLasAltas,
+  });
+  app.get(`${RUTA}/:jornadaId/personas-fuera`, {
+    schema: { ...conId, querystring: esquemaConsultaDeFuera },
+    preHandler: con('repartir'),
+    handler: controlador.fueraDeLaFecha,
+  });
+  app.post(`${RUTA}/:jornadaId/posibles-duplicados`, {
+    schema: { ...conId, body: esquemaRevisionDeAltas },
+    preHandler: con('repartir'),
+    handler: controlador.posiblesDuplicados,
   });
 }
 
@@ -60,6 +81,7 @@ function rutasDeEscritura(app: Aplicacion, controlador: JornadasDeCuadrillaContr
 export function rutasJornadasDeCuadrilla(controlador: JornadasDeCuadrillaControlador): FastifyPluginAsyncZod {
   return async (app) => {
     rutasDeConsulta(app, controlador);
+    rutasDeLasAltas(app, controlador);
     rutasDeEscritura(app, controlador);
   };
 }

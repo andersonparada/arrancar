@@ -120,6 +120,8 @@ export interface FichaDeAprobacion {
 export interface SolicitudDeAprobacionDto {
   motivoBajoMinimo?: string | null;
   motivoSinDocumento?: string | null;
+  /** Aprobar con jornadas de cuadrilla sin repartir, si la empresa lo permite (`avisar`). */
+  motivoJornadasSinRepartir?: string | null;
 }
 
 /** Lo que se escribe para anular una planilla aprobada. */

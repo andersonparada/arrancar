@@ -127,6 +127,35 @@ export class AsistentesSinCondicion extends ErrorConPersonas {
   }
 }
 
+export class PrimerDiaInvalido extends DatoInvalido {
+  readonly codigo = 'primer_dia_invalido';
+
+  constructor(mensaje: string, campo: string) {
+    super(mensaje, { campo });
+  }
+}
+
+export class MotivoDelPrimerDiaRequerido extends DatoInvalido {
+  readonly codigo = 'motivo_del_primer_dia_requerido';
+
+  constructor(campo: string) {
+    super('Escriba por qué empezó antes del día de la jornada (de 10 a 300 letras).', { campo });
+  }
+}
+
+export class JornadasAnterioresSinRepartir extends ReglaDeNegocioInfringida {
+  readonly codigo = 'jornadas_anteriores_sin_repartir';
+
+  constructor(fechas: string[], sinVer: number) {
+    const ocultas = sinVer > 0 ? ` Hay ${sinVer} de localidades que usted no ve.` : '';
+    const vistas = fechas.length > 0 ? ` (${fechas.join(', ')})` : '';
+    super(
+      `La cuadrilla tiene jornadas anteriores sin repartir${vistas}: repártalas primero, porque quien se dé de alta hoy ya no podría ponerse en ellas.${ocultas}`,
+      { fechas, fueraDeSuAlcance: sinVer },
+    );
+  }
+}
+
 /** Lo que viaja en `detalles` para poder ir a resolverlo. */
 export interface JornadaQueDetiene {
   jornadaId: string;
@@ -135,13 +164,30 @@ export interface JornadaQueDetiene {
   personas: number;
 }
 
-const listaDe = (jornadas: JornadaQueDetiene[]) => ({ jornadas: jornadas.slice(0, 50) });
+/** Solo nombre, fecha y número de personas (y el id para ir a resolverlo): nunca identidades, montos ni localidad. */
+const listaDe = (jornadas: JornadaQueDetiene[]) => ({
+  jornadas: jornadas
+    .slice(0, 50)
+    .map(({ jornadaId, cuadrilla, fecha, personas }) => ({ jornadaId, cuadrilla, fecha, personas })),
+});
+
+/** Qué hacer con quien no se ha identificado: nunca bajar la cantidad sin anotar a los demás. */
+const SIN_IDENTIFICAR =
+  'Si falta identificar a alguien, corrija la jornada a las personas identificadas y anote otra, de la misma cuadrilla y fecha, con las que faltan.';
+
+const MENSAJES_SIN_REPARTIR = {
+  bloquear: `Hay jornadas de cuadrilla sin repartir: esas personas trabajaron y no cobrarían. Repártalas y vuelva a calcular. ${SIN_IDENTIFICAR} La planilla sigue detenida hasta repartirla, o hasta que la empresa cambie la configuración, con un motivo.`,
+  avisar: `Estas personas trabajaron y no cobrarán en esta planilla. Repártalas y páguelas en una complementaria dentro del plazo de pago. ${SIN_IDENTIFICAR} Para aprobar así, escriba el motivo (de 10 a 300 letras).`,
+};
 
 export class JornadasSinRepartir extends ReglaDeNegocioInfringida {
   readonly codigo = 'jornadas_sin_repartir';
 
-  constructor(jornadas: JornadaQueDetiene[]) {
-    super('Hay jornadas de cuadrilla sin repartir: esas personas trabajaron y no cobrarían.', listaDe(jornadas));
+  constructor(jornadas: JornadaQueDetiene[], alAprobar: keyof typeof MENSAJES_SIN_REPARTIR) {
+    super(MENSAJES_SIN_REPARTIR[alAprobar], {
+      ...listaDe(jornadas),
+      ...(alAprobar === 'avisar' ? { campo: 'motivoJornadasSinRepartir' } : {}),
+    });
   }
 }
 

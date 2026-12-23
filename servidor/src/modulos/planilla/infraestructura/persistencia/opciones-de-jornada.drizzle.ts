@@ -16,7 +16,7 @@ export async function opcionesDeJornada() {
       vigenteDesde: cuadrillas.vigenteDesde,
       vigenteHasta: cuadrillas.vigenteHasta,
       ultimaJornada: sql<string | null>`(select max(j.fecha)::text from ${jornadasDeCuadrilla} j
-        where j.cuadrilla_id = ${cuadrillas.id} and j.estado = 'vigente')`,
+        where j.cuadrilla_id = ${cuadrillas}.id and j.estado = 'vigente')`,
     })
     .from(cuadrillas)
     .where(eq(cuadrillas.estado, 'abierta'))

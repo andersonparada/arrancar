@@ -9,15 +9,11 @@ import { proyectarMontosDeJornada } from '../../proyector-de-cuadrillas.js';
 import { jornadaParaCambiar, type Operador } from './dependencias-de-jornadas.js';
 import type { DependenciasDelReparto } from './dependencias-del-reparto.js';
 import { escribirReparto } from './escribir-reparto.js';
-import {
-  condicionesDe,
-  darDeAltaALasNuevas,
-  exigirQueNadieCambiara,
-  type PermisosDelReparto,
-  type PersonaConFicha,
-} from './personas-del-reparto.js';
+import { darDeAltaALasNuevas, type PermisosDelReparto, type PersonaConFicha } from './altas-del-reparto.js';
+import { conAsistentes } from './consultar-jornadas.js';
+import { condicionesDe, exigirQueNadieCambiara } from './personas-del-reparto.js';
 import type { CondicionDelReparto } from '../../puertos/puertos-de-reparto.js';
-import { avisosDePlanilla } from './preparar-jornada.js';
+import { avisosDeAtraso, avisosDePlanilla } from './preparar-jornada.js';
 
 export interface PeticionDeReparto {
   jornadaId: string;
@@ -43,7 +39,8 @@ export class RepartirJornada {
    * Reparte la jornada entre personas con nombre y crea sus novedades; volver a repartir reemplaza el reparto anterior
    * sin borrarlo. Recibe la lista completa. Todo o nada, en una transacción y con los candados siempre en el mismo
    * orden: la jornada, las planillas de la fecha y las personas.
-   * @throws RecursoNoEncontrado, JornadaDeContratista, JornadaAnulada, RepartoCambiado, RepartoNoCuadra, AccesoDenegado,
+   * @throws JornadasAnterioresSinRepartir, PrimerDiaInvalido, MotivoDelPrimerDiaRequerido,
+   *   RecursoNoEncontrado, JornadaDeContratista, JornadaAnulada, RepartoCambiado, RepartoNoCuadra, AccesoDenegado,
    *   AsistentesSinCondicion, AsistenteSinTareas, AsistenteYaRegistrado, AsistenteDeOtroGrupo, UnidadSinTarifa,
    *   JornadaEnPlanillaCalculada, JornadaEnPlanillaCerrada o RepartoFueraDeAlcance.
    */
@@ -71,8 +68,12 @@ export class RepartirJornada {
     const dto = await this.dependencias.consultas.obtener(jornada.id.valor);
     const asistentes = await this.dependencias.consultas.asistentes(jornada.id.valor);
     return {
-      jornada: { ...proyectarMontosDeJornada(dto, peticion.permisos.vista), asistentes },
-      avisos: [...avisos, ...avisosDePlanilla(planillas)],
+      jornada: { ...proyectarMontosDeJornada(dto, peticion.permisos.vista), ...conAsistentes(dto, asistentes) },
+      avisos: [
+        ...avisos,
+        ...avisosDePlanilla(planillas),
+        ...(await avisosDeAtraso(this.dependencias, operador, fecha)),
+      ],
     };
   }
 
@@ -88,7 +89,7 @@ export class RepartirJornada {
     const partes = solicitud.asistentes.map((a) => ({ ...a, trabajadorId: a.trabajadorId ?? null }));
     exigirQueCuadre(jornada, partes);
     const antes = await this.leerYEsperarPlanillas(operador, { jornada, peticion });
-    const datos = { asistentes: solicitud.asistentes, cuadrilla, fecha, permisos };
+    const datos = { asistentes: solicitud.asistentes, cuadrilla, jornada, permisos };
     const personas = await darDeAltaALasNuevas(this.dependencias, operador, datos);
     const ids = personas.map(({ trabajadorId }) => trabajadorId);
     await this.dependencias.reparto.bloquearPersonas(ids);

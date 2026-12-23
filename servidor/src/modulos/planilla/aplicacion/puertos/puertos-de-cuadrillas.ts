@@ -75,4 +75,7 @@ export interface PoliticasDeCuadrillas {
   personasDeOtroGrupo(operador: ContextoEmpresa): Promise<'avisar' | 'rechazar'>;
   repartoDeUnidades(operador: ContextoEmpresa): Promise<'partes_iguales' | 'segun_jornales'>;
   mixtoConTareas(operador: ContextoEmpresa): Promise<'tarea' | 'dia_y_tarea'>;
+  altasConJornadasAnteriores(operador: ContextoEmpresa): Promise<'avisar' | 'bloquear'>;
+  /** `null`: la empresa no quiere el aviso. */
+  diasParaAvisarJornadaAntigua(operador: ContextoEmpresa): Promise<number | null>;
 }

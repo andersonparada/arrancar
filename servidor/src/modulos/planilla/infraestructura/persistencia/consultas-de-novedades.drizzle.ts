@@ -75,17 +75,17 @@ export class ConsultasDeNovedadesDrizzle implements ConsultasDeNovedades {
     return fila ?? null;
   }
 
-  /** Los días y las horas vigentes de la persona en la fecha, en centésimas; suma los días que un reparto pagó por tarea. */
+  /**
+   * Los días y las horas vigentes de la persona en la fecha, en centésimas. Los días cuentan los de todas las localidades
+   * y los que un reparto pagó por tarea (S-1); quien llama ya comprobó que ve a la persona.
+   */
   async registradoEn(trabajadorId: string, fecha: string): Promise<RegistradoEnLaFecha> {
     const resultado = await transaccionEnCurso().execute<{ dias: string; horas: string }>(sql`
-      select (coalesce(sum(case when clase = 'dias' then cantidad * 100 end), 0) + coalesce((
-               select sum(a.jornales) * 100 from planilla.asistentes_de_jornada a
-                 join planilla.jornadas_de_cuadrilla j on j.id = a.jornada_id
-                where a.trabajador_id = ${trabajadorId} and j.fecha = ${fecha} and a.vigente
-                  and a.se_paga_por in ('tarea', 'sueldo')), 0))::text as dias,
-             coalesce(sum(case when clase = 'horas' then cantidad * 100 end), 0)::text as horas
+      select coalesce((select r.dias * 100 from planilla.registrado_en_la_fecha(
+               array[${trabajadorId}]::uuid[], ${fecha}::date, null) r), 0)::text as dias,
+             coalesce(sum(cantidad * 100), 0)::text as horas
         from planilla.novedades
-       where trabajador_id = ${trabajadorId} and fecha = ${fecha} and estado = 'vigente'`);
+       where trabajador_id = ${trabajadorId} and fecha = ${fecha} and estado = 'vigente' and clase = 'horas'`);
     const fila = resultado.rows[0];
     return { dias: Math.round(Number(fila?.dias ?? 0)), horas: Math.round(Number(fila?.horas ?? 0)) };
   }

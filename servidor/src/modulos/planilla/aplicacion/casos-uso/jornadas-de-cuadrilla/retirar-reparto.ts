@@ -24,6 +24,17 @@ export async function exigirPagoLibre(
 }
 
 /**
+ * Una jornada repartida tiene tantos asistentes vigentes como personas: si el usuario ve menos, hay alguien fuera de su
+ * alcance (también quien cobra con su sueldo, que no deja novedad).
+ * @throws RepartoFueraDeAlcance
+ */
+async function exigirQueVeaATodas({ consultas }: DependenciasDeJornadas, jornada: JornadaDeCuadrilla): Promise<void> {
+  const { repartidaEn, personas } = jornada.instantanea();
+  if (repartidaEn === null) return;
+  if ((await consultas.asistentes(jornada.id.valor)).length < personas) throw new RepartoFueraDeAlcance();
+}
+
+/**
  * Anula las novedades del reparto vigente y retira a sus asistentes, sin borrar nada. Antes espera a quien esté
  * calculando las planillas que las cubren.
  * @throws JornadaEnPlanillaCalculada, JornadaEnPlanillaCerrada o RepartoFueraDeAlcance
@@ -36,6 +47,7 @@ export async function retirarReparto(dependencias: DependenciasDeJornadas, jorna
   if (grupoDePagoId !== null) grupos.add(grupoDePagoId);
   await consultas.planillasDeLaFecha([...grupos], fecha);
   await exigirPagoLibre(dependencias, jornada);
+  await exigirQueVeaATodas(dependencias, jornada);
   const esperadas = (await reparto.asistentesVigentes(id)).reduce((suma, a) => suma + novedadesDe(a), 0);
   if ((await reparto.anularNovedades(id)) !== esperadas) {
     await exigirPagoLibre(dependencias, jornada);

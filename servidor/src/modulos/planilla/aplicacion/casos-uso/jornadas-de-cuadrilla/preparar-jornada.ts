@@ -6,6 +6,7 @@ import {
   JornadaEnOtraLocalidad,
   JornadaInvalida,
 } from '../../../dominio/cuadrillas/errores-de-jornada.js';
+import { AVISO_DE_JORNADA_ANTIGUA, esJornadaAntigua } from '../../../dominio/cuadrillas/jornada-antigua.js';
 import { JornadaDeCuadrilla } from '../../../dominio/cuadrillas/jornada-de-cuadrilla.js';
 import type { AvisoDeJornada } from '../../dto/jornada-de-cuadrilla.dto.js';
 import type { PlanillaDeLaFecha } from '../../puertos/puertos-de-cuadrillas.js';
@@ -59,11 +60,23 @@ export function avisosDePlanilla(planillas: PlanillaDeLaFecha[]): AvisoDeJornada
   return [...calculada, ...aprobada];
 }
 
+/** Una jornada vieja solo avisa (S-7). */
+export async function avisosDeAtraso(
+  { reloj, politicas }: DependenciasDeJornadas,
+  operador: Operador,
+  fecha: string,
+): Promise<AvisoDeJornada[]> {
+  const dias = await politicas.diasParaAvisarJornadaAntigua(operador);
+  return esJornadaAntigua(fecha, await reloj.hoy(operador), dias) ? [AVISO_DE_JORNADA_ANTIGUA] : [];
+}
+
 /** Los avisos al anotar: el estado de su planilla y otra jornada de la cuadrilla el mismo día. */
 export async function avisosAlAnotar(
-  { consultas }: DependenciasDeJornadas,
+  dependencias: DependenciasDeJornadas,
+  operador: Operador,
   jornada: JornadaDeCuadrilla,
 ): Promise<AvisoDeJornada[]> {
+  const { consultas } = dependencias;
   const { grupoDePagoId, fecha, cuadrillaId } = jornada.instantanea();
   const planillas = await consultas.planillasDeLaFecha(grupoDePagoId === null ? [] : [grupoDePagoId], fecha);
   const otra = await consultas.hayOtraEnLaFecha(cuadrillaId, fecha, jornada.id.valor);
@@ -75,5 +88,5 @@ export async function avisosAlAnotar(
         },
       ]
     : [];
-  return [...avisosDePlanilla(planillas), ...repetida];
+  return [...avisosDePlanilla(planillas), ...repetida, ...(await avisosDeAtraso(dependencias, operador, fecha))];
 }

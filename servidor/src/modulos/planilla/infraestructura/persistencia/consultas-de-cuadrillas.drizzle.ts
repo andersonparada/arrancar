@@ -1,16 +1,21 @@
 import { and, asc, eq, getTableColumns, ilike, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
-import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import {
+  contextoEnCurso,
+  transaccionEnCurso,
+} from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type { CuadrillaDto, FiltroDeCuadrillas } from '../../aplicacion/dto/cuadrilla.dto.js';
 import type { ConsultasDeCuadrillas, ResumenDeJornadas } from '../../aplicacion/puertos/puertos-de-cuadrillas.js';
 import {
   avisosDeCuadrilla,
+  datosQueFaltanDelPlazo,
   motivosDeIntermediario,
   TEXTOS_DE_MOTIVOS,
 } from '../../dominio/cuadrillas/avisos-de-cuadrilla.js';
+import { PoliticaDeTrabajadoresEnConfiguracion } from '../politica-de-trabajadores-en-configuracion.js';
 import { cuadrillas } from './cuadrillas.tablas.js';
 import { gruposDePago } from './grupos-de-pago.tablas.js';
 import { jornadasDeCuadrilla } from './jornadas-de-cuadrilla.tablas.js';
@@ -51,11 +56,16 @@ function seleccionar(condicion: SQL | undefined) {
 
 type Fila = Awaited<ReturnType<typeof seleccionar>>[number];
 
-function aDto(fila: Fila): CuadrillaDto {
+const modalidadTemporal = () =>
+  new PoliticaDeTrabajadoresEnConfiguracion().modalidadTemporalPredeterminada(contextoEnCurso());
+
+function aDto(fila: Fila, modalidad: 'hecho' | 'fecha'): CuadrillaDto {
   const { empresaId, cuentaId, creadoEn, actualizadoEn, creadoPor, actualizadoPor, naturaleza, ...datos } = fila;
+  const plazo = { naturalezaDelPuesto: naturaleza, modalidadTemporal: modalidad };
   return {
     ...datos,
-    avisos: avisosDeCuadrilla(datos, naturaleza),
+    avisos: avisosDeCuadrilla(datos, plazo),
+    faltaParaElPlazo: datosQueFaltanDelPlazo(datos, plazo),
     motivosDeIntermediario: motivosDeIntermediario(datos).map((motivo) => TEXTOS_DE_MOTIVOS[motivo]),
   };
 }
@@ -73,13 +83,14 @@ function condicionesDe(filtro: FiltroDeCuadrillas): SQL | undefined {
 
 export class ConsultasDeCuadrillasDrizzle implements ConsultasDeCuadrillas {
   async listar(filtro: FiltroDeCuadrillas): Promise<CuadrillaDto[]> {
-    return (await seleccionar(condicionesDe(filtro))).map(aDto);
+    const modalidad = await modalidadTemporal();
+    return (await seleccionar(condicionesDe(filtro))).map((fila) => aDto(fila, modalidad));
   }
 
   async obtener(cuadrillaId: string): Promise<CuadrillaDto> {
     const [fila] = await seleccionar(eq(cuadrillas.id, cuadrillaId));
     if (!fila) throw new RecursoNoEncontrado('La cuadrilla');
-    return aDto(fila);
+    return aDto(fila, await modalidadTemporal());
   }
 
   async resumenDeJornadas(cuadrillaId: string): Promise<ResumenDeJornadas> {

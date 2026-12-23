@@ -10,18 +10,25 @@ import type {
   ObtenerJornada,
   OpcionesParaAnotarJornada,
 } from '../aplicacion/casos-uso/jornadas-de-cuadrilla/consultar-jornadas.js';
+import type {
+  BuscarFueraDeLaFecha,
+  DatosParaLasAltas,
+  RevisarPosiblesDuplicados,
+} from '../aplicacion/casos-uso/jornadas-de-cuadrilla/datos-para-el-reparto.js';
 import type { RegistrarJornada } from '../aplicacion/casos-uso/jornadas-de-cuadrilla/registrar-jornada.js';
 import type { RepartirJornada } from '../aplicacion/casos-uso/jornadas-de-cuadrilla/repartir-jornada.js';
 import type { SugerirPersonas } from '../aplicacion/casos-uso/jornadas-de-cuadrilla/sugerir-personas.js';
 import { vistaDeCuadrillaDe } from './cuadrillas.controlador.js';
 import type {
   AnulacionSolicitada,
+  ConsultaDeFuera,
   ConsultaDeJornadas,
   ConsultaDeSugeridas,
   CorreccionSolicitada,
   JornadaSolicitada,
   ParamsJornada,
   RepartoSolicitado,
+  RevisionDeAltasSolicitada,
 } from './jornadas-de-cuadrilla.esquemas-http.js';
 import { vistaDelTrabajadorDe } from './trabajadores.controlador.js';
 
@@ -34,6 +41,9 @@ export interface CasosDeUsoDeJornadas {
   anular: AnularJornada;
   repartir: RepartirJornada;
   sugerir: SugerirPersonas;
+  datosParaLasAltas: DatosParaLasAltas;
+  fueraDeLaFecha: BuscarFueraDeLaFecha;
+  posiblesDuplicados: RevisarPosiblesDuplicados;
 }
 
 type Con<Params = unknown, Body = unknown> = FastifyRequest<{ Params: Params; Body: Body }>;
@@ -84,4 +94,13 @@ export class JornadasDeCuadrillaControlador {
 
   sugerir = (solicitud: FastifyRequest<{ Params: ParamsJornada; Querystring: ConsultaDeSugeridas }>) =>
     this.casos.sugerir.ejecutar(operadorDe(solicitud), solicitud.params.jornadaId, solicitud.query.buscar ?? null);
+
+  datosParaLasAltas = (solicitud: Con<ParamsJornada>) =>
+    this.casos.datosParaLasAltas.ejecutar(operadorDe(solicitud), solicitud.params.jornadaId);
+
+  fueraDeLaFecha = (solicitud: FastifyRequest<{ Params: ParamsJornada; Querystring: ConsultaDeFuera }>) =>
+    this.casos.fueraDeLaFecha.ejecutar(operadorDe(solicitud), solicitud.params.jornadaId, solicitud.query.buscar);
+
+  posiblesDuplicados = (solicitud: Con<ParamsJornada, RevisionDeAltasSolicitada>) =>
+    this.casos.posiblesDuplicados.ejecutar(operadorDe(solicitud), solicitud.params.jornadaId, solicitud.body.personas);
 }

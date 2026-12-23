@@ -13,31 +13,25 @@ const consulta = (trabajadorIds: string[], fecha: string, sinJornada: string | n
   with pedidas as (select unnest(${sql.param(trabajadorIds)}::uuid[]) as id),
   de_novedades as (
     select n.trabajador_id,
-           coalesce(sum(n.cantidad) filter (where n.clase = 'dias'), 0) as dias,
            bool_or(n.clase = 'ausencia') as con_ausencia,
            array_agg(distinct n.concepto_id::text) filter (where n.clase = 'unidades') as conceptos
       from planilla.novedades n
      where n.fecha = ${fecha} and n.estado = 'vigente' and n.trabajador_id in (select id from pedidas)
        and n.documento_de_origen_id is distinct from ${sinJornada}::uuid
      group by n.trabajador_id),
-  de_repartos as (
-    select a.trabajador_id, sum(a.jornales) as dias
-      from planilla.asistentes_de_jornada a
-      join planilla.jornadas_de_cuadrilla j on j.id = a.jornada_id
-     where j.fecha = ${fecha} and a.vigente and a.se_paga_por in ('tarea', 'sueldo')
-       and a.trabajador_id in (select id from pedidas)
-       and a.jornada_id is distinct from ${sinJornada}::uuid
-     group by a.trabajador_id)
-  select p.id as trabajador_id,
-         ((coalesce(n.dias, 0) + coalesce(r.dias, 0)) * 100)::int::text as dias,
+  de_dias as (
+    select r.trabajador_id, r.dias
+      from planilla.registrado_en_la_fecha(${sql.param(trabajadorIds)}::uuid[], ${fecha}::date, ${sinJornada}::uuid) r)
+  select p.id as trabajador_id, (coalesce(d.dias, 0) * 100)::int::text as dias,
          coalesce(n.con_ausencia, false) as con_ausencia, n.conceptos
     from pedidas p
     left join de_novedades n on n.trabajador_id = p.id
-    left join de_repartos r on r.trabajador_id = p.id`;
+    left join de_dias d on d.trabajador_id = p.id`;
 
 /**
- * Lo que cada persona ya tiene ese día, sin contar la jornada que se está repartiendo: los días anotados y los jornales
- * de otros repartos en los que cobró por tarea o por sueldo (esos no dejan novedad `dias`).
+ * Lo que cada persona ya tiene ese día, sin contar la jornada que se está repartiendo. Los días (también los de otros
+ * repartos pagados por tarea o sueldo) cuentan los de todas las localidades (S-1); las faltas y las unidades, solo lo que
+ * el usuario ve. Quien llama ya comprobó que ve a las personas.
  */
 export async function registradoDeVarios(
   trabajadorIds: string[],

@@ -2,6 +2,13 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import { opcionesDe } from '../../core/intercambio/aplicacion/columnas.js';
 import { crearIntercambio } from '../../core/intercambio/contexto.js';
 import { validadorDeZod } from '../../core/intercambio/http/rutas-de-intercambio.js';
+import type { Operador } from '../../core/compartido/aplicacion/operador.js';
+import {
+  BuscarFueraDeLaFecha,
+  DatosParaLasAltas,
+  RevisarPosiblesDuplicados,
+} from '../aplicacion/casos-uso/jornadas-de-cuadrilla/datos-para-el-reparto.js';
+import type { PersonaPorRevisar } from '../aplicacion/dto/datos-para-el-reparto.dto.js';
 import { AltaRapidaDeTrabajadores } from '../aplicacion/casos-uso/alta-rapida/alta-rapida-de-trabajadores.js';
 import { CerrarCuadrilla, ReabrirCuadrilla } from '../aplicacion/casos-uso/cuadrillas/cambiar-estado-de-cuadrilla.js';
 import {
@@ -46,6 +53,9 @@ import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/re
 import { RepositorioDeCuadrillasDrizzle } from '../infraestructura/persistencia/repositorio-de-cuadrillas.drizzle.js';
 import { RepositorioDeJornadasDrizzle } from '../infraestructura/persistencia/repositorio-de-jornadas.drizzle.js';
 import { RepositorioDeRepartoDrizzle } from '../infraestructura/persistencia/repositorio-de-reparto.drizzle.js';
+import { ConsultasDeTrabajadoresDrizzle } from '../infraestructura/persistencia/consultas-de-trabajadores.drizzle.js';
+import { JornadasAlAprobarDrizzle } from '../infraestructura/persistencia/jornadas-al-aprobar.drizzle.js';
+import { PoliticaDeTrabajadoresEnConfiguracion } from '../infraestructura/politica-de-trabajadores-en-configuracion.js';
 import { PoliticasDeCuadrillasEnConfiguracion } from '../infraestructura/politicas-de-cuadrillas-en-configuracion.js';
 import { dependenciasDeTrabajadores } from './trabajadores.js';
 
@@ -129,6 +139,32 @@ function dependenciasDeJornadas() {
     ubicacion: new ConsultasDeUbicacionDrizzle(),
     delReparto: new ConsultasDelRepartoDrizzle(),
     altaRapida: new AltaRapidaDeTrabajadores(dependenciasDeTrabajadores()),
+    puestos: new ConsultasPuestosDrizzle(),
+    visibles: new JornadasAlAprobarDrizzle(),
+  };
+}
+
+function casosDeLasAltas(dependencias: ReturnType<typeof dependenciasDeJornadas>) {
+  const politica = new PoliticaDeTrabajadoresEnConfiguracion();
+  const trabajadores = new ConsultasDeTrabajadoresDrizzle();
+  const deLasAltas = {
+    ...dependencias,
+    modalidadTemporal: (operador: Operador) => politica.modalidadTemporalPredeterminada(operador),
+    posiblesDuplicados: (personas: PersonaPorRevisar[]) =>
+      trabajadores.posiblesDuplicados(
+        personas.map((persona) => ({
+          nombres: persona.nombres,
+          apellidos: persona.apellidos,
+          sexo: persona.sexo,
+          departamento: persona.vecindadDepartamentoCodigo,
+          municipio: persona.vecindadMunicipioCodigo,
+        })),
+      ),
+  };
+  return {
+    datosParaLasAltas: new DatosParaLasAltas(deLasAltas),
+    fueraDeLaFecha: new BuscarFueraDeLaFecha(deLasAltas),
+    posiblesDuplicados: new RevisarPosiblesDuplicados(deLasAltas),
   };
 }
 
@@ -143,6 +179,7 @@ function casosDeJornadas() {
     anular: new AnularJornada(dependencias),
     repartir: new RepartirJornada(dependencias),
     sugerir: new SugerirPersonas(dependencias),
+    ...casosDeLasAltas(dependencias),
   };
 }
 

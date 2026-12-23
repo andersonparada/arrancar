@@ -96,7 +96,7 @@ describe('aprobar con cuadrillas', () => {
 
     const sinRecalcular = await aprobar();
 
-    expect(['reparto_sin_calcular', 'planilla_no_calculada']).toContain(sinRecalcular.cuerpo.error.codigo);
+    expect(sinRecalcular.cuerpo.error.codigo).toBe('reparto_sin_calcular');
   });
 
   it('calculada otra vez se aprueba, la ficha dice quién repartió y el reporte muestra las personas', async () => {

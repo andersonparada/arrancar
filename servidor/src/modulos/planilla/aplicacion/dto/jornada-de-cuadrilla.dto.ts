@@ -49,6 +49,8 @@ export interface JornadaDeCuadrillaDto {
   observaciones: string | null;
   /** Solo en la respuesta de una jornada. */
   asistentes?: AsistenteDeJornadaDto[];
+  /** Con los asistentes: cuántas personas del reparto quedan fuera del alcance de quien consulta. */
+  asistentesQueNoVe?: number;
 }
 
 export interface TotalesDeJornadas {
@@ -85,6 +87,9 @@ export interface PersonaDelReparto {
   unidades: string | null;
   /** Solo para quien tiene pago mixto y unidades. */
   sePagaPor?: 'dia' | 'tarea' | 'dia_y_tarea';
+  /** Solo de una persona nueva: el primer día que trabajó; por omisión, el de la jornada. */
+  primerDia?: string;
+  motivoDelPrimerDia?: string | null;
 }
 
 export interface SolicitudDeReparto {

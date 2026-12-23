@@ -12,6 +12,7 @@ export const ETIQUETAS_DE_PLANILLA: EtiquetasDeConfiguracion = {
     segun_jornales: 'Según los jornales de cada persona',
   },
   'planilla.cuadrillas.mixto_con_tareas': { tarea: 'Solo sus tareas', dia_y_tarea: 'El día y sus tareas' },
+  'planilla.cuadrillas.altas_con_jornadas_anteriores': { avisar: 'Avisar y dejar seguir', bloquear: 'Bloquear' },
   'planilla.calculo.dias_por_mes': { '30': '30 días (mes comercial)', reales: 'Días reales del mes' },
   'planilla.provisiones.indemnizacion': { ninguna: 'No provisionar', fiscal: 'Provisión fiscal' },
   'planilla.contingencia.cuotas_omitidas': { revelar: 'Solo revelarlas', provisionar: 'Provisionarlas cada mes' },

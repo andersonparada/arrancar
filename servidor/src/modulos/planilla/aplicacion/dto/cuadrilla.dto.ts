@@ -10,6 +10,8 @@ export interface CuadrillaDto extends DatosDeCuadrilla {
   contratistaNombre: string | null;
   /** Códigos calculados: `posible_intermediario`, `cuadrilla_sin_plazo`. */
   avisos: string[];
+  /** Qué completar para poder dar de alta a alguien al repartir (`cuadrilla_sin_plazo`). */
+  faltaParaElPlazo: Array<'vigenteHasta' | 'descripcionDelHecho'>;
   /** Los motivos de `posible_intermediario`, ya escritos. */
   motivosDeIntermediario: string[];
   jornadasSinRepartir: number;

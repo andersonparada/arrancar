@@ -603,6 +603,13 @@
       "when": 1798007784006,
       "tag": "0085_pl_cu_protecciones_de_cuadrillas",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1798037205215,
+      "tag": "0086_pl_cu_funciones_de_revision",
+      "breakpoints": true
     }
   ]
 }
