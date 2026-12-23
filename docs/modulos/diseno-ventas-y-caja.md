@@ -1918,7 +1918,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **VCJ-6** | Menú del día; «Por descargar» con sus tres salidas y pregunta al cierre; lote vencido en la descarga posterior (contra la fecha de la venta o la de entrega, la posterior) y `inventario.lote_vencido` con `autorizar`; líneas que pasaron a `no_aplica` a la vista | backend + frontend | VCJ-4i, INV-8 | VCJ-7 | — |
 | **VCJ-7** | Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco» (**pendiente de CXC-4:** pantalla, impresión y Excel con la sección «Devoluciones», la de «Anulados de períodos anteriores» y el cuadre con «Anulado de recibos anteriores»; «depositado» desde los depósitos reales con «Diferencia por revisar»; lo anulado de devoluciones y depósitos anteriores, aparte), Auditoría (A-12) | backend + frontend | VCJ-5, VCJ-4j | CXC-7 | — |
 | **CXC-1** | Condiciones, `recibir_documento` (rechaza con cartera apagada), documentos, vencimiento, contraseña, avisos | backend | VYC-E2, LV-2 | VCJ-1, VCJ-2 | — |
-| **CXC-1s** (nuevo, §24.10-L1) | Bandeja «Por cobrar sin cartera» al encender la cartera: ingresa cada documento con su saldo como cargo, y cada saldo a favor sin cartera como saldo a favor (excepción a R-1); orden a Libro de ventas que registra la baja | backend + frontend — **servidor hecho** (2026-12-22; ver «CXC-1s: decisiones y pendientes» al final de §24.5); pantallas en curso | CXC-1, VYC-F, VYC-0L | CXC-2 | P-L1 |
+| **CXC-1s** (nuevo, §24.10-L1) | Bandeja «Por cobrar sin cartera» al encender la cartera: ingresa cada documento con su saldo como cargo, y cada saldo a favor sin cartera como saldo a favor (excepción a R-1); orden a Libro de ventas que registra la baja | backend + frontend — **hecho** (2026-12-22; ver «CXC-1s: decisiones y pendientes» al final de §24.5) | CXC-1, VYC-F, VYC-0L | CXC-2 | P-L1 |
 | CXC-1c | Por cobrar, estado de cuenta, sección del cliente | frontend | CXC-1 | VCJ-2c | — |
 | **CXC-2** | Abonos, aplicaciones, saldos derivados con fechas de corte | backend | CXC-1 | VCJ-4 | — |
 | **CXC-3** | Cobros: depósito, nota ligada, solo retenciones y **`directo` con §24.8-E**; anticipos con §24.8-F **corregida en §24.10-F** (aviso de dos ramas, régimen, fecha pactada, reporte de vencidos; **tras cotejar S-a y S-b**); recibo, anular, escucha de Bancos unida | backend | CXC-2, LV-3, VC-0b | VCJ-5 | P-L4 (VU-P2 y VU-P6 respondidas) |
@@ -1992,6 +1992,12 @@ módulos se hablan por las órdenes `libro-de-ventas.por_cobrar_sin_cartera` y `
 - Un cobro fechado antes del día del ingreso y aplicado a un cargo `sin_auxiliar` cuenta en un corte intermedio en el que el
   cargo todavía no cuenta.
 - El aviso de límite de crédito no se da al ingresar desde la bandeja.
+
+**Pantallas** (2026-12-22). «Por cobrar sin cartera» (`/cuentas-por-cobrar/sin-cartera`, Operación; pide el permiso de
+ingresar y la cartera encendida): tarjetas ordenadas por cliente con búsqueda por cliente o número y filtro de clase,
+marcar uno o todo lo que se ve (a lo sumo 200), totales de lo marcado y confirmación con el resumen. Lo que tiene
+impedimento no tiene casilla y dice por qué; con permiso, cada tarjeta abre el documento en Libro de ventas. Al
+encender la cartera en «Funciones», el aviso de éxito enlaza a la bandeja. No tiene Excel (sección Operación).
 
 #### VCJ-4i: decisiones y pendientes (2026-12-22, servidor)
 

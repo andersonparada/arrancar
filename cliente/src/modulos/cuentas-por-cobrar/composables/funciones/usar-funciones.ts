@@ -6,6 +6,8 @@ import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiFunciones } from '../../servicios/funciones.api';
 import type { Funciones, NombreDeFuncion } from '../../servicios/tipos-de-funciones';
+import { RUTA_SIN_CARTERA } from '../../sin-cartera-del-modulo';
+import { VENTANA_SIN_CARTERA } from '../../textos-de-sin-cartera';
 import {
   aplicarCambios,
   armarCambio,
@@ -63,16 +65,25 @@ interface EstadoDelCambio {
   recargar: () => Promise<void>;
 }
 
+/** Al encender la cartera, lo que quedó fuera se ingresa desde su bandeja: se ofrece ir a ella. */
+function enlaceABandeja(conCartera: boolean) {
+  const puedeIngresar = usarSesion().puede('cuentas-por-cobrar.documentos.ingresar-sin-auxiliar');
+  return conCartera && puedeIngresar ? { texto: VENTANA_SIN_CARTERA.irALaBandeja, ruta: RUTA_SIN_CARTERA } : undefined;
+}
+
+/** Olvida lo elegido y vuelve a leer las funciones y el menú. */
+async function recargarFunciones(estado: EstadoDelCambio, sesion: ReturnType<typeof usarSesion>): Promise<void> {
+  estado.descartar();
+  await Promise.all([estado.recargar(), sesion.cargar()]);
+}
+
 /** Confirma con el resumen, envía y, si salió bien, refresca la pantalla y el menú (la sesión trae las funciones). */
 function usarGuardado(estado: EstadoDelCambio) {
   const avisos = usarAvisos();
   const sesion = usarSesion();
   const formulario = usarFormulario();
 
-  async function recargarTodo(): Promise<void> {
-    estado.descartar();
-    await Promise.all([estado.recargar(), sesion.cargar()]);
-  }
+  const recargarTodo = () => recargarFunciones(estado, sesion);
 
   async function guardar(): Promise<void> {
     const { cambios } = estado;
@@ -83,11 +94,12 @@ function usarGuardado(estado: EstadoDelCambio) {
       peligroso: cambios.value.apaga.length > 0,
     });
     if (!confirmado) return;
+    const enlace = enlaceABandeja(cambios.value.enciende.includes('cartera'));
     const { enviado, cambiaron } = await enviarVigilando(estado, formulario.enviar);
     if (cambiaron) await recargarTodo();
     if (!enviado) return;
     await recargarTodo();
-    avisos.exito('Las funciones quedaron guardadas.');
+    avisos.exito('Las funciones quedaron guardadas.', enlace);
   }
 
   return { guardar, errores: formulario.errores, enviando: formulario.enviando };
