@@ -117,25 +117,25 @@ function avisosDeRecibos(filtro: FiltroDeReporte): SQL {
     group by a.codigo, t.id, te.nombre_mostrar`;
 }
 
-/** Lo que otra planilla aprobada después ya pagó del mismo complemento y la misma fecha. */
-const PAGADO_DESPUES = sql.raw(`coalesce((select sum(l.monto) from planilla.lineas_de_recibo l
-    join planilla.recibos r on r.id = l.recibo_id
-    join planilla.planillas pl on pl.id = r.planilla_id
-    join planilla.conceptos co on co.id = l.concepto_id
-    where r.trabajador_id = d.trabajador_id and l.fecha = d.fecha and r.vigente and pl.estado in ('aprobada', 'pagada')
-      and pl.aprobada_en > d.aprobada_en
-      and co.clave_de_sistema = case d.codigo when 'complemento_no_pagado' then 'complemento_salario_minimo'
-        else 'complemento_al_jornal' end), 0)`);
+/**
+ * ¿Otra planilla aprobada después calculó esa fecha? La calcula toda la que toma alguna novedad de la persona en ella, así
+ * que manda la suya aunque ya no deje aviso (subió lo ganado o pagó el complemento).
+ */
+const CALCULADA_DESPUES = sql.raw(`exists (select 1 from planilla.novedades n
+    join planilla.planillas pl on pl.id = n.planilla_id
+    join planilla.recibos r on r.planilla_id = pl.id and r.trabajador_id = n.trabajador_id
+    where n.trabajador_id = d.trabajador_id and n.fecha = d.fecha and n.estado = 'vigente' and r.vigente
+      and pl.estado in ('aprobada', 'pagada') and pl.aprobada_en > d.aprobada_en)`);
 
 /**
- * Los días que quedaron sin completar, por persona: de cada fecha rige lo que dijo la última planilla que la calculó (una
- * complementaria no la cuenta dos veces) menos lo que se haya pagado después.
+ * Los días que quedaron sin completar, por persona: de cada fecha rige lo que dijo la última planilla que la calculó, que
+ * ya descuenta lo pagado antes; si esa no dejó aviso, la fecha sale del reporte.
  */
 function diasSinCompletar(filtro: FiltroDeReporte): SQL {
   return sql`select d.codigo, d.trabajador_id, d.trabajador, min(d.fecha)::text,
       case d.codigo when 'complemento_no_pagado' then ${texto('complemento_no_pagado')}
         else ${texto('jornal_no_completado')} end || ' ' || count(*)::text || ' día(s).',
-      sum(d.monto - ${PAGADO_DESPUES})
+      sum(d.monto)
     from (
       select distinct on (t.id, a.codigo, a.detalle) t.id as trabajador_id, te.nombre_mostrar as trabajador, a.codigo,
         a.detalle::date as fecha, a.monto::numeric as monto, pl.aprobada_en
@@ -144,7 +144,7 @@ function diasSinCompletar(filtro: FiltroDeReporte): SQL {
       where a.codigo in ('complemento_no_pagado', 'jornal_no_completado') and ${recibosVigentesEn('r.periodo_hasta', filtro)}
       order by t.id, a.codigo, a.detalle, pl.aprobada_en desc
     ) d
-    where d.monto > ${PAGADO_DESPUES}
+    where not ${CALCULADA_DESPUES}
     group by d.codigo, d.trabajador_id, d.trabajador`;
 }
 
