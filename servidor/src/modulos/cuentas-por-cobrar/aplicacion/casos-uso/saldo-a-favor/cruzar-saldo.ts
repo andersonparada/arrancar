@@ -77,7 +77,7 @@ export class CruzarSaldo extends CasoDeUsoConFuncion<PeticionDeCruce, CobroConDe
     }
     const hoy = await reloj.hoy(operador);
     const fecha = pedido.fecha ?? hoy;
-    exigirFechaDeSaldo(fecha, hoy, [cobro.fecha, documento.fechaEmision]);
+    exigirFechaDeSaldo(fecha, hoy, { hechos: [cobro.fecha], documentos: [documento] });
     await exigirFechaDelSaldoAFavor(this.dependencias, operador, { fecha, cobro, deudas: [documento] });
     return { cobro, documentoId: documento.documentoId, montoCentavos: lineas[0]!.montoCentavos, fecha, motivo };
   }

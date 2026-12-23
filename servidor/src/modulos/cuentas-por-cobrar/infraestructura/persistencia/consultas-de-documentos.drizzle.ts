@@ -1,4 +1,4 @@
-import { and, count, desc, eq, getTableColumns, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, getTableColumns, sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { clientes } from '../../../terceros/infraestructura/persistencia/clientes.tablas.js';
@@ -47,6 +47,13 @@ export class ConsultasDeDocumentosDrizzle implements ConsultasDeDocumentos {
   async buscar(id: string): Promise<FilaDeDocumento | null> {
     const [fila] = await this.seleccionar(eq(documentos.id, id));
     return fila ? aFila(fila) : null;
+  }
+
+  async cargosVigentesDelDocumento(documentoId: string): Promise<FilaDeDocumento[]> {
+    const filas = await this.seleccionar(
+      and(eq(documentos.documentoId, documentoId), eq(documentos.clase, 'cargo'), eq(documentos.estado, 'vigente')),
+    ).orderBy(asc(documentos.creadoEn), asc(documentos.id));
+    return filas.map(aFila);
   }
 
   private seleccionar(donde: SQL | undefined) {

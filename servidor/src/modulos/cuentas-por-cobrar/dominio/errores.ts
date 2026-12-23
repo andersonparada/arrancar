@@ -59,6 +59,14 @@ export class CargoConMovimientos extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Lo que impide anular una factura ingresada desde «sin auxiliar»: sus cobros y notas se sueltan solos. */
+export class CargoIngresadoConMovimientos extends CargoConMovimientos {
+  constructor(etiqueta: string) {
+    super(etiqueta);
+    this.message = `El documento ${etiqueta} tiene retenciones descontadas, un castigo o una diferencia perdonada aparte: deshágalos primero.`;
+  }
+}
+
 /** El vencimiento cae antes de la emisión. */
 export class VencimientoInvalido extends DatoInvalido {
   readonly codigo = 'vencimiento_invalido';

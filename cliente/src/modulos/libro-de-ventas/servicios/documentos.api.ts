@@ -159,6 +159,11 @@ export interface RegistroDeDocumento {
   avisos: string[];
 }
 
+export interface AnulacionDeDocumento extends RegistroDeDocumento {
+  /** Lo cobrado de la factura quedó libre a favor del cliente. */
+  quedoDineroAFavor: boolean;
+}
+
 export interface DatosDeAnulacion {
   causa: CausaDeAnulacion;
   motivo: string;
@@ -212,7 +217,7 @@ export class ApiDocumentos {
   }
 
   anular(id: string, datos: DatosDeAnulacion) {
-    return this.http.crear<RegistroDeDocumento>(`${RUTA}/${id}/anular`, datos);
+    return this.http.crear<AnulacionDeDocumento>(`${RUTA}/${id}/anular`, datos);
   }
 
   /** Refleja en el libro que la SAT ya anuló el DTE cuando la cartera está apagada; el motivo es opcional. */

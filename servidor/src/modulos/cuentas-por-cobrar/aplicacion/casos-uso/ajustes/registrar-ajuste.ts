@@ -70,7 +70,7 @@ export class RegistrarAjuste extends CasoDeUsoConFuncion<PeticionDeAjuste, Ajust
   private async fechaDe(operador: Operador, pedido: PeticionDeAjuste, documento: DocumentoPorCobrar): Promise<string> {
     const hoy = await this.dependencias.reloj.hoy(operador);
     const fecha = pedido.fecha ?? hoy;
-    exigirFechaDeSaldo(fecha, hoy, [documento.fechaEmision]);
+    exigirFechaDeSaldo(fecha, hoy, { documentos: [documento] });
     const deudaInicial = hayDeSaldoInicial([documento]);
     await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, { fecha, deudaInicial });
     return fecha;

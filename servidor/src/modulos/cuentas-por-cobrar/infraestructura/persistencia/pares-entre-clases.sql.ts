@@ -5,13 +5,15 @@ import { diaDeGuatemala } from './saldos.sql.js';
  * Los pares de renglones del estado de cuenta que pasan dinero de una clase a otra: cuando un recibo o una nota paga un
  * documento de la otra clase (cruce) o cuando lo pagado de un comprobante se traslada a su factura. Cada par existe
  * mientras la aplicación cuenta en el saldo (las condiciones de `saldos.sql.ts`): desde la fecha de la aplicación o la de
- * emisión del documento, lo posterior, hasta que se quita, se anula o rechaza el recibo, o el documento deja de contar.
+ * entrada del documento a la cartera, lo posterior, hasta que se quita, se anula o rechaza el recibo, o el documento deja de contar.
  */
 
 export const CLASE_DEL_DOCUMENTO = (alias: string) =>
   `case when ${alias}.origen = 'venta_de_control' then 'control' else 'formal' end`;
 export const CLASE_DEL_RECIBO = `case c.clase_de_recibo when 'pago_de_control' then 'control' else 'formal' end`;
 export const ETIQUETA = (alias: string) => `concat_ws('-', ${alias}.serie, ${alias}.numero)`;
+/** Desde qué día cuenta el documento en la cartera, como en `saldos.sql.ts`: el de su ingreso o el de su emisión. */
+export const DIA_DE_ENTRADA = (alias: string) => `coalesce(${alias}.ingresado_el, ${alias}.fecha_emision)`;
 export const RECIBO = 'coalesce(c.numero_impreso, c.numero::text)';
 
 const BAJA_DEL_CARGO = `case d.estado when 'anulado' then ${diaDeGuatemala('d.anulado_en')}
@@ -27,7 +29,7 @@ const aplicacionesDeCobros = (clienteId: string): SQL => sql`
       then concat_ws(' · ', x.numero || '/' || x.anio_de_numero, 'recibo ' || ${sql.raw(RECIBO)}, ${sql.raw(ETIQUETA('d'))})
       else 'recibo ' || ${sql.raw(RECIBO)} || ${sql.raw(DEL_COMPROBANTE('o'))} end as documento,
     ${sql.raw(CLASE_DEL_RECIBO)} as origen, ${sql.raw(CLASE_DEL_DOCUMENTO('d'))} as destino, a.monto,
-    greatest(a.fecha, d.fecha_emision) as inicio,
+    greatest(a.fecha, ${sql.raw(DIA_DE_ENTRADA('d'))}) as inicio,
     least(${sql.raw(BAJA_QUITADA)}, c.fecha_de_anulacion, c.fecha_de_rechazo, ${sql.raw(BAJA_DEL_CARGO)}) as fin
   from cuentas_por_cobrar.aplicaciones_de_cobros a
   join cuentas_por_cobrar.cobros c on c.id = a.cobro_id
@@ -42,7 +44,7 @@ const aplicacionesDeAbonos = (clienteId: string): SQL => sql`
     'nota ' || ${sql.raw(ETIQUETA('n'))} || case when a.trasladada_de_id is null
       then ' · ' || ${sql.raw(ETIQUETA('d'))} else ${sql.raw(DEL_COMPROBANTE('o'))} end,
     ${sql.raw(CLASE_DEL_DOCUMENTO('n'))}, ${sql.raw(CLASE_DEL_DOCUMENTO('d'))}, a.monto,
-    greatest(a.fecha, d.fecha_emision),
+    greatest(a.fecha, ${sql.raw(DIA_DE_ENTRADA('d'))}),
     least(${sql.raw(BAJA_QUITADA)}, ${sql.raw(BAJA_DEL_CARGO)})
   from cuentas_por_cobrar.aplicaciones_de_abonos a
   join cuentas_por_cobrar.documentos n on n.id = a.abono_id
@@ -55,7 +57,7 @@ const aplicacionesDeAbonos = (clienteId: string): SQL => sql`
 const ajustesTrasladados = (clienteId: string): SQL => sql`
   select j.id, 'traslado', 'diferencia menor' || ${sql.raw(DEL_COMPROBANTE('o'))},
     ${sql.raw(CLASE_DEL_DOCUMENTO('o'))}, ${sql.raw(CLASE_DEL_DOCUMENTO('d'))}, j.monto,
-    greatest(j.fecha, d.fecha_emision),
+    greatest(j.fecha, ${sql.raw(DIA_DE_ENTRADA('d'))}),
     least(case j.estado when 'anulado' then ${sql.raw(diaDeGuatemala('j.anulado_en'))} end, ${sql.raw(BAJA_DEL_CARGO)})
   from cuentas_por_cobrar.ajustes_de_saldo j
   join cuentas_por_cobrar.documentos d on d.id = j.documento_id
