@@ -7553,6 +7553,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, revisiones pesadas por turno.** Con varios agentes a la vez, el sistema mató tres veces a `tsc` por falta de memoria
   (la máquina tiene 15 GB y `tsc` del servidor sin caché ocupa casi 5). `herramientas/con-memoria.sh` corre ESLint y los tipos de uno
   en uno en toda la máquina y espera a que haya 5.5 GB libres; lo usan `revisar` y `revisar:rapido`.
+- **2026-12-22, PL-8g: hallazgos de la revisión y preguntas PG-1 a PG-8 (`diseno-planilla.md` §37.23 y §37.24).** Programado en
+  servidor y pantallas. Faltan la revisión de `seguridad` y `pruebas-qa`; filas nuevas PL-8g-D y PL-8g-R, antes del primer
+  cliente.
 - **2026-12-22, PL-8d: hallazgos de la revisión (`diseno-planilla.md` §37.18 y §37.19).** Las condonaciones y reintegros sin tomar
   siguen a la persona al terminar; lo que cerró un finiquito solo se reabre anulándolo (no existe la causa `finiquito`);
   la cuota laboral que no cabe en el finiquito la asume el patrono (y no rebaja el embargo); la deuda por daños lleva el plazo
